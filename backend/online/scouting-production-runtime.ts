@@ -15,9 +15,9 @@ export async function scoutingProductionAvailable(pool:ScoutingPgPool):Promise<b
   return rows.length===1&&rows[0].phase==='scouting'&&rows[0].gates_passed===true&&rows[0].released===true&&rows[0].policy_version==='full-scouting-hosted-v1';
  });
 }
-export function createScoutingProductionRuntime(input:{pool:ScoutingPgPool;accountId:string;authenticate:(authorization:string)=>Promise<{accountId:string}|null>}){
+export function createScoutingProductionRuntime(input:{pool:ScoutingPgPool;accountId:string;rotatingExpeditions?:boolean;authenticate:(authorization:string)=>Promise<{accountId:string}|null>}){
  const db=createScoutingHostedDatabaseCandidate(input.pool,'production');
- const engine=new ScoutingSettlementTransactionReview(createScoutingSqlStoreProduction(db),true,undefined,true);
+ const engine=new ScoutingSettlementTransactionReview(createScoutingSqlStoreProduction(db),true,undefined,true,input.rotatingExpeditions===true);
  // The server-authenticated identity binds every SQL transaction. No client
  // account selector, service-role credentials or staging role may enter it.
  const migrate=async(accountId:string)=>{
@@ -30,7 +30,19 @@ export function createScoutingProductionRuntime(input:{pool:ScoutingPgPool;accou
   });
  };
  const repository:ScoutingRepository={
-  snapshot:async(a,c)=>{if(a!==input.accountId)throw Error('scouting_production_owner');await migrate(a);return engine.snapshot(a,c);},
+  snapshot:async(a,c)=>{
+   if(a!==input.accountId)throw Error('scouting_production_owner');
+   let stage='migration';
+   try{await migrate(a);stage='snapshot';return await engine.snapshot(a,c);}
+   catch(error){
+    const e=error as {message?:unknown;code?:unknown;name?:unknown};
+    const message=typeof e?.message==='string'?e.message:'';
+    const category=/^(?:scouting_(?:sql|save|migration|production|database)_[a-z0-9_]+|invalid_expedition_[a-z0-9_]+|owner_or_clock_invalid|SCOUTING_UNAVAILABLE)$/.test(message)?message:'unexpected';
+    const sqlstate=typeof e?.code==='string'&&/^[0-9A-Z]{5}$/.test(e.code)?e.code:undefined;
+    console.error(JSON.stringify({event:'scouting_snapshot_failure',stage,category,sqlstate}));
+    throw error;
+   }
+  },
   dispatch:i=>engine.dispatch(i.accountId,i.characterId,{...i.command,requestId:i.requestId}),
   claim:i=>engine.claim(i.accountId,i.characterId,{assignmentId:i.assignmentId,requestId:i.requestId}),
   resolve:i=>engine.resolve(i.accountId,i.characterId,i.command),

@@ -47,6 +47,8 @@ export const PROFILE_WEAPON_ARTWORK_SCALE=192/148;
 export const PROFILE_WEAPON_VIEWPORT_BY_ART_ID:Readonly<Partial<Record<string,number>>>={
   STARTER_BASIC_CHAINED_WEAPON:112,
   STARTER_BASIC_MACE:128,
+  STARTER_BASIC_MAIN_HAND_BLADE:128,
+  STARTER_BASIC_TWO_HANDED_WEAPON:140,
 };
 export function profileWeaponArtworkScale(artId:string|undefined){
   const viewport=artId?PROFILE_WEAPON_VIEWPORT_BY_ART_ID[artId]:undefined;

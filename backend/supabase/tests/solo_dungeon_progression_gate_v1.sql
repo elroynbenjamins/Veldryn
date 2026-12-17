@@ -9,13 +9,15 @@ begin
  if actor is null then raise exception 'regression_no_staging_user'; end if;
  begin
   delete from private.solo_dungeon_progression_gate_v1 where account_id=actor;
-  if private.solo_dungeon_minimum_pause_ms_v1('{}')<>3000 then
-   raise exception 'minimum_missing_replay_failed';
+  -- 2.0.4 removed the between-room pause entirely; the helper must report no
+  -- wait for a missing replay and for a full-length one alike.
+  if private.solo_dungeon_minimum_pause_ms_v1('{}')<>0 then
+   raise exception 'missing_replay_pause_not_zero';
   end if;
   select jsonb_build_object('kind','combat','replayCues',jsonb_agg('{}'::jsonb))
    into cue_summary from generate_series(1,70);
-  if private.solo_dungeon_minimum_pause_ms_v1(cue_summary)<>6610 then
-   raise exception 'maximum_replay_bound_failed';
+  if private.solo_dungeon_minimum_pause_ms_v1(cue_summary)<>0 then
+   raise exception 'full_replay_pause_not_zero';
   end if;
   insert into public.expedition_runs
    (id,expedition_id,tier,content_version,seed_hash,created_by,coop_mode,
@@ -29,7 +31,11 @@ begin
   insert into public.coop_node_results(run_id,node_id,fencing_generation,success,start_state_hash,result_json,end_state_json,event_cursor_from,event_cursor_to)
    values(q,'d1-c0',2,true,'test',cue_summary,'{}',2,3);
   select next_choice_at into v_due from private.solo_dungeon_progression_gate_v1 where account_id=actor;
-  if v_due<=clock_timestamp() then raise exception 'deadline_missing'; end if;
+  if v_due is null then raise exception 'gate_row_missing'; end if;
+  if v_due>clock_timestamp() then raise exception 'settled_combat_still_blocks_next_room'; end if;
+  -- Enforcement itself is unchanged and must stay covered, so set a deadline
+  -- explicitly, exactly as an operator restoring pacing would.
+  update private.solo_dungeon_progression_gate_v1 set next_choice_at=clock_timestamp()+interval '30 seconds' where account_id=actor;
   -- Exercise the real versioned choose RPC, not only the trigger. Its
   -- snapshot and outbox writes precede job insertion and must roll back.
   q_state:=jsonb_build_object('seed','test','run',jsonb_build_object('phase','awaiting_choice',

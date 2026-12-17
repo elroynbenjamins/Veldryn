@@ -152,6 +152,16 @@ assert.equal((await read('select revision::text as revision from public.online_g
 const moreLegacy=structuredClone(savedLater.state);
 moreLegacy.skills=moreLegacy.skills.map(s=>s.skillId==='exploration'?{...s,xp:s.xp+161}:s);
 await read('update public.online_game_states set state=$2::jsonb where account_id=$1 returning revision',[B,JSON.stringify(moreLegacy)]);
+// Normal snapshots and migrations must not re-credit the projected legacy
+// character rows or reject an otherwise fully migrated account.
+const beforeDriftRead=await read('select state,revision::text as revision from public.online_game_states where account_id=$1',[B]);
+const normalMigration=await db.transaction(sql=>migrateCanonicalScoutingReview(sql,B));
+assert.equal(normalMigration.alreadyMigrated,true);
+assert.equal(normalMigration.xp,firstLater.xp+13);
+assert.equal((await repo.snapshot(B,D)).account.xp,normalMigration.xp);
+assert.deepEqual(await read('select state,revision::text as revision from public.online_game_states where account_id=$1',[B]),beforeDriftRead);
+assert.equal(Number((await read('select xp::text from public.account_exploration_v1 where account_id=$1',[B]))[0].xp),normalMigration.xp);
+// The deliberately scoped operator repair path remains distinct.
 const replayed=await db.transaction(sql=>migrateCanonicalScoutingReview(sql,B,'disposable-review'));
 assert.equal(replayed.xp,firstLater.xp+174,'later legacy XP is credited once');
 assert.equal((await db.transaction(sql=>migrateCanonicalScoutingReview(sql,B,'disposable-review'))).xp,replayed.xp,'replay cannot double credit');
@@ -317,13 +327,17 @@ const rotating=()=>new ScoutingSettlementTransactionReview(createScoutingSqlStor
 const readHistory=async()=>(await read('select payload from scouting_qa.full_history_v1 where account_id=$1',[A]))[0].payload;
 const initialBoardSave=await saved();
 // Concurrent first reads must serialize one persisted rotation.
-const boardReads=await Promise.all([rotating().snapshot(A,C),rotating().snapshot(A,C)]);
+// The first board read must work even when gameplay save writes are unavailable.
+let boardReads;
+failSave=true;
+try{boardReads=await Promise.all([rotating().snapshot(A,C),rotating().snapshot(A,C)]);}
+finally{failSave=false;}
 const board=boardReads[0].expeditionBoard;
 assert.ok(board&&board.offers.length>=2&&board.offers.length<=6);
 assert.deepEqual(boardReads[1].expeditionBoard,board);
-assert.equal(Number((await saved()).revision),Number(initialBoardSave.revision)+1);
+assert.deepEqual(await saved(),initialBoardSave,'board refresh must not rewrite the gameplay save');
 assert.deepEqual((await rotating().snapshot(A,C)).expeditionBoard,board);
-assert.equal(Number((await saved()).revision),Number(initialBoardSave.revision)+1);
+assert.deepEqual(await saved(),initialBoardSave,'board refresh must not rewrite the gameplay save');
 assert.equal((await repo.snapshot(A,C)).expeditionBoard,undefined);
 const offer=board.offers.filter(o=>o.routeAvailableForCharacter).sort((a,b)=>a.template.minutes-b.template.minutes)[0];
 assert.ok(offer);

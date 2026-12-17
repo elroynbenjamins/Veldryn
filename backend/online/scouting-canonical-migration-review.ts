@@ -80,7 +80,11 @@ export async function migrateCanonicalScoutingReview(sql:StarterSqlTransaction,a
  const roster=[{character:saved.state.character,skills:saved.state.skills,exploredRouteIds:saved.state.exploredRouteIds,currentRegionId:saved.state.currentRegionId,activity:saved.state.activity},...(saved.state.otherCharacters??[])];
  const missing=roster.filter(row=>!known.has(row.character.id));
  const legacyXp=roster.reduce((sum,row)=>sum+int(row.skills.find(s=>s.skillId==='exploration')?.xp??0),0);
- if(missing.some(row=>row.skills.some(s=>s.skillId==='exploration'&&s.xp!==0)||(row.exploredRouteIds??[]).length)||legacyXp>int(a.xp)){
+ // A verified, already migrated account owns its canonical XP. Historical
+ // per-character skill rows can retain a higher sum (including projected
+ // account XP from older clients); never add it again or block snapshots.
+ // Keep the reconciliation fence for genuinely unmigrated characters.
+ if(missing.some(row=>row.skills.some(s=>s.skillId==='exploration'&&s.xp!==0)||(row.exploredRouteIds??[]).length)||((missing.length>0||reconcile!==undefined)&&legacyXp>int(a.xp))){
   if(reconcile!=='hosted-drain'&&reconcile!=='disposable-review')return fail('historical_character_reconciliation_required');
   const table=reconcile==='hosted-drain'?'private.scouting_full_history_v1':'scouting_qa.full_history_v1';
   const used=one((await sql.query<{n:string}>('select ((select count(*) from public.scouting_assignments_v1 where account_id=$1)+(select count(*) from public.scouting_claims_v1 where account_id=$1)+(select count(*) from '+table+' where account_id=$1))::text as n',[accountId])).rows);

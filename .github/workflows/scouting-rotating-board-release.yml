@@ -1,0 +1,172 @@
+name: Scouting rotating board release
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/scouting-rotating-board-release.yml'
+      - 'backend/online/scouting-*.ts'
+      - 'backend/online/scouting-*.mjs'
+      - 'backend/supabase/release-candidates/account-exploration-xp-curve-v2.sql'
+      - 'tools/scouting-rotating-release-operator.mjs'
+      - 'tools/scouting-production-read-smoke.mjs'
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type ACTIVATE_ROTATING_SCOUTING_BOARD after review
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: scouting-rotating-board-${{ github.event_name == 'workflow_dispatch' && 'production' || github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: disposable
+          POSTGRES_DB: scouting_review_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d scouting_review_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGDATABASE: scouting_review_ci
+      PGUSER: postgres
+      PGPASSWORD: disposable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm --dir backend install --frozen-lockfile
+      - run: pnpm --dir apps/mobile install --frozen-lockfile
+      - run: pnpm --dir apps/mobile exec tsc -p tsconfig.exploration-scouting-review.json --outDir .core-build
+      - run: node apps/mobile/.core-build/apps/mobile/tests/rotating-expedition-transaction-review.js
+      - run: node tools/scouting-hosted-route-candidate-test.mjs
+      - run: node tools/scouting-hosted-db-candidate-test.mjs
+      - run: node --check tools/scouting-rotating-release-operator.mjs
+      - run: node --check tools/scouting-production-read-smoke.mjs
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - run: psql -X -v ON_ERROR_STOP=1 -f tools/exploration-scouting-postgres-review.sql
+      - run: node tools/exploration-scouting-postgres-review.mjs
+      - run: psql -X -v ON_ERROR_STOP=1 -f tools/scouting-starter-settlement-candidate-test.sql
+      - run: psql -X -v ON_ERROR_STOP=1 -f tools/scouting-full-settlement-postgres-fixture.sql
+      - run: node tools/scouting-full-settlement-postgres-review.mjs
+      - run: node tools/build-scouting-hosted-edge.mjs
+      - name: Seal the exact candidate (no live source or player data)
+        run: |
+          mkdir -p build/scouting-rotating-release
+          cp build/scouting-hosted-qa/production.ts build/scouting-rotating-release/index.ts
+          git rev-parse HEAD > build/scouting-rotating-release/source-commit.txt
+          cd build/scouting-rotating-release
+          sha256sum index.ts source-commit.txt > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scouting-rotating-candidate
+          path: build/scouting-rotating-release/
+          if-no-files-found: error
+          retention-days: 7
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: verify
+    environment: supabase-production
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SCOUTING_ROTATING_CONFIRM: ${{ inputs.confirmation }}
+      SCOUTING_EXPECT_ROTATING_BOARD: 'true'
+      PROJECT_REF: nyjwigipamnvpdvpauuv
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: scouting-rotating-candidate
+          path: build/scouting-rotating-release
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.3.0
+      - name: Initialize private rollback directory on the assigned runner
+        run: |
+          set -euo pipefail
+          test -n "$RUNNER_TEMP"
+          echo "SCOUTING_ROLLBACK_DIR=$RUNNER_TEMP/scouting-private-rollback" >> "$GITHUB_ENV"
+      - name: Verify source and capture rollback before modifying production
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$SCOUTING_ROTATING_CONFIRM" = ACTIVATE_ROTATING_SCOUTING_BOARD
+          test -n "$SUPABASE_ACCESS_TOKEN"
+          (
+            cd build/scouting-rotating-release
+            sha256sum -c SHA256SUMS
+            test "$(cat source-commit.txt)" = "${GITHUB_SHA}"
+          )
+          mkdir -p "$SCOUTING_ROLLBACK_DIR/old" "$SCOUTING_ROLLBACK_DIR/new"
+          (
+            cd "$SCOUTING_ROLLBACK_DIR/old"
+            supabase init
+            supabase functions list --project-ref "$PROJECT_REF" -o json > before.json
+            jq -e 'if type=="array" then . else .functions end | map(select(.slug=="scouting")) | length==1 and .[0].status=="ACTIVE" and .[0].verify_jwt==false' before.json >/dev/null
+            supabase functions download scouting --project-ref "$PROJECT_REF" --use-api
+            test -s supabase/functions/scouting/index.ts
+            supabase functions list --project-ref "$PROJECT_REF" -o json > after.json
+            jq -S 'if type=="array" then . else .functions end | map(select(.slug=="scouting"))' before.json > before-scouting.json
+            jq -S 'if type=="array" then . else .functions end | map(select(.slug=="scouting"))' after.json > after-scouting.json
+            cmp before-scouting.json after-scouting.json
+          )
+          (
+            cd "$SCOUTING_ROLLBACK_DIR/new"
+            supabase init
+            mkdir -p supabase/functions/scouting
+            cp "$GITHUB_WORKSPACE/build/scouting-rotating-release/index.ts" supabase/functions/scouting/index.ts
+          )
+      - name: Rebase, deploy and reopen Scouting
+        run: |
+          set -euo pipefail
+          opened=0
+          recover() {
+            code=$?
+            if [ "$code" -ne 0 ] && [ "$opened" -eq 0 ] && [ -f "$SCOUTING_ROLLBACK_DIR/curve-rollback.json" ]; then
+              echo "Cutover interrupted. Checking whether automatic pre-open rollback is safe."
+              if node tools/scouting-rotating-release-operator.mjs can-rollback; then
+                if (cd "$SCOUTING_ROLLBACK_DIR/old" && supabase functions deploy scouting --project-ref "$PROJECT_REF" --no-verify-jwt --yes) && supabase secrets set SCOUTING_PRODUCTION_ROTATING_EXPEDITIONS=false --project-ref "$PROJECT_REF" --yes; then
+                  node tools/scouting-rotating-release-operator.mjs rollback || echo "::error::Curve restore failed; operator inspection required."
+                else
+                  echo "::error::Edge restore failed; Scouting stays closed."
+                fi
+              else
+                echo "::error::Do not automatically reopen; inspect gate and deployment status."
+              fi
+            fi
+            exit "$code"
+          }
+          trap recover EXIT
+          node tools/scouting-rotating-release-operator.mjs close-rebase
+          (cd "$SCOUTING_ROLLBACK_DIR/new" && supabase functions deploy scouting --project-ref "$PROJECT_REF" --no-verify-jwt --yes)
+          supabase functions list --project-ref "$PROJECT_REF" -o json > "$SCOUTING_ROLLBACK_DIR/live.json"
+          jq -e 'if type=="array" then . else .functions end | map(select(.slug=="scouting")) | length==1 and .[0].status=="ACTIVE" and .[0].verify_jwt==false' "$SCOUTING_ROLLBACK_DIR/live.json" >/dev/null
+          supabase secrets set SCOUTING_PRODUCTION_ROTATING_EXPEDITIONS=true --project-ref "$PROJECT_REF" --yes
+          node tools/scouting-rotating-release-operator.mjs open
+          opened=1
+          trap - EXIT
+      - name: Authenticated production board smoke
+        run: node tools/scouting-production-read-smoke.mjs
+      - name: Remove private rollback capture (never publish live source)
+        if: always()
+        run: |
+          if [ -n "${SCOUTING_ROLLBACK_DIR:-}" ] && [ "$SCOUTING_ROLLBACK_DIR" = "$RUNNER_TEMP/scouting-private-rollback" ]; then
+            rm -rf -- "$SCOUTING_ROLLBACK_DIR"
+          fi

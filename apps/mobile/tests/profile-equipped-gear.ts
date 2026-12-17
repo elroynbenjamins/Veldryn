@@ -26,6 +26,8 @@ ok(140*PROFILE_WEAPON_ARTWORK_SCALE<192,'canonical alpha bounds stay inside the 
 equal(profileWeaponArtworkScale('STARTER_BASIC_CHAINED_WEAPON'),192/112,'starter chain uses tighter safe viewport');
 equal(profileWeaponArtworkScale('STARTER_BASIC_SWORD'),PROFILE_WEAPON_ARTWORK_SCALE,'other weapons retain canonical viewport');
 equal(profileWeaponArtworkScale('STARTER_BASIC_MACE'),192/128,'starter mace uses a tighter viewport');
+equal(profileWeaponArtworkScale('STARTER_BASIC_MAIN_HAND_BLADE'),192/128,'starter blade uses measured safe viewport');
+equal(profileWeaponArtworkScale('STARTER_BASIC_TWO_HANDED_WEAPON'),192/140,'starter two-handed weapon uses measured safe viewport');
 equal(profileWeaponArtworkScale(undefined),PROFILE_WEAPON_ARTWORK_SCALE,'unknown art falls back safely');
 const parsed=normalizeProfileGear([
  {slot:'weapon',itemId:'basic_sword',rarity:'epic',quality:88,rank:3,statGemId:'EMBER_SHARD',gemIds:['EMBER_SHARD','SWIFT_SIGIL','IGNORED']},

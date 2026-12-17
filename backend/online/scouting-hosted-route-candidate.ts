@@ -16,6 +16,12 @@ export function supportsScoutingQaClient(request:Request):boolean{
  return /^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(version)&&compareVersions(version,'2.0.1')>=0;
 }
 
+/** Client version selects the wire format only, never account or reward authority. */
+export function supportsRotatingExpeditionClient(request:Request):boolean{
+ const version=request.headers.get('x-app-version')??'';
+ return /^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(version)&&compareVersions(version,'2.0.4')>=0;
+}
+
 /** Reject other project hosts, owner roles and SSL-overriding query options.
  * Direct and session-pooler connections have different username formats. */
 export function assertScoutingQaDatabaseUrl(value:string):void{

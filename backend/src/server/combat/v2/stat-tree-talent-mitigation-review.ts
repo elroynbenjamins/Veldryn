@@ -9,6 +9,7 @@ import {issueTalentAuthorityDraft,readTalentAuthorityDraft,type TalentAllocation
 import {createTalentRuntimeDraft,eligibleTalentSourceDraft,type TalentEventDraft,type TalentIntentDraft} from './stat-tree-talent-runtime-draft';
 import {TALENT_CHANNEL_CAPS as CAPS,talentSynergyBreakdownDraft,talentSynergyTotalDraft,type TalentContributionDraft} from './stat-tree-talent-synergy-draft';
 import {RESOURCE_BY_CLASS_V2} from './class-resource-policy-v2';
+import {CLASS_NAMES_V2} from './skill-catalog';
 import {createTalentBarrierLedgerDraft,type TalentBarrierEventDraft} from './stat-tree-talent-barrier-draft';
 import type {PrivateDamageGemAuthorityV2} from './effect-gem-private-damage-authority';
 import type {EnemyV2EngineAuthority} from './enemy-engine-authority';
@@ -50,7 +51,7 @@ function issueReview(input:CombatInput,allocations:readonly TalentAllocationDraf
   new Set(allocations.map(a=>a.encounterId)).size!==1)return fail('allocation_roster');
  const tokens=input.players.map(p=>{
   const allocation=allocations.find(a=>a.actorId===p.id);
-  if(!allocation||p.classId!==allocation.classId||p.level!==allocation.level||
+  if(!allocation||(p.classId!==allocation.classId&&p.classId!==CLASS_NAMES_V2[allocation.classId])||p.level!==allocation.level||
    p.combatV2?.resource!==RESOURCE_BY_CLASS_V2[allocation.classId])return fail('actor_or_gem_scope');
   const token=issueTalentAuthorityDraft(allocation),snapshot=readTalentAuthorityDraft(token);
   if(snapshot.selectedNodeIds.some(id=>id.endsWith(':k')))return fail('keystone_requires_gem_review');

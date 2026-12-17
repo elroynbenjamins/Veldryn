@@ -39,6 +39,9 @@ export function buildRemembranceStory(view:Ready):StoryChapter[]{
  add('craft','storyCraft','storyCraftCopy',['craftingActions','itemsCrafted','professionActions','highestSkillLevel','totalSkillLevels']);
  add('exploration','storyExploration','storyExplorationCopy',['scoutingClaims','explorationRoutesCompleted','explorationSurveysCompleted','companionMissionsCompleted','companionTrainingCompleted']);
  add('collection','storyCollection','storyCollectionCopy',['companionsOwned','petsOwned','charactersOwned','charactersCreated']);
- result.push({id:'closing',title:'storyClosing',subtitle:'storyClosingCopy',supporting:[]});
+ // Keep the finale a compact, private keepsake from distinct chapters. The
+ // first four populated highlights follow narrative order, never a global rank.
+ const summary=result.flatMap(chapter=>chapter.featured?[chapter.featured]:[]).slice(0,4);
+ result.push({id:'closing',title:'storyClosing',subtitle:'storyClosingCopy',supporting:summary});
  return result;
 }

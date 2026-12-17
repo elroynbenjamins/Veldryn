@@ -8,7 +8,7 @@ import {treeDamageMultiplierV2,type TreeDamageChannelsV2,type TreeDamageChannelV
 import type {ClassId} from './types';
 import {RESOURCE_BY_CLASS_V2,RESOURCE_CAP_V2,TRIGGERS_V2,type CombatV2Resource,type ResourceTriggerV2} from './class-resource-policy-v2';
 const VERSION='compact-direct-skills-v2-20261211' as const;
-export type CompactDamageV2={coeff:number;channel:TreeDamageChannelV2;executeBelowHpPct?:number;executeBonus?:number;critMultiplierBonus?:number};
+export type CompactDamageV2={coeff:number;channel:TreeDamageChannelV2;executeBelowHpPct?:number;executeBonus?:number;critMultiplierBonus?:number;additionalExecuteBelowHpPct?:number;additionalExecuteBonus?:number};
 export type CompactDotV2=CompactDamageV2&{durationMs:number;tickMs:number};
 export type CompactSpendV2={spend:'all'|number;bonusPerStack:number};
 export type CompactStatBonusV2={hp:number;attack:number;defense:number;healing:number;accuracy:number;speed:number;critChance:number;critMultiplier:number};
@@ -31,6 +31,7 @@ export function assertCompactSkillsV2(profile:CompactSkillProfileV2,classId:stri
  for(const s of profile.direct){
   if(!safeId(s.id)||!profile.selectedIds.includes(s.id)||typeof s.name!=='string'||s.name.length>100||!Number.isSafeInteger(s.cooldownMs)||s.cooldownMs<1200||s.cooldownMs>60000||s.castTimeMs!==undefined&&(!Number.isSafeInteger(s.castTimeMs)||s.castTimeMs<0||s.castTimeMs>5000)||!Number.isFinite(s.priority)||!Array.isArray(s.damage)||(!s.damage.length&&!s.dots?.length&&!s.modifiers?.length&&!s.interrupt)||s.damage.length>8||s.damage.some((e:CompactDamageV2)=>!Number.isFinite(e.coeff)||e.coeff<=0||e.coeff>10||!channels.has(e.channel)||e.executeBelowHpPct!==undefined&&(!Number.isFinite(e.executeBelowHpPct)||e.executeBelowHpPct<=0||e.executeBelowHpPct>.75)||e.executeBonus!==undefined&&(!Number.isFinite(e.executeBonus)||e.executeBonus<0||e.executeBonus>.5)))throw Error('invalid_compact_skill_profile');
   if(s.damage.some((e:CompactDamageV2)=>e.critMultiplierBonus!==undefined&&(!Number.isFinite(e.critMultiplierBonus)||e.critMultiplierBonus<0||e.critMultiplierBonus>.5)))throw Error('invalid_compact_crit_multiplier_bonus');
+  if(s.damage.some((e:CompactDamageV2)=>(e.additionalExecuteBelowHpPct===undefined)!==(e.additionalExecuteBonus===undefined)||e.additionalExecuteBonus!==undefined&&(profile.classId!=='RAVAGER'||e.additionalExecuteBelowHpPct!==.30||!Number.isFinite(e.additionalExecuteBonus)||e.additionalExecuteBonus<0||e.additionalExecuteBonus>.15)))throw Error('invalid_compact_additional_execute');
   if(s.selfShieldCoeff!==undefined&&(profile.classId!=='IRONWARDEN'||!s.modifiers?.length||!Number.isFinite(s.selfShieldCoeff)||s.selfShieldCoeff<=0||s.selfShieldCoeff>2))throw Error('invalid_compact_direct_self_shield');
   if(s.selfHealCoeff!==undefined&&(!s.damage.length||!Number.isFinite(s.selfHealCoeff)||s.selfHealCoeff<=0||s.selfHealCoeff>2))throw Error('invalid_compact_direct_self_heal');
   if(!validSpend(s.resourceSpend)||s.resourceSpend&&!profile.resource||s.taunt!==undefined&&s.taunt!==true)throw Error('invalid_compact_resource_spend');
@@ -43,7 +44,7 @@ export function assertCompactSkillsV2(profile:CompactSkillProfileV2,classId:stri
  if(profile.guardTauntTimeline&&Object.entries(profile.passiveRanks??{}).some(([id,rank])=>!id.startsWith('v2:passive:ironwarden:')||!Number.isSafeInteger(rank)||rank<1||rank>3))throw Error('invalid_compact_guard_talents');
  if(profile.knifeTalentTimeline!==undefined&&(profile.knifeTalentTimeline!==true||!profile.rhythmEvadeTimeline))throw Error('invalid_compact_knife_talents');
  if(profile.knifeTalentTimeline&&Object.entries(profile.passiveRanks??{}).some(([id,rank])=>!id.startsWith('v2:passive:knife_dancer:')||!Number.isSafeInteger(rank)||rank<1||rank>3))throw Error('invalid_compact_knife_talents');
- if(profile.offenseCapstoneTimeline!==undefined&&(profile.offenseCapstoneTimeline!==true||!['WAYFINDER','HEXWEAVER'].includes(profile.classId)))throw Error('invalid_compact_offense_capstone_timeline');
+ if(profile.offenseCapstoneTimeline!==undefined&&(profile.offenseCapstoneTimeline!==true||!['WAYFINDER','HEXWEAVER','RAVAGER'].includes(profile.classId)))throw Error('invalid_compact_offense_capstone_timeline');
  if(profile.timedSupport!==undefined&&profile.timedSupport!==true)throw Error('invalid_compact_support_profile');
  if(profile.support!==undefined){
   if(!Array.isArray(profile.support)||profile.support.length+profile.direct.length>3||new Set([...profile.direct,...profile.support].map(s=>s.id)).size!==profile.direct.length+profile.support.length)throw Error('invalid_compact_support_profile');
@@ -74,6 +75,7 @@ const LEGACY_PROC_ONLY_CAPSTONE_SUFFIXES_V2=[':unbroken_trail',':perfect_aim',':
  * an already-started hunt with a different kill boundary. */
 function compactOffenseCapstoneSupportedV2(profile:CompactSkillProfileV2,lane:'hunt'|'story'){
  if(!profile.offenseCapstoneTimeline)return lane==='hunt'&&LEGACY_PROC_ONLY_CAPSTONE_SUFFIXES_V2.some(suffix=>profile.capstoneId?.endsWith(suffix));
+ if(profile.classId==='RAVAGER'&&profile.capstoneId==='v2:capstone:ravager:final_verdict')return true;
  if(profile.direct.some(skill=>skill.damage.length>1))return false;
  return profile.classId==='WAYFINDER'&&profile.resource==='focus'&&['v2:capstone:wayfinder:perfect_aim','v2:capstone:wayfinder:unbroken_trail'].includes(profile.capstoneId??'')||profile.classId==='HEXWEAVER'&&profile.resource==='threads'&&profile.capstoneId==='v2:capstone:hexweaver:void_surge';
 }
@@ -209,11 +211,19 @@ export function compactReadySkillV2(profile:CompactSkillProfileV2,readyAt:Readon
 /** Replace one basic swing, do not append another free attack. The existing
  * compact baseline corresponds to the launch kit's .70 basic coefficient.
  * Apply typed tree damage only to the appropriate authored portion. */
-export function compactStrikeScaleV2(skill:CompactSkillV2|undefined,channels:TreeDamageChannelsV2|undefined,abilityPower:number,targetHpFraction=1,criticalMultiplier?:number,queuedCritBonus=0){
+export function compactStrikeScaleV2(skill:CompactSkillV2|undefined,channels:TreeDamageChannelsV2|undefined,abilityPower:number,targetHpFraction=1,criticalMultiplier?:number,queuedCritBonus=0,boss=false){
  if(!skill)return treeDamageMultiplierV2(channels,'physical');
  return skill.damage.reduce((sum,e)=>sum+e.coeff/.70*treeDamageMultiplierV2(channels,e.channel)*
   (e.executeBelowHpPct!==undefined&&targetHpFraction<e.executeBelowHpPct?1+(e.executeBonus??0):1)*
-  (criticalMultiplier===undefined?1:Math.min(3,criticalMultiplier+Math.min(.5,(e.critMultiplierBonus??0)+queuedCritBonus))/Math.max(1,criticalMultiplier)),0)*Math.max(1,Math.min(1.5,1+abilityPower));
+  (e.additionalExecuteBelowHpPct!==undefined&&targetHpFraction<e.additionalExecuteBelowHpPct?1+Math.min(boss?.08:.15,e.additionalExecuteBonus??0):1)*
+   (criticalMultiplier===undefined?1:Math.min(3,criticalMultiplier+Math.min(.5,(e.critMultiplierBonus??0)+queuedCritBonus))/Math.max(1,criticalMultiplier)),0)*Math.max(1,Math.min(1.5,1+abilityPower));
+}
+
+/** Final Verdict applies to an original direct hit (including basic attacks),
+ * never periodic ticks or synthetic proc attacks. Its boss cap is authored
+ * separately from Merciless; neither needs a Fury ledger in the solo lane. */
+export function compactFinalVerdictScaleV2(profile:CompactSkillProfileV2|undefined,targetHpFraction:number,boss=false){
+ return profile?.offenseCapstoneTimeline&&profile.classId==='RAVAGER'&&profile.capstoneId==='v2:capstone:ravager:final_verdict'&&targetHpFraction<.30?(boss?1.08:1.18):1;
 }
 
 /** A direct cast can restore its own caster even if its damage misses. The

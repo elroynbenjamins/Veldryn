@@ -2,7 +2,7 @@ import type {ChronicleMetric,ChronicleMetricKey,ChronicleView} from './remembran
 import {CHRONICLE_DURATION_KEYS} from './remembrance-view';
 import type {RemembranceTextKey} from '../i18n/remembrance';
 
-export type StoryChapterId='opening'|'time'|'combat'|'gathering'|'craft'|'exploration'|'collection'|'closing';
+export type StoryChapterId='opening'|'attendance'|'time'|'combat'|'gathering'|'craft'|'exploration'|'collection'|'closing';
 export type StoryChapter={id:StoryChapterId;title:RemembranceTextKey;subtitle:RemembranceTextKey;featured?:ChronicleMetric;supporting:readonly ChronicleMetric[];ranked?:readonly ChronicleMetric[];topActivity?:ChronicleMetric};
 type Ready=Extract<ChronicleView,{status:'ready'}>;
 const durationKeys=new Set<ChronicleMetricKey>(CHRONICLE_DURATION_KEYS);
@@ -25,6 +25,7 @@ export function buildRemembranceStory(view:Ready):StoryChapter[]{
   const [featured,...supporting]=positive(keys);
   if(featured)result.push({id,title,subtitle,featured,supporting:supporting.slice(0,3)});
  };
+ add('attendance','storyAttendance','storyAttendanceCopy',['recordedActiveDays','longestActiveStreak']);
  const durations=positive(CHRONICLE_DURATION_KEYS).sort((a,b)=>b.value-a.value||a.key.localeCompare(b.key));
  // Only compare like-for-like coverage. A tie is displayed as a list, never
  // arbitrarily called a favourite. Do not rank unlike time windows.

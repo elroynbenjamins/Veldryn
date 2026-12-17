@@ -63574,6 +63574,17 @@ function averagedGuardHuntReviewV2(state, runtime) {
   const divisor = Math.max(1, count), killCycleSeconds = count ? seconds / count : Math.max(300, runtime.killCycleSeconds);
   return { killCycleSeconds, damage: damage / divisor, healing: healing / divisor, onKillHealing: onKillHealing / divisor, net: (damage - healing) / divisor };
 }
+function combatXpProjectionFactor(state, nowMs = Date.now()) {
+  const candy = eventCandyUtilityMultiplier(state, nowMs, "combat");
+  return seasonalActionXpFactor(state, nowMs, "combat", 1) * (candy + dailySupplyCurrentBonus(state, "combat_xp"));
+}
+function combatProjectionXpPerKill(state, runtime, nowMs) {
+  return runtime.m.xp * characterCombatXpScale(runtime.m.level, runtime.m.boss) * (runtime.environment?.xpMultiplier ?? 1) * runtime.modifiers.characterXpMultiplier * combatXpProjectionFactor(state, nowMs);
+}
+function projectedCombatCycleSeconds(state, runtime, seconds, nowMs, guard2) {
+  if (guard2 || !runtime.huntOptions) return seconds;
+  return seconds / (1 + (eventCandyUtilityMultiplier(state, nowMs, "combat") - 1) / dailySupplySpeedMultiplier(state, "combat_speed", 0));
+}
 function combatSustainProjection(state, monsterId, hours = 1, options) {
   const nowMs = options?.nowMs ?? Date.now();
   if (options?.freshHunt || state.activity?.kind !== "combat" || state.activity.targetId !== monsterId) {
@@ -63585,11 +63596,11 @@ function combatSustainProjection(state, monsterId, hours = 1, options) {
   if (!state.character) return void 0;
   const runtime = combatRuntimeDetails(state, monsterId, nowMs, 0, guard2), foodId = autoEatFoodOrder(state.character).find((id2) => stackQty2(state.inventory.stacks, id2) > 0) ?? state.character.equippedFoodId, food = foodId ? itemDef(foodId) : void 0;
   const average = guard2 ? averagedGuardHuntReviewV2(state, runtime) : averagedRegionalHunt(state, monsterId, runtime), exchange = average ?? combatEncounterDamage(runtime), damagePerKill = exchange.damage;
-  const killCycleSeconds = average?.killCycleSeconds ?? runtime.killCycleSeconds;
+  const killCycleSeconds = projectedCombatCycleSeconds(state, runtime, average?.killCycleSeconds ?? runtime.killCycleSeconds, nowMs, guard2);
   const killsPerHour = 3600 / Math.max(0.1, killCycleSeconds), companionHealingPerHour = runtime.stats.hp * runtime.companion.directHealingPctPerHour * (1 + runtime.stats.healingPower);
   const recoveryPerKill = exchange.onKillHealing, netDamagePerKill = exchange.net;
   const effect2 = state.activity?.kind === "combat" && state.activity.targetId === monsterId ? runtime.environment : void 0;
-  const xpPerHour = killsPerHour * runtime.m.xp * characterCombatXpScale(runtime.m.level, runtime.m.boss) * (effect2?.xpMultiplier ?? 1) * runtime.modifiers.characterXpMultiplier;
+  const xpPerHour = killsPerHour * combatProjectionXpPerKill(state, runtime, nowMs);
   const goldPerHour = killsPerHour * runtime.m.gold * (effect2?.goldMultiplier ?? 1) * runtime.modifiers.goldMultiplier;
   const healingPerFood = food?.heal ? Math.max(1, Math.ceil(food.heal * runtime.modifiers.healingEffectivenessMultiplier)) : 0;
   const netHpLossPerHour = netDamagePerKill * killsPerHour;

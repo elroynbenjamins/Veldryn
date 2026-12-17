@@ -84,7 +84,8 @@ test('native audio resource lifecycle: shared startup read, saved remap, idle tr
   SOUND_EFFECT_ASSETS:Object.fromEntries(effectIds.map(id=>[id,{source:id,volume:1}])),
   MUSIC_TRACK_ASSETS:Object.fromEntries(preferences.MUSIC_TRACKS.map(id=>[id,{source:id}])),
  };
- const deps={'@react-native-async-storage/async-storage':storage,'react-native':{AppState:appState},'react':{},'expo-audio':native,'../theme/audio-assets':assets,'../core/audio-preferences':preferences,'../core/rarity-reveal-sound':{},'../core/game-alerts':{gameAlert:{alert:(...args)=>alerts.push(args)}}};
+ const cleanups=[];
+ const deps={'@react-native-async-storage/async-storage':storage,'react-native':{AppState:appState},'react':{useEffect(fn){const cleanup=fn();if(cleanup)cleanups.push(cleanup);}},'expo-audio':native,'../theme/audio-assets':assets,'../core/audio-preferences':preferences,'../core/rarity-reveal-sound':{},'../core/game-alerts':{gameAlert:{alert:(...args)=>alerts.push(args)}}};
  const sandbox={exports:{},require:name=>deps[name]??{},Date:{now:()=>clock},Promise,console,
   setInterval:fn=>{const id=++sequence;timers.set(id,fn);return id;},clearInterval:id=>timers.delete(id),
   setTimeout:fn=>{const id=++sequence;timers.set(id,fn);return id;},clearTimeout:id=>timers.delete(id)};
@@ -119,6 +120,25 @@ test('native audio resource lifecycle: shared startup read, saved remap, idle tr
  failSource='sunscar';audio.setBaseMusic('sunscar');
  const failed=players.at(-1);assert.equal(failed.source,'sunscar');assert.equal(failed.removed,1);assert.equal(original.removed,0,'A failed replacement retains the existing track');
  failSource=undefined;audio.setBaseMusic('sunscar');assert.equal(original.removed,1);
+ // Recap owns a single temporary music context, independent of the region.
+ audio.useMusicOverride('remembrance');
+ const recap=players.at(-1);
+ assert.equal(recap.source,'remembrance');
+ assert.equal(recap.loop,true);
+ const created=players.length;
+ audio.setBaseMusic('frostmarch');
+ assert.equal(players.length,created,'Changing ordinary gameplay underneath recap must not restart its score');
+ changeApp('background');assert.equal(recap.playing,false);
+ changeApp('active');assert.equal(recap.playing,true);assert.equal(players.length,created,'Resume the same loop');
+ await audio.setAudioPreferences({...saved,musicContexts:{...saved.musicContexts,remembrance:{enabled:false,track:null}}});
+ for(let i=0;i<15;i++)tick();
+ assert.equal(recap.removed,1,'Recap mute releases decoder');
+ await audio.setAudioPreferences(saved);
+ assert.equal(players.at(-1).source,'remembrance');
+ const resumed=players.at(-1);
+ cleanups.pop()();
+ assert.equal(resumed.removed,1,'Close releases the recap player');
+ assert.equal(players.at(-1).source,'frostmarch','Close restores the current underlying theme');
  for(const id of effectIds)audio.playSound(id);
  const cached=()=>players.filter(p=>p.source.startsWith('effect_')&&!p.removed);
  assert.equal(cached().length,15,'Never cut a recent burst merely to reach the idle target');

@@ -324,7 +324,8 @@ test('Faith Speed is included in the capped character stat and switching removes
  const s=faithAt(createCharacter(newGame(T),'KNIFE_DANCER','Tempo'),88),base=effectiveStats(s);
  const boosted=selectFaithBlessing(s,'CELESTIAL_TEMPO'),after=effectiveStats(boosted);
  ok(Math.abs(after.haste-base.haste-.08)<1e-9,'8 percentage points at low Speed');
- ok(after.haste<=.5,'hard Speed cap');
+ equal(effectiveStats(boosted,{hasteBps:10000}).haste,.5,'hard Speed cap even with stacked tree');
+ equal(effectiveStats(s,{hasteBps:10000}).haste,.5,'hard cap without Faith');
  equal(effectiveStats(selectFaithBlessing(boosted,'EMBER_VOW')).haste,base.haste,'no stale blessing');
 });
 test('Faith gathering speed and Experience affect the active hourly gathering projection',()=>{

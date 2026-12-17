@@ -341,6 +341,17 @@ async function main(){
  assert.ok(noDominion.events.some(e=>e.type==='boss_hit'&&e.atMs>fullDread.atMs&&e.atMs<fullDread.atMs+6000&&dominionFight.events.some(t=>t.type==='boss_hit'&&t.atMs===e.atMs&&(t.amount??0)<(e.amount??0))),'Dread Dominion weakens real incoming boss damage');
  assert.deepEqual(simulateStoryBossBattle(arrowBoss,{...dreadPlayer,compactSkills:JSON.parse(JSON.stringify(dominion))},'dread-dominion-story'),dominionFight);
  console.log('PASS Dreadguard capstones on actual story resource, HP and incoming damage timeline');
+ const secondWindProfile={...arrowsBase,passiveRanks:{'v2:passive:wayfinder:second_wind':3}};
+ const thresholdPlayer={...arrowPlayer,maxHp:10000,currentHp:3501,incomingDamageMultiplier:1,compactSkills:secondWindProfile};
+ const thresholdBoss={...arrowBoss,attack:500};
+ const secondWindFight=simulateStoryBossBattle(thresholdBoss,thresholdPlayer,'second-wind-story');
+ const wind=secondWindFight.events.find(e=>e.abilityId==='V2_PASSIVE:second_wind');
+ assert.ok(wind&&wind.type==='heal'&&wind.amount===600,'Second Wind heals six percent max HP after the actual threshold crossing');
+ const crossingHit=secondWindFight.events.find(e=>e.type==='boss_hit'&&e.atMs===wind.atMs);
+ assert.ok(crossingHit&&crossingHit.playerHp<3500&&crossingHit.playerHp>0,'actual incoming hit crosses the threshold before healing');
+ assert.ok(!secondWindFight.events.some(e=>e.type==='resource_gain'&&e.abilityId===wind.abilityId),'terminal passive healing cannot generate resources');
+ assert.deepEqual(simulateStoryBossBattle(thresholdBoss,{...thresholdPlayer,compactSkills:JSON.parse(JSON.stringify(secondWindProfile))},'second-wind-story'),secondWindFight);
+ console.log('PASS Wayfinder Second Wind actual story HP threshold and replay');
  // Retain the canonical chosen variant and coefficients. A longer authored
  // fixture DoT isolates remaining-tick consumption from short cooldowns.
  const ruptureCompiled=compileGameplayCompactSkillsV2('HEXWEAVER',40,{specializationId:'v2:spec:hexweaver:cursebinder',capstoneId:null,activeSkills:[{skillId:'v2:skill:hexweaver:black_thread',variantId:'v2:skill:hexweaver:black_thread:rupture'},{skillId:'v2:skill:hexweaver:arcane_needle',variantId:'v2:skill:hexweaver:arcane_needle:lingering'}],talentRanks:{},signaturePassiveIds:[]});

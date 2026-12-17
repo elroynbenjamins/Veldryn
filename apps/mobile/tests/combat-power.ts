@@ -11,7 +11,7 @@ import {statTreeTotalsV2,statTreeV2} from '../src/core/stat-tree-concept-v2';
 import {displayStat} from '../src/core/stat-display';
 import {regionalHuntDamageChannel} from '../src/core/regional-enemy-stats';
 import {MONSTERS} from '../src/content/monsters';
-import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,compactTargetConditionsV2,compactWayfinderIncomingV2,compactFinalVerdictScaleV2,compactDirectSelfHealV2,compactLifestealRecoveryV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactConsumeOwnedDotV2,compactRuptureDamageV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactWayfinderOutgoingV2,compactWayfinderRecordHitV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactDreadIncomingV2,compactDreadProcV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactIronProcV2,compactTriggerSkillProcV2,compactConsumeOffenseCapstoneV2,compactConsumePendingSkillBonusV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
+import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,compactTargetConditionsV2,compactWayfinderIncomingV2,compactFinalVerdictScaleV2,compactDirectSelfHealV2,compactLifestealRecoveryV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactConsumeOwnedDotV2,compactRuptureDamageV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactWayfinderOutgoingV2,compactWayfinderRecordHitV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactDreadIncomingV2,compactDreadProcV2,compactStoryDamageTakenProcV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactIronProcV2,compactTriggerSkillProcV2,compactConsumeOffenseCapstoneV2,compactConsumePendingSkillBonusV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
 import {regionalHuntPlan} from '../src/core/ordinary-hunt';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
 import type {GameState} from '../src/core/types';
@@ -694,7 +694,7 @@ for(const rank of [1,2,3]){
  ok(Math.abs(compactDamageModifierV2(mods,8000,'incoming')-(1-.02*rank))<1e-10,'Unbroken Will requires real interrupt');
  state.stacks=5;
  compactDreadProcV2(state,mods,14000,'gain',hp);
- equal(compactDamageModifierV2(mods,14000,'incoming'),.93,'Dread Dominion five-stack enemy debuff');
+ ok(Math.abs(compactDamageModifierV2(mods,14000,'incoming')-.93)<1e-10,'Dread Dominion five-stack enemy debuff');
  equal(compactDamageModifierV2(mods,20000,'incoming'),1,'Dread Dominion expires');
  const oath=compactResourceStateV2({...profile,capstoneId:'v2:capstone:dreadguard:blood_oath'})!;
  equal(compactDreadProcV2(oath,[],1000,'spend',{...hp,spent:2}),0,'Blood Oath minimum actual spend');
@@ -704,6 +704,32 @@ for(const rank of [1,2,3]){
  equal(compactDreadProcV2(oath,[],32000,'spend',{...hp,hp:0,spent:5}),0,'Blood Oath cannot revive');
 }
 console.log('PASS Dreadguard story-only conditional HP, actual resource, buff and capstone boundaries');
+for(const rank of [1,2,3]){
+ const secondProfile:CompactSkillProfileV2={...directProfile,offenseCapstoneTimeline:true,resource:'focus',passiveRanks:{'v2:passive:wayfinder:second_wind':rank}};
+ const calmProfile:CompactSkillProfileV2={...directProfile,classId:'HEXWEAVER',offenseCapstoneTimeline:true,resource:'threads',passiveRanks:{'v2:passive:hexweaver:calm_mind':rank}};
+ for(const p of [secondProfile,calmProfile]){assertCompactRuntimeSupportV2(p,'story');rejectsCompact(p,'hunt','reactive_or_conditional_passive');}
+ const second=compactResourceStateV2(secondProfile)!;
+ const crossing={beforeHp:350,hp:349,maxHp:1000,amount:1};
+ equal(compactStoryDamageTakenProcV2(second,1000,{...crossing,hp:350}),0,'35 percent is not below threshold');
+ equal(compactStoryDamageTakenProcV2(second,1000,{...crossing,beforeHp:349,hp:348}),0,'already low HP is not a new threshold crossing');
+ equal(compactStoryDamageTakenProcV2(second,2000,crossing),20*rank,'Second Wind rank recovery on crossing');
+ equal(compactStoryDamageTakenProcV2(second,31999,crossing),0,'Second Wind 30 second cooldown');
+ equal(compactStoryDamageTakenProcV2(second,32000,crossing),20*rank,'Second Wind exact cooldown boundary');
+ equal(compactStoryDamageTakenProcV2(second,62000,{...crossing,hp:0,amount:350}),0,'Second Wind cannot revive');
+ const calm=compactResourceStateV2(calmProfile)!;
+ const heavy={beforeHp:900,hp:780,maxHp:1000,amount:120};
+ equal(compactStoryDamageTakenProcV2(calm,1000,{...heavy,amount:119}),0,'light damage produces no recovery');
+ equal(calm.pendingDamageBonus,0,'light damage cannot prime Calm Mind');
+ equal(compactStoryDamageTakenProcV2(calm,2000,heavy),0,'Calm Mind primes damage, not healing');
+ equal(calm.pendingDamageBonus,.02*rank);
+ equal(compactConsumeOffenseCapstoneV2(calm,undefined).damageScale,1,'basic strikes do not consume Calm Mind');
+ ok(Math.abs(compactConsumeOffenseCapstoneV2(calm,directProfile.direct[0]).damageScale-(1+.02*rank))<1e-10,'next selected damaging cast consumes Calm Mind');
+ equal(compactConsumeOffenseCapstoneV2(calm,directProfile.direct[0]).damageScale,1,'queued bonus consumed once');
+ compactStoryDamageTakenProcV2(calm,21999,heavy);equal(calm.pendingDamageBonus,0,'Calm Mind cooldown');
+ calm.pendingDamageBonus=.25;
+ compactStoryDamageTakenProcV2(calm,22000,heavy);equal(calm.pendingDamageBonus,.25,'Calm Mind does not stack on stronger queued Void Surge');
+}
+console.log('PASS Second Wind threshold recovery and Calm Mind queued damage on chronological story ledger');
 
 const focusProfile:CompactSkillProfileV2={...directProfile,resource:'focus',direct:[{...directProfile.direct[0],resourceSpend:{spend:'all',bonusPerStack:.055}}]};
 const focus=compactResourceStateV2(focusProfile)!;

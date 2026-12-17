@@ -1139,6 +1139,13 @@ async function levelledSkillReadback(){
  assert.ok(dreadHunt.omitted.some(x=>x.startsWith('control:')));
  assert.ok(dreadHunt.omitted.some(x=>x.startsWith('resource_spend:')));
  assertCompactRuntimeSupportV2(dreadHunt.profile,'hunt');
+ const secondWindBuild=compileGameplayCompactSkillsV2('WAYFINDER',60,{specializationId:'v2:spec:wayfinder:deadeye',capstoneId:null,activeSkills:[{skillId:'v2:skill:wayfinder:hunter_mark',variantId:'v2:skill:wayfinder:hunter_mark:weak_point'}],talentRanks:{'v2:passive:wayfinder:lightfoot':1,'v2:passive:wayfinder:trail_sense':2,'v2:passive:wayfinder:second_wind':3},signaturePassiveIds:[]});
+ assertCompactRuntimeSupportV2(secondWindBuild,'story');
+ assert.ok(projectCompactRuntimeSupportV2(secondWindBuild,'hunt').omitted.includes('passive:v2:passive:wayfinder:second_wind'));
+ const calmBuild=compileGameplayCompactSkillsV2('HEXWEAVER',60,{specializationId:'v2:spec:hexweaver:cursebinder',capstoneId:null,activeSkills:[{skillId:'v2:skill:hexweaver:black_thread',variantId:'v2:skill:hexweaver:black_thread:wither'}],talentRanks:{'v2:passive:hexweaver:shadow_ward':1,'v2:passive:hexweaver:arcane_footing':2,'v2:passive:hexweaver:calm_mind':3},signaturePassiveIds:[]});
+ const calmStory=projectCompactRuntimeSupportV2(calmBuild,'story');
+ assert.equal(calmStory.profile.passiveRanks?.['v2:passive:hexweaver:calm_mind'],3);
+ assert.ok(projectCompactRuntimeSupportV2(calmBuild,'hunt').omitted.includes('passive:v2:passive:hexweaver:calm_mind'));
  // No legally saved build on any class may cost a player their encounter. This
  // walks the whole authored catalogue: both capstones per class and every
  // talent branch with its prerequisite ranks, at the level where all of it is

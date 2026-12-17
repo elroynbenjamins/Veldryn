@@ -95,13 +95,14 @@ export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane
  const ironSupportHunt=lane==='hunt'&&compactGuardSupportTimelineV2(profile);
  if(profile.capstoneId&&!(profile.knifeTalentTimeline&&['v2:capstone:knife_dancer:scarlet_crescendo','v2:capstone:knife_dancer:silent_answer'].includes(profile.capstoneId))&&!((ironStory||ironDirectHunt)&&['v2:capstone:ironwarden:oathkeeper','v2:capstone:ironwarden:runic_retribution'].includes(profile.capstoneId))&&!(dreadStory&&(profile.capstoneId==='v2:capstone:dreadguard:dread_dominion'||profile.capstoneId==='v2:capstone:dreadguard:blood_oath'&&!(profile.support??[]).some(s=>s.resourceSpend)))&&!compactOffenseCapstoneSupportedV2(profile,lane))unsupported('capstone:'+profile.capstoneId);
  const wayfinderSingleHit=profile.classId==='WAYFINDER'&&profile.resource==='focus'&&profile.direct.every(skill=>skill.damage.length<=1);
+ const storyHpTalent=lane==='story'&&profile.offenseCapstoneTimeline===true;
  const hexThreadTimeline=profile.classId==='HEXWEAVER'&&profile.resource==='threads'&&profile.offenseCapstoneTimeline===true&&!(profile.support??[]).some(skill=>skill.resourceSpend);
  const reviewedKnifeTalents=new Set(['chain_keeper','perfect_point','light_steps','endless_dance','critical_tempo','exit_wound','countercraft'].map(n=>'v2:passive:knife_dancer:'+n));
  const reviewedIronTalents=new Set(['firm_challenge','tempered_edge','rune_sparks','steady_guard','last_bastion','stand_together','vengeful_rhythm'].map(n=>'v2:passive:ironwarden:'+n));
  // Firm Challenge is threat-only: a solo enemy has no other target. The
  // party engine retains its authored threat coefficient. Ability-scoped
  // Tempered Edge and Rune Sparks are already baked into the compiled effects.
- if(Object.entries(profile.passiveRanks??{}).some(([id,rank])=>rank>0&&!(wayfinderSingleHit&&id==='v2:passive:wayfinder:relentless_arrows'&&Number.isSafeInteger(rank)&&rank<=3)&&!(profile.classId==='WAYFINDER'&&profile.offenseCapstoneTimeline===true&&id==='v2:passive:wayfinder:trail_sense'&&Number.isSafeInteger(rank)&&rank<=3)&&!(dreadStory&&['pain_dividend','scar_pact','oppressive_gaze','unbroken_will'].some(n=>id==='v2:passive:dreadguard:'+n)&&Number.isSafeInteger(rank)&&rank<=3)&&!(hexThreadTimeline&&['v2:passive:hexweaver:thread_focus','v2:passive:hexweaver:void_memory'].includes(id)&&Number.isSafeInteger(rank)&&rank<=3)&&!(profile.knifeTalentTimeline&&reviewedKnifeTalents.has(id))&&!((ironStory||ironDirectHunt||ironSupportHunt&&['firm_challenge','tempered_edge','rune_sparks','steady_guard','last_bastion'].some(n=>id==='v2:passive:ironwarden:'+n))&&reviewedIronTalents.has(id))))unsupported('reactive_or_conditional_passive');
+ if(Object.entries(profile.passiveRanks??{}).some(([id,rank])=>rank>0&&!(wayfinderSingleHit&&id==='v2:passive:wayfinder:relentless_arrows'&&Number.isSafeInteger(rank)&&rank<=3)&&!(profile.classId==='WAYFINDER'&&profile.offenseCapstoneTimeline===true&&id==='v2:passive:wayfinder:trail_sense'&&Number.isSafeInteger(rank)&&rank<=3)&&!(storyHpTalent&&Number.isSafeInteger(rank)&&rank<=3&&(profile.classId==='WAYFINDER'&&profile.resource==='focus'&&id==='v2:passive:wayfinder:second_wind'||profile.classId==='HEXWEAVER'&&profile.resource==='threads'&&id==='v2:passive:hexweaver:calm_mind'))&&!(dreadStory&&['pain_dividend','scar_pact','oppressive_gaze','unbroken_will'].some(n=>id==='v2:passive:dreadguard:'+n)&&Number.isSafeInteger(rank)&&rank<=3)&&!(hexThreadTimeline&&['v2:passive:hexweaver:thread_focus','v2:passive:hexweaver:void_memory'].includes(id)&&Number.isSafeInteger(rank)&&rank<=3)&&!(profile.knifeTalentTimeline&&reviewedKnifeTalents.has(id))&&!((ironStory||ironDirectHunt||ironSupportHunt&&['firm_challenge','tempered_edge','rune_sparks','steady_guard','last_bastion'].some(n=>id==='v2:passive:ironwarden:'+n))&&reviewedIronTalents.has(id))))unsupported('reactive_or_conditional_passive');
  // Direct casts use a real completion window in both planners. Hunt support
  // casts still need a shared HP-aware action clock before release.
  if((profile.support??[]).some(skill=>(skill.castTimeMs??0)>0)&&(lane==='hunt'||!profile.timedSupport))unsupported('cast_time');
@@ -616,6 +617,19 @@ export function compactIronIncomingV2(state:CompactResourceStateV2|undefined,has
 }
 /** Dreadguard needs the real chronological story HP and resource ledger.
  * These helpers are deliberately not called by split-clock ordinary hunts. */
+/** HP-dependent offense talents require the chronological story ledger.
+ * A terminal recovery is returned to the caller; it cannot re-enter procs.
+ * Calm Mind shares the canonical queued-damage slot with Void Surge. */
+export function compactStoryDamageTakenProcV2(state:CompactResourceStateV2|undefined,atMs:number,input:{beforeHp:number;hp:number;maxHp:number;amount:number}){
+ if(!state?.offenseCapstoneTimeline||![atMs,input.beforeHp,input.hp,input.maxHp,input.amount].every(Number.isFinite)||input.amount<=0||input.hp<=0||input.maxHp<=0)return 0;
+ const ready=(key:string,ms:number)=>{const k='cooldown:'+key;if(atMs-(state.procCounters[k]??-Infinity)<ms)return false;state.procCounters[k]=atMs;return true;};
+ const rank=(id:string)=>{const n=state.passiveRanks?.[id]??0;return Number.isSafeInteger(n)&&n>=1&&n<=3?n:0;};
+ const secondWind=state.resource==='focus'?rank('v2:passive:wayfinder:second_wind'):0;
+ if(secondWind&&input.beforeHp/input.maxHp>=.35&&input.hp/input.maxHp<.35&&ready('second_wind',30000))return Math.min(input.maxHp-input.hp,input.maxHp*.02*secondWind);
+ const calmMind=state.resource==='threads'?rank('v2:passive:hexweaver:calm_mind'):0;
+ if(calmMind&&input.amount>=input.maxHp*.12&&ready('calm_mind',20000))state.pendingDamageBonus=Math.max(state.pendingDamageBonus,.02*calmMind);
+ return 0;
+}
 export function compactDreadIncomingV2(state:CompactResourceStateV2|undefined,raw:number,hp:number,maxHp:number){
  if(state?.resource!=='dread'||!state.dreadStoryTimeline||maxHp<=0)return raw;
  const gaze=state.stacks>=4?.02*compactRank(state,'Oppressive Gaze'):0;

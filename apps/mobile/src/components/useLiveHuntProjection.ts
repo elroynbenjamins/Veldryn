@@ -1,9 +1,10 @@
 import {useMemo,useSyncExternalStore} from 'react';
 import {activeCombatHitProjection} from '../core/game';
+import {captureCombatPresentation} from '../core/combat-presentation-recovery';
 import type {GameState} from '../core/types';
 import {runWhileForeground} from '../online/foreground-tasks';
 
-type Snapshot={clock:number;fight:ReturnType<typeof activeCombatHitProjection>};
+type Snapshot={clock:number;fight:ReturnType<typeof activeCombatHitProjection>;failure?:string};
 type Listener=()=>void;
 const inactive:Snapshot={clock:0,fight:undefined};
 const inactiveStore={getSnapshot:()=>inactive,subscribe:(_listener:Listener)=>()=>{}};
@@ -22,15 +23,21 @@ function reportProjectionCost(phase:'initial'|'tick',startedAt:number){
 }
 function createStore(state:GameState){
  const clock=Date.now();
- let snapshot:Snapshot={clock,fight:activeCombatHitProjection(state,clock)};
+ const initial=captureCombatPresentation(true,()=>activeCombatHitProjection(state,clock));
+ let snapshot:Snapshot=initial.ok?{clock,fight:initial.value}:{clock,fight:undefined,failure:initial.code};
+ if(snapshot.failure)console.warn('[CombatPreview] Live replay unavailable',snapshot.failure);
  if(perfQA)reportProjectionCost('initial',clock);
  const listeners=new Set<Listener>();
  let stopForegroundTicks:(()=>void)|undefined;
  const tick=()=>{
   const clock=Math.max(snapshot.clock,Date.now());
-  if(clock===snapshot.clock)return;
+  // A new authoritative GameState creates a new store. Do not retry the same
+  // failed cursor on every animation tick or present it as a valid fight.
+  if(snapshot.failure||clock===snapshot.clock)return;
   const startedAt=perfQA?Date.now():0;
-  snapshot={clock,fight:activeCombatHitProjection(state,clock,snapshot.fight?.cursor)};
+  const next=captureCombatPresentation(true,()=>activeCombatHitProjection(state,clock,snapshot.fight?.cursor));
+  snapshot=next.ok?{clock,fight:next.value}:{clock,fight:undefined,failure:next.code};
+  if(snapshot.failure)console.warn('[CombatPreview] Live replay unavailable',snapshot.failure);
   if(perfQA)reportProjectionCost('tick',startedAt);
   listeners.forEach(listener=>listener());
  };
@@ -40,7 +47,7 @@ function createStore(state:GameState){
    listeners.add(listener);
    // Keep one shared replay clock for visible subscribers, and suspend it
    // whenever the app leaves the foreground. Resume catches up on the cursor.
-   if(!stopForegroundTicks)stopForegroundTicks=runWhileForeground(tick,750);
+   if(!stopForegroundTicks&&!snapshot.failure)stopForegroundTicks=runWhileForeground(tick,750);
    return ()=>{
     listeners.delete(listener);
     if(!listeners.size&&stopForegroundTicks){stopForegroundTicks();stopForegroundTicks=undefined;}

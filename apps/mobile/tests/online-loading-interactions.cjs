@@ -181,8 +181,41 @@ function rewardPreviewClock(){
  assert.equal(clock(12000,combat,true),12000,'Class training retains its original clock');
  assert.equal(clock(12000),12000);
  const app=fs.readFileSync(path.join(__dirname,'../App.tsx'),'utf8');
- assert.ok(app.includes('previewActivityReward(rewardPreviewState,activityPreviewMs):undefined,[rewardPreviewState,activityPreviewMs]')&&app.includes('optimisticEquipmentSource.state.character?.id===state?.character?.id'),'The expensive root replay uses the sampled clock and invalidates on a new state');
+ assert.ok(app.includes('captureCombatPresentation(rewardPreviewState.activity?.kind===\'combat\',()=>previewActivityReward(rewardPreviewState,activityPreviewMs)):undefined,[rewardPreviewState,activityPreviewMs]')&&app.includes('optimisticEquipmentSource.state.character?.id===state?.character?.id'),'The expensive root replay uses the sampled clock and invalidates on a new state');
  assert.ok(app.includes('nowMs={now} reward={preview}'),'The top bar still receives the original live clock');
+}
+function combatPreviewRecovery(){
+ const {captureCombatPresentation}=load('src/core/combat-presentation-recovery.ts',{});
+ const state=Object.freeze({activity:Object.freeze({kind:'combat',targetId:'MOSS_RAT'}),xp:64});
+ const reward=Object.freeze({kills:3,xp:300});
+ const success=captureCombatPresentation(true,()=>reward);
+ assert.equal(success.ok,true);assert.equal(success.value,reward,'Successful preview returns exact result');
+ for(const code of ['invalid_solo_retaliation_history','solo_retaliation_incomplete_encounter','Ordinary hunt exceeded the safe attack count']){
+  const failed=captureCombatPresentation(true,()=>{throw Error(code)});
+  assert.equal(failed.ok,false);assert.equal(failed.code,code);
+  assert.equal(failed.value,undefined,'Failed simulation must not supply a zero reward or claim');
+ }
+ assert.equal(captureCombatPresentation(true,()=>{throw Error('private payload')}).code,'combat_projection_failed');
+ assert.throws(()=>captureCombatPresentation(false,()=>{throw Error('unrelated')}),/unrelated/);
+ assert.equal(state.xp,64);assert.equal(state.activity.kind,'combat');
+ const recovered=captureCombatPresentation(true,()=>reward);
+ assert.equal(recovered.value,reward,'A new valid preview recovers normally');
+ const app=fs.readFileSync(path.join(__dirname,'../App.tsx'),'utf8');
+ assert.ok(app.includes('captureCombatPresentation(state.activity?.kind===\'combat\',()=>previewActivityReward(state,now))'),'Early tutorial preview also guarded');
+ assert.ok(app.includes('activityPreviewResult?.ok===false')&&app.includes('Combat recovery'));
+ assert.ok(app.includes('title="Settle and stop activity"')&&app.includes('onPress={()=>changeActivity()}'));
+ assert.ok(app.includes('title="Retry pending action"')&&app.includes('onPress={()=>perform()}'));
+ assert.ok(app.includes('const preview=activityPreviewResult.value;'));
+ const home=fs.readFileSync(path.join(__dirname,'../src/screens/HomeScreen.tsx'),'utf8');
+ assert.ok(home.includes("captureCombatPresentation(state.activity?.kind==='combat',()=>{")&&home.includes('return {rate,cycle:activityCycleSeconds(state,nowMs),levelPace:activeActivityLevelPace(state,rate.xpPerHour)}'),'Independent Home forecast must be guarded too');
+ assert.ok(home.includes('combatProjectionBuffKey(state,nowMs)')&&home.includes('activityRate(state,nowMs)')&&home.includes('[state,gatherPace,buffKey]'),'Guarded Home forecast must retain buff-boundary invalidation and a shared display clock');
+ assert.ok(home.includes('forecast.ok?<HomeActivityFocus')&&home.includes('Combat rates could not be calculated. Your saved activity is unchanged.'),'Failed forecasts must not render invented rates');
+ assert.ok(home.includes("title={a('Collect rewards')} onPress={onClaim}")&&home.includes("onPress:onStop"),'Forecast failure preserves ordinary claim and confirmed stop actions');
+ const tree=fs.readFileSync(path.join(__dirname,'../src/screens/StatTreeScreen.tsx'),'utf8');
+ assert.ok(tree.includes("const {fight,failure}=useLiveHuntProjection(state,true)")&&tree.includes("const message=failure?'Saved. Live combat preview is unavailable"),'Stat Tree notice must not imply a failed replay proves build application');
+ const battle=fs.readFileSync(path.join(__dirname,'../src/components/BattleStage.tsx'),'utf8');
+ assert.ok(battle.includes('captureCombatPresentation(true,()=>failedSource.current===state?undefined:activeCombatHitProjection(')&&battle.includes('if(failure)return'),'Secondary live stage must contain replay exceptions');
+
 }
 function foregroundTaskLifecycle(){
  let onStatus,removed=0,ticks=0,currentTick,sequence=0;
@@ -208,6 +241,7 @@ function foregroundTaskLifecycle(){
 async function foregroundHuntReplay(){
  let starts=0,stops=0,projections=0,latestA,latestB;
  const {useLiveHuntProjection}=load('src/components/useLiveHuntProjection.ts',{
+  '../core/combat-presentation-recovery':load('src/core/combat-presentation-recovery.ts',{}),
   '../core/game':{activeCombatHitProjection:(_state,clock)=>{projections++;return {cursor:{atMs:clock}}}},
   '../online/foreground-tasks':{runWhileForeground:(_task,interval)=>{assert.equal(interval,750);starts++;return ()=>{stops++}}},
  });
@@ -221,6 +255,26 @@ async function foregroundHuntReplay(){
  assert.equal(latestA,latestB);
  await act(async()=>one.unmount());assert.equal(stops,0);
  await act(async()=>two.unmount());assert.equal(stops,1,'Last subscriber disposes the foreground clock');
+}
+async function foregroundRetaliationFailure(){
+ let latest,attempts=0,tick,clock=1000,shouldFail=false;
+ const {useLiveHuntProjection}=load('src/components/useLiveHuntProjection.ts',{
+  '../core/combat-presentation-recovery':load('src/core/combat-presentation-recovery.ts',{}),
+  '../core/game':{activeCombatHitProjection:()=>{attempts++;if(shouldFail)throw Error('solo_retaliation_incomplete_encounter');return {cursor:{}}}},
+  '../online/foreground-tasks':{runWhileForeground:task=>{tick=task;return ()=>{}}},
+ },{Date:{now:()=>clock}});
+ const original={character:{id:'a'},activity:{kind:'combat'}};
+ function Harness({state}){latest=useLiveHuntProjection(state,true);return null;}
+ let renderer;await act(async()=>{renderer=create(React.createElement(Harness,{state:original}))});
+ assert.equal(latest.failure,undefined);assert.equal(attempts,1);
+ shouldFail=true;clock+=750;await act(async()=>tick());
+ assert.equal(latest.failure,'solo_retaliation_incomplete_encounter');assert.equal(latest.fight,undefined);
+ clock+=750;await act(async()=>tick());assert.equal(attempts,2,'A failed cursor is not retried on each animation tick');
+ shouldFail=false;await act(async()=>renderer.update(React.createElement(Harness,{state:{...original}})));
+ assert.equal(latest.failure,undefined);assert.ok(latest.fight);assert.equal(attempts,3);
+ shouldFail=true;await act(async()=>renderer.update(React.createElement(Harness,{state:{...original}})));
+ assert.equal(latest.failure,'solo_retaliation_incomplete_encounter');assert.equal(latest.fight,undefined);
+ await act(async()=>renderer.unmount());
 }
 function wiring(){
  const files=[];function walk(dir){for(const entry of fs.readdirSync(dir,{withFileTypes:true})){const file=path.join(dir,entry.name);if(entry.isDirectory())walk(file);else if(file.endsWith('.tsx'))files.push(file);}}
@@ -255,4 +309,4 @@ function wiring(){
  assert.ok(app.includes('const recoveryPreviewNow=serverGameplayEnabled&&(online.busy||online.pending)?online.snapshot?.serverNow??now:now;')&&app.includes('activityRewardPreviewClock(recoveryPreviewNow,'),'Pending writes reuse a stable reward preview checkpoint');
 
 }
-(async()=>{await buttons();await commandBusy();await combatSwapOptimism();await socialBadgeParallelAndRecovery();await socialStartupPriority();rewardPreviewClock();foregroundTaskLifecycle();await foregroundHuntReplay();wiring();console.log('PASS: online loading indicators, duplicate suppression, rejection recovery, overlapping-command busy state and non-blocking app feedback');})().catch(error=>{console.error(error);process.exitCode=1});
+(async()=>{await buttons();await commandBusy();await combatSwapOptimism();await socialBadgeParallelAndRecovery();await socialStartupPriority();rewardPreviewClock();combatPreviewRecovery();foregroundTaskLifecycle();await foregroundHuntReplay();await foregroundRetaliationFailure();wiring();console.log('PASS: online loading indicators, duplicate suppression, rejection recovery, overlapping-command busy state and non-blocking app feedback');})().catch(error=>{console.error(error);process.exitCode=1});

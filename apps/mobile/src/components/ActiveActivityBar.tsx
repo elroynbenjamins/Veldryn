@@ -36,7 +36,8 @@ export function ActiveActivityBar(props:ActiveActivityBarProps){
  // Bucket time to cut the expensive offline-combat sim down to one recompute per 5s window.
  const previewMs=bucketedMs(props.nowMs,5_000);
  const reward=useMemo(()=>props.reward??(props.state.activity?.kind==='combat'?previewActivityReward(props.state,previewMs):undefined),[props.reward,props.state,previewMs]);
- const {fight}=useLiveHuntProjection(props.state,props.state.activity?.kind==='combat'&&!reward?.stoppedReason);
+ const {fight,failure}=useLiveHuntProjection(props.state,props.state.activity?.kind==='combat'&&!reward?.stoppedReason);
+ if(failure)return <Pressable accessibilityRole="button" onPress={props.onOpen} style={s.root}><View style={s.copy}><Text style={s.combatName}>Combat preview unavailable</Text><Text style={s.combatMeta}>Refresh or settle activity</Text></View><Text style={s.chevron}>›</Text></Pressable>;
  const stoppedReason=reward?.stoppedReason||fight?.stoppedReason;
  if(stoppedReason){
   const stop=activityStopPresentation(stoppedReason);

@@ -18,6 +18,9 @@ function testStory(){
  const m=(key:ChronicleMetricKey,value:number,coverage:ChronicleMetric['coverage']='partial',trackedSinceMs=tracked):ChronicleMetric=>({key,value,coverage,trackedSinceMs});
  const build=(metrics:ChronicleMetric[])=>buildRemembranceStory({status:'ready',year:2026,accountCreatedAtMs:created,cutoffAtMs:season.revealAtMs,metrics});
  const base=[m('activitySeconds',7201),m('duration_combat',3601),m('duration_mining',2400),m('duration_fishing',1200),m('monstersDefeated',143819),m('dungeonCompletions',1276),m('oreMined',23281),m('woodCollected',34972),m('craftingActions',5388),m('highestSkillLevel',100,'snapshot',observed),m('scoutingClaims',38),m('explorationRoutesCompleted',21),m('companionsOwned',14,'snapshot',observed),m('petsOwned',22,'snapshot',observed),m('activeDays',365)];
+ const attendance=build([m('recordedActiveDays',24),m('longestActiveStreak',11)]);
+ ok(attendance.map(c=>c.id).join(',')==='opening,attendance,closing','recorded-day chapter appears only with data');
+ ok(attendance[1].featured?.value===24&&attendance[1].supporting[0]?.value===11,'unique active days and longest streak preserved');
  const chapters=build(base);
  ok(chapters.map(c=>c.id).join(',')==='opening,time,combat,gathering,craft,exploration,collection,closing','full recap narrative order');
  ok(chapters.length===8,'eight chapter full experience');

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {scoutingSpendableProvisionCounts} from '../src/core/companion-provisions';
 import {scoutingMissionQuote} from '../src/core/exploration-scouting-missions-review';
 import {scoutingCampOverview,scoutingProvisionQuote} from '../src/core/exploration-scouting-economy-review';
 import {reserveScout,scoutingReservedCompanionIds,type ScoutAuthority,type ScoutState,type ScoutCampAssignment} from '../src/core/exploration-scouting-review';
@@ -84,3 +85,22 @@ for(const team of [['UNIT_001'],['UNIT_001','UNIT_002']]){
  for(const row of preview.materials)assert.ok(row.quantity<=result.reward.materials[row.itemId]);
 }
 console.log('PASS duration parity and deterministic reward preview parity');
+
+ // Regression: protected food appears in inventory but cannot fund dispatch.
+const protectedStock=[
+ {itemId:'SEARED_RIVER_EEL',quantity:1441},
+ {itemId:'ROASTED_OATHSCALE',quantity:3},
+ {itemId:'TRAVEL_RATION',quantity:40},
+ {itemId:'TRAVEL_RATION',quantity:10,locked:true},
+ {itemId:'TRAVEL_RATION',quantity:5,instanceId:'not-stackable'},
+ {itemId:'COOKED_SILVERFIN',quantity:20},
+];
+const provisionCounts=scoutingSpendableProvisionCounts(protectedStock,{lockedItemIds:['SEARED_RIVER_EEL'],favoriteItemIds:['ROASTED_OATHSCALE','COOKED_SILVERFIN']},{TRAVEL_RATION:100,MOSS_FIBER:12});
+assert.deepEqual(provisionCounts,{MOSS_FIBER:12,TRAVEL_RATION:40});
+assert.equal(scoutingProvisionQuote(q,{gold:300,materials:provisionCounts},[{itemId:'ROASTED_OATHSCALE',quantity:3},{itemId:'SEARED_RIVER_EEL',quantity:6}]).ok,false);
+assert.ok(scoutingProvisionQuote(q,{gold:300,materials:provisionCounts},[{itemId:'TRAVEL_RATION',quantity:34}]).ok);
+const unlockedCounts=scoutingSpendableProvisionCounts(protectedStock,{});
+assert.equal(unlockedCounts.SEARED_RIVER_EEL,1441);
+assert.equal(unlockedCounts.ROASTED_OATHSCALE,3);
+assert.deepEqual(scoutingSpendableProvisionCounts(protectedStock.slice(0,2),{lockedItemIds:['SEARED_RIVER_EEL','ROASTED_OATHSCALE']}),{});
+console.log('PASS protected expedition provisions excluded from selection and quotes');

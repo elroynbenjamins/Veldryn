@@ -13,7 +13,7 @@ export type CompactDotV2=CompactDamageV2&{durationMs:number;tickMs:number};
 export type CompactSpendV2={spend:'all'|number;bonusPerStack:number};
 export type CompactStatBonusV2={hp:number;attack:number;defense:number;healing:number;accuracy:number;speed:number;critChance:number;critMultiplier:number};
 export type CompactModifierV2={subject:'self'|'enemy';tag:'damage_done'|'damage_taken'|'crit'|'crit_taken'|'evasion'|'haste'|'healing_received'|'defense_pct';value:number;durationMs:number};
-export type CompactSkillV2={id:string;name:string;cooldownMs:number;priority:number;castTimeMs?:number;damage:readonly CompactDamageV2[];selfHealCoeff?:number;selfShieldCoeff?:number;dots?:readonly CompactDotV2[];modifiers?:readonly CompactModifierV2[];interrupt?:true;interruptOnly?:true;taunt?:true;resourceSpend?:CompactSpendV2};
+export type CompactSkillV2={id:string;name:string;cooldownMs:number;priority:number;castTimeMs?:number;damage:readonly CompactDamageV2[];selfHealCoeff?:number;selfShieldCoeff?:number;lifestealPct?:number;dots?:readonly CompactDotV2[];modifiers?:readonly CompactModifierV2[];interrupt?:true;interruptOnly?:true;taunt?:true;resourceSpend?:CompactSpendV2};
 export type CompactSupportEffectV2={kind:'heal'|'shield'|'hot';coeff:number;reflectPct?:number;belowHpPct?:number;bonus?:number;durationMs?:number;tickMs?:number};
 export type CompactSupportSkillV2={id:string;name:string;cooldownMs:number;priority:number;castTimeMs?:number;condition:'always'|'below50'|'below80'|'threatened';effects:readonly CompactSupportEffectV2[];resourceSpend?:CompactSpendV2};
 export type CompactSkillProfileV2={version:typeof VERSION;classId:ClassId;direct:readonly CompactSkillV2[];support?:readonly CompactSupportSkillV2[];timedSupport?:true;offenseCapstoneTimeline?:true;rhythmEvadeTimeline?:true;knifeTalentTimeline?:true;guardTauntTimeline?:true;statBonus?:CompactStatBonusV2;resource?:CombatV2Resource;passiveRanks?:Readonly<Record<string,number>>;capstoneId?:string;selectedIds:readonly string[];unresolved:readonly string[]};
@@ -32,6 +32,7 @@ export function assertCompactSkillsV2(profile:CompactSkillProfileV2,classId:stri
   if(!safeId(s.id)||!profile.selectedIds.includes(s.id)||typeof s.name!=='string'||s.name.length>100||!Number.isSafeInteger(s.cooldownMs)||s.cooldownMs<1200||s.cooldownMs>60000||s.castTimeMs!==undefined&&(!Number.isSafeInteger(s.castTimeMs)||s.castTimeMs<0||s.castTimeMs>5000)||!Number.isFinite(s.priority)||!Array.isArray(s.damage)||(!s.damage.length&&!s.dots?.length&&!s.modifiers?.length&&!s.interrupt)||s.damage.length>8||s.damage.some((e:CompactDamageV2)=>!Number.isFinite(e.coeff)||e.coeff<=0||e.coeff>10||!channels.has(e.channel)||e.executeBelowHpPct!==undefined&&(!Number.isFinite(e.executeBelowHpPct)||e.executeBelowHpPct<=0||e.executeBelowHpPct>.75)||e.executeBonus!==undefined&&(!Number.isFinite(e.executeBonus)||e.executeBonus<0||e.executeBonus>.5)))throw Error('invalid_compact_skill_profile');
   if(s.damage.some((e:CompactDamageV2)=>e.critMultiplierBonus!==undefined&&(!Number.isFinite(e.critMultiplierBonus)||e.critMultiplierBonus<0||e.critMultiplierBonus>.5)))throw Error('invalid_compact_crit_multiplier_bonus');
   if(s.damage.some((e:CompactDamageV2)=>(e.additionalExecuteBelowHpPct===undefined)!==(e.additionalExecuteBonus===undefined)||e.additionalExecuteBonus!==undefined&&(profile.classId!=='RAVAGER'||e.additionalExecuteBelowHpPct!==.30||!Number.isFinite(e.additionalExecuteBonus)||e.additionalExecuteBonus<0||e.additionalExecuteBonus>.15)))throw Error('invalid_compact_additional_execute');
+  if(s.lifestealPct!==undefined&&(!['DREADGUARD','HEXWEAVER'].includes(profile.classId)||s.damage.length!==1||!Number.isFinite(s.lifestealPct)||s.lifestealPct<=0||s.lifestealPct>.20))throw Error('invalid_compact_lifesteal');
   if(s.selfShieldCoeff!==undefined&&(profile.classId!=='IRONWARDEN'||!s.modifiers?.length||!Number.isFinite(s.selfShieldCoeff)||s.selfShieldCoeff<=0||s.selfShieldCoeff>2))throw Error('invalid_compact_direct_self_shield');
   if(s.selfHealCoeff!==undefined&&(!s.damage.length||!Number.isFinite(s.selfHealCoeff)||s.selfHealCoeff<=0||s.selfHealCoeff>2))throw Error('invalid_compact_direct_self_heal');
   if(!validSpend(s.resourceSpend)||s.resourceSpend&&!profile.resource||s.taunt!==undefined&&s.taunt!==true)throw Error('invalid_compact_resource_spend');
@@ -224,6 +225,16 @@ export function compactStrikeScaleV2(skill:CompactSkillV2|undefined,channels:Tre
  * separately from Merciless; neither needs a Fury ledger in the solo lane. */
 export function compactFinalVerdictScaleV2(profile:CompactSkillProfileV2|undefined,targetHpFraction:number,boss=false){
  return profile?.offenseCapstoneTimeline&&profile.classId==='RAVAGER'&&profile.capstoneId==='v2:capstone:ravager:final_verdict'&&targetHpFraction<.30?(boss?1.08:1.18):1;
+}
+
+/** Terminal lifesteal: credit only original skill damage actually removed
+ * from the target's HP, excluding any companion-attributed portion. No
+ * healing coefficient, resource, gem, passive or capstone proc is generated.
+ * A caller may not use this to restore a defeated caster or overkill HP. */
+export function compactLifestealRecoveryV2(rate:number|undefined,input:{hp:number;maxHp:number;actualDamage:number;companionDamage?:number}){
+ if(rate===undefined||!Number.isFinite(rate)||rate<=0||rate>.20||![input.hp,input.maxHp,input.actualDamage,input.companionDamage??0].every(Number.isFinite)||input.hp<=1||input.maxHp<=input.hp||input.actualDamage<=0)return 0;
+ const originalDamage=Math.max(0,input.actualDamage-Math.max(0,input.companionDamage??0));
+ return Math.max(0,Math.min(input.maxHp-input.hp,originalDamage*rate));
 }
 
 /** A direct cast can restore its own caster even if its damage misses. The

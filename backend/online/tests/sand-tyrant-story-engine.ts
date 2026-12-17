@@ -255,6 +255,37 @@ async function main(){
  }
  assert.deepEqual(simulateStoryBossBattle(arrowBoss,{...arrowPlayer,compactSkills:JSON.parse(JSON.stringify(arrowsTalent))},'relentless-story'),talentArrowFight);
  console.log('PASS Wayfinder Relentless Arrows actual story hits and deterministic frozen replay');
+ // Compare real event timelines against the same compiled specialization and
+ // seed. Use a high-HP boss to avoid a phase change or overkill obscuring the
+ // authored proc effect. No synthetic proc may become a hit/resource event.
+ const trailBase=compileGameplayCompactSkillsV2('WAYFINDER',60,{specializationId:'v2:spec:wayfinder:pathfinder',capstoneId:null,activeSkills:[{skillId:'v2:skill:wayfinder:windshot',variantId:'v2:skill:wayfinder:windshot:gale'}],talentRanks:{},signaturePassiveIds:[]});
+ const trail={...trailBase,capstoneId:'v2:capstone:wayfinder:unbroken_trail'};
+ assert.equal(trail.offenseCapstoneTimeline,true);
+ const plainTrail=simulateStoryBossBattle(arrowBoss,{...arrowPlayer,compactSkills:trailBase},'trail-story');
+ const buffedTrail=simulateStoryBossBattle(arrowBoss,{...arrowPlayer,compactSkills:trail},'trail-story');
+ const originalDirect=(fight:typeof plainTrail,ids:readonly string[])=>fight.events.filter(e=>e.type==='player_hit'&&(e.abilityId==='PLAYER_STRIKE'||ids.includes(e.abilityId??'')));
+ const beforeTrail=originalDirect(plainTrail,trailBase.selectedIds),afterTrail=originalDirect(buffedTrail,trail.selectedIds);
+ assert.ok(Math.min(beforeTrail.length,afterTrail.length)>=6);
+ for(let i=0;i<5;i++)assert.equal(beforeTrail[i].atMs,afterTrail[i].atMs,'haste cannot modify the first five hit times');
+ assert.ok(afterTrail[5].atMs<beforeTrail[5].atMs,'fifth hit buff accelerates next real story action');
+ assert.deepEqual(simulateStoryBossBattle(arrowBoss,{...arrowPlayer,compactSkills:JSON.parse(JSON.stringify(trail))},'trail-story'),buffedTrail);
+ // Heartseeker spends all Focus. Give it a long enough cooldown for basic
+ // attacks to refill the ledger, and match the actual selected critical hits.
+ const aimBase=compileGameplayCompactSkillsV2('WAYFINDER',60,{specializationId:'v2:spec:wayfinder:deadeye',capstoneId:null,activeSkills:[{skillId:'v2:skill:wayfinder:heartseeker',variantId:'v2:skill:wayfinder:heartseeker:steady_hand'}],talentRanks:{},signaturePassiveIds:[]});
+ const aim={...aimBase,capstoneId:'v2:capstone:wayfinder:perfect_aim'};
+ const critPlayer={...arrowPlayer,critChance:.75};
+ const plainAim=simulateStoryBossBattle(arrowBoss,{...critPlayer,compactSkills:aimBase},'aim-story');
+ const primedAim=simulateStoryBossBattle(arrowBoss,{...critPlayer,compactSkills:aim},'aim-story');
+ const aAim=originalDirect(plainAim,aimBase.selectedIds),bAim=originalDirect(primedAim,aim.selectedIds);
+ const spend=plainAim.events.find(e=>e.type==='resource_spend'&&(e.resourceBefore??0)-(e.resourceAfter??0)>=3);
+ assert.ok(spend,'story fixture must spend three Focus at once');
+ assert.ok(aAim.some((e,i)=>e.atMs>spend.atMs&&e.critical&&aim.selectedIds.includes(e.abilityId??'')&&bAim[i]?.amount!>e.amount!),'a later selected critical attack receives Perfect Aim');
+ for(let i=0;i<Math.min(aAim.length,bAim.length);i++){
+  assert.equal(aAim[i].atMs,bAim[i].atMs);
+  if(aAim[i].abilityId==='PLAYER_STRIKE'||aAim[i].atMs<=spend.atMs||!aAim[i].critical)assert.equal(aAim[i].amount,bAim[i].amount,'basic/noncritical/priming attacks do not receive queued crit');
+ }
+ assert.deepEqual(simulateStoryBossBattle(arrowBoss,{...critPlayer,compactSkills:JSON.parse(JSON.stringify(aim))},'aim-story'),primedAim);
+ console.log('PASS actual story Unbroken Trail haste and Perfect Aim next selected critical cast');
  const compact=compileGameplayCompactSkillsV2('WAYFINDER',state.character!.level,selectedSkills);
  const executeBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,compactSkills:compact},seed);
  assert.ok(executeBattle.events.some(e=>e.type==='player_hit'&&e.abilityId==='SK2_HEARTSEEKER:v2:0'),'authored execute resolves in the story fight');

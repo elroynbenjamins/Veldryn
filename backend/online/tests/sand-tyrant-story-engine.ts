@@ -286,6 +286,27 @@ async function main(){
  }
  assert.deepEqual(simulateStoryBossBattle(arrowBoss,{...critPlayer,compactSkills:JSON.parse(JSON.stringify(aim))},'aim-story'),primedAim);
  console.log('PASS actual story Unbroken Trail haste and Perfect Aim next selected critical cast');
+ for(const [cls,spec,skill,variant,rate] of [
+  ['DREADGUARD','bloodbound','soul_rend','blood_rend',.12],
+  ['HEXWEAVER','cursebinder','hex_detonation','soul_rend',.10]
+ ] as const){
+  const prefix='v2:skill:'+cls.toLowerCase()+':'+skill;
+  const profile=compileGameplayCompactSkillsV2(cls,40,{specializationId:'v2:spec:'+cls.toLowerCase()+':'+spec,capstoneId:null,activeSkills:[{skillId:prefix,variantId:prefix+':'+variant}],talentRanks:{},signaturePassiveIds:[]});
+  assertCompactRuntimeSupportV2(profile,'story');
+  const player={...durable,classId:cls,currentHp:40000,maxHp:100000,compactSkills:profile};
+  const fight=simulateStoryBossBattle(arrowBoss,player,'lifesteal-'+cls);
+  const heals=fight.events.filter(e=>e.type==='heal'&&e.abilityId?.startsWith('V2_LIFESTEAL:'));
+  assert.ok(heals.length>0,cls+' must recover actual HP');
+  for(const heal of heals){
+   const hit=fight.events.find(e=>e.type==='player_hit'&&e.atMs===heal.atMs&&'V2_LIFESTEAL:'+e.abilityId===heal.abilityId);
+   assert.ok(hit&&heal.amount!>0&&heal.amount!<=hit.amount!*rate+1e-6,'recovery bounded by real matching direct damage');
+   assert.ok(!fight.events.some(e=>e.type==='resource_gain'&&e.atMs===heal.atMs&&e.abilityId===heal.abilityId),'terminal recovery cannot generate a resource');
+  }
+  const baseline=simulateStoryBossBattle(arrowBoss,{...player,compactSkills:{...profile,direct:profile.direct.map(s=>({...s,lifestealPct:undefined}))}},'lifesteal-'+cls);
+  assert.ok(!baseline.events.some(e=>e.abilityId?.startsWith('V2_LIFESTEAL:')));
+  assert.deepEqual(simulateStoryBossBattle(arrowBoss,{...player,compactSkills:JSON.parse(JSON.stringify(profile))},'lifesteal-'+cls),fight);
+ }
+ console.log('PASS Dreadguard and Hexweaver actual story lifesteal and frozen replay');
  const compact=compileGameplayCompactSkillsV2('WAYFINDER',state.character!.level,selectedSkills);
  const executeBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,compactSkills:compact},seed);
  assert.ok(executeBattle.events.some(e=>e.type==='player_hit'&&e.abilityId==='SK2_HEARTSEEKER:v2:0'),'authored execute resolves in the story fight');

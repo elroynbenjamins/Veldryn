@@ -42,14 +42,14 @@ export function skillsDraftToServerV2(
  draft:SkillsDraftV2,content:ClassV2Preview,options:LoadoutSkillOptionsV2,
 ):LoadoutSkillsV2|null{
  const spec=specOptionFor(content,options,draft.specialization);
+ if(options.specializations.some(s=>s.unlocked)&&!spec?.unlocked)return null;
  const activeSkills:{skillId:string;variantId:string}[]=[];
  for(const index of draft.equipped){
   if(index===null||index===undefined)continue;
   const option=skillOptionFor(content,options,index),authored=content.skills[index];
-  if(!option||!authored)return null;
+  if(!option?.unlocked||!authored)return null;
   const label=authored.variants[draft.variants[index]??0];
-  const variant=option.variants.find(v=>v.label===label)
-   ??option.variants.find(v=>v.id===option.defaultVariantId);
+  const variant=option.variants.find(v=>v.label===label&&v.unlocked);
   if(!variant)return null;
   activeSkills.push({skillId:option.id,variantId:variant.id});
  }
@@ -57,18 +57,18 @@ export function skillsDraftToServerV2(
  for(const [key,rank] of Object.entries(draft.talentRanks)){
   if(rank<=0)continue;
   const talent=talentOptionFor(options,key);
-  if(!talent)return null;
+  if(!talent?.unlocked||!Number.isInteger(rank)||rank>talent.maxRank)return null;
   talentRanks[talent.id]=rank;
  }
  const signaturePassiveIds:string[]=[];
  for(const key of draft.signatureIds){
   const talent=talentOptionFor(options,key);
-  if(!talent)return null;
+  if(!talent?.unlocked||!talentRanks[talent.id])return null;
   signaturePassiveIds.push(talent.id);
  }
  return {
-  specializationId:spec?.id??null,
-  capstoneId:spec?.capstoneId??null,
+  specializationId:spec?.unlocked?spec.id:null,
+  capstoneId:spec?.unlocked&&spec.capstoneUnlocked?spec.capstoneId:null,
   activeSkills,talentRanks,signaturePassiveIds,
  };
 }

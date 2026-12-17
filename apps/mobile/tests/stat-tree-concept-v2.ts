@@ -1,6 +1,6 @@
 import {CLASSES} from '../src/content/classes';
 import {statTreeV2,statTreeApplyV2,statTreeCanRefundV2,statTreeNodeStateV2,statTreePointsV2,statTreeSanitizeV2,statTreeTotalsV2,statTreeLabelV2,statTreeRouteV2,statTreeTakeRouteV2} from '../src/core/stat-tree-concept-v2';
-import {confirmedTreeDisplayTotalsV2,treeDisplayTotalsV2} from '../src/core/stat-tree-display-v2';
+import {confirmedTreeDisplayTotalsV2,treeDisplayTotalsV2,treeReceiptRawEffectsV2} from '../src/core/stat-tree-display-v2';
 import {projectConfirmedTreeEffectsV2} from '../src/core/stat-tree-stat-projection-v2';
 function ok(value:boolean,message:string){if(!value)throw new Error(message)}
 for(const cls of CLASSES){
@@ -67,3 +67,11 @@ console.log('PASS: stat tree routes');
   ok(new Set(rows.map(r=>r.label)).size===rows.length,cls.id+' has no duplicate visible stat labels');
  }
  console.log('PASS: merged stat tree display and runtime projection parity');
+
+ // The loadout receipt's displayed percent is not the raw basis-point value.
+ const receipt=treeReceiptRawEffectsV2([{stat:'evasionBps',value:7.5},{stat:'hasteBps',value:12}]);
+ ok(receipt.evasionBps===750&&receipt.hasteBps===1200,'percent receipt decoded before projecting selected loadout');
+ ok(Math.abs(projectConfirmedTreeEffectsV2(receipt).nominalSpeed-.195)<1e-9,'selected loadout keeps both Speed sources');
+ let duplicateRejected=false;
+ try{treeReceiptRawEffectsV2([{stat:'hasteBps',value:12},{stat:'hasteBps',value:12}]);}catch{duplicateRejected=true;}
+ ok(duplicateRejected,'duplicate raw receipt keys rejected instead of silently overwritten');

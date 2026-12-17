@@ -9,6 +9,7 @@ import {processingRecipeDef} from './processing';
 import {characterTargetEta,combatBaselineProjection,gatheringBalanceProjection,skillTargetEta} from './balance-projection';
 import {professionActionPace} from './profession-action-pace';
 import {mealSpeedFactor} from './meal-buffs';
+import {dailySupplySpeedMultiplier} from './daily-supplies';
 import {combatSustainProjection} from './game';
 
 export interface QueueTimeEstimate {currentSeconds?:number;entrySeconds:Array<number|undefined>;totalSeconds?:number;conditional:boolean;manualHandoff:boolean}
@@ -25,7 +26,7 @@ function goalSeconds(state:GameState,entry:QueuedActivity,goal:ActivityQueueGoal
  }
  if(entry.kind==='gathering'){
   const node=[...GATHERING,...HERB_NODES].find(row=>row.id===entry.targetId);if(!node)return undefined;
-  const pace=gatheringBalanceProjection(state,node,0);
+  const pace=gatheringBalanceProjection(state,node,0,nowMs);
   if(goal.kind==='next_cycle')return pace.cycleSeconds;
   if(goal.kind==='skill_level')return skillTargetEta(state,node.skillId,goal.value,pace.xpPerHour).etaSeconds;
   if(goal.kind==='item_quantity'){
@@ -36,11 +37,11 @@ function goalSeconds(state:GameState,entry:QueuedActivity,goal:ActivityQueueGoal
  }
  return undefined;
 }
-function plannedSeconds(state:GameState,entry:QueuedActivity){
- if(entry.goal)return goalSeconds(state,entry,entry.goal);
+function plannedSeconds(state:GameState,entry:QueuedActivity,nowMs:number){
+ if(entry.goal)return goalSeconds(state,entry,entry.goal,undefined,nowMs);
  if(entry.kind==='alchemy'||entry.kind==='processing'){
   const recipe=entry.kind==='alchemy'?alchemyRecipeDef(entry.targetId):processingRecipeDef(entry.targetId);
-  return recipe&&entry.craftBatchCount!==undefined?entry.craftBatchCount*professionActionPace(state,recipe,'batch').cycleSeconds:undefined;
+  return recipe&&entry.craftBatchCount!==undefined?entry.craftBatchCount*professionActionPace(state,recipe,'batch').cycleSeconds/dailySupplySpeedMultiplier(state,'crafting_speed',0):undefined;
  }
  if(entry.kind==='faith'&&typeof entry.faithPracticeCount==='number'){
   const tier=FAITH_TIERS.find(row=>row.id===entry.targetId);return tier?entry.faithPracticeCount*tier.seconds/mealSpeedFactor(state.character,'noncombat'):undefined;
@@ -49,7 +50,7 @@ function plannedSeconds(state:GameState,entry:QueuedActivity){
 }
 function currentSeconds(state:GameState,active:ActiveActivity,nowMs:number):number|undefined{
  const batch=active.processing??active.brew;
- if(batch)return Math.max(0,batch.remainingBatches-(active.progressFraction??0))*batch.cycleSeconds;
+ if(batch)return Math.max(0,batch.remainingBatches-(active.progressFraction??0))*batch.cycleSeconds/dailySupplySpeedMultiplier(state,'crafting_speed',0);
  if(active.faithPractice){
   const tier=FAITH_TIERS.find(row=>row.id===active.faithPractice?.tierId);
   return tier?Math.max(0,active.faithPractice.remainingPractices-active.faithPractice.progressFraction)*tier.seconds/mealSpeedFactor(state.character,'noncombat'):undefined;
@@ -66,7 +67,7 @@ export function estimateActivityQueue(state:GameState,nowMs=Date.now()):QueueTim
  const queue=normalizeActivityQueue(state.character?.activityQueue,activityQueueCapacity(state)),active=state.activity;
  const handoff=activityQueueHandoffStatus(state,nowMs);
  const current=active?finite(currentSeconds(state,active,nowMs)):0;
- const entrySeconds=queue.map(entry=>finite(plannedSeconds(state,entry)));
+ const entrySeconds=queue.map(entry=>finite(plannedSeconds(state,entry,nowMs)));
  const manualHandoff=!!active&&queue.length>0&&!handoff.armed;
  const conditional=queue.some(entry=>!queuedActivityReadiness(state,entry,true,nowMs).ready||entry.goal?.kind!=='duration_seconds')||!!active||!!state.character?.activityQueuePausedReason;
  const allKnown=current!==undefined&&entrySeconds.every((seconds):seconds is number=>seconds!==undefined);

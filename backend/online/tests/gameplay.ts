@@ -477,9 +477,9 @@ function verifiedGameplaySkillSelection(){
  // as omitted. Preserve the actual multiplier and do not double count it.
  const titan={specializationId:'v2:spec:ravager:berserker',capstoneId:null,activeSkills:[{skillId:'v2:skill:ravager:titan_swing',variantId:'v2:skill:ravager:titan_swing:brutal'}],talentRanks:{},signaturePassiveIds:[]};
  const titanBase=compileGameplayCompactSkillsV2('RAVAGER',40,titan);
- const dawn=compileGameplayCompactSkillsV2('DAWNKEEPER',60,{specializationId:'v2:spec:dawnkeeper:lightbringer',capstoneId:'v2:capstone:dawnkeeper:dawn_renewal',activeSkills:[{skillId:'v2:skill:dawnkeeper:dawn_mend',variantId:'v2:skill:dawnkeeper:dawn_mend:mercy'}],talentRanks:{},signaturePassiveIds:[]});
- assertCompactRuntimeSupportV2(dawn,'story');assert.equal(dawn.supportStoryTimeline,true);
- assert.ok(projectCompactRuntimeSupportV2(dawn,'hunt').omitted.includes('capstone:v2:capstone:dawnkeeper:dawn_renewal'));
+ const dawnRenewalProfile=compileGameplayCompactSkillsV2('DAWNKEEPER',60,{specializationId:'v2:spec:dawnkeeper:lightbringer',capstoneId:'v2:capstone:dawnkeeper:dawn_renewal',activeSkills:[{skillId:'v2:skill:dawnkeeper:dawn_mend',variantId:'v2:skill:dawnkeeper:dawn_mend:mercy'}],talentRanks:{},signaturePassiveIds:[]});
+ assertCompactRuntimeSupportV2(dawnRenewalProfile,'story');assert.equal(dawnRenewalProfile.supportStoryTimeline,true);
+ assert.ok(projectCompactRuntimeSupportV2(dawnRenewalProfile,'hunt').omitted.includes('capstone:v2:capstone:dawnkeeper:dawn_renewal'));
  const dawnBuff=compileGameplayCompactSkillsV2('DAWNKEEPER',60,{specializationId:'v2:spec:dawnkeeper:sunwarden',capstoneId:null,activeSkills:[{skillId:'v2:skill:dawnkeeper:solar_hymn',variantId:'v2:skill:dawnkeeper:solar_hymn:war_hymn'}],talentRanks:{},signaturePassiveIds:[]});
  assert.ok(dawnBuff.support?.some(s=>s.modifiers?.some(m=>m.tag==='damage_done')));
  assertCompactRuntimeSupportV2(dawnBuff,'story');

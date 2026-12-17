@@ -9,7 +9,7 @@ import {awardClassSkillXp,combinedClassCombatSkillProgress} from '../../../apps/
 import {characterTotalXpAtLevel,characterLevelFromXp} from '../../../apps/mobile/src/core/progression';
 import {statTreeV2,CONSTELLATION_POLICY_VERSION_V2} from '../../../apps/mobile/src/core/stat-tree-concept-v2';
 import {compileGameplayTreeV2,compileGameplayCompactSkillsV2} from '../gameplay-tree-authority-v2';
-import {assertCompactRuntimeSupportV2} from '../../../apps/mobile/src/core/compact-skill-runtime-v2';
+import {assertCompactRuntimeSupportV2,projectCompactRuntimeSupportV2} from '../../../apps/mobile/src/core/compact-skill-runtime-v2';
 import type {GameplayServices} from '../gameplay';
 
 // The live Sand Tyrant receipt resolves on the 2.0 story-boss engine, not the
@@ -389,7 +389,10 @@ async function main(){
  assert.deepEqual(simulateStoryBossBattle(shieldBoss,{...shieldPlayer,compactSkills:JSON.parse(JSON.stringify(wall))},'bastion-wall'),wallFight);
  console.log('PASS Bastion Sheltering Wall actual shield absorption, provenance and deterministic replay');
  const stoneBuild=compileGameplayCompactSkillsV2('STONECALLER',60,{specializationId:'v2:spec:stonecaller:runeshaper',capstoneId:'v2:capstone:stonecaller:ritual_surge',activeSkills:[{skillId:'v2:skill:stonecaller:thunder_totem',variantId:'v2:skill:stonecaller:thunder_totem:storm_drum'}],talentRanks:{},signaturePassiveIds:[]});
- const stoneStory={...stoneBuild,unresolved:[],direct:stoneBuild.direct.map(s=>({...s,cooldownMs:60000}))};
+ const stoneProjection=projectCompactRuntimeSupportV2(stoneBuild,'story');
+ assert.equal(stoneProjection.profile.capstoneId,stoneBuild.capstoneId);
+ assert.ok(stoneProjection.profile.direct.some(s=>s.totem));
+ const stoneStory={...stoneProjection.profile,direct:stoneProjection.profile.direct.map(s=>({...s,cooldownMs:60000}))};
  assertCompactRuntimeSupportV2(stoneStory,'story');
  const stonePlayer={...arrowPlayer,classId:'STONECALLER',maxHp:100000,currentHp:100000};
  const ritual=simulateStoryBossBattle(arrowBoss,{...stonePlayer,compactSkills:stoneStory},'ritual-story');

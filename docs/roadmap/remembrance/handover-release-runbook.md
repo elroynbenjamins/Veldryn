@@ -54,7 +54,7 @@ remains Jan 12 until the new schedule migration is approved.
 4. Review the migration candidates and exact generated artifacts. Deploy
    matching Edge code before the new Chronicle writer can expose extended
    metrics. Apply the reviewed three-day schedule-only, extended finalizer,
-   redemption guard (if approved) and inert handover migration in the agreed
+   redemption guard and inert handover migration in the agreed
    order, with bounded locks and readback. Do not reapply historical capture
    migrations or edit Frostfall. Keep Remembrance disabled.
 5. Verify the production service-only RPC permissions, private ledger ACLs,
@@ -78,7 +78,8 @@ remains Jan 12 until the new schedule migration is approved.
 7. Only with explicit owner release approval, record the private one-shot
    launch-control evidence and execute the reviewed scheduler operator script.
    The script checks the exact source provenance, current date, capture seeds,
-   installed finalizer version, revised disabled runtime, and original
+   installed finalizer version, enabled append-only redemption trigger,
+   revised disabled runtime, and original
    Frostfall/finalizer jobs. It updates the existing Chronicle job in place,
    never creates a duplicate. Launch and closure remain separately scheduled.
 8. Read back the three job identities and approved commands without invoking
@@ -104,3 +105,39 @@ no launch-control table, disabled event and original staging cutoff.
 The source-attestation operator default refused execution with
 `source_review_required`; the production evidence query was read-only.
 No production environment, scheduler, attestation or activation was changed.
+
+### Database redemption and revised scheduler — latest hosted rehearsal
+The new private candidate `remembrance-2026-redemption-guard-candidate.sql`
+does nothing for an unchanged or absent 2026 receipt ledger. A new receipt
+must append exactly one valid canonical reward, respect category quotas and
+ownership, use an eligible account, and have source/event provenance. The
+database checks the actual write-time clock and current locked event row,
+independently of the earlier Edge load timestamp. Ledger deletion/rewrite and
+late grants fail atomically. No client role can execute the guard functions.
+The migration is a release candidate only; it is not installed on either
+hosted environment. The scheduler now requires the exact guard version and
+enabled trigger before registration and again before publication.
+
+Hosted staging rollback with the actual load and CAS commit RPCs passed:
+disabled/unattested/missing-source rejection, persisted pet and all four
+voucher categories on a separate fixture account, stale revisions, changed
+request hash, identical replay, no duplicate spending, missing ownership,
+ledger deletion, exact Jan 8 cutoff, historical receipt replay after expiry,
+and unrelated ordinary saves after closure. The independent readback found
+no fixture accounts, no guard, no snapshots, no attestations and disabled
+event. The backend HTTP adapter tests remain mocked; native authenticated
+device redemption is still a release gate.
+
+Hosted staging rollback of the complete revised scheduler passed: no
+registration with missing guard, no launch while its trigger is disabled,
+Frostfall overlap retries, one-shot publication and automatic job cleanup,
+existing finalizer job updated in place, simulated Jan 2 recovery generated
+snapshots and removed the retry job, Jan 8 closure and persistent archive
+provenance. No staging job, launch approval, attestation, snapshot or guard
+persisted. Production readback confirms disabled event, old Jan 12 cutoff,
+zero attestations, zero snapshots, zero launch/close jobs and no new guard.
+
+The disposable finalizer CI now includes a separate database fixture for
+the voucher guard, and generates a CLI-named guard migration artifact along
+with the extended finalizer and three-day schedule. Wait for the final-head
+CI result before using any artifact; earlier artifacts lack this guard.

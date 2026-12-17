@@ -3,6 +3,10 @@
 begin;
 set local lock_timeout='2s';
 set local statement_timeout='30s';
+do $begin
+ if clock_timestamp()>=timestamptz '2026-12-31 00:00+00' then raise exception 'chronicle_install_after_cutoff';end if;
+ if exists(select 1 from private.remembrance_chronicle_snapshots where season_year=2026) then raise exception 'chronicle_already_frozen';end if;
+end $;
 
 -- Owner approved reporting all recorded dungeon completions (Dec 17).
 -- Retain the existing authoritative capture's completed-run/participant checks;
@@ -13,10 +17,11 @@ returns bigint language plpgsql security definer set search_path='' as $$
 declare cutoff constant timestamptz:=timestamptz '2026-12-31 00:00+00'; captured timestamptz; inserted bigint;
 begin
  if clock_timestamp()<cutoff then raise exception 'chronicle_before_cutoff';end if;
+ if current_setting('transaction_isolation')<>'read committed' then raise exception 'chronicle_requires_read_committed';end if;
  -- All trigger source relations, not just receipt rows. NOWAIT makes the
  -- existing retry scheduler retry rather than queue behind active gameplay.
  lock table public.online_game_states,public.server_action_receipts,public.scouting_assignments_v1,
-  public.expedition_runs,public.coop_run_private_state,public.coop_reward_entitlements in share row exclusive mode nowait;
+  public.expedition_runs,public.coop_run_private_state,public.coop_reward_entitlements,public.coop_node_results in share row exclusive mode nowait;
  -- Serializes backfills, finalizers and ledger mutation. No source writes.
  lock table private.remembrance_2026_capture,private.remembrance_2026_food_capture,
   private.remembrance_2026_extended_meta,private.remembrance_2026_dungeon_capture,
@@ -41,14 +46,14 @@ begin
  ), food as (
   select account_id,sum(portions)::bigint portions from private.remembrance_2026_food_receipts where settled_at<cutoff group by account_id
  ), duration as (
-  select account_id,k, floor(sum(v::numeric)/1000)::bigint seconds
+  select account_id,k, sum(v::numeric) milliseconds
   from private.remembrance_2026_extended_receipts cross join lateral jsonb_each_text(durations_ms) j(k,v)
   where settled_at<cutoff and k in ('combat','mining','woodcutting','fishing','herbalism','smithing','cooking','tailoring','enchanting','alchemy','faith','training','exploration')
   and v ~ '^[0-9]{1,16}$' group by account_id,k
  ), craft as (
   select account_id,sum(crafting_actions)::bigint n from private.remembrance_2026_extended_receipts where settled_at<cutoff group by account_id
  ), scouting as (
-  select account_id,count(*)::bigint n from private.remembrance_2026_scouting_claims where settled_at<cutoff group by account_id
+  select account_id,kind,count(*)::bigint n from private.remembrance_2026_scouting_claims where settled_at<cutoff group by account_id,kind
  ), dungeon as (
   select d.account_id,count(distinct d.run_id)::bigint n,min(d.completed_at) first_recorded from private.remembrance_2026_dungeon_runs d
   join eligible e on e.id=d.account_id
@@ -57,10 +62,11 @@ begin
   select t.account_id,m.key,m.value,c.tracked_since as tracked from totals t cross join private.remembrance_2026_capture c
    cross join lateral (values('monstersDefeated',t.monsters),('oreMined',t.ore),('woodCollected',t.wood),('fishCaught',t.fish),('herbsGathered',t.herbs)) m(key,value)
   union all select f.account_id,'foodEaten',f.portions,c.tracked_since from food f cross join private.remembrance_2026_food_capture c
-  union all select d.account_id,'duration_'||d.k,d.seconds,c.duration_tracked_since from duration d cross join private.remembrance_2026_extended_meta c
-  union all select d.account_id,'activitySeconds',sum(d.seconds)::bigint,c.duration_tracked_since from duration d cross join private.remembrance_2026_extended_meta c group by d.account_id,c.duration_tracked_since
+  union all select d.account_id,'duration_'||d.k,floor(d.milliseconds/1000)::bigint,c.duration_tracked_since from duration d cross join private.remembrance_2026_extended_meta c
+  union all select d.account_id,'activitySeconds',floor(sum(d.milliseconds)/1000)::bigint,c.duration_tracked_since from duration d cross join private.remembrance_2026_extended_meta c group by d.account_id,c.duration_tracked_since
   union all select a.account_id,'craftingActions',a.n,c.crafting_tracked_since from craft a cross join private.remembrance_2026_extended_meta c
-  union all select s.account_id,'scoutingClaims',s.n,c.tracked_since from scouting s cross join private.remembrance_2026_scouting_capture c
+  union all select s.account_id,'scoutingClaims',sum(s.n)::bigint,c.tracked_since from scouting s cross join private.remembrance_2026_scouting_capture c group by s.account_id,c.tracked_since
+  union all select s.account_id,case s.kind when 'route' then 'explorationRoutesCompleted' when 'survey' then 'explorationSurveysCompleted' when 'camp' then 'companionMissionsCompleted' when 'practice' then 'companionTrainingCompleted' end,s.n,c.tracked_since from scouting s cross join private.remembrance_2026_scouting_capture c where s.kind in ('route','survey','camp','practice')
   union all select d.account_id,'dungeonCompletions',d.n,least(c.tracked_since,d.first_recorded) from dungeon d cross join private.remembrance_2026_dungeon_capture c
  ), observed as (
   select p.account_id,j.key,(j.value#>>'{}')::bigint value,p.observed_at tracked from private.remembrance_2026_extended_progress p cross join lateral jsonb_each(p.metrics) j

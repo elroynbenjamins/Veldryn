@@ -51,7 +51,8 @@ export interface RegionalHuntOptions {
 export interface RegionalHuntTalentReviewV2{
  readonly timedSpeed:boolean;
  speed(nowMs:number,existingGemSpeed:number):number;
- action(event:{nowMs:number;skill:CompactSkillV2|undefined;enemyHp:number;enemyMaxHp:number;offensive:boolean;landed:boolean;critical:boolean;resourceBefore:number;resourceSpent:number;gemDamageMultiplier:number}):{damageMultiplier:number;criticalMultiplierBonus:number};
+ action(event:{nowMs:number;skill:CompactSkillV2|undefined;enemyHp:number;enemyMaxHp:number;offensive:boolean;landed:boolean;critical:boolean;resourceBefore:number;resourceSpent:number;gemDamageMultiplier:number;cooldowns:readonly {abilityId:string;remainingMs:number;nativeOffensive:boolean}[]}):{damageMultiplier:number;criticalMultiplierBonus:number;cooldownReductions:readonly {abilityId:string;amountMs:number}[]};
+ periodic(event:{nowMs:number;abilityId:string;effectId:string;tickIndex:number;enemyHp:number;enemyMaxHp:number;gemDamageMultiplier:number}):number;
  debuff(event:{nowMs:number;skill:CompactSkillV2;enemyHp:number;enemyMaxHp:number}):void;
 }
 /** Search time of a new character's first encounter after starting a hunt. */
@@ -130,8 +131,13 @@ export function regionalHuntPlan(options:RegionalHuntOptions,review?:RegionalHun
         }
         enemySwing++;
       }else{
+        // Read the exact application selected by compactPopTickV2 before it
+        // advances or removes the row. Refreshes have a new appliedAtMs.
+        const application=review?dots.filter(d=>d.nextAtMs===tickAt).sort((a,b)=>a.id.localeCompare(b.id)||a.index-b.index)[0]:undefined;
         const tick=compactPopTickV2(dots,tickAt)!;
-        const damage=Math.min(enemyHp,Math.max(1,Math.round(tick.amount*compactDamageModifierV2(modifiers,tick.atMs,'outgoing')*gems.multiplier(tick.atMs,enemyHp,monsterHp,true,options.nativeSoloOffense?.ruin?nativeSoloNegativeCategoriesV2(modifiers,dots,tick.atMs,options.nativeSoloOffense?.ruin?.rank===3):undefined))));
+        const gemMultiplier=gems.multiplier(tick.atMs,enemyHp,monsterHp,true,options.nativeSoloOffense?.ruin?nativeSoloNegativeCategoriesV2(modifiers,dots,tick.atMs,options.nativeSoloOffense?.ruin?.rank===3):undefined);
+        const talentMultiplier=review&&application?.appliedAtMs!==undefined?review.periodic({nowMs:tick.atMs,abilityId:tick.id,effectId:JSON.stringify([application.id,application.index,application.appliedAtMs]),tickIndex:Math.round((tick.atMs-application.appliedAtMs)/application.tickMs),enemyHp,enemyMaxHp:monsterHp,gemDamageMultiplier:gemMultiplier}):1;
+        const damage=Math.min(enemyHp,Math.max(1,Math.round(tick.amount*compactDamageModifierV2(modifiers,tick.atMs,'outgoing')*gemMultiplier*talentMultiplier)));
         enemyHp-=damage;finishSeconds=tick.atMs/1000;
         const gained=compactGainResourceV2(resource,'periodic_hit',tick.atMs,tick.id);
         strikes.push({actor:'player',atSeconds:finishSeconds,damage,critical:false,...(gained?{resourceBefore:gained.before,resourceAfter:gained.after}:{}),activeAbility:{source:'class',id:tick.id,name:tick.name,kind:'damage',amount:damage}});
@@ -185,7 +191,8 @@ export function regionalHuntPlan(options:RegionalHuntOptions,review?:RegionalHun
     const pendingCrit=resource&&critical?compactConsumePendingSkillBonusV2(resource,'crit'):1;
     const category=skill?.damage.length?'offense':skill&&(skill.selfShieldCoeff||skill.selfHealCoeff||skill.taunt)?'support':'neutral';
     const cadence=skill?gems.cadenceBonus(atSeconds*1000,category):0;
-    const talent=review?.action({nowMs:atSeconds*1000,skill,enemyHp,enemyMaxHp:monsterHp,offensive:scale>0,landed:landed&&scale>0,critical:critical&&scale>0,resourceBefore:beforeResource??0,resourceSpent:spent.spent,gemDamageMultiplier:gems.multiplier(atSeconds*1000,enemyHp,monsterHp,false,options.nativeSoloOffense?.ruin?nativeSoloNegativeCategoriesV2(modifiers,dots,atSeconds*1000,options.nativeSoloOffense?.ruin?.rank===3):undefined)*(1+gems.opportunistBonus(atSeconds*1000)+(category==='offense'?cadence:0))});
+    const talent=review?.action({nowMs:atSeconds*1000,skill,enemyHp,enemyMaxHp:monsterHp,offensive:scale>0,landed:landed&&scale>0,critical:critical&&scale>0,resourceBefore:beforeResource??0,resourceSpent:spent.spent,cooldowns:(options.compactSkills?.direct??[]).map(s=>({abilityId:s.id,nativeOffensive:s.damage.length>0,remainingMs:Math.max(0,Math.round((skillReadyAt.get(s.id)??0)-atSeconds*1000))})),gemDamageMultiplier:gems.multiplier(atSeconds*1000,enemyHp,monsterHp,false,options.nativeSoloOffense?.ruin?nativeSoloNegativeCategoriesV2(modifiers,dots,atSeconds*1000,options.nativeSoloOffense?.ruin?.rank===3):undefined)*(1+gems.opportunistBonus(atSeconds*1000)+(category==='offense'?cadence:0))});
+    for(const reduction of talent?.cooldownReductions??[]){const ready=skillReadyAt.get(reduction.abilityId);if(ready!==undefined)skillReadyAt.set(reduction.abilityId,Math.max(atSeconds*1000,ready-reduction.amountMs));}
     const damage=landed&&scale>0?Math.min(enemyHp,Math.max(1,Math.round(options.playerHit*spread*(critical?clamp(options.critMultiplier*pendingCrit+(talent?.criticalMultiplierBonus??0),1,3):1)*scale*spent.scale*pendingDamage*reactive*compactDamageModifierV2(modifiers,atSeconds*1000,'outgoing')*gems.multiplier(atSeconds*1000,enemyHp,monsterHp,false,options.nativeSoloOffense?.ruin?nativeSoloNegativeCategoriesV2(modifiers,dots,atSeconds*1000,options.nativeSoloOffense?.ruin?.rank===3):undefined)*(1+gems.opportunistBonus(atSeconds*1000)+(category==='offense'?cadence:0))*(talent?.damageMultiplier??1)))):0;
     if(damage>0)gems.consumeOpportunist(atSeconds*1000,critical,(id,ms)=>extendNativeDebuffV2(id,ms,atSeconds*1000,modifiers,dots));
     const beforeDebuffs=options.nativeSoloOffense?.opportunist?nativeDebuffIdsV2(modifiers,dots,atSeconds*1000):[];
@@ -197,7 +204,7 @@ export function regionalHuntPlan(options:RegionalHuntOptions,review?:RegionalHun
     if(damage>0){const gained=compactGainResourceV2(resource,'direct_hit',atSeconds*1000,skill?.id??'BASIC');if(gained)compactTriggerSkillProcV2(resource,'gain',atSeconds*1000);compactTriggerSkillProcV2(resource,'hit',atSeconds*1000);if(knifeTalents&&critical)compactKnifeCriticalV2(resource,modifiers,atSeconds*1000);}
     if(directGuard&&damage>0)compactIronProcV2(resource,modifiers,atSeconds*1000,'hit',{abilityName:skill?.name});
     if(directGuard&&skill?.taunt&&enemyHp>damage){compactGainResourceV2(resource,'taunt',atSeconds*1000,skill.id);compactIronProcV2(resource,modifiers,atSeconds*1000,'taunt');}
-    if(skill&&landed&&enemyHp>damage)compactApplyPeriodicV2(dots,compactDotEntriesV2(skill,atSeconds*1000,options.playerHit,options.treeDamage,1,!!options.nativeSoloOffense?.opportunist));
+    if(skill&&landed&&enemyHp>damage)compactApplyPeriodicV2(dots,compactDotEntriesV2(skill,atSeconds*1000,options.playerHit,options.treeDamage,1,!!options.nativeSoloOffense?.opportunist||!!review));
     if(options.nativeSoloOffense?.opportunist){const fresh=freshNativeDebuffApplicationV2(beforeDebuffs,modifiers,dots,atSeconds*1000);if(fresh)gems.freshDebuff(atSeconds*1000,fresh);}
     if(skill)gems.completeAbility(atSeconds*1000,skill.id,category,landed||category==='support');
     // Preserve the resolved swing even when the accuracy roll fails. A miss

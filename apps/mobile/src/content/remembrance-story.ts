@@ -32,7 +32,8 @@ export function buildRemembranceStory(view:Ready):StoryChapter[]{
  const ranked=comparable?durations.slice(0,3):[];
  const topActivity=comparable&&durations.length>0&&(durations.length===1||durations[0].value>durations[1].value)?durations[0]:undefined;
  const time=positive(['activitySeconds','estimatedOnlineSeconds'])[0];
- if(time||topActivity)result.push({id:'time',title:'storyTime',subtitle:'storyTimeCopy',featured:time??topActivity,supporting:[],ranked,topActivity});
+ const timeFeature=time??topActivity??positive(CHRONICLE_DURATION_KEYS)[0];
+ if(timeFeature)result.push({id:'time',title:'storyTime',subtitle:'storyTimeCopy',featured:timeFeature,supporting:comparable?[]:positive(CHRONICLE_DURATION_KEYS).filter(m=>m.key!==timeFeature.key).slice(0,3),ranked,topActivity});
  add('combat','storyCombat','storyCombatCopy',['monstersDefeated','dungeonCompletions','uniqueBossesDefeated','highestCombatLevel','foodEaten','uniqueMonstersUnlocked']);
  add('gathering','storyGathering','storyGatheringCopy',['oreMined','woodCollected','fishCaught','herbsGathered']);
  add('craft','storyCraft','storyCraftCopy',['craftingActions','itemsCrafted','professionActions','highestSkillLevel','totalSkillLevels']);

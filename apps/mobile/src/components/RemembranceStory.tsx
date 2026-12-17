@@ -10,6 +10,8 @@ import {UiIcon} from './UiIcon';
 import {GameModalSurface} from './GameModalSurface';
 import {GameButton} from './GameButton';
 import {RemembranceFireworks} from './RemembranceFireworks';
+import {useMusicOverride,useAudioPreferences,audioPreferences,setAudioPreferences,stopMusicPreview} from '../storage/audio';
+import {musicContextPreference} from '../core/audio-preferences';
 
 type Ready=Extract<ChronicleView,{status:'ready'}>;
 // Distinct chapter palettes, designed around the existing fantasy pixel-art.
@@ -33,6 +35,12 @@ function Provenance({metric,language,t,color}:{metric:ChronicleMetric;language:s
  * outside the immutable Chronicle. The native modal owns safe-area handling. */
 export function RemembranceStory({view,reduceMotion,onClose}:{view:Ready;reduceMotion:boolean;onClose:()=>void}){
  const language=useGameLanguage(),t=(key:RemembranceTextKey)=>remembranceText(language,key);
+ // One mounted scene, one looping player. Chapter changes never restart it.
+ useEffect(()=>{stopMusicPreview();},[]);
+ useMusicOverride('remembrance');
+ const [audio]=useAudioPreferences(),musicChoice=musicContextPreference(audio,'remembrance');
+ const musicOn=audio.music>0&&musicChoice.enabled;
+ const toggleMusic=()=>{const latest=audioPreferences();if(latest.music===0)return;const choice=musicContextPreference(latest,'remembrance');void setAudioPreferences({...latest,musicContexts:{...latest.musicContexts,remembrance:{...choice,enabled:!choice.enabled}}});};
  const chapters=useMemo(()=>buildRemembranceStory(view),[view]);
  const [index,setIndex]=useState(0),[systemReduced,setSystemReduced]=useState(true),[foreground,setForeground]=useState(AppState.currentState==='active'),[fireworks,setFireworks]=useState(false);
  const scroll=useRef<ScrollViewInstance>(null),opacity=useRef(new Animated.Value(1)).current,celebrated=useRef(false);
@@ -67,7 +75,7 @@ export function RemembranceStory({view,reduceMotion,onClose}:{view:Ready;reduceM
     <View style={s.progress} accessible accessibilityRole="progressbar" accessibilityLabel={t('storyChapter')} accessibilityValue={{min:1,max:chapters.length,now:index+1}}>
      {chapters.map((c,i)=><View key={c.id} style={[s.segment,{backgroundColor:i<=index?palette.accent:'#50485F'}]}/>)}
     </View>
-    <View style={s.topRow}><Text style={s.private}>{t('storyPrivate')} · {index+1}/{chapters.length}</Text><Pressable accessibilityRole="button" accessibilityLabel={t('storyClose')} onPress={onClose} style={s.close}><Text style={s.closeText}>×</Text></Pressable></View>
+    <View style={s.topRow}><Text style={s.private}>{t('storyPrivate')} · {index+1}/{chapters.length}</Text><View style={s.topActions}><Pressable accessibilityRole="switch" accessibilityLabel={t('storyMusic')} accessibilityState={{checked:musicOn,disabled:audio.music===0}} disabled={audio.music===0} onPress={toggleMusic} style={[s.musicToggle,!musicOn&&s.musicMuted]}><Text style={s.musicText}>{musicOn?'♫':'♫ ×'}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel={t('storyClose')} onPress={onClose} style={s.close}><Text style={s.closeText}>×</Text></Pressable></View></View>
    </View>
    <Animated.View style={[s.chapter,{backgroundColor:palette.bg,borderColor:palette.accent,opacity}]}>
     <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={s.decor}>
@@ -107,7 +115,7 @@ export function RemembranceStory({view,reduceMotion,onClose}:{view:Ready;reduceM
 }
 const s=StyleSheet.create({
  surface:{paddingHorizontal:12},shell:{flex:1,minHeight:0,gap:10},top:{gap:4},progress:{flexDirection:'row',gap:4},segment:{flex:1,height:4,borderRadius:2},
- topRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},private:{color:'#DCD0EA',fontSize:12,fontWeight:'700'},close:{width:44,height:44,alignItems:'center',justifyContent:'center'},closeText:{color:'#FFFFFF',fontSize:28},
+ topRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},topActions:{flexDirection:'row',alignItems:'center'},musicToggle:{minWidth:44,minHeight:44,justifyContent:'center',alignItems:'center',paddingHorizontal:6},musicMuted:{opacity:.55},musicText:{color:'#FFE0A0',fontSize:18,fontWeight:'700'},private:{color:'#DCD0EA',fontSize:12,fontWeight:'700'},close:{width:44,height:44,alignItems:'center',justifyContent:'center'},closeText:{color:'#FFFFFF',fontSize:28},
  chapter:{flex:1,minHeight:0,borderWidth:1,borderRadius:20,overflow:'hidden'},decor:{...StyleSheet.absoluteFillObject,overflow:'hidden'},ring:{position:'absolute',borderRadius:250,borderWidth:1,opacity:.18},ringOuter:{width:350,height:350,top:-170,right:-130},ringInner:{width:260,height:260,top:-110,right:-95},diamond:{position:'absolute',width:90,height:90,opacity:.08,transform:[{rotate:'45deg'}],left:-35,bottom:45},diamondSmall:{width:34,height:34,left:22,bottom:10},
  content:{flexGrow:1,justifyContent:'center',padding:22,gap:15},contentCompact:{padding:14,gap:10},hero:{width:'100%',aspectRatio:900/318},iconFrame:{width:68,height:68,borderRadius:20,borderWidth:1,alignItems:'center',justifyContent:'center',alignSelf:'flex-start',backgroundColor:'#FFFFFF12'},
  heading:{fontSize:34,fontWeight:'900',letterSpacing:-.7},headingShort:{fontSize:28},copy:{fontSize:15,lineHeight:22},opening:{gap:7,paddingVertical:6},year:{fontSize:60,fontWeight:'900',letterSpacing:-2},label:{fontSize:13,fontWeight:'800'},date:{color:'#FFFFFF',fontSize:19,fontWeight:'800'},

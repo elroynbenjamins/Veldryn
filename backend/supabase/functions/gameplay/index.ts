@@ -402,6 +402,33 @@ var init_faith2 = __esm({
   }
 });
 
+// online/solo-hunt-checkpoint-recovery.ts
+function soloHuntCheckpointReason(error) {
+  const message = error instanceof Error ? error.message : "";
+  return message === "invalid_solo_retaliation_history" || message === "solo_retaliation_incomplete_encounter" ? message : void 0;
+}
+function executeWithPartialHuntRecovery(state, commandType, run, diagnostic = () => {
+}) {
+  try {
+    return run(state);
+  } catch (error) {
+    if (soloHuntCheckpointReason(error) !== "solo_retaliation_incomplete_encounter") throw error;
+    const a = state.activity;
+    if (commandType !== "claim" && commandType !== "stop" || !state.character || a?.kind !== "combat" || !a.soloHuntTreeV2 || !(Number(a.soloHuntTreeV2.effects.retaliationBps) > 0) || a.guardCheckpointReviewV2 || a.nativeSoloDefenseCheckpointV2 || a.nativeSoloSupportCheckpointV2 || a.nativeSustenanceCheckpointV2 || a.queueGoalCompletedAtMs !== void 0 || typeof a.progressFraction !== "number" || !(a.progressFraction > 0 && a.progressFraction < 1) || typeof a.combatEnemyHp !== "number" || !Number.isFinite(a.combatEnemyHp) || a.combatEnemyHp <= 0 || !Number.isFinite(a.startedAtMs) || !Number.isFinite(a.lastClaimAtMs) || a.lastClaimAtMs < a.startedAtMs) throw error;
+    const activity = { ...a, progressFraction: 0 };
+    delete activity.combatEnemyHp;
+    diagnostic("attempt");
+    try {
+      const result = run({ ...state, activity });
+      diagnostic("simulated");
+      return { ...result, message: result.message ?? "An interrupted encounter was restarted. Previously saved rewards were preserved." };
+    } catch {
+      diagnostic("failed");
+      throw error;
+    }
+  }
+}
+
 // ../apps/mobile/src/core/equipment-crafting-v2-foundation.ts
 var EQUIPMENT_V2_HP_PER_BUDGET_POINT = 4;
 var EQUIPMENT_V2_TIER_BUDGET_FACTOR = 1.08;
@@ -72807,8 +72834,13 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
           throw new GameplayError(e instanceof Error ? e.message : "remembrance_rejected");
         }
       } else try {
-        result = executeGameCommand(state, command, loaded.serverNow, { characterId: command.type === "create" || command.type === "roster_create" || command.type === "qa_prepare" && !loaded.characterId ? services2.randomId() : loaded.characterId ?? services2.randomId(), randomRoll: services2.randomRoll(), accountId, eventId: String(body.requestId), adminQa, earlyStarterChoice: services2.earlyStarterChoiceAuthority === true, soloTree, storyBossTree });
+        const executionOptions = { characterId: command.type === "create" || command.type === "roster_create" || command.type === "qa_prepare" && !loaded.characterId ? services2.randomId() : loaded.characterId ?? services2.randomId(), randomRoll: services2.randomRoll(), accountId, eventId: String(body.requestId), adminQa, earlyStarterChoice: services2.earlyStarterChoiceAuthority === true, soloTree, storyBossTree };
+        result = executeWithPartialHuntRecovery(state, command.type, (input) => executeGameCommand(input, command, loaded.serverNow, executionOptions), (event) => {
+          console.warn("gameplay_partial_hunt_recovery", { command: command.type, event });
+        });
       } catch (e) {
+        const reason = soloHuntCheckpointReason(e);
+        if (reason) console.warn("gameplay_combat_checkpoint_rejected", { command: command.type, reason });
         throw new GameplayError(e instanceof Error ? e.message : "invalid_command");
       }
       failureStage = "contribution_projection";

@@ -1120,13 +1120,25 @@ async function levelledSkillReadback(){
   const projected=projectCompactRuntimeSupportV2(dreadguardProfile,lane);
   assertCompactRuntimeSupportV2(projected.profile,lane);
   assert.ok(projected.omitted.includes('capstone:v2:capstone:dreadguard:blood_oath'),lane+' must report the capstone it cannot run');
-  assert.ok(projected.omitted.includes('passive:v2:passive:dreadguard:dark_presence'),lane+' must report the reactive passive it cannot run');
+  assert.ok(projected.omitted.includes('passive:v2:passive:dreadguard:dark_presence'),lane+' must report the threat passive not yet reconciled');
+  if(lane==='story')assert.equal(projected.profile.passiveRanks?.['v2:passive:dreadguard:pain_dividend'],2,'actual HP-triggered story talent retained');
   assert.equal(projected.profile.capstoneId,undefined,'an omitted capstone must not stay on the frozen profile');
   assert.ok(projected.profile.direct.length>0,lane+' must still have a rotation to run');
   // Reduction is a projection, never a rewrite of the saved build.
   assert.equal(dreadguardProfile.capstoneId,dreadguardBuild.capstoneId);
   assert.deepEqual(dreadguardProfile.passiveRanks,compileGameplayCompactSkillsV2('DREADGUARD',61,dreadguardBuild).passiveRanks);
  }
+ // Direct-only Dreadguard receives the reviewed chronological story lane.
+ const dreadDirect={...dreadguardBuild,activeSkills:[dreadguardBuild.activeSkills[0],{skillId:'v2:skill:dreadguard:harbinger_strike',variantId:'v2:skill:dreadguard:harbinger_strike:execution_chain'}],talentRanks:{'v2:passive:dreadguard:blood_iron':1,'v2:passive:dreadguard:pain_dividend':2,'v2:passive:dreadguard:scar_pact':1},signaturePassiveIds:[]};
+ const dreadStory=compileGameplayCompactSkillsV2('DREADGUARD',60,dreadDirect);
+ assert.equal(dreadStory.dreadStoryTimeline,true);
+ assert.ok(dreadStory.direct.some(s=>s.taunt));
+ assertCompactRuntimeSupportV2(dreadStory,'story');
+ const dreadHunt=projectCompactRuntimeSupportV2(dreadStory,'hunt');
+ assert.ok(dreadHunt.omitted.includes('capstone:v2:capstone:dreadguard:blood_oath'));
+ assert.ok(dreadHunt.omitted.some(x=>x.startsWith('control:')));
+ assert.ok(dreadHunt.omitted.some(x=>x.startsWith('resource_spend:')));
+ assertCompactRuntimeSupportV2(dreadHunt.profile,'hunt');
  // No legally saved build on any class may cost a player their encounter. This
  // walks the whole authored catalogue: both capstones per class and every
  // talent branch with its prerequisite ranks, at the level where all of it is

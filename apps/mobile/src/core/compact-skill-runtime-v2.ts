@@ -16,7 +16,7 @@ export type CompactModifierV2={subject:'self'|'enemy';tag:'damage_done'|'damage_
 export type CompactSkillV2={id:string;name:string;cooldownMs:number;priority:number;castTimeMs?:number;damage:readonly CompactDamageV2[];selfHealCoeff?:number;selfShieldCoeff?:number;lifestealPct?:number;consumeOwnedDotFraction?:number;dots?:readonly CompactDotV2[];modifiers?:readonly CompactModifierV2[];interrupt?:true;interruptOnly?:true;taunt?:true;resourceSpend?:CompactSpendV2};
 export type CompactSupportEffectV2={kind:'heal'|'shield'|'hot';coeff:number;reflectPct?:number;belowHpPct?:number;bonus?:number;durationMs?:number;tickMs?:number};
 export type CompactSupportSkillV2={id:string;name:string;cooldownMs:number;priority:number;castTimeMs?:number;condition:'always'|'below50'|'below80'|'threatened';effects:readonly CompactSupportEffectV2[];resourceSpend?:CompactSpendV2};
-export type CompactSkillProfileV2={version:typeof VERSION;classId:ClassId;direct:readonly CompactSkillV2[];support?:readonly CompactSupportSkillV2[];timedSupport?:true;offenseCapstoneTimeline?:true;rhythmEvadeTimeline?:true;knifeTalentTimeline?:true;guardTauntTimeline?:true;statBonus?:CompactStatBonusV2;resource?:CombatV2Resource;passiveRanks?:Readonly<Record<string,number>>;capstoneId?:string;selectedIds:readonly string[];unresolved:readonly string[]};
+export type CompactSkillProfileV2={version:typeof VERSION;classId:ClassId;direct:readonly CompactSkillV2[];support?:readonly CompactSupportSkillV2[];timedSupport?:true;offenseCapstoneTimeline?:true;rhythmEvadeTimeline?:true;knifeTalentTimeline?:true;guardTauntTimeline?:true;dreadStoryTimeline?:true;statBonus?:CompactStatBonusV2;resource?:CombatV2Resource;passiveRanks?:Readonly<Record<string,number>>;capstoneId?:string;selectedIds:readonly string[];unresolved:readonly string[]};
 export const COMPACT_SKILL_VERSION_V2=VERSION;
 const channels=new Set(['physical','fire','ice','shadow','arcane','nature']);
 const validTiming=(duration:unknown,tick:unknown)=>typeof duration==='number'&&Number.isSafeInteger(duration)&&duration>=500&&duration<=60000&&typeof tick==='number'&&Number.isSafeInteger(tick)&&tick>=500&&tick<=duration&&Math.floor(duration/tick)<=60;
@@ -44,6 +44,7 @@ export function assertCompactSkillsV2(profile:CompactSkillProfileV2,classId:stri
   if(s.dots!==undefined&&(!Array.isArray(s.dots)||s.dots.length>8||s.dots.some((e:CompactDotV2)=>!Number.isFinite(e.coeff)||e.coeff<=0||e.coeff>10||!channels.has(e.channel)||!validTiming(e.durationMs,e.tickMs))))throw Error('invalid_compact_dot');
  }
  if(profile.rhythmEvadeTimeline!==undefined&&(profile.rhythmEvadeTimeline!==true||profile.classId!=='KNIFE_DANCER'||profile.resource!=='rhythm'))throw Error('invalid_compact_rhythm_timeline');
+ if(profile.dreadStoryTimeline!==undefined&&(profile.dreadStoryTimeline!==true||profile.classId!=='DREADGUARD'))throw Error('invalid_compact_dread_timeline');
  if(profile.guardTauntTimeline!==undefined&&(profile.guardTauntTimeline!==true||profile.classId!=='IRONWARDEN'||profile.resource!=='guard'))throw Error('invalid_compact_guard_timeline');
  if(profile.guardTauntTimeline&&Object.entries(profile.passiveRanks??{}).some(([id,rank])=>!id.startsWith('v2:passive:ironwarden:')||!Number.isSafeInteger(rank)||rank<1||rank>3))throw Error('invalid_compact_guard_talents');
  if(profile.knifeTalentTimeline!==undefined&&(profile.knifeTalentTimeline!==true||!profile.rhythmEvadeTimeline))throw Error('invalid_compact_knife_talents');
@@ -89,9 +90,10 @@ export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane
  const unsupported=(reason:string):never=>{throw Error('combat_v2_compact_unsupported_'+reason);};
  if(profile.unresolved.length)unsupported('effects:'+profile.unresolved.join(','));
  const ironStory=profile.guardTauntTimeline===true&&lane==='story';
+ const dreadStory=lane==='story'&&profile.dreadStoryTimeline===true&&profile.resource==='dread';
  const ironDirectHunt=lane==='hunt'&&compactDirectGuardTimelineV2(profile);
  const ironSupportHunt=lane==='hunt'&&compactGuardSupportTimelineV2(profile);
- if(profile.capstoneId&&!(profile.knifeTalentTimeline&&['v2:capstone:knife_dancer:scarlet_crescendo','v2:capstone:knife_dancer:silent_answer'].includes(profile.capstoneId))&&!((ironStory||ironDirectHunt)&&['v2:capstone:ironwarden:oathkeeper','v2:capstone:ironwarden:runic_retribution'].includes(profile.capstoneId))&&!compactOffenseCapstoneSupportedV2(profile,lane))unsupported('capstone:'+profile.capstoneId);
+ if(profile.capstoneId&&!(profile.knifeTalentTimeline&&['v2:capstone:knife_dancer:scarlet_crescendo','v2:capstone:knife_dancer:silent_answer'].includes(profile.capstoneId))&&!((ironStory||ironDirectHunt)&&['v2:capstone:ironwarden:oathkeeper','v2:capstone:ironwarden:runic_retribution'].includes(profile.capstoneId))&&!(dreadStory&&(profile.capstoneId==='v2:capstone:dreadguard:dread_dominion'||profile.capstoneId==='v2:capstone:dreadguard:blood_oath'&&!(profile.support??[]).some(s=>s.resourceSpend)))&&!compactOffenseCapstoneSupportedV2(profile,lane))unsupported('capstone:'+profile.capstoneId);
  const wayfinderSingleHit=profile.classId==='WAYFINDER'&&profile.resource==='focus'&&profile.direct.every(skill=>skill.damage.length<=1);
  const hexThreadTimeline=profile.classId==='HEXWEAVER'&&profile.resource==='threads'&&profile.offenseCapstoneTimeline===true&&!(profile.support??[]).some(skill=>skill.resourceSpend);
  const reviewedKnifeTalents=new Set(['chain_keeper','perfect_point','light_steps','endless_dance','critical_tempo','exit_wound','countercraft'].map(n=>'v2:passive:knife_dancer:'+n));
@@ -99,7 +101,7 @@ export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane
  // Firm Challenge is threat-only: a solo enemy has no other target. The
  // party engine retains its authored threat coefficient. Ability-scoped
  // Tempered Edge and Rune Sparks are already baked into the compiled effects.
- if(Object.entries(profile.passiveRanks??{}).some(([id,rank])=>rank>0&&!(wayfinderSingleHit&&id==='v2:passive:wayfinder:relentless_arrows'&&Number.isSafeInteger(rank)&&rank<=3)&&!(profile.classId==='WAYFINDER'&&profile.offenseCapstoneTimeline===true&&id==='v2:passive:wayfinder:trail_sense'&&Number.isSafeInteger(rank)&&rank<=3)&&!(hexThreadTimeline&&['v2:passive:hexweaver:thread_focus','v2:passive:hexweaver:void_memory'].includes(id)&&Number.isSafeInteger(rank)&&rank<=3)&&!(profile.knifeTalentTimeline&&reviewedKnifeTalents.has(id))&&!((ironStory||ironDirectHunt||ironSupportHunt&&['firm_challenge','tempered_edge','rune_sparks','steady_guard','last_bastion'].some(n=>id==='v2:passive:ironwarden:'+n))&&reviewedIronTalents.has(id))))unsupported('reactive_or_conditional_passive');
+ if(Object.entries(profile.passiveRanks??{}).some(([id,rank])=>rank>0&&!(wayfinderSingleHit&&id==='v2:passive:wayfinder:relentless_arrows'&&Number.isSafeInteger(rank)&&rank<=3)&&!(profile.classId==='WAYFINDER'&&profile.offenseCapstoneTimeline===true&&id==='v2:passive:wayfinder:trail_sense'&&Number.isSafeInteger(rank)&&rank<=3)&&!(dreadStory&&['pain_dividend','scar_pact','oppressive_gaze','unbroken_will'].some(n=>id==='v2:passive:dreadguard:'+n)&&Number.isSafeInteger(rank)&&rank<=3)&&!(hexThreadTimeline&&['v2:passive:hexweaver:thread_focus','v2:passive:hexweaver:void_memory'].includes(id)&&Number.isSafeInteger(rank)&&rank<=3)&&!(profile.knifeTalentTimeline&&reviewedKnifeTalents.has(id))&&!((ironStory||ironDirectHunt||ironSupportHunt&&['firm_challenge','tempered_edge','rune_sparks','steady_guard','last_bastion'].some(n=>id==='v2:passive:ironwarden:'+n))&&reviewedIronTalents.has(id))))unsupported('reactive_or_conditional_passive');
  // Direct casts use a real completion window in both planners. Hunt support
  // casts still need a shared HP-aware action clock before release.
  if((profile.support??[]).some(skill=>(skill.castTimeMs??0)>0)&&(lane==='hunt'||!profile.timedSupport))unsupported('cast_time');
@@ -509,9 +511,9 @@ export function compactInterruptWindowV2(strike:{interruptible?:boolean;telegrap
  * canonical engine. Compact encounter clocks reset at the next enemy.
  * Resource state is encounter-local and includes the validated passive/capstone
  * identity so the compact encounter can apply deterministic proc bonuses. */
-export type CompactResourceStateV2={resource:CombatV2Resource;stacks:number;lastEarnedAt:Record<string,number>;spentTotal:number;pendingDamageBonus:number;pendingCritMultiplierBonus:number;pendingHealingBonus:number;procCounters:Record<string,number>;passiveRanks?:Readonly<Record<string,number>>;capstoneId?:string;offenseCapstoneTimeline?:true};
+export type CompactResourceStateV2={resource:CombatV2Resource;stacks:number;lastEarnedAt:Record<string,number>;spentTotal:number;pendingDamageBonus:number;pendingCritMultiplierBonus:number;pendingHealingBonus:number;procCounters:Record<string,number>;passiveRanks?:Readonly<Record<string,number>>;capstoneId?:string;offenseCapstoneTimeline?:true;dreadStoryTimeline?:true};
 export function compactResourceStateV2(profile:CompactSkillProfileV2|undefined):CompactResourceStateV2|undefined{
- return profile?.resource?{resource:profile.resource,stacks:0,lastEarnedAt:{},spentTotal:0,pendingDamageBonus:0,pendingCritMultiplierBonus:0,pendingHealingBonus:0,procCounters:{},...(profile.passiveRanks?{passiveRanks:profile.passiveRanks}:{}),...(profile.capstoneId?{capstoneId:profile.capstoneId}:{}),...(profile.offenseCapstoneTimeline?{offenseCapstoneTimeline:true as const}:{})}:undefined;
+ return profile?.resource?{resource:profile.resource,stacks:0,lastEarnedAt:{},spentTotal:0,pendingDamageBonus:0,pendingCritMultiplierBonus:0,pendingHealingBonus:0,procCounters:{},...(profile.passiveRanks?{passiveRanks:profile.passiveRanks}:{}),...(profile.capstoneId?{capstoneId:profile.capstoneId}:{}),...(profile.offenseCapstoneTimeline?{offenseCapstoneTimeline:true as const}:{}),...(profile.dreadStoryTimeline?{dreadStoryTimeline:true as const}:{})}:undefined;
 }
 export function compactGainResourceV2(state:CompactResourceStateV2|undefined,trigger:ResourceTriggerV2,atMs:number,sourceId:string){
  if(!state||!TRIGGERS_V2[state.resource].includes(trigger)||!Number.isFinite(atMs)||atMs<0||!safeId(sourceId)||/^(GEM_|COMPANION_|V2_CAPSTONE|V2_PASSIVE|V2_TOTEM|V2_COUNTER)/.test(sourceId))return undefined;
@@ -611,6 +613,25 @@ export function compactIronHuntAfterDamageV2(profile:CompactSkillProfileV2|undef
 }
 export function compactIronIncomingV2(state:CompactResourceStateV2|undefined,hasShield:boolean){
  return state?.resource==='guard'&&hasShield?1-.02*compactRank(state,'Steady Guard'):1;
+}
+/** Dreadguard needs the real chronological story HP and resource ledger.
+ * These helpers are deliberately not called by split-clock ordinary hunts. */
+export function compactDreadIncomingV2(state:CompactResourceStateV2|undefined,raw:number,hp:number,maxHp:number){
+ if(state?.resource!=='dread'||!state.dreadStoryTimeline||maxHp<=0)return raw;
+ const gaze=state.stacks>=4?.02*compactRank(state,'Oppressive Gaze'):0;
+ const flat=hp/maxHp<.40?maxHp*.02*compactRank(state,'Scar Pact'):0;
+ return Math.max(0,raw*(1-gaze)-flat);
+}
+export function compactDreadProcV2(state:CompactResourceStateV2|undefined,modifiers:CompactActiveModifierV2[],atMs:number,trigger:'gain'|'spend'|'damage_taken'|'interrupt',ctx:{spent?:number;amount?:number;hp:number;maxHp:number}){
+ if(state?.resource!=='dread'||!state.dreadStoryTimeline||ctx.hp<=0||ctx.maxHp<=0)return 0;
+ const ready=(key:string,ms:number)=>{const k='cooldown:'+key;if(atMs-(state.procCounters[k]??-Infinity)<ms)return false;state.procCounters[k]=atMs;return true;};
+ const mod=(id:string,name:string,subject:'self'|'enemy',tag:'damage_taken'|'damage_done',value:number,durationMs:number)=>compactApplyModifiersV2(modifiers,{id,name,priority:0,cooldownMs:durationMs,damage:[],modifiers:[{subject,tag,value,durationMs,...(subject==='enemy'?{authoredDebuff:true as const}:{})}]},atMs,true);
+ const pain=compactRank(state,'Pain Dividend'),will=compactRank(state,'Unbroken Will');
+ if(trigger==='damage_taken'&&pain&&(ctx.amount??0)>=ctx.maxHp*.12&&ready('pain_dividend',8000))mod('V2_PASSIVE:pain_dividend','Pain Dividend','self','damage_done',.02*pain,5000);
+ if(trigger==='interrupt'&&will)mod('V2_PASSIVE:unbroken_will','Unbroken Will','self','damage_taken',-.02*will,5000);
+ if(trigger==='gain'&&state.capstoneId==='v2:capstone:dreadguard:dread_dominion'&&state.stacks>=5&&ready('dread_dominion',12000))mod('V2_CAPSTONE:dread_dominion','Dread Dominion','enemy','damage_done',-.07,6000);
+ if(trigger==='spend'&&state.capstoneId==='v2:capstone:dreadguard:blood_oath'&&(ctx.spent??0)>=3&&ready('blood_oath',15000))return Math.max(0,ctx.maxHp-ctx.hp)*.05;
+ return 0;
 }
 export function compactIronProcV2(state:CompactResourceStateV2|undefined,modifiers:CompactActiveModifierV2[],atMs:number,trigger:'taunt'|'hit'|'damage_taken'|'spend'|'interrupt',ctx:{spent?:number;abilityName?:string;hpFraction?:number}={}){
  if(state?.resource!=='guard')return undefined;

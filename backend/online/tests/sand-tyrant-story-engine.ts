@@ -320,6 +320,27 @@ async function main(){
   assert.deepEqual(simulateStoryBossBattle(arrowBoss,{...player,compactSkills:JSON.parse(JSON.stringify(profile))},'lifesteal-'+cls),fight);
  }
  console.log('PASS Dreadguard and Hexweaver actual story lifesteal and frozen replay');
+ const dreadBuild={specializationId:'v2:spec:dreadguard:bloodbound',capstoneId:'v2:capstone:dreadguard:blood_oath',activeSkills:[{skillId:'v2:skill:dreadguard:dread_challenge',variantId:'v2:skill:dreadguard:dread_challenge:blood_call'},{skillId:'v2:skill:dreadguard:harbinger_strike',variantId:'v2:skill:dreadguard:harbinger_strike:execution_chain'}],talentRanks:{},signaturePassiveIds:[]};
+ const dread=compileGameplayCompactSkillsV2('DREADGUARD',60,dreadBuild);
+ assertCompactRuntimeSupportV2(dread,'story');
+ const dreadPlayer={...arrowPlayer,classId:'DREADGUARD',currentHp:50000,maxHp:100000,compactSkills:dread};
+ const oathFight=simulateStoryBossBattle(arrowBoss,dreadPlayer,'dread-oath-story');
+ const oathHeals=oathFight.events.filter(e=>e.abilityId==='V2_CAPSTONE:blood_oath');
+ assert.ok(oathHeals.length,'actual Dread spending triggers Blood Oath');
+ for(const heal of oathHeals){
+  assert.ok(heal.type==='heal'&&(heal.amount??0)>0);
+  assert.ok(oathFight.events.some(e=>e.type==='resource_spend'&&e.atMs===heal.atMs&&(e.resourceBefore??0)-(e.resourceAfter??0)>=3));
+  assert.ok(!oathFight.events.some(e=>e.type==='resource_gain'&&e.abilityId===heal.abilityId));
+ }
+ assert.deepEqual(simulateStoryBossBattle(arrowBoss,{...dreadPlayer,compactSkills:JSON.parse(JSON.stringify(dread))},'dread-oath-story'),oathFight);
+ const dominion=compileGameplayCompactSkillsV2('DREADGUARD',60,{...dreadBuild,specializationId:'v2:spec:dreadguard:harbinger',capstoneId:'v2:capstone:dreadguard:dread_dominion',activeSkills:[dreadBuild.activeSkills[0]]});
+ const dominionFight=simulateStoryBossBattle(arrowBoss,{...dreadPlayer,compactSkills:dominion},'dread-dominion-story');
+ const noDominion=simulateStoryBossBattle(arrowBoss,{...dreadPlayer,compactSkills:{...dominion,capstoneId:undefined}},'dread-dominion-story');
+ const fullDread=dominionFight.events.find(e=>e.type==='resource_gain'&&e.resourceAfter===5);
+ assert.ok(fullDread,'actual taunt and enemy damage refill Dread');
+ assert.ok(noDominion.events.some(e=>e.type==='boss_hit'&&e.atMs>fullDread.atMs&&e.atMs<fullDread.atMs+6000&&dominionFight.events.some(t=>t.type==='boss_hit'&&t.atMs===e.atMs&&(t.amount??0)<(e.amount??0))),'Dread Dominion weakens real incoming boss damage');
+ assert.deepEqual(simulateStoryBossBattle(arrowBoss,{...dreadPlayer,compactSkills:JSON.parse(JSON.stringify(dominion))},'dread-dominion-story'),dominionFight);
+ console.log('PASS Dreadguard capstones on actual story resource, HP and incoming damage timeline');
  // Retain the canonical chosen variant and coefficients. A longer authored
  // fixture DoT isolates remaining-tick consumption from short cooldowns.
  const ruptureCompiled=compileGameplayCompactSkillsV2('HEXWEAVER',40,{specializationId:'v2:spec:hexweaver:cursebinder',capstoneId:null,activeSkills:[{skillId:'v2:skill:hexweaver:black_thread',variantId:'v2:skill:hexweaver:black_thread:rupture'},{skillId:'v2:skill:hexweaver:arcane_needle',variantId:'v2:skill:hexweaver:arcane_needle:lingering'}],talentRanks:{},signaturePassiveIds:[]});

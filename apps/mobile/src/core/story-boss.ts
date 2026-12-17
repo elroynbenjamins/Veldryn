@@ -6,7 +6,7 @@ import {createNativeSoloDefenseV2,nativeWardDamageRatioV2,type NativeSoloDefense
 import {createNativeSoloOffenseV2,nativeSoloNegativeCategoriesV2,nativeDebuffIdsV2,freshNativeDebuffApplicationV2,extendNativeDebuffV2,type NativeSoloOffenseV2} from './native-solo-offense-v2';
 import {regionalEnemySecondaryStats,type RegionalEnemySecondaryStats} from './regional-enemy-stats';
 import {HUNT_CLASS_TECHNIQUES} from './hunt-active-abilities';
-import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactTargetConditionsV2,compactWayfinderIncomingV2,compactFinalVerdictScaleV2,compactDirectSelfHealV2,compactLifestealRecoveryV2,resolveCompactSupportV2,completeCompactSupportCastV2,compactDotEntriesV2,compactConsumeOwnedDotV2,compactRuptureDamageV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactWayfinderOutgoingV2,compactWayfinderRecordHitV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactIronProcV2,compactConsumePendingSkillBonusV2,compactConsumeOffenseCapstoneV2,compactTriggerSkillProcV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2,type CompactSupportSkillV2,type CompactSkillV2} from './compact-skill-runtime-v2';
+import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactTargetConditionsV2,compactWayfinderIncomingV2,compactFinalVerdictScaleV2,compactDirectSelfHealV2,compactLifestealRecoveryV2,resolveCompactSupportV2,completeCompactSupportCastV2,compactDotEntriesV2,compactConsumeOwnedDotV2,compactRuptureDamageV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactWayfinderOutgoingV2,compactWayfinderRecordHitV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactDreadIncomingV2,compactDreadProcV2,compactIronProcV2,compactConsumePendingSkillBonusV2,compactConsumeOffenseCapstoneV2,compactTriggerSkillProcV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2,type CompactSupportSkillV2,type CompactSkillV2} from './compact-skill-runtime-v2';
 import type {ClassId} from './types';
 import {legacyTechniqueChannelV2,treeDamageMultiplierV2,treeResistanceMultiplierV2,treeRetaliationDamageV2,type TreeDamageChannelsV2 as TreeDamageChannels,type TreeResistanceChannelsV2 as TreeResistanceChannels,type TreeDamageChannelV2 as TreeDamageChannel} from './stat-tree-stat-projection-v2';
 
@@ -392,7 +392,16 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
   const resourceEvent=(type:'resource_gain'|'resource_spend',atMs:number,id:string,change:{before:number;after:number}|undefined)=>{
     if(change&&classResource)push({atMs,type,label:classResource.resource,abilityId:id,resourceBefore:change.before,resourceAfter:change.after});
   };
-  const gain=(trigger:Parameters<typeof compactGainResourceV2>[1],atMs:number,id:string)=>resourceEvent('resource_gain',atMs,id,compactGainResourceV2(classResource,trigger,atMs,id));
+  const dreadProc=(atMs:number,trigger:Parameters<typeof compactDreadProcV2>[3],ctx:{spent?:number;amount?:number}={})=>{
+    if(!compactSkills?.dreadStoryTimeline||bossHp<=0||playerHp<=0)return;
+    const recovery=compactDreadProcV2(classResource,compactModifiers,atMs,trigger,{...ctx,hp:playerHp,maxHp:playerMaxHp});
+    if(recovery>0){playerHp+=recovery;push({atMs,type:'heal',label:'Blood Oath',abilityId:'V2_CAPSTONE:blood_oath',skillKind:'heal',amount:recovery});}
+  };
+  const gain=(trigger:Parameters<typeof compactGainResourceV2>[1],atMs:number,id:string)=>{
+    const change=compactGainResourceV2(classResource,trigger,atMs,id);
+    resourceEvent('resource_gain',atMs,id,change);
+    if(change)dreadProc(atMs,'gain');
+  };
 
   const enterPhase=(atMs:number,next:2|3)=>{
     phase=next;phasesReached.push(next);gems.bossPhase(atMs);
@@ -493,7 +502,9 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
       const spent=compactSpendResourceV2(classResource,selected?.resourceSpend);
       if(spent.spent&&classResource?.offenseCapstoneTimeline)compactTriggerSkillProcV2(classResource,'spend',now,{spent:spent.spent,modifiers:compactModifiers});
       if(selected)resourceEvent('resource_spend',now,selected.id,spent.change);
-      if(spent.spent)ironProc(now,'spend',{spent:spent.spent});
+      if(spent.spent){ironProc(now,'spend',{spent:spent.spent});dreadProc(now,'spend',{spent:spent.spent});}
+      // Canonical Dread Challenge taunts before its damage roll.
+      if(compactSkills?.dreadStoryTimeline&&selected?.taunt&&bossHp>0)gain('taunt',now,selected.id);
       if(bossHp<=0)break;
       const knifeTalents=compactSkills?.knifeTalentTimeline===true;
       const queuedDamage=classResource?.offenseCapstoneTimeline?queued.damageScale:knifeTalents&&selected?.damage.length?compactConsumePendingSkillBonusV2(classResource,'damage'):1;
@@ -538,7 +549,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
         // A DoT snapshots the noncritical, pre-phase-ward strike basis;
         // phase ward is evaluated at the real tick, not twice at cast.
         if(selected&&bossHp>0)compactApplyPeriodicV2(compactDots,compactDotEntriesV2(selected,now,base*player.damageMultiplier*(1+hexPower)*plainStrikeScale/bossResilience,player.treeDamageChannels,ap,!!player.nativeSoloOffense?.opportunist,trackRupture));
-        if(selected?.interrupt&&targetCasting&&bossHp>0&&compactSkills?.classId!=='IRONWARDEN'){interruptedBossAttack=upcoming;push({atMs:now+1,type:'interrupt',label:selected.name,abilityId:selected.id});gain('interrupt',now,selected.id);}
+        if(selected?.interrupt&&targetCasting&&bossHp>0&&compactSkills?.classId!=='IRONWARDEN'){interruptedBossAttack=upcoming;push({atMs:now+1,type:'interrupt',label:selected.name,abilityId:selected.id});gain('interrupt',now,selected.id);dreadProc(now,'interrupt');}
         // A skill strike is its own hit: offensive classes on cooldown, defensive
         // classes on the first landed strike after their guard or heal.
         if((offensive||skillStrikePending)&&bossHp>0&&skillStrikeCoeff>0){
@@ -573,7 +584,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
         // A taunt or interrupt is a separate authored control effect, not a
         // damage-hit reward. Guard Marks are deduplicated by cast/trigger.
         if(compactSkills?.classId==='IRONWARDEN'&&selected.interrupt&&targetCasting&&bossHp>0){interruptedBossAttack=upcoming;push({atMs:now+1,type:'interrupt',label:selected.name,abilityId:selected.id});gain('interrupt',now,selected.id);ironProc(now,'interrupt');}
-        compactApplyModifiersV2(compactModifiers,selected,now,hit);if(selected.taunt&&bossHp>0){gain('taunt',now,selected.id);ironProc(now,'taunt');}
+        compactApplyModifiersV2(compactModifiers,selected,now,hit);if(selected.taunt&&bossHp>0&&!compactSkills?.dreadStoryTimeline){gain('taunt',now,selected.id);ironProc(now,'taunt');}
       }
       if(player.nativeSoloOffense?.opportunist){const fresh=freshNativeDebuffApplicationV2(beforeDebuffs,compactModifiers,compactDots,now);if(fresh)gems.freshDebuff(now,fresh);}
       if(selected)gems.completeAbility(now,selected.id,category,hit||category==='support');
@@ -621,7 +632,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
       const phaseDamage=phase===3?1.18:phase===2?1.06:1;
       const armor=defenseGems.armor(now);
       const incoming=Math.max(1,Math.round(raw*(1-mitigation(player.defense*(1+armor)))*nativeWardDamageRatioV2(player.nativeBaseWard??0,armor)*(1-defenseGems.reduction(now))*coeff*phaseDamage*variance*player.incomingDamageMultiplier*(kit?.pressure??1)*(critical?bossSecondary.critMultiplier:1)*treeIncoming(strike.damageChannel??'physical')*compactDamageModifierV2(compactModifiers,now,'incoming')*compactIronIncomingV2(classResource,timedSupport.shields.some(s=>s.remaining>0))*compactWayfinderIncomingV2(compactSkills,compactModifiers,now)));
-      let amount=incoming,prevented=0,restored=0;
+      let amount=Math.round(compactDreadIncomingV2(classResource,incoming,playerHp,playerMaxHp)),prevented=0,restored=0;
       const defensive=!!classAbility&&now>=nextClassReadyAtMs&&!!(kit?.guard||kit?.heal);
       // Existing mitigation applies first; an active class guard protects one
       // actual boss hit, with at most one smaller Bastion follow-up.
@@ -656,7 +667,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
       if(prevented>0||support?.blocked||absorbed?.blocked.length)defenseGems.defensive(now,'block');
       if(defensive&&kit?.guard||support?.skill.effects.some(e=>e.kind==='shield'))defenseGems.defensive(now,'ability');
       push({atMs:now,type:'boss_hit',label,abilityId,amount,critical});
-      if(actualHpLost>0){gain('damage_taken',now,abilityId);ironProc(now,'damage_taken',{hpFraction:playerHp/playerMaxHp});}
+      if(actualHpLost>0){gain('damage_taken',now,abilityId);ironProc(now,'damage_taken',{hpFraction:playerHp/playerMaxHp});dreadProc(now,'damage_taken',{amount:actualHpLost});}
       if((absorbed?.blocked.length??0)>0||(support?.blocked??0)>0)gain('shield_absorb',now,abilityId);
       for(const block of absorbed?.blocked??[])push({atMs:now+1,type:'class_skill',label:block.name,abilityId:block.id,skillKind:'shield',amount:block.amount});
       if(support){

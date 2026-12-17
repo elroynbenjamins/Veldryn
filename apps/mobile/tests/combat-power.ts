@@ -11,7 +11,7 @@ import {statTreeTotalsV2,statTreeV2} from '../src/core/stat-tree-concept-v2';
 import {displayStat} from '../src/core/stat-display';
 import {regionalHuntDamageChannel} from '../src/core/regional-enemy-stats';
 import {MONSTERS} from '../src/content/monsters';
-import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,compactTargetConditionsV2,compactWayfinderIncomingV2,compactFinalVerdictScaleV2,compactDirectSelfHealV2,compactLifestealRecoveryV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactConsumeOwnedDotV2,compactRuptureDamageV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactWayfinderOutgoingV2,compactWayfinderRecordHitV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactIronProcV2,compactTriggerSkillProcV2,compactConsumeOffenseCapstoneV2,compactConsumePendingSkillBonusV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
+import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,compactTargetConditionsV2,compactWayfinderIncomingV2,compactFinalVerdictScaleV2,compactDirectSelfHealV2,compactLifestealRecoveryV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactConsumeOwnedDotV2,compactRuptureDamageV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactWayfinderOutgoingV2,compactWayfinderRecordHitV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactDreadIncomingV2,compactDreadProcV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactIronProcV2,compactTriggerSkillProcV2,compactConsumeOffenseCapstoneV2,compactConsumePendingSkillBonusV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
 import {regionalHuntPlan} from '../src/core/ordinary-hunt';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
 import type {GameState} from '../src/core/types';
@@ -673,6 +673,37 @@ for(const rank of [1,2,3]){
  equal(regionalHuntPlan({...opt,compactSkills:JSON.parse(JSON.stringify(profile))}),defended,'Trail Sense replay stable');
 }
 console.log('PASS Trail Sense actual incoming strike timeline, all ranks and expiry');
+for(const rank of [1,2,3]){
+ const profile:CompactSkillProfileV2={...directProfile,classId:'DREADGUARD',resource:'dread',dreadStoryTimeline:true,passiveRanks:Object.fromEntries(['pain_dividend','scar_pact','oppressive_gaze','unbroken_will'].map(n=>['v2:passive:dreadguard:'+n,rank])),capstoneId:'v2:capstone:dreadguard:dread_dominion'};
+ assertCompactRuntimeSupportV2(profile,'story');
+ rejectsCompact(profile,'hunt','capstone');
+ const state=compactResourceStateV2(profile)!,mods:CompactActiveModifierV2[]=[];
+ const hp={hp:500,maxHp:1000};
+ equal(compactDreadIncomingV2(state,200,400,1000),200,'Scar Pact strict 40 percent threshold');
+ equal(compactDreadIncomingV2(state,200,399,1000),200-20*rank,'Scar Pact rank flat reduction');
+ equal(compactDreadIncomingV2(state,1,399,1000),0,'Scar Pact cannot turn damage into healing');
+ state.stacks=4;
+ ok(Math.abs(compactDreadIncomingV2(state,200,500,1000)-200*(1-.02*rank))<1e-10,'Oppressive Gaze uses pre-hit Dread');
+ compactDreadProcV2(state,mods,1000,'damage_taken',{...hp,amount:119});
+ equal(compactDamageModifierV2(mods,1000,'outgoing'),1,'light hit cannot activate Pain Dividend');
+ compactDreadProcV2(state,mods,2000,'damage_taken',{...hp,amount:120});
+ ok(Math.abs(compactDamageModifierV2(mods,2000,'outgoing')-(1+.02*rank))<1e-10,'heavy damage activates five-second buff');
+ compactDreadProcV2(state,mods,6999,'damage_taken',{...hp,amount:200});
+ equal(compactDamageModifierV2(mods,7000,'outgoing'),1,'Pain Dividend cannot refresh during internal cooldown');
+ compactDreadProcV2(state,mods,8000,'interrupt',hp);
+ ok(Math.abs(compactDamageModifierV2(mods,8000,'incoming')-(1-.02*rank))<1e-10,'Unbroken Will requires real interrupt');
+ state.stacks=5;
+ compactDreadProcV2(state,mods,14000,'gain',hp);
+ equal(compactDamageModifierV2(mods,14000,'incoming'),.93,'Dread Dominion five-stack enemy debuff');
+ equal(compactDamageModifierV2(mods,20000,'incoming'),1,'Dread Dominion expires');
+ const oath=compactResourceStateV2({...profile,capstoneId:'v2:capstone:dreadguard:blood_oath'})!;
+ equal(compactDreadProcV2(oath,[],1000,'spend',{...hp,spent:2}),0,'Blood Oath minimum actual spend');
+ equal(compactDreadProcV2(oath,[],2000,'spend',{...hp,spent:3}),25,'Blood Oath heals five percent missing HP');
+ equal(compactDreadProcV2(oath,[],16999,'spend',{...hp,spent:5}),0,'Blood Oath cooldown');
+ equal(compactDreadProcV2(oath,[],17000,'spend',{...hp,spent:3}),25,'Blood Oath exact cooldown boundary');
+ equal(compactDreadProcV2(oath,[],32000,'spend',{...hp,hp:0,spent:5}),0,'Blood Oath cannot revive');
+}
+console.log('PASS Dreadguard story-only conditional HP, actual resource, buff and capstone boundaries');
 
 const focusProfile:CompactSkillProfileV2={...directProfile,resource:'focus',direct:[{...directProfile.direct[0],resourceSpend:{spend:'all',bonusPerStack:.055}}]};
 const focus=compactResourceStateV2(focusProfile)!;

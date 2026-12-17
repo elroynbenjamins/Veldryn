@@ -20,7 +20,7 @@ import {serverBuildCatalogV2} from '../src/server/combat/v2/skill-catalog';
 import {lockedChoiceCharacterV2,lockedChoiceCombatLevelV2,type ChoiceLoadoutScopeV2,type LockedChoiceGameV2,type ChoiceLoadoutSqlDepsV2} from '../src/server/combat/v2/choice-loadout-sql-review';
 import type {ChoiceLoadoutContextV2} from '../src/server/combat/v2/choice-loadout-review';
 import type {BuildSlotV2,AuthorizedBuildContextV2} from '../src/server/combat/v2/build-mutations';
-import type {GearDisplayV2} from '../src/server/combat/v2/choice-loadout-gear-review';
+import type {GearDisplayV2,LoadoutGearV2} from '../src/server/combat/v2/choice-loadout-gear-review';
 import type {CombatV2RewardSqlTransaction} from '../src/server/combat/v2/solo-reward-transactional-store';
 
 const fail=(code:string):never=>{throw Error('choice_canonical_'+code);};
@@ -39,6 +39,8 @@ export type ChoiceActivityEvidenceV2={accountId:string;characterId:string;gameRe
 type Commerce={vip:boolean;vip_plus:boolean;supporter:boolean};
 type SlotEvidence={accountId:string;characterId:string;gameRevision:string;premiumSlots:number;existingActivitySlotCount:number;legacyPresetIndices:readonly number[];combatMapping:ReturnType<typeof planExistingCombatActivityMappingV2>};
 export type ChoiceCanonicalDepsV2={
+ /** Production inherits current gear only on the initial one-slot seed. */
+ inheritSingleSlotEquipment?:boolean;
  /** The current two-slot candidate must not reinterpret or remove 1–5 live
   * activity slots. Require an explicit server-owned approved migration policy. */
  resolveCombatSlots:(tx:CombatV2RewardSqlTransaction,evidence:SlotEvidence)=>Promise<readonly BuildSlotV2[]>;

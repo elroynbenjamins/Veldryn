@@ -11,7 +11,7 @@ import {statTreeTotalsV2,statTreeV2} from '../src/core/stat-tree-concept-v2';
 import {displayStat} from '../src/core/stat-display';
 import {regionalHuntDamageChannel} from '../src/core/regional-enemy-stats';
 import {MONSTERS} from '../src/content/monsters';
-import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,compactTargetConditionsV2,compactWayfinderIncomingV2,compactFinalVerdictScaleV2,compactDirectSelfHealV2,compactLifestealRecoveryV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactConsumeOwnedDotV2,compactRuptureDamageV2,compactApplyPeriodicV2,compactPopTickV2,compactNextTickAtV2,compactEndlessWeaveV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactWayfinderOutgoingV2,compactWayfinderRecordHitV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactBastionIncomingV2,compactBastionProcV2,compactDreadIncomingV2,compactDreadProcV2,compactDreadRecordThreatV2,compactDreadOutgoingV2,compactStoryDamageTakenProcV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactIronProcV2,compactTriggerSkillProcV2,compactConsumeOffenseCapstoneV2,compactConsumePendingSkillBonusV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
+import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,compactTargetConditionsV2,compactWayfinderIncomingV2,compactFinalVerdictScaleV2,compactDirectSelfHealV2,compactLifestealRecoveryV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactConsumeOwnedDotV2,compactRuptureDamageV2,compactApplyPeriodicV2,compactPopTickV2,compactNextTickAtV2,compactEndlessWeaveV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactWayfinderOutgoingV2,compactWayfinderRecordHitV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactBastionIncomingV2,compactBastionProcV2,compactSupportSpendMultiplierV2,compactStoryHealScaleV2,compactSupportStoryProcV2,compactTotemEntriesV2,compactResourceSpendPreviewV2,compactDreadIncomingV2,compactDreadProcV2,compactDreadRecordThreatV2,compactDreadOutgoingV2,compactStoryDamageTakenProcV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactIronProcV2,compactTriggerSkillProcV2,compactConsumeOffenseCapstoneV2,compactConsumePendingSkillBonusV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
 import {regionalHuntPlan} from '../src/core/ordinary-hunt';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
 import type {GameState} from '../src/core/types';
@@ -939,6 +939,67 @@ for(const rank of [1,2,3]){
  equal(compactBastionProcV2(wall,mods,21000,'shield',{amount:200,maxHp:1000,partyShield:true})?.budget,30,'party shield exact cooldown');
 }
 console.log('PASS Bastion story HP, control, actual shield grant and capstone boundaries');
+// Verify an actual extra curse tick in the ordinary hunt plan. Keep the
+// application distinct from the original damaging casts and long enough
+// for four successful spells, with no second application in the window.
+const weaveHuntDot:CompactSkillV2={...longDot,dots:[{...longDot.dots![0],durationMs:18000}]};
+const weaveHuntSpell:CompactSkillV2={...directProfile.direct[0],cooldownMs:1200};
+const weaveHuntProfile:CompactSkillProfileV2={...weaveProfile,direct:[weaveHuntDot,weaveHuntSpell],selectedIds:[weaveHuntDot.id,weaveHuntSpell.id]};
+const weaveHuntOptions={...huntOptions,monsterHp:10000,hitChance:.99,seed:'weave-extra-tick-hunt'};
+const weavePlain=regionalHuntPlan({...weaveHuntOptions,compactSkills:{...weaveHuntProfile,capstoneId:undefined}});
+const weaveBoosted=regionalHuntPlan({...weaveHuntOptions,compactSkills:weaveHuntProfile});
+const weaveTimes=(plan:typeof weavePlain)=>plan.strikes.filter(s=>s.actor==='player'&&s.activeAbility?.id===weaveHuntDot.id&&s.damage>0).map(s=>s.atSeconds);
+const originalWeaveTimes=weaveTimes(weavePlain),extendedWeaveTimes=weaveTimes(weaveBoosted);
+ok(originalWeaveTimes.length>0,'original curse is applied');
+const firstWindow=originalWeaveTimes.filter(t=>t<originalWeaveTimes[0]+30);
+const lastOriginal=firstWindow[firstWindow.length-1];
+ok(extendedWeaveTimes.some(t=>Math.abs(t-lastOriginal-2)<1e-6),'Endless Weave produces the additional scheduled tick in an actual hunt');
+equal(regionalHuntPlan({...weaveHuntOptions,compactSkills:JSON.parse(JSON.stringify(weaveHuntProfile))}),weaveBoosted,'extended curse hunt replay deterministic');
+console.log('PASS Endless Weave actual ordinary hunt extra tick and frozen replay');
+const dawnStory:CompactSkillProfileV2={...directProfile,classId:'DAWNKEEPER',resource:'radiance',supportStoryTimeline:true,capstoneId:'v2:capstone:dawnkeeper:dawn_renewal'};
+assertCompactRuntimeSupportV2(dawnStory,'story');rejectsCompact(dawnStory,'hunt','capstone');
+const dawnState=compactResourceStateV2(dawnStory)!,supportMods:CompactActiveModifierV2[]=[];
+for(let i=1;i<=4;i++)compactSupportStoryProcV2(dawnState,supportMods,i*1000,'heal',{amount:50});
+compactSupportStoryProcV2(dawnState,supportMods,4500,'heal',{amount:0});
+equal(compactStoryHealScaleV2(dawnState,true),1,'overheal and first four heals do not prime Dawn Renewal');
+compactSupportStoryProcV2(dawnState,supportMods,5000,'heal',{amount:50});
+equal(compactStoryHealScaleV2(dawnState,false,true),1,'shield/periodic-only casts cannot consume queued healing');
+equal(compactStoryHealScaleV2(dawnState,true),1.2,'preview does not consume queued healing');
+equal(compactStoryHealScaleV2(dawnState,true,true),1.2,'next direct heal consumes queued twenty percent');
+equal(compactStoryHealScaleV2(dawnState,true),1,'queue consumed once');
+for(let i=1;i<=5;i++)compactSupportStoryProcV2(dawnState,supportMods,5000+i*1000,'heal',{amount:50});
+equal(compactStoryHealScaleV2(dawnState,true),1,'Dawn Renewal cooldown prevents every-fifth proc');
+for(let i=1;i<=5;i++)compactSupportStoryProcV2(dawnState,supportMods,15000+i*1000,'heal',{amount:50});
+equal(compactStoryHealScaleV2(dawnState,true),1.2,'exact fifteen-second cooldown boundary');
+for(const rank of [1,2,3]){
+ const stone:CompactSkillProfileV2={...directProfile,classId:'STONECALLER',resource:'resonance',supportStoryTimeline:true,capstoneId:'v2:capstone:stonecaller:ritual_surge',passiveRanks:{'v2:passive:stonecaller:echo_flow':rank,'v2:passive:stonecaller:harmonic_circle':rank}};
+ const state=compactResourceStateV2(stone)!,mods:CompactActiveModifierV2[]=[];
+ assertCompactRuntimeSupportV2(stone,'story');rejectsCompact(stone,'hunt','capstone');
+ const config={spend:'all' as const,bonusPerStack:.055};
+ equal(compactSpendResourceV2(state,config).scale,1,'no Echo Flow bonus on zero spend');
+ for(let i=1;i<=5;i++)compactGainResourceV2(state,'shield_granted',i*1000,'ORIGINAL_SHIELD');
+ const preview=compactResourceSpendPreviewV2(state.stacks,config,compactSupportSpendMultiplierV2(state));
+ const spent=compactSpendResourceV2(state,config);
+ equal(spent.scale,preview.scale,'reactive support preview exactly matches committed spend');
+ ok(Math.abs(spent.scale-1.275*(1+.04*rank))<1e-10,'Echo Flow authored rank multiplier');
+ compactSupportStoryProcV2(state,mods,6000,'spend',{spent:3});
+ equal(compactHasteScaleV2(mods,6000),1,'Harmonic Circle requires four Resonance');
+ compactSupportStoryProcV2(state,mods,7000,'spend',{spent:4});
+ ok(Math.abs(compactHasteScaleV2(mods,7000)-(1+.016*rank))<1e-10,'Harmonic Circle actual rank Haste');
+ compactSupportStoryProcV2(state,mods,10999,'spend',{spent:5});
+ equal(compactHasteScaleV2(mods,11000),1,'Harmonic Circle cannot refresh inside cooldown');
+ const totem:CompactSkillV2={...directProfile.direct[0],id:'SC_THUNDER:v2:0',name:'Thunder Totem',totem:true};
+ const pulses=compactTotemEntriesV2(totem,20000,70,undefined);
+ equal(compactPopTickV2(pulses,21999),undefined,'totem cannot pulse early');
+ for(const at of [22000,24000,26000]){const pulse=compactPopTickV2(pulses,at);ok(!!pulse&&Math.abs(pulse.amount-18)<1e-10,'three original nature pulses');equal(compactGainResourceV2(state,'direct_hit',at,pulse!.id),undefined,'derived totem cannot grant resources');}
+ equal(pulses.length,0,'totem expires after third pulse');
+ compactSupportStoryProcV2(state,mods,26000,'totem_expires');
+ equal(compactHasteScaleV2(mods,26000),1.04,'Ritual Surge Haste after expiry');
+ equal(compactHasteScaleV2(mods,31000),1,'Ritual Surge expiry');
+ compactSupportStoryProcV2(state,mods,41999,'totem_expires');equal(compactHasteScaleV2(mods,41999),1,'Ritual Surge cooldown');
+ compactSupportStoryProcV2(state,mods,42000,'totem_expires');equal(compactHasteScaleV2(mods,42000),1.04,'Ritual Surge exact cooldown');
+}
+console.log('PASS support story Dawn Renewal, Echo Flow, Harmonic Circle and Ritual Surge boundaries');
 // Merciless has its own strict threshold and boss cap; Final Verdict is
 // independent of Fury and therefore still works in a projected solo hunt.
 const verdictProfile:CompactSkillProfileV2={...directProfile,classId:'RAVAGER',offenseCapstoneTimeline:true,capstoneId:'v2:capstone:ravager:final_verdict'};

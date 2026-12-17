@@ -6,7 +6,7 @@ import {createNativeSoloDefenseV2,nativeWardDamageRatioV2,type NativeSoloDefense
 import {createNativeSoloOffenseV2,nativeSoloNegativeCategoriesV2,nativeDebuffIdsV2,freshNativeDebuffApplicationV2,extendNativeDebuffV2,type NativeSoloOffenseV2} from './native-solo-offense-v2';
 import {regionalEnemySecondaryStats,type RegionalEnemySecondaryStats} from './regional-enemy-stats';
 import {HUNT_CLASS_TECHNIQUES} from './hunt-active-abilities';
-import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactTargetConditionsV2,compactWayfinderIncomingV2,compactFinalVerdictScaleV2,compactDirectSelfHealV2,compactLifestealRecoveryV2,resolveCompactSupportV2,completeCompactSupportCastV2,compactDotEntriesV2,compactConsumeOwnedDotV2,compactRuptureDamageV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactEndlessWeaveV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactWayfinderOutgoingV2,compactWayfinderRecordHitV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactBastionIncomingV2,compactBastionProcV2,compactDreadIncomingV2,compactDreadProcV2,compactDreadRecordThreatV2,compactDreadOutgoingV2,compactStoryDamageTakenProcV2,compactIronProcV2,compactConsumePendingSkillBonusV2,compactConsumeOffenseCapstoneV2,compactTriggerSkillProcV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2,type CompactSupportSkillV2,type CompactSkillV2} from './compact-skill-runtime-v2';
+import {assertCompactRuntimeSupportV2,compactReadySkillV2,compactStrikeScaleV2,compactTargetConditionsV2,compactWayfinderIncomingV2,compactFinalVerdictScaleV2,compactDirectSelfHealV2,compactLifestealRecoveryV2,resolveCompactSupportV2,completeCompactSupportCastV2,compactDotEntriesV2,compactConsumeOwnedDotV2,compactRuptureDamageV2,compactApplyPeriodicV2,compactNextTickAtV2,compactPopTickV2,compactEndlessWeaveV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactWayfinderOutgoingV2,compactWayfinderRecordHitV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactBastionIncomingV2,compactBastionProcV2,compactSupportSpendMultiplierV2,compactStoryHealScaleV2,compactSupportStoryProcV2,compactTotemEntriesV2,compactDreadIncomingV2,compactDreadProcV2,compactDreadRecordThreatV2,compactDreadOutgoingV2,compactStoryDamageTakenProcV2,compactIronProcV2,compactConsumePendingSkillBonusV2,compactConsumeOffenseCapstoneV2,compactTriggerSkillProcV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,type CompactActiveModifierV2,type CompactPeriodicV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2,type CompactSupportSkillV2,type CompactSkillV2} from './compact-skill-runtime-v2';
 import type {ClassId} from './types';
 import {legacyTechniqueChannelV2,treeDamageMultiplierV2,treeResistanceMultiplierV2,treeRetaliationDamageV2,type TreeDamageChannelsV2 as TreeDamageChannels,type TreeResistanceChannelsV2 as TreeResistanceChannels,type TreeDamageChannelV2 as TreeDamageChannel} from './stat-tree-stat-projection-v2';
 
@@ -342,6 +342,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
   const compactSupportReady:CompactSupportCooldownsV2={};
   const timedSupport:CompactTimedSupportStateV2={shields:[],hots:[]};
   const compactDots:CompactPeriodicV2[]=[];
+  const totemPulses:CompactPeriodicV2[]=[];
   const trackRupture=compactSkills?.direct.some(skill=>skill.consumeOwnedDotFraction)===true;
   const weave=compactSkills?.offenseCapstoneTimeline===true&&compactSkills.capstoneId==='v2:capstone:hexweaver:endless_weave';
   const compactModifiers:CompactActiveModifierV2[]=[];
@@ -447,22 +448,32 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
     const result=supportGems.directHeal(at,attempted,actual,playerMaxHp,timedSupport.shields.reduce((n,s)=>n+s.remaining,0));
     if(result.barrier>0)push({atMs:at,type:'class_skill',label:'Mercy',skillKind:'shield',amount:result.barrier});
   };
+  const supportProc=(atMs:number,trigger:Parameters<typeof compactSupportStoryProcV2>[3],ctx:{amount?:number;spent?:number}={})=>{if(playerHp>0&&bossHp>0)compactSupportStoryProcV2(classResource,compactModifiers,atMs,trigger,ctx);};
   let now=0;
   while(now<maxDurationMs&&bossHp>0&&playerHp>0){
     // Timed effects are real scheduled actions. Heal first on equal timestamps,
     // then damage, then ordinary swings; never process beyond the time limit.
     const nextHotAt=compactNextTickAtV2(timedSupport.hots),nextDotAt=compactNextTickAtV2(compactDots);
     const nextGemHotAt=supportGems.nextTick();
-    const tickAt=Math.min(nextHotAt,nextDotAt,nextGemHotAt);
+    const nextTotemAt=compactNextTickAtV2(totemPulses);
+    const tickAt=Math.min(nextHotAt,nextDotAt,nextGemHotAt,nextTotemAt);
     if(tickAt<=Math.min(nextPlayerAt,nextBossAt,pendingSupport?.completesAt??Infinity,maxDurationMs)){
       now=tickAt;
-      if(nextGemHotAt<=nextHotAt&&nextGemHotAt<=nextDotAt){
+      if(nextTotemAt===tickAt){
+        const tick=compactPopTickV2(totemPulses,now)!;
+        const gate=mode==='story'&&phase===1?phase2GateHp:mode==='story'&&phase===2?phase3GateHp:0;
+        const amount=Math.max(0,Math.min(bossHp-gate,Math.max(1,Math.round(tick.amount*compactDamageModifierV2(compactModifiers,now,'outgoing')*(now<phaseWardUntilMs?.86+.14*treePenetration:1)))));
+        if(amount>0){bossHp-=amount;push({atMs:now,type:'player_hit',label:tick.name,abilityId:tick.id,skillKind:'damage',amount});}
+        if(!totemPulses.length)supportProc(now,'totem_expires');
+        if(phase===1&&bossHp<=phase2GateHp&&bossHp>0)enterPhase(now,2);
+        else if(phase===2&&bossHp<=phase3GateHp&&bossHp>0)enterPhase(now,3);
+      }else if(nextGemHotAt<=nextHotAt&&nextGemHotAt<=nextDotAt){
         const healed=supportGems.tick(now,playerHp,playerMaxHp);
         if(healed>0){playerHp+=healed;push({atMs:now,type:'heal',label:'Mercy: Renewal',amount:healed});}
       }else if(nextHotAt<=nextDotAt){
         const tick=compactPopTickV2(timedSupport.hots,now)!;
         const amount=Math.min(playerMaxHp-playerHp,tick.amount);
-        if(amount>0){playerHp+=amount;push({atMs:now,type:'class_skill',label:tick.name,abilityId:tick.id,skillKind:'heal',amount});gain('effective_heal',now,tick.id);}
+        if(amount>0){playerHp+=amount;push({atMs:now,type:'class_skill',label:tick.name,abilityId:tick.id,skillKind:'heal',amount});if(!compactSkills?.supportStoryTimeline)gain('effective_heal',now,tick.id);}
       }else{
         const tick=compactPopTickV2(compactDots,now,weave)!;
         const gate=mode==='story'&&phase===1?phase2GateHp:mode==='story'&&phase===2?phase3GateHp:0;
@@ -476,17 +487,19 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
     if(pendingSupport&&pendingSupport.completesAt<=Math.min(nextPlayerAt,nextBossAt,maxDurationMs)){
       now=pendingSupport.completesAt;
       const skill=pendingSupport.skill;pendingSupport=undefined;
+      const healScale=compactStoryHealScaleV2(classResource,skill.effects.some(e=>e.kind==='heal'),true);
       const spent=compactSpendResourceV2(classResource,skill.resourceSpend);
       resourceEvent('resource_spend',now,skill.id,spent.change);
-      const completed=completeCompactSupportCastV2(skill,{atMs:now,hp:playerHp,maxHp:playerMaxHp,healingBase:player.attack*.35+treeHealingFlat,healingMultiplier:classHealingScale*ap*(1+gems.cadenceBonus(now,'support')),shieldBase:playerMaxHp*.04,shieldMultiplier:ap*(1+clamp(player.gearAbilityDamage??0,0,.5))*(1+gems.cadenceBonus(now,'support')),spendScale:spent.scale,nativeSupport:supportOutput(now)});
+      if(spent.spent)supportProc(now,'spend',{spent:spent.spent});
+      const completed=completeCompactSupportCastV2(skill,{atMs:now,hp:playerHp,maxHp:playerMaxHp,healingBase:player.attack*.35+treeHealingFlat,healingMultiplier:classHealingScale*ap*(1+gems.cadenceBonus(now,'support')),shieldBase:playerMaxHp*.04,shieldMultiplier:ap*(1+clamp(player.gearAbilityDamage??0,0,.5))*(1+gems.cadenceBonus(now,'support')),spendScale:spent.scale,queuedHealScale:healScale,nativeSupport:supportOutput(now)});
       const stored=compactStoreSupportV2(timedSupport,completed,playerMaxHp,authoredShieldCap(now));
       if(skill.effects.some(e=>e.kind==='shield'))defenseGems.defensive(now,'ability');
       if(stored>0){gain('shield_granted',now,skill.id);bastionShield(now,skill,stored);}
-      if(completed.healing>0){playerHp+=completed.healing;push({atMs:now,type:'class_skill',label:skill.name,abilityId:skill.id,skillKind:'heal',amount:completed.healing});gain('effective_heal',now,skill.id);}
+      if(completed.healing>0){playerHp+=completed.healing;push({atMs:now,type:'class_skill',label:skill.name,abilityId:skill.id,skillKind:'heal',amount:completed.healing});gain('effective_heal',now,skill.id);supportProc(now,'heal',{amount:completed.healing});}
       applyGemHeal(now,completed.attemptedHealing??completed.healing,completed.healing);
       supportGems.completeAction(now,true,(completed.attemptedHealing??completed.healing)>0||stored>0);
       gems.completeAbility(now,skill.id,'support',(completed.attemptedHealing??completed.healing)>0||stored>0||completed.hots.length>0);
-      nextPlayerAt=now+Math.round(playerAttackIntervalMs/(1+supportGems.haste(now)));
+      nextPlayerAt=now+Math.round(playerAttackIntervalMs/((compactSkills?.supportStoryTimeline?compactHasteScaleV2(compactModifiers,now,classResource):1)+supportGems.haste(now)));
       continue;
     }
     if(compactSkills&&Math.min(nextPlayerAt,nextBossAt)>maxDurationMs)break;
@@ -506,10 +519,11 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
       }
       pendingDirect=undefined;
       const queued=compactConsumeOffenseCapstoneV2(classResource,selected);
+      const directHealScale=compactStoryHealScaleV2(classResource,!!selected?.selfHealCoeff,true);
       const spent=compactSpendResourceV2(classResource,selected?.resourceSpend);
       if(spent.spent&&classResource?.offenseCapstoneTimeline)compactTriggerSkillProcV2(classResource,'spend',now,{spent:spent.spent,modifiers:compactModifiers});
       if(selected)resourceEvent('resource_spend',now,selected.id,spent.change);
-      if(spent.spent){ironProc(now,'spend',{spent:spent.spent});dreadProc(now,'spend',{spent:spent.spent});}
+      if(spent.spent){ironProc(now,'spend',{spent:spent.spent});dreadProc(now,'spend',{spent:spent.spent});supportProc(now,'spend',{spent:spent.spent});}
       // Canonical Dread Challenge taunts before its damage roll.
       if(compactSkills?.dreadStoryTimeline&&selected?.taunt&&bossHp>0)gain('taunt',now,selected.id);
       if(compactSkills?.bastionStoryTimeline&&selected?.taunt&&bossHp>0)compactBastionProcV2(classResource,compactModifiers,now,'taunt');
@@ -517,6 +531,10 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
       const knifeTalents=compactSkills?.knifeTalentTimeline===true;
       const queuedDamage=classResource?.offenseCapstoneTimeline?queued.damageScale:knifeTalents&&selected?.damage.length?compactConsumePendingSkillBonusV2(classResource,'damage'):1;
       const beforeDebuffs=player.nativeSoloOffense?.opportunist?nativeDebuffIdsV2(compactModifiers,compactDots,now):[];
+      if(selected?.totem){
+        const base=Math.max(1,player.power*38+(player.offense??player.attack)*14-monster.defense*(1-armorBreak)*(1-treePenetration)*15);
+        totemPulses.splice(0,totemPulses.length,...compactTotemEntriesV2(selected,now,base*player.damageMultiplier*(1+hexPower)*plainStrikeScale/bossResilience,player.treeDamageChannels,ap));
+      }
       const hit=random01(seed,rngIndex++)<=playerHitChance;
       if(!hit){
         push({atMs:now,type:'player_miss',label:'Your strike misses.',abilityId:'PLAYER_STRIKE'});
@@ -581,10 +599,10 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
       }
       if(selected?.selfHealCoeff){
         const healInput={hp:playerHp,maxHp:playerMaxHp,healingBase:player.attack*.35+treeHealingFlat,healingMultiplier:classHealingScale*ap*(gemOutput?.directHealScale??1)*(1+cadence)};
-        const restored=compactDirectSelfHealV2(selected.selfHealCoeff*spent.scale,healInput);
-        const attempted=Math.min(playerMaxHp*.35,Math.max(0,healInput.healingBase)*healInput.healingMultiplier*selected.selfHealCoeff*spent.scale);
+        const restored=compactDirectSelfHealV2(selected.selfHealCoeff*spent.scale*directHealScale,healInput);
+        const attempted=Math.min(playerMaxHp*.35,Math.max(0,healInput.healingBase)*healInput.healingMultiplier*selected.selfHealCoeff*spent.scale*directHealScale);
         directSupportQualified=directSupportQualified||attempted>0;
-        if(restored>0){playerHp+=restored;push({atMs:now,type:'class_skill',label:selected.name,abilityId:selected.id,skillKind:'heal',amount:restored});gain('effective_heal',now,selected.id);}
+        if(restored>0){playerHp+=restored;push({atMs:now,type:'class_skill',label:selected.name,abilityId:selected.id,skillKind:'heal',amount:restored});gain('effective_heal',now,selected.id);supportProc(now,'heal',{amount:restored});}
         applyGemHeal(now,attempted,restored);
       }
       if(selected?.selfShieldCoeff||selected?.selfHealCoeff)supportGems.completeAction(now,true,directSupportQualified);
@@ -657,7 +675,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
       if(absorbed)amount=absorbed.damage;
       const gemAbsorbed=supportGems.absorb(now,amount);amount=gemAbsorbed.damage;
       if(gemAbsorbed.blocked>0)push({atMs:now,type:'class_skill',label:'Mercy',skillKind:'shield',amount:gemAbsorbed.blocked});
-      const candidate=compactSkills&&!pendingSupport&&!pendingDirect?resolveCompactSupportV2(compactSkills,compactSupportReady,{atMs:now,hp:playerHp,maxHp:playerMaxHp,incoming:amount,baseHealing:0,healingBase:player.attack*.35+treeHealingFlat,healingMultiplier:classHealingScale*ap*(1+gems.cadenceBonus(now,'support')),shieldBase:playerMaxHp*.04,shieldMultiplier:ap*(1+clamp(player.gearAbilityDamage??0,0,.5))*(1+gems.cadenceBonus(now,'support')),resourceStacks:classResource?.stacks,nativeSupport:supportOutput(now)}):undefined;
+      const candidate=compactSkills&&!pendingSupport&&!pendingDirect?resolveCompactSupportV2(compactSkills,compactSupportReady,{atMs:now,hp:playerHp,maxHp:playerMaxHp,incoming:amount,baseHealing:0,healingBase:player.attack*.35+treeHealingFlat,healingMultiplier:classHealingScale*ap*(1+gems.cadenceBonus(now,'support')),shieldBase:playerMaxHp*.04,shieldMultiplier:ap*(1+clamp(player.gearAbilityDamage??0,0,.5))*(1+gems.cadenceBonus(now,'support')),resourceStacks:classResource?.stacks,spendMultiplier:compactSupportSpendMultiplierV2(classResource),queuedHealScale:compactStoryHealScaleV2(classResource,true),nativeSupport:supportOutput(now)}):undefined;
       // Casted support never changes the triggering hit; schedule only if
       // the player survives it. Boss swings and periodic effects continue.
       const delayed=candidate&&(candidate.skill.castTimeMs??0)>0?candidate:undefined;
@@ -669,7 +687,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
         nextPlayerAt=Math.max(nextPlayerAt,pendingSupport.completesAt);
       }
       let bastionBlocks:{id:string;name:string;amount:number}[]=[];
-      if(support){const spentSupport=compactSpendResourceV2(classResource,support.skill.resourceSpend);resourceEvent('resource_spend',now,support.skill.id,spentSupport.change);if(spentSupport.spent)ironProc(now,'spend',{spent:spentSupport.spent});amount=support.damage;compactSupportReady[support.skill.id]=support.readyAtMs;const stored=compactSkills?.timedSupport?compactStoreSupportV2(timedSupport,support,playerMaxHp,authoredShieldCap(now)):0;
+      if(support){compactStoryHealScaleV2(classResource,support.skill.effects.some(e=>e.kind==='heal'),true);const spentSupport=compactSpendResourceV2(classResource,support.skill.resourceSpend);resourceEvent('resource_spend',now,support.skill.id,spentSupport.change);if(spentSupport.spent){ironProc(now,'spend',{spent:spentSupport.spent});supportProc(now,'spend',{spent:spentSupport.spent});}amount=support.damage;compactSupportReady[support.skill.id]=support.readyAtMs;const stored=compactSkills?.timedSupport?compactStoreSupportV2(timedSupport,support,playerMaxHp,authoredShieldCap(now)):0;
         if(support.blocked+stored>0){gain('shield_granted',now,support.skill.id);bastionShield(now,support.skill,support.blocked+stored);
           // The support response is the original pre-hit shield. A derived
           // capstone layer may absorb only its actual remaining damage.
@@ -691,7 +709,7 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
       for(const block of [...(absorbed?.blocked??[]),...bastionBlocks])push({atMs:now+1,type:'class_skill',label:block.name,abilityId:block.id,skillKind:'shield',amount:block.amount});
       if(support){
         if(support.blocked>0)push({atMs:now+1,type:'class_skill',label:support.skill.name,abilityId:support.skill.id,skillKind:'shield',amount:support.blocked});
-        if(playerHp>0){const healed=Math.min(playerMaxHp-playerHp,support.healing);if(healed>0){playerHp+=healed;push({atMs:now+2,type:'class_skill',label:support.skill.name,abilityId:support.skill.id,skillKind:'heal',amount:healed});gain('effective_heal',now,support.skill.id);}
+        if(playerHp>0){const healed=Math.min(playerMaxHp-playerHp,support.healing);if(healed>0){playerHp+=healed;push({atMs:now+2,type:'class_skill',label:support.skill.name,abilityId:support.skill.id,skillKind:'heal',amount:healed});gain('effective_heal',now,support.skill.id);supportProc(now,'heal',{amount:healed});}
           applyGemHeal(now,support.attemptedHealing??support.healing,healed);
           supportGems.completeAction(now,true,(support.attemptedHealing??support.healing)>0||support.blocked+support.remainingShield>0);
           gems.completeAbility(now,support.skill.id,'support',(support.attemptedHealing??support.healing)>0||support.blocked+support.remainingShield>0||support.hots.length>0);}

@@ -477,6 +477,16 @@ function verifiedGameplaySkillSelection(){
  // as omitted. Preserve the actual multiplier and do not double count it.
  const titan={specializationId:'v2:spec:ravager:berserker',capstoneId:null,activeSkills:[{skillId:'v2:skill:ravager:titan_swing',variantId:'v2:skill:ravager:titan_swing:brutal'}],talentRanks:{},signaturePassiveIds:[]};
  const titanBase=compileGameplayCompactSkillsV2('RAVAGER',40,titan);
+ const dawn=compileGameplayCompactSkillsV2('DAWNKEEPER',60,{specializationId:'v2:spec:dawnkeeper:lightbringer',capstoneId:'v2:capstone:dawnkeeper:dawn_renewal',activeSkills:[{skillId:'v2:skill:dawnkeeper:dawn_mend',variantId:'v2:skill:dawnkeeper:dawn_mend:mercy'}],talentRanks:{},signaturePassiveIds:[]});
+ assertCompactRuntimeSupportV2(dawn,'story');assert.equal(dawn.supportStoryTimeline,true);
+ assert.ok(projectCompactRuntimeSupportV2(dawn,'hunt').omitted.includes('capstone:v2:capstone:dawnkeeper:dawn_renewal'));
+ const stone=compileGameplayCompactSkillsV2('STONECALLER',60,{specializationId:'v2:spec:stonecaller:runeshaper',capstoneId:'v2:capstone:stonecaller:ritual_surge',activeSkills:[{skillId:'v2:skill:stonecaller:thunder_totem',variantId:'v2:skill:stonecaller:thunder_totem:storm_drum'}],talentRanks:{},signaturePassiveIds:[]});
+ assert.ok(stone.direct.some(s=>s.totem));
+ const stoneProjected=projectCompactRuntimeSupportV2(stone,'story');assert.equal(stoneProjected.profile.capstoneId,stone.capstoneId);
+ const stoneHunt=projectCompactRuntimeSupportV2(stone,'hunt');
+ assert.ok(stoneHunt.omitted.includes('capstone:v2:capstone:stonecaller:ritual_surge'));
+ assert.ok(stoneHunt.omitted.some(s=>s.startsWith('totem:')));
+ assert.ok(stoneHunt.profile.direct.every(s=>!s.totem));assertCompactRuntimeSupportV2(stoneHunt.profile,'hunt');
  for(const [spec,capstone] of [['fortress','immovable'],['guardian','sheltering_wall']]){
   const base={...titan,specializationId:'v2:spec:bastion:'+spec,capstoneId:'v2:capstone:bastion:'+capstone,activeSkills:[{skillId:'v2:skill:bastion:bulwark_pulse',variantId:'v2:skill:bastion:bulwark_pulse:wide_rampart'},{skillId:'v2:skill:bastion:bastion_challenge',variantId:'v2:skill:bastion:bastion_challenge:anchor'},{skillId:'v2:skill:bastion:fortress_rebuff',variantId:'v2:skill:bastion:fortress_rebuff:heavy_rebuff'}],talentRanks:{'v2:passive:bastion:heavy_presence':1,'v2:passive:bastion:seismic_guard':2,'v2:passive:bastion:unbroken_line':3}};
   const bastion=compileGameplayCompactSkillsV2('BASTION',60,base);
@@ -486,6 +496,11 @@ function verifiedGameplaySkillSelection(){
   const self=compileGameplayCompactSkillsV2('BASTION',60,{...base,activeSkills:[{skillId:'v2:skill:bastion:bulwark_pulse',variantId:'v2:skill:bastion:bulwark_pulse:deep_foundation'}]});
   assert.ok(!self.support?.some(s=>s.effects.some(e=>e.partyShield)));
   assert.ok(projectCompactRuntimeSupportV2(bastion,'hunt').omitted.includes('capstone:v2:capstone:bastion:'+capstone));
+  const mixed=compileGameplayCompactSkillsV2('BASTION',60,{...base,activeSkills:[{skillId:'v2:skill:bastion:layered_fortress',variantId:'v2:skill:bastion:layered_fortress:granite'},{skillId:'v2:skill:bastion:citadel_slam',variantId:'v2:skill:bastion:citadel_slam:quake'}]});
+  const projectedMixed=projectCompactRuntimeSupportV2(mixed,'hunt');
+  assert.ok(projectedMixed.omitted.includes('bastion_timeline'),'dropping Barrier resource also drops its dependent story flag');
+  assert.equal(projectedMixed.profile.bastionStoryTimeline,undefined);
+  assertCompactRuntimeSupportV2(projectedMixed.profile,'hunt');
  }
  const fury=compileGameplayCompactSkillsV2('RAVAGER',60,{...titan,capstoneId:'v2:capstone:ravager:unbound_fury'});
  assertCompactRuntimeSupportV2(fury,'story');

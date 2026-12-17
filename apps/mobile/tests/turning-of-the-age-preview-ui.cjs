@@ -80,3 +80,25 @@ assert.match(festival,/if\(status!=='active'\)setCelebrate\(false\)/,'background
 assert.match(festival,/celebrate&&!reduceMotion&&!systemReduceMotion&&foreground&&tab==='year'/,'fireworks mount only in foreground year view');
 assert.ok(festival.indexOf("title={t('replayCelebration')}")<festival.indexOf("view.chronicle.status==='ready'&&!opened?<Panel"),'replay is accessible before long summary');
 console.log('PASS: compact voucher layout, responsive Chronicle, tab navigation and foreground animation lifecycle');
+
+
+const eas=JSON.parse(source('eas.json'));
+assert.equal(eas.build.production.env.EXPO_PUBLIC_REMEMBRANCE_2026,'true','reviewed production build embeds Remembrance capability');
+assert.equal(eas.build.staging.env.EXPO_PUBLIC_REMEMBRANCE_2026,'true','staging retains capability');
+assert.notEqual(eas.build.production.env.EXPO_PUBLIC_SUPABASE_URL,eas.build.staging.env.EXPO_PUBLIC_SUPABASE_URL,'production and staging remain isolated');
+assert.match(hook,/process\.env\.EXPO_PUBLIC_REMEMBRANCE_2026==='true'/,'only explicit build capability enables the private client reads');
+const sourceCatalog=source('src/content/remembrance-catalog.ts');
+const proof=source('../../docs/roadmap/remembrance/remembrance-2026-source-release-evidence.sql');
+const operator=source('../../docs/roadmap/remembrance/remembrance-2026-source-attest-approved-operator.sql');
+const expectedPairs=[];
+for(const [name,eventId] of [['veilbreak','EVT_ANNUAL_010_2026'],['frostfall','EVT_ANNUAL_012_2026']]){
+ const group=sourceCatalog.match(new RegExp('const '+name+':readonly Entry\\[\\]=\\[([\\s\\S]*?)\\n\\];'))?.[1];
+ assert.ok(group,'canonical catalogue source group '+name);
+ for(const row of group.matchAll(/\['(?:pet|companion|emote)','([^']+)'\]/g))expectedPairs.push(eventId+':'+row[1]);
+}
+assert.equal(expectedPairs.length,20,'20 canonical source collectibles');
+const actualPairs=[...proof.matchAll(/\('(EVT_ANNUAL_0(?:10|12)_2026)','([^']+)'\)/g)].map(row=>row[1]+':'+row[2]);
+assert.deepEqual(actualPairs.sort(),expectedPairs.sort(),'source evidence allowlist exactly matches the current mobile/server catalogue');
+assert.ok(operator.includes(proof.slice(proof.indexOf('with expected(')).trim()),'operator reuses the exact reviewed aggregate query');
+assert.match(operator,/set local veldryn\.remembrance_attestation_review='UNAPPROVED';/,'source attestations are inert by default');
+console.log('PASS: production/staging client capability, exact source reward proof allowlist and explicit approval gate');

@@ -1,3 +1,4 @@
+import {executeWithPartialHuntRecovery} from '../../../backend/online/solo-hunt-checkpoint-recovery';
 import {createCharacter,newGame,effectiveStats,startCombat,claimActivity,previewActivityReward,activeCombatRuntimeProjection,activeCombatHitProjection,eatFood,soloHuntEffectiveStats} from '../src/core/game';
 import {earlyLevelBaseStatScale} from '../src/core/early-level-scaling';
 import {classScaledPower,classScaledRating} from '../src/core/class-stat-identity';
@@ -693,6 +694,59 @@ const nextClaim=claimActivity(reloadedRetaliation,procAt+250);
 equal(nextClaim.reward.endHp,nextRetaliation.endHp,'reloaded retaliation settlement matches forecast');
 equal(nextClaim.reward.nextCombatEnemyHp,nextRetaliation.nextCombatEnemyHp,'reloaded retaliation preserves actual enemy HP');
 console.log('PASS actual solo retaliation, five-second caps, partial-claim history and replay feedback');
+
+ // Server-side recovery must not bypass strict combat invariants or duplicate
+ // already committed HP, food, currency, kill count, cooldowns or timers.
+ const recoveryState:GameState={...reloadedRetaliation,activity:{
+  ...reloadedRetaliation.activity!,progressFraction:.513,combatEnemyHp:144,
+  guardCheckpointReviewV2:undefined,nativeSoloDefenseCheckpointV2:undefined,
+  nativeSoloSupportCheckpointV2:undefined,nativeSustenanceCheckpointV2:undefined,
+ }};
+ const recoveryBefore=JSON.stringify(recoveryState);
+ const recoveryEvents:string[]=[];
+ const fakeResult=(input:GameState)=>({state:input,activity:input.activity,contributions:[]});
+ let recoveryCalls=0;
+ const recovered=executeWithPartialHuntRecovery(recoveryState,'claim',input=>{
+  recoveryCalls++;
+  if(recoveryCalls===1)throw Error('solo_retaliation_incomplete_encounter');
+  equal(input.activity!.progressFraction,0,'retry begins a fresh unfinished encounter');
+  equal(input.activity!.combatEnemyHp,undefined,'enemy HP is derived by engine from the original seed');
+  equal(input.activity!.lastClaimAtMs,recoveryState.activity!.lastClaimAtMs,'no elapsed time dropped or replayed before claim cursor');
+  equal(JSON.stringify(input.character),JSON.stringify(recoveryState.character),'player HP, food configuration, gear and progression preserved');
+  equal(JSON.stringify(input.inventory),JSON.stringify(recoveryState.inventory),'no inventory or food refund');
+  equal(JSON.stringify(input.account),JSON.stringify(recoveryState.account),'no account reward mutation');
+  equal(JSON.stringify(input.activity!.soloHuntRetaliationV2),JSON.stringify(recoveryState.activity!.soloHuntRetaliationV2),'rolling budget preserved');
+  equal(input.activity!.sessionKills,recoveryState.activity!.sessionKills,'kill index remains stable');
+  return fakeResult(input);
+ },event=>recoveryEvents.push(event));
+ equal(recoveryCalls,2,'exactly one retry');
+ equal(recoveryEvents.join(','),'attempt,simulated','successful retry diagnostic');
+ equal(JSON.stringify(recoveryState),recoveryBefore,'original authoritative snapshot unchanged');
+ ok(recovered.message?.includes('Previously saved rewards'),'player gets recovery notice');
+ let normalCalls=0;
+ const normal=fakeResult(recoveryState);
+ equal(executeWithPartialHuntRecovery(recoveryState,'claim',()=>{normalCalls++;return normal;}),normal,'successful ordinary claim unchanged');
+ equal(normalCalls,1,'no retry after normal success');
+ for(const [command,reason] of [['claim','invalid_solo_retaliation_history'],['claim','unrelated_error'],['start','solo_retaliation_incomplete_encounter'],['settings','solo_retaliation_incomplete_encounter']]){
+  let calls=0,caught='';
+  try{executeWithPartialHuntRecovery(recoveryState,command,()=>{calls++;throw Error(reason);});}catch(error){caught=(error as Error).message;}
+  equal(caught,reason,'noneligible errors unchanged');
+  equal(calls,1,'noneligible errors never retry');
+ }
+ for(const change of [{progressFraction:0},{progressFraction:1},{combatEnemyHp:undefined},{combatEnemyHp:0},{soloHuntTreeV2:undefined},{queueGoalCompletedAtMs:procAt}]){
+  let calls=0;
+  try{executeWithPartialHuntRecovery({...recoveryState,activity:{...recoveryState.activity!,...change}},'stop',()=>{calls++;throw Error('solo_retaliation_incomplete_encounter');});}catch{}
+  equal(calls,1,'ineligible checkpoint never retried');
+ }
+ let failedCalls=0,failedReason='';
+ const failedEvents:string[]=[];
+ try{executeWithPartialHuntRecovery(recoveryState,'stop',()=>{failedCalls++;throw Error(failedCalls===1?'solo_retaliation_incomplete_encounter':'retry_failure');},event=>failedEvents.push(event));}catch(error){failedReason=(error as Error).message;}
+ equal(failedCalls,2,'failed retry never loops');
+ equal(failedReason,'solo_retaliation_incomplete_encounter','failed recovery preserves definitive rejection');
+ equal(failedEvents.join(','),'attempt,failed','failed retry diagnostic');
+ equal(JSON.stringify(recoveryState),recoveryBefore,'failed retry never mutates snapshot');
+ console.log('PASS server partial hunt recovery scope, reward custody, strict rejection and single retry');
+
 // Split an unfinished compact fight at a real hit without changing the saved
 // build or encounter seed. Subsequent HP and reward accounting must agree.
 const compactReplay:GameState={...longHunt,activity:{...longHunt.activity!,soloHuntTreeV2:{...longHunt.activity!.soloHuntTreeV2!,effects:{maxHpFlat:500},compactSkills:focusProfile}}};

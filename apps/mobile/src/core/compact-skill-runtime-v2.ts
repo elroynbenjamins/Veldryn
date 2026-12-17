@@ -13,7 +13,7 @@ export type CompactDotV2=CompactDamageV2&{durationMs:number;tickMs:number};
 export type CompactSpendV2={spend:'all'|number;bonusPerStack:number};
 export type CompactStatBonusV2={hp:number;attack:number;defense:number;healing:number;accuracy:number;speed:number;critChance:number;critMultiplier:number};
 export type CompactModifierV2={subject:'self'|'enemy';tag:'damage_done'|'damage_taken'|'crit'|'crit_taken'|'evasion'|'haste'|'healing_received'|'defense_pct';value:number;durationMs:number};
-export type CompactSkillV2={id:string;name:string;cooldownMs:number;priority:number;castTimeMs?:number;damage:readonly CompactDamageV2[];selfHealCoeff?:number;selfShieldCoeff?:number;lifestealPct?:number;dots?:readonly CompactDotV2[];modifiers?:readonly CompactModifierV2[];interrupt?:true;interruptOnly?:true;taunt?:true;resourceSpend?:CompactSpendV2};
+export type CompactSkillV2={id:string;name:string;cooldownMs:number;priority:number;castTimeMs?:number;damage:readonly CompactDamageV2[];selfHealCoeff?:number;selfShieldCoeff?:number;lifestealPct?:number;consumeOwnedDotFraction?:number;dots?:readonly CompactDotV2[];modifiers?:readonly CompactModifierV2[];interrupt?:true;interruptOnly?:true;taunt?:true;resourceSpend?:CompactSpendV2};
 export type CompactSupportEffectV2={kind:'heal'|'shield'|'hot';coeff:number;reflectPct?:number;belowHpPct?:number;bonus?:number;durationMs?:number;tickMs?:number};
 export type CompactSupportSkillV2={id:string;name:string;cooldownMs:number;priority:number;castTimeMs?:number;condition:'always'|'below50'|'below80'|'threatened';effects:readonly CompactSupportEffectV2[];resourceSpend?:CompactSpendV2};
 export type CompactSkillProfileV2={version:typeof VERSION;classId:ClassId;direct:readonly CompactSkillV2[];support?:readonly CompactSupportSkillV2[];timedSupport?:true;offenseCapstoneTimeline?:true;rhythmEvadeTimeline?:true;knifeTalentTimeline?:true;guardTauntTimeline?:true;statBonus?:CompactStatBonusV2;resource?:CombatV2Resource;passiveRanks?:Readonly<Record<string,number>>;capstoneId?:string;selectedIds:readonly string[];unresolved:readonly string[]};
@@ -32,6 +32,7 @@ export function assertCompactSkillsV2(profile:CompactSkillProfileV2,classId:stri
   if(!safeId(s.id)||!profile.selectedIds.includes(s.id)||typeof s.name!=='string'||s.name.length>100||!Number.isSafeInteger(s.cooldownMs)||s.cooldownMs<1200||s.cooldownMs>60000||s.castTimeMs!==undefined&&(!Number.isSafeInteger(s.castTimeMs)||s.castTimeMs<0||s.castTimeMs>5000)||!Number.isFinite(s.priority)||!Array.isArray(s.damage)||(!s.damage.length&&!s.dots?.length&&!s.modifiers?.length&&!s.interrupt)||s.damage.length>8||s.damage.some((e:CompactDamageV2)=>!Number.isFinite(e.coeff)||e.coeff<=0||e.coeff>10||!channels.has(e.channel)||e.executeBelowHpPct!==undefined&&(!Number.isFinite(e.executeBelowHpPct)||e.executeBelowHpPct<=0||e.executeBelowHpPct>.75)||e.executeBonus!==undefined&&(!Number.isFinite(e.executeBonus)||e.executeBonus<0||e.executeBonus>.5)))throw Error('invalid_compact_skill_profile');
   if(s.damage.some((e:CompactDamageV2)=>e.critMultiplierBonus!==undefined&&(!Number.isFinite(e.critMultiplierBonus)||e.critMultiplierBonus<0||e.critMultiplierBonus>.5)))throw Error('invalid_compact_crit_multiplier_bonus');
   if(s.damage.some((e:CompactDamageV2)=>(e.additionalExecuteBelowHpPct===undefined)!==(e.additionalExecuteBonus===undefined)||e.additionalExecuteBonus!==undefined&&(profile.classId!=='RAVAGER'||e.additionalExecuteBelowHpPct!==.30||!Number.isFinite(e.additionalExecuteBonus)||e.additionalExecuteBonus<0||e.additionalExecuteBonus>.15)))throw Error('invalid_compact_additional_execute');
+  if(s.consumeOwnedDotFraction!==undefined&&(profile.classId!=='HEXWEAVER'||s.damage.length!==1||!Number.isFinite(s.consumeOwnedDotFraction)||s.consumeOwnedDotFraction<=0||s.consumeOwnedDotFraction>.5))throw Error('invalid_compact_dot_consumption');
   if(s.lifestealPct!==undefined&&(!['DREADGUARD','HEXWEAVER'].includes(profile.classId)||s.damage.length!==1||!Number.isFinite(s.lifestealPct)||s.lifestealPct<=0||s.lifestealPct>.20))throw Error('invalid_compact_lifesteal');
   if(s.selfShieldCoeff!==undefined&&(profile.classId!=='IRONWARDEN'||!s.modifiers?.length||!Number.isFinite(s.selfShieldCoeff)||s.selfShieldCoeff<=0||s.selfShieldCoeff>2))throw Error('invalid_compact_direct_self_shield');
   if(s.selfHealCoeff!==undefined&&(!s.damage.length||!Number.isFinite(s.selfHealCoeff)||s.selfHealCoeff<=0||s.selfHealCoeff>2))throw Error('invalid_compact_direct_self_heal');
@@ -301,7 +302,7 @@ export function completeCompactSupportCastV2(skill:CompactSupportSkillV2,input:{
 /** Deterministic periodic queue. Recasts refresh the same authored effect
  * rather than multiplying copies; different effects retain distinct ticks.
  * Only caller-owned encounter state is mutated, never the saved snapshot. */
-export type CompactPeriodicV2={id:string;name:string;index:number;amount:number;nextAtMs:number;endAtMs:number;tickMs:number;appliedAtMs?:number};
+export type CompactPeriodicV2={id:string;name:string;index:number;amount:number;nextAtMs:number;endAtMs:number;tickMs:number;appliedAtMs?:number;ruptureCoeff?:number};
 export function compactApplyPeriodicV2(queue:CompactPeriodicV2[],entries:readonly CompactPeriodicV2[]){
  for(const e of entries){
   if(e.amount<=0)continue;
@@ -323,8 +324,25 @@ export function compactPopTickV2(queue:CompactPeriodicV2[],throughMs:number){
  if(row.nextAtMs>row.endAtMs+1e-6)queue.splice(queue.indexOf(row),1);
  return result;
 }
-export function compactDotEntriesV2(skill:CompactSkillV2,atMs:number,basicDamage:number,channels:TreeDamageChannelsV2|undefined,modifier=1,trackApplication=false):CompactPeriodicV2[]{
- return (skill.dots??[]).map((e,index)=>({id:skill.id,name:skill.name,index,amount:Math.max(0,basicDamage*e.coeff/.70*treeDamageMultiplierV2(channels,e.channel)*modifier),nextAtMs:atMs+e.tickMs,endAtMs:atMs+e.durationMs,tickMs:e.tickMs,...(trackApplication?{appliedAtMs:atMs}:{})}));
+export function compactDotEntriesV2(skill:CompactSkillV2,atMs:number,basicDamage:number,channels:TreeDamageChannelsV2|undefined,modifier=1,trackApplication=false,trackRupture=false):CompactPeriodicV2[]{
+ return (skill.dots??[]).map((e,index)=>({id:skill.id,name:skill.name,index,amount:Math.max(0,basicDamage*e.coeff/.70*treeDamageMultiplierV2(channels,e.channel)*modifier),nextAtMs:atMs+e.tickMs,endAtMs:atMs+e.durationMs,tickMs:e.tickMs,...(trackApplication?{appliedAtMs:atMs}:{}),...(trackRupture?{ruptureCoeff:e.coeff}:{})}));
+}
+/** The compact DoT queue contains original player effects only. A successful
+ * Rupture removes the first still-active authored DoT in application order.
+ * Use its remaining tick count and original coefficient, not its scaled tick
+ * damage, so critical strikes, gems and periodic damage bonuses do not
+ * multiply the converted output a second time. No extra hit or resource event. */
+export function compactConsumeOwnedDotV2(queue:CompactPeriodicV2[],atMs:number,skill:CompactSkillV2|undefined,boss=false){
+ const fraction=skill?.consumeOwnedDotFraction;
+ if(fraction===undefined||!Number.isFinite(fraction)||fraction<=0||fraction>.5||!Number.isFinite(atMs))return undefined;
+ const i=queue.findIndex(e=>e.endAtMs>atMs&&e.nextAtMs>atMs&&e.nextAtMs<=e.endAtMs&&Number.isFinite(e.ruptureCoeff)&&e.ruptureCoeff!>0&&e.ruptureCoeff!<=10&&Number.isFinite(e.tickMs)&&e.tickMs>0);
+ if(i<0)return undefined;
+ const [dot]=queue.splice(i,1);
+ const ticks=Math.max(0,Math.floor((dot.endAtMs-dot.nextAtMs)/dot.tickMs)+1);
+ return {id:dot.id,index:dot.index,coefficient:Math.min(boss?.35:.65,dot.ruptureCoeff!*ticks*fraction),ticks};
+}
+export function compactRuptureDamageV2(basicDamage:number,coefficient:number,channel:TreeDamageChannelV2,channels:TreeDamageChannelsV2|undefined){
+ return Math.max(0,basicDamage)*coefficient/.70*treeDamageMultiplierV2(channels,channel);
 }
 export type CompactTimedSupportStateV2={shields:{id:string;name:string;remaining:number}[];hots:CompactPeriodicV2[];resource?:CompactResourceStateV2;ironLastBastionAtMs?:number;pendingCast?:{id:string;startedAtMs:number;completesAtMs:number}};
 export function compactTimedSupportStateV2(profile:CompactSkillProfileV2,raw:CompactTimedSupportStateV2|undefined,atMs:number):CompactTimedSupportStateV2{

@@ -49,7 +49,7 @@ export interface RegionalHuntOptions {
 /** Search time of a new character's first encounter after starting a hunt. */
 export const QUICK_FIRST_SEARCH_SECONDS=1.5;
 export interface RegionalHuntStrike {
-  actor:'player'|'enemy'; atSeconds:number; damage:number; critical:boolean; missed?:boolean; activeAbility?:HuntActiveAbility; incomingScale?:number; ironWardSum?:number; resourceBefore?:number; resourceAfter?:number; resourceSpent?:number; selfHeal?:{id:string;name:string;coeff:number}; selfShield?:{id:string;name:string;coeff:number};
+  actor:'player'|'enemy'; atSeconds:number; damage:number; critical:boolean; missed?:boolean; activeAbility?:HuntActiveAbility; incomingScale?:number; ironWardSum?:number; resourceBefore?:number; resourceAfter?:number; resourceSpent?:number; selfHeal?:{id:string;name:string;coeff:number}; lifesteal?:{id:string;name:string;rate:number}; selfShield?:{id:string;name:string;coeff:number};
 }
 export interface RegionalHuntPlan {
   cycleSeconds:number; searchSeconds:number; fightSeconds:number;
@@ -189,7 +189,7 @@ export function regionalHuntPlan(options:RegionalHuntOptions):RegionalHuntPlan{
     if(skill)gems.completeAbility(atSeconds*1000,skill.id,category,landed||category==='support');
     // Preserve the resolved swing even when the accuracy roll fails. A miss
     // is a zero-damage playback event, never a fabricated hit or extra time.
-    strikes.push({actor:'player',atSeconds,damage,critical,...(resource&&beforeResource!==undefined&&(beforeResource!==resource.stacks||spent.spent)?{resourceBefore:beforeResource,resourceAfter:resource.stacks,resourceSpent:spent.spent}:{}),...(landed?{}:{missed:true}),...(skill?.selfShieldCoeff?{selfShield:{id:skill.id,name:skill.name,coeff:skill.selfShieldCoeff*spent.scale*(1+(category==='support'?cadence:0))}}:{}),...(skill?.selfHealCoeff?{selfHeal:{id:skill.id,name:skill.name,coeff:skill.selfHealCoeff*spent.scale*(1+(category==='support'?cadence:0))}}:{}),...(skill&&damage>0?{activeAbility:{source:'class',id:skill.id,name:skill.name,kind:'damage',amount:damage} as const}:{})});
+    strikes.push({actor:'player',atSeconds,damage,critical,...(resource&&beforeResource!==undefined&&(beforeResource!==resource.stacks||spent.spent)?{resourceBefore:beforeResource,resourceAfter:resource.stacks,resourceSpent:spent.spent}:{}),...(landed?{}:{missed:true}),...(skill?.selfShieldCoeff?{selfShield:{id:skill.id,name:skill.name,coeff:skill.selfShieldCoeff*spent.scale*(1+(category==='support'?cadence:0))}}:{}),...(skill?.selfHealCoeff?{selfHeal:{id:skill.id,name:skill.name,coeff:skill.selfHealCoeff*spent.scale*(1+(category==='support'?cadence:0))}}:{}),...(skill?.lifestealPct&&damage>0?{lifesteal:{id:skill.id,name:skill.name,rate:skill.lifestealPct}}:{}),...(skill&&damage>0?{activeAbility:{source:'class',id:skill.id,name:skill.name,kind:'damage',amount:damage} as const}:{})});
     if(damage>0){enemyHp-=damage;gems.directHit(atSeconds*1000,critical);}
     finishSeconds=atSeconds;
     if(timedHaste)nextPlayerSeconds=round(atSeconds+Math.max(1,interval/(compactHasteScaleV2(modifiers,atSeconds*1000)+gems.haste(atSeconds*1000))));

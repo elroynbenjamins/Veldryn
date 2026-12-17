@@ -43,11 +43,11 @@ export function scoutingFoodTerms(food:readonly {itemId:string;quantity:number}[
 /** Expedition food is deliberately consumed, just like combat food.
  * Item/stack protections remain enforced for all non-food costs and outside
  * this expedition-specific policy. Never consume a unique item instance. */
-const scoutingFoodIds=new Set(ITEMS.filter(i=>i.type==='food'&&!!i.heal).map(i=>i.id));
+const isScoutingProvisionFood=(id:string)=>ITEMS.some(i=>i.id===id&&i.type==='food'&&!!i.heal);
 type ScoutingProvisionSettings={lockedItemIds?:readonly string[];favoriteItemIds?:readonly string[]};
 type ScoutingProvisionStack={itemId:string;instanceId?:string;locked?:boolean};
 export function scoutingProvisionStackSpendable(row:ScoutingProvisionStack,settings:ScoutingProvisionSettings){
- return row.instanceId===undefined&&(scoutingFoodIds.has(row.itemId)||(!row.locked&&!settings.lockedItemIds?.includes(row.itemId)&&!settings.favoriteItemIds?.includes(row.itemId)));
+ return row.instanceId===undefined&&(isScoutingProvisionFood(row.itemId)||(!row.locked&&!settings.lockedItemIds?.includes(row.itemId)&&!settings.favoriteItemIds?.includes(row.itemId)));
 }
 export function scoutingSpendableProvisionCounts(
  stacks:readonly (ScoutingProvisionStack&{quantity:number})[],

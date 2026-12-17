@@ -44762,6 +44762,8 @@ function assertCompactSkillsV2(profile, classId) {
     if (!safeId(s.id) || !profile.selectedIds.includes(s.id) || typeof s.name !== "string" || s.name.length > 100 || !Number.isSafeInteger(s.cooldownMs) || s.cooldownMs < 1200 || s.cooldownMs > 6e4 || s.castTimeMs !== void 0 && (!Number.isSafeInteger(s.castTimeMs) || s.castTimeMs < 0 || s.castTimeMs > 5e3) || !Number.isFinite(s.priority) || !Array.isArray(s.damage) || !s.damage.length && !s.dots?.length && !s.modifiers?.length && !s.interrupt || s.damage.length > 8 || s.damage.some((e) => !Number.isFinite(e.coeff) || e.coeff <= 0 || e.coeff > 10 || !channels.has(e.channel) || e.executeBelowHpPct !== void 0 && (!Number.isFinite(e.executeBelowHpPct) || e.executeBelowHpPct <= 0 || e.executeBelowHpPct > 0.75) || e.executeBonus !== void 0 && (!Number.isFinite(e.executeBonus) || e.executeBonus < 0 || e.executeBonus > 0.5))) throw Error("invalid_compact_skill_profile");
     if (s.damage.some((e) => e.critMultiplierBonus !== void 0 && (!Number.isFinite(e.critMultiplierBonus) || e.critMultiplierBonus < 0 || e.critMultiplierBonus > 0.5))) throw Error("invalid_compact_crit_multiplier_bonus");
     if (s.damage.some((e) => e.additionalExecuteBelowHpPct === void 0 !== (e.additionalExecuteBonus === void 0) || e.additionalExecuteBonus !== void 0 && (profile.classId !== "RAVAGER" || e.additionalExecuteBelowHpPct !== 0.3 || !Number.isFinite(e.additionalExecuteBonus) || e.additionalExecuteBonus < 0 || e.additionalExecuteBonus > 0.15))) throw Error("invalid_compact_additional_execute");
+    if (s.consumeOwnedDotFraction !== void 0 && (profile.classId !== "HEXWEAVER" || s.damage.length !== 1 || !Number.isFinite(s.consumeOwnedDotFraction) || s.consumeOwnedDotFraction <= 0 || s.consumeOwnedDotFraction > 0.5)) throw Error("invalid_compact_dot_consumption");
+    if (s.lifestealPct !== void 0 && (!["DREADGUARD", "HEXWEAVER"].includes(profile.classId) || s.damage.length !== 1 || !Number.isFinite(s.lifestealPct) || s.lifestealPct <= 0 || s.lifestealPct > 0.2)) throw Error("invalid_compact_lifesteal");
     if (s.selfShieldCoeff !== void 0 && (profile.classId !== "IRONWARDEN" || !s.modifiers?.length || !Number.isFinite(s.selfShieldCoeff) || s.selfShieldCoeff <= 0 || s.selfShieldCoeff > 2)) throw Error("invalid_compact_direct_self_shield");
     if (s.selfHealCoeff !== void 0 && (!s.damage.length || !Number.isFinite(s.selfHealCoeff) || s.selfHealCoeff <= 0 || s.selfHealCoeff > 2)) throw Error("invalid_compact_direct_self_heal");
     if (!validSpend(s.resourceSpend) || s.resourceSpend && !profile.resource || s.taunt !== void 0 && s.taunt !== true) throw Error("invalid_compact_resource_spend");
@@ -44908,6 +44910,11 @@ function compactStrikeScaleV2(skill2, channels3, abilityPower, targetHpFraction 
 function compactFinalVerdictScaleV2(profile, targetHpFraction, boss2 = false) {
   return profile?.offenseCapstoneTimeline && profile.classId === "RAVAGER" && profile.capstoneId === "v2:capstone:ravager:final_verdict" && targetHpFraction < 0.3 ? boss2 ? 1.08 : 1.18 : 1;
 }
+function compactLifestealRecoveryV2(rate, input) {
+  if (rate === void 0 || !Number.isFinite(rate) || rate <= 0 || rate > 0.2 || ![input.hp, input.maxHp, input.actualDamage, input.companionDamage ?? 0].every(Number.isFinite) || input.hp <= 1 || input.maxHp <= input.hp || input.actualDamage <= 0) return 0;
+  const originalDamage = Math.max(0, input.actualDamage - Math.max(0, input.companionDamage ?? 0));
+  return Math.max(0, Math.min(input.maxHp - input.hp, originalDamage * rate));
+}
 function compactDirectSelfHealV2(coeff, input) {
   if (!coeff || !Number.isFinite(coeff) || coeff <= 0 || ![input.hp, input.maxHp, input.healingBase, input.healingMultiplier].every(Number.isFinite) || input.hp <= 0 || input.maxHp <= 0) return 0;
   return Math.max(0, Math.min(input.maxHp - input.hp, input.maxHp * 0.35, Math.max(0, input.healingBase) * Math.max(0, input.healingMultiplier) * coeff));
@@ -44973,8 +44980,20 @@ function compactPopTickV2(queue, throughMs) {
   if (row.nextAtMs > row.endAtMs + 1e-6) queue.splice(queue.indexOf(row), 1);
   return result;
 }
-function compactDotEntriesV2(skill2, atMs, basicDamage, channels3, modifier2 = 1, trackApplication = false) {
-  return (skill2.dots ?? []).map((e, index) => ({ id: skill2.id, name: skill2.name, index, amount: Math.max(0, basicDamage * e.coeff / 0.7 * treeDamageMultiplierV2(channels3, e.channel) * modifier2), nextAtMs: atMs + e.tickMs, endAtMs: atMs + e.durationMs, tickMs: e.tickMs, ...trackApplication ? { appliedAtMs: atMs } : {} }));
+function compactDotEntriesV2(skill2, atMs, basicDamage, channels3, modifier2 = 1, trackApplication = false, trackRupture = false) {
+  return (skill2.dots ?? []).map((e, index) => ({ id: skill2.id, name: skill2.name, index, amount: Math.max(0, basicDamage * e.coeff / 0.7 * treeDamageMultiplierV2(channels3, e.channel) * modifier2), nextAtMs: atMs + e.tickMs, endAtMs: atMs + e.durationMs, tickMs: e.tickMs, ...trackApplication ? { appliedAtMs: atMs } : {}, ...trackRupture ? { ruptureCoeff: e.coeff } : {} }));
+}
+function compactConsumeOwnedDotV2(queue, atMs, skill2, boss2 = false) {
+  const fraction = skill2?.consumeOwnedDotFraction;
+  if (fraction === void 0 || !Number.isFinite(fraction) || fraction <= 0 || fraction > 0.5 || !Number.isFinite(atMs)) return void 0;
+  const i = queue.findIndex((e) => e.endAtMs > atMs && e.nextAtMs > atMs && e.nextAtMs <= e.endAtMs && Number.isFinite(e.ruptureCoeff) && e.ruptureCoeff > 0 && e.ruptureCoeff <= 10 && Number.isFinite(e.tickMs) && e.tickMs > 0);
+  if (i < 0) return void 0;
+  const [dot] = queue.splice(i, 1);
+  const ticks = Math.max(0, Math.floor((dot.endAtMs - dot.nextAtMs) / dot.tickMs) + 1);
+  return { id: dot.id, index: dot.index, coefficient: Math.min(boss2 ? 0.35 : 0.65, dot.ruptureCoeff * ticks * fraction), ticks };
+}
+function compactRuptureDamageV2(basicDamage, coefficient, channel, channels3) {
+  return Math.max(0, basicDamage) * coefficient / 0.7 * treeDamageMultiplierV2(channels3, channel);
 }
 function compactTimedSupportStateV2(profile, raw2, atMs) {
   const initialResource = compactHuntResourceV2(profile, "support");
@@ -45466,6 +45485,7 @@ function regionalHuntHits(plan, input) {
     ...strike.ironWardSum !== void 0 ? { ironWardSum: strike.ironWardSum } : {},
     ...strike.selfShield ? { selfShield: { ...strike.selfShield } } : {},
     ...strike.selfHeal ? { selfHeal: { ...strike.selfHeal } } : {},
+    ...strike.lifesteal ? { lifesteal: { ...strike.lifesteal } } : {},
     ...strike.activeAbility ? { activeAbility: { ...strike.activeAbility } } : {},
     ...strike.resourceAfter !== void 0 ? { resourceBefore: strike.resourceBefore, resourceAfter: strike.resourceAfter, resourceSpent: strike.resourceSpent } : {},
     index
@@ -51317,6 +51337,7 @@ function regionalHuntPlan(options) {
   if (rhythm && (!Number.isFinite(options.enemyHitChance) || options.enemyHitChance < 0.55 || options.enemyHitChance > 0.99)) throw Error("invalid_compact_rhythm_enemy_accuracy");
   const enemyHitChance = rhythm ? options.enemyHitChance : 1;
   const dots = [];
+  const trackRupture = options.compactSkills?.direct.some((skill2) => skill2.consumeOwnedDotFraction) === true;
   const modifiers = [];
   let enemySwing = 1, elapsedCastMs = 0, nextPlayerSeconds = round3(searchSeconds + interval);
   const knifeTalents = options.compactSkills?.knifeTalentTimeline === true;
@@ -51405,8 +51426,13 @@ function regionalHuntPlan(options) {
     const pendingCrit = resource && !resource.offenseCapstoneTimeline && critical ? compactConsumePendingSkillBonusV2(resource, "crit") : 1;
     const category = skill2?.damage.length ? "offense" : skill2 && (skill2.selfShieldCoeff || skill2.selfHealCoeff || skill2.taunt) ? "support" : "neutral";
     const cadence = skill2 ? gems.cadenceBonus(atSeconds * 1e3, category) : 0;
-    const damage = landed && scale > 0 ? Math.min(enemyHp, Math.max(1, Math.round(options.playerHit * spread * (critical ? clamp4(options.critMultiplier * pendingCrit, 1, 3) : 1) * scale * spent.scale * pendingDamage * reactive * compactDamageModifierV2(modifiers, atSeconds * 1e3, "outgoing") * gems.multiplier(atSeconds * 1e3, enemyHp, monsterHp, false, options.nativeSoloOffense?.ruin ? nativeSoloNegativeCategoriesV2(modifiers, dots, atSeconds * 1e3, options.nativeSoloOffense?.ruin?.rank === 3) : void 0) * (1 + gems.opportunistBonus(atSeconds * 1e3) + (category === "offense" ? cadence : 0))))) : 0;
-    if (damage > 0) gems.consumeOpportunist(atSeconds * 1e3, critical, (id2, ms) => extendNativeDebuffV2(id2, ms, atSeconds * 1e3, modifiers, dots));
+    const rawDamage = landed && scale > 0 ? options.playerHit * spread * (critical ? clamp4(options.critMultiplier * pendingCrit, 1, 3) : 1) * scale * spent.scale * pendingDamage * reactive * compactDamageModifierV2(modifiers, atSeconds * 1e3, "outgoing") * gems.multiplier(atSeconds * 1e3, enemyHp, monsterHp, false, options.nativeSoloOffense?.ruin ? nativeSoloNegativeCategoriesV2(modifiers, dots, atSeconds * 1e3, options.nativeSoloOffense?.ruin?.rank === 3) : void 0) * (1 + gems.opportunistBonus(atSeconds * 1e3) + (category === "offense" ? cadence : 0)) : 0;
+    const ruptureCast = landed && scale > 0 && !!skill2?.consumeOwnedDotFraction;
+    if (ruptureCast && rawDamage > 0) gems.consumeOpportunist(atSeconds * 1e3, critical, (id2, ms) => extendNativeDebuffV2(id2, ms, atSeconds * 1e3, modifiers, dots));
+    const rupture = ruptureCast ? compactConsumeOwnedDotV2(dots, atSeconds * 1e3, skill2) : void 0;
+    const derived = rupture ? compactRuptureDamageV2(options.playerHit, rupture.coefficient, skill2.damage[0].channel, options.treeDamage) : 0;
+    const damage = landed && scale > 0 ? Math.min(enemyHp, Math.max(1, Math.round(rawDamage + derived))) : 0;
+    if (damage > 0 && !ruptureCast) gems.consumeOpportunist(atSeconds * 1e3, critical, (id2, ms) => extendNativeDebuffV2(id2, ms, atSeconds * 1e3, modifiers, dots));
     const beforeDebuffs = options.nativeSoloOffense?.opportunist ? nativeDebuffIdsV2(modifiers, dots, atSeconds * 1e3) : [];
     if (skill2 && skill2.modifiers?.length) compactApplyModifiersV2(modifiers, skill2, atSeconds * 1e3, landed);
     if (damage > 0) {
@@ -51421,13 +51447,13 @@ function regionalHuntPlan(options) {
       compactGainResourceV2(resource, "taunt", atSeconds * 1e3, skill2.id);
       compactIronProcV2(resource, modifiers, atSeconds * 1e3, "taunt");
     }
-    if (skill2 && landed && enemyHp > damage) compactApplyPeriodicV2(dots, compactDotEntriesV2(skill2, atSeconds * 1e3, options.playerHit, options.treeDamage, 1, !!options.nativeSoloOffense?.opportunist));
+    if (skill2 && landed && enemyHp > damage) compactApplyPeriodicV2(dots, compactDotEntriesV2(skill2, atSeconds * 1e3, options.playerHit, options.treeDamage, 1, !!options.nativeSoloOffense?.opportunist, trackRupture));
     if (options.nativeSoloOffense?.opportunist) {
       const fresh = freshNativeDebuffApplicationV2(beforeDebuffs, modifiers, dots, atSeconds * 1e3);
       if (fresh) gems.freshDebuff(atSeconds * 1e3, fresh);
     }
     if (skill2) gems.completeAbility(atSeconds * 1e3, skill2.id, category, landed || category === "support");
-    strikes.push({ actor: "player", atSeconds, damage, critical, ...resource && beforeResource !== void 0 && (beforeResource !== resource.stacks || spent.spent) ? { resourceBefore: beforeResource, resourceAfter: resource.stacks, resourceSpent: spent.spent } : {}, ...landed ? {} : { missed: true }, ...skill2?.selfShieldCoeff ? { selfShield: { id: skill2.id, name: skill2.name, coeff: skill2.selfShieldCoeff * spent.scale * (1 + (category === "support" ? cadence : 0)) } } : {}, ...skill2?.selfHealCoeff ? { selfHeal: { id: skill2.id, name: skill2.name, coeff: skill2.selfHealCoeff * spent.scale * (1 + (category === "support" ? cadence : 0)) } } : {}, ...skill2 && damage > 0 ? { activeAbility: { source: "class", id: skill2.id, name: skill2.name, kind: "damage", amount: damage } } : {} });
+    strikes.push({ actor: "player", atSeconds, damage, critical, ...resource && beforeResource !== void 0 && (beforeResource !== resource.stacks || spent.spent) ? { resourceBefore: beforeResource, resourceAfter: resource.stacks, resourceSpent: spent.spent } : {}, ...landed ? {} : { missed: true }, ...skill2?.selfShieldCoeff ? { selfShield: { id: skill2.id, name: skill2.name, coeff: skill2.selfShieldCoeff * spent.scale * (1 + (category === "support" ? cadence : 0)) } } : {}, ...skill2?.selfHealCoeff ? { selfHeal: { id: skill2.id, name: skill2.name, coeff: skill2.selfHealCoeff * spent.scale * (1 + (category === "support" ? cadence : 0)) } } : {}, ...rupture ? { rupture } : {}, ...skill2?.lifestealPct && damage > 0 ? { lifesteal: { id: skill2.id, name: skill2.name, rate: skill2.lifestealPct } } : {}, ...skill2 && damage > 0 ? { activeAbility: { source: "class", id: skill2.id, name: skill2.name, kind: "damage", amount: damage } } : {} });
     if (damage > 0) {
       enemyHp -= damage;
       gems.directHit(atSeconds * 1e3, critical);
@@ -62279,6 +62305,7 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
   const compactSupportReady = {};
   const timedSupport = { shields: [], hots: [] };
   const compactDots = [];
+  const trackRupture = compactSkills?.direct.some((skill2) => skill2.consumeOwnedDotFraction) === true;
   const compactModifiers = [];
   const classResource = compactResourceStateV2(compactSkills);
   let interruptedBossAttack = 0;
@@ -62451,13 +62478,21 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
         const base = Math.max(1, player.power * 38 + (player.offense ?? player.attack) * 14 - monster.defense * (1 - armorBreak) * (1 - treePenetration) * 15);
         const offensive = !!classAbility && now >= nextClassReadyAtMs && !kit?.guard && !kit?.heal;
         const strikeDamage = base * variance * player.damageMultiplier * (1 + hexPower) * bossWard * (critical ? player.critMultiplier : 1) / bossResilience * compactDamageModifierV2(compactModifiers, now, "outgoing");
+        let rupture = void 0;
         const resolve = (raw2, primaryAction = true, authoredDamage = false) => {
-          let nextBossHp = Math.max(0, bossHp - Math.max(1, Math.round(raw2 * gems.multiplier(now, bossHp, bossMaxHp, false, player.nativeSoloOffense?.ruin ? nativeSoloNegativeCategoriesV2(compactModifiers, compactDots, now, player.nativeSoloOffense?.ruin?.rank === 3) : void 0) * (1 + defenseGems.retaliationBonus(now, authoredDamage) + (primaryAction ? gems.opportunistBonus(now) : 0) + (authoredDamage ? gems.cadenceBonus(now, "offense") : 0)))));
+          const rawDamage = raw2 * gems.multiplier(now, bossHp, bossMaxHp, false, player.nativeSoloOffense?.ruin ? nativeSoloNegativeCategoriesV2(compactModifiers, compactDots, now, player.nativeSoloOffense?.ruin?.rank === 3) : void 0) * (1 + defenseGems.retaliationBonus(now, authoredDamage) + (primaryAction ? gems.opportunistBonus(now) : 0) + (authoredDamage ? gems.cadenceBonus(now, "offense") : 0));
+          const ruptureCast = primaryAction && authoredDamage && !!selected2?.consumeOwnedDotFraction;
+          if (ruptureCast) {
+            gems.consumeOpportunist(now, critical, (id2, ms) => extendNativeDebuffV2(id2, ms, now, compactModifiers, compactDots));
+            rupture = compactConsumeOwnedDotV2(compactDots, now, selected2, true);
+          }
+          const derived = ruptureCast && rupture ? compactRuptureDamageV2(base * player.damageMultiplier * (1 + hexPower) * plainStrikeScale / bossResilience * bossWard, rupture.coefficient, selected2.damage[0].channel, player.treeDamageChannels) : 0;
+          let nextBossHp = Math.max(0, bossHp - Math.max(1, Math.round(rawDamage + derived)));
           if (mode === "story" && phase === 1 && nextBossHp <= phase2GateHp) nextBossHp = Math.max(1, phase2GateHp);
           else if (mode === "story" && phase === 2 && nextBossHp <= phase3GateHp) nextBossHp = Math.max(1, phase3GateHp);
           const dealt = Math.max(1, bossHp - nextBossHp);
           if (nextBossHp < bossHp) {
-            if (primaryAction) gems.consumeOpportunist(now, critical, (id2, ms) => extendNativeDebuffV2(id2, ms, now, compactModifiers, compactDots));
+            if (primaryAction && !ruptureCast) gems.consumeOpportunist(now, critical, (id2, ms) => extendNativeDebuffV2(id2, ms, now, compactModifiers, compactDots));
             gems.directHit(now, critical, primaryAction);
             const heal = defenseGems.consumeRetaliation(now, playerHp, playerMaxHp, authoredDamage);
             if (heal > 0) {
@@ -62472,7 +62507,14 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
         if (scale > 0) {
           const reactive = knifeTalents ? compactKnifeOutgoingV2(classResource) : compactWayfinderOutgoingV2(classResource);
           const beforeBossHp = bossHp, amount = resolve(strikeDamage * plainStrikeScale * scale * spent.scale * queuedDamage * reactive, true, !!selected2?.damage.length);
-          push({ atMs: now, type: "player_hit", label: selected2?.name ?? (critical ? "Critical strike!" : "Strike"), abilityId: selected2?.id ?? "PLAYER_STRIKE", ...selected2 ? { skillKind: "damage" } : {}, amount, critical });
+          push({ atMs: now, type: "player_hit", label: selected2?.name ?? (critical ? "Critical strike!" : "Strike"), abilityId: selected2?.id ?? "PLAYER_STRIKE", ...selected2 ? { skillKind: "damage" } : {}, ...rupture ? { rupture } : {}, amount, critical });
+          if (selected2?.lifestealPct) {
+            const restored = compactLifestealRecoveryV2(selected2.lifestealPct, { hp: playerHp, maxHp: playerMaxHp, actualDamage: beforeBossHp - bossHp });
+            if (restored > 0) {
+              playerHp += restored;
+              push({ atMs: now, type: "heal", label: selected2.name + " lifesteal", abilityId: "V2_LIFESTEAL:" + selected2.id, skillKind: "heal", amount: restored });
+            }
+          }
           if (bossHp < beforeBossHp) {
             compactWayfinderRecordHitV2(classResource);
             gain("direct_hit", now, selected2?.id ?? "BASIC");
@@ -62484,7 +62526,7 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
             }
           }
         }
-        if (selected2 && bossHp > 0) compactApplyPeriodicV2(compactDots, compactDotEntriesV2(selected2, now, base * player.damageMultiplier * (1 + hexPower) * plainStrikeScale / bossResilience, player.treeDamageChannels, ap, !!player.nativeSoloOffense?.opportunist));
+        if (selected2 && bossHp > 0) compactApplyPeriodicV2(compactDots, compactDotEntriesV2(selected2, now, base * player.damageMultiplier * (1 + hexPower) * plainStrikeScale / bossResilience, player.treeDamageChannels, ap, !!player.nativeSoloOffense?.opportunist, trackRupture));
         if (selected2?.interrupt && targetCasting && bossHp > 0 && compactSkills?.classId !== "IRONWARDEN") {
           interruptedBossAttack = upcoming;
           push({ atMs: now + 1, type: "interrupt", label: selected2.name, abilityId: selected2.id });
@@ -63491,7 +63533,8 @@ function averagedRegionalHunt(state, monsterId, runtime) {
       fatigueDamage: exchange.fatigue,
       healingPerEncounter: exchange.healing
     });
-    const offensive = runtime.tree.retaliation > 0 && !runtime.compactSkills ? huntActiveDamageEvents(hits, { ...timing, classId: runtime.c.classId, classSkillLevel, abilityDamageBonus: runtime.stats.abilityDamage }) : hits;
+    const hasLifesteal = runtime.compactSkills?.direct.some((skill2) => skill2.lifestealPct) === true;
+    const offensive = runtime.tree.retaliation > 0 && !runtime.compactSkills || hasLifesteal ? huntActiveDamageEvents(hits, { ...timing, classId: runtime.c.classId, classSkillLevel, abilityDamageBonus: runtime.stats.abilityDamage, skipLegacyClass: !!runtime.compactSkills, ...hasLifesteal && equippedGuardCompanion ? { companion: { id: equippedGuardCompanion.id, name: equippedGuardCompanion.name, abilityId: equippedGuardCompanion.activeAbility.id, abilityName: equippedGuardCompanion.activeAbility.name, role: equippedGuardCompanion.role, cooldownSeconds: equippedGuardCompanion.activeAbility.cooldownSeconds, contributionPct: Math.max(0, 1 - 1 / runtime.companion.outputMultiplier) } } : {} }) : hits;
     const guarded = huntTankGuardEvents(offensive, { ...timing, companion: equippedGuardCompanion ? {
       id: equippedGuardCompanion.id,
       name: equippedGuardCompanion.name,
@@ -63504,7 +63547,7 @@ function averagedRegionalHunt(state, monsterId, runtime) {
     } : void 0 });
     const cast = runtime.compactSkills ? guarded : huntClassSurvivalEvents(guarded, { classId: runtime.c.classId, classSkillLevel, ...timing, classHealingMultiplier: runtime.stats.classHealing });
     seconds += plan.cycleSeconds;
-    if (runtime.tree.retaliation > 0 || runtime.compactSkills?.support?.length || runtime.compactSkills?.direct.some((skill2) => skill2.selfHealCoeff || skill2.selfShieldCoeff) || compactIronDefensiveHuntV2(runtime.compactSkills)) {
+    if (runtime.tree.retaliation > 0 || runtime.compactSkills?.support?.length || runtime.compactSkills?.direct.some((skill2) => skill2.selfHealCoeff || skill2.selfShieldCoeff || skill2.lifestealPct) || compactIronDefensiveHuntV2(runtime.compactSkills)) {
       let targetHp = runtime.m.hp, forecastHp = Math.max(1, Math.min(runtime.stats.hp, runtime.c.currentHp ?? runtime.stats.hp));
       const history = [];
       const forecastTimed = { shields: [], hots: [], resource: compactHuntResourceV2(runtime.compactSkills, "support") };
@@ -63517,7 +63560,13 @@ function averagedRegionalHunt(state, monsterId, runtime) {
         }
         if (hit.actor !== "fatigue" && targetHp <= 0) continue;
         if (hit.actor === "player") {
+          const actualDamage = Math.min(targetHp, Math.max(0, hit.damage));
           targetHp = Math.max(0, targetHp - hit.damage);
+          if (hit.lifesteal) {
+            const restored = compactLifestealRecoveryV2(hit.lifesteal.rate, { hp: forecastHp, maxHp: runtime.stats.hp, actualDamage, companionDamage: hit.companionAssist?.amount });
+            forecastHp += restored;
+            healing += restored;
+          }
           if (targetHp > 0 && forecastHp > 0 && hit.selfShield) compactGrantShieldV2(forecastTimed, hit.selfShield, runtime.stats.hp * 0.04 * hit.selfShield.coeff * (1 + runtime.stats.abilityDamage), runtime.stats.hp);
           if (forecastHp > 0 && hit.selfHeal) {
             const restored = compactDirectSelfHealV2(hit.selfHeal.coeff, { hp: forecastHp, maxHp: runtime.stats.hp, healingBase: runtime.stats.attack * 0.35 + runtime.tree.healingFlat, healingMultiplier: runtime.stats.classHealing });
@@ -63769,7 +63818,13 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now()) {
       advanceSupport(hitAtMs, runtime);
       if ((retaliationEnabled || shieldReflectionEnabled) && enemyHp <= 0 && hit.actor !== "fatigue") continue;
       if (hit.actor === "player") {
+        const actualDamage = Math.min(enemyHp, Math.max(0, hit.damage));
         enemyHp = Math.max(0, enemyHp - hit.damage);
+        if (hit.lifesteal) {
+          const restored = compactLifestealRecoveryV2(hit.lifesteal.rate, { hp, maxHp: runtime.stats.hp, actualDamage, companionDamage: hit.companionAssist?.amount });
+          hp += restored;
+          if (restored > 0) recordSkillEffect({ atMs: hitAtMs, name: hit.lifesteal.name, kind: "heal", amount: restored, source: "class" });
+        }
         for (const effect2 of [hit.companionAssist, hit.activeAbility]) if (effect2)
           recordSkillEffect({ atMs: hitAtMs, name: effect2.name, kind: "damage", amount: effect2.amount, source: effect2.source });
         if (hit.selfShield && enemyHp > 0) defenseGems.defensive(hitAtMs, "ability");
@@ -72539,9 +72594,11 @@ function compileGameplayCompactSkillsV2(classId, level, raw2) {
     const supportEligible = !directEligible && condition !== void 0 && effects.length > 0 && !a.effects.some((e) => e.kind === "damage" || e.kind === "dot");
     const directHeal = (e) => damage.length > 0 && e.kind === "heal" && (e.target ?? a.target) === "self" && typeof e.coeff === "number" && e.coeff > 0 && !e.healBelowHpPct && !e.healBonus && !e.flat;
     const selfHealCoeff = directEligible ? a.effects.filter(directHeal).reduce((sum, e) => sum + e.coeff, 0) : 0;
-    if (directEligible) direct.push({ id: a.id, name: a.name, cooldownMs: a.cooldownMs, priority: a.priority, ...a.castTimeMs ? { castTimeMs: a.castTimeMs } : {}, damage, ...selfShieldCoeff ? { selfShieldCoeff } : {}, ...selfHealCoeff ? { selfHealCoeff } : {}, ...dots.length ? { dots } : {}, ...modifiers.length ? { modifiers } : {}, ...interrupt ? { interrupt: true } : {}, ...interruptOnly ? { interruptOnly: true } : {}, ...taunt && classId === "IRONWARDEN" ? { taunt: true } : {}, ...resourceSpend ? { resourceSpend } : {} });
+    const lifestealEffect = directEligible && ["DREADGUARD", "HEXWEAVER"].includes(classId) && damage.length === 1 && a.effects.filter((e) => e.kind === "damage").length === 1 ? a.effects.find((e) => e.kind === "damage" && typeof e.lifestealPct === "number" && e.lifestealPct > 0 && e.lifestealPct <= 0.2) : void 0;
+    const ruptureEffect = directEligible && classId === "HEXWEAVER" && damage.length === 1 && a.effects.filter((e) => e.kind === "damage").length === 1 ? a.effects.find((e) => e.kind === "damage" && typeof e.consumeOwnedDotFraction === "number" && e.consumeOwnedDotFraction > 0 && e.consumeOwnedDotFraction <= 0.5) : void 0;
+    if (directEligible) direct.push({ id: a.id, name: a.name, cooldownMs: a.cooldownMs, priority: a.priority, ...a.castTimeMs ? { castTimeMs: a.castTimeMs } : {}, damage, ...selfShieldCoeff ? { selfShieldCoeff } : {}, ...selfHealCoeff ? { selfHealCoeff } : {}, ...lifestealEffect ? { lifestealPct: lifestealEffect.lifestealPct } : {}, ...ruptureEffect ? { consumeOwnedDotFraction: ruptureEffect.consumeOwnedDotFraction } : {}, ...dots.length ? { dots } : {}, ...modifiers.length ? { modifiers } : {}, ...interrupt ? { interrupt: true } : {}, ...interruptOnly ? { interruptOnly: true } : {}, ...taunt && classId === "IRONWARDEN" ? { taunt: true } : {}, ...resourceSpend ? { resourceSpend } : {} });
     if (supportEligible) support.push({ id: a.id, name: a.name, cooldownMs: a.cooldownMs, priority: a.priority, ...a.castTimeMs ? { castTimeMs: a.castTimeMs } : {}, condition, effects, ...resourceSpend ? { resourceSpend } : {} });
-    if (!directEligible && !supportEligible || a.effects.some((e) => (directEligible ? e.kind !== "damage" && e.kind !== "dot" && !directHeal(e) && !directShield(e) && !(e.kind === "interrupt" && interrupt) && !(e.kind === "taunt" && taunt) && !((e.kind === "buff" || e.kind === "debuff") && (e.tag === "damage_done" || e.tag === "damage_taken" || e.tag === "crit" || e.tag === "crit_taken" || e.tag === "evasion" || e.tag === "haste" || e.tag === "healing_received" || e.tag === "defense_pct") && modifiers.some((m) => m.tag === e.tag && m.value === (e.tag === "evasion" ? e.value / 1400 : e.value) && m.durationMs === e.durationMs)) : e.kind !== "heal" && e.kind !== "shield" && e.kind !== "hot" && e.kind !== "cleanse" && !((e.kind === "buff" || e.kind === "debuff") && (e.tag === "damage_done" || e.tag === "damage_taken" || e.tag === "crit" || e.tag === "crit_taken" || e.tag === "evasion" || e.tag === "haste" || e.tag === "healing_received" || e.tag === "defense_pct"))) || e.flat || e.lifestealPct || e.penetrationPct || e.bonusVsDebuffed || e.consumeOwnedDotFraction || e.additionalExecuteBonus !== void 0 && !(directEligible && e.kind === "damage" && classId === "RAVAGER" && e.additionalExecuteBelowHpPct === 0.3) || e.shieldReflectPct && !(classId === "IRONWARDEN" && supportEligible && e.kind === "shield" && effects.filter((x) => x.kind === "shield").every((x) => x.reflectPct === e.shieldReflectPct)) || e.criticalDamageBonusVsMarked || e.criticalHitBonusVsMarked)) unresolved.push(a.id);
+    if (!directEligible && !supportEligible || a.effects.some((e) => (directEligible ? e.kind !== "damage" && e.kind !== "dot" && !directHeal(e) && !directShield(e) && !(e.kind === "interrupt" && interrupt) && !(e.kind === "taunt" && taunt) && !((e.kind === "buff" || e.kind === "debuff") && (e.tag === "damage_done" || e.tag === "damage_taken" || e.tag === "crit" || e.tag === "crit_taken" || e.tag === "evasion" || e.tag === "haste" || e.tag === "healing_received" || e.tag === "defense_pct") && modifiers.some((m) => m.tag === e.tag && m.value === (e.tag === "evasion" ? e.value / 1400 : e.value) && m.durationMs === e.durationMs)) : e.kind !== "heal" && e.kind !== "shield" && e.kind !== "hot" && e.kind !== "cleanse" && !((e.kind === "buff" || e.kind === "debuff") && (e.tag === "damage_done" || e.tag === "damage_taken" || e.tag === "crit" || e.tag === "crit_taken" || e.tag === "evasion" || e.tag === "haste" || e.tag === "healing_received" || e.tag === "defense_pct"))) || e.flat || e.lifestealPct && e !== lifestealEffect || e.penetrationPct || e.bonusVsDebuffed || e.consumeOwnedDotFraction && e !== ruptureEffect || e.additionalExecuteBonus !== void 0 && !(directEligible && e.kind === "damage" && classId === "RAVAGER" && e.additionalExecuteBelowHpPct === 0.3) || e.shieldReflectPct && !(classId === "IRONWARDEN" && supportEligible && e.kind === "shield" && effects.filter((x) => x.kind === "shield").every((x) => x.reflectPct === e.shieldReflectPct)) || e.criticalDamageBonusVsMarked || e.criticalHitBonusVsMarked)) unresolved.push(a.id);
   }
   const b = baseline.stats, s = actor.stats;
   const statBonus = { hp: s.maxHp / b.maxHp - 1, attack: s.attackPower / b.attackPower - 1, defense: s.defense / b.defense - 1, healing: s.healingPower / b.healingPower - 1, accuracy: (s.accuracy - b.accuracy) / 1400, speed: s.haste - b.haste + (s.evasion - b.evasion) / 1400, critChance: s.critChance - b.critChance, critMultiplier: s.critMultiplier - b.critMultiplier };

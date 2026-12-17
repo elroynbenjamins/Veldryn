@@ -37,11 +37,11 @@ const UNLOCK_NODE=[10,20,30];
 const TALENT_LEVELS=[10,15,20,25,30,35,40,45,50];
 const tpoints=(level:number)=>TALENT_LEVELS.filter(x=>level>=x).length;
 const newDraft=(level:number):Draft=>({
- specialization:0,equipped:level>=10?[0,1,2]:[0,1],
+ specialization:0,capstoneEquipped:false,equipped:level>=10?[0,1,2]:[0,1],
  variants:{},talentRanks:{},signatureIds:[],
 });
 const clone=(draft:Draft):Draft=>({
- specialization:draft.specialization,equipped:[...draft.equipped],
+ specialization:draft.specialization,capstoneEquipped:draft.capstoneEquipped,equipped:[...draft.equipped],
  variants:{...draft.variants},talentRanks:{...draft.talentRanks},signatureIds:[...draft.signatureIds],
 });
 const resourceHelp:Record<ClassId,{gain:string;spend:string}>={
@@ -193,6 +193,20 @@ export function SkillsV2PreviewScreen({
  const available=points-used;
  const specialization=data.specializations[draft.specialization];
  const capacity=skillOptions?.activeSlots??activeCount(level);
+ const capstoneAvailable=level>=50&&(!requiresServer||skillOptions?.specializations.some(x=>x.label===specialization?.name&&x.unlocked&&x.capstoneUnlocked));
+ // The saved editor is not the encounter receipt. Report actual frozen hunt
+ // coverage only for the current authenticated character and active slot.
+ const currentHunt=state?.character?.id===characterId&&state?.account.longTermAccountScopeId===loadoutRepository?.accountId&&repoView?.activeSlot===repoSlot&&state?.activity?.kind==='combat'?state.activity:undefined;
+ const huntTree=currentHunt?.soloHuntTreeV2;
+ const frozenSkills=huntTree?.characterId===characterId&&huntTree?.accountId===loadoutRepository?.accountId?huntTree?.compactSkills:undefined;
+ const omitted=frozenSkills&&Array.isArray(huntTree?.omittedEffects)?huntTree!.omittedEffects!:[];
+ const omissionLabels=omitted.map(raw=>{
+  const split=raw.indexOf(':'),kind=raw.slice(0,split),id=raw.slice(split+1);
+  if(kind==='passive')return skillOptions?.talents.find(x=>x.id===id)?.label??'A talent effect';
+  if(kind==='capstone')return skillOptions?.specializations.find(x=>x.capstoneId===id)?.capstoneLabel??'A capstone effect';
+  const ability=[...(frozenSkills?.direct??[]),...(frozenSkills?.support??[])].find(x=>x.id===id);
+  return ability?ability.name+' ('+kind.replace(/_/g,' ')+')':kind==='resource'||kind==='guard_timeline'||kind==='evade_timeline'?'Class resource timing':'A skill mechanic';
+ });
  const assign=(index:number)=>{
   if(level<UNLOCK_SKILL[index])return;
   editDraft(current=>{
@@ -292,6 +306,8 @@ export function SkillsV2PreviewScreen({
     </Pressable>;
    })}
   </View>
+  {capstoneAvailable&&specialization?<GameButton compact tone="secondary" title={draft.capstoneEquipped?'Capstone equipped: '+specialization.capstone:'Equip capstone: '+specialization.capstone} disabled={editBlocked}
+    onPress={()=>editDraft(current=>({...current,capstoneEquipped:!current.capstoneEquipped}))}/>:null}
  </SectionV2>;
  const skillRow=(index:number)=>{
   const skill=data.skills[index],unlocked=level>=UNLOCK_SKILL[index];
@@ -343,7 +359,7 @@ export function SkillsV2PreviewScreen({
   <Panel style={s.panel}>
    <View style={s.between}><Text style={s.sectionLabel}>TALENT POINTS</Text>
     <Text style={s.pointCount}>{available} available / {points} earned</Text></View>
-   <Text style={s.helper}>One point every 5 levels from Lv 10–50, up to 3 ranks per node. From Lv 30 you can slot two invested talents as signatures ({level<30?'Lv 30':draft.signatureIds.length+'/2'}).</Text>
+   <Text style={s.helper}>One point every 5 levels from Lv 10–50, up to 3 ranks per node. From Lv 30 you can slot two invested talents as signatures ({level<30?'Lv 30':draft.signatureIds.length+'/2'}). A signature does not grant a second copy of the invested talent effect.</Text>
    <GameButton title="Reset talents" tone="secondary" compact disabled={used===0||editBlocked}
      onPress={()=>editDraft(old=>({...old,talentRanks:{},signatureIds:[]}))}/>
   </Panel>
@@ -415,6 +431,10 @@ export function SkillsV2PreviewScreen({
       {loadoutRepository&&!repoBusy?<GameButton compact title="Refresh saved build" tone="secondary" onPress={()=>void repoRefresh()}/>:null}
      </View>:null}
   {!!notice?<View accessibilityLiveRegion="polite" style={s.message}><Text style={s.messageText}>{notice}</Text></View>:null}
+  {currentHunt?<View style={s.message} accessibilityLiveRegion="polite">
+   <Text style={[s.messageText,{color:!frozenSkills||omitted.length?C.warning:C.text}]}>{!frozenSkills?'Current hunt: no confirmed Skills 2.0 profile. Saved skills may take effect in a new supported hunt.':omitted.length?'Current hunt: '+omitted.length+' skill or talent mechanics are not applied by this combat mode.':'Current hunt: compiled Skills 2.0 profile is loaded.'}</Text>
+   {omitted.length>0?<Text style={s.mutedSmall}>{[...new Set(omissionLabels)].join(' · ')}</Text>:null}
+  </View>:null}
   {(!requiresServer||!!confirmedDraft)&&(tab==='skills'?renderSkills():renderTalents())}
  </ScrollView></>;
 }

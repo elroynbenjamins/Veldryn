@@ -74,7 +74,7 @@ export function authorizeTalentMitigationReview(input:CombatInput,authority:Tale
  }
  function secondary(now:number,owner:CombatantState,rows:readonly TalentIntentDraft[],events:CombatEvent[]){
   for(const row of rows){
-   if(row.action==='damage_reduction'&&row.targetId===snapshot.actorId||row.action==='enemy_damage_reduction'&&row.targetId===input.enemies[0].id){
+   if((row.action==='damage_reduction'&&row.targetId===snapshot.actorId)||(row.action==='enemy_damage_reduction'&&row.targetId===input.enemies[0].id)){
     const map=row.action==='damage_reduction'?windows:enemyWindows;
     map.set(row.sourceId,{amount:row.amount,expiresAt:now+row.durationMs,primedAction:active!.id});
     trace(now,owner,row,row.amount,events);
@@ -163,7 +163,7 @@ export function authorizeTalentMitigationReview(input:CombatInput,authority:Tale
   if(nativeHeal(source,target,id))secondary(now,source,observe(now,source,source,id,'effective_heal',{target:hp(target),attemptedHeal,effectiveHeal}),events);
  }
  function registerPeriodic(source:CombatantState,target:CombatantState,p:ActivePeriodicEffect){
-  if(!hero(source)||!hostile(source,target,p.effectId)||p.kind!=='dot'||p.damageType==='true'||
+  if(periodic.has(p)||!hero(source)||!hostile(source,target,p.effectId)||p.kind!=='dot'||p.damageType==='true'||
    !source.definition.abilities.some(a=>a.id===p.effectId&&a.effects.some(e=>e.kind==='dot'&&e.damageType!=='true')))return;
   periodic.set(p,{source,target,id:'talent-dot-'+(++periodicId),tick:0,lastDue:-1});
  }

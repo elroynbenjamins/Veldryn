@@ -17,7 +17,7 @@ import {createGuardEncounterV2,advanceGuardWallClockV2,guardReviewClockV2,guardR
 import {balanceZone} from './balance-zone';
 import {characterCombatXpScale} from './combat-progression-pacing';
 import {eventCandyWindow} from './live-events';
-import {candyXpAtCompletion,seasonalActionXpFactor,seasonalActionXpAverage} from './seasonal-action-xp';
+import {candyXpAtCompletion,seasonalActionXpFactor,seasonalActionXpAverage,currentActionXpFactor} from './seasonal-action-xp';
 import {WINTER_HEARTH_GUILD_RELEASED} from './release-flags';
 import {winterHearthLightRecipeAvailable,isWinterHearthLightRecipe,winterHearthCraftSettlementWindow,WINTER_HEARTH_2026_ID,winterHearthCraftWeekEndMs,winterHearthCompletedBatchAllowance,recordWinterHearthCompletedBatches} from './winter-hearth-2026';
 import {winterHearthGatheringTimeline,winterHearthXpFactorForActionTimes} from './winter-hearth-bonus-windows';
@@ -224,8 +224,10 @@ export function effectiveStats(state:GameState,confirmedTree?:ConfirmedTreeEffec
   if(skillBonus){hp=Math.max(1,Math.ceil(hp*(1+skillBonus.hp)));attack=Math.max(0,attack*(1+skillBonus.attack));defense=Math.max(0,defense*(1+skillBonus.defense));}
   // Compute the old tree/skill marginal first, then the native marginal
   // on the SAME nominal curve. Never re-cap unrelated legacy statistics.
-  const baseNominalSpeed=tree.nominalSpeed+(skillBonus?.speed??0);
-  const treeSpeed=confirmedTree||skillBonus?treeSpeedDeltaV2(setStats.haste+mastery.haste,baseNominalSpeed):0;
+  // Permanent combat-speed boosts enter the same capped stat as equipment and tree Speed.
+  const permanentSpeed=Math.max(0,permanent.combatSpeedMultiplier-1);
+  const baseNominalSpeed=tree.nominalSpeed+(skillBonus?.speed??0)+permanentSpeed;
+  const treeSpeed=confirmedTree||skillBonus||permanentSpeed>0?treeSpeedDeltaV2(setStats.haste+mastery.haste,baseNominalSpeed):0;
   const nativeSpeed=native.speed_pp?Math.max(0,treeSpeedDeltaV2(setStats.haste+mastery.haste,baseNominalSpeed+native.speed_pp)-treeSpeed):0;
   const abilityDamage=addCappedNativeGemGainV2(confirmedTree?Math.max(0,Math.min(.5,setStats.abilityDamage+tree.abilityPower)):setStats.abilityDamage,native.ability_power_pct??0,.5);
   const healingPower=addCappedNativeGemGainV2(confirmedTree?Math.max(0,Math.min(.5,setStats.healingPower+tree.abilityPower)):setStats.healingPower,native.ability_power_pct??0,.5);
@@ -233,7 +235,7 @@ export function effectiveStats(state:GameState,confirmedTree?:ConfirmedTreeEffec
   const baselineCritChance=confirmedTree||skillBonus?Math.max(0,Math.min(.75,baseCritChance+setStats.critRate+tree.critChance+(skillBonus?.critChance??0))):Math.min(.75,baseCritChance+setStats.critRate);
   const baselineCritMultiplier=confirmedTree||skillBonus?Math.max(1,Math.min(3,1.5+setStats.critDamage+tree.critDamage+(skillBonus?.critMultiplier??0))):1.5+setStats.critDamage;
   const baselineAccuracy=confirmedTree||skillBonus?Math.max(0,Math.min(.99,.84+setStats.accuracy+mastery.accuracy+tree.accuracy+(skillBonus?.accuracy??0))):Math.min(.99,.84+setStats.accuracy+mastery.accuracy);
-  const baselineEvasion=confirmedTree||skillBonus?Math.max(0,Math.min(.50,baseEvasion+setStats.evasion+mastery.evasion+treeSpeed*.25)):Math.min(.50,baseEvasion+setStats.evasion+mastery.evasion);
+  const baselineEvasion=confirmedTree||skillBonus||permanentSpeed>0?Math.max(0,Math.min(.50,baseEvasion+setStats.evasion+mastery.evasion+treeSpeed*.25)):Math.min(.50,baseEvasion+setStats.evasion+mastery.evasion);
   const baselineWard=confirmedTree?Math.max(0,Math.min(1,1-(1-setStats.ward)*(1-mastery.ward)+tree.ward)):1-(1-setStats.ward)*(1-mastery.ward);
   const baselinePenetration=confirmedTree?Math.max(0,Math.min(1,setStats.penetration+mastery.penetration+tree.penetration)):setStats.penetration+mastery.penetration;
   // Power and offense are scaled by this class's own stat vector, so Tanks
@@ -248,7 +250,7 @@ export function effectiveStats(state:GameState,confirmedTree?:ConfirmedTreeEffec
     critMultiplier:addCappedNativeGemGainV2(baselineCritMultiplier,native.crit_damage_pct?Math.max(0,baselineCritMultiplier)*native.crit_damage_pct:0,3),
     accuracy:addCappedNativeGemGainV2(baselineAccuracy,native.accuracy_pp??0,.99),
     evasion:addCappedNativeGemGainV2(baselineEvasion,nativeSpeed*.25,.50),
-    haste:.05+setStats.haste+mastery.haste+treeSpeed+nativeSpeed,
+    haste:Math.max(0,Math.min(.50,.05+setStats.haste+mastery.haste+treeSpeed+nativeSpeed)),
     armor:native.defense_pct?(1+setStats.armor)*(1+native.defense_pct)-1:setStats.armor,
     // Stack equipment and class wards multiplicatively.
     ward:addCappedNativeGemGainV2(baselineWard,native.ward_pp??0,1),
@@ -687,7 +689,7 @@ function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),
   const skillOutput=compactSkills?1:1+skillShare*Math.max(0,Math.min(.5,stats.abilityDamage??0));
   const treeOutput=treeHuntOutputMultiplierV2(tree.elementalDamage,HUNT_CLASS_TECHNIQUES[c.classId]?.id,compactSkills?0:skillShare);
   const treeIncoming=treeResistanceMultiplierV2(tree.elementalResistance,regionalHuntDamageChannel(m));
-  const speed=Math.max(COMBAT_SPEED_MIN,Math.min(COMBAT_SPEED_MAX,boostedPower/Math.max(1,expected)))*style.speedMultiplier*tactic.speedMultiplier*modifiers.combatSpeedMultiplier*companion.outputMultiplier*masteryBonuses.damageMultiplier*(1+effectGems.combat_speed)*setOutput*(combatCandy+supplyCombatSpeed-1)*progressionSpeedPenalty*outgoingPreparation;
+  const speed=Math.max(COMBAT_SPEED_MIN,Math.min(COMBAT_SPEED_MAX,boostedPower/Math.max(1,expected)))*style.speedMultiplier*tactic.speedMultiplier*companion.outputMultiplier*masteryBonuses.damageMultiplier*(1+effectGems.combat_speed)*setOutput*(combatCandy+supplyCombatSpeed-1)*progressionSpeedPenalty*outgoingPreparation;
   // Early regions resolve actual landed attacks rather than scaling an
   // authored monster timer. Crits and misses can change the number of swings;
   // the search phase limits easy-area kill rates without artificial HP.
@@ -702,7 +704,7 @@ function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),
     hitChance:secondary.playerHitChance,critChance:stats.critChance,critMultiplier:stats.critMultiplier,
     haste:stats.haste,enemyHaste:secondary.enemy.haste,
     // Role conversion applies only to ordinary solo-hunt strikes, never bosses or co-op.
-    tempo:style.speedMultiplier*style.soloHuntTempoMultiplier*tactic.speedMultiplier*modifiers.combatSpeedMultiplier*companion.outputMultiplier*(1+effectGems.combat_speed)*supplyCombatSpeed*huntProgression.tempo,
+    tempo:style.speedMultiplier*style.soloHuntTempoMultiplier*tactic.speedMultiplier*companion.outputMultiplier*(1+effectGems.combat_speed)*supplyCombatSpeed*huntProgression.tempo,
     environmentTimeMultiplier:environment?.actionTimeMultiplier??1,
     seed:regionalHuntSeed(state,monsterId,0),
     // Starter arc only, and only for a hunt that is actually running: reward forecasts keep the normal search time.
@@ -972,7 +974,7 @@ export function combatSustainProjection(state:GameState,monsterId:string,hours=1
  const killsPerHour=3600/Math.max(.1,killCycleSeconds),companionHealingPerHour=runtime.stats.hp*runtime.companion.directHealingPctPerHour*(1+runtime.stats.healingPower);
  const recoveryPerKill=exchange.onKillHealing,netDamagePerKill=exchange.net;
  const effect=state.activity?.kind==='combat'&&state.activity.targetId===monsterId?runtime.environment:undefined;
- const xpPerHour=killsPerHour*runtime.m.xp*characterCombatXpScale(runtime.m.level,runtime.m.boss)*(effect?.xpMultiplier??1)*runtime.modifiers.characterXpMultiplier;
+ const xpPerHour=killsPerHour*runtime.m.xp*characterCombatXpScale(runtime.m.level,runtime.m.boss)*(effect?.xpMultiplier??1)*runtime.modifiers.characterXpMultiplier*currentActionXpFactor(state,nowMs,'combat');
  const goldPerHour=killsPerHour*runtime.m.gold*(effect?.goldMultiplier??1)*runtime.modifiers.goldMultiplier;
  const healingPerFood=food?.heal?Math.max(1,Math.ceil(food.heal*runtime.modifiers.healingEffectivenessMultiplier)):0;
  const netHpLossPerHour=netDamagePerKill*killsPerHour;
@@ -981,18 +983,18 @@ export function combatSustainProjection(state:GameState,monsterId:string,hours=1
  return {monsterId,region:runtime.m.zone,killCycleSeconds,killsPerHour,xpPerHour,goldPerHour,damagePerKill,recoveryPerKill,companionHealingPerHour,netDamagePerKill,netHpLossPerHour,estimatedUnfedHours:netHpLossPerHour>0?Math.max(0,Math.min(runtime.stats.hp,state.character.currentHp))/netHpLossPerHour:Infinity,foodId,healingPerFood,foodPerHour,projectedFood:foodPerHour*hours,target};
 }
 
-export function activeCombatRuntimeProjection(state:GameState){
+export function activeCombatRuntimeProjection(state:GameState,nowMs=Date.now()){
   if(!state.character||state.activity?.kind!=='combat')return undefined;
   state=applyPendingSoloHuntTreeV2(state);
   if(!state.activity||!state.character)return undefined;
   const guard=!!state.activity.guardCheckpointReviewV2;
-  const runtime=combatRuntimeDetails(state,state.activity.targetId,Date.now(),0,guard);
+  const runtime=combatRuntimeDetails(state,state.activity.targetId,nowMs,0,guard);
   const effect=runtime.environment;
   // A first-encounter crit/miss is not a representative hourly hunt rate.
   // Share the same deterministic sample as food forecasting and the HUD.
   const meanCycleSeconds=(guard?averagedGuardHuntReviewV2(state,runtime):averagedRegionalHunt(state,state.activity.targetId,runtime))?.killCycleSeconds??runtime.killCycleSeconds;
   const killsPerHour=3600/Math.max(.1,meanCycleSeconds);
-  const xpPerKill=runtime.m.xp*characterCombatXpScale(runtime.m.level,runtime.m.boss)*(effect?.xpMultiplier??1)*runtime.modifiers.characterXpMultiplier;
+  const xpPerKill=runtime.m.xp*characterCombatXpScale(runtime.m.level,runtime.m.boss)*(effect?.xpMultiplier??1)*runtime.modifiers.characterXpMultiplier*currentActionXpFactor(state,nowMs,'combat');
   const goldPerKill=runtime.m.gold*(effect?.goldMultiplier??1)*runtime.modifiers.goldMultiplier;
   return {
     killCycleSeconds:meanCycleSeconds,
@@ -2710,7 +2712,7 @@ export function fallenKnightPlayerSnapshot(state:GameState,tonic?:PotionDefiniti
     damageMultiplier:Math.max(.7,(1+effectGems.boss_power)*setCombat.penetrationMultiplier)*gear.outgoingDamageMultiplier*(1+(prep?.damageDealtFraction??0)),
     // Stat Gem and set Haste are already included in stats.haste, used by the story-boss attack timer.
     // Do not apply them again through actionSpeedMultiplier.
-    actionSpeedMultiplier:Math.max(.65,style.speedMultiplier*multipliers.combatSpeedMultiplier*companion.outputMultiplier*(1+effectGems.combat_speed))*gear.actionSpeedMultiplier,
+    actionSpeedMultiplier:Math.max(.65,style.speedMultiplier*companion.outputMultiplier*(1+effectGems.combat_speed))*gear.actionSpeedMultiplier,
     incomingDamageMultiplier:Math.max(.45,style.damageTakenMultiplier*multipliers.incomingDamageMultiplier*companion.incomingDamageMultiplier*(1-effectGems.damage_reduction)*Math.max(.5,1-stats.ward)*(1-(prep?.damageReductionFraction??0)))*gear.incomingDamageMultiplier*(1-choiceReduction),
     // Boss encounters never drink healing potions; the snapshot carries no potion stock.
     tonicAbilityPower:prep?.abilityPowerFraction??0,gearAbilityDamage:stats.abilityDamage,

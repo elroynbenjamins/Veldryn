@@ -56148,6 +56148,9 @@ var ZERO = Object.freeze({
   combatXpBps: 0
 });
 
+// ../apps/mobile/src/core/daily-supplies.ts
+var DAILY_SUPPLY_CHARGE_SECONDS = 2 * 60 * 60;
+
 // ../apps/mobile/src/core/winter-hearth-2026.ts
 var WINTER_HEARTH_2026_START_MS = Date.parse("2026-12-03T00:00:00.000Z");
 var WINTER_HEARTH_2026_END_MS = Date.parse("2026-12-27T00:00:00.000Z");
@@ -56715,9 +56718,6 @@ var JOURNAL_ACHIEVEMENTS_V42 = [
   ...ladder("collections", "beast_scholar", "Beast Scholar", "bestiary.completion_percent", [10, 25, 50, 75, 100], ["Reach 10% Bestiary completion.", "Reach 25% Bestiary completion.", "Reach 50% Bestiary completion.", "Reach 75% Bestiary completion.", "Reach 100% Bestiary completion."], title("beast_scholar")),
   ...ladder("account", "orderbound", "Orderbound", "weekly_orders.completed", [4, 20, 100, 300, 750], ["Complete four Weekly Orders.", "Complete 20 Weekly Orders.", "Complete 100 Weekly Orders.", "Complete 300 Weekly Orders.", "Complete 750 Weekly Orders."], title("orderbound"))
 ];
-
-// ../apps/mobile/src/core/daily-supplies.ts
-var DAILY_SUPPLY_CHARGE_SECONDS = 2 * 60 * 60;
 
 // ../apps/mobile/src/core/story-boss.ts
 var SAND_TYRANT_ENCOUNTER = {

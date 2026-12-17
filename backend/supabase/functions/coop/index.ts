@@ -46912,7 +46912,7 @@ function collectibleTargetMultipliers(target2, appliedBps) {
   }
   return out;
 }
-function characterPermanentMultipliers(state) {
+function characterPermanentMultipliers(state, nowMs = Date.now()) {
   let result = { ...BASE };
   const c = state.character;
   if (!c) return result;
@@ -46947,7 +46947,7 @@ function characterPermanentMultipliers(state) {
     if (meal.kind === "crafting_speed" || meal.kind === "noncombat_speed") result.craftingSpeedMultiplier *= boost;
     if (meal.kind === "combat_xp") result.characterXpMultiplier *= boost;
   }
-  const dungeonCandy = activeDungeonCandyBonus(c);
+  const dungeonCandy = activeDungeonCandyBonus(c, nowMs);
   if (dungeonCandy) {
     const boost = 1 + dungeonCandy.percent / 100;
     if (dungeonCandy.buffTarget === "gathering_speed") result.gatheringSpeedMultiplier *= boost;
@@ -47046,577 +47046,12 @@ function validateGatheringToolRoll(raw2, itemId) {
 // ../apps/mobile/src/core/daily-supplies.ts
 var DAILY_SUPPLY_CHARGE_SECONDS = 2 * 60 * 60;
 
-// ../apps/mobile/src/core/gem-progression-v1.ts
-init_progression();
-var GEM_COMBINE_COSTS_V1 = {
-  1: { to: 2, copies: 3, dust: 0, gold: 500, seconds: 5 * 60, level: 8, xp: 140 },
-  2: { to: 3, copies: 3, dust: 5, gold: 1500, seconds: 15 * 60, level: 20, xp: 420 },
-  3: { to: 4, copies: 3, dust: 15, gold: 5e3, seconds: 45 * 60, level: 40, xp: 1200, catalystId: "REGIONAL_CATALYST" },
-  4: { to: 5, copies: 3, dust: 40, gold: 15e3, seconds: 2 * 60 * 60, level: 60, xp: 3200, catalystId: "RADIANT_CATALYST" }
-};
-function canonicalGemMetaV1(itemId) {
-  let item;
-  try {
-    item = itemDef(itemId);
-  } catch {
-    return void 0;
-  }
-  if (item.type !== "gem" || !item.gemFamilyId || !item.gemGrade) return void 0;
-  const family = mobileGemFamilyV1(item.gemFamilyId);
-  if (!family) return void 0;
-  return { familyId: family.familyId, grade: item.gemGrade, kind: family.kind };
-}
-var forgeGemFamilies = [...MOBILE_GEM_FAMILIES_V1, ...GEM_FAMILIES_V2];
-function equippedCanonicalSocketsV1(state) {
-  if (!state.character) return [];
-  const instances = craftedGearInstances(state);
-  const markerCounts = /* @__PURE__ */ new Map();
-  const observe = (id2) => {
-    if (id2) markerCounts.set(id2, (markerCounts.get(id2) ?? 0) + 1);
-  };
-  const scan = (stacks) => {
-    for (const stack of stacks ?? []) if (stack.instanceId) observe(stack.instanceId);
-  };
-  const scanCharacter = (character, inventory, overflow) => {
-    for (const id2 of Object.values(character.equipmentInstanceIds ?? {})) observe(id2);
-    scan(character.equipmentPouch?.stacks);
-    scan(inventory.stacks);
-    scan(overflow.stacks);
-  };
-  if (Object.keys(state.character.equipmentInstanceIds ?? {}).length) {
-    scanCharacter(state.character, state.inventory, state.overflow);
-    for (const entry2 of state.otherCharacters ?? []) scanCharacter(entry2.character, entry2.inventory, entry2.overflow);
-    scan(state.bank.stacks);
-  }
-  return Object.entries(state.character.equipment).flatMap(([key, equipmentItemId]) => {
-    if (!equipmentItemId) return [];
-    const instanceId = state.character.equipmentInstanceIds?.[key];
-    const matching = instanceId ? instances.filter((copy) => copy.id === instanceId) : [];
-    const instance = matching.length === 1 && matching[0].itemId === equipmentItemId && markerCounts.get(instanceId) === 1 ? matching[0] : void 0;
-    const raw2 = instanceId ? instance?.enhancement : state.character.gearEnhancements?.[equipmentItemId];
-    const valid = (id2, kind) => {
-      if (!id2 || id2 === "RENEWAL_SIGIL") return void 0;
-      try {
-        const item = itemDef(id2);
-        return item.type === "gem" && (item.gemKind ?? (item.gemEffect ? "effect" : "stat")) === kind ? id2 : void 0;
-      } catch {
-        return void 0;
-      }
-    };
-    const ids2 = Array.isArray(raw2?.gemIds) ? raw2.gemIds : [];
-    const selectedStat = valid(raw2?.statGemId, "stat") ?? ids2.find((id2) => valid(id2, "stat"));
-    const selectedEffect = valid(raw2?.effectGemId, "effect") ?? ids2.find((id2) => valid(id2, "effect"));
-    const statGemId = canonicalGemMetaV1(selectedStat ?? "") ? selectedStat : void 0;
-    const effectGemId = canonicalGemMetaV1(selectedEffect ?? "") ? selectedEffect : void 0;
-    return [{ equipmentItemId, statGemId, effectGemId, statGemRollPercent: normalizeGemRollPercentV1(raw2?.statGemRollPercent), effectGemRollPercent: normalizeGemRollPercentV1(raw2?.effectGemRollPercent) }];
-  });
-}
-
-// ../apps/mobile/src/core/balance-projection.ts
-init_progression();
-
-// ../apps/mobile/src/core/processing.ts
-init_progression();
-
-// ../apps/mobile/src/core/winter-hearth-2026.ts
-var WINTER_HEARTH_2026_START_MS = Date.parse("2026-12-03T00:00:00.000Z");
-var WINTER_HEARTH_2026_END_MS = Date.parse("2026-12-27T00:00:00.000Z");
-var WINTER_HEARTH_WEEKLY_LIGHT_CRAFT_CAP = 250;
-var WINTER_HEARTH_LIGHTS_PER_BATCH = 5;
-var WEEK_MS = 7 * 864e5;
-var BATCH_CAP = WINTER_HEARTH_WEEKLY_LIGHT_CRAFT_CAP / WINTER_HEARTH_LIGHTS_PER_BATCH;
-
-// ../apps/mobile/src/core/processing.ts
-init_meal_buffs();
-
-// ../apps/mobile/src/core/world-navigation.ts
-var POST_CHAPTER_ONE_REGIONS = /* @__PURE__ */ new Set([...SUNSCAR_CHAPTER_IDS, ...FROSTMARCH_CHAPTER_IDS, "ASHLANDS"]);
-var RETAINED_VISIT_IDS = /* @__PURE__ */ new Set([...SUNSCAR_CHAPTER_IDS, ...FROSTMARCH_CHAPTER_IDS]);
-
-// ../apps/mobile/src/core/working-toward.ts
-var gatherDefs = [...GATHERING, ...HERB_NODES];
-
-// ../apps/mobile/src/core/crafted-gear-ownership.ts
-var empty = () => ({ linked: [], unlocatedInstanceIds: [], unmarkedPhysicalCopies: 0, problems: [], consistent: false });
-function auditCraftedGearOwnership(state) {
-  const audit = empty();
-  const definitions2 = craftedGearInstances(state), byId = /* @__PURE__ */ new Map();
-  for (const record3 of definitions2) {
-    if (byId.has(record3.id)) audit.problems.push(`Duplicate crafted record: ${record3.id}`);
-    else byId.set(record3.id, record3);
-  }
-  const observed = /* @__PURE__ */ new Map();
-  const trackedItemIds = new Set(definitions2.map((row) => row.itemId));
-  const gatheringToolById = /* @__PURE__ */ new Map();
-  for (const raw2 of state.account.craftedGatheringToolInstances ?? []) {
-    const record3 = validateGatheringToolRoll(raw2, raw2.itemId);
-    if (!record3 || !record3.id.startsWith("gtool:")) continue;
-    if (gatheringToolById.has(record3.id)) audit.problems.push(`Duplicate gathering tool record: ${record3.id}`);
-    else gatheringToolById.set(record3.id, record3);
-  }
-  const observedGatheringTools = /* @__PURE__ */ new Set();
-  const register = (instanceId, itemId, place, holderCharacterId, slot) => {
-    const record3 = byId.get(instanceId);
-    if (!record3) {
-      audit.problems.push(`Unrecognized crafted instance marker: ${instanceId}`);
-      return;
-    }
-    if (record3.itemId !== itemId) {
-      audit.problems.push(`Item definition mismatch for ${instanceId}`);
-      return;
-    }
-    if (observed.has(instanceId)) {
-      audit.problems.push(`Duplicate physical copy marker: ${instanceId}`);
-      return;
-    }
-    const location = { instanceId, itemId, place, holderCharacterId, slot };
-    observed.set(instanceId, location);
-    audit.linked.push(location);
-  };
-  const scanStacks = (stacks, place, holderCharacterId) => {
-    for (const stack of stacks ?? []) {
-      if (stack.instanceId === void 0) {
-        if (trackedItemIds.has(stack.itemId) && Number.isSafeInteger(stack.quantity) && stack.quantity > 0)
-          audit.unmarkedPhysicalCopies += stack.quantity;
-        continue;
-      }
-      if (typeof stack.instanceId !== "string" || !stack.instanceId.trim() || stack.quantity !== 1) {
-        audit.problems.push(`Invalid tagged equipment stack: ${String(stack.instanceId)}`);
-        continue;
-      }
-      const tool2 = place !== "equipment_pouch" && !byId.has(stack.instanceId) ? gatheringToolById.get(stack.instanceId) : void 0;
-      if (tool2) {
-        if (tool2.itemId !== stack.itemId) audit.problems.push(`Gathering tool item mismatch: ${stack.instanceId}`);
-        else if (observedGatheringTools.has(stack.instanceId)) audit.problems.push(`Duplicate gathering tool copy marker: ${stack.instanceId}`);
-        else observedGatheringTools.add(stack.instanceId);
-        continue;
-      }
-      register(stack.instanceId, stack.itemId, place, holderCharacterId);
-    }
-  };
-  const scanCharacter = (character, inventory, overflow) => {
-    if (!character) return;
-    scanStacks(inventory.stacks, "inventory", character.id);
-    scanStacks(equipmentPouchForCharacter(character).stacks, "equipment_pouch", character.id);
-    scanStacks(overflow.stacks, "overflow", character.id);
-    const registerToolSlot = (instanceId, itemId) => {
-      const record3 = gatheringToolById.get(instanceId);
-      if (!record3) {
-        audit.problems.push(`Unrecognized gathering tool copy: ${instanceId}`);
-        return;
-      }
-      if (record3.itemId !== itemId) {
-        audit.problems.push(`Gathering tool item mismatch: ${instanceId}`);
-        return;
-      }
-      if (observedGatheringTools.has(instanceId)) {
-        audit.problems.push(`Duplicate gathering tool copy marker: ${instanceId}`);
-        return;
-      }
-      observedGatheringTools.add(instanceId);
-    };
-    for (const skillId of ["mining", "woodcutting", "fishing"]) {
-      for (const [tier, id2] of Object.entries(character.equippedToolInstanceIdsByTier?.[skillId] ?? {})) {
-        const toolId = character.equippedToolIdsByTier?.[skillId]?.[Number(tier)];
-        registerToolSlot(id2, toolId);
-      }
-      for (const [tier, id2] of Object.entries(character.savedToolInstanceIdsByTier?.[skillId] ?? {})) {
-        const toolId = character.savedToolIdsByTier?.[skillId]?.[Number(tier)];
-        registerToolSlot(id2, toolId);
-      }
-    }
-    for (const [slot, itemId] of Object.entries(character.equipment)) {
-      if (itemId && trackedItemIds.has(itemId) && !character.equipmentInstanceIds?.[slot])
-        audit.unmarkedPhysicalCopies += 1;
-    }
-    for (const [slot, instanceId] of Object.entries(character.equipmentInstanceIds ?? {})) {
-      if (typeof instanceId !== "string" || !instanceId.trim()) {
-        audit.problems.push(`Invalid equipped copy marker: ${slot}`);
-        continue;
-      }
-      const itemId = character.equipment[slot];
-      if (!itemId) {
-        audit.problems.push(`Equipped copy marker lacks equipment: ${instanceId}`);
-        continue;
-      }
-      register(instanceId, itemId, "equipped", character.id, slot);
-    }
-  };
-  scanCharacter(state.character, state.inventory, state.overflow);
-  for (const entry2 of state.otherCharacters ?? []) scanCharacter(entry2.character, entry2.inventory, entry2.overflow);
-  scanStacks(state.bank.stacks, "bank");
-  audit.unlocatedInstanceIds = [...byId.keys()].filter((id2) => !observed.has(id2));
-  audit.consistent = audit.problems.length === 0 && audit.unlocatedInstanceIds.length === 0 && audit.unmarkedPhysicalCopies === 0;
-  return audit;
-}
-
-// ../apps/mobile/src/core/native-gem-stat-preview-v2.ts
-var max = { attack_pct: 0.42, max_hp_pct: 0.6, defense_pct: 0.3, ward_pp: 0.132, crit_rate_pp: 0.0672, crit_damage_pct: 0.42, accuracy_pp: 0.096, penetration_pp: 0.084, speed_pp: 0.18, ability_power_pct: 0.168 };
-function validateNativeGemStatPreviewV2(source) {
-  if (source === void 0) return {};
-  if (!source || typeof source !== "object" || Array.isArray(source)) throw Error("invalid_native_gem_stat_preview");
-  for (const [key, value] of Object.entries(source)) {
-    if (!Object.prototype.hasOwnProperty.call(max, key) || typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > max[key] + 1e-9)
-      throw Error("invalid_native_gem_stat_preview");
-  }
-  return source;
-}
-function addCappedNativeGemGainV2(baseline, gain, cap) {
-  if (gain === 0) return baseline;
-  if (![baseline, gain, cap].every(Number.isFinite) || gain < 0 || cap < 0) throw Error("invalid_native_gem_stat_gain");
-  if (baseline >= cap) return baseline;
-  return Math.min(cap, baseline + gain);
-}
-var statLanes = {
-  stat2_might: ["attack_pct"],
-  stat2_vitality: ["max_hp_pct"],
-  stat2_fortitude: ["defense_pct", "ward_pp"],
-  stat2_ferocity: ["crit_rate_pp", "crit_damage_pct"],
-  stat2_sharpness: ["accuracy_pp", "penetration_pp"],
-  stat2_swift: ["speed_pp"],
-  stat2_potent: ["ability_power_pct"]
-};
-function nativeStatGemItemV2(id2) {
-  return typeof id2 === "string" && /^gem:stat2_/.test(id2);
-}
-function nativeStatGemSourcesSharedV2(gemId, rollPercent) {
-  const match = /^gem:(stat2_[a-z_]+):g([1-5])$/.exec(gemId);
-  if (!match || normalizeGemRollPercentV2(rollPercent) === void 0) throw Error("invalid_native_stat_socket");
-  const lanes = statLanes[match[1]], rows3 = nativeGemStatDisplayV2(match[1], Number(match[2]));
-  if (!lanes || rows3.length !== lanes.length) throw Error("unknown_native_stat_socket");
-  return lanes.map((stat, i) => ({ stat, value: Math.round(rows3[i].value * rollPercent / 100 * 1e9) / 1e9 }));
-}
-function requireNativeStatSocketCopyV2(state, itemId) {
-  const character = state.character;
-  if (!character) throw Error("native_stat_requires_character");
-  const slots = Object.entries(character.equipment).filter(([, id2]) => id2 === itemId);
-  if (slots.length !== 1) throw Error("native_stat_requires_exact_copy");
-  const slot = slots[0][0], instanceId = character.equipmentInstanceIds?.[slot];
-  if (!instanceId) throw Error("native_stat_requires_exact_copy");
-  const records = (state.account.craftedGearInstances ?? []).filter((r) => r.id === instanceId && r.itemId === itemId);
-  const item = itemDef(itemId);
-  if (records.length !== 1 || !records[0].enhancement || item.type !== "gear" || item.slot !== slot || item.classRestriction && item.classRestriction !== character.classId) throw Error("native_stat_requires_exact_copy");
-  const audit = auditCraftedGearOwnership(state), matches = audit.linked.filter((r) => r.instanceId === instanceId);
-  if (audit.problems.length || matches.length !== 1 || matches[0].place !== "equipped" || matches[0].holderCharacterId !== character.id || matches[0].slot !== slot) throw Error("native_stat_copy_custody_conflict");
-  return records[0];
-}
-function projectWornNativeStatGemsV2(state) {
-  const totals = {}, character = state.character;
-  if (!character) return totals;
-  for (const [slot, itemId] of Object.entries(character.equipment)) {
-    if (!itemId) continue;
-    const marker = character.equipmentInstanceIds?.[slot];
-    const exact2 = marker ? (state.account.craftedGearInstances ?? []).find((r) => r.id === marker && r.itemId === itemId) : void 0;
-    const raw2 = exact2?.enhancement ?? character.gearEnhancements?.[itemId];
-    const candidates = [raw2?.statGemId, raw2?.effectGemId, ...raw2?.gemIds ?? []].filter(nativeStatGemItemV2);
-    if (!candidates.length) continue;
-    const record3 = requireNativeStatSocketCopyV2(state, itemId);
-    const named = record3.enhancement.statGemId, roll = record3.enhancement.statGemRollPercent;
-    if (!nativeStatGemItemV2(named) || record3.enhancement.effectGemId === named || candidates.some((id2) => id2 !== named) || roll === void 0) throw Error("invalid_native_stat_socket");
-    for (const row of nativeStatGemSourcesSharedV2(named, roll)) totals[row.stat] = Math.round(((totals[row.stat] ?? 0) + row.value) * 1e9) / 1e9;
-  }
-  return validateNativeGemStatPreviewV2(totals);
-}
-
-// ../apps/mobile/src/core/stat-display.ts
-var DISPLAY_STAT_MULTIPLIER = 10;
-function displayStat(value) {
-  if (!Number.isFinite(value)) return 0;
-  return Math.round(value * DISPLAY_STAT_MULTIPLIER);
-}
-
-// ../apps/mobile/src/core/stat-tree-concept-v2.ts
-var CONSTELLATION_POLICY_VERSION_V2 = "stat-constellation-v2-20261209";
-var KEYSTONE_EFFECT_GRADE_V2 = 3;
-var P = (name, theme, trade, effect2) => ({ name, theme, trade, effect: effect2 });
-var TREES = {
-  IRONWARDEN: { name: "Iron Bastion", paths: [
-    P("Fortification", ["defenseFlat", "maxHpFlat", "damageReductionBps", "shieldStrengthBps", "wardBps", "maxHpBps"], "hasteBps", "effect2_bulwark"),
-    P("Retaliation", ["retaliationBps", "defenseFlat", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "shieldStrengthBps", "effect2_retaliation"),
-    P("Shieldbreaker", ["attackFlat", "physicalDamageBps", "accuracyBps", "critChanceBps", "hasteBps", "damageReductionBps"], "defenseFlat", "effect2_execution")
-  ] },
-  BASTION: { name: "Citadel", paths: [
-    P("Bulwark", ["defenseFlat", "shieldStrengthBps", "damageReductionBps", "wardBps", "maxHpBps", "retaliationBps"], "hasteBps", "effect2_aegis"),
-    P("Vitality", ["maxHpFlat", "maxHpBps", "healingPowerFlat", "defenseFlat", "damageReductionBps", "healingPowerBps"], "attackFlat", "effect2_sustenance"),
-    P("Guardian", ["wardBps", "damageReductionBps", "maxHpFlat", "retaliationBps", "shieldStrengthBps", "arcaneResistanceBps"], "hasteBps", "effect2_guardians_gift")
-  ] },
-  DREADGUARD: { name: "Bloodbound Web", paths: [
-    P("Bloodguard", ["maxHpFlat", "healingPowerFlat", "defenseFlat", "maxHpBps", "damageReductionBps", "retaliationBps"], "wardBps", "effect2_last_stand"),
-    P("Dread", ["shadowDamageBps", "attackFlat", "accuracyBps", "critChanceBps", "hasteBps", "maxHpFlat"], "defenseFlat", "effect2_predator"),
-    P("Reprisal", ["retaliationBps", "damageReductionBps", "attackFlat", "defenseFlat", "shadowDamageBps", "maxHpBps"], "healingPowerFlat", "effect2_ruin")
-  ] },
-  WAYFINDER: { name: "Hunter's Web", paths: [
-    // Trades Defense, not Evasion: Evasion now reads as Speed, which this path grants.
-    P("Marksman", ["accuracyBps", "critChanceBps", "attackFlat", "physicalDamageBps", "hasteBps", "natureDamageBps"], "defenseFlat", "effect2_opportunist"),
-    P("Skirmisher", ["evasionBps", "hasteBps", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "physicalDamageBps", "effect2_cadence"),
-    P("Wild Arrow", ["natureDamageBps", "attackFlat", "hasteBps", "accuracyBps", "critChanceBps", "evasionBps"], "defenseFlat", "effect2_momentum")
-  ] },
-  RAVAGER: { name: "Warpath", paths: [
-    P("Crushing Force", ["attackFlat", "physicalDamageBps", "critChanceBps", "accuracyBps", "retaliationBps", "maxHpFlat"], "hasteBps", "effect2_execution"),
-    P("Fury", ["hasteBps", "attackFlat", "critChanceBps", "fireDamageBps", "evasionBps", "physicalDamageBps"], "defenseFlat", "effect2_momentum"),
-    P("Survivor", ["maxHpFlat", "defenseFlat", "damageReductionBps", "evasionBps", "healingPowerFlat", "maxHpBps"], "attackFlat", "effect2_last_stand")
-  ] },
-  HEXWEAVER: { name: "Runic Constellation", paths: [
-    P("Arcane Force", ["arcaneDamageBps", "attackFlat", "critChanceBps", "accuracyBps", "hasteBps", "shadowDamageBps"], "maxHpFlat", "effect2_ruin"),
-    P("Hexes", ["shadowDamageBps", "hasteBps", "accuracyBps", "attackFlat", "critChanceBps", "arcaneDamageBps"], "defenseFlat", "effect2_predator"),
-    P("Spellguard", ["wardBps", "maxHpFlat", "evasionBps", "arcaneResistanceBps", "damageReductionBps", "shieldStrengthBps"], "attackFlat", "effect2_aegis")
-  ] },
-  KNIFE_DANCER: { name: "Blade Spiral", paths: [
-    P("Precision", ["critChanceBps", "accuracyBps", "attackFlat", "physicalDamageBps", "hasteBps", "shadowDamageBps"], "maxHpFlat", "effect2_opportunist"),
-    P("Tempo", ["hasteBps", "attackFlat", "evasionBps", "critChanceBps", "accuracyBps", "damageReductionBps"], "defenseFlat", "effect2_cadence"),
-    P("Shadowstep", ["evasionBps", "shadowDamageBps", "maxHpFlat", "hasteBps", "critChanceBps", "damageReductionBps"], "accuracyBps", "effect2_predator")
-  ] },
-  DAWNKEEPER: { name: "Solar Halo", paths: [
-    P("Radiance", ["fireDamageBps", "attackFlat", "accuracyBps", "critChanceBps", "hasteBps", "healingPowerFlat"], "defenseFlat", "effect2_momentum"),
-    P("Renewal", ["healingPowerFlat", "healingPowerBps", "hasteBps", "maxHpFlat", "wardBps", "shieldStrengthBps"], "attackFlat", "effect2_mercy"),
-    P("Sunward", ["shieldStrengthBps", "wardBps", "defenseFlat", "maxHpFlat", "damageReductionBps", "healingPowerBps"], "hasteBps", "effect2_guardians_gift")
-  ] },
-  STONECALLER: { name: "Rooted Constellation", paths: [
-    P("Earthguard", ["defenseFlat", "shieldStrengthBps", "maxHpFlat", "damageReductionBps", "wardBps", "natureDamageBps"], "hasteBps", "effect2_bulwark"),
-    P("Restoration", ["healingPowerFlat", "healingPowerBps", "maxHpFlat", "hasteBps", "shieldStrengthBps", "wardBps"], "attackFlat", "effect2_benediction"),
-    P("Stormcraft", ["natureDamageBps", "attackFlat", "critChanceBps", "hasteBps", "accuracyBps", "damageReductionBps"], "defenseFlat", "effect2_ruin")
-  ] }
-};
-var STAT_LABELS = {
-  // Equipment 2.0 retired the Haste and Evasion names: both feed Speed, as the combat engine's
-  // own projection does (speed = hasteBps/10000 + evasionBps/10000). Two sources of one stat
-  // share a label here, the same way maxHpFlat and maxHpBps both read "Max HP".
-  attackFlat: "Attack",
-  defenseFlat: "Armor",
-  maxHpFlat: "Max HP",
-  healingPowerFlat: "Ability Power",
-  accuracyBps: "Accuracy",
-  evasionBps: "Speed",
-  hasteBps: "Speed",
-  critChanceBps: "Crit Rate",
-  damageReductionBps: "Damage Reduction",
-  retaliationBps: "Damage Retaliation",
-  wardBps: "Elemental Ward",
-  shieldStrengthBps: "Shield Strength",
-  maxHpBps: "Max HP",
-  healingPowerBps: "Ability Power",
-  physicalDamageBps: "Physical Damage",
-  fireDamageBps: "Fire Damage",
-  shadowDamageBps: "Shadow Damage",
-  arcaneDamageBps: "Arcane Damage",
-  natureDamageBps: "Nature Damage",
-  arcaneResistanceBps: "Arcane Resistance"
-};
-var MAJOR_NAMES = {
-  attackFlat: ["Honed Strikes", "Brutal Edge", "Killing Intent"],
-  defenseFlat: ["Iron Skin", "Steel Plating", "Stoneguard"],
-  maxHpFlat: ["Hardy Frame", "Deep Reserves", "Lifeblood"],
-  maxHpBps: ["Vigor", "Endurance", "Undying Frame"],
-  healingPowerFlat: ["Mending Touch", "Gentle Hands", "Warm Light"],
-  healingPowerBps: ["Wellspring", "Overflowing Grace", "Second Dawn"],
-  accuracyBps: ["Keen Eye", "True Aim", "Steady Hand"],
-  evasionBps: ["Light Feet", "Slip Away", "Blur"],
-  hasteBps: ["Quickening", "Flow", "Swift Hands"],
-  critChanceBps: ["Weak Spots", "Precise Cuts", "Lethal Focus"],
-  damageReductionBps: ["Unbroken", "Hold the Line", "Bastion Stance"],
-  retaliationBps: ["Thorns", "Answer in Kind", "Spiked Guard"],
-  wardBps: ["Runed Shell", "Warding Sigil", "Spell Mantle"],
-  shieldStrengthBps: ["Reinforced Shield", "Barrier Craft", "Layered Guard"],
-  physicalDamageBps: ["Bone Breaker", "Heavy Blows", "Rending"],
-  fireDamageBps: ["Kindled", "Searing Heat", "Sunfire"],
-  shadowDamageBps: ["Umbral Touch", "Night Edge", "Dread Shade"],
-  arcaneDamageBps: ["Spell Weave", "Arcane Surge", "Runic Power"],
-  natureDamageBps: ["Wild Growth", "Storm Call", "Thornroot"],
-  arcaneResistanceBps: ["Null Shell", "Spell Ward", "Anti-Magic"]
-};
-var SMALL = { attackFlat: 1, defenseFlat: 1, maxHpFlat: 5, healingPowerFlat: 1, accuracyBps: 50, evasionBps: 50, critChanceBps: 25, damageReductionBps: 50 };
-var smallAmount = (stat) => SMALL[stat] ?? 100;
-function statTreeLabelV2(stat) {
-  return STAT_LABELS[stat] ?? stat;
-}
-function statTreeValueV2(stat, amount) {
-  const sign = amount > 0 ? "+" : amount < 0 ? "\u2212" : "", size = Math.abs(amount);
-  return stat.endsWith("Bps") ? sign + String(Math.round(size) / 100) + "%" : sign + String(displayStat(size));
-}
-var BRANCHES = [
-  { from: 1, side: 1, fan: [22, 34, 43] },
-  { from: 2, side: -1, fan: [15, 25, 33] },
-  { from: 4, side: 1, fan: [9, 16, 22] },
-  { from: 5, side: -1, fan: [7, 13, 18] }
-];
-var BRIDGE = [{ angle: 41, radius: 6.9 }, { angle: 50, radius: 7 }, { angle: 60, radius: 7.1 }, { angle: 70, radius: 7 }, { angle: 80, radius: 6.9 }];
-var TRUNK = 6;
-var rad = (deg) => deg * Math.PI / 180;
-var round2 = (value) => Math.round(value * 1e3) / 1e3;
-function build(classId) {
-  const def = TREES[classId], nodes = [], used = /* @__PURE__ */ new Map();
-  const link = (a, b) => {
-    a.neighbors.push(b.id);
-    b.neighbors.push(a.id);
-  };
-  const majorName = (stat) => {
-    const n = used.get(stat) ?? 0;
-    used.set(stat, n + 1);
-    return MAJOR_NAMES[stat]?.[n % 3] ?? "Greater " + statTreeLabelV2(stat);
-  };
-  const place = (path, local, kind, effects, name, radius, angle, bridge = false, effect2) => {
-    const axis = -90 + path * 120;
-    const node = {
-      id: classId + ":" + path + ":" + local,
-      path,
-      kind,
-      stat: effects[0].stat,
-      amount: effects[0].amount,
-      effects,
-      name,
-      bridge,
-      ...effect2 ? { effect: effect2 } : {},
-      x: round2(radius * Math.sin(rad(angle))),
-      y: round2(radius * Math.cos(rad(angle))),
-      mapX: round2(radius * Math.cos(rad(axis + angle))),
-      mapY: round2(radius * Math.sin(rad(axis + angle))),
-      neighbors: [],
-      root: false
-    };
-    nodes.push(node);
-    return node;
-  };
-  const minor = (stat) => [{ stat, amount: smallAmount(stat) }];
-  const major = (stat, second) => [{ stat, amount: smallAmount(stat) * 3 }, { stat: second, amount: smallAmount(second) }];
-  const outerMajors = [];
-  def.paths.forEach((pathDef, path) => {
-    const theme = pathDef.theme, ends = [];
-    const trunk = [];
-    for (let step = 1; step <= TRUNK; step += 1) {
-      const stat = theme[(step - 1) % 2], node = place(path, "t" + step, "small", minor(stat), statTreeLabelV2(stat), step, 0);
-      if (step === 1) node.root = true;
-      else link(trunk[trunk.length - 1], node);
-      trunk.push(node);
-    }
-    link(trunk[TRUNK - 1], place(path, "k", "keystone", [
-      { stat: theme[0], amount: smallAmount(theme[0]) * 6 },
-      { stat: theme[1], amount: smallAmount(theme[1]) * 3 },
-      { stat: pathDef.trade, amount: -smallAmount(pathDef.trade) * 2 }
-    ], pathDef.name + " Keystone", TRUNK + 1.1, 0, false, pathDef.effect));
-    BRANCHES.forEach((branch, index) => {
-      const stat = theme[index], other = theme[index + 2], at = (step) => branch.side * branch.fan[step];
-      const a = place(path, "b" + index + "a", "small", minor(stat), statTreeLabelV2(stat), branch.from + 0.55, at(0));
-      const b = place(path, "b" + index + "b", "small", minor(other), statTreeLabelV2(other), branch.from + 1.1, at(1));
-      const c = place(path, "b" + index + "c", "small", minor(stat), statTreeLabelV2(stat), branch.from + 1.65, at(2));
-      const big = place(path, "b" + index + "n", "notable", major(stat, other), majorName(stat), branch.from + 2.3, at(2) * 1.04);
-      const fork = place(path, "b" + index + "f", "small", minor(other), statTreeLabelV2(other), branch.from + 1.45, at(2) + branch.side * (branch.from < 3 ? 14 : 9));
-      const side = place(path, "b" + index + "m", "notable", major(other, stat), majorName(other), branch.from + 2.05, at(2) + branch.side * (branch.from < 3 ? 19 : 12));
-      link(trunk[branch.from - 1], a);
-      link(a, b);
-      link(b, c);
-      link(c, big);
-      link(b, fork);
-      link(fork, side);
-      ends[index] = side;
-    });
-    outerMajors[path] = ends;
-  });
-  def.paths.forEach((pathDef, path) => {
-    const next = (path + 1) % 3, a = pathDef.theme[0], b = def.paths[next].theme[0];
-    const chain = BRIDGE.map((spot, i) => i === 2 ? place(path, "x" + i, "notable", [{ stat: a, amount: smallAmount(a) * 2 }, { stat: b, amount: smallAmount(b) * 2 }], pathDef.name + " & " + def.paths[next].name, spot.radius, spot.angle, true) : place(path, "x" + i, "small", minor(i < 2 ? a : b), statTreeLabelV2(i < 2 ? a : b), spot.radius, spot.angle, true));
-    link(outerMajors[path][2], chain[0]);
-    for (let i = 1; i < chain.length; i += 1) link(chain[i - 1], chain[i]);
-    link(chain[chain.length - 1], outerMajors[next][3]);
-  });
-  return { classId, name: def.name, paths: def.paths.map((p) => p.name), nodes, byId: new Map(nodes.map((node) => [node.id, node])) };
-}
-var cache = /* @__PURE__ */ new Map();
-function statTreeV2(classId) {
-  let tree = cache.get(classId);
-  if (!tree) {
-    tree = build(classId);
-    cache.set(classId, tree);
-  }
-  return tree;
-}
-function statTreePointsV2(level) {
-  return Math.max(0, Math.min(100, Math.floor(level)) - 1);
-}
-function connected(tree, taken) {
-  const seen = /* @__PURE__ */ new Set(), pending = tree.nodes.filter((node) => node.root && taken.has(node.id)).map((node) => node.id);
-  while (pending.length) {
-    const id2 = pending.pop();
-    if (seen.has(id2)) continue;
-    seen.add(id2);
-    for (const next of tree.byId.get(id2).neighbors) if (taken.has(next) && !seen.has(next)) pending.push(next);
-  }
-  return seen.size === taken.size;
-}
-function statTreeTotalsV2(tree, taken) {
-  const totals = /* @__PURE__ */ new Map();
-  for (const id2 of taken) {
-    const node = tree.byId.get(id2);
-    if (node) for (const effect2 of node.effects) totals.set(effect2.stat, (totals.get(effect2.stat) ?? 0) + effect2.amount);
-  }
-  return [...totals].filter(([, amount]) => amount !== 0).map(([stat, amount]) => ({ stat, amount, label: statTreeLabelV2(stat), value: statTreeValueV2(stat, amount) })).sort((a, b) => a.label.localeCompare(b.label));
-}
-function statTreeSanitizeV2(tree, taken, level) {
-  const known3 = taken.filter((id2) => tree.byId.has(id2));
-  return known3.length <= statTreePointsV2(level) && connected(tree, new Set(known3)) ? known3 : [];
-}
-
-// ../apps/mobile/src/core/native-effect-worn-set-v2.ts
-function keystoneEffectGemCopiesV2(state) {
-  return soloHuntKeystoneEffectsV2(state).map((familyId) => ({ instanceId: "keystone:" + familyId, gemId: "gem:" + familyId + ":g" + KEYSTONE_EFFECT_GRADE_V2, rollPercent: 100 }));
-}
-var nativeEffectGemItemV2 = (id2) => typeof id2 === "string" && /^gem:effect2_/.test(id2);
-function validEffectId(id2) {
-  if (typeof id2 !== "string" || id2 === "RENEWAL_SIGIL") return false;
-  try {
-    const item = itemDef(id2);
-    return item.type === "gem" && (item.gemKind ?? (item.gemEffect ? "effect" : "stat")) === "effect";
-  } catch {
-    return false;
-  }
-}
-function familyInfo(id2) {
-  const m = /^gem:(effect2?_[a-z_]+):g([1-5])$/.exec(id2);
-  if (!m) return void 0;
-  const native = m[1].startsWith("effect2_"), family = native ? gemFamilyV2(m[1]) : mobileGemFamilyV1(m[1]);
-  const successor = native ? m[1] : V1_TO_V2_GEM_CONVERSION[m[1]];
-  if (!family || family.kind !== "effect" || !successor || gemFamilyV2(successor)?.kind !== "effect") throw Error("invalid_effect_gem_identity");
-  return { familyId: m[1], native, successor };
-}
-function validateNativeEffectWornCopiesV2(copies) {
-  const seen = /* @__PURE__ */ new Set(), families = /* @__PURE__ */ new Map(), successors = /* @__PURE__ */ new Map(), native = /* @__PURE__ */ new Set();
-  for (const copy of copies) {
-    const info = familyInfo(copy.gemId);
-    if (!info || !copy.instanceId || seen.has(copy.instanceId) || normalizeGemRollPercentV2(copy.rollPercent) === void 0) throw Error("invalid_effect_gem_copy");
-    seen.add(copy.instanceId);
-    families.set(info.familyId, (families.get(info.familyId) ?? 0) + 1);
-    successors.set(info.successor, (successors.get(info.successor) ?? 0) + 1);
-    if (info.native) native.add(info.successor);
-  }
-  if ([...families.values()].some((n) => n > 3)) throw Error("effect_gem_resonance_cap");
-  for (const key of native) if ((successors.get(key) ?? 0) > 3) throw Error("mixed_effect_successor_cap");
-  return { families, successors };
-}
-function projectWornEffectGemCopiesV2(state) {
-  const character = state.character;
-  if (!character) return [];
-  const copies = [];
-  for (const [slot, itemId] of Object.entries(character.equipment)) {
-    if (!itemId) continue;
-    const marker = character.equipmentInstanceIds?.[slot];
-    const exact2 = marker ? (state.account.craftedGearInstances ?? []).find((r) => r.id === marker && r.itemId === itemId) : void 0;
-    const raw2 = exact2?.enhancement ?? character.gearEnhancements?.[itemId];
-    const mirrors = Array.isArray(raw2?.gemIds) ? raw2.gemIds : [];
-    const nativeIds = [raw2?.statGemId, raw2?.effectGemId, ...mirrors].filter(nativeEffectGemItemV2);
-    if (nativeIds.length) {
-      const record3 = requireNativeStatSocketCopyV2(state, itemId);
-      const id3 = record3.enhancement.effectGemId, roll2 = record3.enhancement.effectGemRollPercent;
-      if (!nativeEffectGemItemV2(id3) || record3.enhancement.statGemId === id3 || nativeIds.some((g) => g !== id3) || roll2 === void 0 || normalizeGemRollPercentV2(roll2) === void 0 || !familyInfo(id3)) throw Error("invalid_native_effect_socket");
-      copies.push({ instanceId: record3.id, gemId: id3, rollPercent: roll2 });
-      continue;
-    }
-    const id2 = validEffectId(raw2?.effectGemId) ? raw2.effectGemId : mirrors.find(validEffectId);
-    if (!id2 || !familyInfo(id2)) continue;
-    const roll = raw2?.effectGemId === id2 ? normalizeGemRollPercentV2(raw2?.effectGemRollPercent) ?? 100 : 100;
-    copies.push({ instanceId: marker ?? "legacy-slot:" + slot, gemId: id2, rollPercent: roll });
-  }
-  if (copies.some((c) => nativeEffectGemItemV2(c.gemId))) validateNativeEffectWornCopiesV2(copies);
-  return [...copies, ...keystoneEffectGemCopiesV2(state)];
-}
+// ../apps/mobile/src/core/winter-hearth-bonus-windows.ts
+var ZERO = Object.freeze({
+  gatheringSpeedBps: 0,
+  skillXpBps: 0,
+  combatXpBps: 0
+});
 
 // ../apps/mobile/src/content/frostfall-christmas-sale.ts
 var FROSTFALL_CHRISTMAS_SALE_START_MS = Date.parse("2026-12-25T00:00:00Z");
@@ -49402,6 +48837,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     raw2 *= 1 + (target2.modifiers.some((m) => m.kind === "debuff" && m.expiresAt > now) ? sync(source, "damage_vs_debuffed_pct") : 0);
     raw2 *= source.definition.alchemyModifiers?.outgoing ?? 1;
     raw2 *= target2.definition.alchemyModifiers?.incoming ?? 1;
+    raw2 *= 1 - clamp3(target2.definition.permanentDamageReduction ?? 0, 0, 0.25);
     raw2 *= alchemyAbilityMultiplier(source.definition, abilityId);
     raw2 *= gearAbilityDamageMultiplier(source.definition, abilityId);
     raw2 *= gemOutgoingDamageMultiplierV1(source, target2, now, abilityId, eventType === "dot_tick");
@@ -51174,12 +50610,577 @@ function promotedEventCurrency(eventId, quantity, earnedAtMs) {
   return Math.floor(Math.max(0, quantity) * (1e4 + eventCurrencyPromotionBps(eventId, earnedAtMs)) / 1e4);
 }
 
-// ../apps/mobile/src/core/winter-hearth-bonus-windows.ts
-var ZERO = Object.freeze({
-  gatheringSpeedBps: 0,
-  skillXpBps: 0,
-  combatXpBps: 0
-});
+// ../apps/mobile/src/core/gem-progression-v1.ts
+init_progression();
+var GEM_COMBINE_COSTS_V1 = {
+  1: { to: 2, copies: 3, dust: 0, gold: 500, seconds: 5 * 60, level: 8, xp: 140 },
+  2: { to: 3, copies: 3, dust: 5, gold: 1500, seconds: 15 * 60, level: 20, xp: 420 },
+  3: { to: 4, copies: 3, dust: 15, gold: 5e3, seconds: 45 * 60, level: 40, xp: 1200, catalystId: "REGIONAL_CATALYST" },
+  4: { to: 5, copies: 3, dust: 40, gold: 15e3, seconds: 2 * 60 * 60, level: 60, xp: 3200, catalystId: "RADIANT_CATALYST" }
+};
+function canonicalGemMetaV1(itemId) {
+  let item;
+  try {
+    item = itemDef(itemId);
+  } catch {
+    return void 0;
+  }
+  if (item.type !== "gem" || !item.gemFamilyId || !item.gemGrade) return void 0;
+  const family = mobileGemFamilyV1(item.gemFamilyId);
+  if (!family) return void 0;
+  return { familyId: family.familyId, grade: item.gemGrade, kind: family.kind };
+}
+var forgeGemFamilies = [...MOBILE_GEM_FAMILIES_V1, ...GEM_FAMILIES_V2];
+function equippedCanonicalSocketsV1(state) {
+  if (!state.character) return [];
+  const instances = craftedGearInstances(state);
+  const markerCounts = /* @__PURE__ */ new Map();
+  const observe = (id2) => {
+    if (id2) markerCounts.set(id2, (markerCounts.get(id2) ?? 0) + 1);
+  };
+  const scan = (stacks) => {
+    for (const stack of stacks ?? []) if (stack.instanceId) observe(stack.instanceId);
+  };
+  const scanCharacter = (character, inventory, overflow) => {
+    for (const id2 of Object.values(character.equipmentInstanceIds ?? {})) observe(id2);
+    scan(character.equipmentPouch?.stacks);
+    scan(inventory.stacks);
+    scan(overflow.stacks);
+  };
+  if (Object.keys(state.character.equipmentInstanceIds ?? {}).length) {
+    scanCharacter(state.character, state.inventory, state.overflow);
+    for (const entry2 of state.otherCharacters ?? []) scanCharacter(entry2.character, entry2.inventory, entry2.overflow);
+    scan(state.bank.stacks);
+  }
+  return Object.entries(state.character.equipment).flatMap(([key, equipmentItemId]) => {
+    if (!equipmentItemId) return [];
+    const instanceId = state.character.equipmentInstanceIds?.[key];
+    const matching = instanceId ? instances.filter((copy) => copy.id === instanceId) : [];
+    const instance = matching.length === 1 && matching[0].itemId === equipmentItemId && markerCounts.get(instanceId) === 1 ? matching[0] : void 0;
+    const raw2 = instanceId ? instance?.enhancement : state.character.gearEnhancements?.[equipmentItemId];
+    const valid = (id2, kind) => {
+      if (!id2 || id2 === "RENEWAL_SIGIL") return void 0;
+      try {
+        const item = itemDef(id2);
+        return item.type === "gem" && (item.gemKind ?? (item.gemEffect ? "effect" : "stat")) === kind ? id2 : void 0;
+      } catch {
+        return void 0;
+      }
+    };
+    const ids2 = Array.isArray(raw2?.gemIds) ? raw2.gemIds : [];
+    const selectedStat = valid(raw2?.statGemId, "stat") ?? ids2.find((id2) => valid(id2, "stat"));
+    const selectedEffect = valid(raw2?.effectGemId, "effect") ?? ids2.find((id2) => valid(id2, "effect"));
+    const statGemId = canonicalGemMetaV1(selectedStat ?? "") ? selectedStat : void 0;
+    const effectGemId = canonicalGemMetaV1(selectedEffect ?? "") ? selectedEffect : void 0;
+    return [{ equipmentItemId, statGemId, effectGemId, statGemRollPercent: normalizeGemRollPercentV1(raw2?.statGemRollPercent), effectGemRollPercent: normalizeGemRollPercentV1(raw2?.effectGemRollPercent) }];
+  });
+}
+
+// ../apps/mobile/src/core/balance-projection.ts
+init_progression();
+
+// ../apps/mobile/src/core/processing.ts
+init_progression();
+
+// ../apps/mobile/src/core/winter-hearth-2026.ts
+var WINTER_HEARTH_2026_START_MS = Date.parse("2026-12-03T00:00:00.000Z");
+var WINTER_HEARTH_2026_END_MS = Date.parse("2026-12-27T00:00:00.000Z");
+var WINTER_HEARTH_WEEKLY_LIGHT_CRAFT_CAP = 250;
+var WINTER_HEARTH_LIGHTS_PER_BATCH = 5;
+var WEEK_MS = 7 * 864e5;
+var BATCH_CAP = WINTER_HEARTH_WEEKLY_LIGHT_CRAFT_CAP / WINTER_HEARTH_LIGHTS_PER_BATCH;
+
+// ../apps/mobile/src/core/processing.ts
+init_meal_buffs();
+
+// ../apps/mobile/src/core/world-navigation.ts
+var POST_CHAPTER_ONE_REGIONS = /* @__PURE__ */ new Set([...SUNSCAR_CHAPTER_IDS, ...FROSTMARCH_CHAPTER_IDS, "ASHLANDS"]);
+var RETAINED_VISIT_IDS = /* @__PURE__ */ new Set([...SUNSCAR_CHAPTER_IDS, ...FROSTMARCH_CHAPTER_IDS]);
+
+// ../apps/mobile/src/core/working-toward.ts
+var gatherDefs = [...GATHERING, ...HERB_NODES];
+
+// ../apps/mobile/src/core/crafted-gear-ownership.ts
+var empty = () => ({ linked: [], unlocatedInstanceIds: [], unmarkedPhysicalCopies: 0, problems: [], consistent: false });
+function auditCraftedGearOwnership(state) {
+  const audit = empty();
+  const definitions2 = craftedGearInstances(state), byId = /* @__PURE__ */ new Map();
+  for (const record3 of definitions2) {
+    if (byId.has(record3.id)) audit.problems.push(`Duplicate crafted record: ${record3.id}`);
+    else byId.set(record3.id, record3);
+  }
+  const observed = /* @__PURE__ */ new Map();
+  const trackedItemIds = new Set(definitions2.map((row) => row.itemId));
+  const gatheringToolById = /* @__PURE__ */ new Map();
+  for (const raw2 of state.account.craftedGatheringToolInstances ?? []) {
+    const record3 = validateGatheringToolRoll(raw2, raw2.itemId);
+    if (!record3 || !record3.id.startsWith("gtool:")) continue;
+    if (gatheringToolById.has(record3.id)) audit.problems.push(`Duplicate gathering tool record: ${record3.id}`);
+    else gatheringToolById.set(record3.id, record3);
+  }
+  const observedGatheringTools = /* @__PURE__ */ new Set();
+  const register = (instanceId, itemId, place, holderCharacterId, slot) => {
+    const record3 = byId.get(instanceId);
+    if (!record3) {
+      audit.problems.push(`Unrecognized crafted instance marker: ${instanceId}`);
+      return;
+    }
+    if (record3.itemId !== itemId) {
+      audit.problems.push(`Item definition mismatch for ${instanceId}`);
+      return;
+    }
+    if (observed.has(instanceId)) {
+      audit.problems.push(`Duplicate physical copy marker: ${instanceId}`);
+      return;
+    }
+    const location = { instanceId, itemId, place, holderCharacterId, slot };
+    observed.set(instanceId, location);
+    audit.linked.push(location);
+  };
+  const scanStacks = (stacks, place, holderCharacterId) => {
+    for (const stack of stacks ?? []) {
+      if (stack.instanceId === void 0) {
+        if (trackedItemIds.has(stack.itemId) && Number.isSafeInteger(stack.quantity) && stack.quantity > 0)
+          audit.unmarkedPhysicalCopies += stack.quantity;
+        continue;
+      }
+      if (typeof stack.instanceId !== "string" || !stack.instanceId.trim() || stack.quantity !== 1) {
+        audit.problems.push(`Invalid tagged equipment stack: ${String(stack.instanceId)}`);
+        continue;
+      }
+      const tool2 = place !== "equipment_pouch" && !byId.has(stack.instanceId) ? gatheringToolById.get(stack.instanceId) : void 0;
+      if (tool2) {
+        if (tool2.itemId !== stack.itemId) audit.problems.push(`Gathering tool item mismatch: ${stack.instanceId}`);
+        else if (observedGatheringTools.has(stack.instanceId)) audit.problems.push(`Duplicate gathering tool copy marker: ${stack.instanceId}`);
+        else observedGatheringTools.add(stack.instanceId);
+        continue;
+      }
+      register(stack.instanceId, stack.itemId, place, holderCharacterId);
+    }
+  };
+  const scanCharacter = (character, inventory, overflow) => {
+    if (!character) return;
+    scanStacks(inventory.stacks, "inventory", character.id);
+    scanStacks(equipmentPouchForCharacter(character).stacks, "equipment_pouch", character.id);
+    scanStacks(overflow.stacks, "overflow", character.id);
+    const registerToolSlot = (instanceId, itemId) => {
+      const record3 = gatheringToolById.get(instanceId);
+      if (!record3) {
+        audit.problems.push(`Unrecognized gathering tool copy: ${instanceId}`);
+        return;
+      }
+      if (record3.itemId !== itemId) {
+        audit.problems.push(`Gathering tool item mismatch: ${instanceId}`);
+        return;
+      }
+      if (observedGatheringTools.has(instanceId)) {
+        audit.problems.push(`Duplicate gathering tool copy marker: ${instanceId}`);
+        return;
+      }
+      observedGatheringTools.add(instanceId);
+    };
+    for (const skillId of ["mining", "woodcutting", "fishing"]) {
+      for (const [tier, id2] of Object.entries(character.equippedToolInstanceIdsByTier?.[skillId] ?? {})) {
+        const toolId = character.equippedToolIdsByTier?.[skillId]?.[Number(tier)];
+        registerToolSlot(id2, toolId);
+      }
+      for (const [tier, id2] of Object.entries(character.savedToolInstanceIdsByTier?.[skillId] ?? {})) {
+        const toolId = character.savedToolIdsByTier?.[skillId]?.[Number(tier)];
+        registerToolSlot(id2, toolId);
+      }
+    }
+    for (const [slot, itemId] of Object.entries(character.equipment)) {
+      if (itemId && trackedItemIds.has(itemId) && !character.equipmentInstanceIds?.[slot])
+        audit.unmarkedPhysicalCopies += 1;
+    }
+    for (const [slot, instanceId] of Object.entries(character.equipmentInstanceIds ?? {})) {
+      if (typeof instanceId !== "string" || !instanceId.trim()) {
+        audit.problems.push(`Invalid equipped copy marker: ${slot}`);
+        continue;
+      }
+      const itemId = character.equipment[slot];
+      if (!itemId) {
+        audit.problems.push(`Equipped copy marker lacks equipment: ${instanceId}`);
+        continue;
+      }
+      register(instanceId, itemId, "equipped", character.id, slot);
+    }
+  };
+  scanCharacter(state.character, state.inventory, state.overflow);
+  for (const entry2 of state.otherCharacters ?? []) scanCharacter(entry2.character, entry2.inventory, entry2.overflow);
+  scanStacks(state.bank.stacks, "bank");
+  audit.unlocatedInstanceIds = [...byId.keys()].filter((id2) => !observed.has(id2));
+  audit.consistent = audit.problems.length === 0 && audit.unlocatedInstanceIds.length === 0 && audit.unmarkedPhysicalCopies === 0;
+  return audit;
+}
+
+// ../apps/mobile/src/core/native-gem-stat-preview-v2.ts
+var max = { attack_pct: 0.42, max_hp_pct: 0.6, defense_pct: 0.3, ward_pp: 0.132, crit_rate_pp: 0.0672, crit_damage_pct: 0.42, accuracy_pp: 0.096, penetration_pp: 0.084, speed_pp: 0.18, ability_power_pct: 0.168 };
+function validateNativeGemStatPreviewV2(source) {
+  if (source === void 0) return {};
+  if (!source || typeof source !== "object" || Array.isArray(source)) throw Error("invalid_native_gem_stat_preview");
+  for (const [key, value] of Object.entries(source)) {
+    if (!Object.prototype.hasOwnProperty.call(max, key) || typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > max[key] + 1e-9)
+      throw Error("invalid_native_gem_stat_preview");
+  }
+  return source;
+}
+function addCappedNativeGemGainV2(baseline, gain, cap) {
+  if (gain === 0) return baseline;
+  if (![baseline, gain, cap].every(Number.isFinite) || gain < 0 || cap < 0) throw Error("invalid_native_gem_stat_gain");
+  if (baseline >= cap) return baseline;
+  return Math.min(cap, baseline + gain);
+}
+var statLanes = {
+  stat2_might: ["attack_pct"],
+  stat2_vitality: ["max_hp_pct"],
+  stat2_fortitude: ["defense_pct", "ward_pp"],
+  stat2_ferocity: ["crit_rate_pp", "crit_damage_pct"],
+  stat2_sharpness: ["accuracy_pp", "penetration_pp"],
+  stat2_swift: ["speed_pp"],
+  stat2_potent: ["ability_power_pct"]
+};
+function nativeStatGemItemV2(id2) {
+  return typeof id2 === "string" && /^gem:stat2_/.test(id2);
+}
+function nativeStatGemSourcesSharedV2(gemId, rollPercent) {
+  const match = /^gem:(stat2_[a-z_]+):g([1-5])$/.exec(gemId);
+  if (!match || normalizeGemRollPercentV2(rollPercent) === void 0) throw Error("invalid_native_stat_socket");
+  const lanes = statLanes[match[1]], rows3 = nativeGemStatDisplayV2(match[1], Number(match[2]));
+  if (!lanes || rows3.length !== lanes.length) throw Error("unknown_native_stat_socket");
+  return lanes.map((stat, i) => ({ stat, value: Math.round(rows3[i].value * rollPercent / 100 * 1e9) / 1e9 }));
+}
+function requireNativeStatSocketCopyV2(state, itemId) {
+  const character = state.character;
+  if (!character) throw Error("native_stat_requires_character");
+  const slots = Object.entries(character.equipment).filter(([, id2]) => id2 === itemId);
+  if (slots.length !== 1) throw Error("native_stat_requires_exact_copy");
+  const slot = slots[0][0], instanceId = character.equipmentInstanceIds?.[slot];
+  if (!instanceId) throw Error("native_stat_requires_exact_copy");
+  const records = (state.account.craftedGearInstances ?? []).filter((r) => r.id === instanceId && r.itemId === itemId);
+  const item = itemDef(itemId);
+  if (records.length !== 1 || !records[0].enhancement || item.type !== "gear" || item.slot !== slot || item.classRestriction && item.classRestriction !== character.classId) throw Error("native_stat_requires_exact_copy");
+  const audit = auditCraftedGearOwnership(state), matches = audit.linked.filter((r) => r.instanceId === instanceId);
+  if (audit.problems.length || matches.length !== 1 || matches[0].place !== "equipped" || matches[0].holderCharacterId !== character.id || matches[0].slot !== slot) throw Error("native_stat_copy_custody_conflict");
+  return records[0];
+}
+function projectWornNativeStatGemsV2(state) {
+  const totals = {}, character = state.character;
+  if (!character) return totals;
+  for (const [slot, itemId] of Object.entries(character.equipment)) {
+    if (!itemId) continue;
+    const marker = character.equipmentInstanceIds?.[slot];
+    const exact2 = marker ? (state.account.craftedGearInstances ?? []).find((r) => r.id === marker && r.itemId === itemId) : void 0;
+    const raw2 = exact2?.enhancement ?? character.gearEnhancements?.[itemId];
+    const candidates = [raw2?.statGemId, raw2?.effectGemId, ...raw2?.gemIds ?? []].filter(nativeStatGemItemV2);
+    if (!candidates.length) continue;
+    const record3 = requireNativeStatSocketCopyV2(state, itemId);
+    const named = record3.enhancement.statGemId, roll = record3.enhancement.statGemRollPercent;
+    if (!nativeStatGemItemV2(named) || record3.enhancement.effectGemId === named || candidates.some((id2) => id2 !== named) || roll === void 0) throw Error("invalid_native_stat_socket");
+    for (const row of nativeStatGemSourcesSharedV2(named, roll)) totals[row.stat] = Math.round(((totals[row.stat] ?? 0) + row.value) * 1e9) / 1e9;
+  }
+  return validateNativeGemStatPreviewV2(totals);
+}
+
+// ../apps/mobile/src/core/stat-display.ts
+var DISPLAY_STAT_MULTIPLIER = 10;
+function displayStat(value) {
+  if (!Number.isFinite(value)) return 0;
+  return Math.round(value * DISPLAY_STAT_MULTIPLIER);
+}
+
+// ../apps/mobile/src/core/stat-tree-concept-v2.ts
+var CONSTELLATION_POLICY_VERSION_V2 = "stat-constellation-v2-20261209";
+var KEYSTONE_EFFECT_GRADE_V2 = 3;
+var P = (name, theme, trade, effect2) => ({ name, theme, trade, effect: effect2 });
+var TREES = {
+  IRONWARDEN: { name: "Iron Bastion", paths: [
+    P("Fortification", ["defenseFlat", "maxHpFlat", "damageReductionBps", "shieldStrengthBps", "wardBps", "maxHpBps"], "hasteBps", "effect2_bulwark"),
+    P("Retaliation", ["retaliationBps", "defenseFlat", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "shieldStrengthBps", "effect2_retaliation"),
+    P("Shieldbreaker", ["attackFlat", "physicalDamageBps", "accuracyBps", "critChanceBps", "hasteBps", "damageReductionBps"], "defenseFlat", "effect2_execution")
+  ] },
+  BASTION: { name: "Citadel", paths: [
+    P("Bulwark", ["defenseFlat", "shieldStrengthBps", "damageReductionBps", "wardBps", "maxHpBps", "retaliationBps"], "hasteBps", "effect2_aegis"),
+    P("Vitality", ["maxHpFlat", "maxHpBps", "healingPowerFlat", "defenseFlat", "damageReductionBps", "healingPowerBps"], "attackFlat", "effect2_sustenance"),
+    P("Guardian", ["wardBps", "damageReductionBps", "maxHpFlat", "retaliationBps", "shieldStrengthBps", "arcaneResistanceBps"], "hasteBps", "effect2_guardians_gift")
+  ] },
+  DREADGUARD: { name: "Bloodbound Web", paths: [
+    P("Bloodguard", ["maxHpFlat", "healingPowerFlat", "defenseFlat", "maxHpBps", "damageReductionBps", "retaliationBps"], "wardBps", "effect2_last_stand"),
+    P("Dread", ["shadowDamageBps", "attackFlat", "accuracyBps", "critChanceBps", "hasteBps", "maxHpFlat"], "defenseFlat", "effect2_predator"),
+    P("Reprisal", ["retaliationBps", "damageReductionBps", "attackFlat", "defenseFlat", "shadowDamageBps", "maxHpBps"], "healingPowerFlat", "effect2_ruin")
+  ] },
+  WAYFINDER: { name: "Hunter's Web", paths: [
+    // Trades Defense, not Evasion: Evasion now reads as Speed, which this path grants.
+    P("Marksman", ["accuracyBps", "critChanceBps", "attackFlat", "physicalDamageBps", "hasteBps", "natureDamageBps"], "defenseFlat", "effect2_opportunist"),
+    P("Skirmisher", ["evasionBps", "hasteBps", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "physicalDamageBps", "effect2_cadence"),
+    P("Wild Arrow", ["natureDamageBps", "attackFlat", "hasteBps", "accuracyBps", "critChanceBps", "evasionBps"], "defenseFlat", "effect2_momentum")
+  ] },
+  RAVAGER: { name: "Warpath", paths: [
+    P("Crushing Force", ["attackFlat", "physicalDamageBps", "critChanceBps", "accuracyBps", "retaliationBps", "maxHpFlat"], "hasteBps", "effect2_execution"),
+    P("Fury", ["hasteBps", "attackFlat", "critChanceBps", "fireDamageBps", "evasionBps", "physicalDamageBps"], "defenseFlat", "effect2_momentum"),
+    P("Survivor", ["maxHpFlat", "defenseFlat", "damageReductionBps", "evasionBps", "healingPowerFlat", "maxHpBps"], "attackFlat", "effect2_last_stand")
+  ] },
+  HEXWEAVER: { name: "Runic Constellation", paths: [
+    P("Arcane Force", ["arcaneDamageBps", "attackFlat", "critChanceBps", "accuracyBps", "hasteBps", "shadowDamageBps"], "maxHpFlat", "effect2_ruin"),
+    P("Hexes", ["shadowDamageBps", "hasteBps", "accuracyBps", "attackFlat", "critChanceBps", "arcaneDamageBps"], "defenseFlat", "effect2_predator"),
+    P("Spellguard", ["wardBps", "maxHpFlat", "evasionBps", "arcaneResistanceBps", "damageReductionBps", "shieldStrengthBps"], "attackFlat", "effect2_aegis")
+  ] },
+  KNIFE_DANCER: { name: "Blade Spiral", paths: [
+    P("Precision", ["critChanceBps", "accuracyBps", "attackFlat", "physicalDamageBps", "hasteBps", "shadowDamageBps"], "maxHpFlat", "effect2_opportunist"),
+    P("Tempo", ["hasteBps", "attackFlat", "evasionBps", "critChanceBps", "accuracyBps", "damageReductionBps"], "defenseFlat", "effect2_cadence"),
+    P("Shadowstep", ["evasionBps", "shadowDamageBps", "maxHpFlat", "hasteBps", "critChanceBps", "damageReductionBps"], "accuracyBps", "effect2_predator")
+  ] },
+  DAWNKEEPER: { name: "Solar Halo", paths: [
+    P("Radiance", ["fireDamageBps", "attackFlat", "accuracyBps", "critChanceBps", "hasteBps", "healingPowerFlat"], "defenseFlat", "effect2_momentum"),
+    P("Renewal", ["healingPowerFlat", "healingPowerBps", "hasteBps", "maxHpFlat", "wardBps", "shieldStrengthBps"], "attackFlat", "effect2_mercy"),
+    P("Sunward", ["shieldStrengthBps", "wardBps", "defenseFlat", "maxHpFlat", "damageReductionBps", "healingPowerBps"], "hasteBps", "effect2_guardians_gift")
+  ] },
+  STONECALLER: { name: "Rooted Constellation", paths: [
+    P("Earthguard", ["defenseFlat", "shieldStrengthBps", "maxHpFlat", "damageReductionBps", "wardBps", "natureDamageBps"], "hasteBps", "effect2_bulwark"),
+    P("Restoration", ["healingPowerFlat", "healingPowerBps", "maxHpFlat", "hasteBps", "shieldStrengthBps", "wardBps"], "attackFlat", "effect2_benediction"),
+    P("Stormcraft", ["natureDamageBps", "attackFlat", "critChanceBps", "hasteBps", "accuracyBps", "damageReductionBps"], "defenseFlat", "effect2_ruin")
+  ] }
+};
+var STAT_LABELS = {
+  // Equipment 2.0 retired the Haste and Evasion names: both feed Speed, as the combat engine's
+  // own projection does (speed = hasteBps/10000 + evasionBps/10000). Two sources of one stat
+  // share a label here, the same way maxHpFlat and maxHpBps both read "Max HP".
+  attackFlat: "Attack",
+  defenseFlat: "Armor",
+  maxHpFlat: "Max HP",
+  healingPowerFlat: "Ability Power",
+  accuracyBps: "Accuracy",
+  evasionBps: "Speed",
+  hasteBps: "Speed",
+  critChanceBps: "Crit Rate",
+  damageReductionBps: "Damage Reduction",
+  retaliationBps: "Damage Retaliation",
+  wardBps: "Elemental Ward",
+  shieldStrengthBps: "Shield Strength",
+  maxHpBps: "Max HP",
+  healingPowerBps: "Ability Power",
+  physicalDamageBps: "Physical Damage",
+  fireDamageBps: "Fire Damage",
+  shadowDamageBps: "Shadow Damage",
+  arcaneDamageBps: "Arcane Damage",
+  natureDamageBps: "Nature Damage",
+  arcaneResistanceBps: "Arcane Resistance"
+};
+var MAJOR_NAMES = {
+  attackFlat: ["Honed Strikes", "Brutal Edge", "Killing Intent"],
+  defenseFlat: ["Iron Skin", "Steel Plating", "Stoneguard"],
+  maxHpFlat: ["Hardy Frame", "Deep Reserves", "Lifeblood"],
+  maxHpBps: ["Vigor", "Endurance", "Undying Frame"],
+  healingPowerFlat: ["Mending Touch", "Gentle Hands", "Warm Light"],
+  healingPowerBps: ["Wellspring", "Overflowing Grace", "Second Dawn"],
+  accuracyBps: ["Keen Eye", "True Aim", "Steady Hand"],
+  evasionBps: ["Light Feet", "Slip Away", "Blur"],
+  hasteBps: ["Quickening", "Flow", "Swift Hands"],
+  critChanceBps: ["Weak Spots", "Precise Cuts", "Lethal Focus"],
+  damageReductionBps: ["Unbroken", "Hold the Line", "Bastion Stance"],
+  retaliationBps: ["Thorns", "Answer in Kind", "Spiked Guard"],
+  wardBps: ["Runed Shell", "Warding Sigil", "Spell Mantle"],
+  shieldStrengthBps: ["Reinforced Shield", "Barrier Craft", "Layered Guard"],
+  physicalDamageBps: ["Bone Breaker", "Heavy Blows", "Rending"],
+  fireDamageBps: ["Kindled", "Searing Heat", "Sunfire"],
+  shadowDamageBps: ["Umbral Touch", "Night Edge", "Dread Shade"],
+  arcaneDamageBps: ["Spell Weave", "Arcane Surge", "Runic Power"],
+  natureDamageBps: ["Wild Growth", "Storm Call", "Thornroot"],
+  arcaneResistanceBps: ["Null Shell", "Spell Ward", "Anti-Magic"]
+};
+var SMALL = { attackFlat: 1, defenseFlat: 1, maxHpFlat: 5, healingPowerFlat: 1, accuracyBps: 50, evasionBps: 50, critChanceBps: 25, damageReductionBps: 50 };
+var smallAmount = (stat) => SMALL[stat] ?? 100;
+function statTreeLabelV2(stat) {
+  return STAT_LABELS[stat] ?? stat;
+}
+function statTreeValueV2(stat, amount) {
+  const sign = amount > 0 ? "+" : amount < 0 ? "\u2212" : "", size = Math.abs(amount);
+  return stat.endsWith("Bps") ? sign + String(Math.round(size) / 100) + "%" : sign + String(displayStat(size));
+}
+var BRANCHES = [
+  { from: 1, side: 1, fan: [22, 34, 43] },
+  { from: 2, side: -1, fan: [15, 25, 33] },
+  { from: 4, side: 1, fan: [9, 16, 22] },
+  { from: 5, side: -1, fan: [7, 13, 18] }
+];
+var BRIDGE = [{ angle: 41, radius: 6.9 }, { angle: 50, radius: 7 }, { angle: 60, radius: 7.1 }, { angle: 70, radius: 7 }, { angle: 80, radius: 6.9 }];
+var TRUNK = 6;
+var rad = (deg) => deg * Math.PI / 180;
+var round2 = (value) => Math.round(value * 1e3) / 1e3;
+function build(classId) {
+  const def = TREES[classId], nodes = [], used = /* @__PURE__ */ new Map();
+  const link = (a, b) => {
+    a.neighbors.push(b.id);
+    b.neighbors.push(a.id);
+  };
+  const majorName = (stat) => {
+    const n = used.get(stat) ?? 0;
+    used.set(stat, n + 1);
+    return MAJOR_NAMES[stat]?.[n % 3] ?? "Greater " + statTreeLabelV2(stat);
+  };
+  const place = (path, local, kind, effects, name, radius, angle, bridge = false, effect2) => {
+    const axis = -90 + path * 120;
+    const node = {
+      id: classId + ":" + path + ":" + local,
+      path,
+      kind,
+      stat: effects[0].stat,
+      amount: effects[0].amount,
+      effects,
+      name,
+      bridge,
+      ...effect2 ? { effect: effect2 } : {},
+      x: round2(radius * Math.sin(rad(angle))),
+      y: round2(radius * Math.cos(rad(angle))),
+      mapX: round2(radius * Math.cos(rad(axis + angle))),
+      mapY: round2(radius * Math.sin(rad(axis + angle))),
+      neighbors: [],
+      root: false
+    };
+    nodes.push(node);
+    return node;
+  };
+  const minor = (stat) => [{ stat, amount: smallAmount(stat) }];
+  const major = (stat, second) => [{ stat, amount: smallAmount(stat) * 3 }, { stat: second, amount: smallAmount(second) }];
+  const outerMajors = [];
+  def.paths.forEach((pathDef, path) => {
+    const theme = pathDef.theme, ends = [];
+    const trunk = [];
+    for (let step = 1; step <= TRUNK; step += 1) {
+      const stat = theme[(step - 1) % 2], node = place(path, "t" + step, "small", minor(stat), statTreeLabelV2(stat), step, 0);
+      if (step === 1) node.root = true;
+      else link(trunk[trunk.length - 1], node);
+      trunk.push(node);
+    }
+    link(trunk[TRUNK - 1], place(path, "k", "keystone", [
+      { stat: theme[0], amount: smallAmount(theme[0]) * 6 },
+      { stat: theme[1], amount: smallAmount(theme[1]) * 3 },
+      { stat: pathDef.trade, amount: -smallAmount(pathDef.trade) * 2 }
+    ], pathDef.name + " Keystone", TRUNK + 1.1, 0, false, pathDef.effect));
+    BRANCHES.forEach((branch, index) => {
+      const stat = theme[index], other = theme[index + 2], at = (step) => branch.side * branch.fan[step];
+      const a = place(path, "b" + index + "a", "small", minor(stat), statTreeLabelV2(stat), branch.from + 0.55, at(0));
+      const b = place(path, "b" + index + "b", "small", minor(other), statTreeLabelV2(other), branch.from + 1.1, at(1));
+      const c = place(path, "b" + index + "c", "small", minor(stat), statTreeLabelV2(stat), branch.from + 1.65, at(2));
+      const big = place(path, "b" + index + "n", "notable", major(stat, other), majorName(stat), branch.from + 2.3, at(2) * 1.04);
+      const fork = place(path, "b" + index + "f", "small", minor(other), statTreeLabelV2(other), branch.from + 1.45, at(2) + branch.side * (branch.from < 3 ? 14 : 9));
+      const side = place(path, "b" + index + "m", "notable", major(other, stat), majorName(other), branch.from + 2.05, at(2) + branch.side * (branch.from < 3 ? 19 : 12));
+      link(trunk[branch.from - 1], a);
+      link(a, b);
+      link(b, c);
+      link(c, big);
+      link(b, fork);
+      link(fork, side);
+      ends[index] = side;
+    });
+    outerMajors[path] = ends;
+  });
+  def.paths.forEach((pathDef, path) => {
+    const next = (path + 1) % 3, a = pathDef.theme[0], b = def.paths[next].theme[0];
+    const chain = BRIDGE.map((spot, i) => i === 2 ? place(path, "x" + i, "notable", [{ stat: a, amount: smallAmount(a) * 2 }, { stat: b, amount: smallAmount(b) * 2 }], pathDef.name + " & " + def.paths[next].name, spot.radius, spot.angle, true) : place(path, "x" + i, "small", minor(i < 2 ? a : b), statTreeLabelV2(i < 2 ? a : b), spot.radius, spot.angle, true));
+    link(outerMajors[path][2], chain[0]);
+    for (let i = 1; i < chain.length; i += 1) link(chain[i - 1], chain[i]);
+    link(chain[chain.length - 1], outerMajors[next][3]);
+  });
+  return { classId, name: def.name, paths: def.paths.map((p) => p.name), nodes, byId: new Map(nodes.map((node) => [node.id, node])) };
+}
+var cache = /* @__PURE__ */ new Map();
+function statTreeV2(classId) {
+  let tree = cache.get(classId);
+  if (!tree) {
+    tree = build(classId);
+    cache.set(classId, tree);
+  }
+  return tree;
+}
+function statTreePointsV2(level) {
+  return Math.max(0, Math.min(100, Math.floor(level)) - 1);
+}
+function connected(tree, taken) {
+  const seen = /* @__PURE__ */ new Set(), pending = tree.nodes.filter((node) => node.root && taken.has(node.id)).map((node) => node.id);
+  while (pending.length) {
+    const id2 = pending.pop();
+    if (seen.has(id2)) continue;
+    seen.add(id2);
+    for (const next of tree.byId.get(id2).neighbors) if (taken.has(next) && !seen.has(next)) pending.push(next);
+  }
+  return seen.size === taken.size;
+}
+function statTreeTotalsV2(tree, taken) {
+  const totals = /* @__PURE__ */ new Map();
+  for (const id2 of taken) {
+    const node = tree.byId.get(id2);
+    if (node) for (const effect2 of node.effects) totals.set(effect2.stat, (totals.get(effect2.stat) ?? 0) + effect2.amount);
+  }
+  return [...totals].filter(([, amount]) => amount !== 0).map(([stat, amount]) => ({ stat, amount, label: statTreeLabelV2(stat), value: statTreeValueV2(stat, amount) })).sort((a, b) => a.label.localeCompare(b.label));
+}
+function statTreeSanitizeV2(tree, taken, level) {
+  const known3 = taken.filter((id2) => tree.byId.has(id2));
+  return known3.length <= statTreePointsV2(level) && connected(tree, new Set(known3)) ? known3 : [];
+}
+
+// ../apps/mobile/src/core/native-effect-worn-set-v2.ts
+function keystoneEffectGemCopiesV2(state) {
+  return soloHuntKeystoneEffectsV2(state).map((familyId) => ({ instanceId: "keystone:" + familyId, gemId: "gem:" + familyId + ":g" + KEYSTONE_EFFECT_GRADE_V2, rollPercent: 100 }));
+}
+var nativeEffectGemItemV2 = (id2) => typeof id2 === "string" && /^gem:effect2_/.test(id2);
+function validEffectId(id2) {
+  if (typeof id2 !== "string" || id2 === "RENEWAL_SIGIL") return false;
+  try {
+    const item = itemDef(id2);
+    return item.type === "gem" && (item.gemKind ?? (item.gemEffect ? "effect" : "stat")) === "effect";
+  } catch {
+    return false;
+  }
+}
+function familyInfo(id2) {
+  const m = /^gem:(effect2?_[a-z_]+):g([1-5])$/.exec(id2);
+  if (!m) return void 0;
+  const native = m[1].startsWith("effect2_"), family = native ? gemFamilyV2(m[1]) : mobileGemFamilyV1(m[1]);
+  const successor = native ? m[1] : V1_TO_V2_GEM_CONVERSION[m[1]];
+  if (!family || family.kind !== "effect" || !successor || gemFamilyV2(successor)?.kind !== "effect") throw Error("invalid_effect_gem_identity");
+  return { familyId: m[1], native, successor };
+}
+function validateNativeEffectWornCopiesV2(copies) {
+  const seen = /* @__PURE__ */ new Set(), families = /* @__PURE__ */ new Map(), successors = /* @__PURE__ */ new Map(), native = /* @__PURE__ */ new Set();
+  for (const copy of copies) {
+    const info = familyInfo(copy.gemId);
+    if (!info || !copy.instanceId || seen.has(copy.instanceId) || normalizeGemRollPercentV2(copy.rollPercent) === void 0) throw Error("invalid_effect_gem_copy");
+    seen.add(copy.instanceId);
+    families.set(info.familyId, (families.get(info.familyId) ?? 0) + 1);
+    successors.set(info.successor, (successors.get(info.successor) ?? 0) + 1);
+    if (info.native) native.add(info.successor);
+  }
+  if ([...families.values()].some((n) => n > 3)) throw Error("effect_gem_resonance_cap");
+  for (const key of native) if ((successors.get(key) ?? 0) > 3) throw Error("mixed_effect_successor_cap");
+  return { families, successors };
+}
+function projectWornEffectGemCopiesV2(state) {
+  const character = state.character;
+  if (!character) return [];
+  const copies = [];
+  for (const [slot, itemId] of Object.entries(character.equipment)) {
+    if (!itemId) continue;
+    const marker = character.equipmentInstanceIds?.[slot];
+    const exact2 = marker ? (state.account.craftedGearInstances ?? []).find((r) => r.id === marker && r.itemId === itemId) : void 0;
+    const raw2 = exact2?.enhancement ?? character.gearEnhancements?.[itemId];
+    const mirrors = Array.isArray(raw2?.gemIds) ? raw2.gemIds : [];
+    const nativeIds = [raw2?.statGemId, raw2?.effectGemId, ...mirrors].filter(nativeEffectGemItemV2);
+    if (nativeIds.length) {
+      const record3 = requireNativeStatSocketCopyV2(state, itemId);
+      const id3 = record3.enhancement.effectGemId, roll2 = record3.enhancement.effectGemRollPercent;
+      if (!nativeEffectGemItemV2(id3) || record3.enhancement.statGemId === id3 || nativeIds.some((g) => g !== id3) || roll2 === void 0 || normalizeGemRollPercentV2(roll2) === void 0 || !familyInfo(id3)) throw Error("invalid_native_effect_socket");
+      copies.push({ instanceId: record3.id, gemId: id3, rollPercent: roll2 });
+      continue;
+    }
+    const id2 = validEffectId(raw2?.effectGemId) ? raw2.effectGemId : mirrors.find(validEffectId);
+    if (!id2 || !familyInfo(id2)) continue;
+    const roll = raw2?.effectGemId === id2 ? normalizeGemRollPercentV2(raw2?.effectGemRollPercent) ?? 100 : 100;
+    copies.push({ instanceId: marker ?? "legacy-slot:" + slot, gemId: id2, rollPercent: roll });
+  }
+  if (copies.some((c) => nativeEffectGemItemV2(c.gemId))) validateNativeEffectWornCopiesV2(copies);
+  return [...copies, ...keystoneEffectGemCopiesV2(state)];
+}
 
 // ../apps/mobile/src/content/class-skills.ts
 var skill = (id2, name, theme) => ({ id: id2, name, theme });
@@ -52138,16 +52139,19 @@ function effectiveStats(state, confirmedTree, compactProfile, nativeGemPreview) 
     attack = Math.max(0, attack * (1 + skillBonus.attack));
     defense = Math.max(0, defense * (1 + skillBonus.defense));
   }
-  const baseNominalSpeed = tree.nominalSpeed + (skillBonus?.speed ?? 0);
-  const treeSpeed = confirmedTree || skillBonus ? treeSpeedDeltaV2(setStats.haste + mastery.haste, baseNominalSpeed) : 0;
-  const nativeSpeed = native.speed_pp ? Math.max(0, treeSpeedDeltaV2(setStats.haste + mastery.haste, baseNominalSpeed + native.speed_pp) - treeSpeed) : 0;
+  const permanentSpeed = Math.max(0, permanent.combatSpeedMultiplier - 1);
+  const baseNominalSpeed = tree.nominalSpeed + (skillBonus?.speed ?? 0) + permanentSpeed;
+  const speedHeadroom = Math.max(0, 0.5 - 0.05 - setStats.haste - mastery.haste);
+  const uncappedTreeSpeed = confirmedTree || skillBonus || permanentSpeed > 0 ? treeSpeedDeltaV2(setStats.haste + mastery.haste, baseNominalSpeed) : 0;
+  const treeSpeed = Math.max(0, Math.min(speedHeadroom, uncappedTreeSpeed));
+  const nativeSpeed = native.speed_pp ? Math.max(0, Math.min(speedHeadroom - treeSpeed, treeSpeedDeltaV2(setStats.haste + mastery.haste, baseNominalSpeed + native.speed_pp) - uncappedTreeSpeed)) : 0;
   const abilityDamage = addCappedNativeGemGainV2(confirmedTree ? Math.max(0, Math.min(0.5, setStats.abilityDamage + tree.abilityPower)) : setStats.abilityDamage, native.ability_power_pct ?? 0, 0.5);
   const healingPower = addCappedNativeGemGainV2(confirmedTree ? Math.max(0, Math.min(0.5, setStats.healingPower + tree.abilityPower)) : setStats.healingPower, native.ability_power_pct ?? 0, 0.5);
   const role2 = CLASSES.find((def) => def.id === c.classId)?.role, baseCritChance = role2 === "Damage" ? 0.1 : 0.05, baseEvasion = role2 === "Damage" ? 0.07 : 0.04;
   const baselineCritChance = confirmedTree || skillBonus ? Math.max(0, Math.min(0.75, baseCritChance + setStats.critRate + tree.critChance + (skillBonus?.critChance ?? 0))) : Math.min(0.75, baseCritChance + setStats.critRate);
   const baselineCritMultiplier = confirmedTree || skillBonus ? Math.max(1, Math.min(3, 1.5 + setStats.critDamage + tree.critDamage + (skillBonus?.critMultiplier ?? 0))) : 1.5 + setStats.critDamage;
   const baselineAccuracy = confirmedTree || skillBonus ? Math.max(0, Math.min(0.99, 0.84 + setStats.accuracy + mastery.accuracy + tree.accuracy + (skillBonus?.accuracy ?? 0))) : Math.min(0.99, 0.84 + setStats.accuracy + mastery.accuracy);
-  const baselineEvasion = confirmedTree || skillBonus ? Math.max(0, Math.min(0.5, baseEvasion + setStats.evasion + mastery.evasion + treeSpeed * 0.25)) : Math.min(0.5, baseEvasion + setStats.evasion + mastery.evasion);
+  const baselineEvasion = confirmedTree || skillBonus || permanentSpeed > 0 ? Math.max(0, Math.min(0.5, baseEvasion + setStats.evasion + mastery.evasion + treeSpeed * 0.25)) : Math.min(0.5, baseEvasion + setStats.evasion + mastery.evasion);
   const baselineWard = confirmedTree ? Math.max(0, Math.min(1, 1 - (1 - setStats.ward) * (1 - mastery.ward) + tree.ward)) : 1 - (1 - setStats.ward) * (1 - mastery.ward);
   const baselinePenetration = confirmedTree ? Math.max(0, Math.min(1, setStats.penetration + mastery.penetration + tree.penetration)) : setStats.penetration + mastery.penetration;
   const basePower = Math.round(classScaledPower(c.classId, attack, defense, hp) + legacyCharacterLevelFromXp(c.xp) * 2.5);
@@ -52162,7 +52166,7 @@ function effectiveStats(state, confirmedTree, compactProfile, nativeGemPreview) 
     critMultiplier: addCappedNativeGemGainV2(baselineCritMultiplier, native.crit_damage_pct ? Math.max(0, baselineCritMultiplier) * native.crit_damage_pct : 0, 3),
     accuracy: addCappedNativeGemGainV2(baselineAccuracy, native.accuracy_pp ?? 0, 0.99),
     evasion: addCappedNativeGemGainV2(baselineEvasion, nativeSpeed * 0.25, 0.5),
-    haste: 0.05 + setStats.haste + mastery.haste + treeSpeed + nativeSpeed,
+    haste: Math.max(0, Math.min(0.5, 0.05 + setStats.haste + mastery.haste + treeSpeed + nativeSpeed)),
     armor: native.defense_pct ? (1 + setStats.armor) * (1 + native.defense_pct) - 1 : setStats.armor,
     // Stack equipment and class wards multiplicatively.
     ward: addCappedNativeGemGainV2(baselineWard, native.ward_pp ?? 0, 1),
@@ -54436,6 +54440,7 @@ function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selec
   const treeEffects = confirmedTree && Object.values(confirmedTree).some((value) => value !== 0) ? confirmedTree : void 0;
   const kit = launchPlayer(definition.name, 25), reference = referenceStats(character.classId), actual = effectiveStats(state, treeEffects), combatScalingLevel = legacyCharacterLevelFromXp(character.xp), levelScale = combatScalingLevel / 25;
   const bonus = activeEquipmentBuildStats(state), tree = projectConfirmedTreeEffectsV2(confirmedTree);
+  const permanentDamageReduction = Math.max(0, 1 - characterPermanentMultipliers(state).incomingDamageMultiplier);
   const abilityDelta = treeEffects ? actual.abilityDamage - effectiveStats(state).abilityDamage : 0;
   const healingDelta = treeEffects ? actual.healingPower - effectiveStats(state).healingPower : 0;
   const legacyAbilityDamagePct = treeEffects ? Math.max(0, Math.min(0.5, bonus.abilityDamage + abilityDelta)) : Math.min(0.5, bonus.abilityDamage);
@@ -54494,7 +54499,8 @@ function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selec
       accuracy: kit.stats.accuracy * actual.accuracy / reference.accuracy * levelScale,
       evasion: kit.stats.evasion * actual.evasion / reference.evasion * levelScale,
       critChance: kit.stats.critChance + (actual.critChance - reference.critChance),
-      haste: kit.stats.haste + (actual.haste - reference.haste),
+      haste: Math.min(0.5, kit.stats.haste + (actual.haste - reference.haste)),
+      ...permanentDamageReduction > 0 ? { permanentDamageReduction } : {},
       // Equipment Ability Damage (class-skill damage only); omitted at 0 so unchanged loadouts keep their hash.
       ...abilityDamagePct > 0 ? { abilityDamagePct } : {},
       ...actual.critMultiplier !== reference.critMultiplier ? { critMultiplier: kit.stats.critMultiplier + (actual.critMultiplier - reference.critMultiplier) } : {},
@@ -54542,7 +54548,7 @@ function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selec
     evasion: actor.stats.evasion,
     critChance: actor.stats.critChance,
     critMultiplier: actor.stats.critMultiplier,
-    haste: actor.stats.haste,
+    haste: Math.min(0.5, actor.stats.haste),
     combatV2: structuredClone(actor.combatV2)
   } };
 }
@@ -55872,6 +55878,7 @@ function applyCharacterCompanionAssist(owner, progress) {
 function combatantFromVerifiedSnapshot(s2, abilities) {
   if (!Number.isInteger(s2.level) || s2.level < 1 || s2.level > 100) throw new Error("invalid_snapshot_level");
   if ([s2.maxHp, s2.attackPower, s2.healingPower, s2.defense, s2.accuracy, s2.evasion, s2.critChance, s2.haste, s2.critMultiplier ?? COMBAT_LIMITS.defaultCritMultiplier].some((value) => !Number.isFinite(value)) || s2.maxHp <= 0 || [s2.attackPower, s2.healingPower, s2.defense, s2.accuracy, s2.evasion].some((value) => value < 0)) throw new Error("invalid_snapshot_stats");
+  if (s2.permanentDamageReduction !== void 0 && (!Number.isFinite(s2.permanentDamageReduction) || s2.permanentDamageReduction < 0 || s2.permanentDamageReduction > 0.25)) throw new Error("invalid_snapshot_permanent_mitigation");
   const gearAbilityDamage = Math.max(0, Math.min(0.5, Number.isFinite(s2.abilityDamagePct) ? s2.abilityDamagePct : 0));
   return applyCharacterCompanionAssist(withLaunchSkillShare({
     id: s2.characterId,
@@ -55887,7 +55894,8 @@ function combatantFromVerifiedSnapshot(s2, abilities) {
     tags: [...s2.bodyPresentation ? [`body:${s2.bodyPresentation}`] : [], ...s2.combatV2 ? ["combat-v2"] : []],
     effectGems: s2.effectGems,
     ...s2.combatV2 ? { combatV2: structuredClone(s2.combatV2) } : {},
-    ...gearAbilityDamage > 0 ? { gearAbilityDamage } : {}
+    ...gearAbilityDamage > 0 ? { gearAbilityDamage } : {},
+    ...s2.permanentDamageReduction ? { permanentDamageReduction: s2.permanentDamageReduction } : {}
   }), s2.combatCompanion);
 }
 

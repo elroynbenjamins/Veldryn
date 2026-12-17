@@ -18,6 +18,7 @@ import {itemDef} from '../content/items';
 import {GEAR_RARITIES} from '../core/item-rarity';
 import {craftedGearStackRarity} from '../core/crafted-gear-instances';
 import {EQUIPMENT_SLOT_ORDER,EQUIPMENT_SLOT_LABELS} from '../core/equipment-screen';
+import {treeReceiptRawEffectsV2} from '../core/stat-tree-display-v2';
 import {effectiveStats} from '../core/game';
 import {displayStat,displayPercent,displayAbilityPowerV2} from '../core/stat-display';
 import {combatPowerRating} from '../core/combat-power';
@@ -173,7 +174,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
  const confirmedTree=useMemo(()=>{
   if(!treeEffects.length)return undefined;
   try{
-   const record=Object.fromEntries(treeEffects.map(e=>[e.stat,e.value]));
+   const record=treeReceiptRawEffectsV2(treeEffects);
    effectiveStats(previewState,record);
    return record as Readonly<Record<string,number>>;
   }catch{return undefined;}

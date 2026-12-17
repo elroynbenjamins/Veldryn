@@ -147,6 +147,32 @@ for(const [cls,node] of [['BASTION','2:b2m'],['DAWNKEEPER','2:b2m']] as const){
  assert.throws(()=>verifyTalentNativeGemEquipment(token,gear),/mixed_gem_build_identity/);
  gear.delete(first.actorId);assert.throws(()=>verifyTalentNativeGemEquipment(token,gear),/mixed_gem_scope/);
 }
+{
+ // The protection sidecar is independently fed by verified gem runtime in
+ // the shared engine. These fixtures isolate capacity and native HP phase math.
+ const {input,allocations}=party([['a','BASTION','2:b2m'],['b','BASTION','2:b2m'],['c','DAWNKEEPER','2:b2m'],['target','IRONWARDEN','0:b0n']]);
+ const pair={gem:{} as PrivateDamageGemAuthorityV2,enemy:{} as EnemyV2EngineAuthority,equipment:{} as EquipmentV2TraitEngineAuthority};
+ const token=issueTalentNativeGemReviewAuthority(input,allocations,pair),rt=authorizeTalentMitigationReview(input,token)!;
+ const players=input.players.map(actor),enemy=actor(input.enemies[0]),events:CombatEvent[]=[];
+ rt.bindActors([...players,enemy]);
+ const target=players[3];target.hp=1600;
+ let occupied=50;
+ rt.bindGemProtection((_now,recipient)=>recipient===target?occupied:0);
+ assert.throws(()=>rt.bindGemProtection(()=>0),/mixed_gem_protection_scope/);
+ rt.begin(0,enemy,'BASIC',events);target.hp=1400;rt.after(0,enemy,target,'BASIC',200,events);rt.finish(enemy,'BASIC');
+ close(rt.availableShield(0,target),525);
+ occupied=150;rt.reconcileBarrierCapacity(1,target,events);
+ close(rt.availableShield(1,target),450);assert.equal(events.filter(e=>e.detail?.startsWith('private_qa_mastery:barrier:budget_limited:')).reduce((n,e)=>n+(e.amount??0),0),75);
+ occupied=700;rt.reconcileBarrierCapacity(2,target,events);close(rt.availableShield(2,target),0);
+ assert.ok(!events.some(e=>e.detail?.startsWith('private_qa_mastery:barrier:absorbed:')));
+ occupied=0;rt.begin(100,enemy,'BASIC',events);
+ rt.nativeAbsorbed(100,enemy,target,'BASIC',0,0,true,events,{amount:60,depleted:false});
+ close(rt.before(100,enemy,target,'BASIC'),0);rt.finish(enemy,'BASIC');
+ rt.begin(200,enemy,'BASIC',events);close(rt.before(200,enemy,target,'BASIC'),.04);rt.finish(enemy,'BASIC');
+ // Bonus-only absorption neither primes the next window nor mints a resource.
+ rt.begin(4000,enemy,'BASIC',events);rt.nativeAbsorbed(4000,enemy,target,'BASIC',0,0,true,events,{amount:0,depleted:false});
+ close(rt.before(4000,enemy,target,'BASIC'),0);rt.finish(enemy,'BASIC');
+}
 assert.equal(MAJOR_TALENT_DRAFTS.filter(r=>supportsTalentPartyReview(r.trigger,r.action)).length,81);
 for(const row of MAJOR_TALENT_DRAFTS){
  const {input,allocations}=party([['owner',row.classId,majorTalentNodeId(row).split(':').slice(1).join(':')],['ally','RAVAGER']]);

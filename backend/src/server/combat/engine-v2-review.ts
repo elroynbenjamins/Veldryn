@@ -130,12 +130,13 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     dungeonRewardAuthority!==undefined||eq2PrivateHitAuthority!==undefined||input.initialPlayerState!==undefined||
     input.players.some(p=>p.effectGems?.length||p.alchemyModifiers)))
     throw Error('private_damage_gem_review_engine_scope');
-  const privateDamageGem=authorizePrivateDamageGemReviewV2(input,privateDamageGemAuthority,equipmentSources,mixedTalentGem);
+  const mixedTalentEffects=mixedTalentGem&&talentMitigation?.hasTalentEffects===true;
+  const privateDamageGem=authorizePrivateDamageGemReviewV2(input,privateDamageGemAuthority,equipmentSources,mixedTalentEffects);
   if(mixedTalentGem){
     if(!privateDamageGemAuthority||!privateDamageGem||!talentMitigationAuthority)throw Error('talent_mitigation_review_mixed_gem_scope');
     assertNativeTalentGemScopeV2(input,privateDamageGemAuthority);
     verifyTalentNativeGemEquipment(talentMitigationAuthority,equipmentSources);
-    talentMitigation?.bindGemProtection((now,target)=>privateDamageGem.masterySecondaryShieldHp(now,target));
+    if(mixedTalentEffects)talentMitigation?.bindGemProtection((now,target)=>privateDamageGem.masterySecondaryShieldHp(now,target));
   }
   const mixedSpeed=(talent:number,gem:number)=>mixedTalentGem&&talent>0?reconcileGemTalentPositiveDraft('stacking_speed',[{sourceId:'resolved_talent',amount:talent}],gem).talentFraction:talent;
   const actionRng=rngReviewPolicy!==undefined?new ActionStreamRngReview(input.seed,rngReviewPolicy):undefined;
@@ -538,9 +539,9 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     }
     raw=guardHit(now,source,target,abilityId,raw);
     const absorbed=bypassShield?0:Math.min(target.shield,raw);
-    const ownedBefore=mixedTalentGem?(privateDamageGem?.masteryOwnedShieldHp(now,target)??0):0;
+    const ownedBefore=mixedTalentEffects?(privateDamageGem?.masteryOwnedShieldHp(now,target)??0):0;
     const privateAbsorbed=privateDamageGem?.absorbOwned(now,target,absorbed)??0;
-    const ownedNative=mixedTalentGem?privateDamageGem?.takeMasteryOwnedNativeAbsorption():undefined;
+    const ownedNative=mixedTalentEffects?privateDamageGem?.takeMasteryOwnedNativeAbsorption():undefined;
     const shieldBefore=target.shield;
     target.shield-=absorbed;
     if(protectionTrace&&absorbed>0)protectionTrace.push({kind:'absorb',atMs:now,sourceId:source.definition.id,
@@ -569,8 +570,8 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     const settleIncomingTalents=()=>{
       if(talentMitigation&&nativeTalentHit)talentMitigation.after(now,source,target,abilityId,originalTalentLoss,events);
       if(absorbed>0)talentMitigation?.nativeAbsorbed(now,source,target,abilityId,
-        mixedTalentGem?Math.max(0,absorbed-privateAbsorbed):absorbed,
-        mixedTalentGem?Math.max(0,shieldBefore-ownedBefore):shieldBefore,nativeTalentHit,events,ownedNative);
+        mixedTalentEffects?Math.max(0,absorbed-privateAbsorbed-(ownedNative?.untimed??0)):absorbed,
+        mixedTalentEffects?Math.max(0,shieldBefore-ownedBefore):shieldBefore,nativeTalentHit,events,ownedNative);
     };
     if(!mixedTalentGem)settleIncomingTalents();
     const privateActualHpDamage=privateDamageGem?Math.max(0,privateHpBefore-target.hp):0;
@@ -890,15 +891,15 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
           1+clamp(source.definition.combatV2.equipmentEffects?.forgeHealingPowerPct??0,0,1):1):
         1+clamp(source.definition.combatV2?.equipmentEffects?.shieldStrengthPct??0,0,1)):1)*
       (1+sync(source,'shield_strength_pct'))*(privateDamageGem?.supportMultiplier(now,source,target,abilityId,'shield')??1));
-      const gemOwnedBefore=mixedTalentGem?(privateDamageGem?.masteryOwnedShieldHp(now,target)??0):0;
+      const gemOwnedBefore=mixedTalentEffects?(privateDamageGem?.masteryOwnedShieldHp(now,target)??0):0;
       const privateAegis=privateDamageGem?.aegisBarrier(now,source,target,abilityId,requested,effect);
       const amt=privateAegis?.amount??(enemyV2Effects&&target.definition.team==='enemies'
         ?enemyV2AllowedShieldAmount(target.definition.stats.maxHp,target.shield,requested):requested);
       const shieldGrantBefore=target.shield;
       target.shield+=amt;
-      if(!mixedTalentGem||!privateAegis?.owned)talentMitigation?.nativeGrant(source,target,abilityId,
-        mixedTalentGem&&privateAegis?Math.min(requested,amt):amt,
-        mixedTalentGem?Math.max(0,shieldGrantBefore-gemOwnedBefore):shieldGrantBefore);
+      if(!mixedTalentEffects||!privateAegis?.owned)talentMitigation?.nativeGrant(source,target,abilityId,
+        mixedTalentEffects&&privateAegis?Math.min(requested,amt):amt,
+        mixedTalentEffects?Math.max(0,shieldGrantBefore-gemOwnedBefore):shieldGrantBefore);
       if(protectionTrace&&amt>0)protectionTrace.push({kind:'grant',atMs:now,ownerId:source.definition.id,targetId:target.definition.id,amount:amt,before:shieldGrantBefore,after:target.shield});
       if(privateAegis&&privateAegis.amount>0)events.push({atMs:now,type:'gem_state',actorId:source.definition.id,targetId:target.definition.id,abilityId,
         amount:privateAegis.amount,detail:privateAegis.owned?'private_qa_lifecycle_aegis_grant':'private_qa_lifecycle_aegis_magnitude_only'});
@@ -1160,7 +1161,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     }
 
     // Read-only, time-aware private talent protection; ordinary callers retain the default native shield projection.
-    const shieldRead=talentMitigation?(actor:CombatantState,through=now)=>Math.max(0,actor.shield-(mixedTalentGem?Math.max(0,(privateDamageGem?.masteryOwnedShieldHp(now,actor)??0)-(privateDamageGem?.masteryOwnedShieldHp(now,actor,through)??0)):0))+talentMitigation.availableShield(now,actor,through):undefined;
+    const shieldRead=talentMitigation?.hasTalentEffects?(actor:CombatantState,through=now)=>Math.max(0,actor.shield-(mixedTalentEffects?Math.max(0,(privateDamageGem?.masteryOwnedShieldHp(now,actor)??0)-(privateDamageGem?.masteryOwnedShieldHp(now,actor,through)??0)):0))+talentMitigation.availableShield(now,actor,through):undefined;
     for(const actor of all){ if(!actor.alive)continue; const allies=actor.definition.team==='players'?players:enemies, foes=actor.definition.team==='players'?enemies:players;
       if(actor.casting && actor.casting.completesAt<=now){ const ab=actor.definition.abilities.find(a=>a.id===actor.casting!.abilityId); const target=all.find(x=>x.definition.id===actor.casting!.targetId); actor.casting=undefined; const emergencyReplacement=tacticalAi&&ab&&!target?.alive&&emergencySupportRankV2(ab,actor,allies,foes,shieldRead)>0
         ?supportTargetsV2(ab.target,actor,allies,foes,rng,`${now}:${ab.id}:emergency_retarget`,ab,undefined,shieldRead)[0]:undefined;

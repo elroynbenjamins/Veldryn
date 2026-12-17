@@ -145,6 +145,7 @@ export function authorizeTalentMitigationReview(input:CombatInput,authority:Tale
  function reconcileBarrierCapacity(now:number,target:CombatantState,events:CombatEvent[]){
   if(gemSecondaryHp&&hero(target)){barriers.limitCapacity(now,target.definition.id,secondaryCapacity(now,target));flushBarriers(events);}
  }
+ const hasTalentEffects=[...roster.values()].some(({snapshot})=>snapshot.talents.length>0);
  const hasShieldTalents=[...roster.values()].some(({snapshot})=>snapshot.talents.some(t=>t.trigger==='shield_absorb'||t.trigger==='shield_depleted'||t.action==='self_shield_max_hp'||t.action==='ally_shield_max_hp'||t.action==='overheal_to_shield'));
  function flushBarriers(events:CombatEvent[]){
   for(const e of barrierEvents.splice(0))events.push({atMs:e.atMs,type:e.kind==='granted'?'shield':'passive_trigger',actorId:e.ownerId,targetId:e.targetId,abilityId:e.sourceId,amount:e.amount,expiresAtMs:e.expiresAt,detail:'private_qa_mastery:barrier:'+e.kind+':'+e.remaining});
@@ -303,6 +304,7 @@ export function authorizeTalentMitigationReview(input:CombatInput,authority:Tale
   nativeBarriers.push({remaining:amount,native:eligible});
  }
  function nativeAbsorbed(now:number,source:CombatantState,target:CombatantState,id:string,amount:number,poolBefore:number,originalDirect:boolean,events:CombatEvent[],ownedNative?:OwnedNativeAbsorptionReview){
+  if(ownedNative!==undefined&&!gemSecondaryHp)return fail('mixed_gem_protection_scope');
   const owned=ownedNative?.amount??0;
   if(!hero(target)||!Number.isFinite(amount)||amount<0||!Number.isFinite(owned)||owned<0||amount+owned<=0)return;
   const nativeBarriers=nativePools.get(target.definition.id)??[];nativePools.set(target.definition.id,nativeBarriers);
@@ -328,5 +330,5 @@ export function authorizeTalentMitigationReview(input:CombatInput,authority:Tale
   barriers.expire(now,id=>{const p=bound.get(id);return !!p&&p.alive&&p.hp>0;});flushBarriers(events);
  }
  function availableShield(now:number,actor:CombatantState,through=now){return hero(actor)&&actor.alive&&actor.hp>0?barriers.available(actor.definition.id,now,through):0;}
- return {bindActors,bindGemProtection,reconcileBarrierCapacity,begin,finish,spend,penetration,hit,before,after,speed,debuff,healReceived,healed,registerPeriodic,periodicHit,nativeGrant,nativeAbsorbed,absorbTalent,tick,availableShield,hasShieldTalents,coverage:()=>[...roster.values()].flatMap(r=>r.runtime.coverageSnapshot())};
+ return {bindActors,bindGemProtection,reconcileBarrierCapacity,begin,finish,spend,penetration,hit,before,after,speed,debuff,healReceived,healed,registerPeriodic,periodicHit,nativeGrant,nativeAbsorbed,absorbTalent,tick,availableShield,hasShieldTalents,hasTalentEffects,coverage:()=>[...roster.values()].flatMap(r=>r.runtime.coverageSnapshot())};
 }

@@ -123,7 +123,7 @@ export function combinePrivateGemWearersQA(input:CombatInput,authorities:readonl
  tokens.set(token,{inputDigest,rows});return token;
 }
 type SharedGemLifecycleQA={barriers:readonly GemBarrierSegmentReviewV2[];renewals:readonly RenewalReviewApplicationV2[];sequence:number;
- masteryProvenance?:ReturnType<typeof createGemMasteryProvenanceReview>;lastOwnedNative:OwnedNativeAbsorptionReview};
+ masteryProvenance?:ReturnType<typeof createGemMasteryProvenanceReview>;lastOwnedNative:OwnedNativeAbsorptionReview;lastUntimedAbsorbed:number};
 type WearerGemRuntimeQA=ReturnType<typeof createWearerGemRuntimeQA>;
 export function authorizePrivateDamageGemReviewV2(input:CombatInput,
  authority:PrivateDamageGemAuthorityV2|undefined,gear:ReadonlyMap<string,VerifiedV2EquipmentEffectSource>,masteryReview=false):WearerGemRuntimeQA|undefined{
@@ -140,7 +140,7 @@ export function authorizePrivateDamageGemReviewV2(input:CombatInput,
  // Each wearer owns stacks and charges; all wearers share one barrier and
  // renewal ledger. Absorb/expire/tick exactly once per engine event.
  const shared:SharedGemLifecycleQA={barriers:[],renewals:[],sequence:0,
-  masteryProvenance:masteryReview?createGemMasteryProvenanceReview():undefined,lastOwnedNative:{amount:0,depleted:false}};
+  masteryProvenance:masteryReview?createGemMasteryProvenanceReview():undefined,lastOwnedNative:{amount:0,depleted:false},lastUntimedAbsorbed:0};
  const runtimes=new Map(scope.rows.map(row=>[row.actorId,createWearerGemRuntimeQA(row,shared)]));
  const first=runtimes.values().next().value as WearerGemRuntimeQA;
  if(runtimes.size===1)return first;
@@ -258,7 +258,7 @@ function createWearerGemRuntimeQA(row:Row,shared:SharedGemLifecycleQA){
    masteryProvenance?.grantUntimed(target.definition.id,'sustenance',amount);
   },
   takeMasteryOwnedNativeAbsorption(){
-   const out=shared.lastOwnedNative;shared.lastOwnedNative={amount:0,depleted:false};return out;
+   const out={...shared.lastOwnedNative,untimed:shared.lastUntimedAbsorbed};shared.lastOwnedNative={amount:0,depleted:false};shared.lastUntimedAbsorbed=0;return out;
   },
   onDefensiveAction(now:number,actor:CombatantState,abilityId:string){
    const g=groups.get('effect_bulwark');
@@ -344,12 +344,12 @@ function createWearerGemRuntimeQA(row:Row,shared:SharedGemLifecycleQA){
    return {mercy,renewal};
   },
   absorbOwned(now:number,target:CombatantState,totalAbsorbed:number){
-   shared.lastOwnedNative={amount:0,depleted:false};
+   shared.lastOwnedNative={amount:0,depleted:false};shared.lastUntimedAbsorbed=0;
    if(totalAbsorbed<=0||(!shared.barriers.length&&!masteryProvenance))return 0;
    const external=externalBarrier(target),id=target.definition.id;
-   const untimedAbsorbed=masteryProvenance?.absorbUntimed(id,external,totalAbsorbed)??0;
+   shared.lastUntimedAbsorbed=masteryProvenance?.absorbUntimed(id,external,totalAbsorbed)??0;
    const residual=Math.max(0,totalAbsorbed-external);
-   if(residual===0)return untimedAbsorbed;
+   if(residual===0)return 0;
    const next=reviewGemBarrierAbsorptionV2(shared.barriers,id,now,residual);
    if(masteryProvenance){
     let amount=0,depleted=false;
@@ -362,7 +362,9 @@ function createWearerGemRuntimeQA(row:Row,shared:SharedGemLifecycleQA){
     }
     shared.lastOwnedNative={amount,depleted};
    }
-   shared.barriers=next.rows;return next.absorbed+untimedAbsorbed;
+   // The original return value is timed gem-owned absorption only. Keep
+   // reflection semantics unchanged; the sidecar separately reports untimed bonus.
+   shared.barriers=next.rows;return next.absorbed;
   },
   tickLifecycle(now:number){
    const expired=reviewGemBarrierExpiryV2(shared.barriers,now),due=reviewRenewalTicksV2(shared.renewals,now);

@@ -12,7 +12,7 @@ import {statTreeV2,statTreeRouteV2,CONSTELLATION_POLICY_VERSION_V2} from '../sta
 import type {TalentAllocationDraft} from '../stat-tree-talent-authority-draft';
 import {issueTalentPartyReviewAuthority,issueTalentNativeGemReviewAuthority} from '../stat-tree-talent-mitigation-review';
 import {issueNativeEffectGemAuthorityV2,assertNativeTalentGemScopeV2} from '../effect-gem-private-damage-authority';
-import {NATIVE_EFFECT_GEM_POLICY_V2} from '../native-effect-gem-channels';
+import {NATIVE_EFFECT_GEM_POLICY_V2,MIXED_EFFECT_GEM_POLICY_V2} from '../native-effect-gem-channels';
 import {enemyV2SnapshotDigest,issuePersistedPartyEnemyV2EngineAuthority} from '../enemy-engine-authority';
 import {EQUIPMENT_V2_TRAIT_ENGINE_POLICY,issuePersistedPartyEquipmentV2TraitAuthority,type VerifiedV2EquipmentEffectSource} from '../equipment-trait-engine-authority';
 import {reviewPartyV2RunBinding} from '../party-dungeon-persistence-review';
@@ -34,7 +34,7 @@ function setup(){
  const empty=allocations.map(a=>({...a,selectedNodeIds:[]}));
  const sources:VerifiedV2EquipmentEffectSource[]=allocations.map((a,i)=>({
   source:'server-persisted-equipment-v2',policy:EQUIPMENT_V2_TRAIT_ENGINE_POLICY,revision:a.revision,accountId:a.accountId,characterId:a.characterId,actorId:a.actorId,
-  ownedEquippedInstanceIds:['QA_ITEM_'+i],equipmentReceiptDigest:enemyV2SnapshotDigest({actorId:a.actorId,revision:a.revision}),
+  ownedEquippedInstanceIds:['QA_ITEM_'+i,'QA_ITEM_EXTRA_'+i],equipmentReceiptDigest:enemyV2SnapshotDigest({actorId:a.actorId,revision:a.revision}),
   basicAttackDamagePct:0,abilityDamagePct:0,reflectDamagePct:0,traits:[]}));
  const roster:ReadyRosterMember[]=allocations.map((a,i)=>({accountId:a.accountId,characterId:a.characterId,ticketId:'QA_TICKET_'+i,role:CLASS_ROLES_V2[a.classId],originalEnqueuedAtMs:1,loadoutId:'QA_LOADOUT_'+i,loadoutRevision:a.revision,loadoutSnapshotHash:sources[i].equipmentReceiptDigest}));
  const readyCheck:ReadyCheckRecord={id:'QA_READY',partyId:'QA_PARTY',rosterRevision:1,roster,accepts:Object.fromEntries(roster.map(m=>[m.accountId,true])),status:'committed',openedAtMs:1,closesAtMs:1000};
@@ -43,10 +43,10 @@ function setup(){
  const inputDigest=enemyV2SnapshotDigest(input),bindingDigest=enemyV2SnapshotDigest(binding),sourceDigest=enemyV2SnapshotDigest(sources);
  const equipmentTrait=issuePersistedPartyEquipmentV2TraitAuthority(input,sources,binding,(b,s,d)=>d===inputDigest&&enemyV2SnapshotDigest(b)===bindingDigest&&enemyV2SnapshotDigest(s)===sourceDigest);
  const enemy=issuePersistedPartyEnemyV2EngineAuthority(input,binding,input.enemies.map(e=>e.id),[],(b,d)=>d===inputDigest&&enemyV2SnapshotDigest(b)===bindingDigest);
- function gem(family:string,index=1){
+ function gem(family:string,index=1,legacy=false){
   const source=sources[index];
-  const p={policy:NATIVE_EFFECT_GEM_POLICY_V2,accountId:source.accountId,actorId:source.actorId,revision:source.revision,equipmentDigest:source.equipmentReceiptDigest,wornIds:source.ownedEquippedInstanceIds,
-   copies:[{instanceId:source.ownedEquippedInstanceIds[0],gemId:'gem:'+family+':g3',rollPercent:100}],releaseEnabled:false as const};
+  const p={policy:legacy?MIXED_EFFECT_GEM_POLICY_V2:NATIVE_EFFECT_GEM_POLICY_V2,accountId:source.accountId,actorId:source.actorId,revision:source.revision,equipmentDigest:source.equipmentReceiptDigest,wornIds:source.ownedEquippedInstanceIds,
+   copies:[{instanceId:source.ownedEquippedInstanceIds[0],gemId:'gem:'+family+':g3',rollPercent:100},...(legacy?[{instanceId:source.ownedEquippedInstanceIds[1],gemId:'gem:effect_momentum:g3',rollPercent:100}]:[])],releaseEnabled:false as const};
   const digest=enemyV2SnapshotDigest(p);
   return issueNativeEffectGemAuthorityV2(input,p,(v,d)=>d===inputDigest&&enemyV2SnapshotDigest(v)===digest);
  }
@@ -82,11 +82,19 @@ function setup(){
  assert.throws(()=>simulateCombatWithServerAuthoritiesV2(q.input,{...authorities,talentMitigationReview:issueTalentPartyReviewAuthority(q.input,q.allocations)}),/mixed_authority/);
  const wrong=issueTalentNativeGemReviewAuthority(q.input,q.allocations.map((a,i)=>i===1?{...a,revision:a.revision+1}:a),pair);
  assert.throws(()=>simulateCombatWithServerAuthoritiesV2(q.input,{...authorities,talentMitigationReview:wrong}),/mixed_gem_build_identity/);
- for(const family of ['effect2_aegis','effect2_mercy','effect2_retaliation','effect2_sustenance']){
-  const unsafe=q.gem(family);assert.throws(()=>assertNativeTalentGemScopeV2(q.input,unsafe),/talent_coexistence_scope/);
-  const t=issueTalentNativeGemReviewAuthority(q.input,q.allocations,{...pair,gem:unsafe});
-  assert.throws(()=>simulateCombatWithServerAuthoritiesV2(q.input,{...authorities,privateDamageGem:unsafe,talentMitigationReview:t}),/talent_coexistence_scope/);
+ for(const family of ['effect2_aegis','effect2_mercy','effect2_retaliation','effect2_sustenance','effect2_execution','effect2_predator','effect2_ruin','effect2_bulwark','effect2_last_stand','effect2_benediction','effect2_guardians_gift','effect2_cadence','effect2_opportunist']){
+  const native=q.gem(family);
+  assert.doesNotThrow(()=>assertNativeTalentGemScopeV2(q.input,native));
+  const arm={...authorities,privateDamageGem:native};
+  const empty=issueTalentNativeGemReviewAuthority(q.input,q.empty,{...pair,gem:native});
+  assert.deepEqual(simulateCombatWithServerAuthoritiesV2(q.input,{...arm,talentMitigationReview:empty}),simulateCombatWithServerAuthoritiesV2(q.input,arm),family+' zero-talent parity');
+  const talents=issueTalentNativeGemReviewAuthority(q.input,q.allocations,{...pair,gem:native});
+  const result=simulateCombatWithServerAuthoritiesV2(q.input,{...arm,talentMitigationReview:talents});
+  assert.deepEqual(result,simulateCombatWithServerAuthoritiesV2(q.input,{...arm,talentMitigationReview:talents}),family+' deterministic');
  }
- for(const family of ['effect2_execution','effect2_predator','effect2_ruin','effect2_bulwark','effect2_last_stand','effect2_benediction','effect2_guardians_gift','effect2_cadence','effect2_opportunist'])assert.doesNotThrow(()=>assertNativeTalentGemScopeV2(q.input,q.gem(family)));
+ const legacy=q.gem('effect2_momentum',1,true);
+ assert.throws(()=>assertNativeTalentGemScopeV2(q.input,legacy),/talent_coexistence_scope/);
+ const legacyTalent=issueTalentNativeGemReviewAuthority(q.input,q.allocations,{...pair,gem:legacy});
+ assert.throws(()=>simulateCombatWithServerAuthoritiesV2(q.input,{...authorities,privateDamageGem:legacy,talentMitigationReview:legacyTalent}),/talent_coexistence_scope/);
 }
 console.log('PASS: matched private tactical party, native gem replay parity, mixed authority and family fences');

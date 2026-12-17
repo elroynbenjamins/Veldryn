@@ -11,7 +11,7 @@ import {statTreeTotalsV2,statTreeV2} from '../src/core/stat-tree-concept-v2';
 import {displayStat} from '../src/core/stat-display';
 import {regionalHuntDamageChannel} from '../src/core/regional-enemy-stats';
 import {MONSTERS} from '../src/content/monsters';
-import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,compactFinalVerdictScaleV2,compactDirectSelfHealV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactWayfinderOutgoingV2,compactWayfinderRecordHitV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactIronProcV2,compactTriggerSkillProcV2,compactConsumeOffenseCapstoneV2,compactConsumePendingSkillBonusV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
+import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,compactFinalVerdictScaleV2,compactDirectSelfHealV2,compactLifestealRecoveryV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactWayfinderOutgoingV2,compactWayfinderRecordHitV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactIronProcV2,compactTriggerSkillProcV2,compactConsumeOffenseCapstoneV2,compactConsumePendingSkillBonusV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
 import {regionalHuntPlan} from '../src/core/ordinary-hunt';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
 import type {GameState} from '../src/core/types';
@@ -841,6 +841,42 @@ const healAfter=claimActivity(JSON.parse(JSON.stringify(healBefore.state)),healA
 ok(Math.abs((healAfter.reward.endHp??0)-(healWhole.reward.endHp??0))<1e-6,'direct healing is not duplicated or lost after reload');
 equal(healBefore.reward.kills+healAfter.reward.kills,healWhole.reward.kills,'mixed heal does not duplicate reward claims');
 console.log('PASS Knife Dancer mixed damage and effective self-healing settlement');
+// Lifesteal is terminal original HP loss, never attempted damage or a new
+// effective-heal proc. The input caps and real hunt replay are both exercised.
+equal(compactLifestealRecoveryV2(.12,{hp:20,maxHp:100,actualDamage:50}),6,'authored Blood Rend rate');
+equal(compactLifestealRecoveryV2(.12,{hp:20,maxHp:100,actualDamage:50,companionDamage:10}),4.8,'exclude companion portion');
+equal(compactLifestealRecoveryV2(.12,{hp:99,maxHp:100,actualDamage:50}),1,'missing HP cap');
+equal(compactLifestealRecoveryV2(.12,{hp:20,maxHp:100,actualDamage:0}),0,'miss or absorbed damage never heals');
+equal(compactLifestealRecoveryV2(.12,{hp:0,maxHp:100,actualDamage:50}),0,'no revival');
+equal(compactLifestealRecoveryV2(.21,{hp:20,maxHp:100,actualDamage:50}),0,'untrusted rate fails closed');
+const bloodProfile:CompactSkillProfileV2={...directProfile,classId:'DREADGUARD',direct:[{...directProfile.direct[0],name:'Soul Rend',lifestealPct:.12}]};
+for(const lane of ['hunt','story'] as const)assertCompactRuntimeSupportV2(bloodProfile,lane);
+const bloodPlan=regionalHuntPlan({...huntOptions,hitChance:.55,monsterHp:1000,compactSkills:bloodProfile});
+ok(bloodPlan.strikes.some(x=>x.lifesteal&&x.damage>0),'landed direct selected ability has recovery metadata');
+ok(!bloodPlan.strikes.some(x=>x.lifesteal&&(x.missed||x.damage<=0||x.actor!=='player')),'miss and nonplayer damage cannot attach recovery');
+const bloodBase=createCharacter(newGame(0),'DREADGUARD','Blood Rend Fixture');
+bloodBase.account.longTermAccountScopeId='blood-rend-owner';
+const bloodEffects={maxHpFlat:500};
+const bloodHp=effectiveStats(bloodBase,bloodEffects).hp;
+const injuredBlood:GameState={...bloodBase,character:{...bloodBase.character!,currentHp:Math.floor(bloodHp*.5)},activity:{kind:'combat',targetId:'MOSS_RAT',startedAtMs:1000,lastClaimAtMs:1000,sessionKills:0,soloHuntTreeV2:{accountId:'blood-rend-owner',characterId:bloodBase.character!.id,buildRevision:1,effects:bloodEffects,compactSkills:bloodProfile}}};
+let bloodAt=0,bloodAmount=0;
+for(let at=1100;at<25000;at+=100){
+ const frame=activeCombatHitProjection(injuredBlood,at)!;
+ const restored=frame.lastSkillEffects.find(e=>e.name==='Soul Rend'&&e.kind==='heal'&&(e.amount??0)>0);
+ if(restored){bloodAt=at;bloodAmount=restored.amount;break;}
+}
+ok(bloodAt>0&&bloodAmount>0,'actual Blood Rend hunt restores HP');
+const bloodWhole=claimActivity(injuredBlood,bloodAt+250);
+const bloodBefore=claimActivity(injuredBlood,bloodAt-100);
+const bloodAfter=claimActivity(JSON.parse(JSON.stringify(bloodBefore.state)),bloodAt+250);
+ok(Math.abs((bloodAfter.reward.endHp??0)-(bloodWhole.reward.endHp??0))<1e-6,'lifesteal survives split claim exactly once');
+equal(bloodBefore.reward.kills+bloodAfter.reward.kills,bloodWhole.reward.kills,'lifesteal does not duplicate encounter rewards');
+equal(bloodAfter.reward.nextCombatEnemyHp,bloodWhole.reward.nextCombatEnemyHp,'lifesteal does not change enemy HP');
+const noBlood:GameState={...injuredBlood,activity:{...injuredBlood.activity!,soloHuntTreeV2:{...injuredBlood.activity!.soloHuntTreeV2!,compactSkills:{...bloodProfile,direct:[{...bloodProfile.direct[0],lifestealPct:undefined}]}}}};
+const noBloodClaim=claimActivity(noBlood,bloodAt+250);
+ok((bloodWhole.reward.endHp??0)>(noBloodClaim.reward.endHp??0),'actual settlement gains HP from Blood Rend');
+equal(bloodWhole.reward.kills,noBloodClaim.reward.kills,'matched surviving hunt keeps kill cadence');
+console.log('PASS actual Blood Rend lifesteal, caps, miss and companion exclusion, split-claim replay');
 // Use real regional HP settlement, not a standalone shield estimate. The
 // reflecting enemy may die early; the original planned reward boundary stays.
 let ironShieldHunt:GameState|undefined,ironReflectAt=0;

@@ -1,6 +1,8 @@
 import {createCharacter,newGame,beginProcessingBatch,claimActivity,previewActivityReward,startGathering,effectiveStats} from '../src/core/game';
 import {eventCandyWindow} from '../src/core/live-events';
-import {activeGatheringRuntimeProjection} from '../src/core/balance-projection';
+import {activeGatheringRuntimeProjection,craftingPaceProjection} from '../src/core/balance-projection';
+import {activityCycleSeconds,activityRate} from '../src/core/dashboard';
+import {recipeDef} from '../src/content/skills';
 import {activeCombatRuntimeProjection} from '../src/core/game';
 import {seasonalActionXpAverage,candyXpAtCompletion,seasonalActionXpFactor,currentActionXpFactor} from '../src/core/seasonal-action-xp';
 import {combatTimeline} from '../src/core/combat-timing';
@@ -124,3 +126,15 @@ near(gb.xpPerHour/gp.xpPerHour,1.21,'live gathering candy pace and XP');
 const cp=activeCombatRuntimeProjection(plain,end+1000)!,cb=activeCombatRuntimeProjection(fight,end+1000)!;
 near(cb.killsPerHour/cp.killsPerHour,1.1,'live battle candy pace');
 near(cb.xpPerHour/cp.xpPerHour,1.21,'live battle candy pace and XP');
+
+const activeCraftRate=activityRate(fast,t+1000);
+near(activityCycleSeconds(fast,t+1000),8,'Home crafting timer includes daily supply speed');
+near(activeCraftRate.actionsPerHour,450,'Home crafting rate applies supply speed exactly once');
+const paceRecipe=recipeDef('SMELT_COPPER_INGOT')!;
+const batchRate=craftingPaceProjection(fast,paceRecipe,10,100,1,'batch',t+1000);
+near(batchRate.craftsPerHour,450,'recipe batch preview matches Home speed');
+near(batchRate.xpPerHour,450*121,'recipe batch preview uses current candy and guild XP');
+const parallelForge=craftingPaceProjection(fast,paceRecipe,10,100,1,'forge',t+1000);
+near(parallelForge.craftsPerHour,360,'Forge cannot also consume supply speed during a primary batch');
+const forgeNoBatch=craftingPaceProjection({...fast,activity:null},paceRecipe,10,100,1,'forge',t+1000);
+near(forgeNoBatch.craftsPerHour,450,'Forge can use supply speed without a primary batch');

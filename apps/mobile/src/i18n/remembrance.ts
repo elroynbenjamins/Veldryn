@@ -78,6 +78,11 @@ const rows={
  duration_faith:["Faith","Glaube","Fe","Geloof","Fede","Foi","Вера","İnanç"],
  duration_training:["Training","Training","Entrenamiento","Training","Allenamento","Entraînement","Тренировка","Eğitim"],
  duration_exploration:["Legacy exploration","Frühere Erkundung","Exploración anterior","Oude verkenning","Esplorazione precedente","Exploration antérieure","Прежнее исследование","Eski keşif"],
+ explorationRoutesCompleted:["Exploration routes claimed","Abgeholte Erkundungsrouten","Rutas de exploración reclamadas","Verkenningsroutes geclaimd","Rotte di esplorazione riscattate","Routes d’exploration récupérées","Полученные маршруты разведки","Alınan keşif rotaları"],
+ explorationSurveysCompleted:["Surveys claimed","Abgeholte Erkundungen","Reconocimientos reclamados","Onderzoeken geclaimd","Ricognizioni riscattate","Reconnaissances récupérées","Полученные обследования","Alınan araştırmalar"],
+ companionMissionsCompleted:["Companion missions claimed","Abgeholte Gefährtenmissionen","Misiones de compañeros reclamadas","Metgezellenmissies geclaimd","Missioni dei compagni riscattate","Missions de compagnons récupérées","Полученные задания спутников","Alınan yoldaş görevleri"],
+ companionTrainingCompleted:["Companion training claimed","Abgeholtes Gefährtentraining","Entrenamientos reclamados","Metgezellentraining geclaimd","Addestramenti riscattati","Entraînements récupérés","Полученные тренировки спутников","Alınan yoldaş eğitimleri"],
+ exploration:["Exploration and companions","Erkundung und Gefährten","Exploración y compañeros","Verkenning en metgezellen","Esplorazione e compagni","Exploration et compagnons","Разведка и спутники","Keşif ve yoldaşlar"],
 } satisfies Record<string,Row>;
 export type RemembranceTextKey=keyof typeof rows;
 export function remembranceText(language:Language,key:RemembranceTextKey){

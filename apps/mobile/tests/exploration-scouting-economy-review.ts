@@ -86,7 +86,8 @@ for(const team of [['UNIT_001'],['UNIT_001','UNIT_002']]){
 }
 console.log('PASS duration parity and deterministic reward preview parity');
 
- // Regression: protected food appears in inventory but cannot fund dispatch.
+// Regression: intentional expedition food consumption ignores item protections,
+// but protected non-food resources, unique instances and companion-only food remain excluded.
 const protectedStock=[
  {itemId:'SEARED_RIVER_EEL',quantity:1441},
  {itemId:'ROASTED_OATHSCALE',quantity:3},
@@ -94,13 +95,14 @@ const protectedStock=[
  {itemId:'TRAVEL_RATION',quantity:10,locked:true},
  {itemId:'TRAVEL_RATION',quantity:5,instanceId:'not-stackable'},
  {itemId:'COOKED_SILVERFIN',quantity:20},
+ {itemId:'MOSS_FIBER',quantity:30},
+ {itemId:'COPPER_ORE',quantity:12,locked:true},
+ {itemId:'GREENWOOD_LOG',quantity:6},
 ];
-const provisionCounts=scoutingSpendableProvisionCounts(protectedStock,{lockedItemIds:['SEARED_RIVER_EEL'],favoriteItemIds:['ROASTED_OATHSCALE','COOKED_SILVERFIN']},{TRAVEL_RATION:100,MOSS_FIBER:12});
-assert.deepEqual(provisionCounts,{MOSS_FIBER:12,TRAVEL_RATION:40});
-assert.equal(scoutingProvisionQuote(q,{gold:300,materials:provisionCounts},[{itemId:'ROASTED_OATHSCALE',quantity:3},{itemId:'SEARED_RIVER_EEL',quantity:6}]).ok,false);
+const provisionCounts=scoutingSpendableProvisionCounts(protectedStock,{lockedItemIds:['SEARED_RIVER_EEL','MOSS_FIBER'],favoriteItemIds:['ROASTED_OATHSCALE','COOKED_SILVERFIN','GREENWOOD_LOG']},{TRAVEL_RATION:100,MOSS_FIBER:12});
+assert.deepEqual(provisionCounts,{SEARED_RIVER_EEL:1441,ROASTED_OATHSCALE:3,TRAVEL_RATION:50,COOKED_SILVERFIN:20});
+assert.ok(scoutingProvisionQuote(q,{gold:300,materials:provisionCounts},[{itemId:'ROASTED_OATHSCALE',quantity:3},{itemId:'SEARED_RIVER_EEL',quantity:6}]).ok);
 assert.ok(scoutingProvisionQuote(q,{gold:300,materials:provisionCounts},[{itemId:'TRAVEL_RATION',quantity:34}]).ok);
-const unlockedCounts=scoutingSpendableProvisionCounts(protectedStock,{});
-assert.equal(unlockedCounts.SEARED_RIVER_EEL,1441);
-assert.equal(unlockedCounts.ROASTED_OATHSCALE,3);
-assert.deepEqual(scoutingSpendableProvisionCounts(protectedStock.slice(0,2),{lockedItemIds:['SEARED_RIVER_EEL','ROASTED_OATHSCALE']}),{});
-console.log('PASS protected expedition provisions excluded from selection and quotes');
+assert.equal(scoutingProvisionQuote(q,{gold:300,materials:provisionCounts},[{itemId:'TRAVEL_RATION',quantity:51}]).ok,false);
+assert.deepEqual(scoutingSpendableProvisionCounts(protectedStock.slice(0,2),{lockedItemIds:['SEARED_RIVER_EEL','ROASTED_OATHSCALE']}),{SEARED_RIVER_EEL:1441,ROASTED_OATHSCALE:3});
+console.log('PASS intentional protected food consumption without weakening non-food safeguards');

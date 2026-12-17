@@ -29,7 +29,7 @@ export function statTreeActivityMessageV2(reason?:LoadoutBusyReasonV2|null):stri
   default:return 'The server reports an active encounter or another pending activity. Check Dungeons and your current activities, then refresh your Stat Tree.';
  }
 }
-export type LoadoutViewV2={characterId:string;classId:string;version:string;revision:number;level:number;busy:boolean;busyReason?:LoadoutBusyReasonV2|null;activeSlot:LoadoutSlotV2|null;slots:readonly LoadoutSlotViewV2[];gearOptions?:readonly LoadoutGearOptionV2[];skillOptions?:LoadoutSkillOptionsV2;extrasOptions?:LoadoutExtrasOptionsV2|null};
+export type LoadoutViewV2={characterId:string;classId:string;version:string;revision:number;level:number;busy:boolean;busyReason?:LoadoutBusyReasonV2|null;deferredSkillEdit?:true;activeSlot:LoadoutSlotV2|null;slots:readonly LoadoutSlotViewV2[];gearOptions?:readonly LoadoutGearOptionV2[];skillOptions?:LoadoutSkillOptionsV2;extrasOptions?:LoadoutExtrasOptionsV2|null};
 export type LoadoutActionV2={action:'tree_route';slot:LoadoutSlotV2;expectedRevision:number;nodeIds:readonly string[]}|{action:'create';slot:LoadoutSlotV2;expectedRevision:number;name:string;skills:LoadoutSkillsV2;gear:LoadoutGearV2}|{action:'gear';slot:LoadoutSlotV2;expectedRevision:number;selected:LoadoutGearV2}|{action:'skills';slot:LoadoutSlotV2;expectedRevision:number;selected:LoadoutSkillsV2}|{action:'extras';slot:LoadoutSlotV2;expectedRevision:number;selected:LoadoutExtrasV2}|{action:'activate';slot:LoadoutSlotV2;expectedRevision:number}|{action:'tree';slot:LoadoutSlotV2;expectedRevision:number;operation:PassiveTreeActionV2};
 /** Why a build slot cannot be made the active one, in the player's words, or
  * null when it can. The server answers with a single `activationAllowed` flag;
@@ -70,6 +70,7 @@ export class ChoiceLoadoutRepositoryV2{
   if(reply.ok!==true)throw new Rejected(reply.error,reply.definitive===true);
   const v=reply.view;
   if(!v||v.characterId!==this.characterId||v.classId!==this.classId||v.version!==this.version||!Number.isSafeInteger(v.revision)||v.revision<0||typeof v.busy!=='boolean'||!Array.isArray(v.slots)||v.slots.length!==2||!(v.activeSlot===null||v.activeSlot===0||v.activeSlot===1))throw Error('loadout_client_scope');
+  if(v.deferredSkillEdit!==undefined&&(v.deferredSkillEdit!==true||!v.busy||v.busyReason!=='combat'))throw Error('loadout_client_deferred_scope');
   for(const slot of [0,1] as const){
    const s=v.slots.find(x=>x.slot===slot);
    if(!s||typeof s.allowed!=='boolean'||typeof s.activationAllowed!=='boolean'||(!s.allowed&&s.tree!==null)||(!s.tree&&s.allowed&&s.name!==null))throw Error('loadout_client_slot');
@@ -115,9 +116,9 @@ export class ChoiceLoadoutRepositoryV2{
    if(p){await this.send(p);throw Error('loadout_client_recovered_refresh');}
    const v=this.snapshot??await this.read(),s=v.slots.find(x=>x.slot===captured.slot);
    if(v.revision!==captured.expectedRevision)throw Error('loadout_client_stale_revision');
-   // Combat locks gear/abilities, but the server intentionally permits Stat
-   // Tree allocation/refunds while combat is active.
-   if((v.busy&&captured.action!=='tree'&&captured.action!=='tree_route')||!s?.allowed||(captured.action==='create'?(s.name!==null||s.tree!==null||!v.skillOptions||!v.gearOptions):!s.tree)||captured.action==='gear'&&(!v.gearOptions||!s.gear)||captured.action==='skills'&&(!v.skillOptions||!s.skills)||captured.action==='extras'&&!v.extrasOptions||captured.action==='activate'&&!s.activationAllowed)throw Error('loadout_client_blocked');
+   // Only the explicit server capability permits saving skills for a future hunt.
+   const deferredSkills=captured.action==='skills'&&v.busyReason==='combat'&&v.deferredSkillEdit===true;
+   if((v.busy&&captured.action!=='tree'&&captured.action!=='tree_route'&&!deferredSkills)||!s?.allowed||(captured.action==='create'?(s.name!==null||s.tree!==null||!v.skillOptions||!v.gearOptions):!s.tree)||captured.action==='gear'&&(!v.gearOptions||!s.gear)||captured.action==='skills'&&(!v.skillOptions||!s.skills)||captured.action==='extras'&&!v.extrasOptions||captured.action==='activate'&&!s.activationAllowed)throw Error('loadout_client_blocked');
    const requestId=this.newId();if(!/^[A-Za-z0-9_:-]{1,128}$/.test(requestId))throw Error('loadout_client_request_id');
    const next={accountId:this.accountId,command:{characterId:this.characterId,policyVersion:this.version,requestId,request:captured}};
    await this.pending.write(next);return this.send(next);

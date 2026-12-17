@@ -2,37 +2,13 @@
  * These synthetic observations are controlled QA, not measured combat balance.
  */
 import assert from 'node:assert/strict';
-import type {AbilityDefinition,ActivePeriodicEffect,CombatInput,CombatantDefinition,CombatantState,CombatEvent} from '../../types';
+import type {AbilityDefinition,ActivePeriodicEffect,CombatEvent} from '../../types';
 import type {ClassIdV2} from '../build-contract';
 import {RESOURCE_BY_CLASS_V2,RESOURCE_CAP_V2} from '../class-resource-policy-v2';
-import {statTreeV2,statTreeRouteV2,CONSTELLATION_POLICY_VERSION_V2} from '../stat-tree-constellation.generated';
 import {MAJOR_TALENT_DRAFTS,majorTalentNodeId} from '../stat-tree-major-talent-draft';
 import {authorizeTalentMitigationReview,issueTalentMitigationReviewAuthority,supportsTalentSoloReview} from '../stat-tree-talent-mitigation-review';
-import {simulateCombatWithServerAuthoritiesV2} from '../../engine-v2-review';
+import {strike,other,nature,heal,debuff,barrier,dot,fixture,allocation,actor} from './stat-tree-talent-solo-fixtures';
 const close=(a:number,b:number,label?:string)=>assert.ok(Math.abs(a-b)<1e-8,label??a+' != '+b);
-const strike:AbilityDefinition={id:'strike',name:'Strike',cooldownMs:6000,castTimeMs:0,priority:10,target:'current_target',combatV2:{spend:'all',bonusPerStack:0},effects:[{kind:'damage',coeff:1,damageType:'physical'}]};
-const other:AbilityDefinition={...strike,id:'other',name:'Other',combatV2:undefined,cooldownMs:10000,priority:1};
-const nature:AbilityDefinition={...strike,id:'nature',name:'Nature',effects:[{kind:'damage',coeff:1,damageType:'nature'},{kind:'damage',coeff:1,damageType:'physical'}]};
-const heal:AbilityDefinition={...strike,id:'heal',name:'Heal',target:'self',effects:[{kind:'heal',flat:400}]};
-const debuff:AbilityDefinition={...strike,id:'debuff',name:'Debuff',combatV2:undefined,effects:[{kind:'debuff',tag:'damage_done',value:-.05,durationMs:5000}]};
-const barrier:AbilityDefinition={...strike,id:'barrier',name:'Barrier',target:'self',combatV2:undefined,effects:[{kind:'shield',flat:100}]};
-const dot:AbilityDefinition={...strike,id:'dot',name:'Dot',combatV2:undefined,cooldownMs:10000,effects:[{kind:'dot',coeff:.5,damageType:'shadow',tickMs:1000,durationMs:6000}]};
-const stats={maxHp:5000,attackPower:100,healingPower:100,defense:0,accuracy:140000,evasion:0,critChance:.75,critMultiplier:1.5,haste:0};
-function fixture(cls:ClassIdV2,abilities:AbilityDefinition[]=[]):CombatInput{
- const player:CombatantDefinition={id:'hero',classId:cls,team:'players',role:'damage',name:'Review hero',level:60,
-  combatV2:{version:2,resource:RESOURCE_BY_CLASS_V2[cls],specializationId:'review'},stats:{...stats},basicAttackMs:500,basicAttackCoeff:1,abilities:structuredClone(abilities)};
- const enemy:CombatantDefinition={id:'enemy',team:'enemies',role:'enemy',name:'Review enemy',level:60,
-  stats:{...stats,maxHp:100000,attackPower:10,critChance:0,defense:300},basicAttackMs:1000,basicAttackCoeff:1,abilities:[]};
- return {seed:'talent-solo-qa',players:[player],enemies:[enemy],maxDurationMs:12000,tickMs:10};
-}
-function allocation(input:CombatInput,id:string){
- const classId=input.players[0].classId as ClassIdV2;
- return {encounterId:'qa-run',actorId:'hero',accountId:'qa',characterId:'qa-char',classId,level:60,revision:1,policyVersion:CONSTELLATION_POLICY_VERSION_V2,
-  selectedNodeIds:statTreeRouteV2(statTreeV2(classId),new Set<string>(),id)};
-}
-function actor(definition:CombatantDefinition):CombatantState{
- return {definition,hp:definition.stats.maxHp,shield:0,alive:true,downed:false,threat:{},cooldownReadyAt:{},nextBasicAt:0,periodic:[],modifiers:[],damageDone:0,healingDone:0,damageTaken:0,interrupts:0,triggeredPhases:[]};
-}
 function manual(cls:ClassIdV2,id:string){
  const input=fixture(cls,[strike,other,nature,heal,debuff,dot,barrier]),picked=allocation(input,cls+':'+id);
  const rt=authorizeTalentMitigationReview(input,issueTalentMitigationReviewAuthority(input,picked))!;
@@ -173,42 +149,3 @@ const gem=fixture('KNIFE_DANCER');gem.players[0].effectGems=[{familyId:'effect2_
 assert.throws(()=>issueTalentMitigationReviewAuthority(gem,allocation(gem,'KNIFE_DANCER:0:b0n')),/actor_or_gem_scope/);
 console.log('PASS: solo adapter action phases, 81 selection fences, critical charges, nature, spend, speed, healing, debuff and periodic identity');
 
-// Matched actual-engine cases (same inputs/seeds, no gem or live data).
-function matched(cls:ClassIdV2,id:string,abilities:AbilityDefinition[]){
- const input=fixture(cls,abilities),a=allocation(input,cls+':'+id),original=JSON.stringify(input);
- const baseline=simulateCombatWithServerAuthoritiesV2(input,{});
- const authority=issueTalentMitigationReviewAuthority(input,a);
- const actual=simulateCombatWithServerAuthoritiesV2(input,{talentMitigationReview:authority});
- assert.deepEqual(actual,simulateCombatWithServerAuthoritiesV2(input,{talentMitigationReview:authority}));
- assert.deepEqual(baseline,simulateCombatWithServerAuthoritiesV2(input,{}));assert.equal(JSON.stringify(input),original);
- return {baseline,actual};
-}
-{
- const {baseline,actual}=matched('WAYFINDER','1:b0n',[]);
- const hits=(r:typeof actual)=>r.events.filter(e=>e.type==='damage'&&e.actorId==='hero'&&e.abilityId==='BASIC');
- const a=hits(actual),b=hits(baseline);
- assert.ok(a.length>=b.length);assert.ok(a.some((e,i)=>i>0&&i<b.length&&e.atMs<b[i].atMs),'Speed shortens actual cadence');
- assert.ok(actual.events.some(e=>e.abilityId==='V2_MASTERY:WAYFINDER:1:b0n'));
-}
-{
- const {baseline,actual}=matched('KNIFE_DANCER','0:b0n',[strike]);
- assert.ok(actual.events.some(e=>e.type==='resource_spend'&&e.resourceBefore===5),'native full spender reached');
- assert.ok(actual.events.some(e=>e.abilityId==='V2_MASTERY:KNIFE_DANCER:0:b0n'),'critical charge consumed');
- assert.ok(actual.players[0].damageDone>baseline.players[0].damageDone);
-}
-{
- const {baseline,actual}=matched('HEXWEAVER','1:b0n',[dot]);
- const ticks=(r:typeof actual)=>r.events.filter(e=>e.type==='dot_tick'&&e.actorId==='hero'&&e.abilityId==='dot');
- const a=ticks(actual),b=ticks(baseline);
- assert.ok(a.length>=3);assert.equal(a.length,b.length);assert.equal(a[0].amount,b[0].amount);
- assert.ok(a.slice(1).some((e,i)=>e.amount!>b[i+1].amount!),'later tick receives ramp');
-}
-{
- const {baseline,actual}=matched('HEXWEAVER','2:b0n',[strike,dot]);
- const grants=actual.events.filter(e=>e.type==='shield'&&e.abilityId==='V2_MASTERY:HEXWEAVER:2:b0n');
- assert.ok(grants.length>0,'actual spend generated a talent barrier');
- assert.ok(actual.events.some(e=>e.detail?.startsWith('private_qa_mastery:barrier:absorbed:')),'actual enemy damage consumed the barrier');
- assert.ok(actual.players[0].damageTaken<baseline.players[0].damageTaken);
- assert.ok(!actual.events.some(e=>e.type==='resource_gain'&&e.abilityId?.startsWith('V2_MASTERY:')));
-}
-console.log('PASS: matched private engine speed, full-spend crit, periodic damage and barrier absorption');

@@ -295,7 +295,14 @@ function observeSoloHuntTreeV2(state:GameState,nowMs:number,context?:SoloHuntTre
  if(p.buildRevision===(a.soloHuntTreeV2?.buildRevision??0)&&!sameTreeEffectsV2(a.soloHuntTreeV2?.effects,effects))return state;
  if(a.pendingSoloHuntTreeV2?.buildRevision===p.buildRevision&&sameTreeEffectsV2(a.pendingSoloHuntTreeV2.effects,effects)&&a.pendingSoloHuntTreeV2.effectFamilies!==undefined&&sameTreeKeystoneEffectsV2(a.pendingSoloHuntTreeV2,p))return state;
  const next:GameState={...state,activity:{...a,pendingSoloHuntTreeV2:{accountId:p.accountId,characterId:p.characterId,buildRevision:p.buildRevision,effects,effectFamilies}}};
- return (a.progressFraction??0)===0?applyPendingSoloHuntTreeV2(next):next;
+ if((a.progressFraction??0)!==0)return next;
+ const applied=applyPendingSoloHuntTreeV2(next);
+ if(sameTreeKeystoneEffectsV2(a.soloHuntTreeV2,applied.activity?.soloHuntTreeV2))return applied;
+ // This is an immediate empty-enemy boundary, not the post-simulation
+ // application path (which already carries newly settled checkpoints).
+ const keepSustain=NATIVE_EFFECT_GEMS_ENABLED_V2&&!!projectNativeSustenanceV2(state)&&!!projectNativeSustenanceV2(applied);
+ return {...applied,activity:{...applied.activity!,nativeSoloSupportCheckpointV2:undefined,nativeSoloDefenseCheckpointV2:undefined,
+  nativeSustenanceCheckpointV2:keepSustain?a.nativeSustenanceCheckpointV2:undefined}};
 }
 export function soloHuntEffectiveStats(state:GameState,targetId=state.activity?.targetId){
  const active=state.activity?.kind==='combat'&&state.activity.targetId===targetId;
@@ -1336,7 +1343,7 @@ export function activeCombatHitProjection(state:GameState,nowMs:number,previous?
    ...source,inventory,
    character:{...sourceCharacter,...nextFood,currentHp:current.endHp,preparation},
    activity:{...source.activity!,lastClaimAtMs:atMs,progressFraction:current.nextProgressFraction,
-     combatEnemyHp:current.enemyHp,nativeSustenanceCheckpointV2:current.nativeSustenanceCheckpoint,nativeSoloSupportCheckpointV2:current.nativeSupportCheckpoint,...(current.nativeDefenseCheckpoint?{nativeSoloDefenseCheckpointV2:current.nativeDefenseCheckpoint}:{}),...(current.retaliationHistory!==undefined?{soloHuntRetaliationV2:current.retaliationHistory}:{}),...(current.supportReady?{compactSupportCooldownsV2:current.supportReady}:{}),...(current.timedSupport?{compactTimedSupportV2:current.timedSupport}:{}),sessionKills:(source.activity!.sessionKills??0)+current.kills},
+     combatEnemyHp:current.enemyHp,nativeSustenanceCheckpointV2:current.nativeSustenanceCheckpoint,nativeSoloSupportCheckpointV2:current.nativeSupportCheckpoint,nativeSoloDefenseCheckpointV2:current.nativeDefenseCheckpoint,...(current.retaliationHistory!==undefined?{soloHuntRetaliationV2:current.retaliationHistory}:{}),...(current.supportReady?{compactSupportCooldownsV2:current.supportReady}:{}),...(current.timedSupport?{compactTimedSupportV2:current.timedSupport}:{}),sessionKills:(source.activity!.sessionKills??0)+current.kills},
  };
  if(current.kills>0)projected=applyPendingSoloHuntTreeV2(projected);
  const nextRuntime=combatRuntimeDetails(projected,original.targetId);
@@ -1970,7 +1977,7 @@ function applyCombatSettlementV2(state:GameState,nowMs:number,settledAtMs:number
     const nextXp=Math.min(totalXpAtLevel(100),skill.xp+(reward.explorationXp??0));
     return {...skill,xp:nextXp,level:levelFromXp(nextXp)};
   });
-  const nextBase={...state,skills,...routed,rewardRemainders:reward.nextRewardRemainders??state.rewardRemainders,outOfCombatSinceMs:shouldStop?combatStoppedAtMs:undefined,outOfCombatRegenRemainder:undefined,character:{...state.character,...(routed.character??{}),...nextFood,xp,level,gold:state.character.gold+reward.gold,currentHp:reward.endHp??state.character.currentHp},activity:shouldStop?null:{...state.activity,lastClaimAtMs:settledAtMs,progressFraction:reward.nextProgressFraction,combatEnemyHp:reward.nextCombatEnemyHp,nativeSustenanceCheckpointV2:reward.nextNativeSustenanceCheckpointV2,nativeSoloSupportCheckpointV2:reward.nextNativeSoloSupportCheckpointV2,...(reward.nextNativeSoloDefenseCheckpointV2?{nativeSoloDefenseCheckpointV2:reward.nextNativeSoloDefenseCheckpointV2}:{}),...(reward.nextSoloHuntRetaliationV2!==undefined?{soloHuntRetaliationV2:reward.nextSoloHuntRetaliationV2}:{}),...(reward.nextCompactSupportCooldownsV2?{compactSupportCooldownsV2:reward.nextCompactSupportCooldownsV2}:{}),...(reward.nextCompactTimedSupportV2?{compactTimedSupportV2:reward.nextCompactTimedSupportV2}:{}),sessionKills:(state.activity.sessionKills??0)+reward.kills,sessionChampions:(state.activity.sessionChampions??0)+(reward.championEncounters?.count??0)},unlockedMonsterIds:[...new Set([...state.unlockedMonsterIds,...unlocked])]} as GameState;
+  const nextBase={...state,skills,...routed,rewardRemainders:reward.nextRewardRemainders??state.rewardRemainders,outOfCombatSinceMs:shouldStop?combatStoppedAtMs:undefined,outOfCombatRegenRemainder:undefined,character:{...state.character,...(routed.character??{}),...nextFood,xp,level,gold:state.character.gold+reward.gold,currentHp:reward.endHp??state.character.currentHp},activity:shouldStop?null:{...state.activity,lastClaimAtMs:settledAtMs,progressFraction:reward.nextProgressFraction,combatEnemyHp:reward.nextCombatEnemyHp,nativeSustenanceCheckpointV2:reward.nextNativeSustenanceCheckpointV2,nativeSoloSupportCheckpointV2:reward.nextNativeSoloSupportCheckpointV2,nativeSoloDefenseCheckpointV2:reward.nextNativeSoloDefenseCheckpointV2,...(reward.nextSoloHuntRetaliationV2!==undefined?{soloHuntRetaliationV2:reward.nextSoloHuntRetaliationV2}:{}),...(reward.nextCompactSupportCooldownsV2?{compactSupportCooldownsV2:reward.nextCompactSupportCooldownsV2}:{}),...(reward.nextCompactTimedSupportV2?{compactTimedSupportV2:reward.nextCompactTimedSupportV2}:{}),sessionKills:(state.activity.sessionKills??0)+reward.kills,sessionChampions:(state.activity.sessionChampions??0)+(reward.championEncounters?.count??0)},unlockedMonsterIds:[...new Set([...state.unlockedMonsterIds,...unlocked])]} as GameState;
   let next=commitDailySupplyTimedBoost(nextBase,supply);
   next.character={...next.character!,classSkills:trained.classSkills,classSkillRemainders:trained.classSkillRemainders};
   if(reward.kills>0)next=applyPendingSoloHuntTreeV2(next);

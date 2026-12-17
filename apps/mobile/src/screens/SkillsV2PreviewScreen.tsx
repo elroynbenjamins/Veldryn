@@ -139,7 +139,8 @@ export function SkillsV2PreviewScreen({
  },[loadoutRepository,characterId,repoRefresh,initialSlot]);
  const confirmedDraft=useMemo(()=>repoSkills&&skillOptions?skillsDraftFromServerV2(repoSkills,data,skillOptions):null,[repoSkills,skillOptions,data]);
  const draft=requiresServer?(staged&&staged.owner===loadoutRepository&&staged.slot===repoSlot&&staged.revision===repoView?.revision?staged.draft:confirmedDraft??newDraft(level)):previewDraft;
- const editBlocked=requiresServer&&(!loadoutRepository||!repoView||!repoSkills||!confirmedDraft||!skillOptions||repoView.busy||repoBusy||!!repoError);
+ const deferredSkillEdit=repoView?.busy===true&&repoView.busyReason==='combat'&&repoView.deferredSkillEdit===true;
+ const editBlocked=requiresServer&&(!loadoutRepository||!repoView||!repoSkills||!confirmedDraft||!skillOptions||(repoView.busy&&!deferredSkillEdit)||repoBusy||!!repoError);
  const repoExecute=async(request:Extract<LoadoutActionV2,{action:'skills'}>,nextDraft:Draft)=>{
   if(!loadoutRepository||pendingRef.current)return;
   const gen=epochRef.current;pendingRef.current=true;setRepoBusy(true);setRepoError('');setNotice('');
@@ -154,8 +155,8 @@ export function SkillsV2PreviewScreen({
    // Retain only the local variant preferences for unequipped skills in this
    // slot, and only while this exact confirmed revision is displayed.
    setStaged({owner:loadoutRepository,slot:request.slot,revision:v.revision,draft:nextDraft});
-   setNotice(v.activeSlot!==null&&v.activeSlot!==request.slot?'Skills and talents saved to this loadout. Select it as active to use it in combat.':'Skills and talents saved.');
-   if(v.activeSlot===null&&v.slots.find(x=>x.slot===request.slot)?.activationAllowed){
+   setNotice(v.activeSlot!==null&&v.activeSlot!==request.slot?'Skills and talents saved to this loadout. Select it as active to use it in combat.':v.busy?'Skills and talents saved for your next hunt. Current combat is unchanged.':'Skills and talents saved.');
+   if(!v.busy&&v.activeSlot===null&&v.slots.find(x=>x.slot===request.slot)?.activationAllowed){
     const a=await loadoutRepository.execute({action:'activate',slot:request.slot,expectedRevision:v.revision});
     if(epochRef.current===gen){setServerRead({owner:loadoutRepository,view:a});setStaged(null);}
    }
@@ -410,7 +411,7 @@ export function SkillsV2PreviewScreen({
   <TabsV2<Tab> options={tabOptions} active={tab} domain="magic" maxColumns={2} onChange={id=>{setTab(id);setNotice('');}}/>
   {requiresServer&&(!repoView||!repoSkills||!confirmedDraft||repoBusy||repoError||repoView.busy)
     ?<View accessibilityLiveRegion="polite" style={s.message}>
-      <Text style={[s.messageText,{color:repoError?C.warning:C.text}]}>{repoBusy?'Waiting for server confirmation…':repoError?'Could not confirm changes: '+repoError:!loadoutRepository?'Your saved build is unavailable. Reopen this screen after connecting.':!repoView?'Your saved build is not loaded.':!repoSkills?'No saved build in this slot. Set it up in Loadout Manager.':!confirmedDraft?'This saved build is incompatible with the current skill catalogue. Refresh or update the game.':'Finish or stop your current encounter, then refresh to edit skills and talents.'}</Text>
+      <Text style={[s.messageText,{color:repoError?C.warning:C.text}]}>{repoBusy?'Waiting for server confirmation…':repoError?'Could not confirm changes: '+repoError:!loadoutRepository?'Your saved build is unavailable. Reopen this screen after connecting.':!repoView?'Your saved build is not loaded.':!repoSkills?'No saved build in this slot. Set it up in Loadout Manager.':!confirmedDraft?'This saved build is incompatible with the current skill catalogue. Refresh or update the game.':deferredSkillEdit?'Changes are saved for your next hunt. Your current hunt keeps its existing skills and talents.':'Finish or stop your current encounter, then refresh to edit skills and talents.'}</Text>
       {loadoutRepository&&!repoBusy?<GameButton compact title="Refresh saved build" tone="secondary" onPress={()=>void repoRefresh()}/>:null}
      </View>:null}
   {!!notice?<View accessibilityLiveRegion="polite" style={s.message}><Text style={s.messageText}>{notice}</Text></View>:null}

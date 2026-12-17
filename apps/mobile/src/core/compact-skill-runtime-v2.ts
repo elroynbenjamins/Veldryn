@@ -77,12 +77,13 @@ export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane
  const ironDirectHunt=lane==='hunt'&&compactDirectGuardTimelineV2(profile);
  const ironSupportHunt=lane==='hunt'&&compactGuardSupportTimelineV2(profile);
  if(profile.capstoneId&&!(profile.knifeTalentTimeline&&['v2:capstone:knife_dancer:scarlet_crescendo','v2:capstone:knife_dancer:silent_answer'].includes(profile.capstoneId))&&!((ironStory||ironDirectHunt)&&['v2:capstone:ironwarden:oathkeeper','v2:capstone:ironwarden:runic_retribution'].includes(profile.capstoneId))&&!(lane==='hunt'&&PROC_ONLY_CAPSTONE_SUFFIXES_V2.some(suffix=>profile.capstoneId!.endsWith(suffix))))unsupported('capstone:'+profile.capstoneId);
+ const wayfinderSingleHit=profile.classId==='WAYFINDER'&&profile.resource==='focus'&&profile.direct.every(skill=>skill.damage.length<=1);
  const reviewedKnifeTalents=new Set(['chain_keeper','perfect_point','light_steps','endless_dance','critical_tempo','exit_wound','countercraft'].map(n=>'v2:passive:knife_dancer:'+n));
  const reviewedIronTalents=new Set(['firm_challenge','tempered_edge','rune_sparks','steady_guard','last_bastion','stand_together','vengeful_rhythm'].map(n=>'v2:passive:ironwarden:'+n));
  // Firm Challenge is threat-only: a solo enemy has no other target. The
  // party engine retains its authored threat coefficient. Ability-scoped
  // Tempered Edge and Rune Sparks are already baked into the compiled effects.
- if(Object.entries(profile.passiveRanks??{}).some(([id,rank])=>rank>0&&!(profile.knifeTalentTimeline&&reviewedKnifeTalents.has(id))&&!((ironStory||ironDirectHunt||ironSupportHunt&&['firm_challenge','tempered_edge','rune_sparks','steady_guard','last_bastion'].some(n=>id==='v2:passive:ironwarden:'+n))&&reviewedIronTalents.has(id))))unsupported('reactive_or_conditional_passive');
+ if(Object.entries(profile.passiveRanks??{}).some(([id,rank])=>rank>0&&!(wayfinderSingleHit&&id==='v2:passive:wayfinder:relentless_arrows')&&!(profile.knifeTalentTimeline&&reviewedKnifeTalents.has(id))&&!((ironStory||ironDirectHunt||ironSupportHunt&&['firm_challenge','tempered_edge','rune_sparks','steady_guard','last_bastion'].some(n=>id==='v2:passive:ironwarden:'+n))&&reviewedIronTalents.has(id))))unsupported('reactive_or_conditional_passive');
  // Direct casts use a real completion window in both planners. Hunt support
  // casts still need a shared HP-aware action clock before release.
  if((profile.support??[]).some(skill=>(skill.castTimeMs??0)>0)&&(lane==='hunt'||!profile.timedSupport))unsupported('cast_time');
@@ -474,6 +475,18 @@ const compactRank=(state:CompactResourceStateV2|undefined,name:string)=>{
  const key=name.toLowerCase().replace(/[^a-z0-9]+/g,'_');
  return Object.entries(state.passiveRanks??{}).find(([id])=>id.endsWith(':'+key))?.[1]??0;
 };
+/** Relentless Arrows is a fifth LANDED direct hit bonus, not a queued sixth
+ * hit bonus. The compact lane only admits this talent for one-damage-effect
+ * casts, where its hit accounting agrees with the full server engine. Misses,
+ * periodic ticks, companions, gems and synthetic procs never call the recorder. */
+export function compactWayfinderOutgoingV2(state:CompactResourceStateV2|undefined){
+ if(state?.resource!=='focus')return 1;
+ const rank=state.passiveRanks?.['v2:passive:wayfinder:relentless_arrows']??0;
+ return rank>=1&&rank<=3&&Number.isSafeInteger(rank)&&((state.procCounters.relentless_arrows??0)+1)%5===0?1+.06*rank:1;
+}
+export function compactWayfinderRecordHitV2(state:CompactResourceStateV2|undefined){
+ if(state?.resource==='focus'&&state.passiveRanks?.['v2:passive:wayfinder:relentless_arrows'])state.procCounters.relentless_arrows=(state.procCounters.relentless_arrows??0)+1;
+}
 /** Knife Dancer conditional damage uses the post-spend, pre-hit stack count.
  * Exit Wound primes on an actual evade and is consumed only by landed direct
  * damage, not by a miss, buff, companion or periodic tick. */
@@ -564,8 +577,6 @@ export function compactTriggerSkillProcV2(state:CompactResourceStateV2|undefined
   if(atMs-last<ms)return false;state.procCounters['cooldown:'+key]=atMs;return true;
  };
  if(trigger==='hit'){
-  if(rank('Relentless Arrows')&&((state.procCounters.relentless_arrows??0)+1)%5===0)state.pendingDamageBonus=Math.max(state.pendingDamageBonus,.06*rank('Relentless Arrows'));
-  state.procCounters.relentless_arrows=(state.procCounters.relentless_arrows??0)+1;
   if(state.capstoneId?.endsWith(':unbroken_trail')&&once('unbroken_trail',6000))state.procCounters.compact_haste_until=atMs+6000;
   if(state.capstoneId?.endsWith(':scarlet_crescendo')&&(state.procCounters.clean_hits??0)%5===4&&once('scarlet_crescendo',10000))state.pendingDamageBonus=Math.max(state.pendingDamageBonus,.22);
   state.procCounters.clean_hits=(state.procCounters.clean_hits??0)+1;

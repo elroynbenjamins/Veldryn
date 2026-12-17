@@ -478,10 +478,25 @@ function verifiedGameplaySkillSelection(){
   assert.ok(!projected.omitted.includes('passive:v2:passive:ravager:merciless'));
   assert.ok(projected.omitted.includes('passive:v2:passive:ravager:weak_point'),'unimplemented penetration remains visible');
  }
- // Two previously silent omissions must be reported, not counted as fully
- // implemented. Preserve ordinary damage but identify missing secondary effects.
+ // Canonical single-effect lifesteal variants now retain their actual
+ // recovery rate in both projected solo lanes. Rupture still reports its
+ // unimplemented status consumption instead of silently claiming parity.
+ for(const [cls,spec,skill,variant,rate] of [
+  ['DREADGUARD','bloodbound','soul_rend','blood_rend',.12],
+  ['HEXWEAVER','cursebinder','hex_detonation','soul_rend',.10]
+ ] as const){
+  const prefix='v2:skill:'+cls.toLowerCase()+':'+skill;
+  const compiled=compileGameplayCompactSkillsV2(cls,40,{specializationId:'v2:spec:'+cls.toLowerCase()+':'+spec,capstoneId:null,activeSkills:[{skillId:prefix,variantId:prefix+':'+variant}],talentRanks:{},signaturePassiveIds:[]});
+  assert.equal(compiled.direct.length,1);
+  assert.equal(compiled.direct[0].lifestealPct,rate);
+  assert.deepEqual(compiled.unresolved,[]);
+  for(const lane of ['hunt','story'] as const){
+   const projected=projectCompactRuntimeSupportV2(compiled,lane);
+   assert.equal(projected.profile.direct[0].lifestealPct,rate);
+   assert.ok(!projected.omitted.includes('effect:'+compiled.selectedIds[0]));
+  }
+ }
  const missing=[
-  ['DREADGUARD','bloodbound','soul_rend','blood_rend'],
   ['HEXWEAVER','cursebinder','black_thread','rupture']
  ] as const;
  for(const [cls,spec,skill,variant] of missing){

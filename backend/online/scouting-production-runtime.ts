@@ -30,7 +30,19 @@ export function createScoutingProductionRuntime(input:{pool:ScoutingPgPool;accou
   });
  };
  const repository:ScoutingRepository={
-  snapshot:async(a,c)=>{if(a!==input.accountId)throw Error('scouting_production_owner');await migrate(a);return engine.snapshot(a,c);},
+  snapshot:async(a,c)=>{
+   if(a!==input.accountId)throw Error('scouting_production_owner');
+   let stage='migration';
+   try{await migrate(a);stage='snapshot';return await engine.snapshot(a,c);}
+   catch(error){
+    const e=error as {message?:unknown;code?:unknown;name?:unknown};
+    const message=typeof e?.message==='string'?e.message:'';
+    const category=/^(?:scouting_(?:sql|save|migration|production|database)_[a-z0-9_]+|invalid_expedition_[a-z0-9_]+|owner_or_clock_invalid|SCOUTING_UNAVAILABLE)$/.test(message)?message:'unexpected';
+    const sqlstate=typeof e?.code==='string'&&/^[0-9A-Z]{5}$/.test(e.code)?e.code:undefined;
+    console.error(JSON.stringify({event:'scouting_snapshot_failure',stage,category,sqlstate}));
+    throw error;
+   }
+  },
   dispatch:i=>engine.dispatch(i.accountId,i.characterId,{...i.command,requestId:i.requestId}),
   claim:i=>engine.claim(i.accountId,i.characterId,{assignmentId:i.assignmentId,requestId:i.requestId}),
   resolve:i=>engine.resolve(i.accountId,i.characterId,i.command),

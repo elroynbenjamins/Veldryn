@@ -62,7 +62,7 @@ function percentFor(value:number,direction:'increase'|'reduction'){
 const pct=(bps:number)=>(bps/100).toFixed(2)+'%';
 
 export function accountBonusOverview(state:GameState,nowMs=Date.now()):AccountBonusOverview{
- const multipliers=characterPermanentMultipliers(state.character?{...state,character:{...state.character,activeMealBuff:undefined}}:state);
+ const multipliers=characterPermanentMultipliers(state.character?{...state,character:{...state.character,activeMealBuff:undefined,activeDungeonCandy:undefined}}:state,nowMs);
  const modifiers=multiplierLabels.flatMap(([key,label,direction])=>{
   const percent=percentFor(Number(multipliers[key]),direction);
   return percent>0?[{id:String(key),label,percent,direction}]:[];
@@ -108,7 +108,7 @@ export function accountBonusOverview(state:GameState,nowMs=Date.now()):AccountBo
   const effects=kind==='skill'?[{label:'Gathering Speed',percent:10},{label:'Skill XP',percent:10}]:kind==='combat'?[{label:'Combat XP',percent:10},{label:'Regional PvE damage',percent:10}]:[{label:'Eligible pet drop chance',percent:100}];
   temporaries.push({id:'candy:'+kind,label:status.candy.name,source:'Event candy',clock:'real',remainingSeconds:status.remainingSeconds,effects});
  }
- const dCandy=activeDungeonCandyBonus(state.character);
+ const dCandy=activeDungeonCandyBonus(state.character,nowMs);
  if(dCandy){
   const label=dCandy.buffTarget==='combat_xp'?'Combat XP':dCandy.buffTarget==='skill_xp'?'Skill XP':'Gathering Speed';
   temporaries.push({id:'dungeon-candy:'+dCandy.buffTarget,label:'Delver Candy',source:'Dungeon Shop',clock:'real',remainingSeconds:dCandy.remainingSeconds,effects:[{label,percent:dCandy.percent}]});

@@ -40,17 +40,24 @@ export function scoutingFoodTerms(food:readonly {itemId:string;quantity:number}[
  return {quantities,healingHp:hp};
 }
 
-/** Mirror the hosted scouting wallet: protected item IDs and locked/instanced
- * stacks are not spendable, even when they are displayed in the inventory. */
+/** Expedition food is deliberately consumed, just like combat food.
+ * Item/stack protections remain enforced for all non-food costs and outside
+ * this expedition-specific policy. Never consume a unique item instance. */
+const scoutingFoodIds=new Set(ITEMS.filter(i=>i.type==='food'&&!!i.heal).map(i=>i.id));
+type ScoutingProvisionSettings={lockedItemIds?:readonly string[];favoriteItemIds?:readonly string[]};
+type ScoutingProvisionStack={itemId:string;instanceId?:string;locked?:boolean};
+export function scoutingProvisionStackSpendable(row:ScoutingProvisionStack,settings:ScoutingProvisionSettings){
+ return row.instanceId===undefined&&(scoutingFoodIds.has(row.itemId)||(!row.locked&&!settings.lockedItemIds?.includes(row.itemId)&&!settings.favoriteItemIds?.includes(row.itemId)));
+}
 export function scoutingSpendableProvisionCounts(
- stacks:readonly {itemId:string;quantity:number;instanceId?:string;locked?:boolean}[],
- settings:{lockedItemIds?:readonly string[];favoriteItemIds?:readonly string[]},
+ stacks:readonly (ScoutingProvisionStack&{quantity:number})[],
+ settings:ScoutingProvisionSettings,
  companionMaterials:Readonly<Record<string,number>>={}
 ):Record<string,number>{
  const protectedIds=new Set([...(settings.lockedItemIds??[]),...(settings.favoriteItemIds??[])]);
  const foodIds=new Set(ITEMS.filter(i=>i.type==='food').map(i=>i.id));
  const counts:Record<string,number>={};
  for(const [id,n] of Object.entries(companionMaterials))if(!foodIds.has(id)&&!protectedIds.has(id))counts[id]=n;
- for(const row of stacks)if(row.instanceId===undefined&&!row.locked&&!protectedIds.has(row.itemId))counts[row.itemId]=(counts[row.itemId]??0)+row.quantity;
+ for(const row of stacks)if(scoutingProvisionStackSpendable(row,settings))counts[row.itemId]=(counts[row.itemId]??0)+row.quantity;
  return counts;
 }

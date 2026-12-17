@@ -210,7 +210,9 @@ export function projectCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lan
      omitted.push('resource:'+next.resource);
      if(next.guardTauntTimeline)omitted.push('guard_timeline');
      if(next.rhythmEvadeTimeline)omitted.push('evade_timeline');
-     next={...next,resource:undefined,guardTauntTimeline:undefined,rhythmEvadeTimeline:undefined};
+     if(next.bastionStoryTimeline)omitted.push('bastion_timeline');
+     if(next.dreadStoryTimeline)omitted.push('dread_timeline');
+     next={...next,resource:undefined,guardTauntTimeline:undefined,rhythmEvadeTimeline:undefined,bastionStoryTimeline:undefined,dreadStoryTimeline:undefined};
     }
    }else throw error;
   }

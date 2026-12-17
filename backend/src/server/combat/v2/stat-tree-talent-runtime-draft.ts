@@ -119,7 +119,10 @@ export function restoreTalentRoomCheckpointDraft(token:TalentAuthorityDraft,rows
 export function exportTalentRoomCheckpointDraft(token:TalentAuthorityDraft,checkpoint:TalentRoomCheckpointDraft):readonly TalentCheckpointNodeDraft[]{
  const state=roomCheckpoints.get(checkpoint);if(!state||state.token!==token)throw Error('stat_talent_room_checkpoint_identity');return state.rows.map(r=>({...r}));
 }
-export function createTalentRuntimeDraft(token:TalentAuthorityDraft,checkpoint?:TalentRoomCheckpointDraft){
+/** Restored room cooldowns are relative by default. A private hunt adapter
+ * can bind them to its absolute simulation clock without changing room callers. */
+export function createTalentRuntimeDraft(token:TalentAuthorityDraft,checkpoint?:TalentRoomCheckpointDraft,clockOriginMs=0){
+ if(!integer(clockOriginMs)||clockOriginMs>Number.MAX_SAFE_INTEGER-3600000||clockOriginMs!==0&&!checkpoint)throw Error('stat_talent_checkpoint_clock');
  const snapshot=readTalentAuthorityDraft(token);
  const rows=[...snapshot.talents].sort((a,b)=>order(a.nodeId,b.nodeId));
  const states=new Map(rows.map(row=>[row.nodeId,empty()]));
@@ -130,7 +133,7 @@ export function createTalentRuntimeDraft(token:TalentAuthorityDraft,checkpoint?:
   for(const entry of carry.rows){
    const state=states.get(entry.nodeId);
    if(!state)throw Error('stat_talent_room_checkpoint_node');
-   state.readyAt=entry.remainingMs;state.used=entry.used;
+   state.readyAt=clockOriginMs+entry.remainingMs;state.used=entry.used;
   }
  }
  const resourceCap=RESOURCE_CAP_V2[RESOURCE_BY_CLASS_V2[snapshot.classId]];
@@ -138,7 +141,7 @@ export function createTalentRuntimeDraft(token:TalentAuthorityDraft,checkpoint?:
  // and accidentally permit an old tick to re-arm a proc. Reject further distinct
  // IDs if an adapter exceeds this conservative draft limit.
  const lastPeriodicTick=new Map<string,number>();
- let lastSequence=-1,lastAt=0;
+ let lastSequence=-1,lastAt=clockOriginMs;
  const projection=(armor:number,critRate:number)=>distinctTalentIntentsDraft(rows.flatMap(row=>{
   const intent=makeIntent(row,snapshot.actorId,masteryProjectionBonusDraft(row,armor,critRate),'fraction',0);
   if(intent)coverage.get(row.nodeId)!.projectionAvailable=true;

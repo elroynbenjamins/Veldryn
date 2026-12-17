@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {compareCompactSettlementIntentsV2,reviewAuthenticatedCompactSettlementTalentsV2,createCompactSettlementIntentReviewV2,compareAuthenticatedCompactSettlementMitigationV2,compareAuthenticatedCompactSettlementProtectionV2} from '../compact-hunt-settlement-talent-review-v2';
+import {compareCompactSettlementIntentsV2,reviewAuthenticatedCompactSettlementTalentsV2,createCompactSettlementIntentReviewV2,compareAuthenticatedCompactSettlementMitigationV2,compareAuthenticatedCompactSettlementProtectionV2,compareAuthenticatedCompactSettlementChunksV2} from '../compact-hunt-settlement-talent-review-v2';
 import {statTreeV2,statTreeRouteV2,CONSTELLATION_POLICY_VERSION_V2} from '../../src/server/combat/v2/stat-tree-constellation.generated';
 import {compileGameplayTreeV2} from '../gameplay-tree-authority-v2';
 import {createCharacter,newGame,startCombat,previewActivityReward} from '../../../apps/mobile/src/core/game';
@@ -86,6 +86,10 @@ async function actualSettlement(){
  const protectionComparison=await compareAuthenticatedCompactSettlementProtectionV2(rpc,accountId,state,7,31000);
  assert.deepEqual(protectionComparison.baseline.outcome,review.outcome);
  assert.deepEqual(protectionComparison,await compareAuthenticatedCompactSettlementProtectionV2(rpc,accountId,state,7,31000));
+ const chunked=await compareAuthenticatedCompactSettlementChunksV2(rpc,accountId,state,7,[1001,2000,10000,31000]);
+ assert.ok(chunked.parity,JSON.stringify(chunked));
+ assert.deepEqual(chunked,await compareAuthenticatedCompactSettlementChunksV2(rpc,accountId,state,7,[1001,2000,10000,31000]));
+ await assert.rejects(()=>compareAuthenticatedCompactSettlementChunksV2(rpc,accountId,state,7,[2000,1000]),/chunk_scope/);
  assert.equal(JSON.stringify(state),before);
  for(const event of review.events)if(event.kind==='hostile_loss')assert.ok(event.amount>0&&Math.abs(event.hpBefore-event.hpAfter-event.amount)<1e-6);
  revision=2;await assert.rejects(()=>reviewAuthenticatedCompactSettlementTalentsV2(rpc,accountId,state,7,31000),/frozen_revision/);

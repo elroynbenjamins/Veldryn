@@ -1019,7 +1019,7 @@ export function activeCombatRuntimeProjection(state:GameState){
 }
 
 export interface ActiveHuntSkillEffect {atMs:number;name:string;kind:'recovery'|'damage'|'heal'|'shield';amount?:number;source?:'class'|'companion'}
-function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Date.now(),observe?:CompactHuntSettlementObserverV2,reviewIncoming?:CompactHuntIncomingReviewV2,reviewRecovery?:CompactHuntRecoveryReviewV2){
+function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Date.now(),observe?:CompactHuntSettlementObserverV2,reviewIncoming?:CompactHuntIncomingReviewV2,reviewRecovery?:CompactHuntRecoveryReviewV2,observationActionOffset=0){
  const c=state.character!,activity=state.activity!,startsAtMs=activity?.lastClaimAtMs??nowMs-elapsed*1000;
  const unprepared={...state,character:{...c,preparation:undefined}},plain=combatRuntimeDetails(unprepared,monsterId,startsAtMs,elapsed),prepared=combatRuntimeDetails(state,monsterId,startsAtMs,elapsed);
  const supplySpeed=dailySupplySpeedMultiplier(state,'combat_speed',elapsed),startCandy=1+(eventCandyUtilityMultiplier(state,startsAtMs,'combat')-1)/supplySpeed;
@@ -1064,7 +1064,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
  const completed:Array<{atMs:number;candy:boolean;champion:boolean}>=[];
  let activeEncounterIndex=0,enemyHp:number|undefined=activity?.combatEnemyHp;
  const observationEncounter=()=> (activity.sessionKills??0)+activeEncounterIndex;
- let observationAction=0;
+ let observationAction=observationActionOffset;
  let retaliationEnabled=dynamic&&plain.tree.retaliation>0;
  const shieldReflectionEnabled=dynamic&&compactGuardSupportTimelineV2(plain.compactSkills)&&plain.compactSkills?.support?.some(s=>s.effects.some(e=>e.reflectPct));
  const supportReady=plain.compactSkills?compactSupportCooldownsV2(plain.compactSkills,activity?.compactSupportCooldownsV2,startsAtMs):undefined;
@@ -1347,19 +1347,47 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
  return {kills:completed.length,completed,championKills,foodConsumed,foodConsumedById:[...foodSpent].map(([itemId,quantity])=>({itemId,quantity})),endHp:hp,enemyHp,stoppedReason,qualifyingActivitySeconds,nextProgressFraction:stoppedReason?0:timeline.nextProgressFraction,preparationEncounters,retaliationHistory:retaliationEnabled||(hasRefresh&&completed.length>0)?retaliationHistory:undefined,nativeDefenseCheckpoint:nativeDefense?defenseGems.checkpoint():undefined,nativeSustenanceCheckpoint:nativeSustenance?sustainGem.checkpoint():undefined,nativeSupportCheckpoint:nativeSupport?supportGem.checkpoint():undefined,supportReady,timedSupport,lastHit,lastSkillEffect,lastSkillEffects};
 }
 
+/** Shared non-awarding replay projection. Both the HUD and private talent
+ * chunk comparison carry exactly the existing food, HP and encounter state. */
+function projectOrdinaryCombatReplayStateV2(source:GameState,current:ReturnType<typeof simulateCombat>,atMs:number){
+ const sourceCharacter=source.character!;
+ let preparation=sourceCharacter.preparation;
+ for(let i=0;i<current.preparationEncounters&&preparation;i++)preparation=spendPreparationEncounter(preparation,preparation.itemId);
+ const consumedFood=current.foodConsumedById??[];
+ const inventory=consumedFood.length
+   ?{...source.inventory,stacks:consumedFood.reduce((stacks,row)=>consume(stacks,row.itemId,row.quantity),source.inventory.stacks)}
+   :source.inventory;
+ const nextFood=advanceAutoEatFoodSelection(sourceCharacter,inventory.stacks);
+ let projected:GameState={
+   ...source,inventory,
+   character:{...sourceCharacter,...nextFood,currentHp:current.endHp,preparation},
+   activity:{...source.activity!,lastClaimAtMs:atMs,progressFraction:current.nextProgressFraction,
+     combatEnemyHp:current.enemyHp,nativeSustenanceCheckpointV2:current.nativeSustenanceCheckpoint,nativeSoloSupportCheckpointV2:current.nativeSupportCheckpoint,nativeSoloDefenseCheckpointV2:current.nativeDefenseCheckpoint,...(current.retaliationHistory!==undefined?{soloHuntRetaliationV2:current.retaliationHistory}:{}),...(current.supportReady?{compactSupportCooldownsV2:current.supportReady}:{}),...(current.timedSupport?{compactTimedSupportV2:current.timedSupport}:{}),sessionKills:(source.activity!.sessionKills??0)+current.kills},
+ };
+ if(current.kills>0)projected=applyPendingSoloHuntTreeV2(projected);
+ return projected;
+}
+type CompactSettlementReviewHooksV2={observe:CompactHuntSettlementObserverV2;beforeIncoming:CompactHuntIncomingReviewV2;recovery?:CompactHuntRecoveryReviewV2};
+
 /** Bounded private observation of an already-authoritative frozen ordinary
  * hunt. No gameplay caller uses it; no observations are persisted or sent
  * through a public response. No output is a reward receipt. */
-export function observeCompactHuntSettlementReviewV2(state:GameState,throughMs:number,review?:{observe:CompactHuntSettlementObserverV2;beforeIncoming:CompactHuntIncomingReviewV2;recovery?:CompactHuntRecoveryReviewV2}){
+export function advanceCompactHuntSettlementReviewV2(state:GameState,throughMs:number,review?:CompactSettlementReviewHooksV2,actionOffset=0){
  const a=state.activity;
  if(!state.character||a?.kind!=='combat'||a.guardCheckpointReviewV2||a.pendingSoloHuntTreeV2||!a.soloHuntTreeV2?.compactSkills||!MONSTERS.some(m=>m.id===a.targetId&&!m.boss)||
-  !Number.isSafeInteger(throughMs)||throughMs<a.lastClaimAtMs||throughMs-a.lastClaimAtMs>180000)throw Error('compact_settlement_review_scope');
+  !Number.isSafeInteger(throughMs)||throughMs<a.lastClaimAtMs||throughMs-a.lastClaimAtMs>180000||!Number.isSafeInteger(actionOffset)||actionOffset<0)throw Error('compact_settlement_review_scope');
  if(review?.recovery&&a.soloHuntTreeV2.compactSkills.support?.some(s=>(s.castTimeMs??0)>0))throw Error('compact_settlement_review_delayed_recovery');
  // Confirm exact frozen account/character and stat shape before the preview.
  soloHuntTreeEffectsV2(state);
  const events:CompactHuntSettlementObservationV2[]=[];
- const outcome=simulateCombat(state,a.targetId,(throughMs-a.lastClaimAtMs)/1000,throughMs,row=>{const frozen=Object.freeze({...row});events.push(frozen);review?.observe(frozen);},review?.beforeIncoming,review?.recovery);
- return {events,outcome:{kills:outcome.kills,endHp:outcome.endHp,enemyHp:outcome.enemyHp,foodConsumed:outcome.foodConsumed,stoppedReason:outcome.stoppedReason,nextProgressFraction:outcome.nextProgressFraction}};
+ const outcome=simulateCombat(state,a.targetId,(throughMs-a.lastClaimAtMs)/1000,throughMs,row=>{const frozen=Object.freeze({...row});events.push(frozen);review?.observe(frozen);},review?.beforeIncoming,review?.recovery,actionOffset);
+ return {events,projected:projectOrdinaryCombatReplayStateV2(state,outcome,throughMs),actionOffset:events.reduce((n,e)=>Math.max(n,e.action),actionOffset),outcome:{kills:outcome.kills,endHp:outcome.endHp,enemyHp:outcome.enemyHp,foodConsumed:outcome.foodConsumed,stoppedReason:outcome.stoppedReason,nextProgressFraction:outcome.nextProgressFraction}};
+}
+
+/** Private one-shot observation returns no projected save object. */
+export function observeCompactHuntSettlementReviewV2(state:GameState,throughMs:number,review?:CompactSettlementReviewHooksV2){
+ const {events,outcome}=advanceCompactHuntSettlementReviewV2(state,throughMs,review);
+ return {events,outcome};
 }
 
 /** A UI-only replay cursor. The underlying saved GameState remains unchanged;
@@ -1396,21 +1424,7 @@ export function activeCombatHitProjection(state:GameState,nowMs:number,previous?
  const allSkillEffects=[...(usable?previous.lastSkillEffects??[]:[]),...current.lastSkillEffects];
  const lastSkillEffects=allSkillEffects.filter((effect,index)=>allSkillEffects.findIndex(item=>Math.round(item.atMs)===Math.round(effect.atMs)&&item.name===effect.name&&item.kind===effect.kind)===index).slice(-4);
  const lastSkillEffect=lastSkillEffects[lastSkillEffects.length-1]??(usable?previous.lastSkillEffect:undefined);
- const sourceCharacter=source.character!;
- let preparation=sourceCharacter.preparation;
- for(let i=0;i<current.preparationEncounters&&preparation;i++)preparation=spendPreparationEncounter(preparation,preparation.itemId);
- const consumedFood=current.foodConsumedById??[];
- const inventory=consumedFood.length
-   ?{...source.inventory,stacks:consumedFood.reduce((stacks,row)=>consume(stacks,row.itemId,row.quantity),source.inventory.stacks)}
-   :source.inventory;
- const nextFood=advanceAutoEatFoodSelection(sourceCharacter,inventory.stacks);
- let projected:GameState={
-   ...source,inventory,
-   character:{...sourceCharacter,...nextFood,currentHp:current.endHp,preparation},
-   activity:{...source.activity!,lastClaimAtMs:atMs,progressFraction:current.nextProgressFraction,
-     combatEnemyHp:current.enemyHp,nativeSustenanceCheckpointV2:current.nativeSustenanceCheckpoint,nativeSoloSupportCheckpointV2:current.nativeSupportCheckpoint,nativeSoloDefenseCheckpointV2:current.nativeDefenseCheckpoint,...(current.retaliationHistory!==undefined?{soloHuntRetaliationV2:current.retaliationHistory}:{}),...(current.supportReady?{compactSupportCooldownsV2:current.supportReady}:{}),...(current.timedSupport?{compactTimedSupportV2:current.timedSupport}:{}),sessionKills:(source.activity!.sessionKills??0)+current.kills},
- };
- if(current.kills>0)projected=applyPendingSoloHuntTreeV2(projected);
+ const projected=projectOrdinaryCombatReplayStateV2(source,current,atMs);
  const nextRuntime=combatRuntimeDetails(projected,original.targetId);
  const nextPlan=nextRuntime.huntOptions?regionalHuntPlan(nextRuntime.huntOptions):undefined;
  const searching=!!nextPlan&&current.nextProgressFraction<nextPlan.searchSeconds/nextPlan.cycleSeconds;

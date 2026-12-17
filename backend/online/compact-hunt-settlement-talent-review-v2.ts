@@ -1,7 +1,7 @@
 /** Private review over the actual ordinary-hunt settlement.
  * Optional matched candidates apply selected channels, never grant rewards.
  * Requires the authenticated active allocation to match the frozen hunt. */
-import {observeCompactHuntSettlementReviewV2} from '../../apps/mobile/src/core/game';
+import {observeCompactHuntSettlementReviewV2,advanceCompactHuntSettlementReviewV2} from '../../apps/mobile/src/core/game';
 import {sameTreeKeystoneEffectsV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 import type {GameState} from '../../apps/mobile/src/core/types';
 import type {CompactHuntSettlementObservationV2,CompactHuntIncomingReviewV2,CompactHuntRecoveryReviewV2} from '../../apps/mobile/src/core/compact-hunt-settlement-observation-v2';
@@ -33,8 +33,8 @@ export function createCompactSettlementIntentReviewV2(scope:Scope){
  const reductions:{atMs:number;encounter:number;gemReduction:number;talentReduction:number;preventedIncoming:number}[]=[];
  const flush=()=>{if(encounter>=0)reports.push({encounter,coverage:runtime.coverageSnapshot()});};
  function enter(next:number,atMs:number){
-  if(!Number.isFinite(atMs)||atMs<lastAt||!Number.isSafeInteger(next)||next<0||next<encounter)return fail('event_scope');
-  lastAt=atMs;
+  if(!Number.isFinite(atMs)||atMs+1e-4<lastAt||!Number.isSafeInteger(next)||next<0||next<encounter)return fail('event_scope');
+  lastAt=Math.max(lastAt,atMs);
   if(next!==encounter){flush();barriers.expire(atMs,()=>false);pending=[];encounter=next;sequence=0;windows.clear();
    token=issueTalentAuthorityDraft({...scope,encounterId:'compact-shadow:'+encounter});runtime=createTalentRuntimeDraft(token);}
  }
@@ -47,7 +47,7 @@ export function createCompactSettlementIntentReviewV2(scope:Scope){
   return reduced.remainingMultiplier;
  };
  function observe(event:CompactHuntSettlementObservationV2){
-  if(!Number.isFinite(event.atMs)||event.atMs<lastAt||!Number.isSafeInteger(event.encounter)||event.encounter<encounter||!Number.isSafeInteger(event.action)||event.action<1||
+  if(!Number.isFinite(event.atMs)||event.atMs+1e-4<lastAt||!Number.isSafeInteger(event.encounter)||event.encounter<encounter||!Number.isSafeInteger(event.action)||event.action<1||
    ![event.hpBefore,event.hpAfter,event.maxHp].every(Number.isFinite)||event.maxHp<=0||event.hpBefore<0||event.hpAfter<0||event.hpBefore>event.maxHp+1e-6||event.hpAfter>event.maxHp+1e-6)return fail('event_scope');
   if(event.kind==='hostile_loss'&&(!Number.isFinite(event.amount)||event.amount<=0||Math.abs(event.hpBefore-event.hpAfter-event.amount)>1e-6)||
    event.kind==='shield_absorb'&&(!Number.isFinite(event.amount)||event.amount<=0||!event.shieldId||!['native','mixed'].includes(event.ownership)||typeof event.depleted!=='boolean')||
@@ -143,4 +143,39 @@ export async function compareAuthenticatedCompactSettlementProtectionV2(rpc:Rpc,
  const review=createCompactSettlementIntentReviewV2(scope);
  const candidate=observeCompactHuntSettlementReviewV2(state,throughMs,review);
  return {baseline,candidate,review:review.result(),appliedChannels:['damage_reduction','secondary_shield','secondary_heal'] as const,scope:'private-protection-comparison' as const};
+}
+
+/** One authenticated frozen build, matched single and partitioned previews.
+ * Only the private in-process runtime and existing HUD replay projection are
+ * carried. This is not a serialized/persisted talent checkpoint. */
+export async function compareAuthenticatedCompactSettlementChunksV2(rpc:Rpc,accountId:string,state:GameState,gameRevision:number,cuts:readonly number[]){
+ const scope=await authenticatedScope(rpc,accountId,state,gameRevision);
+ const started=state.activity!.lastClaimAtMs;
+ if(!Array.isArray(cuts)||!cuts.length||cuts.length>64||cuts.some((at,i)=>!Number.isSafeInteger(at)||at<=(i?cuts[i-1]:started)||at-started>180000))return fail('chunk_scope');
+ const wholeReview=createCompactSettlementIntentReviewV2(scope);
+ const whole=observeCompactHuntSettlementReviewV2(state,cuts[cuts.length-1],wholeReview);
+ const splitReview=createCompactSettlementIntentReviewV2(scope);
+ let projected=state,actionOffset=0,kills=0,foodConsumed=0,last:typeof whole.outcome|undefined;
+ const events:CompactHuntSettlementObservationV2[]=[];
+ for(const through of cuts){
+  const next=advanceCompactHuntSettlementReviewV2(projected,through,splitReview,actionOffset);
+  projected=next.projected;actionOffset=next.actionOffset;last=next.outcome;
+  kills+=last.kills;foodConsumed+=last.foodConsumed;events.push(...next.events);
+  if(last.stoppedReason)break;
+ }
+ if(!last)return fail('chunk_scope');
+ const split={...last,kills,foodConsumed},one=whole.outcome,oneReport=wholeReview.result(),splitReport=splitReview.result();
+ const close=(a:number,b:number)=>Math.abs(a-b)<1e-5;
+ const totals=(r:typeof oneReport)=>({reduction:r.reductions.reduce((n,e)=>n+e.preventedIncoming,0),healing:r.healingEvents.reduce((n,e)=>n+e.amount,0),absorption:r.barrierEvents.filter(e=>e.kind==='absorbed').reduce((n,e)=>n+e.amount,0)});
+ const fullTotals=totals(oneReport),chunkTotals=totals(splitReport);
+ const differences=[
+  ...(!close(one.endHp,split.endHp)?['hp']:[]),...(!close(one.enemyHp,split.enemyHp)?['enemy_hp']:[]),
+  ...(!close(one.nextProgressFraction,split.nextProgressFraction)?['progress']:[]),
+  ...(one.kills!==split.kills?['kills']:[]),...(one.foodConsumed!==split.foodConsumed?['food']:[]),
+  ...(one.stoppedReason!==split.stoppedReason?['stop']:[]),
+  ...(!close(fullTotals.reduction,chunkTotals.reduction)?['reduction']:[]),
+  ...(!close(fullTotals.healing,chunkTotals.healing)?['healing']:[]),
+  ...(!close(fullTotals.absorption,chunkTotals.absorption)?['absorption']:[])
+ ];
+ return {whole:one,split,fullTotals,chunkTotals,events:events.length,parity:differences.length===0,differences,scope:'private-chunk-parity' as const};
 }

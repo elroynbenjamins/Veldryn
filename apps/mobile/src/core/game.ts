@@ -42,7 +42,7 @@ import {activityQueueCapacity,activityQueueRegion,activityQueueLocationIssue,nor
 import type {ActiveActivity,GatheringToolTier} from './types';
 import {combineActivityRewards} from './activity-rewards';
 import {commitMealActivityTime,mealSpeedFactor,retimeReservedMealCraft} from './meal-buffs';
-import {tickDungeonCandy} from './dungeon-candy';
+import {activeDungeonCandyBonus,tickDungeonCandy} from './dungeon-candy';
 import {autoEatFoodOrder,advanceAutoEatFoodSelection,queuedFoodQuantity} from './food-queue';
 export {setAutoEatFoodQueue} from './food-queue';
 import {characterLevelFromXp,legacyCharacterLevelFromXp,rebasedCombatLevelFromLegacyLevel,levelFromXp,totalXpAtLevel,classCombatSkillLevelFromXp} from './progression';
@@ -94,7 +94,7 @@ import {evaluateIdleRuleSet,type IdleEvaluationContext,type IdleRuleSet} from '.
 import {combatTactic,normalizeCombatTactic} from './combat-tactics';
 import {huntGoalSnapshot,huntMomentumBonus,normalizeHuntGoalId,type HuntGoalId} from './hunt-goals';
 import {CHAMPION_DAMAGE_MULTIPLIER,championBonus,isChampionEncounter} from './hunt-champions';
-import {applyDailySupplyCraft,commitDailySupplyTimedBoost,dailySupplyActivityMode,previewDailySupplyTimedReward,dailySupplySpeedMultiplier,dailySupplyCraftWorkSeconds,dailySupplyAdjustTimedCraftReward,dailySupplyCraftCompletionClock} from './daily-supplies';
+import {applyDailySupplyCraft,commitDailySupplyTimedBoost,dailySupplyActivityMode,previewDailySupplyTimedReward,dailySupplySpeedMultiplier,dailySupplyCurrentBonus,dailySupplyCraftWorkSeconds,dailySupplyAdjustTimedCraftReward,dailySupplyCraftCompletionClock} from './daily-supplies';
 import {professionMasteryMultipliers} from './profession-mastery-v40';
 import {regionalSecondaryExchange,regionalHuntDamageChannel} from './regional-enemy-stats';
 import {classSkillDamageShare,FROST_WYRM_ENCOUNTER,SAND_TYRANT_ENCOUNTER,simulateFallenKnightStoryBattle,simulateStoryBossBattle,type FallenKnightBattleResult,type FallenKnightPlayerSnapshot,type StoryBossBattleResult} from './story-boss';
@@ -954,6 +954,29 @@ function averagedGuardHuntReviewV2(state:GameState,runtime:ReturnType<typeof com
  return {killCycleSeconds,damage:damage/divisor,healing:healing/divisor,onKillHealing:onKillHealing/divisor,net:(damage-healing)/divisor};
 }
 
+/** Current-rate estimate, not an hour-long reward reservation. Supply XP uses
+ * the seasonal base without candy, matching combatRewardFromSimulationV2. */
+export function combatXpProjectionFactor(state:GameState,nowMs=Date.now()){
+ const candy=eventCandyUtilityMultiplier(state,nowMs,'combat');
+ return seasonalActionXpFactor(state,nowMs,'combat',1)*(candy+dailySupplyCurrentBonus(state,'combat_xp'));
+}
+/** Wall-clock bonus changes invalidate memoized forecasts without re-running
+ * the expensive encounter sample every animation frame. Activity-time
+ * Supply and meal charges remain driven by authoritative state updates. */
+export function combatProjectionBuffKey(state:GameState,nowMs=Date.now()){
+ const dungeon=activeDungeonCandyBonus(state.character,nowMs);
+ return [eventCandyUtilityMultiplier(state,nowMs,'combat'),seasonalActionXpFactor(state,nowMs,'combat',1),dungeon?.buffTarget??'',dungeon?.percent??0].join(':');
+}
+function combatProjectionXpPerKill(state:GameState,runtime:ReturnType<typeof combatRuntimeDetails>,nowMs:number){
+ return runtime.m.xp*characterCombatXpScale(runtime.m.level,runtime.m.boss)*(runtime.environment?.xpMultiplier??1)*runtime.modifiers.characterXpMultiplier*combatXpProjectionFactor(state,nowMs);
+}
+function projectedCombatCycleSeconds(state:GameState,runtime:ReturnType<typeof combatRuntimeDetails>,seconds:number,nowMs:number,guard:boolean){
+ // Damage-driven settlement applies candy speed to the timeline, outside
+ // regionalHuntPlan. Legacy timer hunts and Guard replay already include it.
+ if(guard||!runtime.huntOptions)return seconds;
+ return seconds/(1+(eventCandyUtilityMultiplier(state,nowMs,'combat')-1)/dailySupplySpeedMultiplier(state,'combat_speed',0));
+}
+
 export function combatSustainProjection(state:GameState,monsterId:string,hours=1,options?:{tacticId?:CombatTacticId;nowMs?:number;freshHunt?:boolean}){
  const nowMs=options?.nowMs??Date.now();
  // Keep the actual hunt snapshot when active; otherwise forecast a new hunt
@@ -968,11 +991,11 @@ export function combatSustainProjection(state:GameState,monsterId:string,hours=1
  if(!state.character)return undefined;
  const runtime=combatRuntimeDetails(state,monsterId,nowMs,0,guard),foodId=autoEatFoodOrder(state.character).find(id=>stackQty(state.inventory.stacks,id)>0)??state.character.equippedFoodId,food=foodId?itemDef(foodId):undefined;
  const average=guard?averagedGuardHuntReviewV2(state,runtime):averagedRegionalHunt(state,monsterId,runtime),exchange=average??combatEncounterDamage(runtime),damagePerKill=exchange.damage;
- const killCycleSeconds=average?.killCycleSeconds??runtime.killCycleSeconds;
+ const killCycleSeconds=projectedCombatCycleSeconds(state,runtime,average?.killCycleSeconds??runtime.killCycleSeconds,nowMs,guard);
  const killsPerHour=3600/Math.max(.1,killCycleSeconds),companionHealingPerHour=runtime.stats.hp*runtime.companion.directHealingPctPerHour*(1+runtime.stats.healingPower);
  const recoveryPerKill=exchange.onKillHealing,netDamagePerKill=exchange.net;
  const effect=state.activity?.kind==='combat'&&state.activity.targetId===monsterId?runtime.environment:undefined;
- const xpPerHour=killsPerHour*runtime.m.xp*characterCombatXpScale(runtime.m.level,runtime.m.boss)*(effect?.xpMultiplier??1)*runtime.modifiers.characterXpMultiplier;
+ const xpPerHour=killsPerHour*combatProjectionXpPerKill(state,runtime,nowMs);
  const goldPerHour=killsPerHour*runtime.m.gold*(effect?.goldMultiplier??1)*runtime.modifiers.goldMultiplier;
  const healingPerFood=food?.heal?Math.max(1,Math.ceil(food.heal*runtime.modifiers.healingEffectivenessMultiplier)):0;
  const netHpLossPerHour=netDamagePerKill*killsPerHour;
@@ -981,18 +1004,18 @@ export function combatSustainProjection(state:GameState,monsterId:string,hours=1
  return {monsterId,region:runtime.m.zone,killCycleSeconds,killsPerHour,xpPerHour,goldPerHour,damagePerKill,recoveryPerKill,companionHealingPerHour,netDamagePerKill,netHpLossPerHour,estimatedUnfedHours:netHpLossPerHour>0?Math.max(0,Math.min(runtime.stats.hp,state.character.currentHp))/netHpLossPerHour:Infinity,foodId,healingPerFood,foodPerHour,projectedFood:foodPerHour*hours,target};
 }
 
-export function activeCombatRuntimeProjection(state:GameState){
+export function activeCombatRuntimeProjection(state:GameState,nowMs=Date.now()){
   if(!state.character||state.activity?.kind!=='combat')return undefined;
   state=applyPendingSoloHuntTreeV2(state);
   if(!state.activity||!state.character)return undefined;
   const guard=!!state.activity.guardCheckpointReviewV2;
-  const runtime=combatRuntimeDetails(state,state.activity.targetId,Date.now(),0,guard);
+  const runtime=combatRuntimeDetails(state,state.activity.targetId,nowMs,0,guard);
   const effect=runtime.environment;
   // A first-encounter crit/miss is not a representative hourly hunt rate.
   // Share the same deterministic sample as food forecasting and the HUD.
-  const meanCycleSeconds=(guard?averagedGuardHuntReviewV2(state,runtime):averagedRegionalHunt(state,state.activity.targetId,runtime))?.killCycleSeconds??runtime.killCycleSeconds;
+  const meanCycleSeconds=projectedCombatCycleSeconds(state,runtime,(guard?averagedGuardHuntReviewV2(state,runtime):averagedRegionalHunt(state,state.activity.targetId,runtime))?.killCycleSeconds??runtime.killCycleSeconds,nowMs,guard);
   const killsPerHour=3600/Math.max(.1,meanCycleSeconds);
-  const xpPerKill=runtime.m.xp*characterCombatXpScale(runtime.m.level,runtime.m.boss)*(effect?.xpMultiplier??1)*runtime.modifiers.characterXpMultiplier;
+  const xpPerKill=combatProjectionXpPerKill(state,runtime,nowMs);
   const goldPerKill=runtime.m.gold*(effect?.goldMultiplier??1)*runtime.modifiers.goldMultiplier;
   return {
     killCycleSeconds:meanCycleSeconds,
@@ -1544,9 +1567,9 @@ function projectedIdleContext(state:GameState,reward:RewardBundle,settleAtMs:num
   const routed=routeRewards(state,reward.items,settleAtMs);
   const beforeOverflow=state.overflow.stacks.reduce((sum,row)=>sum+row.quantity,0),afterOverflow=routed.overflow.stacks.reduce((sum,row)=>sum+row.quantity,0);
   return {
-    itemQuantities:projectedStoredQuantities(state,reward),skillLevels,monsterKills,sessionKills:activity.queueGoal?.kind==='next_cycle'?reward.kills:(activity.sessionKills??0)+(activity.kind==='combat'?reward.kills:0),championDefeats:(activity.sessionChampions??0)+(activity.kind==='combat'?(reward.championEncounters?.count??0):0),weeklyOrderProgress,foodRemaining,
+    itemQuantities:projectedStoredQuantities(state,reward),skillLevels,monsterKills,sessionKills:activity.queueGoal?.kind==='next_cycle'?reward.kills:Math.max(0,(activity.sessionKills??0)-(activity.queueGoalKillsAtStart??0))+(activity.kind==='combat'?reward.kills:0),championDefeats:(activity.sessionChampions??0)+(activity.kind==='combat'?(reward.championEncounters?.count??0):0),weeklyOrderProgress,foodRemaining,
     freeStorageSlots:Math.max(0,entitlementStorageCapacity(state,'inventory')-usedSlots(routed.inventory.stacks))+Math.max(0,entitlementStorageCapacity(state,'bank')-usedSlots(routed.bank.stacks)),
-    elapsedSeconds:Math.max(0,Math.floor((settleAtMs-activity.startedAtMs)/1000)),projectedRewardFits:afterOverflow<=beforeOverflow
+    elapsedSeconds:Math.max(0,Math.floor((settleAtMs-(activity.queueGoalStartedAtMs??activity.startedAtMs))/1000)),projectedRewardFits:afterOverflow<=beforeOverflow
   };
 }
 function idleRuleSettlementWindow(state:GameState,nowMs:number,rateReview?:GatheringRateReview,previewOverride?:(time:number)=>ReturnType<typeof previewStandardActivityRewardWithSupplies>){
@@ -1784,7 +1807,11 @@ function claimActivityWithQueue(state:GameState,nowMs:number,boundaryReview?:Que
   const continuing={kind:state.activity.kind,targetId:state.activity.targetId,queueGoalsCompleted:state.activity.queueGoalCompletedAtMs!==undefined&&!state.character?.activityQueue?.length&&!state.character?.activityQueueCombatRecovery};
   const cappedMs=Math.max(0,nowMs-until);
   // Discard ineligible time so another claim cannot collect a second offline allowance.
-  state={...state,activity:{...state.activity,lastClaimAtMs:Math.max(state.activity.lastClaimAtMs,nowMs),startedAtMs:state.activity.startedAtMs+cappedMs}};
+  // Combat start and kill ordinal are encounter identity, not a queue timer.
+   // Rebase only the goal clock when discarding time; otherwise a valid rolling
+   // retaliation checkpoint can predate the rewritten hunt start.
+   const active=state.activity;
+   state={...state,activity:{...active,lastClaimAtMs:Math.max(active.lastClaimAtMs,nowMs),...(active.kind==='combat'?(cappedMs>0?{queueGoalStartedAtMs:(active.queueGoalStartedAtMs??active.startedAtMs)+cappedMs}:{}):{startedAtMs:active.startedAtMs+cappedMs})}};
   reward.stoppedReason=undefined;
   reward.continuingActivity=continuing;
  }

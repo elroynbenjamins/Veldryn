@@ -1,3 +1,4 @@
+import {executeWithPartialHuntRecovery,soloHuntCheckpointReason} from './solo-hunt-checkpoint-recovery';
 import {applySettledIronwoodStoryReview} from './scouting-ironwood-story-review';
 import {COMPACT_WIRE_MODE_V1,COMPACT_WIRE_HEADER_V1,COMPACT_WIRE_TOKEN_HEADER_V1} from '../../apps/mobile/src/core/compact-gameplay-wire-v1';
 import {encodeGameplayWireV1,matchingWireBaselineV1} from './compact-gameplay-wire-v1';
@@ -326,7 +327,16 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
     const next=redeemRemembranceReward(state,command.args!.id as string,{...authority,serverNowMs:loaded.serverNow,liveEvent:loaded.liveEvent});
     result={state:migrateRetiredCompanionSupplies(next),activity:next.activity,contributions:[]};
    }catch(e){throw new GameplayError(e instanceof Error?e.message:'remembrance_rejected');}
-  }else try{result=executeGameCommand(state,command,loaded.serverNow,{characterId:command.type==='create'||command.type==='roster_create'||(command.type==='qa_prepare'&&!loaded.characterId)?services.randomId():loaded.characterId??services.randomId(),randomRoll:services.randomRoll(),accountId,eventId:String(body.requestId),adminQa,earlyStarterChoice:services.earlyStarterChoiceAuthority===true,soloTree,storyBossTree});}catch(e){throw new GameplayError(e instanceof Error?e.message:'invalid_command');}
+  }else try{
+   const executionOptions={characterId:command.type==='create'||command.type==='roster_create'||(command.type==='qa_prepare'&&!loaded.characterId)?services.randomId():loaded.characterId??services.randomId(),randomRoll:services.randomRoll(),accountId,eventId:String(body.requestId),adminQa,earlyStarterChoice:services.earlyStarterChoiceAuthority===true,soloTree,storyBossTree};
+   result=executeWithPartialHuntRecovery(state,command.type,input=>executeGameCommand(input,command,loaded.serverNow,executionOptions),event=>{
+    console.warn('gameplay_partial_hunt_recovery',{command:command.type,event});
+   });
+  }catch(e){
+   const reason=soloHuntCheckpointReason(e);
+   if(reason)console.warn('gameplay_combat_checkpoint_rejected',{command:command.type,reason});
+   throw new GameplayError(e instanceof Error?e.message:'invalid_command');
+  }
   // Translate verified actions using the same current content as the simulation, never client weights.
   failureStage='contribution_projection';
   const contributions=(adminQa?[]:result.contributions).map(event=>{

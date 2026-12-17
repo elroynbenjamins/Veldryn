@@ -402,6 +402,33 @@ var init_faith2 = __esm({
   }
 });
 
+// online/solo-hunt-checkpoint-recovery.ts
+function soloHuntCheckpointReason(error) {
+  const message = error instanceof Error ? error.message : "";
+  return message === "invalid_solo_retaliation_history" || message === "solo_retaliation_incomplete_encounter" ? message : void 0;
+}
+function executeWithPartialHuntRecovery(state, commandType, run, diagnostic = () => {
+}) {
+  try {
+    return run(state);
+  } catch (error) {
+    if (soloHuntCheckpointReason(error) !== "solo_retaliation_incomplete_encounter") throw error;
+    const a = state.activity;
+    if (commandType !== "claim" && commandType !== "stop" || !state.character || a?.kind !== "combat" || !a.soloHuntTreeV2 || !(Number(a.soloHuntTreeV2.effects.retaliationBps) > 0) || a.guardCheckpointReviewV2 || a.nativeSoloDefenseCheckpointV2 || a.nativeSoloSupportCheckpointV2 || a.nativeSustenanceCheckpointV2 || a.queueGoalCompletedAtMs !== void 0 || typeof a.progressFraction !== "number" || !(a.progressFraction > 0 && a.progressFraction < 1) || typeof a.combatEnemyHp !== "number" || !Number.isFinite(a.combatEnemyHp) || a.combatEnemyHp <= 0 || !Number.isFinite(a.startedAtMs) || !Number.isFinite(a.lastClaimAtMs) || a.lastClaimAtMs < a.startedAtMs) throw error;
+    const activity = { ...a, progressFraction: 0 };
+    delete activity.combatEnemyHp;
+    diagnostic("attempt");
+    try {
+      const result = run({ ...state, activity });
+      diagnostic("simulated");
+      return { ...result, message: result.message ?? "An interrupted encounter was restarted. Previously saved rewards were preserved." };
+    } catch {
+      diagnostic("failed");
+      throw error;
+    }
+  }
+}
+
 // ../apps/mobile/src/core/equipment-crafting-v2-foundation.ts
 var EQUIPMENT_V2_HP_PER_BUDGET_POINT = 4;
 var EQUIPMENT_V2_TIER_BUDGET_FACTOR = 1.08;
@@ -63547,6 +63574,17 @@ function averagedGuardHuntReviewV2(state, runtime) {
   const divisor = Math.max(1, count), killCycleSeconds = count ? seconds / count : Math.max(300, runtime.killCycleSeconds);
   return { killCycleSeconds, damage: damage / divisor, healing: healing / divisor, onKillHealing: onKillHealing / divisor, net: (damage - healing) / divisor };
 }
+function combatXpProjectionFactor(state, nowMs = Date.now()) {
+  const candy = eventCandyUtilityMultiplier(state, nowMs, "combat");
+  return seasonalActionXpFactor(state, nowMs, "combat", 1) * (candy + dailySupplyCurrentBonus(state, "combat_xp"));
+}
+function combatProjectionXpPerKill(state, runtime, nowMs) {
+  return runtime.m.xp * characterCombatXpScale(runtime.m.level, runtime.m.boss) * (runtime.environment?.xpMultiplier ?? 1) * runtime.modifiers.characterXpMultiplier * combatXpProjectionFactor(state, nowMs);
+}
+function projectedCombatCycleSeconds(state, runtime, seconds, nowMs, guard2) {
+  if (guard2 || !runtime.huntOptions) return seconds;
+  return seconds / (1 + (eventCandyUtilityMultiplier(state, nowMs, "combat") - 1) / dailySupplySpeedMultiplier(state, "combat_speed", 0));
+}
 function combatSustainProjection(state, monsterId, hours = 1, options) {
   const nowMs = options?.nowMs ?? Date.now();
   if (options?.freshHunt || state.activity?.kind !== "combat" || state.activity.targetId !== monsterId) {
@@ -63558,11 +63596,11 @@ function combatSustainProjection(state, monsterId, hours = 1, options) {
   if (!state.character) return void 0;
   const runtime = combatRuntimeDetails(state, monsterId, nowMs, 0, guard2), foodId = autoEatFoodOrder(state.character).find((id2) => stackQty2(state.inventory.stacks, id2) > 0) ?? state.character.equippedFoodId, food = foodId ? itemDef(foodId) : void 0;
   const average = guard2 ? averagedGuardHuntReviewV2(state, runtime) : averagedRegionalHunt(state, monsterId, runtime), exchange = average ?? combatEncounterDamage(runtime), damagePerKill = exchange.damage;
-  const killCycleSeconds = average?.killCycleSeconds ?? runtime.killCycleSeconds;
+  const killCycleSeconds = projectedCombatCycleSeconds(state, runtime, average?.killCycleSeconds ?? runtime.killCycleSeconds, nowMs, guard2);
   const killsPerHour = 3600 / Math.max(0.1, killCycleSeconds), companionHealingPerHour = runtime.stats.hp * runtime.companion.directHealingPctPerHour * (1 + runtime.stats.healingPower);
   const recoveryPerKill = exchange.onKillHealing, netDamagePerKill = exchange.net;
   const effect2 = state.activity?.kind === "combat" && state.activity.targetId === monsterId ? runtime.environment : void 0;
-  const xpPerHour = killsPerHour * runtime.m.xp * characterCombatXpScale(runtime.m.level, runtime.m.boss) * (effect2?.xpMultiplier ?? 1) * runtime.modifiers.characterXpMultiplier;
+  const xpPerHour = killsPerHour * combatProjectionXpPerKill(state, runtime, nowMs);
   const goldPerHour = killsPerHour * runtime.m.gold * (effect2?.goldMultiplier ?? 1) * runtime.modifiers.goldMultiplier;
   const healingPerFood = food?.heal ? Math.max(1, Math.ceil(food.heal * runtime.modifiers.healingEffectivenessMultiplier)) : 0;
   const netHpLossPerHour = netDamagePerKill * killsPerHour;
@@ -64113,12 +64151,12 @@ function projectedIdleContext(state, reward3, settleAtMs) {
     itemQuantities: projectedStoredQuantities(state, reward3),
     skillLevels,
     monsterKills,
-    sessionKills: activity.queueGoal?.kind === "next_cycle" ? reward3.kills : (activity.sessionKills ?? 0) + (activity.kind === "combat" ? reward3.kills : 0),
+    sessionKills: activity.queueGoal?.kind === "next_cycle" ? reward3.kills : Math.max(0, (activity.sessionKills ?? 0) - (activity.queueGoalKillsAtStart ?? 0)) + (activity.kind === "combat" ? reward3.kills : 0),
     championDefeats: (activity.sessionChampions ?? 0) + (activity.kind === "combat" ? reward3.championEncounters?.count ?? 0 : 0),
     weeklyOrderProgress,
     foodRemaining,
     freeStorageSlots: Math.max(0, entitlementStorageCapacity(state, "inventory") - usedSlots(routed.inventory.stacks)) + Math.max(0, entitlementStorageCapacity(state, "bank") - usedSlots(routed.bank.stacks)),
-    elapsedSeconds: Math.max(0, Math.floor((settleAtMs - activity.startedAtMs) / 1e3)),
+    elapsedSeconds: Math.max(0, Math.floor((settleAtMs - (activity.queueGoalStartedAtMs ?? activity.startedAtMs)) / 1e3)),
     projectedRewardFits: afterOverflow <= beforeOverflow
   };
 }
@@ -64347,7 +64385,8 @@ function claimActivityWithQueue(state, nowMs, boundaryReview, rateReview, soloTr
   if (state.activity) {
     const continuing = { kind: state.activity.kind, targetId: state.activity.targetId, queueGoalsCompleted: state.activity.queueGoalCompletedAtMs !== void 0 && !state.character?.activityQueue?.length && !state.character?.activityQueueCombatRecovery };
     const cappedMs = Math.max(0, nowMs - until);
-    state = { ...state, activity: { ...state.activity, lastClaimAtMs: Math.max(state.activity.lastClaimAtMs, nowMs), startedAtMs: state.activity.startedAtMs + cappedMs } };
+    const active2 = state.activity;
+    state = { ...state, activity: { ...active2, lastClaimAtMs: Math.max(active2.lastClaimAtMs, nowMs), ...active2.kind === "combat" ? cappedMs > 0 ? { queueGoalStartedAtMs: (active2.queueGoalStartedAtMs ?? active2.startedAtMs) + cappedMs } : {} : { startedAtMs: active2.startedAtMs + cappedMs } } };
     reward3.stoppedReason = void 0;
     reward3.continuingActivity = continuing;
   }
@@ -68806,7 +68845,7 @@ function executeGameCommand(previous, value, now, options = {}) {
       const queued = enqueueActivity(state, { kind, targetId: text2(a, "id"), ...combatTacticId ? { combatTacticId } : {}, ...huntGoalId ? { huntGoalId } : {}, ...faithPracticeCount ? { faithPracticeCount } : {}, ...(kind === "alchemy" || kind === "processing") && a.count !== void 0 ? { craftBatchCount: integer(a, "count", 1, 1e4) } : {}, ...goal ? { goal } : {} });
       const source = queued.activity;
       if (handoffGoal && !source) throw new Error("Current activity ended before setting its handoff.");
-      state = handoffGoal && source ? { ...queued, activity: { ...source, queueManaged: true, queueGoal: handoffGoal, queueGoalCompletedAtMs: void 0, startedAtMs: now, ...source.kind === "combat" ? { sessionKills: 0, sessionChampions: 0 } : {} } } : queued;
+      state = handoffGoal && source ? { ...queued, activity: { ...source, queueManaged: true, queueGoal: handoffGoal, queueGoalCompletedAtMs: void 0, ...source.kind === "combat" ? { queueGoalStartedAtMs: now, queueGoalKillsAtStart: source.sessionKills ?? 0 } : { startedAtMs: now } } } : queued;
       break;
     }
     case "queue_set_goal": {
@@ -68816,7 +68855,7 @@ function executeGameCommand(previous, value, now, options = {}) {
       if (goalIssue) throw new Error(goalIssue);
       const source = state.activity;
       if (!source) throw new Error("Activity changed. Select its goal again.");
-      state = { ...state, activity: { ...source, queueManaged: true, queueGoal: goal, queueGoalCompletedAtMs: void 0, startedAtMs: now, ...source.kind === "combat" ? { sessionKills: 0, sessionChampions: 0 } : {} } };
+      state = { ...state, activity: { ...source, queueManaged: true, queueGoal: goal, queueGoalCompletedAtMs: void 0, ...source.kind === "combat" ? { queueGoalStartedAtMs: now, queueGoalKillsAtStart: source.sessionKills ?? 0 } : { startedAtMs: now } } };
       break;
     }
     case "queue_remove":
@@ -72807,8 +72846,13 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
           throw new GameplayError(e instanceof Error ? e.message : "remembrance_rejected");
         }
       } else try {
-        result = executeGameCommand(state, command, loaded.serverNow, { characterId: command.type === "create" || command.type === "roster_create" || command.type === "qa_prepare" && !loaded.characterId ? services2.randomId() : loaded.characterId ?? services2.randomId(), randomRoll: services2.randomRoll(), accountId, eventId: String(body.requestId), adminQa, earlyStarterChoice: services2.earlyStarterChoiceAuthority === true, soloTree, storyBossTree });
+        const executionOptions = { characterId: command.type === "create" || command.type === "roster_create" || command.type === "qa_prepare" && !loaded.characterId ? services2.randomId() : loaded.characterId ?? services2.randomId(), randomRoll: services2.randomRoll(), accountId, eventId: String(body.requestId), adminQa, earlyStarterChoice: services2.earlyStarterChoiceAuthority === true, soloTree, storyBossTree };
+        result = executeWithPartialHuntRecovery(state, command.type, (input) => executeGameCommand(input, command, loaded.serverNow, executionOptions), (event) => {
+          console.warn("gameplay_partial_hunt_recovery", { command: command.type, event });
+        });
       } catch (e) {
+        const reason = soloHuntCheckpointReason(e);
+        if (reason) console.warn("gameplay_combat_checkpoint_rejected", { command: command.type, reason });
         throw new GameplayError(e instanceof Error ? e.message : "invalid_command");
       }
       failureStage = "contribution_projection";

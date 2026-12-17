@@ -99,7 +99,7 @@ export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane
  // Firm Challenge is threat-only: a solo enemy has no other target. The
  // party engine retains its authored threat coefficient. Ability-scoped
  // Tempered Edge and Rune Sparks are already baked into the compiled effects.
- if(Object.entries(profile.passiveRanks??{}).some(([id,rank])=>rank>0&&!(wayfinderSingleHit&&id==='v2:passive:wayfinder:relentless_arrows'&&Number.isSafeInteger(rank)&&rank<=3)&&!(hexThreadTimeline&&['v2:passive:hexweaver:thread_focus','v2:passive:hexweaver:void_memory'].includes(id)&&Number.isSafeInteger(rank)&&rank<=3)&&!(profile.knifeTalentTimeline&&reviewedKnifeTalents.has(id))&&!((ironStory||ironDirectHunt||ironSupportHunt&&['firm_challenge','tempered_edge','rune_sparks','steady_guard','last_bastion'].some(n=>id==='v2:passive:ironwarden:'+n))&&reviewedIronTalents.has(id))))unsupported('reactive_or_conditional_passive');
+ if(Object.entries(profile.passiveRanks??{}).some(([id,rank])=>rank>0&&!(wayfinderSingleHit&&id==='v2:passive:wayfinder:relentless_arrows'&&Number.isSafeInteger(rank)&&rank<=3)&&!(profile.classId==='WAYFINDER'&&profile.offenseCapstoneTimeline===true&&id==='v2:passive:wayfinder:trail_sense'&&Number.isSafeInteger(rank)&&rank<=3)&&!(hexThreadTimeline&&['v2:passive:hexweaver:thread_focus','v2:passive:hexweaver:void_memory'].includes(id)&&Number.isSafeInteger(rank)&&rank<=3)&&!(profile.knifeTalentTimeline&&reviewedKnifeTalents.has(id))&&!((ironStory||ironDirectHunt||ironSupportHunt&&['firm_challenge','tempered_edge','rune_sparks','steady_guard','last_bastion'].some(n=>id==='v2:passive:ironwarden:'+n))&&reviewedIronTalents.has(id))))unsupported('reactive_or_conditional_passive');
  // Direct casts use a real completion window in both planners. Hunt support
  // casts still need a shared HP-aware action clock before release.
  if((profile.support??[]).some(skill=>(skill.castTimeMs??0)>0)&&(lane==='hunt'||!profile.timedSupport))unsupported('cast_time');
@@ -468,6 +468,12 @@ export function compactApplyModifiersV2(active:CompactActiveModifierV2[],skill:C
 export function compactTargetConditionsV2(active:readonly CompactActiveModifierV2[],atMs:number){
  const debuffs=active.filter(e=>e.authoredDebuff===true&&e.subject==='enemy'&&e.startsAtMs<=atMs&&atMs<e.endsAtMs);
  return {marked:debuffs.some(e=>e.tag==='damage_taken'),debuffed:debuffs.length>0};
+}
+/** Trail Sense is independent of Focus spending. Sample the same owned
+ * mark at the incoming attack clock, not the previous outgoing cast. */
+export function compactWayfinderIncomingV2(profile:CompactSkillProfileV2|undefined,active:readonly CompactActiveModifierV2[],atMs:number){
+ const rank=profile?.classId==='WAYFINDER'&&profile.offenseCapstoneTimeline?profile.passiveRanks?.['v2:passive:wayfinder:trail_sense']??0:0;
+ return Number.isSafeInteger(rank)&&rank>=1&&rank<=3&&compactTargetConditionsV2(active,atMs).marked?1-.02*rank:1;
 }
 export function compactDamageModifierSumV2(active:readonly CompactActiveModifierV2[],atMs:number,lane:'outgoing'|'incoming'){
  return active.filter(e=>e.startsAtMs<=atMs&&atMs<e.endsAtMs&&(lane==='outgoing'?(e.subject==='self'&&e.tag==='damage_done'||e.subject==='enemy'&&e.tag==='damage_taken'):(e.subject==='self'&&e.tag==='damage_taken'||e.subject==='enemy'&&e.tag==='damage_done'))) .reduce((n,e)=>n+e.value,0);

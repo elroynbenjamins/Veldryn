@@ -461,6 +461,17 @@ function verifiedGameplaySkillSelection(){
  for(const lane of ['hunt','story'] as const)assert.deepEqual(projectCompactRuntimeSupportV2(marked,lane).omitted,[]);
  const multiMarked=compileGameplayCompactSkillsV2('WAYFINDER',60,{...markBuild,activeSkills:[{skillId:'v2:skill:wayfinder:twin_arrows',variantId:'v2:skill:wayfinder:twin_arrows:volley'}]});
  assert.ok(multiMarked.unresolved.length,'aggregated multi-hit conditional damage must remain reported');
+ // Lightfoot and Arcane Footing already enter the simplified Speed
+ // projection, not a second reactive talent path.
+ const trail=compileGameplayCompactSkillsV2('WAYFINDER',60,{...markBuild,talentRanks:{'v2:passive:wayfinder:lightfoot':1,'v2:passive:wayfinder:trail_sense':3}});
+ const noTrail=compileGameplayCompactSkillsV2('WAYFINDER',60,{...markBuild,talentRanks:{}});
+ assert.ok(Math.abs((trail.statBonus!.speed-noTrail.statBonus!.speed)-28/1400)<1e-8);
+ assert.equal(trail.passiveRanks?.['v2:passive:wayfinder:lightfoot'],undefined);
+ for(const lane of ['hunt','story'] as const)assert.deepEqual(projectCompactRuntimeSupportV2(trail,lane).omitted,[]);
+ const paceBuild=compileGameplayCompactSkillsV2('WAYFINDER',60,{...early,specializationId:'v2:spec:wayfinder:pathfinder',activeSkills:[{skillId:'v2:skill:wayfinder:perfect_quarry',variantId:'v2:skill:wayfinder:perfect_quarry:sniper'}],talentRanks:{'v2:passive:wayfinder:quick_nock':1,'v2:passive:wayfinder:relentless_arrows':2,'v2:passive:wayfinder:unbroken_pace':3}});
+ assert.ok(paceBuild.direct.some(s=>s.modifiers?.some(m=>m.tag==='haste'&&Math.abs(m.value-.06)<1e-8&&m.durationMs===4000)));
+ assert.equal(paceBuild.passiveRanks?.['v2:passive:wayfinder:unbroken_pace'],undefined);
+ for(const lane of ['hunt','story'] as const)assert.deepEqual(projectCompactRuntimeSupportV2(paceBuild,lane).omitted,[]);
  // A pure coefficient talent is already part of the selected authored cast.
  // Requiring a separate reactive rank would falsely report the applied talent
  // as omitted. Preserve the actual multiplier and do not double count it.

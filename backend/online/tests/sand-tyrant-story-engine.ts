@@ -262,9 +262,9 @@ async function main(){
  const plainMarkedFight=simulateStoryBossBattle(arrowBoss,{...markedPlayer,compactSkills:markOnly},'marked-critical-story');
  const talentedMarkedFight=simulateStoryBossBattle(arrowBoss,{...markedPlayer,compactSkills:authoredMark},'marked-critical-story');
  const markId=markOnly.direct.find(s=>s.name==='Hunter Mark')!.id;
- const initialMark=plainMarkedFight.events.find(e=>e.type==='player_hit'&&e.abilityId===markId)!;
- assert.ok(initialMark);
- const comparisons=plainMarkedFight.events.filter(e=>e.type==='player_hit'&&e.critical&&e.abilityId!==markId&&markOnly.selectedIds.includes(e.abilityId??'')&&e.atMs>initialMark.atMs&&e.atMs<initialMark.atMs+6000);
+ const markHits=plainMarkedFight.events.filter(e=>e.type==='player_hit'&&e.abilityId===markId&&(e.amount??0)>0);
+ assert.ok(markHits.length);
+ const comparisons=plainMarkedFight.events.filter(e=>e.type==='player_hit'&&e.critical&&e.abilityId!==markId&&markOnly.selectedIds.includes(e.abilityId??'')&&markHits.some(m=>e.atMs>m.atMs&&e.atMs<m.atMs+6000));
  assert.ok(comparisons.some(e=>talentedMarkedFight.events.some(t=>t.type==='player_hit'&&t.abilityId===e.abilityId&&t.atMs===e.atMs&&(t.amount??0)>(e.amount??0))),'actual marked story critical receives talent damage');
  assert.deepEqual(simulateStoryBossBattle(arrowBoss,{...markedPlayer,compactSkills:JSON.parse(JSON.stringify(authoredMark))},'marked-critical-story'),talentedMarkedFight);
  console.log('PASS Wayfinder marked target critical damage in actual story replay');

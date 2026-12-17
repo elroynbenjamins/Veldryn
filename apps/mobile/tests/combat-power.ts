@@ -11,7 +11,7 @@ import {statTreeTotalsV2,statTreeV2} from '../src/core/stat-tree-concept-v2';
 import {displayStat} from '../src/core/stat-display';
 import {regionalHuntDamageChannel} from '../src/core/regional-enemy-stats';
 import {MONSTERS} from '../src/content/monsters';
-import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,compactTargetConditionsV2,compactFinalVerdictScaleV2,compactDirectSelfHealV2,compactLifestealRecoveryV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactConsumeOwnedDotV2,compactRuptureDamageV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactWayfinderOutgoingV2,compactWayfinderRecordHitV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactIronProcV2,compactTriggerSkillProcV2,compactConsumeOffenseCapstoneV2,compactConsumePendingSkillBonusV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
+import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,compactTargetConditionsV2,compactWayfinderIncomingV2,compactFinalVerdictScaleV2,compactDirectSelfHealV2,compactLifestealRecoveryV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactConsumeOwnedDotV2,compactRuptureDamageV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactWayfinderOutgoingV2,compactWayfinderRecordHitV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactIronProcV2,compactTriggerSkillProcV2,compactConsumeOffenseCapstoneV2,compactConsumePendingSkillBonusV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
 import {regionalHuntPlan} from '../src/core/ordinary-hunt';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
 import type {GameState} from '../src/core/types';
@@ -636,9 +636,11 @@ for(const rank of [1,2,3]){
  const options={...huntOptions,monsterHp:10000,critChance:.65};
  const base=regionalHuntPlan({...options,compactSkills:{...profile,direct:[markCast,directProfile.direct[0]]}});
  const result=regionalHuntPlan({...options,compactSkills:profile});
- const firstMark=base.strikes.find(s=>s.activeAbility?.id===markCast.id)!;
- const firstCritical=base.strikes.find(s=>s.activeAbility?.id===markedShot.id&&s.critical&&s.atSeconds>firstMark.atSeconds&&s.atSeconds<firstMark.atSeconds+6);
- if(firstCritical){const matched=result.strikes.find(s=>s.activeAbility?.id===markedShot.id&&s.atSeconds===firstCritical.atSeconds);ok(!!matched&&matched.damage>firstCritical.damage,'actual marked critical is increased');}
+ const marks=base.strikes.filter(s=>s.activeAbility?.id===markCast.id&&s.damage>0);
+ const firstCritical=base.strikes.find(s=>s.activeAbility?.id===markedShot.id&&s.critical&&marks.some(m=>s.atSeconds>m.atSeconds&&s.atSeconds<m.atSeconds+6));
+ ok(!!firstCritical,'fixture includes an actual marked critical');
+ const matched=result.strikes.find(s=>s.activeAbility?.id===markedShot.id&&s.atSeconds===firstCritical!.atSeconds);
+ ok(!!matched&&matched.damage>firstCritical!.damage,'actual marked critical is increased');
  equal(regionalHuntPlan({...options,compactSkills:JSON.parse(JSON.stringify(profile))}),result,'marked damage replay stable');
  const hexShot:CompactSkillV2={...directProfile.direct[0],damage:[{...directProfile.direct[0].damage[0],bonusVsDebuffed:.03*rank}]};
  const hex={...profile,classId:'HEXWEAVER' as const,direct:[markCast,hexShot]};
@@ -648,6 +650,29 @@ for(const rank of [1,2,3]){
  equal(compactStrikeScaleV2(hexShot,undefined,0,1,undefined,0,false,inactive),hexBase,'no debuff no bonus');
 }
 console.log('PASS conditional marked critical and debuffed direct damage, ranks and expiration');
+for(const rank of [1,2,3]){
+ const profile:CompactSkillProfileV2={...directProfile,offenseCapstoneTimeline:true,resource:'focus',direct:[markCast,directProfile.direct[0]],selectedIds:[markCast.id,directProfile.direct[0].id],passiveRanks:{'v2:passive:wayfinder:trail_sense':rank}};
+ for(const lane of ['hunt','story'] as const)assertCompactRuntimeSupportV2(profile,lane);
+ equal(compactWayfinderIncomingV2(profile,conditionalMods,2000),1-.02*rank,'Trail Sense protects while owned mark is active');
+ equal(compactWayfinderIncomingV2(profile,conditionalMods,8000),1,'expired mark no longer protects');
+ const opt={...huntOptions,monsterHp:10000};
+ const plain=regionalHuntPlan({...opt,compactSkills:{...profile,passiveRanks:{}}});
+ const defended=regionalHuntPlan({...opt,compactSkills:profile});
+ const incoming=plain.strikes.filter(s=>s.actor==='enemy');
+ const protectedHits=defended.strikes.filter(s=>s.actor==='enemy');
+ const marks=plain.strikes.filter(s=>s.activeAbility?.id===markCast.id&&s.damage>0);
+ let affected=0;
+ for(let i=0;i<incoming.length;i++){
+  const a=incoming[i],b=protectedHits[i];
+  equal(b.atSeconds,a.atSeconds,'defense talent does not change enemy timeline');
+  const marked=marks.some(m=>m.atSeconds<a.atSeconds&&a.atSeconds<m.atSeconds+6);
+  if(marked){ok(Math.abs((b.incomingScale??1)-(a.incomingScale??1)*(1-.02*rank))<1e-10,'actual incoming strike is reduced');affected++;}
+  else equal(b.incomingScale??1,a.incomingScale??1,'unmarked incoming strike unchanged');
+ }
+ ok(affected>0,'fixture exercises protected strikes');
+ equal(regionalHuntPlan({...opt,compactSkills:JSON.parse(JSON.stringify(profile))}),defended,'Trail Sense replay stable');
+}
+console.log('PASS Trail Sense actual incoming strike timeline, all ranks and expiry');
 
 const focusProfile:CompactSkillProfileV2={...directProfile,resource:'focus',direct:[{...directProfile.direct[0],resourceSpend:{spend:'all',bonusPerStack:.055}}]};
 const focus=compactResourceStateV2(focusProfile)!;

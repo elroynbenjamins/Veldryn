@@ -26,11 +26,37 @@ begin
  or (a.event_id='EVT_ANNUAL_012_2026' and a.actual_release_at>=timestamptz '2026-12-03 00:00+00' and a.actual_release_at<timestamptz '2026-12-27 00:00+00')))<>2
  then raise exception 'source_release_unverified';end if;
  if not exists(select 1 from cron.job where jobname='veldryn-frostfall-2026-close' and active)
- or not exists(select 1 from cron.job where jobname='veldryn-remembrance-2026-chronicle-finalize' and active)
+ or not exists(select 1 from cron.job where jobname='veldryn-remembrance-2026-chronicle-finalize' and active
+  and schedule='*/5 * 31 12 *' and command like '%private.finalize_remembrance_chronicle_2026()%'
+  and command like '%2027-01-01 00:00:00+00%')
  then raise exception 'required_scheduler_missing';end if;
  if exists(select 1 from cron.job where jobname in ('veldryn-remembrance-2026-activate','veldryn-remembrance-2026-close'))
  then raise exception 'existing_schedule_requires_review';end if;
 end $preflight$;
+-- Extend the already installed Dec 31 finalizer's retry period through the
+-- claim window. Alter that exact job, not a second finalizer. Preserve its
+-- existing database/owner and keep the original immutable writer.
+select cron.alter_job(j.jobid,schedule:='*/5 * * * *',command:=$finalize$
+SET lock_timeout='2s';
+SET statement_timeout='30s';
+DO $job$
+DECLARE inserted bigint;
+BEGIN
+ IF clock_timestamp()<timestamptz '2026-12-31 00:00+00' THEN RETURN;END IF;
+ IF clock_timestamp()>=timestamptz '2027-01-08 00:00+00' THEN
+  RAISE WARNING 'Remembrance finalizer recovery deadline reached; review frozen ledgers and use owner recovery';
+  IF NOT cron.unschedule('veldryn-remembrance-2026-chronicle-finalize') THEN RAISE EXCEPTION 'chronicle_scheduler_cleanup_failed';END IF;
+  RETURN;
+ END IF;
+ IF obj_description(to_regprocedure('private.finalize_remembrance_chronicle_2026()'),'pg_proc') IS DISTINCT FROM 'remembrance-2026-extended-v2-recorded-dungeons' THEN
+  RAISE EXCEPTION 'extended_finalizer_not_installed';
+ END IF;
+ inserted:=private.finalize_remembrance_chronicle_2026();
+ RAISE NOTICE 'Remembrance 2026 Chronicle finalized: % snapshots inserted',inserted;
+ IF NOT cron.unschedule('veldryn-remembrance-2026-chronicle-finalize') THEN RAISE EXCEPTION 'chronicle_scheduler_cleanup_failed';END IF;
+END $job$;
+$finalize$)
+from cron.job j where j.jobname='veldryn-remembrance-2026-chronicle-finalize' and j.active;
 select cron.schedule('veldryn-remembrance-2026-activate','* * * * *',$launch$
 SET lock_timeout='2s';
 SET statement_timeout='15s';

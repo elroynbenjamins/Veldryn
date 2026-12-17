@@ -8,7 +8,7 @@ begin
  if clock_timestamp()>=timestamptz '2027-01-05 00:00+00' then raise exception 'launch_window_closed';end if;
  if not exists(select 1 from private.remembrance_2026_launch_control where singleton and consumed_at is null and armed_at<=clock_timestamp())
  then raise exception 'owner_approval_required';end if;
- if obj_description(to_regprocedure('private.finalize_remembrance_chronicle_2026()'),'pg_proc') is distinct from 'remembrance-2026-extended-v2-recorded-dungeons' then raise exception 'extended_finalizer_not_installed';end if;
+ if obj_description(to_regprocedure('private.finalize_remembrance_chronicle_2026()'),'pg_proc') is distinct from 'remembrance-2026-extended-v3-recorded-days' then raise exception 'extended_finalizer_not_installed';end if;
  if obj_description(to_regprocedure('private.guard_remembrance_redemption_2026()'),'pg_proc') is distinct from 'remembrance-2026-append-only-voucher-guard-v1'
  or not exists(select 1 from pg_trigger where tgrelid='public.online_game_states'::regclass
  and tgname='remembrance_redemption_2026_guard' and not tgisinternal and tgenabled in ('O','A'))
@@ -52,7 +52,7 @@ BEGIN
   IF NOT cron.unschedule('veldryn-remembrance-2026-chronicle-finalize') THEN RAISE EXCEPTION 'chronicle_scheduler_cleanup_failed';END IF;
   RETURN;
  END IF;
- IF obj_description(to_regprocedure('private.finalize_remembrance_chronicle_2026()'),'pg_proc') IS DISTINCT FROM 'remembrance-2026-extended-v2-recorded-dungeons' THEN
+ IF obj_description(to_regprocedure('private.finalize_remembrance_chronicle_2026()'),'pg_proc') IS DISTINCT FROM 'remembrance-2026-extended-v3-recorded-days' THEN
   RAISE EXCEPTION 'extended_finalizer_not_installed';
  END IF;
  inserted:=private.finalize_remembrance_chronicle_2026();

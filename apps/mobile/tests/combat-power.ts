@@ -863,7 +863,7 @@ let bloodAt=0,bloodAmount=0;
 for(let at=1100;at<25000;at+=100){
  const frame=activeCombatHitProjection(injuredBlood,at)!;
  const restored=frame.lastSkillEffects.find(e=>e.name==='Soul Rend'&&e.kind==='heal'&&(e.amount??0)>0);
- if(restored){bloodAt=at;bloodAmount=restored.amount;break;}
+ if(restored){bloodAt=at;bloodAmount=restored.amount??0;break;}
 }
 ok(bloodAt>0&&bloodAmount>0,'actual Blood Rend hunt restores HP');
 const bloodWhole=claimActivity(injuredBlood,bloodAt+250);

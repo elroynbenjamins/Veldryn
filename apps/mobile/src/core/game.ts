@@ -972,7 +972,9 @@ export function combatSustainProjection(state:GameState,monsterId:string,hours=1
  if(!state.character)return undefined;
  const runtime=combatRuntimeDetails(state,monsterId,nowMs,0,guard),foodId=autoEatFoodOrder(state.character).find(id=>stackQty(state.inventory.stacks,id)>0)??state.character.equippedFoodId,food=foodId?itemDef(foodId):undefined;
  const average=guard?averagedGuardHuntReviewV2(state,runtime):averagedRegionalHunt(state,monsterId,runtime),exchange=average??combatEncounterDamage(runtime),damagePerKill=exchange.damage;
- const killCycleSeconds=average?.killCycleSeconds??runtime.killCycleSeconds;
+ // Damage-driven non-guard hunts apply candy to their work clock in combatTimeline, not to the underlying plan. Guard samples already simulate their own clock.
+ const candyPace=runtime.huntOptions&&!guard?1+(eventCandyUtilityMultiplier(state,nowMs,'combat')-1)/dailySupplySpeedMultiplier(state,'combat_speed',0):1;
+ const killCycleSeconds=(average?.killCycleSeconds??runtime.killCycleSeconds)/candyPace;
  const killsPerHour=3600/Math.max(.1,killCycleSeconds),companionHealingPerHour=runtime.stats.hp*runtime.companion.directHealingPctPerHour*(1+runtime.stats.healingPower);
  const recoveryPerKill=exchange.onKillHealing,netDamagePerKill=exchange.net;
  const effect=state.activity?.kind==='combat'&&state.activity.targetId===monsterId?runtime.environment:undefined;
@@ -994,7 +996,8 @@ export function activeCombatRuntimeProjection(state:GameState,nowMs=Date.now()){
   const effect=runtime.environment;
   // A first-encounter crit/miss is not a representative hourly hunt rate.
   // Share the same deterministic sample as food forecasting and the HUD.
-  const meanCycleSeconds=(guard?averagedGuardHuntReviewV2(state,runtime):averagedRegionalHunt(state,state.activity.targetId,runtime))?.killCycleSeconds??runtime.killCycleSeconds;
+  const candyPace=runtime.huntOptions&&!guard?1+(eventCandyUtilityMultiplier(state,nowMs,'combat')-1)/dailySupplySpeedMultiplier(state,'combat_speed',0):1;
+  const meanCycleSeconds=((guard?averagedGuardHuntReviewV2(state,runtime):averagedRegionalHunt(state,state.activity.targetId,runtime))?.killCycleSeconds??runtime.killCycleSeconds)/candyPace;
   const killsPerHour=3600/Math.max(.1,meanCycleSeconds);
   const xpPerKill=runtime.m.xp*characterCombatXpScale(runtime.m.level,runtime.m.boss)*(effect?.xpMultiplier??1)*runtime.modifiers.characterXpMultiplier*currentActionXpFactor(state,nowMs,'combat');
   const goldPerKill=runtime.m.gold*(effect?.goldMultiplier??1)*runtime.modifiers.goldMultiplier;

@@ -133,7 +133,7 @@ function gatheringEssenceRate(state:GameState,definition:GatherDef,actions:numbe
 }
 export function gatheringBalanceProjection(state:GameState,activity:GatherDef,offlineHours:number,nowMs=Date.now()):GatheringBalanceProjection{
   const affinity=skillAffinityModifiers(state.character?.classId,activity.skillId);
-  const environment=environmentForZone(activity.zoneId),effect=environmentEffect(activity.skillId,environment),pacing=gatheringPacing(state,activity),permanent=characterPermanentMultipliers(state),mastery=professionMasteryMultipliers(activity.id,state.account.professionMasteryByAction?.[activity.id]),rank=professionMasteryRankProgress(activity.id,state.account.professionMasteryByAction?.[activity.id]);
+  const environment=environmentForZone(activity.zoneId,nowMs),effect=environmentEffect(activity.skillId,environment),pacing=gatheringPacing(state,activity),permanent=characterPermanentMultipliers(state,nowMs),mastery=professionMasteryMultipliers(activity.id,state.account.professionMasteryByAction?.[activity.id]),rank=professionMasteryRankProgress(activity.id,state.account.professionMasteryByAction?.[activity.id]);
   const herbLevel=state.skills.find(row=>row.skillId==='herbalism')?.level??1,method=activity.skillId==='herbalism'?herbalismMethod(state.character?.herbalismMethodId,herbLevel):undefined;
   const specialtySpeed=activity.skillId==='fishing'?permanent.fishingSpeedMultiplier:activity.skillId==='herbalism'?permanent.herbalismSpeedMultiplier:1;
   const cycleSeconds=clampGatheringActionSeconds(activity.seconds*GATHER_TIME_SCALE*pacing.timeMultiplier*effect.actionTimeMultiplier*(method?.actionTimeMultiplier??1)/(permanent.gatheringSpeedMultiplier*currentGatheringSpeedFactor(state,nowMs)*specialtySpeed*mastery.speed*affinity.speedMultiplier)),actionsPerHour=3600/cycleSeconds;
@@ -153,7 +153,7 @@ export function activeGatheringRuntimeProjection(state:GameState,nowMs=Date.now(
   const definition=[...GATHERING,...HERB_NODES].find(row=>row.id===activity.targetId);
   if(!definition)return undefined;
   const affinity=activeSkillAffinity(state,definition.skillId);
-  const effect=environmentEffectForActivity(activity).effect,pacing=gatheringPacing(state,definition),permanent=characterPermanentMultipliers(state),mastery=professionMasteryMultipliers(definition.id,state.account.professionMasteryByAction?.[definition.id]);
+  const effect=environmentEffectForActivity(activity).effect,pacing=gatheringPacing(state,definition),permanent=characterPermanentMultipliers(state,nowMs),mastery=professionMasteryMultipliers(definition.id,state.account.professionMasteryByAction?.[definition.id]);
   const herbLevel=state.skills.find(row=>row.skillId==='herbalism')?.level??1,method=definition.skillId==='herbalism'?herbalismMethod(activity.herbalismMethodId??state.character?.herbalismMethodId,herbLevel):undefined;
   const specialtySpeed=definition.skillId==='fishing'?permanent.fishingSpeedMultiplier:definition.skillId==='herbalism'?permanent.herbalismSpeedMultiplier:1;
   const cycleSeconds=clampGatheringActionSeconds(definition.seconds*GATHER_TIME_SCALE*pacing.timeMultiplier*effect.actionTimeMultiplier*(method?.actionTimeMultiplier??1)/(permanent.gatheringSpeedMultiplier*currentGatheringSpeedFactor(state,nowMs)*specialtySpeed*mastery.speed*affinity.speedMultiplier));
@@ -168,8 +168,11 @@ export function activeGatheringRuntimeProjection(state:GameState,nowMs=Date.now(
   };
 }
 
-export function craftingPaceProjection(state:GameState,recipe:Recipe,cycleSeconds:number,xpPerCraft:number,outputPerCraft=recipe.output.quantity):CraftingPaceProjection{
-  const seconds=Math.max(.1,cycleSeconds),xp=Math.max(0,xpPerCraft),craftsPerHour=3600/seconds,xpPerHour=craftsPerHour*xp,outputPerHour=craftsPerHour*Math.max(0,outputPerCraft);
+/** Input seconds/XP exclude supply and seasonal bonuses. Forge shares the speed supply with the primary activity. */
+export function craftingPaceProjection(state:GameState,recipe:Recipe,cycleSeconds:number,xpPerCraft:number,outputPerCraft=recipe.output.quantity,mode:'batch'|'forge'='batch',nowMs=Date.now()):CraftingPaceProjection{
+  const primaryCrafting=state.activity?.kind==='alchemy'||state.activity?.kind==='processing';
+  const supplySpeed=mode==='forge'&&primaryCrafting?1:dailySupplySpeedMultiplier(state,'crafting_speed',0);
+  const seconds=Math.max(.1,cycleSeconds/supplySpeed),xp=Math.max(0,xpPerCraft)*currentActionXpFactor(state,nowMs,'skill',mode!=='forge'),craftsPerHour=3600/seconds,xpPerHour=craftsPerHour*xp,outputPerHour=craftsPerHour*Math.max(0,outputPerCraft);
   return {cycleSeconds:seconds,craftsPerHour,outputPerHour,xpPerCraft:xp,xpPerHour,levelPace:skillLevelPace(state,recipe.skillId,xpPerHour)};
 }
 

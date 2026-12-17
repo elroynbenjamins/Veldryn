@@ -73,10 +73,8 @@ try{
   assert.equal(game.state.character.level,FIXTURE_LEVEL);assert.equal(game.state.character.xp,FIXTURE_TOTAL_XP);
   assert.ok(combinedClassXp(game.state.character)>=FIXTURE_TOTAL_XP,'Fixture must fund the stat tree');
  }
- // A previous run leaves this fixture mid-hunt: the smoke deliberately proves
- // that an in-combat character cannot edit its build, and never stops the
- // hunt afterwards. Combat is a choice activity guard, so every edit below
- // would answer choice_loadout_busy. Clear it on this disposable account.
+ // Clear previous fixture activity before setting up the initial build.
+ // This run verifies deferred edits only after starting a known ordinary hunt.
  if(game.state.activity){
   const idle=structuredClone(game.state);idle.activity=null;
   expect(await request(`/rest/v1/online_game_states?account_id=eq.${accountId}`,'PATCH',{state:idle,revision:game.version+1}),'Clear leftover activity');
@@ -163,15 +161,33 @@ try{
  assert.ok(Array.isArray(compact.direct)&&compact.direct.length>0,'No saved skill compiled into an executable form');
  assert.deepEqual(compact.unresolved,[],'Compact engine could not express every saved ability');
  assert.ok(compact.selectedIds.length>=view.slots[0].skills.activeSkills.length,'Compiled profile dropped saved abilities');
- const busy=await choice({...read,requestId:randomUUID(),request:{action:'skills',slot:0,expectedRevision:view.revision,selected:view.slots[0].skills}},409);
+ const inHunt=(await choice(read)).view;
+ assert.equal(inHunt.busyReason,'combat');assert.equal(inHunt.deferredSkillEdit,true);
+ const initialSkills=inHunt.slots[0].skills;
+ const talent=inHunt.skillOptions.talents.find(t=>t.unlocked&&!t.prerequisite);
+ assert.ok(talent,'Fixture needs an unlocked root talent');
+ const talentRanks=Object.keys(initialSkills.talentRanks).length?{}:{[talent.id]:1};
+ const edit={...read,requestId:randomUUID(),request:{action:'skills',slot:0,expectedRevision:inHunt.revision,selected:{...initialSkills,talentRanks,signaturePassiveIds:[]}}};
+ const saved=await choice(edit);
+ assert.deepEqual(await choice(edit),saved,'Deferred skill save replay');
+ assert.equal(saved.receiptRevision,inHunt.revision+1);
+ assert.equal(saved.view.activeSlot,0);
+ assert.deepEqual(saved.view.slots[0].skills.talentRanks,talentRanks);
+ const stillHunting=expect(await request('/functions/v1/gameplay','GET',undefined,token,keys.anon),'Read frozen hunt after skill save');
+ assert.deepEqual(stillHunting.state.activity.soloHuntTreeV2?.compactSkills,compact,'Current hunt must not change its frozen skills');
+ const busy=await choice({...read,requestId:randomUUID(),request:{action:'activate',slot:0,expectedRevision:saved.view.revision}},409);
  assert.equal(busy.ok,false);
  await new Promise(resolve=>setTimeout(resolve,35000));
- const claim=command('claim',undefined,started.version);
+ const claim=command('claim',undefined,stillHunting.version);
  const first=expect(await request('/functions/v1/gameplay','POST',claim,token,keys.anon),'Claim saved-tree hunt');
  const replay=expect(await request('/functions/v1/gameplay','POST',claim,token,keys.anon),'Replay hunt claim');
  assert.deepEqual(replay,first,'Claim reward duplicated on retry');
  assert.ok(first.reward?.kills>0,'No combat outcome to verify');
- console.log('PASS hosted saved-tree projection, compiled skill execution, frozen hunt, busy edit, combat claim and exact reward replay');
+ const stopped=expect(await request('/functions/v1/gameplay','POST',command('stop',undefined,first.version),token,keys.anon),'Stop original hunt after claim');
+ const nextHunt=expect(await request('/functions/v1/gameplay','POST',command('start',{kind:'combat',id:'MOSS_RAT'},stopped.version),token,keys.anon),'Start next hunt with deferred build');
+ assert.equal(nextHunt.state.activity.soloHuntTreeV2?.buildRevision,saved.view.revision,'New hunt must freeze latest saved build');
+ assert.ok(nextHunt.state.activity.soloHuntTreeV2?.compactSkills,'Next hunt must compile saved skills');
+ console.log('PASS hosted deferred talent save, frozen original hunt, blocked switching, reward replay and new hunt revision');
 }finally{
  try{
   secrets('SOLO_STAT_TREE_AUTHORITY=false','COMPACT_SKILL_TREE_AUTHORITY=false',`VELDRYN_STAGING_CHOICE_ACCOUNT_IDS=${priorQa}`,'VELDRYN_STAGING_CHOICE_SAVE_ENABLED=true');

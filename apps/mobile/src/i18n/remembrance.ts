@@ -32,7 +32,7 @@ const rows={
  empty:['No offers in this category.','Keine Angebote in dieser Kategorie.','No hay ofertas en esta categoría.','Geen aanbiedingen in deze categorie.','Nessuna offerta in questa categoria.','Aucune offre dans cette catégorie.','Нет предложений в этой категории.','Bu kategoride teklif yok.'],
  monstersDefeated:['Monsters defeated','Besiegte Monster','Monstruos derrotados','Verslagen monsters','Mostri sconfitti','Monstres vaincus','Побеждённые монстры','Yenilen canavarlar'],
  foodEaten:['Food eaten in combat','Im Kampf verzehrte Nahrung','Comida consumida en combate','Voedsel gegeten in gevechten','Cibo consumato in combattimento','Nourriture consommée en combat','Еда, съеденная в бою','Savaşta tüketilen yemek'],
- openSummary:['Open summary','Zusammenfassung öffnen','Abrir resumen','Open overzicht','Apri riepilogo','Ouvrir le bilan','Открыть итоги','Özeti aç'],
+ openSummary:['Reveal your year','Enthülle dein Jahr','Descubre tu año','Onthul jouw jaar','Scopri il tuo anno','Découvrez votre année','Открой свой год','Yılını keşfet'],
  replayCelebration:['Replay celebration','Feier wiederholen','Repetir celebración','Viering opnieuw afspelen','Ripeti celebrazione','Rejouer la célébration','Повторить празднование','Kutlamayı tekrarla'],
  summaryReady:['Your year of adventure is ready to revisit.','Dein Abenteuerjahr wartet auf dich.','Tu año de aventuras está listo para recordar.','Jouw avonturenjaar staat voor je klaar.','Il tuo anno di avventure è pronto.','Votre année d’aventures vous attend.','Ваш год приключений ждёт вас.','Macera yılın seni bekliyor.'],
  oreMined:['Ore mined','Abgebautes Erz','Mineral extraído','Gedolven erts','Minerale estratto','Minerai extrait','Добытая руда','Çıkarılan cevher'],
@@ -110,6 +110,7 @@ const rows={
  storyNoTotals:["More adventures await. Make your next chapter your own.","Weitere Abenteuer warten. Gestalte dein nächstes Kapitel.","Te esperan más aventuras. Haz tuyo el próximo capítulo.","Er wachten meer avonturen. Maak het volgende hoofdstuk van jou.","Ti aspettano altre avventure. Scrivi il tuo prossimo capitolo.","D’autres aventures vous attendent. Écrivez votre prochain chapitre.","Впереди новые приключения. Напиши свою следующую главу.","Yeni maceralar seni bekliyor. Bir sonraki bölümünü kendin yaz."],
  storyChapter:["Chapter","Kapitel","Capítulo","Hoofdstuk","Capitolo","Chapitre","Глава","Bölüm"],
  storyVerified:["Recorded in your Chronicle","In deiner Chronik erfasst","Registrado en tu crónica","Vastgelegd in je kroniek","Registrato nella tua cronaca","Enregistré dans votre chronique","Записано в твоей хронике","Günlüğünde kayıtlı"],
+ storyYearHighlights:["Your year in highlights","Dein Jahr in Highlights","Lo mejor de tu año","Jouw jaar in hoogtepunten","I momenti salienti del tuo anno","Les temps forts de votre année","Главные моменты твоего года","Yılının öne çıkanları"],
 } satisfies Record<string,Row>;
 export type RemembranceTextKey=keyof typeof rows;
 export function remembranceText(language:Language,key:RemembranceTextKey){

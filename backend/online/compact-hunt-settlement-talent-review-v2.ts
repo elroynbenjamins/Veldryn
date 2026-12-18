@@ -8,9 +8,9 @@ import type {CompactHuntSettlementObservationV2,CompactHuntIncomingReviewV2,Comp
 import {readGameplayTreeV2,type GameplayTalentAllocationReadV2} from './gameplay-tree-authority-v2';
 import {issueTalentAuthorityDraft,readTalentAuthorityDraft,type TalentAllocationDraft} from '../src/server/combat/v2/stat-tree-talent-authority-draft';
 import {createTalentRuntimeDraft,restoreTalentRoomCheckpointDraft,exportTalentRoomCheckpointDraft,eligibleTalentSourceDraft,type TalentEventDraft,type TalentIntentDraft} from '../src/server/combat/v2/stat-tree-talent-runtime-draft';
-import {TALENT_CHANNEL_CAPS as CAPS,talentSynergyBreakdownDraft} from '../src/server/combat/v2/stat-tree-talent-synergy-draft';
+import {TALENT_CHANNEL_CAPS as CAPS,talentSynergyBreakdownDraft,talentSynergyTotalDraft} from '../src/server/combat/v2/stat-tree-talent-synergy-draft';
 import {createTalentBarrierLedgerDraft,type TalentBarrierEventDraft} from '../src/server/combat/v2/stat-tree-talent-barrier-draft';
-import {reconcileGemTalentReductionDraft} from '../src/server/combat/v2/stat-tree-gem-synergy-draft';
+import {reconcileGemTalentDamageDraft,reconcileGemTalentReductionDraft} from '../src/server/combat/v2/stat-tree-gem-synergy-draft';
 import {createCompactTalentBoundaryV2,validateCompactTalentBoundaryV2,validateCompactTalentBoundaryAdvanceV2,type CompactTalentBoundaryCheckpointV2} from './compact-talent-boundary-checkpoint-v2';
 import type {TalentCheckpointNodeDraft} from '../src/server/combat/v2/stat-tree-talent-checkpoint-contract-draft';
 import {CONSTELLATION_POLICY_VERSION_V2} from '../src/server/combat/v2/stat-tree-constellation-authority';

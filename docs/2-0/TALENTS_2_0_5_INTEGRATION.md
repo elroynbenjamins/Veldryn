@@ -168,3 +168,14 @@ No production activation, migration, balance changes, stat graph replacement, mo
 - Additive damage is applied once after the original native action and is never observed again, cannot generate class resources, cannot prime another talent and cannot claim companion damage. A duplicate action resolution is rejected. Later strikes against a talent-defeated enemy are skipped, while the reward remains at the existing encounter boundary so this private candidate cannot accelerate XP, gold or drops.
 - Diagnostics distinguish every reviewed native action from actions that produced positive integer bonus damage. Small real hits may legitimately round to zero rather than receiving an artificial minimum. Isolated coverage verifies a 100-damage Ravager action receives +3 at 50% missing HP; the full hunt comparison verifies authenticated allocation, immutable source state and unchanged kill/reward count.
 - This remains a private comparison path. No production caller, claim transaction, database migration, public payload or deployment was added.
+
+
+## Verification — outgoing actual-settlement pass
+
+- Verified from a shallow checkout of commit `d72bc11bf676accaa45a76ca56c7e888e40ac051` with the repository's frozen mobile and backend lockfiles.
+- Full mobile core TypeScript compilation passed.
+- Online backend TypeScript compilation passed.
+- Focused mobile Keystone, Combat Power and ordinary-hunt suites passed.
+- Compact outgoing planner, compact actual-settlement and authenticated gameplay suites passed. The actual-settlement result reports bounded outgoing application, allocation fences, native/mixed shield attribution and reward parity.
+- Full shared talent engine suite passed: 81 authored positive paths, 1,782 ineligible/synthetic rejection cases, nine resource policies, solo and party adapters, barrier ownership, gem/talent reconciliation and Aegis native/bonus separation.
+- GitHub Actions run 50404123786 remained blocked in repository checkout during this verification; the same workflow commands were executed directly against the branch checkout instead.

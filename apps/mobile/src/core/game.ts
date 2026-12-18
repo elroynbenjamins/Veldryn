@@ -75,7 +75,7 @@ import {NATIVE_EFFECT_GEMS_ENABLED_V2,NATIVE_STAT_GEMS_ENABLED_V2,newHuntGemRewa
 import {settleHuntGemRewardRowsV2} from '../content/gem-reward-identities-v2';
 import {projectNativeSoloOffenseV2} from './native-solo-offense-v2';
 import {projectNativeSoloSupportV2,createNativeSoloSupportV2} from './native-solo-support-v2';
-import type {CompactHuntSettlementObservationV2,CompactHuntSettlementObserverV2,CompactHuntIncomingReviewV2,CompactHuntRecoveryReviewV2} from './compact-hunt-settlement-observation-v2';
+import type {CompactHuntSettlementObservationV2,CompactHuntSettlementObserverV2,CompactHuntIncomingReviewV2,CompactHuntRecoveryReviewV2,CompactHuntOutgoingReviewV2} from './compact-hunt-settlement-observation-v2';
 import {projectNativeSustenanceV2,createNativeSustenanceV2} from './native-solo-sustenance-v2';
 import {projectNativeSoloDefenseV2,createNativeSoloDefenseV2,nativeWardDamageRatioV2} from './native-solo-defense-v2';
 import {companionCombatContribution,reconcileCombatCompanionUnlocks,grantCompanionEssence,grantBondstones} from './combat-companions';
@@ -1019,7 +1019,7 @@ export function activeCombatRuntimeProjection(state:GameState){
 }
 
 export interface ActiveHuntSkillEffect {atMs:number;name:string;kind:'recovery'|'damage'|'heal'|'shield';amount?:number;source?:'class'|'companion'}
-function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Date.now(),observe?:CompactHuntSettlementObserverV2,reviewIncoming?:CompactHuntIncomingReviewV2,reviewRecovery?:CompactHuntRecoveryReviewV2,observationActionOffset=0){
+function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Date.now(),observe?:CompactHuntSettlementObserverV2,reviewIncoming?:CompactHuntIncomingReviewV2,reviewRecovery?:CompactHuntRecoveryReviewV2,observationActionOffset=0,reviewOutgoing?:CompactHuntOutgoingReviewV2){
  const c=state.character!,activity=state.activity!,startsAtMs=activity?.lastClaimAtMs??nowMs-elapsed*1000;
  const unprepared={...state,character:{...c,preparation:undefined}},plain=combatRuntimeDetails(unprepared,monsterId,startsAtMs,elapsed),prepared=combatRuntimeDetails(state,monsterId,startsAtMs,elapsed);
  const supplySpeed=dailySupplySpeedMultiplier(state,'combat_speed',elapsed),startCandy=1+(eventCandyUtilityMultiplier(state,startsAtMs,'combat')-1)/supplySpeed;
@@ -1156,15 +1156,26 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
      advanceSupport(hitAtMs,runtime);
      // A retaliation kill stops further strikes against this monster, but
      // does not skip the existing fatigue cost or accelerate the reward clock.
-     if((retaliationEnabled||shieldReflectionEnabled)&&enemyHp<=0&&hit.actor!=='fatigue')continue;
+     if((retaliationEnabled||shieldReflectionEnabled||!!reviewOutgoing)&&enemyHp<=0&&hit.actor!=='fatigue')continue;
+     let appliedTalentDamage=0;
      if(hit.actor==='player'){
        const enemyBefore=enemyHp;
        enemyHp=Math.max(0,enemyHp-hit.damage);
        const nativeAction=hit.nativeAction;
        const action=observe&&(nativeAction||hit.selfHeal)?++observationAction:0;
        if(observe&&nativeAction&&enemyBefore>0){
-         const nativeLanded=!hit.missed&&enemyBefore-enemyHp>Math.max(0,hit.companionAssist?.amount??0);
-         observe({kind:'native_action',sourceId:nativeAction.sourceId,native:nativeAction,atMs:hitAtMs,encounter:observationEncounter(),action,hpBefore:hp,hpAfter:hp,maxHp:runtime.stats.hp,enemyHpBefore:enemyBefore,enemyHpAfter:enemyHp,enemyMaxHp:runtime.m.hp,landed:nativeLanded,critical:nativeLanded&&hit.critical});
+         const companionDamage=Math.max(0,hit.companionAssist?.amount??0);
+         const nativeDamage=Math.max(0,enemyBefore-enemyHp-companionDamage);
+         const nativeLanded=!hit.missed&&nativeDamage>0;
+         const row:CompactHuntSettlementObservationV2={kind:'native_action',sourceId:nativeAction.sourceId,native:nativeAction,atMs:hitAtMs,encounter:observationEncounter(),action,hpBefore:hp,hpAfter:hp,maxHp:runtime.stats.hp,enemyHpBefore:enemyBefore,enemyHpAfter:enemyHp,enemyMaxHp:runtime.m.hp,landed:nativeLanded,critical:nativeLanded&&hit.critical};
+         observe(row);
+         if(reviewOutgoing&&nativeLanded&&enemyHp>0){
+           const bonus=reviewOutgoing({...row,nativeDamage});
+           if(!Number.isFinite(bonus)||bonus<0||bonus>enemyHp+1e-6)throw Error('invalid_compact_talent_review_outgoing');
+           appliedTalentDamage=Math.min(enemyHp,Math.floor(bonus));
+           enemyHp=Math.max(0,enemyHp-appliedTalentDamage);
+           if(appliedTalentDamage>0)recordSkillEffect({atMs:hitAtMs,name:'Talent Mastery',kind:'damage',amount:appliedTalentDamage,source:'class'});
+         }
        }
        // This class technique actually concentrates the damage of a landed
        // strike. Companion damage shares the same resolved strike budget.
@@ -1313,7 +1324,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
          foodConsumed++;
        }
      }
-     if(hit.actor!=='fatigue')lastHit={atMs:hitAtMs,actor:hit.actor,damage:hit.damage,critical:hit.critical,...(hit.missed?{missed:true}:{})};
+     if(hit.actor!=='fatigue')lastHit={atMs:hitAtMs,actor:hit.actor,damage:hit.damage+appliedTalentDamage,critical:hit.critical,...(hit.missed?{missed:true}:{})};
      if(hp<=1){
        hp=1;stoppedReason=foodOrder.length&&state.settings.stopCombatWhenOutOfFood?'Out of food / too injured':'Too injured';
        qualifyingActivitySeconds=Math.max(0,(hitAtMs-startsAtMs)/1000);
@@ -1325,7 +1336,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
    if(segment.toFraction>=1-1e-9){
      // Retaliation can remove the last HP earlier, but awards still occur
      // at the original encounter boundary after surviving fatigue.
-     if((retaliationEnabled||shieldReflectionEnabled)&&enemyHp>1e-6)throw Error('solo_retaliation_incomplete_encounter');
+     if((retaliationEnabled||shieldReflectionEnabled||!!reviewOutgoing)&&enemyHp>1e-6)throw Error('solo_retaliation_incomplete_encounter');
      if(nativeSustenance&&enemyHp<=1e-6&&hp>1){const sustained=sustainGem.kill(segment.endsAtMs,hp,runtime.stats.hp,champion,(timedSupport?.shields.reduce((n,s)=>n+s.remaining,0)??0)+supportGem.barrierTotal(segment.endsAtMs));hp+=sustained.heal;if(sustained.heal>0)recordSkillEffect({atMs:segment.endsAtMs,name:'Sustenance',kind:'recovery',amount:sustained.heal});reviewRecovery?.reconcile(protectionScope(segment.endsAtMs,runtime.stats.hp));}
      completed.push({atMs:segment.endsAtMs,candy:segment.candy,champion});
      if(segment.prepared)preparationEncounters++;
@@ -1374,7 +1385,7 @@ function projectOrdinaryCombatReplayStateV2(source:GameState,current:ReturnType<
  if(current.kills>0)projected=applyPendingSoloHuntTreeV2(projected);
  return projected;
 }
-type CompactSettlementReviewHooksV2={observe:CompactHuntSettlementObserverV2;beforeIncoming:CompactHuntIncomingReviewV2;recovery?:CompactHuntRecoveryReviewV2};
+type CompactSettlementReviewHooksV2={observe:CompactHuntSettlementObserverV2;beforeIncoming:CompactHuntIncomingReviewV2;recovery?:CompactHuntRecoveryReviewV2;outgoing?:CompactHuntOutgoingReviewV2};
 
 /** Bounded private observation of an already-authoritative frozen ordinary
  * hunt. No gameplay caller uses it; no observations are persisted or sent
@@ -1387,7 +1398,7 @@ export function advanceCompactHuntSettlementReviewV2(state:GameState,throughMs:n
  // Confirm exact frozen account/character and stat shape before the preview.
  soloHuntTreeEffectsV2(state);
  const events:CompactHuntSettlementObservationV2[]=[];
- const outcome=simulateCombat(state,a.targetId,(throughMs-a.lastClaimAtMs)/1000,throughMs,row=>{const frozen=Object.freeze({...row});events.push(frozen);review?.observe(frozen);},review?.beforeIncoming,review?.recovery,actionOffset);
+ const outcome=simulateCombat(state,a.targetId,(throughMs-a.lastClaimAtMs)/1000,throughMs,row=>{const frozen=Object.freeze({...row});events.push(frozen);review?.observe(frozen);},review?.beforeIncoming,review?.recovery,actionOffset,review?.outgoing);
  return {events,projected:projectOrdinaryCombatReplayStateV2(state,outcome,throughMs),actionOffset:events.reduce((n,e)=>Math.max(n,e.action),actionOffset),outcome:{kills:outcome.kills,endHp:outcome.endHp,enemyHp:outcome.enemyHp,foodConsumed:outcome.foodConsumed,stoppedReason:outcome.stoppedReason,nextProgressFraction:outcome.nextProgressFraction}};
 }
 

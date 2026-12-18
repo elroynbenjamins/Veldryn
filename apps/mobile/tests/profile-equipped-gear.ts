@@ -1,3 +1,4 @@
+import {hasGemArtworkV1,gemVisualIdentityV1} from '../src/theme/gem-assets';
 import {profileGearArtworkSize,PROFILE_WEAPON_ARTWORK_SCALE,profileWeaponArtworkScale} from '../src/core/equipment-artwork-layout';
 import {enhancedGearStatsAtRank} from '../src/core/equipment-enhancement';
 import {createCharacter,newGame} from '../src/core/game';
@@ -93,6 +94,17 @@ equal(otherGear[0].slot,'ring','selected inactive character does not leak active
 equal(otherGear[0].rarity,undefined,'no other character instance rarity inherited');
 equal(localProfileGear(state,'unknown-character').length,0,'unknown selected character cannot fall back to active one');
 
+// Native gems do not expose legacy gemStat/gemPercent fields.
+const nativeSocket=(statGemId:string,statGemRollPercent?:number,effectGemId?:string,effectGemRollPercent?:number)=>
+ normalizeProfileGear([{slot:'cape',itemId:'EQ2_LAUNCH_T2_CITADEL_CAPE',inspectionKnown:true,
+  statGemId,statGemRollPercent,effectGemId,effectGemRollPercent}])![0];
+equal(profileItemSockets(nativeSocket('gem:stat2_might:g2',100))[0].detail,'+1.5% Attack','polished Might displays its native value');
+equal(profileItemSockets(nativeSocket('gem:stat2_might:g2',80))[0].detail,'+1.2% Attack','socket roll is applied once');
+equal(profileItemSockets(nativeSocket('gem:stat2_fortitude:g2',120))[0].detail,'+1.32% Defense · +0.6 pp Ward','both native stat channels use the roll');
+equal(profileItemSockets(nativeSocket('gem:stat2_might:g2'))[0].detail,undefined,'missing native roll is not invented');
+ok(profileItemSockets(nativeSocket('gem:stat2_might:g2',100,'gem:effect2_retaliation:g2',100))[1].detail?.includes('1.9% effect value'),'native effect strength is displayed');
+ok(hasGemArtworkV1('gem:stat2_might:g2')&&hasGemArtworkV1('gem:effect2_retaliation:g2'),'native socket artwork resolves');
+equal(gemVisualIdentityV1('raw_gem:stat2_might:g2')?.grade,2,'native raw artwork retains grade');
 const fs=require('fs') as {readFileSync:(path:string,encoding:string)=>string};
 const weaponRegistry=fs.readFileSync('src/theme/equipment-v2-weapon-art.generated.ts','utf8');
 ok(/basic_chained_weapon:\s*"STARTER_BASIC_CHAINED_WEAPON"/.test(weaponRegistry)&&/EQ2_WEAPON_T1_DREADGUARD:\s*"STARTER_BASIC_CHAINED_WEAPON"/.test(weaponRegistry),'chain aliases share the same art identity');

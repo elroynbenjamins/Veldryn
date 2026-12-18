@@ -150,7 +150,7 @@ async function actualOutgoingSettlement(){
  state={...state,account:{...state.account,longTermAccountScopeId:accountId},character:{...progressed,currentHp:Math.max(2,Math.floor(progressed.currentHp/2))}};
  const c=state.character!,level=combinedClassCombatSkillProgress(c).level,tree=statTreeV2('RAVAGER');
  const nodes=statTreeRouteV2(tree,new Set<string>(), 'RAVAGER:1:b0n'),effects=compileGameplayTreeV2('RAVAGER',level,nodes);
- state=startCombat(state,'MOSS_RAT',1000,'balanced','open',{activeFromMs:1,projection:{accountId,characterId:c.id,gameRevision:9,buildRevision:1,effects,effectFamilies:[],compactSkills:{version:COMPACT_SKILL_VERSION_V2,classId:'RAVAGER',resource:'rage',direct:[],selectedIds:[],unresolved:[]}}});
+ state=startCombat(state,'MOSS_RAT',1000,'balanced','open',{activeFromMs:1,projection:{accountId,characterId:c.id,gameRevision:9,buildRevision:1,effects,effectFamilies:[],compactSkills:{version:COMPACT_SKILL_VERSION_V2,classId:'RAVAGER',resource:'fury',direct:[],selectedIds:[],unresolved:[]}}});
  const before=JSON.stringify(state);
  const rpc=async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
   assert.equal(name,'read_gameplay_tree_server_v2');assert.equal(args.p_account_id,accountId);assert.equal(args.p_character_id,c.id);assert.equal(args.p_expected_version,9);

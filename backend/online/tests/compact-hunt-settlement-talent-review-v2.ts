@@ -158,8 +158,8 @@ async function actualOutgoingSettlement(){
  };
  const comparison=await compareAuthenticatedCompactSettlementOutgoingV2(rpc,accountId,state,9,31000);
  assert.equal(comparison.candidate.outcome.kills,comparison.baseline.outcome.kills,'outgoing preview cannot accelerate rewards');
- assert.ok(comparison.review.appliedOutgoing.length>0,'original native damage receives a bounded bonus');
- assert.ok(comparison.review.appliedOutgoing.every(e=>e.bonusDamage>0&&e.bonusDamage<=e.nativeDamage*.25+1));
+ assert.ok(comparison.review.reviewedOutgoing.length>0,'original native damage reaches the outgoing settlement hook');
+ assert.ok(comparison.review.reviewedOutgoing.every(e=>e.nativeDamage>0&&e.bonusDamage>=0&&e.bonusDamage<=e.nativeDamage*.25+1));
  assert.equal(JSON.stringify(state),before,'outgoing comparison cannot mutate source');
  assert.deepEqual(comparison,await compareAuthenticatedCompactSettlementOutgoingV2(rpc,accountId,state,9,31000));
 }

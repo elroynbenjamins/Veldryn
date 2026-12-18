@@ -4,8 +4,8 @@
 /** Plan metadata is optional and emitted only for original authored actions.
  * It survives the ordinary hit projection, not the persisted game state. */
 export type CompactHuntNativeActionV2=Readonly<
- {kind:'direct';sourceId:string;offensive:boolean;element?:string;debuff:boolean;spent:number;resourceBefore:number}|
- {kind:'periodic';sourceId:string;effectId:string;tickIndex:number}
+ {kind:'direct';sourceId:string;offensive:boolean;element?:string;debuff:boolean;spent:number;resourceBefore:number;gemDamageMultiplier:number;criticalMultiplier:number}|
+ {kind:'periodic';sourceId:string;effectId:string;tickIndex:number;gemDamageMultiplier:number}
 >;
 type Base={atMs:number;encounter:number;action:number;hpBefore:number;hpAfter:number;maxHp:number};
 export type CompactHuntSettlementObservationV2=Readonly<Base&(
@@ -16,6 +16,10 @@ export type CompactHuntSettlementObservationV2=Readonly<Base&(
  {kind:'native_action';sourceId:string;native:CompactHuntNativeActionV2;enemyHpBefore:number;enemyHpAfter:number;enemyMaxHp:number;landed:boolean;critical:boolean}
 )>;
 export type CompactHuntSettlementObserverV2=(row:CompactHuntSettlementObservationV2)=>void;
+export type CompactHuntNativeSettlementObservationV2=Extract<CompactHuntSettlementObservationV2,{kind:'native_action'}>;
+/** Private additive damage on the already-resolved original native action.
+ * The result never emits another observation and cannot move the reward clock. */
+export type CompactHuntOutgoingReviewV2=(event:CompactHuntNativeSettlementObservationV2&{nativeDamage:number})=>number;
 
 /** Only invoked by private comparison. Returns a remaining damage multiplier. */
 export type CompactHuntIncomingReviewV2=(event:Readonly<{atMs:number;encounter:number;gemReduction:number;incoming:number}>)=>number;

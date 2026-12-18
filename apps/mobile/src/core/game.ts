@@ -1167,7 +1167,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
          const companionDamage=Math.max(0,hit.companionAssist?.amount??0);
          const nativeDamage=Math.max(0,enemyBefore-enemyHp-companionDamage);
          const nativeLanded=!hit.missed&&nativeDamage>0;
-         const row:CompactHuntSettlementObservationV2={kind:'native_action',sourceId:nativeAction.sourceId,native:nativeAction,atMs:hitAtMs,encounter:observationEncounter(),action,hpBefore:hp,hpAfter:hp,maxHp:runtime.stats.hp,enemyHpBefore:enemyBefore,enemyHpAfter:enemyHp,enemyMaxHp:runtime.m.hp,landed:nativeLanded,critical:nativeLanded&&hit.critical};
+         const row:Extract<CompactHuntSettlementObservationV2,{kind:'native_action'}>={kind:'native_action',sourceId:nativeAction.sourceId,native:nativeAction,atMs:hitAtMs,encounter:observationEncounter(),action,hpBefore:hp,hpAfter:hp,maxHp:runtime.stats.hp,enemyHpBefore:enemyBefore,enemyHpAfter:enemyHp,enemyMaxHp:runtime.m.hp,landed:nativeLanded,critical:nativeLanded&&hit.critical};
          observe(row);
          if(reviewOutgoing&&nativeLanded&&enemyHp>0){
            const bonus=reviewOutgoing({...row,nativeDamage});

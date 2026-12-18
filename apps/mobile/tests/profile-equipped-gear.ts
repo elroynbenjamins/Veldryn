@@ -1,4 +1,4 @@
-import {hasGemArtworkV1,gemVisualIdentityV1} from '../src/theme/gem-assets';
+import {hasGemArtworkV2,gemVisualIdentityV2} from '../src/theme/gem-assets-v2';
 import {profileGearArtworkSize,PROFILE_WEAPON_ARTWORK_SCALE,profileWeaponArtworkScale} from '../src/core/equipment-artwork-layout';
 import {enhancedGearStatsAtRank} from '../src/core/equipment-enhancement';
 import {createCharacter,newGame} from '../src/core/game';
@@ -103,8 +103,8 @@ equal(profileItemSockets(nativeSocket('gem:stat2_might:g2',80))[0].detail,'+1.2%
 equal(profileItemSockets(nativeSocket('gem:stat2_fortitude:g2',120))[0].detail,'+1.32% Defense · +0.6 pp Ward','both native stat channels use the roll');
 equal(profileItemSockets(nativeSocket('gem:stat2_might:g2'))[0].detail,undefined,'missing native roll is not invented');
 ok(profileItemSockets(nativeSocket('gem:stat2_might:g2',100,'gem:effect2_retaliation:g2',100))[1].detail?.includes('1.9% effect value'),'native effect strength is displayed');
-ok(hasGemArtworkV1('gem:stat2_might:g2')&&hasGemArtworkV1('gem:effect2_retaliation:g2'),'native socket artwork resolves');
-equal(gemVisualIdentityV1('raw_gem:stat2_might:g2')?.grade,2,'native raw artwork retains grade');
+ok(hasGemArtworkV2('gem:stat2_might:g2')&&hasGemArtworkV2('gem:effect2_retaliation:g2'),'native socket artwork resolves');
+equal(gemVisualIdentityV2('raw_gem:stat2_might:g2')?.grade,2,'native raw artwork retains grade');
 const fs=require('fs') as {readFileSync:(path:string,encoding:string)=>string};
 const weaponRegistry=fs.readFileSync('src/theme/equipment-v2-weapon-art.generated.ts','utf8');
 ok(/basic_chained_weapon:\s*"STARTER_BASIC_CHAINED_WEAPON"/.test(weaponRegistry)&&/EQ2_WEAPON_T1_DREADGUARD:\s*"STARTER_BASIC_CHAINED_WEAPON"/.test(weaponRegistry),'chain aliases share the same art identity');

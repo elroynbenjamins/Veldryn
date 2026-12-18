@@ -35,7 +35,7 @@ export function createCompactSettlementIntentReviewV2(scope:Scope,continuation?:
  const barriers=createTalentBarrierLedgerDraft(e=>barrierEvents.push(e));
  let pending:TalentIntentDraft[]=[];
  const outgoingIntents=new Map<string,TalentIntentDraft[]>(),consumedOutgoing=new Set<string>();
- const appliedOutgoing:{atMs:number;encounter:number;action:number;sourceId:string;nativeDamage:number;bonusDamage:number}[]=[];
+ const reviewedOutgoing:{atMs:number;encounter:number;action:number;sourceId:string;nativeDamage:number;bonusDamage:number}[]=[],appliedOutgoing:typeof reviewedOutgoing=[];
  const actionKey=(encounter:number,action:number)=>encounter+':'+action;
  const reductions:{atMs:number;encounter:number;gemReduction:number;talentReduction:number;preventedIncoming:number}[]=[];
  const flush=()=>{if(encounter>=0)reports.push({encounter,coverage:runtime.coverageSnapshot()});};
@@ -156,11 +156,12 @@ export function createCompactSettlementIntentReviewV2(scope:Scope,continuation?:
    criticalMultiplier=(n.criticalMultiplier+bonus)/n.criticalMultiplier;
   }
   const bonusDamage=Math.min(event.enemyHpAfter,Math.max(0,Math.round(event.nativeDamage*(damageMultiplier*criticalMultiplier-1))));
-  if(bonusDamage>0)appliedOutgoing.push({atMs:event.atMs,encounter:event.encounter,action:event.action,sourceId:event.sourceId,nativeDamage:event.nativeDamage,bonusDamage});
+  const resolution={atMs:event.atMs,encounter:event.encounter,action:event.action,sourceId:event.sourceId,nativeDamage:event.nativeDamage,bonusDamage};
+  reviewedOutgoing.push(resolution);if(bonusDamage>0)appliedOutgoing.push(resolution);
   return bonusDamage;
  };
  function result(){return {selectedTalentIds:readTalentAuthorityDraft(token).talents.map(t=>t.nodeId),
-  reports:[...reports,...(encounter>=0?[{encounter,coverage:runtime.coverageSnapshot()}]:[])],intents:[...intents],skippedMixedShields,skippedFatal,reductions:[...reductions],barrierEvents:[...barrierEvents],healingEvents:[...healingEvents],appliedOutgoing:[...appliedOutgoing],scope:'settlement-intents-only' as const};}
+  reports:[...reports,...(encounter>=0?[{encounter,coverage:runtime.coverageSnapshot()}]:[])],intents:[...intents],skippedMixedShields,skippedFatal,reductions:[...reductions],barrierEvents:[...barrierEvents],healingEvents:[...healingEvents],reviewedOutgoing:[...reviewedOutgoing],appliedOutgoing:[...appliedOutgoing],scope:'settlement-intents-only' as const};}
  const boundaryNodes=(atMs:number)=>exportTalentRoomCheckpointDraft(token,runtime.checkpointRoom(atMs));
  return {observe,beforeIncoming,recovery,outgoing,result,boundaryNodes};
 }

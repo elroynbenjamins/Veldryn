@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createCompactTalentBoundaryV2,validateCompactTalentBoundaryV2,validateCompactTalentBoundaryAdvanceV2} from '../compact-talent-boundary-checkpoint-v2';
-import {compareCompactSettlementIntentsV2,reviewAuthenticatedCompactSettlementTalentsV2,createCompactSettlementIntentReviewV2,compareAuthenticatedCompactSettlementMitigationV2,compareAuthenticatedCompactSettlementProtectionV2,compareAuthenticatedCompactSettlementChunksV2} from '../compact-hunt-settlement-talent-review-v2';
+import {compareCompactSettlementIntentsV2,reviewAuthenticatedCompactSettlementTalentsV2,createCompactSettlementIntentReviewV2,compareAuthenticatedCompactSettlementMitigationV2,compareAuthenticatedCompactSettlementProtectionV2,compareAuthenticatedCompactSettlementOutgoingV2,compareAuthenticatedCompactSettlementChunksV2} from '../compact-hunt-settlement-talent-review-v2';
 import {statTreeV2,statTreeRouteV2,CONSTELLATION_POLICY_VERSION_V2} from '../../src/server/combat/v2/stat-tree-constellation.generated';
 import {compileGameplayTreeV2} from '../gameplay-tree-authority-v2';
 import {createCharacter,newGame,startCombat,previewActivityReward} from '../../../apps/mobile/src/core/game';
@@ -73,7 +73,7 @@ const delayedHeal=completeCompactSupportCastV2(healSkill,{...healInput,spendScal
 assert.equal(delayedHeal.attemptedHealing,200);assert.equal(delayedHeal.healing,5);
 // Native offensive observations feed the very same protection runtime.
 const hexScope={...scope,classId:'HEXWEAVER' as const,selectedNodeIds:statTreeRouteV2(statTreeV2('HEXWEAVER'),new Set<string>(), 'HEXWEAVER:2:b0n')};
-const spendAction:CompactHuntSettlementObservationV2={kind:'native_action',sourceId:'HEX_CAST',native:{kind:'direct',sourceId:'HEX_CAST',offensive:true,element:'shadow',debuff:false,spent:5,resourceBefore:5},enemyHpBefore:1000,enemyHpAfter:900,enemyMaxHp:1000,landed:true,critical:false,atMs:1000,encounter:0,action:1,hpBefore:900,hpAfter:900,maxHp:1000};
+const spendAction:CompactHuntSettlementObservationV2={kind:'native_action',sourceId:'HEX_CAST',native:{kind:'direct',sourceId:'HEX_CAST',offensive:true,element:'shadow',debuff:false,spent:5,resourceBefore:5,gemDamageMultiplier:1,criticalMultiplier:1},enemyHpBefore:1000,enemyHpAfter:900,enemyMaxHp:1000,landed:true,critical:false,atMs:1000,encounter:0,action:1,hpBefore:900,hpAfter:900,maxHp:1000};
 const hexProtection=createCompactSettlementIntentReviewV2(hexScope);hexProtection.observe(spendAction);
 assert.equal(hexProtection.recovery.absorb({...pool,incoming:100}),0);
 hexProtection.recovery.drain({...pool,hp:900,gemHealHp:0});
@@ -85,9 +85,17 @@ syntheticProtection.recovery.drain({...pool,hp:900,gemHealHp:0});
 assert.equal(syntheticProtection.result().barrierEvents.length,0);
 const dreadScope={...scope,classId:'DREADGUARD' as const,selectedNodeIds:statTreeRouteV2(statTreeV2('DREADGUARD'),new Set<string>(), 'DREADGUARD:1:b0n')};
 const debuff=createCompactSettlementIntentReviewV2(dreadScope);
-const debuffAction:CompactHuntSettlementObservationV2={...spendAction,native:{kind:'direct',sourceId:'HEX_CAST',offensive:true,element:'shadow',debuff:true,spent:0,resourceBefore:0}};\ndebuff.observe(debuffAction);
+const debuffAction:CompactHuntSettlementObservationV2={...spendAction,native:{kind:'direct',sourceId:'HEX_CAST',offensive:true,element:'shadow',debuff:true,spent:0,resourceBefore:0,gemDamageMultiplier:1,criticalMultiplier:1}};\ndebuff.observe(debuffAction);
 assert.ok(debuff.beforeIncoming({atMs:1001,encounter:0,gemReduction:0,incoming:100})<1);
 near(debuff.beforeIncoming({atMs:2000,encounter:1,gemReduction:0,incoming:100}),1);
+// Outgoing bonuses apply to the original native damage once and never re-enter.
+const ravagerScope={...scope,classId:'RAVAGER' as const,selectedNodeIds:statTreeRouteV2(statTreeV2('RAVAGER'),new Set<string>(), 'RAVAGER:1:b0n')};
+const ravagerOutgoing=createCompactSettlementIntentReviewV2(ravagerScope);
+const ravagerHit:CompactHuntSettlementObservationV2={...spendAction,sourceId:'BASIC',native:{kind:'direct',sourceId:'BASIC',offensive:true,element:'physical',debuff:false,spent:0,resourceBefore:0,gemDamageMultiplier:1,criticalMultiplier:1},hpBefore:500,hpAfter:500};
+ravagerOutgoing.observe(ravagerHit);
+assert.equal(ravagerOutgoing.outgoing({...ravagerHit,nativeDamage:100}),3);
+assert.equal(ravagerOutgoing.result().appliedOutgoing[0]?.bonusDamage,3);
+assert.throws(()=>ravagerOutgoing.outgoing({...ravagerHit,nativeDamage:100}),/outgoing_replay/);
 async function actualSettlement(){
  const accountId='owner';let state=createCharacter(newGame(0),'HEXWEAVER','Settlement review');
  state={...state,account:{...state.account,longTermAccountScopeId:accountId},character:awardClassSkillXp(state.character!,1000000).character};
@@ -135,4 +143,23 @@ async function actualSettlement(){
  revision=2;await assert.rejects(()=>reviewAuthenticatedCompactSettlementTalentsV2(rpc,accountId,state,7,31000),/frozen_revision/);
  await assert.rejects(()=>reviewAuthenticatedCompactSettlementTalentsV2(rpc,accountId,{...state,activity:{...state.activity!,progressFraction:.5}},7,31000),/frozen_scope/);
 }
-actualSettlement().then(()=>console.log('PASS compact actual settlement shadow, allocation fences, native/mixed shield attribution and reward parity')).catch(e=>{console.error(e);process.exitCode=1;});
+async function actualOutgoingSettlement(){
+ const accountId='outgoing-owner';let state=createCharacter(newGame(0),'RAVAGER','Outgoing review');
+ const progressed=awardClassSkillXp(state.character!,1000000).character;
+ state={...state,account:{...state.account,longTermAccountScopeId:accountId},character:{...progressed,currentHp:Math.max(2,Math.floor(progressed.currentHp/2))}};
+ const c=state.character!,level=combinedClassCombatSkillProgress(c).level,tree=statTreeV2('RAVAGER');
+ const nodes=statTreeRouteV2(tree,new Set<string>(), 'RAVAGER:1:b0n'),effects=compileGameplayTreeV2('RAVAGER',level,nodes);
+ state=startCombat(state,'MOSS_RAT',1000,'balanced','open',{activeFromMs:1,projection:{accountId,characterId:c.id,gameRevision:9,buildRevision:1,effects,effectFamilies:[],compactSkills:{version:COMPACT_SKILL_VERSION_V2,classId:'RAVAGER',resource:'rage',direct:[],selectedIds:[],unresolved:[]}}});
+ const before=JSON.stringify(state);
+ const rpc=async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
+  assert.equal(name,'read_gameplay_tree_server_v2');assert.equal(args.p_account_id,accountId);assert.equal(args.p_character_id,c.id);assert.equal(args.p_expected_version,9);
+  return {accountId,characterId:c.id,gameRevision:9,buildRevision:1,classId:c.classId,policyVersion:CONSTELLATION_POLICY_VERSION_V2,slotEmpty:false,nodes} as T;
+ };
+ const comparison=await compareAuthenticatedCompactSettlementOutgoingV2(rpc,accountId,state,9,31000);
+ assert.equal(comparison.candidate.outcome.kills,comparison.baseline.outcome.kills,'outgoing preview cannot accelerate rewards');
+ assert.ok(comparison.review.appliedOutgoing.length>0,'original native damage receives a bounded bonus');
+ assert.ok(comparison.review.appliedOutgoing.every(e=>e.bonusDamage>0&&e.bonusDamage<=e.nativeDamage*.25+1));
+ assert.equal(JSON.stringify(state),before,'outgoing comparison cannot mutate source');
+ assert.deepEqual(comparison,await compareAuthenticatedCompactSettlementOutgoingV2(rpc,accountId,state,9,31000));
+}
+Promise.all([actualSettlement(),actualOutgoingSettlement()]).then(()=>console.log('PASS compact actual settlement shadow, bounded outgoing application, allocation fences, native/mixed shield attribution and reward parity')).catch(e=>{console.error(e);process.exitCode=1;});

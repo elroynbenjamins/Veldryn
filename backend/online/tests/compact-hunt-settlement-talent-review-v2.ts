@@ -85,7 +85,7 @@ syntheticProtection.recovery.drain({...pool,hp:900,gemHealHp:0});
 assert.equal(syntheticProtection.result().barrierEvents.length,0);
 const dreadScope={...scope,classId:'DREADGUARD' as const,selectedNodeIds:statTreeRouteV2(statTreeV2('DREADGUARD'),new Set<string>(), 'DREADGUARD:1:b0n')};
 const debuff=createCompactSettlementIntentReviewV2(dreadScope);
-debuff.observe({...spendAction,native:{...spendAction.native,spent:0,resourceBefore:0,debuff:true}});
+const debuffAction:CompactHuntSettlementObservationV2={...spendAction,native:{kind:'direct',sourceId:'HEX_CAST',offensive:true,element:'shadow',debuff:true,spent:0,resourceBefore:0}};\ndebuff.observe(debuffAction);
 assert.ok(debuff.beforeIncoming({atMs:1001,encounter:0,gemReduction:0,incoming:100})<1);
 near(debuff.beforeIncoming({atMs:2000,encounter:1,gemReduction:0,incoming:100}),1);
 async function actualSettlement(){

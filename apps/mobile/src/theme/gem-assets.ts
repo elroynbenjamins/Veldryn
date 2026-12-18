@@ -76,24 +76,11 @@ const LEGACY_GEM_ARTWORK_KEY_V1:Readonly<Record<string,string>>={
   RENEWAL_SIGIL:'effect_renewal',
 };
 
-// Native families reuse the corresponding painted artwork from the original atlas.
-const NATIVE_GEM_ARTWORK_KEY:Readonly<Record<string,string>>={
- stat2_might:'stat_might',stat2_vitality:'stat_vitality',stat2_fortitude:'stat_iron',
- stat2_ferocity:'stat_keen',stat2_sharpness:'stat_precision',stat2_swift:'stat_swift',stat2_potent:'stat_potent',
- effect2_momentum:'effect_momentum',effect2_execution:'effect_execution',effect2_predator:'effect_predator',
- effect2_ruin:'effect_ruin',effect2_bulwark:'effect_bulwark',effect2_aegis:'effect_aegis',
- effect2_last_stand:'effect_last_stand',effect2_retaliation:'effect_retaliation',
- effect2_mercy:'effect_mercy',effect2_benediction:'effect_benediction',
- effect2_guardians_gift:'effect_guardians_gift',effect2_sustenance:'effect_sustenance',
- effect2_cadence:'effect_battle_rhythm',effect2_opportunist:'effect_opportunist',
-};
-
 /** A gem tile is identified by family artwork, grade and unrefined status.
  * This is visual metadata only: neither raw grades nor item IDs are changed. */
 export function gemVisualIdentityV1(itemId:string){
-  const match=/^(raw_gem|gem):((?:stat2?|effect2?)_[a-z_]+):g([1-5])$/.exec(itemId);
-  const key=match&&(NATIVE_GEM_ARTWORK_KEY[match[2]]??match[2]);
-  if(!match||!key||!GEM_ARTWORK_CELL_BY_KEY_V1[key])return undefined;
+  const match=/^(raw_gem|gem):(stat_[a-z_]+|effect_[a-z_]+):g([1-5])$/.exec(itemId);
+  if(!match||!GEM_ARTWORK_CELL_BY_KEY_V1[match[2]])return undefined;
   return {raw:match[1]==='raw_gem',grade:Number(match[3]) as 1|2|3|4|5,
     familyId:match[2],artworkId:`gem:${match[2]}:g${match[3]}`};
 }
@@ -101,8 +88,8 @@ export function gemVisualIdentityV1(itemId:string){
 export function gemArtworkKeyV1(itemId:string){
   if(itemId==='GEM_DUST'||itemId==='REGIONAL_CATALYST'||itemId==='RADIANT_CATALYST')return itemId;
   if(LEGACY_GEM_ARTWORK_KEY_V1[itemId])return LEGACY_GEM_ARTWORK_KEY_V1[itemId];
-  const match=/^gem:((?:stat2?|effect2?)_[a-z_]+):g[1-5]$/.exec(itemId);
-  return match?(NATIVE_GEM_ARTWORK_KEY[match[1]]??match[1]):undefined;
+  const match=/^gem:(stat_[a-z_]+|effect_[a-z_]+):g[1-5]$/.exec(itemId);
+  return match?.[1];
 }
 export function gemArtworkCellV1(itemId:string){
   const key=gemArtworkKeyV1(itemId);

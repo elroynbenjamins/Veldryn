@@ -7,7 +7,7 @@ import {ITEMS,type ItemDef} from '../content/items';
 import {displayStatPrecise} from '../core/stat-display';
 import {useGameplayText} from '../i18n/gameplay';
 import {itemDetailContent,itemDetailText} from '../i18n/item-details';
-import {hasGemArtworkV1} from '../theme/gem-assets';
+import {gemDisplayIdentityV2} from '../theme/gem-assets-v2';
 import {weaponBonusStatText} from '../i18n/weapon-bonus-ux';
 import {GemArtwork} from './GemArtwork';
 import type {GearSlot} from '../core/types';
@@ -124,7 +124,7 @@ export function ProfileEquippedGearShowcase({gear,reduceMotion=false}:{gear:Prof
     {item?.type==='gear'||sockets.some(socket=>socket.id)||unknownGemIds.length>0?<View style={s.gemBlock}>
      <View style={s.socketHeading}><Text style={s.detailCaption}>{gt('SOCKETS')}</Text>{selected.inspectionKnown&&!unknownGemIds.length?<Text style={s.detailSlot}>{sockets.filter(socket=>socket.id).length}/2</Text>:null}</View>
      {sockets.map(socket=><View key={socket.kind} style={s.socketRow}>
-      {socket.id&&hasGemArtworkV1(socket.id)?<GemArtwork itemId={socket.id} size={34} framed={false}/>:<View style={s.emptySocket}><Text style={s.detailSlot}>◇</Text></View>}
+      {socket.id&&gemDisplayIdentityV2(socket.id)?<GemArtwork itemId={socket.id} size={34} framed={false}/>:<View style={s.emptySocket}><Text style={s.detailSlot}>◇</Text></View>}
       <View style={s.flex}><Text style={s.detailSlot}>{profileT(language,socket.kind==='stat'?'Stat gem':'Effect gem')}</Text>
        <Text style={s.gemLine}>{socket.id?localizedItemName(language,socket.id):profileT(language,selected.inspectionKnown&&!unknownGemIds.length?'Empty':'Unavailable')}</Text>
        {socket.detail?<Text style={s.bonusValue}>{contentText(socket.detail)}</Text>:null}</View>

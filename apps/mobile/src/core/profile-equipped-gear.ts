@@ -4,6 +4,7 @@ import {itemDef} from '../content/items';
 import {normalizeGemRollPercentV1,gemRolledValueV1} from '../content/gems-v1';
 import {gearStatsAtRank,gemEffectDescription,legacyGemBonusValue,normalizeEnhancementGemSlots} from './equipment-enhancement';
 import {canonicalGemMetaV1,formatGemValueV1} from './gem-progression-v1';
+import {gemFamilyV2,gemRolledValueV2,nativeGemStatDisplayV2,type GemGradeV2} from '../content/gems-v2';
 import {normalizeWeaponBonuses,type WeaponBonusRoll,type WeaponBonusRollVersion} from './weapon-bonus-rolls';
 import {normalizeEquipmentBonuses} from './equipment-bonus-rolls';
 import {craftedGearQualityMultiplier} from './crafted-gear-instances';
@@ -83,6 +84,19 @@ export function profileItemSockets(gear:ProfileEquippedGear){
   // An old RPC did not include roll strength. Do not imply a neutral roll is verified.
   if(gear.inspectionKnown!==true)return {kind,id,detail:undefined};
   try{
+   // Native gems have their own catalog and do not carry the legacy gemStat field.
+   // Their stored roll is required by the native socket runtime.
+   const native=/^gem:((?:stat2|effect2)_[a-z_]+):g([1-5])$/.exec(id);
+   if(native){
+    const family=gemFamilyV2(native[1]),grade=Number(native[2]) as GemGradeV2;
+    if(!family||family.kind!==kind||roll===undefined)return {kind,id,detail:undefined};
+    const percent=(value:number)=>String(Number(value.toFixed(3)));
+    const detail=kind==='stat'
+     ?nativeGemStatDisplayV2(family.familyId,grade).map(row=>
+       '+'+percent(row.value*roll)+ (row.unit==='percentage_point'?' pp ':'% ')+row.label).join(' · ')
+     :percent(gemRolledValueV2(family.familyId,grade,roll)*100)+'% effect value · '+family.description;
+    return {kind,id,detail};
+   }
    const gem=itemDef(id),meta=canonicalGemMetaV1(id);
    const value=meta?gemRolledValueV1(meta.familyId,meta.grade,roll):legacyGemBonusValue(id,roll);
    const detail=kind==='stat'

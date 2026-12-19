@@ -2,6 +2,7 @@ export interface GuildPveEncounter {
  id:string;kind:'weekly'|'event';name:string;eventId?:string;startsAt:string;endsAt:string;claimEndsAt:string;
  maxHp:number;damage:number;personalDamage:number;allowanceUsed:number;contributors:number;claimed:number[];
  weeklyRewardVersion?:number;earnedMilestone?:number;eventCycleWeekly?:boolean;rosterSize:number;personalCap:number;dailyCap:number;dailyUsed:number;eligible:boolean;attemptCap?:number;attemptsUsed?:number;pendingAttempts?:number;nextAttemptResolvesAt?:string;lastAttemptDamage?:number;lastAttemptCharacterDamage?:number;lastAttemptCompanionDamage?:number;lastAttemptCompanionId?:string;guildLevel?:number;requiredGuildLevel?:number;requiredCharacterLevel?:number;characterLevel?:number;
+ contributorScores?:Array<{name:string;damage:number;mine:boolean}>;
 }
 
 export type GuildBossTab=GuildPveEncounter['kind'];
@@ -138,6 +139,12 @@ export function parseGuildPveBoard(value:unknown):GuildPveEncounter[]{
   // SQL JSON objects may contain null for optional values; use the client contract's undefined.
   const normalized={...row};
   for(const key of [...raidOptionalNumbers,...raidOptionalStrings,'nextAttemptResolvesAt','eventCycleWeekly'])if(normalized[key]===null)delete normalized[key];
+  // Older servers omit the ranking; a malformed entry is dropped, never fatal to the board.
+  if(Array.isArray(row.contributorScores))normalized.contributorScores=row.contributorScores
+   .filter((entry:unknown):entry is {name:string;damage:number;mine?:unknown}=>guildPveRecord(entry)&&typeof entry.name==='string'&&guildPveNonnegative(entry.damage))
+   .map(entry=>({name:entry.name,damage:Number(entry.damage),mine:entry.mine===true}))
+   .sort((a,b)=>b.damage-a.damage);
+  else delete normalized.contributorScores;
   return normalized as unknown as GuildPveEncounter;
  });
 }

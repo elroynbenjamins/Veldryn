@@ -10,6 +10,7 @@ import type {ClassId} from '../core/types';
 import {STAT_TREE_KIND_LABEL_V2,statTreeApplyV2,statTreeCanRefundV2,statTreeNodeStateV2,statTreePathSpentV2,statTreePointsV2,statTreeRouteV2,statTreeTakeRouteV2,statTreeTotalsV2,statTreeV2,type StatTreeNodeV2} from '../core/stat-tree-concept-v2';
 import {treeDisplayTotalsV2,treeDisplayGroupV2,type TreeDisplayRowV2} from '../core/stat-tree-display-v2';
 import {gemFamilyV2} from '../content/gems-v2';
+import {statTalentPreviewV2,statTalentCooldownLabelV2} from '../core/stat-tree-talent-preview-v2';
 import {useGameTheme} from '../theme/ThemeContext';
 import {spacing,touchTargetMin,typography,type ThemeColors} from '../theme/theme';
 import {GameButton} from './GameButton';
@@ -22,7 +23,7 @@ const MAP_SIZE={small:8,notable:12,keystone:17} as const;
 const STAT_ICONS:Readonly<Record<string,StatIconKind>>={attackFlat:'attack',defenseFlat:'defense',maxHpFlat:'health',maxHpBps:'health',healingPowerFlat:'currentHealth',healingPowerBps:'currentHealth',accuracyFlat:'accuracy',accuracyBps:'accuracy',speedBps:'haste',abilityPowerBps:'potency',penetrationBps:'penetration',critDamageBps:'critDamage',evasionFlat:'evasion',hasteBps:'haste',critChanceBps:'critChance',damageReductionBps:'armor',retaliationBps:'retaliation',wardBps:'ward',shieldStrengthBps:'tenacity',physicalDamageBps:'physical',fireDamageBps:'fire',shadowDamageBps:'shadow',arcaneDamageBps:'arcane',natureDamageBps:'nature',arcaneResistanceBps:'resistance'};
 export const statTreeIconV2=(stat:string):StatIconKind=>STAT_ICONS[treeDisplayGroupV2(stat)]??'power';
 
-export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,blocked=false,confirmedTotals,pointsTotal}:{classId:ClassId;level:number;taken:readonly string[];onChange:(next:readonly string[])=>void;onSave?:()=>void;footer?:ReactNode;blocked?:boolean;confirmedTotals?:readonly TreeDisplayRowV2[];pointsTotal?:number}){
+export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,blocked=false,confirmedTotals,pointsTotal,talentPreview=false}:{classId:ClassId;level:number;taken:readonly string[];onChange:(next:readonly string[])=>void;onSave?:()=>void;footer?:ReactNode;blocked?:boolean;confirmedTotals?:readonly TreeDisplayRowV2[];pointsTotal?:number;/** Local tester only; never means active combat mechanics. */talentPreview?:boolean}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const {width:screen}=useWindowDimensions();
  const [measured,setMeasured]=useState(0),width=Math.min(measured||screen-24,560);
@@ -40,6 +41,8 @@ export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,bloc
  const spent=statTreePathSpentV2(tree,taken),totals=confirmedTotals??treeDisplayTotalsV2(statTreeTotalsV2(tree,taken));
  const selected=selectedId?tree.byId.get(selectedId):undefined;
  const selectedTaken=selected?takenSet.has(selected.id):false;
+ const candidateTalent=talentPreview&&!confirmedTotals&&selected?statTalentPreviewV2(selected.id):undefined;
+ const candidateCooldown=candidateTalent?statTalentCooldownLabelV2(candidateTalent):undefined;
 // A keystone also grants a Gems 2.0 effect family. Show what it does, since
  // the stat lines alone would not say the node carries an effect at all.
  const keystoneEffect=selected?.effect?gemFamilyV2(selected.effect):undefined;
@@ -153,6 +156,12 @@ export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,bloc
     {keystoneEffect?<View style={{gap:2}}>
      <View style={s.effect}><StatIcon kind={statTreeIconV2('critChanceBps')} size={18}/><Text style={[typography.body,{color:C.text,flexShrink:1,fontWeight:'700'}]}>{keystoneEffect.name}</Text></View>
      <Text style={[typography.caption,{color:C.muted}]}>{keystoneEffect.description}</Text>
+    </View>:null}
+    {candidateTalent?<View style={{gap:spacing.xs}}>
+     <Text style={[typography.caption,{color:C.warning,fontWeight:'700'}]}>{candidateTalent.kind==='keystone'?'PROPOSED KEYSTONE REPLACEMENT · NOT ACTIVE':'2.0.5 TALENT PREVIEW · NOT ACTIVE'}</Text>
+     <Text style={[typography.bodyStrong,{color:C.text}]}>{candidateTalent.name}</Text>
+     <Text style={[typography.caption,{color:C.muted}]}>{candidateTalent.description}</Text>
+     {candidateCooldown?<Text style={[typography.caption,{color:C.muted}]}>{candidateCooldown}</Text>:null}
     </View>:null}
     {selectedTaken
      ?<GameButton compact tone="secondary" title={canRefund?'Refund point':'Refund the nodes beyond it first'} disabled={blocked||!canRefund} testID="stat-node-refund" onPress={()=>change(statTreeApplyV2(tree,taken,level,{kind:'refund',id:selected.id}))}/>

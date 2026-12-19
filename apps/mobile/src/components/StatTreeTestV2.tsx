@@ -39,7 +39,7 @@ export function StatTreeTestV2({visible,classId,ownLevel,reduceMotion,onClose}:{
  return <GameModalSurface visible={visible} presentation="fullscreen" reduceMotion={reduceMotion} onClose={onClose}>
   <GameModalHeader eyebrow="2.0 TEST · STAT TREE" title={tree.name} onClose={onClose}/>
   <ScrollView style={{flex:1}} contentContainerStyle={{padding:spacing.md,paddingBottom:spacing.xl,width:'100%',maxWidth:560,alignSelf:'center'}} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-   <StatTreeBoardV2 classId={classId} level={level} taken={taken} onChange={setTaken}
+   <StatTreeBoardV2 classId={classId} level={level} taken={taken} onChange={setTaken} talentPreview
     footer={<SectionV2 title="Tester tools" domain="quests"><TestLevelPicker ownLevel={ownLevel} level={level} onChange={setLevel}/></SectionV2>}/>
   </ScrollView>
  </GameModalSurface>;

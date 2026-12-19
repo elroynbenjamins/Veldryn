@@ -2,6 +2,7 @@
  * explicit calculation argument, never a field read from a client save.
  * The caller must validate the authoritative build revision and active slot.
  * Damage-channel/retaliation effects are kept separate for combat engines. */
+import {gemFamilyV2} from '../content/gems-v2';
 export type ConfirmedTreeEffectsV2=Readonly<Record<string,number>>;
 /** A class has three paths, so three keystones is the entire ceiling. */
 export const KEYSTONE_EFFECT_LIMIT_V2=3;
@@ -81,8 +82,8 @@ export function confirmedTreeKeystoneEffectsV2(projection:unknown):readonly stri
  if(!projection||typeof projection!=='object'||Array.isArray(projection))return [];
  const raw=(projection as {effectFamilies?:unknown}).effectFamilies;
  if(raw===undefined)return [];
- if(!Array.isArray(raw)||raw.length>KEYSTONE_EFFECT_LIMIT_V2||raw.some(id=>typeof id!=='string'||!/^effect2_[a-z_]+$/.test(id)))return [];
- return Object.freeze([...raw] as string[]);
+ if(!Array.isArray(raw)||raw.length>KEYSTONE_EFFECT_LIMIT_V2||new Set(raw).size!==raw.length||raw.some(id=>typeof id!=='string'||!id.startsWith('effect2_')||gemFamilyV2(id)?.kind!=='effect'))return [];
+ return Object.freeze([...raw].sort() as string[]);
 }
 export function confirmedTreeDisplayEffectsV2(projection:unknown,scope:{accountId:string|undefined;characterId:string|undefined;gameRevision:number|undefined}):ConfirmedTreeEffectsV2|undefined{
  if(!projection||typeof projection!=='object'||Array.isArray(projection)||!scope.accountId||!scope.characterId)return undefined;
@@ -127,7 +128,13 @@ export type SoloHuntTreeSnapshotV2={accountId:string;characterId:string;buildRev
   * when the profile was frozen so the encounter can say what is not applied
   * instead of leaving the player to infer it from the numbers. */
  omittedEffects?:readonly string[]};
-export type PendingSoloHuntTreeV2=Pick<SoloHuntTreeSnapshotV2,'accountId'|'characterId'|'buildRevision'|'effects'>;
+/** Optional on historical pending snapshots. New projections always carry an
+ * explicit list (including [] for refunds) from the same authoritative read. */
+export type PendingSoloHuntTreeV2=Pick<SoloHuntTreeSnapshotV2,'accountId'|'characterId'|'buildRevision'|'effects'|'effectFamilies'>;
+export function sameTreeKeystoneEffectsV2(a:unknown,b:unknown){
+ const left=confirmedTreeKeystoneEffectsV2(a),right=confirmedTreeKeystoneEffectsV2(b);
+ return left.length===right.length&&left.every((id,i)=>id===right[i]);
+}
 export function freezeSoloHuntTreeV2(state:import('./types').GameState,nowMs:number,context?:SoloHuntTreeContextV2):SoloHuntTreeSnapshotV2|undefined{
  if(!context||!Number.isSafeInteger(context.activeFromMs)||context.activeFromMs<=0||!Number.isSafeInteger(nowMs)||nowMs<context.activeFromMs||!state.character)return undefined;
  if('blockedReason' in context)throw Error(context.blockedReason);
@@ -144,7 +151,7 @@ export function freezeSoloHuntTreeV2(state:import('./types').GameState,nowMs:num
 export function soloHuntKeystoneEffectsV2(state:import('./types').GameState):readonly string[]{
  const p=state.activity?.kind==='combat'?state.activity.soloHuntTreeV2:undefined;
  if(!p||!state.character||p.accountId!==state.account.longTermAccountScopeId||p.characterId!==state.character.id)return [];
- return p.effectFamilies??[];
+ return confirmedTreeKeystoneEffectsV2(p);
 }
 export function soloHuntTreeEffectsV2(state:import('./types').GameState):ConfirmedTreeEffectsV2|undefined{
  const p=state.activity?.kind==='combat'?state.activity.soloHuntTreeV2:undefined;

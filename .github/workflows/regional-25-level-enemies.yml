@@ -11,6 +11,9 @@ on:
       - 'apps/mobile/src/core/world-navigation.ts'
       - 'apps/mobile/src/components/RegionEncounterList.tsx'
       - 'apps/mobile/src/core/game.ts'
+      - 'backend/online/compact-hunt*-v2.ts'
+      - 'backend/online/tests/compact-hunt*-v2.ts'
+      - 'backend/src/server/combat/v2/stat-tree-talent*-draft.ts'
       - 'apps/mobile/src/theme/monster-assets.ts'
       - 'apps/mobile/src/components/MonsterPortraitFrame.tsx'
       - 'apps/mobile/assets/monsters/regional-monsters-v2.png'
@@ -62,8 +65,40 @@ jobs:
       - name: Install backend dependencies for shared game imports
         run: pnpm --dir backend install --frozen-lockfile
       - name: Compile mobile core
+        id: mobile_core
         working-directory: apps/mobile
         run: node node_modules/typescript/lib/tsc.js -p tsconfig.core.json --outDir .core-build
+      # Temporary branch-only validation of the 2.0.5 candidate. No extra
+      # runner, deployment, secret or production operation. Remove this step
+      # when consolidating the branch into the normal release test workflow.
+      - name: Focused 2.0.5 mobile regressions
+        if: github.ref == 'refs/heads/feature/2.0.5-talents'
+        working-directory: apps/mobile
+        run: |
+          node .core-build/apps/mobile/tests/keystone-effects-v2.js
+          node .core-build/apps/mobile/tests/combat-power.js
+          node .core-build/apps/mobile/tests/ordinary-hunt.js
+      - name: Focused 2.0.5 shared engine regressions
+        if: ${{ !cancelled() && github.ref == 'refs/heads/feature/2.0.5-talents' && steps.mobile_core.conclusion == 'success' }}
+        working-directory: backend
+        run: pnpm run test:talents-2.0.5
+      - name: Compile online backend for 2.0.5 review
+        id: compact_compile
+        if: ${{ !cancelled() && github.ref == 'refs/heads/feature/2.0.5-talents' && steps.mobile_core.conclusion == 'success' }}
+        working-directory: backend
+        run: pnpm run test:talents-2.0.5:compact:compile
+      - name: Focused 2.0.5 compact outgoing regressions
+        if: ${{ !cancelled() && steps.compact_compile.conclusion == 'success' }}
+        working-directory: backend
+        run: node dist/online/backend/online/tests/compact-hunt-talent-review-v2.js
+      - name: Focused 2.0.5 compact settlement regressions
+        if: ${{ !cancelled() && steps.compact_compile.conclusion == 'success' }}
+        working-directory: backend
+        run: node dist/online/backend/online/tests/compact-hunt-settlement-talent-review-v2.js
+      - name: Authenticated gameplay regressions
+        if: ${{ !cancelled() && steps.compact_compile.conclusion == 'success' }}
+        working-directory: backend
+        run: node dist/online/backend/online/tests/gameplay.js
       - name: Check new enemy art, levels, class counters and regional content
         working-directory: apps/mobile
         run: |

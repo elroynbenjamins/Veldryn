@@ -301,7 +301,7 @@ export function compactSupportCooldownsV2(profile:CompactSkillProfileV2,raw:Comp
  }
  return out;
 }
-export function resolveCompactSupportV2(profile:CompactSkillProfileV2,readyAt:Readonly<CompactSupportCooldownsV2>,input:{atMs:number;hp:number;maxHp:number;incoming:number;baseHealing:number;healingBase:number;healingMultiplier:number;shieldBase:number;shieldMultiplier:number;resourceStacks?:number;spendMultiplier?:number;queuedHealScale?:number;receivedHealScale?:number;nativeSupport?:NativeSupportOutputV2}){
+export function resolveCompactSupportV2(profile:CompactSkillProfileV2,readyAt:Readonly<CompactSupportCooldownsV2>,input:{atMs:number;hp:number;maxHp:number;incoming:number;baseHealing:number;healingBase:number;healingMultiplier:number;shieldBase:number;shieldMultiplier:number;resourceStacks?:number;spendMultiplier?:number;queuedHealScale?:number;receivedHealScale?:number;nativeSupport?:NativeSupportOutputV2;captureAttemptedHealing?:true}){
  const {atMs,hp,maxHp,incoming}=input;
  if(![atMs,hp,maxHp,incoming,input.baseHealing,input.healingBase,input.healingMultiplier,input.shieldBase,input.shieldMultiplier].every(Number.isFinite)||hp<=0||maxHp<=0||incoming<=0)return undefined;
  const before=Math.max(0,Math.min(1,hp/maxHp)),prospective=Math.max(0,(hp-incoming)/maxHp);
@@ -321,14 +321,14 @@ export function resolveCompactSupportV2(profile:CompactSkillProfileV2,readyAt:Re
   const attemptedHealing=after>0?Math.max(0,Math.min(maxHp*.35,healBudget*spendScale*(input.queuedHealScale??1)*(input.receivedHealScale??1)*(input.nativeSupport?.directHealScale??1))):0;
   const healing=after>0?Math.max(0,Math.min(maxHp-after-Math.max(0,input.baseHealing),attemptedHealing)):0;
   const hots=profile.timedSupport&&after>0&&after+Math.max(0,input.baseHealing)+healing<maxHp?skill.effects.flatMap((e,index)=>e.kind==='hot'?[{id:skill.id,name:skill.name,index,amount:Math.min(maxHp*.35,Math.max(0,input.healingBase)*e.coeff*Math.max(0,input.healingMultiplier)),nextAtMs:atMs+e.tickMs!,endAtMs:atMs+e.durationMs!,tickMs:e.tickMs!}]:[]).filter(e=>e.amount>0):[];
-  if(blocked>1e-6||healing>1e-6||hots.length||input.nativeSupport?.allowOverheal&&attemptedHealing>0)return {skill,blocked,damage,healing,remainingShield:profile.timedSupport?granted-blocked:0,hots,readyAtMs:atMs+(skill.castTimeMs??0)+skill.cooldownMs,...(input.nativeSupport?{attemptedHealing}: {})};
+  if(blocked>1e-6||healing>1e-6||hots.length||input.nativeSupport?.allowOverheal&&attemptedHealing>0)return {skill,blocked,damage,healing,remainingShield:profile.timedSupport?granted-blocked:0,hots,readyAtMs:atMs+(skill.castTimeMs??0)+skill.cooldownMs,...(input.nativeSupport||input.captureAttemptedHealing?{attemptedHealing}: {})};
  }
  return undefined;
 }
 
 /** Complete a delayed story support cast against current HP and stacks, not
  * the hit that initiated it. A cast cannot retroactively absorb that hit. */
-export function completeCompactSupportCastV2(skill:CompactSupportSkillV2,input:{atMs:number;hp:number;maxHp:number;healingBase:number;healingMultiplier:number;shieldBase:number;shieldMultiplier:number;spendScale:number;queuedHealScale?:number;receivedHealScale?:number;nativeSupport?:NativeSupportOutputV2}){
+export function completeCompactSupportCastV2(skill:CompactSupportSkillV2,input:{atMs:number;hp:number;maxHp:number;healingBase:number;healingMultiplier:number;shieldBase:number;shieldMultiplier:number;spendScale:number;queuedHealScale?:number;receivedHealScale?:number;nativeSupport?:NativeSupportOutputV2;captureAttemptedHealing?:true}){
  const {atMs,hp,maxHp,spendScale}=input;
  const bonus=(e:CompactSupportEffectV2)=>1+(e.belowHpPct!==undefined&&hp/maxHp<e.belowHpPct?e.bonus??0:0);
  const budget=(kind:'heal'|'shield',base:number,multiplier:number)=>Math.max(0,base)*Math.max(0,multiplier)*spendScale*skill.effects.filter(e=>e.kind===kind).reduce((sum,e)=>sum+e.coeff*bonus(e),0);
@@ -336,7 +336,7 @@ export function completeCompactSupportCastV2(skill:CompactSupportSkillV2,input:{
  const healing=hp>0?Math.max(0,Math.min(maxHp-hp,attemptedHealing)):0;
  const remainingShield=hp>0?Math.min(maxHp*(input.nativeSupport?.shieldCapFraction??.35),budget('shield',input.shieldBase,input.shieldMultiplier)*(input.nativeSupport?.shieldScale??1)):0;
  const hots=hp>0?skill.effects.flatMap((e,index)=>e.kind==='hot'?[{id:skill.id,name:skill.name,index,amount:Math.min(maxHp*.35,Math.max(0,input.healingBase)*e.coeff*Math.max(0,input.healingMultiplier)),nextAtMs:atMs+e.tickMs!,endAtMs:atMs+e.durationMs!,tickMs:e.tickMs!}]:[]).filter(e=>e.amount>0):[];
- return {skill,blocked:0,damage:0,healing,remainingShield,hots,readyAtMs:atMs+skill.cooldownMs,...(input.nativeSupport?{attemptedHealing}:{})};
+ return {skill,blocked:0,damage:0,healing,remainingShield,hots,readyAtMs:atMs+skill.cooldownMs,...(input.nativeSupport||input.captureAttemptedHealing?{attemptedHealing}:{})};
 }
 
 /** Deterministic periodic queue. Recasts refresh the same authored effect
@@ -435,8 +435,11 @@ export function compactScheduleSupportCastV2(state:CompactTimedSupportStateV2,re
 }
 /** Optional encounter-local gem hooks; no native output enters legacy calls. */
 export type CompactGemSupportHooksV2={nextTick:()=>number;tick:(atMs:number,hp:number,maxHp:number)=>number;output:(atMs:number)=>NativeSupportOutputV2;storageCap:(atMs:number,maxHp:number)=>number;complete:(event:{atMs:number;attempted:number;actual:number;stored:number;periodic:boolean;defensive:boolean})=>void;onGemHeal?:(event:{atMs:number;amount:number})=>void};
-/** Drain completions and periodic effects in chronological order. */
-export function compactAdvanceSupportV2(profile:CompactSkillProfileV2,state:CompactTimedSupportStateV2,throughMs:number,input:{hp:number;maxHp:number;healingBase:number;healingMultiplier:number;shieldBase:number;shieldMultiplier:number},onHeal?:(event:{atMs:number;id:string;name:string;amount:number})=>void,gem?:CompactGemSupportHooksV2){
+/** Private diagnostic callback for actual delayed native support completions.
+ * HoT ticks and gem renewals deliberately do not use it. */
+export type CompactSupportCompletionObservationV2={atMs:number;id:string;hpBefore:number;hpAfter:number;attempted:number;actual:number;spent:number;resourceBefore:number};
+ /** Drain completions and periodic effects in chronological order. */
+export function compactAdvanceSupportV2(profile:CompactSkillProfileV2,state:CompactTimedSupportStateV2,throughMs:number,input:{hp:number;maxHp:number;healingBase:number;healingMultiplier:number;shieldBase:number;shieldMultiplier:number},onHeal?:(event:{atMs:number;id:string;name:string;amount:number})=>void,gem?:CompactGemSupportHooksV2,observeCompletion?:(event:CompactSupportCompletionObservationV2)=>void){
  let hp=input.hp,healing=0;
  while(hp>1){
   const tickAt=compactNextTickAtV2(state.hots),castAt=state.pendingCast?.completesAtMs??Infinity;
@@ -455,11 +458,13 @@ export function compactAdvanceSupportV2(profile:CompactSkillProfileV2,state:Comp
    const pending=state.pendingCast!;state.pendingCast=undefined;
    const skill=profile.support?.find(s=>s.id===pending.id);
    if(!skill)throw Error('invalid_compact_pending_support_cast');
+   const resourceBefore=state.resource?.stacks??0;
    const spent=compactSpendResourceV2(state.resource,skill.resourceSpend);
-   const completed=completeCompactSupportCastV2(skill,{...input,atMs,hp,spendScale:spent.scale,nativeSupport:gem?.output(atMs)});
+   const completed=completeCompactSupportCastV2(skill,{...input,atMs,hp,spendScale:spent.scale,nativeSupport:gem?.output(atMs),...(observeCompletion?{captureAttemptedHealing:true as const}:{})});
    const stored=compactStoreSupportV2(state,completed,input.maxHp,gem?.storageCap(atMs,input.maxHp));
    if(stored>0)compactGainResourceV2(state.resource,'shield_granted',atMs,skill.id);
    const before=hp;restore(skill.id,skill.name,completed.healing);
+   observeCompletion?.({atMs,id:skill.id,hpBefore:before,hpAfter:hp,attempted:completed.attemptedHealing??completed.healing,actual:hp-before,spent:spent.spent,resourceBefore});
    gem?.complete({atMs,attempted:completed.attemptedHealing??completed.healing,actual:hp-before,stored,periodic:completed.hots.length>0,defensive:skill.effects.some(e=>e.kind==='shield')});
   }
  }
@@ -574,7 +579,7 @@ export function compactResourceStateV2(profile:CompactSkillProfileV2|undefined):
  return profile?.resource?{resource:profile.resource,stacks:0,lastEarnedAt:{},spentTotal:0,pendingDamageBonus:0,pendingCritMultiplierBonus:0,pendingHealingBonus:0,procCounters:{},...(profile.passiveRanks?{passiveRanks:profile.passiveRanks}:{}),...(profile.capstoneId?{capstoneId:profile.capstoneId}:{}),...(profile.offenseCapstoneTimeline?{offenseCapstoneTimeline:true as const}:{}),...(profile.dreadStoryTimeline?{dreadStoryTimeline:true as const}:{}),...(profile.bastionStoryTimeline?{bastionStoryTimeline:true as const}:{}),...(profile.supportStoryTimeline?{supportStoryTimeline:true as const}:{})}:undefined;
 }
 export function compactGainResourceV2(state:CompactResourceStateV2|undefined,trigger:ResourceTriggerV2,atMs:number,sourceId:string){
- if(!state||!TRIGGERS_V2[state.resource].includes(trigger)||!Number.isFinite(atMs)||atMs<0||!safeId(sourceId)||/^(GEM_|COMPANION_|V2_CAPSTONE|V2_PASSIVE|V2_TOTEM|V2_COUNTER)/.test(sourceId))return undefined;
+ if(!state||!TRIGGERS_V2[state.resource].includes(trigger)||!Number.isFinite(atMs)||atMs<0||!safeId(sourceId)||/^(GEM_|COMPANION_|V2_CAPSTONE|V2_PASSIVE|V2_TOTEM|V2_COUNTER|V2_MASTERY|MASTERY_)/.test(sourceId))return undefined;
  const key=trigger+':'+sourceId;
  if(state.lastEarnedAt[key]===atMs)return undefined;
  state.lastEarnedAt[key]=atMs;

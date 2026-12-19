@@ -3,7 +3,7 @@
 -- back its fixture data. The hosted database is never a valid target.
 DO $$ BEGIN IF current_database()<>'scouting_review_ci' THEN RAISE EXCEPTION 'wrong database';END IF;END $$;
 ALTER TABLE public.online_game_states ADD COLUMN character_id uuid, ADD COLUMN updated_at timestamptz NOT NULL DEFAULT now();
-CREATE TABLE public.characters(id uuid PRIMARY KEY,account_id uuid NOT NULL REFERENCES auth.users(id),gold bigint NOT NULL CHECK(gold>=0),updated_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE public.characters(id uuid PRIMARY KEY,account_id uuid NOT NULL REFERENCES auth.users(id),gold bigint NOT NULL CHECK(gold>=0),created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE public.character_wallets(character_id uuid PRIMARY KEY REFERENCES public.characters(id),gold bigint NOT NULL CHECK(gold>=0),updated_at timestamptz NOT NULL DEFAULT now());
 \ir scouting-full-settlement-storage-review.sql
 \ir scouting-achievement-settlement-review.sql

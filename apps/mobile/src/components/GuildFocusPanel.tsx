@@ -29,9 +29,12 @@ export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,pre
  /** Browser review only: fixed data, no network. */
  preview?:{state:GuildFocusState;shop:GuildTokenShopSnapshot|null;skills:GuildSkillsSnapshot|null}}){
  const st=useSocialText(),language=useGameLanguage(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]),{height}=useWindowDimensions();
+ // Server codes become player copy; anything unexpected keeps a generic message.
+ const failure=(reason:unknown,fallback:string)=>{const raw=reason instanceof Error?reason.message:String(reason??'');
+  return raw.includes('guild_focus_officer_required')?st('Only leaders and officers can change the guild focus.'):raw.includes('guild_focus_target_unknown')?st('That upgrade is no longer available. Refresh and try again.'):raw&&!/^[a-z0-9_]+$/.test(raw)?raw:st(fallback);};
  const [focusState,setFocusState]=useState<GuildFocusState|null>(preview?.state??null);
  const [shop,setShop]=useState<GuildTokenShopSnapshot|null>(preview?.shop??null),[skills,setSkills]=useState<GuildSkillsSnapshot|null>(preview?.skills??null);
- const [expanded,setExpanded]=useState(true),[donateOpen,setDonateOpen]=useState(false),[pickerOpen,setPickerOpen]=useState(false);
+ const [expanded,setExpanded]=useState(()=>height>=720),[donateOpen,setDonateOpen]=useState(false),[pickerOpen,setPickerOpen]=useState(false);
  const [selected,setSelected]=useState<string|null>(null),[amountIndex,setAmountIndex]=useState(0);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [given,setGiven]=useState<Record<string,number>>({});
@@ -46,10 +49,12 @@ export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,pre
   if(scopeRef.current!==requested)return;
   setFocusState(next);
   if(!next||(!next.focus&&!withSources))return;
-  const [shopResult,skillResult]=await Promise.allSettled([loadOnlineGuildTokenShop(),loadOnlineGuildSkills()]);
+  // Live ticks read only the source the pinned target needs; the picker needs both.
+  const kind=withSources?null:next.focus?.kind;
+  const [shopResult,skillResult]=await Promise.allSettled([kind==='skill'?Promise.resolve(undefined):loadOnlineGuildTokenShop(),kind==='construction'?Promise.resolve(undefined):loadOnlineGuildSkills()]);
   if(scopeRef.current!==requested)return;
-  if(shopResult.status==='fulfilled')setShop(shopResult.value);
-  if(skillResult.status==='fulfilled')setSkills(skillResult.value);
+  if(shopResult.status==='fulfilled'&&shopResult.value!==undefined)setShop(shopResult.value);
+  if(skillResult.status==='fulfilled'&&skillResult.value!==undefined)setSkills(skillResult.value);
  },[]);
  useEffect(()=>{
   if(!active||preview)return;
@@ -89,30 +94,30 @@ export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,pre
   setBusy(true);setError('');setNotice('');
   try{
    if(preview)setShop(value=>value&&{...value,bank:{activity:value.bank?.activity??[],balances:[...(value.bank?.balances??[]).filter(row=>row.resourceId!==current.resourceId),{resourceId:current.resourceId,amount:(value.bank?.balances.find(row=>row.resourceId===current.resourceId)?.amount??0)+give}]}});
-   else await depositOnlineGuildBank({resourceId:current.resourceId,amount:give});
+   const receipt=preview?null:await depositOnlineGuildBank({resourceId:current.resourceId,amount:give});
    setGiven(previous=>({...previous,[current.resourceId]:(previous[current.resourceId]??0)+give}));
-   setNotice(st('You donated {amount} {resource}',{amount:give.toLocaleString(language),resource:resourceTitle(current.resourceId)}));
+   setNotice(receipt?.alreadyProcessed?st('Saved donation confirmed. Nothing extra was taken.'):st('You donated {amount} {resource}',{amount:give.toLocaleString(language),resource:resourceTitle(current.resourceId)}));
    setDonateOpen(false);setAmountIndex(0);
    if(!preview)await refresh(false);
-  }catch(reason){setError(reason instanceof Error?reason.message:st('Donation failed. Try again.'));}
+  }catch(reason){setError(failure(reason,'Donation failed. Try again.'));}
   finally{setBusy(false);}
  };
  const pick=async(target:GuildFocusTarget)=>{
   if(busy)return;setBusy(true);setError('');
   try{const next=preview?{canManage:true,focus:{kind:target.kind,targetId:target.targetId,setAt:new Date().toISOString(),setByName:'Aria',setByRole:'officer'}}:await setGuildFocus(target.kind,target.targetId);setFocusState(next);setPickerOpen(false);setExpanded(true);setSelected(null);}
-  catch(reason){setError(reason instanceof Error?reason.message:st('Could not set the guild focus.'));}
+  catch(reason){setError(failure(reason,'Could not set the guild focus.'));}
   finally{setBusy(false);}
  };
  const unpin=async()=>{
   if(busy)return;setBusy(true);setError('');
-  try{setFocusState(preview?{canManage:true,focus:null}:await clearGuildFocus());}catch(reason){setError(reason instanceof Error?reason.message:st('Could not set the guild focus.'));}
+  try{setFocusState(preview?{canManage:true,focus:null}:await clearGuildFocus());}catch(reason){setError(failure(reason,'Could not set the guild focus.'));}
   finally{setBusy(false);}
  };
  const openPicker=()=>{setPickerOpen(true);if(!preview)void refresh(true).catch(()=>{});};
 
  return <View style={s.root}>
   {focus?<View style={s.card}>
-   <Pressable accessibilityRole="button" accessibilityState={{expanded}} accessibilityLabel={st('Guild focus')} onPress={()=>setExpanded(value=>!value)} style={({pressed})=>[s.head,pressed&&s.pressed]}>
+   <Pressable accessibilityRole="button" accessibilityState={{expanded}} accessibilityLabel={progress?`${st('Guild focus')}: ${title(progress)}, ${progress.finished?st('Done'):progress.percent+'%'}`:st('Guild focus')} onPress={()=>setExpanded(value=>!value)} style={({pressed})=>[s.head,pressed&&s.pressed]}>
     <View style={s.flex}>
      <Text style={s.eyebrow}>{st('PINNED GUILD FOCUS')} · {kindLabel(focus.kind)}</Text>
      <Text style={s.title} numberOfLines={1}>{progress?title(progress):st('Loading…')}</Text>

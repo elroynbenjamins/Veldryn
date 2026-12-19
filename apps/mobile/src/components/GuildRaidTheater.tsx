@@ -101,6 +101,7 @@ export function GuildRaidTheater({row,state,language,numberMode,stageArt,bossArt
  ]:[];
  const lines=pending?feed:recap;
  const toneColor={hero:C.text,companion:C.info,boss:C.bad,done:accent};
+ const stacked=fontScale>=1.4||width<420;
  const hpLeft=Math.max(0,Math.min(100,100-view.percent));
  return <CombatTheaterModal visible onClose={onClose} eyebrow={st(row.kind==='event'?'EVENT BOSS':'WEEKLY BOSS')} title={present.bossName} compactHeader closeLabel={st('Minimize battle')} tone={row.kind==='event'?'event':'guild'} reduceMotion={reduceMotion||!foreground}
   footer={<View style={s.footerRow}>
@@ -122,18 +123,18 @@ export function GuildRaidTheater({row,state,language,numberMode,stageArt,bossArt
     {animating?<RaidStrikeEffects encounterId={row.id} pulse={pulse} companionTurn={companionTurn} motion={fx?.damageMotion??'lunge'} accent={fx?.damageAccent??'gold'}/>:null}
     {bossCasting?<View style={[s.cast,{borderColor:C.bad}]} accessibilityLiveRegion="polite"><Text style={s.castText} numberOfLines={1}>{st('{boss} uses {ability}',{boss:present.bossName,ability})}</Text></View>:null}
    </ImageBackground>
-   <View style={[s.log,{backgroundColor:C.panel,borderColor:C.line}]} accessibilityLabel={st('Combat log')}>
+   <View style={[s.log,pending&&s.logLive,{backgroundColor:C.panel,borderColor:C.line}]} accessibilityLabel={st('Combat log')}>
     <Text style={[s.section,{color:C.muted}]}>{st(pending?'Combat log':'Battle recap')}</Text>
     {lines.length?lines.map(line=><View key={line.key} style={s.logLine}><Text style={[s.logTime,{color:C.muted}]}>{line.time}</Text><Text style={[s.logText,{color:toneColor[line.tone]}]}>{line.text}</Text></View>)
      :<Text style={[s.meta,{color:C.muted}]}>{st(pending?'Totals appear when the attempt resolves.':'No attempt yet')}</Text>}
    </View>
    <Text style={[s.section,{color:C.muted}]}>{st('YOUR PARTY')}</Text>
-   <View style={[s.party,fontScale>=1.4&&s.partyStack]}>
-    <View style={[s.member,{backgroundColor:C.panel,borderColor:C.lineStrong}]}>
+   <View style={[s.party,stacked&&s.partyStack]}>
+    <View style={[s.member,stacked&&s.memberStacked,{backgroundColor:C.panel,borderColor:C.lineStrong}]}>
      <View style={[s.portrait,{backgroundColor:C.panel2,borderColor:C.line}]}>{characterArt?<Image source={characterArt} style={s.portraitArt} accessible={false}/>:<UiIcon name="character" size={30}/>}</View>
      <View style={s.flex}><Text style={[s.name,{color:C.text}]} numberOfLines={1}>{characterName}</Text><Text style={[s.meta,{color:C.muted}]} numberOfLines={1}>{state?.character?st('Level {level}',{level:state.character.level}):''}</Text>{characterDamage!=null&&!pending?<Text style={[s.memberValue,{color:C.text}]}>{n(characterDamage)}</Text>:null}</View>
     </View>
-    <View style={[s.member,{backgroundColor:C.panel,borderColor:C.line}]}>
+    <View style={[s.member,stacked&&s.memberStacked,{backgroundColor:C.panel,borderColor:C.line}]}>
      <View style={[s.portrait,{backgroundColor:C.panel2,borderColor:C.line}]}>{companionArt?<Image source={companionArt} resizeMode="contain" style={s.portraitArt} accessible={false}/>:<UiIcon name="companions" size={30} muted/>}</View>
      <View style={s.flex}><Text style={[s.name,{color:C.text}]} numberOfLines={1}>{companionName}</Text><Text style={[s.meta,{color:C.muted}]} numberOfLines={1}>{st('Companion damage')}</Text>{!pending&&row.lastAttemptDamage!=null?<Text style={[s.memberValue,{color:C.text}]}>{n(row.lastAttemptCompanionDamage??0)}</Text>:null}</View>
     </View>
@@ -158,9 +159,9 @@ const s=StyleSheet.create({
  effects:{...StyleSheet.absoluteFill,alignItems:'center',justifyContent:'center'},
  cast:{position:'absolute',left:14,right:14,bottom:10,borderWidth:1,borderRadius:10,paddingHorizontal:10,paddingVertical:7,backgroundColor:'rgba(27,20,18,.92)'},
  castText:{color:'#F6D6CF',fontSize:12,fontWeight:'800'},
- log:{borderWidth:1,borderRadius:12,padding:10,gap:4,minHeight:132},
+ log:{borderWidth:1,borderRadius:12,padding:10,gap:4},logLive:{minHeight:132},
  logLine:{flexDirection:'row',gap:8},logTime:{width:36,fontSize:12,lineHeight:17,fontVariant:['tabular-nums']},logText:{flex:1,fontSize:12,lineHeight:17},
- party:{flexDirection:'row',gap:8},partyStack:{flexDirection:'column'},
+ party:{flexDirection:'row',gap:8},partyStack:{flexDirection:'column'},memberStacked:{flexBasis:'auto'},
  member:{flex:1,minWidth:0,flexDirection:'row',alignItems:'center',gap:8,borderWidth:1,borderRadius:14,padding:10},
  memberValue:{fontSize:15,fontWeight:'900',marginTop:2,fontVariant:['tabular-nums']},
  portrait:{width:46,height:46,borderRadius:12,borderWidth:1,alignItems:'center',justifyContent:'center'},

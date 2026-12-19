@@ -62,7 +62,9 @@ begin
  insert into public.guild_focus_v1(guild_id,target_kind,target_id,set_by,set_at) values(v_gid,p_kind,p_target,v_uid,now())
  on conflict(guild_id) do update set target_kind=excluded.target_kind,target_id=excluded.target_id,set_by=excluded.set_by,set_at=excluded.set_at;
  -- Re-pinning the same target refreshes the pin without a second Herald notice.
- if v_previous.guild_id is null or v_previous.target_kind<>p_kind or v_previous.target_id<>p_target then
+ -- One Herald notice per real change, at most every 2 minutes, so swapping targets can't flood chat.
+ if (v_previous.guild_id is null or v_previous.target_kind<>p_kind or v_previous.target_id<>p_target)
+  and (v_previous.guild_id is null or v_previous.set_at<now()-interval '2 minutes') then
   select coalesce(nullif(social_name,''),nullif(display_name,''),'An officer') into v_name from public.player_profiles where account_id=v_uid;
   perform public.guild_chat_post_system_event_v1(v_gid,'focus:'||v_gid||':'||floor(extract(epoch from clock_timestamp())*1000)::bigint,
    left(coalesce(v_name,'An officer'),40)||' set the guild focus: '||left(v_label,80)||'. Donate to the Guild Bank to fund it.');

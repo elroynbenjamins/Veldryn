@@ -82,7 +82,7 @@ const fields:Record<string,readonly string[]>={
  roster_create:['classId','name','body'],roster_switch:['id'],roster_delete:['id','confirmation'],
  equip:['id'],unequip:['slot'],gear_equip:['instanceId'],gear_unequip:['instanceId'],gear_move:['instanceId','to'],equipment_pouch_move:['itemId','quantity','from','to'],equipment_pouch_equip:['itemId'],equipment_pouch_upgrade:[],equipment_pouch_sell:['ids'],equipment_pouch_salvage:['ids'], gear_lock:['instanceId','locked'],gear_sell:['instanceId'],gear_salvage:['instanceId'],gear_autosell:['enabled'],gear_link_legacy:['instanceId','from','stackIndex'],food:['id'],food_queue:['ids'],eat:['id'],meal_bonus:['id'],sell:['id','quantity'],salvage:['id'],
  bank_sell:['id','quantity'],bank_salvage:['id'],bank_gold_deposit:['amount'],bank_gold_withdraw:['amount'],deposit:['id','quantity'],withdraw:['id','quantity'],deposit_materials:[],bulk_transfer:['location','ids'],bulk_sell:['location','ids'],bulk_salvage:['location','ids'],storage:['location'],gem_pouch_upgrade:[],gem_pouch_sell:['itemId','quantity'],gem_pouch_bulk_sell:['ids'],gem_pouch_bulk_dismantle:['ids'],gem_convert_legacy:['rows'],overflow:[],
- equip_tool:['id','instanceId'],unequip_tool:['id','to'],tool_vault_save:['id','instanceId'],tool_vault_activate:['skillId','tier'],tool_vault_withdraw:['skillId','tier','to'],tool_move:['instanceId','to'],tool_sell:['instanceId'],equip_set:[],upgrade:['id'],socket:['id','gemId'],replace_socket:['id','gemId'],unsocket:['id','index'],gem_combine:['familyId','grade'],gem_refine:['familyId','grade'],gem_research:['familyId'],gem_dismantle:['gemId','quantity'],resonance_cache_claim:['familyId'],profile_icon:['id'],
+ equip_tool:['id','instanceId'],unequip_tool:['id','to'],tool_vault_save:['id','instanceId'],tool_vault_activate:['skillId','tier'],tool_vault_withdraw:['skillId','tier','to'],tool_move:['instanceId','to'],tool_sell:['instanceId'],equip_set:[],upgrade:['id'],socket:['id','gemId'],replace_socket:['id','gemId'],unsocket:['id','index'],gem_combine:['familyId','grade','quantity'],gem_refine:['familyId','grade','quantity'],gem_research:['familyId'],gem_dismantle:['gemId','quantity'],resonance_cache_claim:['familyId'],profile_icon:['id'],
  loadout_save:['index','name'],loadout_apply:['id'],loadout_delete:['id'],loadout_rename:['id','name'],loadout_selection:['id','kind','group','value'],loadout_bind:['category','slotIndex'],loadout_unbind:['category'],loadout_auto_switch:['enabled'],arena_slot:['index','characterId'],goals_set:['goals'],idle_rules_set:['rules','activeId'],daily_supplies_claim:['characterId','choiceType'],daily_supplies_activate:['type'],
  quest:['id'],seasonal:['period','id','choiceId'],monthly_quest_milestone:['month','threshold','characterId','skillId'],settings:['settings'],settings_patch:['patch'],gameplay_preferences:['autoEatThresholdPct','stopCombatWhenOutOfFood','autoTravelQueuedActivities'],chat_dock_lines:['lines'],quick_nav_destinations:['destinations'],inventory_preference:['id','kind','enabled'],inventory_preference_bulk:['ids','kind','enabled'],inventory_seen_all:[],profile:['profileIconId','profileTitle','profileBackgroundId','profileBorderId','profileEffectId','selectedCosmeticPetId'],
  event_daily:[],event_cache:[],event_milestones:[],event_discovery:['id'],event_reward:['id'],event_accept:['id'],
@@ -546,14 +546,14 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
   case 'replace_socket':{if(options.randomRoll===undefined)throw new Error('trusted_random_required');state=replaceGem(state,text(a,'id'),text(a,'gemId'),options.randomRoll);break;}
   case 'unsocket':state=unsocketGem(state,text(a,'id'),integer(a,'index',0,1));break;
   case 'gem_combine':{
-   const familyId=text(a,'familyId',80),grade=integer(a,'grade',1,4) as 1|2|3|4;
-   const result=startGemCombine(state,gemCombineRecipeIdV1(familyId,grade),now);state=result.state;
-   message=result.waiting?'Gem combination added to forge backlog':'Gem combination started';break;
+   const familyId=text(a,'familyId',80),grade=integer(a,'grade',1,4) as 1|2|3|4,qty=a.quantity?integer(a,'quantity',1,99):1;
+   for(let i=0;i<qty;i++){const result=startGemCombine(state,gemCombineRecipeIdV1(familyId,grade),now);state=result.state;}
+   message=qty>1?`${qty} gem combinations queued`:'Gem combination started';break;
   }
   case 'gem_refine':{
-   const familyId=text(a,'familyId',80),grade=integer(a,'grade',1,5) as 1|2|3|4|5;
-   const result=startGemRefinement(state,gemRefineRecipeIdV1(familyId,grade),now);state=result.state;
-   message=result.waiting?'Gem refinement added to forge backlog':'Gem refinement started';break;
+   const familyId=text(a,'familyId',80),grade=integer(a,'grade',1,5) as 1|2|3|4|5,qty=a.quantity?integer(a,'quantity',1,99):1;
+   for(let i=0;i<qty;i++){const result=startGemRefinement(state,gemRefineRecipeIdV1(familyId,grade),now);state=result.state;}
+   message=qty>1?`${qty} gem refinements queued`:'Gem refinement started';break;
   }
   case 'gem_research':{
    const familyId=text(a,'familyId',80);state=researchEffectGemV1(state,familyId);message='Effect Gem recipe researched';break;

@@ -10,21 +10,25 @@ import {FAITH_TIERS} from '../content/faith';
 import {GameState} from './types';
 import {activeCombatRuntimeProjection,effectiveStats,GATHER_TIME_SCALE} from './game';
 import {characterPermanentMultipliers} from './permanent-boosts';
+import {currentActionXpFactor} from './seasonal-action-xp';
+import {dailySupplySpeedMultiplier} from './daily-supplies';
+import {mealSpeedFactor} from './meal-buffs';
+import {explorationScoutingSpeedMultiplier} from '../content/exploration';
 import {classCombatStyle} from './class-combat';
 import {environmentEffectForActivity} from './world-weather';
 import {gatheringPacing} from './gathering-tools';
 import {clampGatheringActionSeconds} from './gathering-tool-rolls';
 import {companionCombatContribution} from './combat-companions';
 import {monsterMastery} from './monster-mastery';
-import {usesDamageDrivenHunts} from './ordinary-hunt';
 import {dailySuppliesHomeSummary} from './daily-supplies-home';
 import {contractBoardSummary} from './contract-board-summary';
 import {newlyUnlockedGameGuide} from './onboarding';
-import {eventReadyClaimCount} from './live-events';
+import {eventReadyClaimCount,eventCandyUtilityMultiplier} from './live-events';
+import {activeDungeonCandyBonus} from './dungeon-candy';
 import {equipmentCraftQueueModel} from './equipment-crafting-queue';
 import {companionAttentionSummary} from './companion-attention';
 import {earlyFeatureUnlocked} from './feature-unlocks';
-import {activeGatheringRuntimeProjection} from './balance-projection';
+import {activeGatheringRuntimeProjection,currentGatheringSpeedFactor} from './balance-projection';
 const COMBAT_SPEED_MIN=.68;
 const COMBAT_SPEED_MAX=1.3;
 const COMBAT_TIME_SCALE=1.16;
@@ -92,56 +96,64 @@ export function dashboardRecommendation(state:GameState):DashboardRecommendation
   return next?{title:'Push your combat level',detail:`${next.name} is your strongest unlocked target in ${next.zone}.`,button:'Choose a hunt',destination:'World',zoneId:next.zone,priority:'progress'}:{title:'Build your first supplies',detail:'Gather materials and craft your first upgrade.',button:'Open skills',destination:'Skills',priority:'upgrade'};
 }
 
-export function activityCycleSeconds(state:GameState){
+/** Stable between real-time boost boundaries; activity-clock charges update through the state revision.
+ * This allows a ticking HUD to refresh rates at expiry without re-sampling combat every second. */
+export function activityRateClockKey(state:GameState,nowMs:number){
+ const dungeon=activeDungeonCandyBonus(state.character,nowMs);
+ return [currentActionXpFactor(state,nowMs,'skill'),currentActionXpFactor(state,nowMs,'combat'),currentGatheringSpeedFactor(state,nowMs),eventCandyUtilityMultiplier(state,nowMs,'combat'),dungeon?.buffTarget??'',dungeon?.percent??0].join(':');
+}
+
+export function activityCycleSeconds(state:GameState,nowMs=Date.now()){
   // Timed crafting reserves its actual cycle duration at start. The generic
   // gathering fallback is not valid for processing (and can show ~1s/craft).
-  if(state.activity?.kind==='processing'&&state.activity.processing)return state.activity.processing.cycleSeconds;
+  if(state.activity?.kind==='processing'&&state.activity.processing)return state.activity.processing.cycleSeconds/dailySupplySpeedMultiplier(state,'crafting_speed',0);
   // Gathering uses mastery, class affinity and active tool speed. Keep the
   // dashboard timer on the exact same runtime projection as the rate display.
-  const gatheringRuntime=activeGatheringRuntimeProjection(state);
+  const gatheringRuntime=activeGatheringRuntimeProjection(state,nowMs);
   if(gatheringRuntime)return gatheringRuntime.cycleSeconds;
   const target=state.activity?.targetId;
   const monster=MONSTERS.find(m=>m.id===target),gathering=[...GATHERING,...HERB_NODES].find(g=>g.id===target);
   const brew=state.activity?.kind==='alchemy'?alchemyRecipeDef(target??''):undefined;
   const route=state.activity?.kind==='exploration'?explorationRoute(target??''):undefined;
   const faith=state.activity?.kind==='faith'?FAITH_TIERS.find(row=>row.id===target):undefined;
-  if(state.activity?.kind==='alchemy')return state.activity.brew?.cycleSeconds??brew?.seconds??1;
-  if(route)return route.seconds;
-  if(faith)return faith.seconds;
-  const modifiers=characterPermanentMultipliers(state);
+  if(state.activity?.kind==='alchemy')return (state.activity.brew?.cycleSeconds??brew?.seconds??1)/dailySupplySpeedMultiplier(state,'crafting_speed',0);
+  if(route)return route.seconds/(mealSpeedFactor(state.character,'noncombat')*explorationScoutingSpeedMultiplier(state.skills.find(skill=>skill.skillId==='exploration')?.level??1));
+  if(faith)return faith.seconds/mealSpeedFactor(state.character,'noncombat');
+  const modifiers=characterPermanentMultipliers(state,nowMs);
   const environmentMultiplier=state.activity?environmentEffectForActivity(state.activity).effect.actionTimeMultiplier:1;
   if(!monster){const specialty=gathering?.skillId==='fishing'?modifiers.fishingSpeedMultiplier:gathering?.skillId==='herbalism'?modifiers.herbalismSpeedMultiplier:1,herbLevel=state.skills.find(row=>row.skillId==='herbalism')?.level??1,method=gathering?.skillId==='herbalism'?herbalismMethod(state.activity?.herbalismMethodId??state.character?.herbalismMethodId,herbLevel):undefined;return clampGatheringActionSeconds(((gathering?.seconds??1)*GATHER_TIME_SCALE*(gathering?gatheringPacing(state,gathering).timeMultiplier:1)*environmentMultiplier*(method?.actionTimeMultiplier??1))/(modifiers.gatheringSpeedMultiplier*specialty));}
   // Damage-driven hunts use their real seeded strike plan rather than an
   // authored timer in every released region.
-  if(state.activity?.kind==='combat'&&!monster.boss&&usesDamageDrivenHunts(monster.zone)){
-    const live=activeCombatRuntimeProjection(state);
+  if(state.activity?.kind==='combat'&&!monster.boss){
+    const live=activeCombatRuntimeProjection(state,nowMs);
     if(live)return live.killCycleSeconds;
   }
   const stats=effectiveStats(state),expected=monster.attack*1.2+monster.defense*.8+monster.level*2.2;
   const boostedPower=Math.max(1,Math.round(stats.power));
   const adjustedExpected=(expected*COMBAT_EXPECTED_SCALE);
-  const speed=Math.max(COMBAT_SPEED_MIN,Math.min(COMBAT_SPEED_MAX,boostedPower/Math.max(1,adjustedExpected)))*classCombatStyle(state.character!.classId).speedMultiplier*modifiers.combatSpeedMultiplier;
+  const speed=Math.max(COMBAT_SPEED_MIN,Math.min(COMBAT_SPEED_MAX,boostedPower/Math.max(1,adjustedExpected)))*classCombatStyle(state.character!.classId).speedMultiplier*(1+stats.haste)/1.05;
   return monster.secondsPerKill*COMBAT_TIME_SCALE*environmentMultiplier/(speed*companionCombatContribution(state).outputMultiplier*(1+monsterMastery(state,monster.id).damageBonus));
 }
-export function activityRate(state:GameState){
-  const gatheringRuntime=activeGatheringRuntimeProjection(state);
+export function activityRate(state:GameState,nowMs=Date.now()){
+  const gatheringRuntime=activeGatheringRuntimeProjection(state,nowMs);
   if(gatheringRuntime)return {actionsPerHour:gatheringRuntime.actionsPerHour,xpPerHour:gatheringRuntime.xpPerHour,goldPerHour:0};
   const target=state.activity?.targetId;
   const monster=MONSTERS.find(m=>m.id===target),gathering=[...GATHERING,...HERB_NODES].find(g=>g.id===target);
   const route=state.activity?.kind==='exploration'?explorationRoute(target??''):undefined;
   const faith=state.activity?.kind==='faith'?FAITH_TIERS.find(row=>row.id===target):undefined;
-  const multipliers=characterPermanentMultipliers(state);
-  const activeHunt=monster&&!monster.boss&&usesDamageDrivenHunts(monster.zone)?activeCombatRuntimeProjection(state):undefined;
-  const seconds=activeHunt?.killCycleSeconds??activityCycleSeconds(state),actions=Math.floor(3600/Math.max(.1,seconds));
-  if(state.activity?.kind==='alchemy'&&state.activity.brew)return {actionsPerHour:actions,xpPerHour:Math.floor(actions*state.activity.brew.xpPerBatch),goldPerHour:0};
+  const multipliers=characterPermanentMultipliers(state,nowMs);
+  const activeHunt=monster&&!monster.boss&&state.activity?.kind==='combat'?activeCombatRuntimeProjection(state,nowMs):undefined;
+  const seconds=activeHunt?.killCycleSeconds??activityCycleSeconds(state,nowMs),actions=Math.floor(3600/Math.max(.1,seconds));
+  const skillXpFactor=currentActionXpFactor(state,nowMs,'skill');
+  if(state.activity?.kind==='alchemy'&&state.activity.brew)return {actionsPerHour:actions,xpPerHour:Math.floor(actions*state.activity.brew.xpPerBatch*skillXpFactor),goldPerHour:0};
   // Use the paid reservation's XP snapshot, not the generic gathering XP (zero
   // for processing recipes). This is display-only; settlement is unchanged.
-  if(state.activity?.kind==='processing'&&state.activity.processing)return {actionsPerHour:actions,xpPerHour:Math.floor(actions*state.activity.processing.xpPerBatch),goldPerHour:0};
-  if(route)return {actionsPerHour:actions,xpPerHour:Math.floor(actions*route.xp*multipliers.skillXpMultiplier),goldPerHour:0};
-  if(faith)return {actionsPerHour:actions,xpPerHour:Math.floor(actions*faith.xp),goldPerHour:0};
+  if(state.activity?.kind==='processing'&&state.activity.processing)return {actionsPerHour:actions,xpPerHour:Math.floor(actions*state.activity.processing.xpPerBatch*skillXpFactor),goldPerHour:0};
+  if(route)return {actionsPerHour:actions,xpPerHour:Math.floor(actions*route.xp*multipliers.skillXpMultiplier*skillXpFactor),goldPerHour:0};
+  if(faith)return {actionsPerHour:actions,xpPerHour:Math.floor(actions*faith.xp*skillXpFactor),goldPerHour:0};
   const effect=state.activity?environmentEffectForActivity(state.activity).effect:undefined;
   const baseXp=monster?.xp??gathering?.xp??0,baseGold=monster?monster.gold:0,herbLevel=state.skills.find(row=>row.skillId==='herbalism')?.level??1,method=gathering?.skillId==='herbalism'?herbalismMethod(state.activity?.herbalismMethodId??state.character?.herbalismMethodId,herbLevel):undefined;
-  const xpMultiplier=(effect?.xpMultiplier??1)*(method?.xpMultiplier??1)*(monster?multipliers.characterXpMultiplier:multipliers.skillXpMultiplier);
+  const xpMultiplier=(effect?.xpMultiplier??1)*(method?.xpMultiplier??1)*(monster?multipliers.characterXpMultiplier*currentActionXpFactor(state,nowMs,'combat'):multipliers.skillXpMultiplier*skillXpFactor);
   const goldMultiplier=(effect?.goldMultiplier??1)*(monster?multipliers.goldMultiplier:1);
   return {actionsPerHour:actions,xpPerHour:activeHunt?Math.floor(activeHunt.xpPerHour):Math.floor(actions*baseXp*xpMultiplier),goldPerHour:activeHunt?Math.floor(activeHunt.goldPerHour):monster?Math.floor(actions*baseGold*goldMultiplier):0};
 }

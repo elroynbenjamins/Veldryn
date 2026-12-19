@@ -65,7 +65,7 @@ export function RecipeCard({state,recipe,status,onCraft,craftFeedback,onNavigate
  const queue=timed?equipmentCraftQueueModel(state,Date.now()):undefined,duration=timed?equipmentCraftDurationSeconds(state,recipe.id):0,forgeFull=timed&&queue!.freeSlots<=0&&queue!.freeWaiting<=0,willWait=timed&&queue!.freeSlots<=0&&!forgeFull,craftReady=effectiveStatus.ready&&!forgeFull;
  const mealLabel=meal?cookingMealEffectText(language,meal):undefined;
  const f=(value:number)=>formatGameNumber(value,state.settings.numberMode,state.settings.language),skillLevel=state.skills.find(row=>row.skillId===recipe.skillId)?.level??1,characterLevel=state.character?.level??1,effectiveXpPerCraft=professionActionPace(state,recipe,alchemy||processing?'batch':timed?'forge':'instant').xpPerAction;
- const paceCycle=alchemy||processing?professionActionPace(state,recipe,'batch').cycleSeconds:timed?duration:0,pace=paceCycle>0?craftingPaceProjection(state,recipe,paceCycle,effectiveXpPerCraft,recipe.output.quantity*(masteryYieldRelevant?mastery.yield:1)):undefined;
+ const paceCycle=alchemy||processing?professionActionPace(state,recipe,'batch').cycleSeconds:timed?duration:0,pace=paceCycle>0?craftingPaceProjection(state,recipe,paceCycle,effectiveXpPerCraft,recipe.output.quantity*(masteryYieldRelevant?mastery.yield:1),timed?'forge':'batch'):undefined;
  const skillLocked=skillLevel<recipe.level,characterLocked=characterLevel<(recipe.characterLevel??1),multiplier=1,effectiveXp=Math.floor(effectiveXpPerCraft+1e-9);
  const cookingXpPreview=cookingRecipeXpPreview(state,recipe);
  const cookingXpLabel=!cookingXpPreview?'':cookingXpPreview.maxed?ct('Cooking mastered · no more XP'):ct('+{xp} Cooking XP per batch',{xp:f(cookingXpPreview.estimatedXp)});

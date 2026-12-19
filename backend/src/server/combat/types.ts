@@ -172,6 +172,8 @@ export interface CombatantDefinition {
   alchemyModifiers?:{outgoing:number;incoming:number;healing:number;shielding:number;ability?:number};
   /** Equipment Ability Damage (0..0.5): extra damage from the combatant's own class abilities only. */
   gearAbilityDamage?:number;
+  /** Server-frozen permanent incoming damage reduction; not flat Defense or Alchemy. */
+  permanentDamageReduction?:number;
 }
 
 export interface ActivePeriodicEffect {

@@ -3,13 +3,13 @@
     "name": "VELDRYN",
     "slug": "veldryn",
     "scheme": "veldryn",
-    "version": "2.0.4",
+    "version": "2.0.5",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "icon": "./assets/app-icon-v1/icon-1024.png",
     "android": {
       "package": "com.elroybenjamins.veldryn",
-      "versionCode": 61,
+      "versionCode": 62,
       "adaptiveIcon": {
         "foregroundImage": "./assets/app-icon-v1/android-foreground-1024.png",
         "backgroundColor": "#101C2C",
@@ -21,7 +21,7 @@
     },
     "ios": {
       "bundleIdentifier": "com.elroybenjamins.veldryn",
-      "buildNumber": "61",
+      "buildNumber": "62",
       "supportsTablet": false,
       "usesAppleSignIn": true,
       "infoPlist": {

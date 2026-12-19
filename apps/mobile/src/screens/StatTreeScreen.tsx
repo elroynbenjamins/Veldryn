@@ -19,7 +19,8 @@ import {GameButton} from '../components/GameButton';
 import type {PassiveTreeUiV2} from '../components/PassiveTreeV2Modal';
 import type {ChoiceLoadoutRepositoryV2,LoadoutViewV2,LoadoutSlotV2,LoadoutActionV2} from '../core/choice-loadout-repository-v2';
 import {CHOICE_LOADOUT_SLOT_COUNT,loadoutActivationBlockerV2,statTreeActivityMessageV2} from '../core/choice-loadout-repository-v2';
-import {CONSTELLATION_POLICY_VERSION_V2,statTreeV2,statTreeSanitizeV2,statTreeValueV2} from '../core/stat-tree-concept-v2';
+import {confirmedTreeDisplayTotalsV2} from '../core/stat-tree-display-v2';
+import {CONSTELLATION_POLICY_VERSION_V2,statTreeV2,statTreeSanitizeV2} from '../core/stat-tree-concept-v2';
 import {StatTreeBoardV2} from '../components/StatTreeBoardV2';
 import {useLiveHuntProjection} from '../components/useLiveHuntProjection';
 import {skillsV2PreviewFor} from '../content/skills-v2-preview';
@@ -35,9 +36,9 @@ export function seedStatTreePicksForReview(characterId:string|undefined,classId:
 /** Subscribe only this small notice to the shared foreground hunt cursor.
  * Never issue a gameplay write or re-render the tree board on each hit tick. */
 function PendingStatTreeNotice({state,styles}:{state:GameState;styles:ReturnType<typeof makeStyles>}){
- const {fight}=useLiveHuntProjection(state,true);
+ const {fight,failure}=useLiveHuntProjection(state,true);
  const applied=!!fight&&!fight.cursor.projected.activity?.pendingSoloHuntTreeV2;
- const message=fight?.stoppedReason?'Saved. Your next hunt uses your updated stats.':applied?'Your updated stats are now active in this hunt.':'Saved. Changes apply automatically after defeating the current enemy.';
+ const message=failure?'Saved. Live combat preview is unavailable; refresh or settle the activity to confirm when your updated stats apply.':fight?.stoppedReason?'Saved. Your next hunt uses your updated stats.':applied?'Your updated stats are now active in this hunt.':'Saved. Changes apply automatically after defeating the current enemy.';
  return <Panel style={styles.notice}><Text accessibilityLiveRegion="polite" style={styles.noticeText}>{message}</Text></Panel>;
 }
 
@@ -138,10 +139,7 @@ export function StatTreeScreen({
   * raw, while the board prints flat stats in the Character screen's display
   * units. Rebuild the capped raw amount and let the board's own formatter say
   * it, so +14 Attack keeps reading as +140 here and on the character sheet. */
- const confirmedTotals=useMemo(()=>repoTree?.effects?.map(effect=>{
-  const amount=effect.stat.endsWith('Bps')?Math.round(effect.value*100):effect.value;
-  return {stat:effect.stat,amount,label:effect.label,value:statTreeValueV2(effect.stat,amount)};
- }),[repoTree]);
+ const confirmedTotals=useMemo(()=>repoTree?.effects?confirmedTreeDisplayTotalsV2(repoTree.effects):undefined,[repoTree]);
  const matching=constellation&&repoTree&&Object.hasOwn(localStatTree,'byId')&&repoTree.nodes.length===localStatTree.nodes.length&&new Set(repoTree.nodes.map(n=>n.id)).size===repoTree.nodes.length&&repoTree.nodes.every(n=>localStatTree.byId.has(n.id));
  const changeConstellation=useCallback((next:readonly string[])=>{
   if(!repoTree||!matching||!repoView||repoTree.busy||pendingRef.current||repoError)return;
@@ -218,7 +216,7 @@ export function StatTreeScreen({
         and say plainly why it cannot be edited, rather than offering a board
         that would describe a different tree. */}
     <View style={s.between}><Text style={s.sectionLabel}>STAT TREE</Text><Text style={s.pointCount}>{scopedTree.pointsAvailable} available / {scopedTree.pointsTotal} earned</Text></View>
-    {scopedTree.effects.length?scopedTree.effects.slice(0,8).map(effect=><View key={effect.stat} style={s.between}><Text style={s.mutedSmall}>{effect.label}</Text><Text style={s.statValue}>{(effect.value>0?'+':'')+String(Math.round(effect.value*100)/100)+(effect.unit==='flat'?'':'%')}</Text></View>)
+    {scopedTree.effects.length?confirmedTreeDisplayTotalsV2(scopedTree.effects).map(effect=><View key={effect.stat} style={s.between}><Text style={s.mutedSmall}>{effect.label}</Text><Text style={s.statValue}>{effect.value}</Text></View>)
       :<Text style={s.mutedSmall}>No stat nodes allocated yet.</Text>}
     <Text accessibilityRole="alert" style={s.helper}>Your saved stat tree uses a newer layout than this version of the game can show. Your bonuses above are active. Update the app to spend points here.</Text>
    </Panel>:matching&&selfLoad?<StatTreeBoardV2 classId={classId} level={level} taken={repoPicked} blocked={repoBusy||!!repoError||activityBlocked} confirmedTotals={confirmedTotals} onChange={changeConstellation}/>

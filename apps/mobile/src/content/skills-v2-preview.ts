@@ -40,11 +40,11 @@ const CLASS_STYLE_V2:Readonly<Record<ClassId,readonly [string,string]>>={
  BASTION:['Layered Fortress shields are 6% stronger','Layered Fortress wards the weakest ally by 2.5% for 4.5s'],
  DREADGUARD:['Grim Resolve heals 8% more','Dread Challenge weakens enemy damage by 3% for 5s'],
  WAYFINDER:['Perfect Quarry gains +0.05 critical multiplier','Windshot cooldown is 5% shorter'],
- RAVAGER:['Crush Guard damage increases by 4%','Titan Swing grants 2.5% Haste for 4s'],
+ RAVAGER:['Crush Guard damage increases by 4%','Titan Swing grants 2.5% temporary Speed for 4s'],
  HEXWEAVER:['Black Thread DoT strength increases by 6%','Null Script direct damage increases by 6%'],
- KNIFE_DANCER:['Scarlet Loop cooldown is 6% shorter','Feintstep grants +14 Evasion for 4.5s'],
+ KNIFE_DANCER:['Scarlet Loop cooldown is 6% shorter','Feintstep grants 1 percentage point of dodge chance for 4.5s'],
  DAWNKEEPER:['Dawn Mend direct healing increases by 7%','Sunthread buffs its recipients with +2.5% damage for 5s'],
- STONECALLER:['Resonant Armor shields are 7% stronger','River Stone grants its recipient 2.5% Haste for 4.5s'],
+ STONECALLER:['Resonant Armor shields are 7% stronger','River Stone grants its recipient 2.5% temporary Speed for 4.5s'],
 };
 const CLASS_META_V2:Readonly<Record<ClassId,{role:'Tank'|'Damage'|'Support';spender:string}>>={
  IRONWARDEN:{role:'Tank',spender:'Rune Challenge'},

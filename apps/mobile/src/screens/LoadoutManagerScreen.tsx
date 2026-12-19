@@ -11,6 +11,7 @@ import {petArtSource} from '../theme/pet-art';
 import {FAITH_BLESSINGS,FAITH_BLESSING_GROUPS,faithBlessingGroup,faithBlessingEffectLabel} from '../content/faith';
 import {faithLevel} from '../core/faith';
 import {collectibleJournal} from '../core/collectibles';
+import {COLLECTIBLE_TARGET_LABELS} from '../content/collectibles';
 import {skillsV2PreviewFor} from '../content/skills-v2-preview';
 import {SkillIconV2} from '../components/SkillIconV2';
 import {EquipmentArtwork} from '../components/EquipmentArtwork';
@@ -261,15 +262,17 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
 
  /** Only what the account actually owns is offered; a blessing above the current
   * faith level is shown but not selectable, so the ladder stays visible. */
- const pickerOptions=useMemo<{id:string|null;name:string;info?:string;locked?:boolean}[]>(()=>{
+ const pickerOptions=useMemo<{id:string|null;name:string;info?:string;locked?:boolean;art?:ImageSourcePropType}[]>(()=>{
   if(!picker)return [];
   if(picker.kind==='companion'){
    const owned=new Set(state.account.unlockedCombatCompanionIds??[]);
-   return [{id:null,name:'None'},...COMBAT_COMPANIONS.filter(c=>owned.has(c.id)).map(c=>
-    ({id:c.id as string|null,name:c.name,info:'Lv '+String(state.account.combatCompanionProgress?.[c.id]?.level??1)}))];
+   return [{id:null,name:'None'},...COMBAT_COMPANIONS.filter(c=>owned.has(c.id)).map(c=>{
+    const role=c.role.charAt(0).toUpperCase()+c.role.slice(1);
+    return {id:c.id as string|null,name:c.name,info:'Lv '+String(state.account.combatCompanionProgress?.[c.id]?.level??1)+' · '+role,art:companionArtSource(c.id)};
+   })];
   }
   if(picker.kind==='pet')
-   return [{id:null,name:'None'},...pets.filter(p=>p.owned).map(p=>({id:p.id as string|null,name:p.name}))];
+   return [{id:null,name:'None'},...pets.filter(p=>p.owned).map(p=>({id:p.id as string|null,name:p.name,info:'+'+(p.activeBps/100).toFixed(1)+'% '+COLLECTIBLE_TARGET_LABELS[p.target],art:petArtSource(p.id)}))];
   return [{id:null,name:'None'},...FAITH_BLESSINGS.filter(b=>faithBlessingGroup(b)===picker.group).map(b=>
    ({id:b.id as string|null,name:b.name,
      info:faithBlessingEffectLabel(b)+(b.level>level?' · Faith Lv '+String(b.level):''),
@@ -647,6 +650,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
        accessibilityLabel={option.name+(option.info?', '+option.info:'')}
        onPress={()=>void chooseSelection(option.id)}
        style={({pressed})=>[s.option,on&&s.optionOn,option.locked&&{opacity:.45},pressed&&!option.locked&&{opacity:.74}]}>
+       {option.art?<Image source={option.art} style={{width:36,height:36,borderRadius:6,marginRight:8}}/>:null}
        <View style={s.flex}><Text style={[s.bondName,on&&{color:gameplayAccentV2(C,'quests')}]}>{option.name}</Text>
         {option.info?<Text style={s.bondKind}>{option.info}</Text>:null}</View>
        {on?<Text style={s.badge}>✓</Text>:null}

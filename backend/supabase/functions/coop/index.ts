@@ -45794,6 +45794,7 @@ if (recipesById.size !== RECIPES.length) throw new Error("Duplicate recipe IDs i
 var LEGACY_SEASONAL_CLAIM_CUTOFF_MS = Date.UTC(2026, 11, 1);
 
 // ../apps/mobile/src/core/stat-tree-stat-projection-v2.ts
+var KEYSTONE_EFFECT_LIMIT_V2 = 3;
 var keys = ["attackFlat", "defenseFlat", "defenseBps", "maxHpFlat", "maxHpBps", "healingPowerFlat", "accuracyFlat", "accuracyBps", "evasionFlat", "evasionBps", "hasteBps", "critChanceBps", "critDamageBps", "wardBps", "shieldStrengthBps", "healingPowerBps", "penetrationBps", "damageReductionBps", "retaliationBps", "physicalDamageBps", "fireDamageBps", "iceDamageBps", "shadowDamageBps", "arcaneDamageBps", "natureDamageBps", "fireResistanceBps", "iceResistanceBps", "shadowResistanceBps", "arcaneResistanceBps", "natureResistanceBps"];
 var known = new Set(keys);
 var clamp2 = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
@@ -45827,10 +45828,17 @@ function treeSpeedDeltaV2(existing, increment) {
   const f = (v) => clamp2(Math.min(v, 0.2) + Math.max(0, v - 0.2) * 0.5, 0, 0.5);
   return f(Math.max(0, existing + increment)) - f(Math.max(0, existing));
 }
+function confirmedTreeKeystoneEffectsV2(projection3) {
+  if (!projection3 || typeof projection3 !== "object" || Array.isArray(projection3)) return [];
+  const raw2 = projection3.effectFamilies;
+  if (raw2 === void 0) return [];
+  if (!Array.isArray(raw2) || raw2.length > KEYSTONE_EFFECT_LIMIT_V2 || new Set(raw2).size !== raw2.length || raw2.some((id2) => typeof id2 !== "string" || !id2.startsWith("effect2_") || gemFamilyV2(id2)?.kind !== "effect")) return [];
+  return Object.freeze([...raw2].sort());
+}
 function soloHuntKeystoneEffectsV2(state) {
   const p = state.activity?.kind === "combat" ? state.activity.soloHuntTreeV2 : void 0;
   if (!p || !state.character || p.accountId !== state.account.longTermAccountScopeId || p.characterId !== state.character.id) return [];
-  return p.effectFamilies ?? [];
+  return confirmedTreeKeystoneEffectsV2(p);
 }
 
 // ../apps/mobile/src/core/class-resource-policy-v2.ts
@@ -51168,6 +51176,23 @@ function validateNativeEffectWornCopiesV2(copies) {
   for (const key of native) if ((successors.get(key) ?? 0) > 3) throw Error("mixed_effect_successor_cap");
   return { families, successors };
 }
+function appendKeystoneEffectCopiesV2(worn, keystones) {
+  const output = [...worn], successors = /* @__PURE__ */ new Map(), seen = new Set(worn.map((c) => c.instanceId));
+  for (const copy of worn) {
+    const info = familyInfo(copy.gemId);
+    if (info) successors.set(info.successor, (successors.get(info.successor) ?? 0) + 1);
+  }
+  for (const copy of keystones) {
+    const info = familyInfo(copy.gemId);
+    if (!info?.native || copy.instanceId !== "keystone:" + info.familyId || copy.gemId !== "gem:" + info.familyId + ":g" + KEYSTONE_EFFECT_GRADE_V2 || copy.rollPercent !== 100 || seen.has(copy.instanceId)) continue;
+    const count = successors.get(info.successor) ?? 0;
+    if (count >= 3) continue;
+    output.push({ ...copy });
+    seen.add(copy.instanceId);
+    successors.set(info.successor, count + 1);
+  }
+  return output;
+}
 function projectWornEffectGemCopiesV2(state) {
   const character = state.character;
   if (!character) return [];
@@ -51192,7 +51217,7 @@ function projectWornEffectGemCopiesV2(state) {
     copies.push({ instanceId: marker ?? "legacy-slot:" + slot, gemId: id2, rollPercent: roll });
   }
   if (copies.some((c) => nativeEffectGemItemV2(c.gemId))) validateNativeEffectWornCopiesV2(copies);
-  return [...copies, ...keystoneEffectGemCopiesV2(state)];
+  return appendKeystoneEffectCopiesV2(copies, keystoneEffectGemCopiesV2(state));
 }
 
 // ../apps/mobile/src/content/class-skills.ts
@@ -53357,6 +53382,11 @@ function compileGameplayTreeV2(classId, level, nodes) {
   projectConfirmedTreeEffectsV2(result);
   return Object.freeze(result);
 }
+function compileGameplayTreeFamiliesV2(classId, level, nodes) {
+  compileGameplayTreeV2(classId, level, nodes);
+  const selected2 = new Set(nodes);
+  return Object.freeze(statTreeV2(classId).nodes.filter((n) => n.kind === "keystone" && n.effect && selected2.has(n.id)).map((n) => n.effect).sort());
+}
 function skillUnlockLevelV2(level) {
   if (!Number.isSafeInteger(level) || level < 1 || level > 100) return fail("skill_selection");
   return Math.min(level, COMBAT_LEVEL_CAP_V2);
@@ -53369,7 +53399,7 @@ function compileGameplaySkillSelectionV2(classId, level, raw2) {
   if (!validation.valid) return fail("skill_selection_" + validation.issues.map((x) => x.code).join(","));
   return selected2;
 }
-async function readGameplayTreeV2(rpc, accountId, state, version, includeSkills = false) {
+async function readGameplayTreeV2(rpc, accountId, state, version, includeSkills = false, reviewAllocation) {
   const c = state.character;
   if (!c) return void 0;
   if (!Number.isSafeInteger(version) || version < 1 || state.account.longTermAccountScopeId !== accountId) return fail("scope");
@@ -53391,7 +53421,10 @@ async function readGameplayTreeV2(rpc, accountId, state, version, includeSkills 
       skills = compileGameplaySkillSelectionV2(c.classId, c.level, completed);
     }
   }
-  return { accountId, characterId: c.id, gameRevision: version, buildRevision: Number(row.buildRevision), effects: compileGameplayTreeV2(c.classId, combinedClassCombatSkillProgress(c).level, row.nodes), ...skills ? { skills } : {} };
+  const treeLevel = combinedClassCombatSkillProgress(c).level;
+  const effects = compileGameplayTreeV2(c.classId, treeLevel, row.nodes), effectFamilies = compileGameplayTreeFamiliesV2(c.classId, treeLevel, row.nodes);
+  reviewAllocation?.(Object.freeze({ classId: c.classId, level: treeLevel, revision: Number(row.buildRevision), selectedNodeIds: Object.freeze([...row.nodes]) }));
+  return { accountId, characterId: c.id, gameRevision: version, buildRevision: Number(row.buildRevision), effects, effectFamilies, ...skills ? { skills } : {} };
 }
 function encounterTreeAuthorityActiveV2(services, serverNow = Date.now()) {
   const from = services.statTreeAuthorityFromMs;

@@ -13,6 +13,7 @@ import type {ClassV2Preview} from '../content/skills-v2-preview';
 /** Index-based selection used by the screen's presentation. */
 export type SkillsDraftV2={
  specialization:number;
+ capstoneEquipped:boolean;
  equipped:(number|null)[];
  variants:Record<number,number>;
  talentRanks:Record<string,number>;
@@ -68,7 +69,7 @@ export function skillsDraftToServerV2(
  }
  return {
   specializationId:spec?.unlocked?spec.id:null,
-  capstoneId:spec?.unlocked&&spec.capstoneUnlocked?spec.capstoneId:null,
+  capstoneId:draft.capstoneEquipped&&spec?.unlocked&&spec.capstoneUnlocked?spec.capstoneId:null,
   activeSkills,talentRanks,signaturePassiveIds,
  };
 }
@@ -92,7 +93,9 @@ export function skillsSelectionSignatureV2(selected:LoadoutSkillsV2):string{
 export function skillsDraftFromServerV2(
  selected:LoadoutSkillsV2,content:ClassV2Preview,options:LoadoutSkillOptionsV2,
 ):SkillsDraftV2|null{
- const specLabel=options.specializations.find(x=>x.id===selected.specializationId)?.label;
+ const serverSpec=options.specializations.find(x=>x.id===selected.specializationId);
+ const specLabel=serverSpec?.label;
+ if(selected.capstoneId!==null&&(!serverSpec?.capstoneUnlocked||serverSpec.capstoneId!==selected.capstoneId))return null;
  const specIndex=content.specializations.findIndex(x=>x.name===specLabel);
  if(selected.specializationId!==null&&specIndex<0)return null;
  const specialization=Math.max(0,specIndex);
@@ -121,5 +124,5 @@ export function skillsDraftFromServerV2(
   if(!talent||!selected.talentRanks[id])return null;
   signatureIds.push(skillsNodeIdV2(talent.branch,talent.index));
  }
- return {specialization,equipped,variants,talentRanks,signatureIds};
+ return {specialization,capstoneEquipped:selected.capstoneId!==null,equipped,variants,talentRanks,signatureIds};
 }

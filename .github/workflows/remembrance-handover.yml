@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'docs/roadmap/remembrance/remembrance-2026-handover-*.sql'
+      - 'docs/roadmap/remembrance/remembrance-2026-source-*'
       - '.github/workflows/remembrance-handover.yml'
 permissions:
   contents: read
@@ -32,6 +33,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
       - run: psql -X -v ON_ERROR_STOP=1 -f docs/roadmap/remembrance/remembrance-2026-handover-ci.sql
+      - run: bash docs/roadmap/remembrance/remembrance-2026-source-release-ci.sh
       - uses: supabase/setup-cli@v1
         with:
           version: 3.3.0

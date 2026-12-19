@@ -1,6 +1,9 @@
 import {REMEMBRANCE_2026 as season,chronicleRevealed,remembrancePhase,remembranceAccountEligible,remembranceOfferStatus,remembranceVoucherRemaining} from '../src/content/remembrance-policy';
 const eq=(a:unknown,b:unknown,label:string)=>{if(a!==b)throw new Error(label+': expected '+String(b)+', got '+String(a));};
 eq(season.revealAtMs,Date.UTC(2026,11,31,0,0),'midnight December 31 UTC');
+eq(season.claimsEndAtMs,Date.UTC(2027,0,8),'January 8 exclusive claim cutoff');
+eq(season.claimsEndAtMs-season.endsAtMs,3*86400000,'three claim-only days');
+eq(remembrancePhase(season,season.claimsEndAtMs-1),'claiming','last claim millisecond');
 eq(season.includeActiveDays,false,'omit 2026 active days');
 eq(remembrancePhase(season,season.startsAtMs-1),'closed','no prelaunch event');
 eq(remembrancePhase(season,season.startsAtMs),'festival','opens exactly December 29');

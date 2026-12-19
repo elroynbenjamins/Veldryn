@@ -4,6 +4,7 @@
  * An approved slot migration and all-mode activity guard are still required. */
 import {planExistingCombatActivityMappingV2} from './choice-loadout-activity-mapping';
 import {ITEMS} from '../../apps/mobile/src/content/items';
+import {MONSTERS} from '../../apps/mobile/src/content/monsters';
 import {isReleasedEquipmentItemId} from '../../apps/mobile/src/content/equipment-release';
 import {auditCraftedGearOwnership} from '../../apps/mobile/src/core/crafted-gear-ownership';
 import {enhancedGearStatsAtRank} from '../../apps/mobile/src/core/equipment-enhancement';
@@ -19,7 +20,7 @@ import {serverBuildCatalogV2} from '../src/server/combat/v2/skill-catalog';
 import {lockedChoiceCharacterV2,lockedChoiceCombatLevelV2,type ChoiceLoadoutScopeV2,type LockedChoiceGameV2,type ChoiceLoadoutSqlDepsV2} from '../src/server/combat/v2/choice-loadout-sql-review';
 import type {ChoiceLoadoutContextV2} from '../src/server/combat/v2/choice-loadout-review';
 import type {BuildSlotV2,AuthorizedBuildContextV2} from '../src/server/combat/v2/build-mutations';
-import type {GearDisplayV2} from '../src/server/combat/v2/choice-loadout-gear-review';
+import type {GearDisplayV2,LoadoutGearV2} from '../src/server/combat/v2/choice-loadout-gear-review';
 import type {CombatV2RewardSqlTransaction} from '../src/server/combat/v2/solo-reward-transactional-store';
 
 const fail=(code:string):never=>{throw Error('choice_canonical_'+code);};
@@ -38,6 +39,8 @@ export type ChoiceActivityEvidenceV2={accountId:string;characterId:string;gameRe
 type Commerce={vip:boolean;vip_plus:boolean;supporter:boolean};
 type SlotEvidence={accountId:string;characterId:string;gameRevision:string;premiumSlots:number;existingActivitySlotCount:number;legacyPresetIndices:readonly number[];combatMapping:ReturnType<typeof planExistingCombatActivityMappingV2>};
 export type ChoiceCanonicalDepsV2={
+ /** Production inherits current gear only on the initial one-slot seed. */
+ inheritSingleSlotEquipment?:boolean;
  /** The current two-slot candidate must not reinterpret or remove 1–5 live
   * activity slots. Require an explicit server-owned approved migration policy. */
  resolveCombatSlots:(tx:CombatV2RewardSqlTransaction,evidence:SlotEvidence)=>Promise<readonly BuildSlotV2[]>;
@@ -145,8 +148,10 @@ export function createCanonicalChoiceContextResolverV2(deps:ChoiceCanonicalDepsV
   if(!scopedCharacter||scopedCharacter.id!==scope.characterId)return fail('save');
   const treeLevel=combinedClassCombatSkillProgress(scopedCharacter).level;
   const savedActivity=state.character?.id===scope.characterId?state.activity:state.otherCharacters?.find(x=>x.character.id===scope.characterId)?.activity;
-  // A stale external "idle" proof must never bypass the canonical combat flag.
-  const busyReason=savedActivity?.kind==='combat'?'combat':activity.busyReason??undefined;
+  // External encounter/custody reservations take precedence over a parked or
+  // active ordinary hunt. Never turn a dungeon lock into the softer hunt lock.
+  const busyReason=activity.busyReason??(savedActivity?.kind==='combat'?'combat':undefined);
+  const deferredSkillEdit=activity.busyReason===null&&busyReason==='combat'&&state.character?.id===scope.characterId&&savedActivity?.kind==='combat'&&!savedActivity.guardCheckpointReviewV2&&MONSTERS.some(m=>m.id===savedActivity.targetId&&!m.boss);
   let inheritedCombatGear:LoadoutGearV2|null|undefined;
   // Only while the character still has the one opening slot. Inheriting the
   // live combat gear is a one-time setup step, and a character holding both
@@ -166,7 +171,7 @@ export function createCanonicalChoiceContextResolverV2(deps:ChoiceCanonicalDepsV
    }
   }
   const context:ChoiceLoadoutContextV2={...(inheritedCombatGear!==undefined?{inheritedCombatGear}:{}),policyVersion:CONSTELLATION_POLICY_VERSION_V2,treeLevel,authenticatedAccountId:scope.accountId,authenticatedCharacterId:scope.characterId,verified:inventory.verified,catalog:inventory.catalog,
-    gearDisplayById:inventory.gearDisplayById,allowedSlots:[...slots],...(busyReason?{busyReason}:{})};
+    gearDisplayById:inventory.gearDisplayById,allowedSlots:[...slots],...(busyReason?{busyReason}:{}),...(deferredSkillEdit?{deferredSkillEdit:true as const}:{})};
   return {context,activityVerified:true as const};
  };
 }

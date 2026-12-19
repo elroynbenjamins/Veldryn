@@ -1,4 +1,5 @@
 import {gameplayHandler,GameplayError,type GameplayServices} from './gameplay';
+import {supportStopAllHandler} from './support-stop-all-activities';
 import {gameplayCompactSkillCompilerAvailableV2} from './gameplay-tree-authority-v2';
 import type {ChronicleSnapshot} from './remembrance-chronicle';
 import {withReleaseGate,releasePolicyLoader} from './release-gate';
@@ -98,7 +99,8 @@ const guildShopWeeklyClaim=guildShopWeeklyClaimHandler(guildShopServices);
 const guildSkillsServices:GuildSkillsServices={authenticate:services.authenticate,rpc:services.rpc};
 const guildSkillsRead=guildSkillsReadHandler(guildSkillsServices);
 const guildSkillsUpgrade=guildSkillsUpgradeHandler(guildSkillsServices);
-Deno.serve(withReleaseGate(async request=>{
+const supportStopAll=supportStopAllHandler(services,serviceKey,Deno.env.get('SUPPORT_ACTIVITY_RECOVERY_V1')==='true');
+const playerRoutes=withReleaseGate(async request=>{
  const route=new URL(request.url);
  if(route.pathname.includes('/regional-combat'))return regionalCombat(request);
  if(route.searchParams.get('view')==='guild-shop'){
@@ -114,4 +116,5 @@ Deno.serve(withReleaseGate(async request=>{
   return guildSkillsRead(request);
  }
  return gameplay(request);
-},releasePolicyLoader(url,anonKey)));
+},releasePolicyLoader(url,anonKey));
+Deno.serve(request=>new URL(request.url).searchParams.get('view')==='support-stop-all'?supportStopAll(request):playerRoutes(request));

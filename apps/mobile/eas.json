@@ -53,7 +53,8 @@
         "EXPO_PUBLIC_GOOGLE_ACCOUNT_LINKING_ENABLED": "true",
         "EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED": "false",
         "EXPO_PUBLIC_PRODUCTION_CHOICE_SAVE": "true",
-        "EXPO_PUBLIC_SCOUTING_2": "true"
+        "EXPO_PUBLIC_SCOUTING_2": "true",
+        "EXPO_PUBLIC_REMEMBRANCE_2026": "true"
       },
       "environment": "production",
       "android": {

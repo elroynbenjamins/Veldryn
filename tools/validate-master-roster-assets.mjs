@@ -85,15 +85,17 @@ for(const file of pets){
   const {width,height}=webpInfo(runtime);
   if(width!==256||height!==256)fail(`remastered pet runtime ${file} must be 256x256`);
   if(!registry.includes(`master_roster/pets/runtime_256/${file}`))fail(`asset registry does not reference remastered pet file ${file}`);
-  const png=file.replace(/\.webp$/,'.png');
-  for(const [dir,size] of [[petPortraitDir,512],...(reviewMastersPresent?[[petMasterDir,1254]]:[])]){
-    const info=pngInfo(resolve(dir,png));
-    if(info.width!==size||info.height!==size||info.colorType!==6)fail(`pet portrait/master ${png} must be ${size}x${size} RGBA PNG`);
+  const portraitInfo=webpInfo(resolve(petPortraitDir,file));
+  if(portraitInfo.width!==512||portraitInfo.height!==512)fail(`pet portrait ${file} must be 512x512 WebP`);
+  if(reviewMastersPresent){
+    const png=file.replace(/\.webp$/,'.png');
+    const masterInfo=pngInfo(resolve(petMasterDir,png));
+    if(masterInfo.width!==1254||masterInfo.height!==1254||masterInfo.colorType!==6)fail(`pet design master ${png} must be 1254x1254 RGBA PNG`);
   }
-  if(!portraitRegistry.includes(`master_roster/pets/portraits_512/${png}`))fail(`portrait registry does not reference ${png}`);
+  if(!portraitRegistry.includes(`master_roster/pets/portraits_512/${file}`))fail(`portrait registry does not reference ${file}`);
 }
 for(const file of units){
   if(!registry.includes(`master_roster/companions/runtime_96/${file}`))fail(`asset registry does not reference companion file ${file}`);
 }
 
-console.log(`PASS: master roster assets validated (${pets.length} remastered pets with 256px runtime, 512px portraits${reviewMastersPresent?', 1254px archived RGBA masters':' (design masters not bundled with app)'}; ${units.length} companions)`);
+console.log(`PASS: master roster assets validated (${pets.length} remastered pets with 256px runtime, 512px WebP portraits${reviewMastersPresent?', 1254px archived RGBA masters':' (design masters not bundled with app)'}; ${units.length} companions)`);

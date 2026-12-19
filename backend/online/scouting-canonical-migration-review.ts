@@ -9,7 +9,7 @@ const fail=(code:string):never=>{throw Error('scouting_migration_'+code);};
 const one=<T>(rows:T[]):T=>rows.length===1?rows[0]:fail('row_count');
 const uuid=(s:string)=>/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(s);
 const int=(n:unknown)=>{const v=Number(n);if(!Number.isSafeInteger(v)||v<0)return fail('integer');return v;};
-type AccountRow={xp:string;level:number;retained_slots:number;source_character_ids:string[];credited_discovery_ids:string[]};
+type AccountRow={xp:string;level:number;retained_slots:number;source_character_ids:string[];credited_discovery_ids:string[];migrated_at:string};
 type AccessRow={character_id:string;retained_region_ids:string[];retained_area_ids:string[];retained_regular_encounter_ids:string[];prerequisite_route_ids:string[];completed_route_ids:string[]};
 const sameIds=(a:readonly string[],b:readonly string[])=>JSON.stringify([...a].sort())===JSON.stringify([...b].sort());
 // Only the scoped hosted drain caller or disposable rehearsal can request repair.
@@ -23,13 +23,15 @@ export async function migrateCanonicalScoutingReview(sql:StarterSqlTransaction,a
  if(!saved.state?.character||!saved.character_id||saved.state.character.id!==saved.character_id)return fail('save_missing');
  const ids=[saved.character_id,...(saved.state.otherCharacters??[]).map(r=>r.character.id)].sort();
  if(ids.length>5||new Set(ids).size!==ids.length||ids.some(id=>!uuid(id)))return fail('roster');
+ const createdAt=new Map<string,number>();
  for(const id of ids){
-  const row=one((await sql.query<{id:string}>('select id from public.characters where account_id=$1 and id=$2 for share',[accountId,id])).rows);
+  const row=one((await sql.query<{id:string;created_at:string}>('select id,created_at::text from public.characters where account_id=$1 and id=$2 for share',[accountId,id])).rows);
   if(row.id!==id)return fail('owner');
+  createdAt.set(id,Date.parse(row.created_at));
  }
  const now=int(one((await sql.query<{ms:string}>('select floor(extract(epoch from clock_timestamp())*1000)::bigint::text as ms')).rows).ms);
  const date=new Date(now).toISOString();
- const existing=(await sql.query<AccountRow>('select xp::text,level,retained_slots,source_character_ids,credited_discovery_ids from public.account_exploration_v1 where account_id=$1 for update',[accountId])).rows;
+ const existing=(await sql.query<AccountRow>('select xp::text,level,retained_slots,source_character_ids,credited_discovery_ids,migrated_at::text from public.account_exploration_v1 where account_id=$1 for update',[accountId])).rows;
  if(existing.length>1)return fail('duplicate_account');
  const access=(await sql.query<AccessRow>('select character_id,retained_region_ids,retained_area_ids,retained_regular_encounter_ids,prerequisite_route_ids,completed_route_ids from public.character_scouting_access_v1 where account_id=$1 for update',[accountId])).rows;
  const known=new Set(access.map(x=>x.character_id));
@@ -80,11 +82,23 @@ export async function migrateCanonicalScoutingReview(sql:StarterSqlTransaction,a
  const roster=[{character:saved.state.character,skills:saved.state.skills,exploredRouteIds:saved.state.exploredRouteIds,currentRegionId:saved.state.currentRegionId,activity:saved.state.activity},...(saved.state.otherCharacters??[])];
  const missing=roster.filter(row=>!known.has(row.character.id));
  const legacyXp=roster.reduce((sum,row)=>sum+int(row.skills.find(s=>s.skillId==='exploration')?.xp??0),0);
+ // New characters can earn legacy tutorial/skill XP before their first board
+ // visit. Their server-recorded creation time proves they were not present at
+ // cutover; initialize starter access only, never migrate their XP again.
+ const migrationTime=Date.parse(a.migrated_at);
+ const postMigrationStarter=(row:typeof roster[number])=>{
+  const created=createdAt.get(row.character.id)??NaN;
+  return Number.isFinite(created)&&Number.isFinite(migrationTime)&&created>migrationTime&&
+   !a.source_character_ids.includes(row.character.id)&&row.currentRegionId==='GREENFIELDS'&&
+   !(row.exploredRouteIds??[]).length&&row.activity?.kind!=='exploration'&&
+   !(row.character.activityQueue??[]).some(x=>x.kind==='exploration');
+ };
+ const historicalMissing=missing.filter(row=>!postMigrationStarter(row));
  // A verified, already migrated account owns its canonical XP. Historical
  // per-character skill rows can retain a higher sum (including projected
  // account XP from older clients); never add it again or block snapshots.
  // Keep the reconciliation fence for genuinely unmigrated characters.
- if(missing.some(row=>row.skills.some(s=>s.skillId==='exploration'&&s.xp!==0)||(row.exploredRouteIds??[]).length)||((missing.length>0||reconcile!==undefined)&&legacyXp>int(a.xp))){
+ if(historicalMissing.some(row=>row.skills.some(s=>s.skillId==='exploration'&&s.xp!==0)||(row.exploredRouteIds??[]).length)||((historicalMissing.length>0||reconcile!==undefined)&&legacyXp>int(a.xp))){
   if(reconcile!=='hosted-drain'&&reconcile!=='disposable-review')return fail('historical_character_reconciliation_required');
   const table=reconcile==='hosted-drain'?'private.scouting_full_history_v1':'scouting_qa.full_history_v1';
   const used=one((await sql.query<{n:string}>('select ((select count(*) from public.scouting_assignments_v1 where account_id=$1)+(select count(*) from public.scouting_claims_v1 where account_id=$1)+(select count(*) from '+table+' where account_id=$1))::text as n',[accountId])).rows);
@@ -111,7 +125,7 @@ export async function migrateCanonicalScoutingReview(sql:StarterSqlTransaction,a
  for(const row of roster){
   const id=row.character.id;
   if(known.has(id))continue;
-  if(a.source_character_ids.includes(id)||row.character.level!==1||(row.exploredRouteIds??[]).length||row.skills.some(s=>s.skillId==='exploration'&&s.xp!==0)||row.activity?.kind==='exploration'||(row.character.activityQueue??[]).some(x=>x.kind==='exploration'))return fail('historical_character_reconciliation_required');
+  if(!postMigrationStarter(row)&&(a.source_character_ids.includes(id)||row.character.level!==1||(row.exploredRouteIds??[]).length||row.skills.some(s=>s.skillId==='exploration'&&s.xp!==0)||row.activity?.kind==='exploration'||(row.character.activityQueue??[]).some(x=>x.kind==='exploration')))return fail('historical_character_reconciliation_required');
   one((await sql.query("insert into public.character_scouting_access_v1(account_id,character_id,retained_region_ids,migrated_at,updated_at) values($1,$2,array['GREENFIELDS'],$3,$3) returning character_id",[accountId,id,date])).rows);
   added++;
  }

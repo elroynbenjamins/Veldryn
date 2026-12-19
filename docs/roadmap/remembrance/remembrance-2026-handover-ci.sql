@@ -14,13 +14,14 @@ select private.backfill_remembrance_2026();
 select private.backfill_remembrance_food_2026();
 \ir remembrance-2026-authority-candidate.sql
 \ir remembrance-2026-release-db-ci.sql
+\ir remembrance-2026-three-day-claims-candidate.sql
 \ir remembrance-2026-handover-candidate.sql
 begin;
 do $$declare definition text;begin
  definition:=pg_get_functiondef('private.activate_remembrance_2026_v1()'::regprocedure);
  execute replace(definition,'clock_timestamp()', '(timestamptz ''2026-12-28 23:59:59+00'')');
  definition:=pg_get_functiondef('private.close_remembrance_2026_v1()'::regprocedure);
- execute replace(definition,'clock_timestamp()', '(timestamptz ''2027-01-11 23:59:59+00'')');
+ execute replace(definition,'clock_timestamp()', '(timestamptz ''2027-01-07 23:59:59+00'')');
 end $$;
 do $$begin
  if private.activate_remembrance_2026_v1()<>'before_start' then raise exception 'early publication';end if;
@@ -69,7 +70,7 @@ end $$;
 update public.live_events set enabled=true where event_id='EVT_ANNUAL_001_2026';
 do $$declare definition text;begin
  definition:=pg_get_functiondef('private.close_remembrance_2026_v1()'::regprocedure);
- execute replace(definition,'clock_timestamp()', '(timestamptz ''2027-01-12 00:00:01+00'')');
+ execute replace(definition,'clock_timestamp()', '(timestamptz ''2027-01-08 00:00:01+00'')');
 end $$;
 do $$begin
  if not private.close_remembrance_2026_v1() then raise exception 'expected closure';end if;

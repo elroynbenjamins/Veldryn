@@ -109,6 +109,20 @@ const reached=claimActivity(levelHandoff,t+60_000);
 ok(reached.state.character!.level>=2,'Combat reaches character level using actual awarded XP');
 eq(reached.state.activity?.targetId,'MEADOW_PERCH_POOL','Character-level goal advances queue');
 rejects(()=>executeGameCommand(nearLevelCombat,{type:'queue_set_goal',args:{id:'MOSS_RAT',goal:{kind:'character_level',value:1}}},t),'Already reached character-level goal rejected');
+// Queue goals use their own clock and kill baseline for a continuing combat
+// encounter. Ordinary gathering retains the pre-existing goal timer behavior.
+const ongoing=startCombat(base(),'MOSS_RAT',t);
+const combatGoalAt=t+5000;
+const settledCombat=claimActivity(ongoing,combatGoalAt).state;
+ok(settledCombat.activity?.kind==='combat','combat fixture continues');
+const queuedCombat=executeGameCommand(settledCombat,{type:'queue_add',args:{...fish,handoffTargetId:'MOSS_RAT',handoffGoal:goal4h}},combatGoalAt).state;
+eq(queuedCombat.activity?.startedAtMs,t,'combat queue add preserves original hunt identity');
+eq(queuedCombat.activity?.queueGoalStartedAtMs,combatGoalAt,'combat queue add starts its own timer');
+eq(queuedCombat.activity?.sessionKills,settledCombat.activity?.sessionKills,'combat queue add does not reset kill ordinal');
+const reloadedCombat=normalizeSave(JSON.parse(JSON.stringify(queuedCombat)));
+eq(reloadedCombat.activity?.queueGoalStartedAtMs,combatGoalAt,'combat queue clock survives reload');
+eq(reloadedCombat.activity?.queueGoalKillsAtStart,settledCombat.activity?.sessionKills??0,'combat kill baseline survives reload');
+eq(estimateActivityQueue(reloadedCombat,combatGoalAt).currentSeconds,14400,'combat duration estimate starts at confirmation');
 const estimates=estimateActivityQueue(added.state,at);
 eq(estimates.currentSeconds,14400,'Duration estimate starts at confirmed handoff');
 eq(estimates.entrySeconds[0],60,'Queued time goal estimates exact work duration');

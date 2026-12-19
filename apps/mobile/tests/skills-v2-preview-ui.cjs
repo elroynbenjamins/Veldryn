@@ -68,6 +68,26 @@ const copyMatch=detail.match(/export const SKILLS_V2_PREVIEW_DESCRIPTIONS=([\s\S
 assert.ok(copyMatch,'Detailed design copy is required for UX validation');
 const copy=JSON.parse(copyMatch[1]);
 assert.equal(Object.keys(copy).length,9);
+
+// Retired character-stat vocabulary must not leak back into active skill,
+// variant, specialization, capstone or talent descriptions. Dodge chance is
+// an encounter-specific defensive effect, NOT a second permanent stat.
+const retired=/\b(?:haste|evasion|potency|tenacity|healing power|shield strength)\b/i;
+for(const [name,row] of Object.entries(copy)){
+ const descriptions=[...row.specializations.flatMap(s=>[s.theme,s.capstone]),...row.skills.flatMap(s=>[s.description,...s.variantEffects]),...row.passiveBranches.flatMap(b=>b.descriptions)];
+ for(const text of descriptions)assert.doesNotMatch(text,retired,name+': '+text);
+}
+const styles=content.match(/const CLASS_STYLE_V2:[\s\S]*?=\{([\s\S]*?)\n\};/);
+assert.ok(styles,'Specialization style copy must be present');
+assert.doesNotMatch(styles[1],retired);
+for(const [name,branch,node] of [['Wayfinder',1,0],['Wayfinder',2,0],['Hexweaver',2,1],['Knife Dancer',0,0],['Knife Dancer',2,0]]){
+ assert.equal(copy[name].passiveBranches[branch].descriptions[node],'+2% Speed per rank.',name+' permanent speed alias');
+}
+assert.match(copy['Knife Dancer'].skills[1].variantEffects[0],/2 percentage points of dodge chance for 4.5s/);
+assert.match(copy.Ravager.skills[2].description,/6% temporary Speed for 6s/);
+assert.match(copy.Ravager.passiveBranches[1].descriptions[0],/2% temporary Speed per rank/);
+assert.match(copy.Stonecaller.passiveBranches[1].descriptions[2],/1.6% temporary Speed per rank/);
+
 assert.equal(Object.values(copy).reduce((n,row)=>n+row.skills.reduce((m,skill)=>m+skill.variantEffects.length,0),0),162);
 assert.equal(Object.values(copy).reduce((n,row)=>n+row.passiveBranches.reduce((m,branch)=>m+branch.descriptions.length,0),0),81);
 console.log('PASS: hidden Skills 2.0 preview has nine classes, 162 variants, 81 passives, accessible UI and no live writes');
@@ -104,3 +124,6 @@ assert.match(account,/const accountDomains:Record<MoreDestination,GameplayDomain
 assert.match(account,/tint=tintOverride\?\?gameplayAccentV2\(C,accountDomains\[id\]\)/);
 assert.doesNotMatch(account,/items:\[[^\]]*'Arena'/);
 console.log('PASS: combat build tabs, local stat tree and Account semantic identity contract');
+
+// Run the actual server bridge and mounted persistence regression suite.
+require('./skills-v2-persistence.cjs');

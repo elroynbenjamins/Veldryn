@@ -215,6 +215,9 @@ export function normalizeSave(input:any):GameState{
     activity.explorationGatheringLevel=gatheringActivityKind(activity.kind)?normalizeExplorationGatheringLevel(activity.explorationGatheringLevel):undefined;
     activity.queueManaged=activity.queueManaged===true;
     activity.queueGoal=activity.queueManaged?normalizeActivityQueueGoal(activity.queueGoal):undefined;
+    const goalStart=activity.queueGoalStartedAtMs,goalKills=activity.queueGoalKillsAtStart;
+    activity.queueGoalStartedAtMs=activity.kind==='combat'&&goalStart!==undefined&&Number.isSafeInteger(goalStart)&&goalStart>=activity.startedAtMs&&goalStart<=activity.lastClaimAtMs?goalStart:undefined;
+    activity.queueGoalKillsAtStart=activity.kind==='combat'&&goalKills!==undefined&&Number.isSafeInteger(goalKills)&&goalKills>=0&&goalKills<=(activity.sessionKills??0)?goalKills:undefined;
     activity.queueGoalCompletedAtMs=activity.queueManaged&&Number.isSafeInteger(activity.queueGoalCompletedAtMs)&&activity.queueGoalCompletedAtMs<=activity.lastClaimAtMs?activity.queueGoalCompletedAtMs:undefined;
   }
   const rebasedCharacter=character?rebaseCombatCharacter(character):null;

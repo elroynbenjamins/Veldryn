@@ -94,6 +94,28 @@ assert.throws(()=>planChoiceLoadoutMutationV2(edited,extrasCtx,{action:'skills',
 assert.throws(()=>planChoiceLoadoutMutationV2(edited,extrasCtx,{action:'skills',slot:1,expectedRevision:edited.builds.revision,selected:skillOnly(full)}),/empty_slot/);
 console.log('PASS: skill-only edit preserves gear, passive allocations and auxiliary choices; invalid skills and injected equipment rejected.');
 
+const deferRequest={action:'skills',slot:0,expectedRevision:edited.builds.revision,selected:skillOnly(full)} as const;
+const deferredCtx:ChoiceLoadoutContextV2={...extrasCtx,busyReason:'combat',deferredSkillEdit:true};
+const deferred=planChoiceLoadoutMutationV2(edited,deferredCtx,deferRequest);
+assert.equal(deferred.builds.revision,edited.builds.revision+1);
+assert.deepEqual(deferred.builds.presets[0]?.selected.activeSkills,full.activeSkills);
+assert.equal(deferred.builds.selectedSlot,edited.builds.selectedSlot,'deferred save never switches the active build');
+assert.equal(deferred.builds.presets[1],edited.builds.presets[1]);
+assert.deepEqual(deferred.trees,edited.trees);
+assert.deepEqual(deferred.extras,edited.extras);
+assert.equal(treeView.projectChoiceLoadoutsV2(edited,deferredCtx).deferredSkillEdit,true);
+assert.equal(treeView.projectChoiceLoadoutsV2(edited,deferredCtx).slots[0].activationAllowed,false);
+assert.throws(()=>planChoiceLoadoutMutationV2(edited,{...extrasCtx,busyReason:'combat'},deferRequest),/busy/);
+for(const busyReason of ['dungeon','world_boss','party_event','guild_pve','equipment_transfer'] as const){
+ const locked={...deferredCtx,busyReason};
+ assert.throws(()=>planChoiceLoadoutMutationV2(edited,locked,deferRequest),/busy/);
+ assert.equal(treeView.projectChoiceLoadoutsV2(edited,locked).deferredSkillEdit,undefined);
+}
+for(const action of ['activate','delete'] as const)assert.throws(()=>planChoiceLoadoutMutationV2(edited,deferredCtx,{action,slot:0,expectedRevision:edited.builds.revision}),/busy/);
+assert.throws(()=>planChoiceLoadoutMutationV2(edited,deferredCtx,{...deferRequest,expectedRevision:0}),/stale_revision/);
+assert.throws(()=>planChoiceLoadoutMutationV2(edited,deferredCtx,{...deferRequest,selected:{...deferRequest.selected,activeSkills:[{skillId:'unknown',variantId:'unknown'}]}}),/skills_validation/);
+console.log('PASS deferred ordinary hunt saves retain active slot and other choices; stale, unsupported and encounter locks remain enforced.');
+
 const gearItems:Record<string,import('../build-contract').EquipmentInstanceV2>={
  one:{instanceId:'one',slot:'weapon',eligibleRoles:['support'],tier:'T1',requiredLevel:1},
  two:{instanceId:'two',slot:'weapon',eligibleRoles:['support'],tier:'T1',requiredLevel:1},

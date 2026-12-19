@@ -1,0 +1,82 @@
+name: Remembrance extended finalizer validation
+on:
+  pull_request:
+    paths:
+      - 'docs/roadmap/remembrance/chronicle-2026-extended-finalizer-**'
+      - 'docs/roadmap/remembrance/remembrance-2026-three-day-claims-candidate.sql'
+      - 'docs/roadmap/remembrance/remembrance-2026-handover-*.sql'
+      - 'docs/roadmap/remembrance/remembrance-2026-redemption-guard-*.sql'
+      - 'tools/remembrance-2026-preview.mjs'
+      - '.github/workflows/remembrance-extended-finalizer.yml'
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGDATABASE: postgres
+      PGUSER: postgres
+      PGPASSWORD: local-test-only
+    steps:
+      - uses: actions/checkout@v4
+      - run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+      - run: psql -X -v ON_ERROR_STOP=1 -f docs/roadmap/remembrance/chronicle-2026-extended-finalizer-disposable-ci.sql
+      - run: bash docs/roadmap/remembrance/chronicle-2026-extended-finalizer-concurrency-ci.sh
+      - name: Rehearse exact read-only Chronicle preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          before=$(psql -X -qAt -v ON_ERROR_STOP=1 -c 'select count(*) from private.remembrance_chronicle_snapshots')
+          node tools/remembrance-2026-preview.mjs | psql -X -qAt -v ON_ERROR_STOP=1 > "$RUNNER_TEMP/chronicle-preview.json"
+          jq -e '.eligible_accounts==1 and .nonempty_accounts==1 and .invalid_metrics==0 and .duplicate_metric_keys==0 and ([.metric_breakdown[] | select(.key=="dungeonCompletions" and .total==1)]|length)==1' "$RUNNER_TEMP/chronicle-preview.json"
+          test "$before" = "$(psql -X -qAt -v ON_ERROR_STOP=1 -c 'select count(*) from private.remembrance_chronicle_snapshots')"
+      - name: Validate append-only voucher guard in a separate disposable database
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -c 'create database remembrance_guard'
+          psql -X -v ON_ERROR_STOP=1 -d remembrance_guard -f docs/roadmap/remembrance/remembrance-2026-redemption-guard-disposable-ci.sql
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.3.0
+      - name: Prepare reviewed candidate migration artifact, never deploy
+        working-directory: backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase --version
+          supabase migration new --help
+          mkdir -p "$RUNNER_TEMP/remembrance-extended-migrations"
+          for name in remembrance_2026_extended_finalizer remembrance_2026_three_day_claims remembrance_2026_redemption_guard; do
+            supabase migration new "$name"
+            mapfile -t generated < <(git ls-files --others --exclude-standard -- "supabase/migrations/*_${name}.sql")
+            test "${#generated[@]}" -eq 1
+            if [[ "$name" == remembrance_2026_extended_finalizer ]]; then
+              source=../docs/roadmap/remembrance/chronicle-2026-extended-finalizer-candidate.sql
+            elif [[ "$name" == remembrance_2026_redemption_guard ]]; then
+              source=../docs/roadmap/remembrance/remembrance-2026-redemption-guard-candidate.sql
+            else
+              source=../docs/roadmap/remembrance/remembrance-2026-three-day-claims-candidate.sql
+            fi
+            cp "$source" "${generated[0]}"
+            cmp -s "$source" "${generated[0]}"
+            cp "${generated[0]}" "$RUNNER_TEMP/remembrance-extended-migrations/"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: remembrance-extended-migration-candidates
+          path: ${{ runner.temp }}/remembrance-extended-migrations/*.sql
+          if-no-files-found: error

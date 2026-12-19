@@ -24,6 +24,7 @@ import {setBaseMusic} from './src/storage/audio';
 import {backgroundMusicFor,backgroundMusicDefaultFor} from './src/core/music-context';
 import {ActiveActivity,ClassId,CombatTacticId,GameState,QueuedActivity,RewardBundle} from './src/core/types';
 import type {HuntGoalId} from './src/core/hunt-goals';
+import {captureCombatPresentation} from './src/core/combat-presentation-recovery';
 import {challengeFallenKnight,claimActivity,claimOverflowToBank,claimQuest,claimSeasonalContract,craftRecipe,createCharacter,depositAllMaterials,depositToBank,sellBankItem,depositGoldToBank,withdrawGoldFromBank,eatFood,equipFood,equipGatheringTool,newGame,previewActivityReward,salvageItem,sellItem,travelToRegion,unequipItem,upgradeStorage,withdrawFromBank} from './src/core/game';
 import {cancelEquipmentCraft,claimAllReadyEquipmentCrafts,claimForgeJob,equipmentCraftQueueModel,moveWaitingEquipmentCraft,projectedEquipmentCraftingQueue,startEquipmentCraft,startGemCombine,startGemRefinement,timedEquipmentRecipe} from './src/core/equipment-crafting-queue';
 import {verifyCraftCommandOutcome} from './src/core/craft-command-outcome';
@@ -272,7 +273,7 @@ function VeldrynApp(){
   const tabRef=useRef(tab);tabRef.current=tab;
   useEffect(()=>setNetworkMetricsRoute(tab),[tab]);
   const [settingsSection,setSettingsSection]=useState<SettingsSection|undefined>();
-  const remembrance=useRemembrance('remembrance',serverGameplayEnabled&&tab==='Events'&&online.snapshot?.state.account.liveEvent?.eventId==='EVT_ANNUAL_001_2026');
+  const remembrance=useRemembrance('remembrance',serverGameplayEnabled&&tab==='Events');
   const chronicleArchive=useRemembrance('remembrance-archive',serverGameplayEnabled&&tab==='Settings'&&(settingsSection===undefined||settingsSection==='account'));
    const [focusChatEmotes,setFocusChatEmotes]=useState(false);
   const [tabHistory,setTabHistory]=useState<ScreenHistoryEntry<Tab,NavigationContext>[]>([]);
@@ -609,7 +610,8 @@ function VeldrynApp(){
   // It waits until one collect completes the objective, so the first collect is the one that counts.
   const collectTipQuest=tutorialStep?state?.quests.find(q=>q.questId===tutorialStep.questId):undefined;
   const collectTipThreshold=tutorialStep?Math.max(1,(QUESTS.find(q=>q.id===tutorialStep.questId)?.required??1)-(collectTipQuest?.progress??0)):1;
-  const collectTipPending=!tutorialReplay&&!!state&&(tutorialStep?.id==='first_hunt_collect'||tutorialStep?.id==='first_skill_collect')&&previewActivityReward(state,now).kills<collectTipThreshold;
+  const collectTipPreview=!tutorialReplay&&state&&(tutorialStep?.id==='first_hunt_collect'||tutorialStep?.id==='first_skill_collect')?captureCombatPresentation(state.activity?.kind==='combat',()=>previewActivityReward(state,now)):undefined;
+  const collectTipPending=!!collectTipPreview&&(!collectTipPreview.ok||collectTipPreview.value.kills<collectTipThreshold);
   const rawVisibleTutorialStep=tutorialReplay?replayTutorialStep:tutorialStep?.id===tutorialDismissedId||collectTipPending?undefined:tutorialStep;
   // Only an authenticated, matching server snapshot can supply the new World tutorial.
   const scoutingProductionReady=useScoutingProductionReady({enabled:serverGameplayEnabled&&!auth.recovering,accountId:auth.session?.user.id,characterId:state?.character?.id,refreshKey:tab});
@@ -1174,7 +1176,9 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
   const optimisticEquipmentSource=serverGameplayEnabled?online.snapshot?.optimisticEquipmentSource:undefined;
   const rewardPreviewState=optimisticEquipmentSource&&optimisticEquipmentSource.state.character?.id===state?.character?.id?optimisticEquipmentSource.state:state;
   const activityPreviewMs=activityRewardPreviewClock(recoveryPreviewNow,rewardPreviewState?.activity??undefined,!!rewardPreviewState?.character?.classTraining);
-  const activityPreview=useMemo(()=>rewardPreviewState?.character?previewActivityReward(rewardPreviewState,activityPreviewMs):undefined,[rewardPreviewState,activityPreviewMs]);
+  const activityPreviewResult=useMemo(()=>rewardPreviewState?.character?captureCombatPresentation(rewardPreviewState.activity?.kind==='combat',()=>previewActivityReward(rewardPreviewState,activityPreviewMs)):undefined,[rewardPreviewState,activityPreviewMs]);
+  const combatPreviewFailure=activityPreviewResult?.ok===false?activityPreviewResult.code:undefined;
+  useEffect(()=>{if(combatPreviewFailure)console.warn('[CombatPreview] Read-only replay failed',combatPreviewFailure);},[combatPreviewFailure]);
   // Shell projections depend on the save and presentation clock, not tab, chat,
   // modal or cosmetic-preview changes. Keep the existing time-sensitive cadence.
   const shellAttentionReady=versionGateChecked&&!versionGateOwnsScreen&&ready&&(!serverGameplayEnabled||(!auth.loading&&!online.loading&&!!auth.session&&!auth.recovering&&!!online.snapshot));
@@ -1208,7 +1212,9 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
   const uiV2Shell=uiV2Theme&&process.env.EXPO_PUBLIC_UI_V2_SHELL==='1';
   const theme=uiV2Theme?resolveVeldrynUiV2():resolveTheme(displayedThemeId);
   const primaryAccents:Record<PrimaryTab,GameplayDomainV2>={Home:'quests',Character:'combat',Skills:'crafting',World:'dungeons',Inventory:'inventory',More:'social'};
-  const preview=activityPreview??previewActivityReward(state,now);
+  if(activityPreviewResult?.ok===false)return <GameThemeProvider themeId={displayedThemeId}><SafeAreaView style={[s.center,{backgroundColor:theme.bg,padding:24}]}><StatusBar style={theme.dark?'light':'dark'}/><Text accessibilityRole="header" style={{color:theme.text,fontSize:20,fontWeight:'700'}}>Combat recovery</Text><Text style={{color:theme.text,textAlign:'center'}}>Your combat preview could not be calculated. Your saved character and rewards have not been changed by this preview. Retry the connection or try to settle and stop the activity.</Text><Text selectable style={{color:theme.text}}>{activityPreviewResult.code}</Text>{(onlineActionError||online.error)?<Text style={{color:theme.text,textAlign:'center'}}>{onlineActionError||online.error}</Text>:null}<GameButton title={serverGameplayEnabled?'Refresh account':'Retry save'} disabled={serverGameplayEnabled&&online.busy} onPress={()=>serverGameplayEnabled?online.refresh():loadGame()}/>{serverGameplayEnabled&&online.pending?<GameButton title="Retry pending action" loading={online.busy} onPress={()=>perform()}/>:state.activity?.kind==='combat'?<GameButton title="Settle and stop activity" loading={serverGameplayEnabled&&online.busy} onPress={()=>changeActivity()}/>:null}<Text style={{color:theme.text,textAlign:'center'}}>If recovery fails, contact support with the error code above.</Text></SafeAreaView></GameThemeProvider>;
+  if(!activityPreviewResult)return <SafeAreaView style={[s.safe,{backgroundColor:theme.bg}]}/>;
+  const preview=activityPreviewResult.value;
   if(!shellAttention)return <SafeAreaView style={[s.safe,{backgroundColor:theme.bg}]}><StatusBar style={theme.dark?'light':'dark'}/></SafeAreaView>;
   const {companionsUnlocked,dailySuppliesUnlocked,contractsUnlocked,friendsUnlocked,socialUnlocked,guildUnlocked,companionAttention,dailySuppliesReady,forgeReadyCount,questClaims,overflowStackCount,lockedAccountDestinations}=shellAttention;
   const storyClaimCount=questClaims.story;
@@ -1424,7 +1430,7 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     updateAvailable={!!versionGate?.updateAvailable} reduceMotion={state.settings.reduceMotion}
     onUpdate={openStoreListing} onClose={closeWhatsNew}/>
   <RewardPopup reward={activeGlobalPopup==='activity-reward'?collected?.reward??null:null} activity={collected?.activity??null} classId={state.character?.classId} welcomeBack={!!collected?.welcomeBack} welcomeReport={collected?.welcomeReport} progressionMoments={collected?.progressionMoments??[]} reduceMotion={state.settings.reduceMotion} numberMode={state.settings.numberMode} onClose={()=>setCollected(null)} onInventory={()=>setTab('Inventory')} onCollections={()=>setTab('Collections')} onCompanions={()=>setTab('Companions')} onSkill={id=>{if(id==='exploration'&&openScoutingSkill())return;const skillId=id as SkillId;setSelectedSkill(skillId);setSkillsMode(id==='faith'?'faith':['mining','woodcutting','fishing','herbalism','exploration'].includes(id)?'gathering':'crafting');setTab('Skills')}}/>
-  <FirstSessionTutorialPopup step={activeGlobalPopup==='first-session'?visibleTutorialStep:undefined} state={state} waiting={state&&(visibleTutorialStep?.id==='first_hunt_collect'||visibleTutorialStep?.id==='first_skill_collect')?previewActivityReward(state,now).kills:0} onLater={()=>{if(visibleTutorialStep)setTutorialDismissedId(scoutingStoryEntry?rawVisibleTutorialStep?.id:visibleTutorialStep.id);setTutorialReplay(false)}} onOpen={(skill,recipeId)=>{
+  <FirstSessionTutorialPopup step={activeGlobalPopup==='first-session'?visibleTutorialStep:undefined} state={state} waiting={state&&(visibleTutorialStep?.id==='first_hunt_collect'||visibleTutorialStep?.id==='first_skill_collect')?preview.kills:0} onLater={()=>{if(visibleTutorialStep)setTutorialDismissedId(scoutingStoryEntry?rawVisibleTutorialStep?.id:visibleTutorialStep.id);setTutorialReplay(false)}} onOpen={(skill,recipeId)=>{
     const step=visibleTutorialStep,characterId=state.character?.id;
     if(!step||!characterId||stateRef.current?.character?.id!==characterId)return;
     setTutorialDismissedId(scoutingStoryEntry?rawVisibleTutorialStep?.id:step.id);setTutorialReplay(false);

@@ -272,6 +272,27 @@ if(gameplayLoop){
   const replayed=await gameplay('POST',claim.body);
   if(replayed.version!==claim.result.version||JSON.stringify(replayed.state.character)!==JSON.stringify(claim.result.state.character))throw new Error('Repeated collect receipt granted rewards twice.');
   loopChecks.push('hunt_settle','collect_idempotent');
+  if(process.env.ONLINE_SMOKE_QUEUE_GOAL_EDIT==='true'){
+    // Re-arm the timer on an already-settled active encounter, rather than a
+    // fresh hunt. The server must retain encounter identity and kill ordinal.
+    const active=claim.result.state.activity;
+    if(active?.kind!=='combat'||active.targetId!==huntId)throw Error('Queue-goal smoke needs a surviving active hunt');
+    const edit=await send({type:'queue_set_goal',args:{id:huntId,goal:{kind:'duration_seconds',value:14400}}});
+    const armed=edit.result.state.activity;
+    assert.equal(armed?.startedAtMs,active.startedAtMs,'Queue goal must not rebase the active encounter');
+    assert.equal(armed?.queueGoal?.value,14400,'Goal duration must be preserved');
+    assert.ok(armed.queueGoalStartedAtMs>=active.lastClaimAtMs&&armed.queueGoalStartedAtMs<=armed.lastClaimAtMs,'Independent goal clock must be on the settled timeline');
+    assert.ok((armed.sessionKills??0)>=(active.sessionKills??0),'Goal edit must not reset the settled kill ordinal');
+    assert.equal(armed.queueGoalKillsAtStart,armed.sessionKills??0,'Defeat target must start from the confirmed kill baseline');
+    assert.deepEqual(await gameplay('POST',edit.body),edit.result,'Queue goal receipt must replay exactly');
+    const readback=await gameplay('GET');
+    assert.equal(readback.version,version);
+    assert.deepEqual(readback.state.activity,armed,'Queue goal state must survive a fresh server read');
+    const afterEdit=await send({type:'claim'});
+    assert.equal(afterEdit.result.state.activity?.startedAtMs,active.startedAtMs,'Claim after queue goal edit must keep encounter identity');
+    assert.equal(afterEdit.result.state.activity?.queueGoalStartedAtMs,armed.queueGoalStartedAtMs,'Claim must preserve queue goal timer');
+    loopChecks.push('queue_goal_encounter_identity','queue_goal_readback','claim_after_queue_goal');
+  }
   const stopped=(await send({type:'stop'})).result;
   if(stopped.state.activity)throw new Error('Stop left an activity running.');
   loopChecks.push('activity_stop');

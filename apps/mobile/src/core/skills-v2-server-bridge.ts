@@ -13,6 +13,7 @@ import type {ClassV2Preview} from '../content/skills-v2-preview';
 /** Index-based selection used by the screen's presentation. */
 export type SkillsDraftV2={
  specialization:number;
+ capstoneEquipped:boolean;
  equipped:(number|null)[];
  variants:Record<number,number>;
  talentRanks:Record<string,number>;
@@ -42,14 +43,14 @@ export function skillsDraftToServerV2(
  draft:SkillsDraftV2,content:ClassV2Preview,options:LoadoutSkillOptionsV2,
 ):LoadoutSkillsV2|null{
  const spec=specOptionFor(content,options,draft.specialization);
+ if(options.specializations.some(s=>s.unlocked)&&!spec?.unlocked)return null;
  const activeSkills:{skillId:string;variantId:string}[]=[];
  for(const index of draft.equipped){
   if(index===null||index===undefined)continue;
   const option=skillOptionFor(content,options,index),authored=content.skills[index];
-  if(!option||!authored)return null;
+  if(!option?.unlocked||!authored)return null;
   const label=authored.variants[draft.variants[index]??0];
-  const variant=option.variants.find(v=>v.label===label)
-   ??option.variants.find(v=>v.id===option.defaultVariantId);
+  const variant=option.variants.find(v=>v.label===label&&v.unlocked);
   if(!variant)return null;
   activeSkills.push({skillId:option.id,variantId:variant.id});
  }
@@ -57,18 +58,18 @@ export function skillsDraftToServerV2(
  for(const [key,rank] of Object.entries(draft.talentRanks)){
   if(rank<=0)continue;
   const talent=talentOptionFor(options,key);
-  if(!talent)return null;
+  if(!talent?.unlocked||!Number.isInteger(rank)||rank>talent.maxRank)return null;
   talentRanks[talent.id]=rank;
  }
  const signaturePassiveIds:string[]=[];
  for(const key of draft.signatureIds){
   const talent=talentOptionFor(options,key);
-  if(!talent)return null;
+  if(!talent?.unlocked||!talentRanks[talent.id])return null;
   signaturePassiveIds.push(talent.id);
  }
  return {
-  specializationId:spec?.id??null,
-  capstoneId:spec?.capstoneId??null,
+  specializationId:spec?.unlocked?spec.id:null,
+  capstoneId:draft.capstoneEquipped&&spec?.unlocked&&spec.capstoneUnlocked?spec.capstoneId:null,
   activeSkills,talentRanks,signaturePassiveIds,
  };
 }
@@ -91,30 +92,37 @@ export function skillsSelectionSignatureV2(selected:LoadoutSkillsV2):string{
 /** Rebuilds the screen's selection from a saved server build. */
 export function skillsDraftFromServerV2(
  selected:LoadoutSkillsV2,content:ClassV2Preview,options:LoadoutSkillOptionsV2,
-):SkillsDraftV2{
- const specLabel=options.specializations.find(x=>x.id===selected.specializationId)?.label;
- const specialization=Math.max(0,content.specializations.findIndex(x=>x.name===specLabel));
+):SkillsDraftV2|null{
+ const serverSpec=options.specializations.find(x=>x.id===selected.specializationId);
+ const specLabel=serverSpec?.label;
+ if(selected.capstoneId!==null&&(!serverSpec?.capstoneUnlocked||serverSpec.capstoneId!==selected.capstoneId))return null;
+ const specIndex=content.specializations.findIndex(x=>x.name===specLabel);
+ if(selected.specializationId!==null&&specIndex<0)return null;
+ const specialization=Math.max(0,specIndex);
  const equipped:(number|null)[]=[];
  const variants:Record<number,number>={};
  for(const entry of selected.activeSkills){
   const option=options.skills.find(s=>s.id===entry.skillId);
-  if(!option)continue;
+  if(!option)return null;
   const index=content.skills.findIndex(s=>s.name===option.label);
-  if(index<0)continue;
+  if(index<0)return null;
   equipped.push(index);
   const variantLabel=option.variants.find(v=>v.id===entry.variantId)?.label;
   const variantIndex=content.skills[index].variants.findIndex(v=>v===variantLabel);
+  if(variantIndex<0)return null;
   if(variantIndex>0)variants[index]=variantIndex;
  }
  const talentRanks:Record<string,number>={};
  for(const [id,rank] of Object.entries(selected.talentRanks)){
   const talent=options.talents.find(t=>t.id===id);
-  if(talent&&rank>0)talentRanks[skillsNodeIdV2(talent.branch,talent.index)]=rank;
+  if(!talent||!Number.isInteger(rank)||rank<1||rank>talent.maxRank)return null;
+  talentRanks[skillsNodeIdV2(talent.branch,talent.index)]=rank;
  }
  const signatureIds:string[]=[];
  for(const id of selected.signaturePassiveIds){
   const talent=options.talents.find(t=>t.id===id);
-  if(talent)signatureIds.push(skillsNodeIdV2(talent.branch,talent.index));
+  if(!talent||!selected.talentRanks[id])return null;
+  signatureIds.push(skillsNodeIdV2(talent.branch,talent.index));
  }
- return {specialization,equipped,variants,talentRanks,signatureIds};
+ return {specialization,capstoneEquipped:selected.capstoneId!==null,equipped,variants,talentRanks,signatureIds};
 }

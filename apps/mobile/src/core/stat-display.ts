@@ -26,3 +26,12 @@ export function displayPercent(fraction:number):string{
   if(!Number.isFinite(fraction))return '0%';
   return String(Number((fraction*100).toFixed(3)))+'%';
 }
+
+/** Ability Power is one modifier applied in parallel to damage and recovery.
+ * Equal channel values are the same bonus, not two additive sources.
+ * Unequal historical/scoped values must remain visibly distinct. */
+export function displayAbilityPowerV2(stats:{abilityDamage?:number;healingPower?:number},label:(key:string)=>string=key=>key){
+ const damage=stats.abilityDamage??0,healing=stats.healingPower??0;
+ if(Math.abs(damage-healing)<1e-9)return displayPercent(damage);
+ return displayPercent(damage)+' '+label('damage')+' · '+displayPercent(healing)+' '+label('healing & shields');
+}

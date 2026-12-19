@@ -83,7 +83,7 @@ export function GuildRaidTheater({row,state,language,numberMode,stageArt,bossArt
  const bossCasting=animating&&pulse%5===4;
  // Hits are settled on the server at the end of the attempt, so the live feed narrates
  // the fight without numbers; real totals replace it once the attempt resolves.
- const [feed,setFeed]=useState<Array<{key:number;time:string;text:string;tone:'hero'|'companion'|'boss'}>>([]);
+ const [feed,setFeed]=useState<Array<{key:number;time:string;text:string;tone:'hero'|'companion'|'boss'|'done'}>>([]);
  useEffect(()=>{
   if(!animating||pulse===0)return;
   const line=pulse%5===4?{tone:'boss' as const,text:st('{boss} uses {ability}',{boss:present.bossName,ability})}
@@ -97,16 +97,16 @@ export function GuildRaidTheater({row,state,language,numberMode,stageArt,bossArt
  const recap=!pending&&row.lastAttemptDamage!=null?[
   {key:1,time:'3:00',tone:'hero' as const,text:st('{name} dealt {amount}',{name:characterName,amount:n(characterDamage??0)})},
   ...(row.lastAttemptCompanionDamage?[{key:2,time:'3:00',tone:'companion' as const,text:st('{name} dealt {amount}',{name:row.lastAttemptCompanionId?combatCompanionDef(row.lastAttemptCompanionId)?.name??companionName:companionName,amount:n(row.lastAttemptCompanionDamage)})}]:[]),
-  {key:3,time:'3:00',tone:'boss' as const,text:st('Attempt resolved')},
+  {key:3,time:'3:00',tone:'done' as const,text:st('Attempt resolved')},
  ]:[];
  const lines=pending?feed:recap;
- const toneColor={hero:C.text,companion:C.info,boss:C.bad};
+ const toneColor={hero:C.text,companion:C.info,boss:C.bad,done:accent};
  const hpLeft=Math.max(0,Math.min(100,100-view.percent));
  return <CombatTheaterModal visible onClose={onClose} eyebrow={st(row.kind==='event'?'EVENT BOSS':'WEEKLY BOSS')} title={present.bossName} compactHeader closeLabel={st('Minimize battle')} tone={row.kind==='event'?'event':'guild'} reduceMotion={reduceMotion||!foreground}
   footer={<View style={s.footerRow}>
    <View style={[s.timer,{backgroundColor:C.panel2}]} accessible accessibilityLabel={pending?(remaining>0?st('Raid in progress · {time}',{time:countDown}):st('Resolving attempt…')):st('Battle recap')}>
     {pending?<ActivityIndicator color={accent} size="small"/>:null}
-    <Text style={[s.timerText,{color:C.text}]}>{pending?(remaining>0?countDown:st('Resolving attempt…')):st('Battle recap')}</Text>
+    <Text style={[s.timerText,{color:C.text}]}>{pending?(remaining>0?countDown:st('Resolving attempt…')):st('Attempt resolved')}</Text>
    </View>
    <View style={s.flex}><Text style={[s.meta,{color:C.muted,textAlign:'right'}]}>{st('This attempt')}</Text><Text style={[s.attemptTotal,{color:accent}]} numberOfLines={1}>{pending?'—':row.lastAttemptDamage!=null?`${n(row.lastAttemptDamage)}`:'—'}</Text></View>
   </View>}>

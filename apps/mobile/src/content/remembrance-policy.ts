@@ -13,7 +13,7 @@ export const REMEMBRANCE_2026:RemembranceSeason={
   startsAtMs:Date.UTC(2026,11,29),
   revealAtMs:Date.UTC(2026,11,31),
   endsAtMs:Date.UTC(2027,0,5),
-  claimsEndAtMs:Date.UTC(2027,0,12),
+  claimsEndAtMs:Date.UTC(2027,0,8),
   sourceEventIds:['EVT_ANNUAL_010_2026','EVT_ANNUAL_012_2026'],
   includeActiveDays:false,
 };

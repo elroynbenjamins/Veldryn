@@ -52,6 +52,7 @@ export const MUSIC_TRACK_ASSETS={
   dungeon_B:{source:require('../../assets/audio/music/dungeon_B.mp3') as AudioSource},
   frostfall_dungeon:{source:require('../../assets/audio/music/frostfall_dungeon.mp3') as AudioSource},
   frostmarch:{source:require('../../assets/audio/music/frostmarch.mp3') as AudioSource},
+  remembrance:{source:require('../../assets/audio/music/remembrance.mp3') as AudioSource},
   sunscar:{source:require('../../assets/audio/music/sunscar.mp3') as AudioSource},
   world_boss:{source:require('../../assets/audio/music/world_boss.mp3') as AudioSource},
   world_boss_A:{source:require('../../assets/audio/music/world_boss_A.mp3') as AudioSource},

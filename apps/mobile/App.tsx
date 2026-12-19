@@ -273,7 +273,7 @@ function VeldrynApp(){
   const tabRef=useRef(tab);tabRef.current=tab;
   useEffect(()=>setNetworkMetricsRoute(tab),[tab]);
   const [settingsSection,setSettingsSection]=useState<SettingsSection|undefined>();
-  const remembrance=useRemembrance('remembrance',serverGameplayEnabled&&tab==='Events'&&online.snapshot?.state.account.liveEvent?.eventId==='EVT_ANNUAL_001_2026');
+  const remembrance=useRemembrance('remembrance',serverGameplayEnabled&&tab==='Events');
   const chronicleArchive=useRemembrance('remembrance-archive',serverGameplayEnabled&&tab==='Settings'&&(settingsSection===undefined||settingsSection==='account'));
    const [focusChatEmotes,setFocusChatEmotes]=useState(false);
   const [tabHistory,setTabHistory]=useState<ScreenHistoryEntry<Tab,NavigationContext>[]>([]);

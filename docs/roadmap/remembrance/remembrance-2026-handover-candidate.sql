@@ -38,7 +38,7 @@ begin
  if exists(select 1 from private.remembrance_release_attestations_2026 where event_id='EVT_ANNUAL_001_2026') then return 'already_published';end if;
  if not exists(select 1 from public.live_events where event_id='EVT_ANNUAL_001_2026' and not enabled
   and starts_at=timestamptz '2026-12-29 00:00+00' and ends_at=timestamptz '2027-01-05 00:00+00'
-  and grace_ends_at=timestamptz '2027-01-12 00:00+00'
+  and grace_ends_at=timestamptz '2027-01-08 00:00+00'
   and modules=array['overview','shop']::text[] and config->'remembranceMode'='true'::jsonb
   and not(config ?| array['eventBoss','eventQuestline','eventExpeditionId','prestigeCurrencyId','prestigeCurrencyName']))
  or public.online_event_expedition_series_server_v1('EVENT_TURNING_CHRONICLE_VAULT') is not null then return 'runtime_mismatch';end if;
@@ -58,10 +58,10 @@ create function private.close_remembrance_2026_v1()
 returns boolean language plpgsql security definer set search_path='' as $$
 declare at_time timestamptz:=clock_timestamp();changed integer;
 begin
- if at_time<timestamptz '2027-01-12 00:00+00' then return false;end if;
+ if at_time<timestamptz '2027-01-08 00:00+00' then return false;end if;
  update public.live_events set enabled=false,updated_at=at_time
  where event_id='EVT_ANNUAL_001_2026' and enabled
- and grace_ends_at=timestamptz '2027-01-12 00:00+00'
+ and grace_ends_at=timestamptz '2027-01-08 00:00+00'
  and exists(select 1 from private.remembrance_release_attestations_2026 where event_id='EVT_ANNUAL_001_2026');
  get diagnostics changed=row_count;
  return changed=1;

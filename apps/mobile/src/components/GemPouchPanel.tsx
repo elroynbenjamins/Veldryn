@@ -40,7 +40,7 @@ export function GemPouchPanel({state,busy=false,standalone=false,onUpgrade,onAct
   const expanded=standalone||drawerOpen;
   const columns=gridWidth>=600?8:gridWidth>=440?6:gridWidth>=345?5:4;
   const slotWidth=Math.max(54,Math.floor((gridWidth-(columns-1)*5)/columns));
-  const [pendingSell,setPendingSell]=useState<{itemId:string;quantity:number}|null>(null),[pendingDismantle,setPendingDismantle]=useState<{itemId:string;quantity:number}|null>(null);
+  const [pendingSell,setPendingSell]=useState<{itemId:string;quantity:number}|null>(null),[pendingDismantle,setPendingDismantle]=useState<string|null>(null);
   const [pendingCombine,setPendingCombine]=useState<{familyId:string;grade:1|2|3|4;quantity:number}|null>(null);
   const [sellQty,setSellQty]=useState(1),[dismantleQty,setDismantleQty]=useState(1),[mergeQty,setMergeQty]=useState(1),[refineQty,setRefineQty]=useState(1);
   const resetQty=useCallback(()=>{setSellQty(1);setDismantleQty(1);setMergeQty(1);setRefineQty(1);},[]);
@@ -160,12 +160,12 @@ export function GemPouchPanel({state,busy=false,standalone=false,onUpgrade,onAct
             {family.resonance3?<Text style={s.meta}>{'3/3 · '+family.resonance3}</Text>:null}
           </View>:null}
           {selectedRaw?<Text style={s.meta}>{p('Unrefined — refine before socketing.')}</Text>:null}
-          {protectedGem?<Text style={[s.meta,{color:C.warning}]}>{p('★ Protected — unfavorite and unlock first.')}</Text>:null}
+          {protectedGem?<Text style={[s.meta,{color:C.warning}]}>{p('★ Protected: remove Favorite and Lock before selling or dismantling.')}</Text>:null}
         </View>
         <Text style={s.actionTitle}>{p('ACTIONS')}</Text>
         {selectedRaw&&refinement?<View style={s.refinement}>
           <Text style={s.itemName}>{p('Refine · G{grade}',{grade:selectedRaw.grade})}</Text>
-          <View style={s.costRow}><GoldIcon size={14}/><Text style={s.meta}>{refinement.recipe.gold.toLocaleString(language)} · {refinement.recipe.inputs.map(input=>input.quantity+'× '+localizedItemName(language,input.itemId)).join(', ')}</Text></View>
+          <View style={s.costRow}><GoldIcon size={14}/><Text style={s.meta}>{p('Requires Lv {level} · {gold} Gold · {materials}',{level:refinement.recipe.level,gold:refinement.recipe.gold.toLocaleString(language),materials:refinement.recipe.inputs.map(input=>input.quantity+'× '+localizedItemName(language,input.itemId)).join(', ')})}</Text></View>
           {refinement.ready&&refinement.raw>1?<><QuantityStepper value={refineQty} max={refinement.raw} onChange={setRefineQty} disabled={!onAction||busy}/>
           {refineQty>1?<View style={s.costRow}><GoldIcon size={14}/><Text style={s.meta}>{(refinement.recipe.gold*refineQty).toLocaleString(language)} · {refinement.recipe.inputs.map(input=>(input.quantity*refineQty)+'× '+localizedItemName(language,input.itemId)).join(', ')}</Text></View>:null}</>:null}
           <GameButton compact title={p(refinement.ready?(refineQty>1?'Refine ×{count}':'Refine'):'Refinement unavailable',{count:refineQty})} disabled={!onAction||busy||!refinement.ready} onPress={()=>{const qty=refineQty;setSelected(null);resetQty();return onAction?.({type:'gem_refine',args:{familyId:selectedRaw.familyId,grade:selectedRaw.grade,quantity:qty}})}}/>
@@ -190,7 +190,7 @@ export function GemPouchPanel({state,busy=false,standalone=false,onUpgrade,onAct
         {selectedMeta?<View style={s.refinement}>
           <Text style={s.itemName}>{p('Dismantle')}</Text>
           {selectedStack.quantity>1?<QuantityStepper value={dismantleQty} max={selectedStack.quantity} onChange={setDismantleQty} disabled={!onAction||busy||protectedGem}/>:null}
-          <GameButton compact tone="secondary" title={dismantleQty>1?p('Dismantle ×{count}',{count:dismantleQty}):p('Dismantle')} disabled={!onAction||busy||protectedGem} onPress={()=>{const qty=dismantleQty;const id=selectedStack.itemId;setSelected(null);resetQty();setPendingDismantle({itemId:id,quantity:qty})}}/>
+          <GameButton compact tone="secondary" title={dismantleQty>1?p('Dismantle ×{count}',{count:dismantleQty}):p('Dismantle')} disabled={!onAction||busy||protectedGem} onPress={()=>{setSelected(null);setPendingDismantle(selectedStack.itemId)}}/>
         </View>:null}
       </ScrollView>:null}
     </GameModalSurface>
@@ -237,7 +237,7 @@ export function GemPouchPanel({state,busy=false,standalone=false,onUpgrade,onAct
       confirmDisabled={!gemBulkValid||busy||!onAction}
       onConfirm={()=>{const pending=gemBulkPending;setGemBulkPending(null);if(!pending||!gemBulkValid)return;setGemSelectedIds([]);setGemSelectMode(false);void onAction?.({type:pending.kind==='sell'?'gem_pouch_bulk_sell':'gem_pouch_bulk_dismantle',args:{ids:pending.ids}})}}
       onCancel={()=>setGemBulkPending(null)}/>
-    <ConfirmModal visible={!!pendingDismantle} title={p(pendingDismantle&&pendingDismantle.quantity>1?'Dismantle {count} gems?':'Dismantle this gem?',{count:pendingDismantle?.quantity??1})} message={pendingDismantle?p(pendingDismantle.quantity>1?'Convert {count}× {name} into Gem Dust? This cannot be undone.':'Convert 1× {name} into Gem Dust? This cannot be undone.',{count:pendingDismantle.quantity,name:localizedItemName(language,pendingDismantle.itemId)}):''} confirmLabel={p(pendingDismantle&&pendingDismantle.quantity>1?'Dismantle {count}':'Dismantle',{count:pendingDismantle?.quantity??1})} danger reduceMotion={state.settings.reduceMotion} onConfirm={()=>{const pending=pendingDismantle;setPendingDismantle(null);if(pending)void onAction?.({type:'gem_dismantle',args:{gemId:pending.itemId,quantity:pending.quantity}})}} onCancel={()=>setPendingDismantle(null)}/>
+    <ConfirmModal visible={!!pendingDismantle} title={dismantleQty>1?p('Dismantle {count} gems?',{count:dismantleQty}):p('Dismantle this gem?')} message={pendingDismantle?(dismantleQty>1?p('Convert {count}× {name} into Gem Dust? This cannot be undone.',{count:dismantleQty,name:localizedItemName(language,pendingDismantle)}):p('Convert 1× {name} into Gem Dust? This cannot be undone.',{name:localizedItemName(language,pendingDismantle)})):''} confirmLabel={dismantleQty>1?p('Dismantle {count}',{count:dismantleQty}):p('Dismantle')} danger reduceMotion={state.settings.reduceMotion} onConfirm={()=>{const id=pendingDismantle;const qty=dismantleQty;setPendingDismantle(null);setDismantleQty(1);if(id)void onAction?.({type:'gem_dismantle',args:{gemId:id,quantity:qty}})}} onCancel={()=>{setPendingDismantle(null);setDismantleQty(1)}}/>
   </View>;
 }
 function styles(C:ThemeColors){return StyleSheet.create({

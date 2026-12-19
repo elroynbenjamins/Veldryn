@@ -68424,8 +68424,8 @@ var fields = {
   socket: ["id", "gemId"],
   replace_socket: ["id", "gemId"],
   unsocket: ["id", "index"],
-  gem_combine: ["familyId", "grade"],
-  gem_refine: ["familyId", "grade"],
+  gem_combine: ["familyId", "grade", "quantity"],
+  gem_refine: ["familyId", "grade", "quantity"],
   gem_research: ["familyId"],
   gem_dismantle: ["gemId", "quantity"],
   resonance_cache_claim: ["familyId"],
@@ -69211,17 +69211,21 @@ function executeGameCommand(previous, value, now, options = {}) {
       state = unsocketGem(state, text2(a, "id"), integer(a, "index", 0, 1));
       break;
     case "gem_combine": {
-      const familyId = text2(a, "familyId", 80), grade = integer(a, "grade", 1, 4);
-      const result = startGemCombine(state, gemCombineRecipeIdV1(familyId, grade), now);
-      state = result.state;
-      message = result.waiting ? "Gem combination added to forge backlog" : "Gem combination started";
+      const familyId = text2(a, "familyId", 80), grade = integer(a, "grade", 1, 4), qty4 = a.quantity ? integer(a, "quantity", 1, 99) : 1;
+      for (let i = 0; i < qty4; i++) {
+        const result = startGemCombine(state, gemCombineRecipeIdV1(familyId, grade), now);
+        state = result.state;
+      }
+      message = qty4 > 1 ? `${qty4} gem combinations queued` : "Gem combination started";
       break;
     }
     case "gem_refine": {
-      const familyId = text2(a, "familyId", 80), grade = integer(a, "grade", 1, 5);
-      const result = startGemRefinement(state, gemRefineRecipeIdV1(familyId, grade), now);
-      state = result.state;
-      message = result.waiting ? "Gem refinement added to forge backlog" : "Gem refinement started";
+      const familyId = text2(a, "familyId", 80), grade = integer(a, "grade", 1, 5), qty4 = a.quantity ? integer(a, "quantity", 1, 99) : 1;
+      for (let i = 0; i < qty4; i++) {
+        const result = startGemRefinement(state, gemRefineRecipeIdV1(familyId, grade), now);
+        state = result.state;
+      }
+      message = qty4 > 1 ? `${qty4} gem refinements queued` : "Gem refinement started";
       break;
     }
     case "gem_research": {

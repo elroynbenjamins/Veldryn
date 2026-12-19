@@ -6,7 +6,7 @@ import {itemVendorSellGold} from './equipment-vendor-value';
 import {ensurePersonalSeasonalState,updatePersonalSeasonalState} from './personal-seasonal-state';
 import {creditMonthlyQuestMilestone} from './monthly-quest-milestones';
 import {hasFrozenLegacySeasonalGrant} from './legacy-seasonal-claim';
-import {projectConfirmedTreeEffectsV2,treeRetaliationDamageV2,type TreeRetaliationEntryV2,treeHuntOutputMultiplierV2,treeResistanceMultiplierV2,treeSpeedDeltaV2,freezeSoloHuntTreeV2,soloHuntTreeEffectsV2,confirmedTreeDisplayEffectsV2,confirmedTreeKeystoneEffectsV2,sameTreeKeystoneEffectsV2,type ConfirmedTreeEffectsV2,type SoloHuntTreeContextV2} from './stat-tree-stat-projection-v2';
+import {projectConfirmedTreeEffectsV2,treeRetaliationDamageV2,type TreeRetaliationEntryV2,treeHuntOutputMultiplierV2,treeResistanceMultiplierV2,treeSpeedDeltaV2,freezeSoloHuntTreeV2,soloHuntTreeEffectsV2,confirmedTreeDisplayEffectsV2,confirmedTreeKeystoneEffectsV2,sameTreeKeystoneEffectsV2,confirmedTreeTalentAllocationV2,sameTalentAllocationV2,type ConfirmedTreeEffectsV2,type SoloHuntTreeContextV2} from './stat-tree-stat-projection-v2';
 import {assertCompactRuntimeSupportV2,projectCompactRuntimeSupportV2,assertCompactSkillsV2,compactSupportCooldownsV2,compactDirectSelfHealV2,compactLifestealRecoveryV2,resolveCompactSupportV2,compactTimedSupportStateV2,compactAdvanceSupportV2,compactScheduleSupportCastV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactGuardSupportTimelineV2,compactIronDefensiveHuntV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactResetResourceV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
 import {classScaledOffense,classScaledPower,classWeightedGearStats} from './class-stat-identity';
 import {combatTimeline} from './combat-timing';
@@ -274,7 +274,18 @@ function applyPendingSoloHuntTreeV2(state:GameState):GameState{
  if(p.accountId!==state.account.longTermAccountScopeId||p.characterId!==c.id||!Number.isSafeInteger(p.buildRevision)||p.buildRevision<1||p.buildRevision<(a.soloHuntTreeV2?.buildRevision??0)||
   p.buildRevision===(a.soloHuntTreeV2?.buildRevision??0)&&(!sameTreeEffectsV2(a.soloHuntTreeV2?.effects,p.effects)||sameTreeKeystoneEffectsV2(p,a.soloHuntTreeV2)))throw Error('invalid_pending_solo_tree_scope');
  projectConfirmedTreeEffectsV2(p.effects);
- const next:GameState={...state,activity:{...a,soloHuntTreeV2:{...a.soloHuntTreeV2,...p,...(p.effectFamilies!==undefined?{effectFamilies:confirmedTreeKeystoneEffectsV2(p)}:{})},pendingSoloHuntTreeV2:undefined}};
+ // 2.0.6 talents: this is the only place a frozen hunt may gain or change its
+ // allocation, and it runs only at a completed-enemy boundary. A hunt frozen
+ // before the gate carries none, so a same-revision read may backfill one.
+ // A *different* allocation already present at that same revision is a
+ // conflict between two reads of one build, so fail closed rather than pick.
+ const frozenAllocation=a.soloHuntTreeV2?.talentAllocation,pendingAllocation=p.talentAllocation;
+ if(p.buildRevision===(a.soloHuntTreeV2?.buildRevision??0)&&frozenAllocation&&!sameTalentAllocationV2(frozenAllocation,pendingAllocation))throw Error('invalid_pending_solo_tree_scope');
+ const allocation=pendingAllocation??(p.buildRevision===(a.soloHuntTreeV2?.buildRevision??0)?frozenAllocation:undefined);
+ // Cooldowns, charges and a consumed survival belong to the allocation that
+ // earned them. A new revision or a changed selection starts clean.
+ const keepCheckpoint=sameTalentAllocationV2(frozenAllocation,allocation)&&p.buildRevision===(a.soloHuntTreeV2?.buildRevision??0);
+ const next:GameState={...state,activity:{...a,soloHuntTreeV2:{...a.soloHuntTreeV2,...p,...(p.effectFamilies!==undefined?{effectFamilies:confirmedTreeKeystoneEffectsV2(p)}:{}),...(allocation?{talentAllocation:allocation}:{talentAllocation:undefined})},pendingSoloHuntTreeV2:undefined,...(keepCheckpoint?{}:{soloTalentCheckpointV2:undefined})}};
  return {...next,character:{...c,currentHp:Math.max(1,Math.min(c.currentHp,soloHuntEffectiveStats(next).hp))}};
 }
 function sameTreeEffectsV2(a:ConfirmedTreeEffectsV2|undefined,b:ConfirmedTreeEffectsV2){
@@ -288,19 +299,22 @@ function observeSoloHuntTreeV2(state:GameState,nowMs:number,context?:SoloHuntTre
  const p=context.projection,effects=confirmedTreeDisplayEffectsV2(p,{accountId:state.account.longTermAccountScopeId,characterId:c.id,gameRevision:p.gameRevision});
  if(!effects)throw Error('invalid_pending_solo_tree_scope');
  if(p.buildRevision<Math.max(a.soloHuntTreeV2?.buildRevision??0,a.pendingSoloHuntTreeV2?.buildRevision??0))return state;
- const effectFamilies=confirmedTreeKeystoneEffectsV2(p);
- if(sameTreeEffectsV2(a.soloHuntTreeV2?.effects,effects)&&sameTreeKeystoneEffectsV2(a.soloHuntTreeV2,p)){
+ const effectFamilies=confirmedTreeKeystoneEffectsV2(p),talentAllocation=confirmedTreeTalentAllocationV2(p);
+ if(sameTreeEffectsV2(a.soloHuntTreeV2?.effects,effects)&&sameTreeKeystoneEffectsV2(a.soloHuntTreeV2,p)&&
+  // An otherwise identical read that newly carries a talent allocation is a
+  // backfill, not a no-op, so it must not short-circuit here.
+  (p.buildRevision!==(a.soloHuntTreeV2?.buildRevision??0)||sameTalentAllocationV2(a.soloHuntTreeV2?.talentAllocation,talentAllocation))){
   const current=a.soloHuntTreeV2;
   if(!a.pendingSoloHuntTreeV2&&(!current||current.buildRevision===p.buildRevision))return state;
   // A newer revision can cancel the pending change by restoring the currently
   // applied effects. Acknowledge it so a stale read cannot requeue old stats.
-  return {...state,activity:{...a,soloHuntTreeV2:{...current,accountId:p.accountId,characterId:p.characterId,buildRevision:p.buildRevision,effects,effectFamilies},pendingSoloHuntTreeV2:undefined}};
+  return {...state,activity:{...a,soloHuntTreeV2:{...current,accountId:p.accountId,characterId:p.characterId,buildRevision:p.buildRevision,effects,effectFamilies,...(talentAllocation?{talentAllocation}:{})},pendingSoloHuntTreeV2:undefined}};
  }
  // A historical same-revision read may repair stale Keystone families, but
  // never a different static allocation at that same revision.
  if(p.buildRevision===(a.soloHuntTreeV2?.buildRevision??0)&&!sameTreeEffectsV2(a.soloHuntTreeV2?.effects,effects))return state;
- if(a.pendingSoloHuntTreeV2?.buildRevision===p.buildRevision&&sameTreeEffectsV2(a.pendingSoloHuntTreeV2.effects,effects)&&a.pendingSoloHuntTreeV2.effectFamilies!==undefined&&sameTreeKeystoneEffectsV2(a.pendingSoloHuntTreeV2,p))return state;
- const next:GameState={...state,activity:{...a,pendingSoloHuntTreeV2:{accountId:p.accountId,characterId:p.characterId,buildRevision:p.buildRevision,effects,effectFamilies}}};
+ if(a.pendingSoloHuntTreeV2?.buildRevision===p.buildRevision&&sameTreeEffectsV2(a.pendingSoloHuntTreeV2.effects,effects)&&a.pendingSoloHuntTreeV2.effectFamilies!==undefined&&sameTreeKeystoneEffectsV2(a.pendingSoloHuntTreeV2,p)&&sameTalentAllocationV2(a.pendingSoloHuntTreeV2.talentAllocation,talentAllocation))return state;
+ const next:GameState={...state,activity:{...a,pendingSoloHuntTreeV2:{accountId:p.accountId,characterId:p.characterId,buildRevision:p.buildRevision,effects,effectFamilies,...(talentAllocation?{talentAllocation}:{})}}};
  if((a.progressFraction??0)!==0)return next;
  const applied=applyPendingSoloHuntTreeV2(next);
  if(sameTreeKeystoneEffectsV2(a.soloHuntTreeV2,applied.activity?.soloHuntTreeV2))return applied;
@@ -1419,6 +1433,27 @@ function projectOrdinaryCombatReplayStateV2(source:GameState,current:ReturnType<
 }
 type CompactSettlementReviewHooksV2={observe:CompactHuntSettlementObserverV2;beforeIncoming:CompactHuntIncomingReviewV2;recovery?:CompactHuntRecoveryReviewV2;outgoing?:CompactHuntOutgoingReviewV2};
 
+/** 2.0.6 ordinary-hunt talent runtime, supplied by the server adapter.
+ *
+ * This module never builds one. The talent catalogue, allocation authority and
+ * runtime are server-only, so a client build of game.ts simply settles hunts
+ * with no talents at all and cannot be made to grant them.
+ *
+ * Idle-rule settlement previews the same interval at many candidate clocks
+ * (including a binary search), so one mutable runtime shared across previews
+ * would carry a discarded preview's cooldowns, charges and consumed survival
+ * into the next. That is why callers pass a factory rather than a runtime:
+ * every preview starts again from the persisted checkpoint, and only the
+ * settlement clock actually committed writes its checkpoint back. */
+export type SoloTalentRuntimeV2=CompactSettlementReviewHooksV2&{
+ /** Talent state as of this settlement clock. `nextEncounter` is the session
+  * kill count the committing activity will carry, which the runtime cannot
+  * infer: a settlement that ends exactly on a kill observes nothing for the
+  * enemy that count already points at. */
+ checkpointAt(atMs:number,nextEncounter:number):import('./stat-tree-stat-projection-v2').SoloTalentCheckpointV2;
+};
+export type SoloTalentRuntimeFactoryV2=(state:GameState)=>SoloTalentRuntimeV2|undefined;
+
 /** Bounded private observation of an already-authoritative frozen ordinary
  * hunt. No gameplay caller uses it; no observations are persisted or sent
  * through a public response. No output is a reward receipt. */
@@ -1535,7 +1570,7 @@ function activeGuardHuntHitProjectionV2(state:GameState,nowMs:number,previous?:A
 
 /** Nonpersisted gathering rate review; ordinary callers omit it. */
 export type GatheringRateReview=(state:GameState)=>{rateMultiplier:number;xpMultiplier:number;rareChanceMultiplier:number;toolEffects?:{timeMultiplier:number;skillXpMultiplier:number;rarityChanceMultiplier:number}};
-function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number,rateReview?:GatheringRateReview):RewardBundle{
+function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number,rateReview?:GatheringRateReview,talents?:SoloTalentRuntimeFactoryV2):RewardBundle{
   if(!state.activity||!state.character)return {xp:0,gold:0,items:[],kills:0,elapsedSeconds:0};
   const elapsed=Math.min(offlineCapSeconds(state),Math.max(0,Math.floor((effectiveNowMs-state.activity.lastClaimAtMs)/1000)));
   const multipliers=characterPermanentMultipliers(state);
@@ -1613,8 +1648,16 @@ function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number,
   }
   const m=MONSTERS.find(x=>x.id===state.activity!.targetId);if(!m)throw new Error('Unknown monster');
   if(m.boss)return {xp:0,gold:0,items:[],kills:0,elapsedSeconds:elapsed};
-  const combatElapsed=Math.min(offlineCapSeconds(state),Math.max(0,(effectiveNowMs-state.activity.lastClaimAtMs)/1000)),sim=simulateCombat(state,m.id,combatElapsed,effectiveNowMs);
-  return combatRewardFromSimulationV2(state,m,sim,elapsed);
+  const combatElapsed=Math.min(offlineCapSeconds(state),Math.max(0,(effectiveNowMs-state.activity.lastClaimAtMs)/1000));
+  // A fresh runtime per preview: see SoloTalentRuntimeFactoryV2. The factory
+  // returns undefined whenever the hunt is out of talent scope, which is the
+  // ordinary case, and then this is the unchanged settlement.
+  const talentRuntime=talents?.(state);
+  const sim=talentRuntime
+    ?simulateCombat(state,m.id,combatElapsed,effectiveNowMs,talentRuntime.observe,talentRuntime.beforeIncoming,talentRuntime.recovery,0,talentRuntime.outgoing)
+    :simulateCombat(state,m.id,combatElapsed,effectiveNowMs);
+  const reward=combatRewardFromSimulationV2(state,m,sim,elapsed);
+  return talentRuntime?{...reward,nextSoloTalentCheckpointV2:talentRuntime.checkpointAt(effectiveNowMs,(state.activity.sessionKills??0)+sim.kills)}:reward;
 }
 function combatRewardFromSimulationV2(state:GameState,m:typeof MONSTERS[number],sim:ReturnType<typeof simulateCombat>,elapsed:number):RewardBundle{
   if(!state.character||state.activity?.kind!=='combat'||state.activity.targetId!==m.id)throw Error('invalid_combat_reward_scope');
@@ -1652,8 +1695,8 @@ function combatRewardFromSimulationV2(state:GameState,m:typeof MONSTERS[number],
   const reward:RewardBundle={supplyXpBase,nextRewardRemainders:{...(state.rewardRemainders??{}),[explorationRemainderKey]:explorationRemainder,[xpFractionKey]:nextXpFraction,[goldFractionKey]:nextGoldFraction},combatEffort:{startsAtMs:state.activity.lastClaimAtMs,endsAtMs:state.activity.lastClaimAtMs+sim.qualifyingActivitySeconds*1000},classSkillXp:classGain.awards,nextCombatClassSkillRemainders:classGain.character.classSkillRemainders,explorationXp,xp:earnedBaseXp+momentumXp+champion.xp,gold:earnedBaseGold+momentumGold+champion.gold,items:rewardItems,kills:sim.kills,elapsedSeconds:elapsed,qualifyingActivitySeconds:sim.qualifyingActivitySeconds,preparationEncounters:sim.preparationEncounters,foodConsumed:sim.foodConsumed,foodConsumedById:sim.foodConsumedById,endHp:sim.endHp,nextCombatEnemyHp:sim.enemyHp,nextNativeSustenanceCheckpointV2:sim.nativeSustenanceCheckpoint,nextNativeSoloSupportCheckpointV2:sim.nativeSupportCheckpoint,...(sim.nativeDefenseCheckpoint?{nextNativeSoloDefenseCheckpointV2:sim.nativeDefenseCheckpoint}:{}),...(sim.retaliationHistory!==undefined?{nextSoloHuntRetaliationV2:sim.retaliationHistory}:{}),...(sim.supportReady?{nextCompactSupportCooldownsV2:sim.supportReady}:{}),...(sim.timedSupport?{nextCompactTimedSupportV2:sim.timedSupport}:{}),stoppedReason:sim.stoppedReason,nextProgressFraction:sim.nextProgressFraction,...(sim.championKills>0?{championEncounters:{count:sim.championKills,bonusXp:champion.xp,bonusGold:champion.gold}}:{})};
   return {...reward,masteryMaterialRemainders:materialRemainders,...timedEventRewards(state,'combat',sim.completed.map(row=>row.atMs),m.level)};
 }
-function previewStandardActivityRewardWithSupplies(state:GameState,effectiveNowMs:number,rateReview?:GatheringRateReview){
-  const base=previewStandardActivityRewardRaw(state,effectiveNowMs,rateReview),mode=dailySupplyActivityMode(state.activity);
+function previewStandardActivityRewardWithSupplies(state:GameState,effectiveNowMs:number,rateReview?:GatheringRateReview,talents?:SoloTalentRuntimeFactoryV2){
+  const base=previewStandardActivityRewardRaw(state,effectiveNowMs,rateReview,talents),mode=dailySupplyActivityMode(state.activity);
   return mode?previewDailySupplyTimedReward(state,base,mode):{reward:base,consumedSeconds:0,nextRemainders:{}};
 }
 
@@ -1703,8 +1746,10 @@ function projectedIdleContext(state:GameState,reward:RewardBundle,settleAtMs:num
     elapsedSeconds:Math.max(0,Math.floor((settleAtMs-(activity.queueGoalStartedAtMs??activity.startedAtMs))/1000)),projectedRewardFits:afterOverflow<=beforeOverflow
   };
 }
-function idleRuleSettlementWindow(state:GameState,nowMs:number,rateReview?:GatheringRateReview,previewOverride?:(time:number)=>ReturnType<typeof previewStandardActivityRewardWithSupplies>){
-  const preview=previewOverride??((time:number)=>previewStandardActivityRewardWithSupplies(state,time,rateReview));
+function idleRuleSettlementWindow(state:GameState,nowMs:number,rateReview?:GatheringRateReview,previewOverride?:(time:number)=>ReturnType<typeof previewStandardActivityRewardWithSupplies>,talents?:SoloTalentRuntimeFactoryV2){
+  // Every candidate clock below gets its own runtime through the factory, so
+  // the discarded halves of the binary search leave no talent state behind.
+  const preview=previewOverride??((time:number)=>previewStandardActivityRewardWithSupplies(state,time,rateReview,talents));
   const rule=activeIdleRuleForState(state),activity=state.activity;
   if(!activity||!state.character)return {supply:preview(nowMs),settleAtMs:nowMs,shouldStop:false as const,safety:false,combatRecovery:false};
   const node=[...GATHERING,...HERB_NODES].find(row=>row.id===activity.targetId),queueGoal=activity.queueGoal;
@@ -1889,12 +1934,12 @@ export function recoverOrphanedFaithPractice(state:GameState,nowMs:number):GameS
  return {...cancelled.state,...routeRewards(cancelled.state,[{itemId:HOLY_WATER_ID,quantity:cancelled.refund}],nowMs)};
 }
 
-export function claimActivity(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview,rateReview?:GatheringRateReview,soloTree?:SoloHuntTreeContextV2):{state:GameState;reward:RewardBundle}{
+export function claimActivity(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview,rateReview?:GatheringRateReview,soloTree?:SoloHuntTreeContextV2,talents?:SoloTalentRuntimeFactoryV2):{state:GameState;reward:RewardBundle}{
  // A claim may split an offline interval around meal expiry or queue handoffs.
  // Keep the rate frozen through every segment, and advance it only after the
  // outer claim has actually moved the settlement cursor.
  const source=state.activity,cursor=source?.lastClaimAtMs;
- const result=claimActivityWithQueue(state,nowMs,boundaryReview,rateReview,soloTree);
+ const result=claimActivityWithQueue(state,nowMs,boundaryReview,rateReview,soloTree,talents);
  result.state=observeSoloHuntTreeV2(result.state,nowMs,soloTree);
  const current=result.state.activity;
  // The whole previously earned interval belongs to its frozen generation,
@@ -1910,16 +1955,16 @@ export function claimActivity(state:GameState,nowMs:number,boundaryReview?:Queue
  }
  return result;
 }
-function claimActivityWithQueue(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview,rateReview?:GatheringRateReview,soloTree?:SoloHuntTreeContextV2):{state:GameState;reward:RewardBundle}{
+function claimActivityWithQueue(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview,rateReview?:GatheringRateReview,soloTree?:SoloHuntTreeContextV2,talents?:SoloTalentRuntimeFactoryV2):{state:GameState;reward:RewardBundle}{
  state=recoverOrphanedFaithPractice(state,nowMs);
  const source=state.activity;
- if(!source||(!source.queueManaged&&!state.character?.activityQueue?.length))return claimActivitySegment(state,nowMs,boundaryReview,rateReview,soloTree);
+ if(!source||(!source.queueManaged&&!state.character?.activityQueue?.length))return claimActivitySegment(state,nowMs,boundaryReview,rateReview,soloTree,talents);
  // All handoffs share the original offline allowance, even if progression increases it.
  const until=Math.max(source.lastClaimAtMs,Math.min(nowMs,source.lastClaimAtMs+offlineCapSeconds(state)*1000));
  const results:NonNullable<RewardBundle['activityResults']>=[];
  const limit=(state.character?.activityQueue?.length??0)+2;
  for(let index=0;index<limit&&state.activity;index++){
-  const activity=state.activity,completion=queuedReservationEnd(state),segmentUntil=completion===undefined?until:Math.min(until,Math.max(activity.lastClaimAtMs,completion)),result=claimActivitySegment(state,segmentUntil,boundaryReview,rateReview,soloTree);
+  const activity=state.activity,completion=queuedReservationEnd(state),segmentUntil=completion===undefined?until:Math.min(until,Math.max(activity.lastClaimAtMs,completion)),result=claimActivitySegment(state,segmentUntil,boundaryReview,rateReview,soloTree,talents);
   if(completion!==undefined&&completion<=until&&result.state.activity!==activity&&!(result.state.activity?.kind===activity.kind&&result.state.activity.startedAtMs===activity.startedAtMs))result.reward.goalReached=true;
   results.push({activity,reward:result.reward,goalReached:!!result.reward.goalReached});
   state=result.state;
@@ -1953,7 +1998,7 @@ function claimActivityWithQueue(state:GameState,nowMs:number,boundaryReview?:Que
 /** Respect meal duration even if an entire AFK window is claimed at once.
  * Each side of the expiry is settled with the correct bonuses and no duplicate rewards.
  */
-function claimActivitySegment(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview,rateReview?:GatheringRateReview,soloTree?:SoloHuntTreeContextV2):{state:GameState;reward:RewardBundle}{
+function claimActivitySegment(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview,rateReview?:GatheringRateReview,soloTree?:SoloHuntTreeContextV2,talents?:SoloTalentRuntimeFactoryV2):{state:GameState;reward:RewardBundle}{
  // Class drills have a timer but no ActiveActivity; treat their interval as eligible
  // without inventing a persisted activity or changing the class-drill save shape.
  const drill=state.character?.classTraining;
@@ -1988,14 +2033,14 @@ function claimActivitySegment(state:GameState,nowMs:number,boundaryReview?:Queue
   const cappedEnd=Math.min(nowMs,source.lastClaimAtMs+offlineCapSeconds(state)*1000);
   const cut=source.lastClaimAtMs+buff.remainingSeconds*1000;
   if(cut>source.lastClaimAtMs&&cut<cappedEnd){
-   const first=claimActivitySegmentRaw(state,cut,boundaryReview,rateReview,soloTree);
+   const first=claimActivitySegmentRaw(state,cut,boundaryReview,rateReview,soloTree,talents);
    const mealElapsed=commitSettledMeal(first,cut);
    const elapsedState=mealElapsed.character?{...mealElapsed,character:{...mealElapsed.character,activeDungeonCandy:tickDungeonCandy(mealElapsed.character.activeDungeonCandy,cut)}}:mealElapsed;
    const updated=retimeReservedMealCraft(elapsedState,state.character);
    if(!updated.activity&&!updated.character?.classTraining)return {state:updated,reward:first.reward};
    const nextDrill=updated.character?.classTraining;
    const nextSource=updated.activity??(nextDrill?{kind:'training' as const,targetId:'class_drills',startedAtMs:nextDrill.lastClaimAtMs,lastClaimAtMs:nextDrill.lastClaimAtMs}:source);
-   const second=claimActivitySegment(updated,cappedEnd,boundaryReview,rateReview,soloTree);
+   const second=claimActivitySegment(updated,cappedEnd,boundaryReview,rateReview,soloTree,talents);
    const combined=combineActivityRewards([
     {activity:source,reward:first.reward,goalReached:!!first.reward.goalReached},
     {activity:nextSource,reward:second.reward,goalReached:!!second.reward.goalReached},
@@ -2006,12 +2051,12 @@ function claimActivitySegment(state:GameState,nowMs:number,boundaryReview?:Queue
    return {state:final,reward:{...combined,offlineCapReached:hasCappedRemainder||combined.offlineCapReached}};
   }
  }
- const result=claimActivitySegmentRaw(state,nowMs,boundaryReview,rateReview,soloTree);
+ const result=claimActivitySegmentRaw(state,nowMs,boundaryReview,rateReview,soloTree,talents);
  const mealTicked=commitSettledMeal(result,nowMs);
  const candyTicked=mealTicked.character?{...mealTicked,character:{...mealTicked.character,activeDungeonCandy:tickDungeonCandy(mealTicked.character.activeDungeonCandy,nowMs)}}:mealTicked;
  return {state:candyTicked,reward:result.reward};
 }
-function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview,rateReview?:GatheringRateReview,soloTree?:SoloHuntTreeContextV2){
+function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview,rateReview?:GatheringRateReview,soloTree?:SoloHuntTreeContextV2,talents?:SoloTalentRuntimeFactoryV2){
 
   state=reconcileWeeklyOrderRollover(state,nowMs).state;
   if(state.activity?.guardCheckpointReviewV2)return settleGuardHuntCandidateV2(state,nowMs,boundaryReview,soloTree);
@@ -2069,7 +2114,7 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:Qu
     return {state:queuedState,reward:withCompanionUnlocks(reward,state,queuedState)};
   }
   if(!state.character||!state.activity){const recovered=settleOutOfCombatRecovery(state,nowMs);return {state:recovered,reward:previewActivityReward(state,nowMs)};}
-  const idleWindow=idleRuleSettlementWindow(state,nowMs,rateReview),settledAtMs=idleWindow.settleAtMs,idleStopReason=idleWindow.shouldStop?idleWindow.reason:undefined,supply=idleWindow.supply,boosted=supply.reward;
+  const idleWindow=idleRuleSettlementWindow(state,nowMs,rateReview,undefined,talents),settledAtMs=idleWindow.settleAtMs,idleStopReason=idleWindow.shouldStop?idleWindow.reason:undefined,supply=idleWindow.supply,boosted=supply.reward;
   const reward:RewardBundle=idleWindow.shouldStop&&!boosted.stoppedReason?{...boosted,stoppedReason:idleStopReason,goalReached:!idleWindow.safety}:boosted;
   if(state.activity.kind!=='combat'){
     const recovering=settleOutOfCombatRecovery(state,settledAtMs);
@@ -2114,7 +2159,7 @@ function applyCombatSettlementV2(state:GameState,nowMs:number,settledAtMs:number
     const nextXp=Math.min(totalXpAtLevel(100),skill.xp+(reward.explorationXp??0));
     return {...skill,xp:nextXp,level:levelFromXp(nextXp)};
   });
-  const nextBase={...state,skills,...routed,rewardRemainders:reward.nextRewardRemainders??state.rewardRemainders,outOfCombatSinceMs:shouldStop&&!continueCompletedCombatGoal?combatStoppedAtMs:undefined,outOfCombatRegenRemainder:undefined,character:{...state.character,...(routed.character??{}),...nextFood,xp,level,gold:state.character.gold+reward.gold,currentHp:reward.endHp??state.character.currentHp},activity:shouldStop&&!continueCompletedCombatGoal?null:{...state.activity,lastClaimAtMs:settledAtMs,...(continueCompletedCombatGoal?{queueGoalCompletedAtMs:state.activity.queueGoalCompletedAtMs??settledAtMs}:{}),progressFraction:reward.nextProgressFraction,combatEnemyHp:reward.nextCombatEnemyHp,nativeSustenanceCheckpointV2:reward.nextNativeSustenanceCheckpointV2,nativeSoloSupportCheckpointV2:reward.nextNativeSoloSupportCheckpointV2,nativeSoloDefenseCheckpointV2:reward.nextNativeSoloDefenseCheckpointV2,...(reward.nextSoloHuntRetaliationV2!==undefined?{soloHuntRetaliationV2:reward.nextSoloHuntRetaliationV2}:{}),...(reward.nextCompactSupportCooldownsV2?{compactSupportCooldownsV2:reward.nextCompactSupportCooldownsV2}:{}),...(reward.nextCompactTimedSupportV2?{compactTimedSupportV2:reward.nextCompactTimedSupportV2}:{}),sessionKills:(state.activity.sessionKills??0)+reward.kills,sessionChampions:(state.activity.sessionChampions??0)+(reward.championEncounters?.count??0)},unlockedMonsterIds:[...new Set([...state.unlockedMonsterIds,...unlocked])]} as GameState;
+  const nextBase={...state,skills,...routed,rewardRemainders:reward.nextRewardRemainders??state.rewardRemainders,outOfCombatSinceMs:shouldStop&&!continueCompletedCombatGoal?combatStoppedAtMs:undefined,outOfCombatRegenRemainder:undefined,character:{...state.character,...(routed.character??{}),...nextFood,xp,level,gold:state.character.gold+reward.gold,currentHp:reward.endHp??state.character.currentHp},activity:shouldStop&&!continueCompletedCombatGoal?null:{...state.activity,lastClaimAtMs:settledAtMs,...(continueCompletedCombatGoal?{queueGoalCompletedAtMs:state.activity.queueGoalCompletedAtMs??settledAtMs}:{}),progressFraction:reward.nextProgressFraction,combatEnemyHp:reward.nextCombatEnemyHp,nativeSustenanceCheckpointV2:reward.nextNativeSustenanceCheckpointV2,nativeSoloSupportCheckpointV2:reward.nextNativeSoloSupportCheckpointV2,nativeSoloDefenseCheckpointV2:reward.nextNativeSoloDefenseCheckpointV2,...(reward.nextSoloHuntRetaliationV2!==undefined?{soloHuntRetaliationV2:reward.nextSoloHuntRetaliationV2}:{}),...(reward.nextCompactSupportCooldownsV2?{compactSupportCooldownsV2:reward.nextCompactSupportCooldownsV2}:{}),...(reward.nextCompactTimedSupportV2?{compactTimedSupportV2:reward.nextCompactTimedSupportV2}:{}),soloTalentCheckpointV2:reward.nextSoloTalentCheckpointV2,sessionKills:(state.activity.sessionKills??0)+reward.kills,sessionChampions:(state.activity.sessionChampions??0)+(reward.championEncounters?.count??0)},unlockedMonsterIds:[...new Set([...state.unlockedMonsterIds,...unlocked])]} as GameState;
   let next=commitDailySupplyTimedBoost(nextBase,supply);
   next.character={...next.character!,classSkills:trained.classSkills,classSkillRemainders:trained.classSkillRemainders};
   if(reward.kills>0)next=applyPendingSoloHuntTreeV2(next);

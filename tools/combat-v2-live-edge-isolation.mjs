@@ -178,19 +178,38 @@ export function liveEdgeCombatV2IsolationPlugin({compactSkillCompiler=false}={})
 }
 
 /** Fail the build if any newly reachable private V2 source sneaks into Edge. */
+// The exact 2.0.5/2.0.6 ordinary-hunt talent closure, and nothing else.
+// This list is deliberately enumerated rather than a prefix match: the party
+// engine, enemy kits, the equipment runtime and the general encounter engine
+// must keep failing the isolation check if anything ever imports them from
+// the gameplay lane. Adding a file here is a release decision.
+const SOLO_TALENT_INPUTS=new Set(['stat-tree-talent-authority-draft.ts','stat-tree-talent-runtime-draft.ts',
+ 'stat-tree-talent-barrier-draft.ts','stat-tree-talent-synergy-draft.ts','stat-tree-talent-charge-draft.ts',
+ 'stat-tree-gem-synergy-draft.ts','stat-tree-mastery-math-draft.ts',
+ 'stat-tree-major-talent-draft.ts','stat-tree-constellation-authority.ts','stat-tree-constellation.generated.ts',
+ 'choice-progression-policy.json']);
+// Deliberately absent: stat-tree-mastery-draft.ts holds the 27 proposed
+// Keystone replacements, which are design candidates and must not reach a
+// player. It is only ever imported for its types, so it is erased; listing it
+// here would let a future value import ship them without review.
 const COMPACT_COMPILER_INPUTS=new Set(['build-contract.ts','skill-catalog.ts','skill-build-compiler.ts','choice-elemental-variants.ts','extra-active-skills.ts','passive-ability-rules.ts','specialization-styles.ts','class-resource-policy-v2.ts','reactive-passive-catalog.ts']);
-function approvedCompactCompilerInput(input){
+function approvedV2Input(input,allowed){
  const clean=input.replaceAll(String.fromCharCode(92),'/');
  const prefix='src/server/combat/v2/';
  const offset=clean.lastIndexOf(prefix);
- return offset>=0&&COMPACT_COMPILER_INPUTS.has(clean.slice(offset+prefix.length));
+ return offset>=0&&allowed.has(clean.slice(offset+prefix.length));
 }
-export function assertLegacyEdgeIsolation(result,outputName,{compactSkillCompiler=false}={}){
+function approvedCompactCompilerInput(input){return approvedV2Input(input,COMPACT_COMPILER_INPUTS);}
+function approvedSoloTalentInput(input){return approvedV2Input(input,SOLO_TALENT_INPUTS);}
+export function assertLegacyEdgeIsolation(result,outputName,{compactSkillCompiler=false,soloTalentAuthority=false}={}){
  if(!result?.metafile||!Array.isArray(result.outputFiles)||!result.outputFiles.length)
   throw Error('combat_v2_edge_isolation_missing_metafile:'+outputName);
  if(compactSkillCompiler&&outputName!=='gameplay')throw Error('compact_skill_candidate_gameplay_only');
+ // The talent closure rides the same reviewed gameplay build, and needs the
+ // compiler lane it depends on. It is never permitted in co-op or elsewhere.
+ if(soloTalentAuthority&&(outputName!=='gameplay'||!compactSkillCompiler))throw Error('solo_talent_candidate_gameplay_only');
  const inputs=Object.keys(result.metafile.inputs);
- const imported=inputs.filter(input=>experimentalSource(input)&&!(compactSkillCompiler&&approvedCompactCompilerInput(input))||compactSkillCompiler&&input.replaceAll(String.fromCharCode(92),'/').endsWith('/combat/engine-v2-review.ts'));
+ const imported=inputs.filter(input=>experimentalSource(input)&&!(compactSkillCompiler&&approvedCompactCompilerInput(input))&&!(soloTalentAuthority&&approvedSoloTalentInput(input))||compactSkillCompiler&&input.replaceAll(String.fromCharCode(92),'/').endsWith('/combat/engine-v2-review.ts'));
  if(imported.length)
   throw Error('combat_v2_edge_private_runtime_in_bundle:'+outputName+':'+imported.join(','));
  const js=result.outputFiles.filter(item=>item.path.endsWith('.js')||item.path.endsWith('.ts'))

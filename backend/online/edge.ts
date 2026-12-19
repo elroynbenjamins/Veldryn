@@ -43,8 +43,17 @@ if(compactSkillRequested&&!compactSkillAuthority)console.warn('gameplay_compact_
 if((regionalSkillAuthority||compactSkillAuthority)&&(!Number.isSafeInteger(treeFrom)||treeFrom<=0))throw Error('choice_skills_activation_configuration');
 const soloTreeFrom=Number(Deno.env.get('SOLO_STAT_TREE_ACTIVE_FROM_MS')??'0');
 if(Deno.env.get('SOLO_STAT_TREE_AUTHORITY')==='true'&&(!Number.isSafeInteger(soloTreeFrom)||soloTreeFrom<=0))throw Error('solo_choice_stats_activation_configuration');
+// Independent 2.0.6 ordinary-hunt talent gate. It is deliberately not a
+// single switch: the frozen solo Stat Tree must be live with a valid
+// active-from timestamp, and the compact skill compiler must really be in
+// this bundle, before any settlement executes a talent. A stale deployment
+// secret on a bundle without the compiler must stay dark rather than throw.
+const soloTalentRequested=Deno.env.get('SOLO_TALENT_AUTHORITY')==='true';
+const soloTalentAuthority=soloTalentRequested&&Deno.env.get('SOLO_STAT_TREE_AUTHORITY')==='true'&&Number.isSafeInteger(soloTreeFrom)&&soloTreeFrom>0&&compactSkillAuthority;
+if(soloTalentRequested&&!soloTalentAuthority)console.warn('gameplay_solo_talent_authority_disabled_missing_prerequisite');
 const services:GameplayServices={
  soloStatTreeAuthorityFromMs:Deno.env.get('SOLO_STAT_TREE_AUTHORITY')==='true'?soloTreeFrom:undefined,
+ soloTalentAuthority,
  soloStatTreeLiveRefresh:Deno.env.get('SOLO_STAT_TREE_LIVE_REFRESH')==='true',
  statTreeAuthorityFromMs:Deno.env.get('REGIONAL_STAT_TREE_AUTHORITY')==='true'?treeFrom:undefined,
  regionalSkillTreeAuthorityFromMs:regionalSkillAuthority?treeFrom:undefined,

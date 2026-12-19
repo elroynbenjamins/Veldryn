@@ -74,7 +74,10 @@ export function treeSpeedDeltaV2(existing:number,increment:number){
 
 /** Display-only metadata from the authenticated gameplay response. It never
  * becomes part of the save or a source of server combat effects. */
-export type ConfirmedTreeDisplayV2={accountId:string;characterId:string;gameRevision:number;buildRevision:number;effects:ConfirmedTreeEffectsV2;effectFamilies?:readonly string[];compactSkills?:import('./compact-skill-runtime-v2').CompactSkillProfileV2};
+export type ConfirmedTreeDisplayV2={accountId:string;characterId:string;gameRevision:number;buildRevision:number;effects:ConfirmedTreeEffectsV2;effectFamilies?:readonly string[];compactSkills?:import('./compact-skill-runtime-v2').CompactSkillProfileV2;
+ /** Combat authority only, never rendered: the exact allocation the 2.0.6
+  * ordinary-hunt talent runtime may compile. See SoloTalentAllocationV2. */
+ talentAllocation?:SoloTalentAllocationV2};
 /** Effect families the committed build's keystones grant. Validated exactly
  * like the stat map: an unknown or malformed entry yields none rather than a
  * partial grant, so a bad read can never hand out an effect. */
@@ -127,10 +130,13 @@ export type SoloHuntTreeSnapshotV2={accountId:string;characterId:string;buildRev
  /** Authored parts of the saved build this lane cannot execute yet, recorded
   * when the profile was frozen so the encounter can say what is not applied
   * instead of leaving the player to infer it from the numbers. */
- omittedEffects?:readonly string[]};
+ omittedEffects?:readonly string[];
+ /** Frozen 2.0.6 talent allocation for this hunt. Absent on hunts started
+  * before the gate, and on reads that carried no valid allocation. */
+ talentAllocation?:SoloTalentAllocationV2};
 /** Optional on historical pending snapshots. New projections always carry an
  * explicit list (including [] for refunds) from the same authoritative read. */
-export type PendingSoloHuntTreeV2=Pick<SoloHuntTreeSnapshotV2,'accountId'|'characterId'|'buildRevision'|'effects'|'effectFamilies'>;
+export type PendingSoloHuntTreeV2=Pick<SoloHuntTreeSnapshotV2,'accountId'|'characterId'|'buildRevision'|'effects'|'effectFamilies'|'talentAllocation'>;
 export function sameTreeKeystoneEffectsV2(a:unknown,b:unknown){
  const left=confirmedTreeKeystoneEffectsV2(a),right=confirmedTreeKeystoneEffectsV2(b);
  return left.length===right.length&&left.every((id,i)=>id===right[i]);
@@ -142,8 +148,9 @@ export function freezeSoloHuntTreeV2(state:import('./types').GameState,nowMs:num
  const effects=confirmedTreeDisplayEffectsV2(p,{accountId:state.account.longTermAccountScopeId,characterId:state.character.id,gameRevision:p.gameRevision});
  if(!effects)throw Error('invalid_solo_tree_scope');
  const effectFamilies=confirmedTreeKeystoneEffectsV2(p);
- if(Object.values(effects).every(value=>value===0)&&!p.compactSkills&&!effectFamilies.length)return undefined;
- return {accountId:p.accountId,characterId:p.characterId,buildRevision:p.buildRevision,effects,...(effectFamilies.length?{effectFamilies}:{}),...(p.compactSkills?{compactSkills:JSON.parse(JSON.stringify(p.compactSkills)) as NonNullable<SoloHuntTreeSnapshotV2['compactSkills']>}:{})};
+ const talentAllocation=confirmedTreeTalentAllocationV2(p);
+ if(Object.values(effects).every(value=>value===0)&&!p.compactSkills&&!effectFamilies.length&&!talentAllocation)return undefined;
+ return {accountId:p.accountId,characterId:p.characterId,buildRevision:p.buildRevision,effects,...(effectFamilies.length?{effectFamilies}:{}),...(talentAllocation?{talentAllocation}:{}),...(p.compactSkills?{compactSkills:JSON.parse(JSON.stringify(p.compactSkills)) as NonNullable<SoloHuntTreeSnapshotV2['compactSkills']>}:{})};
 }
 /** Keystone effect families of the active solo hunt's frozen build. Scope is
  * checked the same way the stat lane checks it, so a snapshot belonging to
@@ -159,4 +166,51 @@ export function soloHuntTreeEffectsV2(state:import('./types').GameState):Confirm
  if(!state.character||p.accountId!==state.account.longTermAccountScopeId||p.characterId!==state.character.id||!Number.isSafeInteger(p.buildRevision)||p.buildRevision<1||!p.effects)throw Error('invalid_solo_tree_scope');
  projectConfirmedTreeEffectsV2(p.effects);
  return p.effects;
+}
+
+/** 2.0.6 ordinary-hunt talents.
+ *
+ * The frozen hunt carries the exact allocation the server-side talent runtime
+ * is allowed to compile, so a settlement can never be re-derived from whatever
+ * build the character happens to hold when a late claim arrives. Display code
+ * must not read this: it is a combat-authority record, not a projection. */
+export type SoloTalentAllocationV2={classId:import('./types').ClassId;level:number;policyVersion:string;selectedNodeIds:readonly string[]};
+export const SOLO_TALENT_CHECKPOINT_SCHEMA_V2='solo-talent-checkpoint-v2.0.6-1';
+export type SoloTalentCheckpointNodeV2={nodeId:string;remainingMs:number;used:boolean};
+/** Server-owned mid-hunt talent state, persisted beside the native Gem and
+ * support checkpoints. Bound to account, character, frozen build revision,
+ * hunt start and the exact selected node IDs: any drift clears it rather than
+ * carrying cooldowns or a consumed survival across a different build. */
+export type SoloTalentCheckpointV2={schema:typeof SOLO_TALENT_CHECKPOINT_SCHEMA_V2;accountId:string;characterId:string;
+ buildRevision:number;sessionStartedAtMs:number;claimAtMs:number;nextEncounter:number;
+ selectedNodeIds:readonly string[];nodes:readonly SoloTalentCheckpointNodeV2[]};
+const talentId=(v:unknown):v is string=>typeof v==='string'&&v.length>0&&v.length<=160&&v.trim()===v;
+/** Validate a frozen allocation exactly like the stat map: a malformed entry
+ * yields none, so a bad read runs the hunt without talents instead of
+ * compiling an allocation nobody authorised. */
+export function confirmedTreeTalentAllocationV2(source:unknown):SoloTalentAllocationV2|undefined{
+ if(!source||typeof source!=='object'||Array.isArray(source))return undefined;
+ const raw=(source as {talentAllocation?:unknown}).talentAllocation;
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))return undefined;
+ const a=raw as Partial<SoloTalentAllocationV2>;
+ if(!talentId(a.classId)||!Number.isSafeInteger(a.level)||a.level!<1||a.level!>60||!talentId(a.policyVersion)||
+  !Array.isArray(a.selectedNodeIds)||a.selectedNodeIds.length>200||a.selectedNodeIds.some(id=>!talentId(id))||
+  new Set(a.selectedNodeIds).size!==a.selectedNodeIds.length)return undefined;
+ return Object.freeze({classId:a.classId as import('./types').ClassId,level:a.level!,policyVersion:a.policyVersion,
+  selectedNodeIds:Object.freeze([...a.selectedNodeIds].sort())});
+}
+/** Two allocations are the same only when every field matches, node IDs
+ * included. Same revision with a different selection is a conflict. */
+export function sameTalentAllocationV2(a:SoloTalentAllocationV2|undefined,b:SoloTalentAllocationV2|undefined){
+ if(!a||!b)return a===b||(!a&&!b);
+ return a.classId===b.classId&&a.level===b.level&&a.policyVersion===b.policyVersion&&
+  a.selectedNodeIds.length===b.selectedNodeIds.length&&a.selectedNodeIds.every((id,i)=>id===b.selectedNodeIds[i]);
+}
+/** Carry a checkpoint only onto the hunt that produced it. */
+export function soloTalentCheckpointMatchesV2(checkpoint:SoloTalentCheckpointV2|undefined,scope:Readonly<{accountId:string|undefined;characterId:string|undefined;buildRevision:number|undefined;sessionStartedAtMs:number|undefined;selectedNodeIds:readonly string[]|undefined}>){
+ if(!checkpoint||checkpoint.schema!==SOLO_TALENT_CHECKPOINT_SCHEMA_V2||!scope.accountId||!scope.characterId||!scope.selectedNodeIds)return false;
+ return checkpoint.accountId===scope.accountId&&checkpoint.characterId===scope.characterId&&
+  checkpoint.buildRevision===scope.buildRevision&&checkpoint.sessionStartedAtMs===scope.sessionStartedAtMs&&
+  checkpoint.selectedNodeIds.length===scope.selectedNodeIds.length&&
+  checkpoint.selectedNodeIds.every((id,i)=>id===scope.selectedNodeIds![i]);
 }

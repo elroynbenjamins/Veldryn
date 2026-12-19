@@ -16,6 +16,7 @@ const output=path.join(root,'backend/supabase/functions/gameplay/index.ts');
 const checkedIn=readFileSync(output,'utf8');
 if(process.argv.includes('--compact-skills')&&process.argv.includes('--legacy-skills'))throw Error('conflicting_gameplay_bundle_modes');
 const compactSkillCompiler=process.argv.includes('--compact-skills')||(!process.argv.includes('--legacy-skills')&&checkedIn.includes('// src/server/combat/v2/skill-build-compiler.ts'));
+const soloTalentAuthority=process.argv.includes('--solo-talents')||(!process.argv.includes('--no-solo-talents')&&checkedIn.includes('// src/server/combat/v2/stat-tree-talent-runtime-draft.ts'));
 const built=await build({
  absWorkingDir:backendRoot,
  entryPoints:[path.join(root,'backend/online/edge.ts')],
@@ -26,7 +27,7 @@ const built=await build({
  logLevel:'silent',write:false,metafile:true,plugins:[liveEdgeCombatV2IsolationPlugin({compactSkillCompiler})],
 });
 if(compactSkillCompiler){
- assertLegacyEdgeIsolation(built,'gameplay',{compactSkillCompiler});
+ assertLegacyEdgeIsolation(built,'gameplay',{compactSkillCompiler,soloTalentAuthority});
  if(!Object.keys(built.metafile.inputs).some(input=>input.endsWith('/combat/v2/skill-build-compiler.ts')))throw Error('compact_candidate_missing_real_compiler');
 }
 if(built.outputFiles.length!==1)throw Error('Unexpected gameplay bundle output count');

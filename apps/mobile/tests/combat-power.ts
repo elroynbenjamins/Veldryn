@@ -13,7 +13,7 @@ import {statTreeTotalsV2,statTreeV2} from '../src/core/stat-tree-concept-v2';
 import {displayStat} from '../src/core/stat-display';
 import {regionalHuntDamageChannel} from '../src/core/regional-enemy-stats';
 import {MONSTERS} from '../src/content/monsters';
-import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,compactDirectSelfHealV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactApplyPeriodicV2,compactPopTickV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactIronProcV2,compactTriggerSkillProcV2,compactConsumePendingSkillBonusV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
+import {COMPACT_SKILL_VERSION_V2,assertCompactRuntimeSupportV2,compactStrikeScaleV2,compactTargetConditionsV2,compactWayfinderIncomingV2,compactFinalVerdictScaleV2,compactDirectSelfHealV2,compactLifestealRecoveryV2,resolveCompactSupportV2,compactSupportCooldownsV2,compactDotEntriesV2,compactConsumeOwnedDotV2,compactRuptureDamageV2,compactApplyPeriodicV2,compactPopTickV2,compactNextTickAtV2,compactEndlessWeaveV2,compactTimedSupportStateV2,compactScheduleSupportCastV2,compactAdvanceSupportV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactApplyModifiersV2,compactApplySupportModifiersV2,compactSelfModifierScaleV2,compactDamageModifierV2,compactCriticalBonusV2,compactEvasionBonusV2,compactHasteScaleV2,compactKnifeOutgoingV2,compactWayfinderOutgoingV2,compactWayfinderRecordHitV2,compactKnifeEvadeV2,compactKnifeCriticalV2,compactKnifeCountersV2,compactIronIncomingV2,compactBastionIncomingV2,compactBastionProcV2,compactSupportSpendMultiplierV2,compactStoryHealScaleV2,compactSupportStoryProcV2,compactTotemEntriesV2,compactResourceSpendPreviewV2,compactDreadIncomingV2,compactDreadProcV2,compactDreadRecordThreatV2,compactDreadOutgoingV2,compactStoryDamageTakenProcV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactIronProcV2,compactTriggerSkillProcV2,compactConsumeOffenseCapstoneV2,compactConsumePendingSkillBonusV2,compactInterruptWindowV2,compactResourceStateV2,compactGainResourceV2,compactSpendResourceV2,compactHuntResourceV2,compactResetResourceV2,type CompactActiveModifierV2,type CompactSkillV2,type CompactPeriodicV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
 import {regionalHuntPlan} from '../src/core/ordinary-hunt';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
 import type {GameState} from '../src/core/types';
@@ -548,6 +548,41 @@ equal(compactPopTickV2(restoredTimed.hots,1999),undefined,'HoT cannot heal befor
 equal(compactPopTickV2(restoredTimed.hots,2000)?.amount,10,'HoT has actual scheduled restorative output');
 equal(compactPopTickV2(restoredTimed.hots,2000),undefined,'same elapsed tick cannot be consumed twice');
 console.log('PASS timed skill refresh, exact enemy HP, persisted shield absorption and periodic recovery');
+// Rupture consumes only a live owned DoT. Its authored coefficient, not
+// already amplified periodic damage, determines the extra original strike.
+const ruptureSkill:CompactSkillV2={...directProfile.direct[0],id:'HX_RUPTURE_TEST',name:'Rupture',priority:10,cooldownMs:4000,consumeOwnedDotFraction:.35};
+const longDot:CompactSkillV2={...dotProfile.direct[0],id:'HX_DOT_TEST',name:'Long Thread',priority:20,cooldownMs:60000,dots:[{coeff:.2,channel:'shadow',durationMs:12000,tickMs:2000}]};
+const ruptureQueue:CompactPeriodicV2[]=[];
+compactApplyPeriodicV2(ruptureQueue,compactDotEntriesV2(longDot,1000,100,undefined,5,false,true));
+compactPopTickV2(ruptureQueue,3000);
+const ordinaryRupture=compactConsumeOwnedDotV2(ruptureQueue,3500,ruptureSkill)!;
+equal(ordinaryRupture.ticks,5,'remaining original ticks only');
+ok(Math.abs(ordinaryRupture.coefficient-.35)<1e-10,'no repeated periodic modifier or already elapsed tick');
+equal(ruptureQueue.length,0,'consumed DoT cannot tick again');
+equal(compactConsumeOwnedDotV2(ruptureQueue,3500,ruptureSkill),undefined,'no repeat consumption');
+const capQueue=compactDotEntriesV2({...longDot,dots:[{...longDot.dots![0],coeff:1}]},1000,30,undefined,1,false,true);
+equal(compactConsumeOwnedDotV2(capQueue.map(e=>({...e})),1500,ruptureSkill)?.coefficient,.65,'ordinary damage cap');
+equal(compactConsumeOwnedDotV2(capQueue.map(e=>({...e})),1500,ruptureSkill,true)?.coefficient,.35,'boss damage cap');
+equal(compactConsumeOwnedDotV2(capQueue.map(e=>({...e})),13000,ruptureSkill),undefined,'expired effect cannot be consumed');
+equal(compactConsumeOwnedDotV2(capQueue.map(e=>({...e})),3000,ruptureSkill),undefined,'a due tick must settle before consumption');
+equal(compactConsumeOwnedDotV2(compactDotEntriesV2(longDot,1000,30,undefined),1500,ruptureSkill),undefined,'old or nonowned queue entry lacks authored receipt');
+ok(Math.abs(compactRuptureDamageV2(70,.35,'shadow',undefined)-35)<1e-10,'conversion uses compact basic coefficient units');
+const ruptureProfile:CompactSkillProfileV2={...directProfile,classId:'HEXWEAVER',resource:'threads',offenseCapstoneTimeline:true,direct:[longDot,ruptureSkill],selectedIds:[longDot.id,ruptureSkill.id]};
+assertCompactRuntimeSupportV2(ruptureProfile,'hunt');
+const ruptureOptions={...huntOptions,monsterHp:6000,hitChance:.99,compactSkills:ruptureProfile};
+const rupturePlan=regionalHuntPlan(ruptureOptions);
+const ruptureHit=rupturePlan.strikes.find(s=>s.rupture);
+ok(!!ruptureHit&&ruptureHit.damage>0&&ruptureHit.activeAbility?.id===ruptureSkill.id,'actual original strike consumes DoT');
+ok(!rupturePlan.strikes.some(s=>s.atSeconds>ruptureHit!.atSeconds&&s.atSeconds<ruptureHit!.atSeconds+20&&s.activeAbility?.id===longDot.id),'consumed DoT no longer ticks');
+const baselineRupture=regionalHuntPlan({...ruptureOptions,compactSkills:{...ruptureProfile,direct:[longDot,{...ruptureSkill,consumeOwnedDotFraction:undefined}]}});
+const sameCast=baselineRupture.strikes.find(s=>s.atSeconds===ruptureHit!.atSeconds&&s.activeAbility?.id===ruptureSkill.id);
+ok(!!sameCast&&ruptureHit!.damage>sameCast.damage,'converted remainder increases original hit');
+equal(regionalHuntPlan({...ruptureOptions,compactSkills:JSON.parse(JSON.stringify(ruptureProfile))}),rupturePlan,'Rupture replay stable');
+for(let seed=0;seed<8;seed++){
+ const misses=regionalHuntPlan({...ruptureOptions,seed:'rupture-miss-'+seed,hitChance:.55});
+ ok(!misses.strikes.some(s=>s.missed&&s.rupture),'missed cast cannot consume status');
+}
+console.log('PASS actual Rupture consumption, remaining ticks, boss/ordinary caps, no miss consumption and replay');
 
 const modSkill:CompactSkillV2={...directProfile.direct[0],modifiers:[{subject:'enemy',tag:'damage_done',value:-.1,durationMs:5000},{subject:'enemy',tag:'damage_taken',value:.2,durationMs:5000}]};
 const activeModifiers:CompactActiveModifierV2[]=[];
@@ -578,6 +613,136 @@ rejectsCompact({...directProfile,direct:[{...directProfile.direct[0],modifiers:[
 const critPlan=regionalHuntPlan({...huntOptions,monsterHp:100000,critChance:0,compactSkills:{...directProfile,direct:[{...criticalMark,modifiers:[{subject:'self',tag:'crit',value:.5,durationMs:60000}]}]}});
 ok(critPlan.strikes.some(x=>x.actor==='player'&&x.critical),'authored critical modifier changes actual strike rolls');
 console.log('PASS compact modifier refresh and expiration, critical chance, hunt damage lanes and explicit interrupt windows');
+// Conditional damage: true authored enemy debuffs, never a self buff,
+// expired mark, unlanded application or bare critical vulnerability.
+const conditionalMods:CompactActiveModifierV2[]=[];
+const markCast:CompactSkillV2={...directProfile.direct[0],id:'MARK_FIXTURE',priority:20,cooldownMs:60000,modifiers:[{subject:'enemy',tag:'damage_taken',value:.04,durationMs:6000,authoredDebuff:true}]};
+compactApplyModifiersV2(conditionalMods,markCast,1000,false);
+equal(compactTargetConditionsV2(conditionalMods,1000),{marked:false,debuffed:false},'missed mark does not activate conditional damage');
+compactApplyModifiersV2(conditionalMods,{...markCast,modifiers:[{subject:'enemy',tag:'crit_taken',value:.03,durationMs:6000,authoredDebuff:true}]},1000,true);
+equal(compactTargetConditionsV2(conditionalMods,1000),{marked:false,debuffed:true},'critical vulnerability is a debuff but not a mark');
+compactApplyModifiersV2(conditionalMods,markCast,2000,true);
+equal(compactTargetConditionsV2(conditionalMods,1999),{marked:false,debuffed:false},'no retroactive mark');
+equal(compactTargetConditionsV2(conditionalMods,2000),{marked:true,debuffed:true},'live authored mark');
+equal(compactTargetConditionsV2(conditionalMods,8000),{marked:false,debuffed:false},'half-open expiration');
+for(const rank of [1,2,3]){
+ const markedShot:CompactSkillV2={...directProfile.direct[0],damage:[{...directProfile.direct[0].damage[0],criticalDamageBonusVsMarked:.04*rank,criticalHitBonusVsMarked:.02*rank}]};
+ const active={marked:true,debuffed:true},inactive={marked:false,debuffed:false};
+ const plain=compactStrikeScaleV2(directProfile.direct[0],undefined,0,1,1.5);
+ const boosted=compactStrikeScaleV2(markedShot,undefined,0,1,1.5,0,false,active);
+ ok(Math.abs(boosted-plain*(1.5+.04*rank)/1.5*(1+.02*rank))<1e-10,'both marked critical bonuses use authored units');
+ equal(compactStrikeScaleV2(markedShot,undefined,0,1,1.5,0,false,inactive),plain,'unmarked critical unchanged');
+ equal(compactStrikeScaleV2(markedShot,undefined,0,1,undefined,0,false,active),plain,'marked noncritical unchanged');
+ const profile:CompactSkillProfileV2={...directProfile,direct:[markCast,markedShot],selectedIds:[markCast.id,markedShot.id]};
+ for(const lane of ['hunt','story'] as const)assertCompactRuntimeSupportV2(profile,lane);
+ const options={...huntOptions,monsterHp:10000,critChance:.65};
+ const base=regionalHuntPlan({...options,compactSkills:{...profile,direct:[markCast,directProfile.direct[0]]}});
+ const result=regionalHuntPlan({...options,compactSkills:profile});
+ const marks=base.strikes.filter(s=>s.activeAbility?.id===markCast.id&&s.damage>0);
+ const firstCritical=base.strikes.find(s=>s.activeAbility?.id===markedShot.id&&s.critical&&marks.some(m=>s.atSeconds>m.atSeconds&&s.atSeconds<m.atSeconds+6));
+ ok(!!firstCritical,'fixture includes an actual marked critical');
+ const matched=result.strikes.find(s=>s.activeAbility?.id===markedShot.id&&s.atSeconds===firstCritical!.atSeconds);
+ ok(!!matched&&matched.damage>firstCritical!.damage,'actual marked critical is increased');
+ equal(regionalHuntPlan({...options,compactSkills:JSON.parse(JSON.stringify(profile))}),result,'marked damage replay stable');
+ const hexShot:CompactSkillV2={...directProfile.direct[0],damage:[{...directProfile.direct[0].damage[0],bonusVsDebuffed:.03*rank}]};
+ const hex={...profile,classId:'HEXWEAVER' as const,direct:[markCast,hexShot]};
+ for(const lane of ['hunt','story'] as const)assertCompactRuntimeSupportV2(hex,lane);
+ const hexBase=compactStrikeScaleV2(directProfile.direct[0],undefined,0);
+ ok(Math.abs(compactStrikeScaleV2(hexShot,undefined,0,1,undefined,0,false,active)-hexBase*(1+.03*rank))<1e-10,'Unravel rank multiplier');
+ equal(compactStrikeScaleV2(hexShot,undefined,0,1,undefined,0,false,inactive),hexBase,'no debuff no bonus');
+}
+console.log('PASS conditional marked critical and debuffed direct damage, ranks and expiration');
+for(const rank of [1,2,3]){
+ const profile:CompactSkillProfileV2={...directProfile,offenseCapstoneTimeline:true,resource:'focus',direct:[markCast,directProfile.direct[0]],selectedIds:[markCast.id,directProfile.direct[0].id],passiveRanks:{'v2:passive:wayfinder:trail_sense':rank}};
+ for(const lane of ['hunt','story'] as const)assertCompactRuntimeSupportV2(profile,lane);
+ equal(compactWayfinderIncomingV2(profile,conditionalMods,2000),1-.02*rank,'Trail Sense protects while owned mark is active');
+ equal(compactWayfinderIncomingV2(profile,conditionalMods,8000),1,'expired mark no longer protects');
+ const opt={...huntOptions,monsterHp:10000};
+ const plain=regionalHuntPlan({...opt,compactSkills:{...profile,passiveRanks:{}}});
+ const defended=regionalHuntPlan({...opt,compactSkills:profile});
+ const incoming=plain.strikes.filter(s=>s.actor==='enemy');
+ const protectedHits=defended.strikes.filter(s=>s.actor==='enemy');
+ const marks=plain.strikes.filter(s=>s.activeAbility?.id===markCast.id&&s.damage>0);
+ let affected=0;
+ for(let i=0;i<incoming.length;i++){
+  const a=incoming[i],b=protectedHits[i];
+  equal(b.atSeconds,a.atSeconds,'defense talent does not change enemy timeline');
+  const marked=marks.some(m=>m.atSeconds<a.atSeconds&&a.atSeconds<m.atSeconds+6);
+  if(marked){ok(Math.abs((b.incomingScale??1)-(a.incomingScale??1)*(1-.02*rank))<1e-10,'actual incoming strike is reduced');affected++;}
+  else equal(b.incomingScale??1,a.incomingScale??1,'unmarked incoming strike unchanged');
+ }
+ ok(affected>0,'fixture exercises protected strikes');
+ equal(regionalHuntPlan({...opt,compactSkills:JSON.parse(JSON.stringify(profile))}),defended,'Trail Sense replay stable');
+}
+console.log('PASS Trail Sense actual incoming strike timeline, all ranks and expiry');
+for(const rank of [1,2,3]){
+ const profile:CompactSkillProfileV2={...directProfile,classId:'DREADGUARD',resource:'dread',dreadStoryTimeline:true,passiveRanks:Object.fromEntries(['pain_dividend','scar_pact','oppressive_gaze','unbroken_will'].map(n=>['v2:passive:dreadguard:'+n,rank])),capstoneId:'v2:capstone:dreadguard:dread_dominion'};
+ assertCompactRuntimeSupportV2(profile,'story');
+ rejectsCompact(profile,'hunt','capstone');
+ const state=compactResourceStateV2(profile)!,mods:CompactActiveModifierV2[]=[];
+ const hp={hp:500,maxHp:1000};
+ equal(compactDreadIncomingV2(state,200,400,1000),200,'Scar Pact strict 40 percent threshold');
+ equal(compactDreadIncomingV2(state,200,399,1000),200-20*rank,'Scar Pact rank flat reduction');
+ equal(compactDreadIncomingV2(state,1,399,1000),0,'Scar Pact cannot turn damage into healing');
+ state.stacks=4;
+ ok(Math.abs(compactDreadIncomingV2(state,200,500,1000)-200*(1-.02*rank))<1e-10,'Oppressive Gaze uses pre-hit Dread');
+ compactDreadProcV2(state,mods,1000,'damage_taken',{...hp,amount:119});
+ equal(compactDamageModifierV2(mods,1000,'outgoing'),1,'light hit cannot activate Pain Dividend');
+ compactDreadProcV2(state,mods,2000,'damage_taken',{...hp,amount:120});
+ ok(Math.abs(compactDamageModifierV2(mods,2000,'outgoing')-(1+.02*rank))<1e-10,'heavy damage activates five-second buff');
+ compactDreadProcV2(state,mods,6999,'damage_taken',{...hp,amount:200});
+ equal(compactDamageModifierV2(mods,7000,'outgoing'),1,'Pain Dividend cannot refresh during internal cooldown');
+ compactDreadProcV2(state,mods,8000,'interrupt',hp);
+ ok(Math.abs(compactDamageModifierV2(mods,8000,'incoming')-(1-.02*rank))<1e-10,'Unbroken Will requires real interrupt');
+ state.stacks=5;
+ compactDreadProcV2(state,mods,14000,'gain',hp);
+ ok(Math.abs(compactDamageModifierV2(mods,14000,'incoming')-.93)<1e-10,'Dread Dominion five-stack enemy debuff');
+ equal(compactDamageModifierV2(mods,20000,'incoming'),1,'Dread Dominion expires');
+ const oath=compactResourceStateV2({...profile,capstoneId:'v2:capstone:dreadguard:blood_oath'})!;
+ equal(compactDreadProcV2(oath,[],1000,'spend',{...hp,spent:2}),0,'Blood Oath minimum actual spend');
+ equal(compactDreadProcV2(oath,[],2000,'spend',{...hp,spent:3}),25,'Blood Oath heals five percent missing HP');
+ equal(compactDreadProcV2(oath,[],16999,'spend',{...hp,spent:5}),0,'Blood Oath cooldown');
+ equal(compactDreadProcV2(oath,[],17000,'spend',{...hp,spent:3}),25,'Blood Oath exact cooldown boundary');
+ equal(compactDreadProcV2(oath,[],32000,'spend',{...hp,hp:0,spent:5}),0,'Blood Oath cannot revive');
+}
+console.log('PASS Dreadguard story-only conditional HP, actual resource, buff and capstone boundaries');
+for(const rank of [1,2,3]){
+ const profile:CompactSkillProfileV2={...directProfile,classId:'DREADGUARD',resource:'dread',dreadStoryTimeline:true,passiveRanks:{'v2:passive:dreadguard:predator':rank,'v2:passive:dreadguard:dark_presence':rank}};
+ const state=compactResourceStateV2(profile)!;
+ assertCompactRuntimeSupportV2(profile,'story');
+ equal(compactDreadOutgoingV2(state),1,'Predator starts without target threat');
+ compactDreadRecordThreatV2(state,0);equal(compactDreadOutgoingV2(state),1,'zero damage creates no positive threat');
+ compactDreadRecordThreatV2(state,1);
+ equal(compactDreadOutgoingV2(state),1+.03*rank,'Predator applies only after positive threat');
+ const reset=compactResourceStateV2(profile)!;equal(compactDreadOutgoingV2(reset),1,'new encounter has empty threat');
+}
+console.log('PASS Predator requires positive target threat, not merely an equipped talent');
+for(const rank of [1,2,3]){
+ const secondProfile:CompactSkillProfileV2={...directProfile,offenseCapstoneTimeline:true,resource:'focus',passiveRanks:{'v2:passive:wayfinder:second_wind':rank}};
+ const calmProfile:CompactSkillProfileV2={...directProfile,classId:'HEXWEAVER',offenseCapstoneTimeline:true,resource:'threads',passiveRanks:{'v2:passive:hexweaver:calm_mind':rank}};
+ for(const p of [secondProfile,calmProfile]){assertCompactRuntimeSupportV2(p,'story');rejectsCompact(p,'hunt','reactive_or_conditional_passive');}
+ const second=compactResourceStateV2(secondProfile)!;
+ const crossing={beforeHp:350,hp:349,maxHp:1000,amount:1};
+ equal(compactStoryDamageTakenProcV2(second,1000,{...crossing,hp:350}),0,'35 percent is not below threshold');
+ equal(compactStoryDamageTakenProcV2(second,1000,{...crossing,beforeHp:349,hp:348}),0,'already low HP is not a new threshold crossing');
+ equal(compactStoryDamageTakenProcV2(second,2000,crossing),20*rank,'Second Wind rank recovery on crossing');
+ equal(compactStoryDamageTakenProcV2(second,31999,crossing),0,'Second Wind 30 second cooldown');
+ equal(compactStoryDamageTakenProcV2(second,32000,crossing),20*rank,'Second Wind exact cooldown boundary');
+ equal(compactStoryDamageTakenProcV2(second,62000,{...crossing,hp:0,amount:350}),0,'Second Wind cannot revive');
+ const calm=compactResourceStateV2(calmProfile)!;
+ const heavy={beforeHp:900,hp:780,maxHp:1000,amount:120};
+ equal(compactStoryDamageTakenProcV2(calm,1000,{...heavy,amount:119}),0,'light damage produces no recovery');
+ equal(calm.pendingDamageBonus,0,'light damage cannot prime Calm Mind');
+ equal(compactStoryDamageTakenProcV2(calm,2000,heavy),0,'Calm Mind primes damage, not healing');
+ equal(calm.pendingDamageBonus,.02*rank,'Calm Mind rank-scaled queued damage');
+ equal(compactConsumeOffenseCapstoneV2(calm,undefined).damageScale,1,'basic strikes do not consume Calm Mind');
+ ok(Math.abs(compactConsumeOffenseCapstoneV2(calm,directProfile.direct[0]).damageScale-(1+.02*rank))<1e-10,'next selected damaging cast consumes Calm Mind');
+ equal(compactConsumeOffenseCapstoneV2(calm,directProfile.direct[0]).damageScale,1,'queued bonus consumed once');
+ compactStoryDamageTakenProcV2(calm,21999,heavy);equal(calm.pendingDamageBonus,0,'Calm Mind cooldown');
+ calm.pendingDamageBonus=.25;
+ compactStoryDamageTakenProcV2(calm,22000,heavy);equal(calm.pendingDamageBonus,.25,'Calm Mind does not stack on stronger queued Void Surge');
+}
+console.log('PASS Second Wind threshold recovery and Calm Mind queued damage on chronological story ledger');
 
 const focusProfile:CompactSkillProfileV2={...directProfile,resource:'focus',direct:[{...directProfile.direct[0],resourceSpend:{spend:'all',bonusPerStack:.055}}]};
 const focus=compactResourceStateV2(focusProfile)!;
@@ -593,6 +758,296 @@ equal(spendFocus.spent,3,'all spender consumes only held stacks');
 ok(Math.abs(spendFocus.scale-1.165)<1e-10,'canonical stack coefficient bonus is applied');
 equal(focus.stacks,0,'spend cannot produce negative stacks');
 equal(compactSpendResourceV2(focus,focusProfile.direct[0].resourceSpend).scale,1,'no stacks means no resource bonus');
+// All ranks boost the fifth direct landed hit itself, not the following
+// one. Compare the actual hunt planner against a deterministic matched rotation.
+for(const rank of [1,2,3]){
+ const relentless={...directProfile,resource:'focus' as const,passiveRanks:{'v2:passive:wayfinder:relentless_arrows':rank}};
+ const counter=compactResourceStateV2(relentless)!;
+ for(let hit=1;hit<=15;hit++){
+  const scale=hit%5===0?1+.06*rank:1;
+  equal(compactWayfinderOutgoingV2(counter),scale,'fifth hit multiplier');
+  equal(compactWayfinderOutgoingV2(counter),scale,'preview or miss never advances the counter');
+  compactGainResourceV2(counter,'periodic_hit',hit*1000,'DOT');
+  equal(compactWayfinderOutgoingV2(counter),scale,'DoT does not spend the direct hit bonus');
+  compactWayfinderRecordHitV2(counter);
+  equal(compactConsumePendingSkillBonusV2(counter,'damage'),1,'no extra delayed damage bonus');
+ }
+ compactResetResourceV2(counter);
+ equal(compactWayfinderOutgoingV2(counter),1,'new enemy resets direct hit count');
+ const options={...huntOptions,monsterHp:6000,hitChance:.72,critChance:0};
+ const plain=regionalHuntPlan({...options,compactSkills:{...relentless,passiveRanks:{}}});
+ const talented=regionalHuntPlan({...options,compactSkills:relentless});
+ const landed=(plan:typeof plain)=>plan.strikes.filter(x=>x.actor==='player'&&x.damage>0);
+ const a=landed(plain),b=landed(talented);
+ ok(Math.min(a.length,b.length)>=15,'enough direct strikes for three proc cycles');
+ for(let i=0;i<15;i++){
+  equal(a[i].atSeconds,b[i].atSeconds,'matched cadence');
+  if((i+1)%5===0)ok(b[i].damage>a[i].damage,'fifth landed strike is boosted');
+  else equal(b[i].damage,a[i].damage,'other direct strikes unchanged');
+ }
+ equal(regionalHuntPlan({...options,compactSkills:JSON.parse(JSON.stringify(relentless))}),talented,'frozen talent replay deterministic');
+}
+console.log('PASS Relentless Arrows all ranks: fifth landed hit, no sixth-hit queue, no periodic advance, encounter reset and replay');
+// Offensive capstones use the same event thresholds as the full server
+// runtime. Opt-in is part of the frozen profile, not a mutable rollout flag.
+const aimProfile:CompactSkillProfileV2={...focusProfile,offenseCapstoneTimeline:true,capstoneId:'v2:capstone:wayfinder:perfect_aim'};
+const aim=compactResourceStateV2(aimProfile)!;
+for(const lane of ['hunt','story'] as const)assertCompactRuntimeSupportV2(aimProfile,lane);
+compactTriggerSkillProcV2(aim,'spend',1000,{spent:1});
+compactTriggerSkillProcV2(aim,'spend',2000,{spent:2});
+equal(aim.pendingCritMultiplierBonus,0,'Perfect Aim does not aggregate smaller spends');
+compactTriggerSkillProcV2(aim,'spend',3000,{spent:3});
+equal(aim.pendingCritMultiplierBonus,.25,'three Focus spent at once primes Perfect Aim');
+equal(compactConsumeOffenseCapstoneV2(aim,undefined),{damageScale:1,critBonus:0},'basic attacks cannot consume the next ability bonus');
+equal(compactConsumeOffenseCapstoneV2(aim,{...directProfile.direct[0],damage:[],dots:[{coeff:.7,channel:'nature',durationMs:4000,tickMs:1000}]}),{damageScale:1,critBonus:0},'periodic-only cast cannot consume queued direct damage bonus');
+equal(compactConsumeOffenseCapstoneV2(aim,directProfile.direct[0]),{damageScale:1,critBonus:.25},'selected cast consumes even before accuracy roll');
+equal(compactConsumeOffenseCapstoneV2(aim,directProfile.direct[0]),{damageScale:1,critBonus:0},'queued crit bonus is one-shot');
+compactTriggerSkillProcV2(aim,'spend',14999,{spent:3});equal(aim.pendingCritMultiplierBonus,0,'12-second cooldown');
+compactTriggerSkillProcV2(aim,'spend',15000,{spent:3});equal(aim.pendingCritMultiplierBonus,.25,'cooldown exact boundary');
+ok(Math.abs(compactStrikeScaleV2(directProfile.direct[0],undefined,0,1,1.5,.25)-2*1.75/1.5)<1e-10,'Perfect Aim adds .25 critical multiplier, not 25 percent multiplicative');
+const trailProfile:CompactSkillProfileV2={...focusProfile,offenseCapstoneTimeline:true,capstoneId:'v2:capstone:wayfinder:unbroken_trail'};
+const trail=compactResourceStateV2(trailProfile)!,trailMods:CompactActiveModifierV2[]=[];
+for(let i=1;i<=4;i++)compactTriggerSkillProcV2(trail,'hit',i*1000,{modifiers:trailMods});
+equal(compactHasteScaleV2(trailMods,4000),1,'first four landed hits never trigger Unbroken Trail');
+compactTriggerSkillProcV2(trail,'hit',5000,{modifiers:trailMods});
+equal(compactHasteScaleV2(trailMods,5000),1.06,'fifth hit grants 6 percent haste');
+equal(compactHasteScaleV2(trailMods,10999),1.06,'haste active immediately before expiry');
+equal(compactHasteScaleV2(trailMods,11000),1,'haste expires at six seconds');
+for(let i=6;i<=10;i++)compactTriggerSkillProcV2(trail,'hit',i*1000,{modifiers:trailMods});
+equal(compactHasteScaleV2(trailMods,15999),1.06,'tenth hit refreshes duration without stacking');
+equal(compactHasteScaleV2(trailMods,16000),1,'refreshed haste expires');
+const oldTrail={...trailProfile,offenseCapstoneTimeline:undefined};
+const oldTrailPlan=regionalHuntPlan({...huntOptions,monsterHp:6000,compactSkills:oldTrail});
+const plainTrailPlan=regionalHuntPlan({...huntOptions,monsterHp:6000,compactSkills:{...oldTrail,capstoneId:undefined}});
+equal(oldTrailPlan,plainTrailPlan,'existing snapshots keep the historical no-op haste behavior until next hunt');
+const newTrailPlan=regionalHuntPlan({...huntOptions,monsterHp:6000,compactSkills:trailProfile});
+const oldTrailHits=oldTrailPlan.strikes.filter(x=>x.actor==='player'&&x.damage>0),newTrailHits=newTrailPlan.strikes.filter(x=>x.actor==='player'&&x.damage>0);
+for(let i=0;i<5;i++)equal(newTrailHits[i].atSeconds,oldTrailHits[i].atSeconds,'pre-proc hit times unchanged');
+ok(newTrailHits[5].atSeconds<oldTrailHits[5].atSeconds,'real sixth landed hit follows the fifth-hit haste proc');
+equal(regionalHuntPlan({...huntOptions,monsterHp:6000,compactSkills:JSON.parse(JSON.stringify(trailProfile))}),newTrailPlan,'new capstone frozen replay deterministic');
+const voidProfile:CompactSkillProfileV2={...directProfile,classId:'HEXWEAVER',resource:'threads',offenseCapstoneTimeline:true,capstoneId:'v2:capstone:hexweaver:void_surge'};
+// Hexweaver: match canonical spend scaling and the real temporary Haste clock.
+const hexSpendSkill:CompactSkillV2={...directProfile.direct[0],id:'HX_SPEND_TEST',cooldownMs:12000,resourceSpend:{spend:'all',bonusPerStack:.055}};
+const hexThreadProfile:CompactSkillProfileV2={...voidProfile,capstoneId:undefined,direct:[longDot,hexSpendSkill],selectedIds:[longDot.id,hexSpendSkill.id]};
+for(const rank of [1,2,3]){
+ const thread={...hexThreadProfile,passiveRanks:{'v2:passive:hexweaver:thread_focus':rank}};
+ const memory={...hexThreadProfile,passiveRanks:{'v2:passive:hexweaver:void_memory':rank}};
+ for(const lane of ['hunt','story'] as const){assertCompactRuntimeSupportV2(thread,lane);assertCompactRuntimeSupportV2(memory,lane);}
+ const state=compactResourceStateV2(thread)!;
+ equal(compactSpendResourceV2(state,hexSpendSkill.resourceSpend).scale,1,'Thread Focus requires actual Threads spent');
+ for(let i=1;i<=5;i++)compactGainResourceV2(state,'periodic_hit',i*1000,'HEX_DOT');
+ const spent=compactSpendResourceV2(state,hexSpendSkill.resourceSpend);
+ equal(spent.spent,5,'five Threads consumed');
+ ok(Math.abs(spent.scale-1.275*(1+.04*rank))<1e-10,'Thread Focus matches canonical multiplier at each rank');
+ equal(state.stacks,0,'Thread Focus cannot duplicate resource');
+ const mem=compactResourceStateV2(memory)!,mods:CompactActiveModifierV2[]=[];
+ compactTriggerSkillProcV2(mem,'spend',1000,{spent:2,modifiers:mods});
+ equal(compactHasteScaleV2(mods,1000),1,'two Threads cannot trigger Void Memory');
+ compactTriggerSkillProcV2(mem,'spend',2000,{spent:3,modifiers:mods});
+ ok(Math.abs(compactHasteScaleV2(mods,2000)-(1+.02*rank))<1e-10,'three Threads trigger rank-scaled Haste');
+ compactTriggerSkillProcV2(mem,'spend',6999,{spent:5,modifiers:mods});
+ equal(compactHasteScaleV2(mods,7000),1,'internal cooldown prevents premature refresh');
+ compactTriggerSkillProcV2(mem,'spend',7000,{spent:3,modifiers:mods});
+ ok(Math.abs(compactHasteScaleV2(mods,7000)-(1+.02*rank))<1e-10,'exact cooldown boundary can refresh');
+ equal(compactHasteScaleV2(mods,12000),1,'Void Memory expires at five seconds');
+ const options={...huntOptions,monsterHp:20000};
+ const plain=regionalHuntPlan({...options,compactSkills:hexThreadProfile});
+ const boosted=regionalHuntPlan({...options,compactSkills:thread});
+ const original=plain.strikes.find(s=>s.activeAbility?.id===hexSpendSkill.id&&(s.resourceSpent??0)>0&&s.damage>0);
+ ok(!!original,'fixture contains landed Thread spender');
+ const matched=boosted.strikes.find(s=>s.activeAbility?.id===hexSpendSkill.id&&s.atSeconds===original!.atSeconds);
+ ok(!!matched&&matched.damage>original!.damage,'Thread Focus increases actual landed spending cast damage');
+ equal(regionalHuntPlan({...options,compactSkills:JSON.parse(JSON.stringify(thread))}),boosted,'Thread Focus frozen replay');
+}
+console.log('PASS Hexweaver Thread Focus and Void Memory ranks, spending thresholds, Haste expiry and deterministic hunt');
+const surge=compactResourceStateV2(voidProfile)!;
+surge.spentTotal=20;
+compactTriggerSkillProcV2(surge,'spend',1000,{spent:4});equal(surge.pendingDamageBonus,0,'Void Surge requires five Threads in one spend, not lifetime total');
+compactTriggerSkillProcV2(surge,'spend',2000,{spent:5});equal(surge.pendingDamageBonus,.25,'five Threads prime next damaging cast');
+equal(compactConsumeOffenseCapstoneV2(surge,undefined),{damageScale:1,critBonus:0},'basic attack cannot consume Void Surge');
+equal(compactConsumeOffenseCapstoneV2(surge,directProfile.direct[0]),{damageScale:1.25,critBonus:0},'next selected damaging cast receives 25 percent');
+equal(compactConsumeOffenseCapstoneV2(surge,directProfile.direct[0]),{damageScale:1,critBonus:0},'Void Surge consumed once');
+for(const lane of ['hunt','story'] as const)assertCompactRuntimeSupportV2(voidProfile,lane);
+rejectsCompact({...aimProfile,resource:undefined,direct:directProfile.direct},'hunt','capstone');
+rejectsCompact({...aimProfile,direct:[{...aimProfile.direct[0],damage:[...aimProfile.direct[0].damage,...aimProfile.direct[0].damage]}]},'story','capstone');
+console.log('PASS offensive capstones: exact single spends, queued direct cast, critical units, haste refresh, old snapshots and replay');
+for(const rank of [1,2,3]){
+ const furyProfile:CompactSkillProfileV2={...directProfile,classId:'RAVAGER',resource:'fury',offenseCapstoneTimeline:true,capstoneId:'v2:capstone:ravager:unbound_fury',passiveRanks:Object.fromEntries(['adrenaline','relentless','unchained'].map(n=>['v2:passive:ravager:'+n,rank]))};
+ assertCompactRuntimeSupportV2(furyProfile,'story');rejectsCompact(furyProfile,'hunt','capstone');
+ const fury=compactResourceStateV2(furyProfile)!,mods:CompactActiveModifierV2[]=[];
+ const spend={spend:'all' as const,bonusPerStack:.055};
+ equal(compactHasteScaleV2(mods,0,fury),1,'empty Fury grants no Adrenaline');
+ equal(compactSpendResourceV2(fury,spend).scale,1,'no actual spend means no Relentless multiplier');
+ for(let i=1;i<=5;i++){const gain=compactGainResourceV2(fury,i%2?'direct_hit':'damage_taken',i*1000,'ORIGINAL');ok(!!gain,'real Fury trigger');compactTriggerSkillProcV2(fury,'gain',i*1000,{modifiers:mods});}
+ equal(compactDamageModifierV2(mods,4000,'incoming'),1,'no Unbound Fury before full stacks');
+ ok(Math.abs(compactHasteScaleV2(mods,5000,fury)-(1+.07+.02*rank))<1e-10,'Adrenaline and Unbound Fury combine once');
+ ok(Math.abs(compactDamageModifierV2(mods,5000,'outgoing')-(1+.02*rank))<1e-10,'Unchained is a timed damage buff');
+ equal(fury.pendingDamageBonus,0,'Unchained never queues an extra next-cast bonus');
+ ok(Math.abs(compactDamageModifierV2(mods,5000,'incoming')-1.03)<1e-10,'Unbound Fury has its authored risk');
+ const spent=compactSpendResourceV2(fury,spend);equal(spent.spent,5,'full Fury spend');
+ ok(Math.abs(spent.scale-1.275*(1+.04*rank))<1e-10,'Relentless scales actual spend');
+ equal(compactHasteScaleV2(mods,5001,fury),1.07,'Adrenaline ends immediately when Fury is empty');
+ equal(compactDamageModifierV2(mods,10000,'outgoing'),1,'five-second Unchained expiry');
+ equal(compactHasteScaleV2(mods,11000,fury),1,'six-second Unbound Fury expiry');
+ equal(compactDamageModifierV2(mods,11000,'incoming'),1,'risk expires with haste');
+}
+const weaveProfile:CompactSkillProfileV2={...hexThreadProfile,capstoneId:'v2:capstone:hexweaver:endless_weave'};
+for(const lane of ['hunt','story'] as const)assertCompactRuntimeSupportV2(weaveProfile,lane);
+const weaving=compactResourceStateV2(weaveProfile)!,weaveDots:CompactPeriodicV2[]=[];
+const wovenDot:CompactPeriodicV2={id:'WOVEN_DOT',name:'Woven curse',index:0,amount:10,nextAtMs:2000,endAtMs:5000,tickMs:2000};
+compactApplyPeriodicV2(weaveDots,[wovenDot]);
+for(let i=1;i<=3;i++)equal(compactEndlessWeaveV2(weaving,weaveDots,i*100,directProfile.direct[0]),undefined,'first three direct spells do not extend');
+equal(compactEndlessWeaveV2(weaving,weaveDots,1000,undefined),undefined,'basic hit does not count');
+equal(compactEndlessWeaveV2(weaving,weaveDots,1000,{...directProfile.direct[0],damage:[]}),undefined,'periodic-only cast does not count');
+compactPopTickV2(weaveDots,2000,true);compactPopTickV2(weaveDots,4000,true);
+equal(compactNextTickAtV2(weaveDots),Infinity,'live curse after final planned tick cannot tick beyond expiry');
+equal(compactEndlessWeaveV2(weaving,weaveDots,4500,directProfile.direct[0])?.endsAtMs,7000,'fourth direct spell extends one still-live application');
+equal(compactNextTickAtV2(weaveDots),6000,'extension schedules an additional real tick');
+for(let i=0;i<4;i++)compactEndlessWeaveV2(weaving,weaveDots,4600+i,directProfile.direct[0]);
+equal(weaveDots[0].endAtMs,7000,'same application may extend only once');
+compactApplyPeriodicV2(weaveDots,[{...wovenDot,nextAtMs:7000,endAtMs:10000}]);
+for(let i=0;i<4;i++)compactEndlessWeaveV2(weaving,weaveDots,5100+i,directProfile.direct[0]);
+equal(weaveDots[0].endAtMs,12000,'new application may extend again');
+const expired=[{...wovenDot}];
+for(let i=0;i<4;i++)compactEndlessWeaveV2(weaving,expired,5000+i,directProfile.direct[0]);
+equal(expired[0].endAtMs,5000,'expired application cannot be revived');
+rejectsCompact({...weaveProfile,direct:[{...weaveProfile.direct[0],damage:[...directProfile.direct[0].damage,...directProfile.direct[0].damage]}]},'story','capstone');
+console.log('PASS Ravager actual-spend Fury rules and Endless Weave original spell/periodic boundaries');
+for(const rank of [1,2,3]){
+ const bastion:CompactSkillProfileV2={...directProfile,classId:'BASTION',resource:'barrier',bastionStoryTimeline:true,passiveRanks:Object.fromEntries(['immovability','seismic_guard','unbroken_line'].map(n=>['v2:passive:bastion:'+n,rank])),capstoneId:'v2:capstone:bastion:immovable'};
+ assertCompactRuntimeSupportV2(bastion,'story');rejectsCompact(bastion,'hunt','capstone');
+ const state=compactResourceStateV2(bastion)!,mods:CompactActiveModifierV2[]=[];
+ equal(compactBastionIncomingV2(state,600,1000),1,'Immovability strict 60 percent threshold');
+ ok(Math.abs(compactBastionIncomingV2(state,601,1000)-(1-.014*rank))<1e-10,'Immovability rank reduction');
+ compactBastionProcV2(state,mods,1000,'taunt');
+ ok(Math.abs(compactDamageModifierV2(mods,1000,'incoming')-(1-.02*rank))<1e-10,'Unbroken Line actual taunt');
+ equal(compactDamageModifierV2(mods,5000,'incoming'),1,'taunt buff expires at four seconds');
+ compactBastionProcV2(state,mods,6000,'interrupt');
+ ok(Math.abs(compactDamageModifierV2(mods,6000,'incoming')-(1-.02*rank))<1e-10,'Seismic Guard actual interrupt');
+ equal(compactDamageModifierV2(mods,11000,'incoming'),1,'interrupt debuff expires at five seconds');
+ state.stacks=2;
+ equal(compactBastionProcV2(state,mods,12000,'shield',{amount:200,maxHp:1000}),undefined,'Immovable needs three Barrier Layers');
+ compactGainResourceV2(state,'shield_granted',12000,'SHIELD_ORIGINAL');
+ equal(compactBastionProcV2(state,mods,12000,'shield',{amount:0,maxHp:1000}),undefined,'no shield grant no capstone');
+ const proc=compactBastionProcV2(state,mods,12000,'shield',{amount:200,maxHp:1000});
+ equal(proc?.budget,80,'Immovable grants eight percent max HP');
+ equal(compactGainResourceV2(state,'shield_granted',12000,proc!.id),undefined,'derived capstone shield cannot grant resources');
+ equal(compactBastionProcV2(state,mods,21999,'shield',{amount:200,maxHp:1000}),undefined,'ten-second cooldown');
+ equal(compactBastionProcV2(state,mods,22000,'shield',{amount:200,maxHp:1000})?.budget,80,'cooldown exact boundary');
+ const wall=compactResourceStateV2({...bastion,capstoneId:'v2:capstone:bastion:sheltering_wall'})!;
+ equal(compactBastionProcV2(wall,mods,1000,'shield',{amount:200,maxHp:1000}),undefined,'self shield is not party shield');
+ equal(compactBastionProcV2(wall,mods,1000,'shield',{amount:200,maxHp:1000,partyShield:true})?.budget,30,'party shield grants fifteen percent supplement');
+ equal(compactBastionProcV2(wall,mods,20999,'shield',{amount:200,maxHp:1000,partyShield:true}),undefined,'twenty-second cooldown');
+ equal(compactBastionProcV2(wall,mods,21000,'shield',{amount:200,maxHp:1000,partyShield:true})?.budget,30,'party shield exact cooldown');
+}
+console.log('PASS Bastion story HP, control, actual shield grant and capstone boundaries');
+// Verify an actual extra curse tick in the ordinary hunt plan. Keep the
+// application distinct from the original damaging casts and long enough
+// for four successful spells, with no second application in the window.
+const weaveHuntDot:CompactSkillV2={...longDot,dots:[{...longDot.dots![0],durationMs:18000}]};
+const weaveHuntSpell:CompactSkillV2={...directProfile.direct[0],cooldownMs:1200};
+const weaveHuntProfile:CompactSkillProfileV2={...weaveProfile,direct:[weaveHuntDot,weaveHuntSpell],selectedIds:[weaveHuntDot.id,weaveHuntSpell.id]};
+const weaveHuntOptions={...huntOptions,monsterHp:10000,hitChance:.99,seed:'weave-extra-tick-hunt'};
+const weavePlain=regionalHuntPlan({...weaveHuntOptions,compactSkills:{...weaveHuntProfile,capstoneId:undefined}});
+const weaveBoosted=regionalHuntPlan({...weaveHuntOptions,compactSkills:weaveHuntProfile});
+const weaveTimes=(plan:typeof weavePlain)=>plan.strikes.filter(s=>s.actor==='player'&&s.activeAbility?.id===weaveHuntDot.id&&s.damage>0).map(s=>s.atSeconds);
+const originalWeaveTimes=weaveTimes(weavePlain),extendedWeaveTimes=weaveTimes(weaveBoosted);
+ok(originalWeaveTimes.length>0,'original curse is applied');
+const firstWindow=originalWeaveTimes.filter(t=>t<originalWeaveTimes[0]+30);
+const lastOriginal=firstWindow[firstWindow.length-1];
+ok(extendedWeaveTimes.some(t=>Math.abs(t-lastOriginal-2)<1e-6),'Endless Weave produces the additional scheduled tick in an actual hunt');
+equal(regionalHuntPlan({...weaveHuntOptions,compactSkills:JSON.parse(JSON.stringify(weaveHuntProfile))}),weaveBoosted,'extended curse hunt replay deterministic');
+console.log('PASS Endless Weave actual ordinary hunt extra tick and frozen replay');
+const dawnStory:CompactSkillProfileV2={...directProfile,classId:'DAWNKEEPER',resource:'radiance',supportStoryTimeline:true,capstoneId:'v2:capstone:dawnkeeper:dawn_renewal'};
+assertCompactRuntimeSupportV2(dawnStory,'story');rejectsCompact(dawnStory,'hunt','capstone');
+const dawnState=compactResourceStateV2(dawnStory)!,supportMods:CompactActiveModifierV2[]=[];
+for(let i=1;i<=4;i++)compactSupportStoryProcV2(dawnState,supportMods,i*1000,'heal',{amount:50});
+compactSupportStoryProcV2(dawnState,supportMods,4500,'heal',{amount:0});
+equal(compactStoryHealScaleV2(dawnState,true),1,'overheal and first four heals do not prime Dawn Renewal');
+compactSupportStoryProcV2(dawnState,supportMods,5000,'heal',{amount:50});
+equal(compactStoryHealScaleV2(dawnState,false,true),1,'shield/periodic-only casts cannot consume queued healing');
+equal(compactStoryHealScaleV2(dawnState,true),1.2,'preview does not consume queued healing');
+equal(compactStoryHealScaleV2(dawnState,true,true),1.2,'next direct heal consumes queued twenty percent');
+equal(compactStoryHealScaleV2(dawnState,true),1,'queue consumed once');
+for(let i=1;i<=5;i++)compactSupportStoryProcV2(dawnState,supportMods,5000+i*1000,'heal',{amount:50});
+equal(compactStoryHealScaleV2(dawnState,true),1,'Dawn Renewal cooldown prevents every-fifth proc');
+for(let i=1;i<=5;i++)compactSupportStoryProcV2(dawnState,supportMods,15000+i*1000,'heal',{amount:50});
+equal(compactStoryHealScaleV2(dawnState,true),1.2,'exact fifteen-second cooldown boundary');
+for(const rank of [1,2,3]){
+ const stone:CompactSkillProfileV2={...directProfile,classId:'STONECALLER',resource:'resonance',supportStoryTimeline:true,capstoneId:'v2:capstone:stonecaller:ritual_surge',passiveRanks:{'v2:passive:stonecaller:echo_flow':rank,'v2:passive:stonecaller:harmonic_circle':rank}};
+ const state=compactResourceStateV2(stone)!,mods:CompactActiveModifierV2[]=[];
+ assertCompactRuntimeSupportV2(stone,'story');rejectsCompact(stone,'hunt','capstone');
+ const config={spend:'all' as const,bonusPerStack:.055};
+ equal(compactSpendResourceV2(state,config).scale,1,'no Echo Flow bonus on zero spend');
+ for(let i=1;i<=5;i++)compactGainResourceV2(state,'shield_granted',i*1000,'ORIGINAL_SHIELD');
+ const preview=compactResourceSpendPreviewV2(state.stacks,config,compactSupportSpendMultiplierV2(state));
+ const spent=compactSpendResourceV2(state,config);
+ equal(spent.scale,preview.scale,'reactive support preview exactly matches committed spend');
+ ok(Math.abs(spent.scale-1.275*(1+.04*rank))<1e-10,'Echo Flow authored rank multiplier');
+ compactSupportStoryProcV2(state,mods,6000,'spend',{spent:3});
+ equal(compactHasteScaleV2(mods,6000),1,'Harmonic Circle requires four Resonance');
+ compactSupportStoryProcV2(state,mods,7000,'spend',{spent:4});
+ ok(Math.abs(compactHasteScaleV2(mods,7000)-(1+.016*rank))<1e-10,'Harmonic Circle actual rank Haste');
+ compactSupportStoryProcV2(state,mods,10999,'spend',{spent:5});
+ equal(compactHasteScaleV2(mods,11000),1,'Harmonic Circle cannot refresh inside cooldown');
+ const totem:CompactSkillV2={...directProfile.direct[0],id:'SC_THUNDER:v2:0',name:'Thunder Totem',totem:true};
+ const pulses=compactTotemEntriesV2(totem,20000,70,undefined);
+ equal(compactPopTickV2(pulses,21999),undefined,'totem cannot pulse early');
+ for(const at of [22000,24000,26000]){const pulse=compactPopTickV2(pulses,at);ok(!!pulse&&Math.abs(pulse.amount-18)<1e-10,'three original nature pulses');equal(compactGainResourceV2(state,'direct_hit',at,pulse!.id),undefined,'derived totem cannot grant resources');}
+ equal(pulses.length,0,'totem expires after third pulse');
+ compactSupportStoryProcV2(state,mods,26000,'totem_expires');
+ equal(compactHasteScaleV2(mods,26000),1.04,'Ritual Surge Haste after expiry');
+ equal(compactHasteScaleV2(mods,31000),1,'Ritual Surge expiry');
+ compactSupportStoryProcV2(state,mods,41999,'totem_expires');equal(compactHasteScaleV2(mods,41999),1,'Ritual Surge cooldown');
+ compactSupportStoryProcV2(state,mods,42000,'totem_expires');equal(compactHasteScaleV2(mods,42000),1.04,'Ritual Surge exact cooldown');
+}
+console.log('PASS support story Dawn Renewal, Echo Flow, Harmonic Circle and Ritual Surge boundaries');
+const modifierSupport:CompactSkillProfileV2={...dawnStory,capstoneId:undefined,timedSupport:true,timedSupportModifiers:true,direct:[],selectedIds:['TEST_SUPPORT'],support:[{id:'TEST_SUPPORT',name:'Support modifier fixture',priority:10,cooldownMs:8000,condition:'always',effects:[{kind:'heal',coeff:1}],modifiers:[{subject:'self',tag:'damage_done',value:.05,durationMs:5000},{subject:'self',tag:'defense_pct',value:.10,durationMs:5000},{subject:'self',tag:'healing_received',value:.12,durationMs:5000}]}]};
+assertCompactRuntimeSupportV2(modifierSupport,'story');
+rejectsCompact(modifierSupport,'hunt','support_modifier_timeline');
+const modifierQueue:CompactActiveModifierV2[]=[];
+compactApplySupportModifiersV2(modifierQueue,modifierSupport.support![0],1000);
+equal(compactDamageModifierV2(modifierQueue,999,'outgoing'),1,'support buff not retroactive');
+equal(compactDamageModifierV2(modifierQueue,1000,'outgoing'),1.05,'support damage buff active');
+equal(compactSelfModifierScaleV2(modifierSupport,modifierQueue,1000,'defense_pct'),1.1,'actual defense modifier');
+equal(compactSelfModifierScaleV2(modifierSupport,modifierQueue,1000,'healing_received'),1.12,'actual healing received modifier');
+equal(compactSelfModifierScaleV2(modifierSupport,modifierQueue,6000,'defense_pct'),1,'defense expiry');
+equal(compactSelfModifierScaleV2({...modifierSupport,timedSupportModifiers:undefined},modifierQueue,1000,'healing_received'),1,'old snapshots keep old modifier behavior');
+const directModifier={...directProfile,timedSupportModifiers:true as const,direct:[{...directProfile.direct[0],modifiers:[{subject:'self' as const,tag:'defense_pct' as const,value:.1,durationMs:5000}]}]};
+rejectsCompact(directModifier,'hunt','self_modifier_timeline');
+assertCompactRuntimeSupportV2(directModifier,'story');
+console.log('PASS support modifier completion, self-stat duration, legacy receipt and hunt gating');
+// Merciless has its own strict threshold and boss cap; Final Verdict is
+// independent of Fury and therefore still works in a projected solo hunt.
+const verdictProfile:CompactSkillProfileV2={...directProfile,classId:'RAVAGER',offenseCapstoneTimeline:true,capstoneId:'v2:capstone:ravager:final_verdict'};
+for(const lane of ['hunt','story'] as const)assertCompactRuntimeSupportV2(verdictProfile,lane);
+for(const rank of [1,2,3]){
+ const merciless={...directProfile.direct[0],damage:[{...directProfile.direct[0].damage[0],additionalExecuteBelowHpPct:.30,additionalExecuteBonus:.04*rank}]};
+ const profile={...verdictProfile,direct:[merciless]};
+ assertCompactRuntimeSupportV2(profile,'hunt');
+ const plain=compactStrikeScaleV2(directProfile.direct[0],undefined,0,.29);
+ equal(compactStrikeScaleV2(merciless,undefined,0,.30),plain,'Merciless never applies at the exact 30 percent boundary');
+ ok(Math.abs(compactStrikeScaleV2(merciless,undefined,0,.29)/plain-(1+.04*rank))<1e-10,'Merciless rank applied below threshold');
+ ok(Math.abs(compactStrikeScaleV2(merciless,undefined,0,.29,undefined,0,true)/plain-(1+Math.min(.08,.04*rank)))<1e-10,'Merciless respects the boss cap');
+}
+equal(compactFinalVerdictScaleV2(verdictProfile,.30),1,'Final Verdict exact threshold');
+equal(compactFinalVerdictScaleV2(verdictProfile,.29),1.18,'Final Verdict ordinary enemy multiplier');
+equal(compactFinalVerdictScaleV2(verdictProfile,.29,true),1.08,'Final Verdict boss multiplier');
+equal(compactFinalVerdictScaleV2({...verdictProfile,offenseCapstoneTimeline:undefined},.29),1,'old frozen profiles unchanged');
+const verdictOptions={...huntOptions,monsterHp:6000,compactSkills:verdictProfile};
+const verdictPlan=regionalHuntPlan(verdictOptions);
+const noVerdictPlan=regionalHuntPlan({...verdictOptions,compactSkills:{...verdictProfile,capstoneId:undefined}});
+let left=6000,executed=false;
+const verdictHits=verdictPlan.strikes.filter(x=>x.actor==='player'&&x.damage>0),noVerdictHits=noVerdictPlan.strikes.filter(x=>x.actor==='player'&&x.damage>0);
+for(let i=0;i<Math.min(verdictHits.length,noVerdictHits.length);i++){
+ if(left/6000>=.30)equal(verdictHits[i].damage,noVerdictHits[i].damage,'no damage bonus before threshold');
+ else if(left>verdictHits[i].damage){ok(verdictHits[i].damage>noVerdictHits[i].damage,'actual below-threshold hit is stronger');executed=true;}
+ left-=verdictHits[i].damage;
+}
+ok(executed,'fixture actually crosses the execute threshold');
+ok(verdictPlan.cycleSeconds<=noVerdictPlan.cycleSeconds,'execute cannot make the same ordinary hunt slower');
+equal(regionalHuntPlan({...verdictOptions,compactSkills:JSON.parse(JSON.stringify(verdictProfile))}),verdictPlan,'execute replay deterministic');
+console.log('PASS Ravager Merciless all ranks and boss caps; Final Verdict actual hunt strikes and replay');
 const statProfile:CompactSkillProfileV2={...directProfile,classId:soloBase.character!.classId,statBonus:{hp:.05,attack:.06,defense:.06,healing:.05,accuracy:.01,speed:.05,critChance:.04,critMultiplier:.1}};
 const boostedSkillStats=effectiveStats(soloBase,undefined,statProfile),unboostedSkillStats=effectiveStats(soloBase);
 ok(boostedSkillStats.hp>unboostedSkillStats.hp&&boostedSkillStats.defense>unboostedSkillStats.defense&&boostedSkillStats.attack>unboostedSkillStats.attack,'frozen specialization bonuses modify actual compact stats');
@@ -859,6 +1314,42 @@ const healAfter=claimActivity(JSON.parse(JSON.stringify(healBefore.state)),healA
 ok(Math.abs((healAfter.reward.endHp??0)-(healWhole.reward.endHp??0))<1e-6,'direct healing is not duplicated or lost after reload');
 equal(healBefore.reward.kills+healAfter.reward.kills,healWhole.reward.kills,'mixed heal does not duplicate reward claims');
 console.log('PASS Knife Dancer mixed damage and effective self-healing settlement');
+// Lifesteal is terminal original HP loss, never attempted damage or a new
+// effective-heal proc. The input caps and real hunt replay are both exercised.
+equal(compactLifestealRecoveryV2(.12,{hp:20,maxHp:100,actualDamage:50}),6,'authored Blood Rend rate');
+equal(compactLifestealRecoveryV2(.12,{hp:20,maxHp:100,actualDamage:50,companionDamage:10}),4.8,'exclude companion portion');
+equal(compactLifestealRecoveryV2(.12,{hp:99,maxHp:100,actualDamage:50}),1,'missing HP cap');
+equal(compactLifestealRecoveryV2(.12,{hp:20,maxHp:100,actualDamage:0}),0,'miss or absorbed damage never heals');
+equal(compactLifestealRecoveryV2(.12,{hp:0,maxHp:100,actualDamage:50}),0,'no revival');
+equal(compactLifestealRecoveryV2(.21,{hp:20,maxHp:100,actualDamage:50}),0,'untrusted rate fails closed');
+const bloodProfile:CompactSkillProfileV2={...directProfile,classId:'DREADGUARD',direct:[{...directProfile.direct[0],name:'Soul Rend',lifestealPct:.12}]};
+for(const lane of ['hunt','story'] as const)assertCompactRuntimeSupportV2(bloodProfile,lane);
+const bloodPlan=regionalHuntPlan({...huntOptions,hitChance:.55,monsterHp:1000,compactSkills:bloodProfile});
+ok(bloodPlan.strikes.some(x=>x.lifesteal&&x.damage>0),'landed direct selected ability has recovery metadata');
+ok(!bloodPlan.strikes.some(x=>x.lifesteal&&(x.missed||x.damage<=0||x.actor!=='player')),'miss and nonplayer damage cannot attach recovery');
+const bloodBase=createCharacter(newGame(0),'DREADGUARD','Blood Rend Fixture');
+bloodBase.account.longTermAccountScopeId='blood-rend-owner';
+const bloodEffects={maxHpFlat:500};
+const bloodHp=effectiveStats(bloodBase,bloodEffects).hp;
+const injuredBlood:GameState={...bloodBase,character:{...bloodBase.character!,currentHp:Math.floor(bloodHp*.5)},activity:{kind:'combat',targetId:'MOSS_RAT',startedAtMs:1000,lastClaimAtMs:1000,sessionKills:0,soloHuntTreeV2:{accountId:'blood-rend-owner',characterId:bloodBase.character!.id,buildRevision:1,effects:bloodEffects,compactSkills:bloodProfile}}};
+let bloodAt=0,bloodAmount=0;
+for(let at=1100;at<25000;at+=100){
+ const frame=activeCombatHitProjection(injuredBlood,at)!;
+ const restored=frame.lastSkillEffects.find(e=>e.name==='Soul Rend'&&e.kind==='heal'&&(e.amount??0)>0);
+ if(restored){bloodAt=at;bloodAmount=restored.amount??0;break;}
+}
+ok(bloodAt>0&&bloodAmount>0,'actual Blood Rend hunt restores HP');
+const bloodWhole=claimActivity(injuredBlood,bloodAt+250);
+const bloodBefore=claimActivity(injuredBlood,bloodAt-100);
+const bloodAfter=claimActivity(JSON.parse(JSON.stringify(bloodBefore.state)),bloodAt+250);
+ok(Math.abs((bloodAfter.reward.endHp??0)-(bloodWhole.reward.endHp??0))<1e-6,'lifesteal survives split claim exactly once');
+equal(bloodBefore.reward.kills+bloodAfter.reward.kills,bloodWhole.reward.kills,'lifesteal does not duplicate encounter rewards');
+equal(bloodAfter.reward.nextCombatEnemyHp,bloodWhole.reward.nextCombatEnemyHp,'lifesteal does not change enemy HP');
+const noBlood:GameState={...injuredBlood,activity:{...injuredBlood.activity!,soloHuntTreeV2:{...injuredBlood.activity!.soloHuntTreeV2!,compactSkills:{...bloodProfile,direct:[{...bloodProfile.direct[0],lifestealPct:undefined}]}}}};
+const noBloodClaim=claimActivity(noBlood,bloodAt+250);
+ok((bloodWhole.reward.endHp??0)>(noBloodClaim.reward.endHp??0),'actual settlement gains HP from Blood Rend');
+equal(bloodWhole.reward.kills,noBloodClaim.reward.kills,'matched surviving hunt keeps kill cadence');
+console.log('PASS actual Blood Rend lifesteal, caps, miss and companion exclusion, split-claim replay');
 // Use real regional HP settlement, not a standalone shield estimate. The
 // reflecting enemy may die early; the original planned reward boundary stays.
 let ironShieldHunt:GameState|undefined,ironReflectAt=0;

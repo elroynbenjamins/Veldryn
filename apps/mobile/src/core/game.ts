@@ -6,7 +6,7 @@ import {ensurePersonalSeasonalState,updatePersonalSeasonalState} from './persona
 import {creditMonthlyQuestMilestone} from './monthly-quest-milestones';
 import {hasFrozenLegacySeasonalGrant} from './legacy-seasonal-claim';
 import {projectConfirmedTreeEffectsV2,treeRetaliationDamageV2,type TreeRetaliationEntryV2,treeHuntOutputMultiplierV2,treeResistanceMultiplierV2,treeSpeedDeltaV2,freezeSoloHuntTreeV2,soloHuntTreeEffectsV2,confirmedTreeDisplayEffectsV2,type ConfirmedTreeEffectsV2,type SoloHuntTreeContextV2} from './stat-tree-stat-projection-v2';
-import {assertCompactRuntimeSupportV2,projectCompactRuntimeSupportV2,assertCompactSkillsV2,compactSupportCooldownsV2,compactDirectSelfHealV2,resolveCompactSupportV2,compactTimedSupportStateV2,compactAdvanceSupportV2,compactScheduleSupportCastV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactGuardSupportTimelineV2,compactIronDefensiveHuntV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactResetResourceV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
+import {assertCompactRuntimeSupportV2,projectCompactRuntimeSupportV2,assertCompactSkillsV2,compactSupportCooldownsV2,compactDirectSelfHealV2,compactLifestealRecoveryV2,resolveCompactSupportV2,compactTimedSupportStateV2,compactAdvanceSupportV2,compactScheduleSupportCastV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactGuardSupportTimelineV2,compactIronDefensiveHuntV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactResetResourceV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
 import {classScaledOffense,classScaledPower,classWeightedGearStats} from './class-stat-identity';
 import {combatTimeline} from './combat-timing';
 import {huntBasePlayerHit,huntHitEvents,huntHitsBetween,huntEnemyHpAt,regionalHuntHits} from './combat-hit-timeline';
@@ -884,7 +884,8 @@ function averagedRegionalHunt(state:GameState,monsterId:string,runtime:ReturnTyp
    });
    // The retaliation forecast uses the actual offensive budget and guard
    // order, but assumes a surviving character, as all sustain forecasts do.
-   const offensive=runtime.tree.retaliation>0&&!runtime.compactSkills?huntActiveDamageEvents(hits,{...timing,classId:runtime.c.classId,classSkillLevel,abilityDamageBonus:runtime.stats.abilityDamage}):hits;
+   const hasLifesteal=runtime.compactSkills?.direct.some(skill=>skill.lifestealPct)===true;
+   const offensive=runtime.tree.retaliation>0&&!runtime.compactSkills||hasLifesteal?huntActiveDamageEvents(hits,{...timing,classId:runtime.c.classId,classSkillLevel,abilityDamageBonus:runtime.stats.abilityDamage,skipLegacyClass:!!runtime.compactSkills,...(hasLifesteal&&equippedGuardCompanion?{companion:{id:equippedGuardCompanion.id,name:equippedGuardCompanion.name,abilityId:equippedGuardCompanion.activeAbility.id,abilityName:equippedGuardCompanion.activeAbility.name,role:equippedGuardCompanion.role,cooldownSeconds:equippedGuardCompanion.activeAbility.cooldownSeconds,contributionPct:Math.max(0,1-1/runtime.companion.outputMultiplier)}}:{})}):hits;
    const guarded=huntTankGuardEvents(offensive,{...timing,companion:equippedGuardCompanion?{
     id:equippedGuardCompanion.id,name:equippedGuardCompanion.name,
     abilityId:equippedGuardCompanion.activeAbility.id,abilityName:equippedGuardCompanion.activeAbility.name,
@@ -894,7 +895,7 @@ function averagedRegionalHunt(state:GameState,monsterId:string,runtime:ReturnTyp
    }:undefined});
    const cast=runtime.compactSkills?guarded:huntClassSurvivalEvents(guarded,{classId:runtime.c.classId,classSkillLevel,...timing,classHealingMultiplier:runtime.stats.classHealing});
    seconds+=plan.cycleSeconds;
-   if(runtime.tree.retaliation>0||runtime.compactSkills?.support?.length||runtime.compactSkills?.direct.some(skill=>skill.selfHealCoeff||skill.selfShieldCoeff)||compactIronDefensiveHuntV2(runtime.compactSkills)){
+   if(runtime.tree.retaliation>0||runtime.compactSkills?.support?.length||runtime.compactSkills?.direct.some(skill=>skill.selfHealCoeff||skill.selfShieldCoeff||skill.lifestealPct)||compactIronDefensiveHuntV2(runtime.compactSkills)){
     let targetHp=runtime.m.hp,forecastHp=Math.max(1,Math.min(runtime.stats.hp,runtime.c.currentHp??runtime.stats.hp));
     const history:TreeRetaliationEntryV2[]=[];
     const forecastTimed:CompactTimedSupportStateV2={shields:[],hots:[],resource:compactHuntResourceV2(runtime.compactSkills,'support')};
@@ -906,7 +907,9 @@ function averagedRegionalHunt(state:GameState,monsterId:string,runtime:ReturnTyp
      }
      if(hit.actor!=='fatigue'&&targetHp<=0)continue;
      if(hit.actor==='player'){
+      const actualDamage=Math.min(targetHp,Math.max(0,hit.damage));
       targetHp=Math.max(0,targetHp-hit.damage);
+      if(hit.lifesteal){const restored=compactLifestealRecoveryV2(hit.lifesteal.rate,{hp:forecastHp,maxHp:runtime.stats.hp,actualDamage,companionDamage:hit.companionAssist?.amount});forecastHp+=restored;healing+=restored;}
       if(targetHp>0&&forecastHp>0&&hit.selfShield)compactGrantShieldV2(forecastTimed,hit.selfShield,runtime.stats.hp*.04*hit.selfShield.coeff*(1+runtime.stats.abilityDamage),runtime.stats.hp);
       if(forecastHp>0&&hit.selfHeal){const restored=compactDirectSelfHealV2(hit.selfHeal.coeff,{hp:forecastHp,maxHp:runtime.stats.hp,healingBase:runtime.stats.attack*.35+runtime.tree.healingFlat,healingMultiplier:runtime.stats.classHealing});forecastHp+=restored;healing+=restored;}
       continue;
@@ -1153,7 +1156,9 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
      // does not skip the existing fatigue cost or accelerate the reward clock.
      if((retaliationEnabled||shieldReflectionEnabled)&&enemyHp<=0&&hit.actor!=='fatigue')continue;
      if(hit.actor==='player'){
+       const actualDamage=Math.min(enemyHp,Math.max(0,hit.damage));
        enemyHp=Math.max(0,enemyHp-hit.damage);
+       if(hit.lifesteal){const restored=compactLifestealRecoveryV2(hit.lifesteal.rate,{hp,maxHp:runtime.stats.hp,actualDamage,companionDamage:hit.companionAssist?.amount});hp+=restored;if(restored>0)recordSkillEffect({atMs:hitAtMs,name:hit.lifesteal.name,kind:'heal',amount:restored,source:'class'});}
        // This class technique actually concentrates the damage of a landed
        // strike. Companion damage shares the same resolved strike budget.
        // Preserve both casts when they share one landed strike, rather than

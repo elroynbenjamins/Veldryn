@@ -18,6 +18,8 @@ export interface HuntHit {
   ironWardSum?:number;
   /** Authored self-restoration resolved at this cast, independent of accuracy. */
   selfHeal?:{id:string;name:string;coeff:number};
+  /** Original direct damage can restore HP only at authoritative settlement. */
+  lifesteal?:{id:string;name:string;rate:number};
   /** Authored self-shield cast, settled in the actual HP timeline. */
   selfShield?:{id:string;name:string;coeff:number};
   /** Budgeted skill that landed on this real player hit. */
@@ -102,6 +104,7 @@ export function regionalHuntHits(plan:RegionalHuntPlan,input:{monsterDamage:numb
     ...(strike.ironWardSum!==undefined?{ironWardSum:strike.ironWardSum}:{}),
     ...(strike.selfShield?{selfShield:{...strike.selfShield}}:{}),
     ...(strike.selfHeal?{selfHeal:{...strike.selfHeal}}:{}),
+    ...(strike.lifesteal?{lifesteal:{...strike.lifesteal}}:{}),
     ...(strike.activeAbility?{activeAbility:{...strike.activeAbility}}:{}),
     ...(strike.resourceAfter!==undefined?{resourceBefore:strike.resourceBefore,resourceAfter:strike.resourceAfter,resourceSpent:strike.resourceSpent}:{}),
     index,

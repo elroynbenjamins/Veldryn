@@ -9,7 +9,7 @@ import {awardClassSkillXp,combinedClassCombatSkillProgress} from '../../../apps/
 import {characterTotalXpAtLevel,characterLevelFromXp} from '../../../apps/mobile/src/core/progression';
 import {statTreeV2,CONSTELLATION_POLICY_VERSION_V2} from '../../../apps/mobile/src/core/stat-tree-concept-v2';
 import {compileGameplayTreeV2,compileGameplayCompactSkillsV2} from '../gameplay-tree-authority-v2';
-import {assertCompactRuntimeSupportV2} from '../../../apps/mobile/src/core/compact-skill-runtime-v2';
+import {assertCompactRuntimeSupportV2,projectCompactRuntimeSupportV2} from '../../../apps/mobile/src/core/compact-skill-runtime-v2';
 import type {GameplayServices} from '../gameplay';
 
 // The live Sand Tyrant receipt resolves on the 2.0 story-boss engine, not the
@@ -236,6 +236,231 @@ async function main(){
  assert.equal(selectedPlayer.combatV2.specializationId,'v2:spec:wayfinder:deadeye');
  assert.ok(selectedPlayer.abilities.some((a:{id:string})=>a.id==='SK2_HEARTSEEKER:v2:0'));
  assert.ok(!selectedPlayer.abilities.some((a:{id:string})=>a.id==='WF_SHOT'),'unselected legacy abilities are removed');
+ // A single-effect Wayfinder direct build provides a matched story-boss
+ // timeline with enough strikes to verify the talent's exact fifth-hit rule.
+ const arrowsBase=compileGameplayCompactSkillsV2('WAYFINDER',40,{specializationId:'v2:spec:wayfinder:deadeye',capstoneId:null,activeSkills:[{skillId:'v2:skill:wayfinder:windshot',variantId:'v2:skill:wayfinder:windshot:gale'}],talentRanks:{'v2:passive:wayfinder:quick_nock':1},signaturePassiveIds:[]});
+ const arrowsTalent={...arrowsBase,passiveRanks:{'v2:passive:wayfinder:relentless_arrows':3}};
+ assertCompactRuntimeSupportV2(arrowsTalent,'story');
+ const arrowBoss={...SAND_TYRANT_ENCOUNTER,hp:1000000,attack:10};
+ const arrowPlayer={...durable,classId:'WAYFINDER' as const,attack:30,offense:30,power:30,critChance:0};
+ const plainArrowFight=simulateStoryBossBattle(arrowBoss,{...arrowPlayer,compactSkills:arrowsBase},'relentless-story');
+ const talentArrowFight=simulateStoryBossBattle(arrowBoss,{...arrowPlayer,compactSkills:arrowsTalent},'relentless-story');
+ const directHits=(fight:typeof plainArrowFight)=>fight.events.filter(e=>e.type==='player_hit'&&(e.abilityId==='PLAYER_STRIKE'||arrowsBase.selectedIds.includes(e.abilityId??'')));
+ const unboosted=directHits(plainArrowFight),boosted=directHits(talentArrowFight);
+ assert.ok(Math.min(unboosted.length,boosted.length)>=10,'two fifth-hit cycles in the actual story lane');
+ for(let i=0;i<10;i++){
+  assert.equal(unboosted[i].atMs,boosted[i].atMs);
+  if((i+1)%5===0)assert.ok(boosted[i].amount!>unboosted[i].amount!,'fifth direct story hit is boosted');
+  else assert.equal(boosted[i].amount,unboosted[i].amount,'non-proc damage unchanged');
+ }
+ assert.deepEqual(simulateStoryBossBattle(arrowBoss,{...arrowPlayer,compactSkills:JSON.parse(JSON.stringify(arrowsTalent))},'relentless-story'),talentArrowFight);
+ console.log('PASS Wayfinder Relentless Arrows actual story hits and deterministic frozen replay');
+ const markTalentSelection={specializationId:'v2:spec:wayfinder:deadeye',capstoneId:null,activeSkills:[{skillId:'v2:skill:wayfinder:hunter_mark',variantId:'v2:skill:wayfinder:hunter_mark:weak_point'},{skillId:'v2:skill:wayfinder:windshot',variantId:'v2:skill:wayfinder:windshot:gale'}],talentRanks:{'v2:passive:wayfinder:eagle_eye':1,'v2:passive:wayfinder:deadly_window':2,'v2:passive:wayfinder:true_shot':3},signaturePassiveIds:[]};
+ const authoredMark=compileGameplayCompactSkillsV2('WAYFINDER',60,markTalentSelection);
+ const markOnly=compileGameplayCompactSkillsV2('WAYFINDER',60,{...markTalentSelection,talentRanks:{'v2:passive:wayfinder:eagle_eye':1}});
+ const markedPlayer={...arrowPlayer,critChance:.75};
+ const plainMarkedFight=simulateStoryBossBattle(arrowBoss,{...markedPlayer,compactSkills:markOnly},'marked-critical-story');
+ const talentedMarkedFight=simulateStoryBossBattle(arrowBoss,{...markedPlayer,compactSkills:authoredMark},'marked-critical-story');
+ const markId=markOnly.direct.find(s=>s.name==='Hunter Mark')!.id;
+ const markHits=plainMarkedFight.events.filter(e=>e.type==='player_hit'&&e.abilityId===markId&&(e.amount??0)>0);
+ assert.ok(markHits.length);
+ const comparisons=plainMarkedFight.events.filter(e=>e.type==='player_hit'&&e.critical&&e.abilityId!==markId&&markOnly.selectedIds.includes(e.abilityId??'')&&markHits.some(m=>e.atMs>m.atMs&&e.atMs<m.atMs+6000));
+ assert.ok(comparisons.some(e=>talentedMarkedFight.events.some(t=>t.type==='player_hit'&&t.abilityId===e.abilityId&&t.atMs===e.atMs&&(t.amount??0)>(e.amount??0))),'actual marked story critical receives talent damage');
+ assert.deepEqual(simulateStoryBossBattle(arrowBoss,{...markedPlayer,compactSkills:JSON.parse(JSON.stringify(authoredMark))},'marked-critical-story'),talentedMarkedFight);
+ console.log('PASS Wayfinder marked target critical damage in actual story replay');
+ // Compare real event timelines against the same compiled specialization and
+ // seed. Use a high-HP boss to avoid a phase change or overkill obscuring the
+ // authored proc effect. No synthetic proc may become a hit/resource event.
+ const trailBase=compileGameplayCompactSkillsV2('WAYFINDER',60,{specializationId:'v2:spec:wayfinder:pathfinder',capstoneId:null,activeSkills:[{skillId:'v2:skill:wayfinder:windshot',variantId:'v2:skill:wayfinder:windshot:gale'}],talentRanks:{},signaturePassiveIds:[]});
+ const trail={...trailBase,capstoneId:'v2:capstone:wayfinder:unbroken_trail'};
+ assert.equal(trail.offenseCapstoneTimeline,true);
+ const plainTrail=simulateStoryBossBattle(arrowBoss,{...arrowPlayer,compactSkills:trailBase},'trail-story');
+ const buffedTrail=simulateStoryBossBattle(arrowBoss,{...arrowPlayer,compactSkills:trail},'trail-story');
+ const originalDirect=(fight:typeof plainTrail,ids:readonly string[])=>fight.events.filter(e=>e.type==='player_hit'&&(e.abilityId==='PLAYER_STRIKE'||ids.includes(e.abilityId??'')));
+ const beforeTrail=originalDirect(plainTrail,trailBase.selectedIds),afterTrail=originalDirect(buffedTrail,trail.selectedIds);
+ assert.ok(Math.min(beforeTrail.length,afterTrail.length)>=6);
+ for(let i=0;i<5;i++)assert.equal(beforeTrail[i].atMs,afterTrail[i].atMs,'haste cannot modify the first five hit times');
+ assert.ok(afterTrail[5].atMs<beforeTrail[5].atMs,'fifth hit buff accelerates next real story action');
+ assert.deepEqual(simulateStoryBossBattle(arrowBoss,{...arrowPlayer,compactSkills:JSON.parse(JSON.stringify(trail))},'trail-story'),buffedTrail);
+ // Heartseeker spends all Focus. Give it a long enough cooldown for basic
+ // attacks to refill the ledger, and match the actual selected critical hits.
+ const aimBase=compileGameplayCompactSkillsV2('WAYFINDER',60,{specializationId:'v2:spec:wayfinder:deadeye',capstoneId:null,activeSkills:[{skillId:'v2:skill:wayfinder:heartseeker',variantId:'v2:skill:wayfinder:heartseeker:steady_hand'}],talentRanks:{},signaturePassiveIds:[]});
+ const aim={...aimBase,capstoneId:'v2:capstone:wayfinder:perfect_aim'};
+ const critPlayer={...arrowPlayer,critChance:.75};
+ const plainAim=simulateStoryBossBattle(arrowBoss,{...critPlayer,compactSkills:aimBase},'aim-story');
+ const primedAim=simulateStoryBossBattle(arrowBoss,{...critPlayer,compactSkills:aim},'aim-story');
+ const aAim=originalDirect(plainAim,aimBase.selectedIds),bAim=originalDirect(primedAim,aim.selectedIds);
+ const spend=plainAim.events.find(e=>e.type==='resource_spend'&&(e.resourceBefore??0)-(e.resourceAfter??0)>=3);
+ assert.ok(spend,'story fixture must spend three Focus at once');
+ assert.ok(aAim.some((e,i)=>e.atMs>spend.atMs&&e.critical&&aim.selectedIds.includes(e.abilityId??'')&&bAim[i]?.amount!>e.amount!),'a later selected critical attack receives Perfect Aim');
+ for(let i=0;i<Math.min(aAim.length,bAim.length);i++){
+  assert.equal(aAim[i].atMs,bAim[i].atMs);
+  if(aAim[i].abilityId==='PLAYER_STRIKE'||aAim[i].atMs<=spend.atMs||!aAim[i].critical)assert.equal(aAim[i].amount,bAim[i].amount,'basic/noncritical/priming attacks do not receive queued crit');
+ }
+ assert.deepEqual(simulateStoryBossBattle(arrowBoss,{...critPlayer,compactSkills:JSON.parse(JSON.stringify(aim))},'aim-story'),primedAim);
+ console.log('PASS actual story Unbroken Trail haste and Perfect Aim next selected critical cast');
+ for(const [cls,spec,skill,variant,rate] of [
+  ['DREADGUARD','bloodbound','soul_rend','blood_rend',.12],
+  ['HEXWEAVER','cursebinder','hex_detonation','soul_rend',.10]
+ ] as const){
+  const prefix='v2:skill:'+cls.toLowerCase()+':'+skill;
+  const profile=compileGameplayCompactSkillsV2(cls,40,{specializationId:'v2:spec:'+cls.toLowerCase()+':'+spec,capstoneId:null,activeSkills:[{skillId:prefix,variantId:prefix+':'+variant}],talentRanks:{},signaturePassiveIds:[]});
+  assertCompactRuntimeSupportV2(profile,'story');
+  const player={...durable,classId:cls,currentHp:40000,maxHp:100000,compactSkills:profile};
+  const fight=simulateStoryBossBattle(arrowBoss,player,'lifesteal-'+cls);
+  const heals=fight.events.filter(e=>e.type==='heal'&&e.abilityId?.startsWith('V2_LIFESTEAL:'));
+  assert.ok(heals.length>0,cls+' must recover actual HP');
+  for(const heal of heals){
+   const hit=fight.events.find(e=>e.type==='player_hit'&&e.atMs===heal.atMs&&'V2_LIFESTEAL:'+e.abilityId===heal.abilityId);
+   assert.ok(hit&&heal.amount!>0&&heal.amount!<=hit.amount!*rate+1e-6,'recovery bounded by real matching direct damage');
+   assert.ok(!fight.events.some(e=>e.type==='resource_gain'&&e.atMs===heal.atMs&&e.abilityId===heal.abilityId),'terminal recovery cannot generate a resource');
+  }
+  const baseline=simulateStoryBossBattle(arrowBoss,{...player,compactSkills:{...profile,direct:profile.direct.map(s=>({...s,lifestealPct:undefined}))}},'lifesteal-'+cls);
+  assert.ok(!baseline.events.some(e=>e.abilityId?.startsWith('V2_LIFESTEAL:')));
+  assert.deepEqual(simulateStoryBossBattle(arrowBoss,{...player,compactSkills:JSON.parse(JSON.stringify(profile))},'lifesteal-'+cls),fight);
+ }
+ console.log('PASS Dreadguard and Hexweaver actual story lifesteal and frozen replay');
+ const dreadBuild={specializationId:'v2:spec:dreadguard:bloodbound',capstoneId:'v2:capstone:dreadguard:blood_oath',activeSkills:[{skillId:'v2:skill:dreadguard:dread_challenge',variantId:'v2:skill:dreadguard:dread_challenge:blood_call'},{skillId:'v2:skill:dreadguard:harbinger_strike',variantId:'v2:skill:dreadguard:harbinger_strike:execution_chain'}],talentRanks:{},signaturePassiveIds:[]};
+ const dread=compileGameplayCompactSkillsV2('DREADGUARD',60,dreadBuild);
+ assertCompactRuntimeSupportV2(dread,'story');
+ const dreadPlayer={...arrowPlayer,classId:'DREADGUARD',currentHp:50000,maxHp:100000,compactSkills:dread};
+ const oathFight=simulateStoryBossBattle(arrowBoss,dreadPlayer,'dread-oath-story');
+ const oathHeals=oathFight.events.filter(e=>e.abilityId==='V2_CAPSTONE:blood_oath');
+ assert.ok(oathHeals.length,'actual Dread spending triggers Blood Oath');
+ for(const heal of oathHeals){
+  assert.ok(heal.type==='heal'&&(heal.amount??0)>0);
+  assert.ok(oathFight.events.some(e=>e.type==='resource_spend'&&e.atMs===heal.atMs&&(e.resourceBefore??0)-(e.resourceAfter??0)>=3));
+  assert.ok(!oathFight.events.some(e=>e.type==='resource_gain'&&e.abilityId===heal.abilityId));
+ }
+ assert.deepEqual(simulateStoryBossBattle(arrowBoss,{...dreadPlayer,compactSkills:JSON.parse(JSON.stringify(dread))},'dread-oath-story'),oathFight);
+ const dominion=compileGameplayCompactSkillsV2('DREADGUARD',60,{...dreadBuild,specializationId:'v2:spec:dreadguard:harbinger',capstoneId:'v2:capstone:dreadguard:dread_dominion',activeSkills:[dreadBuild.activeSkills[0]]});
+ const dominionFight=simulateStoryBossBattle(arrowBoss,{...dreadPlayer,compactSkills:dominion},'dread-dominion-story');
+ const noDominion=simulateStoryBossBattle(arrowBoss,{...dreadPlayer,compactSkills:{...dominion,capstoneId:undefined}},'dread-dominion-story');
+ const fullDread=dominionFight.events.find(e=>e.type==='resource_gain'&&e.resourceAfter===5);
+ assert.ok(fullDread,'actual taunt and enemy damage refill Dread');
+ assert.ok(noDominion.events.some(e=>e.type==='boss_hit'&&e.atMs>fullDread.atMs&&e.atMs<fullDread.atMs+6000&&dominionFight.events.some(t=>t.type==='boss_hit'&&t.atMs===e.atMs&&(t.amount??0)<(e.amount??0))),'Dread Dominion weakens real incoming boss damage');
+ assert.deepEqual(simulateStoryBossBattle(arrowBoss,{...dreadPlayer,compactSkills:JSON.parse(JSON.stringify(dominion))},'dread-dominion-story'),dominionFight);
+ console.log('PASS Dreadguard capstones on actual story resource, HP and incoming damage timeline');
+ const mixedDread=compileGameplayCompactSkillsV2('DREADGUARD',60,{...dreadBuild,activeSkills:[...dreadBuild.activeSkills,{skillId:'v2:skill:dreadguard:grim_resolve',variantId:'v2:skill:dreadguard:grim_resolve:sanguine'}]});
+ assertCompactRuntimeSupportV2(mixedDread,'story');
+ const grim=mixedDread.support?.find(s=>s.name==='Grim Resolve');
+ assert.ok(grim&&grim.resourceSpend?.spend===1);
+ const mixedFight=simulateStoryBossBattle(arrowBoss,{...dreadPlayer,currentHp:40000,compactSkills:mixedDread},'mixed-dread-oath');
+ const grimSpends=mixedFight.events.filter(e=>e.type==='resource_spend'&&e.abilityId===grim.id);
+ assert.ok(grimSpends.length,'mixed story uses real support resource spending');
+ for(const e of grimSpends)assert.equal((e.resourceBefore??0)-(e.resourceAfter??0),1);
+ for(const heal of mixedFight.events.filter(e=>e.abilityId==='V2_CAPSTONE:blood_oath'))assert.ok(mixedFight.events.some(e=>e.type==='resource_spend'&&e.atMs===heal.atMs&&e.abilityId!==grim.id&&(e.resourceBefore??0)-(e.resourceAfter??0)>=3),'one-stack heal cannot activate Blood Oath');
+ const predatorBase=compileGameplayCompactSkillsV2('DREADGUARD',60,{...dreadBuild,capstoneId:null,activeSkills:[{skillId:'v2:skill:dreadguard:soul_rend',variantId:'v2:skill:dreadguard:soul_rend:savage_rend'}]});
+ const predator={...predatorBase,passiveRanks:{'v2:passive:dreadguard:predator':3}};
+ assertCompactRuntimeSupportV2(predator,'story');
+ const plainPredator=simulateStoryBossBattle(arrowBoss,{...dreadPlayer,compactSkills:predatorBase},'predator-story');
+ const activePredator=simulateStoryBossBattle(arrowBoss,{...dreadPlayer,compactSkills:predator},'predator-story');
+ const aPredator=originalDirect(plainPredator,predatorBase.selectedIds),bPredator=originalDirect(activePredator,predator.selectedIds);
+ assert.ok(Math.min(aPredator.length,bPredator.length)>=3);
+ assert.equal(aPredator[0].amount,bPredator[0].amount,'first attack cannot benefit before establishing threat');
+ assert.ok(aPredator.slice(1).some((e,i)=>e.atMs===bPredator[i+1]?.atMs&&(bPredator[i+1].amount??0)>(e.amount??0)),'later actual attacks benefit from Predator');
+ assert.deepEqual(simulateStoryBossBattle(arrowBoss,{...dreadPlayer,compactSkills:JSON.parse(JSON.stringify(predator))},'predator-story'),activePredator);
+ console.log('PASS mixed Dreadguard support spend and actual Predator threat timeline');
+ const furyBase=compileGameplayCompactSkillsV2('RAVAGER',60,{specializationId:'v2:spec:ravager:berserker',capstoneId:null,activeSkills:[{skillId:'v2:skill:ravager:titan_swing',variantId:'v2:skill:ravager:titan_swing:brutal'}],talentRanks:{},signaturePassiveIds:[]});
+ const furyCapstone={...furyBase,capstoneId:'v2:capstone:ravager:unbound_fury'};
+ const furyPlayer={...arrowPlayer,classId:'RAVAGER',maxHp:100000,currentHp:100000};
+ const furyBoss={...arrowBoss,attack:800};
+ const baseFuryFight=simulateStoryBossBattle(furyBoss,{...furyPlayer,compactSkills:furyBase},'fury-story');
+ const buffedFuryFight=simulateStoryBossBattle(furyBoss,{...furyPlayer,compactSkills:furyCapstone},'fury-story');
+ const fullFury=buffedFuryFight.events.find(e=>e.type==='resource_gain'&&e.resourceAfter===5);
+ assert.ok(fullFury,'actual landed hits and damage received fill Fury');
+ const aFury=originalDirect(baseFuryFight,furyBase.selectedIds),bFury=originalDirect(buffedFuryFight,furyBase.selectedIds);
+ assert.ok(aFury.some((e,i)=>e.atMs>fullFury.atMs&&bFury[i]?.atMs<e.atMs),'Unbound Fury accelerates a real later story attack');
+ assert.ok(baseFuryFight.events.some(e=>e.type==='boss_hit'&&e.atMs>fullFury.atMs&&e.atMs<fullFury.atMs+6000&&buffedFuryFight.events.some(t=>t.type==='boss_hit'&&t.atMs===e.atMs&&(t.amount??0)>(e.amount??0))),'Unbound Fury increases actual incoming boss damage');
+ assert.deepEqual(simulateStoryBossBattle(furyBoss,{...furyPlayer,compactSkills:JSON.parse(JSON.stringify(furyCapstone))},'fury-story'),buffedFuryFight);
+ console.log('PASS Ravager Unbound Fury actual story Haste, incoming risk and frozen replay');
+ const bastionBuild={specializationId:'v2:spec:bastion:guardian',capstoneId:'v2:capstone:bastion:sheltering_wall',activeSkills:[{skillId:'v2:skill:bastion:bulwark_pulse',variantId:'v2:skill:bastion:bulwark_pulse:wide_rampart'},{skillId:'v2:skill:bastion:bastion_challenge',variantId:'v2:skill:bastion:bastion_challenge:anchor'}],talentRanks:{},signaturePassiveIds:[]};
+ const wall=compileGameplayCompactSkillsV2('BASTION',60,bastionBuild);
+ assertCompactRuntimeSupportV2(wall,'story');
+ assert.ok(wall.support?.some(s=>s.effects.some(e=>e.partyShield)));
+ const shieldBoss={...arrowBoss,attack:1500};
+ const shieldPlayer={...arrowPlayer,classId:'BASTION',maxHp:10000,currentHp:10000,incomingDamageMultiplier:1};
+ const wallFight=simulateStoryBossBattle(shieldBoss,{...shieldPlayer,compactSkills:wall},'bastion-wall');
+ const wallBlocks=wallFight.events.filter(e=>e.type==='class_skill'&&e.abilityId==='V2_CAPSTONE:sheltering_wall'&&e.skillKind==='shield');
+ assert.ok(wallBlocks.length,'party shield produces actual supplementary absorption');
+ assert.ok(!wallFight.events.some(e=>e.type==='resource_gain'&&e.abilityId==='V2_CAPSTONE:sheltering_wall'),'derived shield grant does not recurse');
+ const selfWall={...wall,support:wall.support?.map(s=>({...s,effects:s.effects.map(e=>({...e,partyShield:undefined}))}))};
+ assert.ok(!simulateStoryBossBattle(shieldBoss,{...shieldPlayer,compactSkills:selfWall},'bastion-wall').events.some(e=>e.abilityId==='V2_CAPSTONE:sheltering_wall'));
+ assert.deepEqual(simulateStoryBossBattle(shieldBoss,{...shieldPlayer,compactSkills:JSON.parse(JSON.stringify(wall))},'bastion-wall'),wallFight);
+ console.log('PASS Bastion Sheltering Wall actual shield absorption, provenance and deterministic replay');
+ const stoneBuild=compileGameplayCompactSkillsV2('STONECALLER',60,{specializationId:'v2:spec:stonecaller:runeshaper',capstoneId:'v2:capstone:stonecaller:ritual_surge',activeSkills:[{skillId:'v2:skill:stonecaller:thunder_totem',variantId:'v2:skill:stonecaller:thunder_totem:storm_drum'}],talentRanks:{},signaturePassiveIds:[]});
+ const stoneProjection=projectCompactRuntimeSupportV2(stoneBuild,'story');
+ assert.equal(stoneProjection.profile.capstoneId,stoneBuild.capstoneId);
+ assert.ok(stoneProjection.profile.direct.some(s=>s.totem));
+ const stoneStory={...stoneProjection.profile,direct:stoneProjection.profile.direct.map(s=>({...s,cooldownMs:60000}))};
+ assertCompactRuntimeSupportV2(stoneStory,'story');
+ const stonePlayer={...arrowPlayer,classId:'STONECALLER',maxHp:100000,currentHp:100000};
+ const ritual=simulateStoryBossBattle(arrowBoss,{...stonePlayer,compactSkills:stoneStory},'ritual-story');
+ const noRitual=simulateStoryBossBattle(arrowBoss,{...stonePlayer,compactSkills:{...stoneStory,capstoneId:undefined}},'ritual-story');
+ const pulseId='V2_TOTEM:'+stoneStory.direct[0].id;
+ const pulses=ritual.events.filter(e=>e.type==='player_hit'&&e.abilityId===pulseId);
+ assert.ok(pulses.length>=3,'real story totem creates three pulses');
+ assert.equal(pulses[1].atMs-pulses[0].atMs,2000);assert.equal(pulses[2].atMs-pulses[1].atMs,2000);
+ assert.ok(!ritual.events.some(e=>e.type==='resource_gain'&&e.abilityId===pulseId));
+ const castTimes=(battle:typeof ritual)=>battle.events.filter(e=>e.type==='player_hit'&&e.abilityId!==pulseId);
+ const original=castTimes(noRitual),surged=castTimes(ritual);
+ assert.ok(original.some((e,i)=>e.atMs>pulses[2].atMs&&surged[i]?.atMs<e.atMs),'Ritual Surge accelerates later real story attacks');
+ assert.deepEqual(simulateStoryBossBattle(arrowBoss,{...stonePlayer,compactSkills:JSON.parse(JSON.stringify(stoneStory))},'ritual-story'),ritual);
+ console.log('PASS Stonecaller actual story totem pulses and Ritual Surge Haste');
+ const dawnBuild=compileGameplayCompactSkillsV2('DAWNKEEPER',60,{specializationId:'v2:spec:dawnkeeper:lightbringer',capstoneId:'v2:capstone:dawnkeeper:dawn_renewal',activeSkills:[{skillId:'v2:skill:dawnkeeper:dawn_mend',variantId:'v2:skill:dawnkeeper:dawn_mend:mercy'}],talentRanks:{},signaturePassiveIds:[]});
+ assertCompactRuntimeSupportV2(dawnBuild,'story');
+ const dawnPlayer={...arrowPlayer,classId:'DAWNKEEPER',attack:100,currentHp:40000,maxHp:100000};
+ const dawnBoss={...arrowBoss,attack:100,maxDurationMs:90000};
+ const dawnBaseFight=simulateStoryBossBattle(dawnBoss,{...dawnPlayer,compactSkills:{...dawnBuild,capstoneId:undefined}},'dawn-renewal-story');
+ const dawnTalentFight=simulateStoryBossBattle(dawnBoss,{...dawnPlayer,compactSkills:dawnBuild},'dawn-renewal-story');
+ const directDawn=(battle:typeof dawnBaseFight)=>battle.events.filter(e=>e.type==='class_skill'&&e.skillKind==='heal'&&e.abilityId===dawnBuild.support![0].id&&(e.amount??0)>0);
+ const baseDawn=directDawn(dawnBaseFight),talentDawn=directDawn(dawnTalentFight);
+ assert.ok(baseDawn.length>=6&&talentDawn.length>=6,'fixture has at least six actual effective direct heals');
+ for(let i=0;i<5;i++)assert.equal(talentDawn[i].amount,baseDawn[i].amount,'first five heals are not amplified');
+ assert.ok(Math.abs((talentDawn[5].amount??0)/(baseDawn[5].amount??1)-1.20)<1e-8,'sixth actual direct heal receives Dawn Renewal');
+ assert.deepEqual(simulateStoryBossBattle(dawnBoss,{...dawnPlayer,compactSkills:JSON.parse(JSON.stringify(dawnBuild))},'dawn-renewal-story'),dawnTalentFight);
+ console.log('PASS Dawnkeeper actual story effective-heal counter, next heal and frozen replay');
+ const secondWindProfile={...arrowsBase,passiveRanks:{'v2:passive:wayfinder:second_wind':3}};
+ const thresholdPlayer={...arrowPlayer,maxHp:10000,currentHp:3501,incomingDamageMultiplier:1,compactSkills:secondWindProfile};
+ const thresholdBoss={...arrowBoss,attack:500};
+ const secondWindFight=simulateStoryBossBattle(thresholdBoss,thresholdPlayer,'second-wind-story');
+ const wind=secondWindFight.events.find(e=>e.abilityId==='V2_PASSIVE:second_wind');
+ assert.ok(wind&&wind.type==='heal'&&wind.amount===600,'Second Wind heals six percent max HP after the actual threshold crossing');
+ const crossingHit=secondWindFight.events.find(e=>e.type==='boss_hit'&&e.atMs===wind.atMs);
+ assert.ok(crossingHit&&crossingHit.playerHp<3500&&crossingHit.playerHp>0,'actual incoming hit crosses the threshold before healing');
+ assert.ok(!secondWindFight.events.some(e=>e.type==='resource_gain'&&e.abilityId===wind.abilityId),'terminal passive healing cannot generate resources');
+ assert.deepEqual(simulateStoryBossBattle(thresholdBoss,{...thresholdPlayer,compactSkills:JSON.parse(JSON.stringify(secondWindProfile))},'second-wind-story'),secondWindFight);
+ console.log('PASS Wayfinder Second Wind actual story HP threshold and replay');
+ // Retain the canonical chosen variant and coefficients. A longer authored
+ // fixture DoT isolates remaining-tick consumption from short cooldowns.
+ const ruptureCompiled=compileGameplayCompactSkillsV2('HEXWEAVER',40,{specializationId:'v2:spec:hexweaver:cursebinder',capstoneId:null,activeSkills:[{skillId:'v2:skill:hexweaver:black_thread',variantId:'v2:skill:hexweaver:black_thread:rupture'},{skillId:'v2:skill:hexweaver:arcane_needle',variantId:'v2:skill:hexweaver:arcane_needle:lingering'}],talentRanks:{},signaturePassiveIds:[]});
+ const ruptureCast=ruptureCompiled.direct.find(s=>s.consumeOwnedDotFraction)!;
+ const needle=ruptureCompiled.direct.find(s=>s.dots?.length)!;
+ assert.ok(ruptureCast&&needle);
+ const ruptureProfile={...ruptureCompiled,direct:[{...needle,priority:100,cooldownMs:60000,dots:needle.dots!.map(d=>({...d,durationMs:12000,tickMs:2000}))},{...ruptureCast,priority:50,cooldownMs:4000}]};
+ assertCompactRuntimeSupportV2(ruptureProfile,'story');
+ const rupturePlayer={...durable,classId:'HEXWEAVER',currentHp:100000,maxHp:100000,compactSkills:ruptureProfile};
+ const ruptureFight=simulateStoryBossBattle(arrowBoss,rupturePlayer,'story-rupture');
+ const proc=ruptureFight.events.find(e=>e.rupture);
+ assert.ok(proc?.rupture&&proc.type==='player_hit'&&proc.abilityId===ruptureCast.id,'story actual original cast consumes a live DoT');
+ assert.ok(proc.rupture.coefficient>0&&proc.rupture.coefficient<=.35,'story cap enforced');
+ assert.ok(!ruptureFight.events.some(e=>e.type==='player_hit'&&e.abilityId===needle.id&&e.atMs>proc.atMs&&e.atMs<proc.atMs+20000),'consumed periodic queue cannot keep ticking');
+ const noConsume=simulateStoryBossBattle(arrowBoss,{...rupturePlayer,compactSkills:{...ruptureProfile,direct:[ruptureProfile.direct[0],{...ruptureProfile.direct[1],consumeOwnedDotFraction:undefined}]}},'story-rupture');
+ const unboostedRupture=noConsume.events.find(e=>e.type==='player_hit'&&e.abilityId===ruptureCast.id&&e.atMs===proc.atMs);
+ assert.ok(unboostedRupture&&proc.amount!>unboostedRupture.amount!,'actual story detonation increases direct damage');
+ assert.deepEqual(simulateStoryBossBattle(arrowBoss,{...rupturePlayer,compactSkills:JSON.parse(JSON.stringify(ruptureProfile))},'story-rupture'),ruptureFight);
+ console.log('PASS Hexweaver actual story Rupture consumes remaining DoT and respects boss cap');
+ const weaveStory={...ruptureCompiled,capstoneId:'v2:capstone:hexweaver:endless_weave',direct:[{...needle,priority:100,cooldownMs:60000,dots:needle.dots!.map(d=>({...d,durationMs:18000,tickMs:2000}))},{...ruptureCast,priority:50,cooldownMs:1200,consumeOwnedDotFraction:undefined,dots:undefined}]};
+ assertCompactRuntimeSupportV2(weaveStory,'story');
+ const noWeaveFight=simulateStoryBossBattle(arrowBoss,{...rupturePlayer,compactSkills:{...weaveStory,capstoneId:undefined}},'weave-extra-tick-story');
+ const weaveFight=simulateStoryBossBattle(arrowBoss,{...rupturePlayer,compactSkills:weaveStory},'weave-extra-tick-story');
+ const firstNeedle=noWeaveFight.events.find(e=>e.type==='player_hit'&&e.abilityId===needle.id);
+ assert.ok(firstNeedle);
+ const originalTicks=noWeaveFight.events.filter(e=>e.type==='player_hit'&&e.abilityId===needle.id&&e.atMs<firstNeedle.atMs+30000);
+ const lastNeedle=originalTicks[originalTicks.length-1];
+ assert.ok(weaveFight.events.some(e=>e.type==='player_hit'&&e.abilityId===needle.id&&e.atMs===lastNeedle.atMs+2000),'actual extended story curse produces an extra tick');
+ assert.deepEqual(simulateStoryBossBattle(arrowBoss,{...rupturePlayer,compactSkills:JSON.parse(JSON.stringify(weaveStory))},'weave-extra-tick-story'),weaveFight);
+ console.log('PASS Hexweaver actual story Endless Weave extra tick and replay');
  const compact=compileGameplayCompactSkillsV2('WAYFINDER',state.character!.level,selectedSkills);
  const executeBattle=simulateStoryBossBattle(SAND_TYRANT_ENCOUNTER,{...durable,compactSkills:compact},seed);
  assert.ok(executeBattle.events.some(e=>e.type==='player_hit'&&e.abilityId==='SK2_HEARTSEEKER:v2:0'),'authored execute resolves in the story fight');

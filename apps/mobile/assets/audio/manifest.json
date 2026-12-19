@@ -2,81 +2,87 @@
   "music": {
     "asterfall": {
       "bpm": 112,
+      "rights_status": "original-synthesis-no-third-party-samples",
       "seconds": 102.857,
-      "selection": "Hearthstone Square",
-      "rights_status": "original-synthesis-no-third-party-samples"
+      "selection": "Hearthstone Square"
     },
     "boss": {
       "bpm": 168,
+      "rights_status": "creator-permission-received-owner-approved",
       "seconds": 102.92,
-      "selection": "Break the Sigil V9 — extended original instruments",
-      "rights_status": "creator-permission-received-owner-approved"
+      "selection": "Break the Sigil V9 \u2014 extended original instruments"
     },
     "boss_A": {
       "bpm": 164,
+      "rights_status": "creator-permission-received-owner-approved",
       "seconds": 46.872,
-      "selection": "Shatter the Crown",
-      "rights_status": "creator-permission-received-owner-approved"
+      "selection": "Shatter the Crown"
     },
     "boss_B": {
       "bpm": 172,
+      "rights_status": "creator-permission-received-owner-approved",
       "seconds": 44.712,
-      "selection": "No Retreat",
-      "rights_status": "creator-permission-received-owner-approved"
+      "selection": "No Retreat"
     },
     "dungeon": {
       "bpm": 146,
+      "rights_status": "creator-permission-received-owner-approved",
       "seconds": 105.26,
-      "selection": "Midnight Machinery V9 — extended original instruments",
-      "rights_status": "creator-permission-received-owner-approved"
+      "selection": "Midnight Machinery V9 \u2014 extended original instruments"
     },
     "dungeon_A": {
       "bpm": 142,
+      "rights_status": "creator-permission-received-owner-approved",
       "seconds": 54.144,
-      "selection": "Iron Cathedral",
-      "rights_status": "creator-permission-received-owner-approved"
+      "selection": "Iron Cathedral"
     },
     "dungeon_B": {
       "bpm": 154,
+      "rights_status": "creator-permission-received-owner-approved",
       "seconds": 49.932,
-      "selection": "Clockwork Descent",
-      "rights_status": "creator-permission-received-owner-approved"
+      "selection": "Clockwork Descent"
     },
     "frostfall_dungeon": {
       "bpm": 144,
+      "rights_status": "creator-permission-received-owner-approved",
       "seconds": 53.388,
-      "selection": "Bells of the Frozen Citadel",
-      "rights_status": "creator-permission-received-owner-approved"
+      "selection": "Bells of the Frozen Citadel"
     },
     "frostmarch": {
       "bpm": 78,
+      "rights_status": "creator-permission-received-owner-approved",
       "seconds": 50.04,
-      "selection": "Soft Snowfall V2",
-      "rights_status": "creator-permission-received-owner-approved"
+      "selection": "Soft Snowfall V2"
+    },
+    "remembrance": {
+      "bpm": 100,
+      "rights_status": "original-synthesis-no-third-party-samples",
+      "seconds": 76.8,
+      "selection": "Turning of the Age"
     },
     "sunscar": {
       "bpm": 84,
+      "rights_status": "creator-permission-received-owner-approved",
       "seconds": 46.51,
-      "selection": "Evening Oasis V3",
-      "rights_status": "creator-permission-received-owner-approved"
+      "selection": "Evening Oasis V3"
     },
     "world_boss": {
       "bpm": 154,
+      "rights_status": "creator-permission-received-owner-approved",
       "seconds": 99.79,
-      "selection": "Eclipse Protocol V9 — extended original instruments",
-      "rights_status": "creator-permission-received-owner-approved"
+      "selection": "Eclipse Protocol V9 \u2014 extended original instruments"
     },
     "world_boss_A": {
       "bpm": 148,
+      "rights_status": "creator-permission-received-owner-approved",
       "seconds": 51.948,
-      "selection": "Heavenfall Engine",
-      "rights_status": "creator-permission-received-owner-approved"
+      "selection": "Heavenfall Engine"
     },
     "world_boss_B": {
       "bpm": 156,
+      "rights_status": "creator-permission-received-owner-approved",
       "seconds": 49.284,
-      "selection": "Last Light of Eternity",
-      "rights_status": "creator-permission-received-owner-approved"
+      "selection": "Last Light of Eternity"
     }
   },
   "sfx": {

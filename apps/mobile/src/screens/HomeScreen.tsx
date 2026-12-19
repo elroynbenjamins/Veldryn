@@ -1,7 +1,7 @@
 import type {GameCommand} from '../core/game-commands';
 import {SectionHeadingV2} from '../components/GameUiV2';
 import {recentScreenText} from '../i18n/recent-screens';
-import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
+import {Alert,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import {creationText} from '../i18n/creation';
 import {useState,useMemo,useEffect,useCallback} from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -14,10 +14,11 @@ import {TutorialBeacon} from '../components/TutorialBeacon';
 import {HomeActivityFocus} from '../components/HomeActivityFocus';
 import {HomeQueueSummary} from '../components/HomeQueueSummary';
 import {GameModalHeader,GameModalSurface} from '../components/GameModalSurface';
-import {activityCycleSeconds,activityRate,campaignProgressSummary,dashboardRecommendation,DashboardDestination} from '../core/dashboard';
+import {activityCycleSeconds,activityRate,activityRateClockKey,campaignProgressSummary,dashboardRecommendation,DashboardDestination} from '../core/dashboard';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
-import {offlineCapBreakdown} from '../core/game';
+import {offlineCapBreakdown,combatProjectionBuffKey} from '../core/game';
+import {captureCombatPresentation} from '../core/combat-presentation-recovery';
 import {ActionQueuePanel} from '../components/ActionQueuePanel';
 import type {WorkingTowardDestination} from '../core/working-toward';
 import {HomeSessionOverview} from '../components/HomeSessionOverview';
@@ -37,33 +38,35 @@ export function HomeScreen({starterGoal,state,preview,nowMs,onClaim,onStop,onQue
  const [guideDismissed,setGuideDismissed]=useState<string|null>(null);
  const c=state.character!;
  const activityName=state.activity?activityTargetLabel(state.activity):undefined;
- const gatherPace=useMemo(()=>activeGatheringRuntimeProjection(state),[state]);
- const rate=useMemo(()=>{
-  const base=activityRate(state);
-  return gatherPace?{
+ const buffKey=state.activity?.kind==='combat'?combatProjectionBuffKey(state,nowMs):activityRateClockKey(state,nowMs);
+ const gatherPace=useMemo(()=>activeGatheringRuntimeProjection(state,nowMs),[state,buffKey]);
+ const forecast=useMemo(()=>captureCombatPresentation(state.activity?.kind==='combat',()=>{
+  const base=activityRate(state,nowMs);
+  const rate=gatherPace?{
    actionsPerHour:gatherPace.actionsPerHour,
    xpPerHour:gatherPace.xpPerHour,
    goldPerHour:base.goldPerHour,
   }:base;
- },[state,gatherPace]);
+  return {rate,cycle:activityCycleSeconds(state,nowMs),levelPace:activeActivityLevelPace(state,rate.xpPerHour)};
+ }),[state,gatherPace,buffKey]);
+ const forecastFailure=forecast.ok===false?forecast.code:undefined;
+ useEffect(()=>{if(forecastFailure)console.warn('[CombatPreview] Home forecast unavailable',forecastFailure);},[forecastFailure]);
  const resourceRate=gatherPace?{name:itemDef(gatherPace.definition.itemId).name,itemsPerHour:gatherPace.itemsPerHour}:undefined;
  const combatMaxHp=useMemo(()=>state.activity?.kind==='combat'?effectiveStats(state).hp:undefined,[state]);
- // Dashboard aggregates are state-derived, not time-dependent — memoize so re-renders
- // without state changes skip the recompute (quest/campaign scans + afk projection).
- const cycle=useMemo(()=>activityCycleSeconds(state),[state]);
+ // Quest/campaign aggregates remain state-derived; only rate calculations follow boost boundaries.
  const guide=useMemo(()=>dashboardRecommendation(state),[state]);
  const GUIDE_DISMISS_KEY='veldryn.home-guide-dismissed.v1';
  useEffect(()=>{void AsyncStorage.getItem(GUIDE_DISMISS_KEY).then(v=>setGuideDismissed(v??'')).catch(()=>setGuideDismissed(''));},[]);
  const dismissGuide=useCallback(()=>{setGuideDismissed(guide.title);void AsyncStorage.setItem(GUIDE_DISMISS_KEY,guide.title).catch(()=>{});},[guide.title]);
  const guideHidden=guide.priority!=='urgent'&&guideDismissed===guide.title;
  const campaign=useMemo(()=>campaignProgressSummary(state),[state]);
- const levelPace=useMemo(()=>activeActivityLevelPace(state,rate.xpPerHour),[state,rate.xpPerHour]);
+ const levelPace=forecast.ok?forecast.value.levelPace:undefined;
  const afk=useMemo(()=>offlineCapBreakdown(state),[state]);
  const completed=state.quests.filter(q=>q.status==='complete').length;
  const guidePanel=guideHidden?null:(<View style={[s.guide,guide.priority==='urgent'&&s.urgent]}><View style={s.guideTop}><Text style={[s.guideKicker,guide.priority==='urgent'&&s.guideKickerUrgent]}>{guide.priority==='urgent'?a("ATTENTION"):a("NEXT STEP")}</Text>{guide.priority!=='urgent'?<Pressable accessibilityRole="button" accessibilityLabel={a('Dismiss')} onPress={dismissGuide} hitSlop={6} style={({pressed})=>[s.guideDismiss,pressed&&{opacity:.6}]}><Text style={s.guideDismissText}>✓ {a('Got it')}</Text></Pressable>:<Text style={[s.guideState,s.guideStateUrgent]}>{a("NOW")}</Text>}</View><Text style={s.title}>{a(guide.title)}</Text><Text style={s.small}>{a(guide.detail)}</Text><GameButton compact title={a(guide.button)} tone={guide.priority==='urgent'?'primary':'secondary'} onPress={()=>onNavigate(guide.destination,guide.zoneId)}/></View>);
  return <><ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   <HomeAdventureHeader state={state} compactHome/>
-  <TutorialBeacon id="home-primary" reduceMotion={state.settings.reduceMotion}>{state.activity&&activityName?<HomeActivityFocus title={activityName} kind={state.activity.kind} activity={state.activity} cycleSeconds={cycle} capHours={afk.hours} preview={preview} rates={rate} resourceRate={resourceRate} maxHp={combatMaxHp} levelPace={levelPace} reduceMotion={state.settings.reduceMotion} numberMode={state.settings.numberMode} onClaim={onClaim} onStop={onStop} gatheringCycleSeconds={gatherPace?.cycleSeconds} gameState={state} onQuickCommand={onQuickCommand}/>:<Panel><SectionHeadingV2 domain="quests">{a("Your next adventure")}</SectionHeadingV2><Text style={s.small}>{a("Choose a hunt or gathering activity to start earning.")}</Text><GameButton title={a("Explore activities")} onPress={onOpenCombat}/></Panel>}</TutorialBeacon>
+  <TutorialBeacon id="home-primary" reduceMotion={state.settings.reduceMotion}>{state.activity&&activityName?forecast.ok?<HomeActivityFocus title={activityName} kind={state.activity.kind} activity={state.activity} cycleSeconds={forecast.value.cycle} capHours={afk.hours} preview={preview} rates={forecast.value.rate} resourceRate={resourceRate} maxHp={combatMaxHp} levelPace={levelPace} reduceMotion={state.settings.reduceMotion} numberMode={state.settings.numberMode} onClaim={onClaim} onStop={onStop} gatheringCycleSeconds={gatherPace?.cycleSeconds} gameState={state} onQuickCommand={onQuickCommand}/>:<Panel><SectionHeadingV2 domain="combat">{a('Combat preview unavailable')}</SectionHeadingV2><Text style={s.small}>{a('Combat rates could not be calculated. Your saved activity is unchanged.')}</Text><Text selectable style={s.small}>{forecast.code}</Text><GameButton title={a('Collect rewards')} onPress={onClaim}/><GameButton tone="secondary" title={a('Collect & stop')} onPress={()=>Alert.alert(a('Collect & stop'),a('Stop the current activity and collect its rewards?'),[{text:a('Keep running'),style:'cancel'},{text:a('Collect & stop'),onPress:onStop}])}/></Panel>:<Panel><SectionHeadingV2 domain="quests">{a("Your next adventure")}</SectionHeadingV2><Text style={s.small}>{a("Choose a hunt or gathering activity to start earning.")}</Text><GameButton title={a("Explore activities")} onPress={onOpenCombat}/></Panel>}</TutorialBeacon>
   {starterGoal?<Pressable testID="home-starter-goal" accessibilityRole="button" accessibilityLabel={creationText(language,starterGoal.eyebrow)+' · '+creationText(language,starterGoal.title)} onPress={starterGoal.onOpen} style={({pressed})=>[s.starterGoal,pressed&&{opacity:.8}]}><View style={s.starterGoalMark}><Text style={s.starterGoalMarkText}>✦</Text></View><View style={s.flex}><Text style={s.kicker}>{creationText(language,starterGoal.eyebrow)}</Text><Text numberOfLines={1} style={s.campaignTitle}>{creationText(language,starterGoal.title)}</Text></View><Text accessible={false} style={s.starterGoalArrow}>›</Text></Pressable>:null}
   <HomeQueueSummary state={state} onOpen={()=>setQueueSheetOpen(true)}/>
   {guide.priority==='urgent'?guidePanel:null}

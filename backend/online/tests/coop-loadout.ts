@@ -2,7 +2,7 @@ import {projectNativeCoopEffectGemsV2} from '../native-effect-coop-candidate-v2'
 import {projectWornEffectGemCopiesV2,validateNativeEffectWornCopiesV2} from '../../../apps/mobile/src/core/native-effect-worn-set-v2';
 import {addCappedNativeGemGainV2,projectWornNativeStatGemsV2} from '../../../apps/mobile/src/core/native-gem-stat-preview-v2';
 import {projectPersistedNativeGemLoadoutV2,projectPersistedNativeGemStatsAndRatingV2} from '../native-gem-loadout-preview';
-import {legacyCharacterTotalXpAtLevel,rebasedCombatLevelFromLegacyLevel} from '../../../apps/mobile/src/core/progression';
+import {legacyCharacterTotalXpAtLevel,rebasedCombatLevelFromLegacyLevel,totalXpAtLevel} from '../../../apps/mobile/src/core/progression';
 import {rebaseLegacyCombatLevel} from '../../src/server/coop/config';
 import {strict as assert} from 'node:assert';
 import {CLASSES} from '../../../apps/mobile/src/content/classes';
@@ -15,6 +15,7 @@ import {itemDef} from '../../../apps/mobile/src/content/items';
 import {EQUIPMENT_SETS} from '../../../apps/mobile/src/content/equipment-sets';
 import {combatantFromVerifiedSnapshot} from '../../src/server/combat/snapshot-adapter';
 import {simulateCombat} from '../../src/server/combat/engine';
+import {normalizeFaith} from '../../../apps/mobile/src/core/faith';
 import type {CraftedGearInstance} from '../../../apps/mobile/src/core/types';
 import {deriveOnlineCoopLoadout,onlineCoopLoadoutHash} from '../coop-loadout';
 import {assertCompanionIdle} from '../../../apps/mobile/src/core/companion-runtime';
@@ -453,3 +454,25 @@ const nativePredatorFight=simulateCombat(nativePredatorInput),noNativePredatorFi
 assert.deepEqual(simulateCombat(nativePredatorInput),nativePredatorFight,'Native effect channels replay deterministically through existing co-op engine');
 const actorDamage=(result:typeof nativePredatorFight)=>result.events.filter(e=>e.actorId===nativePredatorActor.id&&e.type==='damage').reduce((n,e)=>n+(e.amount??0),0);
 assert.ok(actorDamage(nativePredatorFight)>actorDamage(noNativePredatorFight),'Native Predator must increase actual engine damage against an elite boss');
+
+// A real server-loaded Faith selection reaches the damage resolver without increasing flat Defense.
+{
+ const s=createCharacter(newGame(0),'KNIFE_DANCER','Faith snapshot');
+ const xp=totalXpAtLevel(95);
+ s.skills=s.skills.map(row=>row.skillId==='faith'?{...row,level:95,xp}:row);
+ s.character!.faith={...normalizeFaith(s.character!.faith),xp,selectedBlessingId:'ETERNAL_BASTION',selectedBlessingIds:{combat:'ETERNAL_BASTION'}};
+ const reduced=deriveOnlineCoopLoadout('owner',s,1);
+ assert.ok(Math.abs((reduced.stats.permanentDamageReduction??0)-.09)<1e-9,'Faith defense reaches server snapshot');
+ const actor=combatantFromVerifiedSnapshot({...reduced.stats,role:'damage'},[]);
+ assert.ok(Math.abs((actor.permanentDamageReduction??0)-.09)<1e-9,'Mitigation reaches actual combatant');
+ s.character!.faith={...normalizeFaith(s.character!.faith),xp,selectedBlessingId:'CELESTIAL_TEMPO',selectedBlessingIds:{combat:'CELESTIAL_TEMPO'}};
+ const speedy=deriveOnlineCoopLoadout('owner',s,2);
+ assert.equal(speedy.stats.permanentDamageReduction,undefined,'Switching removes old mitigation');
+ assert.equal(speedy.stats.defense,reduced.stats.defense,'Mitigation is not hidden Defense');
+ assert.ok(speedy.stats.haste>reduced.stats.haste&&speedy.stats.haste<=.5,'Faith Speed enters frozen haste under the cap');
+ const target={...actor,id:'faith-mitigation-target',stats:{...actor.stats,maxHp:1e6},abilities:[],basicAttackMs:1e6};
+ const enemy={...target,id:'faith-mitigation-enemy',team:'enemies' as const,role:'enemy' as const,permanentDamageReduction:undefined,stats:{...target.stats,attackPower:1000,accuracy:100000,critChance:0},basicAttackMs:1000,basicAttackCoeff:1};
+ const incoming=(mitigation:number)=>simulateCombat({seed:'faith-mitigation-parity',players:[{...target,permanentDamageReduction:mitigation}],enemies:[enemy],maxDurationMs:5000}).events.filter(e=>e.type==='damage'&&e.actorId===enemy.id&&e.targetId===target.id).reduce((sum,e)=>sum+(e.amount??0),0);
+ const full=incoming(0),reducedDamage=incoming(.09);
+ assert.ok(full>0&&Math.abs(reducedDamage/full-.91)<.005,'Actual damage reduction applied once');
+}

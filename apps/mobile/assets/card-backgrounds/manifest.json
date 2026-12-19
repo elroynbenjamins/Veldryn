@@ -4,32 +4,32 @@
       "path": "apps/mobile/assets/card-backgrounds/scene_nightreaver_wide_v2.webp",
       "width": 1672,
       "height": 941,
-      "bytes": 1864850,
-      "sha256": "effe407da59545c4923c66e768a3a722d1905a7322dda6c584b1d971b9e3d3c2",
+      "bytes": 282658,
+      "sha256": "ae1f5fc07cf74e03930a765801ade7c0b4ef429b041c0ca816685b0f4a620530",
       "format": "WebP"
     },
     {
       "path": "apps/mobile/assets/card-backgrounds/scene_nightreaver_square_v2.webp",
       "width": 1254,
       "height": 1254,
-      "bytes": 2024234,
-      "sha256": "22280af39a73b6a3b43c0a78575e010c8e6bcf333d34a7216ed81a15f0f72f90",
+      "bytes": 328300,
+      "sha256": "4989ccc2c616636b5707d49a394aee3045f78e94988eefb3a2279ce1afe40e23",
       "format": "WebP"
     },
     {
       "path": "apps/mobile/assets/card-backgrounds/scene_sunforged_crown_wide_v2.webp",
       "width": 1672,
       "height": 941,
-      "bytes": 2408896,
-      "sha256": "ff396e6f597158280f5e8369297ccd2884bab9db364394bf6eb5df34574c2df0",
+      "bytes": 465522,
+      "sha256": "24ef22d4d9230f30a6786aeab16edfd087b4b110622a502088ccfc0eaae3281b",
       "format": "WebP"
     },
     {
       "path": "apps/mobile/assets/card-backgrounds/scene_sunforged_crown_square_v2.webp",
       "width": 1254,
       "height": 1254,
-      "bytes": 2632518,
-      "sha256": "006209e966bfaedebcb9839dc8953f4c28d13a0686de70b12c46bc1ae8ee9749",
+      "bytes": 552312,
+      "sha256": "5664e368add601abfc1b14f3dfa7172c17225c5b250a5e14a31b9f47e9e50358",
       "format": "WebP"
     }
   ]

@@ -378,7 +378,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
    const queued=enqueueActivity(state,{kind,targetId:text(a,'id'),...(combatTacticId?{combatTacticId}:{}),...(huntGoalId?{huntGoalId}:{}),...(faithPracticeCount?{faithPracticeCount}:{}),...((kind==='alchemy'||kind==='processing')&&a.count!==undefined?{craftBatchCount:integer(a,'count',1,10000)}:{}),...(goal?{goal}:{})});
    const source=queued.activity;
    if(handoffGoal&&!source)throw new Error('Current activity ended before setting its handoff.');
-   state=handoffGoal&&source?{...queued,activity:{...source,queueManaged:true,queueGoal:handoffGoal,queueGoalCompletedAtMs:undefined,startedAtMs:now,...(source.kind==='combat'?{sessionKills:0,sessionChampions:0}: {})}}:queued;
+   state=handoffGoal&&source?{...queued,activity:{...source,queueManaged:true,queueGoal:handoffGoal,queueGoalCompletedAtMs:undefined,...(source.kind==='combat'?{queueGoalStartedAtMs:now,queueGoalKillsAtStart:source.sessionKills??0}:{startedAtMs:now})}}:queued;
    break;
   }
   case 'queue_set_goal':{
@@ -388,7 +388,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
    if(goalIssue)throw new Error(goalIssue);
    const source=state.activity;
    if(!source)throw new Error('Activity changed. Select its goal again.');
-   state={...state,activity:{...source,queueManaged:true,queueGoal:goal,queueGoalCompletedAtMs:undefined,startedAtMs:now,...(source.kind==='combat'?{sessionKills:0,sessionChampions:0}: {})}};
+   state={...state,activity:{...source,queueManaged:true,queueGoal:goal,queueGoalCompletedAtMs:undefined,...(source.kind==='combat'?{queueGoalStartedAtMs:now,queueGoalKillsAtStart:source.sessionKills??0}:{startedAtMs:now})}};
    break;
   }
   case 'queue_remove':state=removeQueuedActivity(state,integer(a,'index',0,activityQueueCapacity(state)-1));break;

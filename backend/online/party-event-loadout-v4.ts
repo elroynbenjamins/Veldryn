@@ -10,6 +10,7 @@ import type {GameState,GearSlot} from '../../apps/mobile/src/core/types';
 import {itemDef} from '../../apps/mobile/src/content/items';
 import {characterLevelFromXp} from '../../apps/mobile/src/core/progression';
 import {deriveOnlineCoopLoadout,onlineCoopLoadoutHash} from './coop-loadout';
+import {assertEquippedCopyCustody} from './equipped-copy-custody';
 import {freezePartyEventBossLoadout,type FrozenPartyBossLoadout} from '../src/server/party/weekly-party-boss-v2';
 import type {AuthoritativeLoadoutRecord,LoadoutRepository} from '../src/server/coop/loadout-snapshots';
 
@@ -19,15 +20,15 @@ export interface PartyEventTrustedSnapshotV4 {
  onlineLoadoutHash:string;
  verifiedGameVersion:number;
 }
-/** Require each claimed forged copy in an equipped slot to be the exact
- * character-owned and slot-matching receipt; unmarked legacy gear keeps
- * the existing dungeon item-ID treatment. */
+/** Require each claimed forged copy to have unique physical custody in the
+ * active character's matching slot. Original crafter is immutable provenance,
+ * not current custody; legitimate Bank transfers retain their exact upgrades.
+ * Unmarked legacy gear keeps the existing dungeon item-ID treatment. */
 export function verifyPartyEventEquippedCopyOwnershipV4(state:GameState):void{
  const character=state.character;
  if(!character)throw new Error('party_event_character_required');
  const derivedLevel=characterLevelFromXp(character.xp);
  const seen=new Set<string>();
- const instances=new Map((state.account.craftedGearInstances??[]).map(x=>[x.id,x]));
  for(const [slot,itemId] of Object.entries(character.equipment) as [GearSlot,string][]){
   if(!itemId)continue;
   // Validate duplicate physical receipts before the item-slot checks, so a
@@ -42,9 +43,14 @@ export function verifyPartyEventEquippedCopyOwnershipV4(state:GameState):void{
    throw new Error('party_event_equipment_level_locked');
   if(!copyId)continue;
   seen.add(copyId);
-  const copy=instances.get(copyId);
-  if(!copy||copy.ownerCharacterId!==character.id||copy.itemId!==itemId)
+ }
+ // Use the canonical account-wide custody audit, including Bank, inventory,
+ // pouch, overflow, and other characters. Missing, mismatched and duplicated
+ // physical receipts fail closed before deriving or freezing any combat stats.
+ try{assertEquippedCopyCustody(state);}catch(error){
+  if(error instanceof Error&&error.message==='equipped_copy_custody_conflict')
    throw new Error('party_event_equipment_copy_not_owned');
+  throw error;
  }
 }
 /** Server revision is authoritative. Selection supplies only owned character,

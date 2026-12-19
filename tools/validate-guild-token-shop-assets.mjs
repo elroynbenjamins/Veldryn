@@ -16,14 +16,25 @@ function expectPng(path,width,height){
  const actual=pngSize(path);
  if(actual.width!==width||actual.height!==height)fail(`${path}: expected ${width}x${height}, got ${actual.width}x${actual.height}`);
 }
-function expectPortrait(path){
- const {width,height}=pngSize(path);
- const bytes=readFileSync(src(path));
- if(width<512||height<512||bytes.length<200_000)fail(`Not a portrait-grade Guild pet PNG: ${path}`);
-}
 function expectWebp(path){
  const bytes=readFileSync(src(path));
  if(bytes.length<5_000||bytes.toString('ascii',0,4)!=='RIFF'||bytes.toString('ascii',8,12)!=='WEBP')fail(`Invalid optimized Guild Shop WebP: ${path}`);
+}
+function webpSize(path){
+ const bytes=readFileSync(src(path));
+ expectWebp(path);
+ let offset=12;
+ while(offset+8<=bytes.length){
+  const kind=bytes.toString('ascii',offset,offset+4),length=bytes.readUInt32LE(offset+4),data=offset+8;
+  if(kind==='VP8X'&&data+10<=bytes.length)return {width:1+bytes.readUIntLE(data+4,3),height:1+bytes.readUIntLE(data+7,3)};
+  offset=data+length+(length&1);
+ }
+ fail(`Unsupported portrait WebP layout: ${path}`);
+}
+function expectPortrait(path){
+ const {width,height}=webpSize(path);
+ const bytes=readFileSync(src(path));
+ if(width<512||height<512||bytes.length<50_000)fail(`Not a portrait-grade Guild pet WebP: ${path}`);
 }
 const compactPets=[
  ['GUILD_PET_001','Stormwatch_Fox'],
@@ -31,7 +42,7 @@ const compactPets=[
 ];
 for(const [id,name] of compactPets){
  expectWebp(`apps/mobile/assets/guild-token-shop/pets/${id}_${name}.webp`);
- expectPortrait(`apps/mobile/assets/guild-token-shop/pets/portraits/${id}_${name}.png`);
+ expectPortrait(`apps/mobile/assets/guild-token-shop/pets/portraits/${id}_${name}.webp`);
 }
 for(const name of [
  'GUILD_UNIT_001_Stormwatch_Sentinel',
@@ -54,7 +65,7 @@ for(const [id,name] of compactPets){
 
 const petArt=read('apps/mobile/src/theme/pet-art.ts');
 for(const [id,name] of compactPets){
- const portrait=`guild-token-shop/pets/portraits/${id}_${name}.png`;
+ const portrait=`guild-token-shop/pets/portraits/${id}_${name}.webp`;
  if(!petArt.includes(`'${id}',require('../../assets/${portrait}')`))fail(`Pet detail resolver is missing high-resolution ${id} portrait`);
 }
 const companionArt=read('apps/mobile/src/theme/companion-art.ts');
@@ -63,4 +74,4 @@ const profileIcons=read('apps/mobile/src/theme/profile-icon-assets.ts');
 for(const id of ['guild:stormwatch-crest','guild:guildmaster-female'])if(!profileIcons.includes(`'${id}'`))fail(`Missing Guildmaster artwork: ${id}`);
 const borders=read('apps/mobile/src/theme/profile-border-assets.ts');
 for(const id of ['guild-border-silver','guild-border-emerald','guild-border-royal'])if(!borders.includes(`'${id}'`))fail(`Profile border artwork is missing ${id}`);
-console.log('PASS: Guild Token Shop artwork validated (13 SKU artwork mappings + 2 high-resolution pet portraits + compact exports)');
+console.log('PASS: Guild Token Shop artwork validated (13 SKU artwork mappings + 2 high-resolution WebP pet portraits + compact exports)');

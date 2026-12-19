@@ -1,3 +1,4 @@
+import {executeWithPartialHuntRecovery,soloHuntCheckpointReason} from './solo-hunt-checkpoint-recovery';
 import {applySettledIronwoodStoryReview} from './scouting-ironwood-story-review';
 import {COMPACT_WIRE_MODE_V1,COMPACT_WIRE_HEADER_V1,COMPACT_WIRE_TOKEN_HEADER_V1} from '../../apps/mobile/src/core/compact-gameplay-wire-v1';
 import {encodeGameplayWireV1,matchingWireBaselineV1} from './compact-gameplay-wire-v1';
@@ -84,7 +85,7 @@ type AuthenticatePlayer=(token:string)=>Promise<{accountId:string;adminQa:boolea
 export function gameplayHandler(services:GameplayServices,authenticatePlayer:AuthenticatePlayer=async token=>{
  const accountId=await services.authenticate(token);
  return accountId?{accountId,adminQa:false}:null;
-}){
+},internalSupportStopAll=false){
  const privateGrants=services.ultraLuxeGrantAuthority===true;
  const fullSetAuthority=privateGrants&&services.ultraLuxeFullSetAuthority===true;
  const receiptRpc=privateGrants?'read_online_game_receipt_ultra_luxe_v1':'read_online_game_receipt_server_v1';
@@ -132,6 +133,9 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    const raw=await request.text();if(raw.length>16384)return json({error:'request_too_large'},413);
    try{body=JSON.parse(raw);}catch{throw new GameplayError('invalid_json');}if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(key=>!['requestId','expectedVersion','command'].includes(key)))throw new GameplayError('invalid_request');
    if(typeof body.requestId!=='string'||!/^[a-zA-Z0-9_-]{8,128}$/.test(body.requestId)||!Number.isSafeInteger(body.expectedVersion)||(body.expectedVersion as number)<0)throw new GameplayError('invalid_request');
+   const supportStopAllId=body.requestId.startsWith('support_stopall_');
+   if(supportStopAllId!==internalSupportStopAll)throw new GameplayError('invalid_request');
+   if(internalSupportStopAll&&!['stop','roster_switch'].includes(String((body.command as {type?:unknown}|undefined)?.type)))throw new GameplayError('invalid_request');
    // Dedicated command has its own strict schema and transactional receipt.
    // Do not feed it into ordinary gameplay validation or its historical replay path.
    if((body.command as {type?:unknown}|undefined)?.type===ULTRA_LUXE_FULL_SET_COMMAND){
@@ -326,7 +330,16 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
     const next=redeemRemembranceReward(state,command.args!.id as string,{...authority,serverNowMs:loaded.serverNow,liveEvent:loaded.liveEvent});
     result={state:migrateRetiredCompanionSupplies(next),activity:next.activity,contributions:[]};
    }catch(e){throw new GameplayError(e instanceof Error?e.message:'remembrance_rejected');}
-  }else try{result=executeGameCommand(state,command,loaded.serverNow,{characterId:command.type==='create'||command.type==='roster_create'||(command.type==='qa_prepare'&&!loaded.characterId)?services.randomId():loaded.characterId??services.randomId(),randomRoll:services.randomRoll(),accountId,eventId:String(body.requestId),adminQa,earlyStarterChoice:services.earlyStarterChoiceAuthority===true,soloTree,storyBossTree});}catch(e){throw new GameplayError(e instanceof Error?e.message:'invalid_command');}
+  }else try{
+   const executionOptions={characterId:command.type==='create'||command.type==='roster_create'||(command.type==='qa_prepare'&&!loaded.characterId)?services.randomId():loaded.characterId??services.randomId(),randomRoll:services.randomRoll(),accountId,eventId:String(body.requestId),adminQa,earlyStarterChoice:services.earlyStarterChoiceAuthority===true,soloTree,storyBossTree};
+   result=executeWithPartialHuntRecovery(state,command.type,input=>executeGameCommand(input,command,loaded.serverNow,executionOptions),event=>{
+    console.warn('gameplay_partial_hunt_recovery',{command:command.type,event});
+   });
+  }catch(e){
+   const reason=soloHuntCheckpointReason(e);
+   if(reason)console.warn('gameplay_combat_checkpoint_rejected',{command:command.type,reason});
+   throw new GameplayError(e instanceof Error?e.message:'invalid_command');
+  }
   // Translate verified actions using the same current content as the simulation, never client weights.
   failureStage='contribution_projection';
   const contributions=(adminQa?[]:result.contributions).map(event=>{

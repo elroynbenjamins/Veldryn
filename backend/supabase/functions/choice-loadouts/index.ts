@@ -52383,15 +52383,15 @@ var MOBILE_GEM_FAMILIES_V1 = [
   { familyId: "stat_keen", name: "Keen", kind: "stat", category: "stat", values: vals(25e-4, 35e-4, 45e-4, 6e-3, 8e-3), unit: "percentage_point", description: "Increases Critical Chance.", sources: ["Whitepine Hunt", "Crafting"] },
   { familyId: "stat_savage", name: "Savage", kind: "stat", category: "stat", values: vals(0.015, 0.02, 0.025, 0.035, 0.05), unit: "percent", description: "Increases Critical Damage.", sources: ["Choir Caverns", "Crafting"] },
   { familyId: "stat_piercing", name: "Piercing", kind: "stat", category: "stat", values: vals(3e-3, 45e-4, 6e-3, 8e-3, 0.01), unit: "percentage_point", description: "Increases Penetration.", sources: ["Scorchwind Flats", "Crafting"] },
-  { familyId: "stat_swift", name: "Swift", kind: "stat", category: "stat", values: vals(5e-3, 7e-3, 9e-3, 0.012, 0.015), unit: "percent", description: "Increases Haste.", sources: ["Buried Observatory", "Crafting"] },
-  { familyId: "stat_potent", name: "Potent", kind: "stat", category: "stat", values: vals(7e-3, 0.01, 0.013, 0.0165, 0.02), unit: "percent", description: "Increases Potency.", sources: ["Mirage Basin", "Mirage Well", "Crafting"] },
-  { familyId: "stat_elusive", name: "Elusive", kind: "stat", category: "stat", values: vals(2e-3, 3e-3, 4e-3, 55e-4, 7e-3), unit: "percentage_point", description: "Increases Evasion.", sources: ["Regional enemies", "Crafting"] },
-  { familyId: "stat_resolute", name: "Resolute", kind: "stat", category: "stat", values: vals(6e-3, 8e-3, 0.01, 0.013, 0.016), unit: "percent", description: "Increases Tenacity.", sources: ["Shiverlake Descent", "Crafting"] },
+  { familyId: "stat_swift", name: "Swift", kind: "stat", category: "stat", values: vals(5e-3, 7e-3, 9e-3, 0.012, 0.015), unit: "percent", description: "Increases combat Speed (legacy bonus).", sources: ["Buried Observatory", "Crafting"] },
+  { familyId: "stat_potent", name: "Potent", kind: "stat", category: "stat", values: vals(7e-3, 0.01, 0.013, 0.0165, 0.02), unit: "percent", description: "Improves recovery (legacy bonus).", sources: ["Mirage Basin", "Mirage Well", "Crafting"] },
+  { familyId: "stat_elusive", name: "Elusive", kind: "stat", category: "stat", values: vals(2e-3, 3e-3, 4e-3, 55e-4, 7e-3), unit: "percentage_point", description: "Increases dodge chance (legacy bonus).", sources: ["Regional enemies", "Crafting"] },
+  { familyId: "stat_resolute", name: "Resolute", kind: "stat", category: "stat", values: vals(6e-3, 8e-3, 0.01, 0.013, 0.016), unit: "percent", description: "Improves damage mitigation (legacy bonus).", sources: ["Shiverlake Descent", "Crafting"] },
   { familyId: "effect_momentum", name: "Momentum", kind: "effect", category: "damage", values: vals(18e-4, 22e-4, 26e-4, 31e-4, 36e-4), unit: "effect", description: "Successful direct attacks build stacking damage for 4s.", resonance2: "Maximum Momentum stacks becomes 6.", resonance3: "Momentum decays one stack at a time.", recommendedClasses: ["KNIFE_DANCER", "WAYFINDER", "HEXWEAVER"], sources: ["Whitepine Hunt", "Party Contracts"] },
   { familyId: "effect_execution", name: "Execution", kind: "effect", category: "damage", values: vals(8e-3, 0.01, 0.012, 0.015, 0.018), unit: "effect", description: "Deal more damage to enemies below 30% HP.", resonance2: "Activation threshold becomes 35% HP.", resonance3: "Execution is 25% stronger below 15% HP.", recommendedClasses: ["RAVAGER", "KNIFE_DANCER", "DREADGUARD"], sources: ["Tyrant's Crown", "Choir Caverns", "Party Contracts"] },
   { familyId: "effect_opening_strike", name: "Opening Strike", kind: "effect", category: "damage", values: vals(7e-3, 9e-3, 0.011, 0.013, 0.015), unit: "effect", description: "Deal more damage during the opening 8s of combat.", resonance2: "Opening window becomes 10s.", resonance3: "Refreshes once on a flagged boss phase.", recommendedClasses: ["RAVAGER", "WAYFINDER", "KNIFE_DANCER"], sources: ["Saffron Gate", "Resonance Cache"] },
   { familyId: "effect_predator", name: "Predator", kind: "effect", category: "damage", values: vals(8e-3, 0.01, 0.012, 0.014, 0.016), unit: "effect", description: "Deal more damage to Elite and Boss enemies.", resonance2: "Also affects minibosses and Champions.", resonance3: "First hit temporarily increases Predator effectiveness.", recommendedClasses: ["WAYFINDER", "RAVAGER"], legacyEffect: "boss_power", sources: ["Caravan of Glass", "Whitepine Hunt"] },
-  { familyId: "effect_critical_surge", name: "Critical Surge", kind: "effect", category: "damage", values: vals(2e-3, 25e-4, 3e-3, 35e-4, 4e-3), unit: "effect", description: "Critical hits grant stacking Haste.", resonance2: "Maximum stacks becomes 4.", resonance3: "Critical hits refresh the oldest stack at cap.", recommendedClasses: ["KNIFE_DANCER", "WAYFINDER", "RAVAGER"], sources: ["Buried Observatory"] },
+  { familyId: "effect_critical_surge", name: "Critical Surge", kind: "effect", category: "damage", values: vals(2e-3, 25e-4, 3e-3, 35e-4, 4e-3), unit: "effect", description: "Critical hits grant stacking temporary Speed.", resonance2: "Maximum stacks becomes 4.", resonance3: "Critical hits refresh the oldest stack at cap.", recommendedClasses: ["KNIFE_DANCER", "WAYFINDER", "RAVAGER"], sources: ["Buried Observatory"] },
   { familyId: "effect_ruin", name: "Ruin", kind: "effect", category: "damage", values: vals(25e-4, 3e-3, 35e-4, 4e-3, 5e-3), unit: "effect", description: "Deal more damage per different negative effect on the target.", resonance2: "Counts up to 3 negative effects.", resonance3: "A fresh player Mark counts as two effects briefly.", recommendedClasses: ["HEXWEAVER", "WAYFINDER"], sources: ["Mirage Well", "Mirage Basin"] },
   { familyId: "effect_bulwark", name: "Bulwark", kind: "effect", category: "defense", values: vals(6e-3, 75e-4, 9e-3, 0.0105, 0.012), unit: "effect", description: "Blocking or defensive abilities grant temporary damage reduction.", resonance2: "Damage-reduction duration increases.", resonance3: "Successful blocks refresh the duration.", recommendedClasses: ["IRONWARDEN", "BASTION"], legacyEffect: "damage_reduction", sources: ["Caravan of Glass", "Party Contracts"] },
   { familyId: "effect_aegis", name: "Aegis", kind: "effect", category: "defense", values: vals(0.01, 0.0125, 0.015, 0.0175, 0.02), unit: "effect", description: "Increase barriers generated by the player.", resonance2: "Expired barriers return a small amount as healing.", resonance3: "Maximum barrier cap increases by 5%.", recommendedClasses: ["BASTION", "STONECALLER"], sources: ["Buried Observatory", "Shiverlake Descent"] },
@@ -52399,13 +52399,13 @@ var MOBILE_GEM_FAMILIES_V1 = [
   { familyId: "effect_retaliation", name: "Retaliation", kind: "effect", category: "defense", values: vals(0.015, 0.019, 0.023, 0.027, 0.032), unit: "effect", description: "Taking a heavy hit empowers your next damaging ability.", resonance2: "Heavy-hit threshold becomes easier to trigger.", resonance3: "Consuming Retaliation restores a small amount of HP.", recommendedClasses: ["DREADGUARD", "IRONWARDEN"], sources: ["Scorchwind Flats", "Caravan of Glass"] },
   { familyId: "effect_unyielding", name: "Unyielding", kind: "effect", category: "defense", values: vals(15e-4, 2e-3, 25e-4, 3e-3, 35e-4), unit: "effect", description: "Incoming hits build temporary Armor and Ward.", resonance2: "Maximum defensive stacks becomes 5.", resonance3: "Stacks last longer.", recommendedClasses: ["IRONWARDEN", "BASTION", "DREADGUARD"], sources: ["Tyrant's Crown", "Shiverlake Descent"] },
   { familyId: "effect_mercy", name: "Mercy", kind: "effect", category: "support", values: vals(0.04, 0.05, 0.06, 0.07, 0.08), unit: "effect", description: "A portion of overhealing becomes a temporary barrier.", resonance2: "Mercy barrier cap increases.", resonance3: "Mercy barriers last longer.", recommendedClasses: ["DAWNKEEPER"], sources: ["Mirage Basin", "Mirage Well", "Party Contracts"] },
-  { familyId: "effect_benediction", name: "Benediction", kind: "effect", category: "support", values: vals(8e-3, 0.01, 0.012, 0.014, 0.016), unit: "effect", description: "Support abilities empower the next direct heal or barrier.", resonance2: "May hold two Benediction charges.", resonance3: "Consuming a charge briefly grants Haste.", recommendedClasses: ["DAWNKEEPER", "STONECALLER"], sources: ["Buried Observatory"] },
+  { familyId: "effect_benediction", name: "Benediction", kind: "effect", category: "support", values: vals(8e-3, 0.01, 0.012, 0.014, 0.016), unit: "effect", description: "Support abilities empower the next direct heal or barrier.", resonance2: "May hold two Benediction charges.", resonance3: "Consuming a charge briefly grants temporary Speed.", recommendedClasses: ["DAWNKEEPER", "STONECALLER"], sources: ["Buried Observatory"] },
   { familyId: "effect_guardians_gift", name: "Guardian's Gift", kind: "effect", category: "support", values: vals(25e-4, 35e-4, 45e-4, 55e-4, 65e-4), unit: "effect", description: "Barriers placed on allies also grant temporary damage reduction.", resonance2: "The damage reduction lasts longer.", resonance3: "The caster receives half of the mitigation.", recommendedClasses: ["STONECALLER", "BASTION"], sources: ["Shiverlake Descent"] },
   { familyId: "effect_renewal", name: "Renewal", kind: "effect", category: "support", values: vals(0.01, 0.0125, 0.015, 0.0175, 0.02), unit: "effect", description: "Direct healing leaves a small heal-over-time effect.", resonance2: "Renewal lasts longer and heals more.", resonance3: "Two Renewals may coexist on a target.", recommendedClasses: ["DAWNKEEPER"], sources: ["Choir Caverns"] },
-  { familyId: "effect_shared_resolve", name: "Shared Resolve", kind: "effect", category: "support", values: vals(25e-4, 3e-3, 35e-4, 4e-3, 5e-3), unit: "effect", description: "Buffing or shielding another player grants temporary Potency.", resonance2: "Shared Resolve lasts longer.", resonance3: "Maximum stacks becomes 3.", recommendedClasses: ["DAWNKEEPER", "STONECALLER"], sources: ["Choir Caverns"] },
+  { familyId: "effect_shared_resolve", name: "Shared Resolve", kind: "effect", category: "support", values: vals(25e-4, 3e-3, 35e-4, 4e-3, 5e-3), unit: "effect", description: "Buffing or shielding another player grants temporary healing and shielding strength.", resonance2: "Shared Resolve lasts longer.", resonance3: "Maximum stacks becomes 3.", recommendedClasses: ["DAWNKEEPER", "STONECALLER"], sources: ["Choir Caverns"] },
   { familyId: "effect_sustenance", name: "Sustenance", kind: "effect", category: "hybrid", values: vals(15e-4, 2e-3, 25e-4, 3e-3, 35e-4), unit: "effect", description: "Defeating enemies restores a small amount of Max HP.", resonance2: "Elite and Champion kills restore triple.", resonance3: "Excess healing becomes a small barrier.", recommendedClasses: ["DREADGUARD"], sources: ["Saffron Gate", "Whitepine Hunt"] },
-  { familyId: "effect_battle_rhythm", name: "Battle Rhythm", kind: "effect", category: "hybrid", values: vals(5e-3, 65e-4, 8e-3, 95e-4, 0.011), unit: "effect", description: "Alternating offensive and defensive/support abilities empowers the next opposite category.", resonance2: "The alternation window becomes longer.", resonance3: "Successful alternation briefly grants Haste.", recommendedClasses: ["IRONWARDEN", "DAWNKEEPER"], sources: ["Choir Caverns"] },
-  { familyId: "effect_flow", name: "Flow", kind: "effect", category: "hybrid", values: vals(1e-3, 15e-4, 2e-3, 25e-4, 3e-3), unit: "effect", description: "Using different abilities consecutively builds Haste.", resonance2: "Maximum Flow stacks becomes 4.", resonance3: "Flow decays one stack at a time.", recommendedClasses: ["HEXWEAVER", "KNIFE_DANCER", "DAWNKEEPER"], legacyEffect: "combat_speed", sources: ["Buried Observatory", "Party Contracts"] },
+  { familyId: "effect_battle_rhythm", name: "Battle Rhythm", kind: "effect", category: "hybrid", values: vals(5e-3, 65e-4, 8e-3, 95e-4, 0.011), unit: "effect", description: "Alternating offensive and defensive/support abilities empowers the next opposite category.", resonance2: "The alternation window becomes longer.", resonance3: "Successful alternation briefly grants temporary Speed.", recommendedClasses: ["IRONWARDEN", "DAWNKEEPER"], sources: ["Choir Caverns"] },
+  { familyId: "effect_flow", name: "Flow", kind: "effect", category: "hybrid", values: vals(1e-3, 15e-4, 2e-3, 25e-4, 3e-3), unit: "effect", description: "Using different abilities consecutively builds temporary Speed.", resonance2: "Maximum Flow stacks becomes 4.", resonance3: "Flow decays one stack at a time.", recommendedClasses: ["HEXWEAVER", "KNIFE_DANCER", "DAWNKEEPER"], legacyEffect: "combat_speed", sources: ["Buried Observatory", "Party Contracts"] },
   { familyId: "effect_opportunist", name: "Opportunist", kind: "effect", category: "hybrid", values: vals(7e-3, 9e-3, 0.011, 0.013, 0.015), unit: "effect", description: "Applying a new Mark/debuff/control effect empowers the next direct hit.", resonance2: "Per-target cooldown becomes shorter.", resonance3: "A critical empowered hit extends the triggering effect once.", recommendedClasses: ["HEXWEAVER", "WAYFINDER"], sources: ["Mirage Basin", "Mirage Well", "Party Contracts"] }
 ];
 var RAW_GEM_ITEMS_V1 = MOBILE_GEM_FAMILIES_V1.flatMap((family) => [1, 2, 3, 4, 5].map((grade) => ({
@@ -52523,7 +52523,7 @@ var GEM_FAMILIES_V2 = [
     category: "stat",
     values: vals2(5e-3, 7e-3, 9e-3, 0.012, 0.014),
     unit: "percent",
-    description: "Increases Ability Power (class ability damage and healing).",
+    description: "Increases Ability Power (class ability damage, healing and shielding).",
     mergedFrom: ["stat_potent", "stat_resolute"],
     sources: ["Mirage Basin", "Mirage Well", "Shiverlake Descent", "Crafting"]
   },
@@ -52535,8 +52535,8 @@ var GEM_FAMILIES_V2 = [
     category: "damage",
     values: vals2(15e-4, 19e-4, 23e-4, 28e-4, 33e-4),
     unit: "effect",
-    description: "Direct attacks build stacking damage for 4s. Critical hits also grant Haste stacks.",
-    resonance2: "Maximum damage stacks becomes 6; maximum Haste stacks becomes 4.",
+    description: "Direct attacks build stacking damage for 4s. Critical hits also grant temporary Speed stacks.",
+    resonance2: "Maximum damage stacks becomes 6; maximum temporary Speed stacks becomes 4.",
     resonance3: "Both stack types decay one at a time after expiry.",
     recommendedClasses: ["KNIFE_DANCER", "WAYFINDER", "HEXWEAVER", "RAVAGER"],
     mergedFrom: ["effect_momentum", "effect_critical_surge"],
@@ -52658,9 +52658,9 @@ var GEM_FAMILIES_V2 = [
     category: "support",
     values: vals2(6e-3, 8e-3, 0.01, 0.012, 0.014),
     unit: "effect",
-    description: "Support abilities empower the next heal or barrier. Buffing allies also grants Potency.",
-    resonance2: "May hold two charges. Potency lasts longer.",
-    resonance3: "Consuming a charge grants Haste. Potency max stacks becomes 3.",
+    description: "Support abilities empower the next heal or barrier. Buffing allies also improves healing and shielding.",
+    resonance2: "May hold two charges. The healing and shielding bonus lasts longer.",
+    resonance3: "Consuming a charge grants temporary Speed. The healing and shielding bonus can stack up to 3 times.",
     recommendedClasses: ["DAWNKEEPER", "STONECALLER"],
     mergedFrom: ["effect_benediction", "effect_shared_resolve"],
     sources: ["Buried Observatory", "Choir Caverns", "Dungeon Marks Shop (Grade I)"]
@@ -52699,9 +52699,9 @@ var GEM_FAMILIES_V2 = [
     category: "hybrid",
     values: vals2(4e-3, 5e-3, 6e-3, 75e-4, 9e-3),
     unit: "effect",
-    description: "Using varied abilities builds Haste. Alternating offense and defense empowers the next opposite ability.",
-    resonance2: "More Haste stacks and longer alternation window.",
-    resonance3: "Stacks decay one at a time. Alternation grants bonus Haste.",
+    description: "Using varied abilities builds temporary Speed. Alternating offense and defense empowers the next opposite ability.",
+    resonance2: "More temporary Speed stacks and longer alternation window.",
+    resonance3: "Stacks decay one at a time. Alternation grants bonus temporary Speed.",
     recommendedClasses: ["IRONWARDEN", "DAWNKEEPER", "HEXWEAVER", "KNIFE_DANCER"],
     mergedFrom: ["effect_battle_rhythm", "effect_flow"],
     sources: ["Choir Caverns", "Buried Observatory", "Party Contracts", "Dungeon Marks Shop (Grade I)"]
@@ -56150,6 +56150,9 @@ var ZERO = Object.freeze({
   combatXpBps: 0
 });
 
+// ../apps/mobile/src/core/daily-supplies.ts
+var DAILY_SUPPLY_CHARGE_SECONDS = 2 * 60 * 60;
+
 // ../apps/mobile/src/core/winter-hearth-2026.ts
 var WINTER_HEARTH_2026_START_MS = Date.parse("2026-12-03T00:00:00.000Z");
 var WINTER_HEARTH_2026_END_MS = Date.parse("2026-12-27T00:00:00.000Z");
@@ -56717,9 +56720,6 @@ var JOURNAL_ACHIEVEMENTS_V42 = [
   ...ladder("collections", "beast_scholar", "Beast Scholar", "bestiary.completion_percent", [10, 25, 50, 75, 100], ["Reach 10% Bestiary completion.", "Reach 25% Bestiary completion.", "Reach 50% Bestiary completion.", "Reach 75% Bestiary completion.", "Reach 100% Bestiary completion."], title("beast_scholar")),
   ...ladder("account", "orderbound", "Orderbound", "weekly_orders.completed", [4, 20, 100, 300, 750], ["Complete four Weekly Orders.", "Complete 20 Weekly Orders.", "Complete 100 Weekly Orders.", "Complete 300 Weekly Orders.", "Complete 750 Weekly Orders."], title("orderbound"))
 ];
-
-// ../apps/mobile/src/core/daily-supplies.ts
-var DAILY_SUPPLY_CHARGE_SECONDS = 2 * 60 * 60;
 
 // ../apps/mobile/src/core/story-boss.ts
 var SAND_TYRANT_ENCOUNTER = {

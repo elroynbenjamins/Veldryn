@@ -8,6 +8,7 @@ import {WORLD_ZONES} from '../content/world-map';
 import {combatMotionProfile} from '../core/combat-motion';
 import {combatPresentation} from '../core/combat-presentation';
 import {activeCombatHitProjection,soloHuntEffectiveStats} from '../core/game';
+import {captureCombatPresentation} from '../core/combat-presentation-recovery';
 import {displayStat,displayStatPrecise} from '../core/stat-display';
 import {GameState} from '../core/types';
 import {radii,typography,type ThemeColors} from '../theme/theme';
@@ -34,7 +35,11 @@ export function BattleStage({state,monster,elapsedSeconds,cycleSeconds}:{state:G
  const isLive=state.activity?.kind==='combat'&&state.activity.targetId===monster.id;
  const effectiveNowMs=(state.activity?.lastClaimAtMs??0)+elapsedSeconds*1000;
  const replayCursor=useRef<import('../core/game').ActiveCombatHitCursor|undefined>(undefined);
- const fight=useMemo(()=>isLive?activeCombatHitProjection(state,effectiveNowMs,replayCursor.current):undefined,[isLive,state,effectiveNowMs]);
+ const failedSource=useRef<GameState|undefined>(undefined);
+ const replay=useMemo(()=>isLive?captureCombatPresentation(true,()=>failedSource.current===state?undefined:activeCombatHitProjection(state,effectiveNowMs,replayCursor.current)):undefined,[isLive,state,effectiveNowMs]);
+ const failure=replay?.ok===false?replay.code:failedSource.current===state?'combat_projection_failed':undefined;
+ const fight=replay?.ok?replay.value:undefined;
+ useEffect(()=>{if(replay?.ok===false){failedSource.current=state;console.warn('[CombatPreview] Battle stage replay unavailable',replay.code);}},[replay,state]);
  useEffect(()=>{replayCursor.current=fight?.cursor;},[fight?.cursor]);
  const recentHit=!fight?.searching&&fight?.lastHit&&effectiveNowMs-fight.lastHit.atMs<2600?fight.lastHit:undefined;
  const recentSkillEffects=isLive&&!fight?.searching?(fight?.lastSkillEffects??[]).filter(effect=>effectiveNowMs-effect.atMs>=0&&effectiveNowMs-effect.atMs<2700).slice(-2):[];
@@ -113,6 +118,7 @@ export function BattleStage({state,monster,elapsedSeconds,cycleSeconds}:{state:G
  const slashOpacity=enemyImpact.interpolate({inputRange:[0,.05,.34,1],outputRange:[0,1,.7,0]}),slashScale=enemyImpact.interpolate({inputRange:[0,.14,1],outputRange:[.15,1,1.2]});
  const sparkOpacity=enemyImpact.interpolate({inputRange:[0,.08,.45,1],outputRange:[0,1,.75,0]}),sparkTravel=enemyImpact.interpolate({inputRange:[0,1],outputRange:[0,18]});
  const enemySlashOpacity=playerImpact.interpolate({inputRange:[0,.05,.30,1],outputRange:[0,.8,.45,0]});
+ if(failure)return <View style={s.stage}><Text style={[s.title,{padding:12}]}>{tr('Combat preview unavailable')}</Text></View>;
  return <View style={s.stage}>
   <View style={s.header}><View><Text accessibilityRole="header" style={s.title}>{tr(isLive?(fight?.searching?'Searching for an encounter...':'Live combat'):'Combat preview')}</Text></View><Text style={[s.safety,{color:view.safety==='safe'?C.good:view.safety==='dangerous'?C.warning:C.info}]}>{tr(view.safety)}</Text></View>
   <Animated.View style={[s.arena,{transform:[{translateX:shake}]}]}><RegionArtwork regionId={region?.id??'GREENFIELDS'}/><View style={s.shade}/>

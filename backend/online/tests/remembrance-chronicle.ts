@@ -23,6 +23,24 @@ async function main(){
  ok(ready.metrics[1].coverage==='partial','retain source coverage');
  ok(ready.metrics.some(m=>m.key==='foodEaten'&&m.value===73&&m.coverage==='partial'),'verified food total retains partial coverage');
  ok(!('accountId' in ready),'no account identifier in response');
+ snapshot={...frozen,metrics:[...frozen.metrics,
+  {key:'duration_combat',value:3601,coverage:'partial',trackedSinceMs:Date.UTC(2026,11,4)},
+  {key:'craftingActions',value:12,coverage:'partial',trackedSinceMs:Date.UTC(2026,11,4)},
+  {key:'highestSkillLevel',value:48,coverage:'snapshot',trackedSinceMs:cutoff-1},
+  {key:'companionsOwned',value:0,coverage:'snapshot',trackedSinceMs:cutoff-1},
+  {key:'scoutingClaims',value:5,coverage:'partial',trackedSinceMs:Date.UTC(2026,11,11)},
+  {key:'dungeonCompletions',value:2,coverage:'partial',trackedSinceMs:Date.UTC(2026,11,15)}]};
+ const extended=await readRemembranceChronicle(input);
+ ok(extended.status==='ready'&&extended.metrics.length===9,'all six extended example metrics survive projection');
+ if(extended.status!=='ready')throw Error('not ready');
+ ok(extended.metrics.some(m=>m.key==='companionsOwned'&&m.value===0&&m.coverage==='snapshot'),'observed zero preserved');
+ snapshot={...frozen,metrics:[{key:'highestSkillLevel',value:48,coverage:'partial',trackedSinceMs:created}]};
+ await rejects(()=>readRemembranceChronicle(input),'chronicle_invalid_metric');
+ snapshot={...frozen,metrics:[{key:'duration_combat',value:12,coverage:'snapshot',trackedSinceMs:created}]};
+ await rejects(()=>readRemembranceChronicle(input),'chronicle_invalid_metric');
+ snapshot={...frozen,metrics:[{key:'highestSkillLevel',value:48,coverage:'snapshot',trackedSinceMs:cutoff}]};
+ await rejects(()=>readRemembranceChronicle(input),'chronicle_invalid_metric');
+ snapshot=frozen;
  const archived=await readRemembranceChronicle({...input,serverNowMs:season.claimsEndAtMs+86400000});
  ok(JSON.stringify(ready)===JSON.stringify(archived),'stable archived recap after expiry');
  const before=reads;

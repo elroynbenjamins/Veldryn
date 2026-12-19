@@ -133,7 +133,7 @@ await db.transaction(async sql=>{
 const firstLater=await db.transaction(sql=>migrateCanonicalScoutingReview(sql,B,'disposable-review'));
 const newCharacter={...later.character,id:E,level:1,xp:0,gold:0,activityQueue:[]};
 const withNew={...later,account:{...later.account,explorationProgress:{version:1,accountId:B,xp:firstLater.xp,retainedSlots:firstLater.retainedSlots}},otherCharacters:[{character:newCharacter,skills:later.skills.map(s=>s.skillId==='exploration'?{...s,level:1,xp:13}:s),inventory:later.inventory,overflow:later.overflow,activity:null,quests:[],currentRegionId:'GREENFIELDS',exploredRouteIds:[],unlockedMonsterIds:[],defeatedBossIds:[]}]};
-await read('insert into public.characters(id,account_id,gold) values($1,$2,0) returning id',[E,B]);
+await read("insert into public.characters(id,account_id,gold,created_at) select $1::uuid,$2::uuid,0,migrated_at-interval '1 day' from public.account_exploration_v1 where account_id=$2 returning id",[E,B]);
 await read('update public.online_game_states set state=$2::jsonb where account_id=$1 returning revision',[B,JSON.stringify(withNew)]);
 await assert.rejects(db.transaction(sql=>migrateCanonicalScoutingReview(sql,B)),/historical_character_reconciliation_required/);
 const beforeLater=await read('select revision::text as revision from public.online_game_states where account_id=$1',[B]);
@@ -166,6 +166,28 @@ const replayed=await db.transaction(sql=>migrateCanonicalScoutingReview(sql,B,'d
 assert.equal(replayed.xp,firstLater.xp+174,'later legacy XP is credited once');
 assert.equal((await db.transaction(sql=>migrateCanonicalScoutingReview(sql,B,'disposable-review'))).xp,replayed.xp,'replay cannot double credit');
 assert.equal(Number((await read('select xp::text from public.account_exploration_v1 where account_id=$1',[B]))[0].xp),replayed.xp);
+// A genuinely new character can gain tutorial XP or levels before the first
+// Scouting visit. It must receive starter access, not another XP migration.
+const F='00000000-0000-4000-8000-000000000106';
+const [beforeNewAccount]=await read('select * from public.account_exploration_v1 where account_id=$1',[B]);
+const [beforeNewSave]=await read('select state from public.online_game_states where account_id=$1',[B]);
+const postCutover=structuredClone(beforeNewSave.state);
+postCutover.otherCharacters.push({...structuredClone(withNew.otherCharacters[0]),character:{...newCharacter,id:F,level:3},skills:later.skills.map(s=>s.skillId==='exploration'?{...s,level:2,xp:527}:s)});
+await read("insert into public.characters(id,account_id,gold,created_at) select $1::uuid,$2::uuid,0,migrated_at+interval '1 second' from public.account_exploration_v1 where account_id=$2 returning id",[F,B]);
+await read('update public.online_game_states set state=$2::jsonb where account_id=$1 returning revision',[B,JSON.stringify(postCutover)]);
+const [beforeNewRevision]=await read('select revision::text as revision from public.online_game_states where account_id=$1',[B]);
+const recoveredNew=await db.transaction(sql=>migrateCanonicalScoutingReview(sql,B));
+assert.equal(recoveredNew.xp,replayed.xp);
+assert.equal(recoveredNew.characters,3);
+assert.deepEqual(await read('select * from public.account_exploration_v1 where account_id=$1',[B]),[beforeNewAccount]);
+assert.deepEqual(await read('select retained_region_ids,completed_route_ids from public.character_scouting_access_v1 where account_id=$1 and character_id=$2',[B,F]),[{retained_region_ids:['GREENFIELDS'],completed_route_ids:[]}]);
+const [afterNewRevision]=await read('select state,revision::text as revision from public.online_game_states where account_id=$1',[B]);
+assert.equal(Number(afterNewRevision.revision),Number(beforeNewRevision.revision)+1);
+assert.deepEqual(afterNewRevision.state,postCutover);
+assert.equal((await repo.snapshot(B,D)).account.xp,replayed.xp);
+assert.equal((await db.transaction(sql=>migrateCanonicalScoutingReview(sql,B))).xp,replayed.xp);
+assert.deepEqual(await read('select state,revision::text as revision from public.online_game_states where account_id=$1',[B]),[afterNewRevision]);
+
 const camp={accountId:A,characterId:C,requestId:'camp_real_001',nowMs:0,command:{kind:'camp',missionId:'MISSION_SCOUT_2H',companionIds:['UNIT_001'],earnExplorationXp:true,food:[{itemId:'TRAVEL_RATION',quantity:34}]}};
 const saved=async()=>{const [r]=await read('select state,revision::text as revision from public.online_game_states where account_id=$1',[A]);const [w]=await read('select gold::text as gold from public.character_wallets where character_id=$1',[C]);return {...r,wallet:Number(w.gold)}};
 const migratedState=structuredClone(afterMigration.state);

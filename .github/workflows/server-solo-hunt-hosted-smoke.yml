@@ -1,0 +1,45 @@
+name: Server solo hunt recovery hosted staging smoke
+on:
+  push:
+    branches: ['fix/server-solo-hunt-checkpoint-recovery']
+    paths:
+      - '.github/workflows/server-solo-hunt-hosted-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: server-solo-hunt-hosted-staging
+  cancel-in-progress: false
+jobs:
+  staging-smoke:
+    if: github.ref == 'refs/heads/fix/server-solo-hunt-checkpoint-recovery'
+    runs-on: ubuntu-latest
+    environment: supabase-staging
+    timeout-minutes: 8
+    env:
+      ONLINE_SMOKE_EMAIL: ${{ secrets.ONLINE_SMOKE_EMAIL }}
+      ONLINE_SMOKE_PASSWORD: ${{ secrets.ONLINE_SMOKE_PASSWORD }}
+      ONLINE_SMOKE_CONFIRM: I_UNDERSTAND_STAGING_WRITES
+      ONLINE_SMOKE_GAMEPLAY_LOOP: 'true'
+      ONLINE_SMOKE_QUEUE_GOAL_EDIT: 'true'
+      ONLINE_SMOKE_COMPACT_SKILL_EXPECTATION: ignore
+      ONLINE_SMOKE_APP_VERSION: '2.0.4'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pin verified candidate and staging project
+        run: |
+          set -euo pipefail
+          test "$(git hash-object backend/supabase/functions/gameplay/index.ts)" = e16c8364bbfb242496eb3b216b6442db1f7c358c
+          node <<'NODE' >> "$GITHUB_ENV"
+          const config = require('./apps/mobile/eas.json').build.staging.env;
+          if (new URL(config.EXPO_PUBLIC_SUPABASE_URL).origin !== 'https://iqfmmpvwanvvmxcftfxw.supabase.co') throw Error('Wrong staging project');
+          process.stdout.write('ONLINE_SMOKE_SUPABASE_URL=' + config.EXPO_PUBLIC_SUPABASE_URL + '\n');
+          process.stdout.write('ONLINE_SMOKE_SUPABASE_ANON_KEY=' + config.EXPO_PUBLIC_SUPABASE_ANON_KEY + '\n');
+          NODE
+      - name: Authenticated staging gameplay and receipt replay
+        run: node tools/online-staging-smoke.mjs
+# Runs only on the recovery branch, against the existing dedicated staging QA account.
+# No production credentials, deployment, secret writes or feature flag changes.

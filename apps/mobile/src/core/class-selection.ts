@@ -8,7 +8,7 @@ export const CLASS_COMBAT_TRAITS:Record<ClassId,string>={
  DREADGUARD:'Threat / Self-healing / Interrupts',DAWNKEEPER:'Healing / Recovery / Support',
  STONECALLER:'Shields / Healing / Vulnerability',WAYFINDER:'Ranged strikes / Accuracy',
  RAVAGER:'Heavy hits / Vulnerability',HEXWEAVER:'Curses / Damage over time / Interrupts',
- KNIFE_DANCER:'Fast strikes / Critical hits / Evasion',
+ KNIFE_DANCER:'Fast strikes / Critical hits / Dodging',
 };
 
 export const CLASS_PLAYSTYLE:Record<ClassId,string>={
@@ -20,7 +20,7 @@ export const CLASS_PLAYSTYLE:Record<ClassId,string>={
  WAYFINDER:'Accurate ranged strikes and steady damage. Less durable than tanks.',
  RAVAGER:'Heavy hits that expose enemies to more damage. Faster, riskier hunting.',
  HEXWEAVER:'Lingering curses and spell interrupts. Lower health and defense.',
- KNIFE_DANCER:'Fast strikes with high critical chance and evasion. Fragile when hit.',
+ KNIFE_DANCER:'Fast strikes with high critical chance and defensive dodge abilities. Fragile when hit.',
 };
 
 const ABILITY_COPY:Record<string,{summary:string;icon:string}>={

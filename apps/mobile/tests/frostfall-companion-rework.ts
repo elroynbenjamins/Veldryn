@@ -29,7 +29,7 @@ for(let i=0;i<ids.length;i++){
  check(mobile!.name===server!.name&&server!.originId==='EVENT_FROSTFALL_FESTIVAL',`Name and origin agree for ${id}`);
  check(mobile!.activeAbility.effect.kind===server!.active.effectKind,`Actual server effect matches mobile text for ${id}`);
  check(mobile!.ascensionMaterialCosts?.length===3&&mobile!.availability?.recurringAvailability==='annual',`Ascension and recurrence authored for ${id}`);
- check(companionTechniques(id).length===2,`Two selectable techniques are available for ${id}`);
+ check(companionTechniques(id).length===1,`Exactly one signature technique exists for ${id}`);
  const progress:OwnedCompanionSnapshot={companionId:id,level:20,xp:0,ascensionTier:1,bondLevel:1,bondXp:0,bondTraitUnlocked:false};
  const solo=buildOwnedCompanionCombatant(progress,{mode:'companion_trial'});
  const owner={id:'frostfall_test_owner',classId:'WAYFINDER',stats:{maxHp:1000,haste:.1,defense:100},abilities:[],tags:[],basicAttackMs:1800,basicAttackCoeff:1} as unknown as Parameters<typeof applyCharacterCompanionAssist>[0];

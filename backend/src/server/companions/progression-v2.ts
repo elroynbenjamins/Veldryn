@@ -1,4 +1,4 @@
-import {COMPANION_DUPLICATE_ESSENCE,COMPANION_MAX_XP_ESSENCE_RATE,COMPANION_MAX_XP_WEEKLY_ESSENCE_CAP,COMPANION_RARITY_MAX_LEVEL,COMPANION_TECHNIQUE_SWITCH_COST,companionServerDefinition,companionTechnique,companionTechniques} from './content';
+import {COMPANION_DUPLICATE_ESSENCE,COMPANION_MAX_XP_ESSENCE_RATE,COMPANION_MAX_XP_WEEKLY_ESSENCE_CAP,COMPANION_RARITY_MAX_LEVEL,activeCompanionTechnique,companionServerDefinition,companionSignatureTechnique,companionTechnique,companionTechniques} from './content';
 import {companionLevelCap} from './policy';
 import {companionTrialWeekKey} from './trial-season';
 import type {CompanionAdvancedUnlockRequirement,CompanionCodexProfileState,CompanionEconomyState,CompanionOverflowState,CompanionUnlockFacts,OwnedCompanionSnapshot} from './domain';
@@ -8,12 +8,18 @@ const BOND_THRESHOLDS=[0,270,630,1110,1740,2520,3480,4620,5970,7560] as const;
 const LEGACY_BOND_THRESHOLDS=[0,90,210,370,580,840,1160,1540,1990,2520] as const;
 export function companionXpToNextServer(companionId:string,level:number){const def=companionServerDefinition(companionId);if(!def)throw new Error('unknown_companion');if(level>=COMPANION_RARITY_MAX_LEVEL[def.rarity])return 0;return Math.max(1,Math.round(65*Math.pow(1.16,Math.max(0,level-1))*XP_MULT[def.rarity]));}
 export function techniqueUnlocked(progress:OwnedCompanionSnapshot,techniqueId:string){const t=companionTechnique(techniqueId);if(!t||t.companionId!==progress.companionId)return false;const asc=progress.ascensionTier>=t.unlock.ascensionTier,bond=progress.bondLevel>=t.unlock.bondLevel;return t.unlock.mode==='all'?asc&&bond:asc||bond;}
+export {activeCompanionTechnique};
+const NO_COST={gold:0,companionEssence:0};
+/** Legacy `companion_technique` command, kept so older clients and queued
+ * commands keep working. It can only ever confirm the one technique, free. */
 export function selectCompanionTechnique(progress:OwnedCompanionSnapshot,techniqueId:string,economy:CompanionEconomyState){
- const t=companionTechnique(techniqueId);if(!t||t.companionId!==progress.companionId)throw new Error('invalid_companion_technique');if(!techniqueUnlocked(progress,techniqueId))throw new Error('companion_technique_locked');if(progress.selectedTechniqueId===techniqueId)return {progress,economy,cost:{gold:0,companionEssence:0}};
- const first=!progress.selectedTechniqueId,cost=first?{gold:0,companionEssence:0}:COMPANION_TECHNIQUE_SWITCH_COST;if(economy.gold<cost.gold)throw new Error('missing_gold');if(economy.companionEssence<cost.companionEssence)throw new Error('missing_companion_essence');
- return {progress:{...progress,selectedTechniqueId:techniqueId},economy:{...economy,gold:economy.gold-cost.gold,companionEssence:economy.companionEssence-cost.companionEssence},cost};
+ const t=companionSignatureTechnique(progress.companionId);
+ if(!t||t.id!==techniqueId)throw new Error('invalid_companion_technique');
+ if(!techniqueUnlocked(progress,t.id))throw new Error('companion_technique_locked');
+ return {progress:progress.selectedTechniqueId===t.id?progress:{...progress,selectedTechniqueId:t.id},economy,cost:NO_COST};
 }
-export function clearCompanionTechnique(progress:OwnedCompanionSnapshot,economy:CompanionEconomyState){if(!progress.selectedTechniqueId)return {progress,economy,cost:{gold:0,companionEssence:0}};const cost=COMPANION_TECHNIQUE_SWITCH_COST;if(economy.gold<cost.gold||economy.companionEssence<cost.companionEssence)throw new Error('missing_technique_switch_resources');return {progress:{...progress,selectedTechniqueId:undefined},economy:{...economy,gold:economy.gold-cost.gold,companionEssence:economy.companionEssence-cost.companionEssence},cost};}
+/** Legacy field clear. Free, because there is no longer a path to buy back. */
+export function clearCompanionTechnique(progress:OwnedCompanionSnapshot,economy:CompanionEconomyState){return {progress:progress.selectedTechniqueId?{...progress,selectedTechniqueId:undefined}:progress,economy,cost:NO_COST};}
 
 export function grantCombatCompanionOrConvertDuplicate(input:{companionId:string;owned:Record<string,OwnedCompanionSnapshot>;companionEssence:number;obtainedProgress?:OwnedCompanionSnapshot}){
  const def=companionServerDefinition(input.companionId);if(!def)throw new Error('unknown_companion');if(input.owned[input.companionId])return {owned:input.owned,companionEssence:input.companionEssence+COMPANION_DUPLICATE_ESSENCE[def.rarity],duplicate:true,convertedEssence:COMPANION_DUPLICATE_ESSENCE[def.rarity]};
@@ -72,5 +78,5 @@ export function companionUnlockRequirementProgress(r:CompanionAdvancedUnlockRequ
  return {current:Math.min(total,Math.max(0,current)),total,complete:companionUnlockRequirementSatisfied(r,f)};
 }
 
-export function companionCodexEntry(progress:OwnedCompanionSnapshot|undefined,companionId:string){const def=companionServerDefinition(companionId);if(!def)throw new Error('unknown_companion');return {companionId,name:def.name,owned:!!progress,discovered:true,rarity:def.rarity,originId:def.originId,role:def.role,level:progress?.level??0,maxLevel:COMPANION_RARITY_MAX_LEVEL[def.rarity],ascensionTier:progress?.ascensionTier??0,bondLevel:progress?.bondLevel??0,selectedTechniqueId:progress?.selectedTechniqueId,bondTraitUnlocked:progress?.bondTraitUnlocked??false,mastered:progress?.mastered??false,techniques:companionTechniques(companionId).map(x=>({id:x.id,name:x.name,unlocked:progress?techniqueUnlocked(progress,x.id):false}))};}
+export function companionCodexEntry(progress:OwnedCompanionSnapshot|undefined,companionId:string){const def=companionServerDefinition(companionId);if(!def)throw new Error('unknown_companion');return {companionId,name:def.name,owned:!!progress,discovered:true,rarity:def.rarity,originId:def.originId,role:def.role,level:progress?.level??0,maxLevel:COMPANION_RARITY_MAX_LEVEL[def.rarity],ascensionTier:progress?.ascensionTier??0,bondLevel:progress?.bondLevel??0,selectedTechniqueId:progress?activeCompanionTechnique(progress)?.id:undefined,bondTraitUnlocked:progress?.bondTraitUnlocked??false,mastered:progress?.mastered??false,techniques:companionTechniques(companionId).map(x=>({id:x.id,name:x.name,unlocked:progress?techniqueUnlocked(progress,x.id):false}))};}
 export function setCompanionShowcase(state:CompanionCodexProfileState,ownedIds:ReadonlySet<string>,favoriteCompanionId:string|undefined,showcaseCompanionIds:string[]){if(favoriteCompanionId&&!ownedIds.has(favoriteCompanionId))throw new Error('favorite_companion_not_owned');const unique=[...new Set(showcaseCompanionIds)],slots=Math.max(1,Math.min(3,state.showcaseSlotsUnlocked??3));if(unique.length>slots)throw new Error('companion_showcase_slots_locked');if(unique.some(id=>!ownedIds.has(id)))throw new Error('showcase_companion_not_owned');return {...state,favoriteCompanionId,showcaseCompanionIds:unique,showcaseSlotsUnlocked:slots,discoveredCompanionIds:[...new Set([...(state.discoveredCompanionIds??[]),...ownedIds])]};}

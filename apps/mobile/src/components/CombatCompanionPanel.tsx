@@ -14,14 +14,14 @@ import {visibleCombatCompanions,combatCompanionDef,COMPANION_BOND_ESSENCE_REWARD
 import {combatCompanionUiModel,companionXpToNextLevel,companionSanctuaryUpgradeCost,companionCombatContribution,companionCanRecruitFromRequirements,sanitizeCombatCompanionState} from '../core/combat-companions';
 import {companionAvailability,companionOwned,companionView,companionEconomy,assertCompanionIdle,companionUnlockFacts,recommendedCompanionMissionTeam,recommendedCompanionTrialTeam,recommendedCompanionTrialStageTeam} from '../core/companion-runtime';
 import {challengeBoard} from '../core/companion-challenge-board';
-import {COMPANION_MISSIONS,COMPANION_SPECIAL_CHALLENGES,COMPANION_TECHNIQUE_SWITCH_COST,COMPANION_TRIAL_BOSS_INTERVAL,COMPANION_TRIAL_FLOOR_COUNT,COMPANION_WEEKLY_CHALLENGES,companionTrialSeasonDefinition,companionTechniques,companionTrialRecommendedPower,companionServerDefinition} from '../../../../backend/src/server/companions/content';
+import {COMPANION_MISSIONS,COMPANION_SPECIAL_CHALLENGES,COMPANION_TRIAL_BOSS_INTERVAL,COMPANION_TRIAL_FLOOR_COUNT,COMPANION_WEEKLY_CHALLENGES,companionTrialSeasonDefinition,companionTrialRecommendedPower,companionServerDefinition} from '../../../../backend/src/server/companions/content';
 import {buildOwnedCompanionCombatant} from '../../../../backend/src/server/companions/combat-adapter';
 import {companionAssignmentStatusLabel,companionMaterialName,companionMaterialSourceTargets,companionHousingMaterialSource,companionNextMasteryTargets,companionNextUnlockTargets,companionProgressionRoadmap,companionRequirementProgress,companionRecoverySeconds,companionRewardLabel,companionStarterTeamProgress,companionStarterMilestone,companionUnlockGuidance} from '../core/companion-presentation';
 import type {CompanionMaterialSourceTarget} from '../core/companion-presentation';
 import {companionTrialBossPreview,companionTrialEncounterTheme} from '../../../../backend/src/server/companions/trials';
 import {companionTrialRotationPreview} from '../../../../backend/src/server/companions/trial-season';
 import {companionTeamPower,individualCompanionPower,validateCompanionTrialTeam} from '../../../../backend/src/server/companions/team';
-import {companionUnlockRequirementProgress,techniqueUnlocked} from '../../../../backend/src/server/companions/progression-v2';
+import {companionUnlockRequirementProgress} from '../../../../backend/src/server/companions/progression-v2';
 import {activeCompanionMissions,companionExpeditionPenCapacity,validateCompanionMissionTeam} from '../../../../backend/src/server/companions/assignments';
 import {validateSpecialCompanionChallenge} from '../../../../backend/src/server/companions/special-challenges';
 import {Panel} from './Panel';
@@ -165,7 +165,7 @@ export function CombatCompanionPanel({state,now,onCommand,onOpenScouting,onNavig
     if(type==='companion_master')return `PRESTIGE MASTERY COMPLETE · ${name} reached its final mastery milestone.`;
     if(type==='companion_bond_reward'){const level=Number(args?.level??0),essence=COMPANION_BOND_ESSENCE_REWARDS[level as keyof typeof COMPANION_BOND_ESSENCE_REWARDS],reward=essence===undefined?'Bond reward':essence+' Essence';return `BOND REWARD CLAIMED · ${name} · Bond ${level} · ${reward}.`;}
     if(type==='companion_recruit')return `${name} joined your permanent roster.`;
-    if(type==='companion_technique')return `TECHNIQUE UPDATED · ${name}'s combat choice is ready.`;
+    if(type==='companion_technique')return `TECHNIQUE READY · ${name}'s signature technique is active.`;
     if(type==='companion_boss_rematch')return 'FALLEN KNIGHT REMATCH · Weekly boss rewards and progression updated.';
     return 'Companion progress saved.';
   };

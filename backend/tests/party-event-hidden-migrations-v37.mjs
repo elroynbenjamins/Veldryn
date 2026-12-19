@@ -110,8 +110,34 @@ const commitPreview=read('backend/online/party-event-gameplay-commit-v48.ts');
 const gameplay=read('backend/online/gameplay.ts');
 assert.match(commitPreview,/export const PARTY_EVENT_GAMEPLAY_COMMIT_V48_RELEASED=false;/,
  'V48 gameplay route must remain hidden pending staging approval');
-assert.match(gameplay,/enableDraftBridge:PARTY_EVENT_GAMEPLAY_COMMIT_V48_RELEASED/,
- 'normal gameplay must stay behind the shared release gate');
+// Release-maintenance branches may intentionally omit the entire future V48
+// bridge. Absence is an isolation boundary, not a reason to wire a draft
+// commit path into the live gameplay handler merely to satisfy this audit.
+// On the future integration branch, require the original default-off gate.
+function verifyGameplayBridgeIsolation(gameplaySource,edgeSource){
+ const directGateway=/commit_online_game_party_sources_server_v48|commit_online_game_party_sources_v45/;
+ assert.doesNotMatch(gameplaySource,directGateway,'gameplay must not directly invoke a hidden SQL gateway');
+ assert.doesNotMatch(edgeSource,/party-event-gameplay-commit-v48|planHiddenPartyGameCommitV48|PARTY_EVENT_GAMEPLAY_COMMIT_V48_RELEASED|commit_online_game_party_sources_server_v48|commit_online_game_party_sources_v45/,
+  'Edge entry must not expose or directly wire the hidden gateway');
+ const bridgeReference=/party-event-gameplay-commit-v48|planHiddenPartyGameCommitV48|PARTY_EVENT_GAMEPLAY_COMMIT_V48_RELEASED|enableDraftBridge/;
+ if(bridgeReference.test(gameplaySource)){
+  assert.match(gameplaySource,/planHiddenPartyGameCommitV48\s*\(/,'integrated bridge must use the reviewed planner');
+  assert.match(gameplaySource,/enableDraftBridge\s*:\s*PARTY_EVENT_GAMEPLAY_COMMIT_V48_RELEASED/,
+   'normal gameplay must stay behind the shared release gate');
+ }else{
+  assert.match(gameplaySource,/commit_online_game_guild_pve_v1/,'isolated release must retain the ordinary commit');
+ }
+}
+const edge=read('backend/online/edge.ts');
+verifyGameplayBridgeIsolation(gameplay,edge);
+// Negative controls ensure that absent wiring does not waive the gate for
+// partly wired or directly invoked hidden gateways.
+const normal="const rpc='commit_online_game_guild_pve_v1';";
+assert.doesNotThrow(()=>verifyGameplayBridgeIsolation(normal,''));
+assert.throws(()=>verifyGameplayBridgeIsolation(normal+' planHiddenPartyGameCommitV48({enableDraftBridge:true});',''));
+assert.throws(()=>verifyGameplayBridgeIsolation(normal+" rpc('commit_online_game_party_sources_server_v48');",''));
+assert.throws(()=>verifyGameplayBridgeIsolation(normal,"rpc('commit_online_game_party_sources_server_v48');"));
+assert.doesNotThrow(()=>verifyGameplayBridgeIsolation(normal+' planHiddenPartyGameCommitV48({enableDraftBridge:PARTY_EVENT_GAMEPLAY_COMMIT_V48_RELEASED});',''));
 for(const [key,source] of Object.entries(sql)){
  assert.doesNotMatch(source,/\bgrant\s+(?:all|execute|select|insert|update|delete)\b[^;]*\bto\s+(?:public|anon|authenticated)\b/i,
   'unapproved player-facing permission '+key);

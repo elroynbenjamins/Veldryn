@@ -1,3 +1,4 @@
+import {executeGameCommand} from '../src/core/game-commands';
 import {executeWithPartialHuntRecovery} from '../../../backend/online/solo-hunt-checkpoint-recovery';
 import {createCharacter,newGame,effectiveStats,startCombat,claimActivity,previewActivityReward,activeCombatRuntimeProjection,activeCombatHitProjection,eatFood,soloHuntEffectiveStats} from '../src/core/game';
 import {earlyLevelBaseStatScale} from '../src/core/early-level-scaling';
@@ -693,7 +694,49 @@ const nextRetaliation=previewActivityReward(reloadedRetaliation,procAt+250);
 const nextClaim=claimActivity(reloadedRetaliation,procAt+250);
 equal(nextClaim.reward.endHp,nextRetaliation.endHp,'reloaded retaliation settlement matches forecast');
 equal(nextClaim.reward.nextCombatEnemyHp,nextRetaliation.nextCombatEnemyHp,'reloaded retaliation preserves actual enemy HP');
-console.log('PASS actual solo retaliation, five-second caps, partial-claim history and replay feedback');
+// Reproduce a live queue goal edit after an actual partial Retaliation hit.
+// This must not change the combat seed, ordinal, enemy HP or rolling budget.
+const retGoalAt=procAt;
+const retGoal=executeGameCommand(reloadedRetaliation,{type:'queue_set_goal',args:{id:reloadedRetaliation.activity!.targetId,goal:{kind:'duration_seconds',value:14400}}},retGoalAt).state;
+equal(retGoal.activity!.startedAtMs,reloadedRetaliation.activity!.startedAtMs,'queue goal edit preserves hunt identity');
+equal(retGoal.activity!.sessionKills,reloadedRetaliation.activity!.sessionKills,'queue goal edit preserves kill ordinal');
+equal(retGoal.activity!.queueGoalStartedAtMs,retGoalAt,'queue timer starts at confirmation');
+equal(retGoal.activity!.queueGoalKillsAtStart,reloadedRetaliation.activity!.sessionKills??0,'queue kills start at baseline');
+equal(JSON.stringify(retGoal.activity!.soloHuntRetaliationV2),JSON.stringify(reloadedRetaliation.activity!.soloHuntRetaliationV2),'queue goal edit preserves existing retaliation history');
+const retGoalReload=JSON.parse(JSON.stringify(retGoal)) as GameState;
+const retGoalClaim=claimActivity(retGoalReload,procAt+250);
+equal(retGoalClaim.reward.endHp,nextClaim.reward.endHp,'queued partial claim preserves player HP');
+equal(retGoalClaim.reward.nextCombatEnemyHp,nextClaim.reward.nextCombatEnemyHp,'queued partial claim preserves enemy HP');
+equal(retGoalClaim.reward.kills,nextClaim.reward.kills,'queued partial claim preserves reward count');
+// Finishing the final queue goal with no queued successor must keep the actual
+// settled partial encounter, not revive the source's enemy HP or proc budget.
+let finalGoalSeconds=0,controlFinal:ReturnType<typeof claimActivity>|undefined;
+for(const seconds of [1,2,3,4,5,6,8,10]){
+ const control=claimActivity(reloadedRetaliation,procAt+seconds*1000);
+ if(control.state.activity?.kind==='combat'&&(control.state.activity.combatEnemyHp!==reloadedRetaliation.activity!.combatEnemyHp||JSON.stringify(control.state.activity.soloHuntRetaliationV2)!==JSON.stringify(reloadedRetaliation.activity!.soloHuntRetaliationV2))){
+  finalGoalSeconds=seconds;controlFinal=control;break;
+ }
+}
+ok(controlFinal&&finalGoalSeconds>0,'final-goal fixture must settle a changed combat checkpoint');
+if(!controlFinal)throw Error('missing_queue_completion_fixture');
+const finalGoalEnd=procAt+finalGoalSeconds*1000;
+const finalGoal=executeGameCommand(reloadedRetaliation,{type:'queue_set_goal',args:{id:reloadedRetaliation.activity!.targetId,goal:{kind:'duration_seconds',value:finalGoalSeconds}}},procAt).state;
+const completedGoal=claimActivity(finalGoal,finalGoalEnd);
+ok(completedGoal.state.activity?.kind==='combat','completed final queue goal keeps the ordinary hunt running');
+equal(completedGoal.state.activity!.queueGoalCompletedAtMs,finalGoalEnd,'final queue goal is marked once at its actual boundary');
+equal(completedGoal.state.activity!.combatEnemyHp,controlFinal.state.activity!.combatEnemyHp,'completion keeps settled enemy HP');
+equal(completedGoal.state.activity!.progressFraction,controlFinal.state.activity!.progressFraction,'completion keeps settled progress');
+equal(completedGoal.state.activity!.soloHuntRetaliationV2,controlFinal.state.activity!.soloHuntRetaliationV2,'completion keeps settled retaliation budget');
+equal(completedGoal.state.activity!.sessionKills,controlFinal.state.activity!.sessionKills,'completion keeps settled kill ordinal');
+equal(completedGoal.state.character!.currentHp,controlFinal.state.character!.currentHp,'completion keeps settled player HP');
+equal(completedGoal.reward.xp,controlFinal.reward.xp,'completion awards exactly the ordinary claim XP');
+equal(completedGoal.reward.gold,controlFinal.reward.gold,'completion awards exactly the ordinary claim gold');
+const afterCompletedGoal=claimActivity(JSON.parse(JSON.stringify(completedGoal.state)),finalGoalEnd+250);
+const afterControlGoal=claimActivity(controlFinal.state,finalGoalEnd+250);
+equal(afterCompletedGoal.state.activity!.combatEnemyHp,afterControlGoal.state.activity!.combatEnemyHp,'reloaded final-goal claim continues from the actual enemy');
+equal(afterCompletedGoal.state.character!.currentHp,afterControlGoal.state.character!.currentHp,'reloaded final-goal claim keeps player HP parity');
+equal(afterCompletedGoal.reward.xp,afterControlGoal.reward.xp,'reloaded final-goal claim grants only new rewards');
+console.log('PASS actual solo retaliation, five-second caps, partial-claim history, queue goal edit, final queue completion and replay feedback');
 
  // Server-side recovery must not bypass strict combat invariants or duplicate
  // already committed HP, food, currency, kill count, cooldowns or timers.

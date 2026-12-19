@@ -225,10 +225,10 @@ export function currentQueueProgressLabel(state:GameState,nowMs=Date.now()):stri
  if(goal?.kind==='next_cycle')return 'After current action';
  if(goal?.kind==='character_level')return `Level ${state.character?.level??1} → ${goal.value}`;
  if(goal?.kind==='duration_seconds'){
-  const remaining=Math.max(0,Math.ceil((a.startedAtMs+goal.value*1000-nowMs)/60000));
+  const remaining=Math.max(0,Math.ceil(((a.queueGoalStartedAtMs??a.startedAtMs)+goal.value*1000-nowMs)/60000));
   return remaining===0?'Goal due · awaiting settlement':`~${remaining} min remaining`;
  }
- if(goal?.kind==='session_kills')return `${a.sessionKills??0} / ${goal.value} defeats`;
+ if(goal?.kind==='session_kills')return `${Math.max(0,(a.sessionKills??0)-(a.queueGoalKillsAtStart??0))} / ${goal.value} defeats`;
  if(goal?.kind==='item_quantity'||goal?.kind==='skill_level'){
   const value=activityQueueGoalCurrentValue(state,{kind:'gathering',targetId:a.targetId,goal});
   if(value!==undefined)return goal.kind==='skill_level'?`Level ${value} → ${goal.value}`:`${value.toLocaleString()} / ${goal.value.toLocaleString()} in storage`;

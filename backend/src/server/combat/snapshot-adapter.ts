@@ -24,6 +24,8 @@ export interface VerifiedCombatSnapshot {
   /** Optional for older published Echoes; canonical Savage and set Crit Damage use this. */
   critMultiplier?:number;
   haste: number;
+  /** Optional server-frozen persistent mitigation; older snapshots omit it. */
+  permanentDamageReduction?:number;
   /** Equipment Ability Damage (fraction). Omitted when 0 so older loadout hashes stay stable. */
   abilityDamagePct?: number;
   /** Produced by the authoritative equipment service after socket validation. */
@@ -37,6 +39,7 @@ export interface VerifiedCombatSnapshot {
 export function combatantFromVerifiedSnapshot(s: VerifiedCombatSnapshot, abilities: CombatantDefinition['abilities']): CombatantDefinition {
   if(!Number.isInteger(s.level)||s.level<1||s.level>100) throw new Error('invalid_snapshot_level');
   if([s.maxHp,s.attackPower,s.healingPower,s.defense,s.accuracy,s.evasion,s.critChance,s.haste,s.critMultiplier??COMBAT_LIMITS.defaultCritMultiplier].some(value=>!Number.isFinite(value))||s.maxHp<=0||[s.attackPower,s.healingPower,s.defense,s.accuracy,s.evasion].some(value=>value<0)) throw new Error('invalid_snapshot_stats');
+  if(s.permanentDamageReduction!==undefined&&(!Number.isFinite(s.permanentDamageReduction)||s.permanentDamageReduction<0||s.permanentDamageReduction>.25))throw new Error('invalid_snapshot_permanent_mitigation');
   const gearAbilityDamage=Math.max(0,Math.min(.5,Number.isFinite(s.abilityDamagePct)?s.abilityDamagePct!:0));
   return applyCharacterCompanionAssist(withLaunchSkillShare({
     id:s.characterId,classId:s.classId,name:s.displayName||s.classId,team:'players',role:s.role,level:s.level,
@@ -44,5 +47,6 @@ export function combatantFromVerifiedSnapshot(s: VerifiedCombatSnapshot, abiliti
     basicAttackMs:2400,basicAttackCoeff:.70,abilities,tags:[...(s.bodyPresentation?[`body:${s.bodyPresentation}`]:[]),...(s.combatV2?['combat-v2']:[])],effectGems:s.effectGems,
     ...(s.combatV2?{combatV2:structuredClone(s.combatV2)}:{}),
     ...(gearAbilityDamage>0?{gearAbilityDamage}:{}),
+    ...(s.permanentDamageReduction?{permanentDamageReduction:s.permanentDamageReduction}:{}),
   }),s.combatCompanion);
 }

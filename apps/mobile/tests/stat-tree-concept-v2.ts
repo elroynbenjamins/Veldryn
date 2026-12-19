@@ -1,5 +1,7 @@
 import {CLASSES} from '../src/content/classes';
 import {statTreeV2,statTreeApplyV2,statTreeCanRefundV2,statTreeNodeStateV2,statTreePointsV2,statTreeSanitizeV2,statTreeTotalsV2,statTreeLabelV2,statTreeRouteV2,statTreeTakeRouteV2} from '../src/core/stat-tree-concept-v2';
+import {confirmedTreeDisplayTotalsV2,treeDisplayTotalsV2,treeReceiptRawEffectsV2} from '../src/core/stat-tree-display-v2';
+import {projectConfirmedTreeEffectsV2} from '../src/core/stat-tree-stat-projection-v2';
 function ok(value:boolean,message:string){if(!value)throw new Error(message)}
 for(const cls of CLASSES){
  const tree=statTreeV2(cls.id);
@@ -41,3 +43,35 @@ ok(statTreeRouteV2(tree,new Set(),mastery.id).length===7&&statTreeRouteV2(tree,n
 ok(statTreeRouteV2(tree,new Set(taken),mastery.id).length===5&&statTreeRouteV2(tree,new Set(taken),root.id).length===0,'taken nodes are not on the route');
 ok(statTreeTakeRouteV2(tree,[],5,mastery.id).length===0&&statTreeTakeRouteV2(tree,[],8,mastery.id).length===7,'a route is taken whole or not at all');
 console.log('PASS: stat tree routes');
+
+ // Regression from production 2.0.4: two Speed tiles (7.5% and 12%).
+ const confirmed=confirmedTreeDisplayTotalsV2([
+  {stat:'evasionBps',label:'Speed',value:7.5},{stat:'hasteBps',label:'Speed',value:12},
+  {stat:'healingPowerBps',label:'Ability Power',value:4},{stat:'shieldStrengthBps',label:'Shield Strength',value:2},
+  {stat:'maxHpFlat',label:'Max HP',value:-10},{stat:'maxHpBps',label:'Max HP',value:5},
+ ]);
+ ok(confirmed.length===3,'one row per merged stat');
+ ok(confirmed.find(r=>r.stat==='speedBps')?.value==='+19.5%','confirmed Speed combines both former stats');
+ ok(confirmed.find(r=>r.stat==='abilityPowerBps')?.value==='+6%','confirmed Ability Power combines percentage aliases');
+ ok(confirmed.find(r=>r.stat==='maxHpFlat')?.tone==='mixed','flat and percent HP retain separate units and signs');
+ const historical={hasteBps:1200,evasionBps:750,evasionFlat:14,accuracyFlat:14,accuracyBps:100,healingPowerBps:400,shieldStrengthBps:200};
+ const projection=projectConfirmedTreeEffectsV2(historical);
+ const rows=treeDisplayTotalsV2(Object.entries(historical).map(([stat,amount])=>({stat,amount})));
+ ok(Math.abs((rows.find(r=>r.stat==='speedBps')?.amount??0)/10000-projection.nominalSpeed)<1e-9,'display matches runtime nominal Speed including legacy rating');
+ ok(Math.abs((rows.find(r=>r.stat==='abilityPowerBps')?.amount??0)/10000-projection.abilityPower)<1e-9,'display matches runtime Ability Power');
+ ok(rows.find(r=>r.stat==='accuracyBps')?.value==='+2%','legacy Accuracy rating converted before adding');
+ ok(treeDisplayTotalsV2([{stat:'hasteBps',amount:100},{stat:'evasionBps',amount:-100}]).length===0,'cancelled bonuses do not leave a duplicate or zero row');
+ for(const cls of CLASSES){
+  const tree=statTreeV2(cls.id);
+  const rows=treeDisplayTotalsV2(statTreeTotalsV2(tree,tree.nodes.map(n=>n.id)));
+  ok(new Set(rows.map(r=>r.label)).size===rows.length,cls.id+' has no duplicate visible stat labels');
+ }
+ console.log('PASS: merged stat tree display and runtime projection parity');
+
+ // The loadout receipt's displayed percent is not the raw basis-point value.
+ const receipt=treeReceiptRawEffectsV2([{stat:'evasionBps',value:7.5},{stat:'hasteBps',value:12}]);
+ ok(receipt.evasionBps===750&&receipt.hasteBps===1200,'percent receipt decoded before projecting selected loadout');
+ ok(Math.abs(projectConfirmedTreeEffectsV2(receipt).nominalSpeed-.195)<1e-9,'selected loadout keeps both Speed sources');
+ let duplicateRejected=false;
+ try{treeReceiptRawEffectsV2([{stat:'hasteBps',value:12},{stat:'hasteBps',value:12}]);}catch{duplicateRejected=true;}
+ ok(duplicateRejected,'duplicate raw receipt keys rejected instead of silently overwritten');

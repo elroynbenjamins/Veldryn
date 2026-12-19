@@ -1,5 +1,6 @@
 import {REMEMBRANCE_2026 as season} from '../../apps/mobile/src/content/remembrance-policy';
 
+import {CHRONICLE_DURATION_KEYS,CHRONICLE_SNAPSHOT_KEYS} from '../../apps/mobile/src/content/remembrance-view';
 import type {ChronicleMetricKey,ChronicleMetric,ChronicleView} from '../../apps/mobile/src/content/remembrance-view';
 export type {ChronicleMetricKey,ChronicleMetric,ChronicleView} from '../../apps/mobile/src/content/remembrance-view';
 export interface ChronicleSnapshot {
@@ -8,7 +9,8 @@ export interface ChronicleSnapshot {
  capturedAtMs:number;
  metrics:readonly ChronicleMetric[];
 }
-const metricKeys=new Set<ChronicleMetricKey>(['monstersDefeated','foodEaten','oreMined','woodCollected','fishCaught','herbsGathered','itemsCrafted','professionActions','estimatedOnlineSeconds','activitySeconds','activeDays','charactersCreated']);
+const metricKeys=new Set<ChronicleMetricKey>(['monstersDefeated','foodEaten','oreMined','woodCollected','fishCaught','herbsGathered','itemsCrafted','professionActions','estimatedOnlineSeconds','activitySeconds','activeDays','recordedActiveDays','longestActiveStreak','charactersCreated','craftingActions','scoutingClaims','explorationRoutesCompleted','explorationSurveysCompleted','companionMissionsCompleted','companionTrainingCompleted','dungeonCompletions',...CHRONICLE_DURATION_KEYS,...CHRONICLE_SNAPSHOT_KEYS]);
+const snapshotKeys=new Set<ChronicleMetricKey>(CHRONICLE_SNAPSHOT_KEYS);
 function validTime(value:number){return Number.isSafeInteger(value)&&value>=0;}
 
 /** Private repository contract. The caller must pass the authenticated account ID.
@@ -41,7 +43,8 @@ export async function readRemembranceChronicle(input:{
  for(const metric of snapshot.metrics){
    if(!metric||!metricKeys.has(metric.key)||seen.has(metric.key)||!Number.isSafeInteger(metric.value)||metric.value<0||
      !validTime(metric.trackedSinceMs)||metric.trackedSinceMs<start||metric.trackedSinceMs>=season.revealAtMs||
-     (metric.coverage!=='complete'&&metric.coverage!=='partial')||
+     (metric.coverage!=='complete'&&metric.coverage!=='partial'&&metric.coverage!=='snapshot')||
+     (snapshotKeys.has(metric.key)!==(metric.coverage==='snapshot'))||
      (metric.coverage==='complete'&&metric.trackedSinceMs!==start))throw Error('chronicle_invalid_metric');
    seen.add(metric.key);
    if(metric.key==='activeDays'&&!season.includeActiveDays)continue;

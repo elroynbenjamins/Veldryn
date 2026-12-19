@@ -5,6 +5,7 @@ const mobile=path.resolve(__dirname,'..');
 const repo=path.resolve(mobile,'../..');
 
 const migration=fs.readFileSync(path.join(repo,'backend/supabase/migrations/20261113043200_frostfall_turning_of_the_age_2026_handover.sql'),'utf8');
+const revised=fs.readFileSync(path.join(repo,'docs/roadmap/remembrance/remembrance-2026-three-day-claims-candidate.sql'),'utf8');
 const calendar=fs.readFileSync(path.join(mobile,'src/content/annual-event-calendar.ts'),'utf8');
 const frostfall=fs.readFileSync(path.join(mobile,'src/content/annual-events-v2.ts'),'utf8');
 const turning=fs.readFileSync(path.join(mobile,'src/content/annual-events-v3.ts'),'utf8');
@@ -29,5 +30,8 @@ assert.match(calendar,/EVT_ANNUAL_012_2026:\{windowLabel:'Dec 3 – Dec 26'/,'ca
 assert.match(calendar,/EVT_ANNUAL_001_2026:\{windowLabel:'Dec 29 – Jan 4'/,'Turning calendar window unchanged');
 const frostfallDefinition=frostfall.slice(frostfall.indexOf('export const FROSTFALL_EVENT'));
 assert.match(frostfallDefinition,/claimGraceDays:2/,'client fallback agrees with shortened server grace');
-assert.match(turning,/claimGraceDays:7/,'Turning retains one week to claim');
+assert.match(turning,/claimGraceDays:3/,'Turning now has three claim-only days');
+assert.ok(revised.includes('2027-01-08T00:00:00Z'),'revised exclusive claim boundary');
+assert.match(revised,/not enabled/,'cannot revise an active festival');
+assert.equal((Date.parse('2027-01-08T00:00:00Z')-Date.parse(dates.turningLastPlayable))/86400000,3);
 console.log('PASS: year-end handover UTC windows, grace fallback and launch safety');

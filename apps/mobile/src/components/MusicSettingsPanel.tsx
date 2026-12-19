@@ -2,6 +2,7 @@ import {useEffect,useMemo,useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import type {Language} from '../i18n/languages';
 import {recentScreenText} from '../i18n/recent-screens';
+import {remembranceText} from '../i18n/remembrance';
 import {musicContextPreference,MUSIC_TRACKS,type MusicSelectionId,type MusicContextId,type AudioPreferences,type AudioLevel} from '../core/audio-preferences';
 import {audioPreferences,playSound,playMusicPreview,stopMusicPreview,useAudioPreferences} from '../storage/audio';
 import {Panel} from './Panel';
@@ -10,10 +11,10 @@ import {typography,type ThemeColors} from '../theme/theme';
 
 const REGIONS:readonly MusicContextId[]=['asterfall','sunscar','frostmarch'];
 const MUSIC_CHOICES=MUSIC_TRACKS;
-const ACTIVITIES:readonly MusicContextId[]=['dungeon','boss','world_boss'];
+const ACTIVITIES:readonly MusicContextId[]=['dungeon','boss','world_boss','remembrance'];
 const LABELS:Record<MusicSelectionId,string>={
  asterfall:'Asterfall',sunscar:'Sunscar',frostmarch:'Frostmarch',
- dungeon:'Dungeons & Co-op',boss:'Boss battles',world_boss:'World boss encounters',
+ dungeon:'Dungeons & Co-op',boss:'Boss battles',world_boss:'World boss encounters',remembrance:'Turning of the Age',
  boss_A:'Shatter the Crown',boss_B:'No Retreat',dungeon_A:'Iron Cathedral',dungeon_B:'Clockwork Descent',frostfall_dungeon:'Bells of the Frozen Citadel',world_boss_A:'Heavenfall Engine',world_boss_B:'Last Light of Eternity',
 };
 const LEVELS:readonly AudioLevel[]=[0,1,2,3];
@@ -21,6 +22,7 @@ const LEVELS:readonly AudioLevel[]=[0,1,2,3];
 export function MusicSettingsPanel({language}:{language:Language}){
  const theme=useGameTheme(),s=useMemo(()=>styles(theme),[theme]);
  const a=(value:string,params?:Record<string,string|number>)=>recentScreenText(language,value,params);
+ const musicLabel=(id:MusicSelectionId)=>id==='remembrance'?remembranceText(language,'title'):a(LABELS[id]);
  const [audio,setAudio]=useAudioPreferences();
  const [expanded,setExpanded]=useState<MusicContextId|null>(null);
  useEffect(()=>()=>stopMusicPreview(),[]);
@@ -36,8 +38,8 @@ export function MusicSettingsPanel({language}:{language:Language}){
  };
  const regionRow=(id:MusicContextId)=>{
   const choice=musicContextPreference(audio,id),open=expanded===id;
-  const label=a(LABELS[id]);
-  const selection=choice.track?a(LABELS[choice.track]):a('Default theme');
+  const label=musicLabel(id);
+  const selection=choice.track?musicLabel(choice.track):a('Default theme');
   return <View key={id} style={s.area}>
    <View style={s.areaHeader}>
     <Text style={s.areaName} numberOfLines={2}>{label}</Text>
@@ -60,7 +62,7 @@ export function MusicSettingsPanel({language}:{language:Language}){
    {open?<View style={s.choices}>
     {([null,...MUSIC_CHOICES] as (MusicSelectionId|null)[]).map(track=>{
      const selected=choice.track===track;
-     const text=track?a(LABELS[track]):a('Default theme');
+     const text=track?musicLabel(track):a('Default theme');
      return <View key={track??'default'} style={[s.option,selected&&s.optionSelected]}>
        <Pressable accessibilityRole="button" accessibilityState={{selected}} accessibilityLabel={text}
          onPress={()=>{chooseContext(id,{track});setExpanded(null);}}

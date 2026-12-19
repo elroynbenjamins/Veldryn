@@ -7,7 +7,7 @@ Status: revised owner-approved direction; foundation in development. This supers
 - Dec 29, 2026 00:00: shop opens; personal Chronicle is sealed until reveal.
 - Dec 31, 2026 00:00: freeze and reveal the 2026 account Chronicle. Statistics exclude activity on Dec 31 and later.
 - Jan 5, 2027 00:00: end of festival; claim-only window begins.
-- Jan 12, 2027 00:00: all vouchers expire. Chronicle remains privately accessible in Account archive.
+- Jan 8, 2027 00:00: all vouchers expire (three claim-only days, Jan 5–7). Chronicle remains privately accessible in Account archive.
 - No New Year pre-launch teaser or pet reveal. Calendar dates may remain visible. In-event Chronicle countdown is permitted only from Dec 29 until Dec 31.
 
 ## Remembrance Shop

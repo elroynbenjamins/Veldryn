@@ -47,7 +47,13 @@ for(const [track,selection] of Object.entries({
 for(const track of ['dungeon','boss','world_boss'])assert.ok(manifest.music[track].seconds>=95,'Extended battle track is unexpectedly short: '+track);
 
 // Exact encounter defaults, legacy preferences, and manual remaps are independent.
-assert.equal(MUSIC_TRACKS.length,13);
+assert.equal(MUSIC_TRACKS.length,14);
+assert.equal(manifest.music.remembrance?.selection,'Turning of the Age');
+assert.equal(manifest.music.remembrance?.rights_status,'original-synthesis-no-third-party-samples');
+assert.ok(manifest.music.remembrance.seconds>=76&&manifest.music.remembrance.seconds<=77);
+assert.equal(resolvePreferredMusicTrack('remembrance',DEFAULT_AUDIO_PREFERENCES),'remembrance');
+assert.equal(resolvePreferredMusicTrack('remembrance',parseAudioPreferences('{"musicContexts":{"remembrance":{"enabled":false}}}')),null);
+assert.equal(resolvePreferredMusicTrack('remembrance',parseAudioPreferences('{"musicContexts":{"remembrance":{"track":"asterfall"}}}')),'asterfall');
 assert.equal(dungeonMusicFor('EXP_001'),'dungeon');
 assert.equal(dungeonMusicFor('EXP_003'),'dungeon_A');
 assert.equal(dungeonMusicFor('EXP_005'),'dungeon_B');
@@ -108,7 +114,7 @@ assert.deepEqual(parseAudioPreferences(null),DEFAULT_AUDIO_PREFERENCES);
 assert.deepEqual(parseAudioPreferences('{"music":0,"effects":3}'),{music:0,effects:3,musicContexts:{}},'Existing v1 volume settings migrate');
 for(const bad of ['{"music":7}','not json','null','[]'])assert.deepEqual(parseAudioPreferences(bad),DEFAULT_AUDIO_PREFERENCES,'Corrupt audio prefs fall back: '+bad);
 assert.equal(AUDIO_LEVEL_VOLUME[0],0);assert.ok(AUDIO_LEVEL_VOLUME[3]<=1);
-assert.equal(MUSIC_CONTEXTS.length,6,'Every existing theme has a configurable context');
+assert.equal(MUSIC_CONTEXTS.length,7,'Every existing theme has a configurable context');
 const customized=parseAudioPreferences(JSON.stringify({
  music:2,effects:1,musicContexts:{
   sunscar:{enabled:false,track:'boss'},

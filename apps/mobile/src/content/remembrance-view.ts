@@ -1,7 +1,9 @@
 import type {RemembranceKind} from './remembrance-policy';
 
-export type ChronicleMetricKey='monstersDefeated'|'foodEaten'|'oreMined'|'woodCollected'|'fishCaught'|'herbsGathered'|'itemsCrafted'|'professionActions'|'estimatedOnlineSeconds'|'activitySeconds'|'activeDays'|'charactersCreated';
-export interface ChronicleMetric{key:ChronicleMetricKey;value:number;coverage:'complete'|'partial';trackedSinceMs:number}
+export const CHRONICLE_DURATION_KEYS=["duration_combat","duration_mining","duration_woodcutting","duration_fishing","duration_herbalism","duration_smithing","duration_cooking","duration_tailoring","duration_enchanting","duration_alchemy","duration_faith","duration_training","duration_exploration"] as const;
+export const CHRONICLE_SNAPSHOT_KEYS=["charactersOwned","highestCombatLevel","petsOwned","companionsOwned","uniqueBossesDefeated","uniqueMonstersUnlocked","highestSkillLevel","totalSkillLevels"] as const;
+export type ChronicleMetricKey='monstersDefeated'|'foodEaten'|'oreMined'|'woodCollected'|'fishCaught'|'herbsGathered'|'itemsCrafted'|'professionActions'|'estimatedOnlineSeconds'|'activitySeconds'|'activeDays'|'recordedActiveDays'|'longestActiveStreak'|'charactersCreated'|'craftingActions'|'scoutingClaims'|'explorationRoutesCompleted'|'explorationSurveysCompleted'|'companionMissionsCompleted'|'companionTrainingCompleted'|'dungeonCompletions'|'charactersOwned'|'highestCombatLevel'|'petsOwned'|'companionsOwned'|'uniqueBossesDefeated'|'uniqueMonstersUnlocked'|'highestSkillLevel'|'totalSkillLevels'|typeof CHRONICLE_DURATION_KEYS[number];
+export interface ChronicleMetric{key:ChronicleMetricKey;value:number;coverage:'complete'|'partial'|'snapshot';trackedSinceMs:number}
 export type ChronicleView=
  | {status:'closed'}
  | {status:'sealed';revealsAtMs:number;serverNowMs:number}

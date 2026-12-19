@@ -33,9 +33,11 @@ async function persistAssignments(sql:StarterSqlTransaction,accountId:string,b:S
   }else if(!same({...p,status:n.status},n))return fail('immutable_assignment');
   if(p&&p.status!==n.status){
    if(p.status!=='active'||n.status!=='claimed')return fail('invalid_status_transition');
-   const claim=a.claims[n.id],binding=a.claimRequests.find(r=>r.assignmentId===n.id&&r.characterId===n.characterId);
+   // The assignment keeps its dispatching character; the claim row records the
+   // character that collected it, which may be another character on the account.
+   const claim=a.claims[n.id],binding=a.claimRequests.find(r=>r.assignmentId===n.id);
    if(!claim||!binding)return fail('claim_missing');
-   one((await sql.query('insert into public.scouting_claims_v1(account_id,request_id,assignment_id,character_id,exploration_xp_awarded,reward,created_at) values($1,$2,$3,$4,$5,$6::jsonb,$7) returning assignment_id',[accountId,binding.requestId,n.id,n.characterId,claim.explorationXpAwarded,JSON.stringify(claim.reward),iso(now)])).rows);
+   one((await sql.query('insert into public.scouting_claims_v1(account_id,request_id,assignment_id,character_id,exploration_xp_awarded,reward,created_at) values($1,$2,$3,$4,$5,$6::jsonb,$7) returning assignment_id',[accountId,binding.requestId,n.id,binding.characterId,claim.explorationXpAwarded,JSON.stringify(claim.reward),iso(now)])).rows);
    one((await sql.query('update public.scouting_assignments_v1 set status=\'claimed\',claimed_at=$3,reward_snapshot=$4::jsonb,updated_at=$3 where account_id=$1 and assignment_id=$2 and status=\'active\' and policy_version=$5 returning assignment_id',[accountId,n.id,iso(now),JSON.stringify(claim.reward),policy])).rows);
   }
  }

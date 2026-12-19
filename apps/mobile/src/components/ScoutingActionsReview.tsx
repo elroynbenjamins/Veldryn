@@ -71,7 +71,7 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
  },[scope.accountId,loadAttempt]);
  const owns=scoutSnapshotMatches(scope,snapshot)&&state.account.longTermAccountScopeId===scope.accountId&&state.character?.id===scope.characterId;
  const running=snapshot.assignments.filter(a=>a.status==='active'||a.status==='completed');
- const recentClaimed=recruitmentRequired?[]:snapshot.assignments.filter(a=>a.status==='claimed'&&a.characterId===scope.characterId&&(a.companionMasteryXpAwarded!==undefined||a.rareDiscovery!==undefined)).sort((a,b)=>Date.parse(b.endsAt)-Date.parse(a.endsAt)||a.assignmentId.localeCompare(b.assignmentId)).slice(0,5);
+ const recentClaimed=recruitmentRequired?[]:snapshot.assignments.filter(a=>a.status==='claimed'&&(a.companionMasteryXpAwarded!==undefined||a.rareDiscovery!==undefined)).sort((a,b)=>Date.parse(b.endsAt)-Date.parse(a.endsAt)||a.assignmentId.localeCompare(b.assignmentId)).slice(0,5);
  const reports=[...running].sort((a,b)=>Number(b.status==='completed')-Number(a.status==='completed')||Date.parse(a.endsAt)-Date.parse(b.endsAt)||a.assignmentId.localeCompare(b.assignmentId)).concat(recentClaimed);
  const trainingBusy=running.some(a=>a.kind!=='camp'||a.explorationXp>0);
  useEffect(()=>{
@@ -228,7 +228,7 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
      {!owner?<Text style={[s.body,{color:C.muted}]}>{scoutingReviewText(language,'Assigned by another character')}</Text>:null}
      {completed?<View accessibilityRole="progressbar" accessibilityValue={{min:0,max:100,now:100}} style={[s.collectionTrack,{backgroundColor:C.panel2}]}><View style={{height:'100%',width:'100%',backgroundColor:C.good}}/></View>:null}
     </View>
-    {a.characterId===scope.characterId&&a.status==='completed'?button(copy.claim,()=>void run({kind:'claim',assignmentId:a.assignmentId}),busy,false,a.assignmentId):null}
+    {(a.kind==='camp'||owner)&&a.status==='completed'?button(copy.claim,()=>void run({kind:'claim',assignmentId:a.assignmentId}),busy,false,a.assignmentId):null}
    </View>})}
   </View>:null}
   {visibleTab==='Explore'&&page==='journal'?<View style={s.root}>

@@ -45,6 +45,16 @@ assert.equal('frozen' in camp.receipt,false);
 const reservedReward=structuredClone(l.camps[0].frozen.reward);
 const reservedGrade=l.camps[0].frozen.grade;
 const beforeClaim=l;
+// 2.0.6 cross-character collection: any character on the account may collect a
+// camp report. Rewards follow the CLAIMING character's wallet; the receipt
+// keeps its dispatching characterId as a record of who sent the expedition.
+const altPaid=claimScoutingReview(l,'a','c2',mission.requestId,camp.receipt.endsAt);
+assert.equal(altPaid.claim.characterId,'c2');
+assert.equal(altPaid.ledger.wallets.c2.gold,reservedReward.gold);
+assert.equal(altPaid.ledger.wallets.c1.gold,700,'the dispatching wallet must not be credited');
+assert.equal(altPaid.ledger.camps[0].characterId,'c1');
+assert.equal(altPaid.ledger.camps[0].status,'claimed');
+assert.throws(()=>claimScoutingReview(l,'a','unknown',mission.requestId,camp.receipt.endsAt),/owner_mismatch/);
 const paid=claimScoutingReview(l,'a','c1',mission.requestId,camp.receipt.endsAt);l=paid.ledger;
 assert.equal(l.wallets.c1.gold,700+reservedReward.gold);
 assert.ok(l.essence>=reservedReward.companionEssence);
@@ -94,7 +104,12 @@ assert.equal(dispatchSpecialScoutingReview(specialStart.ledger,'a','c1',specialC
 assert.throws(()=>dispatchSpecialScoutingReview(specialStart.ledger,'a','c2',{...specialCmd,requestId:'special_002'},10000001),/special_mission_already_reserved/);
 assert.throws(()=>dispatchCampReview(specialStart.ledger,'a','c1',{...mission,requestId:'camp_002'},10000001,seed),/companion_unavailable/);
 assert.throws(()=>assertScoutingCompanionIdleReview(specialStart.ledger,'a','c2',['UNIT_001']),/companion_unavailable/);
-assert.throws(()=>claimSpecialScoutingReview(specialStart.ledger,'a','c2',specialCmd.requestId,specialStart.receipt.endsAt),/owner_mismatch/);
+const specialByAlt=claimSpecialScoutingReview(specialStart.ledger,'a','c2',specialCmd.requestId,specialStart.receipt.endsAt);
+assert.equal(specialByAlt.claim.characterId,'c2');
+assert.equal(specialByAlt.ledger.wallets.c2.materials.GREENWOOD_LOG,24);
+assert.equal(specialByAlt.ledger.wallets.c1.materials.GREENWOOD_LOG,undefined);
+assert.equal(specialByAlt.ledger.specialMissions![0].characterId,'c1');
+assert.throws(()=>claimSpecialScoutingReview(specialStart.ledger,'a','unknown',specialCmd.requestId,specialStart.receipt.endsAt),/owner_mismatch/);
 assert.throws(()=>claimSpecialScoutingReview(specialStart.ledger,'a','c1',specialCmd.requestId,specialStart.receipt.endsAt-1),/not_ready/);
 const specialPaid=claimSpecialScoutingReview(specialStart.ledger,'a','c1',specialCmd.requestId,specialStart.receipt.endsAt);
 assert.equal(specialPaid.ledger.wallets.c1.materials.GREENWOOD_LOG,24);
@@ -120,7 +135,8 @@ import {scoutingBoardReview} from '../src/core/exploration-scouting-board-review
 const readyReports=scoutingReportsReview(specialStart.ledger,'a','c1',specialStart.receipt.endsAt);
 assert.equal(readyReports.special[0].claimable,true);
 assert.equal(readyReports.special[0].landmarkName,undefined);
-assert.equal(scoutingReportsReview(specialStart.ledger,'a','c2',specialStart.receipt.endsAt).special[0].claimable,false);
+assert.equal(scoutingReportsReview(specialStart.ledger,'a','c2',specialStart.receipt.endsAt).special[0].claimable,true);
+assert.equal(scoutingReportsReview(specialStart.ledger,'a','c2',specialStart.receipt.endsAt).special[0].otherCharacter,true);
 const collectedReports=scoutingReportsReview(specialPaid.ledger,'a','c2',specialStart.receipt.endsAt);
 assert.equal(collectedReports.special[0].landmarkName,'The Mossbound Waystone');
 const activeBoard=scoutingBoardReview(specialStart.ledger.characters.c1,{...specialStart.ledger.authority,campAssignments:specialStart.ledger.specialMissions},[],2,specialStart.receipt.startedAt);
@@ -218,6 +234,24 @@ async function transactionReview(){
  assert.equal((await engine.resolve('a','c2',crossCancel)).outcome,'cancelled');
  assert.equal((await engine.resolve('a','c2',crossCancel)).outcome,'cancelled');
  assert.deepEqual(persisted.ledger,beforeCross);
+ // 2.0.6: a camp report dispatched by c1 is collected while c2 is active. The
+ // reward settles into c2's wallet; the assignment keeps c1 as its dispatcher.
+ persisted.activeCharacterId='c1';
+ const sharedCamp={...mission,kind:'camp',requestId:'camp_200'};
+ const sharedStart=await engine.dispatch('a','c1',sharedCamp);
+ assert.equal(persisted.ledger.camps.find(r=>r.requestId==='camp_200')?.characterId,'c1');
+ clock=sharedStart.endsAt;
+ persisted.activeCharacterId='c2';
+ await assert.rejects(engine.claim('a','c1',{assignmentId:'camp_200',requestId:'claim_200'}),/owner_or_clock_invalid/);
+ const altGoldBefore=persisted.ledger.wallets.c2.gold,ownerGoldBefore=persisted.ledger.wallets.c1.gold;
+ const sharedClaim=await engine.claim('a','c2',{assignmentId:'camp_200',requestId:'claim_201'});
+ assert.ok(sharedClaim.reward?.companionReward);
+ assert.ok(persisted.ledger.wallets.c2.gold>altGoldBefore,'the collecting character is paid');
+ assert.equal(persisted.ledger.wallets.c1.gold,ownerGoldBefore,'the dispatching character is not paid');
+ assert.equal(persisted.ledger.claims.find(c=>c.requestId==='camp_200')?.characterId,'c2');
+ assert.equal(persisted.ledger.camps.find(r=>r.requestId==='camp_200')?.characterId,'c1');
+ assert.equal((await engine.claim('a','c2',{assignmentId:'camp_200',requestId:'claim_201'})).idempotentReplay,true);
+ assert.equal((await engine.snapshot('a','c2')).assignments.find(a=>a.assignmentId==='camp_200')?.status,'claimed');
  persisted.activeCharacterId='c1';
  await assert.rejects(engine.dispatch('a','c1',{...surveyCommand,requestId:crossCancel.requestId}),/scouting_request_cancelled/);
  const publicView=await engine.snapshot('a','c1');

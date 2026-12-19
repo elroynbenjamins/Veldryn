@@ -107,7 +107,9 @@ export function claimSpecialScoutingReview(l:ScoutLedger,accountId:string,charac
  owned(l,accountId,characterId);
  if(!nonce(requestId)||!Number.isSafeInteger(now)||now<0)return fail('invalid_request');
  const r=(l.specialMissions??[]).find(x=>x.requestId===requestId);
- if(!r||r.accountId!==accountId||r.characterId!==characterId)return fail('owner_mismatch');
+ // Account-scoped collection: any character on the account may collect a camp
+ // report. The receipt keeps its dispatching characterId as a record only.
+ if(!r||r.accountId!==accountId)return fail('owner_mismatch');
  const prior=(l.specialClaims??[]).find(x=>x.requestId===requestId);
  if(prior)return {ledger:l,claim:structuredClone(prior)};
  if(r.status!=='active'||now<r.endsAt||!['special-scout-v1','special-scout-v2'].includes(r.policy))return fail('not_ready');
@@ -123,7 +125,7 @@ export function claimSpecialScoutingReview(l:ScoutLedger,accountId:string,charac
 export function claimScoutingReview(l:ScoutLedger,accountId:string,characterId:string,requestId:string,now:number){
  const state=owned(l,accountId,characterId);
  const prior=l.claims.find(c=>c.requestId===requestId);
- if(prior){if(prior.characterId!==characterId)return fail('owner_mismatch');return {ledger:l,claim:prior};}
+ if(prior)return {ledger:l,claim:prior};
  const training=l.training.find(r=>r.requestId===requestId);
  const camp=l.camps.find(r=>r.requestId===requestId);
  if(!Number.isSafeInteger(now)||now<0)return fail('invalid_time');
@@ -133,7 +135,9 @@ export function claimScoutingReview(l:ScoutLedger,accountId:string,characterId:s
   const claim:Claim={requestId,characterId,xp:credit.awarded,discoveryId:result.newDiscovery,kind:'training'};
   return {ledger:{...l,account:credit.account,characters:{...l.characters,[characterId]:{...state,discoveredRouteIds:result.discoveredRouteIds}},training:l.training.map(r=>r===training?result.receipt:r),claims:[...l.claims,claim]},claim};
  }
- if(!camp||camp.characterId!==characterId||camp.accountId!==accountId)return fail('owner_mismatch');
+ // Camp rewards settle into the CLAIMING character's wallet; training reports
+ // stay character-bound because they credit that character's route discovery.
+ if(!camp||camp.accountId!==accountId)return fail('owner_mismatch');
  if(camp.status!=='active'||now<camp.endsAt)return fail('not_ready');
  const credit=creditAccountExploration(l.account,camp.explorationXp),wallet=l.wallets[characterId];
  const settled=settleScoutRareReward(camp.frozen,l.bondstoneWeek,now),q=settled.reward;
@@ -160,7 +164,7 @@ export function scoutingReportsReview(l:ScoutLedger,accountId:string,characterId
  const camps=l.camps.filter(r=>r.accountId===accountId).map(r=>{
   const claim=l.claims.find(c=>c.requestId===r.requestId);
   return {id:r.requestId,source:'scouting' as const,characterId:r.characterId,otherCharacter:r.characterId!==characterId,status:r.status,
-   claimable:r.status==='active'&&r.characterId===characterId&&now>=r.endsAt,remainingMs:r.status==='active'?Math.max(0,r.endsAt-now):0,
+   claimable:r.status==='active'&&now>=r.endsAt,remainingMs:r.status==='active'?Math.max(0,r.endsAt-now):0,
    missionId:r.missionId,companionIds:[...r.companionIds],explorationXp:r.explorationXp,
    preview:r.status==='claimed'?undefined:{gold:r.quote.preview.gold,essence:r.quote.preview.essence,companionXp:r.quote.preview.companionXpPerScout,bondXp:r.quote.preview.bondXpPerScout,bondstoneEligible:r.quote.preview.bondstoneEligible},
    final:r.status==='claimed'&&claim?.companionReward?{grade:claim.grade,reward:structuredClone(claim.companionReward)}:undefined};
@@ -173,7 +177,7 @@ export function scoutingReportsReview(l:ScoutLedger,accountId:string,characterId
  const special=(l.specialMissions??[]).filter(r=>r.accountId===accountId).map(r=>{
   const mission=SPECIAL_SCOUTING_MISSIONS.find(m=>m.id===r.missionId),claim=(l.specialClaims??[]).find(c=>c.requestId===r.requestId);
   return {id:r.requestId,source:'special' as const,characterId:r.characterId,otherCharacter:r.characterId!==characterId,status:r.status,
-   claimable:r.status==='active'&&r.characterId===characterId&&now>=r.endsAt,remainingMs:r.status==='active'?Math.max(0,r.endsAt-now):0,
+   claimable:r.status==='active'&&now>=r.endsAt,remainingMs:r.status==='active'?Math.max(0,r.endsAt-now):0,
    missionId:r.missionId,name:mission?.name??r.missionId,companionIds:[...r.companionIds],
    materials:structuredClone(r.materialRewards),bonusExplorationXp:r.bonusExplorationXp??0,landmarkName:r.status==='claimed'&&claim?.landmark.discovered?mission?.landmark.name:undefined};
  });

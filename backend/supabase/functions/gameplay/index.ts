@@ -43092,10 +43092,10 @@ var LAUNCH_PIECES_V2 = [
   ["EQ2_WEAPON_T5_DREADGUARD", "Frostmarch Dreadguard Chained Scourge", 5, "weapon", "all", "DREADGUARD", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_DREADGUARD_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
   ["EQ2_WEAPON_T5_HEXWEAVER", "Frostmarch Hexweaver Wand", 5, "weapon", "all", "HEXWEAVER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_HEXWEAVER_FOUNDATION_REVIEW", "tailoring", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 8], ["EQ2_WHITEPINE_PLANK", 12], ["EQ2_WINTER_OIL", 7]]]],
   ["EQ2_WEAPON_T5_IRONWARDEN", "Frostmarch Ironwarden Oathblade", 5, "weapon", "all", "IRONWARDEN", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_IRONWARDEN_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
-  ["EQ2_WEAPON_T5_KNIFE_DANCER", "Frostmarch Knife Dancer Paired Blades", 5, "weapon", "all", "KNIFE_DANCER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_KNIFE_DANCER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
+  ["EQ2_WEAPON_T5_KNIFE_DANCER", "Frostmarch Knife Dancer Paired Blades", 5, "weapon", "all", "KNIFE_DANCER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_KNIFE_DANCER_FOUNDATION_REVIEW", "tailoring", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
   ["EQ2_WEAPON_T5_RAVAGER", "Frostmarch Ravager Greatblade", 5, "weapon", "all", "RAVAGER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_RAVAGER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
   ["EQ2_WEAPON_T5_STONECALLER", "Frostmarch Stonecaller Staff", 5, "weapon", "all", "STONECALLER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_STONECALLER_FOUNDATION_REVIEW", "tailoring", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 8], ["EQ2_WHITEPINE_PLANK", 12], ["EQ2_WINTER_OIL", 7]]]],
-  ["EQ2_WEAPON_T5_WAYFINDER", "Frostmarch Wayfinder Bow", 5, "weapon", "all", "WAYFINDER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_WAYFINDER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 6], ["EQ2_NEEDLEFANG_PELT", 3], ["EQ2_RIMEWOLF_LEATHER", 5], ["EQ2_WHITEPINE_PLANK", 14]]]]
+  ["EQ2_WEAPON_T5_WAYFINDER", "Frostmarch Wayfinder Bow", 5, "weapon", "all", "WAYFINDER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_WAYFINDER_FOUNDATION_REVIEW", "tailoring", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 6], ["EQ2_NEEDLEFANG_PELT", 3], ["EQ2_RIMEWOLF_LEATHER", 5], ["EQ2_WHITEPINE_PLANK", 14]]]]
 ];
 var LAUNCH_MATERIALS_V2 = [
   ["AMBERGLASS", "Amberglass", "Sunscar", 4, "gather", ["Buried Observatory"], 36, null, null],
@@ -68929,8 +68929,8 @@ var fields = {
   socket: ["id", "gemId"],
   replace_socket: ["id", "gemId"],
   unsocket: ["id", "index"],
-  gem_combine: ["familyId", "grade"],
-  gem_refine: ["familyId", "grade"],
+  gem_combine: ["familyId", "grade", "quantity"],
+  gem_refine: ["familyId", "grade", "quantity"],
   gem_research: ["familyId"],
   gem_dismantle: ["gemId", "quantity"],
   resonance_cache_claim: ["familyId"],
@@ -69716,17 +69716,21 @@ function executeGameCommand(previous, value, now, options = {}) {
       state = unsocketGem(state, text2(a, "id"), integer(a, "index", 0, 1));
       break;
     case "gem_combine": {
-      const familyId = text2(a, "familyId", 80), grade = integer(a, "grade", 1, 4);
-      const result = startGemCombine(state, gemCombineRecipeIdV1(familyId, grade), now);
-      state = result.state;
-      message = result.waiting ? "Gem combination added to forge backlog" : "Gem combination started";
+      const familyId = text2(a, "familyId", 80), grade = integer(a, "grade", 1, 4), qty4 = a.quantity ? integer(a, "quantity", 1, 99) : 1;
+      for (let i = 0; i < qty4; i++) {
+        const result = startGemCombine(state, gemCombineRecipeIdV1(familyId, grade), now);
+        state = result.state;
+      }
+      message = qty4 > 1 ? `${qty4} gem combinations queued` : "Gem combination started";
       break;
     }
     case "gem_refine": {
-      const familyId = text2(a, "familyId", 80), grade = integer(a, "grade", 1, 5);
-      const result = startGemRefinement(state, gemRefineRecipeIdV1(familyId, grade), now);
-      state = result.state;
-      message = result.waiting ? "Gem refinement added to forge backlog" : "Gem refinement started";
+      const familyId = text2(a, "familyId", 80), grade = integer(a, "grade", 1, 5), qty4 = a.quantity ? integer(a, "quantity", 1, 99) : 1;
+      for (let i = 0; i < qty4; i++) {
+        const result = startGemRefinement(state, gemRefineRecipeIdV1(familyId, grade), now);
+        state = result.state;
+      }
+      message = qty4 > 1 ? `${qty4} gem refinements queued` : "Gem refinement started";
       break;
     }
     case "gem_research": {

@@ -1,6 +1,6 @@
 import {useGameplayText} from '../i18n/gameplay';
 import {professionActionPace} from '../core/profession-action-pace';
-import {useMemo} from 'react';
+import {useCallback,useMemo,useState} from 'react';
 import {StyleSheet,Text,View} from 'react-native';
 import type {GameState} from '../core/types';
 import type {GameCommand} from '../core/game-commands';
@@ -10,6 +10,8 @@ import {SectionGuide} from './SectionGuide';
 import {upgradeGuideText} from '../i18n/upgrade-guide';
 import {GemArtwork} from './GemArtwork';
 import {GameButton} from './GameButton';
+import {GoldIcon} from './GoldIcon';
+import {QuantityStepper} from './QuantityStepper';
 import {Panel} from './Panel';
 import {spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -22,18 +24,23 @@ export function EnchantingRefineryPanel({state,onCommand}:{state:GameState;onCom
  const rows=useMemo(()=>{try{return availableGemRefinementsV1(state).sort((a,b)=>b.recipe.grade-a.recipe.grade||a.recipe.name.localeCompare(b.recipe.name))}catch(error){console.warn('[EnchantingRefineryPanel] Refinement unavailable',error);return []}},[state]);
  const research=useMemo(()=>{try{return availableGemResearchV1(state)}catch(error){console.warn('[EnchantingRefineryPanel] Research unavailable',error);return []}},[state]);
  const level=state.skills.find(row=>row.skillId==='enchanting')?.level??1;
+ const [qtys,setQtys]=useState<Record<string,number>>({});
+ const setQty=useCallback((id:string,val:number)=>setQtys(prev=>({...prev,[id]:val})),[]);
  return <Panel>
   <View style={s.head}><View style={s.flex}><Text style={s.eyebrow}>{gt("ENCHANTING · GEM REFINERY")}</Text><Text style={s.title}>{gt("Refine unrefined gems")}</Text><Text style={s.copy}>{gt("Gem drops preserve their family and grade, but cannot be socketed until refined. Refinement uses Enchanting, Gold and regional reagents.")}</Text></View><Text style={s.level}>Lv {level}</Text><SectionGuide scope={state.character?.id??''} area="gems" section="refinery" placement="header" guide={{title:'Gems & Gear Upgrades',body:'Refine unrefined gems before socketing. Review the matching socket and roll range before installing a gem.',detail:'Gem merging can fail. Review the displayed odds, reserved materials and Gold before starting; claim the finished job to resolve it.'}} context={upgradeGuideText(language,'Enchanting Lv. {level} · {ready} refinement recipes ready',{level,ready:rows.filter(row=>row.ready).length})} translate={value=>upgradeGuideText(language,value)}/></View>
   {rows.length===0?<View style={s.empty}><Text style={s.emptyTitle}>{gt("No unrefined gems owned")}</Text><Text style={s.copy}>{gt("Regional enemies, elites, bosses and co-op dungeons can drop unrefined gems. Their family and grade are already fixed when they drop.")}</Text></View>:rows.slice(0,8).map(row=>{
     const r=row.recipe,pace=professionActionPace(state,r,'forge'),reagents=r.inputs.slice(1).map(input=>input.quantity+'× '+itemDef(input.itemId).name).join(' · ');
     const reason=!row.skillReady?`Enchanting Lv ${r.level}`:!row.goldReady?`${r.gold.toLocaleString()} Gold`:!row.inputReady?gt("Missing reagents"):gt("Ready");
+    const qty=qtys[r.id]??1;
     return <View key={r.id} style={[s.row,row.ready&&s.readyRow]}>
       <GemArtwork itemId={r.output.itemId} size={46} framed={false}/>
       <View style={s.flex}><View style={s.rowHead}><Text style={s.name}>{r.name}</Text><Text style={row.ready?s.ready:s.blocked}>{row.ready?gt("Ready").toLocaleUpperCase(language):gt("Blocked").toLocaleUpperCase(language)}</Text></View>
         <Text style={s.meta}>Unrefined owned ×{row.raw} · +{Math.floor(pace.xpPerAction+1e-9).toLocaleString()} Enchanting XP · {duration(pace.cycleSeconds)}</Text>
-        <Text style={s.reagents}>{reagents||gt("No extra reagent")} · {r.gold.toLocaleString()}  {gt("Gold")}</Text>
+        <View style={s.costLine}>{reagents?<Text style={s.reagents}>{reagents}</Text>:null}<GoldIcon size={13}/><Text style={s.reagents}>{r.gold.toLocaleString()}</Text></View>
+        {row.ready&&row.raw>1?<View style={s.qtyRow}><QuantityStepper value={qty} max={row.raw} onChange={val=>setQty(r.id,val)} disabled={!row.ready}/>
+        {qty>1?<View style={s.costLine}><Text style={s.reagents}>{r.inputs.slice(1).map(input=>(input.quantity*qty)+'× '+itemDef(input.itemId).name).join(' · ')}</Text><GoldIcon size={13}/><Text style={s.reagents}>{(r.gold*qty).toLocaleString()}</Text></View>:null}</View>:null}
       </View>
-      <View style={s.action}><GameButton compact title={row.ready?gt("Refine"):reason} disabled={!row.ready} onPress={()=>onCommand({type:'gem_refine',args:{familyId:r.familyId,grade:r.grade}})}/></View>
+      <View style={s.action}><GameButton compact title={row.ready?(qty>1?gt("Refine")+' ×'+qty:gt("Refine")):reason} disabled={!row.ready} onPress={()=>{const q=qty;setQty(r.id,1);onCommand({type:'gem_refine',args:{familyId:r.familyId,grade:r.grade,quantity:q}})}}/></View>
     </View>;
   })}
   {rows.length>8?<Text style={s.more}>+{rows.length-8} more unrefined gem stacks are available.</Text>:null}
@@ -43,5 +50,5 @@ export function EnchantingRefineryPanel({state,onCommand}:{state:GameState;onCom
  </Panel>;
 }
 function styles(C:ThemeColors){return StyleSheet.create({
- flex:{flex:1,minWidth:0},head:{flexDirection:'row',alignItems:'flex-start',gap:spacing.sm},eyebrow:{...typography.caption,color:C.special,fontWeight:'900',letterSpacing:.8},title:{...typography.title,color:C.text},copy:{...typography.caption,color:C.muted},level:{...typography.bodyStrong,color:C.special,paddingHorizontal:8,paddingVertical:4,borderWidth:1,borderColor:C.special,borderRadius:8},empty:{gap:2,paddingTop:spacing.sm,borderTopWidth:1,borderTopColor:C.line},emptyTitle:{...typography.bodyStrong,color:C.text},row:{minHeight:76,flexDirection:'row',alignItems:'center',gap:spacing.sm,paddingVertical:spacing.sm,borderTopWidth:1,borderTopColor:C.line},readyRow:{borderTopColor:C.good},rowHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},name:{...typography.bodyStrong,color:C.text,flex:1},meta:{...typography.caption,color:C.info},reagents:{...typography.caption,color:C.muted},ready:{...typography.caption,color:C.good,fontWeight:'900'},blocked:{...typography.caption,color:C.warning,fontWeight:'900'},action:{width:116},more:{...typography.caption,color:C.muted,textAlign:'center',paddingTop:4},researchBlock:{gap:6,paddingTop:8,borderTopWidth:1,borderTopColor:C.line},researchRow:{minHeight:58,flexDirection:'row',alignItems:'center',gap:spacing.sm,paddingVertical:5,borderTopWidth:1,borderTopColor:C.line}
+ flex:{flex:1,minWidth:0},head:{flexDirection:'row',alignItems:'flex-start',gap:spacing.sm},eyebrow:{...typography.caption,color:C.special,fontWeight:'900',letterSpacing:.8},title:{...typography.title,color:C.text},copy:{...typography.caption,color:C.muted},level:{...typography.bodyStrong,color:C.special,paddingHorizontal:8,paddingVertical:4,borderWidth:1,borderColor:C.special,borderRadius:8},empty:{gap:2,paddingTop:spacing.sm,borderTopWidth:1,borderTopColor:C.line},emptyTitle:{...typography.bodyStrong,color:C.text},row:{minHeight:76,flexDirection:'row',alignItems:'center',gap:spacing.sm,paddingVertical:spacing.sm,borderTopWidth:1,borderTopColor:C.line},readyRow:{borderTopColor:C.good},rowHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},name:{...typography.bodyStrong,color:C.text,flex:1},meta:{...typography.caption,color:C.info},reagents:{...typography.caption,color:C.muted},ready:{...typography.caption,color:C.good,fontWeight:'900'},blocked:{...typography.caption,color:C.warning,fontWeight:'900'},action:{width:116},costLine:{flexDirection:'row',alignItems:'center',gap:3,flexWrap:'wrap'},qtyRow:{gap:6,paddingTop:4},more:{...typography.caption,color:C.muted,textAlign:'center',paddingTop:4},researchBlock:{gap:6,paddingTop:8,borderTopWidth:1,borderTopColor:C.line},researchRow:{minHeight:58,flexDirection:'row',alignItems:'center',gap:spacing.sm,paddingVertical:5,borderTopWidth:1,borderTopColor:C.line}
 });}

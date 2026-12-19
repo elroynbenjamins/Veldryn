@@ -1,4 +1,4 @@
-"""Audit the 1.0.13 lossless PNG import without modifying assets."""
+"""Audit the historical 1.0.13 lossless PNG import at its fixed commits."""
 import io
 import json
 import os
@@ -45,8 +45,7 @@ source_changes = git("diff", "--name-only", "-z", baseline, optimized).decode().
 assert sorted(p for p in source_changes if p.endswith(".png")) == sorted(paths), "Source PNG scope drift"
 before_total = after_total = 0
 for path in paths:
-    before, source, after = read(baseline, path), read(optimized, path), read("HEAD", path)
-    assert source == after, f"Optimized source blob mismatch: {path}"
+    before, after = read(baseline, path), read(optimized, path)
     assert len(after) < len(before), f"No positive saving: {path}"
     assert chunks(before) == chunks(after), f"PNG non-IDAT chunk mismatch: {path}"
     with Image.open(io.BytesIO(before)) as a, Image.open(io.BytesIO(after)) as b:

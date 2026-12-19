@@ -127,15 +127,34 @@ for(const classId of classes){
  }
 }
 const testCase=get('IRONWARDEN','T2','prepared',0);
-const fromWrongOwner=structuredClone(testCase.state);
-const ringId=fromWrongOwner.character!.equipmentInstanceIds!.ring!;
-const ring=fromWrongOwner.account.craftedGearInstances!.find(x=>x.id===ringId)!;
+// A Bank transfer keeps the original crafter on the receipt. Physical
+// custody, not provenance, authorizes the exact upgraded and socketed copy.
+const transferred=structuredClone(testCase.state);
+const ringId=transferred.character!.equipmentInstanceIds!.ring!;
+const ring=transferred.account.craftedGearInstances!.find(x=>x.id===ringId)!;
 ring.ownerCharacterId='another-character';
-const wrong=deriveOnlineCoopLoadout('v4-trusted-account-0',fromWrongOwner,71);
-assert(!wrong.stats.effectGems?.length,'foreign forged gems must not credit the owner');
-let ownershipDenied=false;
-try{verifyPartyEventEquippedCopyOwnershipV4(fromWrongOwner);}catch(e){ownershipDenied=String(e).includes('party_event_equipment_copy_not_owned');}
-assert(ownershipDenied,'Party Event must reject foreign quality/rarity/enchant copies outright');
+const transferredRecord=deriveOnlineCoopLoadout('v4-trusted-account-0',transferred,71);
+assert(JSON.stringify(transferredRecord.stats.effectGems)===JSON.stringify(testCase.record.stats.effectGems),'legitimately transferred gems retain their effects');
+verifyPartyEventEquippedCopyOwnershipV4(transferred);
+const transferredFrozen=freezeTrustedPartyEventLoadoutV4({accountId:'v4-trusted-account-0',serverLoadedState:transferred,serverGameVersion:71,expectedGameVersion:71,characterId:transferred.character!.id,eventStartsAtMs:now-1000,eventEndsAtMs:now-1000+week,nowMs:now});
+assert(transferredFrozen.onlineLoadoutHash===onlineCoopLoadoutHash(transferredRecord),'transferred gear freezes the verified current loadout');
+// A second physical marker is an actual custody conflict, unlike provenance.
+const duplicateBank=structuredClone(transferred);
+duplicateBank.bank.stacks.push({itemId:ring.itemId,instanceId:ringId,quantity:1});
+const missingReceipt=structuredClone(transferred);
+missingReceipt.account.craftedGearInstances=missingReceipt.account.craftedGearInstances!.filter(x=>x.id!==ringId);
+const mismatchedReceipt=structuredClone(transferred);
+mismatchedReceipt.account.craftedGearInstances!.find(x=>x.id===ringId)!.itemId='invalid-copy-item';
+for(const [name,invalid] of [['duplicated in Bank',duplicateBank],['missing receipt',missingReceipt],['mismatched receipt',mismatchedReceipt]] as const){
+ const wrong=deriveOnlineCoopLoadout('v4-trusted-account-0',invalid,71);
+ assert(!wrong.stats.effectGems?.length,name+': invalid physical gem copy must not contribute');
+ let ownershipDenied=false;
+ try{verifyPartyEventEquippedCopyOwnershipV4(invalid);}catch(e){ownershipDenied=String(e).includes('party_event_equipment_copy_not_owned');}
+ assert(ownershipDenied,name+': Party Event must reject invalid quality/rarity/enchant copies outright');
+ let freezeDenied=false;
+ try{freezeTrustedPartyEventLoadoutV4({accountId:'v4-trusted-account-0',serverLoadedState:invalid,serverGameVersion:71,expectedGameVersion:71,characterId:invalid.character!.id,eventStartsAtMs:now-1000,eventEndsAtMs:now-1000+week,nowMs:now});}catch(e){freezeDenied=String(e).includes('party_event_equipment_copy_not_owned');}
+ assert(freezeDenied,name+': invalid copy must never freeze a Party Event loadout');
+}
 const duplicateCopy=structuredClone(testCase.state);
 const equippedSlots=Object.keys(duplicateCopy.character!.equipment) as GearSlot[];
 assert(equippedSlots.length>=2,'duplicate-copy coverage needs at least two slots');

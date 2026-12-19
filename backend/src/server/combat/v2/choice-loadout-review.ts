@@ -27,6 +27,9 @@ export type ChoiceLoadoutContextV2=AuthorizedBuildContextV2&{
  /** Combined class-combat skill level funds constellation points. Character
   * level still controls equipment, specialization and active skill unlocks. */
  readonly treeLevel?:number;
+ /** Locked canonical evidence of an ordinary hunt, with no external reservation.
+  * Skills may be stored for a future hunt; the current combat snapshot is untouched. */
+ readonly deferredSkillEdit?:true;
  /** Server-owned entitlement list, never supplied by client. */
  readonly allowedSlots:readonly BuildSlotV2[];
  readonly extrasCatalog?:LoadoutExtrasCatalogV2;
@@ -148,7 +151,8 @@ export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:Choic
  const statTreeEdit=request.action==='tree'||request.action==='tree_route';
  // Stat allocation may be saved during a solo hunt. The current encounter
  // keeps its frozen start snapshot; the new build applies to the next one.
- if(ctx.busyReason&&!(ctx.busyReason==='combat'&&statTreeEdit))fail('busy');
+ const deferredSkills=ctx.busyReason==='combat'&&ctx.deferredSkillEdit===true&&request.action==='skills';
+ if(ctx.busyReason&&!(ctx.busyReason==='combat'&&statTreeEdit)&&!deferredSkills)fail('busy');
  if(request.expectedRevision!==state.builds.revision)fail('stale_revision');
  if((request.slot!==0&&request.slot!==1)||!ctx.allowedSlots.includes(request.slot))fail('slot_locked');
  const slot=request.slot,trees:[readonly string[]|null,readonly string[]|null]=[...state.trees];
@@ -183,9 +187,11 @@ export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:Choic
   const preset=state.builds.presets[slot];if(!preset)return fail('empty_slot');
   const selected=parseLoadoutSkillsV2(request.selected);if(!selected)return fail('skills_invalid');
   if(!fullSkills(selected))return fail('skills_validation');
-  const planned=planBuildMutationV2(state.builds,ctx,{action:'save',slot,expectedRevision:request.expectedRevision,name:preset.name,selected:{...selected,equipment:{...preset.selected.equipment}}});
+  // Only this skill-only mutation may bypass the generic busy planner, after
+  // the server's ordinary-hunt proof. No switching, equipment, or encounter edits.
+  const planned=planBuildMutationV2(state.builds,deferredSkills?{...ctx,busyReason:undefined}:ctx,{action:'save',slot,expectedRevision:request.expectedRevision,name:preset.name,selected:{...selected,equipment:{...preset.selected.equipment}}});
   if(!planned.ok)return fail('skills_validation');
-  return Object.freeze({...state,builds:activateSavedChoice(planned.next)});
+  return Object.freeze({...state,builds:deferredSkills?planned.next:activateSavedChoice(planned.next)});
  }
  if(request.action==='extras'){
   if(!state.builds.presets[slot])fail('empty_slot');

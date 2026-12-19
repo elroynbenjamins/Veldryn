@@ -21,7 +21,7 @@ export const TURNING_OF_THE_AGE_EVENT:LiveEventDef={
   accent:'#e4bd63',
   progressionName:'Turning Reputation',
   maxProgress:10000,
-  claimGraceDays:7,
+  claimGraceDays:3,
   visualKey:'turning_of_the_age',
   signature:{kind:'ritual',label:'SIGNATURE · CHRONICLE RITE',title:'Close one age and choose how the next begins',description:'Turning of the Age centers on reflection and renewal. Your chosen focus shapes where you earn the best event returns, while the Chronicle Vault provides the season’s persistent expedition.',highlights:['Annual focus choice','Chronicle Vault seasonal expedition','Year-turn collectibles built around memory and first dawn']},
   ui:{

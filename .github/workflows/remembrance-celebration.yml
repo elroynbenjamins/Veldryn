@@ -64,5 +64,13 @@ jobs:
       - run: |
           pnpm --dir backend build:online
           node tools/verify-gameplay-edge.mjs
+      - name: Preserve regenerated candidate bundles for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: remembrance-regenerated-edge-bundles
+          path: |
+            backend/supabase/functions/gameplay/index.ts
+            backend/supabase/functions/coop/index.ts
+          if-no-files-found: error
       - name: Require committed bundles to match the verified build
         run: git diff --exit-code -- backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts

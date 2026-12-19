@@ -45864,6 +45864,9 @@ function assertCompactSkillsV2(profile, classId) {
   for (const s2 of profile.direct) {
     if (!safeId(s2.id) || !profile.selectedIds.includes(s2.id) || typeof s2.name !== "string" || s2.name.length > 100 || !Number.isSafeInteger(s2.cooldownMs) || s2.cooldownMs < 1200 || s2.cooldownMs > 6e4 || s2.castTimeMs !== void 0 && (!Number.isSafeInteger(s2.castTimeMs) || s2.castTimeMs < 0 || s2.castTimeMs > 5e3) || !Number.isFinite(s2.priority) || !Array.isArray(s2.damage) || !s2.damage.length && !s2.dots?.length && !s2.modifiers?.length && !s2.interrupt || s2.damage.length > 8 || s2.damage.some((e) => !Number.isFinite(e.coeff) || e.coeff <= 0 || e.coeff > 10 || !channels.has(e.channel) || e.executeBelowHpPct !== void 0 && (!Number.isFinite(e.executeBelowHpPct) || e.executeBelowHpPct <= 0 || e.executeBelowHpPct > 0.75) || e.executeBonus !== void 0 && (!Number.isFinite(e.executeBonus) || e.executeBonus < 0 || e.executeBonus > 0.5))) throw Error("invalid_compact_skill_profile");
     if (s2.damage.some((e) => e.critMultiplierBonus !== void 0 && (!Number.isFinite(e.critMultiplierBonus) || e.critMultiplierBonus < 0 || e.critMultiplierBonus > 0.5))) throw Error("invalid_compact_crit_multiplier_bonus");
+    if (s2.damage.some((e) => e.additionalExecuteBelowHpPct === void 0 !== (e.additionalExecuteBonus === void 0) || e.additionalExecuteBonus !== void 0 && (profile.classId !== "RAVAGER" || e.additionalExecuteBelowHpPct !== 0.3 || !Number.isFinite(e.additionalExecuteBonus) || e.additionalExecuteBonus < 0 || e.additionalExecuteBonus > 0.15))) throw Error("invalid_compact_additional_execute");
+    if (s2.consumeOwnedDotFraction !== void 0 && (profile.classId !== "HEXWEAVER" || s2.damage.length !== 1 || !Number.isFinite(s2.consumeOwnedDotFraction) || s2.consumeOwnedDotFraction <= 0 || s2.consumeOwnedDotFraction > 0.5)) throw Error("invalid_compact_dot_consumption");
+    if (s2.lifestealPct !== void 0 && (!["DREADGUARD", "HEXWEAVER"].includes(profile.classId) || s2.damage.length !== 1 || !Number.isFinite(s2.lifestealPct) || s2.lifestealPct <= 0 || s2.lifestealPct > 0.2)) throw Error("invalid_compact_lifesteal");
     if (s2.selfShieldCoeff !== void 0 && (profile.classId !== "IRONWARDEN" || !s2.modifiers?.length || !Number.isFinite(s2.selfShieldCoeff) || s2.selfShieldCoeff <= 0 || s2.selfShieldCoeff > 2)) throw Error("invalid_compact_direct_self_shield");
     if (s2.selfHealCoeff !== void 0 && (!s2.damage.length || !Number.isFinite(s2.selfHealCoeff) || s2.selfHealCoeff <= 0 || s2.selfHealCoeff > 2)) throw Error("invalid_compact_direct_self_heal");
     if (!validSpend(s2.resourceSpend) || s2.resourceSpend && !profile.resource || s2.taunt !== void 0 && s2.taunt !== true) throw Error("invalid_compact_resource_spend");
@@ -45876,6 +45879,7 @@ function assertCompactSkillsV2(profile, classId) {
   if (profile.guardTauntTimeline && Object.entries(profile.passiveRanks ?? {}).some(([id2, rank]) => !id2.startsWith("v2:passive:ironwarden:") || !Number.isSafeInteger(rank) || rank < 1 || rank > 3)) throw Error("invalid_compact_guard_talents");
   if (profile.knifeTalentTimeline !== void 0 && (profile.knifeTalentTimeline !== true || !profile.rhythmEvadeTimeline)) throw Error("invalid_compact_knife_talents");
   if (profile.knifeTalentTimeline && Object.entries(profile.passiveRanks ?? {}).some(([id2, rank]) => !id2.startsWith("v2:passive:knife_dancer:") || !Number.isSafeInteger(rank) || rank < 1 || rank > 3)) throw Error("invalid_compact_knife_talents");
+  if (profile.offenseCapstoneTimeline !== void 0 && (profile.offenseCapstoneTimeline !== true || !["WAYFINDER", "HEXWEAVER", "RAVAGER"].includes(profile.classId))) throw Error("invalid_compact_offense_capstone_timeline");
   if (profile.timedSupport !== void 0 && profile.timedSupport !== true) throw Error("invalid_compact_support_profile");
   if (profile.support !== void 0) {
     if (!Array.isArray(profile.support) || profile.support.length + profile.direct.length > 3 || new Set([...profile.direct, ...profile.support].map((s2) => s2.id)).size !== profile.direct.length + profile.support.length) throw Error("invalid_compact_support_profile");
@@ -54376,7 +54380,7 @@ var REMEMBRANCE_2026 = {
   startsAtMs: Date.UTC(2026, 11, 29),
   revealAtMs: Date.UTC(2026, 11, 31),
   endsAtMs: Date.UTC(2027, 0, 5),
-  claimsEndAtMs: Date.UTC(2027, 0, 12),
+  claimsEndAtMs: Date.UTC(2027, 0, 8),
   sourceEventIds: ["EVT_ANNUAL_010_2026", "EVT_ANNUAL_012_2026"],
   includeActiveDays: false
 };
@@ -54410,6 +54414,14 @@ var REMEMBRANCE_CATALOG_2026 = Object.freeze([
   ...veilbreak.map(([kind, rewardId]) => Object.freeze({ kind, rewardId, sourceEventId: "EVT_ANNUAL_010_2026" })),
   ...frostfall.map(([kind, rewardId]) => Object.freeze({ kind, rewardId, sourceEventId: "EVT_ANNUAL_012_2026" }))
 ]);
+
+// ../apps/mobile/src/content/remembrance-view.ts
+var CHRONICLE_DURATION_KEYS = ["duration_combat", "duration_mining", "duration_woodcutting", "duration_fishing", "duration_herbalism", "duration_smithing", "duration_cooking", "duration_tailoring", "duration_enchanting", "duration_alchemy", "duration_faith", "duration_training", "duration_exploration"];
+var CHRONICLE_SNAPSHOT_KEYS = ["charactersOwned", "highestCombatLevel", "petsOwned", "companionsOwned", "uniqueBossesDefeated", "uniqueMonstersUnlocked", "highestSkillLevel", "totalSkillLevels"];
+
+// online/remembrance-chronicle.ts
+var metricKeys = /* @__PURE__ */ new Set(["monstersDefeated", "foodEaten", "oreMined", "woodCollected", "fishCaught", "herbsGathered", "itemsCrafted", "professionActions", "estimatedOnlineSeconds", "activitySeconds", "activeDays", "charactersCreated", "craftingActions", "scoutingClaims", "explorationRoutesCompleted", "explorationSurveysCompleted", "companionMissionsCompleted", "companionTrainingCompleted", "dungeonCompletions", ...CHRONICLE_DURATION_KEYS, ...CHRONICLE_SNAPSHOT_KEYS]);
+var snapshotKeys = new Set(CHRONICLE_SNAPSHOT_KEYS);
 
 // online/gameplay.ts
 init_progression();

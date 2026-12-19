@@ -44788,6 +44788,9 @@ function assertCompactSkillsV2(profile, classId) {
   for (const s of profile.direct) {
     if (!safeId(s.id) || !profile.selectedIds.includes(s.id) || typeof s.name !== "string" || s.name.length > 100 || !Number.isSafeInteger(s.cooldownMs) || s.cooldownMs < 1200 || s.cooldownMs > 6e4 || s.castTimeMs !== void 0 && (!Number.isSafeInteger(s.castTimeMs) || s.castTimeMs < 0 || s.castTimeMs > 5e3) || !Number.isFinite(s.priority) || !Array.isArray(s.damage) || !s.damage.length && !s.dots?.length && !s.modifiers?.length && !s.interrupt || s.damage.length > 8 || s.damage.some((e) => !Number.isFinite(e.coeff) || e.coeff <= 0 || e.coeff > 10 || !channels.has(e.channel) || e.executeBelowHpPct !== void 0 && (!Number.isFinite(e.executeBelowHpPct) || e.executeBelowHpPct <= 0 || e.executeBelowHpPct > 0.75) || e.executeBonus !== void 0 && (!Number.isFinite(e.executeBonus) || e.executeBonus < 0 || e.executeBonus > 0.5))) throw Error("invalid_compact_skill_profile");
     if (s.damage.some((e) => e.critMultiplierBonus !== void 0 && (!Number.isFinite(e.critMultiplierBonus) || e.critMultiplierBonus < 0 || e.critMultiplierBonus > 0.5))) throw Error("invalid_compact_crit_multiplier_bonus");
+    if (s.damage.some((e) => e.additionalExecuteBelowHpPct === void 0 !== (e.additionalExecuteBonus === void 0) || e.additionalExecuteBonus !== void 0 && (profile.classId !== "RAVAGER" || e.additionalExecuteBelowHpPct !== 0.3 || !Number.isFinite(e.additionalExecuteBonus) || e.additionalExecuteBonus < 0 || e.additionalExecuteBonus > 0.15))) throw Error("invalid_compact_additional_execute");
+    if (s.consumeOwnedDotFraction !== void 0 && (profile.classId !== "HEXWEAVER" || s.damage.length !== 1 || !Number.isFinite(s.consumeOwnedDotFraction) || s.consumeOwnedDotFraction <= 0 || s.consumeOwnedDotFraction > 0.5)) throw Error("invalid_compact_dot_consumption");
+    if (s.lifestealPct !== void 0 && (!["DREADGUARD", "HEXWEAVER"].includes(profile.classId) || s.damage.length !== 1 || !Number.isFinite(s.lifestealPct) || s.lifestealPct <= 0 || s.lifestealPct > 0.2)) throw Error("invalid_compact_lifesteal");
     if (s.selfShieldCoeff !== void 0 && (profile.classId !== "IRONWARDEN" || !s.modifiers?.length || !Number.isFinite(s.selfShieldCoeff) || s.selfShieldCoeff <= 0 || s.selfShieldCoeff > 2)) throw Error("invalid_compact_direct_self_shield");
     if (s.selfHealCoeff !== void 0 && (!s.damage.length || !Number.isFinite(s.selfHealCoeff) || s.selfHealCoeff <= 0 || s.selfHealCoeff > 2)) throw Error("invalid_compact_direct_self_heal");
     if (!validSpend(s.resourceSpend) || s.resourceSpend && !profile.resource || s.taunt !== void 0 && s.taunt !== true) throw Error("invalid_compact_resource_spend");
@@ -44800,6 +44803,7 @@ function assertCompactSkillsV2(profile, classId) {
   if (profile.guardTauntTimeline && Object.entries(profile.passiveRanks ?? {}).some(([id2, rank]) => !id2.startsWith("v2:passive:ironwarden:") || !Number.isSafeInteger(rank) || rank < 1 || rank > 3)) throw Error("invalid_compact_guard_talents");
   if (profile.knifeTalentTimeline !== void 0 && (profile.knifeTalentTimeline !== true || !profile.rhythmEvadeTimeline)) throw Error("invalid_compact_knife_talents");
   if (profile.knifeTalentTimeline && Object.entries(profile.passiveRanks ?? {}).some(([id2, rank]) => !id2.startsWith("v2:passive:knife_dancer:") || !Number.isSafeInteger(rank) || rank < 1 || rank > 3)) throw Error("invalid_compact_knife_talents");
+  if (profile.offenseCapstoneTimeline !== void 0 && (profile.offenseCapstoneTimeline !== true || !["WAYFINDER", "HEXWEAVER", "RAVAGER"].includes(profile.classId))) throw Error("invalid_compact_offense_capstone_timeline");
   if (profile.timedSupport !== void 0 && profile.timedSupport !== true) throw Error("invalid_compact_support_profile");
   if (profile.support !== void 0) {
     if (!Array.isArray(profile.support) || profile.support.length + profile.direct.length > 3 || new Set([...profile.direct, ...profile.support].map((s) => s.id)).size !== profile.direct.length + profile.support.length) throw Error("invalid_compact_support_profile");
@@ -44810,7 +44814,13 @@ function assertCompactSkillsV2(profile, classId) {
   }
   return profile;
 }
-var PROC_ONLY_CAPSTONE_SUFFIXES_V2 = [":unbroken_trail", ":perfect_aim", ":void_surge"];
+var LEGACY_PROC_ONLY_CAPSTONE_SUFFIXES_V2 = [":unbroken_trail", ":perfect_aim", ":void_surge"];
+function compactOffenseCapstoneSupportedV2(profile, lane) {
+  if (!profile.offenseCapstoneTimeline) return lane === "hunt" && LEGACY_PROC_ONLY_CAPSTONE_SUFFIXES_V2.some((suffix) => profile.capstoneId?.endsWith(suffix));
+  if (profile.classId === "RAVAGER" && profile.capstoneId === "v2:capstone:ravager:final_verdict") return true;
+  if (profile.direct.some((skill2) => skill2.damage.length > 1)) return false;
+  return profile.classId === "WAYFINDER" && profile.resource === "focus" && ["v2:capstone:wayfinder:perfect_aim", "v2:capstone:wayfinder:unbroken_trail"].includes(profile.capstoneId ?? "") || profile.classId === "HEXWEAVER" && profile.resource === "threads" && profile.capstoneId === "v2:capstone:hexweaver:void_surge";
+}
 function assertCompactRuntimeSupportV2(profile, lane) {
   assertCompactSkillsV2(profile, profile.classId);
   const unsupported = (reason) => {
@@ -44820,10 +44830,11 @@ function assertCompactRuntimeSupportV2(profile, lane) {
   const ironStory = profile.guardTauntTimeline === true && lane === "story";
   const ironDirectHunt = lane === "hunt" && compactDirectGuardTimelineV2(profile);
   const ironSupportHunt = lane === "hunt" && compactGuardSupportTimelineV2(profile);
-  if (profile.capstoneId && !(profile.knifeTalentTimeline && ["v2:capstone:knife_dancer:scarlet_crescendo", "v2:capstone:knife_dancer:silent_answer"].includes(profile.capstoneId)) && !((ironStory || ironDirectHunt) && ["v2:capstone:ironwarden:oathkeeper", "v2:capstone:ironwarden:runic_retribution"].includes(profile.capstoneId)) && !(lane === "hunt" && PROC_ONLY_CAPSTONE_SUFFIXES_V2.some((suffix) => profile.capstoneId.endsWith(suffix)))) unsupported("capstone:" + profile.capstoneId);
+  if (profile.capstoneId && !(profile.knifeTalentTimeline && ["v2:capstone:knife_dancer:scarlet_crescendo", "v2:capstone:knife_dancer:silent_answer"].includes(profile.capstoneId)) && !((ironStory || ironDirectHunt) && ["v2:capstone:ironwarden:oathkeeper", "v2:capstone:ironwarden:runic_retribution"].includes(profile.capstoneId)) && !compactOffenseCapstoneSupportedV2(profile, lane)) unsupported("capstone:" + profile.capstoneId);
+  const wayfinderSingleHit = profile.classId === "WAYFINDER" && profile.resource === "focus" && profile.direct.every((skill2) => skill2.damage.length <= 1);
   const reviewedKnifeTalents = new Set(["chain_keeper", "perfect_point", "light_steps", "endless_dance", "critical_tempo", "exit_wound", "countercraft"].map((n) => "v2:passive:knife_dancer:" + n));
   const reviewedIronTalents = new Set(["firm_challenge", "tempered_edge", "rune_sparks", "steady_guard", "last_bastion", "stand_together", "vengeful_rhythm"].map((n) => "v2:passive:ironwarden:" + n));
-  if (Object.entries(profile.passiveRanks ?? {}).some(([id2, rank]) => rank > 0 && !(profile.knifeTalentTimeline && reviewedKnifeTalents.has(id2)) && !((ironStory || ironDirectHunt || ironSupportHunt && ["firm_challenge", "tempered_edge", "rune_sparks", "steady_guard", "last_bastion"].some((n) => id2 === "v2:passive:ironwarden:" + n)) && reviewedIronTalents.has(id2)))) unsupported("reactive_or_conditional_passive");
+  if (Object.entries(profile.passiveRanks ?? {}).some(([id2, rank]) => rank > 0 && !(wayfinderSingleHit && id2 === "v2:passive:wayfinder:relentless_arrows" && Number.isSafeInteger(rank) && rank <= 3) && !(profile.knifeTalentTimeline && reviewedKnifeTalents.has(id2)) && !((ironStory || ironDirectHunt || ironSupportHunt && ["firm_challenge", "tempered_edge", "rune_sparks", "steady_guard", "last_bastion"].some((n) => id2 === "v2:passive:ironwarden:" + n)) && reviewedIronTalents.has(id2)))) unsupported("reactive_or_conditional_passive");
   if ((profile.support ?? []).some((skill2) => (skill2.castTimeMs ?? 0) > 0) && (lane === "hunt" || !profile.timedSupport)) unsupported("cast_time");
   if (lane === "hunt") {
     const directGuard = compactDirectGuardTimelineV2(profile);
@@ -44919,9 +44930,17 @@ function projectCompactRuntimeSupportV2(profile, lane) {
 function compactReadySkillV2(profile, readyAt, nowMs, targetCasting = false) {
   return [...profile.direct].sort((a, b) => b.priority - a.priority || a.id.localeCompare(b.id)).find((s) => (!s.interruptOnly || targetCasting) && nowMs + 1e-6 >= (readyAt.get(s.id) ?? 0));
 }
-function compactStrikeScaleV2(skill2, channels3, abilityPower, targetHpFraction = 1, criticalMultiplier) {
+function compactStrikeScaleV2(skill2, channels3, abilityPower, targetHpFraction = 1, criticalMultiplier, queuedCritBonus = 0, boss2 = false) {
   if (!skill2) return treeDamageMultiplierV2(channels3, "physical");
-  return skill2.damage.reduce((sum, e) => sum + e.coeff / 0.7 * treeDamageMultiplierV2(channels3, e.channel) * (e.executeBelowHpPct !== void 0 && targetHpFraction < e.executeBelowHpPct ? 1 + (e.executeBonus ?? 0) : 1) * (criticalMultiplier === void 0 ? 1 : Math.min(3, criticalMultiplier + (e.critMultiplierBonus ?? 0)) / Math.max(1, criticalMultiplier)), 0) * Math.max(1, Math.min(1.5, 1 + abilityPower));
+  return skill2.damage.reduce((sum, e) => sum + e.coeff / 0.7 * treeDamageMultiplierV2(channels3, e.channel) * (e.executeBelowHpPct !== void 0 && targetHpFraction < e.executeBelowHpPct ? 1 + (e.executeBonus ?? 0) : 1) * (e.additionalExecuteBelowHpPct !== void 0 && targetHpFraction < e.additionalExecuteBelowHpPct ? 1 + Math.min(boss2 ? 0.08 : 0.15, e.additionalExecuteBonus ?? 0) : 1) * (criticalMultiplier === void 0 ? 1 : Math.min(3, criticalMultiplier + Math.min(0.5, (e.critMultiplierBonus ?? 0) + queuedCritBonus)) / Math.max(1, criticalMultiplier)), 0) * Math.max(1, Math.min(1.5, 1 + abilityPower));
+}
+function compactFinalVerdictScaleV2(profile, targetHpFraction, boss2 = false) {
+  return profile?.offenseCapstoneTimeline && profile.classId === "RAVAGER" && profile.capstoneId === "v2:capstone:ravager:final_verdict" && targetHpFraction < 0.3 ? boss2 ? 1.08 : 1.18 : 1;
+}
+function compactLifestealRecoveryV2(rate, input) {
+  if (rate === void 0 || !Number.isFinite(rate) || rate <= 0 || rate > 0.2 || ![input.hp, input.maxHp, input.actualDamage, input.companionDamage ?? 0].every(Number.isFinite) || input.hp <= 1 || input.maxHp <= input.hp || input.actualDamage <= 0) return 0;
+  const originalDamage = Math.max(0, input.actualDamage - Math.max(0, input.companionDamage ?? 0));
+  return Math.max(0, Math.min(input.maxHp - input.hp, originalDamage * rate));
 }
 function compactDirectSelfHealV2(coeff, input) {
   if (!coeff || !Number.isFinite(coeff) || coeff <= 0 || ![input.hp, input.maxHp, input.healingBase, input.healingMultiplier].every(Number.isFinite) || input.hp <= 0 || input.maxHp <= 0) return 0;
@@ -44988,8 +45007,20 @@ function compactPopTickV2(queue, throughMs) {
   if (row.nextAtMs > row.endAtMs + 1e-6) queue.splice(queue.indexOf(row), 1);
   return result;
 }
-function compactDotEntriesV2(skill2, atMs, basicDamage, channels3, modifier2 = 1, trackApplication = false) {
-  return (skill2.dots ?? []).map((e, index) => ({ id: skill2.id, name: skill2.name, index, amount: Math.max(0, basicDamage * e.coeff / 0.7 * treeDamageMultiplierV2(channels3, e.channel) * modifier2), nextAtMs: atMs + e.tickMs, endAtMs: atMs + e.durationMs, tickMs: e.tickMs, ...trackApplication ? { appliedAtMs: atMs } : {} }));
+function compactDotEntriesV2(skill2, atMs, basicDamage, channels3, modifier2 = 1, trackApplication = false, trackRupture = false) {
+  return (skill2.dots ?? []).map((e, index) => ({ id: skill2.id, name: skill2.name, index, amount: Math.max(0, basicDamage * e.coeff / 0.7 * treeDamageMultiplierV2(channels3, e.channel) * modifier2), nextAtMs: atMs + e.tickMs, endAtMs: atMs + e.durationMs, tickMs: e.tickMs, ...trackApplication ? { appliedAtMs: atMs } : {}, ...trackRupture ? { ruptureCoeff: e.coeff } : {} }));
+}
+function compactConsumeOwnedDotV2(queue, atMs, skill2, boss2 = false) {
+  const fraction = skill2?.consumeOwnedDotFraction;
+  if (fraction === void 0 || !Number.isFinite(fraction) || fraction <= 0 || fraction > 0.5 || !Number.isFinite(atMs)) return void 0;
+  const i = queue.findIndex((e) => e.endAtMs > atMs && e.nextAtMs > atMs && e.nextAtMs <= e.endAtMs && Number.isFinite(e.ruptureCoeff) && e.ruptureCoeff > 0 && e.ruptureCoeff <= 10 && Number.isFinite(e.tickMs) && e.tickMs > 0);
+  if (i < 0) return void 0;
+  const [dot] = queue.splice(i, 1);
+  const ticks = Math.max(0, Math.floor((dot.endAtMs - dot.nextAtMs) / dot.tickMs) + 1);
+  return { id: dot.id, index: dot.index, coefficient: Math.min(boss2 ? 0.35 : 0.65, dot.ruptureCoeff * ticks * fraction), ticks };
+}
+function compactRuptureDamageV2(basicDamage, coefficient, channel, channels3) {
+  return Math.max(0, basicDamage) * coefficient / 0.7 * treeDamageMultiplierV2(channels3, channel);
 }
 function compactTimedSupportStateV2(profile, raw2, atMs) {
   const initialResource = compactHuntResourceV2(profile, "support");
@@ -45131,7 +45162,7 @@ function compactInterruptWindowV2(strike, strikeAtMs, atMs) {
   return strike.interruptible === true && strike.telegraphMs > 0 && atMs >= strikeAtMs - strike.telegraphMs && atMs < strikeAtMs;
 }
 function compactResourceStateV2(profile) {
-  return profile?.resource ? { resource: profile.resource, stacks: 0, lastEarnedAt: {}, spentTotal: 0, pendingDamageBonus: 0, pendingCritMultiplierBonus: 0, pendingHealingBonus: 0, procCounters: {}, ...profile.passiveRanks ? { passiveRanks: profile.passiveRanks } : {}, ...profile.capstoneId ? { capstoneId: profile.capstoneId } : {} } : void 0;
+  return profile?.resource ? { resource: profile.resource, stacks: 0, lastEarnedAt: {}, spentTotal: 0, pendingDamageBonus: 0, pendingCritMultiplierBonus: 0, pendingHealingBonus: 0, procCounters: {}, ...profile.passiveRanks ? { passiveRanks: profile.passiveRanks } : {}, ...profile.capstoneId ? { capstoneId: profile.capstoneId } : {}, ...profile.offenseCapstoneTimeline ? { offenseCapstoneTimeline: true } : {} } : void 0;
 }
 function compactGainResourceV2(state, trigger, atMs, sourceId) {
   if (!state || !TRIGGERS_V2[state.resource].includes(trigger) || !Number.isFinite(atMs) || atMs < 0 || !safeId(sourceId) || /^(GEM_|COMPANION_|V2_CAPSTONE|V2_PASSIVE|V2_TOTEM|V2_COUNTER)/.test(sourceId)) return void 0;
@@ -45161,6 +45192,14 @@ var compactRank = (state, name) => {
   const key = name.toLowerCase().replace(/[^a-z0-9]+/g, "_");
   return Object.entries(state.passiveRanks ?? {}).find(([id2]) => id2.endsWith(":" + key))?.[1] ?? 0;
 };
+function compactWayfinderOutgoingV2(state) {
+  if (state?.resource !== "focus") return 1;
+  const rank = state.passiveRanks?.["v2:passive:wayfinder:relentless_arrows"] ?? 0;
+  return rank >= 1 && rank <= 3 && Number.isSafeInteger(rank) && ((state.procCounters.relentless_arrows ?? 0) + 1) % 5 === 0 ? 1 + 0.06 * rank : 1;
+}
+function compactWayfinderRecordHitV2(state) {
+  if (state?.resource === "focus" && state.passiveRanks?.["v2:passive:wayfinder:relentless_arrows"]) state.procCounters.relentless_arrows = (state.procCounters.relentless_arrows ?? 0) + 1;
+}
 function compactKnifeOutgoingV2(state) {
   if (state?.resource !== "rhythm") return 1;
   let scale = state.stacks >= 4 ? 1 + 0.02 * compactRank(state, "Endless Dance") : 1;
@@ -45244,7 +45283,7 @@ function compactIronProcV2(state, modifiers, atMs, trigger, ctx = {}) {
     return { id: "V2_CAPSTONE:runic_retribution", name: "Runic Retribution", coeff: 1.3 };
   return void 0;
 }
-function compactTriggerSkillProcV2(state, trigger, atMs) {
+function compactTriggerSkillProcV2(state, trigger, atMs, ctx = {}) {
   if (!state) return;
   const rank = (name) => compactRank(state, name);
   const once = (key, ms) => {
@@ -45254,18 +45293,33 @@ function compactTriggerSkillProcV2(state, trigger, atMs) {
     return true;
   };
   if (trigger === "hit") {
-    if (rank("Relentless Arrows") && ((state.procCounters.relentless_arrows ?? 0) + 1) % 5 === 0) state.pendingDamageBonus = Math.max(state.pendingDamageBonus, 0.06 * rank("Relentless Arrows"));
-    state.procCounters.relentless_arrows = (state.procCounters.relentless_arrows ?? 0) + 1;
-    if (state.capstoneId?.endsWith(":unbroken_trail") && once("unbroken_trail", 6e3)) state.procCounters.compact_haste_until = atMs + 6e3;
+    if (state.offenseCapstoneTimeline) {
+      if (state.capstoneId === "v2:capstone:wayfinder:unbroken_trail" && state.resource === "focus") {
+        const count = state.procCounters.ranged_hits = (state.procCounters.ranged_hits ?? 0) + 1;
+        if (count % 5 === 0 && ctx.modifiers) compactApplyModifiersV2(ctx.modifiers, { id: "V2_CAPSTONE:unbroken_trail", name: "Unbroken Trail", priority: 0, cooldownMs: 6e3, damage: [], modifiers: [{ subject: "self", tag: "haste", value: 0.06, durationMs: 6e3 }] }, atMs, true);
+      }
+    } else if (state.capstoneId?.endsWith(":unbroken_trail") && once("unbroken_trail", 6e3)) state.procCounters.compact_haste_until = atMs + 6e3;
     if (state.capstoneId?.endsWith(":scarlet_crescendo") && (state.procCounters.clean_hits ?? 0) % 5 === 4 && once("scarlet_crescendo", 1e4)) state.pendingDamageBonus = Math.max(state.pendingDamageBonus, 0.22);
     state.procCounters.clean_hits = (state.procCounters.clean_hits ?? 0) + 1;
   }
   if (trigger === "spend") {
-    if (state.capstoneId?.endsWith(":perfect_aim") && once("perfect_aim", 12e3)) state.pendingCritMultiplierBonus = 0.25;
-    if (state.capstoneId?.endsWith(":void_surge") && state.spentTotal >= 5 && once("void_surge", 12e3)) state.pendingDamageBonus = 0.25;
+    if (state.offenseCapstoneTimeline) {
+      if (state.capstoneId === "v2:capstone:wayfinder:perfect_aim" && state.resource === "focus" && (ctx.spent ?? 0) >= 3 && once("perfect_aim", 12e3)) state.pendingCritMultiplierBonus = 0.25;
+      if (state.capstoneId === "v2:capstone:hexweaver:void_surge" && state.resource === "threads" && (ctx.spent ?? 0) >= 5 && once("void_surge", 12e3)) state.pendingDamageBonus = 0.25;
+    } else {
+      if (state.capstoneId?.endsWith(":perfect_aim") && once("perfect_aim", 12e3)) state.pendingCritMultiplierBonus = 0.25;
+      if (state.capstoneId?.endsWith(":void_surge") && state.spentTotal >= 5 && once("void_surge", 12e3)) state.pendingDamageBonus = 0.25;
+    }
   }
   if (trigger === "damage_taken" && rank("Pain Dividend") && once("pain_dividend", 8e3)) state.pendingDamageBonus = Math.max(state.pendingDamageBonus, 0.02 * rank("Pain Dividend"));
   if (trigger === "gain" && rank("Unchained") && state.stacks >= 5 && once("unchained", 5e3)) state.pendingDamageBonus = Math.max(state.pendingDamageBonus, 0.02 * rank("Unchained"));
+}
+function compactConsumeOffenseCapstoneV2(state, skill2) {
+  if (!state?.offenseCapstoneTimeline || !skill2?.damage.length) return { damageScale: 1, critBonus: 0 };
+  const damageScale = 1 + state.pendingDamageBonus, critBonus = state.pendingCritMultiplierBonus;
+  state.pendingDamageBonus = 0;
+  state.pendingCritMultiplierBonus = 0;
+  return { damageScale, critBonus };
 }
 function compactConsumePendingSkillBonusV2(state, kind) {
   if (!state) return 1;
@@ -45458,6 +45512,7 @@ function regionalHuntHits(plan, input) {
     ...strike.ironWardSum !== void 0 ? { ironWardSum: strike.ironWardSum } : {},
     ...strike.selfShield ? { selfShield: { ...strike.selfShield } } : {},
     ...strike.selfHeal ? { selfHeal: { ...strike.selfHeal } } : {},
+    ...strike.lifesteal ? { lifesteal: { ...strike.lifesteal } } : {},
     ...strike.activeAbility ? { activeAbility: { ...strike.activeAbility } } : {},
     ...strike.resourceAfter !== void 0 ? { resourceBefore: strike.resourceBefore, resourceAfter: strike.resourceAfter, resourceSpent: strike.resourceSpent } : {},
     index
@@ -54636,12 +54691,12 @@ function validateCompanionMissionDefinitionTeam(mission, input) {
   if (ids2.length < mission.minCompanions || ids2.length > mission.maxCompanions) return { ok: false, reason: "invalid_mission_team_size" };
   if (new Set(ids2).size !== ids2.length) return { ok: false, reason: "duplicate_companion" };
   if ((input.expeditionPensLevel ?? 3) < (mission.minimumPenLevel ?? 1)) return { ok: false, reason: "companion_expedition_pen_tier" };
-  const busy = busyCompanionIds(input.assignments);
+  const busy2 = busyCompanionIds(input.assignments);
   for (const id2 of ids2) {
     const p = input.owned[id2], d = companionServerDefinition(id2);
     if (!p || !d) return { ok: false, reason: "companion_not_owned" };
     if (input.unavailableCompanionIds?.has(id2)) return { ok: false, reason: "companion_unavailable" };
-    if (busy.has(id2)) return { ok: false, reason: "companion_busy" };
+    if (busy2.has(id2)) return { ok: false, reason: "companion_busy" };
     if (input.equippedCompanionIds.has(id2)) return { ok: false, reason: "equipped_companion_cannot_be_assigned" };
     if (input.lockedTrialCompanionIds?.has(id2)) return { ok: false, reason: "trial_companion_cannot_be_assigned" };
     if ((mission.minimumLevel ?? 1) > p.level) return { ok: false, reason: "companion_below_mission_level" };
@@ -55281,9 +55336,9 @@ function executeCompanionActivity(input, type, a, now) {
   if (!state.character) throw new Error("Create a character first.");
   const owned = companionOwned(state), profile = state.account.companionPhase2Profile ?? { showcaseCompanionIds: [], showcaseSlotsUnlocked: 1 };
   const assignments = state.account.companionAssignments ?? [];
-  const busy = busyCompanionIds(assignments);
+  const busy2 = busyCompanionIds(assignments);
   const sequence = (state.account.companionActionSequence ?? 0) + 1, seed = `${state.character.id}:${sequence}:${now}`;
-  const trialInput = { progress: state.account.companionTrialProgress, owned, busyCompanionIds: busy, trialsUnlocked: ["tank", "damage", "support"].every((role) => Object.keys(owned).some((id2) => companionServerDefinition(id2)?.role === role)), serverNowMs: now };
+  const trialInput = { progress: state.account.companionTrialProgress, owned, busyCompanionIds: busy2, trialsUnlocked: ["tank", "damage", "support"].every((role) => Object.keys(owned).some((id2) => companionServerDefinition(id2)?.role === role)), serverNowMs: now };
   switch (type) {
     case "companion_trial_formation": {
       const ids2 = idsArg(a);
@@ -55434,8 +55489,8 @@ function executeCompanionActivity(input, type, a, now) {
       if (now < (state.account.companionBattleReadyAtMs ?? 0)) throw new Error("Companions are recovering from battle.");
       const id2 = stringArg(a, "id");
       if (state.account.companionSpecialClears?.includes(id2)) throw new Error("Special challenge reward already claimed.");
-      for (const locked of state.account.companionTrialProgress?.season.activeRun?.teamCompanionIds ?? []) busy.add(locked);
-      const teamIds = idsArg(a), r = resolveSpecialCompanionChallenge({ challengeId: id2, facts: companionUnlockFacts(state), teamIds, owned, busyCompanionIds: busy, seed }, companionCombatExecutor);
+      for (const locked of state.account.companionTrialProgress?.season.activeRun?.teamCompanionIds ?? []) busy2.add(locked);
+      const teamIds = idsArg(a), r = resolveSpecialCompanionChallenge({ challengeId: id2, facts: companionUnlockFacts(state), teamIds, owned, busyCompanionIds: busy2, seed }, companionCombatExecutor);
       state = companionMetricMany(state, { [`companions.special.${id2}.attempts`]: 1, [`companions.special.${id2}.${r.result.victory ? "wins" : "losses"}`]: 1, [`companions.special.${id2}.duration_ms_total`]: r.result.durationMs });
       if (r.unlockedCompanionId) {
         const granted = grantCombatCompanionOrConvertDuplicate({ companionId: r.unlockedCompanionId, owned, companionEssence: state.account.companionEssence ?? 0 });
@@ -55622,9 +55677,9 @@ function eventCandyWindow(state, kind = "skill") {
 }
 function migrateAccountEventCandies(state) {
   const timers = {};
-  const roster = [state.character, ...(state.otherCharacters ?? []).map((row) => row.character)];
+  const roster2 = [state.character, ...(state.otherCharacters ?? []).map((row) => row.character)];
   for (const kind of ["skill", "combat", "pet"]) {
-    const candidates = state.account.activeEventCandies !== void 0 ? [state.account.activeEventCandies?.[kind]] : roster.flatMap((c) => c ? [c.activeEventCandies?.[kind], kind === "skill" ? c.activeEventCandy : void 0] : []);
+    const candidates = state.account.activeEventCandies !== void 0 ? [state.account.activeEventCandies?.[kind]] : roster2.flatMap((c) => c ? [c.activeEventCandies?.[kind], kind === "skill" ? c.activeEventCandy : void 0] : []);
     let end = -Infinity;
     for (const raw2 of candidates) {
       if (!raw2) continue;
@@ -58244,11 +58299,12 @@ function regionalHuntPlan(options) {
   if (rhythm && (!Number.isFinite(options.enemyHitChance) || options.enemyHitChance < 0.55 || options.enemyHitChance > 0.99)) throw Error("invalid_compact_rhythm_enemy_accuracy");
   const enemyHitChance = rhythm ? options.enemyHitChance : 1;
   const dots = [];
+  const trackRupture = options.compactSkills?.direct.some((skill2) => skill2.consumeOwnedDotFraction) === true;
   const modifiers = [];
   let enemySwing = 1, elapsedCastMs = 0, nextPlayerSeconds = round3(searchSeconds + interval);
   const knifeTalents = options.compactSkills?.knifeTalentTimeline === true;
   const directGuard = compactDirectGuardTimelineV2(options.compactSkills);
-  const timedHaste = !!options.nativeSoloOffense?.momentum || !!options.nativeSoloOffense?.cadence || options.compactSkills?.direct.some((skill2) => skill2.modifiers?.some((m) => m.tag === "haste")) === true || knifeTalents && !!options.compactSkills?.passiveRanks?.["v2:passive:knife_dancer:critical_tempo"] || directGuard && !!options.compactSkills?.passiveRanks?.["v2:passive:ironwarden:vengeful_rhythm"];
+  const timedHaste = !!(options.compactSkills?.offenseCapstoneTimeline && options.compactSkills.capstoneId === "v2:capstone:wayfinder:unbroken_trail") || !!options.nativeSoloOffense?.momentum || !!options.nativeSoloOffense?.cadence || options.compactSkills?.direct.some((skill2) => skill2.modifiers?.some((m) => m.tag === "haste")) === true || knifeTalents && !!options.compactSkills?.passiveRanks?.["v2:passive:knife_dancer:critical_tempo"] || directGuard && !!options.compactSkills?.passiveRanks?.["v2:passive:ironwarden:vengeful_rhythm"];
   const settleThrough = (throughMs) => {
     while (enemyHp > 0) {
       const enemyAt = round3(searchSeconds + enemySwing * enemyInterval) * 1e3;
@@ -58305,8 +58361,9 @@ function regionalHuntPlan(options) {
     const spread = 0.9 + random01(seed + ":variance", i) * 0.2;
     if (skill2) skillReadyAt.set(skill2.id, castStartSeconds * 1e3 + Math.round(skill2.cooldownMs / (compactHasteScaleV2(modifiers, castStartSeconds * 1e3) + gems.haste(castStartSeconds * 1e3))));
     const beforeResource = resource?.stacks;
+    const queued = compactConsumeOffenseCapstoneV2(resource, skill2);
     const spent = compactSpendResourceV2(resource, skill2?.resourceSpend);
-    if (spent.spent) compactTriggerSkillProcV2(resource, "spend", atSeconds * 1e3);
+    if (spent.spent) compactTriggerSkillProcV2(resource, "spend", atSeconds * 1e3, { spent: spent.spent });
     if (directGuard && spent.spent) {
       const proc = compactIronProcV2(resource, modifiers, atSeconds * 1e3, "spend", { spent: spent.spent });
       if (proc) {
@@ -58325,20 +58382,26 @@ function regionalHuntPlan(options) {
         }
       }
     }
-    const scale = options.compactSkills ? compactStrikeScaleV2(skill2, options.treeDamage, options.abilityPower ?? 0, enemyHp / monsterHp, (knifeTalents || options.compactSkills?.classId === "WAYFINDER") && critical ? options.critMultiplier : void 0) : 1;
-    const pendingDamage = resource && (knifeTalents ? !!skill2?.damage.length : landed) ? compactConsumePendingSkillBonusV2(resource, "damage") : 1;
-    const reactive = knifeTalents && landed && scale > 0 ? compactKnifeOutgoingV2(resource) : 1;
-    const pendingCrit = resource && critical ? compactConsumePendingSkillBonusV2(resource, "crit") : 1;
+    const scale = options.compactSkills ? compactStrikeScaleV2(skill2, options.treeDamage, options.abilityPower ?? 0, enemyHp / monsterHp, (knifeTalents || options.compactSkills?.classId === "WAYFINDER") && critical ? options.critMultiplier : void 0, queued.critBonus) * compactFinalVerdictScaleV2(options.compactSkills, enemyHp / monsterHp) : 1;
+    const pendingDamage = resource?.offenseCapstoneTimeline ? queued.damageScale : resource && (knifeTalents ? !!skill2?.damage.length : landed) ? compactConsumePendingSkillBonusV2(resource, "damage") : 1;
+    const reactive = landed && scale > 0 ? knifeTalents ? compactKnifeOutgoingV2(resource) : compactWayfinderOutgoingV2(resource) : 1;
+    const pendingCrit = resource && !resource.offenseCapstoneTimeline && critical ? compactConsumePendingSkillBonusV2(resource, "crit") : 1;
     const category = skill2?.damage.length ? "offense" : skill2 && (skill2.selfShieldCoeff || skill2.selfHealCoeff || skill2.taunt) ? "support" : "neutral";
     const cadence = skill2 ? gems.cadenceBonus(atSeconds * 1e3, category) : 0;
-    const damage = landed && scale > 0 ? Math.min(enemyHp, Math.max(1, Math.round(options.playerHit * spread * (critical ? clamp6(options.critMultiplier * pendingCrit, 1, 3) : 1) * scale * spent.scale * pendingDamage * reactive * compactDamageModifierV2(modifiers, atSeconds * 1e3, "outgoing") * gems.multiplier(atSeconds * 1e3, enemyHp, monsterHp, false, options.nativeSoloOffense?.ruin ? nativeSoloNegativeCategoriesV2(modifiers, dots, atSeconds * 1e3, options.nativeSoloOffense?.ruin?.rank === 3) : void 0) * (1 + gems.opportunistBonus(atSeconds * 1e3) + (category === "offense" ? cadence : 0))))) : 0;
-    if (damage > 0) gems.consumeOpportunist(atSeconds * 1e3, critical, (id2, ms) => extendNativeDebuffV2(id2, ms, atSeconds * 1e3, modifiers, dots));
+    const rawDamage = landed && scale > 0 ? options.playerHit * spread * (critical ? clamp4(options.critMultiplier * pendingCrit, 1, 3) : 1) * scale * spent.scale * pendingDamage * reactive * compactDamageModifierV2(modifiers, atSeconds * 1e3, "outgoing") * gems.multiplier(atSeconds * 1e3, enemyHp, monsterHp, false, options.nativeSoloOffense?.ruin ? nativeSoloNegativeCategoriesV2(modifiers, dots, atSeconds * 1e3, options.nativeSoloOffense?.ruin?.rank === 3) : void 0) * (1 + gems.opportunistBonus(atSeconds * 1e3) + (category === "offense" ? cadence : 0)) : 0;
+    const ruptureCast = landed && scale > 0 && !!skill2?.consumeOwnedDotFraction;
+    if (ruptureCast && rawDamage > 0) gems.consumeOpportunist(atSeconds * 1e3, critical, (id2, ms) => extendNativeDebuffV2(id2, ms, atSeconds * 1e3, modifiers, dots));
+    const rupture = ruptureCast ? compactConsumeOwnedDotV2(dots, atSeconds * 1e3, skill2) : void 0;
+    const derived = rupture ? compactRuptureDamageV2(options.playerHit, rupture.coefficient, skill2.damage[0].channel, options.treeDamage) : 0;
+    const damage = landed && scale > 0 ? Math.min(enemyHp, Math.max(1, Math.round(rawDamage + derived))) : 0;
+    if (damage > 0 && !ruptureCast) gems.consumeOpportunist(atSeconds * 1e3, critical, (id2, ms) => extendNativeDebuffV2(id2, ms, atSeconds * 1e3, modifiers, dots));
     const beforeDebuffs = options.nativeSoloOffense?.opportunist ? nativeDebuffIdsV2(modifiers, dots, atSeconds * 1e3) : [];
     if (skill2 && skill2.modifiers?.length) compactApplyModifiersV2(modifiers, skill2, atSeconds * 1e3, landed);
     if (damage > 0) {
+      compactWayfinderRecordHitV2(resource);
       const gained = compactGainResourceV2(resource, "direct_hit", atSeconds * 1e3, skill2?.id ?? "BASIC");
       if (gained) compactTriggerSkillProcV2(resource, "gain", atSeconds * 1e3);
-      compactTriggerSkillProcV2(resource, "hit", atSeconds * 1e3);
+      compactTriggerSkillProcV2(resource, "hit", atSeconds * 1e3, { modifiers });
       if (knifeTalents && critical) compactKnifeCriticalV2(resource, modifiers, atSeconds * 1e3);
     }
     if (directGuard && damage > 0) compactIronProcV2(resource, modifiers, atSeconds * 1e3, "hit", { abilityName: skill2?.name });
@@ -58346,13 +58409,13 @@ function regionalHuntPlan(options) {
       compactGainResourceV2(resource, "taunt", atSeconds * 1e3, skill2.id);
       compactIronProcV2(resource, modifiers, atSeconds * 1e3, "taunt");
     }
-    if (skill2 && landed && enemyHp > damage) compactApplyPeriodicV2(dots, compactDotEntriesV2(skill2, atSeconds * 1e3, options.playerHit, options.treeDamage, 1, !!options.nativeSoloOffense?.opportunist));
+    if (skill2 && landed && enemyHp > damage) compactApplyPeriodicV2(dots, compactDotEntriesV2(skill2, atSeconds * 1e3, options.playerHit, options.treeDamage, 1, !!options.nativeSoloOffense?.opportunist, trackRupture));
     if (options.nativeSoloOffense?.opportunist) {
       const fresh = freshNativeDebuffApplicationV2(beforeDebuffs, modifiers, dots, atSeconds * 1e3);
       if (fresh) gems.freshDebuff(atSeconds * 1e3, fresh);
     }
     if (skill2) gems.completeAbility(atSeconds * 1e3, skill2.id, category, landed || category === "support");
-    strikes.push({ actor: "player", atSeconds, damage, critical, ...resource && beforeResource !== void 0 && (beforeResource !== resource.stacks || spent.spent) ? { resourceBefore: beforeResource, resourceAfter: resource.stacks, resourceSpent: spent.spent } : {}, ...landed ? {} : { missed: true }, ...skill2?.selfShieldCoeff ? { selfShield: { id: skill2.id, name: skill2.name, coeff: skill2.selfShieldCoeff * spent.scale * (1 + (category === "support" ? cadence : 0)) } } : {}, ...skill2?.selfHealCoeff ? { selfHeal: { id: skill2.id, name: skill2.name, coeff: skill2.selfHealCoeff * spent.scale * (1 + (category === "support" ? cadence : 0)) } } : {}, ...skill2 && damage > 0 ? { activeAbility: { source: "class", id: skill2.id, name: skill2.name, kind: "damage", amount: damage } } : {} });
+    strikes.push({ actor: "player", atSeconds, damage, critical, ...resource && beforeResource !== void 0 && (beforeResource !== resource.stacks || spent.spent) ? { resourceBefore: beforeResource, resourceAfter: resource.stacks, resourceSpent: spent.spent } : {}, ...landed ? {} : { missed: true }, ...skill2?.selfShieldCoeff ? { selfShield: { id: skill2.id, name: skill2.name, coeff: skill2.selfShieldCoeff * spent.scale * (1 + (category === "support" ? cadence : 0)) } } : {}, ...skill2?.selfHealCoeff ? { selfHeal: { id: skill2.id, name: skill2.name, coeff: skill2.selfHealCoeff * spent.scale * (1 + (category === "support" ? cadence : 0)) } } : {}, ...rupture ? { rupture } : {}, ...skill2?.lifestealPct && damage > 0 ? { lifesteal: { id: skill2.id, name: skill2.name, rate: skill2.lifestealPct } } : {}, ...skill2 && damage > 0 ? { activeAbility: { source: "class", id: skill2.id, name: skill2.name, kind: "damage", amount: damage } } : {} });
     if (damage > 0) {
       enemyHp -= damage;
       gems.directHit(atSeconds * 1e3, critical);
@@ -59386,8 +59449,8 @@ function accountRegionAfkUnlocked(state, id2) {
   if (!zone || worldZoneInDevelopment(zone)) return false;
   if (state.account.earnedAfkRegionIds?.includes(id2)) return true;
   const targetIndex = WORLD_ZONES.findIndex((row) => row.id === zoneId);
-  const roster = [{ character: state.character, currentRegionId: state.currentRegionId, defeatedBossIds: state.defeatedBossIds, exploredRouteIds: state.exploredRouteIds }, ...state.otherCharacters ?? []];
-  return roster.some((entry2) => {
+  const roster2 = [{ character: state.character, currentRegionId: state.currentRegionId, defeatedBossIds: state.defeatedBossIds, exploredRouteIds: state.exploredRouteIds }, ...state.otherCharacters ?? []];
+  return roster2.some((entry2) => {
     if (!entry2.character) return false;
     const visitedIndex = WORLD_ZONES.findIndex((row) => row.id === entry2.currentRegionId);
     if (visitedIndex >= targetIndex && !worldZoneInDevelopment(WORLD_ZONES[visitedIndex])) return true;
@@ -61002,11 +61065,11 @@ var STANDARD_REWORK_PROFILE_PORTRAITS = [
   { id: "cosmetic:sunforged-crown:portrait-male", name: "Sunforged Crown (Male)", group: "Cosmetics", source: "Cosmetics set \xB7 Account ownership", artworkReady: true }
 ];
 function initialIconCharacter(state) {
-  const roster = [state.character, ...(state.otherCharacters ?? []).map((row) => row.character)].filter((row) => !!row);
-  if (roster.length <= 1) return roster[0];
+  const roster2 = [state.character, ...(state.otherCharacters ?? []).map((row) => row.character)].filter((row) => !!row);
+  if (roster2.length <= 1) return roster2[0];
   const sequence = (id2) => /^LOCAL_CHAR_(\d+)$/.exec(id2);
-  if (!roster.every((row) => sequence(row.id))) return void 0;
-  return [...roster].sort((a, b) => Number(sequence(a.id)[1]) - Number(sequence(b.id)[1]))[0];
+  if (!roster2.every((row) => sequence(row.id))) return void 0;
+  return [...roster2].sort((a, b) => Number(sequence(a.id)[1]) - Number(sequence(b.id)[1]))[0];
 }
 function accountProfileIconId(state) {
   const first = initialIconCharacter(state);
@@ -62289,6 +62352,7 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
   const compactSupportReady = {};
   const timedSupport = { shields: [], hots: [] };
   const compactDots = [];
+  const trackRupture = compactSkills?.direct.some((skill2) => skill2.consumeOwnedDotFraction) === true;
   const compactModifiers = [];
   const classResource = compactResourceStateV2(compactSkills);
   let interruptedBossAttack = 0;
@@ -62442,12 +62506,14 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
         }
       }
       pendingDirect = void 0;
+      const queued = compactConsumeOffenseCapstoneV2(classResource, selected2);
       const spent = compactSpendResourceV2(classResource, selected2?.resourceSpend);
+      if (spent.spent && classResource?.offenseCapstoneTimeline) compactTriggerSkillProcV2(classResource, "spend", now, { spent: spent.spent });
       if (selected2) resourceEvent("resource_spend", now, selected2.id, spent.change);
       if (spent.spent) ironProc(now, "spend", { spent: spent.spent });
       if (bossHp <= 0) break;
       const knifeTalents = compactSkills?.knifeTalentTimeline === true;
-      const queuedDamage = knifeTalents && selected2?.damage.length ? compactConsumePendingSkillBonusV2(classResource, "damage") : 1;
+      const queuedDamage = classResource?.offenseCapstoneTimeline ? queued.damageScale : knifeTalents && selected2?.damage.length ? compactConsumePendingSkillBonusV2(classResource, "damage") : 1;
       const beforeDebuffs = player.nativeSoloOffense?.opportunist ? nativeDebuffIdsV2(compactModifiers, compactDots, now) : [];
       const hit = random01(seed, rngIndex++) <= playerHitChance;
       if (!hit) {
@@ -62459,13 +62525,21 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
         const base = Math.max(1, player.power * 38 + (player.offense ?? player.attack) * 14 - monster.defense * (1 - armorBreak) * (1 - treePenetration) * 15);
         const offensive = !!classAbility && now >= nextClassReadyAtMs && !kit?.guard && !kit?.heal;
         const strikeDamage = base * variance * player.damageMultiplier * (1 + hexPower) * bossWard * (critical ? player.critMultiplier : 1) / bossResilience * compactDamageModifierV2(compactModifiers, now, "outgoing");
+        let rupture = void 0;
         const resolve = (raw2, primaryAction = true, authoredDamage = false) => {
-          let nextBossHp = Math.max(0, bossHp - Math.max(1, Math.round(raw2 * gems.multiplier(now, bossHp, bossMaxHp, false, player.nativeSoloOffense?.ruin ? nativeSoloNegativeCategoriesV2(compactModifiers, compactDots, now, player.nativeSoloOffense?.ruin?.rank === 3) : void 0) * (1 + defenseGems.retaliationBonus(now, authoredDamage) + (primaryAction ? gems.opportunistBonus(now) : 0) + (authoredDamage ? gems.cadenceBonus(now, "offense") : 0)))));
+          const rawDamage = raw2 * gems.multiplier(now, bossHp, bossMaxHp, false, player.nativeSoloOffense?.ruin ? nativeSoloNegativeCategoriesV2(compactModifiers, compactDots, now, player.nativeSoloOffense?.ruin?.rank === 3) : void 0) * (1 + defenseGems.retaliationBonus(now, authoredDamage) + (primaryAction ? gems.opportunistBonus(now) : 0) + (authoredDamage ? gems.cadenceBonus(now, "offense") : 0));
+          const ruptureCast = primaryAction && authoredDamage && !!selected2?.consumeOwnedDotFraction;
+          if (ruptureCast) {
+            gems.consumeOpportunist(now, critical, (id2, ms) => extendNativeDebuffV2(id2, ms, now, compactModifiers, compactDots));
+            rupture = compactConsumeOwnedDotV2(compactDots, now, selected2, true);
+          }
+          const derived = ruptureCast && rupture ? compactRuptureDamageV2(base * player.damageMultiplier * (1 + hexPower) * plainStrikeScale / bossResilience * bossWard, rupture.coefficient, selected2.damage[0].channel, player.treeDamageChannels) : 0;
+          let nextBossHp = Math.max(0, bossHp - Math.max(1, Math.round(rawDamage + derived)));
           if (mode === "story" && phase === 1 && nextBossHp <= phase2GateHp) nextBossHp = Math.max(1, phase2GateHp);
           else if (mode === "story" && phase === 2 && nextBossHp <= phase3GateHp) nextBossHp = Math.max(1, phase3GateHp);
           const dealt = Math.max(1, bossHp - nextBossHp);
           if (nextBossHp < bossHp) {
-            if (primaryAction) gems.consumeOpportunist(now, critical, (id2, ms) => extendNativeDebuffV2(id2, ms, now, compactModifiers, compactDots));
+            if (primaryAction && !ruptureCast) gems.consumeOpportunist(now, critical, (id2, ms) => extendNativeDebuffV2(id2, ms, now, compactModifiers, compactDots));
             gems.directHit(now, critical, primaryAction);
             const heal = defenseGems.consumeRetaliation(now, playerHp, playerMaxHp, authoredDamage);
             if (heal > 0) {
@@ -62476,21 +62550,30 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
           bossHp = nextBossHp;
           return dealt;
         };
-        const scale = compactSkills ? compactStrikeScaleV2(selected2, player.treeDamageChannels, clamp10(player.gearAbilityDamage ?? 0, 0, 0.5), bossHp / bossMaxHp, (knifeTalents || compactSkills?.classId === "WAYFINDER") && critical ? player.critMultiplier : void 0) * (selected2 ? ap : 1) : treeOutgoing("physical");
+        const scale = compactSkills ? compactStrikeScaleV2(selected2, player.treeDamageChannels, clamp10(player.gearAbilityDamage ?? 0, 0, 0.5), bossHp / bossMaxHp, (knifeTalents || compactSkills?.classId === "WAYFINDER") && critical ? player.critMultiplier : void 0, queued.critBonus, true) * compactFinalVerdictScaleV2(compactSkills, bossHp / bossMaxHp, true) * (selected2 ? ap : 1) : treeOutgoing("physical");
         if (scale > 0) {
-          const reactive = knifeTalents ? compactKnifeOutgoingV2(classResource) : 1;
+          const reactive = knifeTalents ? compactKnifeOutgoingV2(classResource) : compactWayfinderOutgoingV2(classResource);
           const beforeBossHp = bossHp, amount = resolve(strikeDamage * plainStrikeScale * scale * spent.scale * queuedDamage * reactive, true, !!selected2?.damage.length);
-          push({ atMs: now, type: "player_hit", label: selected2?.name ?? (critical ? "Critical strike!" : "Strike"), abilityId: selected2?.id ?? "PLAYER_STRIKE", ...selected2 ? { skillKind: "damage" } : {}, amount, critical });
+          push({ atMs: now, type: "player_hit", label: selected2?.name ?? (critical ? "Critical strike!" : "Strike"), abilityId: selected2?.id ?? "PLAYER_STRIKE", ...selected2 ? { skillKind: "damage" } : {}, ...rupture ? { rupture } : {}, amount, critical });
+          if (selected2?.lifestealPct) {
+            const restored = compactLifestealRecoveryV2(selected2.lifestealPct, { hp: playerHp, maxHp: playerMaxHp, actualDamage: beforeBossHp - bossHp });
+            if (restored > 0) {
+              playerHp += restored;
+              push({ atMs: now, type: "heal", label: selected2.name + " lifesteal", abilityId: "V2_LIFESTEAL:" + selected2.id, skillKind: "heal", amount: restored });
+            }
+          }
           if (bossHp < beforeBossHp) {
+            compactWayfinderRecordHitV2(classResource);
             gain("direct_hit", now, selected2?.id ?? "BASIC");
             ironProc(now, "hit", { abilityName: selected2?.name });
+            if (classResource?.offenseCapstoneTimeline) compactTriggerSkillProcV2(classResource, "hit", now, { modifiers: compactModifiers });
             if (knifeTalents) {
               compactTriggerSkillProcV2(classResource, "hit", now);
               if (critical) compactKnifeCriticalV2(classResource, compactModifiers, now);
             }
           }
         }
-        if (selected2 && bossHp > 0) compactApplyPeriodicV2(compactDots, compactDotEntriesV2(selected2, now, base * player.damageMultiplier * (1 + hexPower) * plainStrikeScale / bossResilience, player.treeDamageChannels, ap, !!player.nativeSoloOffense?.opportunist));
+        if (selected2 && bossHp > 0) compactApplyPeriodicV2(compactDots, compactDotEntriesV2(selected2, now, base * player.damageMultiplier * (1 + hexPower) * plainStrikeScale / bossResilience, player.treeDamageChannels, ap, !!player.nativeSoloOffense?.opportunist, trackRupture));
         if (selected2?.interrupt && targetCasting && bossHp > 0 && compactSkills?.classId !== "IRONWARDEN") {
           interruptedBossAttack = upcoming;
           push({ atMs: now + 1, type: "interrupt", label: selected2.name, abilityId: selected2.id });
@@ -63500,7 +63583,8 @@ function averagedRegionalHunt(state, monsterId, runtime) {
       fatigueDamage: exchange.fatigue,
       healingPerEncounter: exchange.healing
     });
-    const offensive = runtime.tree.retaliation > 0 && !runtime.compactSkills ? huntActiveDamageEvents(hits, { ...timing, classId: runtime.c.classId, classSkillLevel, abilityDamageBonus: runtime.stats.abilityDamage }) : hits;
+    const hasLifesteal = runtime.compactSkills?.direct.some((skill2) => skill2.lifestealPct) === true;
+    const offensive = runtime.tree.retaliation > 0 && !runtime.compactSkills || hasLifesteal ? huntActiveDamageEvents(hits, { ...timing, classId: runtime.c.classId, classSkillLevel, abilityDamageBonus: runtime.stats.abilityDamage, skipLegacyClass: !!runtime.compactSkills, ...hasLifesteal && equippedGuardCompanion ? { companion: { id: equippedGuardCompanion.id, name: equippedGuardCompanion.name, abilityId: equippedGuardCompanion.activeAbility.id, abilityName: equippedGuardCompanion.activeAbility.name, role: equippedGuardCompanion.role, cooldownSeconds: equippedGuardCompanion.activeAbility.cooldownSeconds, contributionPct: Math.max(0, 1 - 1 / runtime.companion.outputMultiplier) } } : {} }) : hits;
     const guarded = huntTankGuardEvents(offensive, { ...timing, companion: equippedGuardCompanion ? {
       id: equippedGuardCompanion.id,
       name: equippedGuardCompanion.name,
@@ -63513,7 +63597,7 @@ function averagedRegionalHunt(state, monsterId, runtime) {
     } : void 0 });
     const cast = runtime.compactSkills ? guarded : huntClassSurvivalEvents(guarded, { classId: runtime.c.classId, classSkillLevel, ...timing, classHealingMultiplier: runtime.stats.classHealing });
     seconds += plan.cycleSeconds;
-    if (runtime.tree.retaliation > 0 || runtime.compactSkills?.support?.length || runtime.compactSkills?.direct.some((skill2) => skill2.selfHealCoeff || skill2.selfShieldCoeff) || compactIronDefensiveHuntV2(runtime.compactSkills)) {
+    if (runtime.tree.retaliation > 0 || runtime.compactSkills?.support?.length || runtime.compactSkills?.direct.some((skill2) => skill2.selfHealCoeff || skill2.selfShieldCoeff || skill2.lifestealPct) || compactIronDefensiveHuntV2(runtime.compactSkills)) {
       let targetHp = runtime.m.hp, forecastHp = Math.max(1, Math.min(runtime.stats.hp, runtime.c.currentHp ?? runtime.stats.hp));
       const history = [];
       const forecastTimed = { shields: [], hots: [], resource: compactHuntResourceV2(runtime.compactSkills, "support") };
@@ -63526,7 +63610,13 @@ function averagedRegionalHunt(state, monsterId, runtime) {
         }
         if (hit.actor !== "fatigue" && targetHp <= 0) continue;
         if (hit.actor === "player") {
+          const actualDamage = Math.min(targetHp, Math.max(0, hit.damage));
           targetHp = Math.max(0, targetHp - hit.damage);
+          if (hit.lifesteal) {
+            const restored = compactLifestealRecoveryV2(hit.lifesteal.rate, { hp: forecastHp, maxHp: runtime.stats.hp, actualDamage, companionDamage: hit.companionAssist?.amount });
+            forecastHp += restored;
+            healing += restored;
+          }
           if (targetHp > 0 && forecastHp > 0 && hit.selfShield) compactGrantShieldV2(forecastTimed, hit.selfShield, runtime.stats.hp * 0.04 * hit.selfShield.coeff * (1 + runtime.stats.abilityDamage), runtime.stats.hp);
           if (forecastHp > 0 && hit.selfHeal) {
             const restored = compactDirectSelfHealV2(hit.selfHeal.coeff, { hp: forecastHp, maxHp: runtime.stats.hp, healingBase: runtime.stats.attack * 0.35 + runtime.tree.healingFlat, healingMultiplier: runtime.stats.classHealing });
@@ -63788,7 +63878,13 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now()) {
       advanceSupport(hitAtMs, runtime);
       if ((retaliationEnabled || shieldReflectionEnabled) && enemyHp <= 0 && hit.actor !== "fatigue") continue;
       if (hit.actor === "player") {
+        const actualDamage = Math.min(enemyHp, Math.max(0, hit.damage));
         enemyHp = Math.max(0, enemyHp - hit.damage);
+        if (hit.lifesteal) {
+          const restored = compactLifestealRecoveryV2(hit.lifesteal.rate, { hp, maxHp: runtime.stats.hp, actualDamage, companionDamage: hit.companionAssist?.amount });
+          hp += restored;
+          if (restored > 0) recordSkillEffect({ atMs: hitAtMs, name: hit.lifesteal.name, kind: "heal", amount: restored, source: "class" });
+        }
         for (const effect2 of [hit.companionAssist, hit.activeAbility]) if (effect2)
           recordSkillEffect({ atMs: hitAtMs, name: effect2.name, kind: "damage", amount: effect2.amount, source: effect2.source });
         if (hit.selfShield && enemyHp > 0) defenseGems.defensive(hitAtMs, "ability");
@@ -69447,7 +69543,7 @@ var REMEMBRANCE_2026 = {
   startsAtMs: Date.UTC(2026, 11, 29),
   revealAtMs: Date.UTC(2026, 11, 31),
   endsAtMs: Date.UTC(2027, 0, 5),
-  claimsEndAtMs: Date.UTC(2027, 0, 12),
+  claimsEndAtMs: Date.UTC(2027, 0, 8),
   sourceEventIds: ["EVT_ANNUAL_010_2026", "EVT_ANNUAL_012_2026"],
   includeActiveDays: false
 };
@@ -69581,8 +69677,13 @@ function redeemRemembranceReward(previous, rewardId, context) {
   } } };
 }
 
+// ../apps/mobile/src/content/remembrance-view.ts
+var CHRONICLE_DURATION_KEYS = ["duration_combat", "duration_mining", "duration_woodcutting", "duration_fishing", "duration_herbalism", "duration_smithing", "duration_cooking", "duration_tailoring", "duration_enchanting", "duration_alchemy", "duration_faith", "duration_training", "duration_exploration"];
+var CHRONICLE_SNAPSHOT_KEYS = ["charactersOwned", "highestCombatLevel", "petsOwned", "companionsOwned", "uniqueBossesDefeated", "uniqueMonstersUnlocked", "highestSkillLevel", "totalSkillLevels"];
+
 // online/remembrance-chronicle.ts
-var metricKeys = /* @__PURE__ */ new Set(["monstersDefeated", "foodEaten", "oreMined", "woodCollected", "fishCaught", "herbsGathered", "itemsCrafted", "professionActions", "estimatedOnlineSeconds", "activitySeconds", "activeDays", "charactersCreated"]);
+var metricKeys = /* @__PURE__ */ new Set(["monstersDefeated", "foodEaten", "oreMined", "woodCollected", "fishCaught", "herbsGathered", "itemsCrafted", "professionActions", "estimatedOnlineSeconds", "activitySeconds", "activeDays", "charactersCreated", "craftingActions", "scoutingClaims", "explorationRoutesCompleted", "explorationSurveysCompleted", "companionMissionsCompleted", "companionTrainingCompleted", "dungeonCompletions", ...CHRONICLE_DURATION_KEYS, ...CHRONICLE_SNAPSHOT_KEYS]);
+var snapshotKeys = new Set(CHRONICLE_SNAPSHOT_KEYS);
 function validTime(value) {
   return Number.isSafeInteger(value) && value >= 0;
 }
@@ -69598,7 +69699,7 @@ async function readRemembranceChronicle(input) {
   const start = Math.max(Date.UTC(REMEMBRANCE_2026.year, 0, 1), accountCreatedAtMs), seen = /* @__PURE__ */ new Set();
   const metrics = [];
   for (const metric of snapshot2.metrics) {
-    if (!metric || !metricKeys.has(metric.key) || seen.has(metric.key) || !Number.isSafeInteger(metric.value) || metric.value < 0 || !validTime(metric.trackedSinceMs) || metric.trackedSinceMs < start || metric.trackedSinceMs >= REMEMBRANCE_2026.revealAtMs || metric.coverage !== "complete" && metric.coverage !== "partial" || metric.coverage === "complete" && metric.trackedSinceMs !== start) throw Error("chronicle_invalid_metric");
+    if (!metric || !metricKeys.has(metric.key) || seen.has(metric.key) || !Number.isSafeInteger(metric.value) || metric.value < 0 || !validTime(metric.trackedSinceMs) || metric.trackedSinceMs < start || metric.trackedSinceMs >= REMEMBRANCE_2026.revealAtMs || metric.coverage !== "complete" && metric.coverage !== "partial" && metric.coverage !== "snapshot" || snapshotKeys.has(metric.key) !== (metric.coverage === "snapshot") || metric.coverage === "complete" && metric.trackedSinceMs !== start) throw Error("chronicle_invalid_metric");
     seen.add(metric.key);
     if (metric.key === "activeDays" && !REMEMBRANCE_2026.includeActiveDays) continue;
     metrics.push({ key: metric.key, value: metric.value, coverage: metric.coverage, trackedSinceMs: metric.trackedSinceMs });
@@ -72248,7 +72349,8 @@ var supportedPassiveKeys = new Set(Object.keys(passiveMods));
 var supportedPassiveAbilityIds = passiveAbilityRuleIdsV2();
 var reactivePassiveIds = new Set(Object.entries(REACTIVE_PASSIVES_V2).flatMap(([classId, nodes]) => nodes.map((node) => passiveIdV2(classId, node))));
 function compactStaticTalentV2(classId, id2) {
-  if (reactivePassiveIds.has(id2) || supportedPassiveAbilityIds.has(id2)) return false;
+  if (reactivePassiveIds.has(id2)) return false;
+  if (supportedPassiveAbilityIds.has(id2)) return PASSIVE_ABILITY_RULES_V2.some((rule) => rule.classId === classId && passiveIdV2(classId, rule.node) === id2 && ["damage", "fire_damage", "nature_damage", "crit_multiplier", "execute_below_30"].includes(rule.operation));
   const entry2 = Object.entries(passiveMods).find(([key]) => key.startsWith(classId + ":") && passiveIdV2(classId, key.slice(classId.length + 1)) === id2);
   return !!entry2 && Object.keys(entry2[1]).every((k) => ["defense", "hp", "accuracy", "haste", "direct", "dot", "heal", "hot", "shield"].includes(k));
 }
@@ -72540,7 +72642,7 @@ function compileGameplayCompactSkillsV2(classId, level, raw2) {
     const interrupt = a.effects.some((e) => e.kind === "interrupt" && enemyTargets.includes(e.target ?? a.target));
     const interruptOnly = interrupt && (a.aiCondition === "target_casting" || a.target === "interruptible_casting_enemy");
     const eligible = (a.aiCondition === void 0 || a.aiCondition === "always" || interruptOnly) && enemyTargets.includes(a.target);
-    const damage = a.effects.flatMap((e) => e.kind === "damage" && (!e.target || enemyTargets.includes(e.target)) && typeof e.coeff === "number" && e.coeff > 0 && channels3.has(e.damageType ?? "physical") ? [{ coeff: e.coeff, channel: e.damageType ?? "physical", ...e.executeBelowHpPct !== void 0 ? { executeBelowHpPct: e.executeBelowHpPct } : {}, ...e.executeBonus !== void 0 ? { executeBonus: e.executeBonus } : {}, ...e.critMultiplierBonus !== void 0 ? { critMultiplierBonus: e.critMultiplierBonus } : {} }] : []);
+    const damage = a.effects.flatMap((e) => e.kind === "damage" && (!e.target || enemyTargets.includes(e.target)) && typeof e.coeff === "number" && e.coeff > 0 && channels3.has(e.damageType ?? "physical") ? [{ coeff: e.coeff, channel: e.damageType ?? "physical", ...e.executeBelowHpPct !== void 0 ? { executeBelowHpPct: e.executeBelowHpPct } : {}, ...e.executeBonus !== void 0 ? { executeBonus: e.executeBonus } : {}, ...e.critMultiplierBonus !== void 0 ? { critMultiplierBonus: e.critMultiplierBonus } : {}, ...e.additionalExecuteBelowHpPct !== void 0 && e.additionalExecuteBonus !== void 0 ? { additionalExecuteBelowHpPct: e.additionalExecuteBelowHpPct, additionalExecuteBonus: e.additionalExecuteBonus } : {} }] : []);
     const dots = a.effects.flatMap((e) => e.kind === "dot" && (!e.target || enemyTargets.includes(e.target)) && typeof e.coeff === "number" && e.coeff > 0 && channels3.has(e.damageType ?? "physical") ? [{ coeff: e.coeff, channel: e.damageType ?? "physical", durationMs: e.durationMs ?? 3e3, tickMs: e.tickMs ?? 1e3 }] : []);
     const condition = a.aiCondition === void 0 || a.aiCondition === "always" ? "always" : a.aiCondition === "self_below_50" || a.aiCondition === "ally_below_50" || a.aiCondition === "ally_below_50_or_dot" ? "below50" : a.aiCondition === "ally_below_80" ? "below80" : a.aiCondition === "ally_below_80_or_targeted" ? "threatened" : void 0;
     const modifiers = a.effects.flatMap((e) => {
@@ -72559,14 +72661,16 @@ function compileGameplayCompactSkillsV2(classId, level, raw2) {
     const supportEligible = !directEligible && condition !== void 0 && effects.length > 0 && !a.effects.some((e) => e.kind === "damage" || e.kind === "dot");
     const directHeal = (e) => damage.length > 0 && e.kind === "heal" && (e.target ?? a.target) === "self" && typeof e.coeff === "number" && e.coeff > 0 && !e.healBelowHpPct && !e.healBonus && !e.flat;
     const selfHealCoeff = directEligible ? a.effects.filter(directHeal).reduce((sum, e) => sum + e.coeff, 0) : 0;
-    if (directEligible) direct.push({ id: a.id, name: a.name, cooldownMs: a.cooldownMs, priority: a.priority, ...a.castTimeMs ? { castTimeMs: a.castTimeMs } : {}, damage, ...selfShieldCoeff ? { selfShieldCoeff } : {}, ...selfHealCoeff ? { selfHealCoeff } : {}, ...dots.length ? { dots } : {}, ...modifiers.length ? { modifiers } : {}, ...interrupt ? { interrupt: true } : {}, ...interruptOnly ? { interruptOnly: true } : {}, ...taunt && classId === "IRONWARDEN" ? { taunt: true } : {}, ...resourceSpend ? { resourceSpend } : {} });
+    const lifestealEffect = directEligible && ["DREADGUARD", "HEXWEAVER"].includes(classId) && damage.length === 1 && a.effects.filter((e) => e.kind === "damage").length === 1 ? a.effects.find((e) => e.kind === "damage" && typeof e.lifestealPct === "number" && e.lifestealPct > 0 && e.lifestealPct <= 0.2) : void 0;
+    const ruptureEffect = directEligible && classId === "HEXWEAVER" && damage.length === 1 && a.effects.filter((e) => e.kind === "damage").length === 1 ? a.effects.find((e) => e.kind === "damage" && typeof e.consumeOwnedDotFraction === "number" && e.consumeOwnedDotFraction > 0 && e.consumeOwnedDotFraction <= 0.5) : void 0;
+    if (directEligible) direct.push({ id: a.id, name: a.name, cooldownMs: a.cooldownMs, priority: a.priority, ...a.castTimeMs ? { castTimeMs: a.castTimeMs } : {}, damage, ...selfShieldCoeff ? { selfShieldCoeff } : {}, ...selfHealCoeff ? { selfHealCoeff } : {}, ...lifestealEffect ? { lifestealPct: lifestealEffect.lifestealPct } : {}, ...ruptureEffect ? { consumeOwnedDotFraction: ruptureEffect.consumeOwnedDotFraction } : {}, ...dots.length ? { dots } : {}, ...modifiers.length ? { modifiers } : {}, ...interrupt ? { interrupt: true } : {}, ...interruptOnly ? { interruptOnly: true } : {}, ...taunt && classId === "IRONWARDEN" ? { taunt: true } : {}, ...resourceSpend ? { resourceSpend } : {} });
     if (supportEligible) support.push({ id: a.id, name: a.name, cooldownMs: a.cooldownMs, priority: a.priority, ...a.castTimeMs ? { castTimeMs: a.castTimeMs } : {}, condition, effects, ...resourceSpend ? { resourceSpend } : {} });
-    if (!directEligible && !supportEligible || a.effects.some((e) => (directEligible ? e.kind !== "damage" && e.kind !== "dot" && !directHeal(e) && !directShield(e) && !(e.kind === "interrupt" && interrupt) && !(e.kind === "taunt" && taunt) && !((e.kind === "buff" || e.kind === "debuff") && (e.tag === "damage_done" || e.tag === "damage_taken" || e.tag === "crit" || e.tag === "crit_taken" || e.tag === "evasion" || e.tag === "haste" || e.tag === "healing_received" || e.tag === "defense_pct") && modifiers.some((m) => m.tag === e.tag && m.value === (e.tag === "evasion" ? e.value / 1400 : e.value) && m.durationMs === e.durationMs)) : e.kind !== "heal" && e.kind !== "shield" && e.kind !== "hot" && e.kind !== "cleanse" && !((e.kind === "buff" || e.kind === "debuff") && (e.tag === "damage_done" || e.tag === "damage_taken" || e.tag === "crit" || e.tag === "crit_taken" || e.tag === "evasion" || e.tag === "haste" || e.tag === "healing_received" || e.tag === "defense_pct"))) || e.flat || e.lifestealPct && !directEligible || e.penetrationPct || e.bonusVsDebuffed || e.consumeOwnedDotFraction && !directEligible || e.additionalExecuteBonus || e.shieldReflectPct && !(classId === "IRONWARDEN" && supportEligible && e.kind === "shield" && effects.filter((x) => x.kind === "shield").every((x) => x.reflectPct === e.shieldReflectPct)) || e.criticalDamageBonusVsMarked || e.criticalHitBonusVsMarked)) unresolved.push(a.id);
+    if (!directEligible && !supportEligible || a.effects.some((e) => (directEligible ? e.kind !== "damage" && e.kind !== "dot" && !directHeal(e) && !directShield(e) && !(e.kind === "interrupt" && interrupt) && !(e.kind === "taunt" && taunt) && !((e.kind === "buff" || e.kind === "debuff") && (e.tag === "damage_done" || e.tag === "damage_taken" || e.tag === "crit" || e.tag === "crit_taken" || e.tag === "evasion" || e.tag === "haste" || e.tag === "healing_received" || e.tag === "defense_pct") && modifiers.some((m) => m.tag === e.tag && m.value === (e.tag === "evasion" ? e.value / 1400 : e.value) && m.durationMs === e.durationMs)) : e.kind !== "heal" && e.kind !== "shield" && e.kind !== "hot" && e.kind !== "cleanse" && !((e.kind === "buff" || e.kind === "debuff") && (e.tag === "damage_done" || e.tag === "damage_taken" || e.tag === "crit" || e.tag === "crit_taken" || e.tag === "evasion" || e.tag === "haste" || e.tag === "healing_received" || e.tag === "defense_pct"))) || e.flat || e.lifestealPct && e !== lifestealEffect || e.penetrationPct || e.bonusVsDebuffed || e.consumeOwnedDotFraction && e !== ruptureEffect || e.additionalExecuteBonus !== void 0 && !(directEligible && e.kind === "damage" && classId === "RAVAGER" && e.additionalExecuteBelowHpPct === 0.3) || e.shieldReflectPct && !(classId === "IRONWARDEN" && supportEligible && e.kind === "shield" && effects.filter((x) => x.kind === "shield").every((x) => x.reflectPct === e.shieldReflectPct)) || e.criticalDamageBonusVsMarked || e.criticalHitBonusVsMarked)) unresolved.push(a.id);
   }
   const b = baseline.stats, s = actor.stats;
   const statBonus = { hp: s.maxHp / b.maxHp - 1, attack: s.attackPower / b.attackPower - 1, defense: s.defense / b.defense - 1, healing: s.healingPower / b.healingPower - 1, accuracy: (s.accuracy - b.accuracy) / 1400, speed: s.haste - b.haste + (s.evasion - b.evasion) / 1400, critChance: s.critChance - b.critChance, critMultiplier: s.critMultiplier - b.critMultiplier };
   const resource = actor.combatV2.resource;
-  return assertCompactSkillsV2({ version: COMPACT_SKILL_VERSION_V2, classId, direct, ...support.length ? { support } : {}, ...support.length || direct.some((s2) => s2.selfShieldCoeff) ? { timedSupport: true } : {}, statBonus, resource: actor.combatV2.resource, ...classId === "IRONWARDEN" ? { guardTauntTimeline: true } : {}, ...classId === "KNIFE_DANCER" ? { rhythmEvadeTimeline: true, knifeTalentTimeline: true } : {}, passiveRanks: Object.fromEntries(Object.entries(actor.combatV2.passiveRanks ?? {}).filter(([id2]) => !compactStaticTalentV2(classId, id2))), ...actor.combatV2.capstoneId ? { capstoneId: actor.combatV2.capstoneId } : {}, selectedIds: actor.abilities.map((a) => a.id), unresolved }, classId);
+  return assertCompactSkillsV2({ version: COMPACT_SKILL_VERSION_V2, classId, direct, ...support.length ? { support } : {}, ...support.length || direct.some((s2) => s2.selfShieldCoeff) ? { timedSupport: true } : {}, statBonus, resource: actor.combatV2.resource, ...["WAYFINDER", "HEXWEAVER", "RAVAGER"].includes(classId) ? { offenseCapstoneTimeline: true } : {}, ...classId === "IRONWARDEN" ? { guardTauntTimeline: true } : {}, ...classId === "KNIFE_DANCER" ? { rhythmEvadeTimeline: true, knifeTalentTimeline: true } : {}, passiveRanks: Object.fromEntries(Object.entries(actor.combatV2.passiveRanks ?? {}).filter(([id2]) => !compactStaticTalentV2(classId, id2))), ...actor.combatV2.capstoneId ? { capstoneId: actor.combatV2.capstoneId } : {}, selectedIds: actor.abilities.map((a) => a.id), unresolved }, classId);
 }
 function gameplayCompactSkillCompilerAvailableV2() {
   return CLASSES.every((c) => Object.hasOwn(CLASS_NAMES_V2, c.id)) && CLASSES.length === 9;
@@ -72630,7 +72734,7 @@ function canRefreshSoloStatTreeV2(services2, state, nowMs, adminQa) {
 function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
   const accountId = await services2.authenticate(token);
   return accountId ? { accountId, adminQa: false } : null;
-}) {
+}, internalSupportStopAll = false) {
   const privateGrants = services2.ultraLuxeGrantAuthority === true;
   const fullSetAuthority = privateGrants && services2.ultraLuxeFullSetAuthority === true;
   const receiptRpc = privateGrants ? "read_online_game_receipt_ultra_luxe_v1" : "read_online_game_receipt_server_v1";
@@ -72687,6 +72791,9 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
         }
         if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some((key) => !["requestId", "expectedVersion", "command"].includes(key))) throw new GameplayError("invalid_request");
         if (typeof body.requestId !== "string" || !/^[a-zA-Z0-9_-]{8,128}$/.test(body.requestId) || !Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 0) throw new GameplayError("invalid_request");
+        const supportStopAllId = body.requestId.startsWith("support_stopall_");
+        if (supportStopAllId !== internalSupportStopAll) throw new GameplayError("invalid_request");
+        if (internalSupportStopAll && !["stop", "roster_switch"].includes(String(body.command?.type))) throw new GameplayError("invalid_request");
         if (body.command?.type === ULTRA_LUXE_FULL_SET_COMMAND) {
           telemetryCommandType = ULTRA_LUXE_FULL_SET_COMMAND;
           const result2 = await executeUltraLuxeFullSetCommand({ enabled: fullSetAuthority, rpc: services2.rpc, hash: hash2 }, accountId, body);
@@ -72928,6 +73035,142 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
   };
 }
 
+// online/support-stop-all-activities.ts
+var SUPPORT_STOP_ALL_PREFIX = "support_stopall_";
+var uuid = (v) => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
+var json2 = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+function parseJob(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw Error("invalid_support_job");
+  const o = value;
+  const keys2 = Object.keys(o).sort().join(",");
+  if (!["accountId,dryRun,expectedVersion,reason,requestId", "accountId,dryRun,expectedVersion,reason,requestId,restoreCharacterId"].includes(keys2) || !uuid(o.accountId) || !uuid(o.requestId) || o.restoreCharacterId !== void 0 && !uuid(o.restoreCharacterId) || typeof o.expectedVersion !== "number" || !Number.isSafeInteger(o.expectedVersion) || o.expectedVersion < 0 || typeof o.reason !== "string" || !o.reason.trim() || o.reason.length > 300 || typeof o.dryRun !== "boolean") throw Error("invalid_support_job");
+  return { accountId: o.accountId, expectedVersion: o.expectedVersion, requestId: o.requestId, reason: o.reason.trim(), dryRun: o.dryRun, ...typeof o.restoreCharacterId === "string" ? { restoreCharacterId: o.restoreCharacterId } : {} };
+}
+function roster(state) {
+  if (!state?.character) throw Error("support_character_missing");
+  const rows3 = [{ character: state.character, activity: state.activity }, ...state.otherCharacters ?? []];
+  const ids2 = rows3.map((r) => r.character.id);
+  if (ids2.length > 5 || new Set(ids2).size !== ids2.length || ids2.some((id2) => !uuid(id2))) throw Error("support_invalid_roster");
+  return rows3;
+}
+function busy(row) {
+  return !!(row.activity || row.character.classTraining || row.character.faith?.practice);
+}
+function idle(row) {
+  return !busy(row);
+}
+function safeRoster(state) {
+  const rows3 = roster(state);
+  if (rows3.some((r) => r.character.activityQueue?.length || r.character.idleRulesV40?.length || r.activity?.queueManaged)) throw Error("support_queued_or_automated_activity");
+  return rows3;
+}
+function planStopAllActivities(state, restoreCharacterId) {
+  const rows3 = safeRoster(state), original = restoreCharacterId ?? rows3[0].character.id, steps = [];
+  if (!rows3.some((r) => r.character.id === original)) throw Error("support_restore_character_not_owned");
+  let selected2 = rows3[0].character.id;
+  for (const row of rows3) {
+    if (!busy(row)) continue;
+    const target2 = row.character.id;
+    if (selected2 !== target2) {
+      steps.push({ command: { type: "roster_switch", args: { id: target2 } }, from: selected2, to: target2 });
+      selected2 = target2;
+    }
+    steps.push({ command: { type: "stop" }, from: selected2, to: selected2 });
+  }
+  if (selected2 !== original) steps.push({ command: { type: "roster_switch", args: { id: original } }, from: selected2, to: original });
+  return steps;
+}
+function assertStopAllBoundary(state, step, expectedIds) {
+  const rows3 = safeRoster(state);
+  if (rows3.map((r) => r.character.id).sort().join(",") !== expectedIds.join(",") || state.character?.id !== step.from) throw Error("support_roster_changed");
+  if (step.command.type === "roster_switch" && !idle(rows3[0])) throw Error("support_switch_requires_idle");
+}
+async function recoverStopAllActivities(ports, job) {
+  let version = job.expectedVersion;
+  const completed = [];
+  let stage = "preflight", restoreCharacterId = job.restoreCharacterId;
+  try {
+    let current = await ports.read(job.accountId);
+    if (current.version !== version) throw Error("support_stale_revision");
+    const rows3 = safeRoster(current.state), ids2 = rows3.map((r) => r.character.id).sort(), selected2 = rows3[0].character.id;
+    if (current.characterId !== void 0 && current.characterId !== selected2) throw Error("support_roster_changed");
+    restoreCharacterId ??= selected2;
+    const original = restoreCharacterId;
+    const steps = planStopAllActivities(current.state, original);
+    for (const id2 of ids2) await ports.guard(job.accountId, id2);
+    const plan = steps.map((s) => ({ command: s.command.type, from: s.from, to: s.to }));
+    if (job.dryRun) return { status: "preview", version, selectedCharacterId: selected2, restoreCharacterId: original, plan, completed };
+    ports.audit({ event: "support_stop_all_started", accountId: job.accountId, requestId: job.requestId, reason: job.reason, expectedVersion: version, restoreCharacterId: original, plan });
+    for (let i = 0; i < steps.length; i++) {
+      const step = steps[i];
+      stage = "before_step";
+      current = await ports.read(job.accountId);
+      if (current.version !== version) throw Error("support_stale_revision");
+      assertStopAllBoundary(current.state, step, ids2);
+      await ports.guard(job.accountId, step.from);
+      if (step.to !== step.from) await ports.guard(job.accountId, step.to);
+      const requestId = SUPPORT_STOP_ALL_PREFIX + job.requestId.replace(/-/g, "") + "_" + job.expectedVersion + "_" + i;
+      stage = "dispatch";
+      const committed = await ports.dispatch(job.accountId, version, requestId, step.command);
+      if (committed.accountId !== job.accountId || committed.version !== version + 1 || committed.state.character?.id !== step.to) throw Error("support_unconfirmed_commit");
+      const committedRows = safeRoster(committed.state);
+      if (committedRows.map((r) => r.character.id).sort().join(",") !== ids2.join(",") || step.command.type === "stop" && !idle(committedRows[0])) throw Error("support_unconfirmed_commit");
+      version = committed.version;
+      const reward3 = committed.reward;
+      completed.push({ requestId, characterId: step.from, command: step.command.type, version, ...reward3 ? { reward: { xp: reward3.xp, gold: reward3.gold, kills: reward3.kills } } : {} });
+    }
+    stage = "final_readback";
+    current = await ports.read(job.accountId);
+    const finalRows = safeRoster(current.state);
+    if (current.version !== version || finalRows[0].character.id !== original || finalRows.map((r) => r.character.id).sort().join(",") !== ids2.join(",") || finalRows.some(busy)) throw Error("support_final_readback_failed");
+    ports.audit({ event: "support_stop_all_completed", accountId: job.accountId, requestId: job.requestId, version, completed });
+    return { status: "committed", version, selectedCharacterId: original, plan, completed };
+  } catch (error) {
+    const reason = error instanceof Error && /^support_[a-z_]+$/.test(error.message) ? error.message : "support_gameplay_failed";
+    ports.audit({ event: "support_stop_all_interrupted", accountId: job.accountId, requestId: job.requestId, version, stage, reason, restoreCharacterId, completed });
+    return { status: "interrupted", version, stage, reason, restoreCharacterId, completed };
+  }
+}
+function supportStopAllHandler(services2, serviceKey2, enabled) {
+  return async (request) => {
+    if (!enabled) return json2({ error: "not_found" }, 404);
+    if (request.method !== "POST") return json2({ error: "method_not_allowed" }, 405);
+    const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
+    if (!token || !serviceKey2 || token.length !== serviceKey2.length) return json2({ error: "forbidden" }, 403);
+    let different = 0;
+    for (let i = 0; i < token.length; i++) different |= token.charCodeAt(i) ^ serviceKey2.charCodeAt(i);
+    if (different !== 0) return json2({ error: "forbidden" }, 403);
+    let job;
+    try {
+      const raw2 = await request.text();
+      if (raw2.length > 1024) return json2({ error: "request_too_large" }, 413);
+      job = parseJob(JSON.parse(raw2));
+    } catch {
+      return json2({ error: "invalid_support_job" }, 400);
+    }
+    const loadRpc = services2.ultraLuxeGrantAuthority ? "load_online_game_ultra_luxe_v1" : "load_online_game_server_v1";
+    const scopedToken = crypto.randomUUID();
+    const gameplay2 = gameplayHandler(services2, async (candidate) => candidate === scopedToken ? { accountId: job.accountId, adminQa: false } : null, true);
+    const result = await recoverStopAllActivities({
+      read: (accountId) => services2.rpc(loadRpc, { p_account_id: accountId }),
+      guard: async (accountId, characterId) => {
+        const g = await services2.rpc("character_delete_coop_guard_server_v1", { p_account_id: accountId, p_character_id: characterId });
+        if (g?.blocked !== false) throw Error("support_coop_guard_blocked");
+      },
+      dispatch: async (_accountId, version, requestId, command) => {
+        const response = await gameplay2(new Request("https://internal.invalid/gameplay", { method: "POST", headers: { Authorization: "Bearer " + scopedToken }, body: JSON.stringify({ expectedVersion: version, requestId, command }) }));
+        if (!response.ok) {
+          console.warn("support_stop_all_gameplay_rejected", { requestId, command: command.type, status: response.status });
+          throw Error("support_gameplay_rejected");
+        }
+        return await response.json();
+      },
+      audit: (event) => console.info("support_activity_recovery", event)
+    }, job);
+    return json2(result, result.status === "interrupted" ? 409 : 200);
+  };
+}
+
 // ../apps/mobile/src/core/app-release-policy.ts
 function compareVersions(a, b) {
   const parts = (s) => s.trim().split(".").map((part) => Number.parseInt(part.replace(/\D.*$/, ""), 10) || 0);
@@ -72950,11 +73193,11 @@ function appPolicyFromRow(data) {
 
 // online/release-gate.ts
 var cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization,apikey,content-type,x-client-info,x-app-version,x-app-platform,x-veldryn-snapshot-mode,x-veldryn-snapshot-token", "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Cache-Control": "no-store" };
-var json2 = (body, status) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+var json3 = (body, status) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 function withReleaseGate(handler, loadPolicies, now = Date.now) {
   return async (request) => {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
-    if (!request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)) return json2({ error: "auth_required" }, 401);
+    if (!request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)) return json3({ error: "auth_required" }, 401);
     try {
       const platform = request.headers.get("x-app-platform");
       const policies = await loadPolicies();
@@ -72963,11 +73206,11 @@ function withReleaseGate(handler, loadPolicies, now = Date.now) {
       const version = request.headers.get("x-app-version") ?? "0.1.0";
       for (const row of rows3) {
         const policy = appPolicyFromRow(row);
-        if (policy.maintenanceMode) return json2({ error: "app_maintenance", policy: row }, 503);
-        if (!/^\d+\.\d+\.\d+$/.test(version) || compareVersions(version, requiredAppVersion(policy, now())) < 0) return json2({ error: "app_update_required", policy: row }, 426);
+        if (policy.maintenanceMode) return json3({ error: "app_maintenance", policy: row }, 503);
+        if (!/^\d+\.\d+\.\d+$/.test(version) || compareVersions(version, requiredAppVersion(policy, now())) < 0) return json3({ error: "app_update_required", policy: row }, 426);
       }
     } catch {
-      return json2({ error: "release_policy_unavailable" }, 503);
+      return json3({ error: "release_policy_unavailable" }, 503);
     }
     const response = await handler(request);
     const headers3 = new Headers(response.headers);
@@ -74284,32 +74527,32 @@ var OnlineRegionalCombatRuntimeV1 = class {
   }
 };
 var headers2 = { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization,apikey,content-type,x-client-info", "Access-Control-Allow-Methods": "GET,POST,OPTIONS" };
-var json3 = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: headers2 });
-var uuid = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+var json4 = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: headers2 });
+var uuid2 = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 function regionalCombatHandlerV1(services2) {
   const runtime = new OnlineRegionalCombatRuntimeV1(services2);
   return async (request) => {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: headers2 });
     try {
       const bearer = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
-      if (!bearer) return json3({ error: "auth_required" }, 401);
+      if (!bearer) return json4({ error: "auth_required" }, 401);
       const accountId = await services2.authenticate(bearer);
-      if (!accountId) return json3({ error: "invalid_session" }, 401);
+      if (!accountId) return json4({ error: "invalid_session" }, 401);
       const path = new URL(request.url).pathname;
       if (path.endsWith("/regional-combat/status")) {
-        if (request.method !== "GET") return json3({ error: "method_not_allowed" }, 405);
-        return json3(await runtime.cadence(accountId));
+        if (request.method !== "GET") return json4({ error: "method_not_allowed" }, 405);
+        return json4(await runtime.cadence(accountId));
       }
       const match = path.match(/\/regional-combat\/([0-9a-fA-F-]+)$/);
       if (match) {
-        if (!uuid.test(match[1])) return json3({ error: "invalid_request" }, 400);
-        if (request.method !== "POST") return json3({ error: "method_not_allowed" }, 405);
-        return json3(await runtime.resolve(accountId, match[1]));
+        if (!uuid2.test(match[1])) return json4({ error: "invalid_request" }, 400);
+        if (request.method !== "POST") return json4({ error: "method_not_allowed" }, 405);
+        return json4(await runtime.resolve(accountId, match[1]));
       }
-      if (!path.endsWith("/regional-combat")) return json3({ error: "not_found" }, 404);
-      if (request.method !== "POST") return json3({ error: "method_not_allowed" }, 405);
+      if (!path.endsWith("/regional-combat")) return json4({ error: "not_found" }, 404);
+      if (request.method !== "POST") return json4({ error: "method_not_allowed" }, 405);
       const raw2 = await request.text();
-      if (raw2.length > 2048) return json3({ error: "request_too_large" }, 413);
+      if (raw2.length > 2048) return json4({ error: "request_too_large" }, 413);
       let body;
       try {
         body = JSON.parse(raw2);
@@ -74319,11 +74562,11 @@ function regionalCombatHandlerV1(services2) {
       if (!body || typeof body !== "object" || Array.isArray(body)) throw new GameplayError("invalid_request");
       const row = body;
       if (Object.keys(row).some((key) => !["requestId", "characterId", "encounterId", "tonicId"].includes(key)) || typeof row.requestId !== "string" || typeof row.characterId !== "string" || typeof row.encounterId !== "string" || row.tonicId !== void 0 && typeof row.tonicId !== "string") throw new GameplayError("invalid_request");
-      return json3(await runtime.start(accountId, row));
+      return json4(await runtime.start(accountId, row));
     } catch (error) {
       const message = error instanceof Error ? error.message : "server_error";
       const status = error instanceof GameplayError ? error.status : /^combat_v2_compact_unsupported_/.test(message) ? 409 : /owner_mismatch|not_owned/.test(message) ? 403 : /cooldown|daily_cap/.test(message) ? 429 : /invalid_|unknown_|locked|below_level|not_active|tonic_not_carried|character_mismatch/.test(message) ? 400 : 503;
-      return json3({ error: status === 503 ? "Server temporarily unavailable. Retry the pending action." : message }, status);
+      return json4({ error: status === 503 ? "Server temporarily unavailable. Retry the pending action." : message }, status);
     }
   };
 }
@@ -74411,17 +74654,17 @@ function batchSection(section) {
   return section?.ok === true ? { status: "fulfilled", value: section.value } : { status: "rejected", reason: "projection_unavailable" };
 }
 var responseHeaders = { "Content-Type": "application/json", "Cache-Control": "no-store" };
-var json4 = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: responseHeaders });
+var json5 = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: responseHeaders });
 function guildShopReadHandler(services2) {
   return async (request) => {
-    if (request.method !== "GET") return json4({ error: "method_not_allowed" }, 405);
+    if (request.method !== "GET") return json5({ error: "method_not_allowed" }, 405);
     const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
-    if (!token) return json4({ error: "auth_required" }, 401);
+    if (!token) return json5({ error: "auth_required" }, 401);
     const accountId = await services2.authenticate(token);
-    if (!accountId) return json4({ error: "invalid_session" }, 401);
+    if (!accountId) return json5({ error: "invalid_session" }, 401);
     try {
       const guildLevel = await services2.guildLevelForAccount(accountId);
-      if (guildLevel === null) return json4({ error: "guild_membership_required" }, 403);
+      if (guildLevel === null) return json5({ error: "guild_membership_required" }, 403);
       if (new URL(request.url).searchParams.get("section") === "attention-v1") {
         const args = { p_account_id: accountId };
         let weekly, events;
@@ -74434,7 +74677,7 @@ function guildShopReadHandler(services2) {
           services2.rpc("guild_shop_weekly_rewards_server_v1", args),
           services2.rpc("guild_shop_event_community_rewards_server_v1", args)
         ]);
-        return json4({ projection: "attention-v1", readyCount: guildRewardAttentionCount(weekly, events) });
+        return json5({ projection: "attention-v1", readyCount: guildRewardAttentionCount(weekly, events) });
       }
       const legacyRead = () => Promise.allSettled([
         services2.rpc("guild_shop_snapshot_server_v1", { p_account_id: accountId }),
@@ -74464,7 +74707,7 @@ function guildShopReadHandler(services2) {
       if (base.status !== "fulfilled") throw new Error("guild_shop_wallet_snapshot_unavailable");
       const snapshot2 = base.value;
       if (!snapshot2 || !Number.isSafeInteger(snapshot2.balance) || !Array.isArray(snapshot2.ownedItemIds))
-        return json4({ error: "invalid_shop_snapshot" }, 503);
+        return json5({ error: "invalid_shop_snapshot" }, 503);
       const construction = constructionResult.status === "fulfilled" && Array.isArray(constructionResult.value) ? constructionResult.value : [];
       const eventBonuses = eventResult.status === "fulfilled" && Array.isArray(eventResult.value) ? eventResult.value : [];
       const constructionEnabled = enabledResult.status === "fulfilled" && Array.isArray(enabledResult.value) ? enabledResult.value : [];
@@ -74485,7 +74728,7 @@ function guildShopReadHandler(services2) {
         ...perks ? [] : ["constructionBenefits"],
         ...costSnapshot ? [] : ["constructionCosts"]
       ];
-      return json4({
+      return json5({
         guildLevel,
         constructionMemberCount: costSnapshot?.memberCount ?? null,
         unavailableSections,
@@ -74520,269 +74763,45 @@ function guildShopReadHandler(services2) {
         }))
       });
     } catch {
-      return json4({ error: "guild_shop_temporarily_unavailable" }, 503);
+      return json5({ error: "guild_shop_temporarily_unavailable" }, 503);
     }
   };
 }
 function guildShopDailyClaimHandler(services2) {
   return async (request) => {
-    if (request.method !== "POST") return json4({ error: "method_not_allowed" }, 405);
+    if (request.method !== "POST") return json5({ error: "method_not_allowed" }, 405);
     const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
-    if (!token) return json4({ error: "auth_required" }, 401);
+    if (!token) return json5({ error: "auth_required" }, 401);
     const accountId = await services2.authenticate(token);
-    if (!accountId) return json4({ error: "invalid_session" }, 401);
+    if (!accountId) return json5({ error: "invalid_session" }, 401);
     const raw2 = await request.text();
-    if (raw2.length > 2048) return json4({ error: "request_too_large" }, 413);
+    if (raw2.length > 2048) return json5({ error: "request_too_large" }, 413);
     let body;
     try {
       body = JSON.parse(raw2);
     } catch {
-      return json4({ error: "invalid_json" }, 400);
+      return json5({ error: "invalid_json" }, 400);
     }
-    if (!body || typeof body !== "object" || Array.isArray(body)) return json4({ error: "invalid_request" }, 400);
+    if (!body || typeof body !== "object" || Array.isArray(body)) return json5({ error: "invalid_request" }, 400);
     const candidate = body;
     if (Object.keys(candidate).length !== 1 || candidate.kind !== "attendance" && candidate.kind !== "contribution")
-      return json4({ error: "invalid_reward_kind" }, 400);
+      return json5({ error: "invalid_reward_kind" }, 400);
     try {
       const credited = await services2.rpc("guild_shop_claim_daily_server_v1", {
         p_account_id: accountId,
         p_kind: candidate.kind
       });
       if (!Number.isSafeInteger(credited) || credited < 0 || credited > 12)
-        return json4({ error: "invalid_claim_result" }, 503);
-      return json4({ credited });
+        return json5({ error: "invalid_claim_result" }, 503);
+      return json5({ credited });
     } catch (reason) {
       if (reason instanceof Error && reason.message === "guild_daily_reward_not_earned")
-        return json4({ error: "guild_daily_reward_not_earned" }, 403);
-      return json4({ error: "guild_token_claim_unavailable" }, 503);
+        return json5({ error: "guild_daily_reward_not_earned" }, 403);
+      return json5({ error: "guild_token_claim_unavailable" }, 503);
     }
   };
 }
 function guildShopPurchaseHandler(services2) {
-  return async (request) => {
-    if (request.method !== "POST") return json4({ error: "method_not_allowed" }, 405);
-    const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
-    if (!token) return json4({ error: "auth_required" }, 401);
-    const accountId = await services2.authenticate(token);
-    if (!accountId) return json4({ error: "invalid_session" }, 401);
-    const raw2 = await request.text();
-    if (raw2.length > 1024) return json4({ error: "request_too_large" }, 413);
-    let input;
-    try {
-      input = JSON.parse(raw2);
-    } catch {
-      return json4({ error: "invalid_json" }, 400);
-    }
-    if (!input || typeof input !== "object" || Array.isArray(input)) return json4({ error: "invalid_request" }, 400);
-    const body = input;
-    if (Object.keys(body).length !== 1 || typeof body.itemId !== "string" || !GUILD_SHOP_CATALOGUE.some((c) => c.id === body.itemId))
-      return json4({ error: "unknown_guild_reward" }, 400);
-    try {
-      const result = await services2.rpc("guild_shop_purchase_server_v4", {
-        p_account_id: accountId,
-        p_item_id: body.itemId
-      });
-      if (!result || result.status !== "purchased" && result.status !== "already_owned" || !Number.isSafeInteger(result.balance) || result.balance < 0)
-        return json4({ error: "invalid_purchase_result" }, 503);
-      return json4(result);
-    } catch {
-      return json4({ error: "guild_token_purchase_unavailable" }, 503);
-    }
-  };
-}
-function guildShopEventClaimHandler(services2) {
-  return async (request) => {
-    if (request.method !== "POST") return json4({ error: "method_not_allowed" }, 405);
-    const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
-    if (!token) return json4({ error: "auth_required" }, 401);
-    const accountId = await services2.authenticate(token);
-    if (!accountId) return json4({ error: "invalid_session" }, 401);
-    const raw2 = await request.text();
-    if (raw2.length > 512) return json4({ error: "request_too_large" }, 413);
-    let input;
-    try {
-      input = JSON.parse(raw2);
-    } catch {
-      return json4({ error: "invalid_json" }, 400);
-    }
-    if (!input || typeof input !== "object" || Array.isArray(input)) return json4({ error: "invalid_request" }, 400);
-    const body = input;
-    if (Object.keys(body).length !== 2 || typeof body.eventId !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(body.eventId) || ![25, 50, 75, 100].includes(body.milestonePercent))
-      return json4({ error: "invalid_event_reward" }, 400);
-    try {
-      const credited = await services2.rpc("guild_shop_claim_event_community_server_v1", {
-        p_account_id: accountId,
-        p_event_id: body.eventId,
-        p_milestone_percent: body.milestonePercent
-      });
-      if (!Number.isSafeInteger(credited) || credited < 0 || credited > 350)
-        return json4({ error: "invalid_claim_result" }, 503);
-      return json4({ credited });
-    } catch {
-      return json4({ error: "event_token_claim_unavailable" }, 503);
-    }
-  };
-}
-function guildConstructionDonationHandler(services2) {
-  return async (request) => {
-    if (request.method !== "POST") return json4({ error: "method_not_allowed" }, 405);
-    const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
-    if (!token) return json4({ error: "auth_required" }, 401);
-    const accountId = await services2.authenticate(token);
-    if (!accountId) return json4({ error: "invalid_session" }, 401);
-    const raw2 = await request.text();
-    if (raw2.length > 1024) return json4({ error: "request_too_large" }, 413);
-    let input;
-    try {
-      input = JSON.parse(raw2);
-    } catch {
-      return json4({ error: "invalid_json" }, 400);
-    }
-    if (!input || typeof input !== "object" || Array.isArray(input)) return json4({ error: "invalid_request" }, 400);
-    const body = input;
-    if (Object.keys(body).length !== 4 || typeof body.templateId !== "string" || typeof body.resourceId !== "string" || !Number.isSafeInteger(body.amount) || Number(body.amount) < 1 || Number(body.amount) > 1e6 || typeof body.requestKey !== "string" || !/^[A-Za-z0-9_-]{8,128}$/.test(body.requestKey))
-      return json4({ error: "invalid_donation" }, 400);
-    const template = GUILD_CONSTRUCTION_TEMPLATES.find((t) => t.id === body.templateId);
-    if (!template || !["gold", ...template.materials.map((m) => m.materialKey)].includes(body.resourceId))
-      return json4({ error: "invalid_construction_resource" }, 400);
-    try {
-      const result = await services2.rpc(
-        "guild_bank_allocate_server_v1",
-        {
-          p_account_id: accountId,
-          p_template_id: body.templateId,
-          p_resource_id: body.resourceId,
-          p_amount: body.amount,
-          p_request_key: body.requestKey
-        }
-      );
-      if (!result || typeof result.alreadyProcessed !== "boolean" || typeof result.completed !== "boolean")
-        return json4({ error: "invalid_donation_result" }, 503);
-      return json4(result);
-    } catch (reason) {
-      const code = reason instanceof Error ? reason.message : "";
-      if ([
-        "insufficient_gold",
-        "insufficient_construction_materials",
-        "construction_resource_target_exceeded",
-        "construction_already_completed",
-        "construction_donations_not_released",
-        "guild_level_locked",
-        "guild_membership_required",
-        "guild_construction_request_conflict",
-        "insufficient_guild_bank_balance"
-      ].includes(code)) return json4({ error: code }, code === "insufficient_gold" || code === "insufficient_construction_materials" || code === "insufficient_guild_bank_balance" ? 422 : 409);
-      return json4({ error: "guild_construction_donation_unavailable" }, 503);
-    }
-  };
-}
-function guildShopWeeklyClaimHandler(services2) {
-  return async (request) => {
-    if (request.method !== "POST") return json4({ error: "method_not_allowed" }, 405);
-    const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
-    if (!token) return json4({ error: "auth_required" }, 401);
-    const accountId = await services2.authenticate(token);
-    if (!accountId) return json4({ error: "invalid_session" }, 401);
-    const raw2 = await request.text();
-    if (raw2.length > 512) return json4({ error: "request_too_large" }, 413);
-    let input;
-    try {
-      input = JSON.parse(raw2);
-    } catch {
-      return json4({ error: "invalid_json" }, 400);
-    }
-    if (!input || typeof input !== "object" || Array.isArray(input)) return json4({ error: "invalid_request" }, 400);
-    const body = input;
-    if (Object.keys(body).length !== 1 || !["attendance", "project", "boss", "quest", "project_bonus"].includes(body.kind))
-      return json4({ error: "invalid_weekly_guild_reward" }, 400);
-    try {
-      const credited = await services2.rpc("guild_shop_claim_weekly_server_v1", {
-        p_account_id: accountId,
-        p_kind: body.kind
-      });
-      if (!Number.isSafeInteger(credited) || credited < 0 || credited > 60)
-        return json4({ error: "invalid_claim_result" }, 503);
-      return json4({ credited });
-    } catch {
-      return json4({ error: "weekly_guild_reward_not_earned_or_unavailable" }, 503);
-    }
-  };
-}
-function guildBankDepositHandler(services2) {
-  return async (request) => {
-    if (request.method !== "POST") return json4({ error: "method_not_allowed" }, 405);
-    const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
-    if (!token) return json4({ error: "auth_required" }, 401);
-    const accountId = await services2.authenticate(token);
-    if (!accountId) return json4({ error: "invalid_session" }, 401);
-    const raw2 = await request.text();
-    if (raw2.length > 1024) return json4({ error: "request_too_large" }, 413);
-    let input;
-    try {
-      input = JSON.parse(raw2);
-    } catch {
-      return json4({ error: "invalid_json" }, 400);
-    }
-    if (!input || typeof input !== "object" || Array.isArray(input)) return json4({ error: "invalid_request" }, 400);
-    const body = input;
-    if (Object.keys(body).length !== 3 || typeof body.resourceId !== "string" || !/^[A-Za-z0-9_]{1,100}$/.test(body.resourceId) || !Number.isSafeInteger(body.amount) || Number(body.amount) < 1 || Number(body.amount) > 1e6 || typeof body.requestKey !== "string" || !/^[A-Za-z0-9_-]{8,128}$/.test(body.requestKey))
-      return json4({ error: "invalid_guild_bank_deposit" }, 400);
-    try {
-      const result = await services2.rpc("guild_bank_deposit_server_v1", {
-        p_account_id: accountId,
-        p_resource_id: body.resourceId,
-        p_amount: body.amount,
-        p_request_key: body.requestKey
-      });
-      if (!result || typeof result.alreadyProcessed !== "boolean" || result.amount !== body.amount || result.resourceId !== body.resourceId)
-        return json4({ error: "invalid_bank_receipt" }, 503);
-      return json4(result);
-    } catch (reason) {
-      const code = reason instanceof Error ? reason.message : "";
-      if ([
-        "guild_membership_required",
-        "guild_bank_resource_unavailable",
-        "guild_bank_resource_exceeds_active_requirements",
-        "guild_bank_item_locked",
-        "insufficient_gold",
-        "insufficient_construction_materials",
-        "guild_bank_capacity_reached",
-        "guild_bank_request_conflict",
-        "character_required"
-      ].includes(code))
-        return json4({ error: code }, code.startsWith("insufficient_") ? 422 : 409);
-      return json4({ error: "guild_bank_deposit_unavailable" }, 503);
-    }
-  };
-}
-
-// online/guild-skills-read.ts
-var responseHeaders2 = { "Content-Type": "application/json", "Cache-Control": "no-store" };
-var json5 = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: responseHeaders2 });
-function validSnapshot(value) {
-  if (!value || typeof value !== "object") return false;
-  const s = value;
-  return typeof s.guildLevel === "number" && Number.isSafeInteger(s.totalSkillPoints) && Number.isSafeInteger(s.spentSkillPoints) && Number.isSafeInteger(s.skillPoints) && Array.isArray(s.nodes) && Array.isArray(s.bank);
-}
-function guildSkillsReadHandler(services2) {
-  return async (request) => {
-    if (request.method !== "GET") return json5({ error: "method_not_allowed" }, 405);
-    const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
-    if (!token) return json5({ error: "auth_required" }, 401);
-    const accountId = await services2.authenticate(token);
-    if (!accountId) return json5({ error: "invalid_session" }, 401);
-    try {
-      const snapshot2 = await services2.rpc("guild_skill_snapshot_server_v1", { p_account_id: accountId });
-      if (!validSnapshot(snapshot2)) return json5({ error: "invalid_guild_skill_snapshot" }, 503);
-      return json5(snapshot2);
-    } catch (reason) {
-      const code = reason instanceof Error ? reason.message : "";
-      if (code === "guild_membership_required") return json5({ error: code }, 403);
-      return json5({ error: "guild_skill_snapshot_unavailable" }, 503);
-    }
-  };
-}
-function guildSkillsUpgradeHandler(services2) {
   return async (request) => {
     if (request.method !== "POST") return json5({ error: "method_not_allowed" }, 405);
     const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
@@ -74799,29 +74818,253 @@ function guildSkillsUpgradeHandler(services2) {
     }
     if (!input || typeof input !== "object" || Array.isArray(input)) return json5({ error: "invalid_request" }, 400);
     const body = input;
+    if (Object.keys(body).length !== 1 || typeof body.itemId !== "string" || !GUILD_SHOP_CATALOGUE.some((c) => c.id === body.itemId))
+      return json5({ error: "unknown_guild_reward" }, 400);
+    try {
+      const result = await services2.rpc("guild_shop_purchase_server_v4", {
+        p_account_id: accountId,
+        p_item_id: body.itemId
+      });
+      if (!result || result.status !== "purchased" && result.status !== "already_owned" || !Number.isSafeInteger(result.balance) || result.balance < 0)
+        return json5({ error: "invalid_purchase_result" }, 503);
+      return json5(result);
+    } catch {
+      return json5({ error: "guild_token_purchase_unavailable" }, 503);
+    }
+  };
+}
+function guildShopEventClaimHandler(services2) {
+  return async (request) => {
+    if (request.method !== "POST") return json5({ error: "method_not_allowed" }, 405);
+    const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
+    if (!token) return json5({ error: "auth_required" }, 401);
+    const accountId = await services2.authenticate(token);
+    if (!accountId) return json5({ error: "invalid_session" }, 401);
+    const raw2 = await request.text();
+    if (raw2.length > 512) return json5({ error: "request_too_large" }, 413);
+    let input;
+    try {
+      input = JSON.parse(raw2);
+    } catch {
+      return json5({ error: "invalid_json" }, 400);
+    }
+    if (!input || typeof input !== "object" || Array.isArray(input)) return json5({ error: "invalid_request" }, 400);
+    const body = input;
+    if (Object.keys(body).length !== 2 || typeof body.eventId !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(body.eventId) || ![25, 50, 75, 100].includes(body.milestonePercent))
+      return json5({ error: "invalid_event_reward" }, 400);
+    try {
+      const credited = await services2.rpc("guild_shop_claim_event_community_server_v1", {
+        p_account_id: accountId,
+        p_event_id: body.eventId,
+        p_milestone_percent: body.milestonePercent
+      });
+      if (!Number.isSafeInteger(credited) || credited < 0 || credited > 350)
+        return json5({ error: "invalid_claim_result" }, 503);
+      return json5({ credited });
+    } catch {
+      return json5({ error: "event_token_claim_unavailable" }, 503);
+    }
+  };
+}
+function guildConstructionDonationHandler(services2) {
+  return async (request) => {
+    if (request.method !== "POST") return json5({ error: "method_not_allowed" }, 405);
+    const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
+    if (!token) return json5({ error: "auth_required" }, 401);
+    const accountId = await services2.authenticate(token);
+    if (!accountId) return json5({ error: "invalid_session" }, 401);
+    const raw2 = await request.text();
+    if (raw2.length > 1024) return json5({ error: "request_too_large" }, 413);
+    let input;
+    try {
+      input = JSON.parse(raw2);
+    } catch {
+      return json5({ error: "invalid_json" }, 400);
+    }
+    if (!input || typeof input !== "object" || Array.isArray(input)) return json5({ error: "invalid_request" }, 400);
+    const body = input;
+    if (Object.keys(body).length !== 4 || typeof body.templateId !== "string" || typeof body.resourceId !== "string" || !Number.isSafeInteger(body.amount) || Number(body.amount) < 1 || Number(body.amount) > 1e6 || typeof body.requestKey !== "string" || !/^[A-Za-z0-9_-]{8,128}$/.test(body.requestKey))
+      return json5({ error: "invalid_donation" }, 400);
+    const template = GUILD_CONSTRUCTION_TEMPLATES.find((t) => t.id === body.templateId);
+    if (!template || !["gold", ...template.materials.map((m) => m.materialKey)].includes(body.resourceId))
+      return json5({ error: "invalid_construction_resource" }, 400);
+    try {
+      const result = await services2.rpc(
+        "guild_bank_allocate_server_v1",
+        {
+          p_account_id: accountId,
+          p_template_id: body.templateId,
+          p_resource_id: body.resourceId,
+          p_amount: body.amount,
+          p_request_key: body.requestKey
+        }
+      );
+      if (!result || typeof result.alreadyProcessed !== "boolean" || typeof result.completed !== "boolean")
+        return json5({ error: "invalid_donation_result" }, 503);
+      return json5(result);
+    } catch (reason) {
+      const code = reason instanceof Error ? reason.message : "";
+      if ([
+        "insufficient_gold",
+        "insufficient_construction_materials",
+        "construction_resource_target_exceeded",
+        "construction_already_completed",
+        "construction_donations_not_released",
+        "guild_level_locked",
+        "guild_membership_required",
+        "guild_construction_request_conflict",
+        "insufficient_guild_bank_balance"
+      ].includes(code)) return json5({ error: code }, code === "insufficient_gold" || code === "insufficient_construction_materials" || code === "insufficient_guild_bank_balance" ? 422 : 409);
+      return json5({ error: "guild_construction_donation_unavailable" }, 503);
+    }
+  };
+}
+function guildShopWeeklyClaimHandler(services2) {
+  return async (request) => {
+    if (request.method !== "POST") return json5({ error: "method_not_allowed" }, 405);
+    const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
+    if (!token) return json5({ error: "auth_required" }, 401);
+    const accountId = await services2.authenticate(token);
+    if (!accountId) return json5({ error: "invalid_session" }, 401);
+    const raw2 = await request.text();
+    if (raw2.length > 512) return json5({ error: "request_too_large" }, 413);
+    let input;
+    try {
+      input = JSON.parse(raw2);
+    } catch {
+      return json5({ error: "invalid_json" }, 400);
+    }
+    if (!input || typeof input !== "object" || Array.isArray(input)) return json5({ error: "invalid_request" }, 400);
+    const body = input;
+    if (Object.keys(body).length !== 1 || !["attendance", "project", "boss", "quest", "project_bonus"].includes(body.kind))
+      return json5({ error: "invalid_weekly_guild_reward" }, 400);
+    try {
+      const credited = await services2.rpc("guild_shop_claim_weekly_server_v1", {
+        p_account_id: accountId,
+        p_kind: body.kind
+      });
+      if (!Number.isSafeInteger(credited) || credited < 0 || credited > 60)
+        return json5({ error: "invalid_claim_result" }, 503);
+      return json5({ credited });
+    } catch {
+      return json5({ error: "weekly_guild_reward_not_earned_or_unavailable" }, 503);
+    }
+  };
+}
+function guildBankDepositHandler(services2) {
+  return async (request) => {
+    if (request.method !== "POST") return json5({ error: "method_not_allowed" }, 405);
+    const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
+    if (!token) return json5({ error: "auth_required" }, 401);
+    const accountId = await services2.authenticate(token);
+    if (!accountId) return json5({ error: "invalid_session" }, 401);
+    const raw2 = await request.text();
+    if (raw2.length > 1024) return json5({ error: "request_too_large" }, 413);
+    let input;
+    try {
+      input = JSON.parse(raw2);
+    } catch {
+      return json5({ error: "invalid_json" }, 400);
+    }
+    if (!input || typeof input !== "object" || Array.isArray(input)) return json5({ error: "invalid_request" }, 400);
+    const body = input;
+    if (Object.keys(body).length !== 3 || typeof body.resourceId !== "string" || !/^[A-Za-z0-9_]{1,100}$/.test(body.resourceId) || !Number.isSafeInteger(body.amount) || Number(body.amount) < 1 || Number(body.amount) > 1e6 || typeof body.requestKey !== "string" || !/^[A-Za-z0-9_-]{8,128}$/.test(body.requestKey))
+      return json5({ error: "invalid_guild_bank_deposit" }, 400);
+    try {
+      const result = await services2.rpc("guild_bank_deposit_server_v1", {
+        p_account_id: accountId,
+        p_resource_id: body.resourceId,
+        p_amount: body.amount,
+        p_request_key: body.requestKey
+      });
+      if (!result || typeof result.alreadyProcessed !== "boolean" || result.amount !== body.amount || result.resourceId !== body.resourceId)
+        return json5({ error: "invalid_bank_receipt" }, 503);
+      return json5(result);
+    } catch (reason) {
+      const code = reason instanceof Error ? reason.message : "";
+      if ([
+        "guild_membership_required",
+        "guild_bank_resource_unavailable",
+        "guild_bank_resource_exceeds_active_requirements",
+        "guild_bank_item_locked",
+        "insufficient_gold",
+        "insufficient_construction_materials",
+        "guild_bank_capacity_reached",
+        "guild_bank_request_conflict",
+        "character_required"
+      ].includes(code))
+        return json5({ error: code }, code.startsWith("insufficient_") ? 422 : 409);
+      return json5({ error: "guild_bank_deposit_unavailable" }, 503);
+    }
+  };
+}
+
+// online/guild-skills-read.ts
+var responseHeaders2 = { "Content-Type": "application/json", "Cache-Control": "no-store" };
+var json6 = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: responseHeaders2 });
+function validSnapshot(value) {
+  if (!value || typeof value !== "object") return false;
+  const s = value;
+  return typeof s.guildLevel === "number" && Number.isSafeInteger(s.totalSkillPoints) && Number.isSafeInteger(s.spentSkillPoints) && Number.isSafeInteger(s.skillPoints) && Array.isArray(s.nodes) && Array.isArray(s.bank);
+}
+function guildSkillsReadHandler(services2) {
+  return async (request) => {
+    if (request.method !== "GET") return json6({ error: "method_not_allowed" }, 405);
+    const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
+    if (!token) return json6({ error: "auth_required" }, 401);
+    const accountId = await services2.authenticate(token);
+    if (!accountId) return json6({ error: "invalid_session" }, 401);
+    try {
+      const snapshot2 = await services2.rpc("guild_skill_snapshot_server_v1", { p_account_id: accountId });
+      if (!validSnapshot(snapshot2)) return json6({ error: "invalid_guild_skill_snapshot" }, 503);
+      return json6(snapshot2);
+    } catch (reason) {
+      const code = reason instanceof Error ? reason.message : "";
+      if (code === "guild_membership_required") return json6({ error: code }, 403);
+      return json6({ error: "guild_skill_snapshot_unavailable" }, 503);
+    }
+  };
+}
+function guildSkillsUpgradeHandler(services2) {
+  return async (request) => {
+    if (request.method !== "POST") return json6({ error: "method_not_allowed" }, 405);
+    const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
+    if (!token) return json6({ error: "auth_required" }, 401);
+    const accountId = await services2.authenticate(token);
+    if (!accountId) return json6({ error: "invalid_session" }, 401);
+    const raw2 = await request.text();
+    if (raw2.length > 1024) return json6({ error: "request_too_large" }, 413);
+    let input;
+    try {
+      input = JSON.parse(raw2);
+    } catch {
+      return json6({ error: "invalid_json" }, 400);
+    }
+    if (!input || typeof input !== "object" || Array.isArray(input)) return json6({ error: "invalid_request" }, 400);
+    const body = input;
     if (Object.keys(body).length !== 2 || typeof body.skillId !== "string" || !/^[a-z][a-z0-9_]{1,63}$/.test(body.skillId) || typeof body.requestKey !== "string" || !/^[A-Za-z0-9_-]{8,128}$/.test(body.requestKey))
-      return json5({ error: "invalid_guild_skill_upgrade" }, 400);
+      return json6({ error: "invalid_guild_skill_upgrade" }, 400);
     try {
       const result = await services2.rpc(
         "guild_skill_upgrade_server_v1",
         { p_account_id: accountId, p_skill_id: body.skillId, p_request_key: body.requestKey }
       );
       if (!result || typeof result.alreadyProcessed !== "boolean" || result.skillId !== body.skillId || !Number.isSafeInteger(result.rank) || !Array.isArray(result.costs))
-        return json5({ error: "invalid_guild_skill_receipt" }, 503);
-      return json5(result);
+        return json6({ error: "invalid_guild_skill_receipt" }, 503);
+      return json6(result);
     } catch (reason) {
       const code = reason instanceof Error ? reason.message : "";
-      if (code === "guild_skill_not_released") return json5({ error: code }, 409);
+      if (code === "guild_skill_not_released") return json6({ error: code }, 409);
       if ([
         "guild_membership_required",
         "guild_skill_not_leader",
         "guild_skill_max_rank",
         "guild_skill_request_conflict",
         "character_required"
-      ].includes(code)) return json5({ error: code }, 409);
-      if (["insufficient_skill_points", "insufficient_guild_bank_materials"].includes(code)) return json5({ error: code }, 422);
-      if (code === "unknown_guild_skill") return json5({ error: code }, 404);
-      return json5({ error: "guild_skill_upgrade_unavailable" }, 503);
+      ].includes(code)) return json6({ error: code }, 409);
+      if (["insufficient_skill_points", "insufficient_guild_bank_materials"].includes(code)) return json6({ error: code }, 422);
+      if (code === "unknown_guild_skill") return json6({ error: code }, 404);
+      return json6({ error: "guild_skill_upgrade_unavailable" }, 503);
     }
   };
 }
@@ -74928,7 +75171,8 @@ var guildShopWeeklyClaim = guildShopWeeklyClaimHandler(guildShopServices);
 var guildSkillsServices = { authenticate: services.authenticate, rpc: services.rpc };
 var guildSkillsRead = guildSkillsReadHandler(guildSkillsServices);
 var guildSkillsUpgrade = guildSkillsUpgradeHandler(guildSkillsServices);
-Deno.serve(withReleaseGate(async (request) => {
+var supportStopAll = supportStopAllHandler(services, serviceKey, Deno.env.get("SUPPORT_ACTIVITY_RECOVERY_V1") === "true");
+var playerRoutes = withReleaseGate(async (request) => {
   const route = new URL(request.url);
   if (route.pathname.includes("/regional-combat")) return regionalCombat(request);
   if (route.searchParams.get("view") === "guild-shop") {
@@ -74944,4 +75188,5 @@ Deno.serve(withReleaseGate(async (request) => {
     return guildSkillsRead(request);
   }
   return gameplay(request);
-}, releasePolicyLoader(url, anonKey)));
+}, releasePolicyLoader(url, anonKey));
+Deno.serve((request) => new URL(request.url).searchParams.get("view") === "support-stop-all" ? supportStopAll(request) : playerRoutes(request));

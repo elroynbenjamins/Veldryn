@@ -36,7 +36,11 @@ assert.match(festival,/view\.chronicle\.status!=='ready'\|\|stale/,'first open c
 assert.match(festival,/!reduceMotion&&!systemReduceMotion/,'both motion preferences respected');
 assert.match(festival,/view\.accountId\+':'\+view\.year/,'first-open flag scoped to account and edition');
 assert.match(festival,/remembranceTickets\[k\]/,'voucher artwork used in native selectable counters');
-assert.match(festival,/keys:\['monstersDefeated','foodEaten','charactersCreated'\]/,'food belongs to Adventure');
+assert.match(festival,/label:'adventure'[^\n]*keys:\['monstersDefeated','foodEaten',/,'food belongs to Adventure');
+assert.match(festival,/label:'progression'[^\n]*'charactersOwned'/,'separate point-in-time progression group');
+assert.match(festival,/metric.coverage==='snapshot'\?'observed':'tracked'/,'observation dates are distinct from tracked history');
+assert.match(festival,/const favourite=durations\[0\]/,'most tracked activity derived from verified durations');
+assert.match(festival,/Number\(b.status==='available'\)-Number\(a.status==='available'\)/,'available collectibles shown first');
 console.log('PASS: Remembrance artwork slots, triple fireworks, motion and food metric fences');
 
 const origins=JSON.parse(fireworks.match(/REMEMBRANCE_FIREWORK_ORIGINS=(\[[\s\S]*?\]) as const/)[1]);
@@ -76,3 +80,58 @@ assert.match(festival,/if\(status!=='active'\)setCelebrate\(false\)/,'background
 assert.match(festival,/celebrate&&!reduceMotion&&!systemReduceMotion&&foreground&&tab==='year'/,'fireworks mount only in foreground year view');
 assert.ok(festival.indexOf("title={t('replayCelebration')}")<festival.indexOf("view.chronicle.status==='ready'&&!opened?<Panel"),'replay is accessible before long summary');
 console.log('PASS: compact voucher layout, responsive Chronicle, tab navigation and foreground animation lifecycle');
+
+
+const eas=JSON.parse(source('eas.json'));
+assert.equal(eas.build.production.env.EXPO_PUBLIC_REMEMBRANCE_2026,'true','reviewed production build embeds Remembrance capability');
+assert.equal(eas.build.staging.env.EXPO_PUBLIC_REMEMBRANCE_2026,'true','staging retains capability');
+assert.notEqual(eas.build.production.env.EXPO_PUBLIC_SUPABASE_URL,eas.build.staging.env.EXPO_PUBLIC_SUPABASE_URL,'production and staging remain isolated');
+assert.match(hook,/process\.env\.EXPO_PUBLIC_REMEMBRANCE_2026==='true'/,'only explicit build capability enables the private client reads');
+const sourceCatalog=source('src/content/remembrance-catalog.ts');
+const proof=source('../../docs/roadmap/remembrance/remembrance-2026-source-release-evidence.sql');
+const operator=source('../../docs/roadmap/remembrance/remembrance-2026-source-attest-approved-operator.sql');
+const expectedPairs=[];
+for(const [name,eventId] of [['veilbreak','EVT_ANNUAL_010_2026'],['frostfall','EVT_ANNUAL_012_2026']]){
+ const group=sourceCatalog.match(new RegExp('const '+name+':readonly Entry\\[\\]=\\[([\\s\\S]*?)\\n\\];'))?.[1];
+ assert.ok(group,'canonical catalogue source group '+name);
+ for(const row of group.matchAll(/\['(?:pet|companion|emote)','([^']+)'\]/g))expectedPairs.push(eventId+':'+row[1]);
+}
+assert.equal(expectedPairs.length,20,'20 canonical source collectibles');
+const actualPairs=[...proof.matchAll(/\('(EVT_ANNUAL_0(?:10|12)_2026)','([^']+)'\)/g)].map(row=>row[1]+':'+row[2]);
+assert.deepEqual(actualPairs.sort(),expectedPairs.sort(),'source evidence allowlist exactly matches the current mobile/server catalogue');
+assert.ok(operator.includes(proof.slice(proof.indexOf('with expected(')).trim()),'operator reuses the exact reviewed aggregate query');
+assert.match(operator,/set local veldryn\.remembrance_attestation_review='UNAPPROVED';/,'source attestations are inert by default');
+console.log('PASS: production/staging client capability, exact source reward proof allowlist and explicit approval gate');
+
+// The first authenticated read must not depend on a cached event snapshot:
+// an idle player can remain on the Events screen across Frostfall handover.
+assert.match(app,/useRemembrance\('remembrance',serverGameplayEnabled&&tab==='Events'\)/,'event discovery polls independently of cached gameplay runtime');
+assert.doesNotMatch(screen,/runtime\?\.enabled===true&&runtime\.eventId==='EVT_ANNUAL_001_2026'/,'private server projection is the runtime authority for display');
+assert.match(screen,/view\.accountId===props\.state\.account\.longTermAccountScopeId/,'display remains account-scoped');
+const validator=source('src/content/remembrance-client-view.ts');
+assert.match(hook,/parseRemembranceReadPayload\(mode,accountId,payload\)/,'private hook parses every response before storing it');
+assert.match(validator,/v\.phase!==remembrancePhase\(season,v\.serverNowMs\)/,'phase must match authoritative server time');
+assert.match(validator,/remembrance_invalid_balance/,'reject out-of-range voucher balances');
+assert.match(validator,/seen\.has\(offer\.rewardId\)/,'reject duplicate or unknown reward offers');
+console.log('PASS: stale-runtime-independent event discovery, verified phase and voucher projection');
+
+const story=source('src/components/RemembranceStory.tsx');
+const storyModel=source('src/content/remembrance-story.ts');
+assert.match(story,/presentation="fullscreen"/,'native safe-area fullscreen recap');
+assert.match(story,/useNativeDriver:true/,'native-driver chapter transitions');
+assert.match(story,/foreground&&!reduceMotion&&!systemReduced/,'recap motion respects device and game accessibility');
+assert.doesNotMatch(story,/setInterval|setTimeout/,'self-paced recap never auto-advances');
+assert.match(story,/ScrollView key=\{chapter.id\}/,'short screens and large fonts can scroll each chapter');
+assert.match(story,/storyBack/,'explicit previous chapter control');
+assert.match(story,/storyDetails/,'immediate exit to detailed statistics');
+assert.match(festival,/setStoryRequested\(true\)/,'first authenticated reveal launches recap');
+assert.match(festival,/storyOpen\?<RemembranceStory/,'recap replay from year and archive panel');
+assert.match(storyModel,/m\.trackedSinceMs===durations\[0\]\.trackedSinceMs/,'time rankings only compare matching coverage');
+assert.match(source('src/screens/SettingsScreen.tsx'),/RemembranceChroniclePanel view=\{remembranceArchive\} reduceMotion=\{state.settings.reduceMotion\}/,'archive can replay with user motion preference');
+console.log('PASS: native immersive recap, replay, accessible navigation, coverage-aware highlights');
+
+assert.match(story,/useMusicOverride\('remembrance'\)/,'single recap scene music override');
+assert.match(story,/accessibilityLabel=\{t\('storyMusic'\)\}/,'accessible local theme toggle');
+assert.match(story,/if\(latest.music===0\)return/,'never overrides master mute');
+assert.match(story,/stopMusicPreview\(\)/,'settings preview cannot mask recap music');
+console.log('PASS: recap-scoped music and user audio settings');

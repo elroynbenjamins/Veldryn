@@ -54,11 +54,11 @@ function EventHero({definition,endsAtMs,compact=false,section,now,claiming=false
 export function EventScreen(props:Props){
  const base=useGameTheme(),[now,setNow]=useState(Date.now());
  useEffect(()=>{const tick=()=>{if(AppState.currentState==='active')setNow(Date.now())};const id=setInterval(tick,30_000);const sub=AppState.addEventListener('change',tick);return()=>{clearInterval(id);sub.remove()};},[]);
- const event=eventLifecycle(props.state,now),runtime=props.state.account.liveEvent,view=props.remembranceView;
- // This branch requires a fresh authenticated view from the future transport.
+ const event=eventLifecycle(props.state,now),view=props.remembranceView;
+ // The authenticated private view already verifies the exact live runtime.
+ // A stale ordinary gameplay snapshot must not hide a newly opened festival.
  // Never infer live access from an annual calendar, local clock, or cached rewards.
  const remembrance=!!view&&!!props.state.account.longTermAccountScopeId&&view.accountId===props.state.account.longTermAccountScopeId&&view.year===2026&&
-  runtime?.enabled===true&&runtime.eventId==='EVT_ANNUAL_001_2026'&&runtime.startsAtMs===REMEMBRANCE_2026.startsAtMs&&runtime.endsAtMs===REMEMBRANCE_2026.endsAtMs&&runtime.graceEndsAtMs===REMEMBRANCE_2026.claimsEndAtMs&&
   (view.phase==='festival'||view.phase==='claiming')&&view.serverNowMs>=REMEMBRANCE_2026.startsAtMs&&view.serverNowMs<REMEMBRANCE_2026.claimsEndAtMs&&view.claimsEndAtMs===REMEMBRANCE_2026.claimsEndAtMs;
  const colors=useMemo(()=>eventTheme(base,remembrance?{accent:'#e4bd63',visualKey:'turning_of_the_age'}:event?.definition),[base,remembrance,event?.definition.accent,event?.definition.visualKey]);
  if(remembrance&&view)return <GameThemeScope colors={colors}><View style={{flex:1,minHeight:0,backgroundColor:colors.bg}}><RemembranceFestival key={view.accountId+':2026'} view={view} stale={props.remembranceViewStale} reduceMotion={props.state.settings.reduceMotion} onRefresh={props.onRefreshRemembrance} onRedeem={props.onCommand&&props.onRefreshRemembrance&&!props.exchangeGameplayBusy&&!props.remembranceViewStale?id=>props.onCommand!({type:'event_remembrance_redeem',args:{id}}):undefined}/></View></GameThemeScope>;

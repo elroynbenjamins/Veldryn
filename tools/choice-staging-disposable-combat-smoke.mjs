@@ -18,6 +18,9 @@ const origin=`https://${project}.supabase.co`;
 function secrets(...items){
  execFileSync('supabase',['secrets','set',...items,'--project-ref',project,'--yes'],{cwd:backend+'/supabase',env:process.env,stdio:'ignore'});
 }
+function deployChoice(){
+ execFileSync('supabase',['functions','deploy','choice-loadouts-staging','--project-ref',project,'--yes'],{cwd:backend+'/supabase',env:process.env,stdio:'ignore'});
+}
 function deployGameplay(){
  execFileSync('supabase',['functions','deploy','gameplay','--project-ref',project,'--yes'],{cwd:backend+'/supabase',env:process.env,stdio:'ignore'});
 }
@@ -28,7 +31,7 @@ async function request(path,method='GET',body,token=keys.service,key=keys.servic
 }
 function expect(result,label){assert.ok(result.ok,`${label}: HTTP ${result.status} ${JSON.stringify(result.data).slice(0,250)}`);return result.data;}
 function command(type,args,version,requestId=randomUUID()){return {requestId,expectedVersion:version,command:{type,...(args?{args}:{})}};}
-let token,accountId,characterId;
+let token,accountId,characterId,choiceDeploymentConfirmed=false,choiceDeploymentStarted=false,combatFlagsChanged=false;
 try{
  const created=await api('/auth/v1/admin/users',keys.service,{method:'POST',body:{email,password,email_confirm:true}});
  if(!created.ok)assert.equal(created.status,422,'Create confirmed QA user');
@@ -73,16 +76,19 @@ try{
   assert.equal(game.state.character.level,FIXTURE_LEVEL);assert.equal(game.state.character.xp,FIXTURE_TOTAL_XP);
   assert.ok(combinedClassXp(game.state.character)>=FIXTURE_TOTAL_XP,'Fixture must fund the stat tree');
  }
- // A previous run leaves this fixture mid-hunt: the smoke deliberately proves
- // that an in-combat character cannot edit its build, and never stops the
- // hunt afterwards. Combat is a choice activity guard, so every edit below
- // would answer choice_loadout_busy. Clear it on this disposable account.
+ // Clear previous fixture activity before setting up the initial build.
+ // This run verifies deferred edits only after starting a known ordinary hunt.
  if(game.state.activity){
   const idle=structuredClone(game.state);idle.activity=null;
   expect(await request(`/rest/v1/online_game_states?account_id=eq.${accountId}`,'PATCH',{state:idle,revision:game.version+1}),'Clear leftover activity');
   game=expect(await request('/functions/v1/gameplay','GET',undefined,token,keys.anon),'Reload idle fixture');
   assert.equal(game.state.activity,null,'Fixture must be idle before editing its build');
  }
+ // Use the choice bundle built from the same commit, rather than a stale
+ // previously deployed endpoint that cannot advertise the deferred capability.
+ choiceDeploymentStarted=true;
+ secrets('VELDRYN_STAGING_CHOICE_SAVE_ENABLED=false');
+ deployChoice();choiceDeploymentConfirmed=true;
  secrets(`VELDRYN_STAGING_CHOICE_ACCOUNT_IDS=${accountId}`,'VELDRYN_STAGING_CHOICE_SAVE_ENABLED=true');
  const choicePath='/functions/v1/choice-loadouts-staging';
  const read={characterId,policyVersion:'stat-constellation-v2-20261209'};
@@ -130,6 +136,14 @@ try{
   const saved=await choice(activate);assert.deepEqual(await choice(activate),saved);
   view=(await choice(read)).view;assert.equal(view.activeSlot,0);
  }
+ // Normalize just this disposable QA build to an uninvested baseline so
+ // the later talent edit has one known numerical delta. Never touch other accounts.
+ if(Object.keys(view.slots[0].skills.talentRanks).length||view.slots[0].skills.signaturePassiveIds.length){
+  const selected={...view.slots[0].skills,talentRanks:{},signaturePassiveIds:[]};
+  const reset={...read,requestId:randomUUID(),request:{action:'skills',slot:0,expectedRevision:view.revision,selected}};
+  const saved=await choice(reset);assert.deepEqual(await choice(reset),saved);
+  view=(await choice(read)).view;
+ }
  console.log('PASS saved tree and skills activated on isolated account');
  // COMPACT_SKILL_TREE_AUTHORITY is what makes saved skills actually execute in
  // the solo hunt rather than merely be stored, and it is the activation the
@@ -138,6 +152,7 @@ try{
  // positive timestamp, because that is the value it reads for the skill
  // cutover, so set it alongside without enabling regional stat authority.
  const activeFrom=Date.now()-1000;
+ combatFlagsChanged=true;
  secrets('SOLO_STAT_TREE_AUTHORITY=true',`SOLO_STAT_TREE_ACTIVE_FROM_MS=${activeFrom}`,
   'COMPACT_SKILL_TREE_AUTHORITY=true',`REGIONAL_STAT_TREE_ACTIVE_FROM_MS=${activeFrom}`);
  deployGameplay(); // Edge reads authority flags at module startup.
@@ -163,19 +178,42 @@ try{
  assert.ok(Array.isArray(compact.direct)&&compact.direct.length>0,'No saved skill compiled into an executable form');
  assert.deepEqual(compact.unresolved,[],'Compact engine could not express every saved ability');
  assert.ok(compact.selectedIds.length>=view.slots[0].skills.activeSkills.length,'Compiled profile dropped saved abilities');
- const busy=await choice({...read,requestId:randomUUID(),request:{action:'skills',slot:0,expectedRevision:view.revision,selected:view.slots[0].skills}},409);
+ const inHunt=(await choice(read)).view;
+ assert.equal(inHunt.busyReason,'combat');assert.equal(inHunt.deferredSkillEdit,true);
+ const initialSkills=inHunt.slots[0].skills;
+ const talent=inHunt.skillOptions.talents.find(t=>t.id==='v2:passive:wayfinder:eagle_eye'&&t.unlocked&&!t.prerequisite);
+ assert.ok(talent,'Fixture needs the unlocked authored Eagle Eye talent');
+ assert.deepEqual(initialSkills.talentRanks,{});
+ const talentRanks={[talent.id]:1};
+ const edit={...read,requestId:randomUUID(),request:{action:'skills',slot:0,expectedRevision:inHunt.revision,selected:{...initialSkills,talentRanks,signaturePassiveIds:[]}}};
+ const saved=await choice(edit);
+ assert.deepEqual(await choice(edit),saved,'Deferred skill save replay');
+ assert.equal(saved.receiptRevision,inHunt.revision+1);
+ assert.equal(saved.view.activeSlot,0);
+ assert.deepEqual(saved.view.slots[0].skills.talentRanks,talentRanks);
+ const stillHunting=expect(await request('/functions/v1/gameplay','GET',undefined,token,keys.anon),'Read frozen hunt after skill save');
+ assert.deepEqual(stillHunting.state.activity.soloHuntTreeV2?.compactSkills,compact,'Current hunt must not change its frozen skills');
+ const busy=await choice({...read,requestId:randomUUID(),request:{action:'activate',slot:0,expectedRevision:saved.view.revision}},409);
  assert.equal(busy.ok,false);
  await new Promise(resolve=>setTimeout(resolve,35000));
- const claim=command('claim',undefined,started.version);
+ const claim=command('claim',undefined,stillHunting.version);
  const first=expect(await request('/functions/v1/gameplay','POST',claim,token,keys.anon),'Claim saved-tree hunt');
  const replay=expect(await request('/functions/v1/gameplay','POST',claim,token,keys.anon),'Replay hunt claim');
  assert.deepEqual(replay,first,'Claim reward duplicated on retry');
  assert.ok(first.reward?.kills>0,'No combat outcome to verify');
- console.log('PASS hosted saved-tree projection, compiled skill execution, frozen hunt, busy edit, combat claim and exact reward replay');
+ const stopped=expect(await request('/functions/v1/gameplay','POST',command('stop',undefined,first.version),token,keys.anon),'Stop original hunt after claim');
+ const nextHunt=expect(await request('/functions/v1/gameplay','POST',command('start',{kind:'combat',id:'MOSS_RAT'},stopped.version),token,keys.anon),'Start next hunt with deferred build');
+ assert.equal(nextHunt.state.activity.soloHuntTreeV2?.buildRevision,saved.view.revision,'New hunt must freeze latest saved build');
+ const nextCompact=nextHunt.state.activity.soloHuntTreeV2?.compactSkills;
+ assert.ok(nextCompact,'Next hunt must compile saved skills');
+ assert.deepEqual(nextCompact.selectedIds,compact.selectedIds,'Only the talent was edited');
+ assert.ok(Math.abs((nextCompact.statBonus?.accuracy??0)-(compact.statBonus?.accuracy??0)-28/1400)<1e-8,'Eagle Eye rank 1 must alter actual frozen combat accuracy by two percentage points');
+ assert.ok(!nextHunt.state.activity.soloHuntTreeV2?.omittedEffects?.includes('passive:'+talent.id),'Eagle Eye must not be omitted');
+ console.log('PASS hosted deferred talent save, frozen original hunt, blocked switching, reward replay and new hunt revision');
 }finally{
  try{
-  secrets('SOLO_STAT_TREE_AUTHORITY=false','COMPACT_SKILL_TREE_AUTHORITY=false',`VELDRYN_STAGING_CHOICE_ACCOUNT_IDS=${priorQa}`,'VELDRYN_STAGING_CHOICE_SAVE_ENABLED=true');
-  deployGameplay();
+  if(combatFlagsChanged){secrets('SOLO_STAT_TREE_AUTHORITY=false','COMPACT_SKILL_TREE_AUTHORITY=false');deployGameplay();}
+  if(choiceDeploymentStarted)secrets(`VELDRYN_STAGING_CHOICE_ACCOUNT_IDS=${priorQa}`,'VELDRYN_STAGING_CHOICE_SAVE_ENABLED='+String(choiceDeploymentConfirmed));
  }catch{console.error('FAILED to restore Staging flags, allowlist or gameplay deployment');process.exitCode=1;}
  if(accountId)console.log('Retained dedicated Staging QA account',accountId,'for reproducible follow-up testing; password remains in the GitHub Environment secret.');
 }

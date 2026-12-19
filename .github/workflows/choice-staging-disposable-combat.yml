@@ -41,6 +41,14 @@ jobs:
           cache: pnpm
           cache-dependency-path: backend/pnpm-lock.yaml
       - run: pnpm --dir backend install --frozen-lockfile
+      - name: Build exact Staging choice bundle and verify gameplay compiler
+        run: |
+          set -euo pipefail
+          node tools/build-choice-staging-edge.mjs
+          test -s .choice-staging-edge/index.ts
+          cp .choice-staging-edge/index.ts backend/supabase/functions/choice-loadouts-staging/index.ts
+          grep -Fq '// src/server/combat/v2/skill-build-compiler.ts' backend/supabase/functions/gameplay/index.ts
+          sha256sum backend/supabase/functions/choice-loadouts-staging/index.ts backend/supabase/functions/gameplay/index.ts >> "$GITHUB_STEP_SUMMARY"
       - uses: supabase/setup-cli@v1
         with:
           version: 3.3.0

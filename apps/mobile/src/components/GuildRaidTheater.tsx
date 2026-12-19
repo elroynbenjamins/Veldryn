@@ -118,7 +118,6 @@ export function GuildRaidTheater({row,state,language,numberMode,stageArt,bossArt
    </View>
    <ImageBackground source={stageArt} fadeDuration={0} resizeMode="cover" style={[s.arena,{height:arenaHeight,borderColor:arenaTint}]} imageStyle={s.arenaArt}>
     <View style={s.shade}/>
-    <View pointerEvents="none" accessible={false} style={[s.bossAura,{borderColor:arenaTint,width:bossSize*.88,height:bossSize*.88,borderRadius:bossSize*.44}]}/>
     <Animated.Image source={bossArt} fadeDuration={0} resizeMode="contain" style={[s.bossArt,{width:bossSize,height:bossSize},{transform:[{translateX:recoil.interpolate({inputRange:[0,1],outputRange:[0,4]})},{scale:recoil.interpolate({inputRange:[0,1],outputRange:[1,.98]})}]}]} accessible={false}/>
     {animating?<RaidStrikeEffects encounterId={row.id} pulse={pulse} companionTurn={companionTurn} motion={fx?.damageMotion??'lunge'} accent={fx?.damageAccent??'gold'}/>:null}
     {bossCasting?<View style={[s.cast,{borderColor:C.bad}]} accessibilityLiveRegion="polite"><Text style={s.castText} numberOfLines={1}>{st('{boss} uses {ability}',{boss:present.bossName,ability})}</Text></View>:null}
@@ -155,7 +154,7 @@ const s=StyleSheet.create({
  arena:{borderWidth:1,alignItems:'center',justifyContent:'center',borderRadius:16,overflow:'hidden'},
  arenaArt:{opacity:.75},
  shade:{...StyleSheet.absoluteFill,backgroundColor:'rgba(5,8,13,.38)'},
- bossAura:{position:'absolute',borderWidth:2,opacity:.38,backgroundColor:'rgba(10,17,30,.25)'},bossArt:{width:260,height:260},
+ bossArt:{width:260,height:260},
  effects:{...StyleSheet.absoluteFill,alignItems:'center',justifyContent:'center'},
  cast:{position:'absolute',left:14,right:14,bottom:10,borderWidth:1,borderRadius:10,paddingHorizontal:10,paddingVertical:7,backgroundColor:'rgba(27,20,18,.92)'},
  castText:{color:'#F6D6CF',fontSize:12,fontWeight:'800'},

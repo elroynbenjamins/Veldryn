@@ -1,4 +1,5 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {AppState,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {useSocialText} from '../i18n/social';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
@@ -76,6 +77,16 @@ export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,pre
  };
 
  const focus=focusState?.focus??null,canManage=!!focusState?.canManage;
+ // Collapsing is remembered per pinned focus: a newly pinned focus opens again so members notice it.
+ const collapseKey=focus?'guild-focus-collapsed:'+scope+':'+focus.kind+':'+focus.targetId+':'+focus.setAt:null;
+ useEffect(()=>{
+  if(!collapseKey||preview)return;
+  let alive=true;
+  void AsyncStorage.getItem(collapseKey).then(value=>{if(alive)setExpanded(value!==null?value!=='1':height>=720);}).catch(()=>{});
+  return()=>{alive=false;};
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[collapseKey]);
+ const toggleExpanded=()=>{const next=!expanded;setExpanded(next);if(collapseKey&&!preview)void AsyncStorage.setItem(collapseKey,next?'0':'1').catch(()=>{});};
  const progress=focus?guildFocusProgress(focus,shop,skills):null;
  const targets=pickerOpen?guildFocusTargets(shop,skills):[];
  const open=progress?.rows.filter(row=>row.have<row.need)??[];
@@ -117,7 +128,7 @@ export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,pre
 
  return <View style={s.root}>
   {focus?<View style={s.card}>
-   <Pressable accessibilityRole="button" accessibilityState={{expanded}} accessibilityLabel={progress?`${st('Guild focus')}: ${title(progress)}, ${progress.finished?st('Done'):progress.percent+'%'}`:st('Guild focus')} onPress={()=>setExpanded(value=>!value)} style={({pressed})=>[s.head,pressed&&s.pressed]}>
+   <Pressable accessibilityRole="button" accessibilityState={{expanded}} accessibilityLabel={progress?`${st('Guild focus')}: ${title(progress)}, ${progress.finished?st('Done'):progress.percent+'%'}`:st('Guild focus')} onPress={toggleExpanded} style={({pressed})=>[s.head,pressed&&s.pressed]}>
     <View style={s.flex}>
      <Text style={s.eyebrow}>{st('PINNED GUILD FOCUS')} · {kindLabel(focus.kind)}</Text>
      <Text style={s.title} numberOfLines={1}>{progress?title(progress):st('Loading…')}</Text>

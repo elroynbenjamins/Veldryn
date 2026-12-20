@@ -123,7 +123,7 @@ export function GuildWeekTodos({week,onPve,onMuster}:{week:GuildWeekSnapshot;onP
  const muster=week.muster;
  if(muster)rows.push(muster.rallyMarkEarned
   ?<GuildTodoRow key="muster" done title={st('Rally Mark earned today')} detail={st('{points} Muster points today',{points:muster.dailyPoints})} onPress={onMuster}/>
-  :<GuildTodoRow key="muster" title={st('Earn a Rally Mark today')} detail={st('{points} of {threshold} Muster points · combat and skilling count',{points:muster.dailyPoints,threshold:muster.rallyMarkThreshold})} onPress={onMuster}/>);
+  :<GuildTodoRow key="muster" title={st('Earn a Rally Mark today')} detail={st('{points} of {threshold} Muster points · combat, gathering and crafting all count',{points:muster.dailyPoints,threshold:muster.rallyMarkThreshold})} onPress={onMuster}/>);
  return rows.length?<>{rows}</>:null;
 }
 

@@ -1,4 +1,4 @@
-import {useState,type ReactNode} from 'react';
+import {memo,useState,type ReactNode} from 'react';
 import {Image,StyleSheet,Text,View,type StyleProp,type ViewStyle} from 'react-native';
 import {GUILD_BANNERS,GUILD_FRAMES,normalizeGuildBannerId,normalizeGuildFrameId,type GuildBannerId,type GuildFrameId} from '../core/guild-customization';
 import {guildFrameSegments} from '../core/guild-frame-layout';
@@ -10,14 +10,14 @@ import {guildBackgroundSources} from '../theme/card-background-assets';
 import {CardBackground} from './CardBackground';
 
 /** Full banner: no square crop, frame overlay, or synthetic outline. */
-export function GuildBannerArtwork({height=120,bannerId}:{height?:number;bannerId?:GuildBannerId|string}){
+export const GuildBannerArtwork=memo(function GuildBannerArtwork({height=120,bannerId}:{height?:number;bannerId?:GuildBannerId|string}){
  const language=useGameLanguage();
  const banner=GUILD_BANNERS.find(entry=>entry.id===normalizeGuildBannerId(bannerId))!;
  const source=guildBannerSourceByKey.get(banner.assetKey);
  return <View accessibilityLabel={visualText(language,'{banner} guild banner',{banner:banner.name})} style={{width:height*.75,height,flexShrink:0,alignItems:'center',justifyContent:'center'}}>
   {source?<Image accessible={false} source={source} resizeMode="contain" style={s.fullImage}/>:<Text style={{fontSize:height*.4,color:banner.secondary}}>{banner.emblem}</Text>}
  </View>;
-}
+});
 
 /** Decorative artwork IS the profile perimeter, not a badge inside a border. */
 export function GuildProfileFrame({frameId,backgroundId,children,contentStyle}:{frameId?:GuildFrameId|string;backgroundId?:string;children:ReactNode;contentStyle?:StyleProp<ViewStyle>}){
@@ -39,11 +39,11 @@ export function GuildProfileFrame({frameId,backgroundId,children,contentStyle}:{
 }
 
 /** Square frame preview, with no extra box or rounded clipping. */
-export function GuildFrameSwatch({frameId,size=64}:{frameId?:GuildFrameId|string;size?:number}){
+export const GuildFrameSwatch=memo(function GuildFrameSwatch({frameId,size=64}:{frameId?:GuildFrameId|string;size?:number}){
  const frame=GUILD_FRAMES.find(entry=>entry.id===normalizeGuildFrameId(frameId))!;
  const source=guildBorderSourceByKey.get(frame.assetKey);
  return <View style={{width:size,height:size}}>{source?<Image accessible={false} source={source} resizeMode="contain" style={s.fullImage}/>:null}</View>;
-}
+});
 const s=StyleSheet.create({
  fullImage:{...StyleSheet.absoluteFill,width:'100%',height:'100%'},
  profile:{position:'relative',minWidth:0},

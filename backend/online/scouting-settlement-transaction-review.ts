@@ -48,7 +48,11 @@ export function projectScoutingTransactionReview(s:ScoutingTransactionState,acco
  const assignments:ScoutingAssignmentProjection[]=[
   ...l.training.map(r=>({assignmentId:r.requestId,characterId:r.characterId,kind:r.kind,routeId:r.routeId,status:status(r),endsAt:new Date(r.endsAt).toISOString(),companionIds:[...r.companionIds],explorationXp:r.xp})),
   ...allCamps(l).map(r=>{
-   const ownClaim=r.status==='claimed'&&r.characterId===characterId;
+   // A settled receipt belongs to the character that COLLECTED it, which may
+   // differ from the character that dispatched it. Fall back to the dispatcher
+   // for receipts settled before cross-character collection existed.
+   const collector=s.claimRequests.find(x=>x.assignmentId===r.assignmentId)?.characterId??r.characterId;
+   const ownClaim=r.status==='claimed'&&collector===characterId;
    const awarded=ownClaim?s.claims[r.assignmentId]?.reward?.companionMasteryXpAwarded:undefined;
    const rare=ownClaim&&'privateRareDiscovery' in r&&r.privateRareDiscovery&&s.claims[r.assignmentId]?.reward?.rareDiscovery?structuredClone(r.privateRareDiscovery):undefined;
    return {assignmentId:r.assignmentId,characterId:r.characterId,kind:'camp' as const,missionId:r.missionId,...('rotatingOfferId' in r&&r.rotatingOfferId?{offerId:r.rotatingOfferId,missionName:r.frozen.missionTerms?.name,routeId:r.quote.routeId}:{}),status:status(r),endsAt:new Date(r.endsAt).toISOString(),companionIds:[...r.companionIds],explorationXp:r.explorationXp,...('bonusExplorationXp' in r?{bonusExplorationXp:r.bonusExplorationXp}: {}),...(typeof awarded==='number'&&Number.isSafeInteger(awarded)&&awarded>=0?{companionMasteryXpAwarded:awarded}:{}),...(rare?{rareDiscovery:rare}:{})};
@@ -146,7 +150,10 @@ export class ScoutingSettlementTransactionReview{
    own(s,accountId,characterId,now);
    if(cancelled(s,'claim',requestId))throw Error('scouting_request_cancelled');
    const assignment=s.ledger.training.find(r=>r.requestId===assignmentId)??allCamps(s.ledger).find(r=>r.requestId===assignmentId);
-   if(!assignment||assignment.accountId!==accountId||assignment.characterId!==characterId)throw Error('owner_mismatch');
+   // Camp and special reports are collectable by any character on the account.
+   // Training receipts stay character-bound inside claimScoutingReview.
+   const campAssignment=allCamps(s.ledger).some(r=>r.requestId===assignmentId);
+   if(!assignment||assignment.accountId!==accountId||(!campAssignment&&assignment.characterId!==characterId))throw Error('owner_mismatch');
    const prior=s.claimRequests.find(r=>r.requestId===requestId);
    if(prior&&(prior.characterId!==characterId||prior.assignmentId!==assignmentId))throw Error('claim_request_conflict');
    const binding={requestId,characterId,assignmentId};
@@ -163,7 +170,7 @@ export class ScoutingSettlementTransactionReview{
    let surveyOutcomes=s.surveyOutcomes;let discovery:EliteDiscoveryEvidence|null=null;
    if('kind' in assignment&&assignment.kind==='survey'){
     const terms=Object.hasOwn(s.surveys,assignmentId)?s.surveys[assignmentId]:undefined;
-    if(!terms||terms.accountId!==accountId||terms.characterId!==characterId||terms.completionId!==assignmentId||terms.endsAtMs!==assignment.endsAt)throw Error('survey_terms_missing');
+    if(!terms||terms.accountId!==accountId||terms.characterId!==assignment.characterId||terms.completionId!==assignmentId||terms.endsAtMs!==assignment.endsAt)throw Error('survey_terms_missing');
     const {secret,...frozen}=terms;
     discovery=decideEliteDiscoveryReview({...frozen,settled:true},secret,now);
     surveyOutcomes={...surveyOutcomes,[assignmentId]:discovery};

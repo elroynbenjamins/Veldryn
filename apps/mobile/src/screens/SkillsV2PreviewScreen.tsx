@@ -428,7 +428,7 @@ export function SkillsV2PreviewScreen({
   {requiresServer&&(!repoView||!repoSkills||!confirmedDraft||repoBusy||repoError||repoView.busy)
     ?<View accessibilityLiveRegion="polite" style={s.message}>
       <Text style={[s.messageText,{color:repoError?C.warning:C.text}]}>{repoBusy?'Waiting for server confirmation…':repoError?'Could not confirm changes: '+repoError:!loadoutRepository?'Your saved build is unavailable. Reopen this screen after connecting.':!repoView?'Your saved build is not loaded.':!repoSkills?'No saved build in this slot. Set it up in Loadout Manager.':!confirmedDraft?'This saved build is incompatible with the current skill catalogue. Refresh or update the game.':deferredSkillEdit?'Changes are saved for your next hunt. Your current hunt keeps its existing skills and talents.':'Finish or stop your current encounter, then refresh to edit skills and talents.'}</Text>
-      {loadoutRepository&&!repoBusy?<GameButton compact title="Refresh saved build" tone="secondary" onPress={()=>void repoRefresh()}/>:null}
+      {loadoutRepository?<GameButton compact title="Refresh saved build" tone="secondary" loading={repoBusy} onPress={()=>void repoRefresh()}/>:null}
      </View>:null}
   {!!notice?<View accessibilityLiveRegion="polite" style={s.message}><Text style={s.messageText}>{notice}</Text></View>:null}
   {currentHunt?<View style={s.message} accessibilityLiveRegion="polite">

@@ -95,8 +95,11 @@ export class OnlineEventExpeditionRuntime{
   // Freeze and validate the current server-derived character, never the preview revision.
   if(request.loadoutRevision>record.revision){const replay=await this.receipt(accountId,'event_start_v1',accountId,request.requestId,hash);if(replay)return replay.response;throw new GameplayError('stale_game_version',409);}
   const gateLevel=isFrostfallEventExpedition(definition.id)?requiredLevel:rebaseLevel(definition.minLevel);
-  const freeze=(source:AuthoritativeLoadoutRecord,syncLevel=definition.minLevel)=>resolveAndFreezeLoadout({accountId:source.accountId,characterId:source.characterId,loadoutId:source.loadoutId,expectedRevision:source.revision,minLevel:gateLevel,syncLevel,repository:{getOwnedLoadout:()=>source}});
-  const controllerForRole=freeze(record,isFrostfallEventExpedition(definition.id)?requiredLevel:definition.minLevel);
+  // Event difficulty controls enemy scaling through EventRun.syncLevel. It must not
+  // cap a player's visible or effective level. Preserve each character's own
+  // level in the frozen loadout while keeping the event tier gate above.
+  const freeze=(source:AuthoritativeLoadoutRecord,syncLevel=source.characterLevel)=>resolveAndFreezeLoadout({accountId:source.accountId,characterId:source.characterId,loadoutId:source.loadoutId,expectedRevision:source.revision,minLevel:gateLevel,syncLevel,hostLevelSync:true,repository:{getOwnedLoadout:()=>source}});
+  const controllerForRole=freeze(record);
   // Legacy Echo publications are not tied to their donor's current saved
   // tree revision. Fill their seats with server-owned NPCs after cutover.
   const treeActive=encounterTreeAuthorityActiveV2(this.services,game.serverNow);
@@ -115,11 +118,11 @@ export class OnlineEventExpeditionRuntime{
   const sourceFor=(ally:QModeAlly)=>raw.find(item=>item.profileId===ally.echo?.profileId);
   const selectedSources=allies.flatMap(ally=>{if(ally.kind==='npc')return [];const source=sourceFor(ally);if(!source)throw new GameplayError('echo_no_longer_eligible',409);return [source];});
   const scaling=definition.levelScaling,averageLobbyLevel=frostfall?requiredLevel:scaling?Math.max(scaling.minLevel,Math.min(scaling.maxLevel,Math.round([record.combatScalingLevel??record.characterLevel,...selectedSources.map(echo=>echo.record.combatScalingLevel??echo.record.characterLevel)].reduce((sum,level)=>sum+level,0)/(1+selectedSources.length)))):definition.minLevel;
-  const controller=freeze(record,averageLobbyLevel);
+  const controller=freeze(record);
   const members=[{memberKind:'human',snapshot:controller,sourceHash:onlineCoopLoadoutHash(record),profileId:null},...allies.map(ally=>{
    if(ally.kind==='npc')return {memberKind:'npc',snapshot:ally.snapshot,sourceHash:ally.snapshot.snapshotHash,profileId:null};
    const source=sourceFor(ally);if(!source||!ally.echo)throw new GameplayError('echo_no_longer_eligible',409);
-   return {memberKind:'echo',snapshot:freeze(source.record,averageLobbyLevel),sourceHash:onlineCoopLoadoutHash(source.record),profileId:ally.echo.profileId};
+   return {memberKind:'echo',snapshot:freeze(source.record),sourceHash:onlineCoopLoadoutHash(source.record),profileId:ally.echo.profileId};
   })];
   const snapshots=members.map(member=>member.snapshot),runId=this.services.randomId(),repository=new MemoryEventRunRepository(),domain=new EventExpeditionService(repository,seed);
   const run=domain.start({requestId:request.requestId,runId,accountId,eventId:definition.id,tier:selectedTier,practiceOnly,prelaunchPractice,activeLiveEventId:liveEventId,members:snapshots.map(snapshot=>({accountId:snapshot.accountId,characterId:snapshot.characterId,role:snapshot.readiness.role})),players:snapshots.map(player),nowMs:game.serverNow});

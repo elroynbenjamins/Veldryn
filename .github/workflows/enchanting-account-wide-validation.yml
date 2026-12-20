@@ -17,9 +17,12 @@ on:
       - 'apps/mobile/tests/account-enchanting-progress.ts'
       - 'backend/supabase/migrations/*enchanting_account_wide*'
       - 'backend/supabase/tests/enchanting_account_wide_foundation_v1.sql'
+      - 'backend/supabase/ops/enchanting-account-wide-*.sql'
       - 'tools/test-enchanting-account-wide-db.mjs'
       - '.github/workflows/enchanting-account-wide-validation.yml'
   workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   validate:
     runs-on: ubuntu-latest

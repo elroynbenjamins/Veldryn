@@ -4,11 +4,6 @@ begin;
 create or replace function private.wave2_profile_owned_id_v1(p_account jsonb,p_kind text,p_id text)
 returns text language sql immutable security invoker set search_path='' as $fn$
  with authored(kind,id,owned_field,owned_id) as (values
- ('background','cosmetic:gloamward:scene','unlockedProfileBorderIds','cosmetic:gloamward:arcane-frame'),
- ('border','cosmetic:gloamward:arcane-frame','unlockedProfileBorderIds','cosmetic:gloamward:arcane-frame'),
- ('effect','effect_gloamward_wisps','unlockedProfileEffectIds','effect_gloamward_wisps'),
- ('icon','cosmetic:gloamward:portrait-seer','unlockedProfileIconIds','cosmetic:gloamward:portrait-seer'),
- ('icon','cosmetic:gloamward:portrait-magus','unlockedProfileIconIds','cosmetic:gloamward:portrait-magus'),
  ('background','cosmetic:frostbound:scene','unlockedProfileBorderIds','cosmetic:frostbound:chime-frame'),
  ('border','cosmetic:frostbound:chime-frame','unlockedProfileBorderIds','cosmetic:frostbound:chime-frame'),
  ('effect','effect_frostbound_winter_veil','unlockedProfileEffectIds','effect_frostbound_winter_veil'),
@@ -62,6 +57,11 @@ returns text language sql immutable security invoker set search_path='' as $fn$
  )
  select case
   when p_id is null or p_kind is null or p_kind not in ('background','border','effect','icon') then null
+  -- Deleted sets (Gloamward, Draconic Dominion, Paradox Eternal) are never
+  -- projected, owned or not. Without this they would fall through the next
+  -- rule as ordinary ids and reach clients that no longer have their artwork.
+  when p_id like 'cosmetic:gloamward:%' or p_id='effect_gloamward_wisps'
+   or p_id like 'premium:draconic-dominion:%' or p_id like 'premium:paradox-eternal:%' then null
   when not exists(select 1 from authored where id=p_id) then p_id
   when exists(select 1 from authored where id=p_id and kind=p_kind and jsonb_typeof(p_account->owned_field)='array' and (p_account->owned_field) @> jsonb_build_array(owned_id)) then p_id
   else null end
@@ -73,9 +73,6 @@ revoke all on function private.wave2_profile_owned_id_v1(jsonb,text,text) from p
 create or replace function private.profile_owned_animation_marker_v1(p_account jsonb,p_hero jsonb)
 returns boolean language sql immutable security invoker set search_path='' as $fn$
  with authored(kind,id,owned_field,owned_id) as (values
- ('background','cosmetic:gloamward:scene','unlockedProfileBorderIds','cosmetic:gloamward:arcane-frame'),
- ('border','cosmetic:gloamward:arcane-frame','unlockedProfileBorderIds','cosmetic:gloamward:arcane-frame'),
- ('effect','effect_gloamward_wisps','unlockedProfileEffectIds','effect_gloamward_wisps'),
  ('background','cosmetic:frostbound:scene','unlockedProfileBorderIds','cosmetic:frostbound:chime-frame'),
  ('border','cosmetic:frostbound:chime-frame','unlockedProfileBorderIds','cosmetic:frostbound:chime-frame'),
  ('effect','effect_frostbound_winter_veil','unlockedProfileEffectIds','effect_frostbound_winter_veil'),
@@ -121,16 +118,23 @@ revoke all on function private.profile_owned_animation_marker_v1(jsonb,jsonb) fr
 do $patch$
 declare def text; anchor text; sig regprocedure;
 begin
+ -- Both patches skip a function that already carries the marker, so this file
+ -- can be applied again (for example after the identical draft was rehearsed
+ -- by hand) and only real drift in an unpatched function aborts it.
  sig:='public.profile_public_v43(uuid)'::regprocedure;
  def:=pg_get_functiondef(sig);
  anchor:=$a$coalesce(v_game#>'{account,entitlements,profile_cosmetics_tester_v1}','false'::jsonb)='true'::jsonb$a$;
- if length(def)-length(replace(def,anchor,''))<>length(anchor) then raise exception 'cosmetics_marker_drift';end if;
- execute replace(def,anchor,'private.profile_owned_animation_marker_v1(v_game->''account'',v_character)');
+ if strpos(def,'private.profile_owned_animation_marker_v1')=0 then
+  if length(def)-length(replace(def,anchor,''))<>length(anchor) then raise exception 'cosmetics_marker_drift';end if;
+  execute replace(def,anchor,'private.profile_owned_animation_marker_v1(v_game->''account'',v_character)');
+ end if;
  sig:='public.profile_character_public_v1(uuid,uuid)'::regprocedure;
  def:=pg_get_functiondef(sig);
  anchor:=$a$'characterChoices',v_choices,$a$;
- if strpos(def,'private.profile_owned_animation_marker_v1')>0 or length(def)-length(replace(def,anchor,''))<>length(anchor) then raise exception 'cosmetics_character_marker_drift';end if;
- execute replace(def,anchor,anchor||'''cosmeticsPreview'',private.profile_owned_animation_marker_v1(v_game->''account'',v_hero),');
+ if strpos(def,'private.profile_owned_animation_marker_v1')=0 then
+  if length(def)-length(replace(def,anchor,''))<>length(anchor) then raise exception 'cosmetics_character_marker_drift';end if;
+  execute replace(def,anchor,anchor||'''cosmeticsPreview'',private.profile_owned_animation_marker_v1(v_game->''account'',v_hero),');
+ end if;
 end $patch$;
 
 -- Service-only permanent grant. Standard sets use existing account-owned pieces;
@@ -201,11 +205,6 @@ do $check$
 declare row record; owned jsonb;
 begin
  for row in select * from (values
- ('background','cosmetic:gloamward:scene','unlockedProfileBorderIds','cosmetic:gloamward:arcane-frame'),
- ('border','cosmetic:gloamward:arcane-frame','unlockedProfileBorderIds','cosmetic:gloamward:arcane-frame'),
- ('effect','effect_gloamward_wisps','unlockedProfileEffectIds','effect_gloamward_wisps'),
- ('icon','cosmetic:gloamward:portrait-seer','unlockedProfileIconIds','cosmetic:gloamward:portrait-seer'),
- ('icon','cosmetic:gloamward:portrait-magus','unlockedProfileIconIds','cosmetic:gloamward:portrait-magus'),
  ('background','cosmetic:frostbound:scene','unlockedProfileBorderIds','cosmetic:frostbound:chime-frame'),
  ('border','cosmetic:frostbound:chime-frame','unlockedProfileBorderIds','cosmetic:frostbound:chime-frame'),
  ('effect','effect_frostbound_winter_veil','unlockedProfileEffectIds','effect_frostbound_winter_veil'),
@@ -263,6 +262,10 @@ begin
   if private.wave2_profile_owned_id_v1(owned||jsonb_build_object(row.owned_field,row.owned_id),row.kind,row.id) is not null then raise exception 'malformed_ownership: %',row.id;end if;
   if private.wave2_profile_owned_id_v1(owned,case when row.kind='effect' then 'icon' else 'effect' end,row.id) is not null then raise exception 'wrong_slot: %',row.id;end if;
  end loop;
+ if private.wave2_profile_owned_id_v1('{"unlockedProfileBorderIds":["cosmetic:gloamward:arcane-frame"]}','border','cosmetic:gloamward:arcane-frame') is not null
+  or private.wave2_profile_owned_id_v1('{"unlockedProfileEffectIds":["effect_gloamward_wisps"]}','effect','effect_gloamward_wisps') is not null
+  or private.wave2_profile_owned_id_v1('{}','background','premium:paradox-eternal:beyond-the-veil') is not null
+  or private.wave2_profile_owned_id_v1('{}','border','frame_gloamward') is distinct from 'frame_gloamward' then raise exception 'deleted_set_projection';end if;
  if not private.profile_owned_animation_marker_v1('{"unlockedProfileBorderIds":["cosmetic:nightreaver:frame"]}','{"profileBackgroundId":"cosmetic:nightreaver:scene"}') then raise exception 'owned_scene_marker_missing';end if;
  if private.profile_owned_animation_marker_v1('{}','{"profileBackgroundId":"cosmetic:nightreaver:scene"}') then raise exception 'unowned_marker_leak';end if;
  if has_function_privilege('authenticated','public.grant_profile_collection_server_v1(uuid,text,text)','EXECUTE') or has_function_privilege('anon','public.grant_profile_collection_server_v1(uuid,text,text)','EXECUTE') or not has_function_privilege('service_role','public.grant_profile_collection_server_v1(uuid,text,text)','EXECUTE') then raise exception 'cosmetic_grant_acl';end if;

@@ -27,9 +27,9 @@ const expected={
     "badge"
   ],
   "apps/mobile/assets/ascendant/sakura/petal.webp": [
-    64,
-    1412,
-    "8d1df2ec7e4ed843859973b8b685f162d189a179d7cf8ab21dff4721cea25a17",
+    128,
+    9110,
+    "1d6645fddb8ea2f70583bfd92def47bb05029d8cece74a768397b0748ab218d0",
     "fx"
   ],
   "apps/mobile/assets/ascendant/sakura/crest_glow.webp": [
@@ -45,9 +45,9 @@ const expected={
     "fx"
   ],
   "apps/mobile/assets/ascendant/stormforged/lightning_arc.webp": [
-    64,
-    2552,
-    "9cf39eeaefa5fe4c5886167d497b830620907020df6f825c9e83e71783fdc140",
+    128,
+    8690,
+    "9408df3c6a024cd6c90d50051da73d348c3183b737a3400e72dcae01b6f228f3",
     "fx"
   ],
   "apps/mobile/assets/ascendant/stormforged/crest_glow.webp": [
@@ -60,6 +60,30 @@ const expected={
     64,
     808,
     "b61dc10ba97bdd68d21ffc7c138d90ffca475d5f376bc56188f5f19c16750541",
+    "fx"
+  ],
+  "apps/mobile/assets/ascendant/sakura/petal_curl.webp": [
+    128,
+    5686,
+    "941b25ed9e35e80d69b01fe03185de7ccb509d03d2013db51563874fa5c1275b",
+    "fx"
+  ],
+  "apps/mobile/assets/ascendant/sakura/blossom.webp": [
+    128,
+    11848,
+    "1c5d0631c3db9728f5e5e472c1bf8c32d15e1d046688d8d4048cb31142736774",
+    "fx"
+  ],
+  "apps/mobile/assets/ascendant/stormforged/bolt.webp": [
+    128,
+    10558,
+    "515f47fb5b1c21b6e6c8931dadededc2f687f0e3198b288c9f28e6695e08a45a",
+    "fx"
+  ],
+  "apps/mobile/assets/ascendant/stormforged/spark.webp": [
+    128,
+    8000,
+    "3d7298a9745fa037089db242754ae2ff4478ce5b74207ffaa1a67eef83eca1ed",
     "fx"
   ]
 };
@@ -79,7 +103,7 @@ for(const [file,[w,size,hash,kind]] of Object.entries(expected)){
  }
  const [x0,y0,x1,y1]=m.alpha_bounds;assert(x0>=2&&y0>=2&&x1<=w-2&&y1<=w-2&&x1>x0&&y1>y0);
 }
-assert.equal(total,80212);
+assert.equal(total,130140);
 const src=path.join(repo,'apps/mobile/src'),name='next-premium-decoration-review-assets';
 const registry=fs.readFileSync(path.join(src,'theme',name+'.ts'),'utf8');
 for(const file of Object.keys(expected))assert(registry.includes(file.replace('apps/mobile/','../../')));
@@ -88,4 +112,4 @@ for(const file of walk(src)){
  if(!/\.[jt]sx?$/.test(file)||file.endsWith(name+'.ts')||file===path.join(src,'components/profile/NextPremiumShowcaseReview.tsx'))continue;
  assert(!fs.readFileSync(file,'utf8').includes(name),'review registry must remain disconnected: '+file);
 }
-console.log('Verified ten pinned static badge and FX textures; '+total+' bytes.');
+console.log('Verified fourteen pinned static badge and FX textures; '+total+' bytes.');

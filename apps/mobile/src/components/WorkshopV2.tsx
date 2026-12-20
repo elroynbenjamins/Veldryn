@@ -45,8 +45,10 @@ export type WorkshopForgeActionsV2={
  onCraft:(recipeId:string,quantity:number)=>Promise<unknown>;
  onClaimCraft:(jobId:string)=>void;
  onClaimAllCrafts:()=>void;
- /** Opens the Forge queue, where finished crafts are claimed. */
+ /** Opens the Forge queue, where jobs are reordered, cancelled and claimed. */
  onOpenForge?:()=>void;
+ /** The result of the claim that just happened (rarity, quality, Equip). Shown where the player claimed. */
+ claimFeedback?:ReactNode;
 };
 type Forge=WorkshopForgeActionsV2&{state:GameState};
 type View_={material?:string;screen:'codex'|'set'|'piece';tier:number;profession:WorkshopProfessionV2;tab:WorkshopTabV2;setId?:string;pieceId?:string;from?:'codex'|'set';equippable:boolean};
@@ -59,18 +61,27 @@ function rarityTone(rarity:string,C:ThemeColors){
  return rarity==='common'?C.muted:C.dark?meta.color:meta.lightTextColor;
 }
 
-export function WorkshopV2({state,onExit,notice,forge:actions,scope,embedded=false,onScreenChange,initialPieceId,onNavigate,onOpenCompanions}:{
+export function WorkshopV2({state,onExit,notice,forge:actions,scope,embedded=false,forgeStrip,onScreenChange,initialPieceId,onNavigate,onOpenCompanions}:{
  /** Opens straight on this piece (a guided link); Back returns to the Codex. */
  initialPieceId?:string;
  state:GameState;onExit?:()=>void;exitLabel?:string;notice?:string;forge?:WorkshopForgeActionsV2;
  scope?:WorkshopScopeV2;embedded?:boolean;
+ /** Slim Forge status row (crafting / ready counts, Claim) above the page. Defaults to on for the standalone
+  * Workshop's Set and Piece pages; an embedding host that shows no Forge status of its own turns it on. */
+ forgeStrip?:boolean;
  /** Leaves the Workshop for a material's own source, so a crafted input opens its recipe. */
  onNavigate?:(destination:WorkingTowardDestination)=>void;
  onOpenCompanions?:()=>void;
  /** Called after moving between Codex, Set and Piece, so an embedding screen can scroll back to the top. */
  onScreenChange?:()=>void;
 }){
- const forge:Forge|undefined=actions?{...actions,state}:undefined;
+ // The host clock can tick as slowly as once a minute. While a job is still running, tick every second so the
+ // inline progress and the moment a craft becomes claimable are never stale.
+ const [tick,setTick]=useState(()=>Date.now());
+ const clock=Math.max(actions?.now??0,tick);
+ const running=!!actions&&equipmentCraftQueueModel(state,clock).jobs.some(job=>!job.ready);
+ useEffect(()=>{if(!running)return;const timer=setInterval(()=>setTick(Date.now()),1000);return()=>clearInterval(timer);},[running]);
+ const forge:Forge|undefined=actions?{...actions,state,now:clock}:undefined;
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),accent=gameplayAccentV2(C,'crafting');
  const player=useMemo(()=>workshopPlayerV2(state),[state]);
  const tiers=useMemo(()=>workshopTiersV2(player.classId),[player.classId]);
@@ -90,7 +101,9 @@ export function WorkshopV2({state,onExit,notice,forge:actions,scope,embedded=fal
  const pieceTitle=piece?piece.name.replace(new RegExp('^'+(tiers.find(t=>t.tier===piece.tier)?.region??'')+' '),''):undefined;
  const title=v.screen==='codex'?codexTitle:v.screen==='set'&&set?set.shortName:pieceTitle??codexTitle;
  const body=<>
-   {v.screen==='codex'&&forge&&!embedded?<ForgeQueue forge={forge} s={s} C={C}/>:null}
+   {v.screen==='codex'&&forge&&!embedded?<ForgeQueue forge={forge} s={s} C={C}/>:forge&&(forgeStrip??!embedded)?<ForgeStrip forge={forge} s={s} C={C}/>:null}
+   {/* The Piece page shows the claim result beside its own Claim and Craft buttons instead. */}
+   {v.screen!=='piece'?forge?.claimFeedback:null}
    {v.screen==='codex'?<Codex v={v} go={go} tiers={tiers} player={player} scope={scope} xp={scope?skillProgress(state,scope):undefined} s={s} C={C} accent={accent}/>:null}
    {v.screen==='set'&&set?<SetPage set={set} player={player} s={s} C={C} open={id=>go({screen:'piece',pieceId:id,from:'set'})}/>:null}
    {v.screen==='piece'&&piece?<PiecePage piece={piece} player={player} forge={forge} state={state} onNavigate={onNavigate} openMaterial={id=>go({material:id})} s={s} C={C}/>:null}
@@ -286,23 +299,57 @@ function blueprintHint(blueprintId:string,owned:boolean){
 }
 
 function CraftButton({forge,pieceId,gold,seconds,s,C}:{forge:Forge;pieceId:string;gold:number;seconds:number;s:S;C:ThemeColors}){
- const [busy,setBusy]=useState(false),[message,setMessage]=useState<{text:string;tone:'good'|'bad'}|null>(null);
- const availability=equipmentCraftAvailability(forge.state,'CRAFT_'+pieceId,forge.now);
- const disabled=busy||!availability.ready;
+ const [busy,setBusy]=useState(false),[error,setError]=useState<string|null>(null);
+ const recipeId='CRAFT_'+pieceId;
+ const availability=equipmentCraftAvailability(forge.state,recipeId,forge.now);
+ // The queue itself is the confirmation: this piece's jobs are read from saved state, so they are still here
+ // after leaving and returning, and a second tap is visibly a second craft.
+ const jobs=equipmentCraftQueueModel(forge.state,forge.now).jobs.filter(job=>job.recipeId===recipeId)
+  .sort((a,b)=>Number(b.ready)-Number(a.ready)||a.completesAtMs-b.completesAtMs);
+ const queued=jobs.length>0,disabled=busy||!availability.ready;
  const craft=async()=>{
-  setBusy(true);setMessage(null);
-  try{await forge.onCraft('CRAFT_'+pieceId,1);setMessage({text:'Added to the Forge queue. Claim it from the Forge when it is ready.',tone:'good'});}
-  catch(error){setMessage({text:error instanceof Error?error.message:'Could not start this craft.',tone:'bad'});}
+  setBusy(true);setError(null);
+  try{await forge.onCraft(recipeId,1);}
+  catch(cause){setError(cause instanceof Error?cause.message:'Could not start this craft.');}
   finally{setBusy(false);}
  };
+ const cost=gold.toLocaleString()+' g · '+workshopDurationV2(seconds);
  return <View style={s.gapXs}>
-  <Pressable accessibilityRole="button" accessibilityState={{disabled,busy}} accessibilityLabel={'Craft for '+gold.toLocaleString()+' gold'} disabled={disabled} onPress={()=>void craft()}
-   style={({pressed})=>[s.craftButton,{backgroundColor:disabled?C.panel2:C.primaryButton},pressed&&s.pressed]}>
-   <Text style={[typography.bodyStrong,{color:disabled?C.disabled:C.primaryButtonText}]}>{busy?'Starting…':'Craft · '+gold.toLocaleString()+' g · '+workshopDurationV2(seconds)}</Text>
+  {queued?<View testID="workshop-piece-jobs" accessibilityLiveRegion="polite" style={[s.pieceJobs,{borderColor:jobs[0].ready?C.good:C.lineStrong,backgroundColor:jobs[0].ready?C.goodSurface:C.panel2}]}>
+   <Text style={[typography.caption,{color:jobs[0].ready?C.good:C.muted,fontWeight:'800'}]}>IN THE FORGE · {jobs.length}</Text>
+   {jobs.map(job=>{const progress=Math.max(.02,Math.min(1,1-job.remainingSeconds/Math.max(1,job.durationSeconds)));return <View key={job.id} style={s.gapXs}>
+    <View style={s.rowBetween}>
+     <Text style={[typography.body,s.flex,{color:job.ready?C.good:C.text,fontVariant:['tabular-nums']}]}>{job.ready?'Ready · rarity revealed on claim':job.waiting?'Waiting · starts in '+workshopDurationV2(job.startInSeconds):'Crafting · '+workshopDurationV2(job.remainingSeconds)+' left'}</Text>
+     {job.ready?<Pressable accessibilityRole="button" accessibilityLabel={'Claim '+job.name} onPress={()=>forge.onClaimCraft(job.id)} style={({pressed})=>[s.claimChip,{borderColor:C.primaryButtonBorder,backgroundColor:C.primaryButton},pressed&&s.pressed]}><Text style={[typography.bodyStrong,{color:C.primaryButtonText}]}>Claim</Text></Pressable>:null}
+    </View>
+    {job.active?<View accessibilityRole="progressbar" accessibilityValue={{min:0,max:100,now:Math.round(progress*100)}} style={[s.bar,{backgroundColor:C.bg}]}><View style={{height:'100%',borderRadius:3,width:(progress*100)+'%' as `${number}%`,backgroundColor:C.selectionLine}}/></View>:null}
+   </View>;})}
+  </View>:null}
+  {forge.claimFeedback}
+  {/* Once one is in the Forge the button steps back to the secondary style and says so: crafting a second copy stays one tap, but is never mistaken for retrying the first. */}
+  <Pressable accessibilityRole="button" accessibilityState={{disabled,busy}} accessibilityLabel={(queued?'Craft another for ':'Craft for ')+gold.toLocaleString()+' gold'} disabled={disabled} onPress={()=>void craft()}
+   style={({pressed})=>[s.craftButton,queued?{borderWidth:1,borderColor:disabled?C.line:C.secondaryButtonBorder,backgroundColor:disabled?C.panel2:C.secondaryButton}:{backgroundColor:disabled?C.panel2:C.primaryButton},pressed&&s.pressed]}>
+   <Text style={[typography.bodyStrong,{color:disabled?C.disabled:queued?C.secondaryButtonText:C.primaryButtonText}]}>{busy?'Starting…':(queued?'Craft another · ':'Craft · ')+cost}</Text>
   </Pressable>
   {!availability.ready&&!busy?<Text style={[typography.caption,{color:C.muted}]}>{availability.reason}</Text>:null}
-  {message?<Text accessibilityLiveRegion="polite" style={[typography.caption,{color:message.tone==='good'?C.good:C.bad}]}>{message.text}</Text>:null}
-  {message?.tone==='good'&&forge.onOpenForge?<Pressable accessibilityRole="button" testID="workshop-open-forge" onPress={forge.onOpenForge} style={({pressed})=>[{minHeight:touchTargetMin,alignItems:'center',justifyContent:'center',borderRadius:radii.md,borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.panel2},pressed&&s.pressed]}><Text style={[typography.bodyStrong,{color:C.text}]}>Open Forge ›</Text></Pressable>:null}
+  {error?<Text accessibilityLiveRegion="polite" style={[typography.caption,{color:C.bad}]}>{error}</Text>:null}
+  {queued&&forge.onOpenForge?<Pressable accessibilityRole="button" testID="workshop-open-forge" onPress={forge.onOpenForge} style={({pressed})=>[s.linkRow,pressed&&s.pressed]}><Text style={[typography.caption,{color:C.muted}]}>Reorder or cancel in the Forge queue ›</Text></Pressable>:null}
+ </View>;
+}
+
+/** One row that follows the player through the Workshop: what the Forge is doing, and Claim the moment something is ready. */
+function ForgeStrip({forge,s,C}:{forge:Forge;s:S;C:ThemeColors}){
+ const model=equipmentCraftQueueModel(forge.state,forge.now);
+ if(!model.jobs.length)return null;
+ const ready=model.jobs.filter(job=>job.ready),next=model.jobs.filter(job=>job.active).sort((a,b)=>a.completesAtMs-b.completesAtMs)[0];
+ const summary=[model.ready?model.ready+' ready':'',model.active?model.active+' crafting'+(next?' · '+workshopDurationV2(next.remainingSeconds):''):'',model.waiting?model.waiting+' waiting':''].filter(Boolean).join(' · ');
+ return <View testID="workshop-forge-strip" style={[s.forgeStrip,{borderColor:ready.length?C.good:C.line,backgroundColor:ready.length?C.goodSurface:C.panel}]}>
+  <Pressable accessibilityRole="button" accessibilityLabel={'Forge · '+summary} disabled={!forge.onOpenForge} onPress={forge.onOpenForge} style={({pressed})=>[s.forgeStripMain,pressed&&s.pressed]}>
+   <Text style={[typography.bodyStrong,{color:C.text}]}>Forge</Text>
+   <Text numberOfLines={1} style={[typography.caption,s.flex,{color:ready.length?C.good:C.muted,fontVariant:['tabular-nums']}]}>{summary}</Text>
+   {!ready.length&&forge.onOpenForge?<Text style={{color:C.muted}}>›</Text>:null}
+  </Pressable>
+  {ready.length?<Pressable accessibilityRole="button" accessibilityLabel={ready.length>1?'Claim all '+ready.length:'Claim '+ready[0].name} onPress={()=>ready.length>1?forge.onClaimAllCrafts():forge.onClaimCraft(ready[0].id)} style={({pressed})=>[s.claimChip,{borderColor:C.primaryButtonBorder,backgroundColor:C.primaryButton},pressed&&s.pressed]}><Text style={[typography.bodyStrong,{color:C.primaryButtonText}]}>{ready.length>1?'Claim all '+ready.length:'Claim'}</Text></Pressable>:null}
  </View>;
 }
 
@@ -517,6 +564,9 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  inputRow:{flexDirection:'row',alignItems:'center',gap:spacing.sm,minHeight:touchTargetMin},
  linkRow:{minHeight:touchTargetMin,justifyContent:'center'},
  craftButton:{minHeight:touchTargetMin,borderRadius:radii.md,alignItems:'center',justifyContent:'center',paddingHorizontal:spacing.md},
+ forgeStrip:{minHeight:touchTargetMin,flexDirection:'row',alignItems:'center',gap:spacing.sm,paddingHorizontal:spacing.md,paddingVertical:spacing.xs,borderWidth:1,borderRadius:radii.md},
+ forgeStripMain:{flex:1,minWidth:0,minHeight:touchTargetMin,flexDirection:'row',alignItems:'center',gap:spacing.sm},
+ pieceJobs:{gap:spacing.sm,padding:spacing.sm,borderWidth:1,borderRadius:radii.md},
  claimChip:{minHeight:36,minWidth:touchTargetMin,borderWidth:1,borderRadius:radii.md,alignItems:'center',justifyContent:'center',paddingHorizontal:spacing.sm},
  parts:{marginLeft:38,marginTop:spacing.xs,padding:spacing.sm,borderRadius:radii.md,gap:spacing.xs},
 });}

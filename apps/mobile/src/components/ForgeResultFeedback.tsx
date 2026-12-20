@@ -24,16 +24,20 @@ export function forgeClaimBannerMessage(results:readonly ForgeCraftResult[]){
   const best=highest(results),sold=results.filter(row=>row.autoSold),gold=sold.reduce((sum,row)=>sum+row.saleGold,0),rolled=results.filter(row=>row.weaponBonuses?.length||row.equipmentBonuses?.length).length;return `${results.length} Forge jobs settled · ${sold.length?`${sold.length} auto-sold for ${gold} Gold · `:''}${rolled?`${rolled} gear piece${rolled===1?'':'s'} with bonus stats · `:''}highest rarity ${rarityMeta(best.rarity).label}.`;
 }
 
-export function ForgeClaimBanner({results,reduceMotion,onDismiss}:{results:readonly ForgeCraftResult[];reduceMotion:boolean;onDismiss:()=>void}){
+/** What the player can do next with the equipment they just claimed: equip it on the spot, or open where it landed. */
+export type ForgeResultAction={label:string;onPress:()=>void};
+export function ForgeClaimBanner({results,reduceMotion,onDismiss,action}:{results:readonly ForgeCraftResult[];reduceMotion:boolean;onDismiss:()=>void;action?:ForgeResultAction}){
   const C=useGameTheme(),best=results.length?highest(results):undefined,meta=best?rarityMeta(best.rarity):undefined;
   const dismissRef=useRef(onDismiss);dismissRef.current=onDismiss;
+  // The banner stays up longer when it carries the next step, so a first-time crafter has time to read and tap it.
+  const hasAction=!!action;
   // Epic gear you kept gets its stinger once the banner is up; everything else gets the normal claim sound.
   const keptBest=highest(results.filter(row=>row.autoSold!=='incoming')),epicKept=!results.some(isExceptionalForgeResult)&&keptBest?.rarity==='epic';
   useEffect(()=>{if(results.length&&!results.some(isExceptionalForgeResult)&&!epicKept)playSound('craft_complete');},[results]); // eslint-disable-line react-hooks/exhaustive-deps
   useRarityRevealSound(epicKept?'epic':null,results,{reduceMotion});
-  useEffect(()=>{if(!results.length||results.some(isExceptionalForgeResult))return;const timer=setTimeout(()=>dismissRef.current(),results.some(row=>row.weaponBonuses?.length||row.equipmentBonuses?.length)?8000:4500);return()=>clearTimeout(timer)},[results]);
+  useEffect(()=>{if(!results.length||results.some(isExceptionalForgeResult))return;const timer=setTimeout(()=>dismissRef.current(),hasAction?12000:results.some(row=>row.weaponBonuses?.length||row.equipmentBonuses?.length)?8000:4500);return()=>clearTimeout(timer)},[results,hasAction]);
   if(!results.length||results.some(isExceptionalForgeResult))return null;
-  return <ActionFeedback message={forgeClaimBannerMessage(results)} tone="success" reduceMotion={reduceMotion} compact accentColor={meta?.color} accentSurface={meta?.surface} highlightText={meta?.label} highlightTextColor={meta?(C.dark?meta.color:meta.lightTextColor):undefined}/>;
+  return <ActionFeedback message={forgeClaimBannerMessage(results)} tone="success" reduceMotion={reduceMotion} compact accentColor={meta?.color} accentSurface={meta?.surface} highlightText={meta?.label} highlightTextColor={meta?(C.dark?meta.color:meta.lightTextColor):undefined} actionLabel={action?.label} onAction={action?.onPress}/>;
 }
 
 export function ForgeRarityRevealModal({results,reduceMotion,onClose,onInventory}:{results:readonly ForgeCraftResult[];reduceMotion:boolean;onClose:()=>void;onInventory:()=>void}){

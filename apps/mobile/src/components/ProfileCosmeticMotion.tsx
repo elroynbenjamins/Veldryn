@@ -1,7 +1,7 @@
 import {doubleProfileMotionTracks,doubleProfileGlowTracks,secondaryProfileGlowPoint,profileDensityUpgradeEnabled} from '../core/profile-effect-density';
 import {memo,useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Animated,Easing,Image,StyleSheet,View,type ImageSourcePropType,type LayoutChangeEvent,type NativeScrollEvent,type NativeSyntheticEvent} from 'react-native';
-import {profileFrameSegments,profileSceneFrameSegments,profileSceneGlowBounds,profileSceneArtworkGlowBounds} from '../core/profile-frame-layout';
+import {profileFrameSegments,profileSceneFramePieces,profileStandardFramePieces,profileSceneGlowBounds,profileSceneArtworkGlowBounds} from '../core/profile-frame-layout';
 import {sampleCosmeticTrack,samplePresentedCosmeticTrack,standardCosmeticTracks,isStandardCosmeticMotion,samplePresentedCosmeticGlow,signatureFrameTimeline,signatureSceneFrameTimeline,ambientFrameTimeline,standardTrackInterpolation,type MotionTrack,standardOrnamentFrame,cosmeticViewportVisible,MOTION_STEPS as steps} from '../core/profile-cosmetic-motion-v2';
 import type {CosmeticRenderArt,CosmeticSceneEffectArt} from '../theme/profile-cosmetic-render-art';
 import {isPremiumCosmeticMotion,usesArtworkGlowAnchors,type ProfileCosmeticRuntime,type ProfileParticleKind} from '../theme/profile-cosmetic-runtime-v1';
@@ -129,7 +129,7 @@ function useClock(enabled:boolean,period:number){
 export const AnimatedProfileBorderGlows=memo(function AnimatedProfileBorderGlows({art,active,reduceMotion:requestedReduceMotion=false}:{art:CosmeticRenderArt;active:boolean;reduceMotion?:boolean}){
  const {reduced:reduceMotion,running}=useCosmeticMotionPolicy(active,requestedReduceMotion);
  const [size,setSize]=useState({width:0,height:0});const enabled=running&&size.width>0&&size.height>0;const {clock,entryOpacity}=useClock(running&&enabled,12000);
- const segments=useMemo(()=>profileSceneFrameSegments(size.width,size.height,16/9),[size.width,size.height]);
+ const segments=useMemo(()=>profileSceneFramePieces(size.width,size.height,16/9,art.borderId),[size.width,size.height,art.borderId]);
  const layers=useMemo(()=>!active||(!running&&!reduceMotion)||!size.width||!size.height?[]:art.glows.flatMap((g,index)=>{
   const pieces=segments.flatMap(p=>{const box=mapCosmeticSprite(p,g.sourceRect);return box?[{key:p.key,box}]:[];});
   if(!pieces.length)return [];
@@ -152,9 +152,9 @@ export const AnimatedProfileBorderGlows=memo(function AnimatedProfileBorderGlows
   {layers.map(({g,index,opacity,scale,pieces,left,top,width,height,diameter,ornament})=><Animated.View key={index} style={{position:'absolute',left,top,width,height,opacity,transform:[{scale}],overflow:'hidden'}}>{pieces.map(({key,box})=><View key={key} style={{position:'absolute',left:box.left-left,top:box.top-top,width:box.width,height:box.height,overflow:'hidden'}}><Image source={g.source} fadeDuration={0} resizeMode="stretch" style={{position:'absolute',left:box.imageLeft,top:box.imageTop,width:box.imageWidth,height:box.imageHeight}}/></View>)}{ornament&&<View style={{position:'absolute',left:(width-diameter)/2,top:(height-diameter)/2}}><SignatureSpriteFrame sprite={ornament} size={diameter}/></View>}</Animated.View>)}
  </Animated.View>;
 });
-export const ProfileCosmeticExteriorMatte=memo(function ProfileCosmeticExteriorMatte({source,color}:{source:ImageSourcePropType;color:string}){
+export const ProfileCosmeticExteriorMatte=memo(function ProfileCosmeticExteriorMatte({source,color,borderId}:{source:ImageSourcePropType;color:string;borderId?:string|null}){
  const [size,setSize]=useState({width:0,height:0});
- const segments=useMemo(()=>profileFrameSegments(size.width,size.height,16/9),[size.width,size.height]);
+ const segments=useMemo(()=>profileStandardFramePieces(size.width,size.height,16/9,borderId)??profileFrameSegments(size.width,size.height,16/9),[size.width,size.height,borderId]);
  return <View pointerEvents="none" accessible={false} style={StyleSheet.absoluteFill} onLayout={({nativeEvent:{layout}})=>setSize(old=>old.width===layout.width&&old.height===layout.height?old:{width:layout.width,height:layout.height})}>
  {segments.map(p=><View key={p.key} style={{position:'absolute',left:p.x,top:p.y,width:p.width,height:p.height,overflow:'hidden'}}><Image source={source} fadeDuration={0} resizeMode="stretch" style={{position:'absolute',left:p.imageLeft,top:p.imageTop,width:p.imageWidth,height:p.imageHeight,tintColor:color}}/></View>)}
  </View>;
@@ -200,7 +200,7 @@ export const ProceduralProfileBorderGlows=memo(function ProceduralProfileBorderG
   const diameter=Math.min(isPremiumCosmeticMotion(runtime.motionProfile)?g.size*1.3:g.size,Math.max(4,size.width*(isPremiumCosmeticMotion(runtime.motionProfile)?.045:.035)));
   const samples=reduceMotion?[]:steps.map(f=>samplePresentedCosmeticGlow(runtime.motionProfile,f,g.periodMs,g.phaseMs,g.peakOpacity,g.x,g.y));
   const scale=reduceMotion||!artworkAnchors?1:clock.interpolate({inputRange:steps,outputRange:samples.map(p=>p.scale)});
-  const bounds=artworkAnchors&&index<runtime.glows.length?profileSceneArtworkGlowBounds(size.width,size.height,g.x,g.y,diameter):profileSceneGlowBounds(size.width,size.height,g.x,g.y,diameter);
+  const bounds=artworkAnchors&&index<runtime.glows.length?profileSceneArtworkGlowBounds(size.width,size.height,g.x,g.y,diameter,16/9,runtime.borderId):profileSceneGlowBounds(size.width,size.height,g.x,g.y,diameter);
   const ornament=reduceMotion||!bounds?undefined:signatureSprite(runtime.motionProfile,index,bounds.width,clock,true);
   return {g,scale,ornament,opacity:reduceMotion?g.peakOpacity*.28:clock.interpolate({inputRange:steps,outputRange:samples.map(p=>p.opacity)}),bounds};
  }),[active,running,reduceMotion,clock,runtime,size.width,size.height,artworkAnchors]);

@@ -69,7 +69,8 @@ ok(equipmentBonusRange(2,'healingPower','gloves','mythic',4)![1]<
 
 ok(equipmentBonusConfig(t5,'common')?.count===2,'T5 Common has two bonuses');
 const earlyEquipmentPool=new Set(CLASSES.flatMap(cls=>equipmentBonusConfig(item('T5',cls.id,'gloves'),'uncommon')?.pool??[]));
-ok(earlyEquipmentPool.size===11,'New v9 equipment includes Ward and Penetration');
+ok(earlyEquipmentPool.size===10,'New v10 equipment: Ward and Penetration, less the retired Evasion key');
+ok(!earlyEquipmentPool.has('evasion'),'v10 equipment must not mint Evasion: Haste carries the merged Speed stat');
 for(const excluded of ['potency','tenacity'] as const)
   ok(!earlyEquipmentPool.has(excluded),'Deferred stat must not mint under new v6: '+excluded);
 ok(equipmentBonusConfig(t5,'uncommon',4)?.pool.includes('penetration'),
@@ -84,7 +85,7 @@ ok(!equipmentBonusConfig(t5,'common',6)?.pool.includes('abilityDamage'),'v6 rece
   ok(ad&&ad[1]<=haste[1]*3.3&&ad[1]>=haste[1]*2.7,'v7 armor Ability Damage budget is about 3x Haste (slot rounding)');
   let minted=0;
   for(let i=0;i<200;i++){const rolls=rollEquipmentBonuses(t5,'common','eq-ad-policy-'+i,(i+.5)/200)!;if(rolls.some(b=>b.stat==='abilityDamage'))minted++;
-    ok(JSON.stringify(normalizeEquipmentBonuses(t5,'common',rolls,9))===JSON.stringify(rolls),'v9 armor rolls normalize exactly');}
+    ok(JSON.stringify(normalizeEquipmentBonuses(t5,'common',rolls,10))===JSON.stringify(rolls),'v10 armor rolls normalize exactly');}
   ok(minted>20,'Ability Damage must actually mint on new T5 armor, got '+minted+'/200');
 }
 ok(equipmentBonusConfig(t5,'common',2)?.pool.includes('abilityDamage'),
@@ -109,12 +110,12 @@ ok(!normalizeEquipmentBonuses(t5,'common',[{stat:'haste',basisPoints:50},{stat:'
 
 const initial=createCharacter(newGame(1),'WAYFINDER','Roll Tester','male');
 const starter=draftCraftedGearInstance({itemId:t1,ownerCharacterId:initial.character!.id,jobId:'t1-gloves-receipt',createdAtMs:1,roll:.3});
-ok(starter.equipmentBonuses?.length===1&&starter.equipmentBonusRollVersion===9,
+ok(starter.equipmentBonuses?.length===1&&starter.equipmentBonusRollVersion===10,
   'T1 forged gloves must gain one permanent safe roll');
 ok(JSON.stringify(normalizeCraftedGearInstances([starter])[0].equipmentBonuses)===JSON.stringify(starter.equipmentBonuses),
   'T1 roll must survive the exact-copy save/load normalization');
 const crafted=draftCraftedGearInstance({itemId:t2,ownerCharacterId:initial.character!.id,jobId:'t2-gloves-receipt',createdAtMs:1,roll:.3});
-ok(crafted.equipmentBonuses?.length===1&&crafted.equipmentBonusRollVersion===9,
+ok(crafted.equipmentBonuses?.length===1&&crafted.equipmentBonusRollVersion===10,
   'A fresh T2 forged glove must gain a persistent single bonus');
 const loaded=normalizeCraftedGearInstances([crafted])[0];
 ok(!crafted.equipmentBonuses?.some(b=>b.stat==='tenacity'),

@@ -1,6 +1,7 @@
 import {isRetiredStandardOffhandId,sharedOffhandCandidateById} from '../content/equipment-v2-shared-offhand-contract';
 import {equipmentClassCompatible} from './equipment-class-compatibility';
 import {accountExplorationProgress,gatheringActivityKind,nextExplorationGatheringLevel} from './account-exploration-progress';
+import {accountEnchantingProgress,creditAccountEnchantingXp} from './account-enchanting-progress';
 import {itemVendorSellGold} from './equipment-vendor-value';
 import {ensurePersonalSeasonalState,updatePersonalSeasonalState} from './personal-seasonal-state';
 import {creditMonthlyQuestMilestone} from './monthly-quest-milestones';
@@ -2052,9 +2053,13 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:Qu
     if(nowMs<=state.activity.lastClaimAtMs)return {state,reward:previewActivityReward(state,state.activity.lastClaimAtMs)};
     const {window,raw}=processingTimedPreview(state,nowMs),boost=previewDailySupplyTimedReward(state,raw,'crafting'),reward=window.expired?{...boost.reward,stoppedReason:window.weeklyExpired?'Winter Hearth weekly crafting reset or cap reached. Unfinished reservations are refunded.':'Winter Hearth crafting ended. Unfinished reservations are refunded.'}:boost.reward,processing=state.activity.processing!;
     const unfinished=reward.nextProcessingRemaining??0,refund=window.expired&&unfinished>0?processingRefund({...processing,remainingBatches:unfinished}):null;
-    const routed=routeRewards(state,[...reward.items,...(refund?.items??[])],nowMs),nextXp=(state.skills.find(x=>x.skillId===processing.skillId)?.xp??0)+(reward.xp??0);
-    const skills=state.skills.map(x=>x.skillId===processing.skillId?{...x,xp:Math.min(totalXpAtLevel(100),nextXp),level:levelFromXp(Math.min(totalXpAtLevel(100),nextXp))}:x);
-    const nextBase={...state,...routed,skills,...(refund&&state.character?{character:{...state.character,gold:state.character.gold+refund.gold}}:{}),rewardRemainders:reward.nextRewardRemainders,activity:!window.expired&&reward.nextProcessingRemaining?{...state.activity,lastClaimAtMs:nowMs,progressFraction:reward.nextProgressFraction,processing:{...processing,remainingBatches:reward.nextProcessingRemaining}}:null} as GameState;
+    const routed=routeRewards(state,[...reward.items,...(refund?.items??[])],nowMs);
+    // Shared Enchanting credits the account ledger; legacy character rows stay frozen.
+    const sharedEnchanting=processing.skillId==='enchanting'?accountEnchantingProgress(state):undefined;
+    const nextXp=(sharedEnchanting?sharedEnchanting.xp:state.skills.find(x=>x.skillId===processing.skillId)?.xp??0)+(reward.xp??0);
+    const skills=sharedEnchanting?state.skills:state.skills.map(x=>x.skillId===processing.skillId?{...x,xp:Math.min(totalXpAtLevel(100),nextXp),level:levelFromXp(Math.min(totalXpAtLevel(100),nextXp))}:x);
+    const sharedAccount=sharedEnchanting?{account:{...state.account,enchantingProgress:creditAccountEnchantingXp(sharedEnchanting,Math.max(0,reward.xp??0),totalXpAtLevel(100)).progress}}:{};
+    const nextBase={...state,...routed,skills,...sharedAccount,...(refund&&state.character?{character:{...state.character,gold:state.character.gold+refund.gold}}:{}),rewardRemainders:reward.nextRewardRemainders,activity:!window.expired&&reward.nextProcessingRemaining?{...state.activity,lastClaimAtMs:nowMs,progressFraction:reward.nextProgressFraction,processing:{...processing,remainingBatches:reward.nextProcessingRemaining}}:null} as GameState;
     const actions=reward.craftingActions??0,withCraftLedger=isWinterHearthLightRecipe(processing.recipeId)?recordWinterHearthCompletedBatches(nextBase,source.startedAtMs,actions):nextBase,next=commitDailySupplyTimedBoost(withCraftLedger,boost);
     let progressed=actions>0?applyTrustedLongTermProgression(next,[{kind:'crafting',contentId:processing.recipeId,units:actions,skillId:processing.skillId,startedAtMs:state.activity.lastClaimAtMs}],reward,nowMs,{accountId:longTermAccountScope(state),eventId:`processing:${state.character?.id??'unknown'}:${processing.recipeId}:${state.activity.lastClaimAtMs}:${nowMs}`}).state:next;
     progressed=applyEventDiscoveries(applyEventDrops(progressed,reward.eventDrops??[]),reward.eventDiscoveries??[]);

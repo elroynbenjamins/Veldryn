@@ -45664,6 +45664,10 @@ function explorationGatheringLevel(state) {
   return explorationSkillView(state).level;
 }
 
+// ../apps/mobile/src/core/account-enchanting-progress.ts
+init_progression();
+var MASTERY_XP = totalXpAtLevel(100);
+
 // ../apps/mobile/src/core/equipment-vendor-value.ts
 var forgeGoldCostByItemId = new Map(V33_EQUIPMENT_RECIPES.map((recipe2) => [recipe2.output.itemId, recipe2.gold]));
 

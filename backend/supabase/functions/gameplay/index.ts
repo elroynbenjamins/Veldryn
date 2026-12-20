@@ -559,6 +559,60 @@ function nextExplorationGatheringLevel(state) {
   return accountExplorationProgress(state) ? explorationSkillView(state).level : void 0;
 }
 
+// ../apps/mobile/src/core/account-enchanting-progress.ts
+init_progression();
+var MASTERY_XP = totalXpAtLevel(100);
+var validXp = (xp) => typeof xp === "number" && Number.isSafeInteger(xp) && xp >= 0;
+function normalizeAccountEnchantingProgress(value) {
+  if (!value || typeof value !== "object") return;
+  const v = value;
+  if (v.version !== 1 || typeof v.accountId !== "string" || !v.accountId || v.accountId.length > 128 || !validXp(v.xp)) return;
+  return { version: 1, accountId: v.accountId, xp: v.xp };
+}
+function accountEnchantingProgress(state) {
+  const p = normalizeAccountEnchantingProgress(state.account.enchantingProgress);
+  return p && state.account.longTermAccountScopeId === p.accountId ? p : void 0;
+}
+function enchantingSkillView(state) {
+  const p = accountEnchantingProgress(state);
+  return p ? { skillId: "enchanting", xp: p.xp, level: levelFromXp(p.xp) } : state.skills.find((s) => s.skillId === "enchanting") ?? { skillId: "enchanting", xp: 0, level: 1 };
+}
+function enchantingLevel(state) {
+  return enchantingSkillView(state).level;
+}
+var ENCHANTING_JOB_PREFIXES = ["gem_combine:", "gem_refine:"];
+function isEnchantingCraftJob(job, recipeSkillId) {
+  return recipeSkillId === "enchanting" || ENCHANTING_JOB_PREFIXES.some((prefix) => job.recipeId.startsWith(prefix));
+}
+function accountEnchantingOwner(state, nowMs) {
+  const p = accountEnchantingProgress(state);
+  if (!p) return void 0;
+  const queue = state.account.equipmentCraftingQueue ?? [];
+  const held = queue.filter((job) => isEnchantingCraftJob(job) && (nowMs === void 0 || job.completesAtMs > nowMs));
+  return held[0]?.ownerCharacterId;
+}
+function canStartAccountEnchanting(state, characterId, nowMs) {
+  if (!accountEnchantingProgress(state)) return true;
+  const owner = accountEnchantingOwner(state, nowMs);
+  return !owner || owner === characterId;
+}
+function assertAccountEnchantingOwnership(state, characterId, nowMs) {
+  if (!canStartAccountEnchanting(state, characterId, nowMs))
+    throw new Error("Another character is already enchanting; settle their Forge job first.");
+}
+function normalizeEnchantingJobLevel(value) {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 100 ? value : void 0;
+}
+function nextEnchantingJobLevel(state) {
+  return accountEnchantingProgress(state) ? enchantingSkillView(state).level : void 0;
+}
+function creditAccountEnchantingXp(progress, award, masteryXp = MASTERY_XP) {
+  if (progress.version !== 1 || !validXp(progress.xp) || !validXp(award) || !validXp(masteryXp) || masteryXp === 0)
+    throw new Error("Invalid account Enchanting XP credit.");
+  const creditedXp = Math.min(award, Math.max(0, masteryXp - progress.xp));
+  return { progress: { ...progress, xp: progress.xp + creditedXp }, creditedXp };
+}
+
 // ../apps/mobile/src/core/release-flags.ts
 var EVENTS_RELEASED = true;
 var FROSTFALL_REWARDS_RELEASED = true;
@@ -44490,7 +44544,7 @@ function seasonalQuestRewardOptions(state, period, rarity) {
   };
   const item = (id2, amount) => add({ rewardItemId: id2, rewardItemQty: amount });
   add(base);
-  const level = state.character?.level ?? 1, enchanting = state.skills.find((s) => s.skillId === "enchanting")?.level ?? 1;
+  const level = state.character?.level ?? 1, enchanting = enchantingLevel(state);
   if (period === "daily") {
     if (rarity === "rare") {
       item("GEM_DUST", 5);
@@ -56636,7 +56690,7 @@ function gemRefineRecipeV1(recipeId) {
   };
 }
 function gemResearchStatusV1(state, familyId) {
-  const family = gemProgressionFamily(familyId), level = state.skills.find((row) => row.skillId === "enchanting")?.level ?? 1, unlocked = isGemFamilyRecipeUnlockedV1(state, familyId);
+  const family = gemProgressionFamily(familyId), level = enchantingLevel(state), unlocked = isGemFamilyRecipeUnlockedV1(state, familyId);
   const raw2 = family ? [1, 2, 3, 4, 5].map((grade) => ({ grade, quantity: combinedGemQuantityV1(state, mobileRawGemItemIdV1(familyId, grade)) })).filter((row) => row.quantity > 0) : [];
   const dust = combinedGemQuantityV1(state, "GEM_DUST"), gold = state.character?.gold ?? 0;
   const valid = family?.kind === "effect", ready = Boolean(valid && !unlocked && raw2.length && level >= GEM_RESEARCH_V1.level && dust >= GEM_RESEARCH_V1.dust && gold >= GEM_RESEARCH_V1.gold);
@@ -56651,14 +56705,19 @@ function researchEffectGemV1(state, familyId) {
   const chosen = [...status.raw].sort((a, b) => a.grade - b.grade)[0], rawId = mobileRawGemItemIdV1(familyId, chosen.grade);
   const afterRaw = consumeGemFromStorage(state, rawId, 1);
   const dustInv = consumeStackV1(afterRaw.inventory.stacks, "GEM_DUST", GEM_RESEARCH_V1.dust), dustBank = consumeStackV1(afterRaw.bank.stacks, "GEM_DUST", GEM_RESEARCH_V1.dust - dustInv.used);
-  const currentXp = state.skills.find((row) => row.skillId === "enchanting")?.xp ?? 0, nextXp = Math.min(totalXpAtLevel(100), currentXp + gemResearchXpV1(state));
+  const shared = accountEnchantingProgress(state);
+  const currentXp = shared ? shared.xp : state.skills.find((row) => row.skillId === "enchanting")?.xp ?? 0, nextXp = Math.min(totalXpAtLevel(100), currentXp + gemResearchXpV1(state));
   return {
     ...afterRaw,
     character: { ...afterRaw.character, gold: afterRaw.character.gold - GEM_RESEARCH_V1.gold },
     inventory: { ...afterRaw.inventory, stacks: dustInv.stacks },
     bank: { ...afterRaw.bank, stacks: dustBank.stacks },
-    skills: state.skills.map((row) => row.skillId === "enchanting" ? { ...row, xp: nextXp, level: levelFromXp(nextXp) } : row),
-    account: { ...afterRaw.account, unlockedKnowledgeIds: [.../* @__PURE__ */ new Set([...state.account.unlockedKnowledgeIds ?? [], gemFamilyRecipeIdV1(familyId)])] }
+    skills: shared ? state.skills : state.skills.map((row) => row.skillId === "enchanting" ? { ...row, xp: nextXp, level: levelFromXp(nextXp) } : row),
+    account: {
+      ...afterRaw.account,
+      unlockedKnowledgeIds: [.../* @__PURE__ */ new Set([...state.account.unlockedKnowledgeIds ?? [], gemFamilyRecipeIdV1(familyId)])],
+      ...shared ? { enchantingProgress: creditAccountEnchantingXp(shared, nextXp - currentXp, totalXpAtLevel(100)).progress } : {}
+    }
   };
 }
 function gemCombineRecipeIdV1(familyId, fromGrade) {
@@ -56944,7 +57003,7 @@ function isTimedProcessingRecipe(recipeId) {
 function processingAvailability(state, recipeId, batches = 1, allowActivityReplacement = false, nowMs = Date.now()) {
   const recipe2 = processingRecipeDef(recipeId), countValid = Number.isSafeInteger(batches) && batches >= 1 && batches <= MAX_PROCESSING_BATCHES, count = countValid ? batches : 1;
   const inputs = (recipe2?.inputs ?? []).map((input) => ({ ...input, quantity: input.quantity * count, inventory: storedQuantity(state.inventory.stacks, input.itemId), bank: storedQuantity(state.bank.stacks, input.itemId) }));
-  const gold = (recipe2?.gold ?? 0) * count, skill2 = recipe2 ? state.skills.find((entry2) => entry2.skillId === recipe2.skillId) : void 0;
+  const gold = (recipe2?.gold ?? 0) * count, skill2 = recipe2 ? recipe2.skillId === "enchanting" ? enchantingSkillView(state) : state.skills.find((entry2) => entry2.skillId === recipe2.skillId) : void 0;
   const materialMax = recipe2 && recipe2.inputs.length ? Math.min(...recipe2.inputs.map((input) => Math.floor((storedQuantity(state.inventory.stacks, input.itemId) + storedQuantity(state.bank.stacks, input.itemId)) / input.quantity))) : MAX_PROCESSING_BATCHES;
   const goldMax = recipe2?.gold ? Math.floor((state.character?.gold ?? 0) / recipe2.gold) : MAX_PROCESSING_BATCHES;
   const seasonal = isWinterHearthLightRecipe(recipeId), seasonalOpen = !seasonal || winterHearthLightRecipeAvailable(state, nowMs), weeklyBatches = seasonal ? seasonalOpen ? winterHearthRemainingCraftBatches(state, nowMs) : 0 : MAX_PROCESSING_BATCHES;
@@ -56965,6 +57024,7 @@ function startProcessingBatch(state, recipeId, batches, nowMs) {
     bank = take(bank, input.itemId, input.quantity - fromInventory);
   }
   const bonuses = characterPermanentMultipliers(state), pace = professionActionPace(state, recipe2, "batch");
+  if (recipe2.skillId === "enchanting") assertAccountEnchantingOwnership(state, state.character.id);
   const processing = {
     version: 1,
     recipeId: recipe2.id,
@@ -56977,6 +57037,7 @@ function startProcessingBatch(state, recipeId, batches, nowMs) {
     ...recipe2.skillId === "cooking" && mealBonusDef(recipe2.output.itemId) ? { fixedMealOutput: true } : {},
     cycleSeconds: pace.cycleSeconds,
     xpPerBatch: pace.xpPerAction,
+    ...recipe2.skillId === "enchanting" ? { enchantingLevel: nextEnchantingJobLevel(state) } : {},
     ...isWinterHearthLightRecipe(recipe2.id) ? { seasonEndsAtMs: Math.min(WINTER_HEARTH_2026_END_MS, state.account.liveEvent.endsAtMs, winterHearthCraftWeekEndMs(nowMs)) } : {}
   };
   return {
@@ -57005,7 +57066,7 @@ function previewProcessingReward(state, elapsed, xpFactorAtWorkTime) {
   if (activity?.kind !== "processing" || !processing) throw new Error("Missing reserved processing batch.");
   const seasonal = isWinterHearthLightRecipe(processing.recipeId), progress = elapsed / processing.cycleSeconds + (activity.progressFraction ?? 0), actions = Math.min(processing.remainingBatches, seasonal ? winterHearthCompletedBatchAllowance(state, activity.startedAtMs) : MAX_PROCESSING_BATCHES, Math.max(0, Math.floor(progress + 1e-10))), remaining = processing.remainingBatches - actions, remainders = { ...state.rewardRemainders ?? {} };
   const first = Math.max(0, (1 - (activity.progressFraction ?? 0)) * processing.cycleSeconds), times = Array.from({ length: actions }, (_, index) => Math.round(activity.lastClaimAtMs + (first + index * processing.cycleSeconds) * 1e3));
-  const xpKey = activity.skillAffinity ? affinityXpRemainderKey(state.character.id, processing.skillId) : `xp:processing:${processing.skillId}`, rawXp = (xpFactorAtWorkTime ? times.reduce((sum, at) => sum + xpFactorAtWorkTime(at), 0) : actions) * processing.xpPerBatch + (remainders[xpKey] ?? 0), wholeXp = Math.floor(rawXp + 1e-10), skill2 = state.skills.find((row) => row.skillId === processing.skillId);
+  const xpKey = activity.skillAffinity ? affinityXpRemainderKey(state.character.id, processing.skillId) : `xp:processing:${processing.skillId}`, rawXp = (xpFactorAtWorkTime ? times.reduce((sum, at) => sum + xpFactorAtWorkTime(at), 0) : actions) * processing.xpPerBatch + (remainders[xpKey] ?? 0), wholeXp = Math.floor(rawXp + 1e-10), skill2 = processing.skillId === "enchanting" ? enchantingSkillView(state) : state.skills.find((row) => row.skillId === processing.skillId);
   const xp = Math.max(0, Math.min(wholeXp, totalXpAtLevel(100) - (skill2?.xp ?? 0)));
   remainders[xpKey] = xp < wholeXp ? 0 : Math.max(0, rawXp - wholeXp);
   const mastery = professionMasteryMultipliers(processing.recipeId, state.account.professionMasteryByAction?.[processing.recipeId]), yieldKey = `mastery:processing:${processing.recipeId}:yield`, yieldRaw = actions * processing.outputPerBatch.quantity * mastery.yield + (remainders[yieldKey] ?? 0), yieldQuantity = seasonal ? actions * WINTER_HEARTH_LIGHTS_PER_BATCH : processing.fixedMealOutput ? actions : Math.floor(yieldRaw + 1e-10);
@@ -59608,12 +59669,14 @@ function characterSkillTotal(skills, character) {
 function accountSkillLevel(state) {
   if (!state.character) return 0;
   const exploration = accountExplorationProgress(state);
+  const enchanting = accountEnchantingProgress(state);
   const faith = state.account.faithProgress;
   const sharedFaith = faith?.version === 1 && Number.isSafeInteger(faith.earnedXp) && faith.earnedXp >= 0 ? faith : void 0;
-  const personal = (skills, character) => characterSkillTotal(skills.filter((s) => !(exploration && s.skillId === "exploration") && !(sharedFaith && s.skillId === "faith")), character);
+  const personal = (skills, character) => characterSkillTotal(skills.filter((s) => !(exploration && s.skillId === "exploration") && !(enchanting && s.skillId === "enchanting") && !(sharedFaith && s.skillId === "faith")), character);
   let total = personal(state.skills, state.character);
   for (const entry2 of state.otherCharacters ?? []) total += personal(entry2.skills, entry2.character);
   if (exploration) total += accountExplorationLevelFromXp(exploration.xp);
+  if (enchanting) total += safeLevel({ xp: enchanting.xp });
   if (sharedFaith) total += safeLevel({ xp: sharedFaith.earnedXp });
   return total;
 }
@@ -64979,9 +65042,12 @@ function claimActivitySegmentRaw(state, nowMs, boundaryReview, rateReview, soloT
     if (nowMs <= state.activity.lastClaimAtMs) return { state, reward: previewActivityReward(state, state.activity.lastClaimAtMs) };
     const { window, raw: raw2 } = processingTimedPreview(state, nowMs), boost = previewDailySupplyTimedReward(state, raw2, "crafting"), reward4 = window.expired ? { ...boost.reward, stoppedReason: window.weeklyExpired ? "Winter Hearth weekly crafting reset or cap reached. Unfinished reservations are refunded." : "Winter Hearth crafting ended. Unfinished reservations are refunded." } : boost.reward, processing = state.activity.processing;
     const unfinished = reward4.nextProcessingRemaining ?? 0, refund = window.expired && unfinished > 0 ? processingRefund({ ...processing, remainingBatches: unfinished }) : null;
-    const routed = routeRewards(state, [...reward4.items, ...refund?.items ?? []], nowMs), nextXp = (state.skills.find((x) => x.skillId === processing.skillId)?.xp ?? 0) + (reward4.xp ?? 0);
-    const skills = state.skills.map((x) => x.skillId === processing.skillId ? { ...x, xp: Math.min(totalXpAtLevel(100), nextXp), level: levelFromXp(Math.min(totalXpAtLevel(100), nextXp)) } : x);
-    const nextBase = { ...state, ...routed, skills, ...refund && state.character ? { character: { ...state.character, gold: state.character.gold + refund.gold } } : {}, rewardRemainders: reward4.nextRewardRemainders, activity: !window.expired && reward4.nextProcessingRemaining ? { ...state.activity, lastClaimAtMs: nowMs, progressFraction: reward4.nextProgressFraction, processing: { ...processing, remainingBatches: reward4.nextProcessingRemaining } } : null };
+    const routed = routeRewards(state, [...reward4.items, ...refund?.items ?? []], nowMs);
+    const sharedEnchanting = processing.skillId === "enchanting" ? accountEnchantingProgress(state) : void 0;
+    const nextXp = (sharedEnchanting ? sharedEnchanting.xp : state.skills.find((x) => x.skillId === processing.skillId)?.xp ?? 0) + (reward4.xp ?? 0);
+    const skills = sharedEnchanting ? state.skills : state.skills.map((x) => x.skillId === processing.skillId ? { ...x, xp: Math.min(totalXpAtLevel(100), nextXp), level: levelFromXp(Math.min(totalXpAtLevel(100), nextXp)) } : x);
+    const sharedAccount = sharedEnchanting ? { account: { ...state.account, enchantingProgress: creditAccountEnchantingXp(sharedEnchanting, Math.max(0, reward4.xp ?? 0), totalXpAtLevel(100)).progress } } : {};
+    const nextBase = { ...state, ...routed, skills, ...sharedAccount, ...refund && state.character ? { character: { ...state.character, gold: state.character.gold + refund.gold } } : {}, rewardRemainders: reward4.nextRewardRemainders, activity: !window.expired && reward4.nextProcessingRemaining ? { ...state.activity, lastClaimAtMs: nowMs, progressFraction: reward4.nextProgressFraction, processing: { ...processing, remainingBatches: reward4.nextProcessingRemaining } } : null };
     const actions = reward4.craftingActions ?? 0, withCraftLedger = isWinterHearthLightRecipe(processing.recipeId) ? recordWinterHearthCompletedBatches(nextBase, source.startedAtMs, actions) : nextBase, next = commitDailySupplyTimedBoost(withCraftLedger, boost);
     let progressed = actions > 0 ? applyTrustedLongTermProgression(next, [{ kind: "crafting", contentId: processing.recipeId, units: actions, skillId: processing.skillId, startedAtMs: state.activity.lastClaimAtMs }], reward4, nowMs, { accountId: longTermAccountScope(state), eventId: `processing:${state.character?.id ?? "unknown"}:${processing.recipeId}:${state.activity.lastClaimAtMs}:${nowMs}` }).state : next;
     progressed = applyEventDiscoveries(applyEventDrops(progressed, reward4.eventDrops ?? []), reward4.eventDiscoveries ?? []);
@@ -66488,6 +66554,7 @@ function normalizeEquipmentCraftingQueue(raw2) {
     seasonalSkillXpBps: Number.isSafeInteger(row.seasonalSkillXpBps) && row.seasonalSkillXpBps >= 0 && row.seasonalSkillXpBps <= 1e4 ? row.seasonalSkillXpBps : void 0,
     skillAffinity: normalizeSkillAffinitySnapshot(row.skillAffinity),
     forgeRarityBonusPercent: [0, 5, 10, 15].find((value) => value === row.forgeRarityBonusPercent),
+    enchantingLevel: normalizeEnchantingJobLevel(row.enchantingLevel),
     reservedGold: Number.isFinite(Number(row.reservedGold)) ? Math.max(0, Math.floor(Number(row.reservedGold))) : void 0,
     reservedInputs: Array.isArray(row.reservedInputs) ? row.reservedInputs.filter((stack) => stack && typeof stack.itemId === "string" && Number.isFinite(Number(stack.quantity)) && Number(stack.quantity) > 0).map((stack) => ({ itemId: String(stack.itemId).slice(0, 120), quantity: Math.max(1, Math.floor(Number(stack.quantity))) })).slice(0, 12) : void 0,
     // A malformed odds field must not become a guaranteed legacy claim.
@@ -66527,6 +66594,9 @@ function consumeAcross2(state, itemId, amount) {
   const bank = consume3(state.bank.stacks, itemId, amount - inv.used);
   return { ...state, inventory: { ...state.inventory, stacks: inv.stacks }, bank: { ...state.bank, stacks: bank.stacks } };
 }
+function skillRowFor(state, skillId) {
+  return skillId === "enchanting" ? enchantingSkillView(state) : state.skills.find((row) => row.skillId === skillId);
+}
 function validateStart(state, recipe2) {
   if (!state.character) throw new Error("Create a character first");
   if (!isTimedEquipmentRecipe(recipe2)) throw new Error("This recipe does not use the equipment crafting queue");
@@ -66537,8 +66607,9 @@ function validateStart(state, recipe2) {
     if (!gathering || gathering.level < tool2.unlockLevel) throw new Error(`Requires ${tool2.skillId} level ${tool2.unlockLevel}`);
   }
   if (recipe2.requiredKnowledgeId && recipe2.knowledgeItemId && !(state.account.unlockedKnowledgeIds ?? []).includes(recipe2.requiredKnowledgeId) && combinedQuantity2(state, recipe2.knowledgeItemId) < 1) throw new Error(`Requires ${itemDef(recipe2.knowledgeItemId).name}`);
-  const skill2 = state.skills.find((row) => row.skillId === recipe2.skillId);
+  const skill2 = skillRowFor(state, recipe2.skillId);
   if (!skill2 || skill2.level < recipe2.level) throw new Error(`Requires ${recipe2.skillId} level ${recipe2.level}`);
+  if (recipe2.skillId === "enchanting") assertAccountEnchantingOwnership(state, state.character.id);
   if (state.character.gold < recipe2.gold) throw new Error(`Need ${recipe2.gold} gold`);
   for (const input of recipe2.inputs) if (combinedQuantity2(state, input.itemId) < input.quantity) throw new Error(`Need ${input.quantity} ${itemDef(input.itemId).name}`);
 }
@@ -66550,8 +66621,9 @@ function validateGemCombineStart(state, recipeId, outputVersion) {
   if (state.settings.favoriteItemIds?.includes(sourceGemId) || state.settings.lockedItemIds?.includes(sourceGemId))
     throw new Error("Unfavorite and unlock this gem before merging");
   if (!isGemFamilyRecipeUnlockedV1(state, recipe2.familyId)) throw new Error("Discover this Effect Gem recipe first");
-  const skill2 = state.skills.find((row) => row.skillId === "enchanting");
+  const skill2 = skillRowFor(state, "enchanting");
   if (!skill2 || skill2.level < recipe2.level) throw new Error(`Requires enchanting level ${recipe2.level}`);
+  assertAccountEnchantingOwnership(state, state.character.id);
   if (state.character.gold < recipe2.gold) throw new Error(`Need ${recipe2.gold} gold`);
   for (const input of recipe2.inputs) if (combinedQuantity2(state, input.itemId) < input.quantity) throw new Error(`Need ${input.quantity} ${itemDef(input.itemId).name}`);
   return recipe2;
@@ -66560,8 +66632,9 @@ function validateGemRefineStart(state, recipeId) {
   if (!state.character) throw new Error("Create a character first");
   const recipe2 = gemRefineRecipeV1(recipeId);
   if (!recipe2) throw new Error("Unknown gem refinement");
-  const skill2 = state.skills.find((row) => row.skillId === "enchanting");
+  const skill2 = skillRowFor(state, "enchanting");
   if (!skill2 || skill2.level < recipe2.level) throw new Error(`Requires enchanting level ${recipe2.level}`);
+  assertAccountEnchantingOwnership(state, state.character.id);
   if (state.character.gold < recipe2.gold) throw new Error(`Need ${recipe2.gold} gold`);
   for (const input of recipe2.inputs) if (combinedQuantity2(state, input.itemId) < input.quantity) throw new Error(`Need ${input.quantity} ${itemDef(input.itemId).name}`);
   return recipe2;
@@ -66679,7 +66752,8 @@ function startEquipmentCraft(state, recipeId, nowMs) {
     reservedInputs: recipe2.inputs.map((input) => ({ ...input })),
     forgeRarityBonusPercent: forgeRarityBonusPercent(forgeLevel(projected)),
     xpPerCraft: professionActionPace(projected, recipe2, "forge").xpPerAction,
-    skillAffinity: captureSkillAffinity(projected, recipe2.skillId)
+    skillAffinity: captureSkillAffinity(projected, recipe2.skillId),
+    ...recipe2.skillId === "enchanting" ? { enchantingLevel: nextEnchantingJobLevel(projected) } : {}
   };
   const scheduled = scheduleWaiting([...existingQueue, job], slots2.capacity, nowMs);
   projected = { ...projected, account: { ...projected.account, equipmentCraftingQueue: scheduled } };
@@ -66708,7 +66782,8 @@ function startGemCombine(state, recipeId, nowMs, outputVersion = GEM_TRANSITION_
     reservedGold: recipe2.gold,
     reservedInputs: recipe2.inputs.map((input) => ({ ...input })),
     xpPerCraft: professionActionPace(projected, recipe2, "forge").xpPerAction,
-    skillAffinity: captureSkillAffinity(projected, recipe2.skillId)
+    skillAffinity: captureSkillAffinity(projected, recipe2.skillId),
+    ...recipe2.skillId === "enchanting" ? { enchantingLevel: nextEnchantingJobLevel(projected) } : {}
   };
   const scheduled = scheduleWaiting([...existingQueue, job], slots2.capacity, nowMs);
   projected = { ...projected, account: { ...projected.account, equipmentCraftingQueue: scheduled } };
@@ -66735,7 +66810,8 @@ function startGemRefinement(state, recipeId, nowMs) {
     reservedGold: recipe2.gold,
     reservedInputs: recipe2.inputs.map((input) => ({ ...input })),
     xpPerCraft: professionActionPace(projected, recipe2, "forge").xpPerAction,
-    skillAffinity: captureSkillAffinity(projected, recipe2.skillId)
+    skillAffinity: captureSkillAffinity(projected, recipe2.skillId),
+    ...recipe2.skillId === "enchanting" ? { enchantingLevel: nextEnchantingJobLevel(projected) } : {}
   };
   const scheduled = scheduleWaiting([...existingQueue, job], slots2.capacity, nowMs);
   projected = { ...projected, account: { ...projected.account, equipmentCraftingQueue: scheduled } };
@@ -66846,12 +66922,14 @@ function applyForgeSaleCredit(state, amount, destination, holder) {
 function awardOwnerSkillXp(state, ownerCharacterId, recipe2, job) {
   const ownerSkills = state.character?.id === ownerCharacterId ? state.skills : state.otherCharacters?.find((entry2) => entry2.character.id === ownerCharacterId)?.skills;
   if (!ownerSkills) throw new Error("Crafting owner is no longer available");
-  const skill2 = ownerSkills.find((row) => row.skillId === recipe2.skillId);
+  const sharedEnchanting = recipe2.skillId === "enchanting" ? accountEnchantingProgress(state) : void 0;
+  const skill2 = sharedEnchanting ? { skillId: "enchanting", xp: sharedEnchanting.xp, level: levelFromXp(sharedEnchanting.xp) } : ownerSkills.find((row) => row.skillId === recipe2.skillId);
   if (!skill2) throw new Error("Crafting owner skill is missing");
   const mastery = professionMasteryMultipliers(recipe2.id, state.account.professionMasteryByAction?.[recipe2.id]);
   const rawXp = (job.xpPerCraft ?? Math.max(1, Math.floor(recipe2.xp * mastery.xp))) * (1 + (job.seasonalSkillXpBps ?? 0) / 1e4);
   const key = affinityXpRemainderKey(ownerCharacterId, recipe2.skillId), gain = settleAffinitySkillXp(rawXp, state.rewardRemainders?.[key], totalXpAtLevel(100) - skill2.xp);
   const next = { ...state, rewardRemainders: { ...state.rewardRemainders ?? {}, [key]: gain.remainder } };
+  if (sharedEnchanting) return { ...next, account: { ...next.account, enchantingProgress: creditAccountEnchantingXp(sharedEnchanting, gain.xp, totalXpAtLevel(100)).progress } };
   const award = (skills) => skills.map((row) => {
     if (row.skillId !== recipe2.skillId) return row;
     const xp = row.xp + gain.xp;

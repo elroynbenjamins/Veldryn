@@ -41,6 +41,13 @@ const ONLINE_COMPILER_SHIMS=new Map([
  ['../src/server/combat/v2/skill-effects','legacy-blocked-skill-compiler'],
  ['../src/server/combat/v2/skill-build-compiler','legacy-blocked-skill-compiler'],
 ]);
+// The 2.0.6 ordinary-hunt talent adapter is imported by the gameplay
+// entrypoint alone. Any build that has not been approved for the talent
+// closure gets an inert factory instead, so a legacy-skills gameplay bundle
+// and every other function stay exactly as dark as before.
+const SOLO_TALENT_ADAPTER="./solo-hunt-talent-authority-v2";
+const SOLO_TALENT_SHIM="legacy-blocked-solo-talent-adapter";
+const SOLO_TALENT_NEUTRAL=`export function soloTalentAuthorityActiveV2(){return false;} export function frozenSoloHuntTalentScopeV2(){return undefined;} export function soloHuntTalentRuntimeFactoryV2(){return undefined;}`;
 const ONLINE_COMPILER_NEUTRAL=new Map([
  ['legacy-blocked-skill-validation',`export function validateBuildV2(){ ${DISABLED} } export function completeUnlockedSkillSlotsV2(){ ${DISABLED} }`],
  ['legacy-blocked-skill-catalog',`export const CLASS_NAMES_V2=Object.freeze({}); export function serverBuildCatalogV2(){ ${DISABLED} }`],
@@ -144,7 +151,7 @@ export function enemyV2AllowedShieldAmount(){ ${DISABLED} }
 };
 
 /** Used solely in production Edge esbuild, NEVER in the private V2 test engine. */
-export function liveEdgeCombatV2IsolationPlugin({compactSkillCompiler=false}={}){
+export function liveEdgeCombatV2IsolationPlugin({compactSkillCompiler=false,soloTalentAuthority=false}={}){
  return {
   name:'live-edge-combat-v2-isolation',
   setup(build){
@@ -154,6 +161,10 @@ export function liveEdgeCombatV2IsolationPlugin({compactSkillCompiler=false}={})
     const onlineRegional=importer.endsWith('/backend/online/regional-combat.ts');
     const onlineCoop=importer.endsWith('/backend/online/coop-loadout.ts');
     const compilerShim=ONLINE_COMPILER_SHIMS.get(args.path);
+    // Only the gameplay entrypoint may reach the talent adapter, and only in a
+    // build approved for it; otherwise it resolves to the inert factory.
+    if(args.path===SOLO_TALENT_ADAPTER&&importer.endsWith("/backend/online/edge.ts"))
+     return soloTalentAuthority?undefined:{path:SOLO_TALENT_SHIM,namespace:"live-edge-v2-disabled"};
     // Explicit review-only gameplay build: allow just the pure compiler, its
     // catalogue and validation. Regional full-engine/co-op imports stay blocked.
     if(compactSkillCompiler&&onlineTree&&['../src/server/combat/v2/build-contract','../src/server/combat/v2/skill-catalog','../src/server/combat/v2/skill-build-compiler'].includes(args.path))return;
@@ -165,6 +176,7 @@ export function liveEdgeCombatV2IsolationPlugin({compactSkillCompiler=false}={})
     return {path:SHIM_LABELS.get(args.path)??args.path,namespace:'live-edge-v2-disabled'};
    });
    build.onLoad({filter:/.*/,namespace:'live-edge-v2-disabled'},args=>{
+    if(args.path===SOLO_TALENT_SHIM)return {contents:SOLO_TALENT_NEUTRAL,loader:"js"};
     const compiler=ONLINE_COMPILER_NEUTRAL.get(args.path);
     if(compiler!==undefined)return {contents:compiler,loader:'js'};
     const source=SHIM_IMPORTS.get(args.path)??args.path;

@@ -6,6 +6,7 @@ import {withReleaseGate,releasePolicyLoader} from './release-gate';
 import {regionalCombatHandlerV1} from './regional-combat';
 import {guildShopReadHandler,guildShopDailyClaimHandler,guildShopPurchaseHandler,guildShopEventClaimHandler,guildConstructionDonationHandler,guildBankDepositHandler,guildShopWeeklyClaimHandler,type GuildShopReadServices} from './guild-shop-read';
 import {guildSkillsReadHandler,guildSkillsUpgradeHandler,type GuildSkillsServices} from './guild-skills-read';
+import {soloHuntTalentRuntimeFactoryV2} from './solo-hunt-talent-authority-v2';
 // Supabase Edge keeps the worker alive for promises passed here after the response is sent.
 declare const EdgeRuntime:{waitUntil?(work:Promise<unknown>):void}|undefined;
 declare const Deno:{env:{get(name:string):string|undefined};serve(handler:(request:Request)=>Promise<Response>):void};
@@ -54,6 +55,7 @@ if(soloTalentRequested&&!soloTalentAuthority)console.warn('gameplay_solo_talent_
 const services:GameplayServices={
  soloStatTreeAuthorityFromMs:Deno.env.get('SOLO_STAT_TREE_AUTHORITY')==='true'?soloTreeFrom:undefined,
  soloTalentAuthority,
+ soloTalentRuntimeFactory:soloHuntTalentRuntimeFactoryV2,
  soloStatTreeLiveRefresh:Deno.env.get('SOLO_STAT_TREE_LIVE_REFRESH')==='true',
  statTreeAuthorityFromMs:Deno.env.get('REGIONAL_STAT_TREE_AUTHORITY')==='true'?treeFrom:undefined,
  regionalSkillTreeAuthorityFromMs:regionalSkillAuthority?treeFrom:undefined,

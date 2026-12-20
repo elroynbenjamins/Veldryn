@@ -14,11 +14,11 @@ import {withVerifiedUltraLuxeGrants} from '../../apps/mobile/src/core/ultra-luxe
 import {newGame,refreshQuests} from '../../apps/mobile/src/core/game';
 import {accountExplorationProgress} from '../../apps/mobile/src/core/account-exploration-progress';
 import {compileGameplayCompactSkillsV2,encounterTreeAuthorityActiveV2,readGameplayTreeV2} from './gameplay-tree-authority-v2';
-import {soloHuntTalentRuntimeFactoryV2} from './solo-hunt-talent-authority-v2';
 import type {SoloHuntTreeContextV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 import {WINTER_HEARTH_GUILD_RELEASED} from '../../apps/mobile/src/core/release-flags';
 import {validateWinterHearthBonusWindows,validateFrostfallRedeemWindow} from '../../apps/mobile/src/core/winter-hearth-bonus-windows';
 import type {GameState} from '../../apps/mobile/src/core/types';
+import type {SoloTalentRuntimeFactoryV2} from '../../apps/mobile/src/core/game';
 import {rebaseCombatGameState} from '../../apps/mobile/src/core/progression';
 import {ensurePersonalSeasonalState} from '../../apps/mobile/src/core/personal-seasonal-state';
 import {snapshotEarnedLegacySeasonalClaims} from '../../apps/mobile/src/core/legacy-seasonal-claim';
@@ -51,6 +51,10 @@ export interface GameplayServices{
   * solo Stat Tree authority and the compact skill compiler to be live too;
   * see soloTalentAuthorityActiveV2. Never derived from a client payload. */
  soloTalentAuthority?:boolean;
+ /** Supplied only by the gameplay Edge entrypoint, so the talent closure never
+  * enters another function's bundle. Returns undefined when the gate is off or
+  * the hunt is out of scope. */
+ soloTalentRuntimeFactory?:(services:GameplayServices,accountId:string,serverNow:number)=>SoloTalentRuntimeFactoryV2|undefined;
  /** Independent rollout gate for ordinary hunt revision handoff. */
  soloStatTreeLiveRefresh?:boolean;
  /** Default-off until the receipt query, shared custody and coordinated release are verified. */
@@ -339,7 +343,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    const executionOptions={characterId:command.type==='create'||command.type==='roster_create'||(command.type==='qa_prepare'&&!loaded.characterId)?services.randomId():loaded.characterId??services.randomId(),randomRoll:services.randomRoll(),accountId,eventId:String(body.requestId),adminQa,earlyStarterChoice:services.earlyStarterChoiceAuthority===true,soloTree,storyBossTree,
     // Server-only, and only for the authenticated account. A hunt out of
     // talent scope gets undefined back from the factory and settles as today.
-    soloTalents:adminQa?undefined:soloHuntTalentRuntimeFactoryV2(services,accountId,loaded.serverNow)};
+    soloTalents:adminQa?undefined:services.soloTalentRuntimeFactory?.(services,accountId,loaded.serverNow)};
    result=executeWithPartialHuntRecovery(state,command.type,input=>executeGameCommand(input,command,loaded.serverNow,executionOptions),event=>{
     console.warn('gameplay_partial_hunt_recovery',{command:command.type,event});
    });

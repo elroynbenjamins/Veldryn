@@ -13,7 +13,7 @@ export function ProfileIdentityReview({state}:{state:GameState}){
  const [width,setWidth]=useState(400),[showGuild,setShowGuild]=useState(true),[longName,setLongName]=useState(false);
  const [showFormats,setShowFormats]=useState(false);
  const guild=showGuild?{name:longName?'Wardens of the Silver':'The Bloomwardens',tag:'BLM',tagColorId:'tag_emerald',nameColorId:'name_emerald',bannerId:'world_tree_green',level:12,frameId:'silver_fellowship',backgroundId:'forest_sanctum',motto:'Together, we keep the wilds safe.'}:null;
- const personal={...state,character:{...state.character!,profileBorderId:'frame_harvestwake_festival',profileTitle:'Warden of the Grove'}};
+ const personal={...state,character:{...state.character!,profileBorderId:'frame_gloamward',profileTitle:'Warden of the Grove'}};
  return <ScrollView style={{flex:1}} contentContainerStyle={{padding:16,gap:16,alignItems:'center'}} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   <Text style={{color:C.accent,fontWeight:'900'}}>PROFILE IDENTITY · RESPONSIVE REVIEW</Text>
   <View style={{flexDirection:'row',flexWrap:'wrap',gap:8,justifyContent:'center'}}>
@@ -24,7 +24,7 @@ export function ProfileIdentityReview({state}:{state:GameState}){
   </View>
   {!showFormats?<View style={{width:'100%',flexDirection:'row',flexWrap:'wrap',justifyContent:'center',gap:20}}>
    <View style={{width,maxWidth:'100%',gap:12}}><Text style={{color:C.accent,fontWeight:'900',textAlign:'center'}}>PERSONAL PROFILE</Text><ProfileScenePreview state={personal} backgroundId="bg_forest_sanctum"/></View>
-   <View style={{width,maxWidth:'100%',gap:12}}><Text style={{color:C.accent,fontWeight:'900',textAlign:'center'}}>PUBLIC PROFILE</Text><PublicProfileScene profile={{guild,accountId:'preview',displayName:'Aster',visibility:'public',character:{id:'preview',name:'Aster',classId:'IRONWARDEN',level:28,bodyPresentation:'female',profileIconId:state.character!.profileIconId??''},title:'Warden of the Grove',backgroundId:'bg_merchant_guild',borderId:'frame_amber_vine',bio:'',achievementShowcaseIds:[],collectionShowcase:[],recordShowcaseIds:[],masteryShowcaseActionIds:[],revision:0}}/></View>
+   <View style={{width,maxWidth:'100%',gap:12}}><Text style={{color:C.accent,fontWeight:'900',textAlign:'center'}}>PUBLIC PROFILE</Text><PublicProfileScene profile={{guild,accountId:'preview',displayName:'Aster',visibility:'public',character:{id:'preview',name:'Aster',classId:'IRONWARDEN',level:28,bodyPresentation:'female',profileIconId:state.character!.profileIconId??''},title:'Warden of the Grove',backgroundId:'bg_merchant_guild',borderId:'frame_gloamward',bio:'',achievementShowcaseIds:[],collectionShowcase:[],recordShowcaseIds:[],masteryShowcaseActionIds:[],revision:0}}/></View>
   </View>:null}
   {showFormats?<View style={{gap:16,width:'100%'}}>
    {(['forest_sanctum','guild_plaza'] as const).map(id=><View key={id} style={{gap:8}}>

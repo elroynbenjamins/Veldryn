@@ -19,7 +19,6 @@ import {itemDef} from '../content/items';
 
 const forestStage=require('../../assets/card-backgrounds/forest_sanctum_wide_v2.webp');
 const ruinsStage=require('../../assets/card-backgrounds/veilbreak_wide_v2.webp');
-const harvestStage=require('../../assets/card-backgrounds/harvestwake_wide_v2.webp');
 const caravanStage=require('../../assets/card-backgrounds/guild_plaza_wide_v2.webp');
 const frostfallStage=require('../../assets/card-backgrounds/frostfall_wide_v2.webp');
 
@@ -60,7 +59,7 @@ export function GuildPveEncounterCard({row,state,guildRewards=[],numberMode='abb
  // Keep the board clock coarse; only RaidCountdown paints every second.
  useEffect(()=>{const tick=()=>{if(AppState.currentState==='active')setNow(Date.now())};tick();const timer=setInterval(tick,30000);const sub=AppState.addEventListener('change',tick);return()=>{clearInterval(timer);sub.remove()}},[row.pendingAttempts,row.nextAttemptResolvesAt,row.damage,row.endsAt]);
  const view=guildPveView(row,now),presentation=guildPvePresentation(row),accent=row.kind==='event'?C.special:C.accent;
- const stage=presentation.visualKey==='treant'||presentation.visualKey==='forest_troll'||presentation.visualKey==='guild_granite_moss_troll'?forestStage:presentation.visualKey==='harvestwake'?harvestStage:presentation.visualKey==='merchant_guild'?caravanStage:presentation.visualKey==='frostfall'?frostfallStage:ruinsStage;
+ const stage=presentation.visualKey==='treant'||presentation.visualKey==='forest_troll'||presentation.visualKey==='guild_granite_moss_troll'?forestStage:presentation.visualKey==='merchant_guild'?caravanStage:presentation.visualKey==='frostfall'?frostfallStage:ruinsStage;
  const compact=width<360||fontScale>=1.3,n=(value:number)=>formatGameNumber(value,numberMode,language);
  const endDate=new Date(view.open?row.endsAt:row.claimEndsAt).toLocaleDateString(language,{day:'numeric',month:'short'});
  const companionId=state?.character?.equippedCombatCompanionId,companion=companionId?combatCompanionDef(companionId):undefined,companionArt=companionId?companionArtSource(companionId):undefined;

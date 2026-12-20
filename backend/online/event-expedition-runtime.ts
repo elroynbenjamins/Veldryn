@@ -4,7 +4,7 @@ import {rebasedCombatLevelFromLegacyLevel as rebaseLevel} from '../../apps/mobil
 import {EVENT_EXPEDITIONS,eventTierMinLevel,eventTierRewardMarks,isFrostfallEventExpedition} from '../src/server/expeditions/content/event-expeditions';
 import {EventExpeditionService,MemoryEventRunRepository,eventBossMechanicProjection,eventMechanicProjection,eventObjectiveProjection,effectiveEventNode,type EventRun} from '../src/server/expeditions/event-service';
 import {resolveAndFreezeLoadout,type AuthoritativeLoadoutRecord,type FrozenLoadoutSnapshot} from '../src/server/coop/loadout-snapshots';
-import {recruitEligibleEchoes,recruitQModeAllies,type QModeAlly,type PublishedEcho} from '../src/server/coop/echo-recruitment';
+import {recruitQModeAllies,type QModeAlly,type PublishedEcho} from '../src/server/coop/echo-recruitment';
 import {createQModeNpcAllies} from '../src/server/coop/qmode-npc-allies';
 import {projectCombatReplay} from '../src/server/coop/combat-replay-projection';
 import {publicCoopRoomOutcome} from '../src/server/coop/qmode-public-projection';
@@ -17,13 +17,15 @@ import {encounterTreeAuthorityActiveV2} from './gameplay-tree-authority-v2';
 import {frostfallRewardScale} from '../src/server/expeditions/frostfall-endurance';
 import {readFrostfallPracticeEventId} from './frostfall-preview-practice';
 import {promotedEventCurrency} from '../../apps/mobile/src/content/event-currency-promotion';
+import {prepareSocialEchoCandidates} from './coop-social-echoes';
+import {validateSelectedSocialEchoCharacterIds} from '../../apps/mobile/src/core/coop-social-echoes';
 
 interface Game {state:GameState|null;version:number;serverNow:number;liveEvent?:GameState['account']['liveEvent'];}
 interface Echo {profileId:string;sourceAccountId:string;publishedAtMs:number;record:AuthoritativeLoadoutRecord;}
 export interface OnlineEventExpeditionState {run:EventRun;seed:string;liveEventId:string;}
 interface Loaded {stateVersion:number;eventCursor:number;privateState:OnlineEventExpeditionState;clientProjection:unknown;serverNow:number;}
 type Services=Pick<GameplayServices,'rpc'|'randomId'|'statTreeAuthorityFromMs'|'coopSkillTreeAuthorityFromMs'>;
-export interface OnlineEventExpeditionStartRequest {requestId:string;eventExpeditionId:string;tier?:number;characterId:string;loadoutId:string;loadoutRevision:number;prelaunchPractice?:true;}
+export interface OnlineEventExpeditionStartRequest {requestId:string;eventExpeditionId:string;tier?:number;characterId:string;loadoutId:string;loadoutRevision:number;prelaunchPractice?:true;preferredEchoCharacterIds?:string[];}
 
 const digest=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const player=(snapshot:FrozenLoadoutSnapshot)=>combatantFromVerifiedSnapshot(snapshot.normalized.snapshot,snapshot.normalized.abilities);
@@ -100,21 +102,42 @@ export class OnlineEventExpeditionRuntime{
   // level in the frozen loadout while keeping the event tier gate above.
   const freeze=(source:AuthoritativeLoadoutRecord,syncLevel=source.characterLevel)=>resolveAndFreezeLoadout({accountId:source.accountId,characterId:source.characterId,loadoutId:source.loadoutId,expectedRevision:source.revision,minLevel:gateLevel,syncLevel,hostLevelSync:true,repository:{getOwnedLoadout:()=>source}});
   const controllerForRole=freeze(record);
-  // Legacy Echo publications are not tied to their donor's current saved
-  // tree revision. Fill their seats with server-owned NPCs after cutover.
+  // Friend and guild characters are selected by character ID, re-derived from
+  // current server state, and published for this run exactly like regular dungeons.
+  // NPCs remain available for any roles the social roster does not fill.
+  const requestedCharacters=request.preferredEchoCharacterIds??[];
+  if(requestedCharacters.length>3||requestedCharacters.some(id=>typeof id!=='string'))throw new GameplayError('invalid_echo_selection',400);
+  const publishedSelections:string[]=[];
+  if(requestedCharacters.length){
+   const sources=await prepareSocialEchoCandidates(this.services,accountId,gateLevel);
+   validateSelectedSocialEchoCharacterIds(requestedCharacters,sources.map(source=>source.candidate),record.classId,controllerForRole.readiness.role);
+   for(const characterId of requestedCharacters){
+    const source=sources.find(item=>item.candidate.characterId===characterId);
+    if(!source)throw new GameplayError('social_echo_unavailable',409);
+    let published:{echoProfileId?:string|null};
+    try{
+     published=await this.services.rpc<{echoProfileId?:string|null}>('publish_online_coop_loadout_server_v1',{
+      p_account_id:source.record.accountId,p_game_version:source.record.revision,
+      p_record:source.record,p_snapshot_hash:onlineCoopLoadoutHash(source.record),
+      p_readiness:source.readiness,p_share_echo:true,
+      p_request_id:'event-auto-'+digest([accountId,request.requestId,characterId,source.record.revision]).slice(0,54),
+     });
+    }catch{throw new GameplayError('social_echo_unavailable',409);}
+    if(!published?.echoProfileId)throw new GameplayError('social_echo_unavailable',409);
+    publishedSelections.push(published.echoProfileId);
+   }
+  }
   const treeActive=encounterTreeAuthorityActiveV2(this.services,game.serverNow);
   const raw=await this.services.rpc<Echo[]>('eligible_online_coop_echoes_server_v1',{p_actor_account_id:accountId,p_min_level:gateLevel});
   const profiles:PublishedEcho[]=[];
   for(const echo of raw){
-   if(treeActive)continue;
+   if(treeActive&&!publishedSelections.includes(echo.profileId))continue;
    if(echo.record.accountId!==echo.sourceAccountId)continue;
    try{profiles.push({profileId:echo.profileId,sourceAccountId:echo.sourceAccountId,publishedAtMs:echo.publishedAtMs,optedIn:true,contentVersion:ONLINE_COOP_BALANCE_VERSION,blockedAccountIds:[],snapshot:freeze(echo.record)});}catch{continue;}
   }
   const seed=this.services.randomId()+this.services.randomId();
   const recruitment={serverSecret:seed,requestId:request.requestId,controllerAccountId:accountId,controllerRole:controllerForRole.readiness.role,controllerClassId:controllerForRole.classId,contentVersion:ONLINE_COOP_BALANCE_VERSION,nowMs:game.serverNow,profiles};
-  const allies:ReadonlyArray<QModeAlly>=frostfall||treeActive
-   ?recruitQModeAllies({...recruitment,npcSnapshots:createQModeNpcAllies({minimumLevel:gateLevel,syncLevel:gateLevel,controllerLevel:record.characterLevel})})
-   :recruitEligibleEchoes(recruitment).map(echo=>({kind:'echo',snapshot:echo.snapshot,echo}));
+  const allies:ReadonlyArray<QModeAlly>=recruitQModeAllies({...recruitment,npcSnapshots:createQModeNpcAllies({minimumLevel:gateLevel,syncLevel:gateLevel,controllerLevel:record.characterLevel}),preferredProfileIds:publishedSelections});
   const sourceFor=(ally:QModeAlly)=>raw.find(item=>item.profileId===ally.echo?.profileId);
   const selectedSources=allies.flatMap(ally=>{if(ally.kind==='npc')return [];const source=sourceFor(ally);if(!source)throw new GameplayError('echo_no_longer_eligible',409);return [source];});
   const scaling=definition.levelScaling,averageLobbyLevel=frostfall?requiredLevel:scaling?Math.max(scaling.minLevel,Math.min(scaling.maxLevel,Math.round([record.combatScalingLevel??record.characterLevel,...selectedSources.map(echo=>echo.record.combatScalingLevel??echo.record.characterLevel)].reduce((sum,level)=>sum+level,0)/(1+selectedSources.length)))):definition.minLevel;

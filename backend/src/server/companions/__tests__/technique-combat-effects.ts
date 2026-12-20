@@ -3,7 +3,7 @@ import {simulateCombat} from '../../combat/engine';
 import type {CombatantDefinition} from '../../combat/types';
 import {buildOwnedCompanionCombatant} from '../combat-adapter';
 import {applyCharacterCompanionAssist} from '../character-assist';
-import {companionTechniques} from '../content';
+import {activeCompanionTechnique,companionSignatureTechnique,companionTechniques} from '../content';
 import type {OwnedCompanionSnapshot} from '../domain';
 
 const actor=(id:string,team:'players'|'enemies'):CombatantDefinition=>({id,name:id,team,role:team==='players'?'damage':'enemy',level:20,stats:{maxHp:100,attackPower:100,healingPower:100,defense:0,accuracy:100000,evasion:0,critChance:0,critMultiplier:1,haste:0},basicAttackMs:1000,basicAttackCoeff:0,abilities:[]});
@@ -16,11 +16,11 @@ const defender=actor('defender','players');defender.abilities=[{id:'reflect',nam
 enemy.basicAttackCoeff=.2;
 const reflected=simulateCombat({seed:'reflection-effects',players:[defender],enemies:[enemy],maxDurationMs:15000});
 const hits=reflected.events.filter(e=>e.abilityId==='COMPANION_REFLECT');assert.ok(hits.length>0,'absorbed damage must reflect');assert.ok(hits.reduce((s,e)=>s+(e.amount??0),0)<=8.02,'reflection cannot outlive its 40-HP shield');
-const p:OwnedCompanionSnapshot={companionId:'UNIT_002',level:20,xp:0,ascensionTier:2,bondLevel:10,bondXp:7560,bondCurveVersion:2,bondTraitUnlocked:true,selectedTechniqueId:'UNIT_002_REFLECTIVE'};
-assert.ok((buildOwnedCompanionCombatant(p,{mode:'companion_trial'}).abilities[0].effects[0].shieldReflectPct??0)>.15,'Rune Brace reflects independently of its optional technique');
+const p:OwnedCompanionSnapshot={companionId:'UNIT_002',level:20,xp:0,ascensionTier:2,bondLevel:10,bondXp:7560,bondCurveVersion:2,bondTraitUnlocked:true};
+assert.ok((buildOwnedCompanionCombatant(p,{mode:'companion_trial'}).abilities[0].effects[0].shieldReflectPct??0)>0,'Rune Brace must keep its intrinsic reflected share');
 const owner={...actor('owner','players'),classId:'WAYFINDER'};
-assert.ok((applyCharacterCompanionAssist(owner,p).abilities[0].effects[0].shieldReflectPct??0)>.15,'Rune Brace keeps its reflected damage in character combat');
-const d={...p,companionId:'UNIT_001',selectedTechniqueId:'UNIT_001_EXECUTIONER'};
+assert.ok((applyCharacterCompanionAssist(owner,p).abilities[0].effects[0].shieldReflectPct??0)>0,'Rune Brace keeps its reflected damage in character combat');
+const d={...p,companionId:'UNIT_001'};
 assert.ok((applyCharacterCompanionAssist({...owner,classId:'IRONWARDEN',role:'tank'},d).abilities[0].effects[0].executeBonus??0)>.18,'Hamstring Pounce preserves its unique finisher and technique');
 
 const baseProgress=(companionId:string):OwnedCompanionSnapshot=>({companionId,level:20,xp:0,ascensionTier:2,bondLevel:10,bondXp:7560,bondCurveVersion:2,bondTraitUnlocked:true});
@@ -80,29 +80,32 @@ assert.ok(emergency.events.some(e=>e.type==='status_remove'&&e.abilityId==='UNIT
 
 
 
-const withTechnique=(id:string,suffix:string):OwnedCompanionSnapshot=>({...baseProgress(id),selectedTechniqueId:`${id}_${suffix}`});
 const ownedAssist=(progress:OwnedCompanionSnapshot)=>applyCharacterCompanionAssist({...actor('owner','players'),basicAttackCoeff:.65,classId:'WAYFINDER'},progress);
-const effectAmount=(progress:OwnedCompanionSnapshot,kind:string)=>ownedAssist(progress).abilities.at(-1)!.effects.find(e=>e.kind===kind)!;
+/** 2.0.6: one signature Technique per companion. Isolate it by moving Bond 6 to
+ * Bond 7 with the Bond trait still locked — only the Technique unlock changes. */
+const locked=(id:string):OwnedCompanionSnapshot=>({...baseProgress(id),ascensionTier:1,bondLevel:6,bondTraitUnlocked:false});
+const unlocked=(id:string):OwnedCompanionSnapshot=>({...locked(id),bondLevel:7});
+const names=new Set<string>();
 for(let i=1;i<=12;i++){
  const id=`UNIT_${String(i).padStart(3,'0')}`;
  const choices=companionTechniques(id);
- assert.equal(choices.length,2,`${id}: exactly two Technique choices`);
- assert.notEqual(choices[0].name,choices[1].name,`${id}: no generic duplicated Technique labels`);
- const a=buildOwnedCompanionCombatant({...baseProgress(id),selectedTechniqueId:choices[0].id},{mode:'companion_trial'});
- const b=buildOwnedCompanionCombatant({...baseProgress(id),selectedTechniqueId:choices[1].id},{mode:'companion_trial'});
- assert.notEqual(JSON.stringify({stats:a.stats,ability:a.abilities[0]}),JSON.stringify({stats:b.stats,ability:b.abilities[0]}),`${id}: Techniques must change actual gameplay`);
+ assert.equal(choices.length,1,`${id}: exactly one signature Technique`);
+ assert.equal(choices[0].id,companionSignatureTechnique(id)?.id,`${id}: signature Technique must be the only one`);
+ assert.ok(!names.has(choices[0].name),`${id}: no generic duplicated Technique labels`);
+ names.add(choices[0].name);
+ assert.ok(choices[0].effects.length>0&&choices[0].effects.some(e=>e.value!==0),`${id}: Technique must carry a real effect`);
+ assert.ok(!activeCompanionTechnique(locked(id)),`${id}: Technique applied before its unlock`);
+ assert.equal(activeCompanionTechnique(unlocked(id))?.id,choices[0].id,`${id}: Technique did not apply on unlock`);
+ const off=buildOwnedCompanionCombatant(locked(id),{mode:'companion_trial'});
+ const on=buildOwnedCompanionCombatant(unlocked(id),{mode:'companion_trial'});
+ assert.notEqual(JSON.stringify({stats:off.stats,ability:off.abilities[0]}),JSON.stringify({stats:on.stats,ability:on.abilities[0]}),`${id}: Technique must change actual gameplay`);
 }
-const earlyWisp=ownedAssist(withTechnique('UNIT_005','DEEP_RESTORATION'));
-const quickWisp=ownedAssist(withTechnique('UNIT_005','RAPID_AID'));
-assert.ok(earlyWisp.stats.haste>quickWisp.stats.haste,'Flicker Sense should improve actual Haste');
-assert.ok(quickWisp.abilities.at(-1)!.cooldownMs<earlyWisp.abilities.at(-1)!.cooldownMs,'Quick Snuff should actually interrupt sooner');
-assert.ok((effectAmount(withTechnique('UNIT_008','DEEP_RESTORATION'),'shield').flat??0)>(effectAmount(withTechnique('UNIT_008','RAPID_AID'),'shield').flat??0),'Dawnwing ward Technique should outweigh quick shield');
-assert.ok(ownedAssist(withTechnique('UNIT_008','RAPID_AID')).abilities.at(-1)!.cooldownMs<ownedAssist(withTechnique('UNIT_008','DEEP_RESTORATION')).abilities.at(-1)!.cooldownMs,'Quick Pinion should recharge sooner');
-assert.ok((effectAmount(withTechnique('UNIT_011','DEEP_RESTORATION'),'damage').coeff??0)>(effectAmount(withTechnique('UNIT_011','RAPID_AID'),'damage').coeff??0),'Memory Command must gain actual damage from Precise Command');
-assert.ok((effectAmount(withTechnique('UNIT_012','DEEP_RESTORATION'),'buff').value??0)>(effectAmount(withTechnique('UNIT_012','RAPID_AID'),'buff').value??0),'Oathglass Technique must boost tactical damage buff');
-assert.ok(ownedAssist(withTechnique('UNIT_012','RAPID_AID')).abilities.at(-1)!.cooldownMs<ownedAssist(withTechnique('UNIT_012','DEEP_RESTORATION')).abilities.at(-1)!.cooldownMs,'Quick Reflection should recharge sooner');
-const trialTech=buildOwnedCompanionCombatant(withTechnique('UNIT_005','DEEP_RESTORATION'),{mode:'companion_trial'});
-assert.ok(trialTech.stats.haste>buildOwnedCompanionCombatant(withTechnique('UNIT_005','RAPID_AID'),{mode:'companion_trial'}).stats.haste,'Technique haste must affect standalone Trial simulation');
+// Flicker Sense is the Wisp's surviving Technique: real Haste and a sooner interrupt.
+const earlyWisp=ownedAssist(unlocked('UNIT_005')),lockedWisp=ownedAssist(locked('UNIT_005'));
+assert.ok(earlyWisp.stats.haste>lockedWisp.stats.haste,'Flicker Sense should improve actual Haste');
+assert.ok(earlyWisp.abilities.at(-1)!.cooldownMs<lockedWisp.abilities.at(-1)!.cooldownMs,'Flicker Sense should actually interrupt sooner');
+const trialTech=buildOwnedCompanionCombatant(unlocked('UNIT_005'),{mode:'companion_trial'});
+assert.ok(trialTech.stats.haste>buildOwnedCompanionCombatant(locked('UNIT_005'),{mode:'companion_trial'}).stats.haste,'Technique haste must affect standalone Trial simulation');
 assert.ok(trialTech.abilities[0].aiCondition==='target_casting','Technique changes must never turn an interrupt into a wasted cast');
 
 

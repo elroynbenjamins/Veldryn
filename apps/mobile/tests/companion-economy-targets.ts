@@ -1,6 +1,5 @@
 import {COMBAT_COMPANIONS,COMPANION_SANCTUARY_WEEKLY_ESSENCE,COMPANION_LEVEL_CURVE,COMPANION_RARITY_CONFIG,COMPANION_ASCENSION_BASE_COST} from '../src/content/combat-companions';
 import {companionLevelCost,companionRemainingLevelCost,companionAscensionCost,COMPANION_LEVEL_GOLD_MULTIPLIER,COMPANION_ASCENSION_GOLD_MULTIPLIER} from '../src/core/combat-companions';
-import {COMPANION_TECHNIQUE_SWITCH_COST} from '../../../backend/src/server/companions/content';
 import {COMPANION_ECONOMY_TARGETS,companionProgressionBudget} from '../src/core/companion-economy-targets';
 
 import {SCOUT_BONDSTONE_WEEKLY_GUARANTEE,SCOUT_BONDSTONE_WEEKLY_CAP} from '../src/core/exploration-scouting-companion-reward-review';
@@ -65,7 +64,6 @@ equal(SCOUT_BONDSTONE_WEEKLY_GUARANTEE,2,'Guaranteed account weekly budget');
 equal(SCOUT_BONDSTONE_WEEKLY_CAP,3,'Account weekly budget including rare bonus');
 ok(byRarity.prestige.ascension.bondstones>SCOUT_BONDSTONE_WEEKLY_CAP*6,'Prestige requires at least seven full scouting weeks without other sources');
 
-equal(COMPANION_SANCTUARY_WEEKLY_ESSENCE[3],COMPANION_TECHNIQUE_SWITCH_COST.companionEssence,'Max Essence Basin should fund one Technique switch per week');
-equal(COMPANION_TECHNIQUE_SWITCH_COST.gold,0,'Technique switching should not add a second Gold tax');
+equal(COMPANION_SANCTUARY_WEEKLY_ESSENCE[3],80,'Max Essence Basin weekly Essence');
 
 console.log('PASS: companion economy target bands validate');

@@ -1,4 +1,4 @@
-import {COMPANION_RARITY_MAX_LEVEL,COMPANION_RARITY_TARGET,companionServerDefinition,companionTechnique} from './content';
+import {COMPANION_RARITY_MAX_LEVEL,COMPANION_RARITY_TARGET,activeCompanionTechnique,companionServerDefinition} from './content';
 import type {CompanionCombatContext,CompanionCombatantDefinition,CompanionServerDefinition,EngineAbilityDefinition,EngineAbilityEffect,EngineTargetRule,OwnedCompanionSnapshot} from './domain';
 
 export interface CompanionCombatBuildContext{mode:CompanionCombatContext;ownerId?:string;teamSynergyMultiplier?:number;teamHasteBonus?:number;}
@@ -45,7 +45,7 @@ function identityModifiers(def:CompanionServerDefinition,progress:OwnedCompanion
  const damageResonance=resonance&&def.role==='damage'?1.015:1,tankResonance=resonance&&def.role==='tank'?1.015:1,supportResonance=resonance&&def.role==='support'?1.015:1;
  return {basicDamageMultiplier:mul('basicDamageMultiplier')*damageResonance,defenseMultiplier:mul('defenseMultiplier')*tankResonance,activeDamageMultiplier:mul('activeDamageMultiplier')*damageResonance,activeHealMultiplier:mul('activeHealMultiplier')*supportResonance,activeShieldMultiplier:mul('activeShieldMultiplier')*tankResonance,activeCooldownMultiplier:mul('activeCooldownMultiplier'),mitigationMultiplier:mul('mitigationMultiplier')*tankResonance,utilityMultiplier:mul('utilityMultiplier')*supportResonance,hasteBonus:add('hasteBonus'),activeReflectPct:add('activeReflectPct'),activeExecuteBonus:add('activeExecuteBonus')};
 }
-function techniqueEffects(progress:OwnedCompanionSnapshot){const t=progress.selectedTechniqueId?companionTechnique(progress.selectedTechniqueId):undefined;return t?.companionId===progress.companionId?t.effects:[];}
+function techniqueEffects(progress:OwnedCompanionSnapshot){return activeCompanionTechnique(progress)?.effects??[];}
 function effectValue(progress:OwnedCompanionSnapshot,kind:string){return techniqueEffects(progress).filter(x=>x.kind===kind).reduce((sum,x)=>sum+x.value,0);}
 function resolvedTarget(def:CompanionServerDefinition,ctx:CompanionCombatBuildContext):{target:EngineTargetRule;exactTargetId?:string}{
  const wanted=ctx.mode==='character_assist'?def.active.targeting.assistTarget:def.active.targeting.standaloneTarget;

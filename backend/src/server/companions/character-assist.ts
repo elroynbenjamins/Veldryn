@@ -1,6 +1,6 @@
 import type {CombatantDefinition,AbilityDefinition,AbilityEffect} from '../combat/types';
 import type {OwnedCompanionSnapshot} from './domain';
-import {companionServerDefinition,companionTechnique,COMPANION_RARITY_TARGET,COMPANION_RARITY_MAX_LEVEL} from './content';
+import {activeCompanionTechnique,companionServerDefinition,COMPANION_RARITY_TARGET,COMPANION_RARITY_MAX_LEVEL} from './content';
 import {buildOwnedCompanionCombatant} from './combat-adapter';
 import {validateCompanionLoadout,validateProgressionSnapshot,type CharacterClassId} from './policy';
 
@@ -35,7 +35,7 @@ export function applyCharacterCompanionAssist(owner:CombatantDefinition,progress
  if(safe.level!==progress.level||safe.ascensionTier!==progress.ascensionTier||safe.bondLevel!==progress.bondLevel)throw new Error('invalid_companion_snapshot');
  const def=companionServerDefinition(progress.companionId)!;
  const unit=buildOwnedCompanionCombatant(progress,{mode:'character_assist',ownerId:owner.id}),active=unit.abilities[0];
- const technique=progress.selectedTechniqueId?companionTechnique(progress.selectedTechniqueId):undefined;
+ const technique=activeCompanionTechnique(progress);
  const value=(kind:string)=>technique?.companionId===def.id?technique.effects.filter(e=>e.kind===kind).reduce((sum,e)=>sum+e.value,0):0;
  const identity=def.identity??{},bond=progress.bondTraitUnlocked?(identity.bond??{}):{};
  const multiplier=(key:'activeDamageMultiplier'|'activeShieldMultiplier'|'activeHealMultiplier'|'utilityMultiplier'|'mitigationMultiplier')=>(identity[key]??1)*(bond[key]??1);

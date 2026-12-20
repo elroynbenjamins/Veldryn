@@ -2,7 +2,8 @@
 import {scoutingFoodTerms} from './companion-provisions';
 import {scoutingMissionQuote} from './exploration-scouting-missions-review';
 import type {CompanionStaminaFoodSelection} from './companion-stamina-selection';
-import {companionExpeditionPenCapacity,rolloverCompanionAssignmentStatuses} from '../../../../backend/src/server/companions/assignments';
+import {rolloverCompanionAssignmentStatuses} from '../../../../backend/src/server/companions/assignments';
+import {scoutingCampCapacitySources} from '../../../../backend/src/server/exploration/scouting-camp-capacity';
 import {COMPANION_EXPEDITION_PEN_DURATION_REDUCTION} from '../../../../backend/src/server/companions/content';
 import type {ScoutAuthority,ScoutReceipt,ScoutState} from './exploration-scouting-review';
 type Quote=Extract<ReturnType<typeof scoutingMissionQuote>,{ok:true}>;
@@ -11,8 +12,8 @@ export function scoutingCampOverview(state:ScoutState,authority:ScoutAuthority,r
  const camps=(authority.campAssignments??[]).filter(a=>a.accountId===state.accountId&&a.status==='active');
  const training=receipts.filter(a=>a.accountId===state.accountId&&a.status==='active');
  const active=legacy.filter(a=>a.status==='active').length+camps.filter(a=>a.endsAt>now).length;
- const capacity=companionExpeditionPenCapacity(pensLevel);
- return {capacity,active,free:Math.max(0,capacity-active),durationReduction:COMPANION_EXPEDITION_PEN_DURATION_REDUCTION[pensLevel]??0,
+ const sources=scoutingCampCapacitySources(pensLevel,state.explorationLevel),capacity=sources.total;
+ return {capacity,active,free:Math.max(0,capacity-active),facilitySlots:sources.facility,milestoneSlots:sources.milestones,nextMilestoneLevel:sources.nextMilestoneLevel,durationReduction:COMPANION_EXPEDITION_PEN_DURATION_REDUCTION[pensLevel]??0,
   xpSlotBusy:training.length>0||camps.some(a=>a.explorationXp>0),
   legacyClaims:legacy.filter(a=>a.status==='completed').map(a=>({id:a.assignmentId,missionId:a.missionId,claimKind:'legacy' as const})),
   campClaims:camps.filter(a=>a.endsAt<=now).map(a=>({id:a.assignmentId,missionId:a.missionId,characterId:a.characterId,claimKind:'scouting' as const}))};

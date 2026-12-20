@@ -1,17 +1,34 @@
 import {buildOwnedCompanionCombatant} from '../combat-adapter';
-import {COMPANION_DUPLICATE_ESSENCE,COMPANION_MAX_XP_WEEKLY_ESSENCE_CAP,companionServerDefinition} from '../content';
+import {COMPANION_DUPLICATE_ESSENCE,COMPANION_MAX_XP_WEEKLY_ESSENCE_CAP,activeCompanionTechnique,companionServerDefinition,companionTechniques} from '../content';
 import {awardCompanionBondXpServer,awardCompanionXpServer,grantCombatCompanionOrConvertDuplicate,selectCompanionTechnique} from '../progression-v2';
 import {runCompanionCommand,type CompanionIdempotentTransactionRepository} from '../idempotency';
 import type {CompanionEconomyState,OwnedCompanionSnapshot} from '../domain';
 const ok=(v:unknown,m:string)=>{if(!v)throw new Error(m)};const eq=(a:unknown,b:unknown,m:string)=>{if(a!==b)throw new Error(`${m}: expected ${String(b)}, got ${String(a)}`)};const throws=(f:()=>unknown,m:string)=>{let did=false;try{f()}catch{did=true}if(!did)throw new Error(m)};
 const p=(id:string,level=20,ascensionTier:0|1|2|3=1,bondLevel=6):OwnedCompanionSnapshot=>({companionId:id,level,xp:0,ascensionTier,bondLevel,bondXp:0,bondTraitUnlocked:bondLevel>=10});
 const economy:CompanionEconomyState={gold:10000,companionEssence:1000,bondstones:0,materials:{}};
-// 33 locked before requirement.
+// 2.0.6: one signature technique per companion. Nothing to choose, nothing to switch.
+// Locked before its requirement, and no effect reaches combat yet.
 let prog=p('UNIT_004',20,1,6);throws(()=>selectCompanionTechnique(prog,'UNIT_004_EXECUTIONER',economy),'Locked Technique selected');
-// 34 first valid choice is free, 35 only one selected.
-prog=p('UNIT_004',20,2,7);const first=selectCompanionTechnique(prog,'UNIT_004_EXECUTIONER',economy);eq(first.cost.gold,0,'First Technique was not free');eq(first.cost.companionEssence,0,'First Technique Essence cost');eq(first.progress.selectedTechniqueId,'UNIT_004_EXECUTIONER','First Technique not selected');
-// 36-39 switch replaces old, costs resources, failed switch atomic, combat snapshot reflects effect.
-const beforeSwitch=buildOwnedCompanionCombatant(first.progress,{mode:'companion_trial'});const switched=selectCompanionTechnique(first.progress,'UNIT_004_RELENTLESS',first.economy);eq(switched.progress.selectedTechniqueId,'UNIT_004_RELENTLESS','Technique switch did not replace old selection');eq(switched.economy.gold,first.economy.gold,'Technique switch should not cost Gold');ok(switched.economy.companionEssence<first.economy.companionEssence,'Technique switch did not deduct Companion Essence');const afterSwitch=buildOwnedCompanionCombatant(switched.progress,{mode:'companion_trial'});ok(afterSwitch.abilities[0].cooldownMs<beforeSwitch.abilities[0].cooldownMs,'Technique cooldown effect missing from combat snapshot');ok(afterSwitch.abilities[0].tags?.some(x=>x.startsWith('technique:cooldown')),'Technique effect metadata missing');const poor={...first.economy,gold:0,companionEssence:0},poorJson=JSON.stringify(poor);throws(()=>selectCompanionTechnique(first.progress,'UNIT_004_RELENTLESS',poor),'Technique switched without resources');eq(JSON.stringify(poor),poorJson,'Failed Technique switch mutated resources');
+ok(!activeCompanionTechnique(prog),'Locked Technique resolved as active');
+ok(!buildOwnedCompanionCombatant(prog,{mode:'companion_trial'}).abilities[0].tags?.some(x=>x.startsWith('technique:')),'Locked Technique leaked into combat');
+// Unlocking is enough: the technique applies with no selection stored at all.
+prog=p('UNIT_004',20,2,7);
+eq(activeCompanionTechnique(prog)?.id,'UNIT_004_EXECUTIONER','Unlocked Technique did not resolve automatically');
+const auto=buildOwnedCompanionCombatant(prog,{mode:'companion_trial'});
+ok(auto.abilities[0].tags?.some(x=>x.startsWith('technique:execute')),'Unlocked Technique effect missing without a selection');
+// The retired second path no longer exists and can never be selected.
+throws(()=>selectCompanionTechnique(prog,'UNIT_004_RELENTLESS',economy),'Retired second Technique path was accepted');
+eq(companionTechniques('UNIT_004').length,1,'Companion offered more than one Technique');
+// The legacy command still works, is free, is idempotent and changes no combat outcome.
+const first=selectCompanionTechnique(prog,'UNIT_004_EXECUTIONER',economy);
+eq(first.cost.gold,0,'Technique charged Gold');eq(first.cost.companionEssence,0,'Technique charged Essence');
+eq(first.economy.gold,economy.gold,'Technique spent Gold');eq(first.economy.companionEssence,economy.companionEssence,'Technique spent Essence');
+eq(first.progress.selectedTechniqueId,'UNIT_004_EXECUTIONER','Legacy selection not recorded');
+eq(selectCompanionTechnique(first.progress,'UNIT_004_EXECUTIONER',first.economy).progress,first.progress,'Repeat selection was not idempotent');
+eq(JSON.stringify(buildOwnedCompanionCombatant(first.progress,{mode:'companion_trial'}).abilities[0].tags),JSON.stringify(auto.abilities[0].tags),'Legacy selection changed the resolved Technique');
+// A save still holding the retired path keeps the surviving Technique, nothing more.
+const stale=buildOwnedCompanionCombatant({...prog,selectedTechniqueId:'UNIT_004_RELENTLESS'},{mode:'companion_trial'});
+eq(JSON.stringify(stale.abilities[0].tags),JSON.stringify(auto.abilities[0].tags),'Stale saved Technique id changed the resolved Technique');
 // 40-44 duplicate conversion by rarity, always Companion Essence and never Pet Essence.
 const ids:[string,'standard'|'rare'|'elite'|'prestige'][]=[['UNIT_001','standard'],['UNIT_004','rare'],['UNIT_007','elite'],['UNIT_012','prestige']];for(const [id,rarity] of ids){const owned={[id]:p(id)};const r=grantCombatCompanionOrConvertDuplicate({companionId:id,owned,companionEssence:10});ok(r.duplicate,`${rarity} duplicate not detected`);eq(r.convertedEssence,COMPANION_DUPLICATE_ESSENCE[rarity],`${rarity} duplicate conversion wrong`);ok(!('petEssence' in (r as any)),'Duplicate used Pet Essence');}
 // XP at a temporary ascension cap remains banked, with a hard lifetime ceiling.

@@ -1,0 +1,51 @@
+name: Staging keep-alive (scheduled)
+# Free Plan projects pause after 7 days of inactivity. Every other staging
+# workflow is dispatch/push triggered, so a quiet week would pause the project
+# and break the next run. This pings staging twice a week (max 4-day gap) with
+# a single anonymous read, which is enough to count as project activity.
+#
+# Read-only: one PostgREST select with the public staging key against
+# app_release_policy, which has an `anon` read policy. No writes, no account
+# credentials, no deploys, no secrets.
+on:
+  schedule:
+    # Mondays and Thursdays, 07:00 UTC.
+    - cron: '0 7 * * 1,4'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: supabase-staging-keep-alive
+  cancel-in-progress: false
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pin the staging project
+        run: |
+          set -euo pipefail
+          node <<'NODE' >> "$GITHUB_ENV"
+          const config = require('./apps/mobile/eas.json').build.staging.env;
+          if (new URL(config.EXPO_PUBLIC_SUPABASE_URL).origin !== 'https://iqfmmpvwanvvmxcftfxw.supabase.co') throw Error('Wrong staging project');
+          if (!/^sb_publishable_/.test(config.EXPO_PUBLIC_SUPABASE_ANON_KEY)) throw Error('Staging key is not a publishable key');
+          process.stdout.write('KEEP_ALIVE_SUPABASE_URL=' + config.EXPO_PUBLIC_SUPABASE_URL + '\n');
+          process.stdout.write('KEEP_ALIVE_SUPABASE_ANON_KEY=' + config.EXPO_PUBLIC_SUPABASE_ANON_KEY + '\n');
+          NODE
+      - name: Read-only ping
+        run: |
+          set -euo pipefail
+          status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 --retry 3 --retry-delay 10 --retry-connrefused \
+            "$KEEP_ALIVE_SUPABASE_URL/rest/v1/app_release_policy?select=channel&limit=1" \
+            -H "apikey: $KEEP_ALIVE_SUPABASE_ANON_KEY")
+          echo "PostgREST responded $status"
+          if [ "$status" != 200 ]; then
+            echo "::error::Staging did not answer (HTTP $status). It may be paused - restore it from the Supabase dashboard." >&2
+            exit 1
+          fi

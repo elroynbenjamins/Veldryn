@@ -106,7 +106,7 @@ export function PublicProfileScene({profile,height=205,reduceMotion=false,showGu
    {active&&celestialBackground?<CelestialStandardBackgroundEffects active={active} reduceMotion={reduceMotion}/>:null}
    {ambience?<StandardSetAmbience set={ambience} active={active} reduceMotion={reduceMotion}/>:effectArt?<ProfileSceneEffect art={effectArt} active={active} reduceMotion={reduceMotion}/>:effectRuntime?<ProceduralProfileSceneEffect runtime={effectRuntime} active={active} reduceMotion={reduceMotion}/>:null}
    </ProfileBorderBackdrop>
-   {borderArt?.matte?<View pointerEvents="none" style={{position:'absolute',top:-8,left:-8,right:-8,bottom:-8}}><ProfileCosmeticExteriorMatte source={borderArt.matte} color={review?.surroundColor??C.bg}/></View>:null}
+   {borderArt?.matte?<View pointerEvents="none" style={{position:'absolute',top:-8,left:-8,right:-8,bottom:-8}}><ProfileCosmeticExteriorMatte source={borderArt.matte} color={review?.surroundColor??C.bg} borderId={borderArt.borderId}/></View>:null}
   {banner?<StandardSetBanner theme={banner} active={active} reduceMotion={reduceMotion} combatPower={profile.combatPower}
    portrait={<CharacterPortraitSelection classId={classId} body={profile.character.bodyPresentation} profileIconId={profile.character.profileIconId} compact style={{width:'100%',height:'100%'}}/>}
    identity={<>

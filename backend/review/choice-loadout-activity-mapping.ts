@@ -9,7 +9,7 @@ export function planExistingCombatActivityMappingV2(game:LockedChoiceGameV2,scop
  const selected=lockedChoiceCharacterV2(game,scope.characterId,scope.classId);
  const raw=selected.savedLoadouts===undefined?[]:selected.savedLoadouts;
  const bindings=selected.activityLoadoutBindings===undefined?[]:selected.activityLoadoutBindings;
- if(!Array.isArray(raw)||!Array.isArray(bindings)||raw.length>5||bindings.length>5)return fail();
+ // Saved presets remain capped at five legacy slots; bindings are capped by the\n // eight released activity categories and may legitimately share a preset.\n if(!Array.isArray(raw)||!Array.isArray(bindings)||raw.length>5||bindings.length>8)return fail();
  const presets=raw.map((p,i)=>{
   if(!obj(p)||typeof p.id!=='string'||p.classId!==scope.classId)return fail();
   return {id:p.id,slotIndex:p.slotIndex===undefined?i:p.slotIndex as number};

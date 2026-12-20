@@ -8,7 +8,7 @@ import {pathToFileURL} from 'node:url';
 import {spawnSync} from 'node:child_process';
 const routingSource=readFileSync(new URL('../apps/mobile/src/core/activity-loadout-routing.ts',import.meta.url),'utf8');
 const mappingSource=readFileSync(new URL('../backend/review/choice-loadout-activity-mapping.ts',import.meta.url),'utf8');
-const releasedCategories=routingSource.match(/const categories:[^=]+\\=\\[([^\\]]+)\\]/)?.[1].match(/'[^']+'/g)??[];
+const releasedCategories=routingSource.split('\n').find(line=>line.startsWith('const categories:'))?.match(/'[^']+'/g)??[];
 assert.equal(releasedCategories.length,8,'Released activity category count changed');
 assert.match(mappingSource,new RegExp(`bindings\\\\.length>${releasedCategories.length}`),'Server binding cap must match every released category');
 const base='https://nyjwigipamnvpdvpauuv.supabase.co';

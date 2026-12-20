@@ -98,8 +98,19 @@ export function profileSceneGlowBounds(width:number,height:number,x:number,y:num
 
 /** Map authored 16:9 artwork coordinates through the same segmented transform
  * as the actual frame, then enforce the shared safe perimeter envelope. */
-export function profileSceneArtworkGlowBounds(width:number,height:number,x:number,y:number,diameter:number,sourceAspect=16/9){
+export function profileSceneArtworkGlowBounds(width:number,height:number,x:number,y:number,diameter:number,sourceAspect=16/9,borderId?:string|null){
  if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>1||y<0||y>1)return null;
+ const pieces=profileStandardFramePieces(width,height,sourceAspect,borderId);
+ if(pieces){
+  // A frame drawn at its painted proportions keeps every ornament where it was painted.
+  if(!Number.isFinite(diameter)||diameter<=0)return null;
+  const d=Math.min(diameter,width,height);
+  for(const p of pieces){
+   const dx=x*p.imageWidth+p.imageLeft,dy=y*p.imageHeight+p.imageTop;
+   if(dx>=-1e-6&&dy>=-1e-6&&dx<=p.width+1e-6&&dy<=p.height+1e-6)return {x:Math.max(0,Math.min(width-d,p.x+dx-d/2)),y:Math.max(0,Math.min(height-d,p.y+dy-d/2)),width:d,height:d};
+  }
+  return null;
+ }
  const segments=profileFrameSegments(width,height,sourceAspect);
  for(const p of segments){
   const dx=x*p.imageWidth+p.imageLeft,dy=y*p.imageHeight+p.imageTop;
@@ -127,6 +138,41 @@ export function profileSceneUsesWholeFrame(width:number,height:number,aspect:num
  if(!Number.isFinite(width)||!Number.isFinite(height)||!Number.isFinite(aspect)||width<=0||height<160||aspect<=0||!isOrnatePremiumFrame(borderId))return false;
  const ratio=width/height/aspect;
  return ratio>=.85&&ratio<=1.15;
+}
+
+/** The eight standard animated frames are painted as complete 16:9 borders with thin rails.
+ * The generic renderer shrank their ornaments and stretched their rails about three times,
+ * which read as a squashed frame. On a landscape scene they are drawn at their painted
+ * proportions instead: one uniform scale, and only two plain stretches of rail on the long
+ * mismatch take up whatever the card differs from 16:9. Corners and the centre ornaments
+ * are never stretched. Small chips keep the generic renderer. */
+const standardWholeFrameIds=new Set([
+ 'cosmetic:frostbound:chime-frame','cosmetic:tideborne:pearlframe','cosmetic:briarbound:verdant-frame','cosmetic:amberglass:loop-frame',
+ 'cosmetic:crimson-oath:oathguard','cosmetic:nightreaver:frame','cosmetic:amethyst-sanctum:frame','cosmetic:sunforged-crown:frame',
+]);
+export function isStandardWholeFrame(borderId?:string|null){return !!borderId&&standardWholeFrameIds.has(borderId);}
+/** Source bands: corner, plain rail, centre ornament, plain rail, corner. */
+const STANDARD_FRAME_BANDS=[0,.2,.4,.6,.8,1] as const;
+export type ProfileFramePiece={key:string;x:number;y:number;width:number;height:number;imageWidth:number;imageHeight:number;imageLeft:number;imageTop:number};
+export function profileStandardFramePieces(width:number,height:number,sourceAspect=16/9,borderId?:string|null):ProfileFramePiece[]|null{
+ if(!isStandardWholeFrame(borderId)||!Number.isFinite(width)||!Number.isFinite(height)||!Number.isFinite(sourceAspect)||width<=0||height<160||sourceAspect<=0)return null;
+ const ratio=width/height/sourceAspect;
+ if(ratio<.6||ratio>1.4)return null;
+ const b=STANDARD_FRAME_BANDS,tall=ratio<=1;
+ // Tall card: fit the width and lengthen the side rails. Wide card: fit the height and lengthen the top and bottom rails.
+ const natural=tall?width/sourceAspect:height*sourceAspect,total=tall?height:width,extra=(total-natural)/2;
+ const pieces:ProfileFramePiece[]=[];let at=0;
+ for(let i=0;i<5;i++){
+  const span=b[i+1]-b[i],size=span*natural+(i===1||i===3?extra:0),image=size/span;
+  pieces.push(tall?{key:'band:'+i,x:0,y:at,width,height:size,imageWidth:width,imageHeight:image,imageLeft:0,imageTop:-b[i]*image}
+   :{key:'band:'+i,x:at,y:0,width:size,height,imageWidth:image,imageHeight:height,imageLeft:-b[i]*image,imageTop:0});
+  at+=size;
+ }
+ return pieces;
+}
+/** The pieces a scene frame is drawn from. Border ornaments map through the same pieces. */
+export function profileSceneFramePieces(width:number,height:number,sourceAspect=16/9,borderId?:string|null):ProfileFramePiece[]{
+ return profileStandardFramePieces(width,height,sourceAspect,borderId)??profileSceneFrameSegments(width,height,sourceAspect);
 }
 
 /** The large top medallions occupy almost a quarter of the authored frame.

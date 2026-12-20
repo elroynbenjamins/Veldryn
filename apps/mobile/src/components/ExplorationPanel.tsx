@@ -7,6 +7,7 @@ import {StyleSheet,Text,View} from 'react-native';
 import type {GameState} from '../core/types';
 import type {GameCommand} from '../core/game-commands';
 import {EXPLORATION_ROUTES,explorationGatheringSpeedBonus,explorationScoutingSpeedMultiplier,unmetScoutingPrerequisite} from '../content/exploration';
+import {EARLY_ACTION_FULL_PACE_LEVEL,earlyActionSpeedPercent,earlyActionTimeScale} from '../core/early-action-pacing';
 import {WORLD_ZONES,worldZoneInDevelopment} from '../content/world-map';
 import {currentRegionId} from '../core/combat-region';
 import {Panel} from './Panel';
@@ -33,6 +34,7 @@ export function ExplorationPanel({state,onCommand}:{state:GameState;onCommand:(c
  const gatheringPercent=Math.round(explorationGatheringSpeedBonus(exploration)*100);
  const scoutPercent=Math.round((explorationScoutingSpeedMultiplier(exploration)-1)*100);
  const nextPerkLevel=exploration>=100?undefined:Math.min(100,(Math.floor(exploration/10)+1)*10);
+ const earlyScoutPercent=earlyActionSpeedPercent(exploration);
 
  return <Panel>
   <View style={s.heading}>
@@ -40,6 +42,7 @@ export function ExplorationPanel({state,onCommand}:{state:GameState;onCommand:(c
     <Text style={s.eyebrow}>{t('SCOUTING ROUTES')}</Text>
     <Text style={s.title}>{t('Explore the world')}</Text>
     <Text style={s.body}>{p('Scouting reveals encounters and discovers routes between regions. Combat also earns passive Exploration XP.')}</Text>
+    {earlyScoutPercent>0?<Text style={s.earlyPace}>{p('Early practice: routes finish')} {earlyScoutPercent}% {p('faster until Exploration Lv')} {EARLY_ACTION_FULL_PACE_LEVEL}.</Text>:null}
    </View>
    <View style={s.regionBadge}><Text style={s.regionBadgeLabel}>{t('CURRENT')}</Text><Text numberOfLines={2} style={s.regionBadgeValue}>{region?.name??regionId}</Text></View>
   </View>
@@ -70,7 +73,7 @@ export function ExplorationPanel({state,onCommand}:{state:GameState;onCommand:(c
      <View style={s.flex}><Text style={s.routeName}>{route.name}</Text></View>
      <Text style={[s.tag,ready?s.tagReady:completed?s.tagFound:s.tagLocked]}>{stateLabel}</Text>
     </View>
-    <Text style={s.routeMeta}>{zone?.name??route.zoneId} · {Math.round(route.seconds/explorationScoutingSpeedMultiplier(exploration))}s · {route.xp} {p('Exploration XP')} · {p('Exp Lv')} {route.requiredExplorationLevel}</Text>
+    <Text style={s.routeMeta}>{zone?.name??route.zoneId} · {Math.round(route.seconds*earlyActionTimeScale(exploration)/explorationScoutingSpeedMultiplier(exploration))}s · {route.xp} {p('Exploration XP')} · {p('Exp Lv')} {route.requiredExplorationLevel}</Text>
     {prerequisite?<Text style={s.prerequisite}>{p('First map')} {prerequisite.name}</Text>:null}
     {route.unlockMonsterId?<Text style={s.reward}>{found?t('Encounter revealed'):t('Reveals a regional encounter')}</Text>:null}
     {route.unlockZoneId?<Text style={s.reward}>{completed?p('Route discovered to'):p('Discovers the route to')} {WORLD_ZONES.find(item=>item.id===route.unlockZoneId)?.name??route.unlockZoneId}</Text>:null}
@@ -86,6 +89,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  eyebrow:{...typography.caption,color:C.info,fontWeight:'900',letterSpacing:.9},
  title:{...typography.title,color:C.text},
  body:{...typography.body,color:C.muted},
+ earlyPace:{...typography.body,color:C.good,fontWeight:'700'},
  regionBadge:{maxWidth:112,alignItems:'flex-end',paddingHorizontal:8,paddingVertical:6,borderWidth:1,borderColor:C.info,borderRadius:10,backgroundColor:C.infoSurface},
  regionBadgeLabel:{fontSize:9,color:C.info,fontWeight:'900',letterSpacing:.7},
  regionBadgeValue:{...typography.caption,color:C.text,fontWeight:'800',textAlign:'right'},

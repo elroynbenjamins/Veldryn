@@ -1,3 +1,4 @@
+import {activeEarlyActionTimeScale} from './early-action-pacing';
 import {MONSTERS} from '../content/monsters';
 import {QUESTS} from '../content/quests';
 import {itemDef} from '../content/items';
@@ -117,11 +118,11 @@ export function activityCycleSeconds(state:GameState,nowMs=Date.now()){
   const route=state.activity?.kind==='exploration'?explorationRoute(target??''):undefined;
   const faith=state.activity?.kind==='faith'?FAITH_TIERS.find(row=>row.id===target):undefined;
   if(state.activity?.kind==='alchemy')return (state.activity.brew?.cycleSeconds??brew?.seconds??1)/dailySupplySpeedMultiplier(state,'crafting_speed',0);
-  if(route)return route.seconds/(mealSpeedFactor(state.character,'noncombat')*explorationScoutingSpeedMultiplier(state.skills.find(skill=>skill.skillId==='exploration')?.level??1));
+  if(route)return route.seconds*activeEarlyActionTimeScale(state.activity?.earlyPaceTimeScale,state.skills,'exploration')/(mealSpeedFactor(state.character,'noncombat')*explorationScoutingSpeedMultiplier(state.skills.find(skill=>skill.skillId==='exploration')?.level??1));
   if(faith)return faith.seconds/mealSpeedFactor(state.character,'noncombat');
   const modifiers=characterPermanentMultipliers(state,nowMs);
   const environmentMultiplier=state.activity?environmentEffectForActivity(state.activity).effect.actionTimeMultiplier:1;
-  if(!monster){const specialty=gathering?.skillId==='fishing'?modifiers.fishingSpeedMultiplier:gathering?.skillId==='herbalism'?modifiers.herbalismSpeedMultiplier:1,herbLevel=state.skills.find(row=>row.skillId==='herbalism')?.level??1,method=gathering?.skillId==='herbalism'?herbalismMethod(state.activity?.herbalismMethodId??state.character?.herbalismMethodId,herbLevel):undefined;return clampGatheringActionSeconds(((gathering?.seconds??1)*GATHER_TIME_SCALE*(gathering?gatheringPacing(state,gathering).timeMultiplier:1)*environmentMultiplier*(method?.actionTimeMultiplier??1))/(modifiers.gatheringSpeedMultiplier*specialty));}
+  if(!monster){const specialty=gathering?.skillId==='fishing'?modifiers.fishingSpeedMultiplier:gathering?.skillId==='herbalism'?modifiers.herbalismSpeedMultiplier:1,herbLevel=state.skills.find(row=>row.skillId==='herbalism')?.level??1,method=gathering?.skillId==='herbalism'?herbalismMethod(state.activity?.herbalismMethodId??state.character?.herbalismMethodId,herbLevel):undefined;return clampGatheringActionSeconds(((gathering?.seconds??1)*GATHER_TIME_SCALE*(gathering?activeEarlyActionTimeScale(state.activity?.targetId===gathering.id?state.activity?.earlyPaceTimeScale:undefined,state.skills,gathering.skillId):1)*(gathering?gatheringPacing(state,gathering).timeMultiplier:1)*environmentMultiplier*(method?.actionTimeMultiplier??1))/(modifiers.gatheringSpeedMultiplier*specialty));}
   // Damage-driven hunts use their real seeded strike plan rather than an
   // authored timer in every released region.
   if(state.activity?.kind==='combat'&&!monster.boss){

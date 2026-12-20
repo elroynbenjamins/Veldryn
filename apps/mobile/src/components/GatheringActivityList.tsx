@@ -23,6 +23,8 @@ import {petArtSource} from '../theme/pet-art';
 import {QueueActivitySheet} from './QueueActivitySheet';
 import type {GameCommand} from '../core/game-commands';
 import {activityQueueCapacity} from '../core/activity-queue';
+import {progressionText} from '../i18n/progression';
+import {EARLY_ACTION_FULL_PACE_LEVEL,earlyActionSpeedPercent} from '../core/early-action-pacing';
 
 const IRONWOOD_T2_BINDING_RECIPE=RECIPES.find(recipe=>recipe.id==='BREW_IRONWOOD_BINDING_RESIN');
 
@@ -42,6 +44,7 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
   .sort((a,b)=>a.rank-b.rank||Number(b.activity.id===preferredActionId)-Number(a.activity.id===preferredActionId)||a.activity.unlockLevel-b.activity.unlockLevel)
   .map(entry=>({...entry,cycleSeconds:entry.readyHere&&!entry.active?Math.ceil(gatheringBalanceProjection(state,entry.activity,0).cycleSeconds):0})),
   [state,skillId,skillLevel,currentRegionOnly,region.id,preferredActionId]);
+ const earlyPacePercent=earlyActionSpeedPercent(skillLevel);
  const queueFull=(state.character?.activityQueue?.length??0)>=activityQueueCapacity(state);
  const readyCount=entries.filter(entry=>entry.readyHere||entry.active).length;
  const travelCount=entries.filter(entry=>entry.travelReady).length;
@@ -51,6 +54,7 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
  const stock=(itemId:string)=>[...state.inventory.stacks,...state.bank.stacks].filter(row=>row.itemId===itemId).reduce((total,row)=>total+row.quantity,0);
  return <View style={s.root}>
   {showInstruction?<Text style={s.instruction}>{gt('Ready resources appear first. Travel to other unlocked regions for more.')}</Text>:null}
+  {earlyPacePercent>0?<Text style={s.earlyPace}>{progressionText(language,'Early practice: actions finish')} {earlyPacePercent}% {progressionText(language,'faster until this skill reaches Lv')} {EARLY_ACTION_FULL_PACE_LEVEL}.</Text>:null}
   {entries.length>0?<View style={s.availabilitySummary}>
    <View style={s.summaryCounts}>
     <Text style={s.summaryReady}>{gt('Ready')}: {readyCount}</Text>
@@ -154,6 +158,7 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
 function makeStyles(C:ThemeColors){return StyleSheet.create({
  root:{gap:4},
  instruction:{fontSize:11,lineHeight:16,color:C.muted,textAlign:'center',fontWeight:'600'},
+ earlyPace:{fontSize:11,lineHeight:16,color:C.good,textAlign:'center',fontWeight:'700'},
  availabilitySummary:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6,paddingHorizontal:2},
  summaryCounts:{flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:8},
  filterButton:{minHeight:36,justifyContent:'center',paddingHorizontal:8,borderWidth:1,borderColor:C.lineStrong,borderRadius:6,backgroundColor:C.panel2},

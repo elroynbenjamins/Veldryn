@@ -48490,6 +48490,21 @@ function forgeXpForRecipe(recipeXp) {
   return Math.max(1, Math.floor(Math.max(0, recipeXp) * 0.35));
 }
 
+// ../apps/mobile/src/core/early-action-pacing.ts
+var EARLY_ACTION_FULL_PACE_LEVEL = 10;
+var EARLY_ACTION_MIN_TIME_SCALE = 0.4;
+function earlyActionTimeScale(level) {
+  const safe = Number.isFinite(level) ? Math.max(1, Math.floor(level)) : 1;
+  if (safe >= EARLY_ACTION_FULL_PACE_LEVEL) return 1;
+  return EARLY_ACTION_MIN_TIME_SCALE + (1 - EARLY_ACTION_MIN_TIME_SCALE) * (safe - 1) / (EARLY_ACTION_FULL_PACE_LEVEL - 1);
+}
+function earlyActionTimeScaleForSkill(skills, skillId) {
+  return earlyActionTimeScale(skills?.find((row) => row.skillId === skillId)?.level ?? 1);
+}
+function activeEarlyActionTimeScale(stored, skills, skillId) {
+  return typeof stored === "number" && Number.isFinite(stored) && stored > 0 && stored <= 1 ? stored : earlyActionTimeScaleForSkill(skills, skillId);
+}
+
 // ../apps/mobile/src/core/profession-action-pace.ts
 function professionActionPace(state, recipe2, mode) {
   const permanent = characterPermanentMultipliers(state);
@@ -48500,7 +48515,7 @@ function professionActionPace(state, recipe2, mode) {
   const rawXpPerAction = recipe2.xp * mastery.xp * (mode === "forge" ? forgeXp : permanent.skillXpMultiplier) * affinity.xpMultiplier;
   const xpPerAction = recipe2.skillId === "cooking" && mode === "batch" ? Math.round(rawXpPerAction / 10) * 10 : rawXpPerAction;
   const speed = mastery.speed * (mode === "instant" ? 1 : permanent.craftingSpeedMultiplier) * affinity.speedMultiplier * (mode === "forge" ? 1 + forgeSpeedBonus(forgeLevel(state)) : 1);
-  const rawSeconds = recipe2.seconds / Math.max(0.1, speed);
+  const rawSeconds = recipe2.seconds * earlyActionTimeScaleForSkill(state.skills, recipe2.skillId) / Math.max(0.1, speed);
   const cycleSeconds = mode === "instant" ? 0 : mode === "forge" ? Math.max(1, Math.ceil(rawSeconds)) : Math.max(1, rawSeconds);
   return { cycleSeconds, xpPerAction, affinity, mastery, speed };
 }
@@ -56878,7 +56893,7 @@ function gatheringBalanceProjection(state, activity, offlineHours, nowMs = Date.
   const environment = environmentForZone(activity.zoneId, nowMs), effect2 = environmentEffect(activity.skillId, environment), pacing = gatheringPacing(state, activity), permanent = characterPermanentMultipliers(state, nowMs), mastery = professionMasteryMultipliers(activity.id, state.account.professionMasteryByAction?.[activity.id]), rank = professionMasteryRankProgress(activity.id, state.account.professionMasteryByAction?.[activity.id]);
   const herbLevel = state.skills.find((row) => row.skillId === "herbalism")?.level ?? 1, method = activity.skillId === "herbalism" ? herbalismMethod(state.character?.herbalismMethodId, herbLevel) : void 0;
   const specialtySpeed = activity.skillId === "fishing" ? permanent.fishingSpeedMultiplier : activity.skillId === "herbalism" ? permanent.herbalismSpeedMultiplier : 1;
-  const cycleSeconds = clampGatheringActionSeconds(activity.seconds * GATHER_TIME_SCALE * pacing.timeMultiplier * effect2.actionTimeMultiplier * (method?.actionTimeMultiplier ?? 1) / (permanent.gatheringSpeedMultiplier * currentGatheringSpeedFactor(state, nowMs) * specialtySpeed * mastery.speed * affinity.speedMultiplier)), actionsPerHour = 3600 / cycleSeconds;
+  const cycleSeconds = clampGatheringActionSeconds(activity.seconds * GATHER_TIME_SCALE * earlyActionTimeScaleForSkill(state.skills, activity.skillId) * pacing.timeMultiplier * effect2.actionTimeMultiplier * (method?.actionTimeMultiplier ?? 1) / (permanent.gatheringSpeedMultiplier * currentGatheringSpeedFactor(state, nowMs) * specialtySpeed * mastery.speed * affinity.speedMultiplier)), actionsPerHour = 3600 / cycleSeconds;
   const meanItems = (activity.min + activity.max) / 2;
   const runtimeItemsPerHour = actionsPerHour * meanItems * effect2.itemMultiplier * (method?.yieldMultiplier ?? 1) * permanent.gatheringYieldMultiplier * mastery.yield;
   const authoredMeanItemsPerHour = runtimeItemsPerHour;
@@ -64536,7 +64551,7 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview, tal
       if (!route) return { xp: 0, gold: 0, items: [], kills: 0, elapsedSeconds: elapsed };
       const candy = eventCandyWindow(state, "skill");
       const explorationLevel = state.skills.find((skill3) => skill3.skillId === "exploration")?.level ?? 1;
-      const routeSeconds = route.seconds / (mealSpeedFactor(state.character, "noncombat") * explorationScoutingSpeedMultiplier(explorationLevel));
+      const routeSeconds = route.seconds * activeEarlyActionTimeScale(state.activity.earlyPaceTimeScale, state.skills, "exploration") / (mealSpeedFactor(state.character, "noncombat") * explorationScoutingSpeedMultiplier(explorationLevel));
       const bankedSeconds = (state.activity.progressFraction ?? 0) * routeSeconds;
       const totalSeconds = bankedSeconds + elapsed;
       const actions2 = Math.floor(totalSeconds / routeSeconds);
@@ -64563,7 +64578,7 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview, tal
     if (tools && (g.skillId === "herbalism" || !Number.isFinite(tools.timeMultiplier) || tools.timeMultiplier < 0 || tools.timeMultiplier > 1.15 + 1e-9 || !validGearMultiplier(tools.skillXpMultiplier, 1.6) || !validGearMultiplier(tools.rarityChanceMultiplier, 1.25))) throw Error("gathering_review_invalid_tool_effects");
     const toolPacing = tools ? g.difficultyMultiplier * tools.timeMultiplier : pacing.timeMultiplier;
     const supplyGatherSpeed = dailySupplySpeedMultiplier(state, "gathering_speed", elapsed);
-    const effectiveActionSeconds = g.seconds * GATHER_TIME_SCALE * toolPacing * effect2.actionTimeMultiplier * (method?.actionTimeMultiplier ?? 1) / (multipliers.gatheringSpeedMultiplier * specialtySpeed * mastery.speed * affinity.speedMultiplier * gear.rateMultiplier * supplyGatherSpeed);
+    const effectiveActionSeconds = g.seconds * GATHER_TIME_SCALE * activeEarlyActionTimeScale(state.activity.earlyPaceTimeScale, state.skills, g.skillId) * toolPacing * effect2.actionTimeMultiplier * (method?.actionTimeMultiplier ?? 1) / (multipliers.gatheringSpeedMultiplier * specialtySpeed * mastery.speed * affinity.speedMultiplier * gear.rateMultiplier * supplyGatherSpeed);
     const elapsedMs = Math.min(offlineCapSeconds(state) * 1e3, Math.max(0, effectiveNowMs - state.activity.lastClaimAtMs));
     const timeline = WINTER_HEARTH_GUILD_RELEASED && state.winterHearthBonusWindows?.length || state.frostfallRedeemWindow ? winterHearthGatheringTimeline({
       startsAtMs: state.activity.lastClaimAtMs,
@@ -65547,7 +65562,7 @@ function startGathering(state, targetId, nowMs) {
     const zone = WORLD_ZONES.find((entry2) => entry2.id === g.zoneId);
     throw new Error(`Travel to ${zone?.name ?? g.zoneId} before gathering ${g.name}`);
   }
-  return { ...state, outOfCombatSinceMs: state.activity?.kind === "combat" ? nowMs : state.outOfCombatSinceMs ?? nowMs, outOfCombatRegenRemainder: state.activity?.kind === "combat" ? void 0 : state.outOfCombatRegenRemainder, character: state.character ? { ...state.character, activityQueuePausedReason: void 0 } : null, activity: { explorationGatheringLevel: nextExplorationGatheringLevel(state), skillAffinity: captureSkillAffinity(state, g.skillId), kind: g.skillId, targetId, startedAtMs: nowMs, lastClaimAtMs: nowMs, environment: captureActivityEnvironment(targetId, nowMs) } };
+  return { ...state, outOfCombatSinceMs: state.activity?.kind === "combat" ? nowMs : state.outOfCombatSinceMs ?? nowMs, outOfCombatRegenRemainder: state.activity?.kind === "combat" ? void 0 : state.outOfCombatRegenRemainder, character: state.character ? { ...state.character, activityQueuePausedReason: void 0 } : null, activity: { explorationGatheringLevel: nextExplorationGatheringLevel(state), earlyPaceTimeScale: earlyActionTimeScale(skill2.level), skillAffinity: captureSkillAffinity(state, g.skillId), kind: g.skillId, targetId, startedAtMs: nowMs, lastClaimAtMs: nowMs, environment: captureActivityEnvironment(targetId, nowMs) } };
 }
 function startHerbalism(state, targetId, nowMs) {
   state = settleOutOfCombatRecovery(finishClassDrills(state, nowMs), nowMs);
@@ -65558,7 +65573,7 @@ function startHerbalism(state, targetId, nowMs) {
   if (g.zoneId !== currentRegionId(state)) throw new Error(`Travel to ${g.zoneId} before gathering ${g.name}`);
   if (state.activity) throw new Error("Settle and stop the current activity first");
   const method = herbalismMethod(state.character?.herbalismMethodId, skill2.level);
-  return { ...state, outOfCombatSinceMs: state.outOfCombatSinceMs ?? nowMs, outOfCombatRegenRemainder: state.outOfCombatRegenRemainder, character: state.character ? { ...state.character, activityQueuePausedReason: void 0 } : null, activity: { explorationGatheringLevel: nextExplorationGatheringLevel(state), skillAffinity: captureSkillAffinity(state, "herbalism"), kind: "herbalism", targetId, startedAtMs: nowMs, lastClaimAtMs: nowMs, environment: captureActivityEnvironment(targetId, nowMs), herbalismMethodId: method.id } };
+  return { ...state, outOfCombatSinceMs: state.outOfCombatSinceMs ?? nowMs, outOfCombatRegenRemainder: state.outOfCombatRegenRemainder, character: state.character ? { ...state.character, activityQueuePausedReason: void 0 } : null, activity: { explorationGatheringLevel: nextExplorationGatheringLevel(state), earlyPaceTimeScale: earlyActionTimeScale(skill2.level), skillAffinity: captureSkillAffinity(state, "herbalism"), kind: "herbalism", targetId, startedAtMs: nowMs, lastClaimAtMs: nowMs, environment: captureActivityEnvironment(targetId, nowMs), herbalismMethodId: method.id } };
 }
 function startExploration(state, routeId, nowMs) {
   if (accountExplorationProgress(state)) throw new Error("legacy_exploration_dispatch_closed");
@@ -65577,7 +65592,7 @@ function startExploration(state, routeId, nowMs) {
     state = claimActivity(state, nowMs).state;
     state = stopActivity(state, nowMs);
   }
-  return { ...state, outOfCombatSinceMs: state.outOfCombatSinceMs ?? nowMs, activity: { kind: "exploration", targetId: routeId, startedAtMs: nowMs, lastClaimAtMs: nowMs, environment: captureActivityEnvironment(routeId, nowMs) } };
+  return { ...state, outOfCombatSinceMs: state.outOfCombatSinceMs ?? nowMs, activity: { kind: "exploration", earlyPaceTimeScale: earlyActionTimeScale(exploration.level), targetId: routeId, startedAtMs: nowMs, lastClaimAtMs: nowMs, environment: captureActivityEnvironment(routeId, nowMs) } };
 }
 function activeGatheringToolSlot(state, skillId, tier) {
   const tool2 = equippedGatheringTools(state, skillId).find((row) => row.tier === tier);

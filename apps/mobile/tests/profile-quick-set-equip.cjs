@@ -15,7 +15,6 @@ function load(file){
 const core=path.join(__dirname,'../src/core');
 const {quickCosmeticSets,quickSetSelection,quickSetEquipped,undoQuickSet}=load(path.join(core,'profile-quick-set-equip.ts'));
 const {PROFILE_COSMETIC_STORE_COLLECTIONS:standard}=load(path.join(core,'../content/profile-cosmetic-store.ts'));
-const {PREMIUM_PROFILE_COSMETICS:premium}=load(path.join(core,'profile-premium-cosmetics.ts'));
 const old={icon:'old-icon',scene:'old-scene',frame:'old-frame',effect:'old-effect',pet:'old-pet',title:'old-title'};
 const empty={character:{id:'hero'},account:{entitlements:{profile_cosmetics_tester_v1:true}}};
 assert.deepEqual(quickCosmeticSets(empty),[]);
@@ -38,12 +37,11 @@ for(const row of standard){
   assert.deepEqual(quickCosmeticSets({...state,account:{...account,[key]:[]}}),[]);
  }
 }
-// No legacy premium collection is a ready quick set any more.
-assert.deepEqual(premium.map(row=>row.id),['celestial-sovereign','abyssal-majesty']);
-for(const row of premium){
- const state={...empty,account:{...empty.account,unlockedProfileBackgroundIds:[row.backgroundId],unlockedProfileBorderIds:[row.borderId],unlockedProfileEffectIds:[row.effectId]}};
- assert.deepEqual(quickCosmeticSets(state),[]);
-}
+// Pieces of deleted sets never form a quick set, even when an account still owns them.
+assert(!fs.existsSync(path.join(core,'profile-premium-cosmetics.ts')));
+assert.deepEqual(standard.map(row=>row.id).filter(id=>id==='gloamward'),[]);
+{const stale={...empty,account:{...empty.account,unlockedProfileBackgroundIds:['premium:celestial-sovereign:astral-sanctum','premium:abyssal-majesty:forgotten-abyss','cosmetic:gloamward:scene'],unlockedProfileBorderIds:['premium:celestial-sovereign:crown-of-cosmos','premium:abyssal-majesty:crown-of-the-depths','cosmetic:gloamward:arcane-frame'],unlockedProfileEffectIds:['premium:celestial-sovereign:celestial-alignment','premium:abyssal-majesty:call-of-the-deep','effect_gloamward_wisps'],unlockedProfileIconIds:['cosmetic:gloamward:portrait-seer','cosmetic:gloamward:portrait-magus']}};
+ assert.deepEqual(quickCosmeticSets(stale),[]);}
 const ui=fs.readFileSync(path.join(__dirname,'../src/components/profile/ProfileLookPanel.tsx'),'utf8');
 assert(ui.includes("chip==='set'?<View")&&ui.includes('quickSets.map(set=>'));
 assert(ui.includes('quickSetSelection(stateRef.current,before,setId,choiceId)'));

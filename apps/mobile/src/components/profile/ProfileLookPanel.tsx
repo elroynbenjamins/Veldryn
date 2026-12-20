@@ -36,7 +36,7 @@ import {ProfileUnlockSheet} from './ProfileUnlockSheet';
 import {PROFILE_ALL_EFFECTS,profileAnimatedBorderDefinition} from '../../core/profile-effects';
 import {cosmeticArtByBorder,cosmeticArtByEffect} from '../../theme/profile-cosmetic-render-art';
 import {profileCosmeticRuntimeByEffect} from '../../theme/profile-cosmetic-runtime-v1';
-import {wardrobeVisualSections,wardrobeCollectionLabel,privateStandardReworkQuickSets} from './wardrobe-visual-tiers';
+import {wardrobeVisualSections,wardrobeCollectionLabel} from './wardrobe-visual-tiers';
 import {ProfileEffectThumbnail} from '../ProfileCosmeticMotion';
 
 /** Image ids/names only; the wardrobe model itself stays free of asset requires. */
@@ -52,8 +52,8 @@ export interface ProfileEquipNotice{name:string;undo:()=>void}
 export interface ProfilePreviewChoice{name:string;unlocked:boolean;equipped:boolean;equip:()=>void;cancel:()=>void}
 /** Optional port, supplied only after the combined command and fresh self-only name readback are available. */
 export interface UltraLuxeFullSetPort{names:VerifiedFullSetNames;apply:(plan:FullSetPlan)=>Promise<OnlineSnapshot>;undo?:(token:LuxeUndoToken)=>Promise<OnlineSnapshot>}
-const LUXE_LABELS=['Celestial Sovereign','Abyssal Majesty','Sakura Enchantment','Stormforged Sovereign'];
-const LUXE_ACCENTS=['#F3C86F','#FF9460','#F5A6C8','#63CFFF'];
+const LUXE_LABELS=['Sakura Enchantment','Stormforged Sovereign'];
+const LUXE_ACCENTS=['#F5A6C8','#63CFFF'];
 
 export function ProfileLookPanel({state,chip,categories,verifiedCollections,onChange,onNavigateSource,onPreviewStateChange,onDirtyChange,onNotice,onPreviewChoice,fullSetPort,fullSetEnabled=false,active=true}:{
  state:GameState;chip:ChipKind;categories:WardrobeCategory[];verifiedCollections?:ReviewGrantSnapshot;onChange:(next:GameState)=>void|Promise<void>;onNavigateSource?:(destination:ProfileCustomizationDestination)=>void;
@@ -136,7 +136,7 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
  useEffect(()=>{setCustomTitle(saved.title)},[saved.title]);
 
  const quickSets=useMemo(()=>{
-  const legacy=privateStandardReworkQuickSets(state,[...quickCosmeticSets(state),...ownedNewUltraLuxeQuickSets(state,grantScope,verifiedCollections)]);
+  const legacy=[...quickCosmeticSets(state),...ownedNewUltraLuxeQuickSets(state,grantScope,verifiedCollections)];
   if(!fullSetEnabled&&!fullSetPort)return legacy;
   if(!fullSetPort||!state.character)return legacy.filter(set=>!ultraLuxeFullSetNamePreset(set.id));
   const scope={accountId,characterId:state.character.id},current=wardrobeEquipped(state);
@@ -153,7 +153,7 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
  // Confirmed collection ownership must not vanish just because the gameplay/name projection is delayed.
  // This is a read-only status row, never an equip path or a grant.
  const pendingLuxe=ULTRA_LUXE_FULL_SET_DEFINITIONS.flatMap((def,i)=>{
-  if(![2,3].includes(i)||!reviewGrantAllowsFullSet(verifiedCollections,grantScope,def[0])||quickSets.some(set=>ultraLuxeFullSetNamePreset(set.id)===ultraLuxeFullSetNamePreset(def[0])))return [];
+  if(!reviewGrantAllowsFullSet(verifiedCollections,grantScope,def[0])||quickSets.some(set=>ultraLuxeFullSetNamePreset(set.id)===ultraLuxeFullSetNamePreset(def[0])))return [];
   return [{id:def[0],name:LUXE_LABELS[i],accent:LUXE_ACCENTS[i]}];
  });
  const category=categories.find(row=>row.kind===chip);

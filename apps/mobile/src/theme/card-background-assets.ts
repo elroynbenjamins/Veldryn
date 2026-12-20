@@ -1,8 +1,5 @@
-import {getAbyssalReviewAssets} from './abyssal-integration-assets';
 import type {ImageSourcePropType} from 'react-native';
 import {STANDARD_SCENE_ART} from './profile-standard-scene-assets';
-import {CELESTIAL_IDS,getEnabledCelestialAssets} from './celestial-integration-assets';
-const celestial=getEnabledCelestialAssets();
 export interface CardBackgroundSources{wide:ImageSourcePropType;square:ImageSourcePropType;portrait?:ImageSourcePropType}
 /** Separate high-resolution compositions; small originals remain thumbnail assets. */
 export const guildBackgroundSources=new Map<string,CardBackgroundSources>([
@@ -14,8 +11,6 @@ guildBackgroundSources.set('background_frostfall_winter_aurora_2026',{wide:winte
 // Art reuse does not change personal cosmetic ownership or unlock rules.
 export const personalBackgroundVariants=new Map<string,CardBackgroundSources>([
  ...STANDARD_SCENE_ART.map(row=>[row.id,{wide:row.wide,square:row.square}] as [string,CardBackgroundSources]),
- ['premium:abyssal-majesty:forgotten-abyss',{wide:getAbyssalReviewAssets().scene.background,square:getAbyssalReviewAssets().backgroundSquare}],
- ...(celestial?[[CELESTIAL_IDS.background,{wide:celestial.scene.background,square:celestial.backgroundSquare}] as [string,CardBackgroundSources]]:[]),
  ['bg_forest_sanctum',guildBackgroundSources.get('forest_sanctum')!],
  ['bg_harvestwake',{wide:require('../../assets/card-backgrounds/harvestwake_wide_v2.webp'),square:require('../../assets/card-backgrounds/harvestwake_square_v2.webp'),portrait:require('../../assets/card-backgrounds/harvestwake_portrait.webp')}],
  ['bg_grand_storehouse',{wide:require('../../assets/card-backgrounds/grand_storehouse_wide_v2.webp'),square:require('../../assets/card-backgrounds/grand_storehouse_square_v2.webp'),portrait:require('../../assets/card-backgrounds/grand_storehouse_portrait.webp')}],

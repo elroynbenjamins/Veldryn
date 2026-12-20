@@ -10,7 +10,7 @@ import {useGameTheme} from '../theme/ThemeContext';
 const players:Array<[string,string,string,string|null]>=[
  ['store-mossbeard','Mossbeard','starter:stonebound-explorer','BLM'],
  ['store-elowyn','Elowyn','cosmetic:briarbound:portrait-ranger','BLM'],
- ['store-kaelith','Kaelith','cosmetic:gloamward:portrait-seer',null],
+ ['store-kaelith','Kaelith','cosmetic:frostbound:portrait-oracle',null],
  ['store-thornwick','Thornwick','cosmetic:frostbound:portrait-warden','BLM'],
  ['store-wren','Wren','starter:hooded-ranger','EMBR'],
  ['store-lyrasol','Lyrasol','starter:dawn-priestess','BLM'],

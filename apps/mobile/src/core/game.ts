@@ -1931,7 +1931,9 @@ function queuedReservationEnd(state:GameState):number|undefined{
 export function recoverOrphanedFaithPractice(state:GameState,nowMs:number):GameState{
  if(state.activity?.kind==='faith'||!state.character?.faith?.practice)return state;
  const cancelled=cancelFaithPractice(state);
- if(cancelled.refund<=0)return state;
+ // An orphan with nothing to refund is still an orphan: clear it, or the
+ // character reads as busy forever and stop/stop-all can never confirm idle.
+ if(cancelled.refund<=0)return cancelled.state;
  return {...cancelled.state,...routeRewards(cancelled.state,[{itemId:HOLY_WATER_ID,quantity:cancelled.refund}],nowMs)};
 }
 

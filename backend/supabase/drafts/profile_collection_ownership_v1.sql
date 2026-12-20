@@ -114,6 +114,7 @@ returns boolean language sql immutable security invoker set search_path='' as $f
  select exists(select 1 from selected s join authored a on a.kind=s.kind and a.id=s.id
    where jsonb_typeof(p_account->a.owned_field)='array' and p_account->a.owned_field @> jsonb_build_array(a.owned_id))
  or exists(select 1 from selected s where s.id like 'premium:%'
+   and s.id not like 'premium:draconic-dominion:%' and s.id not like 'premium:paradox-eternal:%'
    and jsonb_typeof(p_account->s.owned_field)='array' and p_account->s.owned_field @> jsonb_build_array(s.id))
 $fn$;
 revoke all on function private.profile_owned_animation_marker_v1(jsonb,jsonb) from public,anon,authenticated;
@@ -133,7 +134,8 @@ begin
 end $patch$;
 
 -- Service-only permanent grant. Standard sets use existing account-owned pieces;
--- the four Luxe sets reuse their existing audited grant authority.
+-- the two released Luxe sets (Sakura, Stormforged) reuse their existing audited grant authority.
+-- Draconic and Paradox are being reworked: this function refuses them as unknown collections.
 create table if not exists private.standard_profile_collection_grants_audit_v1(
  id bigint generated always as identity primary key,
  account_id uuid not null references auth.users(id) on delete cascade,
@@ -154,7 +156,7 @@ declare
  frame_id text; effect_id text; icon_a text; icon_b text; updated_revision bigint;
 begin
  if p_account_id is null or p_collection_id is null or p_reason is null or length(trim(p_reason)) not between 1 and 240 then raise exception 'INVALID_COSMETIC_GRANT';end if;
- if p_collection_id in ('ascendant-draconic-dominion','ascendant-paradox-eternal','ascendant-sakura-enchantment','ascendant-stormforged-sovereign') then
+ if p_collection_id in ('ascendant-sakura-enchantment','ascendant-stormforged-sovereign') then
   return public.set_ultra_luxe_grant_server_v1(p_account_id,p_collection_id,true,p_reason);
  end if;
  select v.frame_id,v.effect_id,v.icon_a,v.icon_b into frame_id,effect_id,icon_a,icon_b

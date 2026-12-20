@@ -8,6 +8,7 @@ import CompanionScreenReview from './CompanionScreenReview';
 import StoreCaptureReview from './StoreCaptureReview';
 import BoardExperienceReview from './BoardExperienceReview';
 import GuildPveReview from './GuildPveReview';
+import GuildFocusReview from './GuildFocusReview';
 import FrostfallPreviewReview from './FrostfallPreviewReview';
 import GuildLayoutReview from './GuildLayoutReview';
 import AdditionalScreensReview,{type AdditionalReviewScreen} from './AdditionalScreensReview';
@@ -17,7 +18,7 @@ import ProfileCosmeticsReview from './ProfileCosmeticsReview';
 type Group='Game'|'Equipment'|'Dungeon'|'Guild'|'Social'|'Account'|'QA';
 type Route={
  id:string;label:string;group:Group;
- kind:'native'|'store'|'board'|'companion'|'pve'|'guild-layout'|'frostfall'|'extra'|'pixel-scenes'|'profile-cosmetics';
+ kind:'native'|'store'|'board'|'companion'|'pve'|'focus'|'guild-layout'|'frostfall'|'extra'|'pixel-scenes'|'profile-cosmetics';
  native?:NativeSection;storeScreen?:string;storeSkill?:string;screen?:string;extra?:AdditionalReviewScreen;
  note?:string;
 };
@@ -68,6 +69,7 @@ const routes:readonly Route[]=[
  {id:'guild-hall',label:'Guild hall',group:'Guild',kind:'board',screen:'hall'},
  {id:'guild-shop',label:'Guild shop',group:'Guild',kind:'board',screen:'shop'},
  {id:'guild-boss',label:'Guild PvE boss',group:'Guild',kind:'pve'},
+ {id:'guild-focus',label:'Guild focus',group:'Guild',kind:'focus'},
  {id:'guild-identity',label:'Guild identity',group:'Guild',kind:'store',storeScreen:'guild-identity'},
  {id:'guild-recruit',label:'Guild recruitment',group:'Guild',kind:'native',native:'Guild'},
  {id:'guild-chat',label:'Guild chat',group:'Guild',kind:'guild-layout',screen:'Chat'},
@@ -142,6 +144,7 @@ export default function BrowserReview(){
   case 'companion':content=<CompanionScreenReview/>;break;
   case 'board':content=<BoardExperienceReview/>;break;
   case 'pve':content=<GuildPveReview/>;break;
+  case 'focus':content=<GuildFocusReview/>;break;
   case 'frostfall':content=<FrostfallPreviewReview/>;break;
   case 'guild-layout':content=<GuildLayoutReview/>;break;
   case 'extra':content=<AdditionalScreensReview screen={route.extra!}/>;break;

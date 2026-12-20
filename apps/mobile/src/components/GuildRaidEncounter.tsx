@@ -30,6 +30,29 @@ function RaidCountdown({resolvesAt}:{resolvesAt?:string|null}){
  const remaining=Number.isFinite(deadline)?Math.max(0,Math.ceil((deadline-now)/1000)):0;
  return <>{remaining>0?st('Raid in progress · {time}',{time:`${Math.floor(remaining/60)}:${String(remaining%60).padStart(2,'0')}`}):st('Resolving attempt…')}</>;
 }
+function ContributionScores({row,accent,n}:{row:GuildPveEncounter;accent:string;n:(value:number)=>string}){
+ const st=useSocialText(),C=useGameTheme(),[open,setOpen]=useState(false);
+ const scores=row.contributorScores;
+ if(!scores?.length)return null;
+ const unit=st(row.kind==='weekly'?'Contribution':'Damage'),top=scores.slice(0,3),rest=scores.slice(3);
+ const medal=['#E7C35A','#C9D1D9','#C98A55'];
+ const line=(entry:{name:string;damage:number;mine:boolean},rank:number)=><View key={rank+':'+entry.name} accessible accessibilityLabel={`${rank}. ${entry.name}${entry.mine?` (${st('You')})`:''} · ${n(entry.damage)} ${unit}`} style={[s.scoreRow,{borderColor:C.line},entry.mine&&{backgroundColor:C.panel2}]}>
+  <Text style={[s.scoreRank,{color:rank<=3?medal[rank-1]:C.muted}]}>{rank}</Text>
+  <Text numberOfLines={1} style={[s.partyName,s.flex,{color:entry.mine?accent:C.text}]}>{entry.name}{entry.mine?` · ${st('You')}`:''}</Text>
+  <Text style={[s.scoreValue,{color:C.text}]}>{n(entry.damage)}</Text>
+ </View>;
+ return <View style={s.scores}>
+  <View style={[s.row,s.sectionHead]}><Text accessibilityRole="header" style={[s.sectionTitle,{color:accent}]}>{st('Contribution scores')}</Text><Text style={[s.meta,{color:C.muted}]}>{unit}</Text></View>
+  {top.map((entry,index)=>line(entry,index+1))}
+  {rest.length?<>
+   {open?rest.map((entry,index)=>line(entry,index+4)):null}
+   <Pressable accessibilityRole="button" accessibilityState={{expanded:open}} onPress={()=>setOpen(value=>!value)} style={[s.disclosure,{borderColor:C.line}]}>
+    <Text style={[s.linkText,{color:C.info}]}>{open?st('Show top 3 only'):st('Show all {count} contributors',{count:scores.length})}</Text>
+    <Text style={{color:C.muted,fontSize:18}}>{open?'▴':'▾'}</Text>
+   </Pressable>
+  </>:null}
+ </View>;
+}
 export function GuildPveEncounterCard({row,state,guildRewards=[],numberMode='abbreviated',busy=false,onClaim,onAttempt,onCombat,onRefresh}:{row:GuildPveEncounter;state?:GameState;guildRewards?:EventReward[];numberMode?:'abbreviated'|'exact';busy?:boolean;onClaim:(percent:number)=>unknown;onAttempt?:()=>unknown;onCombat?:()=>unknown;onRefresh?:()=>unknown}){
  const st=useSocialText(),language=useGameLanguage(),C=useGameTheme(),{width,fontScale}=useWindowDimensions();
  const [now,setNow]=useState(Date.now()),[summaryOpen,setSummaryOpen]=useState(false),[detailsOpen,setDetailsOpen]=useState(false),[showAllMilestones,setShowAllMilestones]=useState(false);
@@ -78,6 +101,7 @@ export function GuildPveEncounterCard({row,state,guildRewards=[],numberMode='abb
    <View style={[s.personal,{borderColor:C.line}]}><View style={s.flex}><Text style={[s.meta,{color:C.muted}]}>{st('Your contribution')}</Text><Text style={[s.contribution,{color:C.text}]}>{n(row.personalDamage)}{view.eventDamageCap!==undefined?` / ${n(view.eventDamageCap)}`:''} <Text style={s.unit}>{st(row.kind==='weekly'?'Contribution':'Damage')}</Text></Text></View><Text style={[s.meta,{color:C.muted}]}>{st(row.kind==='weekly'?'Guild progress: {percent}%':'Guild damage: {percent}%',{percent:Math.round(view.percent)})}</Text></View>
    {presentation.focusRole?<View style={[s.mechanic,{backgroundColor:C.panel2,borderColor:accent}]}><Text style={[s.partyName,{color:accent}]}>{st('{role} focus',{role:st(presentation.focusRole)})} · {st('65% general / 35% focus')}</Text><Text style={[s.detail,{color:C.muted}]}>{socialLabel(language,presentation.focusDescription??'')}</Text></View>:null}
    {!pending&&row.lastAttemptDamage!=null?<Pressable accessibilityRole="button" accessibilityLabel={st('View attempt summary')} onPress={openTheater} style={({pressed})=>[s.lastAttempt,{borderColor:C.line},pressed&&s.pressed]}><View style={s.flex}><Text style={[s.meta,{color:C.muted}]}>{st('Last attempt')}</Text><Text style={[s.partyName,{color:C.text}]}>{n(row.lastAttemptDamage)} {st(row.kind==='weekly'?'Contribution':'Damage')}</Text></View><Text style={[s.meta,{color:accent,fontWeight:'700'}]}>{st('Summary')} ›</Text></Pressable>:null}
+   <ContributionScores row={row} accent={accent} n={n}/>
    <View style={[s.row,s.sectionHead]}>
     <Text accessibilityRole="header" style={[s.sectionTitle,{color:accent}]}>{st('Milestone rewards')}</Text>
     <Text accessibilityLiveRegion="polite" style={[s.meta,{color:view.milestones.some(m=>m.ready)?C.good:C.muted}]}>{st(view.milestones.some(m=>m.ready)?'Reward unlocked':view.milestones.every(m=>m.claimed)?'Claimed':'Guild progress needed')}</Text>
@@ -102,7 +126,7 @@ export function GuildPveEncounterCard({row,state,guildRewards=[],numberMode='abb
  </View>;
 }
 const s=StyleSheet.create({
- theaterScene:{height:320,overflow:'hidden',alignItems:'center',justifyContent:'center',borderRadius:16},theaterSceneImage:{opacity:.8,borderRadius:16},theaterShade:{...StyleSheet.absoluteFill,backgroundColor:'rgba(5,8,13,.45)'},raidAura:{position:'absolute',width:245,height:245,borderRadius:125,borderWidth:5,backgroundColor:'rgba(8,13,25,.1)'},raidAuraInner:{position:'absolute',width:186,height:186,borderRadius:95,borderWidth:2},theaterBoss:{width:244,height:244},theaterMechanic:{fontSize:11,lineHeight:18,color:'#fff1d0',fontWeight:'800',paddingHorizontal:12,paddingVertical:3,textAlign:'center',backgroundColor:'rgba(5,8,13,.75)'},theaterBossName:{color:'#fff5dc',fontSize:19,lineHeight:26,fontWeight:'900',textAlign:'center',backgroundColor:'rgba(5,8,13,.75)',paddingHorizontal:12,paddingVertical:7},theaterParty:{padding:12,borderWidth:1,borderRadius:14,flexDirection:'row',alignItems:'center',gap:10},theaterStatus:{borderWidth:1,borderRadius:14,padding:16,gap:14},
+ theaterScene:{height:320,overflow:'hidden',alignItems:'center',justifyContent:'center',borderRadius:16},theaterSceneImage:{opacity:.8,borderRadius:16},theaterShade:{...StyleSheet.absoluteFill,backgroundColor:'rgba(5,8,13,.45)'},theaterBoss:{width:244,height:244},theaterMechanic:{fontSize:11,lineHeight:18,color:'#fff1d0',fontWeight:'800',paddingHorizontal:12,paddingVertical:3,textAlign:'center',backgroundColor:'rgba(5,8,13,.75)'},theaterBossName:{color:'#fff5dc',fontSize:19,lineHeight:26,fontWeight:'900',textAlign:'center',backgroundColor:'rgba(5,8,13,.75)',paddingHorizontal:12,paddingVertical:7},theaterParty:{padding:12,borderWidth:1,borderRadius:14,flexDirection:'row',alignItems:'center',gap:10},theaterStatus:{borderWidth:1,borderRadius:14,padding:16,gap:14},
  // Stage: full-bleed scene that breaks out of the Guild scroll padding.
  encounter:{marginHorizontal:-spacing.md},hero:{minHeight:340,justifyContent:'space-between',overflow:'hidden'},heroCompact:{minHeight:300},backdrop:{opacity:.75,width:'100%',height:'100%'},heroShade:{...StyleSheet.absoluteFill,backgroundColor:'rgba(5,8,13,.38)'},
  heroTop:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:8,paddingHorizontal:spacing.md,paddingTop:12},heroKind:{fontSize:13,lineHeight:18,fontWeight:'800',color:'#F3E6CF'},
@@ -121,7 +145,7 @@ const s=StyleSheet.create({
  status:{fontSize:13,lineHeight:18,fontWeight:'800'},meta:{fontSize:12,lineHeight:18},detail:{fontSize:13,lineHeight:20},
  personal:{flexDirection:'row',flexWrap:'wrap',alignItems:'flex-end',gap:12,borderBottomWidth:StyleSheet.hairlineWidth,paddingBottom:12},
  flex:{flex:1,minWidth:0},value:{fontSize:24,lineHeight:30,fontWeight:'800'},contribution:{fontSize:20,lineHeight:26,fontWeight:'800',marginTop:2},unit:{fontSize:12,fontWeight:'500'},
- sectionHead:{paddingTop:2},sectionTitle:{fontSize:16,lineHeight:21,fontWeight:'800'},linkText:{fontSize:13,lineHeight:18,fontWeight:'700'},
+ sectionHead:{paddingTop:2},scores:{gap:4},scoreRow:{flexDirection:'row',alignItems:'center',gap:10,minHeight:40,paddingHorizontal:8,borderRadius:8,borderBottomWidth:StyleSheet.hairlineWidth},scoreRank:{width:22,textAlign:'center',fontSize:15,fontWeight:'800',fontVariant:['tabular-nums']},scoreValue:{fontSize:14,fontWeight:'800',fontVariant:['tabular-nums']},sectionTitle:{fontSize:16,lineHeight:21,fontWeight:'800'},linkText:{fontSize:13,lineHeight:18,fontWeight:'700'},
  party:{flexDirection:'row',alignItems:'center',gap:9},partySection:{gap:8,borderTopWidth:StyleSheet.hairlineWidth,paddingTop:12},
  portrait:{width:46,height:46,borderRadius:12,alignItems:'center',justifyContent:'center'},portraitArt:{width:40,height:40},partyName:{fontSize:14,lineHeight:20,fontWeight:'700'},
  lastAttempt:{minHeight:56,flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:10,borderBottomWidth:StyleSheet.hairlineWidth,paddingBottom:10},pressed:{opacity:.7},

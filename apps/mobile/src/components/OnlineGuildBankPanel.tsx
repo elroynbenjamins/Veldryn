@@ -264,9 +264,12 @@ export function OnlineGuildBankPanel({snapshot,playerState,onReload,focusResourc
   {view==='activity'?<View style={s.section}>
    <SectionHeadingV2 domain="social" summary={ui('Shared ledger')}>{ui('Recent guild activity')}</SectionHeadingV2>
    {snapshot.bank?.activity.length?snapshot.bank.activity.slice(0,20).map((item,index)=><View key={item.createdAt+'-'+item.resourceId+'-'+index} style={s.activityRow}>
-    <ItemIdentityV2 name={ui(item.kind==='project_reward'?'Guild Project reward':item.kind==='deposit'?(item.mine?'You donated':'Member donated'):item.kind==='skill_upgrade'?'Spent on Guild Skill':'Allocated to construction')}
+    <ItemIdentityV2 name={item.kind==='deposit'&&!item.mine&&item.actorName?ui('{name} donated',{name:item.actorName}):ui(item.kind==='project_reward'?'Guild Project reward':item.kind==='deposit'?(item.mine?'You donated':'Member donated'):item.kind==='skill_upgrade'?'Spent on Guild Skill':'Allocated to construction')}
      artwork={<View style={s.neededArt}>{item.resourceId==='gold'?<GoldIcon size={30}/>:<ResourceArtwork itemId={item.resourceId} size={30} framed={false}/>}</View>}
-     details={[resourceTitle(item.resourceId)+' · '+activityTime(item.createdAt)]}/>
+     details={[resourceTitle(item.resourceId)+' · '+activityTime(item.createdAt),
+      // Project claims arrive merged per project; spends name the officer who made them.
+      ...(item.kind==='project_reward'&&(item.memberCount??0)>1?[ui('{count} members claimed',{count:item.memberCount??0})]
+       :item.kind!=='deposit'&&item.actorName?[item.mine?ui('You'):item.actorName]:[])]}/>
     <Text style={[s.activityAmount,{color:item.kind==='deposit'||item.kind==='project_reward'?C.good:C.muted}]}>
      {item.kind==='deposit'||item.kind==='project_reward'?'+':'−'}{item.amount.toLocaleString(language)}
     </Text>

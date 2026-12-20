@@ -1,5 +1,4 @@
 import type {GameState} from './types';
-import {QUESTS} from '../content/quests';
 /** Minimal read-only projection: navigation guidance never grants progress or completes quests. */
 export interface FirstSessionTutorialHost{
  character:{id?:string;level:number;gold?:number;classId?:string;equipment?:Readonly<Record<string,unknown>>;equipmentPouch?:{stacks:readonly {itemId:string;quantity:number}[]};starterFoodTutorial?:boolean;equippedFoodId?:string;foodQueueIds?:readonly string[]}|null;
@@ -35,10 +34,12 @@ export interface FirstSessionTutorialStep{
  /** Optional in-screen beacon id activated while this step is visible. */
  highlightBeacon?:string;
 }
-/** Character-level gates are rebased with the combat XP curve, so read them off the
- * quests rather than restating the pre-rebase numbers in tutorial copy. */
-export const IRONWOOD_GATE_LEVEL=QUESTS.find(quest=>quest.id==='QST_003')?.requiredCharacterLevel??6;
-export const TUTORIAL_MILESTONE_LEVEL=QUESTS.find(quest=>quest.id==='QST_005')?.required??8;
+/** Character-level gates, rebased with the combat XP curve. This module is evaluated
+ * standalone by the UI 2.0 contract runner, so it cannot import QUESTS to derive them:
+ * first-session-tutorial.ts's own test pins both to the quests instead. Change them there
+ * and here together. */
+export const IRONWOOD_GATE_LEVEL=6;
+export const TUTORIAL_MILESTONE_LEVEL=8;
 
 const STARTER_SCOUT_STEP:FirstSessionTutorialStep={id:'scouting2_open',questId:'QST_003',eyebrow:'EXPLORATION',title:'Your first exploration',body:'Recruit your first companion, then send them to Greenfields and collect their report. Discoveries reveal new encounters while your character continues other activities.',hint:'Open Skills → Exploration → Explore. Collect finished reports in Assignments.',actionLabel:'Open Exploration',destination:'Skills',highlightPrimary:'Skills',highlightBeacon:'scouting-overview'};
 const STEPS:readonly FirstSessionTutorialStep[]=[

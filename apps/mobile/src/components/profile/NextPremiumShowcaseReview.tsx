@@ -63,7 +63,7 @@ const Stage=memo(function Stage({set,props,background,border,art}:{set:NextPremi
   <LuxeBackdrop source={background} clock={clock} running={running} resizeMode="stretch"/>
   {running&&<LuxeSignatureLighting clock={clock} ratio={ratio} theme={theme} primary={art.glow} secondary={set.motion==='petal-waltz'?art.haze:art.particle}/>}
   {running&&<FxLayer set={set} art={art} clock={clock} ratio={ratio} fullSet={synchronized} environment/>}
-  {running&&<LuxeShowcaseAccents clock={clock} ratio={ratio} theme={theme} layer="scene" plate={card.plate} pet={pet} glow={art.glow} particle={art.particle} radius={LUXE_CARD_THEMES[theme].radius}/>}
+  {running&&<LuxeShowcaseAccents clock={clock} ratio={ratio} theme={theme} layer="scene" plate={card.plate} pet={pet} glow={art.glow} particle={art.particle} particleB={art.particleB} particleC={art.particleC} radius={LUXE_CARD_THEMES[theme].radius}/>}
   {alternatePetArt&&side!=='center'&&<LuxeShowcasePet source={alternatePetArt} ratio={ratio} cardSide={side} clock={clock} running={running}/>}
   <LuxeIdentityCard theme={theme} ratio={ratio} side={side} clock={clock} running={running} fullSet={fullSet} glow={art.glow} particle={art.particle}
    portrait={portrait} identity={identity} guild={guild} combatPower={combatPower}
@@ -71,7 +71,7 @@ const Stage=memo(function Stage({set,props,background,border,art}:{set:NextPremi
   <View pointerEvents="none" accessible={false} style={StyleSheet.absoluteFill}>
    <Image accessible={false} source={border} resizeMode="stretch" fadeDuration={0} style={s.cover}/>
    {running&&<FxLayer set={set} art={art} clock={clock} ratio={ratio} fullSet={synchronized} environment={false}/>}
-   {running&&<LuxeShowcaseAccents clock={clock} ratio={ratio} theme={theme} layer="frame" plate={card.plate} glow={art.glow} particle={art.particle} frame={border}/>}
+   {running&&<LuxeShowcaseAccents clock={clock} ratio={ratio} theme={theme} layer="frame" plate={card.plate} glow={art.glow} particle={art.particle} particleB={art.particleB} particleC={art.particleC} frame={border}/>}
   </View>
  </View>;
 });

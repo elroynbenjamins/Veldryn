@@ -4,13 +4,8 @@ import type {PlayerNameStylePreference} from './player-name-style';
 /** These assets are private, cosmetic-only account grants. A crest is not a badge. */
 export const ULTRA_LUXE_ICONS=[
  {id:'ascendant-celestial-crown-icon',name:'Crown of the Cosmos'},
- {id:'ascendant-draconic-ruby-icon',name:'Crest of Eternal Embers'},
- {id:'ascendant-paradox-eternal-portrait-female',name:'Paradox Eternal (Female)'},
- {id:'ascendant-paradox-eternal-portrait-male',name:'Paradox Eternal (Male)'},
  {id:'ascendant-sakura-enchantment-portrait-female',name:'Sakura Enchantment (Female)'},
  {id:'ascendant-sakura-enchantment-portrait-male',name:'Sakura Enchantment (Male)'},
- {id:'ascendant-draconic-dominion-portrait-female',name:'Draconic Dominion (Female)'},
- {id:'ascendant-draconic-dominion-portrait-male',name:'Draconic Dominion (Male)'},
  {id:'ascendant-stormforged-sovereign-portrait-female',name:'Stormforged Sovereign (Female)'},
  {id:'ascendant-stormforged-sovereign-portrait-male',name:'Stormforged Sovereign (Male)'},
 ] as const;
@@ -24,7 +19,6 @@ export function ownedUltraLuxeIcons(state:GameState){
  * colors, but only an authoritative private grant can confer the preset ID. */
 export const ULTRA_LUXE_NAME_PRESETS=[
  {id:'ascendant-celestial-name',name:'Astral Radiance',colors:['#F3C86F','#FFF4D9','#D6E8FF']},
- {id:'ascendant-draconic-name',name:'Ember Sovereignty',colors:['#FF9460','#FFE0A1','#EE6651']},
 ] as const;
 export type UltraLuxeNamePresetId=typeof ULTRA_LUXE_NAME_PRESETS[number]['id'];
 export function ownedUltraLuxeNamePresets(verifiedOwnedIds:readonly string[]|undefined){

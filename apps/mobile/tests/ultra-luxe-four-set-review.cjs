@@ -8,9 +8,9 @@ function load(file){
 }
 const {ULTRA_LUXE_REVIEW_COLLECTIONS:rows,eligibleReviewCollections,reviewQuickSetChoices,reviewQuickSetSelection,reviewEquippedTier}=load(path.join(root,'core/ultra-luxe-review-integration.ts'));
 const {ultraLuxeGrantProjection,ULTRA_LUXE_GRANT_COLLECTIONS}=load(path.join(root,'core/ultra-luxe-grants.ts'));
-assert.equal(rows.length,4);assert.equal(ULTRA_LUXE_GRANT_COLLECTIONS.length,2);
-assert.equal(new Set(rows.map(c=>c.id)).size,4);
-for(const key of ['background','border','title','badge','effect'])assert.equal(new Set(rows.map(c=>c[key])).size,4,key);
+assert.deepEqual(rows.map(c=>c.id),['ascendant-celestial-sovereign','ascendant-abyssal-majesty']);assert.equal(ULTRA_LUXE_GRANT_COLLECTIONS.length,1);
+assert.equal(new Set(rows.map(c=>c.id)).size,2);
+for(const key of ['background','border','title','badge','effect'])assert.equal(new Set(rows.map(c=>c[key])).size,2,key);
 const retiredPetByCollection={'ascendant-celestial-sovereign':'ascendant-celestial-aetherion','ascendant-draconic-dominion':'ascendant-draconic-vharaxis','ascendant-abyssal-majesty':'ascendant-abyssal-nhalzuun','ascendant-paradox-eternal':'ascendant-paradox-aeon','ascendant-sakura-enchantment':'ascendant-sakura-spirit-fox','ascendant-stormforged-sovereign':'ascendant-stormforged-direwolf'};
 const scope={accountId:'a',characterId:'hero1'},other={accountId:'b',characterId:'hero1'},otherHero={...scope,characterId:'hero2'};
 const before={icon:'existing-icon',scene:'old-scene',frame:'old-frame',pet:'old-pet',title:'old-title',effect:'old-effect'};
@@ -20,8 +20,9 @@ assert.deepEqual(eligibleReviewCollections(true,scope,undefined),[]);
 assert.deepEqual(eligibleReviewCollections(true,other,full),[]);
 assert.deepEqual(eligibleReviewCollections(true,{accountId:'a',characterId:''},full),[]);
 assert.deepEqual(reviewQuickSetChoices(true,scope,{accountId:'a',collectionIds:['bogus']}),[]);
-assert.equal(reviewQuickSetChoices(true,scope,full).length,4);
-assert.equal(ultraLuxeGrantProjection(full.collectionIds).collectionIds.length,2,'candidate grants remain closed in production projection');
+assert.equal(reviewQuickSetChoices(true,scope,full).length,2);
+assert.deepEqual(reviewQuickSetChoices(true,scope,{accountId:'a',collectionIds:['ascendant-draconic-dominion','ascendant-paradox-eternal']}),[],'deleted collections are never review choices');
+assert.equal(ultraLuxeGrantProjection(full.collectionIds).collectionIds.length,1,'candidate grants remain closed in production projection');
 for(const row of rows){
  const grant={accountId:'a',collectionIds:[row.id]};
  const choice=reviewQuickSetChoices(true,scope,grant)[0];
@@ -46,15 +47,16 @@ for(const row of rows){
 }
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const review=read('components/profile/UltraLuxeFourSetReview.tsx');
-for(const name of ['CelestialSovereignPreview','DraconicDominionPreview','AbyssalReviewScene','ParadoxReviewScene'])assert(review.includes('<'+name));
+for(const name of ['CelestialSovereignPreview','AbyssalReviewScene'])assert(review.includes('<'+name));
+for(const name of ['DraconicDominionPreview','ParadoxReviewScene'])assert(!review.includes(name));
 assert(review.includes('reviewEnabled=false')&&review.includes('reviewEquippedTier('));
 assert(!read('components/PlayerBadges.tsx').includes('Animated.'));
 for(const f of ['components/PublicProfileScene.tsx','components/ProfileScenePreview.tsx','components/profile/ProfileStage.tsx','components/profile/ProfileLookPanel.tsx','core/profile-quick-set-equip.ts'])assert(!read(f).includes('UltraLuxeFourSetReview'));
-console.log('PASS: four-set isolated projection, scoped quick equip, mixed pieces, revocation, static badges and production isolation');
+console.log('PASS: retained two-set isolated projection, scoped quick equip, mixed pieces, revocation, static badges and production isolation');
 
 const wardrobe=load(path.join(root,'core/ultra-luxe-owned-wardrobe.ts'));
-assert.equal(wardrobe.NEW_ULTRA_LUXE_WARDROBE.length,4);
-assert.equal(wardrobe.LEGACY_PUBLIC_LUXE_WARDROBE.length,2);
+assert.deepEqual(wardrobe.NEW_ULTRA_LUXE_WARDROBE.map(c=>c.id),['ascendant-abyssal-majesty','ascendant-sakura-enchantment','ascendant-stormforged-sovereign']);
+assert.equal(wardrobe.LEGACY_PUBLIC_LUXE_WARDROBE.length,1);
 const blank=['icon','scene','frame','effect','pet','title'].map(kind=>({kind,label:kind,owned:0,total:0,rows:[]}));
 for(const row of wardrobe.NEW_ULTRA_LUXE_WARDROBE){
  const state={character:{id:scope.characterId},account:{unlockedProfileBackgroundIds:[row.ids.background],unlockedProfileBorderIds:[row.ids.border],unlockedCosmeticPetIds:[retiredPetByCollection[row.id]],unlockedTitleIds:[row.titleId]}};
@@ -122,12 +124,12 @@ for(const route of [self,pub]){
 }
 assert(self.includes('ownedNewUltraLuxeCollections(state,{accountId,characterId:character.id},projection)'));
 assert(pub.includes('verifiedPublicCandidateCollections(profile.ultraLuxeAppearanceVerified,profile.ultraLuxeAppearanceVersion)'));
-assert.equal(wardrobe.verifiedPublicCandidateCollections(true,2).length,4);
-for(const version of [undefined,1,3,'2',null])assert.equal(wardrobe.verifiedPublicCandidateCollections(true,version).length,2);
+assert.equal(wardrobe.verifiedPublicCandidateCollections(true,2).length,3);
+for(const version of [undefined,1,3,'2',null])assert.equal(wardrobe.verifiedPublicCandidateCollections(true,version).length,1);
 for(const verified of [false,undefined,'true',1])assert.deepEqual(wardrobe.verifiedPublicCandidateCollections(verified,2),[]);
 assert(self.includes('candidateAppearanceHint(raw),sixLuxeNamesEnabled)'));
 assert(stage.includes('collapsed&&candidate,sixLuxeNamesEnabled)'));
-for(const row of wardrobe.NEW_ULTRA_LUXE_WARDROBE.slice(2)){
+for(const row of wardrobe.NEW_ULTRA_LUXE_WARDROBE.slice(1)){
  const selection={background:row.ids.background,border:row.ids.border,pet:retiredPetByCollection[row.id],displayedBadges:[]};
  const oldPublic=wardrobe.LEGACY_PUBLIC_LUXE_WARDROBE.map(c=>c.id);
  assert.equal(wardrobe.candidateAppearanceIds(selection,oldPublic).border,undefined);
@@ -140,7 +142,7 @@ for(const set of NEXT_PREMIUM_SETS){
 }
 assert(stage.includes('return <View style={s.dedicatedRoot}>')&&!stage.includes('if(dedicated||candidate)'));
 const badgesArt=read('components/player-badge-artwork.ts');
-assert(badgesArt.includes("ascendant_monarch_of_deep:require(")&&badgesArt.includes("ascendant_beyond_existence:require("));
+assert(badgesArt.includes("ascendant_monarch_of_deep:require(")&&!badgesArt.includes("ascendant_beyond_existence")&&!badgesArt.includes("ascendant_dragon_sovereign"));
 assert(!read('components/PlayerBadges.tsx').includes('Animated.'));
 const tiers=read('components/profile/wardrobe-visual-tiers.ts');
 assert(tiers.includes('isNewUltraLuxeWardrobePiece(row)')&&tiers.includes('candidate?.name'));
@@ -150,7 +152,9 @@ const {normalizeReviewGrantSnapshot,reviewGrantAllowsFullSet}=load(path.join(roo
 const all=load(path.join(root,'core/ultra-luxe-full-set-command.ts')).ULTRA_LUXE_FULL_SET_DEFINITIONS.map(d=>d[0]);
 const raw={accountId:'a',collectionIds:[...all.slice().reverse(),all[0],'unknown',null,7]};
 assert.deepEqual(normalizeReviewGrantSnapshot(raw,'a',true),{accountId:'a',collectionIds:all});
-assert.deepEqual(normalizeReviewGrantSnapshot(raw,'a'),{accountId:'a',collectionIds:all.slice(0,4)});
+assert.equal(all.length,4);
+assert.deepEqual(normalizeReviewGrantSnapshot(raw,'a'),{accountId:'a',collectionIds:all.slice(0,2)});
+assert.deepEqual(normalizeReviewGrantSnapshot({accountId:'a',collectionIds:['ascendant-draconic-dominion','ascendant-paradox-eternal']},'a',true),{accountId:'a',collectionIds:[]},'deleted collections are dropped from the verified snapshot');
 assert.equal(normalizeReviewGrantSnapshot(raw,'b',true),undefined);
 assert.equal(normalizeReviewGrantSnapshot({accountId:'a',collectionIds:'all'},'a',true),undefined);
 for(const id of all){
@@ -163,7 +167,7 @@ for(const id of all){
  assert(!reviewGrantAllowsFullSet({accountId:'a',collectionIds:[]},scope,id));
  assert(!reviewGrantAllowsFullSet(verified,scope,'unknown'));
 }
-console.log('PASS: gated six-set self projection, exact canonical IDs, cross-account rejection and revoked/missing collection guards');
+console.log('PASS: gated full self projection, exact canonical IDs, cross-account rejection and revoked/missing collection guards');
 
  // Local audience projection must sanitize candidate pieces before the broad
  // public version marker is attached. It must not mint grants or accept the
@@ -190,8 +194,7 @@ assert(audience.includes('verifiedLocalLuxeAppearance({...state,character}')&&au
 assert(audience.includes('nameStyle:privateName??effectivePlayerNameStyle(state)')&&audience.includes('cosmeticsPreview:profileAnimatedCosmeticsEnabled(state)'));
 assert(self.includes("sixLuxeNamesEnabled&&!!state.account.unlockedTitleIds?.some(id=>id.startsWith('ascendant-'))"));
 for(const [stem,background,border,pet,asset] of [
- ['abyssal-majesty','forgotten-abyss','crown-of-the-depths','nhalzuun-abyssborn','getAbyssalReviewAssets'],
- ['paradox-eternal','beyond-the-veil','fractured-eternity','aeon-timeless','getParadoxReviewAssets']
+ ['abyssal-majesty','forgotten-abyss','crown-of-the-depths','nhalzuun-abyssborn','getAbyssalReviewAssets']
 ]){
  const bg='premium:'+stem+':'+background,frame='premium:'+stem+':'+border,p='premium:'+stem+':'+pet;
  assert(read('theme/profile-background-assets.ts').split('\n').some(line=>line.includes(bg)&&line.includes(asset+'().scene.background')));
@@ -200,7 +203,7 @@ for(const [stem,background,border,pet,asset] of [
  const pets=read('theme/pet-art.ts').split('\n');
  assert(!pets.some(line=>line.includes(p)));
 }
-console.log('PASS: verified audience preview, all-six private name readback, mixed-piece fail-closed handling and dedicated legacy artwork');
+console.log('PASS: verified audience preview, private name readback, mixed-piece fail-closed handling and dedicated legacy artwork');
 
 
 for(const row of wardrobe.NEW_ULTRA_LUXE_WARDROBE){
@@ -214,9 +217,8 @@ console.log('PASS: retired pets hidden even with stale collection ownership');
 
 // Explicit alias groups count one visible item while leaving the actual equipped ID and entitlement untouched.
 for(const [kind,legacy,canonical] of [
- ['frame','premium:draconic-dominion:throne-of-embers','ascendant-draconic-throne-of-embers'],
- ['frame','premium:paradox-eternal:fractured-eternity','ascendant-paradox-fractured-eternity'],
- ['scene','premium:paradox-eternal:beyond-the-veil','ascendant-paradox-beyond-the-veil'],
+ ['frame','premium:abyssal-majesty:crown-of-the-depths',wardrobe.LEGACY_PUBLIC_LUXE_WARDROBE[0].ids.border],
+ ['scene','premium:abyssal-majesty:forgotten-abyss',wardrobe.LEGACY_PUBLIC_LUXE_WARDROBE[0].ids.background],
 ]){
  const row=(id,unlocked,equipped=false)=>({id,kind,name:'Same name',group:'Premium',unlocked,equipped});
  const a=row(legacy,true),b=row(canonical,true),unrelated=row('unrelated',true);

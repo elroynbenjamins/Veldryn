@@ -249,7 +249,7 @@ for(const profile of signatureProfiles){
  }
 }
 ok(momentShapes.size===signatureProfiles.length,'each standard collection has distinct signature timing');
-for(const premium of ['celestial','draconic','abyssal','paradox'] as const){
+for(const premium of ['celestial','abyssal'] as const){
  ok(standardSignatureMoment(premium,.5)===0&&!standardOrnamentFrame(premium,0,20),'premium motion excluded');
 }
 for(const offset of [0,3]){
@@ -318,7 +318,7 @@ for(const profile of signatureProfiles){
  }
  for(const i of [5,6])ok(signatureSceneFrameTimeline(profile,i)===signatureSceneFrameTimeline(profile,i),profile+' shared immutable phase timeline');
 }
-for(const profile of ['celestial','draconic','abyssal','paradox'] as const){
+for(const profile of ['celestial','abyssal'] as const){
  const t:MotionTrack={points:[[.1,.1],[.9,.9]],phase:36,width:.05,maxDp:20,opacity:.8,rotation:180,cycles:2};
  const g=standardTrackInterpolation(profile,t,340,205,4,f=>samplePresentedCosmeticTrack(profile,t,f,340,205,4));
  ok(g.inputRange.length===121&&standardTrackWrapTimes(profile,t,4).length===0&&g.samples.every((p,i)=>JSON.stringify(p)===JSON.stringify({...sampleCosmeticTrack(t,MOTION_STEPS[i],340,205),scale:1})),profile+' exact original premium grid and values');
@@ -413,7 +413,7 @@ for(const profile of signatureProfiles){
  ok(renderer.includes('profile-cosmetics-ambient-motion/'+profile+'.png'),profile+' atlas is bundled in native renderer');
 }
 ok(ambientAtlasHashes.size===signatureProfiles.length,'one distinct ambient animation atlas per profile');
-for(const profile of ['celestial','draconic','abyssal','paradox'] as const)ok(ambientFrameTimeline(profile).frames.join(',')==='0,0','premium excluded from new artwork cadence');
+for(const profile of ['celestial','abyssal'] as const)ok(ambientFrameTimeline(profile).frames.join(',')==='0,0','premium excluded from new artwork cadence');
 console.log('PASS unique four-frame ambient sprite atlases per profile and closed native cadence');
 
 // The native ambient atlas now follows authored lifetime instead of spinning

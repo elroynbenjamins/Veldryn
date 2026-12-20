@@ -10,9 +10,11 @@ const m=load('ultra-luxe-full-set-name'),g=load('ultra-luxe-name-gradients'),n=l
 const scope={accountId:'a',characterId:'c'},other={accountId:'b',characterId:'c'},switched={accountId:'a',characterId:'d'};
 const before={icon:'old-icon',scene:'old-scene',frame:'old-frame',effect:'old-effect',pet:'old-pet',title:'old-title'};
 const after={...before,scene:'new-scene',frame:'new-frame',effect:'',pet:'new-pet',title:'new-title'};
-const ids=['celestial-sovereign','draconic-dominion','abyssal-majesty','paradox-eternal','sakura-enchantment','stormforged-sovereign'];
+const ids=['celestial-sovereign','abyssal-majesty','sakura-enchantment','stormforged-sovereign'];
+assert.equal(g.ULTRA_LUXE_GRADIENTS.length,ids.length);
+for(const removed of ['draconic-dominion','paradox-eternal','ascendant-draconic-dominion','ascendant-paradox-eternal']){assert.equal(m.ultraLuxeFullSetNamePreset(removed),undefined);assert.equal(m.luxeFullSetBadge(removed),undefined);}
 for(const [i,set] of ids.entries()){
- const id=g.ULTRA_LUXE_GRADIENTS[i].id,old=g.ULTRA_LUXE_GRADIENTS[(i+1)%6].id;
+ const id=g.ULTRA_LUXE_GRADIENTS[i].id,old=g.ULTRA_LUXE_GRADIENTS[(i+1)%4].id;
  const read={accountId:'a',ownedIds:[id,old],selectedId:old};
  assert.equal(m.ultraLuxeFullSetNamePreset(set),id);assert.equal(m.ultraLuxeFullSetNamePreset('ascendant-'+set),id);
  assert.equal(m.planUltraLuxeFullSet(scope,set,before,after,undefined),null);
@@ -60,7 +62,7 @@ for(const s of NEXT_PREMIUM_SETS){
  assert(!n.nextPremiumFullSetPlanAllowed(plan,scope,grant,pieces,{...names,ownedIds:[]},ready));
  assert(!n.nextPremiumFullSetPlanAllowed({...plan,after:{...plan.after,wardrobe:{...plan.after.wardrobe,scene:'tampered'}}},scope,grant,pieces,names,ready));
 }
-console.log('Six-set matching preset, scoped equip plan, revocation and independent edit undo contract passed.');
+console.log('Four-set matching preset, scoped equip plan, revocation and independent edit undo contract passed.');
 
 const repo=path.resolve(__dirname,'../../..');
 const commitSql=fs.readFileSync(path.join(repo,'docs/roadmap/ultra-luxe-full-set-commit-candidate.sql'),'utf8');
@@ -75,4 +77,4 @@ assert(commitSql.includes("security invoker set search_path='' as $full_set$"));
 assert(commitSql.includes("from public,anon,authenticated;"));
 assert(commitSql.indexOf('if existing_receipt is not null then')<commitSql.indexOf('insert into private.ultra_luxe_name_selection_v1'));
 assert(commitSql.indexOf('ack:=public.commit_online_game_ultra_luxe_v1')<commitSql.indexOf('insert into private.ultra_luxe_name_selection_v1'));
-console.log('Scoped readback and six-palette SQL source parity checks passed (not SQL execution).');
+console.log('Scoped readback and retained-palette SQL source parity checks passed (not SQL execution).');

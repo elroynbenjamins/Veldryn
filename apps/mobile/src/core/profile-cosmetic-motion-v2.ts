@@ -1,5 +1,5 @@
 export type MotionTrack={points:readonly (readonly [number,number])[];phase:number;width:number;maxDp:number;opacity:number;rotation:number;cycles:number};
-export type MotionProfile='gloamward'|'frostbound'|'amberglass'|'briarbound'|'celestial'|'draconic'|'abyssal'|'paradox'|'tideborne'|'crimson-oath'|'nightreaver'|'amethyst-sanctum'|'sunforged-crown';
+export type MotionProfile='gloamward'|'frostbound'|'amberglass'|'briarbound'|'celestial'|'abyssal'|'tideborne'|'crimson-oath'|'nightreaver'|'amethyst-sanctum'|'sunforged-crown';
 export const MOTION_STEPS=Array.from({length:121},(_,i)=>i/120);
 // Close the shared native clock exactly while preserving authored tempo variation.
  // The integer lap count prevents reset jumps; the smooth warp preserves relative speed.
@@ -33,7 +33,7 @@ export function cosmeticGlowOpacity(profile:MotionProfile,clock:number,periodMs:
  const f=periodicCosmeticPhase(clock,12000/periodMs,phaseMs/periodMs);
  if(lantern)return peak*(.35+.30*Math.sin(Math.PI*f)**2+.20*Math.sin(5*Math.PI*f)**2);
  const pulse=Math.sin(Math.PI*f)**2;
- switch(profile){case 'gloamward':return peak*(.06+.94*pulse**2.5);case 'frostbound':return peak*(.06+.94*pulse**3);case 'amberglass':return peak*(.06+.94*pulse**1.5);case 'briarbound':return peak*(.06+.94*pulse);case 'celestial':return peak*(.2+.8*pulse**3);case 'draconic':return peak*(.25+.75*pulse**2);case 'abyssal':return peak*(.18+.82*pulse);case 'paradox':return peak*(.15+.85*Math.abs(Math.sin(3*Math.PI*f)));case 'tideborne':return peak*(.06+.94*Math.sin(Math.PI*f)**3);case 'crimson-oath':return peak*(.06+.94*pulse**1.7);case 'nightreaver':return peak*(.06+.94*pulse**2.4);case 'amethyst-sanctum':return peak*(.06+.94*pulse**1.9);case 'sunforged-crown':return peak*(.06+.94*pulse**1.4);}
+ switch(profile){case 'gloamward':return peak*(.06+.94*pulse**2.5);case 'frostbound':return peak*(.06+.94*pulse**3);case 'amberglass':return peak*(.06+.94*pulse**1.5);case 'briarbound':return peak*(.06+.94*pulse);case 'celestial':return peak*(.2+.8*pulse**3);case 'abyssal':return peak*(.18+.82*pulse);case 'tideborne':return peak*(.06+.94*Math.sin(Math.PI*f)**3);case 'crimson-oath':return peak*(.06+.94*pulse**1.7);case 'nightreaver':return peak*(.06+.94*pulse**2.4);case 'amethyst-sanctum':return peak*(.06+.94*pulse**1.9);case 'sunforged-crown':return peak*(.06+.94*pulse**1.4);}
 }
 
 /** Scroll-content coordinates. Treat missing measurements and zero-sized cards as inactive. */
@@ -42,7 +42,7 @@ export function cosmeticViewportVisible(sceneTop:number,sceneHeight:number,scrol
 }
 
 /** Standard-tier presentation only. Authored registries and premium motion remain unchanged. */
-type StandardProfile=Exclude<MotionProfile,'celestial'|'draconic'|'abyssal'|'paradox'>;
+type StandardProfile=Exclude<MotionProfile,'celestial'|'abyssal'>;
 type Signature={paths:readonly [MotionTrack['points'],MotionTrack['points']];sources:readonly [number,number];turns:readonly [number,number];pulse:number;growth:number};
 const STANDARD_SIGNATURES:Record<StandardProfile,Signature>={
  gloamward:{paths:[[[.08,.72],[.15,.42],[.25,.25],[.38,.19]],[[.93,.78],[.83,.56],[.91,.37],[.76,.18]]],sources:[0,4],turns:[140,-90],pulse:2,growth:.26},

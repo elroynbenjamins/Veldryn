@@ -10,11 +10,9 @@ const GLOSS=require('../../../assets/ascendant/shared/luxe_gloss.webp') as Image
 const RULE=require('../../../assets/ascendant/shared/luxe_rule.webp') as ImageSourcePropType;
 const SOFT=require('../../../assets/ascendant/shared/soft_glow.webp') as ImageSourcePropType;
 
-/** One nameplate language, four materials. Geometry is shared; only colour, corner
+/** One nameplate language, two materials. Geometry is shared; only colour, corner
  * radius and the portrait's cut change with the set. */
 export const LUXE_CARD_THEMES={
- draconic:{fill:'rgba(34,13,18,.78)',outline:'#b9772f',accent:'#f6bd75',rim:'#ffcf8a',radius:5,portraitRadius:8,guild:'rgba(58,18,22,.92)'},
- paradox:{fill:'rgba(21,15,42,.76)',outline:'#8773af',accent:'#c4a4ff',rim:'#e2d2ff',radius:8,portraitRadius:12,guild:'rgba(33,24,50,.92)'},
  sakura:{fill:'rgba(40,18,38,.74)',outline:'#c47aa3',accent:'#f5a6c8',rim:'#ffd3e6',radius:11,portraitRadius:33,guild:'rgba(54,32,51,.92)'},
  stormforged:{fill:'rgba(10,22,36,.78)',outline:'#47779e',accent:'#63cfff',rim:'#bfeaff',radius:3,portraitRadius:5,guild:'rgba(24,42,64,.92)'},
 } as const;

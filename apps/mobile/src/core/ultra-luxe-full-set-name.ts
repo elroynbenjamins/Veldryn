@@ -5,20 +5,16 @@ import type {WardrobeEquipped} from './profile-wardrobe';
  * existing catalogue aliases only. Never infer ownership from a name/color. */
 const SET_PRESETS=[
  ['celestial-sovereign','ascendant-celestial-name'],
- ['draconic-dominion','ascendant-draconic-name'],
  ['abyssal-majesty','ascendant-abyssal-name'],
- ['paradox-eternal','ascendant-paradox-name'],
  ['sakura-enchantment','ascendant-sakura-name'],
  ['stormforged-sovereign','ascendant-stormforged-name'],
 ] as const satisfies readonly (readonly [string,UltraLuxeGradientId])[];
 export function ultraLuxeFullSetNamePreset(setId:unknown):UltraLuxeGradientId|undefined{
  return SET_PRESETS.find(([id])=>setId===id||setId==='ascendant-'+id)?.[1];
 }
-/** The four active Luxe sets share a server-verified worn badge. Historical
+/** The two active Luxe sets share a server-verified worn badge. Historical
  * retired collections retain their name identifiers for compatibility. */
 const LUXE_BADGES={
- 'draconic-dominion':'ascendant_dragon_sovereign',
- 'paradox-eternal':'ascendant_beyond_existence',
  'sakura-enchantment':'ascendant_sakura_blossom_crest',
  'stormforged-sovereign':'ascendant_stormforged_wolf_crest',
 } as const;

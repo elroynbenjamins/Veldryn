@@ -1,6 +1,5 @@
 import {PREMIUM_PROFILE_COSMETICS} from './profile-premium-cosmetics';
 import {CELESTIAL_IDS} from './ascendant-cosmetics';
-import {DRACONIC_IDS} from './draconic-showcase-layout';
 import {isActiveLuxeCollection} from './profile-effect-density';
 import {ULTRA_LUXE_PORTRAITS_BY_COLLECTION} from './ultra-luxe-grants';
 import {isRetiredDeluxePet} from './ultra-luxe-cosmetics';
@@ -8,14 +7,12 @@ import type {GameState} from './types';
 import type {WardrobeCategory,WardrobeRow,WardrobeEquipped} from './profile-wardrobe';
 import type {QuickCosmeticSet} from './profile-quick-set-equip';
 import {ABYSSAL_COLLECTION,ABYSSAL_IDS} from './abyssal-showcase-layout';
-import {PARADOX_COLLECTION,PARADOX_IDS} from './paradox-showcase-layout';
 import {reviewGrantAllowsFullSet,type ReviewGrantSnapshot,type ReviewScope} from './ultra-luxe-review-integration';
 import {NEXT_PREMIUM_SETS} from './next-premium-set-review';
 
-/** The legacy public boolean only certifies the original candidate pair. */
+/** The legacy public boolean only certifies the original candidate set. */
 export const LEGACY_PUBLIC_LUXE_WARDROBE=[
  {id:ABYSSAL_COLLECTION.id,name:ABYSSAL_COLLECTION.name,accent:ABYSSAL_COLLECTION.accent,ids:{background:ABYSSAL_IDS.background,border:ABYSSAL_IDS.border,badge:ABYSSAL_IDS.badge},backgroundName:ABYSSAL_COLLECTION.backgroundName,borderName:ABYSSAL_COLLECTION.borderName,titleId:'ascendant-abyssal-title',titleName:ABYSSAL_COLLECTION.badgeName},
- {id:PARADOX_COLLECTION.id,name:PARADOX_COLLECTION.name,accent:PARADOX_COLLECTION.accent,ids:{background:PARADOX_IDS.background,border:PARADOX_IDS.border,badge:PARADOX_IDS.badge},backgroundName:PARADOX_COLLECTION.backgroundName,borderName:PARADOX_COLLECTION.borderName,titleId:'ascendant-paradox-title',titleName:PARADOX_COLLECTION.badgeName},
 ] as const;
 export const NEW_ULTRA_LUXE_WARDROBE=[...LEGACY_PUBLIC_LUXE_WARDROBE,...NEXT_PREMIUM_SETS.map(set=>({
  id:set.id,name:set.name,accent:set.colors[0],ids:{background:set.background,border:set.border,badge:set.badge},
@@ -42,8 +39,8 @@ export function ownedNewUltraLuxeCollections(state:GameState,scope:ReviewScope,p
  * Keep an equipped alias addressable, otherwise prefer an owned dedicated item. */
 const equivalentLuxePieces=new Map<string,string>();
 for(const [collectionId,ids] of [
- ['celestial-sovereign',CELESTIAL_IDS],['draconic-dominion',DRACONIC_IDS],
- ['abyssal-majesty',ABYSSAL_IDS],['paradox-eternal',PARADOX_IDS],
+ ['celestial-sovereign',CELESTIAL_IDS],
+ ['abyssal-majesty',ABYSSAL_IDS],
 ] as const){
  const legacy=PREMIUM_PROFILE_COSMETICS.find(set=>set.id===collectionId);
  if(!legacy)continue;
@@ -128,7 +125,6 @@ export function candidateShowcase(selection:NewLuxeAppearance,allowed:readonly s
 }
 const ULTRA_LUXE_EFFECTS={
  'ascendant-abyssal-majesty':'premium:abyssal-majesty:call-of-the-deep',
- 'ascendant-paradox-eternal':'premium:paradox-eternal:reality-rewritten',
  'ascendant-sakura-enchantment':'ascendant-sakura-petal-waltz',
  'ascendant-stormforged-sovereign':'ascendant-stormforged-thunder-pulse',
 } as const;

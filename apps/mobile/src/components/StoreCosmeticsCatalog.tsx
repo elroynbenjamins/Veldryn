@@ -1,76 +1,93 @@
 import {useMemo,useState} from 'react';
-import {Pressable,StyleSheet,Text,View} from 'react-native';
+import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {GameState} from '../core/types';
-import {PROFILE_COSMETIC_STORE_COLLECTIONS,profileCosmeticCollectionOwnership,type ProfileCosmeticCollectionId} from '../content/profile-cosmetic-store';
-import {profileCosmeticRuntimeByEffect} from '../theme/profile-cosmetic-runtime-v1';
-import {profileBorderSourceById,resolveProfileBorderArtworkId} from '../theme/profile-border-assets';
+import {COSMETIC_STORE_SETS,cosmeticStoreOwnedPieces,type CosmeticStorePieceKind,type CosmeticStoreSet} from '../content/cosmetic-set-store';
+import {combatPowerRating} from '../core/combat-power';
+import type {PublicPlayerProfileV43} from '../online/profile-extension-v43';
 import {profileText} from '../i18n/profile';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useGameTheme} from '../theme/ThemeContext';
 import {radii,typography,type ThemeColors} from '../theme/theme';
-import {ProfileFrameOverlay} from './ProfileFrameOverlay';
-import {ProfileEffectThumbnail} from './ProfileCosmeticMotion';
+import {PublicProfileScene} from './PublicProfileScene';
 
-/** Authored catalog preview only. No price lookup, checkout callback, Play product id or entitlement mutation exists here. */
+const PIECE_LABEL:Record<CosmeticStorePieceKind,string>={frame:'ANIMATED FRAME',background:'BACKGROUND',effect:'SCENE EFFECT',portrait:'PORTRAIT',title:'TITLE',badge:'BADGE',name:'NAME STYLE'};
+/** The player's own hero wearing a set, for the Store preview only. Built on the device,
+ * never sent anywhere, and it unlocks nothing: equipping still needs real ownership. */
+function previewProfile(state:GameState,set:CosmeticStoreSet,portrait:0|1):PublicPlayerProfileV43{
+ const hero=state.character!;
+ return {accountId:'store-preview',displayName:hero.name,visibility:'public',combatPower:combatPowerRating(state).total,
+  character:{id:'store-preview',name:hero.name,classId:hero.classId,level:hero.level,bodyPresentation:portrait===0?'female':'male',profileIconId:set.portraitIds[portrait]},
+  title:set.titleName??hero.profileTitle??'New Adventurer',ultraLuxeTitleId:set.titleId??null,
+  ultraLuxeAppearanceVerified:set.tier==='luxe',ultraLuxeAppearanceVersion:set.tier==='luxe'?2:undefined,cosmeticsPreview:set.tier==='standard',
+  backgroundId:set.backgroundId,borderId:set.borderId,effectId:set.effectId,petId:null,bio:'',
+  achievementShowcaseIds:[],collectionShowcase:[],recordShowcaseIds:[],masteryShowcaseActionIds:[],revision:0};
+}
+/** Store catalogue of the animated profile sets. Each set is tried on the player's own
+ * profile before buying. No price lookup, checkout or entitlement write exists here. */
 export function StoreCosmeticsCatalog({state}:{state:GameState}){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const language=useGameLanguage(),copy=(source:string)=>language==='de'?profileText(language,source):source;
- const [selected,setSelected]=useState<ProfileCosmeticCollectionId>('gloamward');
- const collection=PROFILE_COSMETIC_STORE_COLLECTIONS.find(row=>row.id===selected)??PROFILE_COSMETIC_STORE_COLLECTIONS[0];
- const owned=profileCosmeticCollectionOwnership(state,collection);
- const runtime=profileCosmeticRuntimeByEffect.get(collection.effect.itemId);
- const borderSource=runtime?profileBorderSourceById.get(resolveProfileBorderArtworkId(runtime.borderId,runtime.fallbackBorderId)):undefined;
- const status=(value:boolean)=>copy(value?'OWNED':'INCLUDED');
+ const {width}=useWindowDimensions();
+ const [selected,setSelected]=useState(COSMETIC_STORE_SETS[0].id),[portrait,setPortrait]=useState<0|1>(0);
+ const set=COSMETIC_STORE_SETS.find(row=>row.id===selected)??COSMETIC_STORE_SETS[0];
+ const owned=cosmeticStoreOwnedPieces(state,set),setOwned=owned.size===set.pieces.length;
+ const profile=useMemo(()=>state.character?previewProfile(state,set,portrait):undefined,[state,set,portrait]);
+ const sceneHeight=Math.max(205,Math.round(Math.min(480,width-32)*205/340));
+ const portraits=set.pieces.filter(piece=>piece.kind==='portrait');
  return <View style={s.root}>
-  <View style={s.between}><View style={s.flex}><Text accessibilityRole="header" style={s.title}>{copy("Profile Cosmetics")}</Text><Text style={s.copy}>{copy("Standard cosmetic sets · Account-wide ownership · Per-character equipment")}</Text></View><Text style={s.disabled}>{copy("CHECKOUT OFF")}</Text></View>
-  <Text style={s.copy}>{copy("These smaller collections are sold only as complete sets. Each set unlocks four cosmetics together: the animated border, showcase effect and two human portrait icons. All four remain independently equippable afterward.")}</Text>
+  <View><Text accessibilityRole="header" style={s.title}>{copy("Animated Profile Sets")}</Text><Text style={s.copy}>{copy("Try any set on your own profile before you buy. Sets are owned by your whole account.")}</Text></View>
 
-  <View accessibilityRole="tablist" accessibilityLabel={copy("Cosmetic sets")} style={s.tabs}>
-   {PROFILE_COSMETIC_STORE_COLLECTIONS.map(row=><Pressable key={row.id} accessibilityRole="tab" accessibilityState={{selected:selected===row.id}} onPress={()=>setSelected(row.id)}
-    style={({pressed})=>[s.tab,{borderColor:selected===row.id?row.accent:C.line,backgroundColor:selected===row.id?C.selection:C.panel},pressed&&s.pressed]}>
-    <Text numberOfLines={language==='de'?undefined:1} style={[s.tabText,{color:selected===row.id?C.text:C.muted}]}>{row.name}</Text>
-   </Pressable>)}
-  </View>
+  <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel={copy("Cosmetic sets")} contentContainerStyle={s.rail}>
+   {COSMETIC_STORE_SETS.map(row=>{
+    const on=row.id===set.id,have=cosmeticStoreOwnedPieces(state,row).size===row.pieces.length;
+    return <Pressable key={row.id} accessibilityRole="tab" accessibilityState={{selected:on}} accessibilityLabel={row.name} onPress={()=>{setSelected(row.id);setPortrait(0);}}
+     style={({pressed})=>[s.tile,{borderColor:on?row.accent:C.line,backgroundColor:on?C.selection:C.panel},pressed&&s.pressed]}>
+     <View style={s.tileTop}><View style={[s.swatch,{backgroundColor:row.accent}]}/><Text style={[s.tier,{color:row.tier==='luxe'?row.accent:C.muted}]}>{copy(row.tier==='luxe'?'LUXE':'STANDARD')}</Text></View>
+     <Text numberOfLines={2} style={[s.tileName,{color:on?C.text:C.muted}]}>{row.name}</Text>
+     {have?<Text style={[s.tileOwned,{color:C.good}]}>{copy("OWNED")}</Text>:null}
+    </Pressable>;
+   })}
+  </ScrollView>
 
-  <View style={[s.hero,{borderColor:collection.accent}]}>
-   <View style={s.preview}>
-    {runtime?<ProfileEffectThumbnail runtime={runtime}/>:null}
-    {borderSource?<ProfileFrameOverlay source={borderSource}/>:null}
+  <View style={[s.stage,{borderColor:set.accent}]}>
+   {profile?<PublicProfileScene key={set.id} profile={profile} height={sceneHeight} showGuild={false} reduceMotion={state.settings.reduceMotion}/>:null}
+   <View style={s.stageFoot}>
+    <View style={s.flex}><Text style={s.eyebrow}>{copy(set.tier==='luxe'?'LUXE ANIMATED SET':'ANIMATED SET')}</Text><Text style={[s.setName,{color:set.accent}]}>{set.name}</Text><Text style={s.copy}>{copy(set.tagline)}</Text></View>
+    <View accessibilityRole="radiogroup" accessibilityLabel={copy("Preview portrait")} style={s.portraits}>
+     {portraits.map((piece,index)=><Pressable key={piece.id} accessibilityRole="radio" accessibilityState={{selected:portrait===index}} accessibilityLabel={piece.name} onPress={()=>setPortrait(index as 0|1)}
+      style={({pressed})=>[s.portrait,{borderColor:portrait===index?set.accent:C.line,backgroundColor:portrait===index?C.selection:C.panel},pressed&&s.pressed]}>
+      <Text style={[s.portraitText,{color:portrait===index?C.text:C.muted}]}>{index===0?'A':'B'}</Text>
+     </Pressable>)}
+    </View>
    </View>
-   <View style={s.heroCopy}><Text style={s.eyebrow}>{copy("STANDARD COSMETIC SET")}</Text><Text style={[s.collectionName,{color:collection.accent}]}>{collection.name}</Text><Text style={s.copy}>{copy(collection.description)}</Text></View>
   </View>
 
-  <View style={[s.setCard,{borderColor:owned.setOwned?C.good:collection.accent}]}>
-   <View style={s.between}><View style={s.flex}><Text style={s.pieceType}>{copy("SET ONLY")}</Text><Text style={s.setName}>{collection.set.name}</Text></View><Text style={[s.bundleCount,{color:owned.setOwned?C.good:collection.accent}]}>{owned.ownedPieces}/4</Text></View>
-   <Text style={s.copy}>{copy("The Store does not sell any of the four set contents separately.")}</Text>
-   <View style={s.contents}>
-    <View style={s.contentRow}><View style={s.flex}><Text style={s.contentLabel}>{copy("BORDER")}</Text><Text style={s.contentName}>{collection.border.name}</Text></View><Text style={[s.status,{color:owned.borderOwned?C.good:C.muted}]}>{status(owned.borderOwned)}</Text></View>
-    <View style={s.contentRow}><View style={s.flex}><Text style={s.contentLabel}>{copy("SHOWCASE EFFECT")}</Text><Text style={s.contentName}>{collection.effect.name}</Text></View><Text style={[s.status,{color:owned.effectOwned?C.good:C.muted}]}>{status(owned.effectOwned)}</Text></View>
-    {collection.portraits.map((portrait,index)=><View key={portrait.id} style={s.contentRow}><View style={s.flex}><Text style={s.contentLabel}>{copy("PROFILE ICON")}</Text><Text style={s.contentName}>{portrait.name}</Text></View><Text style={[s.status,{color:owned.portraitsOwned[index]?C.good:C.muted}]}>{status(owned.portraitsOwned[index])}</Text></View>)}
-   </View>
-   <Text style={s.copy}>{copy("Once owned, the border, effect and either portrait icon can be equipped independently and mixed with other compatible profile cosmetics.")}</Text>
-   <Text style={s.noPrice}>{copy("Price and checkout are intentionally not registered in this build.")}</Text>
+  <View style={s.card}>
+   <View style={s.between}><Text style={s.cardTitle}>{copy("What you get")}</Text><Text style={[s.count,{color:setOwned?C.good:set.accent}]}>{set.pieces.length} {copy("pieces")}</Text></View>
+   {set.pieces.map(piece=><View key={piece.id} style={s.row}>
+    <View style={s.flex}><Text style={s.rowLabel}>{copy(PIECE_LABEL[piece.kind])}</Text><Text style={s.rowName}>{piece.name}</Text></View>
+    <Text style={[s.status,{color:owned.has(piece.id)?C.good:C.muted}]}>{copy(owned.has(piece.id)?'OWNED':'INCLUDED')}</Text>
+   </View>)}
+   <Text style={s.copy}>{copy("Sold as a complete set. Once owned, every piece can be equipped on its own and mixed with your other cosmetics.")}</Text>
   </View>
 
-  <View style={[s.note,{borderColor:C.info,backgroundColor:C.infoSurface}]}>
-   <Text style={s.noteTitle}>{copy("Prepared, not released")}</Text>
-   <Text style={s.copy}>{copy("This catalog performs no purchase, grant, restore or entitlement write. Google Play set products will be connected only after native QA and server migration approval.")}</Text>
+  <View accessibilityRole="button" accessibilityState={{disabled:true}} style={[s.buy,{borderColor:setOwned?C.good:C.line}]}>
+   <Text style={[s.buyText,{color:setOwned?C.good:C.muted}]}>{copy(setOwned?'You own this set':'Not on sale yet')}</Text>
+   {setOwned?null:<Text style={s.copy}>{copy("The price will appear here when the set goes on sale.")}</Text>}
   </View>
  </View>;
 }
 function styles(C:ThemeColors){return StyleSheet.create({
- root:{gap:12},flex:{flex:1,minWidth:0},between:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
+ root:{gap:12},flex:{flex:1,minWidth:0},between:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},pressed:{opacity:.72},
  title:{...typography.title,color:C.text},copy:{fontSize:11.5,lineHeight:17,color:C.muted},
- disabled:{fontSize:9,lineHeight:13,fontWeight:'900',letterSpacing:.65,color:C.warning,borderWidth:1,borderColor:C.warning,borderRadius:radii.sm,paddingHorizontal:7,paddingVertical:4},
- tabs:{flexDirection:'row',flexWrap:'wrap',gap:6},tab:{minHeight:44,justifyContent:'center',paddingHorizontal:9,borderWidth:1,borderRadius:radii.sm},
- tabText:{fontSize:10.5,fontWeight:'800'},pressed:{opacity:.72},
- hero:{flexDirection:'row',gap:12,minHeight:126,padding:11,borderWidth:1,borderRadius:radii.md,backgroundColor:C.panelRaised},
- preview:{width:112,height:92,overflow:'hidden',borderRadius:radii.sm,backgroundColor:C.stage,borderWidth:1,borderColor:C.line},
- heroCopy:{flex:1,minWidth:0,gap:4,justifyContent:'center'},eyebrow:{fontSize:9,lineHeight:13,fontWeight:'900',letterSpacing:.65,color:C.accent},
- collectionName:{fontSize:20,lineHeight:25,fontWeight:'900'},pieceType:{fontSize:9,lineHeight:13,fontWeight:'900',letterSpacing:.55,color:C.accent},
- status:{fontSize:8.5,lineHeight:12,fontWeight:'900'},setCard:{gap:8,padding:11,borderWidth:1,borderRadius:radii.md,backgroundColor:C.panelRaised},
- setName:{fontSize:15,lineHeight:20,fontWeight:'900',color:C.text,marginTop:2},bundleCount:{fontSize:20,lineHeight:24,fontWeight:'900'},
- contents:{gap:6,paddingTop:2},contentRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:10,padding:9,borderWidth:1,borderColor:C.line,borderRadius:radii.sm,backgroundColor:C.panel},
- contentLabel:{fontSize:8.5,lineHeight:12,fontWeight:'900',letterSpacing:.5,color:C.accent},contentName:{fontSize:12,lineHeight:17,fontWeight:'800',color:C.text},
- noPrice:{fontSize:10,lineHeight:15,fontWeight:'800',color:C.warning},note:{gap:4,padding:11,borderWidth:1,borderRadius:radii.md},noteTitle:{fontSize:12.5,lineHeight:18,fontWeight:'900',color:C.info},
+ rail:{gap:8,paddingRight:4},tile:{width:104,minHeight:76,gap:4,padding:9,borderWidth:1,borderRadius:radii.md},
+ tileTop:{flexDirection:'row',alignItems:'center',gap:6},swatch:{width:10,height:10,borderRadius:5},tier:{fontSize:8.5,lineHeight:12,fontWeight:'900',letterSpacing:.6},
+ tileName:{fontSize:11.5,lineHeight:15,fontWeight:'800'},tileOwned:{fontSize:8.5,lineHeight:12,fontWeight:'900',letterSpacing:.5},
+ stage:{gap:10,padding:8,borderWidth:1,borderRadius:radii.md,backgroundColor:C.panelRaised},stageFoot:{flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:4,paddingBottom:2},
+ eyebrow:{fontSize:9,lineHeight:13,fontWeight:'900',letterSpacing:.65,color:C.accent},setName:{fontSize:19,lineHeight:24,fontWeight:'900'},
+ portraits:{flexDirection:'row',gap:6},portrait:{width:44,height:44,alignItems:'center',justifyContent:'center',borderWidth:1,borderRadius:radii.sm},portraitText:{fontSize:13,fontWeight:'900'},
+ card:{gap:7,padding:11,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panelRaised},cardTitle:{fontSize:14,lineHeight:19,fontWeight:'900',color:C.text},count:{fontSize:11,lineHeight:15,fontWeight:'900'},
+ row:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:10,paddingVertical:7,paddingHorizontal:9,borderWidth:1,borderColor:C.line,borderRadius:radii.sm,backgroundColor:C.panel},
+ rowLabel:{fontSize:8.5,lineHeight:12,fontWeight:'900',letterSpacing:.5,color:C.accent},rowName:{fontSize:12,lineHeight:17,fontWeight:'800',color:C.text},status:{fontSize:8.5,lineHeight:12,fontWeight:'900'},
+ buy:{gap:2,minHeight:52,alignItems:'center',justifyContent:'center',padding:10,borderWidth:1,borderRadius:radii.md,backgroundColor:C.panel},buyText:{fontSize:14,lineHeight:19,fontWeight:'900'},
 });}

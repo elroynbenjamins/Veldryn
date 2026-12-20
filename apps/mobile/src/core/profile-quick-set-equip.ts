@@ -2,18 +2,13 @@ import {STANDARD_REWORK_REPLACEMENTS} from './profile-standard-replacement-catal
 import type {GameState} from './types';
 import type {WardrobeEquipped} from './profile-wardrobe';
 import {PROFILE_COSMETIC_WARDROBE_COLLECTIONS,profileCosmeticCollectionOwnership} from '../content/profile-cosmetic-store';
-import {PREMIUM_PROFILE_COSMETICS} from './profile-premium-cosmetics';
-import {DRACONIC_IDS} from './draconic-showcase-layout';
 import {profileAnimatedCosmeticsEnabled} from './profile-cosmetic-access';
-import {ultraLuxeFullSetNamePreset} from './ultra-luxe-full-set-name';
 import type {UltraLuxeGradientId} from './ultra-luxe-name-gradients';
 import {wave2SetFor,wave2Complete} from './profile-cosmetic-wave2';
+import {STANDARD_SET_SCENES} from './profile-standard-scenes';
 
 export type QuickSetChoice={id:string;name:string;patch:Partial<WardrobeEquipped>;namePresetId?:UltraLuxeGradientId};
 export type QuickCosmeticSet={id:string;name:string;accent:string;choices:QuickSetChoice[]};
-const READY_LUXE=[
- {catalogue:'draconic-dominion',ids:DRACONIC_IDS,title:'ascendant-draconic-title'},
-] as const;
 
 /** Only owned, supported, complete visual sets. Never invent grants or expose
  * unfinished collections; pick actual owned IDs, not render-only aliases. */
@@ -27,25 +22,15 @@ export function quickCosmeticSets(state:GameState):QuickCosmeticSet[]{
   const wave2=wave2SetFor('border',row.border.itemId);
   if(wave2?!wave2Complete(a,wave2):!legacyEnabled)continue;
   if(!profileCosmeticCollectionOwnership(state,row).setOwned||!row.portraits.every(p=>p.artworkReady))continue;
+  // The matching background is owned with the frame, so a set equip includes it.
+  const scene=STANDARD_SET_SCENES.find(s=>s.borderId===row.border.itemId)?.sceneId;
   sets.push({id:row.id,name:row.name,accent:row.accent,choices:row.portraits.map(p=>({
-   id:p.id,name:p.name,patch:{frame:row.border.itemId,effect:row.effect.itemId,icon:p.id},
+   id:p.id,name:p.name,patch:{...(scene?{scene}:{}),frame:row.border.itemId,effect:row.effect.itemId,icon:p.id},
   }))});
  }
  for(const row of STANDARD_REWORK_REPLACEMENTS){
   if(!row.ready||!a.unlockedProfileBorderIds?.includes(row.borderId)||!a.unlockedProfileEffectIds?.includes(row.effectId)||!row.iconIds.every(id=>a.unlockedProfileIconIds?.includes(id)))continue;
   sets.push({id:row.setKey,name:row.setName,accent:row.setKey==='sunforged-crown'?'#FFF2B3':row.setKey==='nightreaver'?'#E0C9FF':'#E9B8FF',choices:row.iconIds.map((id,i)=>({id,name:row.setName+(i===0?' (Female)':' (Male)'),patch:{scene:row.sceneId,frame:row.borderId,effect:row.effectId,icon:id}}))});
- }
- if(!legacyEnabled)return sets;
- for(const def of READY_LUXE){
-  const row=PREMIUM_PROFILE_COSMETICS.find(p=>p.id===def.catalogue);
-  if(!row||!a.unlockedProfileEffectIds?.includes(row.effectId))continue;
-  const pick=(owned:readonly string[]|undefined,authored:string,legacy:string)=>owned?.includes(authored)?authored:owned?.includes(legacy)?legacy:undefined;
-  const scene=pick(a.unlockedProfileBackgroundIds,def.ids.background,row.backgroundId);
-  const frame=pick(a.unlockedProfileBorderIds,def.ids.border,row.borderId);
-  if(!scene||!frame)continue;
-  sets.push({id:row.id,name:row.name,accent:row.accent,choices:[{
-   id:row.id,name:row.name,namePresetId:ultraLuxeFullSetNamePreset(row.id),patch:{scene,frame,effect:row.effectId},
-  }]});
  }
  return sets;
 }

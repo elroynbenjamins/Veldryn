@@ -10,10 +10,10 @@ export function ultraLuxeVisualTier(expected:Collection,actual:Equipped):'indivi
 /** Presentation-only bridge for already-owned main-branch tester pieces.
  * Never use these aliases for grants, save mutation, equip validation or blessings.
  * The caller supplies per-piece eligibility from the existing tester projection.
- * Abyssal and Paradox, ordinary items, and unverified aliases stay unchanged. */
+ * Abyssal, ordinary items, and unverified aliases stay unchanged. */
 const TESTER_RENDER_ALIASES={
- background:new Map<string,string>([['premium:celestial-sovereign:astral-sanctum','ascendant-celestial-astral-sanctum'],['premium:draconic-dominion:dominion-of-ash','ascendant-draconic-dominion-of-ash']]),
- border:new Map<string,string>([['premium:celestial-sovereign:crown-of-cosmos','ascendant-celestial-crown-of-the-cosmos'],['premium:draconic-dominion:throne-of-embers','ascendant-draconic-throne-of-embers']]),
+ background:new Map<string,string>([['premium:celestial-sovereign:astral-sanctum','ascendant-celestial-astral-sanctum']]),
+ border:new Map<string,string>([['premium:celestial-sovereign:crown-of-cosmos','ascendant-celestial-crown-of-the-cosmos']]),
 } as const;
 type VisualPiece=keyof typeof TESTER_RENDER_ALIASES;
 export function resolveTesterUltraLuxeVisuals(actual:Equipped,allowed:Readonly<Record<VisualPiece,boolean>&{pet?:boolean}>):Equipped{

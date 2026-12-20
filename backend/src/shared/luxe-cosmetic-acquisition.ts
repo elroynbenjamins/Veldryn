@@ -1,10 +1,10 @@
-/** Future commerce allowlist only. Ownership remains the server-only
+/** Future commerce allowlist only: the two Luxe sets accepted for release.
+ * Sakura Enchantment and Stormforged Sovereign are the only obtainable Luxe collections.
+ * Ownership remains the server-only
  * ultra_luxe_collection_grants_v1 relation. Never grant from a client save.
  * No price, SKU, event wallet or purchase route is activated here. */
 export const LUXE_ACQUISITION_LIVE=false;
 export const LUXE_ACQUIRABLE_COLLECTION_IDS=[
- 'ascendant-draconic-dominion',
- 'ascendant-paradox-eternal',
  'ascendant-sakura-enchantment',
  'ascendant-stormforged-sovereign',
 ] as const;

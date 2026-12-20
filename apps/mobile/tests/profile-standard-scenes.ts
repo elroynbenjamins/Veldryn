@@ -75,14 +75,14 @@ console.log('PASS retained owner quick-equip and pending replacement visibility'
 import {readFileSync as readFrameAsset} from 'node:fs';
 import {createHash as frameHash} from 'node:crypto';
 const approvedFrames=[
- ['profile-borders/animated-frostbound-chime-v2.webp',1024,576,241792,'705aba43d74abc5687b1fed7c42c63cd0e6da52677b5c4141eb13c6ae8939bc4'],
- ['profile-cosmetics-wave2/tideborne/pearlframe.png',768,432,186012,'e1bae3f463f79ed821577c843897d9df2125ab8b71925eec948d4b07bbf70871'],
- ['profile-borders/animated-briarbound-v2.webp',1024,576,300200,'9b8cbb27b3dd537a2a31d79e7123e2bae23c46074aab9dae6670a817991d7467'],
- ['profile-borders/animated-amberglass-loop-v2.webp',1024,576,203996,'004eb38b15a7a7195b8c7d46cd06dddf0365ac77948343ae8cadbf47821aba78'],
- ['profile-cosmetics-wave2/crimson-oath/oathguard.png',768,432,165550,'9ee8ddf44394fdcc0ae68c55a9716c1dc0a1c696908d6ffa00ec3703e24ef5d1'],
- ['profile-cosmetics-wave2/nightreaver/frame.png',768,432,125652,'c92951f964c26a9531b798f20fdb8218a8caeff163c95ebddb29d61ec2280d71'],
- ['profile-cosmetics-wave2/amethyst-sanctum/frame.png',768,432,151363,'056fe95d915c8a335b3247257ac55b32500d6ce7774c2e5969b8c6b1cb82892b'],
- ['profile-cosmetics-wave2/sunforged-crown/frame.png',768,432,145757,'e72bc3e389c4e280887fdb55dd689d780dc6f8284bd93f739d277c48cee06847'],
+ ['profile-borders/animated-frostbound-chime-v2.webp',1024,576,172350,'30c7f6974ebe33e3c491f2de1f08566b92a11fd46be562ec4b1639db5e0582fd'],
+ ['profile-cosmetics-wave2/tideborne/pearlframe.png',768,432,215896,'f686705f9839766470b50f5f0240e1e2db7ff69add58c322ab423fe3f90ce778'],
+ ['profile-borders/animated-briarbound-v2.webp',1024,576,187132,'96965b9afff0afca8858e6fee80f36fb6d37a50f8621c9e681b91ef879d7f32d'],
+ ['profile-borders/animated-amberglass-loop-v2.webp',1024,576,184608,'b885364c55aeb470b430b04fa6c1d75aee4632895fa690eb4503c2c04e4b9f08'],
+ ['profile-cosmetics-wave2/crimson-oath/oathguard.png',768,432,201683,'aa27ba858459e59f96c55598014d20a89be05ded47a06d3cf2e876eefd9b39e1'],
+ ['profile-cosmetics-wave2/nightreaver/frame.png',768,432,206449,'95a0b4bffec6e9dec22e04cd1ab39c0e1f87cedcb75b6244fd5238b115f6d6fe'],
+ ['profile-cosmetics-wave2/amethyst-sanctum/frame.png',768,432,205201,'6314549bccaff579abc686b3871333b3727c8e2e3673975cd0552a4d003b983f'],
+ ['profile-cosmetics-wave2/sunforged-crown/frame.png',768,432,199363,'d05c3723bc66418c2826d76ab23d52bc771a392f6a48e40c90edfbe197da2868'],
 ] as const;
 for(const [file,w,h,size,hash] of approvedFrames){
  const bytes=readFrameAsset('assets/'+file);
@@ -118,12 +118,12 @@ console.log('PASS eight approved frame assets and three isolated review routes, 
  // Canvas sizes are unchanged, every pair is encoded the same way, and each
  // shipped byte stream stays pinned so later passes cannot drift one scene.
  const approvedScenes=[
-  ['card-backgrounds/scene_nightreaver_wide_v2.webp',1672,941,282658,'ae1f5fc07cf74e03930a765801ade7c0b4ef429b041c0ca816685b0f4a620530'],
-  ['card-backgrounds/scene_nightreaver_square_v2.webp',1254,1254,328300,'4989ccc2c616636b5707d49a394aee3045f78e94988eefb3a2279ce1afe40e23'],
-  ['card-backgrounds/scene_sunforged_crown_wide_v2.webp',1672,941,465522,'24ef22d4d9230f30a6786aeab16edfd087b4b110622a502088ccfc0eaae3281b'],
-  ['card-backgrounds/scene_sunforged_crown_square_v2.webp',1254,1254,552312,'5664e368add601abfc1b14f3dfa7172c17225c5b250a5e14a31b9f47e9e50358'],
-  ['card-backgrounds/scene_amethyst_sanctum_wide_v2.webp',1672,941,181272,'37b3444c65ff4b69005891b8165a38501c6d8acbb331a48085b55003a6a81331'],
-  ['card-backgrounds/scene_amethyst_sanctum_square_v2.webp',1254,1254,147548,'276a893563c55e1fd42464fb4c90b2f599c3c93849b7a206a03ff3dd8085e5a5'],
+  ['card-backgrounds/scene_nightreaver_wide_v2.webp',1672,941,180392,'bbfc7b5847097aefff59a17a77cd184db25d41a091169b86c91754c7bc64aaab'],
+  ['card-backgrounds/scene_nightreaver_square_v2.webp',1254,1254,163432,'7fb94d5d929d7f5bcb80ebf97c2eb2f3edd715d96dc177d70d461853c3f77c7d'],
+  ['card-backgrounds/scene_sunforged_crown_wide_v2.webp',1672,941,178256,'ecb0efb63a183b3dda145a5a7c296220abc65792cde38128519e85d974aa4d5f'],
+  ['card-backgrounds/scene_sunforged_crown_square_v2.webp',1254,1254,181950,'cc3b57906d91ec0cdf18e0cbbb5b66a916ad9fb30bca4242b70c861aa890f8b2'],
+  ['card-backgrounds/scene_amethyst_sanctum_wide_v2.webp',1672,941,149608,'73ccef177a3ec6fdefcd1bec0a1cac268f02cf5cd2aa756521a6a1982901692f'],
+  ['card-backgrounds/scene_amethyst_sanctum_square_v2.webp',1254,1254,150690,'3dce4c7d534bbe8b21e99d946553a76ae99c2bc595f2fc3d67bc50a57da0c2a6'],
  ] as const;
  for(const [file,w,h,size,hash] of approvedScenes){
   const data=readFrameAsset('assets/'+file);

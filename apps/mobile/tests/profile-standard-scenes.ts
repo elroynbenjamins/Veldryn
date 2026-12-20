@@ -75,14 +75,14 @@ console.log('PASS retained owner quick-equip and pending replacement visibility'
 import {readFileSync as readFrameAsset} from 'node:fs';
 import {createHash as frameHash} from 'node:crypto';
 const approvedFrames=[
- ['profile-borders/animated-frostbound-chime-v2.webp',1024,576,241792,'705aba43d74abc5687b1fed7c42c63cd0e6da52677b5c4141eb13c6ae8939bc4'],
- ['profile-cosmetics-wave2/tideborne/pearlframe.png',768,432,186012,'e1bae3f463f79ed821577c843897d9df2125ab8b71925eec948d4b07bbf70871'],
- ['profile-borders/animated-briarbound-v2.webp',1024,576,300200,'9b8cbb27b3dd537a2a31d79e7123e2bae23c46074aab9dae6670a817991d7467'],
- ['profile-borders/animated-amberglass-loop-v2.webp',1024,576,203996,'004eb38b15a7a7195b8c7d46cd06dddf0365ac77948343ae8cadbf47821aba78'],
- ['profile-cosmetics-wave2/crimson-oath/oathguard.png',768,432,165550,'9ee8ddf44394fdcc0ae68c55a9716c1dc0a1c696908d6ffa00ec3703e24ef5d1'],
- ['profile-cosmetics-wave2/nightreaver/frame.png',768,432,125652,'c92951f964c26a9531b798f20fdb8218a8caeff163c95ebddb29d61ec2280d71'],
- ['profile-cosmetics-wave2/amethyst-sanctum/frame.png',768,432,151363,'056fe95d915c8a335b3247257ac55b32500d6ce7774c2e5969b8c6b1cb82892b'],
- ['profile-cosmetics-wave2/sunforged-crown/frame.png',768,432,145757,'e72bc3e389c4e280887fdb55dd689d780dc6f8284bd93f739d277c48cee06847'],
+ ['profile-borders/animated-frostbound-chime-v2.webp',1024,576,172350,'30c7f6974ebe33e3c491f2de1f08566b92a11fd46be562ec4b1639db5e0582fd'],
+ ['profile-cosmetics-wave2/tideborne/pearlframe.png',768,432,215896,'f686705f9839766470b50f5f0240e1e2db7ff69add58c322ab423fe3f90ce778'],
+ ['profile-borders/animated-briarbound-v2.webp',1024,576,187132,'96965b9afff0afca8858e6fee80f36fb6d37a50f8621c9e681b91ef879d7f32d'],
+ ['profile-borders/animated-amberglass-loop-v2.webp',1024,576,184608,'b885364c55aeb470b430b04fa6c1d75aee4632895fa690eb4503c2c04e4b9f08'],
+ ['profile-cosmetics-wave2/crimson-oath/oathguard.png',768,432,201683,'aa27ba858459e59f96c55598014d20a89be05ded47a06d3cf2e876eefd9b39e1'],
+ ['profile-cosmetics-wave2/nightreaver/frame.png',768,432,206449,'95a0b4bffec6e9dec22e04cd1ab39c0e1f87cedcb75b6244fd5238b115f6d6fe'],
+ ['profile-cosmetics-wave2/amethyst-sanctum/frame.png',768,432,205201,'6314549bccaff579abc686b3871333b3727c8e2e3673975cd0552a4d003b983f'],
+ ['profile-cosmetics-wave2/sunforged-crown/frame.png',768,432,199363,'d05c3723bc66418c2826d76ab23d52bc771a392f6a48e40c90edfbe197da2868'],
 ] as const;
 for(const [file,w,h,size,hash] of approvedFrames){
  const bytes=readFrameAsset('assets/'+file);

@@ -143,12 +143,12 @@ const retainedLuxeArtwork={
  sakura:{
   'next-premium-frame-review-assets.ts':['blossom_crown_v2.webp','blossom_crown_v2_standard.webp'],
   'next-premium-background-review-assets.ts':['petal_sanctuary.webp','petal_sanctuary_square.webp'],
-  'next-premium-decoration-review-assets.ts':['blossom_crest_64.webp','blossom_crest_256.webp','petal.webp','crest_glow.webp','ambient_haze.webp'],
+  'next-premium-decoration-review-assets.ts':['blossom_crest_64.webp','blossom_crest_256.webp','petal.webp','petal_curl.webp','blossom.webp','crest_glow.webp','ambient_haze.webp'],
  },
  stormforged:{
   'next-premium-frame-review-assets.ts':['steel_crown_v2.webp','steel_crown_v2_standard.webp'],
   'next-premium-background-review-assets.ts':['thunderkeep.webp','thunderkeep_square.webp'],
-  'next-premium-decoration-review-assets.ts':['wolf_crest_64.webp','wolf_crest_256.webp','lightning_arc.webp','crest_glow.webp','ambient_haze.webp'],
+  'next-premium-decoration-review-assets.ts':['wolf_crest_64.webp','wolf_crest_256.webp','lightning_arc.webp','bolt.webp','spark.webp','crest_glow.webp','ambient_haze.webp'],
  },
 };
 let retainedArtCount=0;
@@ -164,8 +164,8 @@ for(const [theme,registries] of Object.entries(retainedLuxeArtwork)){
   }
  }
 }
-assert.equal(retainedArtCount,18);
-console.log('PASS: both retained Luxe collections have 18 dedicated, bundled WebP assets');
+assert.equal(retainedArtCount,22);
+console.log('PASS: both retained Luxe collections have 22 dedicated, bundled WebP assets');
 
 const cpBox=layoutMod.exports.LUXE_COMBAT_POWER_BOX;
 assert(cpBox.x>=40&&cpBox.x+cpBox.w<=300);

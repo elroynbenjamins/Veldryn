@@ -52,15 +52,15 @@
     "kind": "badge"
   },
   "apps/mobile/assets/ascendant/sakura/petal.webp": {
-    "width": 64,
-    "height": 64,
-    "bytes": 1412,
-    "sha256": "8d1df2ec7e4ed843859973b8b685f162d189a179d7cf8ab21dff4721cea25a17",
+    "width": 128,
+    "height": 128,
+    "bytes": 9110,
+    "sha256": "1d6645fddb8ea2f70583bfd92def47bb05029d8cece74a768397b0748ab218d0",
     "alpha_bounds": [
-      11,
-      9,
-      52,
-      50
+      13,
+      6,
+      107,
+      121
     ],
     "kind": "fx"
   },
@@ -91,15 +91,15 @@
     "kind": "fx"
   },
   "apps/mobile/assets/ascendant/stormforged/lightning_arc.webp": {
-    "width": 64,
-    "height": 64,
-    "bytes": 2552,
-    "sha256": "9cf39eeaefa5fe4c5886167d497b830620907020df6f825c9e83e71783fdc140",
+    "width": 128,
+    "height": 128,
+    "bytes": 8690,
+    "sha256": "9408df3c6a024cd6c90d50051da73d348c3183b737a3400e72dcae01b6f228f3",
     "alpha_bounds": [
-      4,
+      5,
       8,
-      59,
-      49
+      119,
+      113
     ],
     "kind": "fx"
   },
@@ -126,6 +126,58 @@
       19,
       56,
       45
+    ],
+    "kind": "fx"
+  },
+  "apps/mobile/assets/ascendant/sakura/petal_curl.webp": {
+    "width": 128,
+    "height": 128,
+    "bytes": 5686,
+    "sha256": "941b25ed9e35e80d69b01fe03185de7ccb509d03d2013db51563874fa5c1275b",
+    "alpha_bounds": [
+      12,
+      20,
+      116,
+      99
+    ],
+    "kind": "fx"
+  },
+  "apps/mobile/assets/ascendant/sakura/blossom.webp": {
+    "width": 128,
+    "height": 128,
+    "bytes": 11848,
+    "sha256": "1c5d0631c3db9728f5e5e472c1bf8c32d15e1d046688d8d4048cb31142736774",
+    "alpha_bounds": [
+      7,
+      7,
+      121,
+      117
+    ],
+    "kind": "fx"
+  },
+  "apps/mobile/assets/ascendant/stormforged/bolt.webp": {
+    "width": 128,
+    "height": 128,
+    "bytes": 10558,
+    "sha256": "515f47fb5b1c21b6e6c8931dadededc2f687f0e3198b288c9f28e6695e08a45a",
+    "alpha_bounds": [
+      16,
+      3,
+      110,
+      125
+    ],
+    "kind": "fx"
+  },
+  "apps/mobile/assets/ascendant/stormforged/spark.webp": {
+    "width": 128,
+    "height": 128,
+    "bytes": 8000,
+    "sha256": "3d7298a9745fa037089db242754ae2ff4478ce5b74207ffaa1a67eef83eca1ed",
+    "alpha_bounds": [
+      18,
+      16,
+      109,
+      104
     ],
     "kind": "fx"
   }

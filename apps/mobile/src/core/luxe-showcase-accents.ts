@@ -15,8 +15,9 @@ import {luxeLightingEnvelope,type LuxeLightingTheme} from './luxe-signature-ligh
 import {luxeCardPortrait} from './luxe-showcase-identity-layout';
 
 export type LuxeAccentTheme=LuxeLightingTheme;
-/** glow/particle are the set's own art; the rest are shared tintable light shapes. */
-export type LuxeAccentTexture='glow'|'particle'|'sparkle'|'sheen'|'streak'|'outline'|'ray'|'ring'|'flare'|'frame';
+/** glow and the three particles are the set's own art; the rest are shared tintable light shapes.
+ * Sakura: petal, curling petal, whole blossom. Stormforged: arc, forked bolt, spark. */
+export type LuxeAccentTexture='glow'|'particle'|'particleB'|'particleC'|'sparkle'|'sheen'|'streak'|'outline'|'ray'|'ring'|'flare'|'frame';
 /** scene: behind pet and card. plate: clipped to the inside of the card plate.
  * card: over the card (edge glints, and soft light shafts that stay translucent). frame: over the frame artwork. */
 export type LuxeAccentLayer='scene'|'plate'|'card'|'frame';
@@ -263,12 +264,16 @@ function sakura(plate:Rect,pet?:Rect):LuxeAccentTrack[]{
   twinkle('water:1',146,146,7,'#FFEFF8',7,.4),
   twinkle('water:2',214,168,8,'#FFEFF8',6,.75),
   twinkle('water:3',128,160,6,'#FFEFF8',8,.2),
-  ...fall({key:'petal',count:20,texture:'particle',size:[7,13],cycles:[2,3,3,2,4,3],startX:[40,400],fromY:-10,toY:214,wind:-92,sway:13,spin:300,alpha:[.72,.98],tumble:true}),
+  ...fall({key:'petal',count:12,texture:'particle',size:[8,13],cycles:[2,3,3,2,4,3],startX:[40,400],fromY:-10,toY:214,wind:-92,sway:13,spin:300,alpha:[.76,.98],tumble:true}),
+  ...fall({key:'petal-curl',count:5,texture:'particleB',size:[9,14],cycles:[3,2,4,3,2],startX:[70,410],fromY:-10,toY:214,wind:-104,sway:16,spin:220,alpha:[.74,.96],tumble:true}),
+  // Whole blossoms come down slower and face-on, so the flower reads.
+  ...fall({key:'blossom',count:3,texture:'particleC',size:[13,17],cycles:[2,3,2],startX:[90,400],fromY:-14,toY:216,wind:-70,sway:9,spin:150,alpha:[.9,1]}),
   // Signature: the sun breaks through and the petals come down in a shower.
   light(T,{key:'sun',x:54,y:34,w:150,h:120,tint:'#FFE2A0',base:.08,amp:.08,cycles:2,boost:.48,swell:.2}),
   // Sunbeams cross in front of the card as soft light; they never get dense enough to hide text.
   ...rays(T,'sunshine',30,18,[-82,-69,-55,-42,-28],420,26,'#FFF3CC',.04,.28,'card'),
-  ...fall({key:'shower',count:10,texture:'particle',size:[10,15],cycles:[6,8,6,8,12],startX:[60,420],fromY:-12,toY:216,wind:-110,sway:10,spin:360,alpha:[.9,1],tumble:true,gate:during(T)}),
+  ...fall({key:'shower',count:6,texture:'particle',size:[10,15],cycles:[6,8,6,8,12],startX:[60,420],fromY:-12,toY:216,wind:-110,sway:10,spin:360,alpha:[.9,1],tumble:true,gate:during(T)}),
+  ...fall({key:'shower-blossom',count:4,texture:'particleC',size:[14,19],cycles:[6,8,6,8],startX:[80,420],fromY:-14,toY:216,wind:-96,sway:8,spin:200,alpha:[.95,1],gate:during(T)}),
   ...mist('mist:0','#FFD9EC',150,.2,1),
   ...mist('mist:1','#F6B8DA',176,.16,-1),
   ...finale(T,plate,'#FFD3E6','particle',undefined,12),
@@ -300,7 +305,8 @@ function stormforged(plate:Rect,pet?:Rect):LuxeAccentTrack[]{
  const a=corner(0),b=corner(.5);
  return [
   strike({key:'sky-flash',layer:'scene',texture:'glow',tint:'#B9DCFF',width:190,height:110},240,36,.62,0,.12),
-  strike({key:'bolt-main',layer:'scene',texture:'particle',width:58,height:58},236,30,.95,58,.1),
+  strike({key:'bolt-main',layer:'scene',texture:'particleB',width:92,height:92},240,48,1,10,.06),
+  strike({key:'bolt-ground',layer:'scene',texture:'particleC',width:30,height:30},232,92,.95,20,.3),
   strike({key:'bolt-fork',layer:'scene',texture:'particle',width:34,height:34},262,46,.8,104,.1),
   strike({key:'keep-lit',layer:'scene',texture:'glow',tint:'#D7ECFF',width:120,height:90},286,80,.3,0,.06),
   light(T,{key:'torch:0',x:252,y:106,w:13,h:15,tint:'#FFB45E',base:.2,amp:.46,cycles:9,flicker:19,offset:.1}),
@@ -317,7 +323,11 @@ function stormforged(plate:Rect,pet?:Rect):LuxeAccentTrack[]{
   strike({key:'arc-corner:0',layer:'scene',texture:'particle',width:30,height:30},a.x,a.y,.95,-35,.2),
   strike({key:'arc-corner:1',layer:'scene',texture:'particle',width:30,height:30},b.x,b.y,.95,145,.2),
   strike({key:'sky-flash-far',layer:'scene',texture:'glow',tint:'#B9DCFF',width:150,height:90},78,34,.4,0,.1),
-  strike({key:'bolt-far',layer:'scene',texture:'particle',width:40,height:40},84,32,.8,-64,.1),
+  strike({key:'bolt-far',layer:'scene',texture:'particleB',width:64,height:64},84,42,.85,-12,.06),
+  strike({key:'bolt-far-ground',layer:'scene',texture:'particleC',width:20,height:20},90,72,.85,-40,.3),
+  // The crystals on the shore answer every strike.
+  strike({key:'crystal-spark:0',layer:'scene',texture:'particleC',width:22,height:22},298,150,.9,65,.35),
+  strike({key:'crystal-spark:1',layer:'scene',texture:'particleC',width:16,height:16},237,172,.9,-25,.35),
   ...mist('squall:0','#BFDFFF',132,.16,-1,2),
   ...mist('squall:1','#8FC4F5',170,.14,-1),
   ...finale(T,plate,'#BFEAFF','sparkle','#CFF0FF',12),
@@ -332,6 +342,7 @@ function stormforged(plate:Rect,pet?:Rect):LuxeAccentTrack[]{
    {x:11,y:11,size:11,tint:'#4FB4FF',glint:true},{x:329,y:11,size:11,tint:'#4FB4FF',glint:true},{x:11,y:194,size:11,tint:'#4FB4FF',glint:true},{x:329,y:194,size:11,tint:'#4FB4FF',glint:true},
    {x:77,y:10,size:9,tint:'#7FD0FF'},{x:263,y:10,size:9,tint:'#7FD0FF'},{x:6,y:100,size:9,tint:'#7FD0FF'},{x:334,y:100,size:9,tint:'#7FD0FF'}],'#EAF7FF'),
   ...[[11,11,-35],[329,11,55],[329,194,145],[11,194,-125]].map(([x,y,r],i)=>strike({key:'frame-arc:'+i,layer:'frame',texture:'particle',width:24,height:24},x,y,.95,r,.25)),
+  strike({key:'crown-spark',layer:'frame',texture:'particleC',width:26,height:26},170,13,.95,0,.3),
   ...comet(T,{key:'current:0',head:'sparkle',headTint:'#EAF7FF',tint:'#63CFFF',size:10,laps:3,offset:0,alpha:.95,flicker:37}),
   ...comet(T,{key:'current:1',head:'sparkle',headTint:'#EAF7FF',tint:'#63CFFF',size:10,laps:3,offset:.5,alpha:.95,flicker:41,reverse:true}),
   ...crestFlare(T,'crown-flare',170,13,'#DFF1FF',30),

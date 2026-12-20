@@ -10,6 +10,7 @@ const sunscarPlaces=WORLD_ZONES.filter(zone=>worldChapterForRegionId(zone.id)?.i
 import {characterPermanentMultipliers} from '../src/core/permanent-boosts';
 import {queuedActivityReadiness} from '../src/core/activity-queue';
 import {skillMilestones} from '../src/core/skill-milestones';
+import {activityCycleSeconds} from '../src/core/dashboard';
 import {skillLevelPace} from '../src/core/balance-projection';
 import {totalXpAtLevel} from '../src/core/progression';
 import type {GameState} from '../src/core/types';
@@ -125,7 +126,9 @@ const scoutRoute=EXPLORATION_ROUTES.find(row=>row.id==='SCOUT_GREENFIELDS')!;
 let partial=createCharacter(newGame(0),'IRONWARDEN','Partial Scout','female');
 partial={...partial,character:{...partial.character!,level:scoutRoute.requiredLevel}};
 partial=startExploration(partial,scoutRoute.id,1_000);
-const halfCycleMs=1_000+Math.floor(scoutRoute.seconds*1000/2);
+// A level-1 scout runs this route on the early-pacing curve, so "half the route" is
+// half of the effective cycle, not half of the authored duration.
+const halfCycleMs=1_000+Math.floor(activityCycleSeconds(partial)*1000/2);
 const halfPreview=previewActivityReward(partial,halfCycleMs);
 if(halfPreview.kills!==0)throw new Error('No full cycle should have completed within the first half of the route');
 const claimed=claimActivity(partial,halfCycleMs).state;

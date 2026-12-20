@@ -4,6 +4,7 @@ import {selectedFaithBlessing} from './faith';
 import {professionMasteryMultipliers} from './profession-mastery-v40';
 import {skillAffinityModifiers} from './class-skill-affinities';
 import {forgeLevel,forgeSpeedBonus} from './forge-mastery';
+import {earlyActionTimeScaleForSkill} from './early-action-pacing';
 
 export interface ProfessionActionDefinition{id:string;skillId:SkillId;seconds:number;xp:number;}
 export type ProfessionActionMode='batch'|'forge'|'instant';
@@ -22,7 +23,9 @@ export function professionActionPace(state:GameState,recipe:ProfessionActionDefi
  // Round new Cooking batch rewards after all XP modifiers. Existing reservations retain their saved rate.
  const xpPerAction=recipe.skillId==='cooking'&&mode==='batch'?Math.round(rawXpPerAction/10)*10:rawXpPerAction;
  const speed=mastery.speed*(mode==='instant'?1:permanent.craftingSpeedMultiplier)*affinity.speedMultiplier*(mode==='forge'?1+forgeSpeedBonus(forgeLevel(state)):1);
- const rawSeconds=recipe.seconds/Math.max(.1,speed);
+ // The first levels of a profession run faster than its authored pace. Inputs,
+ // outputs and XP per action are untouched; only the wait is shortened.
+ const rawSeconds=recipe.seconds*earlyActionTimeScaleForSkill(state.skills,recipe.skillId)/Math.max(.1,speed);
  const cycleSeconds=mode==='instant'?0:mode==='forge'?Math.max(1,Math.ceil(rawSeconds)):Math.max(1,rawSeconds);
  return {cycleSeconds,xpPerAction,affinity,mastery,speed};
 }

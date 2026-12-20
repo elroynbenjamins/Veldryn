@@ -7,6 +7,8 @@ import {MONSTERS} from '../src/content/monsters';
 import {itemDef} from '../src/content/items';
 import {acquisitionEstimateLabel,acquisitionProjectionForDestination,activeActivityLevelPace,activityProgressFeedback,characterLevelPace,combatBaselineProjection,craftingPaceProjection,dropExpectation,dropPaceBand,formatBalanceDuration,gatheringBalanceProjection,skillTargetEta} from '../src/core/balance-projection';
 import {activityCycleSeconds,activityRate} from '../src/core/dashboard';
+import {EARLY_ACTION_FULL_PACE_LEVEL,EARLY_ACTION_MIN_TIME_SCALE,earlyActionTimeScale} from '../src/core/early-action-pacing';
+import {explorationScoutingSpeedMultiplier} from '../src/content/exploration';
 import {V33_EQUIPMENT_RECIPES} from '../src/content/equipment-recipes-v33';
 import {materialAcquisitionChainLabel,materialAcquisitionPlanForDestination,materialAcquisitionPlanSummary,recipePreparationRoute,recipePreparationRouteLabel} from '../src/core/material-acquisition-plan';
 
@@ -16,7 +18,18 @@ function close(actual:number,expected:number,tolerance:number,message:string){if
 let state=createCharacter(newGame(1),'IRONWARDEN','Balance Tester');
 const greenwood=GATHERING.find(row=>row.id==='GREENWOOD_TREE')!;
 const gather=gatheringBalanceProjection(state,greenwood,24);
-ok(gather.cycleSeconds>greenwood.seconds,'Gathering projection must include global pacing/tool/weather modifiers');
+// A trained skill runs at its authored pace plus the global pacing/tool/weather modifiers.
+const trainedWoodcutting={...state,skills:state.skills.map(row=>row.skillId==='woodcutting'?{...row,level:EARLY_ACTION_FULL_PACE_LEVEL,xp:totalXpAtLevel(EARLY_ACTION_FULL_PACE_LEVEL)}:row)};
+const trainedGather=gatheringBalanceProjection(trainedWoodcutting,greenwood,24);
+ok(trainedGather.cycleSeconds>greenwood.seconds,'Gathering projection must include global pacing/tool/weather modifiers');
+// The first levels of a skill are deliberately quicker, easing into the authored pace.
+close(earlyActionTimeScale(1),EARLY_ACTION_MIN_TIME_SCALE,1e-9,'A level-1 skill must use the minimum early time scale');
+close(earlyActionTimeScale(EARLY_ACTION_FULL_PACE_LEVEL),1,1e-9,'The curve must reach the authored pace at the full-pace level');
+close(earlyActionTimeScale(EARLY_ACTION_FULL_PACE_LEVEL+40),1,1e-9,'The curve must never slow an action past its authored pace');
+ok(earlyActionTimeScale(5)>earlyActionTimeScale(4),'The early pacing curve must rise monotonically toward the authored pace');
+close(gather.cycleSeconds,trainedGather.cycleSeconds*EARLY_ACTION_MIN_TIME_SCALE,.001,'A brand-new skill must gather at the minimum early time scale');
+ok(gather.xpPerHour>trainedGather.xpPerHour,'Faster early actions must raise early XP/hour without changing XP per action');
+close(gather.runtimeItemsPerHour/gather.actionsPerHour,trainedGather.runtimeItemsPerHour/trainedGather.actionsPerHour,.001,'Early pacing must change only the cycle time, never the yield per action');
 ok(gather.xpPerHour>0&&gather.levelPace.etaSeconds!==undefined,'Gathering projection must expose XP/hour and next-level ETA');
 close(gather.runtimeItemsPerHour,gather.authoredMeanItemsPerHour,.001,'Runtime gathering expectation must honor the authored min/max mean yield');
 const herbNode=HERB_NODES.find(row=>row.id==='DEWLEAF_PATCH')!;
@@ -43,9 +56,25 @@ ok(midPace.xpPerHour>starterPace.xpPerHour,'Recommended tier-2 gathering must im
 ok(crownTier2Pace.xpPerHour>=midPace.xpPerHour*.80,'Crownwood may trade some XP/hour for harder regional yield, but should not create a severe Tier-2 progression cliff');
 ok(highPace.xpPerHour>crownTier2Pace.xpPerHour,'Unlocking Tier 3 at Woodcutting 20 must provide a real efficiency upgrade on existing Crownwood');
 ok(crownwood.recommendedToolTier===2,'Level-15 Crownwood must recommend Tier 2 until the Tier-3 skill gate at 20');
-ok((starterPace.levelPace.etaSeconds??Infinity)>=8*60&&(starterPace.levelPace.etaSeconds??Infinity)<=25*60,'A properly equipped starter skill should gain its first level in roughly 8–25 minutes');
-const firstUnlock=skillTargetEta(starterToolState,'woodcutting',7,starterPace.xpPerHour);
+// Strip the early-pacing discount back out: the authored first level is unchanged.
+const authoredFirstLevelSeconds=(starterPace.levelPace.etaSeconds??Infinity)/EARLY_ACTION_MIN_TIME_SCALE;
+ok(authoredFirstLevelSeconds>=8*60&&authoredFirstLevelSeconds<=25*60,'A properly equipped starter skill should gain its first level in roughly 8–25 minutes at the authored pace');
+// A brand-new skill is deliberately quicker, so the first level-up lands inside the
+// first session without making the level itself free.
+ok((starterPace.levelPace.etaSeconds??Infinity)>=3*60&&(starterPace.levelPace.etaSeconds??Infinity)<=12*60,'A brand-new starter skill should gain its first level in roughly 3–12 minutes');
+// skillTargetEta projects one flat rate, so feed it the authored pace for the long
+// haul: the early-pacing discount has expired well before Woodcutting 7.
+const firstUnlock=skillTargetEta(starterToolState,'woodcutting',7,starterPace.xpPerHour*EARLY_ACTION_MIN_TIME_SCALE);
 ok((firstUnlock.etaSeconds??Infinity)>=4*3600&&(firstUnlock.etaSeconds??Infinity)<=12*3600,'The first major gathering tier should remain reachable within a long playday/offline session');
+// The real climb to that tier re-prices every level at the rate it is actually
+// gathered, so it must land inside the same window and be the quicker of the two.
+let earlyClimbSeconds=0;
+for(let level=1;level<7;level++){
+  const atLevel={...starterToolState,skills:starterToolState.skills.map(row=>row.skillId==='woodcutting'?{...row,level,xp:totalXpAtLevel(level)}:row)};
+  earlyClimbSeconds+=gatheringBalanceProjection(atLevel,greenwood,24).levelPace.etaSeconds??Infinity;
+}
+ok(earlyClimbSeconds>=2*3600&&earlyClimbSeconds<=12*3600,'Climbing a starter skill to its first major tier must stay a multi-hour goal, not a first-session formality');
+ok(earlyClimbSeconds<(firstUnlock.etaSeconds??Infinity),'The early pacing curve must shorten the climb to the first gathering tier');
 const level7Wood={...ironToolState,skills:ironToolState.skills.map(row=>row.skillId==='woodcutting'?{...row,level:7,xp:totalXpAtLevel(7)}:row)};
 const level15Wood={...ironToolState,character:{...ironToolState.character!,equippedToolIdsByTier:{woodcutting:{1:'GREENWOOD_HATCHET',2:'ASTER_IRON_HATCHET'}}},skills:ironToolState.skills.map(row=>row.skillId==='woodcutting'?{...row,level:15,xp:totalXpAtLevel(15)}:row)};
 const level7Pace=gatheringBalanceProjection(level7Wood,ironwood,24).levelPace,level15Pace=gatheringBalanceProjection(level15Wood,crownwood,24).levelPace;
@@ -141,9 +170,14 @@ ok(activityProgressFeedback('training',.8)==='Refining form…'&&activityProgres
 
 const activityBase=createCharacter(newGame(1),'IRONWARDEN','Activity Pace Tester');
 const exploreState={...activityBase,activity:{kind:'exploration',targetId:'SCOUT_GREENFIELDS',startedAtMs:1,lastClaimAtMs:1} as any};
-close(activityCycleSeconds(exploreState),48,.001,'Exploration Home cycle must use the authored route duration');
+// A new scout runs the route on the early-pacing curve; the authored duration is
+// what the Home clock settles on once Exploration has grown into it.
+close(activityCycleSeconds(exploreState),48*EARLY_ACTION_MIN_TIME_SCALE,.001,'Exploration Home cycle must apply the early-pacing curve to the authored route duration');
+const trainedScout={...exploreState,skills:exploreState.skills.map((row:any)=>row.skillId==='exploration'?{...row,level:EARLY_ACTION_FULL_PACE_LEVEL,xp:totalXpAtLevel(EARLY_ACTION_FULL_PACE_LEVEL)}:row)};
+close(activityCycleSeconds(trainedScout),48/explorationScoutingSpeedMultiplier(EARLY_ACTION_FULL_PACE_LEVEL),.001,'A trained scout must fall back to the authored route duration and its own scouting speed bonus');
 const exploreRate=activityRate(exploreState),exploreLevel=activeActivityLevelPace(exploreState,exploreRate.xpPerHour);
-close(exploreRate.xpPerHour,1800,.001,'Starter Exploration Home rate must match settlement XP/hour');
+close(exploreRate.xpPerHour,Math.floor(3600/activityCycleSeconds(exploreState))*24,.001,'Starter Exploration Home rate must match settlement XP/hour');
+ok(exploreRate.xpPerHour>Math.floor(3600/48)*24,'A starter scout must out-earn the authored route pace while the early-pacing curve applies');
 ok(exploreLevel?.label==='Exploration','Active Exploration must resolve the Exploration skill level bar');
 
 const faithState={...activityBase,activity:{kind:'faith',targetId:'FAITH_QUIET',startedAtMs:1,lastClaimAtMs:1} as any};

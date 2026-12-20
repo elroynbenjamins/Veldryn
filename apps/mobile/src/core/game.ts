@@ -51,6 +51,7 @@ import {random01} from './rng';
 import {characterNameError,normalizeCharacterName} from './character-creation';
 import {noviceItemId,noviceSetFor} from '../content/novice-sets';
 import {earlyLevelBaseStatScale} from './early-level-scaling';
+import {earlyActionTimeScale,earlyActionTimeScaleForSkill} from './early-action-pacing';
 import {classCombatStyle} from './class-combat';
 import {captureActivityEnvironment,environmentEffectForActivity,zoneIdForTarget} from './world-weather';
 import {SeasonalPeriod,seasonalQuestBoard,recordSeasonalActivity} from './seasonal-quests';
@@ -1579,7 +1580,7 @@ function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number,
       const route=explorationRoute(state.activity.targetId);if(!route)return {xp:0,gold:0,items:[],kills:0,elapsedSeconds:elapsed};
       const candy=eventCandyWindow(state,'skill');
       const explorationLevel=state.skills.find(skill=>skill.skillId==='exploration')?.level??1;
-      const routeSeconds=route.seconds/(mealSpeedFactor(state.character,'noncombat')*explorationScoutingSpeedMultiplier(explorationLevel));
+      const routeSeconds=route.seconds*earlyActionTimeScale(explorationLevel)/(mealSpeedFactor(state.character,'noncombat')*explorationScoutingSpeedMultiplier(explorationLevel));
       const bankedSeconds=(state.activity.progressFraction??0)*routeSeconds;
       const totalSeconds=bankedSeconds+elapsed;
       const actions=Math.floor(totalSeconds/routeSeconds);
@@ -1600,7 +1601,7 @@ function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number,
     if(tools&&(g.skillId==='herbalism'||!Number.isFinite(tools.timeMultiplier)||tools.timeMultiplier<0||tools.timeMultiplier>1.15+1e-9||!validGearMultiplier(tools.skillXpMultiplier,1.6)||!validGearMultiplier(tools.rarityChanceMultiplier,1.25)))throw Error('gathering_review_invalid_tool_effects');
     const toolPacing=tools?g.difficultyMultiplier*tools.timeMultiplier:pacing.timeMultiplier;
     const supplyGatherSpeed=dailySupplySpeedMultiplier(state,'gathering_speed',elapsed);
-    const effectiveActionSeconds=g.seconds*GATHER_TIME_SCALE*toolPacing*effect.actionTimeMultiplier*(method?.actionTimeMultiplier??1)/(multipliers.gatheringSpeedMultiplier*specialtySpeed*mastery.speed*affinity.speedMultiplier*gear.rateMultiplier*supplyGatherSpeed);
+    const effectiveActionSeconds=g.seconds*GATHER_TIME_SCALE*earlyActionTimeScaleForSkill(state.skills,g.skillId)*toolPacing*effect.actionTimeMultiplier*(method?.actionTimeMultiplier??1)/(multipliers.gatheringSpeedMultiplier*specialtySpeed*mastery.speed*affinity.speedMultiplier*gear.rateMultiplier*supplyGatherSpeed);
     const elapsedMs=Math.min(offlineCapSeconds(state)*1000,Math.max(0,effectiveNowMs-state.activity.lastClaimAtMs));
     const timeline=(WINTER_HEARTH_GUILD_RELEASED&&state.winterHearthBonusWindows?.length)||state.frostfallRedeemWindow
       ?winterHearthGatheringTimeline({startsAtMs:state.activity.lastClaimAtMs,elapsedSeconds:elapsedMs/1000,

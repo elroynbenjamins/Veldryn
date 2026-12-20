@@ -19,8 +19,12 @@ assert.ok(profile.includes('<Text numberOfLines={2} style={s.toastText}'),'Equip
 
 const showcase=read('src/components/profile/ProfileShowcasePanel.tsx');
 assert.ok(showcase.includes('const pickerEmpty='),'Showcase pickers should show a helpful empty state');
-assert.ok(showcase.includes('accessibilityRole="button" disabled={disabled} accessibilityState={{selected,disabled}}'),'Multi-picker choices must announce selected and disabled states');
-assert.ok(showcase.includes('accessibilityState={{selected:value.favoriteCompanionId===row.id}}'),'Companion picker should announce the selected favorite');
+assert.ok(showcase.includes('selected={selected} disabled={pickerMaxed&&!selected}'),'Multi-picker choices must announce selected and disabled states');
+assert.ok(showcase.includes('selected={value.favoriteCompanionId===row.id}'),'Companion picker should announce the selected favorite');
+const optionGrid=read('src/components/profile/ProfileOptionGrid.tsx');
+assert.ok(optionGrid.includes('accessibilityState={{selected:!!selected,disabled:!!disabled}}'),'Picker tiles must announce selected and disabled states');
+assert.ok(optionGrid.includes("flexBasis:'30%'")&&optionGrid.includes("maxWidth:'31.5%'"),'Picker tiles must lay out three to a row');
+assert.ok(showcase.includes('tone={tone?.color}'),'Collectible picker tiles must carry their rarity line');
 const profileCopy=read('src/i18n/profile.ts');
 assert.ok(profileCopy.includes('"No entries unlocked for this showcase yet."'),'Empty showcase copy must be translated');
 

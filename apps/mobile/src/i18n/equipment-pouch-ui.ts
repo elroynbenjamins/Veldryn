@@ -35,6 +35,10 @@ export const equipmentPouchUiRows={
 
   "Estimated sale · {gold} Gold": ["Voraussichtlicher Verkauf · {gold} Gold","Venta estimada · {gold} de oro","Verwachte verkoop · {gold} goud","Vendita prevista · {gold} oro","Vente estimée · {gold} or","Ожидаемая продажа · {gold} золота","Tahmini satış · {gold} altın"],
   "Quick sell": ["Schnell verkaufen","Venta rápida","Snel verkopen","Vendita rapida","Vente rapide","Быстрая продажа","Hızlı sat"],
+  "Equip best": ["Bestes ausrüsten","Equipar lo mejor","Beste uitrusten","Equipaggia il meglio","Équiper le meilleur","Надеть лучшее","En iyisini kuşan"],
+  "Your best gear is already equipped.": ["Deine beste Ausrüstung ist bereits angelegt.","Ya llevas tu mejor equipo.","Je beste uitrusting is al uitgerust.","Il tuo equipaggiamento migliore è già indossato.","Votre meilleur équipement est déjà équipé.","Лучшее снаряжение уже надето.","En iyi ekipmanın zaten kuşanılmış."],
+  "Equipped {count} upgrades · +{power} CP": ["{count} Verbesserungen angelegt · +{power} KK","{count} mejoras equipadas · +{power} PC","{count} verbeteringen uitgerust · +{power} CP","{count} miglioramenti equipaggiati · +{power} PC","{count} améliorations équipées · +{power} PC","Надето улучшений: {count} · +{power} БМ","{count} yükseltme kuşanıldı · +{power} SG"],
+  "Equipped {count} upgrades": ["{count} Verbesserungen angelegt","{count} mejoras equipadas","{count} verbeteringen uitgerust","{count} miglioramenti equipaggiati","{count} améliorations équipées","Надето улучшений: {count}","{count} yükseltme kuşanıldı"],
   "Quick salvage": ["Schnell zerlegen","Desguace rápido","Snel ontmantelen","Smontaggio rapido","Recyclage rapide","Быстрая разборка","Hızlı sök"],
 
   "Safe selection excludes Epic, Legendary and Mythic.": [

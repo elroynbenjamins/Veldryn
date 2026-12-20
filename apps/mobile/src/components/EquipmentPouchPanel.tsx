@@ -1,4 +1,5 @@
-import {canEquipEmptySlot} from '../core/equipment-preview';
+import {canEquipEmptySlot,previewEquipment} from '../core/equipment-preview';
+import {bestPouchEquipPlan} from '../core/equip-best';
 import {useMemo,useRef,useState} from 'react';
 import {Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {GameState,ItemStack} from '../core/types';
@@ -42,6 +43,7 @@ export function EquipmentPouchPanel({state,busy=false,onAction,onNavigate}:{stat
  const [previewStack,setPreviewStack]=useState<ItemStack|null>(null);
  const [transferError,setTransferError]=useState('');
  const directEquipInFlight=useRef(false),[directEquipBusy,setDirectEquipBusy]=useState(false);
+ const [equipBestBusy,setEquipBestBusy]=useState(false),[equipBestNote,setEquipBestNote]=useState<{text:string;tone:'good'|'muted'|'bad'}|null>(null);
  const [selectMode,setSelectMode]=useState(false),[selectedIds,setSelectedIds]=useState<string[]>([]);
  const [pendingSale,setPendingSale]=useState<PendingPouchDisposal|null>(null),[pendingSalvage,setPendingSalvage]=useState<PendingPouchDisposal|null>(null),saleInFlight=useRef(false);
  const [disposalBusy,setDisposalBusy]=useState(false),[disposalError,setDisposalError]=useState('');
@@ -74,6 +76,8 @@ export function EquipmentPouchPanel({state,busy=false,onAction,onNavigate}:{stat
  const selectedAtIndex=selectedIndex===null?undefined:pouch.stacks[selectedIndex];
  const selected=selectedAtIndex&&selectedReceipt&&selectedReceipt.itemId===selectedAtIndex.itemId&&selectedReceipt.instanceId===(selectedAtIndex.instanceId??null)?selectedAtIndex:undefined;
  const directInspectEquip=!!selected&&canEquipEmptySlot(state,selected.itemId,selected.instanceId,'equipment_pouch');
+ // A direct swap is offered only when the real equip reducer accepts it (class, level, room for the replaced piece).
+ const canDirectEquip=useMemo(()=>{if(!selected)return false;try{previewEquipment(state,selected.itemId,selected.instanceId,'equipment_pouch');return true;}catch{return false;}},[state,selected?.itemId,selected?.instanceId]);
  const salvageCandidate=selectedIndex===null||!selected?undefined:equipmentPouchSalvageCandidates(state,[salvageByIndex.get(selectedIndex)?.id??''])[0];
  const salvageRewards=(rows:typeof salvageCandidates):ItemStack[]=>{
   const amounts=new Map<string,number>();
@@ -104,6 +108,23 @@ export function EquipmentPouchPanel({state,busy=false,onAction,onNavigate}:{stat
  };
  const selectSafeSalvage=()=>{
   setSelectedIds(equipmentPouchQuickSalvageIds(state,salvageCandidates).slice(0,100));setSelectMode(true);setSelectedIndex(null);
+ };
+ // Equip best: plan every Combat Power upgrade in the pouch on the current state, then send the equips in order.
+ const equipBest=async()=>{
+  if(!onAction||busy||equipBestBusy||directEquipInFlight.current)return;
+  const plan=bestPouchEquipPlan(state);
+  if(!plan.steps.length){setEquipBestNote({text:p('Your best gear is already equipped.'),tone:'muted'});return;}
+  directEquipInFlight.current=true;setEquipBestBusy(true);setEquipBestNote(null);setSelectedIndex(null);
+  let done=0;
+  try{
+   for(const step of plan.steps){
+    const result=await onAction(step.instanceId?{type:'gear_equip',args:{instanceId:step.instanceId}}:{type:'equipment_pouch_equip',args:{itemId:step.itemId}});
+    if(result===false)throw new Error('Equipment was not equipped. Please try again.');
+    done++;
+   }
+   setEquipBestNote({text:p('Equipped {count} upgrades · +{power} CP',{count:done,power:plan.gain.toLocaleString(language)}),tone:'good'});
+  }catch(cause){setEquipBestNote({text:(done?p('Equipped {count} upgrades',{count:done})+' · ':'')+p(cause instanceof Error?cause.message:'Equipment was not equipped. Please try again.'),tone:'bad'});}
+  finally{directEquipInFlight.current=false;setEquipBestBusy(false);}
  };
  const startSale=(ids:string[],protectedCount=0)=>{if(!ids.length||busy||disposalBusy||!onAction)return;setDisposalError('');setSelectedIndex(null);setPendingSale({ids,protectedCount})};
  const startSalvage=(ids:string[],protectedCount=0)=>{if(!ids.length||busy||disposalBusy||!onAction)return;setDisposalError('');setSelectedIndex(null);setPendingSalvage({ids,protectedCount})};
@@ -193,8 +214,10 @@ export function EquipmentPouchPanel({state,busy=false,onAction,onNavigate}:{stat
     <GameButton compact tone="secondary" title={p('Select gear')} disabled={busy||!onAction||!pouch.stacks.length} onPress={()=>{setSelectedIndex(null);setSelectMode(true);setSelectedIds([])}}/>
     {!compactActions?<><GameButton compact title={p('Quick sell')} disabled={busy||!onAction||!equipmentPouchQuickSellIds(saleCandidates).length} onPress={()=>startSale(equipmentPouchQuickSellIds(saleCandidates).slice(0,100),saleCandidates.filter(row=>!row.eligible).length)}/>
     <GameButton compact tone="secondary" title={p('Quick salvage')} disabled={busy||!onAction||!equipmentPouchQuickSalvageIds(state,salvageCandidates).length} onPress={()=>startSalvage(equipmentPouchQuickSalvageIds(state,salvageCandidates).slice(0,100),salvageCandidates.filter(row=>!row.eligible).length)}/></>:null}
+    <GameButton compact tone="secondary" testID="pouch-equip-best" title={p('Equip best')} loading={equipBestBusy} disabled={busy||equipBestBusy||!onAction||!pouch.stacks.length} onPress={()=>void equipBest()}/>
    </>}
   </View>
+  {equipBestNote&&!selectMode?<Text accessibilityLiveRegion="polite" style={[s.hint,{color:equipBestNote.tone==='good'?C.good:equipBestNote.tone==='bad'?C.bad:C.muted,fontWeight:'700'}]}>{equipBestNote.text}</Text>:null}
   {selectMode?<View style={[s.sellSummary,compactActions&&s.sellSummaryCompact]}>
    <View style={s.selectionStats}>
     {([{label:'Selected',value:selectedIds.length},{label:'Sellable',value:saleCount},{label:'Salvageable',value:salvageCount}] as const).map(stat=><View key={stat.label} style={s.selectionStat}>
@@ -293,15 +316,18 @@ export function EquipmentPouchPanel({state,busy=false,onAction,onNavigate}:{stat
    onNavigate={onNavigate?destination=>{setSelectedIndex(null);setTransferError('');void onNavigate(destination)}:undefined}
    quickActions={selected?<View style={s.detailFooter}>
     {!!transferError?<Text accessibilityRole="alert" style={s.saleWarning}>{p(transferError)}</Text>:null}
-    <GameButton title={directInspectEquip?gt('Equip {slot}',{slot:gl(itemDef(selected.itemId).slot??'equipment')}):p('Compare & Equip')} loading={directEquipBusy} disabled={!onAction||busy||directEquipBusy} onPress={async()=>{
-     if(!onAction||busy||directEquipInFlight.current)return;
-     if(!directInspectEquip){setPreviewStack(selected);setSelectedIndex(null);setTransferError('');return;}
-     if(!canEquipEmptySlot(state,selected.itemId,selected.instanceId,'equipment_pouch'))return;
-     directEquipInFlight.current=true;setDirectEquipBusy(true);setTransferError('');
-     try{const result=await onAction(selected.instanceId?{type:'gear_equip',args:{instanceId:selected.instanceId}}:{type:'equipment_pouch_equip',args:{itemId:selected.itemId}});if(result===false)throw new Error('Equipment was not equipped. Please try again.');setSelectedIndex(null);}
-     catch(cause){setTransferError(cause instanceof Error?cause.message:'Equipment was not equipped. Please try again.');}
-     finally{directEquipInFlight.current=false;setDirectEquipBusy(false);}
-    }}/>
+    {/* An empty slot has nothing to compare against, so it gets one full-width Equip. An occupied slot gets both
+        halves: Compare opens the full before/after sheet, Equip swaps straight away (the impact panel above already shows the CP change). */}
+    <View style={s.equipRow}>
+     {!directInspectEquip?<GameButton style={s.equipHalf} tone="secondary" title={gl('Compare')} accessibilityLabel={p('Compare & Equip')} disabled={!onAction||busy||directEquipBusy} onPress={()=>{setPreviewStack(selected);setSelectedIndex(null);setTransferError('');}}/>:null}
+     <GameButton style={s.equipHalf} testID="pouch-direct-equip" title={directInspectEquip?gt('Equip {slot}',{slot:gl(itemDef(selected.itemId).slot??'equipment')}):gl('Equip')} loading={directEquipBusy} disabled={!onAction||busy||directEquipBusy||!canDirectEquip} onPress={async()=>{
+      if(!onAction||busy||directEquipInFlight.current||!canDirectEquip)return;
+      directEquipInFlight.current=true;setDirectEquipBusy(true);setTransferError('');
+      try{const result=await onAction(selected.instanceId?{type:'gear_equip',args:{instanceId:selected.instanceId}}:{type:'equipment_pouch_equip',args:{itemId:selected.itemId}});if(result===false)throw new Error('Equipment was not equipped. Please try again.');setSelectedIndex(null);}
+      catch(cause){setTransferError(cause instanceof Error?cause.message:'Equipment was not equipped. Please try again.');}
+      finally{directEquipInFlight.current=false;setDirectEquipBusy(false);}
+     }}/>
+    </View>
     <EquipmentActionRow scope={selected.itemId+':'+(selected.instanceId??selectedIndex)} actions={[
      {glyph:'inventory',label:p('To Inventory'),disabled:!onAction||busy,loading:busy,onPress:()=>move('inventory')},
      {glyph:'bank',label:p('To Bank'),disabled:!onAction||busy,loading:busy,onPress:()=>move('bank')},
@@ -334,7 +360,7 @@ function styles(C:ThemeColors){return StyleSheet.create({
  saleWarning:{...typography.caption,color:C.warning},
  upgrade:{flexDirection:'row',gap:8,alignItems:'center',borderTopWidth:1,borderColor:C.line,paddingTop:spacing.sm},
  modal:{maxHeight:'90%'},details:{gap:spacing.md,paddingBottom:spacing.md},
- detailFooter:{gap:spacing.xs},
+ detailFooter:{gap:spacing.xs},equipRow:{flexDirection:'row',gap:spacing.sm},equipHalf:{flex:1,minWidth:0},
  itemName:{...typography.bodyStrong,color:C.text},
  actions:{flexDirection:'row',flexWrap:'wrap',gap:8},
  });}

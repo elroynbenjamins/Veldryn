@@ -9,7 +9,7 @@ import {equipmentTheme,radii,spacing,typography,type ThemeColors} from '../theme
 import {useGameTheme} from '../theme/ThemeContext';
 import {GameButton} from './GameButton';
 import {EquipmentActionGlyph} from './EquipmentActionGlyph';
-import {ForgeClaimBanner} from './ForgeResultFeedback';
+import {ForgeClaimBanner,type ForgeResultAction} from './ForgeResultFeedback';
 import {ItemArtwork} from './ItemArtwork';
 import {forgeAnticipation} from '../core/progress-anticipation';
 import {localizedItemName} from '../i18n/starter-item-names';
@@ -24,7 +24,7 @@ function duration(seconds:number){
   return m<60?m+'m':Math.floor(m/60)+'h '+(m%60)+'m';
 }
 
-export function EquipmentCraftQueuePanel({state,onClaim,onClaimAll,onCancel,onMoveWaiting,forgeResults,onDismissForgeResults,onSetAutoSell}:{state:GameState;onClaim:(jobId:string)=>void;onClaimAll:()=>void;onSetAutoSell?:(enabled:boolean)=>void|Promise<unknown>;onCancel:(jobId:string)=>void;onMoveWaiting:(jobId:string,direction:'up'|'down')=>void;forgeResults?:readonly ForgeCraftResult[]|null;onDismissForgeResults?:()=>void}){
+export function EquipmentCraftQueuePanel({state,onClaim,onClaimAll,onCancel,onMoveWaiting,forgeResults,onDismissForgeResults,forgeResultAction,onSetAutoSell}:{state:GameState;onClaim:(jobId:string)=>void;onClaimAll:()=>void;onSetAutoSell?:(enabled:boolean)=>void|Promise<unknown>;onCancel:(jobId:string)=>void;onMoveWaiting:(jobId:string,direction:'up'|'down')=>void;forgeResults?:readonly ForgeCraftResult[]|null;onDismissForgeResults?:()=>void;forgeResultAction?:ForgeResultAction}){
  const {gt,gl,language}=useGameplayText();
   const C=useGameTheme(),E=equipmentTheme(C),s=useMemo(()=>makeStyles(C),[C]);
   const [now,setNow]=useState(Date.now),[projectionVersion,setProjectionVersion]=useState(0),[showUnlocks,setShowUnlocks]=useState(false),[showAutoSell,setShowAutoSell]=useState(false);
@@ -67,7 +67,7 @@ export function EquipmentCraftQueuePanel({state,onClaim,onClaimAll,onCancel,onMo
     :null;
   return <View style={s.card}>
     <View style={s.head}><View style={s.flex}><Text accessibilityRole="header" style={s.title}>{gt("Crafting Queue")}</Text><Text style={s.meta}>{model.active}/{model.slotInfo.capacity} {gl('active')} · {model.waiting}/{model.waitingCapacity} {gl('Waiting')}{readyJobs.length?' · '+readyJobs.length+' '+gt('Ready'):''}</Text></View><View style={[s.slotBadge,{borderColor:model.freeSlots?C.good:C.warning}]}><Text style={[s.slotValue,{color:model.freeSlots?C.good:C.warning}]}>{model.slotInfo.capacity}</Text><Text style={s.slotLabel}>{gt("ACTIVE")}</Text></View></View>
-    {!!forgeResults?.length&&<ForgeClaimBanner results={forgeResults} reduceMotion={state.settings.reduceMotion} onDismiss={onDismissForgeResults??NOOP}/>}
+    {!!forgeResults?.length&&<ForgeClaimBanner results={forgeResults} reduceMotion={state.settings.reduceMotion} onDismiss={onDismissForgeResults??NOOP} action={forgeResultAction}/>}
     {readyJobs.length>0&&<View style={[s.group,s.collectGroup]}><View style={s.groupHead}><View style={s.flex}><Text style={s.collectLabel}>{gt("Ready to collect")} · {readyJobs.length}</Text><Text style={s.meta}>{gt("Finished · ready to claim")}</Text></View>{readyJobs.length>1?<GameButton compact title={gt("Claim All")} onPress={onClaimAll}/>:null}</View>{readyJobs.map(job=>
       <View key={job.id} style={[s.job,narrow&&s.jobNarrow,s.jobReady]}>{job.outputItemId?<ItemArtwork itemId={job.outputItemId} size={narrow?34:44}/>:null}<View style={s.flex}><Text numberOfLines={language==='de'?undefined:2} style={s.jobName}>{jobName(job)}</Text>{mergeOdds(job)}<Text style={s.meta}>{gt("Finished · ready to claim")}{job.forgeKind==='equipment'?' · '+gt("Rarity revealed on claim"):job.forgeKind==='tool'?' · '+gt('Tool bonus revealed on claim'):''}</Text></View><GameButton compact title={gt("Claim")} onPress={()=>onClaim(job.id)}/></View>
     )}</View>}

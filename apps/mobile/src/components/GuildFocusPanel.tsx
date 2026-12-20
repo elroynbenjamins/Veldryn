@@ -150,7 +150,7 @@ export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,pre
   </View>:null}
   {canManage?<View style={s.manage}>
    <GameButton compact tone="secondary" title={st(focus?'Change guild focus':'Post a guild focus')} disabled={busy} onPress={openPicker}/>
-   {focus?<GameButton compact tone="secondary" title={st('Unpin')} disabled={busy} onPress={()=>void unpin()}/>:null}
+   {focus?<GameButton compact tone="secondary" title={st('Unpin')} loading={busy} disabled={busy} onPress={()=>void unpin()}/>:null}
   </View>:null}
   {error&&!donateOpen&&!pickerOpen?<Text accessibilityRole="alert" style={[s.meta,{color:C.bad}]}>{error}</Text>:null}
 

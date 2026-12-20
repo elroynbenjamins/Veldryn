@@ -30,7 +30,7 @@ assert.ok(chat.includes("behavior={Platform.OS==='ios'?'padding':undefined}"),'A
 assert.ok(chat.includes('measureInWindow')&&chat.includes('keyboardTopRef')&&chat.includes('onLayout={measureKeyboardOverlap}'),'Android measures actual modal occlusion on keyboard and layout changes');
 assert.ok(chat.includes("keyboardVisible?4+(Platform.OS==='android'?keyboardOverlap:0):Math.max(insets.bottom,8)"),'keyboard occlusion plus navigation safe area clearance');
 assert.ok(chat.includes('window:{width:\'100%\',flex:1,minHeight:0'),'chat uses available viewport');
-assert.ok(chat.includes('<GuildChat embedded')&&chat.includes('onTitleChange={setGuildTitle}'),'Guild embedded and identified in header');
+assert.ok(/<GuildChat\b[^>]*\bembedded\b/.test(chat)&&chat.includes('onTitleChange={setGuildTitle}'),'Guild embedded and identified in header');
 assert.ok(chat.includes('<OnlinePartyChat expanded')&&chat.includes('<SystemNoticeLog expanded'),'Party and System fill viewport');
 assert.ok(world.includes('<ChatLog expanded={embedded}')&&world.includes('embedded&&s.expandedRoot'),'World expands');
 assert.ok(guild.includes('<ChatLog expanded={embedded}')&&guild.includes('embedded&&s.expandedRoot'),'Guild expands');

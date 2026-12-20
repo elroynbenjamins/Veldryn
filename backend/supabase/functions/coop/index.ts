@@ -47463,6 +47463,9 @@ var FROSTFALL_EVENT2 = {
   ]
 };
 
+// ../apps/mobile/src/core/companion-runtime.ts
+init_progression();
+
 // src/server/combat/calculations.ts
 var clamp3 = (v, min, max2) => Math.max(min, Math.min(max2, v));
 function roleAdjustedAttackPower(input) {
@@ -50207,190 +50210,143 @@ var COMPANION_SERVER_DEFINITIONS = raw.map(([id2, name, role2, rarity, originId,
 var companionServerDefinition = (id2) => COMPANION_SERVER_DEFINITIONS.find((x) => x.id === id2);
 var COMPANION_TECHNIQUE_UNLOCK = { ascensionTier: 2, bondLevel: 7, mode: "any" };
 var CUSTOM_TECHNIQUE_SEEDS = {
-  // Preserve legacy technique IDs so no player loses a selected path.
-  // Each option deliberately changes an effect that its companion actually uses.
   UNIT_001: [
-    { suffix: "EXECUTIONER", name: "Relentless Hunter", description: "Hamstring Pounce gains +11% execute pressure below 30% HP.", effects: [{ kind: "execute", value: 0.11 }] },
-    { suffix: "RELENTLESS", name: "Swift Pursuit", description: "Exchange burst for a quicker Pounce cycle.", effects: [{ kind: "damage", value: 0.025 }, { kind: "cooldown", value: -0.1 }] }
+    { suffix: "EXECUTIONER", name: "Relentless Hunter", description: "Hamstring Pounce gains +11% execute pressure below 30% HP.", effects: [{ kind: "execute", value: 0.11 }] }
   ],
   UNIT_002: [
-    { suffix: "FORTIFIED", name: "Deeper Runes", description: "Fortify Rune Brace with +16% shield strength.", effects: [{ kind: "shield_strength", value: 0.16 }] },
-    { suffix: "REFLECTIVE", name: "Mirror Runes", description: "Give up a little shield strength to reflect more damage.", effects: [{ kind: "shield_strength", value: -0.04 }, { kind: "reflect", value: 0.12 }] }
+    { suffix: "FORTIFIED", name: "Deeper Runes", description: "Fortify Rune Brace with +16% shield strength.", effects: [{ kind: "shield_strength", value: 0.16 }] }
   ],
   UNIT_003: [
-    { suffix: "DEEP_RESTORATION", name: "Deep Current", description: "Silver Current restores +15% more HP, including its restorative pulse.", effects: [{ kind: "heal_strength", value: 0.15 }] },
-    { suffix: "RAPID_AID", name: "Running Brook", description: "A shorter cooldown with a smaller increase to initial healing.", effects: [{ kind: "heal_strength", value: 0.04 }, { kind: "cooldown", value: -0.11 }] }
+    { suffix: "DEEP_RESTORATION", name: "Deep Current", description: "Silver Current restores +15% more HP, including its restorative pulse.", effects: [{ kind: "heal_strength", value: 0.15 }] }
   ],
   UNIT_004: [
-    { suffix: "EXECUTIONER", name: "Briar Breaker", description: "A stronger Briar Charge against enemies close to defeat.", effects: [{ kind: "execute", value: 0.1 }, { kind: "damage", value: 0.02 }] },
-    { suffix: "RELENTLESS", name: "Rushing Thorns", description: "Faster charges for repeated short vulnerability windows.", effects: [{ kind: "cooldown", value: -0.11 }, { kind: "damage", value: 0.02 }] }
+    { suffix: "EXECUTIONER", name: "Briar Breaker", description: "A stronger Briar Charge against enemies close to defeat.", effects: [{ kind: "execute", value: 0.1 }, { kind: "damage", value: 0.02 }] }
   ],
   UNIT_005: [
-    { suffix: "DEEP_RESTORATION", name: "Flicker Sense", description: "Improve Haste and readiness while preserving an interrupt.", effects: [{ kind: "haste", value: 0.045 }, { kind: "cooldown", value: -0.04 }] },
-    { suffix: "RAPID_AID", name: "Quick Snuff", description: "A substantially shorter interrupt cooldown with modest Haste.", effects: [{ kind: "haste", value: 0.012 }, { kind: "cooldown", value: -0.16 }] }
+    { suffix: "DEEP_RESTORATION", name: "Flicker Sense", description: "Improve Haste and readiness while preserving an interrupt.", effects: [{ kind: "haste", value: 0.045 }, { kind: "cooldown", value: -0.04 }] }
   ],
   UNIT_006: [
-    { suffix: "FORTIFIED", name: "Oathkeeper", description: "Page's Vow grants a stronger shield on demanding encounters.", effects: [{ kind: "shield_strength", value: 0.16 }] },
-    { suffix: "REFLECTIVE", name: "Reprisal Vow", description: "A thinner ward reflects a portion of absorbed blows.", effects: [{ kind: "shield_strength", value: -0.04 }, { kind: "reflect", value: 0.1 }] }
+    { suffix: "FORTIFIED", name: "Oathkeeper", description: "Page's Vow grants a stronger shield on demanding encounters.", effects: [{ kind: "shield_strength", value: 0.16 }] }
   ],
   UNIT_007: [
-    { suffix: "EXECUTIONER", name: "Final Shadow", description: "Gloamstep hits wounded enemies much harder.", effects: [{ kind: "execute", value: 0.13 }] },
-    { suffix: "RELENTLESS", name: "Veiled Assault", description: "A more frequent strike with smaller damage increases.", effects: [{ kind: "damage", value: 0.025 }, { kind: "cooldown", value: -0.11 }] }
+    { suffix: "EXECUTIONER", name: "Final Shadow", description: "Gloamstep hits wounded enemies much harder.", effects: [{ kind: "execute", value: 0.13 }] }
   ],
   UNIT_008: [
-    { suffix: "DEEP_RESTORATION", name: "Bright Ward", description: "Strengthen Dawn Pinion shielding by 16% while retaining its cleanse.", effects: [{ kind: "shield_strength", value: 0.16 }] },
-    { suffix: "RAPID_AID", name: "Quick Pinion", description: "A shorter emergency shield and cleanse cycle.", effects: [{ kind: "shield_strength", value: -0.03 }, { kind: "cooldown", value: -0.15 }] }
+    { suffix: "DEEP_RESTORATION", name: "Bright Ward", description: "Strengthen Dawn Pinion shielding by 16% while retaining its cleanse.", effects: [{ kind: "shield_strength", value: 0.16 }] }
   ],
   UNIT_009: [
-    { suffix: "EXECUTIONER", name: "Resonant Rend", description: "Sharper finishing attacks during Echo Rend vulnerability windows.", effects: [{ kind: "execute", value: 0.08 }, { kind: "damage", value: 0.02 }] },
-    { suffix: "RELENTLESS", name: "Echo Pursuit", description: "Maintain pressure with faster Rends.", effects: [{ kind: "damage", value: 0.025 }, { kind: "cooldown", value: -0.1 }] }
+    { suffix: "EXECUTIONER", name: "Resonant Rend", description: "Sharper finishing attacks during Echo Rend vulnerability windows.", effects: [{ kind: "execute", value: 0.08 }, { kind: "damage", value: 0.02 }] }
   ],
   UNIT_010: [
-    { suffix: "EXECUTIONER", name: "High-Caliber Bolt", description: "Concentrate artillery power into one heavier Siege Bolt.", effects: [{ kind: "damage", value: 0.075 }] },
-    { suffix: "RELENTLESS", name: "Rapid Calibration", description: "Use quicker bolts with a lower peak damage increase.", effects: [{ kind: "damage", value: 0.025 }, { kind: "cooldown", value: -0.1 }] }
+    { suffix: "EXECUTIONER", name: "High-Caliber Bolt", description: "Concentrate artillery power into one heavier Siege Bolt.", effects: [{ kind: "damage", value: 0.075 }] }
   ],
   UNIT_011: [
-    { suffix: "DEEP_RESTORATION", name: "Precise Command", description: "Improve Memory Command damage instead of unused restoration.", effects: [{ kind: "damage", value: 0.075 }] },
-    { suffix: "RAPID_AID", name: "Swift Orders", description: "Use quicker tactical commands for repeated openings.", effects: [{ kind: "damage", value: 0.02 }, { kind: "cooldown", value: -0.13 }] }
+    { suffix: "DEEP_RESTORATION", name: "Precise Command", description: "Improve Memory Command damage instead of unused restoration.", effects: [{ kind: "damage", value: 0.075 }] }
   ],
   UNIT_012: [
-    { suffix: "DEEP_RESTORATION", name: "Clear Reflection", description: "Strengthen the damage boost from Oathglass Reflection.", effects: [{ kind: "damage", value: 0.11 }] },
-    { suffix: "RAPID_AID", name: "Shifting Reflection", description: "Recover Reflection sooner to support frequent attack windows.", effects: [{ kind: "cooldown", value: -0.14 }] }
+    { suffix: "DEEP_RESTORATION", name: "Clear Reflection", description: "Strengthen the damage boost from Oathglass Reflection.", effects: [{ kind: "damage", value: 0.11 }] }
   ],
   UNIT_013: [
-    { suffix: "VENOM_AMBUSH", name: "Venom Ambush", description: "Lean into poisoned prey with stronger finishing pressure.", effects: [{ kind: "damage", value: 0.04 }, { kind: "execute", value: 0.08 }] },
-    { suffix: "SANDSTEP", name: "Sandstep", description: "Trade burst for faster repositioning and active cycles.", effects: [{ kind: "haste", value: 0.08 }, { kind: "cooldown", value: -0.06 }] }
+    { suffix: "VENOM_AMBUSH", name: "Venom Ambush", description: "Lean into poisoned prey with stronger finishing pressure.", effects: [{ kind: "damage", value: 0.04 }, { kind: "execute", value: 0.08 }] }
   ],
   UNIT_014: [
-    { suffix: "DEEP_OASIS", name: "Deep Oasis", description: "Strengthen restoration for long encounters.", effects: [{ kind: "heal_strength", value: 0.16 }] },
-    { suffix: "MIRAGE_CURRENT", name: "Mirage Current", description: "Quicker support pulses with a small haste bonus.", effects: [{ kind: "haste", value: 0.06 }, { kind: "cooldown", value: -0.08 }] }
+    { suffix: "DEEP_OASIS", name: "Deep Oasis", description: "Strengthen restoration for long encounters.", effects: [{ kind: "heal_strength", value: 0.16 }] }
   ],
   UNIT_015: [
-    { suffix: "SOLAR_SHELL", name: "Solar Shell", description: "Build a stronger protective shell before retaliation.", effects: [{ kind: "shield_strength", value: 0.18 }] },
-    { suffix: "SUN_MIRROR", name: "Sun Mirror", description: "Slightly thinner shields reflect more absorbed damage.", effects: [{ kind: "shield_strength", value: -0.03 }, { kind: "reflect", value: 0.15 }] }
+    { suffix: "SOLAR_SHELL", name: "Solar Shell", description: "Build a stronger protective shell before retaliation.", effects: [{ kind: "shield_strength", value: 0.18 }] }
   ],
   UNIT_016: [
-    { suffix: "TYRANT_BULWARK", name: "Tyrant Bulwark", description: "Favor raw staying power and stronger barriers.", effects: [{ kind: "defense", value: 0.08 }, { kind: "shield_strength", value: 0.1 }] },
-    { suffix: "BURNING_CROWN", name: "Burning Crown", description: "Convert some defensive budget into pressure.", effects: [{ kind: "damage", value: 0.05 }, { kind: "defense", value: 0.03 }] }
+    { suffix: "TYRANT_BULWARK", name: "Tyrant Bulwark", description: "Favor raw staying power and stronger barriers.", effects: [{ kind: "defense", value: 0.08 }, { kind: "shield_strength", value: 0.1 }] }
   ],
   UNIT_017: [
-    { suffix: "SHATTERFANG", name: "Shatterfang", description: "Punish weakened prey with heavier finishing bites.", effects: [{ kind: "execute", value: 0.12 }] },
-    { suffix: "WINTER_HUNT", name: "Winter Hunt", description: "Maintain a quicker hunting rhythm against durable targets.", effects: [{ kind: "haste", value: 0.1 }, { kind: "damage", value: 0.02 }] }
+    { suffix: "SHATTERFANG", name: "Shatterfang", description: "Punish weakened prey with heavier finishing bites.", effects: [{ kind: "execute", value: 0.12 }] }
   ],
   UNIT_018: [
-    { suffix: "GRAND_RESONANCE", name: "Grand Resonance", description: "Bigger bell pulses improve restorative output.", effects: [{ kind: "heal_strength", value: 0.12 }] },
-    { suffix: "QUICK_CHIME", name: "Quick Chime", description: "Ring more often at the cost of peak effect strength.", effects: [{ kind: "heal_strength", value: -0.03 }, { kind: "cooldown", value: -0.14 }] }
+    { suffix: "GRAND_RESONANCE", name: "Grand Resonance", description: "Bigger bell pulses improve restorative output.", effects: [{ kind: "heal_strength", value: 0.12 }] }
   ],
   UNIT_019: [
-    { suffix: "RESONANT_PLATING", name: "Resonant Plating", description: "Harden the Choir Golem for sustained punishment.", effects: [{ kind: "defense", value: 0.1 }, { kind: "shield_strength", value: 0.06 }] },
-    { suffix: "FRACTURE_HYMN", name: "Fracture Hymn", description: "Turn resonance into a more aggressive guard pattern.", effects: [{ kind: "damage", value: 0.05 }, { kind: "defense", value: 0.03 }] }
+    { suffix: "RESONANT_PLATING", name: "Resonant Plating", description: "Harden the Choir Golem for sustained punishment.", effects: [{ kind: "defense", value: 0.1 }, { kind: "shield_strength", value: 0.06 }] }
   ],
   UNIT_020: [
-    { suffix: "WYRMS_FURY", name: "Wyrm's Fury", description: "Commit to higher sustained damage.", effects: [{ kind: "damage", value: 0.07 }] },
-    { suffix: "TELEGRAPH_HUNTER", name: "Telegraph Hunter", description: "Gain a larger payoff against enemies near defeat.", effects: [{ kind: "execute", value: 0.11 }, { kind: "cooldown", value: -0.04 }] }
+    { suffix: "WYRMS_FURY", name: "Wyrm's Fury", description: "Commit to higher sustained damage.", effects: [{ kind: "damage", value: 0.07 }] }
   ],
   UNIT_021: [
-    { suffix: "OBSIDIAN_FANG", name: "Obsidian Fang", description: "Drive harder through armored targets.", effects: [{ kind: "damage", value: 0.055 }] },
-    { suffix: "MOLTEN_PURSUIT", name: "Molten Pursuit", description: "Sacrifice some peak damage for speed and uptime.", effects: [{ kind: "haste", value: 0.09 }, { kind: "cooldown", value: -0.05 }] }
+    { suffix: "OBSIDIAN_FANG", name: "Obsidian Fang", description: "Drive harder through armored targets.", effects: [{ kind: "damage", value: 0.055 }] }
   ],
   UNIT_022: [
-    { suffix: "FORGE_BARRIER", name: "Forge Barrier", description: "Reinforce every generated barrier.", effects: [{ kind: "shield_strength", value: 0.16 }, { kind: "defense", value: 0.04 }] },
-    { suffix: "OVERHEAT_GUARD", name: "Overheat Guard", description: "Return a portion of absorbed pressure to attackers.", effects: [{ kind: "shield_strength", value: -0.02 }, { kind: "reflect", value: 0.12 }] }
+    { suffix: "FORGE_BARRIER", name: "Forge Barrier", description: "Reinforce every generated barrier.", effects: [{ kind: "shield_strength", value: 0.16 }, { kind: "defense", value: 0.04 }] }
   ],
   UNIT_023: [
-    { suffix: "CHAIN_SURGE", name: "Chain Surge", description: "Increase Primal Spark damage output.", effects: [{ kind: "damage", value: 0.06 }] },
-    { suffix: "QUICK_SPARK", name: "Quick Spark", description: "Favor rapid casts and attack tempo.", effects: [{ kind: "haste", value: 0.12 }, { kind: "cooldown", value: -0.06 }] }
+    { suffix: "CHAIN_SURGE", name: "Chain Surge", description: "Increase Primal Spark damage output.", effects: [{ kind: "damage", value: 0.06 }] }
   ],
   UNIT_024: [
-    { suffix: "REGENTS_WARD", name: "Regent's Ward", description: "Lean into defensive utility for difficult fights.", effects: [{ kind: "defense", value: 0.08 }, { kind: "heal_strength", value: 0.08 }] },
-    { suffix: "SHADE_COMMAND", name: "Shade Command", description: "Cycle tactical support effects more quickly.", effects: [{ kind: "haste", value: 0.08 }, { kind: "cooldown", value: -0.08 }] }
+    { suffix: "REGENTS_WARD", name: "Regent's Ward", description: "Lean into defensive utility for difficult fights.", effects: [{ kind: "defense", value: 0.08 }, { kind: "heal_strength", value: 0.08 }] }
   ],
   GUILD_UNIT_001: [
-    { suffix: "AEGIS_BULWARK", name: "Aegis Bulwark", description: "Deepen the Sentinel\u2019s sheltering ward.", effects: [{ kind: "shield_strength", value: 0.08 }, { kind: "defense", value: 0.06 }] },
-    { suffix: "WATCHFUL_REPRISAL", name: "Watchful Reprisal", description: "Turn steady defense into a measured counter.", effects: [{ kind: "reflect", value: 0.07 }, { kind: "shield_strength", value: 0.06 }] }
+    { suffix: "AEGIS_BULWARK", name: "Aegis Bulwark", description: "Deepen the Sentinel\u2019s sheltering ward.", effects: [{ kind: "shield_strength", value: 0.08 }, { kind: "defense", value: 0.06 }] }
   ],
   GUILD_UNIT_002: [
-    { suffix: "OATHSTRIKE", name: "Oathstrike", description: "Sharpen the Seeker\u2019s decisive finishing blow.", effects: [{ kind: "damage", value: 0.05 }, { kind: "execute", value: 0.07 }] },
-    { suffix: "TRAILFINDER", name: "Trailfinder", description: "Keep the Seeker moving from mark to mark.", effects: [{ kind: "haste", value: 0.1 }, { kind: "cooldown", value: -0.06 }] }
+    { suffix: "OATHSTRIKE", name: "Oathstrike", description: "Sharpen the Seeker\u2019s decisive finishing blow.", effects: [{ kind: "damage", value: 0.05 }, { kind: "execute", value: 0.07 }] }
   ],
   GUILD_UNIT_003: [
-    { suffix: "DAWNCALL", name: "Dawncall", description: "Carry a brighter restorative refrain through the party.", effects: [{ kind: "heal_strength", value: 0.08 }, { kind: "haste", value: 0.06 }] },
-    { suffix: "SKYLARK_CADENCE", name: "Skylark Cadence", description: "Raise the tempo of the Herald\u2019s support cycle.", effects: [{ kind: "haste", value: 0.09 }, { kind: "cooldown", value: -0.07 }] }
+    { suffix: "DAWNCALL", name: "Dawncall", description: "Carry a brighter restorative refrain through the party.", effects: [{ kind: "heal_strength", value: 0.08 }, { kind: "haste", value: 0.06 }] }
   ],
   EVT_UNIT_001: [
-    { suffix: "FIRST_LIGHT", name: "First Light", description: "Strengthen the Keeper\u2019s opening protection.", effects: [{ kind: "shield_strength", value: 0.12 }, { kind: "haste", value: 0.04 }] },
-    { suffix: "NEW_DAWN", name: "New Dawn", description: "Trade peak protection for faster support cycles.", effects: [{ kind: "cooldown", value: -0.12 }] }
+    { suffix: "FIRST_LIGHT", name: "First Light", description: "Strengthen the Keeper\u2019s opening protection.", effects: [{ kind: "shield_strength", value: 0.12 }, { kind: "haste", value: 0.04 }] }
   ],
   EVT_UNIT_002: [
-    { suffix: "SHARED_VOW", name: "Shared Vow", description: "Strengthen restorative effects on vulnerable allies.", effects: [{ kind: "heal_strength", value: 0.14 }] },
-    { suffix: "GUARDED_BOND", name: "Guarded Bond", description: "Favor protection over healing throughput.", effects: [{ kind: "defense", value: 0.08 }, { kind: "cooldown", value: -0.05 }] }
+    { suffix: "SHARED_VOW", name: "Shared Vow", description: "Strengthen restorative effects on vulnerable allies.", effects: [{ kind: "heal_strength", value: 0.14 }] }
   ],
   EVT_UNIT_003: [
-    { suffix: "ROOT_BASTION", name: "Root Bastion", description: "Grow thicker shields as the fight continues.", effects: [{ kind: "shield_strength", value: 0.15 }, { kind: "defense", value: 0.05 }] },
-    { suffix: "LIVING_BARK", name: "Living Bark", description: "Favor sustained defense and faster recovery cycles.", effects: [{ kind: "defense", value: 0.09 }, { kind: "cooldown", value: -0.05 }] }
+    { suffix: "ROOT_BASTION", name: "Root Bastion", description: "Grow thicker shields as the fight continues.", effects: [{ kind: "shield_strength", value: 0.15 }, { kind: "defense", value: 0.05 }] }
   ],
   EVT_UNIT_004: [
-    { suffix: "SOLAR_MOMENTUM", name: "Solar Momentum", description: "Build stronger sustained pressure.", effects: [{ kind: "damage", value: 0.07 }] },
-    { suffix: "FINAL_RADIANCE", name: "Final Radiance", description: "Save the brightest strike for wounded enemies.", effects: [{ kind: "execute", value: 0.13 }] }
+    { suffix: "SOLAR_MOMENTUM", name: "Solar Momentum", description: "Build stronger sustained pressure.", effects: [{ kind: "damage", value: 0.07 }] }
   ],
   EVT_UNIT_005: [
-    { suffix: "STARFALL", name: "Starfall", description: "Increase the damage budget of Star Mark bursts.", effects: [{ kind: "damage", value: 0.055 }] },
-    { suffix: "ASTRAL_TEMPO", name: "Astral Tempo", description: "Cycle Star Marks faster with increased tempo.", effects: [{ kind: "haste", value: 0.1 }, { kind: "cooldown", value: -0.06 }] }
+    { suffix: "STARFALL", name: "Starfall", description: "Increase the damage budget of Star Mark bursts.", effects: [{ kind: "damage", value: 0.055 }] }
   ],
   EVT_UNIT_006: [
-    { suffix: "STORED_HARVEST", name: "Stored Harvest", description: "Convert more incoming pressure into future barriers.", effects: [{ kind: "shield_strength", value: 0.15 }] },
-    { suffix: "AUTUMN_REPRISAL", name: "Autumn Reprisal", description: "Return a portion of absorbed damage to attackers.", effects: [{ kind: "reflect", value: 0.12 }, { kind: "defense", value: 0.03 }] }
+    { suffix: "STORED_HARVEST", name: "Stored Harvest", description: "Convert more incoming pressure into future barriers.", effects: [{ kind: "shield_strength", value: 0.15 }] }
   ],
   EVT_UNIT_007: [
-    { suffix: "VEIL_REND", name: "Veil Rend", description: "Hit weakened, debuffed targets much harder.", effects: [{ kind: "execute", value: 0.12 }, { kind: "damage", value: 0.02 }] },
-    { suffix: "SHADOW_CHASE", name: "Shadow Chase", description: "Stay on debuffed targets with faster attacks and actives.", effects: [{ kind: "haste", value: 0.08 }, { kind: "cooldown", value: -0.07 }] }
+    { suffix: "VEIL_REND", name: "Veil Rend", description: "Hit weakened, debuffed targets much harder.", effects: [{ kind: "execute", value: 0.12 }, { kind: "damage", value: 0.02 }] }
   ],
   EVT_UNIT_008: [
-    { suffix: "GRAVEBELL_WARD", name: "Gravebell Ward", description: "Reinforce the Knightling\u2019s ward for prolonged frontline pressure.", effects: [{ kind: "shield_strength", value: 0.15 }, { kind: "defense", value: 0.05 }] },
-    { suffix: "TOLL_OF_STONE", name: "Toll of Stone", description: "Trade a little ward strength for faster defensive cycling.", effects: [{ kind: "defense", value: 0.08 }, { kind: "cooldown", value: -0.06 }] }
+    { suffix: "GRAVEBELL_WARD", name: "Gravebell Ward", description: "Reinforce the Knightling\u2019s ward for prolonged frontline pressure.", effects: [{ kind: "shield_strength", value: 0.15 }, { kind: "defense", value: 0.05 }] }
   ],
   EVT_UNIT_011: [
-    { suffix: "WARDLIGHT", name: "Wardlight", description: "Strengthen Lanternwing\u2019s restorative support pulse.", effects: [{ kind: "heal_strength", value: 0.1 }, { kind: "haste", value: 0.04 }] },
-    { suffix: "LAST_LANTERN", name: "Last Lantern", description: "Cycle support more quickly while retaining a smaller recovery boost.", effects: [{ kind: "heal_strength", value: 0.05 }, { kind: "cooldown", value: -0.1 }] }
+    { suffix: "WARDLIGHT", name: "Wardlight", description: "Strengthen Lanternwing\u2019s restorative support pulse.", effects: [{ kind: "heal_strength", value: 0.1 }, { kind: "haste", value: 0.04 }] }
   ],
   EVT_UNIT_009: [
-    { suffix: "GRAND_BELL", name: "Grand Bell", description: "Strengthen Frostbell Cycle healing while keeping its brief protection.", effects: [{ kind: "heal_strength", value: 0.12 }] },
-    { suffix: "QUICK_BELL", name: "Quick Bell", description: "Rotate healing bells more frequently.", effects: [{ kind: "cooldown", value: -0.14 }, { kind: "haste", value: 0.04 }] }
+    { suffix: "GRAND_BELL", name: "Grand Bell", description: "Strengthen Frostbell Cycle healing while keeping its brief protection.", effects: [{ kind: "heal_strength", value: 0.12 }] }
   ],
   EVT_UNIT_012: [
-    { suffix: "RIMESHARD_FOCUS", name: "Rimeshard Focus", description: "Sharper marked-target strikes.", effects: [{ kind: "damage", value: 0.06 }] },
-    { suffix: "AURORA_PURSUIT", name: "Aurora Pursuit", description: "Quicker marks with less peak damage.", effects: [{ kind: "cooldown", value: -0.1 }, { kind: "haste", value: 0.06 }] }
+    { suffix: "RIMESHARD_FOCUS", name: "Rimeshard Focus", description: "Sharper marked-target strikes.", effects: [{ kind: "damage", value: 0.06 }] }
   ],
   EVT_UNIT_013: [
-    { suffix: "HEARTH_WARD", name: "Hearth Ward", description: "Thicken the reflecting ward.", effects: [{ kind: "shield_strength", value: 0.14 }] },
-    { suffix: "WINTER_MIRROR", name: "Winter Mirror", description: "Give up some shield power for more reflection.", effects: [{ kind: "shield_strength", value: -0.04 }, { kind: "reflect", value: 0.1 }] }
+    { suffix: "HEARTH_WARD", name: "Hearth Ward", description: "Thicken the reflecting ward.", effects: [{ kind: "shield_strength", value: 0.14 }] }
   ],
   EVT_UNIT_010: [
-    { suffix: "CARAVAN_WARD", name: "Caravan Ward", description: "Favor protection for long expeditions and boss fights.", effects: [{ kind: "defense", value: 0.08 }, { kind: "heal_strength", value: 0.06 }] },
-    { suffix: "ADAPTABLE_ROUTE", name: "Adaptable Route", description: "Favor flexible tempo and shorter support cooldowns.", effects: [{ kind: "haste", value: 0.08 }, { kind: "cooldown", value: -0.06 }] }
+    { suffix: "CARAVAN_WARD", name: "Caravan Ward", description: "Favor protection for long expeditions and boss fights.", effects: [{ kind: "defense", value: 0.08 }, { kind: "heal_strength", value: 0.06 }] }
   ]
 };
-var techniquePair = (def) => {
-  const group = `${def.id}:technique`, unlock = COMPANION_TECHNIQUE_UNLOCK, custom = CUSTOM_TECHNIQUE_SEEDS[def.id];
-  if (custom?.length === 2) {
-    const suffixes = def.role === "tank" ? ["FORTIFIED", "REFLECTIVE"] : def.role === "damage" ? ["EXECUTIONER", "RELENTLESS"] : ["DEEP_RESTORATION", "RAPID_AID"];
-    return custom.map((seed, index) => ({ id: `${def.id}_${suffixes[index]}`, companionId: def.id, name: seed.name, description: seed.description, mutuallyExclusiveGroup: group, unlock, effects: [...seed.effects] }));
-  }
-  if (def.role === "tank") return [
-    { id: `${def.id}_FORTIFIED`, companionId: def.id, name: "Fortified Shell", description: "Shield strength +15%.", mutuallyExclusiveGroup: group, unlock, effects: [{ kind: "shield_strength", value: 0.15 }] },
-    { id: `${def.id}_REFLECTIVE`, companionId: def.id, name: "Reflective Shell", description: "Shield strength -5%, but reflects part of absorbed damage.", mutuallyExclusiveGroup: group, unlock, effects: [{ kind: "shield_strength", value: -0.05 }, { kind: "reflect", value: 0.12 }] }
-  ];
-  if (def.role === "damage") return [
-    { id: `${def.id}_EXECUTIONER`, companionId: def.id, name: "Executioner", description: "Higher damage against enemies below 30% HP.", mutuallyExclusiveGroup: group, unlock, effects: [{ kind: "execute", value: 0.1 }] },
-    { id: `${def.id}_RELENTLESS`, companionId: def.id, name: "Relentless", description: "Smaller damage bonus with a shorter active cooldown.", mutuallyExclusiveGroup: group, unlock, effects: [{ kind: "damage", value: 0.03 }, { kind: "cooldown", value: -0.08 }] }
-  ];
-  return [
-    { id: `${def.id}_DEEP_RESTORATION`, companionId: def.id, name: "Deep Restoration", description: "Stronger healing and restoration.", mutuallyExclusiveGroup: group, unlock, effects: [{ kind: "heal_strength", value: 0.13 }] },
-    { id: `${def.id}_RAPID_AID`, companionId: def.id, name: "Rapid Aid", description: "Slightly weaker effect with a shorter active cooldown.", mutuallyExclusiveGroup: group, unlock, effects: [{ kind: "heal_strength", value: -0.04 }, { kind: "cooldown", value: -0.12 }] }
-  ];
+var signatureTechnique = (def) => {
+  const group = `${def.id}:technique`, unlock = COMPANION_TECHNIQUE_UNLOCK, seed = CUSTOM_TECHNIQUE_SEEDS[def.id]?.[0];
+  const suffix = def.role === "tank" ? "FORTIFIED" : def.role === "damage" ? "EXECUTIONER" : "DEEP_RESTORATION";
+  if (seed) return { id: `${def.id}_${suffix}`, companionId: def.id, name: seed.name, description: seed.description, mutuallyExclusiveGroup: group, unlock, effects: [...seed.effects] };
+  if (def.role === "tank") return { id: `${def.id}_FORTIFIED`, companionId: def.id, name: "Fortified Shell", description: "Shield strength +15%.", mutuallyExclusiveGroup: group, unlock, effects: [{ kind: "shield_strength", value: 0.15 }] };
+  if (def.role === "damage") return { id: `${def.id}_EXECUTIONER`, companionId: def.id, name: "Executioner", description: "Higher damage against enemies below 30% HP.", mutuallyExclusiveGroup: group, unlock, effects: [{ kind: "execute", value: 0.1 }] };
+  return { id: `${def.id}_DEEP_RESTORATION`, companionId: def.id, name: "Deep Restoration", description: "Stronger healing and restoration.", mutuallyExclusiveGroup: group, unlock, effects: [{ kind: "heal_strength", value: 0.13 }] };
 };
-var COMPANION_TECHNIQUES = COMPANION_SERVER_DEFINITIONS.flatMap(techniquePair);
-var companionTechnique = (id2) => COMPANION_TECHNIQUES.find((x) => x.id === id2);
+var COMPANION_TECHNIQUES = COMPANION_SERVER_DEFINITIONS.map(signatureTechnique);
+var companionSignatureTechnique = (companionId) => COMPANION_TECHNIQUES.find((x) => x.companionId === companionId);
+var activeCompanionTechnique = (progress) => {
+  const t = companionSignatureTechnique(progress.companionId);
+  if (!t) return void 0;
+  const asc = progress.ascensionTier >= t.unlock.ascensionTier, bond = progress.bondLevel >= t.unlock.bondLevel;
+  return (t.unlock.mode === "all" ? asc && bond : asc || bond) ? t : void 0;
+};
 var COMPANION_RARITY_TARGET = { standard: 1, rare: 1.09, elite: 1.12, prestige: 1.155 };
 var COMPANION_RARITY_MAX_LEVEL = { standard: 20, rare: 25, elite: 30, prestige: 35 };
 var COMPANION_MISSIONS = [
@@ -50463,8 +50419,7 @@ function identityModifiers(def, progress) {
   return { basicDamageMultiplier: mul("basicDamageMultiplier") * damageResonance, defenseMultiplier: mul("defenseMultiplier") * tankResonance, activeDamageMultiplier: mul("activeDamageMultiplier") * damageResonance, activeHealMultiplier: mul("activeHealMultiplier") * supportResonance, activeShieldMultiplier: mul("activeShieldMultiplier") * tankResonance, activeCooldownMultiplier: mul("activeCooldownMultiplier"), mitigationMultiplier: mul("mitigationMultiplier") * tankResonance, utilityMultiplier: mul("utilityMultiplier") * supportResonance, hasteBonus: add2("hasteBonus"), activeReflectPct: add2("activeReflectPct"), activeExecuteBonus: add2("activeExecuteBonus") };
 }
 function techniqueEffects(progress) {
-  const t = progress.selectedTechniqueId ? companionTechnique(progress.selectedTechniqueId) : void 0;
-  return t?.companionId === progress.companionId ? t.effects : [];
+  return activeCompanionTechnique(progress)?.effects ?? [];
 }
 function effectValue(progress, kind) {
   return techniqueEffects(progress).filter((x) => x.kind === kind).reduce((sum, x) => sum + x.value, 0);
@@ -50542,6 +50497,11 @@ function buildOwnedCompanionCombatant(progress, context) {
   if (!def) throw new Error("unknown_companion");
   return buildCompanionCombatant(def, progress, context);
 }
+
+// src/server/exploration/scouting-camp-capacity.ts
+var SCOUTING_CAMP_FACILITY_MAX = 3;
+var SCOUTING_CAMP_MILESTONE_LEVELS = [25, 50];
+var SCOUTING_CAMP_CAPACITY_MAX = SCOUTING_CAMP_FACILITY_MAX + SCOUTING_CAMP_MILESTONE_LEVELS.length;
 
 // src/server/companions/assignments.ts
 var COMPANION_EXPEDITION_ROTATION_MS = 8 * 36e5;
@@ -55891,7 +55851,7 @@ function applyCharacterCompanionAssist(owner, progress) {
   if (safe.level !== progress.level || safe.ascensionTier !== progress.ascensionTier || safe.bondLevel !== progress.bondLevel) throw new Error("invalid_companion_snapshot");
   const def = companionServerDefinition(progress.companionId);
   const unit = buildOwnedCompanionCombatant(progress, { mode: "character_assist", ownerId: owner.id }), active3 = unit.abilities[0];
-  const technique = progress.selectedTechniqueId ? companionTechnique(progress.selectedTechniqueId) : void 0;
+  const technique = activeCompanionTechnique(progress);
   const value = (kind2) => technique?.companionId === def.id ? technique.effects.filter((e) => e.kind === kind2).reduce((sum, e) => sum + e.value, 0) : 0;
   const identity = def.identity ?? {}, bond = progress.bondTraitUnlocked ? identity.bond ?? {} : {};
   const multiplier = (key) => (identity[key] ?? 1) * (bond[key] ?? 1);

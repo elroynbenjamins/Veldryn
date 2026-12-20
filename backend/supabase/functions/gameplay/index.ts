@@ -62569,7 +62569,7 @@ function simulateStoryBossBattle(boss2, player, seed, mode = "story") {
   let phase = 1, phaseWardUntilMs = 0, rngIndex = 0, bossAttackCount = 0;
   const phase2GateHp = Math.ceil(bossMaxHp * boss2.phase2At), phase3GateHp = Math.ceil(bossMaxHp * boss2.phase3At);
   const classId = Object.prototype.hasOwnProperty.call(HUNT_CLASS_TECHNIQUES, player.classId) ? player.classId : void 0;
-  const compactSkills = player.compactSkills ? assertCompactRuntimeSupportV2(player.compactSkills, "story") : void 0;
+  const compactSkills = player.compactSkills ? projectCompactRuntimeSupportV2(player.compactSkills, "story").profile : void 0;
   const compactReadyAt = /* @__PURE__ */ new Map();
   const compactSupportReady = {};
   const timedSupport = { shields: [], hots: [] };

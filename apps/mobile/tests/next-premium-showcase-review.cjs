@@ -41,12 +41,22 @@ function nodes(node){
  return [node,...nodes(node.props?.children)];
 }
 const count=(tree,type)=>nodes(tree).filter(x=>x.type===type).length;
+// 26 frame and artwork FX nodes, plus the shared showcase choreography for the card position,
+// the portrait's rim light and (with an ordinary pet) its bob and shadow.
+const accents=load(path.join(src,'core/luxe-showcase-accents.ts')),cardLayout=load(path.join(src,'core/luxe-showcase-identity-layout.ts'));
+const animated=(set,{portrait=false,pet=false}={})=>{
+ const theme=set.motion==='petal-waltz'?'sakura':'stormforged',side=cardLayout.luxeShowcaseSide(set.petSide,pet);
+ pet=pet&&side!=='center';
+ // 26 set-art nodes + the breathing backdrop + every non-outline accent (pet light only beside a pet, portrait orbit only with a portrait).
+ const tracks=accents.luxeShowcaseAccentTracks(theme,cardLayout.luxeShowcaseCard(side).plate,side==='center'?undefined:cardLayout.luxeShowcasePetBox(side));
+ return 27+tracks.filter(t=>t.texture!=='outline'&&(portrait||!t.key.startsWith('portrait-'))).length+(portrait?1:0)+(pet?2:0);
+};
 const bySource=(tree,fragment)=>nodes(tree).filter(x=>typeof x.props?.source==='string'&&x.props.source.includes(fragment));
 for(const [i,set] of sets.entries()){
  const badge=i===0?'blossom_crest_64':'wolf_crest_64';
  const p={setId:set.id,width:340,fontScale:1,clock,running:true,fullSet:true,badgeId:set.badge,combatPower:24850,identity:'Identity',guild:'Guild',fallback:'Fallback'};
  const live=render(p);
- assert.equal(count(live,'Animated.Image'),26);
+ assert.equal(count(live,'Animated.Image'),animated(set));
  assert.equal(bySource(live,badge).length,1);
  assert.equal(bySource(live,badge)[0].type,'Image');
  assert.equal(bySource(live,badge)[0].props.accessibilityLabel,set.badgeName);
@@ -58,14 +68,18 @@ for(const [i,set] of sets.entries()){
  const realIdentity=render({...p,portrait:{type:'Portrait',props:{}},badges:{type:'BadgeShelf',props:{}}});
  assert.equal(count(realIdentity,'Portrait'),1);assert.equal(count(realIdentity,'BadgeShelf'),1);
  assert.equal(bySource(realIdentity,badge).length,0);
- assert.equal(count(realIdentity,'Animated.Image'),26);
+ assert.equal(count(realIdentity,'Animated.Image'),animated(set,{portrait:true}));
  const alternate=render({...p,alternatePetArt:'other.webp'});
- assert.equal(count(alternate,'Animated.Image'),26);assert.equal(count(alternate,'Pressable'),0);
- assert.equal(bySource(alternate,'other.webp').length,1);
- assert.equal(bySource(alternate,'other.webp')[0].type,'Image');
+ assert.equal(count(alternate,'Animated.Image'),animated(set,{pet:true}));assert.equal(count(alternate,'Pressable'),0);
+ // The showcase presents the profile alone; an ordinary pet is drawn only if the layout switch is on.
+ const showsPet=cardLayout.LUXE_SHOWCASE_SHOWS_PET;
+ assert.equal(bySource(alternate,'other.webp').length,showsPet?1:0);
+ if(showsPet)assert.equal(bySource(alternate,'other.webp')[0].type,'Animated.Image','a live ordinary pet only breathes');
+ const stillPet=render({...p,running:false,alternatePetArt:'other.webp'});
+ assert.equal(count(stillPet,'Animated.Image'),0);if(showsPet)assert.equal(bySource(stillPet,'other.webp')[0].type,'Image');else assert.equal(bySource(stillPet,'other.webp').length,0);
  assert.equal(bySource(live,'other.webp').length,0);
  assert.equal(bySource(render({...p,badgeId:'other'}),badge).length,0);
- for(const width of [320,480])assert.equal(count(render({...p,width}),'Animated.Image'),26);
+ for(const width of [320,480])assert.equal(count(render({...p,width}),'Animated.Image'),animated(set));
  for(const invalid of [{width:319},{width:481},{fontScale:1.06},{setId:'unknown'}]){
   const tree=render({...p,...invalid});assert.equal(tree.type,'Fragment');assert.equal(tree.props.children,'Fallback');
  }
@@ -79,7 +93,7 @@ const adapter=fs.readFileSync(path.join(src,'components/profile/VerifiedCandidat
 assert(adapter.includes('useCosmeticMotionPolicy(active&&supported,reduceMotion)')&&adapter.includes('useLoopProgress(NEXT_PREMIUM_STAGE.loopMs,running)')&&adapter.includes('alternatePetArt={alternatePetSource}')&&!adapter.includes('badgeId={fullSet?set.badge:undefined}')&&adapter.includes('portrait={portrait}')&&adapter.includes('badges={badges}'));
 const source=fs.readFileSync(component,'utf8');
 assert(!/Animated\.loop\(|setInterval\(|setTimeout\(|\.start\(/.test(source));
-console.log('Both isolated showcase trees, 26 FX nodes, no Deluxe pet atlas, static badge, fallback and import isolation passed in mocked host.');
+console.log('Both isolated showcase trees, 26 FX nodes plus shared card choreography, no Deluxe pet atlas, static badge, fallback and import isolation passed in mocked host.');
 
 const standard=load(path.join(src,'core/next-premium-standard-border.ts'));
 const safe=load(path.join(src,'core/profile-frame-layout.ts')).PROFILE_SCENE_SAFE_LAYOUT;
@@ -104,7 +118,7 @@ for(const set of sets){
  const props={collectionId:set.id,active:true,fullSet:true,combatPower:24850,portrait:'Portrait',identity:'Identity',badges:'Badge shelf',guild:'Guild',fallback:'Fallback'};
  mockWidth=340;mockFontScale=1;
  const tree=VerifiedCandidateShowcase(props);
- assert.equal(count(tree,'Animated.Image'),26);
+ assert.equal(count(tree,'Animated.Image'),animated(set,{portrait:true}));
  assert.equal(bySource(tree,'_crest_64').length,0,'avoid duplicate static badge when a shelf is supplied');
  assert(JSON.stringify(tree).includes('Portrait')&&JSON.stringify(tree).includes('Badge shelf'));
  assert.equal(count(VerifiedCandidateShowcase({...props,active:false}),'Animated.Image'),0);

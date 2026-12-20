@@ -1,7 +1,8 @@
 import {scoutingRepeatXp,scoutingCompanionXp} from '../../../../backend/src/server/exploration/scouting-xp-policy';
 /** Hidden mission catalogue adapter. No rewards are issued or persisted. */
 import {COMPANION_MISSIONS,COMPANION_EXPEDITION_BOND_RATE,COMPANION_EXPEDITION_PEN_DURATION_REDUCTION} from '../../../../backend/src/server/companions/content';
-import {validateCompanionMissionDefinitionTeam,rolloverCompanionAssignmentStatuses,companionExpeditionPenCapacity} from '../../../../backend/src/server/companions/assignments';
+import {validateCompanionMissionDefinitionTeam,rolloverCompanionAssignmentStatuses} from '../../../../backend/src/server/companions/assignments';
+import {scoutingCampCapacity} from '../../../../backend/src/server/exploration/scouting-camp-capacity';
 import {SCOUT_ROUTES,scoutingAvailability,scoutingTeamBonus,scoutingReservedCompanionIds,type ScoutAuthority,type ScoutState,type ScoutReceipt} from './exploration-scouting-review';
 import {companionExpeditionStaminaCost,rotatingExpeditionStaminaCost,COMPANION_STAMINA_HP_PER_POINT} from './companion-provisions';
 import {explorationScoutingSpeedMultiplier} from '../content/exploration';
@@ -40,7 +41,7 @@ export function scoutingMissionQuote(input:{state:ScoutState;authority:ScoutAuth
  const camps=(authority.campAssignments??[]).filter(a=>a.accountId===state.accountId&&a.status==='active');
  const xpEnabled=input.earnExplorationXp!==false;
  if(xpEnabled&&(active.length||camps.some(a=>a.explorationXp>0)))return fail('scout_slot_busy');
- if(legacy.filter(x=>x.status==='active').length+camps.filter(a=>a.endsAt>now).length>=companionExpeditionPenCapacity(pensLevel))return fail('pen_capacity');
+ if(legacy.filter(x=>x.status==='active').length+camps.filter(a=>a.endsAt>now).length>=scoutingCampCapacity(pensLevel,state.explorationLevel))return fail('pen_capacity');
  const reserved=scoutingReservedCompanionIds(state.accountId,authority,receipts);
  const team=validateCompanionMissionDefinitionTeam(m.base,{companionIds,owned:authority.owned,assignments:legacy,equippedCompanionIds:authority.equipped,lockedTrialCompanionIds:authority.trialLocked,unavailableCompanionIds:reserved,expeditionPensLevel:pensLevel});
  if(!team.ok)return fail(team.reason);

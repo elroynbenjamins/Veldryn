@@ -207,6 +207,17 @@ export async function guildRoster(guildId:string){
  if(result.error)throw result.error;
  return withGuildIdentities((result.data??[]) as GuildMember[]);
 }
+/**
+ * Roster of a guild the player has NOT joined, for the recruitment details page.
+ * guild_roster is readable by any authenticated account and returns names and
+ * roles only. Last-active stays on the member-authorized roster above.
+ */
+export async function guildPublicRoster(guildId:string){
+ const client=requireClient();
+ const {data,error}=await client.rpc('guild_roster',{p_guild_id:guildId});
+ if(error)throw error;
+ return withGuildIdentities((data??[]) as GuildMember[]).catch(()=>(data??[]) as GuildMember[]);
+}
 /** Header attention needs a count, not the applicant roster or account IDs. */
 export async function pendingGuildApplicationCount(guildId:string):Promise<number>{
  const {count,error}=await requireClient().from('guild_applications').select('id',{count:'exact',head:true}).eq('guild_id',guildId).eq('status','pending');

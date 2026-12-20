@@ -1,11 +1,9 @@
 /** Versioned authority for the actual constellation visible in the 2.0 app.
  * Keep raw authored effects separate from effective capped combat bonuses.
  * No conversion of older lattice IDs is permitted. */
-import {statTreeV2,statTreePointsV2,statTreeTotalsV2,statTreeSanitizeV2,statTreeCanRefundV2,statTreeNodeStateV2} from './stat-tree-constellation.generated';
+import {statTreeV2,statTreePointsV2,statTreeTotalsV2,statTreeSanitizeV2,statTreeCanRefundV2,statTreeNodeStateV2,STAT_TREE_CAPS_V2 as caps} from './stat-tree-constellation.generated';
 import {CLASS_ROLES_V2,type ClassIdV2} from './build-contract';
-import policy from './choice-progression-policy.json';
 export {CONSTELLATION_POLICY_VERSION_V2} from './stat-tree-constellation.generated';
-const caps:Readonly<Record<string,number>>=Object.freeze({...policy.caps});
 const fail=(reason:string):never=>{throw Error('combat_v2_choice_'+reason);};
 export function compileConstellationV2(classId:ClassIdV2,level:number,selected:readonly string[]){
  if(!Object.hasOwn(CLASS_ROLES_V2,classId)||!Number.isSafeInteger(level)||level<1||level>60||!Array.isArray(selected)||selected.length>statTreePointsV2(level))return fail('budget_or_class');

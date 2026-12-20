@@ -26,6 +26,16 @@ export type StatTreeKeystoneEffectV2=string;
 /** Grade a keystone's effect copy is issued at, of the five gem grades. The
  * midpoint, and the single balance dial for every effect-bearing keystone. */
 export const KEYSTONE_EFFECT_GRADE_V2=3 as const;
+/** The one Stat Tree cap table: every ceiling a tree stat can reach, for saving
+ * and for combat alike. The constellation authority caps a saved selection
+ * against it and the gameplay authority caps the same selection against it when
+ * a fight freezes its build, so the two cannot drift: there is nothing second
+ * to edit. A stat a node awards that is missing here cannot be saved at all.
+ *
+ * accuracyBps and evasionBps are what the tree authors (basis points of hit
+ * chance). accuracyFlat and evasionFlat are the same two ceilings in rating, at
+ * 14 rating per percentage point; no live node awards them. */
+export const STAT_TREE_CAPS_V2:Readonly<Record<string,number>>=Object.freeze({"physicalDamageBps":1800,"critChanceBps":1200,"accuracyFlat":101,"accuracyBps":720,"evasionFlat":252,"evasionBps":1800,"hasteBps":1200,"defenseBps":1920,"maxHpBps":2160,"healingPowerBps":2160,"shieldStrengthBps":1800,"wardBps":720,"fireDamageBps":1800,"fireResistanceBps":1440,"iceDamageBps":1800,"iceResistanceBps":1440,"shadowDamageBps":1800,"shadowResistanceBps":1440,"arcaneDamageBps":1800,"arcaneResistanceBps":1440,"natureDamageBps":1800,"natureResistanceBps":1440,"attackFlat":120,"defenseFlat":240,"maxHpFlat":600,"healingPowerFlat":120,"damageReductionBps":960,"retaliationBps":1440,"critDamageBps":3600,"penetrationBps":2400});
 export type StatTreeNodeV2={
  id:string;path:number;kind:StatTreeKindV2;
  /** Main stat and amount; the full list, trade-offs included, is in effects. */

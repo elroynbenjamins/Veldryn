@@ -1,4 +1,4 @@
-import {COMPANION_RARITY_MAX_LEVEL,COMPANION_RARITY_TARGET,COMPANION_SYNERGY_COMBAT_CAP,companionServerDefinition} from './content';
+import {COMPANION_RARITY_MAX_LEVEL,COMPANION_RARITY_TARGET,COMPANION_SYNERGY_COMBAT_CAP,activeCompanionTechnique,companionServerDefinition} from './content';
 import {companionBalancedBaseStats,companionVerifiedHousingStatMultiplier} from './combat-adapter';
 import type {CompanionSynergy,CompanionTeamMemberView,CompanionTrialRestriction,OwnedCompanionSnapshot} from './domain';
 
@@ -13,7 +13,7 @@ export function individualCompanionPower(progress:OwnedCompanionSnapshot){
  const rawStatIdentity=((base.hp/roleAnchor.hp)+(base.power/roleAnchor.power)+(base.defense/roleAnchor.defense))/3,statIdentity=Math.max(.995,Math.min(1.005,rawStatIdentity));
  const activeIdentity=def.active.effectKind==='damage'?1+Math.max(-.005,Math.min(.005,(def.active.baseCoeff-1)*.01)):1+Math.max(-.005,Math.min(.005,(22000-def.active.cooldownMs)/400000));
  const levelMultiplier=1+.30*fraction,rarityMultiplier=1+(COMPANION_RARITY_TARGET[def.rarity]-1)*fraction,ascensionMultiplier=1+progress.ascensionTier*.006,bondMultiplier=1+.025*Math.max(0,Math.min(9,progress.bondLevel-1))/9;
- const traitMultiplier=progress.bondTraitUnlocked?1.01:1,techniqueMultiplier=progress.selectedTechniqueId?1.015:1;
+ const traitMultiplier=progress.bondTraitUnlocked?1.01:1,techniqueMultiplier=activeCompanionTechnique(progress)?1.015:1;
  // Team Power is guidance, not combat simulation. It mirrors the already-balanced
  // progression budget and keeps role/ability identity to a narrow ±few-percent band.
  return Math.max(1,Math.round(950*levelMultiplier*rarityMultiplier*ascensionMultiplier*bondMultiplier*traitMultiplier*techniqueMultiplier*statIdentity*activeIdentity*Math.min(1.05,Math.max(1,Number.isFinite(progress.masteryStatMultiplier)?progress.masteryStatMultiplier!:1))*companionVerifiedHousingStatMultiplier(progress)));

@@ -5,7 +5,8 @@ import {PGlite} from '@electric-sql/pglite';
 import {handlePrivateChoiceRequestV2} from '../choice-allocation-api';
 import {transactionalChoiceStoreV2} from '../choice-allocation-sql-store';
 import {readChoiceAllocationV2,mutateChoiceAllocationV2,type ChoiceMutationRequestV2} from '../choice-allocation-service';
-import {CHOICE_POLICY_VERSION,classChoiceTreeV2} from '../choice-progression-engine-authority';
+import {CHOICE_POLICY_VERSION} from '../choice-progression-engine-authority';
+import {statTreeV2} from '../stat-tree-constellation.generated';
 import type {CombatV2SqlPool} from '../solo-reward-transactional-store';
 const A='00000000-0000-4000-8000-000000000001',B='00000000-0000-4000-8000-000000000002',C='00000000-0000-4000-8000-000000000003';
 async function main(){
@@ -28,7 +29,7 @@ async function main(){
    const r=await tx.query<{busy:boolean}>('select busy from public.online_game_states where account_id=$1::uuid',[scope.accountId]);
    if(r.rows.length!==1)throw Error('fixture_busy_missing');return r.rows[0].busy;
   }});
-  const store=make(),tree=classChoiceTreeV2('IRONWARDEN');
+  const store=make(),tree={roots:statTreeV2('IRONWARDEN').nodes.filter(n=>n.root).map(n=>n.id)};
   const req=(expectedRevision:number,requestId:string,operation:ChoiceMutationRequestV2['operation']):ChoiceMutationRequestV2=>({characterId:C,expectedRevision,requestId,operation,policyVersion:CHOICE_POLICY_VERSION});
   const initial=await readChoiceAllocationV2(store,A,C);
   assert.equal(initial.row.revision,0);assert.equal(initial.pointsAvailable,2);

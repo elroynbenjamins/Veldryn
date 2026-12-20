@@ -21,8 +21,8 @@ import {guildTagAvailabilityMessage,normalizeGuildTag,type GuildTagAvailability}
 import {GUILD_JOIN_LEVEL} from '../core/feature-unlocks';
 import {guildAccessError,guildJoinRequirementText,guildLevelsRemaining,requiredGuildJoinLevel} from '../core/guild-join-eligibility';
 import {
- createOnlineGuild,guildDetails,guildTagAvailability,highestGuildCharacterLevel,pendingGuildApplications,requestGuildMembership,respondGuildInvitation,
- searchOnlineGuilds,socialInvitations,type GuildInvitationView,type OnlineGuild,
+ createOnlineGuild,guildDetails,guildPublicRoster,guildTagAvailability,highestGuildCharacterLevel,pendingGuildApplications,requestGuildMembership,respondGuildInvitation,
+ searchOnlineGuilds,socialInvitations,type GuildInvitationView,type GuildMember,type OnlineGuild,
 } from '../online/social';
 
 type Page='welcome'|'find'|'details'|'create';
@@ -48,6 +48,7 @@ export function GuildDiscoveryFlow({onJoined}:{onJoined:()=>void}){
  const [loaded,setLoaded]=useState(false),[loading,setLoading]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const [reloadIndex,setReloadIndex]=useState(0);
  const [invites,setInvites]=useState<GuildInvitationView[]>([]);
+ const [roster,setRoster]=useState<GuildMember[]>([]),[rosterLoading,setRosterLoading]=useState(false),[rosterError,setRosterError]=useState(false);
  const [requested,setRequested]=useState<string[]>([]);
  const [pending,setPending]=useState<PendingApplication[]>([]);
  const [name,setName]=useState(''),[tag,setTag]=useState(''),[tagStatus,setTagStatus]=useState<GuildTagAvailability|null>(null);
@@ -97,6 +98,15 @@ export function GuildDiscoveryFlow({onJoined}:{onJoined:()=>void}){
  };
  const back=()=>navigate(page==='details'?'find':'welcome');
  const openDetails=(guild:OnlineGuild)=>{setSelected(guild);navigate('details')};
+ // Who is already in there matters more than the motto when picking a guild.
+ useEffect(()=>{
+  if(page!=='details'||!selected){setRoster([]);setRosterError(false);return}
+  let active=true;setRoster([]);setRosterError(false);setRosterLoading(true);
+  void guildPublicRoster(selected.id)
+   .then(rows=>{if(active){setRoster(rows);setRosterLoading(false)}})
+   .catch(()=>{if(active){setRosterError(true);setRosterLoading(false)}});
+  return()=>{active=false};
+ },[page,selected]);
  const apply=async(guild:OnlineGuild)=>{
   if(busy||levelLoading||levelLocked(guild.minimum_level)||requested.includes(guild.id)||guild.join_policy==='invite'||(typeof guild.member_count==='number'&&guild.member_count>=guild.member_cap))return;
   setBusy(true);setError('');
@@ -204,6 +214,15 @@ export function GuildDiscoveryFlow({onJoined}:{onJoined:()=>void}){
     <SectionHeadingV2 domain="social">{tr("About this Guild")}</SectionHeadingV2>
     <Text style={s.description}>{selected.motto||tr("This Guild has not written a motto yet.")}</Text>
     <View style={s.detailNote}><Text style={s.muted}>{guildPolicy(selected)==='FULL'?tr("This Guild is currently full. You can browse other recruiting Guilds."):selected.join_policy==='open'?tr("Open recruitment: eligible players can join immediately."):selected.join_policy==='apply'?tr("Applications: a Guild officer decides whether to accept you."):tr("This Guild currently accepts invitations only.")}</Text></View>
+    <SectionHeadingV2 domain="social">{tr("Members")}</SectionHeadingV2>
+    {rosterLoading?<View style={s.rosterLoading}><ActivityIndicator color={gameplayAccentV2(C,'social')}/></View>
+     :rosterError?<Text style={s.muted}>{tr("This Guild's member list is unavailable right now.")}</Text>
+     :roster.length?<View>{roster.map(member=><View key={member.account_id} style={s.rosterRow}>
+       <Text numberOfLines={1} style={s.rosterName}>{member.display_name}</Text>
+       <Text style={[s.rosterRole,member.role==='leader'&&{color:gameplayAccentV2(C,'social')},member.role==='officer'&&{color:C.info}]}>
+        {tr(member.role==='leader'?'Leader':member.role==='officer'?'Officer':'Member')}</Text>
+      </View>)}</View>
+     :<Text style={s.muted}>{tr("No members to show.")}</Text>}
    </Panel>
    {levelLocked(selected.minimum_level)?<Panel style={s.unlockPanel}><Text style={s.unlockTitle}>{tr('Level {level} required',{level:requiredGuildJoinLevel(selected.minimum_level)})}</Text><Text style={s.muted}>{message(guildJoinRequirementText(playerLevel,selected.minimum_level))}</Text></Panel>:null}
     {requested.includes(selected.id)?<Panel accentColor={gameplayAccentV2(C,'social')} accentSurface={C.panelRaised}><Text style={s.guildName}>{tr("Application sent")}</Text><Text style={s.muted}>{tr("Your request is waiting for Guild officer review. You can keep browsing other Guilds.")}</Text></Panel>:null}
@@ -257,6 +276,10 @@ function styles(C:ThemeColors){const social=gameplayAccentV2(C,'social'),quest=g
  label:{color:C.text,fontSize:12,lineHeight:18,fontWeight:'800',marginTop:8},input:{minHeight:48,paddingHorizontal:12,marginTop:6,color:C.text,backgroundColor:C.inputBg,borderWidth:1,borderColor:C.lineStrong,borderRadius:9},
  filters:{flexDirection:'row',flexWrap:'wrap',gap:7,marginTop:10},
  emptyTitle:{color:C.text,fontSize:16,fontWeight:'800',textAlign:'center'},statRow:{marginTop:10,marginBottom:12},description:{color:C.text,fontSize:14,lineHeight:20,marginTop:6},detailNote:{backgroundColor:C.panelRaised,borderLeftWidth:3,borderLeftColor:social,borderRadius:12,paddingVertical:10,paddingHorizontal:12,marginTop:10},
+ rosterLoading:{minHeight:48,alignItems:'center',justifyContent:'center'},
+ rosterRow:{minHeight:42,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:10,paddingVertical:8,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line},
+ rosterName:{flex:1,minWidth:0,color:C.text,fontSize:13,lineHeight:18,fontWeight:'700'},
+ rosterRole:{color:C.muted,fontSize:11,lineHeight:15,fontWeight:'800'},
  preview:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:C.panel2,borderRadius:12,padding:10},
  helper:{fontSize:11,lineHeight:16,color:C.muted,flexShrink:1},invalid:{color:C.bad,fontSize:12,lineHeight:18},available:{color:C.good},
  tagRow:{flexDirection:'row',alignItems:'center',gap:8},tagInput:{flex:1,minWidth:0,letterSpacing:3,fontWeight:'800'},check:{minWidth:112,marginTop:6},

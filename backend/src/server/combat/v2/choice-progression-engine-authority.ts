@@ -1,72 +1,49 @@
-/** Private 2.0 choice progression. Nothing here mounts a route or verifies real DB ownership. */
-import policy from './choice-progression-policy.json';
+/** Private 2.0 choice progression. Nothing here mounts a route or verifies real DB ownership.
+ *
+ * One tree: the Stat Tree a player saves is the constellation in
+ * stat-tree-constellation.generated.ts, and that is the only graph this
+ * authority compiles. The earlier 216-node lattice is retired; a source naming
+ * its policy version is refused rather than translated, because no conversion
+ * of lattice node ids is permitted. */
+import {CONSTELLATION_POLICY_VERSION_V2,compileConstellationV2,compileConstellationEffectFamiliesV2} from './stat-tree-constellation-authority';
+import {KEYSTONE_EFFECT_GRADE_V2} from './stat-tree-constellation.generated';
 import {SIMPLIFIED_STAT_TAG_V2,simplifiedSpeedProjectionQA} from './simplified-speed-policy';
 import {enemyV2SnapshotDigest} from './enemy-engine-authority';
 import type {CombatInput,CombatantDefinition,DamageType} from '../types';
 import {CLASS_ROLES_V2,type ClassIdV2} from './build-contract';
 import {CLASS_NAMES_V2} from './skill-catalog';
 import {COMBINED_ELEMENTAL_DAMAGE_CAP_BPS,COMBINED_ELEMENTAL_RESISTANCE_CAP_BPS,isCompiledElementalGearV2,type ElementalGearEvidenceV2,type Element} from './choice-elemental-equipment';
-export const CHOICE_POLICY_VERSION=policy.version;
+/** The one accepted Stat Tree policy. Kept under its original name so every
+ * caller that defaults to it now defaults to the live tree. */
+export const CHOICE_POLICY_VERSION=CONSTELLATION_POLICY_VERSION_V2;
 const channels=['physical','fire','ice','shadow','arcane','nature'] as const;
 type Channel=typeof channels[number];
 type ChannelMap=Readonly<Partial<Record<Channel,number>>>;
 type Nodes=Readonly<Record<string,number>>;
 
-const caps:Readonly<Record<string,number>>=Object.freeze({...policy.caps});
-
 const fail=(reason:string):never=>{throw Error('combat_v2_choice_'+reason);};
 const id=(v:unknown):v is string=>typeof v==='string'&&/^[A-Za-z0-9_:-]{1,128}$/.test(v)&&!['constructor','prototype','__proto__'].includes(v);
-interface ClassTreeProfile{readonly name:string;readonly paths:readonly string[];readonly roots:readonly string[];readonly rotationSpokes:number;readonly overrides:Readonly<Record<string,{stat:string;amount:number;kind?:string;name?:string;tradeoff?:{stat:string;amount:number}}>>;readonly links:readonly (readonly string[])[]}
-const profiles:Readonly<Record<ClassIdV2,ClassTreeProfile>>=policy.classTrees;
-type LocalNode=typeof policy.nodes[number]&{name?:string;tradeoff?:{stat:string;amount:number}};
-const scopedId=(cls:ClassIdV2,localId:string)=>cls+':'+localId;
-/** One immutable, class-owned graph. Common lattice is content reuse, not a shared player tree. */
-export function classChoiceTreeV2(classId:ClassIdV2){
- if(!Object.hasOwn(CLASS_ROLES_V2,classId))return fail('budget_or_class');
- const profile=profiles[classId],local=new Map<string,LocalNode>(policy.nodes.map(n=>[n.id,{...n,...profile.overrides[n.id],neighbors:[...n.neighbors]}]));
- // A keystone is one larger bonus paid for with one authored penalty.
- for(const n of local.values()){
-  const t=n.tradeoff;
-  if(!Object.hasOwn(caps,n.stat)||!Number.isSafeInteger(n.amount)||n.amount<=0||(n.kind==='keystone')!==Boolean(t)||
-   t&&(!Object.hasOwn(caps,t.stat)||t.stat===n.stat||!Number.isSafeInteger(t.amount)||t.amount>=0||t.amount< -1000))return fail('invalid_class_tree');
- }
- for(const [a,b] of profile.links){
-  const one=local.get(a),two=local.get(b);
-  if(!one||!two||a===b||one.neighbors.includes(b)||two.neighbors.includes(a))return fail('invalid_class_tree');
-  one.neighbors.push(b);two.neighbors.push(a);
- }
- const nodes=Object.freeze([...local.values()].map(n=>Object.freeze({...n,id:scopedId(classId,n.id),spoke:(n.spoke+profile.rotationSpokes)%36,neighbors:Object.freeze(n.neighbors.map(v=>scopedId(classId,v)))})));
- return Object.freeze({classId,version:CHOICE_POLICY_VERSION,name:profile.name,paths:Object.freeze([...profile.paths]),roots:Object.freeze(profile.roots.map(v=>scopedId(classId,v))),nodes});
-}
-const classTrees=new Map((Object.keys(CLASS_ROLES_V2) as ClassIdV2[]).map(cls=>{
- const tree=classChoiceTreeV2(cls);
- return [cls,{tree,map:new Map(tree.nodes.map(n=>[n.id,n]))}] as const;
-}));
-export function compileChoiceNodesV2(classId:ClassIdV2,level:number,selected:readonly string[]):Nodes{
- if(!Object.hasOwn(CLASS_ROLES_V2,classId)||!Number.isSafeInteger(level)||level<1||level>100||!Array.isArray(selected)||selected.length>level-1)fail('budget_or_class');
- const {tree,map}=classTrees.get(classId)!;
- const ids=new Set(selected);
- if(ids.size!==selected.length||selected.some(n=>typeof n!=='string'||!map.has(n)))fail('node_identity');
- const reached=new Set<string>(),pending=tree.roots.filter(n=>ids.has(n));
- while(pending.length){const n=pending.pop()!;if(reached.has(n))continue;reached.add(n);for(const other of map.get(n)!.neighbors)if(ids.has(other)&&!reached.has(other))pending.push(other);}
- if(reached.size!==ids.size)fail('disconnected_nodes');
- const result:Record<string,number>=Object.create(null);
- // Sum first, cap once: a keystone penalty must not depend on selection order.
- for(const n of ids){const row=map.get(n)!;result[row.stat]=(result[row.stat]??0)+row.amount;if(row.tradeoff)result[row.tradeoff.stat]=(result[row.tradeoff.stat]??0)+row.tradeoff.amount;}
- for(const k of Object.keys(result))result[k]=Math.min(caps[k],result[k]);
- return Object.freeze(result);
-}
 export interface ChoicePlayerSource{
  readonly actorId:string;readonly accountId:string;readonly characterId:string;
  readonly classId:ClassIdV2;readonly level:number;readonly revision:number;
  readonly selectedNodeIds:readonly string[];
  readonly policyVersion:string;
+ /** Level that funds Stat Tree points: the combined class-combat skill level.
+  * Character `level` still has to match the actor, and can run past the
+  * tree's ceiling on a legacy character, so the two are separate facts.
+  * Absent means the same number serves both. */
+ readonly treeLevel?:number;
 }
 export interface ChoiceEnemySource{
  readonly actorId:string;readonly kitId:string;readonly revision:number;
  readonly resistanceBps:ChannelMap;
 }
-interface ChannelProfile{readonly outgoing:ChannelMap;readonly resistance:ChannelMap;readonly damageReductionBps:number;readonly retaliationBps:number;readonly ordinaryIds:readonly string[]}
+/** Gems 2.0 effect families the build's keystones grant, each one copy at
+ * `effectGrade`. Frozen under the same token and digest as the stat channels,
+ * so an encounter can never bind stats from one selection and effects from
+ * another. This authority carries them; it does not execute them. */
+interface ChannelProfile{readonly outgoing:ChannelMap;readonly resistance:ChannelMap;readonly damageReductionBps:number;readonly retaliationBps:number;readonly ordinaryIds:readonly string[];readonly effectFamilies:readonly string[];readonly effectGrade:typeof KEYSTONE_EFFECT_GRADE_V2}
+const NO_FAMILIES:readonly string[]=Object.freeze([]);
 const ordinaryIds=(a:CombatantDefinition)=>Object.freeze(['BASIC',...a.abilities.map(x=>x.id),...(a.phases??[]).map(x=>x.id)]);
 const brand:unique symbol=Symbol('choice-progression-private');
 export type ChoiceEngineAuthority=Readonly<{readonly [brand]:true}>;
@@ -74,6 +51,18 @@ interface Scope{readonly digest:string;readonly profiles:ReadonlyMap<string,Chan
 const issued=new WeakMap<object,Scope>();
 const get=(nodes:Nodes,key:string)=>nodes[key]??0;
 const mult=(nodes:Nodes,key:string)=>1+get(nodes,key)/10000;
+/** The constellation authors accuracy and evasion in basis points of hit
+ * chance; the engine resolves both as ratings over an accuracy scale of 1400,
+ * so 100 bps (one percentage point) is 14 rating. The Flat keys are the same
+ * stats already in rating. */
+const rating=(nodes:Nodes,stat:'accuracy'|'evasion')=>get(nodes,stat+'Flat')+get(nodes,stat+'Bps')*1400/10000;
+/** Keystones are authored with one penalty each (-2% Speed, -2 Armor, -200 bps
+ * Shield Strength and so on). A penalty takes a stat to zero and no further:
+ * a character with no Speed to lose simply has none, exactly as the hunt lane's
+ * treeSpeedDeltaV2 floors it. Without the floor a legally saved keystone
+ * drives the stat negative and the encounter's final-stat boundary refuses
+ * the whole fight. */
+const floor=(n:number)=>Math.max(0,n);
 function applyStats(actor:CombatantDefinition,nodes:Nodes):CombatantDefinition{
  if(!Object.keys(nodes).length)return actor;
  const s=actor.stats;
@@ -85,26 +74,26 @@ function applyStats(actor:CombatantDefinition,nodes:Nodes):CombatantDefinition{
   // remain unchanged; each earned node contributes once. Conversion
   // matches the provisional permanent skill-tree ratio (14 rating = 1%).
   const round=(n:number)=>Math.round(n*100000)/100000;
-  const speed=round(t.speed+get(nodes,'hasteBps')/10000+get(nodes,'evasionFlat')/1400);
-  const abilityPower=round(t.abilityPower+(get(nodes,'shieldStrengthBps')+get(nodes,'healingPowerBps'))/10000);
-  if(abilityPower<0||abilityPower>1)return fail('simplified_output_cap');
+  const speed=round(floor(t.speed+get(nodes,'hasteBps')/10000+rating(nodes,'evasion')/1400));
+  const abilityPower=round(floor(t.abilityPower+(get(nodes,'shieldStrengthBps')+get(nodes,'healingPowerBps'))/10000));
+  if(abilityPower>1)return fail('simplified_output_cap');
   const projected=simplifiedSpeedProjectionQA(speed),prior=simplifiedSpeedProjectionQA(t.speed);
-  return {...actor,stats:{...s,maxHp:(s.maxHp+get(nodes,'maxHpFlat'))*mult(nodes,'maxHpBps'),attackPower:s.attackPower+get(nodes,'attackFlat'),
-   defense:(s.defense+get(nodes,'defenseFlat'))*mult(nodes,'defenseBps'),healingPower:s.healingPower+get(nodes,'healingPowerFlat'),
-   accuracy:s.accuracy+get(nodes,'accuracyFlat'),critChance:get(nodes,'critChanceBps')>0?Math.min(.75,s.critChance+get(nodes,'critChanceBps')/10000):s.critChance,critMultiplier:Math.max(1,s.critMultiplier+get(nodes,'critDamageBps')/10000),
-   haste:round(s.haste+projected.haste-prior.haste)},
+  return {...actor,stats:{...s,maxHp:Math.max(1,(s.maxHp+get(nodes,'maxHpFlat'))*mult(nodes,'maxHpBps')),attackPower:floor(s.attackPower+get(nodes,'attackFlat')),
+   defense:floor(s.defense+get(nodes,'defenseFlat'))*mult(nodes,'defenseBps'),healingPower:floor(s.healingPower+get(nodes,'healingPowerFlat')),
+   accuracy:floor(s.accuracy+rating(nodes,'accuracy')),critChance:get(nodes,'critChanceBps')>0?Math.min(.75,s.critChance+get(nodes,'critChanceBps')/10000):s.critChance,critMultiplier:Math.max(1,s.critMultiplier+get(nodes,'critDamageBps')/10000),
+   haste:round(floor(s.haste+projected.haste-prior.haste))},
    combatV2:{...meta,simplifiedStatTotalsQA:{speed,abilityPower},equipmentEffects:{...e,
-    wardPp:Math.min(1,e.wardPp+get(nodes,'wardBps')/10000),penetrationPp:Math.min(1,e.penetrationPp+get(nodes,'penetrationBps')/10000),evasionPp:projected.evasionPp,abilityDamagePct:abilityPower,forgeHealingPowerPct:abilityPower}}};
+    wardPp:Math.min(1,floor(e.wardPp+get(nodes,'wardBps')/10000)),penetrationPp:Math.min(1,floor(e.penetrationPp+get(nodes,'penetrationBps')/10000)),evasionPp:projected.evasionPp,abilityDamagePct:abilityPower,forgeHealingPowerPct:abilityPower}}};
  }
- return {...actor,stats:{...s,maxHp:(s.maxHp+get(nodes,'maxHpFlat'))*mult(nodes,'maxHpBps'),attackPower:s.attackPower+get(nodes,'attackFlat'),defense:(s.defense+get(nodes,'defenseFlat'))*mult(nodes,'defenseBps'),healingPower:(s.healingPower+get(nodes,'healingPowerFlat'))*mult(nodes,'healingPowerBps'),accuracy:s.accuracy+get(nodes,'accuracyFlat'),evasion:s.evasion+get(nodes,'evasionFlat'),critChance:get(nodes,'critChanceBps')>0?Math.min(.75,s.critChance+get(nodes,'critChanceBps')/10000):s.critChance,critMultiplier:Math.max(1,s.critMultiplier+get(nodes,'critDamageBps')/10000),haste:s.haste+get(nodes,'hasteBps')/10000},
+ return {...actor,stats:{...s,maxHp:Math.max(1,(s.maxHp+get(nodes,'maxHpFlat'))*mult(nodes,'maxHpBps')),attackPower:floor(s.attackPower+get(nodes,'attackFlat')),defense:floor(s.defense+get(nodes,'defenseFlat'))*mult(nodes,'defenseBps'),healingPower:floor(s.healingPower+get(nodes,'healingPowerFlat'))*mult(nodes,'healingPowerBps'),accuracy:floor(s.accuracy+rating(nodes,'accuracy')),evasion:floor(s.evasion+rating(nodes,'evasion')),critChance:get(nodes,'critChanceBps')>0?Math.min(.75,s.critChance+get(nodes,'critChanceBps')/10000):s.critChance,critMultiplier:Math.max(1,s.critMultiplier+get(nodes,'critDamageBps')/10000),haste:floor(s.haste+get(nodes,'hasteBps')/10000)},
   // Ward and shield modifiers combine with the existing verified equipment
   // effects in the same channel, rather than installing a second Ward pass.
   combatV2:{...actor.combatV2!,equipmentEffects:{
    accuracyPp:0,evasionPp:0,hexPotencyPct:0,
    ...actor.combatV2?.equipmentEffects,
-   wardPp:Math.min(1,(actor.combatV2?.equipmentEffects?.wardPp??0)+get(nodes,'wardBps')/10000),
-   penetrationPp:Math.min(1,(actor.combatV2?.equipmentEffects?.penetrationPp??0)+get(nodes,'penetrationBps')/10000),
-   shieldStrengthPct:(actor.combatV2?.equipmentEffects?.shieldStrengthPct??0)+get(nodes,'shieldStrengthBps')/10000,
+   wardPp:Math.min(1,floor((actor.combatV2?.equipmentEffects?.wardPp??0)+get(nodes,'wardBps')/10000)),
+   penetrationPp:Math.min(1,floor((actor.combatV2?.equipmentEffects?.penetrationPp??0)+get(nodes,'penetrationBps')/10000)),
+   shieldStrengthPct:floor((actor.combatV2?.equipmentEffects?.shieldStrengthPct??0)+get(nodes,'shieldStrengthBps')/10000),
   }}};
 }
 export function prepareChoiceEncounterV2(input:CombatInput,players:readonly ChoicePlayerSource[],enemies:readonly ChoiceEnemySource[],
@@ -123,20 +112,25 @@ export function prepareChoiceEncounterV2(input:CombatInput,players:readonly Choi
    !Object.hasOwn(CLASS_ROLES_V2,p.classId)||a.role!==CLASS_ROLES_V2[p.classId]||a.classId!==CLASS_NAMES_V2[p.classId]&&a.classId!==p.classId||a.level!==p.level)fail('player_source');
   characters.add(p.characterId);
   if(p.policyVersion!==CHOICE_POLICY_VERSION)fail('policy_version');
-  const nodes=compileChoiceNodesV2(p.classId,p.level,p.selectedNodeIds);
+  if(p.treeLevel!==undefined&&(!Number.isSafeInteger(p.treeLevel)||p.treeLevel<1))fail('player_source');
+  const treeLevel=p.treeLevel??p.level;
+  const nodes:Nodes=compileConstellationV2(p.classId,treeLevel,p.selectedNodeIds);
+  // Same selection, compiled through the stat path first: a build the stat
+  // compiler rejects has already thrown, so it can grant no family either.
+  const effectFamilies=compileConstellationEffectFamiliesV2(p.classId,treeLevel,p.selectedNodeIds);
   const outgoing:Partial<Record<Channel,number>>={},resistance:Partial<Record<Channel,number>>={};
   const equipment=gear.find(g=>g.actorId===a.id);
   for(const ch of channels){
    outgoing[ch]=ch==='physical'?get(nodes,ch+'DamageBps'):Math.min(COMBINED_ELEMENTAL_DAMAGE_CAP_BPS,get(nodes,ch+'DamageBps')+(equipment?.outgoing[ch as Element]??0));
    resistance[ch]=ch==='physical'?0:Math.min(COMBINED_ELEMENTAL_RESISTANCE_CAP_BPS,get(nodes,ch+'ResistanceBps')+(equipment?.resistance[ch as Element]??0));
   }
-  profiles.set(a.id,Object.freeze({outgoing:Object.freeze(outgoing),resistance:Object.freeze(resistance),damageReductionBps:get(nodes,'damageReductionBps'),retaliationBps:get(nodes,'retaliationBps'),ordinaryIds:ordinaryIds(a)}));
+  profiles.set(a.id,Object.freeze({outgoing:Object.freeze(outgoing),resistance:Object.freeze(resistance),damageReductionBps:get(nodes,'damageReductionBps'),retaliationBps:get(nodes,'retaliationBps'),ordinaryIds:ordinaryIds(a),effectFamilies,effectGrade:KEYSTONE_EFFECT_GRADE_V2}));
   return applyStats(a,nodes);
  });
  for(const a of input.enemies){
   const matches=enemies.filter(e=>e.actorId===a.id),e=matches[0];
   if(matches.length!==1||!e||a.team!=='enemies'||!id(e.kitId)||!Number.isSafeInteger(e.revision)||e.revision<1||!e.resistanceBps||Object.entries(e.resistanceBps).some(([k,v])=>!channels.includes(k as Channel)||k==='physical'||typeof v!=='number'||!Number.isSafeInteger(v)||v< -2000||v>3000))fail('enemy_source');
-  profiles.set(a.id,Object.freeze({outgoing:Object.freeze({}),resistance:Object.freeze({...e.resistanceBps}),damageReductionBps:0,retaliationBps:0,ordinaryIds:ordinaryIds(a)}));
+  profiles.set(a.id,Object.freeze({outgoing:Object.freeze({}),resistance:Object.freeze({...e.resistanceBps}),damageReductionBps:0,retaliationBps:0,ordinaryIds:ordinaryIds(a),effectFamilies:NO_FAMILIES,effectGrade:KEYSTONE_EFFECT_GRADE_V2}));
  }
  const final={...input,players:compiled},digest=enemyV2SnapshotDigest(final);
  const effectDigest=enemyV2SnapshotDigest({version:CHOICE_POLICY_VERSION,players,enemies,gear,profiles:[...profiles.entries()]});
@@ -151,6 +145,11 @@ export function authorizeChoiceEngineV2(input:CombatInput,token?:ChoiceEngineAut
  const scope=token&&issued.get(token);
  if(!scope||scope.digest!==enemyV2SnapshotDigest(input))return fail('invalid_authority');
  return new Map(scope.profiles);
+}
+/** Keystone effect families an authorized actor's build grants, sorted, each
+ * one copy at KEYSTONE_EFFECT_GRADE_V2. Reads only the frozen token scope. */
+export function choiceEffectFamiliesV2(profiles:ReadonlyMap<string,ChannelProfile>,actorId:string):{readonly families:readonly string[];readonly grade:typeof KEYSTONE_EFFECT_GRADE_V2}{
+ return {families:profiles.get(actorId)?.effectFamilies??NO_FAMILIES,grade:KEYSTONE_EFFECT_GRADE_V2};
 }
 export function choiceDamageMultiplierV2(profiles:ReadonlyMap<string,ChannelProfile>,sourceId:string,targetId:string,type:DamageType|undefined,abilityId:string):number{
  // Use exact original ability/phase IDs from the frozen source, not a broad

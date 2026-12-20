@@ -1,3 +1,4 @@
+import {enchantingLevel as accountEnchantingLevel} from './account-enchanting-progress';
 import type {GameState} from './types';
 import {hash32} from './rng';
 import {RECIPES} from '../content/skills';
@@ -141,7 +142,7 @@ export function seasonalQuestRewardOptions(state:GameState,period:SeasonalPeriod
  };
  const item=(id:string,amount:number)=>add({rewardItemId:id,rewardItemQty:amount});
  add(base);
- const level=state.character?.level??1,enchanting=state.skills.find(s=>s.skillId==='enchanting')?.level??1;
+ const level=state.character?.level??1,enchanting=accountEnchantingLevel(state);
  if(period==='daily'){
   if(rarity==='rare'){item('GEM_DUST',5);add({rewardCompanionEssence:5});}
  }else if(period==='weekly'){

@@ -559,6 +559,60 @@ function nextExplorationGatheringLevel(state) {
   return accountExplorationProgress(state) ? explorationSkillView(state).level : void 0;
 }
 
+// ../apps/mobile/src/core/account-enchanting-progress.ts
+init_progression();
+var MASTERY_XP = totalXpAtLevel(100);
+var validXp = (xp) => typeof xp === "number" && Number.isSafeInteger(xp) && xp >= 0;
+function normalizeAccountEnchantingProgress(value) {
+  if (!value || typeof value !== "object") return;
+  const v = value;
+  if (v.version !== 1 || typeof v.accountId !== "string" || !v.accountId || v.accountId.length > 128 || !validXp(v.xp)) return;
+  return { version: 1, accountId: v.accountId, xp: v.xp };
+}
+function accountEnchantingProgress(state) {
+  const p = normalizeAccountEnchantingProgress(state.account.enchantingProgress);
+  return p && state.account.longTermAccountScopeId === p.accountId ? p : void 0;
+}
+function enchantingSkillView(state) {
+  const p = accountEnchantingProgress(state);
+  return p ? { skillId: "enchanting", xp: p.xp, level: levelFromXp(p.xp) } : state.skills.find((s) => s.skillId === "enchanting") ?? { skillId: "enchanting", xp: 0, level: 1 };
+}
+function enchantingLevel(state) {
+  return enchantingSkillView(state).level;
+}
+var ENCHANTING_JOB_PREFIXES = ["gem_combine:", "gem_refine:"];
+function isEnchantingCraftJob(job, recipeSkillId) {
+  return recipeSkillId === "enchanting" || ENCHANTING_JOB_PREFIXES.some((prefix) => job.recipeId.startsWith(prefix));
+}
+function accountEnchantingOwner(state, nowMs) {
+  const p = accountEnchantingProgress(state);
+  if (!p) return void 0;
+  const queue = state.account.equipmentCraftingQueue ?? [];
+  const held = queue.filter((job) => isEnchantingCraftJob(job) && (nowMs === void 0 || job.completesAtMs > nowMs));
+  return held[0]?.ownerCharacterId;
+}
+function canStartAccountEnchanting(state, characterId, nowMs) {
+  if (!accountEnchantingProgress(state)) return true;
+  const owner = accountEnchantingOwner(state, nowMs);
+  return !owner || owner === characterId;
+}
+function assertAccountEnchantingOwnership(state, characterId, nowMs) {
+  if (!canStartAccountEnchanting(state, characterId, nowMs))
+    throw new Error("Another character is already enchanting; settle their Forge job first.");
+}
+function normalizeEnchantingJobLevel(value) {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 100 ? value : void 0;
+}
+function nextEnchantingJobLevel(state) {
+  return accountEnchantingProgress(state) ? enchantingSkillView(state).level : void 0;
+}
+function creditAccountEnchantingXp(progress, award, masteryXp = MASTERY_XP) {
+  if (progress.version !== 1 || !validXp(progress.xp) || !validXp(award) || !validXp(masteryXp) || masteryXp === 0)
+    throw new Error("Invalid account Enchanting XP credit.");
+  const creditedXp = Math.min(award, Math.max(0, masteryXp - progress.xp));
+  return { progress: { ...progress, xp: progress.xp + creditedXp }, creditedXp };
+}
+
 // ../apps/mobile/src/core/release-flags.ts
 var EVENTS_RELEASED = true;
 var FROSTFALL_REWARDS_RELEASED = true;
@@ -44490,7 +44544,7 @@ function seasonalQuestRewardOptions(state, period, rarity) {
   };
   const item = (id2, amount) => add({ rewardItemId: id2, rewardItemQty: amount });
   add(base);
-  const level = state.character?.level ?? 1, enchanting = state.skills.find((s) => s.skillId === "enchanting")?.level ?? 1;
+  const level = state.character?.level ?? 1, enchanting = enchantingLevel(state);
   if (period === "daily") {
     if (rarity === "rare") {
       item("GEM_DUST", 5);
@@ -51102,6 +51156,9 @@ function grantBondstones(state, amount) {
   return { ...state, account: { ...state.account, bondstones: (state.account.bondstones ?? 0) + gain } };
 }
 
+// ../apps/mobile/src/core/companion-runtime.ts
+init_progression();
+
 // src/server/expeditions/constants.ts
 var EXPEDITION = {
   difficultyIndex: { 1: 1, 2: 1.06, 3: 1.11, 4: 1.19, 5: 1.29 },
@@ -53888,191 +53945,145 @@ var COMPANION_SERVER_DEFINITIONS = raw.map(([id2, name, role, rarity, originId, 
 var companionServerDefinition = (id2) => COMPANION_SERVER_DEFINITIONS.find((x) => x.id === id2);
 var COMPANION_TECHNIQUE_UNLOCK = { ascensionTier: 2, bondLevel: 7, mode: "any" };
 var CUSTOM_TECHNIQUE_SEEDS = {
-  // Preserve legacy technique IDs so no player loses a selected path.
-  // Each option deliberately changes an effect that its companion actually uses.
   UNIT_001: [
-    { suffix: "EXECUTIONER", name: "Relentless Hunter", description: "Hamstring Pounce gains +11% execute pressure below 30% HP.", effects: [{ kind: "execute", value: 0.11 }] },
-    { suffix: "RELENTLESS", name: "Swift Pursuit", description: "Exchange burst for a quicker Pounce cycle.", effects: [{ kind: "damage", value: 0.025 }, { kind: "cooldown", value: -0.1 }] }
+    { suffix: "EXECUTIONER", name: "Relentless Hunter", description: "Hamstring Pounce gains +11% execute pressure below 30% HP.", effects: [{ kind: "execute", value: 0.11 }] }
   ],
   UNIT_002: [
-    { suffix: "FORTIFIED", name: "Deeper Runes", description: "Fortify Rune Brace with +16% shield strength.", effects: [{ kind: "shield_strength", value: 0.16 }] },
-    { suffix: "REFLECTIVE", name: "Mirror Runes", description: "Give up a little shield strength to reflect more damage.", effects: [{ kind: "shield_strength", value: -0.04 }, { kind: "reflect", value: 0.12 }] }
+    { suffix: "FORTIFIED", name: "Deeper Runes", description: "Fortify Rune Brace with +16% shield strength.", effects: [{ kind: "shield_strength", value: 0.16 }] }
   ],
   UNIT_003: [
-    { suffix: "DEEP_RESTORATION", name: "Deep Current", description: "Silver Current restores +15% more HP, including its restorative pulse.", effects: [{ kind: "heal_strength", value: 0.15 }] },
-    { suffix: "RAPID_AID", name: "Running Brook", description: "A shorter cooldown with a smaller increase to initial healing.", effects: [{ kind: "heal_strength", value: 0.04 }, { kind: "cooldown", value: -0.11 }] }
+    { suffix: "DEEP_RESTORATION", name: "Deep Current", description: "Silver Current restores +15% more HP, including its restorative pulse.", effects: [{ kind: "heal_strength", value: 0.15 }] }
   ],
   UNIT_004: [
-    { suffix: "EXECUTIONER", name: "Briar Breaker", description: "A stronger Briar Charge against enemies close to defeat.", effects: [{ kind: "execute", value: 0.1 }, { kind: "damage", value: 0.02 }] },
-    { suffix: "RELENTLESS", name: "Rushing Thorns", description: "Faster charges for repeated short vulnerability windows.", effects: [{ kind: "cooldown", value: -0.11 }, { kind: "damage", value: 0.02 }] }
+    { suffix: "EXECUTIONER", name: "Briar Breaker", description: "A stronger Briar Charge against enemies close to defeat.", effects: [{ kind: "execute", value: 0.1 }, { kind: "damage", value: 0.02 }] }
   ],
   UNIT_005: [
-    { suffix: "DEEP_RESTORATION", name: "Flicker Sense", description: "Improve Haste and readiness while preserving an interrupt.", effects: [{ kind: "haste", value: 0.045 }, { kind: "cooldown", value: -0.04 }] },
-    { suffix: "RAPID_AID", name: "Quick Snuff", description: "A substantially shorter interrupt cooldown with modest Haste.", effects: [{ kind: "haste", value: 0.012 }, { kind: "cooldown", value: -0.16 }] }
+    { suffix: "DEEP_RESTORATION", name: "Flicker Sense", description: "Improve Haste and readiness while preserving an interrupt.", effects: [{ kind: "haste", value: 0.045 }, { kind: "cooldown", value: -0.04 }] }
   ],
   UNIT_006: [
-    { suffix: "FORTIFIED", name: "Oathkeeper", description: "Page's Vow grants a stronger shield on demanding encounters.", effects: [{ kind: "shield_strength", value: 0.16 }] },
-    { suffix: "REFLECTIVE", name: "Reprisal Vow", description: "A thinner ward reflects a portion of absorbed blows.", effects: [{ kind: "shield_strength", value: -0.04 }, { kind: "reflect", value: 0.1 }] }
+    { suffix: "FORTIFIED", name: "Oathkeeper", description: "Page's Vow grants a stronger shield on demanding encounters.", effects: [{ kind: "shield_strength", value: 0.16 }] }
   ],
   UNIT_007: [
-    { suffix: "EXECUTIONER", name: "Final Shadow", description: "Gloamstep hits wounded enemies much harder.", effects: [{ kind: "execute", value: 0.13 }] },
-    { suffix: "RELENTLESS", name: "Veiled Assault", description: "A more frequent strike with smaller damage increases.", effects: [{ kind: "damage", value: 0.025 }, { kind: "cooldown", value: -0.11 }] }
+    { suffix: "EXECUTIONER", name: "Final Shadow", description: "Gloamstep hits wounded enemies much harder.", effects: [{ kind: "execute", value: 0.13 }] }
   ],
   UNIT_008: [
-    { suffix: "DEEP_RESTORATION", name: "Bright Ward", description: "Strengthen Dawn Pinion shielding by 16% while retaining its cleanse.", effects: [{ kind: "shield_strength", value: 0.16 }] },
-    { suffix: "RAPID_AID", name: "Quick Pinion", description: "A shorter emergency shield and cleanse cycle.", effects: [{ kind: "shield_strength", value: -0.03 }, { kind: "cooldown", value: -0.15 }] }
+    { suffix: "DEEP_RESTORATION", name: "Bright Ward", description: "Strengthen Dawn Pinion shielding by 16% while retaining its cleanse.", effects: [{ kind: "shield_strength", value: 0.16 }] }
   ],
   UNIT_009: [
-    { suffix: "EXECUTIONER", name: "Resonant Rend", description: "Sharper finishing attacks during Echo Rend vulnerability windows.", effects: [{ kind: "execute", value: 0.08 }, { kind: "damage", value: 0.02 }] },
-    { suffix: "RELENTLESS", name: "Echo Pursuit", description: "Maintain pressure with faster Rends.", effects: [{ kind: "damage", value: 0.025 }, { kind: "cooldown", value: -0.1 }] }
+    { suffix: "EXECUTIONER", name: "Resonant Rend", description: "Sharper finishing attacks during Echo Rend vulnerability windows.", effects: [{ kind: "execute", value: 0.08 }, { kind: "damage", value: 0.02 }] }
   ],
   UNIT_010: [
-    { suffix: "EXECUTIONER", name: "High-Caliber Bolt", description: "Concentrate artillery power into one heavier Siege Bolt.", effects: [{ kind: "damage", value: 0.075 }] },
-    { suffix: "RELENTLESS", name: "Rapid Calibration", description: "Use quicker bolts with a lower peak damage increase.", effects: [{ kind: "damage", value: 0.025 }, { kind: "cooldown", value: -0.1 }] }
+    { suffix: "EXECUTIONER", name: "High-Caliber Bolt", description: "Concentrate artillery power into one heavier Siege Bolt.", effects: [{ kind: "damage", value: 0.075 }] }
   ],
   UNIT_011: [
-    { suffix: "DEEP_RESTORATION", name: "Precise Command", description: "Improve Memory Command damage instead of unused restoration.", effects: [{ kind: "damage", value: 0.075 }] },
-    { suffix: "RAPID_AID", name: "Swift Orders", description: "Use quicker tactical commands for repeated openings.", effects: [{ kind: "damage", value: 0.02 }, { kind: "cooldown", value: -0.13 }] }
+    { suffix: "DEEP_RESTORATION", name: "Precise Command", description: "Improve Memory Command damage instead of unused restoration.", effects: [{ kind: "damage", value: 0.075 }] }
   ],
   UNIT_012: [
-    { suffix: "DEEP_RESTORATION", name: "Clear Reflection", description: "Strengthen the damage boost from Oathglass Reflection.", effects: [{ kind: "damage", value: 0.11 }] },
-    { suffix: "RAPID_AID", name: "Shifting Reflection", description: "Recover Reflection sooner to support frequent attack windows.", effects: [{ kind: "cooldown", value: -0.14 }] }
+    { suffix: "DEEP_RESTORATION", name: "Clear Reflection", description: "Strengthen the damage boost from Oathglass Reflection.", effects: [{ kind: "damage", value: 0.11 }] }
   ],
   UNIT_013: [
-    { suffix: "VENOM_AMBUSH", name: "Venom Ambush", description: "Lean into poisoned prey with stronger finishing pressure.", effects: [{ kind: "damage", value: 0.04 }, { kind: "execute", value: 0.08 }] },
-    { suffix: "SANDSTEP", name: "Sandstep", description: "Trade burst for faster repositioning and active cycles.", effects: [{ kind: "haste", value: 0.08 }, { kind: "cooldown", value: -0.06 }] }
+    { suffix: "VENOM_AMBUSH", name: "Venom Ambush", description: "Lean into poisoned prey with stronger finishing pressure.", effects: [{ kind: "damage", value: 0.04 }, { kind: "execute", value: 0.08 }] }
   ],
   UNIT_014: [
-    { suffix: "DEEP_OASIS", name: "Deep Oasis", description: "Strengthen restoration for long encounters.", effects: [{ kind: "heal_strength", value: 0.16 }] },
-    { suffix: "MIRAGE_CURRENT", name: "Mirage Current", description: "Quicker support pulses with a small haste bonus.", effects: [{ kind: "haste", value: 0.06 }, { kind: "cooldown", value: -0.08 }] }
+    { suffix: "DEEP_OASIS", name: "Deep Oasis", description: "Strengthen restoration for long encounters.", effects: [{ kind: "heal_strength", value: 0.16 }] }
   ],
   UNIT_015: [
-    { suffix: "SOLAR_SHELL", name: "Solar Shell", description: "Build a stronger protective shell before retaliation.", effects: [{ kind: "shield_strength", value: 0.18 }] },
-    { suffix: "SUN_MIRROR", name: "Sun Mirror", description: "Slightly thinner shields reflect more absorbed damage.", effects: [{ kind: "shield_strength", value: -0.03 }, { kind: "reflect", value: 0.15 }] }
+    { suffix: "SOLAR_SHELL", name: "Solar Shell", description: "Build a stronger protective shell before retaliation.", effects: [{ kind: "shield_strength", value: 0.18 }] }
   ],
   UNIT_016: [
-    { suffix: "TYRANT_BULWARK", name: "Tyrant Bulwark", description: "Favor raw staying power and stronger barriers.", effects: [{ kind: "defense", value: 0.08 }, { kind: "shield_strength", value: 0.1 }] },
-    { suffix: "BURNING_CROWN", name: "Burning Crown", description: "Convert some defensive budget into pressure.", effects: [{ kind: "damage", value: 0.05 }, { kind: "defense", value: 0.03 }] }
+    { suffix: "TYRANT_BULWARK", name: "Tyrant Bulwark", description: "Favor raw staying power and stronger barriers.", effects: [{ kind: "defense", value: 0.08 }, { kind: "shield_strength", value: 0.1 }] }
   ],
   UNIT_017: [
-    { suffix: "SHATTERFANG", name: "Shatterfang", description: "Punish weakened prey with heavier finishing bites.", effects: [{ kind: "execute", value: 0.12 }] },
-    { suffix: "WINTER_HUNT", name: "Winter Hunt", description: "Maintain a quicker hunting rhythm against durable targets.", effects: [{ kind: "haste", value: 0.1 }, { kind: "damage", value: 0.02 }] }
+    { suffix: "SHATTERFANG", name: "Shatterfang", description: "Punish weakened prey with heavier finishing bites.", effects: [{ kind: "execute", value: 0.12 }] }
   ],
   UNIT_018: [
-    { suffix: "GRAND_RESONANCE", name: "Grand Resonance", description: "Bigger bell pulses improve restorative output.", effects: [{ kind: "heal_strength", value: 0.12 }] },
-    { suffix: "QUICK_CHIME", name: "Quick Chime", description: "Ring more often at the cost of peak effect strength.", effects: [{ kind: "heal_strength", value: -0.03 }, { kind: "cooldown", value: -0.14 }] }
+    { suffix: "GRAND_RESONANCE", name: "Grand Resonance", description: "Bigger bell pulses improve restorative output.", effects: [{ kind: "heal_strength", value: 0.12 }] }
   ],
   UNIT_019: [
-    { suffix: "RESONANT_PLATING", name: "Resonant Plating", description: "Harden the Choir Golem for sustained punishment.", effects: [{ kind: "defense", value: 0.1 }, { kind: "shield_strength", value: 0.06 }] },
-    { suffix: "FRACTURE_HYMN", name: "Fracture Hymn", description: "Turn resonance into a more aggressive guard pattern.", effects: [{ kind: "damage", value: 0.05 }, { kind: "defense", value: 0.03 }] }
+    { suffix: "RESONANT_PLATING", name: "Resonant Plating", description: "Harden the Choir Golem for sustained punishment.", effects: [{ kind: "defense", value: 0.1 }, { kind: "shield_strength", value: 0.06 }] }
   ],
   UNIT_020: [
-    { suffix: "WYRMS_FURY", name: "Wyrm's Fury", description: "Commit to higher sustained damage.", effects: [{ kind: "damage", value: 0.07 }] },
-    { suffix: "TELEGRAPH_HUNTER", name: "Telegraph Hunter", description: "Gain a larger payoff against enemies near defeat.", effects: [{ kind: "execute", value: 0.11 }, { kind: "cooldown", value: -0.04 }] }
+    { suffix: "WYRMS_FURY", name: "Wyrm's Fury", description: "Commit to higher sustained damage.", effects: [{ kind: "damage", value: 0.07 }] }
   ],
   UNIT_021: [
-    { suffix: "OBSIDIAN_FANG", name: "Obsidian Fang", description: "Drive harder through armored targets.", effects: [{ kind: "damage", value: 0.055 }] },
-    { suffix: "MOLTEN_PURSUIT", name: "Molten Pursuit", description: "Sacrifice some peak damage for speed and uptime.", effects: [{ kind: "haste", value: 0.09 }, { kind: "cooldown", value: -0.05 }] }
+    { suffix: "OBSIDIAN_FANG", name: "Obsidian Fang", description: "Drive harder through armored targets.", effects: [{ kind: "damage", value: 0.055 }] }
   ],
   UNIT_022: [
-    { suffix: "FORGE_BARRIER", name: "Forge Barrier", description: "Reinforce every generated barrier.", effects: [{ kind: "shield_strength", value: 0.16 }, { kind: "defense", value: 0.04 }] },
-    { suffix: "OVERHEAT_GUARD", name: "Overheat Guard", description: "Return a portion of absorbed pressure to attackers.", effects: [{ kind: "shield_strength", value: -0.02 }, { kind: "reflect", value: 0.12 }] }
+    { suffix: "FORGE_BARRIER", name: "Forge Barrier", description: "Reinforce every generated barrier.", effects: [{ kind: "shield_strength", value: 0.16 }, { kind: "defense", value: 0.04 }] }
   ],
   UNIT_023: [
-    { suffix: "CHAIN_SURGE", name: "Chain Surge", description: "Increase Primal Spark damage output.", effects: [{ kind: "damage", value: 0.06 }] },
-    { suffix: "QUICK_SPARK", name: "Quick Spark", description: "Favor rapid casts and attack tempo.", effects: [{ kind: "haste", value: 0.12 }, { kind: "cooldown", value: -0.06 }] }
+    { suffix: "CHAIN_SURGE", name: "Chain Surge", description: "Increase Primal Spark damage output.", effects: [{ kind: "damage", value: 0.06 }] }
   ],
   UNIT_024: [
-    { suffix: "REGENTS_WARD", name: "Regent's Ward", description: "Lean into defensive utility for difficult fights.", effects: [{ kind: "defense", value: 0.08 }, { kind: "heal_strength", value: 0.08 }] },
-    { suffix: "SHADE_COMMAND", name: "Shade Command", description: "Cycle tactical support effects more quickly.", effects: [{ kind: "haste", value: 0.08 }, { kind: "cooldown", value: -0.08 }] }
+    { suffix: "REGENTS_WARD", name: "Regent's Ward", description: "Lean into defensive utility for difficult fights.", effects: [{ kind: "defense", value: 0.08 }, { kind: "heal_strength", value: 0.08 }] }
   ],
   GUILD_UNIT_001: [
-    { suffix: "AEGIS_BULWARK", name: "Aegis Bulwark", description: "Deepen the Sentinel\u2019s sheltering ward.", effects: [{ kind: "shield_strength", value: 0.08 }, { kind: "defense", value: 0.06 }] },
-    { suffix: "WATCHFUL_REPRISAL", name: "Watchful Reprisal", description: "Turn steady defense into a measured counter.", effects: [{ kind: "reflect", value: 0.07 }, { kind: "shield_strength", value: 0.06 }] }
+    { suffix: "AEGIS_BULWARK", name: "Aegis Bulwark", description: "Deepen the Sentinel\u2019s sheltering ward.", effects: [{ kind: "shield_strength", value: 0.08 }, { kind: "defense", value: 0.06 }] }
   ],
   GUILD_UNIT_002: [
-    { suffix: "OATHSTRIKE", name: "Oathstrike", description: "Sharpen the Seeker\u2019s decisive finishing blow.", effects: [{ kind: "damage", value: 0.05 }, { kind: "execute", value: 0.07 }] },
-    { suffix: "TRAILFINDER", name: "Trailfinder", description: "Keep the Seeker moving from mark to mark.", effects: [{ kind: "haste", value: 0.1 }, { kind: "cooldown", value: -0.06 }] }
+    { suffix: "OATHSTRIKE", name: "Oathstrike", description: "Sharpen the Seeker\u2019s decisive finishing blow.", effects: [{ kind: "damage", value: 0.05 }, { kind: "execute", value: 0.07 }] }
   ],
   GUILD_UNIT_003: [
-    { suffix: "DAWNCALL", name: "Dawncall", description: "Carry a brighter restorative refrain through the party.", effects: [{ kind: "heal_strength", value: 0.08 }, { kind: "haste", value: 0.06 }] },
-    { suffix: "SKYLARK_CADENCE", name: "Skylark Cadence", description: "Raise the tempo of the Herald\u2019s support cycle.", effects: [{ kind: "haste", value: 0.09 }, { kind: "cooldown", value: -0.07 }] }
+    { suffix: "DAWNCALL", name: "Dawncall", description: "Carry a brighter restorative refrain through the party.", effects: [{ kind: "heal_strength", value: 0.08 }, { kind: "haste", value: 0.06 }] }
   ],
   EVT_UNIT_001: [
-    { suffix: "FIRST_LIGHT", name: "First Light", description: "Strengthen the Keeper\u2019s opening protection.", effects: [{ kind: "shield_strength", value: 0.12 }, { kind: "haste", value: 0.04 }] },
-    { suffix: "NEW_DAWN", name: "New Dawn", description: "Trade peak protection for faster support cycles.", effects: [{ kind: "cooldown", value: -0.12 }] }
+    { suffix: "FIRST_LIGHT", name: "First Light", description: "Strengthen the Keeper\u2019s opening protection.", effects: [{ kind: "shield_strength", value: 0.12 }, { kind: "haste", value: 0.04 }] }
   ],
   EVT_UNIT_002: [
-    { suffix: "SHARED_VOW", name: "Shared Vow", description: "Strengthen restorative effects on vulnerable allies.", effects: [{ kind: "heal_strength", value: 0.14 }] },
-    { suffix: "GUARDED_BOND", name: "Guarded Bond", description: "Favor protection over healing throughput.", effects: [{ kind: "defense", value: 0.08 }, { kind: "cooldown", value: -0.05 }] }
+    { suffix: "SHARED_VOW", name: "Shared Vow", description: "Strengthen restorative effects on vulnerable allies.", effects: [{ kind: "heal_strength", value: 0.14 }] }
   ],
   EVT_UNIT_003: [
-    { suffix: "ROOT_BASTION", name: "Root Bastion", description: "Grow thicker shields as the fight continues.", effects: [{ kind: "shield_strength", value: 0.15 }, { kind: "defense", value: 0.05 }] },
-    { suffix: "LIVING_BARK", name: "Living Bark", description: "Favor sustained defense and faster recovery cycles.", effects: [{ kind: "defense", value: 0.09 }, { kind: "cooldown", value: -0.05 }] }
+    { suffix: "ROOT_BASTION", name: "Root Bastion", description: "Grow thicker shields as the fight continues.", effects: [{ kind: "shield_strength", value: 0.15 }, { kind: "defense", value: 0.05 }] }
   ],
   EVT_UNIT_004: [
-    { suffix: "SOLAR_MOMENTUM", name: "Solar Momentum", description: "Build stronger sustained pressure.", effects: [{ kind: "damage", value: 0.07 }] },
-    { suffix: "FINAL_RADIANCE", name: "Final Radiance", description: "Save the brightest strike for wounded enemies.", effects: [{ kind: "execute", value: 0.13 }] }
+    { suffix: "SOLAR_MOMENTUM", name: "Solar Momentum", description: "Build stronger sustained pressure.", effects: [{ kind: "damage", value: 0.07 }] }
   ],
   EVT_UNIT_005: [
-    { suffix: "STARFALL", name: "Starfall", description: "Increase the damage budget of Star Mark bursts.", effects: [{ kind: "damage", value: 0.055 }] },
-    { suffix: "ASTRAL_TEMPO", name: "Astral Tempo", description: "Cycle Star Marks faster with increased tempo.", effects: [{ kind: "haste", value: 0.1 }, { kind: "cooldown", value: -0.06 }] }
+    { suffix: "STARFALL", name: "Starfall", description: "Increase the damage budget of Star Mark bursts.", effects: [{ kind: "damage", value: 0.055 }] }
   ],
   EVT_UNIT_006: [
-    { suffix: "STORED_HARVEST", name: "Stored Harvest", description: "Convert more incoming pressure into future barriers.", effects: [{ kind: "shield_strength", value: 0.15 }] },
-    { suffix: "AUTUMN_REPRISAL", name: "Autumn Reprisal", description: "Return a portion of absorbed damage to attackers.", effects: [{ kind: "reflect", value: 0.12 }, { kind: "defense", value: 0.03 }] }
+    { suffix: "STORED_HARVEST", name: "Stored Harvest", description: "Convert more incoming pressure into future barriers.", effects: [{ kind: "shield_strength", value: 0.15 }] }
   ],
   EVT_UNIT_007: [
-    { suffix: "VEIL_REND", name: "Veil Rend", description: "Hit weakened, debuffed targets much harder.", effects: [{ kind: "execute", value: 0.12 }, { kind: "damage", value: 0.02 }] },
-    { suffix: "SHADOW_CHASE", name: "Shadow Chase", description: "Stay on debuffed targets with faster attacks and actives.", effects: [{ kind: "haste", value: 0.08 }, { kind: "cooldown", value: -0.07 }] }
+    { suffix: "VEIL_REND", name: "Veil Rend", description: "Hit weakened, debuffed targets much harder.", effects: [{ kind: "execute", value: 0.12 }, { kind: "damage", value: 0.02 }] }
   ],
   EVT_UNIT_008: [
-    { suffix: "GRAVEBELL_WARD", name: "Gravebell Ward", description: "Reinforce the Knightling\u2019s ward for prolonged frontline pressure.", effects: [{ kind: "shield_strength", value: 0.15 }, { kind: "defense", value: 0.05 }] },
-    { suffix: "TOLL_OF_STONE", name: "Toll of Stone", description: "Trade a little ward strength for faster defensive cycling.", effects: [{ kind: "defense", value: 0.08 }, { kind: "cooldown", value: -0.06 }] }
+    { suffix: "GRAVEBELL_WARD", name: "Gravebell Ward", description: "Reinforce the Knightling\u2019s ward for prolonged frontline pressure.", effects: [{ kind: "shield_strength", value: 0.15 }, { kind: "defense", value: 0.05 }] }
   ],
   EVT_UNIT_011: [
-    { suffix: "WARDLIGHT", name: "Wardlight", description: "Strengthen Lanternwing\u2019s restorative support pulse.", effects: [{ kind: "heal_strength", value: 0.1 }, { kind: "haste", value: 0.04 }] },
-    { suffix: "LAST_LANTERN", name: "Last Lantern", description: "Cycle support more quickly while retaining a smaller recovery boost.", effects: [{ kind: "heal_strength", value: 0.05 }, { kind: "cooldown", value: -0.1 }] }
+    { suffix: "WARDLIGHT", name: "Wardlight", description: "Strengthen Lanternwing\u2019s restorative support pulse.", effects: [{ kind: "heal_strength", value: 0.1 }, { kind: "haste", value: 0.04 }] }
   ],
   EVT_UNIT_009: [
-    { suffix: "GRAND_BELL", name: "Grand Bell", description: "Strengthen Frostbell Cycle healing while keeping its brief protection.", effects: [{ kind: "heal_strength", value: 0.12 }] },
-    { suffix: "QUICK_BELL", name: "Quick Bell", description: "Rotate healing bells more frequently.", effects: [{ kind: "cooldown", value: -0.14 }, { kind: "haste", value: 0.04 }] }
+    { suffix: "GRAND_BELL", name: "Grand Bell", description: "Strengthen Frostbell Cycle healing while keeping its brief protection.", effects: [{ kind: "heal_strength", value: 0.12 }] }
   ],
   EVT_UNIT_012: [
-    { suffix: "RIMESHARD_FOCUS", name: "Rimeshard Focus", description: "Sharper marked-target strikes.", effects: [{ kind: "damage", value: 0.06 }] },
-    { suffix: "AURORA_PURSUIT", name: "Aurora Pursuit", description: "Quicker marks with less peak damage.", effects: [{ kind: "cooldown", value: -0.1 }, { kind: "haste", value: 0.06 }] }
+    { suffix: "RIMESHARD_FOCUS", name: "Rimeshard Focus", description: "Sharper marked-target strikes.", effects: [{ kind: "damage", value: 0.06 }] }
   ],
   EVT_UNIT_013: [
-    { suffix: "HEARTH_WARD", name: "Hearth Ward", description: "Thicken the reflecting ward.", effects: [{ kind: "shield_strength", value: 0.14 }] },
-    { suffix: "WINTER_MIRROR", name: "Winter Mirror", description: "Give up some shield power for more reflection.", effects: [{ kind: "shield_strength", value: -0.04 }, { kind: "reflect", value: 0.1 }] }
+    { suffix: "HEARTH_WARD", name: "Hearth Ward", description: "Thicken the reflecting ward.", effects: [{ kind: "shield_strength", value: 0.14 }] }
   ],
   EVT_UNIT_010: [
-    { suffix: "CARAVAN_WARD", name: "Caravan Ward", description: "Favor protection for long expeditions and boss fights.", effects: [{ kind: "defense", value: 0.08 }, { kind: "heal_strength", value: 0.06 }] },
-    { suffix: "ADAPTABLE_ROUTE", name: "Adaptable Route", description: "Favor flexible tempo and shorter support cooldowns.", effects: [{ kind: "haste", value: 0.08 }, { kind: "cooldown", value: -0.06 }] }
+    { suffix: "CARAVAN_WARD", name: "Caravan Ward", description: "Favor protection for long expeditions and boss fights.", effects: [{ kind: "defense", value: 0.08 }, { kind: "heal_strength", value: 0.06 }] }
   ]
 };
-var techniquePair = (def) => {
-  const group = `${def.id}:technique`, unlock = COMPANION_TECHNIQUE_UNLOCK, custom = CUSTOM_TECHNIQUE_SEEDS[def.id];
-  if (custom?.length === 2) {
-    const suffixes = def.role === "tank" ? ["FORTIFIED", "REFLECTIVE"] : def.role === "damage" ? ["EXECUTIONER", "RELENTLESS"] : ["DEEP_RESTORATION", "RAPID_AID"];
-    return custom.map((seed, index) => ({ id: `${def.id}_${suffixes[index]}`, companionId: def.id, name: seed.name, description: seed.description, mutuallyExclusiveGroup: group, unlock, effects: [...seed.effects] }));
-  }
-  if (def.role === "tank") return [
-    { id: `${def.id}_FORTIFIED`, companionId: def.id, name: "Fortified Shell", description: "Shield strength +15%.", mutuallyExclusiveGroup: group, unlock, effects: [{ kind: "shield_strength", value: 0.15 }] },
-    { id: `${def.id}_REFLECTIVE`, companionId: def.id, name: "Reflective Shell", description: "Shield strength -5%, but reflects part of absorbed damage.", mutuallyExclusiveGroup: group, unlock, effects: [{ kind: "shield_strength", value: -0.05 }, { kind: "reflect", value: 0.12 }] }
-  ];
-  if (def.role === "damage") return [
-    { id: `${def.id}_EXECUTIONER`, companionId: def.id, name: "Executioner", description: "Higher damage against enemies below 30% HP.", mutuallyExclusiveGroup: group, unlock, effects: [{ kind: "execute", value: 0.1 }] },
-    { id: `${def.id}_RELENTLESS`, companionId: def.id, name: "Relentless", description: "Smaller damage bonus with a shorter active cooldown.", mutuallyExclusiveGroup: group, unlock, effects: [{ kind: "damage", value: 0.03 }, { kind: "cooldown", value: -0.08 }] }
-  ];
-  return [
-    { id: `${def.id}_DEEP_RESTORATION`, companionId: def.id, name: "Deep Restoration", description: "Stronger healing and restoration.", mutuallyExclusiveGroup: group, unlock, effects: [{ kind: "heal_strength", value: 0.13 }] },
-    { id: `${def.id}_RAPID_AID`, companionId: def.id, name: "Rapid Aid", description: "Slightly weaker effect with a shorter active cooldown.", mutuallyExclusiveGroup: group, unlock, effects: [{ kind: "heal_strength", value: -0.04 }, { kind: "cooldown", value: -0.12 }] }
-  ];
+var signatureTechnique = (def) => {
+  const group = `${def.id}:technique`, unlock = COMPANION_TECHNIQUE_UNLOCK, seed = CUSTOM_TECHNIQUE_SEEDS[def.id]?.[0];
+  const suffix = def.role === "tank" ? "FORTIFIED" : def.role === "damage" ? "EXECUTIONER" : "DEEP_RESTORATION";
+  if (seed) return { id: `${def.id}_${suffix}`, companionId: def.id, name: seed.name, description: seed.description, mutuallyExclusiveGroup: group, unlock, effects: [...seed.effects] };
+  if (def.role === "tank") return { id: `${def.id}_FORTIFIED`, companionId: def.id, name: "Fortified Shell", description: "Shield strength +15%.", mutuallyExclusiveGroup: group, unlock, effects: [{ kind: "shield_strength", value: 0.15 }] };
+  if (def.role === "damage") return { id: `${def.id}_EXECUTIONER`, companionId: def.id, name: "Executioner", description: "Higher damage against enemies below 30% HP.", mutuallyExclusiveGroup: group, unlock, effects: [{ kind: "execute", value: 0.1 }] };
+  return { id: `${def.id}_DEEP_RESTORATION`, companionId: def.id, name: "Deep Restoration", description: "Stronger healing and restoration.", mutuallyExclusiveGroup: group, unlock, effects: [{ kind: "heal_strength", value: 0.13 }] };
 };
-var COMPANION_TECHNIQUES = COMPANION_SERVER_DEFINITIONS.flatMap(techniquePair);
+var COMPANION_TECHNIQUES = COMPANION_SERVER_DEFINITIONS.map(signatureTechnique);
 var companionTechniques = (companionId) => COMPANION_TECHNIQUES.filter((x) => x.companionId === companionId);
 var companionTechnique = (id2) => COMPANION_TECHNIQUES.find((x) => x.id === id2);
+var companionSignatureTechnique = (companionId) => COMPANION_TECHNIQUES.find((x) => x.companionId === companionId);
+var activeCompanionTechnique = (progress) => {
+  const t = companionSignatureTechnique(progress.companionId);
+  if (!t) return void 0;
+  const asc = progress.ascensionTier >= t.unlock.ascensionTier, bond = progress.bondLevel >= t.unlock.bondLevel;
+  return (t.unlock.mode === "all" ? asc && bond : asc || bond) ? t : void 0;
+};
 var COMPANION_RARITY_TARGET = { standard: 1, rare: 1.09, elite: 1.12, prestige: 1.155 };
 var COMPANION_RARITY_MAX_LEVEL = { standard: 20, rare: 25, elite: 30, prestige: 35 };
 var COMPANION_DUPLICATE_ESSENCE = { standard: 50, rare: 100, elite: 180, prestige: 300 };
@@ -54082,7 +54093,6 @@ var COMPANION_EXPEDITION_BOND_RATE = 0.25;
 var COMPANION_EXPEDITION_GRADE_THRESHOLDS = { B: 1.1, A: 1.25, S: 1.5 };
 var COMPANION_EXPEDITION_PEN_DURATION_REDUCTION = { 0: 0, 1: 0, 2: 0.03, 3: 0.05 };
 var COMPANION_EXPEDITION_BONUS_CHANCE_CAP = 0.2;
-var COMPANION_TECHNIQUE_SWITCH_COST = { gold: 0, companionEssence: 80 };
 var COMPANION_SYNERGY_COMBAT_CAP = 1.06;
 var COMPANION_TRIAL_MODIFIERS = {
   armored: { id: "armored", description: "Enemies have increased defense.", enemyDefenseMultiplier: 1.1 },
@@ -54285,8 +54295,7 @@ function identityModifiers(def, progress) {
   return { basicDamageMultiplier: mul("basicDamageMultiplier") * damageResonance, defenseMultiplier: mul("defenseMultiplier") * tankResonance, activeDamageMultiplier: mul("activeDamageMultiplier") * damageResonance, activeHealMultiplier: mul("activeHealMultiplier") * supportResonance, activeShieldMultiplier: mul("activeShieldMultiplier") * tankResonance, activeCooldownMultiplier: mul("activeCooldownMultiplier"), mitigationMultiplier: mul("mitigationMultiplier") * tankResonance, utilityMultiplier: mul("utilityMultiplier") * supportResonance, hasteBonus: add("hasteBonus"), activeReflectPct: add("activeReflectPct"), activeExecuteBonus: add("activeExecuteBonus") };
 }
 function techniqueEffects(progress) {
-  const t = progress.selectedTechniqueId ? companionTechnique(progress.selectedTechniqueId) : void 0;
-  return t?.companionId === progress.companionId ? t.effects : [];
+  return activeCompanionTechnique(progress)?.effects ?? [];
 }
 function effectValue(progress, kind) {
   return techniqueEffects(progress).filter((x) => x.kind === kind).reduce((sum, x) => sum + x.value, 0);
@@ -54374,7 +54383,7 @@ function individualCompanionPower(progress) {
   const rawStatIdentity = (base.hp / roleAnchor.hp + base.power / roleAnchor.power + base.defense / roleAnchor.defense) / 3, statIdentity = Math.max(0.995, Math.min(1.005, rawStatIdentity));
   const activeIdentity = def.active.effectKind === "damage" ? 1 + Math.max(-5e-3, Math.min(5e-3, (def.active.baseCoeff - 1) * 0.01)) : 1 + Math.max(-5e-3, Math.min(5e-3, (22e3 - def.active.cooldownMs) / 4e5));
   const levelMultiplier = 1 + 0.3 * fraction, rarityMultiplier = 1 + (COMPANION_RARITY_TARGET[def.rarity] - 1) * fraction, ascensionMultiplier = 1 + progress.ascensionTier * 6e-3, bondMultiplier = 1 + 0.025 * Math.max(0, Math.min(9, progress.bondLevel - 1)) / 9;
-  const traitMultiplier = progress.bondTraitUnlocked ? 1.01 : 1, techniqueMultiplier = progress.selectedTechniqueId ? 1.015 : 1;
+  const traitMultiplier = progress.bondTraitUnlocked ? 1.01 : 1, techniqueMultiplier = activeCompanionTechnique(progress) ? 1.015 : 1;
   return Math.max(1, Math.round(950 * levelMultiplier * rarityMultiplier * ascensionMultiplier * bondMultiplier * traitMultiplier * techniqueMultiplier * statIdentity * activeIdentity * Math.min(1.05, Math.max(1, Number.isFinite(progress.masteryStatMultiplier) ? progress.masteryStatMultiplier : 1)) * companionVerifiedHousingStatMultiplier(progress)));
 }
 function companionTeamViews(ids2, owned) {
@@ -54736,8 +54745,23 @@ function claimMonthlyCompanionChallenge(progress, challengeId, serverNowMs) {
   return { progress: { ...current, season: { ...current.season, monthlyChallengeClaims: [...claimed, challengeId] } }, reward: challenge.rewards };
 }
 
-// src/server/companions/assignments.ts
+// src/server/exploration/scouting-camp-capacity.ts
 var companionExpeditionPenCapacity = (level) => level <= 0 ? 0 : Math.min(3, Math.max(1, Math.floor(level)));
+var SCOUTING_CAMP_FACILITY_MAX = 3;
+var SCOUTING_CAMP_MILESTONE_LEVELS = [25, 50];
+var SCOUTING_CAMP_CAPACITY_MAX = SCOUTING_CAMP_FACILITY_MAX + SCOUTING_CAMP_MILESTONE_LEVELS.length;
+function scoutingCampMilestoneSlots(explorationLevel) {
+  if (!Number.isFinite(explorationLevel) || explorationLevel <= 0) return 0;
+  const level = Math.floor(explorationLevel);
+  return SCOUTING_CAMP_MILESTONE_LEVELS.filter((required) => level >= required).length;
+}
+function scoutingCampCapacity(campLevel, explorationLevel) {
+  const facility = companionExpeditionPenCapacity(campLevel);
+  if (facility <= 0) return 0;
+  return Math.min(SCOUTING_CAMP_CAPACITY_MAX, facility + scoutingCampMilestoneSlots(explorationLevel));
+}
+
+// src/server/companions/assignments.ts
 var COMPANION_EXPEDITION_WEEKLY_COUNT = 6;
 var COMPANION_EXPEDITION_ROTATION_MS = 8 * 36e5;
 function companionExpeditionRotationKey(nowMs) {
@@ -54895,7 +54919,7 @@ function validateCompanionMissionDefinitionTeam(mission, input) {
 }
 function startCompanionAssignment(input) {
   if (!input.requestId) throw new Error("request_id_required");
-  const refreshed = rolloverCompanionAssignmentStatuses(input.assignments, input.serverNowMs), capacity = companionExpeditionPenCapacity(input.expeditionPensLevel), active2 = refreshed.filter((x) => x.status === "active").length;
+  const refreshed = rolloverCompanionAssignmentStatuses(input.assignments, input.serverNowMs), capacity = scoutingCampCapacity(input.expeditionPensLevel, input.explorationLevel ?? 0), active2 = refreshed.filter((x) => x.status === "active").length;
   if (active2 >= capacity) throw new Error("companion_expedition_pen_capacity");
   const valid = validateCompanionMissionTeam({ ...input, assignments: refreshed });
   if (!valid.ok) throw new Error(valid.reason);
@@ -54967,15 +54991,12 @@ function techniqueUnlocked(progress, techniqueId) {
   const asc = progress.ascensionTier >= t.unlock.ascensionTier, bond = progress.bondLevel >= t.unlock.bondLevel;
   return t.unlock.mode === "all" ? asc && bond : asc || bond;
 }
+var NO_COST = { gold: 0, companionEssence: 0 };
 function selectCompanionTechnique(progress, techniqueId, economy) {
-  const t = companionTechnique(techniqueId);
-  if (!t || t.companionId !== progress.companionId) throw new Error("invalid_companion_technique");
-  if (!techniqueUnlocked(progress, techniqueId)) throw new Error("companion_technique_locked");
-  if (progress.selectedTechniqueId === techniqueId) return { progress, economy, cost: { gold: 0, companionEssence: 0 } };
-  const first = !progress.selectedTechniqueId, cost = first ? { gold: 0, companionEssence: 0 } : COMPANION_TECHNIQUE_SWITCH_COST;
-  if (economy.gold < cost.gold) throw new Error("missing_gold");
-  if (economy.companionEssence < cost.companionEssence) throw new Error("missing_companion_essence");
-  return { progress: { ...progress, selectedTechniqueId: techniqueId }, economy: { ...economy, gold: economy.gold - cost.gold, companionEssence: economy.companionEssence - cost.companionEssence }, cost };
+  const t = companionSignatureTechnique(progress.companionId);
+  if (!t || t.id !== techniqueId) throw new Error("invalid_companion_technique");
+  if (!techniqueUnlocked(progress, t.id)) throw new Error("companion_technique_locked");
+  return { progress: progress.selectedTechniqueId === t.id ? progress : { ...progress, selectedTechniqueId: t.id }, economy, cost: NO_COST };
 }
 function grantCombatCompanionOrConvertDuplicate(input) {
   const def = companionServerDefinition(input.companionId);
@@ -55086,7 +55107,7 @@ function companionMasteryRequiredAscension(companionId) {
 function isCompanionMastered(progress) {
   const def = companionServerDefinition(progress.companionId);
   if (!def) return false;
-  const maxLevel = COMPANION_RARITY_MAX_LEVEL[def.rarity], techniques = companionTechniques(def.id), techniqueSystemUnlocked = techniques.length === 2 && techniques.every((t) => techniqueUnlocked(progress, t.id));
+  const maxLevel = COMPANION_RARITY_MAX_LEVEL[def.rarity], techniques = companionTechniques(def.id), techniqueSystemUnlocked = techniques.length > 0 && techniques.every((t) => techniqueUnlocked(progress, t.id));
   const common = progress.level >= maxLevel && progress.ascensionTier >= companionMasteryRequiredAscension(def.id) && progress.bondLevel >= 10 && progress.bondTraitUnlocked && techniqueSystemUnlocked;
   return common && (def.rarity !== "prestige" || progress.mastered === true);
 }
@@ -55607,7 +55628,7 @@ function executeCompanionActivity(input, type, a, now) {
       const missionDef = companionMission(stringArg(a, "id"));
       if (!missionDef) throw new Error("unknown_companion_mission");
       const food = expeditionFoodArg(a.food), requiredStamina = companionExpeditionStaminaCost(missionDef.durationMs / 36e5);
-      const r = startCompanionAssignment({ accountId: state.character.id, missionId: stringArg(a, "id"), companionIds: idsArg(a), owned, assignments: assignments.filter((x) => x.status !== "claimed" && x.status !== "cancelled"), equippedCompanionIds: new Set(state.character.equippedCombatCompanionId ? [state.character.equippedCombatCompanionId] : []), lockedTrialCompanionIds: new Set(state.account.companionTrialProgress?.season.activeRun?.teamCompanionIds ?? []), expeditionPensLevel: state.account.companionSanctuary?.expeditionPensLevel ?? 0, economy: companionEconomy(state), serverNowMs: now, requestId: seed });
+      const r = startCompanionAssignment({ accountId: state.character.id, missionId: stringArg(a, "id"), companionIds: idsArg(a), owned, assignments: assignments.filter((x) => x.status !== "claimed" && x.status !== "cancelled"), equippedCompanionIds: new Set(state.character.equippedCombatCompanionId ? [state.character.equippedCombatCompanionId] : []), lockedTrialCompanionIds: new Set(state.account.companionTrialProgress?.season.activeRun?.teamCompanionIds ?? []), expeditionPensLevel: state.account.companionSanctuary?.expeditionPensLevel ?? 0, explorationLevel: accountExplorationLevelFromXp(state.account.explorationProgress?.xp ?? 0), economy: companionEconomy(state), serverNowMs: now, requestId: seed });
       state = spendExpeditionFood(state, food, requiredStamina);
       state = applyEconomy(state, r.economy);
       state.account.companionAssignments = [...assignments.filter((x) => x.status === "claimed" || x.status === "cancelled").slice(-8), ...assignments.filter((x) => x.status !== "claimed" && x.status !== "cancelled"), r.assignment];
@@ -56669,7 +56690,7 @@ function gemRefineRecipeV1(recipeId) {
   };
 }
 function gemResearchStatusV1(state, familyId) {
-  const family = gemProgressionFamily(familyId), level = state.skills.find((row) => row.skillId === "enchanting")?.level ?? 1, unlocked = isGemFamilyRecipeUnlockedV1(state, familyId);
+  const family = gemProgressionFamily(familyId), level = enchantingLevel(state), unlocked = isGemFamilyRecipeUnlockedV1(state, familyId);
   const raw2 = family ? [1, 2, 3, 4, 5].map((grade) => ({ grade, quantity: combinedGemQuantityV1(state, mobileRawGemItemIdV1(familyId, grade)) })).filter((row) => row.quantity > 0) : [];
   const dust = combinedGemQuantityV1(state, "GEM_DUST"), gold = state.character?.gold ?? 0;
   const valid = family?.kind === "effect", ready = Boolean(valid && !unlocked && raw2.length && level >= GEM_RESEARCH_V1.level && dust >= GEM_RESEARCH_V1.dust && gold >= GEM_RESEARCH_V1.gold);
@@ -56684,14 +56705,19 @@ function researchEffectGemV1(state, familyId) {
   const chosen = [...status.raw].sort((a, b) => a.grade - b.grade)[0], rawId = mobileRawGemItemIdV1(familyId, chosen.grade);
   const afterRaw = consumeGemFromStorage(state, rawId, 1);
   const dustInv = consumeStackV1(afterRaw.inventory.stacks, "GEM_DUST", GEM_RESEARCH_V1.dust), dustBank = consumeStackV1(afterRaw.bank.stacks, "GEM_DUST", GEM_RESEARCH_V1.dust - dustInv.used);
-  const currentXp = state.skills.find((row) => row.skillId === "enchanting")?.xp ?? 0, nextXp = Math.min(totalXpAtLevel(100), currentXp + gemResearchXpV1(state));
+  const shared = accountEnchantingProgress(state);
+  const currentXp = shared ? shared.xp : state.skills.find((row) => row.skillId === "enchanting")?.xp ?? 0, nextXp = Math.min(totalXpAtLevel(100), currentXp + gemResearchXpV1(state));
   return {
     ...afterRaw,
     character: { ...afterRaw.character, gold: afterRaw.character.gold - GEM_RESEARCH_V1.gold },
     inventory: { ...afterRaw.inventory, stacks: dustInv.stacks },
     bank: { ...afterRaw.bank, stacks: dustBank.stacks },
-    skills: state.skills.map((row) => row.skillId === "enchanting" ? { ...row, xp: nextXp, level: levelFromXp(nextXp) } : row),
-    account: { ...afterRaw.account, unlockedKnowledgeIds: [.../* @__PURE__ */ new Set([...state.account.unlockedKnowledgeIds ?? [], gemFamilyRecipeIdV1(familyId)])] }
+    skills: shared ? state.skills : state.skills.map((row) => row.skillId === "enchanting" ? { ...row, xp: nextXp, level: levelFromXp(nextXp) } : row),
+    account: {
+      ...afterRaw.account,
+      unlockedKnowledgeIds: [.../* @__PURE__ */ new Set([...state.account.unlockedKnowledgeIds ?? [], gemFamilyRecipeIdV1(familyId)])],
+      ...shared ? { enchantingProgress: creditAccountEnchantingXp(shared, nextXp - currentXp, totalXpAtLevel(100)).progress } : {}
+    }
   };
 }
 function gemCombineRecipeIdV1(familyId, fromGrade) {
@@ -56977,7 +57003,7 @@ function isTimedProcessingRecipe(recipeId) {
 function processingAvailability(state, recipeId, batches = 1, allowActivityReplacement = false, nowMs = Date.now()) {
   const recipe2 = processingRecipeDef(recipeId), countValid = Number.isSafeInteger(batches) && batches >= 1 && batches <= MAX_PROCESSING_BATCHES, count = countValid ? batches : 1;
   const inputs = (recipe2?.inputs ?? []).map((input) => ({ ...input, quantity: input.quantity * count, inventory: storedQuantity(state.inventory.stacks, input.itemId), bank: storedQuantity(state.bank.stacks, input.itemId) }));
-  const gold = (recipe2?.gold ?? 0) * count, skill2 = recipe2 ? state.skills.find((entry2) => entry2.skillId === recipe2.skillId) : void 0;
+  const gold = (recipe2?.gold ?? 0) * count, skill2 = recipe2 ? recipe2.skillId === "enchanting" ? enchantingSkillView(state) : state.skills.find((entry2) => entry2.skillId === recipe2.skillId) : void 0;
   const materialMax = recipe2 && recipe2.inputs.length ? Math.min(...recipe2.inputs.map((input) => Math.floor((storedQuantity(state.inventory.stacks, input.itemId) + storedQuantity(state.bank.stacks, input.itemId)) / input.quantity))) : MAX_PROCESSING_BATCHES;
   const goldMax = recipe2?.gold ? Math.floor((state.character?.gold ?? 0) / recipe2.gold) : MAX_PROCESSING_BATCHES;
   const seasonal = isWinterHearthLightRecipe(recipeId), seasonalOpen = !seasonal || winterHearthLightRecipeAvailable(state, nowMs), weeklyBatches = seasonal ? seasonalOpen ? winterHearthRemainingCraftBatches(state, nowMs) : 0 : MAX_PROCESSING_BATCHES;
@@ -56998,6 +57024,7 @@ function startProcessingBatch(state, recipeId, batches, nowMs) {
     bank = take(bank, input.itemId, input.quantity - fromInventory);
   }
   const bonuses = characterPermanentMultipliers(state), pace = professionActionPace(state, recipe2, "batch");
+  if (recipe2.skillId === "enchanting") assertAccountEnchantingOwnership(state, state.character.id);
   const processing = {
     version: 1,
     recipeId: recipe2.id,
@@ -57010,6 +57037,7 @@ function startProcessingBatch(state, recipeId, batches, nowMs) {
     ...recipe2.skillId === "cooking" && mealBonusDef(recipe2.output.itemId) ? { fixedMealOutput: true } : {},
     cycleSeconds: pace.cycleSeconds,
     xpPerBatch: pace.xpPerAction,
+    ...recipe2.skillId === "enchanting" ? { enchantingLevel: nextEnchantingJobLevel(state) } : {},
     ...isWinterHearthLightRecipe(recipe2.id) ? { seasonEndsAtMs: Math.min(WINTER_HEARTH_2026_END_MS, state.account.liveEvent.endsAtMs, winterHearthCraftWeekEndMs(nowMs)) } : {}
   };
   return {
@@ -57038,7 +57066,7 @@ function previewProcessingReward(state, elapsed, xpFactorAtWorkTime) {
   if (activity?.kind !== "processing" || !processing) throw new Error("Missing reserved processing batch.");
   const seasonal = isWinterHearthLightRecipe(processing.recipeId), progress = elapsed / processing.cycleSeconds + (activity.progressFraction ?? 0), actions = Math.min(processing.remainingBatches, seasonal ? winterHearthCompletedBatchAllowance(state, activity.startedAtMs) : MAX_PROCESSING_BATCHES, Math.max(0, Math.floor(progress + 1e-10))), remaining = processing.remainingBatches - actions, remainders = { ...state.rewardRemainders ?? {} };
   const first = Math.max(0, (1 - (activity.progressFraction ?? 0)) * processing.cycleSeconds), times = Array.from({ length: actions }, (_, index) => Math.round(activity.lastClaimAtMs + (first + index * processing.cycleSeconds) * 1e3));
-  const xpKey = activity.skillAffinity ? affinityXpRemainderKey(state.character.id, processing.skillId) : `xp:processing:${processing.skillId}`, rawXp = (xpFactorAtWorkTime ? times.reduce((sum, at) => sum + xpFactorAtWorkTime(at), 0) : actions) * processing.xpPerBatch + (remainders[xpKey] ?? 0), wholeXp = Math.floor(rawXp + 1e-10), skill2 = state.skills.find((row) => row.skillId === processing.skillId);
+  const xpKey = activity.skillAffinity ? affinityXpRemainderKey(state.character.id, processing.skillId) : `xp:processing:${processing.skillId}`, rawXp = (xpFactorAtWorkTime ? times.reduce((sum, at) => sum + xpFactorAtWorkTime(at), 0) : actions) * processing.xpPerBatch + (remainders[xpKey] ?? 0), wholeXp = Math.floor(rawXp + 1e-10), skill2 = processing.skillId === "enchanting" ? enchantingSkillView(state) : state.skills.find((row) => row.skillId === processing.skillId);
   const xp = Math.max(0, Math.min(wholeXp, totalXpAtLevel(100) - (skill2?.xp ?? 0)));
   remainders[xpKey] = xp < wholeXp ? 0 : Math.max(0, rawXp - wholeXp);
   const mastery = professionMasteryMultipliers(processing.recipeId, state.account.professionMasteryByAction?.[processing.recipeId]), yieldKey = `mastery:processing:${processing.recipeId}:yield`, yieldRaw = actions * processing.outputPerBatch.quantity * mastery.yield + (remainders[yieldKey] ?? 0), yieldQuantity = seasonal ? actions * WINTER_HEARTH_LIGHTS_PER_BATCH : processing.fixedMealOutput ? actions : Math.floor(yieldRaw + 1e-10);
@@ -57994,6 +58022,7 @@ function displayStat(value) {
 // ../apps/mobile/src/core/stat-tree-concept-v2.ts
 var CONSTELLATION_POLICY_VERSION_V2 = "stat-constellation-v2-20261209";
 var KEYSTONE_EFFECT_GRADE_V2 = 3;
+var STAT_TREE_CAPS_V2 = Object.freeze({ "physicalDamageBps": 1800, "critChanceBps": 1200, "accuracyFlat": 101, "accuracyBps": 720, "evasionFlat": 252, "evasionBps": 1800, "hasteBps": 1200, "defenseBps": 1920, "maxHpBps": 2160, "healingPowerBps": 2160, "shieldStrengthBps": 1800, "wardBps": 720, "fireDamageBps": 1800, "fireResistanceBps": 1440, "iceDamageBps": 1800, "iceResistanceBps": 1440, "shadowDamageBps": 1800, "shadowResistanceBps": 1440, "arcaneDamageBps": 1800, "arcaneResistanceBps": 1440, "natureDamageBps": 1800, "natureResistanceBps": 1440, "attackFlat": 120, "defenseFlat": 240, "maxHpFlat": 600, "healingPowerFlat": 120, "damageReductionBps": 960, "retaliationBps": 1440, "critDamageBps": 3600, "penetrationBps": 2400 });
 var P = (name, theme, trade, effect2) => ({ name, theme, trade, effect: effect2 });
 var TREES = {
   IRONWARDEN: { name: "Iron Bastion", paths: [
@@ -59641,12 +59670,14 @@ function characterSkillTotal(skills, character) {
 function accountSkillLevel(state) {
   if (!state.character) return 0;
   const exploration = accountExplorationProgress(state);
+  const enchanting = accountEnchantingProgress(state);
   const faith = state.account.faithProgress;
   const sharedFaith = faith?.version === 1 && Number.isSafeInteger(faith.earnedXp) && faith.earnedXp >= 0 ? faith : void 0;
-  const personal = (skills, character) => characterSkillTotal(skills.filter((s) => !(exploration && s.skillId === "exploration") && !(sharedFaith && s.skillId === "faith")), character);
+  const personal = (skills, character) => characterSkillTotal(skills.filter((s) => !(exploration && s.skillId === "exploration") && !(enchanting && s.skillId === "enchanting") && !(sharedFaith && s.skillId === "faith")), character);
   let total = personal(state.skills, state.character);
   for (const entry2 of state.otherCharacters ?? []) total += personal(entry2.skills, entry2.character);
   if (exploration) total += accountExplorationLevelFromXp(exploration.xp);
+  if (enchanting) total += safeLevel({ xp: enchanting.xp });
   if (sharedFaith) total += safeLevel({ xp: sharedFaith.earnedXp });
   return total;
 }
@@ -65012,9 +65043,12 @@ function claimActivitySegmentRaw(state, nowMs, boundaryReview, rateReview, soloT
     if (nowMs <= state.activity.lastClaimAtMs) return { state, reward: previewActivityReward(state, state.activity.lastClaimAtMs) };
     const { window, raw: raw2 } = processingTimedPreview(state, nowMs), boost = previewDailySupplyTimedReward(state, raw2, "crafting"), reward4 = window.expired ? { ...boost.reward, stoppedReason: window.weeklyExpired ? "Winter Hearth weekly crafting reset or cap reached. Unfinished reservations are refunded." : "Winter Hearth crafting ended. Unfinished reservations are refunded." } : boost.reward, processing = state.activity.processing;
     const unfinished = reward4.nextProcessingRemaining ?? 0, refund = window.expired && unfinished > 0 ? processingRefund({ ...processing, remainingBatches: unfinished }) : null;
-    const routed = routeRewards(state, [...reward4.items, ...refund?.items ?? []], nowMs), nextXp = (state.skills.find((x) => x.skillId === processing.skillId)?.xp ?? 0) + (reward4.xp ?? 0);
-    const skills = state.skills.map((x) => x.skillId === processing.skillId ? { ...x, xp: Math.min(totalXpAtLevel(100), nextXp), level: levelFromXp(Math.min(totalXpAtLevel(100), nextXp)) } : x);
-    const nextBase = { ...state, ...routed, skills, ...refund && state.character ? { character: { ...state.character, gold: state.character.gold + refund.gold } } : {}, rewardRemainders: reward4.nextRewardRemainders, activity: !window.expired && reward4.nextProcessingRemaining ? { ...state.activity, lastClaimAtMs: nowMs, progressFraction: reward4.nextProgressFraction, processing: { ...processing, remainingBatches: reward4.nextProcessingRemaining } } : null };
+    const routed = routeRewards(state, [...reward4.items, ...refund?.items ?? []], nowMs);
+    const sharedEnchanting = processing.skillId === "enchanting" ? accountEnchantingProgress(state) : void 0;
+    const nextXp = (sharedEnchanting ? sharedEnchanting.xp : state.skills.find((x) => x.skillId === processing.skillId)?.xp ?? 0) + (reward4.xp ?? 0);
+    const skills = sharedEnchanting ? state.skills : state.skills.map((x) => x.skillId === processing.skillId ? { ...x, xp: Math.min(totalXpAtLevel(100), nextXp), level: levelFromXp(Math.min(totalXpAtLevel(100), nextXp)) } : x);
+    const sharedAccount = sharedEnchanting ? { account: { ...state.account, enchantingProgress: creditAccountEnchantingXp(sharedEnchanting, Math.max(0, reward4.xp ?? 0), totalXpAtLevel(100)).progress } } : {};
+    const nextBase = { ...state, ...routed, skills, ...sharedAccount, ...refund && state.character ? { character: { ...state.character, gold: state.character.gold + refund.gold } } : {}, rewardRemainders: reward4.nextRewardRemainders, activity: !window.expired && reward4.nextProcessingRemaining ? { ...state.activity, lastClaimAtMs: nowMs, progressFraction: reward4.nextProgressFraction, processing: { ...processing, remainingBatches: reward4.nextProcessingRemaining } } : null };
     const actions = reward4.craftingActions ?? 0, withCraftLedger = isWinterHearthLightRecipe(processing.recipeId) ? recordWinterHearthCompletedBatches(nextBase, source.startedAtMs, actions) : nextBase, next = commitDailySupplyTimedBoost(withCraftLedger, boost);
     let progressed = actions > 0 ? applyTrustedLongTermProgression(next, [{ kind: "crafting", contentId: processing.recipeId, units: actions, skillId: processing.skillId, startedAtMs: state.activity.lastClaimAtMs }], reward4, nowMs, { accountId: longTermAccountScope(state), eventId: `processing:${state.character?.id ?? "unknown"}:${processing.recipeId}:${state.activity.lastClaimAtMs}:${nowMs}` }).state : next;
     progressed = applyEventDiscoveries(applyEventDrops(progressed, reward4.eventDrops ?? []), reward4.eventDiscoveries ?? []);
@@ -66521,6 +66555,7 @@ function normalizeEquipmentCraftingQueue(raw2) {
     seasonalSkillXpBps: Number.isSafeInteger(row.seasonalSkillXpBps) && row.seasonalSkillXpBps >= 0 && row.seasonalSkillXpBps <= 1e4 ? row.seasonalSkillXpBps : void 0,
     skillAffinity: normalizeSkillAffinitySnapshot(row.skillAffinity),
     forgeRarityBonusPercent: [0, 5, 10, 15].find((value) => value === row.forgeRarityBonusPercent),
+    enchantingLevel: normalizeEnchantingJobLevel(row.enchantingLevel),
     reservedGold: Number.isFinite(Number(row.reservedGold)) ? Math.max(0, Math.floor(Number(row.reservedGold))) : void 0,
     reservedInputs: Array.isArray(row.reservedInputs) ? row.reservedInputs.filter((stack) => stack && typeof stack.itemId === "string" && Number.isFinite(Number(stack.quantity)) && Number(stack.quantity) > 0).map((stack) => ({ itemId: String(stack.itemId).slice(0, 120), quantity: Math.max(1, Math.floor(Number(stack.quantity))) })).slice(0, 12) : void 0,
     // A malformed odds field must not become a guaranteed legacy claim.
@@ -66560,6 +66595,9 @@ function consumeAcross2(state, itemId, amount) {
   const bank = consume3(state.bank.stacks, itemId, amount - inv.used);
   return { ...state, inventory: { ...state.inventory, stacks: inv.stacks }, bank: { ...state.bank, stacks: bank.stacks } };
 }
+function skillRowFor(state, skillId) {
+  return skillId === "enchanting" ? enchantingSkillView(state) : state.skills.find((row) => row.skillId === skillId);
+}
 function validateStart(state, recipe2) {
   if (!state.character) throw new Error("Create a character first");
   if (!isTimedEquipmentRecipe(recipe2)) throw new Error("This recipe does not use the equipment crafting queue");
@@ -66570,8 +66608,9 @@ function validateStart(state, recipe2) {
     if (!gathering || gathering.level < tool2.unlockLevel) throw new Error(`Requires ${tool2.skillId} level ${tool2.unlockLevel}`);
   }
   if (recipe2.requiredKnowledgeId && recipe2.knowledgeItemId && !(state.account.unlockedKnowledgeIds ?? []).includes(recipe2.requiredKnowledgeId) && combinedQuantity2(state, recipe2.knowledgeItemId) < 1) throw new Error(`Requires ${itemDef(recipe2.knowledgeItemId).name}`);
-  const skill2 = state.skills.find((row) => row.skillId === recipe2.skillId);
+  const skill2 = skillRowFor(state, recipe2.skillId);
   if (!skill2 || skill2.level < recipe2.level) throw new Error(`Requires ${recipe2.skillId} level ${recipe2.level}`);
+  if (recipe2.skillId === "enchanting") assertAccountEnchantingOwnership(state, state.character.id);
   if (state.character.gold < recipe2.gold) throw new Error(`Need ${recipe2.gold} gold`);
   for (const input of recipe2.inputs) if (combinedQuantity2(state, input.itemId) < input.quantity) throw new Error(`Need ${input.quantity} ${itemDef(input.itemId).name}`);
 }
@@ -66583,8 +66622,9 @@ function validateGemCombineStart(state, recipeId, outputVersion) {
   if (state.settings.favoriteItemIds?.includes(sourceGemId) || state.settings.lockedItemIds?.includes(sourceGemId))
     throw new Error("Unfavorite and unlock this gem before merging");
   if (!isGemFamilyRecipeUnlockedV1(state, recipe2.familyId)) throw new Error("Discover this Effect Gem recipe first");
-  const skill2 = state.skills.find((row) => row.skillId === "enchanting");
+  const skill2 = skillRowFor(state, "enchanting");
   if (!skill2 || skill2.level < recipe2.level) throw new Error(`Requires enchanting level ${recipe2.level}`);
+  assertAccountEnchantingOwnership(state, state.character.id);
   if (state.character.gold < recipe2.gold) throw new Error(`Need ${recipe2.gold} gold`);
   for (const input of recipe2.inputs) if (combinedQuantity2(state, input.itemId) < input.quantity) throw new Error(`Need ${input.quantity} ${itemDef(input.itemId).name}`);
   return recipe2;
@@ -66593,8 +66633,9 @@ function validateGemRefineStart(state, recipeId) {
   if (!state.character) throw new Error("Create a character first");
   const recipe2 = gemRefineRecipeV1(recipeId);
   if (!recipe2) throw new Error("Unknown gem refinement");
-  const skill2 = state.skills.find((row) => row.skillId === "enchanting");
+  const skill2 = skillRowFor(state, "enchanting");
   if (!skill2 || skill2.level < recipe2.level) throw new Error(`Requires enchanting level ${recipe2.level}`);
+  assertAccountEnchantingOwnership(state, state.character.id);
   if (state.character.gold < recipe2.gold) throw new Error(`Need ${recipe2.gold} gold`);
   for (const input of recipe2.inputs) if (combinedQuantity2(state, input.itemId) < input.quantity) throw new Error(`Need ${input.quantity} ${itemDef(input.itemId).name}`);
   return recipe2;
@@ -66712,7 +66753,8 @@ function startEquipmentCraft(state, recipeId, nowMs) {
     reservedInputs: recipe2.inputs.map((input) => ({ ...input })),
     forgeRarityBonusPercent: forgeRarityBonusPercent(forgeLevel(projected)),
     xpPerCraft: professionActionPace(projected, recipe2, "forge").xpPerAction,
-    skillAffinity: captureSkillAffinity(projected, recipe2.skillId)
+    skillAffinity: captureSkillAffinity(projected, recipe2.skillId),
+    ...recipe2.skillId === "enchanting" ? { enchantingLevel: nextEnchantingJobLevel(projected) } : {}
   };
   const scheduled = scheduleWaiting([...existingQueue, job], slots2.capacity, nowMs);
   projected = { ...projected, account: { ...projected.account, equipmentCraftingQueue: scheduled } };
@@ -66741,7 +66783,8 @@ function startGemCombine(state, recipeId, nowMs, outputVersion = GEM_TRANSITION_
     reservedGold: recipe2.gold,
     reservedInputs: recipe2.inputs.map((input) => ({ ...input })),
     xpPerCraft: professionActionPace(projected, recipe2, "forge").xpPerAction,
-    skillAffinity: captureSkillAffinity(projected, recipe2.skillId)
+    skillAffinity: captureSkillAffinity(projected, recipe2.skillId),
+    ...recipe2.skillId === "enchanting" ? { enchantingLevel: nextEnchantingJobLevel(projected) } : {}
   };
   const scheduled = scheduleWaiting([...existingQueue, job], slots2.capacity, nowMs);
   projected = { ...projected, account: { ...projected.account, equipmentCraftingQueue: scheduled } };
@@ -66768,7 +66811,8 @@ function startGemRefinement(state, recipeId, nowMs) {
     reservedGold: recipe2.gold,
     reservedInputs: recipe2.inputs.map((input) => ({ ...input })),
     xpPerCraft: professionActionPace(projected, recipe2, "forge").xpPerAction,
-    skillAffinity: captureSkillAffinity(projected, recipe2.skillId)
+    skillAffinity: captureSkillAffinity(projected, recipe2.skillId),
+    ...recipe2.skillId === "enchanting" ? { enchantingLevel: nextEnchantingJobLevel(projected) } : {}
   };
   const scheduled = scheduleWaiting([...existingQueue, job], slots2.capacity, nowMs);
   projected = { ...projected, account: { ...projected.account, equipmentCraftingQueue: scheduled } };
@@ -66879,12 +66923,14 @@ function applyForgeSaleCredit(state, amount, destination, holder) {
 function awardOwnerSkillXp(state, ownerCharacterId, recipe2, job) {
   const ownerSkills = state.character?.id === ownerCharacterId ? state.skills : state.otherCharacters?.find((entry2) => entry2.character.id === ownerCharacterId)?.skills;
   if (!ownerSkills) throw new Error("Crafting owner is no longer available");
-  const skill2 = ownerSkills.find((row) => row.skillId === recipe2.skillId);
+  const sharedEnchanting = recipe2.skillId === "enchanting" ? accountEnchantingProgress(state) : void 0;
+  const skill2 = sharedEnchanting ? { skillId: "enchanting", xp: sharedEnchanting.xp, level: levelFromXp(sharedEnchanting.xp) } : ownerSkills.find((row) => row.skillId === recipe2.skillId);
   if (!skill2) throw new Error("Crafting owner skill is missing");
   const mastery = professionMasteryMultipliers(recipe2.id, state.account.professionMasteryByAction?.[recipe2.id]);
   const rawXp = (job.xpPerCraft ?? Math.max(1, Math.floor(recipe2.xp * mastery.xp))) * (1 + (job.seasonalSkillXpBps ?? 0) / 1e4);
   const key = affinityXpRemainderKey(ownerCharacterId, recipe2.skillId), gain = settleAffinitySkillXp(rawXp, state.rewardRemainders?.[key], totalXpAtLevel(100) - skill2.xp);
   const next = { ...state, rewardRemainders: { ...state.rewardRemainders ?? {}, [key]: gain.remainder } };
+  if (sharedEnchanting) return { ...next, account: { ...next.account, enchantingProgress: creditAccountEnchantingXp(sharedEnchanting, gain.xp, totalXpAtLevel(100)).progress } };
   const award = (skills) => skills.map((row) => {
     if (row.skillId !== recipe2.skillId) return row;
     const xp = row.xp + gain.xp;
@@ -73010,7 +73056,7 @@ function compileServerSkillBuildV2(serverEnabled, input, choiceElementalVariants
 }
 
 // online/gameplay-tree-authority-v2.ts
-var GAMEPLAY_TREE_CAPS_V2 = Object.freeze({ "physicalDamageBps": 1800, "critChanceBps": 1200, "accuracyFlat": 101, "accuracyBps": 720, "evasionFlat": 252, "evasionBps": 1800, "hasteBps": 1200, "defenseBps": 1920, "maxHpBps": 2160, "healingPowerBps": 2160, "shieldStrengthBps": 1800, "wardBps": 720, "fireDamageBps": 1800, "fireResistanceBps": 1440, "iceDamageBps": 1800, "iceResistanceBps": 1440, "shadowDamageBps": 1800, "shadowResistanceBps": 1440, "arcaneDamageBps": 1800, "arcaneResistanceBps": 1440, "natureDamageBps": 1800, "natureResistanceBps": 1440, "attackFlat": 120, "defenseFlat": 240, "maxHpFlat": 600, "healingPowerFlat": 120, "damageReductionBps": 960, "retaliationBps": 1440, "critDamageBps": 3600, "penetrationBps": 2400 });
+var GAMEPLAY_TREE_CAPS_V2 = STAT_TREE_CAPS_V2;
 var fail = (reason) => {
   throw Error("choice_stats_" + reason);
 };
@@ -73709,7 +73755,7 @@ function applyCharacterCompanionAssist(owner, progress) {
   if (safe.level !== progress.level || safe.ascensionTier !== progress.ascensionTier || safe.bondLevel !== progress.bondLevel) throw new Error("invalid_companion_snapshot");
   const def = companionServerDefinition(progress.companionId);
   const unit = buildOwnedCompanionCombatant(progress, { mode: "character_assist", ownerId: owner.id }), active2 = unit.abilities[0];
-  const technique = progress.selectedTechniqueId ? companionTechnique(progress.selectedTechniqueId) : void 0;
+  const technique = activeCompanionTechnique(progress);
   const value = (kind2) => technique?.companionId === def.id ? technique.effects.filter((e) => e.kind === kind2).reduce((sum, e) => sum + e.value, 0) : 0;
   const identity = def.identity ?? {}, bond = progress.bondTraitUnlocked ? identity.bond ?? {} : {};
   const multiplier = (key) => (identity[key] ?? 1) * (bond[key] ?? 1);

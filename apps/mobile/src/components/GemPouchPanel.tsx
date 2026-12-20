@@ -171,7 +171,7 @@ export function GemPouchPanel({state,busy=false,standalone=false,onUpgrade,onAct
           <GameButton compact title={p(refinement.ready?(refineQty>1?'Refine ×{count}':'Refine'):'Refinement unavailable',{count:refineQty})} disabled={!onAction||busy||!refinement.ready} onPress={()=>{const qty=refineQty;setSelected(null);resetQty();return onAction?.({type:'gem_refine',args:{familyId:selectedRaw.familyId,grade:selectedRaw.grade,quantity:qty}})}}/>
         </View>:null}
         {combination?<View style={s.refinement}>
-          <View style={s.costRow}><Text style={s.itemName}>{p('Merge')} · G{combination.recipe.fromGrade} → G{combination.recipe.toGrade}</Text><Text style={[s.meta,{color:C.warning}]}>{combination.recipe.successChancePercent}%</Text></View>
+          <View style={s.costRow}><Text style={s.itemName}>{p('Merge')} · G{combination.recipe.fromGrade} → G{combination.recipe.toGrade}</Text><Text style={[s.meta,{color:C.warning}]}>{upgradeGuideText(language,'Merge success: {chance}%',{chance:combination.recipe.successChancePercent})}</Text></View>
           <Text style={[s.meta,{color:C.good}]}>{'→ '+localizedItemName(language,combination.recipe.output.itemId)}</Text>
           <View style={s.costRow}><GoldIcon size={14}/><Text style={s.meta}>{combination.recipe.gold.toLocaleString(language)}</Text><Text style={s.meta}>· {combination.recipe.inputs.map(input=>input.quantity+'× '+localizedItemName(language,input.itemId)).join(', ')}</Text></View>
           {!combination.recipeReady?<Text style={[s.meta,{color:C.warning}]}>{p('Discover this Effect Gem recipe first.')}</Text>:null}

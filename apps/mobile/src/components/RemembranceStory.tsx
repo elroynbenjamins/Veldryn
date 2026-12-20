@@ -82,7 +82,7 @@ export function RemembranceStory({view,reduceMotion,onClose}:{view:Ready;reduceM
      <View style={[s.ring,s.ringOuter,{borderColor:palette.accent}]}/><View style={[s.ring,s.ringInner,{borderColor:palette.accent}]}/>
      <View style={[s.diamond,{backgroundColor:palette.accent}]}/><View style={[s.diamond,s.diamondSmall,{backgroundColor:palette.accent}]}/>
     </View>
-    <ScrollView key={chapter.id} ref={scroll} showsVerticalScrollIndicator={false} contentContainerStyle={[s.content,(compact||short)&&s.contentCompact]}>
+    <ScrollView key={chapter.id} ref={scroll} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={[s.content,(compact||short)&&s.contentCompact]}>
      {chapter.id==='opening'?<Image source={remembranceHero} accessible={false} resizeMode="contain" style={s.hero}/>:<View style={[s.iconFrame,{borderColor:palette.accent}]}><UiIcon name={palette.icon} size={short?34:46}/></View>}
      <Text accessibilityRole="header" style={[s.heading,short&&s.headingShort,{color:palette.accent}]}>{t(chapter.title)}</Text>
      <Text style={[s.copy,{color:palette.soft}]}>{t(chapter.subtitle)}</Text>

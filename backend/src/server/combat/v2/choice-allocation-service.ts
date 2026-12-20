@@ -2,10 +2,13 @@
  * The trusted port MUST lock/re-read the character and allocation, verify ownership
  * and active encounter state, and commit the new row + receipt in one transaction.
  * Never accept a client-supplied level, class, wallet, point count or stat effect. */
-import {CHOICE_POLICY_VERSION,classChoiceTreeV2,compileChoiceNodesV2,type ChoicePlayerSource} from './choice-progression-engine-authority';
+import {CHOICE_POLICY_VERSION,type ChoicePlayerSource} from './choice-progression-engine-authority';
+import {compileConstellationV2,constellationFrontierV2} from './stat-tree-constellation-authority';
 import type {ClassIdV2} from './build-contract';
 export interface ChoiceIdentityV2 {
  readonly accountId:string;readonly characterId:string;readonly classId:ClassIdV2;
+ /** Level that funds Stat Tree points, 1 to 60: the combined class-combat
+  * skill level, which is also the level the constellation is compiled at. */
  readonly combatLevel:number;readonly busy:boolean;
 }
 export interface ChoiceAllocationRowV2 {
@@ -47,26 +50,22 @@ function fail(reason:string):never{throw Error('choice_allocation_'+reason);}
 const validId=(x:unknown):x is string=>typeof x==='string'&&/^[A-Za-z0-9_:-]{1,128}$/.test(x)&&!['constructor','prototype','__proto__'].includes(x);
 const frozenRow=(r:ChoiceAllocationRowV2):ChoiceAllocationRowV2=>Object.freeze({...r,selectedNodeIds:Object.freeze([...r.selectedNodeIds].sort())});
 function readRow(identity:ChoiceIdentityV2,existing?:ChoiceAllocationRowV2):ChoiceAllocationRowV2{
- if(!validId(identity.accountId)||!validId(identity.characterId)||!Number.isSafeInteger(identity.combatLevel)||identity.combatLevel<1||identity.combatLevel>100||typeof identity.busy!=='boolean')fail('identity');
+ if(!validId(identity.accountId)||!validId(identity.characterId)||!Number.isSafeInteger(identity.combatLevel)||identity.combatLevel<1||identity.combatLevel>60||typeof identity.busy!=='boolean')fail('identity');
  const row=existing??{accountId:identity.accountId,characterId:identity.characterId,classId:identity.classId,policyVersion:CHOICE_POLICY_VERSION,revision:0,selectedNodeIds:[]};
  if(row.accountId!==identity.accountId||row.characterId!==identity.characterId||row.classId!==identity.classId||
   !Number.isSafeInteger(row.revision)||row.revision<0||!Array.isArray(row.selectedNodeIds))fail('row_identity');
  if(row.policyVersion!==CHOICE_POLICY_VERSION)fail('migration_required');
- compileChoiceNodesV2(row.classId,identity.combatLevel,row.selectedNodeIds);
+ compileConstellationV2(row.classId,identity.combatLevel,row.selectedNodeIds);
  return frozenRow(row);
 }
-function reachableRefund(classId:ClassIdV2,level:number,ids:readonly string[],remove:string):boolean{
- try{compileChoiceNodesV2(classId,level,ids.filter(x=>x!==remove));return true;}catch{return false;}
-}
+/** Frontier, refunds and capped effects all come from the constellation
+ * authority, so this view and the loadout editor can never disagree about
+ * which node is reachable or what a selection is worth. */
 export function makeView(identity:ChoiceIdentityV2,row:ChoiceAllocationRowV2):ChoiceAllocationViewV2{
- const selected=new Set(row.selectedNodeIds),tree=classChoiceTreeV2(row.classId),by=new Map(tree.nodes.map(n=>[n.id,n]));
- const pointsTotal=identity.combatLevel-1,frontier=new Set(tree.roots);
- for(const id of selected)for(const neighbor of by.get(id)!.neighbors)frontier.add(neighbor);
- const available=identity.busy||selected.size>=pointsTotal?[]:[...frontier].filter(id=>!selected.has(id)).sort();
- const refundable=identity.busy?[]:[...selected].filter(id=>reachableRefund(row.classId,identity.combatLevel,row.selectedNodeIds,id)).sort();
- return Object.freeze({row,combatLevel:identity.combatLevel,pointsTotal,pointsSpent:selected.size,pointsAvailable:pointsTotal-selected.size,
- effects:compileChoiceNodesV2(row.classId,identity.combatLevel,row.selectedNodeIds),
- availableNodeIds:Object.freeze(available),refundableNodeIds:Object.freeze(refundable),resetAllowed:!identity.busy&&selected.size>0,busy:identity.busy});
+ const f=constellationFrontierV2(row.classId,identity.combatLevel,row.selectedNodeIds,identity.busy);
+ return Object.freeze({row,combatLevel:identity.combatLevel,pointsTotal:f.pointsTotal,pointsSpent:f.pointsSpent,pointsAvailable:f.pointsAvailable,
+ effects:f.effects,
+ availableNodeIds:Object.freeze([...f.availableNodeIds]),refundableNodeIds:Object.freeze([...f.refundableNodeIds]),resetAllowed:f.resetAllowed,busy:identity.busy});
 }
 function bound(state:LockedChoiceStateV2,accountId:string,characterId:string){
  if(!state?.identity||state.identity.accountId!==accountId||state.identity.characterId!==characterId)fail('ownership');

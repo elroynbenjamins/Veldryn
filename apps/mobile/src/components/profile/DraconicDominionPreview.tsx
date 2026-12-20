@@ -1,20 +1,22 @@
-import {LuxeCombatPower} from './LuxeCombatPower';
-import {luxeIdentityBoxes} from '../../core/luxe-showcase-identity-layout';
+import {LuxeBackdrop,LuxeIdentityCard,LuxeShowcasePet,LUXE_CARD_THEMES} from './LuxeIdentityCard';
+import {LuxeShowcaseAccents} from './LuxeShowcaseAccents';
+import {luxeShowcaseCard,luxeShowcasePetBox,luxeShowcaseSide} from '../../core/luxe-showcase-identity-layout';
 import {LOOP_NATIVE_DRIVER,useCosmeticMotionPolicy} from '../anim/motion';
 import {DraconicBorderLight} from './DraconicBorderLight';
-import {UltraLuxeIdentityMotionProvider} from './UltraLuxeIdentityMotion';
 import {ULTRA_LUXE_CYCLE_MS} from '../../core/ultra-luxe-motion';
 import {LuxeSignatureLighting} from './LuxeSignatureLighting';
 import {UltraLuxeEnvironment,UltraLuxeRail,UltraLuxeAscendantFlourish} from './UltraLuxeMotion';
 import {useEffect,useState,type ReactNode} from 'react';
 import {Animated,Easing,Image,StyleSheet,View,useWindowDimensions,type ImageSourcePropType} from 'react-native';
-import {DRACONIC_BOXES as B,DRACONIC_STAGE as S,draconicStageSupported} from '../../core/draconic-showcase-layout';
+import {DRACONIC_STAGE as S,draconicStageSupported} from '../../core/draconic-showcase-layout';
 
 const LUXE_GLOW=require('../../../assets/ascendant/shared/soft_glow.webp') as ImageSourcePropType;
 export type DraconicSceneAssets={
  background:ImageSourcePropType;border:ImageSourcePropType;ember:ImageSourcePropType;
 };
-type Props={assets:DraconicSceneAssets;alternatePetSource?:ImageSourcePropType;petAccessibilityLabel?:string;portrait:ReactNode;identity:ReactNode;combatPower?:number;badges?:ReactNode;guild?:ReactNode;fallback:ReactNode;fullSet?:boolean;active?:boolean;reduceMotion?:boolean};
+type Props={assets:DraconicSceneAssets;alternatePetSource?:ImageSourcePropType;petAccessibilityLabel?:string;portrait:ReactNode;identity:ReactNode;combatPower?:number;badges?:ReactNode;guild?:ReactNode;fallback:ReactNode;fullSet?:boolean;active?:boolean;reduceMotion?:boolean;
+ /** Review tooling only: an externally driven 0..1 scene clock. */
+ reviewClock?:Animated.Value};
 
 function useEmberClock(active:boolean,reduceMotion:boolean){
  const [clock]=useState(()=>new Animated.Value(0));
@@ -27,32 +29,27 @@ function useEmberClock(active:boolean,reduceMotion:boolean){
  },[running,clock]);
  return {clock,running};
 }
-export function DraconicDominionPreview({assets,alternatePetSource,petAccessibilityLabel,portrait,identity,combatPower,badges,guild,fallback,fullSet=false,active=false,reduceMotion=false}:Props){
+export function DraconicDominionPreview({assets,alternatePetSource,petAccessibilityLabel,portrait,identity,combatPower,badges,guild,fallback,fullSet=false,active=false,reduceMotion=false,reviewClock}:Props){
  const [width,setWidth]=useState(0),{fontScale}=useWindowDimensions();
- const supported=draconicStageSupported(width,fontScale),{clock,running}=useEmberClock(active&&supported,reduceMotion);
+ const supported=draconicStageSupported(width,fontScale),own=useEmberClock(active&&supported&&!reviewClock,reduceMotion);
+ const clock=reviewClock??own.clock,running=reviewClock?active&&supported&&!reduceMotion:own.running;
  const k=width/S.width;
- const pos=(x:number,y:number,w:number,h:number)=>({position:'absolute' as const,left:x*k,top:y*k,width:w*k,height:h*k});
- const box=(b:{x:number;y:number;w:number;h:number})=>pos(b.x,b.y,b.w,b.h);
- const identityBoxes=luxeIdentityBoxes(B,!!alternatePetSource);
+ // Identity sits on the left of the dominion; an ordinary pet takes the right.
+ const side=luxeShowcaseSide('right',!!alternatePetSource),card=luxeShowcaseCard(side),pet=alternatePetSource&&side!=='center'?luxeShowcasePetBox(side):undefined;
  return <View style={s.outer} onLayout={e=>{const next=e.nativeEvent.layout.width;setWidth(old=>Math.abs(old-next)<.5?old:next);}}>
  {!supported?fallback:<View style={[s.card,{height:S.height*k}]}>
   <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>
-   <Image source={assets.background} fadeDuration={0} resizeMode="cover" style={s.fill}/>
+   <LuxeBackdrop source={assets.background} clock={clock} running={running}/>
    {running?<LuxeSignatureLighting clock={clock} ratio={k} theme="draconic" primary={LUXE_GLOW} secondary={LUXE_GLOW}/>:null}
    {running?<UltraLuxeEnvironment clock={clock} scale={k} theme="draconic" particle={assets.ember}/>:null}
-   {alternatePetSource?<Image source={alternatePetSource} fadeDuration={0} resizeMode="contain" style={box(B.alternate)}/>:null}
+   {running?<LuxeShowcaseAccents clock={clock} ratio={k} theme="draconic" layer="scene" plate={card.plate} pet={pet} glow={LUXE_GLOW} particle={assets.ember} radius={LUXE_CARD_THEMES.draconic.radius}/>:null}
   </View>
-  {alternatePetSource&&petAccessibilityLabel?<View accessible accessibilityLabel={petAccessibilityLabel} pointerEvents="none" style={box(B.alternate)}/>:null}
-  <LuxeCombatPower value={combatPower} ratio={k} theme="draconic"/>
-  <View style={[box(identityBoxes.plate),s.plate]}/>
-  <View style={[box(identityBoxes.portrait),s.portrait]}>{portrait}</View>
-  <UltraLuxeIdentityMotionProvider clock={clock} fullSet={fullSet} active={running}>
-  <View style={[box(identityBoxes.identity),s.protected]}>{identity}</View>
-  {badges?<View style={[box(identityBoxes.badges),s.badges]}>{badges}</View>:null}
-  </UltraLuxeIdentityMotionProvider>
-  {guild?<View style={[box(identityBoxes.guild),s.guild]}>{guild}</View>:null}
+  {alternatePetSource&&side!=='center'?<LuxeShowcasePet source={alternatePetSource} label={petAccessibilityLabel} ratio={k} cardSide={side} clock={clock} running={running}/>:null}
+  <LuxeIdentityCard theme="draconic" ratio={k} side={side} clock={clock} running={running} fullSet={fullSet} glow={LUXE_GLOW} particle={assets.ember}
+   portrait={portrait} identity={identity} badges={badges} guild={guild} combatPower={combatPower}/>
   <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>
    <Image source={assets.border} fadeDuration={0} resizeMode="stretch" style={s.fill}/>
+   {running?<LuxeShowcaseAccents clock={clock} ratio={k} theme="draconic" layer="frame" plate={card.plate} glow={LUXE_GLOW} particle={assets.ember} frame={assets.border}/>:null}
    {running?<UltraLuxeRail clock={clock} scale={k} theme="draconic" particle={assets.ember}/>:null}
     {running&&fullSet?<UltraLuxeAscendantFlourish clock={clock} scale={k} theme="draconic" particle={assets.ember}/>:null}
   </View>
@@ -74,10 +71,5 @@ const s=StyleSheet.create({
  outer:{width:'100%',maxWidth:480,alignSelf:'center'},
  card:{width:'100%',position:'relative',overflow:'hidden',backgroundColor:'#170c13'},
  fill:{...StyleSheet.absoluteFill,width:'100%',height:'100%'},
- plate:{backgroundColor:'#200e17',borderColor:'#b16a34',borderWidth:1,borderRadius:6},
- portrait:{backgroundColor:'#200e17',borderColor:'#c78c46',borderWidth:1,borderRadius:5},
- protected:{overflow:'hidden'},
- badges:{justifyContent:'center',alignItems:'flex-start'},
- guild:{backgroundColor:'#41151a',borderColor:'#b16a34',borderWidth:1,borderRadius:4,alignItems:'stretch',justifyContent:'center'},
  ember:{position:'absolute',width:12,height:12},
 });

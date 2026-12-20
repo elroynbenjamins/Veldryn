@@ -1,3 +1,4 @@
+import {enchantingLevel as accountEnchantingLevel} from '../core/account-enchanting-progress';
 import {useGameplayText} from '../i18n/gameplay';
 import {professionActionPace} from '../core/profession-action-pace';
 import {useCallback,useMemo,useState} from 'react';
@@ -23,7 +24,7 @@ export function EnchantingRefineryPanel({state,onCommand}:{state:GameState;onCom
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const rows=useMemo(()=>{try{return availableGemRefinementsV1(state).sort((a,b)=>b.recipe.grade-a.recipe.grade||a.recipe.name.localeCompare(b.recipe.name))}catch(error){console.warn('[EnchantingRefineryPanel] Refinement unavailable',error);return []}},[state]);
  const research=useMemo(()=>{try{return availableGemResearchV1(state)}catch(error){console.warn('[EnchantingRefineryPanel] Research unavailable',error);return []}},[state]);
- const level=state.skills.find(row=>row.skillId==='enchanting')?.level??1;
+ const level=accountEnchantingLevel(state);
  const [qtys,setQtys]=useState<Record<string,number>>({});
  const setQty=useCallback((id:string,val:number)=>setQtys(prev=>({...prev,[id]:val})),[]);
  return <Panel>

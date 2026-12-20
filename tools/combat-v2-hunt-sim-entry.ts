@@ -25,7 +25,7 @@ import type {EquipmentAffixIdV2,ServerAffixPolicyV2,TrustedEquipmentItemAffixesV
 import type {StoredEquipmentInstanceV2,EquipmentBaseDefinitionV2} from '../backend/src/server/combat/v2/equipment-base-stats';
 import {equipmentQualityMultiplierV2} from '../backend/src/server/combat/v2/equipment-scaling-policy';
 import {candidateEnemyElementsV2} from '../backend/src/server/combat/v2/choice-enemy-elements';
-import {chooseReviewPath,PATHS,type PathKind} from '../backend/src/server/combat/v2/__tests__/choice-progression-paths-review';
+import {chooseReviewPath,reviewTreeLevel,PATHS,type PathKind} from '../backend/src/server/combat/v2/__tests__/choice-progression-paths-review';
 import {candidateLoadoutV2,type CandidatePieceV2} from '../backend/src/server/combat/v2/__tests__/choice-equipment-budget-review';
 import {HUNT_BALANCE_CANDIDATE_V2,candidateClassStatsAtLevelV2,candidateGearStatFactorV2,candidateHuntEnemyStatsV2,candidateHuntGoldScaleV2,candidateHuntXpScaleV2,candidateOffenseScaleBpsV2,type HuntBalanceKnobsV2,type StoryBossIdV2} from '../backend/src/server/combat/v2/hunt-balance-candidate';
 import {createStoryBossCandidateV2} from '../backend/src/server/combat/v2/story-boss-kit-candidate';
@@ -214,7 +214,7 @@ for(const h of hunts){
     const {build,runtime,actor,characterId}=prepare(classId,spec.id,level,h.tier,gear,boss?{companion:BOSS_AIDS?{companionId:boss.companionId,level:boss.companionLevel,xp:0,ascensionTier:boss.companionLevel>20?2:boss.companionLevel>10?1:0,bondLevel:Math.max(1,Math.round(boss.companionLevel/4)),bondXp:0,bondTraitUnlocked:false}:undefined}:undefined);
     const run=(ids:readonly string[],seed:number)=>{
      const input:CombatInput={seed:['v2-hunt',m.id,classId,spec.id,gear.id,seed].join('|'),players:[actor],enemies:[foe],maxDurationMs:MAX_FIGHT_MS};
-     const source:ChoicePlayerSource={actorId:actor.id,accountId:'SIM_ACCOUNT',characterId,classId,level,revision:1,policyVersion:CHOICE_POLICY_VERSION,selectedNodeIds:ids};
+     const source:ChoicePlayerSource={actorId:actor.id,accountId:'SIM_ACCOUNT',characterId,classId,level,treeLevel:reviewTreeLevel(level),revision:1,policyVersion:CHOICE_POLICY_VERSION,selectedNodeIds:ids};
      fights++;
      return simulateUnifiedEquipmentCombatV2(input,[build],[runtime],true,undefined,undefined,undefined,{choice:{
       players:[source],enemies:[{actorId:enemy.id,kitId:'SIM_HUNT_KIT',revision:1,resistanceBps:elements.resistanceBps}],verify:()=>true}});
@@ -280,7 +280,7 @@ if(CANDIDATE&&env.VELDRYN_V2_SIM_PARTY!=='0'&&(!ONLY_MONSTERS||ONLY_MONSTERS.inc
       const input:CombatInput={seed:['v2-party',tier,encounter,comp.classes.join('+'),gear.id,seed].join('|'),players:party.map(p=>p.actor),enemies,maxDurationMs:MAX_FIGHT_MS};
       fights++;
       const r=simulateUnifiedEquipmentCombatV2(input,party.map(p=>p.build),party.map(p=>p.runtime),true,undefined,undefined,undefined,{choice:{
-       players:party.map((p,i):ChoicePlayerSource=>({actorId:p.actor.id,accountId:'SIM_ACCOUNT_'+i,characterId:p.characterId,classId:comp.classes[i],level:d.level,revision:1,policyVersion:CHOICE_POLICY_VERSION,selectedNodeIds:[]})),
+       players:party.map((p,i):ChoicePlayerSource=>({actorId:p.actor.id,accountId:'SIM_ACCOUNT_'+i,characterId:p.characterId,classId:comp.classes[i],level:d.level,treeLevel:reviewTreeLevel(d.level),revision:1,policyVersion:CHOICE_POLICY_VERSION,selectedNodeIds:[]})),
        enemies:enemies.map(e=>({actorId:e.id,kitId:'SIM_PARTY_KIT',revision:1,resistanceBps:el.resistanceBps})),verify:()=>true}}).combat;
       const taken=r.players.reduce((n,p)=>n+p.damageTaken,0),done=r.players.reduce((n,p)=>n+p.damageDone,0)||1,tank=r.players.find(p=>p.definition.role==='tank');
       const share=(role:string)=>100*r.players.filter(p=>p.definition.role===role).reduce((n,p)=>n+p.damageDone,0)/done;

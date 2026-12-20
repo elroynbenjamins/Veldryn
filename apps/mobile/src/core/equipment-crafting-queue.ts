@@ -12,6 +12,7 @@ import {mintGatheringTool} from './gathering-tool-rolls';
 import {unlockedCharacterSlots,accountSkillLevel} from './account-roster';
 import {characterPermanentMultipliers} from './permanent-boosts';
 import {levelFromXp,totalXpAtLevel} from './progression';
+import {accountEnchantingProgress,assertAccountEnchantingOwnership,creditAccountEnchantingXp,enchantingSkillView,isEnchantingCraftJob,nextEnchantingJobLevel,normalizeEnchantingJobLevel} from './account-enchanting-progress';
 import type {EquipmentCraftJob,GameState,ItemStack,SkillState} from './types';
 import {craftClaimSubRoll,craftedInstanceResult,createCraftedGearInstance,draftCraftedGearInstance,craftedGearCopyCapacity,craftedGearInstances} from './crafted-gear-instances';
 import {auditCraftedGearOwnership,disposeCraftedGearInstance} from './crafted-gear-ownership';
@@ -69,6 +70,7 @@ export function normalizeEquipmentCraftingQueue(raw:unknown):EquipmentCraftJob[]
       seasonalSkillXpBps:Number.isSafeInteger(row.seasonalSkillXpBps)&&row.seasonalSkillXpBps>=0&&row.seasonalSkillXpBps<=10000?row.seasonalSkillXpBps:undefined,
       skillAffinity:normalizeSkillAffinitySnapshot(row.skillAffinity),
        forgeRarityBonusPercent:([0,5,10,15] as const).find(value=>value===row.forgeRarityBonusPercent),
+      enchantingLevel:normalizeEnchantingJobLevel(row.enchantingLevel),
       reservedGold:Number.isFinite(Number(row.reservedGold))?Math.max(0,Math.floor(Number(row.reservedGold))):undefined,
       reservedInputs:Array.isArray(row.reservedInputs)?row.reservedInputs.filter((stack:any)=>stack&&typeof stack.itemId==='string'&&Number.isFinite(Number(stack.quantity))&&Number(stack.quantity)>0).map((stack:any)=>({itemId:String(stack.itemId).slice(0,120),quantity:Math.max(1,Math.floor(Number(stack.quantity)))})).slice(0,12):undefined,
       // A malformed odds field must not become a guaranteed legacy claim.
@@ -112,6 +114,11 @@ function consumeAcross(state:GameState,itemId:string,amount:number){
   return {...state,inventory:{...state.inventory,stacks:inv.stacks},bank:{...state.bank,stacks:bank.stacks}};
 }
 
+/** Enchanting reads the shared account ledger when it is active; every other
+ * profession keeps its character-local row. */
+function skillRowFor(state:GameState,skillId:string):SkillState|undefined{
+  return skillId==='enchanting'?enchantingSkillView(state):state.skills.find(row=>row.skillId===skillId);
+}
 function validateStart(state:GameState,recipe:Recipe){
   if(!state.character)throw new Error('Create a character first');
   if(!isTimedEquipmentRecipe(recipe))throw new Error('This recipe does not use the equipment crafting queue');
@@ -125,8 +132,9 @@ function validateStart(state:GameState,recipe:Recipe){
   // Tool and Equipment 2.0 blueprints: known recipes need nothing; otherwise one blueprint copy must be owned.
   if(recipe.requiredKnowledgeId&&recipe.knowledgeItemId&&!(state.account.unlockedKnowledgeIds??[]).includes(recipe.requiredKnowledgeId)
      &&combinedQuantity(state,recipe.knowledgeItemId)<1)throw new Error(`Requires ${itemDef(recipe.knowledgeItemId).name}`);
-  const skill=state.skills.find(row=>row.skillId===recipe.skillId);
+  const skill=skillRowFor(state,recipe.skillId);
   if(!skill||skill.level<recipe.level)throw new Error(`Requires ${recipe.skillId} level ${recipe.level}`);
+  if(recipe.skillId==='enchanting')assertAccountEnchantingOwnership(state,state.character.id);
   if(state.character.gold<recipe.gold)throw new Error(`Need ${recipe.gold} gold`);
   for(const input of recipe.inputs)if(combinedQuantity(state,input.itemId)<input.quantity)throw new Error(`Need ${input.quantity} ${itemDef(input.itemId).name}`);
 }
@@ -137,7 +145,8 @@ function validateGemCombineStart(state:GameState,recipeId:string,outputVersion:G
   if(state.settings.favoriteItemIds?.includes(sourceGemId)||state.settings.lockedItemIds?.includes(sourceGemId))
     throw new Error('Unfavorite and unlock this gem before merging');
   if(!isGemFamilyRecipeUnlockedV1(state,recipe.familyId))throw new Error('Discover this Effect Gem recipe first');
-  const skill=state.skills.find(row=>row.skillId==='enchanting');if(!skill||skill.level<recipe.level)throw new Error(`Requires enchanting level ${recipe.level}`);
+  const skill=skillRowFor(state,'enchanting');if(!skill||skill.level<recipe.level)throw new Error(`Requires enchanting level ${recipe.level}`);
+  assertAccountEnchantingOwnership(state,state.character.id);
   if(state.character.gold<recipe.gold)throw new Error(`Need ${recipe.gold} gold`);
   for(const input of recipe.inputs)if(combinedQuantity(state,input.itemId)<input.quantity)throw new Error(`Need ${input.quantity} ${itemDef(input.itemId).name}`);
   return recipe;
@@ -145,7 +154,8 @@ function validateGemCombineStart(state:GameState,recipeId:string,outputVersion:G
 function validateGemRefineStart(state:GameState,recipeId:string){
   if(!state.character)throw new Error('Create a character first');
   const recipe=gemRefineRecipeV1(recipeId);if(!recipe)throw new Error('Unknown gem refinement');
-  const skill=state.skills.find(row=>row.skillId==='enchanting');if(!skill||skill.level<recipe.level)throw new Error(`Requires enchanting level ${recipe.level}`);
+  const skill=skillRowFor(state,'enchanting');if(!skill||skill.level<recipe.level)throw new Error(`Requires enchanting level ${recipe.level}`);
+  assertAccountEnchantingOwnership(state,state.character.id);
   if(state.character.gold<recipe.gold)throw new Error(`Need ${recipe.gold} gold`);
   for(const input of recipe.inputs)if(combinedQuantity(state,input.itemId)<input.quantity)throw new Error(`Need ${input.quantity} ${itemDef(input.itemId).name}`);
   return recipe;
@@ -283,6 +293,7 @@ export function startEquipmentCraft(state:GameState,recipeId:string,nowMs:number
     reservedGold:recipe.gold,reservedInputs:recipe.inputs.map(input=>({...input})),
     forgeRarityBonusPercent:forgeRarityBonusPercent(forgeLevel(projected)),
     xpPerCraft:professionActionPace(projected,recipe,'forge').xpPerAction,skillAffinity:captureSkillAffinity(projected,recipe.skillId),
+    ...(recipe.skillId==='enchanting'?{enchantingLevel:nextEnchantingJobLevel(projected)}:{}),
   };
   const scheduled=scheduleWaiting([...existingQueue,job],slots.capacity,nowMs);
   projected={...projected,account:{...projected.account,equipmentCraftingQueue:scheduled}};
@@ -307,6 +318,7 @@ export function startGemCombine(state:GameState,recipeId:string,nowMs:number,out
     startedAtMs:startsNow?nowMs:nowMs+1,completesAtMs:(startsNow?nowMs:nowMs+1)+durationMs,
     reservedGold:recipe.gold,reservedInputs:recipe.inputs.map(input=>({...input})),
     xpPerCraft:professionActionPace(projected,recipe,'forge').xpPerAction,skillAffinity:captureSkillAffinity(projected,recipe.skillId),
+    ...(recipe.skillId==='enchanting'?{enchantingLevel:nextEnchantingJobLevel(projected)}:{}),
   };
   const scheduled=scheduleWaiting([...existingQueue,job],slots.capacity,nowMs);
   projected={...projected,account:{...projected.account,equipmentCraftingQueue:scheduled}};
@@ -330,6 +342,7 @@ export function startGemRefinement(state:GameState,recipeId:string,nowMs:number)
     startedAtMs:startsNow?nowMs:nowMs+1,completesAtMs:(startsNow?nowMs:nowMs+1)+durationMs,
     reservedGold:recipe.gold,reservedInputs:recipe.inputs.map(input=>({...input})),
     xpPerCraft:professionActionPace(projected,recipe,'forge').xpPerAction,skillAffinity:captureSkillAffinity(projected,recipe.skillId),
+    ...(recipe.skillId==='enchanting'?{enchantingLevel:nextEnchantingJobLevel(projected)}:{}),
   };
   const scheduled=scheduleWaiting([...existingQueue,job],slots.capacity,nowMs);
   projected={...projected,account:{...projected.account,equipmentCraftingQueue:scheduled}};
@@ -442,12 +455,15 @@ function applyForgeSaleCredit(state:GameState,amount:number,destination:'bank'|'
 function awardOwnerSkillXp(state:GameState,ownerCharacterId:string,recipe:Pick<Recipe,'id'|'skillId'|'xp'>,job:EquipmentCraftJob){
   const ownerSkills=state.character?.id===ownerCharacterId?state.skills:state.otherCharacters?.find(entry=>entry.character.id===ownerCharacterId)?.skills;
   if(!ownerSkills)throw new Error('Crafting owner is no longer available');
-  const skill=ownerSkills.find(row=>row.skillId===recipe.skillId);
+  // Shared Enchanting: the account ledger is the authority; legacy mirrors stay frozen.
+  const sharedEnchanting=recipe.skillId==='enchanting'?accountEnchantingProgress(state):undefined;
+  const skill=sharedEnchanting?{skillId:'enchanting' as const,xp:sharedEnchanting.xp,level:levelFromXp(sharedEnchanting.xp)}:ownerSkills.find(row=>row.skillId===recipe.skillId);
   if(!skill)throw new Error('Crafting owner skill is missing');
   const mastery=professionMasteryMultipliers(recipe.id,state.account.professionMasteryByAction?.[recipe.id]);
   const rawXp=(job.xpPerCraft??Math.max(1,Math.floor(recipe.xp*mastery.xp)))*(1+(job.seasonalSkillXpBps??0)/10000);
   const key=affinityXpRemainderKey(ownerCharacterId,recipe.skillId),gain=settleAffinitySkillXp(rawXp,state.rewardRemainders?.[key],totalXpAtLevel(100)-skill.xp);
   const next={...state,rewardRemainders:{...(state.rewardRemainders??{}),[key]:gain.remainder}};
+  if(sharedEnchanting)return {...next,account:{...next.account,enchantingProgress:creditAccountEnchantingXp(sharedEnchanting,gain.xp,totalXpAtLevel(100)).progress}};
   const award=(skills:SkillState[])=>skills.map(row=>{if(row.skillId!==recipe.skillId)return row;const xp=row.xp+gain.xp;return {...row,xp,level:levelFromXp(xp)};});
   if(state.character?.id===ownerCharacterId)return {...next,skills:award(state.skills)};
   return {...next,otherCharacters:(state.otherCharacters??[]).map(entry=>entry.character.id===ownerCharacterId?{...entry,skills:award(entry.skills)}:entry)};

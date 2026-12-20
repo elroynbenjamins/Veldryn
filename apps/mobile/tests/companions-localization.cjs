@@ -239,7 +239,6 @@ const baseline={
     "act('companion_housing_upgrade',{ id: selection })",
     "act('companion_level',{ id: selection })",
     "act('companion_master',{ id: selection })",
-    "act('companion_technique',{ id: selection, technique: technique.id })",
     "act('companion_unequip')",
     "onCommand({ type, args })",
     "setTab('Bond')",

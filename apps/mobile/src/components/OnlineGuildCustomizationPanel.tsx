@@ -1,7 +1,7 @@
 import {gameAlert} from '../core/game-alerts';
 import {SectionHeadingV2} from './GameUiV2';
 import {useSocialText} from '../i18n/social';
-import {useEffect,useMemo,useState} from 'react';
+import {memo,useEffect,useMemo,useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import {GameButton} from './GameButton';
 import {LoadingState} from './LoadingState';
@@ -41,6 +41,8 @@ export function OnlineGuildCustomizationPanel(){
  if(!guild)return <Panel><SectionHeadingV2 domain="social">{st("Guild customization")}</SectionHeadingV2><Text style={s.help}>{st("Join or create a guild before choosing guild visuals.")}</Text></Panel>;
  const appearanceDirty=backgroundId!==normalizeGuildBackgroundId(guild.background_id)||bannerId!==normalizeGuildBannerId(guild.banner_id)||frameId!==normalizeGuildFrameId(guild.profile_frame_id)||nameColorId!==normalizeGuildNameColorId(guild.name_color_id)||nameplateId!==normalizeGuildNameplateId(guild.nameplate_id)||tagColorId!==(guild.tag_color_id??'tag_silver')||normalizeGuildMotto(motto)!==normalizeGuildMotto(guild.motto);
  const tagDirty=normalizeGuildTag(tag)!==(guild.tag??'');
+ const colorLocked=!colorEditingAllowed;
+ const nameColorCount=visibleGuildNameColors(entitlements).filter(entry=>isGuildCosmeticUnlocked(entry.unlock,entitlements)).length;
  const selectedBanner=GUILD_BANNERS.find(entry=>entry.id===bannerId);
  const selectedFrame=GUILD_FRAMES.find(entry=>entry.id===frameId);
  const constructionArtReady=(!selectedBanner||selectedBanner.unlock.type!=='construction'||guildBannerSourceByKey.has(selectedBanner.assetKey))
@@ -51,38 +53,90 @@ export function OnlineGuildCustomizationPanel(){
 
   <View style={s.sectionHead}><Text style={s.section}>{st("GUILD TAG")}</Text><Text style={s.sectionMeta}>{tagDirty?st("Change pending"):st("Permanent identity")}</Text></View><View style={s.warningCard}><Text style={s.warning}>{st("Changing a tag permanently retires the old one. It will never return to the available pool.")}</Text></View><View style={s.tagRow}><GameTextInput editable={editable&&!busy} autoCapitalize="characters" value={tag} onChangeText={value=>setTag(normalizeGuildTag(value).slice(0,3))} maxLength={3} placeholder={st("TAG")} placeholderTextColor={C.muted} style={[s.input,s.tagInput]}/><GameButton title={st("Change tag")} tone="danger" disabled={!editable||busy||tag.length!==3||!tagDirty} onPress={()=>saveTag()}/></View>
   <Text style={s.section}>{st("Tag color")}</Text>
- {!colorEditingAllowed?<Text style={s.help}>Complete Guild Hall I to change colors. Your existing color stays selected.</Text>:null}
- <View style={s.row}>{GUILD_TAG_COLORS.map(entry=>{const unlocked=entry.minimumGuildLevel?entitlements.guildLevel>=entry.minimumGuildLevel:entry.achievementId?entitlements.pveAchievementIds.includes(entry.achievementId):true;return <Pressable key={entry.id} disabled={!editable||busy||!unlocked||!colorEditingAllowed} onPress={()=>setTagColorId(entry.id)} style={[s.option,entry.id===tagColorId&&s.selected,!unlocked&&s.locked]}><View style={[s.colorDot,{backgroundColor:entry.color}]}/><Text style={s.optionText}>{entry.name}</Text><Text style={s.meta}>{unlocked?st("Available"):entry.minimumGuildLevel?`Guild Level ${entry.minimumGuildLevel}`:st("Guild achievement required")}</Text></Pressable>})}</View>
+  {colorLocked?<View style={s.lockCard}><Text style={s.lockTitle}>{st("Colors locked")}</Text><Text style={s.lockCopy}>{st("Complete Guild Hall I to change the guild name color and tag color. Your current colors stay as they are.")}</Text></View>:null}
+  <TagColorRow selected={tagColorId} onSelect={setTagColorId} entitlements={entitlements} disabled={!editable||busy} colorLocked={colorLocked}/>
 
-  <Text style={s.section}>{st("Banner / emblem")}</Text><View style={s.grid}>{GUILD_BANNERS.filter(entry=>guildCosmeticVisible(entry.id,entitlements)).map(entry=>{
-   const unlocked=isGuildCosmeticUnlocked(entry.unlock,entitlements);
-   const artworkReady=entry.unlock.type!=='construction'||guildBannerSourceByKey.has(entry.assetKey);
-   const selectable=unlocked&&artworkReady;
-   return <Pressable key={entry.id} disabled={!editable||busy||!selectable} accessibilityRole="button"
-    accessibilityState={{selected:entry.id===bannerId,disabled:!selectable}}
-    onPress={()=>setBannerId(entry.id)}
-    style={[s.bannerCard,entry.id===bannerId&&s.selected,!selectable&&s.locked]}>
-    <View style={{alignItems:'center'}}><GuildBannerArtwork height={88} bannerId={entry.id}/></View>
-    <Text style={s.cardName}>{entry.name}</Text>
-    {isFrostfallGuildCosmetic(entry.id)?<Text style={s.meta}>{guildCosmeticUnlockLabel(entry.unlock)} · {unlocked?st('Available'):st('Locked')}</Text>:entry.unlock.type==='construction'?<Text style={s.meta}>{!artworkReady?'Artwork pending':unlocked?'Built by your Guild':guildCosmeticUnlockLabel(entry.unlock)}</Text>:null}
-   </Pressable>;
-  })}</View>
+  <Text style={s.section}>{st("Banner / emblem")}</Text>
+  <BannerGrid selected={bannerId} onSelect={setBannerId} entitlements={entitlements} disabled={!editable||busy}/>
   <Text style={s.section}>{st("Card background")}</Text><GuildBackgroundPicker selected={backgroundId} onSelect={setBackgroundId} entitlements={entitlements} disabled={!editable||busy||guild.background_id===undefined}/>{guild.background_id===undefined?<Text style={s.help}>{st('Backgrounds will be available after the server update.')}</Text>:null}
-  <Text style={s.section}>{st("Profile border")}</Text><View style={s.row}>{GUILD_FRAMES.filter(entry=>guildCosmeticVisible(entry.id,entitlements)).map(entry=>{
-   const unlocked=isGuildCosmeticUnlocked(entry.unlock,entitlements);
-   const artworkReady=entry.unlock.type!=='construction'||guildBorderSourceByKey.has(entry.assetKey);
-   const selectable=unlocked&&artworkReady;
-   return <Pressable key={entry.id} disabled={!editable||busy||!selectable}
-    accessibilityRole="button" accessibilityState={{selected:entry.id===frameId,disabled:!selectable}}
-    onPress={()=>setFrameId(entry.id)}
-    style={[s.option,entry.id===frameId&&{borderColor:entry.accent,backgroundColor:C.selection},!selectable&&s.locked]}>
-    <GuildFrameSwatch frameId={entry.id}/><Text style={s.optionText}>{entry.name}</Text>
-    <Text style={s.meta}>{!artworkReady?'Artwork pending':unlocked?st("Available")+(isFrostfallGuildCosmetic(entry.id)?' · Frostfall 2026':''):guildCosmeticUnlockLabel(entry.unlock)}</Text>
-   </Pressable>;
-  })}</View>
-  <Text style={s.section}>{st("Guild name color")}</Text><Text style={s.help}>Only colors already unlocked by your Guild are selectable. Construction never awards a color.</Text><View style={s.row}>{visibleGuildNameColors(entitlements).map(entry=>{const unlocked=isGuildCosmeticUnlocked(entry.unlock,entitlements);return <Pressable key={entry.id} disabled={!editable||busy||!unlocked||!colorEditingAllowed} onPress={()=>setNameColorId(entry.id)} style={[s.option,entry.id===nameColorId&&s.selected,!unlocked&&s.locked]}><View style={[s.colorDot,{backgroundColor:entry.color}]}/><Text style={s.optionText}>{entry.name}</Text><Text style={s.meta}>{unlocked?st("Available"):guildCosmeticUnlockLabel(entry.unlock)}</Text></Pressable>})}</View>
+  <Text style={s.section}>{st("Profile border")}</Text>
+  <FrameRow selected={frameId} onSelect={setFrameId} entitlements={entitlements} disabled={!editable||busy}/>
+  <Text style={s.section}>{st("Guild name color")}</Text>
+  {colorLocked?<View style={s.lockCard}><Text style={s.lockTitle}>{st("Colors locked")}</Text><Text style={s.lockCopy}>{st("Complete Guild Hall I to change the guild name color and tag color. Your current colors stay as they are.")}</Text></View>
+   :nameColorCount<2?<Text style={s.help}>{st("Your Guild has only unlocked one name color so far. More arrive from events and milestones.")}</Text>
+   :<Text style={s.help}>{st("Only colors already unlocked by your Guild are selectable. Construction never awards a color.")}</Text>}
+  <NameColorRow selected={nameColorId} onSelect={setNameColorId} entitlements={entitlements} disabled={!editable||busy} colorLocked={colorLocked}/>
   <Text style={s.section}>{st("Guild motto")}</Text><GameTextInput editable={editable&&!busy} value={motto} onChangeText={value=>setMotto(value.slice(0,80))} maxLength={80} placeholder={st("Stronger together.")} placeholderTextColor={C.muted} style={s.input}/><Text style={s.counter}>{motto.length}/80</Text>
   {editable?<GameButton title={busy?st("Saving…"):appearanceDirty?st("Save Guild Appearance"):st("Appearance Saved")} disabled={busy||!appearanceDirty||!constructionArtReady} onPress={()=>save()}/>:null}
  </Panel>;
 }
-function makeStyles(C:ThemeColors){return StyleSheet.create({heading:{flexDirection:'row',alignItems:'center',gap:spacing.sm},flex:{flex:1,minWidth:0},eyebrow:{...typography.caption,color:C.accent,fontWeight:'900',letterSpacing:.8},title:{...typography.title,color:C.text},help:{...typography.caption,color:C.muted},saveState:{paddingHorizontal:7,paddingVertical:4,borderWidth:1,borderColor:C.good,borderRadius:99,backgroundColor:C.goodSurface},saveStateDirty:{borderColor:C.warning,backgroundColor:C.warningSurface},saveStateText:{fontSize:8,color:C.good,fontWeight:'900',letterSpacing:.6},saveStateTextDirty:{color:C.warning},sectionHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,marginTop:12},sectionMeta:{fontSize:8.5,color:C.muted,fontWeight:'800'},warningCard:{padding:7,borderWidth:1,borderColor:C.warning,borderRadius:radii.sm,backgroundColor:C.warningSurface,marginBottom:6},warning:{...typography.caption,color:C.warning},meta:{color:C.muted,fontSize:10,marginTop:5},section:{...typography.caption,color:C.accent,fontWeight:'900',letterSpacing:.75,marginTop:12,marginBottom:6},grid:{flexDirection:'row',flexWrap:'wrap',gap:7},bannerCard:{width:'31%',minWidth:88,padding:6,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2},selected:{borderColor:C.accent,backgroundColor:'#272417'},locked:{opacity:.42},cardName:{color:C.text,fontSize:10,fontWeight:'800',marginTop:5},row:{flexDirection:'row',flexWrap:'wrap',gap:7},tagRow:{flexDirection:'row',gap:8,alignItems:'flex-start'},tagInput:{flex:1,fontWeight:'900',letterSpacing:3},option:{minWidth:120,flexGrow:1,padding:8,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2},optionText:{color:C.text,fontSize:11,fontWeight:'800',marginTop:5},colorDot:{width:24,height:24,borderRadius:12,borderWidth:1,borderColor:C.line},input:{minHeight:44,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.inputBg,color:C.text,paddingHorizontal:12},counter:{color:C.muted,textAlign:'right',fontSize:10,marginTop:3}});}
+/**
+ * The cosmetic lists are memoized on purpose. Each one mounts a dozen pieces of
+ * artwork, and before this every keystroke in the motto field and every colour
+ * tap re-rendered all of them, which is what made this screen feel slow.
+ */
+const BannerGrid=memo(function BannerGrid({selected,onSelect,entitlements,disabled}:{selected:GuildBannerId;onSelect:(id:GuildBannerId)=>void;entitlements:GuildAppearanceEntitlements;disabled:boolean}){
+ const st=useSocialText(),C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
+ return <View style={s.grid}>{GUILD_BANNERS.filter(entry=>guildCosmeticVisible(entry.id,entitlements)).map(entry=>{
+  const unlocked=isGuildCosmeticUnlocked(entry.unlock,entitlements);
+  const artworkReady=entry.unlock.type!=='construction'||guildBannerSourceByKey.has(entry.assetKey);
+  const selectable=unlocked&&artworkReady;
+  return <Pressable key={entry.id} disabled={disabled||!selectable} accessibilityRole="button"
+   accessibilityState={{selected:entry.id===selected,disabled:!selectable}}
+   onPress={()=>onSelect(entry.id)}
+   style={[s.bannerCard,entry.id===selected&&s.selected,!selectable&&s.locked]}>
+   <View style={s.bannerArt}><GuildBannerArtwork height={88} bannerId={entry.id}/></View>
+   <Text style={s.cardName}>{entry.name}</Text>
+   {isFrostfallGuildCosmetic(entry.id)?<Text style={s.meta}>{guildCosmeticUnlockLabel(entry.unlock)} · {unlocked?st('Available'):st('Locked')}</Text>
+    :entry.unlock.type==='construction'?<Text style={s.meta}>{!artworkReady?st('Artwork pending'):unlocked?st('Built by your Guild'):guildCosmeticUnlockLabel(entry.unlock)}</Text>:null}
+  </Pressable>;
+ })}</View>;
+});
+
+const FrameRow=memo(function FrameRow({selected,onSelect,entitlements,disabled}:{selected:GuildFrameId;onSelect:(id:GuildFrameId)=>void;entitlements:GuildAppearanceEntitlements;disabled:boolean}){
+ const st=useSocialText(),C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
+ return <View style={s.row}>{GUILD_FRAMES.filter(entry=>guildCosmeticVisible(entry.id,entitlements)).map(entry=>{
+  const unlocked=isGuildCosmeticUnlocked(entry.unlock,entitlements);
+  const artworkReady=entry.unlock.type!=='construction'||guildBorderSourceByKey.has(entry.assetKey);
+  const selectable=unlocked&&artworkReady;
+  return <Pressable key={entry.id} disabled={disabled||!selectable}
+   accessibilityRole="button" accessibilityState={{selected:entry.id===selected,disabled:!selectable}}
+   onPress={()=>onSelect(entry.id)}
+   style={[s.option,entry.id===selected&&{borderColor:entry.accent,backgroundColor:C.selection},!selectable&&s.locked]}>
+   <GuildFrameSwatch frameId={entry.id}/><Text style={s.optionText}>{entry.name}</Text>
+   <Text style={s.meta}>{!artworkReady?st('Artwork pending'):unlocked?st("Available")+(isFrostfallGuildCosmetic(entry.id)?' · Frostfall 2026':''):guildCosmeticUnlockLabel(entry.unlock)}</Text>
+  </Pressable>;
+ })}</View>;
+});
+
+const TagColorRow=memo(function TagColorRow({selected,onSelect,entitlements,disabled,colorLocked}:{selected:GuildTagColorId;onSelect:(id:GuildTagColorId)=>void;entitlements:GuildAppearanceEntitlements;disabled:boolean;colorLocked:boolean}){
+ const st=useSocialText(),C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
+ return <View style={s.row}>{GUILD_TAG_COLORS.map(entry=>{
+  const unlocked=entry.minimumGuildLevel?entitlements.guildLevel>=entry.minimumGuildLevel
+   :entry.achievementId?entitlements.pveAchievementIds.includes(entry.achievementId):true;
+  const selectable=unlocked&&!colorLocked;
+  return <Pressable key={entry.id} accessibilityRole="button" accessibilityState={{selected:entry.id===selected,disabled:disabled||!selectable}}
+   disabled={disabled||!selectable} onPress={()=>onSelect(entry.id)}
+   style={[s.option,entry.id===selected&&s.selected,!selectable&&s.locked]}>
+   <View style={[s.colorDot,{backgroundColor:entry.color}]}/><Text style={s.optionText}>{entry.name}</Text>
+   <Text style={[s.meta,!selectable&&{color:C.warning}]}>{!unlocked?(entry.minimumGuildLevel?st('Guild Level {level}',{level:entry.minimumGuildLevel}):st("Guild achievement required"))
+    :colorLocked?st("Guild Hall I required"):st("Available")}</Text>
+  </Pressable>;
+ })}</View>;
+});
+
+const NameColorRow=memo(function NameColorRow({selected,onSelect,entitlements,disabled,colorLocked}:{selected:GuildNameColorId;onSelect:(id:GuildNameColorId)=>void;entitlements:GuildAppearanceEntitlements;disabled:boolean;colorLocked:boolean}){
+ const st=useSocialText(),C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
+ return <View style={s.row}>{visibleGuildNameColors(entitlements).map(entry=>{
+  const unlocked=isGuildCosmeticUnlocked(entry.unlock,entitlements);
+  const selectable=unlocked&&!colorLocked;
+  return <Pressable key={entry.id} accessibilityRole="button" accessibilityState={{selected:entry.id===selected,disabled:disabled||!selectable}}
+   disabled={disabled||!selectable} onPress={()=>onSelect(entry.id)}
+   style={[s.option,entry.id===selected&&s.selected,!selectable&&s.locked]}>
+   <View style={[s.colorDot,{backgroundColor:entry.color}]}/><Text style={s.optionText}>{entry.name}</Text>
+   <Text style={[s.meta,!selectable&&{color:C.warning}]}>{!unlocked?guildCosmeticUnlockLabel(entry.unlock):colorLocked?st("Guild Hall I required"):st("Available")}</Text>
+  </Pressable>;
+ })}</View>;
+});
+
+function makeStyles(C:ThemeColors){return StyleSheet.create({bannerArt:{alignItems:'center'},lockCard:{padding:8,gap:2,borderWidth:1,borderColor:C.warning,borderRadius:radii.sm,backgroundColor:C.warningSurface,marginBottom:6},lockTitle:{...typography.caption,color:C.warning,fontWeight:'900'},lockCopy:{...typography.caption,color:C.muted},heading:{flexDirection:'row',alignItems:'center',gap:spacing.sm},flex:{flex:1,minWidth:0},eyebrow:{...typography.caption,color:C.accent,fontWeight:'900',letterSpacing:.8},title:{...typography.title,color:C.text},help:{...typography.caption,color:C.muted},saveState:{paddingHorizontal:7,paddingVertical:4,borderWidth:1,borderColor:C.good,borderRadius:99,backgroundColor:C.goodSurface},saveStateDirty:{borderColor:C.warning,backgroundColor:C.warningSurface},saveStateText:{fontSize:8,color:C.good,fontWeight:'900',letterSpacing:.6},saveStateTextDirty:{color:C.warning},sectionHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,marginTop:12},sectionMeta:{fontSize:8.5,color:C.muted,fontWeight:'800'},warningCard:{padding:7,borderWidth:1,borderColor:C.warning,borderRadius:radii.sm,backgroundColor:C.warningSurface,marginBottom:6},warning:{...typography.caption,color:C.warning},meta:{color:C.muted,fontSize:10,marginTop:5},section:{...typography.caption,color:C.accent,fontWeight:'900',letterSpacing:.75,marginTop:12,marginBottom:6},grid:{flexDirection:'row',flexWrap:'wrap',gap:7},bannerCard:{width:'31%',minWidth:88,padding:6,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2},selected:{borderColor:C.accent,backgroundColor:'#272417'},locked:{opacity:.42},cardName:{color:C.text,fontSize:10,fontWeight:'800',marginTop:5},row:{flexDirection:'row',flexWrap:'wrap',gap:7},tagRow:{flexDirection:'row',gap:8,alignItems:'flex-start'},tagInput:{flex:1,fontWeight:'900',letterSpacing:3},option:{minWidth:120,flexGrow:1,padding:8,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2},optionText:{color:C.text,fontSize:11,fontWeight:'800',marginTop:5},colorDot:{width:24,height:24,borderRadius:12,borderWidth:1,borderColor:C.line},input:{minHeight:44,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.inputBg,color:C.text,paddingHorizontal:12},counter:{color:C.muted,textAlign:'right',fontSize:10,marginTop:3}});}

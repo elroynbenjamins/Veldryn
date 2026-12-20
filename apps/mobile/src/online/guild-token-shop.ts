@@ -24,7 +24,7 @@ export interface GuildTokenWeeklyReward{
 }
 export interface GuildBankSnapshot{
  balances:Array<{resourceId:string;amount:number}>;
- activity:Array<{kind:'deposit'|'construction'|'skill_upgrade'|'project_reward';resourceId:string;amount:number;templateId?:string|null;mine:boolean;createdAt:string}>;
+ activity:Array<{kind:'deposit'|'construction'|'skill_upgrade'|'project_reward';resourceId:string;amount:number;templateId?:string|null;mine:boolean;actorName?:string|null;memberCount?:number;createdAt:string}>;
 }
 export interface GuildTokenShopSnapshot{
  guildLevel:number;constructionMemberCount?:number|null;balance:number;earnedThisWeek:number;weeklyCap:number;cards:GuildTokenShopCard[];treasuryBonusBps?:number;

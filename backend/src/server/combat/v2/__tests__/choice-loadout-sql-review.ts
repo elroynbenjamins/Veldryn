@@ -4,7 +4,7 @@ import {resolve} from 'node:path';
 import {PGlite} from '@electric-sql/pglite';
 import {emptyCharacterBuildStateV2} from '../build-mutations';
 import {serverBuildCatalogV2,SKILL_IDENTITIES_V2,SPECIALIZATIONS_V2} from '../skill-catalog';
-import {classChoiceTreeV2} from '../choice-progression-engine-authority';
+import {statTreeV2} from '../stat-tree-constellation.generated';
 import {initializeChoiceLoadoutsV2,selectedChoiceLoadoutV2,type ChoiceLoadoutContextV2,type ChoiceLoadoutMutationV2} from '../choice-loadout-review';
 import {handlePrivateChoiceLoadoutV2} from '../choice-loadout-api-review';
 import {CHOICE_POLICY_VERSION} from '../choice-progression-engine-authority';
@@ -26,10 +26,10 @@ async function main(){
   const make=()=>transactionalChoiceLoadoutsV2({pool,resolveContext:async(tx,scope)=>{
    const q=await tx.query<{busy:boolean;slot_two:boolean}>('select busy,slot_two from public.online_game_states where account_id=$1::uuid',[scope.accountId]);
    assert.equal(q.rows.length,1);
-   const context:ChoiceLoadoutContextV2={authenticatedAccountId:scope.accountId,authenticatedCharacterId:scope.characterId,verified:{classId:scope.classId,level:scope.level,ownedInstanceIds:new Set()},catalog:serverBuildCatalogV2({},{}),allowedSlots:q.rows[0].slot_two?[0,1]:[0],...(q.rows[0].busy?{busyReason:'dungeon' as const}:{})};
+   const context:ChoiceLoadoutContextV2={authenticatedAccountId:scope.accountId,authenticatedCharacterId:scope.characterId,verified:{classId:scope.classId,level:scope.level,ownedInstanceIds:new Set()},treeLevel:Math.min(scope.level,60),catalog:serverBuildCatalogV2({},{}),allowedSlots:q.rows[0].slot_two?[0,1]:[0],...(q.rows[0].busy?{busyReason:'dungeon' as const}:{})};
    return {context,activityVerified:true as const};
   },resolveInitial:async(_tx,ctx)=>{initialCalls++;return initializeChoiceLoadoutsV2(ctx,emptyCharacterBuildStateV2(ctx.authenticatedCharacterId));}});
-  const store=make(),roots=classChoiceTreeV2(cls).roots,specs=SPECIALIZATIONS_V2.filter(x=>x.classId===cls);
+  const store=make(),roots=statTreeV2(cls).nodes.filter(n=>n.root).map(n=>n.id),specs=SPECIALIZATIONS_V2.filter(x=>x.classId===cls);
   const selection=(index:0|1)=>{const skill=SKILL_IDENTITIES_V2.find(x=>x.classId===cls&&x.name===(index===0?'Dawn Mend':'Sun Smite'))!;return {specializationId:specs[index].id,equipment:{},activeSkills:[{skillId:skill.id,variantId:skill.variants[0].id}],talentRanks:{},signaturePassiveIds:[],capstoneId:specs[index].capstoneId};};
   const save=(slot:0|1,expectedRevision:number):ChoiceLoadoutMutationV2=>({action:'save',slot,expectedRevision,name:slot===0?'Healer':'Solo',selected:selection(slot)});
   const allocate=(slot:0|1,expectedRevision:number,nodeId:string):ChoiceLoadoutMutationV2=>({action:'tree',slot,expectedRevision,operation:{kind:'allocate',nodeId}});
@@ -55,7 +55,7 @@ async function main(){
   await assert.rejects(mutate('locked',{action:'tree',slot:1,expectedRevision:6,operation:{kind:'reset'}}),/slot_locked/);
   await db.exec('update public.online_game_states set slot_two=true');
   const final=(await mutate('reset',reset)).state;assert.deepEqual(final.trees,[[],[roots[1]]]);assert.equal(final.builds.selectedSlot,1);assert.equal(final.builds.revision,7);
-  const ctx:ChoiceLoadoutContextV2={authenticatedAccountId:A,authenticatedCharacterId:C,verified:{classId:cls,level:75,ownedInstanceIds:new Set()},catalog:serverBuildCatalogV2({},{}),allowedSlots:[0,1]};
+  const ctx:ChoiceLoadoutContextV2={authenticatedAccountId:A,authenticatedCharacterId:C,verified:{classId:cls,level:75,ownedInstanceIds:new Set()},treeLevel:60,catalog:serverBuildCatalogV2({},{}),allowedSlots:[0,1]};
   const chosen=selectedChoiceLoadoutV2(final,ctx,'P');assert.deepEqual(chosen.source.selectedNodeIds,[roots[1]]);assert.deepEqual(chosen.selected,selection(1));
   assert.equal(initialCalls,2);
   assert.equal((await db.query('select * from private.combat_v2_choice_loadout_receipts_review_v1')).rows.length,7);

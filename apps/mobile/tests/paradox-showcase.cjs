@@ -92,10 +92,11 @@ for(const points of ambient){
  }
 }
 const preview=read('components/profile/ParadoxEternalPreview.tsx');
-assert(preview.includes('useLoopProgress(PARADOX_CYCLE_MS,running)'));
+assert(preview.includes('useLoopProgress(PARADOX_CYCLE_MS,policy.running)'),'one native loop, stopped whenever the motion policy says so');
+assert(preview.includes('useCosmeticMotionPolicy(active&&supported&&!reviewClock,reduceMotion)'),'a review clock never starts a second loop');
 assert(!preview.includes('Animated.loop(')&&!preview.includes('setInterval('));
 assert(preview.includes('running?<ParadoxBorderLight')&&preview.includes('!supported?fallback'));
-assert(preview.indexOf('</UltraLuxeIdentityMotionProvider>')<preview.indexOf('{badges?<View'));
+assert(preview.includes('<LuxeIdentityCard theme="paradox"')&&!preview.includes('Animated.Text'),'identity group is the shared protected card');
 const review=read('components/profile/ParadoxReviewScene.tsx');
 assert(review.includes('reviewEnabled=false')&&review.includes("tier==='hidden'")&&review.includes("fullSet={tier==='ascendant'}"));
 const registry=read('theme/paradox-integration-assets.ts');

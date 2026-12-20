@@ -2,11 +2,10 @@ import {useMemo,useState} from 'react';
 import {Image,Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {visibleCombatCompanions} from '../content/combat-companions';
 import {UiIcon} from './UiIcon';
-import type {UiIconName} from '../theme/ui-icons';
 import {formatLocalizedNumber} from '../i18n/translator';
 import {companionIndexGroup} from '../core/companion-index-availability';
 import {GUILD_SHOP_CATALOGUE} from '../../../../packages/guild-shop/src/catalogue';
-import type {CombatCompanionRole,CompanionUnlockRequirementType} from '../core/combat-companion-types';
+import type {CombatCompanionRole} from '../core/combat-companion-types';
 import type {GameState} from '../core/types';
 import {companionNextUnlockTargets,companionUnlockCompletion} from '../core/companion-presentation';
 import {companionAvailability} from '../core/companion-runtime';
@@ -21,12 +20,6 @@ import {companionContent,companionLabel,companionTranslator,companionUnlockRequi
 
 type IndexTab='owned'|'unlock'|'event';
 type Role='all'|CombatCompanionRole;
-/** Shared game pixel-art assets keep requirement symbols legible on every platform. */
-const sourceIcon:Record<CompanionUnlockRequirementType,UiIconName>={
- quest:'quests',achievement:'rewards',boss_kills:'trials',dungeon_clears:'dungeon',
- monster_mastery:'world',skill_level:'skills',reputation:'guild',collection:'inventory',
- event_currency:'events',event_challenge:'trials',meta:'companions',
-};
 const roleOrder:readonly Role[]=['all','damage','tank','support'];
 
 export interface CompanionIndexProps{
@@ -42,7 +35,7 @@ export interface CompanionIndexProps{
 /** A single intent per tab: manage what you own, earn available recruits, or review past events. */
 export function CompanionIndex({state,now=Date.now(),hiddenIds,onOpen,onTrain,onBond,onCodex}:CompanionIndexProps){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]),language=useGameLanguage(),t=companionTranslator(language);
- const {width}=useWindowDimensions(),wide=width>=680;
+ const {width}=useWindowDimensions(),wide=width>=680,tileWidth=wide?'15.4%':'31.5%';
  const [tab,setTab]=useState<IndexTab>(()=>(state.account.unlockedCombatCompanionIds?.length??0)>0?'owned':'unlock'),[role,setRole]=useState<Role>('all'),[roleMenuOpen,setRoleMenuOpen]=useState(false),[query,setQuery]=useState('');
  const ownedIds=new Set(state.account.unlockedCombatCompanionIds??[]);
  const roster=visibleCombatCompanions(state.account,now);
@@ -148,7 +141,7 @@ export function CompanionIndex({state,now=Date.now(),hiddenIds,onOpen,onTrain,on
     <Pressable onPress={resetFilters} accessibilityRole="button" style={s.resetAction}><Text style={s.codexText}>{t('Show all companions')}</Text></Pressable>
    </>}
   </View>:null}
-  <View style={s.list}>{visible.map(def=>{
+  <View style={s.grid}>{visible.map(def=>{
    const owned=ownedIds.has(def.id),hidden=!owned&&hiddenIds.has(def.id),progress=state.account.combatCompanionProgress?.[def.id],equipped=state.character?.equippedCombatCompanionId===def.id;
    const status=owned?companionAvailability(state,def.id).label:undefined;
    const bond=owned&&progress?companionBondProgress(progress.bondLevel,progress.bondXp):undefined;
@@ -157,54 +150,25 @@ export function CompanionIndex({state,now=Date.now(),hiddenIds,onOpen,onTrain,on
    const achievement=!owned&&!hidden&&def.origin.type!=='event'&&def.origin.id!=='GUILD_TOKEN_SHOP'?companionUnlockCompletion(state,def):undefined;
    const percent=achievement?Math.round(achievement.ratio*100):0;
    const label=hidden?t('Unknown Prestige Companion'):def.name,art=hidden?undefined:companionArtSource(def.id);
-   const category=hidden?t('Undiscovered'):def.origin.type==='event'?t('Event reward'):def.origin.id==='GUILD_TOKEN_SHOP'?t('Guild Token Shop'):companionLabel(language,def.rarity);
-   const subtitle=owned?t('Lv. {value0} · Bond {value1}',{value0:progress?.level??1,value1:progress?.bondLevel??1}):hidden?t('Discover through companion challenges'):def.origin.type==='event'?t('Previously available through {event}',{event:def.origin.name}):def.origin.id==='GUILD_TOKEN_SHOP'?t('Purchase from the Guild Shop'):companionContent(language,def.origin.name);
+   /** One state word per tile. Rarity, role, requirements and costs all live in the detail sheet. */
+   const stateWord=equipped?t('EQUIPPED'):bondRewardReady?t('Reward ready'):owned?t('Lv. {value0}',{value0:progress?.level??1}):hidden?t('Undiscovered'):def.origin.type==='event'?t('Event reward'):guildShopEntry?t('Guild Token Shop'):achievement&&percent>0?t('{value0}% unlocked',{value0:percent}):t('Locked');
+   const stateStyle=equipped?s.tileStateEquipped:bondRewardReady?s.tileStateReady:owned?s.tileStateOwned:hidden?s.tileStateHidden:s.tileStateLocked;
+   // The full requirement list is in the sheet; screen readers still get it here.
    const requirementHint=achievement?def.unlockRequirements.map((req,index)=>{
     const p=achievement.requirements[index];
     return companionUnlockRequirement(language,req.description)+' '+(p.complete?'✓':p.current+'/'+p.total);
    }).join(' · '):guildShopEntry?t('Guild Lv. {level} · {cost} tokens',{level:guildShopEntry.guildLevel,cost:formatLocalizedNumber(language,guildShopEntry.tokenCost)}):undefined;
-   return <Pressable key={def.id} accessibilityRole="button" accessibilityLabel={label+' · '+(owned?t('Owned'):t('Locked'))+' · '+subtitle} accessibilityHint={requirementHint} onPress={()=>onOpen(def.id)} style={({pressed})=>[s.entry,{width:wide?'48.9%':'100%',borderLeftColor:hidden?C.line:companionRarityBorder(def.rarity,C.dark)},pressed&&s.pressed]}>
-    <View style={s.entryTop}>
-     <View style={s.artBox}>{art?<Image source={art} resizeMode="contain" style={s.art}/>:<Text style={s.unknown}>?</Text>}</View>
-     <View style={s.entryBody}>
-      <Text numberOfLines={2} style={s.cardName}>{label}</Text>
-      <Text numberOfLines={1} style={s.meta}><Text style={{color:companionRoleTone(def.role,C)}}>{companionLabel(language,def.role)}</Text> · {category}</Text>
-      <Text numberOfLines={2} style={s.caption}>{subtitle}</Text>
-     </View>
-     <View style={[s.statusTag,owned?s.statusOwned:def.origin.type==='event'?s.statusEvent:s.statusLocked]}>
-      <Text style={[s.statusText,owned?s.statusOwnedText:def.origin.type==='event'?s.statusEventText:s.statusLockedText]}>{equipped?t('EQUIPPED'):bondRewardReady?t('Reward ready'):owned?t('Owned'):def.origin.type==='event'?t('Event reward'):t('Locked')}</Text>
-     </View>
+   return <Pressable key={def.id} accessibilityRole="button" accessibilityLabel={label+' · '+(owned?t('Owned'):t('Locked'))+' · '+stateWord} accessibilityHint={requirementHint} onPress={()=>onOpen(def.id)} style={({pressed})=>[s.tile,{width:tileWidth},pressed&&s.pressed]}>
+    <View style={[s.tilePortrait,{borderColor:hidden?C.line:companionRarityBorder(def.rarity,C.dark)},equipped&&s.tilePortraitEquipped]}>
+     {art?<Image source={art} accessible={false} resizeMode="contain" style={[s.tileArt,!owned&&s.tileArtLocked]}/>:<Text style={s.unknown}>?</Text>}
+     {hidden?null:<View style={[s.rarityPip,{backgroundColor:companionRarityBorder(def.rarity,C.dark)}]}/>}
+     {hidden?null:<View style={[s.roleBadge,{borderColor:companionRoleTone(def.role,C)}]}><Text style={[s.roleBadgeText,{color:companionRoleTone(def.role,C)}]}>{companionLabel(language,def.role).slice(0,1).toLocaleUpperCase(language)}</Text></View>}
+     {bond&&!bond.maxed?<View style={s.tileTrack}><View style={[s.tileTrackFill,{width:(bond.percent+'%') as any}]}/></View>:achievement&&percent>0&&percent<100?<View style={s.tileTrack}><View style={[s.tileTrackFill,s.tileUnlockFill,{width:(percent+'%') as any}]}/></View>:null}
+     {bondRewardReady?<Pressable accessibilityRole="button" accessibilityLabel={t('Claim Bond reward')} onPress={event=>{event.stopPropagation();onBond(def.id)}} hitSlop={10} style={s.tileClaim}><Text style={s.tileClaimText}>✦</Text></Pressable>:null}
     </View>
-    {bond?<View style={s.bondRow}>
-     <View style={s.bondTrack} accessibilityRole="progressbar" accessibilityLabel={t('Bond {value0}',{value0:bond.level})} accessibilityValue={{min:0,max:100,now:bond.percent}}><View style={[s.bondFill,{width:(bond.percent+'%') as any}]}/></View>
-     <Text style={s.bondText}>{bond.maxed?t('Bond MAX'):t('Bond {value0}/10',{value0:bond.level})}</Text>
-     {bondRewardReady?<Pressable accessibilityRole="button" onPress={event=>{event.stopPropagation();onBond(def.id)}} hitSlop={8} style={s.bondClaimAction}><Text style={s.bondReady}>{t('Claim Bond reward')} ›</Text></Pressable>:null}
-    </View>:null}
-    {!owned&&!hidden&&guildShopEntry?<View style={s.requirementList}>
-     <Text style={s.requirementHeading}>{t('Unlock requirements')}</Text>
-     <View style={s.requirementRow}><View style={s.requirementIcon}><UiIcon name="guild" size={18}/></View>
-      <Text style={s.requirementLabel}>{t('Guild Lv. {level} · {cost} tokens',{level:guildShopEntry.guildLevel,cost:formatLocalizedNumber(language,guildShopEntry.tokenCost)})}</Text>
-     </View>
-    </View>:null}
-    {!owned&&!hidden&&def.origin.type!=='event'&&def.origin.id!=='GUILD_TOKEN_SHOP'&&def.unlockRequirements.length>0?<View style={s.requirementList}>
-     <Text style={s.requirementHeading}>{t('Unlock requirements')}</Text>
-     {def.unlockRequirements.map((req,index)=>{
-      const requirement=achievement?.requirements[index],complete=requirement?.complete===true;
-      return <View key={req.type+':'+(req.target??index)} style={s.requirementRow}>
-       <View style={[s.requirementIcon,complete&&s.requirementIconDone]}>{complete?<Text style={s.requirementGlyphDone}>✓</Text>:<UiIcon name={sourceIcon[req.type]} size={18}/>}</View>
-       <Text style={[s.requirementLabel,complete&&s.requirementLabelDone]}>{companionUnlockRequirement(language,req.description)}</Text>
-       {requirement?<Text style={[s.requirementValue,complete&&s.requirementValueDone]}>{complete?'✓':formatLocalizedNumber(language,Math.min(requirement.current,requirement.total))+'/'+formatLocalizedNumber(language,requirement.total)}</Text>:null}
-      </View>;
-     })}
-    </View>:null}
-    <View style={s.cardFooter}>
-     {achievement?<View style={s.progressArea}>
-      <View style={s.progressRail}><View style={[s.progressFill,{width:`${Math.max(0,Math.min(100,percent))}%`}]} /></View>
-      <Text style={s.progressText}>{achievement.completeCount}/{achievement.totalCount} {t('requirements')} · {percent}%</Text>
-     </View>:<View style={s.footerSpacer}/>}
-     <Text style={s.cardAction}>{owned?t('Manage'):t('Details')} ›</Text>
-    </View>
-    {owned&&status&&!equipped?<Text style={s.ownedStatus}>{companionContent(language,status)}</Text>:null}
+    <Text numberOfLines={2} style={[s.tileName,!owned&&!hidden&&s.tileNameLocked]}>{label}</Text>
+    <Text numberOfLines={1} style={[s.tileState,stateStyle]}>{stateWord}</Text>
+    {owned&&status&&!equipped?<Text numberOfLines={1} style={s.tileBusy}>{companionContent(language,status)}</Text>:null}
    </Pressable>;
   })}</View>
   {tab==='owned'&&unlocked>0?<Pressable accessibilityRole="button" onPress={()=>{const equipped=state.character?.equippedCombatCompanionId;const first=equipped&&ownedIds.has(equipped)?equipped:inIndex.find(def=>ownedIds.has(def.id))?.id;if(first)onTrain(first);}} style={({pressed})=>[s.trainShortcut,pressed&&s.pressed]}>
@@ -251,6 +215,29 @@ function styles(C:ThemeColors){return StyleSheet.create({
  sectionRow:{flexDirection:'row',alignItems:'baseline',justifyContent:'space-between',gap:6,paddingTop:3},
  sectionTitle:{fontSize:12,lineHeight:17,color:C.text,fontWeight:'900',flexShrink:1},
  resultsLabel:{fontSize:10,fontWeight:'700',color:C.muted},
+ grid:{flexDirection:'row',flexWrap:'wrap',gap:8,alignItems:'flex-start'},
+ tile:{gap:3,alignItems:'center',minHeight:44},
+ tilePortrait:{width:'100%',aspectRatio:1,borderRadius:10,borderWidth:2,backgroundColor:C.panel,alignItems:'center',justifyContent:'center',overflow:'hidden'},
+ tilePortraitEquipped:{borderColor:C.accent,borderWidth:2},
+ tileArt:{width:'84%',height:'84%'},
+ tileArtLocked:{opacity:.38},
+ rarityPip:{position:'absolute',top:4,right:4,width:7,height:7,borderRadius:4},
+ roleBadge:{position:'absolute',top:3,left:3,width:15,height:15,borderRadius:8,borderWidth:1,alignItems:'center',justifyContent:'center',backgroundColor:C.panel},
+ roleBadgeText:{fontSize:9,lineHeight:12,fontWeight:'900'},
+ tileTrack:{position:'absolute',left:4,right:4,bottom:4,height:3,borderRadius:2,backgroundColor:C.line,overflow:'hidden'},
+ tileTrackFill:{height:3,borderRadius:2,backgroundColor:C.accent},
+ tileUnlockFill:{backgroundColor:C.info},
+ tileClaim:{position:'absolute',bottom:3,right:3,width:18,height:18,borderRadius:9,alignItems:'center',justifyContent:'center',backgroundColor:C.accent},
+ tileClaimText:{fontSize:11,lineHeight:14,fontWeight:'900',color:C.bg},
+ tileName:{fontSize:10,lineHeight:13,textAlign:'center',fontWeight:'800',color:C.text},
+ tileNameLocked:{color:C.muted},
+ tileState:{fontSize:9,lineHeight:12,textAlign:'center',fontWeight:'800'},
+ tileStateEquipped:{color:C.accent},
+ tileStateReady:{color:C.good},
+ tileStateOwned:{color:C.muted},
+ tileStateLocked:{color:C.disabled},
+ tileStateHidden:{color:C.disabled,fontStyle:'italic'},
+ tileBusy:{fontSize:9,lineHeight:12,textAlign:'center',color:C.warning},
  list:{flexDirection:'row',flexWrap:'wrap',gap:8,alignItems:'stretch'},
  entry:{minHeight:114,gap:8,padding:10,borderWidth:1,borderLeftWidth:3,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},
  bondRow:{flexDirection:'row',alignItems:'center',gap:7,paddingTop:2},bondTrack:{flex:1,minWidth:24,height:6,borderRadius:4,backgroundColor:C.panelRaised,overflow:'hidden'},bondFill:{height:'100%',backgroundColor:C.good},bondText:{fontSize:10,fontWeight:'800',color:C.muted},bondReady:{fontSize:11,fontWeight:'900',color:C.good},bondClaimAction:{minHeight:36,justifyContent:'center',paddingHorizontal:4},

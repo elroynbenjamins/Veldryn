@@ -1,0 +1,49 @@
+name: Account-wide Enchanting validation
+# Cancel superseded PR checks; never cancel main, scheduled, or manual release checks.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+on:
+  pull_request:
+    paths:
+      - 'apps/mobile/src/core/account-enchanting-progress.ts'
+      - 'apps/mobile/src/core/account-roster.ts'
+      - 'apps/mobile/src/core/equipment-crafting-queue.ts'
+      - 'apps/mobile/src/core/gem-progression-v1.ts'
+      - 'apps/mobile/src/core/processing.ts'
+      - 'apps/mobile/src/core/save-normalization.ts'
+      - 'apps/mobile/src/core/skill-milestones.ts'
+      - 'apps/mobile/tests/account-enchanting-progress.ts'
+      - 'backend/supabase/migrations/*enchanting_account_wide*'
+      - 'backend/supabase/tests/enchanting_account_wide_foundation_v1.sql'
+      - 'tools/test-enchanting-account-wide-db.mjs'
+      - '.github/workflows/enchanting-account-wide-validation.yml'
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            apps/mobile/pnpm-lock.yaml
+            backend/pnpm-lock.yaml
+      - run: pnpm --dir apps/mobile install --frozen-lockfile
+      - run: pnpm --dir backend install --frozen-lockfile
+      - name: Typecheck mobile
+        run: pnpm --dir apps/mobile typecheck
+      - name: Shared ledger, ownership lock and frozen reservation rate
+        run: node tools/run-mobile-tests.mjs account-enchanting-progress account-faith-v2 gem-progression-v1 equipment-timed-crafting-queue
+      - name: Execute the real migration in disposable in-memory PostgreSQL
+        working-directory: backend
+        run: node ../tools/test-enchanting-account-wide-db.mjs
+      - name: Generated Edge bundles match the shared engine
+        run: node tools/verify-gameplay-edge.mjs

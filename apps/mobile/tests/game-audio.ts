@@ -22,7 +22,12 @@ for(const [kind,rows] of [['sfx',manifest.sfx],['music',manifest.music]] as cons
  assert.equal(fs.readdirSync('assets/audio/'+kind).filter(f=>f.endsWith('.mp3')).length,Object.keys(rows).length,'Untracked '+kind+' files');
 }
 assert.ok(sfxBytes<600_000,'Effects budget exceeded: '+sfxBytes);
-assert.ok(musicBytes<10_500_000,'Music budget exceeded: '+musicBytes);
+// Download-size cap for every shipped music loop, approved by the owner on
+// 2026-12-20. Packaging the Chronicle theme (remembrance.mp3, 922,752 B) took
+// the total to 11,221,508 and past the previous 10,500,000; all 14 tracks stay
+// at 96 kbps / 32 kHz rather than re-encoding rights-approved masters. Raise
+// this only as a deliberate app-download-size decision, never to green a gate.
+assert.ok(musicBytes<11_500_000,'Music budget exceeded: '+musicBytes);
 for(const required of ['ui_tap','reward_collect','level_up','rare_drop','unlock','hit','crit','heal','shield','interrupt','phase','cast','down','victory','defeat','craft_complete','upgrade_success','upgrade_fail','mine_hit','chop_hit','fish_splash','gather_yield','boss_entrance','boss_telegraph','boss_special','guard_break','role_moment','world_hp_drop','killing_blow','honor','tonic'])
  assert.ok(required in manifest.sfx,'Missing required effect '+required);
 for(const track of MUSIC_TRACKS)assert.ok(track in manifest.music,'Missing music '+track);

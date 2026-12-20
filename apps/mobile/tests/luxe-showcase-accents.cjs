@@ -10,7 +10,7 @@ function load(name){
  return mod.exports;
 }
 const accents=load('luxe-showcase-accents'),layout=load('luxe-showcase-identity-layout'),lighting=load('luxe-signature-lighting');
-const themes=['draconic','paradox','sakura','stormforged'],sides=['left','right','center'];
+const themes=['sakura','stormforged'],sides=['left','right','center'];
 const read=file=>fs.readFileSync(path.join(src,file),'utf8');
 
 let samples=0;
@@ -76,6 +76,7 @@ for(const theme of themes)for(const side of sides){
   assert(!inside,t.key+' enters the plate');
  }
 }
+assert.deepEqual(Object.keys(accents.LUXE_SIGNATURE_WINDOW),themes,'only the two retained Luxe sets are choreographed');
 for(const theme of themes){
  const [start,peak,end]=accents.LUXE_SIGNATURE_WINDOW[theme];
  assert(0<start&&start<peak&&peak<end&&end<1);
@@ -92,7 +93,7 @@ const r={x:10,y:20,w:100,h:40};
 assert.deepEqual(accents.luxePerimeterPoint(r,0,0),{x:10,y:20,angle:0});
 const corner=accents.luxePerimeterPoint(r,0,.5);assert(Math.abs(corner.x-110)<1e-9&&Math.abs(corner.y-60)<1e-9&&corner.angle===180,'half way round is the opposite corner');
 assert.deepEqual(accents.luxePerimeterPoint(r,5,0),{x:5,y:15,angle:0});
-console.log('PASS: four themed showcase choreographies, three card positions, '+samples+' closed and bounded samples');
+console.log('PASS: two themed showcase choreographies, three card positions, '+samples+' closed and bounded samples');
 
 // Rendering contract: effects behind the card, card behind the frame, nothing animated without the clock.
 const renderer=read('components/profile/LuxeShowcaseAccents.tsx'),card=read('components/profile/LuxeIdentityCard.tsx');
@@ -104,7 +105,7 @@ assert(card.includes('if(!motion)return <>'),'a still pet is plain artwork');
 assert(card.includes('if(!scale)return <Image'),'a still backdrop is plain artwork');
 assert(card.includes('layer="card"')&&card.includes("omit={portrait!=null?undefined:'portrait-'}"));
 const scale=accents.LUXE_BACKDROP_SCALE;assert(scale[0]===1&&scale.at(-1)===1&&Math.min(...scale)>=1&&Math.max(...scale)<=1.04,'the backdrop only pushes in, never exposing an edge');
-for(const name of ['DraconicDominionPreview','ParadoxEternalPreview','NextPremiumShowcaseReview']){
+for(const name of ['NextPremiumShowcaseReview']){
  const s=read('components/profile/'+name+'.tsx');
  const scene=s.indexOf('<LuxeShowcaseAccents'),identity=s.indexOf('<LuxeIdentityCard'),frame=s.lastIndexOf('resizeMode="stretch"');
  assert(scene>0&&identity>scene&&frame>identity,name+' draws effects, then identity, then frame');
@@ -125,7 +126,7 @@ for(const file of walk(src)){
  if(!/\.[jt]sx?$/.test(file)||file.endsWith(path.join('dev','LuxeShowcaseReview.tsx')))continue;
  const source=fs.readFileSync(file,'utf8');
  assert(!source.includes('LuxeShowcaseReview'),'review screen imported by '+file);
- if(!file.includes(path.sep+'dev'+path.sep)&&!/VerifiedCandidateShowcase|DraconicDominionPreview|ParadoxEternalPreview/.test(path.basename(file)))assert(!/\breviewClock\b/.test(source),'review clock leaked into '+file);
+ if(!file.includes(path.sep+'dev'+path.sep)&&!/VerifiedCandidateShowcase/.test(path.basename(file)))assert(!/\breviewClock\b/.test(source),'review clock leaked into '+file);
 }
 const entry=fs.readFileSync(path.join(mobile,'index.js'),'utf8');
 assert(entry.indexOf("__DEV__&&process.env.EXPO_PUBLIC_VISUAL_QA==='1'")<entry.indexOf("'luxe-showcase'"),'review screen is behind the developer-only QA gate');

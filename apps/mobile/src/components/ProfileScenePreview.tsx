@@ -14,9 +14,6 @@ import {UltraLuxeTitleText} from './profile/UltraLuxeIdentityMotion';
 import {ultraLuxeVisualTier,resolveTesterUltraLuxeVisuals,ultraLuxeSceneEffectCompatible} from '../core/ultra-luxe-set-visuals';
 import {playerBadgeIds,profileBadgeIds} from '../core/player-badges';
 import {ownedUltraLuxeTitleColor,ownedUltraLuxeTitles} from '../core/ultra-luxe-titles';
-import {DraconicDominionPreview,DraconicStandardEffects} from './profile/DraconicDominionPreview';
-import {DRACONIC_IDS} from '../core/draconic-showcase-layout';
-import {getDraconicAssets} from '../theme/draconic-integration-assets';
 import {profileT} from '../i18n/profile';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useMemo,useState} from 'react';
@@ -92,9 +89,6 @@ export function ProfileScenePreview({state,backgroundId,active=false,managedPriv
  const celestialAssets=getEnabledCelestialAssets();
  const celestialBackground=!!celestialAssets&&renderBackgroundId===CELESTIAL_IDS.background;
  const celestialBorder=!!celestialAssets&&renderBorderId===CELESTIAL_IDS.border;
- const draconic=getDraconicAssets();
- const draconicBackground=!!draconic&&renderBackgroundId===DRACONIC_IDS.background;
- const draconicBorder=!!draconic&&renderBorderId===DRACONIC_IDS.border;
  const lightsId=borderSource?renderBorderId:undefined,frameLights=isStandardWholeFrame(lightsId)?STANDARD_SET_BANNER_THEMES[lightsId!]:undefined;
  const banner=compact?undefined:standardSetBannerTheme(borderSource?renderBorderId:undefined,outerHeight-frameInset*2);
  const ambience=standardSetAmbienceKey((effectArt??effectRuntime)?.motionProfile);
@@ -104,7 +98,6 @@ export function ProfileScenePreview({state,backgroundId,active=false,managedPriv
    <ProfileBorderBackdrop borderId={borderArt||directBorder?renderBorderId:(borderRuntime?.fallbackBorderId??renderBorderId)} source={borderSource} existingInset={8}>
    {background?<CardBackground sources={newBackground?.variants??personalBackgroundVariants.get(renderBackgroundId)??{wide:background.source,square:background.source}}/>:<RegionArtwork regionId={base!.region}/>}
    {banner?null:<View pointerEvents="none" accessible={false} style={s.shade}/>}
-   {active&&draconicBackground&&draconic?<DraconicStandardEffects ember={draconic.scene.ember} kind="background" active={active} reduceMotion={state.settings.reduceMotion}/>:null}
    {active&&celestialBackground?<CelestialStandardBackgroundEffects active={active} reduceMotion={state.settings.reduceMotion}/>:null}
    {ambience?<StandardSetAmbience set={ambience} active={active} reduceMotion={state.settings.reduceMotion}/>:effectArt?<ProfileSceneEffect art={effectArt} active={active} reduceMotion={state.settings.reduceMotion}/>:effectRuntime?<ProceduralProfileSceneEffect runtime={effectRuntime} active={active} reduceMotion={state.settings.reduceMotion}/>:null}
    </ProfileBorderBackdrop>{banner?<StandardSetBanner theme={banner} active={active} reduceMotion={state.settings.reduceMotion} combatPower={combatPowerRating(state).total}
@@ -126,7 +119,6 @@ export function ProfileScenePreview({state,backgroundId,active=false,managedPriv
   </View>
   {borderSource?<ProfileFrameOverlay source={borderSource} sceneSafe borderId={borderArt||directBorder?renderBorderId:(borderRuntime?.fallbackBorderId??renderBorderId)}/>:null}
   {frameLights?<StandardSetFrameLights borderId={lightsId!} accent={frameLights.accent} rim={frameLights.rim} active={active} reduceMotion={state.settings.reduceMotion}/>:borderArt?<AnimatedProfileBorderGlows art={borderArt} active={active} reduceMotion={state.settings.reduceMotion}/>:borderRuntime?<ProceduralProfileBorderGlows runtime={borderRuntime} active={active} reduceMotion={state.settings.reduceMotion}/>:null}
-  {active&&draconicBorder&&draconic?<DraconicStandardEffects ember={draconic.scene.ember} kind="border" active={active} reduceMotion={state.settings.reduceMotion}/>:null}
   {active&&celestialBorder?<CelestialStandardBorderEffects active={active} reduceMotion={state.settings.reduceMotion}/>:null}
   {newLuxeBorder(renderBorderId)?<VerifiedCandidateBorderEffects id={renderBorderId} active={active} reduceMotion={state.settings.reduceMotion}/>:null}
  </View>;
@@ -141,15 +133,6 @@ export function ProfileScenePreview({state,backgroundId,active=false,managedPriv
   </View>} badges={<PlayerBadgeShowcase identity={badges.identity} includeNameBadges size={12} variant="bare"/>}/>;
  const ownsDedicated=canUseProfileCosmetic(state,'background',backgroundId)&&!!character.profileBorderId&&canUseProfileCosmetic(state,'border',character.profileBorderId);
  const celestial=ownsDedicated&&ultraLuxeSceneEffectCompatible(character.profileEffectId,'premium:celestial-sovereign:celestial-alignment')&&visualSelection.background===CELESTIAL_IDS.background&&visualSelection.border===CELESTIAL_IDS.border?celestialAssets:undefined;
- if(ownsDedicated&&draconic&&ultraLuxeSceneEffectCompatible(character.profileEffectId,'premium:draconic-dominion:awakening-of-the-dragon')&&visualSelection.background===DRACONIC_IDS.background&&visualSelection.border===DRACONIC_IDS.border){
- return <DraconicDominionPreview combatPower={combatPowerRating(state).total} fullSet={ultraLuxeVisualTier({...DRACONIC_IDS,title:'ascendant-draconic-title'},visualSelection)==='ascendant'} assets={draconic.scene} alternatePetSource={petSource} petAccessibilityLabel={pet?.name??petCollectible?.name??profileT(language,'Pet preview')} active={active} reduceMotion={state.settings.reduceMotion} fallback={standard}
-  portrait={<CharacterPortrait state={state} compact style={{width:'100%',height:'100%'}}/>}
-  identity={<View style={s.luxeIdentity}>
-   <View style={s.nameRow}><PlayerStyledName fit name={character.name} nameStyle={privateName??effectivePlayerNameStyle(state)} reduceMotion={!active||state.settings.reduceMotion} numberOfLines={1} style={s.luxeName}/></View>
-   <UltraLuxeTitleText title={character.profileTitle??profileT(language,'New Adventurer')} verified={!!verifiedTitleId} color={ownedUltraLuxeTitleColor(state,character.profileTitle,true)??'#ffb76b'} style={s.luxeTitle}/>
-   <Text numberOfLines={1} style={s.luxeMeta}>{profileT(language,'Lv. {level}',{level:character.level})} · {className}</Text>
-  </View>} badges={<PlayerBadgeShowcase identity={badges.identity} includeNameBadges size={12} variant="bare"/>}/>;
- }
  if(!celestial)return standard;
  return <CelestialSovereignPreview fullSet={ultraLuxeVisualTier({...CELESTIAL_IDS,title:'ascendant-celestial-title'},visualSelection)==='ascendant'} assets={celestial.scene} alternatePetSource={petSource} petAccessibilityLabel={pet?.name??petCollectible?.name??profileT(language,'Pet preview')} active={active} reduceMotion={state.settings.reduceMotion} fallback={standard}
   portrait={<CharacterPortrait state={state} compact style={{width:'100%',height:'100%'}}/>}

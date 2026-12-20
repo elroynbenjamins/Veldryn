@@ -16,8 +16,9 @@ new Function('exports','module','require',uiCode)(rendered.exports,rendered,id=>
 const {renderedPlayerNameColors}=rendered.exports;
 for(const row of priv.ULTRA_LUXE_NAME_PRESETS)assert.deepEqual(row.colors,g.ultraLuxeGradient(row.id).colors);
 const palettes=g.ULTRA_LUXE_GRADIENTS;
-assert.equal(palettes.length,6);assert.equal(new Set(palettes.map(r=>r.id)).size,6);
-assert.equal(new Set(palettes.map(r=>r.motion)).size,6);
+assert.equal(palettes.length,4);assert.equal(new Set(palettes.map(r=>r.id)).size,4);
+assert.equal(new Set(palettes.map(r=>r.motion)).size,4);
+for(const removed of ['ascendant-draconic-name','ascendant-paradox-name'])assert.equal(g.ultraLuxeGradient(removed),undefined);
 assert.equal(g.ULTRA_LUXE_NAME_CYCLE_MS/g.ULTRA_LUXE_NAME_TICK_MS,28);
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 function luminance(h){return rgb(h).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);}
@@ -40,7 +41,7 @@ for(const row of palettes){
    samples++;
   }
  }
- if(!['ascendant-celestial-name','ascendant-draconic-name'].includes(row.id))assert.equal(priv.verifiedUltraLuxeNameStyle(row.id,[row.id]),undefined);
+ if(row.id!=='ascendant-celestial-name')assert.equal(priv.verifiedUltraLuxeNameStyle(row.id,[row.id]),undefined);
 }
 assert.equal(g.ultraLuxeGradient('invalid'),undefined);
 assert.deepEqual(renderedPlayerNameColors('AB',{mode:'solid',solidColor:'#123456'},.3),['#123456','#123456']);
@@ -51,10 +52,10 @@ const renderer=fs.readFileSync(path.join(core,'../components/PlayerStyledName.ts
 assert(renderer.includes('subscribeSharedTicker(ULTRA_LUXE_NAME_TICK_MS'));
 assert(renderer.includes('animated?phase:0'));
 assert(!/setInterval\(|Animated\.loop\(/.test(renderer));
-console.log('Six themed cyclic gradients; '+samples+' sampled glyph colors passed; private candidate grants closed.');
+console.log('Four themed cyclic gradients; '+samples+' sampled glyph colors passed; private candidate grants closed.');
 
-const active=palettes.filter(row=>['ember','temporal','petal','storm'].includes(row.motion));
-assert.equal(active.length,4);
+const active=palettes.filter(row=>['petal','storm'].includes(row.motion));
+assert.equal(active.length,2);
 for(const row of active){
  const style={mode:'gradient',gradientColors:[...row.colors],animation:'flow'};
  const samples=Array.from({length:29},(_,i)=>renderedPlayerNameColors('IScaredMeAHat',style,i/28));

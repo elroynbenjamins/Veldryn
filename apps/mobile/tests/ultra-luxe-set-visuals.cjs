@@ -17,12 +17,12 @@ assert(read('profile/UltraLuxeIdentityMotion.tsx').includes('if(!verified||!moti
 assert(!read('PlayerBadges.tsx').includes('Animated.')&&read('PlayerBadges.tsx').includes('art(size)'));
 for(const name of ['CelestialSovereignPreview','AbyssalMajestyPreview','LuxeIdentityCard'])assert(read('profile/'+name+'.tsx').includes('<UltraLuxeIdentityMotionProvider'));
 // The four retained sets share one identity card, which owns the provider.
-for(const name of ['DraconicDominionPreview','ParadoxEternalPreview','NextPremiumShowcaseReview'])assert(read('profile/'+name+'.tsx').includes('<LuxeIdentityCard theme='));
-for(const name of ['PublicProfileScene','ProfileScenePreview']){const source=read(name+'.tsx');assert((source.match(/<UltraLuxeTitleText/g)||[]).length===3);assert(source.includes('verified={!!candidateTitle}')&&source.includes('candidateShowcase('));}
+for(const name of ['NextPremiumShowcaseReview'])assert(read('profile/'+name+'.tsx').includes('<LuxeIdentityCard theme='));
+for(const name of ['PublicProfileScene','ProfileScenePreview']){const source=read(name+'.tsx');assert((source.match(/<UltraLuxeTitleText/g)||[]).length===2);assert(source.includes('verified={!!candidateTitle}')&&source.includes('candidateShowcase('));}
 console.log('Full-set visual tier, mixed pieces and verified identity gating passed.');
 
 const allow={background:true,border:true,pet:true},deny={background:false,border:false,pet:false};
-const groups=[[["background","premium:celestial-sovereign:astral-sanctum","ascendant-celestial-astral-sanctum"],["border","premium:celestial-sovereign:crown-of-cosmos","ascendant-celestial-crown-of-the-cosmos"],["pet","premium:celestial-sovereign:aetherion-starborn","ascendant-celestial-aetherion"]],[["background","premium:draconic-dominion:dominion-of-ash","ascendant-draconic-dominion-of-ash"],["border","premium:draconic-dominion:throne-of-embers","ascendant-draconic-throne-of-embers"],["pet","premium:draconic-dominion:vharaxis-eternal-flame","ascendant-draconic-vharaxis"]]];
+const groups=[[["background","premium:celestial-sovereign:astral-sanctum","ascendant-celestial-astral-sanctum"],["border","premium:celestial-sovereign:crown-of-cosmos","ascendant-celestial-crown-of-the-cosmos"],["pet","premium:celestial-sovereign:aetherion-starborn","ascendant-celestial-aetherion"]]];
 for(const group of groups){
  const old=Object.fromEntries(group.map(([kind,id])=>[kind,id]));
  const expected=Object.fromEntries(group.map(([kind,,id])=>[kind,kind==='pet'?group.find(g=>g[0]==='pet')[1]:id]));
@@ -36,7 +36,7 @@ for(const group of groups){
  assert.equal(JSON.stringify(selection),original);
  assert.equal(ultraLuxeVisualTier({...expected,title:'verified',badge:'badge'},resolved),'ascendant');
 }
-for(const id of ['premium:abyssal-majesty:forgotten-abyss','premium:paradox-eternal:fractured-eternity','PET_001',null,undefined]){
+for(const id of ['premium:abyssal-majesty:forgotten-abyss','premium:paradox-eternal:fractured-eternity','premium:draconic-dominion:dominion-of-ash','premium:draconic-dominion:throne-of-embers','PET_001',null,undefined]){
  const item={background:id,border:id,pet:id,displayedBadges:[]};
  assert.deepEqual(resolveTesterUltraLuxeVisuals(item,allow),item);
 }
@@ -50,31 +50,30 @@ for(const name of ['PublicProfileScene','ProfileScenePreview']){
  assert(source.includes('personalBackgroundVariants.get(renderBackgroundId)'));
  assert(source.includes('profileBorderSourceById.get(renderBorderId)'));
  assert(source.includes('petArtSource(renderPetId)'));
- assert(source.includes('renderBackgroundId===CELESTIAL_IDS.background')&&source.includes('renderBorderId===DRACONIC_IDS.border'));
+ assert(source.includes('renderBackgroundId===CELESTIAL_IDS.background')&&!source.includes('DRACONIC_IDS'));
 }
 console.log('Dedicated artwork preserved on standard and narrow-screen fallback paths.');
 
 const {ultraLuxeSceneEffectCompatible}=mod.exports;
-for(const match of ['premium:celestial-sovereign:celestial-alignment','premium:draconic-dominion:awakening-of-the-dragon']){
+for(const match of ['premium:celestial-sovereign:celestial-alignment']){
  for(const none of [null,undefined,''])assert(ultraLuxeSceneEffectCompatible(none,match));
  assert(ultraLuxeSceneEffectCompatible(match,match));
  assert(!ultraLuxeSceneEffectCompatible('effect_gloamward_wisps',match));
 }
 for(const name of ['PublicProfileScene','ProfileScenePreview']){
  const source=read(name+'.tsx');
- assert((source.match(/ultraLuxeSceneEffectCompatible\(/g)||[]).length===2,'each dedicated scene respects the separately selected effect');
+ assert((source.match(/ultraLuxeSceneEffectCompatible\(/g)||[]).length===1,'the dedicated scene respects the separately selected effect');
 }
 const stage=read('profile/ProfileStage.tsx');
-assert(read('ProfileScenePreview.tsx').includes('const ownsDedicated=canUseProfileCosmetic')&&read('ProfileScenePreview.tsx').includes('if(ownsDedicated&&draconic'));
+assert(read('ProfileScenePreview.tsx').includes('const ownsDedicated=canUseProfileCosmetic')&&!read('ProfileScenePreview.tsx').includes('if(ownsDedicated&&draconic'));
 assert(stage.indexOf('if(collapsed)return')>=0&&stage.indexOf('return <View style={s.dedicatedRoot}>')>stage.indexOf('if(collapsed)return'));
 assert(stage.includes('<ProfileScenePreview state={state} backgroundId={backgroundId} active={active} managedPrivateName={{style:privateName}}/>'));
 assert(stage.includes('dedicatedTools:{flexDirection:')&&stage.includes('active={false} reduceMotion'));
 const customize=fs.readFileSync(path.join(root,'../screens/ProfileCustomizeScreen.tsx'),'utf8');
 assert(customize.includes('collapsed={collapsed} active={!previewOpen}'));
-for(const name of ['CelestialSovereignPreview','DraconicDominionPreview']){
+for(const name of ['CelestialSovereignPreview']){
  const source=read('profile/'+name+'.tsx');
- // The retained Draconic stage breathes its painting; the historical Celestial stage keeps a plain image.
- assert(source.includes(name==='DraconicDominionPreview'?'<LuxeBackdrop source={assets.background} clock={clock} running={running}/>':'source={assets.background} fadeDuration={0}'));assert(source.includes('source={assets.border} fadeDuration={0}'));
+ assert(source.includes('source={assets.background} fadeDuration={0}'));assert(source.includes('source={assets.border} fadeDuration={0}'));
 }
 assert(!read('profile/CelestialSovereignPreview.tsx').includes('const matchingLift='));
 console.log('Dedicated wardrobe stage, mixed effects, lifecycle and texture stability passed.');
@@ -83,7 +82,7 @@ for(const name of ['ProfileScenePreview','PublicProfileScene']){
  const source=read(name+'.tsx');
  assert(source.includes('borderArt?.border??directBorder??'));
  assert(source.includes('borderId={borderArt||directBorder?'));
- for(const flag of ['celestialBackground','celestialBorder','draconicBackground','draconicBorder'])assert(source.includes('{active&&'+flag),'inactive preview must not mount '+flag);
+ for(const flag of ['celestialBackground','celestialBorder'])assert(source.includes('{active&&'+flag),'inactive preview must not mount '+flag);
  assert(source.includes('reduceMotion={!active||'),'inactive profile names stay static');
 }
 assert(stage.includes('reduceMotion numberOfLines={1} style={s.stripName}'));
@@ -101,9 +100,8 @@ assert(b.identity.x+b.identity.w<=b.plate.x+b.plate.w);
 assert(b.badges.y+b.badges.h<=b.plate.y+b.plate.h);
 assert(b.guild.y>=b.plate.y+b.plate.h);
 assert.equal(luxeIdentityBoxes(b,true),b);
-for(const name of ['PublicProfileScene','ProfileScenePreview'])assert(read(name+'.tsx').includes('<DraconicDominionPreview'));
-assert(read('profile/VerifiedCandidateShowcase.tsx').includes('<ParadoxEternalPreview {...props}'));
-for(const name of ['DraconicDominionPreview','ParadoxEternalPreview','NextPremiumShowcaseReview'])assert(read('profile/'+name+'.tsx').includes('luxeShowcaseCard(side)'),'one shared card geometry: '+name);
+for(const name of ['PublicProfileScene','ProfileScenePreview','profile/VerifiedCandidateShowcase'])assert(!/DraconicDominionPreview|ParadoxEternalPreview/.test(read(name+'.tsx')),'deleted Luxe stages are not wired: '+name);
+for(const name of ['NextPremiumShowcaseReview'])assert(read('profile/'+name+'.tsx').includes('luxeShowcaseCard(side)'),'one shared card geometry: '+name);
 console.log('PASS: shared pet-free identity layout and production preview wiring');
 
 const premiumShowcase=read('profile/NextPremiumShowcaseReview.tsx'),verifiedShowcase=read('profile/VerifiedCandidateShowcase.tsx');
@@ -139,15 +137,9 @@ assert.deepEqual(b,luxeShowcaseCard('center'));
 console.log('PASS: shared protected identity slots, static reduced-motion path and no synthetic matching badge');
 
 
-// All four retained Luxe collections must ship their own artwork; do not silently
+// Both retained Luxe collections must ship their own artwork; do not silently
 // fall back to another theme, a retired pet, or an unresolved Git LFS pointer.
 const retainedLuxeArtwork={
- paradox:{
-  'paradox-integration-assets.ts':['fractured_eternity.webp','fractured_eternity_standard.webp','beyond_the_veil.webp','beyond_the_veil_square.webp','paradox_aura.webp','paradox_glint.webp','beyond_existence_64.webp','beyond_existence_256.webp'],
- },
- draconic:{
-  'draconic-integration-assets.ts':['dominion_of_ash.webp','dominion_of_ash_square.webp','throne_of_embers.webp','throne_of_embers_standard.webp','ember.webp','dragon_sovereign_64.webp'],
- },
  sakura:{
   'next-premium-frame-review-assets.ts':['blossom_crown_v2.webp','blossom_crown_v2_standard.webp'],
   'next-premium-background-review-assets.ts':['petal_sanctuary.webp','petal_sanctuary_square.webp'],
@@ -172,14 +164,14 @@ for(const [theme,registries] of Object.entries(retainedLuxeArtwork)){
   }
  }
 }
-assert.equal(retainedArtCount,32);
-console.log('PASS: all four retained Luxe collections have 32 dedicated, bundled WebP assets');
+assert.equal(retainedArtCount,18);
+console.log('PASS: both retained Luxe collections have 18 dedicated, bundled WebP assets');
 
 const cpBox=layoutMod.exports.LUXE_COMBAT_POWER_BOX;
 assert(cpBox.x>=40&&cpBox.x+cpBox.w<=300);
 assert(cpBox.y>=51&&cpBox.y<b.plate.y&&cpBox.y+cpBox.h<=b.identity.y,'crest clears every frame crest and never reaches the name');
 assert(identityCard.includes('<LuxeCombatPower value={combatPower}')&&identityCard.includes('box={b.power}'));
-for(const name of ['DraconicDominionPreview','ParadoxEternalPreview','NextPremiumShowcaseReview'])assert(read('profile/'+name+'.tsx').includes('combatPower={combatPower}'));
+for(const name of ['NextPremiumShowcaseReview'])assert(read('profile/'+name+'.tsx').includes('combatPower={combatPower}'));
 for(const name of ['PublicProfileScene','ProfileScenePreview'])assert(read(name+'.tsx').includes(' combatPower={'));
 assert(read('profile/VerifiedCandidateShowcase.tsx').includes('combatPower={combatPower}'));
 console.log('PASS: all retained Luxe paths use a separate protected CP plaque');
@@ -192,19 +184,18 @@ for(const width of [320,340,390,480]){
  const k=width/340;
  assert((14+2)*k<cpBox.h*k,'one scaled line and two borders fit in protected plaque height');
 }
-for(const [file,gate] of [['draconic-showcase-layout.ts','draconicStageSupported'],['paradox-showcase-layout.ts','paradoxStageSupported'],['next-premium-set-review.ts','nextPremiumStageSupported']]){
+for(const [file,gate] of [['next-premium-set-review.ts','nextPremiumStageSupported']]){
  const src=fs.readFileSync(path.join(__dirname,'../src/core',file),'utf8');
  assert(src.includes(gate)&&src.includes('fontScale<='),'large text uses the ordinary layout: '+gate);
 }
 console.log('PASS: shared Luxe power plaque geometry and accessible rating contract');
 
-for(const [theme,ornament] of [['draconic','ember'],['paradox','rift'],['sakura','petal'],['stormforged','bolt']]){
+for(const [theme,ornament] of [['sakura','petal'],['stormforged','bolt']]){
  assert(plaque.includes(theme+':{')&&plaque.includes("ornament:'"+ornament+"'"),'distinct plaque treatment: '+theme);
 }
-assert(read('profile/DraconicDominionPreview.tsx').includes('theme="draconic"'));
-assert(read('profile/ParadoxEternalPreview.tsx').includes('theme="paradox"'));
 assert(read('profile/NextPremiumShowcaseReview.tsx').includes("const theme=set.motion==='petal-waltz'?'sakura':'stormforged';"));
 assert(2*9+3*3+2*4+2+20<cpBox.w-70,'ornaments leave at least 70 units for the rating');
 assert(12+2<cpBox.h,'ornament stays inside vertical aperture');
 assert(!plaque.includes('Animated.')&&!plaque.includes('setInterval('));
-console.log('PASS: four distinct static Luxe plaque treatments within existing aperture');
+for(const gone of ["draconic:{","paradox:{","ornament:'ember'","ornament:'rift'"])assert(!plaque.includes(gone),'deleted plaque treatment: '+gone);
+console.log('PASS: two distinct static Luxe plaque treatments within existing aperture');

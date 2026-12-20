@@ -23,7 +23,7 @@ function load(file){
   if(name==='react-native')return rn;
   if(name.endsWith('.webp'))return name;
   if(name==='../anim/motion')return {useCosmeticMotionPolicy:(active,reduced)=>{motionCalls.push([active,reduced]);return {running:active&&!reduced};},useLoopProgress:()=>clock};
-  if(/^(\.\/)(AbyssalMajestyPreview|ParadoxEternalPreview|AbyssalBorderLight|ParadoxBorderLight)$/.test(name))return new Proxy({}, {get:()=>props=>({type:'Legacy',props})});
+  if(/^(\.\/)(AbyssalMajestyPreview|AbyssalBorderLight)$/.test(name))return new Proxy({}, {get:()=>props=>({type:'Legacy',props})});
   if(/integration-assets$/.test(name))return new Proxy({}, {get:()=>()=>({scene:{}})});
   if(name.startsWith('.')){
    const base=path.resolve(path.dirname(file),name);

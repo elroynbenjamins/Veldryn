@@ -1,6 +1,6 @@
-/** Approved December 9 catalogue: two animated tiers, four retained Luxe sets.
+/** Approved December 9 catalogue: two animated tiers; two retained Luxe sets.
  * Historical Celestial and Abyssal identifiers remain available for receipt compatibility. */
-export const ACTIVE_LUXE_COLLECTION_IDS=['ascendant-draconic-dominion','ascendant-paradox-eternal','ascendant-sakura-enchantment','ascendant-stormforged-sovereign'] as const;
+export const ACTIVE_LUXE_COLLECTION_IDS=['ascendant-sakura-enchantment','ascendant-stormforged-sovereign'] as const;
 export function isActiveLuxeCollection(id:unknown){return ACTIVE_LUXE_COLLECTION_IDS.some(active=>active===id);}
 export function profileDensityUpgradeEnabled(profile:string){return profile!=='celestial'&&profile!=='abyssal';}
 /** Two independently phased, smaller secondary sprites per authored effect anchor.

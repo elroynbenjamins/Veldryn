@@ -45,8 +45,6 @@ function track(base:Base,phase:number[],fn:(t:number,index:number)=>LuxeAccentFr
 
 /** Per-theme signature window: when the procession circles the card. */
 export const LUXE_SIGNATURE_WINDOW:Record<LuxeAccentTheme,readonly [number,number,number]>={
- draconic:[.40,.62,.86],
- paradox:[.42,.66,.90],
  sakura:[.36,.52,.74],
  stormforged:[.40,.49,.64],
 };
@@ -339,97 +337,7 @@ function stormforged(plate:Rect,pet?:Rect):LuxeAccentTrack[]{
   ...crestFlare(T,'crown-flare',170,13,'#DFF1FF',30),
  ];
 }
-function draconic(plate:Rect,pet?:Rect):LuxeAccentTrack[]{
- const T='draconic' as const;
- return [
-  light(T,{key:'blood-moon',x:57,y:47,w:88,h:88,tint:'#FF6A2E',base:.12,amp:.16,cycles:2,boost:.4,swell:.14}),
-  light(T,{key:'lava-fall',x:229,y:134,w:20,h:60,tint:'#FFB04A',base:.16,amp:.3,cycles:7,flicker:15,boost:.3}),
-  light(T,{key:'crater',x:160,y:44,w:40,h:30,tint:'#FFB04A',base:.16,amp:.34,cycles:9,flicker:19,offset:.2,boost:.4,swell:.2}),
-  light(T,{key:'keep-fire',x:285,y:68,w:44,h:54,tint:'#FF8A3C',base:.1,amp:.24,cycles:5,flicker:13,offset:.4,boost:.3}),
-  light(T,{key:'lava-pool:0',x:150,y:166,w:90,h:22,tint:'#FF6A2A',base:.12,amp:.26,cycles:3,offset:.1,boost:.3}),
-  light(T,{key:'lava-pool:1',x:229,y:160,w:64,h:22,tint:'#FF6A2A',base:.12,amp:.26,cycles:3,offset:.6,boost:.3}),
-  light(T,{key:'lava-pool:2',x:296,y:184,w:60,h:22,tint:'#FF7A2A',base:.12,amp:.26,cycles:4,offset:.35,boost:.3}),
-  twinkle('dragon-eye',104,39,10,'#FFE9A8',2,.02,1),
-  ...fall({key:'cinder',count:9,texture:'particle',size:[5,9],cycles:[3,4,2,3],startX:[14,230],fromY:196,toY:24,wind:26,sway:8,spin:120,alpha:[.6,.92]}),
-  // Signature: the ground opens. Heat climbs behind the card and embers surge upward.
-  light(T,{key:'inferno',x:170,y:190,w:300,h:84,tint:'#FF6A2A',base:.1,amp:.1,cycles:5,flicker:11,boost:.44,swell:.2}),
-  ...rays(T,'heat',170,200,[146,163,180,197,214],190,46,'#FFA860',.03,.2,'card'),
-  ...fall({key:'surge',count:10,texture:'particle',size:[8,12],cycles:[6,8,6,8,12],startX:[30,310],fromY:204,toY:-6,wind:14,sway:9,spin:200,alpha:[.9,1],gate:during(T)}),
-  ...mist('heat:0','#FF7A2E',156,.2,1),
-  ...mist('smoke:0','#B8482A',126,.16,-1),
-  ...finale(T,plate,'#FFCF8A','particle',undefined,11),
-  ...petAura(T,pet,'#FFB060'),
-  halo(T,plate,'#FF8A3C',.16,.52),
-  sheen(T,plate,'#FFE2B8',.2),
-  ...cardGlints(T,plate,'#FFE2B8',false),
-  // Frame: the dragon wakes. Its eyes kindle, the rubies smoulder to a heartbeat and fire runs the rails.
-  frameBloom(T,'#FFB060',.02,.07,t=>.035*Math.max(0,Math.sin(TAU*8*t))**6),
-  ...gems(T,[{x:170,y:9,size:11,tint:'#FF5A2A',glint:true},{x:170,y:183,size:15,tint:'#FF5A2A',glint:true},
-   {x:13,y:13,size:12,tint:'#FF4A2A',glint:true},{x:327,y:13,size:12,tint:'#FF4A2A',glint:true},{x:13,y:188,size:12,tint:'#FF4A2A',glint:true},{x:327,y:188,size:12,tint:'#FF4A2A',glint:true},
-   {x:9,y:100,size:10,tint:'#FF6A2A'},{x:331,y:100,size:10,tint:'#FF6A2A'}],'#FFE9C2'),
-  ...[163.5,177].map((x,i)=>track({key:'dragon-gaze:'+i,layer:'frame',texture:'glow',tint:'#FFD36A',width:9,height:7},UNIFORM,t=>{
-   const e=luxeLightingEnvelope(T,t),blink=1-bell(t,.20,.21,.22);return frame(x,20.5,(.35+.25*wave(5*t)+.4*e)*blink,1+.5*e,1+.5*e,0);})),
-  ...comet(T,{key:'rail-fire:0',head:'particle',tint:'#FF8A3C',size:11,laps:1,offset:.3,alpha:1,reverse:true,flicker:23}),
-  ...comet(T,{key:'rail-fire:1',head:'particle',tint:'#FF8A3C',size:11,laps:1,offset:.8,alpha:1,reverse:true,flicker:29}),
-  ...crestFlare(T,'crown-flare',170,19,'#FFD9A0',32),
- ];
-}
-function paradox(plate:Rect,pet?:Rect):LuxeAccentTrack[]{
- const T='paradox' as const;
- const cx=plate.x+plate.w/2,cy=plate.y+plate.h/2;
- // Reality splits around the card at the fold and snaps back together.
- const split=(t:number)=>Math.max(.5*bell(t,.10,.16,.24),bell(t,.40,.50,.60));
- const echo=(key:string,tint:string,dir:number):LuxeAccentTrack=>track({key,layer:'scene',texture:'outline',tint,width:plate.w,height:plate.h},UNIFORM,t=>{
-  const e=split(t);return frame(cx+dir*10*e,cy-dir*3*e,.85*e,1,1,0);
- });
- // Time motes drift out along their path, then run the same path backwards.
- const motes=Array.from({length:8},(_,i)=>{
-  const x=24+rnd(i,11)*210,y=150-rnd(i,12)*92,dx=(rnd(i,13)-.5)*46,dy=-18-rnd(i,14)*30,size=5+rnd(i,15)*4,offset=rnd(i,16);
-  return track({key:'time-mote:'+i,layer:'scene',texture:'particle',width:size,height:size},UNIFORM,t=>{
-   const m=wave(2*t+offset);
-   return frame(x+dx*m,y+dy*m,.14+.72*Math.sin(Math.PI*m),.7+.3*m,.7+.3*m,90*m);
-  });
- });
- return [
-  light(T,{key:'vortex',x:205,y:27,w:76,h:76,tint:'#D9C4FF',base:.12,amp:.14,cycles:2,boost:.34,texture:'sparkle',spin:1,swell:.1}),
-  light(T,{key:'vortex-core',x:205,y:27,w:60,h:60,tint:'#A77BFF',base:.1,amp:.14,cycles:2,offset:.5,boost:.34}),
-  light(T,{key:'portal',x:283,y:80,w:70,h:96,tint:'#B98CFF',base:.12,amp:.22,cycles:3,boost:.4,swell:.12}),
-  light(T,{key:'dais',x:272,y:134,w:104,h:26,tint:'#C9A6FF',base:.14,amp:.24,cycles:3,offset:.5,boost:.4}),
-  twinkle('crystal:0',22,138,9,'#E9DCFF',5,.1),
-  twinkle('crystal:1',31,148,7,'#E9DCFF',7,.6),
-  twinkle('crystal:2',22,172,10,'#E9DCFF',6,.35),
-  twinkle('crystal:3',272,163,9,'#E9DCFF',4,.8),
-  ...motes,
-  echo('echo:past','#9F7BFF',-1),
-  echo('echo:future','#7FB0FF',1),
-  // Signature: time collapses. Glints fall in from every side onto the card, then rewind outward.
-  ...Array.from({length:10},(_,i)=>track({key:'collapse:'+i,layer:'scene',texture:'particle',width:12,height:12},UNIFORM,t=>{
-   const pull=during(T)(t),at=luxePerimeterPoint(plate,4+(40+26*rnd(i,41))*(1-pull),(i+.5)/10+.12*pull);
-   return frame(at.x,at.y,Math.min(1,pull*2.2),.6+.5*pull,.6+.5*pull,at.angle+300*pull);
-  })),
-  ...rays(T,'portal-light',283,96,[38,62,86],120,26,'#CDB4FF',.15),
-  ...mist('veil:0','#9F7BFF',128,.18,1),
-  ...mist('veil:1','#6F8CFF',172,.15,-1),
-  ...finale(T,plate,'#E2D2FF','particle',undefined,12),
-  ...petAura(T,pet,'#C9A6FF'),
-  halo(T,plate,'#A98BFF',.16,.5),
-  sheen(T,plate,'#EDE4FF',.22),
-  ...cardGlints(T,plate,'#EDE4FF',false),
-  // Frame: the clock turns and runs backwards; the artwork itself is never washed out.
-  frameBloom(T,'#C4A4FF',.02,.07),
-  track({key:'clock-hand',layer:'frame',texture:'sparkle',tint:'#F1E8FF',width:30,height:30},UNIFORM,t=>{
-   // Two turns forward, then the fold winds it back to where it started.
-   const turn=t<.42?2*t/.42:t<.66?2-2*smooth((t-.42)/.24):0,e=luxeLightingEnvelope(T,t);
-   return frame(170,19,.5+.45*e,.8+.3*e,.8+.3*e,360*turn);}),
-  ...gems(T,[{x:170,y:19,size:20,tint:'#A77BFF'},{x:170,y:37,size:9,tint:'#C9A6FF',glint:true},{x:170,y:182,size:15,tint:'#B58CFF',glint:true},
-   {x:13,y:14,size:12,tint:'#B58CFF',glint:true},{x:327,y:14,size:12,tint:'#B58CFF',glint:true},{x:13,y:187,size:12,tint:'#B58CFF',glint:true},{x:327,y:187,size:12,tint:'#B58CFF',glint:true},
-   {x:11,y:97,size:11,tint:'#D9C4FF'},{x:329,y:97,size:11,tint:'#D9C4FF'}],'#F4EEFF'),
-  ...comet(T,{key:'rift-run:0',head:'particle',tint:'#B58CFF',size:11,laps:1,offset:.16,alpha:1,rewind:true}),
-  ...comet(T,{key:'rift-run:1',head:'particle',tint:'#7FB0FF',size:11,laps:1,offset:.16,alpha:1,rewind:true,reverse:true}),
-  ...crestFlare(T,'crown-flare',170,19,'#EDE4FF',34),
- ];
-}
-const BUILDERS:Record<LuxeAccentTheme,(plate:Rect,pet?:Rect)=>LuxeAccentTrack[]>={draconic,paradox,sakura,stormforged};
+const BUILDERS:Record<LuxeAccentTheme,(plate:Rect,pet?:Rect)=>LuxeAccentTrack[]>={sakura,stormforged};
 /** pet: the ordinary pet's box when one stands beside the card. */
 export function luxeShowcaseAccentTracks(theme:LuxeAccentTheme,plate:Rect,pet?:Rect):LuxeAccentTrack[]{return BUILDERS[theme](plate,pet);}
 

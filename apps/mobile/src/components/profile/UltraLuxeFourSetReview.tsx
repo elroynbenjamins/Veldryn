@@ -1,11 +1,8 @@
 import {memo,type ReactNode} from 'react';
 import type {ImageSourcePropType} from 'react-native';
 import {CelestialSovereignPreview} from './CelestialSovereignPreview';
-import {DraconicDominionPreview} from './DraconicDominionPreview';
 import {AbyssalReviewScene} from './AbyssalReviewScene';
-import {ParadoxReviewScene} from './ParadoxReviewScene';
 import {getCelestialAssetBundle} from '../../theme/celestial-integration-assets';
-import {getDraconicAssets} from '../../theme/draconic-integration-assets';
 import {CELESTIAL_IDS} from '../../core/ascendant-cosmetics';
 import {eligibleReviewCollections,reviewEquippedTier,type ReviewScope,type ReviewGrantSnapshot} from '../../core/ultra-luxe-review-integration';
 
@@ -24,11 +21,6 @@ export const UltraLuxeFourSetReview=memo(function UltraLuxeFourSetReview({review
  const ids=eligibleReviewCollections(reviewEnabled,scope,projection).map(c=>c.id);
  const fullSet=match.tier==='ascendant';
  if(match.id==='ascendant-abyssal-majesty')return <AbyssalReviewScene {...props} badges={badges} reviewEnabled={reviewEnabled} verifiedCollectionIds={ids} selection={selection}/>;
- if(match.id==='ascendant-paradox-eternal')return <ParadoxReviewScene {...props} badges={badges} reviewEnabled={reviewEnabled} verifiedCollectionIds={ids} selection={selection}/>;
  if(match.id==='ascendant-celestial-sovereign')return <CelestialSovereignPreview {...props} identity={celestialIdentity??props.identity} assets={getCelestialAssetBundle().scene} fullSet={fullSet}/>;
- if(match.id==='ascendant-draconic-dominion'){
-  const assets=getDraconicAssets();
-  return assets?<DraconicDominionPreview {...props} badges={badges} assets={assets.scene} fullSet={fullSet}/>:<>{props.fallback}</>;
- }
  return <>{props.fallback}</>;
 });

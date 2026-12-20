@@ -6,7 +6,6 @@ import {wardrobeAnimatedSetPiece,type WardrobeRow} from '../../core/profile-ward
 import {PROFILE_COSMETIC_PORTRAITS} from '../../core/profile-cosmetic-icons';
 import {PREMIUM_PROFILE_COSMETICS} from '../../core/profile-premium-cosmetics';
 import {CELESTIAL_IDS} from '../../core/ascendant-cosmetics';
-import {DRACONIC_IDS} from '../../core/draconic-showcase-layout';
 import {PROFILE_COSMETIC_STORE_COLLECTIONS,PROFILE_COSMETIC_WARDROBE_COLLECTIONS} from '../../content/profile-cosmetic-store';
 import {WAVE2_SETS} from '../../core/profile-cosmetic-wave2';
 import {isNewUltraLuxeWardrobePiece,NEW_ULTRA_LUXE_WARDROBE} from '../../core/ultra-luxe-owned-wardrobe';
@@ -22,7 +21,7 @@ export function wardrobeVisualTier(row:Pick<WardrobeRow,'kind'|'id'|'clear'>):'s
   row.kind==='frame'?set.borderId===row.id:
   row.kind==='effect'?set.effectId===row.id:
   row.kind==='scene'?set.backgroundId===row.id :false);
- const dedicated=[CELESTIAL_IDS,DRACONIC_IDS].some(ids=>
+ const dedicated=[CELESTIAL_IDS].some(ids=>
   row.kind==='frame'?ids.border===row.id:
   row.kind==='scene'?ids.background===row.id :false);
  if(premium||dedicated||isNewUltraLuxeWardrobePiece(row)||(row.kind==='icon'&&isUltraLuxeIcon(row.id)))return 'premium';
@@ -41,7 +40,7 @@ export function wardrobeVisualSections(rows:readonly WardrobeRow[]){
 const COMPACT_COLLECTION_NAMES:Readonly<Record<string,string>>={
  'Frostbound Chime':'Frostbound','Amberglass Loop':'Amberglass',
  'Clockwork Covenant':'Clockwork','Celestial Sovereign':'Celestial',
- 'Draconic Dominion':'Draconic','Abyssal Majesty':'Abyssal','Paradox Eternal':'Paradox',
+ 'Abyssal Majesty':'Abyssal',
  'Sakura Enchantment':'Sakura','Stormforged Sovereign':'Stormforged',
 };
 type SetLabelRow=Pick<WardrobeRow,'kind'|'id'|'name'|'clear'>;
@@ -64,7 +63,6 @@ export function wardrobeCollectionName(row:Pick<WardrobeRow,'kind'|'id'|'clear'>
  }
  for(const [ids,name,icon,title] of [
   [CELESTIAL_IDS,'Celestial Sovereign','ascendant-celestial-crown-icon','ascendant-celestial-title'],
-  [DRACONIC_IDS,'Draconic Dominion','ascendant-draconic-ruby-icon','ascendant-draconic-title'],
  ] as const){
   if((row.kind==='frame'&&row.id===ids.border)||(row.kind==='scene'&&row.id===ids.background)||(row.kind==='icon'&&row.id===icon)||(row.kind==='title'&&row.id===title))return name;
  }

@@ -1,5 +1,5 @@
 /** Future commerce allowlist only: the two Luxe sets accepted for release.
- * Draconic Dominion and Paradox Eternal are being reworked and are not obtainable.
+ * Sakura Enchantment and Stormforged Sovereign are the only obtainable Luxe collections.
  * Ownership remains the server-only
  * ultra_luxe_collection_grants_v1 relation. Never grant from a client save.
  * No price, SKU, event wallet or purchase route is activated here. */

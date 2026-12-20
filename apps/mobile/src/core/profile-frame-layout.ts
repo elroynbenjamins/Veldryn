@@ -127,10 +127,10 @@ export function profileSceneArtworkGlowBounds(width:number,height:number,x:numbe
  * with the generic perimeter stencil. Small chips and non-landscape frames
  * keep the established protected-content renderer. */
 const ornatePremiumFrameIds=new Set([
- 'premium:celestial-sovereign:crown-of-cosmos','premium:draconic-dominion:throne-of-embers',
- 'premium:abyssal-majesty:crown-of-the-depths','premium:paradox-eternal:fractured-eternity',
- 'ascendant-celestial-crown-of-the-cosmos','ascendant-draconic-throne-of-embers',
- 'ascendant-abyssal-crown-of-the-depths','ascendant-paradox-fractured-eternity',
+ 'premium:celestial-sovereign:crown-of-cosmos',
+ 'premium:abyssal-majesty:crown-of-the-depths',
+ 'ascendant-celestial-crown-of-the-cosmos',
+ 'ascendant-abyssal-crown-of-the-depths',
  'ascendant-sakura-blossom-crown','ascendant-stormforged-steel-crown',
 ]);
 export function isOrnatePremiumFrame(borderId?:string|null){return !!borderId&&ornatePremiumFrameIds.has(borderId);}

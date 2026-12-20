@@ -25,7 +25,7 @@ const sql=fs.readFileSync(path.join(repo,'docs/roadmap/ultra-luxe-full-set-commi
   assert.equal(nameReadback.normalizeLuxeNameReadback({...names,selectedId:preset},accountId,true).selectedId,preset);
   assert.equal(nameReadback.ownedLuxePickerPresets([preset],true).length,1);
   assert.equal(nameReadback.verifiedLuxeNameReadbackStyle({...names,selectedId:preset}).animation,'flow');
-  if(!['ascendant-celestial-name','ascendant-draconic-name'].includes(preset))assert.equal(nameReadback.ownedLuxePickerPresets([preset],false).length,0);
+  if(preset!=='ascendant-celestial-name')assert.equal(nameReadback.ownedLuxePickerPresets([preset],false).length,0);
   const plan=command.verifiedUltraLuxeFullSetPlan(state,scope,id,before,names);
   const badge=m.luxeFullSetBadge(id);
   if(!badge){assert.equal(plan,null);continue;}
@@ -129,5 +129,5 @@ const sql=fs.readFileSync(path.join(repo,'docs/roadmap/ultra-luxe-full-set-commi
  assert(assembly.includes('PASS: four exact reviewed SQL blobs'));
  const edge=fs.readFileSync(path.join(repo,'backend/online/edge.ts'),'utf8');
  assert(edge.includes("Deno.env.get('ULTRA_LUXE_FULL_SET_AUTHORITY')==='true'"));
- console.log('Four active Luxe combined equip route and durable recovery mocks passed; closed feature gate, verified name readback and root/route source checks.');
+ console.log('Two active Luxe combined equip route and durable recovery mocks passed; closed feature gate, verified name readback and root/route source checks.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

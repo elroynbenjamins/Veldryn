@@ -37,9 +37,7 @@ const WAVE2_AMBIENT={
 // Premium collections use their own authored Ascendant sprites, never procedural shapes.
 const PREMIUM_PARTICLES={
  celestial:require('../../assets/ascendant/celestial/celestial_star.webp'),
- draconic:require('../../assets/ascendant/draconic/ember.webp'),
  abyssal:require('../../assets/ascendant/abyssal/abyssal_mote.webp'),
- paradox:require('../../assets/ascendant/paradox/paradox_glint.webp'),
 } as const;
 const PREMIUM_HALO=require('../../assets/ascendant/shared/soft_glow.webp') as ImageSourcePropType;
 function ambientParticle(profile:Parameters<typeof isStandardCosmeticMotion>[0],index:number):ImageSourcePropType|undefined{

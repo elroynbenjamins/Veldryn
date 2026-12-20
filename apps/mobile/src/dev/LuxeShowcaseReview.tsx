@@ -1,13 +1,11 @@
 import {useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {Animated,Image,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions,type ImageSourcePropType} from 'react-native';
-import {DraconicDominionPreview} from '../components/profile/DraconicDominionPreview';
 import {VerifiedCandidateShowcase} from '../components/profile/VerifiedCandidateShowcase';
-import {getDraconicAssets} from '../theme/draconic-integration-assets';
 import {LUXE_SIGNATURE_WINDOW,luxeShowcaseAccentTracks,type LuxeAccentTheme} from '../core/luxe-showcase-accents';
 import {luxeShowcaseCard} from '../core/luxe-showcase-identity-layout';
 import {GameLanguageProvider} from '../i18n/GameLanguageProvider';
 
-/** Interactive review of the four retained Luxe showcases. Developer-only: it renders the
+/** Interactive review of the two retained Luxe showcases. Developer-only: it renders the
  * production showcase components with fixture identity data on a clock this screen drives,
  * so the loop can be paused, scrubbed, sped up and jumped to each authored beat.
  * It reads no account, grants nothing and is never reachable from a release build. */
@@ -21,12 +19,6 @@ const SETS:readonly SetRow[]=[
  {theme:'stormforged',collectionId:'ascendant-stormforged-sovereign',label:'Stormforged',effect:'Thunder Pulse',title:'Stormforged Warden',titleColor:'#63CFFF',ink:'#E9F8FF',accent:'#63CFFF',className:'Ironwarden',
   portrait:require('../../assets/profile-icons-v1/stormforged-sovereign-male.webp'),badge:require('../../assets/ascendant/stormforged/wolf_crest_64.webp'),
   beats:[{at:.05,name:'Opening strike',detail:'A first fork of lightning lights the keep.'},{at:.2,name:'Storm at rest',detail:'Rain sweeps the scene; torches gutter, the crystals and lake breathe.'},{at:LUXE_SIGNATURE_WINDOW.stormforged[0]-.01,name:'Thunder Pulse',detail:'Sparks race two laps around the nameplate, then the main strike arcs off its corners.'},{at:LUXE_SIGNATURE_WINDOW.stormforged[1]-.02,name:'The strike',detail:'The crown flares, the whole steel frame takes the lightning and arcs at its four corners, and the nameplate throws a shockwave of sparks.'},{at:.7,name:'Aftershock',detail:'A last distant flash as the charge drains away; current keeps racing the frame channels.'}]},
- {theme:'draconic',collectionId:'ascendant-draconic-dominion',label:'Draconic',effect:'Awakening of the Dragon',title:'Dragon Sovereign',titleColor:'#FFB76B',ink:'#FFF0D6',accent:'#F6BD75',className:'Dreadguard',
-  portrait:require('../../assets/profile-icons-v1/draconic-dominion-male.webp'),badge:require('../../assets/ascendant/draconic/dragon_sovereign_64.webp'),
-  beats:[{at:.01,name:'Opening',detail:'The forge ignites along the frame; light crosses the nameplate.'},{at:.2,name:'Smouldering',detail:'Cinders climb the whole scene; lava falls and pools flicker under the blood moon.'},{at:.27,name:'Living frame',detail:'The rubies smoulder to a heartbeat, the frame dragon’s eyes glow and blink, and fire runs the rails.'},{at:LUXE_SIGNATURE_WINDOW.draconic[0]-.01,name:'Awakening',detail:'The ground opens: heat climbs behind the nameplate, embers surge upward and the dragon’s eye flares.'},{at:LUXE_SIGNATURE_WINDOW.draconic[1]-.02,name:'Dominion',detail:'The dragon crest flares and the nameplate throws a shockwave and a burst of embers.'}]},
- {theme:'paradox',collectionId:'ascendant-paradox-eternal',label:'Paradox',effect:'Reality Rewritten',title:'Beyond Existence',titleColor:'#EDEBFF',ink:'#F4EDFF',accent:'#C4A4FF',className:'Hexweaver',
-  portrait:require('../../assets/profile-icons-v1/paradox-eternal-male.webp'),badge:require('../../assets/ascendant/paradox/beyond_existence_64.webp'),
-  beats:[{at:.08,name:'First tremor',detail:'The nameplate briefly splits into a past and a future echo.'},{at:.25,name:'Unmoored time',detail:'Time motes drift out and then run their path backwards; the vortex turns, the portal breathes.'},{at:.3,name:'Living frame',detail:'The clock turns, the hourglasses and jewels glint, and two rift lights run the frame both ways.'},{at:LUXE_SIGNATURE_WINDOW.paradox[0]-.01,name:'Reality Rewritten',detail:'The nameplate splits into a past and a future echo; glints fall in from every side onto it while the frame clock winds backwards.'},{at:LUXE_SIGNATURE_WINDOW.paradox[1]-.02,name:'Convergence',detail:'The clock flares and the nameplate throws a shockwave as time snaps back and the glints rewind outward.'}]},
 ];
 const SPEEDS=[.5,1,2,4] as const;
 
@@ -73,16 +65,13 @@ export function LuxeShowcaseReviewScreen(){
  const badges=<View style={s.badgeRow}>{SETS.map(row=><Image key={row.theme} source={row.badge} resizeMode="contain" style={s.badge}/>)}</View>;
  const guildTag=guild?<Text numberOfLines={1} style={s.guild}>Guild: <Text style={{color:set.accent}}>[BLM]</Text></Text>:undefined;
  const shared={portrait,identity,badges,guild:guildTag,combatPower:8376,fullSet:true,active:true,reduceMotion:!motion,fallback:<Text style={s.meta}>This width uses the ordinary profile layout.</Text>};
- const draconic=getDraconicAssets();
  return <ScrollView style={s.root} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
   <Text style={s.heading}>Luxe animated sets</Text>
   <Text style={s.sub}>The live showcase components on a clock you control. One loop is 24 seconds.</Text>
   <View style={s.row}>{SETS.map((row,i)=><Chip key={row.theme} label={row.label} on={i===index} accent={row.accent} onPress={()=>setIndex(i)}/>)}</View>
 
   <View style={[s.stage,{width:stageWidth}]}>
-   {set.theme==='draconic'
-    ?(draconic?<DraconicDominionPreview key="draconic" {...shared} assets={draconic.scene} reviewClock={clock.value}/>:null)
-    :<VerifiedCandidateShowcase key={set.theme} {...shared} collectionId={set.collectionId} reviewClock={clock.value}/>}
+   <VerifiedCandidateShowcase key={set.theme} {...shared} collectionId={set.collectionId} reviewClock={clock.value}/>
   </View>
 
   <View style={s.transport}>

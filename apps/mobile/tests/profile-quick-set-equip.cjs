@@ -16,8 +16,6 @@ const core=path.join(__dirname,'../src/core');
 const {quickCosmeticSets,quickSetSelection,quickSetEquipped,undoQuickSet}=load(path.join(core,'profile-quick-set-equip.ts'));
 const {PROFILE_COSMETIC_STORE_COLLECTIONS:standard}=load(path.join(core,'../content/profile-cosmetic-store.ts'));
 const {PREMIUM_PROFILE_COSMETICS:premium}=load(path.join(core,'profile-premium-cosmetics.ts'));
-const {CELESTIAL_IDS:C}=load(path.join(core,'ascendant-cosmetics.ts'));
-const {DRACONIC_IDS:D}=load(path.join(core,'draconic-showcase-layout.ts'));
 const old={icon:'old-icon',scene:'old-scene',frame:'old-frame',effect:'old-effect',pet:'old-pet',title:'old-title'};
 const empty={character:{id:'hero'},account:{entitlements:{profile_cosmetics_tester_v1:true}}};
 assert.deepEqual(quickCosmeticSets(empty),[]);
@@ -40,20 +38,9 @@ for(const row of standard){
   assert.deepEqual(quickCosmeticSets({...state,account:{...account,[key]:[]}}),[]);
  }
 }
-for(const [i,ids,title] of [[1,D,'ascendant-draconic-title']]){
- const row=premium[i];
- for(const variant of ['legacy','dedicated']){
-  const a={...empty.account,unlockedProfileBackgroundIds:[variant==='legacy'?row.backgroundId:ids.background],unlockedProfileBorderIds:[variant==='legacy'?row.borderId:ids.border],unlockedProfileEffectIds:[row.effectId]};
-  const state={...empty,account:a},set=quickCosmeticSets(state)[0];
-  assert(set);assert.equal(set.id,row.id);
-  const next=quickSetSelection(state,old,row.id,row.id);
-  assert.deepEqual(next,{...old,scene:a.unlockedProfileBackgroundIds[0],frame:a.unlockedProfileBorderIds[0],effect:row.effectId});
-  const withTitle=quickSetSelection({...state,account:{...a,unlockedTitleIds:[title]}},old,row.id,row.id);
-  assert.equal(withTitle.title,old.title);assert.equal(withTitle.pet,old.pet);
-  for(const key of ['unlockedProfileBackgroundIds','unlockedProfileBorderIds','unlockedProfileEffectIds'])assert.equal(quickSetSelection({...state,account:{...a,[key]:[]}},old,row.id,row.id),null);
- }
-}
-for(const row of premium.slice(2)){
+// No legacy premium collection is a ready quick set any more.
+assert.deepEqual(premium.map(row=>row.id),['celestial-sovereign','abyssal-majesty']);
+for(const row of premium){
  const state={...empty,account:{...empty.account,unlockedProfileBackgroundIds:[row.backgroundId],unlockedProfileBorderIds:[row.borderId],unlockedProfileEffectIds:[row.effectId]}};
  assert.deepEqual(quickCosmeticSets(state),[]);
 }

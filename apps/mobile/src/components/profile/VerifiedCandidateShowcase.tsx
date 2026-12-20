@@ -1,11 +1,7 @@
 import {AbyssalMajestyPreview} from './AbyssalMajestyPreview';
-import {ParadoxEternalPreview} from './ParadoxEternalPreview';
 import {AbyssalStandardBorderEffects} from './AbyssalBorderLight';
-import {ParadoxStandardBorderEffects} from './ParadoxBorderLight';
 import {getAbyssalReviewAssets} from '../../theme/abyssal-integration-assets';
-import {getParadoxReviewAssets} from '../../theme/paradox-integration-assets';
 import {ABYSSAL_IDS} from '../../core/abyssal-showcase-layout';
-import {PARADOX_IDS} from '../../core/paradox-showcase-layout';
 import {useState,type ComponentProps} from 'react';
 import {View,useWindowDimensions,type Animated} from 'react-native';
 import {useCosmeticMotionPolicy,useLoopProgress} from '../anim/motion';
@@ -16,7 +12,6 @@ type Props=Omit<ComponentProps<typeof AbyssalMajestyPreview>,'assets'> & {collec
  reviewClock?:Animated.Value};
 export function VerifiedCandidateShowcase({collectionId,reviewClock,...props}:Props){
  if(collectionId==='ascendant-abyssal-majesty')return <AbyssalMajestyPreview {...props} assets={getAbyssalReviewAssets().scene}/>;
- if(collectionId==='ascendant-paradox-eternal')return <ParadoxEternalPreview {...props} reviewClock={reviewClock} assets={getParadoxReviewAssets().scene}/>;
  if(NEXT_PREMIUM_SETS.some(set=>set.id===collectionId))return <VerifiedNextPremiumShowcase collectionId={collectionId} reviewClock={reviewClock} {...props}/>;
  return <>{props.fallback}</>;
 }
@@ -34,7 +29,6 @@ function VerifiedNextPremiumShowcase({collectionId,alternatePetSource,portrait,i
 }
 export function VerifiedCandidateBorderEffects({id,active,reduceMotion}:{id:string;active:boolean;reduceMotion?:boolean}){
  if(id===ABYSSAL_IDS.border)return <AbyssalStandardBorderEffects active={active} reduceMotion={reduceMotion} art={getAbyssalReviewAssets().scene}/>;
- if(id===PARADOX_IDS.border)return <ParadoxStandardBorderEffects active={active} reduceMotion={reduceMotion} art={getParadoxReviewAssets().scene}/>;
  const set=NEXT_PREMIUM_SETS.find(s=>s.border===id);
  return set?<NextPremiumStandardBorderEffects set={set} active={active} reduceMotion={reduceMotion}/>:null;
 }

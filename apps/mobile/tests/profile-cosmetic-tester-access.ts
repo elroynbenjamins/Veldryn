@@ -4,7 +4,6 @@ import {PREMIUM_PROFILE_COSMETICS} from '../src/core/profile-premium-cosmetics';
 import {PROFILE_ALL_EFFECTS} from '../src/core/profile-effects';
 import {profileWardrobe,wardrobeAnimatedSetPiece,wardrobeDisplaySections,type WardrobeRow} from '../src/core/profile-wardrobe';
 import {CELESTIAL_IDS} from '../src/core/ascendant-cosmetics';
-import {DRACONIC_IDS} from '../src/core/draconic-showcase-layout';
 const fs=require('fs') as {readFileSync:(path:string,encoding:string)=>string};
 const backgroundAssetSource=fs.readFileSync('src/theme/profile-background-assets.ts','utf8');
 import {profileCosmeticRuntimeByBorder,profileCosmeticRuntimeByEffect} from '../src/theme/profile-cosmetic-runtime-v1';
@@ -19,7 +18,7 @@ ok(!profileAnimatedCosmeticsEnabled(state),'unreleased animations stay disabled 
 state={...state,account:{...state.account,entitlements:{...(state.account.entitlements??{}),[PROFILE_COSMETICS_TESTER_ENTITLEMENT]:true}}};
 ok(profileCosmeticsTester(state),'tester entitlement is account-scoped');
 ok(!profileAnimatedCosmeticsEnabled(state),'tester entitlement alone does not unlock animation rendering');
-equal(PREMIUM_PROFILE_COSMETICS.length,4,'four Ascendant tester collections are modeled');
+equal(PREMIUM_PROFILE_COSMETICS.map(set=>set.id).join(','),'celestial-sovereign,abyssal-majesty','only the two retired Ascendant tester collections remain modeled');
 for(const set of PREMIUM_PROFILE_COSMETICS){
  ok(PROFILE_ALL_EFFECTS.some(row=>row.id===set.effectId&&row.borderId===set.borderId),set.name+' is in the hidden effect/border catalog');
  ok(backgroundAssetSource.includes('id:'+JSON.stringify(set.backgroundId))||backgroundAssetSource.includes("id:'"+set.backgroundId+"'"),set.name+' tester background is registered');
@@ -38,10 +37,10 @@ const petArt=fs.readFileSync('src/theme/pet-art.ts','utf8');
 const frameArt=fs.readFileSync('src/theme/profile-border-assets.ts','utf8');
 const lookPanel=fs.readFileSync('src/components/profile/ProfileLookPanel.tsx','utf8');
 const stage=fs.readFileSync('src/components/profile/ProfileStage.tsx','utf8');
-for(const set of PREMIUM_PROFILE_COSMETICS.slice(0,2)){
+for(const set of PREMIUM_PROFILE_COSMETICS.slice(0,1)){
  const celestial=set.id==='celestial-sovereign';
- ok(backgroundAssetSource.split('\n').some(line=>line.includes(set.backgroundId)&&line.includes((celestial?'celestial':'draconic')+'.scene.background')),set.name+' granted background uses actual showcase art');
- ok(frameArt.split('\n').some(line=>line.includes(set.borderId)&&line.includes(celestial?'celestial_border_standard.webp':'draconic.standardBorder')),set.name+' granted frame uses actual showcase art');
+ ok(backgroundAssetSource.split('\n').some(line=>line.includes(set.backgroundId)&&line.includes('celestial.scene.background')),set.name+' granted background uses actual showcase art');
+ ok(frameArt.split('\n').some(line=>line.includes(set.borderId)&&celestial&&line.includes('celestial_border_standard.webp')),set.name+' granted frame uses actual showcase art');
 }
 ok(lookPanel.includes('new Set([...profileBorderSourceById.keys(),...PROFILE_ALL_EFFECTS.map'), 'art registry aliases must not duplicate frame rows');
 ok(lookPanel.includes('row.clear?profileT(language,"Solo")'), 'only the explicit no-pet choice may say Solo');
@@ -54,7 +53,7 @@ for(const set of PREMIUM_PROFILE_COSMETICS){
  for(const piece of [row('scene',set.backgroundId),row('frame',set.borderId),row('effect',set.effectId)])ok(wardrobeAnimatedSetPiece(piece),set.name+' animated set piece '+piece.kind);
  for(const fallback of [row('scene',set.fallbackBackgroundId),row('frame',set.fallbackBorderId)])ok(!wardrobeAnimatedSetPiece(fallback),'ordinary fallback artwork is not labeled animated');
 }
-for(const ids of [CELESTIAL_IDS,DRACONIC_IDS]){
+for(const ids of [CELESTIAL_IDS]){
  ok(wardrobeAnimatedSetPiece(row('scene',ids.background)),'private scene alias is grouped');
  ok(wardrobeAnimatedSetPiece(row('frame',ids.border)),'private frame alias is grouped');
 }

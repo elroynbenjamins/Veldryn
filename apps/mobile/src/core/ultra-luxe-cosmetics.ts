@@ -10,16 +10,16 @@ export function isRetiredDeluxePet(id:unknown){return typeof id==='string'&&RETI
  * Add future ultra-luxe collections here as their IDs are authored.
  */
 const ULTRA_LUXE_PROFILE_BACKGROUND_IDS=new Set<string>([
- 'ascendant-celestial-astral-sanctum','ascendant-draconic-dominion-of-ash',
+ 'ascendant-celestial-astral-sanctum',
 ]);
 const ULTRA_LUXE_PROFILE_BORDER_IDS=new Set<string>([
- 'ascendant-celestial-crown-of-the-cosmos','ascendant-draconic-throne-of-embers',
+ 'ascendant-celestial-crown-of-the-cosmos',
 ]);
 const ULTRA_LUXE_PET_IDS=new Set<string>([
- 'ascendant-celestial-aetherion','ascendant-draconic-vharaxis',
+ 'ascendant-celestial-aetherion',
 ]);
 const ULTRA_LUXE_BADGE_IDS=new Set<string>([
- 'ascendant_sovereign_of_stars','ascendant_dragon_sovereign','ascendant_monarch_of_deep','ascendant_beyond_existence','ascendant_sakura_blossom_crest','ascendant_stormforged_wolf_crest',
+ 'ascendant_sovereign_of_stars','ascendant_monarch_of_deep','ascendant_sakura_blossom_crest','ascendant_stormforged_wolf_crest',
 ]);
 
 export type UltraLuxeProfileKind='background'|'border'|'pet';

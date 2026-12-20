@@ -139,6 +139,8 @@ jobs:
       - run: node .core-build/apps/mobile/tests/exploration-scouting-cutover-review.js
 
       - run: node .core-build/apps/mobile/tests/exploration-scouting-economy-review.js
+      - run: node .core-build/apps/mobile/tests/exploration-scouting-camp-capacity-review.js
+      - run: node backend/tests/scouting-camp-capacity-sql-static.cjs
 
       - run: node .core-build/apps/mobile/tests/exploration-scouting-board-review.js
 

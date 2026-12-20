@@ -6,6 +6,7 @@
     "tests/exploration-scouting-missions-review.ts",
     "tests/exploration-scouting-cutover-review.ts",
     "tests/exploration-scouting-economy-review.ts",
+    "tests/exploration-scouting-camp-capacity-review.ts",
     "tests/exploration-scouting-board-review.ts",
     "src/components/ExplorationScoutingBoardReview.tsx",
     "tests/exploration-account-settlement-review.ts",

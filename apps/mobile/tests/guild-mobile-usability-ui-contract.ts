@@ -17,7 +17,7 @@ const projects=read('src/components/OnlineGuildProjectsPanel.tsx');
 ok(navigation.includes("GuildPrimarySection='Home'|'PvE'|'Activities'|'Hall'|'Progress'"),'Only five Guild primary destinations');
 ok(navigation.includes("?value:null"),'Secondary Guild screens must not impersonate Home in the active tab');
 ok(screen.includes("setActivityView('Quests');setOnlineSection('Activities')"),'Quests shortcut must select Quests even after visiting Muster');
-ok(screen.includes("title={gl('← Guild Home')}"),'Secondary Guild screens must provide explicit return navigation');
+ok(screen.includes('<GuildNavigation value={onlineSection}')&&!screen.includes("title={gl('← Guild Home')}"),'Secondary Guild screens return through the tab bar above them, not a duplicate back button');
 ok(home.indexOf('{summary}{voteReminder}')<home.indexOf('<GuildWeekGoals'),'Guild reward and vote actions must precede weekly gameplay');
 ok(home.indexOf('<GuildWeekGoals')<home.indexOf('{activity}')&&home.indexOf('{activity}')<home.indexOf('onPress={onChat}')&&home.indexOf('onPress={onChat}')<home.indexOf('more.map('),'Weekly play, activity, community and utilities appear in logical order');
 ok(read('src/components/GuildWeekBoard.tsx').includes('goalGrid:')&&home.includes('link:{minHeight:50'),'Two weekly actions and touch-friendly More links fit narrow phones');

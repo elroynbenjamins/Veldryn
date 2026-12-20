@@ -13,15 +13,15 @@ import {GuildWeekGoals,GuildWeekTodos,guildWeekResetLabel,useGuildWeek} from './
  * Guild Home as "This week": what you can do now first, then the guild's shared
  * goals, activity, the notice board and the rest of the guild as plain rows.
  */
-export function GuildHomeActions({activity,board,summary,voteReminder,chatUnread=0,canManage=false,characterId,onProjects,onQuests,onMuster,onShop,onPve,onRoster,onChat,onManage,onRoadmap,onGuide}:{
+export function GuildHomeActions({activity,board,summary,voteReminder,chatUnread=0,canManage=false,characterId,onProjects,onQuests,onMuster,onShop,onPve,onRoster,onChat,onManage,onGuide}:{
  activity:ReactNode;board?:ReactNode;summary?:ReactNode;voteReminder?:ReactNode;chatUnread?:number;canManage?:boolean;characterId?:string;
- onProjects:()=>void;onQuests:()=>void;onMuster?:()=>void;onShop:()=>void;onPve:()=>void;onRoster:()=>void;onChat:()=>void;onManage:()=>void;onRoadmap:()=>void;onGuide?:()=>void;
+ onProjects:()=>void;onQuests:()=>void;onMuster?:()=>void;onShop:()=>void;onPve:()=>void;onRoster:()=>void;onChat:()=>void;onManage:()=>void;onGuide?:()=>void;
 }){
  const C=useGameTheme(),st=useSocialText(),language=useGameLanguage(),s=useMemo(()=>makeStyles(C),[C]);
  const social=gameplayAccentV2(C,'social'),quest=gameplayAccentV2(C,'quests');
  const week=useGuildWeek(characterId),reset=guildWeekResetLabel(week.muster),openMuster=onMuster??onQuests;
  const guideLabel=guildGuideLibraryText(language,'Guild Guide');
- const more=[{title:'Token Shop',action:onShop},...(onGuide?[{title:guideLabel,action:onGuide}]:[]),...(canManage?[{title:'Manage',action:onManage}]:[]),{title:'Roadmap',action:onRoadmap}];
+ const more=[{title:'Token Shop',action:onShop},...(onGuide?[{title:guideLabel,action:onGuide}]:[]),...(canManage?[{title:'Manage',action:onManage}]:[])];
  return <View style={s.stack}>
   <View style={s.head}>
    <Text accessibilityRole="header" style={s.title}>{st('This week')}</Text>

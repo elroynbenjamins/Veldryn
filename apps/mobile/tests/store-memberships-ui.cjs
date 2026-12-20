@@ -20,7 +20,7 @@ assert.ok(store.includes('STORE_COSMETICS_VISIBLE?<View accessibilityLabel={cosm
 assert.ok(store.includes("type StoreSection='Memberships'|'Cosmetics'"),'The concept can be restored without recreating its UI');
 assert.ok(store.includes("s.hidden")&&store.includes("<GooglePlayCommercePanel state={state}"),'Switching tabs retains mounted billing listeners');
 assert.ok(store.includes('onRedeemCode(normalized)')&&store.includes('redeemFlight.current'),'Promo redemptions retain server authority and prevent double submit');
-assert.ok(collections.includes('CHECKOUT OFF')&&collections.includes('Price and checkout are intentionally not registered in this build.')&&!collections.includes('onBuy('),'Unreleased cosmetics never masquerade as active commerce');
+assert.ok(collections.includes('Not on sale yet')&&collections.includes('accessibilityState={{disabled:true}}')&&!collections.includes('onBuy('),'Unreleased cosmetics never masquerade as active commerce');
 const cosmeticCatalog=read('src/content/profile-cosmetic-store.ts');
 assert.ok(['gloamward','frostbound','amberglass','briarbound'].every(id=>cosmeticCatalog.includes(id+':{name:'))&&cosmeticCatalog.includes('checkoutEnabled:false as const'),'Four standard cosmetic sets are prepared with checkout disabled');
 assert.ok(catalog.includes('premiumProductRows(owned,checking)')&&catalog.includes('visible={selected!==null}'),'Product details use actual account entitlements');

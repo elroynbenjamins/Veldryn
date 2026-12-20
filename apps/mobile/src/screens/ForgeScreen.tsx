@@ -63,13 +63,15 @@ export function ForgeScreen({state,now,onOpenProfession,queueProps,workshopForge
    {section==='mastery'?masteryOverview:<View style={styles.compactHeader}>
      <ActivityArtwork id="forge" size={34}/>
      <View style={styles.grow}><Text accessibilityRole="header" style={styles.compactTitle}>{gt('Forge')}</Text><Text style={styles.sub}>{gl('Level')} {level} / 100 · {gt('Crafting speed')} +{speed}%</Text></View>
-     <Text style={styles.compactReady}>{model.ready>0?model.ready+' '+gt('Ready'):nextMilestone?gt('Next')+' '+nextMilestone.level:gt('Mastered')}</Text>
+     <Text style={styles.compactReady}>{model.ready>0?model.ready+' '+gt('Ready'):model.active+model.waiting>0?(model.active+model.waiting)+' '+gt('Crafting').toLocaleLowerCase():nextMilestone?gt('Next')+' '+nextMilestone.level:gt('Mastered')}</Text>
    </View>}
    <View accessibilityRole="tablist" style={[styles.tabs,width<360||fontScale>=1.3?styles.tightTabs:null]}>
     {tabs.map(tab=><Pressable key={tab.id} accessibilityRole="tab" accessibilityState={{selected:section===tab.id}} onPress={()=>setSection(tab.id)}
      style={[styles.tab,section===tab.id&&styles.selectedTab]}>
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.8} style={[styles.tabText,section===tab.id&&styles.tabSelectedText]}>{tab.label}</Text>
-      {tab.id==='queue'&&model.ready>0?<View style={styles.badge}><Text style={styles.badgeText}>{model.ready}</Text></View>:null}
+      {/* Running jobs count too, in a quieter badge, so "did my craft start?" is answered from any tab. */}
+      {tab.id==='queue'&&model.ready>0?<View style={styles.badge}><Text style={styles.badgeText}>{model.ready}</Text></View>
+       :tab.id==='queue'&&model.active+model.waiting>0?<View style={[styles.badge,styles.badgeBusy]}><Text style={[styles.badgeText,styles.badgeBusyText]}>{model.active+model.waiting}</Text></View>:null}
      </Pressable>)}
    </View>
    {section==='queue'?<>
@@ -86,7 +88,7 @@ export function ForgeScreen({state,now,onOpenProfession,queueProps,workshopForge
       </Pressable>)}
     </View>
    </>:null}
-   {section==='workshop'&&workshopForge?<WorkshopV2 state={state} embedded forge={workshopForge} onNavigate={onNavigate} onOpenCompanions={onOpenCompanions} onScreenChange={()=>scrollRef.current?.scrollTo({y:0,animated:false})}/>:null}
+   {section==='workshop'&&workshopForge?<WorkshopV2 state={state} embedded forgeStrip forge={{...workshopForge,onOpenForge:()=>{setSection('queue');scrollRef.current?.scrollTo({y:0,animated:false});}}} onNavigate={onNavigate} onOpenCompanions={onOpenCompanions} onScreenChange={()=>scrollRef.current?.scrollTo({y:0,animated:false})}/>:null}
    {section==='mastery'?<View style={styles.panel}>
     <Text style={styles.panelTitle}>{gt('Mastery benefits')}</Text>
     <View style={styles.line}><Text style={styles.label}>{gt('Crafting speed')}</Text><Text style={styles.value}>+{speed}%</Text></View>
@@ -124,6 +126,7 @@ function createStyles(C:ReturnType<typeof useGameTheme>){return StyleSheet.creat
  selectedTab:{borderBottomColor:C.accent},tabText:{fontSize:12,fontWeight:'700',color:C.muted},tabSelectedText:{color:C.text},
  badge:{minWidth:17,paddingHorizontal:3,borderRadius:9,alignItems:'center',backgroundColor:C.good},
  badgeText:{fontSize:10,fontWeight:'800',color:C.bg},
+ badgeBusy:{backgroundColor:C.panel2,borderWidth:1,borderColor:C.lineStrong},badgeBusyText:{color:C.text},
  panel:{padding:13,borderRadius:10,borderWidth:1,borderColor:C.line,backgroundColor:C.panel,gap:11},
  panelTitle:{fontSize:15,fontWeight:'800',color:C.text},rule:{height:1,backgroundColor:C.line},
  note:{fontSize:11,lineHeight:17,color:C.muted},

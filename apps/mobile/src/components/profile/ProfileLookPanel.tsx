@@ -53,7 +53,7 @@ export interface ProfilePreviewChoice{name:string;unlocked:boolean;equipped:bool
 /** Optional port, supplied only after the combined command and fresh self-only name readback are available. */
 export interface UltraLuxeFullSetPort{names:VerifiedFullSetNames;apply:(plan:FullSetPlan)=>Promise<OnlineSnapshot>;undo?:(token:LuxeUndoToken)=>Promise<OnlineSnapshot>}
 const LUXE_LABELS=['Celestial Sovereign','Abyssal Majesty','Sakura Enchantment','Stormforged Sovereign'];
-const LUXE_ACCENTS=['#F3C86F','#FF9460','#55C8C9','#B9A0F9','#F5A6C8','#63CFFF'];
+const LUXE_ACCENTS=['#F3C86F','#FF9460','#F5A6C8','#63CFFF'];
 
 export function ProfileLookPanel({state,chip,categories,verifiedCollections,onChange,onNavigateSource,onPreviewStateChange,onDirtyChange,onNotice,onPreviewChoice,fullSetPort,fullSetEnabled=false,active=true}:{
  state:GameState;chip:ChipKind;categories:WardrobeCategory[];verifiedCollections?:ReviewGrantSnapshot;onChange:(next:GameState)=>void|Promise<void>;onNavigateSource?:(destination:ProfileCustomizationDestination)=>void;
@@ -153,7 +153,7 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
  // Confirmed collection ownership must not vanish just because the gameplay/name projection is delayed.
  // This is a read-only status row, never an equip path or a grant.
  const pendingLuxe=ULTRA_LUXE_FULL_SET_DEFINITIONS.flatMap((def,i)=>{
-  if(![1,3,4,5].includes(i)||!reviewGrantAllowsFullSet(verifiedCollections,grantScope,def[0])||quickSets.some(set=>ultraLuxeFullSetNamePreset(set.id)===ultraLuxeFullSetNamePreset(def[0])))return [];
+  if(![2,3].includes(i)||!reviewGrantAllowsFullSet(verifiedCollections,grantScope,def[0])||quickSets.some(set=>ultraLuxeFullSetNamePreset(set.id)===ultraLuxeFullSetNamePreset(def[0])))return [];
   return [{id:def[0],name:LUXE_LABELS[i],accent:LUXE_ACCENTS[i]}];
  });
  const category=categories.find(row=>row.kind===chip);

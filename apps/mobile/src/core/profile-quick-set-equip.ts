@@ -5,6 +5,7 @@ import {PROFILE_COSMETIC_WARDROBE_COLLECTIONS,profileCosmeticCollectionOwnership
 import {profileAnimatedCosmeticsEnabled} from './profile-cosmetic-access';
 import type {UltraLuxeGradientId} from './ultra-luxe-name-gradients';
 import {wave2SetFor,wave2Complete} from './profile-cosmetic-wave2';
+import {STANDARD_SET_SCENES} from './profile-standard-scenes';
 
 export type QuickSetChoice={id:string;name:string;patch:Partial<WardrobeEquipped>;namePresetId?:UltraLuxeGradientId};
 export type QuickCosmeticSet={id:string;name:string;accent:string;choices:QuickSetChoice[]};
@@ -21,8 +22,10 @@ export function quickCosmeticSets(state:GameState):QuickCosmeticSet[]{
   const wave2=wave2SetFor('border',row.border.itemId);
   if(wave2?!wave2Complete(a,wave2):!legacyEnabled)continue;
   if(!profileCosmeticCollectionOwnership(state,row).setOwned||!row.portraits.every(p=>p.artworkReady))continue;
+  // The matching background is owned with the frame, so a set equip includes it.
+  const scene=STANDARD_SET_SCENES.find(s=>s.borderId===row.border.itemId)?.sceneId;
   sets.push({id:row.id,name:row.name,accent:row.accent,choices:row.portraits.map(p=>({
-   id:p.id,name:p.name,patch:{frame:row.border.itemId,effect:row.effect.itemId,icon:p.id},
+   id:p.id,name:p.name,patch:{...(scene?{scene}:{}),frame:row.border.itemId,effect:row.effect.itemId,icon:p.id},
   }))});
  }
  for(const row of STANDARD_REWORK_REPLACEMENTS){

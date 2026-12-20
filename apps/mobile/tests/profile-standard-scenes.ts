@@ -118,12 +118,12 @@ console.log('PASS eight approved frame assets and three isolated review routes, 
  // Canvas sizes are unchanged, every pair is encoded the same way, and each
  // shipped byte stream stays pinned so later passes cannot drift one scene.
  const approvedScenes=[
-  ['card-backgrounds/scene_nightreaver_wide_v2.webp',1672,941,282658,'ae1f5fc07cf74e03930a765801ade7c0b4ef429b041c0ca816685b0f4a620530'],
-  ['card-backgrounds/scene_nightreaver_square_v2.webp',1254,1254,328300,'4989ccc2c616636b5707d49a394aee3045f78e94988eefb3a2279ce1afe40e23'],
-  ['card-backgrounds/scene_sunforged_crown_wide_v2.webp',1672,941,465522,'24ef22d4d9230f30a6786aeab16edfd087b4b110622a502088ccfc0eaae3281b'],
-  ['card-backgrounds/scene_sunforged_crown_square_v2.webp',1254,1254,552312,'5664e368add601abfc1b14f3dfa7172c17225c5b250a5e14a31b9f47e9e50358'],
-  ['card-backgrounds/scene_amethyst_sanctum_wide_v2.webp',1672,941,181272,'37b3444c65ff4b69005891b8165a38501c6d8acbb331a48085b55003a6a81331'],
-  ['card-backgrounds/scene_amethyst_sanctum_square_v2.webp',1254,1254,147548,'276a893563c55e1fd42464fb4c90b2f599c3c93849b7a206a03ff3dd8085e5a5'],
+  ['card-backgrounds/scene_nightreaver_wide_v2.webp',1672,941,180392,'bbfc7b5847097aefff59a17a77cd184db25d41a091169b86c91754c7bc64aaab'],
+  ['card-backgrounds/scene_nightreaver_square_v2.webp',1254,1254,163432,'7fb94d5d929d7f5bcb80ebf97c2eb2f3edd715d96dc177d70d461853c3f77c7d'],
+  ['card-backgrounds/scene_sunforged_crown_wide_v2.webp',1672,941,178256,'ecb0efb63a183b3dda145a5a7c296220abc65792cde38128519e85d974aa4d5f'],
+  ['card-backgrounds/scene_sunforged_crown_square_v2.webp',1254,1254,181950,'cc3b57906d91ec0cdf18e0cbbb5b66a916ad9fb30bca4242b70c861aa890f8b2'],
+  ['card-backgrounds/scene_amethyst_sanctum_wide_v2.webp',1672,941,149608,'73ccef177a3ec6fdefcd1bec0a1cac268f02cf5cd2aa756521a6a1982901692f'],
+  ['card-backgrounds/scene_amethyst_sanctum_square_v2.webp',1254,1254,150690,'3dce4c7d534bbe8b21e99d946553a76ae99c2bc595f2fc3d67bc50a57da0c2a6'],
  ] as const;
  for(const [file,w,h,size,hash] of approvedScenes){
   const data=readFrameAsset('assets/'+file);

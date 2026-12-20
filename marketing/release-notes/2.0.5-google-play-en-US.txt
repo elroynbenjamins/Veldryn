@@ -1,0 +1,11 @@
+Improved combat stability and recovery when reopening the game.
+
+Fixed Retaliation and activity queue checkpoint inconsistencies.
+
+Skills and Talents saving fixed, including loadout selection and locked choices.
+
+Permanent Speed capped at 50%. Faith blessings and activity bonuses display corrected.
+
+Gathering, combat and crafting forecasts now account for current timed bonuses.
+
+Dungeon room transitions run without delays.

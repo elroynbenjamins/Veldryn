@@ -1664,6 +1664,7 @@ function planExistingCombatActivityMappingV2(game, scope, slotCount) {
   const selected = lockedChoiceCharacterV2(game, scope.characterId, scope.classId);
   const raw2 = selected.savedLoadouts === void 0 ? [] : selected.savedLoadouts;
   const bindings = selected.activityLoadoutBindings === void 0 ? [] : selected.activityLoadoutBindings;
+  if (!Array.isArray(raw2) || !Array.isArray(bindings) || raw2.length > 5 || bindings.length > 8) return fail4();
   const presets = raw2.map((p, i) => {
     if (!obj(p) || typeof p.id !== "string" || p.classId !== scope.classId) return fail4();
     return { id: p.id, slotIndex: p.slotIndex === void 0 ? i : p.slotIndex };
@@ -47222,6 +47223,9 @@ var CLASS_AFFINITY_XP_MULTIPLIER = 1.05;
 var CLASS_AFFINITY_SPEED_MULTIPLIER = 1.03;
 var NEUTRAL = Object.freeze({ xpMultiplier: 1, speedMultiplier: 1 });
 var MATCHED = Object.freeze({ xpMultiplier: CLASS_AFFINITY_XP_MULTIPLIER, speedMultiplier: CLASS_AFFINITY_SPEED_MULTIPLIER });
+
+// ../apps/mobile/src/core/account-enchanting-progress.ts
+var MASTERY_XP = totalXpAtLevel(100);
 
 // ../apps/mobile/src/core/monthly-quest-milestones.ts
 var GRACE_MS = 7 * 24 * 60 * 60 * 1e3;

@@ -183,7 +183,8 @@ async function main(){
   assert.equal(solo.team.filter((member:any)=>member.kind==='npc').length,3);
   assert.deepEqual(solo.team.map((member:any)=>member.role).sort(),['damage','damage','support','tank']);
   assert.equal(new Set(solo.team.filter((member:any)=>member.role==='damage').map((member:any)=>member.classId)).size,2);
-  assert.ok(solo.team.every((member:any)=>member.effectiveLevel===10+(tier-1)*5));
+  assert.equal(solo.team.find((member:any)=>member.kind==='controller')?.effectiveLevel,50,'event controller level must remain visible at its actual level');
+  assert.ok(solo.team.filter((member:any)=>member.kind==='npc').every((member:any)=>member.effectiveLevel===10+(tier-1)*5),'NPC companions should still match the selected event difficulty');
   assert.equal(solo.settlement.rewardMarks,0);
   assert.equal((await runtime.load(controllerRecord.accountId,solo.runId) as any).team.length,4);
  }

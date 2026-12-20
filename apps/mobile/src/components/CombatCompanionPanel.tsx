@@ -4,12 +4,12 @@ import {COMPANION_TOUR_STEPS,companionSectionGuideForScouting,companionTutorialC
 import {companionTutorialText} from '../i18n/companion-tutorial';
 import {SectionGuide} from './SectionGuide';
 import {companionContent,companionMessage,companionTranslator,companionLabel,companionError} from '../i18n/companions';
-import {companionCombatAbilityName,companionTrialAbilityName} from '../i18n/companion-combat-names-de';
+import {companionCombatAbilityName,companionTechniqueName,companionTrialAbilityName} from '../i18n/companion-combat-names-de';
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {Image,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {GameState} from '../core/types';
 import type {GameCommand} from '../core/game-commands';
-import type {CompanionAbilityDefinition,CompanionSanctuaryUpgrade} from '../core/combat-companion-types';
+import type {CompanionAbilityDefinition,CompanionSanctuaryUpgrade,CompanionUnlockRequirementType} from '../core/combat-companion-types';
 import {visibleCombatCompanions,combatCompanionDef,COMPANION_BOND_ESSENCE_REWARDS,COMPANION_RARITY_CONFIG,COMPANION_SANCTUARY_CONFIG,COMPANION_SANCTUARY_TRAINING_XP_PER_DAY,COMPANION_SANCTUARY_WEEKLY_ESSENCE,COMPANION_STAGE_CAPS} from '../content/combat-companions';
 import {combatCompanionUiModel,companionXpToNextLevel,companionSanctuaryUpgradeCost,companionCombatContribution,companionCanRecruitFromRequirements,sanitizeCombatCompanionState} from '../core/combat-companions';
 import {companionAvailability,companionOwned,companionView,companionEconomy,assertCompanionIdle,companionUnlockFacts,recommendedCompanionMissionTeam,recommendedCompanionTrialTeam,recommendedCompanionTrialStageTeam} from '../core/companion-runtime';
@@ -22,6 +22,8 @@ import {companionTrialBossPreview,companionTrialEncounterTheme} from '../../../.
 import {companionTrialRotationPreview} from '../../../../backend/src/server/companions/trial-season';
 import {companionTeamPower,individualCompanionPower,validateCompanionTrialTeam} from '../../../../backend/src/server/companions/team';
 import {companionUnlockRequirementProgress} from '../../../../backend/src/server/companions/progression-v2';
+import {activeCompanionTechnique,companionSignatureTechnique} from '../../../../backend/src/server/companions/content';
+import {companionBondProgress} from '../core/companion-bond-progress';
 import {activeCompanionMissions,companionExpeditionPenCapacity,validateCompanionMissionTeam} from '../../../../backend/src/server/companions/assignments';
 import {validateSpecialCompanionChallenge} from '../../../../backend/src/server/companions/special-challenges';
 import {Panel} from './Panel';
@@ -42,7 +44,7 @@ import {companionArtSource} from '../theme/companion-art';
 import {frostfallCompanionAbilityArt} from '../theme/frostfall-companion-ability-art';
 import {equipmentTheme,radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
-import {CompanionHero,CompanionDisclosure,CompanionTeamPortraits,CompanionPickerPortrait,companionRarityBorder,companionFeatureTone} from './CompanionPresentation';
+import {CompanionDisclosure,CompanionTeamPortraits,CompanionPickerPortrait,companionRarityBorder,companionRoleTone,companionFeatureTone} from './CompanionPresentation';
 import {UiIcon} from './UiIcon';
 import {ResourceIcon} from './ResourceIcon';
 import {CombatGlyph} from './CombatGlyph';
@@ -80,7 +82,12 @@ const roleTone={damage:{color:'#e26d5a',surface:'#321d1b',line:'#8f4339'},tank:{
 const expeditionFilters=['All','Short','Long','Asterfall','Sunscar','Frostmarch','Ashlands'] as const;
 type ExpeditionFilter=typeof expeditionFilters[number];
 function missionMatchesFilter(m:typeof COMPANION_MISSIONS[number],filter:ExpeditionFilter){if(filter==='All')return true;const hours=m.durationMs/3600000;if(filter==='Short')return hours<=4;if(filter==='Long')return hours>=8;const origin={Asterfall:'REG_001',Sunscar:'REG_SUNSCAR',Frostmarch:'REG_FROSTMARCH',Ashlands:'REG_ASHLANDS'}[filter];return m.originId===origin;}
-const rarityLine={standard:'#52616d',rare:'#4d9de0',elite:'#a86bea',prestige:'#e5a737'} as const;
+/** Shared game pixel-art assets keep requirement symbols legible on every platform. */
+const requirementIcon:Record<CompanionUnlockRequirementType,UiIconName>={
+ quest:'quests',achievement:'rewards',boss_kills:'trials',dungeon_clears:'dungeon',
+ monster_mastery:'world',skill_level:'skills',reputation:'guild',collection:'inventory',
+ event_currency:'events',event_challenge:'trials',meta:'companions',
+};
 const portraitIds=['IRONWOOD_WOLF','OATHBOUND_SQUIRE','FIELD_WISP','VENOM_WEAVER','FOREST_TROLL','ECHO_BAT','MIRE_HERON','THORNLING','CAVE_SKITTER','LANTERN_WRETCH'];
 const named=(id:string)=>combatCompanionDef(id)?.name??companionMaterialName(id);
 
@@ -119,6 +126,7 @@ export function CombatCompanionPanel({state,now,onCommand,onOpenScouting,onNavig
    const {session}=useAuthSession();
    const guideScope=session?.user.id??state.character?.id??'';
   const [detailOpen,setDetailOpen]=useState(false);
+  const [detailTab,setDetailTab]=useState<'overview'|'skills'|'unlock'>('overview');
   const [claimReceipt,setClaimReceipt]=useState<SanctuaryClaimReceipt|null>(null);
   const pendingClaim=useRef<{kind:SanctuaryClaimKind;before:GameState}|null>(null);
   useEffect(()=>{const pending=pendingClaim.current;if(!pending)return;const receipt=sanctuaryClaimReceipt(pending.before,state,pending.kind);if(receipt){pendingClaim.current=null;setClaimReceipt(receipt);}},[state]);
@@ -136,6 +144,8 @@ export function CombatCompanionPanel({state,now,onCommand,onOpenScouting,onNavig
   const navigationCallback=useRef(onNavigationChange);
   navigationCallback.current=onNavigationChange;
   useEffect(()=>{navigationCallback.current?.({section,selection});},[section,selection]);
+  // Every companion opens on Overview, never on the tab left behind by the last one.
+  useEffect(()=>{setDetailTab('overview')},[selection,detailOpen]);
   useEffect(()=>{if(!message||messageError)return;const timer=setTimeout(()=>setMessage(''),4500);return()=>clearTimeout(timer)},[message,messageError]);
   useEffect(()=>{setMessage('');setMessageError(false)},[section]);
   useEffect(()=>{if(challengesOnly&&trialSheet===null)challengesOnly.onClose();},[trialSheet]);
@@ -314,31 +324,106 @@ const selectedIndex=Math.max(0,roster.findIndex(def=>def.id===selection)),select
     </View>:null}
 
     {section==='Collection'&&<>
-    <GameModalSurface visible={detailOpen} onClose={()=>setDetailOpen(false)} reduceMotion={state.settings.reduceMotion}><GameModalHeader domain="companions" title={selectedCodexEntry?.state==='unknown'?t('Unknown Prestige Companion'):model?.def.name??t('Companions')} onClose={()=>setDetailOpen(false)}/><ScrollView contentContainerStyle={{gap:14,paddingBottom:20}} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-    {model?<CompanionHero id={selection} hidden={selectedCodexEntry?.state==='unknown'} eyebrow={model.equipped?t("EQUIPPED"):t("Selected")} title={selectedCodexEntry?.state==='unknown'?t("Unknown Prestige Companion"):model.def.name} meta={selectedCodexEntry?.state==='unknown'?t("Identity undiscovered"):companionContent(language,COMPANION_RARITY_CONFIG[model.def.rarity].label)+' · '+label(model.def.role)+(progress?' · '+t("Lv. {value0} · Bond {value1} · A{value2}",{value0:progress.level,value1:progress.bondLevel,value2:progress.ascensionTier}):' · '+t("Locked"))}>
-      {model.equipped?<View style={s.heroAssist}><Text style={s.body}>{t("ASSIST")}</Text><Text style={s.name}>{idle(selection)?t("+{value0}%",{value0:assistPct}):companionContent(language,companionAvailability(state,selection).label)}</Text></View>:null}
-      {selectedCodexEntry?.state!=='unknown'?<View style={s.flex}><Text style={s.name}>{t('Abilities & Traits')+': '+companionCombatAbilityName(language,model.def.id,model.def.activeAbility.name)}</Text><Text style={s.body}>{t("{value0} · {value1}s cooldown",{value0:companionContent(language,model.def.activeAbility.description),value1:selectedAbilityCooldown})}</Text></View>:null}
-      {model.owned?<><GameButton title={t("Open Training & Bond")} onPress={()=>{setDetailOpen(false);setOpenBondOnEntry(false);setSection('Training')}}/>{model.equipped?<GameButton compact tone="secondary" title={t("Unequip")} disabled={busy} onPress={()=>act('companion_unequip')}/>:btn(t("Equip companion"),'companion_equip',{id:selection},!idle(selection))}</>:<Text style={s.body}>{selectedCodexEntry?.state==='unknown'?t("Identity undiscovered"):companionContent(language,companionUnlockGuidance(state,model.def).label)}</Text>}
-    </CompanionHero>:null}
-    {model&&selectedCodexEntry?.state!=='unknown'?<Text style={s.body}>{companionContent(language,model.def.description)}</Text>:null}
-     <CompanionDisclosure key={selection} title={model?.owned?t("Progression roadmap"):t("Unlock requirements")} summary={model&&selectedCodexEntry?.state!=='unknown'?model.def.name:undefined} defaultOpen={!model?.owned}>
-
-      {model&&selectedCodexEntry?.state==='unknown'?<View style={s.group}><View style={s.detailHero}><View style={[s.detailPortrait,{borderColor:selectedHousing?.borderColor??rarityLine[model.def.rarity],borderWidth:selectedHousing?.borderWidth??2,backgroundColor:selectedHousing?.surface}]}><Text style={s.glyph}>?</Text></View><View style={s.flex}><Text style={s.heading}>{t("Unknown Prestige Companion")}</Text><Text style={s.detailMeta}>{t("Identity undiscovered")}</Text></View></View><Text style={s.body}>{t("Advance regional companion progression and meet the requirements of a Special Companion Challenge to reveal this Codex entry.")}</Text></View>:model&&<View style={s.group}>{model.owned?<GameButton compact tone="secondary" title={t('Open Sanctuary')} onPress={()=>{setDetailOpen(false);setSection('Sanctuary')}}/>:null}{recentUnlock?<View style={s.momentCard}><Text style={s.momentLabel}>{t("✦ NEW COMPANION")}</Text><Text style={s.name}>{t("{value0} joined your permanent roster.", {value0: model.def.name})}</Text><Text style={s.body}>{t("Start with the roadmap below: train, Ascend and build Bond to unlock its full kit.")}</Text></View>:null}{roadmapView}{model.def.origin.type==='event'?<View style={s.eventNotice}><Text style={s.eventNoticeLabel}>{t("ANNUAL EVENT COMPANION")}</Text><Text style={s.body}>{model.def.availability?.eventSource ?? model.def.origin.name}{model.def.availability?.originalReleaseYear ? t(" · First released {value0}", {value0: model.def.availability.originalReleaseYear}) : ''}</Text><Text style={s.body}>{t("Once earned, ownership and progression remain permanent when the event ends.")}</Text></View>:null}
-        {!model.owned?<>{(()=>{const guidance=companionUnlockGuidance(state,model.def);return <View style={s.choice}><Text style={s.name}>{guidance.ready ? t("Ready to recruit") : t("Recommended next step")}</Text><Text style={s.body}>{companionContent(language,guidance.label)}</Text><Text style={s.body}>{companionContent(language,guidance.detail)}</Text>{guidance.ready&&companionCanRecruitFromRequirements(model.def)?btn(t('Recruit companion'),'companion_recruit',{id:model.def.id}):null}</View>})()}<Text style={s.name}>{t("Unlock requirements")}</Text>{model.def.unlockRequirements.map((req,i)=>{const p=companionRequirementProgress(state,req),directSource=model.def.origin.type==='event'||model.def.origin.id==='GUILD_TOKEN_SHOP';return <Text key={i} style={s.body}>{p.complete ? '✓ ' : '• '}{companionContent(language,req.description)}{directSource?'':` · ${p.current}/${p.total}`}</Text>})}<Text style={s.body}>{model.def.origin.type==='event'?t('Event companions are awarded by their event rewards. Once earned, they stay unlocked permanently.'):model.def.origin.id==='GUILD_TOKEN_SHOP'?t('Buy this companion in the Guild Token Shop. Purchases unlock account-wide.'):t("Unlocks when all requirements are met. Requirements tied to unreleased game content remain locked.")}</Text></>:progress&&<>
-          {model.def.ascensionMaterialId?<View style={s.materialSourceCard}><Text style={s.roadmapLane}>{t("ASCENSION MATERIAL")}</Text><Text style={s.materialTitle}>{named(model.def.ascensionMaterialId)}</Text><Text style={s.body}>{t("{value0} owned · choose a source to continue progression.", {value0: e.materials[model.def.ascensionMaterialId] ?? 0})}</Text>{ascensionSources.slice(0,3).map(source=><View key={source.id} style={s.sourceRow}><View style={s.flex}><Text style={s.name}>{companionContent(language,source.label)}</Text><Text style={s.body}>{companionContent(language,source.detail)}</Text></View>{source.kind!=='info'?<Pressable accessibilityRole="button" onPress={()=>openMaterialSource(source)} style={({pressed})=>[s.sourceButton,pressed&&s.pressed]}><Text style={s.sourceButtonText}>{t("GO →")}</Text></Pressable>:null}</View>)}</View>:null}
-
-        </>}
-      </View>}
-    </CompanionDisclosure>
-    {model&&selectedCodexEntry?.state!=='unknown'?<CompanionDisclosure key={'abilities:'+selection} title={t('Abilities & Traits')} summary={companionCombatAbilityName(language,model.def.id,model.def.activeAbility.name)}>
-      <View style={s.combatGlyphRow}>{companionAbilityGlyphs(model.def.activeAbility,selectedAbilityCooldown).map((entry,index)=><View key={entry.kind+index} style={s.combatGlyphMeta}><CombatGlyph kind={entry.kind} size={17}/><Text style={s.combatGlyphText}>{companionContent(language,entry.label)}</Text></View>)}</View>
-      {([
-        {slot:'active',title:companionCombatAbilityName(language,model.def.id,model.def.activeAbility.name),body:t("{value0} · {value1}s cooldown",{value0:companionContent(language,model.def.activeAbility.description),value1:selectedAbilityCooldown})},
-        {slot:'passive',title:t('Passive ability'),body:companionContent(language,model.def.passiveAbility.description)},
-        {slot:'bond',title:t('Bond trait'),body:t("Bond 10: {value0}",{value0:companionContent(language,model.def.bondTrait.description)})},
-      ] as const).map(({slot,title,body})=>{const art=frostfallCompanionAbilityArt(model.def.id,slot);return art?<View key={slot} style={s.frostfallAbilityRow}><Image source={art} accessible={false} resizeMode="contain" style={s.frostfallAbilityIcon}/><View style={s.flex}><Text style={s.name}>{title}</Text><Text style={s.body}>{body}</Text></View></View>:<React.Fragment key={slot}><Text style={s.name}>{title}</Text><Text style={s.body}>{body}</Text></React.Fragment>})}
-    </CompanionDisclosure>:null}
-    </ScrollView></GameModalSurface>
+    <GameModalSurface visible={detailOpen} onClose={()=>setDetailOpen(false)} reduceMotion={state.settings.reduceMotion}><GameModalHeader domain="companions" title={selectedCodexEntry?.state==='unknown'?t('Unknown Prestige Companion'):model?.def.name??t('Companions')} onClose={()=>setDetailOpen(false)}/>
+    {model?(()=>{
+     /** 2.0.6 Codex sheet: one identity header, then Overview / Skills / Unlock.
+      * Every cost and requirement carries its own icon so the sheet reads at a glance. */
+     const unknown=selectedCodexEntry?.state==='unknown';
+     const bond=progress?companionBondProgress(progress.bondLevel,progress.bondXp):undefined;
+     const xpNeeded=progress?companionXpToNextLevel(model.def.rarity,progress.level):0;
+     const xpPct=progress&&xpNeeded>0?Math.max(0,Math.min(100,Math.round((progress.xp/xpNeeded)*100))):0;
+     const detailArt=unknown?undefined:companionArtSource(model.def.id);
+     const rarityTone=companionRarityBorder(model.def.rarity,C.dark),roleTone=companionRoleTone(model.def.role,C);
+     const technique=unknown?undefined:companionSignatureTechnique(model.def.id);
+     const techniqueActive=!!progress&&!!activeCompanionTechnique({...progress,companionId:model.def.id});
+     const detailTabs=[{id:'overview' as const,label:t('Overview')},{id:'skills' as const,label:t('Skills')},{id:'unlock' as const,label:model.owned?t('Progression')+'':t('Unlock')}];
+     const costRows=(cost:{gold:number;companionEssence:number;bondstones?:number;materialId?:string;materialQuantity?:number})=>[
+      {resourceId:'gold',label:t('Gold'),owned:e.gold,required:cost.gold},
+      {resourceId:'essence',label:t('Essence'),owned:e.companionEssence,required:cost.companionEssence},
+      {resourceId:'bondstones',label:t('Bondstones'),owned:e.bondstones,required:cost.bondstones??0},
+      ...(cost.materialId?[{resourceId:cost.materialId,label:named(cost.materialId),owned:e.materials[cost.materialId]??0,required:cost.materialQuantity??0}]:[]),
+     ];
+     return <>
+      <View style={s.sheetHero}>
+       <View style={[s.sheetPortrait,{borderColor:unknown?C.line:(selectedHousing?.borderColor??rarityTone),borderWidth:selectedHousing?.borderWidth??2,backgroundColor:selectedHousing?.surface??C.panel}]}>
+        {detailArt?<Image source={detailArt} accessible={false} resizeMode="contain" style={s.sheetArt}/>:<Text style={s.glyph}>?</Text>}
+       </View>
+       <View style={s.flex}>
+        <Text accessibilityRole="header" numberOfLines={2} style={s.heading}>{unknown?t('Unknown Prestige Companion'):model.def.name}</Text>
+        {unknown?<Text style={s.detailMeta}>{t('Identity undiscovered')}</Text>:<View style={s.chipRow}>
+         <View style={[s.chip,{borderColor:rarityTone}]}><View style={[s.chipDot,{backgroundColor:rarityTone}]}/><Text style={[s.chipText,{color:rarityTone}]}>{companionContent(language,COMPANION_RARITY_CONFIG[model.def.rarity].label)}</Text></View>
+         <View style={[s.chip,{borderColor:roleTone}]}><Text style={[s.chipText,{color:roleTone}]}>{label(model.def.role)}</Text></View>
+         {model.equipped?<View style={[s.chip,{borderColor:C.accent}]}><Text style={[s.chipText,{color:C.accent}]}>{t('EQUIPPED')}</Text></View>:model.owned?null:<View style={[s.chip,{borderColor:C.line}]}><Text style={[s.chipText,{color:C.muted}]}>{t('Locked')}</Text></View>}
+        </View>}
+        {progress?<>
+         <View style={s.meterRow}>
+          <View style={s.meter}><Text style={s.meterLabel}>{t('Lv. {value0}',{value0:progress.level})} / {model.levelCap}</Text><View accessibilityRole="progressbar" accessibilityValue={{min:0,max:100,now:xpPct}} style={s.meterTrack}><View style={[s.meterFill,{width:(xpPct+'%') as any}]}/></View></View>
+          <View style={s.meter}><Text style={s.meterLabel}>{bond?.maxed?t('Bond MAX'):t('Bond {value0}/10',{value0:progress.bondLevel})}</Text><View accessibilityRole="progressbar" accessibilityValue={{min:0,max:100,now:bond?.percent??0}} style={s.meterTrack}><View style={[s.meterFill,s.meterBond,{width:((bond?.percent??0)+'%') as any}]}/></View></View>
+         </View>
+         <View style={s.pipRow}>
+          <Text style={s.meterLabel}>{t('Ascension')}</Text>
+          {[1,2,3].map(tier=><View key={tier} style={[s.pip,progress.ascensionTier>=tier&&{backgroundColor:C.accent,borderColor:C.accent}]}/>)}
+          <UiIcon name="sanctuary" size={14}/><Text style={s.meterLabel}>{t('Tier {value0}/3',{value0:selectedHousingTier})}</Text>
+         </View>
+        </>:null}
+       </View>
+      </View>
+      <View accessibilityRole="tablist" style={s.sheetTabs}>{detailTabs.map(entry=><Pressable key={entry.id} accessibilityRole="tab" accessibilityState={{selected:detailTab===entry.id}} onPress={()=>setDetailTab(entry.id)} style={({pressed})=>[s.sheetTab,detailTab===entry.id&&s.sheetTabActive,pressed&&s.pressed]}>
+       <Text numberOfLines={1} style={[s.sheetTabText,detailTab===entry.id&&s.sheetTabTextActive]}>{entry.label}</Text>
+      </Pressable>)}</View>
+      <ScrollView contentContainerStyle={{gap:12,paddingBottom:20}} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
+      {detailTab==='overview'?<>
+       {unknown?<Text style={s.body}>{t("Advance regional companion progression and meet the requirements of a Special Companion Challenge to reveal this Codex entry.")}</Text>:<>
+        <Text style={s.body}>{companionContent(language,model.def.description)}</Text>
+        {recentUnlock?<View style={s.momentCard}><Text style={s.momentLabel}>{t("✦ NEW COMPANION")}</Text><Text style={s.name}>{t("{value0} joined your permanent roster.",{value0:model.def.name})}</Text><Text style={s.body}>{t("Start with the roadmap below: train, Ascend and build Bond to unlock its full kit.")}</Text></View>:null}
+        {model.equipped?<View style={s.heroAssist}><Text style={s.body}>{t("ASSIST")}</Text><Text style={s.name}>{idle(selection)?t("+{value0}%",{value0:assistPct}):companionContent(language,companionAvailability(state,selection).label)}</Text></View>:null}
+        {model.owned?<View style={s.sheetActions}>
+         <GameButton title={t("Open Training & Bond")} onPress={()=>{setDetailOpen(false);setOpenBondOnEntry(false);setSection('Training')}}/>
+         {model.equipped?<GameButton compact tone="secondary" title={t("Unequip")} disabled={busy} onPress={()=>act('companion_unequip')}/>:btn(t("Equip companion"),'companion_equip',{id:selection},!idle(selection))}
+         <GameButton compact tone="secondary" title={t('Open Sanctuary')} onPress={()=>{setDetailOpen(false);setSection('Sanctuary')}}/>
+        </View>:<Text style={s.body}>{companionContent(language,companionUnlockGuidance(state,model.def).label)}</Text>}
+        {model.def.origin.type==='event'?<View style={s.eventNotice}><Text style={s.eventNoticeLabel}>{t("ANNUAL EVENT COMPANION")}</Text><Text style={s.body}>{model.def.availability?.eventSource ?? model.def.origin.name}{model.def.availability?.originalReleaseYear ? t(" · First released {value0}", {value0: model.def.availability.originalReleaseYear}) : ''}</Text><Text style={s.body}>{t("Once earned, ownership and progression remain permanent when the event ends.")}</Text></View>:null}
+        {housingView}
+       </>}
+      </>:detailTab==='skills'?<>
+       {unknown?<Text style={s.body}>{t('Identity undiscovered')}</Text>:<>
+        <View style={s.combatGlyphRow}>{companionAbilityGlyphs(model.def.activeAbility,selectedAbilityCooldown).map((entry,index)=><View key={entry.kind+index} style={s.combatGlyphMeta}><CombatGlyph kind={entry.kind} size={17}/><Text style={s.combatGlyphText}>{companionContent(language,entry.label)}</Text></View>)}</View>
+        {([
+          {slot:'active',title:companionCombatAbilityName(language,model.def.id,model.def.activeAbility.name),body:t("{value0} · {value1}s cooldown",{value0:companionContent(language,model.def.activeAbility.description),value1:selectedAbilityCooldown})},
+          {slot:'passive',title:t('Passive ability'),body:companionContent(language,model.def.passiveAbility.description)},
+          {slot:'bond',title:t('Bond trait'),body:t("Bond 10: {value0}",{value0:companionContent(language,model.def.bondTrait.description)})},
+        ] as const).map(({slot,title,body})=>{const art=frostfallCompanionAbilityArt(model.def.id,slot);return <View key={slot} style={s.skillCard}>
+          <View style={s.skillHead}>{art?<Image source={art} accessible={false} resizeMode="contain" style={s.frostfallAbilityIcon}/>:<CombatGlyph kind={slot==='active'?'single_target':slot==='passive'?'duration':'charges'} size={20}/>}<Text style={[s.name,s.flex]}>{title}</Text></View>
+          <Text style={s.body}>{body}</Text>
+        </View>})}
+        {technique?<View style={[s.skillCard,techniqueActive&&s.skillCardActive]}>
+         <View style={s.skillHead}><CombatGlyph kind="execute" size={20}/><Text style={[s.name,s.flex]}>{companionTechniqueName(language,technique.id,technique.name)}</Text><Text style={[s.techniqueState,techniqueActive?s.techniqueOn:s.techniqueOff]}>{techniqueActive?t('ACTIVE'):t('LOCKED')}</Text></View>
+         <Text style={s.body}>{companionContent(language,technique.description)}</Text>
+         <Text style={s.body}>{t('Each companion has one technique. It applies on its own at Ascension II or Bond 7 — there is nothing to choose and nothing to pay.')}</Text>
+        </View>:null}
+       </>}
+      </>:<>
+       {unknown?<Text style={s.body}>{t("Advance regional companion progression and meet the requirements of a Special Companion Challenge to reveal this Codex entry.")}</Text>
+        :!model.owned?<>
+        {(()=>{const guidance=companionUnlockGuidance(state,model.def);return <View style={s.choice}><Text style={s.name}>{guidance.ready ? t("Ready to recruit") : t("Recommended next step")}</Text><Text style={s.body}>{companionContent(language,guidance.label)}</Text><Text style={s.body}>{companionContent(language,guidance.detail)}</Text>{guidance.ready&&companionCanRecruitFromRequirements(model.def)?btn(t('Recruit companion'),'companion_recruit',{id:model.def.id}):null}</View>})()}
+        <Text style={s.name}>{t("Unlock requirements")}</Text>
+        {model.def.unlockRequirements.map((req,i)=>{const p=companionRequirementProgress(state,req),directSource=model.def.origin.type==='event'||model.def.origin.id==='GUILD_TOKEN_SHOP';return <View key={i} style={s.requirementRow}>
+          <View style={[s.requirementIcon,p.complete&&s.requirementIconDone]}>{p.complete?<Text style={s.requirementDone}>✓</Text>:<UiIcon name={requirementIcon[req.type]} size={18}/>}</View>
+          <Text style={[s.requirementLabel,p.complete&&s.requirementLabelDone]}>{companionContent(language,req.description)}</Text>
+          {directSource?null:<Text style={[s.requirementValue,p.complete&&s.requirementLabelDone]}>{p.complete?'✓':amount(p.current)+' / '+amount(p.total)}</Text>}
+         </View>})}
+        <Text style={s.body}>{model.def.origin.type==='event'?t('Event companions are awarded by their event rewards. Once earned, they stay unlocked permanently.'):model.def.origin.id==='GUILD_TOKEN_SHOP'?t('Buy this companion in the Guild Token Shop. Purchases unlock account-wide.'):t("Unlocks when all requirements are met. Requirements tied to unreleased game content remain locked.")}</Text>
+       </>:<>
+        {roadmapView}
+        {model.nextLevelCost?<View style={s.group}><Text style={s.roadmapLane}>{t('NEXT LEVEL')}</Text><CompanionCostBreakdown rows={costRows(model.nextLevelCost)}/></View>:null}
+        {model.nextAscensionCost?<View style={s.group}><Text style={s.roadmapLane}>{t('NEXT ASCENSION')}</Text><CompanionCostBreakdown rows={costRows(model.nextAscensionCost)}/></View>:null}
+        {model.def.ascensionMaterialId?<View style={s.materialSourceCard}><Text style={s.roadmapLane}>{t("ASCENSION MATERIAL")}</Text><View style={s.materialHead}><ResourceIcon resourceId={model.def.ascensionMaterialId} size={26}/><Text style={[s.materialTitle,s.flex]}>{named(model.def.ascensionMaterialId)}</Text><Text style={s.materialOwned}>{amount(e.materials[model.def.ascensionMaterialId] ?? 0)}</Text></View>{ascensionSources.slice(0,3).map(source=><View key={source.id} style={s.sourceRow}><View style={s.flex}><Text style={s.name}>{companionContent(language,source.label)}</Text><Text style={s.body}>{companionContent(language,source.detail)}</Text></View>{source.kind!=='info'?<Pressable accessibilityRole="button" onPress={()=>openMaterialSource(source)} style={({pressed})=>[s.sourceButton,pressed&&s.pressed]}><Text style={s.sourceButtonText}>{t("GO →")}</Text></Pressable>:null}</View>)}</View>:null}
+       </>}
+      </>}
+    </ScrollView>
+     </>;
+    })():null}
+    </GameModalSurface>
 
     {COMPANION_TRIALS_2_UI_ENABLED&&(!starterTeam.ready&&starterTeam.next?<View style={s.choice}><Text style={s.name}>{t("First Companion Trial team")}</Text><Text style={s.body}>{starterTeam.roles.map(row=>`${row.owned?'✓':'○'} ${roleGlyph[row.role]} ${label(row.role)}`).join(' · ')}</Text>{starterMilestone.stage!=='complete'?<Text style={s.body}>{companionContent(language,starterMilestone.description)} · {starterMilestone.current}/{starterMilestone.total}{starterMilestone.stage==='second'?' · '+starterMilestone.spotsCurrent+'/'+starterMilestone.spotsTotal+' '+t('Silverbrook fishing spots'):''}</Text>:null}<Text style={s.body}>{t("Recommended next: {value0} · {value1}", {value0: starterTeam.next.def.name, value1: companionContent(language,starterTeam.next.guidance.label)})}</Text><Text style={s.body}>{companionContent(language,starterTeam.next.guidance.detail)}</Text><GameButton title={t("View {value0}", {value0: starterTeam.next.def.name})} disabled={busy} onPress={()=>{setSelection(starterTeam.next!.def.id);setDetailOpen(true)}}/></View>:starterTeam.ready?<View style={s.choice}><Text style={s.name}>{t("Companion Trial team ready")}</Text><Text style={s.body}>{t("You own at least one Tank, Damage and Support companion.")}</Text></View>:null)}
     {equipped&&view.owned[equipped]?<Pressable accessibilityRole="button" accessibilityLabel={t('Train equipped companion')} onPress={()=>{setSelection(equipped);setSection('Training')}} style={s.activeCompanion}>
@@ -453,6 +538,42 @@ const selectedIndex=Math.max(0,roster.findIndex(def=>def.id===selection)),select
   </View>;
 }
 function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C);return StyleSheet.create({
+ sheetHero:{flexDirection:'row',gap:12,alignItems:'flex-start'},
+ sheetPortrait:{width:92,height:92,borderRadius:12,borderWidth:2,alignItems:'center',justifyContent:'center',overflow:'hidden'},
+ sheetArt:{width:'88%',height:'88%'},
+ chipRow:{flexDirection:'row',flexWrap:'wrap',gap:5,alignItems:'center',marginTop:3},
+ chip:{flexDirection:'row',alignItems:'center',gap:4,paddingHorizontal:7,paddingVertical:3,borderRadius:7,borderWidth:1,backgroundColor:C.panel2},
+ chipDot:{width:6,height:6,borderRadius:3},
+ chipText:{fontSize:10,lineHeight:13,fontWeight:'800'},
+ meterRow:{flexDirection:'row',gap:8,marginTop:7},
+ meter:{flex:1,gap:3},
+ meterLabel:{fontSize:10,lineHeight:13,fontWeight:'800',color:C.muted},
+ meterTrack:{height:4,borderRadius:2,backgroundColor:C.line,overflow:'hidden'},
+ meterFill:{height:4,borderRadius:2,backgroundColor:C.accent},
+ meterBond:{backgroundColor:C.good},
+ pipRow:{flexDirection:'row',alignItems:'center',gap:5,marginTop:6},
+ pip:{width:14,height:6,borderRadius:3,borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.panel},
+ sheetTabs:{flexDirection:'row',gap:6,marginTop:12,marginBottom:10},
+ sheetTab:{flex:1,minHeight:40,alignItems:'center',justifyContent:'center',paddingHorizontal:6,borderRadius:9,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},
+ sheetTabActive:{backgroundColor:C.selection,borderColor:C.selectionLine},
+ sheetTabText:{fontSize:11,fontWeight:'800',color:C.muted},
+ sheetTabTextActive:{color:C.text},
+ sheetActions:{gap:7},
+ skillCard:{gap:5,padding:10,borderRadius:10,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},
+ skillCardActive:{borderColor:C.accent},
+ skillHead:{flexDirection:'row',alignItems:'center',gap:8},
+ techniqueState:{fontSize:9,lineHeight:12,fontWeight:'900',letterSpacing:.4},
+ techniqueOn:{color:C.good},
+ techniqueOff:{color:C.disabled},
+ requirementRow:{flexDirection:'row',alignItems:'center',gap:9,paddingVertical:7,paddingHorizontal:9,borderRadius:9,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},
+ requirementIcon:{width:28,height:28,borderRadius:7,alignItems:'center',justifyContent:'center',backgroundColor:C.panel,borderWidth:1,borderColor:C.line},
+ requirementIconDone:{borderColor:C.good},
+ requirementDone:{fontSize:14,lineHeight:17,fontWeight:'900',color:C.good},
+ requirementLabel:{flex:1,fontSize:12,lineHeight:16,color:C.text},
+ requirementLabelDone:{color:C.good},
+ requirementValue:{fontSize:11,lineHeight:15,fontWeight:'800',color:C.muted},
+ materialHead:{flexDirection:'row',alignItems:'center',gap:8},
+ materialOwned:{fontSize:12,fontWeight:'800',color:C.accent},
  pickerGroup:{gap:6},pickerSummary:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',alignItems:'center',gap:4},pickerSlots:{flexDirection:'row',gap:5},pickerSlot:{flex:1,minWidth:0,alignItems:'center',justifyContent:'center',padding:5,gap:3,borderWidth:1,borderRadius:9,backgroundColor:C.panel2},pickerSlotArt:{width:46,height:46},pickerSlotName:{fontSize:11,lineHeight:15,color:C.text,fontWeight:'700',textAlign:'center'},pickerMeta:{fontSize:12,lineHeight:16,color:C.muted},pickerFilters:{flexDirection:'row',flexWrap:'wrap',gap:4},pickerFilter:{flexGrow:1,alignItems:'center',justifyContent:'center',minHeight:44,paddingHorizontal:7,paddingVertical:4,borderRadius:8,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},pickerFilterText:{fontSize:11,lineHeight:15,color:C.text,fontWeight:'700',textAlign:'center'},pickerRow:{minHeight:62,flexDirection:'row',alignItems:'center',gap:8,padding:7,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},pickerSelected:{borderColor:C.accent,backgroundColor:C.selection},pickerUnavailable:{opacity:.65},pickerPower:{alignItems:'flex-end',maxWidth:78,flexShrink:0},pickerMark:{fontSize:17,fontWeight:'700',color:C.muted},pickerFit:{fontSize:11,color:C.info,fontWeight:'700'},pickerCard:{gap:5,padding:8,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel2},pickerSuggestion:{flexDirection:'row',gap:4},pickerSuggestionMember:{flex:1,minWidth:0,alignItems:'center',gap:3},pickerSuggestionArt:{width:36,height:36},pickerFooter:{gap:4,paddingTop:8,borderTopWidth:1,borderTopColor:C.line},
  frostfallAbilityRow:{flexDirection:'row',alignItems:'center',gap:8},frostfallAbilityIcon:{width:32,height:32,flexShrink:0},combatGlyphRow:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:7},combatGlyphMeta:{flexDirection:'row',alignItems:'center',gap:4,minHeight:24},combatGlyphText:{...typography.caption,color:C.muted},
  root:{gap:12},sanctuaryIntro:{gap:3},claimGrid:{gap:8},claimCard:{flexDirection:'row',alignItems:'center',gap:10,minWidth:0,padding:12,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel},claimDetails:{flex:1,minWidth:0,gap:3},claimMeta:{alignItems:'flex-end',justifyContent:'center',maxWidth:118,flexShrink:0,gap:2},claimCountdown:{...typography.bodyStrong,color:C.text,textAlign:'right'},claimHint:{...typography.caption,color:C.muted,textAlign:'right'},supplyLine:{flexDirection:'row',alignItems:'center',gap:9},activeCompanion:{flexDirection:'row',alignItems:'center',gap:10,padding:10,borderWidth:1,borderColor:C.accent,borderRadius:12,backgroundColor:C.panel},activeCompanionArt:{width:62,height:62},trialHeader:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:6},trialIconAction:{minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2},trialTeam:{flexDirection:'row',alignItems:'center',gap:10,padding:10,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2,minHeight:74},trialTeamReady:{borderColor:C.good},trialMiniTeam:{flexDirection:'row',gap:4,alignItems:'center'},trialMiniSlot:{width:39,height:46,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:7,backgroundColor:C.panel,overflow:'hidden'},trialMiniArt:{width:35,height:33},trialMiniRole:{fontSize:9,fontWeight:'900',color:C.accent,lineHeight:11},trialArrow:{fontSize:24,lineHeight:27,color:C.muted},trialNext:{gap:4},trialMore:{minHeight:44,flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:10,borderWidth:1,borderColor:C.line,borderRadius:radii.md},trialMoreText:{...typography.caption,color:C.muted,flex:1},trialExpanded:{gap:10},companionHeader:{gap:7},receiptBanner:{flexDirection:'row',alignItems:'center',gap:10,padding:12,borderWidth:1,borderRadius:radii.md},receiptRow:{flexDirection:'row',alignItems:'center',gap:8,padding:8,minHeight:44,borderWidth:1,borderColor:C.line,borderRadius:8,backgroundColor:C.panel2},challengeTab:{flex:1,minWidth:0,minHeight:48,justifyContent:'center',alignItems:'center',padding:6,borderWidth:1,borderColor:C.line,borderRadius:8,backgroundColor:C.panel},attentionToggle:{minHeight:44,flexDirection:'row',alignItems:'center',gap:5,paddingVertical:4},resourceBar:{flexDirection:'row',alignItems:'stretch',gap:5},walletTile:{flex:1,minWidth:0,flexDirection:'row',alignItems:'center',gap:4,paddingVertical:7,paddingHorizontal:5,borderWidth:1,borderColor:C.line,borderRadius:8,backgroundColor:C.panel2},walletLabel:{fontSize:10,lineHeight:14,color:C.muted},walletValue:{fontSize:13,lineHeight:18,fontWeight:'800',fontVariant:['tabular-nums']},challengeEntry:{flexDirection:'row',alignItems:'center',gap:9,minHeight:64,padding:10,borderWidth:1,borderColor:C.special,borderRadius:radii.md,backgroundColor:C.specialSurface},navigation:{flexDirection:'row',padding:4,borderWidth:1,borderColor:C.line,borderRadius:14,backgroundColor:C.panel2},navigationTab:{flex:1,minWidth:0,minHeight:54,alignItems:'center',justifyContent:'center',gap:4,paddingVertical:7,borderBottomWidth:2,borderBottomColor:'transparent'},navigationSelected:{borderBottomColor:C.accent,backgroundColor:C.selection,borderRadius:10},navigationText:{fontSize:10,lineHeight:14,color:C.muted,textAlign:'center'},navigationTextSelected:{color:C.text,fontWeight:'700'},rosterGrid:{flexDirection:'row',flexWrap:'wrap',gap:10},rosterTile:{width:'48%',flexGrow:1,minWidth:0,padding:12,gap:6,borderWidth:1,borderRadius:12,backgroundColor:C.panel},tileName:{fontSize:13,lineHeight:18,fontWeight:'700',color:C.text},heroAssist:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',gap:6,paddingTop:12,borderTopWidth:1,borderTopColor:C.line},ascent:{gap:8},floorRow:{flexDirection:'row',alignItems:'center',gap:10,padding:12,backgroundColor:C.panel2,borderRadius:10},floorNumber:{fontSize:18,fontWeight:'700',color:C.accent,width:32},floorCopy:{flex:1,color:C.text,fontSize:13},

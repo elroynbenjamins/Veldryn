@@ -112,19 +112,24 @@ console.log('PASS eight approved frame assets and three isolated review routes, 
 
  // New scene assets must remain local review overrides until the authoritative
  // catalogue and complete matching bundles are certified together.
+ // Full-bleed HD scene photography ships as lossy VP8: the 2026-12-19 artwork
+ // pass re-encoded all six from the uploaded lossless masters (12.1 MB -> 2.0 MB)
+ // to keep assets/card-backgrounds inside its reviewed 32 MB runtime budget.
+ // Canvas sizes are unchanged, every pair is encoded the same way, and each
+ // shipped byte stream stays pinned so later passes cannot drift one scene.
  const approvedScenes=[
-  ['card-backgrounds/scene_nightreaver_wide_v2.webp',1672,941,1864850,'effe407da59545c4923c66e768a3a722d1905a7322dda6c584b1d971b9e3d3c2'],
-  ['card-backgrounds/scene_nightreaver_square_v2.webp',1254,1254,2024234,'22280af39a73b6a3b43c0a78575e010c8e6bcf333d34a7216ed81a15f0f72f90'],
-  ['card-backgrounds/scene_sunforged_crown_wide_v2.webp',1672,941,2408896,'ff396e6f597158280f5e8369297ccd2884bab9db364394bf6eb5df34574c2df0'],
-  ['card-backgrounds/scene_sunforged_crown_square_v2.webp',1254,1254,2632518,'006209e966bfaedebcb9839dc8953f4c28d13a0686de70b12c46bc1ae8ee9749'],
-  ['card-backgrounds/scene_amethyst_sanctum_wide_v2.webp',1672,941,1653968,''],
-  ['card-backgrounds/scene_amethyst_sanctum_square_v2.webp',1254,1254,1471906,''],
+  ['card-backgrounds/scene_nightreaver_wide_v2.webp',1672,941,282658,'ae1f5fc07cf74e03930a765801ade7c0b4ef429b041c0ca816685b0f4a620530'],
+  ['card-backgrounds/scene_nightreaver_square_v2.webp',1254,1254,328300,'4989ccc2c616636b5707d49a394aee3045f78e94988eefb3a2279ce1afe40e23'],
+  ['card-backgrounds/scene_sunforged_crown_wide_v2.webp',1672,941,465522,'24ef22d4d9230f30a6786aeab16edfd087b4b110622a502088ccfc0eaae3281b'],
+  ['card-backgrounds/scene_sunforged_crown_square_v2.webp',1254,1254,552312,'5664e368add601abfc1b14f3dfa7172c17225c5b250a5e14a31b9f47e9e50358'],
+  ['card-backgrounds/scene_amethyst_sanctum_wide_v2.webp',1672,941,181272,'37b3444c65ff4b69005891b8165a38501c6d8acbb331a48085b55003a6a81331'],
+  ['card-backgrounds/scene_amethyst_sanctum_square_v2.webp',1254,1254,147548,'276a893563c55e1fd42464fb4c90b2f599c3c93849b7a206a03ff3dd8085e5a5'],
  ] as const;
  for(const [file,w,h,size,hash] of approvedScenes){
   const data=readFrameAsset('assets/'+file);
-  ok(data.length===size&&data.toString('ascii',0,4)==='RIFF'&&data.readUInt32LE(4)+8===data.length&&data.toString('ascii',8,16)==='WEBPVP8L','candidate scene is lossless WebP: '+file);
-  const bits=data.readUInt32LE(21);
-  ok(data[20]===0x2f&&1+(bits&0x3fff)===w&&1+((bits>>>14)&0x3fff)===h,'candidate scene exact dimensions: '+file);
+  ok(data.length===size&&data.toString('ascii',0,4)==='RIFF'&&data.readUInt32LE(4)+8===data.length&&data.toString('ascii',8,16)==='WEBPVP8 ','candidate scene is optimized lossy WebP: '+file);
+  // Lossy VP8: 3-byte frame tag, 0x9d 0x01 0x2a sync code, then 14-bit w/h.
+  ok(data.toString('hex',23,26)==='9d012a'&&(data.readUInt16LE(26)&0x3fff)===w&&(data.readUInt16LE(28)&0x3fff)===h,'candidate scene exact dimensions: '+file);
   if(hash)ok(frameHash('sha256').update(data).digest('hex')===hash,'uploaded approved scene bytes: '+file);
   ok(localFrameRegistry.includes(file),'candidate scene explicitly registered: '+file);
  }

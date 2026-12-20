@@ -1,3 +1,5 @@
+import {StandardSetAmbience} from './profile/StandardSetAmbience';
+import {standardSetAmbienceKey} from '../core/standard-set-ambience';
 import {StandardSetBanner} from './profile/StandardSetBanner';
 import {standardSetBannerTheme} from '../core/standard-set-banner';
 import {standardReplacementFor} from '../core/profile-standard-replacement-catalogue';
@@ -93,6 +95,7 @@ export function PublicProfileScene({profile,height=205,reduceMotion=false,showGu
  const draconicBackground=!review&&!!draconic&&renderBackgroundId===DRACONIC_IDS.background;
  const draconicBorder=!review&&!!draconic&&renderBorderId===DRACONIC_IDS.border;
  const banner=standardSetBannerTheme(border?(review?reviewBorderId:renderBorderId):undefined,height);
+ const ambience=standardSetAmbienceKey((effectArt??effectRuntime)?.motionProfile);
  const standard=<View accessibilityLabel={profileT(language,'{name} profile scene',{name:profile.character.name})} style={s.card}>
   <View style={[s.surface,!!border&&s.framedSurface]}>
   <View style={[s.scene,{height}]}>
@@ -101,7 +104,7 @@ export function PublicProfileScene({profile,height=205,reduceMotion=false,showGu
    {banner?null:<View pointerEvents="none" accessible={false} style={s.shade}/>}
    {active&&draconicBackground&&draconic?<DraconicStandardEffects ember={draconic.scene.ember} kind="background" active={active} reduceMotion={reduceMotion}/>:null}
    {active&&celestialBackground?<CelestialStandardBackgroundEffects active={active} reduceMotion={reduceMotion}/>:null}
-   {effectArt?<ProfileSceneEffect art={effectArt} active={active} reduceMotion={reduceMotion}/>:effectRuntime?<ProceduralProfileSceneEffect runtime={effectRuntime} active={active} reduceMotion={reduceMotion}/>:null}
+   {ambience?<StandardSetAmbience set={ambience} active={active} reduceMotion={reduceMotion}/>:effectArt?<ProfileSceneEffect art={effectArt} active={active} reduceMotion={reduceMotion}/>:effectRuntime?<ProceduralProfileSceneEffect runtime={effectRuntime} active={active} reduceMotion={reduceMotion}/>:null}
    </ProfileBorderBackdrop>
    {borderArt?.matte?<View pointerEvents="none" style={{position:'absolute',top:-8,left:-8,right:-8,bottom:-8}}><ProfileCosmeticExteriorMatte source={borderArt.matte} color={review?.surroundColor??C.bg}/></View>:null}
   {banner?<StandardSetBanner theme={banner} active={active} reduceMotion={reduceMotion} combatPower={profile.combatPower}

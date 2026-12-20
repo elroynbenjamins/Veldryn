@@ -1,3 +1,5 @@
+import {StandardSetAmbience} from './profile/StandardSetAmbience';
+import {standardSetAmbienceKey} from '../core/standard-set-ambience';
 import {StandardSetBanner} from './profile/StandardSetBanner';
 import {standardSetBannerTheme} from '../core/standard-set-banner';
 import {combatPowerRating} from '../core/combat-power';
@@ -91,6 +93,7 @@ export function ProfileScenePreview({state,backgroundId,active=false,managedPriv
  const draconicBackground=!!draconic&&renderBackgroundId===DRACONIC_IDS.background;
  const draconicBorder=!!draconic&&renderBorderId===DRACONIC_IDS.border;
  const banner=compact?undefined:standardSetBannerTheme(borderSource?renderBorderId:undefined,outerHeight-frameInset*2);
+ const ambience=standardSetAmbienceKey((effectArt??effectRuntime)?.motionProfile);
  const standard=<View onLayout={event=>setPreviewWidth(event.nativeEvent.layout.width)} accessibilityLabel={profileT(language,"{name}'s profile preview with {background}",{name:character.name,background:background?.name??base?.name??''})} style={s.frame}>
   <View style={[s.surface,!!borderSource&&s.framedSurface]}>
   <View style={[s.scene,{height:outerHeight-frameInset*2}]}>
@@ -99,7 +102,7 @@ export function ProfileScenePreview({state,backgroundId,active=false,managedPriv
    {banner?null:<View pointerEvents="none" accessible={false} style={s.shade}/>}
    {active&&draconicBackground&&draconic?<DraconicStandardEffects ember={draconic.scene.ember} kind="background" active={active} reduceMotion={state.settings.reduceMotion}/>:null}
    {active&&celestialBackground?<CelestialStandardBackgroundEffects active={active} reduceMotion={state.settings.reduceMotion}/>:null}
-   {effectArt?<ProfileSceneEffect art={effectArt} active={active} reduceMotion={state.settings.reduceMotion}/>:effectRuntime?<ProceduralProfileSceneEffect runtime={effectRuntime} active={active} reduceMotion={state.settings.reduceMotion}/>:null}
+   {ambience?<StandardSetAmbience set={ambience} active={active} reduceMotion={state.settings.reduceMotion}/>:effectArt?<ProfileSceneEffect art={effectArt} active={active} reduceMotion={state.settings.reduceMotion}/>:effectRuntime?<ProceduralProfileSceneEffect runtime={effectRuntime} active={active} reduceMotion={state.settings.reduceMotion}/>:null}
    </ProfileBorderBackdrop>{banner?<StandardSetBanner theme={banner} active={active} reduceMotion={state.settings.reduceMotion} combatPower={combatPowerRating(state).total}
     portrait={<CharacterPortrait state={state} style={{width:'100%',height:'100%'}}/>}
     identity={<>

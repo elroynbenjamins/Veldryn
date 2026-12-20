@@ -1,6 +1,7 @@
 import {enchantingLevel as accountEnchantingLevel} from '../core/account-enchanting-progress';
 import {useGameplayText} from '../i18n/gameplay';
 import {professionActionPace} from '../core/profession-action-pace';
+import {gemBatchCapacity} from '../core/equipment-crafting-queue';
 import {useCallback,useMemo,useState} from 'react';
 import {StyleSheet,Text,View} from 'react-native';
 import type {GameState} from '../core/types';
@@ -32,13 +33,14 @@ export function EnchantingRefineryPanel({state,onCommand}:{state:GameState;onCom
   {rows.length===0?<View style={s.empty}><Text style={s.emptyTitle}>{gt("No unrefined gems owned")}</Text><Text style={s.copy}>{gt("Regional enemies, elites, bosses and co-op dungeons can drop unrefined gems. Their family and grade are already fixed when they drop.")}</Text></View>:rows.slice(0,8).map(row=>{
     const r=row.recipe,pace=professionActionPace(state,r,'forge'),reagents=r.inputs.slice(1).map(input=>input.quantity+'× '+itemDef(input.itemId).name).join(' · ');
     const reason=!row.skillReady?`Enchanting Lv ${r.level}`:!row.goldReady?`${r.gold.toLocaleString()} Gold`:!row.inputReady?gt("Missing reagents"):gt("Ready");
-    const qty=qtys[r.id]??1;
+    // Never offer more than the Forge, Gold and reagents can take in one batch.
+    const max=row.ready?gemBatchCapacity(state,r.id,'refine',Date.now()):0,qty=Math.max(1,Math.min(qtys[r.id]??1,max));
     return <View key={r.id} style={[s.row,row.ready&&s.readyRow]}>
       <GemArtwork itemId={r.output.itemId} size={46} framed={false}/>
       <View style={s.flex}><View style={s.rowHead}><Text style={s.name}>{r.name}</Text><Text style={row.ready?s.ready:s.blocked}>{row.ready?gt("Ready").toLocaleUpperCase(language):gt("Blocked").toLocaleUpperCase(language)}</Text></View>
         <Text style={s.meta}>Unrefined owned ×{row.raw} · +{Math.floor(pace.xpPerAction+1e-9).toLocaleString()} Enchanting XP · {duration(pace.cycleSeconds)}</Text>
         <View style={s.costLine}>{reagents?<Text style={s.reagents}>{reagents}</Text>:null}<GoldIcon size={13}/><Text style={s.reagents}>{r.gold.toLocaleString()}</Text></View>
-        {row.ready&&row.raw>1?<View style={s.qtyRow}><QuantityStepper value={qty} max={row.raw} onChange={val=>setQty(r.id,val)} disabled={!row.ready}/>
+        {max>1?<View style={s.qtyRow}><QuantityStepper value={qty} max={max} onChange={val=>setQty(r.id,val)} disabled={!row.ready}/>
         {qty>1?<View style={s.costLine}><Text style={s.reagents}>{r.inputs.slice(1).map(input=>(input.quantity*qty)+'× '+itemDef(input.itemId).name).join(' · ')}</Text><GoldIcon size={13}/><Text style={s.reagents}>{(r.gold*qty).toLocaleString()}</Text></View>:null}</View>:null}
       </View>
       <View style={s.action}><GameButton compact title={row.ready?(qty>1?gt("Refine")+' ×'+qty:gt("Refine")):reason} disabled={!row.ready} onPress={()=>{const q=qty;setQty(r.id,1);onCommand({type:'gem_refine',args:{familyId:r.familyId,grade:r.grade,quantity:q}})}}/></View>

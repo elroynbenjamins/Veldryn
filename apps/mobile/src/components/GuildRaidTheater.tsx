@@ -89,7 +89,9 @@ export function GuildRaidTheater({row,state,language,numberMode,stageArt,bossArt
   const line=pulse%5===4?{tone:'boss' as const,text:st('{boss} uses {ability}',{boss:present.bossName,ability})}
    :companionTurn?{tone:'companion' as const,text:st('{name} attacks',{name:companionName})}
    :{tone:'hero' as const,text:st('{name} attacks',{name:characterName})};
-  setFeed(lines=>[{key:pulse,time:clock(elapsed),...line},...lines].slice(0,6));
+  // Returning from the background re-runs this effect for the same pulse; a
+  // second line would repeat its key and the narration.
+  setFeed(lines=>lines[0]?.key===pulse?lines:[{key:pulse,time:clock(elapsed),...line},...lines].slice(0,6));
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[pulse,animating]);
  useEffect(()=>{if(!pending)setFeed([]);},[pending]);

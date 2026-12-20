@@ -9,7 +9,7 @@ import {createCharacter,newGame} from '../src/core/game';
 import {draftCraftedGearInstance} from '../src/core/crafted-gear-instances';
 import {equippedCanonicalSocketsV1} from '../src/core/gem-progression-v1';
 import {equippedCanonicalStatGemBonusesV1,equippedGemBonuses,equippedEffectGemBonuses,gearEnhancement,normalizeEnhancementGemSlots,replaceGem,socketGem,unsocketGem} from '../src/core/equipment-enhancement';
-import {startGemCombine,startGemRefinement,claimForgeJob,equipmentCraftQueueModel,normalizeEquipmentCraftingQueue} from '../src/core/equipment-crafting-queue';
+import {startGemCombine,startGemRefinement,claimForgeJob,equipmentCraftQueueModel,normalizeEquipmentCraftingQueue,gemBatchCapacity} from '../src/core/equipment-crafting-queue';
 import {availableGemCombinesV1,availableGemRefinementsV1,availableGemResearchV1,claimResonanceCacheV1,dismantleGemV1,gemCodexRowsV1,gemCombineRecipeIdV1,gemCombineSuccessPercentV1,gemCombineSucceededV1,gemRefineRecipeIdV1,GEM_REFINE_COSTS_V1,formatGemValueV1,recommendedEffectFamiliesV1,researchEffectGemV1,resonanceCacheStatusV1,resonanceForFamilyV1} from '../src/core/gem-progression-v1';
 import {V33_EQUIPMENT_RECIPES} from '../src/content/equipment-recipes-v33';
 import {itemDef} from '../src/content/items';
@@ -62,6 +62,21 @@ let rawSocketBlocked=false;try{socketGem(state,'basic_sword','raw_gem:stat_vital
 ok(rawSocketBlocked,'Unrefined gems must never be socketable');
 const refinement=availableGemRefinementsV1(state).find(row=>row.recipe.familyId==='stat_vitality'&&row.recipe.grade===1);
 ok(Boolean(refinement?.ready),'Owned Grade I raw gem with reagents should be refinement-ready at Enchanting level 1');
+// A batch command fails as a whole when any one job cannot start, so the batch
+// size a screen offers must be exactly what the start rules accept.
+{
+ const recipe=refinement!.recipe,refineArgs=(quantity:number)=>({type:'gem_refine',args:{familyId:recipe.familyId,grade:recipe.grade,quantity}});
+ ok(gemBatchCapacity(state,recipe.id,'refine',500)===1,'One unrefined gem allows a batch of exactly one');
+ const stocked={...state,character:{...state.character!,gold:state.character!.gold+recipe.gold*40},
+  inventory:{...state.inventory,stacks:[...state.inventory.stacks,...recipe.inputs.map(input=>({itemId:input.itemId,quantity:input.quantity*40}))]}};
+ const capacity=gemBatchCapacity(stocked,recipe.id,'refine',500);
+ ok(capacity>1&&capacity<40,'With ample gems, Gold and reagents the Forge slots and backlog set the limit, got '+capacity);
+ ok(executeGameCommand(stocked,refineArgs(capacity),500).state.account.equipmentCraftingQueue!.length===capacity,'A batch at the reported limit queues every job');
+ let overLimitRejected=false;try{executeGameCommand(stocked,refineArgs(capacity+1),500)}catch{overLimitRejected=true}
+ ok(overLimitRejected,'One more than the reported limit is rejected as a whole');
+ const twoJobsOfGold={...stocked,character:{...stocked.character!,gold:recipe.gold*2}};
+ ok(gemBatchCapacity(twoJobsOfGold,recipe.id,'refine',500)===Math.min(2,capacity),'Gold for two jobs limits the batch to two');
+}
 for(const [grade,xp] of [[1,110],[2,260],[3,720],[4,1620],[5,3620]] as const){
  ok(GEM_REFINE_COSTS_V1[grade].xp===xp,`Refining Grade ${grade} gems should grant the previous reward plus 20 XP`);
 }

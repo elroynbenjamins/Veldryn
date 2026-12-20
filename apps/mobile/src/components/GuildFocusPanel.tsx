@@ -32,7 +32,7 @@ export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,pre
  const st=useSocialText(),language=useGameLanguage(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]),{height}=useWindowDimensions();
  // Server codes become player copy; anything unexpected keeps a generic message.
  const failure=(reason:unknown,fallback:string)=>{const raw=reason instanceof Error?reason.message:String(reason??'');
-  return raw.includes('guild_focus_officer_required')?st('Only leaders and officers can change the guild focus.'):raw.includes('guild_focus_target_unknown')?st('That upgrade is no longer available. Refresh and try again.'):raw&&!/^[a-z0-9_]+$/.test(raw)?raw:st(fallback);};
+  return raw.includes('guild_focus_officer_required')?st('Only leaders and officers can change the guild focus.'):raw.includes('guild_focus_target_unknown')?st('That upgrade is no longer available. Refresh and try again.'):raw&&!/^[A-Za-z0-9_]+$/.test(raw)?raw:st(fallback);};
  const [focusState,setFocusState]=useState<GuildFocusState|null>(preview?.state??null);
  const [shop,setShop]=useState<GuildTokenShopSnapshot|null>(preview?.shop??null),[skills,setSkills]=useState<GuildSkillsSnapshot|null>(preview?.skills??null);
  const [expanded,setExpanded]=useState(()=>height>=720),[donateOpen,setDonateOpen]=useState(false),[pickerOpen,setPickerOpen]=useState(false);
@@ -40,14 +40,17 @@ export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,pre
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [given,setGiven]=useState<Record<string,number>>({});
  const scopeRef=useRef(scope);scopeRef.current=scope;
+ // Bumped whenever this device changes the pin, so a refresh that started
+ // before the change cannot put the previous focus back when it lands.
+ const pinEpoch=useRef(0);
  useEffect(()=>{if(preview)return;setFocusState(null);setShop(null);setSkills(null);setGiven({});setError('');setNotice('');// eslint-disable-next-line react-hooks/exhaustive-deps
  },[scope]);
  useEffect(()=>{setGiven({});},[playerState?.inventory.stacks,playerState?.character?.gold]);
 
  const refresh=useCallback(async(withSources:boolean)=>{
-  const requested=scopeRef.current;
+  const requested=scopeRef.current,epoch=pinEpoch.current;
   const next=await loadGuildFocus();
-  if(scopeRef.current!==requested)return;
+  if(scopeRef.current!==requested||pinEpoch.current!==epoch)return;
   setFocusState(next);
   if(!next||(!next.focus&&!withSources))return;
   // Live ticks read only the source the pinned target needs; the picker needs both.
@@ -115,13 +118,13 @@ export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,pre
  };
  const pick=async(target:GuildFocusTarget)=>{
   if(busy)return;setBusy(true);setError('');
-  try{const next=preview?{canManage:true,focus:{kind:target.kind,targetId:target.targetId,setAt:new Date().toISOString(),setByName:'Aria',setByRole:'officer'}}:await setGuildFocus(target.kind,target.targetId);setFocusState(next);setPickerOpen(false);setExpanded(true);setSelected(null);}
+  try{const next=preview?{canManage:true,focus:{kind:target.kind,targetId:target.targetId,setAt:new Date().toISOString(),setByName:'Aria',setByRole:'officer'}}:await setGuildFocus(target.kind,target.targetId);pinEpoch.current++;setFocusState(next);setPickerOpen(false);setExpanded(true);setSelected(null);}
   catch(reason){setError(failure(reason,'Could not set the guild focus.'));}
   finally{setBusy(false);}
  };
  const unpin=async()=>{
   if(busy)return;setBusy(true);setError('');
-  try{setFocusState(preview?{canManage:true,focus:null}:await clearGuildFocus());}catch(reason){setError(failure(reason,'Could not set the guild focus.'));}
+  try{const next=preview?{canManage:true,focus:null}:await clearGuildFocus();pinEpoch.current++;setFocusState(next);}catch(reason){setError(failure(reason,'Could not set the guild focus.'));}
   finally{setBusy(false);}
  };
  const openPicker=()=>{setPickerOpen(true);if(!preview)void refresh(true).catch(()=>{});};

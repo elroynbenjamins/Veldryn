@@ -18,7 +18,7 @@ async function run(){
    if(name==='dungeon_shop_snapshot_server_v1')return {
     marks:1000,clearedRegions:['Sunscar'],ownedRewardIds:[],unlockedCraftingTiers:[1,2],purchasesThisUtcWeek:{},
     // dshop_moss_fiber_100 is retired from this build but may still be released in the database.
-    releasedPrices:{dshop_sunscar_chest:600,dshop_sunscar_icon:500,dshop_asterfall_chest:300,dshop_moss_fiber_100:150,...(effectChestEnabled?{dshop_effect_gem_chest:1000}:{})},
+    releasedPrices:{dshop_sunscar_chest:500,dshop_sunscar_icon:1500,dshop_asterfall_chest:200,dshop_moss_fiber_100:150,...(effectChestEnabled?{dshop_effect_gem_chest:500}:{})},
     shopEnabled,
    } as T;
    if(name==='dungeon_shop_purchase_server_v1'){
@@ -56,7 +56,7 @@ async function run(){
  const released=await controller.snapshot(account);
  assert.equal(released.shopEnabled,true);
  assert.equal(released.offers.filter(o=>o.status==='eligible').length,3);
- assert.equal(released.offers.find(o=>o.id==='dshop_sunscar_chest')?.marks,600);
+ assert.equal(released.offers.find(o=>o.id==='dshop_sunscar_chest')?.marks,500);
  assert.equal(released.offers.find(o=>o.id==='dshop_asterfall_pet')?.status,'unreleased');
  assert.equal(released.offers.find(o=>o.id==='dshop_asterfall_chest')?.status,'region_locked');
  for(const region of ['Asterfall','Sunscar','Frostmarch']){
@@ -67,7 +67,7 @@ async function run(){
  await controller.purchase(account,'dshop_candy_skill_xp','candy-request-0001');
  assert.deepEqual(candyPurchases,['dshop_candy_skill_xp'],'candy settles its buff in its own purchase RPC');
  await controller.purchase(account,'dshop_effect_gem_chest','effect-gem-request-01');
- assert.equal(released.offers.find(o=>o.id==='dshop_effect_gem_chest')?.marks,1000);
+ assert.equal(released.offers.find(o=>o.id==='dshop_effect_gem_chest')?.marks,500);
  assert.equal(released.offers.find(o=>o.id==='dshop_effect_gem_chest')?.status,'eligible');
  assert.deepEqual(chestPurchases,['dshop_asterfall_chest','dshop_effect_gem_chest'],'chest purchases settle through the chest RPC, never the Bank purchase RPC');
  const purchased=await controller.purchase(account,'dshop_sunscar_icon','test_request_02');

@@ -12,7 +12,9 @@ import type {AbilityDefinition,CombatInput,CombatStats,CombatantDefinition,Damag
 import {CLASS_NAMES_V2,SKILL_IDENTITIES_V2,SKILLS_V2,SPECIALIZATIONS_V2,variantIdV2} from '../skill-catalog';
 import {CLASS_ROLES_V2,GEAR_SLOTS_V2,type ClassIdV2,type GearSlotV2,type EquipmentInstanceV2} from '../build-contract';
 import {choiceClassStatsAtLevelV2} from '../choice-progression-class-curve';
-import {CHOICE_POLICY_VERSION,compileChoiceNodesV2,type ChoicePlayerSource} from '../choice-progression-engine-authority';
+import {CHOICE_POLICY_VERSION,type ChoicePlayerSource} from '../choice-progression-engine-authority';
+import {compileConstellationV2} from '../stat-tree-constellation-authority';
+import {statTreeV2} from '../stat-tree-constellation.generated';
 import {simulateUnifiedEquipmentCombatV2,type TrustedEquipmentRuntimeV2,type CoreCandidateEncounterQA} from '../unified-equipment-encounter';
 import type {VerifiedSkillBuildV2} from '../skill-effects';
 import type {ServerAffixPolicyV2,TrustedEquipmentItemAffixesV2,SimplifiedCoreReceiptQA} from '../equipment-affixes';
@@ -20,9 +22,7 @@ import type {StoredEquipmentInstanceV2,EquipmentBaseDefinitionV2} from '../equip
 import {equipmentQualityMultiplierV2} from '../equipment-scaling-policy';
 import {candidateEnemyElementsV2} from '../choice-enemy-elements';
 import {CHOICE_ELEMENTAL_VARIANTS_V2} from '../choice-elemental-variants';
-import {chooseReviewPath,PATHS,type PathKind} from './choice-progression-paths-review';
-import policy from '../choice-progression-policy.json';
-import {classChoiceTreeV2} from '../choice-progression-engine-authority';
+import {chooseReviewPath,reviewTreeLevel,PATHS,type PathKind} from './choice-progression-paths-review';
 import {extraAbilityDefinitionV2} from '../extra-active-skills';
 
 import {loadHistoricalCandidateEquipmentV2} from './choice-equipment-budget-matrix';
@@ -178,7 +178,7 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
       basicAttackMs:2500,basicAttackCoeff:.65,abilities:[enemySkill],boss:kind==='boss'};
      const input:CombatInput={seed:'choice-matrix-'+classId+'-'+spec.id+'-'+tier+'-'+kind+(seedIndex?'-seed-'+seedIndex:''),players:[actor],enemies:[enemy],maxDurationMs:launchMode?180000:kind==='normal'?30000:60000};
      const run=(ids:readonly string[],selectedBuild:VerifiedSkillBuildV2=build)=>{
-      const source:ChoicePlayerSource={actorId:actor.id,accountId:'QA_ACCOUNT',characterId,classId,level,revision:1,policyVersion:CHOICE_POLICY_VERSION,selectedNodeIds:ids};
+      const source:ChoicePlayerSource={actorId:actor.id,accountId:'QA_ACCOUNT',characterId,classId,level,treeLevel:reviewTreeLevel(level),revision:1,policyVersion:CHOICE_POLICY_VERSION,selectedNodeIds:ids};
       return simulateUnifiedEquipmentCombatV2(input,[selectedBuild],[runtime],true,undefined,undefined,undefined,{coreCandidateQA,choice:{
        players:[source],enemies:[{actorId:enemy.id,kitId:'QA_SYNTHETIC_KIT',revision:1,resistanceBps:elementalProfile.resistanceBps}],verify:()=>true}});
      };
@@ -190,7 +190,7 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
      if(new Set(allocations.map(a=>[...a.ids].sort().join(','))).size===3)distinctAllocations++;
      for(const [index,arm] of arms.entries()){
       const choice=index===0?undefined:allocations[index-1],result=index===0?baseline:run(choice!.ids);
-      if(choice)assert.equal(choice.ids.length,level-1);
+      if(choice)assert.equal(choice.ids.length,reviewTreeLevel(level)-1);
       const p=result.combat.players[0],e=result.combat.enemies[0],after=p.definition.stats;
       const evidence=result.equipmentEvidence[0];
       assert.equal(evidence.baseSources.length,selectedSlots.length);
@@ -201,10 +201,10 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
        assert.equal(inputs.cp,null);
        assert.ok(Number.isFinite(p.definition.combatV2?.simplifiedSkillSpeedQA));
        assert.ok(inputs.sourceEvidence.nominalSpeed>=inputs.sourceEvidence.skillSpeed);
-       const nodes=compileChoiceNodesV2(classId,level,choice?.ids??[]);
+       const nodes=compileConstellationV2(classId,reviewTreeLevel(level),choice?.ids??[]);
        const original=baseline.combat.players[0].definition.combatV2!.simplifiedStatTotalsQA!;
        const round5=(n:number)=>Math.round(n*100000)/100000;
-       assert.equal(inputs.sourceEvidence.nominalSpeed,round5(original.speed+(nodes.hasteBps??0)/10000+(nodes.evasionFlat??0)/1400));
+       assert.equal(inputs.sourceEvidence.nominalSpeed,round5(original.speed+(nodes.hasteBps??0)/10000+((nodes.evasionFlat??0)+(nodes.evasionBps??0)*.14)/1400));
        assert.equal(inputs.values.abilityPower,round5(original.abilityPower+((nodes.shieldStrengthBps??0)+(nodes.healingPowerBps??0))/10000));
        assert.equal(p.definition.combatV2?.equipmentEffects?.shieldStrengthPct,0);
        assert.equal(after.evasion,base.evasion);
@@ -234,10 +234,10 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
        retaliation:round(result.combat.events.filter(x=>x.type==='passive_trigger'&&x.abilityId==='V2_PASSIVE:RETALIATION').reduce((n,x)=>n+(x.amount??0),0)),
        incomingChannel:channel,dps:round(p.damageDone/Math.max(1,result.combat.durationMs)*1000),hps:round(p.healingDone/Math.max(1,result.combat.durationMs)*1000)});
      }
-     if(!launchMode)for(const [pathIndex,sector] of (policy.classTrees[classId].focusSectors as readonly string[]).entries()){
+     if(!launchMode)for(const [pathIndex,pathName] of statTreeV2(classId).paths.entries()){
       // An elemental path is played with the class's skills of that element.
       const typed:Record<string,number>={};
-      for(const n of classChoiceTreeV2(classId).nodes)if(n.cluster===sector&&n.stat.endsWith('DamageBps')&&n.stat!=='physicalDamageBps'&&n.stat!=='critDamageBps')typed[n.stat.slice(0,-9)]=(typed[n.stat.slice(0,-9)]??0)+n.amount;
+      for(const n of statTreeV2(classId).nodes)if(n.path===pathIndex&&!n.bridge)for(const e of n.effects)if(e.amount>0&&e.stat.endsWith('DamageBps')&&e.stat!=='physicalDamageBps'&&e.stat!=='critDamageBps')typed[e.stat.slice(0,-9)]=(typed[e.stat.slice(0,-9)]??0)+e.amount;
       const element=Object.entries(typed).filter(([,v])=>v>=400).sort((a,b)=>b[1]-a[1])[0]?.[0] as DamageType|undefined;
       let pathBuild=build;
       if(element){
@@ -255,11 +255,11 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
       const pathBase=pathBuild===build?baseline:run([],pathBuild),b=pathBase.combat.players[0];
       const pathChannels=new Set<DamageType>(['physical']);
       for(const a of b.definition.abilities)for(const e of a.effects)if(e.kind==='damage'||e.kind==='dot')pathChannels.add(e.damageType??'physical');
-      const pick=chooseReviewPath(classId,level,role,'utility',b.definition.stats,pathChannels,channel,pathBase.combat.enemies[0].definition.stats,sector);
-      assert.equal(pick.ids.length,level-1);
+      const pick=chooseReviewPath(classId,level,role,'utility',b.definition.stats,pathChannels,channel,pathBase.combat.enemies[0].definition.stats,pathIndex);
+      assert.equal(pick.ids.length,reviewTreeLevel(level)-1);
       const outcome=run(pick.ids,pathBuild),p=outcome.combat.players[0];
       const support=(c:typeof outcome.combat)=>c.events.filter(x=>(x.type==='heal'||x.type==='hot_tick'||x.type==='shield')&&x.actorId===actor.id).reduce((n,x)=>n+(x.amount??0),0);
-      buildRows.push({classId,role,tier,kind,path:policy.classTrees[classId].paths[pathIndex],channel:element??'-',
+      buildRows.push({classId,role,tier,kind,path:pathName,channel:element??'-',
        victory:outcome.combat.victory,baseVictory:pathBase.combat.victory,reason:outcome.combat.reason,
        dps:p.damageDone/Math.max(1,outcome.combat.durationMs)*1000,baseDps:b.damageDone/Math.max(1,pathBase.combat.durationMs)*1000,
        hpPct:100*p.hp/p.definition.stats.maxHp,baseHpPct:100*b.hp/b.definition.stats.maxHp,
@@ -315,7 +315,7 @@ const bases=new Map(rows.filter(r=>r.arm==='unallocated').map(r=>[matchKey(r),r]
 const matched=tiers.flatMap(tier=>['tank','damage','support'].flatMap(role=>PATHS.map(arm=>{
  const g=rows.filter(r=>r.tier===tier&&r.role===role&&r.arm===arm);
  const pairs=g.map(r=>({r,b:bases.get(matchKey(r))!}));
- assert.ok(pairs.every(x=>x.b&&x.r.spent===x.r.level-1));
+ assert.ok(pairs.every(x=>x.b&&x.r.spent===reviewTreeLevel(x.r.level)-1));
  const damagePairs=pairs.filter(x=>x.b.damage>0);
  const dpsPairs=pairs.filter(x=>x.b.dps>0);
  return {tier,role,arm,cases:g.length,

@@ -50877,6 +50877,7 @@ function displayStat(value) {
 // ../apps/mobile/src/core/stat-tree-concept-v2.ts
 var CONSTELLATION_POLICY_VERSION_V2 = "stat-constellation-v2-20261209";
 var KEYSTONE_EFFECT_GRADE_V2 = 3;
+var STAT_TREE_CAPS_V2 = Object.freeze({ "physicalDamageBps": 1800, "critChanceBps": 1200, "accuracyFlat": 101, "accuracyBps": 720, "evasionFlat": 252, "evasionBps": 1800, "hasteBps": 1200, "defenseBps": 1920, "maxHpBps": 2160, "healingPowerBps": 2160, "shieldStrengthBps": 1800, "wardBps": 720, "fireDamageBps": 1800, "fireResistanceBps": 1440, "iceDamageBps": 1800, "iceResistanceBps": 1440, "shadowDamageBps": 1800, "shadowResistanceBps": 1440, "arcaneDamageBps": 1800, "arcaneResistanceBps": 1440, "natureDamageBps": 1800, "natureResistanceBps": 1440, "attackFlat": 120, "defenseFlat": 240, "maxHpFlat": 600, "healingPowerFlat": 120, "damageReductionBps": 960, "retaliationBps": 1440, "critDamageBps": 3600, "penetrationBps": 2400 });
 var P = (name, theme, trade, effect2) => ({ name, theme, trade, effect: effect2 });
 var TREES = {
   IRONWARDEN: { name: "Iron Bastion", paths: [
@@ -53328,7 +53329,7 @@ function serverBuildCatalogV2() {
 }
 
 // online/gameplay-tree-authority-v2.ts
-var GAMEPLAY_TREE_CAPS_V2 = Object.freeze({ "physicalDamageBps": 1800, "critChanceBps": 1200, "accuracyFlat": 101, "accuracyBps": 720, "evasionFlat": 252, "evasionBps": 1800, "hasteBps": 1200, "defenseBps": 1920, "maxHpBps": 2160, "healingPowerBps": 2160, "shieldStrengthBps": 1800, "wardBps": 720, "fireDamageBps": 1800, "fireResistanceBps": 1440, "iceDamageBps": 1800, "iceResistanceBps": 1440, "shadowDamageBps": 1800, "shadowResistanceBps": 1440, "arcaneDamageBps": 1800, "arcaneResistanceBps": 1440, "natureDamageBps": 1800, "natureResistanceBps": 1440, "attackFlat": 120, "defenseFlat": 240, "maxHpFlat": 600, "healingPowerFlat": 120, "damageReductionBps": 960, "retaliationBps": 1440, "critDamageBps": 3600, "penetrationBps": 2400 });
+var GAMEPLAY_TREE_CAPS_V2 = STAT_TREE_CAPS_V2;
 var fail = (reason) => {
   throw Error("choice_stats_" + reason);
 };

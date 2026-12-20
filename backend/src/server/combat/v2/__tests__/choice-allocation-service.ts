@@ -1,8 +1,14 @@
 import {strict as assert} from 'node:assert';
-import policy from '../choice-progression-policy.json';
-import {projectChoiceTreeV2} from '../choice-tree-view';
+import {STAT_TREE_CAPS_V2} from '../stat-tree-constellation.generated';
+import {projectConstellationViewV2} from '../stat-tree-constellation-view';
 import {CLASS_ROLES_V2,type ClassIdV2} from '../build-contract';
-import {CHOICE_POLICY_VERSION,classChoiceTreeV2,compileChoiceNodesV2} from '../choice-progression-engine-authority';
+import {CHOICE_POLICY_VERSION} from '../choice-progression-engine-authority';
+import {compileConstellationV2} from '../stat-tree-constellation-authority';
+import {statTreeV2} from '../stat-tree-constellation.generated';
+import type {ChoiceAllocationViewV2} from '../choice-allocation-service';
+// The allocation API projects a view through the constellation projection.
+const projectChoiceTreeV2=(view:ChoiceAllocationViewV2)=>projectConstellationViewV2(view.row,view.combatLevel,view.busy);
+const rootsOf=(classId:ClassIdV2)=>statTreeV2(classId).nodes.filter(n=>n.root).map(n=>n.id);
 import {readChoiceAllocationV2,mutateChoiceAllocationV2,choiceCombatSourceFromLockedStateV2,
  type ChoiceIdentityV2,type ChoiceAllocationRowV2,type ChoiceReceiptV2,type ChoiceOperationV2,type TrustedChoiceTransactionPortV2} from '../choice-allocation-service';
 
@@ -38,18 +44,19 @@ async function main(){
  for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
   const characterId='C_'+classId,identity={accountId:'A',characterId,classId,combatLevel:3,busy:false};
   store.identities.set(characterId,identity);
-  const tree=classChoiceTreeV2(classId),root=tree.roots[0],other=tree.roots[1];
-  const child=tree.nodes.find(n=>n.id===root)!.neighbors.find(n=>!tree.roots.includes(n))!;
+  const tree=statTreeV2(classId),roots=rootsOf(classId),root=roots[0],other=roots[1];
+  const edgeCount=tree.nodes.reduce((n,x)=>n+x.neighbors.length,0)/2;
+  const child=tree.byId.get(root)!.neighbors.find(n=>!roots.includes(n))!;
   assert.ok(child);
   const initial=await readChoiceAllocationV2(store,'A',characterId);
   assert.equal(initial.row.revision,0);assert.equal(initial.pointsAvailable,2);assert.equal(store.rows.has(characterId),false);
-  assert.deepEqual(initial.availableNodeIds,[...tree.roots].sort());
+  assert.equal(roots.length,3);assert.deepEqual(initial.availableNodeIds,[...roots].sort());
   const preview=projectChoiceTreeV2(initial);
-  assert.equal(preview.nodes.length,216);
-  const caps:Readonly<Record<string,number>>=policy.caps;
-  assert.ok(preview.nodes.every(n=>n.capAmount===caps[n.stat]&&n.capAmount>=n.amount));assert.equal(preview.edges.length,450);
-  assert.equal(preview.nodes.filter(n=>n.canAllocate).length,2);
-  assert.equal(new Set(preview.nodes.map(n=>n.x+':'+n.y)).size,216);
+  assert.equal(preview.nodes.length,108);assert.equal(preview.version,CHOICE_POLICY_VERSION);
+  const caps=STAT_TREE_CAPS_V2;
+  assert.ok(preview.nodes.every(n=>n.capAmount===caps[n.stat]&&n.capAmount>=n.amount));assert.equal(preview.edges.length,edgeCount);
+  assert.equal(preview.nodes.filter(n=>n.canAllocate).length,3);
+  assert.equal(new Set(preview.nodes.map(n=>n.x+':'+n.y)).size,108);
   assert.ok(preview.nodes.every(n=>Number.isFinite(n.x)&&Number.isFinite(n.y)&&n.display.label.length>0));
   assert.ok(!JSON.stringify(preview).includes('"accountId"'));
   const rootPreview=preview.nodes.find(n=>n.id===root)!;
@@ -72,7 +79,7 @@ async function main(){
   assert.equal(full.edges.filter(e=>e.active).length,1);
   await assert.rejects(mutateChoiceAllocationV2(store,'A',op(characterId,2,{kind:'refund',nodeId:root})),/refund_disconnect/);
   await assert.rejects(mutateChoiceAllocationV2(store,'A',op(characterId,2,{kind:'allocate',nodeId:other})),/node_unavailable/);
-  assert.deepEqual(second.effects,compileChoiceNodesV2(classId,3,[root,child]));
+  assert.deepEqual(second.effects,compileConstellationV2(classId,3,[root,child]));
   store.identities.set(characterId,{...identity,busy:true});
   const busy=await readChoiceAllocationV2(store,'A',characterId);
   assert.equal(busy.resetAllowed,false);assert.equal(busy.refundableNodeIds.length,0);
@@ -99,10 +106,19 @@ async function main(){
   await assert.rejects(mutateChoiceAllocationV2(store,'A',{...op(characterId,5,{kind:'reset'}),policyVersion:'outdated'}),/request/);
   store.rows.set(characterId,{...saved,policyVersion:'old'});
   await assert.rejects(readChoiceAllocationV2(store,'A',characterId),/migration_required/);
+  // The retired lattice is not a second accepted tree: neither its policy
+  // version nor one of its node ids can be read back.
+  store.rows.set(characterId,{...saved,policyVersion:'choice-progression-review-v7-build-paths'});
+  await assert.rejects(readChoiceAllocationV2(store,'A',characterId),/migration_required/);
+  store.rows.set(characterId,{...saved,selectedNodeIds:[classId+':physical:1']});
+  await assert.rejects(readChoiceAllocationV2(store,'A',characterId),/node_identity/);
+  store.identities.set(characterId,{...identity,combatLevel:61});
+  await assert.rejects(readChoiceAllocationV2(store,'A',characterId),/identity/);
+  store.identities.set(characterId,identity);
   store.rows.set(characterId,saved);
   assert.equal((await readChoiceAllocationV2(store,'A',characterId)).pointsSpent,1);
  }
- const char='C_IRONWARDEN',root=classChoiceTreeV2('IRONWARDEN').roots[0];
+ const char='C_IRONWARDEN',root=rootsOf('IRONWARDEN')[0];
  store.identities.set('SECOND',{accountId:'A',characterId:'SECOND',classId:'IRONWARDEN',combatLevel:1,busy:false});
  assert.equal((await readChoiceAllocationV2(store,'A','SECOND')).pointsTotal,0);
  await assert.rejects(mutateChoiceAllocationV2(store,'A',op('SECOND',0,{kind:'allocate',nodeId:root})),/node_unavailable/);

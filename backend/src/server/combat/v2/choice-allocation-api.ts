@@ -2,8 +2,10 @@
  * Authenticate must verify the bearer with the actual auth provider.
  * Eligibility must be server-owned; a client flag is never sufficient. */
 import {readChoiceAllocationV2,mutateChoiceAllocationV2,type ChoiceMutationRequestV2,type TrustedChoiceTransactionPortV2} from './choice-allocation-service';
-import {projectChoiceTreeV2} from './choice-tree-view';
+import {projectConstellationViewV2} from './stat-tree-constellation-view';
 import {CHOICE_POLICY_VERSION} from './choice-progression-engine-authority';
+import type {ChoiceAllocationViewV2} from './choice-allocation-service';
+const projectChoiceTreeV2=(view:ChoiceAllocationViewV2)=>projectConstellationViewV2(view.row,view.combatLevel,view.busy);
 type Projection=ReturnType<typeof projectChoiceTreeV2>;
 type Result={status:200;body:{ok:true;tree:Projection;receiptRevision?:number}}|{status:number;body:{ok:false;error:string;definitive:boolean}};
 export interface ChoiceApiDependenciesV2{

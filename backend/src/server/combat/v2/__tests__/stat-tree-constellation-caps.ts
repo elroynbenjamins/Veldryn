@@ -12,9 +12,9 @@ import assert from 'node:assert/strict';
 import {compileConstellationV2} from '../stat-tree-constellation-authority';
 import {statTreeV2,statTreeSanitizeV2,statTreeTotalsV2} from '../stat-tree-constellation.generated';
 import {CLASS_ROLES_V2} from '../build-contract';
-import policy from '../choice-progression-policy.json';
+import {STAT_TREE_CAPS_V2} from '../stat-tree-constellation.generated';
 
-const caps=policy.caps as Readonly<Record<string,number>>;
+const caps=STAT_TREE_CAPS_V2;
 const classes=Object.keys(CLASS_ROLES_V2) as (keyof typeof CLASS_ROLES_V2)[];
 assert.equal(classes.length,9);
 

@@ -1,3 +1,4 @@
+import {CONSTELLATION_POLICY_VERSION_V2} from '../stat-tree-constellation-authority';
 import {strict as assert} from 'node:assert';
 import {launchPlayer} from '../../content/launch-combat';
 import type {CombatStats} from '../../types';
@@ -109,13 +110,15 @@ assert.equal(evidence.setEffects[0].thresholdId,'eq2_t1_oathplate:2');
 assert.equal(evidence.affixSources.length,1);
 assert.equal(evidence.classPolicyVersion,'synthetic-class-profile-v1');
 const choicePort={
- players:[{actorId:actor.id,accountId:'A',characterId:'CHAR_1',classId:'IRONWARDEN' as const,level:25,revision:1,policyVersion:'choice-progression-review-v7-build-paths',selectedNodeIds:['IRONWARDEN:defense:1']}],
+ players:[{actorId:actor.id,accountId:'A',characterId:'CHAR_1',classId:'IRONWARDEN' as const,level:25,revision:1,policyVersion:CONSTELLATION_POLICY_VERSION_V2,selectedNodeIds:['IRONWARDEN:0:t1']}],
  enemies:[{actorId:foe.id,kitId:'fixture',revision:1,resistanceBps:{}}],
  verify:()=>true,
 };
 const chosen=simulateUnifiedEquipmentCombatV2(input,[build],[runtime],true,undefined,undefined,undefined,{choice:choicePort});
 assert.deepEqual(chosen.equipmentEvidence[0].statStages.afterAffixes,evidence.statStages.afterAffixes);
-assert.equal(chosen.equipmentEvidence[0].statStages.afterChoices?.defense,evidence.statStages.afterAffixes.defense+4);
+assert.equal(chosen.equipmentEvidence[0].statStages.afterChoices?.defense,evidence.statStages.afterAffixes.defense+1);
+// The retired lattice is refused by version, never translated.
+assert.throws(()=>simulateUnifiedEquipmentCombatV2(input,[build],[runtime],true,undefined,undefined,undefined,{choice:{...choicePort,players:[{...choicePort.players[0],policyVersion:'choice-progression-review-v7-build-paths',selectedNodeIds:['IRONWARDEN:defense:1']}]}}),/policy_version/);
 assert.throws(()=>simulateUnifiedEquipmentCombatV2(input,[build],[runtime],false,undefined,undefined,undefined,{choice:choicePort}),/choice_requires_complete/);
 assert.throws(()=>simulateUnifiedEquipmentCombatV2(input,[build],[runtime],true,undefined,undefined,undefined,{choice:{...choicePort,players:[{...choicePort.players[0],characterId:'OTHER'}]}}),/choice_owner_mismatch/);
 

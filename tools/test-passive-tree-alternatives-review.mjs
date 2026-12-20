@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {buildPassiveRoutesV2} from '../apps/mobile/src/core/passive-tree-inspection-v2.ts';
 import {alternativePassiveRoutesV2} from '../apps/mobile/src/core/passive-tree-alternatives-v2.ts';
 import {previewPassiveRouteV2} from '../apps/mobile/src/core/passive-tree-plan-v2.ts';
-const p=JSON.parse(readFileSync(new URL('../backend/src/server/combat/v2/choice-progression-policy.json',import.meta.url),'utf8'));
+const p=JSON.parse(readFileSync(new URL('./fixtures/passive-tree-graph-fixture.json',import.meta.url),'utf8'));
 let cases=0,withAlternatives=0,withFocus=0;
 for(const c of Object.values(p.classTrees)){
  const edges=p.nodes.flatMap(n=>n.neighbors.filter(other=>n.id<other).map(other=>({from:n.id,to:other})));

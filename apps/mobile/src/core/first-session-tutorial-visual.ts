@@ -4,7 +4,7 @@ import {QUESTS} from '../content/quests';
 import {itemDef} from '../content/items';
 import {EQUIPMENT_CRAFT_SKILL_BY_CLASS} from '../content/equipment-recipes-v33';
 import type {ClassId} from './types';
-import {tutorialEquippedGearCount,type FirstSessionTutorialHost,type FirstSessionTutorialStep} from './first-session-tutorial';
+import {IRONWOOD_GATE_LEVEL,TUTORIAL_MILESTONE_LEVEL,tutorialEquippedGearCount,type FirstSessionTutorialHost,type FirstSessionTutorialStep} from './first-session-tutorial';
 /** Icon rows shown instead of paragraphs. Display only: rows never grant or complete anything. */
 export type TutorialVisualIcon={kind:'skill';id:string}|{kind:'item';id:string}|{kind:'monster';id:string}|{kind:'gold'}|{kind:'nav';id:'world'|'skills'|'inventory'|'quests'|'home'};
 export interface TutorialVisualRow{
@@ -162,7 +162,18 @@ export function tutorialVisual(state:FirstSessionTutorialHost,step:FirstSessionT
    {id:'open',icon:skill('exploration'),label:'Open Exploration'},
    {id:'start',icon:skill('exploration'),label:'Start Trace Ironwood paths',detail:'Discover the Ironwood Wolf encounter'}]};
   case 'ironwood_scout_collect':return {rows:[{id:'collect',icon:skill('exploration'),label:'Collect the finished route',detail:'Claim the report to register the discovery'}]};
-  case 'level_ten':return {rows:[{id:'hunt',icon:skill('combat'),label:'Hunt to level up',detail:'Collect combat XP to raise character level'}]};
+  case 'ironwood_prepare':{
+   // The Ironwood trail is gated on character level, so show that progress rather than
+   // leaving the longest stretch of the first session without a visible target.
+   const level=Math.max(1,state.character?.level??1);
+   return {caption:'The trail opens at character level '+IRONWOOD_GATE_LEVEL,rows:[
+    {id:'level',icon:skill('combat'),label:'Raise your character level',detail:'Collect combat rewards on Home',have:Math.min(level,IRONWOOD_GATE_LEVEL),need:IRONWOOD_GATE_LEVEL,done:level>=IRONWOOD_GATE_LEVEL,openSkill:level>=IRONWOOD_GATE_LEVEL?undefined:'combat'},
+    {id:'food',icon:skill('cooking'),label:'Cook food for the longer hunts',detail:'Gather fish, then cook it to keep auto-healing stocked',openSkill:'cooking'}]};
+  }
+  case 'level_ten':{
+   const level=Math.max(1,state.character?.level??1);
+   return {rows:[{id:'hunt',icon:skill('combat'),label:'Hunt to level up',detail:'Collect combat XP to raise character level',have:Math.min(level,TUTORIAL_MILESTONE_LEVEL),need:TUTORIAL_MILESTONE_LEVEL,done:level>=TUTORIAL_MILESTONE_LEVEL,openSkill:level>=TUTORIAL_MILESTONE_LEVEL?undefined:'combat'}]};
+  }
   default:return undefined;
  }
 }

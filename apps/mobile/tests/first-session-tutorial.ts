@@ -1,4 +1,6 @@
 import {assert} from './test-assert';
+import {IRONWOOD_GATE_LEVEL,TUTORIAL_MILESTONE_LEVEL} from '../src/core/first-session-tutorial';
+import {QUESTS} from '../src/content/quests';
 import {firstSessionTutorialStep as step,firstSessionTutorialSteps,tutorialObjectiveProgress,replayFirstSessionTutorialStep,shouldAutoOpenFoodTutorial as autoOpenFood,tutorialPreparationProgress,normalizeFirstSessionTutorialCompleted as normalize,type FirstSessionTutorialHost} from '../src/core/first-session-tutorial';
 const questIds=['QST_001','QST_002','QST_003','QST_004','QST_005'];
 function at(index:number,level=1):FirstSessionTutorialHost{return {character:{level},activity:null,currentRegionId:'GREENFIELDS',quests:questIds.map((questId,i)=>({questId,status:i<index?'claimed':i===index?'active':'locked',progress:0}))};}
@@ -21,7 +23,7 @@ check('a set primary food lets gathering follow the first quest claim',()=>{cons
 check('gathering follows first quest claim',()=>assert.equal(step(at(1),['food_intro'])?.id,'first_skill'));
 check('running guided gathering explains skill XP collection',()=>{const s=at(1);s.activity={kind:'fishing',targetId:'MEADOW_PERCH_POOL'};assert.equal(step(s,['food_intro'])?.id,'first_skill_collect')});
 check('processing is not a gathering tutorial objective',()=>{const s=at(1);s.activity={kind:'processing',targetId:'SMELT_COPPER_INGOT'};assert.equal(step(s,['food_intro'])?.id,'first_skill')});
-check('level 5 teaches wood, fish and cooking preparation before the trail unlocks',()=>{assert.equal(step(at(2,5))?.id,'ironwood_prepare');assert.equal(step(at(2,5))?.destination,'Skills');assert.ok(step(at(2,5))?.hint.includes('Combat rewards'))});
+check('level 5 teaches wood, fish and cooking preparation before the trail unlocks',()=>{assert.equal(step(at(2,5))?.id,'ironwood_prepare');assert.equal(step(at(2,5))?.destination,'Skills');assert.ok(step(at(2,5))?.hint.toLowerCase().includes('combat rewards'));assert.ok(step(at(2,5))?.body.includes('character level '+IRONWOOD_GATE_LEVEL),'the prepare step must name the level that opens the trail')});
 check('preparation rows use skill practice, not inventory or navigation',()=>{
  const s=at(2,4);s.inventory={stacks:[{itemId:'COOKED_MEADOW_PERCH',quantity:10}]};
  s.skills=[{skillId:'woodcutting',level:1,xp:5},{skillId:'fishing',level:2,xp:0},{skillId:'cooking',level:1,xp:0}];
@@ -55,6 +57,15 @@ check('arriving in Ironwood directs the player to scout before hunting',()=>{con
 check('running Ironwood scouting explains route collection',()=>{const s=at(2,7);s.currentRegionId='IRONWOOD';s.activity={kind:'exploration',targetId:'SCOUT_IRONWOOD'};assert.equal(step(s)?.id,'ironwood_scout_collect');assert.equal(step(s)?.destination,'Home')});
 check('equipment goal counts the starter weapon',()=>{assert.equal(step(at(3))?.destination,'Inventory');assert.ok(step(at(3))?.body.includes('starting weapon counts as one'))});
 check('level 10 objective distinguishes character and skill levels',()=>{assert.equal(step(at(4))?.id,'level_ten');assert.ok(step(at(4))?.body.includes('not the total'));assert.ok(step(at(4))?.hint.includes('combat rewards'))});
+// Both early level gates are rebased with the combat XP curve. Tutorial copy that
+// restates the pre-rebase number contradicts the Journal the player is reading.
+check('the milestone step promises the level the quest actually requires',()=>{
+ const milestone=QUESTS.find(quest=>quest.id==='QST_005')!;
+ assert.equal(TUTORIAL_MILESTONE_LEVEL,milestone.required);
+ assert.ok(step(at(4))?.title.includes(String(milestone.required)),'the step title must name the required level');
+ assert.ok(milestone.description.includes(String(milestone.required)),'the quest description must name the same level');
+ assert.equal(IRONWOOD_GATE_LEVEL,QUESTS.find(quest=>quest.id==='QST_003')!.requiredCharacterLevel);
+});
 check('no extra Account tour after QST_005',()=>assert.equal(step(at(5,10)),undefined));
 check('malformed or missing first quest fails quiet',()=>assert.equal(step({...at(0),quests:[]}),undefined));
 check('locked current quest does not suggest progression',()=>{const s=at(1);s.quests[1].status='locked';assert.equal(step(s),undefined)});

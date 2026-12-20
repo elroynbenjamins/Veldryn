@@ -105,21 +105,21 @@ create or replace function public.regional_chest_reward_table_v2()
 returns table(region text,kind text,reward_id text,min_qty integer,max_qty integer)
 language sql immutable set search_path='' as $$
  values
- ('Asterfall','bank','MOSS_FIBER',50,100),('Asterfall','bank','GREENWOOD_LOG',50,100),
- ('Asterfall','bank','WOLF_PELT',30,60),('Asterfall','bank','IRONWOOD_LOG',30,60),
- ('Asterfall','account_resource','companionEssence',25,50),('Asterfall','bound_material','TEMPERING_DUST',5,10),
- ('Asterfall','bound_material','GEM_DUST',3,6),('Asterfall','account_resource','bondstones',1,1),
+ ('Asterfall','bank','MOSS_FIBER',25,50),('Asterfall','bank','GREENWOOD_LOG',25,50),
+ ('Asterfall','bank','WOLF_PELT',15,30),('Asterfall','bank','IRONWOOD_LOG',15,30),
+ ('Asterfall','account_resource','companionEssence',12,25),('Asterfall','bound_material','TEMPERING_DUST',3,5),
+ ('Asterfall','bound_material','GEM_DUST',2,3),('Asterfall','account_resource','bondstones',1,1),
  ('Asterfall','bound_material','TEMPERING_CORE',1,1),
- ('Sunscar','bank','DUNEWOOD',50,100),('Sunscar','bank','SUNSCALE',50,100),
- ('Sunscar','bank','SUNSTONE_INGOT',20,40),
- ('Sunscar','account_resource','companionEssence',40,80),('Sunscar','bound_material','TEMPERING_DUST',8,15),
- ('Sunscar','bound_material','GEM_DUST',5,10),('Sunscar','account_resource','bondstones',1,2),
- ('Sunscar','bound_material','TEMPERING_CORE',1,2),
- ('Frostmarch','bank','WHITEPINE_LOG',40,80),('Frostmarch','bank','FROSTIRON',30,60),
- ('Frostmarch','bank','RIME_RESIN',30,60),
- ('Frostmarch','account_resource','companionEssence',60,100),('Frostmarch','bound_material','TEMPERING_DUST',10,20),
- ('Frostmarch','bound_material','GEM_DUST',8,12),('Frostmarch','account_resource','bondstones',1,2),
- ('Frostmarch','bound_material','TEMPERING_CORE',1,2)
+ ('Sunscar','bank','DUNEWOOD',25,50),('Sunscar','bank','SUNSCALE',25,50),
+ ('Sunscar','bank','SUNSTONE_INGOT',10,20),
+ ('Sunscar','account_resource','companionEssence',20,40),('Sunscar','bound_material','TEMPERING_DUST',4,8),
+ ('Sunscar','bound_material','GEM_DUST',3,5),('Sunscar','account_resource','bondstones',1,1),
+ ('Sunscar','bound_material','TEMPERING_CORE',1,1),
+ ('Frostmarch','bank','WHITEPINE_LOG',20,40),('Frostmarch','bank','FROSTIRON',15,30),
+ ('Frostmarch','bank','RIME_RESIN',15,30),
+ ('Frostmarch','account_resource','companionEssence',30,50),('Frostmarch','bound_material','TEMPERING_DUST',5,10),
+ ('Frostmarch','bound_material','GEM_DUST',4,6),('Frostmarch','account_resource','bondstones',1,1),
+ ('Frostmarch','bound_material','TEMPERING_CORE',1,1)
 $$;
 
 -- First three claimed clears per region per UTC week each grant one chest.

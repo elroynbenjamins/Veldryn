@@ -13,20 +13,20 @@ const bound=(id,min,max,weight)=>({kind:'bound_material',id,min,max,weight});
 const account=(id,min,max,weight)=>({kind:'account_resource',id,min,max,weight});
 const pool=(id,marks,rows)=>Object.freeze({id,marks,rows:Object.freeze(rows.map(Object.freeze))});
 export const CHESTS=Object.freeze({
- Asterfall:pool('DUNGEON_ASTERFALL_CHEST',300,[
- bank('MOSS_FIBER',50,100,18),bank('GREENWOOD_LOG',50,100,18),bank('WOLF_PELT',30,60,17),bank('IRONWOOD_LOG',30,60,17),
- account('companionEssence',25,50,12),bound('TEMPERING_DUST',5,10,8),bound('GEM_DUST',3,6,5),account('bondstones',1,1,3),bound('TEMPERING_CORE',1,1,2)]),
- Sunscar:pool('DUNGEON_SUNSCAR_CHEST',600,[
- bank('DUNEWOOD',50,100,22),bank('SUNSCALE',50,100,22),bank('SUNSTONE_INGOT',20,40,21),
- account('companionEssence',40,80,14),bound('TEMPERING_DUST',8,15,8),bound('GEM_DUST',5,10,5),account('bondstones',1,2,5),bound('TEMPERING_CORE',1,2,3)]),
- Frostmarch:pool('DUNGEON_FROSTMARCH_CHEST',900,[
- bank('WHITEPINE_LOG',40,80,22),bank('FROSTIRON',30,60,22),bank('RIME_RESIN',30,60,16),
- account('companionEssence',60,100,15),bound('TEMPERING_DUST',10,20,8),bound('GEM_DUST',8,12,5),account('bondstones',1,2,7),bound('TEMPERING_CORE',1,2,5)])
+ Asterfall:pool('DUNGEON_ASTERFALL_CHEST',200,[
+ bank('MOSS_FIBER',25,50,18),bank('GREENWOOD_LOG',25,50,18),bank('WOLF_PELT',15,30,17),bank('IRONWOOD_LOG',15,30,17),
+ account('companionEssence',12,25,12),bound('TEMPERING_DUST',3,5,8),bound('GEM_DUST',2,3,5),account('bondstones',1,1,3),bound('TEMPERING_CORE',1,1,2)]),
+ Sunscar:pool('DUNGEON_SUNSCAR_CHEST',500,[
+ bank('DUNEWOOD',25,50,22),bank('SUNSCALE',25,50,22),bank('SUNSTONE_INGOT',10,20,21),
+ account('companionEssence',20,40,14),bound('TEMPERING_DUST',4,8,8),bound('GEM_DUST',3,5,5),account('bondstones',1,1,5),bound('TEMPERING_CORE',1,1,3)]),
+ Frostmarch:pool('DUNGEON_FROSTMARCH_CHEST',800,[
+ bank('WHITEPINE_LOG',20,40,22),bank('FROSTIRON',15,30,22),bank('RIME_RESIN',15,30,16),
+ account('companionEssence',30,50,15),bound('TEMPERING_DUST',5,10,8),bound('GEM_DUST',4,6,5),account('bondstones',1,1,7),bound('TEMPERING_CORE',1,1,5)])
 });
 /** One usable Grade I gem per chest, one ticket per current displayed family.
  * Native Gems 2.0 identities only. Keep the SKU disabled until the native effect cutover.
  */
-export const EFFECT_GEM_CHEST=pool('DUNGEON_EFFECT_GEM_CHEST',1000,[
+export const EFFECT_GEM_CHEST=pool('DUNGEON_EFFECT_GEM_CHEST',500,[
  bank('gem:effect2_momentum:g1',1,1,1),
  bank('gem:effect2_execution:g1',1,1,1),
  bank('gem:effect2_predator:g1',1,1,1),

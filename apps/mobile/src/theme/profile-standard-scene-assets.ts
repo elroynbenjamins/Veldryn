@@ -18,7 +18,13 @@ const thumbs:Record<string,ImageSourcePropType>={
  'amethyst-sanctum':require('../../assets/profile-backgrounds/bg_amethyst_sanctum.webp'),
  'sunforged-crown':require('../../assets/profile-backgrounds/bg_sunforged_crown.webp'),
 };
-const DELIVERED_ART=new Map<string,DeliveredArt>([]);
+const DELIVERED_ART=new Map<string,DeliveredArt>([
+ ['cosmetic:frostbound:scene',{thumb:require('../../assets/profile-backgrounds/bg_frostbound.webp'),wide:require('../../assets/card-backgrounds/scene_frostbound_wide_v2.webp'),square:require('../../assets/card-backgrounds/scene_frostbound_square_v2.webp')}],
+ ['cosmetic:tideborne:scene',{thumb:require('../../assets/profile-backgrounds/bg_tideborne.webp'),wide:require('../../assets/card-backgrounds/scene_tideborne_wide_v2.webp'),square:require('../../assets/card-backgrounds/scene_tideborne_square_v2.webp')}],
+ ['cosmetic:briarbound:scene',{thumb:require('../../assets/profile-backgrounds/bg_briarbound.webp'),wide:require('../../assets/card-backgrounds/scene_briarbound_wide_v2.webp'),square:require('../../assets/card-backgrounds/scene_briarbound_square_v2.webp')}],
+ ['cosmetic:amberglass:scene',{thumb:require('../../assets/profile-backgrounds/bg_amberglass.webp'),wide:require('../../assets/card-backgrounds/scene_amberglass_wide_v2.webp'),square:require('../../assets/card-backgrounds/scene_amberglass_square_v2.webp')}],
+ ['cosmetic:crimson-oath:scene',{thumb:require('../../assets/profile-backgrounds/bg_crimson_oath.webp'),wide:require('../../assets/card-backgrounds/scene_crimson_oath_wide_v2.webp'),square:require('../../assets/card-backgrounds/scene_crimson_oath_square_v2.webp')}],
+]);
 for(const row of STANDARD_REWORK_REPLACEMENTS){const scene=standardReworkSceneReview(row.borderId);if(row.ready&&scene?.fullResolution)DELIVERED_ART.set(row.sceneId,{thumb:thumbs[row.setKey],...scene.sources});}
 
 export const STANDARD_SCENE_ART:readonly StandardSceneArt[]=[...STANDARD_SET_SCENES,...STANDARD_REWORK_REPLACEMENTS].flatMap(row=>{

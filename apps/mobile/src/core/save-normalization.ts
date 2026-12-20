@@ -3,6 +3,7 @@ import {normalizeNativeSustenanceCheckpointV2} from './native-solo-sustenance-v2
 import {normalizeNativeSoloDefenseCheckpointV2} from './native-solo-defense-v2';
 import {normalizeAccountExplorationProgress,normalizeExplorationGatheringLevel,gatheringActivityKind} from './account-exploration-progress';
 import {normalizeAccountEnchantingProgress,normalizeEnchantingJobLevel} from './account-enchanting-progress';
+import {EARLY_ACTION_MIN_TIME_SCALE} from './early-action-pacing';
 import {normalizeSkillAffinitySnapshot} from './class-skill-affinities';
 import {migrateAccountEventCandies} from './live-events';
 import {FROSTFALL_CHRISTMAS_CANDY_MAX_SECONDS,frostfallChristmasTimer} from '../content/frostfall-christmas-sale';
@@ -214,6 +215,10 @@ export function normalizeSave(input:any):GameState{
     activity.nativeSustenanceCheckpointV2=activity.kind==='combat'?normalizeNativeSustenanceCheckpointV2(activity.nativeSustenanceCheckpointV2,activity.lastClaimAtMs):undefined;
     activity.nativeSoloDefenseCheckpointV2=activity.kind==='combat'?normalizeNativeSoloDefenseCheckpointV2(activity.nativeSoloDefenseCheckpointV2,activity.lastClaimAtMs):undefined;
     activity.explorationGatheringLevel=gatheringActivityKind(activity.kind)?normalizeExplorationGatheringLevel(activity.explorationGatheringLevel):undefined;
+    // A reserved early-pacing scale may only shorten an action, and only for the
+    // activity kinds that reserve one. Anything else falls back to the live curve.
+    const earlyPace=activity.earlyPaceTimeScale;
+    activity.earlyPaceTimeScale=(gatheringActivityKind(activity.kind)||activity.kind==='exploration')&&typeof earlyPace==='number'&&Number.isFinite(earlyPace)&&earlyPace>=EARLY_ACTION_MIN_TIME_SCALE-1e-9&&earlyPace<=1?earlyPace:undefined;
     activity.queueManaged=activity.queueManaged===true;
     activity.queueGoal=activity.queueManaged?normalizeActivityQueueGoal(activity.queueGoal):undefined;
     const goalStart=activity.queueGoalStartedAtMs,goalKills=activity.queueGoalKillsAtStart;

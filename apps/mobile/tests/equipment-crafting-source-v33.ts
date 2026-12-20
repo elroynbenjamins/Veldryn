@@ -16,6 +16,7 @@ import {isV33EquipmentCraftingMaterial,v33EquipmentMaterialUse} from '../src/cor
 import {ALCHEMY_EQUIPMENT_INFUSIONS} from '../src/content/alchemy';
 import {increasedCraftingGoldCost,roundEquipmentCraftingGoldCost,reducedEquipmentCraftingGoldCost,balancedEquipmentCraftingGoldCost,EQUIPMENT_CRAFT_GOLD_REDUCTION} from '../src/content/crafting-gold-cost';
 import {rebasedCombatLevelFromLegacyLevel as rebaseLevel,totalXpAtLevel} from '../src/core/progression';
+import {EARLY_ACTION_FULL_PACE_LEVEL} from '../src/core/early-action-pacing';
 import {nextEquipmentTierGoal} from '../src/core/equipment-tier-progression';
 
 function ok(value:unknown,message:string){if(!value)throw new Error(message)}
@@ -320,7 +321,10 @@ function materialFarmHours(state:ReturnType<typeof createCharacter>,itemId:strin
   return processing.inputs.reduce((sum,input)=>sum+materialFarmHours(state,input.itemId,input.quantity*batches,depth+1),0);
 }
 function projectedFarmHours(recipe:typeof t8){
-  const state=createCharacter(newGame(0),recipe.classId,'Farm Pace','male');
+  const fresh=createCharacter(newGame(0),recipe.classId,'Farm Pace','male');
+  // Baseline the grind against a trained gatherer. A level-one skill runs on the
+  // early-pacing curve, but nobody reaches a regional tier while still on it.
+  const state={...fresh,skills:fresh.skills.map(row=>({...row,level:Math.max(row.level,EARLY_ACTION_FULL_PACE_LEVEL),xp:totalXpAtLevel(Math.max(row.level,EARLY_ACTION_FULL_PACE_LEVEL))}))};
   return recipe.inputs.reduce((hours,input)=>hours+materialFarmHours(state,input.itemId,input.quantity),0);
 }
 const highTierBands:Record<string,[number,number]>={

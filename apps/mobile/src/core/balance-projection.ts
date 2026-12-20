@@ -1,4 +1,4 @@
-import {earlyActionTimeScaleForSkill} from './early-action-pacing';
+import {activeEarlyActionTimeScale,earlyActionTimeScaleForSkill} from './early-action-pacing';
 import {skillAffinityModifiers,activeSkillAffinity} from './class-skill-affinities';
 import {characterCombatXpScale} from './combat-progression-pacing';
 import type {GameState,GatheringSkillId,SkillId} from './types';
@@ -157,7 +157,7 @@ export function activeGatheringRuntimeProjection(state:GameState,nowMs=Date.now(
   const effect=environmentEffectForActivity(activity).effect,pacing=gatheringPacing(state,definition),permanent=characterPermanentMultipliers(state,nowMs),mastery=professionMasteryMultipliers(definition.id,state.account.professionMasteryByAction?.[definition.id]);
   const herbLevel=state.skills.find(row=>row.skillId==='herbalism')?.level??1,method=definition.skillId==='herbalism'?herbalismMethod(activity.herbalismMethodId??state.character?.herbalismMethodId,herbLevel):undefined;
   const specialtySpeed=definition.skillId==='fishing'?permanent.fishingSpeedMultiplier:definition.skillId==='herbalism'?permanent.herbalismSpeedMultiplier:1;
-  const cycleSeconds=clampGatheringActionSeconds(definition.seconds*GATHER_TIME_SCALE*earlyActionTimeScaleForSkill(state.skills,definition.skillId)*pacing.timeMultiplier*effect.actionTimeMultiplier*(method?.actionTimeMultiplier??1)/(permanent.gatheringSpeedMultiplier*currentGatheringSpeedFactor(state,nowMs)*specialtySpeed*mastery.speed*affinity.speedMultiplier));
+  const cycleSeconds=clampGatheringActionSeconds(definition.seconds*GATHER_TIME_SCALE*activeEarlyActionTimeScale(activity.earlyPaceTimeScale,state.skills,definition.skillId)*pacing.timeMultiplier*effect.actionTimeMultiplier*(method?.actionTimeMultiplier??1)/(permanent.gatheringSpeedMultiplier*currentGatheringSpeedFactor(state,nowMs)*specialtySpeed*mastery.speed*affinity.speedMultiplier));
   const actionsPerHour=3600/cycleSeconds,meanItems=(definition.min+definition.max)/2;
   return {
     definition,

@@ -26,3 +26,10 @@ export function earlyActionSpeedPercent(level:number):number{
 export function earlyActionTimeScaleForSkill(skills:readonly {skillId:string;level:number}[]|undefined,skillId:string):number{
  return earlyActionTimeScale(skills?.find(row=>row.skillId===skillId)?.level??1);
 }
+/** The scale an in-flight activity settles on: the value frozen when it started,
+ * falling back to the skill's current level for activities saved before the
+ * reservation existed. A stored value outside (0,1] is not trusted. */
+export function activeEarlyActionTimeScale(stored:number|undefined,skills:readonly {skillId:string;level:number}[]|undefined,skillId:string):number{
+ return typeof stored==='number'&&Number.isFinite(stored)&&stored>0&&stored<=1
+  ?stored:earlyActionTimeScaleForSkill(skills,skillId);
+}

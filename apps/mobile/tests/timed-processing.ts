@@ -3,6 +3,8 @@ import {transitionActivity} from '../src/core/playability';
 import {claimActivity,createCharacter,newGame,offlineCapSeconds,previewActivityReward,startClassTraining,startCombat,stopActivity} from '../src/core/game';
 import {executeGameCommand} from '../src/core/game-commands';
 import {processingAvailability,processingRecipeDef,processingRunCapacity} from '../src/core/processing';
+import {professionActionPace} from '../src/core/profession-action-pace';
+import {earlyActionTimeScale} from '../src/core/early-action-pacing';
 import {activityCycleSeconds,activityRate} from '../src/core/dashboard';
 import {activeActivityLevelPace} from '../src/core/balance-projection';
 import {recipeTrainingReady} from '../src/core/skill-progression-navigation';
@@ -56,7 +58,10 @@ equal(fishCapacity.inputs.find(row=>row.itemId==='SILVERFIN')?.inventory,6,'reci
 equal(fishCapacity.inputs.find(row=>row.itemId==='SILVERFIN')?.bank,200,'recipe capacity totals multiple full Bank stacks');
 equal(fishCapacity.maxBatches,41,'206 Silverfin and 41 logs fund 41 five-fish cooking batches');
 equal(fishCapacity.availableBatches,41,'preview reports exactly the batches automatic cooking will reserve');
-equal(processingRunCapacity(stackedFish,'COOK_SILVERFIN',70,true).availableBatches,1,'shorter AFK window limits displayed available batches');
+// Size the window off the recipe's real cycle: a new cook runs batches on the
+// early-pacing curve, so the authored 36s is not what one batch costs them.
+const silverfinCycle=professionActionPace(stackedFish,processingRecipeDef('COOK_SILVERFIN')!,'batch').cycleSeconds;
+equal(processingRunCapacity(stackedFish,'COOK_SILVERFIN',Math.ceil(silverfinCycle*1.5),true).availableBatches,1,'shorter AFK window limits displayed available batches');
 const goldLimited={...stackedFish,character:{...stackedFish.character!,gold:120}};
 equal(processingRunCapacity(goldLimited,'COOK_SILVERFIN',offlineCapSeconds(goldLimited),true).availableBatches,2,'displayed batches obey Gold limits');
 const startedFish=executeGameCommand(stackedFish,{type:'processing_start',args:{id:'COOK_SILVERFIN'}},now).state;
@@ -114,7 +119,8 @@ equal(qty(state,'COPPER_ORE'),50,'inputs are reserved up front');
 equal(qty(state,'GREENWOOD_LOG'),10,'ten Greenwood logs are reserved for five copper batches');
 equal(state.character!.gold,beforeGold-180,'Gold is reserved up front');
 equal(qty(state,'COPPER_INGOT'),0,'processing does not grant output immediately');
-const cycleMs=36_000/1.03;
+// A level-one smith also runs on the early-pacing curve; the affinity bonus is on top of it.
+const cycleMs=36_000*earlyActionTimeScale(1)/1.03;
 const at=(cycles:number)=>now+Math.ceil(cycleMs*cycles);
 ok(Math.abs(state.activity!.processing!.cycleSeconds*1000-cycleMs)<.0001,'Ironwarden applies +3% Smithing speed once');
 let preview=previewActivityReward(state,at(.5));

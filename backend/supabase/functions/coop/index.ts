@@ -43588,10 +43588,10 @@ var LAUNCH_PIECES_V2 = [
   ["EQ2_WEAPON_T5_DREADGUARD", "Frostmarch Dreadguard Chained Scourge", 5, "weapon", "all", "DREADGUARD", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_DREADGUARD_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
   ["EQ2_WEAPON_T5_HEXWEAVER", "Frostmarch Hexweaver Wand", 5, "weapon", "all", "HEXWEAVER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_HEXWEAVER_FOUNDATION_REVIEW", "tailoring", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 8], ["EQ2_WHITEPINE_PLANK", 12], ["EQ2_WINTER_OIL", 7]]]],
   ["EQ2_WEAPON_T5_IRONWARDEN", "Frostmarch Ironwarden Oathblade", 5, "weapon", "all", "IRONWARDEN", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_IRONWARDEN_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
-  ["EQ2_WEAPON_T5_KNIFE_DANCER", "Frostmarch Knife Dancer Paired Blades", 5, "weapon", "all", "KNIFE_DANCER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_KNIFE_DANCER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
+  ["EQ2_WEAPON_T5_KNIFE_DANCER", "Frostmarch Knife Dancer Paired Blades", 5, "weapon", "all", "KNIFE_DANCER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_KNIFE_DANCER_FOUNDATION_REVIEW", "tailoring", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
   ["EQ2_WEAPON_T5_RAVAGER", "Frostmarch Ravager Greatblade", 5, "weapon", "all", "RAVAGER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_RAVAGER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
   ["EQ2_WEAPON_T5_STONECALLER", "Frostmarch Stonecaller Staff", 5, "weapon", "all", "STONECALLER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_STONECALLER_FOUNDATION_REVIEW", "tailoring", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 8], ["EQ2_WHITEPINE_PLANK", 12], ["EQ2_WINTER_OIL", 7]]]],
-  ["EQ2_WEAPON_T5_WAYFINDER", "Frostmarch Wayfinder Bow", 5, "weapon", "all", "WAYFINDER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_WAYFINDER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 6], ["EQ2_NEEDLEFANG_PELT", 3], ["EQ2_RIMEWOLF_LEATHER", 5], ["EQ2_WHITEPINE_PLANK", 14]]]]
+  ["EQ2_WEAPON_T5_WAYFINDER", "Frostmarch Wayfinder Bow", 5, "weapon", "all", "WAYFINDER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_WAYFINDER_FOUNDATION_REVIEW", "tailoring", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 6], ["EQ2_NEEDLEFANG_PELT", 3], ["EQ2_RIMEWOLF_LEATHER", 5], ["EQ2_WHITEPINE_PLANK", 14]]]]
 ];
 var LAUNCH_MATERIALS_V2 = [
   ["AMBERGLASS", "Amberglass", "Sunscar", 4, "gather", ["Buried Observatory"], 36, null, null],
@@ -56819,25 +56819,6 @@ function missingRoles(controllerRole) {
   roles.splice(index, 1);
   return roles;
 }
-function recruitEligibleEchoes(input) {
-  const eligible = input.profiles.filter(
-    (profile) => profile.optedIn && profile.sourceAccountId !== input.controllerAccountId && profile.contentVersion === input.contentVersion && profile.publishedAtMs + COOP_ROGUELITE_CONFIG.echoFreshnessMs > input.nowMs && !profile.blockedAccountIds.includes(input.controllerAccountId) && profile.snapshot.readiness.ready && (input.minimumCombatPower === void 0 || (profile.snapshot.combatPower ?? -1) >= input.minimumCombatPower)
-  );
-  const selected2 = [];
-  const usedAccounts = /* @__PURE__ */ new Set([input.controllerAccountId]);
-  const usedCharacters = /* @__PURE__ */ new Set();
-  const usedDamageClasses = new Set(input.controllerRole === "damage" ? [input.controllerClassId.trim().toUpperCase()] : []);
-  for (const role2 of missingRoles(input.controllerRole)) {
-    const candidates = deterministicShuffle(input.serverSecret, eligible.filter((profile) => profile.snapshot.readiness.role === role2 && !usedAccounts.has(profile.sourceAccountId) && !usedCharacters.has(profile.snapshot.characterId) && (role2 !== "damage" || !usedDamageClasses.has(profile.snapshot.classId.trim().toUpperCase()))), "echo-recruit-v2", input.requestId, input.contentVersion, role2, selected2.length);
-    const chosen = candidates[0];
-    if (!chosen) throw new Error(`echo_pool_unavailable:${role2}`);
-    selected2.push(chosen);
-    usedAccounts.add(chosen.sourceAccountId);
-    usedCharacters.add(chosen.snapshot.characterId);
-    if (role2 === "damage") usedDamageClasses.add(chosen.snapshot.classId.trim().toUpperCase());
-  }
-  return Object.freeze(selected2.map((profile) => Object.freeze(structuredClone(profile))));
-}
 function recruitQModeAllies(input) {
   const eligible = input.profiles.filter((echo) => echo.optedIn && echo.sourceAccountId !== input.controllerAccountId && echo.contentVersion === input.contentVersion && echo.publishedAtMs + COOP_ROGUELITE_CONFIG.echoFreshnessMs > input.nowMs && !echo.blockedAccountIds.includes(input.controllerAccountId) && echo.snapshot.readiness.ready && (input.minimumCombatPower === void 0 || (echo.snapshot.combatPower ?? -1) >= input.minimumCombatPower));
   const desired = input.preferredProfileIds ?? [];
@@ -58848,13 +58829,40 @@ var OnlineEventExpeditionRuntime = class {
       throw new GameplayError("stale_game_version", 409);
     }
     const gateLevel = isFrostfallEventExpedition(definition.id) ? requiredLevel : rebasedCombatLevelFromLegacyLevel(definition.minLevel);
-    const freeze = (source, syncLevel = definition.minLevel) => resolveAndFreezeLoadout({ accountId: source.accountId, characterId: source.characterId, loadoutId: source.loadoutId, expectedRevision: source.revision, minLevel: gateLevel, syncLevel, repository: { getOwnedLoadout: () => source } });
-    const controllerForRole = freeze(record3, isFrostfallEventExpedition(definition.id) ? requiredLevel : definition.minLevel);
+    const freeze = (source, syncLevel = source.characterLevel) => resolveAndFreezeLoadout({ accountId: source.accountId, characterId: source.characterId, loadoutId: source.loadoutId, expectedRevision: source.revision, minLevel: gateLevel, syncLevel, hostLevelSync: true, repository: { getOwnedLoadout: () => source } });
+    const controllerForRole = freeze(record3);
+    const requestedCharacters = request.preferredEchoCharacterIds ?? [];
+    if (requestedCharacters.length > 3 || requestedCharacters.some((id2) => typeof id2 !== "string")) throw new GameplayError("invalid_echo_selection", 400);
+    const publishedSelections = [];
+    if (requestedCharacters.length) {
+      const sources = await prepareSocialEchoCandidates(this.services, accountId, gateLevel);
+      validateSelectedSocialEchoCharacterIds(requestedCharacters, sources.map((source) => source.candidate), record3.classId, controllerForRole.readiness.role);
+      for (const characterId of requestedCharacters) {
+        const source = sources.find((item) => item.candidate.characterId === characterId);
+        if (!source) throw new GameplayError("social_echo_unavailable", 409);
+        let published;
+        try {
+          published = await this.services.rpc("publish_online_coop_loadout_server_v1", {
+            p_account_id: source.record.accountId,
+            p_game_version: source.record.revision,
+            p_record: source.record,
+            p_snapshot_hash: onlineCoopLoadoutHash(source.record),
+            p_readiness: source.readiness,
+            p_share_echo: true,
+            p_request_id: "event-auto-" + digest3([accountId, request.requestId, characterId, source.record.revision]).slice(0, 54)
+          });
+        } catch {
+          throw new GameplayError("social_echo_unavailable", 409);
+        }
+        if (!published?.echoProfileId) throw new GameplayError("social_echo_unavailable", 409);
+        publishedSelections.push(published.echoProfileId);
+      }
+    }
     const treeActive = encounterTreeAuthorityActiveV2(this.services, game.serverNow);
     const raw2 = await this.services.rpc("eligible_online_coop_echoes_server_v1", { p_actor_account_id: accountId, p_min_level: gateLevel });
     const profiles = [];
     for (const echo of raw2) {
-      if (treeActive) continue;
+      if (treeActive && !publishedSelections.includes(echo.profileId)) continue;
       if (echo.record.accountId !== echo.sourceAccountId) continue;
       try {
         profiles.push({ profileId: echo.profileId, sourceAccountId: echo.sourceAccountId, publishedAtMs: echo.publishedAtMs, optedIn: true, contentVersion: ONLINE_COOP_BALANCE_VERSION, blockedAccountIds: [], snapshot: freeze(echo.record) });
@@ -58864,7 +58872,7 @@ var OnlineEventExpeditionRuntime = class {
     }
     const seed = this.services.randomId() + this.services.randomId();
     const recruitment = { serverSecret: seed, requestId: request.requestId, controllerAccountId: accountId, controllerRole: controllerForRole.readiness.role, controllerClassId: controllerForRole.classId, contentVersion: ONLINE_COOP_BALANCE_VERSION, nowMs: game.serverNow, profiles };
-    const allies = frostfall2 || treeActive ? recruitQModeAllies({ ...recruitment, npcSnapshots: createQModeNpcAllies({ minimumLevel: gateLevel, syncLevel: gateLevel, controllerLevel: record3.characterLevel }) }) : recruitEligibleEchoes(recruitment).map((echo) => ({ kind: "echo", snapshot: echo.snapshot, echo }));
+    const allies = recruitQModeAllies({ ...recruitment, npcSnapshots: createQModeNpcAllies({ minimumLevel: gateLevel, syncLevel: gateLevel, controllerLevel: record3.characterLevel }), preferredProfileIds: publishedSelections });
     const sourceFor = (ally) => raw2.find((item) => item.profileId === ally.echo?.profileId);
     const selectedSources = allies.flatMap((ally) => {
       if (ally.kind === "npc") return [];
@@ -58873,12 +58881,12 @@ var OnlineEventExpeditionRuntime = class {
       return [source];
     });
     const scaling = definition.levelScaling, averageLobbyLevel = frostfall2 ? requiredLevel : scaling ? Math.max(scaling.minLevel, Math.min(scaling.maxLevel, Math.round([record3.combatScalingLevel ?? record3.characterLevel, ...selectedSources.map((echo) => echo.record.combatScalingLevel ?? echo.record.characterLevel)].reduce((sum, level) => sum + level, 0) / (1 + selectedSources.length)))) : definition.minLevel;
-    const controller = freeze(record3, averageLobbyLevel);
+    const controller = freeze(record3);
     const members = [{ memberKind: "human", snapshot: controller, sourceHash: onlineCoopLoadoutHash(record3), profileId: null }, ...allies.map((ally) => {
       if (ally.kind === "npc") return { memberKind: "npc", snapshot: ally.snapshot, sourceHash: ally.snapshot.snapshotHash, profileId: null };
       const source = sourceFor(ally);
       if (!source || !ally.echo) throw new GameplayError("echo_no_longer_eligible", 409);
-      return { memberKind: "echo", snapshot: freeze(source.record, averageLobbyLevel), sourceHash: onlineCoopLoadoutHash(source.record), profileId: ally.echo.profileId };
+      return { memberKind: "echo", snapshot: freeze(source.record), sourceHash: onlineCoopLoadoutHash(source.record), profileId: ally.echo.profileId };
     })];
     const snapshots = members.map((member) => member.snapshot), runId = this.services.randomId(), repository = new MemoryEventRunRepository(), domain = new EventExpeditionService(repository, seed);
     const run = domain.start({ requestId: request.requestId, runId, accountId, eventId: definition.id, tier: selectedTier, practiceOnly, prelaunchPractice, activeLiveEventId: liveEventId, members: snapshots.map((snapshot) => ({ accountId: snapshot.accountId, characterId: snapshot.characterId, role: snapshot.readiness.role })), players: snapshots.map(player), nowMs: game.serverNow });
@@ -59144,10 +59152,11 @@ function coopHandler(services) {
         }
         if (!body2 || typeof body2 !== "object" || Array.isArray(body2)) throw new GameplayError("invalid_request");
         const row = body2;
-        const allowed3 = eventStart ? ["requestId", "eventExpeditionId", "tier", "characterId", "loadoutId", "loadoutRevision", "prelaunchPractice"] : eventRun?.[2] === "choose" ? ["requestId", "decisionId", "decisionRevision", "optionId"] : ["requestId"];
+        const allowed3 = eventStart ? ["requestId", "eventExpeditionId", "tier", "characterId", "loadoutId", "loadoutRevision", "prelaunchPractice", "preferredEchoCharacterIds"] : eventRun?.[2] === "choose" ? ["requestId", "decisionId", "decisionRevision", "optionId"] : ["requestId"];
         if (Object.keys(row).some((key) => !allowed3.includes(key)) || typeof row.requestId !== "string" || !/^[a-zA-Z0-9_-]{8,128}$/.test(row.requestId)) throw new GameplayError("invalid_request");
         if (eventStart) {
           if (row.prelaunchPractice !== void 0 && row.prelaunchPractice !== true) throw new GameplayError("invalid_request");
+          if (row.preferredEchoCharacterIds !== void 0 && (!Array.isArray(row.preferredEchoCharacterIds) || row.preferredEchoCharacterIds.length > 3 || row.preferredEchoCharacterIds.some((value) => typeof value !== "string"))) throw new GameplayError("invalid_request");
           if (row.tier !== void 0 && (!Number.isInteger(row.tier) || Number(row.tier) < 1 || Number(row.tier) > 5)) throw new GameplayError("invalid_event_tier");
           if (typeof row.eventExpeditionId !== "string" || typeof row.characterId !== "string" || typeof row.loadoutId !== "string" || typeof row.loadoutRevision !== "number" || !Number.isInteger(row.loadoutRevision)) throw new GameplayError("invalid_request");
           return json2(await eventRuntime.start(accountId, row));

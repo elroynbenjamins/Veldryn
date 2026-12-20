@@ -1,44 +1,5 @@
 {
-  "version": "choice-progression-review-v7-build-paths",
-  "releaseEnabled": false,
-  "starts": {
-    "IRONWARDEN": [
-      "defense:1",
-      "defense:2"
-    ],
-    "BASTION": [
-      "vitality:1",
-      "vitality:2"
-    ],
-    "DREADGUARD": [
-      "shadow:1",
-      "shadow:2"
-    ],
-    "WAYFINDER": [
-      "nature:1",
-      "nature:2"
-    ],
-    "RAVAGER": [
-      "physical:1",
-      "physical:2"
-    ],
-    "HEXWEAVER": [
-      "arcane:1",
-      "arcane:2"
-    ],
-    "KNIFE_DANCER": [
-      "physical:3",
-      "physical:4"
-    ],
-    "DAWNKEEPER": [
-      "fire:1",
-      "fire:2"
-    ],
-    "STONECALLER": [
-      "support:1",
-      "support:2"
-    ]
-  },
+  "note": "Frozen copy of the retired 216-node lattice, kept only as a graph fixture for the generic passive-tree UI helpers (camera, routes, plan, alternatives, style). Not a Stat Tree: no server module reads it and none of its node ids can be saved or compiled.",
   "caps": {
     "physicalDamageBps": 1800,
     "critChanceBps": 1200,

@@ -4,7 +4,7 @@
  * Legacy gameplay keeps its existing simulator and reward transaction. */
 import {CLASSES} from '../../apps/mobile/src/content/classes';
 import {combinedClassCombatSkillProgress} from '../../apps/mobile/src/core/class-skills';
-import {CONSTELLATION_POLICY_VERSION_V2,statTreeV2,statTreePointsV2,statTreeSanitizeV2,statTreeTotalsV2} from '../../apps/mobile/src/core/stat-tree-concept-v2';
+import {CONSTELLATION_POLICY_VERSION_V2,STAT_TREE_CAPS_V2,statTreeV2,statTreePointsV2,statTreeSanitizeV2,statTreeTotalsV2} from '../../apps/mobile/src/core/stat-tree-concept-v2';
 import {projectConfirmedTreeEffectsV2,type ConfirmedTreeEffectsV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 import type {GameState,ClassId} from '../../apps/mobile/src/core/types';
 import {parseLoadoutSkillsV2,type LoadoutSkillsV2} from '../src/server/combat/skill-selection-contract';
@@ -17,11 +17,11 @@ import {compileServerSkillBuildV2,compactStaticTalentV2} from '../src/server/com
 import {COMPACT_SKILL_VERSION_V2,assertCompactSkillsV2,type CompactSkillProfileV2,type CompactSkillV2,type CompactDotV2,type CompactModifierV2,type CompactSpendV2,type CompactSupportSkillV2,type CompactSupportEffectV2} from '../../apps/mobile/src/core/compact-skill-runtime-v2';
 import type {TreeDamageChannelV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 
-/** The accuracy and evasion ceilings are the same ceilings in both units: the
- * constellation now authors them in basis points (600 = the old 84 rating, 1500
- * = the old 210), and the Flat keys stay because the cluster progression tree
- * still emits them. A stat missing from here fails validation as invalid_stat. */
-export const GAMEPLAY_TREE_CAPS_V2:Readonly<Record<string,number>>=Object.freeze({"physicalDamageBps":1800,"critChanceBps":1200,"accuracyFlat":101,"accuracyBps":720,"evasionFlat":252,"evasionBps":1800,"hasteBps":1200,"defenseBps":1920,"maxHpBps":2160,"healingPowerBps":2160,"shieldStrengthBps":1800,"wardBps":720,"fireDamageBps":1800,"fireResistanceBps":1440,"iceDamageBps":1800,"iceResistanceBps":1440,"shadowDamageBps":1800,"shadowResistanceBps":1440,"arcaneDamageBps":1800,"arcaneResistanceBps":1440,"natureDamageBps":1800,"natureResistanceBps":1440,"attackFlat":120,"defenseFlat":240,"maxHpFlat":600,"healingPowerFlat":120,"damageReductionBps":960,"retaliationBps":1440,"critDamageBps":3600,"penetrationBps":2400});
+/** The tree's own cap table, the same one the constellation authority saves
+ * against through the generated mirror: one source, so a selection that saves
+ * is a selection combat caps identically. A stat missing from it fails
+ * validation as invalid_stat. */
+export const GAMEPLAY_TREE_CAPS_V2=STAT_TREE_CAPS_V2;
 const fail=(reason:string):never=>{throw Error('choice_stats_'+reason);};
 const record=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x);
 export function compileGameplayTreeV2(classId:ClassId,level:number,nodes:readonly string[]):ConfirmedTreeEffectsV2{

@@ -56,7 +56,7 @@ function fixture(classId:ClassIdV2,tier:typeof tiers[number],level:number,kit:Ki
  }
  const build:VerifiedSkillBuildV2={actor,verified:{classId,level,ownedInstanceIds:new Set(Object.values(equipment).filter((x):x is string=>typeof x==='string'))},selected:{specializationId:spec.id,equipment,activeSkills:skillsFor(classId,level,role==='damage'?0:kit),talentRanks:{},signaturePassiveIds:[],capstoneId:level>=50?spec.capstoneId:null},ownedItemsById,setsById:{}};
  const runtime:TrustedEquipmentRuntimeV2={actorId:actor.id,characterId,classBaselinePolicy:{version:'hybrid-party-synthetic-class-v1',profiles:{[classId]:{classId,minLevel:1,maxLevel:75,statsAtLevel:()=>choiceClassStatsAtLevelV2(base(role),level),basicAttackMs:actor.basicAttackMs,basicAttackCoeff:actor.basicAttackCoeff,abilities:actor.abilities}}},instancesById,definitionsByItemId,affixesByInstanceId,basePolicy:{rarityMultipliers:{common:1,rare:1.05},qualityMultiplier:equipmentQualityMultiplierV2,ceilings},rarityPolicy:{version:'party-fixture',order:['common','rare'],multipliers:{common:1,rare:1.05}},setsPolicy:{effectsByThreshold:{},ceilings},affixPolicy:{limits,countsByTierRarity:{[`${gearTier}:common`]:0},maxFinalHaste:1,maxFinalCritChance:1,maxFinalCritMultiplier:10}};
- const source:ChoicePlayerSource={actorId:actor.id,characterId,accountId:'QA_PARTY_ACCOUNT_'+classId,classId,level,revision:1,policyVersion:CHOICE_POLICY_VERSION,selectedNodeIds:[]};
+ const source:ChoicePlayerSource={actorId:actor.id,characterId,accountId:'QA_PARTY_ACCOUNT_'+classId,classId,level,treeLevel:Math.min(level,60),revision:1,policyVersion:CHOICE_POLICY_VERSION,selectedNodeIds:[]};
  return {actor,build,runtime,source};
 }
 // Compile exact authored protection variants and verify their effective target,

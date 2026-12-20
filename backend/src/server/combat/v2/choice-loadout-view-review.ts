@@ -1,10 +1,7 @@
 /** Private UI projection from one locked combined state. No account IDs or
  * raw ownership catalog. Locked presets remain saved, not editable. */
 import {assertChoiceLoadoutStateV2,choiceSlotActivatableV2,choiceTreeLevelV2,type ChoiceLoadoutStateV2,type ChoiceLoadoutContextV2} from './choice-loadout-review';
-import {CONSTELLATION_POLICY_VERSION_V2} from './stat-tree-constellation-authority';
 import {projectConstellationViewV2} from './stat-tree-constellation-view';
-import {makeView} from './choice-allocation-service';
-import {projectChoiceTreeV2} from './choice-tree-view';
 import {projectLoadoutGearOptionsV2,checkLoadoutGearHandsV2} from './choice-loadout-gear-review';
 import {projectLoadoutSkillsV2,projectLoadoutSkillOptionsV2} from './choice-loadout-skills-review';
 import {checkLoadoutExtrasV2} from './choice-loadout-extras-review';
@@ -17,7 +14,7 @@ export function projectChoiceLoadoutsV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoa
    if(!preset||!ids)return {slot,allowed,name:null,skillCount:0,activationAllowed:false,tree:null,gear:null,skills:null,extras:null,extrasIssue:null};
    const row={accountId:state.accountId,characterId:builds.characterId,classId,policyVersion,revision:builds.revision,selectedNodeIds:ids};
    const statTreeBusy=ctx.busyReason!==undefined&&ctx.busyReason!=='combat';
-   const tree=allowed?{...(policyVersion===CONSTELLATION_POLICY_VERSION_V2?projectConstellationViewV2(row,choiceTreeLevelV2(ctx),statTreeBusy):projectChoiceTreeV2(makeView({accountId:state.accountId,characterId:builds.characterId,classId,combatLevel:ctx.verified.level,busy:statTreeBusy},row))),loadoutSlot:slot,busyReason:statTreeBusy?ctx.busyReason:null}:null;
+   const tree=allowed?{...projectConstellationViewV2(row,choiceTreeLevelV2(ctx),statTreeBusy),loadoutSlot:slot,busyReason:statTreeBusy?ctx.busyReason:null}:null;
    const extras=allowed?state.extras?.[slot]??null:null;
    const extrasIssue=allowed?(extras?checkLoadoutExtrasV2(extras,ctx.extrasCatalog,true):ctx.extrasCatalog?'extras_unresolved':null):null;
    return {slot,allowed,gear:allowed?{...preset.selected.equipment}:null,skills:allowed?projectLoadoutSkillsV2(preset.selected):null,extras,extrasIssue,name:preset.name,skillCount:preset.selected.activeSkills.length,// Judged on the selection activation would actually use, so the screen

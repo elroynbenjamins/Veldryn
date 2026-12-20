@@ -35,7 +35,7 @@ for(const viewport of [{width:260,height:220},{width:320,height:380},{width:720,
   assert.ok(Math.hypot(centered.x-viewport.width/2,centered.y-viewport.height/2)<1e-8);
  }
 }
-const policy=JSON.parse(readFileSync(new URL('../backend/src/server/combat/v2/choice-progression-policy.json',import.meta.url),'utf8'));
+const policy=JSON.parse(readFileSync(new URL('./fixtures/passive-tree-graph-fixture.json',import.meta.url),'utf8'));
 assert.deepEqual(Object.keys(CLASS_TREE_STYLES_V2).sort(),Object.keys(policy.classTrees).sort());
 assert.equal(new Set(Object.values(CLASS_TREE_STYLES_V2).map(s=>s.crest)).size,9);
 assert.equal(new Set(Object.values(CLASS_TREE_STYLES_V2).map(s=>s.tint.dark)).size,9);

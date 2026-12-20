@@ -1,3 +1,5 @@
+import {StandardSetBanner} from './profile/StandardSetBanner';
+import {standardSetBannerTheme} from '../core/standard-set-banner';
 import {combatPowerRating} from '../core/combat-power';
 import {useAuthSession} from '../online/AuthSessionProvider';
 import {useUltraLuxeCollectionProjection} from '../online/useUltraLuxeCollectionProjection';
@@ -88,16 +90,23 @@ export function ProfileScenePreview({state,backgroundId,active=false,managedPriv
  const draconic=getDraconicAssets();
  const draconicBackground=!!draconic&&renderBackgroundId===DRACONIC_IDS.background;
  const draconicBorder=!!draconic&&renderBorderId===DRACONIC_IDS.border;
+ const banner=compact?undefined:standardSetBannerTheme(borderSource?renderBorderId:undefined,outerHeight-frameInset*2);
  const standard=<View onLayout={event=>setPreviewWidth(event.nativeEvent.layout.width)} accessibilityLabel={profileT(language,"{name}'s profile preview with {background}",{name:character.name,background:background?.name??base?.name??''})} style={s.frame}>
   <View style={[s.surface,!!borderSource&&s.framedSurface]}>
   <View style={[s.scene,{height:outerHeight-frameInset*2}]}>
    <ProfileBorderBackdrop borderId={borderArt||directBorder?renderBorderId:(borderRuntime?.fallbackBorderId??renderBorderId)} source={borderSource} existingInset={8}>
    {background?<CardBackground sources={newBackground?.variants??personalBackgroundVariants.get(renderBackgroundId)??{wide:background.source,square:background.source}}/>:<RegionArtwork regionId={base!.region}/>}
-   <View pointerEvents="none" accessible={false} style={s.shade}/>
+   {banner?null:<View pointerEvents="none" accessible={false} style={s.shade}/>}
    {active&&draconicBackground&&draconic?<DraconicStandardEffects ember={draconic.scene.ember} kind="background" active={active} reduceMotion={state.settings.reduceMotion}/>:null}
    {active&&celestialBackground?<CelestialStandardBackgroundEffects active={active} reduceMotion={state.settings.reduceMotion}/>:null}
    {effectArt?<ProfileSceneEffect art={effectArt} active={active} reduceMotion={state.settings.reduceMotion}/>:effectRuntime?<ProceduralProfileSceneEffect runtime={effectRuntime} active={active} reduceMotion={state.settings.reduceMotion}/>:null}
-   </ProfileBorderBackdrop><View style={[s.identityPlate,compact?s.identityStackCompact:s.identityStack,compact&&s.compactIdentity,{top:identityTop}]}>
+   </ProfileBorderBackdrop>{banner?<StandardSetBanner theme={banner} active={active} reduceMotion={state.settings.reduceMotion} combatPower={combatPowerRating(state).total}
+    portrait={<CharacterPortrait state={state} style={{width:'100%',height:'100%'}}/>}
+    identity={<>
+     <View style={s.nameRow}><PlayerStyledName fit name={character.name} nameStyle={privateName??effectivePlayerNameStyle(state)} reduceMotion={!active||state.settings.reduceMotion} numberOfLines={1} style={s.bannerName}/></View>
+     <Text numberOfLines={1} style={[s.bannerTitle,{color:ownedUltraLuxeTitleColor(state,character.profileTitle,true)??banner.accent}]}>{character.profileTitle??profileT(language,"New Adventurer")}</Text>
+     <Text numberOfLines={1} style={s.bannerMeta}>{profileT(language,'Lv. {level}',{level:character.level})} · {className}</Text>
+    </>}/>:<><View style={[s.identityPlate,compact?s.identityStackCompact:s.identityStack,compact&&s.compactIdentity,{top:identityTop}]}>
     <View style={s.nameRow}><PlayerStyledName fit name={character.name} nameStyle={privateName??effectivePlayerNameStyle(state)} reduceMotion={!active||state.settings.reduceMotion} numberOfLines={1} style={[s.name,compact&&s.compactName]}/></View>
     <Text numberOfLines={1} style={[s.title,{color:ownedUltraLuxeTitleColor(state,character.profileTitle,C.dark)??(C.dark?C.accentSoft:C.text)}]}>{character.profileTitle??profileT(language,"New Adventurer")}</Text>
     <Text numberOfLines={1} style={s.meta}>{profileT(language,'Lv. {level}',{level:character.level})} · {className}</Text>
@@ -105,7 +114,7 @@ export function ProfileScenePreview({state,backgroundId,active=false,managedPriv
     <PlayerBadgeShowcase identity={badges.identity} includeNameBadges size={compact?12:15}/>
    </View>
    <CharacterPortrait state={state} style={[s.character,compact&&s.compactCharacter,{top:identityTop}]}/>
-   {petSource&&<View style={[s.petBadge,{right:anchors.side,bottom:anchors.bottom}]}><Image source={petSource} accessibilityLabel={pet?.name??petCollectible?.name??profileT(language,"Pet preview")} resizeMode="contain" style={s.petImage}/></View>}
+   {petSource&&<View style={[s.petBadge,{right:anchors.side,bottom:anchors.bottom}]}><Image source={petSource} accessibilityLabel={pet?.name??petCollectible?.name??profileT(language,"Pet preview")} resizeMode="contain" style={s.petImage}/></View>}</>}
   </View>
   </View>
   {borderSource?<ProfileFrameOverlay source={borderSource} sceneSafe borderId={borderArt||directBorder?renderBorderId:(borderRuntime?.fallbackBorderId??renderBorderId)}/>:null}
@@ -148,6 +157,9 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  ...profileShowcaseStyles(C),
  // Shared Luxe nameplate text. Three lines total 35dp, inside the 40-unit identity slot at every supported width.
  luxeIdentity:{flex:1,minWidth:0,overflow:'hidden',justifyContent:'center'},
+ bannerName:{fontSize:12.5,lineHeight:15,includeFontPadding:false,color:'#ffffff',fontWeight:'800',flexShrink:1,minWidth:0,textAlign:'center'},
+ bannerTitle:{fontSize:9.5,lineHeight:12,includeFontPadding:false,fontWeight:'700',textAlign:'center'},
+ bannerMeta:{fontSize:9,lineHeight:11.5,includeFontPadding:false,color:'#cfd3e2',textAlign:'center'},
  luxeName:{fontSize:14.5,lineHeight:17,includeFontPadding:false,color:'#fff6ea',fontWeight:'800',flexShrink:1,minWidth:0},
  luxeTitle:{fontSize:11,lineHeight:13,includeFontPadding:false,fontWeight:'600'},
  luxeMeta:{fontSize:9.5,lineHeight:11.5,includeFontPadding:false,color:'rgba(255,244,236,.8)',flexShrink:1,minWidth:0},

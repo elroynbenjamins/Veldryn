@@ -1,3 +1,5 @@
+import {StandardSetBanner} from './profile/StandardSetBanner';
+import {standardSetBannerTheme} from '../core/standard-set-banner';
 import {standardReplacementFor} from '../core/profile-standard-replacement-catalogue';
 import {candidateAppearanceIds,candidateShowcase,candidateVerifiedTitle,verifiedPublicCandidateCollections} from '../core/ultra-luxe-owned-wardrobe';
 import {newLuxeBackground,newLuxeBorder} from '../theme/ultra-luxe-candidate-art';
@@ -90,17 +92,26 @@ export function PublicProfileScene({profile,height=205,reduceMotion=false,showGu
  const draconic=getDraconicAssets();
  const draconicBackground=!review&&!!draconic&&renderBackgroundId===DRACONIC_IDS.background;
  const draconicBorder=!review&&!!draconic&&renderBorderId===DRACONIC_IDS.border;
+ const banner=standardSetBannerTheme(border?(review?reviewBorderId:renderBorderId):undefined,height);
  const standard=<View accessibilityLabel={profileT(language,'{name} profile scene',{name:profile.character.name})} style={s.card}>
   <View style={[s.surface,!!border&&s.framedSurface]}>
   <View style={[s.scene,{height}]}>
    <ProfileBorderBackdrop borderId={borderArt||directBorder?(review?reviewBorderId:renderBorderId):(reviewArtworkId??runtimeFallbackBorderId??(review?reviewBorderId:renderBorderId))} source={border} existingInset={8}>
    {review?.backgroundSources?<CardBackground sources={review.backgroundSources}/>:background?<CardBackground sources={newBackground?.variants??personalBackgroundVariants.get(renderBackgroundId)??{wide:background.source,square:background.source}}/>:base?<RegionArtwork regionId={base.region}/>:null}
-   <View pointerEvents="none" accessible={false} style={s.shade}/>
+   {banner?null:<View pointerEvents="none" accessible={false} style={s.shade}/>}
    {active&&draconicBackground&&draconic?<DraconicStandardEffects ember={draconic.scene.ember} kind="background" active={active} reduceMotion={reduceMotion}/>:null}
    {active&&celestialBackground?<CelestialStandardBackgroundEffects active={active} reduceMotion={reduceMotion}/>:null}
    {effectArt?<ProfileSceneEffect art={effectArt} active={active} reduceMotion={reduceMotion}/>:effectRuntime?<ProceduralProfileSceneEffect runtime={effectRuntime} active={active} reduceMotion={reduceMotion}/>:null}
    </ProfileBorderBackdrop>
    {borderArt?.matte?<View pointerEvents="none" style={{position:'absolute',top:-8,left:-8,right:-8,bottom:-8}}><ProfileCosmeticExteriorMatte source={borderArt.matte} color={review?.surroundColor??C.bg}/></View>:null}
+  {banner?<StandardSetBanner theme={banner} active={active} reduceMotion={reduceMotion} combatPower={profile.combatPower}
+   portrait={<CharacterPortraitSelection classId={classId} body={profile.character.bodyPresentation} profileIconId={profile.character.profileIconId} compact style={{width:'100%',height:'100%'}}/>}
+   identity={<>
+    <GuildTaggedPlayerName accountId={profile.accountId} badges={profile.playerBadges} name={profile.character.name||profile.displayName} nameStyle={profile.nameStyle??undefined} reduceMotion={!active||reduceMotion} style={s.bannerName} badgeSize={11}/>
+    <Text numberOfLines={1} style={[s.bannerTitle,{color:verifiedUltraLuxeTitleColor(profile.title,profile.ultraLuxeTitleId,true)??banner.accent}]}>{profile.title}</Text>
+    <Text numberOfLines={1} style={s.bannerMeta}>{profileT(language,'Lv. {level}',{level:profile.character.level})} · {className}</Text>
+   </>}
+   guild={showGuild&&guild?<ProfileGuildAffiliation guild={guild} showcase/>:undefined}/>:<>
   <View style={[s.identityPlate,s.identityStack,{top:identityTop}]}>
    <GuildTaggedPlayerName hideBadges accountId={profile.accountId} badges={profile.playerBadges} name={profile.character.name||profile.displayName} nameStyle={profile.nameStyle??undefined} reduceMotion={!active||reduceMotion} style={s.name}/>
    <Text numberOfLines={1} style={[s.title,{color:verifiedUltraLuxeTitleColor(profile.title,profile.ultraLuxeTitleId,C.dark)??(C.dark?C.accentSoft:C.text)}]}>{profile.title}</Text>
@@ -114,6 +125,7 @@ export function PublicProfileScene({profile,height=205,reduceMotion=false,showGu
   {showGuild&&guild?<View style={[s.guildAnchor,{left:anchors.side,bottom:anchors.bottom,right:pet?anchors.guildRightWithPet:anchors.side}]}><ProfileGuildAffiliation guild={guild}/></View>:null}
   <CharacterPortraitSelection classId={classId} body={profile.character.bodyPresentation} profileIconId={profile.character.profileIconId} compact style={[s.character,{top:identityTop}]}/>
   {pet?<Image source={pet} resizeMode="contain" style={[s.pet,{right:anchors.side,bottom:anchors.bottom}]}/>:null}
+  </>}
   </View>
   </View>
   {border?<ProfileFrameOverlay source={border} sceneSafe borderId={borderArt||directBorder?(review?reviewBorderId:renderBorderId):(reviewArtworkId??runtimeFallbackBorderId??(review?reviewBorderId:renderBorderId))}/>:null}
@@ -158,6 +170,10 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  ...profileShowcaseStyles(C),
  // Shared Luxe nameplate text. Three lines total 35dp, inside the 40-unit identity slot at every supported width.
  luxeIdentity:{flex:1,minWidth:0,overflow:'hidden',justifyContent:'center'},
+ // Centre banner of the standard animated sets: three centred lines inside its 44dp identity slot.
+ bannerName:{fontSize:12.5,lineHeight:15,includeFontPadding:false,color:'#ffffff',fontWeight:'800',flexShrink:1,minWidth:0,textAlign:'center'},
+ bannerTitle:{fontSize:9.5,lineHeight:12,includeFontPadding:false,fontWeight:'700',textAlign:'center'},
+ bannerMeta:{fontSize:9,lineHeight:11.5,includeFontPadding:false,color:'#cfd3e2',textAlign:'center'},
  luxeName:{fontSize:14.5,lineHeight:17,includeFontPadding:false,color:'#fff6ea',fontWeight:'800',flexShrink:1,minWidth:0},
  luxeTitle:{fontSize:11,lineHeight:13,includeFontPadding:false,fontWeight:'600'},
  luxeMeta:{fontSize:9.5,lineHeight:11.5,includeFontPadding:false,color:'rgba(255,244,236,.8)',flexShrink:1,minWidth:0},

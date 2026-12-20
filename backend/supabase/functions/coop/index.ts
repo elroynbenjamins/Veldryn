@@ -53389,7 +53389,8 @@ async function readGameplayTreeV2(rpc, accountId, state, version, includeSkills 
   const treeLevel = combinedClassCombatSkillProgress(c).level;
   const effects = compileGameplayTreeV2(c.classId, treeLevel, row.nodes), effectFamilies = compileGameplayTreeFamiliesV2(c.classId, treeLevel, row.nodes);
   reviewAllocation?.(Object.freeze({ classId: c.classId, level: treeLevel, revision: Number(row.buildRevision), selectedNodeIds: Object.freeze([...row.nodes]) }));
-  return { accountId, characterId: c.id, gameRevision: version, buildRevision: Number(row.buildRevision), effects, effectFamilies, ...skills ? { skills } : {} };
+  const talentAllocation = { classId: c.classId, level: treeLevel, policyVersion: CONSTELLATION_POLICY_VERSION_V2, selectedNodeIds: Object.freeze([...row.nodes].sort()) };
+  return { accountId, characterId: c.id, gameRevision: version, buildRevision: Number(row.buildRevision), effects, effectFamilies, talentAllocation, ...skills ? { skills } : {} };
 }
 function encounterTreeAuthorityActiveV2(services, serverNow = Date.now()) {
   const from = services.statTreeAuthorityFromMs;

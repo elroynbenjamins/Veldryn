@@ -161,7 +161,11 @@ export async function readGameplayTreeV2(rpc:Rpc,accountId:string,state:GameStat
  const treeLevel=combinedClassCombatSkillProgress(c).level;
  const effects=compileGameplayTreeV2(c.classId,treeLevel,row.nodes),effectFamilies=compileGameplayTreeFamiliesV2(c.classId,treeLevel,row.nodes);
  reviewAllocation?.(Object.freeze({classId:c.classId,level:treeLevel,revision:Number(row.buildRevision),selectedNodeIds:Object.freeze([...row.nodes])}));
- return {accountId,characterId:c.id,gameRevision:version,buildRevision:Number(row.buildRevision),effects,effectFamilies,...(skills?{skills}: {})};
+ // The exact allocation this build authorizes, carried so a hunt freezes
+ // what it started with. Recording it is independent of the 2.0.6 talent
+ // release gate, which decides only whether a settlement executes it.
+ const talentAllocation={classId:c.classId,level:treeLevel,policyVersion:CONSTELLATION_POLICY_VERSION_V2,selectedNodeIds:Object.freeze([...row.nodes].sort())};
+ return {accountId,characterId:c.id,gameRevision:version,buildRevision:Number(row.buildRevision),effects,effectFamilies,talentAllocation,...(skills?{skills}: {})};
 }
 
 /** New encounter reservations freeze current stats. Unlike offline claims,

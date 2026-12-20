@@ -11,6 +11,7 @@ import {STAT_TREE_KIND_LABEL_V2,statTreeApplyV2,statTreeCanRefundV2,statTreeNode
 import {treeDisplayTotalsV2,treeDisplayGroupV2,type TreeDisplayRowV2} from '../core/stat-tree-display-v2';
 import {gemFamilyV2} from '../content/gems-v2';
 import {statTalentPreviewV2,statTalentCooldownLabelV2} from '../core/stat-tree-talent-preview-v2';
+import {SOLO_HUNT_TALENTS_RELEASED} from '../core/release-flags';
 import {useGameTheme} from '../theme/ThemeContext';
 import {spacing,touchTargetMin,typography,type ThemeColors} from '../theme/theme';
 import {GameButton} from './GameButton';
@@ -41,8 +42,19 @@ export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,bloc
  const spent=statTreePathSpentV2(tree,taken),totals=confirmedTotals??treeDisplayTotalsV2(statTreeTotalsV2(tree,taken));
  const selected=selectedId?tree.byId.get(selectedId):undefined;
  const selectedTaken=selected?takenSet.has(selected.id):false;
- const candidateTalent=talentPreview&&!confirmedTotals&&selected?statTalentPreviewV2(selected.id):undefined;
+ const talentCopy=selected?statTalentPreviewV2(selected.id):undefined;
+ // The tester lane may show everything, including the 27 proposed Keystone
+ // replacements. The real Stat Tree shows only the Major/Bridge talents that
+ // actually ship: existing Keystones already grant their Gem effect families,
+ // so the replacement copy would describe mechanics no character has.
+ const testerLane=talentPreview&&!confirmedTotals;
+ const candidateTalent=testerLane?talentCopy:talentCopy&&talentCopy.kind!=='keystone'?talentCopy:undefined;
  const candidateCooldown=candidateTalent?statTalentCooldownLabelV2(candidateTalent):undefined;
+ // The flag controls only the claim, never whether the description is shown.
+ const talentLabel=testerLane
+  ?candidateTalent?.kind==='keystone'?'PROPOSED KEYSTONE REPLACEMENT · NOT ACTIVE':'2.0.5 TALENT PREVIEW · NOT ACTIVE'
+  :SOLO_HUNT_TALENTS_RELEASED?'ORDINARY HUNTS':'ORDINARY HUNTS · NOT YET ACTIVE';
+ const talentTone=testerLane||!SOLO_HUNT_TALENTS_RELEASED?C.warning:C.good;
 // A keystone also grants a Gems 2.0 effect family. Show what it does, since
  // the stat lines alone would not say the node carries an effect at all.
  const keystoneEffect=selected?.effect?gemFamilyV2(selected.effect):undefined;
@@ -158,7 +170,7 @@ export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,bloc
      <Text style={[typography.caption,{color:C.muted}]}>{keystoneEffect.description}</Text>
     </View>:null}
     {candidateTalent?<View style={{gap:spacing.xs}}>
-     <Text style={[typography.caption,{color:C.warning,fontWeight:'700'}]}>{candidateTalent.kind==='keystone'?'PROPOSED KEYSTONE REPLACEMENT · NOT ACTIVE':'2.0.5 TALENT PREVIEW · NOT ACTIVE'}</Text>
+     <Text style={[typography.caption,{color:talentTone,fontWeight:'700'}]}>{talentLabel}</Text>
      <Text style={[typography.bodyStrong,{color:C.text}]}>{candidateTalent.name}</Text>
      <Text style={[typography.caption,{color:C.muted}]}>{candidateTalent.description}</Text>
      {candidateCooldown?<Text style={[typography.caption,{color:C.muted}]}>{candidateCooldown}</Text>:null}

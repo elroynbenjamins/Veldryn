@@ -54,7 +54,7 @@ for(const p of candidates)for(const rarity of ['common','uncommon','rare','epic'
  for(const roll of rolls){const range=equipmentBonusRange(p.tier,roll.stat,'offhand',rarity,8)!;assert.ok(range&&roll.basisPoints>=range[0]&&roll.basisPoints<=range[1]&&(roll.basisPoints-range[0])%10===0);}
  assert.ok(!rolls.some(r=>r.stat==='evasion'||r.stat==='healingPower'));
 }
-assert.equal(equipmentBonusMintVersion('EQ2_OFFHAND_T1_IRONWARDEN'),9);
+assert.equal(equipmentBonusMintVersion('EQ2_OFFHAND_T1_IRONWARDEN'),10);
 assert.equal(equipmentBonusRange(1,'ward','offhand','common',7),undefined);
 assert.equal(equipmentBonusRange(1,'penetration','offhand','common',7),undefined);
 for(const tier of EQ2_SHARED_OFFHAND_TIERS)for(const profile of ['attack','attack_defense','attack_health'] as const){

@@ -43,3 +43,16 @@ export const PROFILE_COSMETICS_STORE_RELEASED=false;
  * privacy/support review, multilingual copy and Android keyboard QA pass.
  * This does NOT enable destructive user erasure. */
 export const ONLINE_ACCOUNT_DELETION_REQUESTS_RELEASED=true;
+
+/** 2.0.6 ordinary-hunt talents. The Major/Bridge descriptions are shown on the
+ * real Stat Tree either way, because players should be able to read what a
+ * node does before they spend on it. This flag controls only whether the copy
+ * claims the effects are live, so the client can never promise mechanics the
+ * server gate has not switched on. Flip it together with SOLO_TALENT_AUTHORITY,
+ * and only once the matching gameplay Edge bundle is deployed.
+ *
+ * The 27 proposed Keystone replacements are NOT covered by this and must stay
+ * out of the real Stat Tree entirely: existing Keystones already grant their
+ * Gem effect families, so the replacement copy would describe mechanics that
+ * no character has. */
+export const SOLO_HUNT_TALENTS_RELEASED=false;

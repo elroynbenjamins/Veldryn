@@ -1,6 +1,16 @@
-/** Generated candidate copy from backend stat-tree-mastery-draft.ts and
- * stat-tree-major-talent-draft.ts. Preview-only: do not infer combat authority
- * or display these as active on the normal saved Stat Tree.
+/** Generated display copy from backend stat-tree-mastery-draft.ts and
+ * stat-tree-major-talent-draft.ts. Display only: never infer combat authority
+ * from this file. The server compiles effects from the frozen allocation.
+ *
+ * Two different things live here, and they are not interchangeable:
+ *
+ * - kind 'major' and 'bridge' are the 81 talents that ship in 2.0.6 ordinary
+ *   hunts. The real Stat Tree shows these, labelled for ordinary hunts.
+ * - kind 'keystone' is the 27 *proposed* Keystone replacements. They are
+ *   design candidates only. Existing Keystones already grant their Gems 2.0
+ *   effect families, so this copy describes mechanics no character has; it
+ *   must never reach the real Stat Tree. StatTreeBoardV2 filters it out, and
+ *   the Edge isolation policy keeps its catalogue out of the server bundle.
  */
 export type StatTalentPreviewV2=Readonly<{name:string;description:string;cooldownMs:number;kind:'bridge'|'major'|'keystone';channel:string}>;
 const TALENT_PREVIEWS:Readonly<Record<string,StatTalentPreviewV2>>={

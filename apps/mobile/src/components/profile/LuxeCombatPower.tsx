@@ -1,5 +1,5 @@
 import {StyleSheet,Text,View} from 'react-native';
-import {LUXE_COMBAT_POWER_BOX as B} from '../../core/luxe-showcase-identity-layout';
+import {LUXE_COMBAT_POWER_BOX} from '../../core/luxe-showcase-identity-layout';
 import {useGameLanguage} from '../../i18n/GameLanguageProvider';
 import {accountText} from '../../i18n/account';
 
@@ -21,17 +21,17 @@ function PlaqueOrnament({theme,ratio,mirrored=false}:{theme:LuxePlaqueTheme;rati
  return <View accessible={false} importantForAccessibility="no-hide-descendants" pointerEvents="none" style={[s.ornament,{width:9*ratio,height:12*ratio}]}><View style={[shape,{borderColor:edge,borderWidth:stroke,backgroundColor:ornament==='bolt'?edge:'transparent'}]}/></View>;
 }
 /** Cosmetic presentation only. Receives the existing rating, never a new score. */
-export function LuxeCombatPower({value,ratio,theme}:{value?:number;ratio:number;theme:LuxePlaqueTheme}){
+export function LuxeCombatPower({value,ratio,theme,box:B=LUXE_COMBAT_POWER_BOX}:{value?:number;ratio:number;theme:LuxePlaqueTheme;box?:{x:number;y:number;w:number;h:number}}){
  const language=useGameLanguage();
  if(value===undefined||!Number.isFinite(value)||value<0||!Number.isFinite(ratio)||ratio<=0)return null;
  const formatted=Math.round(value).toLocaleString();
  const design=PLAQUES[theme],accent=design.edge;
  // The dedicated stage falls back to the ordinary accessible layout at large
  // system font scales. Keep this fixed-height decorative plaque within its aperture.
- return <View accessible accessibilityLabel={accountText(language,'COMBAT POWER')+' '+formatted} style={[s.plate,{left:B.x*ratio,top:B.y*ratio,width:B.w*ratio,height:B.h*ratio,backgroundColor:design.fill,borderColor:accent,borderWidth:ratio,borderRadius:design.radius*ratio,gap:3*ratio,paddingHorizontal:4*ratio}]}>
+ return <View accessible accessibilityLabel={accountText(language,'COMBAT POWER')+' '+formatted} style={[s.plate,{left:B.x*ratio,top:B.y*ratio,width:B.w*ratio,height:B.h*ratio,backgroundColor:design.fill,borderColor:accent,borderWidth:ratio,borderRadius:Math.max(design.radius,3)*ratio,gap:3*ratio,paddingHorizontal:4*ratio}]}>
   <PlaqueOrnament theme={theme} ratio={ratio}/>
-  <Text allowFontScaling={false} numberOfLines={1} style={{color:accent,fontSize:10*ratio,lineHeight:12*ratio,fontWeight:'800',includeFontPadding:false}}>CP</Text>
-  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.7} style={{color:design.ink,fontSize:12*ratio,lineHeight:14*ratio,fontWeight:'900',includeFontPadding:false,flexShrink:1,fontVariant:['tabular-nums']}}>{formatted}</Text>
+  <Text allowFontScaling={false} numberOfLines={1} style={{color:accent,fontSize:8.5*ratio,lineHeight:12*ratio,fontWeight:'800',letterSpacing:.6*ratio,includeFontPadding:false}}>CP</Text>
+  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.7} style={{color:design.ink,fontSize:11.5*ratio,lineHeight:14*ratio,fontWeight:'900',includeFontPadding:false,flexShrink:1,fontVariant:['tabular-nums']}}>{formatted}</Text>
   <PlaqueOrnament theme={theme} ratio={ratio} mirrored/>
  </View>;
 }

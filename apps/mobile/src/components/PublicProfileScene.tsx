@@ -123,21 +123,22 @@ export function PublicProfileScene({profile,height=205,reduceMotion=false,showGu
   {!review&&newLuxeBorder(renderBorderId)?<VerifiedCandidateBorderEffects id={renderBorderId} active={active} reduceMotion={reduceMotion}/>:null}
  </View>;
  const candidate=!review&&height>=205?candidateShowcase({...visualSelection,effect:profile.effectId},allowed):undefined;
+ const abyssalText=candidate?.id==='ascendant-abyssal-majesty';
  if(candidate)return <VerifiedCandidateShowcase collectionId={candidate.id} combatPower={candidate.id==='ascendant-abyssal-majesty'?undefined:profile.combatPower} fullSet={candidate.fullSet} alternatePetSource={pet} active={active} reduceMotion={reduceMotion} fallback={standard}
   portrait={<CharacterPortraitSelection classId={classId} body={profile.character.bodyPresentation} profileIconId={profile.character.profileIconId} compact style={{width:'100%',height:'100%'}}/>}
-  identity={<View style={s.draconicIdentity}>
-   <GuildTaggedPlayerName hideBadges accountId={profile.accountId} badges={profile.playerBadges} name={profile.character.name||profile.displayName} nameStyle={profile.nameStyle??undefined} reduceMotion={!active||reduceMotion} style={s.draconicName} badgeSize={11}/>
-   <UltraLuxeTitleText title={profile.title} verified={!!candidateTitle} color={candidateTitle?.accent??'#EDEBFF'} style={s.draconicTitle}/>
-   <Text numberOfLines={1} style={s.draconicMeta}>{profileT(language,'Lv. {level}',{level:profile.character.level})} · {className}</Text>{candidate.id==='ascendant-abyssal-majesty'&&profile.combatPower!==undefined?<Text numberOfLines={1} style={s.draconicMeta}>{profile.combatPower.toLocaleString()} CP</Text>:null}
+  identity={<View style={abyssalText?s.draconicIdentity:s.luxeIdentity}>
+   <GuildTaggedPlayerName hideBadges accountId={profile.accountId} badges={profile.playerBadges} name={profile.character.name||profile.displayName} nameStyle={profile.nameStyle??undefined} reduceMotion={!active||reduceMotion} style={abyssalText?s.draconicName:s.luxeName} badgeSize={11}/>
+   <UltraLuxeTitleText title={profile.title} verified={!!candidateTitle} color={candidateTitle?.accent??'#EDEBFF'} style={abyssalText?s.draconicTitle:s.luxeTitle}/>
+   <Text numberOfLines={1} style={abyssalText?s.draconicMeta:s.luxeMeta}>{profileT(language,'Lv. {level}',{level:profile.character.level})} · {className}</Text>{candidate.id==='ascendant-abyssal-majesty'&&profile.combatPower!==undefined?<Text numberOfLines={1} style={s.draconicMeta}>{profile.combatPower.toLocaleString()} CP</Text>:null}
   </View>} badges={<PlayerBadgeShowcase identity={profile.playerBadges} includeNameBadges size={12} variant="bare"/>} guild={showGuild&&guild?<ProfileGuildAffiliation guild={guild} showcase/>:undefined}/>;
  const celestial=!review&&height>=205&&ultraLuxeSceneEffectCompatible(profile.effectId,'premium:celestial-sovereign:celestial-alignment')&&visualSelection.background===CELESTIAL_IDS.background&&visualSelection.border===CELESTIAL_IDS.border?celestialAssets:undefined;
  if(!review&&draconic&&ultraLuxeSceneEffectCompatible(profile.effectId,'premium:draconic-dominion:awakening-of-the-dragon')&&visualSelection.background===DRACONIC_IDS.background&&visualSelection.border===DRACONIC_IDS.border&&height>=205){
  return <DraconicDominionPreview combatPower={profile.combatPower} fullSet={ultraLuxeVisualTier({...DRACONIC_IDS,title:'ascendant-draconic-title'},visualSelection)==='ascendant'} assets={draconic.scene} alternatePetSource={pet} petAccessibilityLabel={profileT(language,'Pet preview')} active={active} reduceMotion={reduceMotion} fallback={standard}
   portrait={<CharacterPortraitSelection classId={classId} body={profile.character.bodyPresentation} profileIconId={profile.character.profileIconId} compact style={{width:'100%',height:'100%'}}/>}
-  identity={<View style={s.draconicIdentity}>
-   <GuildTaggedPlayerName hideBadges accountId={profile.accountId} badges={profile.playerBadges} name={profile.character.name||profile.displayName} nameStyle={profile.nameStyle??undefined} reduceMotion={!active||reduceMotion} style={s.draconicName} badgeSize={11}/>
-   <UltraLuxeTitleText title={profile.title} verified={!!verifiedTitleId} color={verifiedUltraLuxeTitleColor(profile.title,profile.ultraLuxeTitleId,true)??'#ffb76b'} style={s.draconicTitle}/>
-   <Text numberOfLines={1} style={s.draconicMeta}>{profileT(language,'Lv. {level}',{level:profile.character.level})} · {className}</Text>
+  identity={<View style={s.luxeIdentity}>
+   <GuildTaggedPlayerName hideBadges accountId={profile.accountId} badges={profile.playerBadges} name={profile.character.name||profile.displayName} nameStyle={profile.nameStyle??undefined} reduceMotion={!active||reduceMotion} style={s.luxeName} badgeSize={11}/>
+   <UltraLuxeTitleText title={profile.title} verified={!!verifiedTitleId} color={verifiedUltraLuxeTitleColor(profile.title,profile.ultraLuxeTitleId,true)??'#ffb76b'} style={s.luxeTitle}/>
+   <Text numberOfLines={1} style={s.luxeMeta}>{profileT(language,'Lv. {level}',{level:profile.character.level})} · {className}</Text>
   </View>}
   badges={<PlayerBadgeShowcase identity={profile.playerBadges} includeNameBadges size={12} variant="bare"/>}
   guild={showGuild&&guild?<ProfileGuildAffiliation guild={guild} showcase/>:undefined}/>;
@@ -155,6 +156,11 @@ export function PublicProfileScene({profile,height=205,reduceMotion=false,showGu
 }
 function makeStyles(C:ThemeColors){return StyleSheet.create({
  ...profileShowcaseStyles(C),
+ // Shared Luxe nameplate text. Three lines total 35dp, inside the 40-unit identity slot at every supported width.
+ luxeIdentity:{flex:1,minWidth:0,overflow:'hidden',justifyContent:'center'},
+ luxeName:{fontSize:14.5,lineHeight:17,includeFontPadding:false,color:'#fff6ea',fontWeight:'800',flexShrink:1,minWidth:0},
+ luxeTitle:{fontSize:11,lineHeight:13,includeFontPadding:false,fontWeight:'600'},
+ luxeMeta:{fontSize:9.5,lineHeight:11.5,includeFontPadding:false,color:'rgba(255,244,236,.8)',flexShrink:1,minWidth:0},
  draconicIdentity:{flex:1,minWidth:0,overflow:'hidden'},
  draconicName:{fontSize:11,lineHeight:12,includeFontPadding:false,color:'#fff0d6',fontWeight:'800',flexShrink:1,minWidth:0},
  draconicTitle:{fontSize:9,lineHeight:10,includeFontPadding:false,color:'#ffb76b'},

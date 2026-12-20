@@ -1,13 +1,13 @@
 import {constantProfileChannel,doubleProfileKeyframeSprites} from '../../core/profile-effect-density';
-import {LuxeCombatPower} from './LuxeCombatPower';
-import {UltraLuxeIdentityMotionProvider} from './UltraLuxeIdentityMotion';
-import {LUXE_CENTERED_IDENTITY} from '../../core/luxe-showcase-identity-layout';
+import {LuxeBackdrop,LuxeIdentityCard,LuxeShowcasePet,LUXE_CARD_THEMES} from './LuxeIdentityCard';
+import {LuxeShowcaseAccents} from './LuxeShowcaseAccents';
+import {luxeShowcaseCard,luxeShowcasePetBox,luxeShowcaseSide} from '../../core/luxe-showcase-identity-layout';
 import {useCosmeticMotionPolicy,useLoopProgress} from '../anim/motion';
 import {LuxeSignatureLighting} from './LuxeSignatureLighting';
 import {nextPremiumStandardBorderTracks} from '../../core/next-premium-standard-border';
 import {memo,useMemo,useState,type ReactNode} from 'react';
 import {Animated,Image,StyleSheet,View,type ImageSourcePropType} from 'react-native';
-import {NEXT_PREMIUM_SETS,NEXT_PREMIUM_STAGE,nextPremiumBoxes,nextPremiumStageSupported,type NextPremiumSet} from '../../core/next-premium-set-review';
+import {NEXT_PREMIUM_SETS,NEXT_PREMIUM_STAGE,nextPremiumStageSupported,type NextPremiumSet} from '../../core/next-premium-set-review';
 import {ORNAMENT_PHASE,sakuraV2OrnamentTracks,stormforgedV2OrnamentTracks} from '../../core/next-premium-motion-review';
 import {NEXT_ENVIRONMENT_PHASE,nextPremiumEnvironmentTracks} from '../../core/next-premium-environment-review';
 import {getNextPremiumReviewFrame} from '../../theme/next-premium-frame-review-assets';
@@ -55,38 +55,23 @@ const FxLayer=memo(function FxLayer({set,art,clock,ratio,fullSet,environment}:{s
 const Stage=memo(function Stage({set,props,background,border,art}:{set:NextPremiumSet;props:Props;background:ImageSourcePropType;border:ImageSourcePropType;art:Art}){
  const {width,clock,running,alternatePetArt,badgeId,fullSet,identity,combatPower,portrait,badges,guild}=props;
  const ratio=width/NEXT_PREMIUM_STAGE.width,height=NEXT_PREMIUM_STAGE.height*ratio;
- const b=nextPremiumBoxes(set);
- const identityBox=alternatePetArt?b.identity:LUXE_CENTERED_IDENTITY.plate;
- const guildBox=alternatePetArt?b.guild:LUXE_CENTERED_IDENTITY.guild;
- const box=(v:{x:number;y:number;w:number;h:number})=>({position:'absolute' as const,left:v.x*ratio,top:v.y*ratio,width:v.w*ratio,height:v.h*ratio});
+ const theme=set.motion==='petal-waltz'?'sakura':'stormforged';
+ // With an ordinary pet the card takes the artwork's quiet side; without one it is centered.
+ const side=luxeShowcaseSide(set.petSide,!!alternatePetArt),card=luxeShowcaseCard(side),pet=alternatePetArt&&side!=='center'?luxeShowcasePetBox(side):undefined;
  const synchronized=fullSet;
- const palette=set.motion==='petal-waltz'?{plate:'#261625',outline:'#b26a94',portrait:'#f5a6c8',guild:'#362033'}:{plate:'#101e30',outline:'#47779e',portrait:'#63cfff',guild:'#182a40'};
- const plateStyle={backgroundColor:palette.plate,borderColor:palette.outline,borderWidth:1,borderRadius:6};
- const centered=!alternatePetArt;
  return <View style={[s.stage,{width,height}]}>
-  <Image accessible={false} source={background} resizeMode="stretch" fadeDuration={0} style={s.cover}/>
-  {running&&<LuxeSignatureLighting clock={clock} ratio={ratio} theme={set.motion==='petal-waltz'?'sakura':'stormforged'} primary={art.glow} secondary={set.motion==='petal-waltz'?art.haze:art.particle}/>}
+  <LuxeBackdrop source={background} clock={clock} running={running} resizeMode="stretch"/>
+  {running&&<LuxeSignatureLighting clock={clock} ratio={ratio} theme={theme} primary={art.glow} secondary={set.motion==='petal-waltz'?art.haze:art.particle}/>}
   {running&&<FxLayer set={set} art={art} clock={clock} ratio={ratio} fullSet={synchronized} environment/>}
-  {alternatePetArt&&<Image accessible={false} source={alternatePetArt} resizeMode="contain" fadeDuration={0} style={box(b.alternatePet)}/>}
-  <LuxeCombatPower value={combatPower} ratio={ratio} theme={set.motion==='petal-waltz'?'sakura':'stormforged'}/>
-  <UltraLuxeIdentityMotionProvider clock={clock} fullSet={fullSet} active={running}>
-   {centered?<>
-    <View pointerEvents="none" style={[box(LUXE_CENTERED_IDENTITY.plate),plateStyle]}/>
-    {portrait!=null&&<View style={[box(LUXE_CENTERED_IDENTITY.portrait),s.portrait,{borderColor:palette.portrait,backgroundColor:palette.plate}]}>{portrait}</View>}
-    <View style={[box(LUXE_CENTERED_IDENTITY.identity),s.protectedIdentity]}>{identity}</View>
-    <View style={[box(LUXE_CENTERED_IDENTITY.badges),s.badges]}>
-     {badges??(badgeId===set.badge?<Image accessible accessibilityLabel={set.badgeName} source={art.badge} resizeMode="contain" fadeDuration={0} style={{width:18*ratio,height:18*ratio}}/>:null)}
-    </View>
-   </>:<View style={[box(identityBox),s.identity,plateStyle]}>
-    {portrait!=null&&<View style={[s.portrait,{width:40*ratio,height:40*ratio,borderColor:palette.portrait,backgroundColor:palette.plate,flexShrink:0}]}>{portrait}</View>}
-    <View style={s.identityContent}>{identity}{badges!=null&&<View style={s.badges}>{badges}</View>}</View>
-    {badges==null&&badgeId===set.badge&&<Image accessible accessibilityLabel={set.badgeName} source={art.badge} resizeMode="contain" fadeDuration={0} style={{width:18*ratio,height:18*ratio}}/>}
-   </View>}
-  </UltraLuxeIdentityMotionProvider>
-  {guild!=null&&<View style={[box(guildBox),s.guild,{backgroundColor:palette.guild,borderColor:palette.outline,borderWidth:1}]}>{guild}</View>}
+  {running&&<LuxeShowcaseAccents clock={clock} ratio={ratio} theme={theme} layer="scene" plate={card.plate} pet={pet} glow={art.glow} particle={art.particle} radius={LUXE_CARD_THEMES[theme].radius}/>}
+  {alternatePetArt&&side!=='center'&&<LuxeShowcasePet source={alternatePetArt} ratio={ratio} cardSide={side} clock={clock} running={running}/>}
+  <LuxeIdentityCard theme={theme} ratio={ratio} side={side} clock={clock} running={running} fullSet={fullSet} glow={art.glow} particle={art.particle}
+   portrait={portrait} identity={identity} guild={guild} combatPower={combatPower}
+   badges={badges??(badgeId===set.badge?<Image accessible accessibilityLabel={set.badgeName} source={art.badge} resizeMode="contain" fadeDuration={0} style={{width:16*ratio,height:16*ratio}}/>:undefined)}/>
   <View pointerEvents="none" accessible={false} style={StyleSheet.absoluteFill}>
    <Image accessible={false} source={border} resizeMode="stretch" fadeDuration={0} style={s.cover}/>
    {running&&<FxLayer set={set} art={art} clock={clock} ratio={ratio} fullSet={synchronized} environment={false}/>}
+   {running&&<LuxeShowcaseAccents clock={clock} ratio={ratio} theme={theme} layer="frame" plate={card.plate} glow={art.glow} particle={art.particle} frame={border}/>}
   </View>
  </View>;
 });
@@ -123,10 +108,4 @@ const s=StyleSheet.create({
  stage:{position:'relative',overflow:'hidden'},
  cover:{position:'absolute',top:0,left:0,width:'100%',height:'100%'},
  fx:{position:'absolute',top:0,left:0},
- identity:{flexDirection:'row',alignItems:'center',paddingHorizontal:4,backgroundColor:'rgba(8,10,20,0.70)',borderRadius:5},
- portrait:{overflow:'hidden',borderWidth:1,borderRadius:5},
- protectedIdentity:{overflow:'hidden'},
- identityContent:{flex:1,minWidth:0,overflow:'hidden'},
- badges:{alignItems:'flex-start',justifyContent:'center',overflow:'hidden'},
- guild:{justifyContent:'center',paddingHorizontal:4,backgroundColor:'rgba(8,10,20,0.70)',borderRadius:4},
 });

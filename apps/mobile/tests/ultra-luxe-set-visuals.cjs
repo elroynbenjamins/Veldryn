@@ -15,7 +15,9 @@ const root=path.join(__dirname,'../src/components');
 const read=f=>fs.readFileSync(path.join(root,f),'utf8');
 assert(read('profile/UltraLuxeIdentityMotion.tsx').includes('if(!verified||!motion)'));
 assert(!read('PlayerBadges.tsx').includes('Animated.')&&read('PlayerBadges.tsx').includes('art(size)'));
-for(const name of ['CelestialSovereignPreview','DraconicDominionPreview','AbyssalMajestyPreview','ParadoxEternalPreview'])assert(read('profile/'+name+'.tsx').includes('<UltraLuxeIdentityMotionProvider'));
+for(const name of ['CelestialSovereignPreview','AbyssalMajestyPreview','LuxeIdentityCard'])assert(read('profile/'+name+'.tsx').includes('<UltraLuxeIdentityMotionProvider'));
+// The four retained sets share one identity card, which owns the provider.
+for(const name of ['DraconicDominionPreview','ParadoxEternalPreview','NextPremiumShowcaseReview'])assert(read('profile/'+name+'.tsx').includes('<LuxeIdentityCard theme='));
 for(const name of ['PublicProfileScene','ProfileScenePreview']){const source=read(name+'.tsx');assert((source.match(/<UltraLuxeTitleText/g)||[]).length===3);assert(source.includes('verified={!!candidateTitle}')&&source.includes('candidateShowcase('));}
 console.log('Full-set visual tier, mixed pieces and verified identity gating passed.');
 
@@ -71,7 +73,8 @@ const customize=fs.readFileSync(path.join(root,'../screens/ProfileCustomizeScree
 assert(customize.includes('collapsed={collapsed} active={!previewOpen}'));
 for(const name of ['CelestialSovereignPreview','DraconicDominionPreview']){
  const source=read('profile/'+name+'.tsx');
- for(const asset of ['background','border'])assert(source.includes('source={assets.'+asset+'} fadeDuration={0}'));
+ // The retained Draconic stage breathes its painting; the historical Celestial stage keeps a plain image.
+ assert(source.includes(name==='DraconicDominionPreview'?'<LuxeBackdrop source={assets.background} clock={clock} running={running}/>':'source={assets.background} fadeDuration={0}'));assert(source.includes('source={assets.border} fadeDuration={0}'));
 }
 assert(!read('profile/CelestialSovereignPreview.tsx').includes('const matchingLift='));
 console.log('Dedicated wardrobe stage, mixed effects, lifecycle and texture stability passed.');
@@ -100,21 +103,39 @@ assert(b.guild.y>=b.plate.y+b.plate.h);
 assert.equal(luxeIdentityBoxes(b,true),b);
 for(const name of ['PublicProfileScene','ProfileScenePreview'])assert(read(name+'.tsx').includes('<DraconicDominionPreview'));
 assert(read('profile/VerifiedCandidateShowcase.tsx').includes('<ParadoxEternalPreview {...props}'));
-assert(read('profile/NextPremiumShowcaseReview.tsx').includes('LUXE_CENTERED_IDENTITY.plate'));
+for(const name of ['DraconicDominionPreview','ParadoxEternalPreview','NextPremiumShowcaseReview'])assert(read('profile/'+name+'.tsx').includes('luxeShowcaseCard(side)'),'one shared card geometry: '+name);
 console.log('PASS: shared pet-free identity layout and production preview wiring');
 
 const premiumShowcase=read('profile/NextPremiumShowcaseReview.tsx'),verifiedShowcase=read('profile/VerifiedCandidateShowcase.tsx');
-for(const slot of ['portrait','identity','badges','guild'])assert(premiumShowcase.includes('LUXE_CENTERED_IDENTITY.'+slot),'Sakura/Stormforged share protected '+slot);
-assert(premiumShowcase.includes('<UltraLuxeIdentityMotionProvider clock={clock} fullSet={fullSet} active={running}>'));
+const identityCard=read('profile/LuxeIdentityCard.tsx');
+for(const slot of ['plate','power','portrait','identity','rule','badges','guild'])assert(identityCard.includes('b.'+slot),'shared card draws protected '+slot);
+assert(identityCard.includes('<UltraLuxeIdentityMotionProvider clock={clock} fullSet={fullSet} active={running}>'));
+assert(premiumShowcase.includes('<LuxeIdentityCard theme={theme}'));
 assert(!verifiedShowcase.includes('badgeId={fullSet?set.badge:undefined}'),'never infer a worn badge from matching appearance');
-for(const width of [320,340,390,480]){
- const k=width/340;
- for(const slot of [b.plate,b.portrait,b.identity,b.badges,b.guild]){
-  assert(slot.x*k>=28*k&&((slot.x+slot.w)*k)<=width-28*k);
-  assert(slot.y*k>=34*k&&((slot.y+slot.h)*k)<=171*k);
+// Every card position keeps the whole identity group inside the frame aperture, with the
+// text, rule and badge shelf stacked without overlap and the pet clear of the card.
+const {luxeShowcaseCard,luxeShowcasePetBox,luxeShowcaseSide}=layoutMod.exports;
+for(const side of ['left','right','center']){
+ const c=luxeShowcaseCard(side);
+ for(const width of [320,340,390,480]){
+  const k=width/340;
+  for(const slot of [c.plate,c.power,c.portrait,c.identity,c.rule,c.badges,c.guild]){
+   assert(slot.x*k>=28*k&&((slot.x+slot.w)*k)<=width-28*k);
+   assert(slot.y*k>=34*k&&((slot.y+slot.h)*k)<=171*k);
+  }
  }
- assert((b.identity.y+b.identity.h)*k<=b.badges.y*k);
+ for(const slot of [c.portrait,c.identity,c.rule,c.badges])assert(slot.x>=c.plate.x&&slot.x+slot.w<=c.plate.x+c.plate.w&&slot.y>=c.plate.y&&slot.y+slot.h<=c.plate.y+c.plate.h);
+ assert(c.portrait.x+c.portrait.w<c.identity.x&&c.identity.y+c.identity.h<=c.rule.y&&c.rule.y+c.rule.h<=c.badges.y);
+ assert.equal(c.power.x+c.power.w/2,c.plate.x+c.plate.w/2,'power crest is centered on its plate');
+ assert.equal(c.guild.x+c.guild.w/2,c.plate.x+c.plate.w/2,'guild tab is centered on its plate');
+ assert(c.power.y<c.plate.y&&c.power.y+c.power.h<=c.identity.y&&c.guild.y>=c.plate.y+c.plate.h);
+ if(side!=='center'){const p=luxeShowcasePetBox(side);assert(side==='left'?p.x>=c.plate.x+c.plate.w:p.x+p.w<=c.plate.x,'pet never stands under the card');assert(p.x>=28&&p.x+p.w<=312&&p.y>=34&&p.y+p.h<=171);}
 }
+// The showcase presents the profile alone: with the pet switched off every stage uses the large centered card.
+const showsPet=layoutMod.exports.LUXE_SHOWCASE_SHOWS_PET;assert.equal(showsPet,false);
+assert.equal(luxeShowcaseSide('left',true),showsPet?'right':'center');assert.equal(luxeShowcaseSide('right',true),showsPet?'left':'center');assert.equal(luxeShowcaseSide('left',false),'center');
+{const big=luxeShowcaseCard('center'),small=luxeShowcaseCard('left');assert(big.plate.w>small.plate.w&&big.plate.h>small.plate.h&&big.portrait.w>=64,'the centered card is the large profile');}
+assert.deepEqual(b,luxeShowcaseCard('center'));
 console.log('PASS: shared protected identity slots, static reduced-motion path and no synthetic matching badge');
 
 
@@ -156,8 +177,9 @@ console.log('PASS: all four retained Luxe collections have 32 dedicated, bundled
 
 const cpBox=layoutMod.exports.LUXE_COMBAT_POWER_BOX;
 assert(cpBox.x>=40&&cpBox.x+cpBox.w<=300);
-assert(cpBox.y>=51&&cpBox.y+cpBox.h<=b.plate.y);
-for(const name of ['DraconicDominionPreview','ParadoxEternalPreview','NextPremiumShowcaseReview'])assert(read('profile/'+name+'.tsx').includes('<LuxeCombatPower value={combatPower}'));
+assert(cpBox.y>=51&&cpBox.y<b.plate.y&&cpBox.y+cpBox.h<=b.identity.y,'crest clears every frame crest and never reaches the name');
+assert(identityCard.includes('<LuxeCombatPower value={combatPower}')&&identityCard.includes('box={b.power}'));
+for(const name of ['DraconicDominionPreview','ParadoxEternalPreview','NextPremiumShowcaseReview'])assert(read('profile/'+name+'.tsx').includes('combatPower={combatPower}'));
 for(const name of ['PublicProfileScene','ProfileScenePreview'])assert(read(name+'.tsx').includes(' combatPower={'));
 assert(read('profile/VerifiedCandidateShowcase.tsx').includes('combatPower={combatPower}'));
 console.log('PASS: all retained Luxe paths use a separate protected CP plaque');
@@ -181,7 +203,7 @@ for(const [theme,ornament] of [['draconic','ember'],['paradox','rift'],['sakura'
 }
 assert(read('profile/DraconicDominionPreview.tsx').includes('theme="draconic"'));
 assert(read('profile/ParadoxEternalPreview.tsx').includes('theme="paradox"'));
-assert(read('profile/NextPremiumShowcaseReview.tsx').includes("theme={set.motion==='petal-waltz'?'sakura':'stormforged'}"));
+assert(read('profile/NextPremiumShowcaseReview.tsx').includes("const theme=set.motion==='petal-waltz'?'sakura':'stormforged';"));
 assert(2*9+3*3+2*4+2+20<cpBox.w-70,'ornaments leave at least 70 units for the rating');
 assert(12+2<cpBox.h,'ornament stays inside vertical aperture');
 assert(!plaque.includes('Animated.')&&!plaque.includes('setInterval('));

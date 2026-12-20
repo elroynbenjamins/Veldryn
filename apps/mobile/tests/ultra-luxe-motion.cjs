@@ -32,7 +32,7 @@ for(const name of ['CelestialSovereignPreview','DraconicDominionPreview']){
  assert(s.includes('duration:ULTRA_LUXE_CYCLE_MS')&&s.includes(name==='DraconicDominionPreview'?'useNativeDriver:LOOP_NATIVE_DRIVER':'useNativeDriver:true'));
  assert(s.includes('loop.stop()')&&s.includes('useCosmeticMotionPolicy(')&&!s.includes('AppState.addEventListener')&&!s.includes('AccessibilityInfo.addEventListener'));
  assert(s.includes('<UltraLuxeEnvironment')&&s.includes('<UltraLuxeRail'));
- assert(s.includes('<Image source={alternatePetSource}'));
+ assert(s.includes(name==='DraconicDominionPreview'?'<LuxeShowcasePet source={alternatePetSource}':'<Image source={alternatePetSource}'),'ordinary pet stays a plain image with no reaction sprite');
  assert(!s.includes('UltraLuxePetReaction')&&!s.includes('UltraLuxePetPoseSprite'));
 }
 console.log('Ultra Luxe shared timing, closed paths, native-driver and pet-independent layer contracts passed.');
@@ -41,8 +41,10 @@ for(const name of ['CelestialSovereignPreview','DraconicDominionPreview']){
  const s=read('components/profile/'+name+'.tsx');
  for(const layer of ['UltraLuxeEnvironment','UltraLuxeRail'])assert(s.includes('{running?<'+layer),'inactive scene must not mount '+layer);
  assert(s.includes('{running&&fullSet?<UltraLuxeAscendantFlourish'));
- assert(s.includes('fullSet={fullSet} active={running}'));
+ // Draconic delegates its identity group to the shared card, which owns the motion provider.
+ assert(name==='DraconicDominionPreview'?s.includes('<LuxeIdentityCard theme="draconic"')&&s.includes('running={running} fullSet={fullSet}'):s.includes('fullSet={fullSet} active={running}'));
 }
+assert(read('components/profile/LuxeIdentityCard.tsx').includes('<UltraLuxeIdentityMotionProvider clock={clock} fullSet={fullSet} active={running}>'));
 assert(read('components/profile/UltraLuxeIdentityMotion.tsx').includes('active?{clock,fullSet}:null'));
 console.log('Inactive and reduced-motion layers remain static; verified identity motion is disabled.');
 

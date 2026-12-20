@@ -50,7 +50,7 @@ globalThis.fetch=async(url,init={})=>{
  if(!body.request)return respond({ok:true,view:structuredClone(view)});
  if(receipts.has(body.requestId))return respond(receipts.get(body.requestId));
  const req=body.request;
- if(req.expectedRevision!==view.revision||req.action==='activate')return respond({ok:false},409);
+ if(req.expectedRevision!==view.revision)return respond({ok:false},409);
  mutations.push(req.action);
  const slot=view.slots[0];
  switch(req.action){
@@ -58,6 +58,7 @@ globalThis.fetch=async(url,init={})=>{
   case 'tree_route':assert.deepEqual(req.nodeIds,['node-0']);slot.tree.nodes[0].allocated=true;slot.tree.pointsAvailable=0;break;
   case 'tree':assert.deepEqual(req.operation,{kind:'refund',nodeId:'node-0'});slot.tree.nodes[0].allocated=false;slot.tree.pointsAvailable=1;break;
   case 'skills':slot.skills=structuredClone(req.selected);break;
+  case 'activate':view.activeSlot=req.slot;break;
   default:throw Error('Unexpected mutation');
  }
  view.revision++;
@@ -73,8 +74,8 @@ process.on('exit',()=>writeFileSync(process.env.MOCK_AUDIT,JSON.stringify({reque
  };
  let x=run('READ_ONLY');assert.equal(x.result.status,0,x.result.stderr);assert.deepEqual(x.audit.mutations,[]);assert.equal(x.audit.receiptCount,0);assert.match(x.result.stdout,/no choice mutations requested/);
  x=run('I_UNDERSTAND_PRODUCTION_QA_CHOICE_WRITES');assert.equal(x.result.status,0,x.result.stderr);
- assert.deepEqual(x.audit.mutations,['create','tree_route','tree','skills','skills']);
- assert.equal(x.audit.receiptCount,5);assert.equal(x.audit.view.revision,5);
+ assert.deepEqual(x.audit.mutations,['create','tree_route','activate','tree','skills','skills']);
+ assert.equal(x.audit.receiptCount,6);assert.equal(x.audit.view.revision,6);
  assert.equal(x.audit.view.slots[0].tree.pointsAvailable,1);
  assert.ok(x.audit.view.slots[0].tree.nodes.every(n=>!n.allocated));
  assert.deepEqual(x.audit.view.slots[0].skills,x.audit.initialSkills);

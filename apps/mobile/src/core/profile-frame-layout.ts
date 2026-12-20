@@ -152,7 +152,7 @@ const standardWholeFrameIds=new Set([
 ]);
 export function isStandardWholeFrame(borderId?:string|null){return !!borderId&&standardWholeFrameIds.has(borderId);}
 /** Source bands: corner, plain rail, centre ornament, plain rail, corner. */
-const STANDARD_FRAME_BANDS=[0,.22,.44,.56,.78,1] as const;
+const STANDARD_FRAME_BANDS=[0,.2,.4,.6,.8,1] as const;
 export type ProfileFramePiece={key:string;x:number;y:number;width:number;height:number;imageWidth:number;imageHeight:number;imageLeft:number;imageTop:number};
 export function profileStandardFramePieces(width:number,height:number,sourceAspect=16/9,borderId?:string|null):ProfileFramePiece[]|null{
  if(!isStandardWholeFrame(borderId)||!Number.isFinite(width)||!Number.isFinite(height)||!Number.isFinite(sourceAspect)||width<=0||height<160||sourceAspect<=0)return null;

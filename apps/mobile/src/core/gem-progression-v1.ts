@@ -1,3 +1,4 @@
+import {accountEnchantingProgress,creditAccountEnchantingXp,enchantingLevel as accountEnchantingLevel} from './account-enchanting-progress';
 import {GEM_TRANSITION_ENABLED_V2,type GemMergeOutputVersion} from '../content/gem-transition-v2';
 import {skillAffinityModifiers} from './class-skill-affinities';
 import {itemDef} from '../content/items';
@@ -76,7 +77,7 @@ export function gemUnsocketCostV1(itemId:string,enchantingLevel=1){
  const dust=threshold.dustMode==='free'?0:threshold.dustMode==='half'?Math.ceil(base.dust/2):threshold.dustMode==='minus_one'?Math.max(0,base.dust-1):base.dust;
  return {gold:Math.floor(base.gold*threshold.goldMultiplier),dust};
 }
-export function gemUnsocketCostForStateV1(state:GameState,itemId:string){return gemUnsocketCostV1(itemId,state.skills.find(row=>row.skillId==='enchanting')?.level??1);}
+export function gemUnsocketCostForStateV1(state:GameState,itemId:string){return gemUnsocketCostV1(itemId,accountEnchantingLevel(state));}
 
 function consumeStackV1(stacks:readonly ItemStack[],itemId:string,amount:number){let left=amount;const next=stacks.map(row=>{if(row.itemId!==itemId||left<=0)return row;const used=Math.min(left,row.quantity);left-=used;return {...row,quantity:row.quantity-used};}).filter(row=>row.quantity>0);return {stacks:next,used:amount-left};}
 function addStackV1(stacks:readonly ItemStack[],capacity:number,itemId:string,quantityToAdd:number){if(quantityToAdd<=0)return [...stacks];const existing=stacks.find(row=>row.itemId===itemId);if(existing)return stacks.map(row=>row.itemId===itemId?{...row,quantity:row.quantity+quantityToAdd}:row);if(stacks.length>=capacity)throw new Error('Inventory and Bank are full');return [...stacks,{itemId,quantity:quantityToAdd}];}
@@ -225,7 +226,7 @@ export function gemRefineRecipeV1(recipeId:string):GemRefineRecipeV1|undefined{
    output:{itemId:mobileGemItemIdV1(parsed.familyId,parsed.grade),quantity:1},gold:cost.gold,seconds:cost.seconds};
 }
 export function availableGemRefinementsV1(state:GameState){
- const skill=state.skills.find(row=>row.skillId==='enchanting')?.level??1;
+ const skill=accountEnchantingLevel(state);
  return forgeGemFamilies.flatMap(family=>([1,2,3,4,5] as MobileGemGradeV1[]).map(grade=>{
   const recipe=gemRefineRecipeV1(gemRefineRecipeIdV1(family.familyId,grade))!,raw=combinedGemQuantityV1(state,mobileRawGemItemIdV1(family.familyId,grade));
   const inputReady=recipe.inputs.every(input=>combinedGemQuantityV1(state,input.itemId)>=input.quantity),goldReady=(state.character?.gold??0)>=recipe.gold,skillReady=skill>=recipe.level;
@@ -235,7 +236,7 @@ export function availableGemRefinementsV1(state:GameState){
 
 
 export function gemResearchStatusV1(state:GameState,familyId:string){
- const family=gemProgressionFamily(familyId),level=state.skills.find(row=>row.skillId==='enchanting')?.level??1,unlocked=isGemFamilyRecipeUnlockedV1(state,familyId);
+ const family=gemProgressionFamily(familyId),level=accountEnchantingLevel(state),unlocked=isGemFamilyRecipeUnlockedV1(state,familyId);
  const raw=family?([1,2,3,4,5] as MobileGemGradeV1[]).map(grade=>({grade,quantity:combinedGemQuantityV1(state,mobileRawGemItemIdV1(familyId,grade))})).filter(row=>row.quantity>0):[];
  const dust=combinedGemQuantityV1(state,'GEM_DUST'),gold=state.character?.gold??0;
  const valid=family?.kind==='effect',ready=Boolean(valid&&!unlocked&&raw.length&&level>=GEM_RESEARCH_V1.level&&dust>=GEM_RESEARCH_V1.dust&&gold>=GEM_RESEARCH_V1.gold);
@@ -250,10 +251,13 @@ export function researchEffectGemV1(state:GameState,familyId:string){
  const chosen=[...status.raw].sort((a,b)=>a.grade-b.grade)[0],rawId=mobileRawGemItemIdV1(familyId,chosen.grade);
  const afterRaw=consumeGemFromStorage(state,rawId,1);
  const dustInv=consumeStackV1(afterRaw.inventory.stacks,'GEM_DUST',GEM_RESEARCH_V1.dust),dustBank=consumeStackV1(afterRaw.bank.stacks,'GEM_DUST',GEM_RESEARCH_V1.dust-dustInv.used);
- const currentXp=state.skills.find(row=>row.skillId==='enchanting')?.xp??0,nextXp=Math.min(totalXpAtLevel(100),currentXp+gemResearchXpV1(state));
+ // Shared Enchanting ledger is the authority once migrated; legacy rows stay frozen.
+ const shared=accountEnchantingProgress(state);
+ const currentXp=shared?shared.xp:state.skills.find(row=>row.skillId==='enchanting')?.xp??0,nextXp=Math.min(totalXpAtLevel(100),currentXp+gemResearchXpV1(state));
  return {...afterRaw,character:{...afterRaw.character!,gold:afterRaw.character!.gold-GEM_RESEARCH_V1.gold},inventory:{...afterRaw.inventory,stacks:dustInv.stacks},bank:{...afterRaw.bank,stacks:dustBank.stacks},
-   skills:state.skills.map(row=>row.skillId==='enchanting'?{...row,xp:nextXp,level:levelFromXp(nextXp)}:row),
-   account:{...afterRaw.account,unlockedKnowledgeIds:[...new Set([...(state.account.unlockedKnowledgeIds??[]),gemFamilyRecipeIdV1(familyId)])]}} as GameState;
+   skills:shared?state.skills:state.skills.map(row=>row.skillId==='enchanting'?{...row,xp:nextXp,level:levelFromXp(nextXp)}:row),
+   account:{...afterRaw.account,unlockedKnowledgeIds:[...new Set([...(state.account.unlockedKnowledgeIds??[]),gemFamilyRecipeIdV1(familyId)])],
+    ...(shared?{enchantingProgress:creditAccountEnchantingXp(shared,nextXp-currentXp,totalXpAtLevel(100)).progress}:{})}} as GameState;
 }
 
 export function gemCombineRecipeIdV1(familyId:string,fromGrade:1|2|3|4){return 'gem_combine:'+familyId+':g'+fromGrade;}
@@ -277,7 +281,7 @@ export function availableGemCombinesV1(state:GameState,outputVersion:GemMergeOut
  return forgeGemFamilies.flatMap(family=>([1,2,3,4] as const).map(fromGrade=>{
   const recipe=gemCombineRecipeV1(gemCombineRecipeIdV1(family.familyId,fromGrade),outputVersion)!;
   const inputReady=recipe.inputs.every(input=>combinedGemQuantityV1(state,input.itemId)>=input.quantity);
-  const goldReady=(state.character?.gold??0)>=recipe.gold,recipeReady=isGemFamilyRecipeUnlockedV1(state,recipe.familyId),skillLevel=state.skills.find(row=>row.skillId==='enchanting')?.level??1,skillReady=skillLevel>=recipe.level;
+  const goldReady=(state.character?.gold??0)>=recipe.gold,recipeReady=isGemFamilyRecipeUnlockedV1(state,recipe.familyId),skillLevel=accountEnchantingLevel(state),skillReady=skillLevel>=recipe.level;
   return {recipe,inputReady,goldReady,recipeReady,skillReady,ready:inputReady&&goldReady&&recipeReady&&skillReady};
  })).filter(row=>combinedGemQuantityV1(state,mobileGemItemIdV1(row.recipe.familyId,row.recipe.fromGrade))>0||row.ready);
 }

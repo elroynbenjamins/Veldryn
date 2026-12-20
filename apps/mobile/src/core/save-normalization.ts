@@ -2,6 +2,7 @@ import {normalizeNativeSoloSupportCheckpointV2} from './native-solo-support-v2';
 import {normalizeNativeSustenanceCheckpointV2} from './native-solo-sustenance-v2';
 import {normalizeNativeSoloDefenseCheckpointV2} from './native-solo-defense-v2';
 import {normalizeAccountExplorationProgress,normalizeExplorationGatheringLevel,gatheringActivityKind} from './account-exploration-progress';
+import {normalizeAccountEnchantingProgress,normalizeEnchantingJobLevel} from './account-enchanting-progress';
 import {normalizeSkillAffinitySnapshot} from './class-skill-affinities';
 import {migrateAccountEventCandies} from './live-events';
 import {FROSTFALL_CHRISTMAS_CANDY_MAX_SECONDS,frostfallChristmasTimer} from '../content/frostfall-christmas-sale';
@@ -323,6 +324,11 @@ export function normalizeSave(input:any):GameState{
   normalized.account.guideState=normalizeOnboardingGuideState(input.account?.guideState);
   normalized.account.seasonalContractProgress=normalizeSeasonalProgress(input.account?.seasonalContractProgress);
   const explorationProgress=normalizeAccountExplorationProgress(input.account?.explorationProgress);
+  const enchantingProgress=normalizeAccountEnchantingProgress(input.account?.enchantingProgress);
+  if(enchantingProgress&&input.account?.longTermAccountScopeId===enchantingProgress.accountId){
+   normalized.account.enchantingProgress=enchantingProgress;
+   normalized.account.longTermAccountScopeId=enchantingProgress.accountId;
+  }
   if(explorationProgress&&input.account?.longTermAccountScopeId===explorationProgress.accountId){
    normalized.account.explorationProgress=explorationProgress;
    normalized.account.longTermAccountScopeId=explorationProgress.accountId;

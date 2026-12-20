@@ -1,4 +1,5 @@
 import {accountExplorationProgress} from './account-exploration-progress';
+import {accountEnchantingProgress} from './account-enchanting-progress';
 import type {GameState,CharacterState,SkillState} from './types';
 import {combinedClassCombatSkillProgress} from './class-skills';
 import {CLASSES} from '../content/classes';
@@ -29,12 +30,14 @@ export function characterSkillTotal(skills:SkillState[],character?:CharacterStat
 export function accountSkillLevel(state:GameState){
  if(!state.character)return 0;
  const exploration=accountExplorationProgress(state);
+ const enchanting=accountEnchantingProgress(state);
  const faith=state.account.faithProgress;
  const sharedFaith=faith?.version===1&&Number.isSafeInteger(faith.earnedXp)&&faith.earnedXp>=0?faith:undefined;
- const personal=(skills:SkillState[],character:CharacterState)=>characterSkillTotal(skills.filter(s=>!(exploration&&s.skillId==='exploration')&&!(sharedFaith&&s.skillId==='faith')),character);
+ const personal=(skills:SkillState[],character:CharacterState)=>characterSkillTotal(skills.filter(s=>!(exploration&&s.skillId==='exploration')&&!(enchanting&&s.skillId==='enchanting')&&!(sharedFaith&&s.skillId==='faith')),character);
  let total=personal(state.skills,state.character);
  for(const entry of state.otherCharacters??[])total+=personal(entry.skills,entry.character);
  if(exploration)total+=accountExplorationLevelFromXp(exploration.xp);
+ if(enchanting)total+=safeLevel({xp:enchanting.xp});
  if(sharedFaith)total+=safeLevel({xp:sharedFaith.earnedXp});
  return total;
 }

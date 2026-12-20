@@ -1,3 +1,4 @@
+import {enchantingLevel as accountEnchantingLevel} from '../core/account-enchanting-progress';
 import {useGameplayText} from '../i18n/gameplay';
 import {professionActionPace} from '../core/profession-action-pace';
 import {useMemo} from 'react';
@@ -21,7 +22,7 @@ export function EnchantingRefineryPanel({state,onCommand}:{state:GameState;onCom
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const rows=useMemo(()=>{try{return availableGemRefinementsV1(state).sort((a,b)=>b.recipe.grade-a.recipe.grade||a.recipe.name.localeCompare(b.recipe.name))}catch(error){console.warn('[EnchantingRefineryPanel] Refinement unavailable',error);return []}},[state]);
  const research=useMemo(()=>{try{return availableGemResearchV1(state)}catch(error){console.warn('[EnchantingRefineryPanel] Research unavailable',error);return []}},[state]);
- const level=state.skills.find(row=>row.skillId==='enchanting')?.level??1;
+ const level=accountEnchantingLevel(state);
  return <Panel>
   <View style={s.head}><View style={s.flex}><Text style={s.eyebrow}>{gt("ENCHANTING · GEM REFINERY")}</Text><Text style={s.title}>{gt("Refine unrefined gems")}</Text><Text style={s.copy}>{gt("Gem drops preserve their family and grade, but cannot be socketed until refined. Refinement uses Enchanting, Gold and regional reagents.")}</Text></View><Text style={s.level}>Lv {level}</Text><SectionGuide scope={state.character?.id??''} area="gems" section="refinery" placement="header" guide={{title:'Gems & Gear Upgrades',body:'Refine unrefined gems before socketing. Review the matching socket and roll range before installing a gem.',detail:'Gem merging can fail. Review the displayed odds, reserved materials and Gold before starting; claim the finished job to resolve it.'}} context={upgradeGuideText(language,'Enchanting Lv. {level} · {ready} refinement recipes ready',{level,ready:rows.filter(row=>row.ready).length})} translate={value=>upgradeGuideText(language,value)}/></View>
   {rows.length===0?<View style={s.empty}><Text style={s.emptyTitle}>{gt("No unrefined gems owned")}</Text><Text style={s.copy}>{gt("Regional enemies, elites, bosses and co-op dungeons can drop unrefined gems. Their family and grade are already fixed when they drop.")}</Text></View>:rows.slice(0,8).map(row=>{

@@ -6,6 +6,7 @@ import type {GameState,ItemStack,RewardBundle,SkillId} from './types';
 import {characterPermanentMultipliers} from './permanent-boosts';
 import {professionMasteryMultipliers} from './profession-mastery-v40';
 import {totalXpAtLevel} from './progression';
+import {assertAccountEnchantingOwnership,enchantingSkillView,nextEnchantingJobLevel,normalizeEnchantingJobLevel} from './account-enchanting-progress';
 import {isWinterHearthLightRecipe,winterHearthLightRecipeAvailable,WINTER_HEARTH_2026_END_MS,winterHearthCraftWeekEndMs,winterHearthRemainingCraftBatches,winterHearthCompletedBatchAllowance,WINTER_HEARTH_LIGHTS_PER_BATCH} from './winter-hearth-2026';
 import {mealBonusDef} from './meal-buffs';
 
@@ -25,6 +26,9 @@ export interface ProcessingBatchState{
   fixedMealOutput?:true;
   cycleSeconds:number;
   xpPerBatch:number;
+  /** Shared Enchanting level frozen at this reservation; a merged account level
+   * never applies retroactively to batches already reserved. */
+  enchantingLevel?:number;
   seasonEndsAtMs?:number;
 }
 
@@ -49,7 +53,7 @@ export function isTimedProcessingRecipe(recipeId:string){return !!processingReci
 export function processingAvailability(state:GameState,recipeId:string,batches=1,allowActivityReplacement=false,nowMs=Date.now()){
   const recipe=processingRecipeDef(recipeId),countValid=Number.isSafeInteger(batches)&&batches>=1&&batches<=MAX_PROCESSING_BATCHES,count=countValid?batches:1;
   const inputs=(recipe?.inputs??[]).map(input=>({...input,quantity:input.quantity*count,inventory:storedQuantity(state.inventory.stacks,input.itemId),bank:storedQuantity(state.bank.stacks,input.itemId)}));
-  const gold=(recipe?.gold??0)*count,skill=recipe?state.skills.find(entry=>entry.skillId===recipe.skillId):undefined;
+  const gold=(recipe?.gold??0)*count,skill=recipe?(recipe.skillId==='enchanting'?enchantingSkillView(state):state.skills.find(entry=>entry.skillId===recipe.skillId)):undefined;
   const materialMax=recipe&&recipe.inputs.length?Math.min(...recipe.inputs.map(input=>Math.floor((storedQuantity(state.inventory.stacks,input.itemId)+storedQuantity(state.bank.stacks,input.itemId))/input.quantity))):MAX_PROCESSING_BATCHES;
   const goldMax=recipe?.gold?Math.floor((state.character?.gold??0)/recipe.gold):MAX_PROCESSING_BATCHES;
   const seasonal=isWinterHearthLightRecipe(recipeId),seasonalOpen=!seasonal||winterHearthLightRecipeAvailable(state,nowMs),weeklyBatches=seasonal?(seasonalOpen?winterHearthRemainingCraftBatches(state,nowMs):0):MAX_PROCESSING_BATCHES;
@@ -73,10 +77,12 @@ export function startProcessingBatch(state:GameState,recipeId:string,batches:num
     inventory=take(inventory,input.itemId,fromInventory);bank=take(bank,input.itemId,input.quantity-fromInventory);
   }
   const bonuses=characterPermanentMultipliers(state),pace=professionActionPace(state,recipe,'batch');
+  // Shared Enchanting: one character at a time, at the level frozen on this reservation.
+  if(recipe.skillId==='enchanting')assertAccountEnchantingOwnership(state,state.character!.id);
   const processing:ProcessingBatchState={version:1,recipeId:recipe.id,skillId:recipe.skillId as ProcessingSkillId,totalBatches:batches,remainingBatches:batches,
     inputsPerBatch:recipe.inputs.map(input=>({...input})),goldPerBatch:recipe.gold,outputPerBatch:{...recipe.output},
     ...(recipe.skillId==='cooking'&&mealBonusDef(recipe.output.itemId)?{fixedMealOutput:true as const}:{}),
-    cycleSeconds:pace.cycleSeconds,xpPerBatch:pace.xpPerAction,...(isWinterHearthLightRecipe(recipe.id)?{seasonEndsAtMs:Math.min(WINTER_HEARTH_2026_END_MS,state.account.liveEvent!.endsAtMs,winterHearthCraftWeekEndMs(nowMs))}:{})};
+    cycleSeconds:pace.cycleSeconds,xpPerBatch:pace.xpPerAction,...(recipe.skillId==='enchanting'?{enchantingLevel:nextEnchantingJobLevel(state)}:{}),...(isWinterHearthLightRecipe(recipe.id)?{seasonEndsAtMs:Math.min(WINTER_HEARTH_2026_END_MS,state.account.liveEvent!.endsAtMs,winterHearthCraftWeekEndMs(nowMs))}:{})};
   return {...state,character:{...state.character!,gold:state.character!.gold-status.gold},inventory:{...state.inventory,stacks:inventory},bank:{...state.bank,stacks:bank},
     activity:{kind:'processing',targetId:recipe.id,startedAtMs:nowMs,lastClaimAtMs:nowMs,progressFraction:0,bonusSnapshot:bonuses,skillAffinity:captureSkillAffinity(state,recipe.skillId),processing}};
 }
@@ -103,7 +109,7 @@ export function previewProcessingReward(state:GameState,elapsed:number,xpFactorA
   if(activity?.kind!=='processing'||!processing)throw new Error('Missing reserved processing batch.');
   const seasonal=isWinterHearthLightRecipe(processing.recipeId),progress=elapsed/processing.cycleSeconds+(activity.progressFraction??0),actions=Math.min(processing.remainingBatches,seasonal?winterHearthCompletedBatchAllowance(state,activity.startedAtMs):MAX_PROCESSING_BATCHES,Math.max(0,Math.floor(progress+1e-10))),remaining=processing.remainingBatches-actions,remainders={...(state.rewardRemainders??{})};
   const first=Math.max(0,(1-(activity.progressFraction??0))*processing.cycleSeconds),times=Array.from({length:actions},(_,index)=>Math.round(activity.lastClaimAtMs+(first+index*processing.cycleSeconds)*1000));
-  const xpKey=activity.skillAffinity?affinityXpRemainderKey(state.character!.id,processing.skillId):`xp:processing:${processing.skillId}`,rawXp=(xpFactorAtWorkTime?times.reduce((sum,at)=>sum+xpFactorAtWorkTime(at),0):actions)*processing.xpPerBatch+(remainders[xpKey]??0),wholeXp=Math.floor(rawXp+1e-10),skill=state.skills.find(row=>row.skillId===processing.skillId);
+  const xpKey=activity.skillAffinity?affinityXpRemainderKey(state.character!.id,processing.skillId):`xp:processing:${processing.skillId}`,rawXp=(xpFactorAtWorkTime?times.reduce((sum,at)=>sum+xpFactorAtWorkTime(at),0):actions)*processing.xpPerBatch+(remainders[xpKey]??0),wholeXp=Math.floor(rawXp+1e-10),skill=processing.skillId==='enchanting'?enchantingSkillView(state):state.skills.find(row=>row.skillId===processing.skillId);
   const xp=Math.max(0,Math.min(wholeXp,totalXpAtLevel(100)-(skill?.xp??0)));remainders[xpKey]=xp<wholeXp?0:Math.max(0,rawXp-wholeXp);
   const mastery=professionMasteryMultipliers(processing.recipeId,state.account.professionMasteryByAction?.[processing.recipeId]),yieldKey=`mastery:processing:${processing.recipeId}:yield`,yieldRaw=actions*processing.outputPerBatch.quantity*mastery.yield+(remainders[yieldKey]??0),yieldQuantity=seasonal?actions*WINTER_HEARTH_LIGHTS_PER_BATCH:processing.fixedMealOutput?actions:Math.floor(yieldRaw+1e-10);
   if(!seasonal&&!processing.fixedMealOutput)remainders[yieldKey]=Math.max(0,yieldRaw-yieldQuantity);
@@ -155,5 +161,5 @@ export function normalizeProcessingBatch(value:unknown,targetId:string):Processi
     (p.fixedMealOutput===undefined||(p.fixedMealOutput===true&&recipe.skillId==='cooking'&&!!mealBonusDef(recipe.output.itemId)&&p.outputPerBatch.quantity===1));
   if(!valid)throw new Error('Invalid reserved processing batch. Keep the save backup; do not reset or discard the reservation.');
   return {version:1,recipeId:targetId,skillId:recipe!.skillId as ProcessingSkillId,totalBatches:p!.totalBatches,remainingBatches:p!.remainingBatches,
-    inputsPerBatch:p!.inputsPerBatch.map(input=>({...input})),goldPerBatch:p!.goldPerBatch,outputPerBatch:{...p!.outputPerBatch},...(p!.fixedMealOutput?{fixedMealOutput:true as const}:{}),cycleSeconds:p!.cycleSeconds,xpPerBatch:p!.xpPerBatch,...(isWinterHearthLightRecipe(targetId)&&Number.isFinite(p!.seasonEndsAtMs)?{seasonEndsAtMs:Math.min(WINTER_HEARTH_2026_END_MS,p!.seasonEndsAtMs!)}:{})};
+    inputsPerBatch:p!.inputsPerBatch.map(input=>({...input})),goldPerBatch:p!.goldPerBatch,outputPerBatch:{...p!.outputPerBatch},...(p!.fixedMealOutput?{fixedMealOutput:true as const}:{}),cycleSeconds:p!.cycleSeconds,xpPerBatch:p!.xpPerBatch,...(normalizeEnchantingJobLevel(p!.enchantingLevel)!==undefined?{enchantingLevel:normalizeEnchantingJobLevel(p!.enchantingLevel)}:{}),...(isWinterHearthLightRecipe(targetId)&&Number.isFinite(p!.seasonEndsAtMs)?{seasonEndsAtMs:Math.min(WINTER_HEARTH_2026_END_MS,p!.seasonEndsAtMs!)}:{})};
 }

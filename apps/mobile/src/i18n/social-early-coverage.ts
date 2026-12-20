@@ -698,7 +698,7 @@ export const socialEarlyRows={
   "Rally Mark earned today": ["Отметка сбора получена сегодня","Bugün Seferberlik İşareti kazanıldı"],
   "{points} Muster points today": ["Очков сбора гильдии сегодня: {points}","Bugün {points} toplanma puanı"],
   "Earn a Rally Mark today": ["Получите отметку сбора сегодня","Bugün bir Seferberlik İşareti kazan"],
-  "{points} of {threshold} Muster points · combat and skilling count": ["Очки сбора гильдии: {points} из {threshold} · учитываются бои и ремёсла","{points}/{threshold} toplanma puanı · savaş ve beceriler sayılır"],
+  "{points} of {threshold} Muster points · combat, gathering and crafting all count": ["Очки сбора гильдии: {points} из {threshold} · учитываются бои, сбор и ремёсла","{points}/{threshold} toplanma puanı · savaş, toplama ve zanaat sayılır"],
   "Resets in {time}": ["Сброс через {time}","{time} sonra sıfırlanır"],
   "Your to-do": ["Ваши дела","Yapılacakların"],
   "Guild goals": ["Цели гильдии","Lonca hedefleri"],

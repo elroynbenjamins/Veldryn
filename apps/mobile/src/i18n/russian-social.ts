@@ -212,5 +212,5 @@ export const RUSSIAN_SOCIAL_ROWS = {
   "{marks} of {target} Rally Marks": "Отметки сбора: {marks} из {target}",
   "{percent}% HP left": "Осталось {percent}% ОЗ",
   "{points} Muster points today": "Очков сбора гильдии сегодня: {points}",
-  "{points} of {threshold} Muster points · combat and skilling count": "Очки сбора гильдии: {points} из {threshold} · учитываются бои и ремёсла"
+  "{points} of {threshold} Muster points · combat, gathering and crafting all count": "Очки сбора гильдии: {points} из {threshold} · учитываются бои, сбор и ремёсла"
 } as const satisfies Record<string,string>;

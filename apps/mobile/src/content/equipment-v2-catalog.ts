@@ -557,7 +557,7 @@ export const EQUIPMENT_V2_CLASS_WEAPONS:readonly EquipmentV2ClassWeapon[]=[
     "name": "Knife Dancer Blades",
     "weaponKind": "blades",
     "profile": "attack",
-    "hands": "dual"
+    "hands": "one"
   },
   {
     "classId": "DAWNKEEPER",
@@ -581,7 +581,7 @@ export const EQUIPMENT_V2_CLASS_ALT_WEAPONS:readonly EquipmentV2ClassWeapon[]=[
   {classId:'WAYFINDER',name:'Wayfinder Shortbow',weaponKind:'shortbow',profile:'attack_defense',hands:'two'},
   {classId:'RAVAGER',name:'Ravager War Cleaver',weaponKind:'cleaver',profile:'attack_defense',hands:'two'},
   {classId:'HEXWEAVER',name:'Hexweaver Staff',weaponKind:'hexstaff',profile:'attack_defense',hands:'two'},
-  {classId:'KNIFE_DANCER',name:'Knife Dancer Venom Blades',weaponKind:'venom_blades',profile:'attack_defense',hands:'dual'},
+  {classId:'KNIFE_DANCER',name:'Knife Dancer Venom Blades',weaponKind:'venom_blades',profile:'attack_defense',hands:'one'},
   {classId:'DAWNKEEPER',name:'Dawnkeeper Crozier',weaponKind:'crozier',profile:'attack_health',hands:'two'},
   {classId:'STONECALLER',name:'Stonecaller Totem',weaponKind:'totem',profile:'attack_defense',hands:'two'},
 ];

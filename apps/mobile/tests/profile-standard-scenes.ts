@@ -27,7 +27,6 @@ console.log('PASS standard set scenes: frame-derived ownership, art-gated, pure 
 
 // Target rework must not change any current ownership or grant rules before cutover.
 import {STANDARD_REWORK_TARGET_SETS,STANDARD_REWORK_REPLACEMENTS,STANDARD_REWORK_RETAINED_KEYS} from '../src/core/profile-standard-rework';
-import {DELETED_PROFILE_COSMETIC_IDS,DELETED_PROFILE_COSMETIC_SET_IDS} from '../src/core/deleted-profile-cosmetics';
 import {profileEffectDefinition,profileAnimatedBorderDefinition} from '../src/core/profile-effects';
 import {PROFILE_COSMETIC_PORTRAITS} from '../src/core/profile-cosmetic-icons';
 ok(STANDARD_REWORK_TARGET_SETS.length===8,'approved rework has exactly eight target sets');
@@ -37,10 +36,7 @@ for(const key of STANDARD_REWORK_RETAINED_KEYS){
  const old=STANDARD_SET_SCENES.find(row=>row.setKey===key),target=STANDARD_REWORK_TARGET_SETS.find(row=>row.setKey===key);
  ok(old&&target&&old.sceneId===target.sceneId&&old.borderId===target.borderId,'retained set keeps IDs: '+key);
 }
-for(const key of DELETED_PROFILE_COSMETIC_SET_IDS){
- ok(!STANDARD_SET_SCENES.some(row=>row.setKey===key),'deleted set has no scene registry row: '+key);
- ok(!STANDARD_REWORK_TARGET_SETS.some(row=>row.setKey===key),'deleted set excluded from target: '+key);
-}
+ok(STANDARD_SET_SCENES.every(row=>STANDARD_REWORK_TARGET_SETS.some(target=>target.setKey===row.setKey)),'no legacy set remains outside the eight targets');
 const reservedIds=STANDARD_REWORK_REPLACEMENTS.flatMap(row=>[row.sceneId,row.borderId,row.effectId,...row.iconIds]);
 ok(new Set(reservedIds).size===15,'replacement piece IDs unique');
 for(const row of STANDARD_REWORK_REPLACEMENTS){
@@ -223,18 +219,10 @@ for(const row of STANDARD_REWORK_REPLACEMENTS){
 }
 console.log('PASS three private replacement full sets, both portraits, authoritative equip and denial');
 
-// Presentation cutover does not change the authoritative legacy catalog or save.
-import {privateStandardReworkWardrobe,privateStandardReworkQuickSets} from '../src/components/profile/wardrobe-visual-tiers';
-import type {WardrobeCategory} from '../src/core/profile-wardrobe';
-// Clockwork and Stormforged standard sets were deleted outright, so their IDs can no
-// longer be produced as wardrobe rows and are not part of the presentation cutover.
-const cutoverIds=[DELETED_PROFILE_COSMETIC_IDS[0],'cosmetic:nightreaver:frame','frame_gloamward','ascendant-stormforged-steel-crown'];
-const cutoverCategory:WardrobeCategory={kind:'frame',label:'Frames',owned:cutoverIds.length,total:cutoverIds.length,rows:cutoverIds.map(id=>({kind:'frame',id,name:id,group:'Fixture',unlocked:true,equipped:false}))};
-const privateRows=privateStandardReworkWardrobe(retainedOwner,[cutoverCategory])[0];
-ok(privateRows.rows.map(r=>r.id).join(',')===cutoverIds.slice(1).join(','),'private cutover hides only the deleted animated frame, preserves static reward and Luxe');
-ok(privateRows.owned===3&&privateRows.total===3&&cutoverCategory.rows.length===4,'counts follow presentation without mutating input');
-ok(privateStandardReworkWardrobe(base,[cutoverCategory])[0].rows.length===3,'ordinary account uses same active catalogue');
-const cutoverSets=[DELETED_PROFILE_COSMETIC_SET_IDS[0],'nightreaver','ascendant-stormforged-sovereign'].map(id=>({id}));
-ok(privateStandardReworkQuickSets(retainedOwner,cutoverSets).map(s=>s.id).join(',')==='nightreaver,ascendant-stormforged-sovereign','private quick sets preserve premium Stormforged');
-ok(privateStandardReworkQuickSets(base,cutoverSets).length===2,'non-tester uses same active quick set catalogue');
-console.log('PASS ordinary wardrobe cutover and exact legacy preservation');
+// Gloamward, Clockwork and the standard Stormforged set were deleted outright: their IDs
+// resolve to nothing, while the ordinary Gloamward reward frame and Luxe Stormforged stay.
+for(const id of ['cosmetic:gloamward:arcane-frame','cosmetic:clockwork:covenant-frame','cosmetic:stormforged:static-frame'])ok(!profileAnimatedBorderDefinition(id),'deleted animated frame has no definition: '+id);
+for(const id of ['effect_gloamward_wisps','effect_clockwork_gearlight','effect_stormforged_static_surge'])ok(!profileEffectDefinition(id),'deleted effect has no definition: '+id);
+ok(!STANDARD_SET_SCENES.some(row=>/gloamward|clockwork|stormforged/.test(row.setKey+row.sceneId+row.borderId)),'deleted sets have no scene');
+ok(!PROFILE_COSMETIC_PORTRAITS.some(row=>/gloamward|clockwork|stormforged/.test(row.id)),'deleted sets have no portraits');
+console.log('PASS deleted standard sets resolve to nothing');

@@ -1,16 +1,17 @@
-import {doubleProfileMotionTracks,doubleProfileGlowTracks,PROFILE_EFFECT_DENSITY,profileDensityUpgradeEnabled} from '../src/core/profile-effect-density';
+import {doubleProfileMotionTracks,doubleProfileGlowTracks,PROFILE_EFFECT_DENSITY} from '../src/core/profile-effect-density';
 import {profileSceneBorderZones,profileSceneGlowBounds,profileSceneArtworkGlowBounds,profileFrameSegments} from '../src/core/profile-frame-layout';
 import {sampleCosmeticTrack,samplePresentedCosmeticTrack,standardCosmeticTracks,isStandardCosmeticMotion,cosmeticGlowOpacity,periodicCosmeticPhase,cosmeticViewportVisible} from '../src/core/profile-cosmetic-motion-v2';
 import {PROFILE_COSMETIC_RUNTIME,profileCosmeticRuntimeByBorder,profileCosmeticRuntimeByEffect,usesArtworkGlowAnchors} from '../src/theme/profile-cosmetic-runtime-v1';
 function fail(message:string):never{throw new Error(message)}
 function ok(value:unknown,message:string){if(!value)fail(message)}
 function equal(actual:unknown,expected:unknown,message:string){if(actual!==expected)fail(message+': expected '+String(expected)+', got '+String(actual))}
-equal(PROFILE_COSMETIC_RUNTIME.length,5,'three standard and two retired Ascendant animated profile collections');
-equal(new Set(PROFILE_COSMETIC_RUNTIME.map(r=>r.borderId)).size,5,'border ids are unique');
+equal(PROFILE_COSMETIC_RUNTIME.length,3,'three original standard animated profile collections');
+ok(!PROFILE_COSMETIC_RUNTIME.some(r=>/gloamward|celestial|abyssal/.test(r.borderId+r.effectId+r.motionProfile)),'deleted sets have no animation runtime');
+equal(new Set(PROFILE_COSMETIC_RUNTIME.map(r=>r.borderId)).size,3,'border ids are unique');
 ok(PROFILE_COSMETIC_RUNTIME.every(r=>r.borderId!==r.fallbackBorderId),'animated product border ids never reuse exclusive reward ids');
 const standard=PROFILE_COSMETIC_RUNTIME.filter(r=>['frostbound','amberglass','briarbound'].includes(r.motionProfile));
-ok(standard.length===3&&standard.every(r=>r.fallbackBorderId.startsWith('dungeon:')),'standard dungeon reward art is fallback-only, never the product identity');
-equal(new Set(PROFILE_COSMETIC_RUNTIME.map(r=>r.effectId)).size,5,'effect ids are unique');
+ok(standard.every(r=>r.fallbackBorderId.startsWith('dungeon:')),'standard dungeon reward art is fallback-only, never the product identity');
+equal(new Set(PROFILE_COSMETIC_RUNTIME.map(r=>r.effectId)).size,3,'effect ids are unique');
 for(const row of PROFILE_COSMETIC_RUNTIME){
  ok(row.tracks.length>=5&&row.tracks.length<=12,row.collection+' keeps motion subtle');
  ok(row.glows.length>=6&&row.glows.length<=12,row.collection+' has staggered border lights');
@@ -22,9 +23,7 @@ const kinds=new Map(PROFILE_COSMETIC_RUNTIME.map(r=>[r.motionProfile,new Set(r.t
 ok(kinds.get('frostbound')?.has('snowflake'),'Frostbound uses snowflakes');
 ok(kinds.get('amberglass')?.has('ember'),'Amberglass uses embers');
 ok(kinds.get('briarbound')?.has('leaf')&&kinds.get('briarbound')?.has('firefly'),'Briarbound uses leaves and fireflies');
-ok(kinds.get('celestial')?.has('arcane'),'Celestial Sovereign uses celestial arcane motes');
-ok(kinds.get('abyssal')?.has('firefly'),'Abyssal Majesty uses slow bioluminescent motes');
-console.log('PASS: five native cosmetic runtimes retain unique particles, placement and bounded motion');
+console.log('PASS: three native cosmetic runtimes retain unique particles, placement and bounded motion');
 
  // Real authored tracks and glow periods must have identical endpoints on the native clock.
 for(const row of PROFILE_COSMETIC_RUNTIME){
@@ -56,7 +55,7 @@ const stageSource=fs.readFileSync('src/components/profile/ProfileStage.tsx','utf
 const audienceSource=fs.readFileSync('src/components/ProfileAudiencePreviewModal.tsx','utf8');
 const publicSource=fs.readFileSync('src/components/PublicProfileScene.tsx','utf8');
 ok(motionSource.includes('useCosmeticMotionPolicy(active,requestedReduceMotion)')&&!motionSource.includes('AppState.addEventListener'),'standard cosmetic layers share foreground and accessibility subscriptions');
-ok(motionSource.includes('const staticItems=useMemo')&&motionSource.includes('()=>!enabled?[]:(profileDensityUpgradeEnabled(runtime.motionProfile)?doubleProfileMotionTracks(standardCosmeticTracks(runtime.motionProfile,runtime.tracks)):standardCosmeticTracks(runtime.motionProfile,runtime.tracks)).map'),'static effects skip native interpolation graphs');
+ok(motionSource.includes('const staticItems=useMemo')&&motionSource.includes('()=>!enabled?[]:doubleProfileMotionTracks(standardCosmeticTracks(runtime.motionProfile,runtime.tracks)).map'),'static effects skip native interpolation graphs');
 ok(motionSource.includes('const glows=useMemo'),'procedural glow interpolation is memoized');
 const collapsedStart=stageSource.indexOf('if(collapsed)return'),collapsedEnd=stageSource.indexOf('return <View style={s.dedicatedRoot}>');
 ok(collapsedStart>=0&&collapsedEnd>collapsedStart,'collapsed stage precedes shared expanded profile renderer');
@@ -131,7 +130,7 @@ console.log('PASS: standard cosmetic visibility improves without adding animatio
 
  // Each authored ornament maps through the actual responsive frame segments.
 for(const row of PROFILE_COSMETIC_RUNTIME){
- equal(usesArtworkGlowAnchors(row.motionProfile),standard.includes(row),row.collection+' keeps premium anchor behavior unchanged');
+ equal(usesArtworkGlowAnchors(row.motionProfile),standard.includes(row),row.collection+' uses artwork-space ornament anchors');
  if(!usesArtworkGlowAnchors(row.motionProfile))continue;
  for(const [w,h] of [[104,72],[260,174],[340,205],[480,270],[640,360]]){
   const zones=profileSceneBorderZones(w,h);
@@ -208,7 +207,6 @@ ok(motionSource.includes('ambientParticle(runtime.motionProfile,i)')&&motionSour
 equal(PROFILE_EFFECT_DENSITY,2,'animated profile density target');
 for(const row of PROFILE_COSMETIC_RUNTIME){
  const base=standardCosmeticTracks(row.motionProfile,row.tracks),dense=doubleProfileMotionTracks(base);
- if(!profileDensityUpgradeEnabled(row.motionProfile)){ok(['celestial','abyssal'].includes(row.motionProfile),'only historical Luxe themes are excluded');continue;}
  equal(dense.length,base.length*2,row.collection+' doubles visible particle count');
  for(let i=0;i<base.length;i++){
   const extra=dense[i+base.length];
@@ -222,5 +220,5 @@ for(const row of PROFILE_COSMETIC_RUNTIME){
   ok(!!profileSceneGlowBounds(340,205,extra.x,extra.y,extra.size),row.collection+' secondary glow fits the safe perimeter');
  }
 }
-ok(motionSource.includes('reduceMotion||!profileDensityUpgradeEnabled(runtime.motionProfile)?runtime.glows:doubleProfileGlowTracks(runtime.glows)'),'reduced-motion borders retain the original sprite budget');
+ok(motionSource.includes('reduceMotion?runtime.glows:doubleProfileGlowTracks(runtime.glows)'),'reduced-motion borders retain the original sprite budget');
 console.log('PASS: doubled visible standard profile particle and border density');

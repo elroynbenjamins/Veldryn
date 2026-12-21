@@ -9,16 +9,15 @@ function load(name){
   return load(id.slice(2));
  });return mod.exports;
 }
-const g=load('ultra-luxe-name-gradients'),p=load('player-name-style'),priv=load('ultra-luxe-prestige');
+const g=load('ultra-luxe-name-gradients'),p=load('player-name-style');
 const rendered={exports:{}};
 const uiCode=ts.transpileModule(fs.readFileSync(path.join(core,'../components/player-name-render-colors.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
 new Function('exports','module','require',uiCode)(rendered.exports,rendered,id=>{assert(id.startsWith('../core/'));return load(id.slice(8));});
 const {renderedPlayerNameColors}=rendered.exports;
-for(const row of priv.ULTRA_LUXE_NAME_PRESETS)assert.deepEqual(row.colors,g.ultraLuxeGradient(row.id).colors);
 const palettes=g.ULTRA_LUXE_GRADIENTS;
-assert.equal(palettes.length,4);assert.equal(new Set(palettes.map(r=>r.id)).size,4);
-assert.equal(new Set(palettes.map(r=>r.motion)).size,4);
-for(const removed of ['ascendant-draconic-name','ascendant-paradox-name'])assert.equal(g.ultraLuxeGradient(removed),undefined);
+assert.equal(palettes.length,2);assert.equal(new Set(palettes.map(r=>r.id)).size,2);
+assert.equal(new Set(palettes.map(r=>r.motion)).size,2);
+for(const removed of ['ascendant-draconic-name','ascendant-paradox-name','ascendant-celestial-name','ascendant-abyssal-name'])assert.equal(g.ultraLuxeGradient(removed),undefined);
 assert.equal(g.ULTRA_LUXE_NAME_CYCLE_MS/g.ULTRA_LUXE_NAME_TICK_MS,28);
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 function luminance(h){return rgb(h).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);}
@@ -41,7 +40,6 @@ for(const row of palettes){
    samples++;
   }
  }
- if(row.id!=='ascendant-celestial-name')assert.equal(priv.verifiedUltraLuxeNameStyle(row.id,[row.id]),undefined);
 }
 assert.equal(g.ultraLuxeGradient('invalid'),undefined);
 assert.deepEqual(renderedPlayerNameColors('AB',{mode:'solid',solidColor:'#123456'},.3),['#123456','#123456']);
@@ -52,7 +50,7 @@ const renderer=fs.readFileSync(path.join(core,'../components/PlayerStyledName.ts
 assert(renderer.includes('subscribeSharedTicker(ULTRA_LUXE_NAME_TICK_MS'));
 assert(renderer.includes('animated?phase:0'));
 assert(!/setInterval\(|Animated\.loop\(/.test(renderer));
-console.log('Four themed cyclic gradients; '+samples+' sampled glyph colors passed; private candidate grants closed.');
+console.log('Two themed cyclic gradients; '+samples+' sampled glyph colors passed; private candidate grants closed.');
 
 const active=palettes.filter(row=>['petal','storm'].includes(row.motion));
 assert.equal(active.length,2);

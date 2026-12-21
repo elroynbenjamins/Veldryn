@@ -67,5 +67,7 @@ equal(partial.added.length,1,'set grant fills only a missing portrait after part
 equal(partial.added[0].id,'cosmetic:frostbound:portrait-warden','partial ownership receives only the missing male portrait');
 
 ok(profileCosmeticGrantDefinition('profile_cosmetic_frostbound_set_v1')?.kind==='set','set SKU resolves');
+ok(profileCosmeticGrantDefinition('profile_cosmetic_gloamward_set_v1')===undefined,'deleted Gloamward set SKU no longer resolves');
+throws(()=>assertProfileCosmeticGrantDefinition('profile_cosmetic_gloamward_set_v1'),'deleted Gloamward set SKU cannot be granted');
 ok(profileCosmeticGrantDefinition('not-real')===undefined,'unknown lookup does not invent a grant');
 console.log('PASS: profile cosmetic commerce is three set-only SKUs, exact, idempotent and exclusive-reward safe');

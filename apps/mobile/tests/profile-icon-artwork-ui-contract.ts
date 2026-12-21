@@ -5,12 +5,13 @@ const assets=fs.readFileSync('src/theme/profile-icon-assets.ts','utf8');
 for(const id of ['event:veilbreak-2026-lantern-warden','event:veilbreak-2026-pumpkin-moon']){
  check(assets.includes("'"+id+"':require("),'Veilbreak event icon must resolve to dedicated profile artwork: '+id);
 }
-for(const id of ['ascendant-celestial-crown-icon'])check(assets.includes("'"+id+"':require("),'Private icon must resolve to dedicated crest artwork: '+id);
+for(const id of ['ascendant-sakura-enchantment-portrait-female','ascendant-sakura-enchantment-portrait-male','ascendant-stormforged-sovereign-portrait-female','ascendant-stormforged-sovereign-portrait-male'])check(assets.includes("'"+id+"':require("),'Private icon must resolve to dedicated artwork: '+id);
+check(!assets.includes('ascendant-celestial-crown-icon')&&!assets.includes('cosmetic:gloamward'),'icons of deleted sets have no artwork entry');
 console.log('PASS: Veilbreak event profile icons resolve to dedicated artwork');
 export {};
 
 const atlasSource=fs.readFileSync('src/theme/profile-icon-assets.ts','utf8');
 const profileIcon=fs.readFileSync('src/components/ProfileIcon.tsx','utf8');
-check(!atlasSource.includes('portraits-atlas')&&!atlasSource.includes('{column:'),'no portrait is served from a shared atlas any more');
+check(atlasSource.includes('standard-set-portraits-atlas.webp'),'approved standard-set portrait atlas must be bundled');
 for(const id of ['cosmetic:frostbound:portrait-oracle','cosmetic:frostbound:portrait-warden','cosmetic:amberglass:portrait-duelist','cosmetic:amberglass:portrait-vanguard','cosmetic:briarbound:portrait-ranger','cosmetic:briarbound:portrait-warden'])check(atlasSource.includes("'"+id+"':require(")&&!atlasSource.includes("'"+id+"':{column:"),'remastered portrait uses dedicated asset: '+id);
 check(!profileIcon.includes('AtlasCell')&&profileIcon.includes('profileIconSource(id,classId)'),'ProfileIcon renders dedicated artwork only, with the class emblem as the fallback');

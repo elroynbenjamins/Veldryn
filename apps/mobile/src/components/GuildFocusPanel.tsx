@@ -159,7 +159,7 @@ export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,pre
 
   <GameModalSurface visible={donateOpen} presentation="sheet" reduceMotion={reduceMotion} surfaceStyle={{maxHeight:height*.86}} dismissOnBackdrop={!busy} onClose={()=>{if(!busy)setDonateOpen(false);}}>
    <GameModalHeader domain="social" eyebrow={st('GUILD BANK · DONATE')} title={progress?title(progress):st('Guild focus')} closeDisabled={busy} onClose={()=>setDonateOpen(false)}/>
-   <ScrollView contentContainerStyle={s.sheet}>
+   <ScrollView contentContainerStyle={s.sheet} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     <Text style={s.meta}>{st('Only what is still needed is shown.')}</Text>
     {open.map(row=>{const on=row.resourceId===current?.resourceId;return <Pressable key={row.resourceId} accessibilityRole="radio" accessibilityState={{checked:on}} onPress={()=>{setSelected(row.resourceId);setAmountIndex(0);}} style={[s.option,on&&{borderColor:C.accent}]}>
      <View style={s.art}>{row.resourceId==='gold'?<GoldIcon size={28}/>:<ResourceArtwork itemId={row.resourceId} size={28} framed={false}/>}</View>
@@ -175,7 +175,7 @@ export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,pre
 
   <GameModalSurface visible={pickerOpen} presentation="sheet" reduceMotion={reduceMotion} surfaceStyle={{maxHeight:height*.86}} dismissOnBackdrop={!busy} onClose={()=>{if(!busy)setPickerOpen(false);}}>
    <GameModalHeader domain="social" eyebrow={st('OFFICER')} title={st('Post a guild focus')} closeDisabled={busy} onClose={()=>setPickerOpen(false)}/>
-   <ScrollView contentContainerStyle={s.sheet}>
+   <ScrollView contentContainerStyle={s.sheet} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     <Text style={s.meta}>{st('Pins to the top of Guild Chat. Counters update as members donate to the Guild Bank.')}</Text>
     {targets.length?targets.map(target=><Pressable key={target.kind+':'+target.targetId} accessibilityRole="button" disabled={busy} onPress={()=>void pick(target)} style={({pressed})=>[s.option,focus?.kind===target.kind&&focus.targetId===target.targetId&&{borderColor:C.accent},pressed&&s.pressed]}>
      <View style={s.flex}>

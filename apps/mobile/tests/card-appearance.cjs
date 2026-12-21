@@ -32,7 +32,8 @@ for(const id of ['guild_plaza','forest_sanctum']){
  }
 }
 const personalVariants=read('src/theme/card-background-assets.ts');
-for(const id of ['harvestwake','grand_storehouse','kingdom_approach']){
+// Harvestwake was archived from runtime imports with the Frostmarch release prep.
+for(const id of ['grand_storehouse','kingdom_approach']){
  for(const variant of ['wide_v2','square_v2','portrait']){
   const file=id+'_'+variant+'.webp',size=imageSize('assets/card-backgrounds/'+file),w=size.w,h=size.h;
   assert.ok(Math.min(w,h)>=MIN_FULL_CARD_SHORT_EDGE,'Every profile background variant must keep at least an 800px short edge: '+file);
@@ -40,7 +41,7 @@ for(const id of ['harvestwake','grand_storehouse','kingdom_approach']){
   assert.ok(personalVariants.includes(file),'Variant must be registered: '+file);
  }
 }
-for(const id of ['bg_harvestwake','bg_grand_storehouse','bg_kingdom_approach'])assert.ok(personalVariants.includes("['"+id+"'"),'Background must have responsive variants: '+id);
+for(const id of ['bg_grand_storehouse','bg_kingdom_approach'])assert.ok(personalVariants.includes("['"+id+"'"),'Background must have responsive variants: '+id);
 const futureVariants=read('src/theme/card-background-assets-future.ts');
 for(const id of ['bloomwake','veilbreak','frostfall','heartbond','starfall','volcanic_stronghold','aurora_citadel','cosmic_gate']){
  for(const variant of ['wide_v2','square_v2','portrait'])assert.ok(futureVariants.includes(id+'_'+variant+'.webp'),'Future background variant must remain archived: '+id+'_'+variant+'.webp');

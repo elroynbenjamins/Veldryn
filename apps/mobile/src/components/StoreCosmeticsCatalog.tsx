@@ -42,7 +42,7 @@ export function StoreCosmeticsCatalog({state}:{state:GameState}){
  return <View style={s.root}>
   <View><Text accessibilityRole="header" style={s.title}>{copy("Animated Profile Sets")}</Text><Text style={s.copy}>{copy("Try any set on your own profile before you buy. Sets are owned by your whole account.")}</Text></View>
 
-  <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel={copy("Cosmetic sets")} contentContainerStyle={s.rail}>
+  <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel={copy("Cosmetic sets")} contentContainerStyle={s.rail} showsVerticalScrollIndicator={false}>
    {COSMETIC_STORE_SETS.map(row=>{
     const on=row.id===set.id,have=cosmeticStoreOwnedPieces(state,row).size===row.pieces.length;
     return <Pressable key={row.id} accessibilityRole="tab" accessibilityState={{selected:on}} accessibilityLabel={row.name} onPress={()=>{setSelected(row.id);setPortrait(0);}}

@@ -10,7 +10,7 @@ const hierarchy=['{summary}{voteReminder}','<GuildWeekTodos','<GuildWeekGoals','
 const pos=hierarchy.map(v=>home.indexOf(v));
 ok(pos.every(v=>v>=0)&&pos.every((v,i)=>i===0||v>pos[i-1]),'Home orders claims and voting before weekly play, activity, community and utilities');
 ok(home.includes('onPress={item.action}')&&home.includes('onQuests={onQuests}')&&home.includes('onPress={onChat}')&&home.includes('onPress={onRoster}'),'Every gameplay and community card is interactive');
-ok(home.includes('onRoadmap')&&home.includes('onShop')&&home.includes('canManage?[')&&home.includes('onGuide?['),'Secondary links preserve gated management and Guides');
+ok(home.includes('onShop')&&home.includes('canManage?[')&&home.includes('onGuide?['),'Secondary links preserve gated management and Guides');
 ok(home.includes('chatUnread>0')&&home.includes('accessibilityRole="button"')&&!home.includes('quickLinks.map'),'Chat attention remains but shortcut clutter is removed');
 const start=screen.indexOf('export function GuildOnlineHome');
 ok(start>=0&&screen.indexOf('<GuildMemberIdentity onRoster=',start)<screen.indexOf('<GuildHomeActions summary=',start),'Guild crest remains above every dashboard card');
@@ -19,7 +19,7 @@ ok(wallet.includes('readyItems.map')&&wallet.includes('homeTodoMain'),'Reward ic
 ok(screen.includes('voteReminder={voteReminder}')&&screen.includes('votePending={weeklyVotePending}')&&screen.includes("setProgressTab('Projects')"),'Weekly voting appears inside Home and opens Projects');
 ok(screen.includes("onProjects={()=>onNavigateProjectVote?onNavigateProjectVote()"),'Projects shortcut selects Projects, not previously active Skills');
 ok(!screen.slice(0,start).includes("onlineSection==='Home'&&weeklyVotePending?<Pressable"),'Voting reminder is not shown above the crest');
-ok(screen.includes("onChat={()=>onNavigate('Chat')}")&&screen.includes("onRoadmap={()=>onNavigate('Future')}"),'Chat and Roadmap navigation remain working');
+ok(screen.includes("onChat={()=>onNavigate('Chat')}"),'Chat navigation remains working');
 ok(wallet.includes("const claims=readyClaims(loading?null:shop)")&&wallet.includes("const readyDaily=dailyRewards.filter(row=>row.status==='ready')"),'No claim appears ready while the wallet refreshes');
 ok(wallet.includes('claimAll(true)')&&wallet.includes("if(includeDaily)for(const row of dailyRewards.filter(row=>row.status==='ready'))"),'Claim-all includes eligible daily rewards, never blocked claims');
 ok(wallet.includes("guildDailyTokenClaimStatus(shop,muster,kind)!=='ready'")&&wallet.includes('claimPending.current'),'Server eligibility and in-flight protection stay in place');

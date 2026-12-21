@@ -167,6 +167,30 @@ export function issueFrozenStatTreeGrantV2(input:CombatInput,
   grade:KEYSTONE_EFFECT_GRADE_V2,releaseEnabled:false,
  },(projection,inputDigest)=>verifyPersisted(projection.buildDigest,inputDigest));
 }
+/** Combine gated, encounter-bound keystone grants for distinct party members.
+ *
+ * Each grant was already verified against this exact input, and a tree row has
+ * no socket behind it, so there is no equipment identity to keep apart: the
+ * requirements are that every row is tree-granted, that no actor appears
+ * twice, and that each is a 2.0 player in this encounter. The runtime gives
+ * each wearer its own stacks and charges over one shared barrier and renewal
+ * ledger, which is what a party of saved builds needs — so a mode with more
+ * than one member grants through this rather than picking one member. */
+export function combineStatTreeGrantsV2(input:CombatInput,authorities:readonly PrivateDamageGemAuthorityV2[]):PrivateDamageGemAuthorityV2{
+ if(!statTreeEffectGemAuthorityEnabledV2())fail('stat_tree_gate');
+ if(authorities.length<2||authorities.length>4)fail('multi_stat_tree_scope');
+ const inputDigest=enemyV2SnapshotDigest(input),rows:Row[]=[];
+ for(const authority of authorities){
+  const entry=tokens.get(authority);
+  if(!entry||entry.inputDigest!==inputDigest||entry.rows.length!==1||entry.rows[0].statTree!==true)fail('multi_stat_tree_token');
+  rows.push(entry!.rows[0]);
+ }
+ if(new Set(rows.map(r=>r.actorId)).size!==rows.length||
+  rows.some(r=>!input.players.some(p=>p.id===r.actorId&&p.team==='players'&&p.combatV2?.version===2)))
+  fail('multi_stat_tree_owner');
+ const token=Object.freeze({[brand]:true}) as PrivateDamageGemAuthorityV2;
+ tokens.set(token,{inputDigest,rows});return token;
+}
 /** Combine already verified, encounter-bound QA authorities for distinct
  * wearers. A mixed wearer must have a single verified mixed projection;
  * no public gameplay route, persisted reward or CP authority is added. */

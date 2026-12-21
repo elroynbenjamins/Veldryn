@@ -12,7 +12,7 @@ import {simulateCombatWithSkillsV2,compileServerSkillBuildV2,type VerifiedSkillB
 import {compileEnemiesForCombatV2} from './enemy-bridge';
 import {prepareChoiceEncounterV2,type ChoicePlayerSource,type ChoiceEnemySource} from './choice-progression-engine-authority';
 import {compileConstellationEffectFamiliesV2} from './stat-tree-constellation-authority';
-import {issueFrozenStatTreeGrantV2,statTreeEffectGemAuthorityEnabledV2,
+import {combineStatTreeGrantsV2,issueFrozenStatTreeGrantV2,statTreeEffectGemAuthorityEnabledV2,
   type PrivateDamageGemAuthorityV2} from './effect-gem-private-damage-authority';
 
 /** One saved build, whole: the Stat Tree's stat channels, the Gems 2.0 effect
@@ -43,13 +43,18 @@ function keystoneGrant(input:CombatInput,sources:readonly ChoicePlayerSource[],
   }
   const actorIds=Object.keys(families);
   if(!actorIds.length||!statTreeEffectGemAuthorityEnabledV2())return {families};
-  // One wearer per encounter for now: the grant runtime owns shared barrier and
-  // renewal ledgers, and combining tree-granted wearers is deliberately refused.
-  if(actorIds.length>1)throw Error('combat_v2_multi_actor_keystone_grant_unsupported');
-  const actorId=actorIds[0],source=sources.find(s=>s.actorId===actorId)!;
-  const authority=issueFrozenStatTreeGrantV2(input,{actorId,buildDigest:keystoneBuildDigest(source),
-    families:families[actorId]},(buildDigest,inputDigest)=>verify(input,sources,[],inputDigest,[],buildDigest));
-  return {...(authority?{authority}:{}),families};
+  // Every member with keystones gets its own grant, and the runtime gives each
+  // wearer its own stacks over one shared barrier ledger, so a party of saved
+  // builds executes all of them rather than one member's.
+  const issued=actorIds.map(actorId=>{
+    const source=sources.find(s=>s.actorId===actorId)!;
+    const authority=issueFrozenStatTreeGrantV2(input,{actorId,buildDigest:keystoneBuildDigest(source),
+      families:families[actorId]},(buildDigest,inputDigest)=>verify(input,sources,[],inputDigest,[],buildDigest));
+    if(!authority)throw Error('combat_v2_keystone_grant_refused');
+    return authority;
+  });
+  const authority=issued.length===1?issued[0]:combineStatTreeGrantsV2(input,issued);
+  return {authority,families};
 }
 function keystoneBuildDigest(source:ChoicePlayerSource):string{
   return createHash('sha256').update(JSON.stringify([source.accountId,source.characterId,source.classId,

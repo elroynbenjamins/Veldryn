@@ -4,7 +4,7 @@
 import {strict as assert} from 'node:assert';
 import {createHash} from 'node:crypto';
 import {calculateStatTreeEffectChannelsV2,calculateNativeEffectChannelsV2} from '../../../equipment/gems/native-effect-channel-math-v2';
-import {issueStatTreeEffectGemAuthorityV2,isStatTreeEffectGemAuthorityV2,
+import {issueStatTreeEffectGemAuthorityV2,isStatTreeEffectGemAuthorityV2,combineStatTreeGrantsV2,
  authorizePrivateDamageGemReviewV2,STAT_TREE_EFFECT_GEM_POLICY_V2} from '../effect-gem-private-damage-authority';
 import {statTreeV2} from '../stat-tree-constellation.generated';
 import {RESOURCE_BY_CLASS_V2} from '../resource-runtime';
@@ -79,6 +79,26 @@ try{
  assert.ok(gemEvents.length>0,'the granted keystone family must emit effect-gem events');
  assert.equal(control.events.filter(e=>e.type==='gem_state').length,0,'no grant means no effect-gem events');
  assert.notDeepEqual(granted.events,control.events,'a granted keystone must change the encounter');
+
+ // A party is four saved builds, not one: every member with keystones gets a
+ // grant, and the combined token executes all of them. Each wearer keeps its
+ // own stacks over one shared barrier ledger, exactly as equipped gems do.
+ const second=issueStatTreeEffectGemAuthorityV2(input,{...projection,actorId:players[1].id,
+  families:['effect2_predator']},()=>true);
+ const party=combineStatTreeGrantsV2(input,[authority,second]);
+ assert.equal(isStatTreeEffectGemAuthorityV2(party),true,'a combined party grant is still a tree grant');
+ assert.ok(authorizePrivateDamageGemReviewV2(input,party,new Map()),'a party grant needs no equipment sources');
+ const partyRun=simulateCombat(input,undefined,undefined,undefined,undefined,undefined,undefined,undefined,party);
+ assert.ok(partyRun.events.filter(e=>e.type==='gem_state').length>gemEvents.length,
+  'a second member\u2019s keystones must execute alongside the first\u2019s');
+
+ // The same member twice, a stale token and an equipment token are all refused.
+ assert.throws(()=>combineStatTreeGrantsV2(input,[authority,authority]),/multi_stat_tree_owner/);
+ assert.throws(()=>combineStatTreeGrantsV2(input,[authority]),/multi_stat_tree_scope/);
+ assert.throws(()=>combineStatTreeGrantsV2(input,[authority,{} as never]),/multi_stat_tree_token/);
+ assert.throws(()=>combineStatTreeGrantsV2({...input,seed:'other'},[authority,second]),/multi_stat_tree_token/);
 }finally{delete process.env.STAT_TREE_EFFECT_GEM_AUTHORITY;}
+// The combiner is behind the same gate as the issuer that mints its inputs.
+assert.throws(()=>combineStatTreeGrantsV2(input,[]),/stat_tree_gate/);
 
 console.log('PASS stat tree effect-gem grant: '+authored.size+' authored keystone families project, grant matches one equipped copy, dark without the gate');

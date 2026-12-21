@@ -1,4 +1,4 @@
-import {simulateCombatWithServerAuthoritiesV2} from '../../engine-v2-review';
+import {simulateCombatWithServerAuthoritiesV2} from '../../engine';
 import {ACTION_STREAM_RNG_QA_V2} from '../../deterministic-rng-v2-review';
 import {issueEquipmentV2TraitAuthority} from '../equipment-trait-engine-authority';
 import {strict as assert} from 'node:assert';

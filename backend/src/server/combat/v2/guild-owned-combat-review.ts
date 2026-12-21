@@ -5,7 +5,7 @@
  * and exact worn-copy receipts. The injected QA verifier is not that host.
  */
 import type {CombatInput,CombatResult} from '../types';
-import {simulateCombat} from '../engine-v2-review';
+import {simulateCombat} from '../engine';
 import {enemyV2SnapshotDigest} from './enemy-engine-authority';
 import {issueEquipmentV2TraitAuthority,type VerifiedV2EquipmentEffectSource} from './equipment-trait-engine-authority';
 import {visualFrameDigestV2,type VisualStateFrameReviewV2} from './visual-state-frames-review';

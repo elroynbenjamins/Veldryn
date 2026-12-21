@@ -21,6 +21,12 @@ const ALLOWED=new Set([
  './v2/dungeon-reward-engine-v2',
  './v2/effect-gem-private-damage-authority',
  './v2/choice-progression-engine-authority',
+ './v2/secondary-offense',
+ './v2/simplified-speed-policy',
+ './v2/visual-state-frames-review',
+ './v2/solo-potion-review',
+ './v2/stat-tree-talent-mitigation-review',
+ './v2/stat-tree-gem-synergy-draft',
  './enemy-v2-status-rules',
 ]);
 // Keep neutral virtual module labels distinct from the private implementation
@@ -118,6 +124,7 @@ export function authorizePrivateDamageGemReviewV2(input,authority){
  if(authority!==undefined||input?.players?.some(player=>player.combatV2)) ${DISABLED}
  return undefined;
 }
+export function assertNativeTalentGemScopeV2(){ ${DISABLED} }
 `,
  './v2/choice-progression-engine-authority':`
 export function authorizeChoiceEngineV2(input,authority){
@@ -147,6 +154,50 @@ export function sequenceDamageActionV2(){ ${DISABLED} }
 export function applyEnemyV2Periodic(){ ${DISABLED} }
 export function applyEnemyV2Modifier(){ ${DISABLED} }
 export function enemyV2AllowedShieldAmount(){ ${DISABLED} }
+`,
+ // The engine reads this tag to decide whether an actor opts in to secondary
+ // offense; the legacy role formula stays in ./calculations, so no untagged
+ // actor can reach the conversion and the legacy lane needs no copy of it.
+ './v2/secondary-offense':`
+export const SECONDARY_OFFENSE_TAG_V2='combat-v2-secondary-offense-v1';
+export function secondaryOffenseAttackPowerV2(){ ${DISABLED} }
+`,
+ // nominalSpeed() returns undefined for every untagged actor, and the
+ // projection is only consulted once a nominal Speed exists.
+ './v2/simplified-speed-policy':`
+export const SIMPLIFIED_STAT_TAG_V2='combat-v2-core-simplified-stats-v2';
+export function temporarySpeedProjectionQA(){ ${DISABLED} }
+`,
+ './v2/visual-state-frames-review':`
+export function captureVisualStateFrameV2(){ ${DISABLED} }
+`,
+ './v2/solo-potion-review':`
+export function soloPotionReviewPlanV2(input,config){
+ if(config!==undefined) ${DISABLED}
+ return undefined;
+}
+`,
+ './v2/stat-tree-talent-mitigation-review':`
+export function authorizeTalentMitigationReview(input,authority){
+ if(authority!==undefined) ${DISABLED}
+ return undefined;
+}
+export function authorizeTalentNativeGemPair(input,authority){
+ if(authority!==undefined) ${DISABLED}
+ return false;
+}
+export function verifyTalentNativeGemEquipment(){ ${DISABLED} }
+`,
+ // Every reconciliation runs only inside the mixed talent/gem scope, which
+ // cannot be entered without the talent authority above.
+ './v2/stat-tree-gem-synergy-draft':`
+const blocked=()=>{ ${DISABLED} };
+export function reconcileGemTalentDamageDraft(){blocked();}
+export function reconcileGemTalentPositiveDraft(){blocked();}
+export function reconcileGemTalentReductionDraft(){blocked();}
+export function resolvedGemAdditiveDraft(){blocked();}
+export function resolvedGemReductionDraft(){blocked();}
+export function resolvedGemSupportDraft(){blocked();}
 `,
 };
 
@@ -221,7 +272,7 @@ export function assertLegacyEdgeIsolation(result,outputName,{compactSkillCompile
  // compiler lane it depends on. It is never permitted in co-op or elsewhere.
  if(soloTalentAuthority&&(outputName!=='gameplay'||!compactSkillCompiler))throw Error('solo_talent_candidate_gameplay_only');
  const inputs=Object.keys(result.metafile.inputs);
- const imported=inputs.filter(input=>experimentalSource(input)&&!(compactSkillCompiler&&approvedCompactCompilerInput(input))&&!(soloTalentAuthority&&approvedSoloTalentInput(input))||compactSkillCompiler&&input.replaceAll(String.fromCharCode(92),'/').endsWith('/combat/engine-v2-review.ts'));
+ const imported=inputs.filter(input=>experimentalSource(input)&&!(compactSkillCompiler&&approvedCompactCompilerInput(input))&&!(soloTalentAuthority&&approvedSoloTalentInput(input)));
  if(imported.length)
   throw Error('combat_v2_edge_private_runtime_in_bundle:'+outputName+':'+imported.join(','));
  const js=result.outputFiles.filter(item=>item.path.endsWith('.js')||item.path.endsWith('.ts'))

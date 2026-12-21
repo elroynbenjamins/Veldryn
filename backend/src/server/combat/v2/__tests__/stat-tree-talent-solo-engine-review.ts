@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import type {AbilityDefinition} from '../../types';
 import type {ClassIdV2} from '../build-contract';
 import {issueTalentMitigationReviewAuthority} from '../stat-tree-talent-mitigation-review';
-import {simulateCombatWithServerAuthoritiesV2} from '../../engine-v2-review';
+import {simulateCombatWithServerAuthoritiesV2} from '../../engine';
 import {fixture,allocation,strike,dot} from './stat-tree-talent-solo-fixtures';
 // Matched actual-engine cases (same inputs/seeds, no gem or live data).
 function matched(cls:ClassIdV2,id:string,abilities:AbilityDefinition[]){

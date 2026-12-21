@@ -1,7 +1,7 @@
 /** Private simulation convenience wrapper. The authored compiler lives in
  * skill-build-compiler so gameplay can compile a saved selection without
  * pulling the experimental encounter engine into its bundle. */
-import {simulateCombat,simulateCombatWithServerAuthoritiesV2} from '../engine-v2-review';
+import {simulateCombat,simulateCombatWithServerAuthoritiesV2} from '../engine';
 import type {CombatInput,CombatResult} from '../types';
 import {compileServerSkillBuildV2,type VerifiedSkillBuildV2} from './skill-build-compiler';
 export {compileServerSkillBuildV2,type VerifiedSkillBuildV2} from './skill-build-compiler';

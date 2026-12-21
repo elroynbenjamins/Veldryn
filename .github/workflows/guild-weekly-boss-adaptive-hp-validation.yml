@@ -10,6 +10,7 @@ on:
       - 'backend/supabase/migrations/*guild_weekly_boss_adaptive_hp*'
       - 'backend/supabase/migrations/*weekly_guild_boss_active_hp*'
       - 'tools/test-guild-weekly-boss-adaptive-hp-db.mjs'
+      - 'backend/supabase/migrations/*guild_boss_contributors_bank_names*'
       - 'docs/implementation/guild-weekly-boss-adaptive-hp-20261228.md'
       - '.github/workflows/guild-weekly-boss-adaptive-hp-validation.yml'
   workflow_dispatch:

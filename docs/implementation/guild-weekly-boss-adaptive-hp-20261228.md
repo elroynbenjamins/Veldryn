@@ -56,7 +56,26 @@ decay are both bounded and gradual.
 * `tools/weekly-guild-boss-balance-review.{mjs,test.mjs}` — `pressure()`/`difficulty()`
   mirror of the SQL ladder, in the existing weekly balance review workflow.
 
-## Not covered here
+## Raid Hall copy
 
-The client shows no reason for a guild's higher HP; Raid Hall copy explaining an
-adjusted threat level would be a separate UI change.
+The multiplier applied at creation is stored on the encounter
+(`guild_pve_encounters_v1.hp_multiplier`) and reported by `guild_pve_board_v1` as
+`hpMultiplier`, so the client explains the boss it actually faces and never
+recomputes a number that may have moved since. `guildPveHardening()` in
+`apps/mobile/src/core/guild-pve-encounters.ts` returns null for event bosses, a
+missing or malformed value, and anything under +1%, so nothing is claimed unless the
+guild can see it.
+
+Three places on the weekly boss card, all behind that guard:
+
+* hero badge beside the attempt pill — **Hardened +75% HP**;
+* a mechanic block under the contribution row — **Hardened threat · Hardened +75%**,
+  then "Your guild has been clearing this boss with attempts to spare, so this week it
+  has 75% more health. Needing every attempt brings it back down.";
+* **Encounter details** — the difficulty bracket line gains "· Hardened +75%", with a
+  sentence on how clearing with attempts to spare raises health up to 75% and needing
+  every attempt lowers it again.
+
+All five strings are in `socialTranslationRows` (DE/ES/NL/IT/FR) and
+`socialEarlyRows` (RU/TR), checked by `apps/mobile/tests/guild-raid-hardened-copy.cjs`
+in the weekly raid regression workflow.

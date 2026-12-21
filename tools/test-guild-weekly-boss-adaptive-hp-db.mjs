@@ -71,7 +71,16 @@ begin
  if v_id is not null then
   insert into public.guild_pve_roster_v2 select v_id,account_id,greatest(p_start,joined_at) from public.guild_members where guild_id=p_guild;
  end if;
-end $create$;`);
+end $create$;
+
+-- Deployed board shape, reduced to the fields this migration touches.
+create function public.guild_pve_board_v1() returns jsonb language plpgsql security definer set search_path=public as $board$
+declare result jsonb;
+begin
+ select coalesce(jsonb_agg(jsonb_build_object('id',e.id,'kind',e.kind,'name',e.name,'maxHp',e.max_hp,'damage',e.damage,'rosterSize',e.roster_size) order by e.starts_at desc),'[]'::jsonb) into result
+ from public.guild_pve_encounters_v1 e;
+ return result;
+end $board$;`);
 
 // The real active-participant counter, taken from its own migration.
 await db.exec(migration('20261122113000_guild_event_activity_scaled_hp_and_small_guild_caps.sql')
@@ -194,7 +203,19 @@ try{
  await createWeekly(easy,RESET);
  assert.equal(Number(await hpOf(easy,RESET)),frozen,'re-running the migration never moves live HP');
  const def=await scalar(`select pg_get_functiondef('public.create_guild_pve_encounter_v2(uuid,text,text,text,timestamptz,timestamptz,timestamptz,text)'::regprocedure)`);
- assert.equal((def.match(/guild_pve_weekly_difficulty_v1/g)||[]).length,1,'patched exactly once');
+ // Twice: once scaling HP, once recording the factor the encounter was created with.
+ assert.equal((def.match(/guild_pve_weekly_difficulty_v1/g)||[]).length,2,'patched exactly once');
+ const boardDef=await scalar(`select pg_get_functiondef('public.guild_pve_board_v1()'::regprocedure)`);
+ assert.equal((boardDef.match(/hpMultiplier/g)||[]).length,1,'board patched exactly once');
+
+ // 12. The applied multiplier is recorded on the encounter and reported by the board,
+ // so the Raid Hall explains the boss it actually faces rather than recomputing one.
+ assert.equal(Number(await scalar('select hp_multiplier from public.guild_pve_encounters_v1 where guild_id=$1 and starts_at=$2',[easy,iso(RESET)])),1.75);
+ assert.equal(Number(await scalar('select hp_multiplier from public.guild_pve_encounters_v1 where guild_id=$1 and starts_at=$2',[strained,iso(RESET)])),1);
+ assert.equal(Number(await scalar(`select hp_multiplier from public.guild_pve_encounters_v1 where guild_id=$1 and kind='event'`,[festival])),1,'event encounters record no weekly multiplier');
+ const board=await scalar('select public.guild_pve_board_v1()');
+ const card=board.find(entry=>Number(entry.maxHp)===Math.ceil(base(10)*1.75));
+ assert.ok(card&&Number(card.hpMultiplier)===1.75,'the board reports the recorded multiplier');
 
  console.log('PASS adaptive weekly Guild Boss HP: evidence gates, 1.00x-1.75x scaling, event and pre-reset isolation');
 }finally{

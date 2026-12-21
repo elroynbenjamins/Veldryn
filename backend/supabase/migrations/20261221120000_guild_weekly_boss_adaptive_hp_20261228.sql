@@ -77,22 +77,53 @@ $difficulty$;
 revoke all on function public.guild_pve_weekly_difficulty_v1(uuid,timestamptz) from public,anon,authenticated;
 grant execute on function public.guild_pve_weekly_difficulty_v1(uuid,timestamptz) to service_role;
 
+-- The multiplier an encounter was created with, so the Raid Hall can explain the
+-- tougher boss and never recomputes a number that might have moved since.
+alter table public.guild_pve_encounters_v1
+ add column if not exists hp_multiplier numeric not null default 1 check(hp_multiplier>=1);
+
 -- Patch only the weekly HP expression of the deployed creation function.
 -- Roster capture, uniqueness, caps and entitlement behavior stay as deployed.
 do $patch$
 declare
   src text;
   marker constant text := 'public.guild_pve_weekly_difficulty_v1(p_guild,p_start)';
+  factor constant text := '(case when p_kind=''weekly'' and p_start>=timestamptz ''2026-12-28 00:00:00+00'' then public.guild_pve_weekly_difficulty_v1(p_guild,p_start) else 1 end)';
   base_hp constant text := 'greatest(75000::bigint,40000::bigint*least(20,public.guild_pve_event_active_count_v1(p_guild,p_start))-100000)';
-  scaled_hp constant text := 'ceil('||base_hp||'*(case when p_start>=timestamptz ''2026-12-28 00:00:00+00'' then public.guild_pve_weekly_difficulty_v1(p_guild,p_start) else 1 end))::bigint';
+  scaled_hp constant text := 'ceil('||base_hp||'*'||factor||')::bigint';
+  old_columns constant text := 'max_hp,roster_size,personal_cap,daily_cap)';
+  new_columns constant text := 'max_hp,roster_size,personal_cap,daily_cap,hp_multiplier)';
+  old_values constant text := ',v_bracket,ceil(30000*v_weeks),6000)';
+  new_values constant text := ',v_bracket,ceil(30000*v_weeks),6000,'||factor||')';
 begin
   src:=pg_get_functiondef('public.create_guild_pve_encounter_v2(uuid,text,text,text,timestamptz,timestamptz,timestamptz,text)'::regprocedure);
   if position(marker in src)>0 then return; end if;
-  if (length(src)-length(replace(src,base_hp,'')))/length(base_hp)<>1 then
+  if (length(src)-length(replace(src,base_hp,'')))/length(base_hp)<>1
+   or (length(src)-length(replace(src,old_columns,'')))/length(old_columns)<>1
+   or (length(src)-length(replace(src,old_values,'')))/length(old_values)<>1 then
     raise exception 'Expected exactly one weekly Guild Boss HP expression; review required';
   end if;
-  execute replace(src,base_hp,scaled_hp);
+  src:=replace(src,base_hp,scaled_hp);
+  src:=replace(src,old_columns,new_columns);
+  src:=replace(src,old_values,new_values);
+  execute src;
 end
 $patch$;
+
+-- The board reports the recorded multiplier; nothing else about it changes.
+do $board$
+declare
+  src text;
+  old_hp constant text := '''maxHp'',e.max_hp,';
+  new_hp constant text := '''maxHp'',e.max_hp,''hpMultiplier'',e.hp_multiplier,';
+begin
+  src:=pg_get_functiondef('public.guild_pve_board_v1()'::regprocedure);
+  if position('hpMultiplier' in src)>0 then return; end if;
+  if (length(src)-length(replace(src,old_hp,'')))/length(old_hp)<>1 then
+    raise exception 'Expected exactly one Guild Boss board HP field; review required';
+  end if;
+  execute replace(src,old_hp,new_hp);
+end
+$board$;
 
 commit;

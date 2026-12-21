@@ -11,6 +11,9 @@ on:
       - 'apps/mobile/tests/guild-pve-combat-visuals.cjs'
       - 'apps/mobile/tests/guild-pve-encounters.ts'
       - 'apps/mobile/tests/guild-raid-tabs-ui.cjs'
+      - 'apps/mobile/tests/guild-raid-hardened-copy.cjs'
+      - 'apps/mobile/src/i18n/social.ts'
+      - 'apps/mobile/src/i18n/social-early-coverage.ts'
       - 'apps/mobile/tests/guild-boss-artwork.cjs'
       - 'apps/mobile/assets/guild-bosses/**'
       - 'backend/supabase/migrations/*guild_three_role_weekly_bosses.sql'
@@ -26,6 +29,9 @@ on:
       - 'apps/mobile/tests/guild-pve-combat-visuals.cjs'
       - 'apps/mobile/tests/guild-pve-encounters.ts'
       - 'apps/mobile/tests/guild-raid-tabs-ui.cjs'
+      - 'apps/mobile/tests/guild-raid-hardened-copy.cjs'
+      - 'apps/mobile/src/i18n/social.ts'
+      - 'apps/mobile/src/i18n/social-early-coverage.ts'
       - 'apps/mobile/tests/guild-boss-artwork.cjs'
       - 'apps/mobile/assets/guild-bosses/**'
       - 'backend/supabase/migrations/*guild_three_role_weekly_bosses.sql'
@@ -54,6 +60,8 @@ jobs:
         run: node .guild-raid-build/tests/guild-pve-encounters.js
       - name: Verify active-only Guild Raid tab selection
         run: node tests/guild-raid-tabs-ui.cjs
+      - name: Verify hardened weekly boss copy and translations
+        run: node tests/guild-raid-hardened-copy.cjs
       - name: Validate dedicated Guild Boss WebPs and stage/theater mapping
         run: node tests/guild-boss-artwork.cjs
       - name: Verify raid session and settlement recovery contracts

@@ -1,4 +1,5 @@
-import type {Purchase} from 'expo-iap';
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- avoid eager expo-iap load in Expo Go
+type Purchase=any;
 import type {GameState} from '../core/types';
 import {withServerCommerceEntitlements,type ServerCommerceEntitlements} from '../core/account-entitlements';
 import {commerceProduct,cosmeticProduct,type CommerceProductId,type PlayBillingProductType} from '../content/commerce-products';

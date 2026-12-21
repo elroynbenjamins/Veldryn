@@ -4,15 +4,12 @@ import type {Language} from '../i18n/languages';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {AppState,Platform,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
-import type {
-  Product as ProductT,
-  ProductSubscription as ProductSubscriptionT,
-  Purchase as PurchaseT,
-  SubscriptionOffer as SubscriptionOfferT,
-} from 'expo-iap';
-type Product=ProductT;type ProductSubscription=ProductSubscriptionT;type Purchase=PurchaseT;type SubscriptionOffer=SubscriptionOfferT;
-let expoIap:{deepLinkToSubscriptions:typeof import('expo-iap').deepLinkToSubscriptions;ErrorCode:typeof import('expo-iap').ErrorCode;getAvailablePurchases:typeof import('expo-iap').getAvailablePurchases;useIAP:typeof import('expo-iap').useIAP}|null=null;
+// expo-iap crashes Expo Go if required eagerly; gate behind try/catch
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let expoIap:any=null;
 try{expoIap=require('expo-iap');}catch{}
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Product=any;type ProductSubscription=any;type Purchase=any;type SubscriptionOffer=any;
 import {GameButton} from './GameButton';
 import {CommerceCatalog} from './CommerceCatalog';
 import {AppleCommercePanel} from './AppleCommercePanel';

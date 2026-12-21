@@ -2,7 +2,13 @@
 // App-level runtime is mounted behind a hard release gate. Requires an authenticated settlement endpoint,
 // real Sandbox validation, global listener owner and explicit release approval.
 import {Platform} from 'react-native';
-import {requestPurchase,getAvailablePurchases,finishTransaction,fetchProducts,syncIOS,getPendingTransactionsIOS,initConnection,endConnection,beginRefundRequestIOS,purchaseUpdatedListener,purchaseErrorListener,type Purchase} from 'expo-iap';
+// expo-iap crashes Expo Go if required eagerly; gate behind Platform.OS check
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let _iap:any=null;
+if(Platform.OS==='ios'){try{_iap=require('expo-iap');}catch{}}
+const {requestPurchase,getAvailablePurchases,finishTransaction,fetchProducts,syncIOS,getPendingTransactionsIOS,initConnection,endConnection,beginRefundRequestIOS,purchaseUpdatedListener,purchaseErrorListener}=(_iap??{}) as Record<string,any>;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Purchase=any;
 import {supabasePublicEndpoint} from './supabase';
 import {createApplePurchaseBridge,type AppleBridgeDeps,type NativeApplePurchase} from './apple-purchase-bridge';
 export const APPLE_NATIVE_PURCHASES_RELEASED=true;

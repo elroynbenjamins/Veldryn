@@ -43801,7 +43801,12 @@ var HERB_NODES = [
   { id: "ASHEN_MYRRH_GROVE", name: "Ashen Myrrh Grove", itemId: "ASHEN_MYRRH", zoneId: "ASHLANDS", unlockLevel: 71, seconds: 145, xp: 440 },
   ...EQ2_HERB_NODES,
   { id: "ASHEN_MYRRH_CROWN", name: "Ashen Myrrh Crown", itemId: "ASHEN_MYRRH", zoneId: "ASHLANDS", unlockLevel: 86, seconds: 164, xp: 560 }
-].map((node) => ({ ...node, skillId: "herbalism", min: 1, max: 1, difficultyMultiplier: 1, recommendedToolTier: 0 }));
+].map((node) => {
+  const difficultyMultiplier = node.unlockLevel >= 15 ? 1.5 : node.unlockLevel >= 7 ? 1.2 : 1;
+  const recommendedToolTier = node.unlockLevel >= 46 ? 4 : node.unlockLevel >= 20 ? 3 : node.unlockLevel >= 10 ? 2 : 1;
+  const xpMultiplier = node.unlockLevel >= 15 ? 1.45 : node.unlockLevel >= 7 ? 1.35 : 1;
+  return { ...node, skillId: "herbalism", min: 1, max: 1, seconds: Math.ceil(node.seconds * 2), xp: Math.round(node.xp * xpMultiplier), difficultyMultiplier, recommendedToolTier };
+});
 var HERB_ITEMS = [
   { id: "DEWLEAF", name: "Dewleaf", type: "material", value: 2, rarity: "common" },
   { id: "RIVER_MINT", name: "River Mint", type: "material", value: 4, rarity: "common" },

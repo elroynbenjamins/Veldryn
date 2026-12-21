@@ -31,7 +31,7 @@ export const HERBALISM_ESSENCE_BY_ZONE:Readonly<Record<string,{itemId:string;bas
 };
 
 /** Regional nodes continue the same hand-picking activity lane beyond Asterfall. */
-export const HERB_NODES:GatherDef[]=[
+export const HERB_NODES:GatherDef[]=([
   {id:'DEWLEAF_PATCH',name:'Dewleaf Patch',itemId:'DEWLEAF',zoneId:'GREENFIELDS',unlockLevel:1,seconds:30,xp:9},
   {id:'RIVER_MINT_BED',name:'River Mint Bed',itemId:'RIVER_MINT',zoneId:'SILVERBROOK',unlockLevel:8,seconds:40,xp:20},
   {id:'IRONBLOOM_THICKET',name:'Ironbloom Thicket',itemId:'IRONBLOOM',zoneId:'IRONWOOD',unlockLevel:18,seconds:50,xp:38},

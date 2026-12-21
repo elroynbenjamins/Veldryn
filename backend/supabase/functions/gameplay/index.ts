@@ -59469,7 +59469,7 @@ function applyExactCharacterLoadout(state, preset) {
     }
   }
   if (preset.foodId && !next.inventory.stacks.some((entry2) => entry2.itemId === preset.foodId && entry2.quantity > 0)) skipped.push(preset.foodId);
-  else next = { ...next, character: { ...next.character, equippedFoodId: preset.foodId } };
+  else next = { ...next, character: { ...next.character, equippedFoodId: preset.foodId, foodQueueIds: (next.character.foodQueueIds ?? []).filter((id2) => id2 !== preset.foodId) } };
   next = preset.companionId ? equipCombatCompanion(next, preset.companionId) : unequipCombatCompanion(next);
   next.character.currentHp = Math.min(next.character.currentHp, effectiveStats(next).hp);
   return { state: next, skipped };
@@ -59497,7 +59497,7 @@ function applyCharacterLoadoutWithReport(state, id2) {
   const skipped = [...planned.skipped];
   const foodCarried = !preset.foodId || planned.inventory.some((entry2) => entry2.itemId === preset.foodId && entry2.quantity > 0);
   if (preset.foodId && !foodCarried) skipped.push(preset.foodId);
-  let next = { ...state, inventory: { ...state.inventory, stacks: planned.inventory }, bank: { ...state.bank, stacks: planned.bank }, character: { ...state.character, equipment: planned.equipment, equippedFoodId: foodCarried ? preset.foodId : state.character.equippedFoodId } };
+  let next = { ...state, inventory: { ...state.inventory, stacks: planned.inventory }, bank: { ...state.bank, stacks: planned.bank }, character: { ...state.character, equipment: planned.equipment, equippedFoodId: foodCarried ? preset.foodId : state.character.equippedFoodId, ...foodCarried && preset.foodId ? { foodQueueIds: (state.character.foodQueueIds ?? []).filter((id3) => id3 !== preset.foodId) } : {} } };
   next = preset.companionId ? equipCombatCompanion(next, preset.companionId) : unequipCombatCompanion(next);
   next.character.currentHp = Math.min(next.character.currentHp, effectiveStats(next).hp);
   return { state: next, skipped };
@@ -60098,7 +60098,14 @@ function normalizeFoodQueueIds(value, selectedId) {
 function autoEatFoodOrder(character) {
   const selected2 = character?.equippedFoodId;
   if (!selected2 || !foodIds.has(selected2)) return [];
-  return [selected2, ...normalizeFoodQueueIds(character?.foodQueueIds, selected2)];
+  const backups = [], seen = /* @__PURE__ */ new Set([selected2]);
+  for (const id2 of Array.isArray(character?.foodQueueIds) ? character.foodQueueIds : []) {
+    if (typeof id2 !== "string" || !foodIds.has(id2) || seen.has(id2)) continue;
+    seen.add(id2);
+    backups.push(id2);
+    if (backups.length === MAX_FOOD_BACKUPS) break;
+  }
+  return [selected2, ...backups];
 }
 function queuedFoodQuantity(character, stacks, consumed = []) {
   const ids2 = new Set(autoEatFoodOrder(character));

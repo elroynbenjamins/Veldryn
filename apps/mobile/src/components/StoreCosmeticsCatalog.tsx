@@ -83,7 +83,9 @@ export function StoreCosmeticsCatalog({state,priceOf,onBuy,buying}:CosmeticCatal
     const icon=profileIconArtwork(row.portraitIds[0]);
     return <Pressable key={row.id} accessibilityRole="tab" accessibilityState={{selected:on}} accessibilityLabel={row.name} onPress={()=>{setSelected(row.id);setPortrait(0);}}
      style={({pressed})=>[s.luxeTile,{borderColor:on?row.accent:C.line},pressed&&s.pressed]}>
-     {thumb?<Image source={thumb} style={s.luxeTileImg}/>:<View style={[s.luxeTileImg,{backgroundColor:C.panel}]}/>}
+     {thumb?<Image source={thumb} style={s.luxeTileImg}/>:<View style={[s.luxeTileImg,s.luxeTilePlaceholder,{backgroundColor:row.accent+'18'}]}>
+      {icon?<Image source={icon} style={s.luxeTileCenterIcon}/>:null}
+     </View>}
      <View style={s.luxeTileOverlay}>
       <View style={[s.tierBadge,{borderColor:'#F5A6C8',position:'absolute',top:8,left:8}]}><Text style={[s.tierBadgeText,{color:'#F5A6C8'}]}>{copy("Luxe")}</Text></View>
       <View style={s.luxeTileFoot}>
@@ -178,7 +180,7 @@ function styles(C:ThemeColors){return StyleSheet.create({
  luxeTileOverlay:{...StyleSheet.absoluteFillObject,justifyContent:'flex-end'},
  luxeTileFoot:{flexDirection:'row',alignItems:'center',gap:8,padding:8,paddingTop:20,
   backgroundColor:'rgba(0,0,0,0.55)'},
- luxeTileIcon:{width:32,height:32,borderRadius:16,borderWidth:1,borderColor:'rgba(255,255,255,0.3)'},
+ luxeTileIcon:{width:32,height:32,borderRadius:16,borderWidth:1,borderColor:'rgba(255,255,255,0.3)'},luxeTilePlaceholder:{alignItems:'center',justifyContent:'center'},luxeTileCenterIcon:{width:56,height:56,borderRadius:28,opacity:0.4},
  luxeTileName:{fontSize:12,lineHeight:16,fontWeight:'900',color:'#fff'},luxeTileTag:{fontSize:10,lineHeight:14,fontWeight:'700'},
  // Standard scene tiles
  sceneTile:{width:120,height:110,borderRadius:radii.md,overflow:'hidden'},sceneTileImg:{width:'100%',height:80},

@@ -4,16 +4,15 @@ import type {Language} from '../i18n/languages';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {AppState,Platform,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
-import {
-  deepLinkToSubscriptions,
-  ErrorCode,
-  getAvailablePurchases,
-  useIAP,
-  type Product,
-  type ProductSubscription,
-  type Purchase,
-  type SubscriptionOffer,
+import type {
+  Product as ProductT,
+  ProductSubscription as ProductSubscriptionT,
+  Purchase as PurchaseT,
+  SubscriptionOffer as SubscriptionOfferT,
 } from 'expo-iap';
+type Product=ProductT;type ProductSubscription=ProductSubscriptionT;type Purchase=PurchaseT;type SubscriptionOffer=SubscriptionOfferT;
+let expoIap:{deepLinkToSubscriptions:typeof import('expo-iap').deepLinkToSubscriptions;ErrorCode:typeof import('expo-iap').ErrorCode;getAvailablePurchases:typeof import('expo-iap').getAvailablePurchases;useIAP:typeof import('expo-iap').useIAP}|null=null;
+try{expoIap=require('expo-iap');}catch{}
 import {GameButton} from './GameButton';
 import {CommerceCatalog} from './CommerceCatalog';
 import {AppleCommercePanel} from './AppleCommercePanel';
@@ -63,7 +62,7 @@ function subscriptionPrice(product:ProductSubscription|undefined,offer:Subscript
 export function GooglePlayCommercePanel(props:Props){
   const auth=useAuthSession();
   if(Platform.OS==='ios')return <AppleCommercePanel key={auth.session?.user.id??'guest'} {...props}/>;
-  if(Platform.OS!=='android')return <NonAndroidCommercePanel language={props.state.settings.language}/>;
+  if(Platform.OS!=='android'||!expoIap)return <NonAndroidCommercePanel language={props.state.settings.language}/>;
   return <AndroidGooglePlayCommercePanel key={auth.session?.user.id??'guest'} {...props}/>;
 }
 
@@ -164,9 +163,9 @@ function AndroidGooglePlayCommercePanel({state,onChange,online=false,onRefreshCo
     finally{if(token)verifyingTokens.current.delete(token);if(viewerRef.current===owner&&purchaseRevision.current===revision){busyRef.current=false;setBusy(false)}}
   },[apply]);
 
-  const {connected,products,subscriptions,fetchProducts,requestPurchase,reconnect}=useIAP({
+  const {connected,products,subscriptions,fetchProducts,requestPurchase,reconnect}=expoIap!.useIAP({
     onPurchaseSuccess:(purchase)=>{void handlePurchase(purchase)},
-    onPurchaseError:(purchaseError)=>{if(!viewerRef.current)return;busyRef.current=false;setBusy(false);setError(purchaseError.code===ErrorCode.UserCancelled?'':googlePlayBillingErrorMessage(purchaseError));if(purchaseError.code===ErrorCode.UserCancelled)setNotice('Purchase cancelled.');},
+    onPurchaseError:(purchaseError)=>{if(!viewerRef.current)return;busyRef.current=false;setBusy(false);setError(purchaseError.code===expoIap!.ErrorCode.UserCancelled?'':googlePlayBillingErrorMessage(purchaseError));if(purchaseError.code===expoIap!.ErrorCode.UserCancelled)setNotice('Purchase cancelled.');},
     onError:(generalError)=>{if(!viewerRef.current)return;busyRef.current=false;setBusy(false);setError(googlePlayBillingErrorMessage(generalError))},
   });
 
@@ -199,7 +198,7 @@ function AndroidGooglePlayCommercePanel({state,onChange,online=false,onRefreshCo
       await refreshOwnership();
       // Recover completed payments even if the app was closed before its callback.
       if(connected){
-        const purchases=await getAvailablePurchases({includeSuspendedAndroid:true});
+        const purchases=await expoIap!.getAvailablePurchases({includeSuspendedAndroid:true});
         if(!current())return;
         const ownedPurchases=purchases.filter(row=>row.store==='google'&&'obfuscatedAccountIdAndroid' in row&&row.obfuscatedAccountIdAndroid===next.obfuscatedAccountId&&row.purchaseState==='purchased');
         if(ownedPurchases.length){const restored=await restoreGooglePlayPurchases(ownedPurchases,owner);if(current())await apply(restored,owner);}
@@ -306,7 +305,7 @@ function AndroidGooglePlayCommercePanel({state,onChange,online=false,onRefreshCo
     finally{if(viewerRef.current===owner){busyRef.current=false;setBusy(false)}}
   };
 
-  const manageSupporter=()=>void deepLinkToSubscriptions({skuAndroid:'supporter_monthly',packageNameAndroid:PLAY_BILLING_PACKAGE_NAME}).catch(e=>setError(googlePlayBillingErrorMessage(e)));
+  const manageSupporter=()=>void expoIap!.deepLinkToSubscriptions({skuAndroid:'supporter_monthly',packageNameAndroid:PLAY_BILLING_PACKAGE_NAME}).catch(e=>setError(googlePlayBillingErrorMessage(e)));
 
   return <View style={s.store}>
     {!signedIn&&<View style={s.warning}><Text style={s.warningTitle}>{recentScreenText(language,"Account required")}</Text><Text style={s.body}>{a("Secure your guest account or sign in before buying. Purchases are bound to that VELDRYN account for safe restore.")}</Text></View>}

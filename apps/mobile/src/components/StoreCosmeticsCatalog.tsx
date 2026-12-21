@@ -11,9 +11,20 @@ import {radii,typography,type ThemeColors} from '../theme/theme';
 import {PublicProfileScene} from './PublicProfileScene';
 import {profileIconArtwork} from '../theme/profile-icon-assets';
 import {STANDARD_SCENE_ART} from '../theme/profile-standard-scene-assets';
+import {standardSetNameStyle,ultraLuxeGradient} from '../core/ultra-luxe-name-gradients';
+import type {PlayerNameStylePreference} from '../core/player-name-style';
 
 const PIECE_LABEL:Record<CosmeticStorePieceKind,string>={frame:'ANIMATED FRAME',background:'BACKGROUND',effect:'SCENE EFFECT',portrait:'PORTRAIT',title:'TITLE',badge:'BADGE',name:'NAME STYLE'};
 const PIECE_ACCENT:Record<CosmeticStorePieceKind,string>={frame:'#63CFFF',background:'#8BC34A',effect:'#FFD54F',portrait:'#F5A6C8',title:'#B388FF',badge:'#FF8A65',name:'#F5A6C8'};
+function nameStyleForSet(set:CosmeticStoreSet):PlayerNameStylePreference|undefined{
+ const namePiece=set.pieces.find(p=>p.kind==='name');
+ if(!namePiece)return undefined;
+ const solid=standardSetNameStyle(namePiece.id);
+ if(solid)return {mode:'solid',solidColor:solid.color,animation:'none'};
+ const grad=ultraLuxeGradient(namePiece.id);
+ if(grad)return {mode:'gradient',gradientColors:[...grad.colors],animation:'flow'};
+ return undefined;
+}
 function previewProfile(state:GameState,set:CosmeticStoreSet,portrait:0|1):PublicPlayerProfileV43{
  const hero=state.character!;
  return {accountId:'store-preview',displayName:hero.name,visibility:'public',combatPower:combatPowerRating(state).total,
@@ -21,6 +32,7 @@ function previewProfile(state:GameState,set:CosmeticStoreSet,portrait:0|1):Publi
   title:set.titleName??hero.profileTitle??'New Adventurer',ultraLuxeTitleId:set.titleId??null,
   ultraLuxeAppearanceVerified:set.tier==='luxe',ultraLuxeAppearanceVersion:set.tier==='luxe'?2:undefined,cosmeticsPreview:set.tier==='standard',
   backgroundId:set.backgroundId,borderId:set.borderId,effectId:set.effectId,petId:null,bio:'',
+  nameStyle:nameStyleForSet(set),
   achievementShowcaseIds:[],collectionShowcase:[],recordShowcaseIds:[],masteryShowcaseActionIds:[],revision:0};
 }
 const STAGE_OUTER_INSET=26;

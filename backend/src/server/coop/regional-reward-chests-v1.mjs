@@ -17,6 +17,26 @@ const pool=(id,marks,rows)=>Object.freeze({id,marks,rows:Object.freeze(rows.map(
 
 /** Dungeon equipment pools by region. Each entry is an item id; the roll picks one at random. */
 export const DUNGEON_EQUIPMENT_POOLS=Object.freeze({
+ Asterfall:Object.freeze({
+  equipment:Object.freeze([
+   'EQ2_DUNGEON_T2_HEARTWARD_AMULET','EQ2_DUNGEON_T2_HEARTWARD_CHEST',
+   'EQ2_DUNGEON_T2_HEARTWARD_HELMET','EQ2_DUNGEON_T2_HEARTWARD_LEGS',
+   'EQ2_DUNGEON_T2_LIFEBLOOM_AMULET','EQ2_DUNGEON_T2_LIFEBLOOM_CAPE',
+   'EQ2_DUNGEON_T2_LIFEBLOOM_CHEST','EQ2_DUNGEON_T2_LIFEBLOOM_GLOVES',
+   'EQ2_DUNGEON_T2_THORNSTRIDER_BOOTS','EQ2_DUNGEON_T2_THORNSTRIDER_CAPE',
+   'EQ2_DUNGEON_T2_THORNSTRIDER_GLOVES','EQ2_DUNGEON_T2_THORNSTRIDER_RING',
+  ]),
+ }),
+ Sunscar:Object.freeze({
+  equipment:Object.freeze([
+   'EQ2_DUNGEON_T4_HELIARCH_GUARD_CAPE','EQ2_DUNGEON_T4_HELIARCH_GUARD_CHEST',
+   'EQ2_DUNGEON_T4_HELIARCH_GUARD_HELMET','EQ2_DUNGEON_T4_HELIARCH_GUARD_LEGS',
+   'EQ2_DUNGEON_T4_MIRAGEVEIL_ORACLE_CAPE','EQ2_DUNGEON_T4_MIRAGEVEIL_ORACLE_CHEST',
+   'EQ2_DUNGEON_T4_MIRAGEVEIL_ORACLE_GLOVES','EQ2_DUNGEON_T4_MIRAGEVEIL_ORACLE_RING',
+   'EQ2_DUNGEON_T4_SPHINXCLAW_PURSUIT_AMULET','EQ2_DUNGEON_T4_SPHINXCLAW_PURSUIT_BOOTS',
+   'EQ2_DUNGEON_T4_SPHINXCLAW_PURSUIT_GLOVES','EQ2_DUNGEON_T4_SPHINXCLAW_PURSUIT_HELMET',
+  ]),
+ }),
  Frostmarch:Object.freeze({
   equipment:Object.freeze([
    'EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_AMULET','EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_BOOTS',
@@ -42,11 +62,13 @@ export const DUNGEON_EQUIPMENT_POOLS=Object.freeze({
 
 export const CHESTS=Object.freeze({
  Asterfall:pool('DUNGEON_ASTERFALL_CHEST',300,[
- bank('MOSS_FIBER',50,100,20),bank('GREENWOOD_LOG',50,100,20),bank('WOLF_PELT',30,60,18),bank('IRONWOOD_LOG',30,60,18),
- account('companionEssence',25,50,14),bound('GEM_DUST',3,6,5),account('bondstones',1,1,3),bound('TEMPERING_CORE',1,1,2)]),
+ bank('MOSS_FIBER',50,100,19),bank('GREENWOOD_LOG',50,100,19),bank('WOLF_PELT',30,60,17),bank('IRONWOOD_LOG',30,60,17),
+ account('companionEssence',25,50,13),bound('GEM_DUST',3,6,5),account('bondstones',1,1,3),bound('TEMPERING_CORE',1,1,2),
+ equipPool('Asterfall',5)]),
  Sunscar:pool('DUNGEON_SUNSCAR_CHEST',600,[
- bank('DUNEWOOD',50,100,24),bank('SUNSCALE',50,100,24),bank('SUNSTONE_INGOT',20,40,22),
- account('companionEssence',40,80,16),bound('GEM_DUST',5,10,6),account('bondstones',1,2,5),bound('TEMPERING_CORE',1,2,3)]),
+ bank('DUNEWOOD',50,100,22),bank('SUNSCALE',50,100,22),bank('SUNSTONE_INGOT',20,40,21),
+ account('companionEssence',40,80,16),bound('GEM_DUST',5,10,6),account('bondstones',1,2,5),bound('TEMPERING_CORE',1,2,3),
+ equipPool('Sunscar',5)]),
  Frostmarch:pool('DUNGEON_FROSTMARCH_CHEST',900,[
  bank('WHITEPINE_LOG',40,80,22),bank('FROSTIRON',30,60,22),bank('RIME_RESIN',30,60,16),
  account('companionEssence',60,100,15),bound('GEM_DUST',8,12,5),account('bondstones',1,2,7),bound('TEMPERING_CORE',1,2,3),

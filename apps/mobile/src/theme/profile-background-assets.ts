@@ -1,8 +1,5 @@
-import {getAbyssalReviewAssets} from './abyssal-integration-assets';
 import {ImageSourcePropType} from 'react-native';
 import {STANDARD_SCENE_ART} from './profile-standard-scene-assets';
-import {CELESTIAL_IDS,getEnabledCelestialAssets} from './celestial-integration-assets';
-const celestial=getEnabledCelestialAssets();
 
 export interface ProfileBackgroundPreview{
   id:string;
@@ -39,9 +36,6 @@ export const PROFILE_BACKGROUND_PREVIEWS:readonly ProfileBackgroundPreview[]=[
   {id:'dungeon:asterfall:rootbound-sanctuary',name:'Rootbound Sanctuary',source:require('../../assets/profile-backgrounds/dungeon-asterfall-rootbound-sanctuary.webp'),status:'export_prepared',unlockBinding:null},
   {id:'dungeon:sunscar:buried-observatory',name:'Buried Observatory',source:require('../../assets/profile-backgrounds/dungeon-sunscar-buried-observatory.webp'),status:'export_prepared',unlockBinding:null},
   {id:'dungeon:frostmarch:shiverlake-reflections',name:'Shiverlake Reflections',source:require('../../assets/profile-backgrounds/dungeon-frostmarch-shiverlake-reflections.webp'),status:'export_prepared',unlockBinding:null},
-  ...(celestial?[{id:CELESTIAL_IDS.background,name:'Astral Sanctum',source:celestial.scene.background,status:'export_prepared' as const,unlockBinding:null}]:[]),
-  {id:'premium:celestial-sovereign:astral-sanctum',name:'Astral Sanctum',source:celestial.scene.background,status:'export_prepared',unlockBinding:null},
-  {id:'premium:abyssal-majesty:forgotten-abyss',name:'The Forgotten Abyss',source:getAbyssalReviewAssets().scene.background,status:'export_prepared',unlockBinding:null},
   // Standard set scenes appear only once their art is registered.
   ...STANDARD_SCENE_ART.map(row=>({id:row.id,name:row.name,source:row.thumb,status:'export_prepared' as const,unlockBinding:null})),
 ] as const;

@@ -16,6 +16,8 @@ type Props=Omit<PreviewProps,'assets'|'fullSet'> & {
 export const AbyssalReviewScene=memo(function AbyssalReviewScene({reviewEnabled=false,verifiedCollectionIds,selection,...props}:Props){
  const tier=abyssalReviewTier(reviewEnabled,verifiedCollectionIds,selection);
  if(tier==='hidden')return <>{props.fallback}</>;
- return <AbyssalMajestyPreview {...props} assets={getAbyssalReviewAssets().scene}
+ const abyssalAssets=getAbyssalReviewAssets();
+ if(!abyssalAssets)return <>{props.fallback}</>;
+ return <AbyssalMajestyPreview {...props} assets={abyssalAssets.scene}
   fullSet={tier==='ascendant'}/>;
 });

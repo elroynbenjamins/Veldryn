@@ -21,6 +21,6 @@ export const UltraLuxeFourSetReview=memo(function UltraLuxeFourSetReview({review
  const ids=eligibleReviewCollections(reviewEnabled,scope,projection).map(c=>c.id);
  const fullSet=match.tier==='ascendant';
  if(match.id==='ascendant-abyssal-majesty')return <AbyssalReviewScene {...props} badges={badges} reviewEnabled={reviewEnabled} verifiedCollectionIds={ids} selection={selection}/>;
- if(match.id==='ascendant-celestial-sovereign')return <CelestialSovereignPreview {...props} identity={celestialIdentity??props.identity} assets={getCelestialAssetBundle().scene} fullSet={fullSet}/>;
+ if(match.id==='ascendant-celestial-sovereign'){const bundle=getCelestialAssetBundle();if(!bundle)return <>{props.fallback}</>;return <CelestialSovereignPreview {...props} identity={celestialIdentity??props.identity} assets={bundle.scene} fullSet={fullSet}/>;}
  return <>{props.fallback}</>;
 });

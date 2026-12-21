@@ -11,7 +11,7 @@ type Props=Omit<ComponentProps<typeof AbyssalMajestyPreview>,'assets'> & {collec
  /** Review tooling only: an externally driven 0..1 scene clock. Never set by profile routes. */
  reviewClock?:Animated.Value};
 export function VerifiedCandidateShowcase({collectionId,reviewClock,...props}:Props){
- if(collectionId==='ascendant-abyssal-majesty')return <AbyssalMajestyPreview {...props} assets={getAbyssalReviewAssets().scene}/>;
+ if(collectionId==='ascendant-abyssal-majesty'){const a=getAbyssalReviewAssets();if(!a)return <>{props.fallback}</>;return <AbyssalMajestyPreview {...props} assets={a.scene}/>;}
  if(NEXT_PREMIUM_SETS.some(set=>set.id===collectionId))return <VerifiedNextPremiumShowcase collectionId={collectionId} reviewClock={reviewClock} {...props}/>;
  return <>{props.fallback}</>;
 }
@@ -28,7 +28,7 @@ function VerifiedNextPremiumShowcase({collectionId,alternatePetSource,portrait,i
  </View>;
 }
 export function VerifiedCandidateBorderEffects({id,active,reduceMotion}:{id:string;active:boolean;reduceMotion?:boolean}){
- if(id===ABYSSAL_IDS.border)return <AbyssalStandardBorderEffects active={active} reduceMotion={reduceMotion} art={getAbyssalReviewAssets().scene}/>;
+ if(id===ABYSSAL_IDS.border){const a=getAbyssalReviewAssets();if(!a)return null;return <AbyssalStandardBorderEffects active={active} reduceMotion={reduceMotion} art={a.scene}/>;}
  const set=NEXT_PREMIUM_SETS.find(s=>s.border===id);
  return set?<NextPremiumStandardBorderEffects set={set} active={active} reduceMotion={reduceMotion}/>:null;
 }

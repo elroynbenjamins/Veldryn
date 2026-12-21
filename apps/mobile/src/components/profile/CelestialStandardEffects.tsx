@@ -19,7 +19,10 @@ function useCelestialClock(active:boolean,reduceMotion:boolean,duration:number){
 /** Light ambient motion for Astral Sanctum when the background is equipped without
  * the complete Celestial scene+frame presentation. Keep protected identity zones clear. */
 export function CelestialStandardBackgroundEffects({active,reduceMotion=false}:{active:boolean;reduceMotion?:boolean}){
- const {clock}=useCelestialClock(active,reduceMotion,14000),assets=getCelestialAssetBundle().scene;
+ const bundle=getCelestialAssetBundle();
+ const {clock}=useCelestialClock(active,reduceMotion,14000);
+ if(!bundle)return null;
+ const assets=bundle.scene;
  const twinkle=clock.interpolate({inputRange:[0,.2,.45,.7,1],outputRange:[.18,.75,.28,.6,.18]});
  const twinkleAlt=clock.interpolate({inputRange:[0,.35,.65,1],outputRange:[.62,.2,.72,.62]});
  const drift=clock.interpolate({inputRange:[0,.5,1],outputRange:[-3,5,-3]});
@@ -35,7 +38,10 @@ export function CelestialStandardBackgroundEffects({active,reduceMotion=false}:{
  * The richer rail/eclipsing signature belongs to CelestialSovereignPreview only. */
 export function CelestialStandardBorderEffects({active,reduceMotion=false}:{active:boolean;reduceMotion?:boolean}){
  const [size,setSize]=useState({width:0,height:0});
- const {clock,running}=useCelestialClock(active,reduceMotion,12000),star=getCelestialAssetBundle().scene.star;
+ const bundle=getCelestialAssetBundle();
+ const {clock,running}=useCelestialClock(active,reduceMotion,12000);
+ if(!bundle)return null;
+ const star=bundle.scene.star;
  return <View onLayout={event=>{const {width,height}=event.nativeEvent.layout;setSize(old=>Math.abs(old.width-width)<.5&&Math.abs(old.height-height)<.5?old:{width,height});}} pointerEvents="none" accessible={false}
   importantForAccessibility="no-hide-descendants" style={s.borderLayer}>
   {running?<CelestialBorderLight clock={clock} width={size.width} height={size.height} star={star}/>:null}

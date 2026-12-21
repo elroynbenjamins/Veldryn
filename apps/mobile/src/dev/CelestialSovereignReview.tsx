@@ -21,6 +21,7 @@ function Identity(){
 function Card({label,petId,petSource}:{label:string;petId?:string;petSource?:ReturnType<typeof petArtSource>}){
  const C=useGameTheme();
  const fallback=<View style={[s.fallback,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={{color:C.muted}}>Standard profile fallback</Text></View>;
+ if(!assets)return <View style={s.section}><Text style={[s.label,{color:C.accent}]}>{label}</Text>{fallback}</View>;
  return <View style={s.section}>
   <Text style={[s.label,{color:C.accent}]}>{label}</Text>
   <CelestialSovereignPreview
@@ -42,10 +43,10 @@ function Review(){
   <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
    <Text style={[s.kicker,{color:C.warning}]}>NATIVE QA · ASCENDANT I</Text>
    <Text accessibilityRole="header" style={[s.heading,{color:C.text}]}>Celestial Sovereign</Text>
-   <Text style={[s.copy,{color:C.muted}]}>Real committed runtime artwork. Global release gate remains disabled.</Text>
-   <View style={[s.assetRow,{borderColor:C.line,backgroundColor:C.panel}]}>
+   <Text style={[s.copy,{color:C.muted}]}>Assets stripped – fallback rendering active.</Text>
+   {assets&&<View style={[s.assetRow,{borderColor:C.line,backgroundColor:C.panel}]}>
     <View style={s.assetCell}><Image source={assets.badge} resizeMode="contain" style={s.badgeIcon}/><Text style={[s.assetLabel,{color:C.muted}]}>Sovereign of the Stars</Text></View>
-   </View>
+   </View>}
    <Card label="ALTERNATE PET · OATHROOT SEEDLING" petId={alternatePetId} petSource={alternatePet}/>
    <Card label="NO PET" />
   </ScrollView>

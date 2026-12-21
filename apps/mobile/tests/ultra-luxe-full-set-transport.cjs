@@ -15,7 +15,11 @@ const sql=fs.readFileSync(path.join(repo,'docs/roadmap/ultra-luxe-full-set-commi
 (async()=>{
  for(const def of command.ULTRA_LUXE_FULL_SET_DEFINITIONS){
   const [id,scene,frame]=def,preset=m.ultraLuxeFullSetNamePreset(id),stem=id.split('-')[1];
-  for(const id of [...def,preset])assert(sql.includes("'"+id+"'"));
+  // def[3] is the title id, which nothing persists: verifiedUltraLuxeFullSetPlan equips the
+  // title by name, and the commit SQL stores that same name in profileTitle.
+  const [,,,titleId,titleName]=def;
+  assert(!sql.includes("'"+titleId+"'"),'the commit SQL must address the title by name, not by id');
+  for(const value of [id,scene,frame,titleName,preset])assert(sql.includes("'"+value+"'"),value+' must appear in the commit candidate SQL');
   const state={character:{id:characterId,profileIconId:'old-icon',selectedCosmeticPetId:before.pet,profileTitle:before.title,gold:123,equipment:{weapon:'untouched'}},account:{unlockedProfileBackgroundIds:[scene],unlockedProfileBorderIds:[frame],unlockedCosmeticPetIds:[],unlockedTitleIds:['ascendant-'+stem+'-title']},settings:{reduceMotion:false}};
   const names={accountId,ownedIds:[preset],selectedId:null};
   assert.deepEqual(nameReadback.normalizeLuxeNameReadback({...names,ownedIds:[preset,preset,'unknown']},accountId,true),names);
@@ -29,7 +33,9 @@ const sql=fs.readFileSync(path.join(repo,'docs/roadmap/ultra-luxe-full-set-commi
   const plan=command.verifiedUltraLuxeFullSetPlan(state,scope,id,before,names);
   const badge=m.luxeFullSetBadge(id);
   if(!badge){assert.equal(plan,null);continue;}
-  assert(plan);assert.equal(plan.after.wardrobe.pet,before.pet);assert.equal(plan.after.wardrobe.title,before.title);
+  // #2706 made equipping a full set apply the set's title; the commit SQL agrees, comparing
+  // the committed profileTitle against title_name. The pet stays the player's own choice.
+  assert(plan);assert.equal(plan.after.wardrobe.pet,before.pet);assert.equal(plan.after.wardrobe.title,titleName);
   assert(command.verifiedUltraLuxeFullSetPlan({...state,account:{...state.account,unlockedTitleIds:[],unlockedCosmeticPetIds:[]}},scope,id,before,names));
   assert.equal(command.verifiedUltraLuxeFullSetPlan(state,{...scope,accountId:'other'},id,before,names),null);
   const cmd=command.ultraLuxeFullSetCommand(plan),requestId=command.fullSetRequestId('game-1234567890123456789'),body={requestId,expectedVersion:7,command:cmd};
@@ -44,7 +50,7 @@ const sql=fs.readFileSync(path.join(repo,'docs/roadmap/ultra-luxe-full-set-commi
    assert.match(args.p_request_hash,/^[a-f0-9]{64}$/);
    const p=args.p_response,hero=p.state.character;
    assert.deepEqual(hero.equipment,state.character.equipment);assert.equal(hero.gold,123);assert.equal(hero.profileIconId,'old-icon');
-   assert.equal(hero.profileBackgroundId,scene);assert.equal(hero.profileBorderId,frame);assert.equal(hero.selectedCosmeticPetId,before.pet);assert.equal(hero.profileTitle,before.title);assert.equal(hero.profileEffectId,undefined);
+   assert.equal(hero.profileBackgroundId,scene);assert.equal(hero.profileBorderId,frame);assert.equal(hero.selectedCosmeticPetId,before.pet);assert.equal(hero.profileTitle,titleName);assert.equal(hero.profileEffectId,undefined);
    return {replayed,gameplay:replayed?{state:p.state,version:8,serverNow:1}:p,nameSelection:{accountId,ownedIds:[preset],selectedId:preset},badgeSelection:{accountId,selectedId:badge},undoEquipRequestId:requestId};
   }};
   await assert.rejects(server.executeUltraLuxeFullSetCommand({...services,enabled:false},accountId,body),/feature_not_released/);

@@ -5,6 +5,7 @@ import {
 } from '../src/core/profile-wardrobe';
 import {isHexColor,NAME_COLOR_PALETTE,nameColorPaletteMatch,normalizeHexColor} from '../src/core/player-name-style';
 import {profileFrameCorner,profileFrameSegments} from '../src/core/profile-frame-layout';
+import {isDeletedProfileCosmeticId} from '../src/core/deleted-profile-cosmetics';
 
 function fail(message:string):never{throw new Error(message)}
 function ok(value:unknown,message:string){if(!value)fail(message)}
@@ -55,7 +56,11 @@ equal(frames.total,2,'unowned unreleased animated frames stay hidden even in the
 ok(!frames.rows.some(row=>row.id.startsWith('cosmetic:')),'previewing effects never bypasses the frame release fence');
 const testerOwned={...state,account:{...state.account,entitlements:{...state.account.entitlements,profile_cosmetics_tester_v1:true},unlockedProfileBorderIds:assets.frames.filter(id=>id.startsWith('cosmetic:'))}};
 const testerFrames=profileWardrobe(testerOwned,assets).find(row=>row.kind==='frame')!;
-equal(testerFrames.total,assets.frames.length,'owned tester frames are visible, excluding the clear choice');
+// assets.frames still names the retired Gloamward frame, so this also proves a deleted
+// cosmetic stays hidden even when the account owns it and holds the tester entitlement.
+const liveTesterFrames=assets.frames.filter(id=>!isDeletedProfileCosmeticId(id));
+ok(liveTesterFrames.length<assets.frames.length,'the fixture must keep a deleted frame to prove it stays hidden');
+equal(testerFrames.total,liveTesterFrames.length,'owned tester frames are visible, excluding the clear choice and deleted sets');
 ok(testerFrames.rows.filter(row=>row.id.startsWith('cosmetic:')).every(row=>row.unlocked),'tester frames remain independently ownership gated');
 const effects=categories.find(row=>row.kind==='effect')!;
 equal(effects.total,assets.effects?.length??0,'the clear choice is excluded from the effect total');

@@ -55,7 +55,11 @@ async function run(){
  effectChestEnabled=true;
  const released=await controller.snapshot(account);
  assert.equal(released.shopEnabled,true);
- assert.equal(released.offers.filter(o=>o.status==='eligible').length,3);
+ // #2711 repriced region icons 500 -> 1500, which the fixture's 1000 marks no longer cover,
+ // so the two chests are all that stay eligible. Asserted by id as well as by count, so a
+ // later price or balance change cannot quietly move which offers these are.
+ assert.deepEqual(released.offers.filter(o=>o.status==='eligible').map(o=>o.id),['dshop_effect_gem_chest','dshop_sunscar_chest']);
+ assert.equal(released.offers.find(o=>o.id==='dshop_sunscar_icon')?.status,'insufficient_marks');
  assert.equal(released.offers.find(o=>o.id==='dshop_sunscar_chest')?.marks,500);
  assert.equal(released.offers.find(o=>o.id==='dshop_asterfall_pet')?.status,'unreleased');
  assert.equal(released.offers.find(o=>o.id==='dshop_asterfall_chest')?.status,'region_locked');

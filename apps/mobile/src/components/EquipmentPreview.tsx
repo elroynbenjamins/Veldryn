@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useState} from 'react';
-import {ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
+import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {itemDef} from '../content/items';
 import {localizedItemName} from '../i18n/starter-item-names';
 import {combatPowerRating,signedCombatPower} from '../core/combat-power';
@@ -14,6 +14,8 @@ import {equipmentBonusCompactLine} from '../core/equipment-bonus-rolls';
 import {weaponBonusComparisonRows,weaponBonusDisplayPercent,weaponBonusDisplayDelta} from '../core/weapon-bonus-display';
 import {equipmentBonusDisplayText,germanPercentSpacing,weaponBonusStatText,weaponBonusUiText} from '../i18n/weapon-bonus-ux';
 import {StatHelpDisclosure} from './StatHelpDisclosure';
+import {StatIcon,type StatIconKind} from './StatIcon';
+import {EquipmentSetStripes} from './EquipmentSetStripes';
 import type {StatHelpId} from '../i18n/stat-help';
 import type {GameState} from '../core/types';
 import {itemRarity,rarityMeta,rarityNameColor} from '../core/item-rarity';
@@ -53,10 +55,11 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
  const C=useGameTheme(),E=equipmentTheme(C),s=useMemo(()=>makeStyles(C),[C]);
  const {height,width,fontScale}=useWindowDimensions();
  const compactGermanNames=language==='de'&&width<=380&&Math.max(fontScale,state.settings.textScale)<=1;
+ const [showUnchanged,setShowUnchanged]=useState(false);
  const [busy,setBusy]=useState(false),[busyAction,setBusyAction]=useState<'equip'|'gear'|'bank'|'inventory'|null>(null),[error,setError]=useState('');
  const [actionHint,setActionHint]=useState<{label:string}|null>(null);
  const showActionHint=(label:string)=>setActionHint({label});
- useEffect(()=>{setBusy(false);setBusyAction(null);setError('');setActionHint(null);},[itemId,instanceId,source]);
+ useEffect(()=>{setBusy(false);setBusyAction(null);setShowUnchanged(false);setError('');setActionHint(null);},[itemId,instanceId,source]);
  useEffect(()=>{
   if(!actionHint)return;
   const timer=setTimeout(()=>setActionHint(null),2400);
@@ -147,11 +150,58 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
  const disposalBlocked=Boolean((onSell&&!canSell)||(onSalvage&&!canSalvage));
  const bonusChangeCount=slot==='weapon'?weaponChanges.filter(row=>row.deltaBps!==0).length:bonusChanges.filter(row=>row.before!==row.after).length;
  const gearSize=width<355?54:shortScreen?56:66;
+ // Slot ids are lowercase content keys; the sheet shows them as a label.
+ const slotTitle=(value:string)=>{const text=gl(value);return text.charAt(0).toLocaleUpperCase(language)+text.slice(1)};
+ const verdictColor=trade.grade==='improvement'?C.good:trade.grade==='downgrade'?C.bad:trade.grade==='tradeoff'?C.warning:C.muted;
+ const STAT_ICONS={attack:'attack',defense:'defense',health:'health',combatPower:'power',critChance:'critChance',critMultiplier:'critDamage',accuracy:'accuracy',evasion:'evasion',haste:'haste',armor:'armor',ward:'ward',tenacity:'tenacity',potency:'potency',penetration:'penetration',combat_speed:'haste',boss_power:'power',damage_reduction:'resistance'} as const;
+ const iconFor=(key:string):StatIconKind=>STAT_ICONS[key as keyof typeof STAT_ICONS]??'power';
+ const signedPercent=(value:number)=>formatBonus((value>0?'+':value<0?'-':'')+percent(Math.abs(value)));
+ const SECONDARY_STATS=[
+  {key:'critChance',label:'Crit chance'},{key:'critMultiplier',label:'Crit damage multiplier'},{key:'accuracy',label:'Accuracy'},
+  {key:'evasion',label:'Evasion'},{key:'haste',label:'Haste'},{key:'armor',label:'Armor bonus'},{key:'ward',label:'Ward'},
+  {key:'tenacity',label:'Tenacity'},{key:'potency',label:'Potency'},{key:'penetration',label:'Penetration'},
+ ] as const;
+ const changedSecondary=new Set(comparison.secondary.map(row=>row.key));
+ // One comparison language for every stat: the base loadout, the derived
+ // percentage stats and the equipped effect-gem bonuses all become signed
+ // rows on a shared magnitude scale, so the hero CP figure is the only number
+ // a player must read before scrolling.
+ const loadoutRows=[
+  ...stats.map(row=>({key:row.id,label:row.label,icon:iconFor(row.id),before:row.before,after:row.after,
+   delta:row.after-row.before,changed:displayStat(row.after)!==displayStat(row.before),
+   format:(value:number)=>String(displayStat(value)),formatDelta:signed})).filter(row=>row.key!=='combatPower'),
+  // Percentage stats the player keeps are worth seeing too, so the unchanged
+  // list can say what survived the swap; equipmentComparison stays the only
+  // authority on which of them actually moved.
+  ...SECONDARY_STATS.filter(row=>changedSecondary.has(row.key)||Math.abs(before[row.key])>1e-9)
+   .map(row=>({key:row.key,label:gl(row.label),icon:iconFor(row.key),before:before[row.key],after:after[row.key],
+    delta:after[row.key]-before[row.key],changed:changedSecondary.has(row.key),
+    format:(value:number)=>formatBonus(percent(value)),formatDelta:signedPercent})),
+  ...comparison.effects.map(row=>({key:row.key,label:gl(row.label),icon:iconFor(row.key),before:row.before,after:row.after,
+   delta:row.after-row.before,changed:Math.abs(row.after-row.before)>1e-9,
+   format:(value:number)=>formatBonus(percent(value)),formatDelta:signedPercent})),
+ ];
+ const changedRows=loadoutRows.filter(row=>row.changed),unchangedRows=loadoutRows.filter(row=>!row.changed);
+ const gainCount=changedRows.filter(row=>row.delta>0).length,lossCount=changedRows.filter(row=>row.delta<0).length;
+ // Relative change, so a 4% Health swing and a 22% Defense swing stay comparable
+ // instead of the raw Health numbers dwarfing every other bar.
+ const relative=(row:{before:number;delta:number})=>Math.abs(row.delta)/Math.max(Math.abs(row.before),Math.abs(row.delta),1e-9);
+ const widestChange=changedRows.reduce((widest,row)=>Math.max(widest,relative(row)),0);
+ const barWidth=(row:{before:number;delta:number})=>widestChange<=0?0:Math.max(6,Math.round(relative(row)/widestChange*50));
+ const setChangeCount=sets.filter(row=>row.before!==row.after).length;
+ // Only what actually moves between the two copies: an unenhanced replacement
+ // and gems that drop out of their sockets are the surprises worth a warning.
+ const gemName=(id:string|undefined)=>id?itemDef(id).name:gl('Empty');
+ const carryRows=[
+  {key:'enhance',icon:'enhance' as const,label:gl('Enhancement'),value:'+'+oldRank+' → +'+enhancement.rank,warn:oldRank>enhancement.rank,show:oldRank>0||enhancement.rank>0},
+  {key:'statGem',icon:'gems' as const,label:gl('Stat gem'),value:gemName(oldSockets?.statGemId)+' → '+gemName(sockets.statGemId),warn:!!oldSockets?.statGemId&&!sockets.statGemId,show:!!oldSockets?.statGemId||!!sockets.statGemId},
+  {key:'effectGem',icon:'gems' as const,label:gl('Effect gem'),value:gemName(oldSockets?.effectGemId)+' → '+gemName(sockets.effectGemId),warn:!!oldSockets?.effectGemId&&!sockets.effectGemId,show:!!oldSockets?.effectGemId||!!sockets.effectGemId},
+ ].filter(row=>row.show);
  const footer=<View style={s.footer}>
    {!!error?<Text accessibilityRole="alert" style={s.error}>{gl(error)}</Text>:null}
    {!!blocked?<Text style={s.warning}>{blocked}</Text>:null}
    {onEquip&&!alreadyEquipped&&!blocked&&state.activity?.kind==='combat'?<Text style={s.note}>{gt('Equipment swaps keep your hunt running. Health is not restored.')}</Text>:null}
-   {onEquip?<GameButton title={alreadyEquipped?gl('Currently equipped'):busy&&busyAction==='equip'?gl('Equipping…'):old?gl('Swap Equipment'):gt('Equip {slot}',{slot:gl(slot)})}
+   {onEquip?<GameButton title={alreadyEquipped?gl('Currently equipped'):busy&&busyAction==='equip'?gl('Equipping…'):!old?gt('Equip {slot}',{slot:gl(slot)}):afterCP<beforeCP?gearText('Swap anyway'):gl('Swap Equipment')}
     loading={busy&&busyAction==='equip'} disabled={alreadyEquipped||!!blocked||busy} onPress={()=>{setActionHint(null);return submit()}}/>:null}
    {(hasStorageActions||hasDisposalActions)?<View style={s.footerActionRow}>
     {onMoveToInventory?<GameButton compact style={s.footerActionCell} title={gearText('To Inventory')} icon={<EquipmentActionGlyph name="inventory" color={C.secondaryButtonText}/>} tone="secondary" loading={busy&&busyAction==='inventory'} disabled={busy} onLongPress={()=>showActionHint(gearText('To Inventory'))} onPress={()=>{setActionHint(null);return moveToInventory()}}/>:null}
@@ -167,50 +217,88 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
   backdropLabel={gl('Close equipment comparison')}
   surfaceStyle={[s.surface,{height:Math.min(height*.89,shortScreen?620:710)}]}>
   <View style={s.compactHeader}>
-    <View style={s.headerCopy}><Text style={s.headerEyebrow}>{gl('EQUIPMENT PREVIEW')}</Text><Text numberOfLines={language==='de'?undefined:1} style={[s.headerTitle,(width<355||fontScale>=1.25)&&{fontSize:16}]}>{gl('Compare & Swap')}</Text></View>
+    <View style={s.headerCopy}>
+     <Text style={s.headerEyebrow}>{gl('COMPARISON')}</Text>
+     <Text numberOfLines={language==='de'?undefined:2} style={[s.headerTitle,(width<355||fontScale>=1.25||compactGermanNames)&&{fontSize:16,lineHeight:21}]}>{language==='de'?localizedItemName(language,item.id):item.name}</Text>
+     <Text numberOfLines={1} style={s.headerSub}>{slotTitle(slot)}{old?' · '+gearText('Replacing {name}').replace('{name}',language==='de'?localizedItemName(language,old.id):old.name):' · '+gl('Empty slot')}</Text>
+    </View>
     <InventoryItemHeaderControls favorite={favorite} locked={locked} onFavorite={onToggleFavorite} onLock={onToggleLock} onClose={onClose} disabled={busy} closeLabel={gl('Close equipment comparison')}/>
    </View>
   <ScrollView style={s.scroll} contentContainerStyle={s.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
+   <View style={[s.verdict,trade.grade==='improvement'?s.verdictGood:trade.grade==='downgrade'?s.verdictBad:trade.grade==='tradeoff'?s.verdictWarn:null]}>
+    <View style={s.verdictTop}>
+     <View style={s.verdictPowerCol}>
+      <Text style={[s.verdictPower,{color:statColor(C,afterCP-beforeCP)},(width<355||fontScale>=1.25)&&{fontSize:27}]}>{signedCombatPower(afterCP-beforeCP,language)}</Text>
+      <Text style={s.verdictPowerLabel}>{gl('COMBAT POWER')}</Text>
+     </View>
+     <View style={s.verdictChipCol}>
+      <Text numberOfLines={language==='de'?undefined:2} style={[s.verdictChip,{color:verdictColor,borderColor:verdictColor}]}>{combatOnly?gl('Other combat bonuses changed'):gl(trade.title)}</Text>
+      <Text style={s.verdictRange}>{beforeCP.toLocaleString(language)} → {afterCP.toLocaleString(language)}</Text>
+     </View>
+    </View>
+    {changedRows.length===0?<Text style={s.verdictNote}>{gl('No visible Attack, Defense or Health change.')}</Text>:null}
+    {oldSockets?.effectGemId!==sockets.effectGemId?<Text style={s.verdictNote}>{gl('Effect gem')}: {oldSockets?.effectGemId?itemDef(oldSockets.effectGemId).name:gl('Empty')} → {sockets.effectGemId?itemDef(sockets.effectGemId).name:gl('Empty')}</Text>:null}
+    <View style={s.tallyRow}>
+     {([[gainCount,gearText('Stats up'),C.good],[lossCount,gearText('Stats down'),C.bad],[bonusChangeCount,gearText('Roll changes'),C.info],[setChangeCount,gearText('Set changes'),C.warning]] as const)
+      .filter(([count])=>count>0)
+      .map(([count,label,tone])=><View key={label} style={s.tally}><Text style={[s.tallyCount,{color:tone}]}>{count}</Text><Text style={s.tallyLabel}>{label}</Text></View>)}
+    </View>
+   </View>
+
    <View style={s.pair}>
     <View style={s.gearCard}>
      <Text style={s.kicker}>{gl('CURRENTLY EQUIPPED')}</Text>
      {old?<EquipmentArtwork item={old} rarity={oldRarity?.id} size={gearSize} framed={false}/>:<View style={[s.emptyArt,{height:gearSize,width:gearSize}]}><Text style={s.emptyMark}>+</Text></View>}
      <Text numberOfLines={language==='de'?undefined:2} style={[s.gearName,compactGermanNames&&s.compactGermanName,oldRarity&&{color:rarityNameColor(oldRarity.id,C.dark,C.text)}]}>{old?(language==='de'?localizedItemName(language,old.id):old.name):gl('Empty slot')}{oldRank?' +'+oldRank:''}</Text>
-     <Text style={s.meta}>{oldRarity?.label??gl(slot)}{oldRecord?' · Q'+craftedGearDisplayQuality(oldRecord):''}</Text>
+     <Text style={s.meta}>{oldRarity?.label??slotTitle(slot)}</Text>
+     {oldRecord?<View style={s.qualityBlock}>
+      <View style={s.qualityHead}><Text style={s.qualityLabel}>{gl('Quality')}</Text><Text style={[s.qualityValue,{color:C.accent}]}>{craftedGearDisplayQuality(oldRecord)}</Text></View>
+      <View style={s.qualityTrack}><View style={[s.qualityFill,{width:Math.max(2,Math.min(100,craftedGearDisplayQuality(oldRecord)))+'%',backgroundColor:C.accent}]}/></View>
+     </View>:null}
     </View>
+    <View style={s.vsColumn}><Text style={s.vsMark}>{gl('vs')}</Text></View>
     <View style={[s.gearCard,s.newGearCard]}>
      <Text style={[s.kicker,{color:E.goldSoft}]}>{gl('NEW EQUIPMENT')}</Text>
      <EquipmentArtwork item={item} rarity={rarity.id} size={gearSize} framed={false}/>
      <Text numberOfLines={language==='de'?undefined:2} style={[s.gearName,compactGermanNames&&s.compactGermanName,{color:rarityNameColor(rarity.id,C.dark,C.text)}]}>{language==='de'?localizedItemName(language,item.id):item.name}{enhancement.rank?' +'+enhancement.rank:''}</Text>
-     <Text style={s.meta}>{rarity.label}{instance?' · Q'+craftedGearDisplayQuality(instance):''}</Text>
+     <Text style={s.meta}>{rarity.label}</Text>
+     {instance?<View style={s.qualityBlock}>
+      <View style={s.qualityHead}><Text style={s.qualityLabel}>{gl('Quality')}</Text><Text style={[s.qualityValue,{color:E.goldSoft}]}>{craftedGearDisplayQuality(instance)}</Text></View>
+      <View style={s.qualityTrack}><View style={[s.qualityFill,{width:Math.max(2,Math.min(100,craftedGearDisplayQuality(instance)))+'%',backgroundColor:E.goldSoft}]}/></View>
+     </View>:null}
     </View>
-   </View>
-   <View style={[s.impact,trade.grade==='improvement'?s.impactGood:trade.grade==='downgrade'?s.impactBad:trade.grade==='tradeoff'?s.impactWarn:null]}>
-    <View style={s.impactHead}>
-     <Text style={[s.impactTitle,{color:trade.grade==='improvement'?C.good:trade.grade==='downgrade'?C.bad:trade.grade==='tradeoff'?C.warning:C.muted}]}>{combatOnly?gl('Other combat bonuses changed'):gl(trade.title)}</Text>
-     <Text style={[s.impactPower,{color:statColor(C,afterCP-beforeCP)}]}>CP {signedCombatPower(afterCP-beforeCP,language)}</Text>
-    </View>
-    {stats.slice(0,3).every(row=>displayStat(row.after-row.before)===0)?<Text style={s.impactText}>{gl('No visible Attack, Defense or Health change.')}</Text>:null}
-    {oldSockets?.effectGemId!==sockets.effectGemId?<Text style={s.impactText}>{gl('Effect gem')}: {oldSockets?.effectGemId?itemDef(oldSockets.effectGemId).name:gl('Empty')} → {sockets.effectGemId?itemDef(sockets.effectGemId).name:gl('Empty')}</Text>:null}
-    {bonusChangeCount>0?<Text style={s.impactText}>{gl('BONUS STATS')}: {bonusChangeCount}</Text>:null}
    </View>
 
-   {sets.some(row=>row.after!==row.before)?<View style={s.setAlert}>
-    <Text style={s.sectionTitle}>{gl('SET PROGRESS')}</Text>
-    {sets.filter(row=>row.before!==row.after).map(row=><Text key={row.id} style={[s.setLine,{color:row.after<row.before?C.warning:C.good}]}>{row.tier} · {row.name}: {row.before} → {row.after}/{row.total}{row.milestones.map(m=>m.threshold===6?' · '+gl('6-piece trigger not active'):' · '+m.threshold+(language==='de'?' Teile · ':'pc ')+(m.direction==='gained'?gl('bonus active'):gl('bonus lost'))).join('')}</Text>)}
-   </View>:null}
-   <View style={s.extra}>
    <View style={s.statPanel}>
-    <StatHelpDisclosure key={itemId+':'+instanceId+':'+source} label={gl('TOTAL LOADOUT')} entries={[...stats.filter(row=>row.id!=='combatPower').map(row=>({id:row.id as StatHelpId,label:row.label})),...([{id:'armor',stat:'armor'},{id:'critChance',stat:'critRate'},{id:'critDamage',stat:'critDamage'},{id:'accuracy',stat:'accuracy'},{id:'evasion',stat:'evasion'},{id:'haste',stat:'haste'}] as const).map(row=>({id:row.id,label:weaponBonusStatText(language,row.stat)}))]}/>
-    <View style={s.statRow}><Text style={s.statLabel}>{gl('Stat')}</Text><Text style={s.statColumn}>{gl('Current')}</Text><Text style={s.statColumn}>{gl('New')}</Text><Text style={s.statColumn}>{gl('Change')}</Text></View>
-    {stats.map(row=><View key={row.id} style={s.statRow}>
-     <Text numberOfLines={language==='de'?undefined:1} style={s.statLabel}>{row.label}</Text>
-     <Text style={s.statOld}>{row.id==='combatPower'?row.before.toLocaleString(language):displayStat(row.before)}</Text>
-     <Text style={s.statNew}>{row.id==='combatPower'?row.after.toLocaleString(language):displayStat(row.after)}</Text>
-     <Text style={[s.statDelta,{color:statColor(C,row.after-row.before)}]}>{row.id==='combatPower'?signedCombatPower(row.after-row.before,language):signed(row.after-row.before)}</Text>
+    <StatHelpDisclosure key={itemId+':'+instanceId+':'+source} label={gl('LOADOUT CHANGE')} entries={[...stats.filter(row=>row.id!=='combatPower').map(row=>({id:row.id as StatHelpId,label:row.label})),...([{id:'armor',stat:'armor'},{id:'critChance',stat:'critRate'},{id:'critDamage',stat:'critDamage'},{id:'accuracy',stat:'accuracy'},{id:'evasion',stat:'evasion'},{id:'haste',stat:'haste'}] as const).map(row=>({id:row.id,label:weaponBonusStatText(language,row.stat)}))]}/>
+    {changedRows.map(row=><View key={row.key} style={s.deltaRow}>
+     <View style={s.deltaHead}>
+      <StatIcon kind={row.icon} size={17}/>
+      <View style={s.deltaCopy}>
+       <Text numberOfLines={language==='de'?undefined:1} style={s.deltaLabel}>{row.label}</Text>
+       <Text style={s.deltaValues}>{row.format(row.before)} <Text style={s.deltaArrow}>→</Text> <Text style={s.deltaAfter}>{row.format(row.after)}</Text></Text>
+      </View>
+      <Text style={[s.deltaAmount,{color:statColor(C,row.delta)}]}>{row.formatDelta(row.delta)}</Text>
+     </View>
+     <View style={s.deltaTrack}>
+      <View style={[s.deltaFill,{width:barWidth(row)+'%'},row.delta>0?{left:'50%',backgroundColor:C.good}:{right:'50%',backgroundColor:C.bad}]}/>
+      <View style={[s.deltaCentre,{backgroundColor:C.lineStrong}]}/>
+     </View>
     </View>)}
+    {unchangedRows.length?<Pressable accessibilityRole="button" accessibilityState={{expanded:showUnchanged}}
+      style={({pressed})=>[s.unchangedToggle,pressed&&{opacity:.7}]} onPress={()=>setShowUnchanged(value=>!value)}>
+     <Text style={s.unchangedLabel}>{gearText('{count} unchanged').replace('{count}',String(unchangedRows.length))}</Text>
+     <Text style={s.unchangedMark}>{showUnchanged?'−':'+'}</Text>
+    </Pressable>:null}
+    {showUnchanged?unchangedRows.map(row=><View key={row.key} style={s.deltaRow}>
+     <View style={s.deltaHead}>
+      <StatIcon kind={row.icon} size={17} muted/>
+      <View style={s.deltaCopy}><Text numberOfLines={language==='de'?undefined:1} style={[s.deltaLabel,{color:C.muted}]}>{row.label}</Text></View>
+      <Text style={[s.deltaAmount,{color:C.disabled}]}>{row.format(row.after)}</Text>
+     </View>
+    </View>):null}
    </View>
-   
+
    {slot==='weapon'&&weaponChanges.length>0?<View style={s.weaponRollPanel}>
     <View style={s.rollCompareHead}>
      <Text style={s.sectionTitle}>{gl('BONUS STATS')}</Text>
@@ -231,22 +319,58 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
    </View>:null}
    {slot!=='weapon'&&(currentRolls.length>0||newRolls.length>0)?<View style={s.weaponRollPanel}>
     <Text style={s.sectionTitle}>{gl('BONUS STATS')}</Text>
-    <Text style={s.rollGroupLabel}>{gl('CURRENTLY EQUIPPED')}</Text>
-    {currentRolls.length?currentRolls.map((roll,index)=><Text key={index} style={s.rollValue}>{equipmentBonusDisplayText(language,roll.stat,roll.basisPoints,roll.short)}</Text>):<Text style={s.note}>{gl('No bonus stats')}</Text>}
-    <Text style={s.rollGroupLabel}>{gl('NEW EQUIPMENT')}</Text>
-    {newRolls.length?newRolls.map((roll,index)=><Text key={index} style={[s.rollValue,{color:C.good}]}>{equipmentBonusDisplayText(language,roll.stat,roll.basisPoints,roll.short)}</Text>):<Text style={s.note}>{gl('No bonus stats')}</Text>}
-    <Text style={s.rollGroupLabel}>{gl('Bonus stat changes')}</Text>
-    {bonusChanges.map(change=><View key={change.stat} style={{flexDirection:'row',alignItems:'center',gap:6,minHeight:28}}>
-      <Text style={[s.rollValue,{flex:1}]}>{language==='de'?weaponBonusStatText(language,change.stat):gl(WEAPON_BONUS_LABELS[change.stat])}</Text>
-      <Text style={s.note}>{formatBonus(bonusPercent(change.before))} → {formatBonus(bonusPercent(change.after))}</Text>
-      <Text style={[s.rollValue,{color:statColor(C,change.after-change.before),minWidth:52,textAlign:'right'}]}>{formatBonus(bonusDifference(change.after-change.before))}</Text>
+    <View style={[s.rollPair,compactBonusRows&&s.rollPairStack]}>
+     <View style={s.rollSide}>
+      <Text style={s.rollGroupLabel}>{gl('CURRENTLY EQUIPPED')}</Text>
+      {currentRolls.length?currentRolls.map((roll,index)=><Text key={index} style={s.rollValue}>{equipmentBonusDisplayText(language,roll.stat,roll.basisPoints,roll.short)}</Text>):<Text style={s.note}>{gl('No bonus stats')}</Text>}
+     </View>
+     <View style={[s.rollSide,s.rollSideNew]}>
+      <Text style={[s.rollGroupLabel,{color:E.goldSoft}]}>{gl('NEW EQUIPMENT')}</Text>
+      {newRolls.length?newRolls.map((roll,index)=><Text key={index} style={[s.rollValue,{color:C.good}]}>{equipmentBonusDisplayText(language,roll.stat,roll.basisPoints,roll.short)}</Text>):<Text style={s.note}>{gl('No bonus stats')}</Text>}
+     </View>
+    </View>
+    {bonusChanges.filter(change=>change.before!==change.after).map(change=><View key={change.stat} style={[s.rollCompareRow,compactBonusRows&&s.rollCompareRowStack]}>
+      <Text numberOfLines={language==='de'?undefined:2} style={s.rollStatName}>{language==='de'?weaponBonusStatText(language,change.stat):gl(WEAPON_BONUS_LABELS[change.stat])}</Text>
+      <View style={s.rollNumbers}>
+       <Text style={s.rollBefore}>{formatBonus(bonusPercent(change.before))}</Text>
+       <Text style={s.rollArrow}>→</Text>
+       <Text style={s.rollAfter}>{formatBonus(bonusPercent(change.after))}</Text>
+       <Text style={[s.rollDelta,{color:statColor(C,change.after-change.before)}]}>{formatBonus(bonusDifference(change.after-change.before))}</Text>
+      </View>
     </View>)}
    </View>:null}
+
+   {sets.some(row=>row.after!==row.before)?<View style={s.setAlert}>
+    <Text style={s.sectionTitle}>{gl('SET PROGRESS')}</Text>
+    {sets.filter(row=>row.before!==row.after).map(row=>{
+     const gained=row.after>row.before,tone=gained?C.good:C.warning;
+     return <View key={row.id} style={s.setBlock}>
+      <View style={s.setHead}>
+       <Text style={s.setTier}>{row.tier}</Text>
+       <Text numberOfLines={language==='de'?undefined:1} style={s.setName}>{row.name}</Text>
+       <Text style={[s.setCount,{color:tone}]}>{row.before} → {row.after}/{row.total}</Text>
+      </View>
+      <EquipmentSetStripes count={Math.min(row.before,row.after)} total={row.total} next={Math.max(row.before,row.after)}
+       accent={C.lineStrong} marker={tone} empty={C.line} label={row.name+': '+row.before+' → '+row.after+'/'+row.total}/>
+      {row.milestones.map(milestone=><Text key={milestone.threshold} style={[s.setLine,{color:milestone.direction==='gained'?C.good:C.warning}]}>
+       {milestone.threshold===6&&milestone.status==='pending'
+        ?milestone.threshold+(language==='de'?' Teile · ':'pc · ')+gl('6-piece trigger not active')
+        :milestone.threshold+(language==='de'?' Teile · ':'pc · ')+(milestone.direction==='gained'?gl('bonus active'):gl('bonus lost'))}</Text>)}
+     </View>;
+    })}
+   </View>:null}
+
+   {carryRows.length?<View style={s.carryPanel}>
+    <Text style={s.sectionTitle}>{gearText('CARRIES OVER')}</Text>
+    {carryRows.map(row=><View key={row.key} style={s.carryRow}>
+     <StatIcon kind={row.icon} size={16} muted={!row.warn} color={row.warn?C.warning:undefined}/>
+     <Text style={s.carryLabel}>{row.label}</Text>
+     <Text numberOfLines={2} style={[s.carryValue,row.warn&&{color:C.warning}]}>{row.value}</Text>
+    </View>)}
+   </View>:null}
+
+   <View style={s.closingPanel}>
     <Text style={s.note}>{gl('Includes upgrades, socketed gems and set bonuses. Equip to apply.')}</Text>
-    <Text style={s.detail}>{gl('Enhancement')} +{enhancement.rank} · {gl('Stat gem')} {sockets.statGemId?itemDef(sockets.statGemId).name:gl('Empty')} · {gl('Effect gem')} {sockets.effectGemId?itemDef(sockets.effectGemId).name:gl('Empty')}</Text>
-    {sets.map(row=><Text key={row.id} style={s.detail}>{row.tier} · {row.name} · {row.before} → {row.after}/{row.total} {gl('pieces')}</Text>)}
-    {comparison.secondary.map(row=><Text key={row.key} style={s.detail}>{gl(row.label)}: {formatBonus(percent(row.before))} → {formatBonus(percent(row.after))}</Text>)}
-    {comparison.effects.map(row=><Text key={row.key} style={s.detail}>{gl(row.label)}: {formatBonus(percent(row.before))} → {formatBonus(percent(row.after))}</Text>)}
     {onInspect?<GameButton compact tone="secondary" title={gl('Sources & crafting uses')} onPress={onInspect}/>:null}
    </View>
 
@@ -261,41 +385,72 @@ function makeStyles(C:ThemeColors){
  return StyleSheet.create({
   surface:{maxWidth:560,backgroundColor:E.panel,borderColor:C.lineStrong},
   compactHeader:{minHeight:62,flexDirection:'row',alignItems:'center',gap:6,paddingHorizontal:10,paddingVertical:8,borderBottomWidth:1,borderBottomColor:C.line},
-  headerCopy:{flex:1,minWidth:0,gap:2},headerEyebrow:{...typography.caption,fontSize:11,color:E.goldSoft,fontWeight:'900'},headerTitle:{...typography.title,color:C.text,fontWeight:'800'},
+  headerCopy:{flex:1,minWidth:0,gap:2},headerEyebrow:{...typography.caption,fontSize:11,color:E.goldSoft,fontWeight:'900'},headerTitle:{...typography.title,color:C.text,fontWeight:'800'},headerSub:{...typography.caption,fontSize:11,color:C.muted},
   scroll:{flex:1,minHeight:0},
   body:{paddingTop:spacing.sm,paddingBottom:spacing.md,gap:spacing.sm},
   pair:{flexDirection:'row',gap:8},
   gearCard:{flex:1,minWidth:0,alignItems:'center',gap:4,minHeight:144,padding:8,borderRadius:radii.md,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},
   newGearCard:{borderColor:E.selectedLine,backgroundColor:E.stage},
+  qualityBlock:{width:'100%',gap:3,marginTop:2},
+  qualityHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:6},
+  qualityLabel:{...typography.caption,fontSize:10,color:C.muted,letterSpacing:.3},
+  qualityValue:{...typography.caption,fontSize:11,fontWeight:'900',fontVariant:['tabular-nums']},
+  qualityTrack:{height:4,borderRadius:2,backgroundColor:C.line,overflow:'hidden'},
+  qualityFill:{height:'100%',borderRadius:2},
+  vsColumn:{width:26,alignItems:'center',justifyContent:'center'},
+  vsMark:{...typography.caption,fontSize:10,fontWeight:'900',color:C.muted,letterSpacing:.6,textTransform:'uppercase'},
+  verdict:{gap:8,padding:11,borderWidth:1,borderLeftWidth:3,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2},
+  verdictGood:{borderColor:C.good,backgroundColor:C.goodSurface},
+  verdictBad:{borderColor:C.bad,backgroundColor:C.badSurface},
+  verdictWarn:{borderColor:C.warning,backgroundColor:C.warningSurface},
+  verdictTop:{flexDirection:'row',alignItems:'flex-start',gap:10},
+  verdictPowerCol:{flexShrink:0,gap:1},
+  verdictPower:{...typography.hero,fontSize:33,lineHeight:36,fontWeight:'900',fontVariant:['tabular-nums']},
+  verdictPowerLabel:{...typography.caption,fontSize:10,letterSpacing:1.1,fontWeight:'800',color:C.muted},
+  verdictChipCol:{flex:1,minWidth:0,alignItems:'flex-end',gap:5},
+  verdictChip:{...typography.caption,fontSize:11,fontWeight:'900',textAlign:'right',borderWidth:1,borderRadius:999,paddingHorizontal:9,paddingVertical:4},
+  verdictRange:{...typography.caption,fontSize:11,color:C.muted,fontVariant:['tabular-nums']},
+  verdictNote:{...typography.caption,color:C.text,lineHeight:17},
+  tallyRow:{flexDirection:'row',flexWrap:'wrap',gap:6},
+  tally:{flexDirection:'row',alignItems:'center',gap:4,paddingHorizontal:7,paddingVertical:3,borderWidth:1,borderColor:C.line,borderRadius:radii.sm},
+  tallyCount:{...typography.caption,fontSize:11,fontWeight:'900',fontVariant:['tabular-nums']},
+  tallyLabel:{...typography.caption,fontSize:11,color:C.muted},
+  deltaRow:{paddingHorizontal:10,paddingVertical:7,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:C.line,gap:5},
+  deltaHead:{flexDirection:'row',alignItems:'center',gap:8},
+  deltaCopy:{flex:1,minWidth:0,gap:1},
+  deltaLabel:{...typography.bodyStrong,fontSize:13,color:C.text},
+  deltaValues:{...typography.caption,fontSize:11,color:C.muted,fontVariant:['tabular-nums']},
+  deltaArrow:{color:C.disabled},
+  deltaAfter:{color:C.text,fontWeight:'700'},
+  deltaAmount:{...typography.bodyStrong,fontSize:13,fontWeight:'900',minWidth:56,textAlign:'right',fontVariant:['tabular-nums']},
+  deltaTrack:{height:5,borderRadius:3,backgroundColor:C.inputBg,overflow:'hidden',justifyContent:'center'},
+  deltaFill:{position:'absolute',top:0,bottom:0,borderRadius:3},
+  deltaCentre:{position:'absolute',left:'50%',top:0,bottom:0,width:1},
+  unchangedToggle:{minHeight:44,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,paddingHorizontal:10,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line},
+  unchangedLabel:{...typography.caption,color:C.muted,fontWeight:'700'},
+  unchangedMark:{...typography.bodyStrong,fontSize:16,color:E.goldSoft,fontWeight:'900'},
+  rollPair:{flexDirection:'row',gap:8},
+  rollPairStack:{flexDirection:'column'},
+  rollSide:{flex:1,minWidth:0,gap:3,padding:8,borderWidth:1,borderColor:C.line,borderRadius:radii.sm},
+  rollSideNew:{borderColor:E.selectedLine},
+  setBlock:{gap:5,paddingTop:4},
+  setHead:{flexDirection:'row',alignItems:'center',gap:6},
+  setTier:{...typography.caption,fontSize:10,fontWeight:'900',color:C.muted,borderWidth:1,borderColor:C.line,borderRadius:4,paddingHorizontal:5,paddingVertical:1},
+  setName:{...typography.bodyStrong,fontSize:13,flex:1,minWidth:0,color:C.text},
+  setCount:{...typography.caption,fontSize:11,fontWeight:'900',fontVariant:['tabular-nums']},
+  closingPanel:{gap:8},
+  carryPanel:{padding:10,gap:8,borderWidth:1,borderColor:C.line,borderRadius:radii.sm,backgroundColor:C.panel2},
+  carryRow:{flexDirection:'row',alignItems:'center',gap:8,minHeight:24},
+  carryLabel:{...typography.caption,color:C.muted,minWidth:88},
+  carryValue:{...typography.caption,flex:1,minWidth:0,color:C.text,fontWeight:'700',textAlign:'right'},
   kicker:{...typography.caption,fontSize:11,fontWeight:'900',color:C.muted,textAlign:'center'},
   gearName:{...typography.bodyStrong,color:C.text,textAlign:'center',minHeight:31},
   compactGermanName:{fontSize:13,lineHeight:19},
   meta:{...typography.caption,color:C.muted,textAlign:'center'},
   emptyArt:{borderWidth:1,borderColor:C.lineStrong,borderRadius:radii.sm,alignItems:'center',justifyContent:'center'},
   emptyMark:{fontSize:27,color:C.muted},
-  impact:{gap:6,padding:10,borderWidth:1,borderColor:C.line,borderRadius:radii.sm,backgroundColor:C.panel2},
-  impactGood:{borderColor:C.good,backgroundColor:C.goodSurface},
-  impactBad:{borderColor:C.bad,backgroundColor:C.badSurface},
-  impactWarn:{borderColor:C.warning,backgroundColor:C.warningSurface},
-  impactHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:6,flexWrap:'wrap'},
-  impactTitle:{...typography.bodyStrong,fontWeight:'900'},
-  impactPower:{...typography.caption,fontWeight:'900'},
-  impactText:{...typography.caption,color:C.text,lineHeight:17},
-  statChips:{flexDirection:'row',gap:6},
-  statChip:{flex:1,minWidth:0,alignItems:'center',paddingVertical:8,paddingHorizontal:3,borderWidth:1,borderColor:C.line,borderRadius:radii.sm,backgroundColor:C.panel2},
-  chipLabel:{...typography.caption,fontSize:11,color:C.muted},
-  chipValue:{...typography.bodyStrong,fontSize:17,fontWeight:'900'},
-  statColumn:{...typography.caption,color:C.muted,minWidth:46,textAlign:'right',fontSize:11},
   statPanel:{borderWidth:1,borderColor:C.line,borderRadius:radii.sm,overflow:'hidden',backgroundColor:E.panel},
-  sectionHeader:{minHeight:33,flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:10,borderBottomWidth:1,borderBottomColor:C.line},
   sectionTitle:{...typography.caption,fontSize:11,fontWeight:'900',color:E.goldSoft},
-  legend:{...typography.caption,fontSize:11,color:C.muted},
-  statRow:{minHeight:38,flexDirection:'row',alignItems:'center',gap:4,paddingHorizontal:10,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:C.line},
-  statLabel:{...typography.caption,flex:1,color:C.muted},
-  statOld:{...typography.bodyStrong,minWidth:38,textAlign:'right',color:C.text},
-  arrow:{...typography.caption,color:C.muted,minWidth:14,textAlign:'center'},
-  statNew:{...typography.bodyStrong,minWidth:38,textAlign:'right',color:C.text},
-  statDelta:{...typography.bodyStrong,minWidth:48,textAlign:'right',fontWeight:'900'},
   setAlert:{padding:10,borderWidth:1,borderColor:C.warning,borderRadius:radii.sm,gap:6},
   weaponRollPanel:{padding:10,borderWidth:1,borderColor:C.line,borderRadius:radii.sm,gap:6,backgroundColor:C.panel2},
   rollGroupLabel:{...typography.caption,color:C.muted,fontSize:11,fontWeight:'800',marginTop:4},
@@ -311,18 +466,7 @@ function makeStyles(C:ThemeColors){
   rollAfter:{...typography.bodyStrong,color:C.text,fontSize:11,minWidth:40,textAlign:'right',fontVariant:['tabular-nums']},
   rollDelta:{...typography.caption,fontWeight:'900',fontSize:11,minWidth:58,textAlign:'right',fontVariant:['tabular-nums']},
   setLine:{...typography.caption,fontWeight:'700'},
-  otherActionsSection:{gap:7},
-  otherActionsBody:{padding:10,gap:10,borderWidth:1,borderColor:C.line,borderRadius:radii.sm,backgroundColor:C.panel2},
-  otherActionsGrid:{flexDirection:'row',flexWrap:'wrap',gap:8},
-  otherActionCell:{flexBasis:'47%',flexGrow:1,minWidth:0},
-  otherActionCellStack:{flexBasis:'100%'},
-  actionHint:{...typography.caption,color:C.muted,lineHeight:17},
-  disclosure:{minHeight:44,paddingHorizontal:10,flexDirection:'row',justifyContent:'space-between',alignItems:'center',borderWidth:1,borderColor:C.line,borderRadius:radii.sm,backgroundColor:C.panel2},
-  disclosureTitle:{...typography.bodyStrong,color:C.text},
-  disclosureIcon:{fontSize:19,color:E.goldSoft},
-  extra:{padding:10,gap:9,borderWidth:1,borderColor:C.line,borderRadius:radii.sm},
   note:{...typography.caption,color:C.muted,lineHeight:17},
-  detail:{...typography.caption,color:C.text,lineHeight:18},
   footer:{flexShrink:0,borderTopWidth:1,borderTopColor:C.lineStrong,paddingTop:8,paddingBottom:3,gap:7,backgroundColor:E.panel},
   footerActionRow:{flexDirection:'row',gap:6,flexWrap:'wrap'},footerActionCell:{flex:1,minWidth:44,minHeight:44,flexBasis:44,paddingHorizontal:4},
   footerActionHint:{...typography.caption,color:C.muted,textAlign:'center'},

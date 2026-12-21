@@ -11,8 +11,9 @@ const {gemPouchUiRows,gemPouchText}=require('../src/i18n/gem-pouch-ui.ts');
 const languages=['en','de','es','nl','it','fr','ru','tr'];
 assert.deepEqual([...SUPPORTED_LANGUAGES],languages);
 const keys=Object.keys(equipmentPouchUiRows);
-// Original 104 labels, seven stat-first inspector labels and three compare/swap labels.
-assert.equal(keys.length,120,'all Equipment Pouch and equipment-inspection labels, actions, selection metrics and eligibility reasons');
+// Original 104 labels, seven stat-first inspector labels, three compare/swap labels
+// and eight comparison-screen labels (header, carry-over heading, tallies, unchanged count, downgrade confirm).
+assert.equal(keys.length,128,'all Equipment Pouch and equipment-inspection labels, actions, selection metrics and eligibility reasons');
 const params={attack:120,defense:80,hp:500,power:'2,300',used:5,capacity:30,character:'PLAYER-NAME',count:7,gold:'15,000',quality:72,slot:'SLOT',name:'DUST'};
 const tokens=s=>[...s.matchAll(/\{([A-Za-z][A-Za-z0-9_]*)\}/g)].map(m=>m[1]).sort();
 for(const key of keys){
@@ -79,4 +80,4 @@ for(const label of ['Selected equipment','Choose equipment','Character power']){
 }
 const pickerAst=ts.createSourceFile('EquipmentSlotPicker.tsx',picker,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
 assert.equal(pickerAst.parseDiagnostics.length,0,'Equipment Slot Picker must parse as TSX');
-console.log('PASS: 120 localized Equipment Pouch, inspector and comparison templates in eight languages, sale guards and canonical commands');
+console.log('PASS: localized Equipment Pouch, inspector and comparison templates in eight languages, sale guards and canonical commands');

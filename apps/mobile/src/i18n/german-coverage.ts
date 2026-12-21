@@ -619,6 +619,8 @@ export const germanGameplayCoverage: Readonly<Record<string,string>>={
   'Event boss unavailable':'Ereignisboss nicht verfügbar',
   'Weekly activities':'Wöchentliche Aktivitäten',
   'Reward trail':'Belohnungspfad',
+  'Festival shop':'Festladen',
+  'Back to the festival':'Zurück zum Fest',
   'Ordinary combat':'Normaler Kampf',
   'ordinary enemy':'gewöhnlicher Gegner',
   'Regional enemies defeated during normal combat.':'Regionale Gegner, die im normalen Kampf besiegt wurden.',

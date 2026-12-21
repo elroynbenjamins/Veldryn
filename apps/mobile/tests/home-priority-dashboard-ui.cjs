@@ -37,7 +37,9 @@ assert.ok(home.indexOf('<HomeActivityFocus')<home.indexOf('<HomeQueueSummary')&&
 assert.ok(home.includes('queueComposerOpen')&&home.includes('GameModalSurface visible={queueSheetOpen}')&&home.includes('<ActionQueuePanel state={state}')&&home.includes('onRemove={onQueueRemove}')&&home.includes('onMove={onQueueMove}')&&home.includes('onClear={onQueueClear}')&&home.includes('onStartNext={onQueueStart}'),'Existing queue mutations must remain wired inside the management sheet');
 assert.ok(home.includes('<HomeQueueComposer visible={queueComposerOpen}'),'Home must use the reviewed queue composer');
 assert.match(composer,/type Category='combat'\|'gathering'\|'faith'\|'crafting';/,'Only the four supported queue picker categories are available');
-assert.ok(composer.includes("[['combat','Combat'],['gathering','Gathering'],['faith','Faith'],['crafting','Crafting']]"),'Keep all remaining choices visible and in order');
+const categoryTabs=[...composer.matchAll(/\{id:'([a-z]+)',label:'([^']+)',icon:'([a-z]+)',domain:'([a-z]+)'\}/g)].map(m=>[m[1],m[2]]);
+assert.deepEqual(categoryTabs,[['combat','Combat'],['gathering','Gathering'],['faith','Faith'],['crafting','Crafting']],'Keep all remaining choices visible and in order');
+assert.ok(composer.includes('{CATEGORIES.map(tab=>')&&composer.includes('accessibilityRole="tab"'),'Every declared category must render as a tab');
 assert.doesNotMatch(composer,/explor/i,'Exploration must not be offered or built as a new queue candidate');
 const inlineQueue=src('components/QueueActivitySheet.tsx');
 assert.ok(composer.includes('if(!await onAdd(entry,handoff))throw new Error')&&composer.includes('onSubmit={submit}')&&composer.includes('onComplete={onClose}')&&inlineQueue.includes('await onSubmit(job,handoffPlan)')&&inlineQueue.includes('(onComplete??onClose)()'),'Shared inline editor submits the existing atomic queue command and closes only on success');

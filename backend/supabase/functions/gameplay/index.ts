@@ -44125,6 +44125,84 @@ var EQUIPMENT_V2_PIECES = [
   })))
 ];
 
+// ../apps/mobile/src/content/equipment-v2-dungeon-weapons.ts
+var DUNGEONS = [
+  { tier: 2, key: "ROOTBOUND", prefix: "Rootbound", wearLevel: 16 },
+  { tier: 4, key: "OBSERVATORY", prefix: "Observatory", wearLevel: 44 }
+];
+var NAMES = {
+  ROOTBOUND: {
+    IRONWARDEN: { weapon: "Heartwood Oathblade", offhand: "Heartwood Buckler" },
+    BASTION: { weapon: "Bulwark Shieldblade", offhand: "Bulwark Tower Shield" },
+    DREADGUARD: { weapon: "Stranglevine Scourge" },
+    WAYFINDER: { weapon: "Thornsong Bow" },
+    RAVAGER: { weapon: "Briarsplitter Greatblade" },
+    HEXWEAVER: { weapon: "Spiteburr Wand", offhand: "Spiteburr Focus" },
+    KNIFE_DANCER: { weapon: "Nettlefang Blades" },
+    DAWNKEEPER: { weapon: "Seedlight Mace", offhand: "Seedlight Relic" },
+    STONECALLER: { weapon: "Greenheart Staff" }
+  },
+  OBSERVATORY: {
+    IRONWARDEN: { weapon: "Sunward Longsword", offhand: "Sun-Mirror Buckler" },
+    BASTION: { weapon: "Solarglass Shieldblade", offhand: "Solar Aegis" },
+    DREADGUARD: { weapon: "Solar Chain Scourge" },
+    WAYFINDER: { weapon: "Glassfin Longbow" },
+    RAVAGER: { weapon: "Gilded Greatblade" },
+    HEXWEAVER: { weapon: "Amber Hexrod", offhand: "Oracle Lens" },
+    KNIFE_DANCER: { weapon: "Glassfang Twinblades" },
+    DAWNKEEPER: { weapon: "Star-Script Crozier", offhand: "Pilgrim Star Relic" },
+    STONECALLER: { weapon: "Astral Resonance Staff" }
+  }
+};
+var ROLE_BY_CLASS = {
+  IRONWARDEN: "tank",
+  BASTION: "tank",
+  DREADGUARD: "tank",
+  WAYFINDER: "damage",
+  RAVAGER: "damage",
+  HEXWEAVER: "damage",
+  KNIFE_DANCER: "damage",
+  DAWNKEEPER: "support",
+  STONECALLER: "support"
+};
+var ONE_HANDED = new Set(EQUIPMENT_V2_CLASS_WEAPONS.filter((w) => w.hands === "one").map((w) => w.classId));
+var EQ2_DUNGEON_WEAPON_PIECES_V2 = DUNGEONS.flatMap((d) => EQUIPMENT_V2_CLASS_WEAPONS.flatMap((archetype) => {
+  const classId = archetype.classId, names = NAMES[d.key][classId], role = ROLE_BY_CLASS[classId];
+  const rows3 = [[
+    "EQ2_DUNGEON_" + d.key + "_T" + d.tier + "_WEAPON_" + classId,
+    d.prefix + " " + names.weapon,
+    d.tier,
+    "weapon",
+    role,
+    classId,
+    null,
+    null,
+    "dungeon_drop_candidate",
+    d.wearLevel,
+    null
+  ]];
+  if (ONE_HANDED.has(classId) && names.offhand) rows3.push([
+    "EQ2_DUNGEON_" + d.key + "_T" + d.tier + "_OFFHAND_" + classId,
+    d.prefix + " " + names.offhand,
+    d.tier,
+    "offhand",
+    role,
+    classId,
+    null,
+    null,
+    "dungeon_drop_candidate",
+    d.wearLevel,
+    null
+  ]);
+  return rows3;
+}));
+function eq2DungeonWeaponArchetype(itemId) {
+  const match = /^EQ2_DUNGEON_[A-Z0-9_]*?_T[1-5]_WEAPON_([A-Z_]+)$/.exec(itemId);
+  if (!match) return void 0;
+  const archetype = EQUIPMENT_V2_CLASS_WEAPONS.find((w) => w.classId === match[1]);
+  return archetype ? { profile: archetype.profile, hands: archetype.hands } : void 0;
+}
+
 // ../apps/mobile/src/content/equipment-v2-launch-catalogue.ts
 var ALT_BY_CLASS = new Map(EQUIPMENT_V2_CLASS_ALT_WEAPONS.map((w) => [w.classId, w]));
 var ALT_WEAPON_PIECES_V2 = LAUNCH_PIECES_V2.flatMap((row) => {
@@ -44162,7 +44240,7 @@ var SHARED_OFFHAND_PIECES_V2 = EQ2_SHARED_OFFHAND_RECIPE_CANDIDATES.map((p) => [
   p.recipe,
   p.classRestrictions
 ]);
-var LAUNCH_CATALOGUE_PIECES_V2 = [...LAUNCH_PIECES_V2, ...ALT_WEAPON_PIECES_V2, ...SHARED_OFFHAND_PIECES_V2];
+var LAUNCH_CATALOGUE_PIECES_V2 = [...LAUNCH_PIECES_V2, ...ALT_WEAPON_PIECES_V2, ...SHARED_OFFHAND_PIECES_V2, ...EQ2_DUNGEON_WEAPON_PIECES_V2];
 
 // ../apps/mobile/src/core/equipment-v2-base-stats.ts
 var ROLE_PROFILE_ORDER = {
@@ -44195,6 +44273,8 @@ var catalogueWeaponHands = new Map([
 function workshopProfileV2(piece) {
   const shared = sharedOffhandCandidateById(piece.id);
   if (shared) return shared.profile;
+  const dungeon = eq2DungeonWeaponArchetype(piece.id);
+  if (dungeon) return dungeon.profile;
   const allowed3 = EQUIPMENT_V2_PROFILES[piece.slot], known3 = catalogueProfiles.get(piece.id);
   if (known3 && allowed3.includes(known3)) return known3;
   return ROLE_PROFILE_ORDER[piece.role].find((p) => allowed3.includes(p)) ?? allowed3[0];
@@ -44202,7 +44282,7 @@ function workshopProfileV2(piece) {
 function workshopStatsV2(piece, quality) {
   const shared = sharedOffhandCandidateById(piece.id);
   if (shared) return sharedOffhandBaseStats(shared.tier, shared.profile, quality);
-  const hands = piece.slot === "weapon" ? catalogueWeaponHands.get(piece.id) : void 0;
+  const hands = piece.slot === "weapon" ? catalogueWeaponHands.get(piece.id) ?? eq2DungeonWeaponArchetype(piece.id)?.hands : void 0;
   const handBudget = hands && hands !== "one" ? (EQUIPMENT_V2_T1_SLOT_BUDGET.weapon + EQUIPMENT_V2_T1_SLOT_BUDGET.offhand) / EQUIPMENT_V2_T1_SLOT_BUDGET.weapon : 1;
   const total = EQUIPMENT_V2_T1_SLOT_BUDGET[piece.slot] * piece.tier * EQUIPMENT_V2_TIER_BUDGET_FACTOR * equipmentV2QualityMultiplier(quality) * (piece.rare ? EQ2_RARE_SET_STAT_MULTIPLIER : 1) * (piece.dungeon ? EQ2_DUNGEON_SET_STAT_MULTIPLIER : 1) * handBudget;
   const p = piece.profile, split = p === "attack" ? [1, 0, 0] : p === "defense" ? [0, 1, 0] : p === "health" ? [0, 0, 1] : p === "attack_defense" ? [0.6, 0.4, 0] : p === "attack_health" ? [0.6, 0, 0.4] : [0, 2 / 3, 1 / 3];

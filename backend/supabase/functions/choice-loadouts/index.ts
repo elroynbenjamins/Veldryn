@@ -30,20 +30,20 @@ var BUILD_RULES_V2 = {
 };
 var isSlot = (s) => GEAR_SLOTS_V2.includes(s);
 var talentPointsAtLevelV2 = (level) => BUILD_RULES_V2.talentPointLevels.filter((x) => level >= x).length;
-function completeUnlockedSkillSlotsV2(selected, verified, catalog2, progressionOnly = false) {
+function completeUnlockedSkillSlotsV2(selected, verified, catalog3, progressionOnly = false) {
   const { classId, level } = verified;
   const slots = level >= BUILD_RULES_V2.specializationLevel ? BUILD_RULES_V2.activeSlots : BUILD_RULES_V2.earlyActiveSlots;
   if (progressionOnly && (level < BUILD_RULES_V2.specializationLevel || selected.specializationId !== null && selected.activeSkills.length !== BUILD_RULES_V2.earlyActiveSlots)) return selected;
-  const specializationId = level >= BUILD_RULES_V2.specializationLevel && selected.specializationId === null && selected.capstoneId === null ? Object.values(catalog2.specializationsById).find((s) => s.classId === classId)?.id ?? null : selected.specializationId;
+  const specializationId = level >= BUILD_RULES_V2.specializationLevel && selected.specializationId === null && selected.capstoneId === null ? Object.values(catalog3.specializationsById).find((s) => s.classId === classId)?.id ?? null : selected.specializationId;
   const activeSkills = [...selected.activeSkills];
-  const candidates = Object.values(catalog2.skillsById).filter((s) => s.classId === classId && s.unlockLevel <= level).sort((a, b) => a.unlockLevel - b.unlockLevel);
+  const candidates = Object.values(catalog3.skillsById).filter((s) => s.classId === classId && s.unlockLevel <= level).sort((a, b) => a.unlockLevel - b.unlockLevel);
   for (const skill2 of candidates) {
     if (activeSkills.length >= slots) break;
     if (!activeSkills.some((s) => s.skillId === skill2.id)) activeSkills.push({ skillId: skill2.id, variantId: skill2.defaultVariantId });
   }
   return { ...selected, specializationId, activeSkills };
 }
-function validateBuildV2(verified, requested, catalog2) {
+function validateBuildV2(verified, requested, catalog3) {
   const issues = [];
   const issue = (code, at) => {
     issues.push({ code, at });
@@ -52,7 +52,7 @@ function validateBuildV2(verified, requested, catalog2) {
   if (!Number.isSafeInteger(level) || level < 1) issue("invalid_level", "character.level");
   const activeSkillSlots = level >= 10 ? BUILD_RULES_V2.activeSlots : BUILD_RULES_V2.earlyActiveSlots;
   const availableTalentPoints = talentPointsAtLevelV2(level);
-  const spec = requested.specializationId ? catalog2.specializationsById[requested.specializationId] : void 0;
+  const spec = requested.specializationId ? catalog3.specializationsById[requested.specializationId] : void 0;
   if (level < BUILD_RULES_V2.specializationLevel) {
     if (requested.specializationId) issue("specialization_locked", "specializationId");
   } else if (!requested.specializationId) issue("specialization_required", "specializationId");
@@ -68,7 +68,7 @@ function validateBuildV2(verified, requested, catalog2) {
     const at = "activeSkills." + i;
     if (seenSkills.has(s.skillId)) issue("duplicate_skill", at);
     seenSkills.add(s.skillId);
-    const skill2 = catalog2.skillsById[s.skillId];
+    const skill2 = catalog3.skillsById[s.skillId];
     if (!skill2 || skill2.id !== s.skillId || skill2.classId !== verified.classId) {
       issue("unknown_skill", at);
       return;
@@ -95,7 +95,7 @@ function validateBuildV2(verified, requested, catalog2) {
       issue("item_not_owned", at);
       continue;
     }
-    const item = catalog2.itemsByInstanceId[instanceId];
+    const item = catalog3.itemsByInstanceId[instanceId];
     if (!item || item.instanceId !== instanceId) {
       issue("unknown_item", at);
       continue;
@@ -123,7 +123,7 @@ function validateBuildV2(verified, requested, catalog2) {
       continue;
     }
     if (!item.setFamilyId) continue;
-    const set = catalog2.setsById[item.setFamilyId];
+    const set = catalog3.setsById[item.setFamilyId];
     if (!set || set.id !== item.setFamilyId || set.role !== role || !set.slots.includes(slot) || set.slots.includes("weapon") || set.slots.includes("offhand") || set.thresholds.some((t) => !Number.isSafeInteger(t) || t < 2 || t > set.slots.length)) {
       issue("invalid_set_definition", at);
       continue;
@@ -132,7 +132,7 @@ function validateBuildV2(verified, requested, catalog2) {
   }
   let spentTalentPoints = 0;
   for (const [id6, rank] of Object.entries(requested.talentRanks)) {
-    const at = "talentRanks." + id6, node = catalog2.passivesById[id6];
+    const at = "talentRanks." + id6, node = catalog3.passivesById[id6];
     if (!node || node.id !== id6 || node.classId !== verified.classId) {
       issue("unknown_passive", at);
       continue;
@@ -156,13 +156,13 @@ function validateBuildV2(verified, requested, catalog2) {
     const at = "signaturePassiveIds." + i;
     if (seenSignatures.has(id6)) issue("duplicate_signature_passive", at);
     seenSignatures.add(id6);
-    const node = catalog2.passivesById[id6];
+    const node = catalog3.passivesById[id6];
     if (!node || node.id !== id6 || node.classId !== verified.classId || node.unlockLevel > level || !requested.talentRanks[id6]) issue("invalid_signature_passive", at);
   });
   const resolvedSets = [...counts.entries()].map(([familyId, pieces2]) => ({
     familyId,
     pieces: pieces2,
-    activeThresholds: [...new Set(catalog2.setsById[familyId].thresholds)].sort((a, b) => a - b).filter((t) => pieces2 >= t)
+    activeThresholds: [...new Set(catalog3.setsById[familyId].thresholds)].sort((a, b) => a - b).filter((t) => pieces2 >= t)
   })).sort((a, b) => a.familyId.localeCompare(b.familyId));
   return { valid: issues.length === 0, issues, activeSkillSlots, availableTalentPoints, spentTalentPoints, resolvedSets };
 }
@@ -313,15 +313,15 @@ function parseLoadoutExtrasV2(x) {
   }
   return { faith, petId: x.petId, companionId: x.companionId };
 }
-function checkLoadoutExtrasV2(x, catalog2, activation) {
+function checkLoadoutExtrasV2(x, catalog3, activation) {
   if (!parseLoadoutExtrasV2(x)) return "extras_invalid";
-  if (!catalog2) return "extras_context_unavailable";
+  if (!catalog3) return "extras_context_unavailable";
   const unique = (rows2) => rows2.every((r) => id3(r.id)) && new Set(rows2.map((r) => r.id)).size === rows2.length;
-  if (!unique(catalog2.faith) || !unique(catalog2.pets) || !unique(catalog2.companions) || catalog2.faith.some((r) => !id3(r.category)) || catalog2.companions.some((r) => typeof r.available !== "boolean")) return "extras_context_unavailable";
-  if (Object.entries(x.faith).some(([category, choice]) => !catalog2.faith.some((r) => r.category === category && r.id === choice))) return "faith_not_unlocked";
-  if (x.petId !== null && !catalog2.pets.some((r) => r.id === x.petId)) return "pet_not_owned";
+  if (!unique(catalog3.faith) || !unique(catalog3.pets) || !unique(catalog3.companions) || catalog3.faith.some((r) => !id3(r.category)) || catalog3.companions.some((r) => typeof r.available !== "boolean")) return "extras_context_unavailable";
+  if (Object.entries(x.faith).some(([category, choice]) => !catalog3.faith.some((r) => r.category === category && r.id === choice))) return "faith_not_unlocked";
+  if (x.petId !== null && !catalog3.pets.some((r) => r.id === x.petId)) return "pet_not_owned";
   if (x.companionId !== null) {
-    const c = catalog2.companions.find((r) => r.id === x.companionId);
+    const c = catalog3.companions.find((r) => r.id === x.companionId);
     if (!c) return "companion_not_owned";
     if (activation && !c.available) return "companion_busy";
   }
@@ -44539,6 +44539,14 @@ function isEq2RareSet(catalogueSetId) {
 }
 var EQ2_RARE_SET_STAT_MULTIPLIER = 1.06;
 var EQ2_RARE_SET_BONUS_MULTIPLIER = 1.5;
+function isEq2DungeonSet(catalogueSetId) {
+  return !!catalogueSetId && catalogueSetId.startsWith("eq2_dungeon_");
+}
+function isEq2DungeonPiece(acquisition) {
+  return acquisition === "dungeon_drop_candidate";
+}
+var EQ2_DUNGEON_SET_STAT_MULTIPLIER = 1.22;
+var EQ2_DUNGEON_SET_BONUS_MULTIPLIER = 1.25;
 var EQ2_RARE_SET_COST_MULTIPLIER = 1.5;
 var EQ2_RARE_SET_MATERIAL = {
   1: { itemId: "TEMPERING_DUST", quantity: 1 },
@@ -45262,6 +45270,84 @@ var EQUIPMENT_V2_PIECES = [
   })))
 ];
 
+// ../apps/mobile/src/content/equipment-v2-dungeon-weapons.ts
+var DUNGEONS = [
+  { tier: 2, key: "ROOTBOUND", prefix: "Rootbound", wearLevel: 16 },
+  { tier: 4, key: "OBSERVATORY", prefix: "Observatory", wearLevel: 44 }
+];
+var NAMES = {
+  ROOTBOUND: {
+    IRONWARDEN: { weapon: "Heartwood Oathblade", offhand: "Heartwood Buckler" },
+    BASTION: { weapon: "Bulwark Shieldblade", offhand: "Bulwark Tower Shield" },
+    DREADGUARD: { weapon: "Stranglevine Scourge" },
+    WAYFINDER: { weapon: "Thornsong Bow" },
+    RAVAGER: { weapon: "Briarsplitter Greatblade" },
+    HEXWEAVER: { weapon: "Spiteburr Wand", offhand: "Spiteburr Focus" },
+    KNIFE_DANCER: { weapon: "Nettlefang Blades" },
+    DAWNKEEPER: { weapon: "Seedlight Mace", offhand: "Seedlight Relic" },
+    STONECALLER: { weapon: "Greenheart Staff" }
+  },
+  OBSERVATORY: {
+    IRONWARDEN: { weapon: "Sunward Longsword", offhand: "Sun-Mirror Buckler" },
+    BASTION: { weapon: "Solarglass Shieldblade", offhand: "Solar Aegis" },
+    DREADGUARD: { weapon: "Solar Chain Scourge" },
+    WAYFINDER: { weapon: "Glassfin Longbow" },
+    RAVAGER: { weapon: "Gilded Greatblade" },
+    HEXWEAVER: { weapon: "Amber Hexrod", offhand: "Oracle Lens" },
+    KNIFE_DANCER: { weapon: "Glassfang Twinblades" },
+    DAWNKEEPER: { weapon: "Star-Script Crozier", offhand: "Pilgrim Star Relic" },
+    STONECALLER: { weapon: "Astral Resonance Staff" }
+  }
+};
+var ROLE_BY_CLASS = {
+  IRONWARDEN: "tank",
+  BASTION: "tank",
+  DREADGUARD: "tank",
+  WAYFINDER: "damage",
+  RAVAGER: "damage",
+  HEXWEAVER: "damage",
+  KNIFE_DANCER: "damage",
+  DAWNKEEPER: "support",
+  STONECALLER: "support"
+};
+var ONE_HANDED = new Set(EQUIPMENT_V2_CLASS_WEAPONS.filter((w) => w.hands === "one").map((w) => w.classId));
+var EQ2_DUNGEON_WEAPON_PIECES_V2 = DUNGEONS.flatMap((d) => EQUIPMENT_V2_CLASS_WEAPONS.flatMap((archetype) => {
+  const classId = archetype.classId, names = NAMES[d.key][classId], role = ROLE_BY_CLASS[classId];
+  const rows2 = [[
+    "EQ2_DUNGEON_" + d.key + "_T" + d.tier + "_WEAPON_" + classId,
+    d.prefix + " " + names.weapon,
+    d.tier,
+    "weapon",
+    role,
+    classId,
+    null,
+    null,
+    "dungeon_drop_candidate",
+    d.wearLevel,
+    null
+  ]];
+  if (ONE_HANDED.has(classId) && names.offhand) rows2.push([
+    "EQ2_DUNGEON_" + d.key + "_T" + d.tier + "_OFFHAND_" + classId,
+    d.prefix + " " + names.offhand,
+    d.tier,
+    "offhand",
+    role,
+    classId,
+    null,
+    null,
+    "dungeon_drop_candidate",
+    d.wearLevel,
+    null
+  ]);
+  return rows2;
+}));
+function eq2DungeonWeaponArchetype(itemId) {
+  const match = /^EQ2_DUNGEON_[A-Z0-9_]*?_T[1-5]_WEAPON_([A-Z_]+)$/.exec(itemId);
+  if (!match) return void 0;
+  const archetype = EQUIPMENT_V2_CLASS_WEAPONS.find((w) => w.classId === match[1]);
+  return archetype ? { profile: archetype.profile, hands: archetype.hands } : void 0;
+}
+
 // ../apps/mobile/src/content/equipment-v2-launch-catalogue.ts
 var ALT_BY_CLASS = new Map(EQUIPMENT_V2_CLASS_ALT_WEAPONS.map((w) => [w.classId, w]));
 var ALT_WEAPON_PIECES_V2 = LAUNCH_PIECES_V2.flatMap((row) => {
@@ -45299,7 +45385,7 @@ var SHARED_OFFHAND_PIECES_V2 = EQ2_SHARED_OFFHAND_RECIPE_CANDIDATES.map((p) => [
   p.recipe,
   p.classRestrictions
 ]);
-var LAUNCH_CATALOGUE_PIECES_V2 = [...LAUNCH_PIECES_V2, ...ALT_WEAPON_PIECES_V2, ...SHARED_OFFHAND_PIECES_V2];
+var LAUNCH_CATALOGUE_PIECES_V2 = [...LAUNCH_PIECES_V2, ...ALT_WEAPON_PIECES_V2, ...SHARED_OFFHAND_PIECES_V2, ...EQ2_DUNGEON_WEAPON_PIECES_V2];
 
 // ../apps/mobile/src/core/equipment-v2-base-stats.ts
 var ROLE_PROFILE_ORDER = {
@@ -45332,6 +45418,8 @@ var catalogueWeaponHands = new Map([
 function workshopProfileV2(piece) {
   const shared = sharedOffhandCandidateById(piece.id);
   if (shared) return shared.profile;
+  const dungeon = eq2DungeonWeaponArchetype(piece.id);
+  if (dungeon) return dungeon.profile;
   const allowed3 = EQUIPMENT_V2_PROFILES[piece.slot], known2 = catalogueProfiles.get(piece.id);
   if (known2 && allowed3.includes(known2)) return known2;
   return ROLE_PROFILE_ORDER[piece.role].find((p) => allowed3.includes(p)) ?? allowed3[0];
@@ -45339,9 +45427,9 @@ function workshopProfileV2(piece) {
 function workshopStatsV2(piece, quality) {
   const shared = sharedOffhandCandidateById(piece.id);
   if (shared) return sharedOffhandBaseStats(shared.tier, shared.profile, quality);
-  const hands = piece.slot === "weapon" ? catalogueWeaponHands.get(piece.id) : void 0;
+  const hands = piece.slot === "weapon" ? catalogueWeaponHands.get(piece.id) ?? eq2DungeonWeaponArchetype(piece.id)?.hands : void 0;
   const handBudget = hands && hands !== "one" ? (EQUIPMENT_V2_T1_SLOT_BUDGET.weapon + EQUIPMENT_V2_T1_SLOT_BUDGET.offhand) / EQUIPMENT_V2_T1_SLOT_BUDGET.weapon : 1;
-  const total = EQUIPMENT_V2_T1_SLOT_BUDGET[piece.slot] * piece.tier * EQUIPMENT_V2_TIER_BUDGET_FACTOR * equipmentV2QualityMultiplier(quality) * (piece.rare ? EQ2_RARE_SET_STAT_MULTIPLIER : 1) * handBudget;
+  const total = EQUIPMENT_V2_T1_SLOT_BUDGET[piece.slot] * piece.tier * EQUIPMENT_V2_TIER_BUDGET_FACTOR * equipmentV2QualityMultiplier(quality) * (piece.rare ? EQ2_RARE_SET_STAT_MULTIPLIER : 1) * (piece.dungeon ? EQ2_DUNGEON_SET_STAT_MULTIPLIER : 1) * handBudget;
   const p = piece.profile, split = p === "attack" ? [1, 0, 0] : p === "defense" ? [0, 1, 0] : p === "health" ? [0, 0, 1] : p === "attack_defense" ? [0.6, 0.4, 0] : p === "attack_health" ? [0.6, 0, 0.4] : [0, 2 / 3, 1 / 3];
   return { attack: total * split[0], defense: total * split[1], hp: total * split[2] * EQUIPMENT_V2_HP_PER_BUDGET_POINT };
 }
@@ -45354,7 +45442,7 @@ var STARTER_GLOVE_INPUT_REDUCTIONS = {
 };
 var pieces = LAUNCH_CATALOGUE_PIECES_V2.map(([id6, name, tier, slot, role, classRestriction, setId, setName, acquisition, wearLevel, recipe2, classRestrictions]) => ({ id: id6, name, tier, slot, role, classRestriction, setId, setName, acquisition, wearLevel: wearLevel ?? 1, recipe: recipe2, classRestrictions })).filter(isEq2LivePiece);
 var EQ2_GEAR_ITEMS = pieces.map((p) => {
-  const stats2 = workshopStatsV2({ id: p.id, tier: p.tier, slot: p.slot, profile: workshopProfileV2(p), rare: isEq2RareSet(p.setId) }, 50);
+  const stats2 = workshopStatsV2({ id: p.id, tier: p.tier, slot: p.slot, profile: workshopProfileV2(p), rare: isEq2RareSet(p.setId), dungeon: isEq2DungeonPiece(p.acquisition) }, 50);
   return {
     id: p.id,
     name: p.name,
@@ -46940,17 +47028,17 @@ var CORE_PET_COLLECTIBLES = [
   pet("PET_042", "Heartfire Salamander", "Ashlands", "materialPreservation", "Epic", "Epic discovery while cutting Heartfire Cinderwood")
 ];
 var CORE_PET_IDS = new Set(CORE_PET_COLLECTIBLES.map((row) => row.id));
-function validateCorePetCatalog(catalog2 = CORE_PET_COLLECTIBLES) {
+function validateCorePetCatalog(catalog3 = CORE_PET_COLLECTIBLES) {
   const expected = Array.from({ length: 42 }, (_, index) => `PET_${String(index + 1).padStart(3, "0")}`).sort();
-  const actual = catalog2.map((row) => row.id).sort();
+  const actual = catalog3.map((row) => row.id).sort();
   if (actual.length !== 42) throw new Error(`Canonical core pet catalog must contain 42 pets, got ${actual.length}.`);
   if (actual.join("|") !== expected.join("|")) throw new Error("Canonical core pet IDs must remain PET_001 through PET_042.");
-  for (const row of catalog2) {
+  for (const row of catalog3) {
     const rarity2 = row.rarity;
     if (row.kind !== "pet" || row.collectionGroup !== "core" || row.ownedBps !== 50 || row.activeBps !== CORE_PET_ACTIVE_BPS[rarity2]) throw new Error(`Invalid core pet ${row.id}.`);
   }
   for (const region of ["Asterfall", "Sunscar", "Frostmarch", "Ashlands"]) {
-    const rows2 = catalog2.filter((row) => row.region === region);
+    const rows2 = catalog3.filter((row) => row.region === region);
     const expectedCounts = region === "Asterfall" ? { Normal: 12, Rare: 3, Epic: 2, Mythic: 1 } : { Normal: 2, Rare: 3, Epic: 2, Mythic: 1 };
     for (const [rarity2, count] of Object.entries(expectedCounts)) if (rows2.filter((row) => row.rarity === rarity2).length !== count) throw new Error(`${region} must contain ${count} ${rarity2} pets.`);
   }
@@ -47050,9 +47138,9 @@ var COLLECTIBLES = [
   ...PROFILE_COLLECTIBLES.filter((row) => row.collectionGroup !== "event")
 ];
 var COLLECTIBLE_TARGET_LABELS = { hp: "Maximum HP", attack: "Attack", defense: "Defense", skillXp: "Skill XP", characterXp: "Combat XP", gold: "Ordinary combat Gold", gatheringYield: "Ordinary gathered materials", dropChance: "Ordinary drop chance", actionSpeed: "Combat & Gathering Speed", cookingSpeed: "Cooking speed", herbalismSpeed: "Herbalism speed", healingEffectiveness: "Healing effectiveness", craftingSpeed: "Crafting speed", dungeonReward: "Dungeon reward quantity", fishingSpeed: "Fishing speed", materialPreservation: "Material preservation", guildContribution: "Guild contribution" };
-function validateCollectibleCatalog(catalog2 = COLLECTIBLES) {
+function validateCollectibleCatalog(catalog3 = COLLECTIBLES) {
   const ids = /* @__PURE__ */ new Set();
-  for (const row of catalog2) {
+  for (const row of catalog3) {
     if (!row.id || ids.has(row.id) || row.ownedBps !== 50 || row.activeBps < 200 || !COLLECTIBLE_TARGET_LABELS[row.target]) throw new Error(`Invalid collectible ${row.id}`);
     if (row.kind === "pet" && !row.collectionGroup) throw new Error(`Pet ${row.id} is missing collectionGroup.`);
     ids.add(row.id);
@@ -48153,6 +48241,36 @@ var EXPEDITION = {
   paidPower: false
 };
 
+// src/server/combat/v2/secondary-offense.ts
+var SECONDARY_OFFENSE_RATES_V2 = {
+  BASTION: { defense: 0.2, hp: 0, healing: 0 },
+  IRONWARDEN: { defense: 0.15, hp: 0.01, healing: 0 },
+  DREADGUARD: { defense: 0, hp: 0.03, healing: 0 },
+  DAWNKEEPER: { defense: 0, hp: 0, healing: 0.35 },
+  STONECALLER: { defense: 0.1, hp: 0, healing: 0.2 }
+};
+var byClass = /* @__PURE__ */ new Map();
+for (const [classId, rates] of Object.entries(SECONDARY_OFFENSE_RATES_V2)) {
+  byClass.set(classId, rates);
+  byClass.set(CLASS_NAMES_V2[classId], rates);
+}
+
+// src/server/combat/v2/visual-state-frames-review.ts
+var labels3 = Object.freeze({
+  haste: "Haste",
+  ward: "Ward",
+  elemental_ward: "Ward",
+  ward_pct: "Ward",
+  burn: "Burn",
+  poison: "Poison",
+  frost: "Frost",
+  bleed: "Bleed",
+  hex: "Hex",
+  stun: "Stun",
+  slow: "Slow",
+  silence: "Silence"
+});
+
 // src/server/combat/v2/party-synchronization.ts
 var pair = (id6, name, a, b, ...bonuses) => ({ id: id6, name, classes: [a, b], bonuses });
 var CATALOG = [
@@ -48632,6 +48750,118 @@ var channels = Object.freeze({
   effect2_opportunist: ["effect_opportunist"]
 });
 
+// src/server/combat/v2/stat-tree-major-talent-draft.ts
+var MAJOR_TALENT_DRAFTS = [
+  { "classId": "IRONWARDEN", "path": 0, "local": "b0n", "name": "Tempered Carapace", "trigger": "shield_absorb", "action": "damage_reduction", "value": 0.04, "cap": 0.04, "durationMs": 3e3, "cooldownMs": 8e3, "gemReference": "effect2_bulwark", "constraints": "Actual absorbed hostile damage on eligible native shield; no proc shield. Temporary, not retroactive; shared mitigation ceiling." },
+  { "classId": "IRONWARDEN", "path": 0, "local": "b2m", "name": "Spellward Plate", "trigger": "resource_spend", "action": "self_shield_max_hp", "value": 6e-3, "cap": 0.018, "durationMs": 5e3, "cooldownMs": 8e3, "gemReference": "effect2_aegis", "constraints": "Per native class resource spent; no generated resource gains. Own max HP; no class-resource award." },
+  { "classId": "IRONWARDEN", "path": 0, "local": "x2", "name": "Iron Covenant", "trigger": "shield_absorb", "action": "queued_crit_damage", "value": 0.07, "cap": 0.07, "durationMs": 6e3, "cooldownMs": 8e3, "gemReference": "effect2_retaliation", "constraints": "Queue on eligible native shield absorption; next successful native direct critical hit before expiry. Does not force crit." },
+  { "classId": "IRONWARDEN", "path": 1, "local": "b0n", "name": "Barbed Cuirass", "trigger": "damage_taken", "action": "queued_damage", "value": 0.05, "cap": 0.05, "durationMs": 5e3, "cooldownMs": 8e3, "gemReference": "effect2_retaliation", "constraints": "Actual hostile health loss; not self damage or secondary proc. Next eligible offensive cast, never the priming event." },
+  { "classId": "IRONWARDEN", "path": 1, "local": "b2m", "name": "Hammerfall", "trigger": "shield_absorb", "action": "queued_crit_damage", "value": 0.07, "cap": 0.07, "durationMs": 5e3, "cooldownMs": 8e3, "gemReference": "effect2_retaliation", "constraints": "Actual absorbed hostile damage on eligible native shield; no proc shield. Next successful native direct critical hit before expiry. Does not force crit." },
+  { "classId": "IRONWARDEN", "path": 1, "local": "x2", "name": "Warforged Counter", "trigger": "damage_taken", "action": "queued_crit_damage", "value": 0.075, "cap": 0.075, "durationMs": 5e3, "cooldownMs": 8e3, "gemReference": "effect2_retaliation", "constraints": "Actual hostile health loss; not self damage or secondary proc. Next successful native direct critical hit before expiry. Does not force crit." },
+  { "classId": "IRONWARDEN", "path": 2, "local": "b0n", "name": "Shatterplate", "trigger": "full_resource_spend", "action": "cast_penetration", "value": 0.035, "cap": 0.035, "durationMs": 0, "cooldownMs": 0, "gemReference": "effect2_execution", "constraints": "Only when spending the class resource from full; use the actual spending event. Only native direct damage on spending cast." },
+  { "classId": "IRONWARDEN", "path": 2, "local": "b2m", "name": "Perfect Breach", "trigger": "native_debuff_apply", "action": "queued_damage", "value": 0.045, "cap": 0.045, "durationMs": 5e3, "cooldownMs": 8e3, "gemReference": "effect2_opportunist", "constraints": "Eligible native hostile debuff, identity-scoped; not secondary. Next eligible offensive cast, never the priming event." },
+  { "classId": "IRONWARDEN", "path": 2, "local": "x2", "name": "Shield of Conquest", "trigger": "full_resource_spend", "action": "self_shield_max_hp", "value": 0.035, "cap": 0.035, "durationMs": 5e3, "cooldownMs": 8e3, "gemReference": "effect2_aegis", "constraints": "Spend all Guard Marks from full; self shield, no secondary resource award." },
+  { "classId": "BASTION", "path": 0, "local": "b0n", "name": "Foundation Stones", "trigger": "shield_depleted", "action": "self_heal_max_hp", "value": 0.015, "cap": 0.015, "durationMs": 0, "cooldownMs": 1e4, "gemReference": "effect2_aegis", "constraints": "Native shield fully depleted by hostile damage, not expiry. Own max HP; cap at missing HP." },
+  { "classId": "BASTION", "path": 0, "local": "b2m", "name": "Iron Pallisade", "trigger": "shield_absorb", "action": "damage_reduction", "value": 0.035, "cap": 0.035, "durationMs": 3e3, "cooldownMs": 8e3, "gemReference": "effect2_bulwark", "constraints": "Actual absorbed hostile damage on eligible native shield; no proc shield. Temporary, not retroactive; shared mitigation ceiling." },
+  { "classId": "BASTION", "path": 0, "local": "x2", "name": "Living Citadel", "trigger": "shield_depleted", "action": "damage_reduction", "value": 0.045, "cap": 0.045, "durationMs": 4e3, "cooldownMs": 1e4, "gemReference": "effect2_bulwark", "constraints": "Survive a native shield depletion caused by hostile damage; not expiry or proc shield." },
+  { "classId": "BASTION", "path": 1, "local": "b0n", "name": "Deep Foundations", "trigger": "heal_received", "action": "missing_hp_heal_multiplier", "value": 0.06, "cap": 0.06, "durationMs": 0, "cooldownMs": 0, "gemReference": "effect2_mercy", "constraints": "Native healing; scale by missing health before heal. Continuous missing-health fraction." },
+  { "classId": "BASTION", "path": 1, "local": "b2m", "name": "Vital Ward", "trigger": "resource_spend", "action": "self_heal_missing_hp", "value": 0.012, "cap": 0.036, "durationMs": 0, "cooldownMs": 1e4, "gemReference": "effect2_sustenance", "constraints": "Per native class resource spent; no generated resource gains. Current missing HP; no secondary proc." },
+  { "classId": "BASTION", "path": 1, "local": "x2", "name": "Shared Lifeblood", "trigger": "full_resource_spend", "action": "queued_heal_echo", "value": 0.08, "cap": 0.08, "durationMs": 6e3, "cooldownMs": 1e4, "gemReference": "effect2_mercy", "constraints": "Spend all Barrier Layers from full; next effective native direct heal, capped by missing HP." },
+  { "classId": "BASTION", "path": 2, "local": "b0n", "name": "Watchful Sigil", "trigger": "resource_spend", "action": "ally_shield_max_hp", "value": 0.01, "cap": 0.03, "durationMs": 5e3, "cooldownMs": 1e4, "gemReference": "effect2_guardians_gift", "constraints": "Per native class resource spent; no generated resource gains. Lowest-health eligible living ally other than caster; recipient max HP." },
+  { "classId": "BASTION", "path": 2, "local": "b2m", "name": "Interposing Grace", "trigger": "ally_low_hp", "action": "ally_shield_max_hp", "value": 0.035, "cap": 0.035, "durationMs": 4e3, "cooldownMs": 2e4, "gemReference": "effect2_guardians_gift", "constraints": "Living ally crosses below 30% health; one deterministic target. Lowest-health eligible living ally other than caster; recipient max HP." },
+  { "classId": "BASTION", "path": 2, "local": "x2", "name": "Fortress Covenant", "trigger": "resource_spend", "action": "damage_reduction", "value": 0.012, "cap": 0.036, "durationMs": 4e3, "cooldownMs": 8e3, "gemReference": "effect2_bulwark", "constraints": "Per Barrier Layer spent; self-only reduction, no recursive resources." },
+  { "classId": "DREADGUARD", "path": 0, "local": "b0n", "name": "Crimson Reserve", "trigger": "resource_spend", "action": "self_heal_missing_hp", "value": 0.01, "cap": 0.05, "durationMs": 0, "cooldownMs": 1e4, "gemReference": "effect2_sustenance", "constraints": "Per native class resource spent; no generated resource gains. Current missing HP; no secondary proc." },
+  { "classId": "DREADGUARD", "path": 0, "local": "b2m", "name": "Marrow Shield", "trigger": "heal_received", "action": "missing_hp_heal_multiplier", "value": 0.06, "cap": 0.06, "durationMs": 0, "cooldownMs": 0, "gemReference": "effect2_mercy", "constraints": "Native healing; scale by missing health before heal. Continuous missing-health fraction." },
+  { "classId": "DREADGUARD", "path": 0, "local": "x2", "name": "Crimson Dominion", "trigger": "full_resource_spend", "action": "queued_damage", "value": 0.07, "cap": 0.07, "durationMs": 5e3, "cooldownMs": 8e3, "gemReference": "effect2_cadence", "constraints": "Only when spending the class resource from full; use the actual spending event. Next eligible offensive cast, never the priming event." },
+  { "classId": "DREADGUARD", "path": 1, "local": "b0n", "name": "Shadow Brand", "trigger": "native_debuff_apply", "action": "enemy_damage_reduction", "value": 0.025, "cap": 0.025, "durationMs": 4e3, "cooldownMs": 8e3, "gemReference": "effect2_opportunist", "constraints": "Eligible native hostile debuff, identity-scoped; not secondary. Same caster/target key; refresh, no stacking." },
+  { "classId": "DREADGUARD", "path": 1, "local": "b2m", "name": "Blackened Blade", "trigger": "full_resource_spend", "action": "queued_damage", "value": 0.055, "cap": 0.055, "durationMs": 5e3, "cooldownMs": 8e3, "gemReference": "effect2_cadence", "constraints": "Only when spending the class resource from full; use the actual spending event. Next eligible offensive cast, never the priming event." },
+  { "classId": "DREADGUARD", "path": 1, "local": "x2", "name": "Terror's Requital", "trigger": "native_debuff_apply", "action": "queued_crit_damage", "value": 0.08, "cap": 0.08, "durationMs": 6e3, "cooldownMs": 8e3, "gemReference": "effect2_opportunist", "constraints": "Native hostile debuff primes the next successful native direct critical hit before expiry. Does not force crit." },
+  { "classId": "DREADGUARD", "path": 2, "local": "b0n", "name": "Grave Rebuff", "trigger": "damage_taken", "action": "queued_damage", "value": 0.05, "cap": 0.05, "durationMs": 5e3, "cooldownMs": 8e3, "gemReference": "effect2_retaliation", "constraints": "Actual hostile health loss; not self damage or secondary proc. Next eligible offensive cast, never the priming event." },
+  { "classId": "DREADGUARD", "path": 2, "local": "b2m", "name": "Umbral Revenge", "trigger": "damage_taken", "action": "damage_reduction", "value": 0.04, "cap": 0.04, "durationMs": 3e3, "cooldownMs": 1e4, "gemReference": "effect2_bulwark", "constraints": "Actual hostile health loss; not self damage or secondary proc. Temporary, not retroactive; shared mitigation ceiling." },
+  { "classId": "DREADGUARD", "path": 2, "local": "x2", "name": "Marrow Covenant", "trigger": "damage_taken", "action": "damage_reduction", "value": 0.045, "cap": 0.045, "durationMs": 3e3, "cooldownMs": 1e4, "gemReference": "effect2_bulwark", "constraints": "Actual hostile health loss; not self damage or secondary proc. Temporary, not retroactive; shared mitigation ceiling." },
+  { "classId": "WAYFINDER", "path": 0, "local": "b0n", "name": "Eagle Sight", "trigger": "full_resource_spend", "action": "queued_crit_damage", "value": 0.08, "cap": 0.08, "durationMs": 5e3, "cooldownMs": 8e3, "gemReference": "effect2_momentum", "constraints": "Only when spending the class resource from full; use the actual spending event. Next successful native direct critical hit before expiry. Does not force crit." },
+  { "classId": "WAYFINDER", "path": 0, "local": "b2m", "name": "Hunter's Verdict", "trigger": "direct_hit", "action": "stacking_speed", "value": 5e-3, "cap": 0.015, "durationMs": 4e3, "cooldownMs": 1500, "gemReference": "effect2_momentum", "constraints": "Eligible native successful direct attack; dedup per cast/tick. Stack with fixed cap and refresh window; global Speed cap." },
+  { "classId": "WAYFINDER", "path": 0, "local": "x2", "name": "Moving Target", "trigger": "damage_taken", "action": "damage_reduction", "value": 0.04, "cap": 0.04, "durationMs": 3e3, "cooldownMs": 1e4, "gemReference": "effect2_bulwark", "constraints": "After surviving native hostile health loss; not retroactive." },
+  { "classId": "WAYFINDER", "path": 1, "local": "b0n", "name": "Fleetstep", "trigger": "direct_hit", "action": "stacking_speed", "value": 5e-3, "cap": 0.025, "durationMs": 4e3, "cooldownMs": 1500, "gemReference": "effect2_momentum", "constraints": "Eligible native successful direct attack; dedup per cast/tick. Stack with fixed cap and refresh window; global Speed cap." },
+  { "classId": "WAYFINDER", "path": 1, "local": "b2m", "name": "Trailblazer's Edge", "trigger": "damage_taken", "action": "damage_reduction", "value": 0.04, "cap": 0.04, "durationMs": 3e3, "cooldownMs": 12e3, "gemReference": "effect2_bulwark", "constraints": "Actual hostile health loss; not self damage or secondary proc. Temporary, not retroactive; shared mitigation ceiling." },
+  { "classId": "WAYFINDER", "path": 1, "local": "x2", "name": "Windwoven Arrow", "trigger": "full_resource_spend", "action": "cast_penetration", "value": 0.035, "cap": 0.035, "durationMs": 0, "cooldownMs": 0, "gemReference": "effect2_execution", "constraints": "Spend all Focus from full; only direct damage on spending cast." },
+  { "classId": "WAYFINDER", "path": 2, "local": "b0n", "name": "Thorn Flight", "trigger": "direct_hit", "action": "queued_spender_damage", "value": 0.015, "cap": 0.045, "durationMs": 6e3, "cooldownMs": 1500, "gemReference": "effect2_ruin", "constraints": "Successful native direct nature hit, at most once per action. Next eligible native class-resource spender." },
+  { "classId": "WAYFINDER", "path": 2, "local": "b2m", "name": "Rooted Quiver", "trigger": "full_resource_spend", "action": "queued_nature_damage", "value": 0.06, "cap": 0.06, "durationMs": 5e3, "cooldownMs": 8e3, "gemReference": "effect2_cadence", "constraints": "Only when spending the class resource from full; use the actual spending event. Next native nature attack only." },
+  { "classId": "WAYFINDER", "path": 2, "local": "x2", "name": "Thornpiercer", "trigger": "full_resource_spend", "action": "cast_penetration", "value": 0.04, "cap": 0.04, "durationMs": 0, "cooldownMs": 0, "gemReference": "effect2_execution", "constraints": "Only when spending the class resource from full; use the actual spending event. Only native direct damage on spending cast." },
+  { "classId": "RAVAGER", "path": 0, "local": "b0n", "name": "Stone Splitter", "trigger": "full_resource_spend", "action": "cast_penetration", "value": 0.035, "cap": 0.035, "durationMs": 0, "cooldownMs": 0, "gemReference": "effect2_execution", "constraints": "Only when spending the class resource from full; use the actual spending event. Only native direct damage on spending cast." },
+  { "classId": "RAVAGER", "path": 0, "local": "b2m", "name": "Colossal Edge", "trigger": "full_resource_spend", "action": "queued_crit_damage", "value": 0.08, "cap": 0.08, "durationMs": 5e3, "cooldownMs": 8e3, "gemReference": "effect2_momentum", "constraints": "Only when spending the class resource from full; use the actual spending event. Next successful native direct critical hit before expiry. Does not force crit." },
+  { "classId": "RAVAGER", "path": 0, "local": "x2", "name": "Violent Momentum", "trigger": "full_resource_spend", "action": "queued_crit_damage", "value": 0.09, "cap": 0.09, "durationMs": 5e3, "cooldownMs": 8e3, "gemReference": "effect2_momentum", "constraints": "Only when spending the class resource from full; use the actual spending event. Next successful native direct critical hit before expiry. Does not force crit." },
+  { "classId": "RAVAGER", "path": 1, "local": "b0n", "name": "War Drums", "trigger": "damage_dealt", "action": "missing_hp_damage_multiplier", "value": 0.06, "cap": 0.06, "durationMs": 0, "cooldownMs": 0, "gemReference": "effect2_execution", "constraints": "Eligible native outgoing damage; scale by missing health. Continuous missing-health fraction." },
+  { "classId": "RAVAGER", "path": 1, "local": "b2m", "name": "Burning Fury", "trigger": "resource_spend", "action": "queued_damage", "value": 0.012, "cap": 0.06, "durationMs": 5e3, "cooldownMs": 8e3, "gemReference": "effect2_cadence", "constraints": "Per native class resource spent; no generated resource gains. Next eligible offensive cast, never the priming event." },
+  { "classId": "RAVAGER", "path": 1, "local": "x2", "name": "Rage Against Ruin", "trigger": "damage_taken", "action": "queued_crit_damage", "value": 0.08, "cap": 0.08, "durationMs": 6e3, "cooldownMs": 8e3, "gemReference": "effect2_retaliation", "constraints": "Survive native hostile health loss; next successful native direct critical hit before expiry. Does not force crit." },
+  { "classId": "RAVAGER", "path": 2, "local": "b0n", "name": "Scarred Flesh", "trigger": "heal_received", "action": "missing_hp_heal_multiplier", "value": 0.06, "cap": 0.06, "durationMs": 0, "cooldownMs": 0, "gemReference": "effect2_mercy", "constraints": "Native healing; scale by missing health before heal. Continuous missing-health fraction." },
+  { "classId": "RAVAGER", "path": 2, "local": "b2m", "name": "Warden of Scars", "trigger": "damage_taken", "action": "damage_reduction", "value": 0.045, "cap": 0.045, "durationMs": 3e3, "cooldownMs": 12e3, "gemReference": "effect2_bulwark", "constraints": "Actual hostile health loss; not self damage or secondary proc. Temporary, not retroactive; shared mitigation ceiling." },
+  { "classId": "RAVAGER", "path": 2, "local": "x2", "name": "Scarred Titan", "trigger": "full_resource_spend", "action": "damage_reduction", "value": 0.045, "cap": 0.045, "durationMs": 3e3, "cooldownMs": 8e3, "gemReference": "effect2_bulwark", "constraints": "Only when spending the class resource from full; use the actual spending event. Temporary, not retroactive; shared mitigation ceiling." },
+  { "classId": "HEXWEAVER", "path": 0, "local": "b0n", "name": "Astral Lance", "trigger": "full_resource_spend", "action": "queued_damage", "value": 0.06, "cap": 0.06, "durationMs": 6e3, "cooldownMs": 8e3, "gemReference": "effect2_cadence", "constraints": "Only when spending the class resource from full; use the actual spending event. Next eligible offensive cast, never the priming event." },
+  { "classId": "HEXWEAVER", "path": 0, "local": "b2m", "name": "Starfall Edge", "trigger": "full_resource_spend", "action": "queued_crit_damage", "value": 0.08, "cap": 0.08, "durationMs": 5e3, "cooldownMs": 8e3, "gemReference": "effect2_momentum", "constraints": "Only when spending the class resource from full; use the actual spending event. Next successful native direct critical hit before expiry. Does not force crit." },
+  { "classId": "HEXWEAVER", "path": 0, "local": "x2", "name": "Cursed Comet", "trigger": "full_resource_spend", "action": "cast_penetration", "value": 0.035, "cap": 0.035, "durationMs": 0, "cooldownMs": 0, "gemReference": "effect2_execution", "constraints": "Spend all Threads from full; direct damage on spending cast only." },
+  { "classId": "HEXWEAVER", "path": 1, "local": "b0n", "name": "Black Stitch", "trigger": "periodic_hit", "action": "ramping_periodic_damage", "value": 0.01, "cap": 0.06, "durationMs": 0, "cooldownMs": 0, "gemReference": "effect2_ruin", "constraints": "Eligible native periodic hit with stable source effect identity. Per elapsed tick; refresh/replacement resets ramp." },
+  { "classId": "HEXWEAVER", "path": 1, "local": "b2m", "name": "Forbidden Weave", "trigger": "native_debuff_apply", "action": "queued_damage", "value": 0.05, "cap": 0.05, "durationMs": 5e3, "cooldownMs": 8e3, "gemReference": "effect2_opportunist", "constraints": "Eligible native hostile debuff, identity-scoped; not secondary. Next eligible offensive cast, never the priming event." },
+  { "classId": "HEXWEAVER", "path": 1, "local": "x2", "name": "Warded Malice", "trigger": "native_debuff_apply", "action": "enemy_damage_reduction", "value": 0.025, "cap": 0.025, "durationMs": 4e3, "cooldownMs": 8e3, "gemReference": "effect2_opportunist", "constraints": "Native hostile debuff; same owner/target source refreshes, never recursively." },
+  { "classId": "HEXWEAVER", "path": 2, "local": "b0n", "name": "Glyph of Shelter", "trigger": "resource_spend", "action": "self_shield_max_hp", "value": 5e-3, "cap": 0.025, "durationMs": 5e3, "cooldownMs": 1e4, "gemReference": "effect2_aegis", "constraints": "Per native class resource spent; no generated resource gains. Own max HP; no class-resource award." },
+  { "classId": "HEXWEAVER", "path": 2, "local": "b2m", "name": "Spellbound Skin", "trigger": "damage_taken", "action": "damage_reduction", "value": 0.04, "cap": 0.04, "durationMs": 3e3, "cooldownMs": 12e3, "gemReference": "effect2_bulwark", "constraints": "Actual hostile health loss; not self damage or secondary proc. Temporary, not retroactive; shared mitigation ceiling." },
+  { "classId": "HEXWEAVER", "path": 2, "local": "x2", "name": "Arcane Shelter", "trigger": "resource_spend", "action": "damage_reduction", "value": 0.01, "cap": 0.05, "durationMs": 4e3, "cooldownMs": 8e3, "gemReference": "effect2_bulwark", "constraints": "Per Thread spent, self-only damage reduction." },
+  { "classId": "KNIFE_DANCER", "path": 0, "local": "b0n", "name": "Keen Edge", "trigger": "full_resource_spend", "action": "queued_crit_damage", "value": 0.08, "cap": 0.08, "durationMs": 5e3, "cooldownMs": 8e3, "gemReference": "effect2_momentum", "constraints": "Only when spending the class resource from full; use the actual spending event. Next successful native direct critical hit before expiry. Does not force crit." },
+  { "classId": "KNIFE_DANCER", "path": 0, "local": "b2m", "name": "Executioner's Step", "trigger": "full_resource_spend", "action": "cast_penetration", "value": 0.035, "cap": 0.035, "durationMs": 0, "cooldownMs": 0, "gemReference": "effect2_execution", "constraints": "Only when spending the class resource from full; use the actual spending event. Only native direct damage on spending cast." },
+  { "classId": "KNIFE_DANCER", "path": 0, "local": "x2", "name": "Killing Rhythm", "trigger": "full_resource_spend", "action": "queued_damage", "value": 0.06, "cap": 0.06, "durationMs": 6e3, "cooldownMs": 8e3, "gemReference": "effect2_cadence", "constraints": "Spend all Rhythm from full; next native offensive cast only." },
+  { "classId": "KNIFE_DANCER", "path": 1, "local": "b0n", "name": "Dancing Steel", "trigger": "direct_hit", "action": "stacking_speed", "value": 5e-3, "cap": 0.025, "durationMs": 4e3, "cooldownMs": 1500, "gemReference": "effect2_momentum", "constraints": "Eligible native successful direct attack; dedup per cast/tick. Stack with fixed cap and refresh window; global Speed cap." },
+  { "classId": "KNIFE_DANCER", "path": 1, "local": "b2m", "name": "Unbroken Tempo", "trigger": "full_resource_spend", "action": "other_skill_cooldown_reduction", "value": 0.07, "cap": 0.07, "durationMs": 0, "cooldownMs": 1e4, "gemReference": "effect2_cadence", "constraints": "Only when spending the class resource from full; use the actual spending event. One deterministic other offensive ability; exclude priming skill and capstones." },
+  { "classId": "KNIFE_DANCER", "path": 1, "local": "x2", "name": "Veiled Dance", "trigger": "damage_taken", "action": "queued_damage", "value": 0.055, "cap": 0.055, "durationMs": 6e3, "cooldownMs": 8e3, "gemReference": "effect2_retaliation", "constraints": "Survive hostile native health loss; next native offensive cast." },
+  { "classId": "KNIFE_DANCER", "path": 2, "local": "b0n", "name": "Veiled Edge", "trigger": "damage_taken", "action": "damage_reduction", "value": 0.04, "cap": 0.04, "durationMs": 3e3, "cooldownMs": 12e3, "gemReference": "effect2_bulwark", "constraints": "Actual hostile health loss; not self damage or secondary proc. Temporary, not retroactive; shared mitigation ceiling." },
+  { "classId": "KNIFE_DANCER", "path": 2, "local": "b2m", "name": "Ghoststep", "trigger": "damage_taken", "action": "queued_damage", "value": 0.05, "cap": 0.05, "durationMs": 5e3, "cooldownMs": 8e3, "gemReference": "effect2_retaliation", "constraints": "Actual hostile health loss; not self damage or secondary proc. Next eligible offensive cast, never the priming event." },
+  { "classId": "KNIFE_DANCER", "path": 2, "local": "x2", "name": "Night's Precision", "trigger": "full_resource_spend", "action": "cast_penetration", "value": 0.035, "cap": 0.035, "durationMs": 0, "cooldownMs": 0, "gemReference": "effect2_execution", "constraints": "Spend all Rhythm from full; direct damage on spending cast only." },
+  { "classId": "DAWNKEEPER", "path": 0, "local": "b0n", "name": "Sunfire Glyph", "trigger": "resource_spend", "action": "queued_damage", "value": 0.012, "cap": 0.06, "durationMs": 5e3, "cooldownMs": 8e3, "gemReference": "effect2_cadence", "constraints": "Per native class resource spent; no generated resource gains. Next eligible offensive cast, never the priming event." },
+  { "classId": "DAWNKEEPER", "path": 0, "local": "b2m", "name": "Searing Prayer", "trigger": "full_resource_spend", "action": "queued_crit_damage", "value": 0.075, "cap": 0.075, "durationMs": 5e3, "cooldownMs": 8e3, "gemReference": "effect2_momentum", "constraints": "Only when spending the class resource from full; use the actual spending event. Next successful native direct critical hit before expiry. Does not force crit." },
+  { "classId": "DAWNKEEPER", "path": 0, "local": "x2", "name": "Merciful Sun", "trigger": "full_resource_spend", "action": "queued_heal_echo", "value": 0.1, "cap": 0.1, "durationMs": 6e3, "cooldownMs": 1e4, "gemReference": "effect2_mercy", "constraints": "Only when spending the class resource from full; use the actual spending event. Next native effective heal; no recursive proc." },
+  { "classId": "DAWNKEEPER", "path": 1, "local": "b0n", "name": "Gentle Dawn", "trigger": "effective_heal", "action": "overheal_to_shield", "value": 0.1, "cap": 0.035, "durationMs": 5e3, "cooldownMs": 8e3, "gemReference": "effect2_mercy", "constraints": "Eligible native heal; use original attempted and effective amounts. Actual overheal fraction; cap in recipient max HP units." },
+  { "classId": "DAWNKEEPER", "path": 1, "local": "b2m", "name": "Warm Sanctuary", "trigger": "full_resource_spend", "action": "queued_heal_echo", "value": 0.08, "cap": 0.08, "durationMs": 6e3, "cooldownMs": 1e4, "gemReference": "effect2_mercy", "constraints": "Only when spending the class resource from full; use the actual spending event. Next native effective heal; no recursive proc." },
+  { "classId": "DAWNKEEPER", "path": 1, "local": "x2", "name": "Living Halo", "trigger": "full_resource_spend", "action": "queued_heal_echo", "value": 0.1, "cap": 0.1, "durationMs": 6e3, "cooldownMs": 8e3, "gemReference": "effect2_mercy", "constraints": "Spend all Radiance from full; next effective native direct heal echoes, capped by missing HP." },
+  { "classId": "DAWNKEEPER", "path": 2, "local": "b0n", "name": "Halo Ward", "trigger": "resource_spend", "action": "ally_shield_max_hp", "value": 6e-3, "cap": 0.03, "durationMs": 5e3, "cooldownMs": 1e4, "gemReference": "effect2_guardians_gift", "constraints": "Per native class resource spent; no generated resource gains. Lowest-health eligible living ally other than caster; recipient max HP." },
+  { "classId": "DAWNKEEPER", "path": 2, "local": "b2m", "name": "Sacred Resilience", "trigger": "ally_low_hp", "action": "ally_shield_max_hp", "value": 0.035, "cap": 0.035, "durationMs": 4e3, "cooldownMs": 2e4, "gemReference": "effect2_guardians_gift", "constraints": "Living ally crosses below 30% health; one deterministic target. Lowest-health eligible living ally other than caster; recipient max HP." },
+  { "classId": "DAWNKEEPER", "path": 2, "local": "x2", "name": "Solar Sanctuary", "trigger": "resource_spend", "action": "self_heal_missing_hp", "value": 0.012, "cap": 0.06, "durationMs": 0, "cooldownMs": 8e3, "gemReference": "effect2_sustenance", "constraints": "Per Radiance spent; heal current missing HP, no secondary proc." },
+  { "classId": "STONECALLER", "path": 0, "local": "b0n", "name": "Granite Skin", "trigger": "resource_spend", "action": "self_shield_max_hp", "value": 5e-3, "cap": 0.025, "durationMs": 5e3, "cooldownMs": 1e4, "gemReference": "effect2_aegis", "constraints": "Per native class resource spent; no generated resource gains. Own max HP; no class-resource award." },
+  { "classId": "STONECALLER", "path": 0, "local": "b2m", "name": "Rootwoven Plate", "trigger": "shield_absorb", "action": "damage_reduction", "value": 0.035, "cap": 0.035, "durationMs": 3e3, "cooldownMs": 8e3, "gemReference": "effect2_bulwark", "constraints": "Actual absorbed hostile damage on eligible native shield; no proc shield. Temporary, not retroactive; shared mitigation ceiling." },
+  { "classId": "STONECALLER", "path": 0, "local": "x2", "name": "Root and River", "trigger": "effective_heal", "action": "overheal_to_shield", "value": 0.12, "cap": 0.04, "durationMs": 5e3, "cooldownMs": 8e3, "gemReference": "effect2_mercy", "constraints": "Eligible native heal; use original attempted and effective amounts. Actual overheal fraction; cap in recipient max HP units." },
+  { "classId": "STONECALLER", "path": 1, "local": "b0n", "name": "River's Mercy", "trigger": "full_resource_spend", "action": "queued_heal_echo", "value": 0.08, "cap": 0.08, "durationMs": 6e3, "cooldownMs": 1e4, "gemReference": "effect2_mercy", "constraints": "Only when spending the class resource from full; use the actual spending event. Next native effective heal; no recursive proc." },
+  { "classId": "STONECALLER", "path": 1, "local": "b2m", "name": "Stonewell", "trigger": "effective_heal", "action": "overheal_to_shield", "value": 0.1, "cap": 0.035, "durationMs": 5e3, "cooldownMs": 8e3, "gemReference": "effect2_mercy", "constraints": "Eligible native heal; use original attempted and effective amounts. Actual overheal fraction; cap in recipient max HP units." },
+  { "classId": "STONECALLER", "path": 1, "local": "x2", "name": "Raincaller", "trigger": "resource_spend", "action": "ally_shield_max_hp", "value": 8e-3, "cap": 0.04, "durationMs": 5e3, "cooldownMs": 1e4, "gemReference": "effect2_guardians_gift", "constraints": "Per Resonance spent; lowest-health living ally other than caster, recipient max HP." },
+  { "classId": "STONECALLER", "path": 2, "local": "b0n", "name": "Thunderstone", "trigger": "resource_spend", "action": "queued_nature_damage", "value": 0.012, "cap": 0.06, "durationMs": 5e3, "cooldownMs": 8e3, "gemReference": "effect2_cadence", "constraints": "Per native class resource spent; no generated resource gains. Next native nature attack only." },
+  { "classId": "STONECALLER", "path": 2, "local": "b2m", "name": "Rumbling Sky", "trigger": "full_resource_spend", "action": "cast_penetration", "value": 0.035, "cap": 0.035, "durationMs": 0, "cooldownMs": 0, "gemReference": "effect2_execution", "constraints": "Only when spending the class resource from full; use the actual spending event. Only native direct damage on spending cast." },
+  { "classId": "STONECALLER", "path": 2, "local": "x2", "name": "Mountain Thunder", "trigger": "full_resource_spend", "action": "queued_crit_damage", "value": 0.08, "cap": 0.08, "durationMs": 6e3, "cooldownMs": 8e3, "gemReference": "effect2_momentum", "constraints": "Spend all Resonance from full; next successful native direct critical hit before expiry. Does not force crit." }
+];
+function majorTalentNodeId(row) {
+  return row.classId + ":" + row.path + ":" + row.local;
+}
+
+// src/server/combat/v2/stat-tree-talent-authority-draft.ts
+var fail5 = (reason) => {
+  throw Error("stat_talent_draft_" + reason);
+};
+var catalog = Object.freeze([
+  ...MAJOR_TALENT_DRAFTS.map((row) => ({ ...row, nodeId: majorTalentNodeId(row) }))
+].map((row) => Object.freeze({ ...row, sourceId: "V2_MASTERY:" + row.nodeId })));
+if (new Set(catalog.map((row) => row.nodeId)).size !== catalog.length) fail5("duplicate_catalog_identity");
+
+// src/server/combat/v2/stat-tree-talent-synergy-draft.ts
+var TALENT_CHANNEL_CAPS = Object.freeze({
+  outgoing_damage: 0.25,
+  critical_damage: 0.3,
+  penetration: 0.15,
+  stacking_speed: 0.08,
+  damage_reduction: 0.18,
+  missing_hp_heal_multiplier: 0.25,
+  ramping_periodic_damage: 0.2,
+  armor_to_shield_multiplier: 0.2,
+  secondary_shield: 0.12,
+  secondary_heal: 0.1,
+  other_skill_cooldown_reduction: 0.22
+});
+
 // src/server/combat/v2/dungeon-rewards-v2.ts
 var boon = (id6, name, stat, maxStacks = 3) => ({ id: id6, name, type: "boon", stage: "stat", stat, maxStacks });
 var artifact = (id6, name, stat) => ({ id: id6, name, type: "artifact", stage: "stat", stat, maxStacks: 2 });
@@ -48773,7 +49003,7 @@ var DUNGEON_REWARDS_V2 = Object.freeze([
     "Slow on original direct hit; bosses must retain cast counterplay."
   )
 ]);
-var catalog = new Map(DUNGEON_REWARDS_V2.map((row) => [row.id, row]));
+var catalog2 = new Map(DUNGEON_REWARDS_V2.map((row) => [row.id, row]));
 var DUNGEON_REWARD_V2_TOTALS = Object.freeze({
   boons: DUNGEON_REWARDS_V2.filter((row) => row.type === "boon").length,
   artifacts: DUNGEON_REWARDS_V2.filter((row) => row.type === "artifact").length,
@@ -49509,8 +49739,8 @@ function historicalTiers(classId, role, count) {
   const texts = [row.two, row.four, row.six || row.four];
   return thresholds(count).map((pieces2, i) => ({ pieces: pieces2, text: texts[Math.min(i, 2)] }));
 }
-function generatedTiers(tier, role, count, rare = false, setId = "") {
-  const base = (TIER_PERCENT[tier] ?? 1) * (rare ? EQ2_RARE_SET_BONUS_MULTIPLIER : 1), stats2 = /^eq2_t[1-4]_rootshield$|^eq2_t5_winterroot$/.test(setId) ? ["Armor", "Ward", "Ability Power"] : /^eq2_t[1-4]_quickstep$|^eq2_t5_whitefang$/.test(setId) ? ["Speed", "Armor", "Crit Damage"] : /^eq2_t[1-4]_blackscript$|^eq2_t5_nightglass$/.test(setId) ? ["Ability Power", "Armor", "Crit Damage"] : ROLE_STATS[role];
+function generatedTiers(tier, role, count, rare = false, setId = "", dungeon = false) {
+  const base = (TIER_PERCENT[tier] ?? 1) * (rare ? EQ2_RARE_SET_BONUS_MULTIPLIER : 1) * (dungeon ? EQ2_DUNGEON_SET_BONUS_MULTIPLIER : 1), stats2 = /^eq2_t[1-4]_rootshield$|^eq2_t5_winterroot$/.test(setId) ? ["Armor", "Ward", "Ability Power"] : /^eq2_t[1-4]_quickstep$|^eq2_t5_whitefang$/.test(setId) ? ["Speed", "Armor", "Crit Damage"] : /^eq2_t[1-4]_blackscript$|^eq2_t5_nightglass$/.test(setId) ? ["Ability Power", "Armor", "Crit Damage"] : ROLE_STATS[role];
   return thresholds(count).map((pieces2, i) => ({ pieces: pieces2, text: text(i === 0 ? base : i === 1 ? base : base * 1.5, stats2[Math.min(i, 2)]) }));
 }
 var grouped = /* @__PURE__ */ new Map();
@@ -49530,7 +49760,7 @@ var EQ2_SETS = [...grouped].map(([catalogueSetId, row]) => ({
   itemIds: row.itemIds,
   region: row.name.split(" ")[0],
   // Every source passes through simplifyStats, so no retired stat name reaches the runtime or the UI.
-  bonusTiers: (authoredTiers(catalogueSetId, row.itemIds) ?? (row.tier === 5 ? historicalTiers(row.classId, row.role, row.itemIds.length) : null) ?? generatedTiers(row.tier, row.role, row.itemIds.length, isEq2RareSet(catalogueSetId), catalogueSetId)).map((b) => ({ ...b, text: simplifyStats(b.text) }))
+  bonusTiers: (authoredTiers(catalogueSetId, row.itemIds) ?? (row.tier === 5 ? historicalTiers(row.classId, row.role, row.itemIds.length) : null) ?? generatedTiers(row.tier, row.role, row.itemIds.length, isEq2RareSet(catalogueSetId), catalogueSetId, isEq2DungeonSet(catalogueSetId))).map((b) => ({ ...b, text: simplifyStats(b.text) }))
 }));
 var byCatalogueId = new Map(EQ2_SETS.map((set) => [set.catalogueSetId, set]));
 
@@ -49899,7 +50129,7 @@ function auditCraftedGearOwnership(state) {
 }
 
 // review/choice-loadout-canonical-context.ts
-var fail5 = (code) => {
+var fail6 = (code) => {
   throw Error("choice_canonical_" + code);
 };
 var record4 = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
@@ -49914,22 +50144,22 @@ var id5 = (x) => typeof x === "string" && /^[A-Za-z0-9_:-]{1,128}$/.test(x) && !
 var CHOICE_ACTIVITY_GUARDS_V2 = ["combat", "dungeon", "world_boss", "party_event", "guild_pve", "equipment_transfer"];
 function validState(game, scope) {
   const selected = lockedChoiceCharacterV2(game, scope.characterId, scope.classId);
-  if (lockedChoiceCombatLevelV2(game, scope.characterId, scope.classId) !== scope.level || !record4(game.state) || !record4(game.state.account) || !record4(game.state.inventory) || !record4(game.state.bank) || !record4(game.state.overflow)) return fail5("save");
+  if (lockedChoiceCombatLevelV2(game, scope.characterId, scope.classId) !== scope.level || !record4(game.state) || !record4(game.state.account) || !record4(game.state.inventory) || !record4(game.state.bank) || !record4(game.state.overflow)) return fail6("save");
   const state = game.state;
-  if (state.account.longTermAccountScopeId !== void 0 && state.account.longTermAccountScopeId !== scope.accountId) return fail5("account");
-  if (!Array.isArray(state.inventory.stacks) || !Array.isArray(state.bank.stacks) || !Array.isArray(state.overflow.stacks)) return fail5("storage");
-  if (state.otherCharacters?.some((entry2) => !Array.isArray(entry2.inventory?.stacks) || !Array.isArray(entry2.overflow?.stacks))) return fail5("storage");
+  if (state.account.longTermAccountScopeId !== void 0 && state.account.longTermAccountScopeId !== scope.accountId) return fail6("account");
+  if (!Array.isArray(state.inventory.stacks) || !Array.isArray(state.bank.stacks) || !Array.isArray(state.overflow.stacks)) return fail6("storage");
+  if (state.otherCharacters?.some((entry2) => !Array.isArray(entry2.inventory?.stacks) || !Array.isArray(entry2.overflow?.stacks))) return fail6("storage");
   return { state, selected };
 }
 function projectCanonicalChoiceInventoryV2(game, scope) {
   const { state, selected } = validState(game, scope);
   const audit = auditCraftedGearOwnership(state);
-  if (audit.problems.length) return fail5("inventory_conflict");
+  if (audit.problems.length) return fail6("inventory_conflict");
   const raw2 = state.account.craftedGearInstances ?? [];
-  if (!Array.isArray(raw2)) return fail5("inventory_conflict");
+  if (!Array.isArray(raw2)) return fail6("inventory_conflict");
   const byId = /* @__PURE__ */ new Map();
   for (const entry2 of raw2) {
-    if (!entry2 || typeof entry2.id !== "string" || !entry2.id || byId.has(entry2.id)) return fail5("inventory_conflict");
+    if (!entry2 || typeof entry2.id !== "string" || !entry2.id || byId.has(entry2.id)) return fail6("inventory_conflict");
     byId.set(entry2.id, entry2);
   }
   const owned = /* @__PURE__ */ new Set(), equipment = /* @__PURE__ */ Object.create(null), gearDisplayById = /* @__PURE__ */ Object.create(null);
@@ -49938,7 +50168,7 @@ function projectCanonicalChoiceInventoryV2(game, scope) {
   for (const loc of audit.linked) {
     if (loc.place === "overflow" || loc.place !== "bank" && loc.holderCharacterId !== scope.characterId) continue;
     const entry2 = byId.get(loc.instanceId), def = itemsById2.get(loc.itemId);
-    if (!entry2 || entry2.itemId !== loc.itemId) return fail5("inventory_conflict");
+    if (!entry2 || entry2.itemId !== loc.itemId) return fail6("inventory_conflict");
     if (!id5(entry2.id) || !def || def.type !== "gear" || !def.slot || !GEAR_SLOTS_V2.includes(def.slot) || !isReleasedEquipmentItemId(def.id) || def.classRestriction !== void 0 && !classes2.includes(def.classRestriction) || def.requiredLevel !== void 0 && (!Number.isSafeInteger(def.requiredLevel) || def.requiredLevel < 1) || !rarity.has(entry2.rarity) || !isValidCraftedGearQuality(entry2.quality) || !entry2.enhancement || !Number.isSafeInteger(entry2.enhancement.rank) || entry2.enhancement.rank < 0 || entry2.enhancement.rank > 4) {
       unresolved.push(loc.instanceId);
       continue;
@@ -49954,7 +50184,7 @@ function projectCanonicalChoiceInventoryV2(game, scope) {
     const hands = handsByItem.get(def.id);
     const stats2 = enhancedGearStatsAtRank(state, entry2.itemId, entry2.enhancement.rank, entry2.id);
     const primary = [{ key: "attack", label: "Attack", value: stats2.attack, unit: "flat" }, { key: "defense", label: "Defense", value: stats2.defense, unit: "flat" }, { key: "hp", label: "Max HP", value: stats2.hp, unit: "flat" }].filter((s) => s.value !== 0);
-    if (primary.some((s) => !Number.isFinite(s.value))) return fail5("inventory_conflict");
+    if (primary.some((s) => !Number.isFinite(s.value))) return fail6("inventory_conflict");
     gearDisplayById[entry2.id] = {
       instanceId: entry2.id,
       label: def.name,
@@ -49967,17 +50197,17 @@ function projectCanonicalChoiceInventoryV2(game, scope) {
     };
     exactCopies.push({ instanceId: entry2.id, itemId: entry2.itemId, location: loc.place });
   }
-  const equipped = record4(selected.equipment) ? selected.equipment : fail5("equipment");
-  const markers = selected.equipmentInstanceIds === void 0 ? {} : record4(selected.equipmentInstanceIds) ? selected.equipmentInstanceIds : fail5("equipment");
+  const equipped = record4(selected.equipment) ? selected.equipment : fail6("equipment");
+  const markers = selected.equipmentInstanceIds === void 0 ? {} : record4(selected.equipmentInstanceIds) ? selected.equipmentInstanceIds : fail6("equipment");
   const unresolvedEquipped = Object.entries(equipped).filter(([slot, itemId]) => typeof itemId === "string" && (!id5(markers[slot]) || !owned.has(markers[slot]))).map(([slot, itemId]) => ({ slot, itemId }));
   const presets = selected.savedLoadouts === void 0 ? [] : selected.savedLoadouts;
-  if (!Array.isArray(presets)) return fail5("preset_shape");
+  if (!Array.isArray(presets)) return fail6("preset_shape");
   const legacyPresetIndices = [];
   for (let i = 0; i < presets.length; i++) {
     const p = presets[i];
-    if (!record4(p) || p.classId !== scope.classId) return fail5("preset_shape");
+    if (!record4(p) || p.classId !== scope.classId) return fail6("preset_shape");
     const slot = p.slotIndex === void 0 ? i : p.slotIndex;
-    if (typeof slot !== "number" || !Number.isInteger(slot) || slot < 0 || slot >= 5 || legacyPresetIndices.includes(slot)) return fail5("preset_shape");
+    if (typeof slot !== "number" || !Number.isInteger(slot) || slot < 0 || slot >= 5 || legacyPresetIndices.includes(slot)) return fail6("preset_shape");
     legacyPresetIndices.push(slot);
   }
   return {
@@ -49996,23 +50226,23 @@ async function readCanonicalChoiceCommerceV2(tx, scope, game) {
   const { state } = validState(game, scope);
   const result = await tx.query("select vip,vip_plus,supporter from private.commerce_entitlements_v1($1::uuid)", [scope.accountId]);
   const e = result.rows[0];
-  if (result.rows.length !== 1 || !e || typeof e.vip !== "boolean" || typeof e.vip_plus !== "boolean" || typeof e.supporter !== "boolean") return fail5("entitlements");
+  if (result.rows.length !== 1 || !e || typeof e.vip !== "boolean" || typeof e.vip_plus !== "boolean" || typeof e.supporter !== "boolean") return fail6("entitlements");
   withServerCommerceEntitlements(state, { vip: e.vip, vipPlus: e.vip_plus, supporter: e.supporter, supporterExpiresAt: null });
   return { premiumSlots: 0, existingActivitySlotCount: CHARACTER_LOADOUT_SLOT_COUNT };
 }
 function createCanonicalChoiceContextResolverV2(deps) {
-  if (typeof deps?.resolveCombatSlots !== "function" || typeof deps.readActivity !== "function") return fail5("dependencies");
+  if (typeof deps?.resolveCombatSlots !== "function" || typeof deps.readActivity !== "function") return fail6("dependencies");
   return async (tx, scope, game) => {
     const inventory = projectCanonicalChoiceInventoryV2(game, scope);
     const commerce = await readCanonicalChoiceCommerceV2(tx, scope, game);
     const evidence = { accountId: scope.accountId, characterId: scope.characterId, gameRevision: game.revision, ...commerce, legacyPresetIndices: Object.freeze([...inventory.legacyPresetIndices]), combatMapping: planExistingCombatActivityMappingV2(game, scope, commerce.existingActivitySlotCount) };
     const slots = await deps.resolveCombatSlots(tx, Object.freeze(evidence));
-    if (!Array.isArray(slots) || slots.length < 1 || slots.length > 2 || slots.length > commerce.existingActivitySlotCount || !slots.includes(0) || new Set(slots).size !== slots.length || slots.some((s) => s !== 0 && s !== 1)) return fail5("combat_slot_policy");
+    if (!Array.isArray(slots) || slots.length < 1 || slots.length > 2 || slots.length > commerce.existingActivitySlotCount || !slots.includes(0) || new Set(slots).size !== slots.length || slots.some((s) => s !== 0 && s !== 1)) return fail6("combat_slot_policy");
     const activity = await deps.readActivity(tx, Object.freeze({ ...scope }), structuredClone(game));
-    if (!activity || activity.accountId !== scope.accountId || activity.characterId !== scope.characterId || activity.gameRevision !== game.revision || !Array.isArray(activity.checked) || activity.checked.length !== CHOICE_ACTIVITY_GUARDS_V2.length || new Set(activity.checked).size !== CHOICE_ACTIVITY_GUARDS_V2.length || CHOICE_ACTIVITY_GUARDS_V2.some((mode) => !activity.checked.includes(mode)) || !(activity.busyReason === null || CHOICE_ACTIVITY_GUARDS_V2.includes(activity.busyReason))) return fail5("activity_unverified");
+    if (!activity || activity.accountId !== scope.accountId || activity.characterId !== scope.characterId || activity.gameRevision !== game.revision || !Array.isArray(activity.checked) || activity.checked.length !== CHOICE_ACTIVITY_GUARDS_V2.length || new Set(activity.checked).size !== CHOICE_ACTIVITY_GUARDS_V2.length || CHOICE_ACTIVITY_GUARDS_V2.some((mode) => !activity.checked.includes(mode)) || !(activity.busyReason === null || CHOICE_ACTIVITY_GUARDS_V2.includes(activity.busyReason))) return fail6("activity_unverified");
     const { state, selected } = validState(game, scope);
     const scopedCharacter = state.character?.id === scope.characterId ? state.character : state.otherCharacters?.find((x) => x.character.id === scope.characterId)?.character;
-    if (!scopedCharacter || scopedCharacter.id !== scope.characterId) return fail5("save");
+    if (!scopedCharacter || scopedCharacter.id !== scope.characterId) return fail6("save");
     const treeLevel = combinedClassCombatSkillProgress(scopedCharacter).level;
     const savedActivity = state.character?.id === scope.characterId ? state.activity : state.otherCharacters?.find((x) => x.character.id === scope.characterId)?.activity;
     const busyReason = activity.busyReason ?? (savedActivity?.kind === "combat" ? "combat" : void 0);
@@ -50020,7 +50250,7 @@ function createCanonicalChoiceContextResolverV2(deps) {
     let inheritedCombatGear;
     if (deps.inheritSingleSlotEquipment && slots.length === 1) {
       inheritedCombatGear = {};
-      if (slots[0] !== 0) return fail5("inherit_slot_policy");
+      if (slots[0] !== 0) return fail6("inherit_slot_policy");
       const gear = record4(selected.equipment) ? selected.equipment : {}, markers = record4(selected.equipmentInstanceIds) ? selected.equipmentInstanceIds : {};
       for (const [slot, itemId] of Object.entries(gear)) {
         if (itemId === void 0 || itemId === null || itemId === "") continue;

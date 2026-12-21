@@ -47,10 +47,11 @@ const traitStatusTags:Readonly<Record<Boss['id'],readonly string[]>>={
 type GearScope='three-slot'|'full-slot';
 const baselineSlots=['helmet','chest','weapon'] as const satisfies readonly GearSlotV2[];
 // Snapshot from equipment-crafting-v2-armament-manifest.ts, blob 800cd8cf98f6641892650b10419f8d0f784c88c6.
-// Same grip for each class at T1–T4. T5 is a provisional QA assumption only.
-const grip:Readonly<Record<ClassIdV2,'one'|'two'|'dual'>>={
- IRONWARDEN:'one',BASTION:'one',DREADGUARD:'two',WAYFINDER:'two',
- RAVAGER:'two',HEXWEAVER:'one',KNIFE_DANCER:'dual',DAWNKEEPER:'one',STONECALLER:'two',
+// Every weapon is one-handed, so every class fields all ten slots at T1–T4.
+// T5 is a provisional QA assumption only.
+const grip:Readonly<Record<ClassIdV2,'one'>>={
+ IRONWARDEN:'one',BASTION:'one',DREADGUARD:'one',WAYFINDER:'one',
+ RAVAGER:'one',HEXWEAVER:'one',KNIFE_DANCER:'one',DAWNKEEPER:'one',STONECALLER:'one',
 };
 function slotsFor(classId:ClassIdV2,scope:GearScope):readonly GearSlotV2[]{
  if(scope==='three-slot')return baselineSlots;
@@ -371,9 +372,10 @@ return report;
 }
 const baseline=runMatrix('three-slot');
 const full=runMatrix('full-slot');
-assert.equal(full.filter(x=>x.slotCount===10).length,96);
-assert.equal(full.filter(x=>x.slotCount===9).length,120);
-assert.equal(full.reduce((n,x)=>n+x.slotCount,0),2040);
+// Every weapon is one-handed, so all 216 rows field ten slots and none field nine.
+assert.equal(full.filter(x=>x.slotCount===10).length,216);
+assert.equal(full.filter(x=>x.slotCount===9).length,0);
+assert.equal(full.reduce((n,x)=>n+x.slotCount,0),2160);
 const key=(r:Measurement)=>[r.bossId,r.classId,r.specId,r.profile].join('|');
 const byKey=new Map(baseline.map(r=>[key(r),r]));
 assert.equal(byKey.size,216);
@@ -390,7 +392,7 @@ console.log(JSON.stringify({
  type:'SYNTHETIC_SLOT_EXPANSION_NOT_RELEASE_TUNING',
  baselineScenarios:baseline.length,fullScenarios:full.length,
  matchedSlotComparisons:full.length,totalScenarios:baseline.length+full.length,
- fullNineSlot:120,fullTenSlot:96,fullEquippedSources:2040,
+ fullNineSlot:0,fullTenSlot:216,fullEquippedSources:2160,
  tier5Grip:'provisional T1-T4 extrapolation',
 }));
 console.log('PASS: 432 deterministic gear scenarios, 216 matched slot-expansion comparisons');

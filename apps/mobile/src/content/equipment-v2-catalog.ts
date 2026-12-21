@@ -11,7 +11,7 @@ export type EquipmentV2Material='steel'|'mail'|'leather'|'cloth'|'jewelry';
 export interface EquipmentV2Bonus{pieces:number;affix:EquipmentV2Affix;percent:number}
 export interface EquipmentV2SetPiece{id:string;slot:GearSlot;profile:EquipmentV2Profile}
 export interface EquipmentV2Set{id:string;tier:EquipmentV2Tier;name:string;role:EquipmentV2Role;material:EquipmentV2Material;pieces:readonly EquipmentV2SetPiece[];bonuses:readonly EquipmentV2Bonus[]}
-export interface EquipmentV2ClassWeapon{classId:ClassId;name:string;weaponKind:string;profile:EquipmentV2Profile;hands:'one'|'two'|'dual'}
+export interface EquipmentV2ClassWeapon{classId:ClassId;name:string;weaponKind:string;profile:EquipmentV2Profile;hands:'one'}
 export const EQUIPMENT_V2_SETS:readonly EquipmentV2Set[]=[
   {
     "id": "EQ2_SET_FIELDBORN_GUARD",
@@ -529,21 +529,21 @@ export const EQUIPMENT_V2_CLASS_WEAPONS:readonly EquipmentV2ClassWeapon[]=[
     "name": "Chained Scourge",
     "weaponKind": "chain",
     "profile": "attack_health",
-    "hands": "two"
+    "hands": "one"
   },
   {
     "classId": "WAYFINDER",
     "name": "Wayfinder Bow",
     "weaponKind": "bow",
     "profile": "attack",
-    "hands": "two"
+    "hands": "one"
   },
   {
     "classId": "RAVAGER",
     "name": "Ravager Greatblade",
     "weaponKind": "greatblade",
     "profile": "attack",
-    "hands": "two"
+    "hands": "one"
   },
   {
     "classId": "HEXWEAVER",
@@ -557,7 +557,7 @@ export const EQUIPMENT_V2_CLASS_WEAPONS:readonly EquipmentV2ClassWeapon[]=[
     "name": "Knife Dancer Blades",
     "weaponKind": "blades",
     "profile": "attack",
-    "hands": "dual"
+    "hands": "one"
   },
   {
     "classId": "DAWNKEEPER",
@@ -571,7 +571,7 @@ export const EQUIPMENT_V2_CLASS_WEAPONS:readonly EquipmentV2ClassWeapon[]=[
     "name": "Stonecaller Staff",
     "weaponKind": "staff",
     "profile": "attack_health",
-    "hands": "two"
+    "hands": "one"
   }
 ];
 export const EQUIPMENT_V2_CLASS_ALT_WEAPONS:readonly EquipmentV2ClassWeapon[]=[

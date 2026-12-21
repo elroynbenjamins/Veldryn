@@ -96,11 +96,13 @@ export const EQUIPMENT_V2_TARGET_POWER_SHARES={
  classAndLevel:.17,gearBase:.45,rarityAndQuality:.14,affixesGemsSetsUpgrades:.14,companionAndOther:.10,
 } as const;
 
-/** One-handed weapon + off-hand, two-handed weapon and dual-blade loadouts
- * receive equivalent combined flat budgets. Off-hand remains unavailable
- * when a two/dual-hand weapon occupies both hands.
+/** Every weapon is one-handed, so every class can fill its off-hand slot and
+ * the weapon + off-hand pair carries the combined flat budget. The type admits
+ * only 'one' on purpose: bringing back a two- or dual-handed weapon must be a
+ * deliberate type change, not a data edit. Stored receipts are read elsewhere
+ * and may still carry the old values.
  */
-export type EquipmentV2WeaponHands='one'|'two'|'dual';
+export type EquipmentV2WeaponHands='one';
 export function equipmentV2WeaponAndOffhandBudget(tier:EquipmentV2Tier){
  return equipmentV2Budget(tier,'weapon')+equipmentV2Budget(tier,'offhand');
 }

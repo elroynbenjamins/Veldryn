@@ -31,7 +31,9 @@ BEGIN
  FOREACH v_board IN ARRAY ARRAY[
    'profession_total','mining','woodcutting','fishing','smithing','cooking',
    'herbalism','alchemy','hunting','exploration','tailoring','enchanting',
-   'faith','achievement_score','dungeon_tier','dungeon_clears'
+   'faith','achievement_score','dungeon_tier','dungeon_clears',
+   'character_level_total','character_level_best','gold','monster_kills',
+   'boss_kills'
  ] LOOP
    SELECT public.rankings_board_server_v3(v_account,v_board,51,0) INTO v_out;
    IF v_out->>'board'<>v_board OR jsonb_typeof(v_out->'entries')<>'array'
@@ -142,3 +144,45 @@ BEGIN
   THEN RAISE EXCEPTION 'V3_GUILD_DEDUP_QUERY_MISSING'; END IF;
   RAISE NOTICE 'One-account-one-score guild membership projection passed';
 END $one_account_one_row$;
+
+-- Account stat boards: duplicate cached saves of one character must not add
+-- their gold or levels together, and account-wide figures (Bank gold, lifetime
+-- kills) are counted once per account, not once per save row.
+DO $account_stats$
+DECLARE
+  total_levels bigint;
+  total_xp numeric;
+  best_level bigint;
+  purse numeric;
+  bank numeric;
+  kills numeric;
+BEGIN
+  WITH saves(character_key,lvl,xp,gold) AS (
+    VALUES
+      ('main',40,500::numeric,1000::numeric),
+      ('main',39,400::numeric,9000::numeric), -- stale duplicate of the same hero
+      ('alt',12,80::numeric,250::numeric)
+  ), per_character AS (
+    SELECT DISTINCT ON (character_key)
+      character_key,lvl::bigint AS lvl,xp,gold
+    FROM saves ORDER BY character_key,lvl DESC,xp DESC,gold DESC
+  ), account_wide(bank_gold,total_kills) AS (
+    -- Both save rows carry the same account-wide snapshot.
+    SELECT MAX(v),MAX(k) FROM (VALUES (5000::numeric,7777::numeric),
+      (5000::numeric,7777::numeric)) AS copies(v,k)
+  )
+  SELECT SUM(pc.lvl),SUM(pc.xp),MAX(pc.lvl),
+    SUM(pc.gold)+MAX(a.bank_gold),MAX(a.bank_gold),MAX(a.total_kills)
+  INTO total_levels,total_xp,best_level,purse,bank,kills
+  FROM per_character pc CROSS JOIN account_wide a;
+  IF total_levels<>52 OR total_xp<>580 OR best_level<>40
+    OR purse<>6250 OR bank<>5000 OR kills<>7777
+  THEN RAISE EXCEPTION 'V3_ACCOUNT_STAT_AGGREGATION_REGRESSION: % % % % % %',
+    total_levels,total_xp,best_level,purse,bank,kills; END IF;
+  IF position('DISTINCT ON (v.account_id,v.character_id)' IN
+    pg_get_functiondef('private.rankings_verified_metrics_v3(text)'::regprocedure))=0
+    OR position('combat.total_kills' IN
+    pg_get_functiondef('private.rankings_verified_metrics_v3(text)'::regprocedure))=0
+  THEN RAISE EXCEPTION 'V3_ACCOUNT_STAT_IMPLEMENTATION_MISSING'; END IF;
+  RAISE NOTICE 'V3 account stat board aggregation contract passed';
+END $account_stats$;

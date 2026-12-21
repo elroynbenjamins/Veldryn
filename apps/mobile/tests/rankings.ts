@@ -1,7 +1,13 @@
-import {RANKING_BOARDS,rankingBoardDefinition,rankingValueLabel,type RankingEntry} from '../src/core/rankings';
+import {RANKING_ACCOUNT_STAT_BOARDS,RANKING_BOARDS,rankingBoardDefinition,rankingValueLabel,type RankingEntry} from '../src/core/rankings';
 import {RANKING_PAGE_SIZE,rankingPageOffset,projectRankingPage,splitRankingDisplay,rankingCanStartRead} from '../src/core/ranking-pagination';
 const assert=(condition:boolean,message:string)=>{if(!condition)throw new Error(message)};
-assert(RANKING_BOARDS.length===19,'expected all rankings');
+assert(RANKING_BOARDS.length===24,'expected all rankings');
+assert(RANKING_ACCOUNT_STAT_BOARDS.every(id=>rankingBoardDefinition(id).group==='Account'),'account stat boards belong to the one Rankings system, in the Account group');
+assert(new Set(RANKING_BOARDS.map(board=>board.id)).size===RANKING_BOARDS.length,'board ids are unique');
+assert(rankingValueLabel('gold',1234567)==='1,234,567 gold','gold label');
+assert(rankingValueLabel('character_level_total',240)==='240 levels','total level label');
+assert(rankingBoardDefinition('character_level_best').unit==='level','best character level is a single-character board');
+assert(rankingBoardDefinition('monster_kills').unit==='kills'&&rankingBoardDefinition('boss_kills').unit==='bosses','combat stat units');
 assert(rankingBoardDefinition('arena_rating').unit==='rating','arena unit');
 assert(rankingValueLabel('dungeon_tier',7)==='Tier 7','tier label');
 assert(rankingBoardDefinition('guild').group==='Guilds','guild group');

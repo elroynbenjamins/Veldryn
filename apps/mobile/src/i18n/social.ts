@@ -2511,6 +2511,90 @@ export const socialTranslationRows = {
     "Diritti di completamento totali come partecipante ai dungeon cooperativi.",
     "Total des droits de réussite comme participant aux donjons coopératifs."
   ],
+  "Total Character Level": [
+    "Gesamte Charakterstufe",
+    "Nivel de personaje total",
+    "Totaal personageniveau",
+    "Livello personaggi totale",
+    "Niveau de personnage total"
+  ],
+  "Highest Character Level": [
+    "Höchste Charakterstufe",
+    "Nivel de personaje más alto",
+    "Hoogste personageniveau",
+    "Livello personaggio più alto",
+    "Niveau de personnage le plus élevé"
+  ],
+  "Monsters Defeated": [
+    "Besiegte Monster",
+    "Monstruos derrotados",
+    "Verslagen monsters",
+    "Mostri sconfitti",
+    "Monstres vaincus"
+  ],
+  "Bosses Defeated": [
+    "Besiegte Bosse",
+    "Jefes derrotados",
+    "Verslagen bazen",
+    "Boss sconfitti",
+    "Boss vaincus"
+  ],
+  "Combined levels of every character on the account, then combined XP.": [
+    "Kombinierte Stufen aller Charaktere des Kontos, dann die gesamte EP.",
+    "Niveles sumados de todos los personajes de la cuenta y después la EXP total.",
+    "Gecombineerde niveaus van alle accountpersonages, daarna de totale XP.",
+    "Livelli combinati di tutti i personaggi dell’account, poi i PE totali.",
+    "Niveaux cumulés de tous les personnages du compte, puis l’EXP totale."
+  ],
+  "Highest level reached by one account character, then that character’s XP.": [
+    "Höchste Stufe eines einzelnen Kontocharakters, dann dessen EP.",
+    "Mayor nivel alcanzado por un personaje de la cuenta y después su EXP.",
+    "Hoogste niveau van één accountpersonage, daarna de XP van dat personage.",
+    "Livello più alto raggiunto da un personaggio dell’account, poi i suoi PE.",
+    "Niveau le plus élevé atteint par un personnage du compte, puis son EXP."
+  ],
+  "Gold carried by every account character plus the shared Bank.": [
+    "Gold aller Kontocharaktere samt gemeinsamer Bank.",
+    "Oro de todos los personajes de la cuenta más el banco compartido.",
+    "Goud van alle accountpersonages plus de gedeelde bank.",
+    "Oro di tutti i personaggi dell’account più la banca condivisa.",
+    "Or de tous les personnages du compte, plus la banque commune."
+  ],
+  "Lifetime enemies defeated across the account.": [
+    "Insgesamt besiegte Gegner des gesamten Kontos.",
+    "Enemigos derrotados en total por la cuenta.",
+    "Totaal aantal verslagen vijanden van het account.",
+    "Nemici sconfitti in totale dall’account.",
+    "Ennemis vaincus au total sur le compte."
+  ],
+  "Distinct bosses defeated by account characters.": [
+    "Verschiedene Bosse, die Kontocharaktere besiegt haben.",
+    "Jefes distintos derrotados por los personajes de la cuenta.",
+    "Verschillende bazen verslagen door accountpersonages.",
+    "Boss diversi sconfitti dai personaggi dell’account.",
+    "Boss distincts vaincus par les personnages du compte."
+  ],
+  "{value} gold": [
+    "{value} Gold",
+    "{value} de oro",
+    "{value} goud",
+    "{value} oro",
+    "{value} or"
+  ],
+  "{value} kills": [
+    "{value} besiegt",
+    "{value} derrotados",
+    "{value} verslagen",
+    "{value} sconfitti",
+    "{value} vaincus"
+  ],
+  "{value} bosses": [
+    "{value} Bosse",
+    "{value} jefes",
+    "{value} bazen",
+    "{value} boss",
+    "{value} boss"
+  ],
   "Guild level, then Guild XP. Prestige-only.": [
     "Gildenstufe, dann Gilden-EP. Nur Prestige.",
     "Primero se ordena por nivel de gremio y después por EXP de gremio. Solo cuenta para el prestigio.",

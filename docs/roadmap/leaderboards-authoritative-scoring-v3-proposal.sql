@@ -126,6 +126,104 @@ BEGIN
           WHERE t.account_id=a.account_id AND t.tier=a.max_tier)
         ELSE a.max_tier::numeric END AS secondary_value
     FROM summary a;
+  ELSIF p_board IN ('character_level_total','character_level_best','gold',
+    'monster_kills','boss_kills') THEN
+    -- Account stat boards. Same trusted input as the profession scorer: the
+    -- service-written save, never a client-supplied leaderboard value. One
+    -- coherent snapshot per owned character; account-wide figures (Bank gold,
+    -- lifetime kills) are read once per account, never summed per save row.
+    RETURN QUERY
+    WITH save_rows AS (
+      SELECT s.account_id,s.character_id,s.state FROM public.online_game_states s
+    ), character_rows AS (
+      SELECT r.account_id,c.id AS character_id,r.state->'character' AS ch,
+        r.state->'defeatedBossIds' AS bosses
+      FROM save_rows r
+      JOIN public.characters c ON c.id=r.character_id AND c.account_id=r.account_id
+      UNION ALL
+      SELECT r.account_id,c.id AS character_id,x.value->'character' AS ch,
+        x.value->'defeatedBossIds' AS bosses
+      FROM save_rows r
+      CROSS JOIN LATERAL jsonb_array_elements(
+        CASE WHEN jsonb_typeof(r.state->'otherCharacters')='array'
+          THEN r.state->'otherCharacters' ELSE '[]'::jsonb END
+      ) x
+      JOIN public.characters c ON c.account_id=r.account_id
+        AND c.id::text=x.value->'character'->>'id'
+      WHERE c.id IS DISTINCT FROM r.character_id
+    ), validated AS (
+      SELECT cr.account_id,cr.character_id,
+        (cr.ch->>'level')::bigint AS lvl,
+        (cr.ch->>'xp')::numeric AS xp,
+        (cr.ch->>'gold')::numeric AS gold,
+        cr.bosses
+      FROM character_rows cr
+      WHERE jsonb_typeof(cr.ch)='object'
+        AND jsonb_typeof(cr.ch->'level')='number'
+        AND cr.ch->>'level' ~ '^[0-9]{1,3}$'
+        AND (cr.ch->>'level')::integer BETWEEN 1 AND 999
+        AND jsonb_typeof(cr.ch->'xp')='number'
+        AND cr.ch->>'xp' ~ '^[0-9]{1,16}(\.[0-9]{1,3})?$'
+        AND jsonb_typeof(cr.ch->'gold')='number'
+        AND cr.ch->>'gold' ~ '^[0-9]{1,16}(\.[0-9]{1,3})?$'
+    ), per_character AS (
+      -- Duplicate cached saves of one character must not add their gold or
+      -- levels together, and the XP tiebreak must come from the same record.
+      SELECT DISTINCT ON (v.account_id,v.character_id)
+        v.account_id,v.character_id,v.lvl,v.xp,v.gold,v.bosses
+      FROM validated v
+      ORDER BY v.account_id,v.character_id,v.lvl DESC,v.xp DESC,v.gold DESC
+    ), roster AS (
+      SELECT pc.account_id,
+        SUM(pc.lvl)::bigint AS total_levels,
+        SUM(pc.xp) AS total_xp,
+        MAX(pc.lvl)::bigint AS best_level,
+        (array_agg(pc.xp ORDER BY pc.lvl DESC,pc.xp DESC))[1] AS best_xp,
+        SUM(pc.gold) AS carried_gold
+      FROM per_character pc GROUP BY pc.account_id
+    ), bank_gold AS (
+      -- Bank gold is account-wide and copied into every save row; take one.
+      SELECT r.account_id,MAX((r.state->'bank'->>'gold')::numeric) AS gold
+      FROM save_rows r
+      WHERE r.state->'bank'->>'gold' ~ '^[0-9]{1,16}(\.[0-9]{1,3})?$'
+      GROUP BY r.account_id
+    ), lifetime_kills AS (
+      SELECT r.account_id,
+        MAX((r.state#>>'{account,longTermMetrics,combat.total_kills}')::numeric) AS kills
+      FROM save_rows r
+      WHERE r.state#>>'{account,longTermMetrics,combat.total_kills}'
+        ~ '^[0-9]{1,15}(\.[0-9]{1,3})?$'
+      GROUP BY r.account_id
+    ), boss_defeats AS (
+      SELECT pc.account_id,COUNT(DISTINCT b.value)::bigint AS defeated
+      FROM per_character pc
+      CROSS JOIN LATERAL jsonb_array_elements_text(
+        CASE WHEN jsonb_typeof(pc.bosses)='array' THEN pc.bosses ELSE '[]'::jsonb END
+      ) b
+      WHERE length(b.value) BETWEEN 1 AND 120
+      GROUP BY pc.account_id
+    )
+    SELECT r.account_id,
+      CASE
+        WHEN p_board='character_level_total' THEN r.total_levels
+        WHEN p_board='character_level_best' THEN r.best_level
+        WHEN p_board='gold'
+          THEN floor(r.carried_gold+coalesce(bg.gold,0))::bigint
+        WHEN p_board='monster_kills' THEN floor(coalesce(k.kills,0))::bigint
+        ELSE coalesce(bd.defeated,0)
+      END::bigint AS value,
+      CASE
+        WHEN p_board='character_level_total' THEN r.total_xp
+        WHEN p_board='character_level_best' THEN r.best_xp
+        WHEN p_board='gold' THEN coalesce(bg.gold,0)
+        -- Kill and boss counts tie on whole numbers often; the account's
+        -- highest character level is a stable, already-verified tiebreak.
+        ELSE r.best_level::numeric
+      END AS secondary_value
+    FROM roster r
+    LEFT JOIN bank_gold bg ON bg.account_id=r.account_id
+    LEFT JOIN lifetime_kills k ON k.account_id=r.account_id
+    LEFT JOIN boss_defeats bd ON bd.account_id=r.account_id;
   ELSE
     RAISE EXCEPTION 'INVALID_RANKING_METRIC';
   END IF;
@@ -155,7 +253,8 @@ BEGIN
   IF p_board NOT IN ('profession_total','mining','woodcutting','fishing',
     'smithing','cooking','herbalism','alchemy','hunting','exploration',
     'tailoring','enchanting','faith','dungeon_tier','dungeon_clears',
-    'achievement_score')
+    'achievement_score','character_level_total','character_level_best',
+    'gold','monster_kills','boss_kills')
   THEN
     RETURN public.rankings_board_server_v2(
       p_requester,p_board,p_limit,p_offset);
@@ -165,11 +264,20 @@ BEGIN
     WHEN p_board='achievement_score' THEN 'Achievement Score'
     WHEN p_board='dungeon_tier' THEN 'Dungeon Tier'
     WHEN p_board='dungeon_clears' THEN 'Dungeon Clears'
+    WHEN p_board='character_level_total' THEN 'Total Character Level'
+    WHEN p_board='character_level_best' THEN 'Highest Character Level'
+    WHEN p_board='gold' THEN 'Gold'
+    WHEN p_board='monster_kills' THEN 'Monsters Defeated'
+    WHEN p_board='boss_kills' THEN 'Bosses Defeated'
     ELSE initcap(replace(p_board,'_',' ')) END;
   v_unit := CASE WHEN p_board='profession_total' THEN 'levels'
     WHEN p_board='achievement_score' THEN 'points'
     WHEN p_board='dungeon_tier' THEN 'tier'
     WHEN p_board='dungeon_clears' THEN 'clears'
+    WHEN p_board='character_level_total' THEN 'levels'
+    WHEN p_board='gold' THEN 'gold'
+    WHEN p_board='monster_kills' THEN 'kills'
+    WHEN p_board='boss_kills' THEN 'bosses'
     ELSE 'level' END;
   v_description := CASE WHEN p_board='profession_total'
       THEN 'Combined levels of existing account characters, from trusted online saves.'
@@ -179,6 +287,16 @@ BEGIN
       THEN 'Highest verified co-op dungeon tier completed, then clears at that tier.'
     WHEN p_board='dungeon_clears'
       THEN 'Distinct successful co-op dungeon runs with participant entitlements.'
+    WHEN p_board='character_level_total'
+      THEN 'Combined levels of every character on the account, then combined XP.'
+    WHEN p_board='character_level_best'
+      THEN 'Highest level reached by one account character, then that character''s XP.'
+    WHEN p_board='gold'
+      THEN 'Gold carried by every account character plus the shared Bank.'
+    WHEN p_board='monster_kills'
+      THEN 'Lifetime enemies defeated across the account, from trusted online saves.'
+    WHEN p_board='boss_kills'
+      THEN 'Distinct bosses defeated by account characters.'
     ELSE 'Highest server-saved character profession level, then XP.' END;
 
   WITH scores AS (

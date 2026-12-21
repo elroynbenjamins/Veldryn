@@ -80,7 +80,7 @@ export interface GameplayServices{
 }
 export class GameplayError extends Error{constructor(message:string,readonly status=400){super(message);}}
 /** Deleted Luxe collections whose grant rows may still exist. Never equippable. */
-const DELETED_ULTRA_LUXE_COLLECTION_IDS=new Set(['ascendant-draconic-dominion','ascendant-paradox-eternal']);
+const DELETED_ULTRA_LUXE_COLLECTION_IDS=new Set(['ascendant-draconic-dominion','ascendant-paradox-eternal','ascendant-celestial-sovereign','ascendant-abyssal-majesty']);
 interface LoadedGame {frostfallRedeemWindow?:unknown;ultraLuxeCollectionIds?:unknown;state:GameState|null;version:number;serverNow:number;characterId:string|null;walletGold:number|null;guildMember:boolean;liveEvent?:GameState['account']['liveEvent'];communityProgress:Record<string,number>}
 const headers={'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info,x-app-version,x-app-platform,x-veldryn-snapshot-mode,x-veldryn-snapshot-token','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers});

@@ -1,10 +1,8 @@
 import type {GameState} from './types';
 
 /** Private title grants, separate from scene/frame and badge selections. */
-export const ULTRA_LUXE_TITLES=[
- {id:'ascendant-celestial-title',name:'Sovereign of the Stars',color:'#efd69b',lightColor:'#795100'},
-] as const;
-export type UltraLuxeTitleId=typeof ULTRA_LUXE_TITLES[number]['id'];
+export const ULTRA_LUXE_TITLES:readonly {id:string;name:string;color:string;lightColor:string}[]=[];
+export type UltraLuxeTitleId=string;
 export function ultraLuxeTitleById(id:unknown){return ULTRA_LUXE_TITLES.find(row=>row.id===id);}
 export function ownedUltraLuxeTitles(state:GameState){return ULTRA_LUXE_TITLES.filter(row=>state.account.unlockedTitleIds?.includes(row.id));}
 export function ownedUltraLuxeTitleColor(state:GameState,title:string|undefined,dark=true){

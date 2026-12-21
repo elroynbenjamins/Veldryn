@@ -61285,7 +61285,6 @@ function standardReplacementFor(kind, id2) {
 
 // ../apps/mobile/src/core/ultra-luxe-prestige.ts
 var ULTRA_LUXE_ICONS = [
-  { id: "ascendant-celestial-crown-icon", name: "Crown of the Cosmos" },
   { id: "ascendant-sakura-enchantment-portrait-female", name: "Sakura Enchantment (Female)" },
   { id: "ascendant-sakura-enchantment-portrait-male", name: "Sakura Enchantment (Male)" },
   { id: "ascendant-stormforged-sovereign-portrait-female", name: "Stormforged Sovereign (Female)" },
@@ -66187,8 +66186,6 @@ async function encodeGameplayWireV1(value, accountId, known3, base, command, has
 
 // ../apps/mobile/src/core/ultra-luxe-name-gradients.ts
 var ULTRA_LUXE_GRADIENTS = [
-  { id: "ascendant-celestial-name", name: "Astral Radiance", colors: ["#F3C86F", "#FFF4D9", "#D6E8FF"], motion: "starlight" },
-  { id: "ascendant-abyssal-name", name: "Abyssal Luminescence", colors: ["#55C8C9", "#D4FFF4", "#70A9F2"], motion: "tidal" },
   { id: "ascendant-sakura-name", name: "Sakura Radiance", colors: ["#F5A6C8", "#FFF5FA", "#E58BB7"], motion: "petal" },
   { id: "ascendant-stormforged-name", name: "Stormborn Radiance", colors: ["#63CFFF", "#E0EAF5", "#639AF8"], motion: "storm" }
 ];
@@ -66198,8 +66195,6 @@ function ultraLuxeGradient(id2) {
 
 // ../apps/mobile/src/core/ultra-luxe-full-set-name.ts
 var SET_PRESETS = [
-  ["celestial-sovereign", "ascendant-celestial-name"],
-  ["abyssal-majesty", "ascendant-abyssal-name"],
   ["sakura-enchantment", "ascendant-sakura-name"],
   ["stormforged-sovereign", "ascendant-stormforged-name"]
 ];
@@ -66220,8 +66215,6 @@ function canonicalUltraLuxeCollection(id2) {
   return id2.startsWith("ascendant-") ? id2 : "ascendant-" + id2;
 }
 var ULTRA_LUXE_FULL_SET_DEFINITIONS = [
-  ["ascendant-celestial-sovereign", "ascendant-celestial-astral-sanctum", "ascendant-celestial-crown-of-the-cosmos"],
-  ["ascendant-abyssal-majesty", "ascendant-abyssal-forgotten-abyss", "ascendant-abyssal-crown-of-the-depths"],
   ["ascendant-sakura-enchantment", "ascendant-sakura-petal-sanctuary", "ascendant-sakura-blossom-crown"],
   ["ascendant-stormforged-sovereign", "ascendant-stormforged-thunderkeep", "ascendant-stormforged-steel-crown"]
 ];
@@ -66484,20 +66477,12 @@ function redeemFrostfallLightGold(state, characterId, quantity2, nowMs) {
 }
 
 // ../apps/mobile/src/core/ultra-luxe-grants.ts
-var ULTRA_LUXE_GRANT_COLLECTIONS = [
-  { id: "ascendant-celestial-sovereign", background: "ascendant-celestial-astral-sanctum", border: "ascendant-celestial-crown-of-the-cosmos", icon: "ascendant-celestial-crown-icon", title: "ascendant-celestial-title", titleName: "Sovereign of the Stars", badge: "ascendant_sovereign_of_stars", nameStyle: "ascendant-celestial-name" }
-];
-var ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS = [
-  { id: "ascendant-abyssal-majesty", background: "ascendant-abyssal-forgotten-abyss", border: "ascendant-abyssal-crown-of-the-depths", icon: null, title: "ascendant-abyssal-title", titleName: "Monarch of the Deep", badge: "ascendant_monarch_of_deep", nameStyle: null }
-];
-var FOUR_COLLECTIONS = [...ULTRA_LUXE_GRANT_COLLECTIONS, ...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS];
-var SIX_ONLY_COLLECTIONS = [
+var ALL_COLLECTIONS = [
   { id: "ascendant-sakura-enchantment", background: "ascendant-sakura-petal-sanctuary", border: "ascendant-sakura-blossom-crown", icon: null, title: "ascendant-sakura-title", titleName: "Sakura Dreamkeeper", badge: "ascendant_sakura_blossom_crest", nameStyle: "ascendant-sakura-name" },
   { id: "ascendant-stormforged-sovereign", background: "ascendant-stormforged-thunderkeep", border: "ascendant-stormforged-steel-crown", icon: null, title: "ascendant-stormforged-title", titleName: "Stormforged Warden", badge: "ascendant_stormforged_wolf_crest", nameStyle: "ascendant-stormforged-name" }
 ];
-var ALL_COLLECTIONS = [...ULTRA_LUXE_GRANT_COLLECTIONS, { ...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS[0], nameStyle: "ascendant-abyssal-name" }, ...SIX_ONLY_COLLECTIONS];
 function grantRows(includeCandidates, includeSix = false) {
-  return includeCandidates && includeSix ? ALL_COLLECTIONS : includeCandidates ? FOUR_COLLECTIONS : ULTRA_LUXE_GRANT_COLLECTIONS;
+  return includeCandidates && includeSix ? ALL_COLLECTIONS : [];
 }
 var ULTRA_LUXE_PORTRAITS_BY_COLLECTION = {
   "ascendant-sakura-enchantment": ["ascendant-sakura-enchantment-portrait-female", "ascendant-sakura-enchantment-portrait-male"],
@@ -66506,7 +66491,7 @@ var ULTRA_LUXE_PORTRAITS_BY_COLLECTION = {
 function ultraLuxeGrantProjection(raw2, includeCandidates = false, includeSix = false) {
   const ids2 = new Set(Array.isArray(raw2) ? raw2.filter((id2) => typeof id2 === "string") : []);
   const rows3 = grantRows(includeCandidates, includeSix).filter((row) => ids2.has(row.id));
-  return { collectionIds: rows3.map((row) => row.id), backgrounds: rows3.map((row) => row.background), borders: rows3.map((row) => row.border), pets: [], icons: rows3.flatMap((row) => [...row.icon ? [row.icon] : [], ...includeCandidates && includeSix ? ULTRA_LUXE_PORTRAITS_BY_COLLECTION[row.id] ?? [] : []]), titles: rows3.map((row) => row.title), badges: rows3.map((row) => row.badge), nameStyles: rows3.flatMap((row) => row.nameStyle ? [row.nameStyle] : []) };
+  return { collectionIds: rows3.map((row) => row.id), backgrounds: rows3.map((row) => row.background), borders: rows3.map((row) => row.border), pets: [], icons: rows3.flatMap((row) => ULTRA_LUXE_PORTRAITS_BY_COLLECTION[row.id] ?? []), titles: rows3.map((row) => row.title), badges: rows3.map((row) => row.badge), nameStyles: rows3.map((row) => row.nameStyle) };
 }
 var retiredPetIds = /* @__PURE__ */ new Set(["ascendant-celestial-aetherion", "ascendant-draconic-vharaxis", "ascendant-abyssal-nhalzuun", "ascendant-paradox-aeon", "ascendant-sakura-spirit-fox", "ascendant-stormforged-direwolf", "premium:celestial-sovereign:aetherion-starborn", "premium:draconic-dominion:vharaxis-eternal-flame", "premium:abyssal-majesty:nhalzuun-abyssborn", "premium:paradox-eternal:aeon-timeless"]);
 var privateId = (id2) => id2.startsWith("ascendant-") || id2.startsWith("ascendant_");
@@ -66549,15 +66534,6 @@ function canUsePrivateTitleText(state, title2) {
   return !reserved || (state.account.unlockedTitleIds?.includes(reserved.title) ?? false);
 }
 
-// ../apps/mobile/src/core/profile-premium-cosmetics.ts
-var PREMIUM_PROFILE_COSMETICS = [
-  { id: "celestial-sovereign", name: "Celestial Sovereign", tier: "ascendant", borderId: "premium:celestial-sovereign:crown-of-cosmos", borderName: "Crown of the Cosmos", fallbackBorderId: "guild-border-royal", effectId: "premium:celestial-sovereign:celestial-alignment", effectName: "Celestial Alignment", backgroundId: "premium:celestial-sovereign:astral-sanctum", backgroundName: "Astral Sanctum", fallbackBackgroundId: "bg_frostfall", badgeId: "ascendant_sovereign_of_stars", badgeName: "Sovereign of the Stars", accent: "#F5D982", softAccent: "#7181C8" },
-  { id: "abyssal-majesty", name: "Abyssal Majesty", tier: "ascendant", borderId: "premium:abyssal-majesty:crown-of-the-depths", borderName: "Crown of the Depths", fallbackBorderId: "frame_gloamward", effectId: "premium:abyssal-majesty:call-of-the-deep", effectName: "Call of the Deep", backgroundId: "premium:abyssal-majesty:forgotten-abyss", backgroundName: "The Forgotten Abyss", fallbackBackgroundId: "bg_veilbreak", badgeId: "ascendant_monarch_of_deep", badgeName: "Monarch of the Deep", accent: "#6CF2EB", softAccent: "#176F83" }
-];
-var premiumProfileByBorder = new Map(PREMIUM_PROFILE_COSMETICS.map((row) => [row.borderId, row]));
-var premiumProfileByEffect = new Map(PREMIUM_PROFILE_COSMETICS.map((row) => [row.effectId, row]));
-var PREMIUM_PROFILE_BADGE_IDS = PREMIUM_PROFILE_COSMETICS.map((row) => row.badgeId);
-
 // ../apps/mobile/src/core/profile-effects.ts
 var PROFILE_EFFECTS = [
   { id: "effect_frostbound_winter_veil", name: "Winter Veil", collection: "Frostbound Chime", borderId: "cosmetic:frostbound:chime-frame", borderName: "Frostbound Chime Frame", fallbackBorderId: "dungeon:frostmarch:frostbound-chime" },
@@ -66565,7 +66541,7 @@ var PROFILE_EFFECTS = [
   { id: "effect_briarbound_verdant_whispers", name: "Verdant Whispers", collection: "Briarbound", borderId: "cosmetic:briarbound:verdant-frame", borderName: "Briarbound Verdant Frame", fallbackBorderId: "dungeon:asterfall:briarbound-frame" },
   ...WAVE2_SETS.filter((row) => WAVE2_CATALOGUE_SET_IDS.includes(row.id)).map((row) => ({ id: row.effectId, name: row.effectName, collection: row.name, borderId: row.borderId, borderName: row.borderName, fallbackBorderId: "" }))
 ];
-var PROFILE_ALL_EFFECTS = [...PROFILE_EFFECTS, ...STANDARD_REWORK_REPLACEMENTS.filter((row) => row.ready).map((row) => ({ id: row.effectId, name: row.setKey === "nightreaver" ? "Moonlit Veil" : row.setKey === "amethyst-sanctum" ? "Crystal Reverie" : "Solar Ascendance", collection: row.setName, borderId: row.borderId, borderName: row.setName + " Frame", fallbackBorderId: row.borderId })), ...PREMIUM_PROFILE_COSMETICS.map((row) => ({ id: row.effectId, name: row.effectName, collection: row.name, borderId: row.borderId, borderName: row.borderName, fallbackBorderId: row.fallbackBorderId }))];
+var PROFILE_ALL_EFFECTS = [...PROFILE_EFFECTS, ...STANDARD_REWORK_REPLACEMENTS.filter((row) => row.ready).map((row) => ({ id: row.effectId, name: row.setKey === "nightreaver" ? "Moonlit Veil" : row.setKey === "amethyst-sanctum" ? "Crystal Reverie" : "Solar Ascendance", collection: row.setName, borderId: row.borderId, borderName: row.setName + " Frame", fallbackBorderId: row.borderId }))];
 function canUseProfileEffect(state, id2) {
   if (!id2) return true;
   if (!privateAnimatedProfileAccess(state, id2)) return false;
@@ -73332,7 +73308,7 @@ var GameplayError = class extends Error {
   }
   status;
 };
-var DELETED_ULTRA_LUXE_COLLECTION_IDS = /* @__PURE__ */ new Set(["ascendant-draconic-dominion", "ascendant-paradox-eternal"]);
+var DELETED_ULTRA_LUXE_COLLECTION_IDS = /* @__PURE__ */ new Set(["ascendant-draconic-dominion", "ascendant-paradox-eternal", "ascendant-celestial-sovereign", "ascendant-abyssal-majesty"]);
 var headers = { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization,apikey,content-type,x-client-info,x-app-version,x-app-platform,x-veldryn-snapshot-mode,x-veldryn-snapshot-token", "Access-Control-Allow-Methods": "GET,POST,OPTIONS" };
 var json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers });
 var hash2 = async (value) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)))).map((b) => b.toString(16).padStart(2, "0")).join("");

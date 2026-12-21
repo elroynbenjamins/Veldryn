@@ -4,16 +4,13 @@ import type {WardrobeEquipped} from './profile-wardrobe';
 /** One set -> one account-wide preset. Accept canonical collection IDs and exact
  * existing catalogue aliases only. Never infer ownership from a name/color. */
 const SET_PRESETS=[
- ['celestial-sovereign','ascendant-celestial-name'],
- ['abyssal-majesty','ascendant-abyssal-name'],
  ['sakura-enchantment','ascendant-sakura-name'],
  ['stormforged-sovereign','ascendant-stormforged-name'],
 ] as const satisfies readonly (readonly [string,UltraLuxeGradientId])[];
 export function ultraLuxeFullSetNamePreset(setId:unknown):UltraLuxeGradientId|undefined{
  return SET_PRESETS.find(([id])=>setId===id||setId==='ascendant-'+id)?.[1];
 }
-/** The two active Luxe sets share a server-verified worn badge. Historical
- * retired collections retain their name identifiers for compatibility. */
+/** The two active Luxe sets share a server-verified worn badge. */
 const LUXE_BADGES={
  'sakura-enchantment':'ascendant_sakura_blossom_crest',
  'stormforged-sovereign':'ascendant_stormforged_wolf_crest',

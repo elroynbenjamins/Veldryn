@@ -935,8 +935,6 @@ export const germanCosmeticStoreCopy:Readonly<Record<string,string>>={
   "Briarbound Collection": "Briarbound-Sammlung",
   "Tideborne Collection": "Tideborne-Sammlung",
   "Crimson Oath Collection": "Crimson Oath-Sammlung",
-  "Celestial Sovereign Collection": "Celestial Sovereign-Sammlung",
-  "Abyssal Majesty Collection": "Abyssal Majesty-Sammlung",
   "Profile Cosmetics": "Profilkosmetik",
   "Standard cosmetic sets · Account-wide ownership · Per-character equipment": "Standard-Kosmetiksets · Kontoweiter Besitz · Pro Charakter ausrüstbar",
   "CHECKOUT OFF": "KAUF DEAKTIVIERT",

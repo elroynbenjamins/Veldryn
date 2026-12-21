@@ -33,7 +33,6 @@ export const profilePortraitIcons:Record<string,ImageSourcePropType>={
  'ascendant-sakura-enchantment-portrait-female':require('../../assets/profile-icons-v1/sakura-enchantment-female.webp'),
  'ascendant-stormforged-sovereign-portrait-male':require('../../assets/profile-icons-v1/stormforged-sovereign-male.webp'),
  'ascendant-stormforged-sovereign-portrait-female':require('../../assets/profile-icons-v1/stormforged-sovereign-female.webp'),
- 'ascendant-celestial-crown-icon':require('../../assets/ascendant/shared/celestial_crown.webp'),
  'starter:hooded-ranger':require('../../assets/profile-icons-v1/hooded-ranger.webp'),
  'starter:armored-sentinel':require('../../assets/profile-icons-v1/armored-sentinel.webp'),
  'starter:masked-spellcaster':require('../../assets/profile-icons-v1/masked-spellcaster.webp'),

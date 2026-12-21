@@ -7,7 +7,6 @@ import {candidateAppearanceIds,candidateShowcase,candidateVerifiedTitle,verified
 import {newLuxeBackground,newLuxeBorder} from '../theme/ultra-luxe-candidate-art';
 import {VerifiedCandidateShowcase,VerifiedCandidateBorderEffects} from './profile/VerifiedCandidateShowcase';
 import {UltraLuxeTitleText} from './profile/UltraLuxeIdentityMotion';
-import {ultraLuxeVisualTier,resolveTesterUltraLuxeVisuals,ultraLuxeSceneEffectCompatible} from '../core/ultra-luxe-set-visuals';
 import {playerBadgeIds,profileBadgeIds} from '../core/player-badges';
 import {verifiedUltraLuxeTitleColor} from '../core/ultra-luxe-titles';
 import {accountText} from '../i18n/account';
@@ -43,9 +42,6 @@ import {personalBackgroundVariants,type CardBackgroundSources} from '../theme/ca
 import {GuildTaggedPlayerName} from './GuildTaggedPlayerName';
 import {PlayerBadgeShowcase,useBadgeClock} from './PlayerBadges';
 import {ProfileGuildAffiliation} from './ProfileGuildAffiliation';
-import {CelestialSovereignPreview} from './profile/CelestialSovereignPreview';
-import {CELESTIAL_IDS,getEnabledCelestialAssets} from '../theme/celestial-integration-assets';
-import {CelestialStandardBackgroundEffects,CelestialStandardBorderEffects} from './profile/CelestialStandardEffects';
 
 /** Local-only QA overrides. Never derive effects from a border or grant ownership. */
 export type ProfileCosmeticReviewSelection={backgroundSources?:CardBackgroundSources;borderSource?:ImageSourcePropType;reviewFrameId?:string;borderArt?:CosmeticRenderArt;effectArt?:CosmeticSceneEffectArt;borderRuntime?:ProfileCosmeticRuntime;effectRuntime?:ProfileCosmeticRuntime;active:boolean;surroundColor:string};
@@ -59,16 +55,15 @@ export function PublicProfileScene({profile,height=205,reduceMotion=false,showGu
  const candidateTitle=candidateVerifiedTitle(profile.title,profile.ultraLuxeTitleId,allowed);
  const verifiedTitleId=candidateTitle?.titleId??(verifiedUltraLuxeTitleColor(profile.title,profile.ultraLuxeTitleId)?profile.ultraLuxeTitleId:undefined);
  const testerPreview=profile.cosmeticsPreview===true;
- const visualSelection=resolveTesterUltraLuxeVisuals({...safe,verifiedTitleId,displayedBadges},{
-  background:testerPreview,border:testerPreview,pet:testerPreview,
- });
+ const visualSelection={...safe,verifiedTitleId,displayedBadges};
  const requestedBackground=visualSelection.background??safe.background??'asterfall-night';
  const requestedBorder=visualSelection.border??'';
  const renderBackgroundId=standardReplacementFor('scene',requestedBackground)&&!testerPreview?'asterfall-night':requestedBackground;
  const renderBorderId=standardReplacementFor('border',requestedBorder)&&!testerPreview?'':requestedBorder;
  const renderPetId=visualSelection.pet??'';
  const newBackground=newLuxeBackground(renderBackgroundId);
- const background=newBackground??profileBackgroundPreviewById.get(renderBackgroundId),base=BASE_PROFILE_BACKGROUNDS.find(row=>row.id===renderBackgroundId)??BASE_PROFILE_BACKGROUNDS[0];
+ // A scene id that no longer exists (a deleted set) falls back to the starter scene.
+ const background=newBackground??profileBackgroundPreviewById.get(renderBackgroundId),base=background?undefined:BASE_PROFILE_BACKGROUNDS.find(row=>row.id===renderBackgroundId)??BASE_PROFILE_BACKGROUNDS.find(row=>row.id==='asterfall-night');
  const review=__DEV__?reviewCosmetics:undefined;
  const active=cosmeticsActive&&(stageActive??true)&&(review?.active??true);
  const animated=PROFILE_ANIMATED_COSMETICS_RELEASED||allowUnreleasedCosmetics||profile.cosmeticsPreview===true;
@@ -88,9 +83,6 @@ export function PublicProfileScene({profile,height=205,reduceMotion=false,showGu
  const classId=(CLASSES.some(row=>row.id===profile.character.classId)?profile.character.classId:'IRONWARDEN') as ClassId;
  const className=CLASSES.find(row=>row.id===classId)!.name;
  const guild=profile.guild===undefined?(profile.guildTag?{tag:profile.guildTag,tagColorId:profile.guildTagColorId}:null):profile.guild;
- const celestialAssets=getEnabledCelestialAssets();
- const celestialBackground=!review&&!!celestialAssets&&renderBackgroundId===CELESTIAL_IDS.background;
- const celestialBorder=!review&&!!celestialAssets&&renderBorderId===CELESTIAL_IDS.border;
  const lightsId=border?(review?reviewBorderId:renderBorderId):undefined,frameMotion=!!review||borderAnimated,frameLights=frameMotion&&isStandardWholeFrame(lightsId)?STANDARD_SET_BANNER_THEMES[lightsId!]:undefined;
  const banner=standardSetBannerTheme(border?(review?reviewBorderId:renderBorderId):undefined,height);
  const ambience=standardSetAmbienceKey((effectArt??effectRuntime)?.motionProfile);
@@ -100,7 +92,6 @@ export function PublicProfileScene({profile,height=205,reduceMotion=false,showGu
    <ProfileBorderBackdrop borderId={borderArt||directBorder?(review?reviewBorderId:renderBorderId):(reviewArtworkId??runtimeFallbackBorderId??(review?reviewBorderId:renderBorderId))} source={border} existingInset={8}>
    {review?.backgroundSources?<CardBackground sources={review.backgroundSources}/>:background?<CardBackground sources={newBackground?.variants??personalBackgroundVariants.get(renderBackgroundId)??{wide:background.source,square:background.source}}/>:base?<RegionArtwork regionId={base.region}/>:null}
    {banner?null:<View pointerEvents="none" accessible={false} style={s.shade}/>}
-   {active&&celestialBackground?<CelestialStandardBackgroundEffects active={active} reduceMotion={reduceMotion}/>:null}
    {ambience?<StandardSetAmbience set={ambience} active={active} reduceMotion={reduceMotion}/>:effectArt?<ProfileSceneEffect art={effectArt} active={active} reduceMotion={reduceMotion}/>:effectRuntime?<ProceduralProfileSceneEffect runtime={effectRuntime} active={active} reduceMotion={reduceMotion}/>:null}
    </ProfileBorderBackdrop>
    {borderArt?.matte&&!frameLights?<View pointerEvents="none" style={{position:'absolute',top:-8,left:-8,right:-8,bottom:-8}}><ProfileCosmeticExteriorMatte source={borderArt.matte} color={review?.surroundColor??C.bg} borderId={borderArt.borderId}/></View>:null}
@@ -130,29 +121,17 @@ export function PublicProfileScene({profile,height=205,reduceMotion=false,showGu
   </View>
   {border?<ProfileFrameOverlay source={border} sceneSafe borderId={borderArt||directBorder?(review?reviewBorderId:renderBorderId):(reviewArtworkId??runtimeFallbackBorderId??(review?reviewBorderId:renderBorderId))}/>:null}
   {frameLights?<StandardSetFrameLights borderId={lightsId!} accent={frameLights.accent} rim={frameLights.rim} active={active} reduceMotion={reduceMotion}/>:borderArt?<AnimatedProfileBorderGlows art={borderArt} active={active} reduceMotion={reduceMotion}/>:borderRuntime?<ProceduralProfileBorderGlows runtime={borderRuntime} active={active} reduceMotion={reduceMotion}/>:null}
-  {active&&celestialBorder?<CelestialStandardBorderEffects active={active} reduceMotion={reduceMotion}/>:null}
   {!review&&newLuxeBorder(renderBorderId)?<VerifiedCandidateBorderEffects id={renderBorderId} active={active} reduceMotion={reduceMotion}/>:null}
  </View>;
  const candidate=!review&&height>=205?candidateShowcase({...visualSelection,effect:profile.effectId},allowed):undefined;
- const abyssalText=candidate?.id==='ascendant-abyssal-majesty';
- if(candidate)return <VerifiedCandidateShowcase collectionId={candidate.id} combatPower={candidate.id==='ascendant-abyssal-majesty'?undefined:profile.combatPower} fullSet={candidate.fullSet} alternatePetSource={pet} active={active} reduceMotion={reduceMotion} fallback={standard}
+ if(candidate)return <VerifiedCandidateShowcase collectionId={candidate.id} combatPower={profile.combatPower} fullSet={candidate.fullSet} alternatePetSource={pet} active={active} reduceMotion={reduceMotion} fallback={standard}
   portrait={<CharacterPortraitSelection classId={classId} body={profile.character.bodyPresentation} profileIconId={profile.character.profileIconId} compact style={{width:'100%',height:'100%'}}/>}
-  identity={<View style={abyssalText?s.draconicIdentity:s.luxeIdentity}>
-   <GuildTaggedPlayerName hideBadges accountId={profile.accountId} badges={profile.playerBadges} name={profile.character.name||profile.displayName} nameStyle={profile.nameStyle??undefined} reduceMotion={!active||reduceMotion} style={abyssalText?s.draconicName:s.luxeName} badgeSize={11}/>
-   <UltraLuxeTitleText title={profile.title} verified={!!candidateTitle} color={candidateTitle?.accent??'#EDEBFF'} style={abyssalText?s.draconicTitle:s.luxeTitle}/>
-   <Text numberOfLines={1} style={abyssalText?s.draconicMeta:s.luxeMeta}>{profileT(language,'Lv. {level}',{level:profile.character.level})} · {className}</Text>{candidate.id==='ascendant-abyssal-majesty'&&profile.combatPower!==undefined?<Text numberOfLines={1} style={s.draconicMeta}>{profile.combatPower.toLocaleString()} CP</Text>:null}
+  identity={<View style={s.luxeIdentity}>
+   <GuildTaggedPlayerName hideBadges accountId={profile.accountId} badges={profile.playerBadges} name={profile.character.name||profile.displayName} nameStyle={profile.nameStyle??undefined} reduceMotion={!active||reduceMotion} style={s.luxeName} badgeSize={11}/>
+   <UltraLuxeTitleText title={profile.title} verified={!!candidateTitle} color={candidateTitle?.accent??'#EDEBFF'} style={s.luxeTitle}/>
+   <Text numberOfLines={1} style={s.luxeMeta}>{profileT(language,'Lv. {level}',{level:profile.character.level})} · {className}</Text>
   </View>} badges={<PlayerBadgeShowcase identity={profile.playerBadges} includeNameBadges size={12} variant="bare"/>} guild={showGuild&&guild?<ProfileGuildAffiliation guild={guild} showcase/>:undefined}/>;
- const celestial=!review&&height>=205&&ultraLuxeSceneEffectCompatible(profile.effectId,'premium:celestial-sovereign:celestial-alignment')&&visualSelection.background===CELESTIAL_IDS.background&&visualSelection.border===CELESTIAL_IDS.border?celestialAssets:undefined;
- if(!celestial)return standard;
- return <CelestialSovereignPreview fullSet={ultraLuxeVisualTier({...CELESTIAL_IDS,title:'ascendant-celestial-title'},visualSelection)==='ascendant'} assets={celestial.scene} alternatePetSource={pet} petAccessibilityLabel={profileT(language,'Pet preview')} active={active} reduceMotion={reduceMotion} fallback={standard}
-  portrait={<CharacterPortraitSelection classId={classId} body={profile.character.bodyPresentation} profileIconId={profile.character.profileIconId} compact style={{width:'100%',height:'100%'}}/>}
-  identity={<View style={s.celestialIdentity}>
-   <GuildTaggedPlayerName hideBadges accountId={profile.accountId} badges={profile.playerBadges} name={profile.character.name||profile.displayName} nameStyle={profile.nameStyle??undefined} reduceMotion={!active||reduceMotion} style={s.celestialName}/>
-   <UltraLuxeTitleText title={profile.title} verified={!!verifiedTitleId} color={verifiedUltraLuxeTitleColor(profile.title,profile.ultraLuxeTitleId,true)??'#efd69b'} style={s.celestialTitle}/>
-   <View style={s.celestialMetaRow}><Text numberOfLines={1} style={s.celestialMeta}>{profileT(language,'Lv. {level}',{level:profile.character.level})} · {className}</Text>{profile.combatPower!==undefined?<Text numberOfLines={1} style={s.celestialPower}>{profile.combatPower.toLocaleString()}</Text>:null}</View>
-   <PlayerBadgeShowcase identity={profile.playerBadges} includeNameBadges size={13} variant="bare"/>
-  </View>}
-  guild={showGuild&&guild?<ProfileGuildAffiliation guild={guild} showcase/>:undefined}/>;
+ return standard;
 }
 function makeStyles(C:ThemeColors){return StyleSheet.create({
  ...profileShowcaseStyles(C),
@@ -165,16 +144,6 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  luxeName:{fontSize:14.5,lineHeight:17,includeFontPadding:false,color:'#fff6ea',fontWeight:'800',flexShrink:1,minWidth:0},
  luxeTitle:{fontSize:11,lineHeight:13,includeFontPadding:false,fontWeight:'600'},
  luxeMeta:{fontSize:9.5,lineHeight:11.5,includeFontPadding:false,color:'rgba(255,244,236,.8)',flexShrink:1,minWidth:0},
- draconicIdentity:{flex:1,minWidth:0,overflow:'hidden'},
- draconicName:{fontSize:11,lineHeight:12,includeFontPadding:false,color:'#fff0d6',fontWeight:'800',flexShrink:1,minWidth:0},
- draconicTitle:{fontSize:9,lineHeight:10,includeFontPadding:false,color:'#ffb76b'},
- draconicMeta:{fontSize:8,lineHeight:9,includeFontPadding:false,color:'#f6d4b9',flexShrink:1,minWidth:0},
- celestialIdentity:{flex:1,minWidth:0,overflow:'hidden'},
- celestialName:{fontSize:12,lineHeight:15,color:'#fff0c8',fontWeight:'800',flexShrink:1,minWidth:0,includeFontPadding:false},
- celestialTitle:{fontSize:10,lineHeight:12,color:'#efd69b',includeFontPadding:false},
- celestialMetaRow:{flexDirection:'row',gap:3,alignItems:'baseline'},
- celestialMeta:{flex:1,minWidth:0,fontSize:9,lineHeight:12,color:'#d6e0f4',includeFontPadding:false},
- celestialPower:{flexShrink:0,fontSize:9,lineHeight:12,color:'#d6e0f4',includeFontPadding:false},
  card:{width:'100%',maxWidth:480,alignSelf:'center',position:'relative'},
  scene:{position:'relative',alignItems:'center',justifyContent:'flex-end',overflow:'hidden'},
  surface:{borderRadius:radii.lg,overflow:'hidden',backgroundColor:C.stage},

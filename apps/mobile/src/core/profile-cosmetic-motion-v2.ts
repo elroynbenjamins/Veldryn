@@ -1,5 +1,5 @@
 export type MotionTrack={points:readonly (readonly [number,number])[];phase:number;width:number;maxDp:number;opacity:number;rotation:number;cycles:number};
-export type MotionProfile='frostbound'|'amberglass'|'briarbound'|'celestial'|'abyssal'|'tideborne'|'crimson-oath'|'nightreaver'|'amethyst-sanctum'|'sunforged-crown';
+export type MotionProfile='frostbound'|'amberglass'|'briarbound'|'tideborne'|'crimson-oath'|'nightreaver'|'amethyst-sanctum'|'sunforged-crown';
 export const MOTION_STEPS=Array.from({length:121},(_,i)=>i/120);
 // Close the shared native clock exactly while preserving authored tempo variation.
  // The integer lap count prevents reset jumps; the smooth warp preserves relative speed.
@@ -33,7 +33,7 @@ export function cosmeticGlowOpacity(profile:MotionProfile,clock:number,periodMs:
  const f=periodicCosmeticPhase(clock,12000/periodMs,phaseMs/periodMs);
  if(lantern)return peak*(.35+.30*Math.sin(Math.PI*f)**2+.20*Math.sin(5*Math.PI*f)**2);
  const pulse=Math.sin(Math.PI*f)**2;
- switch(profile){case 'frostbound':return peak*(.06+.94*pulse**3);case 'amberglass':return peak*(.06+.94*pulse**1.5);case 'briarbound':return peak*(.06+.94*pulse);case 'celestial':return peak*(.2+.8*pulse**3);case 'abyssal':return peak*(.18+.82*pulse);case 'tideborne':return peak*(.06+.94*Math.sin(Math.PI*f)**3);case 'crimson-oath':return peak*(.06+.94*pulse**1.7);case 'nightreaver':return peak*(.06+.94*pulse**2.4);case 'amethyst-sanctum':return peak*(.06+.94*pulse**1.9);case 'sunforged-crown':return peak*(.06+.94*pulse**1.4);}
+ switch(profile){case 'frostbound':return peak*(.06+.94*pulse**3);case 'amberglass':return peak*(.06+.94*pulse**1.5);case 'briarbound':return peak*(.06+.94*pulse);case 'tideborne':return peak*(.06+.94*Math.sin(Math.PI*f)**3);case 'crimson-oath':return peak*(.06+.94*pulse**1.7);case 'nightreaver':return peak*(.06+.94*pulse**2.4);case 'amethyst-sanctum':return peak*(.06+.94*pulse**1.9);case 'sunforged-crown':return peak*(.06+.94*pulse**1.4);}
 }
 
 /** Scroll-content coordinates. Treat missing measurements and zero-sized cards as inactive. */
@@ -42,7 +42,7 @@ export function cosmeticViewportVisible(sceneTop:number,sceneHeight:number,scrol
 }
 
 /** Standard-tier presentation only. Authored registries and premium motion remain unchanged. */
-type StandardProfile=Exclude<MotionProfile,'celestial'|'abyssal'>;
+type StandardProfile=MotionProfile;
 type Signature={paths:readonly [MotionTrack['points'],MotionTrack['points']];sources:readonly [number,number];turns:readonly [number,number];pulse:number;growth:number};
 const STANDARD_SIGNATURES:Record<StandardProfile,Signature>={
  frostbound:{paths:[[[.08,-.06],[.16,.22],[.08,.53],[.19,.94]],[[.94,.04],[.84,.32],[.92,.59],[.83,.99]]],sources:[0,2],turns:[240,-220],pulse:1,growth:.18},

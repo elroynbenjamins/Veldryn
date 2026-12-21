@@ -44203,6 +44203,55 @@ function eq2DungeonWeaponArchetype(itemId) {
   return archetype ? { profile: archetype.profile, hands: archetype.hands } : void 0;
 }
 
+// ../apps/mobile/src/content/equipment-v2-dungeon-armour.ts
+var SLOT_NOUN = {
+  amulet: "Amulet",
+  boots: "Boots",
+  cape: "Mantle",
+  chest: "Chestpiece",
+  gloves: "Gloves",
+  helmet: "Helm",
+  legs: "Legguards",
+  ring: "Ring"
+};
+var DUNGEONS2 = [
+  {
+    tier: 2,
+    prefix: "Rootbound",
+    idTier: "T2",
+    wearLevel: 16,
+    sets: [
+      { set: "heartward", name: "Heartward", role: "tank", slots: ["amulet", "chest", "helmet", "legs"] },
+      { set: "lifebloom", name: "Lifebloom", role: "support", slots: ["amulet", "cape", "chest", "gloves"] },
+      { set: "thornstrider", name: "Thornstrider", role: "damage", slots: ["boots", "cape", "gloves", "ring"] }
+    ]
+  },
+  {
+    tier: 4,
+    prefix: "Observatory",
+    idTier: "T4",
+    wearLevel: 44,
+    sets: [
+      { set: "heliarch_guard", name: "Heliarch Guard", role: "tank", slots: ["cape", "chest", "helmet", "legs"] },
+      { set: "mirageveil_oracle", name: "Mirageveil Oracle", role: "support", slots: ["cape", "chest", "gloves", "ring"] },
+      { set: "sphinxclaw_pursuit", name: "Sphinxclaw Pursuit", role: "damage", slots: ["amulet", "boots", "gloves", "helmet"] }
+    ]
+  }
+];
+var EQ2_DUNGEON_ARMOUR_PIECES_V2 = DUNGEONS2.flatMap((d) => d.sets.flatMap((s) => s.slots.map((slot) => [
+  "EQ2_DUNGEON_" + d.idTier + "_" + s.set.toUpperCase() + "_" + slot.toUpperCase(),
+  d.prefix + " " + s.name + " " + SLOT_NOUN[slot],
+  d.tier,
+  slot,
+  s.role,
+  null,
+  "eq2_dungeon_" + d.prefix.toLowerCase() + "_t" + d.tier + "_" + s.set,
+  d.prefix + " " + s.name,
+  "dungeon_drop_candidate",
+  d.wearLevel,
+  null
+])));
+
 // ../apps/mobile/src/content/equipment-v2-launch-catalogue.ts
 var ALT_BY_CLASS = new Map(EQUIPMENT_V2_CLASS_ALT_WEAPONS.map((w) => [w.classId, w]));
 var ALT_WEAPON_PIECES_V2 = LAUNCH_PIECES_V2.flatMap((row) => {
@@ -44240,7 +44289,7 @@ var SHARED_OFFHAND_PIECES_V2 = EQ2_SHARED_OFFHAND_RECIPE_CANDIDATES.map((p) => [
   p.recipe,
   p.classRestrictions
 ]);
-var LAUNCH_CATALOGUE_PIECES_V2 = [...LAUNCH_PIECES_V2, ...ALT_WEAPON_PIECES_V2, ...SHARED_OFFHAND_PIECES_V2, ...EQ2_DUNGEON_WEAPON_PIECES_V2];
+var LAUNCH_CATALOGUE_PIECES_V2 = [...LAUNCH_PIECES_V2, ...ALT_WEAPON_PIECES_V2, ...SHARED_OFFHAND_PIECES_V2, ...EQ2_DUNGEON_ARMOUR_PIECES_V2, ...EQ2_DUNGEON_WEAPON_PIECES_V2];
 
 // ../apps/mobile/src/core/equipment-v2-base-stats.ts
 var ROLE_PROFILE_ORDER = {
@@ -61083,7 +61132,7 @@ function generatedTiers(tier, role, count, rare = false, setId = "", dungeon = f
   return thresholds(count).map((pieces2, i) => ({ pieces: pieces2, text: text(i === 0 ? base : i === 1 ? base : base * 1.5, stats4[Math.min(i, 2)]) }));
 }
 var grouped = /* @__PURE__ */ new Map();
-for (const [id2, name, tier, , role, classRestriction, setId, setName] of LAUNCH_PIECES_V2) {
+for (const [id2, name, tier, , role, classRestriction, setId, setName] of LAUNCH_CATALOGUE_PIECES_V2) {
   if (!setId) continue;
   const row = grouped.get(setId) ?? { name: setName ?? name, tier, role, ...classRestriction ? { classId: classRestriction } : {}, itemIds: [] };
   row.itemIds.push(id2);

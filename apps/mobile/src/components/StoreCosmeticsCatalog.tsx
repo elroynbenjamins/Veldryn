@@ -127,7 +127,7 @@ export function StoreCosmeticsCatalog({state,priceOf,onBuy,buying}:CosmeticCatal
     <View style={s.groupHead}><View style={[s.groupRule,{backgroundColor:luxe?LUXE_GOLD:C.accent}]}/><View style={s.flex}><Text accessibilityRole="header" style={[s.groupTitle,luxe&&{color:LUXE_GOLD}]}>{copy(group.title)}</Text><Text style={s.copy}>{copy(group.note)}</Text></View></View>
     {stage}
     {luxe?<View accessibilityRole="tablist" accessibilityLabel={copy(group.title)} style={s.luxeRow}>{cards}</View>
-     :<ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel={copy(group.title)} contentContainerStyle={s.rail}>{cards}</ScrollView>}
+     :<ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel={copy(group.title)} contentContainerStyle={s.rail} showsVerticalScrollIndicator={false}>{cards}</ScrollView>}
    </View>;
   })}
 

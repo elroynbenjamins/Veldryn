@@ -43146,10 +43146,10 @@ var LAUNCH_PIECES_V2 = [
   ["EQ2_WEAPON_T5_DREADGUARD", "Frostmarch Dreadguard Chained Scourge", 5, "weapon", "all", "DREADGUARD", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_DREADGUARD_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
   ["EQ2_WEAPON_T5_HEXWEAVER", "Frostmarch Hexweaver Wand", 5, "weapon", "all", "HEXWEAVER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_HEXWEAVER_FOUNDATION_REVIEW", "tailoring", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 8], ["EQ2_WHITEPINE_PLANK", 12], ["EQ2_WINTER_OIL", 7]]]],
   ["EQ2_WEAPON_T5_IRONWARDEN", "Frostmarch Ironwarden Oathblade", 5, "weapon", "all", "IRONWARDEN", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_IRONWARDEN_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
-  ["EQ2_WEAPON_T5_KNIFE_DANCER", "Frostmarch Knife Dancer Paired Blades", 5, "weapon", "all", "KNIFE_DANCER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_KNIFE_DANCER_FOUNDATION_REVIEW", "tailoring", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
+  ["EQ2_WEAPON_T5_KNIFE_DANCER", "Frostmarch Knife Dancer Paired Blades", 5, "weapon", "all", "KNIFE_DANCER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_KNIFE_DANCER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
   ["EQ2_WEAPON_T5_RAVAGER", "Frostmarch Ravager Greatblade", 5, "weapon", "all", "RAVAGER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_RAVAGER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
   ["EQ2_WEAPON_T5_STONECALLER", "Frostmarch Stonecaller Staff", 5, "weapon", "all", "STONECALLER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_STONECALLER_FOUNDATION_REVIEW", "tailoring", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 8], ["EQ2_WHITEPINE_PLANK", 12], ["EQ2_WINTER_OIL", 7]]]],
-  ["EQ2_WEAPON_T5_WAYFINDER", "Frostmarch Wayfinder Bow", 5, "weapon", "all", "WAYFINDER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_WAYFINDER_FOUNDATION_REVIEW", "tailoring", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 6], ["EQ2_NEEDLEFANG_PELT", 3], ["EQ2_RIMEWOLF_LEATHER", 5], ["EQ2_WHITEPINE_PLANK", 14]]]]
+  ["EQ2_WEAPON_T5_WAYFINDER", "Frostmarch Wayfinder Bow", 5, "weapon", "all", "WAYFINDER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_WAYFINDER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 6], ["EQ2_NEEDLEFANG_PELT", 3], ["EQ2_RIMEWOLF_LEATHER", 5], ["EQ2_WHITEPINE_PLANK", 14]]]]
 ];
 var LAUNCH_MATERIALS_V2 = [
   ["AMBERGLASS", "Amberglass", "Sunscar", 4, "gather", ["Buried Observatory"], 36, null, null],
@@ -44030,21 +44030,21 @@ var EQUIPMENT_V2_CLASS_WEAPONS = [
     "name": "Chained Scourge",
     "weaponKind": "chain",
     "profile": "attack_health",
-    "hands": "one"
+    "hands": "two"
   },
   {
     "classId": "WAYFINDER",
     "name": "Wayfinder Bow",
     "weaponKind": "bow",
     "profile": "attack",
-    "hands": "one"
+    "hands": "two"
   },
   {
     "classId": "RAVAGER",
     "name": "Ravager Greatblade",
     "weaponKind": "greatblade",
     "profile": "attack",
-    "hands": "one"
+    "hands": "two"
   },
   {
     "classId": "HEXWEAVER",
@@ -44058,7 +44058,7 @@ var EQUIPMENT_V2_CLASS_WEAPONS = [
     "name": "Knife Dancer Blades",
     "weaponKind": "blades",
     "profile": "attack",
-    "hands": "one"
+    "hands": "dual"
   },
   {
     "classId": "DAWNKEEPER",
@@ -44072,7 +44072,7 @@ var EQUIPMENT_V2_CLASS_WEAPONS = [
     "name": "Stonecaller Staff",
     "weaponKind": "staff",
     "profile": "attack_health",
-    "hands": "one"
+    "hands": "two"
   }
 ];
 var EQUIPMENT_V2_CLASS_ALT_WEAPONS = [
@@ -47040,18 +47040,18 @@ function rarityAdjustedBonusRange(base, rarity) {
 }
 
 // ../apps/mobile/src/core/weapon-bonus-rolls.ts
-var WEAPON_BONUS_ROLL_VERSION = 9;
+var WEAPON_BONUS_ROLL_VERSION = 10;
 var WEAPON_BONUS_LABELS = {
   maxHp: "Max HP",
   armor: "Armor",
   ward: "Ward",
   tenacity: "Tenacity",
   critRate: "Crit Rate",
-  haste: "Haste",
+  haste: "Speed",
   penetration: "Penetration",
   accuracy: "Accuracy",
   potency: "Potency",
-  evasion: "Evasion",
+  evasion: "Speed",
   critDamage: "Crit Damage",
   abilityDamage: "Ability Damage",
   healingPower: "Healing Power"
@@ -47078,7 +47078,8 @@ var ROLE_POOL = {
 };
 var LAUNCH_SAFE_BONUS_STATS = ["maxHp", "armor", "critRate", "critDamage", "accuracy", "evasion", "haste"];
 var ABILITY_POWER_BONUS_STATS = [...LAUNCH_SAFE_BONUS_STATS, "abilityDamage", "healingPower"];
-var WEAPON_BONUS_CURRENT_POOL = [...ABILITY_POWER_BONUS_STATS, "ward", "penetration"];
+var WEAPON_BONUS_V9_POOL = [...ABILITY_POWER_BONUS_STATS, "ward", "penetration"];
+var WEAPON_BONUS_CURRENT_POOL = WEAPON_BONUS_V9_POOL.filter((stat) => stat !== "evasion");
 var ABILITY_POWER_BPS_BY_BAND = {
   2: [120, 330],
   3: [240, 600],
@@ -47162,6 +47163,7 @@ var V1_RANGE_BY_BAND = {
   9: [400, 600]
 };
 function weaponBonusRange(tier, stat, version = WEAPON_BONUS_ROLL_VERSION, rarity = "uncommon") {
+  if (version === 10) return weaponBonusRange(tier, stat, 9, rarity);
   if (version === 9 && stat !== "ward" && stat !== "penetration") return weaponBonusRange(tier, stat, 8, rarity);
   const band = tier === 1 && (version === 6 || version === 7 || version === 8 || version === 9) ? 2 : tier === 9 ? 9 : tier >= 7 && tier <= 8 ? 7 : tier >= 5 && tier <= 6 ? 5 : tier >= 3 && tier <= 4 ? 3 : tier === 2 ? 2 : void 0;
   if (band === void 0 || tier === 1 && version !== 6 && version !== 7 && version !== 8 && version !== 9) return void 0;
@@ -47193,9 +47195,9 @@ function weaponBonusConfig(itemId, rarity, version = WEAPON_BONUS_ROLL_VERSION) 
   }
   const tier = Number(/^T([1-9])_/.exec(item.equipmentSetId ?? "")?.[1] ?? item.equipmentTier ?? 0);
   const role = CLASSES.find((c) => c.id === item.classRestriction)?.role;
-  if (item.type !== "gear" || item.slot !== "weapon" || tier < 1 || tier > 9 || tier === 1 && version !== 6 && version !== 7 && version !== 8 && version !== 9 || version !== 7 && version !== 8 && version !== 9 && !role) return void 0;
-  const count = tier >= 5 || (version === 7 || version === 8 || version === 9 || tier >= 3) && HIGH_RARITIES.includes(rarity) ? 2 : 1;
-  const pool = version === 9 ? WEAPON_BONUS_CURRENT_POOL : version === 8 ? ABILITY_POWER_BONUS_STATS : version === 7 ? LAUNCH_SAFE_BONUS_STATS : version === 6 ? LAUNCH_SAFE_ROLE_POOL[role] : version === 5 ? ROLE_POOL[role] : version === 4 ? V4_ROLE_POOL[role] : version === 3 ? V3_ROLE_POOL[role] : LEGACY_ROLE_POOL[role];
+  if (item.type !== "gear" || item.slot !== "weapon" || tier < 1 || tier > 9 || tier === 1 && version !== 6 && version !== 7 && version !== 8 && version !== 9 && version !== 10 || version !== 7 && version !== 8 && version !== 9 && version !== 10 && !role) return void 0;
+  const count = tier >= 5 || (version === 7 || version === 8 || version === 9 || version === 10 || tier >= 3) && HIGH_RARITIES.includes(rarity) ? 2 : 1;
+  const pool = version === 10 ? WEAPON_BONUS_CURRENT_POOL : version === 9 ? WEAPON_BONUS_V9_POOL : version === 8 ? ABILITY_POWER_BONUS_STATS : version === 7 ? LAUNCH_SAFE_BONUS_STATS : version === 6 ? LAUNCH_SAFE_ROLE_POOL[role] : version === 5 ? ROLE_POOL[role] : version === 4 ? V4_ROLE_POOL[role] : version === 3 ? V3_ROLE_POOL[role] : LEGACY_ROLE_POOL[role];
   return { tier, role, count, pool };
 }
 function rollWeaponBonuses(itemId, rarity, receiptKey, trustedRoll) {
@@ -47231,8 +47233,8 @@ function normalizeWeaponBonuses(itemId, rarity, raw2, version = WEAPON_BONUS_ROL
 }
 
 // ../apps/mobile/src/core/equipment-bonus-rolls.ts
-var EQUIPMENT_BONUS_ROLL_VERSION = 9;
-var TIER_ONE_BONUS_ROLL_VERSIONS = [5, 6, 7, 9];
+var EQUIPMENT_BONUS_ROLL_VERSION = 10;
+var TIER_ONE_BONUS_ROLL_VERSIONS = [5, 6, 7, 9, 10];
 var SHARED_OFFHAND_BONUS_ROLL_VERSION = 8;
 var sharedCandidates = new Map(EQ2_SHARED_OFFHAND_CANDIDATES.map((p) => [p.id, p]));
 function equipmentBonusMintVersion(itemId) {
@@ -47292,12 +47294,13 @@ function equipmentBonusConfig(itemId, rarity, version = equipmentBonusMintVersio
   if (sharedCandidates.has(itemId)) return void 0;
   const tier = Number(/^T([1-9])_/.exec(item.equipmentSetId ?? "")?.[1] ?? item.equipmentTier ?? 0);
   const role = CLASSES.find((c) => c.id === item.classRestriction)?.role;
-  if (item.type !== "gear" || !item.slot || !ELIGIBLE_SLOTS.has(item.slot) || tier < 1 || tier > 9 || tier === 1 && version !== 5 && version !== 6 && version !== 7 && version !== 9 || version !== 6 && version !== 7 && version !== 9 && !role) return void 0;
-  const count = tier >= 5 || (version === 6 || version === 7 || version === 9 || tier >= 3) && HIGH_RARITIES2.includes(rarity) ? 2 : 1;
-  const pool = version === 9 ? [...ABILITY_POWER_BONUS_STATS, "ward", "penetration"] : version === 7 ? ABILITY_POWER_BONUS_STATS : version === 6 ? LAUNCH_SAFE_BONUS_STATS : version === 1 ? LEGACY_ROLE_POOL2[role] : version === 2 ? V2_ROLE_POOL[role] : version === 3 ? V3_ROLE_POOL2[role] : version === 4 ? ROLE_POOL2[role] : LAUNCH_SAFE_ROLE_POOL[role];
+  if (item.type !== "gear" || !item.slot || !ELIGIBLE_SLOTS.has(item.slot) || tier < 1 || tier > 9 || tier === 1 && !TIER_ONE_BONUS_ROLL_VERSIONS.includes(version) || version !== 6 && version !== 7 && version !== 9 && version !== 10 && !role) return void 0;
+  const count = tier >= 5 || (version === 6 || version === 7 || version === 9 || version === 10 || tier >= 3) && HIGH_RARITIES2.includes(rarity) ? 2 : 1;
+  const pool = version === 10 ? WEAPON_BONUS_CURRENT_POOL : version === 9 ? WEAPON_BONUS_V9_POOL : version === 7 ? ABILITY_POWER_BONUS_STATS : version === 6 ? LAUNCH_SAFE_BONUS_STATS : version === 1 ? LEGACY_ROLE_POOL2[role] : version === 2 ? V2_ROLE_POOL[role] : version === 3 ? V3_ROLE_POOL2[role] : version === 4 ? ROLE_POOL2[role] : LAUNCH_SAFE_ROLE_POOL[role];
   return { tier, role, slot: item.slot, count, pool };
 }
 function equipmentBonusRange(tier, stat, slot, rarity = "uncommon", version = EQUIPMENT_BONUS_ROLL_VERSION) {
+  if (version === 10) return equipmentBonusRange(tier, stat, slot, rarity, 9);
   if (version === 9) {
     if (stat !== "ward" && stat !== "penetration") return equipmentBonusRange(tier, stat, slot, rarity, 7);
     if (!ELIGIBLE_SLOTS.has(slot)) return void 0;
@@ -47320,7 +47323,7 @@ function equipmentBonusRange(tier, stat, slot, rarity = "uncommon", version = EQ
     return rarityAdjustedBonusRange([min2, max3], rarity);
   }
   const band = tier === 1 && (version === 5 || version === 6 || version === 7) ? 2 : bandForTier(tier);
-  if (band === void 0 || tier < 1 || tier > 9 || !ELIGIBLE_SLOTS.has(slot) || version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 9) return void 0;
+  if (band === void 0 || tier < 1 || tier > 9 || !ELIGIBLE_SLOTS.has(slot) || version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 9 && version !== 10) return void 0;
   if (tier === 1 && !TIER_ONE_BONUS_ROLL_VERSIONS.includes(version)) return void 0;
   if (version === 7 && !ABILITY_POWER_BONUS_STATS.includes(stat)) return void 0;
   if ((version === 5 || version === 6) && !LAUNCH_SAFE_BONUS_STATS.includes(stat)) return void 0;
@@ -47370,7 +47373,7 @@ function rollSharedOffhandBonuses(itemId, rarity, receiptKey, trustedRoll) {
   return result;
 }
 function normalizeEquipmentBonuses(itemId, rarity, raw2, version) {
-  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 8 && version !== 9) return void 0;
+  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 8 && version !== 9 && version !== 10) return void 0;
   const cfg = equipmentBonusConfig(itemId, rarity, version);
   if (!cfg || !Array.isArray(raw2) || raw2.length !== cfg.count) return void 0;
   if (version === 8 && raw2[0]?.stat !== sharedOffhandBonusConfig(itemId, rarity)?.preferred) return void 0;
@@ -47424,7 +47427,7 @@ function normalizeCraftedGearInstances(raw2) {
       if (item.type !== "gear") return [];
       const rarity = ["common", "uncommon", "rare", "epic", "legendary", "mythic"].includes(row.rarity) ? row.rarity : itemRarity(item);
       const enhancement = row.enhancement && typeof row.enhancement === "object" ? row.enhancement : {};
-      const version = row.weaponBonusRollVersion === 1 || row.weaponBonusRollVersion === 2 || row.weaponBonusRollVersion === 3 || row.weaponBonusRollVersion === 4 || row.weaponBonusRollVersion === 5 || row.weaponBonusRollVersion === 6 || row.weaponBonusRollVersion === 7 || row.weaponBonusRollVersion === 8 || row.weaponBonusRollVersion === 9 ? row.weaponBonusRollVersion : row.weaponBonusRollVersion === void 0 && Array.isArray(row.weaponBonuses) ? 1 : void 0;
+      const version = row.weaponBonusRollVersion === 1 || row.weaponBonusRollVersion === 2 || row.weaponBonusRollVersion === 3 || row.weaponBonusRollVersion === 4 || row.weaponBonusRollVersion === 5 || row.weaponBonusRollVersion === 6 || row.weaponBonusRollVersion === 7 || row.weaponBonusRollVersion === 8 || row.weaponBonusRollVersion === 9 || row.weaponBonusRollVersion === 10 ? row.weaponBonusRollVersion : row.weaponBonusRollVersion === void 0 && Array.isArray(row.weaponBonuses) ? 1 : void 0;
       return [{
         id: String(row.id).slice(0, 180),
         itemId: item.id,
@@ -47437,7 +47440,7 @@ function normalizeCraftedGearInstances(raw2) {
         weaponBonuses: version ? normalizeWeaponBonuses(item.id, rarity, row.weaponBonuses, version) : void 0,
         weaponBonusRollVersion: version,
         equipmentBonuses: normalizeEquipmentBonuses(item.id, rarity, row.equipmentBonuses, row.equipmentBonusRollVersion),
-        equipmentBonusRollVersion: row.equipmentBonusRollVersion === 1 || row.equipmentBonusRollVersion === 2 || row.equipmentBonusRollVersion === 3 || row.equipmentBonusRollVersion === 4 || row.equipmentBonusRollVersion === 5 || row.equipmentBonusRollVersion === 6 || row.equipmentBonusRollVersion === 7 || row.equipmentBonusRollVersion === 8 || row.equipmentBonusRollVersion === 9 ? row.equipmentBonusRollVersion : void 0,
+        equipmentBonusRollVersion: row.equipmentBonusRollVersion === 1 || row.equipmentBonusRollVersion === 2 || row.equipmentBonusRollVersion === 3 || row.equipmentBonusRollVersion === 4 || row.equipmentBonusRollVersion === 5 || row.equipmentBonusRollVersion === 6 || row.equipmentBonusRollVersion === 7 || row.equipmentBonusRollVersion === 8 || row.equipmentBonusRollVersion === 9 || row.equipmentBonusRollVersion === 10 ? row.equipmentBonusRollVersion : void 0,
         acquireSource: "craft",
         sourceReceiptKey: String(row.sourceReceiptKey ?? row.id).slice(0, 200),
         createdAtMs: Math.max(0, Math.floor(Number(row.createdAtMs) || 0)),
@@ -61244,13 +61247,8 @@ function standardReplacementFor(kind, id2) {
 // ../apps/mobile/src/core/ultra-luxe-prestige.ts
 var ULTRA_LUXE_ICONS = [
   { id: "ascendant-celestial-crown-icon", name: "Crown of the Cosmos" },
-  { id: "ascendant-draconic-ruby-icon", name: "Crest of Eternal Embers" },
-  { id: "ascendant-paradox-eternal-portrait-female", name: "Paradox Eternal (Female)" },
-  { id: "ascendant-paradox-eternal-portrait-male", name: "Paradox Eternal (Male)" },
   { id: "ascendant-sakura-enchantment-portrait-female", name: "Sakura Enchantment (Female)" },
   { id: "ascendant-sakura-enchantment-portrait-male", name: "Sakura Enchantment (Male)" },
-  { id: "ascendant-draconic-dominion-portrait-female", name: "Draconic Dominion (Female)" },
-  { id: "ascendant-draconic-dominion-portrait-male", name: "Draconic Dominion (Male)" },
   { id: "ascendant-stormforged-sovereign-portrait-female", name: "Stormforged Sovereign (Female)" },
   { id: "ascendant-stormforged-sovereign-portrait-male", name: "Stormforged Sovereign (Male)" }
 ];
@@ -66092,9 +66090,7 @@ async function encodeGameplayWireV1(value, accountId, known3, base, command, has
 // ../apps/mobile/src/core/ultra-luxe-name-gradients.ts
 var ULTRA_LUXE_GRADIENTS = [
   { id: "ascendant-celestial-name", name: "Astral Radiance", colors: ["#F3C86F", "#FFF4D9", "#D6E8FF"], motion: "starlight" },
-  { id: "ascendant-draconic-name", name: "Ember Sovereignty", colors: ["#FF9460", "#FFE0A1", "#EE6651"], motion: "ember" },
   { id: "ascendant-abyssal-name", name: "Abyssal Luminescence", colors: ["#55C8C9", "#D4FFF4", "#70A9F2"], motion: "tidal" },
-  { id: "ascendant-paradox-name", name: "Eternal Refraction", colors: ["#B9A0F9", "#F4EDFF", "#8FB5F9"], motion: "temporal" },
   { id: "ascendant-sakura-name", name: "Sakura Radiance", colors: ["#F5A6C8", "#FFF5FA", "#E58BB7"], motion: "petal" },
   { id: "ascendant-stormforged-name", name: "Stormborn Radiance", colors: ["#63CFFF", "#E0EAF5", "#639AF8"], motion: "storm" }
 ];
@@ -66105,9 +66101,7 @@ function ultraLuxeGradient(id2) {
 // ../apps/mobile/src/core/ultra-luxe-full-set-name.ts
 var SET_PRESETS = [
   ["celestial-sovereign", "ascendant-celestial-name"],
-  ["draconic-dominion", "ascendant-draconic-name"],
   ["abyssal-majesty", "ascendant-abyssal-name"],
-  ["paradox-eternal", "ascendant-paradox-name"],
   ["sakura-enchantment", "ascendant-sakura-name"],
   ["stormforged-sovereign", "ascendant-stormforged-name"]
 ];
@@ -66129,9 +66123,7 @@ function canonicalUltraLuxeCollection(id2) {
 }
 var ULTRA_LUXE_FULL_SET_DEFINITIONS = [
   ["ascendant-celestial-sovereign", "ascendant-celestial-astral-sanctum", "ascendant-celestial-crown-of-the-cosmos"],
-  ["ascendant-draconic-dominion", "ascendant-draconic-dominion-of-ash", "ascendant-draconic-throne-of-embers"],
   ["ascendant-abyssal-majesty", "ascendant-abyssal-forgotten-abyss", "ascendant-abyssal-crown-of-the-depths"],
-  ["ascendant-paradox-eternal", "ascendant-paradox-beyond-the-veil", "ascendant-paradox-fractured-eternity"],
   ["ascendant-sakura-enchantment", "ascendant-sakura-petal-sanctuary", "ascendant-sakura-blossom-crown"],
   ["ascendant-stormforged-sovereign", "ascendant-stormforged-thunderkeep", "ascendant-stormforged-steel-crown"]
 ];
@@ -66153,7 +66145,7 @@ async function executeUltraLuxeFullSetCommand(services2, accountId, raw2) {
   if (!body || !cmd || !a || !exactKeys(body, ["requestId", "expectedVersion", "command"]) || !exactKeys(cmd, ["type", "args"]) || !exactKeys(a, ["collectionId", "characterId", "expectedNameId"]) || cmd.type !== ULTRA_LUXE_FULL_SET_COMMAND || typeof body.requestId !== "string" || !body.requestId.startsWith(ULTRA_LUXE_REQUEST_PREFIX) || !/^luxe_full_set_[A-Za-z0-9_-]{16,80}$/.test(body.requestId) || typeof body.expectedVersion !== "number" || !Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 0 || typeof a.characterId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(a.characterId) || !(a.expectedNameId === null || ultraLuxeGradient(a.expectedNameId))) throw new FullSetCommandError("invalid_full_set_request");
   const collection = canonicalUltraLuxeCollection(a.collectionId);
   const definition = ULTRA_LUXE_FULL_SET_DEFINITIONS.find((d) => d[0] === collection);
-  if (!definition || !["ascendant-draconic-dominion", "ascendant-paradox-eternal", "ascendant-sakura-enchantment", "ascendant-stormforged-sovereign"].includes(definition[0]) || a.collectionId !== collection) throw new FullSetCommandError("invalid_full_set_collection");
+  if (!definition || !["ascendant-sakura-enchantment", "ascendant-stormforged-sovereign"].includes(definition[0]) || a.collectionId !== collection) throw new FullSetCommandError("invalid_full_set_collection");
   const requestHash = await services2.hash(JSON.stringify([ULTRA_LUXE_FULL_SET_COMMAND, body.expectedVersion, collection, a.characterId, a.expectedNameId]));
   const loaded = await services2.rpc("load_online_game_ultra_luxe_v1", { p_account_id: accountId });
   if (!loaded || !Array.isArray(loaded.ultraLuxeCollectionIds) || !Number.isSafeInteger(loaded.walletGold) || !loaded.state) throw new FullSetCommandError("full_set_authority_unavailable", 503);
@@ -66395,26 +66387,22 @@ function redeemFrostfallLightGold(state, characterId, quantity2, nowMs) {
 
 // ../apps/mobile/src/core/ultra-luxe-grants.ts
 var ULTRA_LUXE_GRANT_COLLECTIONS = [
-  { id: "ascendant-celestial-sovereign", background: "ascendant-celestial-astral-sanctum", border: "ascendant-celestial-crown-of-the-cosmos", icon: "ascendant-celestial-crown-icon", title: "ascendant-celestial-title", titleName: "Sovereign of the Stars", badge: "ascendant_sovereign_of_stars", nameStyle: "ascendant-celestial-name" },
-  { id: "ascendant-draconic-dominion", background: "ascendant-draconic-dominion-of-ash", border: "ascendant-draconic-throne-of-embers", icon: "ascendant-draconic-ruby-icon", title: "ascendant-draconic-title", titleName: "Dragon Sovereign", badge: "ascendant_dragon_sovereign", nameStyle: "ascendant-draconic-name" }
+  { id: "ascendant-celestial-sovereign", background: "ascendant-celestial-astral-sanctum", border: "ascendant-celestial-crown-of-the-cosmos", icon: "ascendant-celestial-crown-icon", title: "ascendant-celestial-title", titleName: "Sovereign of the Stars", badge: "ascendant_sovereign_of_stars", nameStyle: "ascendant-celestial-name" }
 ];
 var ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS = [
-  { id: "ascendant-abyssal-majesty", background: "ascendant-abyssal-forgotten-abyss", border: "ascendant-abyssal-crown-of-the-depths", icon: null, title: "ascendant-abyssal-title", titleName: "Monarch of the Deep", badge: "ascendant_monarch_of_deep", nameStyle: null },
-  { id: "ascendant-paradox-eternal", background: "ascendant-paradox-beyond-the-veil", border: "ascendant-paradox-fractured-eternity", icon: null, title: "ascendant-paradox-title", titleName: "Beyond Existence", badge: "ascendant_beyond_existence", nameStyle: null }
+  { id: "ascendant-abyssal-majesty", background: "ascendant-abyssal-forgotten-abyss", border: "ascendant-abyssal-crown-of-the-depths", icon: null, title: "ascendant-abyssal-title", titleName: "Monarch of the Deep", badge: "ascendant_monarch_of_deep", nameStyle: null }
 ];
 var FOUR_COLLECTIONS = [...ULTRA_LUXE_GRANT_COLLECTIONS, ...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS];
 var SIX_ONLY_COLLECTIONS = [
   { id: "ascendant-sakura-enchantment", background: "ascendant-sakura-petal-sanctuary", border: "ascendant-sakura-blossom-crown", icon: null, title: "ascendant-sakura-title", titleName: "Sakura Dreamkeeper", badge: "ascendant_sakura_blossom_crest", nameStyle: "ascendant-sakura-name" },
   { id: "ascendant-stormforged-sovereign", background: "ascendant-stormforged-thunderkeep", border: "ascendant-stormforged-steel-crown", icon: null, title: "ascendant-stormforged-title", titleName: "Stormforged Warden", badge: "ascendant_stormforged_wolf_crest", nameStyle: "ascendant-stormforged-name" }
 ];
-var ALL_COLLECTIONS = [...ULTRA_LUXE_GRANT_COLLECTIONS, { ...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS[0], nameStyle: "ascendant-abyssal-name" }, { ...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS[1], nameStyle: "ascendant-paradox-name" }, ...SIX_ONLY_COLLECTIONS];
+var ALL_COLLECTIONS = [...ULTRA_LUXE_GRANT_COLLECTIONS, { ...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS[0], nameStyle: "ascendant-abyssal-name" }, ...SIX_ONLY_COLLECTIONS];
 function grantRows(includeCandidates, includeSix = false) {
   return includeCandidates && includeSix ? ALL_COLLECTIONS : includeCandidates ? FOUR_COLLECTIONS : ULTRA_LUXE_GRANT_COLLECTIONS;
 }
 var ULTRA_LUXE_PORTRAITS_BY_COLLECTION = {
-  "ascendant-paradox-eternal": ["ascendant-paradox-eternal-portrait-female", "ascendant-paradox-eternal-portrait-male"],
   "ascendant-sakura-enchantment": ["ascendant-sakura-enchantment-portrait-female", "ascendant-sakura-enchantment-portrait-male"],
-  "ascendant-draconic-dominion": ["ascendant-draconic-dominion-portrait-female", "ascendant-draconic-dominion-portrait-male"],
   "ascendant-stormforged-sovereign": ["ascendant-stormforged-sovereign-portrait-female", "ascendant-stormforged-sovereign-portrait-male"]
 };
 function ultraLuxeGrantProjection(raw2, includeCandidates = false, includeSix = false) {
@@ -66466,9 +66454,7 @@ function canUsePrivateTitleText(state, title2) {
 // ../apps/mobile/src/core/profile-premium-cosmetics.ts
 var PREMIUM_PROFILE_COSMETICS = [
   { id: "celestial-sovereign", name: "Celestial Sovereign", tier: "ascendant", borderId: "premium:celestial-sovereign:crown-of-cosmos", borderName: "Crown of the Cosmos", fallbackBorderId: "guild-border-royal", effectId: "premium:celestial-sovereign:celestial-alignment", effectName: "Celestial Alignment", backgroundId: "premium:celestial-sovereign:astral-sanctum", backgroundName: "Astral Sanctum", fallbackBackgroundId: "bg_frostfall", badgeId: "ascendant_sovereign_of_stars", badgeName: "Sovereign of the Stars", accent: "#F5D982", softAccent: "#7181C8" },
-  { id: "draconic-dominion", name: "Draconic Dominion", tier: "ascendant", borderId: "premium:draconic-dominion:throne-of-embers", borderName: "Throne of Embers", fallbackBorderId: "dungeon:sunscar:amberglass-loop", effectId: "premium:draconic-dominion:awakening-of-the-dragon", effectName: "Awakening of the Dragon", backgroundId: "premium:draconic-dominion:dominion-of-ash", backgroundName: "Dominion of Ash", fallbackBackgroundId: "dungeon:sunscar:buried-observatory", badgeId: "ascendant_dragon_sovereign", badgeName: "Dragon Sovereign", accent: "#FF8A45", softAccent: "#9E332D" },
-  { id: "abyssal-majesty", name: "Abyssal Majesty", tier: "ascendant", borderId: "premium:abyssal-majesty:crown-of-the-depths", borderName: "Crown of the Depths", fallbackBorderId: "frame_gloamward", effectId: "premium:abyssal-majesty:call-of-the-deep", effectName: "Call of the Deep", backgroundId: "premium:abyssal-majesty:forgotten-abyss", backgroundName: "The Forgotten Abyss", fallbackBackgroundId: "bg_veilbreak", badgeId: "ascendant_monarch_of_deep", badgeName: "Monarch of the Deep", accent: "#6CF2EB", softAccent: "#176F83" },
-  { id: "paradox-eternal", name: "Paradox Eternal", tier: "ascendant", borderId: "premium:paradox-eternal:fractured-eternity", borderName: "Fractured Eternity", fallbackBorderId: "guild-border-silver", effectId: "premium:paradox-eternal:reality-rewritten", effectName: "Reality Rewritten", backgroundId: "premium:paradox-eternal:beyond-the-veil", backgroundName: "Beyond the Veil", fallbackBackgroundId: "dungeon:frostmarch:shiverlake-reflections", badgeId: "ascendant_beyond_existence", badgeName: "Beyond Existence", accent: "#EDEBFF", softAccent: "#8E71C9" }
+  { id: "abyssal-majesty", name: "Abyssal Majesty", tier: "ascendant", borderId: "premium:abyssal-majesty:crown-of-the-depths", borderName: "Crown of the Depths", fallbackBorderId: "frame_gloamward", effectId: "premium:abyssal-majesty:call-of-the-deep", effectName: "Call of the Deep", backgroundId: "premium:abyssal-majesty:forgotten-abyss", backgroundName: "The Forgotten Abyss", fallbackBackgroundId: "bg_veilbreak", badgeId: "ascendant_monarch_of_deep", badgeName: "Monarch of the Deep", accent: "#6CF2EB", softAccent: "#176F83" }
 ];
 var premiumProfileByBorder = new Map(PREMIUM_PROFILE_COSMETICS.map((row) => [row.borderId, row]));
 var premiumProfileByEffect = new Map(PREMIUM_PROFILE_COSMETICS.map((row) => [row.effectId, row]));
@@ -67217,7 +67203,7 @@ function normalizeOwnedPetIds(...sources) {
 
 // ../apps/mobile/src/core/profile-unlocks.ts
 init_progression();
-var PROFILE_BACKGROUNDS = [{ id: "asterfall-night", name: "Asterfall Night", requiredLevel: 1 }, { id: "ironwood-dawn", name: "Ironwood Dawn", requiredLevel: rebasedCombatLevelFromLegacyLevel(10) }, { id: "silverbrook-mist", name: "Silverbrook Mist", requiredLevel: rebasedCombatLevelFromLegacyLevel(20) }, { id: "oathglass-hall", name: "Oathglass Hall", requiredLevel: rebasedCombatLevelFromLegacyLevel(25) }, { id: "old-mines-lanternlight", name: "Old Mines Lanternlight", requiredLevel: 16 }];
+var PROFILE_BACKGROUNDS = [{ id: "asterfall-night", name: "Asterfall Night", requiredLevel: 1 }, { id: "greenfields-morning", name: "Greenfields Morning", requiredLevel: 1 }, { id: "ironwood-dawn", name: "Ironwood Dawn", requiredLevel: rebasedCombatLevelFromLegacyLevel(10) }, { id: "silverbrook-mist", name: "Silverbrook Mist", requiredLevel: rebasedCombatLevelFromLegacyLevel(20) }, { id: "oathglass-hall", name: "Oathglass Hall", requiredLevel: rebasedCombatLevelFromLegacyLevel(25) }, { id: "old-mines-lanternlight", name: "Old Mines Lanternlight", requiredLevel: 16 }, { id: "saffron-gate-caravan", name: "Saffron Gate Caravan", requiredLevel: 26 }, { id: "scorchwind-glasssands", name: "Scorchwind Glasssands", requiredLevel: 32 }, { id: "mirage-basin-reflections", name: "Mirage Basin Reflections", requiredLevel: 38 }, { id: "tyrants-crown-ruins", name: "Tyrant's Crown Ruins", requiredLevel: 44 }, { id: "thawgate-bastion", name: "Thawgate Bastion", requiredLevel: 51 }, { id: "whitepine-reach", name: "Whitepine Reach", requiredLevel: 57 }, { id: "shiverlake-ice", name: "Shiverlake Ice", requiredLevel: 63 }, { id: "wyrmspine-peak", name: "Wyrmspine Peak", requiredLevel: 69 }, { id: "ashlands-crucible", name: "Ashlands Crucible", requiredLevel: 71 }, { id: "veillands-threshold", name: "Veillands Threshold", requiredLevel: 91 }];
 var PROFILE_TITLES = [{ id: "new-adventurer", name: "New Adventurer", requiredLevel: 1 }, { id: "pathfinder", name: "Pathfinder", requiredLevel: rebasedCombatLevelFromLegacyLevel(10) }, { id: "oathbound", name: "Oathbound", requiredLevel: rebasedCombatLevelFromLegacyLevel(25) }, { id: "bloomwarden", name: "Bloomwarden", requiredGuild: true }];
 
 // ../apps/mobile/src/core/account-collections.ts
@@ -73249,6 +73235,7 @@ var GameplayError = class extends Error {
   }
   status;
 };
+var DELETED_ULTRA_LUXE_COLLECTION_IDS = /* @__PURE__ */ new Set(["ascendant-draconic-dominion", "ascendant-paradox-eternal"]);
 var headers = { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization,apikey,content-type,x-client-info,x-app-version,x-app-platform,x-veldryn-snapshot-mode,x-veldryn-snapshot-token", "Access-Control-Allow-Methods": "GET,POST,OPTIONS" };
 var json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers });
 var hash2 = async (value) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)))).map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -73371,6 +73358,7 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
       ]);
       if (privateGrants && !Array.isArray(loaded.ultraLuxeCollectionIds)) throw new Error("ultra_luxe_grant_projection_missing");
       const trustedCollectionIds = privateGrants ? loaded.ultraLuxeCollectionIds.map((id2) => {
+        if (typeof id2 === "string" && DELETED_ULTRA_LUXE_COLLECTION_IDS.has(id2)) return id2;
         const canonicalId = canonicalUltraLuxeCollection(id2);
         if (!canonicalId || canonicalId !== id2) throw Error("ultra_luxe_grant_projection_invalid");
         return canonicalId;

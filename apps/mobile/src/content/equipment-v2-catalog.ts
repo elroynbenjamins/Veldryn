@@ -529,21 +529,21 @@ export const EQUIPMENT_V2_CLASS_WEAPONS:readonly EquipmentV2ClassWeapon[]=[
     "name": "Chained Scourge",
     "weaponKind": "chain",
     "profile": "attack_health",
-    "hands": "one"
+    "hands": "two"
   },
   {
     "classId": "WAYFINDER",
     "name": "Wayfinder Bow",
     "weaponKind": "bow",
     "profile": "attack",
-    "hands": "one"
+    "hands": "two"
   },
   {
     "classId": "RAVAGER",
     "name": "Ravager Greatblade",
     "weaponKind": "greatblade",
     "profile": "attack",
-    "hands": "one"
+    "hands": "two"
   },
   {
     "classId": "HEXWEAVER",
@@ -557,7 +557,7 @@ export const EQUIPMENT_V2_CLASS_WEAPONS:readonly EquipmentV2ClassWeapon[]=[
     "name": "Knife Dancer Blades",
     "weaponKind": "blades",
     "profile": "attack",
-    "hands": "one"
+    "hands": "dual"
   },
   {
     "classId": "DAWNKEEPER",
@@ -571,7 +571,7 @@ export const EQUIPMENT_V2_CLASS_WEAPONS:readonly EquipmentV2ClassWeapon[]=[
     "name": "Stonecaller Staff",
     "weaponKind": "staff",
     "profile": "attack_health",
-    "hands": "one"
+    "hands": "two"
   }
 ];
 export const EQUIPMENT_V2_CLASS_ALT_WEAPONS:readonly EquipmentV2ClassWeapon[]=[

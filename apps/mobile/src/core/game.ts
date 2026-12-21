@@ -197,7 +197,7 @@ export function effectiveStats(state:GameState,confirmedTree?:ConfirmedTreeEffec
   const baseScale=earlyLevelBaseStatScale(c.level);
   let hp=c.hp*baseScale,attack=c.attack*baseScale,defense=c.defense*baseScale;
   let gearAttack=0,gearDefense=0;
-  for(const id of Object.values(c.equipment)){if(!id)continue;const stats=enhancedGearStats(state,id);hp+=stats.hp;gearAttack+=stats.attack;gearDefense+=stats.defense;}
+  for(const id of Object.values(c.equipment)){if(!id)continue;let stats;try{stats=enhancedGearStats(state,id);}catch{continue;}hp+=stats.hp;gearAttack+=stats.attack;gearDefense+=stats.defense;}
   const novice=noviceSetFor(c.classId),noviceComplete=novice.slots.every(slot=>c.equipment[slot]===noviceItemId(c.classId,slot));
   if(noviceComplete){hp+=novice.setBonus.hp;gearAttack+=novice.setBonus.attack;gearDefense+=novice.setBonus.defense;}
   // Convert only the shared flat gear budget; player base stats and intentional

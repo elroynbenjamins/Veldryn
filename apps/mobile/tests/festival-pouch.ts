@@ -43,7 +43,7 @@ ok(festivalPouch(used,now)!.rows.find(row=>row.kind==='skill')!.activeSeconds>0,
 const screen=fs.readFileSync('src/screens/InventoryScreen.tsx','utf8'),panel=fs.readFileSync('src/components/FestivalPouchPanel.tsx','utf8');
 ok(screen.includes('<FestivalPouchPanel')&&screen.includes('festivalPouch(state,Date.now())'),'The bag must render the festival pouch from live state');
 ok(screen.includes('<FestivalChip')&&!screen.includes('<StorageChip wrap={storageTabsWrap} label={gl(\'Festival\')}'),'The festival pouch must not borrow the slot-capacity chip');
-ok(screen.includes("gl('No slots used')")&&screen.includes("gl(charges===1?'charge held':'charges held')"),'The festival chip must state charges held and that no slots are used');
+ok(screen.includes("gl('No slots used')")&&screen.includes("gl('Charges held')"),'The festival chip must state charges held and that no slots are used');
 ok(screen.includes("onCommand({type:'event_candy',args:{kind,...(companionId?{companionId}:{}),...(quantity===undefined?{}:{quantity})}})"),'Bag activation must send the same authored event command as the Event Hub');
 ok(screen.includes('setCandyPendingKind(kind)')&&screen.includes('pendingKind={candyPendingKind}'),'Candy activation from the bag must show per-candy pending state');
 ok(screen.includes('setFestivalPouchOpen(false)')&&screen.includes('!festivalPouchOpen&&location===value'),'Opening another storage surface must close the festival pouch');

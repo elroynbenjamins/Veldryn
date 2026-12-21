@@ -23,7 +23,7 @@ export function FestivalPouchPanel({state,now,busy=false,pendingKind,onUse}:{sta
  return <View style={s.stack}>
   <Panel accentColor={C.lineStrong}>
    <View style={s.heading}><View style={s.flex}><Text style={[s.kicker,{color:C.accent}]}>{gl(pouch.definition.name)}</Text><Text style={[s.title,{color:C.text}]}>{gl('Festival pouch')}</Text><Text style={[s.copy,{color:C.muted}]}>{gl('Shared by every character on this account. Festival candy takes no inventory or bank slots.')}</Text></View>{visuals.candyIcon?<Image accessible={false} source={visuals.candyIcon} resizeMode="contain" style={s.icon}/>:null}</View>
-   <Text style={[s.copy,{color:C.text}]}>{pouch.charges.toLocaleString(language)} {gl(pouch.charges===1?'charge held':'charges held')}</Text>
+   <Text style={[s.copy,{color:C.text}]}>{gl('Charges held')} · {pouch.charges.toLocaleString(language)}</Text>
   </Panel>
   {pouch.live
    ?<EventCandyPanel state={state} definition={pouch.definition} eventActive={pouch.eventActive} busy={busy} pendingKind={pendingKind} onUse={onUse}/>

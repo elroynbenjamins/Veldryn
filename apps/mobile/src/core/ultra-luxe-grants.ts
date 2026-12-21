@@ -1,21 +1,15 @@
 import type {GameState,CharacterState} from './types';
 
 /** Server-owned collection grants. Never use the mutable save's ownership lists as proof. */
-export const ULTRA_LUXE_GRANT_COLLECTIONS=[
- {id:'ascendant-celestial-sovereign',background:'ascendant-celestial-astral-sanctum',border:'ascendant-celestial-crown-of-the-cosmos',icon:'ascendant-celestial-crown-icon',title:'ascendant-celestial-title',titleName:'Sovereign of the Stars',badge:'ascendant_sovereign_of_stars',nameStyle:'ascendant-celestial-name'},
-] as const;
-/** New collections are enabled only by the explicitly configured server authority.
- * No icon or name preset exists for these candidates. */
-export const ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS=[
- {id:'ascendant-abyssal-majesty',background:'ascendant-abyssal-forgotten-abyss',border:'ascendant-abyssal-crown-of-the-depths',icon:null,title:'ascendant-abyssal-title',titleName:'Monarch of the Deep',badge:'ascendant_monarch_of_deep',nameStyle:null},
-] as const;
+export const ULTRA_LUXE_GRANT_COLLECTIONS=[] as const;
+export const ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS=[] as const;
 const FOUR_COLLECTIONS=[...ULTRA_LUXE_GRANT_COLLECTIONS,...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS] as const;
 /** Six-set authority is separate from the existing four-set grant gate. */
 const SIX_ONLY_COLLECTIONS=[
  {id:'ascendant-sakura-enchantment',background:'ascendant-sakura-petal-sanctuary',border:'ascendant-sakura-blossom-crown',icon:null,title:'ascendant-sakura-title',titleName:'Sakura Dreamkeeper',badge:'ascendant_sakura_blossom_crest',nameStyle:'ascendant-sakura-name'},
  {id:'ascendant-stormforged-sovereign',background:'ascendant-stormforged-thunderkeep',border:'ascendant-stormforged-steel-crown',icon:null,title:'ascendant-stormforged-title',titleName:'Stormforged Warden',badge:'ascendant_stormforged_wolf_crest',nameStyle:'ascendant-stormforged-name'},
 ] as const;
-const ALL_COLLECTIONS=[...ULTRA_LUXE_GRANT_COLLECTIONS,{...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS[0],nameStyle:'ascendant-abyssal-name'},...SIX_ONLY_COLLECTIONS] as const;
+const ALL_COLLECTIONS=[...ULTRA_LUXE_GRANT_COLLECTIONS,...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS,...SIX_ONLY_COLLECTIONS] as const;
 function grantRows(includeCandidates:boolean,includeSix=false){return includeCandidates&&includeSix?ALL_COLLECTIONS:includeCandidates?FOUR_COLLECTIONS:ULTRA_LUXE_GRANT_COLLECTIONS;}
 /** Only exact collection grants authorize these two portraits per retained Luxe set. */
 export const ULTRA_LUXE_PORTRAITS_BY_COLLECTION:Readonly<Record<string,readonly string[]>>={

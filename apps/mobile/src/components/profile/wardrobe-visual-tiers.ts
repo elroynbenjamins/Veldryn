@@ -5,7 +5,6 @@ import {STANDARD_SET_SCENES} from '../../core/profile-standard-scenes';
 import {wardrobeAnimatedSetPiece,type WardrobeRow} from '../../core/profile-wardrobe';
 import {PROFILE_COSMETIC_PORTRAITS} from '../../core/profile-cosmetic-icons';
 import {PREMIUM_PROFILE_COSMETICS} from '../../core/profile-premium-cosmetics';
-import {CELESTIAL_IDS} from '../../core/ascendant-cosmetics';
 import {PROFILE_COSMETIC_STORE_COLLECTIONS,PROFILE_COSMETIC_WARDROBE_COLLECTIONS} from '../../content/profile-cosmetic-store';
 import {WAVE2_SETS} from '../../core/profile-cosmetic-wave2';
 import {isNewUltraLuxeWardrobePiece,NEW_ULTRA_LUXE_WARDROBE} from '../../core/ultra-luxe-owned-wardrobe';
@@ -21,10 +20,7 @@ export function wardrobeVisualTier(row:Pick<WardrobeRow,'kind'|'id'|'clear'>):'s
   row.kind==='frame'?set.borderId===row.id:
   row.kind==='effect'?set.effectId===row.id:
   row.kind==='scene'?set.backgroundId===row.id :false);
- const dedicated=[CELESTIAL_IDS].some(ids=>
-  row.kind==='frame'?ids.border===row.id:
-  row.kind==='scene'?ids.background===row.id :false);
- if(premium||dedicated||isNewUltraLuxeWardrobePiece(row)||(row.kind==='icon'&&isUltraLuxeIcon(row.id)))return 'premium';
+ if(premium||isNewUltraLuxeWardrobePiece(row)||(row.kind==='icon'&&isUltraLuxeIcon(row.id)))return 'premium';
  if(wardrobeAnimatedSetPiece(row)||(row.kind==='icon'&&[...PROFILE_COSMETIC_PORTRAITS,...STANDARD_REWORK_PROFILE_PORTRAITS].some(icon=>icon.id===row.id)))return 'animated';
  return 'standard';
 }
@@ -39,8 +35,7 @@ export function wardrobeVisualSections(rows:readonly WardrobeRow[]){
  * to guess membership. Full names stay in accessibility and unlock details. */
 const COMPACT_COLLECTION_NAMES:Readonly<Record<string,string>>={
  'Frostbound Chime':'Frostbound','Amberglass Loop':'Amberglass',
- 'Clockwork Covenant':'Clockwork','Celestial Sovereign':'Celestial',
- 'Abyssal Majesty':'Abyssal',
+ 'Clockwork Covenant':'Clockwork',
  'Sakura Enchantment':'Sakura','Stormforged Sovereign':'Stormforged',
 };
 type SetLabelRow=Pick<WardrobeRow,'kind'|'id'|'name'|'clear'>;
@@ -60,11 +55,6 @@ export function wardrobeCollectionName(row:Pick<WardrobeRow,'kind'|'id'|'clear'>
  }
  for(const set of PREMIUM_PROFILE_COSMETICS){
   if((row.kind==='frame'&&row.id===set.borderId)||(row.kind==='effect'&&row.id===set.effectId)||(row.kind==='scene'&&row.id===set.backgroundId))return set.name;
- }
- for(const [ids,name,icon,title] of [
-  [CELESTIAL_IDS,'Celestial Sovereign','ascendant-celestial-crown-icon','ascendant-celestial-title'],
- ] as const){
-  if((row.kind==='frame'&&row.id===ids.border)||(row.kind==='scene'&&row.id===ids.background)||(row.kind==='icon'&&row.id===icon)||(row.kind==='title'&&row.id===title))return name;
  }
  const candidate=NEW_ULTRA_LUXE_WARDROBE.find(c=>row.kind==='frame'&&row.id===c.ids.border||row.kind==='scene'&&row.id===c.ids.background||row.kind==='title'&&row.id===c.titleId);
  return candidate?.name;

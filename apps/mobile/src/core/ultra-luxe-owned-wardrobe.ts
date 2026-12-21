@@ -11,9 +11,7 @@ import {reviewGrantAllowsFullSet,type ReviewGrantSnapshot,type ReviewScope} from
 import {NEXT_PREMIUM_SETS} from './next-premium-set-review';
 
 /** The legacy public boolean only certifies the original candidate set. */
-export const LEGACY_PUBLIC_LUXE_WARDROBE=[
- {id:ABYSSAL_COLLECTION.id,name:ABYSSAL_COLLECTION.name,accent:ABYSSAL_COLLECTION.accent,ids:{background:ABYSSAL_IDS.background,border:ABYSSAL_IDS.border,badge:ABYSSAL_IDS.badge},backgroundName:ABYSSAL_COLLECTION.backgroundName,borderName:ABYSSAL_COLLECTION.borderName,titleId:'ascendant-abyssal-title',titleName:ABYSSAL_COLLECTION.badgeName},
-] as const;
+export const LEGACY_PUBLIC_LUXE_WARDROBE=[] as const;
 export const NEW_ULTRA_LUXE_WARDROBE=[...LEGACY_PUBLIC_LUXE_WARDROBE,...NEXT_PREMIUM_SETS.map(set=>({
  id:set.id,name:set.name,accent:set.colors[0],ids:{background:set.background,border:set.border,badge:set.badge},
  backgroundName:set.backgroundName,borderName:set.borderName,titleId:set.title,titleName:set.titleName,
@@ -38,17 +36,6 @@ export function ownedNewUltraLuxeCollections(state:GameState,scope:ReviewScope,p
 /** Presentation-only equivalence. Never infer ownership from a shared image or name.
  * Keep an equipped alias addressable, otherwise prefer an owned dedicated item. */
 const equivalentLuxePieces=new Map<string,string>();
-for(const [collectionId,ids] of [
- ['celestial-sovereign',CELESTIAL_IDS],
- ['abyssal-majesty',ABYSSAL_IDS],
-] as const){
- const legacy=PREMIUM_PROFILE_COSMETICS.find(set=>set.id===collectionId);
- if(!legacy)continue;
- equivalentLuxePieces.set('frame:'+legacy.borderId,ids.border);
- equivalentLuxePieces.set('frame:'+ids.border,ids.border);
- equivalentLuxePieces.set('scene:'+legacy.backgroundId,ids.background);
- equivalentLuxePieces.set('scene:'+ids.background,ids.background);
-}
 export function consolidateLuxeWardrobe(categories:WardrobeCategory[]):WardrobeCategory[]{
  return categories.map(category=>{
   if(category.kind!=='scene'&&category.kind!=='frame')return category;

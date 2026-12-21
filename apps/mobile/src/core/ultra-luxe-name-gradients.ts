@@ -2,8 +2,6 @@
  * Celestial is an existing private preset; the other three remain review candidates.
  * All four use an equal five-second travelling, closed gradient cycle. */
 export const ULTRA_LUXE_GRADIENTS=[
- {id:'ascendant-celestial-name',name:'Astral Radiance',colors:['#F3C86F','#FFF4D9','#D6E8FF'],motion:'starlight'},
- {id:'ascendant-abyssal-name',name:'Abyssal Luminescence',colors:['#55C8C9','#D4FFF4','#70A9F2'],motion:'tidal'},
  {id:'ascendant-sakura-name',name:'Sakura Radiance',colors:['#F5A6C8','#FFF5FA','#E58BB7'],motion:'petal'},
  {id:'ascendant-stormforged-name',name:'Stormborn Radiance',colors:['#63CFFF','#E0EAF5','#639AF8'],motion:'storm'},
 ] as const;

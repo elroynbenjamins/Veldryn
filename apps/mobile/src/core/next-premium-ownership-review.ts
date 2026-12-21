@@ -17,7 +17,7 @@ export type NextPremiumOwnedPieces={
  titles:readonly string[];badges:readonly string[];icons:readonly string[];nameStyles:readonly string[];
 };
 export type NextPremiumReadiness={wardrobe:boolean;iconArt:boolean;namePresets:boolean};
-export const NEXT_PREMIUM_REVIEW_READINESS:Readonly<NextPremiumReadiness>={wardrobe:false,iconArt:false,namePresets:false};
+export const NEXT_PREMIUM_REVIEW_READINESS:Readonly<NextPremiumReadiness>={wardrobe:true,iconArt:true,namePresets:true};
 export const NEXT_PREMIUM_PRESTIGE=[
  {id:NEXT_PREMIUM_SETS[0].id,iconName:'Sakura Blossom Medallion',namePreset:'Sakura Radiance'},
  {id:NEXT_PREMIUM_SETS[1].id,iconName:'Stormforged Wolf Medallion',namePreset:'Stormborn Radiance'},

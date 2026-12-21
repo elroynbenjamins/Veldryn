@@ -12,8 +12,8 @@ export function ultraLuxeVisualTier(expected:Collection,actual:Equipped):'indivi
  * The caller supplies per-piece eligibility from the existing tester projection.
  * Abyssal, ordinary items, and unverified aliases stay unchanged. */
 const TESTER_RENDER_ALIASES={
- background:new Map<string,string>([['premium:celestial-sovereign:astral-sanctum','ascendant-celestial-astral-sanctum']]),
- border:new Map<string,string>([['premium:celestial-sovereign:crown-of-cosmos','ascendant-celestial-crown-of-the-cosmos']]),
+ background:new Map<string,string>(),
+ border:new Map<string,string>(),
 } as const;
 type VisualPiece=keyof typeof TESTER_RENDER_ALIASES;
 export function resolveTesterUltraLuxeVisuals(actual:Equipped,allowed:Readonly<Record<VisualPiece,boolean>&{pet?:boolean}>):Equipped{

@@ -1,5 +1,5 @@
 import {standardSetScene} from './profile-standard-scenes';
-import {CELESTIAL_COLLECTION,CELESTIAL_IDS,isCelestialBackground,isCelestialBorder} from './ascendant-cosmetics';
+import {CELESTIAL_COLLECTION,isCelestialBackground,isCelestialBorder} from './ascendant-cosmetics';
 import {ownedUltraLuxeTitles} from './ultra-luxe-titles';
 import {isRetiredDeluxePet} from './ultra-luxe-cosmetics';
 import type {GameState} from './types';
@@ -40,8 +40,8 @@ export interface WardrobeProgress{owned:number;total:number;percent:number}
 export function wardrobeAnimatedSetPiece(row:Pick<WardrobeRow,'kind'|'id'|'clear'>):boolean{
  if(row.clear||!row.id)return false;
  if(row.kind==='effect')return !!profileEffectDefinition(row.id);
- if(row.kind==='frame')return !!profileAnimatedBorderDefinition(row.id)||row.id===CELESTIAL_IDS.border;
- if(row.kind==='scene')return !!standardSetScene(row.id)||row.id===CELESTIAL_IDS.background||PREMIUM_PROFILE_COSMETICS.some(set=>set.backgroundId===row.id);
+ if(row.kind==='frame')return !!profileAnimatedBorderDefinition(row.id);
+ if(row.kind==='scene')return !!standardSetScene(row.id)||PREMIUM_PROFILE_COSMETICS.some(set=>set.backgroundId===row.id);
  if(row.kind==='pet')return false;
  return false;
 }

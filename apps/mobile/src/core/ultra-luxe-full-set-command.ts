@@ -34,17 +34,15 @@ export function fullSetRequestId(key:string){
 }
 
 export const ULTRA_LUXE_FULL_SET_DEFINITIONS=[
- ['ascendant-celestial-sovereign','ascendant-celestial-astral-sanctum','ascendant-celestial-crown-of-the-cosmos'],
- ['ascendant-abyssal-majesty','ascendant-abyssal-forgotten-abyss','ascendant-abyssal-crown-of-the-depths'],
- ['ascendant-sakura-enchantment','ascendant-sakura-petal-sanctuary','ascendant-sakura-blossom-crown'],
- ['ascendant-stormforged-sovereign','ascendant-stormforged-thunderkeep','ascendant-stormforged-steel-crown'],
+ ['ascendant-sakura-enchantment','ascendant-sakura-petal-sanctuary','ascendant-sakura-blossom-crown','ascendant-sakura-title','Sakura Dreamkeeper'],
+ ['ascendant-stormforged-sovereign','ascendant-stormforged-thunderkeep','ascendant-stormforged-steel-crown','ascendant-stormforged-title','Stormforged Warden'],
 ] as const;
 /** Canonical dedicated pieces only. Legacy mixed aliases remain individual equips. */
 export function verifiedUltraLuxeFullSetPlan(state:GameState,scope:FullSetScope,setId:string,current:WardrobeEquipped,names:VerifiedFullSetNames|undefined){
  const def=ULTRA_LUXE_FULL_SET_DEFINITIONS.find(d=>d[0]===canonicalUltraLuxeCollection(setId));
- if(!def||!['ascendant-sakura-enchantment','ascendant-stormforged-sovereign'].includes(def[0])||state.character?.id!==scope.characterId)return null;
- const [id,scene,frame]=def;
+ if(!def||state.character?.id!==scope.characterId)return null;
+ const [id,scene,frame,_titleId,titleName]=def;
  const a=state.account;
  if(!a.unlockedProfileBackgroundIds?.includes(scene)||!a.unlockedProfileBorderIds?.includes(frame))return null;
- return planUltraLuxeFullSet(scope,id,current,{...current,scene,frame,effect:''},names);
+ return planUltraLuxeFullSet(scope,id,current,{...current,scene,frame,effect:'',title:titleName},names);
 }

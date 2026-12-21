@@ -1,16 +1,11 @@
 import {ULTRA_LUXE_FULL_SET_DEFINITIONS,canonicalUltraLuxeCollection} from './ultra-luxe-full-set-command';
 import type {WardrobeEquipped} from './profile-wardrobe';
-import {ULTRA_LUXE_GRANT_COLLECTIONS} from './ultra-luxe-grants';
-import {ABYSSAL_IDS,ABYSSAL_PRIVATE_REVIEW,ABYSSAL_COLLECTION} from './abyssal-showcase-layout';
 import {ultraLuxeVisualTier,ultraLuxeSceneEffectCompatible} from './ultra-luxe-set-visuals';
 
 /** REVIEW ONLY. Candidates are not authoritative grant rows and must never
  * be appended to the production projection until the server is updated.
  * No new icon/name-style IDs are assumed; badges stay independently equipped. */
-export const ULTRA_LUXE_REVIEW_COLLECTIONS=[
- {...ULTRA_LUXE_GRANT_COLLECTIONS[0],name:'Celestial Sovereign',effect:'premium:celestial-sovereign:celestial-alignment',status:'existing'},
- {id:ABYSSAL_PRIVATE_REVIEW.collectionId,name:ABYSSAL_COLLECTION.name,...ABYSSAL_IDS,title:ABYSSAL_PRIVATE_REVIEW.titleId,titleName:ABYSSAL_COLLECTION.badgeName,effect:ABYSSAL_PRIVATE_REVIEW.effectId,status:'candidate'},
-] as const;
+export const ULTRA_LUXE_REVIEW_COLLECTIONS=[] as const;
 export type ReviewCollectionId=typeof ULTRA_LUXE_REVIEW_COLLECTIONS[number]['id'];
 /** The adapter receives a server-owned projection, NOT mutable GameState
  * ownership arrays. The caller is responsible for authenticating the RPC.

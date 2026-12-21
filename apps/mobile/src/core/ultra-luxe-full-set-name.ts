@@ -4,8 +4,6 @@ import type {WardrobeEquipped} from './profile-wardrobe';
 /** One set -> one account-wide preset. Accept canonical collection IDs and exact
  * existing catalogue aliases only. Never infer ownership from a name/color. */
 const SET_PRESETS=[
- ['celestial-sovereign','ascendant-celestial-name'],
- ['abyssal-majesty','ascendant-abyssal-name'],
  ['sakura-enchantment','ascendant-sakura-name'],
  ['stormforged-sovereign','ascendant-stormforged-name'],
 ] as const satisfies readonly (readonly [string,UltraLuxeGradientId])[];

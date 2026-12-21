@@ -52,8 +52,8 @@ export interface ProfileEquipNotice{name:string;undo:()=>void}
 export interface ProfilePreviewChoice{name:string;unlocked:boolean;equipped:boolean;equip:()=>void;cancel:()=>void}
 /** Optional port, supplied only after the combined command and fresh self-only name readback are available. */
 export interface UltraLuxeFullSetPort{names:VerifiedFullSetNames;apply:(plan:FullSetPlan)=>Promise<OnlineSnapshot>;undo?:(token:LuxeUndoToken)=>Promise<OnlineSnapshot>}
-const LUXE_LABELS=['Celestial Sovereign','Abyssal Majesty','Sakura Enchantment','Stormforged Sovereign'];
-const LUXE_ACCENTS=['#F3C86F','#FF9460','#F5A6C8','#63CFFF'];
+const LUXE_LABELS=['Sakura Enchantment','Stormforged Sovereign'];
+const LUXE_ACCENTS=['#F5A6C8','#63CFFF'];
 
 export function ProfileLookPanel({state,chip,categories,verifiedCollections,onChange,onNavigateSource,onPreviewStateChange,onDirtyChange,onNotice,onPreviewChoice,fullSetPort,fullSetEnabled=false,active=true}:{
  state:GameState;chip:ChipKind;categories:WardrobeCategory[];verifiedCollections?:ReviewGrantSnapshot;onChange:(next:GameState)=>void|Promise<void>;onNavigateSource?:(destination:ProfileCustomizationDestination)=>void;

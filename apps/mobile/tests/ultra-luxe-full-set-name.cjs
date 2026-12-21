@@ -51,9 +51,11 @@ for(const [i,set] of ids.entries()){
 }
 assert.equal(m.ultraLuxeFullSetNamePreset('ordinary'),undefined);
 const ready={wardrobe:true,iconArt:false,namePresets:true};
+// #2706 released these sets, so the gate now has to be withheld explicitly to test it.
+const notReady={wardrobe:true,iconArt:false,namePresets:false};
 for(const s of NEXT_PREMIUM_SETS){
  const grant={accountId:'a',collectionIds:[s.id]},pieces={...scope,backgrounds:[s.background],borders:[s.border],titles:[s.title],badges:[s.badge],icons:[],nameStyles:[s.nameStyle]},names={accountId:'a',ownedIds:[s.nameStyle],selectedId:null};
- assert.equal(n.nextPremiumFullSetPlan(scope,scope,grant,pieces,before,s.id,names),null);
+ assert.equal(n.nextPremiumFullSetPlan(scope,scope,grant,pieces,before,s.id,names,notReady),null);
  assert.equal(n.nextPremiumFullSetPlan(scope,scope,grant,{...pieces,nameStyles:[]},before,s.id,names,ready),null);
  const plan=n.nextPremiumFullSetPlan(scope,scope,grant,pieces,before,s.id,names,ready);
  assert.equal(plan.after.namePresetId,s.nameStyle);

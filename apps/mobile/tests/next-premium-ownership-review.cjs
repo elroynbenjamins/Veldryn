@@ -14,20 +14,23 @@ const m=load('next-premium-ownership-review'),{NEXT_PREMIUM_SETS:sets}=load('nex
 const {ultraLuxeGradient}=load('ultra-luxe-name-gradients');
 const scope={accountId:'a',characterId:'c'},other={accountId:'b',characterId:'c'},switched={accountId:'a',characterId:'d'};
 const ready={wardrobe:true,iconArt:true,namePresets:true};
+// #2706 released these sets, so NEXT_PREMIUM_REVIEW_READINESS is now all true: the closed
+// gate has to be withheld explicitly for these checks to still mean anything.
+const notReady={wardrobe:false,iconArt:false,namePresets:false};
 const current={icon:'class:IRONWARDEN',scene:'asterfall-night',frame:'old-frame',effect:'old-effect',pet:'old-pet',title:'New Adventurer'};
 const categories=['scene','frame','pet','title','icon','effect'].map(kind=>({kind,label:kind,owned:0,total:0,rows:[]}));
 for(const s of sets){
  const grant={accountId:'a',collectionIds:[s.id]};
  const pieces={...scope,backgrounds:[s.background],borders:[s.border],titles:[s.title],badges:[s.badge],icons:[s.icon],nameStyles:[s.nameStyle]};
- assert.deepEqual(m.nextPremiumOwnedSets(scope,grant,pieces),[]);
- assert.equal(m.appendNextPremiumWardrobe(categories,current,scope,grant,pieces),categories);
- assert.equal(m.nextPremiumQuickSelection(scope,scope,grant,pieces,current,s.id),null);
- assert.equal(m.nextPremiumNameStyle(s.nameStyle,scope,grant,pieces),undefined);
+ assert.deepEqual(m.nextPremiumOwnedSets(scope,grant,pieces,notReady),[]);
+ assert.equal(m.appendNextPremiumWardrobe(categories,current,scope,grant,pieces,notReady),categories);
+ assert.equal(m.nextPremiumQuickSelection(scope,scope,grant,pieces,current,s.id,notReady),null);
+ assert.equal(m.nextPremiumNameStyle(s.nameStyle,scope,grant,pieces,notReady),undefined);
  assert.equal(m.nextPremiumQuickSets(scope,grant,pieces,ready).length,1);
- assert.deepEqual(m.nextPremiumOwnedBadges(scope,grant,pieces),[]);
+ assert.deepEqual(m.nextPremiumOwnedBadges(scope,grant,pieces,notReady),[]);
  assert.deepEqual(m.nextPremiumOwnedBadges(scope,grant,pieces,ready),[{id:s.badge,name:s.badgeName}]);
  assert.deepEqual(m.nextPremiumOwnedBadges(other,grant,pieces,ready),[]);
- assert.deepEqual(m.nextPremiumOwnedNamePresets(scope,grant,pieces),[]);
+ assert.deepEqual(m.nextPremiumOwnedNamePresets(scope,grant,pieces,notReady),[]);
  assert.equal(m.nextPremiumOwnedNamePresets(scope,grant,pieces,ready)[0].id,s.nameStyle);
  assert.deepEqual(m.nextPremiumOwnedNamePresets(scope,grant,{...pieces,nameStyles:[]},ready),[]);
  assert.equal(m.nextPremiumQuickSets(scope,undefined,pieces,ready).length,0);

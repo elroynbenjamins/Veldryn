@@ -43483,6 +43483,14 @@ function isEq2RareSet(catalogueSetId) {
 }
 var EQ2_RARE_SET_STAT_MULTIPLIER = 1.06;
 var EQ2_RARE_SET_BONUS_MULTIPLIER = 1.5;
+function isEq2DungeonSet(catalogueSetId) {
+  return !!catalogueSetId && catalogueSetId.startsWith("eq2_dungeon_");
+}
+function isEq2DungeonPiece(acquisition) {
+  return acquisition === "dungeon_drop_candidate";
+}
+var EQ2_DUNGEON_SET_STAT_MULTIPLIER = 1.22;
+var EQ2_DUNGEON_SET_BONUS_MULTIPLIER = 1.25;
 var EQ2_RARE_SET_COST_MULTIPLIER = 1.5;
 var EQ2_RARE_SET_MATERIAL = {
   1: { itemId: "TEMPERING_DUST", quantity: 1 },
@@ -44196,7 +44204,7 @@ function workshopStatsV2(piece, quality) {
   if (shared) return sharedOffhandBaseStats(shared.tier, shared.profile, quality);
   const hands = piece.slot === "weapon" ? catalogueWeaponHands.get(piece.id) : void 0;
   const handBudget = hands && hands !== "one" ? (EQUIPMENT_V2_T1_SLOT_BUDGET.weapon + EQUIPMENT_V2_T1_SLOT_BUDGET.offhand) / EQUIPMENT_V2_T1_SLOT_BUDGET.weapon : 1;
-  const total = EQUIPMENT_V2_T1_SLOT_BUDGET[piece.slot] * piece.tier * EQUIPMENT_V2_TIER_BUDGET_FACTOR * equipmentV2QualityMultiplier(quality) * (piece.rare ? EQ2_RARE_SET_STAT_MULTIPLIER : 1) * handBudget;
+  const total = EQUIPMENT_V2_T1_SLOT_BUDGET[piece.slot] * piece.tier * EQUIPMENT_V2_TIER_BUDGET_FACTOR * equipmentV2QualityMultiplier(quality) * (piece.rare ? EQ2_RARE_SET_STAT_MULTIPLIER : 1) * (piece.dungeon ? EQ2_DUNGEON_SET_STAT_MULTIPLIER : 1) * handBudget;
   const p = piece.profile, split = p === "attack" ? [1, 0, 0] : p === "defense" ? [0, 1, 0] : p === "health" ? [0, 0, 1] : p === "attack_defense" ? [0.6, 0.4, 0] : p === "attack_health" ? [0.6, 0, 0.4] : [0, 2 / 3, 1 / 3];
   return { attack: total * split[0], defense: total * split[1], hp: total * split[2] * EQUIPMENT_V2_HP_PER_BUDGET_POINT };
 }
@@ -44209,7 +44217,7 @@ var STARTER_GLOVE_INPUT_REDUCTIONS = {
 };
 var pieces = LAUNCH_CATALOGUE_PIECES_V2.map(([id2, name, tier, slot, role, classRestriction, setId, setName, acquisition, wearLevel, recipe2, classRestrictions]) => ({ id: id2, name, tier, slot, role, classRestriction, setId, setName, acquisition, wearLevel: wearLevel ?? 1, recipe: recipe2, classRestrictions })).filter(isEq2LivePiece);
 var EQ2_GEAR_ITEMS = pieces.map((p) => {
-  const stats4 = workshopStatsV2({ id: p.id, tier: p.tier, slot: p.slot, profile: workshopProfileV2(p), rare: isEq2RareSet(p.setId) }, 50);
+  const stats4 = workshopStatsV2({ id: p.id, tier: p.tier, slot: p.slot, profile: workshopProfileV2(p), rare: isEq2RareSet(p.setId), dungeon: isEq2DungeonPiece(p.acquisition) }, 50);
   return {
     id: p.id,
     name: p.name,
@@ -60858,7 +60866,12 @@ function equippedCanonicalStatGemBonusesV1(state) {
   return { statPercent, statPercentagePoints };
 }
 function legacyGemBonusValue(gemId, rollPercent) {
-  const gem2 = itemDef(gemId);
+  let gem2;
+  try {
+    gem2 = itemDef(gemId);
+  } catch {
+    return 0;
+  }
   const base = gem2.gemStat ? gem2.gemPercent ?? 0 : gem2.gemEffectValue ?? 0;
   return base * (normalizeGemRollPercentV1(rollPercent) ?? 100) / 100;
 }
@@ -60870,7 +60883,12 @@ function equippedGemBonuses(state) {
     const gemId = gearEnhancement(state, itemId).statGemId;
     if (!gemId) continue;
     if (canonicalGemMetaV1(gemId)) continue;
-    const gem2 = itemDef(gemId);
+    let gem2;
+    try {
+      gem2 = itemDef(gemId);
+    } catch {
+      continue;
+    }
     if (gem2.type === "gem" && gem2.gemStat) result[gem2.gemStat] += legacyGemBonusValue(gemId, gearEnhancement(state, itemId).statGemRollPercent);
   }
   return result;
@@ -60882,7 +60900,13 @@ function equippedEffectGemBonuses(state) {
     if (!itemId) continue;
     const enhancement = gearEnhancement(state, itemId), gemId = enhancement.effectGemId;
     if (!gemId) continue;
-    const gem2 = itemDef(gemId), meta = canonicalGemMetaV1(gemId);
+    let gem2;
+    try {
+      gem2 = itemDef(gemId);
+    } catch {
+      continue;
+    }
+    const meta = canonicalGemMetaV1(gemId);
     if (gem2.type === "gem" && gem2.gemEffect) result[gem2.gemEffect] += Math.max(0, meta ? gemRolledValueV1(meta.familyId, meta.grade, enhancement.effectGemRollPercent) : legacyGemBonusValue(gemId, enhancement.effectGemRollPercent));
   }
   result.combat_speed = Math.min(0.1, result.combat_speed);
@@ -60974,8 +60998,8 @@ function historicalTiers(classId, role, count) {
   const texts = [row.two, row.four, row.six || row.four];
   return thresholds(count).map((pieces2, i) => ({ pieces: pieces2, text: texts[Math.min(i, 2)] }));
 }
-function generatedTiers(tier, role, count, rare = false, setId = "") {
-  const base = (TIER_PERCENT[tier] ?? 1) * (rare ? EQ2_RARE_SET_BONUS_MULTIPLIER : 1), stats4 = /^eq2_t[1-4]_rootshield$|^eq2_t5_winterroot$/.test(setId) ? ["Armor", "Ward", "Ability Power"] : /^eq2_t[1-4]_quickstep$|^eq2_t5_whitefang$/.test(setId) ? ["Speed", "Armor", "Crit Damage"] : /^eq2_t[1-4]_blackscript$|^eq2_t5_nightglass$/.test(setId) ? ["Ability Power", "Armor", "Crit Damage"] : ROLE_STATS[role];
+function generatedTiers(tier, role, count, rare = false, setId = "", dungeon = false) {
+  const base = (TIER_PERCENT[tier] ?? 1) * (rare ? EQ2_RARE_SET_BONUS_MULTIPLIER : 1) * (dungeon ? EQ2_DUNGEON_SET_BONUS_MULTIPLIER : 1), stats4 = /^eq2_t[1-4]_rootshield$|^eq2_t5_winterroot$/.test(setId) ? ["Armor", "Ward", "Ability Power"] : /^eq2_t[1-4]_quickstep$|^eq2_t5_whitefang$/.test(setId) ? ["Speed", "Armor", "Crit Damage"] : /^eq2_t[1-4]_blackscript$|^eq2_t5_nightglass$/.test(setId) ? ["Ability Power", "Armor", "Crit Damage"] : ROLE_STATS[role];
   return thresholds(count).map((pieces2, i) => ({ pieces: pieces2, text: text(i === 0 ? base : i === 1 ? base : base * 1.5, stats4[Math.min(i, 2)]) }));
 }
 var grouped = /* @__PURE__ */ new Map();
@@ -60995,7 +61019,7 @@ var EQ2_SETS = [...grouped].map(([catalogueSetId, row]) => ({
   itemIds: row.itemIds,
   region: row.name.split(" ")[0],
   // Every source passes through simplifyStats, so no retired stat name reaches the runtime or the UI.
-  bonusTiers: (authoredTiers(catalogueSetId, row.itemIds) ?? (row.tier === 5 ? historicalTiers(row.classId, row.role, row.itemIds.length) : null) ?? generatedTiers(row.tier, row.role, row.itemIds.length, isEq2RareSet(catalogueSetId), catalogueSetId)).map((b) => ({ ...b, text: simplifyStats(b.text) }))
+  bonusTiers: (authoredTiers(catalogueSetId, row.itemIds) ?? (row.tier === 5 ? historicalTiers(row.classId, row.role, row.itemIds.length) : null) ?? generatedTiers(row.tier, row.role, row.itemIds.length, isEq2RareSet(catalogueSetId), catalogueSetId, isEq2DungeonSet(catalogueSetId))).map((b) => ({ ...b, text: simplifyStats(b.text) }))
 }));
 var byCatalogueId = new Map(EQ2_SETS.map((set) => [set.catalogueSetId, set]));
 
@@ -63702,7 +63726,12 @@ function effectiveStats(state, confirmedTree, compactProfile, nativeGemPreview) 
   let gearAttack = 0, gearDefense = 0;
   for (const id2 of Object.values(c.equipment)) {
     if (!id2) continue;
-    const stats4 = enhancedGearStats(state, id2);
+    let stats4;
+    try {
+      stats4 = enhancedGearStats(state, id2);
+    } catch {
+      continue;
+    }
     hp += stats4.hp;
     gearAttack += stats4.attack;
     gearDefense += stats4.defense;

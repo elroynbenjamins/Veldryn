@@ -44023,6 +44023,14 @@ function isEq2RareSet(catalogueSetId) {
 }
 var EQ2_RARE_SET_STAT_MULTIPLIER = 1.06;
 var EQ2_RARE_SET_BONUS_MULTIPLIER = 1.5;
+function isEq2DungeonSet(catalogueSetId) {
+  return !!catalogueSetId && catalogueSetId.startsWith("eq2_dungeon_");
+}
+function isEq2DungeonPiece(acquisition) {
+  return acquisition === "dungeon_drop_candidate";
+}
+var EQ2_DUNGEON_SET_STAT_MULTIPLIER = 1.22;
+var EQ2_DUNGEON_SET_BONUS_MULTIPLIER = 1.25;
 var EQ2_RARE_SET_COST_MULTIPLIER = 1.5;
 var EQ2_RARE_SET_MATERIAL = {
   1: { itemId: "TEMPERING_DUST", quantity: 1 },
@@ -44825,7 +44833,7 @@ function workshopStatsV2(piece, quality) {
   if (shared) return sharedOffhandBaseStats(shared.tier, shared.profile, quality);
   const hands = piece.slot === "weapon" ? catalogueWeaponHands.get(piece.id) : void 0;
   const handBudget = hands && hands !== "one" ? (EQUIPMENT_V2_T1_SLOT_BUDGET.weapon + EQUIPMENT_V2_T1_SLOT_BUDGET.offhand) / EQUIPMENT_V2_T1_SLOT_BUDGET.weapon : 1;
-  const total = EQUIPMENT_V2_T1_SLOT_BUDGET[piece.slot] * piece.tier * EQUIPMENT_V2_TIER_BUDGET_FACTOR * equipmentV2QualityMultiplier(quality) * (piece.rare ? EQ2_RARE_SET_STAT_MULTIPLIER : 1) * handBudget;
+  const total = EQUIPMENT_V2_T1_SLOT_BUDGET[piece.slot] * piece.tier * EQUIPMENT_V2_TIER_BUDGET_FACTOR * equipmentV2QualityMultiplier(quality) * (piece.rare ? EQ2_RARE_SET_STAT_MULTIPLIER : 1) * (piece.dungeon ? EQ2_DUNGEON_SET_STAT_MULTIPLIER : 1) * handBudget;
   const p = piece.profile, split = p === "attack" ? [1, 0, 0] : p === "defense" ? [0, 1, 0] : p === "health" ? [0, 0, 1] : p === "attack_defense" ? [0.6, 0.4, 0] : p === "attack_health" ? [0.6, 0, 0.4] : [0, 2 / 3, 1 / 3];
   return { attack: total * split[0], defense: total * split[1], hp: total * split[2] * EQUIPMENT_V2_HP_PER_BUDGET_POINT };
 }
@@ -44838,7 +44846,7 @@ var STARTER_GLOVE_INPUT_REDUCTIONS = {
 };
 var pieces = LAUNCH_CATALOGUE_PIECES_V2.map(([id2, name, tier, slot, role2, classRestriction, setId, setName, acquisition, wearLevel, recipe2, classRestrictions]) => ({ id: id2, name, tier, slot, role: role2, classRestriction, setId, setName, acquisition, wearLevel: wearLevel ?? 1, recipe: recipe2, classRestrictions })).filter(isEq2LivePiece);
 var EQ2_GEAR_ITEMS = pieces.map((p) => {
-  const stats6 = workshopStatsV2({ id: p.id, tier: p.tier, slot: p.slot, profile: workshopProfileV2(p), rare: isEq2RareSet(p.setId) }, 50);
+  const stats6 = workshopStatsV2({ id: p.id, tier: p.tier, slot: p.slot, profile: workshopProfileV2(p), rare: isEq2RareSet(p.setId), dungeon: isEq2DungeonPiece(p.acquisition) }, 50);
   return {
     id: p.id,
     name: p.name,
@@ -51776,7 +51784,12 @@ function equippedCanonicalStatGemBonusesV1(state) {
   return { statPercent, statPercentagePoints };
 }
 function legacyGemBonusValue(gemId, rollPercent) {
-  const gem2 = itemDef(gemId);
+  let gem2;
+  try {
+    gem2 = itemDef(gemId);
+  } catch {
+    return 0;
+  }
   const base = gem2.gemStat ? gem2.gemPercent ?? 0 : gem2.gemEffectValue ?? 0;
   return base * (normalizeGemRollPercentV1(rollPercent) ?? 100) / 100;
 }
@@ -51788,7 +51801,12 @@ function equippedGemBonuses(state) {
     const gemId = gearEnhancement(state, itemId).statGemId;
     if (!gemId) continue;
     if (canonicalGemMetaV1(gemId)) continue;
-    const gem2 = itemDef(gemId);
+    let gem2;
+    try {
+      gem2 = itemDef(gemId);
+    } catch {
+      continue;
+    }
     if (gem2.type === "gem" && gem2.gemStat) result[gem2.gemStat] += legacyGemBonusValue(gemId, gearEnhancement(state, itemId).statGemRollPercent);
   }
   return result;
@@ -51877,8 +51895,8 @@ function historicalTiers(classId, role2, count) {
   const texts = [row.two, row.four, row.six || row.four];
   return thresholds(count).map((pieces2, i) => ({ pieces: pieces2, text: texts[Math.min(i, 2)] }));
 }
-function generatedTiers(tier, role2, count, rare = false, setId = "") {
-  const base = (TIER_PERCENT[tier] ?? 1) * (rare ? EQ2_RARE_SET_BONUS_MULTIPLIER : 1), stats6 = /^eq2_t[1-4]_rootshield$|^eq2_t5_winterroot$/.test(setId) ? ["Armor", "Ward", "Ability Power"] : /^eq2_t[1-4]_quickstep$|^eq2_t5_whitefang$/.test(setId) ? ["Speed", "Armor", "Crit Damage"] : /^eq2_t[1-4]_blackscript$|^eq2_t5_nightglass$/.test(setId) ? ["Ability Power", "Armor", "Crit Damage"] : ROLE_STATS[role2];
+function generatedTiers(tier, role2, count, rare = false, setId = "", dungeon = false) {
+  const base = (TIER_PERCENT[tier] ?? 1) * (rare ? EQ2_RARE_SET_BONUS_MULTIPLIER : 1) * (dungeon ? EQ2_DUNGEON_SET_BONUS_MULTIPLIER : 1), stats6 = /^eq2_t[1-4]_rootshield$|^eq2_t5_winterroot$/.test(setId) ? ["Armor", "Ward", "Ability Power"] : /^eq2_t[1-4]_quickstep$|^eq2_t5_whitefang$/.test(setId) ? ["Speed", "Armor", "Crit Damage"] : /^eq2_t[1-4]_blackscript$|^eq2_t5_nightglass$/.test(setId) ? ["Ability Power", "Armor", "Crit Damage"] : ROLE_STATS[role2];
   return thresholds(count).map((pieces2, i) => ({ pieces: pieces2, text: text(i === 0 ? base : i === 1 ? base : base * 1.5, stats6[Math.min(i, 2)]) }));
 }
 var grouped = /* @__PURE__ */ new Map();
@@ -51898,7 +51916,7 @@ var EQ2_SETS = [...grouped].map(([catalogueSetId, row]) => ({
   itemIds: row.itemIds,
   region: row.name.split(" ")[0],
   // Every source passes through simplifyStats, so no retired stat name reaches the runtime or the UI.
-  bonusTiers: (authoredTiers(catalogueSetId, row.itemIds) ?? (row.tier === 5 ? historicalTiers(row.classId, row.role, row.itemIds.length) : null) ?? generatedTiers(row.tier, row.role, row.itemIds.length, isEq2RareSet(catalogueSetId), catalogueSetId)).map((b) => ({ ...b, text: simplifyStats(b.text) }))
+  bonusTiers: (authoredTiers(catalogueSetId, row.itemIds) ?? (row.tier === 5 ? historicalTiers(row.classId, row.role, row.itemIds.length) : null) ?? generatedTiers(row.tier, row.role, row.itemIds.length, isEq2RareSet(catalogueSetId), catalogueSetId, isEq2DungeonSet(catalogueSetId))).map((b) => ({ ...b, text: simplifyStats(b.text) }))
 }));
 var byCatalogueId = new Map(EQ2_SETS.map((set) => [set.catalogueSetId, set]));
 
@@ -52388,7 +52406,12 @@ function effectiveStats(state, confirmedTree, compactProfile, nativeGemPreview) 
   let gearAttack = 0, gearDefense = 0;
   for (const id2 of Object.values(c.equipment)) {
     if (!id2) continue;
-    const stats6 = enhancedGearStats(state, id2);
+    let stats6;
+    try {
+      stats6 = enhancedGearStats(state, id2);
+    } catch {
+      continue;
+    }
     hp += stats6.hp;
     gearAttack += stats6.attack;
     gearDefense += stats6.defense;
@@ -55877,38 +55900,110 @@ var ROLLS_PER_CHEST = 2;
 var bank = (id2, min, max2, weight) => ({ kind: "bank", id: id2, min, max: max2, weight });
 var bound = (id2, min, max2, weight) => ({ kind: "bound_material", id: id2, min, max: max2, weight });
 var account = (id2, min, max2, weight) => ({ kind: "account_resource", id: id2, min, max: max2, weight });
+var equipPool = (poolId, weight) => ({ kind: "dungeon_equipment", id: poolId, min: 1, max: 1, weight });
+var weaponPool = (poolId, weight) => ({ kind: "dungeon_weapon", id: poolId, min: 1, max: 1, weight });
 var pool = (id2, marks, rows3) => Object.freeze({ id: id2, marks, rows: Object.freeze(rows3.map(Object.freeze)) });
+var DUNGEON_EQUIPMENT_POOLS = Object.freeze({
+  Asterfall: Object.freeze({
+    equipment: Object.freeze([
+      "EQ2_DUNGEON_T2_HEARTWARD_AMULET",
+      "EQ2_DUNGEON_T2_HEARTWARD_CHEST",
+      "EQ2_DUNGEON_T2_HEARTWARD_HELMET",
+      "EQ2_DUNGEON_T2_HEARTWARD_LEGS",
+      "EQ2_DUNGEON_T2_LIFEBLOOM_AMULET",
+      "EQ2_DUNGEON_T2_LIFEBLOOM_CAPE",
+      "EQ2_DUNGEON_T2_LIFEBLOOM_CHEST",
+      "EQ2_DUNGEON_T2_LIFEBLOOM_GLOVES",
+      "EQ2_DUNGEON_T2_THORNSTRIDER_BOOTS",
+      "EQ2_DUNGEON_T2_THORNSTRIDER_CAPE",
+      "EQ2_DUNGEON_T2_THORNSTRIDER_GLOVES",
+      "EQ2_DUNGEON_T2_THORNSTRIDER_RING"
+    ])
+  }),
+  Sunscar: Object.freeze({
+    equipment: Object.freeze([
+      "EQ2_DUNGEON_T4_HELIARCH_GUARD_CAPE",
+      "EQ2_DUNGEON_T4_HELIARCH_GUARD_CHEST",
+      "EQ2_DUNGEON_T4_HELIARCH_GUARD_HELMET",
+      "EQ2_DUNGEON_T4_HELIARCH_GUARD_LEGS",
+      "EQ2_DUNGEON_T4_MIRAGEVEIL_ORACLE_CAPE",
+      "EQ2_DUNGEON_T4_MIRAGEVEIL_ORACLE_CHEST",
+      "EQ2_DUNGEON_T4_MIRAGEVEIL_ORACLE_GLOVES",
+      "EQ2_DUNGEON_T4_MIRAGEVEIL_ORACLE_RING",
+      "EQ2_DUNGEON_T4_SPHINXCLAW_PURSUIT_AMULET",
+      "EQ2_DUNGEON_T4_SPHINXCLAW_PURSUIT_BOOTS",
+      "EQ2_DUNGEON_T4_SPHINXCLAW_PURSUIT_GLOVES",
+      "EQ2_DUNGEON_T4_SPHINXCLAW_PURSUIT_HELMET"
+    ])
+  }),
+  Frostmarch: Object.freeze({
+    equipment: Object.freeze([
+      "EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_AMULET",
+      "EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_BOOTS",
+      "EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_CAPE",
+      "EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_GLOVES",
+      "EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_CAPE",
+      "EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_CHEST",
+      "EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_HELMET",
+      "EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_RING",
+      "EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_CHEST",
+      "EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_HELMET",
+      "EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_LEGS",
+      "EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_RING",
+      "EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_CAPE",
+      "EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_CHEST",
+      "EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_HELMET",
+      "EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_RING"
+    ]),
+    weapon: Object.freeze([
+      "EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_BASTION",
+      "EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_DAWNKEEPER",
+      "EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_DREADGUARD",
+      "EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_HEXWEAVER",
+      "EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_IRONWARDEN",
+      "EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_KNIFE_DANCER",
+      "EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_RAVAGER",
+      "EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_STONECALLER",
+      "EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_WAYFINDER",
+      "EQ2_DUNGEON_SHIVERLAKE_T5_OFFHAND_BASTION",
+      "EQ2_DUNGEON_SHIVERLAKE_T5_OFFHAND_DAWNKEEPER",
+      "EQ2_DUNGEON_SHIVERLAKE_T5_OFFHAND_HEXWEAVER",
+      "EQ2_DUNGEON_SHIVERLAKE_T5_OFFHAND_IRONWARDEN"
+    ])
+  })
+});
 var CHESTS = Object.freeze({
   Asterfall: pool("DUNGEON_ASTERFALL_CHEST", 300, [
-    bank("MOSS_FIBER", 50, 100, 18),
-    bank("GREENWOOD_LOG", 50, 100, 18),
+    bank("MOSS_FIBER", 50, 100, 19),
+    bank("GREENWOOD_LOG", 50, 100, 19),
     bank("WOLF_PELT", 30, 60, 17),
     bank("IRONWOOD_LOG", 30, 60, 17),
-    account("companionEssence", 25, 50, 12),
-    bound("TEMPERING_DUST", 5, 10, 8),
+    account("companionEssence", 25, 50, 13),
     bound("GEM_DUST", 3, 6, 5),
     account("bondstones", 1, 1, 3),
-    bound("TEMPERING_CORE", 1, 1, 2)
+    bound("TEMPERING_CORE", 1, 1, 2),
+    equipPool("Asterfall", 5)
   ]),
   Sunscar: pool("DUNGEON_SUNSCAR_CHEST", 600, [
     bank("DUNEWOOD", 50, 100, 22),
     bank("SUNSCALE", 50, 100, 22),
     bank("SUNSTONE_INGOT", 20, 40, 21),
-    account("companionEssence", 40, 80, 14),
-    bound("TEMPERING_DUST", 8, 15, 8),
-    bound("GEM_DUST", 5, 10, 5),
+    account("companionEssence", 40, 80, 16),
+    bound("GEM_DUST", 5, 10, 6),
     account("bondstones", 1, 2, 5),
-    bound("TEMPERING_CORE", 1, 2, 3)
+    bound("TEMPERING_CORE", 1, 2, 3),
+    equipPool("Sunscar", 5)
   ]),
   Frostmarch: pool("DUNGEON_FROSTMARCH_CHEST", 900, [
     bank("WHITEPINE_LOG", 40, 80, 22),
     bank("FROSTIRON", 30, 60, 22),
     bank("RIME_RESIN", 30, 60, 16),
     account("companionEssence", 60, 100, 15),
-    bound("TEMPERING_DUST", 10, 20, 8),
     bound("GEM_DUST", 8, 12, 5),
     account("bondstones", 1, 2, 7),
-    bound("TEMPERING_CORE", 1, 2, 5)
+    bound("TEMPERING_CORE", 1, 2, 3),
+    equipPool("Frostmarch", 5),
+    weaponPool("Frostmarch", 5)
   ])
 });
 var EFFECT_GEM_CHEST = pool("DUNGEON_EFFECT_GEM_CHEST", 1e3, [
@@ -55943,6 +56038,7 @@ function sample(rng, max2) {
 }
 function rollRegionalChest(region, rng) {
   const { rows: rows3 } = get(region);
+  const pools = DUNGEON_EQUIPMENT_POOLS[region];
   return Array.from({ length: region === "EffectGem" ? 1 : ROLLS_PER_CHEST }, () => {
     let ticket = sample(rng, rows3.reduce((sum, row2) => sum + row2.weight, 0));
     let row;
@@ -55955,6 +56051,12 @@ function rollRegionalChest(region, rng) {
     }
     if (!row) throw Error("invalid chest roll");
     const quantity = row.min + (row.max === row.min ? 0 : sample(rng, row.max - row.min + 1));
+    if (row.kind === "dungeon_equipment" && pools) {
+      return { kind: "dungeon_equipment", id: pools.equipment[sample(rng, pools.equipment.length)], quantity: 1 };
+    }
+    if (row.kind === "dungeon_weapon" && pools) {
+      return { kind: "dungeon_weapon", id: pools.weapon[sample(rng, pools.weapon.length)], quantity: 1 };
+    }
     return { kind: row.kind, id: row.id, quantity };
   });
 }
@@ -57317,19 +57419,39 @@ var DUNGEON_ENDURANCE_DIFFICULTY = Object.freeze({
   defensePerRoom: 1.012,
   maxRoom: 43
 });
-function dungeonDepthMultipliers(roomDepth, enabled) {
+var DUNGEON_DEPTH_PRESSURE_VERSION = 2;
+var DUNGEON_DEPTH_PRESSURE_V2 = Object.freeze({
+  /** Up to and including the first boss, the v1 curve exactly. */
+  hpPerRoom: 1.035,
+  attackPerRoom: 1.022,
+  /** Past the first boss the ratio inverts; continued chapters sharpen. */
+  deepStart: 8,
+  deepHpPerRoom: 1.028,
+  deepAttackPerRoom: 1.03,
+  defensePerRoom: 1.012,
+  maxRoom: 43
+});
+function dungeonDepthMultipliers(roomDepth, enabled, pressureVersion) {
   if (!enabled) return { hp: 1, attack: 1, defense: 1 };
-  if (!Number.isSafeInteger(roomDepth) || roomDepth < 1 || roomDepth > DUNGEON_ENDURANCE_DIFFICULTY.maxRoom) throw new Error("invalid_dungeon_depth");
+  const v2 = pressureVersion === DUNGEON_DEPTH_PRESSURE_VERSION;
+  const curve = v2 ? DUNGEON_DEPTH_PRESSURE_V2 : DUNGEON_ENDURANCE_DIFFICULTY;
+  if (!Number.isSafeInteger(roomDepth) || roomDepth < 1 || roomDepth > curve.maxRoom) throw new Error("invalid_dungeon_depth");
   const steps = roomDepth - 1;
+  if (!v2) return {
+    hp: Math.pow(curve.hpPerRoom, steps),
+    attack: Math.pow(curve.attackPerRoom, steps),
+    defense: Math.pow(curve.defensePerRoom, steps)
+  };
+  const near = Math.min(steps, DUNGEON_DEPTH_PRESSURE_V2.deepStart - 1), deep = Math.max(0, steps - near);
   return {
-    hp: Math.pow(DUNGEON_ENDURANCE_DIFFICULTY.hpPerRoom, steps),
-    attack: Math.pow(DUNGEON_ENDURANCE_DIFFICULTY.attackPerRoom, steps),
-    defense: Math.pow(DUNGEON_ENDURANCE_DIFFICULTY.defensePerRoom, steps)
+    hp: Math.pow(DUNGEON_DEPTH_PRESSURE_V2.hpPerRoom, near) * Math.pow(DUNGEON_DEPTH_PRESSURE_V2.deepHpPerRoom, deep),
+    attack: Math.pow(DUNGEON_DEPTH_PRESSURE_V2.attackPerRoom, near) * Math.pow(DUNGEON_DEPTH_PRESSURE_V2.deepAttackPerRoom, deep),
+    defense: Math.pow(DUNGEON_DEPTH_PRESSURE_V2.defensePerRoom, steps)
   };
 }
 var DUNGEON_BOSS_ENDURANCE_VERSION = 2;
-function dungeonEncounterDepthMultipliers(roomDepth, enabled, isBoss, bossVersion) {
-  const original = dungeonDepthMultipliers(roomDepth, enabled);
+function dungeonEncounterDepthMultipliers(roomDepth, enabled, isBoss, bossVersion, pressureVersion) {
+  const original = dungeonDepthMultipliers(roomDepth, enabled, pressureVersion);
   if (!enabled || !isBoss || bossVersion !== DUNGEON_BOSS_ENDURANCE_VERSION) return original;
   const steps = roomDepth - 1;
   return { hp: Math.pow(1.022, steps), attack: original.attack, defense: Math.pow(1.006, steps) };
@@ -57465,7 +57587,7 @@ var QModeService = class {
     const isCombat = selected2.kind === "battle" || selected2.kind === "elite" || selected2.kind === "boss";
     const regional2 = regionalPowerMultipliers(run.expeditionId, run.tier, run.regionalBalanceVersion === 1, selected2.contentId, run.rootboundT3CalibrationVersion);
     const encounterDepth = run.enduranceRouteVersion === 1 && selected2.kind === "boss" ? Math.max(1, selected2.depth - DUNGEON_ENDURANCE.checkpointInterval) : selected2.depth;
-    const depth = dungeonEncounterDepthMultipliers(encounterDepth, run.enduranceRouteVersion === 1, selected2.kind === "boss", run.bossEnduranceVersion);
+    const depth = dungeonEncounterDepthMultipliers(encounterDepth, run.enduranceRouteVersion === 1, selected2.kind === "boss", run.bossEnduranceVersion, run.depthPressureVersion);
     const maxDurationMs = dungeonBossTimeLimitMs(selected2.depth, run.enduranceRouteVersion === 1, selected2.kind === "boss", run.bossEnduranceVersion);
     const bossTuning = run.regionalBalanceVersion === 1 && run.tier === 1 && selected2.contentId === "BOSS_EXP_SOLAR" ? { profileId: "sunscar-regional-solar-ward-cadence-v1", abilityCooldownMultipliers: { BOSS_EXP_SOLAR_WARD: 3 } } : void 0;
     const result = resolveCoopNode({ runId: run.id, serverSecret: this.serverSecret, node: selected2, players: isCombat ? preparedCoopCombatants(run.players, run.persistentState.preparedAlchemyPotionIdsByActor) : run.players, statTreeGrants: run.statTreeGrants, state: run.persistentState, tier: run.tierScalingVersion === 2 ? run.tier : void 0, enemyAttackMultiplier: (run.qmodePressureVersion === 1 ? 1.005 : 1) * (regional2?.attack ?? 1) * depth.attack, enemyHpMultiplier: (regional2?.hp ?? 1) * depth.hp, enemyDefenseMultiplier: (regional2?.defense ?? 1) * depth.defense, enemyLevel: regional2?.enemyLevel, enemyDamageProfile: run.qmodePressureVersion === 1 ? "qmode-v1" : void 0, enduranceLootVersion: run.enduranceRouteVersion, campfireBalanceVersion: run.graph.generatorVersion?.endsWith("-endurance-v2") ? 2 : void 0, deferArtifactChoice: run.enduranceRouteVersion === 1 && run.qmodePressureVersion === 1, bossTuning, maxDurationMs, safetyAiPlayerIds: input.safetyAiPlayerIds });
@@ -57494,7 +57616,7 @@ var QModeService = class {
   createRun(input) {
     const endurance = input.balanceVersion === REGIONAL_DUNGEON_BALANCE_VERSION;
     const graph2 = generateCoopRouteGraph(this.serverSecret, input.expeditionId, input.runId, input.contentVersion, input.balanceVersion, endurance ? "endurance" : "legacy");
-    const run = { id: input.runId, requestId: input.requestId, controllerAccountId: input.controllerAccountId, expeditionId: input.expeditionId, tier: input.tier, rewardBaseMarks: currentDungeonBaseMarks(input.expeditionId), graph: graph2, currentNodeId: graph2.entryNodeId, phase: "awaiting_choice", players: input.players, ...input.statTreeGrants?.length ? { statTreeGrants: structuredClone(input.statTreeGrants) } : {}, persistentState: initialPersistentRunState(input.players), ...endurance ? { enduranceRouteVersion: 1, bossEnduranceVersion: DUNGEON_BOSS_ENDURANCE_VERSION } : {}, tierScalingVersion: 2, ...input.balanceVersion === REGIONAL_DUNGEON_BALANCE_VERSION ? { regionalBalanceVersion: 1 } : {}, ...input.balanceVersion === REGIONAL_DUNGEON_BALANCE_VERSION && input.qmodePressureVersion === 1 && input.expeditionId === "EXP_001" && input.tier === 3 ? { rootboundT3CalibrationVersion: 1 } : {}, qmodePressureVersion: input.qmodePressureVersion, echoSourceAccountIds: input.echoSourceAccountIds, npcCharacterIds: input.npcCharacterIds ?? [] };
+    const run = { id: input.runId, requestId: input.requestId, controllerAccountId: input.controllerAccountId, expeditionId: input.expeditionId, tier: input.tier, rewardBaseMarks: currentDungeonBaseMarks(input.expeditionId), graph: graph2, currentNodeId: graph2.entryNodeId, phase: "awaiting_choice", players: input.players, ...input.statTreeGrants?.length ? { statTreeGrants: structuredClone(input.statTreeGrants) } : {}, persistentState: initialPersistentRunState(input.players), ...endurance ? { enduranceRouteVersion: 1, bossEnduranceVersion: DUNGEON_BOSS_ENDURANCE_VERSION, depthPressureVersion: DUNGEON_DEPTH_PRESSURE_VERSION } : {}, tierScalingVersion: 2, ...input.balanceVersion === REGIONAL_DUNGEON_BALANCE_VERSION ? { regionalBalanceVersion: 1 } : {}, ...input.balanceVersion === REGIONAL_DUNGEON_BALANCE_VERSION && input.qmodePressureVersion === 1 && input.expeditionId === "EXP_001" && input.tier === 3 ? { rootboundT3CalibrationVersion: 1 } : {}, qmodePressureVersion: input.qmodePressureVersion, echoSourceAccountIds: input.echoSourceAccountIds, npcCharacterIds: input.npcCharacterIds ?? [] };
     this.repository.save(run);
     return structuredClone(run);
   }

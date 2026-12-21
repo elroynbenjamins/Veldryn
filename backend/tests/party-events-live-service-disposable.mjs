@@ -1,0 +1,214 @@
+/**
+ * Party Events live service: disposable-Postgres check of 20261221130000.
+ *
+ * Loads the real private v2 foundation migrations and the service migration into an in-memory
+ * database (never a Supabase project), then plays one finished event through to the end:
+ * finale result -> ranking -> reward quote and payout -> Sigil shop -> honours.
+ */
+import {strict as assert} from 'node:assert';
+import {readFileSync,readdirSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import path from 'node:path';
+import {PGlite} from '@electric-sql/pglite';
+
+const here=path.dirname(fileURLToPath(import.meta.url));
+const migrations=path.join(here,'../supabase/migrations');
+const db=new PGlite();
+const uuid=n=>`${String(n).padStart(8,'0')}-1111-4111-8111-111111111111`;
+const accounts=[1,2,3].map(uuid),characters=[11,12,13].map(uuid),party=uuid(20),rival=uuid(21),rivalAccounts=[4,5].map(uuid),rivalCharacters=[14,15].map(uuid);
+const one=async(sql,params=[])=>(await db.query(sql,params)).rows[0];
+const value=async(sql,params=[])=>Object.values(await one(sql,params))[0];
+const rejects=async(sql,params,code)=>{
+ let message='';
+ try{await db.query(sql,params);}catch(error){message=String(error.message);}
+ assert.ok(message.includes(code),`expected ${code}, got "${message}" for ${sql.slice(0,70)}`);
+};
+const state=(characterId,gold)=>({character:{id:characterId,gold,level:30},account:{unlockedTitleIds:[],unlockedProfileBorderIds:[]},
+ inventory:{capacity:2,stacks:[{itemId:'GREENWOOD_LOG',quantity:5}]},bank:{capacity:1,stacks:[]},
+ skills:[{skillId:'woodcutting',level:12,xp:100},{skillId:'mining',level:3,xp:10}]});
+try{
+ await db.exec(`
+ create role anon; create role authenticated; create role service_role bypassrls;
+ create schema auth; create schema private;
+ create function auth.uid() returns uuid language sql stable as
+  'select nullif(current_setting(''app.test_uid'',true),'''')::uuid';
+ create table auth.users(id uuid primary key);
+ create table public.characters(id uuid primary key,account_id uuid not null,name text not null,gold bigint not null default 0,updated_at timestamptz default now());
+ create table public.character_wallets(character_id uuid primary key,gold bigint not null,updated_at timestamptz default now());
+ create table public.parties(id uuid primary key,status text not null default 'active',leader_account_id uuid not null,leader_character_id uuid);
+ create table public.party_members(party_id uuid not null,account_id uuid not null,left_at timestamptz,joined_at timestamptz default now());
+ create table public.online_game_states(account_id uuid primary key,character_id uuid,state jsonb,revision bigint not null default 1,updated_at timestamptz default now());
+ create table public.social_contribution_outbox(id uuid primary key default gen_random_uuid(),source_event_id text not null unique,account_id uuid not null,
+  party_id_at_settlement uuid,party_name_at_settlement text,event_json jsonb not null,targets_json jsonb not null,status text not null default 'pending',
+  attempts integer not null default 0,last_error text,available_at timestamptz not null default now(),locked_at timestamptz,processed_at timestamptz,
+  result_json jsonb,created_at timestamptz not null default now());
+ create table public.guilds(id uuid primary key,tag text,tag_color_id text);
+ create table public.guild_members(guild_id uuid,account_id uuid primary key);
+ create table public.player_name_styles_v1(account_id uuid primary key,mode text not null default 'default',solid_color text,vip_fallback_color text,
+  gradient_colors text[] not null default '{}',animation text not null default 'none',updated_at timestamptz default now());
+ create table private.account_commerce_entitlements_v1(account_id uuid primary key,vip boolean default false,vip_plus boolean default false,
+  supporter_active boolean default false,supporter_expires_at timestamptz);
+ create function private.commerce_entitlements_v1(p_account_id uuid) returns table(vip boolean,vip_plus boolean,supporter boolean)
+ language sql stable as $$ select coalesce(e.vip,false),coalesce(e.vip_plus,false),coalesce(e.supporter_active,false)
+  from (select 1) seed left join private.account_commerce_entitlements_v1 e on e.account_id=p_account_id $$;
+ create table private.player_collectible_badges_v1(account_id uuid not null,badge_id text not null,awarded_at timestamptz default now(),primary key(account_id,badge_id));
+ `);
+ const foundation=readdirSync(migrations).filter(name=>/^20261108\d+_party_/.test(name)).sort();
+ assert.equal(foundation.length,9,'the nine private v2 foundation migrations');
+ for(const name of [...foundation,'20261221130000_party_events_live_service_v1.sql'])
+  await db.exec(readFileSync(path.join(migrations,name),'utf8')).catch(error=>{throw Error(name+': '+error.message);});
+
+ // --- Everything is off by default -------------------------------------------------------------
+ for(const [i,account] of [...accounts,...rivalAccounts].entries()){
+  const character=[...characters,...rivalCharacters][i];
+  await db.query('insert into auth.users(id) values($1)',[account]);
+  await db.query('insert into public.characters(id,account_id,name,gold) values($1,$2,$3,1000)',[character,account,'Hero'+i]);
+  await db.query('insert into public.character_wallets(character_id,gold) values($1,1000)',[character]);
+  await db.query('insert into public.online_game_states(account_id,character_id,state,revision) values($1,$2,$3,7)',[account,character,JSON.stringify(state(character,1000))]);
+ }
+ await db.query('insert into public.parties(id,leader_account_id,leader_character_id) values($1,$2,$3),($4,$5,$6)',[party,accounts[0],characters[0],rival,rivalAccounts[0],rivalCharacters[0]]);
+ for(const account of accounts)await db.query('insert into public.party_members(party_id,account_id) values($1,$2)',[party,account]);
+ for(const account of rivalAccounts)await db.query('insert into public.party_members(party_id,account_id) values($1,$2)',[rival,account]);
+ const off=await value('select public.party_event_status_server_v1($1)',[accounts[0]]);
+ assert.equal(off.released,false);assert.equal(off.event,null);assert.equal(off.party.isLeader,true);assert.equal(off.party.memberCount,3);
+ assert.deepEqual(await value('select private.party_event_tick_v1()'),{skipped:true},'the tick is inert while the switch is off');
+ await rejects('select public.party_sigil_shop_purchase_server_v1($1,$2,$3,0.5)',[accounts[0],'psigil_caravan_border','request-0001'],'party_sigil_shop_unreleased');
+ await rejects('select public.party_event_planning_server_v1($1)',[accounts[0]],'PARTY_WEEKLY_EVENTS_DISABLED');
+
+ // --- A finished event from the first calendar week ----------------------------------------------
+ await db.exec(`update private.party_weekly_event_gate_v2 set enabled=true;update private.party_event_leaderboard_gate_v2 set enabled=true;
+  update public.party_sigil_shop_settings_v1 set enabled=true;`);
+ const plan=await value('select public.party_event_planning_server_v1($1)',[accounts[0]]);
+ assert.equal(plan.participants.length,3);assert.deepEqual(plan.participants[0].levels,{woodcutting:12,mining:3,herbalism:1});
+ await rejects('select public.party_event_planning_server_v1($1)',[accounts[1]],'PARTY_EVENT_LEADER_REQUIRED');
+ const week='2026-11-09 00:00:00+00';
+ const seed=async(partyId,members,chars,difficulty,size,target,points)=>{
+  const event=await value(`insert into private.party_weekly_event_instances_v2(party_id,starts_at,ends_at,family,variation,difficulty,seed,member_count,target_points)
+   values($1,$2::timestamptz,$2::timestamptz+interval '7 days','broken_caravan','ambush',$3,42,$4,$5) returning id`,[partyId,week,difficulty,size,target]);
+  for(const [i,account] of members.entries()){
+   await db.query('insert into private.party_weekly_event_members_v2(event_id,account_id,week_start,activity_points,special_points) values($1,$2,$3,$4,0)',[event,account,week,points[i]]);
+   await db.query(`insert into private.party_event_boss_loadouts_v2(event_id,account_id,character_id,loadout_id,revision,snapshot_hash,snapshot_json)
+    values($1,$2,$3,'main',1,$4,$5)`,[event,account,chars[i],'a'.repeat(64),JSON.stringify({pad:'x'.repeat(200)})]);
+  }
+  return event;
+ };
+ const event=await seed(party,accounts,characters,'heroic',3,135,[30,20,8]);
+ const rivalEvent=await seed(rival,rivalAccounts,rivalCharacters,'heroic',2,100,[30,30]);
+ const due=await value('select public.party_event_status_server_v1($1)',[accounts[0]]);
+ assert.equal(due.event.eventId,event);assert.equal(due.event.finaleDue,true);assert.equal(due.event.members.length,3);assert.ok(due.event.members.every(m=>m.loadoutSaved));
+ const result=(cleared,damage,size)=>JSON.stringify({tiersCleared:cleared,highestTierReached:cleared+1,rewardBand:Math.min(6,Math.floor(cleared/2)+1),totalBossDamage:damage,
+  tiers:Array.from({length:cleared+1},(_,i)=>({tier:i+1})),
+  contributions:Array.from({length:size},()=>({damage:damage/size,healing:10,shielding:5,absorbedDamage:3,interrupts:1}))});
+ const locked=await value('select public.party_event_finale_lock_server_v1($1)',[event]);
+ assert.equal(locked.roster.length,3);assert.equal(locked.difficulty,'heroic');assert.equal(locked.seed,42);
+ assert.equal((await value('select public.party_event_finale_record_server_v1($1,$2)',[event,result(5,90000,3)])).rewardBand,3);
+ assert.equal((await value('select public.party_event_finale_record_server_v1($1,$2)',[event,result(9,1,3)])).alreadyRecorded,true,'a finale is recorded once');
+ await db.query('select public.party_event_finale_lock_server_v1($1)',[rivalEvent]);
+ await db.query('select public.party_event_finale_record_server_v1($1,$2)',[rivalEvent,result(3,50000,2)]);
+
+ // --- Rankings ------------------------------------------------------------------------------------
+ const board=await value(`select public.party_event_rankings_server_v1($1,null,'heroic','depth',null,50)`,[accounts[0]]);
+ assert.equal(board.rows.length,2);assert.equal(board.rows[0].partyId,party);assert.equal(board.rows[0].rank,1);assert.equal(board.ownPartyId,party);
+ assert.equal(board.rows[0].partyName,"Hero0's Party");assert.equal(board.rows[1].tiersCleared,3);
+
+ // --- Reward: choose, then pay exactly once -------------------------------------------------------
+ const done=await value('select public.party_event_status_server_v1($1)',[accounts[0]]);
+ assert.equal(done.event.status,'completed');assert.equal(done.event.finale.tiersCleared,5);
+ assert.equal(done.event.reward.status,'pending');assert.equal(done.event.reward.sigils,Math.round((40+20*3)*1.35));
+ const quote=await value(`select public.party_event_reward_quote_server_v1($1,$2,'warrior')`,[accounts[0],event]);
+ assert.equal(quote.bundle.kind,'warrior');assert.equal(quote.revision,7);assert.equal(quote.walletGold,1000);assert.equal(quote.sigils,135);
+ const paid={...quote.state,character:{...quote.state.character,gold:1000+quote.bundle.gold}};
+ await rejects('select public.party_event_reward_commit_server_v1($1,$2,$3,$4)',[accounts[0],event,6,JSON.stringify(paid)],'stale_state');
+ await rejects('select public.party_event_reward_commit_server_v1($1,$2,$3,$4)',[accounts[0],event,7,
+  JSON.stringify({...paid,character:{...paid.character,gold:999999}})],'PARTY_EVENT_REWARD_GOLD_MISMATCH');
+ const claim=await value('select public.party_event_reward_commit_server_v1($1,$2,$3,$4)',[accounts[0],event,7,JSON.stringify(paid)]);
+ assert.equal(claim.status,'claimed');assert.equal(claim.sigilsGranted,135);assert.equal(claim.sigils,135);
+ assert.equal(await value('select gold from public.character_wallets where character_id=$1',[characters[0]]),1000+quote.bundle.gold);
+ assert.equal(await value('select gold from public.characters where id=$1',[characters[0]]),1000+quote.bundle.gold);
+ assert.equal(await value('select revision from public.online_game_states where account_id=$1',[accounts[0]]),8);
+ const again=await value('select public.party_event_reward_commit_server_v1($1,$2,$3,$4)',[accounts[0],event,7,JSON.stringify(paid)]);
+ assert.equal(again.status,'already_claimed');assert.equal(again.sigils,135,'a replay pays nothing');
+ // The 8-point member is below the full-cache line: a participation reward, no choice.
+ await rejects(`select public.party_event_reward_quote_server_v1($1,$2,'warrior')`,[accounts[2],event],'PARTY_EVENT_INVALID_REWARD_CHOICE');
+ const small=await value('select public.party_event_reward_quote_server_v1($1,$2,null)',[accounts[2],event]);
+ assert.equal(small.bundle.kind,'participation');assert.equal(small.sigils,Math.round((10+4*3)*1.35));
+
+ // --- Sigil shop ----------------------------------------------------------------------------------
+ const buy=(offer,request,roll=0)=>value('select public.party_sigil_shop_purchase_server_v1($1,$2,$3,$4)',[accounts[0],offer,request,roll]);
+ await rejects('select public.party_sigil_shop_purchase_server_v1($1,$2,$3,0)',[accounts[0],'psigil_caravan_border','request-0002'],'insufficient_party_sigils');
+ const chest=await buy('psigil_gear_chest_t2','request-0003',0.999);
+ assert.equal(chest.status,'purchased');assert.equal(chest.sigils,55);assert.match(chest.rewardId,/^EQ2_PARTY_WEAPON_T2_/);assert.equal(chest.storedIn,'inventory');
+ assert.deepEqual(await buy('psigil_gear_chest_t2','request-0003',0.1),{status:'already_purchased',offerId:'psigil_gear_chest_t2',rewardId:chest.rewardId,sigils:55,requestId:'request-0003'});
+ assert.deepEqual((await db.query('select tier,count(*)::int as n from public.party_sigil_gear_pool_v1 group by tier order by tier')).rows,
+  [{tier:2,n:9},{tier:3,n:29},{tier:4,n:20},{tier:5,n:9}],'the pools match the gear catalogue');
+ await db.query(`update public.party_sigil_wallets_v1 set balance=5000 where account_id=$1`,[accounts[0]]);
+ assert.equal((await buy('psigil_gear_chest_t4','request-0004',0)).storedIn,'bank','a full bag sends the piece to the Bank');
+ await rejects('select public.party_sigil_shop_purchase_server_v1($1,$2,$3,0)',[accounts[0],'psigil_gear_chest_t4','request-0005'],'party_sigil_storage_full');
+ assert.equal(await value('select balance from public.party_sigil_wallets_v1 where account_id=$1',[accounts[0]]),4850,'a refused purchase costs nothing');
+ assert.equal((await buy('psigil_caravan_border','request-0006')).rewardId,'party:broken-caravan:lantern-frame');
+ await rejects('select public.party_sigil_shop_purchase_server_v1($1,$2,$3,0)',[accounts[0],'psigil_caravan_border','request-0007'],'party_sigil_reward_already_owned');
+ await buy('psigil_companion_wardling','request-0008');await buy('psigil_name_lantern_gold','request-0009');await buy('psigil_name_finale_gradient','request-0010');
+ const saved=await value('select state from public.online_game_states where account_id=$1',[accounts[0]]);
+ assert.deepEqual(saved.account.unlockedProfileBorderIds,['party:broken-caravan:lantern-frame']);
+ assert.deepEqual(saved.account.unlockedCombatCompanionIds,['PARTY_COMPANION_WARDLING']);
+ assert.equal(saved.account.combatCompanionProgress.PARTY_COMPANION_WARDLING.level,1);
+ assert.deepEqual(saved.account.unlockedNameStyleIds,['party:name:lantern_gold','party:name:finale_radiance']);
+ assert.equal(saved.inventory.stacks.length,2);assert.equal(saved.bank.stacks.length,1);assert.ok(saved.bank.stacks[0].instanceId);
+ const snapshot=await value('select public.party_sigil_shop_snapshot_server_v1($1)',[accounts[0]]);
+ assert.equal(snapshot.sigils,4850-200-1000-500-1500);assert.equal(snapshot.offers.length,16);
+ assert.deepEqual(snapshot.ownedOfferIds,['psigil_caravan_border','psigil_companion_wardling','psigil_name_finale_gradient','psigil_name_lantern_gold']);
+
+ // --- Name styles: owned, so worn and seen without a membership ---------------------------------
+ await db.query(`select set_config('app.test_uid',$1,false)`,[accounts[1]]);
+ await rejects(`select public.party_sigil_name_style_apply_v1('party:name:lantern_gold')`,[],'NAME_STYLE_NOT_OWNED');
+ await db.query(`select set_config('app.test_uid',$1,false)`,[accounts[0]]);
+ assert.equal((await value(`select public.party_sigil_name_style_apply_v1('party:name:lantern_gold')`)).solidColor,'#FFB347');
+ const shown=async()=>(await one('select player_name_style from public.guild_identities($1)',[[accounts[0]]])).player_name_style;
+ assert.deepEqual(await shown(),{mode:'solid',solidColor:'#FFB347',animation:'none'});
+ assert.equal((await value(`select public.party_sigil_name_style_apply_v1('party:name:finale_radiance')`)).mode,'gradient');
+ assert.deepEqual(await shown(),{mode:'gradient',gradientColors:['#FFB347','#FF6F91','#B07CFF'],animation:'flow'});
+ await db.query(`update public.player_name_styles_v1 set mode='solid',solid_color='#123456' where account_id=$1`,[accounts[0]]);
+ assert.deepEqual(await shown(),{mode:'default',animation:'none'},'a colour that was not bought still needs a membership');
+
+ // --- Honours: decided once, two days after the week closes --------------------------------------
+ const tick=await value('select private.party_event_tick_v1()');
+ assert.equal(tick.skipped,false);assert.equal(tick.honoured,5,'three + two members with at least five Event Points');
+ const titles=async account=>(await value('select state from public.online_game_states where account_id=$1',[account])).account.unlockedTitleIds;
+ assert.deepEqual(await titles(accounts[1]),['party_finale_champion','party_finale_vanguard','party_finale_contender','party_heroic_conqueror']);
+ assert.deepEqual(await titles(rivalAccounts[0]),['party_finale_vanguard','party_finale_contender']);
+ assert.equal(await value(`select count(*)::int from private.player_collectible_badges_v1 where badge_id='event_champion'`),3);
+ assert.equal((await value('select private.party_event_tick_v1()')).honoured,0,'honours are not awarded twice');
+
+ // --- A running event: the tick opens the stage vote, the party decides it, the stage advances ----
+ // Events can only exist in a calendar event week, so this part runs when the clock is in one.
+ if(await value('select active from private.party_event_cadence_v2(now())')){
+  const liveParty=uuid(22),voters=[6,7].map(uuid);
+  for(const account of voters){await db.query('insert into auth.users(id) values($1)',[account]);await db.query('insert into public.party_members(party_id,account_id) values($1,$2)',[liveParty,account]);}
+  await db.query('insert into public.parties(id,leader_account_id) values($1,$2)',[liveParty,voters[0]]);
+  const live=await value(`insert into private.party_weekly_event_instances_v2(party_id,starts_at,ends_at,family,variation,difficulty,seed,member_count,target_points,stage,event_points)
+   select $1,c.event_start,c.event_end,c.family,'route','standard',7,2,100,2,80 from private.party_event_cadence_v2(now()) c returning id`,[liveParty]);
+  for(const account of voters)await db.query('insert into private.party_weekly_event_members_v2(event_id,account_id,week_start) select $1,$2,starts_at from private.party_weekly_event_instances_v2 where id=$1',[live,account]);
+  await db.query(`insert into private.party_weekly_event_supply_orders_v2(event_id,stage,kind,item_id,category,tier,target_quantity,donated_quantity,estimated_gather_seconds)
+   values($1,2,'required','GREENWOOD_LOG','wood','common',10,10,200)`,[live]);
+  await db.query('select private.party_event_tick_v1()');
+  const opened=(await value('select public.party_event_status_server_v1($1)',[voters[0]])).event;
+  assert.equal(opened.eventId,live);assert.equal(opened.stage,2);assert.equal(opened.votes.length,1);assert.equal(opened.votes[0].status,'open');
+  assert.equal(opened.votes[0].defaultChoice,opened.votes[0].options[0]);
+  for(const account of voters)await db.query('select public.party_event_vote_server_v1($1,$2,$3)',[account,opened.votes[0].voteId,opened.votes[0].options[1]]);
+  await db.query('select private.party_event_tick_v1()');
+  const advanced=(await value('select public.party_event_status_server_v1($1)',[voters[0]])).event;
+  assert.equal(advanced.votes[0].resolvedChoice,opened.votes[0].options[1]);assert.equal(advanced.stage,3,'points, supplies and the vote are in');
+  await db.query('select private.party_event_tick_v1()');
+  assert.equal((await value('select public.party_event_status_server_v1($1)',[voters[0]])).event.votes.length,2,'the finale vote opens at stage 3');
+  console.log('PASS: running event (votes and stage advance)');
+ }else console.log('SKIP: running-event part (not a calendar event week)');
+ for(const family of ['broken_caravan','nightfall_hunt','broken_wards','lost_reliquary'])for(const stage of [2,3])
+  assert.ok((await value('select private.party_event_vote_options_v1($1,$2::smallint)',[family,stage])).length>=2,family+' stage '+stage+' has vote options');
+
+ // --- Grants --------------------------------------------------------------------------------------
+ const open=(await db.query(`select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+  where n.nspname in ('public','private') and (p.proname like 'party_event_%' or p.proname like 'party_sigil_%')
+   and (has_function_privilege('anon',p.oid,'execute') or has_function_privilege('authenticated',p.oid,'execute')) order by 1`)).rows.map(r=>r.proname);
+ assert.deepEqual(open,['party_sigil_name_style_apply_v1'],'only the own-account name style call is open to players');
+ console.log('PASS: party events live service (finale, rankings, payout, Sigil shop, name styles, honours)');
+}finally{await db.close();}

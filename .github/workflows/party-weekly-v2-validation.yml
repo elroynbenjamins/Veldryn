@@ -11,6 +11,14 @@ on:
       - 'tools/party-events-eq2-calibration*'
       - 'backend/src/server/party/weekly-party-boss-traits-v90.ts'
       - 'backend/online/party-event-loadout-v4.ts'
+      - 'backend/online/party-events.ts'
+      - 'backend/online/tests/party-events.ts'
+      - 'backend/online/coop.ts'
+      - 'backend/src/server/party/party-sigil-shop-v1.ts'
+      - 'backend/supabase/migrations/20261108*_party_*.sql'
+      - 'backend/supabase/migrations/20261221130000_party_events_live_service_v1.sql'
+      - 'backend/tests/party-events-live-service-disposable.mjs'
+      - 'apps/mobile/src/content/party-event-equipment.ts'
       - 'backend/src/server/party/__tests__/weekly-party-events-v2.ts'
       - 'backend/package.json'
       - '.github/workflows/party-weekly-v2-validation.yml'
@@ -26,6 +34,14 @@ on:
       - 'tools/party-events-eq2-calibration*'
       - 'backend/src/server/party/weekly-party-boss-traits-v90.ts'
       - 'backend/online/party-event-loadout-v4.ts'
+      - 'backend/online/party-events.ts'
+      - 'backend/online/tests/party-events.ts'
+      - 'backend/online/coop.ts'
+      - 'backend/src/server/party/party-sigil-shop-v1.ts'
+      - 'backend/supabase/migrations/20261108*_party_*.sql'
+      - 'backend/supabase/migrations/20261221130000_party_events_live_service_v1.sql'
+      - 'backend/tests/party-events-live-service-disposable.mjs'
+      - 'apps/mobile/src/content/party-event-equipment.ts'
       - 'backend/src/server/party/__tests__/weekly-party-events-v2.ts'
       - 'backend/package.json'
       - '.github/workflows/party-weekly-v2-validation.yml'
@@ -49,7 +65,11 @@ jobs:
           cache: pnpm
           cache-dependency-path: backend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      - name: Mobile core sources the online build compiles against
+        run: pnpm --dir ../apps/mobile install --frozen-lockfile
       - run: pnpm test:party-weekly-v2
+      - name: Party Events live service (database functions and the co-op controller)
+        run: pnpm test:party-events-live
       - name: Finale balance targets on Equipment 2.0 loadouts
         run: node ../tools/party-events-eq2-calibration.mjs
         env:

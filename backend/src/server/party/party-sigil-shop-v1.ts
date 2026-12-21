@@ -74,7 +74,7 @@ export const PARTY_SIGIL_SHOP_CATALOG_V1:readonly PartySigilOfferV1[]=Object.fre
  color('ward_teal','Wardlight Teal','#3FD6C4'),
  color('reliquary_violet','Reliquary Violet','#B07CFF'),
  {id:'psigil_name_finale_gradient',name:'Finale Radiance',category:'name_gradient',sigils:1500,permanent:true,
-  grant:{kind:'name_style',styleId:'party:name:finale_radiance',colors:['#FFB347','#FF6F91','#B07CFF','#3FD6C4'],animation:'flow'}},
+  grant:{kind:'name_style',styleId:'party:name:finale_radiance',colors:['#FFB347','#FF6F91','#B07CFF'],animation:'flow'}},
 
  {id:'psigil_companion_wardling',name:'Runebound Wardling',category:'companion',sigils:1000,family:'broken_wards',permanent:true,
   grant:{kind:'companion',companionId:'PARTY_COMPANION_WARDLING'}},

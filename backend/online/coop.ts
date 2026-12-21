@@ -15,6 +15,7 @@ import {GameplayError,type GameplayServices} from './gameplay';
 import {validateSocialEchoCandidates} from '../../apps/mobile/src/core/coop-social-echoes';
 import {prepareSocialEchoCandidates} from './coop-social-echoes';
 import {parseCoopRunRequest,parseCoopDecisionCommand,parseCoopReadyCommand} from '../src/server/coop/api-contracts';
+import {makePartyEventController,routePartyEvent} from './party-events';
 
 const headers={'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
 const json=(value:unknown,status=200)=>new Response(JSON.stringify(value),{status,headers});
@@ -22,6 +23,7 @@ const uuid='[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA
 
 export function coopHandler(services:GameplayServices){
  const dungeonShop=makeDungeonShopController(services);
+ const partyEvents=makePartyEventController(services);
   const weeklyDungeonQuest=makeDungeonWeeklyQuestController(services);
  const regionalChests=makeRegionalChestController(services);
  const entry=coopEntryHandler(services),runtime=new OnlineQModeRuntime(services),liveRuntime=new OnlineLiveRuntime(services),eventRuntime=new OnlineEventExpeditionRuntime(services),queue=new OnlineLiveQueue(services),lfg=new OnlineCoopLfg(services);
@@ -64,6 +66,10 @@ export function coopHandler(services:GameplayServices){
        typeof row.weekKey!=='string'||typeof row.requestId!=='string')throw new GameplayError('invalid_dungeon_weekly_request');
      return json(await weeklyDungeonQuest.claim(accountId,row.weekKey,row.requestId));
     }
+
+    // Party Events own every path under /coop/party-event; null means "not mine".
+    const partyEventResponse=await routePartyEvent(partyEvents,accountId,request,path,json);
+    if(partyEventResponse)return partyEventResponse;
 
     if(path.endsWith('/coop/shop')){
     if(request.method==='GET')return json(await dungeonShop.snapshot(accountId));

@@ -20,7 +20,7 @@ import {WINTER_HEARTH_GUILD_RELEASED} from './release-flags';
 import {characterPermanentMultipliers} from './permanent-boosts';
 import {professionMasteryMultipliers,professionMasteryRankProgress} from './profession-mastery-v40';
 import {professionMasteryActiveBonusText} from './profession-mastery-presentation';
-import {characterProgressWithinLevel,characterTotalXpAtLevel,progressWithinLevel,totalXpAtLevel} from './progression';
+import {characterProgressWithinLevel,characterTotalXpAtLevel,progressWithinLevel,gatheringProgressWithinLevel,totalXpAtLevel,gatheringTotalXpAtLevel} from './progression';
 import {dungeonMaterialSourcesForItem} from '../content/dungeon-material-sources';
 import type {WorkingTowardDestination} from './working-toward';
 
@@ -99,13 +99,14 @@ export function formatBalanceDuration(seconds:number|undefined){
   const days=Math.floor(value/86400),hours=Math.floor((value%86400)/3600);return hours?days+'d '+hours+'h':days+'d';
 }
 
+const GATHERING_IDS=new Set<string>(['mining','woodcutting','fishing','herbalism']);
 export function skillLevelPace(state:GameState,skillId:SkillId,xpPerHour:number):LevelPaceProjection{
-  const skill=state.skills.find(row=>row.skillId===skillId),level=skill?.level??1,totalXp=skill?.xp??0,within=progressWithinLevel(totalXp,level),remainingXp=Math.max(0,within.need-within.current);
+  const skill=state.skills.find(row=>row.skillId===skillId),level=skill?.level??1,totalXp=skill?.xp??0,within=GATHERING_IDS.has(skillId)?gatheringProgressWithinLevel(totalXp,level):progressWithinLevel(totalXp,level),remainingXp=Math.max(0,within.need-within.current);
   return {label:skillId.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase()),level,nextLevel:Math.min(100,level+1),current:within.current,need:within.need,remainingXp,progress:within.need>0?Math.max(0,Math.min(1,within.current/within.need)):1,xpPerHour,etaSeconds:safeEta(remainingXp,xpPerHour)};
 }
 
 export function skillTargetEta(state:GameState,skillId:SkillId,targetLevel:number,xpPerHour:number){
-  const skill=state.skills.find(row=>row.skillId===skillId),goal=Math.max(1,Math.min(100,Math.floor(targetLevel))),remainingXp=Math.max(0,totalXpAtLevel(goal)-(skill?.xp??0));
+  const skill=state.skills.find(row=>row.skillId===skillId),goal=Math.max(1,Math.min(100,Math.floor(targetLevel))),remainingXp=Math.max(0,(GATHERING_IDS.has(skillId)?gatheringTotalXpAtLevel(goal):totalXpAtLevel(goal))-(skill?.xp??0));
   return {targetLevel:goal,remainingXp,xpPerHour,etaSeconds:safeEta(remainingXp,xpPerHour)};
 }
 

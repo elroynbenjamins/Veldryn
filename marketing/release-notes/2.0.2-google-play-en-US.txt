@@ -1,0 +1,13 @@
+Two Loadouts: save two equipment sets per character and swap in one tap.
+
+Builds 2.0: Stat Tree and Skills save per build. Boss builds switch automatically.
+
+New offhands: five defensive types per class across all tiers.
+
+Ward and Penetration restored on armour and weapon rolls. Existing gear unchanged.
+
+Exploration is now Missions, opening to companion expeditions.
+
+Clearer tutorial with next steps for food and gear.
+
+Boss difficulty corrected for support classes.

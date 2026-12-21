@@ -1,0 +1,124 @@
+-- Veldryn 2.0.6: UNPUBLISHED release-note data draft, not a schema migration.
+-- Manual release-manager application after checking the final signed build and
+-- production feature scope against 2.0.6.md. Never publish by running this file.
+-- No app_release_policy, grants, RLS or gameplay changes.
+BEGIN;
+LOCK TABLE public.app_release_notes IN SHARE ROW EXCLUSIVE MODE;
+DO $guard$
+BEGIN
+ IF EXISTS (SELECT 1 FROM public.app_release_notes
+  WHERE platform IN ('android','ios') AND version='2.0.6' AND is_published=true)
+ THEN RAISE EXCEPTION 'Refusing to overwrite published 2.0.6 release notes'; END IF;
+END $guard$;
+INSERT INTO public.app_release_notes
+ (platform,version,title,highlights,published_at,is_published,updated_at)
+SELECT platform,'2.0.6','Talents, Enchanting & Guilds',
+ $notes$[
+  "Talents: 81 Stat Tree talents now activate during ordinary hunts, adding cooldown abilities, shields and damage spikes to your build.",
+  "Account-wide Enchanting: all characters share one Enchanting ledger. Existing progress is merged on activation.",
+  "Guild Boss Arena: contribution leaderboards, a dungeon-style battle screen, named bank activity and Officer Focus in Guild Chat.",
+  "Companions: each companion now has one free signature technique. The Codex is a tile grid with tabbed detail sheets. Exploration grants extra Camp slots at levels 25 and 50.",
+  "Animated Profile Sets: new sprites, centre banners and matching backgrounds for all eight standard sets. Luxe showcases reworked. Cosmetic store preview added.",
+  "Faster Early Game: actions take 40% of their normal time at skill level 1, scaling to full by level 10. Tutorial objectives now name clear targets.",
+  "Haste and Evasion merged into Speed on equipment bonus rolls. Existing gear is unchanged.",
+  "Forge craft-to-equip flow shortened; direct gear equips added from the equipment pouch.",
+  {
+    "kind": "detailed-patch-notes-v1",
+    "sections": [
+      {
+        "category": "Combat & Skills",
+        "entries": [
+          "81 authored Major and Bridge talents now run during ordinary hunts. Talents include cooldown abilities, shields, damage spikes and survival effects. Keystone replacements remain tester-only.",
+          "Talent allocation freezes at hunt start: changing your Stat Tree mid-hunt does not affect the active encounter.",
+          "Talent cooldowns and consumed flags checkpoint per enemy boundary and survive app restarts.",
+          "The shared combat engine now compiles the live Stat Tree, unifying the hunt and co-op calculation paths.",
+          "Haste and Evasion bonus stats merged into a single Speed stat across weapon and equipment rolls. Crafted gear instances, profile displays and offhand contracts updated. Existing items are unchanged.",
+          "Story boss error handling improved. Speed stat precision corrected.",
+          "Loadout picker display fixed for all eight activity bindings."
+        ]
+      },
+      {
+        "category": "Crafting & Gathering",
+        "entries": [
+          "Enchanting is now account-wide. A single ledger replaces per-character rows; existing XP is merged on activation. In-flight Forge gem jobs keep the level captured at reservation.",
+          "T5 crafting professions corrected.",
+          "Gem batch quantity stepper added.",
+          "Forge craft-to-equip path shortened: finished gear can be equipped directly from the result screen.",
+          "Direct gear equips added from the equipment pouch."
+        ]
+      },
+      {
+        "category": "Equipment & Companions",
+        "entries": [
+          "Each companion now has one signature technique, applied automatically at Ascension II or Bond 7, free and with nothing to select. Retired techniques are inert; no migration required.",
+          "Companion Codex redesigned as a tile grid (3 across on phone, 6 on tablet). Each tile shows art, rarity, role badge, name and state. Tapping opens a full sheet with Overview, Skills and Progression tabs.",
+          "Exploration grants one extra Scouting Camp slot at level 25 and another at level 50, for a maximum of 5.",
+          "Any character on the account can now collect camp and special Scouting reports.",
+          "Native gem stats and artwork corrected in public equipment profiles."
+        ]
+      },
+      {
+        "category": "Content & Events",
+        "entries": [
+          "Social allies now allowed in event dungeons.",
+          "Player levels preserved correctly in event dungeons.",
+          "Early-game action pacing: gathering, refining, crafting and scouting actions take 40% of their authored time at skill level 1, scaling to full by level 10. XP, yields and drop chances are unchanged.",
+          "Tutorial objectives now name clear targets: the Ironwood preparation step shows progress, and character-level objectives open the correct screen."
+        ]
+      },
+      {
+        "category": "UI & Quality of Life",
+        "entries": [
+          "Guild Boss: contribution leaderboard with top 3 ranked (gold/silver/bronze) and expandable full list. Dungeon-style battle screen with boss HP header, combat feed and party cards.",
+          "Guild Bank activity names the donor and spender. Per-member Guild Project claims merged into one row per project.",
+          "Officer Focus: leaders and officers can pin a Guild Chat card with live material counters, an in-chat donate sheet and an officer picker for constructions and skill ranks.",
+          "Guild screens simplified; Muster and Rally explained inline.",
+          "Profile showcase pickers shown as icon grids.",
+          "Animated profile sets: new sprites and fuller scene effects for all eight standard sets. Centre identity banners. One matching background series per set. Luxe showcases reworked.",
+          "Cosmetic set store preview added. Cosmetic ownership cutover migration registered.",
+          "Mobile artwork bundle optimised."
+        ]
+      },
+      {
+        "category": "Server & Performance",
+        "entries": [
+          "Talent runtime uses a production adapter with an independent gate. Requires the compact skill compiler and a valid active-from clock. Admin QA is excluded.",
+          "Edge bundles regenerated from the shared engine after all merges.",
+          "Localization job cleared.",
+          "Five inherited mobile-core gate failures cleared."
+        ]
+      },
+      {
+        "category": "Bug Fixes",
+        "entries": [
+          "Fixed story boss error when entering certain encounters.",
+          "Fixed loadouts with all eight activity bindings.",
+          "Fixed Speed stat precision in character displays.",
+          "Repaired two UI contracts broken by the Guild UI merge.",
+          "Fixed Scouting post-migration roster handling.",
+          "Processing card clarity improved in the Codex."
+        ]
+      }
+    ]
+  }
+]$notes$::jsonb,
+ '2099-01-01T00:00:00Z'::timestamptz,false,now()
+FROM (VALUES ('android'),('ios')) AS platforms(platform)
+ON CONFLICT(platform,version) DO UPDATE SET
+ title=excluded.title,highlights=excluded.highlights,
+ published_at=excluded.published_at,updated_at=now()
+WHERE public.app_release_notes.is_published=false;
+DO $verify$
+BEGIN
+ IF (SELECT count(*) FROM public.app_release_notes
+  WHERE platform IN ('android','ios') AND version='2.0.6'
+   AND is_published=false AND published_at='2099-01-01T00:00:00Z'::timestamptz
+   AND title='Talents, Enchanting & Guilds'
+   AND jsonb_typeof(highlights)='array'
+   AND jsonb_array_length(highlights)=9
+   AND highlights->8->>'kind'='detailed-patch-notes-v1') <> 2
+ THEN RAISE EXCEPTION '2.0.6 unpublished release-note verification failed'; END IF;
+END $verify$;
+COMMIT;
+-- Publication is a separate, platform-specific action AFTER production QA
+-- and store availability. Both is_published and published_at must be set.

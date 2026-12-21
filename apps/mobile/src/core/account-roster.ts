@@ -4,7 +4,7 @@ import type {GameState,CharacterState,SkillState} from './types';
 import {combinedClassCombatSkillProgress} from './class-skills';
 import {CLASSES} from '../content/classes';
 import {WORLD_ZONES,worldZoneInDevelopment} from '../content/world-map';
-import {levelFromXp,accountExplorationLevelFromXp} from './progression';
+import {levelFromXp,gatheringLevelFromXp,accountExplorationLevelFromXp} from './progression';
 import {snapshotCharacterWorldProgress,restoreCharacterWorldProgress} from './character-world-progress';
 import {restoreCumulativeMonsterUnlocks,regionTravelLockReason} from './world-navigation';
 import {ensurePersonalSeasonalState,personalSeasonalAccountView} from './personal-seasonal-state';
@@ -17,7 +17,8 @@ export const REGION_AFK_MILESTONES=['SUNSCAR','FROSTMARCH','ASHLANDS'] as const;
 export type RegionAfkMilestone=(typeof REGION_AFK_MILESTONES)[number];
 // Hunting is retired; only the current profession roster and one combined Combat skill count.
 const ENABLED_SKILLS=new Set(['mining','woodcutting','fishing','smithing','cooking','herbalism','alchemy','exploration','tailoring','enchanting','faith','forge']);
-const safeLevel=(row:{xp?:number}|null|undefined)=>typeof row?.xp==='number'&&Number.isFinite(row.xp)&&row.xp>=0?levelFromXp(row.xp):1;
+const GATHERING_SKILLS=new Set(['mining','woodcutting','fishing','herbalism']);
+const safeLevel=(row:{xp?:number;skillId?:string}|null|undefined)=>typeof row?.xp==='number'&&Number.isFinite(row.xp)&&row.xp>=0?(GATHERING_SKILLS.has(row.skillId??'')?gatheringLevelFromXp(row.xp):levelFromXp(row.xp)):1;
 export function characterSkillTotal(skills:SkillState[],character?:CharacterState|null){
  const ordinary=new Set<string>();let total=0;
  for(const s of skills){if(ENABLED_SKILLS.has(s.skillId)&&!ordinary.has(s.skillId)){ordinary.add(s.skillId);total+=safeLevel(s);}}

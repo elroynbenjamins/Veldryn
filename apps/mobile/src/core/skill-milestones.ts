@@ -7,7 +7,7 @@ import {MONSTERS} from '../content/monsters';
 import {FAITH_BLESSINGS,FAITH_TIERS} from '../content/faith';
 import {CROSS_SKILL_DISCOVERIES_V45,crossSkillViews,newCrossSkillState} from './cross-skill-discoveries-v45';
 import {faithLevel} from './faith';
-import {progressWithinLevel} from './progression';
+import {progressWithinLevel,gatheringProgressWithinLevel} from './progression';
 import {explorationSkillView,explorationSkillProgressWithinLevel,projectExplorationSkillRows} from './account-exploration-progress';
 import {enchantingSkillView,enchantingSkillProgressWithinLevel,projectEnchantingSkillRows} from './account-enchanting-progress';
 import type {GameState,SkillId} from './types';
@@ -182,7 +182,8 @@ export function skillTrainingFocus(state:GameState):SkillTrainingFocus|undefined
   if(skill.level>=100)return [];
   const overview=skillMilestoneOverview(state,skill.skillId);
   if(overview.nextLevel===undefined||!overview.next.length)return [];
-  const progress=skill.skillId==='exploration'?explorationSkillProgressWithinLevel(state):skill.skillId==='enchanting'?enchantingSkillProgressWithinLevel(state):progressWithinLevel(skill.xp,skill.level),ratio=Math.min(1,progress.current/Math.max(1,progress.need));
+  const isGather=skill.skillId==='mining'||skill.skillId==='woodcutting'||skill.skillId==='fishing'||skill.skillId==='herbalism';
+  const progress=skill.skillId==='exploration'?explorationSkillProgressWithinLevel(state):skill.skillId==='enchanting'?enchantingSkillProgressWithinLevel(state):isGather?gatheringProgressWithinLevel(skill.xp,skill.level):progressWithinLevel(skill.xp,skill.level),ratio=Math.min(1,progress.current/Math.max(1,progress.need));
   return [{
    skillId:skill.skillId,
    skillName:pretty(skill.skillId),

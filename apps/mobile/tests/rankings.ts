@@ -1,7 +1,12 @@
-import {RANKING_ACCOUNT_STAT_BOARDS,RANKING_BOARDS,rankingBoardDefinition,rankingValueLabel,type RankingEntry} from '../src/core/rankings';
+import {RANKING_ACCOUNT_STAT_BOARDS,RANKING_BOARDS,RANKING_EVENT_BOARDS,RANKING_GROUPS,rankingBoardDefinition,rankingValueLabel,type RankingEntry} from '../src/core/rankings';
 import {RANKING_PAGE_SIZE,rankingPageOffset,projectRankingPage,splitRankingDisplay,rankingCanStartRead} from '../src/core/ranking-pagination';
 const assert=(condition:boolean,message:string)=>{if(!condition)throw new Error(message)};
-assert(RANKING_BOARDS.length===24,'expected all rankings');
+assert(RANKING_BOARDS.length===28,'expected all rankings');
+assert(RANKING_EVENT_BOARDS.every(id=>rankingBoardDefinition(id).group==='Events'),'Party Event and World Boss standings join the same Rankings system');
+assert(RANKING_GROUPS.includes('Events')&&RANKING_GROUPS.indexOf('Events')<RANKING_GROUPS.indexOf('Guilds'),'Events group is offered before Guilds');
+assert(RANKING_BOARDS.every(board=>RANKING_GROUPS.includes(board.group)),'every board belongs to a listed group');
+assert(rankingValueLabel('world_boss_impact',52000)==='52,000 impact'&&rankingBoardDefinition('events_joined').unit==='events','event board units');
+assert(rankingBoardDefinition('event_points').description.includes('finished')&&rankingBoardDefinition('world_boss_impact').description.includes('finished'),'event boards rank settled events only, never a live reward ladder');
 assert(RANKING_ACCOUNT_STAT_BOARDS.every(id=>rankingBoardDefinition(id).group==='Account'),'account stat boards belong to the one Rankings system, in the Account group');
 assert(new Set(RANKING_BOARDS.map(board=>board.id)).size===RANKING_BOARDS.length,'board ids are unique');
 assert(rankingValueLabel('gold',1234567)==='1,234,567 gold','gold label');

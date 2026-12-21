@@ -2595,6 +2595,83 @@ export const socialTranslationRows = {
     "{value} boss",
     "{value} boss"
   ],
+  "Event Points": [
+    "Eventpunkte",
+    "Puntos de evento",
+    "Eventpunten",
+    "Punti evento",
+    "Points d’événement"
+  ],
+  "Events Joined": [
+    "Teilgenommene Events",
+    "Eventos participados",
+    "Deelgenomen events",
+    "Eventi partecipati",
+    "Événements rejoints"
+  ],
+  "World Boss Impact": [
+    "Weltboss-Wirkung",
+    "Impacto en jefes mundiales",
+    "Wereldbaas-impact",
+    "Impatto sui boss mondiali",
+    "Impact sur les boss mondiaux"
+  ],
+  "World Boss Takedowns": [
+    "Weltboss-Siege",
+    "Jefes mundiales abatidos",
+    "Verslagen wereldbazen",
+    "Boss mondiali abbattuti",
+    "Boss mondiaux abattus"
+  ],
+  "Personal points earned across finished Party Events.": [
+    "Persönliche Punkte aus abgeschlossenen Gruppenevents.",
+    "Puntos personales obtenidos en eventos de grupo finalizados.",
+    "Persoonlijke punten uit afgeronde groepsevents.",
+    "Punti personali ottenuti negli eventi di gruppo conclusi.",
+    "Points personnels obtenus lors d’événements de groupe terminés."
+  ],
+  "Finished Party Events with a personal contribution.": [
+    "Abgeschlossene Gruppenevents mit eigenem Beitrag.",
+    "Eventos de grupo finalizados con una contribución personal.",
+    "Afgeronde groepsevents met een eigen bijdrage.",
+    "Eventi di gruppo conclusi con un contributo personale.",
+    "Événements de groupe terminés avec une contribution personnelle."
+  ],
+  "Raid Impact credited across finished World Bosses.": [
+    "Raid-Wirkung aus abgeschlossenen Weltbossen.",
+    "Impacto de incursión acreditado en jefes mundiales finalizados.",
+    "Raid-impact uit afgeronde wereldbazen.",
+    "Impatto raid accreditato nei boss mondiali conclusi.",
+    "Impact de raid crédité sur les boss mondiaux terminés."
+  ],
+  "Finished World Bosses defeated with your help.": [
+    "Abgeschlossene Weltbosse, die mit deiner Hilfe besiegt wurden.",
+    "Jefes mundiales finalizados derrotados con tu ayuda.",
+    "Afgeronde wereldbazen die mede door jou zijn verslagen.",
+    "Boss mondiali conclusi sconfitti con il tuo aiuto.",
+    "Boss mondiaux terminés vaincus grâce à votre aide."
+  ],
+  "{value} events": [
+    "{value} Events",
+    "{value} eventos",
+    "{value} events",
+    "{value} eventi",
+    "{value} événements"
+  ],
+  "{value} impact": [
+    "{value} Wirkung",
+    "{value} de impacto",
+    "{value} impact",
+    "{value} impatto",
+    "{value} d’impact"
+  ],
+  "{value} takedowns": [
+    "{value} Siege",
+    "{value} abatidos",
+    "{value} verslagen",
+    "{value} abbattuti",
+    "{value} abattus"
+  ],
   "Guild level, then Guild XP. Prestige-only.": [
     "Gildenstufe, dann Gilden-EP. Nur Prestige.",
     "Primero se ordena por nivel de gremio y después por EXP de gremio. Solo cuenta para el prestigio.",

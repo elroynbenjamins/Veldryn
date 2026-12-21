@@ -27,12 +27,13 @@ const RANKING_GROUP_ART:Record<RankingGroup,ImageSourcePropType>={
   Professions:require('../../assets/ui-icons-v2/small/skills.webp'),
   Competitive:require('../../assets/navigation-icons-v4/training.webp'),
   Dungeons:require('../../assets/navigation-icons-v4/dungeon.webp'),
+  Events:require('../../assets/ui-icons-v2/small/events.webp'),
   Guilds:require('../../assets/navigation-icons-v4/guild.webp'),
 };
 export function RankingsScreen(){
  const st=useSocialText();
  const language=useGameLanguage();
- const rankingValueLabel=(id:RankingBoardId,value:number)=>{const unit=RANKING_BOARDS.find(row=>row.id===id)!.unit;const number=formatLocalizedNumber(language,Math.max(0,Math.floor(value)));return socialText(language,id==="dungeon_tier"?"Tier {value}":unit==="levels"?"{value} levels":unit==="points"?"{value} points":unit==="rating"?"{value} rating":unit==="wins"?"{value} wins":unit==="clears"?"{value} clears":unit==="gold"?"{value} gold":unit==="kills"?"{value} kills":unit==="bosses"?"{value} bosses":"{value} level",{value:number});};
+ const rankingValueLabel=(id:RankingBoardId,value:number)=>{const unit=RANKING_BOARDS.find(row=>row.id===id)!.unit;const number=formatLocalizedNumber(language,Math.max(0,Math.floor(value)));return socialText(language,id==="dungeon_tier"?"Tier {value}":unit==="levels"?"{value} levels":unit==="points"?"{value} points":unit==="rating"?"{value} rating":unit==="wins"?"{value} wins":unit==="clears"?"{value} clears":unit==="gold"?"{value} gold":unit==="kills"?"{value} kills":unit==="bosses"?"{value} bosses":unit==="events"?"{value} events":unit==="impact"?"{value} impact":unit==="takedowns"?"{value} takedowns":"{value} level",{value:number});};
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{width,fontScale}=useWindowDimensions(),stackRows=width<360||fontScale>=1.25;const[group,setGroup]=useState<RankingGroup>('Account'),[board,setBoard]=useState<RankingBoardId>('profession_total'),[snapshot,setSnapshot]=useState<RankingBoardSnapshot|null>(null),[loading,setLoading]=useState(false),[error,setError]=useState(''),[boardPickerOpen,setBoardPickerOpen]=useState(false),[page,setPage]=useState(0),[loadedPage,setLoadedPage]=useState(0),[hasNext,setHasNext]=useState(false);const boards=useMemo(()=>RANKING_BOARDS.filter(row=>row.group===group),[group]);useEffect(()=>{if(!boards.some(row=>row.id===board))setBoard(boards[0].id)},[group]);
  const {session}=useAuthSession(),accountId=session?.user.id;
  const activeAccount=useRef(accountId);activeAccount.current=accountId;

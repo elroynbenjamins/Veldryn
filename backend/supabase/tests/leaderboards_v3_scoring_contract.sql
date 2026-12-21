@@ -33,7 +33,8 @@ BEGIN
    'herbalism','alchemy','hunting','exploration','tailoring','enchanting',
    'faith','achievement_score','dungeon_tier','dungeon_clears',
    'character_level_total','character_level_best','gold','monster_kills',
-   'boss_kills'
+   'boss_kills','event_points','events_joined','world_boss_impact',
+   'world_boss_takedowns'
  ] LOOP
    SELECT public.rankings_board_server_v3(v_account,v_board,51,0) INTO v_out;
    IF v_out->>'board'<>v_board OR jsonb_typeof(v_out->'entries')<>'array'

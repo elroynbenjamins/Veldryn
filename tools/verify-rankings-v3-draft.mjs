@@ -24,7 +24,9 @@ contains('RETURN public.rankings_board_server_v2','Arena and Guild boards still 
 contains('SELECT DISTINCT s.account_id,x.key AS milestone_id','Journal unlocks must not multiply between characters');
 contains('SELECT DISTINCT ON (sr.account_id,sr.character_id,sr.skill_id)','profession snapshots must deduplicate character/skill');
 contains('SELECT DISTINCT ON (v.account_id,v.character_id)','account stat boards must deduplicate repeated character saves');
-for(const board of ['character_level_total','character_level_best','gold','monster_kills','boss_kills'])contains("p_board='"+board+"'",'account stat board '+board+' must be scored by the one v3 pipeline');
+for(const board of ['character_level_total','character_level_best','gold','monster_kills','boss_kills','event_points','events_joined','world_boss_impact','world_boss_takedowns'])contains("p_board='"+board+"'",'account stat board '+board+' must be scored by the one v3 pipeline');
+contains("i.status IN ('finalized','archived')",'Party Event standings may only score settled event instances');
+contains("b.state IN ('defeated','finalized')",'World Boss standings may only score settled encounters');
 contains('LEFT JOIN LATERAL (','guild metadata must not multiply scoreboard accounts');
 contains('LIMIT 1','guild metadata must use a single deterministic row');
 const ranked=proposal.indexOf('), ranked AS (');

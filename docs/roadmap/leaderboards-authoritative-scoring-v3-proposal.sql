@@ -224,6 +224,51 @@ BEGIN
     LEFT JOIN bank_gold bg ON bg.account_id=r.account_id
     LEFT JOIN lifetime_kills k ON k.account_id=r.account_id
     LEFT JOIN boss_defeats bd ON bd.account_id=r.account_id;
+  ELSIF p_board IN ('event_points','events_joined') THEN
+    -- Lifetime Party Event standing. Only finalized instances count: the live
+    -- board inside a running event owns that event's reward ladder, and must
+    -- not be mirrored here while it can still change.
+    RETURN QUERY
+    WITH settled AS (
+      SELECT a.account_id,a.personal_points
+      FROM public.liveops_event_account_progress a
+      JOIN public.liveops_event_instances i ON i.id=a.event_instance_id
+      WHERE i.status IN ('finalized','archived')
+        AND i.finalized_at IS NOT NULL
+        AND a.personal_points>0
+    ), totals AS (
+      SELECT s.account_id,SUM(s.personal_points)::bigint AS points,
+        COUNT(*)::bigint AS events_joined
+      FROM settled s GROUP BY s.account_id
+    )
+    SELECT t.account_id,
+      CASE WHEN p_board='event_points' THEN t.points
+        ELSE t.events_joined END::bigint AS value,
+      CASE WHEN p_board='event_points' THEN t.events_joined::numeric
+        ELSE t.points::numeric END AS secondary_value
+    FROM totals t;
+  ELSIF p_board IN ('world_boss_impact','world_boss_takedowns') THEN
+    -- Settled World Boss credit only: finalized per-boss ranks the server
+    -- wrote, never a live encounter's running Impact.
+    RETURN QUERY
+    WITH settled AS (
+      SELECT f.account_id,f.raid_impact,
+        (b.state='defeated' OR b.defeated_at IS NOT NULL) AS defeated
+      FROM public.shared_world_world_boss_final_ranks f
+      JOIN public.shared_world_world_bosses b ON b.id=f.boss_id
+      WHERE b.state IN ('defeated','finalized')
+        AND f.raid_impact>=0
+    ), totals AS (
+      SELECT s.account_id,SUM(s.raid_impact)::bigint AS impact,
+        COUNT(*) FILTER (WHERE s.defeated)::bigint AS takedowns
+      FROM settled s GROUP BY s.account_id
+    )
+    SELECT t.account_id,
+      CASE WHEN p_board='world_boss_impact' THEN t.impact
+        ELSE t.takedowns END::bigint AS value,
+      CASE WHEN p_board='world_boss_impact' THEN t.takedowns::numeric
+        ELSE t.impact::numeric END AS secondary_value
+    FROM totals t;
   ELSE
     RAISE EXCEPTION 'INVALID_RANKING_METRIC';
   END IF;
@@ -254,7 +299,8 @@ BEGIN
     'smithing','cooking','herbalism','alchemy','hunting','exploration',
     'tailoring','enchanting','faith','dungeon_tier','dungeon_clears',
     'achievement_score','character_level_total','character_level_best',
-    'gold','monster_kills','boss_kills')
+    'gold','monster_kills','boss_kills','event_points','events_joined',
+    'world_boss_impact','world_boss_takedowns')
   THEN
     RETURN public.rankings_board_server_v2(
       p_requester,p_board,p_limit,p_offset);
@@ -269,6 +315,10 @@ BEGIN
     WHEN p_board='gold' THEN 'Gold'
     WHEN p_board='monster_kills' THEN 'Monsters Defeated'
     WHEN p_board='boss_kills' THEN 'Bosses Defeated'
+    WHEN p_board='event_points' THEN 'Event Points'
+    WHEN p_board='events_joined' THEN 'Events Joined'
+    WHEN p_board='world_boss_impact' THEN 'World Boss Impact'
+    WHEN p_board='world_boss_takedowns' THEN 'World Boss Takedowns'
     ELSE initcap(replace(p_board,'_',' ')) END;
   v_unit := CASE WHEN p_board='profession_total' THEN 'levels'
     WHEN p_board='achievement_score' THEN 'points'
@@ -278,6 +328,10 @@ BEGIN
     WHEN p_board='gold' THEN 'gold'
     WHEN p_board='monster_kills' THEN 'kills'
     WHEN p_board='boss_kills' THEN 'bosses'
+    WHEN p_board='event_points' THEN 'points'
+    WHEN p_board='events_joined' THEN 'events'
+    WHEN p_board='world_boss_impact' THEN 'impact'
+    WHEN p_board='world_boss_takedowns' THEN 'takedowns'
     ELSE 'level' END;
   v_description := CASE WHEN p_board='profession_total'
       THEN 'Combined levels of existing account characters, from trusted online saves.'
@@ -297,6 +351,14 @@ BEGIN
       THEN 'Lifetime enemies defeated across the account, from trusted online saves.'
     WHEN p_board='boss_kills'
       THEN 'Distinct bosses defeated by account characters.'
+    WHEN p_board='event_points'
+      THEN 'Personal points earned across finished Party Events.'
+    WHEN p_board='events_joined'
+      THEN 'Finished Party Events with a personal contribution.'
+    WHEN p_board='world_boss_impact'
+      THEN 'Raid Impact credited across finished World Bosses.'
+    WHEN p_board='world_boss_takedowns'
+      THEN 'Finished World Bosses defeated with your help.'
     ELSE 'Highest server-saved character profession level, then XP.' END;
 
   WITH scores AS (

@@ -3,7 +3,10 @@ export type RankingProfessionBoard=typeof RANKING_PROFESSION_BOARDS[number];
 /** Account-wide save-derived boards served by the same ranking pipeline. */
 export const RANKING_ACCOUNT_STAT_BOARDS=['character_level_total','character_level_best','gold','monster_kills','boss_kills'] as const;
 export type RankingAccountStatBoard=typeof RANKING_ACCOUNT_STAT_BOARDS[number];
-export type RankingBoardId='profession_total'|RankingProfessionBoard|RankingAccountStatBoard|'arena_rating'|'arena_wins'|'dungeon_tier'|'dungeon_clears'|'achievement_score'|'guild';
+/** Lifetime standings from settled Party Events and World Bosses; live per-event boards stay in those features. */
+export const RANKING_EVENT_BOARDS=['event_points','events_joined','world_boss_impact','world_boss_takedowns'] as const;
+export type RankingEventBoard=typeof RANKING_EVENT_BOARDS[number];
+export type RankingBoardId='profession_total'|RankingProfessionBoard|RankingAccountStatBoard|RankingEventBoard|'arena_rating'|'arena_wins'|'dungeon_tier'|'dungeon_clears'|'achievement_score'|'guild';
 export type RankingEntityType='account'|'guild';
 export interface RankingEntryProjection{playerBadges?:{staff:'admin'|'moderator'|null;supporter:boolean;validUntilMs:number};rank:number;entityType:RankingEntityType;displayName:string;guildTag?:string|null;guildTagColorId?:string|null;subtitle?:string;value:number;secondaryValue?:number;detail?:string;isSelf:boolean;}
 export interface RankingSelfProjection{listed:boolean;rank?:number;value:number;secondaryValue?:number;detail?:string;reason?:string;}

@@ -7,6 +7,11 @@
  * legacy Edge entrypoints. No client or caller can enable V2 via request JSON.
  */
 const ENGINE_SUFFIX='/backend/src/server/combat/engine.ts';
+// The regional lane issues the saved build's keystone grant through the same
+// authority the engine uses. It may reach that module and nothing else in v2;
+// in the live bundle it gets the same inert stub, so the grant stays dark.
+const REGIONAL_SUFFIX='/backend/src/server/combat/regional-combat-runtime-v1.ts';
+const REGIONAL_ALLOWED=new Set(['./v2/effect-gem-private-damage-authority']);
 const experimentalSource=input=>{const clean=input.replaceAll(String.fromCharCode(92),'/');return clean.includes('src/server/combat/v2/')||clean.endsWith('src/server/combat/enemy-v2-status-rules.ts');};
 const ALLOWED=new Set([
  './v2/resource-runtime',
@@ -129,6 +134,8 @@ export function isStatTreeEffectGemAuthorityV2(authority){
  if(authority!==undefined) ${DISABLED}
  return false;
 }
+export function statTreeEffectGemAuthorityEnabledV2(){return false;}
+export function issueFrozenStatTreeGrantV2(){ ${DISABLED} }
 `,
  './v2/choice-progression-engine-authority':`
 export function authorizeChoiceEngineV2(input,authority){
@@ -225,6 +232,10 @@ export function liveEdgeCombatV2IsolationPlugin({compactSkillCompiler=false,solo
     if(compactSkillCompiler&&onlineTree&&['../src/server/combat/v2/build-contract','../src/server/combat/v2/skill-catalog','../src/server/combat/v2/skill-build-compiler'].includes(args.path))return;
     if(compilerShim&&(onlineTree||(onlineRegional||onlineCoop)&&compilerShim==='legacy-blocked-skill-compiler'))
       return {path:compilerShim,namespace:'live-edge-v2-disabled'};
+    if(importer.endsWith(REGIONAL_SUFFIX)&&args.path.startsWith('./v2/')){
+     if(!REGIONAL_ALLOWED.has(args.path))throw Error('unexpected_combat_v2_legacy_shim:'+args.path);
+     return {path:args.path,namespace:'live-edge-v2-disabled'};
+    }
     if(!importer.endsWith(ENGINE_SUFFIX))return;
     if(!args.path.startsWith('./v2/')&&args.path!=='./enemy-v2-status-rules')return;
     if(!ALLOWED.has(args.path))throw Error('unexpected_combat_v2_legacy_shim:'+args.path);

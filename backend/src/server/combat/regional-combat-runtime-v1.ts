@@ -1,7 +1,8 @@
 import {createHash} from 'node:crypto';
 import {simulateCombat,simulateCombatWithServerAuthoritiesV2} from './engine';
+import {issueFrozenStatTreeGrantV2,statTreeEffectGemAuthorityEnabledV2} from './v2/effect-gem-private-damage-authority';
 import {combatantFromVerifiedSnapshot,type VerifiedCombatSnapshot} from './snapshot-adapter';
-import type {AbilityDefinition,CombatantDefinition,CombatResult,DamageType} from './types';
+import type {AbilityDefinition,CombatantDefinition,CombatInput,CombatResult,DamageType} from './types';
 import {SUNSCAR_BOSSES_V20,SUNSCAR_ENEMIES_V20,type SunscarBossV20,type SunscarEnemyV20,type SunscarZoneId} from '../content/sunscar-region-v20';
 import {settleVerifiedRegionalGemEncounterV1,type RegionalGemEncounterKindV1,type RegionalGemSettlementResultV1,type RegionalGemSettlementRpcV1} from '../equipment/gems/regional-gem-settlement-v1';
 
@@ -33,6 +34,20 @@ export interface VerifiedRegionalPlayerV1{
 export interface RegionalCombatAuthorizerV1{
   loadVerifiedPlayer(input:{accountId:string;characterId:string;encounter:RegionalCombatCatalogEntryV1}):Promise<VerifiedRegionalPlayerV1>;
   assertEncounterUnlocked(input:{accountId:string;characterId:string;encounter:RegionalCombatCatalogEntryV1}):Promise<void>;
+}
+/** The keystone effect families a saved Stat Tree grants, frozen into the
+ * reservation's player definition when it is made. Executing them has its own release gate: a
+ * receipt that carries families still resolves without them while the gate is
+ * unset, so a reservation is never invalidated by the gate moving. */
+export const REGIONAL_KEYSTONE_GRANT_VERSION_V1='regional-keystones-v2-20261221' as const;
+/** Mirrors KEYSTONE_EFFECT_GRADE_V2. Declared here rather than imported so the
+ * live Edge lane gains no Stat Tree import; the grant test asserts they agree. */
+export const REGIONAL_KEYSTONE_GRADE_V1=3 as const;
+export interface RegionalStatTreeEffectGrantV1{
+  version:typeof REGIONAL_KEYSTONE_GRANT_VERSION_V1;
+  grade:typeof REGIONAL_KEYSTONE_GRADE_V1;
+  buildRevision:number;
+  families:readonly string[];
 }
 export interface RegionalCombatReservationV1{
   receiptId:string;
@@ -216,12 +231,40 @@ export async function resolveRegionalCombatV1(deps:RegionalCombatRuntimeDepsV1,i
   const reward=committed.result.victory?await settleVerifiedRegionalGemEncounterV1(deps.rewards,{accountId:input.accountId,receiptKey:'regional:'+reservation.receiptId,zoneId:reservation.zoneId,kind:gemKind(reservation.kind),victory:true}):undefined;
   return {result:committed.result,reward,duplicate:committed.duplicate};
 }
+/** Issue the frozen build's keystone grant for this encounter.
+ *
+ * The reservation is the server's own record of the saved build, so the digest
+ * is taken from it and never from a live re-read: a build edited after the
+ * reservation cannot change what this encounter executes. The grant needs the
+ * 2.0 runtime, so a legacy receipt that somehow carries families is refused
+ * rather than silently resolved without them.
+ *
+ * Returns undefined while the grant's gate is unset, which is every deployment
+ * today: the regional replay is then byte-identical to the one it ships. */
+function regionalKeystoneGrantV1(input:CombatInput,reservation:RegionalCombatReservationV1,runtimeV2:boolean){
+  // Frozen inside the player definition, which is the only part of the
+  // reservation the receipt store persists verbatim: the same place the
+  // skill-tree receipt above lives, so no new persisted column is needed.
+  const grant=(reservation.player as CombatantDefinition&{statTreeEffectGrant?:RegionalStatTreeEffectGrantV1}).statTreeEffectGrant;
+  if(grant===undefined)return undefined;
+  if(grant.version!==REGIONAL_KEYSTONE_GRANT_VERSION_V1||grant.grade!==REGIONAL_KEYSTONE_GRADE_V1||
+    !Number.isSafeInteger(grant.buildRevision)||grant.buildRevision<1||!Array.isArray(grant.families)||
+    !grant.families.length||grant.families.some(id=>typeof id!=='string'||!id)||
+    new Set(grant.families).size!==grant.families.length)throw Error('invalid_regional_keystone_receipt');
+  if(!runtimeV2)throw Error('invalid_regional_keystone_receipt');
+  if(!statTreeEffectGemAuthorityEnabledV2())return undefined;
+  const digest=createHash('sha256').update(JSON.stringify([reservation.accountId,reservation.characterId,
+    reservation.receiptId,grant.version,grant.buildRevision,[...grant.families].sort()])).digest('hex');
+  return issueFrozenStatTreeGrantV2(input,{actorId:reservation.player.id,buildDigest:digest,
+    families:grant.families},buildDigest=>buildDigest===digest);
+}
 function engineResult(reservation:RegionalCombatReservationV1,encounter:RegionalCombatCatalogEntryV1,seed:string):RegionalCombatStoredResultV1{
   const enemy=buildRegionalCombatEnemyV1(encounter);
   const input={seed,players:[structuredClone(reservation.player)],enemies:[enemy],maxDurationMs:180000};
   const version=(reservation.player as CombatantDefinition&{regionalSkillTreeVersion?:string}).regionalSkillTreeVersion;
   if(version!==undefined&&(version!=='regional-skills-v2-20261210'||!reservation.player.combatV2))throw Error('invalid_regional_skill_tree_receipt');
-  const combat=version?simulateCombatWithServerAuthoritiesV2(input,{aiPolicy:'tactical'}):simulateCombat(input);
+  const grant=regionalKeystoneGrantV1(input,reservation,version!==undefined);
+  const combat=version?simulateCombatWithServerAuthoritiesV2(input,{aiPolicy:'tactical',...(grant?{privateDamageGem:grant}:{})}):simulateCombat(input);
   return {
     receiptId:reservation.receiptId,victory:combat.victory,reason:combat.reason,durationMs:combat.durationMs,eventDigest:resultDigest(combat),
     damageDone:Number(combat.players[0].damageDone.toFixed(2)),healingDone:Number(combat.players[0].healingDone.toFixed(2)),

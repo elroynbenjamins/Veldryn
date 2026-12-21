@@ -51853,6 +51853,12 @@ function isStatTreeEffectGemAuthorityV2(authority) {
   if (authority !== void 0) throw Error("combat_v2_not_available_in_live_edge_bundle");
   return false;
 }
+function statTreeEffectGemAuthorityEnabledV2() {
+  return false;
+}
+function issueFrozenStatTreeGrantV2() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
 
 // live-edge-v2-disabled:./v2/stat-tree-talent-mitigation-review
 function authorizeTalentMitigationReview(input, authority) {
@@ -74270,6 +74276,8 @@ var SUNSCAR_REGIONAL_COMBAT_CATALOG_V1 = [
   { encounterId: "REGCOM_SUN_009_ELITE", zoneId: "ZONE_009", kind: "elite", contentId: "SUNMON_014", name: "Observatory Elite", level: 43 },
   { encounterId: "REGCOM_SUN_010_BOSS", zoneId: "ZONE_010", kind: "regional_boss", contentId: "BOSS_002", name: "The Sand Tyrant", level: 45 }
 ];
+var REGIONAL_KEYSTONE_GRANT_VERSION_V1 = "regional-keystones-v2-20261221";
+var REGIONAL_KEYSTONE_GRADE_V1 = 3;
 var damageType = (value) => value === "poison" ? "nature" : value;
 var neutralDefense = (armor, ward3) => Math.max(0, Math.round((armor + ward3) / 2));
 function basicAbility(id2, name, type, coeff = 1) {
@@ -74412,12 +74420,33 @@ async function resolveRegionalCombatV1(deps, input) {
   const reward3 = committed.result.victory ? await settleVerifiedRegionalGemEncounterV1(deps.rewards, { accountId: input.accountId, receiptKey: "regional:" + reservation.receiptId, zoneId: reservation.zoneId, kind: gemKind(reservation.kind), victory: true }) : void 0;
   return { result: committed.result, reward: reward3, duplicate: committed.duplicate };
 }
+function regionalKeystoneGrantV1(input, reservation, runtimeV2) {
+  const grant = reservation.player.statTreeEffectGrant;
+  if (grant === void 0) return void 0;
+  if (grant.version !== REGIONAL_KEYSTONE_GRANT_VERSION_V1 || grant.grade !== REGIONAL_KEYSTONE_GRADE_V1 || !Number.isSafeInteger(grant.buildRevision) || grant.buildRevision < 1 || !Array.isArray(grant.families) || !grant.families.length || grant.families.some((id2) => typeof id2 !== "string" || !id2) || new Set(grant.families).size !== grant.families.length) throw Error("invalid_regional_keystone_receipt");
+  if (!runtimeV2) throw Error("invalid_regional_keystone_receipt");
+  if (!statTreeEffectGemAuthorityEnabledV2()) return void 0;
+  const digest = createHash("sha256").update(JSON.stringify([
+    reservation.accountId,
+    reservation.characterId,
+    reservation.receiptId,
+    grant.version,
+    grant.buildRevision,
+    [...grant.families].sort()
+  ])).digest("hex");
+  return issueFrozenStatTreeGrantV2(input, {
+    actorId: reservation.player.id,
+    buildDigest: digest,
+    families: grant.families
+  }, (buildDigest) => buildDigest === digest);
+}
 function engineResult(reservation, encounter, seed) {
   const enemy2 = buildRegionalCombatEnemyV1(encounter);
   const input = { seed, players: [structuredClone(reservation.player)], enemies: [enemy2], maxDurationMs: 18e4 };
   const version = reservation.player.regionalSkillTreeVersion;
   if (version !== void 0 && (version !== "regional-skills-v2-20261210" || !reservation.player.combatV2)) throw Error("invalid_regional_skill_tree_receipt");
-  const combat = version ? simulateCombatWithServerAuthoritiesV2(input, { aiPolicy: "tactical" }) : simulateCombat(input);
+  const grant = regionalKeystoneGrantV1(input, reservation, version !== void 0);
+  const combat = version ? simulateCombatWithServerAuthoritiesV2(input, { aiPolicy: "tactical", ...grant ? { privateDamageGem: grant } : {} }) : simulateCombat(input);
   return {
     receiptId: reservation.receiptId,
     victory: combat.victory,
@@ -75247,7 +75276,17 @@ var OnlineRegionalCombatRuntimeV1 = class {
       combatV2: compiled.combatV2,
       tags: compiled.tags,
       regionalSkillTreeVersion: "regional-skills-v2-20261210",
-      regionalSkillBuildRevision: tree.buildRevision
+      regionalSkillBuildRevision: tree.buildRevision,
+      // Keystones are the same saved selection the stat channels above came
+      // from, compiled by this server and never read from a request. Only this
+      // full 2.0 runtime lane can execute them, so the story-boss simulator
+      // above carries none. Executing them has its own release gate.
+      ...tree.effectFamilies.length ? { statTreeEffectGrant: {
+        version: REGIONAL_KEYSTONE_GRANT_VERSION_V1,
+        grade: REGIONAL_KEYSTONE_GRADE_V1,
+        buildRevision: tree.buildRevision,
+        families: [...tree.effectFamilies].sort()
+      } } : {}
     } : void 0;
     const store = new RpcRegionalCombatStore(this.services, accountId, encounterTreeAuthorityActiveV2(this.services, game.serverNow) ? game.version : void 0);
     const reservation = await startRegionalCombatV1({

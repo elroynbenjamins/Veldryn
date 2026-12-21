@@ -7,6 +7,7 @@ import {enemyV2SnapshotDigest} from './enemy-engine-authority';
 import {reviewEffectGemResonanceV2,type EffectGemReviewCopyV2} from './effect-gem-resonance-review';
 import {nativeEffectGemChannelsV2,NATIVE_EFFECT_GEM_POLICY_V2,mixedEffectGemChannelsV2,MIXED_EFFECT_GEM_POLICY_V2,statTreeEffectGemChannelsV2,STAT_TREE_EFFECT_GEM_POLICY_V2,type NativeEffectGemCopyV2} from './native-effect-gem-channels';
 import type {GemGradeV2} from '../../equipment/gems/gem-catalog-v2';
+import {KEYSTONE_EFFECT_GRADE_V2} from './stat-tree-constellation.generated';
 import {reviewExecutionDamageV2,reviewOpeningStrikeV2,reviewPredatorHitV2,
  emptyEffectStackReviewV2,reviewEffectStackTransitionV2,
  reviewRuinDamageV2,reviewOpportunistApplicationV2,reviewOpportunistHitV2,
@@ -115,6 +116,13 @@ export function issueNativeEffectGemAuthorityV2<P extends NativeEffectGemProject
  * and the families must be the ones the caller's own tree compiler produced:
  * this issuer does not read or trust a client-supplied list. */
 export {STAT_TREE_EFFECT_GEM_POLICY_V2};
+/** The grant's own release gate, read as a predicate so a mode can ask
+ * whether to issue at all instead of catching a refusal. A deployment that
+ * does not set STAT_TREE_EFFECT_GEM_AUTHORITY keeps every mode exactly as
+ * dark as it is today. */
+export function statTreeEffectGemAuthorityEnabledV2():boolean{
+ return process.env.STAT_TREE_EFFECT_GEM_AUTHORITY==='true';
+}
 export interface StatTreeEffectGemProjectionV2{
  readonly policy:typeof STAT_TREE_EFFECT_GEM_POLICY_V2;
  readonly actorId:string;
@@ -125,7 +133,7 @@ export interface StatTreeEffectGemProjectionV2{
 }
 export function issueStatTreeEffectGemAuthorityV2<P extends StatTreeEffectGemProjectionV2>(input:CombatInput,p:P,
  verifyPersisted:(projection:P,inputDigest:string)=>boolean):PrivateDamageGemAuthorityV2{
- if(process.env.STAT_TREE_EFFECT_GEM_AUTHORITY!=='true')fail('stat_tree_gate');
+ if(!statTreeEffectGemAuthorityEnabledV2())fail('stat_tree_gate');
  if(typeof verifyPersisted!=='function'||!p||p.policy!==STAT_TREE_EFFECT_GEM_POLICY_V2||p.releaseEnabled!==false||
   typeof p.actorId!=='string'||!p.actorId||!/^[a-f0-9]{64}$/.test(p.buildDigest)||
   !Array.isArray(p.families)||!p.families.length||
@@ -140,6 +148,24 @@ export function issueStatTreeEffectGemAuthorityV2<P extends StatTreeEffectGemPro
   groups:JSON.parse(JSON.stringify(projected.groups)) as EffectTriggerChannelV2[]};
  const token=Object.freeze({[brand]:true}) as PrivateDamageGemAuthorityV2;
  tokens.set(token,{inputDigest,rows:[row]});return token;
+}
+/** One seam for a mode that has already frozen a verified build: the policy
+ * and the keystone grade belong to this issuer, so no mode restates them and
+ * all of them grant the same magnitudes. Returns undefined — never throws —
+ * while the gate is unset, so a mode can call it unconditionally and stay
+ * byte-identical to its current replay until the grant is released.
+ *
+ * `verifyPersisted` is the caller's own proof that the digest it passes is the
+ * build the server stored, not one assembled from a request. */
+export function issueFrozenStatTreeGrantV2(input:CombatInput,
+ grant:{readonly actorId:string;readonly buildDigest:string;readonly families:readonly string[]},
+ verifyPersisted:(buildDigest:string,inputDigest:string)=>boolean):PrivateDamageGemAuthorityV2|undefined{
+ if(!statTreeEffectGemAuthorityEnabledV2())return undefined;
+ return issueStatTreeEffectGemAuthorityV2(input,{
+  policy:STAT_TREE_EFFECT_GEM_POLICY_V2,actorId:grant.actorId,buildDigest:grant.buildDigest,
+  families:[...grant.families].sort((a,b)=>a.localeCompare(b)),
+  grade:KEYSTONE_EFFECT_GRADE_V2,releaseEnabled:false,
+ },(projection,inputDigest)=>verifyPersisted(projection.buildDigest,inputDigest));
 }
 /** Combine already verified, encounter-bound QA authorities for distinct
  * wearers. A mixed wearer must have a single verified mixed projection;

@@ -12,8 +12,7 @@ import {simulateCombatWithSkillsV2,compileServerSkillBuildV2,type VerifiedSkillB
 import {compileEnemiesForCombatV2} from './enemy-bridge';
 import {prepareChoiceEncounterV2,type ChoicePlayerSource,type ChoiceEnemySource} from './choice-progression-engine-authority';
 import {compileConstellationEffectFamiliesV2} from './stat-tree-constellation-authority';
-import {KEYSTONE_EFFECT_GRADE_V2} from './stat-tree-constellation.generated';
-import {issueStatTreeEffectGemAuthorityV2,STAT_TREE_EFFECT_GEM_POLICY_V2,
+import {issueFrozenStatTreeGrantV2,statTreeEffectGemAuthorityEnabledV2,
   type PrivateDamageGemAuthorityV2} from './effect-gem-private-damage-authority';
 
 /** One saved build, whole: the Stat Tree's stat channels, the Gems 2.0 effect
@@ -43,17 +42,14 @@ function keystoneGrant(input:CombatInput,sources:readonly ChoicePlayerSource[],
     if(granted.length)families[source.actorId]=granted;
   }
   const actorIds=Object.keys(families);
-  if(!actorIds.length||process.env.STAT_TREE_EFFECT_GEM_AUTHORITY!=='true')return {families};
+  if(!actorIds.length||!statTreeEffectGemAuthorityEnabledV2())return {families};
   // One wearer per encounter for now: the grant runtime owns shared barrier and
   // renewal ledgers, and combining tree-granted wearers is deliberately refused.
   if(actorIds.length>1)throw Error('combat_v2_multi_actor_keystone_grant_unsupported');
   const actorId=actorIds[0],source=sources.find(s=>s.actorId===actorId)!;
-  const authority=issueStatTreeEffectGemAuthorityV2(input,{
-    policy:STAT_TREE_EFFECT_GEM_POLICY_V2,actorId,
-    buildDigest:keystoneBuildDigest(source),families:families[actorId],
-    grade:KEYSTONE_EFFECT_GRADE_V2,releaseEnabled:false,
-  },(projection,inputDigest)=>verify(input,sources,[],inputDigest,[],projection.buildDigest));
-  return {authority,families};
+  const authority=issueFrozenStatTreeGrantV2(input,{actorId,buildDigest:keystoneBuildDigest(source),
+    families:families[actorId]},(buildDigest,inputDigest)=>verify(input,sources,[],inputDigest,[],buildDigest));
+  return {...(authority?{authority}:{}),families};
 }
 function keystoneBuildDigest(source:ChoicePlayerSource):string{
   return createHash('sha256').update(JSON.stringify([source.accountId,source.characterId,source.classId,

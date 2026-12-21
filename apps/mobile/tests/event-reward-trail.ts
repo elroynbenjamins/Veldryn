@@ -39,7 +39,7 @@ for(const classId of ['IRONWARDEN','RAVAGER','HEXWEAVER'] as const){const state=
 for(const row of Object.values(eventRewardRows)){const keys=(text:string)=>JSON.stringify([...text.matchAll(/\{([^}]+)\}/g)].map(m=>m[1]).sort());ok(row.length===6&&row.every(value=>value.length>0&&keys(value)===keys(row[0])),'Every trail message requires six translations with matching placeholders');}
 for(const language of SUPPORTED_LANGUAGES)ok(eventRewardText(language,'{reward} claimed.',{reward:'Élodie’s Lantern'}).includes('Élodie’s Lantern'),'Reward names must survive translation unchanged');
 const screen=fs.readFileSync('src/screens/EventScreen.tsx','utf8'),ui=fs.readFileSync('src/components/EventRewardTrail.tsx','utf8'),art=fs.readFileSync('src/components/EventRewardArt.tsx','utf8');
-ok(screen.includes("compact={tab!=='Overview'}")&&screen.includes('<EventRewardTrail'),'Event Rewards tab must render the trail under the compact secondary-tab event hero');
+ok(screen.includes('compact={shopOpen}')&&screen.includes('<EventRewardTrail'),'The event hero must compact itself for the shop workload while the trail stays on the hub page');
 ok(screen.includes('busy={pendingAction!==null}')&&screen.includes('setPendingAction(pendingId)')&&screen.includes('setPendingAction(null)'),'Request loading state must cover the full event action lifetime');
 ok(screen.includes('else await onChange(local())')&&screen.includes('if(!await onCommand(command))throw new Error'),'Local and online failures must not announce unconfirmed claims');
 ok(ui.includes('loading={pending} disabled={busy}')&&ui.includes('onClaim(row.reward.id)'),'Claims must disable repeat submissions and pass the exact authored reward ID');

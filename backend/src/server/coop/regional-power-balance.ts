@@ -1,3 +1,4 @@
+import {ASTERFALL_COOP_CORRECTED} from './config';
 /** New online dungeon runs only: retune older level-25/45 encounter
  * templates to the lower level-10/25 regional entry bands. Legacy saved
  * runs omit regionalBalanceVersion and keep their original tuning. */
@@ -15,6 +16,10 @@ export const REGIONAL_DUNGEON_BALANCE=Object.freeze({
   enemyLevel:25,
   attack:[1.045,1.066,1.0695],hp:[2.47,2.665,2.7945],defense:[2.85,3.034,3.036],
  },
+ EXP_005:{
+  enemyLevel:45,
+  attack:[1.45,1.465,1.48],hp:[3.15,3.18,3.22],defense:[3.3,3.34,3.38],
+ },
 } as const);
 const LEGACY_ROOTBOUND_ATTACK_MULTIPLIER=2.9;
 const ROOTBOUND_TIER_ATTACK=[1.2,.95,.94] as const;
@@ -22,12 +27,16 @@ export function regionalPowerMultipliers(expeditionId:string,tier:number,enabled
  if(!enabled||![1,2,3].includes(tier))return undefined;
  const row=REGIONAL_DUNGEON_BALANCE[expeditionId as keyof typeof REGIONAL_DUNGEON_BALANCE];
  if(!row)return undefined;
- const rootbound=expeditionId==='EXP_001'&&(encounterId?.startsWith('ROOT')||encounterId==='BOSS_EXP_ROOT');
+ const rootbound=expeditionId==='EXP_001'&&encounterId!==undefined&&ASTERFALL_COOP_CORRECTED(encounterId);
+ const lantern=rootbound&&!(encounterId!.startsWith('ROOT')||encounterId==='BOSS_EXP_ROOT');
  // resolveCoopNode already multiplies Rootbound content by 2.9. Reconcile
  // that legacy-specific modifier only for new Asterfall regional runs.
  const rootAttack=encounterId==='BOSS_EXP_ROOT'&&tier===2 ? .92:
   encounterId==='BOSS_EXP_ROOT'&&tier===3 ? .88:ROOTBOUND_TIER_ATTACK[tier-1];
- const rootCorrection=rootbound?rootAttack/LEGACY_ROOTBOUND_ATTACK_MULTIPLIER:1;
+ // The Lantern line now takes the same 2.9x correction in resolveCoopNode, so
+ // a scaled run divides exactly that back out and keeps its calibrated numbers.
+ const rootCorrection=lantern?1/LEGACY_ROOTBOUND_ATTACK_MULTIPLIER:
+  rootbound?rootAttack/LEGACY_ROOTBOUND_ATTACK_MULTIPLIER:1;
  // Correct only the final bosses. Normal rooms retain monotonic regional
  // scaling and saved runs retain their original boss definitions.
  // First-checkpoint Endurance probes show 20/40 clears with the original
@@ -40,7 +49,17 @@ export function regionalPowerMultipliers(expeditionId:string,tier:number,enabled
  const bossCorrection=expeditionId==='EXP_001'&&encounterId==='BOSS_EXP_ROOT'?(tier===3 ? (rootboundT3CalibrationVersion===1?.975:.95) : tier===2 ? .98 : 1):
   expeditionId==='EXP_003'&&encounterId==='BOSS_EXP_SOLAR'?(tier===3 ? .78:tier===2 ? .768:.77):
   expeditionId==='EXP_003'&&encounterId==='BOSS_EXP_SPHINX'?(tier===3?1.017:tier===2?1.015:1):
-  expeditionId==='EXP_001'&&encounterId==='BOSS_EXP_BELL'?(tier===3?1.025:tier===2?1.03:1):1;
+  expeditionId==='EXP_001'&&encounterId==='BOSS_EXP_BELL'?(tier===3?1.025:tier===2?1.03:1):
+  // Frostmarch: the Bellbeast's bruiser kit lands far more softly on a calibrated party
+  // than the Cantor's healing-reduction kit, so at the shared regional scale it cleared
+  // every Tier II batch while the Cantor sat around 65% at Tier III. Firm the Bellbeast
+  // and ease the Cantor so the 50/50 roll is a change of fight, not of difficulty.
+  // The correction multiplies attack, HP and defense together, so the fights are very
+  // sensitive to it: a 9% gap between the two bosses swung the Tier III split by 85
+  // points and simply inverted the lottery. Keep the gap near 2%. Measured over 300
+  // seeds the split is now 3.1 points at Tier I, 7.0 at Tier II and 0.8 at Tier III.
+  expeditionId==='EXP_005'&&encounterId==='BOSS_EXP_BELLBEAST'?(tier===3?1.024:tier===2?1.02:1.009):
+  expeditionId==='EXP_005'&&encounterId==='BOSS_EXP_CANTOR'?(tier===3?.99:tier===2?.994:.996):1;
  // When utility rooms stop stacking bonus boons, final-boss durability needs
  // a small Tier III-only correction at minimum entry CP. Keep all regular
  // encounters, earlier tiers and saved legacy runs on their established scale.
@@ -58,7 +77,7 @@ export function regionalPowerMultipliers(expeditionId:string,tier:number,enabled
  * expeditions keep their original stat rules. */
 export function regionalCombatPowerBoost(expeditionId:string,combatPower:number|undefined,enabled:boolean):number{
  if(!enabled||!Number.isFinite(combatPower))return 1;
- const baseline=expeditionId==='EXP_001'?2500:expeditionId==='EXP_003'?6000:undefined;
+ const baseline=expeditionId==='EXP_001'?2500:expeditionId==='EXP_003'?6000:expeditionId==='EXP_005'?8000:undefined;
  if(!baseline)return 1;
  return Math.min(1.4,Math.max(1,1+Math.log2(Math.max(1,combatPower!/baseline))*.18));
 }

@@ -145,6 +145,22 @@ for(const [english,german] of [
 ] as const){
  ok(localizeGameplay('de',english)===german,`Missing German Event text: ${english}`);
 }
+
+// The redesigned Event Hub, the Festival pouch and the comparison sheet must ship in every
+// release language, not German alone. Words that are identical by design in some language
+// ('per', 'Base', 'Festival') are covered by the catalogue but cannot be asserted this way.
+for(const english of [
+ 'Festival pouch','Festival shop','Back to the festival','Charges held','No slots used','Between festivals','Using festival candy\u2026',
+ 'Shared by every character on this account. Festival candy takes no inventory or bank slots.',
+ 'Held candy waits here until its festival returns. Boosts already running keep their remaining time.',
+ 'How to earn','Rates include active event bonuses.','Rare discoveries','Selected focus','remaining','and one of each event candy.',
+ 'Revisit past festivals and celebrate your year.','COMPARISON','LOADOUT CHANGE','No bonus stats','Bonus range','COMBAT POWER',
+] as const){
+ for(const language of SUPPORTED_LANGUAGES){
+  if(language==='en')continue;
+  ok(localizeGameplay(language,english)!==english,`Missing ${language} text for the Event Hub, Festival pouch or comparison sheet: ${english}`);
+ }
+}
 for(const [path,expected] of [
  ['src/components/AnnualEventCalendarPanel.tsx','gl(featured.row.definition.summary)'],
  ['src/components/AnnualEventCalendarPanel.tsx','gl(selected.name)'],

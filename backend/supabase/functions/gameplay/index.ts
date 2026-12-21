@@ -16,6 +16,16 @@ function baseXpForNextLevel(level) {
 function skillXpForNextLevel(level) {
   return Math.floor(baseXpForNextLevel(level) * SKILL_XP_SCALE);
 }
+function gatheringXpMultiplier(level) {
+  if (level <= 25) return 1;
+  if (level <= 45) return 1 + (level - 25) * 0.04;
+  if (level <= 65) return 1.8 + (level - 45) * 0.05;
+  if (level <= 85) return 2.8 + (level - 65) * 0.035;
+  return 3.5;
+}
+function gatheringSkillXpForNextLevel(level) {
+  return Math.floor(skillXpForNextLevel(level) * gatheringXpMultiplier(level));
+}
 function characterXpForNextLevel(level) {
   return Math.floor(90 * Math.pow(level, CHARACTER_XP_EXPONENT) + level * 35) * CHARACTER_XP_SCALE;
 }
@@ -37,6 +47,9 @@ function levelFromXpWith(totalXp, need) {
 }
 function levelFromXp(totalXp) {
   return levelFromXpWith(totalXp, skillXpForNextLevel);
+}
+function gatheringLevelFromXp(totalXp) {
+  return levelFromXpWith(totalXp, gatheringSkillXpForNextLevel);
 }
 function accountExplorationXpMultiplierPercent(level) {
   if (level <= 5) return 150;
@@ -67,6 +80,9 @@ function totalXpAtLevelWith(level, need) {
 }
 function totalXpAtLevel(level) {
   return totalXpAtLevelWith(level, skillXpForNextLevel);
+}
+function gatheringTotalXpAtLevel(level) {
+  return totalXpAtLevelWith(level, gatheringSkillXpForNextLevel);
 }
 function characterTotalXpAtLevel(level) {
   return totalXpAtLevelWith(level, characterXpForNextLevel);
@@ -103,6 +119,10 @@ function rebaseCombatGameState(state) {
 function progressWithinLevel(totalXp, level) {
   const floor = totalXpAtLevel(level);
   return { current: Math.max(0, totalXp - floor), need: skillXpForNextLevel(level) };
+}
+function gatheringProgressWithinLevel(totalXp, level) {
+  const floor = gatheringTotalXpAtLevel(level);
+  return { current: Math.max(0, totalXp - floor), need: gatheringSkillXpForNextLevel(level) };
 }
 var SKILL_XP_SCALE, CHARACTER_XP_SCALE, CHARACTER_XP_EXPONENT, CLASS_COMBAT_XP_EXPONENT;
 var init_progression = __esm({
@@ -43146,10 +43166,10 @@ var LAUNCH_PIECES_V2 = [
   ["EQ2_WEAPON_T5_DREADGUARD", "Frostmarch Dreadguard Chained Scourge", 5, "weapon", "all", "DREADGUARD", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_DREADGUARD_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
   ["EQ2_WEAPON_T5_HEXWEAVER", "Frostmarch Hexweaver Wand", 5, "weapon", "all", "HEXWEAVER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_HEXWEAVER_FOUNDATION_REVIEW", "tailoring", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 8], ["EQ2_WHITEPINE_PLANK", 12], ["EQ2_WINTER_OIL", 7]]]],
   ["EQ2_WEAPON_T5_IRONWARDEN", "Frostmarch Ironwarden Oathblade", 5, "weapon", "all", "IRONWARDEN", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_IRONWARDEN_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
-  ["EQ2_WEAPON_T5_KNIFE_DANCER", "Frostmarch Knife Dancer Paired Blades", 5, "weapon", "all", "KNIFE_DANCER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_KNIFE_DANCER_FOUNDATION_REVIEW", "tailoring", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
+  ["EQ2_WEAPON_T5_KNIFE_DANCER", "Frostmarch Knife Dancer Paired Blades", 5, "weapon", "all", "KNIFE_DANCER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_KNIFE_DANCER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
   ["EQ2_WEAPON_T5_RAVAGER", "Frostmarch Ravager Greatblade", 5, "weapon", "all", "RAVAGER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_RAVAGER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
   ["EQ2_WEAPON_T5_STONECALLER", "Frostmarch Stonecaller Staff", 5, "weapon", "all", "STONECALLER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_STONECALLER_FOUNDATION_REVIEW", "tailoring", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 8], ["EQ2_WHITEPINE_PLANK", 12], ["EQ2_WINTER_OIL", 7]]]],
-  ["EQ2_WEAPON_T5_WAYFINDER", "Frostmarch Wayfinder Bow", 5, "weapon", "all", "WAYFINDER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_WAYFINDER_FOUNDATION_REVIEW", "tailoring", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 6], ["EQ2_NEEDLEFANG_PELT", 3], ["EQ2_RIMEWOLF_LEATHER", 5], ["EQ2_WHITEPINE_PLANK", 14]]]]
+  ["EQ2_WEAPON_T5_WAYFINDER", "Frostmarch Wayfinder Bow", 5, "weapon", "all", "WAYFINDER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_WAYFINDER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 6], ["EQ2_NEEDLEFANG_PELT", 3], ["EQ2_RIMEWOLF_LEATHER", 5], ["EQ2_WHITEPINE_PLANK", 14]]]]
 ];
 var LAUNCH_MATERIALS_V2 = [
   ["AMBERGLASS", "Amberglass", "Sunscar", 4, "gather", ["Buried Observatory"], 36, null, null],
@@ -43463,6 +43483,14 @@ function isEq2RareSet(catalogueSetId) {
 }
 var EQ2_RARE_SET_STAT_MULTIPLIER = 1.06;
 var EQ2_RARE_SET_BONUS_MULTIPLIER = 1.5;
+function isEq2DungeonSet(catalogueSetId) {
+  return !!catalogueSetId && catalogueSetId.startsWith("eq2_dungeon_");
+}
+function isEq2DungeonPiece(acquisition) {
+  return acquisition === "dungeon_drop_candidate";
+}
+var EQ2_DUNGEON_SET_STAT_MULTIPLIER = 1.22;
+var EQ2_DUNGEON_SET_BONUS_MULTIPLIER = 1.25;
 var EQ2_RARE_SET_COST_MULTIPLIER = 1.5;
 var EQ2_RARE_SET_MATERIAL = {
   1: { itemId: "TEMPERING_DUST", quantity: 1 },
@@ -44076,15 +44104,15 @@ var EQUIPMENT_V2_CLASS_WEAPONS = [
   }
 ];
 var EQUIPMENT_V2_CLASS_ALT_WEAPONS = [
-  { classId: "IRONWARDEN", name: "Oathbound Greathammer", weaponKind: "greathammer", profile: "attack_health", hands: "two" },
-  { classId: "BASTION", name: "Citadel Warmaul", weaponKind: "warmaul", profile: "attack_health", hands: "two" },
-  { classId: "DREADGUARD", name: "Dread Falchion", weaponKind: "falchion", profile: "attack_defense", hands: "two" },
-  { classId: "WAYFINDER", name: "Wayfinder Shortbow", weaponKind: "shortbow", profile: "attack_defense", hands: "two" },
-  { classId: "RAVAGER", name: "Ravager War Cleaver", weaponKind: "cleaver", profile: "attack_defense", hands: "two" },
-  { classId: "HEXWEAVER", name: "Hexweaver Staff", weaponKind: "hexstaff", profile: "attack_defense", hands: "two" },
-  { classId: "KNIFE_DANCER", name: "Knife Dancer Venom Blades", weaponKind: "venom_blades", profile: "attack_defense", hands: "dual" },
-  { classId: "DAWNKEEPER", name: "Dawnkeeper Crozier", weaponKind: "crozier", profile: "attack_health", hands: "two" },
-  { classId: "STONECALLER", name: "Stonecaller Totem", weaponKind: "totem", profile: "attack_defense", hands: "two" }
+  { classId: "IRONWARDEN", name: "Oathbound Greathammer", weaponKind: "greathammer", profile: "attack_health", hands: "one" },
+  { classId: "BASTION", name: "Citadel Warmaul", weaponKind: "warmaul", profile: "attack_health", hands: "one" },
+  { classId: "DREADGUARD", name: "Dread Falchion", weaponKind: "falchion", profile: "attack_defense", hands: "one" },
+  { classId: "WAYFINDER", name: "Wayfinder Shortbow", weaponKind: "shortbow", profile: "attack_defense", hands: "one" },
+  { classId: "RAVAGER", name: "Ravager War Cleaver", weaponKind: "cleaver", profile: "attack_defense", hands: "one" },
+  { classId: "HEXWEAVER", name: "Hexweaver Staff", weaponKind: "hexstaff", profile: "attack_defense", hands: "one" },
+  { classId: "KNIFE_DANCER", name: "Knife Dancer Venom Blades", weaponKind: "venom_blades", profile: "attack_defense", hands: "one" },
+  { classId: "DAWNKEEPER", name: "Dawnkeeper Crozier", weaponKind: "crozier", profile: "attack_health", hands: "one" },
+  { classId: "STONECALLER", name: "Stonecaller Totem", weaponKind: "totem", profile: "attack_defense", hands: "one" }
 ];
 var EQUIPMENT_V2_PIECES = [
   ...EQUIPMENT_V2_SETS.flatMap((set) => set.pieces.map((piece) => ({
@@ -44176,7 +44204,7 @@ function workshopStatsV2(piece, quality) {
   if (shared) return sharedOffhandBaseStats(shared.tier, shared.profile, quality);
   const hands = piece.slot === "weapon" ? catalogueWeaponHands.get(piece.id) : void 0;
   const handBudget = hands && hands !== "one" ? (EQUIPMENT_V2_T1_SLOT_BUDGET.weapon + EQUIPMENT_V2_T1_SLOT_BUDGET.offhand) / EQUIPMENT_V2_T1_SLOT_BUDGET.weapon : 1;
-  const total = EQUIPMENT_V2_T1_SLOT_BUDGET[piece.slot] * piece.tier * EQUIPMENT_V2_TIER_BUDGET_FACTOR * equipmentV2QualityMultiplier(quality) * (piece.rare ? EQ2_RARE_SET_STAT_MULTIPLIER : 1) * handBudget;
+  const total = EQUIPMENT_V2_T1_SLOT_BUDGET[piece.slot] * piece.tier * EQUIPMENT_V2_TIER_BUDGET_FACTOR * equipmentV2QualityMultiplier(quality) * (piece.rare ? EQ2_RARE_SET_STAT_MULTIPLIER : 1) * (piece.dungeon ? EQ2_DUNGEON_SET_STAT_MULTIPLIER : 1) * handBudget;
   const p = piece.profile, split = p === "attack" ? [1, 0, 0] : p === "defense" ? [0, 1, 0] : p === "health" ? [0, 0, 1] : p === "attack_defense" ? [0.6, 0.4, 0] : p === "attack_health" ? [0.6, 0, 0.4] : [0, 2 / 3, 1 / 3];
   return { attack: total * split[0], defense: total * split[1], hp: total * split[2] * EQUIPMENT_V2_HP_PER_BUDGET_POINT };
 }
@@ -44189,7 +44217,7 @@ var STARTER_GLOVE_INPUT_REDUCTIONS = {
 };
 var pieces = LAUNCH_CATALOGUE_PIECES_V2.map(([id2, name, tier, slot, role, classRestriction, setId, setName, acquisition, wearLevel, recipe2, classRestrictions]) => ({ id: id2, name, tier, slot, role, classRestriction, setId, setName, acquisition, wearLevel: wearLevel ?? 1, recipe: recipe2, classRestrictions })).filter(isEq2LivePiece);
 var EQ2_GEAR_ITEMS = pieces.map((p) => {
-  const stats4 = workshopStatsV2({ id: p.id, tier: p.tier, slot: p.slot, profile: workshopProfileV2(p), rare: isEq2RareSet(p.setId) }, 50);
+  const stats4 = workshopStatsV2({ id: p.id, tier: p.tier, slot: p.slot, profile: workshopProfileV2(p), rare: isEq2RareSet(p.setId), dungeon: isEq2DungeonPiece(p.acquisition) }, 50);
   return {
     id: p.id,
     name: p.name,
@@ -45114,8 +45142,11 @@ function treeRetaliationDamageV2(input) {
 }
 function treeSpeedDeltaV2(existing, increment) {
   if (!Number.isFinite(existing) || !Number.isFinite(increment)) throw Error("invalid_tree_speed");
-  const f = (v) => clamp2(Math.min(v, 0.2) + Math.max(0, v - 0.2) * 0.5, 0, 0.5);
-  return f(Math.max(0, existing + increment)) - f(Math.max(0, existing));
+  return speedFromNominalV2(Math.max(0, existing + increment)) - speedFromNominalV2(Math.max(0, existing));
+}
+function speedFromNominalV2(nominal) {
+  if (!Number.isFinite(nominal)) throw Error("invalid_tree_speed");
+  return clamp2(Math.min(nominal, 0.2) + Math.max(0, nominal - 0.2) * 0.5, 0, 0.5);
 }
 function confirmedTreeKeystoneEffectsV2(projection2) {
   if (!projection2 || typeof projection2 !== "object" || Array.isArray(projection2)) return [];
@@ -45337,19 +45368,19 @@ function projectCompactRuntimeSupportV2(profile, lane) {
         next = { ...next, capstoneId: void 0 };
       } else if (reason === "reactive_or_conditional_passive") {
         const ranks = Object.entries(next.passiveRanks ?? {});
-        const kept = {};
+        const kept2 = {};
         for (const [id2, rank] of ranks) {
-          const candidate = { ...next, passiveRanks: { ...kept, [id2]: rank } };
+          const candidate = { ...next, passiveRanks: { ...kept2, [id2]: rank } };
           let ok = true;
           try {
             assertCompactRuntimeSupportV2(candidate, lane);
           } catch (e) {
             ok = !/_reactive_or_conditional_passive$/.test(e instanceof Error ? e.message : "");
           }
-          if (ok) kept[id2] = rank;
+          if (ok) kept2[id2] = rank;
           else omitted.push("passive:" + id2);
         }
-        next = { ...next, passiveRanks: kept };
+        next = { ...next, passiveRanks: kept2 };
       } else if (reason.startsWith("effects:")) {
         for (const id2 of next.unresolved) omitted.push("effect:" + id2);
         next = { ...next, unresolved: [] };
@@ -45459,13 +45490,13 @@ function resolveCompactSupportV2(profile, readyAt, input) {
     const spendScale = compactResourceSpendPreviewV2(input.resourceStacks ?? 0, skill2.resourceSpend, input.spendMultiplier).scale;
     const bonus = (e, fraction2) => 1 + (e.belowHpPct !== void 0 && fraction2 < e.belowHpPct ? e.bonus ?? 0 : 0);
     const shieldBudget = skill2.effects.filter((e) => e.kind === "shield").reduce((n, e) => n + Math.max(0, input.shieldBase) * e.coeff * bonus(e, before) * Math.max(0, input.shieldMultiplier), 0);
-    const granted = Math.min(maxHp * (input.nativeSupport?.shieldCapFraction ?? 0.35), shieldBudget * spendScale * (input.nativeSupport?.shieldScale ?? 1)), blocked3 = Math.min(incoming, granted);
-    const damage = incoming - blocked3, after = hp - damage;
+    const granted = Math.min(maxHp * (input.nativeSupport?.shieldCapFraction ?? 0.35), shieldBudget * spendScale * (input.nativeSupport?.shieldScale ?? 1)), blocked4 = Math.min(incoming, granted);
+    const damage = incoming - blocked4, after = hp - damage;
     const healBudget = skill2.effects.filter((e) => e.kind === "heal").reduce((n, e) => n + Math.max(0, input.healingBase) * e.coeff * bonus(e, Math.max(0, after / maxHp)) * Math.max(0, input.healingMultiplier), 0);
     const attemptedHealing = after > 0 ? Math.max(0, Math.min(maxHp * 0.35, healBudget * spendScale * (input.queuedHealScale ?? 1) * (input.receivedHealScale ?? 1) * (input.nativeSupport?.directHealScale ?? 1))) : 0;
     const healing = after > 0 ? Math.max(0, Math.min(maxHp - after - Math.max(0, input.baseHealing), attemptedHealing)) : 0;
     const hots = profile.timedSupport && after > 0 && after + Math.max(0, input.baseHealing) + healing < maxHp ? skill2.effects.flatMap((e, index) => e.kind === "hot" ? [{ id: skill2.id, name: skill2.name, index, amount: Math.min(maxHp * 0.35, Math.max(0, input.healingBase) * e.coeff * Math.max(0, input.healingMultiplier)), nextAtMs: atMs + e.tickMs, endAtMs: atMs + e.durationMs, tickMs: e.tickMs }] : []).filter((e) => e.amount > 0) : [];
-    if (blocked3 > 1e-6 || healing > 1e-6 || hots.length || input.nativeSupport?.allowOverheal && attemptedHealing > 0) return { skill: skill2, blocked: blocked3, damage, healing, remainingShield: profile.timedSupport ? granted - blocked3 : 0, hots, readyAtMs: atMs + (skill2.castTimeMs ?? 0) + skill2.cooldownMs, ...input.nativeSupport || input.captureAttemptedHealing ? { attemptedHealing } : {} };
+    if (blocked4 > 1e-6 || healing > 1e-6 || hots.length || input.nativeSupport?.allowOverheal && attemptedHealing > 0) return { skill: skill2, blocked: blocked4, damage, healing, remainingShield: profile.timedSupport ? granted - blocked4 : 0, hots, readyAtMs: atMs + (skill2.castTimeMs ?? 0) + skill2.cooldownMs, ...input.nativeSupport || input.captureAttemptedHealing ? { attemptedHealing } : {} };
   }
   return void 0;
 }
@@ -45605,19 +45636,19 @@ function compactAdvanceSupportV2(profile, state, throughMs, input, onHeal, gem2,
 }
 function compactAbsorbShieldsV2(state, incoming, maxHp, capFraction = 0.35) {
   let remaining = Math.max(0, incoming), budget = Math.max(0, maxHp * capFraction);
-  const blocked3 = [];
+  const blocked4 = [];
   for (const shield of state.shields) {
     shield.remaining = Math.min(shield.remaining, budget);
     budget -= shield.remaining;
     const amount = Math.min(remaining, shield.remaining);
     if (amount > 0) {
-      blocked3.push({ id: shield.id, name: shield.name, amount });
+      blocked4.push({ id: shield.id, name: shield.name, amount });
       shield.remaining -= amount;
       remaining -= amount;
     }
   }
   state.shields = state.shields.filter((s) => s.remaining > 1e-6);
-  return { damage: remaining, blocked: blocked3 };
+  return { damage: remaining, blocked: blocked4 };
 }
 function compactGrantShieldV2(state, skill2, budget, maxHp, capFraction = 0.35) {
   const room = Math.max(0, maxHp * capFraction - state.shields.reduce((n, s) => n + s.remaining, 0)), amount = Math.min(room, Math.max(0, budget));
@@ -46554,7 +46585,12 @@ var HERB_NODES = [
   { id: "ASHEN_MYRRH_GROVE", name: "Ashen Myrrh Grove", itemId: "ASHEN_MYRRH", zoneId: "ASHLANDS", unlockLevel: 71, seconds: 145, xp: 440 },
   ...EQ2_HERB_NODES,
   { id: "ASHEN_MYRRH_CROWN", name: "Ashen Myrrh Crown", itemId: "ASHEN_MYRRH", zoneId: "ASHLANDS", unlockLevel: 86, seconds: 164, xp: 560 }
-].map((node2) => ({ ...node2, skillId: "herbalism", min: 1, max: 1, difficultyMultiplier: 1, recommendedToolTier: 0 }));
+].map((node2) => {
+  const difficultyMultiplier = node2.unlockLevel >= 15 ? 1.5 : node2.unlockLevel >= 7 ? 1.2 : 1;
+  const recommendedToolTier = node2.unlockLevel >= 46 ? 4 : node2.unlockLevel >= 20 ? 3 : node2.unlockLevel >= 10 ? 2 : 1;
+  const xpMultiplier = node2.unlockLevel >= 15 ? 1.45 : node2.unlockLevel >= 7 ? 1.35 : 1;
+  return { ...node2, skillId: "herbalism", min: 1, max: 1, seconds: Math.ceil(node2.seconds * 2), xp: Math.round(node2.xp * xpMultiplier), difficultyMultiplier, recommendedToolTier };
+});
 var HERB_ITEMS = [
   { id: "DEWLEAF", name: "Dewleaf", type: "material", value: 2, rarity: "common" },
   { id: "RIVER_MINT", name: "River Mint", type: "material", value: 4, rarity: "common" },
@@ -48518,7 +48554,8 @@ function professionActionPace(state, recipe2, mode) {
   const rawXpPerAction = recipe2.xp * mastery.xp * (mode === "forge" ? forgeXp : permanent.skillXpMultiplier) * affinity.xpMultiplier;
   const xpPerAction = recipe2.skillId === "cooking" && mode === "batch" ? Math.round(rawXpPerAction / 10) * 10 : rawXpPerAction;
   const speed = mastery.speed * (mode === "instant" ? 1 : permanent.craftingSpeedMultiplier) * affinity.speedMultiplier * (mode === "forge" ? 1 + forgeSpeedBonus(forgeLevel(state)) : 1);
-  const rawSeconds = recipe2.seconds * earlyActionTimeScaleForSkill(state.skills, recipe2.skillId) / Math.max(0.1, speed);
+  const early = recipe2.skillId === "enchanting" ? earlyActionTimeScale(enchantingLevel(state)) : earlyActionTimeScaleForSkill(state.skills, recipe2.skillId);
+  const rawSeconds = recipe2.seconds * early / Math.max(0.1, speed);
   const cycleSeconds = mode === "instant" ? 0 : mode === "forge" ? Math.max(1, Math.ceil(rawSeconds)) : Math.max(1, rawSeconds);
   return { cycleSeconds, xpPerAction, affinity, mastery, speed };
 }
@@ -48995,7 +49032,7 @@ var GATHERING_TOOL_SPEED_RANGE_BPS_BY_RARITY = {
   mythic: [400, 500]
 };
 var GATHERING_TOOL_RARITY_RANGE_BPS = [200, 500];
-var GATHERING_TOOL_MAX_XP_BONUS_BPS = 6e3;
+var GATHERING_TOOL_MAX_XP_BONUS_BPS = 3e3;
 var GATHERING_TOOL_MAX_RARITY_BONUS_BPS = 2500;
 var GATHERING_TOOL_XP_RANGE_BPS_BY_TIER = {
   1: [200, 400],
@@ -51201,6 +51238,23 @@ function grantBondstones(state, amount) {
 // ../apps/mobile/src/core/companion-runtime.ts
 init_progression();
 
+// live-edge-v2-disabled:./v2/simplified-speed-policy
+var SIMPLIFIED_STAT_TAG_V2 = "combat-v2-core-simplified-stats-v2";
+function temporarySpeedProjectionQA() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+
+// live-edge-v2-disabled:./v2/secondary-offense
+var SECONDARY_OFFENSE_TAG_V2 = "combat-v2-secondary-offense-v1";
+function secondaryOffenseAttackPowerV2() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+
+// live-edge-v2-disabled:./v2/visual-state-frames-review
+function captureVisualStateFrameV2() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+
 // src/server/expeditions/constants.ts
 var EXPEDITION = {
   difficultyIndex: { 1: 1, 2: 1.06, 3: 1.11, 4: 1.19, 5: 1.29 },
@@ -51803,15 +51857,9 @@ var LegacyEquipmentRuntimeDenied = class {
   }
 };
 
-// live-edge-v2-disabled:legacy-blocked-hit-review
-function authorizeEq2PrivateHitQaV22(input, authority) {
-  if (authority !== void 0 || input?.players?.some((player) => player.combatV2)) throw Error("combat_v2_not_available_in_live_edge_bundle");
-  return void 0;
-}
-
-// live-edge-v2-disabled:./v2/effect-gem-private-damage-authority
-function authorizePrivateDamageGemReviewV2(input, authority) {
-  if (authority !== void 0 || input?.players?.some((player) => player.combatV2)) throw Error("combat_v2_not_available_in_live_edge_bundle");
+// live-edge-v2-disabled:./v2/solo-potion-review
+function soloPotionReviewPlanV2(input, config) {
+  if (config !== void 0) throw Error("combat_v2_not_available_in_live_edge_bundle");
   return void 0;
 }
 
@@ -51824,6 +51872,70 @@ function choiceDamageMultiplierV2() {
   throw Error("combat_v2_not_available_in_live_edge_bundle");
 }
 
+// live-edge-v2-disabled:legacy-blocked-hit-review
+function authorizeEq2PrivateHitQaV22(input, authority) {
+  if (authority !== void 0 || input?.players?.some((player) => player.combatV2)) throw Error("combat_v2_not_available_in_live_edge_bundle");
+  return void 0;
+}
+
+// live-edge-v2-disabled:./v2/effect-gem-private-damage-authority
+function authorizePrivateDamageGemReviewV2(input, authority) {
+  if (authority !== void 0 || input?.players?.some((player) => player.combatV2)) throw Error("combat_v2_not_available_in_live_edge_bundle");
+  return void 0;
+}
+function assertNativeTalentGemScopeV2() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+function isStatTreeEffectGemAuthorityV2(authority) {
+  if (authority !== void 0) throw Error("combat_v2_not_available_in_live_edge_bundle");
+  return false;
+}
+function statTreeEffectGemAuthorityEnabledV2() {
+  return false;
+}
+function statTreeGrantActorIdsV2() {
+  return [];
+}
+function issueFrozenStatTreeGrantV2() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+
+// live-edge-v2-disabled:./v2/stat-tree-talent-mitigation-review
+function authorizeTalentMitigationReview(input, authority) {
+  if (authority !== void 0) throw Error("combat_v2_not_available_in_live_edge_bundle");
+  return void 0;
+}
+function authorizeTalentNativeGemPair(input, authority) {
+  if (authority !== void 0) throw Error("combat_v2_not_available_in_live_edge_bundle");
+  return false;
+}
+function verifyTalentNativeGemEquipment() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+
+// live-edge-v2-disabled:./v2/stat-tree-gem-synergy-draft
+var blocked = () => {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+};
+function reconcileGemTalentDamageDraft() {
+  blocked();
+}
+function reconcileGemTalentPositiveDraft() {
+  blocked();
+}
+function reconcileGemTalentReductionDraft() {
+  blocked();
+}
+function resolvedGemAdditiveDraft() {
+  blocked();
+}
+function resolvedGemReductionDraft() {
+  blocked();
+}
+function resolvedGemSupportDraft() {
+  blocked();
+}
+
 // live-edge-v2-disabled:legacy-blocked-reward-review
 function authorizeDungeonRewardEngineV2(input, authority) {
   if (authority !== void 0 || input?.players?.some((player) => player.combatV2)) throw Error("combat_v2_not_available_in_live_edge_bundle");
@@ -51831,23 +51943,23 @@ function authorizeDungeonRewardEngineV2(input, authority) {
 }
 
 // live-edge-v2-disabled:./v2/resource-runtime
-var blocked = () => {
+var blocked2 = () => {
   throw Error("combat_v2_not_available_in_live_edge_bundle");
 };
 function initCombatResourceV2(def) {
-  if (def.combatV2) blocked();
+  if (def.combatV2) blocked2();
   return void 0;
 }
 function awardCombatResourceV2(state) {
-  if (state.combatV2) blocked();
+  if (state.combatV2) blocked2();
   return void 0;
 }
 function spendCombatResourceV2(state, ability2) {
-  if (state.combatV2) blocked();
+  if (state.combatV2) blocked2();
   return { ability: ability2 };
 }
 function consumeQueuedCombatBonusV2(state, ability2) {
-  if (state.combatV2) blocked();
+  if (state.combatV2) blocked2();
   return ability2;
 }
 
@@ -51857,32 +51969,32 @@ function triggerCapstoneV2() {
 }
 
 // live-edge-v2-disabled:./v2/reactive-passive-runtime
-var blocked2 = () => {
+var blocked3 = () => {
   throw Error("combat_v2_not_available_in_live_edge_bundle");
 };
 function triggerReactivePassiveV2() {
-  blocked2();
+  blocked3();
 }
 function defensiveReactiveTriggerV2() {
-  blocked2();
+  blocked3();
 }
 function outgoingReactiveMultiplierV2() {
-  blocked2();
+  blocked3();
 }
 function incomingReactiveMultiplierV2() {
-  blocked2();
+  blocked3();
 }
 function reactiveDamageFlatReductionV2() {
-  blocked2();
+  blocked3();
 }
 function reactiveHasteV2() {
-  blocked2();
+  blocked3();
 }
 function reactiveHealingMultiplierV2() {
-  blocked2();
+  blocked3();
 }
 function reactiveShieldMultiplierV2() {
-  blocked2();
+  blocked3();
 }
 
 // src/server/combat/combat-state-query.ts
@@ -52303,7 +52415,7 @@ var VISIBLE_GEM_STATE_TAGS = /* @__PURE__ */ new Set([
   "gem:opportunist_ready"
 ]);
 function simulateCombatWithServerAuthoritiesV2(input, authorities) {
-  if (!authorities || typeof authorities !== "object" || Array.isArray(authorities) || Object.keys(authorities).some((key2) => !["enemy", "equipmentTrait", "dungeonReward", "privateHit", "partySync", "aiPolicy", "rngReviewPolicy", "privateDamageGem", "choice"].includes(key2)))
+  if (!authorities || typeof authorities !== "object" || Array.isArray(authorities) || Object.keys(authorities).some((key2) => !["enemy", "equipmentTrait", "dungeonReward", "privateHit", "partySync", "aiPolicy", "rngReviewPolicy", "privateDamageGem", "choice", "soloPotionReview", "protectionTrace", "worldBossGuardReview", "talentMitigationReview"].includes(key2)))
     throw Error("combat_v2_unknown_authority_channel");
   if (authorities.aiPolicy !== void 0 && authorities.aiPolicy !== "tactical" && authorities.aiPolicy !== "authored-priority")
     throw Error("combat_v2_unknown_ai_policy");
@@ -52317,14 +52429,31 @@ function simulateCombatWithServerAuthoritiesV2(input, authorities) {
     authorities.aiPolicy,
     authorities.rngReviewPolicy,
     authorities.privateDamageGem,
-    authorities.choice
+    authorities.choice,
+    authorities.soloPotionReview,
+    void 0,
+    void 0,
+    authorities.protectionTrace,
+    authorities.worldBossGuardReview,
+    authorities.talentMitigationReview
   );
 }
-function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeonRewardAuthority, eq2PrivateHitAuthority, partySyncAuthority, reviewAiPolicy, rngReviewPolicy, privateDamageGemAuthority, choiceAuthority) {
+function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeonRewardAuthority, eq2PrivateHitAuthority, partySyncAuthority, reviewAiPolicy, rngReviewPolicy, privateDamageGemAuthority, choiceAuthority, soloPotionReview, visualDamageTypes, visualStateFrames, protectionTrace, worldBossGuardReview, talentMitigationAuthority) {
+  const mixedTalentGem = authorizeTalentNativeGemPair(input, talentMitigationAuthority, privateDamageGemAuthority, enemyV2Authority, equipmentTraitAuthority);
+  if (talentMitigationAuthority !== void 0 && (!mixedTalentGem && (enemyV2Authority || equipmentTraitAuthority || rngReviewPolicy || privateDamageGemAuthority) || dungeonRewardAuthority || eq2PrivateHitAuthority || partySyncAuthority || choiceAuthority || soloPotionReview || visualDamageTypes || visualStateFrames || protectionTrace || worldBossGuardReview)) throw Error("talent_mitigation_review_mixed_authority");
+  if (mixedTalentGem && (rngReviewPolicy !== ACTION_STREAM_RNG_QA_V2 || reviewAiPolicy !== "tactical" || !privateDamageGemAuthority)) throw Error("talent_mitigation_review_mixed_gem_scope");
+  const talentMitigation = authorizeTalentMitigationReview(input, talentMitigationAuthority);
+  if (visualDamageTypes !== void 0) {
+    if (!enemyV2Authority || !(visualDamageTypes instanceof Map) || visualDamageTypes.size !== 0) throw Error("combat_v2_visual_sidecar_invalid");
+  }
   if (!input.players.length || !input.enemies.length) throw new Error("combat_requires_both_teams");
-  if (choiceAuthority !== void 0 && (dungeonRewardAuthority !== void 0 || eq2PrivateHitAuthority !== void 0 || partySyncAuthority !== void 0 || rngReviewPolicy !== void 0 || privateDamageGemAuthority !== void 0))
+  if (protectionTrace !== void 0 && (!Array.isArray(protectionTrace) || protectionTrace.length !== 0 || !equipmentTraitAuthority || input.initialPlayerState !== void 0 || input.enemyDamageProfile !== void 0 || dungeonRewardAuthority || eq2PrivateHitAuthority || partySyncAuthority || rngReviewPolicy !== void 0 || privateDamageGemAuthority !== void 0 || choiceAuthority !== void 0 || soloPotionReview !== void 0)) throw Error("combat_v2_invalid_protection_review_scope");
+  if (worldBossGuardReview !== void 0 && (!equipmentTraitAuthority || enemyV2Authority || dungeonRewardAuthority || eq2PrivateHitAuthority || partySyncAuthority || rngReviewPolicy !== void 0 || privateDamageGemAuthority !== void 0 || choiceAuthority !== void 0 || soloPotionReview !== void 0 || input.initialPlayerState !== void 0 || input.enemyDamageProfile !== void 0 || input.enemies.length !== 1 || input.enemies[0].id !== worldBossGuardReview.bossId || !input.enemies[0].boss || input.players.some((p) => !p.combatV2 || p.effectGems?.length || p.alchemyModifiers) || typeof worldBossGuardReview.resolveHit !== "function" || typeof worldBossGuardReview.restore !== "function" || !Number.isFinite(worldBossGuardReview.bossIncomingMultiplier) || worldBossGuardReview.bossIncomingMultiplier < 0.8 || worldBossGuardReview.bossIncomingMultiplier > 1 || !Number.isFinite(worldBossGuardReview.healingMultiplier) || worldBossGuardReview.healingMultiplier < 1 || worldBossGuardReview.healingMultiplier > 1.05))
+    throw Error("combat_v2_invalid_world_boss_review_scope");
+  if (choiceAuthority !== void 0 && rngReviewPolicy !== void 0)
     throw Error("combat_v2_mixed_choice_review_authority");
   const choiceProfiles = authorizeChoiceEngineV2(input, choiceAuthority);
+  const potionReview = soloPotionReviewPlanV2(input, soloPotionReview, choiceAuthority !== void 0 && input.players.length === 1 && input.enemies.length === 1 && choiceProfiles.size === 2 && choiceProfiles.has(input.players[0].id) && choiceProfiles.has(input.enemies[0].id));
   const enemyV2Effects = authorizeEnemyV2EngineExecution(input, enemyV2Authority);
   const equipmentSources = legacyEquipmentAuthorityDenied(input, equipmentTraitAuthority);
   const passiveRetaliation = new Map([...choiceProfiles].filter(([, p]) => p.retaliationBps > 0).map(([id2, p]) => [id2, p.retaliationBps]));
@@ -52339,9 +52468,20 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     if (!enemyV2Authority || !equipmentTraitAuthority || input.players.length !== 4 || input.players.some((p) => p.team !== "players" || p.combatV2?.version !== 2) || input.enemyDamageProfile !== void 0 || dungeonRewardAuthority !== void 0 || eq2PrivateHitAuthority !== void 0 || reviewAiPolicy !== "tactical")
       throw Error("combat_v2_rng_review_scope");
   }
-  if (privateDamageGemAuthority !== void 0 && (!enemyV2Effects || !equipmentTraitAuthority || rngReviewPolicy !== ACTION_STREAM_RNG_QA_V2 || reviewAiPolicy !== "tactical" || partySyncAuthority !== void 0 || dungeonRewardAuthority !== void 0 || eq2PrivateHitAuthority !== void 0 || input.initialPlayerState !== void 0 || input.players.some((p) => p.effectGems?.length || p.alchemyModifiers)))
+  const statTreeGemGrant = isStatTreeEffectGemAuthorityV2(privateDamageGemAuthority);
+  if (privateDamageGemAuthority !== void 0 && statTreeGemGrant && statTreeGrantActorIdsV2(privateDamageGemAuthority).some((id2) => input.players.some((p) => p.id === id2 && p.effectGems?.length)))
     throw Error("private_damage_gem_review_engine_scope");
-  const privateDamageGem = authorizePrivateDamageGemReviewV2(input, privateDamageGemAuthority, equipmentSources);
+  if (privateDamageGemAuthority !== void 0 && !statTreeGemGrant && (!enemyV2Effects || !equipmentTraitAuthority || rngReviewPolicy !== ACTION_STREAM_RNG_QA_V2 || reviewAiPolicy !== "tactical" || partySyncAuthority !== void 0 || dungeonRewardAuthority !== void 0 || eq2PrivateHitAuthority !== void 0 || input.initialPlayerState !== void 0 || input.players.some((p) => p.effectGems?.length || p.alchemyModifiers)))
+    throw Error("private_damage_gem_review_engine_scope");
+  const mixedTalentEffects = mixedTalentGem && talentMitigation?.hasTalentEffects === true;
+  const privateDamageGem = authorizePrivateDamageGemReviewV2(input, privateDamageGemAuthority, equipmentSources, mixedTalentEffects);
+  if (mixedTalentGem) {
+    if (!privateDamageGemAuthority || !privateDamageGem || !talentMitigationAuthority) throw Error("talent_mitigation_review_mixed_gem_scope");
+    assertNativeTalentGemScopeV2(input, privateDamageGemAuthority);
+    verifyTalentNativeGemEquipment(talentMitigationAuthority, equipmentSources);
+    if (mixedTalentEffects) talentMitigation?.bindGemProtection((now, target2) => privateDamageGem.masterySecondaryShieldHp(now, target2));
+  }
+  const mixedSpeed = (talent, gem2) => mixedTalentGem && talent > 0 ? reconcileGemTalentPositiveDraft("stacking_speed", [{ sourceId: "resolved_talent", amount: talent }], gem2).talentFraction : talent;
   const actionRng = rngReviewPolicy !== void 0 ? new ActionStreamRngReview(input.seed, rngReviewPolicy) : void 0;
   const sync = (a, k) => (syncSources.get(a.definition.id)?.[k] ?? 0) / 1e4;
   const maxMs = input.maxDurationMs ?? 18e4;
@@ -52349,6 +52489,12 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
   const mitigationConstant = input.mitigationConstant ?? 1200;
   const accuracyScale = input.accuracyScale ?? 1400;
   const players = input.players.map((def) => init(def, input.initialPlayerState?.[def.id])), enemies = input.enemies.map((def) => init(def)), all = [...players, ...enemies];
+  talentMitigation?.bindActors(all);
+  if (visualStateFrames !== void 0 && (!equipmentTraitAuthority || process.env.NODE_ENV === "production" || !Array.isArray(visualStateFrames) || visualStateFrames.length !== 0 || all.length > 5 || !Number.isSafeInteger(maxMs) || maxMs < 1 || maxMs > 18e4 || !Number.isSafeInteger(tick) || tick < 1)) throw Error("combat_v2_visual_frame_scope");
+  const captureVisual = (now, terminal = false) => {
+    if (visualStateFrames) captureVisualStateFrameV2(visualStateFrames, now, all, terminal);
+  };
+  const guardHit = (now, source, target2, abilityId, amount) => worldBossGuardReview && source.definition.team === "players" && target2.definition.id === worldBossGuardReview.bossId ? worldBossGuardReview.resolveHit(now, source.definition.id, abilityId, amount) : amount;
   const v2Encounter = players.some((player) => Boolean(player.definition.combatV2));
   const tacticalAi = v2Encounter && reviewAiPolicy === "tactical";
   const sequenceHoldsV2 = /* @__PURE__ */ new Map();
@@ -52412,6 +52558,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     }
   };
   const finishPrivateGemAction = (now, actor, abilityId) => {
+    talentMitigation?.finish(actor, abilityId);
     const completed = privateDamageGem?.finishAction(now, actor, abilityId), row = completed?.charge;
     if (row) events.push({
       atMs: now,
@@ -52455,12 +52602,24 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     });
     return rows3.reduce((n, r) => n + r.fraction, 0);
   };
+  const nominalSpeed = (actor) => actor.definition.team === "players" && actor.definition.tags?.includes(SIMPLIFIED_STAT_TAG_V2) ? actor.definition.combatV2?.simplifiedStatTotalsQA?.speed : void 0;
+  const statusHaste = (actor, now) => v2Encounter ? Math.max(-0.2, Math.min(0.2, modifier(actor, "haste", now) + reactiveHasteV2(actor))) : 0;
+  const temporaryEvasion = (actor, now) => {
+    const raw2 = nominalSpeed(actor);
+    if (raw2 === void 0) return 0;
+    const set = (eq2PrivateHit?.timedStat(actor.definition.id, now, "haste").pct ?? 0) / 100;
+    const gem2 = privateDamageGem?.haste(now, actor).reduce((n, r) => n + r.fraction, 0) ?? 0;
+    const temporary = gemEffectiveHasteV1(actor, now) - actor.definition.stats.haste + set + gem2 + statusHaste(actor, now) + sync(actor, "speed_pct") + mixedSpeed(talentMitigation?.speed(actor, now) ?? 0, gem2);
+    return temporarySpeedProjectionQA(raw2, temporary).evasionPpDelta;
+  };
   const spend2 = (actor, ability2, now) => {
+    talentMitigation?.begin(now, actor, ability2.id, events);
     const queued = consumeQueuedCombatBonusV2(actor, ability2);
     const resolved = spendCombatResourceV2(actor, queued, now);
     if (resolved.event) {
       events.push(resolved.event);
       const spent = Math.max(0, (resolved.event.resourceBefore ?? 0) - (resolved.event.resourceAfter ?? 0));
+      talentMitigation?.spend(now, actor, ability2, spent, resolved.event.resourceBefore ?? 0, events);
       runCapstone(actor, "spend", now, void 0, { spent });
       runReactive(actor, "spend", now, void 0, { spent });
     }
@@ -52582,7 +52741,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       detail: "original_event_only"
     });
   };
-  const applyDamage = (now, source, target2, effect2, abilityId, eventType = "damage") => {
+  const applyDamage = (now, source, target2, effect2, abilityId, eventType = "damage", talentPeriodic) => {
     if (!target2.alive) return;
     const actionRoll = actionRng?.begin(source.definition.id, target2.definition.id, abilityId, eventType);
     const v2Evasion = target2.definition.tags?.includes("combat-v2") ? modifier(target2, "evasion", now) : 0;
@@ -52592,8 +52751,9 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       source.definition.stats.accuracy * (1 + sync(source, "accuracy_pct")),
       target2.definition.stats.evasion * (1 + sync(target2, "evasion_rating_pct")) + v2Evasion,
       accuracyScale
-    ) + (sourceGear?.accuracyPp ?? 0) - (targetGear?.evasionPp ?? 0), 0, 1);
+    ) + (sourceGear?.accuracyPp ?? 0) - (targetGear?.evasionPp ?? 0) - temporaryEvasion(target2, now), 0, 1);
     if ((actionRoll ? actionRoll("hit") : rng.next(`${now}:${source.definition.id}:${abilityId}:hit`)) > hc) {
+      if (talentPeriodic) talentMitigation?.periodicHit(now, source, target2, talentPeriodic, false, events);
       if (eventType === "damage") {
         if (source.definition.team === "players") {
           if (!abilityId.startsWith("V2_COUNTER:")) {
@@ -52613,7 +52773,8 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       return;
     }
     const v2Defense = v2Encounter && (target2.definition.tags?.includes("combat-v2") || Boolean(dungeonRewards) && target2.definition.team === "enemies") ? Math.max(0.7, Math.min(1.3, 1 + modifier(target2, "defense_pct", now))) : 1;
-    const authoredPenetration = v2Encounter && source.definition.combatV2 ? clamp4((effect2.penetrationPct ?? 0) + (sourceGear?.penetrationPp ?? 0) + sync(source, "penetration_pct") + (effect2.damageType === "physical" ? sync(source, "armor_penetration_pct") : 0), 0, 1) : 0;
+    const talentPenetration = eventType === "damage" && effect2.damageType !== "true" ? talentMitigation?.penetration(source, target2, abilityId) ?? 0 : 0;
+    const authoredPenetration = v2Encounter && source.definition.combatV2 ? clamp4((effect2.penetrationPct ?? 0) + (sourceGear?.penetrationPp ?? 0) + sync(source, "penetration_pct") + talentPenetration + (effect2.damageType === "physical" ? sync(source, "armor_penetration_pct") : 0), 0, 1) : 0;
     const eq2TimedDefense = eq2PrivateHit && effect2.damageType !== void 0 && effect2.damageType !== "true" ? eq2PrivateHit.timedStat(target2.definition.id, now, "defense") : void 0;
     const privateDefense = privateDamageGem && source.definition.team === "enemies" && effect2.damageType !== "true" ? privateDamageGem.defenseFraction(now, target2) : 0;
     const effectiveDefense = effect2.damageType === "true" ? 0 : gemEffectiveDefenseV1(target2, now) * v2Defense * (1 - authoredPenetration) * (1 + (effect2.damageType === "physical" ? sync(target2, "armor_pct") : 0)) * (1 + privateDefense);
@@ -52633,10 +52794,14 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     const varianceRoll = actionRoll ? actionRoll("var") : rng.next(`${now}:${abilityId}:var`);
     const variance = qmodeStrike ? 0.925 + varianceRoll * 0.2 : 0.95 + varianceRoll * 0.1;
     const heavyHit = qmodeStrike && !crit && rng.next(`${now}:${source.definition.id}:${target2.definition.id}:${abilityId}:heavy`) * 2 < 0.04;
-    const roleAttack = roleAdjustedAttackPower({ team: source.definition.team, role: source.definition.role, attackPower: source.definition.stats.attackPower, defense: source.definition.stats.defense, maxHp: source.definition.stats.maxHp, healingPower: source.definition.stats.healingPower });
+    const roleAttack = source.definition.tags?.includes(SECONDARY_OFFENSE_TAG_V2) ? secondaryOffenseAttackPowerV2(source.definition) : roleAdjustedAttackPower({ team: source.definition.team, role: source.definition.role, attackPower: source.definition.stats.attackPower, defense: source.definition.stats.defense, maxHp: source.definition.stats.maxHp, healingPower: source.definition.stats.healingPower });
     const isMarked = v2Encounter && Boolean(source.definition.combatV2) && target2.modifiers.some((m) => m.kind === "debuff" && m.sourceId === source.definition.id && m.tag === "damage_taken" && m.expiresAt > now);
     const critBoost = v2Encounter && Boolean(source.definition.combatV2) ? clamp4(effect2.critMultiplierBonus ?? 0, 0, 0.5) + (crit && isMarked ? clamp4(effect2.criticalDamageBonusVsMarked ?? 0, 0, 0.2) : 0) : 0;
-    let raw2 = damageAfterMitigation(roleAttack, effect2.coeff ?? 0, mit, variance, crit, source.definition.stats.critMultiplier * (1 + sync(source, "crit_damage_pct")) + critBoost) + (effect2.flat ?? 0);
+    const talentHit = eventType === "damage" && effect2.damageType !== "true" ? talentMitigation?.hit(now, source, target2, abilityId, crit, effect2.damageType, events) : void 0;
+    const talentRamp = talentPeriodic ? talentMitigation?.periodicHit(now, source, target2, talentPeriodic, true, events) ?? 0 : 0;
+    let raw2 = damageAfterMitigation(roleAttack, effect2.coeff ?? 0, mit, variance, crit, source.definition.stats.critMultiplier * (1 + sync(source, "crit_damage_pct")) + critBoost + (talentHit?.crit ?? 0)) + (effect2.flat ?? 0);
+    if (!mixedTalentGem && talentHit?.damage) raw2 *= 1 + talentHit.damage;
+    if (!mixedTalentGem && talentRamp) raw2 *= 1 + talentRamp;
     if (heavyHit) raw2 *= 1.1;
     raw2 *= 1 + (effect2.damageType === "physical" ? sync(source, "physical_damage_pct") : 0);
     raw2 *= 1 + (eventType === "dot_tick" ? sync(source, "dot_strength_pct") : 0);
@@ -52664,7 +52829,12 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       raw2 *= 1 + clamp4(sourceGear?.abilityDamagePct ?? 0, 0, 1);
     if (privateDamageGem) {
       const bonuses = privateDamageGem.onSuccessfulHit(now, source, target2, effect2, abilityId, eventType, crit);
-      raw2 *= 1 + bonuses.reduce((n, x) => n + x.fraction, 0);
+      const gemFraction = mixedTalentGem ? resolvedGemAdditiveDraft(bonuses) : bonuses.reduce((n, x) => n + x.fraction, 0);
+      if (mixedTalentGem) {
+        const desired = eventType === "dot_tick" ? talentRamp : talentHit?.damage ?? 0;
+        const budget = reconcileGemTalentDamageDraft([{ sourceId: "resolved_talent", amount: desired }], gemFraction, eventType === "dot_tick");
+        raw2 *= 1 + budget.combinedFraction;
+      } else raw2 *= 1 + gemFraction;
       const extension = privateDamageGem.takeStatusExtension();
       if (extension) events.push({
         atMs: now,
@@ -52689,11 +52859,13 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       });
     }
     const privateRecovery = privateDamageGem?.takeRecovery() ?? 0;
+    let reviewPreReactive;
     const hpBeforeReactive = hpPct(target2);
     const privateHpBefore = privateDamageGem ? target2.hp : 0;
     if (v2Encounter && eventType === "damage" && !abilityId.startsWith("V2_")) {
       if (source.combatV2) raw2 *= outgoingReactiveMultiplierV2(source, target2, now);
       if (target2.combatV2) {
+        if (protectionTrace && source.definition.team === "enemies" && target2.definition.team === "players") reviewPreReactive = raw2;
         raw2 *= incomingReactiveMultiplierV2(target2, source, now);
         raw2 = Math.max(0, raw2 - reactiveDamageFlatReductionV2(target2, raw2));
       }
@@ -52722,12 +52894,19 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       }
     }
     if (v2Encounter && targetGear && effect2.damageType && effect2.damageType !== "physical" && effect2.damageType !== "true") {
-      raw2 *= 1 - clamp4(targetGear.wardPp * (1 + sync(target2, "ward_strength_pct")) * (1 + privateDefense), 0, 1);
+      const wardPenetration = source.definition.tags?.includes("combat-v2-core-simplified-stats-v2") && source.definition.team === "players" && source.definition.combatV2 ? clamp4((sourceGear?.penetrationPp ?? 0) + sync(source, "penetration_pct") + talentPenetration, 0, 1) : 0;
+      const effectiveWard = clamp4(targetGear.wardPp * (1 + sync(target2, "ward_strength_pct")) * (1 + privateDefense), 0, 1);
+      raw2 *= 1 - effectiveWard * (1 - wardPenetration);
+      if (reviewPreReactive !== void 0) reviewPreReactive *= 1 - effectiveWard * (1 - wardPenetration);
     }
     if (choiceAuthority !== void 0) raw2 *= choiceDamageMultiplierV2(choiceProfiles, source.definition.id, target2.definition.id, effect2.damageType, abilityId);
     raw2 *= 1 - sync(target2, "damage_reduction_pct");
+    if (reviewPreReactive !== void 0) reviewPreReactive *= 1 - sync(target2, "damage_reduction_pct");
+    let resolvedGemReduction = 0;
     if (privateDamageGem && source.definition.team === "enemies" && effect2.damageType !== "true") {
-      for (const row of privateDamageGem.incomingReductions(now, target2)) {
+      const gemReductions = privateDamageGem.incomingReductions(now, target2);
+      if (mixedTalentGem) resolvedGemReduction = resolvedGemReductionDraft(gemReductions);
+      for (const row of gemReductions) {
         raw2 *= 1 - clamp4(row.fraction, 0, 1);
         events.push({
           atMs: now,
@@ -52834,9 +53013,36 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       }
     }
     const bypassShield = eventType === "dot_tick" && effect2.damageType === "true";
+    if (worldBossGuardReview && source.definition.id === worldBossGuardReview.bossId && target2.definition.team === "players") {
+      raw2 *= worldBossGuardReview.bossIncomingMultiplier;
+      if (reviewPreReactive !== void 0) reviewPreReactive *= worldBossGuardReview.bossIncomingMultiplier;
+    }
+    if (protectionTrace && reviewPreReactive !== void 0) {
+      const saved = Math.max(0, Math.min(target2.hp, reviewPreReactive) - Math.min(target2.hp, raw2));
+      if (saved > 0) protectionTrace.push({ kind: "reactive_reduction", atMs: now, targetId: target2.definition.id, amount: saved });
+    }
+    if (talentMitigation && eventType === "damage" && effect2.damageType !== "true") {
+      const desired = talentMitigation.before(now, source, target2, abilityId);
+      raw2 *= mixedTalentGem ? reconcileGemTalentReductionDraft([{ sourceId: "resolved_talent", amount: desired }], resolvedGemReduction).remainingMultiplier : 1 - desired;
+    }
+    raw2 = guardHit(now, source, target2, abilityId, raw2);
     const absorbed = bypassShield ? 0 : Math.min(target2.shield, raw2);
+    const ownedBefore = mixedTalentEffects ? privateDamageGem?.masteryOwnedShieldHp(now, target2) ?? 0 : 0;
     const privateAbsorbed = privateDamageGem?.absorbOwned(now, target2, absorbed) ?? 0;
+    const ownedNative = mixedTalentEffects ? privateDamageGem?.takeMasteryOwnedNativeAbsorption() : void 0;
+    const shieldBefore = target2.shield;
     target2.shield -= absorbed;
+    if (protectionTrace && absorbed > 0) protectionTrace.push({
+      kind: "absorb",
+      atMs: now,
+      sourceId: source.definition.id,
+      targetId: target2.definition.id,
+      amount: absorbed,
+      before: shieldBefore,
+      after: target2.shield,
+      hpBefore: target2.hp,
+      raw: raw2
+    });
     const eq2Absorption = eq2PrivateHit && eq2Incoming ? eq2PrivateHit.absorbShield(eq2Incoming, Math.max(0, raw2 - absorbed)) : void 0;
     if (eq2Absorption) {
       events.push({
@@ -52857,11 +53063,31 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
         detail: "private_qa_shield_depleted"
       });
     }
-    const residual = raw2 - absorbed - (eq2Absorption?.amount ?? 0);
-    const dealt = Math.max(0, source.combatV2 && eventType === "damage" ? Math.min(target2.hp, residual) : residual);
+    const residualBeforeTalent = raw2 - absorbed - (eq2Absorption?.amount ?? 0);
+    const talentAbsorbed = !bypassShield && effect2.damageType !== "true" && source.definition.team === "enemies" ? talentMitigation?.absorbTalent(now, target2, Math.max(0, residualBeforeTalent), events) ?? 0 : 0;
+    const residual = residualBeforeTalent - talentAbsorbed;
+    const dealt = Math.max(0, source.combatV2 && eventType === "damage" || worldBossGuardReview ? Math.min(target2.hp, residual) : residual);
+    const talentHpBefore = talentMitigation ? target2.hp : 0;
     target2.hp = Math.max(0, target2.hp - dealt);
     source.damageDone += dealt;
     target2.damageTaken += dealt;
+    const nativeTalentHit = eventType === "damage" && effect2.damageType !== "true";
+    const originalTalentLoss = Math.max(0, talentHpBefore - target2.hp);
+    const settleIncomingTalents = () => {
+      if (talentMitigation && nativeTalentHit) talentMitigation.after(now, source, target2, abilityId, originalTalentLoss, events);
+      if (absorbed > 0) talentMitigation?.nativeAbsorbed(
+        now,
+        source,
+        target2,
+        abilityId,
+        mixedTalentEffects ? Math.max(0, absorbed - privateAbsorbed - (ownedNative?.untimed ?? 0)) : absorbed,
+        mixedTalentEffects ? Math.max(0, shieldBefore - ownedBefore) : shieldBefore,
+        nativeTalentHit,
+        events,
+        ownedNative
+      );
+    };
+    if (!mixedTalentGem) settleIncomingTalents();
     const privateActualHpDamage = privateDamageGem ? Math.max(0, privateHpBefore - target2.hp) : 0;
     const privateOriginalLethal = !!privateDamageGem && eventType === "damage" && privateHpBefore > 0 && target2.hp === 0;
     if (eventType === "damage") privateDamageGem?.markRhythmShieldHit(now, source, target2, abilityId, absorbed);
@@ -52877,6 +53103,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
           expiresAtMs: row.expiresAt,
           detail: "private_qa_defense_earned:" + row.familyId
         });
+    if (mixedTalentGem) settleIncomingTalents();
     if (eq2PrivateHit && eq2Incoming) {
       for (const id2 of eq2PrivateHit.afterIncomingHit(eq2Incoming, Math.max(0, eq2Incoming.targetHp - target2.hp)))
         events.push({
@@ -52930,7 +53157,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
         source.definition.stats.attackPower
       );
       if (echo) {
-        const bonus = Math.min(target2.hp, echo.amount);
+        const bonus = Math.min(target2.hp, guardHit(now, source, target2, "V2_EQUIPMENT_TRAIT:echoing_strike", echo.amount));
         if (bonus > 0) {
           target2.hp -= bonus;
           source.damageDone += bonus;
@@ -52950,7 +53177,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     if (eventType === "damage" && source.combatV2 && !abilityId.startsWith("V2_") && (effect2.lifestealPct ?? 0) > 0 && dealt > 0 && source.alive) {
       const healed = Math.min(
         source.definition.stats.maxHp - source.hp,
-        dealt * clamp4((effect2.lifestealPct ?? 0) * (1 + sync(source, "lifesteal_strength_pct")), 0, 0.2) * (1 + sync(source, "healing_received_pct"))
+        dealt * clamp4((effect2.lifestealPct ?? 0) * (1 + sync(source, "lifesteal_strength_pct")), 0, 0.2) * (1 + sync(source, "healing_received_pct")) * Math.max(0, 1 + modifier(source, "healing_received", now)) * Math.max(0, 1 + modifier(source, "lifesteal", now))
       );
       if (healed > 0) {
         source.hp += healed;
@@ -53006,6 +53233,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     }
     addThreat(target2, source, dealt * (effect2.threatMultiplier ?? 1));
     events.push({ atMs: now, type: eventType, actorId: source.definition.id, targetId: target2.definition.id, abilityId, amount: Number(dealt.toFixed(2)), ...eventType === "damage" ? { critical: crit } : {}, ...heavyHit ? { detail: "heavy_hit" } : {}, ...absorbed > 0 ? { absorbed: Number(absorbed.toFixed(2)) } : {} });
+    if (visualDamageTypes && dealt > 0 && effect2.damageType !== void 0) visualDamageTypes.set(events.length - 1, effect2.damageType);
     if (dungeonRewards && eventType === "damage" && dealt > 0 && source.alive && target2.alive && source.definition.team === "players" && target2.definition.team === "enemies" && target2.hp > 0 && (abilityId === "BASIC" || source.definition.abilities.some((a) => a.id === abilityId)) && !abilityId.startsWith("V2_")) {
       for (const action of dungeonRewards.afterOriginalDirectHit({
         now,
@@ -53083,7 +53311,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
         Boolean(source.definition.boss)
       );
       if (outcome) {
-        const bonus = Math.min(source.hp, outcome.amount);
+        const bonus = Math.min(source.hp, guardHit(now, target2, source, "V2_EQUIPMENT_TRAIT:" + outcome.traitId, outcome.amount));
         if (bonus > 0) {
           source.hp -= bonus;
           source.damageTaken += bonus;
@@ -53117,7 +53345,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       reflectable -= used;
       const owner = all.find((a) => a.definition.id === shield.sourceId);
       if (!used || !owner || !source.alive || source === target2) continue;
-      const reflected = Math.min(source.hp, used * shield.rate);
+      const reflected = Math.min(source.hp, guardHit(now, owner, source, "COMPANION_REFLECT", used * shield.rate));
       source.hp -= reflected;
       source.damageTaken += reflected;
       owner.damageDone += reflected;
@@ -53129,6 +53357,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       }
     }
     if (target2.reflectiveShields) target2.reflectiveShields = target2.reflectiveShields.filter((s) => s.remaining > 0);
+    potionReview?.afterIncomingHit(now, source, target2, dealt, events);
     if (target2.hp <= 0 && target2.alive) {
       const kill = privateDamageGem?.onOriginalKill(now, source, target2, abilityId, privateOriginalLethal);
       if (kill) {
@@ -53157,6 +53386,10 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
             amount: kill.barrier,
             detail: "private_qa_sustenance_barrier"
           });
+          if (mixedTalentGem) {
+            privateDamageGem?.recordMasterySustenanceBarrier(source, kill.barrier);
+            talentMitigation?.reconcileBarrierCapacity(now, source, events);
+          }
         }
         events.push({
           atMs: now,
@@ -53201,7 +53434,11 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     const authoredClassHeal = v2Encounter && source.definition.team === "players" && Boolean(source.definition.combatV2) && source.definition.abilities.some((a) => a.id === abilityId);
     const forgeHealMultiplier = authoredClassHeal ? 1 + clamp4(source.definition.combatV2?.equipmentEffects?.forgeHealingPowerPct ?? 0, 0, 1) : 1;
     const hpBeforeHeal = target2.hp;
-    const amount = Math.max(0, (source.definition.stats.healingPower * (effect2.coeff ?? 0) + (effect2.flat ?? 0)) * sourceMult * receivedMult * (source.definition.alchemyModifiers?.healing ?? 1) * alchemyAbilityMultiplier(source.definition, abilityId) * v2HealBonus * (direct && source.combatV2 ? reactiveHealingMultiplierV2(source, target2, now) : 1) * forgeHealMultiplier * (direct ? privateDamageGem?.supportMultiplier(now, source, target2, abilityId, "heal") ?? 1 : 1) * // Derived Renewal and Restorative Bloom already include original heal multipliers.
+    const talentHealing = direct ? talentMitigation?.healReceived(now, source, target2, abilityId, events) ?? 0 : 0;
+    const gemHeal = direct ? privateDamageGem?.supportMultiplier(now, source, target2, abilityId, "heal") ?? 1 : 1;
+    const talentHealMultiplier = mixedTalentGem && talentHealing > 0 ? reconcileGemTalentPositiveDraft("missing_hp_heal_multiplier", [{ sourceId: "resolved_talent", amount: talentHealing }], resolvedGemSupportDraft(gemHeal)).incrementalMultiplier : 1 + talentHealing;
+    const campHeal = worldBossGuardReview && source.definition.team === "players" && target2.definition.team === "players" && abilityId !== "V2_EQUIPMENT_TRAIT:restorative_bloom" && abilityId !== "GEM_RENEWAL" ? worldBossGuardReview.healingMultiplier : 1;
+    const amount = Math.max(0, talentHealMultiplier * campHeal * (source.definition.stats.healingPower * (effect2.coeff ?? 0) + (effect2.flat ?? 0)) * sourceMult * receivedMult * (source.definition.alchemyModifiers?.healing ?? 1) * alchemyAbilityMultiplier(source.definition, abilityId) * v2HealBonus * (direct && source.combatV2 ? reactiveHealingMultiplierV2(source, target2, now) : 1) * forgeHealMultiplier * gemHeal * // Derived Renewal and Restorative Bloom already include original heal multipliers.
     (eventType === "hot_tick" && (abilityId === "GEM_RENEWAL" || abilityId === "V2_EQUIPMENT_TRAIT:restorative_bloom") ? 1 : (1 + sync(source, "healing_done_pct")) * (1 + sync(target2, "healing_received_pct"))));
     const actual = Math.min(amount, target2.definition.stats.maxHp - target2.hp);
     target2.hp += actual;
@@ -53274,6 +53511,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       if (!abilityId.startsWith("V2_")) runCapstone(source, "heal", now, target2, { amount: actual, healedAlly: source !== target2 });
     }
     events.push({ atMs: now, type: eventType, actorId: source.definition.id, targetId: target2.definition.id, abilityId, amount: Number(actual.toFixed(2)) });
+    if (direct && !mixedTalentGem) talentMitigation?.healed(now, source, target2, abilityId, amount, actual, events);
     if (equipmentTraitRuntime && direct && actual > 0 && source !== target2 && source.definition.team === "players" && target2.definition.team === "players" && !abilityId.startsWith("V2_") && !abilityId.startsWith("GEM_")) {
       const other = players.filter((x) => x.alive && x !== source && x !== target2 && x.definition.stats.maxHp > x.hp).sort((a, b) => a.hp / a.definition.stats.maxHp - b.hp / b.definition.stats.maxHp || a.definition.id.localeCompare(b.definition.id))[0];
       if (other) {
@@ -53333,13 +53571,17 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       if (post.mercy > 0) {
         target2.shield += post.mercy;
         events.push({ atMs: now, type: "shield", actorId: source.definition.id, targetId: target2.definition.id, abilityId: "V2_QA_GEM_MERCY", amount: post.mercy, detail: "private_qa_lifecycle_mercy" });
+        if (mixedTalentGem) talentMitigation?.reconcileBarrierCapacity(now, target2, events);
       }
       if (post.renewal > 0) events.push({ atMs: now, type: "gem_state", actorId: source.definition.id, targetId: target2.definition.id, abilityId, amount: post.renewal, detail: "private_qa_lifecycle_renewal_grant" });
     }
+    if (direct && mixedTalentGem) talentMitigation?.healed(now, source, target2, abilityId, amount, actual, events);
     if (direct) {
       const post = gemOnDirectHealV1(now, source, target2, amount, actual);
       if (post.mercyBarrier > 0) {
+        const before = target2.shield;
         target2.shield += post.mercyBarrier;
+        if (protectionTrace) protectionTrace.push({ kind: "grant", atMs: now, ownerId: source.definition.id, targetId: target2.definition.id, amount: post.mercyBarrier, before, after: target2.shield });
         events.push({ atMs: now, type: "shield", actorId: source.definition.id, targetId: target2.definition.id, abilityId: "GEM_MERCY", amount: Number(post.mercyBarrier.toFixed(2)) });
       }
       if (post.renewalTotal > 0) {
@@ -53369,10 +53611,24 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     if (effect2.kind === "heal") return applyHeal(now, source, target2, effect2, abilityId);
     if (effect2.kind === "shield") {
       if (v2Encounter && !target2.alive) return;
-      const requested = Math.max(0, (source.definition.stats.healingPower * (effect2.coeff ?? 0) + (effect2.flat ?? 0)) * gemShieldMultiplierV1(source, now) * (source.definition.alchemyModifiers?.shielding ?? 1) * alchemyAbilityMultiplier(source.definition, abilityId) * thresholdSupportMultiplier(source, target2, abilityId, effect2.shieldBelowHpPct, effect2.shieldBonus) * (source.combatV2 ? reactiveShieldMultiplierV2(source, target2, now) : 1) * (v2Encounter ? 1 + clamp4(source.definition.combatV2?.equipmentEffects?.shieldStrengthPct ?? 0, 0, 1) : 1) * (1 + sync(source, "shield_strength_pct")) * (privateDamageGem?.supportMultiplier(now, source, target2, abilityId, "shield") ?? 1));
+      if (worldBossGuardReview && source === target2 && target2.definition.id === worldBossGuardReview.bossId && abilityId.startsWith("WB2_")) {
+        worldBossGuardReview.restore(now, abilityId, Math.max(0, effect2.flat ?? 0));
+        return;
+      }
+      const requested = Math.max(0, 1 + modifier(target2, "shield_received", now)) * Math.max(0, (source.definition.stats.healingPower * (effect2.coeff ?? 0) + (effect2.flat ?? 0)) * gemShieldMultiplierV1(source, now) * (source.definition.alchemyModifiers?.shielding ?? 1) * alchemyAbilityMultiplier(source.definition, abilityId) * thresholdSupportMultiplier(source, target2, abilityId, effect2.shieldBelowHpPct, effect2.shieldBonus) * (source.combatV2 ? reactiveShieldMultiplierV2(source, target2, now) : 1) * (v2Encounter ? source.definition.tags?.includes("combat-v2-core-unified-output-v1") ? source.definition.team === "players" && source.definition.combatV2 && source.definition.abilities.some((a) => a.id === abilityId && a.effects.some((e) => e.kind === "shield")) ? 1 + clamp4(source.definition.combatV2.equipmentEffects?.forgeHealingPowerPct ?? 0, 0, 1) : 1 : 1 + clamp4(source.definition.combatV2?.equipmentEffects?.shieldStrengthPct ?? 0, 0, 1) : 1) * (1 + sync(source, "shield_strength_pct")) * (privateDamageGem?.supportMultiplier(now, source, target2, abilityId, "shield") ?? 1));
+      const gemOwnedBefore = mixedTalentEffects ? privateDamageGem?.masteryOwnedShieldHp(now, target2) ?? 0 : 0;
       const privateAegis = privateDamageGem?.aegisBarrier(now, source, target2, abilityId, requested, effect2);
       const amt = privateAegis?.amount ?? (enemyV2Effects && target2.definition.team === "enemies" ? enemyV2AllowedShieldAmount(target2.definition.stats.maxHp, target2.shield, requested) : requested);
+      const shieldGrantBefore = target2.shield;
       target2.shield += amt;
+      if (!mixedTalentEffects || !privateAegis?.owned) talentMitigation?.nativeGrant(
+        source,
+        target2,
+        abilityId,
+        mixedTalentEffects && privateAegis ? Math.min(requested, amt) : amt,
+        mixedTalentEffects ? Math.max(0, shieldGrantBefore - gemOwnedBefore) : shieldGrantBefore
+      );
+      if (protectionTrace && amt > 0) protectionTrace.push({ kind: "grant", atMs: now, ownerId: source.definition.id, targetId: target2.definition.id, amount: amt, before: shieldGrantBefore, after: target2.shield });
       if (privateAegis && privateAegis.amount > 0) events.push({
         atMs: now,
         type: "gem_state",
@@ -53412,15 +53668,16 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     }
     if (effect2.kind === "dot" || effect2.kind === "hot") {
       const isHex = effect2.kind === "dot" && (effect2.damageType === "shadow" || effect2.damageType === "arcane" || effect2.damageType === "nature");
-      const hexBonus = isHex && v2Encounter ? clamp4(source.definition.combatV2?.equipmentEffects?.hexPotencyPct ?? 0, 0, 1) : 0;
+      const unifiedOutput = source.definition.tags?.includes("combat-v2-core-unified-output-v1");
+      const periodicDamageBonus = unifiedOutput ? v2Encounter && effect2.kind === "dot" && source.definition.team === "players" && source.definition.combatV2 && !abilityId.startsWith("V2_") && source.definition.abilities.some((a) => a.id === abilityId && a.effects.some((e) => e.kind === "dot")) ? clamp4(source.definition.combatV2.equipmentEffects?.abilityDamagePct ?? 0, 0, 1) : 0 : isHex && v2Encounter ? clamp4(source.definition.combatV2?.equipmentEffects?.hexPotencyPct ?? 0, 0, 1) : 0;
       const expiresAt = now + (effect2.kind === "dot" ? forgeStatusDuration(source, target2, abilityId, effect2.durationMs ?? 3e3) : effect2.durationMs ?? 3e3);
       const harmfulResist = effect2.kind === "dot" && source.definition.team === "enemies" && target2.definition.team === "players" ? sync(target2, "harmful_effect_resist_pct") : 0;
       const periodic = {
         sourceId: source.definition.id,
         effectId: abilityId,
         kind: effect2.kind,
-        coeff: (effect2.coeff ?? 0) * (1 + hexBonus) * (1 - harmfulResist),
-        flat: (effect2.flat ?? 0) * (1 + hexBonus) * (1 - harmfulResist),
+        coeff: (effect2.coeff ?? 0) * (1 + periodicDamageBonus) * (1 - harmfulResist),
+        flat: ((effect2.flat ?? 0) + (effect2.kind === "dot" && source.definition.team === "enemies" ? target2.definition.stats.maxHp * clamp4(effect2.targetMaxHpPct ?? 0, 0, 0.05) : 0)) * (1 + periodicDamageBonus) * (1 - harmfulResist),
         damageType: effect2.damageType,
         tag: effect2.tag ?? effect2.damageType ?? effect2.kind,
         nextTickAt: now + (effect2.tickMs ?? 1e3),
@@ -53436,6 +53693,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
         }
         target2.periodic.push(periodic);
       }
+      if (effect2.kind === "dot" && target2.periodic.includes(periodic)) talentMitigation?.registerPeriodic(source, target2, periodic);
       events.push({ atMs: now, type: "status_apply", actorId: source.definition.id, targetId: target2.definition.id, abilityId, statusKind: effect2.kind, statusTag: effect2.tag ?? effect2.damageType ?? effect2.kind, expiresAtMs: expiresAt });
       return;
     }
@@ -53507,6 +53765,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       else target2.modifiers.push(modifierEntry);
       if (effect2.kind === "buff" && target2.modifiers.includes(modifierEntry))
         emitPrivateAllySupport(now, source, target2, abilityId, "buff", Math.abs(modifierEntry.value));
+      if (effect2.kind === "debuff" && target2.modifiers.includes(modifierEntry) && modifierEntry.value !== 0 && modifierEntry.expiresAt > now) talentMitigation?.debuff(now, source, target2, abilityId, events);
       if (privateDamageGem && effect2.kind === "debuff") privateDamageGem.onDebuff(now, source, target2, abilityId, modifierEntry, !!privateFreshDebuff);
       events.push({ atMs: now, type: "status_apply", actorId: source.definition.id, targetId: target2.definition.id, abilityId, statusKind: effect2.kind, statusTag: tag, expiresAtMs: expiresAt });
       if (effect2.kind === "debuff") gemOnDebuffAppliedV1(now, source, target2);
@@ -53581,7 +53840,15 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     });
     return active2.pct / 100;
   };
+  const cadence = (actor, now, abilityId) => {
+    const gemHaste = gemEffectiveHasteV1(actor, now), setHaste = eq2Haste(actor, now), privateHaste = privateGemHaste(now, actor, abilityId), status = statusHaste(actor, now);
+    const raw2 = nominalSpeed(actor);
+    const talentSpeed = mixedSpeed(talentMitigation?.speed(actor, now) ?? 0, privateHaste);
+    const multiplier = raw2 === void 0 ? 1 + gemHaste + setHaste + privateHaste + status + talentSpeed : 1 + actor.definition.stats.haste + temporarySpeedProjectionQA(raw2, gemHaste - actor.definition.stats.haste + setHaste + privateHaste + status + sync(actor, "speed_pct") + talentSpeed).hasteDelta;
+    return Math.max(0.25, multiplier) * (1 + sync(actor, "haste_pct"));
+  };
   for (let now = 0; now <= maxMs; now += tick) {
+    talentMitigation?.tick(now, players[0], events);
     if (privateDamageGem) {
       const life = privateDamageGem.tickLifecycle(now);
       for (const row of life.expired) {
@@ -53681,7 +53948,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
                 damageType: p.damageType,
                 tag: p.tag
               };
-              p.kind === "dot" ? applyDamage(now, src, state, fx, p.effectId, "dot_tick") : applyHeal(now, src, state, fx, p.effectId, "hot_tick");
+              p.kind === "dot" ? applyDamage(now, src, state, fx, p.effectId, "dot_tick", talentMitigation ? p : void 0) : applyHeal(now, src, state, fx, p.effectId, "hot_tick");
             }
           }
           p.nextTickAt += p.tickMs;
@@ -53690,10 +53957,12 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       state.periodic = state.periodic.filter((p) => p.expiresAt > now);
     }
     if (!living(enemies).length) {
+      captureVisual(now, true);
       events.push({ atMs: now, type: "combat_end", detail: "victory" });
       return { victory: true, durationMs: now, reason: "victory", events, players, enemies };
     }
     if (!living(players).length) {
+      captureVisual(now, true);
       events.push({ atMs: now, type: "combat_end", detail: "wipe" });
       return { victory: false, durationMs: now, reason: "wipe", events, players, enemies };
     }
@@ -53712,6 +53981,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
         }
       }
     }
+    const shieldRead = talentMitigation?.hasTalentEffects ? (actor, through = now) => Math.max(0, actor.shield - (mixedTalentEffects ? Math.max(0, (privateDamageGem?.masteryOwnedShieldHp(now, actor) ?? 0) - (privateDamageGem?.masteryOwnedShieldHp(now, actor, through) ?? 0)) : 0)) + talentMitigation.availableShield(now, actor, through) : void 0;
     for (const actor of all) {
       if (!actor.alive) continue;
       const allies = actor.definition.team === "players" ? players : enemies, foes = actor.definition.team === "players" ? enemies : players;
@@ -53719,7 +53989,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
         const ab2 = actor.definition.abilities.find((a) => a.id === actor.casting.abilityId);
         const target2 = all.find((x) => x.definition.id === actor.casting.targetId);
         actor.casting = void 0;
-        const emergencyReplacement = tacticalAi && ab2 && !target2?.alive && emergencySupportRankV2(ab2, actor, allies, foes) > 0 ? supportTargetsV2(ab2.target, actor, allies, foes, rng, `${now}:${ab2.id}:emergency_retarget`, ab2)[0] : void 0;
+        const emergencyReplacement = tacticalAi && ab2 && !target2?.alive && emergencySupportRankV2(ab2, actor, allies, foes, shieldRead) > 0 ? supportTargetsV2(ab2.target, actor, allies, foes, rng, `${now}:${ab2.id}:emergency_retarget`, ab2, void 0, shieldRead)[0] : void 0;
         const resolvedTarget2 = target2?.alive ? target2 : emergencyReplacement;
         if (ab2 && resolvedTarget2?.alive) {
           events.push({ atMs: now, type: "cast_complete", actorId: actor.definition.id, targetId: resolvedTarget2.definition.id, abilityId: ab2.id });
@@ -53727,20 +53997,20 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
           emitGemState(now);
           const executed = spend2(actor, ab2, now);
           for (const fx of executed.effects) {
-            for (const t of tacticalAi && pureSingleHealV2(actor, ab2) && resolvedTarget2.hp < resolvedTarget2.definition.stats.maxHp && (hpPct(resolvedTarget2) < CRITICAL_SUPPORT_HP_V2 || !allies.some((a) => a.alive && hpPct(a) < CRITICAL_SUPPORT_HP_V2)) ? [resolvedTarget2] : tacticalAi ? supportTargetsV2(fx.target ?? ab2.target, actor, allies, foes, rng, `${now}:${ab2.id}:target`, ab2, fx) : targetsFor(fx.target ?? ab2.target, actor, allies, foes, rng, `${now}:${ab2.id}:target`)) applyEffect(now, actor, t, fx, ab2.id);
+            for (const t of tacticalAi && pureSingleHealV2(actor, ab2) && resolvedTarget2.hp < resolvedTarget2.definition.stats.maxHp && (hpPct(resolvedTarget2) < CRITICAL_SUPPORT_HP_V2 || !allies.some((a) => a.alive && hpPct(a) < CRITICAL_SUPPORT_HP_V2)) ? [resolvedTarget2] : tacticalAi ? supportTargetsV2(fx.target ?? ab2.target, actor, allies, foes, rng, `${now}:${ab2.id}:target`, ab2, fx, shieldRead) : targetsFor(fx.target ?? ab2.target, actor, allies, foes, rng, `${now}:${ab2.id}:target`)) applyEffect(now, actor, t, fx, ab2.id);
           }
           finishPrivateGemAction(now, actor, ab2.id);
         }
       }
       if (actor.casting) continue;
       let pressureMemo;
-      const pressureFor = () => pressureMemo ??= incomingBossPressureV2(now, allies, foes, mitigationConstant);
+      const pressureFor = () => pressureMemo ??= incomingBossPressureV2(now, allies, foes, mitigationConstant, shieldRead);
       const uncachedHealPlan = (a) => tacticalAi ? coordinatedHealV2(actor, a, allies, foes, now, mitigationConstant, pressureFor) : void 0;
       const healPlanFor = tacticalAi && supportV2(actor) ? memoizeCombatQuery(uncachedHealPlan) : uncachedHealPlan;
       const uncachedAvailable = (a) => {
         if ((actor.cooldownReadyAt[a.id] ?? 0) > now || !conditionOk(a, actor, allies, foes)) return false;
         const healPlan = healPlanFor(a);
-        return !(tacticalAi && actor.combatV2 && a.id.includes(":v2:") && a.target === "interruptible_casting_enemy" && !foes.some((e) => e.alive && e.casting && e.definition.abilities.some((b) => b.id === e.casting.abilityId && b.interruptible))) && !(healPlan && !healPlan.target) && (!tacticalAi || !redundantPureShieldV2(actor, a, allies, foes, now, mitigationConstant, pressureFor)) && !(actor.combatV2?.activeTotem && actor.definition.combatV2?.resource === "resonance" && a.name === "Thunder Totem" && a.id.includes(":v2:"));
+        return !(tacticalAi && actor.combatV2 && a.id.includes(":v2:") && a.target === "interruptible_casting_enemy" && !foes.some((e) => e.alive && e.casting && e.definition.abilities.some((b) => b.id === e.casting.abilityId && b.interruptible))) && !(healPlan && !healPlan.target) && (!tacticalAi || !redundantPureShieldV2(actor, a, allies, foes, now, mitigationConstant, pressureFor, shieldRead)) && !(actor.combatV2?.activeTotem && actor.definition.combatV2?.resource === "resonance" && a.name === "Thunder Totem" && a.id.includes(":v2:"));
       };
       const available = tacticalAi && actor.combatV2 ? memoizeCombatQuery(uncachedAvailable) : uncachedAvailable;
       const ordered = abilitiesByActor.get(actor) ?? [];
@@ -53752,7 +54022,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
         if (critical.length) {
           for (const candidate of ordered) {
             if (!available(candidate)) continue;
-            const rank = emergencySupportRankV2(candidate, actor, allies, foes);
+            const rank = emergencySupportRankV2(candidate, actor, allies, foes, shieldRead);
             if (rank > emergencyRank) {
               emergencyRank = rank;
               ab = candidate;
@@ -53782,14 +54052,14 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
         }
       }
       if (tacticalAi && tankV2(actor)) {
-        const decision = tankProtectionDecisionV2(actor, ordered, allies, foes, now, mitigationConstant, pressureFor);
+        const decision = tankProtectionDecisionV2(actor, ordered, allies, foes, now, mitigationConstant, pressureFor, shieldRead);
         if (decision) {
           ab = decision.ability;
           predictiveTargets = decision.targets;
         }
       }
       if (tacticalAi && damageV2(actor)) {
-        const decision = damageTacticsV2(actor, ordered, allies, foes, now, mitigationConstant);
+        const decision = damageTacticsV2(actor, ordered, allies, foes, now, mitigationConstant, shieldRead);
         if (decision) {
           ab = decision.ability;
           predictiveTargets = decision.targets;
@@ -53797,11 +54067,11 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       }
       if (ab) {
         const coordinated = healPlanFor(ab);
-        const ts = predictiveTargets ?? (coordinated?.target ? [coordinated.target] : tacticalAi ? supportTargetsV2(ab.target, actor, allies, foes, rng, `${now}:${ab.id}:select`, ab) : targetsFor(ab.target, actor, allies, foes, rng, `${now}:${ab.id}:select`));
+        const ts = predictiveTargets ?? (coordinated?.target ? [coordinated.target] : tacticalAi ? supportTargetsV2(ab.target, actor, allies, foes, rng, `${now}:${ab.id}:select`, ab, void 0, shieldRead) : targetsFor(ab.target, actor, allies, foes, rng, `${now}:${ab.id}:select`));
         const t = ts[0];
         if (t) {
           sequenceHoldsV2.delete(actor.definition.id + ":" + ab.id);
-          actor.cooldownReadyAt[ab.id] = now + Math.round(ab.cooldownMs / (Math.max(0.25, 1 + gemEffectiveHasteV1(actor, now) + eq2Haste(actor, now) + privateGemHaste(now, actor, ab.id) + (v2Encounter ? Math.max(-0.2, Math.min(0.2, modifier(actor, "haste", now) + reactiveHasteV2(actor))) : 0)) * (1 + sync(actor, "haste_pct"))));
+          actor.cooldownReadyAt[ab.id] = now + Math.round(ab.cooldownMs / cadence(actor, now, ab.id));
           if (ab.castTimeMs > 0) {
             actor.casting = { abilityId: ab.id, completesAt: now + ab.castTimeMs, targetId: t.definition.id };
             events.push({ atMs: now, type: "cast_start", actorId: actor.definition.id, targetId: t.definition.id, abilityId: ab.id });
@@ -53810,7 +54080,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
             emitGemState(now);
             const executed = spend2(actor, ab, now);
             for (const fx of executed.effects) {
-              for (const x of fx.target && !((tacticalAi && (tankV2(actor) || damageV2(actor)) && predictiveTargets || coordinated?.target) && fx.target === ab.target) ? tacticalAi ? supportTargetsV2(fx.target, actor, allies, foes, rng, `${now}:${ab.id}:effect`, ab, fx) : targetsFor(fx.target, actor, allies, foes, rng, `${now}:${ab.id}:effect`) : ts) {
+              for (const x of fx.target && !((tacticalAi && (tankV2(actor) || damageV2(actor)) && predictiveTargets || coordinated?.target) && fx.target === ab.target) ? tacticalAi ? supportTargetsV2(fx.target, actor, allies, foes, rng, `${now}:${ab.id}:effect`, ab, fx, shieldRead) : targetsFor(fx.target, actor, allies, foes, rng, `${now}:${ab.id}:effect`) : ts) {
                 if (x.alive) applyEffect(now, actor, x, fx, ab.id);
               }
             }
@@ -53822,13 +54092,25 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       if (actor.nextBasicAt <= now) {
         const t = chooseEnemy(actor, foes, rng, `${now}:${actor.definition.id}:basic`);
         if (t) {
+          talentMitigation?.begin(now, actor, "BASIC", events);
           beginPrivateGemAction(now, actor, "BASIC");
           applyDamage(now, actor, t, { kind: "damage", coeff: actor.definition.basicAttackCoeff, damageType: "physical", threatMultiplier: actor.definition.role === "tank" ? 2.5 : 1 }, "BASIC");
           finishPrivateGemAction(now, actor, "BASIC");
-          actor.nextBasicAt = now + Math.round(actor.definition.basicAttackMs / (Math.max(0.25, 1 + gemEffectiveHasteV1(actor, now) + eq2Haste(actor, now) + privateGemHaste(now, actor, "BASIC") + (v2Encounter ? Math.max(-0.2, Math.min(0.2, modifier(actor, "haste", now) + reactiveHasteV2(actor))) : 0)) * (1 + sync(actor, "haste_pct"))));
+          actor.nextBasicAt = now + Math.round(actor.definition.basicAttackMs / cadence(actor, now, "BASIC"));
         }
       }
     }
+    talentMitigation?.tick(now, players[0], events);
+    captureVisual(now);
+  }
+  captureVisual(maxMs, true);
+  if (actionRng && !living(enemies).length) {
+    events.push({ atMs: maxMs, type: "combat_end", detail: "victory" });
+    return { victory: true, durationMs: maxMs, reason: "victory", events, players, enemies };
+  }
+  if (actionRng && !living(players).length) {
+    events.push({ atMs: maxMs, type: "combat_end", detail: "wipe" });
+    return { victory: false, durationMs: maxMs, reason: "wipe", events, players, enemies };
   }
   events.push({ atMs: maxMs, type: "combat_end", detail: "timeout" });
   return { victory: false, durationMs: maxMs, reason: "timeout", events, players, enemies };
@@ -56875,8 +57157,9 @@ function formatBalanceDuration(seconds) {
   const days = Math.floor(value / 86400), hours = Math.floor(value % 86400 / 3600);
   return hours ? days + "d " + hours + "h" : days + "d";
 }
+var GATHERING_IDS = /* @__PURE__ */ new Set(["mining", "woodcutting", "fishing", "herbalism"]);
 function skillLevelPace(state, skillId, xpPerHour) {
-  const skill2 = state.skills.find((row) => row.skillId === skillId), level = skill2?.level ?? 1, totalXp = skill2?.xp ?? 0, within = progressWithinLevel(totalXp, level), remainingXp = Math.max(0, within.need - within.current);
+  const skill2 = state.skills.find((row) => row.skillId === skillId), level = skill2?.level ?? 1, totalXp = skill2?.xp ?? 0, within = GATHERING_IDS.has(skillId) ? gatheringProgressWithinLevel(totalXp, level) : progressWithinLevel(totalXp, level), remainingXp = Math.max(0, within.need - within.current);
   return { label: skillId.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()), level, nextLevel: Math.min(100, level + 1), current: within.current, need: within.need, remainingXp, progress: within.need > 0 ? Math.max(0, Math.min(1, within.current / within.need)) : 1, xpPerHour, etaSeconds: safeEta(remainingXp, xpPerHour) };
 }
 function currentGatheringSpeedFactor(state, nowMs) {
@@ -57342,8 +57625,10 @@ function workingTowardItemSourceEntries(state, itemId) {
     const destination = { kind: "skills", skillId: recipe2.skillId, mode: "crafting", recipeId: recipe2.id, button: `Craft ${recipe2.name}`, detail: `${recipe2.name} \xB7 makes ${recipe2.output.quantity} per craft \xB7 ${skillLabel(recipe2.skillId)} Lv ${recipe2.level}.` };
     candidates.push({ type: "crafting", typeLabel: "Crafting", title: recipe2.name, destination, availability: workingTowardDestinationAvailability(state, destination), typePriority: 1, progressionLevel: recipe2.level });
   }
-  for (const monster of MONSTERS.filter((row) => monsterRewardDisplayV2(row).some((drop) => drop.itemId === itemId))) {
-    const drop = monsterRewardDisplayV2(monster).find((row) => row.itemId === itemId), region = regionForZoneName(monster.zone), quantity2 = drop.min === drop.max ? `${drop.min}` : `${drop.min}\u2013${drop.max}`, destination = { kind: "combat", monsterId: monster.id, zoneName: monster.zone, regionId: region?.id, button: `Hunt ${monster.name}`, detail: `${monster.name} in ${monster.zone} \xB7 ${sourceChanceLabel(drop.chance)} drop \xB7 ${quantity2} on hit.` };
+  for (const monster of MONSTERS) {
+    const drop = monsterRewardDisplayV2(monster).find((row) => row.itemId === itemId);
+    if (!drop) continue;
+    const region = regionForZoneName(monster.zone), quantity2 = drop.min === drop.max ? `${drop.min}` : `${drop.min}\u2013${drop.max}`, destination = { kind: "combat", monsterId: monster.id, zoneName: monster.zone, regionId: region?.id, button: `Hunt ${monster.name}`, detail: `${monster.name} in ${monster.zone} \xB7 ${sourceChanceLabel(drop.chance)} drop \xB7 ${quantity2} on hit.` };
     candidates.push({ type: "monster_drop", typeLabel: "Monster Drop", title: monster.name, destination, availability: workingTowardDestinationAvailability(state, destination), typePriority: 2, progressionLevel: monster.unlockLevel });
   }
   for (const dungeon of dungeonMaterialSourcesForItem(itemId)) {
@@ -57625,9 +57910,9 @@ function preparationChainLabel(plans, finalOutputName) {
   return labels2.join(" \u2192 ") + suffix;
 }
 function preparationBottleneck(steps) {
-  const blocked3 = steps.find((step2) => step2.state === "locked" || step2.state === "info");
+  const blocked4 = steps.find((step2) => step2.state === "locked" || step2.state === "info");
   const timed = [...steps].filter((step2) => (step2.etaSeconds ?? 0) > 0).sort((a, b) => (b.etaSeconds ?? 0) - (a.etaSeconds ?? 0));
-  const step = blocked3 ?? timed[0] ?? steps[0];
+  const step = blocked4 ?? timed[0] ?? steps[0];
   if (!step) return void 0;
   return { stepId: step.id, label: step.label, state: step.state, stateLabel: step.stateLabel, ...step.etaSeconds !== void 0 ? { etaSeconds: step.etaSeconds } : {} };
 }
@@ -59696,7 +59981,8 @@ var MAX_NEW_ACCOUNT_CHARACTERS = 3;
 var CHARACTER_SLOT_THRESHOLDS = [0, 250, 650];
 var REGION_AFK_MILESTONES = ["SUNSCAR", "FROSTMARCH", "ASHLANDS"];
 var ENABLED_SKILLS = /* @__PURE__ */ new Set(["mining", "woodcutting", "fishing", "smithing", "cooking", "herbalism", "alchemy", "exploration", "tailoring", "enchanting", "faith", "forge"]);
-var safeLevel = (row) => typeof row?.xp === "number" && Number.isFinite(row.xp) && row.xp >= 0 ? levelFromXp(row.xp) : 1;
+var GATHERING_SKILLS = /* @__PURE__ */ new Set(["mining", "woodcutting", "fishing", "herbalism"]);
+var safeLevel = (row) => typeof row?.xp === "number" && Number.isFinite(row.xp) && row.xp >= 0 ? GATHERING_SKILLS.has(row.skillId ?? "") ? gatheringLevelFromXp(row.xp) : levelFromXp(row.xp) : 1;
 function characterSkillTotal(skills, character) {
   const ordinary = /* @__PURE__ */ new Set();
   let total = 0;
@@ -60580,7 +60866,12 @@ function equippedCanonicalStatGemBonusesV1(state) {
   return { statPercent, statPercentagePoints };
 }
 function legacyGemBonusValue(gemId, rollPercent) {
-  const gem2 = itemDef(gemId);
+  let gem2;
+  try {
+    gem2 = itemDef(gemId);
+  } catch {
+    return 0;
+  }
   const base = gem2.gemStat ? gem2.gemPercent ?? 0 : gem2.gemEffectValue ?? 0;
   return base * (normalizeGemRollPercentV1(rollPercent) ?? 100) / 100;
 }
@@ -60592,7 +60883,12 @@ function equippedGemBonuses(state) {
     const gemId = gearEnhancement(state, itemId).statGemId;
     if (!gemId) continue;
     if (canonicalGemMetaV1(gemId)) continue;
-    const gem2 = itemDef(gemId);
+    let gem2;
+    try {
+      gem2 = itemDef(gemId);
+    } catch {
+      continue;
+    }
     if (gem2.type === "gem" && gem2.gemStat) result[gem2.gemStat] += legacyGemBonusValue(gemId, gearEnhancement(state, itemId).statGemRollPercent);
   }
   return result;
@@ -60604,7 +60900,13 @@ function equippedEffectGemBonuses(state) {
     if (!itemId) continue;
     const enhancement = gearEnhancement(state, itemId), gemId = enhancement.effectGemId;
     if (!gemId) continue;
-    const gem2 = itemDef(gemId), meta = canonicalGemMetaV1(gemId);
+    let gem2;
+    try {
+      gem2 = itemDef(gemId);
+    } catch {
+      continue;
+    }
+    const meta = canonicalGemMetaV1(gemId);
     if (gem2.type === "gem" && gem2.gemEffect) result[gem2.gemEffect] += Math.max(0, meta ? gemRolledValueV1(meta.familyId, meta.grade, enhancement.effectGemRollPercent) : legacyGemBonusValue(gemId, enhancement.effectGemRollPercent));
   }
   result.combat_speed = Math.min(0.1, result.combat_speed);
@@ -60696,8 +60998,8 @@ function historicalTiers(classId, role, count) {
   const texts = [row.two, row.four, row.six || row.four];
   return thresholds(count).map((pieces2, i) => ({ pieces: pieces2, text: texts[Math.min(i, 2)] }));
 }
-function generatedTiers(tier, role, count, rare = false, setId = "") {
-  const base = (TIER_PERCENT[tier] ?? 1) * (rare ? EQ2_RARE_SET_BONUS_MULTIPLIER : 1), stats4 = /^eq2_t[1-4]_rootshield$|^eq2_t5_winterroot$/.test(setId) ? ["Armor", "Ward", "Ability Power"] : /^eq2_t[1-4]_quickstep$|^eq2_t5_whitefang$/.test(setId) ? ["Speed", "Armor", "Crit Damage"] : /^eq2_t[1-4]_blackscript$|^eq2_t5_nightglass$/.test(setId) ? ["Ability Power", "Armor", "Crit Damage"] : ROLE_STATS[role];
+function generatedTiers(tier, role, count, rare = false, setId = "", dungeon = false) {
+  const base = (TIER_PERCENT[tier] ?? 1) * (rare ? EQ2_RARE_SET_BONUS_MULTIPLIER : 1) * (dungeon ? EQ2_DUNGEON_SET_BONUS_MULTIPLIER : 1), stats4 = /^eq2_t[1-4]_rootshield$|^eq2_t5_winterroot$/.test(setId) ? ["Armor", "Ward", "Ability Power"] : /^eq2_t[1-4]_quickstep$|^eq2_t5_whitefang$/.test(setId) ? ["Speed", "Armor", "Crit Damage"] : /^eq2_t[1-4]_blackscript$|^eq2_t5_nightglass$/.test(setId) ? ["Ability Power", "Armor", "Crit Damage"] : ROLE_STATS[role];
   return thresholds(count).map((pieces2, i) => ({ pieces: pieces2, text: text(i === 0 ? base : i === 1 ? base : base * 1.5, stats4[Math.min(i, 2)]) }));
 }
 var grouped = /* @__PURE__ */ new Map();
@@ -60717,7 +61019,7 @@ var EQ2_SETS = [...grouped].map(([catalogueSetId, row]) => ({
   itemIds: row.itemIds,
   region: row.name.split(" ")[0],
   // Every source passes through simplifyStats, so no retired stat name reaches the runtime or the UI.
-  bonusTiers: (authoredTiers(catalogueSetId, row.itemIds) ?? (row.tier === 5 ? historicalTiers(row.classId, row.role, row.itemIds.length) : null) ?? generatedTiers(row.tier, row.role, row.itemIds.length, isEq2RareSet(catalogueSetId), catalogueSetId)).map((b) => ({ ...b, text: simplifyStats(b.text) }))
+  bonusTiers: (authoredTiers(catalogueSetId, row.itemIds) ?? (row.tier === 5 ? historicalTiers(row.classId, row.role, row.itemIds.length) : null) ?? generatedTiers(row.tier, row.role, row.itemIds.length, isEq2RareSet(catalogueSetId), catalogueSetId, isEq2DungeonSet(catalogueSetId))).map((b) => ({ ...b, text: simplifyStats(b.text) }))
 }));
 var byCatalogueId = new Map(EQ2_SETS.map((set) => [set.catalogueSetId, set]));
 
@@ -60851,8 +61153,17 @@ function equippedWeaponBonusStats(state) {
   const copy = raw2 ? normalizeCraftedGearInstances([raw2])[0] : void 0;
   if (!copy?.weaponBonuses?.length) return {};
   const stats4 = {};
-  for (const bonus of copy.weaponBonuses) stats4[bonus.stat] = (stats4[bonus.stat] ?? 0) + bonus.basisPoints / 1e4;
+  for (const bonus of copy.weaponBonuses) addRolledBonus(stats4, bonus.stat, bonus.basisPoints / 1e4);
   return stats4;
+}
+var SPEED_DODGE_SHARE = 0.25;
+function addRolledBonus(stats4, stat, value) {
+  if (stat === "haste" || stat === "evasion") {
+    stats4.haste = (stats4.haste ?? 0) + value;
+    stats4.evasion = (stats4.evasion ?? 0) + value * SPEED_DODGE_SHARE;
+    return;
+  }
+  stats4[stat] = (stats4[stat] ?? 0) + value;
 }
 function equippedEquipmentBonusStats(state) {
   const character = state.character;
@@ -60867,11 +61178,8 @@ function equippedEquipmentBonusStats(state) {
     if (!copy?.equipmentBonuses?.length) continue;
     for (const bonus of copy.equipmentBonuses) {
       const value = bonus.basisPoints / 1e4;
-      stats4[bonus.stat] = (stats4[bonus.stat] ?? 0) + value;
-      if (copy.equipmentBonusRollVersion === 8) {
-        if (bonus.stat === "haste") stats4.evasion = (stats4.evasion ?? 0) + value * 0.25;
-        if (bonus.stat === "abilityDamage") stats4.healingPower = (stats4.healingPower ?? 0) + value;
-      }
+      addRolledBonus(stats4, bonus.stat, value);
+      if (copy.equipmentBonusRollVersion === 8 && bonus.stat === "abilityDamage") stats4.healingPower = (stats4.healingPower ?? 0) + value;
     }
   }
   return stats4;
@@ -61135,9 +61443,9 @@ function createNativeSustenanceV2(g, checkpoint, atMs = 0) {
       return state.barrierFraction * maxHp;
     },
     absorb(damage, maxHp) {
-      const blocked3 = Math.min(Math.max(0, damage), state.barrierFraction * maxHp);
-      state.barrierFraction = Math.max(0, state.barrierFraction - blocked3 / maxHp);
-      return { damage: damage - blocked3, blocked: blocked3 };
+      const blocked4 = Math.min(Math.max(0, damage), state.barrierFraction * maxHp);
+      state.barrierFraction = Math.max(0, state.barrierFraction - blocked4 / maxHp);
+      return { damage: damage - blocked4, blocked: blocked4 };
     },
     kill(now, hp, maxHp, elite, externalShield = 0) {
       if (!g || hp <= 1 || maxHp <= 0 || now < state.readyAt) return { heal: 0, barrier: 0 };
@@ -61246,7 +61554,6 @@ function standardReplacementFor(kind, id2) {
 
 // ../apps/mobile/src/core/ultra-luxe-prestige.ts
 var ULTRA_LUXE_ICONS = [
-  { id: "ascendant-celestial-crown-icon", name: "Crown of the Cosmos" },
   { id: "ascendant-sakura-enchantment-portrait-female", name: "Sakura Enchantment (Female)" },
   { id: "ascendant-sakura-enchantment-portrait-male", name: "Sakura Enchantment (Male)" },
   { id: "ascendant-stormforged-sovereign-portrait-female", name: "Stormforged Sovereign (Female)" },
@@ -61279,8 +61586,6 @@ function wave2Owned(account, kind, id2, ready = WAVE2_READY_SET_IDS) {
 
 // ../apps/mobile/src/core/profile-cosmetic-icons.ts
 var PROFILE_COSMETIC_PORTRAITS = [
-  { id: "cosmetic:gloamward:portrait-seer", name: "Gloamward Seer", collectionId: "gloamward", presentation: "female", artworkReady: true },
-  { id: "cosmetic:gloamward:portrait-magus", name: "Gloamward Magus", collectionId: "gloamward", presentation: "male", artworkReady: true },
   { id: "cosmetic:frostbound:portrait-oracle", name: "Frostbound Oracle", collectionId: "frostbound", presentation: "female", artworkReady: true },
   { id: "cosmetic:frostbound:portrait-warden", name: "Frostbound Warden", collectionId: "frostbound", presentation: "male", artworkReady: true },
   { id: "cosmetic:amberglass:portrait-duelist", name: "Amberglass Duelist", collectionId: "amberglass", presentation: "female", artworkReady: true },
@@ -61292,7 +61597,6 @@ var PROFILE_COSMETIC_PORTRAITS = [
 
 // ../apps/mobile/src/core/profile-standard-scenes.ts
 var STANDARD_SET_SCENES = [
-  { setKey: "gloamward", setName: "Gloamward", sceneId: "cosmetic:gloamward:scene", sceneName: "Gloamward Reliquary", borderId: "cosmetic:gloamward:arcane-frame" },
   { setKey: "frostbound", setName: "Frostbound Chime", sceneId: "cosmetic:frostbound:scene", sceneName: "Chime of the Frozen Spire", borderId: "cosmetic:frostbound:chime-frame" },
   { setKey: "amberglass", setName: "Amberglass Loop", sceneId: "cosmetic:amberglass:scene", sceneName: "Amberglass Atelier", borderId: "cosmetic:amberglass:loop-frame" },
   { setKey: "briarbound", setName: "Briarbound", sceneId: "cosmetic:briarbound:scene", sceneName: "Briarbound Hollow", borderId: "cosmetic:briarbound:verdant-frame" },
@@ -61304,6 +61608,64 @@ function standardSetScene(id2) {
   return id2 ? bySceneId.get(id2) ?? null : null;
 }
 
+// ../apps/mobile/src/core/deleted-profile-cosmetics.ts
+var DELETED_PROFILE_COSMETIC_IDS = [
+  "cosmetic:gloamward:arcane-frame",
+  "effect_gloamward_wisps",
+  "cosmetic:gloamward:scene",
+  "cosmetic:gloamward:portrait-seer",
+  "cosmetic:gloamward:portrait-magus"
+];
+var DELETED_PROFILE_COSMETIC_PREFIXES = ["cosmetic:gloamward:", "premium:draconic-dominion:", "premium:paradox-eternal:"];
+var deletedIds = new Set(DELETED_PROFILE_COSMETIC_IDS);
+function isDeletedProfileCosmeticId(id2) {
+  return typeof id2 === "string" && (deletedIds.has(id2) || DELETED_PROFILE_COSMETIC_PREFIXES.some((prefix) => id2.startsWith(prefix)));
+}
+var kept = (ids2) => ids2?.some(isDeletedProfileCosmeticId) ? ids2.filter((id2) => !isDeletedProfileCosmeticId(id2)) : ids2;
+function resetCharacter(c) {
+  const background = isDeletedProfileCosmeticId(c.profileBackgroundId), border = isDeletedProfileCosmeticId(c.profileBorderId);
+  const effect2 = isDeletedProfileCosmeticId(c.profileEffectId), icon = isDeletedProfileCosmeticId(c.profileIconId), pet2 = isDeletedProfileCosmeticId(c.selectedCosmeticPetId);
+  if (!background && !border && !effect2 && !icon && !pet2) return c;
+  return {
+    ...c,
+    profileBackgroundId: background ? "asterfall-night" : c.profileBackgroundId,
+    profileBorderId: border ? void 0 : c.profileBorderId,
+    profileEffectId: effect2 ? void 0 : c.profileEffectId,
+    profileIconId: icon ? "class:" + c.classId : c.profileIconId,
+    selectedCosmeticPetId: pet2 ? void 0 : c.selectedCosmeticPetId
+  };
+}
+function withoutDeletedProfileCosmetics(state) {
+  const a = state.account;
+  const backgrounds = kept(a.unlockedProfileBackgroundIds), borders = kept(a.unlockedProfileBorderIds), effects = kept(a.unlockedProfileEffectIds);
+  const icons = kept(a.unlockedProfileIconIds), pets = kept(a.unlockedCosmeticPetIds);
+  const accountIcon = isDeletedProfileCosmeticId(a.profileIconId);
+  const character = state.character ? resetCharacter(state.character) : state.character;
+  let rosterChanged = false;
+  const others = state.otherCharacters?.map((row) => {
+    const next = resetCharacter(row.character);
+    if (next === row.character) return row;
+    rosterChanged = true;
+    return { ...row, character: next };
+  });
+  const accountChanged = accountIcon || backgrounds !== a.unlockedProfileBackgroundIds || borders !== a.unlockedProfileBorderIds || effects !== a.unlockedProfileEffectIds || icons !== a.unlockedProfileIconIds || pets !== a.unlockedCosmeticPetIds;
+  if (!accountChanged && character === state.character && !rosterChanged) return state;
+  return {
+    ...state,
+    account: accountChanged ? {
+      ...a,
+      profileIconId: accountIcon ? state.character ? "class:" + state.character.classId : void 0 : a.profileIconId,
+      unlockedProfileBackgroundIds: backgrounds,
+      unlockedProfileBorderIds: borders,
+      unlockedProfileEffectIds: effects,
+      unlockedProfileIconIds: icons,
+      unlockedCosmeticPetIds: pets
+    } : a,
+    character,
+    ...rosterChanged ? { otherCharacters: others } : {}
+  };
+}
+
 // ../apps/mobile/src/core/profile-cosmetic-access.ts
 function privateAnimatedProfileId(id2) {
   return id2.startsWith("cosmetic:") || id2.startsWith("premium:") || id2.startsWith("ascendant-") || id2.startsWith("effect_");
@@ -61311,17 +61673,18 @@ function privateAnimatedProfileId(id2) {
 var owns = (ids2, id2) => Array.isArray(ids2) && ids2.includes(id2);
 function privateAnimatedProfileAccess(state, id2) {
   if (!privateAnimatedProfileId(id2)) return true;
+  if (isDeletedProfileCosmeticId(id2)) return false;
   const a = state.account, scene = standardSetScene(id2);
   return scene ? owns(a.unlockedProfileBorderIds, scene.borderId) : owns(a.unlockedProfileBackgroundIds, id2) || owns(a.unlockedProfileBorderIds, id2) || owns(a.unlockedProfileEffectIds, id2) || owns(a.unlockedProfileIconIds, id2) || owns(a.unlockedTitleIds, id2);
 }
 function profileAnimatedPieceEnabled(state, kind, id2) {
-  if (!id2) return false;
+  if (!id2 || isDeletedProfileCosmeticId(id2)) return false;
   return wave2SetFor(kind, id2) ? wave2Owned(state.account, kind, id2) : owns(kind === "border" ? state.account.unlockedProfileBorderIds : state.account.unlockedProfileEffectIds, id2);
 }
 
 // ../apps/mobile/src/core/profile-icons.ts
 function isRetiredProfileIcon(id2) {
-  return !!id2 && (id2.startsWith("creature:") || id2.startsWith("companion:") || id2.startsWith("pet:") || id2 === "event:pumpkin-piglet" || id2 === "event:harvest-guardian" || id2 === "event:spirit-lantern");
+  return !!id2 && (isDeletedProfileCosmeticId(id2) || id2.startsWith("creature:") || id2.startsWith("companion:") || id2.startsWith("pet:") || id2 === "event:pumpkin-piglet" || id2 === "event:harvest-guardian" || id2 === "event:spirit-lantern");
 }
 var fallbackProfileIcon = (state) => "class:" + (initialIconCharacter(state)?.classId ?? state.character?.classId ?? "IRONWARDEN");
 var EVENT_PROFILE_ICON_ARTWORK_IDS = /* @__PURE__ */ new Set([
@@ -63363,7 +63726,12 @@ function effectiveStats(state, confirmedTree, compactProfile, nativeGemPreview) 
   let gearAttack = 0, gearDefense = 0;
   for (const id2 of Object.values(c.equipment)) {
     if (!id2) continue;
-    const stats4 = enhancedGearStats(state, id2);
+    let stats4;
+    try {
+      stats4 = enhancedGearStats(state, id2);
+    } catch {
+      continue;
+    }
     hp += stats4.hp;
     gearAttack += stats4.attack;
     gearDefense += stats4.defense;
@@ -63409,7 +63777,8 @@ function effectiveStats(state, confirmedTree, compactProfile, nativeGemPreview) 
   }
   const permanentSpeed = Math.max(0, permanent.combatSpeedMultiplier - 1);
   const baseNominalSpeed = tree.nominalSpeed + (skillBonus?.speed ?? 0) + permanentSpeed;
-  const speedHeadroom = Math.max(0, 0.5 - 0.05 - setStats.haste - mastery.haste);
+  const gearSpeed = speedFromNominalV2(Math.max(0, setStats.haste + mastery.haste));
+  const speedHeadroom = Math.max(0, 0.5 - 0.05 - gearSpeed);
   const uncappedTreeSpeed = confirmedTree || skillBonus || permanentSpeed > 0 ? treeSpeedDeltaV2(setStats.haste + mastery.haste, baseNominalSpeed) : 0;
   const treeSpeed = Math.max(0, Math.min(speedHeadroom, uncappedTreeSpeed));
   const nativeSpeed = native.speed_pp ? Math.max(0, Math.min(speedHeadroom - treeSpeed, treeSpeedDeltaV2(setStats.haste + mastery.haste, baseNominalSpeed + native.speed_pp) - uncappedTreeSpeed)) : 0;
@@ -63434,7 +63803,7 @@ function effectiveStats(state, confirmedTree, compactProfile, nativeGemPreview) 
     critMultiplier: addCappedNativeGemGainV2(baselineCritMultiplier, native.crit_damage_pct ? Math.max(0, baselineCritMultiplier) * native.crit_damage_pct : 0, 3),
     accuracy: addCappedNativeGemGainV2(baselineAccuracy, native.accuracy_pp ?? 0, 0.99),
     evasion: addCappedNativeGemGainV2(baselineEvasion, nativeSpeed * 0.25, 0.5),
-    haste: Math.max(0, Math.min(0.5, 0.05 + setStats.haste + mastery.haste + treeSpeed + nativeSpeed)),
+    haste: Math.max(0, Math.min(0.5, 0.05 + gearSpeed + treeSpeed + nativeSpeed)),
     armor: native.defense_pct ? (1 + setStats.armor) * (1 + native.defense_pct) - 1 : setStats.armor,
     // Stack equipment and class wards multiplicatively.
     ward: addCappedNativeGemGainV2(baselineWard, native.ward_pp ?? 0, 1),
@@ -63756,7 +64125,7 @@ function removeItemStacksPreservingCopies(stacks, itemId, quantity2) {
   if (!Number.isSafeInteger(quantity2) || quantity2 < 1) throw new Error("Invalid tool quantity");
   let left = quantity2;
   const moved = [];
-  const kept = stacks.flatMap((row) => {
+  const kept2 = stacks.flatMap((row) => {
     if (left <= 0 || row.itemId !== itemId) return [row];
     const taken = Math.min(row.quantity, left);
     if (row.instanceId && taken !== 1) throw new Error("Invalid physical tool copy");
@@ -63765,7 +64134,7 @@ function removeItemStacksPreservingCopies(stacks, itemId, quantity2) {
     return row.quantity === taken ? [] : [{ ...row, quantity: row.quantity - taken }];
   });
   if (left > 0) throw new Error("Not enough tool copies");
-  return { kept, moved };
+  return { kept: kept2, moved };
 }
 function regionalMonsterPressureBand(monsterId) {
   const m = MONSTERS.find((row) => row.id === monsterId);
@@ -64431,9 +64800,9 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now(), observe,
           }
         } else if (hit.actor === "enemy" && !hit.missed && hit.damage > 0) absorbGemLayers();
         if (reviewRecovery && hit.actor === "enemy" && !hit.missed && hit.damage > 0) {
-          const blocked3 = reviewRecovery.absorb({ ...protectionScope(hitAtMs, runtime.stats.hp), incoming: hit.damage });
-          if (!Number.isFinite(blocked3) || blocked3 < 0 || blocked3 > hit.damage + 1e-6) throw Error("invalid_compact_talent_review_absorption");
-          hit.damage = Math.max(0, hit.damage - blocked3);
+          const blocked4 = reviewRecovery.absorb({ ...protectionScope(hitAtMs, runtime.stats.hp), incoming: hit.damage });
+          if (!Number.isFinite(blocked4) || blocked4 < 0 || blocked4 > hit.damage + 1e-6) throw Error("invalid_compact_talent_review_absorption");
+          hit.damage = Math.max(0, hit.damage - blocked4);
         }
         const hpAfterDamage = hp - hit.damage;
         if (hit.actor === "enemy" && !hit.missed) {
@@ -64573,7 +64942,7 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview, tal
     if (!gear || !validGearMultiplier(gear.rateMultiplier, 6.75) || !validGearMultiplier(gear.xpMultiplier, 1.48) || !validGearMultiplier(gear.rareChanceMultiplier, 1.925)) throw Error("gathering_review_invalid_multiplier");
     if (g.skillId === "herbalism" && (gear.rateMultiplier !== 1 || gear.xpMultiplier !== 1 || gear.rareChanceMultiplier !== 1)) throw Error("gathering_review_herbalism_not_authored");
     const tools = gear.toolEffects;
-    if (tools && (g.skillId === "herbalism" || !Number.isFinite(tools.timeMultiplier) || tools.timeMultiplier < 0 || tools.timeMultiplier > 1.15 + 1e-9 || !validGearMultiplier(tools.skillXpMultiplier, 1.6) || !validGearMultiplier(tools.rarityChanceMultiplier, 1.25))) throw Error("gathering_review_invalid_tool_effects");
+    if (tools && (g.skillId === "herbalism" || !Number.isFinite(tools.timeMultiplier) || tools.timeMultiplier < 0 || tools.timeMultiplier > 1.15 + 1e-9 || !validGearMultiplier(tools.skillXpMultiplier, 1.3) || !validGearMultiplier(tools.rarityChanceMultiplier, 1.25))) throw Error("gathering_review_invalid_tool_effects");
     const toolPacing = tools ? g.difficultyMultiplier * tools.timeMultiplier : pacing.timeMultiplier;
     const supplyGatherSpeed = dailySupplySpeedMultiplier(state, "gathering_speed", elapsed);
     const effectiveActionSeconds = g.seconds * GATHER_TIME_SCALE * activeEarlyActionTimeScale(state.activity.earlyPaceTimeScale, state.skills, g.skillId) * toolPacing * effect2.actionTimeMultiplier * (method?.actionTimeMultiplier ?? 1) / (multipliers.gatheringSpeedMultiplier * specialtySpeed * mastery.speed * affinity.speedMultiplier * gear.rateMultiplier * supplyGatherSpeed);
@@ -64732,7 +65101,7 @@ function projectedIdleContext(state, reward3, settleAtMs) {
     const gathering = [...GATHERING, ...HERB_NODES].find((row) => row.id === activity.targetId);
     const skillId = gathering?.skillId ?? activity.kind;
     const skill2 = state.skills.find((row) => row.skillId === skillId);
-    if (skill2) skillLevels[skillId] = levelFromXp(skill2.xp + reward3.xp);
+    if (skill2) skillLevels[skillId] = ["mining", "woodcutting", "fishing", "herbalism"].includes(skillId) ? gatheringLevelFromXp(skill2.xp + reward3.xp) : levelFromXp(skill2.xp + reward3.xp);
   } else if (activity.kind === "exploration") {
     const skill2 = state.skills.find((row) => row.skillId === "exploration");
     if (skill2) skillLevels.exploration = levelFromXp(skill2.xp + reward3.xp);
@@ -64948,7 +65317,7 @@ function queuedReservationEnd(state) {
 function recoverOrphanedFaithPractice(state, nowMs) {
   if (state.activity?.kind === "faith" || !state.character?.faith?.practice) return state;
   const cancelled = cancelFaithPractice(state);
-  if (cancelled.refund <= 0) return state;
+  if (cancelled.refund <= 0) return cancelled.state;
   return { ...cancelled.state, ...routeRewards(cancelled.state, [{ itemId: HOLY_WATER_ID, quantity: cancelled.refund }], nowMs) };
 }
 function claimActivity(state, nowMs, boundaryReview, rateReview, soloTree, talents) {
@@ -65111,7 +65480,9 @@ function claimActivitySegmentRaw(state, nowMs, boundaryReview, rateReview, soloT
   const reward3 = idleWindow.shouldStop && !boosted.stoppedReason ? { ...boosted, stoppedReason: idleStopReason, goalReached: !idleWindow.safety } : boosted;
   if (state.activity.kind !== "combat") {
     const recovering = settleOutOfCombatRecovery(state, settledAtMs);
-    const skills = state.skills.map((x) => x.skillId === state.activity.kind ? { ...x, xp: x.xp + reward3.xp, level: levelFromXp(x.xp + reward3.xp) } : x);
+    const isGathering = ["mining", "woodcutting", "fishing", "herbalism"].includes(state.activity.kind);
+    const levelFn = isGathering ? gatheringLevelFromXp : levelFromXp;
+    const skills = state.skills.map((x) => x.skillId === state.activity.kind ? { ...x, xp: x.xp + reward3.xp, level: levelFn(x.xp + reward3.xp) } : x);
     const routed = routeRewards(recovering, reward3.items, settledAtMs);
     const exploredRouteIds = state.activity.kind === "exploration" && reward3.kills > 0 ? [.../* @__PURE__ */ new Set([...state.exploredRouteIds ?? [], state.activity.targetId])] : state.exploredRouteIds ?? [];
     const nextBase = { ...recovering, skills, ...routed, rewardRemainders: reward3.nextRewardRemainders ?? state.rewardRemainders, unlockedMonsterIds: [.../* @__PURE__ */ new Set([...state.unlockedMonsterIds, ...reward3.explorationDiscoveries ?? []])], exploredRouteIds, activity: idleWindow.shouldStop ? null : { ...state.activity, lastClaimAtMs: settledAtMs, progressFraction: reward3.nextProgressFraction } };
@@ -66089,8 +66460,6 @@ async function encodeGameplayWireV1(value, accountId, known3, base, command, has
 
 // ../apps/mobile/src/core/ultra-luxe-name-gradients.ts
 var ULTRA_LUXE_GRADIENTS = [
-  { id: "ascendant-celestial-name", name: "Astral Radiance", colors: ["#F3C86F", "#FFF4D9", "#D6E8FF"], motion: "starlight" },
-  { id: "ascendant-abyssal-name", name: "Abyssal Luminescence", colors: ["#55C8C9", "#D4FFF4", "#70A9F2"], motion: "tidal" },
   { id: "ascendant-sakura-name", name: "Sakura Radiance", colors: ["#F5A6C8", "#FFF5FA", "#E58BB7"], motion: "petal" },
   { id: "ascendant-stormforged-name", name: "Stormborn Radiance", colors: ["#63CFFF", "#E0EAF5", "#639AF8"], motion: "storm" }
 ];
@@ -66100,8 +66469,6 @@ function ultraLuxeGradient(id2) {
 
 // ../apps/mobile/src/core/ultra-luxe-full-set-name.ts
 var SET_PRESETS = [
-  ["celestial-sovereign", "ascendant-celestial-name"],
-  ["abyssal-majesty", "ascendant-abyssal-name"],
   ["sakura-enchantment", "ascendant-sakura-name"],
   ["stormforged-sovereign", "ascendant-stormforged-name"]
 ];
@@ -66122,8 +66489,6 @@ function canonicalUltraLuxeCollection(id2) {
   return id2.startsWith("ascendant-") ? id2 : "ascendant-" + id2;
 }
 var ULTRA_LUXE_FULL_SET_DEFINITIONS = [
-  ["ascendant-celestial-sovereign", "ascendant-celestial-astral-sanctum", "ascendant-celestial-crown-of-the-cosmos"],
-  ["ascendant-abyssal-majesty", "ascendant-abyssal-forgotten-abyss", "ascendant-abyssal-crown-of-the-depths"],
   ["ascendant-sakura-enchantment", "ascendant-sakura-petal-sanctuary", "ascendant-sakura-blossom-crown"],
   ["ascendant-stormforged-sovereign", "ascendant-stormforged-thunderkeep", "ascendant-stormforged-steel-crown"]
 ];
@@ -66386,20 +66751,12 @@ function redeemFrostfallLightGold(state, characterId, quantity2, nowMs) {
 }
 
 // ../apps/mobile/src/core/ultra-luxe-grants.ts
-var ULTRA_LUXE_GRANT_COLLECTIONS = [
-  { id: "ascendant-celestial-sovereign", background: "ascendant-celestial-astral-sanctum", border: "ascendant-celestial-crown-of-the-cosmos", icon: "ascendant-celestial-crown-icon", title: "ascendant-celestial-title", titleName: "Sovereign of the Stars", badge: "ascendant_sovereign_of_stars", nameStyle: "ascendant-celestial-name" }
-];
-var ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS = [
-  { id: "ascendant-abyssal-majesty", background: "ascendant-abyssal-forgotten-abyss", border: "ascendant-abyssal-crown-of-the-depths", icon: null, title: "ascendant-abyssal-title", titleName: "Monarch of the Deep", badge: "ascendant_monarch_of_deep", nameStyle: null }
-];
-var FOUR_COLLECTIONS = [...ULTRA_LUXE_GRANT_COLLECTIONS, ...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS];
-var SIX_ONLY_COLLECTIONS = [
+var ALL_COLLECTIONS = [
   { id: "ascendant-sakura-enchantment", background: "ascendant-sakura-petal-sanctuary", border: "ascendant-sakura-blossom-crown", icon: null, title: "ascendant-sakura-title", titleName: "Sakura Dreamkeeper", badge: "ascendant_sakura_blossom_crest", nameStyle: "ascendant-sakura-name" },
   { id: "ascendant-stormforged-sovereign", background: "ascendant-stormforged-thunderkeep", border: "ascendant-stormforged-steel-crown", icon: null, title: "ascendant-stormforged-title", titleName: "Stormforged Warden", badge: "ascendant_stormforged_wolf_crest", nameStyle: "ascendant-stormforged-name" }
 ];
-var ALL_COLLECTIONS = [...ULTRA_LUXE_GRANT_COLLECTIONS, { ...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS[0], nameStyle: "ascendant-abyssal-name" }, ...SIX_ONLY_COLLECTIONS];
 function grantRows(includeCandidates, includeSix = false) {
-  return includeCandidates && includeSix ? ALL_COLLECTIONS : includeCandidates ? FOUR_COLLECTIONS : ULTRA_LUXE_GRANT_COLLECTIONS;
+  return includeCandidates && includeSix ? ALL_COLLECTIONS : [];
 }
 var ULTRA_LUXE_PORTRAITS_BY_COLLECTION = {
   "ascendant-sakura-enchantment": ["ascendant-sakura-enchantment-portrait-female", "ascendant-sakura-enchantment-portrait-male"],
@@ -66408,7 +66765,7 @@ var ULTRA_LUXE_PORTRAITS_BY_COLLECTION = {
 function ultraLuxeGrantProjection(raw2, includeCandidates = false, includeSix = false) {
   const ids2 = new Set(Array.isArray(raw2) ? raw2.filter((id2) => typeof id2 === "string") : []);
   const rows3 = grantRows(includeCandidates, includeSix).filter((row) => ids2.has(row.id));
-  return { collectionIds: rows3.map((row) => row.id), backgrounds: rows3.map((row) => row.background), borders: rows3.map((row) => row.border), pets: [], icons: rows3.flatMap((row) => [...row.icon ? [row.icon] : [], ...includeCandidates && includeSix ? ULTRA_LUXE_PORTRAITS_BY_COLLECTION[row.id] ?? [] : []]), titles: rows3.map((row) => row.title), badges: rows3.map((row) => row.badge), nameStyles: rows3.flatMap((row) => row.nameStyle ? [row.nameStyle] : []) };
+  return { collectionIds: rows3.map((row) => row.id), backgrounds: rows3.map((row) => row.background), borders: rows3.map((row) => row.border), pets: [], icons: rows3.flatMap((row) => ULTRA_LUXE_PORTRAITS_BY_COLLECTION[row.id] ?? []), titles: rows3.map((row) => row.title), badges: rows3.map((row) => row.badge), nameStyles: rows3.map((row) => row.nameStyle) };
 }
 var retiredPetIds = /* @__PURE__ */ new Set(["ascendant-celestial-aetherion", "ascendant-draconic-vharaxis", "ascendant-abyssal-nhalzuun", "ascendant-paradox-aeon", "ascendant-sakura-spirit-fox", "ascendant-stormforged-direwolf", "premium:celestial-sovereign:aetherion-starborn", "premium:draconic-dominion:vharaxis-eternal-flame", "premium:abyssal-majesty:nhalzuun-abyssborn", "premium:paradox-eternal:aeon-timeless"]);
 var privateId = (id2) => id2.startsWith("ascendant-") || id2.startsWith("ascendant_");
@@ -66451,24 +66808,14 @@ function canUsePrivateTitleText(state, title2) {
   return !reserved || (state.account.unlockedTitleIds?.includes(reserved.title) ?? false);
 }
 
-// ../apps/mobile/src/core/profile-premium-cosmetics.ts
-var PREMIUM_PROFILE_COSMETICS = [
-  { id: "celestial-sovereign", name: "Celestial Sovereign", tier: "ascendant", borderId: "premium:celestial-sovereign:crown-of-cosmos", borderName: "Crown of the Cosmos", fallbackBorderId: "guild-border-royal", effectId: "premium:celestial-sovereign:celestial-alignment", effectName: "Celestial Alignment", backgroundId: "premium:celestial-sovereign:astral-sanctum", backgroundName: "Astral Sanctum", fallbackBackgroundId: "bg_frostfall", badgeId: "ascendant_sovereign_of_stars", badgeName: "Sovereign of the Stars", accent: "#F5D982", softAccent: "#7181C8" },
-  { id: "abyssal-majesty", name: "Abyssal Majesty", tier: "ascendant", borderId: "premium:abyssal-majesty:crown-of-the-depths", borderName: "Crown of the Depths", fallbackBorderId: "frame_gloamward", effectId: "premium:abyssal-majesty:call-of-the-deep", effectName: "Call of the Deep", backgroundId: "premium:abyssal-majesty:forgotten-abyss", backgroundName: "The Forgotten Abyss", fallbackBackgroundId: "bg_veilbreak", badgeId: "ascendant_monarch_of_deep", badgeName: "Monarch of the Deep", accent: "#6CF2EB", softAccent: "#176F83" }
-];
-var premiumProfileByBorder = new Map(PREMIUM_PROFILE_COSMETICS.map((row) => [row.borderId, row]));
-var premiumProfileByEffect = new Map(PREMIUM_PROFILE_COSMETICS.map((row) => [row.effectId, row]));
-var PREMIUM_PROFILE_BADGE_IDS = PREMIUM_PROFILE_COSMETICS.map((row) => row.badgeId);
-
 // ../apps/mobile/src/core/profile-effects.ts
 var PROFILE_EFFECTS = [
-  { id: "effect_gloamward_wisps", name: "Arcane Wisps", collection: "Gloamward", borderId: "cosmetic:gloamward:arcane-frame", borderName: "Gloamward Arcane Frame", fallbackBorderId: "frame_gloamward" },
   { id: "effect_frostbound_winter_veil", name: "Winter Veil", collection: "Frostbound Chime", borderId: "cosmetic:frostbound:chime-frame", borderName: "Frostbound Chime Frame", fallbackBorderId: "dungeon:frostmarch:frostbound-chime" },
   { id: "effect_amberglass_ember_motes", name: "Ember Motes", collection: "Amberglass Loop", borderId: "cosmetic:amberglass:loop-frame", borderName: "Amberglass Loop Frame", fallbackBorderId: "dungeon:sunscar:amberglass-loop" },
   { id: "effect_briarbound_verdant_whispers", name: "Verdant Whispers", collection: "Briarbound", borderId: "cosmetic:briarbound:verdant-frame", borderName: "Briarbound Verdant Frame", fallbackBorderId: "dungeon:asterfall:briarbound-frame" },
   ...WAVE2_SETS.filter((row) => WAVE2_CATALOGUE_SET_IDS.includes(row.id)).map((row) => ({ id: row.effectId, name: row.effectName, collection: row.name, borderId: row.borderId, borderName: row.borderName, fallbackBorderId: "" }))
 ];
-var PROFILE_ALL_EFFECTS = [...PROFILE_EFFECTS, ...STANDARD_REWORK_REPLACEMENTS.filter((row) => row.ready).map((row) => ({ id: row.effectId, name: row.setKey === "nightreaver" ? "Moonlit Veil" : row.setKey === "amethyst-sanctum" ? "Crystal Reverie" : "Solar Ascendance", collection: row.setName, borderId: row.borderId, borderName: row.setName + " Frame", fallbackBorderId: row.borderId })), ...PREMIUM_PROFILE_COSMETICS.map((row) => ({ id: row.effectId, name: row.effectName, collection: row.name, borderId: row.borderId, borderName: row.borderName, fallbackBorderId: row.fallbackBorderId }))];
+var PROFILE_ALL_EFFECTS = [...PROFILE_EFFECTS, ...STANDARD_REWORK_REPLACEMENTS.filter((row) => row.ready).map((row) => ({ id: row.effectId, name: row.setKey === "nightreaver" ? "Moonlit Veil" : row.setKey === "amethyst-sanctum" ? "Crystal Reverie" : "Solar Ascendance", collection: row.setName, borderId: row.borderId, borderName: row.setName + " Frame", fallbackBorderId: row.borderId }))];
 function canUseProfileEffect(state, id2) {
   if (!id2) return true;
   if (!privateAnimatedProfileAccess(state, id2)) return false;
@@ -67079,7 +67426,7 @@ function claimForgeJob(state, jobId, nowMs, rarityRoll = Math.random()) {
 }
 function claimAllReadyEquipmentCrafts(state, nowMs, trustedRoll = Math.random()) {
   let next = withProjectedQueue(state, nowMs), claimed = [], results = [], gemClaims = 0, gemFailed = 0, toolClaims = 0;
-  const blocked3 = [];
+  const blocked4 = [];
   for (const job of equipmentCraftingQueue(next).filter((row) => isReady(row, nowMs))) {
     try {
       const result = claimForgeJob(next, job.id, nowMs, craftClaimSubRoll(trustedRoll, job.id));
@@ -67094,13 +67441,13 @@ function claimAllReadyEquipmentCrafts(state, nowMs, trustedRoll = Math.random())
     } catch (error) {
       const reason = error instanceof Error ? error.message : "";
       if (reason === "Gem Pouch, Inventory and Bank are full" || reason === "Equipment Pouch, Inventory and Bank are full" || reason.startsWith("Equipment Pouch and Bank are full") || reason === "Inventory and Bank are full" || reason.startsWith("Bank is full") || reason === "Crafting recipe is no longer available" || reason.startsWith("Crafted equipment storage is full") || reason.startsWith("Equipment copy limit reached") || reason.startsWith("Equipment copy ownership requires manual review") || reason.startsWith("Equipment requires manual review") || reason.startsWith("Weapon bonus rolls need your choice")) {
-        blocked3.push({ jobId: job.id, reason });
+        blocked4.push({ jobId: job.id, reason });
         continue;
       }
       throw error;
     }
   }
-  return { state: next, claimed, results, gemClaims, gemFailed, toolClaims, blocked: blocked3 };
+  return { state: next, claimed, results, gemClaims, gemFailed, toolClaims, blocked: blocked4 };
 }
 var EQUIPMENT_CRAFT_CANCEL_GOLD_REFUND = 0;
 function addStackable(stacks, capacity, itemId, quantityToAdd) {
@@ -67203,7 +67550,7 @@ function normalizeOwnedPetIds(...sources) {
 
 // ../apps/mobile/src/core/profile-unlocks.ts
 init_progression();
-var PROFILE_BACKGROUNDS = [{ id: "asterfall-night", name: "Asterfall Night", requiredLevel: 1 }, { id: "ironwood-dawn", name: "Ironwood Dawn", requiredLevel: rebasedCombatLevelFromLegacyLevel(10) }, { id: "silverbrook-mist", name: "Silverbrook Mist", requiredLevel: rebasedCombatLevelFromLegacyLevel(20) }, { id: "oathglass-hall", name: "Oathglass Hall", requiredLevel: rebasedCombatLevelFromLegacyLevel(25) }];
+var PROFILE_BACKGROUNDS = [{ id: "asterfall-night", name: "Asterfall Night", requiredLevel: 1 }, { id: "greenfields-morning", name: "Greenfields Morning", requiredLevel: 1 }, { id: "ironwood-dawn", name: "Ironwood Dawn", requiredLevel: rebasedCombatLevelFromLegacyLevel(10) }, { id: "silverbrook-mist", name: "Silverbrook Mist", requiredLevel: rebasedCombatLevelFromLegacyLevel(20) }, { id: "oathglass-hall", name: "Oathglass Hall", requiredLevel: rebasedCombatLevelFromLegacyLevel(25) }, { id: "old-mines-lanternlight", name: "Old Mines Lanternlight", requiredLevel: 16 }, { id: "saffron-gate-caravan", name: "Saffron Gate Caravan", requiredLevel: 26 }, { id: "scorchwind-glasssands", name: "Scorchwind Glasssands", requiredLevel: 32 }, { id: "mirage-basin-reflections", name: "Mirage Basin Reflections", requiredLevel: 38 }, { id: "tyrants-crown-ruins", name: "Tyrant's Crown Ruins", requiredLevel: 44 }, { id: "thawgate-bastion", name: "Thawgate Bastion", requiredLevel: 51 }, { id: "whitepine-reach", name: "Whitepine Reach", requiredLevel: 57 }, { id: "shiverlake-ice", name: "Shiverlake Ice", requiredLevel: 63 }, { id: "wyrmspine-peak", name: "Wyrmspine Peak", requiredLevel: 69 }, { id: "ashlands-crucible", name: "Ashlands Crucible", requiredLevel: 71 }, { id: "veillands-threshold", name: "Veillands Threshold", requiredLevel: 91 }];
 var PROFILE_TITLES = [{ id: "new-adventurer", name: "New Adventurer", requiredLevel: 1 }, { id: "pathfinder", name: "Pathfinder", requiredLevel: rebasedCombatLevelFromLegacyLevel(10) }, { id: "oathbound", name: "Oathbound", requiredLevel: rebasedCombatLevelFromLegacyLevel(25) }, { id: "bloomwarden", name: "Bloomwarden", requiredGuild: true }];
 
 // ../apps/mobile/src/core/account-collections.ts
@@ -67407,8 +67754,8 @@ function deleteAccountCharacter(state, id2, confirmation, now) {
   const stored = active2 ? snapshot(state) : (state.otherCharacters ?? []).find((entry2) => entry2.character.id === id2);
   if (!stored) throw new Error("Character is not owned.");
   if (confirmation.trim() !== characterDeleteConfirmation(stored.character.name)) throw new Error(`Type "${characterDeleteConfirmation(stored.character.name)}" to confirm.`);
-  const blocked3 = characterDeleteBlockReason(state, id2);
-  if (blocked3) throw new Error(blocked3);
+  const blocked4 = characterDeleteBlockReason(state, id2);
+  if (blocked4) throw new Error(blocked4);
   const other = (state.otherCharacters ?? []).filter((entry2) => entry2.character.id !== id2);
   const account = accountAfterCharacterDelete(state, stored.character);
   if (!active2) {
@@ -73235,7 +73582,7 @@ var GameplayError = class extends Error {
   }
   status;
 };
-var DELETED_ULTRA_LUXE_COLLECTION_IDS = /* @__PURE__ */ new Set(["ascendant-draconic-dominion", "ascendant-paradox-eternal"]);
+var DELETED_ULTRA_LUXE_COLLECTION_IDS = /* @__PURE__ */ new Set(["ascendant-draconic-dominion", "ascendant-paradox-eternal", "ascendant-celestial-sovereign", "ascendant-abyssal-majesty"]);
 var headers = { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization,apikey,content-type,x-client-info,x-app-version,x-app-platform,x-veldryn-snapshot-mode,x-veldryn-snapshot-token", "Access-Control-Allow-Methods": "GET,POST,OPTIONS" };
 var json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers });
 var hash2 = async (value) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)))).map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -73365,7 +73712,7 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
       }).sort() : [];
       if (new Set(trustedCollectionIds).size !== trustedCollectionIds.length) throw Error("ultra_luxe_grant_projection_invalid");
       failureStage = "snapshot_projection";
-      const storedState = rebaseCombatGameState(privateGrants ? withVerifiedUltraLuxeGrants(loaded.state ?? newGame(loaded.serverNow), trustedCollectionIds, true, true) : loaded.state ?? newGame(loaded.serverNow));
+      const storedState = rebaseCombatGameState(withoutDeletedProfileCosmetics(privateGrants ? withVerifiedUltraLuxeGrants(loaded.state ?? newGame(loaded.serverNow), trustedCollectionIds, true, true) : loaded.state ?? newGame(loaded.serverNow)));
       const trustedState = request.method === "POST" ? snapshotEarnedLegacySeasonalClaims(storedState, loaded.serverNow) : storedState;
       let state = reconcileAccountProfileIcon(restoreCumulativeMonsterUnlocks(ensurePersonalSeasonalState(trustedState)));
       if (services2.scoutingIronwoodStoryAuthority === true && !adminQa && loaded.state && state.character && loaded.characterId === state.character.id) {
@@ -74034,6 +74381,8 @@ var SUNSCAR_REGIONAL_COMBAT_CATALOG_V1 = [
   { encounterId: "REGCOM_SUN_009_ELITE", zoneId: "ZONE_009", kind: "elite", contentId: "SUNMON_014", name: "Observatory Elite", level: 43 },
   { encounterId: "REGCOM_SUN_010_BOSS", zoneId: "ZONE_010", kind: "regional_boss", contentId: "BOSS_002", name: "The Sand Tyrant", level: 45 }
 ];
+var REGIONAL_KEYSTONE_GRANT_VERSION_V1 = "regional-keystones-v2-20261221";
+var REGIONAL_KEYSTONE_GRADE_V1 = 3;
 var damageType = (value) => value === "poison" ? "nature" : value;
 var neutralDefense = (armor, ward3) => Math.max(0, Math.round((armor + ward3) / 2));
 function basicAbility(id2, name, type, coeff = 1) {
@@ -74176,12 +74525,33 @@ async function resolveRegionalCombatV1(deps, input) {
   const reward3 = committed.result.victory ? await settleVerifiedRegionalGemEncounterV1(deps.rewards, { accountId: input.accountId, receiptKey: "regional:" + reservation.receiptId, zoneId: reservation.zoneId, kind: gemKind(reservation.kind), victory: true }) : void 0;
   return { result: committed.result, reward: reward3, duplicate: committed.duplicate };
 }
+function regionalKeystoneGrantV1(input, reservation, runtimeV2) {
+  const grant = reservation.player.statTreeEffectGrant;
+  if (grant === void 0) return void 0;
+  if (grant.version !== REGIONAL_KEYSTONE_GRANT_VERSION_V1 || grant.grade !== REGIONAL_KEYSTONE_GRADE_V1 || !Number.isSafeInteger(grant.buildRevision) || grant.buildRevision < 1 || !Array.isArray(grant.families) || !grant.families.length || grant.families.some((id2) => typeof id2 !== "string" || !id2) || new Set(grant.families).size !== grant.families.length) throw Error("invalid_regional_keystone_receipt");
+  if (!runtimeV2) throw Error("invalid_regional_keystone_receipt");
+  if (!statTreeEffectGemAuthorityEnabledV2()) return void 0;
+  const digest = createHash("sha256").update(JSON.stringify([
+    reservation.accountId,
+    reservation.characterId,
+    reservation.receiptId,
+    grant.version,
+    grant.buildRevision,
+    [...grant.families].sort()
+  ])).digest("hex");
+  return issueFrozenStatTreeGrantV2(input, {
+    actorId: reservation.player.id,
+    buildDigest: digest,
+    families: grant.families
+  }, (buildDigest) => buildDigest === digest);
+}
 function engineResult(reservation, encounter, seed) {
   const enemy2 = buildRegionalCombatEnemyV1(encounter);
   const input = { seed, players: [structuredClone(reservation.player)], enemies: [enemy2], maxDurationMs: 18e4 };
   const version = reservation.player.regionalSkillTreeVersion;
   if (version !== void 0 && (version !== "regional-skills-v2-20261210" || !reservation.player.combatV2)) throw Error("invalid_regional_skill_tree_receipt");
-  const combat = version ? simulateCombatWithServerAuthoritiesV2(input, { aiPolicy: "tactical" }) : simulateCombat(input);
+  const grant = regionalKeystoneGrantV1(input, reservation, version !== void 0);
+  const combat = version ? simulateCombatWithServerAuthoritiesV2(input, { aiPolicy: "tactical", ...grant ? { privateDamageGem: grant } : {} }) : simulateCombat(input);
   return {
     receiptId: reservation.receiptId,
     victory: combat.victory,
@@ -74747,7 +75117,7 @@ function referenceStats(classId) {
   reference.character.level = EARLY_LEVEL_FULL_STRENGTH_LEVEL;
   return effectiveStats(reference);
 }
-function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selectedSkills) {
+function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selectedSkills, effectFamilies) {
   const character = state.character ? rebaseCombatCharacter(state.character) : null;
   if (!character) throw new Error("character_required");
   if (!Number.isSafeInteger(version) || version < 1) throw new Error("invalid_game_version");
@@ -74856,7 +75226,8 @@ function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selec
     if (error instanceof Error && error.message === "combat_v2_not_available_in_live_edge_bundle") throw new GameplayError("coop_saved_skills_unavailable", 409);
     throw error;
   }
-  return { ...record4, abilities: structuredClone(actor.abilities), stats: {
+  const keystones = effectFamilies?.length ? [...new Set(effectFamilies)].sort() : void 0;
+  return { ...record4, abilities: structuredClone(actor.abilities), ...keystones ? { statTreeEffectFamilies: keystones } : {}, stats: {
     ...record4.stats,
     maxHp: actor.stats.maxHp,
     attackPower: actor.stats.attackPower,
@@ -75011,7 +75382,17 @@ var OnlineRegionalCombatRuntimeV1 = class {
       combatV2: compiled.combatV2,
       tags: compiled.tags,
       regionalSkillTreeVersion: "regional-skills-v2-20261210",
-      regionalSkillBuildRevision: tree.buildRevision
+      regionalSkillBuildRevision: tree.buildRevision,
+      // Keystones are the same saved selection the stat channels above came
+      // from, compiled by this server and never read from a request. Only this
+      // full 2.0 runtime lane can execute them, so the story-boss simulator
+      // above carries none. Executing them has its own release gate.
+      ...tree.effectFamilies.length ? { statTreeEffectGrant: {
+        version: REGIONAL_KEYSTONE_GRANT_VERSION_V1,
+        grade: REGIONAL_KEYSTONE_GRADE_V1,
+        buildRevision: tree.buildRevision,
+        families: [...tree.effectFamilies].sort()
+      } } : {}
     } : void 0;
     const store = new RpcRegionalCombatStore(this.services, accountId, encounterTreeAuthorityActiveV2(this.services, game.serverNow) ? game.version : void 0);
     const reservation = await startRegionalCombatV1({
@@ -76448,17 +76829,17 @@ var assertFraction = (n) => {
   if (!finite6(n)) throw Error("gem_talent_budget_invalid_fraction");
   return n;
 };
-function reconcileGemTalentPositiveDraft(channel, rows3, gemFraction = 0, cap = TALENT_CHANNEL_CAPS[channel]) {
+function reconcileGemTalentPositiveDraft2(channel, rows3, gemFraction = 0, cap = TALENT_CHANNEL_CAPS[channel]) {
   assertFraction(gemFraction);
   assertFraction(cap);
   const talent = talentSynergyTotalDraft(rows3, cap, gemFraction);
   const combined = gemFraction + talent;
   return { gemFraction, talentFraction: talent, combinedFraction: combined, incrementalMultiplier: (1 + combined) / (1 + gemFraction) };
 }
-function reconcileGemTalentDamageDraft(rows3, gemFraction = 0, periodic = false) {
-  return reconcileGemTalentPositiveDraft("outgoing_damage", rows3, gemFraction, periodic ? TALENT_CHANNEL_CAPS.ramping_periodic_damage : TALENT_CHANNEL_CAPS.outgoing_damage);
+function reconcileGemTalentDamageDraft2(rows3, gemFraction = 0, periodic = false) {
+  return reconcileGemTalentPositiveDraft2("outgoing_damage", rows3, gemFraction, periodic ? TALENT_CHANNEL_CAPS.ramping_periodic_damage : TALENT_CHANNEL_CAPS.outgoing_damage);
 }
-function reconcileGemTalentReductionDraft(rows3, gemReduction = 0) {
+function reconcileGemTalentReductionDraft2(rows3, gemReduction = 0) {
   assertFraction(gemReduction);
   if (gemReduction > 1) throw Error("gem_talent_budget_invalid_reduction");
   const talent = talentSynergyTotalDraft(rows3, TALENT_CHANNEL_CAPS.damage_reduction, gemReduction);
@@ -76514,7 +76895,7 @@ function createSoloHuntTalentIntentEngineV2(scope, continuation) {
     enter(event.encounter, event.atMs);
     if (!Number.isFinite(event.incoming) || event.incoming < 0 || !Number.isFinite(event.gemReduction) || event.gemReduction < 0 || event.gemReduction > 1) return fail4("incoming_scope");
     for (const [id2, row] of windows) if (row.expiresAt <= event.atMs) windows.delete(id2);
-    const reduced = reconcileGemTalentReductionDraft([...windows.values()], event.gemReduction);
+    const reduced = reconcileGemTalentReductionDraft2([...windows.values()], event.gemReduction);
     if (reduced.talentFraction > 0) reductions.push({ atMs: event.atMs, encounter, gemReduction: event.gemReduction, talentReduction: reduced.talentFraction, preventedIncoming: event.incoming * (1 - reduced.remainingMultiplier) });
     return reduced.remainingMultiplier;
   };
@@ -76624,7 +77005,7 @@ function createSoloHuntTalentIntentEngineV2(scope, continuation) {
     if (!event.landed || !Number.isFinite(event.nativeDamage) || event.nativeDamage <= 0 || event.nativeDamage > event.enemyHpBefore - event.enemyHpAfter + 1e-6 || event.enemyHpAfter <= 0) return 0;
     const n = event.native, gemFraction = Math.max(0, n.gemDamageMultiplier - 1);
     const damageRows = n.kind === "periodic" ? rows3.filter((i) => i.channel === "ramping_periodic_damage") : rows3.filter((i) => i.channel === "outgoing_damage" || i.channel === "nature_damage" && n.element === "nature");
-    const damageMultiplier = reconcileGemTalentDamageDraft(damageRows.map((i) => ({ sourceId: i.sourceId, amount: i.amount })), gemFraction, n.kind === "periodic").incrementalMultiplier;
+    const damageMultiplier = reconcileGemTalentDamageDraft2(damageRows.map((i) => ({ sourceId: i.sourceId, amount: i.amount })), gemFraction, n.kind === "periodic").incrementalMultiplier;
     let criticalMultiplier = 1;
     if (n.kind === "direct" && event.critical) {
       const bonus = Math.min(talentSynergyTotalDraft(rows3.filter((i) => i.channel === "critical_damage").map((i) => ({ sourceId: i.sourceId, amount: i.amount })), TALENT_CHANNEL_CAPS.critical_damage), Math.max(0, 3 - n.criticalMultiplier));

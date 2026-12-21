@@ -1,13 +1,12 @@
 export type ProfileCosmeticGrantKind='border'|'effect'|'icon';
 export interface ProfileCosmeticGrantItem{kind:ProfileCosmeticGrantKind;id:string}
 export interface ProfileCosmeticGrantDefinition{
- sku:string;collectionId:'gloamward'|'frostbound'|'amberglass'|'briarbound';kind:'set';grants:readonly ProfileCosmeticGrantItem[];
+ sku:string;collectionId:'frostbound'|'amberglass'|'briarbound';kind:'set';grants:readonly ProfileCosmeticGrantItem[];
 }
 export const PROFILE_COSMETIC_FORBIDDEN_COMMERCE_IDS=[
  'frame_gloamward','dungeon:frostmarch:frostbound-chime','dungeon:sunscar:amberglass-loop','dungeon:asterfall:briarbound-frame',
 ] as const;
 export const PROFILE_COSMETIC_GRANTS:readonly ProfileCosmeticGrantDefinition[]=[
- {sku:'profile_cosmetic_gloamward_set_v1',collectionId:'gloamward',kind:'set',grants:[{kind:'border',id:'cosmetic:gloamward:arcane-frame'},{kind:'effect',id:'effect_gloamward_wisps'},{kind:'icon',id:'cosmetic:gloamward:portrait-seer'},{kind:'icon',id:'cosmetic:gloamward:portrait-magus'}]},
  {sku:'profile_cosmetic_frostbound_set_v1',collectionId:'frostbound',kind:'set',grants:[{kind:'border',id:'cosmetic:frostbound:chime-frame'},{kind:'effect',id:'effect_frostbound_winter_veil'},{kind:'icon',id:'cosmetic:frostbound:portrait-oracle'},{kind:'icon',id:'cosmetic:frostbound:portrait-warden'}]},
  {sku:'profile_cosmetic_amberglass_set_v1',collectionId:'amberglass',kind:'set',grants:[{kind:'border',id:'cosmetic:amberglass:loop-frame'},{kind:'effect',id:'effect_amberglass_ember_motes'},{kind:'icon',id:'cosmetic:amberglass:portrait-duelist'},{kind:'icon',id:'cosmetic:amberglass:portrait-vanguard'}]},
  {sku:'profile_cosmetic_briarbound_set_v1',collectionId:'briarbound',kind:'set',grants:[{kind:'border',id:'cosmetic:briarbound:verdant-frame'},{kind:'effect',id:'effect_briarbound_verdant_whispers'},{kind:'icon',id:'cosmetic:briarbound:portrait-ranger'},{kind:'icon',id:'cosmetic:briarbound:portrait-warden'}]},

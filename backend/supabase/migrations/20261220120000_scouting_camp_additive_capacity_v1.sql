@@ -25,6 +25,10 @@ as $$
  end
 $$;
 
+-- Server helper like its Scouting siblings: not part of the client API surface.
+revoke all on function public.scouting_camp_capacity_v1(integer,integer) from public,anon,authenticated;
+grant execute on function public.scouting_camp_capacity_v1(integer,integer) to service_role;
+
 comment on function public.scouting_camp_capacity_v1(integer,integer) is
  'Parallel Scouting Camp slots: facility tier (1-3) plus one slot at Exploration 25 and one at 50, capped at 5. Mirrors scouting-camp-capacity.ts.';
 

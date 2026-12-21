@@ -5,7 +5,6 @@ import {profileSceneFrameSegments} from '../src/core/profile-frame-layout';
 import {WAVE2_SETS,WAVE2_READY_SET_IDS} from '../src/core/profile-cosmetic-wave2';
 import {wardrobeVisualSections,wardrobeVisualTier,wardrobeCollectionLabel,wardrobeCollectionName} from '../src/components/profile/wardrobe-visual-tiers';
 import {PROFILE_COSMETIC_PORTRAITS} from '../src/core/profile-cosmetic-icons';
-import {PREMIUM_PROFILE_COSMETICS} from '../src/core/profile-premium-cosmetics';
 import type {WardrobeRow} from '../src/core/profile-wardrobe';
 import {existsSync,readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -21,8 +20,8 @@ function metrics(row:Motion,w:number,h:number){
  for(const g of row.glows)for(const f of MOTION_STEPS)glow+=cosmeticGlowOpacity(row.motionProfile,f,g.periodMs,g.phaseMs,g.peakOpacity);
  return {area:area/MOTION_STEPS.length,opacity:opacity/(MOTION_STEPS.length*row.tracks.length),glow:glow/(MOTION_STEPS.length*row.glows.length)};
 }
-const standard=PROFILE_COSMETIC_RUNTIME.filter(r=>['gloamward','frostbound','amberglass','briarbound'].includes(r.motionProfile));
-ok(standard.length===4,'standard reference collections');
+const standard=PROFILE_COSMETIC_RUNTIME.filter(r=>['frostbound','amberglass','briarbound'].includes(r.motionProfile));
+ok(standard.length===3,'standard reference collections');
 const registry=readFileSync('src/theme/profile-cosmetic-wave2-assets.ts','utf8').replace(/\r\n/g,'\n');
 const activeProfiles=new Set<string>();
 for(const set of WAVE2_SETS){
@@ -120,15 +119,12 @@ const tile=(kind:WardrobeRow['kind'],id:string,unlocked=true):WardrobeRow=>({kin
 const clear={...tile('frame',''),clear:true};
 const normal=tile('frame','frame_gloamward');
 const animated=tile('frame',standard[0].borderId);
-const premium=tile('frame',PREMIUM_PROFILE_COSMETICS[0].borderId,false);
+const premium=tile('frame','ascendant-stormforged-steel-crown',false);
 const sections=wardrobeVisualSections([premium,clear,animated,normal]);
 ok(sections.standard[0]===clear&&sections.standard[1]===normal,'static rows preserve order and identity');
 ok(sections.animated[0]===animated&&sections.premium[0]===premium&&!premium.unlocked,'tiers do not mutate row ownership');
 for(const icon of PROFILE_COSMETIC_PORTRAITS)ok(wardrobeVisualTier(tile('icon',icon.id))==='animated','matching portrait belongs to animated collection');
-for(const set of PREMIUM_PROFILE_COSMETICS){
- for(const row of [tile('frame',set.borderId),tile('effect',set.effectId),tile('scene',set.backgroundId)])ok(wardrobeVisualTier(row)==='premium','premium piece belongs to premium tier');
- ok(wardrobeVisualTier(tile('frame',set.fallbackBorderId))==='standard','ordinary fallback does not become premium');
-}
+for(const [kind,id] of [['frame','premium:celestial-sovereign:crown-of-cosmos'],['effect','premium:abyssal-majesty:call-of-the-deep'],['scene','ascendant-celestial-astral-sanctum'],['frame','cosmetic:gloamward:arcane-frame'],['frame','frame_gloamward'],['frame','guild-border-royal']] as const)ok(wardrobeVisualTier(tile(kind,id))==='standard'&&!wardrobeCollectionName(tile(kind,id)),'deleted set pieces and ordinary rewards carry no tier or set label: '+id);
 console.log('PASS standard cosmetic parity, exact assets, tier grouping and readiness fences');
 
 for(const set of WAVE2_SETS){
@@ -142,12 +138,6 @@ const tide=wardrobeCollectionLabel({...tile('frame','cosmetic:tideborne:pearlfra
 ok(tide?.short==='Tideborne'&&tide.item==='Pearlframe'&&tide.fullName==='Tideborne · Pearlframe','avoid repeated collection prefix');
 const luxe=wardrobeCollectionLabel({...tile('frame','ascendant-stormforged-steel-crown'),name:'Stormforged Steel Crown'});
 ok(luxe?.short==='Stormforged'&&luxe.item==='Steel Crown'&&luxe.collection==='Stormforged Sovereign','compact label and full accessible collection');
-for(const set of PREMIUM_PROFILE_COSMETICS){
- ok(wardrobeCollectionName(tile('frame',set.borderId))===set.name,'premium border label');
- ok(wardrobeCollectionName(tile('effect',set.effectId))===set.name,'premium effect label');
- ok(wardrobeCollectionName(tile('scene',set.backgroundId))===set.name,'premium scene label');
- ok(!wardrobeCollectionName(tile('frame',set.fallbackBorderId)),'no set label on ordinary fallback');
-}
 ok(!wardrobeCollectionName(clear),'no label on clear');
 console.log('PASS consistent set labels without ownership or ID changes');
 
@@ -176,7 +166,7 @@ ok(!profileIcon.includes('ProfileFrameOverlay')&&!profileIcon.includes('profileB
 console.log('PASS Crimson authoring motion parity and independent icon renderer; artwork still requires review');
 
  // New atlas sprites are actual bundled frames, not opacity-only animation.
-const signatureProfiles=['gloamward','frostbound','amberglass','briarbound','tideborne','crimson-oath'] as const;
+const signatureProfiles=['frostbound','amberglass','briarbound','tideborne','crimson-oath'] as const;
 const renderer=readFileSync('src/components/ProfileCosmeticMotion.tsx','utf8');
 const spriteHashes=new Set<string>();
 for(const profile of signatureProfiles){
@@ -249,9 +239,6 @@ for(const profile of signatureProfiles){
  }
 }
 ok(momentShapes.size===signatureProfiles.length,'each standard collection has distinct signature timing');
-for(const premium of ['celestial','abyssal'] as const){
- ok(standardSignatureMoment(premium,.5)===0&&!standardOrnamentFrame(premium,0,20),'premium motion excluded');
-}
 for(const offset of [0,3]){
  const slow=signatureFrameTimeline(offset,4);
  ok(slow.inputRange.length===49&&slow.frames[0]===slow.frames[48]&&new Set(slow.frames).size===4,'ornament uses slower closed frame timeline');
@@ -318,11 +305,6 @@ for(const profile of signatureProfiles){
  }
  for(const i of [5,6])ok(signatureSceneFrameTimeline(profile,i)===signatureSceneFrameTimeline(profile,i),profile+' shared immutable phase timeline');
 }
-for(const profile of ['celestial','abyssal'] as const){
- const t:MotionTrack={points:[[.1,.1],[.9,.9]],phase:36,width:.05,maxDp:20,opacity:.8,rotation:180,cycles:2};
- const g=standardTrackInterpolation(profile,t,340,205,4,f=>samplePresentedCosmeticTrack(profile,t,f,340,205,4));
- ok(g.inputRange.length===121&&standardTrackWrapTimes(profile,t,4).length===0&&g.samples.every((p,i)=>JSON.stringify(p)===JSON.stringify({...sampleCosmeticTrack(t,MOTION_STEPS[i],340,205),scale:1})),profile+' exact original premium grid and values');
-}
 ok(renderer.includes("enabled=running&&size.width>0&&size.height>0")&&renderer.includes("!active||(!running&&!reduceMotion)||!size.width||!size.height"),'no background native interpolation graphs');
 ok(renderer.includes('useNativeDriver:LOOP_NATIVE_DRIVER')&&renderer.includes('StaticSignatureSprite profile={runtime.motionProfile} size={d}'),'native-device driver and static signature thumbnail');
 ok(renderer.includes('standardTrackInterpolation(art.motionProfile')&&renderer.includes('standardTrackInterpolation(runtime.motionProfile'),'both scene paths hide lifetime reset');
@@ -350,13 +332,13 @@ for(const name of ['far','crystal','flake']){
 console.log('PASS Frostbound layered snowfall geometry and sprite assets');
 
 // Original normal sets share the rendering budget, but each owns distinct ambient art.
-for(const name of ['wisp','arcane-spark','ember','ember-spark','leaf','firefly']){
+for(const name of ['ember','ember-spark','leaf','firefly']){
  const png=readFileSync('assets/profile-cosmetics-ambient/'+name+'.png');
  ok(png.readUInt32BE(16)===16&&png.readUInt32BE(20)===16&&png[25]===6,'ambient sprite RGBA dimensions: '+name);
 }
-const ambientNames=['wisp','arcane-spark','ember','ember-spark','leaf','firefly'];
-ok(new Set(ambientNames.map(n=>createHash('sha256').update(readFileSync('assets/profile-cosmetics-ambient/'+n+'.png')).digest('hex'))).size===6,'six unique ambient sprites');
-for(const profile of ['gloamward','amberglass','briarbound'] as const){
+const ambientNames=['ember','ember-spark','leaf','firefly'];
+ok(new Set(ambientNames.map(n=>createHash('sha256').update(readFileSync('assets/profile-cosmetics-ambient/'+n+'.png')).digest('hex'))).size===4,'four unique ambient sprites');
+for(const profile of ['amberglass','briarbound'] as const){
  const row=standard.find(r=>r.motionProfile===profile)!;
  const tracks=standardCosmeticTracks(profile,row.tracks);
  for(const [w,h] of [[48,48],[104,72],[340,205],[480,270]])for(const [i,t] of tracks.entries()){
@@ -413,7 +395,6 @@ for(const profile of signatureProfiles){
  ok(renderer.includes('profile-cosmetics-ambient-motion/'+profile+'.png'),profile+' atlas is bundled in native renderer');
 }
 ok(ambientAtlasHashes.size===signatureProfiles.length,'one distinct ambient animation atlas per profile');
-for(const profile of ['celestial','abyssal'] as const)ok(ambientFrameTimeline(profile).frames.join(',')==='0,0','premium excluded from new artwork cadence');
 console.log('PASS unique four-frame ambient sprite atlases per profile and closed native cadence');
 
 // The native ambient atlas now follows authored lifetime instead of spinning

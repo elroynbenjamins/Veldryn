@@ -10,7 +10,7 @@ import {guildRaidBossArtwork} from '../theme/guild-raid-art';
 import {GameButton} from './GameButton';
 import {GuildRaidTheater} from './GuildRaidTheater';
 import {UiIcon} from './UiIcon';
-import {guildPveActivitySummary,guildPvePresentation,guildPveView,type GuildPveEncounter} from '../core/guild-pve-encounters';
+import {guildPveActivitySummary,guildPveHardening,guildPvePresentation,guildPveView,type GuildPveEncounter} from '../core/guild-pve-encounters';
 import {formatGameNumber} from '../core/number-format';
 import {combatCompanionDef} from '../content/combat-companions';
 import type {EventReward} from '../content/live-events';
@@ -19,7 +19,6 @@ import {itemDef} from '../content/items';
 
 const forestStage=require('../../assets/card-backgrounds/forest_sanctum_wide_v2.webp');
 const ruinsStage=require('../../assets/card-backgrounds/veilbreak_wide_v2.webp');
-const harvestStage=require('../../assets/card-backgrounds/harvestwake_wide_v2.webp');
 const caravanStage=require('../../assets/card-backgrounds/guild_plaza_wide_v2.webp');
 const frostfallStage=require('../../assets/card-backgrounds/frostfall_wide_v2.webp');
 
@@ -60,7 +59,8 @@ export function GuildPveEncounterCard({row,state,guildRewards=[],numberMode='abb
  // Keep the board clock coarse; only RaidCountdown paints every second.
  useEffect(()=>{const tick=()=>{if(AppState.currentState==='active')setNow(Date.now())};tick();const timer=setInterval(tick,30000);const sub=AppState.addEventListener('change',tick);return()=>{clearInterval(timer);sub.remove()}},[row.pendingAttempts,row.nextAttemptResolvesAt,row.damage,row.endsAt]);
  const view=guildPveView(row,now),presentation=guildPvePresentation(row),accent=row.kind==='event'?C.special:C.accent;
- const stage=presentation.visualKey==='treant'||presentation.visualKey==='forest_troll'||presentation.visualKey==='guild_granite_moss_troll'?forestStage:presentation.visualKey==='harvestwake'?harvestStage:presentation.visualKey==='merchant_guild'?caravanStage:presentation.visualKey==='frostfall'?frostfallStage:ruinsStage;
+ const hardened=guildPveHardening(row);
+ const stage=presentation.visualKey==='treant'||presentation.visualKey==='forest_troll'||presentation.visualKey==='guild_granite_moss_troll'?forestStage:presentation.visualKey==='merchant_guild'?caravanStage:presentation.visualKey==='frostfall'?frostfallStage:ruinsStage;
  const compact=width<360||fontScale>=1.3,n=(value:number)=>formatGameNumber(value,numberMode,language);
  const endDate=new Date(view.open?row.endsAt:row.claimEndsAt).toLocaleDateString(language,{day:'numeric',month:'short'});
  const companionId=state?.character?.equippedCombatCompanionId,companion=companionId?combatCompanionDef(companionId):undefined,companionArt=companionId?companionArtSource(companionId):undefined;
@@ -78,7 +78,7 @@ export function GuildPveEncounterCard({row,state,guildRewards=[],numberMode='abb
  return <View style={s.encounter}>
   <ImageBackground source={stage} fadeDuration={0} resizeMode="cover" style={[s.hero,compact&&s.heroCompact]} imageStyle={s.backdrop}>
    <View style={s.heroShade}/>
-   <View style={s.heroTop}><Text style={s.heroKind}>{st(row.kind==='event'?'Event boss':'Weekly boss')}</Text><View style={s.duration}><Text style={s.durationText}>{st('3-minute attempt')}</Text></View></View>
+   <View style={s.heroTop}><Text style={s.heroKind}>{st(row.kind==='event'?'Event boss':'Weekly boss')}</Text><View style={s.heroPills}>{hardened?<View style={[s.duration,s.hardenedPill]}><Text style={s.durationText}>{st('Hardened +{percent}% HP',{percent:hardened.percent})}</Text></View>:null}<View style={s.duration}><Text style={s.durationText}>{st('3-minute attempt')}</Text></View></View></View>
    <Image accessible={false} source={guildRaidBossArtwork[presentation.visualKey]} fadeDuration={0} resizeMode="contain" style={[s.bossArt,compact&&s.bossArtCompact]}/>
    <View style={s.heroCopy}>
     <Text style={s.bossTitle}>{presentation.bossTitle}</Text>
@@ -99,6 +99,7 @@ export function GuildPveEncounterCard({row,state,guildRewards=[],numberMode='abb
    </View>
    <View style={s.row}><Text style={[s.status,{color:accent}]}>{st(view.status)}</Text><Text style={[s.meta,{color:C.muted}]}>{st(view.open?'Ends {date}':'Claim by {date}',{date:endDate})}</Text></View>
    <View style={[s.personal,{borderColor:C.line}]}><View style={s.flex}><Text style={[s.meta,{color:C.muted}]}>{st('Your contribution')}</Text><Text style={[s.contribution,{color:C.text}]}>{n(row.personalDamage)}{view.eventDamageCap!==undefined?` / ${n(view.eventDamageCap)}`:''} <Text style={s.unit}>{st(row.kind==='weekly'?'Contribution':'Damage')}</Text></Text></View><Text style={[s.meta,{color:C.muted}]}>{st(row.kind==='weekly'?'Guild progress: {percent}%':'Guild damage: {percent}%',{percent:Math.round(view.percent)})}</Text></View>
+   {hardened?<View style={[s.mechanic,{backgroundColor:C.panel2,borderColor:accent}]}><Text style={[s.partyName,{color:accent}]}>{st('Hardened threat')} · {st('Hardened +{percent}%',{percent:hardened.percent})}</Text><Text style={[s.detail,{color:C.muted}]}>{st('Your guild has been clearing this boss with attempts to spare, so this week it has {percent}% more health. Needing every attempt brings it back down.',{percent:hardened.percent})}</Text></View>:null}
    {presentation.focusRole?<View style={[s.mechanic,{backgroundColor:C.panel2,borderColor:accent}]}><Text style={[s.partyName,{color:accent}]}>{st('{role} focus',{role:st(presentation.focusRole)})} · {st('65% general / 35% focus')}</Text><Text style={[s.detail,{color:C.muted}]}>{socialLabel(language,presentation.focusDescription??'')}</Text></View>:null}
    {!pending&&row.lastAttemptDamage!=null?<Pressable accessibilityRole="button" accessibilityLabel={st('View attempt summary')} onPress={openTheater} style={({pressed})=>[s.lastAttempt,{borderColor:C.line},pressed&&s.pressed]}><View style={s.flex}><Text style={[s.meta,{color:C.muted}]}>{st('Last attempt')}</Text><Text style={[s.partyName,{color:C.text}]}>{n(row.lastAttemptDamage)} {st(row.kind==='weekly'?'Contribution':'Damage')}</Text></View><Text style={[s.meta,{color:accent,fontWeight:'700'}]}>{st('Summary')} ›</Text></Pressable>:null}
    <ContributionScores row={row} accent={accent} n={n}/>
@@ -119,7 +120,7 @@ export function GuildPveEncounterCard({row,state,guildRewards=[],numberMode='abb
    {!onAttempt&&view.canContribute&&onCombat?<GameButton tone="secondary" title={st('Go hunting')} onPress={onCombat}/>:null}
    {!row.eligible?<Text style={[s.detail,{color:C.warning}]}>{row.kind==='event'?st('Join a guild to participate in the active festival boss.'):st('This encounter has a fixed roster. New members join the next encounter.')}</Text>:row.damage>=row.maxHp&&view.open&&row.personalDamage<1000?<Text style={[s.detail,{color:accent}]}>{st('Boss defeated! You can still contribute before the battle deadline to qualify for rewards.')}</Text>:null}
    <Pressable accessibilityRole="button" accessibilityState={{expanded:detailsOpen}} onPress={()=>setDetailsOpen(!detailsOpen)} style={[s.disclosure,{borderColor:C.line}]}><Text style={[s.sectionTitle,{color:C.text}]}>{st('Encounter details')}</Text><Text style={{color:C.muted,fontSize:20}}>{detailsOpen?'−':'+'}</Text></Pressable>
-   {detailsOpen?<View style={s.details}><Text style={[s.detail,{color:C.muted}]}>{presentation.summary}</Text>{presentation.mechanicName?<View style={[s.mechanic,{backgroundColor:C.panel2,borderColor:accent}]}><Text style={[s.partyName,{color:C.text}]}>{presentation.mechanicName}</Text><Text style={[s.detail,{color:C.muted}]}>{presentation.mechanicSummary}</Text></View>:null}<Text style={[s.detail,{color:C.muted}]}>{guildPveActivitySummary(row.kind,row.startsAt,row.eventCycleWeekly)}</Text><Text style={[s.meta,{color:C.muted}]}>{st('Difficulty: {count}-member bracket',{count:row.rosterSize})}</Text></View>:null}
+   {detailsOpen?<View style={s.details}><Text style={[s.detail,{color:C.muted}]}>{presentation.summary}</Text>{presentation.mechanicName?<View style={[s.mechanic,{backgroundColor:C.panel2,borderColor:accent}]}><Text style={[s.partyName,{color:C.text}]}>{presentation.mechanicName}</Text><Text style={[s.detail,{color:C.muted}]}>{presentation.mechanicSummary}</Text></View>:null}<Text style={[s.detail,{color:C.muted}]}>{guildPveActivitySummary(row.kind,row.startsAt,row.eventCycleWeekly)}</Text><Text style={[s.meta,{color:C.muted}]}>{st('Difficulty: {count}-member bracket',{count:row.rosterSize})}{hardened?` · ${st('Hardened +{percent}%',{percent:hardened.percent})}`:''}</Text>{hardened?<Text style={[s.detail,{color:C.muted}]}>{st('Clearing weeks with attempts to spare raises this boss’s health, up to 75%. Needing every attempt lowers it again.')}</Text>:null}</View>:null}
    {guildRewards.length?<View style={[s.mechanic,{backgroundColor:C.panel2,borderColor:C.special}]}><Text style={[s.sectionTitle,{color:C.special}]}>{st('Guild event cosmetics')}</Text>{guildRewards.map(reward=><Text key={reward.id} style={[s.partyName,{color:C.text}]}>{reward.name}</Text>)}</View>:null}
   </View>
   {summaryOpen?<GuildRaidTheater row={row} state={state} language={language} numberMode={numberMode} stageArt={stage} bossArt={guildRaidBossArtwork[presentation.visualKey]} onClose={()=>setSummaryOpen(false)} onRefresh={onRefresh}/>:null}
@@ -130,6 +131,7 @@ const s=StyleSheet.create({
  // Stage: full-bleed scene that breaks out of the Guild scroll padding.
  encounter:{marginHorizontal:-spacing.md},hero:{minHeight:340,justifyContent:'space-between',overflow:'hidden'},heroCompact:{minHeight:300},backdrop:{opacity:.75,width:'100%',height:'100%'},heroShade:{...StyleSheet.absoluteFill,backgroundColor:'rgba(5,8,13,.38)'},
  heroTop:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:8,paddingHorizontal:spacing.md,paddingTop:12},heroKind:{fontSize:13,lineHeight:18,fontWeight:'800',color:'#F3E6CF'},
+ heroPills:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'flex-end',gap:6},hardenedPill:{borderWidth:1,borderColor:'#E7C35A'},
  duration:{backgroundColor:'rgba(5,8,13,.8)',borderRadius:20,paddingHorizontal:10,paddingVertical:5},durationText:{fontSize:11,lineHeight:16,color:'#eee9df',fontWeight:'700'},
  bossArt:{position:'absolute',width:208,height:208,alignSelf:'center',top:34},bossArtCompact:{width:172,height:172,top:36},
  heroCopy:{backgroundColor:'rgba(5,8,13,.8)',paddingHorizontal:spacing.md,paddingTop:10,paddingBottom:12,gap:6},

@@ -1,5 +1,5 @@
 {
-  "status": "All 40 approved lossless WebP assets imported and registered; new normal collection activation, Luxe SQL authority and female Guildmaster SQL activation require staged rollout.",
+  "status": "All 36 approved lossless WebP assets imported and registered; new normal collection activation, Luxe SQL authority and female Guildmaster SQL activation require staged rollout.",
   "assets": [
     {
       "id": "cosmetic:amethyst-sanctum:portrait-female",
@@ -282,44 +282,6 @@
       ],
       "integrationNote": "Retained cosmetic ID; update the existing Wave 2 portrait mapping from PNG to WebP. No ownership changes.",
       "gitBlobSha": "9ea53da3e39ddf334466c7efff8d5c5f6d4fe7d2"
-    },
-    {
-      "id": "ascendant-paradox-eternal-portrait-female",
-      "candidateKey": "paradox-eternal:portrait-female",
-      "file": "paradox-eternal/female.webp",
-      "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/paradox-eternal-female.webp",
-      "width": 512,
-      "height": 512,
-      "format": "lossless WebP",
-      "bytes": 274310,
-      "sha256": "b8e8f17ab5150b8e20ab9254ad11444960a10fa43f21bc690e229e57b6cda498",
-      "alphaBounds": [
-        39,
-        12,
-        473,
-        500
-      ],
-      "note": "Art approved; Luxe portrait registry ID and final repository path need verification before wiring.",
-      "gitBlobSha": "8d9c01d29ba8b3470d36b54e68dd8c9933bff725"
-    },
-    {
-      "id": "ascendant-paradox-eternal-portrait-male",
-      "candidateKey": "paradox-eternal:portrait-male",
-      "file": "paradox-eternal/male.webp",
-      "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/paradox-eternal-male.webp",
-      "width": 512,
-      "height": 512,
-      "format": "lossless WebP",
-      "bytes": 284528,
-      "sha256": "3fc21167061db534c79447da7f8a84c8c6d65222c2d992a0ded977e229b5eea9",
-      "alphaBounds": [
-        25,
-        12,
-        487,
-        500
-      ],
-      "note": "Art approved; Luxe portrait registry ID and final repository path need verification before wiring.",
-      "gitBlobSha": "06485d90e2b07483886d745c2ce89546f8df1668"
     },
     {
       "id": "starter:hooded-ranger",
@@ -646,44 +608,6 @@
       ],
       "note": "Approved artwork; new Luxe portrait registry ID and final repository path need verification before wiring.",
       "gitBlobSha": "82e71174de1ebacff7a4687d3dcdaaca76a3a34e"
-    },
-    {
-      "id": "ascendant-draconic-dominion-portrait-male",
-      "candidateKey": "draconic-dominion:portrait-male",
-      "file": "draconic-dominion/male.webp",
-      "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/draconic-dominion-male.webp",
-      "width": 512,
-      "height": 512,
-      "format": "lossless WebP",
-      "bytes": 266500,
-      "sha256": "bbd2473e569a799dee646bf96b629d158b037992dd12006adf8d05818ced35dd",
-      "alphaBounds": [
-        12,
-        12,
-        499,
-        500
-      ],
-      "note": "Approved wingless artwork; new Luxe portrait registry ID and final repository path need verification before wiring.",
-      "gitBlobSha": "50f1a59c2254929127d5e96559a3d5c5822823a9"
-    },
-    {
-      "id": "ascendant-draconic-dominion-portrait-female",
-      "candidateKey": "draconic-dominion:portrait-female",
-      "file": "draconic-dominion/female.webp",
-      "suggestedRepositoryPath": "apps/mobile/assets/profile-icons-v1/draconic-dominion-female.webp",
-      "width": 512,
-      "height": 512,
-      "format": "lossless WebP",
-      "bytes": 294306,
-      "sha256": "69ff484ec7b405f59c7b8de5d7d427d128da370ad00f21c1b617be327c150c7a",
-      "alphaBounds": [
-        13,
-        12,
-        498,
-        500
-      ],
-      "note": "Approved wingless artwork; new Luxe portrait registry ID and final repository path need verification before wiring.",
-      "gitBlobSha": "3989d99a5c8e83c368aa5e91b9d931ac3ae967a0"
     },
     {
       "id": "ascendant-stormforged-sovereign-portrait-male",

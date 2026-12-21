@@ -405,3 +405,39 @@ for(const tier of [1,2,3,4,5,7,9])for(const rarity of ['common','uncommon','rare
  for(const stat of ['ward','penetration'] as const){ok(weaponBonusRange(tier,stat,9,rarity),'v9 range '+tier+' '+stat);ok(!weaponBonusRange(tier,stat,8,rarity),'v8 range remains excluded');}
  for(const stat of ['maxHp','armor','critRate','critDamage','accuracy','evasion','haste','abilityDamage','healingPower'] as const)ok(JSON.stringify(weaponBonusRange(tier,stat,8,rarity))===JSON.stringify(weaponBonusRange(tier,stat,9,rarity)),'legacy range parity '+stat);
 }
+
+// Speed is one stat in combat too. A roll minted under the Haste key and one minted under
+// the retired Evasion key do exactly the same thing: attack speed plus a quarter as much dodge.
+{
+ const speedStats=(stat:'haste'|'evasion')=>{
+  for(const rarity of ['common','uncommon','rare','epic','legendary','mythic'] as const){
+   const range=weaponBonusRange(5,stat,9,rarity),filler=weaponBonusRange(5,'critRate',9,rarity);if(!range||!filler)continue;
+   // A T5 weapon carries two bonuses; Crit Rate fills the second slot and touches neither Speed value.
+   const record=normalizeCraftedGearInstances([{...normalized,weaponBonusRollVersion:9,weaponBonuses:[{stat,basisPoints:range[0]},{stat:'critRate',basisPoints:filler[0]}]} as CraftedGearInstance])[0];
+   if(record.weaponBonuses?.length===2)return {value:range[0]/10_000,stats:equippedWeaponBonusStats(withInstance(record)),build:activeEquipmentBuildStats(withInstance(record))};
+  }
+  throw new Error('no valid v9 '+stat+' receipt for the T5 weapon');
+ };
+ const base=activeEquipmentBuildStats(without);
+ for(const stat of ['haste','evasion'] as const){
+  const row=speedStats(stat);
+  close(row.stats.haste??0,row.value,'A '+stat+'-keyed Speed roll grants its full value as attack speed');
+  close(row.stats.evasion??0,row.value*.25,'A '+stat+'-keyed Speed roll grants a quarter of its value as dodge');
+  close(row.build.haste-base.haste,row.value,'The build total receives '+stat+'-keyed Speed as attack speed');
+  close(row.build.evasion-base.evasion,row.value*.25,'The build total receives '+stat+'-keyed Speed as dodge');
+ }
+}
+console.log('PASS: Haste- and Evasion-keyed rolls are one Speed stat in combat');
+
+// One curve for all Speed: full value to 20% nominal, half above, capped at 50%, and the
+// order in which gear and tree Speed are added cannot change the total.
+{
+ const {speedFromNominalV2,treeSpeedDeltaV2}=require('../src/core/stat-tree-stat-projection-v2') as typeof import('../src/core/stat-tree-stat-projection-v2');
+ close(speedFromNominalV2(.12),.12,'Speed below the knee is worth its full value');
+ close(speedFromNominalV2(.20),.20,'The knee sits at 20%');
+ close(speedFromNominalV2(.30),.25,'Speed above 20% is worth half');
+ close(speedFromNominalV2(2),.50,'Speed never exceeds 50%');
+ for(const [gear,tree] of [[.05,.10],[.18,.10],[.26,.08],[.40,.40]] as const)
+  close(speedFromNominalV2(gear)+treeSpeedDeltaV2(gear,tree),speedFromNominalV2(gear+tree),'Gear and tree Speed share one curve at '+gear+'+'+tree);
+}
+console.log('PASS: every Speed source reads through one diminishing curve');

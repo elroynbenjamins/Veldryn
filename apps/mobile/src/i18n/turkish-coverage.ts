@@ -4,6 +4,8 @@
  * Unknown text still falls back to English, never an invented translation.
  */
 export const TURKISH_COVERAGE = {
+  "Bonus range": "Bonus aralığı",
+  "COMBAT POWER": "SAVAŞ GÜCÜ",
   "Combat power": "Savaş gücü",
   // Region display headings follow the released level bands, not historic preview ranges.
   "REGION II · LEVEL 26–50": "II. BÖLGE · SEVİYE 26–50",
@@ -5227,5 +5229,6 @@ export const TURKISH_COVERAGE = {
   "A shield-led blow connects · {amount}": "Kalkan destekli darbe isabet etti · {amount}",
   "Your steady attack lands · {amount}": "Kararlı saldırın isabet etti · {amount}",
   "Expires in {time}": "{time} içinde sona erer",
-  "Gathering speed": "Toplama hızı"
+  "Gathering speed": "Toplama hızı",
+  "Speed": "Hız"
 } as const satisfies Readonly<Record<string,string>>;

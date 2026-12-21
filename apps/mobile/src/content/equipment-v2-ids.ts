@@ -40,6 +40,19 @@ export function isEq2RareSet(catalogueSetId:string|null|undefined):boolean{
 export const EQ2_RARE_SET_STAT_MULTIPLIER=1.06;
 /** Set-bonus magnitude of a rare set relative to an ordinary set of the same tier and role. */
 export const EQ2_RARE_SET_BONUS_MULTIPLIER=1.5;
+
+/** Dungeon-drop sets: harder to acquire than crafted gear, so they carry stronger stats. */
+export function isEq2DungeonSet(catalogueSetId:string|null|undefined):boolean{
+ return !!catalogueSetId&&catalogueSetId.startsWith('eq2_dungeon_');
+}
+/** Any dungeon-drop piece (set armour, standalone weapons or off-hands). */
+export function isEq2DungeonPiece(acquisition:string|null|undefined):boolean{
+ return acquisition==='dungeon_drop_candidate';
+}
+/** Base stats of a dungeon-set piece relative to an ordinary piece of the same tier and slot (~22% stronger). */
+export const EQ2_DUNGEON_SET_STAT_MULTIPLIER=1.22;
+/** Set-bonus magnitude of a dungeon set relative to an ordinary set of the same tier and role. */
+export const EQ2_DUNGEON_SET_BONUS_MULTIPLIER=1.25;
 /** Ordinary materials, gold and craft XP of a rare-set piece relative to its catalogue recipe. */
 export const EQ2_RARE_SET_COST_MULTIPLIER=1.5;
 /** The rare hunt drop each rare-set piece needs, by tier. None is an ordinary armour input. */

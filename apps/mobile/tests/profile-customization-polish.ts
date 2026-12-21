@@ -22,9 +22,9 @@ equal(eventTitle.destination,'Events','event title routes to Events');
 ok(eventTitle.label.includes('Veilbreak'),'event title identifies its release event');
 ok(eventTitle.detail.includes('800'),'event title shows the exact Veil Reputation threshold');
 
-const effectSource=profileRewardSource(state,'effect','effect_gloamward_wisps');
+const effectSource=profileRewardSource(state,'effect','effect_frostbound_winter_veil');
 equal(effectSource.destination,'Store','profile effects route to the future Cosmetics surface');
-equal(effectSource.name,'Arcane Wisps','effect source keeps its approved player-facing name');
+equal(effectSource.name,'Winter Veil','effect source keeps its approved player-facing name');
 ok(effectSource.detail.includes('Account-wide'),'effect source explains account-wide ownership');
 
 const guildBorder=profileRewardSource(state,'border','guild-border-silver');
@@ -32,10 +32,10 @@ equal(guildBorder.destination,'Guild','guild border routes to Guild');
 equal(guildBorder.label,'Guild Token Shop','guild border identifies its shop source');
 equal(guildBorder.name,'Fellowship Silver','guild border keeps its player-facing display name');
 
-const effectUnlockState={...state,account:{...state.account,unlockedProfileEffectIds:['effect_gloamward_wisps']}};
+const effectUnlockState={...state,account:{...state.account,unlockedProfileEffectIds:['effect_frostbound_winter_veil']}};
 const effectUnlocks=newlyUnlockedProfileRewards(state,effectUnlockState);
 equal(effectUnlocks.length,1,'an explicitly granted animated effect creates one ownership notice');
-equal(effectUnlocks[0].name,'Arcane Wisps','the granted effect uses its authored display name');
+equal(effectUnlocks[0].name,'Winter Veil','the granted effect uses its authored display name');
 
 const eventUnlockState={...state,account:{...state.account,
  unlockedTitleIds:['title_veil_watcher'],

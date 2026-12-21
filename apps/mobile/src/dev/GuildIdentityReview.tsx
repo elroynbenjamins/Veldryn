@@ -17,7 +17,7 @@ export function GuildIdentityReview({state}:{state:GameState}){
  const [frameId,setFrameId]=useState<GuildFrameId>('silver_fellowship');
  const [backgroundId,setBackgroundId]=useState<GuildBackgroundId>('forest_sanctum');
  const guild={name:'The Bloomwardens',tag:'BLM',tagColorId:'tag_emerald',nameColorId:'name_emerald',bannerId:'world_tree_green'};
- const personal={...state,character:{...state.character!,profileBorderId:'frame_harvestwake_festival',profileTitle:'Warden of the Grove'}};
+ const personal={...state,character:{...state.character!,profileBorderId:'frame_gloamward',profileTitle:'Warden of the Grove'}};
  return <ScrollView style={{width:'100%',maxWidth:432,alignSelf:'center'}} contentContainerStyle={{padding:16,gap:16}} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   <Text style={{color:C.accent,fontWeight:'900'}}>GUILD PROFILE · ACTUAL BORDER</Text>
   <GuildIdentitySummary name="The Bloomwardens" tag="BLM" tagColorId="tag_emerald" level={12} memberCount={18} memberCap={30} bannerId="world_tree_green" frameId={frameId} backgroundId={backgroundId} nameColorId="name_emerald" motto="Stronger together."/>
@@ -29,7 +29,7 @@ export function GuildIdentityReview({state}:{state:GameState}){
   <Text style={{color:C.accent,fontWeight:'900'}}>PERSONAL PROFILE · FULL CARD BORDER</Text>
   <ProfileScenePreview state={personal} backgroundId="bg_forest_sanctum"/>
   <Text style={{color:C.accent,fontWeight:'900'}}>PUBLIC PROFILE · RECTANGLE</Text>
-  <PublicProfileScene profile={{guild,accountId:'preview',displayName:'Aster',visibility:'public',character:{id:'preview',name:'Aster',classId:'IRONWARDEN',level:28,bodyPresentation:'female',profileIconId:state.character!.profileIconId??''},title:'Warden of the Grove',backgroundId:'bg_merchant_guild',borderId:'frame_amber_vine',bio:'',achievementShowcaseIds:[],collectionShowcase:[],recordShowcaseIds:[],masteryShowcaseActionIds:[],revision:0}}/>
+  <PublicProfileScene profile={{guild,accountId:'preview',displayName:'Aster',visibility:'public',character:{id:'preview',name:'Aster',classId:'IRONWARDEN',level:28,bodyPresentation:'female',profileIconId:state.character!.profileIconId??''},title:'Warden of the Grove',backgroundId:'bg_merchant_guild',borderId:'frame_gloamward',bio:'',achievementShowcaseIds:[],collectionShowcase:[],recordShowcaseIds:[],masteryShowcaseActionIds:[],revision:0}}/>
   <Text style={{color:C.accent,fontWeight:'900'}}>SELECT A FRAME TO PREVIEW</Text>
   <View style={{flexDirection:'row',flexWrap:'wrap',gap:12}}>{GUILD_FRAMES.map(frame=><Pressable key={frame.id} accessibilityRole="button" accessibilityLabel={frame.name} accessibilityState={{selected:frame.id===frameId}} onPress={()=>setFrameId(frame.id)} style={{width:88,alignItems:'center',gap:4}}><GuildFrameSwatch size={72} frameId={frame.id}/><Text style={{color:frame.id===frameId?C.accent:C.muted,fontSize:10,textAlign:'center'}}>{frame.name}</Text></Pressable>)}</View>
  </ScrollView>;

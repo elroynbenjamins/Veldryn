@@ -20,10 +20,11 @@ const ROWS={
   armor:['Armor','Rüstung','Armadura','Pantser','Armatura','Armure','Броня','Zırh'],
   tenacity:['Tenacity','Zähigkeit','Tenacidad','Vasthoudendheid','Tenacia','Ténacité','Стойкость','Direnç'],
   critRate:['Crit Rate','Krit.-Chance','Prob. de crítico','Kritkans','Prob. critico','Taux critique','Шанс крита','Kritik şansı'],
-  haste:['Haste','Tempo','Celeridad','Snelheid','Rapidità','Célérité','Скорость','Hız'],
+  // Haste and Evasion rolls are the one Speed stat; both keys carry the same label.
+  haste:['Speed','Tempo','Velocidad','Snelheid','Velocità','Vitesse','Скорость','Hız'],
   accuracy:['Accuracy','Trefferchance','Precisión','Nauwkeurigheid','Precisione','Précision','Точность','İsabet'],
   potency:['Potency','Wirksamkeit','Potencia','Potentie','Potenza','Puissance','Мощность','Etki gücü'],
-  evasion:['Evasion','Ausweichen','Evasión','Ontwijking','Schivata','Esquive','Уклонение','Kaçınma'],
+  evasion:['Speed','Tempo','Velocidad','Snelheid','Velocità','Vitesse','Скорость','Hız'],
   critDamage:['Crit Damage','Krit. Schaden','Daño crítico','Kritieke schade','Danno critico','Dégâts critiques','Крит. урон','Kritik hasarı'],
   abilityDamage:['Ability Damage','Fähigkeitsschaden','Daño de habilidades','Vaardigheidsschade','Danno abilità','Dégâts des capacités','Урон умений','Yetenek hasarı'],
   healingPower:['Healing Power','Heilkraft','Potencia curativa','Genezingskracht','Potere curativo','Puissance de soins','Сила исцеления','İyileştirme gücü'],

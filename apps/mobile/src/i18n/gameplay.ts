@@ -521,6 +521,8 @@ const common={
  "Accuracy":["Accuracy","Trefferchance","Precisión","Nauwkeurigheid","Precisione","Précision"],
  "Evasion":["Evasion","Ausweichen","Evasión","Ontwijking","Schivata","Esquive"],
  "Haste":["Haste","Tempo","Celeridad","Snelheid","Rapidità","Célérité"],
+ "Speed":["Speed","Tempo","Velocidad","Snelheid","Velocità","Vitesse"],
+ "Dodge chance":["Dodge chance","Ausweichchance","Probabilidad de esquivar","Ontwijkkans","Probabilità di schivata","Chance d'esquive"],
  "Armor bonus":["Armor bonus","Rüstungsbonus","Bono de armadura","Pantserbonus","Bonus armatura","Bonus d'armure"],
  "Ward":["Ward","Schutz","Protección","Bescherming","Protezione","Protection"],
  "Tenacity":["Tenacity","Zähigkeit","Tenacidad","Vasthoudendheid","Tenacia","Ténacité"],
@@ -1863,9 +1865,42 @@ const gemsV2={
  "Combine":["Combine","Kombinieren","Combinar","Combineren","Combina","Combiner"],
 } as const satisfies Record<string,TranslationRow>;
 
-const rows={...welcomeBackSummary,...starterFlow,...common,...storyBossRewardCopy,...combat,...queue,...skills,...inventory,...rewards,...crafting,...details,...enhancement,...gemsV2};
+// Event Hub earning copy (now always visible) and comparison-sheet labels, in en/de/es/nl/it/fr order.
+const eventHubEarningV1={
+ "How to earn":["How to earn","So verdienst du","Cómo conseguir","Zo verdien je","Come ottenere","Comment gagner"],
+ "Rates include active event bonuses.":["Rates include active event bonuses.","Die Raten enthalten aktive Ereignisboni.","Las tasas incluyen las bonificaciones de evento activas.","De percentages zijn inclusief actieve evenementbonussen.","I tassi includono i bonus evento attivi.","Les taux incluent les bonus d’événement actifs."],
+ "Rare discoveries":["Rare discoveries","Seltene Entdeckungen","Hallazgos raros","Zeldzame vondsten","Scoperte rare","Découvertes rares"],
+ "Selected focus":["Selected focus","Gewählter Schwerpunkt","Enfoque seleccionado","Gekozen focus","Focus selezionato","Axe choisi"],
+ "per":["per","pro","por","per","per","par"],
+ "Base":["Base","Basis","Base","Basis","Base","Base"],
+ "remaining":["remaining","verbleibend","restante","resterend","rimanente","restant"],
+ "and one of each event candy.":["and one of each event candy.","und je eine Süßigkeit jeder Ereignisart.","y un dulce de cada tipo del evento.","en één van elk evenementsnoepje.","e un dolcetto per ogni tipo dell’evento.","et une friandise de chaque type."],
+ "Revisit past festivals and celebrate your year.":["Revisit past festivals and celebrate your year.","Blicke auf vergangene Feste zurück und feiere dein Jahr.","Revisa festivales pasados y celebra tu año.","Blik terug op eerdere festivals en vier je jaar.","Rivivi i festival passati e celebra il tuo anno.","Revivez les festivals passés et célébrez votre année."],
+ "No bonus stats":["No bonus stats","Keine Bonuswerte","Sin estadísticas de bonificación","Geen bonuswaarden","Nessuna statistica bonus","Aucune statistique bonus"],
+ "COMBAT POWER":["COMBAT POWER","KAMPFKRAFT","PODER DE COMBATE","GEVECHTSKRACHT","POTENZA DI COMBATTIMENTO","PUISSANCE DE COMBAT"],
+} as const satisfies Record<string,TranslationRow>;
+
+// Festival pouch (event candy in the bag) and the equipment comparison sheet, in en/de/es/nl/it/fr order.
+const festivalPouchV1={
+ "Festival pouch":["Festival pouch","Festbeutel","Bolsa del festival","Festivalbuidel","Sacchetto del festival","Bourse du festival"],
+ "Festival":["Festival","Fest","Festival","Festival","Festival","Festival"],
+ "Festival shop":["Festival shop","Festladen","Tienda del festival","Festivalwinkel","Negozio del festival","Boutique du festival"],
+ "Back to the festival":["Back to the festival","Zurück zum Fest","Volver al festival","Terug naar het festival","Torna al festival","Retour au festival"],
+ "Charges held":["Charges held","Vorhandene Ladungen","Cargas disponibles","Ladingen in bezit","Cariche disponibili","Charges en réserve"],
+ "No slots used":["No slots used","Keine Plätze belegt","Sin espacios ocupados","Geen plekken gebruikt","Nessuno slot occupato","Aucun emplacement utilisé"],
+ "Shared by every character on this account. Festival candy takes no inventory or bank slots.":["Shared by every character on this account. Festival candy takes no inventory or bank slots.","Für alle Charaktere dieses Kontos. Festsüßigkeiten belegen keine Inventar- oder Bankplätze.","Compartido por todos los personajes de esta cuenta. Los dulces del festival no ocupan espacios de inventario ni de banco.","Gedeeld door elk personage op dit account. Festivalsnoep neemt geen inventaris- of bankplekken in.","Condiviso da tutti i personaggi di questo account. I dolcetti del festival non occupano slot di inventario o banca.","Partagé par tous les personnages de ce compte. Les friandises du festival n’occupent aucun emplacement d’inventaire ou de banque."],
+ "Between festivals":["Between festivals","Zwischen den Festen","Entre festivales","Tussen festivals","Tra un festival e l’altro","Entre deux festivals"],
+ "Held candy waits here until its festival returns. Boosts already running keep their remaining time.":["Held candy waits here until its festival returns. Boosts already running keep their remaining time.","Vorhandene Süßigkeiten warten hier, bis ihr Fest zurückkehrt. Bereits laufende Boosts behalten ihre Restzeit.","Los dulces guardados esperan aquí hasta que vuelva su festival. Las mejoras ya activas conservan su tiempo restante.","Bewaard snoep wacht hier tot het festival terugkeert. Al lopende boosts houden hun resterende tijd.","I dolcetti conservati restano qui finché il loro festival non torna. I bonus già attivi mantengono il tempo rimanente.","Les friandises conservées attendent ici le retour de leur festival. Les bonus déjà actifs conservent leur temps restant."],
+ "Using festival candy…":["Using festival candy…","Festsüßigkeit wird verwendet…","Usando dulce del festival…","Festivalsnoep wordt gebruikt…","Uso del dolcetto del festival…","Utilisation de la friandise…"],
+ "COMPARISON":["COMPARISON","VERGLEICH","COMPARACIÓN","VERGELIJKING","CONFRONTO","COMPARAISON"],
+ "LOADOUT CHANGE":["LOADOUT CHANGE","AUSRÜSTUNGSWECHSEL","CAMBIO DE EQUIPAMIENTO","UITRUSTINGSWIJZIGING","CAMBIO EQUIPAGGIAMENTO","CHANGEMENT D’ÉQUIPEMENT"],
+} as const satisfies Record<string,TranslationRow>;
+
+const rows={...welcomeBackSummary,...starterFlow,...common,...storyBossRewardCopy,...combat,...queue,...skills,...inventory,...rewards,...crafting,...details,...enhancement,...gemsV2,...festivalPouchV1,...eventHubEarningV1};
 export type GameplayKey=keyof typeof rows;
 export const gameplayCatalogs=catalogsFor(rows);
+
+
 const frostfallExchangeEarlyLocales={
  "Winter Hearth Exchange":["Обмен Зимнего очага","Kış Ocağı Takası"],
  "Exchange surplus Christmas Lights after your guild completes Winter Hearth, or during the final claim window.":["Обменяйте лишние гирлянды после завершения Зимнего очага гильдией или в последний период получения наград.","Loncan Kış Ocağı'nı tamamladığında veya son ödül alma döneminde fazla Noel ışıklarını takas et."],

@@ -1,8 +1,6 @@
-/** Approved December 9 catalogue: two animated tiers; two retained Luxe sets.
- * Historical Celestial and Abyssal identifiers remain available for receipt compatibility. */
+/** Approved December 9 catalogue: two animated tiers; two retained Luxe sets. */
 export const ACTIVE_LUXE_COLLECTION_IDS=['ascendant-sakura-enchantment','ascendant-stormforged-sovereign'] as const;
 export function isActiveLuxeCollection(id:unknown){return ACTIVE_LUXE_COLLECTION_IDS.some(active=>active===id);}
-export function profileDensityUpgradeEnabled(profile:string){return profile!=='celestial'&&profile!=='abyssal';}
 /** Two independently phased, smaller secondary sprites per authored effect anchor.
  * Keep one native clock per scene and never duplicate large background/haze layers. */
 export const PROFILE_EFFECT_DENSITY=2 as const;

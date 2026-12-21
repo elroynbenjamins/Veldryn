@@ -20,7 +20,7 @@ import {useGameTheme} from '../../theme/ThemeContext';
 import {coopTheme,type CoopColors,coopRadii} from '../../theme/coop-ui-theme';
 import {IdentityArtwork} from '../SocialIdentity';
 import {ProfileIcon} from '../ProfileIcon';
-import {profileIconArtwork,profileCosmeticPortraitAtlasCell} from '../../theme/profile-icon-assets';
+import {profileIconArtwork} from '../../theme/profile-icon-assets';
 import type {ClassId} from '../../core/types';
 
 type Slot=CoopRunView['roleSlots'][number];
@@ -74,7 +74,7 @@ export function CombatantProfileCard({slot,active=false,targeted=false,assistPro
  // Enlarged identity text can grow independently of the fixed class combat art.
  const {fontScale}=useWindowDimensions(),textScale=Math.max(1,fontScale||1),stackIdentity=textScale>1.15,identitySize=layout?.mode==='compact'?22:24;
  const identityHeadHeight=stackIdentity?identitySize+12*textScale+1:Math.max(identitySize,12*textScale),sceneHeight=Math.max(layout?.sceneHeight??78,Math.ceil(identityHeadHeight+32*textScale+16));
- const profilePortraitId=slot.profileIconId&&(profileIconArtwork(slot.profileIconId)||profileCosmeticPortraitAtlasCell(slot.profileIconId))?slot.profileIconId:undefined,ringSize=(layout?.portraitWidth??62)-3;
+ const profilePortraitId=slot.profileIconId&&profileIconArtwork(slot.profileIconId)?slot.profileIconId:undefined,ringSize=(layout?.portraitWidth??62)-3;
  const portrait=dungeonCombatPortraitSource(slot.classId,slot.bodyPresentation??'male'),pct=previewState?.pct??hpPercent(slot),shieldPct=slot.maximumHp&&slot.maximumHp>0?Math.max(0,Math.min(1,combatShield/slot.maximumHp)):0,companion=slot.companionId?combatCompanionDef(slot.companionId):undefined,companionArt=slot.companionId?companionArtSource(slot.companionId):undefined;
  const accent=slot.role==='tank'?C.info:slot.role==='support'?coopColors.success:coopColors.danger,float=previewState?previewState.feedback:floatingValue(currentCue,slot.memberId);
  return <Animated.View accessible={!onPress} accessibilityLabel={ui('{name}, {className}, {role}, {percent}% health',{name:slot.name,className:avatar?.label??slot.classId??slot.role,role:ui(roleLabel(slot.role)),percent:Math.round(pct*100)})} style={[s.card,coopSurface.card,{borderRadius:18},layout&&{minHeight:layout.cardMinHeight},{borderColor:C.line},targeted&&s.targeted,active&&s.active,selectedForInspect&&s.inspectSelected,slot.ready===false&&s.down]}>

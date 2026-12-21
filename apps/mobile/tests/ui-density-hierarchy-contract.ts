@@ -389,7 +389,10 @@ const eventOverview=read('src/components/EventOverview.tsx');
 ok(event.includes('backgroundColor:C.accentSurface')&&eventOverview.includes('accentSurface={C.goodSurface}'),'Event currency and daily-reward emphasis must use semantic theme surfaces');
 const eventTrail=read('src/components/EventRewardTrail.tsx');
 ok(event.includes('<EventRewardTrail')&&eventTrail.includes('<GameButton compact title={pending?')&&eventTrail.includes('{ready&&!frostfall?<GameButton')&&eventTrail.includes("trail.rows.filter(row=>row.status==='ready')")&&eventTrail.includes('readyRows.map(row=>'),"Event trail must show compact full-width claim actions only for earned, unclaimed rewards");
-ok(event.includes("(['Overview','Activities','Shop','Rewards'] as Tab[])")&&event.includes('tab===\'Activities\'')&&event.includes('tab===\'Shop\'')&&event.includes('tab===\'Rewards\''),'Event navigation must split overview, activities, shop and rewards into separate mobile workloads');
+// The live hub is one scrolling page; only the shop stays a separate workload,
+// reachable from the currency row and returned from by the same control.
+ok(event.includes("const shopOpen=tab==='Shop'")&&event.includes('<EventOverview')&&event.includes('<EventActivityBoard')&&event.includes('<EventRewardTrail')&&event.includes('<EventShopCatalogue'),'The Event Hub must keep overview, activities and rewards on one page with the shop as its own workload');
+ok(event.includes("changeTab(shopOpen?'Overview':'Shop')")&&event.includes("shopOpen?'Back to the festival':'Festival shop'"),'The event shop must be one tap away and offer a labelled way back');
 
 const quests=read('src/screens/QuestRefinedScreen.tsx');
 const questModes=read('src/components/QuestModeSwitch.tsx');
@@ -439,7 +442,7 @@ ok(characterPolish.includes('accessibilityState={{expanded:showStats}}')&&charac
 ok(characterPolish.includes('value.toLocaleString(language)')&&characterPolish.includes('powerRating.total.toLocaleString(language)')&&characterPolish.includes('displayStat(model.stats.maxHp)'),'Header preserves live display-stat scaling and localized values');
 
 const compactInventory=read('src/screens/InventoryScreen.tsx');
-ok(compactInventory.split('style={s.storageHeader}').length===4&&compactInventory.includes('storageHeadingRow:{flexDirection')&&compactInventory.includes('style={[s.storageRow,storageTabsWrap&&s.storageRowWrap]}')&&compactInventory.includes('wrap={storageTabsWrap}'),'All storage views integrate title, scope and capacity tabs in a compact header');
+ok(compactInventory.split('style={s.storageHeader}').length===5&&compactInventory.includes('storageHeadingRow:{flexDirection')&&compactInventory.includes('style={[s.storageRow,storageTabsWrap&&s.storageRowWrap]}')&&compactInventory.includes('wrap={storageTabsWrap}'),'All storage views integrate title, scope and capacity tabs in a compact header');
 ok(worldPolish.includes('destGoal:{borderColor:C.info,borderWidth:2}')&&worldPolish.includes('destMetaLocked:{color:C.muted'),'World locked-region states must remain theme-safe');
 
 const encounterList=read('src/components/RegionEncounterList.tsx');

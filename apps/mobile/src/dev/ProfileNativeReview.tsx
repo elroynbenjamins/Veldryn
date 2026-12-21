@@ -7,8 +7,8 @@ import {useGameTheme} from '../theme/ThemeContext';
 
 const initial={
  version:6,createdAtMs:Date.now(),inventory:{stacks:[],capacity:120},bank:{stacks:[],capacity:200},overflow:{stacks:[],expiresAtMs:null},activity:null,currentRegionId:'KINGS_ROAD',quests:[],unlockedMonsterIds:[],defeatedBossIds:[],skills:[],
- character:{id:'profile-review',name:'Aster Nightfall',classId:'IRONWARDEN',level:25,xp:0,gold:4500,hp:100,currentHp:100,attack:10,defense:10,equipment:{},bodyPresentation:'female',profileIconId:'starting',profileTitle:'Warden of the First Light',profileBackgroundId:'bg_harvestwake',profileBorderId:'frame_amber_vine',selectedCosmeticPetId:'pet_harvest_fox'},
- account:{createdCharacterCount:1,guildMember:false,patronTier:'none',unlockedProfileBackgroundIds:['bg_harvestwake'],unlockedProfileBorderIds:['frame_amber_vine'],unlockedCosmeticPetIds:['pet_harvest_fox'],unlockedTitleIds:[]},
+ character:{id:'profile-review',name:'Aster Nightfall',classId:'IRONWARDEN',level:25,xp:0,gold:4500,hp:100,currentHp:100,attack:10,defense:10,equipment:{},bodyPresentation:'female',profileIconId:'starting',profileTitle:'Warden of the First Light',profileBackgroundId:'bg_veilbreak',profileBorderId:'frame_gloamward',selectedCosmeticPetId:'pet_harvest_fox'},
+ account:{createdCharacterCount:1,guildMember:false,patronTier:'none',unlockedProfileBackgroundIds:['bg_veilbreak'],unlockedProfileBorderIds:['frame_gloamward'],unlockedCosmeticPetIds:['pet_harvest_fox'],unlockedTitleIds:[]},
  settings:{language:'en',numberMode:'abbreviated',reduceMotion:true,textScale:1,autoEatThresholdPct:40,stopCombatWhenOutOfFood:true},
 } as unknown as GameState;
 

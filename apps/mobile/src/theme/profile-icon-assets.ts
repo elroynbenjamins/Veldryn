@@ -33,7 +33,6 @@ export const profilePortraitIcons:Record<string,ImageSourcePropType>={
  'ascendant-sakura-enchantment-portrait-female':require('../../assets/profile-icons-v1/sakura-enchantment-female.webp'),
  'ascendant-stormforged-sovereign-portrait-male':require('../../assets/profile-icons-v1/stormforged-sovereign-male.webp'),
  'ascendant-stormforged-sovereign-portrait-female':require('../../assets/profile-icons-v1/stormforged-sovereign-female.webp'),
- 'ascendant-celestial-crown-icon':require('../../assets/ascendant/shared/celestial_crown.webp'),
  'starter:hooded-ranger':require('../../assets/profile-icons-v1/hooded-ranger.webp'),
  'starter:armored-sentinel':require('../../assets/profile-icons-v1/armored-sentinel.webp'),
  'starter:masked-spellcaster':require('../../assets/profile-icons-v1/masked-spellcaster.webp'),
@@ -56,11 +55,3 @@ export const profilePortraitIcons:Record<string,ImageSourcePropType>={
 export function profileIconArtwork(id:string|undefined):ImageSourcePropType|undefined{
  return id?.startsWith('class:')?showcaseClassIcons[id.slice(6) as ClassId]:id?(wave2PortraitArtwork(id)??profilePortraitIcons[id]):undefined;
 }
-
-/** Legacy Gloamward portraits still use their original atlas; remastered portraits use independent 512px assets. */
-export const profileCosmeticPortraitAtlas=require('../../assets/profile-icons-v1/standard-set-portraits-atlas.webp') as ImageSourcePropType;
-export const PROFILE_COSMETIC_PORTRAIT_ATLAS_CELLS:Record<string,{column:number;row:number}>={
- 'cosmetic:gloamward:portrait-seer':{column:0,row:0},
- 'cosmetic:gloamward:portrait-magus':{column:1,row:0},
-};
-export function profileCosmeticPortraitAtlasCell(id:string|undefined){return id?PROFILE_COSMETIC_PORTRAIT_ATLAS_CELLS[id]:undefined}

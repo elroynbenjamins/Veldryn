@@ -6,7 +6,7 @@ import {itemVendorSellGold} from './equipment-vendor-value';
 import {ensurePersonalSeasonalState,updatePersonalSeasonalState} from './personal-seasonal-state';
 import {creditMonthlyQuestMilestone} from './monthly-quest-milestones';
 import {hasFrozenLegacySeasonalGrant} from './legacy-seasonal-claim';
-import {projectConfirmedTreeEffectsV2,treeRetaliationDamageV2,type TreeRetaliationEntryV2,treeHuntOutputMultiplierV2,treeResistanceMultiplierV2,treeSpeedDeltaV2,freezeSoloHuntTreeV2,soloHuntTreeEffectsV2,confirmedTreeDisplayEffectsV2,confirmedTreeKeystoneEffectsV2,sameTreeKeystoneEffectsV2,confirmedTreeTalentAllocationV2,sameTalentAllocationV2,type ConfirmedTreeEffectsV2,type SoloHuntTreeContextV2} from './stat-tree-stat-projection-v2';
+import {projectConfirmedTreeEffectsV2,treeRetaliationDamageV2,type TreeRetaliationEntryV2,treeHuntOutputMultiplierV2,treeResistanceMultiplierV2,treeSpeedDeltaV2,speedFromNominalV2,freezeSoloHuntTreeV2,soloHuntTreeEffectsV2,confirmedTreeDisplayEffectsV2,confirmedTreeKeystoneEffectsV2,sameTreeKeystoneEffectsV2,confirmedTreeTalentAllocationV2,sameTalentAllocationV2,type ConfirmedTreeEffectsV2,type SoloHuntTreeContextV2} from './stat-tree-stat-projection-v2';
 import {assertCompactRuntimeSupportV2,projectCompactRuntimeSupportV2,assertCompactSkillsV2,compactSupportCooldownsV2,compactDirectSelfHealV2,compactLifestealRecoveryV2,resolveCompactSupportV2,compactTimedSupportStateV2,compactAdvanceSupportV2,compactScheduleSupportCastV2,compactAbsorbShieldsV2,compactStoreSupportV2,compactGrantShieldV2,compactShieldReflectionV2,compactGuardSupportTimelineV2,compactIronDefensiveHuntV2,compactIronHuntIncomingV2,compactIronHuntAfterDamageV2,compactHuntResourceV2,compactGainResourceV2,compactSpendResourceV2,compactResetResourceV2,type CompactTimedSupportStateV2,type CompactSupportCooldownsV2,type CompactSkillProfileV2} from './compact-skill-runtime-v2';
 import {classScaledOffense,classScaledPower,classWeightedGearStats} from './class-stat-identity';
 import {combatTimeline} from './combat-timing';
@@ -46,7 +46,7 @@ import {commitMealActivityTime,mealSpeedFactor,retimeReservedMealCraft} from './
 import {activeDungeonCandyBonus,tickDungeonCandy} from './dungeon-candy';
 import {autoEatFoodOrder,advanceAutoEatFoodSelection,queuedFoodQuantity} from './food-queue';
 export {setAutoEatFoodQueue} from './food-queue';
-import {characterLevelFromXp,legacyCharacterLevelFromXp,rebasedCombatLevelFromLegacyLevel,levelFromXp,totalXpAtLevel,classCombatSkillLevelFromXp} from './progression';
+import {characterLevelFromXp,legacyCharacterLevelFromXp,rebasedCombatLevelFromLegacyLevel,levelFromXp,gatheringLevelFromXp,totalXpAtLevel,gatheringTotalXpAtLevel,classCombatSkillLevelFromXp} from './progression';
 import {random01} from './rng';
 import {characterNameError,normalizeCharacterName} from './character-creation';
 import {noviceItemId,noviceSetFor} from '../content/novice-sets';
@@ -197,7 +197,7 @@ export function effectiveStats(state:GameState,confirmedTree?:ConfirmedTreeEffec
   const baseScale=earlyLevelBaseStatScale(c.level);
   let hp=c.hp*baseScale,attack=c.attack*baseScale,defense=c.defense*baseScale;
   let gearAttack=0,gearDefense=0;
-  for(const id of Object.values(c.equipment)){if(!id)continue;const stats=enhancedGearStats(state,id);hp+=stats.hp;gearAttack+=stats.attack;gearDefense+=stats.defense;}
+  for(const id of Object.values(c.equipment)){if(!id)continue;let stats;try{stats=enhancedGearStats(state,id);}catch{continue;}hp+=stats.hp;gearAttack+=stats.attack;gearDefense+=stats.defense;}
   const novice=noviceSetFor(c.classId),noviceComplete=novice.slots.every(slot=>c.equipment[slot]===noviceItemId(c.classId,slot));
   if(noviceComplete){hp+=novice.setBonus.hp;gearAttack+=novice.setBonus.attack;gearDefense+=novice.setBonus.defense;}
   // Convert only the shared flat gear budget; player base stats and intentional
@@ -230,7 +230,10 @@ export function effectiveStats(state:GameState,confirmedTree?:ConfirmedTreeEffec
   // Permanent combat-speed boosts enter the same capped stat as equipment and tree Speed.
   const permanentSpeed=Math.max(0,permanent.combatSpeedMultiplier-1);
   const baseNominalSpeed=tree.nominalSpeed+(skillBonus?.speed??0)+permanentSpeed;
-  const speedHeadroom=Math.max(0,.50-.05-setStats.haste-mastery.haste);
+  // Equipment and mastery Speed sit on the same diminishing curve as tree Speed, so the
+  // order sources are added in never matters and stacked Speed rolls taper past 20%.
+  const gearSpeed=speedFromNominalV2(Math.max(0,setStats.haste+mastery.haste));
+  const speedHeadroom=Math.max(0,.50-.05-gearSpeed);
   const uncappedTreeSpeed=confirmedTree||skillBonus||permanentSpeed>0?treeSpeedDeltaV2(setStats.haste+mastery.haste,baseNominalSpeed):0;
   const treeSpeed=Math.max(0,Math.min(speedHeadroom,uncappedTreeSpeed));
   const nativeSpeed=native.speed_pp?Math.max(0,Math.min(speedHeadroom-treeSpeed,treeSpeedDeltaV2(setStats.haste+mastery.haste,baseNominalSpeed+native.speed_pp)-uncappedTreeSpeed)):0;
@@ -255,7 +258,7 @@ export function effectiveStats(state:GameState,confirmedTree?:ConfirmedTreeEffec
     critMultiplier:addCappedNativeGemGainV2(baselineCritMultiplier,native.crit_damage_pct?Math.max(0,baselineCritMultiplier)*native.crit_damage_pct:0,3),
     accuracy:addCappedNativeGemGainV2(baselineAccuracy,native.accuracy_pp??0,.99),
     evasion:addCappedNativeGemGainV2(baselineEvasion,nativeSpeed*.25,.50),
-    haste:Math.max(0,Math.min(.50,.05+setStats.haste+mastery.haste+treeSpeed+nativeSpeed)),
+    haste:Math.max(0,Math.min(.50,.05+gearSpeed+treeSpeed+nativeSpeed)),
     armor:native.defense_pct?(1+setStats.armor)*(1+native.defense_pct)-1:setStats.armor,
     // Stack equipment and class wards multiplicatively.
     ward:addCappedNativeGemGainV2(baselineWard,native.ward_pp??0,1),
@@ -1598,7 +1601,7 @@ function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number,
     if(!gear||!validGearMultiplier(gear.rateMultiplier,6.75)||!validGearMultiplier(gear.xpMultiplier,1.48)||!validGearMultiplier(gear.rareChanceMultiplier,1.925))throw Error('gathering_review_invalid_multiplier');
     if(g.skillId==='herbalism'&&(gear.rateMultiplier!==1||gear.xpMultiplier!==1||gear.rareChanceMultiplier!==1))throw Error('gathering_review_herbalism_not_authored');
     const tools=gear.toolEffects;
-    if(tools&&(g.skillId==='herbalism'||!Number.isFinite(tools.timeMultiplier)||tools.timeMultiplier<0||tools.timeMultiplier>1.15+1e-9||!validGearMultiplier(tools.skillXpMultiplier,1.6)||!validGearMultiplier(tools.rarityChanceMultiplier,1.25)))throw Error('gathering_review_invalid_tool_effects');
+    if(tools&&(g.skillId==='herbalism'||!Number.isFinite(tools.timeMultiplier)||tools.timeMultiplier<0||tools.timeMultiplier>1.15+1e-9||!validGearMultiplier(tools.skillXpMultiplier,1.3)||!validGearMultiplier(tools.rarityChanceMultiplier,1.25)))throw Error('gathering_review_invalid_tool_effects');
     const toolPacing=tools?g.difficultyMultiplier*tools.timeMultiplier:pacing.timeMultiplier;
     const supplyGatherSpeed=dailySupplySpeedMultiplier(state,'gathering_speed',elapsed);
     const effectiveActionSeconds=g.seconds*GATHER_TIME_SCALE*activeEarlyActionTimeScale(state.activity.earlyPaceTimeScale,state.skills,g.skillId)*toolPacing*effect.actionTimeMultiplier*(method?.actionTimeMultiplier??1)/(multipliers.gatheringSpeedMultiplier*specialtySpeed*mastery.speed*affinity.speedMultiplier*gear.rateMultiplier*supplyGatherSpeed);
@@ -1723,7 +1726,7 @@ function projectedIdleContext(state:GameState,reward:RewardBundle,settleAtMs:num
     const gathering=[...GATHERING,...HERB_NODES].find(row=>row.id===activity.targetId);
     const skillId=gathering?.skillId??activity.kind;
     const skill=state.skills.find(row=>row.skillId===skillId);
-    if(skill)skillLevels[skillId]=levelFromXp(skill.xp+reward.xp);
+    if(skill)skillLevels[skillId]=(['mining','woodcutting','fishing','herbalism'] as string[]).includes(skillId)?gatheringLevelFromXp(skill.xp+reward.xp):levelFromXp(skill.xp+reward.xp);
   }else if(activity.kind==='exploration'){
     const skill=state.skills.find(row=>row.skillId==='exploration');if(skill)skillLevels.exploration=levelFromXp(skill.xp+reward.xp);
   }
@@ -1931,7 +1934,9 @@ function queuedReservationEnd(state:GameState):number|undefined{
 export function recoverOrphanedFaithPractice(state:GameState,nowMs:number):GameState{
  if(state.activity?.kind==='faith'||!state.character?.faith?.practice)return state;
  const cancelled=cancelFaithPractice(state);
- if(cancelled.refund<=0)return state;
+ // An orphan with nothing to refund is still an orphan: clear it, or the
+ // character reads as busy forever and stop/stop-all can never confirm idle.
+ if(cancelled.refund<=0)return cancelled.state;
  return {...cancelled.state,...routeRewards(cancelled.state,[{itemId:HOLY_WATER_ID,quantity:cancelled.refund}],nowMs)};
 }
 
@@ -2119,7 +2124,9 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:Qu
   const reward:RewardBundle=idleWindow.shouldStop&&!boosted.stoppedReason?{...boosted,stoppedReason:idleStopReason,goalReached:!idleWindow.safety}:boosted;
   if(state.activity.kind!=='combat'){
     const recovering=settleOutOfCombatRecovery(state,settledAtMs);
-    const skills=state.skills.map(x=>x.skillId===state.activity!.kind?{...x,xp:x.xp+reward.xp,level:levelFromXp(x.xp+reward.xp)}:x);
+    const isGathering=(['mining','woodcutting','fishing','herbalism'] as string[]).includes(state.activity!.kind);
+    const levelFn=isGathering?gatheringLevelFromXp:levelFromXp;
+    const skills=state.skills.map(x=>x.skillId===state.activity!.kind?{...x,xp:x.xp+reward.xp,level:levelFn(x.xp+reward.xp)}:x);
     const routed=routeRewards(recovering,reward.items,settledAtMs);
     const exploredRouteIds=state.activity.kind==='exploration'&&reward.kills>0?[...new Set([...(state.exploredRouteIds??[]),state.activity.targetId])]:(state.exploredRouteIds??[]);
     const nextBase={...recovering,skills,...routed,rewardRemainders:reward.nextRewardRemainders??state.rewardRemainders,unlockedMonsterIds:[...new Set([...state.unlockedMonsterIds,...(reward.explorationDiscoveries??[])])],exploredRouteIds,activity:idleWindow.shouldStop?null:{...state.activity,lastClaimAtMs:settledAtMs,progressFraction:reward.nextProgressFraction}} as GameState;

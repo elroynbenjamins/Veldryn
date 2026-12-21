@@ -8,7 +8,6 @@ import {STANDARD_REWORK_REPLACEMENTS} from './profile-standard-replacement-catal
 export type StandardSetScene={setKey:string;setName:string;sceneId:string;sceneName:string;borderId:string};
 
 export const STANDARD_SET_SCENES:readonly StandardSetScene[]=[
- {setKey:'gloamward',setName:'Gloamward',sceneId:'cosmetic:gloamward:scene',sceneName:'Gloamward Reliquary',borderId:'cosmetic:gloamward:arcane-frame'},
  {setKey:'frostbound',setName:'Frostbound Chime',sceneId:'cosmetic:frostbound:scene',sceneName:'Chime of the Frozen Spire',borderId:'cosmetic:frostbound:chime-frame'},
  {setKey:'amberglass',setName:'Amberglass Loop',sceneId:'cosmetic:amberglass:scene',sceneName:'Amberglass Atelier',borderId:'cosmetic:amberglass:loop-frame'},
  {setKey:'briarbound',setName:'Briarbound',sceneId:'cosmetic:briarbound:scene',sceneName:'Briarbound Hollow',borderId:'cosmetic:briarbound:verdant-frame'},

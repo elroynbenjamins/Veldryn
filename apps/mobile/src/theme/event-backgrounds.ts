@@ -10,5 +10,6 @@ export const EVENT_BACKGROUNDS={
  veilbreak:require('../../assets/card-backgrounds/veilbreak_wide_v2.webp'),
  merchant_guild:require('../../assets/card-backgrounds/guild_plaza_wide_v2.webp'),
  frostfall:require('../../assets/card-backgrounds/frostfall_wide_v2.webp'),
- harvestwake:require('../../assets/card-backgrounds/harvestwake_wide_v2.webp'),
+ // Harvestwake art is archived source-only; the key stands in with Bloomwake until it returns.
+ harvestwake:require('../../assets/card-backgrounds/bloomwake_wide_v2.webp'),
 } satisfies Record<LiveEventVisualKey,number>;

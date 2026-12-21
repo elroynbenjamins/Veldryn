@@ -1,6 +1,6 @@
 export interface GuildPveEncounter {
  id:string;kind:'weekly'|'event';name:string;eventId?:string;startsAt:string;endsAt:string;claimEndsAt:string;
- maxHp:number;damage:number;personalDamage:number;allowanceUsed:number;contributors:number;claimed:number[];
+ maxHp:number;hpMultiplier?:number;damage:number;personalDamage:number;allowanceUsed:number;contributors:number;claimed:number[];
  weeklyRewardVersion?:number;earnedMilestone?:number;eventCycleWeekly?:boolean;rosterSize:number;personalCap:number;dailyCap:number;dailyUsed:number;eligible:boolean;attemptCap?:number;attemptsUsed?:number;pendingAttempts?:number;nextAttemptResolvesAt?:string;lastAttemptDamage?:number;lastAttemptCharacterDamage?:number;lastAttemptCompanionDamage?:number;lastAttemptCompanionId?:string;guildLevel?:number;requiredGuildLevel?:number;requiredCharacterLevel?:number;characterLevel?:number;
  contributorScores?:Array<{name:string;damage:number;mine:boolean}>;
 }
@@ -36,7 +36,7 @@ export function guildEventBossSections(rows:readonly GuildPveEncounter[],now=Dat
 
 export type GuildPveActivity='combat'|'gathering'|'crafting';
 export interface GuildPvePresentation{
- bossName:string;bossTitle:string;summary:string;mechanicName?:string;mechanicSummary?:string;activities:readonly GuildPveActivity[];focusRole?:'Tank'|'Damage'|'Support';focusDescription?:string;visualKey:'treant'|'fallen_knight'|'forest_troll'|'veilbreak'|'guild_fallen_oathbreaker'|'guild_granite_moss_troll'|'guild_veilbound_revenant'|'harvestwake'|'merchant_guild'|'frostfall'|'default_event';
+ bossName:string;bossTitle:string;summary:string;mechanicName?:string;mechanicSummary?:string;activities:readonly GuildPveActivity[];focusRole?:'Tank'|'Damage'|'Support';focusDescription?:string;visualKey:'treant'|'fallen_knight'|'forest_troll'|'veilbreak'|'guild_fallen_oathbreaker'|'guild_granite_moss_troll'|'guild_veilbound_revenant'|'merchant_guild'|'frostfall'|'default_event';
 }
 
 /**
@@ -59,10 +59,23 @@ export function guildPvePresentation(row:Pick<GuildPveEncounter,'kind'|'name'|'e
  if(row.eventId?.startsWith('EVT_ANNUAL_010'))return {bossName:'Gloam Riftwarden',bossTitle:row.name,summary:'Hold the lantern wards against the creature pressing through the Veilbreak.',mechanicName:'Rift Pressure',mechanicSummary:'The event boss profile changes with the live festival.',activities:['combat'],visualKey:'veilbreak'};
  if(row.eventId?.startsWith('EVT_ANNUAL_012'))return {bossName:'Frostbell Herald',bossTitle:'Frostfall Guild Boss',summary:'Stand together against the Frostbell Herald and restore the winter bells. Every guild member can contribute through server-timed attempts.',activities:['combat'],visualKey:'frostfall'};
  if(row.eventId?.startsWith('EVT_ANNUAL_011'))return {bossName:'Caravan Siegebeast',bossTitle:row.name,summary:'Protect the festival caravans against the festival siege.',activities:['combat'],visualKey:'merchant_guild'};
- if(row.eventId?.startsWith('EVT_ANNUAL_006'))return {bossName:'The Withered Harvester',bossTitle:row.name,summary:'Defend the harvest stores from the corrupted reaper.',activities:['combat'],visualKey:'harvestwake'};
  return {bossName:`${row.name} Vanguard`,bossTitle:row.name,summary:'Fight this seasonal threat in dedicated Guild Boss attempts.',activities:['combat'],visualKey:'default_event'};
 }
 
+/**
+ * A guild that keeps clearing its weekly boss with raid attempts to spare faces a
+ * tougher one: the server froze a 1.00x-1.75x HP multiplier into the encounter at
+ * creation. Returns null unless this encounter really carries extra health, so the
+ * Raid Hall only explains a difference the guild can see. The server is the only
+ * source of the number; nothing here recomputes it.
+ */
+export function guildPveHardening(row:Pick<GuildPveEncounter,'kind'|'hpMultiplier'>){
+ const raw=row.hpMultiplier;
+ const multiplier=typeof raw==='number'&&Number.isFinite(raw)&&raw>1?raw:1;
+ const percent=Math.round((multiplier-1)*100);
+ if(row.kind!=='weekly'||percent<1)return null;
+ return {multiplier,percent};
+}
 export function guildPveActivitySummary(kind:GuildPveEncounter['kind'],startsAt?:string,eventCycleWeekly=false){
  return kind==='weekly'
   ? startsAt&&Date.parse(startsAt)<Date.parse('2026-11-09T00:00:00Z')
@@ -117,7 +130,7 @@ function guildPveDate(value:unknown):value is string{
  return typeof value==='string'&&Number.isFinite(Date.parse(value));
 }
 const raidRequiredNumbers=['maxHp','damage','personalDamage','allowanceUsed','contributors','rosterSize','personalCap','dailyCap','dailyUsed'] as const;
-const raidOptionalNumbers=['weeklyRewardVersion','earnedMilestone','attemptCap','attemptsUsed','pendingAttempts','lastAttemptDamage','lastAttemptCharacterDamage','lastAttemptCompanionDamage','guildLevel','requiredGuildLevel','requiredCharacterLevel','characterLevel'] as const;
+const raidOptionalNumbers=['weeklyRewardVersion','earnedMilestone','attemptCap','attemptsUsed','pendingAttempts','lastAttemptDamage','lastAttemptCharacterDamage','lastAttemptCompanionDamage','guildLevel','requiredGuildLevel','requiredCharacterLevel','characterLevel','hpMultiplier'] as const;
 const raidOptionalStrings=['eventId','lastAttemptCompanionId'] as const;
 export function parseGuildPveBoard(value:unknown):GuildPveEncounter[]{
  if(!Array.isArray(value))throw new Error('Invalid guild PvE board');

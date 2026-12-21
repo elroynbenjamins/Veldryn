@@ -47473,6 +47473,23 @@ var FROSTFALL_EVENT2 = {
 // ../apps/mobile/src/core/companion-runtime.ts
 init_progression();
 
+// live-edge-v2-disabled:./v2/simplified-speed-policy
+var SIMPLIFIED_STAT_TAG_V2 = "combat-v2-core-simplified-stats-v2";
+function temporarySpeedProjectionQA() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+
+// live-edge-v2-disabled:./v2/secondary-offense
+var SECONDARY_OFFENSE_TAG_V2 = "combat-v2-secondary-offense-v1";
+function secondaryOffenseAttackPowerV2() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+
+// live-edge-v2-disabled:./v2/visual-state-frames-review
+function captureVisualStateFrameV2() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+
 // src/server/combat/calculations.ts
 var clamp3 = (v, min, max2) => Math.max(min, Math.min(max2, v));
 function roleAdjustedAttackPower(input) {
@@ -48043,15 +48060,9 @@ var LegacyEquipmentRuntimeDenied = class {
   }
 };
 
-// live-edge-v2-disabled:legacy-blocked-hit-review
-function authorizeEq2PrivateHitQaV22(input, authority) {
-  if (authority !== void 0 || input?.players?.some((player2) => player2.combatV2)) throw Error("combat_v2_not_available_in_live_edge_bundle");
-  return void 0;
-}
-
-// live-edge-v2-disabled:./v2/effect-gem-private-damage-authority
-function authorizePrivateDamageGemReviewV2(input, authority) {
-  if (authority !== void 0 || input?.players?.some((player2) => player2.combatV2)) throw Error("combat_v2_not_available_in_live_edge_bundle");
+// live-edge-v2-disabled:./v2/solo-potion-review
+function soloPotionReviewPlanV2(input, config) {
+  if (config !== void 0) throw Error("combat_v2_not_available_in_live_edge_bundle");
   return void 0;
 }
 
@@ -48064,6 +48075,61 @@ function choiceDamageMultiplierV2() {
   throw Error("combat_v2_not_available_in_live_edge_bundle");
 }
 
+// live-edge-v2-disabled:legacy-blocked-hit-review
+function authorizeEq2PrivateHitQaV22(input, authority) {
+  if (authority !== void 0 || input?.players?.some((player2) => player2.combatV2)) throw Error("combat_v2_not_available_in_live_edge_bundle");
+  return void 0;
+}
+
+// live-edge-v2-disabled:./v2/effect-gem-private-damage-authority
+function authorizePrivateDamageGemReviewV2(input, authority) {
+  if (authority !== void 0 || input?.players?.some((player2) => player2.combatV2)) throw Error("combat_v2_not_available_in_live_edge_bundle");
+  return void 0;
+}
+function assertNativeTalentGemScopeV2() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+function isStatTreeEffectGemAuthorityV2(authority) {
+  if (authority !== void 0) throw Error("combat_v2_not_available_in_live_edge_bundle");
+  return false;
+}
+
+// live-edge-v2-disabled:./v2/stat-tree-talent-mitigation-review
+function authorizeTalentMitigationReview(input, authority) {
+  if (authority !== void 0) throw Error("combat_v2_not_available_in_live_edge_bundle");
+  return void 0;
+}
+function authorizeTalentNativeGemPair(input, authority) {
+  if (authority !== void 0) throw Error("combat_v2_not_available_in_live_edge_bundle");
+  return false;
+}
+function verifyTalentNativeGemEquipment() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+
+// live-edge-v2-disabled:./v2/stat-tree-gem-synergy-draft
+var blocked = () => {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+};
+function reconcileGemTalentDamageDraft() {
+  blocked();
+}
+function reconcileGemTalentPositiveDraft() {
+  blocked();
+}
+function reconcileGemTalentReductionDraft() {
+  blocked();
+}
+function resolvedGemAdditiveDraft() {
+  blocked();
+}
+function resolvedGemReductionDraft() {
+  blocked();
+}
+function resolvedGemSupportDraft() {
+  blocked();
+}
+
 // live-edge-v2-disabled:legacy-blocked-reward-review
 function authorizeDungeonRewardEngineV2(input, authority) {
   if (authority !== void 0 || input?.players?.some((player2) => player2.combatV2)) throw Error("combat_v2_not_available_in_live_edge_bundle");
@@ -48071,23 +48137,23 @@ function authorizeDungeonRewardEngineV2(input, authority) {
 }
 
 // live-edge-v2-disabled:./v2/resource-runtime
-var blocked = () => {
+var blocked2 = () => {
   throw Error("combat_v2_not_available_in_live_edge_bundle");
 };
 function initCombatResourceV2(def) {
-  if (def.combatV2) blocked();
+  if (def.combatV2) blocked2();
   return void 0;
 }
 function awardCombatResourceV2(state) {
-  if (state.combatV2) blocked();
+  if (state.combatV2) blocked2();
   return void 0;
 }
 function spendCombatResourceV2(state, ability3) {
-  if (state.combatV2) blocked();
+  if (state.combatV2) blocked2();
   return { ability: ability3 };
 }
 function consumeQueuedCombatBonusV2(state, ability3) {
-  if (state.combatV2) blocked();
+  if (state.combatV2) blocked2();
   return ability3;
 }
 
@@ -48097,32 +48163,32 @@ function triggerCapstoneV2() {
 }
 
 // live-edge-v2-disabled:./v2/reactive-passive-runtime
-var blocked2 = () => {
+var blocked3 = () => {
   throw Error("combat_v2_not_available_in_live_edge_bundle");
 };
 function triggerReactivePassiveV2() {
-  blocked2();
+  blocked3();
 }
 function defensiveReactiveTriggerV2() {
-  blocked2();
+  blocked3();
 }
 function outgoingReactiveMultiplierV2() {
-  blocked2();
+  blocked3();
 }
 function incomingReactiveMultiplierV2() {
-  blocked2();
+  blocked3();
 }
 function reactiveDamageFlatReductionV2() {
-  blocked2();
+  blocked3();
 }
 function reactiveHasteV2() {
-  blocked2();
+  blocked3();
 }
 function reactiveHealingMultiplierV2() {
-  blocked2();
+  blocked3();
 }
 function reactiveShieldMultiplierV2() {
-  blocked2();
+  blocked3();
 }
 
 // src/server/combat/combat-state-query.ts
@@ -48542,11 +48608,22 @@ var VISIBLE_GEM_STATE_TAGS = /* @__PURE__ */ new Set([
   "gem:haste_bonus",
   "gem:opportunist_ready"
 ]);
-function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeonRewardAuthority, eq2PrivateHitAuthority, partySyncAuthority, reviewAiPolicy, rngReviewPolicy, privateDamageGemAuthority, choiceAuthority) {
+function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeonRewardAuthority, eq2PrivateHitAuthority, partySyncAuthority, reviewAiPolicy, rngReviewPolicy, privateDamageGemAuthority, choiceAuthority, soloPotionReview, visualDamageTypes, visualStateFrames, protectionTrace, worldBossGuardReview, talentMitigationAuthority) {
+  const mixedTalentGem = authorizeTalentNativeGemPair(input, talentMitigationAuthority, privateDamageGemAuthority, enemyV2Authority, equipmentTraitAuthority);
+  if (talentMitigationAuthority !== void 0 && (!mixedTalentGem && (enemyV2Authority || equipmentTraitAuthority || rngReviewPolicy || privateDamageGemAuthority) || dungeonRewardAuthority || eq2PrivateHitAuthority || partySyncAuthority || choiceAuthority || soloPotionReview || visualDamageTypes || visualStateFrames || protectionTrace || worldBossGuardReview)) throw Error("talent_mitigation_review_mixed_authority");
+  if (mixedTalentGem && (rngReviewPolicy !== ACTION_STREAM_RNG_QA_V2 || reviewAiPolicy !== "tactical" || !privateDamageGemAuthority)) throw Error("talent_mitigation_review_mixed_gem_scope");
+  const talentMitigation = authorizeTalentMitigationReview(input, talentMitigationAuthority);
+  if (visualDamageTypes !== void 0) {
+    if (!enemyV2Authority || !(visualDamageTypes instanceof Map) || visualDamageTypes.size !== 0) throw Error("combat_v2_visual_sidecar_invalid");
+  }
   if (!input.players.length || !input.enemies.length) throw new Error("combat_requires_both_teams");
-  if (choiceAuthority !== void 0 && (dungeonRewardAuthority !== void 0 || eq2PrivateHitAuthority !== void 0 || partySyncAuthority !== void 0 || rngReviewPolicy !== void 0 || privateDamageGemAuthority !== void 0))
+  if (protectionTrace !== void 0 && (!Array.isArray(protectionTrace) || protectionTrace.length !== 0 || !equipmentTraitAuthority || input.initialPlayerState !== void 0 || input.enemyDamageProfile !== void 0 || dungeonRewardAuthority || eq2PrivateHitAuthority || partySyncAuthority || rngReviewPolicy !== void 0 || privateDamageGemAuthority !== void 0 || choiceAuthority !== void 0 || soloPotionReview !== void 0)) throw Error("combat_v2_invalid_protection_review_scope");
+  if (worldBossGuardReview !== void 0 && (!equipmentTraitAuthority || enemyV2Authority || dungeonRewardAuthority || eq2PrivateHitAuthority || partySyncAuthority || rngReviewPolicy !== void 0 || privateDamageGemAuthority !== void 0 || choiceAuthority !== void 0 || soloPotionReview !== void 0 || input.initialPlayerState !== void 0 || input.enemyDamageProfile !== void 0 || input.enemies.length !== 1 || input.enemies[0].id !== worldBossGuardReview.bossId || !input.enemies[0].boss || input.players.some((p) => !p.combatV2 || p.effectGems?.length || p.alchemyModifiers) || typeof worldBossGuardReview.resolveHit !== "function" || typeof worldBossGuardReview.restore !== "function" || !Number.isFinite(worldBossGuardReview.bossIncomingMultiplier) || worldBossGuardReview.bossIncomingMultiplier < 0.8 || worldBossGuardReview.bossIncomingMultiplier > 1 || !Number.isFinite(worldBossGuardReview.healingMultiplier) || worldBossGuardReview.healingMultiplier < 1 || worldBossGuardReview.healingMultiplier > 1.05))
+    throw Error("combat_v2_invalid_world_boss_review_scope");
+  if (choiceAuthority !== void 0 && rngReviewPolicy !== void 0)
     throw Error("combat_v2_mixed_choice_review_authority");
   const choiceProfiles = authorizeChoiceEngineV2(input, choiceAuthority);
+  const potionReview = soloPotionReviewPlanV2(input, soloPotionReview, choiceAuthority !== void 0 && input.players.length === 1 && input.enemies.length === 1 && choiceProfiles.size === 2 && choiceProfiles.has(input.players[0].id) && choiceProfiles.has(input.enemies[0].id));
   const enemyV2Effects = authorizeEnemyV2EngineExecution(input, enemyV2Authority);
   const equipmentSources = legacyEquipmentAuthorityDenied(input, equipmentTraitAuthority);
   const passiveRetaliation = new Map([...choiceProfiles].filter(([, p]) => p.retaliationBps > 0).map(([id2, p]) => [id2, p.retaliationBps]));
@@ -48561,9 +48638,20 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     if (!enemyV2Authority || !equipmentTraitAuthority || input.players.length !== 4 || input.players.some((p) => p.team !== "players" || p.combatV2?.version !== 2) || input.enemyDamageProfile !== void 0 || dungeonRewardAuthority !== void 0 || eq2PrivateHitAuthority !== void 0 || reviewAiPolicy !== "tactical")
       throw Error("combat_v2_rng_review_scope");
   }
-  if (privateDamageGemAuthority !== void 0 && (!enemyV2Effects || !equipmentTraitAuthority || rngReviewPolicy !== ACTION_STREAM_RNG_QA_V2 || reviewAiPolicy !== "tactical" || partySyncAuthority !== void 0 || dungeonRewardAuthority !== void 0 || eq2PrivateHitAuthority !== void 0 || input.initialPlayerState !== void 0 || input.players.some((p) => p.effectGems?.length || p.alchemyModifiers)))
+  const statTreeGemGrant = isStatTreeEffectGemAuthorityV2(privateDamageGemAuthority);
+  if (privateDamageGemAuthority !== void 0 && statTreeGemGrant && input.players.some((p) => p.effectGems?.length))
     throw Error("private_damage_gem_review_engine_scope");
-  const privateDamageGem = authorizePrivateDamageGemReviewV2(input, privateDamageGemAuthority, equipmentSources);
+  if (privateDamageGemAuthority !== void 0 && !statTreeGemGrant && (!enemyV2Effects || !equipmentTraitAuthority || rngReviewPolicy !== ACTION_STREAM_RNG_QA_V2 || reviewAiPolicy !== "tactical" || partySyncAuthority !== void 0 || dungeonRewardAuthority !== void 0 || eq2PrivateHitAuthority !== void 0 || input.initialPlayerState !== void 0 || input.players.some((p) => p.effectGems?.length || p.alchemyModifiers)))
+    throw Error("private_damage_gem_review_engine_scope");
+  const mixedTalentEffects = mixedTalentGem && talentMitigation?.hasTalentEffects === true;
+  const privateDamageGem = authorizePrivateDamageGemReviewV2(input, privateDamageGemAuthority, equipmentSources, mixedTalentEffects);
+  if (mixedTalentGem) {
+    if (!privateDamageGemAuthority || !privateDamageGem || !talentMitigationAuthority) throw Error("talent_mitigation_review_mixed_gem_scope");
+    assertNativeTalentGemScopeV2(input, privateDamageGemAuthority);
+    verifyTalentNativeGemEquipment(talentMitigationAuthority, equipmentSources);
+    if (mixedTalentEffects) talentMitigation?.bindGemProtection((now, target2) => privateDamageGem.masterySecondaryShieldHp(now, target2));
+  }
+  const mixedSpeed = (talent, gem2) => mixedTalentGem && talent > 0 ? reconcileGemTalentPositiveDraft("stacking_speed", [{ sourceId: "resolved_talent", amount: talent }], gem2).talentFraction : talent;
   const actionRng = rngReviewPolicy !== void 0 ? new ActionStreamRngReview(input.seed, rngReviewPolicy) : void 0;
   const sync = (a, k) => (syncSources.get(a.definition.id)?.[k] ?? 0) / 1e4;
   const maxMs = input.maxDurationMs ?? 18e4;
@@ -48571,6 +48659,12 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
   const mitigationConstant = input.mitigationConstant ?? 1200;
   const accuracyScale = input.accuracyScale ?? 1400;
   const players = input.players.map((def) => init(def, input.initialPlayerState?.[def.id])), enemies = input.enemies.map((def) => init(def)), all = [...players, ...enemies];
+  talentMitigation?.bindActors(all);
+  if (visualStateFrames !== void 0 && (!equipmentTraitAuthority || process.env.NODE_ENV === "production" || !Array.isArray(visualStateFrames) || visualStateFrames.length !== 0 || all.length > 5 || !Number.isSafeInteger(maxMs) || maxMs < 1 || maxMs > 18e4 || !Number.isSafeInteger(tick) || tick < 1)) throw Error("combat_v2_visual_frame_scope");
+  const captureVisual = (now, terminal = false) => {
+    if (visualStateFrames) captureVisualStateFrameV2(visualStateFrames, now, all, terminal);
+  };
+  const guardHit = (now, source, target2, abilityId, amount) => worldBossGuardReview && source.definition.team === "players" && target2.definition.id === worldBossGuardReview.bossId ? worldBossGuardReview.resolveHit(now, source.definition.id, abilityId, amount) : amount;
   const v2Encounter = players.some((player2) => Boolean(player2.definition.combatV2));
   const tacticalAi = v2Encounter && reviewAiPolicy === "tactical";
   const sequenceHoldsV2 = /* @__PURE__ */ new Map();
@@ -48634,6 +48728,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     }
   };
   const finishPrivateGemAction = (now, actor, abilityId) => {
+    talentMitigation?.finish(actor, abilityId);
     const completed = privateDamageGem?.finishAction(now, actor, abilityId), row = completed?.charge;
     if (row) events.push({
       atMs: now,
@@ -48677,12 +48772,24 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     });
     return rows3.reduce((n, r) => n + r.fraction, 0);
   };
+  const nominalSpeed = (actor) => actor.definition.team === "players" && actor.definition.tags?.includes(SIMPLIFIED_STAT_TAG_V2) ? actor.definition.combatV2?.simplifiedStatTotalsQA?.speed : void 0;
+  const statusHaste = (actor, now) => v2Encounter ? Math.max(-0.2, Math.min(0.2, modifier(actor, "haste", now) + reactiveHasteV2(actor))) : 0;
+  const temporaryEvasion = (actor, now) => {
+    const raw2 = nominalSpeed(actor);
+    if (raw2 === void 0) return 0;
+    const set = (eq2PrivateHit?.timedStat(actor.definition.id, now, "haste").pct ?? 0) / 100;
+    const gem2 = privateDamageGem?.haste(now, actor).reduce((n, r) => n + r.fraction, 0) ?? 0;
+    const temporary = gemEffectiveHasteV1(actor, now) - actor.definition.stats.haste + set + gem2 + statusHaste(actor, now) + sync(actor, "speed_pct") + mixedSpeed(talentMitigation?.speed(actor, now) ?? 0, gem2);
+    return temporarySpeedProjectionQA(raw2, temporary).evasionPpDelta;
+  };
   const spend = (actor, ability3, now) => {
+    talentMitigation?.begin(now, actor, ability3.id, events);
     const queued = consumeQueuedCombatBonusV2(actor, ability3);
     const resolved = spendCombatResourceV2(actor, queued, now);
     if (resolved.event) {
       events.push(resolved.event);
       const spent = Math.max(0, (resolved.event.resourceBefore ?? 0) - (resolved.event.resourceAfter ?? 0));
+      talentMitigation?.spend(now, actor, ability3, spent, resolved.event.resourceBefore ?? 0, events);
       runCapstone(actor, "spend", now, void 0, { spent });
       runReactive(actor, "spend", now, void 0, { spent });
     }
@@ -48804,7 +48911,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       detail: "original_event_only"
     });
   };
-  const applyDamage = (now, source, target2, effect2, abilityId, eventType = "damage") => {
+  const applyDamage = (now, source, target2, effect2, abilityId, eventType = "damage", talentPeriodic) => {
     if (!target2.alive) return;
     const actionRoll = actionRng?.begin(source.definition.id, target2.definition.id, abilityId, eventType);
     const v2Evasion = target2.definition.tags?.includes("combat-v2") ? modifier(target2, "evasion", now) : 0;
@@ -48814,8 +48921,9 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       source.definition.stats.accuracy * (1 + sync(source, "accuracy_pct")),
       target2.definition.stats.evasion * (1 + sync(target2, "evasion_rating_pct")) + v2Evasion,
       accuracyScale
-    ) + (sourceGear?.accuracyPp ?? 0) - (targetGear?.evasionPp ?? 0), 0, 1);
+    ) + (sourceGear?.accuracyPp ?? 0) - (targetGear?.evasionPp ?? 0) - temporaryEvasion(target2, now), 0, 1);
     if ((actionRoll ? actionRoll("hit") : rng.next(`${now}:${source.definition.id}:${abilityId}:hit`)) > hc) {
+      if (talentPeriodic) talentMitigation?.periodicHit(now, source, target2, talentPeriodic, false, events);
       if (eventType === "damage") {
         if (source.definition.team === "players") {
           if (!abilityId.startsWith("V2_COUNTER:")) {
@@ -48835,7 +48943,8 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       return;
     }
     const v2Defense = v2Encounter && (target2.definition.tags?.includes("combat-v2") || Boolean(dungeonRewards) && target2.definition.team === "enemies") ? Math.max(0.7, Math.min(1.3, 1 + modifier(target2, "defense_pct", now))) : 1;
-    const authoredPenetration = v2Encounter && source.definition.combatV2 ? clamp3((effect2.penetrationPct ?? 0) + (sourceGear?.penetrationPp ?? 0) + sync(source, "penetration_pct") + (effect2.damageType === "physical" ? sync(source, "armor_penetration_pct") : 0), 0, 1) : 0;
+    const talentPenetration = eventType === "damage" && effect2.damageType !== "true" ? talentMitigation?.penetration(source, target2, abilityId) ?? 0 : 0;
+    const authoredPenetration = v2Encounter && source.definition.combatV2 ? clamp3((effect2.penetrationPct ?? 0) + (sourceGear?.penetrationPp ?? 0) + sync(source, "penetration_pct") + talentPenetration + (effect2.damageType === "physical" ? sync(source, "armor_penetration_pct") : 0), 0, 1) : 0;
     const eq2TimedDefense = eq2PrivateHit && effect2.damageType !== void 0 && effect2.damageType !== "true" ? eq2PrivateHit.timedStat(target2.definition.id, now, "defense") : void 0;
     const privateDefense = privateDamageGem && source.definition.team === "enemies" && effect2.damageType !== "true" ? privateDamageGem.defenseFraction(now, target2) : 0;
     const effectiveDefense = effect2.damageType === "true" ? 0 : gemEffectiveDefenseV1(target2, now) * v2Defense * (1 - authoredPenetration) * (1 + (effect2.damageType === "physical" ? sync(target2, "armor_pct") : 0)) * (1 + privateDefense);
@@ -48855,10 +48964,14 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     const varianceRoll = actionRoll ? actionRoll("var") : rng.next(`${now}:${abilityId}:var`);
     const variance = qmodeStrike ? 0.925 + varianceRoll * 0.2 : 0.95 + varianceRoll * 0.1;
     const heavyHit = qmodeStrike && !crit && rng.next(`${now}:${source.definition.id}:${target2.definition.id}:${abilityId}:heavy`) * 2 < 0.04;
-    const roleAttack = roleAdjustedAttackPower({ team: source.definition.team, role: source.definition.role, attackPower: source.definition.stats.attackPower, defense: source.definition.stats.defense, maxHp: source.definition.stats.maxHp, healingPower: source.definition.stats.healingPower });
+    const roleAttack = source.definition.tags?.includes(SECONDARY_OFFENSE_TAG_V2) ? secondaryOffenseAttackPowerV2(source.definition) : roleAdjustedAttackPower({ team: source.definition.team, role: source.definition.role, attackPower: source.definition.stats.attackPower, defense: source.definition.stats.defense, maxHp: source.definition.stats.maxHp, healingPower: source.definition.stats.healingPower });
     const isMarked = v2Encounter && Boolean(source.definition.combatV2) && target2.modifiers.some((m) => m.kind === "debuff" && m.sourceId === source.definition.id && m.tag === "damage_taken" && m.expiresAt > now);
     const critBoost = v2Encounter && Boolean(source.definition.combatV2) ? clamp3(effect2.critMultiplierBonus ?? 0, 0, 0.5) + (crit && isMarked ? clamp3(effect2.criticalDamageBonusVsMarked ?? 0, 0, 0.2) : 0) : 0;
-    let raw2 = damageAfterMitigation(roleAttack, effect2.coeff ?? 0, mit, variance, crit, source.definition.stats.critMultiplier * (1 + sync(source, "crit_damage_pct")) + critBoost) + (effect2.flat ?? 0);
+    const talentHit = eventType === "damage" && effect2.damageType !== "true" ? talentMitigation?.hit(now, source, target2, abilityId, crit, effect2.damageType, events) : void 0;
+    const talentRamp = talentPeriodic ? talentMitigation?.periodicHit(now, source, target2, talentPeriodic, true, events) ?? 0 : 0;
+    let raw2 = damageAfterMitigation(roleAttack, effect2.coeff ?? 0, mit, variance, crit, source.definition.stats.critMultiplier * (1 + sync(source, "crit_damage_pct")) + critBoost + (talentHit?.crit ?? 0)) + (effect2.flat ?? 0);
+    if (!mixedTalentGem && talentHit?.damage) raw2 *= 1 + talentHit.damage;
+    if (!mixedTalentGem && talentRamp) raw2 *= 1 + talentRamp;
     if (heavyHit) raw2 *= 1.1;
     raw2 *= 1 + (effect2.damageType === "physical" ? sync(source, "physical_damage_pct") : 0);
     raw2 *= 1 + (eventType === "dot_tick" ? sync(source, "dot_strength_pct") : 0);
@@ -48886,7 +48999,12 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       raw2 *= 1 + clamp3(sourceGear?.abilityDamagePct ?? 0, 0, 1);
     if (privateDamageGem) {
       const bonuses = privateDamageGem.onSuccessfulHit(now, source, target2, effect2, abilityId, eventType, crit);
-      raw2 *= 1 + bonuses.reduce((n, x) => n + x.fraction, 0);
+      const gemFraction = mixedTalentGem ? resolvedGemAdditiveDraft(bonuses) : bonuses.reduce((n, x) => n + x.fraction, 0);
+      if (mixedTalentGem) {
+        const desired = eventType === "dot_tick" ? talentRamp : talentHit?.damage ?? 0;
+        const budget = reconcileGemTalentDamageDraft([{ sourceId: "resolved_talent", amount: desired }], gemFraction, eventType === "dot_tick");
+        raw2 *= 1 + budget.combinedFraction;
+      } else raw2 *= 1 + gemFraction;
       const extension = privateDamageGem.takeStatusExtension();
       if (extension) events.push({
         atMs: now,
@@ -48911,11 +49029,13 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       });
     }
     const privateRecovery = privateDamageGem?.takeRecovery() ?? 0;
+    let reviewPreReactive;
     const hpBeforeReactive = hpPct(target2);
     const privateHpBefore = privateDamageGem ? target2.hp : 0;
     if (v2Encounter && eventType === "damage" && !abilityId.startsWith("V2_")) {
       if (source.combatV2) raw2 *= outgoingReactiveMultiplierV2(source, target2, now);
       if (target2.combatV2) {
+        if (protectionTrace && source.definition.team === "enemies" && target2.definition.team === "players") reviewPreReactive = raw2;
         raw2 *= incomingReactiveMultiplierV2(target2, source, now);
         raw2 = Math.max(0, raw2 - reactiveDamageFlatReductionV2(target2, raw2));
       }
@@ -48944,12 +49064,19 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       }
     }
     if (v2Encounter && targetGear && effect2.damageType && effect2.damageType !== "physical" && effect2.damageType !== "true") {
-      raw2 *= 1 - clamp3(targetGear.wardPp * (1 + sync(target2, "ward_strength_pct")) * (1 + privateDefense), 0, 1);
+      const wardPenetration = source.definition.tags?.includes("combat-v2-core-simplified-stats-v2") && source.definition.team === "players" && source.definition.combatV2 ? clamp3((sourceGear?.penetrationPp ?? 0) + sync(source, "penetration_pct") + talentPenetration, 0, 1) : 0;
+      const effectiveWard = clamp3(targetGear.wardPp * (1 + sync(target2, "ward_strength_pct")) * (1 + privateDefense), 0, 1);
+      raw2 *= 1 - effectiveWard * (1 - wardPenetration);
+      if (reviewPreReactive !== void 0) reviewPreReactive *= 1 - effectiveWard * (1 - wardPenetration);
     }
     if (choiceAuthority !== void 0) raw2 *= choiceDamageMultiplierV2(choiceProfiles, source.definition.id, target2.definition.id, effect2.damageType, abilityId);
     raw2 *= 1 - sync(target2, "damage_reduction_pct");
+    if (reviewPreReactive !== void 0) reviewPreReactive *= 1 - sync(target2, "damage_reduction_pct");
+    let resolvedGemReduction = 0;
     if (privateDamageGem && source.definition.team === "enemies" && effect2.damageType !== "true") {
-      for (const row of privateDamageGem.incomingReductions(now, target2)) {
+      const gemReductions = privateDamageGem.incomingReductions(now, target2);
+      if (mixedTalentGem) resolvedGemReduction = resolvedGemReductionDraft(gemReductions);
+      for (const row of gemReductions) {
         raw2 *= 1 - clamp3(row.fraction, 0, 1);
         events.push({
           atMs: now,
@@ -49056,9 +49183,36 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       }
     }
     const bypassShield = eventType === "dot_tick" && effect2.damageType === "true";
+    if (worldBossGuardReview && source.definition.id === worldBossGuardReview.bossId && target2.definition.team === "players") {
+      raw2 *= worldBossGuardReview.bossIncomingMultiplier;
+      if (reviewPreReactive !== void 0) reviewPreReactive *= worldBossGuardReview.bossIncomingMultiplier;
+    }
+    if (protectionTrace && reviewPreReactive !== void 0) {
+      const saved = Math.max(0, Math.min(target2.hp, reviewPreReactive) - Math.min(target2.hp, raw2));
+      if (saved > 0) protectionTrace.push({ kind: "reactive_reduction", atMs: now, targetId: target2.definition.id, amount: saved });
+    }
+    if (talentMitigation && eventType === "damage" && effect2.damageType !== "true") {
+      const desired = talentMitigation.before(now, source, target2, abilityId);
+      raw2 *= mixedTalentGem ? reconcileGemTalentReductionDraft([{ sourceId: "resolved_talent", amount: desired }], resolvedGemReduction).remainingMultiplier : 1 - desired;
+    }
+    raw2 = guardHit(now, source, target2, abilityId, raw2);
     const absorbed = bypassShield ? 0 : Math.min(target2.shield, raw2);
+    const ownedBefore = mixedTalentEffects ? privateDamageGem?.masteryOwnedShieldHp(now, target2) ?? 0 : 0;
     const privateAbsorbed = privateDamageGem?.absorbOwned(now, target2, absorbed) ?? 0;
+    const ownedNative = mixedTalentEffects ? privateDamageGem?.takeMasteryOwnedNativeAbsorption() : void 0;
+    const shieldBefore = target2.shield;
     target2.shield -= absorbed;
+    if (protectionTrace && absorbed > 0) protectionTrace.push({
+      kind: "absorb",
+      atMs: now,
+      sourceId: source.definition.id,
+      targetId: target2.definition.id,
+      amount: absorbed,
+      before: shieldBefore,
+      after: target2.shield,
+      hpBefore: target2.hp,
+      raw: raw2
+    });
     const eq2Absorption = eq2PrivateHit && eq2Incoming ? eq2PrivateHit.absorbShield(eq2Incoming, Math.max(0, raw2 - absorbed)) : void 0;
     if (eq2Absorption) {
       events.push({
@@ -49079,11 +49233,31 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
         detail: "private_qa_shield_depleted"
       });
     }
-    const residual = raw2 - absorbed - (eq2Absorption?.amount ?? 0);
-    const dealt = Math.max(0, source.combatV2 && eventType === "damage" ? Math.min(target2.hp, residual) : residual);
+    const residualBeforeTalent = raw2 - absorbed - (eq2Absorption?.amount ?? 0);
+    const talentAbsorbed = !bypassShield && effect2.damageType !== "true" && source.definition.team === "enemies" ? talentMitigation?.absorbTalent(now, target2, Math.max(0, residualBeforeTalent), events) ?? 0 : 0;
+    const residual = residualBeforeTalent - talentAbsorbed;
+    const dealt = Math.max(0, source.combatV2 && eventType === "damage" || worldBossGuardReview ? Math.min(target2.hp, residual) : residual);
+    const talentHpBefore = talentMitigation ? target2.hp : 0;
     target2.hp = Math.max(0, target2.hp - dealt);
     source.damageDone += dealt;
     target2.damageTaken += dealt;
+    const nativeTalentHit = eventType === "damage" && effect2.damageType !== "true";
+    const originalTalentLoss = Math.max(0, talentHpBefore - target2.hp);
+    const settleIncomingTalents = () => {
+      if (talentMitigation && nativeTalentHit) talentMitigation.after(now, source, target2, abilityId, originalTalentLoss, events);
+      if (absorbed > 0) talentMitigation?.nativeAbsorbed(
+        now,
+        source,
+        target2,
+        abilityId,
+        mixedTalentEffects ? Math.max(0, absorbed - privateAbsorbed - (ownedNative?.untimed ?? 0)) : absorbed,
+        mixedTalentEffects ? Math.max(0, shieldBefore - ownedBefore) : shieldBefore,
+        nativeTalentHit,
+        events,
+        ownedNative
+      );
+    };
+    if (!mixedTalentGem) settleIncomingTalents();
     const privateActualHpDamage = privateDamageGem ? Math.max(0, privateHpBefore - target2.hp) : 0;
     const privateOriginalLethal = !!privateDamageGem && eventType === "damage" && privateHpBefore > 0 && target2.hp === 0;
     if (eventType === "damage") privateDamageGem?.markRhythmShieldHit(now, source, target2, abilityId, absorbed);
@@ -49099,6 +49273,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
           expiresAtMs: row.expiresAt,
           detail: "private_qa_defense_earned:" + row.familyId
         });
+    if (mixedTalentGem) settleIncomingTalents();
     if (eq2PrivateHit && eq2Incoming) {
       for (const id2 of eq2PrivateHit.afterIncomingHit(eq2Incoming, Math.max(0, eq2Incoming.targetHp - target2.hp)))
         events.push({
@@ -49152,7 +49327,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
         source.definition.stats.attackPower
       );
       if (echo) {
-        const bonus = Math.min(target2.hp, echo.amount);
+        const bonus = Math.min(target2.hp, guardHit(now, source, target2, "V2_EQUIPMENT_TRAIT:echoing_strike", echo.amount));
         if (bonus > 0) {
           target2.hp -= bonus;
           source.damageDone += bonus;
@@ -49172,7 +49347,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     if (eventType === "damage" && source.combatV2 && !abilityId.startsWith("V2_") && (effect2.lifestealPct ?? 0) > 0 && dealt > 0 && source.alive) {
       const healed = Math.min(
         source.definition.stats.maxHp - source.hp,
-        dealt * clamp3((effect2.lifestealPct ?? 0) * (1 + sync(source, "lifesteal_strength_pct")), 0, 0.2) * (1 + sync(source, "healing_received_pct"))
+        dealt * clamp3((effect2.lifestealPct ?? 0) * (1 + sync(source, "lifesteal_strength_pct")), 0, 0.2) * (1 + sync(source, "healing_received_pct")) * Math.max(0, 1 + modifier(source, "healing_received", now)) * Math.max(0, 1 + modifier(source, "lifesteal", now))
       );
       if (healed > 0) {
         source.hp += healed;
@@ -49228,6 +49403,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     }
     addThreat(target2, source, dealt * (effect2.threatMultiplier ?? 1));
     events.push({ atMs: now, type: eventType, actorId: source.definition.id, targetId: target2.definition.id, abilityId, amount: Number(dealt.toFixed(2)), ...eventType === "damage" ? { critical: crit } : {}, ...heavyHit ? { detail: "heavy_hit" } : {}, ...absorbed > 0 ? { absorbed: Number(absorbed.toFixed(2)) } : {} });
+    if (visualDamageTypes && dealt > 0 && effect2.damageType !== void 0) visualDamageTypes.set(events.length - 1, effect2.damageType);
     if (dungeonRewards && eventType === "damage" && dealt > 0 && source.alive && target2.alive && source.definition.team === "players" && target2.definition.team === "enemies" && target2.hp > 0 && (abilityId === "BASIC" || source.definition.abilities.some((a) => a.id === abilityId)) && !abilityId.startsWith("V2_")) {
       for (const action of dungeonRewards.afterOriginalDirectHit({
         now,
@@ -49305,7 +49481,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
         Boolean(source.definition.boss)
       );
       if (outcome) {
-        const bonus = Math.min(source.hp, outcome.amount);
+        const bonus = Math.min(source.hp, guardHit(now, target2, source, "V2_EQUIPMENT_TRAIT:" + outcome.traitId, outcome.amount));
         if (bonus > 0) {
           source.hp -= bonus;
           source.damageTaken += bonus;
@@ -49339,7 +49515,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       reflectable -= used;
       const owner = all.find((a) => a.definition.id === shield.sourceId);
       if (!used || !owner || !source.alive || source === target2) continue;
-      const reflected = Math.min(source.hp, used * shield.rate);
+      const reflected = Math.min(source.hp, guardHit(now, owner, source, "COMPANION_REFLECT", used * shield.rate));
       source.hp -= reflected;
       source.damageTaken += reflected;
       owner.damageDone += reflected;
@@ -49351,6 +49527,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       }
     }
     if (target2.reflectiveShields) target2.reflectiveShields = target2.reflectiveShields.filter((s2) => s2.remaining > 0);
+    potionReview?.afterIncomingHit(now, source, target2, dealt, events);
     if (target2.hp <= 0 && target2.alive) {
       const kill = privateDamageGem?.onOriginalKill(now, source, target2, abilityId, privateOriginalLethal);
       if (kill) {
@@ -49379,6 +49556,10 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
             amount: kill.barrier,
             detail: "private_qa_sustenance_barrier"
           });
+          if (mixedTalentGem) {
+            privateDamageGem?.recordMasterySustenanceBarrier(source, kill.barrier);
+            talentMitigation?.reconcileBarrierCapacity(now, source, events);
+          }
         }
         events.push({
           atMs: now,
@@ -49423,7 +49604,11 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     const authoredClassHeal = v2Encounter && source.definition.team === "players" && Boolean(source.definition.combatV2) && source.definition.abilities.some((a) => a.id === abilityId);
     const forgeHealMultiplier = authoredClassHeal ? 1 + clamp3(source.definition.combatV2?.equipmentEffects?.forgeHealingPowerPct ?? 0, 0, 1) : 1;
     const hpBeforeHeal = target2.hp;
-    const amount = Math.max(0, (source.definition.stats.healingPower * (effect2.coeff ?? 0) + (effect2.flat ?? 0)) * sourceMult * receivedMult * (source.definition.alchemyModifiers?.healing ?? 1) * alchemyAbilityMultiplier(source.definition, abilityId) * v2HealBonus * (direct && source.combatV2 ? reactiveHealingMultiplierV2(source, target2, now) : 1) * forgeHealMultiplier * (direct ? privateDamageGem?.supportMultiplier(now, source, target2, abilityId, "heal") ?? 1 : 1) * // Derived Renewal and Restorative Bloom already include original heal multipliers.
+    const talentHealing = direct ? talentMitigation?.healReceived(now, source, target2, abilityId, events) ?? 0 : 0;
+    const gemHeal = direct ? privateDamageGem?.supportMultiplier(now, source, target2, abilityId, "heal") ?? 1 : 1;
+    const talentHealMultiplier = mixedTalentGem && talentHealing > 0 ? reconcileGemTalentPositiveDraft("missing_hp_heal_multiplier", [{ sourceId: "resolved_talent", amount: talentHealing }], resolvedGemSupportDraft(gemHeal)).incrementalMultiplier : 1 + talentHealing;
+    const campHeal = worldBossGuardReview && source.definition.team === "players" && target2.definition.team === "players" && abilityId !== "V2_EQUIPMENT_TRAIT:restorative_bloom" && abilityId !== "GEM_RENEWAL" ? worldBossGuardReview.healingMultiplier : 1;
+    const amount = Math.max(0, talentHealMultiplier * campHeal * (source.definition.stats.healingPower * (effect2.coeff ?? 0) + (effect2.flat ?? 0)) * sourceMult * receivedMult * (source.definition.alchemyModifiers?.healing ?? 1) * alchemyAbilityMultiplier(source.definition, abilityId) * v2HealBonus * (direct && source.combatV2 ? reactiveHealingMultiplierV2(source, target2, now) : 1) * forgeHealMultiplier * gemHeal * // Derived Renewal and Restorative Bloom already include original heal multipliers.
     (eventType === "hot_tick" && (abilityId === "GEM_RENEWAL" || abilityId === "V2_EQUIPMENT_TRAIT:restorative_bloom") ? 1 : (1 + sync(source, "healing_done_pct")) * (1 + sync(target2, "healing_received_pct"))));
     const actual = Math.min(amount, target2.definition.stats.maxHp - target2.hp);
     target2.hp += actual;
@@ -49496,6 +49681,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       if (!abilityId.startsWith("V2_")) runCapstone(source, "heal", now, target2, { amount: actual, healedAlly: source !== target2 });
     }
     events.push({ atMs: now, type: eventType, actorId: source.definition.id, targetId: target2.definition.id, abilityId, amount: Number(actual.toFixed(2)) });
+    if (direct && !mixedTalentGem) talentMitigation?.healed(now, source, target2, abilityId, amount, actual, events);
     if (equipmentTraitRuntime && direct && actual > 0 && source !== target2 && source.definition.team === "players" && target2.definition.team === "players" && !abilityId.startsWith("V2_") && !abilityId.startsWith("GEM_")) {
       const other = players.filter((x) => x.alive && x !== source && x !== target2 && x.definition.stats.maxHp > x.hp).sort((a, b) => a.hp / a.definition.stats.maxHp - b.hp / b.definition.stats.maxHp || a.definition.id.localeCompare(b.definition.id))[0];
       if (other) {
@@ -49555,13 +49741,17 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       if (post.mercy > 0) {
         target2.shield += post.mercy;
         events.push({ atMs: now, type: "shield", actorId: source.definition.id, targetId: target2.definition.id, abilityId: "V2_QA_GEM_MERCY", amount: post.mercy, detail: "private_qa_lifecycle_mercy" });
+        if (mixedTalentGem) talentMitigation?.reconcileBarrierCapacity(now, target2, events);
       }
       if (post.renewal > 0) events.push({ atMs: now, type: "gem_state", actorId: source.definition.id, targetId: target2.definition.id, abilityId, amount: post.renewal, detail: "private_qa_lifecycle_renewal_grant" });
     }
+    if (direct && mixedTalentGem) talentMitigation?.healed(now, source, target2, abilityId, amount, actual, events);
     if (direct) {
       const post = gemOnDirectHealV1(now, source, target2, amount, actual);
       if (post.mercyBarrier > 0) {
+        const before = target2.shield;
         target2.shield += post.mercyBarrier;
+        if (protectionTrace) protectionTrace.push({ kind: "grant", atMs: now, ownerId: source.definition.id, targetId: target2.definition.id, amount: post.mercyBarrier, before, after: target2.shield });
         events.push({ atMs: now, type: "shield", actorId: source.definition.id, targetId: target2.definition.id, abilityId: "GEM_MERCY", amount: Number(post.mercyBarrier.toFixed(2)) });
       }
       if (post.renewalTotal > 0) {
@@ -49591,10 +49781,24 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     if (effect2.kind === "heal") return applyHeal(now, source, target2, effect2, abilityId);
     if (effect2.kind === "shield") {
       if (v2Encounter && !target2.alive) return;
-      const requested = Math.max(0, (source.definition.stats.healingPower * (effect2.coeff ?? 0) + (effect2.flat ?? 0)) * gemShieldMultiplierV1(source, now) * (source.definition.alchemyModifiers?.shielding ?? 1) * alchemyAbilityMultiplier(source.definition, abilityId) * thresholdSupportMultiplier(source, target2, abilityId, effect2.shieldBelowHpPct, effect2.shieldBonus) * (source.combatV2 ? reactiveShieldMultiplierV2(source, target2, now) : 1) * (v2Encounter ? 1 + clamp3(source.definition.combatV2?.equipmentEffects?.shieldStrengthPct ?? 0, 0, 1) : 1) * (1 + sync(source, "shield_strength_pct")) * (privateDamageGem?.supportMultiplier(now, source, target2, abilityId, "shield") ?? 1));
+      if (worldBossGuardReview && source === target2 && target2.definition.id === worldBossGuardReview.bossId && abilityId.startsWith("WB2_")) {
+        worldBossGuardReview.restore(now, abilityId, Math.max(0, effect2.flat ?? 0));
+        return;
+      }
+      const requested = Math.max(0, 1 + modifier(target2, "shield_received", now)) * Math.max(0, (source.definition.stats.healingPower * (effect2.coeff ?? 0) + (effect2.flat ?? 0)) * gemShieldMultiplierV1(source, now) * (source.definition.alchemyModifiers?.shielding ?? 1) * alchemyAbilityMultiplier(source.definition, abilityId) * thresholdSupportMultiplier(source, target2, abilityId, effect2.shieldBelowHpPct, effect2.shieldBonus) * (source.combatV2 ? reactiveShieldMultiplierV2(source, target2, now) : 1) * (v2Encounter ? source.definition.tags?.includes("combat-v2-core-unified-output-v1") ? source.definition.team === "players" && source.definition.combatV2 && source.definition.abilities.some((a) => a.id === abilityId && a.effects.some((e) => e.kind === "shield")) ? 1 + clamp3(source.definition.combatV2.equipmentEffects?.forgeHealingPowerPct ?? 0, 0, 1) : 1 : 1 + clamp3(source.definition.combatV2?.equipmentEffects?.shieldStrengthPct ?? 0, 0, 1) : 1) * (1 + sync(source, "shield_strength_pct")) * (privateDamageGem?.supportMultiplier(now, source, target2, abilityId, "shield") ?? 1));
+      const gemOwnedBefore = mixedTalentEffects ? privateDamageGem?.masteryOwnedShieldHp(now, target2) ?? 0 : 0;
       const privateAegis = privateDamageGem?.aegisBarrier(now, source, target2, abilityId, requested, effect2);
       const amt = privateAegis?.amount ?? (enemyV2Effects && target2.definition.team === "enemies" ? enemyV2AllowedShieldAmount(target2.definition.stats.maxHp, target2.shield, requested) : requested);
+      const shieldGrantBefore = target2.shield;
       target2.shield += amt;
+      if (!mixedTalentEffects || !privateAegis?.owned) talentMitigation?.nativeGrant(
+        source,
+        target2,
+        abilityId,
+        mixedTalentEffects && privateAegis ? Math.min(requested, amt) : amt,
+        mixedTalentEffects ? Math.max(0, shieldGrantBefore - gemOwnedBefore) : shieldGrantBefore
+      );
+      if (protectionTrace && amt > 0) protectionTrace.push({ kind: "grant", atMs: now, ownerId: source.definition.id, targetId: target2.definition.id, amount: amt, before: shieldGrantBefore, after: target2.shield });
       if (privateAegis && privateAegis.amount > 0) events.push({
         atMs: now,
         type: "gem_state",
@@ -49634,15 +49838,16 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     }
     if (effect2.kind === "dot" || effect2.kind === "hot") {
       const isHex = effect2.kind === "dot" && (effect2.damageType === "shadow" || effect2.damageType === "arcane" || effect2.damageType === "nature");
-      const hexBonus = isHex && v2Encounter ? clamp3(source.definition.combatV2?.equipmentEffects?.hexPotencyPct ?? 0, 0, 1) : 0;
+      const unifiedOutput = source.definition.tags?.includes("combat-v2-core-unified-output-v1");
+      const periodicDamageBonus = unifiedOutput ? v2Encounter && effect2.kind === "dot" && source.definition.team === "players" && source.definition.combatV2 && !abilityId.startsWith("V2_") && source.definition.abilities.some((a) => a.id === abilityId && a.effects.some((e) => e.kind === "dot")) ? clamp3(source.definition.combatV2.equipmentEffects?.abilityDamagePct ?? 0, 0, 1) : 0 : isHex && v2Encounter ? clamp3(source.definition.combatV2?.equipmentEffects?.hexPotencyPct ?? 0, 0, 1) : 0;
       const expiresAt = now + (effect2.kind === "dot" ? forgeStatusDuration(source, target2, abilityId, effect2.durationMs ?? 3e3) : effect2.durationMs ?? 3e3);
       const harmfulResist = effect2.kind === "dot" && source.definition.team === "enemies" && target2.definition.team === "players" ? sync(target2, "harmful_effect_resist_pct") : 0;
       const periodic = {
         sourceId: source.definition.id,
         effectId: abilityId,
         kind: effect2.kind,
-        coeff: (effect2.coeff ?? 0) * (1 + hexBonus) * (1 - harmfulResist),
-        flat: (effect2.flat ?? 0) * (1 + hexBonus) * (1 - harmfulResist),
+        coeff: (effect2.coeff ?? 0) * (1 + periodicDamageBonus) * (1 - harmfulResist),
+        flat: ((effect2.flat ?? 0) + (effect2.kind === "dot" && source.definition.team === "enemies" ? target2.definition.stats.maxHp * clamp3(effect2.targetMaxHpPct ?? 0, 0, 0.05) : 0)) * (1 + periodicDamageBonus) * (1 - harmfulResist),
         damageType: effect2.damageType,
         tag: effect2.tag ?? effect2.damageType ?? effect2.kind,
         nextTickAt: now + (effect2.tickMs ?? 1e3),
@@ -49658,6 +49863,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
         }
         target2.periodic.push(periodic);
       }
+      if (effect2.kind === "dot" && target2.periodic.includes(periodic)) talentMitigation?.registerPeriodic(source, target2, periodic);
       events.push({ atMs: now, type: "status_apply", actorId: source.definition.id, targetId: target2.definition.id, abilityId, statusKind: effect2.kind, statusTag: effect2.tag ?? effect2.damageType ?? effect2.kind, expiresAtMs: expiresAt });
       return;
     }
@@ -49729,6 +49935,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       else target2.modifiers.push(modifierEntry);
       if (effect2.kind === "buff" && target2.modifiers.includes(modifierEntry))
         emitPrivateAllySupport(now, source, target2, abilityId, "buff", Math.abs(modifierEntry.value));
+      if (effect2.kind === "debuff" && target2.modifiers.includes(modifierEntry) && modifierEntry.value !== 0 && modifierEntry.expiresAt > now) talentMitigation?.debuff(now, source, target2, abilityId, events);
       if (privateDamageGem && effect2.kind === "debuff") privateDamageGem.onDebuff(now, source, target2, abilityId, modifierEntry, !!privateFreshDebuff);
       events.push({ atMs: now, type: "status_apply", actorId: source.definition.id, targetId: target2.definition.id, abilityId, statusKind: effect2.kind, statusTag: tag, expiresAtMs: expiresAt });
       if (effect2.kind === "debuff") gemOnDebuffAppliedV1(now, source, target2);
@@ -49803,7 +50010,15 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     });
     return active3.pct / 100;
   };
+  const cadence = (actor, now, abilityId) => {
+    const gemHaste = gemEffectiveHasteV1(actor, now), setHaste = eq2Haste(actor, now), privateHaste = privateGemHaste(now, actor, abilityId), status = statusHaste(actor, now);
+    const raw2 = nominalSpeed(actor);
+    const talentSpeed = mixedSpeed(talentMitigation?.speed(actor, now) ?? 0, privateHaste);
+    const multiplier = raw2 === void 0 ? 1 + gemHaste + setHaste + privateHaste + status + talentSpeed : 1 + actor.definition.stats.haste + temporarySpeedProjectionQA(raw2, gemHaste - actor.definition.stats.haste + setHaste + privateHaste + status + sync(actor, "speed_pct") + talentSpeed).hasteDelta;
+    return Math.max(0.25, multiplier) * (1 + sync(actor, "haste_pct"));
+  };
   for (let now = 0; now <= maxMs; now += tick) {
+    talentMitigation?.tick(now, players[0], events);
     if (privateDamageGem) {
       const life = privateDamageGem.tickLifecycle(now);
       for (const row of life.expired) {
@@ -49903,7 +50118,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
                 damageType: p.damageType,
                 tag: p.tag
               };
-              p.kind === "dot" ? applyDamage(now, src, state, fx, p.effectId, "dot_tick") : applyHeal(now, src, state, fx, p.effectId, "hot_tick");
+              p.kind === "dot" ? applyDamage(now, src, state, fx, p.effectId, "dot_tick", talentMitigation ? p : void 0) : applyHeal(now, src, state, fx, p.effectId, "hot_tick");
             }
           }
           p.nextTickAt += p.tickMs;
@@ -49912,10 +50127,12 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       state.periodic = state.periodic.filter((p) => p.expiresAt > now);
     }
     if (!living(enemies).length) {
+      captureVisual(now, true);
       events.push({ atMs: now, type: "combat_end", detail: "victory" });
       return { victory: true, durationMs: now, reason: "victory", events, players, enemies };
     }
     if (!living(players).length) {
+      captureVisual(now, true);
       events.push({ atMs: now, type: "combat_end", detail: "wipe" });
       return { victory: false, durationMs: now, reason: "wipe", events, players, enemies };
     }
@@ -49934,6 +50151,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
         }
       }
     }
+    const shieldRead = talentMitigation?.hasTalentEffects ? (actor, through = now) => Math.max(0, actor.shield - (mixedTalentEffects ? Math.max(0, (privateDamageGem?.masteryOwnedShieldHp(now, actor) ?? 0) - (privateDamageGem?.masteryOwnedShieldHp(now, actor, through) ?? 0)) : 0)) + talentMitigation.availableShield(now, actor, through) : void 0;
     for (const actor of all) {
       if (!actor.alive) continue;
       const allies = actor.definition.team === "players" ? players : enemies, foes = actor.definition.team === "players" ? enemies : players;
@@ -49941,7 +50159,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
         const ab2 = actor.definition.abilities.find((a) => a.id === actor.casting.abilityId);
         const target2 = all.find((x) => x.definition.id === actor.casting.targetId);
         actor.casting = void 0;
-        const emergencyReplacement = tacticalAi && ab2 && !target2?.alive && emergencySupportRankV2(ab2, actor, allies, foes) > 0 ? supportTargetsV2(ab2.target, actor, allies, foes, rng, `${now}:${ab2.id}:emergency_retarget`, ab2)[0] : void 0;
+        const emergencyReplacement = tacticalAi && ab2 && !target2?.alive && emergencySupportRankV2(ab2, actor, allies, foes, shieldRead) > 0 ? supportTargetsV2(ab2.target, actor, allies, foes, rng, `${now}:${ab2.id}:emergency_retarget`, ab2, void 0, shieldRead)[0] : void 0;
         const resolvedTarget2 = target2?.alive ? target2 : emergencyReplacement;
         if (ab2 && resolvedTarget2?.alive) {
           events.push({ atMs: now, type: "cast_complete", actorId: actor.definition.id, targetId: resolvedTarget2.definition.id, abilityId: ab2.id });
@@ -49949,20 +50167,20 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
           emitGemState(now);
           const executed = spend(actor, ab2, now);
           for (const fx of executed.effects) {
-            for (const t of tacticalAi && pureSingleHealV2(actor, ab2) && resolvedTarget2.hp < resolvedTarget2.definition.stats.maxHp && (hpPct(resolvedTarget2) < CRITICAL_SUPPORT_HP_V2 || !allies.some((a) => a.alive && hpPct(a) < CRITICAL_SUPPORT_HP_V2)) ? [resolvedTarget2] : tacticalAi ? supportTargetsV2(fx.target ?? ab2.target, actor, allies, foes, rng, `${now}:${ab2.id}:target`, ab2, fx) : targetsFor(fx.target ?? ab2.target, actor, allies, foes, rng, `${now}:${ab2.id}:target`)) applyEffect(now, actor, t, fx, ab2.id);
+            for (const t of tacticalAi && pureSingleHealV2(actor, ab2) && resolvedTarget2.hp < resolvedTarget2.definition.stats.maxHp && (hpPct(resolvedTarget2) < CRITICAL_SUPPORT_HP_V2 || !allies.some((a) => a.alive && hpPct(a) < CRITICAL_SUPPORT_HP_V2)) ? [resolvedTarget2] : tacticalAi ? supportTargetsV2(fx.target ?? ab2.target, actor, allies, foes, rng, `${now}:${ab2.id}:target`, ab2, fx, shieldRead) : targetsFor(fx.target ?? ab2.target, actor, allies, foes, rng, `${now}:${ab2.id}:target`)) applyEffect(now, actor, t, fx, ab2.id);
           }
           finishPrivateGemAction(now, actor, ab2.id);
         }
       }
       if (actor.casting) continue;
       let pressureMemo;
-      const pressureFor = () => pressureMemo ??= incomingBossPressureV2(now, allies, foes, mitigationConstant);
+      const pressureFor = () => pressureMemo ??= incomingBossPressureV2(now, allies, foes, mitigationConstant, shieldRead);
       const uncachedHealPlan = (a) => tacticalAi ? coordinatedHealV2(actor, a, allies, foes, now, mitigationConstant, pressureFor) : void 0;
       const healPlanFor = tacticalAi && supportV2(actor) ? memoizeCombatQuery(uncachedHealPlan) : uncachedHealPlan;
       const uncachedAvailable = (a) => {
         if ((actor.cooldownReadyAt[a.id] ?? 0) > now || !conditionOk(a, actor, allies, foes)) return false;
         const healPlan = healPlanFor(a);
-        return !(tacticalAi && actor.combatV2 && a.id.includes(":v2:") && a.target === "interruptible_casting_enemy" && !foes.some((e) => e.alive && e.casting && e.definition.abilities.some((b) => b.id === e.casting.abilityId && b.interruptible))) && !(healPlan && !healPlan.target) && (!tacticalAi || !redundantPureShieldV2(actor, a, allies, foes, now, mitigationConstant, pressureFor)) && !(actor.combatV2?.activeTotem && actor.definition.combatV2?.resource === "resonance" && a.name === "Thunder Totem" && a.id.includes(":v2:"));
+        return !(tacticalAi && actor.combatV2 && a.id.includes(":v2:") && a.target === "interruptible_casting_enemy" && !foes.some((e) => e.alive && e.casting && e.definition.abilities.some((b) => b.id === e.casting.abilityId && b.interruptible))) && !(healPlan && !healPlan.target) && (!tacticalAi || !redundantPureShieldV2(actor, a, allies, foes, now, mitigationConstant, pressureFor, shieldRead)) && !(actor.combatV2?.activeTotem && actor.definition.combatV2?.resource === "resonance" && a.name === "Thunder Totem" && a.id.includes(":v2:"));
       };
       const available = tacticalAi && actor.combatV2 ? memoizeCombatQuery(uncachedAvailable) : uncachedAvailable;
       const ordered = abilitiesByActor.get(actor) ?? [];
@@ -49974,7 +50192,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
         if (critical.length) {
           for (const candidate of ordered) {
             if (!available(candidate)) continue;
-            const rank = emergencySupportRankV2(candidate, actor, allies, foes);
+            const rank = emergencySupportRankV2(candidate, actor, allies, foes, shieldRead);
             if (rank > emergencyRank) {
               emergencyRank = rank;
               ab = candidate;
@@ -50004,14 +50222,14 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
         }
       }
       if (tacticalAi && tankV2(actor)) {
-        const decision = tankProtectionDecisionV2(actor, ordered, allies, foes, now, mitigationConstant, pressureFor);
+        const decision = tankProtectionDecisionV2(actor, ordered, allies, foes, now, mitigationConstant, pressureFor, shieldRead);
         if (decision) {
           ab = decision.ability;
           predictiveTargets = decision.targets;
         }
       }
       if (tacticalAi && damageV2(actor)) {
-        const decision = damageTacticsV2(actor, ordered, allies, foes, now, mitigationConstant);
+        const decision = damageTacticsV2(actor, ordered, allies, foes, now, mitigationConstant, shieldRead);
         if (decision) {
           ab = decision.ability;
           predictiveTargets = decision.targets;
@@ -50019,11 +50237,11 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       }
       if (ab) {
         const coordinated = healPlanFor(ab);
-        const ts = predictiveTargets ?? (coordinated?.target ? [coordinated.target] : tacticalAi ? supportTargetsV2(ab.target, actor, allies, foes, rng, `${now}:${ab.id}:select`, ab) : targetsFor(ab.target, actor, allies, foes, rng, `${now}:${ab.id}:select`));
+        const ts = predictiveTargets ?? (coordinated?.target ? [coordinated.target] : tacticalAi ? supportTargetsV2(ab.target, actor, allies, foes, rng, `${now}:${ab.id}:select`, ab, void 0, shieldRead) : targetsFor(ab.target, actor, allies, foes, rng, `${now}:${ab.id}:select`));
         const t = ts[0];
         if (t) {
           sequenceHoldsV2.delete(actor.definition.id + ":" + ab.id);
-          actor.cooldownReadyAt[ab.id] = now + Math.round(ab.cooldownMs / (Math.max(0.25, 1 + gemEffectiveHasteV1(actor, now) + eq2Haste(actor, now) + privateGemHaste(now, actor, ab.id) + (v2Encounter ? Math.max(-0.2, Math.min(0.2, modifier(actor, "haste", now) + reactiveHasteV2(actor))) : 0)) * (1 + sync(actor, "haste_pct"))));
+          actor.cooldownReadyAt[ab.id] = now + Math.round(ab.cooldownMs / cadence(actor, now, ab.id));
           if (ab.castTimeMs > 0) {
             actor.casting = { abilityId: ab.id, completesAt: now + ab.castTimeMs, targetId: t.definition.id };
             events.push({ atMs: now, type: "cast_start", actorId: actor.definition.id, targetId: t.definition.id, abilityId: ab.id });
@@ -50032,7 +50250,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
             emitGemState(now);
             const executed = spend(actor, ab, now);
             for (const fx of executed.effects) {
-              for (const x of fx.target && !((tacticalAi && (tankV2(actor) || damageV2(actor)) && predictiveTargets || coordinated?.target) && fx.target === ab.target) ? tacticalAi ? supportTargetsV2(fx.target, actor, allies, foes, rng, `${now}:${ab.id}:effect`, ab, fx) : targetsFor(fx.target, actor, allies, foes, rng, `${now}:${ab.id}:effect`) : ts) {
+              for (const x of fx.target && !((tacticalAi && (tankV2(actor) || damageV2(actor)) && predictiveTargets || coordinated?.target) && fx.target === ab.target) ? tacticalAi ? supportTargetsV2(fx.target, actor, allies, foes, rng, `${now}:${ab.id}:effect`, ab, fx, shieldRead) : targetsFor(fx.target, actor, allies, foes, rng, `${now}:${ab.id}:effect`) : ts) {
                 if (x.alive) applyEffect(now, actor, x, fx, ab.id);
               }
             }
@@ -50044,13 +50262,25 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       if (actor.nextBasicAt <= now) {
         const t = chooseEnemy(actor, foes, rng, `${now}:${actor.definition.id}:basic`);
         if (t) {
+          talentMitigation?.begin(now, actor, "BASIC", events);
           beginPrivateGemAction(now, actor, "BASIC");
           applyDamage(now, actor, t, { kind: "damage", coeff: actor.definition.basicAttackCoeff, damageType: "physical", threatMultiplier: actor.definition.role === "tank" ? 2.5 : 1 }, "BASIC");
           finishPrivateGemAction(now, actor, "BASIC");
-          actor.nextBasicAt = now + Math.round(actor.definition.basicAttackMs / (Math.max(0.25, 1 + gemEffectiveHasteV1(actor, now) + eq2Haste(actor, now) + privateGemHaste(now, actor, "BASIC") + (v2Encounter ? Math.max(-0.2, Math.min(0.2, modifier(actor, "haste", now) + reactiveHasteV2(actor))) : 0)) * (1 + sync(actor, "haste_pct"))));
+          actor.nextBasicAt = now + Math.round(actor.definition.basicAttackMs / cadence(actor, now, "BASIC"));
         }
       }
     }
+    talentMitigation?.tick(now, players[0], events);
+    captureVisual(now);
+  }
+  captureVisual(maxMs, true);
+  if (actionRng && !living(enemies).length) {
+    events.push({ atMs: maxMs, type: "combat_end", detail: "victory" });
+    return { victory: true, durationMs: maxMs, reason: "victory", events, players, enemies };
+  }
+  if (actionRng && !living(players).length) {
+    events.push({ atMs: maxMs, type: "combat_end", detail: "wipe" });
+    return { victory: false, durationMs: maxMs, reason: "wipe", events, players, enemies };
   }
   events.push({ atMs: maxMs, type: "combat_end", detail: "timeout" });
   return { victory: false, durationMs: maxMs, reason: "timeout", events, players, enemies };

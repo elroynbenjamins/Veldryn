@@ -56,7 +56,7 @@ delete process.env.STAT_TREE_EFFECT_GEM_AUTHORITY;
 assert.throws(()=>issueStatTreeEffectGemAuthorityV2(input,projection,()=>true),/stat_tree_gate/);
 assert.equal(isStatTreeEffectGemAuthorityV2(undefined),false);
 
-process.env.STAT_TREE_EFFECT_GEM_AUTHORITY='1';
+process.env.STAT_TREE_EFFECT_GEM_AUTHORITY='true';
 try{
  assert.throws(()=>issueStatTreeEffectGemAuthorityV2(input,{...projection,releaseEnabled:true as never},()=>true),/stat_tree_scope/);
  assert.throws(()=>issueStatTreeEffectGemAuthorityV2(input,{...projection,actorId:'NOT_IN_INPUT'},()=>true),/stat_tree_scope/);

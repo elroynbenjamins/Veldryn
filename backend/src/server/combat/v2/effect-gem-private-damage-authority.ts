@@ -49,7 +49,7 @@ export function assertNativeTalentGemScopeV2(input:CombatInput,authority:Private
  // Mirrors the talent runtime's own gate: dark in production unless the
  // talent authority is deliberately enabled, so coexistence cannot open on
  // its own while the runtime it guards stays closed.
- if(process.env.NODE_ENV==='production'&&process.env.SOLO_TALENT_AUTHORITY!=='1'||!scope||scope.inputDigest!==enemyV2SnapshotDigest(input)||
+ if(process.env.NODE_ENV==='production'&&process.env.SOLO_TALENT_AUTHORITY!=='true'||!scope||scope.inputDigest!==enemyV2SnapshotDigest(input)||
   !scope.rows.length||scope.rows.some(r=>!r.nativePrincipal?.nativeOnly||r.groups.some(g=>!supported.has(g.familyId))))return fail('talent_coexistence_scope');
 }
 
@@ -125,7 +125,7 @@ export interface StatTreeEffectGemProjectionV2{
 }
 export function issueStatTreeEffectGemAuthorityV2<P extends StatTreeEffectGemProjectionV2>(input:CombatInput,p:P,
  verifyPersisted:(projection:P,inputDigest:string)=>boolean):PrivateDamageGemAuthorityV2{
- if(process.env.STAT_TREE_EFFECT_GEM_AUTHORITY!=='1')fail('stat_tree_gate');
+ if(process.env.STAT_TREE_EFFECT_GEM_AUTHORITY!=='true')fail('stat_tree_gate');
  if(typeof verifyPersisted!=='function'||!p||p.policy!==STAT_TREE_EFFECT_GEM_POLICY_V2||p.releaseEnabled!==false||
   typeof p.actorId!=='string'||!p.actorId||!/^[a-f0-9]{64}$/.test(p.buildDigest)||
   !Array.isArray(p.families)||!p.families.length||

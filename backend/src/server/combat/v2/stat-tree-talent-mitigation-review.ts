@@ -42,7 +42,7 @@ export function supportsTalentPartyReview(trigger:MasteryTrigger,action:MasteryA
  * review slice. It is now reachable there only behind its own gate, so the
  * default stays dark and the maths below are untouched: a deployment that
  * does not set SOLO_TALENT_AUTHORITY behaves exactly as before. */
-const talentAuthorityBlocked=()=>process.env.NODE_ENV==='production'&&process.env.SOLO_TALENT_AUTHORITY!=='1';
+const talentAuthorityBlocked=()=>process.env.NODE_ENV==='production'&&process.env.SOLO_TALENT_AUTHORITY!=='true';
 function issueReview(input:CombatInput,allocations:readonly TalentAllocationDraft[],party:boolean):TalentMitigationReviewAuthority{
  if(talentAuthorityBlocked()||input.enemies.length!==1||input.initialPlayerState!==undefined||input.enemyDamageProfile!==undefined||
   (party?input.players.length<2||input.players.length>4:input.players.length!==1))return fail('scope');

@@ -2,16 +2,16 @@
   "apps/mobile/assets/ascendant/sakura/blossom_crown_v2.webp": {
     "width": 1020,
     "height": 615,
-    "bytes": 108108,
-    "sha256": "81450d150000cdfded98a0e97452da9d134bdc5a2ef20e527eddd35cc4df6842",
+    "bytes": 102036,
+    "sha256": "044a0d5bfc0a9bdc1fc6eeaf8967d9b494ae84257b59541c3794e79afbd528d7",
     "alpha_gt_32_fraction": 0.28118,
     "protected_max_alpha": 0
   },
   "apps/mobile/assets/ascendant/sakura/blossom_crown_v2_standard.webp": {
     "width": 1024,
     "height": 576,
-    "bytes": 102662,
-    "sha256": "08205f4f1b7437c2c45abde73a4ba7fa6b2bf63570794b39764a8d3f1044b8d7",
+    "bytes": 96914,
+    "sha256": "7ac02d47e29cb3d69293023f021eabde368c44db718ecebccf93cff2fc38b3a3",
     "alpha_gt_32_fraction": 0.28141,
     "protected_max_alpha": 0
   }

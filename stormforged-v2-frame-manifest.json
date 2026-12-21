@@ -2,16 +2,16 @@
   "apps/mobile/assets/ascendant/stormforged/steel_crown_v2.webp": {
     "width": 1020,
     "height": 615,
-    "bytes": 89994,
-    "sha256": "db0cc6b4981a3b52d59b318621523c1aab7a0c5263ca82d3538f0379c81852d0",
+    "bytes": 81276,
+    "sha256": "4582bf42b1b632904736ff7a23846ddac630b1db86de56125998415ee843b3e5",
     "alpha_gt_32_fraction": 0.24314,
     "protected_max_alpha": 0
   },
   "apps/mobile/assets/ascendant/stormforged/steel_crown_v2_standard.webp": {
     "width": 1024,
     "height": 576,
-    "bytes": 83964,
-    "sha256": "19e8ed93c02dd48deecf797a42a0562788e022e035fb3bedb634a244e946a8ce",
+    "bytes": 75370,
+    "sha256": "803a71c3662ae0fa2f7d81f3f5bcc3fd122ea3bf5c6bff6db0abc5a38e694dc1",
     "alpha_gt_32_fraction": 0.24335,
     "protected_max_alpha": 0
   }

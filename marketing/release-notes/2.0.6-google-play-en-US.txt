@@ -4,10 +4,10 @@ Enchanting is account-wide. All your characters share one ledger.
 
 Guild Boss arena with leaderboard and Officer Focus.
 
-Cosmetic Store is live! Buy animated sets — frames, backgrounds, effects and a matching name color.
+Cosmetic Store is live! Buy animated sets — frames, backgrounds, effects and name colors.
 
 Companions get a free signature technique. New tile-grid Codex.
 
-Gathering rebalanced past level 25 for steadier progression.
+Class Guides redesigned with stat bars and recommended skills.
 
-Dungeon loot in regional chests and a revamped shop. Bug fixes.
+Gathering rebalanced past level 25. Dungeon loot and shop revamp. Bug fixes.

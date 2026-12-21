@@ -90,7 +90,9 @@ SELECT platform,'2.0.6','Talents, Enchanting & Guilds',
           "Animated profile sets: new sprites and fuller scene effects for all eight standard sets. Centre identity banners. One matching background series per set. Luxe showcases reworked.",
           "Cosmetic Store launched: all ten sets are purchasable via Google Play. Standard sets grant frame, background, effect, two portraits and a solid accent name color. Luxe sets add title, badge and animated name style. Gloamward, Celestial Sovereign and Abyssal Majesty sets deleted; saved ids dropped on load. Sakura and Stormforged Luxe sets enabled.",
           "Home Command Deck queue composer layout rebuilt and localized. Redeem reward receipt screen added.",
+          "Class Guides redesigned: all nine classes with gem icons, colored stat bars reflecting actual proportions, three builds per class and recommended skills on each build card.",
           "Region profile card backgrounds completed.",
+          "Android home screen app name changed from VELDRYN to Veldryn.",
           "Mobile artwork bundle optimised."
         ]
       },
@@ -101,6 +103,7 @@ SELECT platform,'2.0.6','Talents, Enchanting & Guilds',
           "Weekly Guild Boss HP now scales for guilds that clear it too easily.",
           "Co-op run runtime tables now retain data for post-run stats.",
           "Edge bundles regenerated from the shared engine after all merges.",
+          "Client crash capture: global error handler and root error boundary report unhandled errors.",
           "Localization job cleared.",
           "Five inherited mobile-core gate failures cleared."
         ]
@@ -120,7 +123,9 @@ SELECT platform,'2.0.6','Talents, Enchanting & Guilds',
           "Wardrobe recovers after a refused save; frame and banner motion only runs when animated.",
           "Gem batch cap set to 99. Store preview sized correctly on small phones.",
           "Guard itemDef calls in loadout render paths to prevent crash on missing items.",
-          "Fix undefined frameMotion in the public profile scene; drop unused portrait atlas."
+          "Fix undefined frameMotion in the public profile scene; drop unused portrait atlas.",
+          "Stat bar widths now reflect actual class stat proportions.",
+          "Sakura and Stormforged frame outer edges closed."
         ]
       }
     ]

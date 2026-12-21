@@ -6,13 +6,15 @@
 .guide-hero h1 em{font-style:normal;color:var(--gold-light)}
 .guide-hero .lead{max-width:540px;margin:20px auto 0;color:#f3eee5;font-size:17px}
 
-/* Quick-nav pills */
-.class-nav{display:flex;flex-wrap:wrap;gap:18px;justify-content:center;padding:28px 0 12px;border-bottom:1px solid #c5a66a25}
-.class-nav-group{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.class-nav-role{font-size:10px;font-weight:750;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-right:4px}
-.class-pill{display:inline-flex;align-items:center;gap:7px;padding:7px 16px;border:1px solid color-mix(in srgb,var(--pill,#c5a66a) 60%,#303b48);border-radius:22px;font-size:13px;font-weight:650;color:var(--pill,#dfbc77);background:color-mix(in srgb,var(--pill,#dfbc77) 7%,transparent);transition:background .2s,transform .2s,border-color .2s,box-shadow .2s;min-height:38px}
-.class-pill:hover{background:color-mix(in srgb,var(--pill,#dfbc77) 18%,transparent);border-color:var(--pill);transform:translateY(-1px);box-shadow:0 4px 16px color-mix(in srgb,var(--pill) 15%,transparent)}
-.class-pill::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--pill);opacity:.7;flex-shrink:0}
+/* Quick-nav class picker */
+.class-nav{display:flex;flex-wrap:wrap;gap:20px;justify-content:center;padding:28px 0 12px;border-bottom:1px solid #c5a66a25}
+.class-nav-group{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px}
+.class-nav-role{font-size:10px;font-weight:750;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-right:2px;align-self:center}
+.class-pick{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 8px 8px;border:1px solid color-mix(in srgb,var(--pill,#c5a66a) 30%,#1e2a3a);border-radius:12px;background:color-mix(in srgb,var(--pill,#dfbc77) 5%,#0f1825);transition:background .2s,transform .2s,border-color .2s,box-shadow .2s;width:80px;text-align:center}
+.class-pick img{width:48px;height:48px;border-radius:10px;object-fit:contain;filter:drop-shadow(0 2px 6px #0008);transition:transform .2s}
+.class-pick span{font-size:10px;font-weight:700;letter-spacing:.04em;color:var(--pill,#dfbc77);line-height:1.2}
+.class-pick:hover{background:color-mix(in srgb,var(--pill,#dfbc77) 15%,#0f1825);border-color:var(--pill);transform:translateY(-2px);box-shadow:0 6px 20px color-mix(in srgb,var(--pill) 18%,transparent)}
+.class-pick:hover img{transform:scale(1.08)}
 
 /* Role sections */
 .role-section{padding-block:60px 20px}
@@ -46,8 +48,13 @@
 /* Stat bars */
 .stat-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .stat-label{width:60px;flex:0 0 60px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#c2c9d1}
-.stat-bar-wrap{flex:1;height:10px;background:#141e2c;border-radius:5px;overflow:hidden;border:1px solid #1e2a3a}
-.stat-bar{height:100%;background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 60%,#dfbc77));border-radius:4px;box-shadow:0 0 10px color-mix(in srgb,var(--accent) 25%,transparent)}
+.stat-bar-wrap{flex:1;height:14px;background:#0a111c;border-radius:3px;overflow:hidden;border:1px solid #1e2a3a;position:relative;background-image:repeating-linear-gradient(90deg,transparent,transparent 9.8%,#1e2a3a55 9.8%,#1e2a3a55 10%);background-size:100% 100%}
+.stat-bar{height:100%;border-radius:2px;position:relative;transition:width .3s ease}
+.stat-bar-hp{background:linear-gradient(90deg,#8b2020,#e5484d 60%,#ff6b6b);box-shadow:0 0 8px #e5484d40}
+.stat-bar-atk{background:linear-gradient(90deg,#8b4420,#f76820 60%,#ff9955);box-shadow:0 0 8px #f7682040}
+.stat-bar-def{background:linear-gradient(90deg,#20508b,#70bdfa 60%,#9dd4ff);box-shadow:0 0 8px #70bdfa40}
+.stat-bar-spd{background:linear-gradient(90deg,#3a7020,#9ec57f 60%,#c0e8a0);box-shadow:0 0 8px #9ec57f40}
+.stat-bar-ap{background:linear-gradient(90deg,#6b3a8b,#c4a0fa 60%,#dcc5ff);box-shadow:0 0 8px #c4a0fa40}
 .stat-value{width:34px;flex:0 0 34px;text-align:right;font-size:15px;font-weight:700;color:#e8e3d8;font-variant-numeric:tabular-nums}
 
 /* Specializations */
@@ -77,12 +84,14 @@
 .build-tip::before{content:'★';color:var(--gold);font-size:11px;flex-shrink:0}
 .build-tip strong{color:var(--gold-light)}
 
-/* Class skills */
-.skill-pair{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-.skill-item{padding:14px 16px;background:#0c1420;border:1px solid #c5a66a12;border-radius:6px;font-size:13px;color:#d4d7da;line-height:1.6}
-.skill-item{display:grid;grid-template-columns:40px 1fr;gap:4px 12px;align-items:center}
-.skill-icon{width:40px;height:40px;border-radius:8px;object-fit:contain;flex-shrink:0;border:1px solid color-mix(in srgb,var(--accent) 25%,#1e2a3a);background:#0a111c;grid-row:1/3}
-.skill-item strong{color:#f0e1c5;display:block;margin-bottom:0;font-size:14px;align-self:end}
+/* Build cards (replaces old class skills) */
+.build-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.build-card{padding:18px;background:#0c1420;border:1px solid #c5a66a12;border-radius:6px;border-top:2px solid color-mix(in srgb,var(--accent) 40%,transparent)}
+.build-card h5{font-family:var(--serif);font-size:16px;font-weight:500;color:#f0e1c5;margin:0 0 6px;display:flex;align-items:center;gap:8px}
+.build-rec{font-family:system-ui,sans-serif;font-size:9px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);padding:2px 7px;background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px solid color-mix(in srgb,var(--accent) 25%,transparent);border-radius:3px}
+.build-desc{font-size:12.5px;color:var(--muted);margin:0 0 12px;line-height:1.55}
+.build-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.build-label{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8894a0;white-space:nowrap;min-width:72px}
 
 /* Equipment grid */
 .equip-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -141,14 +150,18 @@ svg.ei{width:22px;height:22px;flex-shrink:0;color:var(--accent);opacity:.7;margi
 @media(max-width:680px){
  .guide-hero{padding:90px 0 40px}
  .guide-hero .lead{font-size:15px;max-width:340px}
- .class-nav{flex-direction:column;align-items:center;gap:12px;padding:20px 0 10px}
+ .class-nav{flex-direction:column;align-items:center;gap:14px;padding:20px 0 10px}
  .class-nav-group{justify-content:center}
+ .class-pick{width:68px;padding:8px 6px 6px}
+ .class-pick img{width:40px;height:40px}
+ .class-pick span{font-size:9px}
  .class-header{padding:22px 20px 18px}
  .class-body{padding:0 20px 28px}
  .class-icon{width:52px;height:52px;flex:0 0 52px}
  .class-icon svg{width:34px;height:34px}
  .class-icon img{width:42px;height:42px}
- .spec-pair,.skill-pair{grid-template-columns:1fr}
+ .spec-pair{grid-template-columns:1fr}
+ .build-grid{grid-template-columns:1fr}
  .ability-grid{grid-template-columns:1fr}
  .talent-paths{grid-template-columns:1fr}
  .equip-grid{grid-template-columns:1fr}

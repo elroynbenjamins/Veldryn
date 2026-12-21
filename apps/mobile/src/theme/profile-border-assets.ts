@@ -7,8 +7,6 @@ import {EVENT_DECORATIONS} from './event-decoration-assets-active';
 import {WAVE2_ART} from './profile-cosmetic-wave2-assets';
 
 export const profileBorderSourceById=new Map<string,ImageSourcePropType>([
-  ['frame_amber_vine',require('../../assets/profile-borders/frame_amber_vine.webp')],
-  ['frame_wheat_crown',require('../../assets/profile-borders/frame_wheat_crown.webp')],
   ['cosmetic:frostbound:chime-frame',require('../../assets/profile-borders/animated-frostbound-chime-v2.webp')],
   ['cosmetic:amberglass:loop-frame',require('../../assets/profile-borders/animated-amberglass-loop-v2.webp')],
   ['cosmetic:briarbound:verdant-frame',require('../../assets/profile-borders/animated-briarbound-v2.webp')],

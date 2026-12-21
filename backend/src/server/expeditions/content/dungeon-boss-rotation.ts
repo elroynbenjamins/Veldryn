@@ -15,8 +15,8 @@ export const DUNGEON_BOSS_VARIANTS:Readonly<Record<string,readonly DungeonBossVa
   {bossId:'BOSS_EXP_SPHINX',name:'The Veiled Sphinx',gemFamilies:['effect_momentum','effect_flow','effect_benediction','stat_precision']},
  ],
  EXP_005:[
-  {bossId:'BOSS_EXP_BELLBEAST',name:'The Bellbeast of Shiverlake',gemFamilies:['effect_aegis','effect_unyielding','effect_guardians_gift','stat_resolute']},
-  {bossId:'BOSS_EXP_CANTOR',name:'The Frozen Cantor',gemFamilies:['effect_shared_resolve','effect_battle_rhythm','effect_renewal','stat_ward']},
+  {bossId:'BOSS_EXP_BELLBEAST',name:'The Bellbeast of Shiverlake',gemFamilies:['effect_aegis','effect_ruin','effect_guardians_gift','stat_resolute']},
+  {bossId:'BOSS_EXP_CANTOR',name:'The Frozen Cantor',gemFamilies:['effect_shared_resolve','effect_battle_rhythm','effect_execution','stat_ward']},
  ],
  EXP_007:[
   {bossId:'BOSS_EXP_FEN',name:'The Blackglass Fen Prime',gemFamilies:['effect_predator','effect_execution','effect_ruin','stat_savage']},
@@ -32,7 +32,7 @@ export function publishedDungeonBossVariants(expeditionId:string){
 /** Candidate preview for published regional bosses only. Repeated successors
  * retain their distinct selection tickets; do not deduplicate before rolling. */
 export function nativeDungeonBossRewardPreviewV2(expeditionId:string){
- if(!['EXP_001','EXP_003'].includes(expeditionId))return [];
+ if(!['EXP_001','EXP_003','EXP_005'].includes(expeditionId))return [];
  const bosses=dungeonBossVariantsFor(expeditionId);
  return bosses.map(boss=>{
   const counts=new Map<string,number>();

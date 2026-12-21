@@ -43588,10 +43588,10 @@ var LAUNCH_PIECES_V2 = [
   ["EQ2_WEAPON_T5_DREADGUARD", "Frostmarch Dreadguard Chained Scourge", 5, "weapon", "all", "DREADGUARD", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_DREADGUARD_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
   ["EQ2_WEAPON_T5_HEXWEAVER", "Frostmarch Hexweaver Wand", 5, "weapon", "all", "HEXWEAVER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_HEXWEAVER_FOUNDATION_REVIEW", "tailoring", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 8], ["EQ2_WHITEPINE_PLANK", 12], ["EQ2_WINTER_OIL", 7]]]],
   ["EQ2_WEAPON_T5_IRONWARDEN", "Frostmarch Ironwarden Oathblade", 5, "weapon", "all", "IRONWARDEN", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_IRONWARDEN_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
-  ["EQ2_WEAPON_T5_KNIFE_DANCER", "Frostmarch Knife Dancer Paired Blades", 5, "weapon", "all", "KNIFE_DANCER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_KNIFE_DANCER_FOUNDATION_REVIEW", "tailoring", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
+  ["EQ2_WEAPON_T5_KNIFE_DANCER", "Frostmarch Knife Dancer Paired Blades", 5, "weapon", "all", "KNIFE_DANCER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_KNIFE_DANCER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
   ["EQ2_WEAPON_T5_RAVAGER", "Frostmarch Ravager Greatblade", 5, "weapon", "all", "RAVAGER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_RAVAGER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
   ["EQ2_WEAPON_T5_STONECALLER", "Frostmarch Stonecaller Staff", 5, "weapon", "all", "STONECALLER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_STONECALLER_FOUNDATION_REVIEW", "tailoring", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 8], ["EQ2_WHITEPINE_PLANK", 12], ["EQ2_WINTER_OIL", 7]]]],
-  ["EQ2_WEAPON_T5_WAYFINDER", "Frostmarch Wayfinder Bow", 5, "weapon", "all", "WAYFINDER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_WAYFINDER_FOUNDATION_REVIEW", "tailoring", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 6], ["EQ2_NEEDLEFANG_PELT", 3], ["EQ2_RIMEWOLF_LEATHER", 5], ["EQ2_WHITEPINE_PLANK", 14]]]]
+  ["EQ2_WEAPON_T5_WAYFINDER", "Frostmarch Wayfinder Bow", 5, "weapon", "all", "WAYFINDER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_WAYFINDER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 6], ["EQ2_NEEDLEFANG_PELT", 3], ["EQ2_RIMEWOLF_LEATHER", 5], ["EQ2_WHITEPINE_PLANK", 14]]]]
 ];
 var LAUNCH_MATERIALS_V2 = [
   ["AMBERGLASS", "Amberglass", "Sunscar", 4, "gather", ["Buried Observatory"], 36, null, null],
@@ -43801,7 +43801,12 @@ var HERB_NODES = [
   { id: "ASHEN_MYRRH_GROVE", name: "Ashen Myrrh Grove", itemId: "ASHEN_MYRRH", zoneId: "ASHLANDS", unlockLevel: 71, seconds: 145, xp: 440 },
   ...EQ2_HERB_NODES,
   { id: "ASHEN_MYRRH_CROWN", name: "Ashen Myrrh Crown", itemId: "ASHEN_MYRRH", zoneId: "ASHLANDS", unlockLevel: 86, seconds: 164, xp: 560 }
-].map((node) => ({ ...node, skillId: "herbalism", min: 1, max: 1, difficultyMultiplier: 1, recommendedToolTier: 0 }));
+].map((node) => {
+  const difficultyMultiplier = node.unlockLevel >= 15 ? 1.5 : node.unlockLevel >= 7 ? 1.2 : 1;
+  const recommendedToolTier = node.unlockLevel >= 46 ? 4 : node.unlockLevel >= 20 ? 3 : node.unlockLevel >= 10 ? 2 : 1;
+  const xpMultiplier = node.unlockLevel >= 15 ? 1.45 : node.unlockLevel >= 7 ? 1.35 : 1;
+  return { ...node, skillId: "herbalism", min: 1, max: 1, seconds: Math.ceil(node.seconds * 2), xp: Math.round(node.xp * xpMultiplier), difficultyMultiplier, recommendedToolTier };
+});
 var HERB_ITEMS = [
   { id: "DEWLEAF", name: "Dewleaf", type: "material", value: 2, rarity: "common" },
   { id: "RIVER_MINT", name: "River Mint", type: "material", value: 4, rarity: "common" },
@@ -44720,15 +44725,15 @@ var EQUIPMENT_V2_CLASS_WEAPONS = [
   }
 ];
 var EQUIPMENT_V2_CLASS_ALT_WEAPONS = [
-  { classId: "IRONWARDEN", name: "Oathbound Greathammer", weaponKind: "greathammer", profile: "attack_health", hands: "two" },
-  { classId: "BASTION", name: "Citadel Warmaul", weaponKind: "warmaul", profile: "attack_health", hands: "two" },
-  { classId: "DREADGUARD", name: "Dread Falchion", weaponKind: "falchion", profile: "attack_defense", hands: "two" },
-  { classId: "WAYFINDER", name: "Wayfinder Shortbow", weaponKind: "shortbow", profile: "attack_defense", hands: "two" },
-  { classId: "RAVAGER", name: "Ravager War Cleaver", weaponKind: "cleaver", profile: "attack_defense", hands: "two" },
-  { classId: "HEXWEAVER", name: "Hexweaver Staff", weaponKind: "hexstaff", profile: "attack_defense", hands: "two" },
-  { classId: "KNIFE_DANCER", name: "Knife Dancer Venom Blades", weaponKind: "venom_blades", profile: "attack_defense", hands: "dual" },
-  { classId: "DAWNKEEPER", name: "Dawnkeeper Crozier", weaponKind: "crozier", profile: "attack_health", hands: "two" },
-  { classId: "STONECALLER", name: "Stonecaller Totem", weaponKind: "totem", profile: "attack_defense", hands: "two" }
+  { classId: "IRONWARDEN", name: "Oathbound Greathammer", weaponKind: "greathammer", profile: "attack_health", hands: "one" },
+  { classId: "BASTION", name: "Citadel Warmaul", weaponKind: "warmaul", profile: "attack_health", hands: "one" },
+  { classId: "DREADGUARD", name: "Dread Falchion", weaponKind: "falchion", profile: "attack_defense", hands: "one" },
+  { classId: "WAYFINDER", name: "Wayfinder Shortbow", weaponKind: "shortbow", profile: "attack_defense", hands: "one" },
+  { classId: "RAVAGER", name: "Ravager War Cleaver", weaponKind: "cleaver", profile: "attack_defense", hands: "one" },
+  { classId: "HEXWEAVER", name: "Hexweaver Staff", weaponKind: "hexstaff", profile: "attack_defense", hands: "one" },
+  { classId: "KNIFE_DANCER", name: "Knife Dancer Venom Blades", weaponKind: "venom_blades", profile: "attack_defense", hands: "one" },
+  { classId: "DAWNKEEPER", name: "Dawnkeeper Crozier", weaponKind: "crozier", profile: "attack_health", hands: "one" },
+  { classId: "STONECALLER", name: "Stonecaller Totem", weaponKind: "totem", profile: "attack_defense", hands: "one" }
 ];
 var EQUIPMENT_V2_PIECES = [
   ...EQUIPMENT_V2_SETS.flatMap((set) => set.pieces.map((piece) => ({
@@ -52524,18 +52529,26 @@ var DUNGEON_REQUIREMENTS = Object.freeze({
   //   Tier III = Asterfall: T2 gear improved about 12% over neutral; Sunscar: T4 gear at level 40
   // Measured by backend/online/tests/dungeon-eq2-gear-probe.ts (EQ2_GEAR_FLOOR).
   EXP_001: { minLevel: 10, powers: [2400, 3750, 4250], requiresChapterOne: false },
-  EXP_003: { minLevel: 25, powers: [5500, 6250, 7150], requiresChapterOne: true }
+  EXP_003: { minLevel: 25, powers: [5500, 6250, 7150], requiresChapterOne: true },
+  // Frostmarch. Held out of publishedRegularDungeon by UNRELEASED_DUNGEONS below, so
+  // these values gate nothing for players yet; they are what the harnesses calibrate on.
+  // NOTE: the original gated this on clearing the Sunscar chapter boss (requiresBossId),
+  // which this table has no field for. requiresChapterOne is the nearest shape and is a
+  // WEAKER gate. Restore the per-boss requirement before EXP_005 ships.
+  EXP_005: { minLevel: 45, powers: [7400, 8650, 9850], requiresChapterOne: true }
 });
 var DUNGEON_CALIBRATION_POWERS = Object.freeze({
   EXP_001: [2500, 3750, 5e3],
-  EXP_003: [6e3, 7250, 8500]
+  EXP_003: [6e3, 7250, 8500],
+  EXP_005: [8e3, 9500, 11e3]
 });
-var DEVELOPMENT_DUNGEONS = /* @__PURE__ */ new Set(["EXP_005", "EXP_007"]);
+var DEVELOPMENT_DUNGEONS = /* @__PURE__ */ new Set(["EXP_007"]);
+var UNRELEASED_DUNGEONS = /* @__PURE__ */ new Set(["EXP_005"]);
 function publishedRegularDungeon(def) {
-  return def.coopImplemented && Boolean(DUNGEON_REQUIREMENTS[def.id]);
+  return def.coopImplemented && Boolean(DUNGEON_REQUIREMENTS[def.id]) && !UNRELEASED_DUNGEONS.has(def.id);
 }
 function listedRegularDungeon(def) {
-  return publishedRegularDungeon(def) || DEVELOPMENT_DUNGEONS.has(def.id);
+  return publishedRegularDungeon(def) || DEVELOPMENT_DUNGEONS.has(def.id) || UNRELEASED_DUNGEONS.has(def.id);
 }
 function regularDungeonTierRequiredLevel(def, tier) {
   if (!PUBLISHED_COOP_TIERS.some((value) => value === tier)) return coopRequiredLevel(def.minLevel, tier);
@@ -52567,7 +52580,7 @@ function regularDungeonEntryError(def, state, characterLevel, combatPower = 0, t
 function regularDungeonLockedReason(def, state, level, combatPower = 0, mode = "live") {
   const error = regularDungeonEntryError(def, state, level, combatPower, 1, mode);
   if (!error) return void 0;
-  if (error === "dungeon_unavailable") return DEVELOPMENT_DUNGEONS.has(def.id) || def.region === "Ashlands" ? "In Development" : "No longer available for new runs";
+  if (error === "dungeon_unavailable") return DEVELOPMENT_DUNGEONS.has(def.id) || UNRELEASED_DUNGEONS.has(def.id) || def.region === "Ashlands" ? "In Development" : "No longer available for new runs";
   if (error === "dungeon_level_requirement") return `Requires level ${regularDungeonTierRequiredLevel(def, 1)}`;
   if (error === "dungeon_power_requirement") return `Requires ${regularDungeonTierRequiredPower(def, 1).toLocaleString("en-US")} Combat Power`;
   return "Defeat the Fallen Knight (Chapter I) to unlock Sunscar dungeons.";
@@ -52842,8 +52855,8 @@ var DUNGEON_BOSS_VARIANTS = Object.freeze({
     { bossId: "BOSS_EXP_SPHINX", name: "The Veiled Sphinx", gemFamilies: ["effect_momentum", "effect_flow", "effect_benediction", "stat_precision"] }
   ],
   EXP_005: [
-    { bossId: "BOSS_EXP_BELLBEAST", name: "The Bellbeast of Shiverlake", gemFamilies: ["effect_aegis", "effect_unyielding", "effect_guardians_gift", "stat_resolute"] },
-    { bossId: "BOSS_EXP_CANTOR", name: "The Frozen Cantor", gemFamilies: ["effect_shared_resolve", "effect_battle_rhythm", "effect_renewal", "stat_ward"] }
+    { bossId: "BOSS_EXP_BELLBEAST", name: "The Bellbeast of Shiverlake", gemFamilies: ["effect_aegis", "effect_ruin", "effect_guardians_gift", "stat_resolute"] },
+    { bossId: "BOSS_EXP_CANTOR", name: "The Frozen Cantor", gemFamilies: ["effect_shared_resolve", "effect_battle_rhythm", "effect_execution", "stat_ward"] }
   ],
   EXP_007: [
     { bossId: "BOSS_EXP_FEN", name: "The Blackglass Fen Prime", gemFamilies: ["effect_predator", "effect_execution", "effect_ruin", "stat_savage"] },
@@ -53466,7 +53479,7 @@ init_faith2();
 
 // ../apps/mobile/src/core/profile-unlocks.ts
 init_progression();
-var PROFILE_BACKGROUNDS = [{ id: "asterfall-night", name: "Asterfall Night", requiredLevel: 1 }, { id: "ironwood-dawn", name: "Ironwood Dawn", requiredLevel: rebasedCombatLevelFromLegacyLevel(10) }, { id: "silverbrook-mist", name: "Silverbrook Mist", requiredLevel: rebasedCombatLevelFromLegacyLevel(20) }, { id: "oathglass-hall", name: "Oathglass Hall", requiredLevel: rebasedCombatLevelFromLegacyLevel(25) }];
+var PROFILE_BACKGROUNDS = [{ id: "asterfall-night", name: "Asterfall Night", requiredLevel: 1 }, { id: "greenfields-morning", name: "Greenfields Morning", requiredLevel: 1 }, { id: "ironwood-dawn", name: "Ironwood Dawn", requiredLevel: rebasedCombatLevelFromLegacyLevel(10) }, { id: "silverbrook-mist", name: "Silverbrook Mist", requiredLevel: rebasedCombatLevelFromLegacyLevel(20) }, { id: "oathglass-hall", name: "Oathglass Hall", requiredLevel: rebasedCombatLevelFromLegacyLevel(25) }, { id: "old-mines-lanternlight", name: "Old Mines Lanternlight", requiredLevel: 16 }, { id: "saffron-gate-caravan", name: "Saffron Gate Caravan", requiredLevel: 26 }, { id: "scorchwind-glasssands", name: "Scorchwind Glasssands", requiredLevel: 32 }, { id: "mirage-basin-reflections", name: "Mirage Basin Reflections", requiredLevel: 38 }, { id: "tyrants-crown-ruins", name: "Tyrant's Crown Ruins", requiredLevel: 44 }, { id: "thawgate-bastion", name: "Thawgate Bastion", requiredLevel: 51 }, { id: "whitepine-reach", name: "Whitepine Reach", requiredLevel: 57 }, { id: "shiverlake-ice", name: "Shiverlake Ice", requiredLevel: 63 }, { id: "wyrmspine-peak", name: "Wyrmspine Peak", requiredLevel: 69 }, { id: "ashlands-crucible", name: "Ashlands Crucible", requiredLevel: 71 }, { id: "veillands-threshold", name: "Veillands Threshold", requiredLevel: 91 }];
 var PROFILE_TITLES = [{ id: "new-adventurer", name: "New Adventurer", requiredLevel: 1 }, { id: "pathfinder", name: "Pathfinder", requiredLevel: rebasedCombatLevelFromLegacyLevel(10) }, { id: "oathbound", name: "Oathbound", requiredLevel: rebasedCombatLevelFromLegacyLevel(25) }, { id: "bloomwarden", name: "Bloomwarden", requiredGuild: true }];
 
 // ../apps/mobile/src/core/inventory-bulk.ts
@@ -56850,6 +56863,12 @@ var REGIONAL_DUNGEON_BALANCE = Object.freeze({
     attack: [1.045, 1.066, 1.0695],
     hp: [2.47, 2.665, 2.7945],
     defense: [2.85, 3.034, 3.036]
+  },
+  EXP_005: {
+    enemyLevel: 45,
+    attack: [1.45, 1.465, 1.48],
+    hp: [3.15, 3.18, 3.22],
+    defense: [3.3, 3.34, 3.38]
   }
 });
 var LEGACY_ROOTBOUND_ATTACK_MULTIPLIER = 2.9;
@@ -56861,7 +56880,17 @@ function regionalPowerMultipliers(expeditionId, tier, enabled, encounterId, root
   const rootbound = expeditionId === "EXP_001" && (encounterId?.startsWith("ROOT") || encounterId === "BOSS_EXP_ROOT");
   const rootAttack = encounterId === "BOSS_EXP_ROOT" && tier === 2 ? 0.92 : encounterId === "BOSS_EXP_ROOT" && tier === 3 ? 0.88 : ROOTBOUND_TIER_ATTACK[tier - 1];
   const rootCorrection = rootbound ? rootAttack / LEGACY_ROOTBOUND_ATTACK_MULTIPLIER : 1;
-  const bossCorrection = expeditionId === "EXP_001" && encounterId === "BOSS_EXP_ROOT" ? tier === 3 ? rootboundT3CalibrationVersion === 1 ? 0.975 : 0.95 : tier === 2 ? 0.98 : 1 : expeditionId === "EXP_003" && encounterId === "BOSS_EXP_SOLAR" ? tier === 3 ? 0.78 : tier === 2 ? 0.768 : 0.77 : expeditionId === "EXP_003" && encounterId === "BOSS_EXP_SPHINX" ? tier === 3 ? 1.017 : tier === 2 ? 1.015 : 1 : expeditionId === "EXP_001" && encounterId === "BOSS_EXP_BELL" ? tier === 3 ? 1.025 : tier === 2 ? 1.03 : 1 : 1;
+  const bossCorrection = expeditionId === "EXP_001" && encounterId === "BOSS_EXP_ROOT" ? tier === 3 ? rootboundT3CalibrationVersion === 1 ? 0.975 : 0.95 : tier === 2 ? 0.98 : 1 : expeditionId === "EXP_003" && encounterId === "BOSS_EXP_SOLAR" ? tier === 3 ? 0.78 : tier === 2 ? 0.768 : 0.77 : expeditionId === "EXP_003" && encounterId === "BOSS_EXP_SPHINX" ? tier === 3 ? 1.017 : tier === 2 ? 1.015 : 1 : expeditionId === "EXP_001" && encounterId === "BOSS_EXP_BELL" ? tier === 3 ? 1.025 : tier === 2 ? 1.03 : 1 : (
+    // Frostmarch: the Bellbeast's bruiser kit lands far more softly on a calibrated party
+    // than the Cantor's healing-reduction kit, so at the shared regional scale it cleared
+    // every Tier II batch while the Cantor sat around 65% at Tier III. Firm the Bellbeast
+    // and ease the Cantor so the 50/50 roll is a change of fight, not of difficulty.
+    // The correction multiplies attack, HP and defense together, so the fights are very
+    // sensitive to it: a 9% gap between the two bosses swung the Tier III split by 85
+    // points and simply inverted the lottery. Keep the gap near 2%. Measured over 300
+    // seeds the split is now 3.1 points at Tier I, 7.0 at Tier II and 0.8 at Tier III.
+    expeditionId === "EXP_005" && encounterId === "BOSS_EXP_BELLBEAST" ? tier === 3 ? 1.024 : tier === 2 ? 1.02 : 1.009 : expeditionId === "EXP_005" && encounterId === "BOSS_EXP_CANTOR" ? tier === 3 ? 0.99 : tier === 2 ? 0.994 : 0.996 : 1
+  );
   const bossTierThree = tier === 3 && encounterId?.startsWith("BOSS_");
   const bossHpAdjustment = bossTierThree ? expeditionId === "EXP_001" ? 0.965 : expeditionId === "EXP_003" ? 0.98 : 1 : 1;
   const bossDefenseAdjustment = bossTierThree ? expeditionId === "EXP_001" ? 0.985 : expeditionId === "EXP_003" ? 0.99 : 1 : 1;
@@ -56874,7 +56903,7 @@ function regionalPowerMultipliers(expeditionId, tier, enabled, encounterId, root
 }
 function regionalCombatPowerBoost(expeditionId, combatPower, enabled) {
   if (!enabled || !Number.isFinite(combatPower)) return 1;
-  const baseline = expeditionId === "EXP_001" ? 2500 : expeditionId === "EXP_003" ? 6e3 : void 0;
+  const baseline = expeditionId === "EXP_001" ? 2500 : expeditionId === "EXP_003" ? 6e3 : expeditionId === "EXP_005" ? 8e3 : void 0;
   if (!baseline) return 1;
   return Math.min(1.4, Math.max(1, 1 + Math.log2(Math.max(1, combatPower / baseline)) * 0.18));
 }

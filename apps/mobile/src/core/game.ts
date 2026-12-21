@@ -46,7 +46,7 @@ import {commitMealActivityTime,mealSpeedFactor,retimeReservedMealCraft} from './
 import {activeDungeonCandyBonus,tickDungeonCandy} from './dungeon-candy';
 import {autoEatFoodOrder,advanceAutoEatFoodSelection,queuedFoodQuantity} from './food-queue';
 export {setAutoEatFoodQueue} from './food-queue';
-import {characterLevelFromXp,legacyCharacterLevelFromXp,rebasedCombatLevelFromLegacyLevel,levelFromXp,totalXpAtLevel,classCombatSkillLevelFromXp} from './progression';
+import {characterLevelFromXp,legacyCharacterLevelFromXp,rebasedCombatLevelFromLegacyLevel,levelFromXp,gatheringLevelFromXp,totalXpAtLevel,gatheringTotalXpAtLevel,classCombatSkillLevelFromXp} from './progression';
 import {random01} from './rng';
 import {characterNameError,normalizeCharacterName} from './character-creation';
 import {noviceItemId,noviceSetFor} from '../content/novice-sets';
@@ -1601,7 +1601,7 @@ function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number,
     if(!gear||!validGearMultiplier(gear.rateMultiplier,6.75)||!validGearMultiplier(gear.xpMultiplier,1.48)||!validGearMultiplier(gear.rareChanceMultiplier,1.925))throw Error('gathering_review_invalid_multiplier');
     if(g.skillId==='herbalism'&&(gear.rateMultiplier!==1||gear.xpMultiplier!==1||gear.rareChanceMultiplier!==1))throw Error('gathering_review_herbalism_not_authored');
     const tools=gear.toolEffects;
-    if(tools&&(g.skillId==='herbalism'||!Number.isFinite(tools.timeMultiplier)||tools.timeMultiplier<0||tools.timeMultiplier>1.15+1e-9||!validGearMultiplier(tools.skillXpMultiplier,1.6)||!validGearMultiplier(tools.rarityChanceMultiplier,1.25)))throw Error('gathering_review_invalid_tool_effects');
+    if(tools&&(g.skillId==='herbalism'||!Number.isFinite(tools.timeMultiplier)||tools.timeMultiplier<0||tools.timeMultiplier>1.15+1e-9||!validGearMultiplier(tools.skillXpMultiplier,1.3)||!validGearMultiplier(tools.rarityChanceMultiplier,1.25)))throw Error('gathering_review_invalid_tool_effects');
     const toolPacing=tools?g.difficultyMultiplier*tools.timeMultiplier:pacing.timeMultiplier;
     const supplyGatherSpeed=dailySupplySpeedMultiplier(state,'gathering_speed',elapsed);
     const effectiveActionSeconds=g.seconds*GATHER_TIME_SCALE*activeEarlyActionTimeScale(state.activity.earlyPaceTimeScale,state.skills,g.skillId)*toolPacing*effect.actionTimeMultiplier*(method?.actionTimeMultiplier??1)/(multipliers.gatheringSpeedMultiplier*specialtySpeed*mastery.speed*affinity.speedMultiplier*gear.rateMultiplier*supplyGatherSpeed);
@@ -1726,7 +1726,7 @@ function projectedIdleContext(state:GameState,reward:RewardBundle,settleAtMs:num
     const gathering=[...GATHERING,...HERB_NODES].find(row=>row.id===activity.targetId);
     const skillId=gathering?.skillId??activity.kind;
     const skill=state.skills.find(row=>row.skillId===skillId);
-    if(skill)skillLevels[skillId]=levelFromXp(skill.xp+reward.xp);
+    if(skill)skillLevels[skillId]=(['mining','woodcutting','fishing','herbalism'] as string[]).includes(skillId)?gatheringLevelFromXp(skill.xp+reward.xp):levelFromXp(skill.xp+reward.xp);
   }else if(activity.kind==='exploration'){
     const skill=state.skills.find(row=>row.skillId==='exploration');if(skill)skillLevels.exploration=levelFromXp(skill.xp+reward.xp);
   }
@@ -2124,7 +2124,9 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:Qu
   const reward:RewardBundle=idleWindow.shouldStop&&!boosted.stoppedReason?{...boosted,stoppedReason:idleStopReason,goalReached:!idleWindow.safety}:boosted;
   if(state.activity.kind!=='combat'){
     const recovering=settleOutOfCombatRecovery(state,settledAtMs);
-    const skills=state.skills.map(x=>x.skillId===state.activity!.kind?{...x,xp:x.xp+reward.xp,level:levelFromXp(x.xp+reward.xp)}:x);
+    const isGathering=(['mining','woodcutting','fishing','herbalism'] as string[]).includes(state.activity!.kind);
+    const levelFn=isGathering?gatheringLevelFromXp:levelFromXp;
+    const skills=state.skills.map(x=>x.skillId===state.activity!.kind?{...x,xp:x.xp+reward.xp,level:levelFn(x.xp+reward.xp)}:x);
     const routed=routeRewards(recovering,reward.items,settledAtMs);
     const exploredRouteIds=state.activity.kind==='exploration'&&reward.kills>0?[...new Set([...(state.exploredRouteIds??[]),state.activity.targetId])]:(state.exploredRouteIds??[]);
     const nextBase={...recovering,skills,...routed,rewardRemainders:reward.nextRewardRemainders??state.rewardRemainders,unlockedMonsterIds:[...new Set([...state.unlockedMonsterIds,...(reward.explorationDiscoveries??[])])],exploredRouteIds,activity:idleWindow.shouldStop?null:{...state.activity,lastClaimAtMs:settledAtMs,progressFraction:reward.nextProgressFraction}} as GameState;

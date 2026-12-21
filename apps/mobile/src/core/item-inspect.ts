@@ -57,11 +57,13 @@ export function itemInspectModel(state:GameState,itemId:string,instanceId?:strin
     if(recipe.output.itemId!==itemId)continue;
     sources.push({kind:'crafting',title:recipe.name,detail:`${title(recipe.skillId)} Lv ${recipe.level} · ${recipe.gold} gold`,navigation:{kind:'skills',skillId:recipe.skillId,mode:'crafting',recipeId:recipe.id,button:'Open recipe',detail:`Open ${recipe.name}.`}});
   }
-  for(const monster of MONSTERS){
-    for(const drop of monsterRewardDisplayV2(monster)){
-      if(drop.itemId!==itemId)continue;
-      const regionId=WORLD_ZONES.find(zone=>zone.name===monster.zone)?.id;
-      sources.push({kind:'combat',title:monster.name,detail:`${monster.zone} · Lv ${monster.level} · ${pct(drop.chance)} drop`,navigation:{kind:'combat',monsterId:monster.id,zoneName:monster.zone,regionId,button:'Open hunt',detail:`Open ${monster.name} in ${monster.zone}.`}});
+  if(item.type!=='material'){
+    for(const monster of MONSTERS){
+      for(const drop of monsterRewardDisplayV2(monster)){
+        if(drop.itemId!==itemId)continue;
+        const regionId=WORLD_ZONES.find(zone=>zone.name===monster.zone)?.id;
+        sources.push({kind:'combat',title:monster.name,detail:`${monster.zone} · Lv ${monster.level} · ${pct(drop.chance)} drop`,navigation:{kind:'combat',monsterId:monster.id,zoneName:monster.zone,regionId,button:'Open hunt',detail:`Open ${monster.name} in ${monster.zone}.`}});
+      }
     }
   }
   if(item.id.startsWith('START_')||item.id.startsWith('basic_'))sources.unshift({kind:'starting',title:'Starting equipment',detail:'Granted by a matching class loadout.'});
@@ -69,7 +71,7 @@ export function itemInspectModel(state:GameState,itemId:string,instanceId?:strin
     let combatProjectionCount=0;
     const materialSources=workingTowardItemSourceEntries(state,itemId).map(source=>{
       const isCombat=source.type==='monster_drop';
-      const projection=isCombat&&combatProjectionCount>=6?undefined:acquisitionProjectionForDestination(state,itemId,1,source.destination);
+      const projection=isCombat&&combatProjectionCount>=3?undefined:acquisitionProjectionForDestination(state,itemId,1,source.destination);
       if(isCombat)combatProjectionCount++;
       const plan=projection||source.type!=='crafting'?undefined:materialAcquisitionPlanForDestination(state,itemId,1,source.destination);
       const summary=plan?materialAcquisitionPlanSummary(plan):undefined;
@@ -214,7 +216,7 @@ export function itemInspectModel(state:GameState,itemId:string,instanceId?:strin
   }
   if(item.salvage)effectLines.push(`Salvage: ${item.salvage.quantity}× ${itemDef(item.salvage.itemId).name}`);
 
-  const actionableSources=sources.map(source=>source.navigation?{...source,availability:workingTowardDestinationAvailability(state,source.navigation)}:source);
+  const actionableSources=sources.map(source=>source.navigation&&!source.availability?{...source,availability:workingTowardDestinationAvailability(state,source.navigation)}:source);
   const actionableUses=usedIn.map(recipe=>{
     const definition=RECIPES.find(row=>row.id===recipe.recipeId)!;
     // Recipes for another class remain informative, but cannot deep-link to a hidden crafting card.

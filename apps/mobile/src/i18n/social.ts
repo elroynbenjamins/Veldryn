@@ -2763,6 +2763,41 @@ export const socialTranslationRows = {
     "Impatto dei membri dai boss mondiali conclusi, poi i membri conteggiati.",
     "Impact des membres sur les boss mondiaux terminés, puis les membres comptés."
   ],
+  "Combat Power": [
+    "Kampfkraft",
+    "Poder de combate",
+    "Gevechtskracht",
+    "Potenza di combattimento",
+    "Puissance de combat"
+  ],
+  "Guild Combat Power": [
+    "Kampfkraft der Gilde",
+    "Poder de combate del gremio",
+    "Gevechtskracht van de gilde",
+    "Potenza di combattimento della gilda",
+    "Puissance de combat de la guilde"
+  ],
+  "Combat Power of every character with a published co-op profile.": [
+    "Kampfkraft aller Charaktere mit veröffentlichtem Koop-Profil.",
+    "Poder de combate de cada personaje con un perfil cooperativo publicado.",
+    "Gevechtskracht van elk personage met een gepubliceerd coöpprofiel.",
+    "Potenza di combattimento di ogni personaggio con un profilo cooperativo pubblicato.",
+    "Puissance de combat de chaque personnage ayant un profil coopératif publié."
+  ],
+  "Members' published Combat Power, then members counted.": [
+    "Veröffentlichte Kampfkraft der Mitglieder, dann die Zahl der gewerteten Mitglieder.",
+    "Poder de combate publicado de los miembros y después los miembros contados.",
+    "Gepubliceerde gevechtskracht van leden, daarna het aantal getelde leden.",
+    "Potenza di combattimento pubblicata dei membri, poi i membri conteggiati.",
+    "Puissance de combat publiée des membres, puis les membres comptés."
+  ],
+  "{value} power": [
+    "{value} Kampfkraft",
+    "{value} de poder",
+    "{value} kracht",
+    "{value} potenza",
+    "{value} de puissance"
+  ],
   "Guild level, then Guild XP. Prestige-only.": [
     "Gildenstufe, dann Gilden-EP. Nur Prestige.",
     "Primero se ordena por nivel de gremio y después por EXP de gremio. Solo cuenta para el prestigio.",

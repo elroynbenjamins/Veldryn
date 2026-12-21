@@ -269,6 +269,31 @@ BEGIN
       CASE WHEN p_board='world_boss_impact' THEN t.takedowns::numeric
         ELSE t.impact::numeric END AS secondary_value
     FROM totals t;
+  ELSIF p_board='combat_power' THEN
+    -- Combat Power is a large derived rating (gear, sets, gems, class scaling,
+    -- Stat Tree, companion). It is NOT recomputed here: re-deriving it in SQL
+    -- would fork the formula and drift from the number the game shows. The
+    -- only trusted figure is the one the co-op service already computes from
+    -- the authoritative save and stores on the published Echo snapshot, which
+    -- the dungeon gate reads too. No client stat upload can reach this board.
+    -- A character that has never published a profile has no verified rating
+    -- and is simply absent, rather than counted as zero.
+    RETURN QUERY
+    WITH latest_profile AS (
+      SELECT DISTINCT ON (e.character_id) e.character_id,
+        (e.loadout_snapshot->>'combatPower')::numeric AS rating
+      FROM public.echo_profiles e
+      WHERE e.loadout_snapshot->>'combatPower' ~ '^[0-9]{1,9}(\.[0-9]{1,3})?$'
+        AND (e.loadout_snapshot->>'combatPower')::numeric BETWEEN 1 AND 100000000
+      ORDER BY e.character_id,e.profile_version DESC,e.published_at DESC
+    ), per_account AS (
+      SELECT c.account_id,p.rating
+      FROM latest_profile p
+      JOIN public.characters c ON c.id=p.character_id
+    )
+    SELECT a.account_id,floor(SUM(a.rating))::bigint AS value,
+      COUNT(*)::numeric AS secondary_value
+    FROM per_account a GROUP BY a.account_id;
   ELSIF p_board='guild_contribution' THEN
     -- Server-written guild XP contribution. An account may hold rows in more
     -- than one guild (PK is guild_id,account_id), so take its single best
@@ -315,7 +340,8 @@ BEGIN
     'gold','monster_kills','boss_kills','event_points','events_joined',
     'world_boss_impact','world_boss_takedowns','guild_contribution',
     'guild_character_levels','guild_profession_levels','guild_standing',
-    'guild_event_points','guild_world_boss_impact')
+    'guild_event_points','guild_world_boss_impact','combat_power',
+    'guild_combat_power')
   THEN
     RETURN public.rankings_board_server_v2(
       p_requester,p_board,p_limit,p_offset);
@@ -326,7 +352,7 @@ BEGIN
   -- Member scores come from the same verified account scorer as the player
   -- boards, which is why a guild total can never contain an unverified value.
   IF p_board IN ('guild_character_levels','guild_profession_levels',
-    'guild_event_points','guild_world_boss_impact') THEN
+    'guild_event_points','guild_world_boss_impact','guild_combat_power') THEN
     WITH member_metrics AS (
       -- One board per Guild Standing pillar, so a guild can see the board
       -- behind the pillar it is losing instead of only the pillar's score.
@@ -337,6 +363,7 @@ BEGIN
           WHEN 'guild_profession_levels' THEN 'profession_total'
           WHEN 'guild_event_points' THEN 'event_points'
           WHEN 'guild_world_boss_impact' THEN 'world_boss_impact'
+          WHEN 'guild_combat_power' THEN 'combat_power'
           -- No silent default: an unmapped board reaches the scorer as NULL
           -- and is rejected there rather than scored as something else.
           ELSE NULL END) m
@@ -386,6 +413,7 @@ BEGIN
         WHEN 'guild_character_levels' THEN 'Guild Character Levels'
         WHEN 'guild_profession_levels' THEN 'Guild Profession Levels'
         WHEN 'guild_event_points' THEN 'Guild Event Points'
+        WHEN 'guild_combat_power' THEN 'Guild Combat Power'
         ELSE 'Guild World Boss Impact' END,
       'description',CASE p_board
         WHEN 'guild_character_levels'
@@ -394,10 +422,13 @@ BEGIN
           THEN 'Combined profession levels of every member, then members counted.'
         WHEN 'guild_event_points'
           THEN 'Members'' points from finished Party Events, then members counted.'
+        WHEN 'guild_combat_power'
+          THEN 'Members'' published Combat Power, then members counted.'
         ELSE 'Members'' Impact from finished World Bosses, then members counted.'
       END,
       'unit',CASE p_board
         WHEN 'guild_event_points' THEN 'points'
+        WHEN 'guild_combat_power' THEN 'power'
         WHEN 'guild_world_boss_impact' THEN 'impact'
         ELSE 'levels' END,
       'prestigeOnly',true,'generatedAtMs',
@@ -517,6 +548,7 @@ BEGIN
     WHEN p_board='world_boss_impact' THEN 'World Boss Impact'
     WHEN p_board='world_boss_takedowns' THEN 'World Boss Takedowns'
     WHEN p_board='guild_contribution' THEN 'Guild Contribution'
+    WHEN p_board='combat_power' THEN 'Combat Power'
     ELSE initcap(replace(p_board,'_',' ')) END;
   v_unit := CASE WHEN p_board='profession_total' THEN 'levels'
     WHEN p_board='achievement_score' THEN 'points'
@@ -531,6 +563,7 @@ BEGIN
     WHEN p_board='world_boss_impact' THEN 'impact'
     WHEN p_board='world_boss_takedowns' THEN 'takedowns'
     WHEN p_board='guild_contribution' THEN 'contribution'
+    WHEN p_board='combat_power' THEN 'power'
     ELSE 'level' END;
   v_description := CASE WHEN p_board='profession_total'
       THEN 'Combined levels of existing account characters, from trusted online saves.'
@@ -560,6 +593,8 @@ BEGIN
       THEN 'Finished World Bosses defeated with your help.'
     WHEN p_board='guild_contribution'
       THEN 'Guild XP contributed to your guild, then that guild''s level.'
+    WHEN p_board='combat_power'
+      THEN 'Combat Power of every character with a published co-op profile.'
     ELSE 'Highest server-saved character profession level, then XP.' END;
 
   WITH scores AS (

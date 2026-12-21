@@ -1,9 +1,16 @@
 import {RANKING_ACCOUNT_STAT_BOARDS,RANKING_BOARDS,RANKING_EVENT_BOARDS,RANKING_GROUPS,RANKING_GUILD_BOARDS,rankingBoardDefinition,rankingValueLabel,type RankingEntry} from '../src/core/rankings';
 import {RANKING_PAGE_SIZE,rankingPageOffset,projectRankingPage,splitRankingDisplay,rankingCanStartRead} from '../src/core/ranking-pagination';
 const assert=(condition:boolean,message:string)=>{if(!condition)throw new Error(message)};
-assert(RANKING_BOARDS.length===34,'expected all rankings');
+assert(RANKING_BOARDS.length===36,'expected all rankings');
+assert(rankingBoardDefinition('combat_power').group==='Account'&&rankingBoardDefinition('guild_combat_power').group==='Guilds','Combat Power is ranked per account and per guild');
+assert(rankingValueLabel('combat_power',128400)==='128,400 power','combat power label');
+assert(rankingBoardDefinition('combat_power').description.includes('published'),'Combat Power copy must say the rating comes from a published profile');
 assert(rankingBoardDefinition('guild_event_points').unit==='points'&&rankingBoardDefinition('guild_world_boss_impact').unit==='impact','guild pillar boards keep their pillar units');
-assert(RANKING_GUILD_BOARDS.filter(id=>id.startsWith('guild_')&&id!=='guild_standing'&&id!=='guild_contribution').length===4,'every Guild Standing pillar built from member scores has its own board');
+// Guild Standing scores four pillars from member scores (plus guild XP).
+// Each must stay openable as its own board. guild_combat_power is a guild
+// total that is deliberately NOT a standing pillar; adding it to the
+// composite is a balance decision, not something this test should force.
+for(const pillar of ['guild_character_levels','guild_profession_levels','guild_event_points','guild_world_boss_impact'])assert(RANKING_GUILD_BOARDS.includes(pillar as typeof RANKING_GUILD_BOARDS[number]),'Guild Standing pillar needs its own board: '+pillar);
 assert(RANKING_BOARDS.filter(board=>board.group==='Guilds')[0].id==='guild_standing','the game-wide guild board opens the Guilds group');
 assert(rankingValueLabel('guild_standing',4120)==='4,120 points','guild standing is a point total');
 assert(rankingBoardDefinition('guild_standing').description.includes('1,000')&&rankingBoardDefinition('guild_standing').description.includes('Bosses'),'standing copy names the pillar scale and every pillar');

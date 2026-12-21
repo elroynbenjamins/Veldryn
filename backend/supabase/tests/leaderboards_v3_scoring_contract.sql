@@ -34,7 +34,7 @@ BEGIN
    'faith','achievement_score','dungeon_tier','dungeon_clears',
    'character_level_total','character_level_best','gold','monster_kills',
    'boss_kills','event_points','events_joined','world_boss_impact',
-   'world_boss_takedowns','guild_contribution'
+   'world_boss_takedowns','guild_contribution','combat_power'
  ] LOOP
    SELECT public.rankings_board_server_v3(v_account,v_board,51,0) INTO v_out;
    IF v_out->>'board'<>v_board OR jsonb_typeof(v_out->'entries')<>'array'
@@ -65,7 +65,7 @@ BEGIN
  END LOOP;
 
  FOREACH v_board IN ARRAY ARRAY['guild_character_levels','guild_profession_levels','guild_standing',
-   'guild_event_points','guild_world_boss_impact'] LOOP
+   'guild_event_points','guild_world_boss_impact','guild_combat_power'] LOOP
    SELECT public.rankings_board_server_v3(v_account,v_board,51,0) INTO v_out;
    IF v_out->>'board'<>v_board OR jsonb_typeof(v_out->'entries')<>'array'
      OR jsonb_typeof(v_out->'self')<>'object'

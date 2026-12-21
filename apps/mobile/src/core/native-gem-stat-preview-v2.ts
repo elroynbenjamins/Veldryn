@@ -77,3 +77,28 @@ export function projectWornNativeStatGemsV2(state:GameState):NativeGemStatPrevie
  }
  return validateNativeGemStatPreviewV2(totals);
 }
+/** Display-only projection for a SAVED build the character is not wearing.
+ * Each socket is resolved from the copy the build itself names, so a loadout
+ * preview reads that build's gems instead of the worn one's. It deliberately
+ * omits requireNativeStatSocketCopyV2's equipped-custody check: a saved
+ * build's copies legitimately sit in Inventory or the Bank. This grants no
+ * socket, combat, CP or reward authority, and never throws: a slot whose copy
+ * cannot be resolved contributes nothing rather than failing the preview. */
+export function projectSavedLoadoutNativeStatGemsV2(state:GameState,classId:string,equipment:Partial<Record<GearSlot,string>>,instanceIds?:Partial<Record<GearSlot,string>>):NativeGemStatPreviewV2{
+ const totals:Partial<Record<keyof NativeGemStatPreviewV2,number>>={};
+ for(const [slot,itemId] of Object.entries(equipment)){
+  const marker=instanceIds?.[slot as GearSlot];
+  if(!itemId||!marker)continue;
+  try{
+   const records=(state.account.craftedGearInstances??[]).filter(r=>r?.id===marker&&r?.itemId===itemId);
+   const item=itemDef(itemId),enhancement=records[0]?.enhancement;
+   if(records.length!==1||!enhancement||item.type!=='gear'||item.slot!==slot||(item.classRestriction&&item.classRestriction!==classId))continue;
+   const named=enhancement.statGemId,roll=enhancement.statGemRollPercent;
+   const candidates=[enhancement.statGemId,enhancement.effectGemId,...(enhancement.gemIds??[])].filter(nativeStatGemItemV2);
+   if(!candidates.length)continue;
+   if(!nativeStatGemItemV2(named)||enhancement.effectGemId===named||candidates.some(id=>id!==named)||roll===undefined)continue;
+   for(const row of nativeStatGemSourcesSharedV2(named,roll))totals[row.stat]=Math.round(((totals[row.stat]??0)+row.value)*1e9)/1e9;
+  }catch{/* an unreadable copy contributes no gem stats to the preview */}
+ }
+ return validateNativeGemStatPreviewV2(totals);
+}

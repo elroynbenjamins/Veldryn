@@ -37,8 +37,23 @@ export function equippedWeaponBonusStats(state:GameState):Partial<EquipmentSetSt
   const copy=raw?normalizeCraftedGearInstances([raw])[0]:undefined;
   if(!copy?.weaponBonuses?.length)return {};
   const stats:Partial<EquipmentSetStats>={};
-  for(const bonus of copy.weaponBonuses)stats[bonus.stat]=(stats[bonus.stat]??0)+bonus.basisPoints/10_000;
+  for(const bonus of copy.weaponBonuses)addRolledBonus(stats,bonus.stat,bonus.basisPoints/10_000);
   return stats;
+}
+
+/** Dodge chance granted by each point of Speed, wherever Speed comes from. */
+export const SPEED_DODGE_SHARE=.25;
+/** A rolled bonus shown as "Speed" is Speed, whichever key its receipt was minted under.
+ * Haste and Evasion rolls of every version are the one stat: attack speed plus a quarter
+ * as much dodge, exactly as set bonuses and the Stat Tree grant it. Receipts keep their
+ * key and basis points; only what they do in combat is unified. */
+function addRolledBonus(stats:Partial<EquipmentSetStats>,stat:EquipmentSetStatKey,value:number){
+  if(stat==='haste'||stat==='evasion'){
+    stats.haste=(stats.haste??0)+value;
+    stats.evasion=(stats.evasion??0)+value*SPEED_DODGE_SHARE;
+    return;
+  }
+  stats[stat]=(stats[stat]??0)+value;
 }
 
 /** Only exact equipped non-weapon receipts contribute their validated permanent bonuses.
@@ -55,13 +70,10 @@ export function equippedEquipmentBonusStats(state:GameState):Partial<EquipmentSe
     if(!copy?.equipmentBonuses?.length)continue;
     for(const bonus of copy.equipmentBonuses){
       const value=bonus.basisPoints/10_000;
-      stats[bonus.stat]=(stats[bonus.stat]??0)+value;
-      // Only new v8 copies use unified Speed and Ability Power. Old receipts
-      // retain their original semantics and values.
-      if(copy.equipmentBonusRollVersion===8){
-        if(bonus.stat==='haste')stats.evasion=(stats.evasion??0)+value*.25;
-        if(bonus.stat==='abilityDamage')stats.healingPower=(stats.healingPower??0)+value;
-      }
+      addRolledBonus(stats,bonus.stat,value);
+      // Only new v8 copies use unified Ability Power. Old receipts retain their
+      // original Ability Damage semantics and values.
+      if(copy.equipmentBonusRollVersion===8&&bonus.stat==='abilityDamage')stats.healingPower=(stats.healingPower??0)+value;
     }
   }
   return stats;

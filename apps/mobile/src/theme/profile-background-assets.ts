@@ -1,8 +1,5 @@
-import {getAbyssalReviewAssets} from './abyssal-integration-assets';
 import {ImageSourcePropType} from 'react-native';
 import {STANDARD_SCENE_ART} from './profile-standard-scene-assets';
-import {CELESTIAL_IDS,getEnabledCelestialAssets} from './celestial-integration-assets';
-const celestial=getEnabledCelestialAssets();
 
 export interface ProfileBackgroundPreview{
   id:string;
@@ -32,16 +29,12 @@ export const PROFILE_BACKGROUND_PREVIEWS:readonly ProfileBackgroundPreview[]=[
   {id:'veillands-threshold',name:'Veillands Threshold',source:require('../../assets/profile-backgrounds/bg_veillands-threshold.webp'),status:'export_prepared',unlockBinding:null},
   {id:'bg_veilbreak',name:'Veilbreak Gothic Moonruins',source:require('../../assets/profile-backgrounds/bg_veilbreak.webp'),status:'export_prepared',unlockBinding:null},
   {id:'bg_frostfall',name:'Aurora Winter Sky',source:require('../../assets/profile-backgrounds/bg_frostfall.webp'),status:'export_prepared',unlockBinding:null},
-  // Grand Storehouse previews from its own wide art; a dedicated 320x180 export can replace this.
-  {id:'bg_grand_storehouse',name:'Grand Storehouse',source:require('../../assets/card-backgrounds/grand_storehouse_wide_v2.webp'),status:'export_prepared',unlockBinding:null},
+  {id:'bg_grand_storehouse',name:'Grand Storehouse',source:require('../../assets/profile-backgrounds/bg_grand_storehouse.webp'),status:'export_prepared',unlockBinding:null},
   {id:'bg_kingdom_approach',name:'Kingdom Approach',source:require('../../assets/profile-backgrounds/bg_kingdom_approach.webp'),status:'export_prepared',unlockBinding:null},
   {id:'bg_forest_sanctum',name:'Forest Sanctum',source:require('../../assets/profile-backgrounds/bg_forest_sanctum.webp'),status:'export_prepared',unlockBinding:null},
   {id:'dungeon:asterfall:rootbound-sanctuary',name:'Rootbound Sanctuary',source:require('../../assets/profile-backgrounds/dungeon-asterfall-rootbound-sanctuary.webp'),status:'export_prepared',unlockBinding:null},
   {id:'dungeon:sunscar:buried-observatory',name:'Buried Observatory',source:require('../../assets/profile-backgrounds/dungeon-sunscar-buried-observatory.webp'),status:'export_prepared',unlockBinding:null},
   {id:'dungeon:frostmarch:shiverlake-reflections',name:'Shiverlake Reflections',source:require('../../assets/profile-backgrounds/dungeon-frostmarch-shiverlake-reflections.webp'),status:'export_prepared',unlockBinding:null},
-  ...(celestial?[{id:CELESTIAL_IDS.background,name:'Astral Sanctum',source:celestial.scene.background,status:'export_prepared' as const,unlockBinding:null}]:[]),
-  {id:'premium:celestial-sovereign:astral-sanctum',name:'Astral Sanctum',source:celestial.scene.background,status:'export_prepared',unlockBinding:null},
-  {id:'premium:abyssal-majesty:forgotten-abyss',name:'The Forgotten Abyss',source:getAbyssalReviewAssets().scene.background,status:'export_prepared',unlockBinding:null},
   // Standard set scenes appear only once their art is registered.
   ...STANDARD_SCENE_ART.map(row=>({id:row.id,name:row.name,source:row.thumb,status:'export_prepared' as const,unlockBinding:null})),
 ] as const;

@@ -36,7 +36,7 @@ import {ProfileUnlockSheet} from './ProfileUnlockSheet';
 import {PROFILE_ALL_EFFECTS,profileAnimatedBorderDefinition} from '../../core/profile-effects';
 import {cosmeticArtByBorder,cosmeticArtByEffect} from '../../theme/profile-cosmetic-render-art';
 import {profileCosmeticRuntimeByEffect} from '../../theme/profile-cosmetic-runtime-v1';
-import {wardrobeVisualSections,wardrobeCollectionLabel,privateStandardReworkQuickSets} from './wardrobe-visual-tiers';
+import {wardrobeVisualSections,wardrobeCollectionLabel} from './wardrobe-visual-tiers';
 import {ProfileEffectThumbnail} from '../ProfileCosmeticMotion';
 
 /** Image ids/names only; the wardrobe model itself stays free of asset requires. */
@@ -48,12 +48,14 @@ export const WARDROBE_ASSETS:WardrobeAssets={
 /** Badges have their own owned-state provider, so they ride beside the wardrobe chips. */
 export type ChipKind=WardrobeKind|'badge'|'set';
 const COMMIT_DELAY_MS=700;
+/** How long a write may take to show up in the saved look before it counts as refused. */
+const UNCONFIRMED_WRITE_GRACE_MS=400;
 export interface ProfileEquipNotice{name:string;undo:()=>void}
 export interface ProfilePreviewChoice{name:string;unlocked:boolean;equipped:boolean;equip:()=>void;cancel:()=>void}
 /** Optional port, supplied only after the combined command and fresh self-only name readback are available. */
 export interface UltraLuxeFullSetPort{names:VerifiedFullSetNames;apply:(plan:FullSetPlan)=>Promise<OnlineSnapshot>;undo?:(token:LuxeUndoToken)=>Promise<OnlineSnapshot>}
-const LUXE_LABELS=['Celestial Sovereign','Abyssal Majesty','Sakura Enchantment','Stormforged Sovereign'];
-const LUXE_ACCENTS=['#F3C86F','#FF9460','#F5A6C8','#63CFFF'];
+const LUXE_LABELS=['Sakura Enchantment','Stormforged Sovereign'];
+const LUXE_ACCENTS=['#F5A6C8','#63CFFF'];
 
 export function ProfileLookPanel({state,chip,categories,verifiedCollections,onChange,onNavigateSource,onPreviewStateChange,onDirtyChange,onNotice,onPreviewChoice,fullSetPort,fullSetEnabled=false,active=true}:{
  state:GameState;chip:ChipKind;categories:WardrobeCategory[];verifiedCollections?:ReviewGrantSnapshot;onChange:(next:GameState)=>void|Promise<void>;onNavigateSource?:(destination:ProfileCustomizationDestination)=>void;
@@ -96,11 +98,23 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
    if(accountRef.current!==next.accountId||!base.character||base.character.id!==next.characterId)return;
    if(!newUltraLuxePatchAllowed(base,{accountId:next.accountId,characterId:next.characterId},verifiedRef.current,next.patch))return;
    const rebased={...wardrobeEquipped(base),...next.patch};
-   sentRef.current=JSON.stringify(rebased);
-   await onChangeRef.current(applyWardrobeEquipped(base,rebased));
+   const sent=JSON.stringify(rebased);
+   sentRef.current=sent;
+   try{await onChangeRef.current(applyWardrobeEquipped(base,rebased));}catch{/* handled as an unconfirmed write below */}
 
    // Let the committed state reach this component before the next write reads it.
    await new Promise<void>(resolve=>setTimeout(resolve,0));
+   // A write the server refused or changed never matches what was sent. Without this the
+   // panel would wait for it forever: the selection would keep showing a look that was not
+   // saved, and Luxe equip and undo would stay blocked behind "Finish saving".
+   if(sentRef.current!==sent||JSON.stringify(wardrobeEquipped(stateRef.current))===sent)return;
+   await new Promise<void>(resolve=>setTimeout(resolve,UNCONFIRMED_WRITE_GRACE_MS));
+   if(sentRef.current!==sent)return;
+   const actual=wardrobeEquipped(stateRef.current);
+   if(JSON.stringify(actual)===sent)return;
+   sentRef.current=null;
+   if(pendingRef.current||!mounted.current||accountRef.current!==next.accountId||stateRef.current.character?.id!==next.characterId)return;
+   selectionRef.current=actual;setSelection(actual);
   }).catch(()=>{});
  },[accountId]);
  const queueCommit=useCallback((next:WardrobeEquipped)=>{
@@ -136,7 +150,7 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
  useEffect(()=>{setCustomTitle(saved.title)},[saved.title]);
 
  const quickSets=useMemo(()=>{
-  const legacy=privateStandardReworkQuickSets(state,[...quickCosmeticSets(state),...ownedNewUltraLuxeQuickSets(state,grantScope,verifiedCollections)]);
+  const legacy=[...quickCosmeticSets(state),...ownedNewUltraLuxeQuickSets(state,grantScope,verifiedCollections)];
   if(!fullSetEnabled&&!fullSetPort)return legacy;
   if(!fullSetPort||!state.character)return legacy.filter(set=>!ultraLuxeFullSetNamePreset(set.id));
   const scope={accountId,characterId:state.character.id},current=wardrobeEquipped(state);
@@ -153,7 +167,7 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
  // Confirmed collection ownership must not vanish just because the gameplay/name projection is delayed.
  // This is a read-only status row, never an equip path or a grant.
  const pendingLuxe=ULTRA_LUXE_FULL_SET_DEFINITIONS.flatMap((def,i)=>{
-  if(![2,3].includes(i)||!reviewGrantAllowsFullSet(verifiedCollections,grantScope,def[0])||quickSets.some(set=>ultraLuxeFullSetNamePreset(set.id)===ultraLuxeFullSetNamePreset(def[0])))return [];
+  if(!reviewGrantAllowsFullSet(verifiedCollections,grantScope,def[0])||quickSets.some(set=>ultraLuxeFullSetNamePreset(set.id)===ultraLuxeFullSetNamePreset(def[0])))return [];
   return [{id:def[0],name:LUXE_LABELS[i],accent:LUXE_ACCENTS[i]}];
  });
  const category=categories.find(row=>row.kind===chip);

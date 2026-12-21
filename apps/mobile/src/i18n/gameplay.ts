@@ -521,6 +521,8 @@ const common={
  "Accuracy":["Accuracy","Trefferchance","Precisión","Nauwkeurigheid","Precisione","Précision"],
  "Evasion":["Evasion","Ausweichen","Evasión","Ontwijking","Schivata","Esquive"],
  "Haste":["Haste","Tempo","Celeridad","Snelheid","Rapidità","Célérité"],
+ "Speed":["Speed","Tempo","Velocidad","Snelheid","Velocità","Vitesse"],
+ "Dodge chance":["Dodge chance","Ausweichchance","Probabilidad de esquivar","Ontwijkkans","Probabilità di schivata","Chance d'esquive"],
  "Armor bonus":["Armor bonus","Rüstungsbonus","Bono de armadura","Pantserbonus","Bonus armatura","Bonus d'armure"],
  "Ward":["Ward","Schutz","Protección","Bescherming","Protezione","Protection"],
  "Tenacity":["Tenacity","Zähigkeit","Tenacidad","Vasthoudendheid","Tenacia","Ténacité"],

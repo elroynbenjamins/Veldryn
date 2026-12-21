@@ -89,6 +89,10 @@ on:
       - 'backend/src/server/exploration/scouting-http-application.ts'
       - 'apps/mobile/tests/exploration-scouting-review.ts'
       - 'apps/mobile/tsconfig.exploration-scouting-review.json'
+      - 'apps/mobile/tests/exploration-scouting-camp-capacity-review.ts'
+      - 'backend/tests/scouting-camp-capacity-sql-static.cjs'
+      - 'backend/src/server/exploration/scouting-camp-capacity.ts'
+      - 'backend/supabase/migrations/20261220120000_scouting_camp_additive_capacity_v1.sql'
       - '.github/workflows/exploration-scouting-review.yml'
   workflow_dispatch:
 permissions:
@@ -96,6 +100,7 @@ permissions:
 jobs:
   scouting:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: apps/mobile

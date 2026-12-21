@@ -2,7 +2,7 @@ import {strict as assert} from 'node:assert';
 import {SCOUTING_ELITES} from '../scouting-elite-review';
 import {prepareScoutingEliteCombatReview} from '../scouting-elite-combat-review';
 import {verifyPersistedEnemyKitsV2} from '../../combat/v2/enemy-kit-composer';
-import {simulateCombat} from '../../combat/engine-v2-review';
+import {simulateCombat} from '../../combat/engine';
 import type {CombatantDefinition} from '../../combat/types';
 const stats={maxHp:1000,attackPower:80,healingPower:0,defense:40,accuracy:900,evasion:50,critChance:.05,critMultiplier:1.5,haste:0};
 for(const e of SCOUTING_ELITES){

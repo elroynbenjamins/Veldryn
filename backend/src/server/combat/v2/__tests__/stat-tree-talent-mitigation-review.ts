@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {simulateCombatWithServerAuthoritiesV2} from '../../engine-v2-review';
+import {simulateCombatWithServerAuthoritiesV2} from '../../engine';
 import type {CombatInput,CombatantDefinition} from '../../types';
 import {statTreeV2,statTreeRouteV2,CONSTELLATION_POLICY_VERSION_V2} from '../stat-tree-constellation.generated';
 import {issueTalentMitigationReviewAuthority,type TalentMitigationReviewAuthority} from '../stat-tree-talent-mitigation-review';

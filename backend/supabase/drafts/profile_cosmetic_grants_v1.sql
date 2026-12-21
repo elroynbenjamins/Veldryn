@@ -17,7 +17,6 @@ create table if not exists private.profile_cosmetic_grant_receipts_v1(
   check (length(idempotency_key) between 8 and 160),
   check (source in ('verified_google_play','ops_comp')),
   check (sku in (
-    'profile_cosmetic_gloamward_set_v1',
     'profile_cosmetic_frostbound_set_v1',
     'profile_cosmetic_amberglass_set_v1',
     'profile_cosmetic_briarbound_set_v1'
@@ -64,7 +63,6 @@ begin
   end if;
 
   case p_sku
-    when 'profile_cosmetic_gloamward_set_v1' then v_border_id:='cosmetic:gloamward:arcane-frame';v_effect_id:='effect_gloamward_wisps';v_icon_ids:=array['cosmetic:gloamward:portrait-seer','cosmetic:gloamward:portrait-magus'];
     when 'profile_cosmetic_frostbound_set_v1' then v_border_id:='cosmetic:frostbound:chime-frame';v_effect_id:='effect_frostbound_winter_veil';v_icon_ids:=array['cosmetic:frostbound:portrait-oracle','cosmetic:frostbound:portrait-warden'];
     when 'profile_cosmetic_amberglass_set_v1' then v_border_id:='cosmetic:amberglass:loop-frame';v_effect_id:='effect_amberglass_ember_motes';v_icon_ids:=array['cosmetic:amberglass:portrait-duelist','cosmetic:amberglass:portrait-vanguard'];
     when 'profile_cosmetic_briarbound_set_v1' then v_border_id:='cosmetic:briarbound:verdant-frame';v_effect_id:='effect_briarbound_verdant_whispers';v_icon_ids:=array['cosmetic:briarbound:portrait-ranger','cosmetic:briarbound:portrait-warden'];

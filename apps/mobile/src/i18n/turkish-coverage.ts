@@ -5229,5 +5229,6 @@ export const TURKISH_COVERAGE = {
   "A shield-led blow connects · {amount}": "Kalkan destekli darbe isabet etti · {amount}",
   "Your steady attack lands · {amount}": "Kararlı saldırın isabet etti · {amount}",
   "Expires in {time}": "{time} içinde sona erer",
-  "Gathering speed": "Toplama hızı"
+  "Gathering speed": "Toplama hızı",
+  "Speed": "Hız"
 } as const satisfies Readonly<Record<string,string>>;

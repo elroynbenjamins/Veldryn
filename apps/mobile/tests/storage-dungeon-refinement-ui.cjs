@@ -28,7 +28,7 @@ assert(inventory.includes('<EquipmentPouchPanel state={state}'),'The Equipment P
 assert(gearPouch.includes('equipment_pouch_upgrade')&&gearPouch.includes('equipment_pouch_equip'),'Equipment Pouch supports capacity upgrades and direct equipping');
 assert(pouch.includes('const columns=gridWidth>=600?8:gridWidth>=440?6:gridWidth>=345?5:4')&&pouch.includes('{width:slotWidth,minHeight:Math.max(slotWidth,62)}'),'Gem grid responds to available width without fixed percentage overflow');
 assert(pouch.includes('onFavorite?')&&pouch.includes('onLock?'),'Gem favorites and locks remain actionable');
-assert(pouch.includes('||protectedGem} onPress={()=>{setSelected(null);setPendingDismantle'),'Protected gems cannot be dismantled accidentally');
+assert(pouch.includes('||protectedGem} onPress={()=>{const quantity=dismantleCount;setSelected(null);setPendingDismantle'),'Protected gems cannot be dismantled accidentally');
 assert(pouch.includes('Gem Pouch,')===false,'Pouch UI is not implementing gameplay inventory logic itself');
 
 // Retain the last server-confirmed dungeon state during harmless catalogue refreshes

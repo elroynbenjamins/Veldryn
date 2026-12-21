@@ -11,17 +11,68 @@ export const ROLLS_PER_CHEST = 2;
 const bank=(id,min,max,weight)=>({kind:'bank',id,min,max,weight});
 const bound=(id,min,max,weight)=>({kind:'bound_material',id,min,max,weight});
 const account=(id,min,max,weight)=>({kind:'account_resource',id,min,max,weight});
+const equipPool=(poolId,weight)=>({kind:'dungeon_equipment',id:poolId,min:1,max:1,weight});
+const weaponPool=(poolId,weight)=>({kind:'dungeon_weapon',id:poolId,min:1,max:1,weight});
 const pool=(id,marks,rows)=>Object.freeze({id,marks,rows:Object.freeze(rows.map(Object.freeze))});
+
+/** Dungeon equipment pools by region. Each entry is an item id; the roll picks one at random. */
+export const DUNGEON_EQUIPMENT_POOLS=Object.freeze({
+ Asterfall:Object.freeze({
+  equipment:Object.freeze([
+   'EQ2_DUNGEON_T2_HEARTWARD_AMULET','EQ2_DUNGEON_T2_HEARTWARD_CHEST',
+   'EQ2_DUNGEON_T2_HEARTWARD_HELMET','EQ2_DUNGEON_T2_HEARTWARD_LEGS',
+   'EQ2_DUNGEON_T2_LIFEBLOOM_AMULET','EQ2_DUNGEON_T2_LIFEBLOOM_CAPE',
+   'EQ2_DUNGEON_T2_LIFEBLOOM_CHEST','EQ2_DUNGEON_T2_LIFEBLOOM_GLOVES',
+   'EQ2_DUNGEON_T2_THORNSTRIDER_BOOTS','EQ2_DUNGEON_T2_THORNSTRIDER_CAPE',
+   'EQ2_DUNGEON_T2_THORNSTRIDER_GLOVES','EQ2_DUNGEON_T2_THORNSTRIDER_RING',
+  ]),
+ }),
+ Sunscar:Object.freeze({
+  equipment:Object.freeze([
+   'EQ2_DUNGEON_T4_HELIARCH_GUARD_CAPE','EQ2_DUNGEON_T4_HELIARCH_GUARD_CHEST',
+   'EQ2_DUNGEON_T4_HELIARCH_GUARD_HELMET','EQ2_DUNGEON_T4_HELIARCH_GUARD_LEGS',
+   'EQ2_DUNGEON_T4_MIRAGEVEIL_ORACLE_CAPE','EQ2_DUNGEON_T4_MIRAGEVEIL_ORACLE_CHEST',
+   'EQ2_DUNGEON_T4_MIRAGEVEIL_ORACLE_GLOVES','EQ2_DUNGEON_T4_MIRAGEVEIL_ORACLE_RING',
+   'EQ2_DUNGEON_T4_SPHINXCLAW_PURSUIT_AMULET','EQ2_DUNGEON_T4_SPHINXCLAW_PURSUIT_BOOTS',
+   'EQ2_DUNGEON_T4_SPHINXCLAW_PURSUIT_GLOVES','EQ2_DUNGEON_T4_SPHINXCLAW_PURSUIT_HELMET',
+  ]),
+ }),
+ Frostmarch:Object.freeze({
+  equipment:Object.freeze([
+   'EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_AMULET','EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_BOOTS',
+   'EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_CAPE','EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_GLOVES',
+   'EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_CAPE','EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_CHEST',
+   'EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_HELMET','EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_RING',
+   'EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_CHEST','EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_HELMET',
+   'EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_LEGS','EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_RING',
+   'EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_CAPE','EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_CHEST',
+   'EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_HELMET','EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_RING',
+  ]),
+  weapon:Object.freeze([
+   'EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_BASTION','EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_DAWNKEEPER',
+   'EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_DREADGUARD','EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_HEXWEAVER',
+   'EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_IRONWARDEN','EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_KNIFE_DANCER',
+   'EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_RAVAGER','EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_STONECALLER',
+   'EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_WAYFINDER',
+   'EQ2_DUNGEON_SHIVERLAKE_T5_OFFHAND_BASTION','EQ2_DUNGEON_SHIVERLAKE_T5_OFFHAND_DAWNKEEPER',
+   'EQ2_DUNGEON_SHIVERLAKE_T5_OFFHAND_HEXWEAVER','EQ2_DUNGEON_SHIVERLAKE_T5_OFFHAND_IRONWARDEN',
+  ]),
+ }),
+});
+
 export const CHESTS=Object.freeze({
  Asterfall:pool('DUNGEON_ASTERFALL_CHEST',300,[
- bank('MOSS_FIBER',50,100,18),bank('GREENWOOD_LOG',50,100,18),bank('WOLF_PELT',30,60,17),bank('IRONWOOD_LOG',30,60,17),
- account('companionEssence',25,50,12),bound('TEMPERING_DUST',5,10,8),bound('GEM_DUST',3,6,5),account('bondstones',1,1,3),bound('TEMPERING_CORE',1,1,2)]),
+ bank('MOSS_FIBER',50,100,19),bank('GREENWOOD_LOG',50,100,19),bank('WOLF_PELT',30,60,17),bank('IRONWOOD_LOG',30,60,17),
+ account('companionEssence',25,50,13),bound('GEM_DUST',3,6,5),account('bondstones',1,1,3),bound('TEMPERING_CORE',1,1,2),
+ equipPool('Asterfall',5)]),
  Sunscar:pool('DUNGEON_SUNSCAR_CHEST',600,[
  bank('DUNEWOOD',50,100,22),bank('SUNSCALE',50,100,22),bank('SUNSTONE_INGOT',20,40,21),
- account('companionEssence',40,80,14),bound('TEMPERING_DUST',8,15,8),bound('GEM_DUST',5,10,5),account('bondstones',1,2,5),bound('TEMPERING_CORE',1,2,3)]),
+ account('companionEssence',40,80,16),bound('GEM_DUST',5,10,6),account('bondstones',1,2,5),bound('TEMPERING_CORE',1,2,3),
+ equipPool('Sunscar',5)]),
  Frostmarch:pool('DUNGEON_FROSTMARCH_CHEST',900,[
  bank('WHITEPINE_LOG',40,80,22),bank('FROSTIRON',30,60,22),bank('RIME_RESIN',30,60,16),
- account('companionEssence',60,100,15),bound('TEMPERING_DUST',10,20,8),bound('GEM_DUST',8,12,5),account('bondstones',1,2,7),bound('TEMPERING_CORE',1,2,5)])
+ account('companionEssence',60,100,15),bound('GEM_DUST',8,12,5),account('bondstones',1,2,7),bound('TEMPERING_CORE',1,2,3),
+ equipPool('Frostmarch',5),weaponPool('Frostmarch',5)])
 });
 /** One usable Grade I gem per chest, one ticket per current displayed family.
  * Native Gems 2.0 identities only. Keep the SKU disabled until the native effect cutover.
@@ -54,11 +105,18 @@ function sample(rng,max){const x=rng(max);if(!Number.isSafeInteger(x)||x<0||x>=m
  */
 export function rollRegionalChest(region,rng){
  const {rows}=get(region);
+ const pools=DUNGEON_EQUIPMENT_POOLS[region];
  return Array.from({length:region==='EffectGem'?1:ROLLS_PER_CHEST},()=>{
   let ticket=sample(rng,rows.reduce((sum,row)=>sum+row.weight,0));let row;
   for(const candidate of rows){if(ticket<candidate.weight){row=candidate;break;}ticket-=candidate.weight;}
   if(!row)throw Error('invalid chest roll');
   const quantity=row.min+(row.max===row.min?0:sample(rng,row.max-row.min+1));
+  if(row.kind==='dungeon_equipment'&&pools){
+   return {kind:'dungeon_equipment',id:pools.equipment[sample(rng,pools.equipment.length)],quantity:1};
+  }
+  if(row.kind==='dungeon_weapon'&&pools){
+   return {kind:'dungeon_weapon',id:pools.weapon[sample(rng,pools.weapon.length)],quantity:1};
+  }
   return {kind:row.kind,id:row.id,quantity};
  });
 }

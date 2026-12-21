@@ -1,12 +1,12 @@
 import type { CoopRouteNode } from '../../shared/coop-types';
 import { deterministicInt } from './rng';
-import { resolveExpeditionCombat } from '../combat/expedition-combat-service';
+import { resolveExpeditionCombat, type ExpeditionStatTreeGrantV2 } from '../combat/expedition-combat-service';
 import {coopTierEnemyMultipliers} from './tier-balance';
 import type {ExpeditionTier} from './constants';
 import type { CombatantDefinition, EncounterBossTuning, PersistentActorState } from '../combat/types';
 import {rollDungeonArtifact,dungeonArtifactBonuses} from '../coop/dungeon-artifacts';
 import {ROOM_BOON_CHOICES} from '../coop/room-boon-choices';
-import { COOP_CLASS_ABILITY_MULTIPLIERS,ROOTBOUND_COOP_BALANCE_V2, type RootboundCoopBalance } from '../coop/config';
+import { ASTERFALL_COOP_CORRECTED,COOP_CLASS_ABILITY_MULTIPLIERS,ROOTBOUND_COOP_BALANCE_V2, type RootboundCoopBalance } from '../coop/config';
 
 export interface PersistentRunState {
   actors:Record<string,PersistentActorState>;
@@ -72,12 +72,20 @@ function healAtCamp(state:PersistentRunState,players:readonly CombatantDefinitio
  return {...state,actors};
 }
 
-export function resolveCoopNode(input:{runId:string;serverSecret:string;node:CoopRouteNode;players:CombatantDefinition[];state:PersistentRunState;tier?:ExpeditionTier;rootboundBalance?:RootboundCoopBalance;enemyAttackMultiplier?:number;enemyHpMultiplier?:number;enemyDefenseMultiplier?:number;enemyShieldMultiplier?:number;enemyDamageProfile?:'qmode-v1';enemyLevel?:number;enduranceLootVersion?:1;deferArtifactChoice?:boolean;campfireBalanceVersion?:2;bossTuning?:EncounterBossTuning;maxDurationMs?:number;safetyAiPlayerIds?:readonly string[]}):NodeResolutionResult{
+export function resolveCoopNode(input:{runId:string;serverSecret:string;node:CoopRouteNode;players:CombatantDefinition[];state:PersistentRunState;tier?:ExpeditionTier;rootboundBalance?:RootboundCoopBalance;enemyAttackMultiplier?:number;enemyHpMultiplier?:number;enemyDefenseMultiplier?:number;enemyShieldMultiplier?:number;enemyDamageProfile?:'qmode-v1';enemyLevel?:number;enduranceLootVersion?:1;deferArtifactChoice?:boolean;campfireBalanceVersion?:2;bossTuning?:EncounterBossTuning;maxDurationMs?:number;safetyAiPlayerIds?:readonly string[];statTreeGrants?:readonly ExpeditionStatTreeGrantV2[]}):NodeResolutionResult{
  if(input.state.visitedNodeIds.includes(input.node.nodeId))throw new Error('node_already_resolved');
  if(input.node.kind==='entry')throw new Error('entry_is_not_resolvable');
  let state={...input.state,visitedNodeIds:[...input.state.visitedNodeIds,input.node.nodeId]};
  if(COMBAT_KINDS.has(input.node.kind)){
-  const rootbound=input.node.contentId.startsWith('ROOT')||input.node.contentId==='BOSS_EXP_ROOT',balance=input.rootboundBalance??ROOTBOUND_COOP_BALANCE_V2;
+  // Asterfall's co-op attack correction. It used to cover Rootbound content
+  // alone, which made Tier I a lottery rather than a choice: a party that drew
+  // the Bell-Warden fought a boss at 1x while a party that drew the Rootbound
+  // Heart fought one at 2.9x, and the Bell side could not lose. The regional
+  // table's own note asks for the opposite ("a 50/50 boss roll is not an
+  // accidental difficulty lottery"), so the correction now covers the region's
+  // Lantern line too. regionalPowerMultipliers divides it back out for runs
+  // that carry a regional row, so scaled production numbers do not move.
+  const rootbound=ASTERFALL_COOP_CORRECTED(input.node.contentId),balance=input.rootboundBalance??ROOTBOUND_COOP_BALANCE_V2;
   // Selected room boons modify the server combatants, not a cosmetic label.
   // Frozen loadouts remain unchanged; bonuses are reapplied per encounter.
   const strikes=Math.min(5,state.boons.filter(id=>id==='ROOM_BOON_STRIKE').length);
@@ -110,7 +118,7 @@ export function resolveCoopNode(input:{runId:string;serverSecret:string;node:Coo
   });
   const depthMultiplier=input.node.depth>=balance.lateDepthStart?balance.lateDepthAttackMultiplier:1;
   const tierScale=input.tier?coopTierEnemyMultipliers(input.tier):{attack:1,hp:1,defense:1};
-  const combat=resolveExpeditionCombat({runId:input.runId,nodeIndex:input.node.depth,encounterId:input.node.contentId,serverSeed:input.serverSecret,players,initialPlayerState:state.actors,safetyAiPlayerIds:input.safetyAiPlayerIds,enemyAttackMultiplier:(rootbound?balance.enemyAttackMultiplier*depthMultiplier:1)*tierScale.attack*(input.enemyAttackMultiplier??1),enemyHpMultiplier:tierScale.hp*(input.enemyHpMultiplier??1),enemyDefenseMultiplier:tierScale.defense*(input.enemyDefenseMultiplier??1),enemyShieldMultiplier:input.enemyShieldMultiplier,enemyDamageProfile:input.enemyDamageProfile,enemyLevel:input.enemyLevel,bossTuning:input.bossTuning,maxDurationMs:input.maxDurationMs,roomModifierId:input.node.kind==='elite'?input.node.modifierId:undefined,roomModifierElite:input.node.kind==='elite'});
+  const combat=resolveExpeditionCombat({runId:input.runId,nodeIndex:input.node.depth,encounterId:input.node.contentId,serverSeed:input.serverSecret,players,initialPlayerState:state.actors,safetyAiPlayerIds:input.safetyAiPlayerIds,statTreeGrants:input.statTreeGrants,enemyAttackMultiplier:(rootbound?balance.enemyAttackMultiplier*depthMultiplier:1)*tierScale.attack*(input.enemyAttackMultiplier??1),enemyHpMultiplier:tierScale.hp*(input.enemyHpMultiplier??1),enemyDefenseMultiplier:tierScale.defense*(input.enemyDefenseMultiplier??1),enemyShieldMultiplier:input.enemyShieldMultiplier,enemyDamageProfile:input.enemyDamageProfile,enemyLevel:input.enemyLevel,bossTuning:input.bossTuning,maxDurationMs:input.maxDurationMs,roomModifierId:input.node.kind==='elite'?input.node.modifierId:undefined,roomModifierElite:input.node.kind==='elite'});
   state={...state,actors:combat.endingPlayerState};
   return {success:combat.success,state,summary:{kind:'combat',...combat.resultJson,...(input.bossTuning?{bossTuningProfile:input.bossTuning.profileId}: {})}};
  }

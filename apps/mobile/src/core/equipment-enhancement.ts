@@ -282,7 +282,7 @@ export function equippedCanonicalStatGemBonusesV1(state:GameState){
 /** Read a legacy shard/sigil's socket-specific roll without changing its original base stat. 
  * Old saves intentionally default to 100% when no roll was persisted. */
 export function legacyGemBonusValue(gemId:string,rollPercent?:number){
-  const gem=itemDef(gemId);
+  let gem;try{gem=itemDef(gemId);}catch{return 0;}
   const base=gem.gemStat?gem.gemPercent??0:gem.gemEffectValue??0;
   return base*(normalizeGemRollPercentV1(rollPercent)??100)/100;
 }
@@ -290,7 +290,7 @@ export function legacyGemBonusValue(gemId:string,rollPercent?:number){
 /** Older gems continue to affect their original Attack/Defense/HP stats.
  * Canonical gems are excluded so no bonus can be applied twice.
  */
-export function equippedGemBonuses(state:GameState):Record<GemStat,number>{const result={attack:0,defense:0,hp:0};if(!state.character)return result;for(const itemId of Object.values(state.character.equipment)){if(!itemId)continue;const gemId=gearEnhancement(state,itemId).statGemId;if(!gemId)continue;if(canonicalGemMetaV1(gemId))continue;const gem=itemDef(gemId);if(gem.type==='gem'&&gem.gemStat)result[gem.gemStat]+=legacyGemBonusValue(gemId,gearEnhancement(state,itemId).statGemRollPercent);}return result;}
+export function equippedGemBonuses(state:GameState):Record<GemStat,number>{const result={attack:0,defense:0,hp:0};if(!state.character)return result;for(const itemId of Object.values(state.character.equipment)){if(!itemId)continue;const gemId=gearEnhancement(state,itemId).statGemId;if(!gemId)continue;if(canonicalGemMetaV1(gemId))continue;let gem;try{gem=itemDef(gemId);}catch{continue;}if(gem.type==='gem'&&gem.gemStat)result[gem.gemStat]+=legacyGemBonusValue(gemId,gearEnhancement(state,itemId).statGemRollPercent);}return result;}
 
 export type EquippedEffectGemBonuses=Record<GemEffectId,number>;
 export function equippedEffectGemBonuses(state:GameState):EquippedEffectGemBonuses{
@@ -299,7 +299,8 @@ export function equippedEffectGemBonuses(state:GameState):EquippedEffectGemBonus
   for(const itemId of Object.values(state.character.equipment)){
     if(!itemId)continue;
     const enhancement=gearEnhancement(state,itemId),gemId=enhancement.effectGemId;if(!gemId)continue;
-    const gem=itemDef(gemId),meta=canonicalGemMetaV1(gemId);
+    let gem;try{gem=itemDef(gemId);}catch{continue;}
+    const meta=canonicalGemMetaV1(gemId);
     if(gem.type==='gem'&&gem.gemEffect)result[gem.gemEffect]+=Math.max(0,meta?gemRolledValueV1(meta.familyId,meta.grade,enhancement.effectGemRollPercent):legacyGemBonusValue(gemId,enhancement.effectGemRollPercent));
   }
   result.combat_speed=Math.min(.10,result.combat_speed);

@@ -9,7 +9,7 @@ from zipfile import ZipFile
 SHA256 = '6c6bcae3e3a7ac840b081178d3fbe7e43e7f49cf524635767d447de63904b7bb'
 REGISTRY = 'apps/mobile/src/theme/profile-cosmetic-art-v1.ts'
 PREFIX = 'apps/mobile/assets/profile-cosmetics-v1/'
-COUNTS = {'gloamward': 31, 'frostbound': 28, 'amberglass': 27, 'briarbound': 31}
+COUNTS = {'frostbound': 28, 'amberglass': 27, 'briarbound': 31}
 
 
 def fail(message):
@@ -57,7 +57,6 @@ def main():
         if len(refs) != 110 or any('apps/mobile/assets/' + ref not in payload for ref in refs):
             fail('Registry asset references do not match the archive.')
         registry_replacements = {
-            "'frame_gloamward'": "'cosmetic:gloamward:arcane-frame'",
             "'dungeon:frostmarch:frostbound-chime'": "'cosmetic:frostbound:chime-frame'",
             "'dungeon:sunscar:amberglass-loop'": "'cosmetic:amberglass:loop-frame'",
             "'dungeon:asterfall:briarbound-frame'": "'cosmetic:briarbound:verdant-frame'",

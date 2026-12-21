@@ -174,9 +174,9 @@ assert.ok(sunscarSword&&sunscarGreathammer,'both Sunscar Ironwarden weapon varia
 assert.ok(sunscarSword.attack>0&&sunscarSword.defense>0&&sunscarSword.hp===0,
  'the one-handed Oathbound Sword is an attack/defense weapon');
 assert.ok(sunscarGreathammer.attack>0&&sunscarGreathammer.hp>0&&sunscarGreathammer.defense===0,
- 'the two-handed Oathbound Greathammer is an attack/health weapon');
-assert.ok(sunscarGreathammer.attack>sunscarSword.attack&&sunscarGreathammer.hp>0,
- 'the two-handed Greathammer spends its combined weapon/off-hand budget on a different stat profile');
+ 'the Oathbound Greathammer is an attack/health weapon');
+assert.ok(sunscarGreathammer.hp>0&&sunscarSword.hp===0,
+ 'the Greathammer is one-handed since the Frostmarch release prep but keeps its own stat profile');
 
 // 2.0.2: every class has a defensive weapon, and each tier has role-appropriate
 // survival armor that still spends the same base budget as its original slot.

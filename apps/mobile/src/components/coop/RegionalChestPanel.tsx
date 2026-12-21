@@ -33,10 +33,20 @@ export function summarizeChestResults(results:readonly ChestOpenResult[]):Array<
  return [...totals.values()];
 }
 function rewardName(language:Language,kind:string,id:string){
+ if(kind==='dungeon_equipment')return id.startsWith('EQ2_')?localizedItemName(language,id):dungeonShopText(language,'Equipment Drop');
+ if(kind==='dungeon_weapon')return id.startsWith('EQ2_')?localizedItemName(language,id):dungeonShopText(language,'Weapon Drop');
  const resource=kind==='account_resource'?ACCOUNT_RESOURCES[id]:undefined;
  return resource?dungeonShopText(language,resource.name):localizedItemName(language,id);
 }
+function EquipmentDropIcon({label,size}:{label:string;size:number}){
+ const C=useGameTheme();
+ return <View style={{width:size,height:size,borderRadius:size/4,backgroundColor:C.panel2,borderWidth:1,borderColor:C.legendary,alignItems:'center',justifyContent:'center'}}>
+  <Text style={{fontSize:size*.55,lineHeight:size,fontWeight:'700',color:C.legendary}}>{label}</Text>
+ </View>;
+}
 function RewardIcon({kind,id,size}:{kind:string;id:string;size:number}){
+ if(kind==='dungeon_equipment'&&!id.startsWith('EQ2_'))return <EquipmentDropIcon label="A" size={size}/>;
+ if(kind==='dungeon_weapon'&&!id.startsWith('EQ2_'))return <EquipmentDropIcon label="W" size={size}/>;
  const resource=kind==='account_resource'?ACCOUNT_RESOURCES[id]:undefined;
  return resource?<ResourceIcon resourceId={resource.icon} size={size}/>:<ItemArtwork itemId={id} size={size}/>;
 }

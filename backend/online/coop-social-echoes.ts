@@ -18,7 +18,7 @@ export interface SocialEchoPrepared{
 }
 
 export async function prepareSocialEchoCandidates(
- services:Pick<GameplayServices,'rpc'|'statTreeAuthorityFromMs'|'coopSkillTreeAuthorityFromMs'>,actorAccountId:string,minimumLevel:number,
+ services:Pick<GameplayServices,'rpc'|'statTreeAuthorityFromMs'|'coopSkillTreeAuthorityFromMs'|'coopKeystoneAuthorityFromMs'>,actorAccountId:string,minimumLevel:number,
 ):Promise<SocialEchoPrepared[]>{
  if(!Number.isSafeInteger(minimumLevel)||minimumLevel<1||minimumLevel>100)
   throw new Error('invalid_echo_level');

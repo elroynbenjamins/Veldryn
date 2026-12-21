@@ -1,8 +1,7 @@
 import {temporarySpeedProjectionQA} from '../simplified-speed-policy';
 import {strict as assert} from 'node:assert';
 import {launchPlayer} from '../../content/launch-combat';
-import {simulateCombat} from '../../engine';
-import {simulateCombat as simulateCoreCombat} from '../../engine-v2-review';
+import {simulateCombat,simulateCombat as simulateCoreCombat} from '../../engine';
 import type {CombatantDefinition,CombatV2EquipmentEffects,AbilityDefinition} from '../../types';
 import {RESOURCE_BY_CLASS_V2} from '../resource-runtime';
 import {simplifiedSpeedProjectionQA,SIMPLIFIED_STAT_TAG_V2} from '../equipment-affixes';

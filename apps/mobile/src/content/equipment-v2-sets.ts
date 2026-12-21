@@ -1,7 +1,7 @@
 import type {ClassId} from '../core/types';
 import {LAUNCH_PIECES_V2} from './equipment-v2-launch-preview.generated';
 import {EQUIPMENT_V2_SETS} from './equipment-v2-catalog';
-import {EQ2_RARE_SET_BONUS_MULTIPLIER,eq2RuntimeSetId,isEq2RareSet} from './equipment-v2-ids';
+import {EQ2_RARE_SET_BONUS_MULTIPLIER,EQ2_DUNGEON_SET_BONUS_MULTIPLIER,eq2RuntimeSetId,isEq2RareSet,isEq2DungeonSet} from './equipment-v2-ids';
 import catalog from './equipment_catalog_t1_t9_v33.json';
 
 /** Live static set bonuses for every Equipment 2.0 set.
@@ -78,8 +78,8 @@ function historicalTiers(classId:ClassId|undefined,role:Eq2SetDef['role'],count:
  return thresholds(count).map((pieces,i)=>({pieces,text:texts[Math.min(i,2)]}));
 }
 /** 2.0.2: distinguish protection and mobility sets without adding bonus slots. */
-function generatedTiers(tier:number,role:Eq2SetDef['role'],count:number,rare=false,setId=''):Eq2SetBonusTier[]{
- const base=(TIER_PERCENT[tier]??1)*(rare?EQ2_RARE_SET_BONUS_MULTIPLIER:1),stats:readonly Eq2StatLabel[]=
+function generatedTiers(tier:number,role:Eq2SetDef['role'],count:number,rare=false,setId='',dungeon=false):Eq2SetBonusTier[]{
+ const base=(TIER_PERCENT[tier]??1)*(rare?EQ2_RARE_SET_BONUS_MULTIPLIER:1)*(dungeon?EQ2_DUNGEON_SET_BONUS_MULTIPLIER:1),stats:readonly Eq2StatLabel[]=
   /^eq2_t[1-4]_rootshield$|^eq2_t5_winterroot$/.test(setId)?['Armor','Ward','Ability Power']:
   /^eq2_t[1-4]_quickstep$|^eq2_t5_whitefang$/.test(setId)?['Speed','Armor','Crit Damage']:
   /^eq2_t[1-4]_blackscript$|^eq2_t5_nightglass$/.test(setId)?['Ability Power','Armor','Crit Damage']:
@@ -100,7 +100,7 @@ export const EQ2_SETS:Eq2SetDef[]=[...grouped].map(([catalogueSetId,row])=>({
  // Every source passes through simplifyStats, so no retired stat name reaches the runtime or the UI.
  bonusTiers:(authoredTiers(catalogueSetId,row.itemIds)
   ??(row.tier===5?historicalTiers(row.classId,row.role,row.itemIds.length):null)
-  ??generatedTiers(row.tier,row.role,row.itemIds.length,isEq2RareSet(catalogueSetId),catalogueSetId)).map(b=>({...b,text:simplifyStats(b.text)})),
+  ??generatedTiers(row.tier,row.role,row.itemIds.length,isEq2RareSet(catalogueSetId),catalogueSetId,isEq2DungeonSet(catalogueSetId))).map(b=>({...b,text:simplifyStats(b.text)})),
 }));
 const byCatalogueId=new Map(EQ2_SETS.map(set=>[set.catalogueSetId,set] as const));
 export function eq2SetByCatalogueId(catalogueSetId:string){return byCatalogueId.get(catalogueSetId);}

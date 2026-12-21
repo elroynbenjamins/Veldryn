@@ -54,9 +54,13 @@ on:
       - '.github/workflows/combat-balance-validation.yml'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   combat-balance:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: apps/mobile
@@ -103,6 +107,9 @@ jobs:
           do
             if [ -f "$test" ]; then
               node "$test" || { echo "FAILED: $test"; failed=1; }
+            else
+              # A renamed or deleted suite must not turn this gate green.
+              echo "MISSING: $test"; failed=1
             fi
           done
           exit "$failed"

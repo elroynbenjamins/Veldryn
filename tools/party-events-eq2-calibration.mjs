@@ -12,14 +12,14 @@ const require=createRequire(join(root,'backend/package.json'));
 const {build}=require('esbuild');
 const compile=await build({
  absWorkingDir:root,
- entryPoints:[join(root,'tools/party-events-authoritative-calibration-entry.ts')],
+ entryPoints:[join(root,'tools/party-events-eq2-calibration-entry.ts')],
  bundle:true,platform:'node',format:'cjs',target:'es2022',
  write:false,logLevel:'silent',legalComments:'none',
 });
-if(compile.outputFiles?.length!==1)throw Error('party_event_authoritative_bundle_count');
+if(compile.outputFiles?.length!==1)throw Error('party_event_eq2_bundle_count');
 const result=spawnSync(process.execPath,['-'],{
  input:compile.outputFiles[0].text,encoding:'utf8',cwd:root,
- timeout:180000,maxBuffer:15*1024*1024,
+ timeout:900000,maxBuffer:15*1024*1024,
 });
 if(result.stdout)process.stdout.write(result.stdout);
 if(result.stderr)process.stderr.write(result.stderr);

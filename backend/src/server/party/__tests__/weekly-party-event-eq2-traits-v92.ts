@@ -20,6 +20,7 @@ import {
  preparePartyEventBossTraitKitV90,
 } from '../weekly-party-boss-traits-v90';
 import type {WeeklyPartyFamily,WeeklyPartyDifficulty} from '../weekly-party-events-v2';
+import {partyEventTierBoss} from '../weekly-party-boss-v2';
 import {captureVisualStateFrameV2,visualFrameDigestV2,type VisualStateFrameReviewV2} from '../../combat/v2/visual-state-frames-review';
 import {reviewGuildOwnedCombatV2,type GuildOwnedRosterWitnessV2} from '../../combat/v2/guild-owned-combat-review';
 import {reviewFrozenPartyEventReplayV96,reviewPartyEventVisualReplayV2} from '../weekly-party-event-replay-v96';
@@ -106,8 +107,7 @@ function fixture(
   traits:traits?[{instanceId:'QA_COPY_'+i,traitId:
    i===0?'thornbound_riposte':i===1?'mending_echo':'sword_dance'}]:[],
  }));
- const boss=preparePartyEventBossTraitKitV90(
-  legacyBoss(family,difficulty,partySize,tier),family,tier,true);
+ const boss=partyEventTierBoss(family,partySize,25,tier,difficulty);
  const eventId='QA_EVENT_'+family;
  const seed=['QA_V92',family,difficulty,partySize,tier,traits?'trait':'plain'].join('_');
  const combat:CombatInput={

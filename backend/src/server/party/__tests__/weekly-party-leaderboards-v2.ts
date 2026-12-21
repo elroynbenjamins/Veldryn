@@ -18,6 +18,7 @@ assert(PARTY_EVENT_LEADERBOARDS_RELEASED===false,
 
 const eventStartsAtMs=Date.parse('2026-11-09T00:00:00Z');
 const base:PartyBossResolution={
+  ruleset:'party-event-boss-v5-family-kits',
   completedAtMs:eventStartsAtMs+8*86_400_000,
   tiersCleared:4,highestTierReached:5,totalBossDamage:50000,
   totalPossibleBossHp:51000,rewardBand:3,

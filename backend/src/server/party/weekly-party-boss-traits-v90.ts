@@ -165,6 +165,39 @@ function authoredKit(family:WeeklyPartyFamily,tier:number,hp:number):{
 }
 
 /**
+ * The Day 8 finale kit. Each family fights with its own two authored casts and
+ * two phases instead of the shared placeholder kit, so the four events play
+ * differently on the same stat curve. Every cast is interruptible and bounded
+ * by the limits checked below; a kit that breaks them refuses to compile.
+ */
+export function compilePartyEventFamilyBossKitV90(
+ boss:CombatantDefinition,family:WeeklyPartyFamily,tier:number,
+):CombatantDefinition{
+ if(!boss||boss.id!=='PARTY_EVENT_BOSS'||boss.team!=='enemies'||
+  boss.role!=='enemy'||boss.boss!==true||
+  !Object.prototype.hasOwnProperty.call(bossNames,family)||
+  boss.name!==bossNames[family]||
+  !Number.isSafeInteger(tier)||tier<1||tier>12||
+  !Number.isFinite(boss.stats?.maxHp)||boss.stats.maxHp<1||
+  boss.tags?.some(t=>t===marker||t.startsWith('enemy-v2:')))
+  throw Error('party_event_v90_untrusted_or_already_compiled_boss');
+ const kit=authoredKit(family,tier,boss.stats.maxHp);
+ assertBoundedKit(kit,boss.stats.maxHp);
+ return {...boss,abilities:kit.abilities,phases:kit.phases,
+  tags:[...(boss.tags??[]),marker,familyKey(family)]};
+}
+function assertBoundedKit(kit:ReturnType<typeof authoredKit>,maxHp:number):void{
+ if(new Set(kit.abilities.map(a=>a.id)).size!==2||new Set(kit.phases.map(p=>p.id)).size!==2||
+  kit.abilities.some(a=>!a.interruptible||a.castTimeMs<800||
+   a.effects.some(e=>e.kind==='damage'&&((e.coeff??0)>1.1||
+    e.damageType==='true'))||
+   a.effects.some(e=>e.kind==='shield'&&(e.shieldReflectPct??0)>0))||
+  kit.phases.some(p=>p.effects.some(e=>
+   e.kind==='shield'&&(e.flat??0)>Math.round(maxHp*.04))))
+  throw Error('party_event_v90_unbounded_kit');
+}
+
+/**
  * Test-only opt-in. Does not change the original live/hidden boss factory.
  * Rejects a custom enemy attempting to impersonate a trusted Party boss.
  * Replaces the generic V2 kit instead of layering a second Enrage and

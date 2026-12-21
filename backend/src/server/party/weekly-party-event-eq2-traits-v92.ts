@@ -28,11 +28,10 @@ import {
 } from '../combat/v2/equipment-trait-engine-authority';
 import {
  PARTY_EVENT_BOSS_TRAITS_V90_VERSION,
- preparePartyEventBossTraitKitV90,
  type PartyBossTraitV90,
 } from './weekly-party-boss-traits-v90';
 import type {WeeklyPartyFamily,WeeklyPartyDifficulty} from './weekly-party-events-v2';
-import {partyEventRosterMedianLevel,PARTY_EVENT_BOSS_TIER_GROWTH_V4} from './weekly-party-boss-v2';
+import {partyEventRosterMedianLevel,partyEventTierBoss} from './weekly-party-boss-v2';
 
 export const PARTY_EVENT_EQ2_TRAIT_V92_RELEASED=false;
 export const PARTY_EVENT_EQ2_TRAIT_V92_VERSION='party-event-eq2-traits-v92' as const;
@@ -136,18 +135,12 @@ function checkWitness(w:FrozenPartyEventV92Witness){
 }
 function checkBoss(input:CombatInput,w:FrozenPartyEventV92Witness){
  const boss=input.enemies?.[0],profile=bossProfiles[w.family];
- // This V92 pilot is tied to the existing provisional V4 server boss curve,
- // not a client-supplied CP scaling value or an accidental future ruleset.
- // Any approved new 2.0 tune must increment the frozen ruleset version.
+ // Tied to the server's own boss for this roster, tier and difficulty, never
+ // to a client-supplied scaling value. Any new tune must bump the ruleset.
  const median=partyEventRosterMedianLevel(input.players.map(p=>p.level));
- const scale={standard:1,veteran:1.20,heroic:1.40}[w.difficulty];
- const levelScale=Math.max(.045,median/25);
- const expectedHp=Math.round(input.players.length*5400*levelScale*
-  Math.pow(PARTY_EVENT_BOSS_TIER_GROWTH_V4.hp,w.tier-1)*scale);
- const expectedAtk=Math.round(355*levelScale*
-  Math.pow(PARTY_EVENT_BOSS_TIER_GROWTH_V4.attack,w.tier-1)*scale);
- const expectedDef=Math.round(520*levelScale*
-  Math.pow(PARTY_EVENT_BOSS_TIER_GROWTH_V4.defense,w.tier-1)*scale);
+ const canonical=partyEventTierBoss(w.family,input.players.length,median,w.tier,w.difficulty);
+ const expectedHp=canonical.stats.maxHp,expectedAtk=canonical.stats.attackPower,
+  expectedDef=canonical.stats.defense;
  if(!Array.isArray(input.enemies)||input.enemies.length!==1||!boss||
   boss.id!=='PARTY_EVENT_BOSS'||boss.team!=='enemies'||
   boss.level!==Math.max(1,Math.min(100,median+2*(w.tier-1)))||
@@ -174,29 +167,9 @@ function checkBoss(input:CombatInput,w:FrozenPartyEventV92Witness){
     (e.shieldReflectPct??0)!==0||
     (e.kind==='shield'&&(e.flat??0)>Math.round(boss.stats.maxHp*.04)))))
   fail('untrusted_or_unbounded_v90_boss');
- // V94: limits alone are insufficient. A forged, weaker cast or altered
- // cleanse/bleed/ward phase within those limits must fail as decisively as
- // an overpowered one. Rebuild the *entire* exact V4+V90 canonical boss
- // from trusted Party witness scope, not attacker-supplied boss fields.
- const canonical=preparePartyEventBossTraitKitV90({
-  id:'PARTY_EVENT_BOSS',name:profile.name,team:'enemies',role:'enemy',
-  boss:true,level:Math.max(1,Math.min(100,median+2*(w.tier-1))),
-  stats:{maxHp:expectedHp,attackPower:expectedAtk,healingPower:0,
-   defense:expectedDef,accuracy:750,evasion:110,critChance:.045,
-   critMultiplier:1.4,haste:.03},
-  basicAttackMs:2700,basicAttackCoeff:.8,
-  abilities:[
-   {id:'PE_BOSS_SLAM',name:'Overwhelming Strike',cooldownMs:6900,
-    castTimeMs:400,target:'current_target',priority:80,
-    effects:[{kind:'damage',coeff:1.15}]},
-   {id:'PE_BOSS_PULSE',name:'Rising Threat',cooldownMs:12000,
-    castTimeMs:900,target:'all_enemies',priority:85,interruptible:true,
-    effects:[{kind:'damage',coeff:.38+Math.min(.3,.03*w.tier)}]},
-  ],
-  phases:[{id:'ENRAGE',hpPct:.35,target:'self',
-   effects:[{kind:'buff',tag:'damage_done',
-    value:Math.min(.35,.07+.015*w.tier),durationMs:90_000}]}],
- },w.family,w.tier,true);
+ // Limits alone are insufficient: a forged, weaker cast or an altered phase
+ // inside those limits must fail as decisively as an overpowered one, so the
+ // whole boss is compared with the one the server builds itself.
  if(enemyV2SnapshotDigest(boss)!==enemyV2SnapshotDigest(canonical))
   fail('noncanonical_v90_boss_kit');
 }

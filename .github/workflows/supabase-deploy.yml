@@ -42,6 +42,10 @@ on:
         description: Enable the server-compiled Skills 2.0 solo/hunt compact combat path
         type: boolean
         default: false
+      enable_solo_talents:
+        description: Enable 2.0.6 ordinary-hunt talent execution (requires enable_compact_skills; deploy note 3)
+        type: boolean
+        default: false
       enable_coop_stat_tree:
         description: Enable server-authoritative saved Stat Tree effects in co-op (requires deploy_coop)
         type: boolean
@@ -109,6 +113,16 @@ jobs:
         run: |
           echo "::error::This deployment clears COMPACT_SKILL_TREE_AUTHORITY, turning saved skill execution off in production."
           echo "::error::Tick enable_compact_skills (with confirm_compact_hosted_qa) to keep it on, or accept_compact_skill_clear to turn it off on purpose."
+          exit 1
+
+      # Deploy note 3 of the 2.0.6 release. SOLO_TALENT_AUTHORITY is the only
+      # release switch with no input here, so it had to be set by hand. The gate
+      # in backend/online/edge.ts needs the compact compiler and a live solo Stat
+      # Tree as well, so the two inputs cannot be ticked independently.
+      - name: Refuse talent activation without compact skill authority
+        if: ${{ github.event.inputs.enable_solo_talents == 'true' && github.event.inputs.enable_compact_skills != 'true' }}
+        run: |
+          echo "::error::enable_solo_talents requires enable_compact_skills: talent execution is gated on the compact compiler and a live solo Stat Tree."
           exit 1
 
       - name: Validate selected deployment credentials
@@ -265,4 +279,19 @@ jobs:
             REGIONAL_STAT_TREE_ACTIVE_FROM_MS="$active_from_ms" \
             SOLO_STAT_TREE_ACTIVE_FROM_MS="$active_from_ms" \
             --project-ref "$PROJECT_REF" --yes
+        working-directory: backend/supabase
+
+      # Talent execution is deliberately a second switch, set after the compact
+      # authority above so the prerequisites it checks are already in place.
+      - name: Enable 2.0.6 ordinary-hunt talent execution
+        if: ${{ github.event.inputs.enable_solo_talents == 'true' && github.event.inputs.enable_compact_skills == 'true' && steps.gameplay-capability.outputs.compact == 'true' }}
+        run: |
+          set -euo pipefail
+          bundle=../../backend/supabase/functions/gameplay/index.ts
+          # The flag must be unable to arm against a bundle built without the runtime.
+          if ! grep -Fq '// src/server/combat/v2/stat-tree-talent-runtime-draft.ts' "$bundle"; then
+            echo "::error::Cannot enable talent execution: the deployed gameplay bundle has no solo talent runtime."
+            exit 1
+          fi
+          supabase secrets set SOLO_TALENT_AUTHORITY=true --project-ref "$PROJECT_REF" --yes
         working-directory: backend/supabase

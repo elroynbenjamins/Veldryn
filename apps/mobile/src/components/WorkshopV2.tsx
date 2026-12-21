@@ -11,6 +11,7 @@ import {
 import type {EquipmentV2BaseStats} from '../core/equipment-crafting-v2-foundation';
 import {equipmentV2RuntimeArtworkById} from '../theme/equipment-v2-runtime-art.generated';
 import {equipmentV2WeaponArtworkSource} from '../theme/equipment-v2-weapon-art.generated';
+import {equipmentStandInIconSource,equipmentStandInWeaponArtSource} from '../theme/equipment-art-source';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {displayStat} from '../core/stat-display';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -434,9 +435,9 @@ function Stat({label,value,tone,s,C}:{label:string;value:string;tone:string;s:S;
  return <View style={[s.stat,{backgroundColor:C.stage}]}><Text style={[typography.bodyStrong,{color:tone,fontVariant:['tabular-nums']}]}>{value}</Text><Text style={[s.tiny,{color:C.muted}]}>{label}</Text></View>;
 }
 function Art({id,slot,tier,size,C}:{id:string;slot:GearSlot;tier:number;size:number;C:ThemeColors}):ReactNode{
- const src=Object.prototype.hasOwnProperty.call(equipmentV2RuntimeArtworkById,id)?equipmentV2RuntimeArtworkById[id]:undefined;
+ const src=(Object.prototype.hasOwnProperty.call(equipmentV2RuntimeArtworkById,id)?equipmentV2RuntimeArtworkById[id]:undefined)??equipmentStandInIconSource(id);
  if(src)return <Image source={src} resizeMode="contain" fadeDuration={0} style={{width:size,height:size}}/>;
- const weaponSrc=equipmentV2WeaponArtworkSource(id);
+ const weaponSrc=equipmentV2WeaponArtworkSource(id)??equipmentStandInWeaponArtSource(id);
  if(weaponSrc)return <Image source={weaponSrc} resizeMode="contain" fadeDuration={0} style={{width:size,height:size}}/>;
  // Art pending: a slot glyph in the tier colour, so the card still reads as gear of that tier.
  const tone=tierTone(tier,C);

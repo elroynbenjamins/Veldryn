@@ -2,6 +2,7 @@ import {EQ2_SHARED_OFFHAND_RECIPE_CANDIDATES} from './equipment-v2-shared-offhan
 import type {LaunchPieceTupleV2} from './equipment-v2-launch-preview-types';
 import {LAUNCH_PIECES_V2 as DESIGN_PIECES_V2} from './equipment-v2-launch-preview.generated';
 import {EQUIPMENT_V2_CLASS_ALT_WEAPONS} from './equipment-v2-catalog';
+import {PARTY_EVENT_PIECES,PARTY_EVENT_TIER_WEAR_LEVEL,partyEventSetCatalogueId} from './party-event-equipment';
 
 /** The launch catalogue plus each class's alternate weapon, which is the list live content uses.
  *
@@ -34,4 +35,13 @@ const ALT_WEAPON_PIECES_V2:readonly LaunchPieceTupleV2[]=DESIGN_PIECES_V2.flatMa
 const SHARED_OFFHAND_PIECES_V2:readonly LaunchPieceTupleV2[]=EQ2_SHARED_OFFHAND_RECIPE_CANDIDATES.map(p=>[
  p.id,p.name,p.tier,'offhand','all',null,null,null,p.tier===5?'craft_candidate':'t1_t4_craft_review',p.wearLevel,p.recipe,p.classRestrictions,
 ]);
-export const LAUNCH_CATALOGUE_PIECES_V2:readonly LaunchPieceTupleV2[]=[...DESIGN_PIECES_V2,...ALT_WEAPON_PIECES_V2,...SHARED_OFFHAND_PIECES_V2];
+/** Party Event gear: chest drops only, so no recipe. A weapon takes its class's combat role and
+ * wear level from the crafted weapon of the same tier; set armour is worn by every class.
+ */
+const CRAFTED_WEAPON=new Map(DESIGN_PIECES_V2.filter(row=>row[0].startsWith('EQ2_WEAPON_T')&&row[5]).map(row=>[row[2]+':'+row[5],row] as const));
+export const PARTY_EVENT_PIECES_V2:readonly LaunchPieceTupleV2[]=PARTY_EVENT_PIECES.map(piece=>[
+ piece.id,piece.name,piece.tier,piece.slot,piece.classId?CRAFTED_WEAPON.get(piece.tier+':'+piece.classId)?.[4]??'damage':'all',piece.classId??null,
+ piece.setKey?partyEventSetCatalogueId(piece.tier,piece.setKey):null,piece.setName??null,
+ 'party_event_drop',(piece.classId?CRAFTED_WEAPON.get(piece.tier+':'+piece.classId)?.[9]:null)??PARTY_EVENT_TIER_WEAR_LEVEL[piece.tier],null,
+]);
+export const LAUNCH_CATALOGUE_PIECES_V2:readonly LaunchPieceTupleV2[]=[...DESIGN_PIECES_V2,...ALT_WEAPON_PIECES_V2,...SHARED_OFFHAND_PIECES_V2,...PARTY_EVENT_PIECES_V2];

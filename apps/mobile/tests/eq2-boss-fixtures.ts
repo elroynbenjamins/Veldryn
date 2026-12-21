@@ -8,7 +8,7 @@ const pieceRole=new Map(LAUNCH_PIECES_V2.map(piece=>[piece[0] as string,String(p
 /** A full Equipment 2.0 outfit of one tier: the class weapon (and offhand, when the
  * class has one) plus role armour, preferring the role's largest set. */
 export function eq2Outfit(classId:ClassId,role:string,tier:number,level:number):Record<string,string>{
- const usable=EQ2_GEAR_ITEMS.filter(item=>item.equipmentTier===tier&&item.requiredLevel<=level&&(item.classRestriction===classId||(!item.classRestriction&&pieceRole.get(item.id)===role.toLowerCase())));
+ const usable=EQ2_GEAR_ITEMS.filter(item=>!item.id.startsWith('EQ2_PARTY_')&&item.equipmentTier===tier&&item.requiredLevel<=level&&(item.classRestriction===classId||(!item.classRestriction&&pieceRole.get(item.id)===role.toLowerCase())));
  const bySet=new Map<string,typeof usable>();
  for(const item of usable){const key=item.equipmentSetId??'';bySet.set(key,[...(bySet.get(key)??[]),item]);}
  const sets=[...bySet.entries()].filter(([key])=>key).sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0]));

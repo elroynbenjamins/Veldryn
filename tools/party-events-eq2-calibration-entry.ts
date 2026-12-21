@@ -37,7 +37,7 @@ function assert(value:unknown,reason:string):asserts value{if(!value)throw Error
  * (read from the live catalogue; parties need account level 10, so nothing
  * sits below it), plus two cohorts past the last tier where only levels grow. */
 const gearLevels=[1,2,3,4,5].map(tier=>{
- const levels=EQ2_GEAR_ITEMS.filter(i=>i.equipmentTier===tier).map(i=>i.requiredLevel);
+ const levels=EQ2_GEAR_ITEMS.filter(i=>!isEventGear(i.id)&&i.equipmentTier===tier).map(i=>i.requiredLevel);
  assert(levels.length,'no live gear in tier '+tier);
  return Math.max(10,...levels);
 });
@@ -45,10 +45,14 @@ const between=gearLevels.slice(1).map((level,i)=>Math.round((level+gearLevels[i]
 const tierLevels=[...new Set([...gearLevels,...between,75,100])].sort((a,b)=>a-b).map((level,i)=>({tier:i+1,level}));
 const score=(role:string,item:{attack:number;defense:number;hp:number})=>role==='tank'
  ?item.defense*11+item.hp*.7+item.attack*6:item.attack*18+item.defense*4+item.hp*.3;
+/** Party Event gear is what the event pays out, so the boss is tuned against parties that do not
+ * have it yet. The "event gear" pass at the end switches it on to measure what it is worth. */
+let eventGear=false;
+function isEventGear(id:string){return id.startsWith('EQ2_PARTY_');}
 function bestGear(classId:ClassId,level:number){
  const role=deriveRole(classId),out:[GearSlot,typeof EQ2_GEAR_ITEMS[number]][]=[];
  for(const slot of SLOTS){
-  const options=EQ2_GEAR_ITEMS.filter(i=>i.slot===slot&&i.requiredLevel<=level
+  const options=EQ2_GEAR_ITEMS.filter(i=>(eventGear||!isEventGear(i.id))&&i.slot===slot&&i.requiredLevel<=level
    &&(!i.classRestriction||i.classRestriction===classId)
    &&(!i.classRestrictions||i.classRestrictions.includes(classId)));
   if(!options.length)continue;
@@ -60,7 +64,7 @@ function bestGear(classId:ClassId,level:number){
 function buildState(classId:ClassId,level:number,profile:Profile,index:number):GameState{
  const state=createCharacter(newGame(0),classId,'Party Calibration');
  const char=state.character!;
- char.id='eq2-cal-'+classId+'-'+level+'-'+profile+'-'+index;
+ char.id='eq2-cal-'+classId+'-'+level+'-'+profile+'-'+index+(eventGear?'-event':'');
  char.xp=characterTotalXpAtLevel(level);char.level=level;
  const chosen=bestGear(classId,level);
  char.equipment=Object.fromEntries(chosen.map(([slot,item])=>[slot,item.id])) as typeof char.equipment;
@@ -89,7 +93,7 @@ function buildState(classId:ClassId,level:number,profile:Profile,index:number):G
 }
 const memo=new Map<string,FrozenPartyBossLoadout>();
 function frozen(classId:ClassId,level:number,profile:Profile,index:number):FrozenPartyBossLoadout{
- const key=[classId,level,profile,index].join(':');
+ const key=[classId,level,profile,index,eventGear].join(':');
  let hit=memo.get(key);
  if(!hit){
   const state=buildState(classId,level,profile,index);
@@ -257,8 +261,23 @@ for(const [name,tuning] of Object.entries(candidates)){
    }
   }
  }
+ // What the event's own gear is worth: prepared, balanced Standard parties wearing every Party Event
+ // piece their level allows, against the same parties without it.
+ const geared:number[]=[],ungeared:number[]=[];
+ for(const on of [false,true]){
+  eventGear=on;
+  for(const {tier,level} of tierLevels)for(const size of [2,3,4])for(let c=0;c<classes.length;c++){
+   const party=rosters.balanced!(classes[c]!,size).map((id,index)=>frozen(id,level,'prepared',index));
+   const r=clears(party,families[(c+size+tier)%families.length]!,'standard',['eq2',name,'event-gear',tier,size,c].join(':'),tuning,[]);
+   (on?geared:ungeared).push(r.cleared+r.fraction);
+  }
+ }
+ eventGear=false;
+ const meanOf=(values:number[])=>values.reduce((a,b)=>a+b,0)/values.length;
+ const eventGearGain=meanOf(geared)-meanOf(ungeared),eventGearCap=geared.filter(v=>v>=12).length/geared.length;
  const pick=(f:(r:Row)=>boolean)=>rows.filter(f);
  console.log('\n== '+name+' '+JSON.stringify(tuning));
+ console.log('EVENT_GEAR(prepared balanced standard) without '+meanOf(ungeared).toFixed(2)+' with '+meanOf(geared).toFixed(2)+' gain +'+eventGearGain.toFixed(2)+' cap12 '+(100*eventGearCap).toFixed(1)+'%');
  console.log('profile,gearTier,size,difficulty,meanCleared,min,max,tier1Pct,meanBand,cap12');
  for(const profile of ['plain','prepared','supplied'])for(const {tier} of tierLevels)for(const size of [2,3,4])for(const difficulty of difficulties){
   const sel=pick(r=>r.profile===profile&&r.tier===tier&&r.size===size&&r.difficulty===difficulty&&r.roster==='balanced');
@@ -296,6 +315,9 @@ for(const [name,tuning] of Object.entries(candidates)){
   assert(prof.supplied!>prof.prepared!+.4,'full supplies must visibly help');
   const diff=by('difficulty',r=>r.profile==='plain'&&r.roster==='balanced');
   assert(diff.standard!>diff.veteran!&&diff.veteran!>diff.heroic!,'difficulty must order results');
+  assert(eventGearGain>=.15,'Party Event gear must be a real upgrade, got +'+eventGearGain.toFixed(2)+' tiers');
+  assert(eventGearGain<=1.25,'Party Event gear must not trivialise the finale, got +'+eventGearGain.toFixed(2)+' tiers');
+  assert(eventGearCap<=.02,'event-geared parties must not sit at the tier 12 cap');
   console.log('BALANCE TARGETS PASS');
  }
 }

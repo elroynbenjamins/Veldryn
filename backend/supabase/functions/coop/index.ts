@@ -48093,6 +48093,18 @@ function isStatTreeEffectGemAuthorityV2(authority) {
   if (authority !== void 0) throw Error("combat_v2_not_available_in_live_edge_bundle");
   return false;
 }
+function statTreeEffectGemAuthorityEnabledV2() {
+  return false;
+}
+function statTreeGrantActorIdsV2() {
+  return [];
+}
+function combineStatTreeGrantsV2() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+function issueFrozenStatTreeGrantV2() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
 
 // live-edge-v2-disabled:./v2/stat-tree-talent-mitigation-review
 function authorizeTalentMitigationReview(input, authority) {
@@ -48608,6 +48620,30 @@ var VISIBLE_GEM_STATE_TAGS = /* @__PURE__ */ new Set([
   "gem:haste_bonus",
   "gem:opportunist_ready"
 ]);
+function simulateCombatWithServerAuthoritiesV2(input, authorities) {
+  if (!authorities || typeof authorities !== "object" || Array.isArray(authorities) || Object.keys(authorities).some((key) => !["enemy", "equipmentTrait", "dungeonReward", "privateHit", "partySync", "aiPolicy", "rngReviewPolicy", "privateDamageGem", "choice", "soloPotionReview", "protectionTrace", "worldBossGuardReview", "talentMitigationReview"].includes(key)))
+    throw Error("combat_v2_unknown_authority_channel");
+  if (authorities.aiPolicy !== void 0 && authorities.aiPolicy !== "tactical" && authorities.aiPolicy !== "authored-priority")
+    throw Error("combat_v2_unknown_ai_policy");
+  return simulateCombat(
+    input,
+    authorities.enemy,
+    authorities.equipmentTrait,
+    authorities.dungeonReward,
+    authorities.privateHit,
+    authorities.partySync,
+    authorities.aiPolicy,
+    authorities.rngReviewPolicy,
+    authorities.privateDamageGem,
+    authorities.choice,
+    authorities.soloPotionReview,
+    void 0,
+    void 0,
+    authorities.protectionTrace,
+    authorities.worldBossGuardReview,
+    authorities.talentMitigationReview
+  );
+}
 function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeonRewardAuthority, eq2PrivateHitAuthority, partySyncAuthority, reviewAiPolicy, rngReviewPolicy, privateDamageGemAuthority, choiceAuthority, soloPotionReview, visualDamageTypes, visualStateFrames, protectionTrace, worldBossGuardReview, talentMitigationAuthority) {
   const mixedTalentGem = authorizeTalentNativeGemPair(input, talentMitigationAuthority, privateDamageGemAuthority, enemyV2Authority, equipmentTraitAuthority);
   if (talentMitigationAuthority !== void 0 && (!mixedTalentGem && (enemyV2Authority || equipmentTraitAuthority || rngReviewPolicy || privateDamageGemAuthority) || dungeonRewardAuthority || eq2PrivateHitAuthority || partySyncAuthority || choiceAuthority || soloPotionReview || visualDamageTypes || visualStateFrames || protectionTrace || worldBossGuardReview)) throw Error("talent_mitigation_review_mixed_authority");
@@ -48639,7 +48675,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       throw Error("combat_v2_rng_review_scope");
   }
   const statTreeGemGrant = isStatTreeEffectGemAuthorityV2(privateDamageGemAuthority);
-  if (privateDamageGemAuthority !== void 0 && statTreeGemGrant && input.players.some((p) => p.effectGems?.length))
+  if (privateDamageGemAuthority !== void 0 && statTreeGemGrant && statTreeGrantActorIdsV2(privateDamageGemAuthority).some((id2) => input.players.some((p) => p.id === id2 && p.effectGems?.length)))
     throw Error("private_damage_gem_review_engine_scope");
   if (privateDamageGemAuthority !== void 0 && !statTreeGemGrant && (!enemyV2Effects || !equipmentTraitAuthority || rngReviewPolicy !== ACTION_STREAM_RNG_QA_V2 || reviewAiPolicy !== "tactical" || partySyncAuthority !== void 0 || dungeonRewardAuthority !== void 0 || eq2PrivateHitAuthority !== void 0 || input.initialPlayerState !== void 0 || input.players.some((p) => p.effectGems?.length || p.alchemyModifiers)))
     throw Error("private_damage_gem_review_engine_scope");
@@ -54678,7 +54714,7 @@ function referenceStats(classId) {
   reference.character.level = EARLY_LEVEL_FULL_STRENGTH_LEVEL;
   return effectiveStats(reference);
 }
-function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selectedSkills) {
+function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selectedSkills, effectFamilies) {
   const character = state.character ? rebaseCombatCharacter(state.character) : null;
   if (!character) throw new Error("character_required");
   if (!Number.isSafeInteger(version) || version < 1) throw new Error("invalid_game_version");
@@ -54787,7 +54823,8 @@ function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selec
     if (error instanceof Error && error.message === "combat_v2_not_available_in_live_edge_bundle") throw new GameplayError("coop_saved_skills_unavailable", 409);
     throw error;
   }
-  return { ...record3, abilities: structuredClone(actor.abilities), stats: {
+  const keystones = effectFamilies?.length ? [...new Set(effectFamilies)].sort() : void 0;
+  return { ...record3, abilities: structuredClone(actor.abilities), ...keystones ? { statTreeEffectFamilies: keystones } : {}, stats: {
     ...record3.stats,
     maxHp: actor.stats.maxHp,
     attackPower: actor.stats.attackPower,
@@ -54814,7 +54851,15 @@ async function deriveOnlineCoopSavedLoadout(services, accountId, state, version,
   const skillsActive = encounterTreeAuthorityActiveV2({ statTreeAuthorityFromMs: services.coopSkillTreeAuthorityFromMs }, serverNow);
   if (skillsActive && !treeActive) throw Error("coop_choice_skills_requires_tree_authority");
   const tree = treeActive ? await readEncounterTreeV2(services, accountId, state, version, serverNow, skillsActive) : void 0;
-  return deriveOnlineCoopLoadout(accountId, state, version, tree?.effects, skillsActive ? tree?.skills : void 0);
+  const keystonesActive = skillsActive && encounterTreeAuthorityActiveV2({ statTreeAuthorityFromMs: services.coopKeystoneAuthorityFromMs }, serverNow);
+  return deriveOnlineCoopLoadout(
+    accountId,
+    state,
+    version,
+    tree?.effects,
+    skillsActive ? tree?.skills : void 0,
+    keystonesActive ? tree?.effectFamilies : void 0
+  );
 }
 function onlineCoopLoadoutHash(record3) {
   const canonical2 = (value) => Array.isArray(value) ? "[" + value.map(canonical2).join(",") + "]" : value !== null && typeof value === "object" ? "{" + Object.keys(value).sort().map((key) => JSON.stringify(key) + ":" + canonical2(value[key])).join(",") + "}" : JSON.stringify(value);
@@ -56497,6 +56542,17 @@ function publicReplay(result, initialPlayerState) {
   const important = source.filter((cue2) => cue2.type !== "action"), keptImportant = sample2(important, 47), actionBudget = Math.max(0, 47 - keptImportant.length), keptActions = sample2(source.filter((cue2) => cue2.type === "action"), actionBudget);
   return { combatants, statuses, gemStates, cues: [...keptImportant, ...keptActions].sort((a, b) => a.atMs - b.atMs).concat(terminal) };
 }
+function expeditionKeystoneGrantV2(input, grants) {
+  if (!grants?.length || !statTreeEffectGemAuthorityEnabledV2()) return void 0;
+  const present = grants.filter((grant) => grant.families.length && input.players.some((player2) => player2.id === grant.actorId && player2.combatV2?.version === 2 && !player2.effectGems?.length));
+  if (!present.length) return void 0;
+  const issued = present.map((grant) => {
+    const authority = issueFrozenStatTreeGrantV2(input, grant, (buildDigest) => buildDigest === grant.buildDigest);
+    if (!authority) throw new Error("expedition_keystone_grant_refused");
+    return authority;
+  });
+  return issued.length === 1 ? issued[0] : combineStatTreeGrantsV2(input, issued);
+}
 function resolveExpeditionCombat(input, includeDebugTrace = false) {
   const enemies = buildExpeditionEncounter(input);
   const safetyAiIds = new Set(input.safetyAiPlayerIds ?? []);
@@ -56506,7 +56562,9 @@ function resolveExpeditionCombat(input, includeDebugTrace = false) {
     return { ...player2, stats: { ...player2.stats, attackPower: player2.stats.attackPower * 0.7, healingPower: player2.stats.healingPower * 0.7 }, abilities: defensiveAbilities };
   });
   const matched = applyDungeonCompanionCounters(players, enemies, safetyAiIds);
-  const result = simulateCombat({ seed: `${input.serverSeed}:${input.runId}:${input.nodeIndex}:${input.encounterId}`, players: matched.players, enemies, initialPlayerState: input.initialPlayerState, maxDurationMs: input.maxDurationMs ?? 18e4, enemyDamageProfile: input.enemyDamageProfile });
+  const combatInput = { seed: `${input.serverSeed}:${input.runId}:${input.nodeIndex}:${input.encounterId}`, players: matched.players, enemies, initialPlayerState: input.initialPlayerState, maxDurationMs: input.maxDurationMs ?? 18e4, enemyDamageProfile: input.enemyDamageProfile };
+  const keystones = expeditionKeystoneGrantV2(combatInput, input.statTreeGrants);
+  const result = keystones ? simulateCombatWithServerAuthoritiesV2(combatInput, { privateDamageGem: keystones }) : simulateCombat(combatInput);
   const eventDigest = createHash2("sha256").update(JSON.stringify(result.events)).digest().toString("hex");
   const rec = (xs, pick) => Object.fromEntries(xs.map((x) => [x.definition.id, Number(pick(x).toFixed(2))]));
   const bossIds = new Set(result.enemies.filter((enemy4) => enemy4.definition.boss).map((enemy4) => enemy4.definition.id));
@@ -56709,7 +56767,7 @@ function resolveCoopNode(input) {
     });
     const depthMultiplier = input.node.depth >= balance.lateDepthStart ? balance.lateDepthAttackMultiplier : 1;
     const tierScale = input.tier ? coopTierEnemyMultipliers(input.tier) : { attack: 1, hp: 1, defense: 1 };
-    const combat = resolveExpeditionCombat({ runId: input.runId, nodeIndex: input.node.depth, encounterId: input.node.contentId, serverSeed: input.serverSecret, players, initialPlayerState: state.actors, safetyAiPlayerIds: input.safetyAiPlayerIds, enemyAttackMultiplier: (rootbound ? balance.enemyAttackMultiplier * depthMultiplier : 1) * tierScale.attack * (input.enemyAttackMultiplier ?? 1), enemyHpMultiplier: tierScale.hp * (input.enemyHpMultiplier ?? 1), enemyDefenseMultiplier: tierScale.defense * (input.enemyDefenseMultiplier ?? 1), enemyShieldMultiplier: input.enemyShieldMultiplier, enemyDamageProfile: input.enemyDamageProfile, enemyLevel: input.enemyLevel, bossTuning: input.bossTuning, maxDurationMs: input.maxDurationMs, roomModifierId: input.node.kind === "elite" ? input.node.modifierId : void 0, roomModifierElite: input.node.kind === "elite" });
+    const combat = resolveExpeditionCombat({ runId: input.runId, nodeIndex: input.node.depth, encounterId: input.node.contentId, serverSeed: input.serverSecret, players, initialPlayerState: state.actors, safetyAiPlayerIds: input.safetyAiPlayerIds, statTreeGrants: input.statTreeGrants, enemyAttackMultiplier: (rootbound ? balance.enemyAttackMultiplier * depthMultiplier : 1) * tierScale.attack * (input.enemyAttackMultiplier ?? 1), enemyHpMultiplier: tierScale.hp * (input.enemyHpMultiplier ?? 1), enemyDefenseMultiplier: tierScale.defense * (input.enemyDefenseMultiplier ?? 1), enemyShieldMultiplier: input.enemyShieldMultiplier, enemyDamageProfile: input.enemyDamageProfile, enemyLevel: input.enemyLevel, bossTuning: input.bossTuning, maxDurationMs: input.maxDurationMs, roomModifierId: input.node.kind === "elite" ? input.node.modifierId : void 0, roomModifierElite: input.node.kind === "elite" });
     state = { ...state, actors: combat.endingPlayerState };
     return { success: combat.success, state, summary: { kind: "combat", ...combat.resultJson, ...input.bossTuning ? { bossTuningProfile: input.bossTuning.profileId } : {} } };
   }
@@ -57002,6 +57060,93 @@ function currentDungeonBaseMarks(expeditionId) {
   return amount;
 }
 
+// src/server/coop/loadout-snapshots.ts
+import { createHash as createHash3 } from "node:crypto";
+
+// src/server/coop/dungeon-power.ts
+function dungeonPowerIndex(input) {
+  const stats6 = input.normalized.snapshot;
+  const player2 = Math.max(1, Math.round(
+    stats6.attackPower * 18 + stats6.healingPower * 14 + stats6.defense * 11 + stats6.maxHp * 0.7 + stats6.level * 12 + stats6.critChance * 220 + stats6.accuracy * 45 + stats6.evasion * 50 + stats6.haste * 150
+  ));
+  const progress = input.companion;
+  const definition = progress ? companionServerDefinition(progress.companionId) : void 0;
+  if (!definition || !progress) return player2;
+  const growth = 1 + (progress.level - 1) * 0.025 + progress.ascensionTier * 0.1 + progress.bondLevel * 0.01;
+  const companion = (definition.baseStats.power * 18 + definition.baseStats.defense * 10 + definition.baseStats.hp * 0.3) * growth * COMPANION_RARITY_TARGET[definition.rarity];
+  return Math.round(player2 + companion + player2 * 0.09);
+}
+
+// src/server/coop/loadout-snapshots.ts
+function keystoneGrantsFromSnapshots(snapshots) {
+  return snapshots.flatMap((snapshot) => {
+    const families = snapshot.statTreeEffectFamilies;
+    if (!families?.length) return [];
+    const sorted = [...families].sort();
+    return [{
+      actorId: snapshot.characterId,
+      families: sorted,
+      buildDigest: createHash3("sha256").update(canonical([
+        snapshot.accountId,
+        snapshot.characterId,
+        snapshot.revision,
+        snapshot.snapshotHash,
+        sorted
+      ])).digest().toString("hex")
+    }];
+  });
+}
+function canonical(value) {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  if (value && typeof value === "object") return `{${Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, item]) => `${JSON.stringify(key)}:${canonical(item)}`).join(",")}}`;
+  return JSON.stringify(value);
+}
+function resolveAndFreezeLoadout(input) {
+  const record3 = input.repository.getOwnedLoadout(input.accountId, input.characterId, input.loadoutId);
+  if (!record3 || record3.accountId !== input.accountId || record3.characterId !== input.characterId) throw new Error("loadout_not_owned");
+  if (record3.revision !== input.expectedRevision) throw new Error("invalid_loadout_revision");
+  if (record3.characterLevel < input.minLevel) throw new Error("character_below_min_level");
+  if (input.minCombatPower !== void 0 && (!Number.isFinite(record3.combatPower) || record3.combatPower < input.minCombatPower)) throw new Error("dungeon_power_requirement");
+  if (!record3.dungeonUnlocked) throw new Error("dungeon_locked");
+  if (!record3.legalEquipment) throw new Error("illegal_equipment");
+  const role2 = deriveRole(record3.classId);
+  const source = { ...record3.stats, role: role2, classId: record3.classId, characterId: record3.characterId, level: record3.combatScalingLevel ?? record3.characterLevel };
+  const normalized = normalizeCombatInput(source, record3.abilities, input.syncLevel, ROOTBOUND_ROLE_REFERENCES[role2], void 0, input.hostLevelSync ? record3.characterLevel : void 0);
+  const reference = ROOTBOUND_ROLE_REFERENCES[role2];
+  const referenceScale = normalized.effectiveLevel / reference.level;
+  const primary = (role2 === "tank" ? normalized.snapshot.defense / reference.defense : role2 === "support" ? Math.max(normalized.snapshot.healingPower / reference.healingPower, normalized.snapshot.defense / reference.defense) : normalized.snapshot.attackPower / reference.attackPower) / referenceScale;
+  const readiness = evaluateRoleReadiness(record3.classId, primary, record3.capabilities);
+  if (!readiness.ready) throw new Error(`role_not_ready:${readiness.failures.join(",")}`);
+  const frozen = {
+    accountId: record3.accountId,
+    characterId: record3.characterId,
+    classId: record3.classId,
+    loadoutId: record3.loadoutId,
+    revision: record3.revision,
+    normalized,
+    readiness,
+    dungeonPower: dungeonPowerIndex({ normalized, companion: record3.stats.combatCompanion }),
+    ...Number.isFinite(record3.combatPower) ? { combatPower: record3.combatPower } : {},
+    characterLevel: record3.characterLevel,
+    // Omitted when the build grants none, so no existing snapshot hash moves.
+    ...record3.statTreeEffectFamilies?.length ? { statTreeEffectFamilies: [...record3.statTreeEffectFamilies].sort() } : {}
+  };
+  return { ...frozen, snapshotHash: createHash3("sha256").update(canonical(frozen)).digest().toString("hex") };
+}
+function freezeCoopRosterAtCommit(input) {
+  if (input.selections.length !== 4) throw new Error("coop_requires_four_members");
+  if (new Set(input.selections.map((row) => row.accountId)).size !== 4) throw new Error("duplicate_coop_account");
+  if (new Set(input.selections.map((row) => row.characterId)).size !== 4) throw new Error("duplicate_coop_character");
+  const frozen = input.selections.map((selection) => {
+    const snapshot = resolveAndFreezeLoadout({ ...selection, minLevel: input.minLevel, minCombatPower: input.minCombatPower, syncLevel: input.syncLevel, repository: input.repository });
+    if (selection.queuedSnapshotHash && selection.queuedSnapshotHash !== snapshot.snapshotHash) throw new Error("loadout_changed_since_queue");
+    return snapshot;
+  });
+  validateCoopRoster(frozen.map((snapshot) => ({ accountId: snapshot.accountId, characterId: snapshot.characterId, role: snapshot.readiness.role })));
+  validateUniqueDamageClasses(frozen.map((snapshot) => ({ role: snapshot.readiness.role, classId: snapshot.classId })));
+  return structuredClone(frozen);
+}
+
 // src/server/coop/echo-recruitment.ts
 function missingRoles(controllerRole) {
   const roles = ["tank", "damage", "damage", "support"];
@@ -57248,7 +57393,7 @@ var QModeService = class {
       const donorBoost = regionalCombatPowerBoost(input.expeditionId, ally.snapshot.combatPower, regionalEnabled);
       return scaleSocialEchoToHost(base, input.controllerSnapshot.combatPower, ally.snapshot.combatPower, hostBoost, donorBoost);
     })];
-    return this.createRun({ requestId: input.requestId, runId: input.runId, controllerAccountId: input.controllerAccountId, expeditionId: input.expeditionId, tier: input.tier, contentVersion: input.contentVersion, balanceVersion: input.balanceVersion, players, qmodePressureVersion: 1, echoSourceAccountIds: allies.filter((ally) => ally.kind === "echo").map((ally) => ally.snapshot.accountId), npcCharacterIds: allies.filter((ally) => ally.kind === "npc").map((ally) => ally.snapshot.characterId) });
+    return this.createRun({ requestId: input.requestId, runId: input.runId, controllerAccountId: input.controllerAccountId, expeditionId: input.expeditionId, tier: input.tier, contentVersion: input.contentVersion, balanceVersion: input.balanceVersion, players, statTreeGrants: keystoneGrantsFromSnapshots([input.controllerSnapshot, ...allies.map((ally) => ally.snapshot)]), qmodePressureVersion: 1, echoSourceAccountIds: allies.filter((ally) => ally.kind === "echo").map((ally) => ally.snapshot.accountId), npcCharacterIds: allies.filter((ally) => ally.kind === "npc").map((ally) => ally.snapshot.characterId) });
   }
   createLive(input) {
     const definition = EXPEDITIONS[input.expeditionId];
@@ -57262,7 +57407,7 @@ var QModeService = class {
     }
     validateCoopRoster(input.snapshots.map((snapshot) => ({ accountId: snapshot.accountId, characterId: snapshot.characterId, role: snapshot.readiness.role })));
     validateUniqueDamageClasses(input.snapshots.map((snapshot) => ({ role: snapshot.readiness.role, classId: snapshot.classId })));
-    return this.createRun({ requestId: input.requestId, runId: input.runId, controllerAccountId: input.controllerAccountId, expeditionId: input.expeditionId, tier: input.tier, contentVersion: input.contentVersion, balanceVersion: input.balanceVersion, players: input.snapshots.map((snapshot) => regionalCombatant(snapshot, input.expeditionId, input.balanceVersion)), echoSourceAccountIds: [] });
+    return this.createRun({ requestId: input.requestId, runId: input.runId, controllerAccountId: input.controllerAccountId, expeditionId: input.expeditionId, tier: input.tier, contentVersion: input.contentVersion, balanceVersion: input.balanceVersion, players: input.snapshots.map((snapshot) => regionalCombatant(snapshot, input.expeditionId, input.balanceVersion)), statTreeGrants: keystoneGrantsFromSnapshots(input.snapshots), echoSourceAccountIds: [] });
   }
   getAuthorized(runId, accountId) {
     const run = this.repository.get(runId);
@@ -57294,7 +57439,7 @@ var QModeService = class {
     const depth = dungeonEncounterDepthMultipliers(encounterDepth, run.enduranceRouteVersion === 1, selected2.kind === "boss", run.bossEnduranceVersion);
     const maxDurationMs = dungeonBossTimeLimitMs(selected2.depth, run.enduranceRouteVersion === 1, selected2.kind === "boss", run.bossEnduranceVersion);
     const bossTuning = run.regionalBalanceVersion === 1 && run.tier === 1 && selected2.contentId === "BOSS_EXP_SOLAR" ? { profileId: "sunscar-regional-solar-ward-cadence-v1", abilityCooldownMultipliers: { BOSS_EXP_SOLAR_WARD: 3 } } : void 0;
-    const result = resolveCoopNode({ runId: run.id, serverSecret: this.serverSecret, node: selected2, players: isCombat ? preparedCoopCombatants(run.players, run.persistentState.preparedAlchemyPotionIdsByActor) : run.players, state: run.persistentState, tier: run.tierScalingVersion === 2 ? run.tier : void 0, enemyAttackMultiplier: (run.qmodePressureVersion === 1 ? 1.005 : 1) * (regional2?.attack ?? 1) * depth.attack, enemyHpMultiplier: (regional2?.hp ?? 1) * depth.hp, enemyDefenseMultiplier: (regional2?.defense ?? 1) * depth.defense, enemyLevel: regional2?.enemyLevel, enemyDamageProfile: run.qmodePressureVersion === 1 ? "qmode-v1" : void 0, enduranceLootVersion: run.enduranceRouteVersion, campfireBalanceVersion: run.graph.generatorVersion?.endsWith("-endurance-v2") ? 2 : void 0, deferArtifactChoice: run.enduranceRouteVersion === 1 && run.qmodePressureVersion === 1, bossTuning, maxDurationMs, safetyAiPlayerIds: input.safetyAiPlayerIds });
+    const result = resolveCoopNode({ runId: run.id, serverSecret: this.serverSecret, node: selected2, players: isCombat ? preparedCoopCombatants(run.players, run.persistentState.preparedAlchemyPotionIdsByActor) : run.players, statTreeGrants: run.statTreeGrants, state: run.persistentState, tier: run.tierScalingVersion === 2 ? run.tier : void 0, enemyAttackMultiplier: (run.qmodePressureVersion === 1 ? 1.005 : 1) * (regional2?.attack ?? 1) * depth.attack, enemyHpMultiplier: (regional2?.hp ?? 1) * depth.hp, enemyDefenseMultiplier: (regional2?.defense ?? 1) * depth.defense, enemyLevel: regional2?.enemyLevel, enemyDamageProfile: run.qmodePressureVersion === 1 ? "qmode-v1" : void 0, enduranceLootVersion: run.enduranceRouteVersion, campfireBalanceVersion: run.graph.generatorVersion?.endsWith("-endurance-v2") ? 2 : void 0, deferArtifactChoice: run.enduranceRouteVersion === 1 && run.qmodePressureVersion === 1, bossTuning, maxDurationMs, safetyAiPlayerIds: input.safetyAiPlayerIds });
     run.lastResolution = { nodeId: selected2.nodeId, result: structuredClone(result) };
     run.persistentState = result.state;
     run.currentNodeId = selected2.nodeId;
@@ -57320,7 +57465,7 @@ var QModeService = class {
   createRun(input) {
     const endurance = input.balanceVersion === REGIONAL_DUNGEON_BALANCE_VERSION;
     const graph2 = generateCoopRouteGraph(this.serverSecret, input.expeditionId, input.runId, input.contentVersion, input.balanceVersion, endurance ? "endurance" : "legacy");
-    const run = { id: input.runId, requestId: input.requestId, controllerAccountId: input.controllerAccountId, expeditionId: input.expeditionId, tier: input.tier, rewardBaseMarks: currentDungeonBaseMarks(input.expeditionId), graph: graph2, currentNodeId: graph2.entryNodeId, phase: "awaiting_choice", players: input.players, persistentState: initialPersistentRunState(input.players), ...endurance ? { enduranceRouteVersion: 1, bossEnduranceVersion: DUNGEON_BOSS_ENDURANCE_VERSION } : {}, tierScalingVersion: 2, ...input.balanceVersion === REGIONAL_DUNGEON_BALANCE_VERSION ? { regionalBalanceVersion: 1 } : {}, ...input.balanceVersion === REGIONAL_DUNGEON_BALANCE_VERSION && input.qmodePressureVersion === 1 && input.expeditionId === "EXP_001" && input.tier === 3 ? { rootboundT3CalibrationVersion: 1 } : {}, qmodePressureVersion: input.qmodePressureVersion, echoSourceAccountIds: input.echoSourceAccountIds, npcCharacterIds: input.npcCharacterIds ?? [] };
+    const run = { id: input.runId, requestId: input.requestId, controllerAccountId: input.controllerAccountId, expeditionId: input.expeditionId, tier: input.tier, rewardBaseMarks: currentDungeonBaseMarks(input.expeditionId), graph: graph2, currentNodeId: graph2.entryNodeId, phase: "awaiting_choice", players: input.players, ...input.statTreeGrants?.length ? { statTreeGrants: structuredClone(input.statTreeGrants) } : {}, persistentState: initialPersistentRunState(input.players), ...endurance ? { enduranceRouteVersion: 1, bossEnduranceVersion: DUNGEON_BOSS_ENDURANCE_VERSION } : {}, tierScalingVersion: 2, ...input.balanceVersion === REGIONAL_DUNGEON_BALANCE_VERSION ? { regionalBalanceVersion: 1 } : {}, ...input.balanceVersion === REGIONAL_DUNGEON_BALANCE_VERSION && input.qmodePressureVersion === 1 && input.expeditionId === "EXP_001" && input.tier === 3 ? { rootboundT3CalibrationVersion: 1 } : {}, qmodePressureVersion: input.qmodePressureVersion, echoSourceAccountIds: input.echoSourceAccountIds, npcCharacterIds: input.npcCharacterIds ?? [] };
     this.repository.save(run);
     return structuredClone(run);
   }
@@ -57495,73 +57640,6 @@ function projectQModeRun(run, mode = "qmode", serverSecret) {
     return { memberId: player2.id, displayName: player2.name, role: player2.role, classId: player2.classId ?? "", bodyPresentation, companionId, kind: index === 0 ? "controller" : run.npcCharacterIds?.includes(player2.id) ? "npc" : "echo", effectiveLevel: player2.level, currentHp: state.hp, maximumHp: player2.stats.maxHp, downed: state.downed };
   });
   return { runId: run.id, mode, phase: run.phase, tier: run.tier, expeditionId: run.expeditionId, controller: true, team: mode === "live" ? team.map((member) => ({ ...member, kind: "controller" })) : team, graph: graph2, currentNodeId: run.currentNodeId, options, visitedNodeIds: [...run.persistentState.visitedNodeIds], resources: run.persistentState.resources, boons: [...run.persistentState.boons], artifacts: [...run.persistentState.artifacts], curses: [...run.persistentState.curses], personalEffects: run.persistentState.personalEffects, potionChargeCapacity: [3, 3, 4, 4, 5][run.tier - 1], healingPotionUsesByActor: run.persistentState.healingPotionUsesByActor ?? {}, potionPreparationOpen: run.phase === "awaiting_choice" && !run.persistentState.visitedNodeIds.length, preparedAlchemyPotionIdsByActor: run.persistentState.preparedAlchemyPotionIdsByActor ?? {}, ...bossTelegraph ? { bossMechanic: { label: "Dungeon boss mechanics", summary: "3:00 combat limit. Defeat the boss before time expires; surviving alone is not enough.", tone: "mixed", telegraph: bossTelegraph } } : {}, lastCombat: projectCombatReplay(run.lastResolution), ...boonOffers.length ? { boonOffers } : {}, ...artifactOffers.length ? { artifactOffers } : {}, ...run.enduranceRouteVersion === 1 ? { runBuild } : {}, ...lastRoomOutcome ? { lastRoomOutcome } : {}, ...lastCombatMarks ? { lastCombatMarks } : {}, ...cappedRun ? { combatMarksEarned, combatMarksCap: DUNGEON_COMBAT_MARKS_CAP } : {}, settlement: { status: run.phase === "completed" || run.phase === "failed" ? "pending_entitlement" : "not_ready" } };
-}
-
-// src/server/coop/loadout-snapshots.ts
-import { createHash as createHash3 } from "node:crypto";
-
-// src/server/coop/dungeon-power.ts
-function dungeonPowerIndex(input) {
-  const stats6 = input.normalized.snapshot;
-  const player2 = Math.max(1, Math.round(
-    stats6.attackPower * 18 + stats6.healingPower * 14 + stats6.defense * 11 + stats6.maxHp * 0.7 + stats6.level * 12 + stats6.critChance * 220 + stats6.accuracy * 45 + stats6.evasion * 50 + stats6.haste * 150
-  ));
-  const progress = input.companion;
-  const definition = progress ? companionServerDefinition(progress.companionId) : void 0;
-  if (!definition || !progress) return player2;
-  const growth = 1 + (progress.level - 1) * 0.025 + progress.ascensionTier * 0.1 + progress.bondLevel * 0.01;
-  const companion = (definition.baseStats.power * 18 + definition.baseStats.defense * 10 + definition.baseStats.hp * 0.3) * growth * COMPANION_RARITY_TARGET[definition.rarity];
-  return Math.round(player2 + companion + player2 * 0.09);
-}
-
-// src/server/coop/loadout-snapshots.ts
-function canonical(value) {
-  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
-  if (value && typeof value === "object") return `{${Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, item]) => `${JSON.stringify(key)}:${canonical(item)}`).join(",")}}`;
-  return JSON.stringify(value);
-}
-function resolveAndFreezeLoadout(input) {
-  const record3 = input.repository.getOwnedLoadout(input.accountId, input.characterId, input.loadoutId);
-  if (!record3 || record3.accountId !== input.accountId || record3.characterId !== input.characterId) throw new Error("loadout_not_owned");
-  if (record3.revision !== input.expectedRevision) throw new Error("invalid_loadout_revision");
-  if (record3.characterLevel < input.minLevel) throw new Error("character_below_min_level");
-  if (input.minCombatPower !== void 0 && (!Number.isFinite(record3.combatPower) || record3.combatPower < input.minCombatPower)) throw new Error("dungeon_power_requirement");
-  if (!record3.dungeonUnlocked) throw new Error("dungeon_locked");
-  if (!record3.legalEquipment) throw new Error("illegal_equipment");
-  const role2 = deriveRole(record3.classId);
-  const source = { ...record3.stats, role: role2, classId: record3.classId, characterId: record3.characterId, level: record3.combatScalingLevel ?? record3.characterLevel };
-  const normalized = normalizeCombatInput(source, record3.abilities, input.syncLevel, ROOTBOUND_ROLE_REFERENCES[role2], void 0, input.hostLevelSync ? record3.characterLevel : void 0);
-  const reference = ROOTBOUND_ROLE_REFERENCES[role2];
-  const referenceScale = normalized.effectiveLevel / reference.level;
-  const primary = (role2 === "tank" ? normalized.snapshot.defense / reference.defense : role2 === "support" ? Math.max(normalized.snapshot.healingPower / reference.healingPower, normalized.snapshot.defense / reference.defense) : normalized.snapshot.attackPower / reference.attackPower) / referenceScale;
-  const readiness = evaluateRoleReadiness(record3.classId, primary, record3.capabilities);
-  if (!readiness.ready) throw new Error(`role_not_ready:${readiness.failures.join(",")}`);
-  const frozen = {
-    accountId: record3.accountId,
-    characterId: record3.characterId,
-    classId: record3.classId,
-    loadoutId: record3.loadoutId,
-    revision: record3.revision,
-    normalized,
-    readiness,
-    dungeonPower: dungeonPowerIndex({ normalized, companion: record3.stats.combatCompanion }),
-    ...Number.isFinite(record3.combatPower) ? { combatPower: record3.combatPower } : {},
-    characterLevel: record3.characterLevel
-  };
-  return { ...frozen, snapshotHash: createHash3("sha256").update(canonical(frozen)).digest().toString("hex") };
-}
-function freezeCoopRosterAtCommit(input) {
-  if (input.selections.length !== 4) throw new Error("coop_requires_four_members");
-  if (new Set(input.selections.map((row) => row.accountId)).size !== 4) throw new Error("duplicate_coop_account");
-  if (new Set(input.selections.map((row) => row.characterId)).size !== 4) throw new Error("duplicate_coop_character");
-  const frozen = input.selections.map((selection) => {
-    const snapshot = resolveAndFreezeLoadout({ ...selection, minLevel: input.minLevel, minCombatPower: input.minCombatPower, syncLevel: input.syncLevel, repository: input.repository });
-    if (selection.queuedSnapshotHash && selection.queuedSnapshotHash !== snapshot.snapshotHash) throw new Error("loadout_changed_since_queue");
-    return snapshot;
-  });
-  validateCoopRoster(frozen.map((snapshot) => ({ accountId: snapshot.accountId, characterId: snapshot.characterId, role: snapshot.readiness.role })));
-  validateUniqueDamageClasses(frozen.map((snapshot) => ({ role: snapshot.readiness.role, classId: snapshot.classId })));
-  return structuredClone(frozen);
 }
 
 // src/server/coop/qmode-npc-allies.ts
@@ -58850,7 +58928,7 @@ var EventExpeditionService = class {
     if (input.players.length !== 4 || input.players.some((player2) => player2.level < requiredLevel)) throw new Error("event_level_requirement");
     validateUniqueDamageClasses(input.players.map((player2) => ({ role: player2.role, classId: player2.classId ?? "" })));
     if (!/^[-a-zA-Z0-9_]{8,128}$/.test(input.requestId) || !/^[-a-zA-Z0-9_]{8,128}$/.test(input.runId)) throw new Error("invalid_event_identity");
-    const syncLevel = isFrostfallEventExpedition(definition.id) ? requiredLevel : eventSyncLevel(definition, input.players), run = { id: input.runId, requestId: input.requestId, accountIds: input.members.map((member) => member.accountId), eventId: input.eventId, tier, graph: graph(input.eventId, input.runId, this.serverSecret), players: input.players, persistentState: initialPersistentRunState(input.players), mechanic: { id: definition.mechanic.id, value: definition.mechanic.startValue }, objective: { id: definition.objective.id, count: definition.objective.startCount }, ...syncLevel === void 0 ? {} : { syncLevel }, currentNodeId: "entry", phase: "awaiting_choice", settlement: "pending", ...input.practiceOnly ? { practiceOnly: true } : {}, ...input.prelaunchPractice ? { prelaunchPractice: true } : {} };
+    const syncLevel = isFrostfallEventExpedition(definition.id) ? requiredLevel : eventSyncLevel(definition, input.players), run = { id: input.runId, requestId: input.requestId, accountIds: input.members.map((member) => member.accountId), eventId: input.eventId, tier, graph: graph(input.eventId, input.runId, this.serverSecret), players: input.players, ...input.statTreeGrants?.length ? { statTreeGrants: structuredClone(input.statTreeGrants) } : {}, persistentState: initialPersistentRunState(input.players), mechanic: { id: definition.mechanic.id, value: definition.mechanic.startValue }, objective: { id: definition.objective.id, count: definition.objective.startCount }, ...syncLevel === void 0 ? {} : { syncLevel }, currentNodeId: "entry", phase: "awaiting_choice", settlement: "pending", ...input.practiceOnly ? { practiceOnly: true } : {}, ...input.prelaunchPractice ? { prelaunchPractice: true } : {} };
     this.repository.save(run);
     return structuredClone(run);
   }
@@ -58878,7 +58956,7 @@ var EventExpeditionService = class {
     const eventBossShieldMultiplier = selected2.kind === "boss" && (run.graph.balanceVersion === FROSTFALL_ENDURANCE_BALANCE_V3 || isFrostfallV4(run.graph)) && isFrostfallEndurance ? Math.min(1, seasonalPacing.hp * Math.max(0.25, (run.syncLevel ?? 35) / 35)) : void 0;
     let startingState = run.persistentState;
     if (selected2.kind === "boss" && beforeObjective.preBossHealPct > 0) startingState = healBeforeBoss(startingState, run.players, beforeObjective.preBossHealPct);
-    const result = resolveCoopNode({ runId: run.id, serverSecret: this.serverSecret, node: selected2, players: run.players, state: startingState, enemyLevel: run.syncLevel, enemyAttackMultiplier: seasonalPacing.attack * depthAttack * (isFrostfallV4(run.graph) && (run.tier ?? 1) === 1 && selected2.kind === "boss" ? 0.9 / 0.95 : 1) * (selected2.kind === "boss" ? beforeMechanic.bossAttackMultiplier * beforeObjective.bossAttackMultiplier : selected2.encounterAttackMultiplier ?? 1), enemyHpMultiplier: seasonalPacing.hp * depthHp * (selected2.kind === "boss" ? beforeObjective.bossHpMultiplier : 1), enemyDefenseMultiplier: seasonalPacing.defense * depthDefense * (selected2.kind === "boss" ? beforeObjective.bossDefenseMultiplier : 1), enemyShieldMultiplier: eventBossShieldMultiplier, bossTuning: bossMechanic?.tuning, ...isFrostfallEndurance ? { enduranceLootVersion: 1, campfireBalanceVersion: 2 } : {} });
+    const result = resolveCoopNode({ runId: run.id, serverSecret: this.serverSecret, node: selected2, players: run.players, statTreeGrants: run.statTreeGrants, state: startingState, enemyLevel: run.syncLevel, enemyAttackMultiplier: seasonalPacing.attack * depthAttack * (isFrostfallV4(run.graph) && (run.tier ?? 1) === 1 && selected2.kind === "boss" ? 0.9 / 0.95 : 1) * (selected2.kind === "boss" ? beforeMechanic.bossAttackMultiplier * beforeObjective.bossAttackMultiplier : selected2.encounterAttackMultiplier ?? 1), enemyHpMultiplier: seasonalPacing.hp * depthHp * (selected2.kind === "boss" ? beforeObjective.bossHpMultiplier : 1), enemyDefenseMultiplier: seasonalPacing.defense * depthDefense * (selected2.kind === "boss" ? beforeObjective.bossDefenseMultiplier : 1), enemyShieldMultiplier: eventBossShieldMultiplier, bossTuning: bossMechanic?.tuning, ...isFrostfallEndurance ? { enduranceLootVersion: 1, campfireBalanceVersion: 2 } : {} });
     run.lastResolution = { nodeId: selected2.nodeId, result: structuredClone(result) };
     run.persistentState = result.state;
     run.currentNodeId = selected2.nodeId;
@@ -59080,7 +59158,7 @@ var OnlineEventExpeditionRuntime = class {
       return { memberKind: "echo", snapshot: freeze(source.record), sourceHash: onlineCoopLoadoutHash(source.record), profileId: ally.echo.profileId };
     })];
     const snapshots = members.map((member) => member.snapshot), runId = this.services.randomId(), repository = new MemoryEventRunRepository(), domain = new EventExpeditionService(repository, seed);
-    const run = domain.start({ requestId: request.requestId, runId, accountId, eventId: definition.id, tier: selectedTier, practiceOnly, prelaunchPractice, activeLiveEventId: liveEventId, members: snapshots.map((snapshot) => ({ accountId: snapshot.accountId, characterId: snapshot.characterId, role: snapshot.readiness.role })), players: snapshots.map(player), nowMs: game.serverNow });
+    const run = domain.start({ requestId: request.requestId, runId, accountId, eventId: definition.id, tier: selectedTier, practiceOnly, prelaunchPractice, activeLiveEventId: liveEventId, members: snapshots.map((snapshot) => ({ accountId: snapshot.accountId, characterId: snapshot.characterId, role: snapshot.readiness.role })), players: snapshots.map(player), statTreeGrants: keystoneGrantsFromSnapshots(members.map((member) => member.snapshot)), nowMs: game.serverNow });
     return this.services.rpc("start_online_event_expedition_server_v1", { p_account_id: accountId, p_game_version: game.version, p_request_id: request.requestId, p_request_hash: hash, p_run_id: runId, p_live_event_id: liveEventId, p_private_state: { run, seed, liveEventId }, p_client_projection: projectOnlineEventRun(run, 1, liveEventId, game.serverNow), p_members: members, p_seed_hash: digest3(seed) });
   }
   async load(accountId, runId) {
@@ -59562,10 +59640,14 @@ var treeAuthority = Deno.env.get("COOP_STAT_TREE_AUTHORITY") === "true";
 var skillAuthority = Deno.env.get("COOP_SKILL_TREE_AUTHORITY") === "true" && coopSavedSkillCompilerAvailableV2();
 if ((treeAuthority || skillAuthority) && (!Number.isSafeInteger(treeFrom) || treeFrom <= 0)) throw Error("coop_choice_activation_configuration");
 if (skillAuthority && !treeAuthority) throw Error("coop_choice_skills_requires_tree_authority");
+var keystoneRequested = Deno.env.get("COOP_KEYSTONE_AUTHORITY") === "true";
+var keystoneAuthority = keystoneRequested && treeAuthority && skillAuthority && Number.isSafeInteger(treeFrom) && treeFrom > 0;
+if (keystoneRequested && !keystoneAuthority) console.warn("coop_keystone_authority_disabled_missing_prerequisite");
 var authReads = new RequestSingleflight();
 Deno.serve(withReleaseGate(coopHandler({
   statTreeAuthorityFromMs: treeAuthority ? treeFrom : void 0,
   coopSkillTreeAuthorityFromMs: skillAuthority ? treeFrom : void 0,
+  coopKeystoneAuthorityFromMs: keystoneAuthority ? treeFrom : void 0,
   authenticate: (token) => authReads.run(token, async () => {
     const response = await fetch(`${url}/auth/v1/user`, { headers: { apikey: anonKey, Authorization: `Bearer ${token}` } });
     if (!response.ok) return null;

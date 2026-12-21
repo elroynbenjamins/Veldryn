@@ -10,7 +10,10 @@ const ENGINE_SUFFIX='/backend/src/server/combat/engine.ts';
 // The regional lane issues the saved build's keystone grant through the same
 // authority the engine uses. It may reach that module and nothing else in v2;
 // in the live bundle it gets the same inert stub, so the grant stays dark.
-const REGIONAL_SUFFIX='/backend/src/server/combat/regional-combat-runtime-v1.ts';
+// The same for the co-op/expedition lane, which issues one grant per party
+// member. Both files may reach that module and nothing else in v2.
+const GRANT_ISSUER_SUFFIXES=['/backend/src/server/combat/regional-combat-runtime-v1.ts',
+ '/backend/src/server/combat/expedition-combat-service.ts'];
 const REGIONAL_ALLOWED=new Set(['./v2/effect-gem-private-damage-authority']);
 const experimentalSource=input=>{const clean=input.replaceAll(String.fromCharCode(92),'/');return clean.includes('src/server/combat/v2/')||clean.endsWith('src/server/combat/enemy-v2-status-rules.ts');};
 const ALLOWED=new Set([
@@ -135,6 +138,8 @@ export function isStatTreeEffectGemAuthorityV2(authority){
  return false;
 }
 export function statTreeEffectGemAuthorityEnabledV2(){return false;}
+export function statTreeGrantActorIdsV2(){return [];}
+export function combineStatTreeGrantsV2(){ ${DISABLED} }
 export function issueFrozenStatTreeGrantV2(){ ${DISABLED} }
 `,
  './v2/choice-progression-engine-authority':`
@@ -232,7 +237,7 @@ export function liveEdgeCombatV2IsolationPlugin({compactSkillCompiler=false,solo
     if(compactSkillCompiler&&onlineTree&&['../src/server/combat/v2/build-contract','../src/server/combat/v2/skill-catalog','../src/server/combat/v2/skill-build-compiler'].includes(args.path))return;
     if(compilerShim&&(onlineTree||(onlineRegional||onlineCoop)&&compilerShim==='legacy-blocked-skill-compiler'))
       return {path:compilerShim,namespace:'live-edge-v2-disabled'};
-    if(importer.endsWith(REGIONAL_SUFFIX)&&args.path.startsWith('./v2/')){
+    if(GRANT_ISSUER_SUFFIXES.some(suffix=>importer.endsWith(suffix))&&args.path.startsWith('./v2/')){
      if(!REGIONAL_ALLOWED.has(args.path))throw Error('unexpected_combat_v2_legacy_shim:'+args.path);
      return {path:args.path,namespace:'live-edge-v2-disabled'};
     }

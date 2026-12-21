@@ -7,7 +7,7 @@ import {deriveOnlineCoopSavedLoadout} from './coop-loadout';
 import {GameplayError,type GameplayServices} from './gameplay';
 import {OnlineLiveRuntime} from './live-runtime';
 
-type Services=Pick<GameplayServices,'rpc'|'randomId'|'statTreeAuthorityFromMs'|'coopSkillTreeAuthorityFromMs'>;
+type Services=Pick<GameplayServices,'rpc'|'randomId'|'statTreeAuthorityFromMs'|'coopSkillTreeAuthorityFromMs'|'coopKeystoneAuthorityFromMs'>;
 interface RematchSources{
  dungeonId:string;tier:CoopTier;
  members:Array<{accountId:string;characterId:string;loadoutId:string;loadoutRevision:number;version:number;state:GameState}>;

@@ -45,6 +45,10 @@ export interface GameplayServices{
  guardCheckpointReviewAccountId?:string;
   /** Saved co-op build projection; independently staged after tree authority. */
   coopSkillTreeAuthorityFromMs?:number;
+  /** Co-op keystone lane: publishes and executes the effect families a saved
+   * Stat Tree's keystones grant. Requires the co-op skill lane above, because
+   * keystones are Gems 2.0 effects that only the compiled 2.0 runtime executes. */
+  coopKeystoneAuthorityFromMs?:number;
  /** Separate default-off solo hunt activation. Frozen allocations survive settlement. */
  soloStatTreeAuthorityFromMs?:number;
  /** Independent 2.0.6 ordinary-hunt talent execution gate. Requires the

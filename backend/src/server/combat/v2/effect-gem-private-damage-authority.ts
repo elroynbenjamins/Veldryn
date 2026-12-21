@@ -219,6 +219,13 @@ export function isStatTreeEffectGemAuthorityV2(authority:PrivateDamageGemAuthori
  const scope=authority===undefined?undefined:tokens.get(authority);
  return !!scope&&scope.rows.length>0&&scope.rows.every(row=>row.statTree===true);
 }
+/** The actors a tree grant covers, so the engine can apply the one-generation
+ * rule per member instead of per encounter. Empty for any other token. */
+export function statTreeGrantActorIdsV2(authority:PrivateDamageGemAuthorityV2|undefined):readonly string[]{
+ const scope=authority===undefined?undefined:tokens.get(authority);
+ if(!scope||!scope.rows.length||!scope.rows.every(row=>row.statTree===true))return [];
+ return scope.rows.map(row=>row.actorId);
+}
 export function authorizePrivateDamageGemReviewV2(input:CombatInput,
  authority:PrivateDamageGemAuthorityV2|undefined,gear:ReadonlyMap<string,VerifiedV2EquipmentEffectSource>,masteryReview=false):WearerGemRuntimeQA|undefined{
  if(authority===undefined)return undefined;

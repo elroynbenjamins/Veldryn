@@ -6,13 +6,21 @@
 #  - the grant and unified suites prove a keystone is worth exactly one equipped
 #    gem of the same family and grade, and that every authored keystone across
 #    all nine classes projects, so no live build compiles a tree combat refuses.
-#  - the regional suite proves a mode that freezes a build resolves it, and
-#    stays byte-identical while the grant's release gate is unset.
+#  - the regional and co-op suites prove a mode that freezes a build resolves
+#    it, and stays byte-identical while the grant's release gate is unset. The
+#    co-op suite also proves publication is additive: a build without keystones
+#    publishes and freezes to the hash it publishes to today.
 name: One combat engine
 on:
   pull_request:
     paths:
       - 'backend/src/server/combat/**'
+      - 'backend/src/server/coop/**'
+      - 'backend/src/server/expeditions/node-resolution.ts'
+      - 'backend/src/server/expeditions/event-service.ts'
+      - 'backend/online/coop-loadout.ts'
+      - 'backend/online/coop-edge.ts'
+      - 'backend/online/event-expedition-runtime.ts'
       - 'backend/src/server/equipment/gems/**'
       - 'backend/online/regional-combat.ts'
       - 'backend/online/gameplay-tree-authority-v2.ts'

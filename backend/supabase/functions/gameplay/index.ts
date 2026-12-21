@@ -51856,6 +51856,9 @@ function isStatTreeEffectGemAuthorityV2(authority) {
 function statTreeEffectGemAuthorityEnabledV2() {
   return false;
 }
+function statTreeGrantActorIdsV2() {
+  return [];
+}
 function issueFrozenStatTreeGrantV2() {
   throw Error("combat_v2_not_available_in_live_edge_bundle");
 }
@@ -52429,7 +52432,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       throw Error("combat_v2_rng_review_scope");
   }
   const statTreeGemGrant = isStatTreeEffectGemAuthorityV2(privateDamageGemAuthority);
-  if (privateDamageGemAuthority !== void 0 && statTreeGemGrant && input.players.some((p) => p.effectGems?.length))
+  if (privateDamageGemAuthority !== void 0 && statTreeGemGrant && statTreeGrantActorIdsV2(privateDamageGemAuthority).some((id2) => input.players.some((p) => p.id === id2 && p.effectGems?.length)))
     throw Error("private_damage_gem_review_engine_scope");
   if (privateDamageGemAuthority !== void 0 && !statTreeGemGrant && (!enemyV2Effects || !equipmentTraitAuthority || rngReviewPolicy !== ACTION_STREAM_RNG_QA_V2 || reviewAiPolicy !== "tactical" || partySyncAuthority !== void 0 || dungeonRewardAuthority !== void 0 || eq2PrivateHitAuthority !== void 0 || input.initialPlayerState !== void 0 || input.players.some((p) => p.effectGems?.length || p.alchemyModifiers)))
     throw Error("private_damage_gem_review_engine_scope");
@@ -75012,7 +75015,7 @@ function referenceStats(classId) {
   reference.character.level = EARLY_LEVEL_FULL_STRENGTH_LEVEL;
   return effectiveStats(reference);
 }
-function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selectedSkills) {
+function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selectedSkills, effectFamilies) {
   const character = state.character ? rebaseCombatCharacter(state.character) : null;
   if (!character) throw new Error("character_required");
   if (!Number.isSafeInteger(version) || version < 1) throw new Error("invalid_game_version");
@@ -75121,7 +75124,8 @@ function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selec
     if (error instanceof Error && error.message === "combat_v2_not_available_in_live_edge_bundle") throw new GameplayError("coop_saved_skills_unavailable", 409);
     throw error;
   }
-  return { ...record4, abilities: structuredClone(actor.abilities), stats: {
+  const keystones = effectFamilies?.length ? [...new Set(effectFamilies)].sort() : void 0;
+  return { ...record4, abilities: structuredClone(actor.abilities), ...keystones ? { statTreeEffectFamilies: keystones } : {}, stats: {
     ...record4.stats,
     maxHp: actor.stats.maxHp,
     attackPower: actor.stats.attackPower,

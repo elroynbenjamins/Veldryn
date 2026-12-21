@@ -66489,8 +66489,8 @@ function canonicalUltraLuxeCollection(id2) {
   return id2.startsWith("ascendant-") ? id2 : "ascendant-" + id2;
 }
 var ULTRA_LUXE_FULL_SET_DEFINITIONS = [
-  ["ascendant-sakura-enchantment", "ascendant-sakura-petal-sanctuary", "ascendant-sakura-blossom-crown"],
-  ["ascendant-stormforged-sovereign", "ascendant-stormforged-thunderkeep", "ascendant-stormforged-steel-crown"]
+  ["ascendant-sakura-enchantment", "ascendant-sakura-petal-sanctuary", "ascendant-sakura-blossom-crown", "ascendant-sakura-title", "Sakura Dreamkeeper"],
+  ["ascendant-stormforged-sovereign", "ascendant-stormforged-thunderkeep", "ascendant-stormforged-steel-crown", "ascendant-stormforged-title", "Stormforged Warden"]
 ];
 
 // online/ultra-luxe-full-set-command.ts
@@ -66510,7 +66510,7 @@ async function executeUltraLuxeFullSetCommand(services2, accountId, raw2) {
   if (!body || !cmd || !a || !exactKeys(body, ["requestId", "expectedVersion", "command"]) || !exactKeys(cmd, ["type", "args"]) || !exactKeys(a, ["collectionId", "characterId", "expectedNameId"]) || cmd.type !== ULTRA_LUXE_FULL_SET_COMMAND || typeof body.requestId !== "string" || !body.requestId.startsWith(ULTRA_LUXE_REQUEST_PREFIX) || !/^luxe_full_set_[A-Za-z0-9_-]{16,80}$/.test(body.requestId) || typeof body.expectedVersion !== "number" || !Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 0 || typeof a.characterId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(a.characterId) || !(a.expectedNameId === null || ultraLuxeGradient(a.expectedNameId))) throw new FullSetCommandError("invalid_full_set_request");
   const collection = canonicalUltraLuxeCollection(a.collectionId);
   const definition = ULTRA_LUXE_FULL_SET_DEFINITIONS.find((d) => d[0] === collection);
-  if (!definition || !["ascendant-sakura-enchantment", "ascendant-stormforged-sovereign"].includes(definition[0]) || a.collectionId !== collection) throw new FullSetCommandError("invalid_full_set_collection");
+  if (!definition || a.collectionId !== collection) throw new FullSetCommandError("invalid_full_set_collection");
   const requestHash = await services2.hash(JSON.stringify([ULTRA_LUXE_FULL_SET_COMMAND, body.expectedVersion, collection, a.characterId, a.expectedNameId]));
   const loaded = await services2.rpc("load_online_game_ultra_luxe_v1", { p_account_id: accountId });
   if (!loaded || !Array.isArray(loaded.ultraLuxeCollectionIds) || !Number.isSafeInteger(loaded.walletGold) || !loaded.state) throw new FullSetCommandError("full_set_authority_unavailable", 503);
@@ -66521,6 +66521,7 @@ async function executeUltraLuxeFullSetCommand(services2, accountId, raw2) {
       profileBackgroundId: definition[1],
       profileBorderId: definition[2],
       profileEffectId: void 0,
+      profileTitle: definition[4],
       gold: loaded.walletGold
     };
   }

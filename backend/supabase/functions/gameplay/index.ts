@@ -57342,8 +57342,10 @@ function workingTowardItemSourceEntries(state, itemId) {
     const destination = { kind: "skills", skillId: recipe2.skillId, mode: "crafting", recipeId: recipe2.id, button: `Craft ${recipe2.name}`, detail: `${recipe2.name} \xB7 makes ${recipe2.output.quantity} per craft \xB7 ${skillLabel(recipe2.skillId)} Lv ${recipe2.level}.` };
     candidates.push({ type: "crafting", typeLabel: "Crafting", title: recipe2.name, destination, availability: workingTowardDestinationAvailability(state, destination), typePriority: 1, progressionLevel: recipe2.level });
   }
-  for (const monster of MONSTERS.filter((row) => monsterRewardDisplayV2(row).some((drop) => drop.itemId === itemId))) {
-    const drop = monsterRewardDisplayV2(monster).find((row) => row.itemId === itemId), region = regionForZoneName(monster.zone), quantity2 = drop.min === drop.max ? `${drop.min}` : `${drop.min}\u2013${drop.max}`, destination = { kind: "combat", monsterId: monster.id, zoneName: monster.zone, regionId: region?.id, button: `Hunt ${monster.name}`, detail: `${monster.name} in ${monster.zone} \xB7 ${sourceChanceLabel(drop.chance)} drop \xB7 ${quantity2} on hit.` };
+  for (const monster of MONSTERS) {
+    const drop = monsterRewardDisplayV2(monster).find((row) => row.itemId === itemId);
+    if (!drop) continue;
+    const region = regionForZoneName(monster.zone), quantity2 = drop.min === drop.max ? `${drop.min}` : `${drop.min}\u2013${drop.max}`, destination = { kind: "combat", monsterId: monster.id, zoneName: monster.zone, regionId: region?.id, button: `Hunt ${monster.name}`, detail: `${monster.name} in ${monster.zone} \xB7 ${sourceChanceLabel(drop.chance)} drop \xB7 ${quantity2} on hit.` };
     candidates.push({ type: "monster_drop", typeLabel: "Monster Drop", title: monster.name, destination, availability: workingTowardDestinationAvailability(state, destination), typePriority: 2, progressionLevel: monster.unlockLevel });
   }
   for (const dungeon of dungeonMaterialSourcesForItem(itemId)) {

@@ -20,7 +20,9 @@ for(const set of sets){
  assert.equal(set.price,null);
  const kinds=set.pieces.map(p=>p.kind);
  assert.deepEqual(kinds.slice(0,5),['frame','background','effect','portrait','portrait'],set.id);
- assert.deepEqual(kinds.slice(5),set.tier==='luxe'?['title','badge','name']:[],set.id);
+ assert.deepEqual(kinds.slice(5),set.tier==='luxe'?['title','badge','name']:['name'],set.id);
+ // Standard sets bring one solid name colour matched to the set; Luxe sets an animated style.
+ assert.equal(set.tier==='standard'?/^#[0-9A-F]{6}$/.test(set.nameColor):set.nameColor===undefined,true,set.id);
  assert.equal(new Set(set.pieces.map(p=>p.id)).size,set.pieces.length);
  assert(set.pieces.every(p=>p.name&&p.id));
  assert.equal(set.pieces[0].id,set.borderId);assert.equal(set.pieces[1].id,set.backgroundId);assert.equal(set.pieces[2].id,set.effectId);

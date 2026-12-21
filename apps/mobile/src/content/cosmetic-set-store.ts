@@ -17,7 +17,10 @@ export interface CosmeticStorePiece{kind:CosmeticStorePieceKind;id:string;name:s
 export interface CosmeticStoreSet{
  id:string;tier:CosmeticStoreTier;name:string;tagline:string;accent:string;sku:string;price:null;
  backgroundId:string;borderId:string;effectId:string;portraitIds:readonly [string,string];
- titleId?:string;titleName?:string;pieces:readonly CosmeticStorePiece[];
+ titleId?:string;titleName?:string;
+ /** Standard sets bring one solid name colour matched to the set. Luxe sets bring an
+  * animated name style instead, listed as their own `name` piece. */
+ nameColor?:string;pieces:readonly CosmeticStorePiece[];
 }
 const TAGLINES:Readonly<Record<string,string>>={
  frostbound:'Snowfall over the frozen spire',tideborne:'Bubbles and pearls beneath the tide',briarbound:'Drifting leaves and fireflies',
@@ -33,9 +36,10 @@ const standard:CosmeticStoreSet[]=STANDARD_REWORK_TARGET_SETS.map(row=>{
  const listed='iconIds' in row?row.iconIds.map((id,i)=>({id,name:row.setName+(i===0?' Heroine':' Hero')})):authored;
  if(listed.length!==2)throw new Error('cosmetic_store_portraits_incomplete:'+row.setKey);
  return {id:row.setKey,tier:'standard',name:row.setName,tagline:TAGLINES[row.setKey],accent:theme.accent,sku:sku(row.setKey),price:null,
-  backgroundId:row.sceneId,borderId:row.borderId,effectId:effect.id,portraitIds:[listed[0].id,listed[1].id],
+  backgroundId:row.sceneId,borderId:row.borderId,effectId:effect.id,portraitIds:[listed[0].id,listed[1].id],nameColor:theme.accent.toUpperCase(),
   pieces:[{kind:'frame',id:row.borderId,name:effect.borderName},{kind:'background',id:row.sceneId,name:row.sceneName},{kind:'effect',id:effect.id,name:effect.name},
-   {kind:'portrait',id:listed[0].id,name:listed[0].name},{kind:'portrait',id:listed[1].id,name:listed[1].name}]};
+   {kind:'portrait',id:listed[0].id,name:listed[0].name},{kind:'portrait',id:listed[1].id,name:listed[1].name},
+   {kind:'name',id:'cosmetic:'+row.setKey+':name-colour',name:row.setName+' name colour'}]};
 });
 const luxe:CosmeticStoreSet[]=NEXT_PREMIUM_SETS.map(set=>{
  const portraits=ULTRA_LUXE_PORTRAITS_BY_COLLECTION[set.id];

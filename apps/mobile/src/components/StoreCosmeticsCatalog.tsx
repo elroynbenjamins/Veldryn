@@ -18,15 +18,16 @@ import {ultraLuxeGradient} from '../core/ultra-luxe-name-gradients';
 import {effectivePlayerNameStyle,type PlayerNameStylePreference} from '../core/player-name-style';
 
 const PIECE_LABEL:Record<CosmeticStorePieceKind,string>={frame:'ANIMATED FRAME',background:'BACKGROUND',effect:'SCENE EFFECT',portrait:'PORTRAIT',title:'TITLE',badge:'BADGE',name:'NAME STYLE'};
-/** The name colours a set brings. Luxe sets carry their own animated name style; the
- * other sets leave the name as the player already has it. */
+/** The name colours a set brings: an animated name style for Luxe sets, one solid
+ * colour matched to the set for the others. */
 function previewNameStyle(state:GameState,set:CosmeticStoreSet):PlayerNameStylePreference{
  const gradient=ultraLuxeGradient(set.pieces.find(piece=>piece.kind==='name')?.id);
- return gradient?{mode:'gradient',gradientColors:[...gradient.colors],animation:'flow'}:effectivePlayerNameStyle(state);
+ if(gradient)return {mode:'gradient',gradientColors:[...gradient.colors],animation:'flow'};
+ return set.nameColor?{mode:'solid',solidColor:set.nameColor,animation:'none'}:effectivePlayerNameStyle(state);
 }
 const TIER_GROUPS:readonly {tier:CosmeticStoreSet['tier'];title:string;note:string}[]=[
  {tier:'luxe',title:'Luxe sets',note:'Signature scene, title, badge and animated name colours.'},
- {tier:'standard',title:'Premium sets',note:'Animated frame, background, scene effect and two portraits.'},
+ {tier:'standard',title:'Premium sets',note:'Animated frame, background, scene effect, two portraits and a matching name colour.'},
 ];
 /** The player's own hero wearing a set, for the Store preview only. Built on the device,
  * never sent anywhere, and it unlocks nothing: equipping still needs real ownership. */
@@ -40,6 +41,8 @@ function previewProfile(state:GameState,set:CosmeticStoreSet,portrait:0|1):Publi
   achievementShowcaseIds:[],collectionShowcase:[],recordShowcaseIds:[],masteryShowcaseActionIds:[],revision:0};
 }
 const LUXE_GOLD='#E9C46A',INK='#070A12';
+type Tier=CosmeticStoreSet['tier'];
+const firstOf=(tier:Tier)=>COSMETIC_STORE_SETS.find(row=>row.tier===tier)??COSMETIC_STORE_SETS[0];
 /** A set accent at a given opacity. Accents are six-digit hex colours. */
 const tint=(hex:string,opacity:number)=>hex+Math.round(opacity*255).toString(16).padStart(2,'0');
 /** The set's own background painting, used as the face of its Store card. */
@@ -62,46 +65,49 @@ export function StoreCosmeticsCatalog({state}:{state:GameState}){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const language=useGameLanguage(),copy=(source:string)=>language==='de'?profileText(language,source):source;
  const {width}=useWindowDimensions();
- const [selected,setSelected]=useState(COSMETIC_STORE_SETS[0].id),[portrait,setPortrait]=useState<0|1>(0);
- const set=COSMETIC_STORE_SETS.find(row=>row.id===selected)??COSMETIC_STORE_SETS[0];
+ // Each tier keeps its own preview and its own picked set; the last one touched is the
+ // set the piece list and the buy bar describe, and the only one that animates.
+ const [picked,setPicked]=useState<Record<Tier,string>>(()=>({luxe:firstOf('luxe').id,standard:firstOf('standard').id}));
+ const [portraits,setPortraits]=useState<Record<Tier,0|1>>({luxe:0,standard:0}),[activeTier,setActiveTier]=useState<Tier>(COSMETIC_STORE_SETS[0].tier);
+ const pickedSet=(tier:Tier)=>COSMETIC_STORE_SETS.find(row=>row.id===picked[tier])??firstOf(tier);
+ const set=pickedSet(activeTier);
  const owned=cosmeticStoreOwnedPieces(state,set),setOwned=owned.size===set.pieces.length;
  const sceneHeight=Math.max(205,Math.round(Math.min(480,width-32)*205/340));
- const portraits=set.pieces.filter(piece=>piece.kind==='portrait');
  const classId=state.character?.classId;
  // Sets are readied one at a time behind the shown one, so the first tap on any card
  // finds its art decoded and its scene already laid out.
- const [ready,setReady]=useState(0),seen=useRef(new Set<string>([selected])).current;
- seen.add(selected);
+ const [ready,setReady]=useState(0),seen=useRef(new Set<string>()).current;
+ seen.add(picked.luxe);seen.add(picked.standard);
  useEffect(()=>{if(ready>=COSMETIC_STORE_SETS.length)return;const timer=setTimeout(()=>startTransition(()=>setReady(ready+1)),220);return()=>clearTimeout(timer);},[ready]);
  const warming=ready<COSMETIC_STORE_SETS.length?COSMETIC_STORE_SETS[ready]?.id:undefined;
  // The tapped set appears at once; starting its animation follows without blocking the tap.
  const runningId=useDeferredValue(set.id);
- const tierLabel=set.tier==='luxe'?'Luxe set':'Premium set',tierColor=set.tier==='luxe'?LUXE_GOLD:set.accent;
  return <View style={s.root}>
   <View><Text accessibilityRole="header" style={s.title}>{copy("Animated Profile Sets")}</Text><Text style={s.copy}>{copy("Tap a set to try it on your own profile.")}</Text></View>
 
-  <View style={[s.stage,{borderColor:tint(set.accent,.7),shadowColor:set.accent}]}>
-   <View>{COSMETIC_STORE_SETS.map((row,index)=>row.id===set.id||index<=ready||seen.has(row.id)
-    ?<SetStage key={row.id} state={state} set={row} portrait={row.id===set.id?portrait:0} shown={row.id===set.id} running={row.id===runningId||row.id===warming} height={sceneHeight}/>:null)}</View>
-   <View style={s.stageFoot}>
-    <View style={s.flex}>
-     <View style={[s.tier,{borderColor:tint(tierColor,.6),backgroundColor:tint(tierColor,.14)}]}><Text style={[s.tierText,{color:tierColor}]}>{copy(tierLabel)}</Text></View>
-     <Text style={[s.setName,{color:set.accent}]}>{set.name}</Text><Text style={s.stageCopy}>{copy(set.tagline)}</Text>
-    </View>
-    {classId?<View accessibilityRole="radiogroup" accessibilityLabel={copy("Preview portrait")} style={s.portraits}>
-     {portraits.map((piece,index)=><Pressable key={piece.id} accessibilityRole="radio" accessibilityState={{selected:portrait===index}} accessibilityLabel={piece.name} onPress={()=>setPortrait(index as 0|1)}
-      style={({pressed})=>[s.portrait,{borderColor:portrait===index?set.accent:tint('#ffffff',.18),opacity:portrait===index?1:.55},pressed&&s.pressed]}>
-      <ProfileIcon id={piece.id} classId={classId} size={44}/>
-     </Pressable>)}
-    </View>:null}
-   </View>
-  </View>
-
   {TIER_GROUPS.map(group=>{
    const luxe=group.tier==='luxe',rows=COSMETIC_STORE_SETS.filter(row=>row.tier===group.tier);
+   const shown=pickedSet(group.tier),live=group.tier===activeTier,portrait=portraits[group.tier];
+   const tierColor=luxe?LUXE_GOLD:shown.accent,faces=shown.pieces.filter(piece=>piece.kind==='portrait');
+   const stage=<View style={[s.stage,{borderColor:tint(shown.accent,live?.7:.3),shadowColor:shown.accent,shadowOpacity:live?.45:0,elevation:live?5:0}]}>
+    <View>{rows.map(row=>{const index=COSMETIC_STORE_SETS.indexOf(row);return row.id===shown.id||index<=ready||seen.has(row.id)
+     ?<SetStage key={row.id} state={state} set={row} portrait={row.id===shown.id?portrait:0} shown={row.id===shown.id} running={row.id===runningId||row.id===warming} height={sceneHeight}/>:null;})}</View>
+    <View style={s.stageFoot}>
+     <View style={s.flex}>
+      <View style={[s.tier,{borderColor:tint(tierColor,.6),backgroundColor:tint(tierColor,.14)}]}><Text style={[s.tierText,{color:tierColor}]}>{copy(luxe?'Luxe set':'Premium set')}</Text></View>
+      <Text style={[s.setName,{color:shown.accent}]}>{shown.name}</Text><Text style={s.stageCopy}>{copy(shown.tagline)}</Text>
+     </View>
+     {classId?<View accessibilityRole="radiogroup" accessibilityLabel={copy("Preview portrait")} style={s.portraits}>
+      {faces.map((piece,index)=><Pressable key={piece.id} accessibilityRole="radio" accessibilityState={{selected:portrait===index}} accessibilityLabel={piece.name} onPress={()=>{setPortraits(now=>({...now,[group.tier]:index as 0|1}));setActiveTier(group.tier);}}
+       style={({pressed})=>[s.portrait,{borderColor:portrait===index?shown.accent:tint('#ffffff',.18),opacity:portrait===index?1:.55},pressed&&s.pressed]}>
+       <ProfileIcon id={piece.id} classId={classId} size={44}/>
+      </Pressable>)}
+     </View>:null}
+    </View>
+   </View>;
    const cards=rows.map(row=>{
-    const on=row.id===set.id,have=cosmeticStoreOwnedPieces(state,row).size===row.pieces.length,art=setArt(row),edge=luxe?LUXE_GOLD:row.accent;
-    return <Pressable key={row.id} accessibilityRole="tab" accessibilityState={{selected:on}} accessibilityLabel={row.name} onPress={()=>{setSelected(row.id);setPortrait(0);}}
+    const on=row.id===shown.id,have=cosmeticStoreOwnedPieces(state,row).size===row.pieces.length,art=setArt(row),edge=luxe?LUXE_GOLD:row.accent;
+    return <Pressable key={row.id} accessibilityRole="tab" accessibilityState={{selected:on}} accessibilityLabel={row.name} onPress={()=>{if(row.id!==shown.id){setPicked(now=>({...now,[group.tier]:row.id}));setPortraits(now=>({...now,[group.tier]:0}));}setActiveTier(group.tier);}}
      style={({pressed})=>[luxe?s.luxeCard:s.card,{borderColor:on?edge:tint(edge,.32),shadowColor:edge,shadowOpacity:on?.55:0,elevation:on?6:0},pressed&&s.pressed]}>
      {art?<Image source={art} resizeMode="cover" style={s.cardArt}/>:null}
      <View style={[s.cardVeil,{opacity:on?0:.34}]}/>
@@ -117,13 +123,14 @@ export function StoreCosmeticsCatalog({state}:{state:GameState}){
    });
    return <View key={group.tier} style={s.group}>
     <View style={s.groupHead}><View style={[s.groupRule,{backgroundColor:luxe?LUXE_GOLD:C.accent}]}/><View style={s.flex}><Text accessibilityRole="header" style={[s.groupTitle,luxe&&{color:LUXE_GOLD}]}>{copy(group.title)}</Text><Text style={s.copy}>{copy(group.note)}</Text></View></View>
+    {stage}
     {luxe?<View accessibilityRole="tablist" accessibilityLabel={copy(group.title)} style={s.luxeRow}>{cards}</View>
      :<ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel={copy(group.title)} contentContainerStyle={s.rail}>{cards}</ScrollView>}
    </View>;
   })}
 
   <View style={[s.panel,{borderColor:tint(set.accent,.35)}]}>
-   <View style={s.between}><Text style={s.cardTitle}>{copy("What you get")}</Text><Text style={[s.count,{color:setOwned?C.good:set.accent}]}>{set.pieces.length} {copy("pieces")}</Text></View>
+   <View style={s.between}><View style={s.flex}><Text style={s.cardTitle}>{copy("What you get")}</Text><Text numberOfLines={1} style={[s.panelSet,{color:set.accent}]}>{set.name}</Text></View><Text style={[s.count,{color:setOwned?C.good:set.accent}]}>{set.pieces.length} {copy("pieces")}</Text></View>
    {set.pieces.map((piece,index)=><View key={piece.id} style={[s.row,index>0&&{borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line}]}>
     <View style={[s.rowBar,{backgroundColor:owned.has(piece.id)?C.good:set.accent}]}/>
     <View style={s.flex}><Text style={[s.rowLabel,{color:set.accent}]}>{copy(PIECE_LABEL[piece.kind])}</Text>{piece.kind==='name'&&state.character?<PlayerStyledName fit numberOfLines={1} name={state.character.name} nameStyle={previewNameStyle(state,set)} reduceMotion={state.settings.reduceMotion} style={s.rowName}/>:<Text style={s.rowName}>{piece.name}</Text>}</View>
@@ -141,7 +148,7 @@ export function StoreCosmeticsCatalog({state}:{state:GameState}){
 function styles(C:ThemeColors){return StyleSheet.create({
  root:{gap:14},flex:{flex:1,minWidth:0},between:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},pressed:{opacity:.78,transform:[{scale:.98}]},
  title:{...typography.title,color:C.text},copy:{fontSize:11.5,lineHeight:17,color:C.muted},
- stage:{gap:10,padding:8,borderWidth:1,borderRadius:radii.md,backgroundColor:INK,shadowOpacity:.45,shadowRadius:14,shadowOffset:{width:0,height:0},elevation:5},
+ stage:{gap:10,padding:8,borderWidth:1,borderRadius:radii.md,backgroundColor:INK,shadowRadius:14,shadowOffset:{width:0,height:0},},
  stageFoot:{flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:4,paddingBottom:2},stageCopy:{fontSize:11.5,lineHeight:17,color:'#aab1c4'},
  tier:{alignSelf:'flex-start',paddingHorizontal:7,paddingVertical:2,borderWidth:1,borderRadius:radii.sm,marginBottom:3},tierText:{fontSize:9.5,lineHeight:13,fontWeight:'900',letterSpacing:.4},
  setName:{fontSize:20,lineHeight:25,fontWeight:'900'},
@@ -158,7 +165,7 @@ function styles(C:ThemeColors){return StyleSheet.create({
  cardName:{fontSize:11,lineHeight:14,fontWeight:'900'},luxeName:{fontSize:13,lineHeight:17,fontWeight:'900'},cardTag:{fontSize:9.5,lineHeight:13,fontWeight:'700'},
  luxeMark:{position:'absolute',top:7,left:7,paddingHorizontal:7,paddingVertical:2,borderRadius:radii.sm,backgroundColor:LUXE_GOLD},luxeMarkText:{fontSize:9.5,lineHeight:13,fontWeight:'900',letterSpacing:.4,color:'#2a1d00'},
  ownedMark:{position:'absolute',top:7,right:7,paddingHorizontal:6,paddingVertical:2,borderRadius:radii.sm,backgroundColor:tint(INK,.82)},ownedText:{fontSize:9,lineHeight:12,fontWeight:'900',color:C.good},
- panel:{gap:4,padding:12,borderWidth:1,borderRadius:radii.md,backgroundColor:C.panelRaised},cardTitle:{fontSize:14,lineHeight:19,fontWeight:'900',color:C.text},count:{fontSize:11,lineHeight:15,fontWeight:'900'},
+ panel:{gap:4,padding:12,borderWidth:1,borderRadius:radii.md,backgroundColor:C.panelRaised},cardTitle:{fontSize:14,lineHeight:19,fontWeight:'900',color:C.text},panelSet:{fontSize:12,lineHeight:16,fontWeight:'900'},count:{fontSize:11,lineHeight:15,fontWeight:'900'},
  row:{flexDirection:'row',alignItems:'center',gap:10,paddingVertical:8},rowBar:{width:3,alignSelf:'stretch',borderRadius:2},
  rowLabel:{fontSize:8.5,lineHeight:12,fontWeight:'900',letterSpacing:.5},rowName:{fontSize:12.5,lineHeight:17,fontWeight:'800',color:C.text},status:{fontSize:8.5,lineHeight:12,fontWeight:'900'},
  buy:{gap:2,minHeight:58,alignItems:'center',justifyContent:'center',padding:10,borderWidth:1.5,borderRadius:radii.md},buyText:{fontSize:15,lineHeight:20,fontWeight:'900'},

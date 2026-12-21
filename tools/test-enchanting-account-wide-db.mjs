@@ -41,7 +41,7 @@ try{
   create role anon;create role authenticated;create role service_role;
   create schema auth;
   create table auth.users(id uuid primary key);
-  create table public.online_game_states(account_id uuid primary key references auth.users(id) on delete cascade,state jsonb not null);
+  create table public.online_game_states(account_id uuid primary key references auth.users(id) on delete cascade,state jsonb not null,revision bigint not null default 0,updated_at timestamptz not null default now());
   insert into auth.users(id) values('${account}'),('${busy}');
   `);
   await db.query('insert into public.online_game_states(account_id,state) values($1,$2),($3,$4)',
@@ -62,7 +62,17 @@ try{
   if(drift!==0)throw new Error('activation left the client mirror out of step');
   // The read-only census must parse and run against the same schema.
   await db.exec(read('ops/enchanting-account-wide-preview.sql'));
-  // Re-running is a no-op.
+  // Installing the mirror must advance the save revision, or a gameplay commit
+  // loaded before activation would pass its compare-and-swap and erase it.
+  const revisions=(await db.query('select revision::int as revision from public.online_game_states')).rows;
+  if(!revisions.every(r=>r.revision===1))throw new Error('activation did not advance every save revision exactly once: '+JSON.stringify(revisions));
+  // Re-running after a player earned XP must succeed and fold that XP into the ledger.
+  await db.query(`update public.online_game_states set state=jsonb_set(state,'{account,enchantingProgress,xp}','3500'::jsonb) where account_id=$1`,[account]);
+  await db.exec(read('ops/enchanting-account-wide-activation-v1.sql'));
+  const after=(await db.query('select a.xp::int as xp,s.revision::int as revision from public.account_enchanting_v1 a join public.online_game_states s using(account_id) where a.account_id=$1',[account])).rows[0];
+  if(after.xp!==3500)throw new Error('re-run did not fold earned XP into the ledger: '+JSON.stringify(after));
+  if(after.revision!==1)throw new Error('an in-step sync must not advance the save revision: '+JSON.stringify(after));
+  // And a second re-run with nothing new is a no-op.
   await db.exec(read('ops/enchanting-account-wide-activation-v1.sql'));
   console.log('PASS: activation pass migrates every playable account, keeps mirrors in step and is re-runnable');
 }catch(error){console.error('FAIL: '+(error?.message??error));process.exitCode=1;}finally{await db.close();}

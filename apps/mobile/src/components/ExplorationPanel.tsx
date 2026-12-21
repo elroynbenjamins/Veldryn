@@ -1,3 +1,4 @@
+import {recentScreenText} from '../i18n/recent-screens';
 import {accountExplorationProgress,explorationSkillView} from '../core/account-exploration-progress';
 import {SCOUT_ACTION_COPY} from '../i18n/scouting-actions-review';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
@@ -42,7 +43,7 @@ export function ExplorationPanel({state,onCommand}:{state:GameState;onCommand:(c
     <Text style={s.eyebrow}>{t('SCOUTING ROUTES')}</Text>
     <Text style={s.title}>{t('Explore the world')}</Text>
     <Text style={s.body}>{p('Scouting reveals encounters and discovers routes between regions. Combat also earns passive Exploration XP.')}</Text>
-    {earlyScoutPercent>0?<Text style={s.earlyPace}>{p('Early practice: routes finish')} {earlyScoutPercent}% {p('faster until Exploration Lv')} {EARLY_ACTION_FULL_PACE_LEVEL}.</Text>:null}
+    {earlyScoutPercent>0?<Text style={s.earlyPace}>{recentScreenText(language,'Early practice: routes finish {percent}% faster until Exploration Lv {level}.',{percent:earlyScoutPercent,level:EARLY_ACTION_FULL_PACE_LEVEL})}</Text>:null}
    </View>
    <View style={s.regionBadge}><Text style={s.regionBadgeLabel}>{t('CURRENT')}</Text><Text numberOfLines={2} style={s.regionBadgeValue}>{region?.name??regionId}</Text></View>
   </View>

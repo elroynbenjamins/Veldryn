@@ -11,6 +11,7 @@ import {redeemRemembranceReward,type TrustedRemembranceContext} from './remembra
 import {buildRemembranceFestivalView} from './remembrance-view';
 import {readRemembranceChronicle,type ChronicleRepository} from './remembrance-chronicle';
 import {withVerifiedUltraLuxeGrants} from '../../apps/mobile/src/core/ultra-luxe-grants';
+import {withoutDeletedProfileCosmetics} from '../../apps/mobile/src/core/deleted-profile-cosmetics';
 import {newGame,refreshQuests} from '../../apps/mobile/src/core/game';
 import {accountExplorationProgress} from '../../apps/mobile/src/core/account-exploration-progress';
 import {compileGameplayCompactSkillsV2,encounterTreeAuthorityActiveV2,readGameplayTreeV2} from './gameplay-tree-authority-v2';
@@ -79,7 +80,7 @@ export interface GameplayServices{
 }
 export class GameplayError extends Error{constructor(message:string,readonly status=400){super(message);}}
 /** Deleted Luxe collections whose grant rows may still exist. Never equippable. */
-const DELETED_ULTRA_LUXE_COLLECTION_IDS=new Set(['ascendant-draconic-dominion','ascendant-paradox-eternal']);
+const DELETED_ULTRA_LUXE_COLLECTION_IDS=new Set(['ascendant-draconic-dominion','ascendant-paradox-eternal','ascendant-celestial-sovereign','ascendant-abyssal-majesty']);
 interface LoadedGame {frostfallRedeemWindow?:unknown;ultraLuxeCollectionIds?:unknown;state:GameState|null;version:number;serverNow:number;characterId:string|null;walletGold:number|null;guildMember:boolean;liveEvent?:GameState['account']['liveEvent'];communityProgress:Record<string,number>}
 const headers={'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info,x-app-version,x-app-platform,x-veldryn-snapshot-mode,x-veldryn-snapshot-token','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers});
@@ -200,7 +201,9 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   }).sort():[];
   if(new Set(trustedCollectionIds).size!==trustedCollectionIds.length)throw Error('ultra_luxe_grant_projection_invalid');
   failureStage='snapshot_projection';
-  const storedState=rebaseCombatGameState(privateGrants?withVerifiedUltraLuxeGrants(loaded.state??newGame(loaded.serverNow),trustedCollectionIds,true,true):loaded.state??newGame(loaded.serverNow));
+  // Deleted cosmetics (the Gloamward store set, the premium: aliases of the deleted Luxe
+  // sets) are reset to defaults on every load, independent of the private grant gate.
+  const storedState=rebaseCombatGameState(withoutDeletedProfileCosmetics(privateGrants?withVerifiedUltraLuxeGrants(loaded.state??newGame(loaded.serverNow),trustedCollectionIds,true,true):loaded.state??newGame(loaded.serverNow)));
   const trustedState=request.method==='POST'
     ?snapshotEarnedLegacySeasonalClaims(storedState,loaded.serverNow)
     :storedState;

@@ -10,11 +10,11 @@ const m=load('ultra-luxe-full-set-name'),g=load('ultra-luxe-name-gradients'),n=l
 const scope={accountId:'a',characterId:'c'},other={accountId:'b',characterId:'c'},switched={accountId:'a',characterId:'d'};
 const before={icon:'old-icon',scene:'old-scene',frame:'old-frame',effect:'old-effect',pet:'old-pet',title:'old-title'};
 const after={...before,scene:'new-scene',frame:'new-frame',effect:'',pet:'new-pet',title:'new-title'};
-const ids=['celestial-sovereign','abyssal-majesty','sakura-enchantment','stormforged-sovereign'];
+const ids=['sakura-enchantment','stormforged-sovereign'];
 assert.equal(g.ULTRA_LUXE_GRADIENTS.length,ids.length);
-for(const removed of ['draconic-dominion','paradox-eternal','ascendant-draconic-dominion','ascendant-paradox-eternal']){assert.equal(m.ultraLuxeFullSetNamePreset(removed),undefined);assert.equal(m.luxeFullSetBadge(removed),undefined);}
+for(const removed of ['draconic-dominion','paradox-eternal','ascendant-draconic-dominion','ascendant-paradox-eternal','celestial-sovereign','abyssal-majesty','ascendant-celestial-sovereign','ascendant-abyssal-majesty']){assert.equal(m.ultraLuxeFullSetNamePreset(removed),undefined);assert.equal(m.luxeFullSetBadge(removed),undefined);}
 for(const [i,set] of ids.entries()){
- const id=g.ULTRA_LUXE_GRADIENTS[i].id,old=g.ULTRA_LUXE_GRADIENTS[(i+1)%4].id;
+ const id=g.ULTRA_LUXE_GRADIENTS[i].id,old=g.ULTRA_LUXE_GRADIENTS[(i+1)%ids.length].id;
  const read={accountId:'a',ownedIds:[id,old],selectedId:old};
  assert.equal(m.ultraLuxeFullSetNamePreset(set),id);assert.equal(m.ultraLuxeFullSetNamePreset('ascendant-'+set),id);
  assert.equal(m.planUltraLuxeFullSet(scope,set,before,after,undefined),null);
@@ -62,7 +62,7 @@ for(const s of NEXT_PREMIUM_SETS){
  assert(!n.nextPremiumFullSetPlanAllowed(plan,scope,grant,pieces,{...names,ownedIds:[]},ready));
  assert(!n.nextPremiumFullSetPlanAllowed({...plan,after:{...plan.after,wardrobe:{...plan.after.wardrobe,scene:'tampered'}}},scope,grant,pieces,names,ready));
 }
-console.log('Four-set matching preset, scoped equip plan, revocation and independent edit undo contract passed.');
+console.log('Two-set matching preset, scoped equip plan, revocation and independent edit undo contract passed.');
 
 const repo=path.resolve(__dirname,'../../..');
 const commitSql=fs.readFileSync(path.join(repo,'docs/roadmap/ultra-luxe-full-set-commit-candidate.sql'),'utf8');

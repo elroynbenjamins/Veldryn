@@ -25,34 +25,10 @@ export const RAIL_PATH=[[26,12],[170,12],[314,12],[326,95],[314,190],[170,193],[
 export const LOOP_PHASE=[0,.125,.25,.375,.5,.625,.75,.875,1] as const;
 export const ORBIT_X=[-1,-.707,0,.707,1,.707,0,-.707,-1] as const;
 export const ORBIT_Y=[0,-.707,-1,-.707,0,.707,1,.707,0] as const;
-export const FX_POINTS={
- celestial:[[45,42],[79,27],[104,51],[233,35],[278,30],[302,55],[238,95],[318,130]],
-} as const;
 export function shiftClosed<T>(values:readonly T[],offset:number):T[]{
  const a=values.slice(0,-1),n=((offset%a.length)+a.length)%a.length;
  return [...a.slice(n),...a.slice(0,n),a[n]];
 }
-
-/** Authored, closed-loop accents on the existing native clock. Each theme has a
- * visible early beat, a distinct sustained signature, and a smooth cooldown.
- * No additional timers, layers, or changes to the verified identity envelope. */
-export const AWAKENING_PHASE=[0,2/24,4/24,7/24,10/24,13/24,16/24,18/24,21/24,1] as const;
-export const AWAKENING_ENERGY={
- celestial:[0,.18,.42,.20,.40,.76,1,.80,.24,0],
-} as const;
-export function awakeningCurve(theme:keyof typeof AWAKENING_ENERGY){
- const values=AWAKENING_ENERGY[theme],phase:number[]=[0],energy:number[]=[0];
- for(let i=1;i<AWAKENING_PHASE.length;i++){
-  const start=AWAKENING_PHASE[i-1],end=AWAKENING_PHASE[i];
-  for(let j=1;j<=4;j++){
-   const t=j/4,ease=t*t*(3-2*t);
-   phase.push(j===4?end:start+(end-start)*t);
-   energy.push(j===4?values[i]:values[i-1]+(values[i]-values[i-1])*ease);
-  }
- }
- return {phase,energy};
-}
-export const AWAKENING_CURVES={celestial:awakeningCurve('celestial')};
 
 /** Frame glows remain inside the stage while the smaller motes follow the authored edge. */
 export const RAIL_GLOW_RADIUS=17;
@@ -60,7 +36,3 @@ export function railGlowPoint(point:readonly [number,number]):readonly [number,n
  const r=RAIL_GLOW_RADIUS;
  return [Math.max(r,Math.min(340-r,point[0])),Math.max(r,Math.min(205-r,point[1]))];
 }
-/** Ornament positions avoid the protected identity and guild plates. */
-export const FRAME_ORNAMENTS={
- celestial:[[20,16],[310,16],[164,186]],
-} as const;

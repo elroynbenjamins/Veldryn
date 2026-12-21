@@ -18,13 +18,13 @@ const activitySummary=read('src/components/GuildActivitySummaryPanel.tsx');
 const activityCore=read('src/core/guild-activity.ts');
 
 ok(screen.includes("'Activities'"),'Consolidated online Guild sections must include Activities');
-ok(screen.includes("onlineSection==='Activities'?<View")&&screen.includes('<OnlineGuildMusterPanel/>'),'Guild Muster must remain reachable inside the Activities destination');
+ok(screen.includes("onlineSection==='Activities'?<View")&&screen.includes('<OnlineGuildMusterPanel onOpenRaid='),'Guild Muster must remain reachable inside the Activities destination');
 ok(screen.includes('title={st("Muster & Rally")}')&&screen.includes("copy={guildTutorialText(language,'Track your daily effort and weekly Guild Rally progress.')}")&&localeResolver.includes('localizedGuildDetailedGuide'),'Activities must retain the translated Muster heading and expanded localized help');
 ok(screen.includes('<GuildMemberIdentity onRoster=')&&screen.includes('<GuildHomeActions summary=')&&screen.includes('board={onlineBoard}'),'Guild Home must keep member identity and Notice Board together');
 
 ok(!homeActions.includes('Open Muster')&&!homeActions.includes('DAILY GUILD PARTICIPATION'),'Guild Home must not render a second oversized Muster promotion');
 ok(hallSummary.includes('onPress={readyCount>0?onOpenShop:onOpenMuster}')&&screen.includes('<GuildHallSummary compact onOpenMuster={onNavigateMuster}'),'Primary Guild Hall summary Muster shortcut must remain functional');
-ok(screen.includes("activityView==='Muster'?")&&screen.includes('<OnlineGuildMusterPanel/>'),'Guild Activities Muster destination must remain available');
+ok(screen.includes("activityView==='Muster'?")&&screen.includes('<OnlineGuildMusterPanel onOpenRaid='),'Guild Activities Muster destination must remain available');
 ok(panel.includes('st("Guild Muster")'),'Muster must have a clear player-facing identity');
 ok(panel.includes('useSocialText()')&&panel.includes('socialLabel(language,row.name)')&&panel.includes('socialLabel(language,row.description)'),'Muster must localize current authored Activity milestone names and benefits');
 ok(panel.includes("st('{current} OF {goal}'")&&!panel.includes('st("4 OF 7")'),'Weekly progress status must display actual localized day count, not a constant');
@@ -33,7 +33,7 @@ ok(panel.includes("rosterView==='today'")&&panel.includes("{id:'week'")&&panel.i
 ok(panel.includes("st('RALLY MARK')")&&panel.includes("st('{points} TO MARK'")&&panel.includes("st('NO POINTS')"),'Muster must distinguish members with a mark, with partial progress, and without recorded points');
 ok(panel.includes("st('GOAL MET')")&&panel.includes("st('{days} DAYS TO GO'")&&panel.includes("member.qualifyingDays"),'Muster must explain each member’s weekly Rally-day progress');
 ok(panel.includes("state.rallyMarkThreshold-member.todayPoints")&&panel.includes("state.personalWeeklyGoal-member.qualifyingDays"),'Remaining day/point requirements must reflect authoritative server thresholds');
-ok(panel.includes('A check-in alone is not enough.')&&detailedGuide.includes('Verified combat, skilling, Guild Project and Guild Boss contributions'),'Muster must distinguish attendance from verified activities in contextual help');
+ok(panel.includes('check-in on its own is not enough.')&&detailedGuide.includes('Verified combat, skilling, Guild Project and Guild Boss contributions'),'Muster must distinguish attendance from verified activities in contextual help');
 ok(panel.includes('No daily streak required.'),'Muster must explicitly avoid punitive consecutive streaks');
 ok(detailedGuide.includes('35%, 70% and 100%'),'Rally tier milestones must remain in detailed Guild help');
 ok(detailedGuide.includes('Rally resets on Monday at 00:00 UTC.')&&detailedGuide.includes('one Rally Mark to the Guild'),'Muster guide must explain UTC reset and qualifying Rally Marks');

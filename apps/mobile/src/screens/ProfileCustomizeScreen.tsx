@@ -1,4 +1,3 @@
-import {privateStandardReworkWardrobe} from '../components/profile/wardrobe-visual-tiers';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {profileT,profileText} from '../i18n/profile';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
@@ -98,7 +97,7 @@ export function ProfileCustomizeScreen({state,onChange,onSaveNameStyle,onNavigat
 
  const previewState=useMemo(()=>{const base=appearancePreview??state;
   return {...base,account:{...base.account,playerNameStyle:nameStyle}} as GameState},[appearancePreview,state,nameStyle]);
- const categories=useMemo(()=>appendOwnedUltraLuxeWardrobe(privateStandardReworkWardrobe(state,profileWardrobe(state,WARDROBE_ASSETS)),state,grantScope,verifiedCollections),[state,grantScope,verifiedCollections]);
+ const categories=useMemo(()=>appendOwnedUltraLuxeWardrobe(profileWardrobe(state,WARDROBE_ASSETS),state,grantScope,verifiedCollections),[state,grantScope,verifiedCollections]);
  useEffect(()=>{if(chip!=='badge'&&chip!=='set'&&!categories.some(row=>row.kind===chip)){setChip('icon');setChoice(null)}},[categories,chip]);
 
  useEffect(()=>{if(!notice)return;const timer=setTimeout(()=>setNotice(null),NOTICE_MS);return()=>clearTimeout(timer)},[notice]);

@@ -1,74 +1,38 @@
 name: Rebuild shared gameplay Edge bundles
 
-# Rebuild the canonical server game engines when shared balance and Guild Bank rules change.
-# Other gameplay modifications can still request the workflow manually.
+# Rebuild the canonical server game engines whenever anything they are built from changes.
+#
+# The bundles compile about 380 source files from the folders below. This trigger used
+# to be a hand-kept list of about 60 of them, so a merge that touched any other input
+# (for example the bonus-roll rules) left the committed bundles stale until someone
+# rebuilt them by hand. Folder globs cannot fall behind the import graph; a merge that
+# does not change the built output ends in the 'already in sync' branch below.
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
       - '.github/workflows/rebuild-shared-gameplay-bundles.yml'
-      - 'apps/mobile/src/content/exploration.ts'
-      - 'apps/mobile/src/content/faith.ts'
-      - 'apps/mobile/src/content/monsters.ts'
-      - 'apps/mobile/src/content/gathering-tools.ts'
-      - 'apps/mobile/src/content/equipment-recipes-v33.ts'
-      - 'apps/mobile/src/content/crafting-gold-cost.ts'
+      - 'apps/mobile/src/core/**'
+      - 'apps/mobile/src/content/**'
+      - 'backend/online/**'
+      - 'backend/src/**'
+      - 'backend/data/**'
+      - 'packages/guild-shop/src/**'
+      - 'backend/package.json'
+      - 'backend/pnpm-lock.yaml'
+      - 'tools/build-online.mjs'
+      - 'tools/combat-v2-live-edge-isolation.mjs'
+      # Regression suites this workflow runs before it rebuilds.
       - 'apps/mobile/tests/equipment-crafting-source-v33.ts'
       - 'apps/mobile/tests/gathering-tools.ts'
       - 'apps/mobile/tests/monster-drop-balance.ts'
       - 'apps/mobile/tests/material-retirement-offline.ts'
       - 'apps/mobile/tests/material-purpose-audit.ts'
-      - 'apps/mobile/src/core/live-events.ts'
-      - 'apps/mobile/src/core/release-flags.ts'
-      - 'apps/mobile/src/core/permanent-boosts.ts'
-      - 'apps/mobile/src/core/collectibles.ts'
-      - 'apps/mobile/src/core/frostfall-reward-visibility.ts'
-      - 'apps/mobile/src/content/event-collectible-content-active.ts'
-      - 'apps/mobile/src/content/collectibles.ts'
-      - 'apps/mobile/src/core/equipment-salvage.ts'
-      - 'apps/mobile/src/core/crafted-gear-ownership.ts'
-      - 'apps/mobile/src/core/equipment-pouch-selling.ts'
       - 'apps/mobile/tests/equipment-salvage-recovery.ts'
       - 'apps/mobile/tests/faith.ts'
       - 'apps/mobile/tests/exploration-balance.ts'
-      - 'apps/mobile/src/core/gem-progression-v1.ts'
-      - 'backend/src/server/equipment/gems/gem-acquisition-v1.ts'
-      - 'backend/src/server/equipment/equipment-recipe-materials-v33.ts'
-      - 'backend/src/server/equipment/equipment-v33-recipe-materials.test.ts'
       - 'apps/mobile/tests/gem-progression-v1.ts'
-      - 'backend/online/guild-shop-read.ts'
-      - 'backend/online/tests/guild-shop-read.ts'
-      - 'backend/src/server/expeditions/content/coop-route-content.ts'
-      - 'backend/src/server/expeditions/route-generation.ts'
-      # Keep the deployable co-op Edge bundle synchronized whenever its
-      # regional gates, roster snapshots, matchmaking, or combat logic changes.
-      - 'backend/src/server/coop/dungeon-entry-policy.ts'
-      - 'backend/src/server/coop/regional-power-balance.ts'
-      - 'backend/src/server/coop/qmode.ts'
-      - 'backend/src/server/coop/room-boon-choices.ts'
-      - 'backend/src/server/expeditions/node-resolution.ts'
-      - 'backend/src/server/coop/loadout-snapshots.ts'
-      - 'backend/src/server/coop/echo-recruitment.ts'
-      - 'backend/src/server/coop/qmode-npc-allies.ts'
-      - 'backend/online/coop.ts'
-      - 'backend/online/dungeon-shop.ts'
-      - 'backend/src/server/expeditions/dungeon-shop-catalog-v1.ts'
-      - 'apps/mobile/src/core/dungeon-marks-shop-types.ts'
-      - 'backend/online/coop-entry.ts'
-      - 'backend/online/coop-loadout.ts'
-      - 'backend/online/qmode-runtime.ts'
-      - 'backend/online/live-runtime.ts'
-      - 'backend/online/live-ready.ts'
-      - 'backend/online/live-queue.ts'
-      - 'apps/mobile/src/core/combat-power.ts'
-      - 'apps/mobile/src/core/class-combat.ts'
-      - 'apps/mobile/src/core/game.ts'
-      - 'apps/mobile/src/core/game-commands.ts'
-      - 'apps/mobile/src/core/combat-companions.ts'
-      - 'apps/mobile/src/content/combat-companions.ts'
-      - 'backend/src/server/companions/progression-v2.ts'
-      - 'backend/src/server/companions/content.ts'
 
 permissions:
   contents: write
@@ -121,7 +85,7 @@ jobs:
               echo 'Gameplay and co-op generated bundles are already in sync.'
               exit 0
             fi
-            git commit -m 'build(edge): sync canonical gameplay and co-op bundles after Exploration rebalance'
+            git commit -m 'build(edge): sync canonical gameplay and co-op bundles'
             if git push origin HEAD:main; then
               echo 'Generated Edge bundles committed to main.'
               exit 0

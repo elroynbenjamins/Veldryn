@@ -4,7 +4,7 @@ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const source=read('core/ultra-luxe-motion.ts');
 const mod={exports:{}};
 new Function('exports','module','require',ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText)(mod.exports,mod,require);
-const {ULTRA_LUXE_CYCLE_MS,SIGNATURE_PHASE,SIGNATURE_ENERGY,RAIL_PATH,LOOP_PHASE,ORBIT_X,ORBIT_Y,FX_POINTS,shiftClosed}=mod.exports;
+const {ULTRA_LUXE_CYCLE_MS,SIGNATURE_PHASE,SIGNATURE_ENERGY,RAIL_PATH,LOOP_PHASE,ORBIT_X,ORBIT_Y,shiftClosed}=mod.exports;
 assert.equal(ULTRA_LUXE_CYCLE_MS,24000);
 assert.equal(SIGNATURE_PHASE.length,SIGNATURE_ENERGY.length);
 assert.deepEqual(SIGNATURE_PHASE,[0,8/24,14/24,16/24,19/24,1]);
@@ -16,33 +16,15 @@ for(const path of [RAIL_PATH,ORBIT_X,ORBIT_Y]){
  for(let i=0;i<8;i++){const shifted=shiftClosed(path,i);assert.equal(shifted.length,9);assert.deepEqual(shifted[0],shifted.at(-1));}
 }
 for(const [x,y] of RAIL_PATH)assert(x<=26||x>=314||y<=12||y>=190,'rail stays outside the identity and guild slots');
-for(const points of Object.values(FX_POINTS)){assert(points.length<=8);for(const [x,y] of points)assert(x>=0&&x<=340&&y>=0&&y<=205);}
-const fx=read('components/profile/UltraLuxeMotion.tsx');
-for(const name of ['soft_glow','drifting_haze']){
+for(const name of ['soft_glow']){
  const asset=fs.readFileSync(path.join(root,'../assets/ascendant/shared',name+'.webp'));
  assert.equal(asset.subarray(0,4).toString(),'RIFF');
  assert.equal(asset.subarray(8,12).toString(),'WEBP');
  assert(asset.length<2048,'shared effect texture budget');
- assert(fx.includes(name+'.webp'));
 }
-assert(!fx.includes('Animated.loop('),'effect layers must not create their own clocks');
-assert(fx.includes('pointerEvents="none"')&&fx.includes('importantForAccessibility="no-hide-descendants"'));
-for(const name of ['CelestialSovereignPreview']){
- const s=read('components/profile/'+name+'.tsx');
- assert(s.includes('duration:ULTRA_LUXE_CYCLE_MS')&&s.includes('useNativeDriver:true'));
- assert(s.includes('loop.stop()')&&s.includes('useCosmeticMotionPolicy(')&&!s.includes('AppState.addEventListener')&&!s.includes('AccessibilityInfo.addEventListener'));
- assert(s.includes('<UltraLuxeEnvironment')&&s.includes('<UltraLuxeRail'));
- assert(s.includes('<Image source={alternatePetSource}'),'ordinary pet stays a plain image with no reaction sprite');
- assert(!s.includes('UltraLuxePetReaction')&&!s.includes('UltraLuxePetPoseSprite'));
-}
+for(const gone of ['components/profile/UltraLuxeMotion.tsx','components/profile/CelestialSovereignPreview.tsx','components/profile/AbyssalMajestyPreview.tsx','components/profile/CelestialBorderLight.tsx','components/profile/AbyssalBorderLight.tsx','core/celestial-border-motion.ts','core/abyssal-border-motion.ts'])assert(!fs.existsSync(path.join(root,gone)),'deleted Luxe stage must not ship: '+gone);
 console.log('Ultra Luxe shared timing, closed paths, native-driver and pet-independent layer contracts passed.');
 
-for(const name of ['CelestialSovereignPreview']){
- const s=read('components/profile/'+name+'.tsx');
- for(const layer of ['UltraLuxeEnvironment','UltraLuxeRail'])assert(s.includes('{running?<'+layer),'inactive scene must not mount '+layer);
- assert(s.includes('{running&&fullSet?<UltraLuxeAscendantFlourish'));
- assert(s.includes('fullSet={fullSet} active={running}'));
-}
 assert(read('components/profile/LuxeIdentityCard.tsx').includes('<UltraLuxeIdentityMotionProvider clock={clock} fullSet={fullSet} active={running}>'));
 assert(read('components/profile/UltraLuxeIdentityMotion.tsx').includes('active?{clock,fullSet}:null'));
 console.log('Inactive and reduced-motion layers remain static; verified identity motion is disabled.');
@@ -55,50 +37,20 @@ for(const [curve,min,max] of [[to,.96,1],[bo,.92,1],[bs,1,1.09],[ps,1,1.04]]){
  assert.equal(curve.length,cp.length);assert.equal(curve[0],curve.at(-1));
  assert(curve.every(v=>v>=min-1e-10&&v<=max+1e-10));assert(Math.abs(curve[12]-max)<1e-10);
 }
-for(const layer of ['UltraLuxeEnvironment','UltraLuxeRail','UltraLuxeAscendantFlourish'])assert(fx.includes('export const '+layer+'=memo('));
 assert(read('components/profile/UltraLuxeIdentityMotion.tsx').includes('outputRange:SIGNATURE_TITLE_OPACITY'));
 assert(!read('components/PlayerBadges.tsx').includes('SIGNATURE_BADGE_'));
 console.log('Eased native signature, synchronized readable title and static badges and memoized layers passed.');
 
-const {AWAKENING_PHASE,AWAKENING_ENERGY,AWAKENING_CURVES}=mod.exports;
-assert.equal(AWAKENING_PHASE[0],0);assert.equal(AWAKENING_PHASE.at(-1),1);
-assert.deepEqual(Object.keys(AWAKENING_CURVES),['celestial']);
-for(const theme of ['celestial']){
- const {phase,energy}=AWAKENING_CURVES[theme],anchors=AWAKENING_ENERGY[theme];
- assert.equal(anchors.length,AWAKENING_PHASE.length);
- assert.equal(phase.length,(anchors.length-1)*4+1);
- assert.equal(energy.length,phase.length);
- assert.equal(energy[0],0);assert.equal(energy.at(-1),0);
- assert.equal(Math.max(...energy),1);
- assert(anchors[2]>=.4,'visible early signature within four seconds');
- for(let i=0;i<anchors.length;i++){assert.equal(phase[i*4],AWAKENING_PHASE[i]);assert.equal(energy[i*4],anchors[i]);}
- for(let i=1;i<phase.length;i++){assert(phase[i]>phase[i-1]);assert(energy[i]>=0&&energy[i]<=1);}
-}
-assert(fx.includes('AWAKENING_CURVES[theme]')&&fx.includes('awakeningEnergy(clock,theme)'));
-for(const [name,theme] of [['CelestialSovereignPreview','celestial']]){
- const s=read('components/profile/'+name+'.tsx');
- assert(s.includes("awakeningEnergy(clock,'"+theme+"')"));
- assert.equal((s.match(/Animated.loop\(/g)||[]).length,1,'one ambient native clock per preview');
-}
-console.log('Retained awakening envelope, early signature, smooth closed loop and pet-independent effects passed.');
-
 const badgeSource=read('components/PlayerBadges.tsx');
 assert(!badgeSource.includes('badgeMotion')&&!badgeSource.includes('Animated.')&&!badgeSource.includes('useUltraLuxeIdentityMotion'));
 assert(badgeSource.includes('source={source} fadeDuration={0} resizeMode="contain" style={{width:artSize,height:artSize}}'));
-assert(fx.includes(" return <CelestialBorderLight clock={clock}"));
 console.log('Identity geometry, static ordinary-pet presentation and synchronized rail energy passed.');
 
-const {RAIL_GLOW_RADIUS,railGlowPoint,FRAME_ORNAMENTS}=mod.exports;
+const {RAIL_GLOW_RADIUS,railGlowPoint}=mod.exports;
 for(const point of RAIL_PATH){
  const [x,y]=railGlowPoint(point),r=RAIL_GLOW_RADIUS;
  assert(x-r>=0&&x+r<=340&&y-r>=0&&y+r<=205);
 }
-assert.deepEqual(Object.keys(FRAME_ORNAMENTS),['celestial']);
-for(const theme of ['celestial']){
- for(const [x,y] of FRAME_ORNAMENTS[theme])assert(x>=0&&x+12<=340&&y>=0&&y+12<=205);
-}
-const celScene=read('components/profile/CelestialSovereignPreview.tsx');
-assert(fx.includes('CelestialBorderLight')&&!/Draconic|draconic/.test(fx));
 console.log('Frame glow bounds and pet-independent rendering passed.');
 
 async function sharedMotionLifecycle(){
@@ -142,77 +94,18 @@ async function sharedMotionLifecycle(){
 }
 sharedMotionLifecycle().catch(error=>{console.error(error);process.exitCode=1;});
 
-const layoutMod={exports:{}};
-new Function('exports','module',ts.transpileModule(read('core/profile-frame-layout.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText)(layoutMod.exports,layoutMod);
-const celBorder={exports:{}};
-new Function('exports','module','require',ts.transpileModule(read('core/celestial-border-motion.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText)(celBorder.exports,celBorder,id=>id==='./profile-frame-layout'?layoutMod.exports:id==='./ultra-luxe-motion'?mod.exports:require(id));
-const {celestialBorderTracks,CELESTIAL_BORDER_PHASE:bp,CELESTIAL_BORDER_NODE_BUDGET:budget}=celBorder.exports;
-assert(bp.every((p,i)=>!i||p>bp[i-1]));
-assert(bp.includes(16/24));
-assert.deepEqual(celestialBorderTracks(0,0,false),[]);
-assert.deepEqual(celestialBorderTracks(NaN,205,true),[]);
-for(const showcase of [false,true]){
- for(const [w,h] of showcase?[[300,300*205/340],[320,320*205/340],[340,205],[390,390*205/340],[480,480*205/340]]:[[44,44],[104,72],[260,174],[340,205],[480,270]]){
-  const tracks=celestialBorderTracks(w,h,showcase);
-  assert.equal(tracks.length,showcase?budget.showcase:budget.standard);
-  assert.equal(new Set(tracks.map(t=>t.key)).size,tracks.length);
-  for(const t of tracks){
-   assert(t.size>0);
-   for(const seq of [t.x,t.y,t.opacity]){assert.equal(seq.length,bp.length);assert.equal(seq[0],seq.at(-1));}
-   assert(t.opacity.some(a=>a>=.5));
-   for(let i=1;i<bp.length;i++)for(let j=0;j<=10;j++){
-    const q=j/10,x=t.x[i-1]+q*(t.x[i]-t.x[i-1]),y=t.y[i-1]+q*(t.y[i]-t.y[i-1]),r=t.size/2;
-    assert(x-r>=-1e-6&&x+r<=w+1e-6&&y-r>=-1e-6&&y+r<=h+1e-6);
-    const safe=showcase?34*w/340:layoutMod.exports.PROFILE_SCENE_SAFE_LAYOUT.horizontalRail*Math.min(1,w/300,h/205);
-    assert(y+r<=safe+1e-6||y-r>=h-safe-1e-6);
-    assert(t.opacity[i]>=0&&t.opacity[i]<=1);
-   }
-  }
-  assert(tracks.find(t=>t.key==='upper-rail').x[0]<tracks.find(t=>t.key==='upper-rail').x[Math.floor(bp.length/2)]);
- }
-}
-const borderLayer=read('components/profile/CelestialBorderLight.tsx');
-const standardLayer=read('components/profile/CelestialStandardEffects.tsx');
-assert(!borderLayer.includes('Animated.loop(')&&!borderLayer.includes('setInterval('));
-assert(borderLayer.includes('pointerEvents="none"')&&borderLayer.includes('useMemo('));
-assert(standardLayer.includes('running?<CelestialBorderLight'));
-assert(fx.includes('height={205*k} star={particle} showcase'));
-console.log('Celestial border polish: closed staggered motion, responsive perimeter, bounded node budget and existing clock passed.');
 
 
 // The production render layer doubles the authored budget without altering the validated base geometry or clock.
 const density={exports:{}};
 new Function('exports','module',ts.transpileModule(read('core/profile-effect-density.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText)(density.exports,density);
-const {doubleProfileRailTracks,doubleProfilePoints,doubleProfilePaths,doubleProfileKeyframeSprites,ACTIVE_LUXE_COLLECTION_IDS,isActiveLuxeCollection,profileDensityUpgradeEnabled}=density.exports;
+const {doubleProfileRailTracks,doubleProfilePoints,doubleProfilePaths,doubleProfileKeyframeSprites,ACTIVE_LUXE_COLLECTION_IDS,isActiveLuxeCollection}=density.exports;
 assert.deepEqual(ACTIVE_LUXE_COLLECTION_IDS,['ascendant-sakura-enchantment','ascendant-stormforged-sovereign']);
 assert(ACTIVE_LUXE_COLLECTION_IDS.every(isActiveLuxeCollection));
 for(const id of ['ascendant-celestial-sovereign','ascendant-abyssal-majesty','ascendant-draconic-dominion','ascendant-paradox-eternal'])assert(!isActiveLuxeCollection(id));
-assert(!profileDensityUpgradeEnabled('celestial')&&!profileDensityUpgradeEnabled('abyssal'));
-assert(profileDensityUpgradeEnabled('sakura')&&profileDensityUpgradeEnabled('stormforged')&&profileDensityUpgradeEnabled('frostbound'));
-for(const points of Object.values(FX_POINTS)){
- const dense=doubleProfilePoints(points);
- assert.equal(dense.length,points.length*2);
- assert.deepEqual(dense.slice(0,points.length),points);
- assert(dense.every(([x,y])=>x>=0&&x<=340&&y>=0&&y<=205));
-}
-for(const build of [celestialBorderTracks]){
- for(const [w,h] of [[240,150],[340,205],[480,289]]){
-  for(const showcase of [false,true]){
-   const base=build(w,h,showcase),dense=doubleProfileRailTracks(base,w,h);
-   assert.equal(dense.length,base.length*2);
-   assert.equal(new Set(dense.map(t=>t.key)).size,dense.length);
-   for(const [i,t] of dense.entries()){
-    if(i>=base.length)assert(t.size<base[i-base.length].size);
-    for(const seq of [t.x,t.y,t.opacity]){assert.equal(seq[0],seq.at(-1));assert(seq.every(Number.isFinite));}
-    for(let n=0;n<t.x.length;n++){
-     const r=t.size/2;
-     assert(t.x[n]-r>=-1e-6&&t.x[n]+r<=w+1e-6&&t.y[n]-r>=-1e-6&&t.y[n]+r<=h+1e-6);
-     assert(t.opacity[n]>=0&&t.opacity[n]<=1);
-    }
-   }
-  }
- }
-}
+assert.equal(density.exports.profileDensityUpgradeEnabled,undefined,'every remaining animated set uses the doubled density');
+{const points=[[20,20],[170,100],[320,190]],dense=doubleProfilePoints(points);assert.equal(dense.length,points.length*2);assert.deepEqual(dense.slice(0,points.length),points);assert(dense.every(([x,y])=>x>=0&&x<=340&&y>=0&&y<=205));}
+{const base=[{key:'a',size:10,x:[20,170,20],y:[12,12,12],opacity:[0,.8,0]}],dense=doubleProfileRailTracks(base,340,205);assert.equal(dense.length,2);assert.equal(new Set(dense.map(t=>t.key)).size,2);assert(dense[1].size<base[0].size);for(const t of dense)for(const seq of [t.x,t.y,t.opacity]){assert.equal(seq[0],seq.at(-1));assert(seq.every(Number.isFinite));}}
 const samplePath=[[20,20],[30,25],[40,20],[20,20]],densePaths=doubleProfilePaths([samplePath]);
 assert.equal(densePaths.length,2);assert.notDeepEqual(densePaths[1],samplePath);
 assert.deepEqual(densePaths[1][0],densePaths[1].at(-1));
@@ -223,7 +116,6 @@ assert.equal(denseFrames.length,4,'double small particles, not full-scene haze a
 assert.equal(denseFrames[3].kind,'petal');
 assert.deepEqual(denseFrames[3].frames[0],denseFrames[3].frames.at(-1));
 assert(denseFrames[3].frames.every(f=>f.opacity<.6));
-for(const file of ['CelestialBorderLight','AbyssalBorderLight'])assert(!read('components/profile/'+file+'.tsx').includes('doubleProfileRailTracks('));
 assert(read('components/profile/NextPremiumShowcaseReview.tsx').includes('doubleProfileKeyframeSprites('));
 console.log('PASS: doubled premium effect density, closed loops, stable originals, and no duplicate full-scene layers');
 
@@ -257,7 +149,6 @@ assert.equal(new Set(signatures.map(v=>JSON.stringify(v))).size,themes.length,'d
 const lightComponent=read('components/profile/LuxeSignatureLighting.tsx');
 assert(lightComponent.includes('pointerEvents="none"')&&!lightComponent.includes('Animated.loop('));
 for(const file of ['NextPremiumShowcaseReview'])assert(read('components/profile/'+file+'.tsx').includes('<LuxeSignatureLighting'));
-for(const file of ['CelestialSovereignPreview','AbyssalMajestyPreview'])assert(!read('components/profile/'+file+'.tsx').includes('<LuxeSignatureLighting'));
 console.log('PASS: '+lightingChecks+' interpolated local-light frames, two retained showcases only');
 
 const {constantProfileChannel}=density.exports;

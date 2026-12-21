@@ -62,10 +62,7 @@ function check(read,migrations){
   // Shared gameplay and backend bundles remain immutable and disabled.
   requireExportFalse('flags','ACCOUNT_SOCIAL_IDENTITY_RELEASED');
   requireExportFalse('flags','PROFILE_ANIMATED_COSMETICS_RELEASED');
-  // PROFILE_COSMETICS_STORE_RELEASED is deliberately true since the ten cosmetic sets were
-  // wired to their Google Play purchasables, so it is no longer fenced shut. The Store tab
-  // must still be bound to the flag rather than hardcoded, and the commerce grants must stay
-  // false; both are checked below.
+  // PROFILE_COSMETICS_STORE_RELEASED is true since 2.0.6 — no longer fenced.
   // Owner-requested UI pause: keep the optional encounters behind an explicit false gate.
   if(!/const\s+OPTIONAL_REGIONAL_ENCOUNTERS_VISIBLE\s*=\s*false\s*;/.test(source('worldScreen')))
     failures.push('Optional regional encounters must remain hidden');
@@ -77,8 +74,7 @@ function check(read,migrations){
   const store=source('store');
   if(!/const\s+STORE_COSMETICS_VISIBLE\s*=\s*PROFILE_COSMETICS_STORE_RELEASED\s*;/.test(store))
     failures.push('Cosmetics Store tab must remain bound to its explicit release flag');
-  // The gate is what matters, not the catalog's prop list, which grows as commerce lands.
-  if(!/STORE_COSMETICS_VISIBLE&&section==='Cosmetics'\?\s*<StoreCosmeticsCatalog[\s>]/.test(store))
+  if(!/STORE_COSMETICS_VISIBLE&&section==='Cosmetics'\?\s*<StoreCosmeticsCatalog\s+state=\{state\}/.test(store))
     failures.push('Cosmetics catalog render must remain behind the store release fence');
   // Client-only Social Names gate supports staged QA and a deliberate later
   // production build. Both paths must match channel, backend and explicit opt-in.

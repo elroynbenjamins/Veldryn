@@ -45,6 +45,12 @@ check('stat bonus outside current bounds',p=>{p.statBonus={hp:9,attack:9,defense
 check('unresolved list longer than the cap',p=>{p.unresolved=Array(99).fill('x');});
 check('selectedIds beyond the current limit',p=>{p.selectedIds=['a','b','c','d','e'];});
 check('direct skill with an out-of-range cooldown',p=>{if(p.direct[0])p.direct[0].cooldownMs=1;});
+// Runtime support is a second, stricter gate than assertCompactSkillsV2, and
+// regionalHuntPlan runs it on every preview. A profile an older client reduced
+// can still carry a cause this one rejects, so the read path has to reduce it
+// again rather than throw: a one-entry unresolved list passes the schema check
+// and fails support.
+check('effect an older client left unresolved',p=>{p.unresolved=['effect2_unknown_cause'];});
 
 if(failures)throw new Error(failures+' frozen profile(s) made the hunt unplayable; a stored profile the current validator rejects must degrade, not throw');
 console.log('PASS every unreadable frozen profile stays playable');

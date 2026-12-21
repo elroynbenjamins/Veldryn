@@ -22,7 +22,7 @@ assert.ok(store.includes("s.hidden")&&store.includes("<GooglePlayCommercePanel s
 assert.ok(store.includes('onRedeemCode(normalized)')&&store.includes('redeemFlight.current'),'Promo redemptions retain server authority and prevent double submit');
 assert.ok(collections.includes('Not on sale yet')&&collections.includes('accessibilityState={{disabled:true}}')&&!collections.includes('onBuy('),'Unreleased cosmetics never masquerade as active commerce');
 const cosmeticCatalog=read('src/content/profile-cosmetic-store.ts');
-assert.ok(['gloamward','frostbound','amberglass','briarbound'].every(id=>cosmeticCatalog.includes(id+':{name:'))&&cosmeticCatalog.includes('checkoutEnabled:false as const'),'Four standard cosmetic sets are prepared with checkout disabled');
+assert.ok(['frostbound','amberglass','briarbound'].every(id=>cosmeticCatalog.includes(id+':{name:'))&&cosmeticCatalog.includes('checkoutEnabled:false as const'),'Three standard cosmetic sets are prepared with checkout disabled');
 assert.ok(catalog.includes('premiumProductRows(owned,checking)')&&catalog.includes('visible={selected!==null}'),'Product details use actual account entitlements');
 assert.ok(catalog.includes('!current.confirmed||current.owned')&&catalog.includes('!available(current.id)'),'Unverified, already owned and unavailable products remain non-purchasable');
 assert.ok(catalog.includes('rowPrice(current)')&&catalog.includes('price(row.id)')&&!catalog.includes('€4.99'),'Product price always comes from Google Play data');

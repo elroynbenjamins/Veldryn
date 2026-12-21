@@ -12,8 +12,8 @@ function equal(actual:unknown,expected:unknown,message:string){if(actual!==expec
 
 const assets:WardrobeAssets={
  scenes:[{id:'asterfall-night',name:'Asterfall Night'},{id:'bg_veilbreak',name:'Veilbreak Gothic Moonruins'}],
- frames:['frame_gloamward','guild-border-silver','cosmetic:gloamward:arcane-frame','cosmetic:frostbound:chime-frame','cosmetic:amberglass:loop-frame','cosmetic:briarbound:verdant-frame'],
- effects:[{id:'effect_gloamward_wisps',name:'Arcane Wisps'},{id:'effect_frostbound_winter_veil',name:'Winter Veil'},{id:'effect_amberglass_ember_motes',name:'Ember Motes'},{id:'effect_briarbound_verdant_whispers',name:'Verdant Whispers'}],
+ frames:['frame_gloamward','guild-border-silver','cosmetic:frostbound:chime-frame','cosmetic:amberglass:loop-frame','cosmetic:briarbound:verdant-frame'],
+ effects:[{id:'effect_frostbound_winter_veil',name:'Winter Veil'},{id:'effect_amberglass_ember_motes',name:'Ember Motes'},{id:'effect_briarbound_verdant_whispers',name:'Verdant Whispers'}],
 };
 let state=createCharacter(newGame(0),'IRONWARDEN','Wardrobe Test');
 
@@ -73,8 +73,8 @@ equal(next.scene,'bg_veilbreak','selecting a scene replaces the scene');
 equal(next.icon,equipped.icon,'selecting a scene must not disturb the icon');
 equal(next.title,equipped.title,'selecting a scene must not disturb the title');
 equal(next.effect,equipped.effect,'selecting a scene must not disturb the showcase effect');
-const effectSelected=wardrobeSelection(equipped,{kind:'effect',id:'effect_gloamward_wisps',name:'Arcane Wisps'});
-equal(effectSelected.effect,'effect_gloamward_wisps','selecting an effect changes only the effect slot');
+const effectSelected=wardrobeSelection(equipped,{kind:'effect',id:'effect_frostbound_winter_veil',name:'Winter Veil'});
+equal(effectSelected.effect,'effect_frostbound_winter_veil','selecting an effect changes only the effect slot');
 equal(effectSelected.frame,equipped.frame,'effect selection is independent from the border');
 const titled=wardrobeSelection(equipped,{kind:'title',id:'pathfinder',name:'Pathfinder'});
 equal(titled.title,'Pathfinder','titles are stored by their display name');
@@ -82,12 +82,12 @@ equal(titled.title,'Pathfinder','titles are stored by their display name');
 const applied=applyWardrobeEquipped(state,next);
 equal(applied.character!.profileBackgroundId,'bg_veilbreak','applying writes the character record');
 equal(applied.character!.profileBorderId,undefined,'an empty frame clears rather than stores an empty id');
-const effectOwned={...state,account:{...state.account,entitlements:{...state.account.entitlements,profile_cosmetics_tester_v1:true},unlockedProfileEffectIds:['effect_gloamward_wisps']}};
+const effectOwned={...state,account:{...state.account,entitlements:{...state.account.entitlements,profile_cosmetics_tester_v1:true},unlockedProfileEffectIds:['effect_frostbound_winter_veil']}};
 const ownedEffects=profileWardrobe(effectOwned,assets,{includeUnreleasedEffects:true}).find(row=>row.kind==='effect')!;
-ok(ownedEffects.rows.find(row=>row.id==='effect_gloamward_wisps')?.unlocked,'effect ownership is account-wide');
+ok(ownedEffects.rows.find(row=>row.id==='effect_frostbound_winter_veil')?.unlocked,'effect ownership is account-wide');
 const effectApplied=applyWardrobeEquipped(effectOwned,effectSelected);
-equal(effectApplied.character!.profileEffectId,'effect_gloamward_wisps','equipped effect is stored on this character');
-equal(effectApplied.account.unlockedProfileEffectIds?.[0],'effect_gloamward_wisps','equipping never mutates account ownership');
+equal(effectApplied.character!.profileEffectId,'effect_frostbound_winter_veil','equipped effect is stored on this character');
+equal(effectApplied.account.unlockedProfileEffectIds?.[0],'effect_frostbound_winter_veil','equipping never mutates account ownership');
 equal(JSON.stringify(wardrobeEquipped(applied)),JSON.stringify(next),'applying then reading round-trips the selection');
 
 // Undo restores the whole previous look in one write.

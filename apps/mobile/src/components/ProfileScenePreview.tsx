@@ -65,7 +65,8 @@ export function ProfileScenePreview({state,backgroundId,active=false,managedPriv
  const allowed=owned.map(c=>c.id);
  const safe=candidateAppearanceIds({...raw,displayedBadges:[]},allowed);
  const candidateTitle=owned.find(c=>c.titleName===character.profileTitle);
- const base=BASE_PROFILE_BACKGROUNDS.find(item=>item.id===(safe.background??'asterfall-night'));
+ // An id the client no longer knows renders the default scene, never a blank profile.
+ const base=BASE_PROFILE_BACKGROUNDS.find(item=>item.id===(safe.background??'asterfall-night'))??BASE_PROFILE_BACKGROUNDS[0];
  const badgeNow=useBadgeClock(badges.identity);
  const displayedBadges=[...playerBadgeIds(badges.identity,badgeNow),...profileBadgeIds(badges.identity,badgeNow)];
  const verifiedTitleId=candidateTitle?.titleId??ownedUltraLuxeTitles(state).find(t=>t.name===character.profileTitle)?.id;
@@ -79,7 +80,6 @@ export function ProfileScenePreview({state,backgroundId,active=false,managedPriv
  const renderPetId=visualSelection.pet??'';
  const newBackground=newLuxeBackground(renderBackgroundId);
  const background=newBackground??profileBackgroundPreviewById.get(renderBackgroundId);
- if(!background&&!base)return null;
  const className=CLASSES.find(item=>item.id===character.classId)?.name??character.classId;
  const rewards=LIVE_EVENT_CATALOG.flatMap(event=>[...event.milestones(character.classId).map(m=>m.reward),...event.shop.map(o=>o.reward)]);
  const pet=rewards.find(reward=>reward.id===character.selectedCosmeticPetId),petCollectible=COLLECTIBLES.find(row=>row.id===character.selectedCosmeticPetId&&row.kind==='pet'),petSource=petArtSource(renderPetId),borderAnimated=profileAnimatedPieceEnabled(state,'border',character.profileBorderId??''),effectAnimated=profileAnimatedPieceEnabled(state,'effect',character.profileEffectId??''),borderArt=borderAnimated?cosmeticArtByBorder.get(renderBorderId):undefined,effectArt=effectAnimated?cosmeticArtByEffect.get(character.profileEffectId??''):undefined,borderRuntime=borderAnimated?profileCosmeticRuntimeByBorder.get(renderBorderId):undefined,effectRuntime=effectAnimated?profileCosmeticRuntimeByEffect.get(character.profileEffectId??''):undefined,directBorder=newLuxeBorder(renderBorderId)??profileBorderSourceById.get(renderBorderId),borderSource=borderArt?.border??directBorder??(borderRuntime?profileBorderSourceById.get(borderRuntime.fallbackBorderId):undefined);

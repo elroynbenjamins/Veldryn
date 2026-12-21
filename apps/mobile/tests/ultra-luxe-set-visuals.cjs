@@ -58,7 +58,7 @@ const {ultraLuxeSceneEffectCompatible}=mod.exports;
 for(const match of ['premium:celestial-sovereign:celestial-alignment']){
  for(const none of [null,undefined,''])assert(ultraLuxeSceneEffectCompatible(none,match));
  assert(ultraLuxeSceneEffectCompatible(match,match));
- assert(!ultraLuxeSceneEffectCompatible('effect_gloamward_wisps',match));
+ assert(!ultraLuxeSceneEffectCompatible('effect_frostbound_winter_veil',match));
 }
 for(const name of ['PublicProfileScene','ProfileScenePreview']){
  const source=read(name+'.tsx');

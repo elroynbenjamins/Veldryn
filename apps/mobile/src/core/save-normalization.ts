@@ -11,6 +11,7 @@ import {QUESTS} from '../content/quests';
 import {GameState} from './types';
 import {CLASSES} from '../content/classes';
 import {normalizeProfileIcon} from './profile-icons';
+import {withoutDeletedProfileCosmetics} from './deleted-profile-cosmetics';
 import {reconcileAccountCollections} from './account-collections';
 import {isSupportedLanguage} from '../i18n/languages';
 import {normalizeQuickNavDestinations} from './quick-navigation';
@@ -379,5 +380,5 @@ export function normalizeSave(input:any):GameState{
   normalized.otherCharacters=roster as GameState['otherCharacters'];
   normalized.account.unlockedCharacterSlots=Math.max(1,Math.min(5,Number(input.account?.unlockedCharacterSlots??1)));
   const candyState=migrateAccountEventCandies({...normalized,character:normalized.character?{...normalized.character,activeEventCandy:input.character?.activeEventCandy,activeEventCandies:input.character?.activeEventCandies}:null,otherCharacters:(normalized.otherCharacters??[]).map(row=>{const original=input.otherCharacters?.find((entry:any)=>entry.character?.id===row.character.id)?.character;return {...row,character:{...row.character,activeEventCandy:original?.activeEventCandy,activeEventCandies:original?.activeEventCandies}};})});
-  return ensurePersonalSeasonalState(rebaseCombatGameState(normalizeProfileIcon(reconcileAccountCollections(reconcileCombatCompanionUnlocks(migrateGemPouch(migrateLegacyDailySupplies(candyState,input.account?.dailySupplies?.schemaVersion!==2)),normalized.createdAtMs)))));
+  return ensurePersonalSeasonalState(rebaseCombatGameState(normalizeProfileIcon(withoutDeletedProfileCosmetics(reconcileAccountCollections(reconcileCombatCompanionUnlocks(migrateGemPouch(migrateLegacyDailySupplies(candyState,input.account?.dailySupplies?.schemaVersion!==2)),normalized.createdAtMs))))));
 }

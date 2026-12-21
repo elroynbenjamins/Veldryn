@@ -21,8 +21,8 @@ function metrics(row:Motion,w:number,h:number){
  for(const g of row.glows)for(const f of MOTION_STEPS)glow+=cosmeticGlowOpacity(row.motionProfile,f,g.periodMs,g.phaseMs,g.peakOpacity);
  return {area:area/MOTION_STEPS.length,opacity:opacity/(MOTION_STEPS.length*row.tracks.length),glow:glow/(MOTION_STEPS.length*row.glows.length)};
 }
-const standard=PROFILE_COSMETIC_RUNTIME.filter(r=>['gloamward','frostbound','amberglass','briarbound'].includes(r.motionProfile));
-ok(standard.length===4,'standard reference collections');
+const standard=PROFILE_COSMETIC_RUNTIME.filter(r=>['frostbound','amberglass','briarbound'].includes(r.motionProfile));
+ok(standard.length===3,'standard reference collections');
 const registry=readFileSync('src/theme/profile-cosmetic-wave2-assets.ts','utf8').replace(/\r\n/g,'\n');
 const activeProfiles=new Set<string>();
 for(const set of WAVE2_SETS){
@@ -176,7 +176,7 @@ ok(!profileIcon.includes('ProfileFrameOverlay')&&!profileIcon.includes('profileB
 console.log('PASS Crimson authoring motion parity and independent icon renderer; artwork still requires review');
 
  // New atlas sprites are actual bundled frames, not opacity-only animation.
-const signatureProfiles=['gloamward','frostbound','amberglass','briarbound','tideborne','crimson-oath'] as const;
+const signatureProfiles=['frostbound','amberglass','briarbound','tideborne','crimson-oath'] as const;
 const renderer=readFileSync('src/components/ProfileCosmeticMotion.tsx','utf8');
 const spriteHashes=new Set<string>();
 for(const profile of signatureProfiles){
@@ -350,13 +350,13 @@ for(const name of ['far','crystal','flake']){
 console.log('PASS Frostbound layered snowfall geometry and sprite assets');
 
 // Original normal sets share the rendering budget, but each owns distinct ambient art.
-for(const name of ['wisp','arcane-spark','ember','ember-spark','leaf','firefly']){
+for(const name of ['ember','ember-spark','leaf','firefly']){
  const png=readFileSync('assets/profile-cosmetics-ambient/'+name+'.png');
  ok(png.readUInt32BE(16)===16&&png.readUInt32BE(20)===16&&png[25]===6,'ambient sprite RGBA dimensions: '+name);
 }
-const ambientNames=['wisp','arcane-spark','ember','ember-spark','leaf','firefly'];
-ok(new Set(ambientNames.map(n=>createHash('sha256').update(readFileSync('assets/profile-cosmetics-ambient/'+n+'.png')).digest('hex'))).size===6,'six unique ambient sprites');
-for(const profile of ['gloamward','amberglass','briarbound'] as const){
+const ambientNames=['ember','ember-spark','leaf','firefly'];
+ok(new Set(ambientNames.map(n=>createHash('sha256').update(readFileSync('assets/profile-cosmetics-ambient/'+n+'.png')).digest('hex'))).size===4,'four unique ambient sprites');
+for(const profile of ['amberglass','briarbound'] as const){
  const row=standard.find(r=>r.motionProfile===profile)!;
  const tracks=standardCosmeticTracks(profile,row.tracks);
  for(const [w,h] of [[48,48],[104,72],[340,205],[480,270]])for(const [i,t] of tracks.entries()){

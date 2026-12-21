@@ -68,7 +68,7 @@ export function PublicProfileScene({profile,height=205,reduceMotion=false,showGu
  const renderBorderId=standardReplacementFor('border',requestedBorder)&&!testerPreview?'':requestedBorder;
  const renderPetId=visualSelection.pet??'';
  const newBackground=newLuxeBackground(renderBackgroundId);
- const background=newBackground??profileBackgroundPreviewById.get(renderBackgroundId),base=BASE_PROFILE_BACKGROUNDS.find(row=>row.id===renderBackgroundId);
+ const background=newBackground??profileBackgroundPreviewById.get(renderBackgroundId),base=BASE_PROFILE_BACKGROUNDS.find(row=>row.id===renderBackgroundId)??BASE_PROFILE_BACKGROUNDS[0];
  const review=__DEV__?reviewCosmetics:undefined;
  const active=cosmeticsActive&&(stageActive??true)&&(review?.active??true);
  const animated=PROFILE_ANIMATED_COSMETICS_RELEASED||allowUnreleasedCosmetics||profile.cosmeticsPreview===true;

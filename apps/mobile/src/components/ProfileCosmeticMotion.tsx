@@ -8,7 +8,6 @@ import {isPremiumCosmeticMotion,usesArtworkGlowAnchors,type ProfileCosmeticRunti
 import {useCosmeticMotionPolicy,LOOP_NATIVE_DRIVER} from './anim/motion';
 const SW=768,SH=432;
 const SIGNATURE_ATLAS={
- gloamward:require('../../assets/profile-cosmetics-signatures/gloamward.png'),
  frostbound:require('../../assets/profile-cosmetics-signatures/frostbound.png'),
  amberglass:require('../../assets/profile-cosmetics-signatures/amberglass.png'),
  briarbound:require('../../assets/profile-cosmetics-signatures/briarbound.png'),
@@ -24,7 +23,6 @@ const FROST_PARTICLES={
 // Original standard collections: custom art for every ambient track. The
 // other three retain their animated signature atlas on the two lead tracks.
 const AMBIENT_PARTICLES={
- gloamward:{main:require('../../assets/profile-cosmetics-ambient/wisp.png'),small:require('../../assets/profile-cosmetics-ambient/arcane-spark.png')},
  amberglass:{main:require('../../assets/profile-cosmetics-ambient/ember.png'),small:require('../../assets/profile-cosmetics-ambient/ember-spark.png')},
  briarbound:{main:require('../../assets/profile-cosmetics-ambient/leaf.png'),small:require('../../assets/profile-cosmetics-ambient/firefly.png')},
 } as const;
@@ -45,14 +43,13 @@ function ambientParticle(profile:Parameters<typeof isStandardCosmeticMotion>[0],
  if(profile==='tideborne'&&index>=0&&index<=2)return WAVE2_AMBIENT.tideborne;
  if(profile==='crimson-oath'&&index>=0&&index<=2)return WAVE2_AMBIENT['crimson-oath'];
  if(profile==='frostbound')return index>=7?FROST_PARTICLES.distant:index===1||index===3||index===4?FROST_PARTICLES.distant:index===0||index===6?FROST_PARTICLES.crystal:FROST_PARTICLES.flake;
- if(profile!=='gloamward'&&profile!=='amberglass'&&profile!=='briarbound')return undefined;
+ if(profile!=='amberglass'&&profile!=='briarbound')return undefined;
  const pair=AMBIENT_PARTICLES[profile];
  const small=profile==='briarbound'?index>=3:index===3||index===4;
  return small?pair.small:pair.main;
 }
 // One hero ambient particle per standard set gets genuine frame changes.
 const AMBIENT_ATLAS={
- 'gloamward':require('../../assets/profile-cosmetics-ambient-motion/gloamward.png'),
  'frostbound':require('../../assets/profile-cosmetics-ambient-motion/frostbound.png'),
  'amberglass':require('../../assets/profile-cosmetics-ambient-motion/amberglass.png'),
  'briarbound':require('../../assets/profile-cosmetics-ambient-motion/briarbound.png'),
@@ -202,7 +199,7 @@ export const ProceduralProfileBorderGlows=memo(function ProceduralProfileBorderG
   const ornament=reduceMotion||!bounds?undefined:signatureSprite(runtime.motionProfile,index,bounds.width,clock,true);
   return {g,scale,ornament,opacity:reduceMotion?g.peakOpacity*.28:clock.interpolate({inputRange:steps,outputRange:samples.map(p=>p.opacity)}),bounds};
  }),[active,running,reduceMotion,clock,runtime,size.width,size.height,artworkAnchors]);
- const crystal=runtime.motionProfile==='gloamward'||runtime.motionProfile==='frostbound',premium=isPremiumCosmeticMotion(runtime.motionProfile);
+ const crystal=runtime.motionProfile==='frostbound',premium=isPremiumCosmeticMotion(runtime.motionProfile);
  if(!active)return null;
  return <Animated.View pointerEvents="none" accessible={false} style={[StyleSheet.absoluteFill,{zIndex:11,opacity:reduceMotion?1:entryOpacity}]} onLayout={({nativeEvent:{layout}})=>setSize(old=>old.width===layout.width&&old.height===layout.height?old:{width:layout.width,height:layout.height})}>
   {glows.map(({opacity,scale,bounds,ornament},i)=>{if(!bounds)return null;const d=bounds.width;return <Animated.View key={i} style={{position:'absolute',left:bounds.x,top:bounds.y,width:d,height:d,borderRadius:99,opacity,transform:[{scale}],backgroundColor:premium?'transparent':artworkAnchors?runtime.softAccent+'66':runtime.softAccent,alignItems:'center',justifyContent:'center',overflow:'hidden'}}>{ornament?<SignatureSpriteFrame sprite={ornament} size={d}/>:premium?<PremiumGlowCore runtime={runtime} size={d}/>:<View style={{width:d*.46,height:d*.46,borderRadius:crystal?1:99,backgroundColor:runtime.accent,transform:crystal?[{rotate:'45deg'}]:undefined}}/>}</Animated.View>})}

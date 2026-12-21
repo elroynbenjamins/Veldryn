@@ -1,7 +1,7 @@
 import {STANDARD_REWORK_MOTION_REVIEW} from './profile-standard-replacement-motion';
 import {standardReplacementFor} from '../core/profile-standard-replacement-catalogue';
 export type ProfileParticleKind='arcane'|'snowflake'|'ember'|'leaf'|'firefly';
-export type ProfileMotionProfile='gloamward'|'frostbound'|'amberglass'|'briarbound'|'celestial'|'abyssal'|'nightreaver'|'amethyst-sanctum'|'sunforged-crown';
+export type ProfileMotionProfile='frostbound'|'amberglass'|'briarbound'|'celestial'|'abyssal'|'nightreaver'|'amethyst-sanctum'|'sunforged-crown';
 export interface ProfileProceduralTrack{
  particle:ProfileParticleKind;points:readonly (readonly [number,number])[];phase:number;width:number;maxDp:number;opacity:number;rotation:number;cycles:number;
 }
@@ -13,15 +13,6 @@ export interface ProfileCosmeticRuntime{
 const G=(x:number,y:number,size:number,periodMs:number,phaseMs:number,peakOpacity=.72):ProfileProceduralGlow=>({x,y,size,periodMs,phaseMs,peakOpacity});
 const T=(particle:ProfileParticleKind,points:readonly (readonly [number,number])[],phase:number,width:number,maxDp:number,opacity:number,rotation:number,cycles:number):ProfileProceduralTrack=>({particle,points,phase,width,maxDp,opacity,rotation,cycles});
 export const PROFILE_COSMETIC_RUNTIME:readonly ProfileCosmeticRuntime[]=[
- {borderId:'cosmetic:gloamward:arcane-frame',fallbackBorderId:'frame_gloamward',effectId:'effect_gloamward_wisps',collection:'Gloamward',effectName:'Arcane Wisps',motionProfile:'gloamward',accent:'#B998FF',softAccent:'#6D46C7',effectPeriodMs:11800,
-  glows:[G(0.075,0.105,9,2400,0,.86),G(0.282,0.101,7,3100,700,.86),G(0.5,0.1,8,2700,1200,.86),G(0.925,0.105,11,3400,1800,.86),G(0.959,0.5,8,2800,2300,.86),G(0.925,0.89,11,3200,3000,.86),G(0.5,0.9,7,2600,3500,.86),G(0.075,0.89,9,3600,4100,.86)],
-  tracks:[
-   T('arcane',[[.10,.74],[.22,.55],[.40,.43],[.58,.34]],3,.0415,17,.702,110,1),
-   T('arcane',[[.42,.82],[.55,.64],[.71,.52],[.88,.27]],19,.0329,15,.585,-90,.9),
-   T('arcane',[[.72,.72],[.82,.54],[.91,.38],[.95,.18]],43,.0281,12,.546,140,1.2),
-   T('arcane',[[.20,.42],[.31,.34],[.45,.28],[.62,.22]],68,.0244,11,.416,-160,.8),
-   T('firefly',[[.63,.76],[.73,.64],[.78,.47],[.86,.35]],81,.022,10,.442,0,1.1),
-  ]},
  {borderId:'cosmetic:frostbound:chime-frame',fallbackBorderId:'dungeon:frostmarch:frostbound-chime',effectId:'effect_frostbound_winter_veil',collection:'Frostbound Chime',effectName:'Winter Veil',motionProfile:'frostbound',accent:'#D8F3FF',softAccent:'#73BEE6',effectPeriodMs:12600,
   glows:[G(0.5,0.05,8,3000,0,.86),G(0.97,0.045,7,2600,550,.86),G(0.975,0.48,8,3200,1000,.86),G(0.97,0.955,7,2700,1600,.86),G(0.5,0.95,9,3500,2200,.86),G(0.03,0.955,8,2800,2800,.86),G(0.025,0.48,9,3300,3500,.86),G(0.03,0.045,8,3000,4200,.86)],
   tracks:[
@@ -62,7 +53,7 @@ export function isPremiumCosmeticMotion(profile:string):profile is 'celestial'|'
 }
 /** Only standard frames use ornament anchors calibrated in artwork space. */
 export function usesArtworkGlowAnchors(profile:ProfileMotionProfile){
- return profile==='gloamward'||profile==='frostbound'||profile==='amberglass'||profile==='briarbound'||profile==='nightreaver'||profile==='amethyst-sanctum'||profile==='sunforged-crown';
+ return profile==='frostbound'||profile==='amberglass'||profile==='briarbound'||profile==='nightreaver'||profile==='amethyst-sanctum'||profile==='sunforged-crown';
 }
 const renderRuntime=[...PROFILE_COSMETIC_RUNTIME,...STANDARD_REWORK_MOTION_REVIEW.filter(row=>standardReplacementFor('border',row.borderId))];
 export const profileCosmeticRuntimeByBorder=new Map(renderRuntime.map(row=>[row.borderId,row]));

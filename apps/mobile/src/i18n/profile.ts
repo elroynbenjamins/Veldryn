@@ -930,7 +930,6 @@ export const germanCosmeticStoreCopy:Readonly<Record<string,string>>={
   "Full set equipped, including animated name.": "Komplettes Set einschließlich animiertem Namen ausgerüstet.",
   "Full set equip could not be confirmed.": "Das Ausrüsten des kompletten Sets konnte nicht bestätigt werden.",
   "Unlock this Pet through its collection source.": "Schalte dieses Haustier über seine Sammlungsquelle frei.",
-  "Gloamward Collection": "Gloamward-Sammlung",
   "Frostbound Chime Collection": "Frostbound Chime-Sammlung",
   "Amberglass Loop Collection": "Amberglass Loop-Sammlung",
   "Briarbound Collection": "Briarbound-Sammlung",

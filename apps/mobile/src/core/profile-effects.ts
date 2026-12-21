@@ -5,7 +5,6 @@ import {WAVE2_SETS,WAVE2_CATALOGUE_SET_IDS,wave2SetFor,wave2Owned} from './profi
 import {PREMIUM_PROFILE_COSMETICS} from './profile-premium-cosmetics';
 
 export const PROFILE_EFFECTS=[
- {id:'effect_gloamward_wisps',name:'Arcane Wisps',collection:'Gloamward',borderId:'cosmetic:gloamward:arcane-frame',borderName:'Gloamward Arcane Frame',fallbackBorderId:'frame_gloamward'},
  {id:'effect_frostbound_winter_veil',name:'Winter Veil',collection:'Frostbound Chime',borderId:'cosmetic:frostbound:chime-frame',borderName:'Frostbound Chime Frame',fallbackBorderId:'dungeon:frostmarch:frostbound-chime'},
  {id:'effect_amberglass_ember_motes',name:'Ember Motes',collection:'Amberglass Loop',borderId:'cosmetic:amberglass:loop-frame',borderName:'Amberglass Loop Frame',fallbackBorderId:'dungeon:sunscar:amberglass-loop'},
  {id:'effect_briarbound_verdant_whispers',name:'Verdant Whispers',collection:'Briarbound',borderId:'cosmetic:briarbound:verdant-frame',borderName:'Briarbound Verdant Frame',fallbackBorderId:'dungeon:asterfall:briarbound-frame'},

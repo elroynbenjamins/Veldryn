@@ -20,6 +20,8 @@ const old={icon:'old-icon',scene:'old-scene',frame:'old-frame',effect:'old-effec
 const empty={character:{id:'hero'},account:{entitlements:{profile_cosmetics_tester_v1:true}}};
 assert.deepEqual(quickCosmeticSets(empty),[]);
 assert.deepEqual(quickCosmeticSets({...empty,character:null}),[]);
+// The deleted Gloamward set is no longer a store collection; every remaining set has a scene.
+assert.deepEqual(standard.map(row=>row.id),['frostbound','amberglass','briarbound']);
 for(const row of standard){
  const account={...empty.account,unlockedProfileBorderIds:[row.border.itemId],unlockedProfileEffectIds:[row.effect.itemId],unlockedProfileIconIds:row.portraits.map(p=>p.id)};
  const state={...empty,account};

@@ -43,8 +43,10 @@ def inventory():
             icon_id = quoted or "class:" + symbol
             asset = (path.parent / relative).resolve()
             rows.append((icon_id, asset, None))
-        if "profile-icon-assets" in registry:
-            atlas = (path.parent / ATLAS.search(source).group(1)).resolve()
+        # No portrait currently lives in a shared atlas; keep the reader for a future one.
+        atlas_match = ATLAS.search(source) if "profile-icon-assets" in registry else None
+        if atlas_match:
+            atlas = (path.parent / atlas_match.group(1)).resolve()
             for icon_id, col, row in CELL.findall(source):
                 rows.append((icon_id, atlas, (int(col), int(row))))
     ids = [row[0] for row in rows]

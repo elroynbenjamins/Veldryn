@@ -63880,7 +63880,7 @@ function storedHuntCompactSkills(state, targetId) {
   const profile = a.soloHuntTreeV2?.compactSkills;
   if (!profile) return void 0;
   try {
-    return assertCompactSkillsV2(profile, state.character.classId);
+    return projectCompactRuntimeSupportV2(assertCompactSkillsV2(profile, state.character.classId), "hunt").profile;
   } catch {
     return void 0;
   }

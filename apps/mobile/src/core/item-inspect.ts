@@ -66,8 +66,11 @@ export function itemInspectModel(state:GameState,itemId:string,instanceId?:strin
   }
   if(item.id.startsWith('START_')||item.id.startsWith('basic_'))sources.unshift({kind:'starting',title:'Starting equipment',detail:'Granted by a matching class loadout.'});
   if(item.type==='material'){
+    let combatProjectionCount=0;
     const materialSources=workingTowardItemSourceEntries(state,itemId).map(source=>{
-      const projection=acquisitionProjectionForDestination(state,itemId,1,source.destination);
+      const isCombat=source.type==='monster_drop';
+      const projection=isCombat&&combatProjectionCount>=6?undefined:acquisitionProjectionForDestination(state,itemId,1,source.destination);
+      if(isCombat)combatProjectionCount++;
       const plan=projection||source.type!=='crafting'?undefined:materialAcquisitionPlanForDestination(state,itemId,1,source.destination);
       const summary=plan?materialAcquisitionPlanSummary(plan):undefined;
       return {

@@ -64,6 +64,8 @@ import {DetailedPatchNotesScreen} from './src/screens/DetailedPatchNotesScreen';
 import {AdminQaScreen} from './src/screens/AdminQaScreen';
 import {GuildScreen,type GuildNavigationState} from './src/screens/GuildScreen';
 import {GuildErrorBoundary} from './src/components/GuildErrorBoundary';
+import {AppErrorBoundary} from './src/components/AppErrorBoundary';
+import {setCrashScreen} from './src/online/crash-reporter';
 import {FriendsScreen} from './src/screens/FriendsScreen';
 import {EventScreen} from './src/screens/EventScreen';
 import {EventStartPopup} from './src/components/EventStartPopup';
@@ -244,7 +246,7 @@ const MAIN_TAB_GUIDANCE:Record<string,{title:string;body:string;detail:string}>=
  More:{title:'Your Account',body:'Find character slots, preferences, your Game Guide and account-wide systems here.',detail:'The Help & Game Guide lets you revisit any unlocked topic whenever you want.'},
 };
 
-export default function App(){return <SafeAreaProvider><AuthSessionProvider><ApplePurchaseProvider><PlayerBadgeProvider><PartySocialProvider><VeldrynApp/></PartySocialProvider></PlayerBadgeProvider></ApplePurchaseProvider></AuthSessionProvider><GameAlertHost/></SafeAreaProvider>;}
+export default function App(){return <SafeAreaProvider><AppErrorBoundary><AuthSessionProvider><ApplePurchaseProvider><PlayerBadgeProvider><PartySocialProvider><VeldrynApp/></PartySocialProvider></PlayerBadgeProvider></ApplePurchaseProvider></AuthSessionProvider><GameAlertHost/></AppErrorBoundary></SafeAreaProvider>;}
 function VeldrynApp(){
   const auth=useAuthSession(),online=useOnlineGame(),partySocial=usePartySocial();
   const appleDelivery=useApplePurchaseRuntime().delivery;
@@ -270,6 +272,7 @@ function VeldrynApp(){
   const [recoveryLanguage,setRecoveryLanguage]=useState<Language>('en');
   useEffect(()=>{gameAlerts.configure({themeId:displayedThemeId,language:state?.settings.language??recoveryLanguage,reduceMotion:state?.settings.reduceMotion??false});},[displayedThemeId,state?.settings.language,state?.settings.reduceMotion,recoveryLanguage]);
   const [tab,setCurrentTab]=useState<Tab>('Home');
+  useEffect(()=>{setCrashScreen(tab);},[tab]);
   const [transitionKind,setTransitionKind]=useState<ScreenTransitionKind>('none');
   const systemReduceMotion=useSystemReduceMotion();
   const tabRef=useRef(tab);tabRef.current=tab;

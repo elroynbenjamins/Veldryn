@@ -162,7 +162,7 @@ for(const [id,asset,reward] of [
  ok(registrySource.includes("['"+id+"',require('../../assets/profile-borders/"+asset+"')]"),id+' has dedicated artwork');
  ok(registrySource.includes("['"+reward+"',require("),reward+' retains its original artwork');
 }
-ok(storeSource.includes('<PublicProfileScene key={set.id} profile={profile}')&&storeSource.includes("accountId:'store-preview'"),'store previews each set on the real profile scene with a local-only profile');
+ok(storeSource.includes('<PublicProfileScene profile={profile}')&&storeSource.includes("accountId:'store-preview'"),'store previews each set on the real profile scene with a local-only profile');
 ok(wardrobeSource.includes('profileBorderSourceById.get(row.id)'),'wardrobe prefers dedicated frame artwork');
 console.log('PASS: standard frames use dedicated artwork without replacing dungeon reward assets');
 

@@ -35,7 +35,7 @@ for(const set of sets){
 assert.equal(store.COSMETIC_STORE_CHECKOUT_OPEN,false);
 // The screen previews on the real profile scene and has no purchase handler.
 const ui=fs.readFileSync(path.join(src,'components/StoreCosmeticsCatalog.tsx'),'utf8');
-assert(ui.includes('<PublicProfileScene key={set.id} profile={profile}')&&ui.includes("accessibilityState={{disabled:true}}"));
+assert(ui.includes('<PublicProfileScene profile={profile}')&&ui.includes("accessibilityState={{disabled:true}}"));
 assert(!/supabase|fetch\(|onChange|purchase\(|grant/i.test(ui.replace(/Verified server grant/g,'')),'the catalogue performs no purchase, grant or network call');
 const flags=fs.readFileSync(path.join(src,'core/release-flags.ts'),'utf8');
 assert(flags.includes('PROFILE_COSMETICS_STORE_RELEASED=false'),'the Cosmetics tab stays hidden until release is approved');

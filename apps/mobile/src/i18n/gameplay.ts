@@ -1031,6 +1031,31 @@ const queue={
   'Restock equipped food ({count} required) before queued combat.':['Restock equipped food ({count} required) before queued combat.','Fülle ausgerüstete Nahrung auf ({count} benötigt), bevor der Kampf beginnt.','Repón comida equipada ({count} necesaria) antes del combate en cola.','Vul uitgerust voedsel aan ({count} nodig) voor het gevecht in de wachtrij.','Rifornisci il cibo equipaggiato ({count} richiesto) prima del combattimento.','Réapprovisionnez la nourriture équipée ({count} nécessaire) avant le combat.'],
   '{value} defeats':['{value} defeats','{value} Siege','{value} victorias','{value} overwinningen','{value} vittorie','{value} victoires'],
   '{value} in storage':['{value} in storage','{value} im Lager','{value} almacenado','{value} in opslag','{value} in deposito','{value} en réserve'],
+  // Home Command Deck queue composer.
+  'HOME · COMMAND DECK':['HOME · COMMAND DECK','START · KOMMANDOBRÜCKE','INICIO · PUESTO DE MANDO','START · COMMANDODEK','HOME · PLANCIA DI COMANDO','ACCUEIL · POSTE DE COMMANDE'],
+  'Add to activity queue':['Add to activity queue','Zur Aktivitätswarteschlange hinzufügen','Añadir a la cola de actividades','Toevoegen aan activiteitenwachtrij','Aggiungi alla coda attività','Ajouter à la file d’activités'],
+  '{count} free queue slot':['{count} free queue slot','{count} freier Warteschlangenplatz','{count} espacio libre en la cola','{count} vrije wachtrijplek','{count} slot libero in coda','{count} emplacement libre dans la file'],
+  '{count} free queue slots':['{count} free queue slots','{count} freie Warteschlangenplätze','{count} espacios libres en la cola','{count} vrije wachtrijplekken','{count} slot liberi in coda','{count} emplacements libres dans la file'],
+  'Queue is full':['Queue is full','Warteschlange ist voll','La cola está llena','Wachtrij is vol','La coda è piena','La file est pleine'],
+  'Pick the job that runs next.':['Pick the job that runs next.','Wähle die Aufgabe, die als Nächstes läuft.','Elige la tarea que se ejecutará a continuación.','Kies de taak die hierna draait.','Scegli il lavoro che partirà dopo.','Choisissez la tâche qui s’exécutera ensuite.'],
+  'Clear a queued job before planning another.':['Clear a queued job before planning another.','Entferne eine eingereihte Aufgabe, bevor du eine weitere planst.','Quita una tarea de la cola antes de planificar otra.','Verwijder een taak uit de wachtrij voordat je er nog een plant.','Rimuovi un lavoro dalla coda prima di pianificarne un altro.','Retirez une tâche de la file avant d’en planifier une autre.'],
+  '{count} of {total} queue slots used':['{count} of {total} queue slots used','{count} von {total} Warteschlangenplätzen belegt','{count} de {total} espacios de la cola en uso','{count} van {total} wachtrijplekken in gebruik','{count} di {total} slot della coda occupati','{count} emplacements de la file sur {total} utilisés'],
+  'Region':['Region','Region','Región','Regio','Regione','Région'],
+  'Ingredients and Gold are reserved only when the batch begins. The Equipment Forge stays separate.':['Ingredients and Gold are reserved only when the batch begins. The Equipment Forge stays separate.','Zutaten und Gold werden erst reserviert, wenn die Charge beginnt. Die Ausrüstungsschmiede bleibt davon getrennt.','Los ingredientes y el oro se reservan solo cuando empieza el lote. La Forja de equipo es independiente.','Ingrediënten en goud worden pas gereserveerd als de batch begint. De Uitrustingssmederij staat daar los van.','Ingredienti e oro vengono riservati solo quando il lotto inizia. La Forgia equipaggiamento resta separata.','Les ingrédients et l’or ne sont réservés qu’au démarrage du lot. La Forge d’équipement reste séparée.'],
+  'Auto-travel will switch to this unlocked region at a normal queue handoff.':['Auto-travel will switch to this unlocked region at a normal queue handoff.','Auto-Reise wechselt bei einem normalen Warteschlangenwechsel in diese freigeschaltete Region.','El viaje automático cambiará a esta región desbloqueada en una transición normal de la cola.','Automatisch reizen schakelt bij een normale wachtrijovergang naar deze ontgrendelde regio.','Il viaggio automatico passerà a questa regione sbloccata a un normale passaggio di coda.','Le voyage automatique basculera vers cette région débloquée lors d’une transition normale de la file.'],
+  'Auto-travel is disabled. You can plan this activity now, but you must enable Auto-travel in Gameplay Settings or travel manually before it starts.':['Auto-travel is disabled. You can plan this activity now, but you must enable Auto-travel in Gameplay Settings or travel manually before it starts.','Auto-Reise ist deaktiviert. Du kannst diese Aktivität jetzt planen, musst aber vor dem Start Auto-Reise in den Gameplay-Einstellungen aktivieren oder manuell reisen.','El viaje automático está desactivado. Puedes planificar esta actividad ahora, pero debes activar el viaje automático en los ajustes de juego o viajar manualmente antes de que empiece.','Automatisch reizen staat uit. Je kunt deze activiteit nu plannen, maar je moet automatisch reizen inschakelen bij de gameplay-instellingen of handmatig reizen voordat die begint.','Il viaggio automatico è disattivato. Puoi pianificare questa attività ora, ma devi attivare il viaggio automatico nelle impostazioni di gioco o viaggiare manualmente prima che inizi.','Le voyage automatique est désactivé. Vous pouvez planifier cette activité maintenant, mais vous devez activer le voyage automatique dans les paramètres de jeu ou voyager manuellement avant son démarrage.'],
+  'Unlocked crafting recipes':['Unlocked crafting recipes','Freigeschaltete Rezepte','Recetas desbloqueadas','Ontgrendelde recepten','Ricette sbloccate','Recettes débloquées'],
+  'Unlocked faith tiers':['Unlocked faith tiers','Freigeschaltete Glaubensstufen','Niveles de fe desbloqueados','Ontgrendelde geloofsniveaus','Livelli di fede sbloccati','Paliers de foi débloqués'],
+  'Available in {region}':['Available in {region}','Verfügbar in {region}','Disponible en {region}','Beschikbaar in {region}','Disponibile a {region}','Disponible à {region}'],
+  'Available here':['Available here','Hier verfügbar','Disponible aquí','Hier beschikbaar','Disponibile qui','Disponible ici'],
+  'Nothing unlocked here yet':['Nothing unlocked here yet','Hier ist noch nichts freigeschaltet','Aquí aún no hay nada desbloqueado','Hier is nog niets ontgrendeld','Qui non c’è ancora nulla di sbloccato','Rien n’est encore débloqué ici'],
+  'Visit the matching Combat or Skills screen to unlock more options, or pick another region.':['Visit the matching Combat or Skills screen to unlock more options, or pick another region.','Besuche den passenden Kampf- oder Fertigkeitenbildschirm, um mehr freizuschalten, oder wähle eine andere Region.','Visita la pantalla de Combate o Habilidades correspondiente para desbloquear más opciones, o elige otra región.','Bezoek het bijbehorende Gevecht- of Vaardighedenscherm om meer te ontgrendelen, of kies een andere regio.','Vai alla schermata Combattimento o Abilità corrispondente per sbloccare altre opzioni, oppure scegli un’altra regione.','Ouvrez l’écran Combat ou Compétences correspondant pour débloquer d’autres options, ou choisissez une autre région.'],
+  'Planned':['Planned','Geplant','Planificado','Gepland','Pianificato','Planifié'],
+  'Not ready':['Not ready','Nicht bereit','No está listo','Niet gereed','Non pronto','Pas prêt'],
+  'Open Skills / Forge':['Open Skills / Forge','Fertigkeiten / Schmiede öffnen','Abrir Habilidades / Forja','Vaardigheden / Smederij openen','Apri Abilità / Forgia','Ouvrir Compétences / Forge'],
+  // Subtitles are composed from narrow keys: a '{skill} · Level {level}' template would
+  // swallow unrelated strings in the shared localizeGameplay template fallback.
+  '{count} Holy Water each':['{count} Holy Water each','je {count} Weihwasser','{count} de agua bendita cada una','{count} heilig water per stuk','{count} acqua santa ciascuna','{count} eau bénite chacune'],
 } as const satisfies Record<string,TranslationRow>;
 
 const skills={
@@ -2255,6 +2280,35 @@ const welcomeBackSummaryEarlyLocales={
 gameplayCatalogs.ru['Buffs last until the event ends.']='Бонусы действуют до конца события.';
 gameplayCatalogs.tr['Buffs last until the event ends.']='Bonuslar etkinlik bitene kadar sürer.';
 for(const [english,pair] of Object.entries(welcomeBackSummaryEarlyLocales)){
+ gameplayCatalogs.ru[english as GameplayKey]=pair[0];
+ gameplayCatalogs.tr[english as GameplayKey]=pair[1];
+}
+// Russian and Turkish authored coverage for the Home Command Deck queue composer.
+const homeQueueComposerEarlyLocales={
+ "HOME · COMMAND DECK":["ГЛАВНАЯ · КОМАНДНЫЙ ПУНКТ","ANA SAYFA · KOMUTA MERKEZİ"],
+ "Add to activity queue":["Добавить в очередь активностей","Etkinlik kuyruğuna ekle"],
+ "{count} free queue slot":["{count} свободный слот очереди","{count} boş kuyruk yuvası"],
+ "{count} free queue slots":["{count} свободных слота очереди","{count} boş kuyruk yuvası"],
+ "Queue is full":["Очередь заполнена","Kuyruk dolu"],
+ "Pick the job that runs next.":["Выберите задачу, которая запустится следующей.","Sırada çalışacak işi seç."],
+ "Clear a queued job before planning another.":["Уберите задачу из очереди, прежде чем планировать новую.","Başka bir iş planlamadan önce kuyruktan bir iş çıkar."],
+ "{count} of {total} queue slots used":["Занято слотов очереди: {count} из {total}","{total} kuyruk yuvasının {count} tanesi dolu"],
+ "Region":["Регион","Bölge"],
+ "Ingredients and Gold are reserved only when the batch begins. The Equipment Forge stays separate.":["Ингредиенты и золото резервируются только при запуске партии. Кузница снаряжения работает отдельно.","Malzemeler ve altın yalnızca parti başladığında ayrılır. Ekipman Demirhanesi ayrı kalır."],
+ "Auto-travel will switch to this unlocked region at a normal queue handoff.":["Автопутешествие переключится в этот открытый регион при обычном переходе очереди.","Otomatik yolculuk, normal bir kuyruk geçişinde bu açılmış bölgeye geçer."],
+ "Auto-travel is disabled. You can plan this activity now, but you must enable Auto-travel in Gameplay Settings or travel manually before it starts.":["Автопутешествие отключено. Эту активность можно запланировать сейчас, но до её начала нужно включить автопутешествие в настройках игры или переместиться вручную.","Otomatik yolculuk kapalı. Bu etkinliği şimdi planlayabilirsin, ancak başlamadan önce oyun ayarlarından otomatik yolculuğu açmalı veya elle yolculuk etmelisin."],
+ "Unlocked crafting recipes":["Открытые рецепты","Açılmış tarifler"],
+ "Unlocked faith tiers":["Открытые ступени веры","Açılmış inanç kademeleri"],
+ "Available in {region}":["Доступно в регионе {region}","{region} bölgesinde mevcut"],
+ "Available here":["Доступно здесь","Burada mevcut"],
+ "Nothing unlocked here yet":["Здесь пока ничего не открыто","Burada henüz bir şey açılmadı"],
+ "Visit the matching Combat or Skills screen to unlock more options, or pick another region.":["Откройте соответствующий экран боя или навыков, чтобы открыть больше вариантов, или выберите другой регион.","Daha fazla seçenek açmak için ilgili Savaş veya Yetenek ekranını ziyaret et ya da başka bir bölge seç."],
+ "Planned":["Запланировано","Planlandı"],
+ "Not ready":["Не готово","Hazır değil"],
+ "Open Skills / Forge":["Открыть навыки / кузницу","Yetenekler / Demirhane’yi aç"],
+ "{count} Holy Water each":["по {count} святой воды","her biri {count} kutsal su"],
+} as const;
+for(const [english,pair] of Object.entries(homeQueueComposerEarlyLocales)){
  gameplayCatalogs.ru[english as GameplayKey]=pair[0];
  gameplayCatalogs.tr[english as GameplayKey]=pair[1];
 }

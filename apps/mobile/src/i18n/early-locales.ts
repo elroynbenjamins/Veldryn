@@ -87,6 +87,7 @@ export const EARLY_LOCALE_ROWS={
   "Your account character class.": ["Класс одного из ваших персонажей.","Hesabındaki bir karakterin sınıfı."],
   "Account-wide": ["Для всей учётной записи","Hesap genelinde"],
   "Ascendant name styles": ["Стили имени Вознесённых","Yüceliş isim stilleri"],
+  "Cosmetic name styles": ["Косметические стили имени","Kozmetik isim stilleri"],
   "Restore standard name style": ["Восстановить стандартный стиль имени","Standart isim stilini geri yükle"],
   // Compact tool and inspection display in the newer two locales.
   "BASE STATS": ["ОСНОВНЫЕ ХАРАКТЕРИСТИКИ","TEMEL ÖZELLİKLER"],

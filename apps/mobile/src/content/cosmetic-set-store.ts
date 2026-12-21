@@ -5,6 +5,7 @@ import {profileCosmeticPortraits} from '../core/profile-cosmetic-icons';
 import {NEXT_PREMIUM_SETS} from '../core/next-premium-set-review';
 import {ULTRA_LUXE_PORTRAITS_BY_COLLECTION} from '../core/ultra-luxe-grants';
 import {STANDARD_SET_BANNER_THEMES} from '../core/standard-set-banner';
+import {STANDARD_SET_NAME_STYLES} from '../core/ultra-luxe-name-gradients';
 
 /** The animated profile sets sold in the Store: eight standard sets and two Luxe sets.
  *
@@ -32,10 +33,12 @@ const standard:CosmeticStoreSet[]=STANDARD_REWORK_TARGET_SETS.map(row=>{
  const authored=profileCosmeticPortraits(row.setKey).map(p=>({id:p.id,name:p.name}));
  const listed='iconIds' in row?row.iconIds.map((id,i)=>({id,name:row.setName+(i===0?' Heroine':' Hero')})):authored;
  if(listed.length!==2)throw new Error('cosmetic_store_portraits_incomplete:'+row.setKey);
+ const nameStyle=STANDARD_SET_NAME_STYLES.find(n=>n.id==='cosmetic:'+row.setKey+':name');
  return {id:row.setKey,tier:'standard',name:row.setName,tagline:TAGLINES[row.setKey],accent:theme.accent,sku:sku(row.setKey),price:null,
   backgroundId:row.sceneId,borderId:row.borderId,effectId:effect.id,portraitIds:[listed[0].id,listed[1].id],
   pieces:[{kind:'frame',id:row.borderId,name:effect.borderName},{kind:'background',id:row.sceneId,name:row.sceneName},{kind:'effect',id:effect.id,name:effect.name},
-   {kind:'portrait',id:listed[0].id,name:listed[0].name},{kind:'portrait',id:listed[1].id,name:listed[1].name}]};
+   {kind:'portrait',id:listed[0].id,name:listed[0].name},{kind:'portrait',id:listed[1].id,name:listed[1].name},
+   ...(nameStyle?[{kind:'name' as const,id:nameStyle.id,name:nameStyle.name+' name color'}]:[])]} as CosmeticStoreSet;
 });
 const luxe:CosmeticStoreSet[]=NEXT_PREMIUM_SETS.map(set=>{
  const portraits=ULTRA_LUXE_PORTRAITS_BY_COLLECTION[set.id];
@@ -60,6 +63,7 @@ export function cosmeticStoreOwnedPieces(state:GameState,set:CosmeticStoreSet):R
    :piece.kind==='effect'?(set.tier==='luxe'?frame:has(a.unlockedProfileEffectIds,piece.id))
    :piece.kind==='portrait'?has(a.unlockedProfileIconIds,piece.id)
    :piece.kind==='title'?has(a.unlockedTitleIds,piece.id)
+   :piece.kind==='name'?has(a.unlockedNameStyleIds,piece.id)
    :frame;
   if(held)owned.add(piece.id);
  }

@@ -5,6 +5,20 @@ export const ULTRA_LUXE_GRADIENTS=[
  {id:'ascendant-stormforged-name',name:'Stormborn Radiance',colors:['#63CFFF','#E0EAF5','#639AF8'],motion:'storm'},
 ] as const;
 export type UltraLuxeGradientId=typeof ULTRA_LUXE_GRADIENTS[number]['id'];
+
+/** Solid accent name colours granted by standard cosmetic set purchase. */
+export const STANDARD_SET_NAME_STYLES=[
+ {id:'cosmetic:frostbound:name',name:'Frostbound Chime',color:'#9FDCFF'},
+ {id:'cosmetic:amberglass:name',name:'Amberglass Loop',color:'#FFC878'},
+ {id:'cosmetic:briarbound:name',name:'Briarbound',color:'#A6E38F'},
+ {id:'cosmetic:tideborne:name',name:'Tideborne',color:'#7FE6E0'},
+ {id:'cosmetic:crimson-oath:name',name:'Crimson Oath',color:'#F08A92'},
+ {id:'cosmetic:nightreaver:name',name:'Nightreaver',color:'#A9B4FF'},
+ {id:'cosmetic:amethyst-sanctum:name',name:'Amethyst Sanctum',color:'#CDA4FF'},
+ {id:'cosmetic:sunforged-crown:name',name:'Sunforged Crown',color:'#FFD77A'},
+] as const;
+export type StandardSetNameStyleId=typeof STANDARD_SET_NAME_STYLES[number]['id'];
+export function standardSetNameStyle(id:unknown){return STANDARD_SET_NAME_STYLES.find(row=>row.id===id);}
 export const ULTRA_LUXE_NAME_TICK_MS=180;
 export const ULTRA_LUXE_NAME_CYCLE_MS=5040;
 export function ultraLuxeGradient(id:unknown){return ULTRA_LUXE_GRADIENTS.find(row=>row.id===id);}

@@ -58,4 +58,4 @@ export const ONLINE_ACCOUNT_DELETION_REQUESTS_RELEASED=true;
  * out of the real Stat Tree entirely: existing Keystones already grant their
  * Gem effect families, so the replacement copy would describe mechanics that
  * no character has. */
-export const SOLO_HUNT_TALENTS_RELEASED=false;
+export const SOLO_HUNT_TALENTS_RELEASED=true;

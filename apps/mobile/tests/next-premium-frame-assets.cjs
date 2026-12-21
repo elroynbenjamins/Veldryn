@@ -16,8 +16,8 @@ function assertStaticAlphaWebp(b,w,h){
  }
 }
 const expected={
- 'apps/mobile/assets/ascendant/stormforged/steel_crown_v2.webp':[1020,615,259106,'47c83fc0851268a7f3b8e3b099155940035f67a74ad60089dccb205d99bb616c'],
- 'apps/mobile/assets/ascendant/stormforged/steel_crown_v2_standard.webp':[1024,576,243586,'81bbfd091ee6d46deb7b2998e6e9ad3b9376e227624f3709fa89b27dee4bb363'],
+ 'apps/mobile/assets/ascendant/stormforged/steel_crown_v2.webp':[1020,615,89994,'db0cc6b4981a3b52d59b318621523c1aab7a0c5263ca82d3538f0379c81852d0'],
+ 'apps/mobile/assets/ascendant/stormforged/steel_crown_v2_standard.webp':[1024,576,83964,'19e8ed93c02dd48deecf797a42a0562788e022e035fb3bedb634a244e946a8ce'],
  'apps/mobile/assets/ascendant/sakura/blossom_crown_v2.webp':[1020,615,108108,'81450d150000cdfded98a0e97452da9d134bdc5a2ef20e527eddd35cc4df6842'],
  'apps/mobile/assets/ascendant/sakura/blossom_crown_v2_standard.webp':[1024,576,102662,'08205f4f1b7437c2c45abde73a4ba7fa6b2bf63570794b39764a8d3f1044b8d7'],
  'apps/mobile/assets/ascendant/sakura/blossom_crown.webp':[1020,615,49848,'f783df154c2366a125cdfa358563ff5bafb8e8b71541d3fb79a96b64e4bfb330'],

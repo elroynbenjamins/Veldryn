@@ -1664,6 +1664,7 @@ function planExistingCombatActivityMappingV2(game, scope, slotCount) {
   const selected = lockedChoiceCharacterV2(game, scope.characterId, scope.classId);
   const raw2 = selected.savedLoadouts === void 0 ? [] : selected.savedLoadouts;
   const bindings = selected.activityLoadoutBindings === void 0 ? [] : selected.activityLoadoutBindings;
+  if (!Array.isArray(raw2) || !Array.isArray(bindings) || raw2.length > 5 || bindings.length > 8) return fail4();
   const presets = raw2.map((p, i) => {
     if (!obj(p) || typeof p.id !== "string" || p.classId !== scope.classId) return fail4();
     return { id: p.id, slotIndex: p.slotIndex === void 0 ? i : p.slotIndex };
@@ -46348,18 +46349,18 @@ function rarityAdjustedBonusRange(base, rarity2) {
 }
 
 // ../apps/mobile/src/core/weapon-bonus-rolls.ts
-var WEAPON_BONUS_ROLL_VERSION = 9;
+var WEAPON_BONUS_ROLL_VERSION = 10;
 var WEAPON_BONUS_LABELS = {
   maxHp: "Max HP",
   armor: "Armor",
   ward: "Ward",
   tenacity: "Tenacity",
   critRate: "Crit Rate",
-  haste: "Haste",
+  haste: "Speed",
   penetration: "Penetration",
   accuracy: "Accuracy",
   potency: "Potency",
-  evasion: "Evasion",
+  evasion: "Speed",
   critDamage: "Crit Damage",
   abilityDamage: "Ability Damage",
   healingPower: "Healing Power"
@@ -46386,7 +46387,8 @@ var ROLE_POOL = {
 };
 var LAUNCH_SAFE_BONUS_STATS = ["maxHp", "armor", "critRate", "critDamage", "accuracy", "evasion", "haste"];
 var ABILITY_POWER_BONUS_STATS = [...LAUNCH_SAFE_BONUS_STATS, "abilityDamage", "healingPower"];
-var WEAPON_BONUS_CURRENT_POOL = [...ABILITY_POWER_BONUS_STATS, "ward", "penetration"];
+var WEAPON_BONUS_V9_POOL = [...ABILITY_POWER_BONUS_STATS, "ward", "penetration"];
+var WEAPON_BONUS_CURRENT_POOL = WEAPON_BONUS_V9_POOL.filter((stat) => stat !== "evasion");
 var ABILITY_POWER_BPS_BY_BAND = {
   2: [120, 330],
   3: [240, 600],
@@ -46470,6 +46472,7 @@ var V1_RANGE_BY_BAND = {
   9: [400, 600]
 };
 function weaponBonusRange(tier, stat, version = WEAPON_BONUS_ROLL_VERSION, rarity2 = "uncommon") {
+  if (version === 10) return weaponBonusRange(tier, stat, 9, rarity2);
   if (version === 9 && stat !== "ward" && stat !== "penetration") return weaponBonusRange(tier, stat, 8, rarity2);
   const band = tier === 1 && (version === 6 || version === 7 || version === 8 || version === 9) ? 2 : tier === 9 ? 9 : tier >= 7 && tier <= 8 ? 7 : tier >= 5 && tier <= 6 ? 5 : tier >= 3 && tier <= 4 ? 3 : tier === 2 ? 2 : void 0;
   if (band === void 0 || tier === 1 && version !== 6 && version !== 7 && version !== 8 && version !== 9) return void 0;
@@ -46501,9 +46504,9 @@ function weaponBonusConfig(itemId, rarity2, version = WEAPON_BONUS_ROLL_VERSION)
   }
   const tier = Number(/^T([1-9])_/.exec(item.equipmentSetId ?? "")?.[1] ?? item.equipmentTier ?? 0);
   const role = CLASSES.find((c) => c.id === item.classRestriction)?.role;
-  if (item.type !== "gear" || item.slot !== "weapon" || tier < 1 || tier > 9 || tier === 1 && version !== 6 && version !== 7 && version !== 8 && version !== 9 || version !== 7 && version !== 8 && version !== 9 && !role) return void 0;
-  const count = tier >= 5 || (version === 7 || version === 8 || version === 9 || tier >= 3) && HIGH_RARITIES.includes(rarity2) ? 2 : 1;
-  const pool = version === 9 ? WEAPON_BONUS_CURRENT_POOL : version === 8 ? ABILITY_POWER_BONUS_STATS : version === 7 ? LAUNCH_SAFE_BONUS_STATS : version === 6 ? LAUNCH_SAFE_ROLE_POOL[role] : version === 5 ? ROLE_POOL[role] : version === 4 ? V4_ROLE_POOL[role] : version === 3 ? V3_ROLE_POOL[role] : LEGACY_ROLE_POOL[role];
+  if (item.type !== "gear" || item.slot !== "weapon" || tier < 1 || tier > 9 || tier === 1 && version !== 6 && version !== 7 && version !== 8 && version !== 9 && version !== 10 || version !== 7 && version !== 8 && version !== 9 && version !== 10 && !role) return void 0;
+  const count = tier >= 5 || (version === 7 || version === 8 || version === 9 || version === 10 || tier >= 3) && HIGH_RARITIES.includes(rarity2) ? 2 : 1;
+  const pool = version === 10 ? WEAPON_BONUS_CURRENT_POOL : version === 9 ? WEAPON_BONUS_V9_POOL : version === 8 ? ABILITY_POWER_BONUS_STATS : version === 7 ? LAUNCH_SAFE_BONUS_STATS : version === 6 ? LAUNCH_SAFE_ROLE_POOL[role] : version === 5 ? ROLE_POOL[role] : version === 4 ? V4_ROLE_POOL[role] : version === 3 ? V3_ROLE_POOL[role] : LEGACY_ROLE_POOL[role];
   return { tier, role, count, pool };
 }
 function normalizeWeaponBonuses(itemId, rarity2, raw2, version = WEAPON_BONUS_ROLL_VERSION) {
@@ -46522,8 +46525,8 @@ function normalizeWeaponBonuses(itemId, rarity2, raw2, version = WEAPON_BONUS_RO
 }
 
 // ../apps/mobile/src/core/equipment-bonus-rolls.ts
-var EQUIPMENT_BONUS_ROLL_VERSION = 9;
-var TIER_ONE_BONUS_ROLL_VERSIONS = [5, 6, 7, 9];
+var EQUIPMENT_BONUS_ROLL_VERSION = 10;
+var TIER_ONE_BONUS_ROLL_VERSIONS = [5, 6, 7, 9, 10];
 var SHARED_OFFHAND_BONUS_ROLL_VERSION = 8;
 var sharedCandidates = new Map(EQ2_SHARED_OFFHAND_CANDIDATES.map((p) => [p.id, p]));
 function equipmentBonusMintVersion(itemId) {
@@ -46583,12 +46586,13 @@ function equipmentBonusConfig(itemId, rarity2, version = equipmentBonusMintVersi
   if (sharedCandidates.has(itemId)) return void 0;
   const tier = Number(/^T([1-9])_/.exec(item.equipmentSetId ?? "")?.[1] ?? item.equipmentTier ?? 0);
   const role = CLASSES.find((c) => c.id === item.classRestriction)?.role;
-  if (item.type !== "gear" || !item.slot || !ELIGIBLE_SLOTS.has(item.slot) || tier < 1 || tier > 9 || tier === 1 && version !== 5 && version !== 6 && version !== 7 && version !== 9 || version !== 6 && version !== 7 && version !== 9 && !role) return void 0;
-  const count = tier >= 5 || (version === 6 || version === 7 || version === 9 || tier >= 3) && HIGH_RARITIES2.includes(rarity2) ? 2 : 1;
-  const pool = version === 9 ? [...ABILITY_POWER_BONUS_STATS, "ward", "penetration"] : version === 7 ? ABILITY_POWER_BONUS_STATS : version === 6 ? LAUNCH_SAFE_BONUS_STATS : version === 1 ? LEGACY_ROLE_POOL2[role] : version === 2 ? V2_ROLE_POOL[role] : version === 3 ? V3_ROLE_POOL2[role] : version === 4 ? ROLE_POOL2[role] : LAUNCH_SAFE_ROLE_POOL[role];
+  if (item.type !== "gear" || !item.slot || !ELIGIBLE_SLOTS.has(item.slot) || tier < 1 || tier > 9 || tier === 1 && !TIER_ONE_BONUS_ROLL_VERSIONS.includes(version) || version !== 6 && version !== 7 && version !== 9 && version !== 10 && !role) return void 0;
+  const count = tier >= 5 || (version === 6 || version === 7 || version === 9 || version === 10 || tier >= 3) && HIGH_RARITIES2.includes(rarity2) ? 2 : 1;
+  const pool = version === 10 ? WEAPON_BONUS_CURRENT_POOL : version === 9 ? WEAPON_BONUS_V9_POOL : version === 7 ? ABILITY_POWER_BONUS_STATS : version === 6 ? LAUNCH_SAFE_BONUS_STATS : version === 1 ? LEGACY_ROLE_POOL2[role] : version === 2 ? V2_ROLE_POOL[role] : version === 3 ? V3_ROLE_POOL2[role] : version === 4 ? ROLE_POOL2[role] : LAUNCH_SAFE_ROLE_POOL[role];
   return { tier, role, slot: item.slot, count, pool };
 }
 function equipmentBonusRange(tier, stat, slot, rarity2 = "uncommon", version = EQUIPMENT_BONUS_ROLL_VERSION) {
+  if (version === 10) return equipmentBonusRange(tier, stat, slot, rarity2, 9);
   if (version === 9) {
     if (stat !== "ward" && stat !== "penetration") return equipmentBonusRange(tier, stat, slot, rarity2, 7);
     if (!ELIGIBLE_SLOTS.has(slot)) return void 0;
@@ -46611,7 +46615,7 @@ function equipmentBonusRange(tier, stat, slot, rarity2 = "uncommon", version = E
     return rarityAdjustedBonusRange([min2, max2], rarity2);
   }
   const band = tier === 1 && (version === 5 || version === 6 || version === 7) ? 2 : bandForTier(tier);
-  if (band === void 0 || tier < 1 || tier > 9 || !ELIGIBLE_SLOTS.has(slot) || version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 9) return void 0;
+  if (band === void 0 || tier < 1 || tier > 9 || !ELIGIBLE_SLOTS.has(slot) || version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 9 && version !== 10) return void 0;
   if (tier === 1 && !TIER_ONE_BONUS_ROLL_VERSIONS.includes(version)) return void 0;
   if (version === 7 && !ABILITY_POWER_BONUS_STATS.includes(stat)) return void 0;
   if ((version === 5 || version === 6) && !LAUNCH_SAFE_BONUS_STATS.includes(stat)) return void 0;
@@ -46625,7 +46629,7 @@ function equipmentBonusRange(tier, stat, slot, rarity2 = "uncommon", version = E
   return version === 1 ? [min, max] : rarityAdjustedBonusRange([min, max], rarity2);
 }
 function normalizeEquipmentBonuses(itemId, rarity2, raw2, version) {
-  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 8 && version !== 9) return void 0;
+  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 8 && version !== 9 && version !== 10) return void 0;
   const cfg = equipmentBonusConfig(itemId, rarity2, version);
   if (!cfg || !Array.isArray(raw2) || raw2.length !== cfg.count) return void 0;
   if (version === 8 && raw2[0]?.stat !== sharedOffhandBonusConfig(itemId, rarity2)?.preferred) return void 0;
@@ -46667,7 +46671,7 @@ function normalizeCraftedGearInstances(raw2) {
       if (item.type !== "gear") return [];
       const rarity2 = ["common", "uncommon", "rare", "epic", "legendary", "mythic"].includes(row.rarity) ? row.rarity : itemRarity(item);
       const enhancement = row.enhancement && typeof row.enhancement === "object" ? row.enhancement : {};
-      const version = row.weaponBonusRollVersion === 1 || row.weaponBonusRollVersion === 2 || row.weaponBonusRollVersion === 3 || row.weaponBonusRollVersion === 4 || row.weaponBonusRollVersion === 5 || row.weaponBonusRollVersion === 6 || row.weaponBonusRollVersion === 7 || row.weaponBonusRollVersion === 8 || row.weaponBonusRollVersion === 9 ? row.weaponBonusRollVersion : row.weaponBonusRollVersion === void 0 && Array.isArray(row.weaponBonuses) ? 1 : void 0;
+      const version = row.weaponBonusRollVersion === 1 || row.weaponBonusRollVersion === 2 || row.weaponBonusRollVersion === 3 || row.weaponBonusRollVersion === 4 || row.weaponBonusRollVersion === 5 || row.weaponBonusRollVersion === 6 || row.weaponBonusRollVersion === 7 || row.weaponBonusRollVersion === 8 || row.weaponBonusRollVersion === 9 || row.weaponBonusRollVersion === 10 ? row.weaponBonusRollVersion : row.weaponBonusRollVersion === void 0 && Array.isArray(row.weaponBonuses) ? 1 : void 0;
       return [{
         id: String(row.id).slice(0, 180),
         itemId: item.id,
@@ -46680,7 +46684,7 @@ function normalizeCraftedGearInstances(raw2) {
         weaponBonuses: version ? normalizeWeaponBonuses(item.id, rarity2, row.weaponBonuses, version) : void 0,
         weaponBonusRollVersion: version,
         equipmentBonuses: normalizeEquipmentBonuses(item.id, rarity2, row.equipmentBonuses, row.equipmentBonusRollVersion),
-        equipmentBonusRollVersion: row.equipmentBonusRollVersion === 1 || row.equipmentBonusRollVersion === 2 || row.equipmentBonusRollVersion === 3 || row.equipmentBonusRollVersion === 4 || row.equipmentBonusRollVersion === 5 || row.equipmentBonusRollVersion === 6 || row.equipmentBonusRollVersion === 7 || row.equipmentBonusRollVersion === 8 || row.equipmentBonusRollVersion === 9 ? row.equipmentBonusRollVersion : void 0,
+        equipmentBonusRollVersion: row.equipmentBonusRollVersion === 1 || row.equipmentBonusRollVersion === 2 || row.equipmentBonusRollVersion === 3 || row.equipmentBonusRollVersion === 4 || row.equipmentBonusRollVersion === 5 || row.equipmentBonusRollVersion === 6 || row.equipmentBonusRollVersion === 7 || row.equipmentBonusRollVersion === 8 || row.equipmentBonusRollVersion === 9 || row.equipmentBonusRollVersion === 10 ? row.equipmentBonusRollVersion : void 0,
         acquireSource: "craft",
         sourceReceiptKey: String(row.sourceReceiptKey ?? row.id).slice(0, 200),
         createdAtMs: Math.max(0, Math.floor(Number(row.createdAtMs) || 0)),
@@ -47222,6 +47226,9 @@ var CLASS_AFFINITY_XP_MULTIPLIER = 1.05;
 var CLASS_AFFINITY_SPEED_MULTIPLIER = 1.03;
 var NEUTRAL = Object.freeze({ xpMultiplier: 1, speedMultiplier: 1 });
 var MATCHED = Object.freeze({ xpMultiplier: CLASS_AFFINITY_XP_MULTIPLIER, speedMultiplier: CLASS_AFFINITY_SPEED_MULTIPLIER });
+
+// ../apps/mobile/src/core/account-enchanting-progress.ts
+var MASTERY_XP = totalXpAtLevel(100);
 
 // ../apps/mobile/src/core/monthly-quest-milestones.ts
 var GRACE_MS = 7 * 24 * 60 * 60 * 1e3;
@@ -49619,8 +49626,6 @@ var WAVE2_CATALOGUE_SET_IDS = ["tideborne", "crimson-oath"];
 
 // ../apps/mobile/src/core/profile-cosmetic-icons.ts
 var PROFILE_COSMETIC_PORTRAITS = [
-  { id: "cosmetic:gloamward:portrait-seer", name: "Gloamward Seer", collectionId: "gloamward", presentation: "female", artworkReady: true },
-  { id: "cosmetic:gloamward:portrait-magus", name: "Gloamward Magus", collectionId: "gloamward", presentation: "male", artworkReady: true },
   { id: "cosmetic:frostbound:portrait-oracle", name: "Frostbound Oracle", collectionId: "frostbound", presentation: "female", artworkReady: true },
   { id: "cosmetic:frostbound:portrait-warden", name: "Frostbound Warden", collectionId: "frostbound", presentation: "male", artworkReady: true },
   { id: "cosmetic:amberglass:portrait-duelist", name: "Amberglass Duelist", collectionId: "amberglass", presentation: "female", artworkReady: true },
@@ -49632,7 +49637,6 @@ var PROFILE_COSMETIC_PORTRAITS = [
 
 // ../apps/mobile/src/core/profile-standard-scenes.ts
 var STANDARD_SET_SCENES = [
-  { setKey: "gloamward", setName: "Gloamward", sceneId: "cosmetic:gloamward:scene", sceneName: "Gloamward Reliquary", borderId: "cosmetic:gloamward:arcane-frame" },
   { setKey: "frostbound", setName: "Frostbound Chime", sceneId: "cosmetic:frostbound:scene", sceneName: "Chime of the Frozen Spire", borderId: "cosmetic:frostbound:chime-frame" },
   { setKey: "amberglass", setName: "Amberglass Loop", sceneId: "cosmetic:amberglass:scene", sceneName: "Amberglass Atelier", borderId: "cosmetic:amberglass:loop-frame" },
   { setKey: "briarbound", setName: "Briarbound", sceneId: "cosmetic:briarbound:scene", sceneName: "Briarbound Hollow", borderId: "cosmetic:briarbound:verdant-frame" },
@@ -49640,6 +49644,16 @@ var STANDARD_SET_SCENES = [
   { setKey: "crimson-oath", setName: "Crimson Oath", sceneId: "cosmetic:crimson-oath:scene", sceneName: "Oathguard Bastion", borderId: "cosmetic:crimson-oath:oathguard" }
 ];
 var bySceneId = new Map([...STANDARD_SET_SCENES, ...STANDARD_REWORK_REPLACEMENTS.filter((row) => row.ready)].map((row) => [row.sceneId, row]));
+
+// ../apps/mobile/src/core/deleted-profile-cosmetics.ts
+var DELETED_PROFILE_COSMETIC_IDS = [
+  "cosmetic:gloamward:arcane-frame",
+  "effect_gloamward_wisps",
+  "cosmetic:gloamward:scene",
+  "cosmetic:gloamward:portrait-seer",
+  "cosmetic:gloamward:portrait-magus"
+];
+var deletedIds = new Set(DELETED_PROFILE_COSMETIC_IDS);
 
 // ../apps/mobile/src/core/profile-icons.ts
 var PROFILE_ICON_CATALOG = [

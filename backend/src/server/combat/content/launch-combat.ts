@@ -89,7 +89,9 @@ export function launchPlayer(classId:string, level=25):CombatantDefinition {
 export function rootboundHeartBoss(level=25):CombatantDefinition {
   return {id:'BOSS_EXP_ROOT',name:'Rootbound Heart',team:'enemies',role:'enemy',level,boss:true,basicAttackMs:2700,basicAttackCoeff:.82,stats:stats(42000,520,0,1000,720,120,.05,.02),abilities:[
     {id:'ROOT_SLAM',name:'Root Slam',cooldownMs:8000,castTimeMs:1000,target:'current_target',priority:80,interruptible:false,effects:[{kind:'damage',coeff:1.5,damageType:'nature'}]},
-    {id:'BRIAR_PULSE',name:'Briar Pulse',cooldownMs:11000,castTimeMs:1400,target:'all_enemies',priority:90,interruptible:true,effects:[{kind:'damage',coeff:.78,damageType:'nature'},{kind:'dot',coeff:.16,damageType:'nature',durationMs:6000,tickMs:2000}]},
+    // Priced as an ability that lands: before boss interrupt resolve it was
+    // denied on every attempt, so its old numbers were never paid.
+    {id:'BRIAR_PULSE',name:'Briar Pulse',cooldownMs:11000,castTimeMs:1400,target:'all_enemies',priority:90,interruptible:true,effects:[{kind:'damage',coeff:.30,damageType:'nature'},{kind:'dot',coeff:.07,damageType:'nature',durationMs:6000,tickMs:2000}]},
     {id:'THORN_RAGE',name:'Thorn Rage',cooldownMs:18000,castTimeMs:0,target:'self',priority:70,effects:[{kind:'buff',tag:'damage_done',value:.12,durationMs:7000}]}
   ],phases:[
     {id:'ROOT_PHASE_60',hpPct:.60,target:'all_enemies',effects:[{kind:'damage',coeff:.38,damageType:'nature'},{kind:'dot',coeff:.10,damageType:'nature',durationMs:6000,tickMs:2000}]},
@@ -99,7 +101,8 @@ export function rootboundHeartBoss(level=25):CombatantDefinition {
 
 export function bellWardenBoss(level=25):CombatantDefinition {
   return {id:'BOSS_EXP_BELL',name:'Bell-Warden',team:'enemies',role:'enemy',level,boss:true,basicAttackMs:2500,basicAttackCoeff:.78,stats:stats(39000,500,0,960,740,150,.06,.03),abilities:[
-    {id:'BELL_TOLL',name:'Funeral Toll',cooldownMs:9500,castTimeMs:1600,target:'all_enemies',priority:95,interruptible:true,effects:[{kind:'damage',coeff:.88,damageType:'shadow'}]},
+    // Also repriced as an ability that lands; see Briar Pulse above.
+    {id:'BELL_TOLL',name:'Funeral Toll',cooldownMs:9500,castTimeMs:1600,target:'all_enemies',priority:95,interruptible:true,effects:[{kind:'damage',coeff:1.30,damageType:'shadow'},{kind:'dot',coeff:.14,damageType:'shadow',durationMs:6000,tickMs:2000}]},
     {id:'WARDEN_STRIKE',name:'Warden Strike',cooldownMs:6500,castTimeMs:500,target:'current_target',priority:75,effects:[{kind:'damage',coeff:1.42,damageType:'physical'}]},
   ],phases:[
     {id:'BELL_PHASE_50',hpPct:.50,target:'all_enemies',effects:[{kind:'damage',coeff:.52,damageType:'shadow'},{kind:'debuff',tag:'damage_taken',value:.08,durationMs:8000}]}

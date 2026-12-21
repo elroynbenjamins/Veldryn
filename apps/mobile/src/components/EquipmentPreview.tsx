@@ -9,9 +9,10 @@ import {previewEquipment} from '../core/equipment-preview';
 import {equipmentComparison} from '../core/equipment-comparison';
 import {equipmentTradeOff} from '../core/equipment-trade-off';
 import {craftedGearDisplayQuality,craftedGearInstances,equippedCraftedGearRarity} from '../core/crafted-gear-instances';
-import {WEAPON_BONUS_LABELS,weaponBonusCompactLine} from '../core/weapon-bonus-rolls';
-import {equipmentBonusCompactLine} from '../core/equipment-bonus-rolls';
+import {WEAPON_BONUS_LABELS,weaponBonusCompactLine,weaponBonusConfig,weaponBonusRange,type WeaponBonusStat} from '../core/weapon-bonus-rolls';
+import {equipmentBonusCompactLine,equipmentBonusConfig,equipmentBonusRange,type EquipmentBonusStat} from '../core/equipment-bonus-rolls';
 import {weaponBonusComparisonRows,weaponBonusDisplayPercent,weaponBonusDisplayDelta} from '../core/weapon-bonus-display';
+import {bonusRollQualityRarity} from '../core/bonus-roll-quality';
 import {equipmentBonusDisplayText,germanPercentSpacing,weaponBonusStatText,weaponBonusUiText} from '../i18n/weapon-bonus-ux';
 import {StatHelpDisclosure} from './StatHelpDisclosure';
 import {StatIcon,type StatIconKind} from './StatIcon';
@@ -189,6 +190,38 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
  const widestChange=changedRows.reduce((widest,row)=>Math.max(widest,relative(row)),0);
  const barWidth=(row:{before:number;delta:number})=>widestChange<=0?0:Math.max(6,Math.round(relative(row)/widestChange*50));
  const setChangeCount=sets.filter(row=>row.before!==row.after).length;
+ // A swap that costs Combat Power is still the player's call, but the primary
+ // confirm should not look like an endorsement of it.
+ const losesPower=!!old&&afterCP<beforeCP;
+ // Roll strength is graded against each copy's own mint-time rule version, the
+ // same exact-receipt rule the inspector uses. A historical roll is never
+ // measured against today's ranges, and an unknown version stays ungraded.
+ type GearReceipt=ReturnType<typeof craftedGearInstances>[number];
+ const armorRollRange=(record:GearReceipt|undefined,id:string|undefined,stat:EquipmentBonusStat)=>{
+  const version=record?.equipmentBonusRollVersion;
+  if(!record||!id||version===undefined)return undefined;
+  const config=equipmentBonusConfig(id,record.rarity,version);
+  return config&&equipmentBonusRange(config.tier,stat,config.slot,record.rarity,version);
+ };
+ const weaponRollRange=(record:GearReceipt|undefined,id:string|undefined,stat:WeaponBonusStat)=>{
+  const version=record?.weaponBonusRollVersion;
+  if(!record||!id||version===undefined)return undefined;
+  const config=weaponBonusConfig(id,record.rarity,version);
+  return config&&weaponBonusRange(config.tier,stat,version,record.rarity);
+ };
+ const rollQualitySuffix=(basisPoints:number,range:readonly [number,number]|undefined)=>{
+  const quality=bonusRollQualityRarity(basisPoints,range);
+  return quality?', '+gl(rarityMeta(quality).label):'';
+ };
+ const rollMeter=(basisPoints:number,range:readonly [number,number]|undefined,side?:string)=>{
+  const quality=bonusRollQualityRarity(basisPoints,range);
+  if(!range||!quality)return null;
+  const meta=rarityMeta(quality),span=range[1]-range[0];
+  return <View accessible accessibilityLabel={(side?side+', ':'')+gl('Bonus range')+' '+formatBonus('+'+(range[0]/100).toFixed(1)+'% – +'+(range[1]/100).toFixed(1)+'%')+' · '+gl(meta.label)} style={s.rollMeter}>
+   <View style={s.rollMeterTrack}><View style={[s.rollMeterFill,{width:Math.max(4,span<=0?100:(basisPoints-range[0])/span*100)+'%',backgroundColor:meta.color}]}/></View>
+   <Text numberOfLines={1} style={s.rollMeterNote}>{side?side+' · ':''}{formatBonus((range[0]/100).toFixed(1)+'–'+(range[1]/100).toFixed(1)+'%')} · <Text style={{color:meta.color,fontWeight:'900'}}>{gl(meta.label)}</Text></Text>
+  </View>;
+ };
  // Only what actually moves between the two copies: an unenhanced replacement
  // and gems that drop out of their sockets are the surprises worth a warning.
  const gemName=(id:string|undefined)=>id?itemDef(id).name:gl('Empty');
@@ -201,7 +234,8 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
    {!!error?<Text accessibilityRole="alert" style={s.error}>{gl(error)}</Text>:null}
    {!!blocked?<Text style={s.warning}>{blocked}</Text>:null}
    {onEquip&&!alreadyEquipped&&!blocked&&state.activity?.kind==='combat'?<Text style={s.note}>{gt('Equipment swaps keep your hunt running. Health is not restored.')}</Text>:null}
-   {onEquip?<GameButton title={alreadyEquipped?gl('Currently equipped'):busy&&busyAction==='equip'?gl('Equipping…'):!old?gt('Equip {slot}',{slot:gl(slot)}):afterCP<beforeCP?gearText('Swap anyway'):gl('Swap Equipment')}
+   {onEquip?<GameButton title={alreadyEquipped?gl('Currently equipped'):busy&&busyAction==='equip'?gl('Equipping…'):!old?gt('Equip {slot}',{slot:gl(slot)}):losesPower?gearText('Swap anyway'):gl('Swap Equipment')}
+    tone={losesPower&&!alreadyEquipped?'secondary':'primary'}
     loading={busy&&busyAction==='equip'} disabled={alreadyEquipped||!!blocked||busy} onPress={()=>{setActionHint(null);return submit()}}/>:null}
    {(hasStorageActions||hasDisposalActions)?<View style={s.footerActionRow}>
     {onMoveToInventory?<GameButton compact style={s.footerActionCell} title={gearText('To Inventory')} icon={<EquipmentActionGlyph name="inventory" color={C.secondaryButtonText}/>} tone="secondary" loading={busy&&busyAction==='inventory'} disabled={busy} onLongPress={()=>showActionHint(gearText('To Inventory'))} onPress={()=>{setActionHint(null);return moveToInventory()}}/>:null}
@@ -304,17 +338,26 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
      <Text style={s.sectionTitle}>{gl('BONUS STATS')}</Text>
      <Text style={s.rollLegend}>{weaponBonusUiText(language,'current')} → {weaponBonusUiText(language,'candidate')}</Text>
     </View>
-    {weaponChanges.map(change=><View key={change.stat} accessible
-      accessibilityLabel={weaponBonusStatText(language,change.stat)+': '+weaponBonusUiText(language,'current')+' '+formatBonus(weaponBonusDisplayPercent(change.beforeBps))+', '+weaponBonusUiText(language,'candidate')+' '+formatBonus(weaponBonusDisplayPercent(change.afterBps))+', '+formatBonus(weaponBonusDisplayDelta(change.deltaBps))}
-      style={[s.rollCompareRow,compactBonusRows&&s.rollCompareRowStack]}>
-      <Text numberOfLines={language==='de'?undefined:2} style={s.rollStatName}>{weaponBonusStatText(language,change.stat)}</Text>
-      <View style={s.rollNumbers}>
-       <Text style={s.rollBefore}>{formatBonus(weaponBonusDisplayPercent(change.beforeBps))}</Text>
-       <Text style={s.rollArrow}>→</Text>
-       <Text style={s.rollAfter}>{formatBonus(weaponBonusDisplayPercent(change.afterBps))}</Text>
-       <Text style={[s.rollDelta,{color:statColor(C,change.deltaBps)}]}>{formatBonus(weaponBonusDisplayDelta(change.deltaBps))}</Text>
+    {weaponChanges.map(change=>{
+     // A roll the new copy does not have is still worth grading: the meter then
+     // shows what the equipped piece is giving up, and says so.
+     const shown=change.afterBps>0?{basisPoints:change.afterBps,range:weaponRollRange(instance,itemId,change.stat),side:undefined}
+      :{basisPoints:change.beforeBps,range:weaponRollRange(oldRecord,oldId,change.stat),side:weaponBonusUiText(language,'current')};
+     return <View key={change.stat} accessible
+      accessibilityLabel={weaponBonusStatText(language,change.stat)+': '+weaponBonusUiText(language,'current')+' '+formatBonus(weaponBonusDisplayPercent(change.beforeBps))+', '+weaponBonusUiText(language,'candidate')+' '+formatBonus(weaponBonusDisplayPercent(change.afterBps))+', '+formatBonus(weaponBonusDisplayDelta(change.deltaBps))+rollQualitySuffix(shown.basisPoints,shown.range)}
+      style={[s.rollCompareRow,s.rollCompareRowStack]}>
+      <View style={[s.rollCompareLine,compactBonusRows&&s.rollCompareRowStack]}>
+       <Text numberOfLines={language==='de'?undefined:2} style={s.rollStatName}>{weaponBonusStatText(language,change.stat)}</Text>
+       <View style={s.rollNumbers}>
+        <Text style={s.rollBefore}>{formatBonus(weaponBonusDisplayPercent(change.beforeBps))}</Text>
+        <Text style={s.rollArrow}>→</Text>
+        <Text style={s.rollAfter}>{formatBonus(weaponBonusDisplayPercent(change.afterBps))}</Text>
+        <Text style={[s.rollDelta,{color:statColor(C,change.deltaBps)}]}>{formatBonus(weaponBonusDisplayDelta(change.deltaBps))}</Text>
+       </View>
       </View>
-    </View>)}
+      {rollMeter(shown.basisPoints,shown.range,shown.side)}
+     </View>;
+    })}
 
    </View>:null}
    {slot!=='weapon'&&(currentRolls.length>0||newRolls.length>0)?<View style={s.weaponRollPanel}>
@@ -322,11 +365,17 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
     <View style={[s.rollPair,compactBonusRows&&s.rollPairStack]}>
      <View style={s.rollSide}>
       <Text style={s.rollGroupLabel}>{gl('CURRENTLY EQUIPPED')}</Text>
-      {currentRolls.length?currentRolls.map((roll,index)=><Text key={index} style={s.rollValue}>{equipmentBonusDisplayText(language,roll.stat,roll.basisPoints,roll.short)}</Text>):<Text style={s.note}>{gl('No bonus stats')}</Text>}
+      {currentRolls.length?currentRolls.map((roll,index)=><View key={index} style={s.rollEntry}>
+       <Text style={s.rollValue}>{equipmentBonusDisplayText(language,roll.stat,roll.basisPoints,roll.short)}</Text>
+       {rollMeter(roll.basisPoints,armorRollRange(oldRecord,oldId,roll.stat))}
+      </View>):<Text style={s.note}>{gl('No bonus stats')}</Text>}
      </View>
      <View style={[s.rollSide,s.rollSideNew]}>
       <Text style={[s.rollGroupLabel,{color:E.goldSoft}]}>{gl('NEW EQUIPMENT')}</Text>
-      {newRolls.length?newRolls.map((roll,index)=><Text key={index} style={[s.rollValue,{color:C.good}]}>{equipmentBonusDisplayText(language,roll.stat,roll.basisPoints,roll.short)}</Text>):<Text style={s.note}>{gl('No bonus stats')}</Text>}
+      {newRolls.length?newRolls.map((roll,index)=><View key={index} style={s.rollEntry}>
+       <Text style={[s.rollValue,{color:C.good}]}>{equipmentBonusDisplayText(language,roll.stat,roll.basisPoints,roll.short)}</Text>
+       {rollMeter(roll.basisPoints,armorRollRange(instance,itemId,roll.stat))}
+      </View>):<Text style={s.note}>{gl('No bonus stats')}</Text>}
      </View>
     </View>
     {bonusChanges.filter(change=>change.before!==change.after).map(change=><View key={change.stat} style={[s.rollCompareRow,compactBonusRows&&s.rollCompareRowStack]}>
@@ -431,6 +480,12 @@ function makeStyles(C:ThemeColors){
   unchangedMark:{...typography.bodyStrong,fontSize:16,color:E.goldSoft,fontWeight:'900'},
   rollPair:{flexDirection:'row',gap:8},
   rollPairStack:{flexDirection:'column'},
+  rollEntry:{gap:4},
+  rollMeter:{gap:3,marginTop:1},
+  rollMeterTrack:{height:5,borderRadius:3,backgroundColor:C.inputBg,overflow:'hidden'},
+  rollMeterFill:{height:'100%',borderRadius:3},
+  rollMeterNote:{...typography.caption,fontSize:10,color:C.muted,fontVariant:['tabular-nums']},
+  rollCompareLine:{flexDirection:'row',alignItems:'center',gap:8},
   rollSide:{flex:1,minWidth:0,gap:3,padding:8,borderWidth:1,borderColor:C.line,borderRadius:radii.sm},
   rollSideNew:{borderColor:E.selectedLine},
   setBlock:{gap:5,paddingTop:4},

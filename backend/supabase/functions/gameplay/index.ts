@@ -640,7 +640,7 @@ var WINTER_HEARTH_GUILD_RELEASED = true;
 var EVENT_COMMUNITY_ENABLED = false;
 var DUNGEON_MARKS_SHOP_RELEASED = true;
 var EQUIPMENT_RESALE_UPLIFT_RELEASED = false;
-var PROFILE_COSMETICS_STORE_RELEASED = false;
+var PROFILE_COSMETICS_STORE_RELEASED = true;
 
 // ../apps/mobile/src/content/crafting-gold-cost.ts
 function increasedCraftingGoldCost(baseGold) {

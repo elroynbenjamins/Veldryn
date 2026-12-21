@@ -48,3 +48,9 @@ jobs:
       - run: pnpm --dir backend run test:one-engine
       - name: Prove the shared engine stays dark without its gates
         run: pnpm --dir backend run test:combat-v2-contract
+      # Prints what each live lane executes from a full saved build, and fails
+      # if the story lane's coverage drops. The table is the input to a balance
+      # pass: a class whose capstone and resource meter do not run in hunts
+      # cannot be tuned by numbers alone.
+      - name: Report saved-build coverage per lane
+        run: pnpm --dir backend run report:build-coverage

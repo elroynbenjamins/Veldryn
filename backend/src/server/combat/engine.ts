@@ -173,9 +173,6 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
   const tacticalAi=v2Encounter&&reviewAiPolicy==='tactical';
   const sequenceHoldsV2=new Map<string,number>();
   const rng=new CombatRng(input.seed,rngReviewPolicy===ACTION_STREAM_RNG_QA_V2); const events:CombatEvent[]=[{atMs:0,type:'combat_start',...(actionRng?{detail:rngReviewPolicy}:{})}];
-  /** Boss abilities denied by the previous interrupt, keyed by enemy and
-   * ability. One encounter only; see the interrupt handler for the rule. */
-  const bossInterruptDenied=new Set<string>();
   let runCapstone:(actor:CombatantState,kind:CapstoneTriggerV2,now:number,target?:CombatantState,ctx?:CapstoneContextV2)=>void=()=>{};
   let runReactive:(actor:CombatantState,kind:ReactiveTriggerV2,now:number,target?:CombatantState,ctx?:ReactiveContextV2)=>void=()=>{};
   const resource=(actor:CombatantState,kind:Parameters<typeof awardCombatResourceV2>[1],now:number,id:string)=>{
@@ -994,23 +991,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
       return;
     }
     if(effect.kind==='interrupt'){ if(target.casting){ const interruptedAbilityId=target.casting.abilityId,def=target.definition.abilities.find(a=>a.id===interruptedAbilityId);
-      // Boss interrupt resolve. A boss whose signature cast is interruptible and
-      // slower than one party member's interrupt loses that cast every time it
-      // tries, which deletes its kit rather than testing the party: both Tier I
-      // bosses were landing 0 of 5 attempts. So a boss cast that was already
-      // denied once comes through on its next attempt, and the attempt after
-      // that can be denied again. The interrupt still trades a cooldown for a
-      // cast; it just cannot hold the ability down forever. Players are never
-      // affected, and neither is an ordinary enemy.
-      const resolveKey=target.definition.id+'\u0000'+interruptedAbilityId;
-      if(def?.interruptible&&target.definition.boss===true&&target.definition.team==='enemies'&&
-        bossInterruptDenied.has(resolveKey)){
-        bossInterruptDenied.delete(resolveKey);
-        events.push({atMs:now,type:'status_apply',actorId:target.definition.id,
-          targetId:source.definition.id,abilityId:interruptedAbilityId,detail:'boss_interrupt_resolve'});
-        return;
-      }
-      if(def?.interruptible){target.casting=undefined;bossInterruptDenied.add(resolveKey);
+      if(def?.interruptible){target.casting=undefined;
       const recovery=sync(source,'interrupt_recovery_pct');
       if(recovery>0)target.cooldownReadyAt[interruptedAbilityId]=Math.max(target.cooldownReadyAt[interruptedAbilityId]??now,now)+Math.round(def.cooldownMs*recovery);
       source.interrupts++;events.push({atMs:now,type:'interrupt',actorId:source.definition.id,targetId:target.definition.id,abilityId,interruptedAbilityId});if(source.definition.team==='players'){

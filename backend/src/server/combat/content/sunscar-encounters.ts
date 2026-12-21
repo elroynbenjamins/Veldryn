@@ -46,9 +46,4 @@ function boss(id:string,name:string,type:'fire'|'arcane',attackPower=3_900):Comb
 }
 
 SUNSCAR_ENCOUNTERS.BOSS_EXP_SOLAR=()=>boss('BOSS_EXP_SOLAR','The Buried Heliarch','fire',4_000);
-// Sunscar's second expedition (EXP_004) has no row in REGIONAL_DUNGEON_BALANCE,
-// so it fights the Sphinx unscaled, where a level-45 baseline party cleared 3
-// of 100 seeded runs. 3_200 puts EXP_004 at 90%. EXP_003 IS scaled and is
-// calibrated separately, so its Sphinx correction below is multiplied by
-// 3_635/3_200 to leave that expedition's production numbers where they were.
-SUNSCAR_ENCOUNTERS.BOSS_EXP_SPHINX=()=>boss('BOSS_EXP_SPHINX','The Veiled Sphinx','arcane',3_200);
+SUNSCAR_ENCOUNTERS.BOSS_EXP_SPHINX=()=>boss('BOSS_EXP_SPHINX','The Veiled Sphinx','arcane',3_635);

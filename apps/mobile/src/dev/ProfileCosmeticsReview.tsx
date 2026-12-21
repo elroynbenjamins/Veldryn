@@ -13,13 +13,12 @@ import type {PublicPlayerProfileV43} from '../online/profile-extension-v43';
 import {cosmeticArtByBorder,cosmeticArtByEffect} from '../theme/profile-cosmetic-render-art';
 import {PROFILE_COSMETIC_RUNTIME,profileCosmeticRuntimeByBorder,profileCosmeticRuntimeByEffect} from '../theme/profile-cosmetic-runtime-v1';
 import {PROFILE_COSMETIC_PORTRAITS,profileCosmeticPortraits} from '../core/profile-cosmetic-icons';
-import {PREMIUM_PROFILE_COSMETICS,type PremiumProfileCosmetic} from '../core/profile-premium-cosmetics';
 import {WAVE2_SETS} from '../core/profile-cosmetic-wave2';
 
-const TIERS=['Standard','Premium','Event'] as const;
-type ReviewSet={key:string;label:string;tier:'Standard'|'Premium'|'Event';borderId:string;effectId:string};
+const TIERS=['Standard','Event'] as const;
+type ReviewSet={key:string;label:string;tier:'Standard'|'Event';borderId:string;effectId:string};
 const SETS:readonly ReviewSet[]=[
- ...PROFILE_COSMETIC_RUNTIME.map(row=>({key:row.motionProfile,label:row.collection,tier:PREMIUM_PROFILE_COSMETICS.some(p=>p.borderId===row.borderId)?'Premium' as const:'Standard' as const,borderId:row.borderId,effectId:row.effectId})),
+ ...PROFILE_COSMETIC_RUNTIME.map(row=>({key:row.motionProfile,label:row.collection,tier:'Standard' as const,borderId:row.borderId,effectId:row.effectId})),
  ...STANDARD_REWORK_FRAME_REVIEW.map(row=>({key:row.setKey,label:row.setName+' (motion review)',tier:'Standard' as const,borderId:row.borderId,effectId:row.effectId})),
  ...WAVE2_SETS.map(row=>({key:row.id,label:row.name,tier:'Standard' as const,borderId:row.borderId,effectId:row.effectId})),
  {key:'aurora-bellframe',label:'Frostfall Aurora Bellframe',tier:'Event' as const,borderId:'frame_frostfall_aurora_bellframe',effectId:''},
@@ -35,12 +34,11 @@ function Preview({theme,setTheme}:{theme:UiThemeId;setTheme:(id:UiThemeId)=>void
  const candidateScene=standardReworkSceneReview(set.borderId);
  const candidateMotion=standardReworkMotionReview(set.borderId);
  const candidateEffect=standardReworkEffectReview(set.effectId);
- const premiumFor=(row:ReviewSet)=>PREMIUM_PROFILE_COSMETICS.find(item=>item.borderId===row.borderId)??null;
- const [icon,setIcon]=useState(profileCosmeticPortraits(initialSet().key)[0]?.id??fixture.character.profileIconId),[premium,setPremium]=useState<PremiumProfileCosmetic|null>(()=>premiumFor(initialSet())),[badge,setBadge]=useState(true);
- const selectSet=(row:ReviewSet)=>{setSet(row);setPremium(premiumFor(row));setIcon(profileCosmeticPortraits(row.key)[0]?.id??fixture.character.profileIconId);};
+ const [icon,setIcon]=useState(profileCosmeticPortraits(initialSet().key)[0]?.id??fixture.character.profileIconId);
+ const selectSet=(row:ReviewSet)=>{setSet(row);setIcon(profileCosmeticPortraits(row.key)[0]?.id??fixture.character.profileIconId);};
  const btn=(key:string,label:string,selected:boolean,action:()=>void)=><Pressable key={key} accessibilityRole="button" accessibilityState={{selected}} onPress={action} style={[s.button,{backgroundColor:selected?C.selection:C.panel,borderColor:selected?C.selectionLine:C.line}]}><Text style={{color:C.text,fontSize:12,fontWeight:'700'}}>{label}</Text></Pressable>;
  const heading=(label:string)=><Text style={{color:C.text,fontSize:14,fontWeight:'800'}}>{label}</Text>;
- const profile:PublicPlayerProfileV43={...fixture,...(set.tier==='Event'?{borderId:set.borderId}:{}),character:{...fixture.character,name:longName?'AsterNightfallLongName':fixture.character.name,profileIconId:icon,bodyPresentation:PROFILE_COSMETIC_PORTRAITS.find(row=>row.id===icon)?.presentation??fixture.character.bodyPresentation},backgroundId:premium?.backgroundId??fixture.backgroundId,petId:pet?fixture.petId:null,playerBadges:premium&&badge?{staff:null,supporter:false,validUntilMs:0,extras:[premium.badgeId],featured:[premium.badgeId],equippedBadgeId:premium.badgeId}:undefined};
+ const profile:PublicPlayerProfileV43={...fixture,...(set.tier==='Event'?{borderId:set.borderId}:{}),character:{...fixture.character,name:longName?'AsterNightfallLongName':fixture.character.name,profileIconId:icon,bodyPresentation:PROFILE_COSMETIC_PORTRAITS.find(row=>row.id===icon)?.presentation??fixture.character.bodyPresentation},backgroundId:fixture.backgroundId,petId:pet?fixture.petId:null,playerBadges:undefined};
  return <SafeAreaView style={[s.root,{backgroundColor:C.bg}]}><ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} onLayout={cosmeticViewport.onViewportLayout} onScroll={cosmeticViewport.onScroll} scrollEventThrottle={64} contentContainerStyle={s.content}>
  {heading('PROFILE COSMETICS · '+set.tier.toUpperCase()+' · '+set.label)}
  <Text style={{color:C.muted}}>Local review only. No account writes, grants, purchases or publication.</Text>
@@ -52,7 +50,7 @@ function Preview({theme,setTheme}:{theme:UiThemeId;setTheme:(id:UiThemeId)=>void
  {heading('Profile icon')}
  <View style={s.row}>{btn('class-icon','Class default',icon===fixture.character.profileIconId,()=>setIcon(fixture.character.profileIconId))}{PROFILE_COSMETIC_PORTRAITS.map(a=>btn(a.id,a.name,icon===a.id,()=>setIcon(a.id)))}</View>
  {heading('Review controls')}
- <View style={s.row}>{btn('motion',reduce?'Reduced motion on':'Reduced motion off',reduce,()=>setReduce(v=>!v))}{btn('active',active?'Animation active':'Animation paused',active,()=>setActive(v=>!v))}{btn('pet',pet?'Pet on':'Pet off',pet,()=>setPet(v=>!v))}{btn('guild',guild?'Guild on':'Guild off',guild,()=>setGuild(v=>!v))}{btn('name','Long name',longName,()=>setLongName(v=>!v))}{premium?btn('badge',badge?'Badge on':'Badge off',badge,()=>setBadge(v=>!v)):null}</View>
+ <View style={s.row}>{btn('motion',reduce?'Reduced motion on':'Reduced motion off',reduce,()=>setReduce(v=>!v))}{btn('active',active?'Animation active':'Animation paused',active,()=>setActive(v=>!v))}{btn('pet',pet?'Pet on':'Pet off',pet,()=>setPet(v=>!v))}{btn('guild',guild?'Guild on':'Guild off',guild,()=>setGuild(v=>!v))}{btn('name','Long name',longName,()=>setLongName(v=>!v))}</View>
  <View style={s.row}>{([260,340,480] as const).map(v=>btn('size'+v,v+' dp',v===size,()=>setSize(v)))}</View>
  <View style={s.row}>{(['obsidian','ember','ivory'] as const).map(id=>btn(id,id,id===theme,()=>setTheme(id)))}</View>
  </ScrollView></SafeAreaView>

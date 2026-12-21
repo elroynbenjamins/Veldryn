@@ -1,28 +1,21 @@
-import {PREMIUM_PROFILE_COSMETICS} from './profile-premium-cosmetics';
-import {CELESTIAL_IDS} from './ascendant-cosmetics';
 import {isActiveLuxeCollection} from './profile-effect-density';
 import {ULTRA_LUXE_PORTRAITS_BY_COLLECTION} from './ultra-luxe-grants';
 import {isRetiredDeluxePet} from './ultra-luxe-cosmetics';
 import type {GameState} from './types';
 import type {WardrobeCategory,WardrobeRow,WardrobeEquipped} from './profile-wardrobe';
 import type {QuickCosmeticSet} from './profile-quick-set-equip';
-import {ABYSSAL_COLLECTION,ABYSSAL_IDS} from './abyssal-showcase-layout';
 import {reviewGrantAllowsFullSet,type ReviewGrantSnapshot,type ReviewScope} from './ultra-luxe-review-integration';
 import {NEXT_PREMIUM_SETS} from './next-premium-set-review';
 
-/** The legacy public boolean only certifies the original candidate set. */
-export const LEGACY_PUBLIC_LUXE_WARDROBE=[
- {id:ABYSSAL_COLLECTION.id,name:ABYSSAL_COLLECTION.name,accent:ABYSSAL_COLLECTION.accent,ids:{background:ABYSSAL_IDS.background,border:ABYSSAL_IDS.border,badge:ABYSSAL_IDS.badge},backgroundName:ABYSSAL_COLLECTION.backgroundName,borderName:ABYSSAL_COLLECTION.borderName,titleId:'ascendant-abyssal-title',titleName:ABYSSAL_COLLECTION.badgeName},
-] as const;
-export const NEW_ULTRA_LUXE_WARDROBE=[...LEGACY_PUBLIC_LUXE_WARDROBE,...NEXT_PREMIUM_SETS.map(set=>({
+export const NEW_ULTRA_LUXE_WARDROBE=[...NEXT_PREMIUM_SETS.map(set=>({
  id:set.id,name:set.name,accent:set.colors[0],ids:{background:set.background,border:set.border,badge:set.badge},
  backgroundName:set.backgroundName,borderName:set.borderName,titleId:set.title,titleName:set.titleName,
 }))] as const;
-/** Public RPC v2 sanitizes all six sets. A legacy boolean alone never authorizes
- * the two new collections; neither marker exposes an account's grant list. */
+/** Public RPC v2 sanitizes the Luxe sets. A legacy boolean alone never authorizes
+ * a collection; neither marker exposes an account's grant list. */
 export function verifiedPublicCandidateCollections(verified:unknown,version:unknown):readonly string[]{
  if(verified!==true)return [];
- return (version===2?NEW_ULTRA_LUXE_WARDROBE:LEGACY_PUBLIC_LUXE_WARDROBE).map(c=>c.id);
+ return version===2?NEW_ULTRA_LUXE_WARDROBE.map(c=>c.id):[];
 }
 /** Discovery hint only. A verified, self-only RPC is independently required. */
 export function newUltraLuxeHint(state:GameState){
@@ -35,49 +28,20 @@ export function ownedNewUltraLuxeCollections(state:GameState,scope:ReviewScope,p
  if(!Array.isArray(projection?.collectionIds))return [];
  return NEW_ULTRA_LUXE_WARDROBE.filter(c=>reviewGrantAllowsFullSet(projection,scope,c.id)&&a.unlockedProfileBackgroundIds?.includes(c.ids.background)&&a.unlockedProfileBorderIds?.includes(c.ids.border));
 }
-/** Presentation-only equivalence. Never infer ownership from a shared image or name.
- * Keep an equipped alias addressable, otherwise prefer an owned dedicated item. */
-const equivalentLuxePieces=new Map<string,string>();
-for(const [collectionId,ids] of [
- ['celestial-sovereign',CELESTIAL_IDS],
- ['abyssal-majesty',ABYSSAL_IDS],
-] as const){
- const legacy=PREMIUM_PROFILE_COSMETICS.find(set=>set.id===collectionId);
- if(!legacy)continue;
- equivalentLuxePieces.set('frame:'+legacy.borderId,ids.border);
- equivalentLuxePieces.set('frame:'+ids.border,ids.border);
- equivalentLuxePieces.set('scene:'+legacy.backgroundId,ids.background);
- equivalentLuxePieces.set('scene:'+ids.background,ids.background);
-}
-export function consolidateLuxeWardrobe(categories:WardrobeCategory[]):WardrobeCategory[]{
- return categories.map(category=>{
-  if(category.kind!=='scene'&&category.kind!=='frame')return category;
-  const rows=new Map<string,WardrobeRow>();
-  const priority=(row:WardrobeRow,key:string)=>Number(row.unlocked&&row.equipped)*4+Number(row.unlocked)*2+Number(row.id===key);
-  for(const row of category.rows){
-   const key=equivalentLuxePieces.get(row.kind+':'+row.id)??row.id;
-   const previous=rows.get(key);
-   if(!previous||priority(row,key)>priority(previous,key))rows.set(key,row);
-  }
-  if(rows.size===category.rows.length)return category;
-  const merged=[...rows.values()],counted=merged.filter(row=>!row.clear);
-  return {...category,rows:merged,owned:counted.filter(row=>row.unlocked).length,total:counted.length};
- });
-}
 /** Existing live categories remain unchanged unless the new set is verified and complete.
  * No locked tiles or total-count inflation for non-owners. */
 export function appendOwnedUltraLuxeWardrobe(categories:WardrobeCategory[],state:GameState,scope:ReviewScope,projection:ReviewGrantSnapshot|undefined):WardrobeCategory[]{
  const c=state.character,owned=ownedNewUltraLuxeCollections(state,scope,projection);
- if(!c)return consolidateLuxeWardrobe(categories);
+ if(!c)return categories;
  const additions:WardrobeRow[]=owned.flatMap<WardrobeRow>(row=>[
   {kind:'scene',id:row.ids.background,name:row.backgroundName,group:'Ascendant',unlocked:true,equipped:c.profileBackgroundId===row.ids.background},
   {kind:'frame',id:row.ids.border,name:row.borderName,group:'Ascendant',unlocked:true,equipped:c.profileBorderId===row.ids.border},
   ...(state.account.unlockedTitleIds?.includes(row.titleId)?[{kind:'title' as const,id:row.titleId,name:row.titleName,group:'Ascendant',unlocked:true,equipped:c.profileTitle===row.titleName}]:[]),
  ]);
- return consolidateLuxeWardrobe(categories.map(category=>{
+ return categories.map(category=>{
   const rows=additions.filter(row=>row.kind===category.kind&&!category.rows.some(old=>old.id===row.id));
   return rows.length?{...category,rows:[...category.rows,...rows],owned:category.owned+rows.length,total:category.total+rows.length}:category;
- }));
+ });
 }
 export function ownedNewUltraLuxeQuickSets(state:GameState,scope:ReviewScope,projection:ReviewGrantSnapshot|undefined):QuickCosmeticSet[]{
  return ownedNewUltraLuxeCollections(state,scope,projection).filter(c=>isActiveLuxeCollection(c.id)).map(c=>({id:c.id,name:c.name,accent:c.accent,choices:[{id:c.id,name:c.name,patch:{scene:c.ids.background,frame:c.ids.border,effect:''}}]}));
@@ -124,7 +88,6 @@ export function candidateShowcase(selection:NewLuxeAppearance,allowed:readonly s
  return {id:row.id,fullSet:true};
 }
 const ULTRA_LUXE_EFFECTS={
- 'ascendant-abyssal-majesty':'premium:abyssal-majesty:call-of-the-deep',
  'ascendant-sakura-enchantment':'ascendant-sakura-petal-waltz',
  'ascendant-stormforged-sovereign':'ascendant-stormforged-thunder-pulse',
 } as const;
@@ -137,7 +100,7 @@ export function candidateVerifiedTitle(title:string|undefined|null,id:unknown,al
  * Sanitize every candidate piece before enabling the broader version marker.
  * This is display-only, never an equip command or a server grant. */
 export function verifiedLocalLuxeAppearance(state:GameState,scope:ReviewScope,projection:ReviewGrantSnapshot|undefined,selection:NewLuxeAppearance,title:string,allowSix:boolean){
- const owned=ownedNewUltraLuxeCollections(state,scope,projection).filter(c=>allowSix||LEGACY_PUBLIC_LUXE_WARDROBE.some(row=>row.id===c.id));
+ const owned=ownedNewUltraLuxeCollections(state,scope,projection).filter(()=>allowSix);
  const safe=candidateAppearanceIds(selection,owned.map(c=>c.id));
  const verified=owned.length>0;
  const candidateTitle=owned.find(c=>c.titleName===title);

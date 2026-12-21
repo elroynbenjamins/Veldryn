@@ -43588,10 +43588,10 @@ var LAUNCH_PIECES_V2 = [
   ["EQ2_WEAPON_T5_DREADGUARD", "Frostmarch Dreadguard Chained Scourge", 5, "weapon", "all", "DREADGUARD", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_DREADGUARD_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
   ["EQ2_WEAPON_T5_HEXWEAVER", "Frostmarch Hexweaver Wand", 5, "weapon", "all", "HEXWEAVER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_HEXWEAVER_FOUNDATION_REVIEW", "tailoring", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 8], ["EQ2_WHITEPINE_PLANK", 12], ["EQ2_WINTER_OIL", 7]]]],
   ["EQ2_WEAPON_T5_IRONWARDEN", "Frostmarch Ironwarden Oathblade", 5, "weapon", "all", "IRONWARDEN", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_IRONWARDEN_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
-  ["EQ2_WEAPON_T5_KNIFE_DANCER", "Frostmarch Knife Dancer Paired Blades", 5, "weapon", "all", "KNIFE_DANCER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_KNIFE_DANCER_FOUNDATION_REVIEW", "tailoring", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
+  ["EQ2_WEAPON_T5_KNIFE_DANCER", "Frostmarch Knife Dancer Paired Blades", 5, "weapon", "all", "KNIFE_DANCER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_KNIFE_DANCER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
   ["EQ2_WEAPON_T5_RAVAGER", "Frostmarch Ravager Greatblade", 5, "weapon", "all", "RAVAGER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_RAVAGER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTIRON_FASTENING", 7], ["EQ2_RIMEWOLF_LEATHER", 3], ["EQ2_SALT_TEMPERED_PLATE", 9], ["EQ2_WHITEPINE_PLANK", 6]]]],
   ["EQ2_WEAPON_T5_STONECALLER", "Frostmarch Stonecaller Staff", 5, "weapon", "all", "STONECALLER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_STONECALLER_FOUNDATION_REVIEW", "tailoring", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 8], ["EQ2_WHITEPINE_PLANK", 12], ["EQ2_WINTER_OIL", 7]]]],
-  ["EQ2_WEAPON_T5_WAYFINDER", "Frostmarch Wayfinder Bow", 5, "weapon", "all", "WAYFINDER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_WAYFINDER_FOUNDATION_REVIEW", "tailoring", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 6], ["EQ2_NEEDLEFANG_PELT", 3], ["EQ2_RIMEWOLF_LEATHER", 5], ["EQ2_WHITEPINE_PLANK", 14]]]]
+  ["EQ2_WEAPON_T5_WAYFINDER", "Frostmarch Wayfinder Bow", 5, "weapon", "all", "WAYFINDER", null, null, "craft_candidate", 52, ["EQ2_WEAPON_T5_WAYFINDER_FOUNDATION_REVIEW", "smithing", 44, 15500, 1741, 1069, null, [["EQ2_FROSTFLAX_WEAVE", 6], ["EQ2_NEEDLEFANG_PELT", 3], ["EQ2_RIMEWOLF_LEATHER", 5], ["EQ2_WHITEPINE_PLANK", 14]]]]
 ];
 var LAUNCH_MATERIALS_V2 = [
   ["AMBERGLASS", "Amberglass", "Sunscar", 4, "gather", ["Buried Observatory"], 36, null, null],
@@ -43801,7 +43801,12 @@ var HERB_NODES = [
   { id: "ASHEN_MYRRH_GROVE", name: "Ashen Myrrh Grove", itemId: "ASHEN_MYRRH", zoneId: "ASHLANDS", unlockLevel: 71, seconds: 145, xp: 440 },
   ...EQ2_HERB_NODES,
   { id: "ASHEN_MYRRH_CROWN", name: "Ashen Myrrh Crown", itemId: "ASHEN_MYRRH", zoneId: "ASHLANDS", unlockLevel: 86, seconds: 164, xp: 560 }
-].map((node) => ({ ...node, skillId: "herbalism", min: 1, max: 1, difficultyMultiplier: 1, recommendedToolTier: 0 }));
+].map((node) => {
+  const difficultyMultiplier = node.unlockLevel >= 15 ? 1.5 : node.unlockLevel >= 7 ? 1.2 : 1;
+  const recommendedToolTier = node.unlockLevel >= 46 ? 4 : node.unlockLevel >= 20 ? 3 : node.unlockLevel >= 10 ? 2 : 1;
+  const xpMultiplier = node.unlockLevel >= 15 ? 1.45 : node.unlockLevel >= 7 ? 1.35 : 1;
+  return { ...node, skillId: "herbalism", min: 1, max: 1, seconds: Math.ceil(node.seconds * 2), xp: Math.round(node.xp * xpMultiplier), difficultyMultiplier, recommendedToolTier };
+});
 var HERB_ITEMS = [
   { id: "DEWLEAF", name: "Dewleaf", type: "material", value: 2, rarity: "common" },
   { id: "RIVER_MINT", name: "River Mint", type: "material", value: 4, rarity: "common" },
@@ -44720,15 +44725,15 @@ var EQUIPMENT_V2_CLASS_WEAPONS = [
   }
 ];
 var EQUIPMENT_V2_CLASS_ALT_WEAPONS = [
-  { classId: "IRONWARDEN", name: "Oathbound Greathammer", weaponKind: "greathammer", profile: "attack_health", hands: "two" },
-  { classId: "BASTION", name: "Citadel Warmaul", weaponKind: "warmaul", profile: "attack_health", hands: "two" },
-  { classId: "DREADGUARD", name: "Dread Falchion", weaponKind: "falchion", profile: "attack_defense", hands: "two" },
-  { classId: "WAYFINDER", name: "Wayfinder Shortbow", weaponKind: "shortbow", profile: "attack_defense", hands: "two" },
-  { classId: "RAVAGER", name: "Ravager War Cleaver", weaponKind: "cleaver", profile: "attack_defense", hands: "two" },
-  { classId: "HEXWEAVER", name: "Hexweaver Staff", weaponKind: "hexstaff", profile: "attack_defense", hands: "two" },
-  { classId: "KNIFE_DANCER", name: "Knife Dancer Venom Blades", weaponKind: "venom_blades", profile: "attack_defense", hands: "dual" },
-  { classId: "DAWNKEEPER", name: "Dawnkeeper Crozier", weaponKind: "crozier", profile: "attack_health", hands: "two" },
-  { classId: "STONECALLER", name: "Stonecaller Totem", weaponKind: "totem", profile: "attack_defense", hands: "two" }
+  { classId: "IRONWARDEN", name: "Oathbound Greathammer", weaponKind: "greathammer", profile: "attack_health", hands: "one" },
+  { classId: "BASTION", name: "Citadel Warmaul", weaponKind: "warmaul", profile: "attack_health", hands: "one" },
+  { classId: "DREADGUARD", name: "Dread Falchion", weaponKind: "falchion", profile: "attack_defense", hands: "one" },
+  { classId: "WAYFINDER", name: "Wayfinder Shortbow", weaponKind: "shortbow", profile: "attack_defense", hands: "one" },
+  { classId: "RAVAGER", name: "Ravager War Cleaver", weaponKind: "cleaver", profile: "attack_defense", hands: "one" },
+  { classId: "HEXWEAVER", name: "Hexweaver Staff", weaponKind: "hexstaff", profile: "attack_defense", hands: "one" },
+  { classId: "KNIFE_DANCER", name: "Knife Dancer Venom Blades", weaponKind: "venom_blades", profile: "attack_defense", hands: "one" },
+  { classId: "DAWNKEEPER", name: "Dawnkeeper Crozier", weaponKind: "crozier", profile: "attack_health", hands: "one" },
+  { classId: "STONECALLER", name: "Stonecaller Totem", weaponKind: "totem", profile: "attack_defense", hands: "one" }
 ];
 var EQUIPMENT_V2_PIECES = [
   ...EQUIPMENT_V2_SETS.flatMap((set) => set.pieces.map((piece) => ({
@@ -45829,8 +45834,11 @@ function projectConfirmedTreeEffectsV2(effects) {
 }
 function treeSpeedDeltaV2(existing, increment) {
   if (!Number.isFinite(existing) || !Number.isFinite(increment)) throw Error("invalid_tree_speed");
-  const f = (v) => clamp2(Math.min(v, 0.2) + Math.max(0, v - 0.2) * 0.5, 0, 0.5);
-  return f(Math.max(0, existing + increment)) - f(Math.max(0, existing));
+  return speedFromNominalV2(Math.max(0, existing + increment)) - speedFromNominalV2(Math.max(0, existing));
+}
+function speedFromNominalV2(nominal) {
+  if (!Number.isFinite(nominal)) throw Error("invalid_tree_speed");
+  return clamp2(Math.min(nominal, 0.2) + Math.max(0, nominal - 0.2) * 0.5, 0, 0.5);
 }
 function confirmedTreeKeystoneEffectsV2(projection3) {
   if (!projection3 || typeof projection3 !== "object" || Array.isArray(projection3)) return [];
@@ -48706,7 +48714,6 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
   const sequenceHoldsV2 = /* @__PURE__ */ new Map();
   const rng = new CombatRng(input.seed, rngReviewPolicy === ACTION_STREAM_RNG_QA_V2);
   const events = [{ atMs: 0, type: "combat_start", ...actionRng ? { detail: rngReviewPolicy } : {} }];
-  const bossInterruptDenied = /* @__PURE__ */ new Set();
   let runCapstone = () => {
   };
   let runReactive = () => {
@@ -49919,22 +49926,8 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     if (effect2.kind === "interrupt") {
       if (target2.casting) {
         const interruptedAbilityId = target2.casting.abilityId, def = target2.definition.abilities.find((a) => a.id === interruptedAbilityId);
-        const resolveKey = target2.definition.id + "\0" + interruptedAbilityId;
-        if (def?.interruptible && target2.definition.boss === true && target2.definition.team === "enemies" && bossInterruptDenied.has(resolveKey)) {
-          bossInterruptDenied.delete(resolveKey);
-          events.push({
-            atMs: now,
-            type: "status_apply",
-            actorId: target2.definition.id,
-            targetId: source.definition.id,
-            abilityId: interruptedAbilityId,
-            detail: "boss_interrupt_resolve"
-          });
-          return;
-        }
         if (def?.interruptible) {
           target2.casting = void 0;
-          bossInterruptDenied.add(resolveKey);
           const recovery = sync(source, "interrupt_recovery_pct");
           if (recovery > 0) target2.cooldownReadyAt[interruptedAbilityId] = Math.max(target2.cooldownReadyAt[interruptedAbilityId] ?? now, now) + Math.round(def.cooldownMs * recovery);
           source.interrupts++;
@@ -52039,8 +52032,17 @@ function equippedWeaponBonusStats(state) {
   const copy = raw2 ? normalizeCraftedGearInstances([raw2])[0] : void 0;
   if (!copy?.weaponBonuses?.length) return {};
   const stats6 = {};
-  for (const bonus of copy.weaponBonuses) stats6[bonus.stat] = (stats6[bonus.stat] ?? 0) + bonus.basisPoints / 1e4;
+  for (const bonus of copy.weaponBonuses) addRolledBonus(stats6, bonus.stat, bonus.basisPoints / 1e4);
   return stats6;
+}
+var SPEED_DODGE_SHARE = 0.25;
+function addRolledBonus(stats6, stat, value) {
+  if (stat === "haste" || stat === "evasion") {
+    stats6.haste = (stats6.haste ?? 0) + value;
+    stats6.evasion = (stats6.evasion ?? 0) + value * SPEED_DODGE_SHARE;
+    return;
+  }
+  stats6[stat] = (stats6[stat] ?? 0) + value;
 }
 function equippedEquipmentBonusStats(state) {
   const character = state.character;
@@ -52055,11 +52057,8 @@ function equippedEquipmentBonusStats(state) {
     if (!copy?.equipmentBonuses?.length) continue;
     for (const bonus of copy.equipmentBonuses) {
       const value = bonus.basisPoints / 1e4;
-      stats6[bonus.stat] = (stats6[bonus.stat] ?? 0) + value;
-      if (copy.equipmentBonusRollVersion === 8) {
-        if (bonus.stat === "haste") stats6.evasion = (stats6.evasion ?? 0) + value * 0.25;
-        if (bonus.stat === "abilityDamage") stats6.healingPower = (stats6.healingPower ?? 0) + value;
-      }
+      addRolledBonus(stats6, bonus.stat, value);
+      if (copy.equipmentBonusRollVersion === 8 && bonus.stat === "abilityDamage") stats6.healingPower = (stats6.healingPower ?? 0) + value;
     }
   }
   return stats6;
@@ -52187,8 +52186,6 @@ var WAVE2_CATALOGUE_SET_IDS = ["tideborne", "crimson-oath"];
 
 // ../apps/mobile/src/core/profile-cosmetic-icons.ts
 var PROFILE_COSMETIC_PORTRAITS = [
-  { id: "cosmetic:gloamward:portrait-seer", name: "Gloamward Seer", collectionId: "gloamward", presentation: "female", artworkReady: true },
-  { id: "cosmetic:gloamward:portrait-magus", name: "Gloamward Magus", collectionId: "gloamward", presentation: "male", artworkReady: true },
   { id: "cosmetic:frostbound:portrait-oracle", name: "Frostbound Oracle", collectionId: "frostbound", presentation: "female", artworkReady: true },
   { id: "cosmetic:frostbound:portrait-warden", name: "Frostbound Warden", collectionId: "frostbound", presentation: "male", artworkReady: true },
   { id: "cosmetic:amberglass:portrait-duelist", name: "Amberglass Duelist", collectionId: "amberglass", presentation: "female", artworkReady: true },
@@ -52200,7 +52197,6 @@ var PROFILE_COSMETIC_PORTRAITS = [
 
 // ../apps/mobile/src/core/profile-standard-scenes.ts
 var STANDARD_SET_SCENES = [
-  { setKey: "gloamward", setName: "Gloamward", sceneId: "cosmetic:gloamward:scene", sceneName: "Gloamward Reliquary", borderId: "cosmetic:gloamward:arcane-frame" },
   { setKey: "frostbound", setName: "Frostbound Chime", sceneId: "cosmetic:frostbound:scene", sceneName: "Chime of the Frozen Spire", borderId: "cosmetic:frostbound:chime-frame" },
   { setKey: "amberglass", setName: "Amberglass Loop", sceneId: "cosmetic:amberglass:scene", sceneName: "Amberglass Atelier", borderId: "cosmetic:amberglass:loop-frame" },
   { setKey: "briarbound", setName: "Briarbound", sceneId: "cosmetic:briarbound:scene", sceneName: "Briarbound Hollow", borderId: "cosmetic:briarbound:verdant-frame" },
@@ -52208,6 +52204,16 @@ var STANDARD_SET_SCENES = [
   { setKey: "crimson-oath", setName: "Crimson Oath", sceneId: "cosmetic:crimson-oath:scene", sceneName: "Oathguard Bastion", borderId: "cosmetic:crimson-oath:oathguard" }
 ];
 var bySceneId = new Map([...STANDARD_SET_SCENES, ...STANDARD_REWORK_REPLACEMENTS.filter((row) => row.ready)].map((row) => [row.sceneId, row]));
+
+// ../apps/mobile/src/core/deleted-profile-cosmetics.ts
+var DELETED_PROFILE_COSMETIC_IDS = [
+  "cosmetic:gloamward:arcane-frame",
+  "effect_gloamward_wisps",
+  "cosmetic:gloamward:scene",
+  "cosmetic:gloamward:portrait-seer",
+  "cosmetic:gloamward:portrait-magus"
+];
+var deletedIds = new Set(DELETED_PROFILE_COSMETIC_IDS);
 
 // ../apps/mobile/src/core/profile-icons.ts
 var PROFILE_ICON_CATALOG = [
@@ -52428,7 +52434,8 @@ function effectiveStats(state, confirmedTree, compactProfile, nativeGemPreview) 
   }
   const permanentSpeed = Math.max(0, permanent.combatSpeedMultiplier - 1);
   const baseNominalSpeed = tree.nominalSpeed + (skillBonus?.speed ?? 0) + permanentSpeed;
-  const speedHeadroom = Math.max(0, 0.5 - 0.05 - setStats.haste - mastery.haste);
+  const gearSpeed = speedFromNominalV2(Math.max(0, setStats.haste + mastery.haste));
+  const speedHeadroom = Math.max(0, 0.5 - 0.05 - gearSpeed);
   const uncappedTreeSpeed = confirmedTree || skillBonus || permanentSpeed > 0 ? treeSpeedDeltaV2(setStats.haste + mastery.haste, baseNominalSpeed) : 0;
   const treeSpeed = Math.max(0, Math.min(speedHeadroom, uncappedTreeSpeed));
   const nativeSpeed = native.speed_pp ? Math.max(0, Math.min(speedHeadroom - treeSpeed, treeSpeedDeltaV2(setStats.haste + mastery.haste, baseNominalSpeed + native.speed_pp) - uncappedTreeSpeed)) : 0;
@@ -52453,7 +52460,7 @@ function effectiveStats(state, confirmedTree, compactProfile, nativeGemPreview) 
     critMultiplier: addCappedNativeGemGainV2(baselineCritMultiplier, native.crit_damage_pct ? Math.max(0, baselineCritMultiplier) * native.crit_damage_pct : 0, 3),
     accuracy: addCappedNativeGemGainV2(baselineAccuracy, native.accuracy_pp ?? 0, 0.99),
     evasion: addCappedNativeGemGainV2(baselineEvasion, nativeSpeed * 0.25, 0.5),
-    haste: Math.max(0, Math.min(0.5, 0.05 + setStats.haste + mastery.haste + treeSpeed + nativeSpeed)),
+    haste: Math.max(0, Math.min(0.5, 0.05 + gearSpeed + treeSpeed + nativeSpeed)),
     armor: native.defense_pct ? (1 + setStats.armor) * (1 + native.defense_pct) - 1 : setStats.armor,
     // Stack equipment and class wards multiplicatively.
     ward: addCappedNativeGemGainV2(baselineWard, native.ward_pp ?? 0, 1),
@@ -52794,18 +52801,26 @@ var DUNGEON_REQUIREMENTS = Object.freeze({
   //   Tier III = Asterfall: T2 gear improved about 12% over neutral; Sunscar: T4 gear at level 40
   // Measured by backend/online/tests/dungeon-eq2-gear-probe.ts (EQ2_GEAR_FLOOR).
   EXP_001: { minLevel: 10, powers: [2400, 3750, 4250], requiresChapterOne: false },
-  EXP_003: { minLevel: 25, powers: [5500, 6250, 7150], requiresChapterOne: true }
+  EXP_003: { minLevel: 25, powers: [5500, 6250, 7150], requiresChapterOne: true },
+  // Frostmarch. Held out of publishedRegularDungeon by UNRELEASED_DUNGEONS below, so
+  // these values gate nothing for players yet; they are what the harnesses calibrate on.
+  // NOTE: the original gated this on clearing the Sunscar chapter boss (requiresBossId),
+  // which this table has no field for. requiresChapterOne is the nearest shape and is a
+  // WEAKER gate. Restore the per-boss requirement before EXP_005 ships.
+  EXP_005: { minLevel: 45, powers: [7400, 8650, 9850], requiresChapterOne: true }
 });
 var DUNGEON_CALIBRATION_POWERS = Object.freeze({
   EXP_001: [2500, 3750, 5e3],
-  EXP_003: [6e3, 7250, 8500]
+  EXP_003: [6e3, 7250, 8500],
+  EXP_005: [8e3, 9500, 11e3]
 });
-var DEVELOPMENT_DUNGEONS = /* @__PURE__ */ new Set(["EXP_005", "EXP_007"]);
+var DEVELOPMENT_DUNGEONS = /* @__PURE__ */ new Set(["EXP_007"]);
+var UNRELEASED_DUNGEONS = /* @__PURE__ */ new Set(["EXP_005"]);
 function publishedRegularDungeon(def) {
-  return def.coopImplemented && Boolean(DUNGEON_REQUIREMENTS[def.id]);
+  return def.coopImplemented && Boolean(DUNGEON_REQUIREMENTS[def.id]) && !UNRELEASED_DUNGEONS.has(def.id);
 }
 function listedRegularDungeon(def) {
-  return publishedRegularDungeon(def) || DEVELOPMENT_DUNGEONS.has(def.id);
+  return publishedRegularDungeon(def) || DEVELOPMENT_DUNGEONS.has(def.id) || UNRELEASED_DUNGEONS.has(def.id);
 }
 function regularDungeonTierRequiredLevel(def, tier) {
   if (!PUBLISHED_COOP_TIERS.some((value) => value === tier)) return coopRequiredLevel(def.minLevel, tier);
@@ -52837,7 +52852,7 @@ function regularDungeonEntryError(def, state, characterLevel, combatPower = 0, t
 function regularDungeonLockedReason(def, state, level, combatPower = 0, mode = "live") {
   const error = regularDungeonEntryError(def, state, level, combatPower, 1, mode);
   if (!error) return void 0;
-  if (error === "dungeon_unavailable") return DEVELOPMENT_DUNGEONS.has(def.id) || def.region === "Ashlands" ? "In Development" : "No longer available for new runs";
+  if (error === "dungeon_unavailable") return DEVELOPMENT_DUNGEONS.has(def.id) || UNRELEASED_DUNGEONS.has(def.id) || def.region === "Ashlands" ? "In Development" : "No longer available for new runs";
   if (error === "dungeon_level_requirement") return `Requires level ${regularDungeonTierRequiredLevel(def, 1)}`;
   if (error === "dungeon_power_requirement") return `Requires ${regularDungeonTierRequiredPower(def, 1).toLocaleString("en-US")} Combat Power`;
   return "Defeat the Fallen Knight (Chapter I) to unlock Sunscar dungeons.";
@@ -53112,8 +53127,8 @@ var DUNGEON_BOSS_VARIANTS = Object.freeze({
     { bossId: "BOSS_EXP_SPHINX", name: "The Veiled Sphinx", gemFamilies: ["effect_momentum", "effect_flow", "effect_benediction", "stat_precision"] }
   ],
   EXP_005: [
-    { bossId: "BOSS_EXP_BELLBEAST", name: "The Bellbeast of Shiverlake", gemFamilies: ["effect_aegis", "effect_unyielding", "effect_guardians_gift", "stat_resolute"] },
-    { bossId: "BOSS_EXP_CANTOR", name: "The Frozen Cantor", gemFamilies: ["effect_shared_resolve", "effect_battle_rhythm", "effect_renewal", "stat_ward"] }
+    { bossId: "BOSS_EXP_BELLBEAST", name: "The Bellbeast of Shiverlake", gemFamilies: ["effect_aegis", "effect_ruin", "effect_guardians_gift", "stat_resolute"] },
+    { bossId: "BOSS_EXP_CANTOR", name: "The Frozen Cantor", gemFamilies: ["effect_shared_resolve", "effect_battle_rhythm", "effect_execution", "stat_ward"] }
   ],
   EXP_007: [
     { bossId: "BOSS_EXP_FEN", name: "The Blackglass Fen Prime", gemFamilies: ["effect_predator", "effect_execution", "effect_ruin", "stat_savage"] },
@@ -53449,11 +53464,7 @@ function launchPlayer(classId, level = 25) {
 function rootboundHeartBoss(level = 25) {
   return { id: "BOSS_EXP_ROOT", name: "Rootbound Heart", team: "enemies", role: "enemy", level, boss: true, basicAttackMs: 2700, basicAttackCoeff: 0.82, stats: stats2(42e3, 520, 0, 1e3, 720, 120, 0.05, 0.02), abilities: [
     { id: "ROOT_SLAM", name: "Root Slam", cooldownMs: 8e3, castTimeMs: 1e3, target: "current_target", priority: 80, interruptible: false, effects: [{ kind: "damage", coeff: 1.5, damageType: "nature" }] },
-    // Priced as an ability that lands, and against Asterfall's 2.9x co-op
-    // attack correction, which this boss has always taken and the Bell-Warden
-    // now takes too. Before boss interrupt resolve it was denied on every
-    // attempt, so .78 was a number nobody ever paid.
-    { id: "BRIAR_PULSE", name: "Briar Pulse", cooldownMs: 11e3, castTimeMs: 1400, target: "all_enemies", priority: 90, interruptible: true, effects: [{ kind: "damage", coeff: 0.26, damageType: "nature" }, { kind: "dot", coeff: 0.07, damageType: "nature", durationMs: 6e3, tickMs: 2e3 }] },
+    { id: "BRIAR_PULSE", name: "Briar Pulse", cooldownMs: 11e3, castTimeMs: 1400, target: "all_enemies", priority: 90, interruptible: true, effects: [{ kind: "damage", coeff: 0.78, damageType: "nature" }, { kind: "dot", coeff: 0.16, damageType: "nature", durationMs: 6e3, tickMs: 2e3 }] },
     { id: "THORN_RAGE", name: "Thorn Rage", cooldownMs: 18e3, castTimeMs: 0, target: "self", priority: 70, effects: [{ kind: "buff", tag: "damage_done", value: 0.12, durationMs: 7e3 }] }
   ], phases: [
     { id: "ROOT_PHASE_60", hpPct: 0.6, target: "all_enemies", effects: [{ kind: "damage", coeff: 0.38, damageType: "nature" }, { kind: "dot", coeff: 0.1, damageType: "nature", durationMs: 6e3, tickMs: 2e3 }] },
@@ -53462,9 +53473,7 @@ function rootboundHeartBoss(level = 25) {
 }
 function bellWardenBoss(level = 25) {
   return { id: "BOSS_EXP_BELL", name: "Bell-Warden", team: "enemies", role: "enemy", level, boss: true, basicAttackMs: 2500, basicAttackCoeff: 0.78, stats: stats2(39e3, 500, 0, 960, 740, 150, 0.06, 0.03), abilities: [
-    // Same two reasons as Briar Pulse above. .88 was priced for a cast that
-    // never resolved and for a boss outside the region's attack correction.
-    { id: "BELL_TOLL", name: "Funeral Toll", cooldownMs: 9500, castTimeMs: 1600, target: "all_enemies", priority: 95, interruptible: true, effects: [{ kind: "damage", coeff: 0.6, damageType: "shadow" }] },
+    { id: "BELL_TOLL", name: "Funeral Toll", cooldownMs: 9500, castTimeMs: 1600, target: "all_enemies", priority: 95, interruptible: true, effects: [{ kind: "damage", coeff: 0.88, damageType: "shadow" }] },
     { id: "WARDEN_STRIKE", name: "Warden Strike", cooldownMs: 6500, castTimeMs: 500, target: "current_target", priority: 75, effects: [{ kind: "damage", coeff: 1.42, damageType: "physical" }] }
   ], phases: [
     { id: "BELL_PHASE_50", hpPct: 0.5, target: "all_enemies", effects: [{ kind: "damage", coeff: 0.52, damageType: "shadow" }, { kind: "debuff", tag: "damage_taken", value: 0.08, durationMs: 8e3 }] }
@@ -53702,38 +53711,14 @@ async function readEncounterTreeV2(services, accountId, state, version, serverNo
 // ../apps/mobile/src/core/frostfall-light-gold.ts
 var FROSTFALL_LIGHT_GOLD_START_MS = Date.parse("2026-12-29T00:00:00Z");
 
-// ../apps/mobile/src/core/ultra-luxe-grants.ts
-var ULTRA_LUXE_GRANT_COLLECTIONS = [
-  { id: "ascendant-celestial-sovereign", background: "ascendant-celestial-astral-sanctum", border: "ascendant-celestial-crown-of-the-cosmos", icon: "ascendant-celestial-crown-icon", title: "ascendant-celestial-title", titleName: "Sovereign of the Stars", badge: "ascendant_sovereign_of_stars", nameStyle: "ascendant-celestial-name" }
-];
-var ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS = [
-  { id: "ascendant-abyssal-majesty", background: "ascendant-abyssal-forgotten-abyss", border: "ascendant-abyssal-crown-of-the-depths", icon: null, title: "ascendant-abyssal-title", titleName: "Monarch of the Deep", badge: "ascendant_monarch_of_deep", nameStyle: null }
-];
-var FOUR_COLLECTIONS = [...ULTRA_LUXE_GRANT_COLLECTIONS, ...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS];
-var SIX_ONLY_COLLECTIONS = [
-  { id: "ascendant-sakura-enchantment", background: "ascendant-sakura-petal-sanctuary", border: "ascendant-sakura-blossom-crown", icon: null, title: "ascendant-sakura-title", titleName: "Sakura Dreamkeeper", badge: "ascendant_sakura_blossom_crest", nameStyle: "ascendant-sakura-name" },
-  { id: "ascendant-stormforged-sovereign", background: "ascendant-stormforged-thunderkeep", border: "ascendant-stormforged-steel-crown", icon: null, title: "ascendant-stormforged-title", titleName: "Stormforged Warden", badge: "ascendant_stormforged_wolf_crest", nameStyle: "ascendant-stormforged-name" }
-];
-var ALL_COLLECTIONS = [...ULTRA_LUXE_GRANT_COLLECTIONS, { ...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS[0], nameStyle: "ascendant-abyssal-name" }, ...SIX_ONLY_COLLECTIONS];
-
-// ../apps/mobile/src/core/profile-premium-cosmetics.ts
-var PREMIUM_PROFILE_COSMETICS = [
-  { id: "celestial-sovereign", name: "Celestial Sovereign", tier: "ascendant", borderId: "premium:celestial-sovereign:crown-of-cosmos", borderName: "Crown of the Cosmos", fallbackBorderId: "guild-border-royal", effectId: "premium:celestial-sovereign:celestial-alignment", effectName: "Celestial Alignment", backgroundId: "premium:celestial-sovereign:astral-sanctum", backgroundName: "Astral Sanctum", fallbackBackgroundId: "bg_frostfall", badgeId: "ascendant_sovereign_of_stars", badgeName: "Sovereign of the Stars", accent: "#F5D982", softAccent: "#7181C8" },
-  { id: "abyssal-majesty", name: "Abyssal Majesty", tier: "ascendant", borderId: "premium:abyssal-majesty:crown-of-the-depths", borderName: "Crown of the Depths", fallbackBorderId: "frame_gloamward", effectId: "premium:abyssal-majesty:call-of-the-deep", effectName: "Call of the Deep", backgroundId: "premium:abyssal-majesty:forgotten-abyss", backgroundName: "The Forgotten Abyss", fallbackBackgroundId: "bg_veilbreak", badgeId: "ascendant_monarch_of_deep", badgeName: "Monarch of the Deep", accent: "#6CF2EB", softAccent: "#176F83" }
-];
-var premiumProfileByBorder = new Map(PREMIUM_PROFILE_COSMETICS.map((row) => [row.borderId, row]));
-var premiumProfileByEffect = new Map(PREMIUM_PROFILE_COSMETICS.map((row) => [row.effectId, row]));
-var PREMIUM_PROFILE_BADGE_IDS = PREMIUM_PROFILE_COSMETICS.map((row) => row.badgeId);
-
 // ../apps/mobile/src/core/profile-effects.ts
 var PROFILE_EFFECTS = [
-  { id: "effect_gloamward_wisps", name: "Arcane Wisps", collection: "Gloamward", borderId: "cosmetic:gloamward:arcane-frame", borderName: "Gloamward Arcane Frame", fallbackBorderId: "frame_gloamward" },
   { id: "effect_frostbound_winter_veil", name: "Winter Veil", collection: "Frostbound Chime", borderId: "cosmetic:frostbound:chime-frame", borderName: "Frostbound Chime Frame", fallbackBorderId: "dungeon:frostmarch:frostbound-chime" },
   { id: "effect_amberglass_ember_motes", name: "Ember Motes", collection: "Amberglass Loop", borderId: "cosmetic:amberglass:loop-frame", borderName: "Amberglass Loop Frame", fallbackBorderId: "dungeon:sunscar:amberglass-loop" },
   { id: "effect_briarbound_verdant_whispers", name: "Verdant Whispers", collection: "Briarbound", borderId: "cosmetic:briarbound:verdant-frame", borderName: "Briarbound Verdant Frame", fallbackBorderId: "dungeon:asterfall:briarbound-frame" },
   ...WAVE2_SETS.filter((row) => WAVE2_CATALOGUE_SET_IDS.includes(row.id)).map((row) => ({ id: row.effectId, name: row.effectName, collection: row.name, borderId: row.borderId, borderName: row.borderName, fallbackBorderId: "" }))
 ];
-var PROFILE_ALL_EFFECTS = [...PROFILE_EFFECTS, ...STANDARD_REWORK_REPLACEMENTS.filter((row) => row.ready).map((row) => ({ id: row.effectId, name: row.setKey === "nightreaver" ? "Moonlit Veil" : row.setKey === "amethyst-sanctum" ? "Crystal Reverie" : "Solar Ascendance", collection: row.setName, borderId: row.borderId, borderName: row.setName + " Frame", fallbackBorderId: row.borderId })), ...PREMIUM_PROFILE_COSMETICS.map((row) => ({ id: row.effectId, name: row.effectName, collection: row.name, borderId: row.borderId, borderName: row.borderName, fallbackBorderId: row.fallbackBorderId }))];
+var PROFILE_ALL_EFFECTS = [...PROFILE_EFFECTS, ...STANDARD_REWORK_REPLACEMENTS.filter((row) => row.ready).map((row) => ({ id: row.effectId, name: row.setKey === "nightreaver" ? "Moonlit Veil" : row.setKey === "amethyst-sanctum" ? "Crystal Reverie" : "Solar Ascendance", collection: row.setName, borderId: row.borderId, borderName: row.setName + " Frame", fallbackBorderId: row.borderId }))];
 
 // ../apps/mobile/src/core/equipment-crafting-queue.ts
 init_progression();
@@ -53743,7 +53728,7 @@ init_faith2();
 
 // ../apps/mobile/src/core/profile-unlocks.ts
 init_progression();
-var PROFILE_BACKGROUNDS = [{ id: "asterfall-night", name: "Asterfall Night", requiredLevel: 1 }, { id: "ironwood-dawn", name: "Ironwood Dawn", requiredLevel: rebasedCombatLevelFromLegacyLevel(10) }, { id: "silverbrook-mist", name: "Silverbrook Mist", requiredLevel: rebasedCombatLevelFromLegacyLevel(20) }, { id: "oathglass-hall", name: "Oathglass Hall", requiredLevel: rebasedCombatLevelFromLegacyLevel(25) }];
+var PROFILE_BACKGROUNDS = [{ id: "asterfall-night", name: "Asterfall Night", requiredLevel: 1 }, { id: "greenfields-morning", name: "Greenfields Morning", requiredLevel: 1 }, { id: "ironwood-dawn", name: "Ironwood Dawn", requiredLevel: rebasedCombatLevelFromLegacyLevel(10) }, { id: "silverbrook-mist", name: "Silverbrook Mist", requiredLevel: rebasedCombatLevelFromLegacyLevel(20) }, { id: "oathglass-hall", name: "Oathglass Hall", requiredLevel: rebasedCombatLevelFromLegacyLevel(25) }, { id: "old-mines-lanternlight", name: "Old Mines Lanternlight", requiredLevel: 16 }, { id: "saffron-gate-caravan", name: "Saffron Gate Caravan", requiredLevel: 26 }, { id: "scorchwind-glasssands", name: "Scorchwind Glasssands", requiredLevel: 32 }, { id: "mirage-basin-reflections", name: "Mirage Basin Reflections", requiredLevel: 38 }, { id: "tyrants-crown-ruins", name: "Tyrant's Crown Ruins", requiredLevel: 44 }, { id: "thawgate-bastion", name: "Thawgate Bastion", requiredLevel: 51 }, { id: "whitepine-reach", name: "Whitepine Reach", requiredLevel: 57 }, { id: "shiverlake-ice", name: "Shiverlake Ice", requiredLevel: 63 }, { id: "wyrmspine-peak", name: "Wyrmspine Peak", requiredLevel: 69 }, { id: "ashlands-crucible", name: "Ashlands Crucible", requiredLevel: 71 }, { id: "veillands-threshold", name: "Veillands Threshold", requiredLevel: 91 }];
 var PROFILE_TITLES = [{ id: "new-adventurer", name: "New Adventurer", requiredLevel: 1 }, { id: "pathfinder", name: "Pathfinder", requiredLevel: rebasedCombatLevelFromLegacyLevel(10) }, { id: "oathbound", name: "Oathbound", requiredLevel: rebasedCombatLevelFromLegacyLevel(25) }, { id: "bloomwarden", name: "Bloomwarden", requiredGuild: true }];
 
 // ../apps/mobile/src/core/inventory-bulk.ts
@@ -55212,7 +55197,7 @@ function boss(id2, name, type, attackPower = 3900) {
   return [withPveIdentity(definition, archetype, mechanics)];
 }
 SUNSCAR_ENCOUNTERS.BOSS_EXP_SOLAR = () => boss("BOSS_EXP_SOLAR", "The Buried Heliarch", "fire", 4e3);
-SUNSCAR_ENCOUNTERS.BOSS_EXP_SPHINX = () => boss("BOSS_EXP_SPHINX", "The Veiled Sphinx", "arcane", 3200);
+SUNSCAR_ENCOUNTERS.BOSS_EXP_SPHINX = () => boss("BOSS_EXP_SPHINX", "The Veiled Sphinx", "arcane", 3635);
 
 // src/server/combat/content/regional-encounters.ts
 var stats4 = (maxHp, attackPower, defense, level) => ({ maxHp, attackPower, healingPower: 0, defense, accuracy: 930, evasion: 190, critChance: 0.06, critMultiplier: 1.5, haste: 0.03 });
@@ -55340,8 +55325,8 @@ for (const [index, name] of ["Rimehorn Alpha", "Choirbreaker", "Rimeplate Guard"
   FROSTMARCH_ENCOUNTERS[`FROST_LAKE_ELITE_0${index + 1}`] = () => elite2(`FROST_LAKE_ELITE_${index + 1}`, name, 70, "ice", index, 35e3, 5600, 2100);
   FROSTMARCH_ENCOUNTERS[`FROST_CHOIR_ELITE_0${index + 1}`] = () => elite2(`FROST_CHOIR_ELITE_${index + 1}`, name, 70, "ice", index, 35800, 5700, 2150);
 }
-FROSTMARCH_ENCOUNTERS.BOSS_EXP_BELLBEAST = () => boss2("BOSS_EXP_BELLBEAST", "The Bellbeast of Shiverlake", 70, "ice", 112e3, 5850, 2500);
-FROSTMARCH_ENCOUNTERS.BOSS_EXP_CANTOR = () => boss2("BOSS_EXP_CANTOR", "The Frozen Cantor", 70, "ice", 116e3, 5720, 2550);
+FROSTMARCH_ENCOUNTERS.BOSS_EXP_BELLBEAST = () => boss2("BOSS_EXP_BELLBEAST", "The Bellbeast of Shiverlake", 70, "ice", 112e3, 6500, 2500);
+FROSTMARCH_ENCOUNTERS.BOSS_EXP_CANTOR = () => boss2("BOSS_EXP_CANTOR", "The Frozen Cantor", 70, "ice", 116e3, 6650, 2550);
 var ASHLANDS_ENCOUNTERS = {};
 var ashBattleNames = [[["Cinder Mireling", "Blackglass Beetle"]], [["Ember Wraith", "Ashen Marauder"]], [["Fen Reaver", "Glassbone Hound"]], [["Crucible Imp", "Charred Adept"]], [["Molten Pilgrim", "Cinderbound Guard"]], [["Prime Scoria", "Ashen Colossus"]]];
 var ashIds = ["ASH_FEN_BATTLE_01", "ASH_FEN_BATTLE_02", "ASH_FEN_BATTLE_03", "ASH_CRUCIBLE_BATTLE_01", "ASH_CRUCIBLE_BATTLE_02", "ASH_CRUCIBLE_BATTLE_03"];
@@ -57236,6 +57221,12 @@ var REGIONAL_DUNGEON_BALANCE = Object.freeze({
     attack: [1.045, 1.066, 1.0695],
     hp: [2.47, 2.665, 2.7945],
     defense: [2.85, 3.034, 3.036]
+  },
+  EXP_005: {
+    enemyLevel: 45,
+    attack: [1.45, 1.465, 1.48],
+    hp: [3.15, 3.18, 3.22],
+    defense: [3.3, 3.34, 3.38]
   }
 });
 var LEGACY_ROOTBOUND_ATTACK_MULTIPLIER = 2.9;
@@ -57248,13 +57239,16 @@ function regionalPowerMultipliers(expeditionId, tier, enabled, encounterId, root
   const lantern = rootbound && !(encounterId.startsWith("ROOT") || encounterId === "BOSS_EXP_ROOT");
   const rootAttack = encounterId === "BOSS_EXP_ROOT" && tier === 2 ? 0.92 : encounterId === "BOSS_EXP_ROOT" && tier === 3 ? 0.88 : ROOTBOUND_TIER_ATTACK[tier - 1];
   const rootCorrection = lantern ? 1 / LEGACY_ROOTBOUND_ATTACK_MULTIPLIER : rootbound ? rootAttack / LEGACY_ROOTBOUND_ATTACK_MULTIPLIER : 1;
-  const bossCorrection = expeditionId === "EXP_001" && encounterId === "BOSS_EXP_ROOT" ? tier === 3 ? rootboundT3CalibrationVersion === 1 ? 0.975 : 0.95 : tier === 2 ? 0.98 : 1 : expeditionId === "EXP_003" && encounterId === "BOSS_EXP_SOLAR" ? tier === 3 ? 0.78 : tier === 2 ? 0.768 : 0.77 : (
-    // The Sphinx takes the 3_635 -> 3_200 base-attack cut with everyone else and
-    // its calibration comes down on top of it. At 3_635 x 1.017 it cleared 0 of
-    // 51 published roster attempts against an 85% floor while the Heliarch beside
-    // it cleared every one; the base cut alone still left every Dawnkeeper roster
-    // under the floor. That lottery is what this row exists to prevent.
-    expeditionId === "EXP_003" && encounterId === "BOSS_EXP_SPHINX" ? tier === 3 ? 0.88 : tier === 2 ? 0.88 : 0.87 : expeditionId === "EXP_001" && encounterId === "BOSS_EXP_BELL" ? tier === 3 ? 1.025 : tier === 2 ? 1.03 : 1 : 1
+  const bossCorrection = expeditionId === "EXP_001" && encounterId === "BOSS_EXP_ROOT" ? tier === 3 ? rootboundT3CalibrationVersion === 1 ? 0.975 : 0.95 : tier === 2 ? 0.98 : 1 : expeditionId === "EXP_003" && encounterId === "BOSS_EXP_SOLAR" ? tier === 3 ? 0.78 : tier === 2 ? 0.768 : 0.77 : expeditionId === "EXP_003" && encounterId === "BOSS_EXP_SPHINX" ? tier === 3 ? 1.017 : tier === 2 ? 1.015 : 1 : expeditionId === "EXP_001" && encounterId === "BOSS_EXP_BELL" ? tier === 3 ? 1.025 : tier === 2 ? 1.03 : 1 : (
+    // Frostmarch: the Bellbeast's bruiser kit lands far more softly on a calibrated party
+    // than the Cantor's healing-reduction kit, so at the shared regional scale it cleared
+    // every Tier II batch while the Cantor sat around 65% at Tier III. Firm the Bellbeast
+    // and ease the Cantor so the 50/50 roll is a change of fight, not of difficulty.
+    // The correction multiplies attack, HP and defense together, so the fights are very
+    // sensitive to it: a 9% gap between the two bosses swung the Tier III split by 85
+    // points and simply inverted the lottery. Keep the gap near 2%. Measured over 300
+    // seeds the split is now 3.1 points at Tier I, 7.0 at Tier II and 0.8 at Tier III.
+    expeditionId === "EXP_005" && encounterId === "BOSS_EXP_BELLBEAST" ? tier === 3 ? 1.024 : tier === 2 ? 1.02 : 1.009 : expeditionId === "EXP_005" && encounterId === "BOSS_EXP_CANTOR" ? tier === 3 ? 0.99 : tier === 2 ? 0.994 : 0.996 : 1
   );
   const bossTierThree = tier === 3 && encounterId?.startsWith("BOSS_");
   const bossHpAdjustment = bossTierThree ? expeditionId === "EXP_001" ? 0.965 : expeditionId === "EXP_003" ? 0.98 : 1 : 1;
@@ -57268,7 +57262,7 @@ function regionalPowerMultipliers(expeditionId, tier, enabled, encounterId, root
 }
 function regionalCombatPowerBoost(expeditionId, combatPower, enabled) {
   if (!enabled || !Number.isFinite(combatPower)) return 1;
-  const baseline = expeditionId === "EXP_001" ? 2500 : expeditionId === "EXP_003" ? 6e3 : void 0;
+  const baseline = expeditionId === "EXP_001" ? 2500 : expeditionId === "EXP_003" ? 6e3 : expeditionId === "EXP_005" ? 8e3 : void 0;
   if (!baseline) return 1;
   return Math.min(1.4, Math.max(1, 1 + Math.log2(Math.max(1, combatPower / baseline)) * 0.18));
 }
@@ -59144,6 +59138,11 @@ var OnlineEventExpeditionRuntime = class {
       for (const characterId of requestedCharacters) {
         const source = sources.find((item) => item.candidate.characterId === characterId);
         if (!source) throw new GameplayError("social_echo_unavailable", 409);
+        try {
+          freeze(source.record);
+        } catch {
+          throw new GameplayError("social_echo_unavailable", 409);
+        }
         let published;
         try {
           published = await this.services.rpc("publish_online_coop_loadout_server_v1", {
@@ -59178,13 +59177,6 @@ var OnlineEventExpeditionRuntime = class {
     const recruitment = { serverSecret: seed, requestId: request.requestId, controllerAccountId: accountId, controllerRole: controllerForRole.readiness.role, controllerClassId: controllerForRole.classId, contentVersion: ONLINE_COOP_BALANCE_VERSION, nowMs: game.serverNow, profiles };
     const allies = recruitQModeAllies({ ...recruitment, npcSnapshots: createQModeNpcAllies({ minimumLevel: gateLevel, syncLevel: gateLevel, controllerLevel: record3.characterLevel }), preferredProfileIds: publishedSelections });
     const sourceFor = (ally) => raw2.find((item) => item.profileId === ally.echo?.profileId);
-    const selectedSources = allies.flatMap((ally) => {
-      if (ally.kind === "npc") return [];
-      const source = sourceFor(ally);
-      if (!source) throw new GameplayError("echo_no_longer_eligible", 409);
-      return [source];
-    });
-    const scaling = definition.levelScaling, averageLobbyLevel = frostfall2 ? requiredLevel : scaling ? Math.max(scaling.minLevel, Math.min(scaling.maxLevel, Math.round([record3.combatScalingLevel ?? record3.characterLevel, ...selectedSources.map((echo) => echo.record.combatScalingLevel ?? echo.record.characterLevel)].reduce((sum, level) => sum + level, 0) / (1 + selectedSources.length)))) : definition.minLevel;
     const controller = freeze(record3);
     const members = [{ memberKind: "human", snapshot: controller, sourceHash: onlineCoopLoadoutHash(record3), profileId: null }, ...allies.map((ally) => {
       if (ally.kind === "npc") return { memberKind: "npc", snapshot: ally.snapshot, sourceHash: ally.snapshot.snapshotHash, profileId: null };

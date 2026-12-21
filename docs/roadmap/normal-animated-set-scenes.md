@@ -4,7 +4,6 @@ Status: artwork and entitlement integration are not released. Do not expose plac
 
 | Collection | Proposed scene ID | Scene name | Art direction |
 |---|---|---|---|
-| Gloamward | cosmetic:gloamward:scene | Lantern Observatory | Violet crystal observatory, dim stone arches, lanternlight |
 | Frostbound Chime | cosmetic:frostbound:scene | Frostglass Hollow | Snow-covered ruins, glacial blue light, distant peaks |
 | Amberglass Loop | cosmetic:amberglass:scene | Emberglass Forge | Amber furnace glow, dark basalt and golden reflections |
 | Briarbound | cosmetic:briarbound:scene | Verdant Glade | Moss-covered stone, layered woodland and fireflies |

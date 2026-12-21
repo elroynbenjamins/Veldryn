@@ -60,7 +60,6 @@ jobs:
           pnpm --dir apps/mobile typecheck
           node tools/run-mobile-tests.mjs profile-icons profile-cosmetic-tester-access profile-cosmetic-wave2-integration profile-standard-scenes profile-wardrobe profile-cosmetic-runtime profile-customization-flow-contract
           node apps/mobile/tests/profile-quick-set-equip.cjs
-          node apps/mobile/tests/ultra-luxe-four-set-review.cjs
       - name: Commit only generated migration and canonical bundles
         shell: bash
         run: |

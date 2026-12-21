@@ -10,7 +10,7 @@ export type StandardSceneArt=DeliveredArt&{id:string;name:string};
  * Template (majority of existing scenes, lossless webp): 320x180 thumb in assets/profile-backgrounds/,
  * 1672x941 wide and 1254x1254 square in assets/card-backgrounds/. Brief: docs/roadmap/standard-set-scene-art-brief.md
  * Example:
- *  ['cosmetic:tideborne:scene',{thumb:require('../../assets/profile-backgrounds/scene_tideborne.webp'),
+ *  ['cosmetic:tideborne:scene',{thumb:require('../../assets/profile-backgrounds/bg_tideborne.webp'),
  *   wide:require('../../assets/card-backgrounds/scene_tideborne_wide_v2.webp'),square:require('../../assets/card-backgrounds/scene_tideborne_square_v2.webp')}],
  * An unregistered scene stays out of every wardrobe and preview list. */
 const thumbs:Record<string,ImageSourcePropType>={

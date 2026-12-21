@@ -16,6 +16,10 @@ export const REGIONAL_DUNGEON_BALANCE=Object.freeze({
   enemyLevel:25,
   attack:[1.045,1.066,1.0695],hp:[2.47,2.665,2.7945],defense:[2.85,3.034,3.036],
  },
+ EXP_005:{
+  enemyLevel:45,
+  attack:[1.45,1.465,1.48],hp:[3.15,3.18,3.22],defense:[3.3,3.34,3.38],
+ },
 } as const);
 const LEGACY_ROOTBOUND_ATTACK_MULTIPLIER=2.9;
 const ROOTBOUND_TIER_ATTACK=[1.2,.95,.94] as const;
@@ -44,13 +48,18 @@ export function regionalPowerMultipliers(expeditionId:string,tier:number,enabled
  // was cleared 21/21 at minimum entry power; .78 returns it to 14/21 beside Sphinx's 11/19.
  const bossCorrection=expeditionId==='EXP_001'&&encounterId==='BOSS_EXP_ROOT'?(tier===3 ? (rootboundT3CalibrationVersion===1?.975:.95) : tier===2 ? .98 : 1):
   expeditionId==='EXP_003'&&encounterId==='BOSS_EXP_SOLAR'?(tier===3 ? .78:tier===2 ? .768:.77):
-  // The Sphinx takes the 3_635 -> 3_200 base-attack cut with everyone else and
-  // its calibration comes down on top of it. At 3_635 x 1.017 it cleared 0 of
-  // 51 published roster attempts against an 85% floor while the Heliarch beside
-  // it cleared every one; the base cut alone still left every Dawnkeeper roster
-  // under the floor. That lottery is what this row exists to prevent.
-  expeditionId==='EXP_003'&&encounterId==='BOSS_EXP_SPHINX'?(tier===3?.88:tier===2?.88:.87):
-  expeditionId==='EXP_001'&&encounterId==='BOSS_EXP_BELL'?(tier===3?1.025:tier===2?1.03:1):1;
+  expeditionId==='EXP_003'&&encounterId==='BOSS_EXP_SPHINX'?(tier===3?1.017:tier===2?1.015:1):
+  expeditionId==='EXP_001'&&encounterId==='BOSS_EXP_BELL'?(tier===3?1.025:tier===2?1.03:1):
+  // Frostmarch: the Bellbeast's bruiser kit lands far more softly on a calibrated party
+  // than the Cantor's healing-reduction kit, so at the shared regional scale it cleared
+  // every Tier II batch while the Cantor sat around 65% at Tier III. Firm the Bellbeast
+  // and ease the Cantor so the 50/50 roll is a change of fight, not of difficulty.
+  // The correction multiplies attack, HP and defense together, so the fights are very
+  // sensitive to it: a 9% gap between the two bosses swung the Tier III split by 85
+  // points and simply inverted the lottery. Keep the gap near 2%. Measured over 300
+  // seeds the split is now 3.1 points at Tier I, 7.0 at Tier II and 0.8 at Tier III.
+  expeditionId==='EXP_005'&&encounterId==='BOSS_EXP_BELLBEAST'?(tier===3?1.024:tier===2?1.02:1.009):
+  expeditionId==='EXP_005'&&encounterId==='BOSS_EXP_CANTOR'?(tier===3?.99:tier===2?.994:.996):1;
  // When utility rooms stop stacking bonus boons, final-boss durability needs
  // a small Tier III-only correction at minimum entry CP. Keep all regular
  // encounters, earlier tiers and saved legacy runs on their established scale.
@@ -68,7 +77,7 @@ export function regionalPowerMultipliers(expeditionId:string,tier:number,enabled
  * expeditions keep their original stat rules. */
 export function regionalCombatPowerBoost(expeditionId:string,combatPower:number|undefined,enabled:boolean):number{
  if(!enabled||!Number.isFinite(combatPower))return 1;
- const baseline=expeditionId==='EXP_001'?2500:expeditionId==='EXP_003'?6000:undefined;
+ const baseline=expeditionId==='EXP_001'?2500:expeditionId==='EXP_003'?6000:expeditionId==='EXP_005'?8000:undefined;
  if(!baseline)return 1;
  return Math.min(1.4,Math.max(1,1+Math.log2(Math.max(1,combatPower!/baseline))*.18));
 }

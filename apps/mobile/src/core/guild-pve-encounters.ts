@@ -36,7 +36,7 @@ export function guildEventBossSections(rows:readonly GuildPveEncounter[],now=Dat
 
 export type GuildPveActivity='combat'|'gathering'|'crafting';
 export interface GuildPvePresentation{
- bossName:string;bossTitle:string;summary:string;mechanicName?:string;mechanicSummary?:string;activities:readonly GuildPveActivity[];focusRole?:'Tank'|'Damage'|'Support';focusDescription?:string;visualKey:'treant'|'fallen_knight'|'forest_troll'|'veilbreak'|'guild_fallen_oathbreaker'|'guild_granite_moss_troll'|'guild_veilbound_revenant'|'harvestwake'|'merchant_guild'|'frostfall'|'default_event';
+ bossName:string;bossTitle:string;summary:string;mechanicName?:string;mechanicSummary?:string;activities:readonly GuildPveActivity[];focusRole?:'Tank'|'Damage'|'Support';focusDescription?:string;visualKey:'treant'|'fallen_knight'|'forest_troll'|'veilbreak'|'guild_fallen_oathbreaker'|'guild_granite_moss_troll'|'guild_veilbound_revenant'|'merchant_guild'|'frostfall'|'default_event';
 }
 
 /**
@@ -59,7 +59,6 @@ export function guildPvePresentation(row:Pick<GuildPveEncounter,'kind'|'name'|'e
  if(row.eventId?.startsWith('EVT_ANNUAL_010'))return {bossName:'Gloam Riftwarden',bossTitle:row.name,summary:'Hold the lantern wards against the creature pressing through the Veilbreak.',mechanicName:'Rift Pressure',mechanicSummary:'The event boss profile changes with the live festival.',activities:['combat'],visualKey:'veilbreak'};
  if(row.eventId?.startsWith('EVT_ANNUAL_012'))return {bossName:'Frostbell Herald',bossTitle:'Frostfall Guild Boss',summary:'Stand together against the Frostbell Herald and restore the winter bells. Every guild member can contribute through server-timed attempts.',activities:['combat'],visualKey:'frostfall'};
  if(row.eventId?.startsWith('EVT_ANNUAL_011'))return {bossName:'Caravan Siegebeast',bossTitle:row.name,summary:'Protect the festival caravans against the festival siege.',activities:['combat'],visualKey:'merchant_guild'};
- if(row.eventId?.startsWith('EVT_ANNUAL_006'))return {bossName:'The Withered Harvester',bossTitle:row.name,summary:'Defend the harvest stores from the corrupted reaper.',activities:['combat'],visualKey:'harvestwake'};
  return {bossName:`${row.name} Vanguard`,bossTitle:row.name,summary:'Fight this seasonal threat in dedicated Guild Boss attempts.',activities:['combat'],visualKey:'default_event'};
 }
 

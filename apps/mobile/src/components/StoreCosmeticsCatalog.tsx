@@ -22,6 +22,8 @@ function previewProfile(state:GameState,set:CosmeticStoreSet,portrait:0|1):Publi
   backgroundId:set.backgroundId,borderId:set.borderId,effectId:set.effectId,petId:null,bio:'',
   achievementShowcaseIds:[],collectionShowcase:[],recordShowcaseIds:[],masteryShowcaseActionIds:[],revision:0};
 }
+/** Store screen padding (12dp each side) plus the stage border (1dp each side). */
+const STAGE_OUTER_INSET=26;
 /** Store catalogue of the animated profile sets. Each set is tried on the player's own
  * profile before buying. No price lookup, checkout or entitlement write exists here. */
 export function StoreCosmeticsCatalog({state}:{state:GameState}){
@@ -32,12 +34,15 @@ export function StoreCosmeticsCatalog({state}:{state:GameState}){
  const set=COSMETIC_STORE_SETS.find(row=>row.id===selected)??COSMETIC_STORE_SETS[0];
  const owned=cosmeticStoreOwnedPieces(state,set),setOwned=owned.size===set.pieces.length;
  const profile=useMemo(()=>state.character?previewProfile(state,set,portrait):undefined,[state,set,portrait]);
- const sceneHeight=Math.max(205,Math.round(Math.min(480,width-32)*205/340));
+ // The scene runs edge to edge inside the stage border. On a 360dp phone that leaves it
+ // 334dp, above the 320dp a Luxe showcase needs; with the old inner padding it was 318dp
+ // and every Luxe set silently previewed as its plain fallback.
+ const sceneHeight=Math.max(205,Math.round(Math.min(480,width-STAGE_OUTER_INSET)*205/340));
  const portraits=set.pieces.filter(piece=>piece.kind==='portrait');
  return <View style={s.root}>
   <View><Text accessibilityRole="header" style={s.title}>{copy("Animated Profile Sets")}</Text><Text style={s.copy}>{copy("Try any set on your own profile before you buy. Sets are owned by your whole account.")}</Text></View>
 
-  <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel={copy("Cosmetic sets")} contentContainerStyle={s.rail}>
+  <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel={copy("Cosmetic sets")} contentContainerStyle={s.rail} showsVerticalScrollIndicator={false}>
    {COSMETIC_STORE_SETS.map(row=>{
     const on=row.id===set.id,have=cosmeticStoreOwnedPieces(state,row).size===row.pieces.length;
     return <Pressable key={row.id} accessibilityRole="tab" accessibilityState={{selected:on}} accessibilityLabel={row.name} onPress={()=>{setSelected(row.id);setPortrait(0);}}
@@ -83,7 +88,7 @@ function styles(C:ThemeColors){return StyleSheet.create({
  rail:{gap:8,paddingRight:4},tile:{width:104,minHeight:76,gap:4,padding:9,borderWidth:1,borderRadius:radii.md},
  tileTop:{flexDirection:'row',alignItems:'center',gap:6},swatch:{width:10,height:10,borderRadius:5},tier:{fontSize:8.5,lineHeight:12,fontWeight:'900',letterSpacing:.6},
  tileName:{fontSize:11.5,lineHeight:15,fontWeight:'800'},tileOwned:{fontSize:8.5,lineHeight:12,fontWeight:'900',letterSpacing:.5},
- stage:{gap:10,padding:8,borderWidth:1,borderRadius:radii.md,backgroundColor:C.panelRaised},stageFoot:{flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:4,paddingBottom:2},
+ stage:{gap:10,paddingBottom:10,borderWidth:1,borderRadius:radii.md,backgroundColor:C.panelRaised,overflow:'hidden'},stageFoot:{flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:12},
  eyebrow:{fontSize:9,lineHeight:13,fontWeight:'900',letterSpacing:.65,color:C.accent},setName:{fontSize:19,lineHeight:24,fontWeight:'900'},
  portraits:{flexDirection:'row',gap:6},portrait:{width:44,height:44,alignItems:'center',justifyContent:'center',borderWidth:1,borderRadius:radii.sm},portraitText:{fontSize:13,fontWeight:'900'},
  card:{gap:7,padding:11,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panelRaised},cardTitle:{fontSize:14,lineHeight:19,fontWeight:'900',color:C.text},count:{fontSize:11,lineHeight:15,fontWeight:'900'},

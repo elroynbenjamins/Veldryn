@@ -1,6 +1,7 @@
 import {PROFILE_COSMETIC_STORE_PRODUCTS} from '../src/content/profile-cosmetic-store';
 import {WAVE2_SETS} from '../src/core/profile-cosmetic-wave2';
 import {PROFILE_EFFECTS} from '../src/core/profile-effects';
+import {DELETED_PROFILE_COSMETIC_SET_IDS,isDeletedProfileCosmeticId} from '../src/core/deleted-profile-cosmetics';
 import {
  PROFILE_COSMETIC_FORBIDDEN_COMMERCE_IDS,PROFILE_COSMETIC_GRANTS,
  applyProfileCosmeticGrant,assertProfileCosmeticGrantDefinition,profileCosmeticGrantDefinition,
@@ -11,9 +12,9 @@ function ok(value:unknown,message:string){if(!value)fail(message)}
 function equal(actual:unknown,expected:unknown,message:string){if(actual!==expected)fail(message+': expected '+String(expected)+', got '+String(actual))}
 function throws(fn:()=>unknown,message:string){let did=false;try{fn()}catch{did=true}ok(did,message)}
 
-equal(PROFILE_COSMETIC_GRANTS.length,4,'server grant contract has exactly four set-only SKUs');
-equal(new Set(PROFILE_COSMETIC_GRANTS.map(row=>row.sku)).size,4,'server set SKUs are unique');
-equal(new Set(PROFILE_COSMETIC_STORE_PRODUCTS.map(row=>row.sku)).size,4,'mobile set SKUs are unique');
+equal(PROFILE_COSMETIC_GRANTS.length,3,'server grant contract has exactly three set-only SKUs');
+equal(new Set(PROFILE_COSMETIC_GRANTS.map(row=>row.sku)).size,3,'server set SKUs are unique');
+equal(new Set(PROFILE_COSMETIC_STORE_PRODUCTS.map(row=>row.sku)).size,3,'mobile set SKUs are unique');
 equal([...PROFILE_COSMETIC_GRANTS].map(row=>row.sku).sort().join('|'),[...PROFILE_COSMETIC_STORE_PRODUCTS].map(row=>row.sku).sort().join('|'),'mobile and server set SKU lists cannot drift');
 
 const fallbackIds=new Set(PROFILE_EFFECTS.map(row=>row.fallbackBorderId).filter(Boolean));
@@ -30,13 +31,18 @@ for(const row of PROFILE_COSMETIC_GRANTS){
 equal(row.grants.filter(g=>g.kind==='icon').map(g=>g.id).join('|'),mobile.iconIds.join('|'),row.sku+' portrait grants match mobile catalog');
 }
 for(const retired of [
- 'profile_cosmetic_gloamward_border_v1','profile_cosmetic_gloamward_effect_v1','profile_cosmetic_gloamward_bundle_v1',
  'profile_cosmetic_frostbound_border_v1','profile_cosmetic_frostbound_effect_v1','profile_cosmetic_frostbound_bundle_v1',
 ]){
  throws(()=>assertProfileCosmeticGrantDefinition(retired),retired+' is not a sellable SKU');
 }
 throws(()=>assertProfileCosmeticGrantDefinition('dungeon:frostmarch:frostbound-chime'),'exclusive reward identity is not accepted as a SKU');
 throws(()=>assertProfileCosmeticGrantDefinition('unknown'),'unknown cosmetic SKU fails closed');
+for(const id of DELETED_PROFILE_COSMETIC_SET_IDS){
+ const sku='profile_cosmetic_'+id+'_set_v1';
+ throws(()=>assertProfileCosmeticGrantDefinition(sku),'deleted set SKU can no longer be granted: '+sku);
+ throws(()=>applyProfileCosmeticGrant({},sku),'deleted set SKU grants nothing: '+sku);
+}
+ok(!PROFILE_COSMETIC_GRANTS.some(row=>row.grants.some(grant=>isDeletedProfileCosmeticId(grant.id))),'no SKU grants a deleted cosmetic id');
 for(const set of WAVE2_SETS){
  throws(()=>assertProfileCosmeticGrantDefinition('profile_cosmetic_'+set.id.replace(/-/g,'_')+'_set_v1'),'owner-only Wave 2 SKU cannot be purchased');
  ok(!PROFILE_COSMETIC_GRANTS.some(row=>row.grants.some(g=>[set.borderId,set.effectId,...set.iconIds].includes(g.id as never))),'Wave 2 items absent from commerce grants');
@@ -60,6 +66,8 @@ const partial=applyProfileCosmeticGrant({unlockedProfileBorderIds:['cosmetic:fro
 equal(partial.added.length,1,'set grant fills only a missing portrait after partial legacy/ops ownership');
 equal(partial.added[0].id,'cosmetic:frostbound:portrait-warden','partial ownership receives only the missing male portrait');
 
-ok(profileCosmeticGrantDefinition('profile_cosmetic_gloamward_set_v1')?.kind==='set','set SKU resolves');
+ok(profileCosmeticGrantDefinition('profile_cosmetic_frostbound_set_v1')?.kind==='set','set SKU resolves');
+ok(profileCosmeticGrantDefinition('profile_cosmetic_gloamward_set_v1')===undefined,'deleted Gloamward set SKU no longer resolves');
+throws(()=>assertProfileCosmeticGrantDefinition('profile_cosmetic_gloamward_set_v1'),'deleted Gloamward set SKU cannot be granted');
 ok(profileCosmeticGrantDefinition('not-real')===undefined,'unknown lookup does not invent a grant');
-console.log('PASS: profile cosmetic commerce is four set-only SKUs, exact, idempotent and exclusive-reward safe');
+console.log('PASS: profile cosmetic commerce is three set-only SKUs, exact, idempotent and exclusive-reward safe');

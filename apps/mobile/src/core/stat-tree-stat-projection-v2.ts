@@ -68,8 +68,14 @@ export function treeRetaliationDamageV2(input:{fraction:number;actualHpLost:numb
  * Above 20% nominal speed, gains diminish by half; effective gain capped 50%. */
 export function treeSpeedDeltaV2(existing:number,increment:number){
  if(!Number.isFinite(existing)||!Number.isFinite(increment))throw Error('invalid_tree_speed');
- const f=(v:number)=>clamp(Math.min(v,.2)+Math.max(0,v-.2)*.5,0,.5);
- return f(Math.max(0,existing+increment))-f(Math.max(0,existing));
+ return speedFromNominalV2(Math.max(0,existing+increment))-speedFromNominalV2(Math.max(0,existing));
+}
+/** The one Speed curve. Nominal Speed from every source (rolled gear bonuses, set bonuses,
+ * class mastery, the Stat Tree, skills and gems) is added up and read through it: full
+ * value up to 20%, half value above, never more than 50%. */
+export function speedFromNominalV2(nominal:number){
+ if(!Number.isFinite(nominal))throw Error('invalid_tree_speed');
+ return clamp(Math.min(nominal,.2)+Math.max(0,nominal-.2)*.5,0,.5);
 }
 
 /** Display-only metadata from the authenticated gameplay response. It never

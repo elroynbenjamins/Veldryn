@@ -41,6 +41,8 @@ function makeHarness(initialState = 'active') {
     // Audio playback has its own tests; this offline UI harness must not load native audio or binary MP3 assets.
     [path.join(app, 'src/storage/audio'), {playSound: () => {}, useMusicOverride: () => {}, useRarityRevealSound: () => {}, useAudioPreferences: () => [{music:2,effects:2,musicContexts:{}}, () => {}], toggleAudioMute: () => 0, playMusicPreview: () => {}, stopMusicPreview: () => {}}],
     ['@react-native-async-storage/async-storage', {getItem:async()=>null,setItem:async()=>{}}],
+    // Build metadata is read from the native binary; the offline harness has none.
+    ['expo-application', {nativeApplicationVersion: null, nativeBuildVersion: null}],
     ['react', React],
     ['react-native', {AppState}],
     [path.join(app, 'src/online/AuthSessionProvider'), {useAuthSession: () => auth}],
@@ -51,7 +53,7 @@ function makeHarness(initialState = 'active') {
     if (mocks.has(file)) return mocks.get(file);
     if (/\.(?:png|jpe?g|webp)$/.test(file)) return {uri: file};
     if (file.endsWith('.json')) return JSON.parse(fs.readFileSync(file, 'utf8'));
-    if (!path.extname(file)) file += fs.existsSync(file + '.tsx') ? '.tsx' : '.ts';
+    if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) file += fs.existsSync(file + '.tsx') ? '.tsx' : '.ts';
     if (loaded.has(file)) return loaded.get(file).exports;
     const mod = {exports: {}}; loaded.set(file, mod);
     const source = ts.transpileModule(fs.readFileSync(file, 'utf8'), {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true}}).outputText;

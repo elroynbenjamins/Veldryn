@@ -41,7 +41,6 @@ export const RUSSIAN_FINAL_GAMEPLAY_ROWS = {
   "Overwrite": "Перезаписать",
   "Character-specific presets remember gear, auto-eat food and the active Combat Companion. Recommended Build Guides remain separate.": "Пресеты персонажа сохраняют снаряжение, автопитание и боевого спутника. Рекомендуемые сборки доступны отдельно.",
   "Fighting": "Бой",
-  "Progression": "Прогресс",
   "+{count} more at level {level}": "Ещё {count} на уровне {level}",
   "{bag} bag · {bank} bank": "В сумке: {bag} · в банке: {bank}",
   "Opens the active activity": "Открывает текущее занятие",

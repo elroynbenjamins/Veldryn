@@ -1,6 +1,6 @@
 import type {ActiveActivity,RewardBundle} from './types';
 import type {WelcomeBackProgressReport} from './welcome-back-v46';
-import {skillXpForNextLevel,totalXpAtLevel} from './progression';
+import {skillXpForNextLevel,gatheringSkillXpForNextLevel,totalXpAtLevel,gatheringTotalXpAtLevel} from './progression';
 import {PROFESSION_MASTERY_MAX_RANK,masteryPointsForRank,professionMasteryRank} from './profession-mastery-v40';
 
 const SKILL_MAX_LEVEL=100;
@@ -13,10 +13,12 @@ const clamp01=(value:number)=>Number.isFinite(value)?Math.max(0,Math.min(1,value
  */
 export interface WelcomeBackProgressBar{level:number;next?:number;fraction:number;gainedFrom:number;maxed:boolean}
 
+const GATHERING_SKILL_IDS=new Set(['mining','woodcutting','fishing','herbalism']);
 export function skillProgressBar(row:WelcomeBackProgressReport['skillChanges'][number]):WelcomeBackProgressBar{
  const level=row.afterLevel;
  if(level>=SKILL_MAX_LEVEL)return {level,fraction:1,gainedFrom:row.beforeLevel>=SKILL_MAX_LEVEL?1:0,maxed:true};
- const floor=totalXpAtLevel(level),need=Math.max(1,skillXpForNextLevel(level));
+ const isGathering=GATHERING_SKILL_IDS.has(row.skillId);
+ const floor=isGathering?gatheringTotalXpAtLevel(level):totalXpAtLevel(level),need=Math.max(1,isGathering?gatheringSkillXpForNextLevel(level):skillXpForNextLevel(level));
  const afterXp=row.afterXp??floor,beforeXp=row.beforeXp??Math.max(floor,afterXp-row.xpGained);
  const fraction=clamp01((afterXp-floor)/need);
  const gainedFrom=row.beforeLevel<level?0:Math.min(fraction,clamp01((beforeXp-floor)/need));

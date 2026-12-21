@@ -75,13 +75,10 @@ export function WorkshopV2({state,onExit,notice,forge:actions,scope,embedded=fal
  /** Called after moving between Codex, Set and Piece, so an embedding screen can scroll back to the top. */
  onScreenChange?:()=>void;
 }){
- // The host clock can tick as slowly as once a minute. While a job is still running, tick every second so the
- // inline progress and the moment a craft becomes claimable are never stale.
- const [tick,setTick]=useState(()=>Date.now());
- const clock=Math.max(actions?.now??0,tick);
- const running=!!actions&&equipmentCraftQueueModel(state,clock).jobs.some(job=>!job.ready);
- useEffect(()=>{if(!running)return;const timer=setInterval(()=>setTick(Date.now()),1000);return()=>clearInterval(timer);},[running]);
- const forge:Forge|undefined=actions?{...actions,state,now:clock}:undefined;
+ // The per-second clock lives in the few rows that show time (see useForgeNow),
+ // not here: ticking at the root re-rendered the whole Workshop every second for
+ // as long as any Forge job existed, including screens that show no timer.
+ const forge:Forge|undefined=actions?{...actions,state}:undefined;
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),accent=gameplayAccentV2(C,'crafting');
  const player=useMemo(()=>workshopPlayerV2(state),[state]);
  const tiers=useMemo(()=>workshopTiersV2(player.classId),[player.classId]);
@@ -298,13 +295,24 @@ function blueprintHint(blueprintId:string,owned:boolean){
  return 'Rare drop from '+(names.length?names.join(', '):'Frostmarch hunts')+'. One copy teaches the whole set.';
 }
 
+/** The host clock can tick as slowly as once a minute. While a job is still running, tick every second so the
+ * inline progress and the moment a craft becomes claimable are never stale. Only the caller re-renders. */
+function useForgeNow(forge:Forge){
+ const [tick,setTick]=useState(()=>Date.now());
+ const now=Math.max(forge.now,tick);
+ const running=equipmentCraftQueueModel(forge.state,now).jobs.some(job=>!job.ready);
+ useEffect(()=>{if(!running)return;const timer=setInterval(()=>setTick(Date.now()),1000);return()=>clearInterval(timer);},[running]);
+ return now;
+}
+
 function CraftButton({forge,pieceId,gold,seconds,s,C}:{forge:Forge;pieceId:string;gold:number;seconds:number;s:S;C:ThemeColors}){
  const [busy,setBusy]=useState(false),[error,setError]=useState<string|null>(null);
+ const now=useForgeNow(forge);
  const recipeId='CRAFT_'+pieceId;
- const availability=equipmentCraftAvailability(forge.state,recipeId,forge.now);
+ const availability=equipmentCraftAvailability(forge.state,recipeId,now);
  // The queue itself is the confirmation: this piece's jobs are read from saved state, so they are still here
  // after leaving and returning, and a second tap is visibly a second craft.
- const jobs=equipmentCraftQueueModel(forge.state,forge.now).jobs.filter(job=>job.recipeId===recipeId)
+ const jobs=equipmentCraftQueueModel(forge.state,now).jobs.filter(job=>job.recipeId===recipeId)
   .sort((a,b)=>Number(b.ready)-Number(a.ready)||a.completesAtMs-b.completesAtMs);
  const queued=jobs.length>0,disabled=busy||!availability.ready;
  const craft=async()=>{
@@ -339,7 +347,8 @@ function CraftButton({forge,pieceId,gold,seconds,s,C}:{forge:Forge;pieceId:strin
 
 /** One row that follows the player through the Workshop: what the Forge is doing, and Claim the moment something is ready. */
 function ForgeStrip({forge,s,C}:{forge:Forge;s:S;C:ThemeColors}){
- const model=equipmentCraftQueueModel(forge.state,forge.now);
+ const now=useForgeNow(forge);
+ const model=equipmentCraftQueueModel(forge.state,now);
  if(!model.jobs.length)return null;
  const ready=model.jobs.filter(job=>job.ready),next=model.jobs.filter(job=>job.active).sort((a,b)=>a.completesAtMs-b.completesAtMs)[0];
  const summary=[model.ready?model.ready+' ready':'',model.active?model.active+' crafting'+(next?' · '+workshopDurationV2(next.remainingSeconds):''):'',model.waiting?model.waiting+' waiting':''].filter(Boolean).join(' · ');
@@ -354,7 +363,8 @@ function ForgeStrip({forge,s,C}:{forge:Forge;s:S;C:ThemeColors}){
 }
 
 function ForgeQueue({forge,s,C}:{forge:Forge;s:S;C:ThemeColors}){
- const model=equipmentCraftQueueModel(forge.state,forge.now);
+ const now=useForgeNow(forge);
+ const model=equipmentCraftQueueModel(forge.state,now);
  if(!model.jobs.length)return null;
  const jobs=[...model.jobs].sort((a,b)=>Number(b.ready)-Number(a.ready)||a.completesAtMs-b.completesAtMs).slice(0,4);
  return <View style={[s.card,s.gapSm]}>

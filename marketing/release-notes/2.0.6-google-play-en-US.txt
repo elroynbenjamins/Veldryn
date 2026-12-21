@@ -6,6 +6,10 @@ Guild boss: dungeon-style arena, contribution leaderboard, bank names and Office
 
 Companions: one free technique, tile-grid Codex, extra Camp slots at Exploration 25/50.
 
+Gathering rebalanced: steeper XP curve past level 25, herbalism parity fix, tool bonus cap halved.
+
+Frostmarch dungeon prepared. Frostfall 2026 gift redeem code activated.
+
 Animated profile sets: new sprites, banners and backgrounds. Shorter Forge craft-to-equip flow.
 
-Early skills run faster at low levels, scaling to full by 10.
+Early skills run faster at low levels, scaling to full by 10. Many bug fixes.

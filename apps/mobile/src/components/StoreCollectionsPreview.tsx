@@ -15,7 +15,7 @@ const COLLECTIONS=[
 const EXAMPLES=[{symbol:'◇',rarity:'BASIC',kind:'Profile border'},{symbol:'✦',rarity:'RARE',kind:'Profile icon'},{symbol:'❈',rarity:'PRESTIGE',kind:'Emote set'}] as const;
 
 export function StoreCollectionsPreview(){
- const C=useGameTheme(),s=useMemo(()=>styles(C),[C]),[selected,setSelected]=useState<(typeof COLLECTIONS)[number]['id']>('Harvestwake');
+ const C=useGameTheme(),s=useMemo(()=>styles(C),[C]),[selected,setSelected]=useState<(typeof COLLECTIONS)[number]['id']>('Frostfall');
  const language=useGameLanguage(),copy=(source:string)=>language==='de'?profileText(language,source):source;
  const collection=COLLECTIONS.find(row=>row.id===selected)??COLLECTIONS[0];
  return <View style={s.root}>

@@ -120,13 +120,8 @@ for(const [index,name] of ['Rimehorn Alpha','Choirbreaker','Rimeplate Guard'].en
  FROSTMARCH_ENCOUNTERS[`FROST_LAKE_ELITE_0${index+1}`]=()=>elite(`FROST_LAKE_ELITE_${index+1}`,name,70,'ice',index,35_000,5_600,2_100);
  FROSTMARCH_ENCOUNTERS[`FROST_CHOIR_ELITE_0${index+1}`]=()=>elite(`FROST_CHOIR_ELITE_${index+1}`,name,70,'ice',index,35_800,5_700,2_150);
 }
-// Attack retuned for the regional clear-rate gate: at 6_500 / 6_650 a level-70
-// baseline party cleared EXP_005 15% and EXP_006 0% against a 75% floor, with
-// every loss at the boss and none in the rooms. 5_850 / 5_720 put them at 87%
-// and 88%. The Cantor is cut harder because its healing pressure compounds
-// with its own damage against a single healer.
-FROSTMARCH_ENCOUNTERS.BOSS_EXP_BELLBEAST=()=>boss('BOSS_EXP_BELLBEAST','The Bellbeast of Shiverlake',70,'ice',112_000,5_850,2_500);
-FROSTMARCH_ENCOUNTERS.BOSS_EXP_CANTOR=()=>boss('BOSS_EXP_CANTOR','The Frozen Cantor',70,'ice',116_000,5_720,2_550);
+FROSTMARCH_ENCOUNTERS.BOSS_EXP_BELLBEAST=()=>boss('BOSS_EXP_BELLBEAST','The Bellbeast of Shiverlake',70,'ice',112_000,6_500,2_500);
+FROSTMARCH_ENCOUNTERS.BOSS_EXP_CANTOR=()=>boss('BOSS_EXP_CANTOR','The Frozen Cantor',70,'ice',116_000,6_650,2_550);
 
 export const ASHLANDS_ENCOUNTERS:Record<string,()=>CombatantDefinition[]>={};
 const ashBattleNames:[string,string][][]=[[['Cinder Mireling','Blackglass Beetle']],[['Ember Wraith','Ashen Marauder']],[['Fen Reaver','Glassbone Hound']],[['Crucible Imp','Charred Adept']],[['Molten Pilgrim','Cinderbound Guard']],[['Prime Scoria','Ashen Colossus']]];

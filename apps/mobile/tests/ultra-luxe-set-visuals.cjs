@@ -1,48 +1,18 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),ts=require('typescript');
-const code=ts.transpileModule(fs.readFileSync(path.join(__dirname,'../src/core/ultra-luxe-set-visuals.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
-const mod={exports:{}};new Function('exports','module',code)(mod.exports,mod);
-const {ultraLuxeVisualTier,resolveTesterUltraLuxeVisuals}=mod.exports;
-const set={background:'b',border:'f',pet:'p',title:'t',badge:'g'};
-const matching={background:'b',border:'f',pet:'p',verifiedTitleId:'t',displayedBadges:['g']};
-assert.equal(ultraLuxeVisualTier(set,matching),'ascendant');
-assert.equal(ultraLuxeVisualTier(set,{...matching,verifiedTitleId:undefined}),'ascendant');
-assert.equal(ultraLuxeVisualTier(set,{...matching,displayedBadges:[]}),'ascendant');
-assert.equal(ultraLuxeVisualTier(set,{...matching,pet:'other'}),'ascendant');
-assert.equal(ultraLuxeVisualTier(set,{...matching,pet:undefined,verifiedTitleId:undefined,displayedBadges:[]}),'ascendant');
-assert.equal(ultraLuxeVisualTier(set,{...matching,border:'other'}),'individual');
-assert.equal(ultraLuxeVisualTier(set,{...matching,background:'other'}),'individual');
+assert(!fs.existsSync(path.join(__dirname,'../src/core/ultra-luxe-set-visuals.ts')),'the Celestial-only visual tier bridge is deleted');
 const root=path.join(__dirname,'../src/components');
 const read=f=>fs.readFileSync(path.join(root,f),'utf8');
 assert(read('profile/UltraLuxeIdentityMotion.tsx').includes('if(!verified||!motion)'));
 assert(!read('PlayerBadges.tsx').includes('Animated.')&&read('PlayerBadges.tsx').includes('art(size)'));
-for(const name of ['CelestialSovereignPreview','AbyssalMajestyPreview','LuxeIdentityCard'])assert(read('profile/'+name+'.tsx').includes('<UltraLuxeIdentityMotionProvider'));
-// The four retained sets share one identity card, which owns the provider.
+for(const name of ['LuxeIdentityCard'])assert(read('profile/'+name+'.tsx').includes('<UltraLuxeIdentityMotionProvider'));
+// The two retained sets share one identity card, which owns the provider.
 for(const name of ['NextPremiumShowcaseReview'])assert(read('profile/'+name+'.tsx').includes('<LuxeIdentityCard theme='));
-for(const name of ['PublicProfileScene','ProfileScenePreview']){const source=read(name+'.tsx');assert((source.match(/<UltraLuxeTitleText/g)||[]).length===2);assert(source.includes('verified={!!candidateTitle}')&&source.includes('candidateShowcase('));}
-console.log('Full-set visual tier, mixed pieces and verified identity gating passed.');
+for(const name of ['PublicProfileScene','ProfileScenePreview']){const source=read(name+'.tsx');assert((source.match(/<UltraLuxeTitleText/g)||[]).length===1);assert(source.includes('verified={!!candidateTitle}')&&source.includes('candidateShowcase('));}
+console.log('Verified identity gating passed.');
 
-const allow={background:true,border:true,pet:true},deny={background:false,border:false,pet:false};
-const groups=[[["background","premium:celestial-sovereign:astral-sanctum","ascendant-celestial-astral-sanctum"],["border","premium:celestial-sovereign:crown-of-cosmos","ascendant-celestial-crown-of-the-cosmos"],["pet","premium:celestial-sovereign:aetherion-starborn","ascendant-celestial-aetherion"]]];
-for(const group of groups){
- const old=Object.fromEntries(group.map(([kind,id])=>[kind,id]));
- const expected=Object.fromEntries(group.map(([kind,,id])=>[kind,kind==='pet'?group.find(g=>g[0]==='pet')[1]:id]));
- const selection={...old,verifiedTitleId:'verified',displayedBadges:['badge']};
- const original=JSON.stringify(selection);
- const resolved=resolveTesterUltraLuxeVisuals(selection,allow);
- assert.deepEqual(resolved,{...selection,...expected});
- assert.deepEqual(resolveTesterUltraLuxeVisuals(selection,deny),selection);
- assert.deepEqual(resolveTesterUltraLuxeVisuals(resolved,allow),resolved);
- assert.equal(resolveTesterUltraLuxeVisuals(selection,{...allow,pet:false}).pet,old.pet);
- assert.equal(JSON.stringify(selection),original);
- assert.equal(ultraLuxeVisualTier({...expected,title:'verified',badge:'badge'},resolved),'ascendant');
-}
-for(const id of ['premium:abyssal-majesty:forgotten-abyss','premium:paradox-eternal:fractured-eternity','premium:draconic-dominion:dominion-of-ash','premium:draconic-dominion:throne-of-embers','PET_001',null,undefined]){
- const item={background:id,border:id,pet:id,displayedBadges:[]};
- assert.deepEqual(resolveTesterUltraLuxeVisuals(item,allow),item);
-}
-assert(read('ProfileScenePreview.tsx').includes('state.account.unlockedProfileBackgroundIds?.includes(backgroundId)')&&!read('ProfileScenePreview.tsx').includes('profileCosmeticsTester(state)'));
+for(const name of ['PublicProfileScene','ProfileScenePreview'])assert(!/resolveTesterUltraLuxeVisuals|ultraLuxeVisualTier|ultraLuxeSceneEffectCompatible|Celestial|abyssal|draconic/.test(read(name+'.tsx')),'no deleted Luxe branch remains in '+name);
 assert(read('PublicProfileScene.tsx').includes('const testerPreview=profile.cosmeticsPreview===true'));
-console.log('Tester render-only ID bridge passed: per-piece eligibility, no mutation, identity and unrelated items preserved.');
+console.log('Deleted Luxe render bridge is gone from both profile scenes.');
 
 for(const name of ['PublicProfileScene','ProfileScenePreview']){
  const source=read(name+'.tsx');
@@ -50,45 +20,27 @@ for(const name of ['PublicProfileScene','ProfileScenePreview']){
  assert(source.includes('personalBackgroundVariants.get(renderBackgroundId)'));
  assert(source.includes('profileBorderSourceById.get(renderBorderId)'));
  assert(source.includes('petArtSource(renderPetId)'));
- assert(source.includes('renderBackgroundId===CELESTIAL_IDS.background')&&!source.includes('DRACONIC_IDS'));
+ assert(!source.includes('CELESTIAL_IDS')&&!source.includes('DRACONIC_IDS'));
+ // An equipped scene that no longer exists (a deleted set) renders the starter scene instead of nothing.
+ assert(source.includes("BASE_PROFILE_BACKGROUNDS.find(")&&source.includes("===renderBackgroundId)??BASE_PROFILE_BACKGROUNDS.find(")&&source.includes(".id==='asterfall-night')"),'unknown scene falls back to the starter scene in '+name);
 }
 console.log('Dedicated artwork preserved on standard and narrow-screen fallback paths.');
 
-const {ultraLuxeSceneEffectCompatible}=mod.exports;
-for(const match of ['premium:celestial-sovereign:celestial-alignment']){
- for(const none of [null,undefined,''])assert(ultraLuxeSceneEffectCompatible(none,match));
- assert(ultraLuxeSceneEffectCompatible(match,match));
- assert(!ultraLuxeSceneEffectCompatible('effect_gloamward_wisps',match));
-}
-for(const name of ['PublicProfileScene','ProfileScenePreview']){
- const source=read(name+'.tsx');
- assert((source.match(/ultraLuxeSceneEffectCompatible\(/g)||[]).length===1,'the dedicated scene respects the separately selected effect');
-}
 const stage=read('profile/ProfileStage.tsx');
-assert(read('ProfileScenePreview.tsx').includes('const ownsDedicated=canUseProfileCosmetic')&&!read('ProfileScenePreview.tsx').includes('if(ownsDedicated&&draconic'));
 assert(stage.indexOf('if(collapsed)return')>=0&&stage.indexOf('return <View style={s.dedicatedRoot}>')>stage.indexOf('if(collapsed)return'));
 assert(stage.includes('<ProfileScenePreview state={state} backgroundId={backgroundId} active={active} managedPrivateName={{style:privateName}}/>'));
 assert(stage.includes('dedicatedTools:{flexDirection:')&&stage.includes('active={false} reduceMotion'));
 const customize=fs.readFileSync(path.join(root,'../screens/ProfileCustomizeScreen.tsx'),'utf8');
 assert(customize.includes('collapsed={collapsed} active={!previewOpen}'));
-for(const name of ['CelestialSovereignPreview']){
- const source=read('profile/'+name+'.tsx');
- assert(source.includes('source={assets.background} fadeDuration={0}'));assert(source.includes('source={assets.border} fadeDuration={0}'));
-}
-assert(!read('profile/CelestialSovereignPreview.tsx').includes('const matchingLift='));
 console.log('Dedicated wardrobe stage, mixed effects, lifecycle and texture stability passed.');
 
 for(const name of ['ProfileScenePreview','PublicProfileScene']){
  const source=read(name+'.tsx');
  assert(source.includes('borderArt?.border??directBorder??'));
  assert(source.includes('borderId={borderArt||directBorder?'));
- for(const flag of ['celestialBackground','celestialBorder'])assert(source.includes('{active&&'+flag),'inactive preview must not mount '+flag);
  assert(source.includes('reduceMotion={!active||'),'inactive profile names stay static');
 }
 assert(stage.includes('reduceMotion numberOfLines={1} style={s.stripName}'));
-const ambient=read('profile/CelestialStandardEffects.tsx');
-assert(ambient.includes('running?<CelestialBorderLight'),'ordinary celestial rail uses the responsive closed-track renderer');
-assert(read('profile/CelestialBorderLight.tsx').includes('celestialBorderTracks(width,height,showcase)'),'ordinary rail and showcase share numerically tested closed trajectories');
 console.log('Direct artwork, inactive scene cleanup and closed ordinary border motion passed.');
 
 const sharedLayout=ts.transpileModule(fs.readFileSync(path.join(__dirname,'../src/core/luxe-showcase-identity-layout.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;

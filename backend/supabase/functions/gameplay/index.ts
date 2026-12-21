@@ -63865,9 +63865,20 @@ function observeSoloHuntTreeV2(state, nowMs, context) {
     nativeSustenanceCheckpointV2: keepSustain ? a.nativeSustenanceCheckpointV2 : void 0
   } };
 }
+function storedHuntCompactSkills(state, targetId) {
+  const a = state.activity;
+  if (!state.character || a?.kind !== "combat" || targetId !== void 0 && a.targetId !== targetId) return void 0;
+  const profile = a.soloHuntTreeV2?.compactSkills;
+  if (!profile) return void 0;
+  try {
+    return assertCompactSkillsV2(profile, state.character.classId);
+  } catch {
+    return void 0;
+  }
+}
 function soloHuntEffectiveStats(state, targetId = state.activity?.targetId) {
   const active2 = state.activity?.kind === "combat" && state.activity.targetId === targetId;
-  return effectiveStats(state, active2 ? soloHuntTreeEffectsV2(state) : void 0, active2 ? state.activity?.soloHuntTreeV2?.compactSkills : void 0);
+  return effectiveStats(state, active2 ? soloHuntTreeEffectsV2(state) : void 0, storedHuntCompactSkills(state, targetId));
 }
 function settleOutOfCombatRecovery(state, nowMs) {
   if (!state.character || state.activity?.kind === "combat" || !Number.isFinite(nowMs)) return state;
@@ -64160,8 +64171,7 @@ function regionalHuntSeed(state, monsterId, index) {
 function combatRuntimeDetails(state, monsterId, nowMs = Date.now(), elapsedForSupply = 0, guardReview = false) {
   const c = state.character, baseMonster = MONSTERS.find((x) => x.id === monsterId);
   const activeTree = state.activity?.targetId === monsterId ? soloHuntTreeEffectsV2(state) : void 0, tree = projectConfirmedTreeEffectsV2(activeTree);
-  const savedSkills = state.activity?.kind === "combat" && state.activity.targetId === monsterId ? state.activity.soloHuntTreeV2?.compactSkills : void 0;
-  const compactSkills = savedSkills ? assertCompactSkillsV2(savedSkills, c.classId) : void 0;
+  const compactSkills = storedHuntCompactSkills(state, monsterId);
   const m = baseMonster, stats4 = effectiveStats(state, activeTree, compactSkills), modifiers = characterPermanentMultipliers(state, nowMs), companion = companionCombatContribution(state);
   const masteryBonuses = monsterMasteryCombatBonuses(state, monsterId);
   const style = classCombatStyle(c.classId), tactic = combatTactic(state.activity?.kind === "combat" ? state.activity.combatTacticId : void 0);

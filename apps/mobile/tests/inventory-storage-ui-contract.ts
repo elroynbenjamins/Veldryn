@@ -131,7 +131,14 @@ ok(!inspect.includes("gt('BONUS STATS')")&&inspect.includes("bonusRows.map(roll=
    &&inspect.includes("otherEffectLines=model.effectLines.filter(line=>!isBonusRoll(line)&&(!traitLine||line!==traitLine)")
    &&inspect.includes('const traitLine=item.type===\'gear\'?item.passive?.trim():undefined'),
    'Bonus stats must be prominent, compact, and not duplicated under expanded equipment details');
-ok(gearPreview.includes("gl('BONUS STATS')")&&!gearPreview.includes('rollTrack')
-   &&!gearPreview.includes('weaponBonusStrength')&&!gearPreview.includes('rollBadge'),
-   'Comparison must show bonus values without misleading roll-strength bars or ranking badges');
+// Roll meters are allowed on the comparison only because they read each copy's
+// own mint-time range, exactly as the inspector does. A bar drawn from a default
+// or inferred range would misgrade historical receipts, so the exact providers
+// and the unknown-version guard are what this pins.
+ok(gearPreview.includes("gl('BONUS STATS')")&&gearPreview.includes('bonusRollQualityRarity(')
+   &&gearPreview.includes('equipmentBonusRange(config.tier,stat,config.slot,record.rarity,version)')
+   &&gearPreview.includes('weaponBonusRange(config.tier,stat,version,record.rarity)')
+   &&gearPreview.includes('if(!record||!id||version===undefined)return undefined;')
+   &&!gearPreview.includes('weaponBonusStrength'),
+   'Comparison roll strength must be graded from each copy\'s own mint-time range, never a default version');
 console.log('PASS: compact themed inventory/bank controls, NEW feedback, favorites, safe bulk selection, Quick Inspect gear decisions and availability, capacity feedback, rarity frames and rarity-colored names');

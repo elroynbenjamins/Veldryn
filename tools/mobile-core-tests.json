@@ -263,6 +263,7 @@
   ".core-build/apps/mobile/tests/event-currency-promotion.js",
   ".core-build/apps/mobile/tests/event-reward-trail.js",
   ".core-build/apps/mobile/tests/event-overview.js",
+  ".core-build/apps/mobile/tests/festival-pouch.js",
   ".core-build/apps/mobile/tests/early-onboarding-exposure.js",
   ".core-build/apps/mobile/tests/onboarding-guide-v1.js",
   ".core-build/apps/mobile/tests/seasonal-quests.js",

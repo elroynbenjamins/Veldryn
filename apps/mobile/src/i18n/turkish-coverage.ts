@@ -4,6 +4,8 @@
  * Unknown text still falls back to English, never an invented translation.
  */
 export const TURKISH_COVERAGE = {
+  "Bonus range": "Bonus aralığı",
+  "COMBAT POWER": "SAVAŞ GÜCÜ",
   "Combat power": "Savaş gücü",
   // Region display headings follow the released level bands, not historic preview ranges.
   "REGION II · LEVEL 26–50": "II. BÖLGE · SEVİYE 26–50",

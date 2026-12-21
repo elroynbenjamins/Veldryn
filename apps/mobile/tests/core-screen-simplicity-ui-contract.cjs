@@ -9,11 +9,12 @@ const worldNavigator=read('components/WorldChapterNavigator.tsx');
 const guild=read('screens/GuildScreen.tsx');
 const party=read('components/PartyHubPanel.tsx');
 const equipment=read('components/EquipmentSetProgressPanel.tsx');
-assert.ok(events.includes('[showRates,setShowRates]=useState(false)'), 'event drop-rate detail starts collapsed');
-assert.ok(events.includes('accessibilityState={{expanded:showRates}}'), 'event earning disclosure state is accessible');
-assert.ok(events.includes('showRates?<Panel>'), 'exact earning rates and discovery odds remain opt-in');
+// The hub is one scrolling page, so earning rates are stated outright instead of
+// hidden behind a disclosure players never opened.
+assert.ok(!events.includes('setShowRates'), 'event drop rates are no longer hidden behind a disclosure');
+assert.ok(events.includes("{gl('How to earn')} {gl(definition.currencyName)}"), 'the hub states how the event currency is earned');
 assert.ok(events.includes('view.discoveries.map(')&&events.includes('view.sources.map('), 'all event odds and routes preserved');
-assert.ok(events.includes('onOpenActivities')&&events.includes('onOpenRewards')&&events.includes('onClaimDaily'), 'primary event actions retained');
+assert.ok(events.includes('onClaimAllRewards')&&events.includes('onOpenActivity')&&events.includes('onClaimDaily'), 'primary event actions retained');
 assert.ok(!crafting.includes('Uses the same authoritative recipes and materials as skill crafting.'), 'remove repeat explanation');
 assert.equal((crafting.match(/onPress=\{\(\)=>setFiltersOpen\(true\)\}/g)||[]).length,1, 'one filter/sort button instead of duplicate entry points');
 assert.ok(crafting.includes('sort===')&&crafting.includes('setSort(value)')&&crafting.includes('setCraftableOnly'), 'all sorting and availability filters preserved');

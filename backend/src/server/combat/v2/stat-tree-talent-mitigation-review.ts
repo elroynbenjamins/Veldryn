@@ -38,8 +38,13 @@ const pairs=new Set<string>([
 export function supportsTalentSoloReview(trigger:MasteryTrigger,action:MasteryAction):boolean{return pairs.has(trigger+':'+action);}
 const partyPairs=new Set<string>(['resource_spend:ally_shield_max_hp','ally_low_hp:ally_shield_max_hp']);
 export function supportsTalentPartyReview(trigger:MasteryTrigger,action:MasteryAction):boolean{return supportsTalentSoloReview(trigger,action)||partyPairs.has(trigger+':'+action);}
+/** The talent runtime was fenced out of production outright while it was a
+ * review slice. It is now reachable there only behind its own gate, so the
+ * default stays dark and the maths below are untouched: a deployment that
+ * does not set SOLO_TALENT_AUTHORITY behaves exactly as before. */
+const talentAuthorityBlocked=()=>process.env.NODE_ENV==='production'&&process.env.SOLO_TALENT_AUTHORITY!=='true';
 function issueReview(input:CombatInput,allocations:readonly TalentAllocationDraft[],party:boolean):TalentMitigationReviewAuthority{
- if(process.env.NODE_ENV==='production'||input.enemies.length!==1||input.initialPlayerState!==undefined||input.enemyDamageProfile!==undefined||
+ if(talentAuthorityBlocked()||input.enemies.length!==1||input.initialPlayerState!==undefined||input.enemyDamageProfile!==undefined||
   (party?input.players.length<2||input.players.length>4:input.players.length!==1))return fail('scope');
  const e=input.enemies[0],all=[...input.players,e];
  const duration=input.maxDurationMs??180000,tick=input.tickMs??100;
@@ -86,7 +91,7 @@ export function authorizeTalentNativeGemPair(input:CombatInput,authority:TalentM
  const s=issued.get(authority);
  if(!s||s.input!==input||s.fingerprint!==JSON.stringify(input))return fail('identity');
  if(!s.gemPair)return false;
- if(process.env.NODE_ENV==='production'||s.gemPair.gem!==gem||s.gemPair.enemy!==enemy||s.gemPair.equipment!==equipment)return fail('mixed_gem_identity');
+ if(talentAuthorityBlocked()||s.gemPair.gem!==gem||s.gemPair.enemy!==enemy||s.gemPair.equipment!==equipment)return fail('mixed_gem_identity');
  return true;
 }
 export function verifyTalentNativeGemEquipment(authority:TalentMitigationReviewAuthority,gear:ReadonlyMap<string,VerifiedV2EquipmentEffectSource>){
@@ -108,7 +113,7 @@ const contributions=(rows:readonly TalentIntentDraft[],channel:string)=>rows.fil
 export function authorizeTalentMitigationReview(input:CombatInput,authority:TalentMitigationReviewAuthority|undefined){
  if(authority===undefined)return undefined;
  const scope=issued.get(authority);
- if(process.env.NODE_ENV==='production'||!scope||scope.input!==input||scope.fingerprint!==JSON.stringify(input))return fail('identity');
+ if(talentAuthorityBlocked()||!scope||scope.input!==input||scope.fingerprint!==JSON.stringify(input))return fail('identity');
  const roster=new Map(scope.tokens.map(token=>{const snapshot=readTalentAuthorityDraft(token);const lane={snapshot,runtime:createTalentRuntimeDraft(token),sequence:0};return [snapshot.actorId,lane] as const;}));
  let action=0,periodicId=0,active:Action|undefined;
  const windows=new Map<string,Map<string,Window>>(),enemyWindows=new Map<string,Window>();

@@ -705,3 +705,23 @@ export function equipmentCraftAvailability(state:GameState,recipeId:string,nowMs
   if(model.freeSlots<=0&&model.freeWaiting<=0)return {ready:false,reason:`Equipment crafting backlog is full (${MAX_WAITING_EQUIPMENT_CRAFTS}/${MAX_WAITING_EQUIPMENT_CRAFTS})`,inputs,recipe};
   return {ready:true,reason:model.freeSlots>0?'Ready to reserve and start.':'Ready to reserve and join the waiting backlog.',inputs,recipe};
 }
+
+/** The most gem jobs one batch command may carry; the reducer rejects more. */
+export const MAX_GEM_BATCH=99;
+/** How many copies of one gem job can be queued right now.
+ *
+ * A batch command starts its jobs one at a time and fails as a whole if any one
+ * of them cannot start, so the screen must never offer more than this. It is
+ * measured by running the same start function the command runs, so it accounts
+ * for gems, Gold, reagents, free Forge slots and the waiting backlog together
+ * and cannot drift from those rules. */
+export function gemBatchCapacity(state:GameState,recipeId:string,kind:'refine'|'combine',nowMs:number):number{
+  let next=state,count=0;
+  try{
+    while(count<MAX_GEM_BATCH){
+      next=(kind==='refine'?startGemRefinement(next,recipeId,nowMs):startGemCombine(next,recipeId,nowMs)).state;
+      count++;
+    }
+  }catch{/* the first job that cannot start ends the batch */}
+  return count;
+}

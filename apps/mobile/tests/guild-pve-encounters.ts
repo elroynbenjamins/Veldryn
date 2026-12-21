@@ -163,3 +163,24 @@ const parsedTreasury=parseGuildPveTreasury(validTreasury);
 assert.equal(parsedTreasury.gold,validTreasury.gold);assert.equal(parsedTreasury.guildXp,validTreasury.guildXp);assert.deepEqual(parsedTreasury.materials,validTreasury.materials);
 for(const invalid of [null,[],{}, {...validTreasury,gold:null},{...validTreasury,materials:null},{...validTreasury,materials:[]},{...validTreasury,materials:{MOSS_FIBER:'5'}},{...validTreasury,guildXp:Infinity}])rejectsRaidPayload(()=>parseGuildPveTreasury(invalid));
 console.log('PASS guild raid RPC payload safety');
+
+// Hardened weekly bosses: the Raid Hall explains only a real, server-sent increase.
+import {guildPveHardening} from '../src/core/guild-pve-encounters';
+assert.equal(guildPveHardening(row),null);
+assert.equal(guildPveHardening({...row,hpMultiplier:1}),null);
+assert.equal(guildPveHardening({...row,hpMultiplier:1.004}),null);
+assert.equal(guildPveHardening({...row,hpMultiplier:1.75})?.percent,75);
+assert.equal(guildPveHardening({...row,hpMultiplier:1.25})?.percent,25);
+assert.equal(guildPveHardening({...row,hpMultiplier:1.05})?.percent,5);
+// Event bosses and malformed or impossible values never claim a tougher boss.
+assert.equal(guildPveHardening({...row,kind:'event',hpMultiplier:1.75}),null);
+assert.equal(guildPveHardening({...row,hpMultiplier:Number.NaN}),null);
+assert.equal(guildPveHardening({...row,hpMultiplier:Number.POSITIVE_INFINITY}),null);
+assert.equal(guildPveHardening({...row,hpMultiplier:0.5}),null);
+assert.equal(guildPveHardening({...row,hpMultiplier:undefined}),null);
+// The multiplier is transported, and a malformed one is still rejected outright.
+assert.equal(parseGuildPveBoard([{...row,hpMultiplier:1.75}])[0].hpMultiplier,1.75);
+assert.deepEqual(parseGuildPveBoard([{...row,hpMultiplier:null}]),[row]);
+rejectsRaidPayload(()=>parseGuildPveBoard([{...row,hpMultiplier:'1.75'}]));
+rejectsRaidPayload(()=>parseGuildPveBoard([{...row,hpMultiplier:-1}]));
+console.log('PASS hardened weekly boss presentation and transport');

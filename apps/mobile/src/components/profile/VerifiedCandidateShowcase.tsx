@@ -1,17 +1,12 @@
-import {AbyssalMajestyPreview} from './AbyssalMajestyPreview';
-import {AbyssalStandardBorderEffects} from './AbyssalBorderLight';
-import {getAbyssalReviewAssets} from '../../theme/abyssal-integration-assets';
-import {ABYSSAL_IDS} from '../../core/abyssal-showcase-layout';
-import {useState,type ComponentProps} from 'react';
-import {View,useWindowDimensions,type Animated} from 'react-native';
+import {useState,type ReactNode} from 'react';
+import {View,useWindowDimensions,type Animated,type ImageSourcePropType} from 'react-native';
 import {useCosmeticMotionPolicy,useLoopProgress} from '../anim/motion';
 import {NEXT_PREMIUM_SETS,NEXT_PREMIUM_STAGE,nextPremiumStageSupported} from '../../core/next-premium-set-review';
 import {NextPremiumShowcaseReview,NextPremiumStandardBorderEffects} from './NextPremiumShowcaseReview';
-type Props=Omit<ComponentProps<typeof AbyssalMajestyPreview>,'assets'> & {collectionId:string;combatPower?:number;
+type Props={alternatePetSource?:ImageSourcePropType;petAccessibilityLabel?:string;portrait:ReactNode;identity:ReactNode;badges?:ReactNode;guild?:ReactNode;fallback:ReactNode;fullSet?:boolean;active?:boolean;reduceMotion?:boolean;collectionId:string;combatPower?:number;
  /** Review tooling only: an externally driven 0..1 scene clock. Never set by profile routes. */
  reviewClock?:Animated.Value};
 export function VerifiedCandidateShowcase({collectionId,reviewClock,...props}:Props){
- if(collectionId==='ascendant-abyssal-majesty'){const a=getAbyssalReviewAssets();if(!a)return <>{props.fallback}</>;return <AbyssalMajestyPreview {...props} assets={a.scene}/>;}
  if(NEXT_PREMIUM_SETS.some(set=>set.id===collectionId))return <VerifiedNextPremiumShowcase collectionId={collectionId} reviewClock={reviewClock} {...props}/>;
  return <>{props.fallback}</>;
 }
@@ -28,7 +23,6 @@ function VerifiedNextPremiumShowcase({collectionId,alternatePetSource,portrait,i
  </View>;
 }
 export function VerifiedCandidateBorderEffects({id,active,reduceMotion}:{id:string;active:boolean;reduceMotion?:boolean}){
- if(id===ABYSSAL_IDS.border){const a=getAbyssalReviewAssets();if(!a)return null;return <AbyssalStandardBorderEffects active={active} reduceMotion={reduceMotion} art={a.scene}/>;}
  const set=NEXT_PREMIUM_SETS.find(s=>s.border===id);
  return set?<NextPremiumStandardBorderEffects set={set} active={active} reduceMotion={reduceMotion}/>:null;
 }

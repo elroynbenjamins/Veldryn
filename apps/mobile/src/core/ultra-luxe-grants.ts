@@ -1,16 +1,13 @@
 import type {GameState,CharacterState} from './types';
 
-/** Server-owned collection grants. Never use the mutable save's ownership lists as proof. */
-export const ULTRA_LUXE_GRANT_COLLECTIONS=[] as const;
-export const ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS=[] as const;
-const FOUR_COLLECTIONS=[...ULTRA_LUXE_GRANT_COLLECTIONS,...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS] as const;
-/** Six-set authority is separate from the existing four-set grant gate. */
-const SIX_ONLY_COLLECTIONS=[
+/** Server-owned collection grants. Never use the mutable save's ownership lists as proof.
+ * The two retained Luxe sets are enabled only by the explicitly configured server authority. */
+const ALL_COLLECTIONS=[
  {id:'ascendant-sakura-enchantment',background:'ascendant-sakura-petal-sanctuary',border:'ascendant-sakura-blossom-crown',icon:null,title:'ascendant-sakura-title',titleName:'Sakura Dreamkeeper',badge:'ascendant_sakura_blossom_crest',nameStyle:'ascendant-sakura-name'},
  {id:'ascendant-stormforged-sovereign',background:'ascendant-stormforged-thunderkeep',border:'ascendant-stormforged-steel-crown',icon:null,title:'ascendant-stormforged-title',titleName:'Stormforged Warden',badge:'ascendant_stormforged_wolf_crest',nameStyle:'ascendant-stormforged-name'},
 ] as const;
-const ALL_COLLECTIONS=[...ULTRA_LUXE_GRANT_COLLECTIONS,...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS,...SIX_ONLY_COLLECTIONS] as const;
-function grantRows(includeCandidates:boolean,includeSix=false){return includeCandidates&&includeSix?ALL_COLLECTIONS:includeCandidates?FOUR_COLLECTIONS:ULTRA_LUXE_GRANT_COLLECTIONS;}
+/** Both gates must be on; either alone projects nothing. */
+function grantRows(includeCandidates:boolean,includeSix=false):readonly (typeof ALL_COLLECTIONS)[number][]{return includeCandidates&&includeSix?ALL_COLLECTIONS:[];}
 /** Only exact collection grants authorize these two portraits per retained Luxe set. */
 export const ULTRA_LUXE_PORTRAITS_BY_COLLECTION:Readonly<Record<string,readonly string[]>>={
  'ascendant-sakura-enchantment':['ascendant-sakura-enchantment-portrait-female','ascendant-sakura-enchantment-portrait-male'],
@@ -19,7 +16,7 @@ export const ULTRA_LUXE_PORTRAITS_BY_COLLECTION:Readonly<Record<string,readonly 
 export function ultraLuxeGrantProjection(raw:unknown,includeCandidates=false,includeSix=false){
  const ids=new Set(Array.isArray(raw)?raw.filter((id):id is string=>typeof id==='string'):[]);
  const rows=grantRows(includeCandidates,includeSix).filter(row=>ids.has(row.id));
- return {collectionIds:rows.map(row=>row.id),backgrounds:rows.map(row=>row.background),borders:rows.map(row=>row.border),pets:[] as string[],icons:rows.flatMap(row=>[...(row.icon?[row.icon]:[]),...(includeCandidates&&includeSix?ULTRA_LUXE_PORTRAITS_BY_COLLECTION[row.id]??[]:[])]),titles:rows.map(row=>row.title),badges:rows.map(row=>row.badge),nameStyles:rows.flatMap(row=>row.nameStyle?[row.nameStyle]:[])};
+ return {collectionIds:rows.map(row=>row.id),backgrounds:rows.map(row=>row.background),borders:rows.map(row=>row.border),pets:[] as string[],icons:rows.flatMap(row=>ULTRA_LUXE_PORTRAITS_BY_COLLECTION[row.id]??[]),titles:rows.map(row=>row.title) as string[],badges:rows.map(row=>row.badge),nameStyles:rows.map(row=>row.nameStyle)};
 }
 const retiredPetIds=new Set<string>(["ascendant-celestial-aetherion","ascendant-draconic-vharaxis","ascendant-abyssal-nhalzuun","ascendant-paradox-aeon","ascendant-sakura-spirit-fox","ascendant-stormforged-direwolf","premium:celestial-sovereign:aetherion-starborn","premium:draconic-dominion:vharaxis-eternal-flame","premium:abyssal-majesty:nhalzuun-abyssborn","premium:paradox-eternal:aeon-timeless"]);
 const privateId=(id:string)=>id.startsWith('ascendant-')||id.startsWith('ascendant_');
@@ -53,10 +50,6 @@ export function withVerifiedUltraLuxeGrants(state:GameState,raw:unknown,includeC
   unlockedTitleIds:replacePrivate(state.account.unlockedTitleIds,grants.titles),
  },character:state.character?sanitize(state.character):state.character,
  ...(state.otherCharacters?{otherCharacters:state.otherCharacters.map(row=>({...row,character:sanitize(row.character)}))}:{})};
-}
-export function verifiedUltraLuxeTitleId(title:string|undefined,raw:unknown,includeCandidates=false){
- const grants=ultraLuxeGrantProjection(raw,includeCandidates);
- return grantRows(includeCandidates).find(row=>row.titleName===title&&grants.titles.includes(row.title))?.title;
 }
 
 /** Reserve exact canonical title names, including whitespace/case variants.

@@ -5,7 +5,7 @@ import {potionDef} from '../../apps/mobile/src/content/alchemy';
 import {FROST_WYRM_ENCOUNTER,SAND_TYRANT_ENCOUNTER,SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER,REGIONAL_STORY_BOSS_BALANCE_VERSION,simulateStoryBossBattle,type FallenKnightPlayerSnapshot,type StoryBossEncounter,type StoryBossBattleResult} from '../../apps/mobile/src/core/story-boss';
 import {rebasedCombatLevelFromLegacyLevel as rebaseLevel} from '../../apps/mobile/src/core/progression';
 import type {CombatantDefinition} from '../src/server/combat/types';
-import {regionalCombatCatalogEntryV1,resolveRegionalCombatV1,startRegionalCombatV1,SUNSCAR_REGIONAL_COMBAT_CATALOG_V1,type RegionalBossOutcomeV1,type RegionalCombatReplayCueV1,type RegionalCombatReservationV1,type RegionalCombatStoreV1,type RegionalCombatStoredResultV1} from '../src/server/combat/regional-combat-runtime-v1';
+import {REGIONAL_KEYSTONE_GRADE_V1,REGIONAL_KEYSTONE_GRANT_VERSION_V1,regionalCombatCatalogEntryV1,resolveRegionalCombatV1,startRegionalCombatV1,SUNSCAR_REGIONAL_COMBAT_CATALOG_V1,type RegionalBossOutcomeV1,type RegionalCombatReplayCueV1,type RegionalCombatReservationV1,type RegionalCombatStoreV1,type RegionalCombatStoredResultV1} from '../src/server/combat/regional-combat-runtime-v1';
 import {deriveOnlineCoopLoadout} from './coop-loadout';
 import {compileGameplayCompactSkillsV2,readEncounterTreeV2,encounterTreeAuthorityActiveV2} from './gameplay-tree-authority-v2';
 import {compileServerSkillBuildV2} from '../src/server/combat/v2/skill-effects';
@@ -145,6 +145,14 @@ export class OnlineRegionalCombatRuntimeV1{
    // receipt. Subsequent build edits cannot alter a reserved encounter.
    stats:compiled.stats,abilities:compiled.abilities,combatV2:compiled.combatV2,tags:compiled.tags,
    regionalSkillTreeVersion:'regional-skills-v2-20261210',regionalSkillBuildRevision:tree!.buildRevision,
+   // Keystones are the same saved selection the stat channels above came
+   // from, compiled by this server and never read from a request. Only this
+   // full 2.0 runtime lane can execute them, so the story-boss simulator
+   // above carries none. Executing them has its own release gate.
+   ...(tree!.effectFamilies.length?{statTreeEffectGrant:{
+    version:REGIONAL_KEYSTONE_GRANT_VERSION_V1,grade:REGIONAL_KEYSTONE_GRADE_V1,
+    buildRevision:tree!.buildRevision,families:[...tree!.effectFamilies].sort(),
+   }}:{}),
   }:undefined;
   const store=new RpcRegionalCombatStore(this.services,accountId,encounterTreeAuthorityActiveV2(this.services,game.serverNow)?game.version:undefined);
   const reservation=await startRegionalCombatV1({

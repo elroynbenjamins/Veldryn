@@ -43,8 +43,10 @@ def inventory():
             icon_id = quoted or "class:" + symbol
             asset = (path.parent / relative).resolve()
             rows.append((icon_id, asset, None))
-        if "profile-icon-assets" in registry:
-            atlas = (path.parent / ATLAS.search(source).group(1)).resolve()
+        # No portrait currently lives in a shared atlas; keep the reader for a future one.
+        atlas_match = ATLAS.search(source) if "profile-icon-assets" in registry else None
+        if atlas_match:
+            atlas = (path.parent / atlas_match.group(1)).resolve()
             for icon_id, col, row in CELL.findall(source):
                 rows.append((icon_id, atlas, (int(col), int(row))))
     ids = [row[0] for row in rows]
@@ -58,8 +60,8 @@ def verify_approved_portraits(rows):
     manifest = json.loads((MOBILE / "art-review/manifest.json").read_text())
     approved = manifest["assets"]
     by_id = {icon_id: (path, cell) for icon_id, path, cell in rows}
-    if len(approved) != 40 or len({item["id"] for item in approved}) != 40:
-        raise ValueError("Expected 40 distinct owner-approved portraits")
+    if len(approved) != 36 or len({item["id"] for item in approved}) != 36:
+        raise ValueError("Expected 36 distinct owner-approved portraits")
     for item in approved:
         icon_id = item["id"]
         path = (ROOT / item["suggestedRepositoryPath"]).resolve()
@@ -74,7 +76,7 @@ def verify_approved_portraits(rows):
         with Image.open(path) as raw:
             if raw.format != "WEBP" or data[12:16] != b"VP8L" or raw.size != (512, 512) or raw.mode != "RGBA" or raw.getchannel("A").getextrema() != (0, 255):
                 raise ValueError(f"Approved portrait format, size or alpha mismatch: {icon_id}")
-    print("Verified 40 exact approved lossless WebP runtime portraits")
+    print("Verified 36 exact approved lossless WebP runtime portraits")
 
 def open_source(path, cell):
     with Image.open(path) as raw:

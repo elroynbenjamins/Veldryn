@@ -18,8 +18,6 @@ const App=Platform.OS==='web'&&process.env.EXPO_PUBLIC_BROWSER_REVIEW==='1'
     ?require('./src/dev/EventRewardReview').default
     :process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN==='luxe-showcase'
     ?require('./src/dev/LuxeShowcaseReview').default
-    :process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN==='celestial-sovereign'
-    ?require('./src/dev/CelestialSovereignReview').default
     :process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN==='profile-frame'
     ?require('./src/dev/GloamwardProfileReview').default
     :process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN==='profile-cosmetics'

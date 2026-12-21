@@ -2,7 +2,11 @@ import {readForgeSystemAnnouncement,type ForgeSystemAnnouncement} from './forge-
 import {displayStatPrecise} from './stat-display';
 
 const ROLL_LABELS={maxHp:'Max HP',armor:'Defense',ward:'Ward',tenacity:'Tenacity',critRate:'Crit Rate',haste:'Speed',penetration:'Penetration',accuracy:'Accuracy',potency:'Potency',evasion:'Evasion',critDamage:'Crit Damage',abilityDamage:'Ability Power',healingPower:'Healing Power'} as const;
-export type ForgeRollVersion=1|2|3|4|5|6|7|8|9;
+/** Every bonus-roll rule version an item may have been minted under. Extend this
+ * together with WEAPON_BONUS_ROLL_VERSION / EQUIPMENT_BONUS_ROLL_VERSION, or newly
+ * crafted items lose their roll-quality line in Forge chat. */
+export const FORGE_ROLL_VERSION_MAX=10;
+export type ForgeRollVersion=1|2|3|4|5|6|7|8|9|10;
 export type ForgeInspectRoll={stat:keyof typeof ROLL_LABELS;basisPoints:number;source?:'weapon'|'equipment';version?:ForgeRollVersion};
 export type ForgeInspectSnapshot={statMultiplier:number;rolls:readonly ForgeInspectRoll[]};
 export function readForgeInspectSnapshot(raw:unknown):ForgeInspectSnapshot|null{
@@ -15,7 +19,7 @@ export function readForgeInspectSnapshot(raw:unknown):ForgeInspectSnapshot|null{
   const {stat,basisPoints,source,version}=rawRoll as Record<string,unknown>;
   if(typeof stat!=='string'||!Object.prototype.hasOwnProperty.call(ROLL_LABELS,stat)||typeof basisPoints!=='number'||!Number.isSafeInteger(basisPoints)||basisPoints<0||basisPoints>10000)return null;
   const knownSource=source==='weapon'||source==='equipment'?source:undefined;
-  const knownVersion=typeof version==='number'&&Number.isInteger(version)&&version>=1&&version<=9?version as ForgeRollVersion:undefined;
+  const knownVersion=typeof version==='number'&&Number.isInteger(version)&&version>=1&&version<=FORGE_ROLL_VERSION_MAX?version as ForgeRollVersion:undefined;
   rolls.push({stat:stat as keyof typeof ROLL_LABELS,basisPoints,...(knownSource&&knownVersion?{source:knownSource,version:knownVersion}:{})});
  }
  return {statMultiplier:multiplier,rolls};

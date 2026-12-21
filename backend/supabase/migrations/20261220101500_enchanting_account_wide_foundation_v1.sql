@@ -42,7 +42,7 @@ as $$
  from generate_series(1,99) l
 $$;
 
-create table public.account_enchanting_v1(
+create table if not exists public.account_enchanting_v1(
  account_id uuid primary key references auth.users(id) on delete cascade,
  xp bigint not null check(xp>=0),
  level integer not null check(level between 1 and 100),
@@ -121,14 +121,20 @@ begin
   end if;
   v_sources:=array_append(v_sources,v_char_id);v_count:=v_count+1;
   -- Faith's merge rule: the larger legitimate legacy mirror, once per character.
-  v_xp:=0;v_mirror:=coalesce((v_char#>>'{character,enchantingXp}')::bigint,0);
-  for v_skill in select value from jsonb_array_elements(coalesce(v_char->'skills','[]'::jsonb)) loop
-   if v_skill->>'skillId'='enchanting' then
-    v_xp:=coalesce((v_skill->>'xp')::bigint,0);
-    exit;
-   end if;
-  end loop;
-  if v_xp<0 or v_mirror<0 or v_xp>v_cap or v_mirror>v_cap then raise exception 'INVALID_ENCHANTING_XP';end if;
+  -- A malformed legacy value must name its character: this runs for the whole
+  -- roster in one pass, and a bare cast error would not say which save to fix.
+  begin
+   v_xp:=0;v_mirror:=coalesce((v_char#>>'{character,enchantingXp}')::bigint,0);
+   for v_skill in select value from jsonb_array_elements(coalesce(v_char->'skills','[]'::jsonb)) loop
+    if v_skill->>'skillId'='enchanting' then
+     v_xp:=coalesce((v_skill->>'xp')::bigint,0);
+     exit;
+    end if;
+   end loop;
+  exception when invalid_text_representation or numeric_value_out_of_range then
+   raise exception 'INVALID_ENCHANTING_XP: %',v_char_id;
+  end;
+  if v_xp<0 or v_mirror<0 or v_xp>v_cap or v_mirror>v_cap then raise exception 'INVALID_ENCHANTING_XP: %',v_char_id;end if;
   v_xp:=greatest(v_xp,v_mirror);
   v_total_xp:=least(v_cap,v_total_xp+v_xp);
  end loop;
@@ -138,11 +144,16 @@ begin
 
  -- Install the read-only client mirror in the same transaction; legacy skills[]
  -- rows stay exactly as they were, on every character including parked ones.
+ -- The revision must advance like every other server-side write to this row:
+ -- the gameplay commit is a compare-and-swap on it, and without the bump a
+ -- command loaded just before this ran would commit its older state over the
+ -- mirror, leaving a ledger row that reports "already migrated" forever.
  update public.online_game_states
  set state=jsonb_set(
    jsonb_set(state,'{account,longTermAccountScopeId}',to_jsonb(p_account_id::text),true),
    '{account,enchantingProgress}',
-   jsonb_build_object('version',1,'accountId',p_account_id::text,'xp',v_total_xp),true)
+   jsonb_build_object('version',1,'accountId',p_account_id::text,'xp',v_total_xp),true),
+  revision=revision+1,updated_at=p_now
  where account_id=p_account_id;
 
  return jsonb_build_object('accountId',p_account_id,'alreadyMigrated',false,'xp',v_total_xp,
@@ -227,10 +238,15 @@ begin
  set xp=v_next,level=public.enchanting_skill_level_from_xp_v1(v_next),updated_at=p_now
  where account_id=p_account_id;
  -- Re-publish the mirror so a clamped or rejected client value cannot persist.
+ -- Only a real change advances the revision, so the common in-step sync does
+ -- not invalidate a gameplay command that is already in flight.
  update public.online_game_states
  set state=jsonb_set(state,'{account,enchantingProgress}',
-   jsonb_build_object('version',1,'accountId',p_account_id::text,'xp',v_next),true)
- where account_id=p_account_id;
+   jsonb_build_object('version',1,'accountId',p_account_id::text,'xp',v_next),true),
+  revision=revision+1,updated_at=p_now
+ where account_id=p_account_id
+  and state#>'{account,enchantingProgress}' is distinct from
+   jsonb_build_object('version',1,'accountId',p_account_id::text,'xp',v_next);
  return jsonb_build_object('accountId',p_account_id,'xp',v_next,
   'level',public.enchanting_skill_level_from_xp_v1(v_next),'rejectedXp',greatest(0,v_claimed-v_next));
 end $$;

@@ -4,7 +4,8 @@ import {selectedFaithBlessing} from './faith';
 import {professionMasteryMultipliers} from './profession-mastery-v40';
 import {skillAffinityModifiers} from './class-skill-affinities';
 import {forgeLevel,forgeSpeedBonus} from './forge-mastery';
-import {earlyActionTimeScaleForSkill} from './early-action-pacing';
+import {earlyActionTimeScale,earlyActionTimeScaleForSkill} from './early-action-pacing';
+import {enchantingLevel} from './account-enchanting-progress';
 
 export interface ProfessionActionDefinition{id:string;skillId:SkillId;seconds:number;xp:number;}
 export type ProfessionActionMode='batch'|'forge'|'instant';
@@ -25,7 +26,10 @@ export function professionActionPace(state:GameState,recipe:ProfessionActionDefi
  const speed=mastery.speed*(mode==='instant'?1:permanent.craftingSpeedMultiplier)*affinity.speedMultiplier*(mode==='forge'?1+forgeSpeedBonus(forgeLevel(state)):1);
  // The first levels of a profession run faster than its authored pace. Inputs,
  // outputs and XP per action are untouched; only the wait is shortened.
- const rawSeconds=recipe.seconds*earlyActionTimeScaleForSkill(state.skills,recipe.skillId)/Math.max(.1,speed);
+ // Enchanting is account-wide once its ledger exists: the character row is then
+ // frozen, so reading it would leave every alt on the early pace for good.
+ const early=recipe.skillId==='enchanting'?earlyActionTimeScale(enchantingLevel(state)):earlyActionTimeScaleForSkill(state.skills,recipe.skillId);
+ const rawSeconds=recipe.seconds*early/Math.max(.1,speed);
  const cycleSeconds=mode==='instant'?0:mode==='forge'?Math.max(1,Math.ceil(rawSeconds)):Math.max(1,rawSeconds);
  return {cycleSeconds,xpPerAction,affinity,mastery,speed};
 }

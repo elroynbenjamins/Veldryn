@@ -17,8 +17,7 @@ const ULTRA_LUXE_PROFILE_BORDER_IDS=new Set<string>([
  'ascendant-sakura-blossom-crown',
  'ascendant-stormforged-steel-crown',
 ]);
-const ULTRA_LUXE_PET_IDS=new Set<string>([
-]);
+const ULTRA_LUXE_PET_IDS=new Set<string>([]);
 const ULTRA_LUXE_BADGE_IDS=new Set<string>([
  'ascendant_sakura_blossom_crest','ascendant_stormforged_wolf_crest',
 ]);

@@ -160,6 +160,35 @@ export function applyCharacterLoadoutFullWithReport(state:GameState,id:string):L
  return {state:result,skipped:report.skipped};
 }
 
+/** Display-only projection of a saved build onto the character, for reading a
+ * loadout's stats and Combat Power without equipping it. The WHOLE build: its
+ * own gear copies, companion, food, pet and blessings. Previewing equipment ids
+ * alone left the character's own copies, companion and blessings in place, so a
+ * build that was not being worn was rated as a hybrid of itself and the worn
+ * one. Nothing is moved, validated or committed here: a copy this names may sit
+ * in the Bank or be gone entirely, which is why this is never a substitute for
+ * applyCharacterLoadoutFullWithReport. */
+export function characterLoadoutPreviewState(state:GameState,preset:CharacterLoadoutPreset|null|undefined):GameState{
+ const character=state.character;
+ // No preset means an UNSAVED slot: it owns no gear, so there is no build to
+ // project and the state is returned untouched. Such a slot has no stats or
+ // Combat Power of its own, and the screen prints none for it rather than
+ // passing the worn character's numbers off as that build's.
+ if(!preset||!character)return state;
+ const faith=preset.faithSelections
+  ?{...activeFaithPreferences(state),selectedBlessingIds:{...preset.faithSelections},selectedBlessingId:Object.values(preset.faithSelections)[0]}
+  :character.faith;
+ return {...state,character:{...character,
+  equipment:{...preset.equipment},
+  equipmentInstanceIds:{...(preset.equipmentInstanceIds??{})},
+  equippedFoodId:preset.foodId,
+  equippedCombatCompanionId:preset.companionId,
+  // `undefined` means this build never captured a pet; `null` means none.
+  selectedCosmeticPetId:preset.petId===undefined?character.selectedCosmeticPetId:(preset.petId??undefined),
+  faith,
+ }};
+}
+
 /** Per-loadout companion, cosmetic pet and faith selections. These are stored on
  * the preset and become live when the loadout is applied, so editing a build the
  * character is not currently using never changes the character. */

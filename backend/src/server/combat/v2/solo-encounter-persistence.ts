@@ -7,7 +7,7 @@
  * immutable stored readback, and no SQL endpoint callable by client JWTs.
  */
 import type {CombatInput,CombatResult,CombatantDefinition,DamageType} from '../types';
-import {simulateCombat} from '../engine-v2-review';
+import {simulateCombat} from '../engine';
 import {enemyV2SnapshotDigest,issueEnemyV2EngineAuthority} from './enemy-engine-authority';
 import {verifyPersistedEnemyKitsV2,
  type EnemyKitCandidateV2,type PersistedEnemyKitV2} from './enemy-kit-composer';

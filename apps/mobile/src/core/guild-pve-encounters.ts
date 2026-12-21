@@ -1,6 +1,6 @@
 export interface GuildPveEncounter {
  id:string;kind:'weekly'|'event';name:string;eventId?:string;startsAt:string;endsAt:string;claimEndsAt:string;
- maxHp:number;damage:number;personalDamage:number;allowanceUsed:number;contributors:number;claimed:number[];
+ maxHp:number;hpMultiplier?:number;damage:number;personalDamage:number;allowanceUsed:number;contributors:number;claimed:number[];
  weeklyRewardVersion?:number;earnedMilestone?:number;eventCycleWeekly?:boolean;rosterSize:number;personalCap:number;dailyCap:number;dailyUsed:number;eligible:boolean;attemptCap?:number;attemptsUsed?:number;pendingAttempts?:number;nextAttemptResolvesAt?:string;lastAttemptDamage?:number;lastAttemptCharacterDamage?:number;lastAttemptCompanionDamage?:number;lastAttemptCompanionId?:string;guildLevel?:number;requiredGuildLevel?:number;requiredCharacterLevel?:number;characterLevel?:number;
  contributorScores?:Array<{name:string;damage:number;mine:boolean}>;
 }
@@ -62,6 +62,20 @@ export function guildPvePresentation(row:Pick<GuildPveEncounter,'kind'|'name'|'e
  return {bossName:`${row.name} Vanguard`,bossTitle:row.name,summary:'Fight this seasonal threat in dedicated Guild Boss attempts.',activities:['combat'],visualKey:'default_event'};
 }
 
+/**
+ * A guild that keeps clearing its weekly boss with raid attempts to spare faces a
+ * tougher one: the server froze a 1.00x-1.75x HP multiplier into the encounter at
+ * creation. Returns null unless this encounter really carries extra health, so the
+ * Raid Hall only explains a difference the guild can see. The server is the only
+ * source of the number; nothing here recomputes it.
+ */
+export function guildPveHardening(row:Pick<GuildPveEncounter,'kind'|'hpMultiplier'>){
+ const raw=row.hpMultiplier;
+ const multiplier=typeof raw==='number'&&Number.isFinite(raw)&&raw>1?raw:1;
+ const percent=Math.round((multiplier-1)*100);
+ if(row.kind!=='weekly'||percent<1)return null;
+ return {multiplier,percent};
+}
 export function guildPveActivitySummary(kind:GuildPveEncounter['kind'],startsAt?:string,eventCycleWeekly=false){
  return kind==='weekly'
   ? startsAt&&Date.parse(startsAt)<Date.parse('2026-11-09T00:00:00Z')
@@ -116,7 +130,7 @@ function guildPveDate(value:unknown):value is string{
  return typeof value==='string'&&Number.isFinite(Date.parse(value));
 }
 const raidRequiredNumbers=['maxHp','damage','personalDamage','allowanceUsed','contributors','rosterSize','personalCap','dailyCap','dailyUsed'] as const;
-const raidOptionalNumbers=['weeklyRewardVersion','earnedMilestone','attemptCap','attemptsUsed','pendingAttempts','lastAttemptDamage','lastAttemptCharacterDamage','lastAttemptCompanionDamage','guildLevel','requiredGuildLevel','requiredCharacterLevel','characterLevel'] as const;
+const raidOptionalNumbers=['weeklyRewardVersion','earnedMilestone','attemptCap','attemptsUsed','pendingAttempts','lastAttemptDamage','lastAttemptCharacterDamage','lastAttemptCompanionDamage','guildLevel','requiredGuildLevel','requiredCharacterLevel','characterLevel','hpMultiplier'] as const;
 const raidOptionalStrings=['eventId','lastAttemptCompanionId'] as const;
 export function parseGuildPveBoard(value:unknown):GuildPveEncounter[]{
  if(!Array.isArray(value))throw new Error('Invalid guild PvE board');

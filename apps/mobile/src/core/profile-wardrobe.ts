@@ -1,5 +1,4 @@
 import {standardSetScene} from './profile-standard-scenes';
-import {CELESTIAL_COLLECTION,isCelestialBackground,isCelestialBorder} from './ascendant-cosmetics';
 import {ownedUltraLuxeTitles} from './ultra-luxe-titles';
 import {isRetiredDeluxePet} from './ultra-luxe-cosmetics';
 import type {GameState} from './types';
@@ -14,7 +13,6 @@ import {frostfallRewardsDiscoverable,FROSTFALL_2026_EVENT_ID} from './frostfall-
 import {canUseProfileEffect,profileAnimatedBorderDefinition,profileEffectDefinition} from './profile-effects';
 import {profileAnimatedEffectCategoryEnabled,profileAnimatedPieceEnabled} from './profile-cosmetic-access';
 import {wave2SetFor} from './profile-cosmetic-wave2';
-import {PREMIUM_PROFILE_COSMETICS} from './profile-premium-cosmetics';
 
 /** One flat wardrobe model so the Look tab renders every cosmetic family the same way:
  * a chip with an owned/total count and a grid of tiles that carry their own unlock source. */
@@ -41,7 +39,7 @@ export function wardrobeAnimatedSetPiece(row:Pick<WardrobeRow,'kind'|'id'|'clear
  if(row.clear||!row.id)return false;
  if(row.kind==='effect')return !!profileEffectDefinition(row.id);
  if(row.kind==='frame')return !!profileAnimatedBorderDefinition(row.id);
- if(row.kind==='scene')return !!standardSetScene(row.id)||PREMIUM_PROFILE_COSMETICS.some(set=>set.backgroundId===row.id);
+ if(row.kind==='scene')return !!standardSetScene(row.id);
  if(row.kind==='pet')return false;
  return false;
 }
@@ -72,7 +70,7 @@ function sceneRows(state:GameState,assets:WardrobeAssets,nowMs:number):WardrobeR
  const base=BASE_PROFILE_BACKGROUNDS.map(item=>({kind:'scene' as const,id:item.id,name:item.name,group:'Starter',unlocked:true,equipped:equipped===item.id}));
  const released=assets.scenes.filter(item=>!BASE_PROFILE_BACKGROUNDS.some(row=>row.id===item.id)&&profileCosmeticReleased(state,'background',item.id,nowMs));
  return [...base,...released.map(item=>{const unlocked=canUseProfileCosmetic(state,'background',item.id);
-  return {kind:'scene' as const,id:item.id,name:item.name,group:standardSetScene(item.id)?'Cosmetics':isCelestialBackground(item.id)?'Ascendant':item.id.startsWith('dungeon:')?'Dungeon':'Event',unlocked,equipped:equipped===item.id,...(unlocked?{}:lockFields(state,'background',item.id))};})];
+  return {kind:'scene' as const,id:item.id,name:item.name,group:standardSetScene(item.id)?'Cosmetics':item.id.startsWith('dungeon:')?'Dungeon':'Event',unlocked,equipped:equipped===item.id,...(unlocked?{}:lockFields(state,'background',item.id))};})];
 }
 
 function frameRows(state:GameState,assets:WardrobeAssets,nowMs:number):WardrobeRow[]{
@@ -80,7 +78,7 @@ function frameRows(state:GameState,assets:WardrobeAssets,nowMs:number):WardrobeR
  const released=assets.frames.filter(id=>profileCosmeticReleased(state,'border',id,nowMs));
  return [{kind:'frame' as const,id:'',name:'No frame',group:'Starter',unlocked:true,equipped:!equipped,clear:true},
   ...released.map(id=>{const unlocked=canUseProfileCosmetic(state,'border',id),source=profileRewardSource(state,'border',id);
-   return {kind:'frame' as const,id,name:isCelestialBorder(id)?CELESTIAL_COLLECTION.borderName:source.name,group:isCelestialBorder(id)?'Ascendant':source.destination==='Guild'?'Guild':id.startsWith('dungeon:')?'Dungeon':'Event',unlocked,equipped:equipped===id,...(unlocked?{}:lockFields(state,'border',id))};})];
+   return {kind:'frame' as const,id,name:source.name,group:source.destination==='Guild'?'Guild':id.startsWith('dungeon:')?'Dungeon':'Event',unlocked,equipped:equipped===id,...(unlocked?{}:lockFields(state,'border',id))};})];
 }
 
 function effectRows(state:GameState,assets:WardrobeAssets,includeUnreleased=false):WardrobeRow[]{

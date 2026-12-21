@@ -11,6 +11,7 @@ import {redeemRemembranceReward,type TrustedRemembranceContext} from './remembra
 import {buildRemembranceFestivalView} from './remembrance-view';
 import {readRemembranceChronicle,type ChronicleRepository} from './remembrance-chronicle';
 import {withVerifiedUltraLuxeGrants} from '../../apps/mobile/src/core/ultra-luxe-grants';
+import {withoutDeletedProfileCosmetics} from '../../apps/mobile/src/core/deleted-profile-cosmetics';
 import {newGame,refreshQuests} from '../../apps/mobile/src/core/game';
 import {accountExplorationProgress} from '../../apps/mobile/src/core/account-exploration-progress';
 import {compileGameplayCompactSkillsV2,encounterTreeAuthorityActiveV2,readGameplayTreeV2} from './gameplay-tree-authority-v2';
@@ -45,6 +46,10 @@ export interface GameplayServices{
  guardCheckpointReviewAccountId?:string;
   /** Saved co-op build projection; independently staged after tree authority. */
   coopSkillTreeAuthorityFromMs?:number;
+  /** Co-op keystone lane: publishes and executes the effect families a saved
+   * Stat Tree's keystones grant. Requires the co-op skill lane above, because
+   * keystones are Gems 2.0 effects that only the compiled 2.0 runtime executes. */
+  coopKeystoneAuthorityFromMs?:number;
  /** Separate default-off solo hunt activation. Frozen allocations survive settlement. */
  soloStatTreeAuthorityFromMs?:number;
  /** Independent 2.0.6 ordinary-hunt talent execution gate. Requires the
@@ -200,7 +205,9 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   }).sort():[];
   if(new Set(trustedCollectionIds).size!==trustedCollectionIds.length)throw Error('ultra_luxe_grant_projection_invalid');
   failureStage='snapshot_projection';
-  const storedState=rebaseCombatGameState(privateGrants?withVerifiedUltraLuxeGrants(loaded.state??newGame(loaded.serverNow),trustedCollectionIds,true,true):loaded.state??newGame(loaded.serverNow));
+  // Deleted cosmetics (the Gloamward store set, the premium: aliases of the deleted Luxe
+  // sets) are reset to defaults on every load, independent of the private grant gate.
+  const storedState=rebaseCombatGameState(withoutDeletedProfileCosmetics(privateGrants?withVerifiedUltraLuxeGrants(loaded.state??newGame(loaded.serverNow),trustedCollectionIds,true,true):loaded.state??newGame(loaded.serverNow)));
   const trustedState=request.method==='POST'
     ?snapshotEarnedLegacySeasonalClaims(storedState,loaded.serverNow)
     :storedState;

@@ -2,15 +2,21 @@ import { strict as assert } from 'node:assert';
 import { launchPlayer } from '../../combat/content/launch-combat';
 import { generateCoopRouteGraph } from '../route-generation';
 import { initialPersistentRunState, merchantOffers, purchaseMerchantOffer, resolveCoopNode } from '../node-resolution';
+import type { CoopRouteNode } from '../../../shared/coop-types';
 
+/** Route generation stopped placing merchant rooms: their supplies had nothing
+ * to be spent on, so the kind is filtered out of every new graph. The resolver
+ * stays, because saved in-progress graphs still contain merchant nodes and
+ * must still be playable, so this is what it has to keep working against.
+ * The fixture is built here rather than hunted for in a generated route, which
+ * is why this suite used to fail: it searched 100 graphs and found none. */
 const player=launchPlayer('Ironwarden',25), players=[player], runId='merchant-regression', secret='merchant-secret';
-let graph=generateCoopRouteGraph(secret,'EXP_001',runId,'content-v1','balance-v1');
-let merchant=graph.nodes.find(node=>node.kind==='merchant');
-for(let seed=1;!merchant&&seed<100;seed++){
- graph=generateCoopRouteGraph(secret,'EXP_001',`${runId}-${seed}`,'content-v1','balance-v1');
- merchant=graph.nodes.find(node=>node.kind==='merchant');
-}
-if(!merchant)throw new Error('route must expose a merchant fixture');
+const graph=generateCoopRouteGraph(secret,'EXP_001',runId,'content-v1','balance-v1');
+assert.equal(graph.nodes.some(node=>node.kind==='merchant'),false,
+ 'merchant rooms are back in generated routes: resolve this fixture from the route again');
+const sample=graph.nodes.find(node=>node.kind!=='entry'&&node.kind!=='boss')!;
+const merchant:CoopRouteNode={...sample,nodeId:'merchant-1',kind:'merchant',
+ contentId:'ROOT_MERCHANT_WAYPOST',nextNodeIds:[]};
 let state=initialPersistentRunState(players);state={...state,resources:5};
 const resolved=resolveCoopNode({runId,serverSecret:secret,node:merchant,players,state});
 assert.equal(resolved.success,true);state=resolved.state;

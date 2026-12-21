@@ -7,14 +7,16 @@ import {DUNGEON_MARKS_SHOP_RELEASED,PROFILE_COSMETICS_STORE_RELEASED} from './re
 import {PROFILE_COSMETIC_PORTRAITS} from './profile-cosmetic-icons';
 import {wave2SetFor,wave2Owned} from './profile-cosmetic-wave2';
 import {privateAnimatedProfileAccess} from './profile-cosmetic-access';
+import {isDeletedProfileCosmeticId} from './deleted-profile-cosmetics';
 import type {GameState} from './types';
 import {frostfallRewardsDiscoverable,FROSTFALL_2026_EVENT_ID} from './frostfall-reward-visibility';
 
 type ProfileIconCatalogRow={id:string;name:string;group:string;source:string;artworkReady?:boolean};
 
-/** Avatar retirement only: never filter actual pets, companions or monsters. */
+/** Avatar retirement only: never filter actual pets, companions or monsters.
+ * Portraits of deleted cosmetic sets are retired the same way. */
 export function isRetiredProfileIcon(id:string|undefined|null):boolean{
- return !!id&&(id.startsWith('creature:')||id.startsWith('companion:')||id.startsWith('pet:')||id==='event:pumpkin-piglet'||id==='event:harvest-guardian'||id==='event:spirit-lantern');
+ return !!id&&(isDeletedProfileCosmeticId(id)||id.startsWith('creature:')||id.startsWith('companion:')||id.startsWith('pet:')||id==='event:pumpkin-piglet'||id==='event:harvest-guardian'||id==='event:spirit-lantern');
 }
 const fallbackProfileIcon=(state:GameState)=>'class:'+(initialIconCharacter(state)?.classId??state.character?.classId??'IRONWARDEN');
 

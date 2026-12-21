@@ -9,16 +9,17 @@ function fail(message:string):never{throw new Error(message)}
 function ok(value:unknown,message:string){if(!value)fail(message)}
 function equal(actual:unknown,expected:unknown,message:string){if(actual!==expected)fail(message+': expected '+String(expected)+', got '+String(actual))}
 
-equal(PROFILE_COSMETIC_STORE_COLLECTIONS.length,4,'four approved standard profile cosmetic sets');
-equal(PROFILE_COSMETIC_STORE_PRODUCTS.length,4,'the Store has one product per complete cosmetic set');
-equal(PROFILE_COSMETIC_PORTRAITS.length,8+2*WAVE2_READY_SET_IDS.length,'each available set has two portraits');
-equal(PROFILE_COSMETIC_WARDROBE_COLLECTIONS.length,4+WAVE2_READY_SET_IDS.length,'wardrobe has legacy plus certified owner-only sets');
+equal(PROFILE_COSMETIC_STORE_COLLECTIONS.length,3,'three original standard profile cosmetic sets');
+ok(!PROFILE_COSMETIC_STORE_COLLECTIONS.some(row=>String(row.id)==='gloamward'),'the deleted Gloamward set is not a store collection');
+equal(PROFILE_COSMETIC_STORE_PRODUCTS.length,3,'the Store has one product per complete cosmetic set');
+equal(PROFILE_COSMETIC_PORTRAITS.length,6+2*WAVE2_READY_SET_IDS.length,'each available set has two portraits');
+equal(PROFILE_COSMETIC_WARDROBE_COLLECTIONS.length,3+WAVE2_READY_SET_IDS.length,'wardrobe has legacy plus certified owner-only sets');
 equal(new Set(PROFILE_COSMETIC_PORTRAITS.map(row=>row.id)).size,PROFILE_COSMETIC_PORTRAITS.length,'portrait ids are unique');
-equal(new Set(PROFILE_COSMETIC_STORE_PRODUCTS.map(row=>row.sku)).size,4,'set sku ids are unique');
+equal(new Set(PROFILE_COSMETIC_STORE_PRODUCTS.map(row=>row.sku)).size,3,'set sku ids are unique');
 ok(PROFILE_COSMETIC_STORE_PRODUCTS.every(row=>row.kind==='set'),'standard collections are never individual Store products');
 ok(PROFILE_COSMETIC_STORE_PRODUCTS.every(row=>row.checkoutEnabled===false),'no hidden set can checkout');
 ok(PROFILE_COSMETIC_STORE_PRODUCTS.every(row=>row.billing==='one_time'),'prepared cosmetic sets use one-time ownership semantics');
-ok(PROFILE_COSMETIC_STORE_PRODUCTS.every(row=>row.tier==='standard'),'these four sets are standard, not premium');
+ok(PROFILE_COSMETIC_STORE_PRODUCTS.every(row=>row.tier==='standard'),'these three sets are standard, not premium');
 for(const set of WAVE2_SETS){
  ok(!PROFILE_COSMETIC_STORE_COLLECTIONS.some(row=>row.border.itemId===set.borderId),'Wave 2 excluded from store');
  equal(PROFILE_COSMETIC_WARDROBE_COLLECTIONS.some(row=>row.id===set.id),WAVE2_READY_SET_IDS.includes(set.id),'Wave 2 wardrobe follows readiness');
@@ -58,8 +59,8 @@ for(const [source,german] of Object.entries(germanCosmeticStoreCopy)){
  equal(profileText('en',source),source,'English cosmetic UI unchanged');
  ok(german.trim(),'No empty German cosmetic copy');
 }
-equal(profileSourceText('de','Celestial Sovereign Collection'),'Celestial Sovereign-Sammlung','Ascendant unlock source localized');
+equal(profileSourceText('de','Frostbound Chime Collection'),'Frostbound Chime-Sammlung','Set unlock source localized');
 equal(profileSourceText('de','Animated showcase effect · Account-wide cosmetic ownership.'),'Animierter Showeffekt · Kontoweiter Besitz.','Animated effect unlock source localized');
 equal(profileText('de','Full set equipped, including animated name.'),'Komplettes Set einschließlich animiertem Namen ausgerüstet.','Premium equip confirmation localized');
 equal(profileText('de','Unlisted player content {name}'),'Unlisted player content {name}','Unknown content unchanged');
-console.log('PASS: hidden Cosmetics Store has four set-only products with border, effect and two human portrait icons each');
+console.log('PASS: hidden Cosmetics Store has three set-only products with border, effect and two human portrait icons each');

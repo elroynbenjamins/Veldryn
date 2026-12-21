@@ -73,7 +73,7 @@ for(const {id,name} of asterServerNames){
 }
 const {companionContent}=require('../src/i18n/companions.ts');
 const descriptions=Object.entries(germanCompanionCombatDescriptions);
-assert.equal(descriptions.length,16,'Expected 16 new German authored descriptions');
+assert.equal(descriptions.length,11,'Expected 11 new German authored descriptions');
 for(const [english,german] of descriptions){
  assert.ok((core+event+guild+backend).includes(english),'Source description drift: '+english);
  assert.ok(german.length>20&&german!==english,'Description has not been translated: '+english);
@@ -85,10 +85,10 @@ for(const [english,german] of descriptions){
 assert.equal(companionCombatDescriptionText('de','Untrusted text $&'),undefined);
 
 const customTechniques=[...backend.matchAll(/suffix:'[^']+',name:(?:"([^"]+)"|'([^']+)')/g)].map(m=>m[1]||m[2]);
-assert.equal(customTechniques.length,80,'All current authored techniques must be discovered');
+assert.equal(customTechniques.length,40,'All current authored techniques must be discovered');
 const defaults=['Fortified Shell','Reflective Shell','Executioner','Relentless','Deep Restoration','Rapid Aid'];
 const names=[...customTechniques,...defaults];
-assert.equal(new Set(names).size,86,'Technique translations should have unique English sources');
+assert.equal(new Set(names).size,46,'Technique translations should have unique English sources');
 assert.deepEqual(Object.keys(germanCompanionTechniqueNames).sort(),names.sort(),'German technique coverage drifted');
 for(const name of names){
  assert.ok(germanCompanionTechniqueNames[name]&&germanCompanionTechniqueNames[name]!==name,'Missing German technique: '+name);
@@ -119,10 +119,10 @@ const markers={
  training:[
   'companionCombatAbilityName(language,model.def.id,model.def.activeAbility.name)',
   'companionCombatBondName(language,model.def.id,model.def.bondTrait.name)',
-  'companionTechniqueName(language,technique.id,technique.name)',
+  'companionTechniqueName(language,signatureTechnique.id,signatureTechnique.name)',
  ],
  codex:[
-  'summary={companionCombatAbilityName(language,model.def.id,model.def.activeAbility.name)}',
+  'companionTechniqueName(language,technique.id,technique.name)',
   'title:companionCombatAbilityName(language,model.def.id,model.def.activeAbility.name)',
   '{title}</Text>',
   'frostfallCompanionAbilityArt(model.def.id,slot)',
@@ -135,4 +135,4 @@ for(const [component,needed] of Object.entries(markers)){
  for(const marker of needed)
   assert.ok(components[component].includes(marker),component+' lost German combat name integration: '+marker);
 }
-console.log('PASS: 38 German companion active abilities and Bond traits, 82 techniques, 12 replay signatures, 16 missing descriptions, 22 Trial enemy abilities/phases and battle presentation wiring');
+console.log('PASS: German companion active abilities and Bond traits, 46 techniques, 12 replay signatures, 11 descriptions, 22 Trial enemy abilities/phases and battle presentation wiring');

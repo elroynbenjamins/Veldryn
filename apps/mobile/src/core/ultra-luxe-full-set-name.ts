@@ -10,8 +10,7 @@ const SET_PRESETS=[
 export function ultraLuxeFullSetNamePreset(setId:unknown):UltraLuxeGradientId|undefined{
  return SET_PRESETS.find(([id])=>setId===id||setId==='ascendant-'+id)?.[1];
 }
-/** The two active Luxe sets share a server-verified worn badge. Historical
- * retired collections retain their name identifiers for compatibility. */
+/** The two active Luxe sets share a server-verified worn badge. */
 const LUXE_BADGES={
  'sakura-enchantment':'ascendant_sakura_blossom_crest',
  'stormforged-sovereign':'ascendant_stormforged_wolf_crest',

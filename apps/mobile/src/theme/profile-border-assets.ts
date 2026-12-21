@@ -9,7 +9,6 @@ export const profileBorderSourceById=new Map<string,ImageSourcePropType>([
   ['cosmetic:briarbound:verdant-frame',require('../../assets/profile-borders/animated-briarbound-v2.webp')],
   ['frame_gloamward',require('../../assets/profile-borders/frame_gloamward.png')],
   // Static surfaces (showcase headline, collections) need every animated frame, not only the animated renderer.
-  ['cosmetic:gloamward:arcane-frame',require('../../assets/profile-borders/frame_gloamward.png')],
   ...WAVE2_ART.map(({borderId,border}):[string,ImageSourcePropType]=>[borderId,border]),
   ...STANDARD_REWORK_FRAME_REVIEW.filter(row=>row.ready).map(row=>[row.borderId,row.source] as [string,ImageSourcePropType]),
   ['frame_frostfall_aurora_bellframe',require('../../assets/profile-borders/frame_frostfall_aurora_bellframe.webp')],

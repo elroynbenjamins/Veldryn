@@ -45,17 +45,22 @@ grant execute on function public.guild_focus_v1() to authenticated;
 
 create or replace function public.set_guild_focus_v1(p_kind text,p_target text)
 returns jsonb language plpgsql security definer set search_path='' as $set$
-declare v_uid uuid:=auth.uid();v_gid uuid;v_role text;v_label text;v_name text;v_previous public.guild_focus_v1;
+declare v_uid uuid:=auth.uid();v_gid uuid;v_role text;v_label text;v_name text;v_previous public.guild_focus_v1;v_level integer;
 begin
  if v_uid is null then raise exception 'AUTH_REQUIRED';end if;
  select guild_id,role into v_gid,v_role from public.guild_members where account_id=v_uid limit 1 for update;
  if v_gid is null then raise exception 'guild_membership_required';end if;
  if v_role not in('leader','officer') then raise exception 'guild_focus_officer_required';end if;
  if p_kind='construction' then
-  if not exists(select 1 from public.guild_construction_templates where template_id=p_target) then raise exception 'guild_focus_target_unknown';end if;
+  -- Only a project the guild can actually fund may be pinned. The donation
+  -- paths refuse disabled and level-locked templates, so pinning one would have
+  -- the Herald ask members to donate to something the Bank then rejects.
+  select level into v_level from public.guilds where id=v_gid;
+  if not exists(select 1 from public.guild_construction_templates
+   where template_id=p_target and enabled and required_guild_level<=coalesce(v_level,0)) then raise exception 'guild_focus_target_unknown';end if;
   v_label:=public.guild_focus_target_label_v1(p_kind,p_target);
  elsif p_kind='skill' then
-  select label into v_label from public.guild_skill_catalogue_v1 where skill_id=p_target;
+  select label into v_label from public.guild_skill_catalogue_v1 where skill_id=p_target and is_released;
   if v_label is null then raise exception 'guild_focus_target_unknown';end if;
  else raise exception 'guild_focus_target_unknown';end if;
  select * into v_previous from public.guild_focus_v1 where guild_id=v_gid for update;

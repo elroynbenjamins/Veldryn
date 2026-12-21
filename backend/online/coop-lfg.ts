@@ -5,7 +5,7 @@ import {highestEligibleRegularDungeonTier,publishedRegularDungeon,regularDungeon
 import {assessOnlineCoopLoadout,deriveOnlineCoopSavedLoadout} from './coop-loadout';
 import {GameplayError,type GameplayServices} from './gameplay';
 
-type Services=Pick<GameplayServices,'rpc'|'statTreeAuthorityFromMs'|'coopSkillTreeAuthorityFromMs'>;
+type Services=Pick<GameplayServices,'rpc'|'statTreeAuthorityFromMs'|'coopSkillTreeAuthorityFromMs'|'coopKeystoneAuthorityFromMs'>;
 export interface CoopLiveLfgPost{
  id:string;dungeonId:string;ownerName:string;role:'tank'|'damage'|'support';maxTier:number;note:string;createdAtMs:number;expiresAtMs:number;mine:boolean;
 }

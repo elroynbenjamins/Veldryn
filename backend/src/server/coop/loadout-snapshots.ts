@@ -23,6 +23,11 @@ export interface AuthoritativeLoadoutRecord {
   stats: Omit<VerifiedCombatSnapshot, 'role'>;
   abilities: AbilityDefinition[];
   capabilities: CapabilityTag[];
+  /** Gems 2.0 effect families this saved Stat Tree's keystones grant, compiled
+   * by the server from the same selection its stat channels came from. Absent
+   * unless the keystone lane is live and the build actually reaches one, so
+   * every snapshot hash published before it stays exactly as it was. */
+  statTreeEffectFamilies?: readonly string[];
 }
 
 export interface LoadoutRepository {
@@ -41,7 +46,32 @@ export interface FrozenLoadoutSnapshot {
   dungeonPower?: number;
   combatPower?:number;
   characterLevel?:number;
+  /** Carried from the record and covered by snapshotHash, so a member's
+   * keystones are attested by the same hash that attests its stats. */
+  statTreeEffectFamilies?: readonly string[];
   snapshotHash: string;
+}
+
+/** One member's frozen keystone grant, derived from the attested snapshot a
+ * run freezes — never from a live re-read, so a build edited mid-run cannot
+ * change what that run executes. Members whose build grants no keystones are
+ * simply absent, so a party of legacy builds produces an empty list and every
+ * lane resolves on exactly the path it resolves on today.
+ *
+ * The digest covers snapshotHash, which already attests the families next to
+ * the member's stats, so one value proves the whole frozen build. The actor id
+ * is the character id, which is the combatant id every adapter here produces. */
+export type KeystoneGrantSourceSnapshot=Pick<FrozenLoadoutSnapshot,
+  'accountId'|'characterId'|'revision'|'snapshotHash'|'statTreeEffectFamilies'>;
+export function keystoneGrantsFromSnapshots(snapshots:readonly KeystoneGrantSourceSnapshot[]){
+  return snapshots.flatMap(snapshot=>{
+    const families=snapshot.statTreeEffectFamilies;
+    if(!families?.length)return [];
+    const sorted=[...families].sort();
+    return [{actorId:snapshot.characterId,families:sorted,
+      buildDigest:createHash('sha256').update(canonical([snapshot.accountId,snapshot.characterId,
+        snapshot.revision,snapshot.snapshotHash,sorted])).digest().toString('hex')}];
+  });
 }
 
 export interface CoopLoadoutSelection {
@@ -85,7 +115,9 @@ export function resolveAndFreezeLoadout(input: {
   if (!readiness.ready) throw new Error(`role_not_ready:${readiness.failures.join(',')}`);
   const frozen = { accountId: record.accountId, characterId: record.characterId, classId: record.classId, loadoutId: record.loadoutId, revision: record.revision, normalized, readiness,
     dungeonPower: dungeonPowerIndex({ normalized, companion: record.stats.combatCompanion }),
-    ...(Number.isFinite(record.combatPower)?{combatPower:record.combatPower}:{}),characterLevel:record.characterLevel };
+    ...(Number.isFinite(record.combatPower)?{combatPower:record.combatPower}:{}),characterLevel:record.characterLevel,
+    // Omitted when the build grants none, so no existing snapshot hash moves.
+    ...(record.statTreeEffectFamilies?.length?{statTreeEffectFamilies:[...record.statTreeEffectFamilies].sort()}:{}) };
   return { ...frozen, snapshotHash: createHash('sha256').update(canonical(frozen)).digest().toString('hex') };
 }
 

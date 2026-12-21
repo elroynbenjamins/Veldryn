@@ -21,6 +21,8 @@ SELECT platform,'2.0.6','Talents, Enchanting & Guilds',
   "Animated Profile Sets: new sprites, centre banners and matching backgrounds for all eight standard sets. Luxe showcases reworked. Cosmetic store preview added.",
   "Faster Early Game: actions take 40% of their normal time at skill level 1, scaling to full by level 10. Tutorial objectives now name clear targets.",
   "Haste and Evasion merged into Speed on equipment bonus rolls. Existing gear is unchanged.",
+  "Gathering rebalanced: steeper XP curve past level 25, herbalism parity fix, tool bonus cap halved to 30%.",
+  "Frostmarch dungeon prepared for release. Frostfall 2026 gift redeem code activated.",
   "Forge craft-to-equip flow shortened; direct gear equips added from the equipment pouch.",
   {
     "kind": "detailed-patch-notes-v1",
@@ -33,6 +35,8 @@ SELECT platform,'2.0.6','Talents, Enchanting & Guilds',
           "Talent cooldowns and consumed flags checkpoint per enemy boundary and survive app restarts.",
           "The shared combat engine now compiles the live Stat Tree, unifying the hunt and co-op calculation paths.",
           "Haste and Evasion bonus stats merged into a single Speed stat across weapon and equipment rolls. Crafted gear instances, profile displays and offhand contracts updated. Existing items are unchanged.",
+          "Speed uses the Stat Tree curve: full value to 20%, half above, 50% cap.",
+          "All class weapons are now one-handed; offhands are always additive.",
           "Story boss error handling improved. Speed stat precision corrected.",
           "Loadout picker display fixed for all eight activity bindings."
         ]
@@ -44,7 +48,8 @@ SELECT platform,'2.0.6','Talents, Enchanting & Guilds',
           "T5 crafting professions corrected.",
           "Gem batch quantity stepper added.",
           "Forge craft-to-equip path shortened: finished gear can be equipped directly from the result screen.",
-          "Direct gear equips added from the equipment pouch."
+          "Direct gear equips added from the equipment pouch.",
+          "Gathering XP curve steepened past level 25 (1.0x at 25, ramping to 3.5x at 85+). Herbalism nodes now match mining/woodcutting/fishing pacing. Gathering tool XP bonus cap halved from 60% to 30%."
         ]
       },
       {
@@ -60,6 +65,8 @@ SELECT platform,'2.0.6','Talents, Enchanting & Guilds',
       {
         "category": "Content & Events",
         "entries": [
+          "Frostmarch dungeon (EXP_005) prepared for release behind a single switch. Bellbeast and Cantor boss rotation authored with loot settlement.",
+          "Frostfall 2026 gift redeem code activated: 500 Frostbell Tokens, Frostfall reputation and 2 Aurora Chimes, one claim per account.",
           "Social allies now allowed in event dungeons.",
           "Player levels preserved correctly in event dungeons.",
           "Early-game action pacing: gathering, refining, crafting and scouting actions take 40% of their authored time at skill level 1, scaling to full by level 10. XP, yields and drop chances are unchanged.",
@@ -75,7 +82,7 @@ SELECT platform,'2.0.6','Talents, Enchanting & Guilds',
           "Guild screens simplified; Muster and Rally explained inline.",
           "Profile showcase pickers shown as icon grids.",
           "Animated profile sets: new sprites and fuller scene effects for all eight standard sets. Centre identity banners. One matching background series per set. Luxe showcases reworked.",
-          "Cosmetic set store preview added. Cosmetic ownership cutover migration registered.",
+          "Cosmetic set store preview added. Cosmetic ownership cutover migration registered. Gloamward, Celestial Sovereign and Abyssal Majesty sets deleted; saved ids dropped on load.",
           "Mobile artwork bundle optimised."
         ]
       },
@@ -96,7 +103,12 @@ SELECT platform,'2.0.6','Talents, Enchanting & Guilds',
           "Fixed Speed stat precision in character displays.",
           "Repaired two UI contracts broken by the Guild UI merge.",
           "Fixed Scouting post-migration roster handling.",
-          "Processing card clarity improved in the Codex."
+          "Processing card clarity improved in the Codex.",
+          "Inventory freeze when inspecting Tempering Dust.",
+          "Loadout stats and Combat Power now report the selected build, not the worn one.",
+          "Frozen event expeditions no longer publish an echo.",
+          "Wardrobe recovers after a refused save; frame and banner motion only runs when animated.",
+          "Gem batch cap set to 99. Store preview sized correctly on small phones."
         ]
       }
     ]
@@ -115,7 +127,7 @@ BEGIN
    AND is_published=false AND published_at='2099-01-01T00:00:00Z'::timestamptz
    AND title='Talents, Enchanting & Guilds'
    AND jsonb_typeof(highlights)='array'
-   AND jsonb_array_length(highlights)=9
+   AND jsonb_array_length(highlights)=11
    AND highlights->8->>'kind'='detailed-patch-notes-v1') <> 2
  THEN RAISE EXCEPTION '2.0.6 unpublished release-note verification failed'; END IF;
 END $verify$;

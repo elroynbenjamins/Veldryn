@@ -4,6 +4,7 @@ import {useAuthSession} from './AuthSessionProvider';
 import {supabase} from './supabase';
 import {invalidatePlayerIdentity,subscribePlayerIdentityChanges} from './player-identity-cache';
 import {normalizeLuxeNameReadback,verifiedLuxeNameReadbackStyle,type UltraLuxeGradientId} from './ultra-luxe-name-readback';
+import type {StandardSetNameStyleId} from '../core/ultra-luxe-name-gradients';
 
 type Projection=NonNullable<ReturnType<typeof normalizeLuxeNameReadback>>;
 async function pinnedClient(accountId:string){
@@ -42,7 +43,7 @@ export function useUltraLuxeNameSelection(enabled:boolean){
   return()=>{serial.current++;app.remove();unsub();};
  },[scope,refresh]);
  const verified=projection?.accountId===scope?projection:undefined;
- const select=useCallback(async(id:UltraLuxeGradientId|null)=>{
+ const select=useCallback(async(id:UltraLuxeGradientId|StandardSetNameStyleId|null)=>{
   if(!scope||current.current!==scope||!verified||id!==null&&!verified.ownedIds.includes(id)||writing.current===scope)return;
   writing.current=scope;setPending(scope);setError(undefined);
   const request=++serial.current;
@@ -60,5 +61,5 @@ export function useUltraLuxeNameSelection(enabled:boolean){
   }catch(e){if(mounted.current&&current.current===scope)setError({accountId:scope,message:e instanceof Error?e.message:'Could not save name style.'});}
   finally{if(writing.current===scope)writing.current=null;if(mounted.current)setPending(v=>v===scope?'':v);}
  },[scope,verified]);
- return {verifiedOwnedIds:verified?.ownedIds??[],selectedId:verified?.selectedId??null,projection:verified,style:verifiedLuxeNameReadbackStyle(verified),saving:pending===scope&&!!scope,error:error?.accountId===scope?error.message:undefined,onSelect:(id:UltraLuxeGradientId|null)=>void select(id)};
+ return {verifiedOwnedIds:verified?.ownedIds??[],selectedId:verified?.selectedId??null,projection:verified,style:verifiedLuxeNameReadbackStyle(verified),saving:pending===scope&&!!scope,error:error?.accountId===scope?error.message:undefined,onSelect:(id:UltraLuxeGradientId|StandardSetNameStyleId|null)=>void select(id)};
 }

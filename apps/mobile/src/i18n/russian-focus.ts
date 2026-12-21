@@ -4560,7 +4560,7 @@ export const RUSSIAN_FOCUS_ROWS = {
   "Guild World Boss Impact": "Вклад гильдии в мировых боссов",
   "Members' points from finished Party Events, then members counted.": "Очки участников за завершённые групповые события, затем число учтённых участников.",
   "Members' Impact from finished World Bosses, then members counted.": "Вклад участников в завершённых мировых боссах, затем число учтённых участников.",
-  "Five pillars, each scored out of 1,000 against the best guild: Prestige, Characters, Professions, Events, Bosses.": "Пять направлений, каждое оценивается до 1000 очков относительно лучшей гильдии: престиж, персонажи, профессии, события, боссы.",
+  "Six pillars, each scored out of 1,000 against the best guild: Prestige, Characters, Professions, Power, Events, Bosses.": "Шесть направлений, каждое оценивается до 1000 очков относительно лучшей гильдии: престиж, персонажи, профессии, боевая мощь, события, боссы.",
   "Tier {value}": "Ранг {value}",
   "FUTURE FEATURE": "БУДУЩАЯ ВОЗМОЖНОСТЬ",
   "Arena is coming later": "Арена появится позже",

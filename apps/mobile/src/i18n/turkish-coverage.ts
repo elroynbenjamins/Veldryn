@@ -3569,7 +3569,7 @@ export const TURKISH_COVERAGE = {
   "Guild World Boss Impact": "Loncanın Dünya Patronu Etkisi",
   "Members' points from finished Party Events, then members counted.": "Üyelerin tamamlanan Parti Etkinliklerinden aldığı puanlar, ardından sayılan üye sayısı.",
   "Members' Impact from finished World Bosses, then members counted.": "Üyelerin tamamlanan Dünya Patronlarındaki etkisi, ardından sayılan üye sayısı.",
-  "Five pillars, each scored out of 1,000 against the best guild: Prestige, Characters, Professions, Events, Bosses.": "Beş sütun, her biri en iyi loncaya göre 1.000 üzerinden puanlanır: prestij, karakterler, meslekler, etkinlikler, patronlar.",
+  "Six pillars, each scored out of 1,000 against the best guild: Prestige, Characters, Professions, Power, Events, Bosses.": "Altı sütun, her biri en iyi loncaya göre 1.000 üzerinden puanlanır: prestij, karakterler, meslekler, savaş gücü, etkinlikler, patronlar.",
   "Tier {value}": "Kademe {value}",
   "FUTURE FEATURE": "GELECEK ÖZELLİK",
   "Arena is coming later": "Arena daha sonra gelecek",

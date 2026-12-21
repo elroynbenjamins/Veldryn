@@ -29,6 +29,9 @@ contains("i.status IN ('finalized','archived')",'Party Event standings may only 
 contains("b.state IN ('defeated','finalized')",'World Boss standings may only score settled encounters');
 contains("(e.loadout_snapshot->>'combatPower')::numeric",'Combat Power must come from the service-written Echo snapshot');
 assert.ok(!/combatPowerRating|classScaledRating|COMBAT_POWER_LEVEL_WEIGHT/.test(proposal),'the Combat Power formula must never be re-derived in SQL');
+for(const pillar of ['prestige','character_levels','profession_levels','combat_power','event_points','boss_impact'])contains('floor(1000*r.'+pillar+'/nullif(k.'+pillar+',0))','Guild Standing pillar '+pillar+' must be normalised against the best guild');
+assert.ok((proposal.match(/coalesce\(s\.p_[a-z]+,0\)/g)??[]).length===6,'every normalised pillar must be added into the standing total');
+contains('Six pillars, each scored out of 1,000',' standing copy must state the pillar count actually scored');
 contains('floor(1000*r.prestige/nullif(k.prestige,0))','guild standing must normalise each pillar against the best guild, not weight raw units');
 contains("'entityType','guild','displayName',pg.name",'guild-entity boards must publish guild names, never member names');
 contains("WHEN 'guild_character_levels' THEN 'character_level_total'",'guild totals must reuse the verified account scorer');

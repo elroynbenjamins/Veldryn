@@ -9,11 +9,14 @@ assert(rankingBoardDefinition('guild_event_points').unit==='points'&&rankingBoar
 // Guild Standing scores four pillars from member scores (plus guild XP).
 // Each must stay openable as its own board. guild_combat_power is a guild
 // total that is deliberately NOT a standing pillar; adding it to the
-// composite is a balance decision, not something this test should force.
-for(const pillar of ['guild_character_levels','guild_profession_levels','guild_event_points','guild_world_boss_impact'])assert(RANKING_GUILD_BOARDS.includes(pillar as typeof RANKING_GUILD_BOARDS[number]),'Guild Standing pillar needs its own board: '+pillar);
+// composite is a balance decision. Power is now the sixth pillar, so the
+// guild_combat_power board must stay openable alongside the other five.
+for(const pillar of ['guild_character_levels','guild_profession_levels','guild_combat_power','guild_event_points','guild_world_boss_impact'])assert(RANKING_GUILD_BOARDS.includes(pillar as typeof RANKING_GUILD_BOARDS[number]),'Guild Standing pillar needs its own board: '+pillar);
 assert(RANKING_BOARDS.filter(board=>board.group==='Guilds')[0].id==='guild_standing','the game-wide guild board opens the Guilds group');
 assert(rankingValueLabel('guild_standing',4120)==='4,120 points','guild standing is a point total');
-assert(rankingBoardDefinition('guild_standing').description.includes('1,000')&&rankingBoardDefinition('guild_standing').description.includes('Bosses'),'standing copy names the pillar scale and every pillar');
+const standingCopy=rankingBoardDefinition('guild_standing').description;
+assert(standingCopy.includes('1,000')&&['Prestige','Characters','Professions','Power','Events','Bosses'].every(pillar=>standingCopy.includes(pillar)),'standing copy names the pillar scale and every pillar');
+assert(standingCopy.startsWith('Six pillars'),'the pillar count in the copy must match the pillars actually scored, because each row shows one number per pillar');
 assert(RANKING_GUILD_BOARDS.every(id=>rankingBoardDefinition(id).group==='Guilds'),'guild boards join the Guilds group');
 assert(rankingBoardDefinition('guild_contribution').unit==='contribution','player guild contribution is its own unit');
 assert(rankingValueLabel('guild_character_levels',4820)==='4,820 levels','guild totals are level sums');

@@ -9,8 +9,14 @@ export function isRetiredDeluxePet(id:unknown){return typeof id==='string'&&RETI
  *
  * Add future ultra-luxe collections here as their IDs are authored.
  */
-const ULTRA_LUXE_PROFILE_BACKGROUND_IDS=new Set<string>([]);
-const ULTRA_LUXE_PROFILE_BORDER_IDS=new Set<string>([]);
+const ULTRA_LUXE_PROFILE_BACKGROUND_IDS=new Set<string>([
+ 'ascendant-sakura-petal-sanctuary',
+ 'ascendant-stormforged-thunderkeep',
+]);
+const ULTRA_LUXE_PROFILE_BORDER_IDS=new Set<string>([
+ 'ascendant-sakura-blossom-crown',
+ 'ascendant-stormforged-steel-crown',
+]);
 const ULTRA_LUXE_PET_IDS=new Set<string>([]);
 const ULTRA_LUXE_BADGE_IDS=new Set<string>([
  'ascendant_sakura_blossom_crest','ascendant_stormforged_wolf_crest',

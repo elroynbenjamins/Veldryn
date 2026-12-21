@@ -46,7 +46,10 @@ const fail=(why:string):never=>{throw Error('private_damage_gem_review_'+why);};
 // All native family channels now have private magnitude or owned-HP reconciliation.
 export function assertNativeTalentGemScopeV2(input:CombatInput,authority:PrivateDamageGemAuthorityV2){
  const scope=tokens.get(authority);
- if(process.env.NODE_ENV==='production'||!scope||scope.inputDigest!==enemyV2SnapshotDigest(input)||
+ // Mirrors the talent runtime's own gate: dark in production unless the
+ // talent authority is deliberately enabled, so coexistence cannot open on
+ // its own while the runtime it guards stays closed.
+ if(process.env.NODE_ENV==='production'&&process.env.SOLO_TALENT_AUTHORITY!=='1'||!scope||scope.inputDigest!==enemyV2SnapshotDigest(input)||
   !scope.rows.length||scope.rows.some(r=>!r.nativePrincipal?.nativeOnly||r.groups.some(g=>!supported.has(g.familyId))))return fail('talent_coexistence_scope');
 }
 

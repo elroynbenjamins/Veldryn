@@ -45834,8 +45834,11 @@ function projectConfirmedTreeEffectsV2(effects) {
 }
 function treeSpeedDeltaV2(existing, increment) {
   if (!Number.isFinite(existing) || !Number.isFinite(increment)) throw Error("invalid_tree_speed");
-  const f = (v) => clamp2(Math.min(v, 0.2) + Math.max(0, v - 0.2) * 0.5, 0, 0.5);
-  return f(Math.max(0, existing + increment)) - f(Math.max(0, existing));
+  return speedFromNominalV2(Math.max(0, existing + increment)) - speedFromNominalV2(Math.max(0, existing));
+}
+function speedFromNominalV2(nominal) {
+  if (!Number.isFinite(nominal)) throw Error("invalid_tree_speed");
+  return clamp2(Math.min(nominal, 0.2) + Math.max(0, nominal - 0.2) * 0.5, 0, 0.5);
 }
 function confirmedTreeKeystoneEffectsV2(projection3) {
   if (!projection3 || typeof projection3 !== "object" || Array.isArray(projection3)) return [];
@@ -51763,8 +51766,17 @@ function equippedWeaponBonusStats(state) {
   const copy = raw2 ? normalizeCraftedGearInstances([raw2])[0] : void 0;
   if (!copy?.weaponBonuses?.length) return {};
   const stats6 = {};
-  for (const bonus of copy.weaponBonuses) stats6[bonus.stat] = (stats6[bonus.stat] ?? 0) + bonus.basisPoints / 1e4;
+  for (const bonus of copy.weaponBonuses) addRolledBonus(stats6, bonus.stat, bonus.basisPoints / 1e4);
   return stats6;
+}
+var SPEED_DODGE_SHARE = 0.25;
+function addRolledBonus(stats6, stat, value) {
+  if (stat === "haste" || stat === "evasion") {
+    stats6.haste = (stats6.haste ?? 0) + value;
+    stats6.evasion = (stats6.evasion ?? 0) + value * SPEED_DODGE_SHARE;
+    return;
+  }
+  stats6[stat] = (stats6[stat] ?? 0) + value;
 }
 function equippedEquipmentBonusStats(state) {
   const character = state.character;
@@ -51779,11 +51791,8 @@ function equippedEquipmentBonusStats(state) {
     if (!copy?.equipmentBonuses?.length) continue;
     for (const bonus of copy.equipmentBonuses) {
       const value = bonus.basisPoints / 1e4;
-      stats6[bonus.stat] = (stats6[bonus.stat] ?? 0) + value;
-      if (copy.equipmentBonusRollVersion === 8) {
-        if (bonus.stat === "haste") stats6.evasion = (stats6.evasion ?? 0) + value * 0.25;
-        if (bonus.stat === "abilityDamage") stats6.healingPower = (stats6.healingPower ?? 0) + value;
-      }
+      addRolledBonus(stats6, bonus.stat, value);
+      if (copy.equipmentBonusRollVersion === 8 && bonus.stat === "abilityDamage") stats6.healingPower = (stats6.healingPower ?? 0) + value;
     }
   }
   return stats6;
@@ -51911,8 +51920,6 @@ var WAVE2_CATALOGUE_SET_IDS = ["tideborne", "crimson-oath"];
 
 // ../apps/mobile/src/core/profile-cosmetic-icons.ts
 var PROFILE_COSMETIC_PORTRAITS = [
-  { id: "cosmetic:gloamward:portrait-seer", name: "Gloamward Seer", collectionId: "gloamward", presentation: "female", artworkReady: true },
-  { id: "cosmetic:gloamward:portrait-magus", name: "Gloamward Magus", collectionId: "gloamward", presentation: "male", artworkReady: true },
   { id: "cosmetic:frostbound:portrait-oracle", name: "Frostbound Oracle", collectionId: "frostbound", presentation: "female", artworkReady: true },
   { id: "cosmetic:frostbound:portrait-warden", name: "Frostbound Warden", collectionId: "frostbound", presentation: "male", artworkReady: true },
   { id: "cosmetic:amberglass:portrait-duelist", name: "Amberglass Duelist", collectionId: "amberglass", presentation: "female", artworkReady: true },
@@ -51924,7 +51931,6 @@ var PROFILE_COSMETIC_PORTRAITS = [
 
 // ../apps/mobile/src/core/profile-standard-scenes.ts
 var STANDARD_SET_SCENES = [
-  { setKey: "gloamward", setName: "Gloamward", sceneId: "cosmetic:gloamward:scene", sceneName: "Gloamward Reliquary", borderId: "cosmetic:gloamward:arcane-frame" },
   { setKey: "frostbound", setName: "Frostbound Chime", sceneId: "cosmetic:frostbound:scene", sceneName: "Chime of the Frozen Spire", borderId: "cosmetic:frostbound:chime-frame" },
   { setKey: "amberglass", setName: "Amberglass Loop", sceneId: "cosmetic:amberglass:scene", sceneName: "Amberglass Atelier", borderId: "cosmetic:amberglass:loop-frame" },
   { setKey: "briarbound", setName: "Briarbound", sceneId: "cosmetic:briarbound:scene", sceneName: "Briarbound Hollow", borderId: "cosmetic:briarbound:verdant-frame" },
@@ -51932,6 +51938,16 @@ var STANDARD_SET_SCENES = [
   { setKey: "crimson-oath", setName: "Crimson Oath", sceneId: "cosmetic:crimson-oath:scene", sceneName: "Oathguard Bastion", borderId: "cosmetic:crimson-oath:oathguard" }
 ];
 var bySceneId = new Map([...STANDARD_SET_SCENES, ...STANDARD_REWORK_REPLACEMENTS.filter((row) => row.ready)].map((row) => [row.sceneId, row]));
+
+// ../apps/mobile/src/core/deleted-profile-cosmetics.ts
+var DELETED_PROFILE_COSMETIC_IDS = [
+  "cosmetic:gloamward:arcane-frame",
+  "effect_gloamward_wisps",
+  "cosmetic:gloamward:scene",
+  "cosmetic:gloamward:portrait-seer",
+  "cosmetic:gloamward:portrait-magus"
+];
+var deletedIds = new Set(DELETED_PROFILE_COSMETIC_IDS);
 
 // ../apps/mobile/src/core/profile-icons.ts
 var PROFILE_ICON_CATALOG = [
@@ -52152,7 +52168,8 @@ function effectiveStats(state, confirmedTree, compactProfile, nativeGemPreview) 
   }
   const permanentSpeed = Math.max(0, permanent.combatSpeedMultiplier - 1);
   const baseNominalSpeed = tree.nominalSpeed + (skillBonus?.speed ?? 0) + permanentSpeed;
-  const speedHeadroom = Math.max(0, 0.5 - 0.05 - setStats.haste - mastery.haste);
+  const gearSpeed = speedFromNominalV2(Math.max(0, setStats.haste + mastery.haste));
+  const speedHeadroom = Math.max(0, 0.5 - 0.05 - gearSpeed);
   const uncappedTreeSpeed = confirmedTree || skillBonus || permanentSpeed > 0 ? treeSpeedDeltaV2(setStats.haste + mastery.haste, baseNominalSpeed) : 0;
   const treeSpeed = Math.max(0, Math.min(speedHeadroom, uncappedTreeSpeed));
   const nativeSpeed = native.speed_pp ? Math.max(0, Math.min(speedHeadroom - treeSpeed, treeSpeedDeltaV2(setStats.haste + mastery.haste, baseNominalSpeed + native.speed_pp) - uncappedTreeSpeed)) : 0;
@@ -52177,7 +52194,7 @@ function effectiveStats(state, confirmedTree, compactProfile, nativeGemPreview) 
     critMultiplier: addCappedNativeGemGainV2(baselineCritMultiplier, native.crit_damage_pct ? Math.max(0, baselineCritMultiplier) * native.crit_damage_pct : 0, 3),
     accuracy: addCappedNativeGemGainV2(baselineAccuracy, native.accuracy_pp ?? 0, 0.99),
     evasion: addCappedNativeGemGainV2(baselineEvasion, nativeSpeed * 0.25, 0.5),
-    haste: Math.max(0, Math.min(0.5, 0.05 + setStats.haste + mastery.haste + treeSpeed + nativeSpeed)),
+    haste: Math.max(0, Math.min(0.5, 0.05 + gearSpeed + treeSpeed + nativeSpeed)),
     armor: native.defense_pct ? (1 + setStats.armor) * (1 + native.defense_pct) - 1 : setStats.armor,
     // Stack equipment and class wards multiplicatively.
     ward: addCappedNativeGemGainV2(baselineWard, native.ward_pp ?? 0, 1),
@@ -53447,7 +53464,6 @@ var PREMIUM_PROFILE_BADGE_IDS = PREMIUM_PROFILE_COSMETICS.map((row) => row.badge
 
 // ../apps/mobile/src/core/profile-effects.ts
 var PROFILE_EFFECTS = [
-  { id: "effect_gloamward_wisps", name: "Arcane Wisps", collection: "Gloamward", borderId: "cosmetic:gloamward:arcane-frame", borderName: "Gloamward Arcane Frame", fallbackBorderId: "frame_gloamward" },
   { id: "effect_frostbound_winter_veil", name: "Winter Veil", collection: "Frostbound Chime", borderId: "cosmetic:frostbound:chime-frame", borderName: "Frostbound Chime Frame", fallbackBorderId: "dungeon:frostmarch:frostbound-chime" },
   { id: "effect_amberglass_ember_motes", name: "Ember Motes", collection: "Amberglass Loop", borderId: "cosmetic:amberglass:loop-frame", borderName: "Amberglass Loop Frame", fallbackBorderId: "dungeon:sunscar:amberglass-loop" },
   { id: "effect_briarbound_verdant_whispers", name: "Verdant Whispers", collection: "Briarbound", borderId: "cosmetic:briarbound:verdant-frame", borderName: "Briarbound Verdant Frame", fallbackBorderId: "dungeon:asterfall:briarbound-frame" },
@@ -58830,6 +58846,11 @@ var OnlineEventExpeditionRuntime = class {
       for (const characterId of requestedCharacters) {
         const source = sources.find((item) => item.candidate.characterId === characterId);
         if (!source) throw new GameplayError("social_echo_unavailable", 409);
+        try {
+          freeze(source.record);
+        } catch {
+          throw new GameplayError("social_echo_unavailable", 409);
+        }
         let published;
         try {
           published = await this.services.rpc("publish_online_coop_loadout_server_v1", {
@@ -58864,13 +58885,6 @@ var OnlineEventExpeditionRuntime = class {
     const recruitment = { serverSecret: seed, requestId: request.requestId, controllerAccountId: accountId, controllerRole: controllerForRole.readiness.role, controllerClassId: controllerForRole.classId, contentVersion: ONLINE_COOP_BALANCE_VERSION, nowMs: game.serverNow, profiles };
     const allies = recruitQModeAllies({ ...recruitment, npcSnapshots: createQModeNpcAllies({ minimumLevel: gateLevel, syncLevel: gateLevel, controllerLevel: record3.characterLevel }), preferredProfileIds: publishedSelections });
     const sourceFor = (ally) => raw2.find((item) => item.profileId === ally.echo?.profileId);
-    const selectedSources = allies.flatMap((ally) => {
-      if (ally.kind === "npc") return [];
-      const source = sourceFor(ally);
-      if (!source) throw new GameplayError("echo_no_longer_eligible", 409);
-      return [source];
-    });
-    const scaling = definition.levelScaling, averageLobbyLevel = frostfall2 ? requiredLevel : scaling ? Math.max(scaling.minLevel, Math.min(scaling.maxLevel, Math.round([record3.combatScalingLevel ?? record3.characterLevel, ...selectedSources.map((echo) => echo.record.combatScalingLevel ?? echo.record.characterLevel)].reduce((sum, level) => sum + level, 0) / (1 + selectedSources.length)))) : definition.minLevel;
     const controller = freeze(record3);
     const members = [{ memberKind: "human", snapshot: controller, sourceHash: onlineCoopLoadoutHash(record3), profileId: null }, ...allies.map((ally) => {
       if (ally.kind === "npc") return { memberKind: "npc", snapshot: ally.snapshot, sourceHash: ally.snapshot.snapshotHash, profileId: null };

@@ -85,10 +85,12 @@ alchemyHandoff=executeGameCommand(alchemyHandoff,{type:'queue_start'},now).state
 const alchemyAdvanced=claimActivity(alchemyHandoff,now+60_000);
 ok(alchemyAdvanced.state.activity?.kind==='woodcutting'&&alchemyAdvanced.state.activity.targetId==='GREENWOOD_TREE','Finished queued Alchemy should hand off to the next queued activity');
 const alchemyLate=claimActivity(alchemyHandoff,now+600_000);
-ok(alchemyLate.reward.activityResults?.some(row=>row.activity.kind==='woodcutting'&&row.activity.startedAtMs===now+60_000&&row.reward.items.length>0),'Late login must apply the remaining offline time after the brewing completion boundary');
-const alchemySplit=claimActivity(alchemyAdvanced.state,now+600_000);
-ok(JSON.stringify(alchemyLate.reward.items)===JSON.stringify([...alchemyAdvanced.reward.items,...alchemySplit.reward.items]),'Late and split queue claims should preserve the same brewing and gathering outputs');
-const partialBrew=claimActivity(alchemyHandoff,now+30_000),afterPartialBrew=claimActivity(partialBrew.state,now+600_000);
+ok(alchemyLate.reward.activityResults?.some(row=>row.activity.kind==='woodcutting'&&row.activity.startedAtMs===alchemyAdvanced.state.activity?.startedAtMs&&row.activity.startedAtMs>now&&row.activity.startedAtMs<=now+60_000&&row.reward.items.length>0),'Late login must apply the remaining offline time after the brewing completion boundary');
+// Split exactly where the brew finished, so the gathering half is one claim in both paths whatever the early-pace brew time is.
+const alchemyBoundary=claimActivity(alchemyHandoff,alchemyAdvanced.state.activity!.startedAtMs);
+const alchemySplit=claimActivity(alchemyBoundary.state,now+600_000);
+ok(JSON.stringify(alchemyLate.reward.items)===JSON.stringify([...alchemyBoundary.reward.items,...alchemySplit.reward.items]),'Late and split queue claims should preserve the same brewing and gathering outputs');
+const partialBrew=claimActivity(alchemyHandoff,now+Math.floor((alchemyAdvanced.state.activity!.startedAtMs-now)/2)),afterPartialBrew=claimActivity(partialBrew.state,now+600_000);
 ok(JSON.stringify(afterPartialBrew.reward.items)===JSON.stringify(alchemyLate.reward.items),'A partial brew claim must preserve the exact completion boundary and later gathering output');
 const cappedAlchemyHandoff=claimActivity(alchemyHandoff,now+24*3600_000);
 ok(cappedAlchemyHandoff.reward.elapsedSeconds<=offlineCapSeconds(alchemyHandoff),'Alchemy handoff must share one AFK allowance with its successor');

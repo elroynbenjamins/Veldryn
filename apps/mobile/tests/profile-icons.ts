@@ -6,6 +6,7 @@ import {purchaseEventOffer} from '../src/core/live-events';
 import {FROSTFALL_EVENT} from '../src/content/annual-events-v2';
 import {collectionOwnershipSnapshotFromGameState} from '../src/core/collection-sets-v45';
 import {normalizeSave} from '../src/core/save-normalization';
+import {DELETED_PROFILE_COSMETIC_IDS,isDeletedProfileCosmeticId,withoutDeletedProfileCosmetics} from '../src/core/deleted-profile-cosmetics';
 function check(value:unknown,message:string):asserts value{if(!value)throw new Error(message);}
 function rejects(fn:()=>unknown){let rejected=false;try{fn()}catch{rejected=true}check(rejected,'unowned icon must be rejected');}
 const state=createCharacter(newGame(1000),'IRONWARDEN','Aster');
@@ -150,4 +151,39 @@ for(const id of ["guild:guildmaster-female","cosmetic:nightreaver:portrait-femal
  if(id!=='guild:guildmaster-female')check(canUseProfileIcon({...owner,account:{...owner.account,entitlements:{...owner.account.entitlements,profile_cosmetics_tester_v1:false}}},id),'portrait ownership alone allowed: '+id);
  check(canUseProfileIcon(owner,id),'owned new portrait selectable: '+id);
  check(selectProfileIcon(owner,id).account.profileIconId===id,'selected account icon persists: '+id);
+}
+
+// Deleted cosmetics (the Gloamward store set, the premium: aliases of the deleted Luxe sets):
+// a save that still owns or equips one loads with defaults and can never re-equip it.
+{
+ const [deletedFrame,deletedEffect,deletedScene,deletedPortrait]=DELETED_PROFILE_COSMETIC_IDS;
+ const premiumFrame='premium:draconic-dominion:crown',premiumScene='premium:paradox-eternal:scene',premiumEffect='premium:paradox-eternal:effect';
+ check(DELETED_PROFILE_COSMETIC_IDS.every(isDeletedProfileCosmeticId)&&[premiumFrame,premiumScene,premiumEffect].every(isDeletedProfileCosmeticId),'deleted ids are recognised');
+ for(const live of ['frame_gloamward','premium:abyssal-majesty:crown-of-the-depths','premium:celestial-sovereign:crown-of-cosmos','cosmetic:frostbound:chime-frame','effect_frostbound_winter_veil','asterfall-night','class:IRONWARDEN',undefined,''])
+  check(!isDeletedProfileCosmeticId(live),'live cosmetic is never treated as deleted: '+String(live));
+ const withAccount=(ids:{borders:string[];effects:string[];icons:string[];backgrounds:string[]})=>({...state.account,profileIconId:undefined,
+  unlockedProfileBorderIds:['frame_gloamward',...ids.borders],unlockedProfileEffectIds:ids.effects,unlockedProfileIconIds:ids.icons,unlockedProfileBackgroundIds:ids.backgrounds});
+ const stale=[
+  {...state,account:withAccount({borders:[deletedFrame],effects:[deletedEffect],icons:[deletedPortrait],backgrounds:[]}),
+   character:{...state.character!,profileBorderId:deletedFrame,profileEffectId:deletedEffect,profileBackgroundId:deletedScene,profileIconId:deletedPortrait}},
+  {...state,account:withAccount({borders:[premiumFrame],effects:[premiumEffect],icons:[],backgrounds:[premiumScene]}),
+   character:{...state.character!,profileBorderId:premiumFrame,profileEffectId:premiumEffect,profileBackgroundId:premiumScene}},
+ ];
+ for(const save of stale)for(const loaded of [normalizeSave(JSON.parse(JSON.stringify(save))),withoutDeletedProfileCosmetics(save)]){
+  const c=loaded.character!,a=loaded.account;
+  check(c.profileBorderId===undefined&&c.profileEffectId===undefined,'deleted frame and effect are unequipped on load');
+  check(c.profileBackgroundId==='asterfall-night','deleted scene falls back to the default background on load');
+  check(c.profileIconId==='class:IRONWARDEN'&&accountProfileIconId(loaded)==='class:IRONWARDEN','deleted portrait falls back to the class emblem on load');
+  check(![a.unlockedProfileBorderIds,a.unlockedProfileEffectIds,a.unlockedProfileIconIds,a.unlockedProfileBackgroundIds].some(ids=>ids?.some(isDeletedProfileCosmeticId)),'deleted ids are dropped from account ownership');
+  check(a.unlockedProfileBorderIds?.includes('frame_gloamward')===true,'the Veilbreak event Gloamward Frame stays owned');
+  check(withoutDeletedProfileCosmetics(loaded)===loaded,'sanitising is idempotent and leaves a clean save untouched');
+ }
+ // Even an unsanitised state that still lists a deleted id as owned cannot equip it.
+ const owner=stale[0];
+ check(!canUseProfileIcon(owner,deletedPortrait),'deleted portrait is not usable even when listed as owned');
+ for(const args of [{profileBorderId:deletedFrame},{profileEffectId:deletedEffect},{profileBackgroundId:deletedScene},{profileIconId:deletedPortrait},{profileBorderId:premiumFrame}])
+  rejects(()=>executeGameCommand({...owner,character:state.character},{type:'profile',args},1000));
+ const eventFrameOwner={...state,account:{...state.account,unlockedProfileBorderIds:['frame_gloamward']}};
+ check(executeGameCommand(eventFrameOwner,{type:'profile',args:{profileBorderId:'frame_gloamward'}},1000).state.character!.profileBorderId==='frame_gloamward','the event Gloamward Frame still equips');
+ console.log('PASS: deleted profile cosmetics load with defaults, are stripped from ownership and cannot be equipped');
 }

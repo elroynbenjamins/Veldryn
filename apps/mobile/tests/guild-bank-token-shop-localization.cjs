@@ -16,7 +16,7 @@ const locales=['de','es','nl','it','fr','ru','tr'];
 assert.deepEqual([...SUPPORTED_LANGUAGES],['en',...locales]);
 const placeholders=value=>[...value.matchAll(/\{([a-zA-Z]\w*)\}/g)].map(m=>m[1]).sort();
 for(const [name,rows,translate,expected] of [
- ['Guild Bank',guildBankUiRows,guildBankUiText,109],
+ ['Guild Bank',guildBankUiRows,guildBankUiText,112],
  ['Guild Token Shop',guildTokenShopUiRows,guildTokenShopUiText,94],
 ]){
  assert.equal(Object.keys(rows).length,expected,name+': reviewed key count changed');

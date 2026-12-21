@@ -65,7 +65,7 @@ export function LuxeShowcaseReviewScreen(){
  const badges=<View style={s.badgeRow}>{SETS.map(row=><Image key={row.theme} source={row.badge} resizeMode="contain" style={s.badge}/>)}</View>;
  const guildTag=guild?<Text numberOfLines={1} style={s.guild}>Guild: <Text style={{color:set.accent}}>[BLM]</Text></Text>:undefined;
  const shared={portrait,identity,badges,guild:guildTag,combatPower:8376,fullSet:true,active:true,reduceMotion:!motion,fallback:<Text style={s.meta}>This width uses the ordinary profile layout.</Text>};
- return <ScrollView style={s.root} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
+ return <ScrollView style={s.root} contentContainerStyle={s.content} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   <Text style={s.heading}>Luxe animated sets</Text>
   <Text style={s.sub}>The live showcase components on a clock you control. One loop is 24 seconds.</Text>
   <View style={s.row}>{SETS.map((row,i)=><Chip key={row.theme} label={row.label} on={i===index} accent={row.accent} onPress={()=>setIndex(i)}/>)}</View>

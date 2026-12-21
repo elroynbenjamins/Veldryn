@@ -133,7 +133,7 @@ ruled.character!.idleRulesV40=[{id:'r1',characterId:base.characterId,name:'Stop 
  conditions:[{id:'c1',kind:'session_kills',value:3,enabled:true}]}];
 ruled.character!.activeIdleRuleIdV40='r1';
 const ruledClaim=claimActivity(structuredClone(ruled),THROUGH,undefined,undefined,undefined,factory);
-assert.ok(ruledClaim.reward.kills<=3,'the rule stopped the hunt at its target');
+assert.equal(ruledClaim.reward.kills,3,'the rule stopped the hunt at its target');
 const ruledAgain=claimActivity(structuredClone(ruled),THROUGH,undefined,undefined,undefined,factory);
 assert.deepEqual(shape(ruledAgain),shape(ruledClaim),'binary-search settlement is deterministic');
 assert.deepEqual(ruledAgain.state.activity?.soloTalentCheckpointV2,ruledClaim.state.activity?.soloTalentCheckpointV2);

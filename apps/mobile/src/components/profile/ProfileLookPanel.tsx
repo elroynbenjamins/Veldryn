@@ -48,6 +48,8 @@ export const WARDROBE_ASSETS:WardrobeAssets={
 /** Badges have their own owned-state provider, so they ride beside the wardrobe chips. */
 export type ChipKind=WardrobeKind|'badge'|'set';
 const COMMIT_DELAY_MS=700;
+/** How long a write may take to show up in the saved look before it counts as refused. */
+const UNCONFIRMED_WRITE_GRACE_MS=400;
 export interface ProfileEquipNotice{name:string;undo:()=>void}
 export interface ProfilePreviewChoice{name:string;unlocked:boolean;equipped:boolean;equip:()=>void;cancel:()=>void}
 /** Optional port, supplied only after the combined command and fresh self-only name readback are available. */
@@ -96,11 +98,23 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
    if(accountRef.current!==next.accountId||!base.character||base.character.id!==next.characterId)return;
    if(!newUltraLuxePatchAllowed(base,{accountId:next.accountId,characterId:next.characterId},verifiedRef.current,next.patch))return;
    const rebased={...wardrobeEquipped(base),...next.patch};
-   sentRef.current=JSON.stringify(rebased);
-   await onChangeRef.current(applyWardrobeEquipped(base,rebased));
+   const sent=JSON.stringify(rebased);
+   sentRef.current=sent;
+   try{await onChangeRef.current(applyWardrobeEquipped(base,rebased));}catch{/* handled as an unconfirmed write below */}
 
    // Let the committed state reach this component before the next write reads it.
    await new Promise<void>(resolve=>setTimeout(resolve,0));
+   // A write the server refused or changed never matches what was sent. Without this the
+   // panel would wait for it forever: the selection would keep showing a look that was not
+   // saved, and Luxe equip and undo would stay blocked behind "Finish saving".
+   if(sentRef.current!==sent||JSON.stringify(wardrobeEquipped(stateRef.current))===sent)return;
+   await new Promise<void>(resolve=>setTimeout(resolve,UNCONFIRMED_WRITE_GRACE_MS));
+   if(sentRef.current!==sent)return;
+   const actual=wardrobeEquipped(stateRef.current);
+   if(JSON.stringify(actual)===sent)return;
+   sentRef.current=null;
+   if(pendingRef.current||!mounted.current||accountRef.current!==next.accountId||stateRef.current.character?.id!==next.characterId)return;
+   selectionRef.current=actual;setSelection(actual);
   }).catch(()=>{});
  },[accountId]);
  const queueCommit=useCallback((next:WardrobeEquipped)=>{

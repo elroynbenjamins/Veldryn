@@ -114,6 +114,11 @@ export class OnlineEventExpeditionRuntime{
    for(const characterId of requestedCharacters){
     const source=sources.find(item=>item.candidate.characterId===characterId);
     if(!source)throw new GameplayError('social_echo_unavailable',409);
+    // Check the ally can actually be frozen for this event before publishing on
+    // their account, exactly as the regular dungeon does. Otherwise a start that
+    // is about to fail still leaves a shared Echo written to a friend's account.
+    try{freeze(source.record);}
+    catch{throw new GameplayError('social_echo_unavailable',409);}
     let published:{echoProfileId?:string|null};
     try{
      published=await this.services.rpc<{echoProfileId?:string|null}>('publish_online_coop_loadout_server_v1',{
@@ -139,8 +144,6 @@ export class OnlineEventExpeditionRuntime{
   const recruitment={serverSecret:seed,requestId:request.requestId,controllerAccountId:accountId,controllerRole:controllerForRole.readiness.role,controllerClassId:controllerForRole.classId,contentVersion:ONLINE_COOP_BALANCE_VERSION,nowMs:game.serverNow,profiles};
   const allies:ReadonlyArray<QModeAlly>=recruitQModeAllies({...recruitment,npcSnapshots:createQModeNpcAllies({minimumLevel:gateLevel,syncLevel:gateLevel,controllerLevel:record.characterLevel}),preferredProfileIds:publishedSelections});
   const sourceFor=(ally:QModeAlly)=>raw.find(item=>item.profileId===ally.echo?.profileId);
-  const selectedSources=allies.flatMap(ally=>{if(ally.kind==='npc')return [];const source=sourceFor(ally);if(!source)throw new GameplayError('echo_no_longer_eligible',409);return [source];});
-  const scaling=definition.levelScaling,averageLobbyLevel=frostfall?requiredLevel:scaling?Math.max(scaling.minLevel,Math.min(scaling.maxLevel,Math.round([record.combatScalingLevel??record.characterLevel,...selectedSources.map(echo=>echo.record.combatScalingLevel??echo.record.characterLevel)].reduce((sum,level)=>sum+level,0)/(1+selectedSources.length)))):definition.minLevel;
   const controller=freeze(record);
   const members=[{memberKind:'human',snapshot:controller,sourceHash:onlineCoopLoadoutHash(record),profileId:null},...allies.map(ally=>{
    if(ally.kind==='npc')return {memberKind:'npc',snapshot:ally.snapshot,sourceHash:ally.snapshot.snapshotHash,profileId:null};

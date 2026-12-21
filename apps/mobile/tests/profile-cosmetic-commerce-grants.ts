@@ -1,6 +1,7 @@
 import {PROFILE_COSMETIC_STORE_PRODUCTS} from '../src/content/profile-cosmetic-store';
 import {WAVE2_SETS} from '../src/core/profile-cosmetic-wave2';
 import {PROFILE_EFFECTS} from '../src/core/profile-effects';
+import {DELETED_PROFILE_COSMETIC_SET_IDS,isDeletedProfileCosmeticId} from '../src/core/deleted-profile-cosmetics';
 import {
  PROFILE_COSMETIC_FORBIDDEN_COMMERCE_IDS,PROFILE_COSMETIC_GRANTS,
  applyProfileCosmeticGrant,assertProfileCosmeticGrantDefinition,profileCosmeticGrantDefinition,
@@ -30,13 +31,18 @@ for(const row of PROFILE_COSMETIC_GRANTS){
 equal(row.grants.filter(g=>g.kind==='icon').map(g=>g.id).join('|'),mobile.iconIds.join('|'),row.sku+' portrait grants match mobile catalog');
 }
 for(const retired of [
- 'profile_cosmetic_gloamward_border_v1','profile_cosmetic_gloamward_effect_v1','profile_cosmetic_gloamward_bundle_v1',
  'profile_cosmetic_frostbound_border_v1','profile_cosmetic_frostbound_effect_v1','profile_cosmetic_frostbound_bundle_v1',
 ]){
  throws(()=>assertProfileCosmeticGrantDefinition(retired),retired+' is not a sellable SKU');
 }
 throws(()=>assertProfileCosmeticGrantDefinition('dungeon:frostmarch:frostbound-chime'),'exclusive reward identity is not accepted as a SKU');
 throws(()=>assertProfileCosmeticGrantDefinition('unknown'),'unknown cosmetic SKU fails closed');
+for(const id of DELETED_PROFILE_COSMETIC_SET_IDS){
+ const sku='profile_cosmetic_'+id+'_set_v1';
+ throws(()=>assertProfileCosmeticGrantDefinition(sku),'deleted set SKU can no longer be granted: '+sku);
+ throws(()=>applyProfileCosmeticGrant({},sku),'deleted set SKU grants nothing: '+sku);
+}
+ok(!PROFILE_COSMETIC_GRANTS.some(row=>row.grants.some(grant=>isDeletedProfileCosmeticId(grant.id))),'no SKU grants a deleted cosmetic id');
 for(const set of WAVE2_SETS){
  throws(()=>assertProfileCosmeticGrantDefinition('profile_cosmetic_'+set.id.replace(/-/g,'_')+'_set_v1'),'owner-only Wave 2 SKU cannot be purchased');
  ok(!PROFILE_COSMETIC_GRANTS.some(row=>row.grants.some(g=>[set.borderId,set.effectId,...set.iconIds].includes(g.id as never))),'Wave 2 items absent from commerce grants');

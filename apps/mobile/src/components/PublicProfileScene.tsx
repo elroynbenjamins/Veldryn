@@ -95,12 +95,12 @@ export function PublicProfileScene({profile,height=205,reduceMotion=false,showGu
    {ambience?<StandardSetAmbience set={ambience} active={active} reduceMotion={reduceMotion}/>:effectArt?<ProfileSceneEffect art={effectArt} active={active} reduceMotion={reduceMotion}/>:effectRuntime?<ProceduralProfileSceneEffect runtime={effectRuntime} active={active} reduceMotion={reduceMotion}/>:null}
    </ProfileBorderBackdrop>
    {borderArt?.matte&&!frameLights?<View pointerEvents="none" style={{position:'absolute',top:-8,left:-8,right:-8,bottom:-8}}><ProfileCosmeticExteriorMatte source={borderArt.matte} color={review?.surroundColor??C.bg} borderId={borderArt.borderId}/></View>:null}
-  {banner?<StandardSetBanner theme={banner} active={active} reduceMotion={reduceMotion} combatPower={profile.combatPower}
+  {banner?<StandardSetBanner theme={banner} active={active&&frameMotion} reduceMotion={reduceMotion} combatPower={profile.combatPower}
    portrait={<CharacterPortraitSelection classId={classId} body={profile.character.bodyPresentation} profileIconId={profile.character.profileIconId} compact style={{width:'100%',height:'100%'}}/>}
    identity={<>
     <GuildTaggedPlayerName accountId={profile.accountId} badges={profile.playerBadges} name={profile.character.name||profile.displayName} nameStyle={profile.nameStyle??undefined} reduceMotion={!active||reduceMotion} style={s.bannerName} badgeSize={11}/>
-    <Text numberOfLines={1} style={[s.bannerTitle,{color:verifiedUltraLuxeTitleColor(profile.title,profile.ultraLuxeTitleId,true)??banner.accent}]}>{profile.title}</Text>
-    <Text numberOfLines={1} style={s.bannerMeta}>{profileT(language,'Lv. {level}',{level:profile.character.level})} · {className}</Text>
+    <Text numberOfLines={1} maxFontSizeMultiplier={1} style={[s.bannerTitle,{color:verifiedUltraLuxeTitleColor(profile.title,profile.ultraLuxeTitleId,true)??banner.accent}]}>{profile.title}</Text>
+    <Text numberOfLines={1} maxFontSizeMultiplier={1} style={s.bannerMeta}>{profileT(language,'Lv. {level}',{level:profile.character.level})} · {className}</Text>
    </>}
    guild={showGuild&&guild?<ProfileGuildAffiliation guild={guild} showcase/>:undefined}/>:<>
   <View style={[s.identityPlate,s.identityStack,{top:identityTop}]}>

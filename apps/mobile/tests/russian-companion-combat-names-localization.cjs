@@ -71,7 +71,7 @@ for(const [id,name] of Object.entries(germanCompanionLegacySignatures)){
 }
 assert.equal(Object.keys(germanCompanionLegacySignatures).length,12);
 
-assert.equal(Object.keys(russianCompanionTechniqueNames).length,86,'Frostfall adds four source-guarded technique names');
+assert.equal(Object.keys(russianCompanionTechniqueNames).length,46,'One signature technique per companion plus six defaults');
 assert.deepEqual(Object.keys(russianCompanionTechniqueNames).sort(),Object.keys(germanCompanionTechniqueNames).sort());
 for(const [english,russian] of Object.entries(russianCompanionTechniqueNames)){
  assert.ok(russian!==english&&/[А-Яа-яЁё]/u.test(russian),'Missing Russian technique: '+english);
@@ -92,7 +92,7 @@ for(const [english,russian] of Object.entries(russianCompanionTrialAbilities)){
 }
 assert.equal(companionTrialAbilityName('ru','Unknown player boss spell'),'Unknown player boss spell');
 
-assert.equal(Object.keys(russianCompanionCombatDescriptions).length,16);
+assert.equal(Object.keys(russianCompanionCombatDescriptions).length,11);
 assert.deepEqual(Object.keys(russianCompanionCombatDescriptions).sort(),Object.keys(germanCompanionCombatDescriptions).sort());
 for(const [english,russian] of Object.entries(russianCompanionCombatDescriptions)){
  assert.ok(russian.length>20&&russian!==english&&/[А-Яа-яЁё]/u.test(russian));
@@ -113,4 +113,4 @@ const panels=[
 for(const marker of ['companionCombatAbilityName(language','companionCombatBondName(language',
  'companionTechniqueName(language','companionTrialAbilityName(language'])
  assert.ok(panels.includes(marker),'Companion display wiring missing '+marker);
-console.log('PASS: 40 Russian companion ability/Bond pairs, 86 techniques, 12 safe legacy Signatures, 22 Trial abilities, 16 descriptions and shared UI wiring');
+console.log('PASS: 40 Russian companion ability/Bond pairs, 46 techniques, 12 safe legacy Signatures, 22 Trial abilities, 11 descriptions and shared UI wiring');

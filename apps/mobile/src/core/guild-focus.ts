@@ -52,7 +52,11 @@ export function guildFocusTargets(shop:GuildTokenShopSnapshot|null,skills:GuildS
 }
 
 export function guildFocusProgress(focus:GuildFocus,shop:GuildTokenShopSnapshot|null,skills:GuildSkillsSnapshot|null):GuildFocusProgress|null{
- const bank=new Map((shop?.bank?.balances??skills?.bank??[]).map(row=>[row.resourceId,row.amount]));
+ // Read the Bank from the source this focus keeps fresh. The live refresh loads
+ // only that one, so preferring the other would freeze the counters at whatever
+ // an earlier picker visit happened to load.
+ const balances=focus.kind==='skill'?skills?.bank??shop?.bank?.balances:shop?.bank?.balances??skills?.bank;
+ const bank=new Map((balances??[]).map(row=>[row.resourceId,row.amount]));
  if(focus.kind==='construction'){
   if(!shop)return null;
   const template=shop.constructionTemplates.find(row=>row.id===focus.targetId);if(!template)return null;

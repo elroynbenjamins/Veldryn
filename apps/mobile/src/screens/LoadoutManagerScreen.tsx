@@ -190,8 +190,8 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
    return record as Readonly<Record<string,number>>;
   }catch{return undefined;}
  },[treeEffects,previewState,nativeGems]);
- const stats=useMemo(()=>effectiveStats(previewState,confirmedTree,undefined,nativeGems),[previewState,confirmedTree,nativeGems]);
- const power=useMemo(()=>combatPowerRating(previewState,confirmedTree,nativeGems),[previewState,confirmedTree,nativeGems]);
+ const stats=useMemo(()=>{try{return effectiveStats(previewState,confirmedTree,undefined,nativeGems)}catch{return effectiveStats({...previewState,character:{...previewState.character!,equipment:{}}},undefined,undefined,nativeGems)}},[previewState,confirmedTree,nativeGems]);
+ const power=useMemo(()=>{try{return combatPowerRating(previewState,confirmedTree,nativeGems)}catch{return combatPowerRating({...previewState,character:{...previewState.character!,equipment:{}}},undefined,nativeGems)}},[previewState,confirmedTree,nativeGems]);
 
  const abilityPowerValue=displayAbilityPowerV2(stats);
  const armorPercent=stats.armor+stats.tenacity;

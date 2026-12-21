@@ -24,6 +24,8 @@ SELECT platform,'2.0.6','Talents, Enchanting & Guilds',
   "Gathering rebalanced: steeper XP curve past level 25, herbalism parity fix, tool bonus cap halved to 30%.",
   "Frostmarch dungeon prepared for release. Frostfall 2026 gift redeem code activated.",
   "Forge craft-to-equip flow shortened; direct gear equips added from the equipment pouch.",
+  "Dungeon equipment drops, rebalanced shop prices, and depth pressure v2: deeper rooms buy risk, not just time.",
+  "Event Hub rebuilt with Festival pouch, localized in all eight languages. Guild Boss HP scales for strong guilds.",
   {
     "kind": "detailed-patch-notes-v1",
     "sections": [
@@ -49,7 +51,10 @@ SELECT platform,'2.0.6','Talents, Enchanting & Guilds',
           "Gem batch quantity stepper added.",
           "Forge craft-to-equip path shortened: finished gear can be equipped directly from the result screen.",
           "Direct gear equips added from the equipment pouch.",
-          "Gathering XP curve steepened past level 25 (1.0x at 25, ramping to 3.5x at 85+). Herbalism nodes now match mining/woodcutting/fishing pacing. Gathering tool XP bonus cap halved from 60% to 30%."
+          "Gathering XP curve steepened past level 25 (1.0x at 25, ramping to 3.5x at 85+). Herbalism nodes now match mining/woodcutting/fishing pacing. Gathering tool XP bonus cap halved from 60% to 30%.",
+          "Dungeon equipment drops added to regional reward chests.",
+          "Dungeon shop rebalanced: cheaper chests, pricier cosmetics, chest resource yields halved.",
+          "Depth pressure v2: deeper rooms buy risk, not just time."
         ]
       },
       {
@@ -67,6 +72,7 @@ SELECT platform,'2.0.6','Talents, Enchanting & Guilds',
         "entries": [
           "Frostmarch dungeon (EXP_005) prepared for release behind a single switch. Bellbeast and Cantor boss rotation authored with loot settlement.",
           "Frostfall 2026 gift redeem code activated: 500 Frostbell Tokens, Frostfall reputation and 2 Aurora Chimes, one claim per account.",
+          "Event Hub rebuilt with new layout and Festival pouch. Localized in all eight languages.",
           "Social allies now allowed in event dungeons.",
           "Player levels preserved correctly in event dungeons.",
           "Early-game action pacing: gathering, refining, crafting and scouting actions take 40% of their authored time at skill level 1, scaling to full by level 10. XP, yields and drop chances are unchanged.",
@@ -82,7 +88,9 @@ SELECT platform,'2.0.6','Talents, Enchanting & Guilds',
           "Guild screens simplified; Muster and Rally explained inline.",
           "Profile showcase pickers shown as icon grids.",
           "Animated profile sets: new sprites and fuller scene effects for all eight standard sets. Centre identity banners. One matching background series per set. Luxe showcases reworked.",
-          "Cosmetic set store preview added. Cosmetic ownership cutover migration registered. Gloamward, Celestial Sovereign and Abyssal Majesty sets deleted; saved ids dropped on load.",
+          "Cosmetic set store preview added. Cosmetic ownership cutover migration registered. Gloamward, Celestial Sovereign and Abyssal Majesty sets deleted; saved ids dropped on load. Sakura and Stormforged sets enabled.",
+          "Home Command Deck queue composer layout rebuilt and localized. Redeem reward receipt screen added.",
+          "Region profile card backgrounds completed.",
           "Mobile artwork bundle optimised."
         ]
       },
@@ -90,6 +98,8 @@ SELECT platform,'2.0.6','Talents, Enchanting & Guilds',
         "category": "Server & Performance",
         "entries": [
           "Talent runtime uses a production adapter with an independent gate. Requires the compact skill compiler and a valid active-from clock. Admin QA is excluded.",
+          "Weekly Guild Boss HP now scales for guilds that clear it too easily.",
+          "Co-op run runtime tables now retain data for post-run stats.",
           "Edge bundles regenerated from the shared engine after all merges.",
           "Localization job cleared.",
           "Five inherited mobile-core gate failures cleared."
@@ -108,7 +118,9 @@ SELECT platform,'2.0.6','Talents, Enchanting & Guilds',
           "Loadout stats and Combat Power now report the selected build, not the worn one.",
           "Frozen event expeditions no longer publish an echo.",
           "Wardrobe recovers after a refused save; frame and banner motion only runs when animated.",
-          "Gem batch cap set to 99. Store preview sized correctly on small phones."
+          "Gem batch cap set to 99. Store preview sized correctly on small phones.",
+          "Guard itemDef calls in loadout render paths to prevent crash on missing items.",
+          "Fix undefined frameMotion in the public profile scene; drop unused portrait atlas."
         ]
       }
     ]
@@ -127,7 +139,7 @@ BEGIN
    AND is_published=false AND published_at='2099-01-01T00:00:00Z'::timestamptz
    AND title='Talents, Enchanting & Guilds'
    AND jsonb_typeof(highlights)='array'
-   AND jsonb_array_length(highlights)=11
+   AND jsonb_array_length(highlights)=13
    AND highlights->8->>'kind'='detailed-patch-notes-v1') <> 2
  THEN RAISE EXCEPTION '2.0.6 unpublished release-note verification failed'; END IF;
 END $verify$;

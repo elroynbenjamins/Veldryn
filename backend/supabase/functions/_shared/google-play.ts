@@ -3,6 +3,16 @@ export const GOOGLE_PLAY_PRODUCTS={
   vip:'in-app',
   vip_plus:'in-app',
   supporter_monthly:'subs',
+  profile_cosmetic_frostbound_set_v1:'in-app',
+  profile_cosmetic_amberglass_set_v1:'in-app',
+  profile_cosmetic_briarbound_set_v1:'in-app',
+  profile_cosmetic_tideborne_set_v1:'in-app',
+  profile_cosmetic_crimson_oath_set_v1:'in-app',
+  profile_cosmetic_nightreaver_set_v1:'in-app',
+  profile_cosmetic_amethyst_sanctum_set_v1:'in-app',
+  profile_cosmetic_sunforged_crown_set_v1:'in-app',
+  profile_cosmetic_sakura_luxe_set_v1:'in-app',
+  profile_cosmetic_stormforged_luxe_set_v1:'in-app',
 } as const;
 
 export type GooglePlayProductId=keyof typeof GOOGLE_PLAY_PRODUCTS;

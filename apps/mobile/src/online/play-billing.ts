@@ -1,7 +1,7 @@
 import type {Purchase} from 'expo-iap';
 import type {GameState} from '../core/types';
 import {withServerCommerceEntitlements,type ServerCommerceEntitlements} from '../core/account-entitlements';
-import {commerceProduct,type CommerceProductId,type PlayBillingProductType} from '../content/commerce-products';
+import {commerceProduct,cosmeticProduct,type CommerceProductId,type PlayBillingProductType} from '../content/commerce-products';
 import {supabase} from './supabase';
 
 export interface GooglePlayBillingContext{
@@ -152,7 +152,7 @@ export function googlePlayBillingErrorMessage(error:unknown):string{
 }
 
 export function googlePlayPurchaseEvidence(purchase:Purchase):GooglePlayPurchaseEvidence{
-  const product=commerceProduct(purchase.productId);
+  const product=commerceProduct(purchase.productId)??cosmeticProduct(purchase.productId);
   if(!product)throw new Error('This Google Play product is not recognized by VELDRYN.');
   if(purchase.store!=='google')throw new Error('Only Google Play purchases can be verified here.');
   const purchaseToken=purchase.purchaseToken?.trim();

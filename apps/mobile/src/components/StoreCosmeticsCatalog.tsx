@@ -24,9 +24,8 @@ function previewProfile(state:GameState,set:CosmeticStoreSet,portrait:0|1):Publi
 }
 /** Store screen padding (12dp each side) plus the stage border (1dp each side). */
 const STAGE_OUTER_INSET=26;
-/** Store catalogue of the animated profile sets. Each set is tried on the player's own
- * profile before buying. No price lookup, checkout or entitlement write exists here. */
-export function StoreCosmeticsCatalog({state}:{state:GameState}){
+type CosmeticCatalogProps={state:GameState;priceOf?:(sku:string)=>string|undefined;onBuy?:(sku:string)=>void;buying?:boolean};
+export function StoreCosmeticsCatalog({state,priceOf,onBuy,buying}:CosmeticCatalogProps){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const language=useGameLanguage(),copy=(source:string)=>language==='de'?profileText(language,source):source;
  const {width}=useWindowDimensions();
@@ -76,10 +75,19 @@ export function StoreCosmeticsCatalog({state}:{state:GameState}){
    <Text style={s.copy}>{copy("Sold as a complete set. Once owned, every piece can be equipped on its own and mixed with your other cosmetics.")}</Text>
   </View>
 
-  <View accessibilityRole="button" accessibilityState={{disabled:true}} style={[s.buy,{borderColor:setOwned?C.good:C.line}]}>
-   <Text style={[s.buyText,{color:setOwned?C.good:C.muted}]}>{copy(setOwned?'You own this set':'Not on sale yet')}</Text>
-   {setOwned?null:<Text style={s.copy}>{copy("The price will appear here when the set goes on sale.")}</Text>}
-  </View>
+  {(()=>{
+   const price=priceOf?.(set.sku);
+   const canBuy=!setOwned&&!!onBuy&&!!price&&!buying;
+   if(setOwned)return <View accessibilityRole="button" accessibilityState={{disabled:true}} style={[s.buy,{borderColor:C.good}]}>
+    <Text style={[s.buyText,{color:C.good}]}>{copy('You own this set')}</Text></View>;
+   if(price)return <Pressable accessibilityRole="button" accessibilityState={{disabled:!canBuy}} onPress={canBuy?()=>onBuy!(set.sku):undefined}
+    style={({pressed})=>[s.buy,{borderColor:set.accent,backgroundColor:pressed?C.selection:C.panel,opacity:canBuy?1:.6}]}>
+    <Text style={[s.buyText,{color:set.accent}]}>{buying?copy('Purchasing…'):price}</Text></Pressable>;
+   return <View accessibilityRole="button" accessibilityState={{disabled:true}} style={[s.buy,{borderColor:C.line}]}>
+    <Text style={[s.buyText,{color:C.muted}]}>{copy('Not on sale yet')}</Text>
+    <Text style={s.copy}>{copy("The price will appear here when the set goes on sale.")}</Text></View>;
+  })()}
+  <View style={s.supportBanner}><Text style={[s.supportText,{color:C.muted}]}>{copy("Support Veldryn and look cool doing it. Every cosmetic purchase helps the game grow — no gameplay advantages, just style.")}</Text></View>
  </View>;
 }
 function styles(C:ThemeColors){return StyleSheet.create({
@@ -95,4 +103,5 @@ function styles(C:ThemeColors){return StyleSheet.create({
  row:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:10,paddingVertical:7,paddingHorizontal:9,borderWidth:1,borderColor:C.line,borderRadius:radii.sm,backgroundColor:C.panel},
  rowLabel:{fontSize:8.5,lineHeight:12,fontWeight:'900',letterSpacing:.5,color:C.accent},rowName:{fontSize:12,lineHeight:17,fontWeight:'800',color:C.text},status:{fontSize:8.5,lineHeight:12,fontWeight:'900'},
  buy:{gap:2,minHeight:52,alignItems:'center',justifyContent:'center',padding:10,borderWidth:1,borderRadius:radii.md,backgroundColor:C.panel},buyText:{fontSize:14,lineHeight:19,fontWeight:'900'},
+ supportBanner:{alignItems:'center',paddingVertical:8,paddingHorizontal:12},supportText:{fontSize:11,lineHeight:16,textAlign:'center'},
 });}

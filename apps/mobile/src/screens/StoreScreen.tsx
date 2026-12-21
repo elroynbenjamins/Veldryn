@@ -1,6 +1,6 @@
 import {useMemo,useRef,useState} from 'react';
 import {Image,Keyboard,KeyboardAvoidingView,Platform,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions,type ScrollViewInstance} from 'react-native';
-import {GooglePlayCommercePanel} from '../components/GooglePlayCommercePanel';
+import {GooglePlayCommercePanel,type CosmeticCommerce} from '../components/GooglePlayCommercePanel';
 import {GameButton} from '../components/GameButton';
 import {LineworkIcon} from '../components/LineworkIcon';
 import {GameModalHeader,GameModalSurface} from '../components/GameModalSurface';
@@ -39,6 +39,7 @@ export function StoreScreen({state,onChange,online=false,onRefreshCommerce,onRed
  const [section,setSection]=useState<StoreSection>('Memberships');
  const scrollRef=useRef<ScrollViewInstance>(null);
  const changeSection=(next:StoreSection)=>{setSection(next);scrollRef.current?.scrollTo({y:0,animated:false});};
+ const [cosmeticCommerce,setCosmeticCommerce]=useState<CosmeticCommerce|null>(null);
  const [showPromoCode,setShowPromoCode]=useState(false);
  const [code,setCode]=useState(''),[status,setStatus]=useState(''),[redeeming,setRedeeming]=useState(false);
  const [receipt,setReceipt]=useState<RedeemCodeReceipt|null>(null);
@@ -65,7 +66,7 @@ export function StoreScreen({state,onChange,online=false,onRefreshCommerce,onRed
     </View>
     {STORE_COSMETICS_VISIBLE?<View accessibilityLabel={cosmeticCopy("Store categories")}><TabsV2 domain="events" active={section} onChange={changeSection} options={[{id:'Memberships' as const,label:cosmeticCopy('Memberships')},{id:'Cosmetics' as const,label:cosmeticCopy('Cosmetics')}]}/></View>:null}
     <View style={section==='Memberships'?s.visible:s.hidden}>
-     <GooglePlayCommercePanel state={state} onChange={onChange} online={online} onRefreshCommerce={onRefreshCommerce}/>
+     <GooglePlayCommercePanel state={state} onChange={onChange} online={online} onRefreshCommerce={onRefreshCommerce} onCosmeticCommerceReady={setCosmeticCommerce}/>
      <DisclosureV2 title={a('Redeem code')} expanded={showPromoCode} onToggle={()=>setShowPromoCode(value=>!value)}>
       <View style={s.redeemContent}>
        <Text style={s.redeemDescription}>{a('Enter a promotional code from an official VELDRYN announcement or event.')}</Text>
@@ -81,7 +82,7 @@ export function StoreScreen({state,onChange,online=false,onRefreshCommerce,onRed
       </View>
      </DisclosureV2>
     </View>
-    {STORE_COSMETICS_VISIBLE&&section==='Cosmetics'?<StoreCosmeticsCatalog state={state}/>:null}
+    {STORE_COSMETICS_VISIBLE&&section==='Cosmetics'?<StoreCosmeticsCatalog state={state} priceOf={cosmeticCommerce?.priceOf} onBuy={cosmeticCommerce?.buy} buying={cosmeticCommerce?.buying}/>:null}
    </ScrollView>
   </KeyboardAvoidingView>
   <GameModalSurface visible={receipt!==null} presentation="dialog" reduceMotion={state.settings.reduceMotion} onClose={()=>setReceipt(null)} backdropLabel={a('Close rewards')}>

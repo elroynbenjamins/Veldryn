@@ -24,9 +24,11 @@ import {
   COMMERCE_PRODUCTS,
   GOOGLE_PLAY_ONE_TIME_PRODUCT_IDS,
   GOOGLE_PLAY_SUBSCRIPTION_PRODUCT_IDS,
+  GOOGLE_PLAY_COSMETIC_PRODUCT_IDS,
   PLAY_BILLING_PACKAGE_NAME,
   type CommerceProductId,
 } from '../content/commerce-products';
+import {PROFILE_COSMETIC_COMMERCE_RELEASED} from '../core/release-flags';
 import {
   applyServerCommerceEntitlements,
   googlePlayBillingErrorMessage,
@@ -43,7 +45,8 @@ import {useGameTheme} from '../theme/ThemeContext';
 import type {ThemeColors} from '../theme/theme';
 import {spacing,typography} from '../theme/theme';
 
-type Props={state:GameState;onChange:(next:GameState)=>void;online?:boolean;onRefreshCommerce?:(expectedAccountId:string)=>Promise<void>};
+export type CosmeticCommerce={buy:(sku:string)=>void;priceOf:(sku:string)=>string|undefined;buying:boolean};
+type Props={state:GameState;onChange:(next:GameState)=>void;online?:boolean;onRefreshCommerce?:(expectedAccountId:string)=>Promise<void>;onCosmeticCommerceReady?:(api:CosmeticCommerce|null)=>void};
 
 function recurringOffer(product:ProductSubscription|undefined){
   if(!product||product.platform!=='android')return undefined;
@@ -72,7 +75,7 @@ function NonAndroidCommercePanel({language:languageOverride}:{language:Language}
   return <Panel><Text style={s.title}>{a("Google Play purchases")}</Text><Text style={s.body}>{a("VIP, VIP+ and Supporter purchases are available in the Android Google Play build.")}</Text></Panel>;
 }
 
-function AndroidGooglePlayCommercePanel({state,onChange,online=false,onRefreshCommerce}:Props){
+function AndroidGooglePlayCommercePanel({state,onChange,online=false,onRefreshCommerce,onCosmeticCommerceReady}:Props){
  const language=state.settings.language;
  const a=(text:string,params?:Record<string,string|number>)=>accountText(language,text,params);
 
@@ -171,7 +174,8 @@ function AndroidGooglePlayCommercePanel({state,onChange,online=false,onRefreshCo
     if(!connected)return;
     void (async()=>{
       try{
-        await fetchProducts({skus:[...GOOGLE_PLAY_ONE_TIME_PRODUCT_IDS],type:'in-app'});
+        const oneTimeSkus=[...GOOGLE_PLAY_ONE_TIME_PRODUCT_IDS,...(PROFILE_COSMETIC_COMMERCE_RELEASED?GOOGLE_PLAY_COSMETIC_PRODUCT_IDS:[])];
+        await fetchProducts({skus:oneTimeSkus,type:'in-app'});
         await fetchProducts({skus:[...GOOGLE_PLAY_SUBSCRIPTION_PRODUCT_IDS],type:'subs'});
       }catch(e){setError(googlePlayBillingErrorMessage(e))}
     })();
@@ -263,6 +267,27 @@ function AndroidGooglePlayCommercePanel({state,onChange,online=false,onRefreshCo
       }
     }catch(e){if(viewerRef.current===owner){setError(googlePlayBillingErrorMessage(e));busyRef.current=false;setBusy(false)}}
   };
+
+  const buyCosmeticSet=useCallback(async(sku:string)=>{
+    if(busyRef.current||refreshingRef.current)return;
+    if(!signedIn){setError('Secure or sign in to your VELDRYN account before purchasing.');return}
+    if(!context||context.checkoutAvailable===false){setError('Google Play purchases are temporarily unavailable. Your active benefits are unchanged.');return}
+    const owner=accountId!;
+    busyRef.current=true;setBusy(true);setError('');setNotice('');
+    try{
+      if(!connected&&!(await reconnect()))throw new Error('Google Play Billing is unavailable right now.');
+      if(!byId(sku))throw new Error('This product is not currently available from Google Play.');
+      await requestPurchase({type:'in-app',request:{google:{skus:[sku],obfuscatedAccountId:context.obfuscatedAccountId}}});
+    }catch(e){if(viewerRef.current===owner){setError(googlePlayBillingErrorMessage(e));busyRef.current=false;setBusy(false)}}
+  },[accountId,connected,context,reconnect,requestPurchase,signedIn]);
+
+  const cosmeticPriceOf=useCallback((sku:string)=>byId(sku)?.displayPrice,[products]);
+
+  useEffect(()=>{
+    if(!onCosmeticCommerceReady)return;
+    if(!PROFILE_COSMETIC_COMMERCE_RELEASED||!connected||!context){onCosmeticCommerceReady(null);return;}
+    onCosmeticCommerceReady({buy:buyCosmeticSet,priceOf:cosmeticPriceOf,buying:busy});
+  },[onCosmeticCommerceReady,connected,context,buyCosmeticSet,cosmeticPriceOf,busy]);
 
   const restore=async()=>{
     if(busyRef.current||refreshingRef.current||!accountId)return;

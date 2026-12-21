@@ -1,4 +1,5 @@
 export type CommerceProductId='vip'|'vip_plus'|'supporter_monthly';
+export type CosmeticProductId='profile_cosmetic_frostbound_set_v1'|'profile_cosmetic_amberglass_set_v1'|'profile_cosmetic_briarbound_set_v1'|'profile_cosmetic_tideborne_set_v1'|'profile_cosmetic_crimson_oath_set_v1'|'profile_cosmetic_nightreaver_set_v1'|'profile_cosmetic_amethyst_sanctum_set_v1'|'profile_cosmetic_sunforged_crown_set_v1'|'profile_cosmetic_sakura_luxe_set_v1'|'profile_cosmetic_stormforged_luxe_set_v1';
 export type PlayBillingProductType='in-app'|'subs';
 
 export interface CommerceProductDefinition{
@@ -12,6 +13,15 @@ export interface CommerceProductDefinition{
  description:string;
 }
 
+export interface CosmeticProductDefinition{
+ id:CosmeticProductId;
+ name:string;
+ billing:'one_time';
+ playProductId:CosmeticProductId;
+ playProductType:'in-app';
+ description:string;
+}
+
 export const PLAY_BILLING_PACKAGE_NAME='com.elroybenjamins.veldryn';
 
 export const COMMERCE_PRODUCTS:readonly CommerceProductDefinition[]=[
@@ -20,10 +30,25 @@ export const COMMERCE_PRODUCTS:readonly CommerceProductDefinition[]=[
  {id:'supporter_monthly',name:'Supporter',billing:'subscription',playProductId:'supporter_monthly',playProductType:'subs',preferredBasePlanId:'monthly',grants:'supporter',description:'Stacks with VIP/VIP+: +2h AFK, +1 active Forge slot and advanced gradient/animated name styles while active.'},
 ] as const;
 
+export const COSMETIC_PRODUCTS:readonly CosmeticProductDefinition[]=[
+ {id:'profile_cosmetic_frostbound_set_v1',name:'Frostbound Chime Set',billing:'one_time',playProductId:'profile_cosmetic_frostbound_set_v1',playProductType:'in-app',description:'Animated frame, scene effect and two portrait icons.'},
+ {id:'profile_cosmetic_amberglass_set_v1',name:'Amberglass Loop Set',billing:'one_time',playProductId:'profile_cosmetic_amberglass_set_v1',playProductType:'in-app',description:'Animated frame, scene effect and two portrait icons.'},
+ {id:'profile_cosmetic_briarbound_set_v1',name:'Briarbound Set',billing:'one_time',playProductId:'profile_cosmetic_briarbound_set_v1',playProductType:'in-app',description:'Animated frame, scene effect and two portrait icons.'},
+ {id:'profile_cosmetic_tideborne_set_v1',name:'Tideborne Set',billing:'one_time',playProductId:'profile_cosmetic_tideborne_set_v1',playProductType:'in-app',description:'Animated frame, scene effect and two portrait icons.'},
+ {id:'profile_cosmetic_crimson_oath_set_v1',name:'Crimson Oath Set',billing:'one_time',playProductId:'profile_cosmetic_crimson_oath_set_v1',playProductType:'in-app',description:'Animated frame, scene effect and two portrait icons.'},
+ {id:'profile_cosmetic_nightreaver_set_v1',name:'Nightreaver Set',billing:'one_time',playProductId:'profile_cosmetic_nightreaver_set_v1',playProductType:'in-app',description:'Animated frame, scene effect and two portrait icons.'},
+ {id:'profile_cosmetic_amethyst_sanctum_set_v1',name:'Amethyst Sanctum Set',billing:'one_time',playProductId:'profile_cosmetic_amethyst_sanctum_set_v1',playProductType:'in-app',description:'Animated frame, scene effect and two portrait icons.'},
+ {id:'profile_cosmetic_sunforged_crown_set_v1',name:'Sunforged Crown Set',billing:'one_time',playProductId:'profile_cosmetic_sunforged_crown_set_v1',playProductType:'in-app',description:'Animated frame, scene effect and two portrait icons.'},
+ {id:'profile_cosmetic_sakura_luxe_set_v1',name:'Sakura Enchantment Luxe Set',billing:'one_time',playProductId:'profile_cosmetic_sakura_luxe_set_v1',playProductType:'in-app',description:'Animated frame, background, scene effect, two portraits, exclusive title, badge and name style.'},
+ {id:'profile_cosmetic_stormforged_luxe_set_v1',name:'Stormforged Sovereign Luxe Set',billing:'one_time',playProductId:'profile_cosmetic_stormforged_luxe_set_v1',playProductType:'in-app',description:'Animated frame, background, scene effect, two portraits, exclusive title, badge and name style.'},
+] as const;
+
 export const GOOGLE_PLAY_ONE_TIME_PRODUCT_IDS=COMMERCE_PRODUCTS.filter(row=>row.playProductType==='in-app').map(row=>row.playProductId);
 export const GOOGLE_PLAY_SUBSCRIPTION_PRODUCT_IDS=COMMERCE_PRODUCTS.filter(row=>row.playProductType==='subs').map(row=>row.playProductId);
+export const GOOGLE_PLAY_COSMETIC_PRODUCT_IDS=COSMETIC_PRODUCTS.map(row=>row.playProductId);
 
 export function commerceProduct(id:string){return COMMERCE_PRODUCTS.find(row=>row.playProductId===id)}
+export function cosmeticProduct(id:string){return COSMETIC_PRODUCTS.find(row=>row.playProductId===id)}
 
 export const COMMERCE_PRODUCT_BONUSES:Record<CommerceProductId,{note:string;items:readonly string[]}>= {
  vip:{note:'Permanent bonuses.',items:['+2 hours offline reserve','+10 inventory slots','+20 bank slots','+5% Gathering speed','+5% Combat XP']},

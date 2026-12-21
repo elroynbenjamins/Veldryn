@@ -940,6 +940,8 @@ export const germanCosmeticStoreCopy:Readonly<Record<string,string>>={
   "CHECKOUT OFF": "KAUF DEAKTIVIERT",
   "These smaller collections are sold only as complete sets. Each set unlocks four cosmetics together: the animated border, showcase effect and two human portrait icons. All four remain independently equippable afterward.": "Diese kleineren Sammlungen gibt es nur als komplette Sets. Jedes Set schaltet vier Designs gemeinsam frei: den animierten Rahmen, den Showeffekt und zwei menschliche Profilsymbole. Danach kannst du alle vier einzeln ausrüsten.",
   "Cosmetic sets": "Kosmetiksets",
+  "Support Veldryn and look cool doing it. Every cosmetic purchase helps the game grow — no gameplay advantages, just style.": "Unterstütze Veldryn und sieh dabei gut aus. Jeder Kosmetikkauf hilft dem Spiel zu wachsen — keine Spielvorteile, nur Stil.",
+  "Purchasing…": "Kauf läuft…",
   "STANDARD COSMETIC SET": "STANDARD-KOSMETIKSET",
   "SET ONLY": "NUR ALS SET",
   "The Store does not sell any of the four set contents separately.": "Keiner der vier Setbestandteile ist einzeln im Shop erhältlich.",

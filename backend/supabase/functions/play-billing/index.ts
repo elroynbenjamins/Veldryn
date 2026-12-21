@@ -1,5 +1,5 @@
 import {createClient,type SupabaseClient} from 'npm:@supabase/supabase-js@2.115.0';
-import {orderCommercePurchases,purchaseEligibilityError} from '../_shared/commerce-policy.ts';
+import {isCosmeticSetSku,orderCommercePurchases,purchaseEligibilityError} from '../_shared/commerce-policy.ts';
 import {
   GooglePlayApiError,
   acknowledgeGooglePlayPurchase,
@@ -153,7 +153,20 @@ async function verifyAndRecord(
     verified=await acknowledgeGooglePlayPurchase(verified);
     await record(admin,accountId,verified,source);
   }
+  if(verified.entitlementActive&&isCosmeticSetSku(verified.productId)){
+    await grantCosmeticSet(admin,accountId,verified);
+  }
   return verified;
+}
+
+async function grantCosmeticSet(admin:SupabaseClient,accountId:string,verified:VerifiedGooglePlayPurchase){
+  const {error}=await admin.rpc('profile_cosmetic_grant_server_v1',{
+    p_account_id:accountId,
+    p_sku:verified.productId,
+    p_idempotency_key:`play:${verified.purchaseToken.slice(0,120)}`,
+    p_source:'verified_google_play',
+  });
+  if(error)throw error;
 }
 
 async function refreshKnownPurchases(admin:SupabaseClient,accountId:string,obfuscatedAccountId:string){

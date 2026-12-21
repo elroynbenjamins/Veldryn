@@ -36,8 +36,11 @@ export const ACCOUNT_SOCIAL_IDENTITY_RELEASED=false;
 /** Global unowned animated catalogue stays hidden. Granted cosmetics use account ownership instead. */
 export const PROFILE_ANIMATED_COSMETICS_RELEASED=false;
 
-/** Cosmetics catalog is authored but checkout/tab exposure stays hidden until commerce products, server grants, migration and native QA are approved. */
-export const PROFILE_COSMETICS_STORE_RELEASED=false;
+/** Cosmetics catalog with animated preview and checkout. */
+export const PROFILE_COSMETICS_STORE_RELEASED=true;
+
+/** Cosmetic set Google Play checkout. Requires the grant migration and Play Console products. */
+export const PROFILE_COSMETIC_COMMERCE_RELEASED=true;
 
 /** Staged request-only online account deletion: never expose before authenticated RPC,
  * privacy/support review, multilingual copy and Android keyboard QA pass.

@@ -4550,6 +4550,8 @@ export const RUSSIAN_FOCUS_ROWS = {
   "Combined character levels of every member, then members counted.": "Сумма уровней персонажей всех участников, затем число учтённых участников.",
   "Combined profession levels of every member, then members counted.": "Сумма уровней профессий всех участников, затем число учтённых участников.",
   "{value} contribution": "Вклад: {value}",
+  "Guild Standing": "Рейтинг гильдий",
+  "Five pillars, each scored out of 1,000 against the best guild: Prestige, Characters, Professions, Events, Bosses.": "Пять направлений, каждое оценивается до 1000 очков относительно лучшей гильдии: престиж, персонажи, профессии, события, боссы.",
   "Tier {value}": "Ранг {value}",
   "FUTURE FEATURE": "БУДУЩАЯ ВОЗМОЖНОСТЬ",
   "Arena is coming later": "Арена появится позже",

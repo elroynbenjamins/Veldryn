@@ -64,7 +64,7 @@ BEGIN
    END LOOP;
  END LOOP;
 
- FOREACH v_board IN ARRAY ARRAY['guild_character_levels','guild_profession_levels'] LOOP
+ FOREACH v_board IN ARRAY ARRAY['guild_character_levels','guild_profession_levels','guild_standing'] LOOP
    SELECT public.rankings_board_server_v3(v_account,v_board,51,0) INTO v_out;
    IF v_out->>'board'<>v_board OR jsonb_typeof(v_out->'entries')<>'array'
      OR jsonb_typeof(v_out->'self')<>'object'

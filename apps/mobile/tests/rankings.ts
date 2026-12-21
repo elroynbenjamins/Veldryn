@@ -1,7 +1,10 @@
 import {RANKING_ACCOUNT_STAT_BOARDS,RANKING_BOARDS,RANKING_EVENT_BOARDS,RANKING_GROUPS,RANKING_GUILD_BOARDS,rankingBoardDefinition,rankingValueLabel,type RankingEntry} from '../src/core/rankings';
 import {RANKING_PAGE_SIZE,rankingPageOffset,projectRankingPage,splitRankingDisplay,rankingCanStartRead} from '../src/core/ranking-pagination';
 const assert=(condition:boolean,message:string)=>{if(!condition)throw new Error(message)};
-assert(RANKING_BOARDS.length===31,'expected all rankings');
+assert(RANKING_BOARDS.length===32,'expected all rankings');
+assert(RANKING_BOARDS.filter(board=>board.group==='Guilds')[0].id==='guild_standing','the game-wide guild board opens the Guilds group');
+assert(rankingValueLabel('guild_standing',4120)==='4,120 points','guild standing is a point total');
+assert(rankingBoardDefinition('guild_standing').description.includes('1,000')&&rankingBoardDefinition('guild_standing').description.includes('Bosses'),'standing copy names the pillar scale and every pillar');
 assert(RANKING_GUILD_BOARDS.every(id=>rankingBoardDefinition(id).group==='Guilds'),'guild boards join the Guilds group');
 assert(rankingBoardDefinition('guild_contribution').unit==='contribution','player guild contribution is its own unit');
 assert(rankingValueLabel('guild_character_levels',4820)==='4,820 levels','guild totals are level sums');

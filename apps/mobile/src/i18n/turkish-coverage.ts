@@ -3559,6 +3559,8 @@ export const TURKISH_COVERAGE = {
   "Combined character levels of every member, then members counted.": "Tüm üyelerin birleşik karakter seviyeleri, ardından sayılan üye sayısı.",
   "Combined profession levels of every member, then members counted.": "Tüm üyelerin birleşik meslek seviyeleri, ardından sayılan üye sayısı.",
   "{value} contribution": "{value} katkı",
+  "Guild Standing": "Lonca Sıralaması",
+  "Five pillars, each scored out of 1,000 against the best guild: Prestige, Characters, Professions, Events, Bosses.": "Beş sütun, her biri en iyi loncaya göre 1.000 üzerinden puanlanır: prestij, karakterler, meslekler, etkinlikler, patronlar.",
   "Tier {value}": "Kademe {value}",
   "FUTURE FEATURE": "GELECEK ÖZELLİK",
   "Arena is coming later": "Arena daha sonra gelecek",

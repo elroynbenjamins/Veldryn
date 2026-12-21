@@ -2721,6 +2721,20 @@ export const socialTranslationRows = {
     "{value} contributo",
     "{value} de contribution"
   ],
+  "Guild Standing": [
+    "Gildenwertung",
+    "Clasificación de gremios",
+    "Gildeklassement",
+    "Classifica delle gilde",
+    "Classement des guildes"
+  ],
+  "Five pillars, each scored out of 1,000 against the best guild: Prestige, Characters, Professions, Events, Bosses.": [
+    "Fünf Säulen, jede mit bis zu 1.000 Punkten im Vergleich zur besten Gilde: Prestige, Charaktere, Berufe, Events, Bosse.",
+    "Cinco pilares, cada uno puntuado sobre 1.000 frente al mejor gremio: prestigio, personajes, profesiones, eventos y jefes.",
+    "Vijf pijlers, elk gescoord op 1.000 ten opzichte van de beste gilde: prestige, personages, beroepen, events, bazen.",
+    "Cinque pilastri, ciascuno su 1.000 rispetto alla gilda migliore: prestigio, personaggi, professioni, eventi, boss.",
+    "Cinq piliers, chacun noté sur 1 000 face à la meilleure guilde : prestige, personnages, métiers, événements, boss."
+  ],
   "Guild level, then Guild XP. Prestige-only.": [
     "Gildenstufe, dann Gilden-EP. Nur Prestige.",
     "Primero se ordena por nivel de gremio y después por EXP de gremio. Solo cuenta para el prestigio.",

@@ -27,6 +27,7 @@ contains('SELECT DISTINCT ON (v.account_id,v.character_id)','account stat boards
 for(const board of ['character_level_total','character_level_best','gold','monster_kills','boss_kills','event_points','events_joined','world_boss_impact','world_boss_takedowns','guild_contribution'])contains("p_board='"+board+"'",'account stat board '+board+' must be scored by the one v3 pipeline');
 contains("i.status IN ('finalized','archived')",'Party Event standings may only score settled event instances');
 contains("b.state IN ('defeated','finalized')",'World Boss standings may only score settled encounters');
+contains('floor(1000*r.prestige/nullif(k.prestige,0))','guild standing must normalise each pillar against the best guild, not weight raw units');
 contains("'entityType','guild','displayName',pg.name",'guild-entity boards must publish guild names, never member names');
 contains("THEN 'character_level_total' ELSE 'profession_total' END) m",'guild totals must reuse the verified account scorer');
 contains('LEFT JOIN LATERAL (','guild metadata must not multiply scoreboard accounts');

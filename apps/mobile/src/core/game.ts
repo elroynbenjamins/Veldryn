@@ -328,9 +328,23 @@ function observeSoloHuntTreeV2(state:GameState,nowMs:number,context?:SoloHuntTre
  return {...applied,activity:{...applied.activity!,nativeSoloSupportCheckpointV2:undefined,nativeSoloDefenseCheckpointV2:undefined,
   nativeSustenanceCheckpointV2:keepSustain?a.nativeSustenanceCheckpointV2:undefined}};
 }
+/** Re-read a hunt profile that startCombat already validated before freezing it.
+ * This must never throw. A profile frozen by an older client that a newer validator rejects
+ * would otherwise fail every stat read, preview and settlement of that hunt for as long as it
+ * exists, leaving the player on the combat recovery screen with no way back. An unreadable
+ * profile falls back to the no-saved-build path that combat already supports, so the encounter
+ * stays playable without its skill bonuses. Starting a hunt still asserts strictly. */
+function storedHuntCompactSkills(state:GameState,targetId?:string){
+ const a=state.activity;
+ if(!state.character||a?.kind!=='combat'||(targetId!==undefined&&a.targetId!==targetId))return undefined;
+ const profile=a.soloHuntTreeV2?.compactSkills;
+ if(!profile)return undefined;
+ try{return assertCompactSkillsV2(profile,state.character.classId);}
+ catch{return undefined;}
+}
 export function soloHuntEffectiveStats(state:GameState,targetId=state.activity?.targetId){
  const active=state.activity?.kind==='combat'&&state.activity.targetId===targetId;
- return effectiveStats(state,active?soloHuntTreeEffectsV2(state):undefined,active?state.activity?.soloHuntTreeV2?.compactSkills:undefined);
+ return effectiveStats(state,active?soloHuntTreeEffectsV2(state):undefined,storedHuntCompactSkills(state,targetId));
 }
 
 export function settleOutOfCombatRecovery(state:GameState,nowMs:number):GameState{
@@ -665,8 +679,7 @@ function regionalHuntSeed(state:GameState,monsterId:string,index:number){
 function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),elapsedForSupply=0,guardReview=false){
   const c=state.character!,baseMonster=MONSTERS.find(x=>x.id===monsterId)!;
   const activeTree=state.activity?.targetId===monsterId?soloHuntTreeEffectsV2(state):undefined,tree=projectConfirmedTreeEffectsV2(activeTree);
-  const savedSkills=state.activity?.kind==='combat'&&state.activity.targetId===monsterId?state.activity.soloHuntTreeV2?.compactSkills:undefined;
-  const compactSkills=savedSkills?assertCompactSkillsV2(savedSkills,c.classId):undefined;
+  const compactSkills=storedHuntCompactSkills(state,monsterId);
   const m=baseMonster,stats=effectiveStats(state,activeTree,compactSkills),modifiers=characterPermanentMultipliers(state,nowMs),companion=companionCombatContribution(state);
   // Resolve overlapping mastery once for this encounter. A family bonus
   // never leaks to a monster with a different authored enemy type.

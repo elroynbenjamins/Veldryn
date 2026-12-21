@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import {SCOUTING_ELITES} from '../scouting-elite-review';
 import {prepareScoutingEliteCombatReview} from '../scouting-elite-combat-review';
-import {simulateCombat} from '../../combat/engine-v2-review';
+import {simulateCombat} from '../../combat/engine';
 import {launchPlayer} from '../../combat/content/launch-combat';
 import {CLASS_NAMES_V2,SKILLS_V2,SPECIALIZATIONS_V2} from '../../combat/v2/skill-catalog';
 import {CLASS_ROLES_V2,GEAR_SLOTS_V2,type GearSlotV2} from '../../combat/v2/build-contract';

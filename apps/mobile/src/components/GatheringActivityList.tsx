@@ -1,3 +1,4 @@
+import {recentScreenText} from '../i18n/recent-screens';
 import {useGameplayText} from '../i18n/gameplay';
 import {localizedItemName} from '../i18n/starter-item-names';
 import {useMemo,useState} from 'react';
@@ -54,7 +55,7 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
  const stock=(itemId:string)=>[...state.inventory.stacks,...state.bank.stacks].filter(row=>row.itemId===itemId).reduce((total,row)=>total+row.quantity,0);
  return <View style={s.root}>
   {showInstruction?<Text style={s.instruction}>{gt('Ready resources appear first. Travel to other unlocked regions for more.')}</Text>:null}
-  {earlyPacePercent>0?<Text style={s.earlyPace}>{progressionText(language,'Early practice: actions finish')} {earlyPacePercent}% {progressionText(language,'faster until this skill reaches Lv')} {EARLY_ACTION_FULL_PACE_LEVEL}.</Text>:null}
+  {earlyPacePercent>0?<Text style={s.earlyPace}>{recentScreenText(language,'Early practice: actions finish {percent}% faster until this skill reaches Lv {level}.',{percent:earlyPacePercent,level:EARLY_ACTION_FULL_PACE_LEVEL})}</Text>:null}
   {entries.length>0?<View style={s.availabilitySummary}>
    <View style={s.summaryCounts}>
     <Text style={s.summaryReady}>{gt('Ready')}: {readyCount}</Text>

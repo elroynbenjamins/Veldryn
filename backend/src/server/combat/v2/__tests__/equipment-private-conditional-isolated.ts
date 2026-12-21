@@ -1,7 +1,7 @@
 /** Minimal adapter boundary fixtures, not minted equipment or combat balance. */
 import {strict as assert} from 'node:assert';
 import {issueEq2PrivateHitQaV22,authorizeEq2PrivateHitQaV22,RARE_STANDALONE_TRAITS_RELEASED,type Eq2PrivateHitIdV22} from '../equipment-private-hit-qa-v22';
-import {simulateCombat} from '../../engine-v2-review';
+import {simulateCombat} from '../../engine';
 import type {CombatantDefinition,CombatInput} from '../../types';
 import {runPrivateConditionalBoundaries,runPrivateSupportBoundaries} from './equipment-private-conditional-boundaries';
 const stats={maxHp:1000,attackPower:100,healingPower:100,defense:100,accuracy:1000,evasion:0,critChance:0,critMultiplier:1.5,haste:0};

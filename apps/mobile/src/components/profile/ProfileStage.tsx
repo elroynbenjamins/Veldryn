@@ -48,7 +48,7 @@ export function ProfileStage({state,collapsed,onToggle,onAudiencePreview,active=
  if(!character)return null;
  const backgroundId=character.profileBackgroundId??'asterfall-night';
  const safeBackground=safe.background??'asterfall-night',newBackground=newLuxeBackground(safeBackground);
- const scene=newBackground??profileBackgroundPreviewById.get(safeBackground),base=BASE_PROFILE_BACKGROUNDS.find(row=>row.id===safeBackground);
+ const scene=newBackground??profileBackgroundPreviewById.get(safeBackground),base=BASE_PROFILE_BACKGROUNDS.find(row=>row.id===safeBackground)??BASE_PROFILE_BACKGROUNDS[0];
  const borderAnimated=profileAnimatedPieceEnabled(state,'border',character.profileBorderId??''),effectAnimated=profileAnimatedPieceEnabled(state,'effect',character.profileEffectId??'');
  const borderArt=borderAnimated?cosmeticArtByBorder.get(character.profileBorderId??''):undefined,effectArt=effectAnimated?cosmeticArtByEffect.get(character.profileEffectId??''):undefined;
  const borderRuntime=borderAnimated?profileCosmeticRuntimeByBorder.get(character.profileBorderId??''):undefined,effectRuntime=effectAnimated?profileCosmeticRuntimeByEffect.get(character.profileEffectId??''):undefined;

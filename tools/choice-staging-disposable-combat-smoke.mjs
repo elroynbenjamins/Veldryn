@@ -211,9 +211,13 @@ try{
  assert.ok(!nextHunt.state.activity.soloHuntTreeV2?.omittedEffects?.includes('passive:'+talent.id),'Eagle Eye must not be omitted');
  console.log('PASS hosted deferred talent save, frozen original hunt, blocked switching, reward replay and new hunt revision');
 }finally{
+ // Each restore step stands alone: a failed gameplay redeploy must not skip
+ // putting the QA allowlist back, and the reason is worth keeping.
  try{
   if(combatFlagsChanged){secrets('SOLO_STAT_TREE_AUTHORITY=false','COMPACT_SKILL_TREE_AUTHORITY=false');deployGameplay();}
+ }catch(error){console.error('FAILED to restore Staging combat flags or gameplay deployment:',error?.message??error);process.exitCode=1;}
+ try{
   if(choiceDeploymentStarted)secrets(`VELDRYN_STAGING_CHOICE_ACCOUNT_IDS=${priorQa}`,'VELDRYN_STAGING_CHOICE_SAVE_ENABLED='+String(choiceDeploymentConfirmed));
- }catch{console.error('FAILED to restore Staging flags, allowlist or gameplay deployment');process.exitCode=1;}
+ }catch(error){console.error('FAILED to restore the Staging choice allowlist:',error?.message??error);process.exitCode=1;}
  if(accountId)console.log('Retained dedicated Staging QA account',accountId,'for reproducible follow-up testing; password remains in the GitHub Environment secret.');
 }

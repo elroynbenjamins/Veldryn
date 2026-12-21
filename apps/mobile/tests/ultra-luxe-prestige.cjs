@@ -4,22 +4,13 @@ const code=ts.transpileModule(fs.readFileSync(path.join(root,'core/ultra-luxe-pr
 const mod={exports:{}};new Function('exports','module',code)(mod.exports,mod);
 const p=mod.exports;
 assert.deepEqual(p.ownedUltraLuxeIcons({account:{}}),[]);
-assert.deepEqual(p.ownedUltraLuxeNamePresets(undefined),[]);
 for(const row of p.ULTRA_LUXE_ICONS){
  assert.deepEqual(p.ownedUltraLuxeIcons({account:{unlockedProfileIconIds:[row.id]}}),[row]);
 }
-for(const row of p.ULTRA_LUXE_NAME_PRESETS){
- assert.equal(p.verifiedUltraLuxeNameStyle(row.id,[]),undefined);
- assert.equal(p.verifiedUltraLuxeNameStyle(row.id,['unrelated']),undefined);
- assert.deepEqual(p.ownedUltraLuxeNamePresets([row.id]),[row]);
- assert.deepEqual(p.verifiedUltraLuxeNameStyle(row.id,[row.id]),{mode:'gradient',gradientColors:[...row.colors],animation:'flow'});
-}
-assert.equal(p.verifiedUltraLuxeNameStyle('fake',['fake']),undefined);
+assert.equal(p.ULTRA_LUXE_ICONS.length,4);assert(!p.ULTRA_LUXE_ICONS.some(row=>/celestial|abyssal/.test(row.id)),'deleted Luxe icons are gone');
+assert.deepEqual(p.ownedUltraLuxeIcons({account:{unlockedProfileIconIds:['ascendant-celestial-crown-icon']}}),[]);
+for(const gone of ['ULTRA_LUXE_NAME_PRESETS','ownedUltraLuxeNamePresets','verifiedUltraLuxeNameStyle','normalizeUltraLuxeNameSelection'])assert.equal(p[gone],undefined,'the Celestial-only name preset path is removed: '+gone);
 const picker=fs.readFileSync(path.join(root,'components/profile/UltraLuxeNameStylePicker.tsx'),'utf8');
 assert(picker.includes('if(!presets.length)return null'));
 assert(!picker.includes('onSaveNameStyle'));
-const id=p.ULTRA_LUXE_NAME_PRESETS[0].id;
-assert.equal(p.normalizeUltraLuxeNameSelection({accountId:'other',ownedIds:[id],selectedId:id},'self'),undefined);
-assert.deepEqual(p.normalizeUltraLuxeNameSelection({accountId:'self',ownedIds:[id,id,'unknown'],selectedId:id},'self'),{accountId:'self',ownedIds:[id],selectedId:id});
-assert.equal(p.normalizeUltraLuxeNameSelection({accountId:'self',ownedIds:[],selectedId:id},'self').selectedId,null);
-console.log('Private icon ownership and verified prestige preset resolution passed.');
+console.log('Private icon ownership passed; the deleted Celestial name preset path is gone.');

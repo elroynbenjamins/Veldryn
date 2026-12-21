@@ -350,7 +350,20 @@ function stormforged(plate:Rect,pet?:Rect):LuxeAccentTrack[]{
 }
 const BUILDERS:Record<LuxeAccentTheme,(plate:Rect,pet?:Rect)=>LuxeAccentTrack[]>={sakura,stormforged};
 /** pet: the ordinary pet's box when one stands beside the card. */
-export function luxeShowcaseAccentTracks(theme:LuxeAccentTheme,plate:Rect,pet?:Rect):LuxeAccentTrack[]{return BUILDERS[theme](plate,pet);}
+/** Every layer of a showcase (scene, plate, card, frame) asks for the same full track list
+ * and keeps only its own, so one mounted showcase used to build the list four times. The
+ * list is a pure function of its inputs and is never mutated by its consumers, so the most
+ * recent geometries are kept. */
+const TRACK_CACHE=new Map<string,LuxeAccentTrack[]>(),TRACK_CACHE_LIMIT=8;
+export function luxeShowcaseAccentTracks(theme:LuxeAccentTheme,plate:Rect,pet?:Rect):LuxeAccentTrack[]{
+ const key=[theme,plate.x,plate.y,plate.w,plate.h,pet?.x,pet?.y,pet?.w,pet?.h].join('|');
+ const hit=TRACK_CACHE.get(key);
+ if(hit){TRACK_CACHE.delete(key);TRACK_CACHE.set(key,hit);return hit;}
+ const tracks=BUILDERS[theme](plate,pet);
+ TRACK_CACHE.set(key,tracks);
+ if(TRACK_CACHE.size>TRACK_CACHE_LIMIT)TRACK_CACHE.delete(TRACK_CACHE.keys().next().value!);
+ return tracks;
+}
 
 /** Idle pet bob and the plate's rim light share the same clock as everything else. */
 export const LUXE_IDLE_PHASE=UNIFORM;

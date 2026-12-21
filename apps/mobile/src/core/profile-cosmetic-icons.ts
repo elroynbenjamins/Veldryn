@@ -1,11 +1,9 @@
 import {WAVE2_SETS,WAVE2_CATALOGUE_SET_IDS,type Wave2Id} from './profile-cosmetic-wave2';
 export type ProfileCosmeticPortraitPresentation='female'|'male';
 export interface ProfileCosmeticPortraitDefinition{
- id:string;name:string;collectionId:'gloamward'|'frostbound'|'amberglass'|'briarbound'|Wave2Id;presentation:ProfileCosmeticPortraitPresentation;artworkReady:boolean;
+ id:string;name:string;collectionId:'frostbound'|'amberglass'|'briarbound'|Wave2Id;presentation:ProfileCosmeticPortraitPresentation;artworkReady:boolean;
 }
 export const PROFILE_COSMETIC_PORTRAITS:readonly ProfileCosmeticPortraitDefinition[]=[
- {id:'cosmetic:gloamward:portrait-seer',name:'Gloamward Seer',collectionId:'gloamward',presentation:'female',artworkReady:true},
- {id:'cosmetic:gloamward:portrait-magus',name:'Gloamward Magus',collectionId:'gloamward',presentation:'male',artworkReady:true},
  {id:'cosmetic:frostbound:portrait-oracle',name:'Frostbound Oracle',collectionId:'frostbound',presentation:'female',artworkReady:true},
  {id:'cosmetic:frostbound:portrait-warden',name:'Frostbound Warden',collectionId:'frostbound',presentation:'male',artworkReady:true},
  {id:'cosmetic:amberglass:portrait-duelist',name:'Amberglass Duelist',collectionId:'amberglass',presentation:'female',artworkReady:true},

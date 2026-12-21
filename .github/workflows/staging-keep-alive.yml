@@ -41,9 +41,12 @@ jobs:
       - name: Read-only ping
         run: |
           set -euo pipefail
+          # select=* rather than a named column: the ping must not depend on a
+          # column that exists on the hosted project but in no migration. A
+          # transport failure leaves status at 000 so the message below still prints.
           status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 --retry 3 --retry-delay 10 --retry-connrefused \
-            "$KEEP_ALIVE_SUPABASE_URL/rest/v1/app_release_policy?select=channel&limit=1" \
-            -H "apikey: $KEEP_ALIVE_SUPABASE_ANON_KEY")
+            "$KEEP_ALIVE_SUPABASE_URL/rest/v1/app_release_policy?select=*&limit=1" \
+            -H "apikey: $KEEP_ALIVE_SUPABASE_ANON_KEY") || true
           echo "PostgREST responded $status"
           if [ "$status" != 200 ]; then
             echo "::error::Staging did not answer (HTTP $status). It may be paused - restore it from the Supabase dashboard." >&2

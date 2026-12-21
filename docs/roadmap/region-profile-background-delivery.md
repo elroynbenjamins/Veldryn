@@ -2,24 +2,10 @@
 
 Source brief: `C:\src\vd\docs\roadmap\region-profile-background-art-brief.md`.
 
-All 16 wide scenes (`1421×800` WebP) and lossless thumbnails (`320×180` WebP) are exported under `apps/mobile/assets/card-backgrounds/` and `apps/mobile/assets/profile-backgrounds/` using the brief's slugs. The four base backgrounds and `old-mines-lanternlight` also have separately generated square (`1254×1254`) and portrait (`800×1421`) compositions and are registered in the profile assets.
+All 16 scenes have the four requested exports: wide (`1421×800` WebP), square (`1254×1254` WebP), portrait (`800×1421` WebP), and lossless thumbnail (`320×180` WebP). Files use the brief's slugs under `apps/mobile/assets/card-backgrounds/` and `apps/mobile/assets/profile-backgrounds/`.
 
-The image generation quota was reached before the other variants could be generated. These remain unregistered until each has a square and portrait composition:
+Each square and portrait was generated as a separate composition using its wide scene as a visual reference. The four base IDs remain unchanged. All 16 scenes are registered in `theme/card-background-assets.ts`, `theme/profile-background-assets.ts`, and `core/profile-unlocks.ts`.
 
-| Scene | Missing compositions |
-|---|---|
-| `greenfields-morning` | square |
-| `saffron-gate-caravan` | portrait |
-| `scorchwind-glasssands` | square, portrait |
-| `mirage-basin-reflections` | square, portrait |
-| `tyrants-crown-ruins` | square, portrait |
-| `thawgate-bastion` | square, portrait |
-| `whitepine-reach` | square, portrait |
-| `shiverlake-ice` | square, portrait |
-| `wyrmspine-peak` | square, portrait |
-| `ashlands-crucible` | square, portrait |
-| `veillands-threshold` | square, portrait |
+The Grand Storehouse wardrobe tile also has its own lossless `320×180` thumbnail, `bg_grand_storehouse.webp`, exported from its existing wide art.
 
-For each pending variant, use its existing wide WebP as a visual reference, preserve the subject from the source brief, and make a new composition for the target aspect ratio rather than cropping. The generation prompt suffix is the one in the source brief, with its square or portrait replacement. Keep the left 40% calm and darker, bottom 20% low in detail, outer 6% clear of key detail, and a focal point to the right of centre.
-
-Once the art is complete, register each scene in `theme/card-background-assets.ts` and `theme/profile-background-assets.ts`, then add its zone level to `core/profile-unlocks.ts`.
+Generation prompt set: use the per-scene subject in the source brief, matched to the wide reference. Rebuild the scene for each aspect ratio. Keep the left 40% calm and darker, bottom 20% low in detail, outer 6% clear of key detail, and the focal point right of centre. Finish with the brief's painterly high-fantasy suffix, using its square or portrait replacement as appropriate.

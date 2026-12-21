@@ -86,8 +86,20 @@ export interface RootboundCoopBalance {
 
 /** Role-kit corrections belong to the normalized co-op roster, not to one dungeon. */
 export const COOP_CLASS_ABILITY_MULTIPLIERS:Readonly<Record<string,Readonly<Record<string,number>>>>=Object.freeze({
+  // Load-bearing, not a dial: 1.5 collapses a Stonecaller party's Tier I clear
+  // rate from 98.8% to 25.8% over 400 seeded runs. Rebalancing support classes
+  // against each other is its own pass; do not nudge this one.
   STONECALLER:Object.freeze({SC_SHIELD:2,SC_HEAL:2}),
 });
+
+/** Asterfall content that takes the co-op attack correction. Both of the
+ * region's lines are listed, so neither of its two bosses is free. One
+ * definition, shared by node resolution and the regional table that divides
+ * the correction back out, so the two can never disagree about a content id. */
+export function ASTERFALL_COOP_CORRECTED(contentId:string):boolean{
+  return contentId.startsWith('ROOT')||contentId.startsWith('LANTERN')||
+    contentId==='BOSS_EXP_ROOT'||contentId==='BOSS_EXP_BELL';
+}
 
 export const ROOTBOUND_COOP_BALANCE_V2:Readonly<RootboundCoopBalance> = Object.freeze({
   version: 'rootbound-coop-balance-v2',

@@ -13,7 +13,7 @@ import {possibleDungeonCompanionCounters} from '../src/server/coop/dungeon-compa
 import {GameplayError,type GameplayServices} from './gameplay';
 import {readFrostfallPracticeEventId} from './frostfall-preview-practice';
 
-type Services=Pick<GameplayServices,'authenticate'|'rpc'|'statTreeAuthorityFromMs'|'coopSkillTreeAuthorityFromMs'>;
+type Services=Pick<GameplayServices,'authenticate'|'rpc'|'statTreeAuthorityFromMs'|'coopSkillTreeAuthorityFromMs'|'coopKeystoneAuthorityFromMs'>;
 interface Loaded {state:GameState|null;version:number;serverNow:number;liveEvent?:GameState['account']['liveEvent'];}
 const headers={'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
 const json=(value:unknown,status=200)=>new Response(JSON.stringify(value),{status,headers});

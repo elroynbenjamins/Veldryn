@@ -1,7 +1,7 @@
 import {isUltraLuxeBadge} from './ultra-luxe-cosmetics';
 
 /** Player badges are verified by server identity, never by a client-chosen unlock. */
-export const COLLECTIBLE_PLAYER_BADGE_IDS=['founder','veteran','guild_leader','community_champion','event_champion','ascendant_sovereign_of_stars','ascendant_monarch_of_deep','ascendant_sakura_blossom_crest','ascendant_stormforged_wolf_crest'] as const;
+export const COLLECTIBLE_PLAYER_BADGE_IDS=['founder','veteran','guild_leader','community_champion','event_champion','ascendant_sakura_blossom_crest','ascendant_stormforged_wolf_crest'] as const;
 export const VIP_BADGE_IDS=['vip','vip_plus'] as const;
 export const SUPPORTER_BADGE_IDS=['supporter','supporter_3m','supporter_6m','supporter_12m'] as const;
 export type CollectiblePlayerBadgeId=typeof COLLECTIBLE_PLAYER_BADGE_IDS[number];
@@ -31,7 +31,6 @@ export const PLAYER_BADGE_LABELS:Record<PlayerBadgeId,string>={
  supporter:'Supporter',supporter_3m:'Supporter · 3 Months',supporter_6m:'Supporter · 6 Months',supporter_12m:'Supporter · 12 Months',
  founder:'Founder',veteran:'Veteran',guild_leader:'Guild Leader',
  community_champion:'Community Champion',event_champion:'Event Champion',
- ascendant_sovereign_of_stars:'Sovereign of the Stars',ascendant_monarch_of_deep:'Monarch of the Deep',
  ascendant_sakura_blossom_crest:'Sakura Blossom Crest',ascendant_stormforged_wolf_crest:'Stormforged Wolf Crest',
 };
 /** Friendly explanations for badge info bubbles, independent of ownership or unlock state. */
@@ -49,7 +48,6 @@ export const PLAYER_BADGE_DESCRIPTIONS:Record<PlayerBadgeId,string>={
  guild_leader:'Recognizes leadership of an active guild.',
  community_champion:'Awarded for outstanding community contributions.',
  event_champion:'Awarded for special event achievements.',
- ascendant_sovereign_of_stars:'Ascendant badge from the Celestial Sovereign collection.',ascendant_monarch_of_deep:'Ascendant badge from the Abyssal Majesty collection.',
  ascendant_sakura_blossom_crest:'Ascendant badge from the Sakura Enchantment collection.',ascendant_stormforged_wolf_crest:'Ascendant badge from the Stormforged Sovereign collection.',
 };
 export const PLAYER_BADGE_UNLOCK_HINTS:Record<CollectiblePlayerBadgeId,string>={
@@ -58,7 +56,6 @@ export const PLAYER_BADGE_UNLOCK_HINTS:Record<CollectiblePlayerBadgeId,string>={
  guild_leader:'Lead an active guild.',
  community_champion:'Awarded for outstanding community contributions.',
  event_champion:'Awarded for special event achievements.',
- ascendant_sovereign_of_stars:'Ascendant collection entitlement.',ascendant_monarch_of_deep:'Ascendant collection entitlement.',
  ascendant_sakura_blossom_crest:'Ascendant collection entitlement.',ascendant_stormforged_wolf_crest:'Ascendant collection entitlement.',
 };
 export const VIP_BADGE_UNLOCK_HINTS:Record<VipBadgeId,string>={

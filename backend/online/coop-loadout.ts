@@ -45,7 +45,7 @@ function referenceStats(classId:ClassId){
 
 /** Only call with a state loaded from online_game_states by the trusted server.
  * HTTP callers supply a selection/revision, never this state or its stats. */
-export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version:number,confirmedTree?:ConfirmedTreeEffectsV2,selectedSkills?:LoadoutSkillsV2):AuthoritativeLoadoutRecord{
+export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version:number,confirmedTree?:ConfirmedTreeEffectsV2,selectedSkills?:LoadoutSkillsV2,effectFamilies?:readonly string[]):AuthoritativeLoadoutRecord{
  const character=state.character?rebaseCombatCharacter(state.character):null;if(!character)throw new Error('character_required');
  if(!Number.isSafeInteger(version)||version<1)throw new Error('invalid_game_version');
  if(confirmedTree&&Object.values(confirmedTree).some(value=>value!==0))assertEquippedCopyCustody(state);
@@ -129,7 +129,12 @@ export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version
   if(error instanceof Error&&error.message==='combat_v2_not_available_in_live_edge_bundle')throw new GameplayError('coop_saved_skills_unavailable',409);
   throw error;
  }
- return {...record,abilities:structuredClone(actor.abilities),stats:{...record.stats,
+ // Keystones are Gems 2.0 effects, so they ride only this compiled 2.0 lane:
+ // a legacy record cannot execute them, and publishing them on one would
+ // promise an effect the engine refuses. The caller decides whether the
+ // keystone lane is live at all; here they are simply carried or not.
+ const keystones=effectFamilies?.length?[...new Set(effectFamilies)].sort():undefined;
+ return {...record,abilities:structuredClone(actor.abilities),...(keystones?{statTreeEffectFamilies:keystones}:{}),stats:{...record.stats,
   maxHp:actor.stats.maxHp,attackPower:actor.stats.attackPower,healingPower:actor.stats.healingPower,
   defense:actor.stats.defense,accuracy:actor.stats.accuracy,evasion:actor.stats.evasion,
   critChance:actor.stats.critChance,critMultiplier:actor.stats.critMultiplier,haste:Math.min(.50,actor.stats.haste),
@@ -148,12 +153,18 @@ export function coopSavedSkillCompilerAvailableV2():boolean{
 }
 /** The only live co-op projection entry point. Saved choices and the game
  * revision come from one service-role read; callers never supply coefficients. */
-export async function deriveOnlineCoopSavedLoadout(services:{rpc:<T>(name:string,args:Record<string,unknown>)=>Promise<T>;statTreeAuthorityFromMs?:number;coopSkillTreeAuthorityFromMs?:number},accountId:string,state:GameState,version:number,serverNow:number){
+export async function deriveOnlineCoopSavedLoadout(services:{rpc:<T>(name:string,args:Record<string,unknown>)=>Promise<T>;statTreeAuthorityFromMs?:number;coopSkillTreeAuthorityFromMs?:number;coopKeystoneAuthorityFromMs?:number},accountId:string,state:GameState,version:number,serverNow:number){
  const treeActive=encounterTreeAuthorityActiveV2(services,serverNow);
  const skillsActive=encounterTreeAuthorityActiveV2({statTreeAuthorityFromMs:services.coopSkillTreeAuthorityFromMs},serverNow);
  if(skillsActive&&!treeActive)throw Error('coop_choice_skills_requires_tree_authority');
  const tree=treeActive?await readEncounterTreeV2(services,accountId,state,version,serverNow,skillsActive):undefined;
- return deriveOnlineCoopLoadout(accountId,state,version,tree?.effects,skillsActive?tree?.skills:undefined);
+ // Keystones need both the saved tree they come from and the compiled 2.0
+ // runtime that executes them, so they ride the co-op skill lane and carry
+ // their own release window on top of it. Until that window opens the record
+ // is published exactly as it is today, hash included.
+ const keystonesActive=skillsActive&&encounterTreeAuthorityActiveV2({statTreeAuthorityFromMs:services.coopKeystoneAuthorityFromMs},serverNow);
+ return deriveOnlineCoopLoadout(accountId,state,version,tree?.effects,skillsActive?tree?.skills:undefined,
+  keystonesActive?tree?.effectFamilies:undefined);
 }
 export function onlineCoopLoadoutHash(record:AuthoritativeLoadoutRecord):string{
  const canonical=(value:unknown):string=>Array.isArray(value)?'['+value.map(canonical).join(',')+']':value!==null&&typeof value==='object'?'{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+canonical((value as Record<string,unknown>)[key])).join(',')+'}':JSON.stringify(value);

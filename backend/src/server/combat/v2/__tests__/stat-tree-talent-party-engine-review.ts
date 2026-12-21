@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import type {CombatInput,AbilityDefinition} from '../../types';
 import type {ReadyCheckRecord,ReadyRosterMember} from '../../../coop/ready-checks';
 import type {FrozenLoadoutSnapshot} from '../../../coop/loadout-snapshots';
-import {simulateCombatWithServerAuthoritiesV2} from '../../engine-v2-review';
+import {simulateCombatWithServerAuthoritiesV2} from '../../engine';
 import {ACTION_STREAM_RNG_QA_V2} from '../../deterministic-rng-v2-review';
 import {CLASS_ROLES_V2,type ClassIdV2} from '../build-contract';
 import {CLASS_NAMES_V2} from '../skill-catalog';

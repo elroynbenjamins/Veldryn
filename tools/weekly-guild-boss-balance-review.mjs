@@ -16,3 +16,20 @@ export function target(rows){
  return 100;
 }
 export const rewards=Object.freeze([{percent:25,gold:500,tokens:5},{percent:50,gold:500,tokens:10},{percent:100,gold:1000,tokens:15}]);
+
+/** Adaptive weekly HP review model, mirroring guild_pve_weekly_difficulty_v1.
+ * `weeks` is the guild's recent finished weekly encounters, newest first:
+ * {defeated, spent, raiders, attemptCap}. Returns null when the evidence is
+ * too thin or incomplete to move HP at all. */
+export function pressure(weeks){
+ const recent=weeks.slice(0,3);
+ if(recent.length<2||recent.some(w=>!w.defeated))return null;
+ if(recent.some(w=>!Number.isInteger(w.spent)||w.spent<=0||!Number.isInteger(w.raiders)||w.raiders<=0
+  ||!Number.isInteger(w.attemptCap)||w.attemptCap<=0))return null;
+ return recent.reduce((s,w)=>s+Math.min(1,w.spent/(w.raiders*w.attemptCap)),0)/recent.length;
+}
+export function difficulty(weeks){
+ const p=pressure(weeks);
+ if(p===null||p<=0)return 1;
+ return Math.min(1.75,Math.max(1,Math.floor(.85/p*20)/20));
+}

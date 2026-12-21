@@ -1,7 +1,11 @@
-import {RANKING_ACCOUNT_STAT_BOARDS,RANKING_BOARDS,RANKING_EVENT_BOARDS,RANKING_GROUPS,rankingBoardDefinition,rankingValueLabel,type RankingEntry} from '../src/core/rankings';
+import {RANKING_ACCOUNT_STAT_BOARDS,RANKING_BOARDS,RANKING_EVENT_BOARDS,RANKING_GROUPS,RANKING_GUILD_BOARDS,rankingBoardDefinition,rankingValueLabel,type RankingEntry} from '../src/core/rankings';
 import {RANKING_PAGE_SIZE,rankingPageOffset,projectRankingPage,splitRankingDisplay,rankingCanStartRead} from '../src/core/ranking-pagination';
 const assert=(condition:boolean,message:string)=>{if(!condition)throw new Error(message)};
-assert(RANKING_BOARDS.length===28,'expected all rankings');
+assert(RANKING_BOARDS.length===31,'expected all rankings');
+assert(RANKING_GUILD_BOARDS.every(id=>rankingBoardDefinition(id).group==='Guilds'),'guild boards join the Guilds group');
+assert(rankingBoardDefinition('guild_contribution').unit==='contribution','player guild contribution is its own unit');
+assert(rankingValueLabel('guild_character_levels',4820)==='4,820 levels','guild totals are level sums');
+assert(rankingBoardDefinition('guild_profession_levels').description.includes('every member'),'guild totals are built from member scores');
 assert(RANKING_EVENT_BOARDS.every(id=>rankingBoardDefinition(id).group==='Events'),'Party Event and World Boss standings join the same Rankings system');
 assert(RANKING_GROUPS.includes('Events')&&RANKING_GROUPS.indexOf('Events')<RANKING_GROUPS.indexOf('Guilds'),'Events group is offered before Guilds');
 assert(RANKING_BOARDS.every(board=>RANKING_GROUPS.includes(board.group)),'every board belongs to a listed group');

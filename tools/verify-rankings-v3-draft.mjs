@@ -24,15 +24,23 @@ contains('RETURN public.rankings_board_server_v2','Arena and Guild boards still 
 contains('SELECT DISTINCT s.account_id,x.key AS milestone_id','Journal unlocks must not multiply between characters');
 contains('SELECT DISTINCT ON (sr.account_id,sr.character_id,sr.skill_id)','profession snapshots must deduplicate character/skill');
 contains('SELECT DISTINCT ON (v.account_id,v.character_id)','account stat boards must deduplicate repeated character saves');
-for(const board of ['character_level_total','character_level_best','gold','monster_kills','boss_kills','event_points','events_joined','world_boss_impact','world_boss_takedowns'])contains("p_board='"+board+"'",'account stat board '+board+' must be scored by the one v3 pipeline');
+for(const board of ['character_level_total','character_level_best','gold','monster_kills','boss_kills','event_points','events_joined','world_boss_impact','world_boss_takedowns','guild_contribution'])contains("p_board='"+board+"'",'account stat board '+board+' must be scored by the one v3 pipeline');
 contains("i.status IN ('finalized','archived')",'Party Event standings may only score settled event instances');
 contains("b.state IN ('defeated','finalized')",'World Boss standings may only score settled encounters');
+contains("'entityType','guild','displayName',pg.name",'guild-entity boards must publish guild names, never member names');
+contains("THEN 'character_level_total' ELSE 'profession_total' END) m",'guild totals must reuse the verified account scorer');
 contains('LEFT JOIN LATERAL (','guild metadata must not multiply scoreboard accounts');
 contains('LIMIT 1','guild metadata must use a single deterministic row');
-const ranked=proposal.indexOf('), ranked AS (');
-const filtered=proposal.indexOf('), viewable AS (');
-const paged=proposal.indexOf('), page AS (');
+// The guild-entity projection appears first and has no viewer-specific
+// filter, so the player-projection order is checked inside its own query.
+const playerProjection=proposal.slice(proposal.indexOf('WITH scores AS ('));
+const ranked=playerProjection.indexOf('), ranked AS (');
+const filtered=playerProjection.indexOf('), viewable AS (');
+const paged=playerProjection.indexOf('), page AS (');
 assert.ok(ranked>0&&ranked<filtered&&filtered<paged,'global rank then privacy filter then pagination');
+const guildProjection=proposal.slice(proposal.indexOf('WITH member_metrics AS ('),proposal.indexOf('WITH scores AS ('));
+assert.ok(guildProjection.indexOf('), ranked AS (')>0&&guildProjection.indexOf('), ranked AS (')<guildProjection.indexOf('), page AS ('),'guild totals are ranked globally before pagination');
+assert.ok(!guildProjection.includes('player_profiles')&&!guildProjection.includes('display_name'),'guild-entity rows must not carry player identity');
 assert.ok(adapter.includes('private readonly v3Enabled=false'),'v2 remains the default server path');
 assert.ok(adapter.includes("'rankings_board_server_v3':'rankings_board_server_v2'"),'v3 is explicit opt-in');
 assert.ok(tests.every(text=>text.includes('DO $')),'retain executable staging fixtures');

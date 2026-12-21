@@ -2672,6 +2672,55 @@ export const socialTranslationRows = {
     "{value} abbattuti",
     "{value} abattus"
   ],
+  "Guild Contribution": [
+    "Gildenbeitrag",
+    "Contribución al gremio",
+    "Gildebijdrage",
+    "Contributo alla gilda",
+    "Contribution de guilde"
+  ],
+  "Guild Character Levels": [
+    "Charakterstufen der Gilde",
+    "Niveles de personaje del gremio",
+    "Personageniveaus van de gilde",
+    "Livelli personaggio della gilda",
+    "Niveaux de personnage de la guilde"
+  ],
+  "Guild Profession Levels": [
+    "Berufsstufen der Gilde",
+    "Niveles de profesión del gremio",
+    "Beroepsniveaus van de gilde",
+    "Livelli di professione della gilda",
+    "Niveaux de métiers de la guilde"
+  ],
+  "Guild XP contributed to your guild, then that guild's level.": [
+    "Deiner Gilde beigesteuerte Gilden-EP, dann die Stufe dieser Gilde.",
+    "EXP de gremio que has aportado a tu gremio y después el nivel de ese gremio.",
+    "Gilde-XP die je aan je gilde hebt bijgedragen, daarna het niveau van die gilde.",
+    "PE di gilda che hai dato alla tua gilda, poi il livello di quella gilda.",
+    "EXP de guilde apportée à votre guilde, puis le niveau de cette guilde."
+  ],
+  "Combined character levels of every member, then members counted.": [
+    "Kombinierte Charakterstufen aller Mitglieder, dann die Zahl der gewerteten Mitglieder.",
+    "Niveles de personaje sumados de todos los miembros y después los miembros contados.",
+    "Gecombineerde personageniveaus van alle leden, daarna het aantal getelde leden.",
+    "Livelli personaggio combinati di tutti i membri, poi i membri conteggiati.",
+    "Niveaux de personnage cumulés de tous les membres, puis les membres comptés."
+  ],
+  "Combined profession levels of every member, then members counted.": [
+    "Kombinierte Berufsstufen aller Mitglieder, dann die Zahl der gewerteten Mitglieder.",
+    "Niveles de profesión sumados de todos los miembros y después los miembros contados.",
+    "Gecombineerde beroepsniveaus van alle leden, daarna het aantal getelde leden.",
+    "Livelli di professione combinati di tutti i membri, poi i membri conteggiati.",
+    "Niveaux de métiers cumulés de tous les membres, puis les membres comptés."
+  ],
+  "{value} contribution": [
+    "{value} Beitrag",
+    "{value} de contribución",
+    "{value} bijdrage",
+    "{value} contributo",
+    "{value} de contribution"
+  ],
   "Guild level, then Guild XP. Prestige-only.": [
     "Gildenstufe, dann Gilden-EP. Nur Prestige.",
     "Primero se ordena por nivel de gremio y después por EXP de gremio. Solo cuenta para el prestigio.",

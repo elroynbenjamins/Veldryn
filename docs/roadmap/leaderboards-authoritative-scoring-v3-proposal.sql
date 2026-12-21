@@ -269,6 +269,19 @@ BEGIN
       CASE WHEN p_board='world_boss_impact' THEN t.takedowns::numeric
         ELSE t.impact::numeric END AS secondary_value
     FROM totals t;
+  ELSIF p_board='guild_contribution' THEN
+    -- Server-written guild XP contribution. An account may hold rows in more
+    -- than one guild (PK is guild_id,account_id), so take its single best
+    -- membership instead of adding unrelated guilds together.
+    RETURN QUERY
+    SELECT gm.account_id,
+      MAX(gm.contribution_xp)::bigint AS value,
+      (array_agg(coalesce(g.level,0) ORDER BY gm.contribution_xp DESC,g.id))[1]::numeric
+        AS secondary_value
+    FROM public.guild_members gm
+    LEFT JOIN public.guilds g ON g.id=gm.guild_id
+    WHERE gm.contribution_xp>0
+    GROUP BY gm.account_id;
   ELSE
     RAISE EXCEPTION 'INVALID_RANKING_METRIC';
   END IF;
@@ -300,10 +313,74 @@ BEGIN
     'tailoring','enchanting','faith','dungeon_tier','dungeon_clears',
     'achievement_score','character_level_total','character_level_best',
     'gold','monster_kills','boss_kills','event_points','events_joined',
-    'world_boss_impact','world_boss_takedowns')
+    'world_boss_impact','world_boss_takedowns','guild_contribution',
+    'guild_character_levels','guild_profession_levels')
   THEN
     RETURN public.rankings_board_server_v2(
       p_requester,p_board,p_limit,p_offset);
+  END IF;
+
+  -- Guild-entity boards rank guilds, not players, so they take their own
+  -- projection: no player names are shown and no player row is produced.
+  -- Member scores come from the same verified account scorer as the player
+  -- boards, which is why a guild total can never contain an unverified value.
+  IF p_board IN ('guild_character_levels','guild_profession_levels') THEN
+    WITH member_metrics AS (
+      SELECT m.account_id,m.value
+      FROM private.rankings_verified_metrics_v3(
+        CASE WHEN p_board='guild_character_levels'
+          THEN 'character_level_total' ELSE 'profession_total' END) m
+    ), guild_scores AS (
+      -- Every member counts toward their guild's own total, including members
+      -- who keep their profile private: the row names the guild, never them.
+      SELECT g.id,g.name,g.tag,g.tag_color_id,
+        SUM(mm.value)::bigint AS value,
+        COUNT(*)::numeric AS scored_members
+      FROM public.guilds g
+      JOIN public.guild_members gm ON gm.guild_id=g.id
+      JOIN member_metrics mm ON mm.account_id=gm.account_id
+      GROUP BY g.id,g.name,g.tag,g.tag_color_id
+    ), ranked AS (
+      SELECT s.*,rank() OVER (
+        ORDER BY s.value DESC,s.scored_members DESC
+      ) AS rank_position
+      FROM guild_scores s
+    ), page AS (
+      SELECT r.* FROM ranked r
+      ORDER BY r.value DESC,r.scored_members DESC,r.name,r.id
+      LIMIT p_limit OFFSET p_offset
+    )
+    SELECT coalesce((
+      SELECT jsonb_agg(jsonb_build_object(
+        'rank',pg.rank_position,'entityType','guild','displayName',pg.name,
+        'guildTag',pg.tag,'guildTagColorId',pg.tag_color_id,
+        'value',pg.value,'secondaryValue',pg.scored_members,
+        'isSelf',EXISTS(SELECT 1 FROM public.guild_members gm
+          WHERE gm.guild_id=pg.id AND gm.account_id=p_requester)
+      ) ORDER BY pg.value DESC,pg.scored_members DESC,pg.name,pg.id)
+      FROM page pg
+    ),'[]'::jsonb),
+    coalesce((
+      SELECT jsonb_build_object('listed',true,'rank',r.rank_position,
+        'value',r.value,'secondaryValue',r.scored_members)
+      FROM public.guild_members gm
+      JOIN ranked r ON r.id=gm.guild_id
+      WHERE gm.account_id=p_requester
+      ORDER BY r.rank_position,r.id LIMIT 1
+    ),jsonb_build_object('listed',false,'value',0,
+      'reason','Join a guild to appear on this ranking.'))
+    INTO v_rows,v_self;
+
+    RETURN jsonb_build_object('board',p_board,
+      'title',CASE WHEN p_board='guild_character_levels'
+        THEN 'Guild Character Levels' ELSE 'Guild Profession Levels' END,
+      'description',CASE WHEN p_board='guild_character_levels'
+        THEN 'Combined character levels of every member, then members counted.'
+        ELSE 'Combined profession levels of every member, then members counted.'
+      END,
+      'unit','levels','prestigeOnly',true,'generatedAtMs',
+      floor(extract(epoch from clock_timestamp())*1000)::bigint,
+      'entries',v_rows,'self',v_self);
   END IF;
 
   v_title := CASE WHEN p_board='profession_total' THEN 'Profession Total'
@@ -319,6 +396,7 @@ BEGIN
     WHEN p_board='events_joined' THEN 'Events Joined'
     WHEN p_board='world_boss_impact' THEN 'World Boss Impact'
     WHEN p_board='world_boss_takedowns' THEN 'World Boss Takedowns'
+    WHEN p_board='guild_contribution' THEN 'Guild Contribution'
     ELSE initcap(replace(p_board,'_',' ')) END;
   v_unit := CASE WHEN p_board='profession_total' THEN 'levels'
     WHEN p_board='achievement_score' THEN 'points'
@@ -332,6 +410,7 @@ BEGIN
     WHEN p_board='events_joined' THEN 'events'
     WHEN p_board='world_boss_impact' THEN 'impact'
     WHEN p_board='world_boss_takedowns' THEN 'takedowns'
+    WHEN p_board='guild_contribution' THEN 'contribution'
     ELSE 'level' END;
   v_description := CASE WHEN p_board='profession_total'
       THEN 'Combined levels of existing account characters, from trusted online saves.'
@@ -359,6 +438,8 @@ BEGIN
       THEN 'Raid Impact credited across finished World Bosses.'
     WHEN p_board='world_boss_takedowns'
       THEN 'Finished World Bosses defeated with your help.'
+    WHEN p_board='guild_contribution'
+      THEN 'Guild XP contributed to your guild, then that guild''s level.'
     ELSE 'Highest server-saved character profession level, then XP.' END;
 
   WITH scores AS (

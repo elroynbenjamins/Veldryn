@@ -1,0 +1,39 @@
+name: Guild weekly boss adaptive HP validation
+# Cancel superseded PR checks; never cancel main, scheduled, or manual release checks.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+on:
+  pull_request:
+    paths:
+      - 'backend/supabase/migrations/*guild_weekly_boss_adaptive_hp*'
+      - 'backend/supabase/migrations/*weekly_guild_boss_active_hp*'
+      - 'tools/test-guild-weekly-boss-adaptive-hp-db.mjs'
+      - 'docs/implementation/guild-weekly-boss-adaptive-hp-20261228.md'
+      - '.github/workflows/guild-weekly-boss-adaptive-hp-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Execute the real HP migration in disposable PostgreSQL
+        run: node ../tools/test-guild-weekly-boss-adaptive-hp-db.mjs

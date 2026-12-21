@@ -23,8 +23,8 @@ for(const region of ['Asterfall','Sunscar','Frostmarch']){
   const set=DUNGEON_SHOP_CATALOG_V1.filter(row=>row.firstClearRegion===region);
   assert.equal(set.length,5);
   const cosmetics=set.filter(row=>row.category!=='chest');
-  assert.deepEqual(cosmetics.map(row=>row.marks),[500,950,1500,3000]);
-  assert.equal(cosmetics.reduce((sum,row)=>sum+row.marks,0),5950);
+  assert.deepEqual(cosmetics.map(row=>row.marks),[1500,2000,3000,5000]);
+  assert.equal(cosmetics.reduce((sum,row)=>sum+row.marks,0),11500);
   assert.deepEqual(cosmetics.map(row=>row.category),['icon','border','background','pet']);
   assert.equal(cosmetics.every(row=>row.permanent),true);
   const chest=set.find(row=>row.category==='chest');
@@ -46,27 +46,27 @@ for(const offer of DUNGEON_SHOP_CATALOG_V1){
 }
 const chests=DUNGEON_SHOP_CATALOG_V1.filter(row=>row.grant.kind==='regional_chest');
 assert.equal(chests.length,4);
-assert.deepEqual(chests.map(row=>row.marks),[1000,300,600,900]);
+assert.deepEqual(chests.map(row=>row.marks),[500,200,500,800]);
 const initial:DungeonShopAccountViewV1={
-  marks:4000,clearedRegions:['Sunscar'],ownedRewardIds:[],unlockedCraftingTiers:[1,2],purchasesThisUtcWeek:{},
+  marks:5000,clearedRegions:['Sunscar'],ownedRewardIds:[],unlockedCraftingTiers:[1,2],purchasesThisUtcWeek:{},
 };
-assert.equal(dungeonShopQuoteV1('dshop_effect_gem_chest',{...initial,clearedRegions:[],marks:1000}).status,'eligible');
-assert.equal(dungeonShopQuoteV1('dshop_effect_gem_chest',{...initial,marks:999}).status,'insufficient_marks');
+assert.equal(dungeonShopQuoteV1('dshop_effect_gem_chest',{...initial,clearedRegions:[],marks:500}).status,'eligible');
+assert.equal(dungeonShopQuoteV1('dshop_effect_gem_chest',{...initial,marks:499}).status,'insufficient_marks');
 assert.equal(dungeonShopQuoteV1('dshop_effect_gem_chest',{...initial,purchasesThisUtcWeek:{dshop_effect_gem_chest:3}}).status,'weekly_limit');
 assert.equal(dungeonShopQuoteV1('dshop_sunscar_pet',initial).status,'eligible');
 assert.equal(dungeonShopQuoteV1('dshop_asterfall_icon',initial).status,'region_locked');
-assert.equal(dungeonShopQuoteV1('dshop_asterfall_pet',{...initial,clearedRegions:['Asterfall'],marks:3000}).status,'eligible');
+assert.equal(dungeonShopQuoteV1('dshop_asterfall_pet',{...initial,clearedRegions:['Asterfall'],marks:5000}).status,'eligible');
 assert.equal(dungeonShopOfferV1('dshop_asterfall_pet')?.grant.kind,'profile_collectible');
 assert.equal(dungeonShopQuoteV1('dshop_frostmarch_pet',initial).status,'region_locked');
 assert.equal(dungeonShopQuoteV1('dshop_sunscar_pet',{...initial,ownedRewardIds:['DUNGEON_PET_SUNSCAR_001']}).status,'already_owned');
-assert.equal(dungeonShopQuoteV1('dshop_sunscar_pet',{...initial,marks:1000}).status,'insufficient_marks');
+assert.equal(dungeonShopQuoteV1('dshop_sunscar_pet',{...initial,marks:4999}).status,'insufficient_marks');
 assert.equal(dungeonShopQuoteV1('not_real',initial).status,'unknown_offer');
 assert.equal(dungeonShopQuoteV1('dshop_asterfall_chest',initial).status,'region_locked');
 assert.equal(dungeonShopQuoteV1('dshop_sunscar_chest',initial).status,'eligible');
 assert.equal(dungeonShopQuoteV1('dshop_sunscar_chest',{...initial,purchasesThisUtcWeek:{dshop_sunscar_chest:3}}).status,'weekly_limit');
 assert.equal(dungeonShopQuoteV1('dshop_sunscar_chest',{...initial,marks:100}).status,'insufficient_marks');
-assert.equal(dungeonShopOfferV1('dshop_asterfall_chest')?.marks,300);
-assert.equal(dungeonShopOfferV1('dshop_frostmarch_chest')?.marks,900);
+assert.equal(dungeonShopOfferV1('dshop_asterfall_chest')?.marks,200);
+assert.equal(dungeonShopOfferV1('dshop_frostmarch_chest')?.marks,800);
 assert.throws(()=>dungeonShopQuoteV1('dshop_sunscar_chest',initial,-1),/invalid_server_shop_price/);
 const candies=DUNGEON_SHOP_CATALOG_V1.filter(row=>row.grant.kind==='timed_consumable');
 assert.deepEqual(candies.map(row=>row.id),['dshop_candy_combat_xp','dshop_candy_skill_xp','dshop_candy_gathering_speed']);

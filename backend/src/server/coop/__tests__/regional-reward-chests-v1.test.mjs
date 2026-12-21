@@ -28,7 +28,7 @@ test('independent draws may repeat; inclusive quantity bounds',()=>{
 test('weekly limits independent and UTC Monday boundary',()=>{
  assert.equal(regionalChestWeek('2026-12-06T23:59:59Z'),'2026-11-30');
  assert.equal(regionalChestWeek('2026-12-07T00:00:00Z'),'2026-12-07');
- assert.deepEqual(chestAllowance('Sunscar',3,1),{earnedRemaining:0,shopRemaining:2,marks:600});
+ assert.deepEqual(chestAllowance('Sunscar',3,1),{earnedRemaining:0,shopRemaining:2,marks:500});
  assert.throws(()=>chestAllowance('Sunscar',-1,0));
  assert.throws(()=>rollRegionalChest('unknown',()=>0));
  assert.throws(()=>rollRegionalChest('Sunscar',max=>max));
@@ -37,9 +37,9 @@ test('constants match approved design',()=>{
  assert.equal(WEEKLY_EARNED_LIMIT,3);
  assert.equal(WEEKLY_SHOP_LIMIT,3);
  assert.equal(ROLLS_PER_CHEST,2);
- assert.equal(CHESTS.Asterfall.marks,300);
- assert.equal(CHESTS.Sunscar.marks,600);
- assert.equal(CHESTS.Frostmarch.marks,900);
+ assert.equal(CHESTS.Asterfall.marks,200);
+ assert.equal(CHESTS.Sunscar.marks,500);
+ assert.equal(CHESTS.Frostmarch.marks,800);
  assert.equal(CHESTS.Asterfall.id,'DUNGEON_ASTERFALL_CHEST');
  assert.equal(CHESTS.Sunscar.id,'DUNGEON_SUNSCAR_CHEST');
  assert.equal(CHESTS.Frostmarch.id,'DUNGEON_FROSTMARCH_CHEST');
@@ -59,10 +59,10 @@ test('all reward IDs are real resource strings',()=>{
    assert.match(row.id,/^[A-Za-z_]+$/);
 });
 test('chestAllowance boundary: all exhausted',()=>{
- assert.deepEqual(chestAllowance('Asterfall',3,3),{earnedRemaining:0,shopRemaining:0,marks:300});
+ assert.deepEqual(chestAllowance('Asterfall',3,3),{earnedRemaining:0,shopRemaining:0,marks:200});
 });
 test('chestAllowance boundary: none used',()=>{
- assert.deepEqual(chestAllowance('Frostmarch',0,0),{earnedRemaining:3,shopRemaining:3,marks:900});
+ assert.deepEqual(chestAllowance('Frostmarch',0,0),{earnedRemaining:3,shopRemaining:3,marks:800});
 });
 test('regionalChestWeek rejects invalid input',()=>{
  assert.throws(()=>regionalChestWeek('invalid'));
@@ -79,7 +79,7 @@ test('SQL reward table mirrors the JS chest pools exactly',async()=>{
 });
 
  test('effect gem chest guarantees one uniform current-family Grade I gem',()=>{
- assert.equal(EFFECT_GEM_CHEST.marks,1000);
+ assert.equal(EFFECT_GEM_CHEST.marks,500);
  assert.equal(EFFECT_GEM_CHEST.rows.length,14);
  const ids=new Set();
  for(let ticket=0;ticket<14;ticket++){
@@ -89,7 +89,7 @@ test('SQL reward table mirrors the JS chest pools exactly',async()=>{
   assert.equal(result[0].quantity,1);ids.add(result[0].id);
  }
  assert.deepEqual([...ids].sort(),['momentum','execution','predator','ruin','bulwark','aegis','last_stand','retaliation','mercy','benediction','guardians_gift','sustenance','cadence','opportunist'].map(f=>`gem:effect2_${f}:g1`).sort());
- assert.deepEqual(chestAllowance('EffectGem',0,1),{earnedRemaining:0,shopRemaining:2,marks:1000});
+ assert.deepEqual(chestAllowance('EffectGem',0,1),{earnedRemaining:0,shopRemaining:2,marks:500});
  });
 
 test('native Effect Gem Chest matches backend and mobile canonical families',async()=>{

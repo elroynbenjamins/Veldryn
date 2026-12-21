@@ -77,7 +77,7 @@ export const CHESTS=Object.freeze({
 /** One usable Grade I gem per chest, one ticket per current displayed family.
  * Native Gems 2.0 identities only. Keep the SKU disabled until the native effect cutover.
  */
-export const EFFECT_GEM_CHEST=pool('DUNGEON_EFFECT_GEM_CHEST',1000,[
+export const EFFECT_GEM_CHEST=pool('DUNGEON_EFFECT_GEM_CHEST',500,[
  bank('gem:effect2_momentum:g1',1,1,1),
  bank('gem:effect2_execution:g1',1,1,1),
  bank('gem:effect2_predator:g1',1,1,1),

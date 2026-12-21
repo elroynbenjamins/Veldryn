@@ -32,8 +32,7 @@ export const PROFILE_BACKGROUND_PREVIEWS:readonly ProfileBackgroundPreview[]=[
   {id:'veillands-threshold',name:'Veillands Threshold',source:require('../../assets/profile-backgrounds/bg_veillands-threshold.webp'),status:'export_prepared',unlockBinding:null},
   {id:'bg_veilbreak',name:'Veilbreak Gothic Moonruins',source:require('../../assets/profile-backgrounds/bg_veilbreak.webp'),status:'export_prepared',unlockBinding:null},
   {id:'bg_frostfall',name:'Aurora Winter Sky',source:require('../../assets/profile-backgrounds/bg_frostfall.webp'),status:'export_prepared',unlockBinding:null},
-  // Grand Storehouse previews from its own wide art; a dedicated 320x180 export can replace this.
-  {id:'bg_grand_storehouse',name:'Grand Storehouse',source:require('../../assets/card-backgrounds/grand_storehouse_wide_v2.webp'),status:'export_prepared',unlockBinding:null},
+  {id:'bg_grand_storehouse',name:'Grand Storehouse',source:require('../../assets/profile-backgrounds/bg_grand_storehouse.webp'),status:'export_prepared',unlockBinding:null},
   {id:'bg_kingdom_approach',name:'Kingdom Approach',source:require('../../assets/profile-backgrounds/bg_kingdom_approach.webp'),status:'export_prepared',unlockBinding:null},
   {id:'bg_forest_sanctum',name:'Forest Sanctum',source:require('../../assets/profile-backgrounds/bg_forest_sanctum.webp'),status:'export_prepared',unlockBinding:null},
   {id:'dungeon:asterfall:rootbound-sanctuary',name:'Rootbound Sanctuary',source:require('../../assets/profile-backgrounds/dungeon-asterfall-rootbound-sanctuary.webp'),status:'export_prepared',unlockBinding:null},

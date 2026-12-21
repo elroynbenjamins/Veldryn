@@ -14,6 +14,15 @@ export function eq2Outfit(classId:ClassId,role:string,tier:number,level:number):
  const sets=[...bySet.entries()].filter(([key])=>key).sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0]));
  const outfit:Record<string,string>={};
  for(const [,items] of [...sets,['',bySet.get('')??[]] as [string,typeof usable]])for(const item of items)if(!outfit[item.slot])outfit[item.slot]=item.id;
+ // Classes without an authored class off-hand fill the slot from the shared off-hands they can
+ // craft, so every class fields a full ten slots of tier budget. Picked by role and then by id,
+ // so the fixture is deterministic.
+ if(!outfit.offhand){
+  const shared=EQ2_GEAR_ITEMS.filter(item=>item.slot==='offhand'&&item.equipmentTier===tier&&item.requiredLevel<=level&&item.classRestrictions?.includes(classId));
+  const wanted=role.toLowerCase()==='damage'?(i:typeof shared[number])=>i.attack:(i:typeof shared[number])=>i.defense;
+  const best=[...shared].sort((a,b)=>wanted(b)-wanted(a)||a.id.localeCompare(b.id))[0];
+  if(best)outfit.offhand=best.id;
+ }
  return outfit;
 }
 /** Wears the outfit as ordinary Forge copies: common rarity, average stat roll, the given quality. */

@@ -1,5 +1,8 @@
 import {registerRootComponent} from 'expo';
 import {Platform} from 'react-native';
+import {installCrashCapture} from './src/online/crash-reporter';
+// Installed before the app module loads so errors thrown during startup are captured too.
+installCrashCapture();
 // Explicit developer-only fixture entry; normal and release builds use App.
 const App=Platform.OS==='web'&&process.env.EXPO_PUBLIC_BROWSER_REVIEW==='1'
   ?require('./src/dev/BrowserReview').default

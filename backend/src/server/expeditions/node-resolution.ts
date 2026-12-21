@@ -6,7 +6,7 @@ import type {ExpeditionTier} from './constants';
 import type { CombatantDefinition, EncounterBossTuning, PersistentActorState } from '../combat/types';
 import {rollDungeonArtifact,dungeonArtifactBonuses} from '../coop/dungeon-artifacts';
 import {ROOM_BOON_CHOICES} from '../coop/room-boon-choices';
-import { COOP_CLASS_ABILITY_MULTIPLIERS,ROOTBOUND_COOP_BALANCE_V2, type RootboundCoopBalance } from '../coop/config';
+import { ASTERFALL_COOP_CORRECTED,COOP_CLASS_ABILITY_MULTIPLIERS,ROOTBOUND_COOP_BALANCE_V2, type RootboundCoopBalance } from '../coop/config';
 
 export interface PersistentRunState {
   actors:Record<string,PersistentActorState>;
@@ -77,7 +77,15 @@ export function resolveCoopNode(input:{runId:string;serverSecret:string;node:Coo
  if(input.node.kind==='entry')throw new Error('entry_is_not_resolvable');
  let state={...input.state,visitedNodeIds:[...input.state.visitedNodeIds,input.node.nodeId]};
  if(COMBAT_KINDS.has(input.node.kind)){
-  const rootbound=input.node.contentId.startsWith('ROOT')||input.node.contentId==='BOSS_EXP_ROOT',balance=input.rootboundBalance??ROOTBOUND_COOP_BALANCE_V2;
+  // Asterfall's co-op attack correction. It used to cover Rootbound content
+  // alone, which made Tier I a lottery rather than a choice: a party that drew
+  // the Bell-Warden fought a boss at 1x while a party that drew the Rootbound
+  // Heart fought one at 2.9x, and the Bell side could not lose. The regional
+  // table's own note asks for the opposite ("a 50/50 boss roll is not an
+  // accidental difficulty lottery"), so the correction now covers the region's
+  // Lantern line too. regionalPowerMultipliers divides it back out for runs
+  // that carry a regional row, so scaled production numbers do not move.
+  const rootbound=ASTERFALL_COOP_CORRECTED(input.node.contentId),balance=input.rootboundBalance??ROOTBOUND_COOP_BALANCE_V2;
   // Selected room boons modify the server combatants, not a cosmetic label.
   // Frozen loadouts remain unchanged; bonuses are reapplied per encounter.
   const strikes=Math.min(5,state.boons.filter(id=>id==='ROOM_BOON_STRIKE').length);

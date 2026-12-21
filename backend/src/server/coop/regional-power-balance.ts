@@ -1,3 +1,4 @@
+import {ASTERFALL_COOP_CORRECTED} from './config';
 /** New online dungeon runs only: retune older level-25/45 encounter
  * templates to the lower level-10/25 regional entry bands. Legacy saved
  * runs omit regionalBalanceVersion and keep their original tuning. */
@@ -22,12 +23,16 @@ export function regionalPowerMultipliers(expeditionId:string,tier:number,enabled
  if(!enabled||![1,2,3].includes(tier))return undefined;
  const row=REGIONAL_DUNGEON_BALANCE[expeditionId as keyof typeof REGIONAL_DUNGEON_BALANCE];
  if(!row)return undefined;
- const rootbound=expeditionId==='EXP_001'&&(encounterId?.startsWith('ROOT')||encounterId==='BOSS_EXP_ROOT');
+ const rootbound=expeditionId==='EXP_001'&&encounterId!==undefined&&ASTERFALL_COOP_CORRECTED(encounterId);
+ const lantern=rootbound&&!(encounterId!.startsWith('ROOT')||encounterId==='BOSS_EXP_ROOT');
  // resolveCoopNode already multiplies Rootbound content by 2.9. Reconcile
  // that legacy-specific modifier only for new Asterfall regional runs.
  const rootAttack=encounterId==='BOSS_EXP_ROOT'&&tier===2 ? .92:
   encounterId==='BOSS_EXP_ROOT'&&tier===3 ? .88:ROOTBOUND_TIER_ATTACK[tier-1];
- const rootCorrection=rootbound?rootAttack/LEGACY_ROOTBOUND_ATTACK_MULTIPLIER:1;
+ // The Lantern line now takes the same 2.9x correction in resolveCoopNode, so
+ // a scaled run divides exactly that back out and keeps its calibrated numbers.
+ const rootCorrection=lantern?1/LEGACY_ROOTBOUND_ATTACK_MULTIPLIER:
+  rootbound?rootAttack/LEGACY_ROOTBOUND_ATTACK_MULTIPLIER:1;
  // Correct only the final bosses. Normal rooms retain monotonic regional
  // scaling and saved runs retain their original boss definitions.
  // First-checkpoint Endurance probes show 20/40 clears with the original
@@ -39,7 +44,12 @@ export function regionalPowerMultipliers(expeditionId:string,tier:number,enabled
  // was cleared 21/21 at minimum entry power; .78 returns it to 14/21 beside Sphinx's 11/19.
  const bossCorrection=expeditionId==='EXP_001'&&encounterId==='BOSS_EXP_ROOT'?(tier===3 ? (rootboundT3CalibrationVersion===1?.975:.95) : tier===2 ? .98 : 1):
   expeditionId==='EXP_003'&&encounterId==='BOSS_EXP_SOLAR'?(tier===3 ? .78:tier===2 ? .768:.77):
-  expeditionId==='EXP_003'&&encounterId==='BOSS_EXP_SPHINX'?(tier===3?1.017:tier===2?1.015:1):
+  // The Sphinx takes the 3_635 -> 3_200 base-attack cut with everyone else and
+  // its calibration comes down on top of it. At 3_635 x 1.017 it cleared 0 of
+  // 51 published roster attempts against an 85% floor while the Heliarch beside
+  // it cleared every one; the base cut alone still left every Dawnkeeper roster
+  // under the floor. That lottery is what this row exists to prevent.
+  expeditionId==='EXP_003'&&encounterId==='BOSS_EXP_SPHINX'?(tier===3?.88:tier===2?.88:.87):
   expeditionId==='EXP_001'&&encounterId==='BOSS_EXP_BELL'?(tier===3?1.025:tier===2?1.03:1):1;
  // When utility rooms stop stacking bonus boons, final-boss durability needs
  // a small Tier III-only correction at minimum entry CP. Keep all regular

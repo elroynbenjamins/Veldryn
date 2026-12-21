@@ -48706,6 +48706,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
   const sequenceHoldsV2 = /* @__PURE__ */ new Map();
   const rng = new CombatRng(input.seed, rngReviewPolicy === ACTION_STREAM_RNG_QA_V2);
   const events = [{ atMs: 0, type: "combat_start", ...actionRng ? { detail: rngReviewPolicy } : {} }];
+  const bossInterruptDenied = /* @__PURE__ */ new Set();
   let runCapstone = () => {
   };
   let runReactive = () => {
@@ -49918,8 +49919,22 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     if (effect2.kind === "interrupt") {
       if (target2.casting) {
         const interruptedAbilityId = target2.casting.abilityId, def = target2.definition.abilities.find((a) => a.id === interruptedAbilityId);
+        const resolveKey = target2.definition.id + "\0" + interruptedAbilityId;
+        if (def?.interruptible && target2.definition.boss === true && target2.definition.team === "enemies" && bossInterruptDenied.has(resolveKey)) {
+          bossInterruptDenied.delete(resolveKey);
+          events.push({
+            atMs: now,
+            type: "status_apply",
+            actorId: target2.definition.id,
+            targetId: source.definition.id,
+            abilityId: interruptedAbilityId,
+            detail: "boss_interrupt_resolve"
+          });
+          return;
+        }
         if (def?.interruptible) {
           target2.casting = void 0;
+          bossInterruptDenied.add(resolveKey);
           const recovery = sync(source, "interrupt_recovery_pct");
           if (recovery > 0) target2.cooldownReadyAt[interruptedAbilityId] = Math.max(target2.cooldownReadyAt[interruptedAbilityId] ?? now, now) + Math.round(def.cooldownMs * recovery);
           source.interrupts++;
@@ -52753,8 +52768,14 @@ function coopRequiredLevel(baseMinimumLevel, tier) {
   return rebaseLegacyCombatLevel(baseMinimumLevel + COOP_ROGUELITE_CONFIG.tierMinimumLevelOffset[tier]);
 }
 var COOP_CLASS_ABILITY_MULTIPLIERS = Object.freeze({
+  // Load-bearing, not a dial: 1.5 collapses a Stonecaller party's Tier I clear
+  // rate from 98.8% to 25.8% over 400 seeded runs. Rebalancing support classes
+  // against each other is its own pass; do not nudge this one.
   STONECALLER: Object.freeze({ SC_SHIELD: 2, SC_HEAL: 2 })
 });
+function ASTERFALL_COOP_CORRECTED(contentId) {
+  return contentId.startsWith("ROOT") || contentId.startsWith("LANTERN") || contentId === "BOSS_EXP_ROOT" || contentId === "BOSS_EXP_BELL";
+}
 var ROOTBOUND_COOP_BALANCE_V2 = Object.freeze({
   version: "rootbound-coop-balance-v2",
   enemyAttackMultiplier: 2.9,
@@ -53428,7 +53449,11 @@ function launchPlayer(classId, level = 25) {
 function rootboundHeartBoss(level = 25) {
   return { id: "BOSS_EXP_ROOT", name: "Rootbound Heart", team: "enemies", role: "enemy", level, boss: true, basicAttackMs: 2700, basicAttackCoeff: 0.82, stats: stats2(42e3, 520, 0, 1e3, 720, 120, 0.05, 0.02), abilities: [
     { id: "ROOT_SLAM", name: "Root Slam", cooldownMs: 8e3, castTimeMs: 1e3, target: "current_target", priority: 80, interruptible: false, effects: [{ kind: "damage", coeff: 1.5, damageType: "nature" }] },
-    { id: "BRIAR_PULSE", name: "Briar Pulse", cooldownMs: 11e3, castTimeMs: 1400, target: "all_enemies", priority: 90, interruptible: true, effects: [{ kind: "damage", coeff: 0.78, damageType: "nature" }, { kind: "dot", coeff: 0.16, damageType: "nature", durationMs: 6e3, tickMs: 2e3 }] },
+    // Priced as an ability that lands, and against Asterfall's 2.9x co-op
+    // attack correction, which this boss has always taken and the Bell-Warden
+    // now takes too. Before boss interrupt resolve it was denied on every
+    // attempt, so .78 was a number nobody ever paid.
+    { id: "BRIAR_PULSE", name: "Briar Pulse", cooldownMs: 11e3, castTimeMs: 1400, target: "all_enemies", priority: 90, interruptible: true, effects: [{ kind: "damage", coeff: 0.26, damageType: "nature" }, { kind: "dot", coeff: 0.07, damageType: "nature", durationMs: 6e3, tickMs: 2e3 }] },
     { id: "THORN_RAGE", name: "Thorn Rage", cooldownMs: 18e3, castTimeMs: 0, target: "self", priority: 70, effects: [{ kind: "buff", tag: "damage_done", value: 0.12, durationMs: 7e3 }] }
   ], phases: [
     { id: "ROOT_PHASE_60", hpPct: 0.6, target: "all_enemies", effects: [{ kind: "damage", coeff: 0.38, damageType: "nature" }, { kind: "dot", coeff: 0.1, damageType: "nature", durationMs: 6e3, tickMs: 2e3 }] },
@@ -53437,7 +53462,9 @@ function rootboundHeartBoss(level = 25) {
 }
 function bellWardenBoss(level = 25) {
   return { id: "BOSS_EXP_BELL", name: "Bell-Warden", team: "enemies", role: "enemy", level, boss: true, basicAttackMs: 2500, basicAttackCoeff: 0.78, stats: stats2(39e3, 500, 0, 960, 740, 150, 0.06, 0.03), abilities: [
-    { id: "BELL_TOLL", name: "Funeral Toll", cooldownMs: 9500, castTimeMs: 1600, target: "all_enemies", priority: 95, interruptible: true, effects: [{ kind: "damage", coeff: 0.88, damageType: "shadow" }] },
+    // Same two reasons as Briar Pulse above. .88 was priced for a cast that
+    // never resolved and for a boss outside the region's attack correction.
+    { id: "BELL_TOLL", name: "Funeral Toll", cooldownMs: 9500, castTimeMs: 1600, target: "all_enemies", priority: 95, interruptible: true, effects: [{ kind: "damage", coeff: 0.6, damageType: "shadow" }] },
     { id: "WARDEN_STRIKE", name: "Warden Strike", cooldownMs: 6500, castTimeMs: 500, target: "current_target", priority: 75, effects: [{ kind: "damage", coeff: 1.42, damageType: "physical" }] }
   ], phases: [
     { id: "BELL_PHASE_50", hpPct: 0.5, target: "all_enemies", effects: [{ kind: "damage", coeff: 0.52, damageType: "shadow" }, { kind: "debuff", tag: "damage_taken", value: 0.08, durationMs: 8e3 }] }
@@ -55185,7 +55212,7 @@ function boss(id2, name, type, attackPower = 3900) {
   return [withPveIdentity(definition, archetype, mechanics)];
 }
 SUNSCAR_ENCOUNTERS.BOSS_EXP_SOLAR = () => boss("BOSS_EXP_SOLAR", "The Buried Heliarch", "fire", 4e3);
-SUNSCAR_ENCOUNTERS.BOSS_EXP_SPHINX = () => boss("BOSS_EXP_SPHINX", "The Veiled Sphinx", "arcane", 3635);
+SUNSCAR_ENCOUNTERS.BOSS_EXP_SPHINX = () => boss("BOSS_EXP_SPHINX", "The Veiled Sphinx", "arcane", 3200);
 
 // src/server/combat/content/regional-encounters.ts
 var stats4 = (maxHp, attackPower, defense, level) => ({ maxHp, attackPower, healingPower: 0, defense, accuracy: 930, evasion: 190, critChance: 0.06, critMultiplier: 1.5, haste: 0.03 });
@@ -55313,8 +55340,8 @@ for (const [index, name] of ["Rimehorn Alpha", "Choirbreaker", "Rimeplate Guard"
   FROSTMARCH_ENCOUNTERS[`FROST_LAKE_ELITE_0${index + 1}`] = () => elite2(`FROST_LAKE_ELITE_${index + 1}`, name, 70, "ice", index, 35e3, 5600, 2100);
   FROSTMARCH_ENCOUNTERS[`FROST_CHOIR_ELITE_0${index + 1}`] = () => elite2(`FROST_CHOIR_ELITE_${index + 1}`, name, 70, "ice", index, 35800, 5700, 2150);
 }
-FROSTMARCH_ENCOUNTERS.BOSS_EXP_BELLBEAST = () => boss2("BOSS_EXP_BELLBEAST", "The Bellbeast of Shiverlake", 70, "ice", 112e3, 6500, 2500);
-FROSTMARCH_ENCOUNTERS.BOSS_EXP_CANTOR = () => boss2("BOSS_EXP_CANTOR", "The Frozen Cantor", 70, "ice", 116e3, 6650, 2550);
+FROSTMARCH_ENCOUNTERS.BOSS_EXP_BELLBEAST = () => boss2("BOSS_EXP_BELLBEAST", "The Bellbeast of Shiverlake", 70, "ice", 112e3, 5850, 2500);
+FROSTMARCH_ENCOUNTERS.BOSS_EXP_CANTOR = () => boss2("BOSS_EXP_CANTOR", "The Frozen Cantor", 70, "ice", 116e3, 5720, 2550);
 var ASHLANDS_ENCOUNTERS = {};
 var ashBattleNames = [[["Cinder Mireling", "Blackglass Beetle"]], [["Ember Wraith", "Ashen Marauder"]], [["Fen Reaver", "Glassbone Hound"]], [["Crucible Imp", "Charred Adept"]], [["Molten Pilgrim", "Cinderbound Guard"]], [["Prime Scoria", "Ashen Colossus"]]];
 var ashIds = ["ASH_FEN_BATTLE_01", "ASH_FEN_BATTLE_02", "ASH_FEN_BATTLE_03", "ASH_CRUCIBLE_BATTLE_01", "ASH_CRUCIBLE_BATTLE_02", "ASH_CRUCIBLE_BATTLE_03"];
@@ -56730,7 +56757,7 @@ function resolveCoopNode(input) {
   if (input.node.kind === "entry") throw new Error("entry_is_not_resolvable");
   let state = { ...input.state, visitedNodeIds: [...input.state.visitedNodeIds, input.node.nodeId] };
   if (COMBAT_KINDS.has(input.node.kind)) {
-    const rootbound = input.node.contentId.startsWith("ROOT") || input.node.contentId === "BOSS_EXP_ROOT", balance = input.rootboundBalance ?? ROOTBOUND_COOP_BALANCE_V2;
+    const rootbound = ASTERFALL_COOP_CORRECTED(input.node.contentId), balance = input.rootboundBalance ?? ROOTBOUND_COOP_BALANCE_V2;
     const strikes = Math.min(5, state.boons.filter((id2) => id2 === "ROOM_BOON_STRIKE").length);
     const wards = Math.min(5, state.boons.filter((id2) => id2 === "ROOM_BOON_WARD").length);
     const fury = Math.min(3, state.boons.filter((id2) => id2 === "ROOM_BOON_FURY").length);
@@ -57217,10 +57244,18 @@ function regionalPowerMultipliers(expeditionId, tier, enabled, encounterId, root
   if (!enabled || ![1, 2, 3].includes(tier)) return void 0;
   const row = REGIONAL_DUNGEON_BALANCE[expeditionId];
   if (!row) return void 0;
-  const rootbound = expeditionId === "EXP_001" && (encounterId?.startsWith("ROOT") || encounterId === "BOSS_EXP_ROOT");
+  const rootbound = expeditionId === "EXP_001" && encounterId !== void 0 && ASTERFALL_COOP_CORRECTED(encounterId);
+  const lantern = rootbound && !(encounterId.startsWith("ROOT") || encounterId === "BOSS_EXP_ROOT");
   const rootAttack = encounterId === "BOSS_EXP_ROOT" && tier === 2 ? 0.92 : encounterId === "BOSS_EXP_ROOT" && tier === 3 ? 0.88 : ROOTBOUND_TIER_ATTACK[tier - 1];
-  const rootCorrection = rootbound ? rootAttack / LEGACY_ROOTBOUND_ATTACK_MULTIPLIER : 1;
-  const bossCorrection = expeditionId === "EXP_001" && encounterId === "BOSS_EXP_ROOT" ? tier === 3 ? rootboundT3CalibrationVersion === 1 ? 0.975 : 0.95 : tier === 2 ? 0.98 : 1 : expeditionId === "EXP_003" && encounterId === "BOSS_EXP_SOLAR" ? tier === 3 ? 0.78 : tier === 2 ? 0.768 : 0.77 : expeditionId === "EXP_003" && encounterId === "BOSS_EXP_SPHINX" ? tier === 3 ? 1.017 : tier === 2 ? 1.015 : 1 : expeditionId === "EXP_001" && encounterId === "BOSS_EXP_BELL" ? tier === 3 ? 1.025 : tier === 2 ? 1.03 : 1 : 1;
+  const rootCorrection = lantern ? 1 / LEGACY_ROOTBOUND_ATTACK_MULTIPLIER : rootbound ? rootAttack / LEGACY_ROOTBOUND_ATTACK_MULTIPLIER : 1;
+  const bossCorrection = expeditionId === "EXP_001" && encounterId === "BOSS_EXP_ROOT" ? tier === 3 ? rootboundT3CalibrationVersion === 1 ? 0.975 : 0.95 : tier === 2 ? 0.98 : 1 : expeditionId === "EXP_003" && encounterId === "BOSS_EXP_SOLAR" ? tier === 3 ? 0.78 : tier === 2 ? 0.768 : 0.77 : (
+    // The Sphinx takes the 3_635 -> 3_200 base-attack cut with everyone else and
+    // its calibration comes down on top of it. At 3_635 x 1.017 it cleared 0 of
+    // 51 published roster attempts against an 85% floor while the Heliarch beside
+    // it cleared every one; the base cut alone still left every Dawnkeeper roster
+    // under the floor. That lottery is what this row exists to prevent.
+    expeditionId === "EXP_003" && encounterId === "BOSS_EXP_SPHINX" ? tier === 3 ? 0.88 : tier === 2 ? 0.88 : 0.87 : expeditionId === "EXP_001" && encounterId === "BOSS_EXP_BELL" ? tier === 3 ? 1.025 : tier === 2 ? 1.03 : 1 : 1
+  );
   const bossTierThree = tier === 3 && encounterId?.startsWith("BOSS_");
   const bossHpAdjustment = bossTierThree ? expeditionId === "EXP_001" ? 0.965 : expeditionId === "EXP_003" ? 0.98 : 1 : 1;
   const bossDefenseAdjustment = bossTierThree ? expeditionId === "EXP_001" ? 0.985 : expeditionId === "EXP_003" ? 0.99 : 1 : 1;

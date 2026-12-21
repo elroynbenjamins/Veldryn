@@ -52463,6 +52463,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
   const sequenceHoldsV2 = /* @__PURE__ */ new Map();
   const rng = new CombatRng(input.seed, rngReviewPolicy === ACTION_STREAM_RNG_QA_V2);
   const events = [{ atMs: 0, type: "combat_start", ...actionRng ? { detail: rngReviewPolicy } : {} }];
+  const bossInterruptDenied = /* @__PURE__ */ new Set();
   let runCapstone = () => {
   };
   let runReactive = () => {
@@ -53675,8 +53676,22 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     if (effect2.kind === "interrupt") {
       if (target2.casting) {
         const interruptedAbilityId = target2.casting.abilityId, def = target2.definition.abilities.find((a) => a.id === interruptedAbilityId);
+        const resolveKey = target2.definition.id + "\0" + interruptedAbilityId;
+        if (def?.interruptible && target2.definition.boss === true && target2.definition.team === "enemies" && bossInterruptDenied.has(resolveKey)) {
+          bossInterruptDenied.delete(resolveKey);
+          events.push({
+            atMs: now,
+            type: "status_apply",
+            actorId: target2.definition.id,
+            targetId: source.definition.id,
+            abilityId: interruptedAbilityId,
+            detail: "boss_interrupt_resolve"
+          });
+          return;
+        }
         if (def?.interruptible) {
           target2.casting = void 0;
+          bossInterruptDenied.add(resolveKey);
           const recovery = sync(source, "interrupt_recovery_pct");
           if (recovery > 0) target2.cooldownReadyAt[interruptedAbilityId] = Math.max(target2.cooldownReadyAt[interruptedAbilityId] ?? now, now) + Math.round(def.cooldownMs * recovery);
           source.interrupts++;

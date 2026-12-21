@@ -3,7 +3,7 @@ import {WAVE2_SETS,WAVE2_CATALOGUE_SET_IDS,wave2SetFor,type Wave2Id} from '../co
 import {PROFILE_EFFECTS} from '../core/profile-effects';
 import {profileCosmeticPortraits,type ProfileCosmeticPortraitDefinition} from '../core/profile-cosmetic-icons';
 
-export type ProfileCosmeticCollectionId='gloamward'|'frostbound'|'amberglass'|'briarbound';
+export type ProfileCosmeticCollectionId='frostbound'|'amberglass'|'briarbound';
 export type ProfileCosmeticStoreProductKind='set';
 
 export interface ProfileCosmeticSetPiece{
@@ -19,13 +19,12 @@ export interface ProfileCosmeticStoreCollection{
 }
 
 const META:Record<ProfileCosmeticCollectionId,{name:string;tagline:string;description:string;accent:string;slug:string}> = {
- gloamward:{name:'Gloamward',tagline:'Arcane lanternlight',description:'Purple crystal light, subtle lantern pulses and drifting arcane sparks.',accent:'#B998FF',slug:'gloamward'},
  frostbound:{name:'Frostbound Chime',tagline:'Winter crystal hush',description:'Icy glints with slow rotating snowflakes descending from the upper profile edge.',accent:'#D8F3FF',slug:'frostbound'},
  amberglass:{name:'Amberglass Loop',tagline:'Emberlit gold',description:'Warm amber highlights with sparse glowing shards rising through the profile scene.',accent:'#FFD58A',slug:'amberglass'},
  briarbound:{name:'Briarbound',tagline:'Living woodland',description:'Emerald accents, drifting leaves and quiet fireflies moving across the scene.',accent:'#9DE59A',slug:'briarbound'},
 };
 const KEY_BY_COLLECTION:Record<string,ProfileCosmeticCollectionId>={
- Gloamward:'gloamward','Frostbound Chime':'frostbound','Amberglass Loop':'amberglass',Briarbound:'briarbound',
+ 'Frostbound Chime':'frostbound','Amberglass Loop':'amberglass',Briarbound:'briarbound',
 };
 
 export const PROFILE_COSMETIC_STORE_COLLECTIONS:readonly ProfileCosmeticStoreCollection[]=PROFILE_EFFECTS.filter(base=>!wave2SetFor('border',base.borderId)).map(base=>{

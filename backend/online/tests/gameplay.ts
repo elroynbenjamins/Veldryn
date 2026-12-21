@@ -178,11 +178,11 @@ async function grantAuthoritySurvivesFullSetPause(){
  const saved=await post({type:'claim'},'grant-pause-claim-01');assert.equal(saved.status,200,await saved.clone().text());assert.equal(commits,1);
  assert.equal((await post({type:'ultra_luxe_full_set',args:{collectionId:storm,characterId:cid,expectedNameId:null}},'luxe_full_set_pause_fixture_123456789')).status,403);
  // Leftover grant rows of deleted collections are tolerated, but confer nothing.
- grants=[storm,sakura,'ascendant-draconic-dominion','ascendant-paradox-eternal'];
+ grants=[storm,sakura,'ascendant-draconic-dominion','ascendant-paradox-eternal','ascendant-celestial-sovereign','ascendant-abyssal-majesty'];
  const leftover=await get();assert.equal(leftover.status,200);
  const leftoverAccount=(await leftover.json()).state.account;
- assert(leftoverAccount.unlockedProfileBorderIds.includes(frame)&&!leftoverAccount.unlockedProfileBorderIds.some((id:string)=>/draconic|paradox/.test(id)));
- assert(!leftoverAccount.unlockedTitleIds.some((id:string)=>/draconic|paradox/.test(id)));
+ assert(leftoverAccount.unlockedProfileBorderIds.includes(frame)&&!leftoverAccount.unlockedProfileBorderIds.some((id:string)=>/draconic|paradox|celestial|abyssal/.test(id)));
+ assert(!leftoverAccount.unlockedTitleIds.some((id:string)=>/draconic|paradox|celestial|abyssal/.test(id)));
  for(const malformed of [undefined,{},[sakura,'unknown-grant'],[sakura,sakura],['sakura-enchantment']]){
   grants=malformed;assert.equal((await get()).status,503);
   assert.equal((await post({type:'claim'},'grant-pause-invalid-01')).status,503);

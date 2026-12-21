@@ -26,11 +26,11 @@ for(const icon of dungeonIcons){
 }
 check(profileIconCollection(state).filter(row=>row.unlocked).length===10,'current class emblem and nine starter portraits available');
 check(!profileIconCollection(state).some(row=>row.group==='Cosmetics'),'unreleased cosmetic-set portraits stay out of the normal collection');
-const cosmeticPortraitOwned={...state,account:{...state.account,unlockedProfileIconIds:['cosmetic:gloamward:portrait-seer']}};
-check(profileIconCollection(cosmeticPortraitOwned).some(row=>row.id==='cosmetic:gloamward:portrait-seer'),'owned portrait is visible without tester access');
-check(canUseProfileIcon(cosmeticPortraitOwned,'cosmetic:gloamward:portrait-seer'),'ownership permits portrait equip');
+const cosmeticPortraitOwned={...state,account:{...state.account,unlockedProfileIconIds:['cosmetic:frostbound:portrait-oracle']}};
+check(profileIconCollection(cosmeticPortraitOwned).some(row=>row.id==='cosmetic:frostbound:portrait-oracle'),'owned portrait is visible without tester access');
+check(canUseProfileIcon(cosmeticPortraitOwned,'cosmetic:frostbound:portrait-oracle'),'ownership permits portrait equip');
 const cosmeticTesterOwned={...cosmeticPortraitOwned,account:{...cosmeticPortraitOwned.account,entitlements:{...cosmeticPortraitOwned.account.entitlements,profile_cosmetics_tester_v1:true}}};
-check(canUseProfileIcon(cosmeticTesterOwned,'cosmetic:gloamward:portrait-seer'),'tester with actual ownership can select the approved portrait');
+check(canUseProfileIcon(cosmeticTesterOwned,'cosmetic:frostbound:portrait-oracle'),'tester with actual ownership can select the approved portrait');
 check(canUseProfileIcon(state,'starter:hooded-ranger'),'starter portrait available');
 check(!canUseProfileIcon(state,'guild:stormwatch-crest'),'guild icon is locked until purchased');
 check(canUseProfileIcon({...state,account:{...state.account,unlockedProfileIconIds:['guild:stormwatch-crest']}},'guild:stormwatch-crest'),'purchased guild icon becomes usable');
@@ -123,7 +123,7 @@ rejects(()=>executeGameCommand(switched,{type:'profile',args:{profileIconId:'cla
 const unseededOnline={...multi,character:{...alt,id:'00000000-0000-0000-0000-000000000002'},otherCharacters:[{...multi.otherCharacters[0],character:{...first,id:'00000000-0000-0000-0000-000000000001'}}]};
 check(normalizeProfileIcon(unseededOnline).account.profileIconId===undefined,'online legacy multi-roster cannot guess first-created UUID');
 
-for(const id of ['ascendant-celestial-crown-icon']){
+for(const id of ['ascendant-sakura-enchantment-portrait-female']){
  check(!profileIconCollection(state).some(row=>row.id===id),'private icon invisible before grant');
  rejects(()=>selectProfileIcon(state,id));
  const granted={...state,account:{...state.account,entitlements:{...state.account.entitlements,profile_cosmetics_tester_v1:true},unlockedProfileIconIds:[id]}};
@@ -136,7 +136,7 @@ for(const id of ['ascendant-celestial-crown-icon']){
 console.log('Profile icon selection, ownership, commands and zero-bonus checks passed');
 
 // Icons of deleted Luxe collections degrade to the class portrait even if a save still lists them as unlocked and equipped.
-for(const id of ['ascendant-draconic-ruby-icon','ascendant-draconic-dominion-portrait-female','ascendant-paradox-eternal-portrait-male']){
+for(const id of ['ascendant-draconic-ruby-icon','ascendant-draconic-dominion-portrait-female','ascendant-paradox-eternal-portrait-male','ascendant-celestial-crown-icon','cosmetic:gloamward:portrait-seer','cosmetic:gloamward:portrait-magus']){
  const stale={...state,account:{...state.account,profileIconId:id,unlockedProfileIconIds:[id]},character:state.character?{...state.character,profileIconId:id}:state.character};
  check(!canUseProfileIcon(stale,id),'deleted Luxe icon is not usable: '+id);
  check(!profileIconCollection(stale).some(row=>row.id===id),'deleted Luxe icon is not listed: '+id);

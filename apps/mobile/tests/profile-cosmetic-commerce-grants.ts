@@ -11,9 +11,9 @@ function ok(value:unknown,message:string){if(!value)fail(message)}
 function equal(actual:unknown,expected:unknown,message:string){if(actual!==expected)fail(message+': expected '+String(expected)+', got '+String(actual))}
 function throws(fn:()=>unknown,message:string){let did=false;try{fn()}catch{did=true}ok(did,message)}
 
-equal(PROFILE_COSMETIC_GRANTS.length,4,'server grant contract has exactly four set-only SKUs');
-equal(new Set(PROFILE_COSMETIC_GRANTS.map(row=>row.sku)).size,4,'server set SKUs are unique');
-equal(new Set(PROFILE_COSMETIC_STORE_PRODUCTS.map(row=>row.sku)).size,4,'mobile set SKUs are unique');
+equal(PROFILE_COSMETIC_GRANTS.length,3,'server grant contract has exactly three set-only SKUs');
+equal(new Set(PROFILE_COSMETIC_GRANTS.map(row=>row.sku)).size,3,'server set SKUs are unique');
+equal(new Set(PROFILE_COSMETIC_STORE_PRODUCTS.map(row=>row.sku)).size,3,'mobile set SKUs are unique');
 equal([...PROFILE_COSMETIC_GRANTS].map(row=>row.sku).sort().join('|'),[...PROFILE_COSMETIC_STORE_PRODUCTS].map(row=>row.sku).sort().join('|'),'mobile and server set SKU lists cannot drift');
 
 const fallbackIds=new Set(PROFILE_EFFECTS.map(row=>row.fallbackBorderId).filter(Boolean));
@@ -60,6 +60,8 @@ const partial=applyProfileCosmeticGrant({unlockedProfileBorderIds:['cosmetic:fro
 equal(partial.added.length,1,'set grant fills only a missing portrait after partial legacy/ops ownership');
 equal(partial.added[0].id,'cosmetic:frostbound:portrait-warden','partial ownership receives only the missing male portrait');
 
-ok(profileCosmeticGrantDefinition('profile_cosmetic_gloamward_set_v1')?.kind==='set','set SKU resolves');
+ok(profileCosmeticGrantDefinition('profile_cosmetic_frostbound_set_v1')?.kind==='set','set SKU resolves');
+ok(profileCosmeticGrantDefinition('profile_cosmetic_gloamward_set_v1')===undefined,'deleted Gloamward set SKU no longer resolves');
+throws(()=>assertProfileCosmeticGrantDefinition('profile_cosmetic_gloamward_set_v1'),'deleted Gloamward set SKU cannot be granted');
 ok(profileCosmeticGrantDefinition('not-real')===undefined,'unknown lookup does not invent a grant');
-console.log('PASS: profile cosmetic commerce is four set-only SKUs, exact, idempotent and exclusive-reward safe');
+console.log('PASS: profile cosmetic commerce is three set-only SKUs, exact, idempotent and exclusive-reward safe');

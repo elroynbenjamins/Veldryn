@@ -168,9 +168,13 @@ export function applyCharacterLoadoutFullWithReport(state:GameState,id:string):L
  * one. Nothing is moved, validated or committed here: a copy this names may sit
  * in the Bank or be gone entirely, which is why this is never a substitute for
  * applyCharacterLoadoutFullWithReport. */
-export function characterLoadoutPreviewState(state:GameState,preset:CharacterLoadoutPreset):GameState{
+export function characterLoadoutPreviewState(state:GameState,preset:CharacterLoadoutPreset|null|undefined):GameState{
  const character=state.character;
- if(!character)return state;
+ // No preset means an UNSAVED slot: it owns no gear, so there is no build to
+ // project and the state is returned untouched. Such a slot has no stats or
+ // Combat Power of its own, and the screen prints none for it rather than
+ // passing the worn character's numbers off as that build's.
+ if(!preset||!character)return state;
  const faith=preset.faithSelections
   ?{...activeFaithPreferences(state),selectedBlessingIds:{...preset.faithSelections},selectedBlessingId:Object.values(preset.faithSelections)[0]}
   :character.faith;

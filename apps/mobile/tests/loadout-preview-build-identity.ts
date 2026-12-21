@@ -90,6 +90,14 @@ const base=():GameState=>({
   projected,'so the preview uses the saved-build projection instead');
 }
 
+// An UNSAVED slot has no build to project: the state is returned untouched, and
+// the screen shows that slot no stats rather than the worn character's --------
+{
+ const state=base();
+ for(const empty of [null,undefined])
+  assert.equal(characterLoadoutPreviewState(state,empty),state,'an unsaved slot projects nothing');
+}
+
 // An unresolvable copy contributes nothing rather than failing the preview ----
 {
  assert.deepEqual(projectSavedLoadoutNativeStatGemsV2(base(),'IRONWARDEN',{helmet:helmet.id},{helmet:'gone'}),{},

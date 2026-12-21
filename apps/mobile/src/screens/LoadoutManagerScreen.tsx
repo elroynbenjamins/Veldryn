@@ -91,6 +91,11 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
  const [picker,setPicker]=useState<{kind:'companion'|'pet'|'faith';group?:string;label:string}|null>(null);
  const [renameValue,setRenameValue]=useState('');
  const selected=presets[selectedIndex]??null;
+ /** A build tab exists for every server build slot, saved or not. A slot with
+  * no saved preset owns no gear and equips none, so it has no stats and no
+  * Combat Power of its own: the worn character's numbers are not this build's
+  * and are never printed here as though they were. */
+ const unsavedSlot=!selected;
  const bindings=character.activityLoadoutBindings??[];
 
  // Equipment, food and faith live on the character's saved slots; the stat tree
@@ -169,7 +174,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
  // Stats and combat power for the *selected* build: that build's own gear
  // copies, companion, food, pet and blessings, not whatever the character
  // happens to be wearing and using.
- const previewState=useMemo(()=>selected?characterLoadoutPreviewState(state,selected):state,[state,selected]);
+ const previewState=useMemo(()=>characterLoadoutPreviewState(state,selected),[state,selected]);
  /** Sockets are read from the copies this build names. The worn-gear projection
   * requires equipped custody, which a build sitting in the Bank cannot satisfy. */
  const nativeGems=useMemo(()=>NATIVE_STAT_GEMS_ENABLED_V2
@@ -415,8 +420,13 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
     <View style={s.heroFoot}>
      <View style={s.cp}>
       {/* A derived score, not a flat stat: it carries no display multiplier,
-          and the character screen prints the same raw total. */}
-      <Text style={s.cpValue}>{Math.round(power.total).toLocaleString('en-US')}</Text>
+          and the character screen prints the same raw total. A slot with no
+          gear saved holds no build to score: the worn character's rating
+          belongs to whatever IS worn, and is not printed here as if it were
+          this build's. */}
+      {unsavedSlot
+       ?<Text style={s.cpEmpty}>No gear saved</Text>
+       :<Text style={s.cpValue}>{Math.round(power.total).toLocaleString('en-US')}</Text>}
       <Text style={s.cpLabel}>Combat Power</Text>
      </View>
      {serverActive
@@ -440,13 +450,19 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
 
    {/* Stats */}
    <View style={s.section}>
-    {sectionHead('Stats',<LineworkIcon name="character" size={16} tint={gameplayAccentV2(C,'quests')}/>,{label:'View all',onPress:()=>setDialog('stats')})}
-    <View style={s.statGrid}>{statTiles.map(tile=>
-     <View key={tile.label} style={s.statTile}>
-      <Text style={[s.statValue,{color:gameplayAccentV2(C,tile.domain)}]} numberOfLines={1}>{tile.value}</Text>
-      <Text style={s.statLabel}>{tile.label}</Text>
-     </View>)}</View>
-    {confirmedTree?null:<Text style={s.footnote}>Stat tree bonuses for this build are listed below.</Text>}
+    {sectionHead('Stats',<LineworkIcon name="character" size={16} tint={gameplayAccentV2(C,'quests')}/>,
+      unsavedSlot?undefined:{label:'View all',onPress:()=>setDialog('stats')})}
+    {unsavedSlot
+     ?<Panel style={s.flatPanel}>
+       <Text style={s.emptyTitle}>This build has no gear saved</Text>
+       <Text style={s.emptyBody}>Save worn gear here, from the ⋯ menu, to give it equipment and see its own stats and Combat Power.</Text>
+      </Panel>
+     :<><View style={s.statGrid}>{statTiles.map(tile=>
+       <View key={tile.label} style={s.statTile}>
+        <Text style={[s.statValue,{color:gameplayAccentV2(C,tile.domain)}]} numberOfLines={1}>{tile.value}</Text>
+        <Text style={s.statLabel}>{tile.label}</Text>
+       </View>)}</View>
+      {confirmedTree?null:<Text style={s.footnote}>Stat tree bonuses for this build are listed below.</Text>}</>}
    </View>
 
    {/* Equipment */}
@@ -468,6 +484,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
       <Text numberOfLines={1} style={s.gearSet}>{guidance.weapon} · {guidance.stats}</Text>
       <Text style={s.muted}>{filledCount}/{EQUIPMENT_SLOT_ORDER.length} equipped</Text>
      </View>
+     {unsavedSlot?<Text style={s.footnote}>No gear is saved here, so this build has no stats of its own. Equipping it keeps what you are wearing and applies only this build's Stat Tree and Skills.</Text>:null}
     </Panel>
     <Text style={s.footnote}>Role-set families: {guidance.sets}. Suggestions, not mandatory builds. Actual gear eligibility and owned item instances are checked by the server. Existing items are never rerolled here.</Text>
    </View>
@@ -624,11 +641,13 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
   <Modal transparent visible={dialog==='stats'} animationType="fade" onRequestClose={()=>setDialog(null)}>
    <View style={s.overlay}><View style={s.dialog}>
     <Text style={s.dialogTitle}>Combat stats</Text>
-    <Text style={s.dialogSub}>The combined stats for {loadoutName}.</Text>
+    <Text style={s.dialogSub}>{unsavedSlot
+     ?`No gear is saved in ${loadoutName}, so it has no stats of its own yet.`
+     :`The combined stats for ${loadoutName}.`}</Text>
     {/* All twelve stats deserve the room; 260pt showed seven and hid the rest
         behind a scroll with no hint there was more. */}
     <ScrollView style={{maxHeight:Math.round(windowHeight*0.56)}} contentContainerStyle={{paddingBottom:4}} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-     {detailGroups.map(group=><View key={group.title} style={s.statGroup}>
+     {(unsavedSlot?[]:detailGroups).map(group=><View key={group.title} style={s.statGroup}>
       <Text style={s.statGroupTitle}>{group.title.toUpperCase()}</Text>
       {group.rows.map(row=><View key={row.label} style={s.statLine}>
        <StatIcon kind={row.kind} size={18}/>
@@ -711,6 +730,9 @@ function makeStyles(C:ThemeColors){
   heroFoot:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,borderTopWidth:1,borderTopColor:C.line,paddingTop:10},
   cp:{flexDirection:'row',alignItems:'baseline',gap:7,flexShrink:1},
   cpValue:{fontSize:20,fontWeight:'800',color:C.text},
+  cpEmpty:{fontSize:15,fontWeight:'700',color:C.muted},
+  emptyTitle:{fontSize:13,fontWeight:'700',color:C.text},
+  emptyBody:{fontSize:11,color:C.muted,lineHeight:16,marginTop:4},
   cpLabel:{fontSize:11,color:C.muted},
   badge:{fontSize:10,color:teal,fontWeight:'700'},
   equip:{borderWidth:1,borderColor:gold,borderRadius:6,backgroundColor:C.selection,paddingVertical:7,paddingHorizontal:10,minHeight:44,justifyContent:'center'},

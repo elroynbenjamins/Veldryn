@@ -16,7 +16,6 @@ import {RUSSIAN_RELEASE_POLISH_ROWS} from './russian-release-polish';
 // Extended RU/TR copy; missing phrases deliberately fall back to English.
 export const EARLY_LOCALE_ROWS={
   "Dodge chance": ["Шанс уклонения","Kaçınma şansı"],
-  "Speed": ["Скорость","Hız"],
   "Reach character Level 8": ["Достигните 8-го уровня персонажа","Karakter Seviye 8'e ulaş"],
   "The wardens open the Ironwood trail at character level 6. Hunt to reach it, and cook food along the way so the longer hunts keep paying.": ["Стражи открывают путь в Железный лес на 6-м уровне персонажа. Охотьтесь, чтобы достичь его, и готовьте еду по пути, чтобы долгие охоты продолжали приносить награды.","Muhafızlar Ironwood yolunu karakter seviyesi 6'da açar. Bu seviyeye ulaşmak için avlan ve uzun avların kazandırmaya devam etmesi için yol boyunca yemek pişir."],
   "Collect combat rewards to raise your character level. Gather logs and fish, then use Cooking to stock food for the trail.": ["Забирайте боевые награды, чтобы повышать уровень персонажа. Соберите древесину и рыбу, затем приготовьте еду в дорогу.","Karakter seviyeni yükseltmek için savaş ödüllerini topla. Odun ve balık topla, ardından yol için yiyecek stoklamak üzere Yemek Pişirme'yi kullan."],
@@ -24,7 +23,6 @@ export const EARLY_LOCALE_ROWS={
   "Owned: {owned} - Bank: {bank}": ["В наличии: {owned} - Банк: {bank}","Sahip olunan: {owned} - Banka: {bank}"],
   "EQUIP": ["НАДЕТЬ","KUŞAN"],
   "VIEW GEAR": ["К СНАРЯЖЕНИЮ","EKİPMANI GÖR"],
-  "{name} equipped.": ["Надето: {name}.","{name} kuşanıldı."],
   "Cannot equip": ["Не удалось надеть","Kuşanılamıyor"],
   "Equipped gear": ["Экипированное снаряжение","Kuşanılan ekipman"],
   "Slot {number}": ["Ячейка {number}","Yuva {number}"],

@@ -28,7 +28,7 @@ for(const key of keys){
  for(const [i,language] of languages.slice(1).entries()){
   assert.ok(row[i].trim(),key+' missing '+language);
   assert.deepEqual(placeholders(row[i]),placeholders(key),key+' mismatched interpolations '+language);
-  const values={used:4,capacity:30,name:'OPAQUE',count:3,level:7,gold:'123',grade:2,materials:'OPAQUE',xp:350,result:'OPAQUE',gems:6,jobs:2};
+  const values={used:4,capacity:30,name:'OPAQUE',count:3,level:7,gold:'123',grade:2,materials:'OPAQUE',xp:350,result:'OPAQUE',gems:6,jobs:2,dust:40,before:30,after:28,protected:1};
   const expected=row[i].replace(/\{(\w+)\}/g,(_,name)=>String(values[name]));
   assert.equal(gemPouchText(language,key,values),expected,key+' translation '+language);
  }
@@ -37,6 +37,9 @@ for(const key of keys){
 for(const key of ['Refine','Refine ×{count}','Refine · G{grade}','Merge','Merge ×{count}','{gems} gems · {jobs} jobs','Merge gems ×{count}?','Start {count} merges','Sell','Sell ×{count} · {gold} Gold','each','Dismantle ×{count}','Dismantle {count} gems?','Dismantle {count}','Convert {count}× {name} into Gem Dust? This cannot be undone.','Unrefined — refine before socketing.','Enchanting Lv {level} required','Unfavorite and unlock first.']){
  assert.ok(Object.hasOwn(gemPouchUiRows,key),'missing localized batch control: '+key);
 }
+// No caption in the panel may be missing from the table: every p('…') literal must be authored.
+const panel=fs.readFileSync(path.join(__dirname,'../src/components/GemPouchPanel.tsx'),'utf8');
+for(const m of panel.matchAll(/\bp\(\s*(?:[^'"`()]*\?\s*)?'((?:[^'\\]|\\.)*)'(?:\s*:\s*'((?:[^'\\]|\\.)*)')?/g))for(const key of [m[1],m[2]])if(key)assert.ok(Object.hasOwn(gemPouchUiRows,key.replace(/\\'/g,"'")),'Gem Pouch caption without translations: '+key);
 assert.equal(gemPouchText('tr','Unknown online gem message'),'Unknown online gem message','unknown server text unchanged');
 const source=fs.readFileSync(path.join(__dirname,'../src/components/GemPouchPanel.tsx'),'utf8');
 const anchors=[

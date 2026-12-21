@@ -12,6 +12,6 @@ export {};
 
 const atlasSource=fs.readFileSync('src/theme/profile-icon-assets.ts','utf8');
 const profileIcon=fs.readFileSync('src/components/ProfileIcon.tsx','utf8');
-check(atlasSource.includes('standard-set-portraits-atlas.webp'),'approved standard-set portrait atlas must be bundled');
+check(!atlasSource.includes('portraits-atlas')&&!atlasSource.includes('{column:'),'no portrait is served from a shared atlas any more');
 for(const id of ['cosmetic:frostbound:portrait-oracle','cosmetic:frostbound:portrait-warden','cosmetic:amberglass:portrait-duelist','cosmetic:amberglass:portrait-vanguard','cosmetic:briarbound:portrait-ranger','cosmetic:briarbound:portrait-warden'])check(atlasSource.includes("'"+id+"':require(")&&!atlasSource.includes("'"+id+"':{column:"),'remastered portrait uses dedicated asset: '+id);
 check(!profileIcon.includes('AtlasCell')&&profileIcon.includes('profileIconSource(id,classId)'),'ProfileIcon renders dedicated artwork only, with the class emblem as the fallback');

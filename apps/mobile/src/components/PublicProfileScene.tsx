@@ -83,7 +83,7 @@ export function PublicProfileScene({profile,height=205,reduceMotion=false,showGu
  const classId=(CLASSES.some(row=>row.id===profile.character.classId)?profile.character.classId:'IRONWARDEN') as ClassId;
  const className=CLASSES.find(row=>row.id===classId)!.name;
  const guild=profile.guild===undefined?(profile.guildTag?{tag:profile.guildTag,tagColorId:profile.guildTagColorId}:null):profile.guild;
- const lightsId=border?(review?reviewBorderId:renderBorderId):undefined,frameLights=isStandardWholeFrame(lightsId)?STANDARD_SET_BANNER_THEMES[lightsId!]:undefined;
+ const lightsId=border?(review?reviewBorderId:renderBorderId):undefined,frameMotion=!!review||borderAnimated,frameLights=frameMotion&&isStandardWholeFrame(lightsId)?STANDARD_SET_BANNER_THEMES[lightsId!]:undefined;
  const banner=standardSetBannerTheme(border?(review?reviewBorderId:renderBorderId):undefined,height);
  const ambience=standardSetAmbienceKey((effectArt??effectRuntime)?.motionProfile);
  const standard=<View accessibilityLabel={profileT(language,'{name} profile scene',{name:profile.character.name})} style={s.card}>

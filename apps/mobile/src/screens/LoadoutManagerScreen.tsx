@@ -2,7 +2,7 @@ import React,{useMemo,useState,useCallback,useEffect,useRef} from 'react';
 import {Image,Pressable,ScrollView,StyleSheet,Text,View,Modal,TextInput,useWindowDimensions,type ImageSourcePropType} from 'react-native';
 import type {GameState,ActivityLoadoutCategory,ClassId} from '../core/types';
 import type {GameCommand} from '../core/game-commands';
-import {normalizeCharacterLoadouts,characterLoadoutSlotCount,saveCharacterLoadout,renameCharacterLoadout,deleteCharacterLoadout,setActivityLoadoutBinding,clearActivityLoadoutBinding,setCharacterLoadoutCompanion,setCharacterLoadoutPet,setCharacterLoadoutFaith,applyCharacterLoadoutFullWithReport} from '../core/character-loadouts';
+import {normalizeCharacterLoadouts,characterLoadoutSlotCount,characterLoadoutPreviewState,saveCharacterLoadout,renameCharacterLoadout,deleteCharacterLoadout,setActivityLoadoutBinding,clearActivityLoadoutBinding,setCharacterLoadoutCompanion,setCharacterLoadoutPet,setCharacterLoadoutFaith,applyCharacterLoadoutFullWithReport} from '../core/character-loadouts';
 import type {ChoiceLoadoutRepositoryV2,LoadoutViewV2,LoadoutSlotV2} from '../core/choice-loadout-repository-v2';
 import {CHOICE_LOADOUT_SLOT_COUNT,loadoutActivationBlockerV2} from '../core/choice-loadout-repository-v2';
 import {COMBAT_COMPANIONS} from '../content/combat-companions';
@@ -21,6 +21,8 @@ import {craftedGearStackRarity} from '../core/crafted-gear-instances';
 import {EQUIPMENT_SLOT_ORDER,EQUIPMENT_SLOT_LABELS} from '../core/equipment-screen';
 import {treeReceiptRawEffectsV2} from '../core/stat-tree-display-v2';
 import {effectiveStats} from '../core/game';
+import {projectSavedLoadoutNativeStatGemsV2} from '../core/native-gem-stat-preview-v2';
+import {NATIVE_STAT_GEMS_ENABLED_V2} from '../content/gem-transition-v2';
 import {displayStat,displayPercent,displayAbilityPowerV2} from '../core/stat-display';
 import {combatPowerRating} from '../core/combat-power';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -164,24 +166,27 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
  const activeSlotTotal=repoView?.skillOptions?.activeSlots??loadoutSkills.length;
  const talentPoints=Object.values(repoSlotView?.skills?.talentRanks??{}).reduce((sum,v)=>sum+v,0);
 
- // Stats and combat power for the *selected* build: the saved equipment of this
- // slot, not whatever the character happens to be wearing.
- const previewState=useMemo(()=>{
-  if(!selected?.equipment)return state;
-  return {...state,character:{...character,equipment:selected.equipment}};
- },[state,character,selected]);
+ // Stats and combat power for the *selected* build: that build's own gear
+ // copies, companion, food, pet and blessings, not whatever the character
+ // happens to be wearing and using.
+ const previewState=useMemo(()=>selected?characterLoadoutPreviewState(state,selected):state,[state,selected]);
+ /** Sockets are read from the copies this build names. The worn-gear projection
+  * requires equipped custody, which a build sitting in the Bank cannot satisfy. */
+ const nativeGems=useMemo(()=>NATIVE_STAT_GEMS_ENABLED_V2
+  ?projectSavedLoadoutNativeStatGemsV2(state,character.classId,previewState.character?.equipment??{},previewState.character?.equipmentInstanceIds)
+  :undefined,[state,character.classId,previewState]);
  /** The server tree belongs to this slot, so it only applies to this slot's
   * numbers. A projection the client cannot read is skipped rather than guessed. */
  const confirmedTree=useMemo(()=>{
   if(!treeEffects.length)return undefined;
   try{
    const record=treeReceiptRawEffectsV2(treeEffects);
-   effectiveStats(previewState,record);
+   effectiveStats(previewState,record,undefined,nativeGems);
    return record as Readonly<Record<string,number>>;
   }catch{return undefined;}
- },[treeEffects,previewState]);
- const stats=useMemo(()=>effectiveStats(previewState,confirmedTree),[previewState,confirmedTree]);
- const power=useMemo(()=>combatPowerRating(previewState,confirmedTree),[previewState,confirmedTree]);
+ },[treeEffects,previewState,nativeGems]);
+ const stats=useMemo(()=>effectiveStats(previewState,confirmedTree,undefined,nativeGems),[previewState,confirmedTree,nativeGems]);
+ const power=useMemo(()=>combatPowerRating(previewState,confirmedTree,nativeGems),[previewState,confirmedTree,nativeGems]);
 
  const abilityPowerValue=displayAbilityPowerV2(stats);
  const armorPercent=stats.armor+stats.tenacity;

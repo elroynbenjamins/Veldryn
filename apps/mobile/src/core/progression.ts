@@ -18,6 +18,16 @@ export function baseXpForNextLevel(level:number):number {
 export function skillXpForNextLevel(level:number):number {
   return Math.floor(baseXpForNextLevel(level) * SKILL_XP_SCALE);
 }
+function gatheringXpMultiplier(level:number):number {
+  if(level<=25)return 1;
+  if(level<=45)return 1+(level-25)*0.04;
+  if(level<=65)return 1.8+(level-45)*0.05;
+  if(level<=85)return 2.8+(level-65)*0.035;
+  return 3.5;
+}
+export function gatheringSkillXpForNextLevel(level:number):number {
+  return Math.floor(skillXpForNextLevel(level)*gatheringXpMultiplier(level));
+}
 export function characterXpForNextLevel(level:number):number {
   return Math.floor(90 * Math.pow(level, CHARACTER_XP_EXPONENT) + level * 35) * CHARACTER_XP_SCALE;
 }
@@ -34,6 +44,7 @@ function levelFromXpWith(totalXp:number, need:(l:number)=>number):number {
   return 100;
 }
 export function levelFromXp(totalXp:number):number { return levelFromXpWith(totalXp,skillXpForNextLevel); }
+export function gatheringLevelFromXp(totalXp:number):number { return levelFromXpWith(totalXp,gatheringSkillXpForNextLevel); }
 /** Account-wide Exploration only. Keep character-local legacy XP on the profession curve. */
 export function accountExplorationXpMultiplierPercent(level:number):number {
   if(level<=5)return 150;
@@ -59,6 +70,7 @@ export function classCombatSkillLevelFromXp(totalXp:number):number { return leve
 export function legacyCharacterLevelFromXp(totalXp:number):number { return levelFromXpWith(totalXp,legacyCharacterXpForNextLevel); }
 function totalXpAtLevelWith(level:number,need:(l:number)=>number){let xp=0;for(let l=1;l<level;l++)xp+=need(l);return xp;}
 export function totalXpAtLevel(level:number):number{return totalXpAtLevelWith(level,skillXpForNextLevel);}
+export function gatheringTotalXpAtLevel(level:number):number{return totalXpAtLevelWith(level,gatheringSkillXpForNextLevel);}
 export function characterTotalXpAtLevel(level:number):number{return totalXpAtLevelWith(level,characterXpForNextLevel);}
 export function classCombatSkillTotalXpAtLevel(level:number):number{return totalXpAtLevelWith(level,classCombatSkillXpForNextLevel);}
 export function legacyCharacterTotalXpAtLevel(level:number):number{return totalXpAtLevelWith(level,legacyCharacterXpForNextLevel);}
@@ -88,5 +100,6 @@ export function rebaseCombatGameState(state:GameState):GameState{
 /** Class combat disciplines use a separate, steeper curve from profession XP. */
 export function classCombatSkillProgressWithinLevel(totalXp:number,level:number){const floor=classCombatSkillTotalXpAtLevel(level);return{current:Math.max(0,totalXp-floor),need:classCombatSkillXpForNextLevel(level)};}
 export function progressWithinLevel(totalXp:number,level:number){const floor=totalXpAtLevel(level);return{current:Math.max(0,totalXp-floor),need:skillXpForNextLevel(level)};}
+export function gatheringProgressWithinLevel(totalXp:number,level:number){const floor=gatheringTotalXpAtLevel(level);return{current:Math.max(0,totalXp-floor),need:gatheringSkillXpForNextLevel(level)};}
 export function characterProgressWithinLevel(totalXp:number,level:number){const floor=characterTotalXpAtLevel(level);return{current:Math.max(0,totalXp-floor),need:characterXpForNextLevel(level)};}
 export const XP_SCALING={skill:SKILL_XP_SCALE,character:CHARACTER_XP_SCALE};

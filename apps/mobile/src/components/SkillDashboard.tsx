@@ -2,7 +2,7 @@ import {useGameplayText} from '../i18n/gameplay';
 import {useMemo} from 'react';
 import {Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {GameState,SkillId} from '../core/types';
-import {characterProgressWithinLevel,progressWithinLevel} from '../core/progression';
+import {characterProgressWithinLevel,progressWithinLevel,gatheringProgressWithinLevel} from '../core/progression';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import type {ActivityIconId} from '../theme/skill-assets';
@@ -25,7 +25,7 @@ export function SkillDashboard({state,onCombat,onSkill}:{state:GameState;onComba
  </Pressable>;
  return <View style={s.root}><View style={s.heading}><Text accessibilityRole="header" style={s.title}>{gt("Skill snapshot")}</Text><Text style={s.total}>{gt("Top skills · total")} {totalLevel}</Text></View><View style={s.grid}>
   {card('combat',gt("Combat"),gt("Fighting"),character.level,combat.current,combat.need,onCombat)}
-  {shownSkills.map(skill=>{const meta=skillMeta[skill.skillId]??{label:skill.skillId,category:gt("Progression")},p=progressWithinLevel(skill.xp,skill.level);return card(skill.skillId,meta.label,meta.category,skill.level,p.current,p.need,()=>onSkill(skill.skillId))})}
+  {shownSkills.map(skill=>{const meta=skillMeta[skill.skillId]??{label:skill.skillId,category:gt("Progression")},isGather=skill.skillId==='mining'||skill.skillId==='woodcutting'||skill.skillId==='fishing'||skill.skillId==='herbalism',p=isGather?gatheringProgressWithinLevel(skill.xp,skill.level):progressWithinLevel(skill.xp,skill.level);return card(skill.skillId,meta.label,meta.category,skill.level,p.current,p.need,()=>onSkill(skill.skillId))})}
  </View></View>;
 }
 function makeStyles(C:ThemeColors){return StyleSheet.create({root:{gap:8},heading:{flexDirection:'row',flexWrap:'wrap',alignItems:'baseline',justifyContent:'space-between',gap:8},title:{...typography.title,color:C.text},total:{...typography.caption,color:C.muted},grid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',gap:8},card:{minHeight:116,padding:10,gap:4,backgroundColor:C.panel,borderWidth:1,borderColor:C.line,borderRadius:radii.md},cardTop:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:8},pressed:{opacity:.76},label:{...typography.bodyStrong,color:C.text},category:{...typography.caption,color:C.muted},level:{...typography.title,color:C.accent}});}

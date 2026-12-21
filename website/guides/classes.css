@@ -1,0 +1,116 @@
+/* Class Guides — extends the main Veldryn stylesheet */
+
+.guide-hero{position:relative;padding:120px 0 60px;text-align:center;background:radial-gradient(ellipse at 50% 0%,#22304465,transparent 70%),#0f1825;border-bottom:1px solid #c2a66c30}
+.guide-hero h1{font-size:clamp(50px,7vw,90px);letter-spacing:-.045em;color:#fff8e9;text-shadow:0 4px 24px #000b}
+.guide-hero h1 em{font-style:normal;color:var(--gold-light)}
+.guide-hero .lead{max-width:540px;margin:20px auto 0;color:#f3eee5;font-size:17px}
+
+/* Quick-nav pills */
+.class-nav{display:flex;flex-wrap:wrap;gap:18px;justify-content:center;padding:28px 0 12px;border-bottom:1px solid #c5a66a25}
+.class-nav-group{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.class-nav-role{font-size:10px;font-weight:750;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+.class-pill{display:inline-flex;align-items:center;padding:7px 16px;border:1px solid var(--pill,#c5a66a);border-radius:20px;font-size:13px;font-weight:650;color:var(--pill,#dfbc77);background:color-mix(in srgb,var(--pill,#dfbc77) 8%,transparent);transition:background .2s,transform .2s;min-height:36px}
+.class-pill:hover{background:color-mix(in srgb,var(--pill,#dfbc77) 18%,transparent);transform:translateY(-1px)}
+
+/* Role sections */
+.role-section{padding-block:60px 20px}
+
+/* Class cards */
+.class-card{margin-bottom:36px;border:1px solid color-mix(in srgb,var(--accent) 35%,#303b48);background:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--accent) 6%,transparent),transparent 60%),linear-gradient(145deg,#182231,#101823);overflow:hidden}
+.class-card:before{content:"";display:block;height:3px;background:linear-gradient(90deg,var(--accent),transparent)}
+
+.class-header{padding:28px 28px 20px;border-bottom:1px solid #c5a66a1a;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.class-icon{width:56px;height:56px;flex:0 0 56px;display:grid;place-items:center;border-radius:12px;border:1px solid color-mix(in srgb,var(--accent) 50%,#25303e);background:radial-gradient(ellipse at 32% 18%,color-mix(in srgb,var(--accent) 20%,#172130),#111925 80%);color:var(--accent)}
+.class-icon svg{width:36px;height:36px}
+.class-title-block{flex:1;min-width:200px}
+.class-title-block h3{font-size:clamp(28px,4vw,38px);letter-spacing:-.03em;color:#f0e1c5;margin:0}
+.class-role-badge{display:inline-block;font-size:10px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;padding:3px 10px;border-radius:3px;margin-top:6px}
+.class-role-badge.tank{background:#70bdfa20;color:#70BDFA;border:1px solid #70bdfa40}
+.class-role-badge.damage{background:#eb6a4320;color:#EB6A43;border:1px solid #eb6a4340}
+.class-role-badge.support{background:#f1de7520;color:#F1DE75;border:1px solid #f1de7540}
+.class-desc{color:var(--muted);font-size:15px;margin:0;max-width:600px;flex-basis:100%}
+
+.class-body{padding:0 28px 32px}
+
+/* Guide blocks */
+.guide-block{padding-top:24px;border-top:1px solid #c5a66a12;margin-top:24px}
+.guide-block:first-child{border-top:none;margin-top:0;padding-top:24px}
+.guide-block h4{font-family:var(--serif);font-size:20px;font-weight:500;letter-spacing:-.02em;color:var(--accent);margin:0 0 14px}
+
+/* Stat bars */
+.stat-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.stat-label{width:60px;flex:0 0 60px;font-size:12px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:#c2c9d1}
+.stat-bar-wrap{flex:1;height:8px;background:#1a2535;border-radius:4px;overflow:hidden}
+.stat-bar{height:100%;background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 60%,#dfbc77));border-radius:4px;transition:width .3s}
+.stat-value{width:30px;flex:0 0 30px;text-align:right;font-size:14px;font-weight:700;color:#e8e3d8;font-variant-numeric:tabular-nums}
+
+/* Specializations */
+.spec-pair{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.spec{padding:16px;background:#0d1520;border:1px solid #c5a66a1a;border-radius:4px}
+.spec h5{font-family:var(--serif);font-size:18px;font-weight:500;color:#f0e1c5;margin:0 0 8px}
+.spec-theme{font-size:13px;color:var(--muted);margin:0 0 10px}
+.spec-capstone{font-size:13px;color:#e0d8c8;margin:0 0 8px}
+.spec-rec{font-size:11px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:0}
+
+/* Abilities */
+.ability-list{margin:0;padding:0}
+.ability-list dt{font-weight:700;color:#f0e1c5;font-size:14px;margin-top:10px}
+.ability-list dt:first-child{margin-top:0}
+.ability-list dd{margin:3px 0 0 0;color:var(--muted);font-size:13px;line-height:1.55}
+
+/* Talent paths */
+.talent-paths{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.talent-path{padding:14px;background:#0d1520;border:1px solid #c5a66a1a;border-radius:4px}
+.talent-path h5{font-family:var(--serif);font-size:16px;font-weight:500;color:#f0e1c5;margin:0 0 6px}
+.talent-path p{font-size:12px;color:var(--muted);margin:0 0 6px}
+.keystone-note{font-size:11px;color:var(--gold);font-weight:600}
+.build-tip{margin:14px 0 0;padding:12px 16px;background:#dfbc7708;border:1px solid #dfbc7720;border-radius:4px;font-size:13px;color:#e0d8c8}
+.build-tip strong{color:var(--gold-light)}
+
+/* Class skills */
+.skill-pair{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.skill-item{padding:12px 14px;background:#0d1520;border:1px solid #c5a66a1a;border-radius:4px;font-size:13px;color:#d4d7da}
+.skill-item strong{color:#f0e1c5;display:block;margin-bottom:3px}
+
+/* Gem tags */
+.gem-list{display:flex;flex-wrap:wrap;gap:8px}
+.gem-tag{display:inline-flex;align-items:center;padding:5px 12px;border-radius:16px;font-size:12px;font-weight:650;letter-spacing:.03em}
+.gem-tag.stat{background:#dfbc7715;color:#dfbc77;border:1px solid #dfbc7730}
+.gem-tag.damage{background:#eb6a4315;color:#EB6A43;border:1px solid #eb6a4330}
+.gem-tag.defense{background:#70bdfa15;color:#70BDFA;border:1px solid #70bdfa30}
+.gem-tag.support{background:#f1de7515;color:#F1DE75;border:1px solid #f1de7530}
+.gem-tag.hybrid{background:#c4a0fa15;color:#C4A0FA;border:1px solid #c4a0fa30}
+
+/* Tips */
+.tips{margin:0;padding-left:18px;list-style:none}
+.tips li{position:relative;padding:4px 0;font-size:13px;color:#d4d7da;line-height:1.6}
+.tips li:before{content:"";position:absolute;left:-14px;top:12px;width:5px;height:5px;background:var(--accent);border-radius:50%}
+
+/* Guide footer */
+.guide-footer-section{padding-bottom:60px}
+.guide-footer-cta{text-align:center;padding:50px 0;border-top:1px solid #bca26b32;margin-top:20px}
+.guide-footer-cta h2{font-size:clamp(36px,4.5vw,55px);margin:0 0 24px}
+.guide-footer-cta h2 em{font-style:normal;color:var(--gold-light)}
+
+/* ── Responsive ── */
+@media(max-width:680px){
+ .guide-hero{padding:90px 0 40px}
+ .guide-hero .lead{font-size:15px;max-width:340px}
+ .class-nav{flex-direction:column;align-items:center;gap:12px;padding:20px 0 10px}
+ .class-nav-group{justify-content:center}
+ .class-header{padding:20px 18px 16px}
+ .class-body{padding:0 18px 24px}
+ .class-icon{width:48px;height:48px;flex:0 0 48px}
+ .class-icon svg{width:30px;height:30px}
+ .spec-pair{grid-template-columns:1fr}
+ .talent-paths{grid-template-columns:1fr}
+ .skill-pair{grid-template-columns:1fr}
+ .stat-label{width:50px;flex:0 0 50px;font-size:11px}
+ .role-section{padding-block:40px 10px}
+ .guide-footer-cta{padding:35px 0}
+}
+@media(max-width:350px){
+ .class-pill{padding:6px 11px;font-size:12px}
+ .class-header{gap:10px}
+}
+@media(prefers-reduced-motion:reduce){.class-pill:hover{transform:none}}

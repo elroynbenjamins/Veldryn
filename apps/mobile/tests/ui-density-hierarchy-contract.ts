@@ -442,7 +442,7 @@ ok(characterPolish.includes('accessibilityState={{expanded:showStats}}')&&charac
 ok(characterPolish.includes('value.toLocaleString(language)')&&characterPolish.includes('powerRating.total.toLocaleString(language)')&&characterPolish.includes('displayStat(model.stats.maxHp)'),'Header preserves live display-stat scaling and localized values');
 
 const compactInventory=read('src/screens/InventoryScreen.tsx');
-ok(compactInventory.split('style={s.storageHeader}').length===4&&compactInventory.includes('storageHeadingRow:{flexDirection')&&compactInventory.includes('style={[s.storageRow,storageTabsWrap&&s.storageRowWrap]}')&&compactInventory.includes('wrap={storageTabsWrap}'),'All storage views integrate title, scope and capacity tabs in a compact header');
+ok(compactInventory.split('style={s.storageHeader}').length===5&&compactInventory.includes('storageHeadingRow:{flexDirection')&&compactInventory.includes('style={[s.storageRow,storageTabsWrap&&s.storageRowWrap]}')&&compactInventory.includes('wrap={storageTabsWrap}'),'All storage views integrate title, scope and capacity tabs in a compact header');
 ok(worldPolish.includes('destGoal:{borderColor:C.info,borderWidth:2}')&&worldPolish.includes('destMetaLocked:{color:C.muted'),'World locked-region states must remain theme-safe');
 
 const encounterList=read('src/components/RegionEncounterList.tsx');

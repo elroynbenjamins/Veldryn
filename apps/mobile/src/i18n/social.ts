@@ -2735,6 +2735,34 @@ export const socialTranslationRows = {
     "Cinque pilastri, ciascuno su 1.000 rispetto alla gilda migliore: prestigio, personaggi, professioni, eventi, boss.",
     "Cinq piliers, chacun noté sur 1 000 face à la meilleure guilde : prestige, personnages, métiers, événements, boss."
   ],
+  "Guild Event Points": [
+    "Eventpunkte der Gilde",
+    "Puntos de evento del gremio",
+    "Eventpunten van de gilde",
+    "Punti evento della gilda",
+    "Points d’événement de la guilde"
+  ],
+  "Guild World Boss Impact": [
+    "Weltboss-Wirkung der Gilde",
+    "Impacto del gremio en jefes mundiales",
+    "Wereldbaas-impact van de gilde",
+    "Impatto della gilda sui boss mondiali",
+    "Impact de la guilde sur les boss mondiaux"
+  ],
+  "Members' points from finished Party Events, then members counted.": [
+    "Punkte der Mitglieder aus abgeschlossenen Gruppenevents, dann die Zahl der gewerteten Mitglieder.",
+    "Puntos de los miembros en eventos de grupo finalizados y después los miembros contados.",
+    "Punten van leden uit afgeronde groepsevents, daarna het aantal getelde leden.",
+    "Punti dei membri dagli eventi di gruppo conclusi, poi i membri conteggiati.",
+    "Points des membres lors d’événements de groupe terminés, puis les membres comptés."
+  ],
+  "Members' Impact from finished World Bosses, then members counted.": [
+    "Wirkung der Mitglieder aus abgeschlossenen Weltbossen, dann die Zahl der gewerteten Mitglieder.",
+    "Impacto de los miembros en jefes mundiales finalizados y después los miembros contados.",
+    "Impact van leden uit afgeronde wereldbazen, daarna het aantal getelde leden.",
+    "Impatto dei membri dai boss mondiali conclusi, poi i membri conteggiati.",
+    "Impact des membres sur les boss mondiaux terminés, puis les membres comptés."
+  ],
   "Guild level, then Guild XP. Prestige-only.": [
     "Gildenstufe, dann Gilden-EP. Nur Prestige.",
     "Primero se ordena por nivel de gremio y después por EXP de gremio. Solo cuenta para el prestigio.",

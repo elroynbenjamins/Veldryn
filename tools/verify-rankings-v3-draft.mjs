@@ -29,7 +29,9 @@ contains("i.status IN ('finalized','archived')",'Party Event standings may only 
 contains("b.state IN ('defeated','finalized')",'World Boss standings may only score settled encounters');
 contains('floor(1000*r.prestige/nullif(k.prestige,0))','guild standing must normalise each pillar against the best guild, not weight raw units');
 contains("'entityType','guild','displayName',pg.name",'guild-entity boards must publish guild names, never member names');
-contains("THEN 'character_level_total' ELSE 'profession_total' END) m",'guild totals must reuse the verified account scorer');
+contains("WHEN 'guild_character_levels' THEN 'character_level_total'",'guild totals must reuse the verified account scorer');
+for(const [board,metric] of [['guild_profession_levels','profession_total'],['guild_event_points','event_points'],['guild_world_boss_impact','world_boss_impact']])contains("WHEN '"+board+"' THEN '"+metric+"'",'guild pillar board '+board+' must map to the verified metric '+metric);
+contains('ELSE NULL END) m','an unmapped guild board must fail closed instead of defaulting to another metric');
 contains('LEFT JOIN LATERAL (','guild metadata must not multiply scoreboard accounts');
 contains('LIMIT 1','guild metadata must use a single deterministic row');
 // The guild-entity projection appears first and has no viewer-specific

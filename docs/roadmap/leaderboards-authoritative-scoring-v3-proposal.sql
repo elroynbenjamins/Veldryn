@@ -314,7 +314,8 @@ BEGIN
     'achievement_score','character_level_total','character_level_best',
     'gold','monster_kills','boss_kills','event_points','events_joined',
     'world_boss_impact','world_boss_takedowns','guild_contribution',
-    'guild_character_levels','guild_profession_levels','guild_standing')
+    'guild_character_levels','guild_profession_levels','guild_standing',
+    'guild_event_points','guild_world_boss_impact')
   THEN
     RETURN public.rankings_board_server_v2(
       p_requester,p_board,p_limit,p_offset);
@@ -324,12 +325,21 @@ BEGIN
   -- projection: no player names are shown and no player row is produced.
   -- Member scores come from the same verified account scorer as the player
   -- boards, which is why a guild total can never contain an unverified value.
-  IF p_board IN ('guild_character_levels','guild_profession_levels') THEN
+  IF p_board IN ('guild_character_levels','guild_profession_levels',
+    'guild_event_points','guild_world_boss_impact') THEN
     WITH member_metrics AS (
+      -- One board per Guild Standing pillar, so a guild can see the board
+      -- behind the pillar it is losing instead of only the pillar's score.
       SELECT m.account_id,m.value
       FROM private.rankings_verified_metrics_v3(
-        CASE WHEN p_board='guild_character_levels'
-          THEN 'character_level_total' ELSE 'profession_total' END) m
+        CASE p_board
+          WHEN 'guild_character_levels' THEN 'character_level_total'
+          WHEN 'guild_profession_levels' THEN 'profession_total'
+          WHEN 'guild_event_points' THEN 'event_points'
+          WHEN 'guild_world_boss_impact' THEN 'world_boss_impact'
+          -- No silent default: an unmapped board reaches the scorer as NULL
+          -- and is rejected there rather than scored as something else.
+          ELSE NULL END) m
     ), guild_scores AS (
       -- Every member counts toward their guild's own total, including members
       -- who keep their profile private: the row names the guild, never them.
@@ -372,13 +382,25 @@ BEGIN
     INTO v_rows,v_self;
 
     RETURN jsonb_build_object('board',p_board,
-      'title',CASE WHEN p_board='guild_character_levels'
-        THEN 'Guild Character Levels' ELSE 'Guild Profession Levels' END,
-      'description',CASE WHEN p_board='guild_character_levels'
-        THEN 'Combined character levels of every member, then members counted.'
-        ELSE 'Combined profession levels of every member, then members counted.'
+      'title',CASE p_board
+        WHEN 'guild_character_levels' THEN 'Guild Character Levels'
+        WHEN 'guild_profession_levels' THEN 'Guild Profession Levels'
+        WHEN 'guild_event_points' THEN 'Guild Event Points'
+        ELSE 'Guild World Boss Impact' END,
+      'description',CASE p_board
+        WHEN 'guild_character_levels'
+          THEN 'Combined character levels of every member, then members counted.'
+        WHEN 'guild_profession_levels'
+          THEN 'Combined profession levels of every member, then members counted.'
+        WHEN 'guild_event_points'
+          THEN 'Members'' points from finished Party Events, then members counted.'
+        ELSE 'Members'' Impact from finished World Bosses, then members counted.'
       END,
-      'unit','levels','prestigeOnly',true,'generatedAtMs',
+      'unit',CASE p_board
+        WHEN 'guild_event_points' THEN 'points'
+        WHEN 'guild_world_boss_impact' THEN 'impact'
+        ELSE 'levels' END,
+      'prestigeOnly',true,'generatedAtMs',
       floor(extract(epoch from clock_timestamp())*1000)::bigint,
       'entries',v_rows,'self',v_self);
   END IF;

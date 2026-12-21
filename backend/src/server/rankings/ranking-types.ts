@@ -7,7 +7,7 @@ export type RankingAccountStatBoard=typeof RANKING_ACCOUNT_STAT_BOARDS[number];
 export const RANKING_EVENT_BOARDS=['event_points','events_joined','world_boss_impact','world_boss_takedowns'] as const;
 export type RankingEventBoard=typeof RANKING_EVENT_BOARDS[number];
 /** Player contribution plus guild-entity totals built from member scores. */
-export const RANKING_GUILD_BOARDS=['guild_standing','guild_contribution','guild_character_levels','guild_profession_levels'] as const;
+export const RANKING_GUILD_BOARDS=['guild_standing','guild_contribution','guild_character_levels','guild_profession_levels','guild_event_points','guild_world_boss_impact'] as const;
 export type RankingGuildBoard=typeof RANKING_GUILD_BOARDS[number];
 export type RankingBoardId='profession_total'|RankingProfessionBoard|RankingAccountStatBoard|RankingEventBoard|RankingGuildBoard|'arena_rating'|'arena_wins'|'dungeon_tier'|'dungeon_clears'|'achievement_score'|'guild';
 export type RankingEntityType='account'|'guild';

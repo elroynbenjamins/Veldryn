@@ -909,6 +909,10 @@ export const recentScreenTranslationRows = {
   "Collect & stop": ["Abholen und stoppen","Recoger y parar","Ophalen en stoppen","Ritira e ferma","Récupérer et arrêter","Забрать и остановить","Al ve durdur"],
   "Stop the current activity and collect its rewards?": ["Die aktuelle Aktivität stoppen und ihre Belohnungen abholen?","¿Detener la actividad actual y recoger sus recompensas?","De huidige activiteit stoppen en de beloningen ophalen?","Fermare l'attività attuale e riscuoterne le ricompense?","Arrêter l'activité en cours et récupérer ses récompenses ?","Остановить текущее занятие и забрать его награды?","Mevcut etkinlik durdurulup ödülleri alınsın mı?"],
   "Keep running": ["Weiterlaufen lassen","Continuar","Laten doorgaan","Continua","Continuer","Продолжить","Devam etsin"],
+  // Store redeem-code receipt dialog.
+  "Rewards claimed": ["Belohnungen erhalten","Recompensas reclamadas","Beloningen geclaimd","Ricompense riscosse","Récompenses récupérées","Награды получены","Ödüller alındı"],
+  "Close rewards": ["Belohnungen schließen","Cerrar recompensas","Beloningen sluiten","Chiudi ricompense","Fermer les récompenses","Закрыть награды","Ödülleri kapat"],
+  "Continue": ["Weiter","Continuar","Doorgaan","Continua","Continuer","Продолжить","Devam et"],
 } as const satisfies Record<string,readonly [string,string,string,string,string,string,string]>;
 
 export type RecentScreenKey=keyof typeof recentScreenTranslationRows;

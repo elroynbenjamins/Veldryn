@@ -15,6 +15,7 @@ import {
   DEFAULT_VIP_NAME_COLOR,SUPPORTER_NAME_PRESETS,normalizeHexColor,normalizePlayerNameStyle,
   isHexColor,playerNameStyleEntitlements,type PlayerNameStylePreference,
 } from '../core/player-name-style';
+import {ownedStandardSetNameColors,ownsStandardSetNameColor} from '../core/standard-set-name-colors';
 import type {SavePlayerNameStyle} from '../core/player-name-style-save';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -49,7 +50,8 @@ export function PlayerNameStyleEditor({state,previewName,draft,onDraftChange,onS
  useEffect(()=>{onInputDirtyChange?.(inputDirty);},[inputDirty,onInputDirtyChange]);
  useEffect(()=>()=>onInputDirtyChange?.(false),[onInputDirtyChange]);
  const playerName=previewName?.trim()||state.character?.name||'Adventurer';
- const canApply=draft.mode==='default'||draft.mode==='solid'&&entitlements.canUseSolidRgb||draft.mode==='gradient'&&entitlements.canUseAdvanced;
+ const setColors=ownedStandardSetNameColors(state);
+ const canApply=draft.mode==='default'||draft.mode==='solid'&&(entitlements.canUseSolidRgb||ownsStandardSetNameColor(state,draft.solidColor))||draft.mode==='gradient'&&entitlements.canUseAdvanced;
  const editField=(key:keyof ColorFields,value:string)=>{setFields(current=>({...current,[key]:value}));setMessage('');};
  const previewStyle=(style:PlayerNameStylePreference)=>{const normalized=normalizePlayerNameStyle(style);setFields(colorFields(normalized,state.account.vipPlusNameColor));onDraftChange(normalized);setMessage('');};
  const chooseSolid=()=>previewStyle({mode:'solid',solidColor:normalizeHexColor(fields.solid),animation:'none'});
@@ -70,6 +72,11 @@ export function PlayerNameStyleEditor({state,previewName,draft,onDraftChange,onS
   <View style={s.preview}><Text style={s.previewLabel}>{profileT(language,"LIVE PREVIEW")}</Text><PlayerStyledName name={playerName} nameStyle={draft} reduceMotion={state.settings.reduceMotion||!active} style={s.previewName}/></View>
   <UltraLuxeNameStylePicker {...privatePicker} previewName={playerName} active={active} reduceMotion={state.settings.reduceMotion}/>
   {privatePicker.error?<Text accessibilityRole="alert" style={s.message}>{profileText(language,privatePicker.error)}</Text>:null}
+  {setColors.length?<View style={s.section}>
+   <Text style={s.sectionTitle}>{profileT(language,"SET COLORS")}</Text>
+   <Text style={s.meta}>{profileT(language,"Each animated set you own brings its own name color.")}</Text>
+   <View accessibilityRole="radiogroup" style={s.presets}>{setColors.map(row=>{const on=draft.mode==='solid'&&normalizeHexColor(draft.solidColor)===row.color;return <Pressable key={row.setKey} accessibilityRole="radio" accessibilityState={{selected:on,disabled:saving}} accessibilityLabel={row.setName} disabled={saving} onPress={()=>pickSolid(row.color)} style={({pressed})=>[s.preset,on&&s.stopOn,pressed&&s.pressed,saving&&s.disabled]}><Text numberOfLines={1} style={[s.presetName,{color:row.color}]}>{row.setName}</Text><Text style={s.presetMeta}>{row.color}</Text></Pressable>;})}</View>
+  </View>:null}
   <View style={s.section}>
    <Text style={s.sectionTitle}>{profileT(language,"VIP+ · SOLID RGB")}</Text>
    <Text style={s.meta}>{entitlements.vipPlus?profileT(language,"Permanent unlock active."):profileT(language,"Requires VIP+ for permanent use. Active Supporter can also use solid colors while subscribed.")}</Text>

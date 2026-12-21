@@ -1,5 +1,6 @@
 import type {GameState} from './types';
 import {accountEntitlementBenefits} from './account-entitlements';
+import {ownsStandardSetNameColor} from './standard-set-name-colors';
 
 export type PlayerNameAnimation='none'|'flow'|'prismatic';
 export interface PlayerNameStylePreference{
@@ -90,7 +91,8 @@ export function normalizePlayerNameStyle(raw:PlayerNameStylePreference|undefined
 export function effectivePlayerNameStyle(state:GameState,raw:PlayerNameStylePreference|undefined=state.account.playerNameStyle){
   const entitlements=playerNameStyleEntitlements(state),style=normalizePlayerNameStyle(raw);
   if(style.mode==='default')return style;
-  if(style.mode==='solid')return entitlements.canUseSolidRgb?style:{mode:'default',animation:'none'} as PlayerNameStylePreference;
+  // A set's own name colour stays usable without VIP+ for as long as the set is owned.
+  if(style.mode==='solid')return entitlements.canUseSolidRgb||ownsStandardSetNameColor(state,style.solidColor)?style:{mode:'default',animation:'none'} as PlayerNameStylePreference;
   if(entitlements.canUseAdvanced)return style;
   if(entitlements.vipPlus){
     return {mode:'solid',solidColor:normalizeHexColor(state.account.vipPlusNameColor??style.gradientColors?.[0]),animation:'none'} as PlayerNameStylePreference;
@@ -100,7 +102,7 @@ export function effectivePlayerNameStyle(state:GameState,raw:PlayerNameStylePref
 
 export function savePlayerNameStyle(state:GameState,style:PlayerNameStylePreference){
   const normalized=normalizePlayerNameStyle(style),entitlements=playerNameStyleEntitlements(state);
-  if(normalized.mode==='solid'&&!entitlements.canUseSolidRgb)throw new Error('VIP+ or active Supporter is required for custom RGB names.');
+  if(normalized.mode==='solid'&&!entitlements.canUseSolidRgb&&!ownsStandardSetNameColor(state,normalized.solidColor))throw new Error('VIP+ or active Supporter is required for custom RGB names.');
   if(normalized.mode==='gradient'&&!entitlements.canUseAdvanced)throw new Error('Active Supporter is required for gradient name styles.');
   return {...state,account:{
     ...state.account,

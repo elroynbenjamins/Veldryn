@@ -3964,6 +3964,8 @@ export const RUSSIAN_FOCUS_ROWS = {
   "VIP+ permanently unlocks a solid RGB/HEX name color. Supporter stacks with VIP+ and unlocks multi-color gradients and slow motion styles while active.": "VIP+ навсегда открывает одноцветное имя RGB/HEX. Активный Supporter дополнительно открывает многоцветные градиенты и плавную анимацию.",
   "VIP+ · SOLID RGB": "VIP+ · ОДИН ЦВЕТ RGB",
   "Permanent unlock active.": "Постоянная возможность открыта.",
+  "SET COLORS": "ЦВЕТА НАБОРОВ",
+  "Each animated set you own brings its own name color.": "У каждого вашего анимированного набора есть свой цвет имени.",
   "Requires VIP+ for permanent use. Active Supporter can also use solid colors while subscribed.": "Для постоянного доступа нужен VIP+. Активный Supporter тоже может использовать одноцветные имена.",
   "Solid player name color": "Одноцветное имя игрока",
   "SUPPORTER · ADVANCED STYLES": "SUPPORTER · РАСШИРЕННЫЕ СТИЛИ",

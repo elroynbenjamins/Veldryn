@@ -5,6 +5,7 @@ import {profileCosmeticPortraits} from '../core/profile-cosmetic-icons';
 import {NEXT_PREMIUM_SETS} from '../core/next-premium-set-review';
 import {ULTRA_LUXE_PORTRAITS_BY_COLLECTION} from '../core/ultra-luxe-grants';
 import {STANDARD_SET_BANNER_THEMES} from '../core/standard-set-banner';
+import {standardSetNameColor} from '../core/standard-set-name-colors';
 
 /** The animated profile sets sold in the Store: eight standard sets and two Luxe sets.
  *
@@ -36,7 +37,7 @@ const standard:CosmeticStoreSet[]=STANDARD_REWORK_TARGET_SETS.map(row=>{
  const listed='iconIds' in row?row.iconIds.map((id,i)=>({id,name:row.setName+(i===0?' Heroine':' Hero')})):authored;
  if(listed.length!==2)throw new Error('cosmetic_store_portraits_incomplete:'+row.setKey);
  return {id:row.setKey,tier:'standard',name:row.setName,tagline:TAGLINES[row.setKey],accent:theme.accent,sku:sku(row.setKey),price:null,
-  backgroundId:row.sceneId,borderId:row.borderId,effectId:effect.id,portraitIds:[listed[0].id,listed[1].id],nameColor:theme.accent.toUpperCase(),
+  backgroundId:row.sceneId,borderId:row.borderId,effectId:effect.id,portraitIds:[listed[0].id,listed[1].id],nameColor:standardSetNameColor(row.setKey),
   pieces:[{kind:'frame',id:row.borderId,name:effect.borderName},{kind:'background',id:row.sceneId,name:row.sceneName},{kind:'effect',id:effect.id,name:effect.name},
    {kind:'portrait',id:listed[0].id,name:listed[0].name},{kind:'portrait',id:listed[1].id,name:listed[1].name},
    {kind:'name',id:'cosmetic:'+row.setKey+':name-colour',name:row.setName+' name colour'}]};

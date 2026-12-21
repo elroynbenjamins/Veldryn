@@ -1425,6 +1425,8 @@ export const TURKISH_COVERAGE = {
   "VIP+ permanently unlocks a solid RGB/HEX name color. Supporter stacks with VIP+ and unlocks multi-color gradients and slow motion styles while active.": "VIP+, düz RGB/HEX ad rengini kalıcı açar. Destekçi, VIP+ ile birlikte kullanılabilir ve etkin olduğu sürece çok renkli geçişleri ve yavaş animasyonları açar.",
   "VIP+ · SOLID RGB": "VIP+ · DÜZ RGB",
   "Permanent unlock active.": "Kalıcı açılma etkin.",
+  "SET COLORS": "SET RENKLERİ",
+  "Each animated set you own brings its own name color.": "Sahip olduğun her animasyonlu set kendi isim rengini getirir.",
   "Requires VIP+ for permanent use. Active Supporter can also use solid colors while subscribed.": "Kalıcı kullanım için VIP+ gerekir. Etkin Destekçi aboneleri de abonelik süresince düz renkleri kullanabilir.",
   "Solid player name color": "Düz oyuncu adı rengi",
   "SUPPORTER · ADVANCED STYLES": "DESTEKÇİ · GELİŞMİŞ BİÇİMLER",

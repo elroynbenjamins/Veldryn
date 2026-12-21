@@ -41,4 +41,17 @@ assert(ui.includes('<PublicProfileScene profile={profile}')&&ui.includes("access
 assert(!/supabase|fetch\(|onChange|purchase\(|grant/i.test(ui.replace(/Verified server grant/g,'')),'the catalogue performs no purchase, grant or network call');
 const flags=fs.readFileSync(path.join(src,'core/release-flags.ts'),'utf8');
 assert(flags.includes('PROFILE_COSMETICS_STORE_RELEASED=false'),'the Cosmetics tab stays hidden until release is approved');
+// A set's name colour is wearable only by its owner, with or without VIP+, and the server
+// migration carries exactly the same frame-to-colour list.
+const colors=load('core/standard-set-name-colors'),nameStyle=load('core/player-name-style');
+const sql=fs.readFileSync(path.join(__dirname,'../../../backend/supabase/migrations/20261221120000_standard_set_name_colors_v1.sql'),'utf8');
+assert.deepEqual([...sql.matchAll(/\('(cosmetic:[^']+)','(#[0-9A-F]{6})'\)/g)].map(m=>m[1]+m[2]),colors.STANDARD_SET_NAME_COLORS.map(r=>r.borderId+r.color));
+assert.equal(new Set(colors.STANDARD_SET_NAME_COLORS.map(r=>r.color)).size,8);
+const frost=colors.STANDARD_SET_NAME_COLORS[0],solid={mode:'solid',solidColor:frost.color,animation:'none'};
+const plain={account:{playerNameStyle:solid}},owner={account:{playerNameStyle:solid,unlockedProfileBorderIds:[frost.borderId]}};
+assert.equal(nameStyle.effectivePlayerNameStyle(plain).mode,'default');
+assert.deepEqual(nameStyle.effectivePlayerNameStyle(owner),solid);
+assert.throws(()=>nameStyle.savePlayerNameStyle(plain,solid));
+assert.deepEqual(nameStyle.savePlayerNameStyle(owner,solid).account.playerNameStyle,solid);
+assert.throws(()=>nameStyle.savePlayerNameStyle(owner,{mode:'solid',solidColor:'#123456'}),'owning a set unlocks only that set\'s colour');
 console.log('cosmetic-set-store PASS');

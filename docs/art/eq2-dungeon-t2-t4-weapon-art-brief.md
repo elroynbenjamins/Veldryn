@@ -1,8 +1,12 @@
 # Codex brief — T2 / T4 dungeon weapon art
 
-14 outstanding weapon masters for the Tier 2 (Rootbound Sanctuary, Asterfall) and Tier 4
+**Status: delivered.** All 14 masters are in `apps/mobile/assets/equipment-v2/weapons/` and
+bound; every T2, T4 and T5 dungeon armament now resolves artwork. The brief is kept as the
+authoring record for these pieces and as the template for the next dungeon's armaments.
+
+14 weapon masters for the Tier 2 (Rootbound Sanctuary, Asterfall) and Tier 4
 (Buried Observatory, Sunscar) dungeon armaments. The items themselves are already live in
-the catalogue; these are the only pieces with no artwork bound.
+the catalogue; these were the only pieces with no artwork bound.
 
 T4 needs just one new master — the other 12 Observatory weapons reuse the Observatory
 masters that already shipped. T2 needs all 13, because the existing `T2_ROOTBOUND_*`

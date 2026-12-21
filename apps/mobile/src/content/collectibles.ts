@@ -2,6 +2,7 @@ import {EVENT_PET_COLLECTIBLES} from './event-collectible-content-active';
 import {CORE_PET_COLLECTIBLES} from './core-pets';
 import {GUILD_PET_COLLECTIBLES} from './guild-pets-v1';
 import {DUNGEON_SHOP_COLLECTIBLES_V1} from './dungeon-shop-collectibles-v1';
+import {PARTY_EVENT_COLLECTIBLES_V1} from './party-event-collectibles-v1';
 import {EVENTS_RELEASED,DUNGEON_MARKS_SHOP_RELEASED} from '../core/release-flags';
 
 export type CollectibleKind='pet'|'background'|'border';
@@ -46,6 +47,9 @@ export const COLLECTIBLES:readonly CollectibleDefinition[]=[
   ...CORE_PET_COLLECTIBLES,
   ...GUILD_PET_COLLECTIBLES,
   ...(DUNGEON_MARKS_SHOP_RELEASED?DUNGEON_SHOP_COLLECTIBLES_V1:[]),
+  // Party Sigil Shop rewards are registered unconditionally: an owned reward must always resolve
+  // its name and bonus. Unowned rows are kept out of the journal by collectibleCatalogForState.
+  ...PARTY_EVENT_COLLECTIBLES_V1,
   ...(EVENTS_RELEASED?EVENT_PET_COLLECTIBLES:[]),
   // The authored event backgrounds/borders below are unreleased Harvestwake
   // prototypes. Retain their definitions for future authoring, not the journal.

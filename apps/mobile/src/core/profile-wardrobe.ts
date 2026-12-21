@@ -4,7 +4,7 @@ import {isRetiredDeluxePet} from './ultra-luxe-cosmetics';
 import type {GameState} from './types';
 import {profileIconCollection} from './profile-icons';
 import {BASE_PROFILE_BACKGROUNDS,canUseProfileCosmetic,profileCosmeticReleased} from './profile-cosmetics';
-import {PROFILE_TITLES,profileTitleUnlocked} from './profile-unlocks';
+import {visibleProfileTitles,profileTitleUnlocked} from './profile-unlocks';
 import {profileRewardSource,type ProfileCustomizationDestination} from './profile-customization';
 import {JOURNAL_TITLES_V42} from './adventurers-journal-v42';
 import {collectibleJournal} from './collectibles';
@@ -70,7 +70,7 @@ function sceneRows(state:GameState,assets:WardrobeAssets,nowMs:number):WardrobeR
  const base=BASE_PROFILE_BACKGROUNDS.map(item=>({kind:'scene' as const,id:item.id,name:item.name,group:'Starter',unlocked:true,equipped:equipped===item.id}));
  const released=assets.scenes.filter(item=>!BASE_PROFILE_BACKGROUNDS.some(row=>row.id===item.id)&&profileCosmeticReleased(state,'background',item.id,nowMs));
  return [...base,...released.map(item=>{const unlocked=canUseProfileCosmetic(state,'background',item.id);
-  return {kind:'scene' as const,id:item.id,name:item.name,group:standardSetScene(item.id)?'Cosmetics':item.id.startsWith('dungeon:')?'Dungeon':'Event',unlocked,equipped:equipped===item.id,...(unlocked?{}:lockFields(state,'background',item.id))};})];
+  return {kind:'scene' as const,id:item.id,name:item.name,group:standardSetScene(item.id)?'Cosmetics':item.id.startsWith('dungeon:')?'Dungeon':item.id.startsWith('party:')?'Party':'Event',unlocked,equipped:equipped===item.id,...(unlocked?{}:lockFields(state,'background',item.id))};})];
 }
 
 function frameRows(state:GameState,assets:WardrobeAssets,nowMs:number):WardrobeRow[]{
@@ -78,7 +78,7 @@ function frameRows(state:GameState,assets:WardrobeAssets,nowMs:number):WardrobeR
  const released=assets.frames.filter(id=>profileCosmeticReleased(state,'border',id,nowMs));
  return [{kind:'frame' as const,id:'',name:'No frame',group:'Starter',unlocked:true,equipped:!equipped,clear:true},
   ...released.map(id=>{const unlocked=canUseProfileCosmetic(state,'border',id),source=profileRewardSource(state,'border',id);
-   return {kind:'frame' as const,id,name:source.name,group:source.destination==='Guild'?'Guild':id.startsWith('dungeon:')?'Dungeon':'Event',unlocked,equipped:equipped===id,...(unlocked?{}:lockFields(state,'border',id))};})];
+   return {kind:'frame' as const,id,name:source.name,group:source.destination==='Guild'?'Guild':id.startsWith('dungeon:')?'Dungeon':id.startsWith('party:')?'Party':'Event',unlocked,equipped:equipped===id,...(unlocked?{}:lockFields(state,'border',id))};})];
 }
 
 function effectRows(state:GameState,assets:WardrobeAssets,includeUnreleased=false):WardrobeRow[]{
@@ -100,8 +100,8 @@ function titleRows(state:GameState,nowMs:number):WardrobeRow[]{
  const equipped=state.character?.profileTitle??'New Adventurer';
  const journal=JOURNAL_TITLES_V42.filter(def=>state.account.journalState?.unlockedTitles?.[def.id]!==undefined)
   .map(def=>({kind:'title' as const,id:'journal:'+def.id,name:def.name,group:"Journal",unlocked:true,equipped:equipped===def.name}));
- const base=PROFILE_TITLES.map(def=>{const unlocked=profileTitleUnlocked(state,def.id);
-  return {kind:'title' as const,id:def.id,name:def.name,group:'Progression',unlocked,equipped:equipped===def.name,...(unlocked?{}:lockFields(state,'title',def.id))};});
+ const base=visibleProfileTitles(state).map(def=>{const unlocked=profileTitleUnlocked(state,def.id);
+  return {kind:'title' as const,id:def.id,name:def.name,group:def.grantedOnly?'Party':'Progression',unlocked,equipped:equipped===def.name,...(unlocked?{}:lockFields(state,'title',def.id))};});
  const owned=new Set(state.account.unlockedTitleIds??[]);
  const revealFrostfall=frostfallRewardsDiscoverable(state.account,nowMs);
  const eventRewards=[...new Map(LIVE_EVENT_CATALOG.flatMap(event=>[...event.milestones(state.character?.classId??'IRONWARDEN').map(row=>row.reward),...event.shop.map(row=>row.reward)].filter(reward=>event.id!==FROSTFALL_2026_EVENT_ID||revealFrostfall||owned.has(reward.id)))

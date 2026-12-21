@@ -2,6 +2,7 @@ import type {GameState} from './types';
 import type {CombatCompanionRole,CompanionDefinition} from './combat-companion-types';
 import {companionCurrentLevelCap,companionMaxLevel,companionUnlockRequirementMet,isCombatCompanionMastered} from './combat-companions';
 import {MONSTERS} from '../content/monsters';
+import {PARTY_SIGIL_SHOP_ORIGIN_ID} from '../content/party-event-companions-v1';
 import {GATHERING,RECIPES} from '../content/skills';
 import {ITEMS} from '../content/items';
 import {COMBAT_COMPANIONS,combatCompanionDef,visibleCombatCompanions,COMPANION_BOND_ESSENCE_REWARDS,COMPANION_STAGE_CAPS,SILVERBROOK_STARTER_FISHING_NODES} from '../content/combat-companions';
@@ -135,12 +136,12 @@ export function companionStarterMilestone(state:GameState){
 export function companionStarterTeamProgress(state:GameState){
  const owned=new Set(state.account.unlockedCombatCompanionIds??[]),roles=(['tank','damage','support'] as CombatCompanionRole[]).map(role=>({role,owned:visibleCombatCompanions(state.account).some(def=>def.role===role&&owned.has(def.id))}));
  const missingRoles=roles.filter(row=>!row.owned).map(row=>row.role);
- const candidates=COMBAT_COMPANIONS.filter(def=>def.origin.type!=='event'&&!owned.has(def.id)&&missingRoles.includes(def.role)).map(def=>({def,guidance:companionUnlockGuidance(state,def)})).sort((a,b)=>rarityPriority[a.def.rarity]-rarityPriority[b.def.rarity]||b.guidance.progress.ratio-a.guidance.progress.ratio||a.def.name.localeCompare(b.def.name));
+ const candidates=COMBAT_COMPANIONS.filter(def=>def.origin.type!=='event'&&def.origin.id!==PARTY_SIGIL_SHOP_ORIGIN_ID&&!owned.has(def.id)&&missingRoles.includes(def.role)).map(def=>({def,guidance:companionUnlockGuidance(state,def)})).sort((a,b)=>rarityPriority[a.def.rarity]-rarityPriority[b.def.rarity]||b.guidance.progress.ratio-a.guidance.progress.ratio||a.def.name.localeCompare(b.def.name));
  return {ready:missingRoles.length===0,roles,missingRoles,next:candidates[0]};
 }
 export function companionNextUnlockTargets(state:GameState,limit=3){
  const owned=new Set(state.account.unlockedCombatCompanionIds??[]);
- return COMBAT_COMPANIONS.filter(def=>!owned.has(def.id)&&def.origin.type!=='event'&&def.unlockRequirements.length>0&&!def.unlockRequirements.some(req=>req.type==='event_challenge'&&(req.target??'').startsWith('CHALLENGE_')&&!companionUnlockRequirementMet(state,req)))
+ return COMBAT_COMPANIONS.filter(def=>!owned.has(def.id)&&def.origin.type!=='event'&&def.origin.id!==PARTY_SIGIL_SHOP_ORIGIN_ID&&def.unlockRequirements.length>0&&!def.unlockRequirements.some(req=>req.type==='event_challenge'&&(req.target??'').startsWith('CHALLENGE_')&&!companionUnlockRequirementMet(state,req)))
   .map(def=>({def,progress:companionUnlockCompletion(state,def)}))
   .sort((a,b)=>{
     const ownedRoles=new Set((state.account.unlockedCombatCompanionIds??[]).map(id=>combatCompanionDef(id)?.role).filter(Boolean));

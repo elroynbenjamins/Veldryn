@@ -3,11 +3,14 @@ import {COLLECTIBLES,type CollectibleDefinition,type CollectibleKind,type Collec
 import {earlyFeatureUnlocked} from './feature-unlocks';
 import {FROSTFALL_PETS,FROSTFALL_PROFILE_COLLECTIBLES} from '../content/event-collectible-content-active';
 import {frostfallRewardVisible} from './frostfall-reward-visibility';
+import {isPartyEventCollectibleId,PARTY_SIGIL_COLLECTIBLES_DISCOVERABLE} from '../content/party-event-collectibles-v1';
 /** Account-specific catalog: owned winter collectibles retain their bonuses after the festival. */
 export function collectibleCatalogForState(state:GameState,nowMs=Date.now()):readonly CollectibleDefinition[]{
  const winter=[...FROSTFALL_PETS,...FROSTFALL_PROFILE_COLLECTIBLES];
  const frostfallIds=new Set(winter.map(row=>row.id));
- return [...COLLECTIBLES.filter(row=>!frostfallIds.has(row.id)),...winter.filter(row=>frostfallRewardVisible(state.account,row.id,row.kind,nowMs))];
+ // Party Sigil Shop rewards follow the same rule as Frostfall: owned ones always show, unowned ones only once the shop is discoverable.
+ const partyHidden=(row:CollectibleDefinition)=>!PARTY_SIGIL_COLLECTIBLES_DISCOVERABLE&&isPartyEventCollectibleId(row.id)&&!ids(state,row.kind).includes(row.id);
+ return [...COLLECTIBLES.filter(row=>!frostfallIds.has(row.id)&&!partyHidden(row)),...winter.filter(row=>frostfallRewardVisible(state.account,row.id,row.kind,nowMs))];
 }
 export interface CollectionBonusRow{target:CollectibleTarget;ownedRawBps:number;ownedAppliedBps:number;activeRawBps:number;activeAppliedBps:number;appliedBps:number;suppressedBps:number}
 const ids=(state:GameState,kind:CollectibleKind)=>kind==='pet'?(state.account.unlockedCosmeticPetIds??[]):kind==='background'?(state.account.unlockedProfileBackgroundIds??[]):(state.account.unlockedProfileBorderIds??[]);

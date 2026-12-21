@@ -13,6 +13,8 @@ const raw:Array<[string,string,CompanionRole,CompanionRarity,string,number,numbe
  ['GUILD_UNIT_001','Stormwatch Sentinel','tank','elite','GUILD_TOKEN_SHOP',205,18,25,2.2,'mitigation',.07],
  ['GUILD_UNIT_002','Oathbound Seeker','damage','elite','GUILD_TOKEN_SHOP',205,27,15,2.0,'damage',1.08],
  ['GUILD_UNIT_003','Dawncall Herald','support','elite','GUILD_TOKEN_SHOP',205,18,15,2.2,'utility',.05],
+ // Party Sigil shop companion. Stand-in kit: the Dawncall Herald's numbers under its own names, to be rebalanced.
+ ['PARTY_COMPANION_WARDLING','Runebound Wardling','support','elite','PARTY_SIGIL_SHOP',205,18,15,2.2,'utility',.05],
  ['EVT_UNIT_001','Keeper of First Dawn','support','elite','EVENT_TURNING_OF_THE_AGE',205,18,15,2.2,'utility',.05],
  ['EVT_UNIT_002','Vowbound Cherub','support','prestige','EVENT_HEARTBOND_FESTIVAL',225,18,15,2.2,'utility',.05],
  ['EVT_UNIT_003','Bloomwarden','tank','elite','EVENT_BLOOMWAKE',205,18,24,2.2,'mitigation',.06],
@@ -58,6 +60,7 @@ const COMPANION_IDENTITY_PROFILES:Record<string,CompanionIdentityProfile>={
  GUILD_UNIT_001:{activeName:'Stormwatch Aegis',mitigationMultiplier:1.12,defenseMultiplier:1.04,bond:{mitigationMultiplier:1.06,defenseMultiplier:1.02}},
  GUILD_UNIT_002:{activeName:'Oathstrike',activeDamageMultiplier:1.06,activeExecuteBonus:.055,bond:{activeExecuteBonus:.025}},
  GUILD_UNIT_003:{activeName:'Dawncall',utilityMultiplier:1.06,hasteBonus:.018,bond:{utilityMultiplier:1.04}},
+ PARTY_COMPANION_WARDLING:{activeName:'Wardlight Pulse',utilityMultiplier:1.06,hasteBonus:.018,bond:{utilityMultiplier:1.04}},
  EVT_UNIT_001:{activeName:'First Dawn',utilityMultiplier:1.08,activeHealMultiplier:1.05,activeCooldownMultiplier:.95,hasteBonus:.02,bond:{utilityMultiplier:1.04,hasteBonus:.01}},
  EVT_UNIT_002:{activeName:'Vow Link',utilityMultiplier:1.06,activeHealMultiplier:1.12,defenseMultiplier:1.02,bond:{activeHealMultiplier:1.05,defenseMultiplier:1.02}},
  EVT_UNIT_003:{activeName:'Living Bastion',mitigationMultiplier:1.12,defenseMultiplier:1.04,bond:{mitigationMultiplier:1.06,defenseMultiplier:1.02}},
@@ -173,6 +176,9 @@ const CUSTOM_TECHNIQUE_SEEDS:Record<string,readonly TechniqueSeed[]>={
   ],
   GUILD_UNIT_003:[
     {suffix:'DAWNCALL',name:'Dawncall',description:'Carry a brighter restorative refrain through the party.',effects:[{kind:'heal_strength',value:.08},{kind:'haste',value:.06}]},
+  ],
+  PARTY_COMPANION_WARDLING:[
+    {suffix:'UNBROKEN_SEAL',name:'Unbroken Seal',description:'Hold the Wardling’s restoring ward open for longer.',effects:[{kind:'heal_strength',value:.08},{kind:'haste',value:.06}]},
   ],
   EVT_UNIT_001:[
     {suffix:'FIRST_LIGHT',name:'First Light',description:'Strengthen the Keeper’s opening protection.',effects:[{kind:'shield_strength',value:.12},{kind:'haste',value:.04}]},

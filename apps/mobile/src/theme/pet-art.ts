@@ -2,6 +2,7 @@ import type {ImageSourcePropType} from 'react-native';
 import {masterPetSourceById} from './master-roster-assets';
 import {eventPetSourceById} from './event-collectible-assets-active';
 import {dungeonShopPetMediumArtSource,dungeonShopPetPortraitArtSource} from './dungeon-shop-pet-art';
+import {PARTY_EVENT_PET_STAND_IN_ART} from './party-event-cosmetic-art';
 
 const guildPetSourceById=new Map<string,ImageSourcePropType>([
  ['GUILD_PET_001',require('../../assets/guild-token-shop/pets/GUILD_PET_001_Stormwatch_Fox.webp')],
@@ -18,7 +19,9 @@ export function petArtSource(id:string):ImageSourcePropType|undefined{
   return masterPetSourceById.get(id)
     ??eventPetSourceById.get(id)
     ??guildPetSourceById.get(id)
-    ??dungeonShopPetMediumArtSource(id);
+    ??dungeonShopPetMediumArtSource(id)
+    // Party Sigil Shop pets: stand-in art, see party-event-cosmetic-art.ts.
+    ??PARTY_EVENT_PET_STAND_IN_ART[id]?.compact;
 }
 
 /**
@@ -86,5 +89,6 @@ export function petDetailArtSource(id:string):ImageSourcePropType|undefined{
  return masterPetPortraitSourceById.get(id)
    ??(EVENT_PET_PORTRAIT_IDS.has(id)?eventPetSourceById.get(id):undefined)
    ??guildPetPortraitSourceById.get(id)
-   ??dungeonShopPetPortraitArtSource(id);
+   ??dungeonShopPetPortraitArtSource(id)
+   ??PARTY_EVENT_PET_STAND_IN_ART[id]?.portrait;
 }

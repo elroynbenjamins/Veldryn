@@ -1,6 +1,7 @@
 import type {CombatCompanionRarity,CompanionAbilityDefinition,CompanionDefinition,CompanionEffectDefinition,CompanionSanctuaryUpgrade} from '../core/combat-companion-types';
 import {EVENT_COMPANIONS} from './event-companions-v2';
 import {GUILD_COMBAT_COMPANIONS} from './guild-companions-v1';
+import {PARTY_EVENT_COMBAT_COMPANIONS,PARTY_EVENT_COMPANION_IDS} from './party-event-companions-v1';
 import {RELEASED_EVENT_COMPANIONS,FROSTFALL_COMPANION_IDS} from './event-companions-active';
 import {frostfallRewardVisible,type FrostfallVisibilityAccount} from '../core/frostfall-reward-visibility';
 import {EVENTS_RELEASED} from '../core/release-flags';
@@ -152,12 +153,18 @@ const REGIONAL_COMPANIONS:CompanionDefinition[]=[
 ];
 
 /** Complete authored catalog for event-engine validation and admin QA. */
-export const ALL_COMBAT_COMPANIONS:CompanionDefinition[]=[...ASTERFALL_COMPANIONS,...REGIONAL_COMPANIONS,...GUILD_COMBAT_COMPANIONS,...EVENT_COMPANIONS];
+export const ALL_COMBAT_COMPANIONS:CompanionDefinition[]=[...ASTERFALL_COMPANIONS,...REGIONAL_COMPANIONS,...GUILD_COMBAT_COMPANIONS,...PARTY_EVENT_COMBAT_COMPANIONS,...EVENT_COMPANIONS];
 /** Player-facing roster excludes event companions until live events are released. */
-export const COMBAT_COMPANIONS:CompanionDefinition[]=EVENTS_RELEASED?[...ASTERFALL_COMPANIONS,...REGIONAL_COMPANIONS,...GUILD_COMBAT_COMPANIONS,...RELEASED_EVENT_COMPANIONS]:[...ASTERFALL_COMPANIONS,...REGIONAL_COMPANIONS,...GUILD_COMBAT_COMPANIONS];
+export const COMBAT_COMPANIONS:CompanionDefinition[]=EVENTS_RELEASED?[...ASTERFALL_COMPANIONS,...REGIONAL_COMPANIONS,...GUILD_COMBAT_COMPANIONS,...PARTY_EVENT_COMBAT_COMPANIONS,...RELEASED_EVENT_COMPANIONS]:[...ASTERFALL_COMPANIONS,...REGIONAL_COMPANIONS,...GUILD_COMBAT_COMPANIONS,...PARTY_EVENT_COMBAT_COMPANIONS];
 export const combatCompanionDef=(id:string)=>ALL_COMBAT_COMPANIONS.find(entry=>entry.id===id);
 
+/** Display policy only. While false, a Party Sigil Shop companion is listed only for an account that
+ * owns it, so the roster does not advertise a shop players cannot open yet. Set to true when the
+ * Sigil shop screen ships; ownership stays server-granted either way. */
+export const PARTY_SIGIL_COMPANIONS_DISCOVERABLE:boolean=false;
 /** Per-account roster. A seasonal window may reveal definitions; earned companions remain visible offline and after closure. */
 export function visibleCombatCompanions(account:FrostfallVisibilityAccount,nowMs=Date.now()):CompanionDefinition[]{
- return ALL_COMBAT_COMPANIONS.filter(def=>FROSTFALL_COMPANION_IDS.has(def.id)?frostfallRewardVisible(account,def.id,'companion',nowMs):COMBAT_COMPANIONS.some(row=>row.id===def.id));
+ return ALL_COMBAT_COMPANIONS.filter(def=>FROSTFALL_COMPANION_IDS.has(def.id)?frostfallRewardVisible(account,def.id,'companion',nowMs)
+  :PARTY_EVENT_COMPANION_IDS.has(def.id)?PARTY_SIGIL_COMPANIONS_DISCOVERABLE||!!account.unlockedCombatCompanionIds?.includes(def.id)
+  :COMBAT_COMPANIONS.some(row=>row.id===def.id));
 }

@@ -76,6 +76,7 @@ const routes:readonly Route[]=[
  {id:'guild-navigation',label:'Guild navigation / Social',group:'Guild',kind:'guild-layout',screen:'Home'},
  {id:'guild-discovery',label:'Find / Create guild',group:'Guild',kind:'guild-layout',screen:'Guildless'},
  {id:'party',label:'Party / Recruitment',group:'Social',kind:'native',native:'Social'},
+ {id:'party-event',label:'Party Event (live panel)',group:'Social',kind:'extra',extra:'partyevent',note:'Unreleased. Synthetic data, no server.'},
  {id:'social',label:'Social preview',group:'Social',kind:'store',storeScreen:'social'},
  {id:'profile',label:'Profile customization',group:'Social',kind:'native',native:'Profile'},
  {id:'profile-cosmetics',label:'Animated profile sets',group:'Social',kind:'profile-cosmetics'},

@@ -118,8 +118,8 @@ let expeditionGuide=fixture();for(const id of ids)expeditionGuide.account.combat
 // Veilbreak now carries two milestone companions plus Lanternwing in the event shop.
 const expectedPermanentIds=Array.from({length:24},(_,index)=>`UNIT_${String(index+1).padStart(3,'0')}`);
 const expectedEventIds=Array.from({length:13},(_,index)=>`EVT_UNIT_${String(index+1).padStart(3,'0')}`);
- ok(ALL_COMBAT_COMPANIONS.length===40,'authored roster contains 27 permanent and 13 event companions');
- ok(permanentCompanions.length===27,'permanent companion count includes three Guild Token Shop companions');
+ ok(ALL_COMBAT_COMPANIONS.length===41,'authored roster contains 28 permanent and 13 event companions');
+ ok(permanentCompanions.length===28,'permanent companion count includes three Guild Token Shop companions and the Party Sigil Shop companion');
  ok(regionalCompanions.map(def=>def.id).sort().join(',')===expectedPermanentIds.join(','),'regional companion ids remain UNIT_001 through UNIT_024');
  ok(guildCompanions.map(def=>def.id).sort().join(',')==='GUILD_UNIT_001,GUILD_UNIT_002,GUILD_UNIT_003','Guild Token Shop companion IDs remain stable');
 ok(eventCompanions.length===13,'event roster contains the 13 authored companion rewards');

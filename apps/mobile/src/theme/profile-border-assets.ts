@@ -2,6 +2,7 @@ import {STANDARD_REWORK_FRAME_REVIEW} from './profile-standard-replacement-frame
 import type {ImageSourcePropType} from 'react-native';
 import {EVENT_DECORATIONS} from './event-decoration-assets-active';
 import {WAVE2_ART} from './profile-cosmetic-wave2-assets';
+import {PARTY_EVENT_BORDER_STAND_IN_ART} from './party-event-cosmetic-art';
 
 export const profileBorderSourceById=new Map<string,ImageSourcePropType>([
   ['cosmetic:frostbound:chime-frame',require('../../assets/profile-borders/animated-frostbound-chime-v2.webp')],
@@ -18,6 +19,8 @@ export const profileBorderSourceById=new Map<string,ImageSourcePropType>([
   ['dungeon:asterfall:briarbound-frame',require('../../assets/profile-borders/dungeon-asterfall-briarbound-frame.webp')],
   ['dungeon:sunscar:amberglass-loop',require('../../assets/profile-borders/dungeon-sunscar-amberglass-loop.webp')],
   ['dungeon:frostmarch:frostbound-chime',require('../../assets/profile-borders/dungeon-frostmarch-frostbound-chime.webp')],
+  // Party Sigil Shop frames: stand-in art, see party-event-cosmetic-art.ts.
+  ...PARTY_EVENT_BORDER_STAND_IN_ART.map(([id,source]):[string,ImageSourcePropType]=>[id,source]),
   ...EVENT_DECORATIONS.map(({borderId,border}):[string,ImageSourcePropType]=>[borderId,border]),
 ]);
 

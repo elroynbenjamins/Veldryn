@@ -1,0 +1,69 @@
+import {strict as assert} from 'node:assert';
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {
+ partyEventCountdown,partyEventErrorText,partyEventPhase,partyEventRewardTier,partyEventStageGoal,partyEventStageView,
+ type PartyEventInstance,type PartyEventStatus,
+} from '../src/core/party-events-live';
+import {PARTY_SIGIL_OFFER_COPY,PARTY_SIGIL_SHOP_SECTIONS,partyEventVoteLabel,PARTY_EVENT_FAMILY_COPY} from '../src/content/party-event-content';
+import {PARTY_SIGIL_SHOP_CATALOG_V1} from '../../../backend/src/server/party/party-sigil-shop-v1';
+import {WEEKLY_PARTY_EVENT_FAMILIES} from '../../../backend/src/server/party/weekly-party-events-v2';
+
+const week='2026-12-21T00:00:00.000Z',end='2026-12-28T00:00:00.000Z',next='2027-01-11T00:00:00.000Z';
+const event=(over:Partial<PartyEventInstance>={}):PartyEventInstance=>({eventId:'e',partyId:'p',startsAt:week,endsAt:end,family:'broken_caravan',variation:'v',
+ difficulty:'standard',memberCount:3,stage:1,eventPoints:0,targetPoints:100,status:'active',enrolled:true,members:[],supplyOrders:[],votes:[],finale:null,finaleDue:false,reward:null,...over});
+const status=(over:Partial<PartyEventStatus>={}):PartyEventStatus=>({released:true,rankingsReleased:true,serverNow:'2026-12-23T12:00:00.000Z',sigils:0,
+ cadence:{active:true,eventStart:week,eventEnd:end,nextEventStart:next,family:'broken_caravan'},party:{partyId:'p',isLeader:true,memberCount:3},event:null,...over});
+const reward=(state:string)=>({status:state,participationOnly:false,choice:null,bundle:null,rewardBand:3,personalPoints:20,sigilsGranted:0,sigils:100});
+
+// Stage goals mirror the database: 25%, then 75%, then the whole target.
+assert.deepEqual([1,2,3].map(stage=>partyEventStageGoal(100,stage as 1|2|3)),[25,75,100]);
+assert.deepEqual([1,2,3].map(stage=>partyEventStageGoal(135,stage as 1|2|3)),[34,102,135]);
+
+// The one thing the screen leads with.
+assert.equal(partyEventPhase(status()),'startable');
+assert.equal(partyEventPhase(status({party:{partyId:'p',isLeader:false,memberCount:3}})),'waiting_for_leader');
+assert.equal(partyEventPhase(status({party:null})),'needs_party');
+assert.equal(partyEventPhase(status({party:{partyId:'p',isLeader:true,memberCount:1}})),'needs_party','a party of one cannot start');
+assert.equal(partyEventPhase(status({cadence:{active:false,eventStart:null,eventEnd:null,nextEventStart:next,family:null}})),'resting');
+assert.equal(partyEventPhase(status({event:event({enrolled:false})})),'joinable');
+assert.equal(partyEventPhase(status({event:event()})),'running');
+assert.equal(partyEventPhase(status({serverNow:'2026-12-28T00:30:00.000Z',event:event()})),'finale_pending');
+const rest={active:false,eventStart:null,eventEnd:null,nextEventStart:next,family:null} as const;
+assert.equal(partyEventPhase(status({cadence:rest,event:event({status:'completed',reward:reward('pending')})})),'reward_ready');
+assert.equal(partyEventPhase(status({cadence:rest,event:event({status:'completed',reward:reward('granted')})})),'finished');
+assert.equal(partyEventPhase(status({event:event({status:'completed',startsAt:'2026-11-30T00:00:00.000Z',endsAt:'2026-12-07T00:00:00.000Z',reward:reward('pending')})})),'reward_ready',
+ 'an uncollected reward from the last event comes before starting a new one');
+assert.equal(partyEventPhase(status({event:event({status:'completed',startsAt:'2026-11-30T00:00:00.000Z',endsAt:'2026-12-07T00:00:00.000Z',reward:reward('granted')})})),'startable',
+ 'once collected, the new week can be started');
+
+// What blocks the stage.
+const order=(donated:number,kind:'required'|'optional'='required')=>({orderId:'o'+donated+kind,stage:1 as const,kind,preparation:null,itemId:'GREENWOOD_LOG',category:'wood',tier:'common',targetQuantity:10,donatedQuantity:donated});
+assert.equal(partyEventStageView(event({eventPoints:10,supplyOrders:[order(0)]})).blocker,'points');
+assert.equal(partyEventStageView(event({eventPoints:30,supplyOrders:[order(4)]})).blocker,'supplies');
+assert.equal(partyEventStageView(event({eventPoints:30,supplyOrders:[order(4,'optional'),order(10)]})).requiredOpen,0,'optional orders never block');
+const vote={voteId:'v',stage:2 as const,options:['a','b'],defaultChoice:'a',resolvedChoice:null,closesAt:end,status:'open' as const,ownChoice:null,ballots:0};
+assert.equal(partyEventStageView(event({stage:2,eventPoints:80,votes:[vote]})).blocker,'vote');
+assert.equal(partyEventStageView(event({stage:3,eventPoints:100})).blocker,'finale');
+
+assert.deepEqual([4,5,14,15].map(partyEventRewardTier),['none','participation','participation','full']);
+assert.deepEqual(partyEventCountdown(end,'2026-12-26T21:30:00.000Z'),{days:1,hours:2,minutes:30});
+assert.deepEqual(partyEventCountdown(week,'2026-12-26T00:00:00.000Z'),{days:0,hours:0,minutes:0},'never negative');
+assert.equal(partyEventCountdown(null,week),null);
+assert.equal(partyEventErrorText('INSUFFICIENT_PARTY_SIGILS'),'Not enough Party Sigils.');
+assert.equal(partyEventErrorText('something_new'),'something_new');
+
+// Every shop offer and every story has words, and every section has something in it.
+for(const offer of PARTY_SIGIL_SHOP_CATALOG_V1)assert.ok(PARTY_SIGIL_OFFER_COPY[offer.id]?.detail,'copy for '+offer.id);
+assert.deepEqual(Object.keys(PARTY_SIGIL_OFFER_COPY).sort(),PARTY_SIGIL_SHOP_CATALOG_V1.map(offer=>offer.id).sort());
+for(const section of PARTY_SIGIL_SHOP_SECTIONS)assert.ok(Object.values(PARTY_SIGIL_OFFER_COPY).some(row=>row.section===section),section);
+assert.deepEqual(Object.keys(PARTY_EVENT_FAMILY_COPY).sort(),Object.keys(WEEKLY_PARTY_EVENT_FAMILIES).sort());
+for(const family of Object.keys(WEEKLY_PARTY_EVENT_FAMILIES) as (keyof typeof PARTY_EVENT_FAMILY_COPY)[])
+ assert.equal(PARTY_EVENT_FAMILY_COPY[family].name,WEEKLY_PARTY_EVENT_FAMILIES[family].name);
+assert.equal(partyEventVoteLabel('guard_the_wagons'),'Guard the wagons');
+const sql=readFileSync(join(process.cwd(),'../../backend/supabase/migrations/20261221130000_party_events_live_service_v1.sql'),'utf8');
+const options=[...sql.matchAll(/when '\w+:[23]' then array\[([^\]]+)\]/g)].flatMap(match=>match[1]!.split(',').map(option=>option.trim().replace(/'/g,'')));
+assert.equal(options.length,20,'four stories, a three-way and a two-way vote each');
+for(const option of options)assert.ok(/^[A-Z][a-z]+( [a-z]+)+$/.test(partyEventVoteLabel(option)),'authored label for '+option);
+assert.equal(partyEventVoteLabel('a_new_choice'),'A new choice');
+console.log('PASS party events live: phases, stage blockers, reward tiers, shop and story copy');

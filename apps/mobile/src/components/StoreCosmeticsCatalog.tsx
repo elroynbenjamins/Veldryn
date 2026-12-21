@@ -9,8 +9,21 @@ import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useGameTheme} from '../theme/ThemeContext';
 import {radii,typography,type ThemeColors} from '../theme/theme';
 import {PublicProfileScene} from './PublicProfileScene';
+import {PlayerStyledName} from './PlayerStyledName';
+import {ultraLuxeGradient} from '../core/ultra-luxe-name-gradients';
+import {effectivePlayerNameStyle,type PlayerNameStylePreference} from '../core/player-name-style';
 
 const PIECE_LABEL:Record<CosmeticStorePieceKind,string>={frame:'ANIMATED FRAME',background:'BACKGROUND',effect:'SCENE EFFECT',portrait:'PORTRAIT',title:'TITLE',badge:'BADGE',name:'NAME STYLE'};
+/** The name colours a set brings. Luxe sets carry their own animated name style; the
+ * other sets leave the name as the player already has it. */
+function previewNameStyle(state:GameState,set:CosmeticStoreSet):PlayerNameStylePreference{
+ const gradient=ultraLuxeGradient(set.pieces.find(piece=>piece.kind==='name')?.id);
+ return gradient?{mode:'gradient',gradientColors:[...gradient.colors],animation:'flow'}:effectivePlayerNameStyle(state);
+}
+const TIER_GROUPS:readonly {tier:CosmeticStoreSet['tier'];title:string;note:string}[]=[
+ {tier:'luxe',title:'Luxe sets',note:'Signature scene, title, badge and animated name colours.'},
+ {tier:'standard',title:'Premium sets',note:'Animated frame, background, scene effect and two portraits.'},
+];
 /** The player's own hero wearing a set, for the Store preview only. Built on the device,
  * never sent anywhere, and it unlocks nothing: equipping still needs real ownership. */
 function previewProfile(state:GameState,set:CosmeticStoreSet,portrait:0|1):PublicPlayerProfileV43{
@@ -19,7 +32,7 @@ function previewProfile(state:GameState,set:CosmeticStoreSet,portrait:0|1):Publi
   character:{id:'store-preview',name:hero.name,classId:hero.classId,level:hero.level,bodyPresentation:portrait===0?'female':'male',profileIconId:set.portraitIds[portrait]},
   title:set.titleName??hero.profileTitle??'New Adventurer',ultraLuxeTitleId:set.titleId??null,
   ultraLuxeAppearanceVerified:set.tier==='luxe',ultraLuxeAppearanceVersion:set.tier==='luxe'?2:undefined,cosmeticsPreview:set.tier==='standard',
-  backgroundId:set.backgroundId,borderId:set.borderId,effectId:set.effectId,petId:null,bio:'',
+  backgroundId:set.backgroundId,borderId:set.borderId,effectId:set.effectId,petId:null,bio:'',nameStyle:previewNameStyle(state,set),
   achievementShowcaseIds:[],collectionShowcase:[],recordShowcaseIds:[],masteryShowcaseActionIds:[],revision:0};
 }
 /** Store catalogue of the animated profile sets. Each set is tried on the player's own
@@ -37,22 +50,25 @@ export function StoreCosmeticsCatalog({state}:{state:GameState}){
  return <View style={s.root}>
   <View><Text accessibilityRole="header" style={s.title}>{copy("Animated Profile Sets")}</Text><Text style={s.copy}>{copy("Try any set on your own profile before you buy. Sets are owned by your whole account.")}</Text></View>
 
-  <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel={copy("Cosmetic sets")} contentContainerStyle={s.rail}>
-   {COSMETIC_STORE_SETS.map(row=>{
-    const on=row.id===set.id,have=cosmeticStoreOwnedPieces(state,row).size===row.pieces.length;
-    return <Pressable key={row.id} accessibilityRole="tab" accessibilityState={{selected:on}} accessibilityLabel={row.name} onPress={()=>{setSelected(row.id);setPortrait(0);}}
-     style={({pressed})=>[s.tile,{borderColor:on?row.accent:C.line,backgroundColor:on?C.selection:C.panel},pressed&&s.pressed]}>
-     <View style={s.tileTop}><View style={[s.swatch,{backgroundColor:row.accent}]}/><Text style={[s.tier,{color:row.tier==='luxe'?row.accent:C.muted}]}>{copy(row.tier==='luxe'?'LUXE':'STANDARD')}</Text></View>
-     <Text numberOfLines={2} style={[s.tileName,{color:on?C.text:C.muted}]}>{row.name}</Text>
-     {have?<Text style={[s.tileOwned,{color:C.good}]}>{copy("OWNED")}</Text>:null}
-    </Pressable>;
-   })}
-  </ScrollView>
+  {TIER_GROUPS.map(group=><View key={group.tier} style={s.group}>
+   <View><Text accessibilityRole="header" style={s.groupTitle}>{copy(group.title)}</Text><Text style={s.copy}>{copy(group.note)}</Text></View>
+   <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel={copy(group.title)} contentContainerStyle={s.rail}>
+    {COSMETIC_STORE_SETS.filter(row=>row.tier===group.tier).map(row=>{
+     const on=row.id===set.id,have=cosmeticStoreOwnedPieces(state,row).size===row.pieces.length;
+     return <Pressable key={row.id} accessibilityRole="tab" accessibilityState={{selected:on}} accessibilityLabel={row.name} onPress={()=>{setSelected(row.id);setPortrait(0);}}
+      style={({pressed})=>[s.tile,{borderColor:on?row.accent:C.line,backgroundColor:on?C.selection:C.panel},pressed&&s.pressed]}>
+      <View style={[s.swatch,{backgroundColor:row.accent}]}/>
+      <Text numberOfLines={2} style={[s.tileName,{color:on?C.text:C.muted}]}>{row.name}</Text>
+      {have?<Text style={[s.tileOwned,{color:C.good}]}>{copy("OWNED")}</Text>:null}
+     </Pressable>;
+    })}
+   </ScrollView>
+  </View>)}
 
   <View style={[s.stage,{borderColor:set.accent}]}>
    {profile?<PublicProfileScene key={set.id} profile={profile} height={sceneHeight} showGuild={false} reduceMotion={state.settings.reduceMotion}/>:null}
    <View style={s.stageFoot}>
-    <View style={s.flex}><Text style={s.eyebrow}>{copy(set.tier==='luxe'?'LUXE ANIMATED SET':'ANIMATED SET')}</Text><Text style={[s.setName,{color:set.accent}]}>{set.name}</Text><Text style={s.copy}>{copy(set.tagline)}</Text></View>
+    <View style={s.flex}><Text style={s.eyebrow}>{copy(set.tier==='luxe'?'LUXE ANIMATED SET':'PREMIUM ANIMATED SET')}</Text><Text style={[s.setName,{color:set.accent}]}>{set.name}</Text><Text style={s.copy}>{copy(set.tagline)}</Text></View>
     <View accessibilityRole="radiogroup" accessibilityLabel={copy("Preview portrait")} style={s.portraits}>
      {portraits.map((piece,index)=><Pressable key={piece.id} accessibilityRole="radio" accessibilityState={{selected:portrait===index}} accessibilityLabel={piece.name} onPress={()=>setPortrait(index as 0|1)}
       style={({pressed})=>[s.portrait,{borderColor:portrait===index?set.accent:C.line,backgroundColor:portrait===index?C.selection:C.panel},pressed&&s.pressed]}>
@@ -65,7 +81,7 @@ export function StoreCosmeticsCatalog({state}:{state:GameState}){
   <View style={s.card}>
    <View style={s.between}><Text style={s.cardTitle}>{copy("What you get")}</Text><Text style={[s.count,{color:setOwned?C.good:set.accent}]}>{set.pieces.length} {copy("pieces")}</Text></View>
    {set.pieces.map(piece=><View key={piece.id} style={s.row}>
-    <View style={s.flex}><Text style={s.rowLabel}>{copy(PIECE_LABEL[piece.kind])}</Text><Text style={s.rowName}>{piece.name}</Text></View>
+    <View style={s.flex}><Text style={s.rowLabel}>{copy(PIECE_LABEL[piece.kind])}</Text>{piece.kind==='name'&&state.character?<PlayerStyledName fit numberOfLines={1} name={state.character.name} nameStyle={previewNameStyle(state,set)} reduceMotion={state.settings.reduceMotion} style={s.rowName}/>:<Text style={s.rowName}>{piece.name}</Text>}</View>
     <Text style={[s.status,{color:owned.has(piece.id)?C.good:C.muted}]}>{copy(owned.has(piece.id)?'OWNED':'INCLUDED')}</Text>
    </View>)}
    <Text style={s.copy}>{copy("Sold as a complete set. Once owned, every piece can be equipped on its own and mixed with your other cosmetics.")}</Text>
@@ -81,7 +97,7 @@ function styles(C:ThemeColors){return StyleSheet.create({
  root:{gap:12},flex:{flex:1,minWidth:0},between:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},pressed:{opacity:.72},
  title:{...typography.title,color:C.text},copy:{fontSize:11.5,lineHeight:17,color:C.muted},
  rail:{gap:8,paddingRight:4},tile:{width:104,minHeight:76,gap:4,padding:9,borderWidth:1,borderRadius:radii.md},
- tileTop:{flexDirection:'row',alignItems:'center',gap:6},swatch:{width:10,height:10,borderRadius:5},tier:{fontSize:8.5,lineHeight:12,fontWeight:'900',letterSpacing:.6},
+ group:{gap:7},groupTitle:{fontSize:14,lineHeight:19,fontWeight:'900',color:C.text},swatch:{width:10,height:10,borderRadius:5},
  tileName:{fontSize:11.5,lineHeight:15,fontWeight:'800'},tileOwned:{fontSize:8.5,lineHeight:12,fontWeight:'900',letterSpacing:.5},
  stage:{gap:10,padding:8,borderWidth:1,borderRadius:radii.md,backgroundColor:C.panelRaised},stageFoot:{flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:4,paddingBottom:2},
  eyebrow:{fontSize:9,lineHeight:13,fontWeight:'900',letterSpacing:.65,color:C.accent},setName:{fontSize:19,lineHeight:24,fontWeight:'900'},

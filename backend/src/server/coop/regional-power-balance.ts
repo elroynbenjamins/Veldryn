@@ -1,3 +1,4 @@
+import {ASTERFALL_COOP_CORRECTED} from './config';
 /** New online dungeon runs only: retune older level-25/45 encounter
  * templates to the lower level-10/25 regional entry bands. Legacy saved
  * runs omit regionalBalanceVersion and keep their original tuning. */
@@ -26,12 +27,16 @@ export function regionalPowerMultipliers(expeditionId:string,tier:number,enabled
  if(!enabled||![1,2,3].includes(tier))return undefined;
  const row=REGIONAL_DUNGEON_BALANCE[expeditionId as keyof typeof REGIONAL_DUNGEON_BALANCE];
  if(!row)return undefined;
- const rootbound=expeditionId==='EXP_001'&&(encounterId?.startsWith('ROOT')||encounterId==='BOSS_EXP_ROOT');
+ const rootbound=expeditionId==='EXP_001'&&encounterId!==undefined&&ASTERFALL_COOP_CORRECTED(encounterId);
+ const lantern=rootbound&&!(encounterId!.startsWith('ROOT')||encounterId==='BOSS_EXP_ROOT');
  // resolveCoopNode already multiplies Rootbound content by 2.9. Reconcile
  // that legacy-specific modifier only for new Asterfall regional runs.
  const rootAttack=encounterId==='BOSS_EXP_ROOT'&&tier===2 ? .92:
   encounterId==='BOSS_EXP_ROOT'&&tier===3 ? .88:ROOTBOUND_TIER_ATTACK[tier-1];
- const rootCorrection=rootbound?rootAttack/LEGACY_ROOTBOUND_ATTACK_MULTIPLIER:1;
+ // The Lantern line now takes the same 2.9x correction in resolveCoopNode, so
+ // a scaled run divides exactly that back out and keeps its calibrated numbers.
+ const rootCorrection=lantern?1/LEGACY_ROOTBOUND_ATTACK_MULTIPLIER:
+  rootbound?rootAttack/LEGACY_ROOTBOUND_ATTACK_MULTIPLIER:1;
  // Correct only the final bosses. Normal rooms retain monotonic regional
  // scaling and saved runs retain their original boss definitions.
  // First-checkpoint Endurance probes show 20/40 clears with the original

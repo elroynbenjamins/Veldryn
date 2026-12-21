@@ -7,7 +7,7 @@ import {publishedRegularDungeon,regularDungeonEntryError,regularDungeonTierRequi
 import type {CoopTier} from '../src/server/coop/config';
 import {deriveOnlineCoopSavedLoadout} from './coop-loadout';
 import {GameplayError,type GameplayServices} from './gameplay';
-type Services=Pick<GameplayServices,'rpc'|'randomId'|'statTreeAuthorityFromMs'|'coopSkillTreeAuthorityFromMs'>;
+type Services=Pick<GameplayServices,'rpc'|'randomId'|'statTreeAuthorityFromMs'|'coopSkillTreeAuthorityFromMs'|'coopKeystoneAuthorityFromMs'>;
 interface Candidates {tickets:CoopQueueTicket[];serverNow:number;refillId:string|null;requiredTicketIds:string[];blockedPairs?:Array<{blocker:string;blocked:string}>;}
 interface ReadySources {dungeonId:string;tier:CoopTier;members:Array<{accountId:string;characterId:string;loadoutId:string;loadoutRevision:number;loadoutSnapshotHash:string;state:GameState;version:number}>;}
 

@@ -1,0 +1,56 @@
+# One shared combat engine: every mode runs the same engine, and a saved build
+# (Stat Tree stats, keystone effect families, skills and talents) resolves the
+# same way in all of them. These suites hold that line:
+#  - engine-replay-golden pins 60 no-authority replays, so collapsing forks or
+#    adding a gated runtime can never move an existing encounter.
+#  - the grant and unified suites prove a keystone is worth exactly one equipped
+#    gem of the same family and grade, and that every authored keystone across
+#    all nine classes projects, so no live build compiles a tree combat refuses.
+#  - the regional and co-op suites prove a mode that freezes a build resolves
+#    it, and stays byte-identical while the grant's release gate is unset. The
+#    co-op suite also proves publication is additive: a build without keystones
+#    publishes and freezes to the hash it publishes to today.
+name: One combat engine
+on:
+  pull_request:
+    paths:
+      - 'backend/src/server/combat/**'
+      - 'backend/src/server/coop/**'
+      - 'backend/src/server/expeditions/node-resolution.ts'
+      - 'backend/src/server/expeditions/event-service.ts'
+      - 'backend/online/coop-loadout.ts'
+      - 'backend/online/coop-edge.ts'
+      - 'backend/online/event-expedition-runtime.ts'
+      - 'backend/src/server/equipment/gems/**'
+      - 'backend/online/regional-combat.ts'
+      - 'backend/online/gameplay-tree-authority-v2.ts'
+      - 'backend/package.json'
+      - 'backend/pnpm-lock.yaml'
+      - '.github/workflows/one-combat-engine.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  one-engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm --dir backend install --frozen-lockfile
+      - run: pnpm --dir backend run test:one-engine
+      - name: Prove the shared engine stays dark without its gates
+        run: pnpm --dir backend run test:combat-v2-contract
+      # Prints what each live lane executes from a full saved build, and fails
+      # if the story lane's coverage drops. The table is the input to a balance
+      # pass: a class whose capstone and resource meter do not run in hunts
+      # cannot be tuned by numbers alone.
+      - name: Report saved-build coverage per lane
+        run: pnpm --dir backend run report:build-coverage

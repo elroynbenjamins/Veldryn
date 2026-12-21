@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
-import { persistentPlayerState, simulateCombat } from './engine';
+import { persistentPlayerState, simulateCombat, simulateCombatWithServerAuthoritiesV2 } from './engine';
+import {combineStatTreeGrantsV2,issueFrozenStatTreeGrantV2,statTreeEffectGemAuthorityEnabledV2} from './v2/effect-gem-private-damage-authority';
 import type { CombatantDefinition, CombatResult, EncounterBossTuning, PersistentActorState } from './types';
 import { EXPEDITION_ENCOUNTERS } from './content/expedition-encounters';
 import {pveEncounterPreview,type PveEncounterPreview} from './pve-encounter-identity';
@@ -32,6 +33,19 @@ export interface ResolveExpeditionCombatInput extends BuildExpeditionEncounterIn
   safetyAiPlayerIds?:readonly string[];
   maxDurationMs?:number;
   initialPlayerState?:Record<string,PersistentActorState>;
+  /** Keystone grants frozen onto each party member's attested loadout
+   * snapshot. Absent for every run made before the keystone lane opened, and
+   * ignored while the grant's own release gate is unset — in both cases this
+   * encounter resolves on exactly the path it resolves on today. */
+  statTreeGrants?:readonly ExpeditionStatTreeGrantV2[];
+}
+/** One member's frozen keystone grant. `buildDigest` is the server's own
+ * attestation of the snapshot the families were frozen with, so an edit made
+ * after the run started cannot change what the run executes. */
+export interface ExpeditionStatTreeGrantV2{
+  readonly actorId:string;
+  readonly buildDigest:string;
+  readonly families:readonly string[];
 }
 export type ExpeditionCombatReplayCueType='action'|'phase'|'cast'|'interrupt'|'down'|'assist'|'victory'|'wipe'|'timeout';
 export interface ExpeditionCombatReplayState{ id:string; hp:number; shield:number; }
@@ -193,6 +207,26 @@ function publicReplay(result:CombatResult,initialPlayerState?:Record<string,Pers
   return{combatants,statuses,gemStates,cues:[...keptImportant,...keptActions].sort((a,b)=>a.atMs-b.atMs).concat(terminal)};
 }
 
+/** Issue one grant per member that has keystones and combine them, so a party
+ * executes all of its saved builds rather than one member's.
+ *
+ * Returns undefined — never throws — when there is nothing to grant or the
+ * grant's release gate is unset, which is every deployment today. A member
+ * whose actor is not in this encounter is dropped rather than refused: a
+ * downed or substituted member must not fail the room for everyone else. */
+function expeditionKeystoneGrantV2(input:Parameters<typeof simulateCombat>[0],
+  grants:readonly ExpeditionStatTreeGrantV2[]|undefined){
+  if(!grants?.length||!statTreeEffectGemAuthorityEnabledV2())return undefined;
+  const present=grants.filter(grant=>grant.families.length&&
+    input.players.some(player=>player.id===grant.actorId&&player.combatV2?.version===2&&!player.effectGems?.length));
+  if(!present.length)return undefined;
+  const issued=present.map(grant=>{
+    const authority=issueFrozenStatTreeGrantV2(input,grant,buildDigest=>buildDigest===grant.buildDigest);
+    if(!authority)throw new Error('expedition_keystone_grant_refused');
+    return authority;
+  });
+  return issued.length===1?issued[0]:combineStatTreeGrantsV2(input,issued);
+}
 export function resolveExpeditionCombat(input:ResolveExpeditionCombatInput, includeDebugTrace=false):ExpeditionCombatCommitPayload {
   const enemies=buildExpeditionEncounter(input);
   const safetyAiIds=new Set(input.safetyAiPlayerIds??[]);
@@ -202,7 +236,14 @@ export function resolveExpeditionCombat(input:ResolveExpeditionCombatInput, incl
     return {...player,stats:{...player.stats,attackPower:player.stats.attackPower*.70,healingPower:player.stats.healingPower*.70},abilities:defensiveAbilities};
   });
   const matched=applyDungeonCompanionCounters(players,enemies,safetyAiIds);
-  const result=simulateCombat({seed:`${input.serverSeed}:${input.runId}:${input.nodeIndex}:${input.encounterId}`,players:matched.players,enemies,initialPlayerState:input.initialPlayerState,maxDurationMs:input.maxDurationMs??180000,enemyDamageProfile:input.enemyDamageProfile});
+  const combatInput={seed:`${input.serverSeed}:${input.runId}:${input.nodeIndex}:${input.encounterId}`,players:matched.players,enemies,initialPlayerState:input.initialPlayerState,maxDurationMs:input.maxDurationMs??180000,enemyDamageProfile:input.enemyDamageProfile};
+  const keystones=expeditionKeystoneGrantV2(combatInput,input.statTreeGrants);
+  // Only the gem runtime is added. The AI policy, RNG and every other
+  // authority stay exactly as they are, so opening the keystone lane changes
+  // the keystones and nothing else about how a room plays out.
+  const result=keystones
+    ?simulateCombatWithServerAuthoritiesV2(combatInput,{privateDamageGem:keystones})
+    :simulateCombat(combatInput);
   const eventDigest=createHash('sha256').update(JSON.stringify(result.events)).digest().toString('hex');
   const rec=(xs:CombatResult['players'],pick:(x:CombatResult['players'][number])=>number)=>Object.fromEntries(xs.map(x=>[x.definition.id,Number(pick(x).toFixed(2))]));
   const bossIds=new Set(result.enemies.filter(enemy=>enemy.definition.boss).map(enemy=>enemy.definition.id));

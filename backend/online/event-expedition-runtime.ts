@@ -3,7 +3,7 @@ import type {GameState} from '../../apps/mobile/src/core/types';
 import {rebasedCombatLevelFromLegacyLevel as rebaseLevel} from '../../apps/mobile/src/core/progression';
 import {EVENT_EXPEDITIONS,eventTierMinLevel,eventTierRewardMarks,isFrostfallEventExpedition} from '../src/server/expeditions/content/event-expeditions';
 import {EventExpeditionService,MemoryEventRunRepository,eventBossMechanicProjection,eventMechanicProjection,eventObjectiveProjection,effectiveEventNode,type EventRun} from '../src/server/expeditions/event-service';
-import {resolveAndFreezeLoadout,type AuthoritativeLoadoutRecord,type FrozenLoadoutSnapshot} from '../src/server/coop/loadout-snapshots';
+import {keystoneGrantsFromSnapshots,resolveAndFreezeLoadout,type AuthoritativeLoadoutRecord,type FrozenLoadoutSnapshot} from '../src/server/coop/loadout-snapshots';
 import {recruitQModeAllies,type QModeAlly,type PublishedEcho} from '../src/server/coop/echo-recruitment';
 import {createQModeNpcAllies} from '../src/server/coop/qmode-npc-allies';
 import {projectCombatReplay} from '../src/server/coop/combat-replay-projection';
@@ -24,11 +24,12 @@ interface Game {state:GameState|null;version:number;serverNow:number;liveEvent?:
 interface Echo {profileId:string;sourceAccountId:string;publishedAtMs:number;record:AuthoritativeLoadoutRecord;}
 export interface OnlineEventExpeditionState {run:EventRun;seed:string;liveEventId:string;}
 interface Loaded {stateVersion:number;eventCursor:number;privateState:OnlineEventExpeditionState;clientProjection:unknown;serverNow:number;}
-type Services=Pick<GameplayServices,'rpc'|'randomId'|'statTreeAuthorityFromMs'|'coopSkillTreeAuthorityFromMs'>;
+type Services=Pick<GameplayServices,'rpc'|'randomId'|'statTreeAuthorityFromMs'|'coopSkillTreeAuthorityFromMs'|'coopKeystoneAuthorityFromMs'>;
 export interface OnlineEventExpeditionStartRequest {requestId:string;eventExpeditionId:string;tier?:number;characterId:string;loadoutId:string;loadoutRevision:number;prelaunchPractice?:true;preferredEchoCharacterIds?:string[];}
 
 const digest=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const player=(snapshot:FrozenLoadoutSnapshot)=>combatantFromVerifiedSnapshot(snapshot.normalized.snapshot,snapshot.normalized.abilities);
+
 function role(value:string):CoopRole{if(value==='tank'||value==='damage'||value==='support')return value;throw new GameplayError('invalid_coop_role');}
 export function projectOnlineEventRun(run:EventRun,version:number,liveEventId:string,serverNow=Date.now()){
  const definition=EVENT_EXPEDITIONS.find(item=>item.id===run.eventId);if(!definition)throw new GameplayError('unknown_event_expedition');
@@ -151,7 +152,7 @@ export class OnlineEventExpeditionRuntime{
    return {memberKind:'echo',snapshot:freeze(source.record),sourceHash:onlineCoopLoadoutHash(source.record),profileId:ally.echo.profileId};
   })];
   const snapshots=members.map(member=>member.snapshot),runId=this.services.randomId(),repository=new MemoryEventRunRepository(),domain=new EventExpeditionService(repository,seed);
-  const run=domain.start({requestId:request.requestId,runId,accountId,eventId:definition.id,tier:selectedTier,practiceOnly,prelaunchPractice,activeLiveEventId:liveEventId,members:snapshots.map(snapshot=>({accountId:snapshot.accountId,characterId:snapshot.characterId,role:snapshot.readiness.role})),players:snapshots.map(player),nowMs:game.serverNow});
+  const run=domain.start({requestId:request.requestId,runId,accountId,eventId:definition.id,tier:selectedTier,practiceOnly,prelaunchPractice,activeLiveEventId:liveEventId,members:snapshots.map(snapshot=>({accountId:snapshot.accountId,characterId:snapshot.characterId,role:snapshot.readiness.role})),players:snapshots.map(player),statTreeGrants:keystoneGrantsFromSnapshots(members.map(member=>member.snapshot)),nowMs:game.serverNow});
   return this.services.rpc('start_online_event_expedition_server_v1',{p_account_id:accountId,p_game_version:game.version,p_request_id:request.requestId,p_request_hash:hash,p_run_id:runId,p_live_event_id:liveEventId,p_private_state:{run,seed,liveEventId},p_client_projection:projectOnlineEventRun(run,1,liveEventId,game.serverNow),p_members:members,p_seed_hash:digest(seed)});
  }
  async load(accountId:string,runId:string){

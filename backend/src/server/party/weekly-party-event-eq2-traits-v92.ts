@@ -11,7 +11,7 @@
  * input. No existing Party event / solo/dungeon entrypoint imports this file.
  */
 import type {VisualStateFrameReviewV2} from '../combat/v2/visual-state-frames-review';
-import {simulateCombat} from '../combat/engine-v2-review';
+import {simulateCombat} from '../combat/engine';
 import type {CombatInput,CombatResult} from '../combat/types';
 import {enemyV2SnapshotDigest} from '../combat/v2/enemy-engine-authority';
 import {preparePartyEventEquipmentActorReviewV2,

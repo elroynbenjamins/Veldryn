@@ -10,7 +10,7 @@ import {GameplayError,type GameplayServices} from './gameplay';
 import {OnlineLiveReady} from './live-ready';
 import {chooseQuickMatchExpedition,type CoopQuickMatchDemand} from '../src/server/coop/queue-service';
 
-type Services=Pick<GameplayServices,'rpc'|'randomId'|'statTreeAuthorityFromMs'|'coopSkillTreeAuthorityFromMs'>;
+type Services=Pick<GameplayServices,'rpc'|'randomId'|'statTreeAuthorityFromMs'|'coopSkillTreeAuthorityFromMs'|'coopKeystoneAuthorityFromMs'>;
 export interface CoopQuickQueueRequest{requestId:string;characterId:string;loadoutId:string;loadoutRevision:number;}
 /** Live admission reuses matchmaking_tickets. The selected loadout is a reference,
  * never a source of client-supplied stats, role, readiness, owner or time. */

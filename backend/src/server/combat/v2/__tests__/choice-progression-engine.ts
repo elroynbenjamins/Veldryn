@@ -244,7 +244,11 @@ assert.throws(()=>prepareChoiceEncounterV2({...i,enemyDamageProfile:'qmode-v1'},
 const legacy={...i,players:[launchPlayer('Dawnkeeper',25)]};
 assert.deepEqual(simulateCombat(legacy),simulateCombatWithServerAuthoritiesV2(legacy,{}));
 assert.throws(()=>simulateCombatWithServerAuthoritiesV2(prepared.input,{choice:prepared.authority,rngReviewPolicy:'action-stream-qa-v2-full-range'}),/mixed_choice_review_authority/);
-assert.throws(()=>simulateCombatWithServerAuthoritiesV2(prepared.input,{choice:prepared.authority,partySync:{} as NonNullable<import('../../engine').ServerCombatAuthoritiesV2['partySync']>}),/mixed_choice_review_authority/);
+// A tree now composes with party synchronization: the choice rule no longer
+// refuses the pair, so an unissued sync token fails its own check instead.
+// Only the action-stream review RNG above stays mutually exclusive with a
+// tree, because it re-seeds every roll and would change the tree's replay.
+assert.throws(()=>simulateCombatWithServerAuthoritiesV2(prepared.input,{choice:prepared.authority,partySync:{} as NonNullable<import('../../engine').ServerCombatAuthoritiesV2['partySync']>}),/party_sync_authority_not_issued/);
 assert.throws(()=>prepareChoiceEncounterV2(legacy,[source([])],[foe()],()=>true),/player_source/);
 const profileRows:Partial<Record<ClassIdV2,ApprovedClassProfileV2>>={};
 for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){

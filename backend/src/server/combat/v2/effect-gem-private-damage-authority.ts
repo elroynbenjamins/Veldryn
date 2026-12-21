@@ -5,7 +5,8 @@ import type {CombatInput,CombatantState,AbilityEffect} from '../types';
 import type {VerifiedV2EquipmentEffectSource} from './equipment-trait-engine-authority';
 import {enemyV2SnapshotDigest} from './enemy-engine-authority';
 import {reviewEffectGemResonanceV2,type EffectGemReviewCopyV2} from './effect-gem-resonance-review';
-import {nativeEffectGemChannelsV2,NATIVE_EFFECT_GEM_POLICY_V2,mixedEffectGemChannelsV2,MIXED_EFFECT_GEM_POLICY_V2,type NativeEffectGemCopyV2} from './native-effect-gem-channels';
+import {nativeEffectGemChannelsV2,NATIVE_EFFECT_GEM_POLICY_V2,mixedEffectGemChannelsV2,MIXED_EFFECT_GEM_POLICY_V2,statTreeEffectGemChannelsV2,STAT_TREE_EFFECT_GEM_POLICY_V2,type NativeEffectGemCopyV2} from './native-effect-gem-channels';
+import type {GemGradeV2} from '../../equipment/gems/gem-catalog-v2';
 import {reviewExecutionDamageV2,reviewOpeningStrikeV2,reviewPredatorHitV2,
  emptyEffectStackReviewV2,reviewEffectStackTransitionV2,
  reviewRuinDamageV2,reviewOpportunistApplicationV2,reviewOpportunistHitV2,
@@ -38,7 +39,7 @@ interface Projection {
  readonly deferredEffectSources:readonly EffectGemReviewCopyV2[];
  readonly equippedInstanceIds:readonly string[];
 }
-type Row={actorId:string;digest:string;worn:readonly string[];groups:readonly EffectTriggerChannelV2[];nativePrincipal?:{accountId:string;revision:number;nativeOnly?:boolean}};
+type Row={actorId:string;digest:string;worn:readonly string[];groups:readonly EffectTriggerChannelV2[];nativePrincipal?:{accountId:string;revision:number;nativeOnly?:boolean};statTree?:true};
 const tokens=new WeakMap<object,{inputDigest:string;rows:readonly Row[]}>();
 const supported=new Set(['effect_execution','effect_opening_strike','effect_predator','effect_momentum','effect_critical_surge','effect_flow','effect_ruin','effect_opportunist','effect_retaliation','effect_guardians_gift','effect_unyielding','effect_last_stand','effect_bulwark','effect_aegis','effect_mercy','effect_renewal','effect_benediction','effect_shared_resolve','effect_sustenance','effect_battle_rhythm']);
 const fail=(why:string):never=>{throw Error('private_damage_gem_review_'+why);};
@@ -105,6 +106,38 @@ export function issueNativeEffectGemAuthorityV2<P extends NativeEffectGemProject
  const token=Object.freeze({[brand]:true}) as PrivateDamageGemAuthorityV2;
  tokens.set(token,{inputDigest,rows:[row]});return token;
 }
+/** Stat Tree keystones grant effect families with no gem instance, roll or
+ * socket behind them, so this issuer verifies a compiled build rather than an
+ * equipment receipt. It is dark unless STAT_TREE_EFFECT_GEM_AUTHORITY is set,
+ * and the families must be the ones the caller's own tree compiler produced:
+ * this issuer does not read or trust a client-supplied list. */
+export {STAT_TREE_EFFECT_GEM_POLICY_V2};
+export interface StatTreeEffectGemProjectionV2{
+ readonly policy:typeof STAT_TREE_EFFECT_GEM_POLICY_V2;
+ readonly actorId:string;
+ readonly buildDigest:string;
+ readonly families:readonly string[];
+ readonly grade:GemGradeV2;
+ readonly releaseEnabled:false;
+}
+export function issueStatTreeEffectGemAuthorityV2<P extends StatTreeEffectGemProjectionV2>(input:CombatInput,p:P,
+ verifyPersisted:(projection:P,inputDigest:string)=>boolean):PrivateDamageGemAuthorityV2{
+ if(process.env.STAT_TREE_EFFECT_GEM_AUTHORITY!=='1')fail('stat_tree_gate');
+ if(typeof verifyPersisted!=='function'||!p||p.policy!==STAT_TREE_EFFECT_GEM_POLICY_V2||p.releaseEnabled!==false||
+  typeof p.actorId!=='string'||!p.actorId||!/^[a-f0-9]{64}$/.test(p.buildDigest)||
+  !Array.isArray(p.families)||!p.families.length||
+  !input.players.some(x=>x.id===p.actorId&&x.team==='players'&&x.combatV2?.version===2))fail('stat_tree_scope');
+ const projected=statTreeEffectGemChannelsV2(p.families,p.grade);
+ if(!projected.copyCount||projected.groups.some(g=>!supported.has(g.familyId)))fail('stat_tree_invalid_family');
+ const inputDigest=enemyV2SnapshotDigest(input),projectionDigest=enemyV2SnapshotDigest(p);
+ let accepted=false;
+ try{accepted=verifyPersisted(p,inputDigest)===true;}catch{accepted=false;}
+ if(!accepted||inputDigest!==enemyV2SnapshotDigest(input)||projectionDigest!==enemyV2SnapshotDigest(p))fail('stat_tree_not_verified');
+ const row:Row={actorId:p.actorId,digest:p.buildDigest,worn:[],statTree:true,
+  groups:JSON.parse(JSON.stringify(projected.groups)) as EffectTriggerChannelV2[]};
+ const token=Object.freeze({[brand]:true}) as PrivateDamageGemAuthorityV2;
+ tokens.set(token,{inputDigest,rows:[row]});return token;
+}
 /** Combine already verified, encounter-bound QA authorities for distinct
  * wearers. A mixed wearer must have a single verified mixed projection;
  * no public gameplay route, persisted reward or CP authority is added. */
@@ -116,6 +149,7 @@ export function combinePrivateGemWearersQA(input:CombatInput,authorities:readonl
   if(!entry||entry.inputDigest!==inputDigest||entry.rows.length!==1)fail('multi_token');
   rows.push(...entry!.rows);
  }
+ if(rows.some(r=>r.statTree))fail('multi_stat_tree');
  if(!rows.some(r=>r.nativePrincipal)||rows.some(r=>!r.actorId.startsWith('QA_'))||
   new Set(rows.map(r=>r.actorId)).size!==rows.length||
   new Set(rows.flatMap(r=>r.worn)).size!==rows.reduce((n,r)=>n+r.worn.length,0))fail('multi_owner');
@@ -125,17 +159,33 @@ export function combinePrivateGemWearersQA(input:CombatInput,authorities:readonl
 type SharedGemLifecycleQA={barriers:readonly GemBarrierSegmentReviewV2[];renewals:readonly RenewalReviewApplicationV2[];sequence:number;
  masteryProvenance?:ReturnType<typeof createGemMasteryProvenanceReview>;lastOwnedNative:OwnedNativeAbsorptionReview;lastUntimedAbsorbed:number};
 type WearerGemRuntimeQA=ReturnType<typeof createWearerGemRuntimeQA>;
+/** True only for a token minted by the gated Stat Tree issuer. The engine
+ * reads this to decide whether the equipment-gem review scope applies: a tree
+ * grant has no socket, enemy kit or action-stream review behind it. */
+export function isStatTreeEffectGemAuthorityV2(authority:PrivateDamageGemAuthorityV2|undefined):boolean{
+ const scope=authority===undefined?undefined:tokens.get(authority);
+ return !!scope&&scope.rows.length>0&&scope.rows.every(row=>row.statTree===true);
+}
 export function authorizePrivateDamageGemReviewV2(input:CombatInput,
  authority:PrivateDamageGemAuthorityV2|undefined,gear:ReadonlyMap<string,VerifiedV2EquipmentEffectSource>,masteryReview=false):WearerGemRuntimeQA|undefined{
  if(authority===undefined)return undefined;
  const scope=tokens.get(authority);
- if(!scope||scope.inputDigest!==enemyV2SnapshotDigest(input)||gear.size!==4)throw Error('private_damage_gem_review_token_mismatch');
- if([...gear.values()].some(g=>g.traits.length||g.basicAttackDamagePct||g.abilityDamagePct||g.reflectDamagePct))fail('equipment_binding');
- for(const row of scope.rows){
-  const source=gear.get(row.actorId);
-  if(!source||source.equipmentReceiptDigest!==row.digest||
-   (row.nativePrincipal&&(source.accountId!==row.nativePrincipal.accountId||source.revision!==row.nativePrincipal.revision))||
-   JSON.stringify([...source.ownedEquippedInstanceIds].sort())!==JSON.stringify([...row.worn].sort()))fail('equipment_binding');
+ if(!scope||scope.inputDigest!==enemyV2SnapshotDigest(input))throw Error('private_damage_gem_review_token_mismatch');
+ // A Stat Tree grant has no socket, so it has no equipment receipt to bind.
+ // Its token is minted only by the gated tree issuer; a token may be entirely
+ // tree-granted or entirely equipment-bound, never a mix, so an unsocketed row
+ // can never ride alongside one that skipped its own receipt check.
+ const statTreeOnly=scope.rows.length>0&&scope.rows.every(row=>row.statTree);
+ if(!statTreeOnly&&scope.rows.some(row=>row.statTree))fail('equipment_binding');
+ if(!statTreeOnly){
+  if(gear.size!==4)throw Error('private_damage_gem_review_token_mismatch');
+  if([...gear.values()].some(g=>g.traits.length||g.basicAttackDamagePct||g.abilityDamagePct||g.reflectDamagePct))fail('equipment_binding');
+  for(const row of scope.rows){
+   const source=gear.get(row.actorId);
+   if(!source||source.equipmentReceiptDigest!==row.digest||
+    (row.nativePrincipal&&(source.accountId!==row.nativePrincipal.accountId||source.revision!==row.nativePrincipal.revision))||
+    JSON.stringify([...source.ownedEquippedInstanceIds].sort())!==JSON.stringify([...row.worn].sort()))fail('equipment_binding');
+  }
  }
  // Each wearer owns stacks and charges; all wearers share one barrier and
  // renewal ledger. Absorb/expire/tick exactly once per engine event.

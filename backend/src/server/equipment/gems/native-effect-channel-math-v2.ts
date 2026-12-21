@@ -61,6 +61,29 @@ export function calculateNativeEffectChannelsV2(copies:readonly NativeEffectGemC
  return {groups:result,copyCount:copies.length};
 }
 
+/** A Stat Tree keystone grants one copy of an effect family with no instance,
+ * roll or socket behind it, so it carries no equipment identity to verify.
+ * Magnitudes reuse the native channel arithmetic above at a neutral 100% roll:
+ * a keystone and one equipped gem of the same family and grade resolve to the
+ * same coefficient, including the secondary-channel ratio cap. */
+export function calculateStatTreeEffectChannelsV2(families:readonly string[],grade:GemGradeV2){
+ if(!Array.isArray(families)||!families.length||families.length>9||new Set(families).size!==families.length)
+  throw Error('stat_tree_effect_scope');
+ if(!Number.isInteger(grade)||grade<1||grade>5)throw Error('stat_tree_effect_grade');
+ const result:EffectTriggerChannelV2[]=[];
+ for(const familyId of [...families].sort((a,b)=>a.localeCompare(b))){
+  const def=findEffectGemV2(familyId),keys=channels[familyId];
+  if(typeof familyId!=='string'||!def||!keys)throw Error('stat_tree_effect_unknown_family');
+  const primary=findEffectGem(keys[0])!;
+  for(const [index,key] of keys.entries()){
+   const legacy=findEffectGem(key)!,base=def.values[grade];
+   const value=index===0?base:legacy.values[grade]*Math.min(1,base/primary.values[grade]);
+   result.push({familyId:key,nativeFamilyId:familyId,copies:1,resonance:1,totalValue:round(value),runtimeEnabled:false});
+  }
+ }
+ return {groups:result,copyCount:families.length};
+}
+
 /**
  * One mechanic state per wearer/channel, not one proc per physical gem.
  * Candidate collision policy: sum each generation's authored coefficient

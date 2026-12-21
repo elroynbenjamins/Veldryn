@@ -125,6 +125,10 @@ export function authorizePrivateDamageGemReviewV2(input,authority){
  return undefined;
 }
 export function assertNativeTalentGemScopeV2(){ ${DISABLED} }
+export function isStatTreeEffectGemAuthorityV2(authority){
+ if(authority!==undefined) ${DISABLED}
+ return false;
+}
 `,
  './v2/choice-progression-engine-authority':`
 export function authorizeChoiceEngineV2(input,authority){

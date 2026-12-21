@@ -14,7 +14,7 @@ import {EquipmentTraitRuntimeV2} from './v2/equipment-trait-engine-runtime';
 import {soloPotionReviewPlanV2,type SoloPotionReviewV2} from './v2/solo-potion-review';
 import {authorizeChoiceEngineV2,choiceDamageMultiplierV2,type ChoiceEngineAuthority} from './v2/choice-progression-engine-authority';
 import {authorizeEq2PrivateHitQaV22,type Eq2PrivateHitAuthorityV22} from './v2/equipment-private-hit-qa-v22';
-import {authorizePrivateDamageGemReviewV2,assertNativeTalentGemScopeV2,type PrivateDamageGemAuthorityV2} from './v2/effect-gem-private-damage-authority';
+import {authorizePrivateDamageGemReviewV2,assertNativeTalentGemScopeV2,isStatTreeEffectGemAuthorityV2,type PrivateDamageGemAuthorityV2} from './v2/effect-gem-private-damage-authority';
 import {authorizeTalentMitigationReview,authorizeTalentNativeGemPair,verifyTalentNativeGemEquipment,type TalentMitigationReviewAuthority} from './v2/stat-tree-talent-mitigation-review';
 import {reconcileGemTalentDamageDraft,reconcileGemTalentPositiveDraft,reconcileGemTalentReductionDraft,resolvedGemAdditiveDraft,resolvedGemReductionDraft,resolvedGemSupportDraft} from './v2/stat-tree-gem-synergy-draft';
 import {authorizeDungeonRewardEngineV2,type DungeonRewardEngineAuthorityV2,
@@ -132,7 +132,15 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
        eq2PrivateHitAuthority!==undefined||reviewAiPolicy!=='tactical')
       throw Error('combat_v2_rng_review_scope');
   }
-  if(privateDamageGemAuthority!==undefined&&(!enemyV2Effects||!equipmentTraitAuthority||
+  // A Stat Tree grant reaches the same effect-family runtime without a socket,
+  // enemy kit or action-stream review behind it, so the equipment-gem review
+  // scope below cannot apply to it. Legacy effectGems stay excluded for both:
+  // the two generations never share one actor's channels.
+  const statTreeGemGrant=isStatTreeEffectGemAuthorityV2(privateDamageGemAuthority);
+  if(privateDamageGemAuthority!==undefined&&statTreeGemGrant&&
+    input.players.some(p=>p.effectGems?.length))
+    throw Error('private_damage_gem_review_engine_scope');
+  if(privateDamageGemAuthority!==undefined&&!statTreeGemGrant&&(!enemyV2Effects||!equipmentTraitAuthority||
     rngReviewPolicy!==ACTION_STREAM_RNG_QA_V2||reviewAiPolicy!=='tactical'||partySyncAuthority!==undefined||
     dungeonRewardAuthority!==undefined||eq2PrivateHitAuthority!==undefined||input.initialPlayerState!==undefined||
     input.players.some(p=>p.effectGems?.length||p.alchemyModifiers)))

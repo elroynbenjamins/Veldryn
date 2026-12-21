@@ -71,4 +71,14 @@ assert.ok(bankRejected,'queue cannot silently consume or reserve Bank food');
 assert.equal(MAX_FOOD_BACKUPS,4);
 assert.deepEqual(normalizeFoodQueueIds(undefined,initialFood),[],'older saved characters need no migration');
 
-console.log('PASS food backup queue: priorities, offline consumption, save safety, selection and idempotence');
+// Writing a bad queue stays refused above, but reading one must never throw: autoEatFoodOrder
+// runs inside every combat preview, so a stored queue holding a retired food, a duplicate of the
+// equipped food or too many backups used to surface as combat_projection_failed on every hunt.
+assert.deepEqual(autoEatFoodOrder({equippedFoodId:initialFood,foodQueueIds:['RETIRED_FOOD_ID']}),[initialFood],'a retired backup is skipped, not thrown');
+assert.deepEqual(autoEatFoodOrder({equippedFoodId:initialFood,foodQueueIds:[initialFood]}),[initialFood],'a backup duplicating the equipped food is skipped');
+assert.deepEqual(autoEatFoodOrder({equippedFoodId:initialFood,foodQueueIds:[backupFood,backupFood]}),[initialFood,backupFood],'a repeated backup is kept once');
+assert.equal(autoEatFoodOrder({equippedFoodId:initialFood,foodQueueIds:Array(9).fill(backupFood)}).length,2,'an over-long stored queue is truncated, not thrown');
+assert.deepEqual(autoEatFoodOrder({equippedFoodId:initialFood,foodQueueIds:'nonsense' as never}),[initialFood],'a malformed stored queue degrades to the equipped food');
+assert.deepEqual(autoEatFoodOrder({equippedFoodId:initialFood,foodQueueIds:[backupFood]}),[initialFood,backupFood],'a valid queue is unchanged');
+
+console.log('PASS food backup queue: priorities, offline consumption, save safety, selection, idempotence and tolerant reads');

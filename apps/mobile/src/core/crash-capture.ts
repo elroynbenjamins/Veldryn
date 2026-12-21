@@ -15,7 +15,7 @@ const MESSAGE_LIMIT=2000;
 const STACK_LIMIT=16000;
 const COMPONENT_STACK_LIMIT=8000;
 
-export type CrashSource='global'|'render';
+export type CrashSource='global'|'render'|'handled';
 
 export type CrashEnvironment=Readonly<{
   appVersion:string|null;

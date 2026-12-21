@@ -13,11 +13,16 @@ const winterAurora=require('../../assets/events/frostfall/winter-hearth/backgrou
 guildBackgroundSources.set('background_frostfall_winter_aurora_2026',{wide:winterAurora,square:winterAurora,portrait:winterAurora});
 // Art reuse does not change personal cosmetic ownership or unlock rules.
 export const personalBackgroundVariants=new Map<string,CardBackgroundSources>([
+ ['asterfall-night',{wide:require('../../assets/card-backgrounds/asterfall-night_wide_v2.webp'),square:require('../../assets/card-backgrounds/asterfall-night_square_v2.webp'),portrait:require('../../assets/card-backgrounds/asterfall-night_portrait.webp')}],
+ ['ironwood-dawn',{wide:require('../../assets/card-backgrounds/ironwood-dawn_wide_v2.webp'),square:require('../../assets/card-backgrounds/ironwood-dawn_square_v2.webp'),portrait:require('../../assets/card-backgrounds/ironwood-dawn_portrait.webp')}],
+ ['silverbrook-mist',{wide:require('../../assets/card-backgrounds/silverbrook-mist_wide_v2.webp'),square:require('../../assets/card-backgrounds/silverbrook-mist_square_v2.webp'),portrait:require('../../assets/card-backgrounds/silverbrook-mist_portrait.webp')}],
+ ['oathglass-hall',{wide:require('../../assets/card-backgrounds/oathglass-hall_wide_v2.webp'),square:require('../../assets/card-backgrounds/oathglass-hall_square_v2.webp'),portrait:require('../../assets/card-backgrounds/oathglass-hall_portrait.webp')}],
+ ['old-mines-lanternlight',{wide:require('../../assets/card-backgrounds/old-mines-lanternlight_wide_v2.webp'),square:require('../../assets/card-backgrounds/old-mines-lanternlight_square_v2.webp'),portrait:require('../../assets/card-backgrounds/old-mines-lanternlight_portrait.webp')}],
+ ['saffron-gate-caravan',{wide:require('../../assets/card-backgrounds/saffron-gate-caravan_wide_v2.webp'),square:require('../../assets/card-backgrounds/saffron-gate-caravan_square_v2.webp')}],
  ...STANDARD_SCENE_ART.map(row=>[row.id,{wide:row.wide,square:row.square}] as [string,CardBackgroundSources]),
  ['premium:abyssal-majesty:forgotten-abyss',{wide:getAbyssalReviewAssets().scene.background,square:getAbyssalReviewAssets().backgroundSquare}],
  ...(celestial?[[CELESTIAL_IDS.background,{wide:celestial.scene.background,square:celestial.backgroundSquare}] as [string,CardBackgroundSources]]:[]),
  ['bg_forest_sanctum',guildBackgroundSources.get('forest_sanctum')!],
- ['bg_harvestwake',{wide:require('../../assets/card-backgrounds/harvestwake_wide_v2.webp'),square:require('../../assets/card-backgrounds/harvestwake_square_v2.webp'),portrait:require('../../assets/card-backgrounds/harvestwake_portrait.webp')}],
  ['bg_grand_storehouse',{wide:require('../../assets/card-backgrounds/grand_storehouse_wide_v2.webp'),square:require('../../assets/card-backgrounds/grand_storehouse_square_v2.webp'),portrait:require('../../assets/card-backgrounds/grand_storehouse_portrait.webp')}],
  ['bg_kingdom_approach',{wide:require('../../assets/card-backgrounds/kingdom_approach_wide_v2.webp'),square:require('../../assets/card-backgrounds/kingdom_approach_square_v2.webp'),portrait:require('../../assets/card-backgrounds/kingdom_approach_portrait.webp')}],
 ]);

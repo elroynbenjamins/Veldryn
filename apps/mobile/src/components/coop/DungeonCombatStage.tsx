@@ -67,7 +67,6 @@ const dungeonScene=require('../../../assets/combat-scenes/hollow-courtyard-v1.jp
 const combatSceneArt={
  frostfall:require('../../../assets/card-backgrounds/frostfall_wide_v2.webp'),
  veilbreak:require('../../../assets/card-backgrounds/veilbreak_wide_v2.webp'),
- harvestwake:require('../../../assets/card-backgrounds/harvestwake_wide_v2.webp'),
  starfall:require('../../../assets/card-backgrounds/starfall_wide_v2.webp'),
  bloomwake:require('../../../assets/card-backgrounds/bloomwake_wide_v2.webp'),
  heartbond:require('../../../assets/card-backgrounds/heartbond_wide_v2.webp'),
@@ -79,7 +78,6 @@ function combatBackdrop(seasonal:boolean,eventName?:string){
  const name=(eventName??'').toLowerCase();
  if(name.includes('frost'))return combatSceneArt.frostfall;
  if(name.includes('veil'))return combatSceneArt.veilbreak;
- if(name.includes('harvest'))return combatSceneArt.harvestwake;
  if(name.includes('star'))return combatSceneArt.starfall;
  if(name.includes('bloom'))return combatSceneArt.bloomwake;
  if(name.includes('heart'))return combatSceneArt.heartbond;

@@ -1,57 +1,33 @@
 import {strict as assert} from 'node:assert';
-import {createCharacter,newGame} from '../../../apps/mobile/src/core/game';
-import {combatPowerRating} from '../../../apps/mobile/src/core/combat-power';
-import {characterTotalXpAtLevel} from '../../../apps/mobile/src/core/progression';
-import {noviceItemId,noviceSetFor} from '../../../apps/mobile/src/content/novice-sets';
 import type {ClassId} from '../../../apps/mobile/src/core/types';
-import {deriveOnlineCoopLoadout} from '../coop-loadout';
-import {resolveAndFreezeLoadout} from '../../src/server/coop/loadout-snapshots';
 import {MemoryQModeRunRepository,QModeService} from '../../src/server/coop/qmode';
+import {DAMAGE_PAIRS,SUPPORT_CLASSES,TANK_CLASSES,representativePartyMember} from './representative-party';
 import {EXPEDITIONS} from '../../src/server/expeditions/content/launch-content';
-import {publishedRegularDungeon,regularDungeonTierRequiredLevel,regularDungeonTierCalibrationPower} from '../../src/server/coop/dungeon-entry-policy';
+import {publishedRegularDungeon} from '../../src/server/coop/dungeon-entry-policy';
 import {REGIONAL_DUNGEON_BALANCE_VERSION} from '../../src/server/coop/regional-power-balance';
 
-/** Test real published regional runs at 105% of the tier-one entry CP floor.
- * The previous fixture used retired dungeon IDs, obsolete encounter balancing
- * and novice gear on a synthetic level-100 account. That was never a valid
- * proxy for an eligible current dungeon roster. Historical runs are covered
- * by the saved-run/legacy Q-Mode contracts, not by this launch-rate gate. */
-function frozen(classId:ClassId,index:number,dungeonId:string){
- const dungeon=EXPEDITIONS[dungeonId];
- const minimumLevel=regularDungeonTierRequiredLevel(dungeon,1);
- const minimumPower=regularDungeonTierCalibrationPower(dungeon,1);
- const state=createCharacter(newGame(0),classId,'Balance '+String.fromCharCode(65+index));
- const character=state.character!;
- character.id='character-'+index;
- character.level=minimumLevel;
- character.xp=characterTotalXpAtLevel(minimumLevel);
- character.equipment=Object.fromEntries(noviceSetFor(classId).slots.map(slot=>[slot,noviceItemId(classId,slot)]));
- if(dungeon.region==='Sunscar')state.defeatedBossIds.push('FALLEN_KNIGHT');
- const base={attack:character.attack,defense:character.defense,hp:character.hp};
- const target=minimumPower*1.05;
- let low=.01,high=80;
- for(let attempt=0;attempt<22;attempt++){
-  const scale=(low+high)/2;
-  character.attack=Math.max(1,Math.round(base.attack*scale));
-  character.defense=Math.max(1,Math.round(base.defense*scale));
-  character.hp=Math.max(1,Math.round(base.hp*scale));
-  if(combatPowerRating(state).total<target)low=scale;else high=scale;
- }
- character.attack=Math.max(1,Math.round(base.attack*high));
- character.defense=Math.max(1,Math.round(base.defense*high));
- character.hp=Math.max(1,Math.round(base.hp*high));
- assert.ok(combatPowerRating(state).total>=minimumPower,'Published tier-one entry Combat Power must be met');
- const record=deriveOnlineCoopLoadout('account-'+index,state,1);
- return resolveAndFreezeLoadout({accountId:record.accountId,characterId:record.characterId,loadoutId:'current',expectedRevision:1,minLevel:minimumLevel,minCombatPower:minimumPower,syncLevel:dungeon.recommendedLevel,repository:{getOwnedLoadout:()=>record}});
-}
+/** Test real published regional runs at 105% of the tier-one entry CP floor, against
+ * every role combination a party can field.
+ *
+ * The roster comes from ./representative-party, which equips the live Equipment 2.0
+ * catalogue. This file used to equip noviceSetFor() instead. That was never a party
+ * anyone could field -- novice equipment is legacy and game.ts refuses to craft it -- and
+ * at a high gate it needs so much raw-stat scaling to reach the Combat Power floor that
+ * every composition lands on a similar low rate. Asterfall and Sunscar cleared their
+ * floor anyway, so the fixture looked sound for years; it was only when Frostmarch was
+ * measured that the flattening mattered, and it reported 0-21% there against 90/88/70%
+ * from the calibration harness, which equips 2.0. Neither number described a real party.
+ *
+ * Historical runs are covered by the saved-run/legacy Q-Mode contracts, not by this gate.
+ */
 const results=[];
 const publishedDungeonIds=Object.keys(EXPEDITIONS).filter(id=>publishedRegularDungeon(EXPEDITIONS[id]));
 assert.ok(publishedDungeonIds.length>0,'At least one playable regular dungeon must be published');
-for(const tank of ['IRONWARDEN','BASTION','DREADGUARD'] as ClassId[])
- for(const support of ['DAWNKEEPER','STONECALLER'] as ClassId[])
- for(const damage of [['WAYFINDER','RAVAGER'],['HEXWEAVER','KNIFE_DANCER']] as ClassId[][])
+for(const tank of TANK_CLASSES)
+ for(const support of SUPPORT_CLASSES)
+ for(const damage of DAMAGE_PAIRS)
  for(const dungeon of publishedDungeonIds){
-  const roster=[tank,...damage,support].map((id,index)=>frozen(id,index,dungeon));
+  const roster=[tank,...damage,support].map((classId,index)=>representativePartyMember({dungeonId:dungeon,classId:classId as ClassId,index,tier:1}).snapshot);
   const samples=100;let clears=0;
   const bossOutcome:Record<string,{attempts:number;clears:number;failedBeforeBoss:number}>={};
   for(let seed=0;seed<samples;seed++){

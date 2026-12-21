@@ -108,8 +108,8 @@ export function PublicProfileScene({profile,height=205,reduceMotion=false,showGu
    portrait={<CharacterPortraitSelection classId={classId} body={profile.character.bodyPresentation} profileIconId={profile.character.profileIconId} compact style={{width:'100%',height:'100%'}}/>}
    identity={<>
     <GuildTaggedPlayerName accountId={profile.accountId} badges={profile.playerBadges} name={profile.character.name||profile.displayName} nameStyle={profile.nameStyle??undefined} reduceMotion={!active||reduceMotion} style={s.bannerName} badgeSize={11}/>
-    <Text numberOfLines={1} style={[s.bannerTitle,{color:verifiedUltraLuxeTitleColor(profile.title,profile.ultraLuxeTitleId,true)??banner.accent}]}>{profile.title}</Text>
-    <Text numberOfLines={1} style={s.bannerMeta}>{profileT(language,'Lv. {level}',{level:profile.character.level})} · {className}</Text>
+    <Text numberOfLines={1} maxFontSizeMultiplier={1} style={[s.bannerTitle,{color:verifiedUltraLuxeTitleColor(profile.title,profile.ultraLuxeTitleId,true)??banner.accent}]}>{profile.title}</Text>
+    <Text numberOfLines={1} maxFontSizeMultiplier={1} style={s.bannerMeta}>{profileT(language,'Lv. {level}',{level:profile.character.level})} · {className}</Text>
    </>}
    guild={showGuild&&guild?<ProfileGuildAffiliation guild={guild} showcase/>:undefined}/>:<>
   <View style={[s.identityPlate,s.identityStack,{top:identityTop}]}>

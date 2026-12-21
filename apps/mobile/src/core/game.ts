@@ -354,7 +354,16 @@ function storedHuntCompactSkills(state:GameState,targetId?:string){
  if(!state.character||a?.kind!=='combat'||(targetId!==undefined&&a.targetId!==targetId))return undefined;
  const profile=a.soloHuntTreeV2?.compactSkills;
  if(!profile)return undefined;
- try{return assertCompactSkillsV2(profile,state.character.classId);}
+ try{
+  // Re-run the same reduction startCombat applied when it froze this profile.
+  // regionalHuntPlan asserts runtime support on every preview, and that check
+  // is stricter than assertCompactSkillsV2: a profile reduced by an older
+  // client can carry a cause a newer validator rejects, which would throw on
+  // every read of the hunt. Reducing it again here heals that in place, and a
+  // profile that still cannot be supported falls back to the no-saved-build
+  // path rather than ending the encounter on the recovery screen.
+  return projectCompactRuntimeSupportV2(assertCompactSkillsV2(profile,state.character.classId),'hunt').profile;
+ }
  catch{return undefined;}
 }
 export function soloHuntEffectiveStats(state:GameState,targetId=state.activity?.targetId){

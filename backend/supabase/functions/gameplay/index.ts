@@ -63865,6 +63865,15 @@ function observeSoloHuntTreeV2(state, nowMs, context) {
     nativeSustenanceCheckpointV2: keepSustain ? a.nativeSustenanceCheckpointV2 : void 0
   } };
 }
+function storedHuntTreeEffects(state, targetId) {
+  const a = state.activity;
+  if (a?.kind !== "combat" || targetId !== void 0 && a.targetId !== targetId) return void 0;
+  try {
+    return soloHuntTreeEffectsV2(state);
+  } catch {
+    return void 0;
+  }
+}
 function storedHuntCompactSkills(state, targetId) {
   const a = state.activity;
   if (!state.character || a?.kind !== "combat" || targetId !== void 0 && a.targetId !== targetId) return void 0;
@@ -63878,7 +63887,7 @@ function storedHuntCompactSkills(state, targetId) {
 }
 function soloHuntEffectiveStats(state, targetId = state.activity?.targetId) {
   const active2 = state.activity?.kind === "combat" && state.activity.targetId === targetId;
-  return effectiveStats(state, active2 ? soloHuntTreeEffectsV2(state) : void 0, storedHuntCompactSkills(state, targetId));
+  return effectiveStats(state, active2 ? storedHuntTreeEffects(state, targetId) : void 0, storedHuntCompactSkills(state, targetId));
 }
 function settleOutOfCombatRecovery(state, nowMs) {
   if (!state.character || state.activity?.kind === "combat" || !Number.isFinite(nowMs)) return state;
@@ -64170,7 +64179,7 @@ function regionalHuntSeed(state, monsterId, index) {
 }
 function combatRuntimeDetails(state, monsterId, nowMs = Date.now(), elapsedForSupply = 0, guardReview = false) {
   const c = state.character, baseMonster = MONSTERS.find((x) => x.id === monsterId);
-  const activeTree = state.activity?.targetId === monsterId ? soloHuntTreeEffectsV2(state) : void 0, tree = projectConfirmedTreeEffectsV2(activeTree);
+  const activeTree = storedHuntTreeEffects(state, monsterId), tree = projectConfirmedTreeEffectsV2(activeTree);
   const compactSkills = storedHuntCompactSkills(state, monsterId);
   const m = baseMonster, stats4 = effectiveStats(state, activeTree, compactSkills), modifiers = characterPermanentMultipliers(state, nowMs), companion = companionCombatContribution(state);
   const masteryBonuses = monsterMasteryCombatBonuses(state, monsterId);

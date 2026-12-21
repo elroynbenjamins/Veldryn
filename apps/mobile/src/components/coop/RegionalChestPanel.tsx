@@ -40,8 +40,8 @@ function rewardName(language:Language,kind:string,id:string){
 }
 function EquipmentDropIcon({label,size}:{label:string;size:number}){
  const C=useGameTheme();
- return <View style={{width:size,height:size,borderRadius:size/4,backgroundColor:C.panel2,borderWidth:1,borderColor:C.legendary,alignItems:'center',justifyContent:'center'}}>
-  <Text style={{fontSize:size*.55,lineHeight:size,fontWeight:'700',color:C.legendary}}>{label}</Text>
+ return <View style={{width:size,height:size,borderRadius:size/4,backgroundColor:C.panel2,borderWidth:1,borderColor:C.accent,alignItems:'center',justifyContent:'center'}}>
+  <Text style={{fontSize:size*.55,lineHeight:size,fontWeight:'700',color:C.accent}}>{label}</Text>
  </View>;
 }
 function RewardIcon({kind,id,size}:{kind:string;id:string;size:number}){

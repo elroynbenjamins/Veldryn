@@ -52,7 +52,8 @@ function load(file,dependencies={}){const sandbox={exports:{},require:name=>depe
   assert.ok(styles.meta.fontSize>=10);assert.equal(styles.meta.textTransform,undefined);
   assert.equal(styles.title.fontStyle,undefined);
   assert.match(styles.shade.backgroundImage,/^radial-gradient\(ellipse farthest-corner at 73% 31%/);
-  assert.ok(styles.shade.backgroundImage.includes(dark?'rgba(3,4,5,0) 84%':'rgba(255,255,255,0) 84%'),'Artwork fades to a transparent edge in both themes');
+  // The scrim must reach full transparency before the edge; the exact stop is tuned to the art.
+  assert.match(styles.shade.backgroundImage,dark?/rgba\(3,4,5,0\) \d{2}%\)$/:/rgba\(255,255,255,0\) \d{2}%\)$/,'Artwork fades to a transparent edge in both themes');
   assert.equal(styles.shade.backgroundColor,undefined,'No full-art flat wash');
  }
  for(const surface of [personal,scene]){

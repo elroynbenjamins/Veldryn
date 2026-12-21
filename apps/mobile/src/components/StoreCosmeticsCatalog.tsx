@@ -175,8 +175,8 @@ function styles(C:ThemeColors){return StyleSheet.create({
  // Tile rails
  rail:{gap:8,paddingRight:4},
  // Luxe tiles (large image cards)
- luxeTile:{width:200,height:120,borderRadius:radii.md,borderWidth:1,overflow:'hidden'},luxeTileImg:{...StyleSheet.absoluteFillObject,width:'100%',height:'100%'},
- luxeTileOverlay:{...StyleSheet.absoluteFillObject,justifyContent:'flex-end'},
+ luxeTile:{width:200,height:120,borderRadius:radii.md,borderWidth:1,overflow:'hidden'},luxeTileImg:{...StyleSheet.absoluteFill,width:'100%',height:'100%'},
+ luxeTileOverlay:{...StyleSheet.absoluteFill,justifyContent:'flex-end'},
  luxeTileFoot:{flexDirection:'row',alignItems:'center',gap:8,padding:8,paddingTop:20,
   backgroundColor:'rgba(0,0,0,0.55)'},
  luxeTileIcon:{width:32,height:32,borderRadius:16,borderWidth:1,borderColor:'rgba(255,255,255,0.3)'}, luxeTileName:{fontSize:12,lineHeight:16,fontWeight:'900',color:'#fff'},luxeTileTag:{fontSize:10,lineHeight:14,fontWeight:'700'},

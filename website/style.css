@@ -118,3 +118,5 @@ nav a{display:inline-flex;align-items:center;gap:7px}
 .hero .store-ios img{width:100%;height:auto}
 .coming-next{display:inline-block;background:var(--gold);color:#17130b;font-size:9px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;padding:3px 10px;border-radius:3px;margin-bottom:14px}
 .roadmap-next{border-color:#c5a66a55;background:radial-gradient(ellipse at 100% 0%,#3d4e3680,transparent 65%),linear-gradient(145deg,#1a2a24,#101823)}
+.released-badge{display:inline-block;background:#4caf50;color:#fff;font-size:9px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;padding:3px 10px;border-radius:3px;margin-bottom:14px}
+.roadmap-released{border-color:#4caf5040;background:radial-gradient(ellipse at 100% 0%,#2a3d2a60,transparent 65%),linear-gradient(145deg,#152018,#101823);opacity:.85}

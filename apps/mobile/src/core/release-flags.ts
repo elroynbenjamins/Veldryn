@@ -13,10 +13,16 @@ export const ARENA_RELEASED=false;
 /** Prestige boards are paused while guild progression is being completed. */
 export const RANKINGS_RELEASED=false;
 
-/** Internal inventory audit only; no market UI, listings or transfers are released. */
-export const PLAYER_MARKET_RELEASED=false;
-/** Independent launch prerequisite: authenticated Market Edge write/read routes are not mounted. */
-export const MARKET_AUTHENTICATED_SERVICE_READY=false;
+/** Player Market client: browse, list, buy, cancel and claim are built and
+ * wired. Whether a player can actually trade is NOT decided here: every call
+ * goes through the authenticated public.market_*_v18 wrappers, which answer
+ * market_disabled while private.market_runtime_guard_v1 is off, and the
+ * navigation entry only appears when market_status_v18 says the server is
+ * open. Resources only; equipment transfers stay disabled server-side. */
+export const PLAYER_MARKET_RELEASED=true;
+/** The authenticated market surface is mounted:
+ * backend/supabase/migrations/20261221150000_market_authenticated_surface_v18.sql. */
+export const MARKET_AUTHENTICATED_SERVICE_READY=true;
 
 /** Regional Dungeon Marks collectibles are released. Server per-offer gates still own purchases. */
 export const DUNGEON_MARKS_SHOP_RELEASED=true;

@@ -121,5 +121,5 @@ function styles(C:ThemeColors){return StyleSheet.create({
  rewardIconShell:{width:42,height:42,alignItems:'center',justifyContent:'center',borderRadius:10,backgroundColor:C.inputBg,borderWidth:StyleSheet.hairlineWidth,borderColor:C.lineStrong},
  rewardIcon:{width:36,height:36},
  rewardLabel:{...typography.body,flex:1,minWidth:0,color:C.text,fontWeight:'800'},
- rewardQuantity:{...typography.subtitle,color:C.accent,fontWeight:'900'},
+ rewardQuantity:{...typography.title,color:C.accent,fontWeight:'900'},
 });}

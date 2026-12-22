@@ -59,7 +59,7 @@ function percentFor(value:number,direction:'increase'|'reduction'){
  const raw=direction==='reduction'?(1-value)*100:(value-1)*100;
  return Math.abs(raw)<0.005?0:Math.max(0,raw);
 }
-const pct=(bps:number)=>(bps/100).toFixed(2)+'%';
+const pct=(bps:number)=>Number((bps/100).toFixed(2))+'%';
 
 export function accountBonusOverview(state:GameState,nowMs=Date.now()):AccountBonusOverview{
  const multipliers=characterPermanentMultipliers(state.character?{...state,character:{...state.character,activeMealBuff:undefined,activeDungeonCandy:undefined}}:state,nowMs);

@@ -9,7 +9,7 @@ import {
  type GuildBannerId,type GuildFrameId,type GuildNameColorId,type GuildNameplateId,
 } from '../core/guild-customization';
 import type {GuildTagColorId} from '../core/guild-tags';
-import {equipmentTheme,typography,type ThemeColors} from '../theme/theme';
+import {equipmentTheme,readableAccent,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 
 /** Text over a guild's shaded background art reads light in every theme. */
@@ -32,7 +32,7 @@ export function GuildIdentitySummary({
   {compact?<GuildCrest size={44} bannerId={bannerId} frameId={frameId}/>:<GuildBannerArtwork height={120} bannerId={bannerId}/>}
   <View style={[s.copy,!compact&&stacked&&s.copyStacked]}>
    <View style={s.nameRow}>
-    <GuildTaggedPlayerName plainTag name={name} guildTag={tag} tagColorId={tagColorId} numberOfLines={1} style={[s.name,!compact&&s.profileName,{color:nameColor.color}]}/>
+    <GuildTaggedPlayerName plainTag onArt={artBacked} name={name} guildTag={tag} tagColorId={tagColorId} numberOfLines={1} style={[s.name,!compact&&s.profileName,{color:artBacked?nameColor.color:readableAccent(C,nameColor.color)}]}/>
    </View>
    <View style={s.metaRow}><View style={s.levelPill}><Text style={s.levelText}>GUILD LV. {Math.max(1,Math.floor(level))}</Text></View>{typeof memberCount==='number'?<Text style={s.meta}>{memberCount}{typeof memberCap==='number'?'/'+memberCap:''} {st("MEMBERS")}</Text>:null}</View>
    {!compact&&motto?<Text numberOfLines={2} style={s.motto}>“{motto}”</Text>:null}

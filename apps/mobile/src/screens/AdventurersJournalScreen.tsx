@@ -41,7 +41,7 @@ export function AdventurersJournalScreen({state,onNavigate,embedded=false}:{stat
  const reserveLevels=(state.otherCharacters??[]).reduce((sum,row)=>sum+row.skills.reduce((inner,skill)=>inner+skill.level,0),0);
  const categories=[...new Set(JOURNAL_ACHIEVEMENTS_V42.map(row=>row.category))];
  const metrics=useMemo(()=>journalMetrics(state),[state]);
- const nextAchievement=useMemo(()=>JOURNAL_ACHIEVEMENTS_V42.filter(row=>journal?.unlockedAchievements?.[row.id]===undefined).map(row=>({row,progress:Math.max(0,metrics[row.metricKey]??0)})).sort((a,b)=>b.progress/b.row.target-a.progress/a.row.target)[0],[journal,metrics]);
+ const nextAchievement=useMemo(()=>JOURNAL_ACHIEVEMENTS_V42.filter(row=>journal?.unlockedAchievements?.[row.id]===undefined).map(row=>({row,progress:Math.max(0,metrics[row.metricKey]??0)})).sort((a,b)=>b.progress/b.row.target-a.progress/a.row.target).sort((a,b)=>Number(a.progress>=a.row.target)-Number(b.progress>=b.row.target))[0],[journal,metrics]);
  const discoveryPercent=codexTotal?Math.round(codexDiscovered/codexTotal*100):100;
  return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   <View style={s.journalHeader}>{!embedded?<Text accessibilityRole="header" style={s.heading}>{t("Adventurer's Journal")}</Text>:null}
@@ -59,7 +59,7 @@ export function AdventurersJournalScreen({state,onNavigate,embedded=false}:{stat
   </View>
   <DisclosureV2 title={t("Long-term Achievements")} summary={earnedAchievements+'/'+JOURNAL_ACHIEVEMENTS_V42.length+' · '+categories.length+' '+t("categories")} expanded={showAchievementInfo} onToggle={()=>setShowAchievementInfo(value=>!value)}>
     {nextAchievement?<View style={s.nextAchievement}><Text style={s.nextTitle}>{t("Next milestone: {title}",{title:journalAchievementDisplayTitle(language,nextAchievement.row.title)})}</Text>
-      <View style={s.sectionTitle}><Text style={s.sub}>{Math.floor(nextAchievement.progress).toLocaleString(language)} / {nextAchievement.row.target.toLocaleString(language)}</Text><Text style={s.sub}>{Math.min(100,Math.floor(nextAchievement.progress/nextAchievement.row.target*100))}%</Text></View>
+      <View style={s.sectionTitle}><Text style={s.sub}>{Math.floor(Math.min(nextAchievement.progress,nextAchievement.row.target)).toLocaleString(language)} / {nextAchievement.row.target.toLocaleString(language)}</Text><Text style={s.sub}>{Math.min(100,Math.floor(nextAchievement.progress/nextAchievement.row.target*100))}%</Text></View>
       <View accessibilityRole="progressbar" accessibilityLabel={journalAchievementDisplayTitle(language,nextAchievement.row.title)} accessibilityValue={{min:0,max:nextAchievement.row.target,now:Math.min(nextAchievement.progress,nextAchievement.row.target)}} style={s.track}><View style={[s.trackFill,{width:`${Math.min(100,Math.max(0,nextAchievement.progress/nextAchievement.row.target*100))}%`}]}/></View>
       <Text style={s.sub}>{t("Rewards are cosmetic titles rather than power.")}</Text>
     </View>:<Text style={s.nextTitle}>{t("All long-term achievements earned")}</Text>}
@@ -72,7 +72,7 @@ export function AdventurersJournalScreen({state,onNavigate,embedded=false}:{stat
  </ScrollView>;
 }
 function makeStyles(C:ThemeColors){return StyleSheet.create({
- recordTiles:{flexDirection:'row',flexWrap:'wrap',gap:6},recordTile:{flex:1,minWidth:82,borderWidth:1,borderTopWidth:2,borderColor:C.line,borderRadius:8,padding:7,gap:5,backgroundColor:C.panel2},recordNumber:{...typography.title,fontSize:17,fontVariant:['tabular-nums']},
+ recordTiles:{flexDirection:'row',flexWrap:'wrap',gap:6},recordTile:{flex:1,minWidth:92,borderWidth:1,borderTopWidth:2,borderColor:C.line,borderRadius:8,padding:7,gap:5,backgroundColor:C.panel2},recordNumber:{...typography.title,fontSize:17,fontVariant:['tabular-nums']},
  root:{padding:spacing.md,gap:spacing.md,paddingBottom:110},heading:{...typography.hero,color:C.text},title:{...typography.title,color:C.text},sub:{...typography.caption,color:C.muted,lineHeight:18},overline:{...typography.caption,color:C.accent,fontWeight:'900'},flex:{flex:1,minWidth:0},
  journalHeader:{padding:10,gap:6,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel},
  accountTotal:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6},accountTotalStack:{flexDirection:'column',alignItems:'flex-start'},accountLevels:{fontSize:20,fontWeight:'800',color:C.text},

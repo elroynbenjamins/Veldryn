@@ -27,6 +27,9 @@ import {rarityMeta} from '../core/item-rarity';
 function pct(current:number,max:number){return Math.max(0,Math.min(100,max>0?current/max*100:0));}
 function timeLabel(ms:number){return `${(Math.max(0,ms)/1000).toFixed(1)}s`;}
 
+/** Only legacy replays drank potions; talents, gems and lifesteal emit their own named heals. */
+const isPotionHeal=(event:StoryBossEvent)=>event.type==='heal'&&event.label==='Healing potion';
+
 export function StoryBossBattleModal({state,battle,message,onClose}:{state:GameState;battle:FallenKnightBattleResult;message:string;onClose:()=>void}){
  const {gt,gl,language}=useGameplayText();
   useMusicOverride('boss');
@@ -58,7 +61,7 @@ export function StoryBossBattleModal({state,battle,message,onClose}:{state:GameS
   const phase=current?.phase??1;
   const recent=visible.filter(event=>!['battle_start'].includes(event.type)).slice(-4).reverse();
   // Follow events that have actually played; do not reveal the precomputed fight totals.
-  const potionsUsedSoFar=visible.filter(event=>event.type==='heal').length;
+  const potionsUsedSoFar=visible.filter(isPotionHeal).length;
   const phasesReachedSoFar=Math.min(3,1+visible.filter(event=>event.type==='phase').length);
 
   useEffect(()=>{
@@ -89,6 +92,7 @@ export function StoryBossBattleModal({state,battle,message,onClose}:{state:GameS
       :`${event.critical?'CRIT · ':''}You hit for ${displayStat(event.amount??0).toLocaleString()}`;
     if(event.type==='class_skill')return `${battleText(language,event.label)} · ${battleText(language,event.skillKind==='heal'?'SKILL HEAL · {amount}':'SHIELD · {amount}',{amount:displayStat(event.amount??0).toLocaleString()})}`;
     if(event.type==='boss_hit')return `${event.critical?'CRIT · ':''}${event.label} hits for ${displayStat(event.amount??0).toLocaleString()}`;
+    if(event.type==='heal'&&!isPotionHeal(event))return `${battleText(language,event.label)} · ${battleText(language,'SKILL HEAL · {amount}',{amount:displayStat(event.amount??0).toLocaleString()})}`;
     if(event.type==='heal')return `Healing potion restores ${displayStat(event.amount??0).toLocaleString()} HP`;
     if(event.type==='phase'||event.type==='telegraph')return event.label;
     if(event.type==='player_miss'||event.type==='boss_miss')return event.label;

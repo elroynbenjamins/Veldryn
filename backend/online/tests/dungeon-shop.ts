@@ -28,6 +28,7 @@ async function run(){
    }
    if(name==='regional_chest_snapshot_server_v3')return {weekKey:'2026-11-09',ledger:{Sunscar:{earned:2,purchased:1},EffectGem:{earned:0,purchased:1}},inventory:{Sunscar:3,EffectGem:1}} as T;
    if(name==='dungeon_candy_purchase_server_v1'){candyPurchases.push(String(args.p_item_id));return {status:'purchased',balance:100} as T;}
+   if(name==='regional_chest_account_classes_v1')return {classes:['WAYFINDER','BASTION','DAWNKEEPER']} as T;
    if(name==='regional_chest_purchase_server_v2'){chestPurchases.push(String(args.p_item_id));return {status:'purchased',balance:100} as T;}
    if(name==='regional_chest_open_server_v2'){
     opens.push(args);

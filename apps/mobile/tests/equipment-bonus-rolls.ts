@@ -69,16 +69,19 @@ ok(equipmentBonusRange(2,'healingPower','gloves','mythic',4)![1]<
 
 ok(equipmentBonusConfig(t5,'common')?.count===2,'T5 Common has two bonuses');
 const earlyEquipmentPool=new Set(CLASSES.flatMap(cls=>equipmentBonusConfig(item('T5',cls.id,'gloves'),'uncommon')?.pool??[]));
-ok(earlyEquipmentPool.size===10,'New v10 equipment: Ward and Penetration, less the retired Evasion key');
-ok(!earlyEquipmentPool.has('evasion'),'v10 equipment must not mint Evasion: Haste carries the merged Speed stat');
+ok(earlyEquipmentPool.size===9,'v11 equipment: v10 less the retired healingPower key');
+ok(!earlyEquipmentPool.has('evasion'),'v11 equipment must not mint Evasion: Haste carries the merged Speed stat');
+ok(!earlyEquipmentPool.has('healingPower'),'v11 equipment must not mint Healing Power: abilityDamage carries Ability Power');
 for(const excluded of ['potency','tenacity'] as const)
   ok(!earlyEquipmentPool.has(excluded),'Deferred stat must not mint under new v6: '+excluded);
 ok(equipmentBonusConfig(t5,'uncommon',4)?.pool.includes('penetration'),
   'Historical v4 Damage rolls remain readable even after the launch pool shrinks');
 ok(!earlyEquipmentPool.has('tenacity'),
   'No new nonweapon receipt may mint Tenacity');
-ok(equipmentBonusConfig(t5,'common')?.pool.includes('abilityDamage')&&equipmentBonusConfig(t5,'common')?.pool.includes('healingPower'),
-  '2.0 v7 armor can roll Ability Damage and Healing Power');
+ok(equipmentBonusConfig(t5,'common')?.pool.includes('abilityDamage')&&!equipmentBonusConfig(t5,'common')?.pool.includes('healingPower'),
+  'v11 armor mints Ability Power only; Healing Power is retired from the pool');
+ok(equipmentBonusConfig(t5,'common',10)?.pool.includes('healingPower'),
+  'v10 receipts holding Healing Power must stay readable');
 ok(!equipmentBonusConfig(t5,'common',6)?.pool.includes('abilityDamage'),'v6 receipts keep their seven-stat pool');
 {
   const ad=equipmentBonusRange(5,'abilityDamage','gloves','uncommon')!,haste=equipmentBonusRange(5,'haste','gloves','uncommon')!;

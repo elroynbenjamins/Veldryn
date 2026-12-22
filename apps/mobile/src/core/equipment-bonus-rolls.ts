@@ -2,7 +2,7 @@ import {EQ2_SHARED_OFFHAND_CANDIDATES} from '../content/equipment-v2-shared-offh
 import {CLASSES} from '../content/classes';
 import {itemDef} from '../content/items';
 import {deterministicCraftRarityRoll} from './crafted-gear-rarity';
-import {weaponBonusRange,WEAPON_BONUS_LABELS,LAUNCH_SAFE_BONUS_STATS,LAUNCH_SAFE_ROLE_POOL,ABILITY_POWER_BONUS_STATS,WEAPON_BONUS_BPS_BY_BAND,WEAPON_BONUS_V9_POOL,WEAPON_BONUS_CURRENT_POOL,type WeaponBonusStat} from './weapon-bonus-rolls';
+import {weaponBonusRange,WEAPON_BONUS_LABELS,LAUNCH_SAFE_BONUS_STATS,LAUNCH_SAFE_ROLE_POOL,ABILITY_POWER_BONUS_STATS,WEAPON_BONUS_BPS_BY_BAND,WEAPON_BONUS_V9_POOL,WEAPON_BONUS_V10_POOL,WEAPON_BONUS_CURRENT_POOL,type WeaponBonusStat} from './weapon-bonus-rolls';
 import {rarityAdjustedBonusRange} from './bonus-roll-rarity';
 import type {ItemRarity} from './item-rarity';
 import type {GearSlot} from './types';
@@ -11,11 +11,11 @@ import type {GearSlot} from './types';
 export type EquipmentBonusStat=WeaponBonusStat;
 export interface EquipmentBonusRoll{stat:EquipmentBonusStat;basisPoints:number;}
 /** v7 (2.0): v6 pool plus Ability Damage and Healing Power, from the weapon v8 ranges. */
-/** v10 (Combat 2.0): v9 with Haste and Evasion merged into Speed. See
+/** v11 (Combat 2.0): v10 with Healing Power merged into Ability Power. See
  * WEAPON_BONUS_CURRENT_POOL for why, and for what stays readable. */
-export const EQUIPMENT_BONUS_ROLL_VERSION=10 as const;
-export type EquipmentBonusRollVersion=1|2|3|4|5|6|7|8|9|10;
-const TIER_ONE_BONUS_ROLL_VERSIONS:readonly EquipmentBonusRollVersion[]=[5,6,7,9,10];
+export const EQUIPMENT_BONUS_ROLL_VERSION=11 as const;
+export type EquipmentBonusRollVersion=1|2|3|4|5|6|7|8|9|10|11;
+const TIER_ONE_BONUS_ROLL_VERSIONS:readonly EquipmentBonusRollVersion[]=[5,6,7,9,10,11];
 export const SHARED_OFFHAND_BONUS_ROLL_VERSION=8 as const;
 const sharedCandidates=new Map(EQ2_SHARED_OFFHAND_CANDIDATES.map(p=>[p.id,p] as const));
 export function equipmentBonusMintVersion(itemId:string):EquipmentBonusRollVersion{return sharedCandidates.has(itemId)?SHARED_OFFHAND_BONUS_ROLL_VERSION:EQUIPMENT_BONUS_ROLL_VERSION;}
@@ -80,14 +80,16 @@ export function equipmentBonusConfig(itemId:string,rarity:ItemRarity,version:Equ
   if(sharedCandidates.has(itemId))return undefined;
   const tier=Number(/^T([1-9])_/.exec(item.equipmentSetId??'')?.[1]??item.equipmentTier??0);
   const role=CLASSES.find(c=>c.id===item.classRestriction)?.role;
-  if(item.type!=='gear'||!item.slot||!ELIGIBLE_SLOTS.has(item.slot)||tier<1||tier>9||(tier===1&&!TIER_ONE_BONUS_ROLL_VERSIONS.includes(version))||(version!==6&&version!==7&&version!==9&&version!==10&&!role))return undefined;
-  const count=tier>=5||((version===6||version===7||version===9||version===10||tier>=3)&&HIGH_RARITIES.includes(rarity))?2:1;
-  const pool:readonly EquipmentBonusStat[]=version===10?WEAPON_BONUS_CURRENT_POOL:version===9?WEAPON_BONUS_V9_POOL:version===7?ABILITY_POWER_BONUS_STATS:version===6?LAUNCH_SAFE_BONUS_STATS:version===1?LEGACY_ROLE_POOL[role!]:version===2?V2_ROLE_POOL[role!]:version===3?V3_ROLE_POOL[role!]:version===4?ROLE_POOL[role!]:LAUNCH_SAFE_ROLE_POOL[role!];
+  if(item.type!=='gear'||!item.slot||!ELIGIBLE_SLOTS.has(item.slot)||tier<1||tier>9||(tier===1&&!TIER_ONE_BONUS_ROLL_VERSIONS.includes(version))||(version!==6&&version!==7&&version!==9&&version!==10&&version!==11&&!role))return undefined;
+  const count=tier>=5||((version===6||version===7||version===9||version===10||version===11||tier>=3)&&HIGH_RARITIES.includes(rarity))?2:1;
+  const pool:readonly EquipmentBonusStat[]=version===11?WEAPON_BONUS_CURRENT_POOL:version===10?WEAPON_BONUS_V10_POOL:version===9?WEAPON_BONUS_V9_POOL:version===7?ABILITY_POWER_BONUS_STATS:version===6?LAUNCH_SAFE_BONUS_STATS:version===1?LEGACY_ROLE_POOL[role!]:version===2?V2_ROLE_POOL[role!]:version===3?V3_ROLE_POOL[role!]:version===4?ROLE_POOL[role!]:LAUNCH_SAFE_ROLE_POOL[role!];
   return {tier,role,slot:item.slot,count,pool};
 }
 
 /** Smaller per-slot percentages than weapons, guarding against nine-slot stacking. */
 export function equipmentBonusRange(tier:number,stat:EquipmentBonusStat,slot:GearSlot,rarity:ItemRarity='uncommon',version:EquipmentBonusRollVersion=EQUIPMENT_BONUS_ROLL_VERSION):readonly [number,number]|undefined{
+  // v11 is the Healing Power -> Ability Power merge: mint pool only, no range moves.
+  if(version===11)return equipmentBonusRange(tier,stat,slot,rarity,10);
   // v10 is the Haste/Evasion -> Speed merge: mint pool and labels only, no range moves.
   if(version===10)return equipmentBonusRange(tier,stat,slot,rarity,9);
   if(version===9){
@@ -173,7 +175,7 @@ export function rollSharedOffhandBonuses(itemId:string,rarity:ItemRarity,receipt
 
 /** Missing receipts remain unrolled. Reject any malformed/version-mismatched stat set. */
 export function normalizeEquipmentBonuses(itemId:string,rarity:ItemRarity,raw:unknown,version:unknown):EquipmentBonusRoll[]|undefined{
-  if(version!==1&&version!==2&&version!==3&&version!==4&&version!==5&&version!==6&&version!==7&&version!==8&&version!==9&&version!==10)return undefined;
+  if(version!==1&&version!==2&&version!==3&&version!==4&&version!==5&&version!==6&&version!==7&&version!==8&&version!==9&&version!==10&&version!==11)return undefined;
   const cfg=equipmentBonusConfig(itemId,rarity,version);
   if(!cfg||!Array.isArray(raw)||raw.length!==cfg.count)return undefined;
   if(version===8&&raw[0]?.stat!==sharedOffhandBonusConfig(itemId,rarity)?.preferred)return undefined;

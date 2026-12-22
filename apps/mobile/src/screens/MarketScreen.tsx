@@ -8,6 +8,7 @@ import {SocialActionButton} from '../components/SocialActionButton';
 import {LoadingState} from '../components/LoadingState';
 import {FilterChipV2,ScreenTitleV2,TabsV2} from '../components/GameUiV2';
 import {MarketInboxPanel} from './MarketInboxPanel';
+import {loadMarketInbox} from '../online/market-inbox';
 import {useGameTheme} from '../theme/ThemeContext';
 import {spacing,typography,touchTargetMin,type ThemeColors} from '../theme/theme';
 import {
@@ -133,6 +134,7 @@ export function MarketScreen({state,online,onRefresh}:{
  const [selected,setSelected]=useState<SellableStack|null>(null);
  const [guide,setGuide]=useState<MarketMaterial|null>(null);
  const [quantity,setQuantity]=useState(0),[price,setPrice]=useState('');
+ const [pending,setPending]=useState(0);
  const [loading,setLoading]=useState(false),[busy,setBusy]=useState(false);
  const [error,setError]=useState(''),[notice,setNotice]=useState('');
  const running=useRef(false),generation=useRef(0);
@@ -160,6 +162,15 @@ export function MarketScreen({state,online,onRefresh}:{
   finally{if(token===generation.current)setLoading(false);}
  },[status.enabled,search]);
 
+ /** Unclaimed deliveries, shown as a badge so a bought stack is never lost in
+  * an inbox the player has no reason to open. Advisory only: a failure here
+  * must not surface as an error or block browsing. */
+ const refreshPending=useCallback(async()=>{
+  if(!status.enabled)return;
+  try{setPending(Number((await loadMarketInbox(false,0)).pendingCount)||0);}
+  catch{/* the badge is advisory; the Deliveries tab reports its own errors */}
+ },[status.enabled]);
+
  const loadSell=useCallback(async()=>{
   if(!status.enabled)return;
   try{setOffers(await loadMyMarketOffers(false,0));setError('');}
@@ -169,6 +180,7 @@ export function MarketScreen({state,online,onRefresh}:{
  useEffect(()=>{
   if(tab==='buy')void loadDepth();
   if(tab==='sell')void loadSell();
+  void refreshPending();
   return()=>{generation.current++;};
  },[tab,status.enabled]);
 
@@ -239,13 +251,13 @@ export function MarketScreen({state,online,onRefresh}:{
    itemId:buyingId,units:chosen.units,totalGold:chosen.totalGold});
   setNotice(a('Bought {units} for {gold} Gold. Collect it in Deliveries.',
    {units:n(Number(bought.units)||chosen.units),gold:n(Number(bought.goldSpent)||chosen.totalGold)}));
-  await onRefresh();await openMaterial(null);await loadDepth();
+  await onRefresh();await openMaterial(null);await loadDepth();await refreshPending();
  });
 
  const cancel=(offerId:string)=>guard(async()=>{
   await cancelMarketOffer(offerId);
   setNotice(a('Listing cancelled. Collect the items in Deliveries.'));
-  await refreshStatus();await loadSell();
+  await refreshStatus();await loadSell();await refreshPending();
  });
 
  if(!ready)return <View style={s.root}><LoadingState compact label={a('Opening the Market…')}/></View>;
@@ -261,7 +273,7 @@ export function MarketScreen({state,online,onRefresh}:{
   <TabsV2<MarketTab> domain="social" active={tab} onChange={setTab} options={[
    {id:'buy',label:a('Buy')},
    {id:'sell',label:a('Sell'),badge:status.activeOffers?String(status.activeOffers):undefined},
-   {id:'deliveries',label:a('Deliveries')},
+   {id:'deliveries',label:a('Deliveries'),badge:pending?String(pending):undefined},
   ]}/>
   {!online?<Text style={s.muted}>{a('Sign in to buy and sell.')}</Text>:null}
   {!!error?<Text accessibilityRole="alert" style={s.error}>{error}</Text>:null}

@@ -237,6 +237,25 @@ async function main(){
   assert.equal(ready.reduce((total,row)=>total+Number(row.quantity),0),30,
    'the delivered units must equal the units bought');
 
+  // --- Both deliveries claim into ONE merged inventory stack ---------------
+  // V19 is the first buyer action that can produce two deliveries of the SAME
+  // material, so the claim path has to merge them into one stack rather than
+  // occupy a second inventory slot. No purchase before V19 could test this.
+  for(const row of ready){
+   const claim=await json('select public.market_inbox_claim_v4($1,$2,$3)',
+    ['purchased',row.deliveryId,'inventory']);
+   assert.equal(claim.claimed,true,
+    'a ready delivery refused to claim: '+JSON.stringify(claim));
+  }
+  assert.deepEqual(await json(
+   "select state#>'{inventory,stacks}' from public.online_game_states where account_id=$1",[CHAI]),
+   [{itemId:'COPPER_ORE',quantity:30}],
+   'the two deliveries of one fill must merge into a single inventory stack');
+  assert.equal(Number((await json('select public.market_inbox_state_v4($1,$2)',
+   [false,0])).pendingCount),0,'every delivery of the fill must end up claimed');
+  assert.equal(await goldOf(CHAI),beforeChai-310,
+   'claiming a delivery must not move Gold a second time');
+
   // --- A replayed fill does not buy twice ----------------------------------
   const goldAfterFill=await goldOf(CHAI);
   await refuses('market_fill_not_available','select public.market_buy_units_v19($1,$2,$3,$4)',
@@ -253,7 +272,8 @@ async function main(){
 
   console.log('PASS: Player Market V19 collapses 3 listings into 1 material row, offers only '
    +'purchasable amounts, fills 30 units across 2 listings in one transaction with Gold '
-   +'conserved and the 5% fee burned on each, and closes with the kill switch');
+   +'conserved and the 5% fee burned on each, merges both deliveries into one claimed '
+   +'stack, and closes with the kill switch');
  }finally{
   await db.close();
   rmSync(dir,{recursive:true,force:true});

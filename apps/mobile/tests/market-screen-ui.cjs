@@ -40,6 +40,23 @@ test('buying is by material: one row per material, not one per listing',()=>{
  assert.ok(!screen.includes('browseMarket'),'the screen must not browse per listing any more');
 });
 
+test('an unclaimed purchase is visible without opening the Deliveries tab',()=>{
+ // One V19 fill can spend across several listings and therefore arrive as
+ // several deliveries, none of which reach the player's inventory until it is
+ // claimed. The badge is the only thing on the screen that says so.
+ assert.match(screen,/loadMarketInbox/);
+ assert.match(screen,/\{id:'deliveries',label:a\('Deliveries'\),badge:pending\?String\(pending\):undefined\}/);
+ // The count is re-read after every action that can create a delivery, and
+ // after the player leaves the tab where they claim them.
+ for(const after of [/await loadDepth\(\);await refreshPending\(\)/,
+  /await loadSell\(\);await refreshPending\(\)/,
+  /if\(tab==='sell'\)void loadSell\(\);\s*void refreshPending\(\)/]){
+  assert.match(screen,after);
+ }
+ // A failed count must never present itself as a Market error.
+ assert.match(screen,/catch\{\/\* the badge is advisory/);
+});
+
 test('the amount sheet offers only amounts the server said are purchasable',()=>{
  // The ladder comes from market_material_v19 and is never computed here: a
  // purchase is whole-offer, so an invented amount would be refused.

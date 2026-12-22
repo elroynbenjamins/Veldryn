@@ -11,6 +11,8 @@ export const socialTranslationRows = {
   "+{count} more Epic+ crafts": ["+{count} weitere epische Gegenstände","+{count} creaciones épicas más","+{count} extra epische creaties","+{count} altre creazioni epiche","+{count} créations épiques de plus"],
   "Show crafting announcements": ["Herstellungsmitteilungen anzeigen","Mostrar avisos de fabricación","Maakmeldingen tonen","Mostra annunci di creazione","Afficher les annonces de fabrication"],
   "Hide crafting announcements": ["Herstellungsmitteilungen ausblenden","Ocultar avisos de fabricación","Maakmeldingen verbergen","Nascondi annunci di creazione","Masquer les annonces de fabrication"],
+  "Show crafting": ["Herstellung anzeigen","Mostrar fabricación","Maken tonen","Mostra creazioni","Afficher fabrication"],
+  "Hide crafting": ["Herstellung ausblenden","Ocultar fabricación","Maken verbergen","Nascondi creazioni","Masquer fabrication"],
   "Inspect crafted equipment": ["Hergestellte Ausrüstung ansehen","Inspeccionar equipo fabricado","Gemaakte uitrusting bekijken","Esamina equipaggiamento creato","Examiner l’équipement fabriqué"],
   "System · Crafting": ["System · Herstellung","Sistema · Fabricación","Systeem · Maken","Sistema · Creazione","Système · Fabrication"],
   "Crafted equipment ({count})": ["Hergestellte Ausrüstung ({count})","Equipo fabricado ({count})","Gemaakte uitrusting ({count})","Equipaggiamento creato ({count})","Équipement fabriqué ({count})"],

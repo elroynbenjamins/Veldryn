@@ -17,13 +17,13 @@ import type {ProfileGuildIdentity} from '../core/profile-guild';
 export const WORLD_CHANNELS=[
   {id:'world-1',name:'English',language:'English'},
   {id:'world-2',name:'Spanish',language:'Spanish'},
-  {id:'world-3',name:'Global 1',language:'Global'},
+  {id:'world-3',name:'World',language:'Global'},
   {id:'world-4',name:'Global 2',language:'Global'},
 ] as const;
-/** Only English and Spanish are exposed by the client for now.
+/** English, Spanish and World are exposed by the client.
  * Keep the original WORLD_CHANNELS registry and existing database IDs intact.
  */
-export const VISIBLE_WORLD_CHANNELS=WORLD_CHANNELS.slice(0,2);
+export const VISIBLE_WORLD_CHANNELS=WORLD_CHANNELS.slice(0,3);
 export type WorldMessage={id:string;sender_name:string;body:string;created_at:string;account_id:string;guild_tag?:string|null;guild_tag_color_id?:string|null;player_name_style?:PlayerNameStylePreference|null;player_badges?:PlayerBadgeIdentity};
 export type OnlineGuild={background_id?:GuildBackgroundId;member_count?:number;id:string;name:string;tag:string|null;tag_color_id:GuildTagColorId;level:number;member_cap:number;minimum_level:number;join_policy:'open'|'apply'|'invite';banner_id:GuildBannerId;profile_frame_id:GuildFrameId;name_color_id:GuildNameColorId;nameplate_id:GuildNameplateId;motto:string};
 export type GuildMember={account_id:string;display_name:string;role:'leader'|'officer'|'member';joined_at:string;last_active_at?:string|null;guild_tag?:string|null;guild_tag_color_id?:string|null;player_name_style?:PlayerNameStylePreference|null;player_badges?:PlayerBadgeIdentity};

@@ -1,4 +1,4 @@
-/** Temporary launch visibility: English/Spanish only, without deleting world-3/4. */
+/** Visibility: English, Spanish and World; Global 2 hidden without deleting world-4. */
 import {assert} from './test-assert';
 import {
  VISIBLE_WORLD_CHAT_CHANNEL_IDS,isVisibleWorldChatChannel,
@@ -7,25 +7,25 @@ import {
 const fs=require('fs') as {readFileSync:(path:string,encoding:string)=>string};
 const read=(path:string)=>fs.readFileSync(path,'utf8');
 
-assert.deepEqual([...VISIBLE_WORLD_CHAT_CHANNEL_IDS],['world-1','world-2']);
+assert.deepEqual([...VISIBLE_WORLD_CHAT_CHANNEL_IDS],['world-1','world-2','world-3']);
 assert.equal(isVisibleWorldChatChannel('world-1'),true);
 assert.equal(isVisibleWorldChatChannel('world-2'),true);
-assert.equal(isVisibleWorldChatChannel('world-3'),false);
+assert.equal(isVisibleWorldChatChannel('world-3'),true);
 assert.equal(isVisibleWorldChatChannel('world-4'),false);
 assert.equal(isVisibleWorldChatChannel('anything-else'),false);
-for(const [preference,expected] of [[undefined,0],[0,0],[1,0],[2,1],[3,0],[4,0],[-1,0],[999,0],[NaN,0]] as const){
+for(const [preference,expected] of [[undefined,0],[0,0],[1,0],[2,1],[3,2],[4,0],[-1,0],[999,0],[NaN,0]] as const){
  assert.equal(defaultVisibleWorldChatIndex(preference),expected,'legacy chat preference must never open a hidden channel: '+preference);
 }
-for(const [index,expected] of [[undefined,0],[-1,0],[0,0],[1,1],[2,0],[3,0],[999,0],[NaN,0]] as const){
+for(const [index,expected] of [[undefined,0],[-1,0],[0,0],[1,1],[2,2],[3,0],[999,0],[NaN,0]] as const){
  assert.equal(visibleWorldChatIndex(index),expected,'invalid picker index must never open hidden channels: '+index);
 }
 
 const social=read('src/online/social.ts');
 assert.ok(social.includes("id:'world-1',name:'English'"),'English retains its existing database ID');
 assert.ok(social.includes("id:'world-2',name:'Spanish'"),'Spanish retains its existing database ID');
-assert.ok(social.includes("id:'world-3',name:'Global 1'"),'Global 1 data and server ID preserved');
+assert.ok(social.includes("id:'world-3',name:'World'"),'World retains its existing database ID');
 assert.ok(social.includes("id:'world-4',name:'Global 2'"),'Global 2 data and server ID preserved');
-assert.ok(social.includes('VISIBLE_WORLD_CHANNELS=WORLD_CHANNELS.slice(0,2)'),
+assert.ok(social.includes('VISIBLE_WORLD_CHANNELS=WORLD_CHANNELS.slice(0,3)'),
  'visible UI channels must derive from a single allowlist rather than deleting chat data');
 
 const overlay=read('src/components/ChatOverlay.tsx');
@@ -43,14 +43,14 @@ assert.ok(dock.includes('visibleWorldChatIndex(selectedChannel-1)')&&dock.includ
  'collapsed chat preview must ignore hidden saved channels');
 assert.ok(online.includes('visibleWorldChatIndex(selectedChannel??localChannel)'),
  'standalone chat must ignore hidden selected channel indices');
-assert.ok(demo.includes("const channels=[['English','English'],['Spanish','Spanish']];"),
- 'local demo must have only two selectable channels');
+assert.ok(demo.includes("const channels=[['English','English'],['Spanish','Spanish'],['World','Global']];"),
+ 'local demo must have three selectable channels');
 assert.ok(demo.includes('visibleWorldChatIndex(selectedChannel??localChannel)'),
  'local demo should not display old Global channels via saved defaults');
-assert.ok(settings.includes("([{id:1,label:'English'},{id:2,label:'Spanish'}] as const)"),
- 'Settings offers exactly English and Spanish');
+assert.ok(settings.includes("([{id:1,label:'English'},{id:2,label:'Spanish'},{id:3,label:'World'}] as const)"),
+ 'Settings offers English, Spanish and World');
 assert.ok(!settings.includes("label:'Global 1'")&&!settings.includes("label:'Global 2'"),
  'Settings must not re-enable hidden World Chat choices');
 assert.ok(settings.includes('defaultVisibleWorldChatIndex(state.settings.defaultWorldChat)+1===channel.id'),
- 'old preferences 3/4 show English as the default selected setting');
-console.log('PASS: English and Spanish World Chat visible; Global 1/2 hidden without deleting their channel IDs or messages');
+ 'old preferences 3/4 show correct default selected setting');
+console.log('PASS: English, Spanish and World Chat visible; Global 2 hidden without deleting its channel ID or messages');

@@ -52,7 +52,7 @@ const specMods:Readonly<Record<string,Modifiers>>={
   // Hidden balance candidate: modest shared spell-power floor, separate DoT/direct identities.
   // Preserve healing, critical chance, control timing and resource mechanics.
   Cursebinder:{attack:.06,dot:.20,heal:.02},Voidcaller:{attack:.06,direct:.14,critChance:.01},
-  Bladedancer:{haste:.06,critChance:.03},Shadowblade:{evasion:42,defense:.04,direct:.04},
+  Bladedancer:{haste:.06,critChance:.03},Shadowblade:{evasion:.042,defense:.04,direct:.04},
   Lightbringer:{heal:.12,hot:.08},Sunwarden:{direct:.08,shield:.07},
   Earthwarden:{shield:.12,defense:.05},Runeshaper:{haste:.05,direct:.07},
 };

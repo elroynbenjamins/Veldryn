@@ -51437,7 +51437,7 @@ function damageAfterMitigation(attackPowerValue, abilityCoeff, mitigation2, vari
   return crit ? normal * critMultiplier : normal;
 }
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
+// node_modules/@noble/hashes/esm/utils.js
 function isBytes(a) {
   return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array";
 }
@@ -51518,7 +51518,7 @@ function createHasher(hashCons) {
   return hashC;
 }
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/hmac.js
+// node_modules/@noble/hashes/esm/hmac.js
 var HMAC = class extends Hash {
   constructor(hash3, _key) {
     super();
@@ -51586,7 +51586,7 @@ var HMAC = class extends Hash {
 var hmac = (hash3, key2, message) => new HMAC(hash3, key2).update(message).digest();
 hmac.create = (hash3, key2) => new HMAC(hash3, key2);
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
+// node_modules/@noble/hashes/esm/_md.js
 function setBigUint64(view, byteOffset, value, isLE) {
   if (typeof view.setBigUint64 === "function")
     return view.setBigUint64(byteOffset, value, isLE);
@@ -51706,7 +51706,7 @@ var SHA256_IV = /* @__PURE__ */ Uint32Array.from([
   1541459225
 ]);
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
+// node_modules/@noble/hashes/esm/sha2.js
 var SHA256_K = /* @__PURE__ */ Uint32Array.from([
   1116352408,
   1899447441,
@@ -51846,7 +51846,7 @@ var SHA256 = class extends HashMD {
 };
 var sha256 = /* @__PURE__ */ createHasher(() => new SHA256());
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
+// node_modules/@noble/hashes/esm/sha256.js
 var sha2562 = sha256;
 
 // src/server/combat/deterministic-rng.ts
@@ -73342,7 +73342,7 @@ var specMods = {
   Cursebinder: { attack: 0.06, dot: 0.2, heal: 0.02 },
   Voidcaller: { attack: 0.06, direct: 0.14, critChance: 0.01 },
   Bladedancer: { haste: 0.06, critChance: 0.03 },
-  Shadowblade: { evasion: 42, defense: 0.04, direct: 0.04 },
+  Shadowblade: { evasion: 0.042, defense: 0.04, direct: 0.04 },
   Lightbringer: { heal: 0.12, hot: 0.08 },
   Sunwarden: { direct: 0.08, shield: 0.07 },
   Earthwarden: { shield: 0.12, defense: 0.05 },

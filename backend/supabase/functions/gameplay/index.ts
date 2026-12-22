@@ -47595,7 +47595,7 @@ function normalizeCraftedGearInstances(raw2) {
       if (item.type !== "gear") return [];
       const rarity = ["common", "uncommon", "rare", "epic", "legendary", "mythic"].includes(row.rarity) ? row.rarity : itemRarity(item);
       const enhancement = row.enhancement && typeof row.enhancement === "object" ? row.enhancement : {};
-      const version = row.weaponBonusRollVersion === 1 || row.weaponBonusRollVersion === 2 || row.weaponBonusRollVersion === 3 || row.weaponBonusRollVersion === 4 || row.weaponBonusRollVersion === 5 || row.weaponBonusRollVersion === 6 || row.weaponBonusRollVersion === 7 || row.weaponBonusRollVersion === 8 || row.weaponBonusRollVersion === 9 || row.weaponBonusRollVersion === 10 ? row.weaponBonusRollVersion : row.weaponBonusRollVersion === void 0 && Array.isArray(row.weaponBonuses) ? 1 : void 0;
+      const version = row.weaponBonusRollVersion === 1 || row.weaponBonusRollVersion === 2 || row.weaponBonusRollVersion === 3 || row.weaponBonusRollVersion === 4 || row.weaponBonusRollVersion === 5 || row.weaponBonusRollVersion === 6 || row.weaponBonusRollVersion === 7 || row.weaponBonusRollVersion === 8 || row.weaponBonusRollVersion === 9 || row.weaponBonusRollVersion === 10 || row.weaponBonusRollVersion === 11 ? row.weaponBonusRollVersion : row.weaponBonusRollVersion === void 0 && Array.isArray(row.weaponBonuses) ? 1 : void 0;
       return [{
         id: String(row.id).slice(0, 180),
         itemId: item.id,
@@ -47608,7 +47608,7 @@ function normalizeCraftedGearInstances(raw2) {
         weaponBonuses: version ? normalizeWeaponBonuses(item.id, rarity, row.weaponBonuses, version) : void 0,
         weaponBonusRollVersion: version,
         equipmentBonuses: normalizeEquipmentBonuses(item.id, rarity, row.equipmentBonuses, row.equipmentBonusRollVersion),
-        equipmentBonusRollVersion: row.equipmentBonusRollVersion === 1 || row.equipmentBonusRollVersion === 2 || row.equipmentBonusRollVersion === 3 || row.equipmentBonusRollVersion === 4 || row.equipmentBonusRollVersion === 5 || row.equipmentBonusRollVersion === 6 || row.equipmentBonusRollVersion === 7 || row.equipmentBonusRollVersion === 8 || row.equipmentBonusRollVersion === 9 || row.equipmentBonusRollVersion === 10 ? row.equipmentBonusRollVersion : void 0,
+        equipmentBonusRollVersion: row.equipmentBonusRollVersion === 1 || row.equipmentBonusRollVersion === 2 || row.equipmentBonusRollVersion === 3 || row.equipmentBonusRollVersion === 4 || row.equipmentBonusRollVersion === 5 || row.equipmentBonusRollVersion === 6 || row.equipmentBonusRollVersion === 7 || row.equipmentBonusRollVersion === 8 || row.equipmentBonusRollVersion === 9 || row.equipmentBonusRollVersion === 10 || row.equipmentBonusRollVersion === 11 ? row.equipmentBonusRollVersion : void 0,
         acquireSource: "craft",
         sourceReceiptKey: String(row.sourceReceiptKey ?? row.id).slice(0, 200),
         createdAtMs: Math.max(0, Math.floor(Number(row.createdAtMs) || 0)),

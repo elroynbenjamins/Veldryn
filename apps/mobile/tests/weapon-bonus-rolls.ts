@@ -214,8 +214,8 @@ ok(!normalizeWeaponBonuses(t5,'common',null),'Legacy missing rolls remain missin
 const state=createCharacter(newGame(1),'WAYFINDER','Weapon Bonus Tester','male');
 const owner=state.character!.id;
 const starterWeapon=draftCraftedGearInstance({itemId:t1,ownerCharacterId:owner,jobId:'t1-weapon-affix',createdAtMs:1,roll:.31});
-ok(starterWeapon.weaponBonusRollVersion===10&&starterWeapon.weaponBonuses?.length===1,
-  'New T1 weapons need one persistent version-10 bonus');
+ok(starterWeapon.weaponBonusRollVersion===11&&starterWeapon.weaponBonuses?.length===1,
+  'New T1 weapons need one persistent version-11 bonus');
 const loadedStarterWeapon=normalizeCraftedGearInstances([starterWeapon])[0];
 ok(JSON.stringify(loadedStarterWeapon.weaponBonuses)===JSON.stringify(starterWeapon.weaponBonuses),
   'T1 forged weapon affix must survive exact-copy save normalization');

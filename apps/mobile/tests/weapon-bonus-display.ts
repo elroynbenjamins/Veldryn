@@ -44,7 +44,7 @@ for(const tier of ['T1','T2','T3','T4','T5','T6','T7','T8','T9']){
   check(recipe,`Missing ${tier} forged weapon recipe`);
   const config=weaponBonusConfig(recipe!.output.itemId,'common');
   check(config?.tier===Number(tier.slice(1)),'Forge disclosure must match selected recipe tier');
-  check(config?.pool.length===10,'Forge disclosure must include exactly ten live stats');
+  check(config?.pool.length===9,'Forge disclosure must include exactly nine live stats');
   check(config?.count===(Number(tier.slice(1))>=5?2:1),'Per-tier bonus count must match Forge eligibility');
   for(const stat of WEAPON_BONUS_CURRENT_POOL){
     const range=weaponBonusRange(config!.tier,stat);

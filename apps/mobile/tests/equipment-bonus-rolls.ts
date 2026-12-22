@@ -113,12 +113,12 @@ ok(!normalizeEquipmentBonuses(t5,'common',[{stat:'haste',basisPoints:50},{stat:'
 
 const initial=createCharacter(newGame(1),'WAYFINDER','Roll Tester','male');
 const starter=draftCraftedGearInstance({itemId:t1,ownerCharacterId:initial.character!.id,jobId:'t1-gloves-receipt',createdAtMs:1,roll:.3});
-ok(starter.equipmentBonuses?.length===1&&starter.equipmentBonusRollVersion===10,
+ok(starter.equipmentBonuses?.length===1&&starter.equipmentBonusRollVersion===11,
   'T1 forged gloves must gain one permanent safe roll');
 ok(JSON.stringify(normalizeCraftedGearInstances([starter])[0].equipmentBonuses)===JSON.stringify(starter.equipmentBonuses),
   'T1 roll must survive the exact-copy save/load normalization');
 const crafted=draftCraftedGearInstance({itemId:t2,ownerCharacterId:initial.character!.id,jobId:'t2-gloves-receipt',createdAtMs:1,roll:.3});
-ok(crafted.equipmentBonuses?.length===1&&crafted.equipmentBonusRollVersion===10,
+ok(crafted.equipmentBonuses?.length===1&&crafted.equipmentBonusRollVersion===11,
   'A fresh T2 forged glove must gain a persistent single bonus');
 const loaded=normalizeCraftedGearInstances([crafted])[0];
 ok(!crafted.equipmentBonuses?.some(b=>b.stat==='tenacity'),

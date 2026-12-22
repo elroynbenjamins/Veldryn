@@ -11,7 +11,7 @@ const FROSTFALL:LiveEventVisualBundle={
  badgeIcon:require('../../assets/events/frostfall/badge.png'),
  commonCurrencyIcon:require('../../assets/events/frostfall/currency_frostbell_token.png'),
  prestigeCurrencyIcon:require('../../assets/events/frostfall/currency_aurora_chime.png'),
- candyIcon:require('../../assets/events/frostfall/candy_frostmint.png'),
+ candyIcon:require('../../assets/events/frostfall/candy_frostmint.webp'),
  discoveryArt:EMPTY_ART,
  rewardArt:{
   EVT_PET_015:require('../../assets/event_collectibles/frostfall_festival/pets/EVT_PET_015_Snowbell_Pup.png'),
@@ -29,9 +29,9 @@ const FROSTFALL:LiveEventVisualBundle={
   'event:frostfall-2026-snowbell':require('../../assets/profile-icons-v1/frostfall-2026-snowman.webp'),
   'event:frostfall-2026-maiden':require('../../assets/profile-icons-v1/frostfall-2026-maiden.webp'),
   'event:frostfall-2026-adventurer':require('../../assets/profile-icons-v1/frostfall-2026-adventurer.webp'),
-  'EVT_ANNUAL_012_2026:candy:skill':require('../../assets/events/frostfall/candy_frostmint.png'),
-  'EVT_ANNUAL_012_2026:candy:combat':require('../../assets/events/frostfall/candy_frostmint.png'),
-  'EVT_ANNUAL_012_2026:candy:companion':require('../../assets/events/frostfall/candy_frostmint.png'),
+  'EVT_ANNUAL_012_2026:candy:skill':require('../../assets/events/frostfall/candy_frostmint.webp'),
+  'EVT_ANNUAL_012_2026:candy:combat':require('../../assets/events/frostfall/candy_frostmint.webp'),
+  'EVT_ANNUAL_012_2026:candy:companion':require('../../assets/events/frostfall/candy_frostmint.webp'),
  },
 };
 const GENERIC:LiveEventVisualBundle={heroBackground:require('../../assets/card-backgrounds/veilbreak_portrait.webp'),discoveryArt:EMPTY_ART,rewardArt:EMPTY_ART};

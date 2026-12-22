@@ -164,6 +164,94 @@ Before adding a backend feature, answer all of these:
 12. Could several lightweight status calls be combined without creating an oversized RPC?
 13. Does staging really need production cadence all day?
 
+## Monthly activity rollup
+
+Migration `20261222120000_player_activity_monthly_rollup_v1.sql` adds:
+
+- `player_activity_monthly` — pre-aggregated per-account monthly summaries
+- `private.rollup_player_activity_monthly_v1()` — idempotent rollup for completed months
+- `private.prune_player_activity_daily_v1()` — removes rolled-up daily rows past retention
+- `private.prune_player_presence_5m_v1()` — removes old 5-minute presence buckets
+
+Migration `20261222120100_player_monthly_analytics_v1.sql` adds:
+
+- `player_monthly_analytics_server_v1(p_months)` — reads from monthly rollup for historical
+  data and daily table for the current incomplete month. Replaces full daily-table scans for
+  long-range analytics.
+
+### Scheduler layout
+
+Production target:
+
+- `veldryn-monthly-activity-rollup`: 04:17 UTC on the 1st of each month
+- `veldryn-daily-activity-prune`: daily at 04:37 UTC, keeping current + 2 prior months
+- `veldryn-presence-prune`: daily at 04:47 UTC, keeping 14 days
+
+Staging target:
+
+- Same jobs, but daily prune keeps 1 prior month and presence keeps 7 days
+
+Apply after migration: `backend/supabase/ops/schedule_monthly_rollup.sql` (production) or
+`backend/supabase/ops/schedule_monthly_rollup_staging.sql` (staging).
+
+### Initial backfill
+
+After deploying, run the rollup once to seed all historical months:
+
+```sql
+select private.rollup_player_activity_monthly_v1();
+```
+
+To re-roll a specific month (e.g. after fixing bad data):
+
+```sql
+select private.rollup_player_activity_monthly_v1('2026-11-01'::date);
+```
+
+### Verification
+
+Monthly rollup status:
+
+```sql
+select
+  activity_month,
+  count(*) as accounts,
+  sum(active_days) as total_active_days,
+  round(sum(estimated_active_seconds)::numeric / 3600, 1) as total_hours,
+  min(rolled_up_at) as earliest_rollup,
+  max(rolled_up_at) as latest_rollup
+from public.player_activity_monthly
+group by activity_month
+order by activity_month desc;
+```
+
+Daily rows remaining vs rolled up:
+
+```sql
+select
+  date_trunc('month', activity_date)::date as month,
+  count(*) as daily_rows,
+  exists(
+    select 1 from public.player_activity_monthly m
+    where m.activity_month = date_trunc('month', d.activity_date)::date
+    limit 1
+  ) as has_rollup
+from public.player_activity_daily d
+group by 1
+order by 1 desc;
+```
+
+Presence table size:
+
+```sql
+select
+  count(*) as rows,
+  pg_size_pretty(pg_total_relation_size('public.player_presence_5m')) as size,
+  min(bucket_start) as oldest,
+  max(bucket_start) as newest
+from public.player_presence_5m;
+```
+
 ## Verification queries
 
 Current cron jobs:

@@ -1,0 +1,90 @@
+import {Pressable,Text,View} from 'react-native';
+import {GameButton} from '../GameButton';
+import {ItemArtwork} from '../ItemArtwork';
+import {localizedItemName} from '../../i18n/starter-item-names';
+import {
+ PARTY_EVENT_FULL_REWARD_POINTS,PARTY_EVENT_PARTICIPATION_POINTS,partyEventMemberPoints,partyEventRewardTier,partyEventStageGates,partyEventStageView,
+ type PartyEventGate,type PartyEventInstance,type PartyEventStatus,
+} from '../../core/party-events-live';
+import {PARTY_EVENT_PREPARATION_COPY,partyEventVoteLabel} from '../../content/party-event-content';
+import type {PartyEventShared} from './party-event-styles';
+
+const DONATION_STEPS=[10,100] as const;
+type Language=Parameters<typeof localizedItemName>[0];
+
+/** A running event below the stage road: what the stage still asks for, the vote, the supply
+ * orders and the party. */
+export function PartyEventRunning({event,status,busy,over,clock,n,s,gl,language,ownedCount,onDonate,onVote,onRefreshLoadout}:PartyEventShared&{event:PartyEventInstance;status:PartyEventStatus;
+ busy:boolean;over:boolean;clock:(until:string|null)=>string;language:Language;ownedCount?:(itemId:string)=>number;
+ onDonate:(orderId:string,quantity:number)=>unknown;onVote:(voteId:string,option:string)=>void;onRefreshLoadout:()=>unknown}){
+ const view=partyEventStageView(event),gates=partyEventStageGates(event);
+ const orders=event.supplyOrders.filter(order=>order.stage===event.stage);
+ const gateLabel=(gate:PartyEventGate)=>gate.kind==='points'?gl('Event Points'):gate.kind==='supplies'?gl('Required supplies'):gl('Party vote');
+ const gateValue=(gate:PartyEventGate)=>gate.kind==='points'?n(gate.have)+' / '+n(gate.need)
+  :gate.kind==='supplies'?gl('{have} of {need} delivered').replace('{have}',n(gate.have)).replace('{need}',n(gate.need))
+  :gate.done?gl('decided'):gl('{have} of {need} voted').replace('{have}',n(gate.have)).replace('{need}',n(gate.need));
+ return <>
+  {!over?<View style={s.card}>
+   <Text style={s.cardTitle}>{gl(event.stage===3?'To finish the goal':'To reach the next stage')}</Text>
+   {gates.map(gate=><View key={gate.kind} style={s.gate} accessible accessibilityLabel={gateLabel(gate)+', '+gateValue(gate)+', '+gl(gate.done?'done':'open')}>
+    <View style={[s.gateMark,gate.done&&s.gateMarkDone]}>{gate.done?<Text style={s.gateMarkText}>✓</Text>:null}</View>
+    <Text style={[s.gateText,gate.done&&s.gateTextDone]}>{gateLabel(gate)}</Text><Text style={s.value}>{gateValue(gate)}</Text>
+   </View>)}
+   <Text style={s.meta}>{gl('Party total: {points} of {target} Event Points').replace('{points}',n(event.eventPoints)).replace('{target}',n(event.targetPoints))}</Text>
+  </View>:null}
+
+  {view.vote&&!over?<View style={s.card}>
+   <Text style={s.cardTitle}>{gl(view.vote.status==='resolved'?'The party decided':'Story decision')}</Text>
+   {view.vote.status==='resolved'?<Text style={s.strong}>{gl(partyEventVoteLabel(view.vote.resolvedChoice??view.vote.defaultChoice))}</Text>:<>
+    <Text style={s.copy}>{gl('How does your party go on? The most votes win.')}</Text>
+    {view.vote.options.map(option=>{const mine=view.vote!.ownChoice===option;
+     return <Pressable key={option} accessibilityRole="radio" accessibilityState={{selected:mine,disabled:busy}} disabled={busy} onPress={()=>onVote(view.vote!.voteId,option)} style={[s.option,mine&&s.optionOn]}>
+      <View style={[s.radio,mine&&s.radioOn]}>{mine?<View style={s.radioDot}/>:null}</View>
+      <View style={s.flex}><Text style={s.optionTitle}>{gl(partyEventVoteLabel(option))}</Text>
+       {option===view.vote!.defaultChoice?<Text style={s.meta}>{gl('Chosen if nobody votes')}</Text>:null}</View>
+      {mine?<View style={s.badge}><Text style={s.badgeText}>{gl('Your vote')}</Text></View>:null}
+     </Pressable>;})}
+    <Text style={s.meta}>{gl('{have} of {need} voted').replace('{have}',n(view.vote.ballots)).replace('{need}',n(event.members.length))} · {gl('closes in')} {clock(view.vote.closesAt)}</Text></>}
+  </View>:null}
+
+  {orders.length&&!over?<View style={s.card}><Text style={s.cardTitle}>{gl('Supplies for this stage')}</Text>
+   {orders.map(order=>{
+    const left=order.targetQuantity-order.donatedQuantity,held=ownedCount?.(order.itemId),give=(quantity:number)=>Math.min(quantity,left,held??quantity);
+    const percent=Math.round(Math.min(1,order.donatedQuantity/Math.max(1,order.targetQuantity))*100);
+    return <View key={order.orderId} style={s.section}>
+     <View style={s.order}>
+      <ItemArtwork itemId={order.itemId} size={40}/>
+      <View style={s.flex}>
+       <Text style={s.optionTitle}>{localizedItemName(language,order.itemId)}</Text>
+       <Text style={s.meta}>{gl(order.kind==='optional'?'optional':'required').replace(/^./,letter=>letter.toUpperCase())} · {n(order.donatedQuantity)} / {n(order.targetQuantity)}{held!==undefined&&left>0?' · '+gl('you have')+' '+n(held):''}</Text>
+      </View>
+      {left<=0?<Text style={s.done}>{gl('Done')}</Text>:<View style={s.give}>
+       {DONATION_STEPS.filter(step=>step<left).map(step=><GameButton key={step} compact tone="secondary" disabled={busy||give(step)<step} title={'+'+step} accessibilityLabel={gl('Give')+' '+step+' '+localizedItemName(language,order.itemId)} onPress={()=>onDonate(order.orderId,step)}/>)}
+       <GameButton compact disabled={busy||give(left)<1} title={gl('Give')+' '+n(give(left)||left)} onPress={()=>onDonate(order.orderId,give(left))}/>
+      </View>}
+     </View>
+     <View style={s.track}><View style={[s.fill,left<=0&&s.fillGood,{width:`${percent}%`}]}/></View>
+     {order.kind==='optional'&&order.preparation?<Text style={s.meta}>{gl(PARTY_EVENT_PREPARATION_COPY[order.preparation]??'')}</Text>:null}
+    </View>;})}
+  </View>:null}
+
+  <View style={s.card}><Text style={s.cardTitle}>{gl('Your party')}</Text>
+   {event.members.map(member=>{const points=partyEventMemberPoints(member),tier=partyEventRewardTier(points);
+    const tierText=gl(tier==='full'?'Full reward':tier==='participation'?'Participation reward':'No reward yet');
+    return <View key={member.accountId} style={s.member} accessible accessibilityLabel={member.name+', '+n(points)+' '+gl('Event Points')+', '+tierText+', '+gl(member.loadoutSaved?'gear saved':'gear not saved')}>
+     <View style={s.between}><Text style={s.optionTitle} numberOfLines={1}>{member.name}</Text>
+      <Text style={tier==='none'?s.warn:s.meta}>{n(points)} {gl('points')} · {tierText}</Text></View>
+     <View style={s.memberTrack}><View style={[s.fill,tier==='full'&&s.fillGood,{width:`${Math.round(Math.min(1,points/PARTY_EVENT_FULL_REWARD_POINTS)*100)}%`}]}/>
+      <View style={[s.memberTick,{left:`${Math.round(PARTY_EVENT_PARTICIPATION_POINTS/PARTY_EVENT_FULL_REWARD_POINTS*100)}%`}]}/></View>
+     {member.loadoutSaved?null:<Text style={s.warn}>{gl('Gear not saved for the finale yet')}</Text>}
+    </View>;})}
+   <Text style={s.meta}>{gl('{full} Event Points earn the full reward, {some} a smaller one.').replace('{full}',String(PARTY_EVENT_FULL_REWARD_POINTS)).replace('{some}',String(PARTY_EVENT_PARTICIPATION_POINTS))}</Text>
+  </View>
+
+  {!over?<View style={s.card}><Text style={s.cardTitle}>{gl('Your gear for the finale')}</Text>
+   <Text style={s.copy}>{gl('The finale is fought automatically when the week ends, with the gear each player last saved. Save again after you upgrade.')}</Text>
+   {status.loadoutError?<Text style={s.error}>{gl('Your gear could not be saved. Check what you have equipped.')}</Text>:null}
+   <GameButton compact tone="secondary" loading={busy} disabled={busy} title={gl('Save my current gear')} onPress={onRefreshLoadout}/>
+  </View>:null}
+ </>;
+}

@@ -17,3 +17,18 @@ const OFFER_ART:Readonly<Record<string,ImageSourcePropType>>={
 };
 /** Shop tile picture for an offer. Name colours have no picture of their own and show the Sigil. */
 export function partySigilOfferArt(offerId:string):ImageSourcePropType{return OFFER_ART[offerId]??partySigilArt;}
+
+/** Wide picture behind the event header. Only two stories have one so far; the others get a
+ * tinted placeholder until their banners are drawn. */
+const FAMILY_BANNER:Readonly<Record<string,ImageSourcePropType>>={
+ broken_caravan:require('../../assets/profile-backgrounds/party-broken-caravan-road.webp'),
+ nightfall_hunt:require('../../assets/profile-backgrounds/party-nightfall-hunt-hunting-grounds.webp'),
+};
+export function partyEventBannerArt(family:string|null|undefined):ImageSourcePropType|undefined{return family?FAMILY_BANNER[family]:undefined;}
+/** One colour per story, used for the header tint and the boss card edge. */
+const FAMILY_TINT:Readonly<Record<string,string>>={broken_caravan:'#E0A24A',nightfall_hunt:'#8FA8E0',broken_wards:'#3FD6C4',lost_reliquary:'#B07CFF'};
+export function partyEventFamilyTint(family:string|null|undefined):string{return (family&&FAMILY_TINT[family])||'#D5B575';}
+/** Text and scrim over the header picture. The picture is always dark-scrimmed, so these do not follow the theme. */
+export const PARTY_EVENT_BANNER_INK={text:'#FFFFFF',soft:'rgba(255,255,255,0.86)',scrim:'rgba(6,9,14,0.62)',scrimDeep:'rgba(6,9,14,0.84)',placeholder:'#10151D',chip:'rgba(6,9,14,0.66)',chipLine:'rgba(255,255,255,0.22)'};
+/** Gold, silver and bronze for the top three on a ranking board. */
+export const PARTY_EVENT_PODIUM=['#E5C36A','#C3CCD8','#C98F5E'] as const;

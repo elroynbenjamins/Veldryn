@@ -20,7 +20,7 @@ function build(scene:Scene,sigils:number):PartyEventStatus{
   stage:1,eventPoints:40,targetPoints:135,status:'active',enrolled:true,members,votes:[],finale:null,finaleDue:false,reward:null,
   supplyOrders:[order('o1',1,'required','GREENWOOD_LOG',240,240),order('o2',1,'required','COPPER_ORE',180,65),order('o3',1,'optional','DEWLEAF',90,0,'provisions'),
    order('o4',2,'required','GREENWOOD_LOG',240,120),order('o5',2,'optional','COPPER_ORE',90,90,'reinforced')]};
- const rest={active:false,eventStart:null,eventEnd:null,nextEventStart:next,family:null} as const;
+ const rest={active:false,eventStart:week,eventEnd:end,nextEventStart:next,family:'broken_caravan'} as const;
  const live={active:true,eventStart:week,eventEnd:end,nextEventStart:next,family:'broken_caravan'} as const;
  const event:PartyEventInstance|null=scene==='running'?base
   :scene==='vote'?{...base,stage:2,eventPoints:104,votes:[{voteId:'v',stage:2,options:['guard_the_wagons','chase_the_raiders','scout_the_pass'],defaultChoice:'guard_the_wagons',
@@ -32,7 +32,7 @@ function build(scene:Scene,sigils:number):PartyEventStatus{
      {accountId:'c',role:'damage',damage:119000,healing:0,shielding:0,absorbedDamage:0,interrupts:1}]},
     reward:{status:'pending',participationOnly:false,choice:null,bundle:null,rewardBand:4,personalPoints:26,sigilsGranted:0,sigils:144}}
   :null;
- return {released:true,rankingsReleased:true,serverNow:now,sigils,cadence:scene==='resting'||scene==='reward'?rest:live,
+ return {released:true,rankingsReleased:true,serverNow:scene==='resting'||scene==='reward'?'2026-12-28T12:00:00.000Z':now,sigils,cadence:scene==='resting'||scene==='reward'?rest:live,
   party:{partyId:'p',isLeader:true,memberCount:3},event};
 }
 export default function PartyEventLiveReview(){

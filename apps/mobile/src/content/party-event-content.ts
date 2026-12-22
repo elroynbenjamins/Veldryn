@@ -9,9 +9,9 @@ export const PARTY_EVENT_FAMILY_COPY:Readonly<Record<PartyEventFamily,{name:stri
  lost_reliquary:{name:'The Lost Reliquary',pitch:'A sealed vault has opened. Reach its heart before it closes again.',boss:'the Reliquary Guardian'},
 };
 export const PARTY_EVENT_DIFFICULTY_COPY:Readonly<Record<PartyEventDifficulty,{name:string;detail:string}>>={
- standard:{name:'Standard',detail:'For a first run. Normal rewards.'},
- veteran:{name:'Veteran',detail:'Longer goal, tougher finale. 20% more rewards.'},
- heroic:{name:'Heroic',detail:'For geared parties. 35% more rewards.'},
+ standard:{name:'Standard',detail:'For a first run.'},
+ veteran:{name:'Veteran',detail:'More supplies to deliver and a tougher finale.'},
+ heroic:{name:'Heroic',detail:'For well-geared parties. The toughest finale.'},
 };
 export const PARTY_EVENT_STAGE_NAMES=['Gather','Decide','Prepare'] as const;
 const VOTE_LABELS:Readonly<Record<string,string>>={
@@ -67,3 +67,21 @@ export const PARTY_SIGIL_OFFER_COPY:Readonly<Record<string,{section:PartySigilSh
  psigil_name_finale_gradient:{section:'Name colours',detail:'A moving gold-to-violet gradient on your name.'},
  psigil_companion_wardling:{section:'Companion',detail:'A support companion that fights beside you.'},
 };
+
+/** The line under each boss name on the finale card. Story only: no numbers are promised here. */
+export const PARTY_EVENT_BOSS_TAGLINE:Readonly<Record<PartyEventFamily,string>>={
+ broken_caravan:'He holds the road with every raider he has left.',
+ nightfall_hunt:'It has hunted this ground longer than anyone has lived on it.',
+ broken_wards:'What the ward stones held back, now loose.',
+ lost_reliquary:'It has guarded the vault since the day it was sealed.',
+};
+export const PARTY_EVENT_ROLE_COPY:Readonly<Record<'tank'|'damage'|'support',string>>={tank:'Tank',damage:'Damage',support:'Support'};
+/** The reward bonus shown on each difficulty. Mirrors rewardValueMultiplier in weekly-party-events-v2. */
+export const PARTY_EVENT_DIFFICULTY_BONUS:Readonly<Record<PartyEventDifficulty,string>>={standard:'Normal rewards',veteran:'+20% rewards',heroic:'+35% rewards'};
+/** How an event week goes, for the resting screen. */
+export const PARTY_EVENT_HOW_IT_WORKS=[
+ {title:'Gather',detail:'Play together to earn Event Points and deliver supplies.'},
+ {title:'Decide',detail:'Vote on how the story goes on.'},
+ {title:'Prepare',detail:'Finish the goal. Extra supplies make the finale easier.'},
+ {title:'Finale',detail:'When the week ends your party fights the boss automatically, with the gear each player saved.'},
+] as const;

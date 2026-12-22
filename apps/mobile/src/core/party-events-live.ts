@@ -110,3 +110,81 @@ export function partyEventErrorText(code:string):string{
  };
  return known[code.toLowerCase()]??code;
 }
+
+/** The order the four stories rotate in. Mirrors private.party_event_cadence_v2. */
+export const PARTY_EVENT_FAMILY_ORDER:readonly PartyEventFamily[]=['broken_caravan','nightfall_hunt','broken_wards','lost_reliquary'];
+/** The story of the next event while this cycle's week is over. During a rest the server still
+ * reports the cycle's own story, so the next one is the story after it; before the very first
+ * event the reported story is itself the next one. */
+export function partyEventNextFamily(cadence:PartyEventStatus['cadence'],nowIso:string):PartyEventFamily|null{
+ if(!cadence.family)return null;
+ if(cadence.eventStart&&Date.parse(cadence.eventStart)>Date.parse(nowIso))return cadence.family;
+ const index=PARTY_EVENT_FAMILY_ORDER.indexOf(cadence.family);
+ return index<0?null:PARTY_EVENT_FAMILY_ORDER[(index+1)%PARTY_EVENT_FAMILY_ORDER.length]!;
+}
+/** Event Points a party of this size needs over the week. Mirrors weeklyPartyBudget. */
+export function partyEventTargetForSize(members:number):number|null{
+ return members===2?100:members===3?135:members===4?170:null;
+}
+/** How far the party is along each of the three stages, 0 to 1, for the stage road. */
+export function partyEventStageProgress(event:PartyEventInstance):[number,number,number]{
+ return [1,2,3].map(stage=>{
+  if(event.status!=='active'||stage<event.stage)return 1;
+  if(stage>event.stage)return 0;
+  const from=stage===1?0:partyEventStageGoal(event.targetPoints,(stage-1) as 1|2),to=partyEventStageGoal(event.targetPoints,stage as 1|2|3);
+  return Math.max(0,Math.min(1,(event.eventPoints-from)/Math.max(1,to-from)));
+ }) as [number,number,number];
+}
+export interface PartyEventGate{kind:'points'|'supplies'|'vote';done:boolean;have:number;need:number}
+/** Everything the current stage asks for, each marked done or open, in the order it blocks. */
+export function partyEventStageGates(event:PartyEventInstance):PartyEventGate[]{
+ const view=partyEventStageView(event);
+ const required=event.supplyOrders.filter(order=>order.stage===event.stage&&order.kind==='required');
+ const gates:PartyEventGate[]=[{kind:'points',done:view.pointsMet,have:Math.min(view.points,view.goal),need:view.goal}];
+ if(required.length)gates.push({kind:'supplies',done:view.requiredOpen===0,have:required.length-view.requiredOpen,need:required.length});
+ if(event.stage===2)gates.push({kind:'vote',done:view.vote?.status==='resolved',have:view.vote?.ballots??0,need:event.members.length});
+ return gates;
+}
+export type PartyEventNextStep=
+ |{kind:'rest'|'form_party'|'wait_leader'|'start'|'join'|'finale_running'|'collect'|'done'|'none'}
+ |{kind:'earn_points';left:number}
+ |{kind:'deliver_supplies';left:number}
+ |{kind:'cast_vote'|'wait_vote'}
+ |{kind:'save_gear'|'ready'};
+/** The one thing this player should do now. */
+export function partyEventNextStep(status:PartyEventStatus):PartyEventNextStep{
+ const phase=partyEventPhase(status),event=status.event;
+ if(phase==='resting')return {kind:'rest'};
+ if(phase==='needs_party')return {kind:'form_party'};
+ if(phase==='waiting_for_leader')return {kind:'wait_leader'};
+ if(phase==='startable')return {kind:'start'};
+ if(phase==='joinable')return {kind:'join'};
+ if(phase==='finale_pending')return {kind:'finale_running'};
+ if(phase==='reward_ready')return {kind:'collect'};
+ if(phase==='finished')return {kind:'done'};
+ if(phase!=='running'||!event)return {kind:'none'};
+ const view=partyEventStageView(event);
+ // An open vote the player has not answered comes first: it is the only step with a deadline.
+ if(view.vote?.status==='open'&&!view.vote.ownChoice)return {kind:'cast_vote'};
+ if(view.blocker==='points')return {kind:'earn_points',left:Math.max(0,view.goal-view.points)};
+ if(view.blocker==='supplies')return {kind:'deliver_supplies',left:view.requiredOpen};
+ if(view.blocker==='vote')return {kind:'wait_vote'};
+ return {kind:status.loadoutSaved===false?'save_gear':'ready'};
+}
+/** Reward level for a number of cleared finale tiers: a new level every two tiers, six at most. */
+export function partyEventBandForTiers(tiers:number):number{return Math.min(6,Math.floor(Math.max(0,tiers)/2)+1);}
+/** How many more tiers the party needed for the next reward level, or 0 at the top level. */
+export function partyEventTiersToNextBand(tiers:number):number{
+ const band=partyEventBandForTiers(tiers);
+ return band>=6?0:band*2-tiers;
+}
+export type PartyEventTierState='cleared'|'fell'|'unreached';
+/** The twelve finale tiers in order: cleared, the one the party fell on, and those never reached. */
+export function partyEventTierLadder(tiersCleared:number):PartyEventTierState[]{
+ return Array.from({length:PARTY_EVENT_FINALE_TIERS},(_,index)=>index<tiersCleared?'cleared':index===tiersCleared?'fell':'unreached');
+}
+/** Each member's share of the party's boss damage, 0 to 1. */
+export function partyEventDamageShares(contributions:readonly PartyEventContribution[]):Map<string,number>{
+ const total=contributions.reduce((sum,row)=>sum+Math.max(0,row.damage),0);
+ return new Map(contributions.map(row=>[row.accountId,total>0?Math.max(0,row.damage)/total:0] as const));
+}

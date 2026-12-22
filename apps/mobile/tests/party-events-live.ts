@@ -67,3 +67,56 @@ assert.equal(options.length,20,'four stories, a three-way and a two-way vote eac
 for(const option of options)assert.ok(/^[A-Z][a-z]+( [a-z]+)+$/.test(partyEventVoteLabel(option)),'authored label for '+option);
 assert.equal(partyEventVoteLabel('a_new_choice'),'A new choice');
 console.log('PASS party events live: phases, stage blockers, reward tiers, shop and story copy');
+
+// --- Redesign helpers ---
+import {
+ partyEventBandForTiers as band,partyEventDamageShares,partyEventNextFamily,partyEventNextStep,partyEventStageGates,partyEventStageProgress,
+ partyEventTargetForSize,partyEventTierLadder,partyEventTiersToNextBand,
+} from '../src/core/party-events-live';
+import {weeklyPartyBudget} from '../../../backend/src/server/party/weekly-party-events-v2';
+{
+ const order=(stage:1|2|3,kind:'required'|'optional',donated:number)=>({orderId:'o'+stage+kind+donated,stage,kind,preparation:null,itemId:'X',category:'wood',tier:'common',targetQuantity:10,donatedQuantity:donated});
+ const vote=(own:string|null,state:'open'|'resolved'='open')=>({voteId:'v',stage:2 as const,options:['a','b'],defaultChoice:'a',resolvedChoice:state==='resolved'?'a':null,closesAt:end,status:state,ownChoice:own,ballots:own?1:0});
+ const run=(over:Partial<PartyEventInstance>,extra:Partial<PartyEventStatus>={})=>status({event:event({targetPoints:100,...over}),...extra});
+
+ // Party sizes use the server's own targets.
+ for(const size of [2,3,4])assert.equal(partyEventTargetForSize(size),weeklyPartyBudget(size,'standard').progressTarget);
+ assert.equal(partyEventTargetForSize(1),null);
+
+ // The next step names the real blocker.
+ assert.deepEqual(partyEventNextStep(run({eventPoints:10})),{kind:'earn_points',left:15});
+ assert.deepEqual(partyEventNextStep(run({eventPoints:30,supplyOrders:[order(1,'required',3),order(1,'required',10),order(1,'optional',0)]})),{kind:'deliver_supplies',left:1});
+ assert.deepEqual(partyEventNextStep(run({stage:2,eventPoints:40,votes:[vote(null)]})),{kind:'cast_vote'},'an unanswered vote outranks points');
+ assert.deepEqual(partyEventNextStep(run({stage:2,eventPoints:40,votes:[vote('a')]})),{kind:'earn_points',left:35});
+ assert.deepEqual(partyEventNextStep(run({stage:2,eventPoints:80,votes:[vote('a')]})),{kind:'wait_vote'});
+ assert.deepEqual(partyEventNextStep(run({stage:3,eventPoints:100})),{kind:'ready'});
+ assert.deepEqual(partyEventNextStep(run({stage:3,eventPoints:100},{loadoutSaved:false})),{kind:'save_gear'});
+ assert.deepEqual(partyEventNextStep(status()),{kind:'start'});
+ assert.deepEqual(partyEventNextStep(status({party:null})),{kind:'form_party'});
+ assert.deepEqual(partyEventNextStep(status({event:event({reward:reward('pending')})})),{kind:'collect'});
+
+ // Gates list what the stage asks for, in blocking order.
+ assert.deepEqual(partyEventStageGates(event({targetPoints:100,eventPoints:30,supplyOrders:[order(1,'required',3),order(1,'required',10)]})),
+  [{kind:'points',done:true,have:25,need:25},{kind:'supplies',done:false,have:1,need:2}]);
+ assert.deepEqual(partyEventStageGates(event({targetPoints:100,stage:2,eventPoints:40,members:[],votes:[vote('a')]})).map(gate=>gate.kind),['points','vote']);
+
+ // The stage road.
+ assert.deepEqual(partyEventStageProgress(event({targetPoints:100,eventPoints:10})),[0.4,0,0]);
+ assert.deepEqual(partyEventStageProgress(event({targetPoints:100,stage:2,eventPoints:50})),[1,0.5,0]);
+ assert.deepEqual(partyEventStageProgress(event({targetPoints:100,stage:3,eventPoints:100,status:'completed'})),[1,1,1]);
+
+ // Reward levels rise every two tiers.
+ assert.deepEqual([0,1,2,7,8,10,12].map(band),[1,1,2,4,5,6,6]);
+ assert.deepEqual([0,7,8,10,12].map(partyEventTiersToNextBand),[2,1,2,0,0]);
+ assert.deepEqual(partyEventTierLadder(7).slice(6,9),['cleared','fell','unreached']);
+ assert.equal(partyEventTierLadder(12).every(state=>state==='cleared'),true);
+
+ const shares=partyEventDamageShares([{accountId:'a',role:'tank',damage:25,healing:0,shielding:0,absorbedDamage:0,interrupts:0},{accountId:'b',role:'damage',damage:75,healing:0,shielding:0,absorbedDamage:0,interrupts:0}]);
+ assert.equal(shares.get('b'),0.75);
+
+ // During a rest the server reports the cycle that just ran; the next story follows it.
+ assert.equal(partyEventNextFamily({active:false,eventStart:week,eventEnd:end,nextEventStart:next,family:'broken_caravan'},'2026-12-30T00:00:00.000Z'),'nightfall_hunt');
+ assert.equal(partyEventNextFamily({active:false,eventStart:week,eventEnd:end,nextEventStart:next,family:'lost_reliquary'},'2026-12-30T00:00:00.000Z'),'broken_caravan');
+ assert.equal(partyEventNextFamily({active:false,eventStart:week,eventEnd:end,nextEventStart:week,family:'broken_caravan'},'2026-11-01T00:00:00.000Z'),'broken_caravan','before the first event');
+ assert.equal(partyEventNextFamily({active:false,eventStart:null,eventEnd:null,nextEventStart:next,family:null},'2026-12-30T00:00:00.000Z'),null);
+}

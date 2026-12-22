@@ -43,8 +43,14 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: backend/pnpm-lock.yaml
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
       - run: pnpm --dir backend install --frozen-lockfile
+      # The online typecheck below reaches apps/mobile through core/types.ts, which imports a
+      # type from theme.ts, which imports react-native. Without the mobile install that is a
+      # TS2307 on a module the backend never runs.
+      - run: pnpm --dir apps/mobile install --frozen-lockfile
       - run: pnpm --dir backend run test:one-engine
       - name: Prove the shared engine stays dark without its gates
         run: pnpm --dir backend run test:combat-v2-contract

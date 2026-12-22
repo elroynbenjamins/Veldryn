@@ -251,7 +251,7 @@ export const germanGameplayCoverage: Readonly<Record<string,string>>={
   "This permanently spends 1 Guild Skill point, materials and Guild Bank Gold shown above. The server will recheck permissions and balances.": "Dabei werden dauerhaft 1 Gildenfertigkeitspunkt sowie die oben gezeigten Materialien und das Gold aus der Gildenbank verbraucht. Der Server prüft Berechtigungen und Bestände erneut.",
   "Confirm upgrade": "Verbesserung bestätigen",
   "Loading Guild Skills…": "Gildenfertigkeiten werden geladen…",
-  "Reading authoritative skill points, ranks and Guild Bank materials.": "Fertigkeitspunkte, Ränge und Materialien der Gildenbank werden vom Server abgerufen.",
+  "Loading skill points, ranks and Guild Bank materials.": "Fertigkeitspunkte, Ränge und Materialien der Gildenbank werden vom Server abgerufen.",
   "Unable to load Guild Skills.": "Gildenfertigkeiten konnten nicht geladen werden.",
   "A newer version of VELDRYN is needed to view Guild Skills. Your other Guild activities are still available.": "Für die Gildenfertigkeiten wird eine neuere VELDRYN-Version benötigt. Andere Gildenaktivitäten bleiben verfügbar.",
   "Check Google Play for update": "Im Google Play Store nach Updates suchen",

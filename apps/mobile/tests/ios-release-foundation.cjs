@@ -24,12 +24,12 @@ const account = read('src/components/OnlineAccountPanel.tsx');
 assert.match(account, /if\(Platform\?\.OS==='ios'\)return;[\s\S]*?inspectPlayGamesConnection\(\)/);
 assert.match(account, /Platform\?\.OS!=='ios'&&<View style=\{s\.servicesSection\}>/);
 const billing = read('src/components/GooglePlayCommercePanel.tsx');
-assert.match(billing, /if\(Platform\.OS!=='android'\)return <NonAndroidCommercePanel/);
+assert.match(billing, /if\(Platform\.OS!=='android'\|\|!expoIap\)return <NonAndroidCommercePanel/);
 // iOS now has its own commerce panel; never fall through to Google Play.
 // The native runtime and panel must independently keep checkout fenced.
 assert.match(billing, /if\(Platform\.OS==='ios'\)return <AppleCommercePanel\b/);
 assert.ok(billing.indexOf("if(Platform.OS==='ios')return <AppleCommercePanel") <
-  billing.indexOf("if(Platform.OS!=='android')return <NonAndroidCommercePanel"));
+  billing.indexOf("if(Platform.OS!=='android'||!expoIap)return <NonAndroidCommercePanel"));
 const appleBilling = read('src/components/AppleCommercePanel.tsx');
 const appleNative = read('src/online/apple-native-purchase.ts');
 assert.match(appleBilling, /const port=APPLE_NATIVE_PURCHASES_RELEASED&&runtime\?\.accountId===accountId\?runtime:undefined/);

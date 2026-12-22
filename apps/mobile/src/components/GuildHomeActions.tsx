@@ -7,6 +7,7 @@ import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useSocialText} from '../i18n/social';
 import {guildGuideLibraryText} from '../i18n/guild-guide-library';
 import {ThemedIcon} from './ThemedNavigationIcon';
+import {LineworkIcon} from './LineworkIcon';
 import {GuildWeekGoals,GuildWeekTodos,guildWeekResetLabel,useGuildWeek} from './GuildWeekBoard';
 
 /**
@@ -45,8 +46,8 @@ export function GuildHomeActions({activity,board,summary,voteReminder,chatUnread
    <Pressable accessibilityRole="button" accessibilityLabel={st('Members')} onPress={onRoster} style={({pressed})=>[s.link,pressed&&s.pressed]}>
     <ThemedIcon name="friends" size={20} tint={social}/><Text style={s.linkTitle}>{st('Members')}</Text><Text style={s.chevron}>›</Text>
    </Pressable>
-   {more.map(row=>({...row,title:st(row.title)})).map(item=><Pressable key={item.title} accessibilityRole="button" accessibilityLabel={item.title} onPress={item.action} style={({pressed})=>[s.link,pressed&&s.pressed]}>
-    <View style={s.iconSpace}/><Text style={s.linkTitle}>{item.title}</Text><Text style={s.chevron}>›</Text>
+   {more.map(row=>({...row,icon:row.title==='Token Shop'?'store' as const:row.title==='Manage'?'settings' as const:'codex' as const,title:st(row.title)})).map(item=><Pressable key={item.title} accessibilityRole="button" accessibilityLabel={item.title} onPress={item.action} style={({pressed})=>[s.link,pressed&&s.pressed]}>
+    <LineworkIcon name={item.icon} size={20} tint={social}/><Text style={s.linkTitle}>{item.title}</Text><Text style={s.chevron}>›</Text>
    </Pressable>)}
   </View>
  </View>;
@@ -60,7 +61,6 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  heading:{fontSize:16,lineHeight:21,fontWeight:'800'},
  links:{borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line},
  link:{minHeight:50,flexDirection:'row',alignItems:'center',gap:12,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:C.line},
- iconSpace:{width:20},
  linkTitle:{flex:1,fontSize:14,lineHeight:19,fontWeight:'600',color:C.text},
  linkMeta:{fontSize:12,lineHeight:17,fontWeight:'800'},
  chevron:{fontSize:20,lineHeight:22,color:C.muted},

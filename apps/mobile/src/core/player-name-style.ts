@@ -1,5 +1,9 @@
 import type {GameState} from './types';
 import {accountEntitlementBenefits} from './account-entitlements';
+import {STANDARD_SET_NAME_STYLES,ULTRA_LUXE_GRADIENTS,ultraLuxeGradientForColors} from './ultra-luxe-name-gradients';
+import {STANDARD_SET_SCENES} from './profile-standard-scenes';
+import {STANDARD_REWORK_REPLACEMENTS} from './profile-standard-replacement-catalogue';
+import {NEXT_PREMIUM_SETS} from './next-premium-set-review';
 
 export type PlayerNameAnimation='none'|'flow'|'prismatic';
 export interface PlayerNameStylePreference{
@@ -62,6 +66,32 @@ export const NAME_COLOR_TONE_LABELS:Record<NameColorTone,string>={warm:'Warm',co
 export function isHexColor(value:string|undefined){return /^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/.test((value??'').trim())}
 export function nameColorPaletteMatch(value:string|undefined){const hex=normalizeHexColor(value,'');return NAME_COLOR_PALETTE.find(row=>row.color.toUpperCase()===hex)?.id}
 
+const STANDARD_SET_COLOR_MAP:(readonly [string,string])[]=STANDARD_SET_NAME_STYLES.map(ns=>{
+ const setKey=ns.id.slice('cosmetic:'.length,ns.id.length-':name'.length);
+ const borderId=STANDARD_SET_SCENES.find(s=>s.setKey===setKey)?.borderId??STANDARD_REWORK_REPLACEMENTS.find(r=>r.setKey===setKey)?.borderId;
+ return borderId?[borderId,ns.color.toUpperCase()] as const:null;
+}).filter((row):row is NonNullable<typeof row>=>!!row);
+
+export function cosmeticSetGrantedNameStyle(state:GameState,style:PlayerNameStylePreference):boolean{
+ const borders=state.account.unlockedProfileBorderIds??[];
+ if(style.mode==='solid'){
+  const hex=normalizeHexColor(style.solidColor);
+  return STANDARD_SET_COLOR_MAP.some(([borderId,color])=>color===hex&&borders.includes(borderId));
+ }
+ if(style.mode==='gradient'){
+  const match=ultraLuxeGradientForColors(style.gradientColors?.map(c=>normalizeHexColor(c)));
+  if(!match)return false;
+  const luxeSet=NEXT_PREMIUM_SETS.find(s=>s.nameStyle===match.id);
+  return !!luxeSet&&borders.includes(luxeSet.border);
+ }
+ return false;
+}
+
+/** Look up the solid hex color a standard cosmetic set grants, by its border ID. */
+export function cosmeticSetNameColorForBorder(borderId:string):string|undefined{
+ return STANDARD_SET_COLOR_MAP.find(([bid])=>bid===borderId)?.[1];
+}
+
 export function playerNameStyleEntitlements(state:GameState):PlayerNameStyleEntitlements{
   const benefits=accountEntitlementBenefits(state);
   return {vipPlus:benefits.vipPlus,supporter:benefits.supporter,canUseSolidRgb:benefits.solidRgbNames,canUseAdvanced:benefits.advancedNameStyles};
@@ -90,8 +120,8 @@ export function normalizePlayerNameStyle(raw:PlayerNameStylePreference|undefined
 export function effectivePlayerNameStyle(state:GameState,raw:PlayerNameStylePreference|undefined=state.account.playerNameStyle){
   const entitlements=playerNameStyleEntitlements(state),style=normalizePlayerNameStyle(raw);
   if(style.mode==='default')return style;
-  if(style.mode==='solid')return entitlements.canUseSolidRgb?style:{mode:'default',animation:'none'} as PlayerNameStylePreference;
-  if(entitlements.canUseAdvanced)return style;
+  if(style.mode==='solid')return entitlements.canUseSolidRgb||cosmeticSetGrantedNameStyle(state,style)?style:{mode:'default',animation:'none'} as PlayerNameStylePreference;
+  if(entitlements.canUseAdvanced||cosmeticSetGrantedNameStyle(state,style))return style;
   if(entitlements.vipPlus){
     return {mode:'solid',solidColor:normalizeHexColor(state.account.vipPlusNameColor??style.gradientColors?.[0]),animation:'none'} as PlayerNameStylePreference;
   }
@@ -100,8 +130,9 @@ export function effectivePlayerNameStyle(state:GameState,raw:PlayerNameStylePref
 
 export function savePlayerNameStyle(state:GameState,style:PlayerNameStylePreference){
   const normalized=normalizePlayerNameStyle(style),entitlements=playerNameStyleEntitlements(state);
-  if(normalized.mode==='solid'&&!entitlements.canUseSolidRgb)throw new Error('VIP+ or active Supporter is required for custom RGB names.');
-  if(normalized.mode==='gradient'&&!entitlements.canUseAdvanced)throw new Error('Active Supporter is required for gradient name styles.');
+  const setGranted=cosmeticSetGrantedNameStyle(state,normalized);
+  if(normalized.mode==='solid'&&!entitlements.canUseSolidRgb&&!setGranted)throw new Error('VIP+ or active Supporter is required for custom RGB names.');
+  if(normalized.mode==='gradient'&&!entitlements.canUseAdvanced&&!setGranted)throw new Error('Active Supporter is required for gradient name styles.');
   return {...state,account:{
     ...state.account,
     playerNameStyle:normalized,

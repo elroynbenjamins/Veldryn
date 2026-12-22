@@ -54,7 +54,7 @@ export async function startNativeApplePurchaseRuntime(server:ServerPort,onResult
   try{updates?.remove();errors?.remove();await endConnection()}finally{runtimeActive=false}
  };
  try{
-  updates=purchaseUpdatedListener(p=>{void bridge.onPurchase(p as StorePurchase).then(report,()=>report('unresolved'))});
+  updates=purchaseUpdatedListener((p:any)=>{void bridge.onPurchase(p as StorePurchase).then(report,()=>report('unresolved'))});
   errors=purchaseErrorListener(()=>report('purchase_incomplete'));
   if(!await initConnection())throw Error('APPLE_CONNECTION_FAILED');
   return {bridge,stop,invalidate:()=>bridge.invalidate(),prices:async()=>{
@@ -63,7 +63,7 @@ export async function startNativeApplePurchaseRuntime(server:ServerPort,onResult
    const subscriptions=await fetchProducts({skus:['Supporter'],type:'subs'});
    const prices:Partial<Record<AppleProductId,string>>={};
    for(const p of [...(permanent??[]),...(subscriptions??[])]){
-    if(p.platform==='ios'&&(p.id==='vip'||p.id==='vipplus'||p.id==='Supporter')&&typeof p.displayPrice==='string'&&p.displayPrice.trim())prices[p.id]=p.displayPrice;
+    if(p.platform==='ios'&&(p.id==='vip'||p.id==='vipplus'||p.id==='Supporter')&&typeof p.displayPrice==='string'&&p.displayPrice.trim())prices[p.id as AppleProductId]=p.displayPrice;
    }
    return prices;
   }};

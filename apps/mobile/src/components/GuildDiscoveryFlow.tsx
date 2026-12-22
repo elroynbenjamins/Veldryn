@@ -4,7 +4,7 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {guildDiscoveryText,germanGuildDiscoveryMessage} from '../i18n/guild-discovery-de';
-import {spacing,typography,touchTargetMin,type ThemeColors} from '../theme/theme';
+import {readableAccent,spacing,typography,touchTargetMin,type ThemeColors} from '../theme/theme';
 import {GameButton} from './GameButton';
 import {GameTextInput} from './GameTextInput';
 import {Panel} from './Panel';
@@ -194,7 +194,7 @@ export function GuildDiscoveryFlow({onJoined}:{onJoined:()=>void}){
     <GuildProfileFrame frameId={guild.profile_frame_id} backgroundId={guild.background_id} contentStyle={s.guildCard}>
     <GuildCrest size={56} bannerId={guild.banner_id} frameId={guild.profile_frame_id}/>
     <View style={s.flex}>
-     <GuildTaggedPlayerName plainTag name={guild.name} guildTag={guild.tag} tagColorId={guild.tag_color_id} numberOfLines={1} style={[s.guildName,{color:nameColor}]}/>
+     <GuildTaggedPlayerName plainTag name={guild.name} guildTag={guild.tag} tagColorId={guild.tag_color_id} numberOfLines={1} style={[s.guildName,{color:readableAccent(C,nameColor)}]}/>
      <View style={s.metaRow}>{policyStatus(guild)}<Text style={[s.stat,{color:gameplayAccentV2(C,'quests')}]}>{tr('Guild Lv. {level}',{level:guild.level})}</Text><Text style={[s.stat,onArtMuted]}>{tr('Join Lv. {level}',{level:requiredGuildJoinLevel(guild.minimum_level)})}</Text></View>
      {typeof guild.member_count==='number'?<View style={s.capacity}><View style={s.flex}><ProgressLineV2 label={tr('{count}/{cap} members',{count:guild.member_count,cap:guild.member_cap})} current={guild.member_count} max={Math.max(1,guild.member_cap)} domain="social"/></View><Text style={[s.stat,onArtMuted]}>{tr('{count}/{cap} members',{count:guild.member_count,cap:guild.member_cap})}</Text></View>:<Text style={[s.stat,onArtMuted]}>{tr('MAX {cap}',{cap:guild.member_cap})}</Text>}
      {guild.motto?<Text numberOfLines={2} style={[s.motto,onArtMuted]}>{guild.motto}</Text>:<Text style={[s.muted,onArtMuted]}>{tr('Join from character Level {level}',{level:requiredGuildJoinLevel(guild.minimum_level)})}</Text>}

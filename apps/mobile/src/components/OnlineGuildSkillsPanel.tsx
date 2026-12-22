@@ -85,7 +85,7 @@ export function OnlineGuildSkillsPanel({onViewBank}:{onViewBank?:()=>void}){
   }finally{upgradeFlight.current=false;if(mounted.current)setBusy(false);}
  };
 
- if(loading&&!snapshot)return <LoadingState label={de('Loading Guild Skills…')} detail={de('Reading authoritative skill points, ranks and Guild Bank materials.')}/>;
+ if(loading&&!snapshot)return <LoadingState label={de('Loading Guild Skills…')} detail={de('Loading skill points, ranks and Guild Bank materials.')}/>;
  if(error&&!snapshot){
   const updateRequired=error==='app_update_required';
   return <Panel>

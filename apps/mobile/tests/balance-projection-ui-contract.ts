@@ -28,7 +28,7 @@ ok(activeBar.includes("gt(kills===1?'{count} kill':'{count} kills',{count:kills}
 
 const battleStage=read('src/components/BattleStage.tsx');
 ok(battleStage.includes('slashBright')&&battleStage.includes('sparkTravel'),'Expanded combat preview must include slash and particle hit feedback');
-ok(battleStage.includes('synchronized presentation estimates'),'Combat preview must distinguish visual estimates from authoritative settlement');
+ok(battleStage.includes('HP and damage shown here are estimates. Final rewards and health are set when you collect.'),'Combat preview must distinguish visual estimates from authoritative settlement');
 
 const encounters=read('src/components/RegionEncounterList.tsx');
 ok(encounters.includes('combatBaselineProjection(monster)'),'Encounter details must use the shared corrected combat baseline');

@@ -158,7 +158,8 @@ export function CompanionTrainingV50Panel({state,now,onCommand,onNavigateSource,
       <Pressable accessibilityRole="button" accessibilityLabel={t('Materials & Ascension')} onPress={()=>{setMessage('');setTab('Materials')}} style={({pressed})=>[s.growthTile,s.growthHalfTile,{borderColor:companionFeatureTone('Materials',C),backgroundColor:C.warningSurface},pressed&&s.growthPressed]}>
         <View style={s.growthTileHead}><UiIcon name="inventory" size={21}/><Text style={s.growthValue}>{progress.ascensionTier} ›</Text></View>
         <Text style={s.growthTitle}>{t('Materials & Ascension')}</Text>
-      </Pressable>    </View>
+      </Pressable>
+    </View>
   </View>:null}
   <GameModalSurface visible={tab!==null} onClose={()=>{if(!busy)setTab(null)}} dismissOnBackdrop={!busy} reduceMotion={state.settings.reduceMotion} surfaceStyle={{maxHeight:windowHeight*.9}}>
    <GameModalHeader domain="companions" title={tab==='Roster'?t('Change companion'):tab==='Bond'?t('Bond'):tab==='Skills'?t('Abilities & Techniques'):t('Materials & Ascension')} onClose={()=>{if(!busy)setTab(null)}} closeDisabled={busy}/>

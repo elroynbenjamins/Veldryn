@@ -138,7 +138,7 @@ ok(customization.includes('tagDirty='),'Guild tag changes must have a separate d
 ok(customization.includes('backgroundColor:C.warningSurface'),'Permanent tag warning must be theme-safe');
 ok(customization.includes('backgroundColor:C.selection'),'Selected Guild cosmetics must be theme-safe');
 
-ok(identity.includes('plainTag')&&identity.includes('color:nameColor.color')&&identity.includes('color:C.text'),"Guild identity must retain plain names with selected name color and theme text");
+ok(identity.includes('plainTag')&&identity.includes('color:artBacked?nameColor.color:readableAccent(C,nameColor.color)')&&identity.includes('color:C.text'),"Guild identity must retain plain names with selected name color and theme text");
 ok(hall.includes('const renderHallProgress=')&&hall.includes('levelStripes')&&hall.includes('OnlineGuildBankPanel')&&hall.includes('OnlineGuildConstructionPanel')&&hall.includes('OnlineGuildTokenShopPanel')&&screen.includes('GuildProgressPanel'),'Guild Hall must preserve automatic progression and bank/construction/shop flows while Skills remain in Progress');
 ok(hall.includes('Launch Hall level cap reached.')&&hall.includes('Lv {level}')&&hall.includes('/ 10'),'Guild Hall UI must expose the current 10-level launch cap');
 ok(hall.includes('backgroundColor:C.panel2')&&hall.includes('borderColor:C.lineStrong'),'Guild Hall level badge must use theme-aware surfaces and borders');

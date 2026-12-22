@@ -98,9 +98,9 @@ const dedicatedRewardArt={
  'event:frostfall-2026-snowbell':'profile-icons-v1/frostfall-2026-snowman.webp',
  'event:frostfall-2026-maiden':'profile-icons-v1/frostfall-2026-maiden.webp',
  'event:frostfall-2026-adventurer':'profile-icons-v1/frostfall-2026-adventurer.webp',
- 'EVT_ANNUAL_012_2026:candy:skill':'events/frostfall/candy_frostmint.png',
- 'EVT_ANNUAL_012_2026:candy:combat':'events/frostfall/candy_frostmint.png',
- 'EVT_ANNUAL_012_2026:candy:companion':'events/frostfall/candy_frostmint.png',
+ 'EVT_ANNUAL_012_2026:candy:skill':'events/frostfall/candy_frostmint.webp',
+ 'EVT_ANNUAL_012_2026:candy:combat':'events/frostfall/candy_frostmint.webp',
+ 'EVT_ANNUAL_012_2026:candy:companion':'events/frostfall/candy_frostmint.webp',
 };
 for(const [id,asset] of Object.entries(dedicatedRewardArt)){
  const entry=id.includes(':')?"'"+id+"'":id;

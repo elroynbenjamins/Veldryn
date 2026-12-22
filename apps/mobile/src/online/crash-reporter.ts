@@ -22,6 +22,7 @@ import {
   type CrashReport,
   type CrashSource,
 } from '../core/crash-capture';
+import {setCombatPresentationErrorSink} from '../core/combat-presentation-recovery';
 import {supabase} from './supabase';
 
 type GlobalErrorHandler=(error:unknown,isFatal?:boolean)=>void;
@@ -109,6 +110,28 @@ export function setCrashScreen(screen:string|null):void{
   currentScreen=screen;
 }
 
+/** Signatures already reported this run, so a per-frame render loop cannot flood the queue. */
+const handledSeen=new Set<string>();
+const HANDLED_REPORT_LIMIT=5;
+
+/**
+ * Records an error the app caught and recovered from, rather than one that closed it.
+ * The combat presentation boundary is the first caller: it hides the exception behind a
+ * recovery screen, so without this the one message that explains the screen never leaves
+ * the device. Reported once per distinct message per run, and capped, because the caller
+ * can run on every frame.
+ */
+export function recordHandledError(error:unknown,context:string):void{
+  if(__DEV__)return;
+  try{
+    const message=error instanceof Error?error.message:String(error);
+    const signature=`${context}:${message}`;
+    if(handledSeen.has(signature)||handledSeen.size>=HANDLED_REPORT_LIMIT)return;
+    handledSeen.add(signature);
+    void record(error,false,'handled',null).then(()=>flushCrashReports());
+  }catch{}
+}
+
 /** Records an error the root error boundary caught. The app keeps running, so upload now. */
 export function recordRenderCrash(error:unknown,componentStack?:string|null):void{
   if(__DEV__)return;
@@ -151,6 +174,7 @@ export function installCrashCapture():void{
         }
       });
     }
+    setCombatPresentationErrorSink((error,code)=>recordHandledError(error,code));
     setTimeout(()=>{void flushCrashReports();},STARTUP_FLUSH_DELAY_MS);
   }catch{
     // Crash capture is optional; the app must start without it.

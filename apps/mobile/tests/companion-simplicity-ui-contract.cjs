@@ -26,7 +26,7 @@ assert.ok(panel.includes('attentionLabels[0]')&&panel.includes("attentionLabels.
 assert.ok(!screen.includes('Account roster, exploration, class skills and monster mastery remain available below without crowding'),'no repeated tutorial paragraph in secondary section');
 assert.ok(!screen.includes('showOtherProgression')&&!screen.includes('OTHER CHARACTER PROGRESSION'), 'other character progression is absent from the companion screen');
 assert.ok(panel.includes('{t("Companion Codex")}'),'unowned discovery still accessible via Codex');
-assert.ok(panel.includes('model.equipped?t("EQUIPPED")'), 'roster shows equipped status');
+assert.ok(/model\.equipped\?<View[^]{0,120}\{t\('EQUIPPED'\)\}/.test(panel), 'roster shows equipped status');
 assert.ok(panel.includes("trialSheet==='challenges'"),'challenges sheet retained');
 assert.ok(panel.includes('accessibilityLabel={t("Season info")}'), 'monthly Trial details are not lost');
 assert.ok(panel.includes("'companion_trial_start'")&&panel.includes("'companion_trial_floor'"), 'Trial start and fight commands preserved');

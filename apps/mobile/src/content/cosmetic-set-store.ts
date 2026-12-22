@@ -63,7 +63,7 @@ export function cosmeticStoreOwnedPieces(state:GameState,set:CosmeticStoreSet):R
    :piece.kind==='effect'?(set.tier==='luxe'?frame:has(a.unlockedProfileEffectIds,piece.id))
    :piece.kind==='portrait'?has(a.unlockedProfileIconIds,piece.id)
    :piece.kind==='title'?has(a.unlockedTitleIds,piece.id)
-   :piece.kind==='name'?has(a.unlockedNameStyleIds,piece.id)
+   :piece.kind==='name'?frame
    :frame;
   if(held)owned.add(piece.id);
  }

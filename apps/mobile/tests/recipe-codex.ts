@@ -58,6 +58,6 @@ for(const expected of expectedMethods){
 }
 // A different downstream use does not mean Gem Dust itself has two production methods.
 const dustUses=RECIPES.filter(recipe=>recipe.inputs.some(input=>input.itemId==='GEM_DUST')&&recipe.id.startsWith('ENCHANT_'));
-check(dustUses.some(recipe=>recipe.id==='ENCHANT_REGIONAL_CATALYST'&&recipe.inputs.find(input=>input.itemId==='GEM_DUST')?.quantity===25),'Regional Catalyst uses 25 Gem Dust');
-check(dustUses.some(recipe=>recipe.id==='ENCHANT_RADIANT_CATALYST'&&recipe.inputs.find(input=>input.itemId==='GEM_DUST')?.quantity===80),'Radiant Catalyst uses 80 Gem Dust');
+check(dustUses.some(recipe=>recipe.id==='ENCHANT_REGIONAL_CATALYST'&&recipe.inputs.find(input=>input.itemId==='GEM_DUST')?.quantity===40),'Regional Catalyst uses 40 Gem Dust');
+check(dustUses.some(recipe=>recipe.id==='ENCHANT_RADIANT_CATALYST'&&recipe.inputs.find(input=>input.itemId==='GEM_DUST')?.quantity===120),'Radiant Catalyst uses 120 Gem Dust');
 console.log('PASS: Recipe Codex published catalog, cached search, reverse ingredient links, and live requirements');

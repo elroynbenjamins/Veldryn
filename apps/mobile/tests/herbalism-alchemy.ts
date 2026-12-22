@@ -81,7 +81,7 @@ test('healing potions have 20/35/50% HP recovery, fivefold crafting costs and tr
  }
  equal(alchemyRecipeDef('BREW_VIGOR_TONIC')!.gold,50,'tonic Gold now uses ×5 premium combat cost');
  equal(alchemyRecipeDef('BREW_VIGOR_TONIC')!.xp,345,'tonic XP now uses ×3 combat reward');
- equal(alchemyRecipeDef('BREW_VIGOR_TONIC')!.inputs,[{itemId:'DEWLEAF',quantity:20},{itemId:'HOLY_WATER',quantity:3},{itemId:'TEMPERING_DUST',quantity:2}],'tonic costs ×5 herbs plus exactly three Holy Water and two Tempering Dust');
+ equal(alchemyRecipeDef('BREW_VIGOR_TONIC')!.inputs,[{itemId:'DEWLEAF',quantity:20},{itemId:'HOLY_WATER',quantity:3},{itemId:'TEMPERING_DUST',quantity:4}],'tonic costs ×5 herbs plus exactly three Holy Water and four Tempering Dust');
  equal(alchemyRecipeDef('BREW_VERDANT_BINDING_RESIN')!.xp,95,'infusion XP is unchanged');
 });
 test('T2 healing uses 25 River Mint without Dewleaf and all T2 potions are Dewleaf-free',()=>{
@@ -142,7 +142,7 @@ test('combat tonic premium balance preserves base infusion economics and old pai
   if(!POTIONS.some(p=>p.id===row.output.itemId))continue;
   const source=ALCHEMY_RECIPES.find(r=>r.id===row.id)!;
   ok(source.inputs.filter(i=>i.itemId!=='HOLY_WATER'&&i.itemId!=='TEMPERING_DUST').every(i=>i.quantity%5===0),'base combat ingredients retain ×5 scaling');
-  if(POTIONS.find(p=>p.id===source.output.itemId)?.effect.kind==='preparation')equal(source.inputs.slice(-2),[{itemId:'HOLY_WATER',quantity:3},{itemId:'TEMPERING_DUST',quantity:2}],'each tonic uses exact fixed reagents');
+  if(POTIONS.find(p=>p.id===source.output.itemId)?.effect.kind==='preparation')equal(source.inputs.slice(-2),[{itemId:'HOLY_WATER',quantity:3},{itemId:'TEMPERING_DUST',quantity:4}],'each tonic uses exact fixed reagents');
   ok(source.xp>0&&source.gold>0,'all combat consumables award XP and cost Gold');
  }
  for(const id of ['BREW_VIGOR_TONIC','BREW_GREATER_VIGOR_TONIC','BREW_OATH_WARD_TONIC_ASHLANDS']){

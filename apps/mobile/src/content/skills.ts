@@ -90,8 +90,8 @@ export const RECIPES:Recipe[]=[
 {id:'SMELT_BLACKGLASS_INGOT',name:'Smelt Blackglass Ingot',skillId:'smithing',level:68,xp:1850,gold:1800,seconds:900,repeatableTraining:true,inputs:[{itemId:'BLACKGLASS_ORE',quantity:6},{itemId:'CINDERWOOD_LOG',quantity:4}],output:{itemId:'BLACKGLASS_INGOT',quantity:3}},
 
 
-{id:'ENCHANT_REGIONAL_CATALYST',name:'Synthesize Regional Catalyst',skillId:'enchanting',level:70,xp:2400,gold:12000,seconds:1800,repeatableTraining:true,inputs:[{itemId:'GEM_DUST',quantity:25},{itemId:'FROSTMARCH_BOTANICAL_ESSENCE',quantity:2}],output:{itemId:'REGIONAL_CATALYST',quantity:1}},
-{id:'ENCHANT_RADIANT_CATALYST',name:'Synthesize Radiant Catalyst',skillId:'enchanting',level:90,xp:5600,gold:50000,seconds:5400,repeatableTraining:true,inputs:[{itemId:'REGIONAL_CATALYST',quantity:3},{itemId:'GEM_DUST',quantity:80},{itemId:'ASHLANDS_BOTANICAL_ESSENCE',quantity:2}],output:{itemId:'RADIANT_CATALYST',quantity:1}},
+{id:'ENCHANT_REGIONAL_CATALYST',name:'Synthesize Regional Catalyst',skillId:'enchanting',level:70,xp:2400,gold:12000,seconds:1800,repeatableTraining:true,inputs:[{itemId:'GEM_DUST',quantity:40},{itemId:'FROSTMARCH_BOTANICAL_ESSENCE',quantity:2}],output:{itemId:'REGIONAL_CATALYST',quantity:1}},
+{id:'ENCHANT_RADIANT_CATALYST',name:'Synthesize Radiant Catalyst',skillId:'enchanting',level:90,xp:5600,gold:50000,seconds:5400,repeatableTraining:true,inputs:[{itemId:'REGIONAL_CATALYST',quantity:3},{itemId:'GEM_DUST',quantity:120},{itemId:'ASHLANDS_BOTANICAL_ESSENCE',quantity:2}],output:{itemId:'RADIANT_CATALYST',quantity:1}},
 
 {id:'COOK_MEADOW_PERCH',name:'Cook Meadow Perch',skillId:'cooking',level:1,xp:80,gold:35,seconds:34,repeatableTraining:true,inputs:[{itemId:'MEADOW_PERCH',quantity:5},{itemId:'GREENWOOD_LOG',quantity:1}],output:{itemId:'COOKED_MEADOW_PERCH',quantity:5}},
 {id:'COOK_SILVERFIN',name:'Cook Silverfin',skillId:'cooking',level:1,xp:100,gold:50,seconds:36,repeatableTraining:true,inputs:[{itemId:'SILVERFIN',quantity:5},{itemId:'GREENWOOD_LOG',quantity:1}],output:{itemId:'COOKED_SILVERFIN',quantity:5}},

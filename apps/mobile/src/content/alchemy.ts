@@ -97,7 +97,7 @@ export const ALCHEMY_RECIPES:readonly AlchemyRecipe[]=([
     xp:recipe.xp*(combatPotion?COMBAT_POTION_XP_MULTIPLIER:1),
     gold:increasedCraftingGoldCost(recipe.gold)*costMultiplier,
     inputs:[...recipe.inputs.map(input=>({...input,quantity:input.quantity*costMultiplier})),
-      ...(isTonic?[{itemId:'HOLY_WATER',quantity:3},{itemId:'TEMPERING_DUST',quantity:2}]:[])]};
+      ...(isTonic?[{itemId:'HOLY_WATER',quantity:3},{itemId:'TEMPERING_DUST',quantity:4}]:[])]};
 });
 /** Vendor value of a brewed consumable, by tier and kind.
  *

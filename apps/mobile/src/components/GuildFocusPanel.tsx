@@ -21,7 +21,7 @@ import type {GameState} from '../core/types';
 const LIVE_REFRESH_MS=20_000;
 
 function ProgressRing({percent,size=36,strokeWidth=3,color,trackColor}:{percent:number;size?:number;strokeWidth?:number;color:string;trackColor:string}){
- const half=size/2,r=half-strokeWidth,clampedPercent=Math.min(100,Math.max(0,percent));
+ const half=size/2,clampedPercent=Math.min(100,Math.max(0,percent));
  const rightDeg=clampedPercent<=50?clampedPercent/50*180:180;
  const leftDeg=clampedPercent>50?(clampedPercent-50)/50*180:0;
  return <View style={{width:size,height:size}}>
@@ -107,7 +107,6 @@ export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,pre
  const steps=current?.resourceId==='gold'?[500,2500]:[5,25];
  const amounts=[...steps.map(value=>Math.min(value,maxGive)),maxGive];
  const give=amounts[amountIndex]??0;
- const titleText=(row:{title:string;rank?:number})=>row.title;
  const rankText=(row:{rank?:number})=>row.rank?st('Rank {rank}',{rank:row.rank}):null;
  const title=(row:{title:string;rank?:number})=>row.rank?`${row.title} · ${st('Rank {rank}',{rank:row.rank})}`:row.title;
  const kindLabel=(kind:'construction'|'skill')=>st(kind==='construction'?'CONSTRUCTION':'GUILD SKILL');
@@ -149,7 +148,7 @@ export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,pre
     <View style={s.flex}>
      <Text style={s.eyebrow}>{kindLabel(focus.kind)}</Text>
      <View style={s.headTitle}>
-      <Text style={s.title} numberOfLines={1}>{progress?titleText(progress):st('Loading…')}</Text>
+      <Text style={s.title} numberOfLines={1}>{progress?progress.title:st('Loading…')}</Text>
       {progress&&rankText(progress)?<Text style={s.rank}>{rankText(progress)}</Text>:null}
      </View>
     </View>
@@ -160,6 +159,7 @@ export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,pre
     <View style={[s.chevron,expanded&&s.chevronOpen]}><View style={[s.chevronMark,{borderColor:C.muted}]}/></View>
    </Pressable>
    {expanded&&progress?<View style={s.body}>
+    {progress.benefit?<Text style={s.benefit}>{progress.benefit}</Text>:null}
     <View style={s.metaRow}>
      {focus.setByName?<Text style={s.meta}>{st('Pinned by {name}',{name:focus.setByName})}</Text>:null}
      {focus.setByName&&totalCount>0?<View style={s.metaDot}/>:null}
@@ -228,9 +228,9 @@ function styles(C:ThemeColors){return StyleSheet.create({
  card:{borderWidth:1,borderColor:C.accent,borderRadius:radii.md+2,backgroundColor:C.accentSurface,overflow:'hidden'},
  head:{flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:12,paddingVertical:10,minHeight:52},
  pressed:{opacity:.75},flex:{flex:1,minWidth:0},
- headIcon:{width:40,height:40,borderRadius:10,backgroundColor:C.accentSurface,borderWidth:1,borderColor:C.accent,alignItems:'center',justifyContent:'center'},
+ headIcon:{width:40,height:40,borderRadius:10,backgroundColor:`${C.accent}18`,borderWidth:1,borderColor:C.accent,alignItems:'center',justifyContent:'center'},
  headIconText:{fontSize:18},
- eyebrow:{fontSize:9,lineHeight:13,fontWeight:'900',letterSpacing:1,color:C.muted,textTransform:'uppercase'},
+ eyebrow:{fontSize:9,lineHeight:13,fontWeight:'900',letterSpacing:1,color:C.muted},
  headTitle:{flexDirection:'row',alignItems:'baseline',gap:6},
  title:{fontSize:14,lineHeight:19,fontWeight:'800',color:C.text},
  rank:{fontSize:11,fontWeight:'700',color:C.muted,flexShrink:0},
@@ -241,6 +241,7 @@ function styles(C:ThemeColors){return StyleSheet.create({
  chevronOpen:{transform:[{rotate:'180deg'}]},
  chevronMark:{width:8,height:8,borderRightWidth:2,borderBottomWidth:2,borderRadius:1,marginTop:-3,transform:[{rotate:'45deg'}]},
  body:{gap:10,paddingHorizontal:12,paddingBottom:12},
+ benefit:{fontSize:12,lineHeight:17,color:C.text},
  meta:{fontSize:11,lineHeight:16,color:C.muted},
  metaRow:{flexDirection:'row',alignItems:'center',gap:6},
  metaDot:{width:3,height:3,borderRadius:1.5,backgroundColor:C.muted},

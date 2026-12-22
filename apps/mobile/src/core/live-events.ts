@@ -369,6 +369,10 @@ export function eventReadyClaimCount(state:GameState,nowMs=Date.now()){
 }
 
 /** Claims shown on the Rewards tab; daily gifts and activity claims live elsewhere. */
+export function eventMilestoneReadyClaimCount(state:GameState,nowMs=Date.now()){
+ const event=claimableLiveEvent(state,nowMs);if(!event||!state.character)return 0;const id=event.definition.id;
+ return event.definition.milestones(state.character.classId).filter(entry=>entry.points<=eventProgress(state,id)&&!eventRewardClaimed(state,id,entry.reward.id)).length;
+}
 export function eventRewardTabReadyClaimCount(state:GameState,nowMs=Date.now()){
  const event=claimableLiveEvent(state,nowMs);if(!event)return 0;const id=event.definition.id;
  return eventDiscoveryBoard(state,nowMs).filter(row=>row.ready&&!row.claimed).length

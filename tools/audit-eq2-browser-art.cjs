@@ -28,8 +28,10 @@ const craft=browse({...defaults,classScope:'all'},undefined),dungeon=browse({...
 const expected=[...craft,...dungeon];
 // A floor, not a pin: the guard exists to catch a truncated compile, and an exact
 // count goes stale every time content ships (it has been stale since the armor
-// singles were cut, and again now the shared offhands browse).
-if(craft.length<450||dungeon.length!==29)throw Error('Incomplete expanded browser scope: '+craft.length+' craft, '+dungeon.length+' dungeon');
+// singles were cut, and again now the shared offhands browse). The dungeon side
+// was still an equality and went stale the moment the T2/T4 dungeons gained their
+// own armour and armaments, so it is a floor now too.
+if(craft.length<450||dungeon.length<29)throw Error('Incomplete expanded browser scope: '+craft.length+' craft, '+dungeon.length+' dungeon');
 if(!expected.length)throw Error('Empty browser scope; coverage cannot be assessed');
 const expectedById=new Map(expected.map(p=>[p.id,p]));
 for(const p of pins)assert.equal(expectedById.get(p.id)?.slot,p.slot,'pinned ID/slot mismatch '+p.id);

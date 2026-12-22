@@ -130,7 +130,9 @@ const sql=fs.readFileSync(path.join(repo,'docs/roadmap/ultra-luxe-full-set-commi
  assert.notEqual(eas.build.staging.env.EXPO_PUBLIC_SUPABASE_URL,eas.build.production.env.EXPO_PUBLIC_SUPABASE_URL);
  assert.equal(eas.build.production.autoIncrement,true);
  const flags=fs.readFileSync(path.join(repo,'apps/mobile/src/core/release-flags.ts'),'utf8');
- assert(flags.includes('PROFILE_COSMETICS_STORE_RELEASED=false'));assert(!flags.includes('ASCENDANT_PROGRESSION_BLESSINGS'),'Ascendant cosmetics stay pure cosmetic: no blessing gate exists');
+ // The Store shipped with its Google Play purchasables, so the flag is true; it must still be
+ // declared explicitly rather than dropped, which is what keeps the Store tab bound to a gate.
+ assert(flags.includes('PROFILE_COSMETICS_STORE_RELEASED=true'));assert(!flags.includes('ASCENDANT_PROGRESSION_BLESSINGS'),'Ascendant cosmetics stay pure cosmetic: no blessing gate exists');
  const assembly=require('node:child_process').execFileSync(process.execPath,[path.join(repo,'tools/assemble-1.0.13-cosmetic-migration.mjs'),'--check'],{encoding:'utf8'});
  assert(assembly.includes('PASS: four exact reviewed SQL blobs'));
  const edge=fs.readFileSync(path.join(repo,'backend/online/edge.ts'),'utf8');

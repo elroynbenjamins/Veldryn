@@ -236,7 +236,7 @@ assert.ok(instance,'EQ2 instance persisted');
 assert.ok(normalizeCraftedGearInstances(state.account.craftedGearInstances).some(i=>i.itemId===eq2Id),'EQ2 instance survives normalisation');
 
 // 5. Set bonuses: every 2.0 set resolves in the live runtime and stacks by piece count.
-assert.equal(EQ2_SETS.length,89);
+assert.equal(EQ2_SETS.length,95);
 for(const set of EQ2_SETS){
  assert.ok(set.bonusTiers.length>0,'bonus for '+set.id);
  assert.ok(set.bonusTiers.every((b,i,a)=>b.pieces>=2&&b.pieces<=set.itemIds.length&&(!i||a[i-1].pieces<b.pieces)&&/^\+\d+(\.\d+)?% [A-Za-z ]+$/.test(b.text)),set.id);

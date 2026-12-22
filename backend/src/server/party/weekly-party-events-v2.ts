@@ -205,6 +205,9 @@ function chooseItem(items: readonly VerifiedSupplyItem[], seed: number, label: s
 }
 
 /**
+ * Time-budget sizing, kept for the hidden v22 starter adapter. The live planner uses
+ * buildPartyEventSupplyPlan below.
+ *
  * Build a week's substantial resource sink using actual server-side production
  * times and only unlocked canonical resource IDs. Basic resources stay relevant
  * at advanced tiers; no player-supplied rates or market prices are involved.
@@ -273,6 +276,103 @@ export function buildWeeklyPartySupplyOrders(
   for (const item of optional) {
     addOrder(2, 'optional', item.category, optionalSeconds / optional.length,
       'optional:' + item.key, item.key);
+  }
+  return orders;
+}
+
+/** Units ONE member owes of a required order, by the resource's tier and the difficulty. A full
+ * party of four therefore owes 500-1,000 of each resource; smaller parties owe proportionally less.
+ * Keep aligned with private.party_event_create_with_supplies_v2 (migration 20261221130000). */
+export const PARTY_EVENT_SUPPLY_PER_MEMBER: Readonly<Record<ResourceTier, Readonly<Record<WeeklyPartyDifficulty, number>>>> = {
+  common: { standard: 175, veteran: 200, heroic: 250 },
+  uncommon: { standard: 150, veteran: 175, heroic: 200 },
+  advanced: { standard: 125, veteran: 150, heroic: 175 },
+};
+/** An optional preparation asks for this share of what the same resource costs as a required order. */
+export const PARTY_EVENT_OPTIONAL_SUPPLY_SHARE = 0.5;
+/**
+ * The five resources of each story, in delivery order: two Tier 1 for stage 1, two Tier 2 for
+ * stage 2 and one Tier 3 for stage 3. Every story holds wood, ore and a herb, so each of the three
+ * optional preparations has a resource of its own category to ask for.
+ */
+export const PARTY_EVENT_SUPPLY_RECIPES: Readonly<Record<WeeklyPartyFamily, readonly [string, string, string, string, string]>> = {
+  broken_caravan: ['GREENWOOD_LOG', 'COPPER_ORE', 'IRONWOOD_LOG', 'IRONBLOOM', 'OATHSTONE_ORE'],
+  nightfall_hunt: ['DEWLEAF', 'GREENWOOD_LOG', 'CAVELICHEN', 'ASTER_IRON_ORE', 'CROWN_SAGE'],
+  broken_wards: ['COPPER_ORE', 'RIVER_MINT', 'ASTER_IRON_ORE', 'IRONBLOOM', 'CROWNWOOD_LOG'],
+  lost_reliquary: ['COPPER_ORE', 'DEWLEAF', 'IRONWOOD_LOG', 'ASTER_IRON_ORE', 'OATHSTONE_ORE'],
+};
+const RECIPE_STAGES: readonly WeeklyPartyStage[] = [1, 1, 2, 2, 3];
+
+/**
+ * A week's supply orders: the story's five resources, sized by party size and difficulty.
+ *
+ * `unlocked` in the catalogue means at least one enrolled member can gather the item. A resource
+ * nobody in the party can gather is replaced by the best one of the same kind (wood, ore or herb)
+ * that somebody can, preferring one the plan does not already ask for, so a new party is never
+ * handed an order it cannot fill. The plan is the same for every seed: it is the story's recipe.
+ */
+export function buildPartyEventSupplyPlan(
+  family: WeeklyPartyFamily,
+  members: number,
+  difficulty: WeeklyPartyDifficulty,
+  trustedCatalog: readonly VerifiedSupplyItem[],
+): PartySupplyOrder[] {
+  const recipe = PARTY_EVENT_SUPPLY_RECIPES[family];
+  if (!recipe) throw new Error('invalid_party_event_family');
+  if (!Number.isInteger(members) || members < 2 || members > 4) throw new Error('invalid_party_event_roster');
+  if (!PARTY_EVENT_SUPPLY_PER_MEMBER.common[difficulty]) throw new Error('invalid_party_event_difficulty');
+  const byId = new Map<string, VerifiedSupplyItem>();
+  for (const item of trustedCatalog) {
+    if (!item.itemId || !CATEGORIES.includes(item.category) || !TIERS.includes(item.tier)
+      || !Number.isFinite(item.secondsPerUnit) || item.secondsPerUnit <= 0) {
+      throw new Error('invalid_party_event_resource_catalog');
+    }
+    if (byId.has(item.itemId)) throw new Error('duplicate_party_event_resource');
+    byId.set(item.itemId, item);
+  }
+  const rank = (item: VerifiedSupplyItem) => TIERS.indexOf(item.tier);
+  const used = new Set<string>();
+  const chosen = recipe.map(itemId => {
+    const wanted = byId.get(itemId);
+    if (!wanted) throw new Error('party_event_recipe_resource_missing:' + itemId);
+    const fallbacks = [...byId.values()]
+      .filter(item => item.itemId !== itemId && item.category === wanted.category && rank(item) <= rank(wanted))
+      .sort((a, b) => rank(b) - rank(a) || b.secondsPerUnit - a.secondsPerUnit || a.itemId.localeCompare(b.itemId));
+    const open = [wanted, ...fallbacks].filter(item => item.unlocked);
+    const pick = open.find(item => !used.has(item.itemId)) ?? open[0];
+    if (!pick) throw new Error('party_event_resource_category_unavailable:' + wanted.category);
+    used.add(pick.itemId);
+    return pick;
+  });
+
+  const orders: PartySupplyOrder[] = [];
+  const add = (stage: WeeklyPartyStage, item: VerifiedSupplyItem, quantity: number, preparation?: WeeklyPartyPreparation) => {
+    const kind = preparation ? 'optional' as const : 'required' as const;
+    const same = orders.find(order => order.stage === stage && order.kind === kind
+      && order.itemId === item.itemId && order.preparation === preparation);
+    if (same) {
+      same.quantity += quantity;
+      same.estimatedGatherSeconds = same.quantity * item.secondsPerUnit;
+      return;
+    }
+    orders.push({
+      stage, kind, ...(preparation ? { preparation } : {}),
+      itemId: item.itemId, category: item.category, tier: item.tier,
+      quantity, estimatedGatherSeconds: quantity * item.secondsPerUnit,
+    });
+  };
+  chosen.forEach((item, index) =>
+    add(RECIPE_STAGES[index]!, item, PARTY_EVENT_SUPPLY_PER_MEMBER[item.tier][difficulty] * members));
+  // Exactly three independently optional preparations; none can block completion.
+  const optional: readonly { key: WeeklyPartyPreparation; category: ResourceCategory }[] = [
+    { key: 'reinforced', category: 'ore' },
+    { key: 'provisions', category: 'herb' },
+    { key: 'specialist', category: 'wood' },
+  ];
+  for (const preparation of optional) {
+    const item = chosen.find(entry => entry.category === preparation.category);
+    if (!item) throw new Error('party_event_resource_category_unavailable:' + preparation.category);
+    add(2, item, Math.round(PARTY_EVENT_SUPPLY_PER_MEMBER[item.tier][difficulty] * members * PARTY_EVENT_OPTIONAL_SUPPLY_SHARE), preparation.key);
   }
   return orders;
 }

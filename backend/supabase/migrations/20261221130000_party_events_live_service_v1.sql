@@ -2,7 +2,7 @@
 --
 -- Adds, on top of the private v2 foundation (20261108*):
 --   1. Party Sigils: wallet, ledger and a shop (gear chests, cosmetics, name styles, a companion).
---   2. The Day 8 reward payout: gold, XP, materials, Renown and Sigils in one transaction.
+--   2. The Day 8 reward payout: Gold, XP, Renown and Sigils in one transaction.
 --   3. Finale rankings for players, and the titles and badge awarded from them.
 --   4. Service-role entry points for the co-op Edge function, and the minute tick.
 --
@@ -87,18 +87,18 @@ insert into public.party_sigil_shop_catalogue_v1
  ('psigil_gear_chest_t3','Nightfall Spoils Chest',110,'gear_chest',null,null,3,false,true),
  ('psigil_gear_chest_t4','Reliquary Regalia Chest',150,'gear_chest',null,null,4,false,true),
  ('psigil_gear_chest_t5','Unbound Arms Chest',200,'gear_chest',null,null,5,false,true),
- ('psigil_caravan_border','Caravan Lantern Frame',200,'profile_collectible','unlockedProfileBorderIds','party:broken-caravan:lantern-frame',null,true,true),
- ('psigil_caravan_background','Broken Caravan Road',300,'profile_collectible','unlockedProfileBackgroundIds','party:broken-caravan:road',null,true,true),
- ('psigil_nightfall_border','Moonfang Frame',200,'profile_collectible','unlockedProfileBorderIds','party:nightfall-hunt:moonfang-frame',null,true,true),
- ('psigil_nightfall_background','Nightfall Hunting Grounds',300,'profile_collectible','unlockedProfileBackgroundIds','party:nightfall-hunt:hunting-grounds',null,true,true),
- ('psigil_pet_pack_mule','Lantern Pack Mule',400,'profile_collectible','unlockedCosmeticPetIds','PARTY_PET_CARAVAN_001',null,true,true),
- ('psigil_pet_moon_pup','Moonfang Pup',400,'profile_collectible','unlockedCosmeticPetIds','PARTY_PET_NIGHTFALL_001',null,true,true),
- ('psigil_name_lantern_gold','Lantern Gold',500,'name_style',null,'party:name:lantern_gold',null,true,true),
- ('psigil_name_moonfang_silver','Moonfang Silver',500,'name_style',null,'party:name:moonfang_silver',null,true,true),
- ('psigil_name_ward_teal','Wardlight Teal',500,'name_style',null,'party:name:ward_teal',null,true,true),
- ('psigil_name_reliquary_violet','Reliquary Violet',500,'name_style',null,'party:name:reliquary_violet',null,true,true),
- ('psigil_name_finale_gradient','Finale Radiance',1500,'name_style',null,'party:name:finale_radiance',null,true,true),
- ('psigil_companion_wardling','Runebound Wardling',1000,'companion',null,'PARTY_COMPANION_WARDLING',null,true,true)
+ ('psigil_caravan_border','Caravan Lantern Frame',600,'profile_collectible','unlockedProfileBorderIds','party:broken-caravan:lantern-frame',null,true,true),
+ ('psigil_caravan_background','Broken Caravan Road',900,'profile_collectible','unlockedProfileBackgroundIds','party:broken-caravan:road',null,true,true),
+ ('psigil_nightfall_border','Moonfang Frame',600,'profile_collectible','unlockedProfileBorderIds','party:nightfall-hunt:moonfang-frame',null,true,true),
+ ('psigil_nightfall_background','Nightfall Hunting Grounds',900,'profile_collectible','unlockedProfileBackgroundIds','party:nightfall-hunt:hunting-grounds',null,true,true),
+ ('psigil_pet_pack_mule','Lantern Pack Mule',800,'profile_collectible','unlockedCosmeticPetIds','PARTY_PET_CARAVAN_001',null,true,true),
+ ('psigil_pet_moon_pup','Moonfang Pup',800,'profile_collectible','unlockedCosmeticPetIds','PARTY_PET_NIGHTFALL_001',null,true,true),
+ ('psigil_name_lantern_gold','Lantern Gold',1500,'name_style',null,'party:name:lantern_gold',null,true,true),
+ ('psigil_name_moonfang_silver','Moonfang Silver',1500,'name_style',null,'party:name:moonfang_silver',null,true,true),
+ ('psigil_name_ward_teal','Wardlight Teal',1500,'name_style',null,'party:name:ward_teal',null,true,true),
+ ('psigil_name_reliquary_violet','Reliquary Violet',1500,'name_style',null,'party:name:reliquary_violet',null,true,true),
+ ('psigil_name_finale_gradient','Finale Radiance',4500,'name_style',null,'party:name:finale_radiance',null,true,true),
+ ('psigil_companion_wardling','Runebound Wardling',2000,'companion',null,'PARTY_COMPANION_WARDLING',null,true,true)
 on conflict(offer_id) do nothing;
 
 -- What a gear chest of each tier can hold. Every row of a tier is equally likely.
@@ -172,6 +172,27 @@ end $$;
 revoke all on function private.party_sigil_credit_v1(uuid,text,bigint) from public,anon,authenticated;
 grant execute on function private.party_sigil_credit_v1(uuid,text,bigint) to service_role;
 
+-- A gear chest can be bought only by an account whose highest-level character can wear the tier.
+-- Wear levels must match PARTY_SIGIL_CHEST_WEAR_LEVEL in party-sigil-shop-v1.ts.
+create or replace function private.party_sigil_chest_wear_level_v1(p_tier smallint)
+returns integer language sql immutable set search_path='' as $$
+  select case p_tier when 2 then 12 when 3 then 26 when 4 then 40 when 5 then 56 end;
+$$;
+-- The highest level among the account's characters: the active one and every other in the save.
+create or replace function private.party_sigil_highest_character_level_v1(p_state jsonb)
+returns integer language sql immutable set search_path='' as $$
+  select coalesce(max((c.level)::integer),0) from (
+    select p_state#>>'{character,level}' as level
+    union all
+    select e#>>'{character,level}' from jsonb_array_elements(
+      case when jsonb_typeof(p_state->'otherCharacters')='array' then p_state->'otherCharacters' else '[]'::jsonb end) e
+  ) c where c.level ~ '^[0-9]{1,4}$';
+$$;
+revoke all on function private.party_sigil_chest_wear_level_v1(smallint) from public,anon,authenticated;
+revoke all on function private.party_sigil_highest_character_level_v1(jsonb) from public,anon,authenticated;
+grant execute on function private.party_sigil_chest_wear_level_v1(smallint) to service_role;
+grant execute on function private.party_sigil_highest_character_level_v1(jsonb) to service_role;
+
 create or replace function public.party_sigil_shop_snapshot_server_v1(p_account_id uuid)
 returns jsonb language plpgsql stable security invoker set search_path=public as $$
 declare
@@ -184,6 +205,8 @@ begin
   select enabled into v_enabled from public.party_sigil_shop_settings_v1 where singleton;
   return jsonb_build_object(
     'sigils',coalesce(v_balance,0),'lifetimeSigils',coalesce(v_lifetime,0),'shopEnabled',coalesce(v_enabled,false),
+    'highestCharacterLevel',coalesce((select private.party_sigil_highest_character_level_v1(g.state)
+      from public.online_game_states g where g.account_id=p_account_id),0),
     'offers',(select coalesce(jsonb_agg(jsonb_build_object('offerId',c.offer_id,'price',c.price,'enabled',c.enabled) order by c.offer_id),'[]'::jsonb)
       from public.party_sigil_shop_catalogue_v1 c),
     'ownedOfferIds',(select coalesce(jsonb_agg(r.offer_id order by r.offer_id),'[]'::jsonb)
@@ -244,6 +267,8 @@ begin
   if jsonb_typeof(v_account)<>'object' then raise exception 'invalid_game_account';end if;
 
   if v_offer.grant_kind='gear_chest' then
+    if private.party_sigil_highest_character_level_v1(v_game.state)<private.party_sigil_chest_wear_level_v1(v_offer.gear_tier)
+    then raise exception 'party_sigil_chest_level_locked';end if;
     select count(*) into v_count from public.party_sigil_gear_pool_v1 where tier=v_offer.gear_tier;
     if v_count<1 then raise exception 'party_sigil_gear_pool_empty';end if;
     select item_id into v_reward from public.party_sigil_gear_pool_v1 where tier=v_offer.gear_tier
@@ -367,6 +392,51 @@ grant execute on function public.guild_identities(uuid[]) to authenticated;
 -- ---------------------------------------------------------------------------------------------
 -- 2. Day 8 reward payout
 -- ---------------------------------------------------------------------------------------------
+-- A Day 8 reward is Gold and XP (and Party Renown). This replaces the 20261108232000 bundle, which
+-- also paid Gem Dust, Companion Essence and Bondstones; those fields stay in the shape, always
+-- empty. The third choice is gold only. Must match partyEventRewardBundle in weekly-party-rewards-v2.ts.
+create or replace function private.party_event_reward_bundle_v2(
+  p_difficulty text,p_band smallint,p_personal_points smallint,p_choice text
+) returns jsonb language plpgsql immutable security invoker set search_path='' as $bundle$
+declare
+  v_mult numeric;
+  v_kind text;
+  v_gold bigint;
+  v_combat_xp bigint:=0;
+  v_skill_xp bigint:=0;
+  v_renown integer:=0;
+begin
+  v_mult:=case p_difficulty when 'standard' then 1::numeric when 'veteran' then 1.2::numeric
+    when 'heroic' then 1.35::numeric else null end;
+  if v_mult is null or p_band is null or p_band not between 1 and 6
+    or p_personal_points is null or p_personal_points not between 5 and 60
+  then raise exception 'PARTY_EVENT_INVALID_REWARD_SOURCE';end if;
+  if p_personal_points<15 then
+    if p_choice is not null then raise exception 'PARTY_EVENT_PARTICIPATION_HAS_NO_CACHE';end if;
+    v_kind:='participation';
+    v_gold:=round((300+p_band*120)*v_mult);
+  else
+    if p_choice is null or p_choice not in ('warrior','artisan','companion')
+    then raise exception 'PARTY_EVENT_INVALID_REWARD_CHOICE';end if;
+    v_kind:=p_choice;
+    v_gold:=round((1250+p_band*450)*v_mult);
+    v_renown:=case p_difficulty when 'standard' then 10 when 'veteran' then 12 else 14 end;
+    if p_choice='warrior' then v_combat_xp:=round((1300+p_band*350)*v_mult);
+    elsif p_choice='artisan' then v_skill_xp:=round((1800+p_band*450)*v_mult);
+    else v_gold:=round((1880+p_band*680)*v_mult);
+    end if;
+  end if;
+  return jsonb_build_object(
+    'version','party-event-rewards-v2','kind',v_kind,
+    'performanceBand',p_band,'personalPoints',p_personal_points,
+    'gold',v_gold,'combatXp',v_combat_xp,'skillXp',v_skill_xp,
+    'companionEssence',0,'bondstones',0,
+    'partyRenown',v_renown,'materials','{}'::jsonb
+  );
+end $bundle$;
+revoke all on function private.party_event_reward_bundle_v2(text,smallint,smallint,text) from public,anon,authenticated;
+grant execute on function private.party_event_reward_bundle_v2(text,smallint,smallint,text) to service_role;
+
 -- Must match partySigilsForReward in party-sigil-shop-v1.ts.
 create or replace function private.party_event_reward_sigils_v1(p_difficulty text,p_band smallint,p_participation_only boolean)
 returns integer language sql immutable set search_path='' as $$
@@ -684,6 +754,158 @@ begin
 end $$;
 revoke all on function public.party_event_planning_server_v1(uuid) from public,anon,authenticated;
 grant execute on function public.party_event_planning_server_v1(uuid) to service_role;
+
+-- Supply orders are now sized by quantity, not by gathering time: the story's five resources at
+-- 125-250 units per member each (500-1,000 for a full party), plus three optional preparations at
+-- half that. This replaces the 20261108203000 definition, whose only difference is the budget
+-- check. Must match buildPartyEventSupplyPlan in weekly-party-events-v2.ts.
+CREATE OR REPLACE FUNCTION private.party_event_create_with_supplies_v2(
+  p_party_id uuid, p_difficulty text, p_seed bigint, p_orders jsonb
+) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $create$
+DECLARE
+  v_cadence record;
+  v_party public.parties%ROWTYPE;
+  v_existing private.party_weekly_event_instances_v2%ROWTYPE;
+  v_members integer;
+  v_target integer;
+  v_unit_low integer;
+  v_unit_high integer;
+  v_required_quantity bigint:=0;
+  v_required_count integer:=0;
+  v_optional_count integer:=0;
+  v_variants text[];
+  v_variant text;
+  v_row jsonb;
+  v_item private.party_event_supply_item_policy_v2%ROWTYPE;
+  v_item_id text;
+  v_category text;
+  v_tier text;
+  v_kind text;
+  v_preparation text;
+  v_stage integer;
+  v_quantity integer;
+  v_estimated numeric;
+  v_expected numeric;
+  v_required_seconds numeric:=0;
+  v_optional_seconds numeric:=0;
+  v_stage_counts integer[]:=ARRAY[0,0,0];
+BEGIN
+  IF NOT EXISTS(
+    SELECT 1 FROM private.party_weekly_event_gate_v2 WHERE id=1 AND enabled
+  ) THEN RAISE EXCEPTION 'PARTY_WEEKLY_EVENTS_DISABLED'; END IF;
+  IF p_party_id IS NULL OR p_difficulty NOT IN ('standard','veteran','heroic')
+    OR p_difficulty IS NULL OR p_seed IS NULL OR p_seed<0
+    OR p_orders IS NULL OR jsonb_typeof(p_orders)<>'array'
+    OR jsonb_array_length(p_orders) NOT BETWEEN 6 AND 8
+  THEN RAISE EXCEPTION 'PARTY_EVENT_INVALID_CREATION_INPUT'; END IF;
+  SELECT * INTO v_cadence FROM private.party_event_cadence_v2(now());
+  IF NOT v_cadence.active THEN RAISE EXCEPTION 'PARTY_EVENT_NOT_SCHEDULED'; END IF;
+
+  -- Serialize creation with party mutations and against another creation call.
+  PERFORM pg_advisory_xact_lock(hashtextextended(
+    'party-event-create:'||p_party_id::text||':'||v_cadence.event_start::text,0
+  ));
+  SELECT * INTO v_party FROM public.parties WHERE id=p_party_id FOR UPDATE;
+  IF NOT FOUND OR v_party.status<>'active' THEN RAISE EXCEPTION 'PARTY_EVENT_PARTY_INACTIVE'; END IF;
+  SELECT * INTO v_existing FROM private.party_weekly_event_instances_v2
+  WHERE party_id=p_party_id AND starts_at=v_cadence.event_start FOR UPDATE;
+  IF FOUND THEN
+    IF v_existing.difficulty<>p_difficulty THEN
+      RAISE EXCEPTION 'PARTY_EVENT_ALREADY_STARTED_DIFFERENT_DIFFICULTY';
+    END IF;
+    RETURN jsonb_build_object('alreadyCreated',true,'eventId',v_existing.id,
+      'startsAt',v_existing.starts_at,'endsAt',v_existing.ends_at);
+  END IF;
+
+  SELECT count(*) INTO v_members
+  FROM public.party_members pm WHERE pm.party_id=p_party_id AND pm.left_at IS NULL;
+  IF v_members NOT BETWEEN 2 AND 4 THEN RAISE EXCEPTION 'PARTY_EVENT_REQUIRES_TWO_TO_FOUR'; END IF;
+  v_target:=CASE v_members WHEN 2 THEN 100 WHEN 3 THEN 135 ELSE 170 END;
+  -- Per member: a Tier 3 order is the smallest a required order can be, a Tier 1 order the largest.
+  v_unit_low:=CASE p_difficulty WHEN 'standard' THEN 125 WHEN 'veteran' THEN 150 ELSE 175 END;
+  v_unit_high:=CASE p_difficulty WHEN 'standard' THEN 175 WHEN 'veteran' THEN 200 ELSE 250 END;
+  v_variants:=CASE v_cadence.family
+    WHEN 'broken_caravan' THEN ARRAY['bandits_crossing','fogbound_trail','collapsed_crossing']
+    WHEN 'nightfall_hunt' THEN ARRAY['moonfang_pack','hollow_stag','ashclaw_behemoth']
+    WHEN 'broken_wards' THEN ARRAY['overgrown_runestones','stormward_spires','blighted_roots']
+    ELSE ARRAY['sunken_archive','vault_of_echoes','starlit_crypt'] END;
+  v_variant:=v_variants[(p_seed%3+1)::integer];
+
+  INSERT INTO private.party_weekly_event_instances_v2(
+    party_id,starts_at,ends_at,family,variation,difficulty,seed,
+    member_count,target_points
+  ) VALUES (
+    p_party_id,v_cadence.event_start,v_cadence.event_end,
+    v_cadence.family,v_variant,p_difficulty,p_seed,v_members,v_target
+  ) RETURNING * INTO v_existing;
+
+  FOR v_row IN SELECT value FROM jsonb_array_elements(p_orders) LOOP
+    v_item_id:=v_row->>'itemId';
+    v_stage:=(v_row->>'stage')::integer;
+    v_kind:=v_row->>'kind';
+    v_preparation:=nullif(v_row->>'preparation','');
+    v_category:=v_row->>'category';
+    v_tier:=v_row->>'tier';
+    v_quantity:=(v_row->>'quantity')::integer;
+    v_estimated:=(v_row->>'estimatedGatherSeconds')::numeric;
+
+    SELECT * INTO v_item FROM private.party_event_supply_item_policy_v2
+      WHERE item_id=v_item_id AND enabled;
+    IF NOT FOUND OR v_stage NOT BETWEEN 1 AND 3
+      OR v_kind NOT IN ('required','optional')
+      OR v_quantity IS NULL
+      -- Two resources that fell back to the same one share an order, hence twice the largest.
+      OR (v_kind='required' AND v_quantity NOT BETWEEN v_members*v_unit_low AND v_members*v_unit_high*2)
+      OR (v_kind='optional' AND v_quantity NOT BETWEEN v_members*v_unit_low/2 AND (v_members*v_unit_high+1)/2)
+      OR v_category IS DISTINCT FROM v_item.category
+      OR v_tier IS DISTINCT FROM v_item.tier
+      OR ((v_kind='required') IS DISTINCT FROM (v_preparation IS NULL))
+      OR (v_kind='optional' AND (v_preparation NOT IN
+        ('reinforced','provisions','specialist') OR v_stage<>2))
+    THEN RAISE EXCEPTION 'PARTY_EVENT_INVALID_SUPPLY_ORDER'; END IF;
+
+    v_expected:=v_quantity*v_item.expected_seconds_per_item;
+    IF v_estimated IS NULL OR abs(v_expected-v_estimated)>0.1 THEN
+      RAISE EXCEPTION 'PARTY_EVENT_INVALID_SUPPLY_VALUATION';
+    END IF;
+
+    INSERT INTO private.party_weekly_event_supply_orders_v2(
+      event_id,stage,kind,preparation,item_id,category,tier,
+      target_quantity,estimated_gather_seconds
+    ) VALUES (v_existing.id,v_stage,v_kind,v_preparation,
+      v_item_id,v_category,v_tier,v_quantity,v_expected);
+    IF v_kind='required' THEN
+      v_required_seconds:=v_required_seconds+v_expected;
+      v_required_quantity:=v_required_quantity+v_quantity;
+      v_required_count:=v_required_count+1;
+      v_stage_counts[v_stage]:=v_stage_counts[v_stage]+1;
+    ELSE
+      v_optional_seconds:=v_optional_seconds+v_expected;
+      v_optional_count:=v_optional_count+1;
+    END IF;
+  END LOOP;
+  -- Five resources' worth of required supplies across all three stages, and three preparations.
+  IF 0=ANY(v_stage_counts) OR v_required_count NOT BETWEEN 3 AND 5 OR v_optional_count<>3
+    OR v_required_quantity NOT BETWEEN v_members*v_unit_low*5 AND v_members*v_unit_high*5
+  THEN RAISE EXCEPTION 'PARTY_EVENT_SUPPLY_BUDGET_MISMATCH'; END IF;
+
+  -- Atomic enrollment: no partial party is created if a member is bound to
+  -- another party event this cycle.
+  INSERT INTO private.party_weekly_event_members_v2(event_id,account_id,week_start)
+  SELECT v_existing.id,pm.account_id,v_cadence.event_start
+  FROM public.party_members pm WHERE pm.party_id=p_party_id AND pm.left_at IS NULL;
+  RETURN jsonb_build_object(
+    'alreadyCreated',false,'eventId',v_existing.id,'family',v_existing.family,
+    'variation',v_variant,'difficulty',p_difficulty,
+    'startsAt',v_cadence.event_start,'endsAt',v_cadence.event_end,
+    'enrolledMembers',v_members,'requiredSupplySeconds',v_required_seconds,
+    'optionalSupplySeconds',v_optional_seconds
+  );
+END $create$;
+REVOKE ALL ON FUNCTION private.party_event_create_with_supplies_v2(uuid,text,bigint,jsonb)
+  FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION private.party_event_create_with_supplies_v2(uuid,text,bigint,jsonb)
+  TO service_role;
 
 create or replace function public.party_event_start_server_v1(p_account_id uuid,p_difficulty text,p_seed bigint,p_orders jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$

@@ -120,3 +120,22 @@ import {weeklyPartyBudget} from '../../../backend/src/server/party/weekly-party-
  assert.equal(partyEventNextFamily({active:false,eventStart:week,eventEnd:end,nextEventStart:week,family:'broken_caravan'},'2026-11-01T00:00:00.000Z'),'broken_caravan','before the first event');
  assert.equal(partyEventNextFamily({active:false,eventStart:null,eventEnd:null,nextEventStart:next,family:null},'2026-12-30T00:00:00.000Z'),null);
 }
+
+// A gear chest is locked below the level that wears its tier; the shop and the gear agree on that level.
+{
+ const shop=require('../../../backend/src/server/party/party-sigil-shop-v1') as typeof import('../../../backend/src/server/party/party-sigil-shop-v1');
+ const gear=require('../src/content/party-event-equipment') as typeof import('../src/content/party-event-equipment');
+ assert.deepEqual({...shop.PARTY_SIGIL_CHEST_WEAR_LEVEL},{...gear.PARTY_EVENT_TIER_WEAR_LEVEL});
+ // One event pays about 150 Sigils, so a cosmetic is many events away and a chest is one.
+ const price=(id:string)=>shop.partySigilOfferV1(id)!.sigils;
+ assert.deepEqual(['psigil_caravan_border','psigil_caravan_background','psigil_pet_pack_mule','psigil_name_lantern_gold','psigil_name_finale_gradient','psigil_companion_wardling'].map(price),
+  [600,900,800,1500,4500,2000]);
+ assert.equal(shop.partySigilsForReward({band:5,difficulty:'standard',participationOnly:false}),140);
+}
+// The Day 8 reward shown on the reward screen is Gold and XP only.
+{
+ const rewards=require('../../../backend/src/server/party/weekly-party-rewards-v2') as typeof import('../../../backend/src/server/party/weekly-party-rewards-v2');
+ for(const bundle of rewards.partyEventRewardOffers({difficulty:'heroic',performanceBand:6,personalPoints:20})){
+  assert.ok(bundle.gold>0);assert.equal(bundle.companionEssence,0);assert.equal(bundle.bondstones,0);assert.deepEqual(bundle.materials,{});
+ }
+}

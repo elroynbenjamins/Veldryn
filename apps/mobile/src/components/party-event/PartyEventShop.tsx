@@ -8,7 +8,7 @@ import {PARTY_SIGIL_OFFER_COPY,PARTY_SIGIL_SHOP_SECTIONS} from '../../content/pa
 import {partyEventNameStyle} from '../../content/party-event-name-styles';
 import {partyEventPiecesOfTier} from '../../content/party-event-equipment';
 import {partySigilArt,partySigilOfferArt} from '../../theme/party-event-art';
-import {PARTY_SIGIL_SHOP_CATALOG_V1,type PartySigilOfferV1 as PartySigilShopOffer} from '../../../../../backend/src/server/party/party-sigil-shop-v1';
+import {PARTY_SIGIL_CHEST_WEAR_LEVEL,PARTY_SIGIL_SHOP_CATALOG_V1,type PartySigilOfferV1 as PartySigilShopOffer} from '../../../../../backend/src/server/party/party-sigil-shop-v1';
 import type {PartyEventShared,PartyEventStyles} from './party-event-styles';
 
 /** A frame is a thin transparent outline, so it is shown over the background it matches. */
@@ -26,7 +26,8 @@ function OfferTile({offerId,styleId,s}:{offerId:string;styleId:string|null;s:Par
 }
 
 /** The Sigil shop. Every price is asked for twice (tap the price, then confirm), a price the
- * player cannot afford says how many Sigils are missing, and a chest opens to show its drops. */
+ * player cannot afford says how many Sigils are missing, and a chest opens to show its drops.
+ * A chest is locked until one of the account's characters is high enough to wear its gear. */
 export function PartyEventShop({shop,busy,s,gl,n,onBuy,onUseStyle}:PartyEventShared&{shop:PartySigilShopSnapshot|null;busy:boolean;
  onBuy:(offer:PartySigilShopOffer)=>unknown;onUseStyle:(styleId:string)=>unknown}){
  const C=useGameTheme();
@@ -40,13 +41,17 @@ export function PartyEventShop({shop,busy,s,gl,n,onBuy,onUseStyle}:PartyEventSha
    const offers=PARTY_SIGIL_SHOP_CATALOG_V1.filter(offer=>PARTY_SIGIL_OFFER_COPY[offer.id]?.section===section);
    return <View key={section} style={s.card}><Text style={s.cardTitle}>{gl(section)}</Text>{offers.map((offer,index)=>{
     const live=shop.offers.find(row=>row.offerId===offer.id),price=live?.price??offer.sigils,owned=shop.ownedOfferIds.includes(offer.id);
-    const available=shop.shopEnabled&&live?.available===true,short=Math.max(0,price-shop.sigils),can=available&&!owned&&short===0;
-    const chestTier=offer.grant.kind==='gear_chest'?offer.grant.tier:null,pieces=chestTier&&open===offer.id?partyEventPiecesOfTier(chestTier):[];
+    const chestTier=offer.grant.kind==='gear_chest'?offer.grant.tier:null,wearLevel=chestTier?PARTY_SIGIL_CHEST_WEAR_LEVEL[chestTier]:0;
+    // A chest whose gear none of the account's characters can wear yet cannot be bought.
+    const levelLocked=wearLevel>shop.highestCharacterLevel;
+    const available=shop.shopEnabled&&live?.available===true,short=Math.max(0,price-shop.sigils),can=available&&!owned&&!levelLocked&&short===0;
+    const pieces=chestTier&&open===offer.id?partyEventPiecesOfTier(chestTier):[];
     const styleId=offer.grant.kind==='name_style'?offer.grant.styleId:null;
     const info=<><OfferTile offerId={offer.id} styleId={styleId} s={s}/>
      <View style={s.flex}><Text style={s.optionTitle}>{gl(offer.name)}</Text><Text style={s.meta}>{gl(PARTY_SIGIL_OFFER_COPY[offer.id]?.detail??'')}</Text>
       {chestTier?<Text style={s.link}>{gl(open===offer.id?'Hide contents':'See what is inside')}</Text>:null}
-      {!owned&&available&&short>0?<Text style={s.warn}>{gl('Need {amount} more Sigils').replace('{amount}',n(short))}</Text>:null}
+      {levelLocked?<Text style={s.warn}>{gl('Needs a level {level} character').replace('{level}',String(wearLevel))}</Text>:null}
+      {!owned&&available&&!levelLocked&&short>0?<Text style={s.warn}>{gl('Need {amount} more Sigils').replace('{amount}',n(short))}</Text>:null}
       {!owned&&shop.shopEnabled&&!available?<Text style={s.warn}>{gl('Not available right now')}</Text>:null}
      </View></>;
     return <View key={offer.id} style={[s.offer,index===0&&s.offerFirst]}>

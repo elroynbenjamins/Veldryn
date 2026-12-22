@@ -6,10 +6,9 @@
  * functions (migration 20261221130000). The client sends only intent: which difficulty, which
  * order, which vote, which reward. Three database switches keep the feature off until launch.
  */
-import type {GameState,SkillId,ItemStack} from '../../apps/mobile/src/core/types';
+import type {GameState,SkillId} from '../../apps/mobile/src/core/types';
 import {awardClassSkillXp} from '../../apps/mobile/src/core/class-skills';
 import {levelFromXp,totalXpAtLevel} from '../../apps/mobile/src/core/progression';
-import {entitlementStorageCapacity} from '../../apps/mobile/src/core/account-entitlements';
 import {GameplayError,type GameplayServices} from './gameplay';
 import {freezeTrustedPartyEventLoadoutV4} from './party-event-loadout-v4';
 import {planServerPartyEvent,type TrustedPartyParticipant} from '../src/server/party/weekly-party-event-planner-v2';
@@ -27,7 +26,6 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const REQUEST=/^[A-Za-z0-9_-]{8,96}$/;
 const DIFFICULTIES:readonly WeeklyPartyDifficulty[]=['standard','veteran','heroic'];
 const METRICS=['depth','damage','support','shielding','mechanics'] as const;
-const MATERIAL_STACK_CAP=99_999;
 const PROFESSION_XP_CAP=totalXpAtLevel(100);
 const count=(value:unknown,code:string)=>{if(!Number.isSafeInteger(value)||Number(value)<0)throw new GameplayError(code);return Number(value);};
 
@@ -41,13 +39,14 @@ export function partyEventErrorStatus(message:string):number|null{
 }
 
 /** Applies one frozen Day 8 reward bundle to a saved game. Pure: returns the next save or throws.
- * Gold, XP and items go through the same game rules as every other reward; nothing is clipped
+ * Gold and XP go through the same game rules as every other reward; nothing is clipped
  * silently. The database re-checks the gold delta and writes the result at the same revision. */
 export function applyPartyEventReward(state:GameState,bundle:PartyEventRewardBundle,professionSkill?:SkillId):GameState{
  const character=state.character;
  if(!character)throw new GameplayError('character_required');
- for(const key of ['gold','combatXp','skillXp','companionEssence','bondstones','partyRenown'] as const)count(bundle[key],'party_event_reward_invalid');
- if(Object.keys(bundle.materials).some(id=>id!=='GEM_DUST'))throw new GameplayError('party_event_reward_invalid');
+ for(const key of ['gold','combatXp','skillXp','partyRenown'] as const)count(bundle[key],'party_event_reward_invalid');
+ // A Party Event pays Gold and XP only: a bundle holding an item or a companion currency is refused.
+ if(bundle.companionEssence!==0||bundle.bondstones!==0||Object.keys(bundle.materials).length>0)throw new GameplayError('party_event_reward_invalid');
  let nextCharacter={...character,gold:count(character.gold,'party_event_reward_state_invalid')+bundle.gold};
  if(bundle.combatXp>0)nextCharacter={...awardClassSkillXp(nextCharacter,bundle.combatXp).character,gold:nextCharacter.gold};
  let skills=state.skills;
@@ -59,24 +58,8 @@ export function applyPartyEventReward(state:GameState,bundle:PartyEventRewardBun
   skills=skills.map(skill=>skill.skillId===professionSkill?{...skill,xp,level:levelFromXp(xp)}:skill);
  }else if(professionSkill!==undefined)throw new GameplayError('profession_target_unexpected');
  const account={...state.account,
-  companionEssence:(state.account.companionEssence??0)+bundle.companionEssence,
-  bondstones:(state.account.bondstones??0)+bundle.bondstones,
   partyRenown:((state.account as {partyRenown?:number}).partyRenown??0)+bundle.partyRenown} as GameState['account'];
- let inventory=state.inventory,bank=state.bank;
- const dust=bundle.materials.GEM_DUST??0;
- if(dust>0){
-  const add=(stacks:readonly ItemStack[],capacity:number):ItemStack[]|null=>{
-   const held=stacks.findIndex(stack=>stack.itemId==='GEM_DUST'&&stack.instanceId===undefined&&stack.quantity+dust<=MATERIAL_STACK_CAP);
-   if(held>=0)return stacks.map((stack,i)=>i===held?{...stack,quantity:stack.quantity+dust}:stack);
-   return stacks.length<capacity?[...stacks,{itemId:'GEM_DUST',quantity:dust}]:null;
-  };
-  const bag=add(state.inventory.stacks,entitlementStorageCapacity(state,'inventory'));
-  const vault=bag?null:add(state.bank.stacks,entitlementStorageCapacity(state,'bank'));
-  if(bag)inventory={...state.inventory,stacks:bag};
-  else if(vault)bank={...state.bank,stacks:vault};
-  else throw new GameplayError('inventory_full_for_party_reward');
- }
- return {...state,character:nextCharacter,account,skills,inventory,bank};
+ return {...state,character:nextCharacter,account,skills};
 }
 
 export function makePartyEventController(services:GameplayServices){
@@ -179,11 +162,11 @@ export function makePartyEventController(services:GameplayServices){
   },
   /** The Sigil shop: this build's catalogue with the database's live prices and ownership. */
   async shop(accountId:string):Promise<Row>{
-   const snapshot=await rpc<{sigils:number;lifetimeSigils:number;shopEnabled:boolean;offers:{offerId:string;price:number;enabled:boolean}[];
+   const snapshot=await rpc<{sigils:number;lifetimeSigils:number;shopEnabled:boolean;highestCharacterLevel:number;offers:{offerId:string;price:number;enabled:boolean}[];
     ownedOfferIds:string[];ownedNameStyleIds:string[]}>('party_sigil_shop_snapshot_server_v1',{p_account_id:accountId});
    const live=new Map(snapshot.offers.map(offer=>[offer.offerId,offer] as const));
    return {sigils:count(snapshot.sigils,'invalid_party_sigil_snapshot'),lifetimeSigils:count(snapshot.lifetimeSigils,'invalid_party_sigil_snapshot'),
-    shopEnabled:snapshot.shopEnabled===true,ownedOfferIds:snapshot.ownedOfferIds,ownedNameStyleIds:snapshot.ownedNameStyleIds,
+    shopEnabled:snapshot.shopEnabled===true,highestCharacterLevel:count(snapshot.highestCharacterLevel,'invalid_party_sigil_snapshot'),ownedOfferIds:snapshot.ownedOfferIds,ownedNameStyleIds:snapshot.ownedNameStyleIds,
     // An offer this build does not know is ignored; one the database has not released is shown locked.
     offers:PARTY_SIGIL_SHOP_CATALOG_V1.map(offer=>({offerId:offer.id,price:live.get(offer.id)?.price??offer.sigils,
      available:live.get(offer.id)?.enabled===true}))};

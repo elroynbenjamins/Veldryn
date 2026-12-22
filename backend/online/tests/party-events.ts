@@ -89,8 +89,8 @@ async function run(){
      const reward=rewards.get(account);if(!reward)throw new GameplayError('PARTY_EVENT_REWARD_NOT_ELIGIBLE');
      const band=Number(result!.rewardBand);
      reward.bundle??={version:'party-event-rewards-v2',kind:args.p_choice as 'warrior',performanceBand:band,personalPoints:20,gold:Math.round((1250+band*450)*1.2),
-      combatXp:args.p_choice==='warrior'?2000:0,skillXp:args.p_choice==='artisan'?2500:0,companionEssence:args.p_choice==='companion'?150:0,
-      bondstones:0,partyRenown:12,materials:args.p_choice==='companion'?{}:{GEM_DUST:5}};
+      combatXp:args.p_choice==='warrior'?2000:0,skillXp:args.p_choice==='artisan'?2500:0,companionEssence:0,
+      bondstones:0,partyRenown:12,materials:{}};
      return {status:reward.status,bundle:reward.bundle,sigils:partySigilsForReward({band,difficulty:'veteran',participationOnly:false}),...saves.get(account)!} as T;}
     case 'party_event_reward_commit_server_v1':{
      const save=saves.get(account)!,reward=rewards.get(account)!;
@@ -102,7 +102,7 @@ async function run(){
      wallets.set(account,(wallets.get(account)??0)+sigils);
      return {status:'claimed',bundle:reward.bundle,sigilsGranted:sigils,sigils:wallets.get(account)} as T;}
     case 'party_sigil_shop_snapshot_server_v1':
-     return {sigils:wallets.get(account)??0,lifetimeSigils:wallets.get(account)??0,shopEnabled:true,ownedOfferIds:[],ownedNameStyleIds:[],
+     return {sigils:wallets.get(account)??0,lifetimeSigils:wallets.get(account)??0,shopEnabled:true,highestCharacterLevel:30,ownedOfferIds:[],ownedNameStyleIds:[],
       offers:[{offerId:'psigil_gear_chest_t2',price:90,enabled:true},{offerId:'psigil_retired_offer',price:1,enabled:true}]} as T;
     case 'party_sigil_shop_purchase_server_v1':
      assert.equal(args.p_roll,.42,'the chest roll is drawn on the server');
@@ -132,7 +132,7 @@ async function run(){
   assert.equal((await call(0,'POST','/coop/party-event/start',{difficulty:'veteran',seed:1})).status,400,'a client cannot pick the seed');
   const started=await call(0,'POST','/coop/party-event/start',{difficulty:'veteran'});
   assert.equal(started.status,200);assert.equal(started.body.eventId,eventId);
-  assert.ok(orders.length>=6&&orders.every(order=>Number(order.quantity)>0&&[1,2,3].includes(Number(order.stage))),'real supply orders were planned');
+  assert.ok(orders.length>=6&&orders.length<=8&&orders.every(order=>Number(order.quantity)>=100&&[1,2,3].includes(Number(order.stage))),'real supply orders were planned');
   assert.equal(event!.seed,Math.floor(.42*2147483647));
 
   // --- Members join; opening the screen saves a missing finale loadout exactly once ----------------
@@ -176,7 +176,7 @@ async function run(){
   assert.equal(warriorAfter.character!.gold,warriorBefore.character!.gold+rewards.get(accounts[0]!)!.bundle!.gold);
   const classXp=(state:GameState)=>(state.character!.classSkills??[]).reduce((sum,skill)=>sum+skill.xp,0);
   assert.ok(classXp(warriorAfter)>classXp(warriorBefore),'combat XP goes to the class skills');
-  assert.equal(warriorAfter.inventory.stacks.find(stack=>stack.itemId==='GEM_DUST')?.quantity,5);
+  assert.deepEqual(warriorAfter.inventory,warriorBefore.inventory,'a reward is Gold and XP: nothing lands in the bag');
   assert.equal((warriorAfter.account as {partyRenown?:number}).partyRenown,12);
   assert.equal(warrior.body.sigils,warrior.body.sigilsGranted);
   const replay=await call(0,'POST','/coop/party-event/reward',{eventId,choice:'warrior'});
@@ -197,11 +197,13 @@ async function run(){
 
   // --- Reward application edge cases ----------------------------------------------------------------
   const base=hero('HEXWEAVER',9),bundle:PartyEventRewardBundle={version:'v',kind:'warrior',performanceBand:1,personalPoints:20,gold:10,combatXp:0,skillXp:0,
-   companionEssence:7,bondstones:1,partyRenown:10,materials:{GEM_DUST:3}};
+   companionEssence:0,bondstones:0,partyRenown:10,materials:{}};
   const full={...base,inventory:{...base.inventory,stacks:Array.from({length:base.inventory.capacity},(_,i)=>({itemId:'FILLER_'+i,quantity:1}))}} as GameState;
-  const banked=applyPartyEventReward(full,bundle);
-  assert.equal(banked.bank.stacks.find(stack=>stack.itemId==='GEM_DUST')?.quantity,3,'a full bag sends materials to the Bank');
-  assert.equal(banked.account.companionEssence,(base.account.companionEssence??0)+7);assert.equal(banked.account.bondstones,(base.account.bondstones??0)+1);
+  const paid=applyPartyEventReward(full,bundle);
+  assert.equal(paid.character!.gold,510);assert.equal(paid.inventory,full.inventory,'a full bag never blocks a reward: it holds no items');
+  assert.equal(paid.account.companionEssence,base.account.companionEssence);assert.equal(paid.account.bondstones,base.account.bondstones);
+  for(const extra of [{materials:{GEM_DUST:3}},{bondstones:1},{companionEssence:7}])
+   assert.throws(()=>applyPartyEventReward(base,{...bundle,...extra}),/party_event_reward_invalid/,'Gem Dust, Bondstones and Companion Essence are never paid');
   assert.equal(base.character!.gold,500,'the input save is not mutated');
   assert.throws(()=>applyPartyEventReward(base,{...bundle,materials:{CROWN_JEWELS:1}}),/party_event_reward_invalid/);
   assert.throws(()=>applyPartyEventReward(base,{...bundle,gold:-5}),/party_event_reward_invalid/);
@@ -213,6 +215,7 @@ async function run(){
   assert.equal(shop.body.offers.length,PARTY_SIGIL_SHOP_CATALOG_V1.length,'an offer this build does not know is ignored');
   assert.deepEqual(shop.body.offers[0],{offerId:'psigil_gear_chest_t2',price:90,available:true},'the database price wins');
   assert.equal(shop.body.offers[1].available,false,'an offer the database has not released is locked');
+  assert.equal(shop.body.highestCharacterLevel,30,'the shop says which chest tiers the account can wear');
   assert.equal((await call(0,'POST','/coop/party-event/shop',{offerId:'psigil_free_everything',requestId:'request-0001'})).status,400);
   assert.equal((await call(0,'POST','/coop/party-event/shop',{offerId:'psigil_gear_chest_t2',requestId:'request-0001'})).body.status,'purchased');
   assert.equal((await call(0,'DELETE','/coop/party-event/shop')).status,405);

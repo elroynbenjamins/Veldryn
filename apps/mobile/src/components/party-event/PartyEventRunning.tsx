@@ -19,6 +19,8 @@ export function PartyEventRunning({event,status,busy,over,clock,n,s,gl,language,
  onDonate:(orderId:string,quantity:number)=>unknown;onVote:(voteId:string,option:string)=>void;onRefreshLoadout:()=>unknown}){
  const view=partyEventStageView(event),gates=partyEventStageGates(event);
  const orders=event.supplyOrders.filter(order=>order.stage===event.stage);
+ /** Required orders of the stages still ahead, so the party can gather for them early. */
+ const later=event.supplyOrders.filter(order=>order.stage>event.stage&&order.kind==='required');
  const gateLabel=(gate:PartyEventGate)=>gate.kind==='points'?gl('Event Points'):gate.kind==='supplies'?gl('Required supplies'):gl('Party vote');
  const gateValue=(gate:PartyEventGate)=>gate.kind==='points'?n(gate.have)+' / '+n(gate.need)
   :gate.kind==='supplies'?gl('{have} of {need} delivered').replace('{have}',n(gate.have)).replace('{need}',n(gate.need))
@@ -65,6 +67,17 @@ export function PartyEventRunning({event,status,busy,over,clock,n,s,gl,language,
      </View>
      <View style={s.track}><View style={[s.fill,left<=0&&s.fillGood,{width:`${percent}%`}]}/></View>
      {order.kind==='optional'&&order.preparation?<Text style={s.meta}>{gl(PARTY_EVENT_PREPARATION_COPY[order.preparation]??'')}</Text>:null}
+    </View>;})}
+  </View>:null}
+
+  {later.length&&!over?<View style={s.card}><Text style={s.cardTitle}>{gl('Needed in later stages')}</Text>
+   <Text style={s.meta}>{gl('Start gathering these now. They can be delivered once their stage opens.')}</Text>
+   {later.map(order=>{const held=ownedCount?.(order.itemId);
+    return <View key={order.orderId} style={s.order}>
+     <ItemArtwork itemId={order.itemId} size={32}/>
+     <View style={s.flex}><Text style={s.optionTitle}>{localizedItemName(language,order.itemId)}</Text>
+      <Text style={s.meta}>{gl('Stage {stage}').replace('{stage}',String(order.stage))}{held!==undefined?' · '+gl('you have')+' '+n(held):''}</Text></View>
+     <Text style={s.strong}>{n(order.targetQuantity)}</Text>
     </View>;})}
   </View>:null}
 

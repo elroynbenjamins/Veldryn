@@ -24,7 +24,10 @@ function fixture(empty:boolean){
   const ids=[...new Set(['UNIT_001','UNIT_002','UNIT_003','UNIT_004','UNIT_005','UNIT_008',...['rare','elite','prestige'].map(r=>COMBAT_COMPANIONS.find(d=>d.rarity===r)!.id)])];
   for(const id of ids)state=unlockCombatCompanion(state,id,now-14*86400000);
   state.account.combatCompanionProgress=Object.fromEntries(Object.entries(state.account.combatCompanionProgress??{}).map(([id,p])=>[id,{...p,level:8,bondLevel:4}]));
-  state=equipCombatCompanion(state,'UNIT_001');
+  // `?party=1` adds the Party Sigil companion, as the Sigil shop grants it, and puts it in the party.
+  const party=typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('party')==='1';
+  if(party)state=unlockCombatCompanion(state,'PARTY_COMPANION_WARDLING',now);
+  state=equipCombatCompanion(state,party?'PARTY_COMPANION_WARDLING':'UNIT_001');
  }
  state.account={...state.account,companionEssence:10000,bondstones:100,companionMaterials:{...state.account.companionMaterials,SUPPLIES:100},companionSanctuary:{trainingGroundLevel:1,essenceBasinLevel:1,bondHallLevel:1,expeditionPensLevel:1,masteryChamberLevel:0,lastTrainingClaimAtMs:now-2*86400000,lastEssenceClaimAtMs:now-8*86400000}};
  return state;

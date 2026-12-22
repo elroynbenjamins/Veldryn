@@ -171,9 +171,7 @@ export function PartyEventLivePanel({onRewardsChanged,ownedCount,api=partyEvents
       :(Object.keys(PARTY_EVENT_REWARD_COPY) as PartyEventRewardChoice[]).map(item=>{
        const locked=event.reward!.choice,shown=locked??choice,on=shown===item;
        const bundle=partyEventRewardBundle({difficulty:event.difficulty,performanceBand:event.reward!.rewardBand,personalPoints:event.reward!.personalPoints,choice:item});
-       const parts=[bundle.gold?n(bundle.gold)+' '+gl('Gold'):'',bundle.combatXp?n(bundle.combatXp)+' '+gl('combat XP'):'',bundle.skillXp?n(bundle.skillXp)+' '+gl('profession XP'):'',
-        bundle.companionEssence?n(bundle.companionEssence)+' '+gl('Companion Essence'):'',bundle.bondstones?n(bundle.bondstones)+' '+gl(bundle.bondstones===1?'Bondstone':'Bondstones'):'',
-        ...Object.entries(bundle.materials).map(([id,quantity])=>n(quantity)+' '+localizedItemName(language,id))].filter(Boolean).join(' · ');
+       const parts=[bundle.gold?n(bundle.gold)+' '+gl('Gold'):'',bundle.combatXp?n(bundle.combatXp)+' '+gl('combat XP'):'',bundle.skillXp?n(bundle.skillXp)+' '+gl('profession XP'):''].filter(Boolean).join(' · ');
        return <Pressable key={item} accessibilityRole="radio" accessibilityState={{selected:on,disabled:!!locked&&locked!==item}} disabled={!!locked} onPress={()=>setChoice(item)} style={[s.option,on&&s.optionOn,!!locked&&locked!==item&&s.dim]}>
         <View style={[s.radio,on&&s.radioOn]}>{on?<View style={s.radioDot}/>:null}</View>
         <View style={s.flex}><Text style={s.optionTitle}>{gl(PARTY_EVENT_REWARD_COPY[item].name)}</Text><Text style={s.meta}>{parts}</Text></View></Pressable>;})}

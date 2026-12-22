@@ -30,8 +30,8 @@ assert(plan.family==='broken_caravan','first cycle is Broken Caravan');
 assert(plan.startsAtMs===Date.parse('2026-11-09T00:00:00Z'),'Monday UTC anchored start');
 assert(plan.endsAtMs-plan.startsAtMs===7*86400000,'7-day active window');
 assert(plan.targetPoints===100,'2 member EP target');
-assert(plan.orders.length>=9,'orders cover three stages and optional preparations');
 assert(plan.orders.every(order=>order.tier==='common'),'novice party never requires locked materials');
+assert(plan.orders.every(order=>['GREENWOOD_LOG','COPPER_ORE','DEWLEAF'].includes(order.itemId)),'only level 1 resources for a level 1 party');
 assert(new Set(plan.orders.filter(o=>o.kind==='required').map(o=>o.stage)).size===3,
   'every stage contains real required materials');
 assert(plan.orders.filter(o=>o.kind==='optional').length===3,
@@ -49,10 +49,30 @@ const advanced=planServerPartyEvent({...input,participants:[
   veteran('a'),veteran('b'),veteran('c'),veteran('d'),
 ],difficulty:'heroic'});
 assert(advanced.targetPoints===170,'full-party Heroic target');
-assert(advanced.requiredGatherMinutes===600,'Heroic sinks ten hours of resource value');
-assert(advanced.optionalGatherMinutes===300,'Heroic optional sink worth five hours');
-assert(advanced.orders.some(o=>o.tier==='advanced'),'advanced team receives some higher-tier supplies');
+const need=(p:typeof plan)=>p.orders.filter(o=>o.kind==='required');
+assert(need(advanced).map(o=>o.stage+':'+o.itemId+':'+o.quantity).join('|')===
+  '1:GREENWOOD_LOG:1000|1:COPPER_ORE:1000|2:IRONWOOD_LOG:800|2:IRONBLOOM:800|3:OATHSTONE_ORE:700',
+  'a full Heroic party owes the Broken Caravan recipe: two Tier 1, two Tier 2, one Tier 3');
+assert(advanced.orders.filter(o=>o.kind==='optional').map(o=>o.preparation+':'+o.itemId+':'+o.quantity).join('|')===
+  'reinforced:COPPER_ORE:500|provisions:IRONBLOOM:400|specialist:GREENWOOD_LOG:500','preparations ask for half an order');
+assert(advanced.requiredGatherMinutes===Math.round(need(advanced).reduce((s,o)=>s+o.estimatedGatherSeconds,0)/60),'gather time is reported from the orders');
+for(const difficulty of ['standard','veteran','heroic'] as const){
+  const full=planServerPartyEvent({...input,participants:[veteran('a'),veteran('b'),veteran('c'),veteran('d')],difficulty});
+  assert(need(full).length===5&&new Set(need(full).map(o=>o.itemId)).size===5,'five different resources: '+difficulty);
+  assert(need(full).every(o=>o.quantity>=500&&o.quantity<=1000),'a full party owes 500-1,000 of each: '+difficulty);
+  assert(new Set(full.orders.map(o=>o.itemId)).size===5,'preparations reuse the same five resources');
+}
+const pair=planServerPartyEvent({...input,participants:[veteran('a'),veteran('b')]});
+assert(need(pair).map(o=>o.quantity).join(',')==='350,350,300,300,250','a party of two owes half of a party of four');
 const mixed=planServerPartyEvent({...input,participants:[veteran('a'),novice('b')],difficulty:'veteran'});
-assert(mixed.orders.every(o=>o.tier==='common'),'cannot require items beyond lowest member unlock');
+assert(mixed.orders.some(o=>o.tier==='advanced'),'one member who can gather a resource is enough to ask for it');
+const recipes=(['2026-11-09','2026-11-30','2026-12-21','2027-01-11'] as const).map(day=>need(planServerPartyEvent({...input,
+  participants:[veteran('a'),veteran('b')],atMs:Date.parse(day+'T12:00:00Z')})).map(o=>o.itemId).join(','));
+assert(new Set(recipes).size===4,'each of the four stories asks for a different set');
+assert(recipes.every(r=>r.split(',').length===5),'every story has five resources');
+// A resource nobody can gather steps down within its kind; the same resource twice in a stage is one order.
+const novices=need(plan);
+assert(novices.length===5&&new Set(novices.map(o=>o.itemId)).size===3&&novices.every(o=>o.quantity===350),'a level 1 party still owes five orders, all Tier 1');
+assert(new Set(novices.map(o=>o.stage)).size===3,'and still has supplies in every stage');
 assert(planServerPartyEvent({...input,atMs:Date.parse('2026-11-30T12:00:00Z')}).family===
   'nightfall_hunt','second event occurs after two weeks off');

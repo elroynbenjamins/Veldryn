@@ -41,7 +41,9 @@ export interface PartyEventStatus{
 export interface PartyEventRankingRow{rank:number;partyId:string;partyName:string;family:PartyEventFamily;partySize:number;tiersCleared:number;
  bossDamage:number;teamSupport:number;teamAbsorbed:number;teamInterrupts:number;score:number}
 export interface PartyEventRankings{eventStartsAt:string|null;ownPartyId:string|null;weeks:string[];rows:PartyEventRankingRow[]}
-export interface PartySigilShopSnapshot{sigils:number;lifetimeSigils:number;shopEnabled:boolean;ownedOfferIds:string[];ownedNameStyleIds:string[];
+export interface PartySigilShopSnapshot{sigils:number;lifetimeSigils:number;shopEnabled:boolean;
+ /** The level of the account's highest character; a gear chest above what it can wear is locked. */
+ highestCharacterLevel:number;ownedOfferIds:string[];ownedNameStyleIds:string[];
  offers:{offerId:string;price:number;available:boolean}[]}
 
 /** Event Points the party needs to finish each stage: 25%, then 75%, then all of the target.
@@ -100,6 +102,7 @@ export function partyEventErrorText(code:string):string{
   party_sigil_storage_full:'Your bag and Bank are full. Free a slot first.',
   party_sigil_reward_already_owned:'You already own this.',
   party_sigil_offer_unavailable:'This offer is not available right now.',
+  party_sigil_chest_level_locked:'None of your characters can wear that gear yet.',
   inventory_full_for_party_reward:'Your bag and Bank are full. Free a slot, then collect again.',
   profession_target_required:'Choose which profession gets the XP.',
   stale_state:'Your game changed while collecting. Try again.',

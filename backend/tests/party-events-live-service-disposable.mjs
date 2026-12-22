@@ -10,6 +10,9 @@ import {readFileSync,readdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {PGlite} from '@electric-sql/pglite';
+import {createRequire} from 'node:module';
+// The real planner, compiled by the step before this one (see test:party-events-live).
+const {planServerPartyEvent}=createRequire(import.meta.url)('../dist/online/backend/src/server/party/weekly-party-event-planner-v2.js');
 
 const here=path.dirname(fileURLToPath(import.meta.url));
 const migrations=path.join(here,'../supabase/migrations');
@@ -116,7 +119,13 @@ try{
  assert.equal(done.event.status,'completed');assert.equal(done.event.finale.tiersCleared,5);
  assert.equal(done.event.reward.status,'pending');assert.equal(done.event.reward.sigils,Math.round((40+20*3)*1.35));
  const quote=await value(`select public.party_event_reward_quote_server_v1($1,$2,'warrior')`,[accounts[0],event]);
- assert.equal(quote.bundle.kind,'warrior');assert.equal(quote.revision,7);assert.equal(quote.walletGold,1000);assert.equal(quote.sigils,135);
+ assert.equal(quote.bundle.kind,'warrior');assert.deepEqual(quote.bundle.materials,{},'a reward holds no items');
+ for(const choice of ['warrior','artisan','companion']){
+  const bundle=await value(`select private.party_event_reward_bundle_v2('heroic',6::smallint,20::smallint,$1)`,[choice]);
+  assert.equal(bundle.companionEssence,0);assert.equal(bundle.bondstones,0);assert.deepEqual(bundle.materials,{});
+  assert.equal(bundle.gold,choice==='companion'?8046:5333,'the third cache is the gold-only one');
+  assert.equal(bundle.combatXp>0,choice==='warrior');assert.equal(bundle.skillXp>0,choice==='artisan');
+ }assert.equal(quote.revision,7);assert.equal(quote.walletGold,1000);assert.equal(quote.sigils,135);
  const paid={...quote.state,character:{...quote.state.character,gold:1000+quote.bundle.gold}};
  await rejects('select public.party_event_reward_commit_server_v1($1,$2,$3,$4)',[accounts[0],event,6,JSON.stringify(paid)],'stale_state');
  await rejects('select public.party_event_reward_commit_server_v1($1,$2,$3,$4)',[accounts[0],event,7,
@@ -141,10 +150,17 @@ try{
  assert.deepEqual(await buy('psigil_gear_chest_t2','request-0003',0.1),{status:'already_purchased',offerId:'psigil_gear_chest_t2',rewardId:chest.rewardId,sigils:55,requestId:'request-0003'});
  assert.deepEqual((await db.query('select tier,count(*)::int as n from public.party_sigil_gear_pool_v1 group by tier order by tier')).rows,
   [{tier:2,n:9},{tier:3,n:29},{tier:4,n:20},{tier:5,n:9}],'the pools match the gear catalogue');
- await db.query(`update public.party_sigil_wallets_v1 set balance=5000 where account_id=$1`,[accounts[0]]);
+ await db.query(`update public.party_sigil_wallets_v1 set balance=20000 where account_id=$1`,[accounts[0]]);
+ // The account's best character is level 30: Tier 3 (level 26) can be bought, Tier 4 (level 40) cannot.
+ await rejects('select public.party_sigil_shop_purchase_server_v1($1,$2,$3,0)',[accounts[0],'psigil_gear_chest_t4','request-0004'],'party_sigil_chest_level_locked');
+ assert.equal((await value('select public.party_sigil_shop_snapshot_server_v1($1)',[accounts[0]])).highestCharacterLevel,30);
+ // A level 41 character elsewhere on the account unlocks it: the highest character counts, not the active one.
+ await db.query(`update public.online_game_states set state=jsonb_set(state,'{otherCharacters}','[{"character":{"level":41}},{"character":{"level":9}}]'::jsonb) where account_id=$1`,[accounts[0]]);
+ assert.equal((await value('select public.party_sigil_shop_snapshot_server_v1($1)',[accounts[0]])).highestCharacterLevel,41);
+ await rejects('select public.party_sigil_shop_purchase_server_v1($1,$2,$3,0)',[accounts[0],'psigil_gear_chest_t5','request-0004'],'party_sigil_chest_level_locked');
  assert.equal((await buy('psigil_gear_chest_t4','request-0004',0)).storedIn,'bank','a full bag sends the piece to the Bank');
  await rejects('select public.party_sigil_shop_purchase_server_v1($1,$2,$3,0)',[accounts[0],'psigil_gear_chest_t4','request-0005'],'party_sigil_storage_full');
- assert.equal(await value('select balance from public.party_sigil_wallets_v1 where account_id=$1',[accounts[0]]),4850,'a refused purchase costs nothing');
+ assert.equal(await value('select balance from public.party_sigil_wallets_v1 where account_id=$1',[accounts[0]]),19850,'a refused purchase costs nothing');
  assert.equal((await buy('psigil_caravan_border','request-0006')).rewardId,'party:broken-caravan:lantern-frame');
  await rejects('select public.party_sigil_shop_purchase_server_v1($1,$2,$3,0)',[accounts[0],'psigil_caravan_border','request-0007'],'party_sigil_reward_already_owned');
  await buy('psigil_companion_wardling','request-0008');await buy('psigil_name_lantern_gold','request-0009');await buy('psigil_name_finale_gradient','request-0010');
@@ -155,7 +171,7 @@ try{
  assert.deepEqual(saved.account.unlockedNameStyleIds,['party:name:lantern_gold','party:name:finale_radiance']);
  assert.equal(saved.inventory.stacks.length,2);assert.equal(saved.bank.stacks.length,1);assert.ok(saved.bank.stacks[0].instanceId);
  const snapshot=await value('select public.party_sigil_shop_snapshot_server_v1($1)',[accounts[0]]);
- assert.equal(snapshot.sigils,4850-200-1000-500-1500);assert.equal(snapshot.offers.length,16);
+ assert.equal(snapshot.sigils,19850-600-2000-1500-4500);assert.equal(snapshot.offers.length,16);
  assert.deepEqual(snapshot.ownedOfferIds,['psigil_caravan_border','psigil_companion_wardling','psigil_name_finale_gradient','psigil_name_lantern_gold']);
 
  // --- Name styles: owned, so worn and seen without a membership ---------------------------------
@@ -200,7 +216,32 @@ try{
   assert.equal(advanced.votes[0].resolvedChoice,opened.votes[0].options[1]);assert.equal(advanced.stage,3,'points, supplies and the vote are in');
   await db.query('select private.party_event_tick_v1()');
   assert.equal((await value('select public.party_event_status_server_v1($1)',[voters[0]])).event.votes.length,2,'the finale vote opens at stage 3');
-  console.log('PASS: running event (votes and stage advance)');
+  // --- Starting an event: the database accepts the planner's supply orders and nothing smaller -----
+  const startParty=uuid(23),starters=[8,9].map(uuid);
+  for(const account of starters){await db.query('insert into auth.users(id) values($1)',[account]);await db.query('insert into public.party_members(party_id,account_id) values($1,$2)',[startParty,account]);}
+  await db.query('insert into public.parties(id,leader_account_id) values($1,$2)',[startParty,starters[0]]);
+  await db.query('insert into public.online_game_states(account_id,character_id,state,revision) values($1,$2,$3,1)',[starters[0],uuid(18),
+   JSON.stringify({character:{id:uuid(18),gold:0,level:60},skills:[{skillId:'woodcutting',level:80},{skillId:'mining',level:80},{skillId:'herbalism',level:80}]})]);
+  const planning=await value('select public.party_event_planning_server_v1($1)',[starters[0]]);
+  assert.equal(planning.participants.length,2);
+  for(const difficulty of ['standard','veteran','heroic']){
+   const blueprint=planServerPartyEvent({partyId:planning.partyId,participants:planning.participants,difficulty,seed:5,atMs:Date.now(),gateEnabled:true});
+   const required=blueprint.orders.filter(order=>order.kind==='required');
+   assert.equal(new Set(required.map(order=>order.itemId)).size,5,'one member who can gather everything: five different resources');
+   // Only the last difficulty is kept; the first two prove acceptance inside a rolled-back transaction.
+   await db.query('begin');
+   const started=await value('select public.party_event_start_server_v1($1,$2,5,$3)',[starters[0],difficulty,JSON.stringify(blueprint.orders)]);
+   assert.equal(started.alreadyCreated,false);
+   assert.equal(await value('select count(*)::int from private.party_weekly_event_supply_orders_v2 where event_id=$1',[started.eventId]),blueprint.orders.length);
+   assert.equal(await value(`select sum(target_quantity)::int from private.party_weekly_event_supply_orders_v2 where event_id=$1 and kind='required'`,[started.eventId]),
+    required.reduce((sum,order)=>sum+order.quantity,0));
+   await db.query('rollback');
+   const tiny=blueprint.orders.map((order,i)=>i===0?{...order,quantity:10,estimatedGatherSeconds:10*order.estimatedGatherSeconds/order.quantity}:order);
+   await rejects('select public.party_event_start_server_v1($1,$2,5,$3)',[starters[0],difficulty,JSON.stringify(tiny)],'PARTY_EVENT_INVALID_SUPPLY_ORDER');
+   await rejects('select public.party_event_start_server_v1($1,$2,5,$3)',[starters[0],difficulty,JSON.stringify(blueprint.orders.filter(order=>order.kind==='required'))],'PARTY_EVENT_');
+  }
+  await rejects('select public.party_event_start_server_v1($1,$2,5,$3)',[starters[1],'standard','[]'],'PARTY_EVENT_LEADER_REQUIRED');
+  console.log('PASS: running event (votes, stage advance, starting with the planned supplies)');
  }else console.log('SKIP: running-event part (not a calendar event week)');
  for(const family of ['broken_caravan','nightfall_hunt','broken_wards','lost_reliquary'])for(const stage of [2,3])
   assert.ok((await value('select private.party_event_vote_options_v1($1,$2::smallint)',[family,stage])).length>=2,family+' stage '+stage+' has vote options');

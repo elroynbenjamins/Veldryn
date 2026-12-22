@@ -34,7 +34,8 @@ export const PARTY_EVENT_PREPARATION_COPY:Readonly<Record<string,string>>={
 export const PARTY_EVENT_REWARD_COPY:Readonly<Record<PartyEventRewardChoice,{name:string;detail:string}>>={
  warrior:{name:"Warrior's Cache",detail:'Gold and combat XP.'},
  artisan:{name:"Artisan's Cache",detail:'Gold and XP for one profession you pick.'},
- companion:{name:"Companion's Cache",detail:'Gold, Companion Essence and Bondstones.'},
+ /** The gold-only choice. Its server key stays `companion`. */
+ companion:{name:"Treasurer's Cache",detail:'Extra Gold and no XP.'},
 };
 export const PARTY_EVENT_METRIC_COPY:Readonly<Record<PartyEventRankingMetric,{name:string;unit:string}>>={
  depth:{name:'Depth',unit:'tiers'},damage:{name:'Damage',unit:'damage'},support:{name:'Support',unit:'healing'},

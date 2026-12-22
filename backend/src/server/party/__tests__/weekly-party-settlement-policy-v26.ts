@@ -39,9 +39,10 @@ const plan=planPrivatePartyEventSettlementV26(base);
 ok(PARTY_EVENT_SETTLEMENT_V26_RELEASED===false,'feature remains hidden');
 ok(plan.after.gold===6700n&&plan.after.artisanSkillXp===2550n,
  'artisan reward expected balances');
-ok(plan.after.gemDustTotalAdded===4n
+ok(plan.after.gemDustTotalAdded===0n
+ &&Object.keys(plan.reward.materials).length===0
  &&plan.requiredNewInventorySlots===0,
- 'full inventory can receive a verified mergeable stack');
+ 'a full inventory does not block a reward that holds no items');
 ok(!plan.claimed&&!plan.entitled&&!plan.economyApplied
  &&!plan.inboxDelivered&&plan.previewOnly,
  'plan never grants anything');
@@ -62,6 +63,9 @@ rejected(()=>planPrivatePartyEventSettlementV26({
  ...base,quote:{...standard,materials:{GEM_DUST:4,FAKE:10}},
 }),'reward_model_mismatch');
 rejected(()=>planPrivatePartyEventSettlementV26({
+ ...base,quote:{...standard,materials:{GEM_DUST:4}},
+}),'reward_model_mismatch');
+rejected(()=>planPrivatePartyEventSettlementV26({
  ...base,artisanSkillTarget:'alchemy',
 }),'artisan_xp_target_unverified');
 rejected(()=>planPrivatePartyEventSettlementV26({
@@ -70,9 +74,12 @@ rejected(()=>planPrivatePartyEventSettlementV26({
 rejected(()=>planPrivatePartyEventSettlementV26({
  ...base,stores:{...source,inboxDestinationAvailable:false},
 }),'inbox_destination_unavailable');
-rejected(()=>planPrivatePartyEventSettlementV26({
+// A Party Event reward holds no items since the Gold-and-XP change, so a nearly
+// full dust stack in a full inventory can no longer cause 'inventory_full'.
+ok(planPrivatePartyEventSettlementV26({
  ...base,stores:{...source,gemDustInMergeStack:998n},
-}),'inventory_full');
+}).requiredNewInventorySlots===0,
+ 'a nearly full dust stack does not block a reward that holds no items');
 rejected(()=>planPrivatePartyEventSettlementV26({
  ...base,stores:{...source,walletGold:9223372036854775807n,
  characterProjectionGold:9223372036854775807n,
@@ -112,10 +119,12 @@ const companionPlan=planPrivatePartyEventSettlementV26({
  ...base,difficulty:'heroic',quote:companion,
  artisanSkillTarget:undefined,
 });
-ok(companionPlan.after.companionEssence===20n+BigInt(companion.companionEssence)
- &&companionPlan.after.bondstones===5n
+ok(companionPlan.after.companionEssence===20n
+ &&companionPlan.after.bondstones===3n
+ &&companionPlan.after.gold===5000n+BigInt(companion.gold)
+ &&companionPlan.after.gemDustTotalAdded===0n
  &&companionPlan.after.partyRenown===24n,
- 'companion currencies and renown need complete atomic transfer');
+ 'gold-only choice leaves companion currencies untouched and adds renown');
 void claimPrivatePartyEventRewardV26()
  .then(()=>{throw Error('unexpected_payout');})
  .catch(e=>{

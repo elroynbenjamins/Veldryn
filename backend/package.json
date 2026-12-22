@@ -21,7 +21,7 @@
     "test:companion-online": "node node_modules/typescript/lib/tsc.js -p tsconfig.online.json --outDir .companions-online-build && node .companions-online-build/backend/online/tests/companions.js",
     "build": "tsc",
     "typecheck:online": "tsc -p tsconfig.online.json --noEmit",
-    "test:party-events-live": "node tests/party-events-live-service-disposable.mjs && tsc -p tsconfig.online.json && node dist/online/backend/online/tests/party-events.js",
+    "test:party-events-live": "tsc -p tsconfig.online.json && node tests/party-events-live-service-disposable.mjs && node dist/online/backend/online/tests/party-events.js",
     "build:online": "tsc -p tsconfig.online.json && node ../tools/build-online.mjs",
     "test:qmode-merchant": "tsc -p tsconfig.online.json && node dist/online/backend/online/tests/qmode-merchant-runtime.js && node dist/online/backend/online/tests/dungeon-potion-runtime.js && node dist/online/backend/online/tests/dungeon-tonic-runtime.js",
     "test:remembrance": "tsc -p tsconfig.online.json && node dist/online/backend/online/tests/remembrance-redemption.js && node dist/online/backend/online/tests/remembrance-chronicle.js && node dist/online/backend/online/tests/remembrance-view.js",

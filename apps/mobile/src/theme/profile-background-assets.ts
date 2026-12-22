@@ -1,6 +1,6 @@
 import {ImageSourcePropType} from 'react-native';
 import {STANDARD_SCENE_ART} from './profile-standard-scene-assets';
-import {PARTY_EVENT_BACKGROUND_STAND_IN_ART} from './party-event-cosmetic-art';
+import {PARTY_EVENT_BACKGROUND_ART} from './party-event-cosmetic-art';
 
 export interface ProfileBackgroundPreview{
   id:string;
@@ -36,8 +36,8 @@ export const PROFILE_BACKGROUND_PREVIEWS:readonly ProfileBackgroundPreview[]=[
   {id:'dungeon:asterfall:rootbound-sanctuary',name:'Rootbound Sanctuary',source:require('../../assets/profile-backgrounds/dungeon-asterfall-rootbound-sanctuary.webp'),status:'export_prepared',unlockBinding:null},
   {id:'dungeon:sunscar:buried-observatory',name:'Buried Observatory',source:require('../../assets/profile-backgrounds/dungeon-sunscar-buried-observatory.webp'),status:'export_prepared',unlockBinding:null},
   {id:'dungeon:frostmarch:shiverlake-reflections',name:'Shiverlake Reflections',source:require('../../assets/profile-backgrounds/dungeon-frostmarch-shiverlake-reflections.webp'),status:'export_prepared',unlockBinding:null},
-  // Party Sigil Shop scenes: stand-in art, see party-event-cosmetic-art.ts.
-  ...PARTY_EVENT_BACKGROUND_STAND_IN_ART.map(row=>({id:row.id,name:row.name,source:row.source,status:'export_prepared' as const,unlockBinding:null})),
+  // Party Sigil Shop scenes.
+  ...PARTY_EVENT_BACKGROUND_ART.map(row=>({id:row.id,name:row.name,source:row.source,status:'export_prepared' as const,unlockBinding:null})),
   // Standard set scenes appear only once their art is registered.
   ...STANDARD_SCENE_ART.map(row=>({id:row.id,name:row.name,source:row.thumb,status:'export_prepared' as const,unlockBinding:null})),
 ] as const;

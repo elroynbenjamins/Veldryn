@@ -161,6 +161,41 @@ export interface FallenKnightSkillKit{damageShare:number;guard?:number;followupG
 // further seeds, because nearby pairs that pass 48 drift out on the wider sample. Its
 // Q50 sits at the top of the 9-11 band and cannot be brought down without taking Q25
 // back under 6, for the gear-insensitivity reason recorded just above.
+//
+// Recalibration, 2026-12-22: both Frost Wyrm tables, every class. The story-lane
+// talent and capstone work of 2026-12-17..19 gave each class real effects the boss
+// engine had been ignoring, and the fight fell out of band across the board: at
+// common Q50 T5 every class won 11-12 of 12 against the 9-11 target, and at Q25
+// 8.75-12 against 6-8, with Ravager and Hexweaver clearing 12/12 in quality-25 gear.
+// Both suites still pass at d30293945, the commit before that work.
+//
+// Boss HP is deliberately unchanged: raising it pushes fights past the 45s ceiling
+// and does nothing to Hexweaver, which still wins 12/12 at +80% HP because survival,
+// not damage, is its binding constraint. The per-class pair is the designed lever, so
+// pressure and resilience were re-derived together against every band the suites
+// assert -- Q50 9-11, Q25 6-8, bare T5 <=5 and <=Q50-5, T4 0/12, 28-45s fights.
+// Bastion keeps its level-70 pressure and Ironwarden its level-60 pressure; every
+// other value moved.
+//
+// Fitting to the committed 48 seeds alone overfits: the first pass that satisfied all
+// five bands there drifted out of them in 9 of the 18 slots on 192 further seeds. The
+// values above were therefore re-derived to hold the bands on the 48 and on the full
+// 240-seed union together, targeting band centres so subsample noise cannot tip a slot
+// out. Fifteen slots clear both samples with margin.
+//
+// Three do not, and are pinned at the least fragile pair found rather than a centred
+// one. Hexweaver lands on the band edges at both levels on the committed seeds -- Q50
+// 11 and Q25 6 exactly -- and reads Q50 11.60 on the 240, so it is over the top of the
+// band on the wider sample at both levels. Shifting either value by even half a percent
+// drops a committed band: its sustain holds Q50 pinned at 12 until pressure rises far
+// enough to take Q25 straight through the floor, so no interior point exists. This is
+// the gear-insensitivity recorded for it just above, and it stands here too. Dreadguard
+// at level 70 clears the committed seeds but reads Q25 4.80 on the 240, its gap between
+// Q50 and Q25 being about 5 where other classes sit near 3. Dreadguard at level 60 and
+// every other slot hold both samples.
+//
+// So treat a change to Hexweaver sustain or Dreadguard threat as a retune of this
+// fight, and re-verify on both samples, not on the 48 alone.
 // Calibration candidate, 2026-12-09: pressure/resilience only; verified against
 // 48 reference and 192 additional seeds at level 25. Full regression and fresh
 // independent confirmation remain release gates. Class technique behavior unchanged.
@@ -286,8 +321,8 @@ export const FROST_WYRM_ENCOUNTER:StoryBossEncounter={
   id:'BOSS_003',name:'Frost Wyrm',level:70,hp:340000,attack:196,defense:96,
   secondary:{accuracy:.90,evasion:.20,critChance:.14,critMultiplier:1.75,haste:.05},
   maxDurationMs:100_000,phase2At:.68,phase3At:.32,
-  pressure:{IRONWARDEN:3.827,BASTION:4.233,DREADGUARD:3.8,WAYFINDER:.3086,RAVAGER:.2968,HEXWEAVER:.3268,KNIFE_DANCER:.311,DAWNKEEPER:3.05,STONECALLER:1.75},
-  resilience:{IRONWARDEN:.88,BASTION:.79,DREADGUARD:.68,WAYFINDER:1.571,RAVAGER:1.551,HEXWEAVER:1.526,KNIFE_DANCER:1.714,DAWNKEEPER:.82,STONECALLER:.82},
+  pressure:{IRONWARDEN:3.9801,BASTION:4.233,DREADGUARD:4.36,WAYFINDER:.3715,RAVAGER:.3858,HEXWEAVER:.49,KNIFE_DANCER:.372,DAWNKEEPER:3.6127,STONECALLER:1.82},
+  resilience:{IRONWARDEN:.9196,BASTION:.869,DREADGUARD:.82,WAYFINDER:1.6893,RAVAGER:1.6285,HEXWEAVER:1.9,KNIFE_DANCER:1.9711,DAWNKEEPER:.8749,STONECALLER:1.066},
   basic:{id:'FROST_FANG',label:'Frost Fang',coeff:1,telegraphMs:0},
   heavy:{id:'WYRM_DIVE',label:'Wyrm Dive',coeff:1.62,telegraphMs:900,interruptible:true},
   collapse:{id:'FROST_BREATH',label:'Frost Breath',coeff:1.38,telegraphMs:1250,damageChannel:'ice'},
@@ -303,8 +338,8 @@ export const FROST_WYRM_LAUNCH60_CALIBRATION_CANDIDATE:StoryBossEncounter={
   id:'BOSS_003',name:'Frost Wyrm',level:60,hp:340000,attack:196,defense:96,
   secondary:{accuracy:.90,evasion:.20,critChance:.14,critMultiplier:1.75,haste:.05},
   maxDurationMs:100_000,phase2At:.68,phase3At:.32,
-  pressure:{IRONWARDEN:4.2097,BASTION:4.0213,DREADGUARD:3.108,WAYFINDER:0.3163,RAVAGER:0.3116,HEXWEAVER:0.3431,KNIFE_DANCER:0.3266,DAWNKEEPER:3.1567,STONECALLER:1.5604},
-  resilience:{IRONWARDEN:0.704,BASTION:0.79,DREADGUARD:0.736,WAYFINDER:1.4924,RAVAGER:1.4734,HEXWEAVER:1.4497,KNIFE_DANCER:1.714,DAWNKEEPER:0.7534,STONECALLER:0.8938},
+  pressure:{IRONWARDEN:4.2097,BASTION:4.6687,DREADGUARD:3.7172,WAYFINDER:0.3782,RAVAGER:0.409,HEXWEAVER:0.5,KNIFE_DANCER:0.4207,DAWNKEEPER:3.6302,STONECALLER:1.8175},
+  resilience:{IRONWARDEN:0.8448,BASTION:0.7466,DREADGUARD:0.8946,WAYFINDER:1.6416,RAVAGER:1.5436,HEXWEAVER:1.84,KNIFE_DANCER:1.6969,DAWNKEEPER:0.8287,STONECALLER:1.0225},
   basic:{id:'FROST_FANG',label:'Frost Fang',coeff:1,telegraphMs:0},
   heavy:{id:'WYRM_DIVE',label:'Wyrm Dive',coeff:1.62,telegraphMs:900,interruptible:true},
   collapse:{id:'FROST_BREATH',label:'Frost Breath',coeff:1.38,telegraphMs:1250,damageChannel:'ice'},

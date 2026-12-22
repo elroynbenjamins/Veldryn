@@ -83,6 +83,10 @@ export const ALCHEMY_RECIPES:readonly AlchemyRecipe[]=([
   {id:'BREW_SUNFUSED_FIXATIVE',name:'Sunfused Fixative',skillId:'alchemy',level:49,seconds:165,xp:950,gold:110,inputs:[{itemId:'SUNSCALE',quantity:3},{itemId:'AMBERGLASS',quantity:2},{itemId:'SCORPION_VENOM',quantity:2}],output:{itemId:'SUNFUSED_FIXATIVE',quantity:1}},
   {id:'BREW_RIMEWARD_DISTILLATE',name:'Rimeward Distillate',skillId:'alchemy',level:76,seconds:195,xp:1750,gold:220,inputs:[{itemId:'WINTERMINT',quantity:3},{itemId:'RIMEGLASS',quantity:2},{itemId:'RIME_RESIN',quantity:3}],output:{itemId:'RIMEWARD_DISTILLATE',quantity:1}},
   {id:'BREW_CINDERHEART_ELIXIR',name:'Cinderheart Elixir',skillId:'alchemy',level:96,seconds:225,xp:3000,gold:420,inputs:[{itemId:'ASHEN_MYRRH',quantity:4},{itemId:'BLACKGLASS_CORE',quantity:2},{itemId:'CINDER_HEART',quantity:1}],output:{itemId:'CINDERHEART_ELIXIR',quantity:1}},
+  // Late-game sinks for Asterfall essences that accumulate once early equipment demand is met.
+  {id:'CONCENTRATE_BOTANICAL_ESSENCE',name:'Concentrated Botanical Essence',skillId:'alchemy',level:25,seconds:120,xp:280,gold:40,inputs:[{itemId:'ASTERFALL_BOTANICAL_ESSENCE',quantity:5}],output:{itemId:'SUNSCAR_BOTANICAL_ESSENCE',quantity:1}},
+  {id:'REFINE_MINERAL_ESSENCE',name:'Refined Mineral Core',skillId:'alchemy',level:25,seconds:130,xp:320,gold:50,inputs:[{itemId:'ASTERFALL_MINERAL_ESSENCE',quantity:5}],output:{itemId:'TEMPERING_CORE',quantity:1}},
+  {id:'DISTILL_ASTERFALL_ESSENCES',name:'Asterfall Essence Distillation',skillId:'alchemy',level:10,seconds:90,xp:150,gold:25,inputs:[{itemId:'ASTERFALL_BOTANICAL_ESSENCE',quantity:3},{itemId:'ASTERFALL_MINERAL_ESSENCE',quantity:3}],output:{itemId:'GEM_DUST',quantity:4}},
   // Equipment 2.0 alchemical components (Wisp Polish, Dune Resin, Winter Oil, Venom-Treated Grip).
   ...EQ2_ALCHEMY_RECIPES,
 ] as AlchemyRecipe[]).map(recipe=>{
@@ -93,7 +97,7 @@ export const ALCHEMY_RECIPES:readonly AlchemyRecipe[]=([
     xp:recipe.xp*(combatPotion?COMBAT_POTION_XP_MULTIPLIER:1),
     gold:increasedCraftingGoldCost(recipe.gold)*costMultiplier,
     inputs:[...recipe.inputs.map(input=>({...input,quantity:input.quantity*costMultiplier})),
-      ...(isTonic?[{itemId:'HOLY_WATER',quantity:3},{itemId:'TEMPERING_DUST',quantity:2}]:[])]};
+      ...(isTonic?[{itemId:'HOLY_WATER',quantity:3},{itemId:'TEMPERING_DUST',quantity:4}]:[])]};
 });
 /** Vendor value of a brewed consumable, by tier and kind.
  *

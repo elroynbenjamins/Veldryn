@@ -20,8 +20,8 @@ export const MAX_UPGRADE_RANK=4;
 export const UPGRADE_STAT_PER_RANK=.04;
 export const EQUIPMENT_GEM_SOCKET_COUNT=2;
 const SUCCESS_BY_TARGET=[0,.95,.82,.67,.52];
-const DUST_BY_TARGET=[0,6,14,28,48];
-const CORE_BY_TARGET=[0,0,1,2,4];
+const DUST_BY_TARGET=[0,10,22,40,68];
+const CORE_BY_TARGET=[0,0,2,3,6];
 const RARITY_COST:Record<ItemRarity,number>={common:1,uncommon:1.2,rare:1.6,epic:2.2,legendary:3.2,mythic:4.5};
 /** Regional equipment tiers scale Gold only; material costs, success and pity are unchanged. */
 export const UPGRADE_TIER_GOLD_MULTIPLIER:Readonly<Record<string,number>>=Object.freeze({

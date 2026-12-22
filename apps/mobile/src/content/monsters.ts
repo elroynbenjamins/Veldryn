@@ -23,10 +23,10 @@ const MONSTERS_RAW:MonsterDef[]=[
 {id:'ANCIENT_TREANT',name:'Ancient Treant',level:15,hp:242,attack:24,defense:15,xp:132,gold:8,secondsPerKill:20,unlockLevel:15,zone:'Ironwood Forest',drops:[{itemId:'IRONWOOD_LOG',chance:.52,min:1,max:2},{itemId:'THORN_SAP',chance:.30,min:1,max:1}]},
 {id:'CAVE_SKITTER',name:'Cave Skitter',level:16,hp:255,attack:26,defense:14,xp:145,gold:8,secondsPerKill:20,unlockLevel:16,zone:'Old Mines',drops:[{itemId:'ASTER_IRON_ORE',chance:.16,min:1,max:1},{itemId:'BP_ASTER_IRON_PICKAXE',chance:.017,min:1,max:1}]},
 {id:'IRONBACK_MOLE',name:'Ironback Mole',level:17,hp:280,attack:27,defense:18,xp:158,gold:9,secondsPerKill:21,unlockLevel:17,zone:'Old Mines',drops:[{itemId:'ASTER_IRON_ORE',chance:.40,min:1,max:2},{itemId:'COPPER_ORE',chance:.30,min:1,max:2}]},
-{id:'ECHO_BAT',name:'Echo Bat',level:18,hp:290,attack:29,defense:14,xp:170,gold:10,secondsPerKill:21,unlockLevel:18,zone:'Old Mines',drops:[{itemId:'WISP_DUST',chance:.35,min:1,max:2},{itemId:'OATHGLASS_SHARD',chance:.05,min:1,max:1}]},
+{id:'ECHO_BAT',name:'Echo Bat',level:18,hp:290,attack:29,defense:14,xp:170,gold:10,secondsPerKill:21,unlockLevel:18,zone:'Old Mines',drops:[{itemId:'WISP_DUST',chance:.18,min:1,max:1},{itemId:'OATHGLASS_SHARD',chance:.05,min:1,max:1}]},
 {id:'RUNEBOUND_MINER',name:'Runebound Miner',level:19,hp:320,attack:31,defense:18,xp:185,gold:11,secondsPerKill:22,unlockLevel:19,zone:'Old Mines',drops:[{itemId:'ASTER_IRON_ORE',chance:.42,min:1,max:2},{itemId:'OATHGLASS_SHARD',chance:.08,min:1,max:1},{itemId:'ECHO_QUARTZ',chance:.12,min:1,max:1},{itemId:'RUNEBOUND_CORE',chance:.08,min:1,max:1}]},
-{id:'GLOAM_MITE',name:'Gloam Mite',level:20,hp:335,attack:33,defense:18,xp:198,gold:12,secondsPerKill:23,unlockLevel:20,zone:'Greenfields',drops:[{itemId:'WISP_DUST',chance:.32,min:1,max:2},{itemId:'MOSS_FIBER',chance:.28,min:1,max:2},{itemId:'GLOAM_DUST',chance:.24,min:1,max:1}]},
-{id:'LANTERN_WRETCH',name:'Lantern Wretch',level:21,hp:365,attack:35,defense:19,xp:216,gold:13,secondsPerKill:24,unlockLevel:20,zone:"King's Road",drops:[{itemId:'WISP_DUST',chance:.40,min:1,max:2},{itemId:'OATHGLASS_SHARD',chance:.10,min:1,max:1},{itemId:'LANTERNSTEEL_SHARD',chance:.18,min:1,max:1},]},
+{id:'GLOAM_MITE',name:'Gloam Mite',level:20,hp:335,attack:33,defense:18,xp:198,gold:12,secondsPerKill:23,unlockLevel:20,zone:'Greenfields',drops:[{itemId:'WISP_DUST',chance:.16,min:1,max:1},{itemId:'MOSS_FIBER',chance:.28,min:1,max:2},{itemId:'GLOAM_DUST',chance:.24,min:1,max:1}]},
+{id:'LANTERN_WRETCH',name:'Lantern Wretch',level:21,hp:365,attack:35,defense:19,xp:216,gold:13,secondsPerKill:24,unlockLevel:20,zone:"King's Road",drops:[{itemId:'WISP_DUST',chance:.20,min:1,max:1},{itemId:'OATHGLASS_SHARD',chance:.10,min:1,max:1},{itemId:'LANTERNSTEEL_SHARD',chance:.18,min:1,max:1},]},
 {id:'DROWNED_PILGRIM',name:'Drowned Pilgrim',level:22,hp:390,attack:36,defense:21,xp:232,gold:14,secondsPerKill:25,unlockLevel:22,zone:'Silverbrook',drops:[{itemId:'RIVER_EEL',chance:.28,min:1,max:1},{itemId:'OATHGLASS_SHARD',chance:.12,min:1,max:1},{itemId:'BP_OATHSCALE_ROD',chance:.010,min:1,max:1}]},
 {id:'OATHBOUND_SQUIRE',name:'Oathbound Squire',level:22,hp:405,attack:37,defense:22,xp:240,gold:14,secondsPerKill:25,unlockLevel:22,zone:"King's Road",drops:[{itemId:'OATHGLASS_SHARD',chance:.18,min:1,max:1},{itemId:'TORN_OATHCLOTH',chance:.20,min:1,max:1},{itemId:'FALLEN_RIVET',chance:.20,min:1,max:1},{itemId:'TROLL_HIDE',chance:.18,min:1,max:1},{itemId:'IRONWOOD_FANG',chance:.18,min:1,max:1}]},
 {id:'BANNER_SHADE',name:'Banner Shade',level:23,hp:435,attack:39,defense:22,xp:258,gold:15,secondsPerKill:26,unlockLevel:23,zone:"King's Road",drops:[{itemId:'OATHGLASS_SHARD',chance:.22,min:1,max:1},{itemId:'TORN_OATHCLOTH',chance:.28,min:1,max:1},{itemId:'BANNER_ASH',chance:.28,min:1,max:2},{itemId:'LANTERNSTEEL_SHARD',chance:.10,min:1,max:1},{itemId:'GLOAM_DUST',chance:.18,min:1,max:1},{itemId:'WOLF_PELT',chance:.28,min:1,max:1},{itemId:'THORN_SAP',chance:.24,min:1,max:1}]},
@@ -91,11 +91,11 @@ function asterfallRawGemDrop(monster:MonsterDef):MonsterDef['drops'][number]|und
   return {itemId:mobileRawGemItemIdV1(familyId,1),chance,min:1,max:1};
 }
 const enhancementDrops=(monster:MonsterDef):MonsterDef['drops']=>{
-  if(monster.boss)return [{itemId:'TEMPERING_DUST',chance:1,min:8,max:14},{itemId:'TEMPERING_CORE',chance:1,min:1,max:2},{itemId:'EMBERHEART_GEM',chance:.001,min:1,max:1},{itemId:'WARDHEART_GEM',chance:.001,min:1,max:1},{itemId:'VITALITY_HEART_GEM',chance:.001,min:1,max:1}];
+  if(monster.boss)return [{itemId:'TEMPERING_DUST',chance:1,min:3,max:6},{itemId:'TEMPERING_CORE',chance:1,min:1,max:2},{itemId:'EMBERHEART_GEM',chance:.001,min:1,max:1},{itemId:'WARDHEART_GEM',chance:.001,min:1,max:1},{itemId:'VITALITY_HEART_GEM',chance:.001,min:1,max:1}];
   const raw=asterfallRawGemDrop(monster),gem=raw?[raw]:[];
-  if(monster.level>=20)return [{itemId:'TEMPERING_DUST',chance:.18,min:1,max:2},{itemId:monster.attack>=monster.defense*1.7?'EMBER_SHARD':monster.defense>=monster.attack*.65?'WARD_SHARD':'VITALITY_SHARD',chance:.001,min:1,max:1},...gem];
-  if(monster.level>=10)return [{itemId:'TEMPERING_DUST',chance:.10,min:1,max:1},...gem];
-  return monster.level>=4?[{itemId:'TEMPERING_DUST',chance:.05,min:1,max:1},...gem]:gem;
+  if(monster.level>=20)return [{itemId:'TEMPERING_DUST',chance:.12,min:1,max:1},{itemId:monster.attack>=monster.defense*1.7?'EMBER_SHARD':monster.defense>=monster.attack*.65?'WARD_SHARD':'VITALITY_SHARD',chance:.001,min:1,max:1},...gem];
+  if(monster.level>=10)return [{itemId:'TEMPERING_DUST',chance:.06,min:1,max:1},...gem];
+  return monster.level>=4?[{itemId:'TEMPERING_DUST',chance:.03,min:1,max:1},...gem]:gem;
 };
 
 /** 25-level chapter ladder: existing monsters receive authored (pre-regional-multiplier)

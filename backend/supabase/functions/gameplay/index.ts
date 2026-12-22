@@ -56647,7 +56647,7 @@ function claimAllEventMilestones(state, nowMs = Date.now()) {
   const event = claimableLiveEvent(state, nowMs);
   if (!event || !state.character) throw new Error("Event rewards are no longer available.");
   const available = event.definition.milestones(state.character.classId).filter((entry2) => entry2.points <= eventProgress(state, event.definition.id) && !eventRewardClaimed(state, event.definition.id, entry2.reward.id));
-  if (!available.length) throw new Error("No milestone rewards are ready.");
+  if (!available.length) return state;
   return available.reduce((next, entry2) => claimEventReward(next, entry2.reward.id, nowMs), state);
 }
 function availableEventRepeatCaches(state, eventId) {

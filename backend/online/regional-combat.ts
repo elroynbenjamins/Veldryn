@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto';
 import type {GameState} from '../../apps/mobile/src/core/types';
 import {frostWyrmPlayerSnapshot,sandTyrantPlayerSnapshot} from '../../apps/mobile/src/core/game';
 import {potionDef} from '../../apps/mobile/src/content/alchemy';
-import {FROST_WYRM_ENCOUNTER,SAND_TYRANT_ENCOUNTER,SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER,REGIONAL_STORY_BOSS_BALANCE_VERSION,simulateStoryBossBattle,type FallenKnightPlayerSnapshot,type StoryBossEncounter,type StoryBossBattleResult} from '../../apps/mobile/src/core/story-boss';
+import {FROST_WYRM_ENCOUNTER,FROST_WYRM_PRE_CALIBRATION_ENCOUNTER,SAND_TYRANT_ENCOUNTER,SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER,REGIONAL_STORY_BOSS_BALANCE_VERSION,REGIONAL_STORY_BOSS_BALANCE_VERSION_V2,simulateStoryBossBattle,type FallenKnightPlayerSnapshot,type StoryBossEncounter,type StoryBossBattleResult} from '../../apps/mobile/src/core/story-boss';
 import {rebasedCombatLevelFromLegacyLevel as rebaseLevel} from '../../apps/mobile/src/core/progression';
 import type {CombatantDefinition} from '../src/server/combat/types';
 import {REGIONAL_KEYSTONE_GRADE_V1,REGIONAL_KEYSTONE_GRANT_VERSION_V1,regionalCombatCatalogEntryV1,resolveRegionalCombatV1,startRegionalCombatV1,SUNSCAR_REGIONAL_COMBAT_CATALOG_V1,type RegionalBossOutcomeV1,type RegionalCombatReplayCueV1,type RegionalCombatReservationV1,type RegionalCombatStoreV1,type RegionalCombatStoredResultV1} from '../src/server/combat/regional-combat-runtime-v1';
@@ -78,14 +78,17 @@ export function resolveStoryBossReservationV1(reservation:RegionalCombatReservat
  const snapshot=reservedPlayer.storyBossSnapshot;
  const boss=Object.hasOwn(STORY_BOSSES_V1,reservation.contentId)?STORY_BOSSES_V1[reservation.contentId]:undefined;
  const version=reservedPlayer.storyBossBalanceVersion;
- if(version!==undefined&&version!==REGIONAL_STORY_BOSS_BALANCE_VERSION)throw new Error('unknown_story_boss_balance_version');
+ if(version!==undefined&&version!==REGIONAL_STORY_BOSS_BALANCE_VERSION&&version!==REGIONAL_STORY_BOSS_BALANCE_VERSION_V2)throw new Error('unknown_story_boss_balance_version');
  // Only truly pre-story reservations may use the legacy engine. A versioned
  // attempt with a lost snapshot must not silently resolve a different fight.
  if(!boss||!snapshot||typeof snapshot!=='object'||Array.isArray(snapshot)){
   if(version!==undefined||snapshot!==undefined)throw new Error('invalid_story_boss_reservation');
   return undefined;
  }
- const encounter=version===undefined&&reservation.contentId==='BOSS_002'?SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER:boss.encounter;
+ // An attempt always resolves under the rules it was reserved with: a fight already
+ // started must not change difficulty underneath the player.
+ const encounter=version===undefined&&reservation.contentId==='BOSS_002'?SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER
+  :version!==REGIONAL_STORY_BOSS_BALANCE_VERSION&&reservation.contentId==='BOSS_003'?FROST_WYRM_PRE_CALIBRATION_ENCOUNTER:boss.encounter;
  const battle=simulateStoryBossBattle(encounter,snapshot,seed,'story');
  const healingDone=battle.events.reduce((total,event)=>total+(event.type==='class_skill'&&event.skillKind==='heal'?event.amount??0:0),0);
  return {

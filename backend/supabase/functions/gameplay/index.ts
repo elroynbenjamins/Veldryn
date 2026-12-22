@@ -63084,7 +63084,8 @@ var SAND_TYRANT_ENCOUNTER = {
     defeat: "The sandstorm drives you back from the Crown."
   }
 };
-var REGIONAL_STORY_BOSS_BALANCE_VERSION = "regional-story-boss-20261209-v2";
+var REGIONAL_STORY_BOSS_BALANCE_VERSION = "regional-story-boss-20261222-v3";
+var REGIONAL_STORY_BOSS_BALANCE_VERSION_V2 = "regional-story-boss-20261209-v2";
 var SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER = {
   ...SAND_TYRANT_ENCOUNTER,
   pressure: { IRONWARDEN: 4.42, BASTION: 5.5, DREADGUARD: 3.45, WAYFINDER: 0.508, RAVAGER: 0.52, HEXWEAVER: 0.515, KNIFE_DANCER: 0.565, DAWNKEEPER: 4.18, STONECALLER: 2.71 },
@@ -63101,8 +63102,20 @@ var FROST_WYRM_ENCOUNTER = {
   maxDurationMs: 1e5,
   phase2At: 0.68,
   phase3At: 0.32,
-  pressure: { IRONWARDEN: 3.827, BASTION: 4.233, DREADGUARD: 3.8, WAYFINDER: 0.3086, RAVAGER: 0.2968, HEXWEAVER: 0.3268, KNIFE_DANCER: 0.311, DAWNKEEPER: 3.05, STONECALLER: 1.75 },
-  resilience: { IRONWARDEN: 0.88, BASTION: 0.79, DREADGUARD: 0.68, WAYFINDER: 1.571, RAVAGER: 1.551, HEXWEAVER: 1.526, KNIFE_DANCER: 1.714, DAWNKEEPER: 0.82, STONECALLER: 0.82 },
+  // Recalibration, 2026-12-22: pressure and resilience only; boss HP is untouched.
+  // The first tuning measured through a fixture that could pick dungeon drops, whose
+  // two-handed weapons also carried half their intended stats, so it was calibrated
+  // against gear the win-rate targets never described. This one uses common Forge T5
+  // with the Frostmarch kit and nothing else, on the 48 reference seeds.
+  // Rarity and quality are one scale: a step from common to rare is worth exactly one
+  // quality doubling, so the rungs are common Q50, common Q100 and uncommon Q100 --
+  // rare Q50 would repeat common Q100 rather than sit above it.
+  // Ironwarden alone cannot take uncommon Q100 to a clean 12 of 12 inside the 28-45s
+  // duration band: its losses there are timeouts, not deaths, so the last win needs more
+  // player damage, which pulls the fight under the floor. 11.75 is its ceiling in band,
+  // and the top rung is pitched there rather than widening the duration band for it.
+  pressure: { IRONWARDEN: 4.2432, BASTION: 3.5521, DREADGUARD: 4.6451, WAYFINDER: 0.4421, RAVAGER: 0.4249, HEXWEAVER: 0.7727, KNIFE_DANCER: 0.4446, DAWNKEEPER: 3.5066, STONECALLER: 2.3788 },
+  resilience: { IRONWARDEN: 0.88, BASTION: 1.106, DREADGUARD: 0.884, WAYFINDER: 1.4139, RAVAGER: 1.551, HEXWEAVER: 1.2208, KNIFE_DANCER: 1.5426, DAWNKEEPER: 0.82, STONECALLER: 0.902 },
   basic: { id: "FROST_FANG", label: "Frost Fang", coeff: 1, telegraphMs: 0 },
   heavy: { id: "WYRM_DIVE", label: "Wyrm Dive", coeff: 1.62, telegraphMs: 900, interruptible: true },
   collapse: { id: "FROST_BREATH", label: "Frost Breath", coeff: 1.38, telegraphMs: 1250, damageChannel: "ice" },
@@ -63120,6 +63133,11 @@ var FROST_WYRM_ENCOUNTER = {
     victory: "The Frost Wyrm falls.",
     defeat: "The Wyrmstorm drives you off the Wyrmspine."
   }
+};
+var FROST_WYRM_PRE_CALIBRATION_ENCOUNTER = {
+  ...FROST_WYRM_ENCOUNTER,
+  pressure: { IRONWARDEN: 3.827, BASTION: 4.233, DREADGUARD: 3.8, WAYFINDER: 0.3086, RAVAGER: 0.2968, HEXWEAVER: 0.3268, KNIFE_DANCER: 0.311, DAWNKEEPER: 3.05, STONECALLER: 1.75 },
+  resilience: { IRONWARDEN: 0.88, BASTION: 0.79, DREADGUARD: 0.68, WAYFINDER: 1.571, RAVAGER: 1.551, HEXWEAVER: 1.526, KNIFE_DANCER: 1.714, DAWNKEEPER: 0.82, STONECALLER: 0.82 }
 };
 function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
   return simulateStoryBossBattle(fallenKnightEncounter(), player, seed, mode);
@@ -64003,12 +64021,17 @@ function storedHuntTreeEffects(state, targetId) {
     return void 0;
   }
 }
-function storedHuntCompactSkills(state, targetId) {
+function storedHuntCompactSkills(state, targetId, guardReview = false) {
   const a = state.activity;
   if (!state.character || a?.kind !== "combat" || targetId !== void 0 && a.targetId !== targetId) return void 0;
   const profile = a.soloHuntTreeV2?.compactSkills;
   if (!profile) return void 0;
   try {
+    if (guardReview) {
+      const validated = assertCompactSkillsV2(profile, state.character.classId);
+      assertCompactRuntimeSupportV2(validated, "story");
+      return validated;
+    }
     return projectCompactRuntimeSupportV2(assertCompactSkillsV2(profile, state.character.classId), "hunt").profile;
   } catch {
     return void 0;
@@ -64309,7 +64332,7 @@ function regionalHuntSeed(state, monsterId, index) {
 function combatRuntimeDetails(state, monsterId, nowMs = Date.now(), elapsedForSupply = 0, guardReview = false) {
   const c = state.character, baseMonster = MONSTERS.find((x) => x.id === monsterId);
   const activeTree = storedHuntTreeEffects(state, monsterId), tree = projectConfirmedTreeEffectsV2(activeTree);
-  const compactSkills = storedHuntCompactSkills(state, monsterId);
+  const compactSkills = storedHuntCompactSkills(state, monsterId, guardReview);
   const m = baseMonster, stats4 = effectiveStats(state, activeTree, compactSkills), modifiers = characterPermanentMultipliers(state, nowMs), companion = companionCombatContribution(state);
   const masteryBonuses = monsterMasteryCombatBonuses(state, monsterId);
   const style = classCombatStyle(c.classId), tactic = combatTactic(state.activity?.kind === "combat" ? state.activity.combatTacticId : void 0);
@@ -75469,12 +75492,12 @@ function resolveStoryBossReservationV1(reservation, seed) {
   const snapshot2 = reservedPlayer.storyBossSnapshot;
   const boss2 = Object.hasOwn(STORY_BOSSES_V1, reservation.contentId) ? STORY_BOSSES_V1[reservation.contentId] : void 0;
   const version = reservedPlayer.storyBossBalanceVersion;
-  if (version !== void 0 && version !== REGIONAL_STORY_BOSS_BALANCE_VERSION) throw new Error("unknown_story_boss_balance_version");
+  if (version !== void 0 && version !== REGIONAL_STORY_BOSS_BALANCE_VERSION && version !== REGIONAL_STORY_BOSS_BALANCE_VERSION_V2) throw new Error("unknown_story_boss_balance_version");
   if (!boss2 || !snapshot2 || typeof snapshot2 !== "object" || Array.isArray(snapshot2)) {
     if (version !== void 0 || snapshot2 !== void 0) throw new Error("invalid_story_boss_reservation");
     return void 0;
   }
-  const encounter = version === void 0 && reservation.contentId === "BOSS_002" ? SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER : boss2.encounter;
+  const encounter = version === void 0 && reservation.contentId === "BOSS_002" ? SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER : version !== REGIONAL_STORY_BOSS_BALANCE_VERSION && reservation.contentId === "BOSS_003" ? FROST_WYRM_PRE_CALIBRATION_ENCOUNTER : boss2.encounter;
   const battle = simulateStoryBossBattle(encounter, snapshot2, seed, "story");
   const healingDone = battle.events.reduce((total, event) => total + (event.type === "class_skill" && event.skillKind === "heal" ? event.amount ?? 0 : 0), 0);
   return {

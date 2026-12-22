@@ -349,12 +349,23 @@ function storedHuntTreeEffects(state:GameState,targetId?:string){
  try{return soloHuntTreeEffectsV2(state);}
  catch{return undefined;}
 }
-function storedHuntCompactSkills(state:GameState,targetId?:string){
+function storedHuntCompactSkills(state:GameState,targetId?:string,guardReview=false){
  const a=state.activity;
  if(!state.character||a?.kind!=='combat'||(targetId!==undefined&&a.targetId!==targetId))return undefined;
  const profile=a.soloHuntTreeV2?.compactSkills;
  if(!profile)return undefined;
  try{
+  // A Guard review settles on the full compact engine, not the reduced hunt
+  // lane. Projecting to 'hunt' here strips the guard taunt timeline, the guard
+  // resource and the capstone — the very mechanics the review exists to settle
+  // — so the review would score an encounter the player never fought. Hold the
+  // same line claimActivity holds for a guard candidate: require story-lane
+  // support and hand back the frozen profile untouched.
+  if(guardReview){
+   const validated=assertCompactSkillsV2(profile,state.character.classId);
+   assertCompactRuntimeSupportV2(validated,'story');
+   return validated;
+  }
   // Re-run the same reduction startCombat applied when it froze this profile.
   // regionalHuntPlan asserts runtime support on every preview, and that check
   // is stricter than assertCompactSkillsV2: a profile reduced by an older
@@ -703,7 +714,7 @@ function regionalHuntSeed(state:GameState,monsterId:string,index:number){
 function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),elapsedForSupply=0,guardReview=false){
   const c=state.character!,baseMonster=MONSTERS.find(x=>x.id===monsterId)!;
   const activeTree=storedHuntTreeEffects(state,monsterId),tree=projectConfirmedTreeEffectsV2(activeTree);
-  const compactSkills=storedHuntCompactSkills(state,monsterId);
+  const compactSkills=storedHuntCompactSkills(state,monsterId,guardReview);
   const m=baseMonster,stats=effectiveStats(state,activeTree,compactSkills),modifiers=characterPermanentMultipliers(state,nowMs),companion=companionCombatContribution(state);
   // Resolve overlapping mastery once for this encounter. A family bonus
   // never leaks to a monster with a different authored enemy type.

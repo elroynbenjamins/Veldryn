@@ -44125,6 +44125,133 @@ var EQUIPMENT_V2_PIECES = [
   })))
 ];
 
+// ../apps/mobile/src/content/equipment-v2-dungeon-weapons.ts
+var DUNGEONS = [
+  { tier: 2, key: "ROOTBOUND", prefix: "Rootbound", wearLevel: 16 },
+  { tier: 4, key: "OBSERVATORY", prefix: "Observatory", wearLevel: 44 }
+];
+var NAMES = {
+  ROOTBOUND: {
+    IRONWARDEN: { weapon: "Heartwood Oathblade", offhand: "Heartwood Buckler" },
+    BASTION: { weapon: "Bulwark Shieldblade", offhand: "Bulwark Tower Shield" },
+    DREADGUARD: { weapon: "Stranglevine Scourge" },
+    WAYFINDER: { weapon: "Thornsong Bow" },
+    RAVAGER: { weapon: "Briarsplitter Greatblade" },
+    HEXWEAVER: { weapon: "Spiteburr Wand", offhand: "Spiteburr Focus" },
+    KNIFE_DANCER: { weapon: "Nettlefang Blades" },
+    DAWNKEEPER: { weapon: "Seedlight Mace", offhand: "Seedlight Relic" },
+    STONECALLER: { weapon: "Greenheart Staff" }
+  },
+  OBSERVATORY: {
+    IRONWARDEN: { weapon: "Sunward Longsword", offhand: "Sun-Mirror Buckler" },
+    BASTION: { weapon: "Solarglass Shieldblade", offhand: "Solar Aegis" },
+    DREADGUARD: { weapon: "Solar Chain Scourge" },
+    WAYFINDER: { weapon: "Glassfin Longbow" },
+    RAVAGER: { weapon: "Gilded Greatblade" },
+    HEXWEAVER: { weapon: "Amber Hexrod", offhand: "Oracle Lens" },
+    KNIFE_DANCER: { weapon: "Glassfang Twinblades" },
+    DAWNKEEPER: { weapon: "Star-Script Crozier", offhand: "Pilgrim Star Relic" },
+    STONECALLER: { weapon: "Astral Resonance Staff" }
+  }
+};
+var ROLE_BY_CLASS = {
+  IRONWARDEN: "tank",
+  BASTION: "tank",
+  DREADGUARD: "tank",
+  WAYFINDER: "damage",
+  RAVAGER: "damage",
+  HEXWEAVER: "damage",
+  KNIFE_DANCER: "damage",
+  DAWNKEEPER: "support",
+  STONECALLER: "support"
+};
+var ONE_HANDED = new Set(EQUIPMENT_V2_CLASS_WEAPONS.filter((w) => w.hands === "one").map((w) => w.classId));
+var EQ2_DUNGEON_WEAPON_PIECES_V2 = DUNGEONS.flatMap((d) => EQUIPMENT_V2_CLASS_WEAPONS.flatMap((archetype) => {
+  const classId = archetype.classId, names = NAMES[d.key][classId], role = ROLE_BY_CLASS[classId];
+  const rows3 = [[
+    "EQ2_DUNGEON_" + d.key + "_T" + d.tier + "_WEAPON_" + classId,
+    d.prefix + " " + names.weapon,
+    d.tier,
+    "weapon",
+    role,
+    classId,
+    null,
+    null,
+    "dungeon_drop_candidate",
+    d.wearLevel,
+    null
+  ]];
+  if (ONE_HANDED.has(classId) && names.offhand) rows3.push([
+    "EQ2_DUNGEON_" + d.key + "_T" + d.tier + "_OFFHAND_" + classId,
+    d.prefix + " " + names.offhand,
+    d.tier,
+    "offhand",
+    role,
+    classId,
+    null,
+    null,
+    "dungeon_drop_candidate",
+    d.wearLevel,
+    null
+  ]);
+  return rows3;
+}));
+function eq2DungeonWeaponArchetype(itemId) {
+  const match = /^EQ2_DUNGEON_[A-Z0-9_]*?_T[1-5]_WEAPON_([A-Z_]+)$/.exec(itemId);
+  if (!match) return void 0;
+  const archetype = EQUIPMENT_V2_CLASS_WEAPONS.find((w) => w.classId === match[1]);
+  return archetype ? { profile: archetype.profile, hands: archetype.hands } : void 0;
+}
+
+// ../apps/mobile/src/content/equipment-v2-dungeon-armour.ts
+var SLOT_NOUN = {
+  amulet: "Amulet",
+  boots: "Boots",
+  cape: "Mantle",
+  chest: "Chestpiece",
+  gloves: "Gloves",
+  helmet: "Helm",
+  legs: "Legguards",
+  ring: "Ring"
+};
+var DUNGEONS2 = [
+  {
+    tier: 2,
+    prefix: "Rootbound",
+    idTier: "T2",
+    wearLevel: 16,
+    sets: [
+      { set: "heartward", name: "Heartward", role: "tank", slots: ["amulet", "chest", "helmet", "legs"] },
+      { set: "lifebloom", name: "Lifebloom", role: "support", slots: ["amulet", "cape", "chest", "gloves"] },
+      { set: "thornstrider", name: "Thornstrider", role: "damage", slots: ["boots", "cape", "gloves", "ring"] }
+    ]
+  },
+  {
+    tier: 4,
+    prefix: "Observatory",
+    idTier: "T4",
+    wearLevel: 44,
+    sets: [
+      { set: "heliarch_guard", name: "Heliarch Guard", role: "tank", slots: ["cape", "chest", "helmet", "legs"] },
+      { set: "mirageveil_oracle", name: "Mirageveil Oracle", role: "support", slots: ["cape", "chest", "gloves", "ring"] },
+      { set: "sphinxclaw_pursuit", name: "Sphinxclaw Pursuit", role: "damage", slots: ["amulet", "boots", "gloves", "helmet"] }
+    ]
+  }
+];
+var EQ2_DUNGEON_ARMOUR_PIECES_V2 = DUNGEONS2.flatMap((d) => d.sets.flatMap((s) => s.slots.map((slot) => [
+  "EQ2_DUNGEON_" + d.idTier + "_" + s.set.toUpperCase() + "_" + slot.toUpperCase(),
+  d.prefix + " " + s.name + " " + SLOT_NOUN[slot],
+  d.tier,
+  slot,
+  s.role,
+  null,
+  "eq2_dungeon_" + d.prefix.toLowerCase() + "_t" + d.tier + "_" + s.set,
+  d.prefix + " " + s.name,
+  "dungeon_drop_candidate",
+  d.wearLevel,
+  null
+])));
+
 // ../apps/mobile/src/content/equipment-v2-launch-catalogue.ts
 var ALT_BY_CLASS = new Map(EQUIPMENT_V2_CLASS_ALT_WEAPONS.map((w) => [w.classId, w]));
 var ALT_WEAPON_PIECES_V2 = LAUNCH_PIECES_V2.flatMap((row) => {
@@ -44162,7 +44289,7 @@ var SHARED_OFFHAND_PIECES_V2 = EQ2_SHARED_OFFHAND_RECIPE_CANDIDATES.map((p) => [
   p.recipe,
   p.classRestrictions
 ]);
-var LAUNCH_CATALOGUE_PIECES_V2 = [...LAUNCH_PIECES_V2, ...ALT_WEAPON_PIECES_V2, ...SHARED_OFFHAND_PIECES_V2];
+var LAUNCH_CATALOGUE_PIECES_V2 = [...LAUNCH_PIECES_V2, ...ALT_WEAPON_PIECES_V2, ...SHARED_OFFHAND_PIECES_V2, ...EQ2_DUNGEON_ARMOUR_PIECES_V2, ...EQ2_DUNGEON_WEAPON_PIECES_V2];
 
 // ../apps/mobile/src/core/equipment-v2-base-stats.ts
 var ROLE_PROFILE_ORDER = {
@@ -44195,6 +44322,8 @@ var catalogueWeaponHands = new Map([
 function workshopProfileV2(piece) {
   const shared = sharedOffhandCandidateById(piece.id);
   if (shared) return shared.profile;
+  const dungeon = eq2DungeonWeaponArchetype(piece.id);
+  if (dungeon) return dungeon.profile;
   const allowed3 = EQUIPMENT_V2_PROFILES[piece.slot], known3 = catalogueProfiles.get(piece.id);
   if (known3 && allowed3.includes(known3)) return known3;
   return ROLE_PROFILE_ORDER[piece.role].find((p) => allowed3.includes(p)) ?? allowed3[0];
@@ -44202,7 +44331,7 @@ function workshopProfileV2(piece) {
 function workshopStatsV2(piece, quality) {
   const shared = sharedOffhandCandidateById(piece.id);
   if (shared) return sharedOffhandBaseStats(shared.tier, shared.profile, quality);
-  const hands = piece.slot === "weapon" ? catalogueWeaponHands.get(piece.id) : void 0;
+  const hands = piece.slot === "weapon" ? catalogueWeaponHands.get(piece.id) ?? eq2DungeonWeaponArchetype(piece.id)?.hands : void 0;
   const handBudget = hands && hands !== "one" ? (EQUIPMENT_V2_T1_SLOT_BUDGET.weapon + EQUIPMENT_V2_T1_SLOT_BUDGET.offhand) / EQUIPMENT_V2_T1_SLOT_BUDGET.weapon : 1;
   const total = EQUIPMENT_V2_T1_SLOT_BUDGET[piece.slot] * piece.tier * EQUIPMENT_V2_TIER_BUDGET_FACTOR * equipmentV2QualityMultiplier(quality) * (piece.rare ? EQ2_RARE_SET_STAT_MULTIPLIER : 1) * (piece.dungeon ? EQ2_DUNGEON_SET_STAT_MULTIPLIER : 1) * handBudget;
   const p = piece.profile, split = p === "attack" ? [1, 0, 0] : p === "defense" ? [0, 1, 0] : p === "health" ? [0, 0, 1] : p === "attack_defense" ? [0.6, 0.4, 0] : p === "attack_health" ? [0.6, 0, 0.4] : [0, 2 / 3, 1 / 3];
@@ -59469,7 +59598,7 @@ function applyExactCharacterLoadout(state, preset) {
     }
   }
   if (preset.foodId && !next.inventory.stacks.some((entry2) => entry2.itemId === preset.foodId && entry2.quantity > 0)) skipped.push(preset.foodId);
-  else next = { ...next, character: { ...next.character, equippedFoodId: preset.foodId } };
+  else next = { ...next, character: { ...next.character, equippedFoodId: preset.foodId, foodQueueIds: (next.character.foodQueueIds ?? []).filter((id2) => id2 !== preset.foodId) } };
   next = preset.companionId ? equipCombatCompanion(next, preset.companionId) : unequipCombatCompanion(next);
   next.character.currentHp = Math.min(next.character.currentHp, effectiveStats(next).hp);
   return { state: next, skipped };
@@ -59497,7 +59626,7 @@ function applyCharacterLoadoutWithReport(state, id2) {
   const skipped = [...planned.skipped];
   const foodCarried = !preset.foodId || planned.inventory.some((entry2) => entry2.itemId === preset.foodId && entry2.quantity > 0);
   if (preset.foodId && !foodCarried) skipped.push(preset.foodId);
-  let next = { ...state, inventory: { ...state.inventory, stacks: planned.inventory }, bank: { ...state.bank, stacks: planned.bank }, character: { ...state.character, equipment: planned.equipment, equippedFoodId: foodCarried ? preset.foodId : state.character.equippedFoodId } };
+  let next = { ...state, inventory: { ...state.inventory, stacks: planned.inventory }, bank: { ...state.bank, stacks: planned.bank }, character: { ...state.character, equipment: planned.equipment, equippedFoodId: foodCarried ? preset.foodId : state.character.equippedFoodId, ...foodCarried && preset.foodId ? { foodQueueIds: (state.character.foodQueueIds ?? []).filter((id3) => id3 !== preset.foodId) } : {} } };
   next = preset.companionId ? equipCombatCompanion(next, preset.companionId) : unequipCombatCompanion(next);
   next.character.currentHp = Math.min(next.character.currentHp, effectiveStats(next).hp);
   return { state: next, skipped };
@@ -60098,7 +60227,14 @@ function normalizeFoodQueueIds(value, selectedId) {
 function autoEatFoodOrder(character) {
   const selected2 = character?.equippedFoodId;
   if (!selected2 || !foodIds.has(selected2)) return [];
-  return [selected2, ...normalizeFoodQueueIds(character?.foodQueueIds, selected2)];
+  const backups = [], seen = /* @__PURE__ */ new Set([selected2]);
+  for (const id2 of Array.isArray(character?.foodQueueIds) ? character.foodQueueIds : []) {
+    if (typeof id2 !== "string" || !foodIds.has(id2) || seen.has(id2)) continue;
+    seen.add(id2);
+    backups.push(id2);
+    if (backups.length === MAX_FOOD_BACKUPS) break;
+  }
+  return [selected2, ...backups];
 }
 function queuedFoodQuantity(character, stacks, consumed = []) {
   const ids2 = new Set(autoEatFoodOrder(character));
@@ -61003,7 +61139,7 @@ function generatedTiers(tier, role, count, rare = false, setId = "", dungeon = f
   return thresholds(count).map((pieces2, i) => ({ pieces: pieces2, text: text(i === 0 ? base : i === 1 ? base : base * 1.5, stats4[Math.min(i, 2)]) }));
 }
 var grouped = /* @__PURE__ */ new Map();
-for (const [id2, name, tier, , role, classRestriction, setId, setName] of LAUNCH_PIECES_V2) {
+for (const [id2, name, tier, , role, classRestriction, setId, setName] of LAUNCH_CATALOGUE_PIECES_V2) {
   if (!setId) continue;
   const row = grouped.get(setId) ?? { name: setName ?? name, tier, role, ...classRestriction ? { classId: classRestriction } : {}, itemIds: [] };
   row.itemIds.push(id2);
@@ -62948,7 +63084,8 @@ var SAND_TYRANT_ENCOUNTER = {
     defeat: "The sandstorm drives you back from the Crown."
   }
 };
-var REGIONAL_STORY_BOSS_BALANCE_VERSION = "regional-story-boss-20261209-v2";
+var REGIONAL_STORY_BOSS_BALANCE_VERSION = "regional-story-boss-20261222-v3";
+var REGIONAL_STORY_BOSS_BALANCE_VERSION_V2 = "regional-story-boss-20261209-v2";
 var SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER = {
   ...SAND_TYRANT_ENCOUNTER,
   pressure: { IRONWARDEN: 4.42, BASTION: 5.5, DREADGUARD: 3.45, WAYFINDER: 0.508, RAVAGER: 0.52, HEXWEAVER: 0.515, KNIFE_DANCER: 0.565, DAWNKEEPER: 4.18, STONECALLER: 2.71 },
@@ -62965,8 +63102,20 @@ var FROST_WYRM_ENCOUNTER = {
   maxDurationMs: 1e5,
   phase2At: 0.68,
   phase3At: 0.32,
-  pressure: { IRONWARDEN: 3.827, BASTION: 4.233, DREADGUARD: 3.8, WAYFINDER: 0.3086, RAVAGER: 0.2968, HEXWEAVER: 0.3268, KNIFE_DANCER: 0.311, DAWNKEEPER: 3.05, STONECALLER: 1.75 },
-  resilience: { IRONWARDEN: 0.88, BASTION: 0.79, DREADGUARD: 0.68, WAYFINDER: 1.571, RAVAGER: 1.551, HEXWEAVER: 1.526, KNIFE_DANCER: 1.714, DAWNKEEPER: 0.82, STONECALLER: 0.82 },
+  // Recalibration, 2026-12-22: pressure and resilience only; boss HP is untouched.
+  // The first tuning measured through a fixture that could pick dungeon drops, whose
+  // two-handed weapons also carried half their intended stats, so it was calibrated
+  // against gear the win-rate targets never described. This one uses common Forge T5
+  // with the Frostmarch kit and nothing else, on the 48 reference seeds.
+  // Rarity and quality are one scale: a step from common to rare is worth exactly one
+  // quality doubling, so the rungs are common Q50, common Q100 and uncommon Q100 --
+  // rare Q50 would repeat common Q100 rather than sit above it.
+  // Ironwarden alone cannot take uncommon Q100 to a clean 12 of 12 inside the 28-45s
+  // duration band: its losses there are timeouts, not deaths, so the last win needs more
+  // player damage, which pulls the fight under the floor. 11.75 is its ceiling in band,
+  // and the top rung is pitched there rather than widening the duration band for it.
+  pressure: { IRONWARDEN: 4.2432, BASTION: 3.5521, DREADGUARD: 4.6451, WAYFINDER: 0.4421, RAVAGER: 0.4249, HEXWEAVER: 0.7727, KNIFE_DANCER: 0.4446, DAWNKEEPER: 3.5066, STONECALLER: 2.3788 },
+  resilience: { IRONWARDEN: 0.88, BASTION: 1.106, DREADGUARD: 0.884, WAYFINDER: 1.4139, RAVAGER: 1.551, HEXWEAVER: 1.2208, KNIFE_DANCER: 1.5426, DAWNKEEPER: 0.82, STONECALLER: 0.902 },
   basic: { id: "FROST_FANG", label: "Frost Fang", coeff: 1, telegraphMs: 0 },
   heavy: { id: "WYRM_DIVE", label: "Wyrm Dive", coeff: 1.62, telegraphMs: 900, interruptible: true },
   collapse: { id: "FROST_BREATH", label: "Frost Breath", coeff: 1.38, telegraphMs: 1250, damageChannel: "ice" },
@@ -62984,6 +63133,11 @@ var FROST_WYRM_ENCOUNTER = {
     victory: "The Frost Wyrm falls.",
     defeat: "The Wyrmstorm drives you off the Wyrmspine."
   }
+};
+var FROST_WYRM_PRE_CALIBRATION_ENCOUNTER = {
+  ...FROST_WYRM_ENCOUNTER,
+  pressure: { IRONWARDEN: 3.827, BASTION: 4.233, DREADGUARD: 3.8, WAYFINDER: 0.3086, RAVAGER: 0.2968, HEXWEAVER: 0.3268, KNIFE_DANCER: 0.311, DAWNKEEPER: 3.05, STONECALLER: 1.75 },
+  resilience: { IRONWARDEN: 0.88, BASTION: 0.79, DREADGUARD: 0.68, WAYFINDER: 1.571, RAVAGER: 1.551, HEXWEAVER: 1.526, KNIFE_DANCER: 1.714, DAWNKEEPER: 0.82, STONECALLER: 0.82 }
 };
 function simulateFallenKnightStoryBattle(player, seed, mode = "story") {
   return simulateStoryBossBattle(fallenKnightEncounter(), player, seed, mode);
@@ -63858,9 +64012,34 @@ function observeSoloHuntTreeV2(state, nowMs, context) {
     nativeSustenanceCheckpointV2: keepSustain ? a.nativeSustenanceCheckpointV2 : void 0
   } };
 }
+function storedHuntTreeEffects(state, targetId) {
+  const a = state.activity;
+  if (a?.kind !== "combat" || targetId !== void 0 && a.targetId !== targetId) return void 0;
+  try {
+    return soloHuntTreeEffectsV2(state);
+  } catch {
+    return void 0;
+  }
+}
+function storedHuntCompactSkills(state, targetId, guardReview = false) {
+  const a = state.activity;
+  if (!state.character || a?.kind !== "combat" || targetId !== void 0 && a.targetId !== targetId) return void 0;
+  const profile = a.soloHuntTreeV2?.compactSkills;
+  if (!profile) return void 0;
+  try {
+    if (guardReview) {
+      const validated = assertCompactSkillsV2(profile, state.character.classId);
+      assertCompactRuntimeSupportV2(validated, "story");
+      return validated;
+    }
+    return projectCompactRuntimeSupportV2(assertCompactSkillsV2(profile, state.character.classId), "hunt").profile;
+  } catch {
+    return void 0;
+  }
+}
 function soloHuntEffectiveStats(state, targetId = state.activity?.targetId) {
   const active2 = state.activity?.kind === "combat" && state.activity.targetId === targetId;
-  return effectiveStats(state, active2 ? soloHuntTreeEffectsV2(state) : void 0, active2 ? state.activity?.soloHuntTreeV2?.compactSkills : void 0);
+  return effectiveStats(state, active2 ? storedHuntTreeEffects(state, targetId) : void 0, storedHuntCompactSkills(state, targetId));
 }
 function settleOutOfCombatRecovery(state, nowMs) {
   if (!state.character || state.activity?.kind === "combat" || !Number.isFinite(nowMs)) return state;
@@ -64152,9 +64331,8 @@ function regionalHuntSeed(state, monsterId, index) {
 }
 function combatRuntimeDetails(state, monsterId, nowMs = Date.now(), elapsedForSupply = 0, guardReview = false) {
   const c = state.character, baseMonster = MONSTERS.find((x) => x.id === monsterId);
-  const activeTree = state.activity?.targetId === monsterId ? soloHuntTreeEffectsV2(state) : void 0, tree = projectConfirmedTreeEffectsV2(activeTree);
-  const savedSkills = state.activity?.kind === "combat" && state.activity.targetId === monsterId ? state.activity.soloHuntTreeV2?.compactSkills : void 0;
-  const compactSkills = savedSkills ? assertCompactSkillsV2(savedSkills, c.classId) : void 0;
+  const activeTree = storedHuntTreeEffects(state, monsterId), tree = projectConfirmedTreeEffectsV2(activeTree);
+  const compactSkills = storedHuntCompactSkills(state, monsterId, guardReview);
   const m = baseMonster, stats4 = effectiveStats(state, activeTree, compactSkills), modifiers = characterPermanentMultipliers(state, nowMs), companion = companionCombatContribution(state);
   const masteryBonuses = monsterMasteryCombatBonuses(state, monsterId);
   const style = classCombatStyle(c.classId), tactic = combatTactic(state.activity?.kind === "combat" ? state.activity.combatTacticId : void 0);
@@ -73164,7 +73342,7 @@ var specMods = {
   Cursebinder: { attack: 0.06, dot: 0.2, heal: 0.02 },
   Voidcaller: { attack: 0.06, direct: 0.14, critChance: 0.01 },
   Bladedancer: { haste: 0.06, critChance: 0.03 },
-  Shadowblade: { evasion: 42, defense: 0.04, direct: 0.04 },
+  Shadowblade: { evasion: 0.042, defense: 0.04, direct: 0.04 },
   Lightbringer: { heal: 0.12, hot: 0.08 },
   Sunwarden: { direct: 0.08, shield: 0.07 },
   Earthwarden: { shield: 0.12, defense: 0.05 },
@@ -75314,12 +75492,12 @@ function resolveStoryBossReservationV1(reservation, seed) {
   const snapshot2 = reservedPlayer.storyBossSnapshot;
   const boss2 = Object.hasOwn(STORY_BOSSES_V1, reservation.contentId) ? STORY_BOSSES_V1[reservation.contentId] : void 0;
   const version = reservedPlayer.storyBossBalanceVersion;
-  if (version !== void 0 && version !== REGIONAL_STORY_BOSS_BALANCE_VERSION) throw new Error("unknown_story_boss_balance_version");
+  if (version !== void 0 && version !== REGIONAL_STORY_BOSS_BALANCE_VERSION && version !== REGIONAL_STORY_BOSS_BALANCE_VERSION_V2) throw new Error("unknown_story_boss_balance_version");
   if (!boss2 || !snapshot2 || typeof snapshot2 !== "object" || Array.isArray(snapshot2)) {
     if (version !== void 0 || snapshot2 !== void 0) throw new Error("invalid_story_boss_reservation");
     return void 0;
   }
-  const encounter = version === void 0 && reservation.contentId === "BOSS_002" ? SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER : boss2.encounter;
+  const encounter = version === void 0 && reservation.contentId === "BOSS_002" ? SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER : version !== REGIONAL_STORY_BOSS_BALANCE_VERSION && reservation.contentId === "BOSS_003" ? FROST_WYRM_PRE_CALIBRATION_ENCOUNTER : boss2.encounter;
   const battle = simulateStoryBossBattle(encounter, snapshot2, seed, "story");
   const healingDone = battle.events.reduce((total, event) => total + (event.type === "class_skill" && event.skillKind === "heal" ? event.amount ?? 0 : 0), 0);
   return {

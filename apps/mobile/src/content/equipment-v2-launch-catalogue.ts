@@ -3,8 +3,11 @@ import type {LaunchPieceTupleV2} from './equipment-v2-launch-preview-types';
 import {LAUNCH_PIECES_V2 as DESIGN_PIECES_V2} from './equipment-v2-launch-preview.generated';
 import {EQUIPMENT_V2_CLASS_ALT_WEAPONS} from './equipment-v2-catalog';
 import {PARTY_EVENT_PIECES,PARTY_EVENT_TIER_WEAR_LEVEL,partyEventSetCatalogueId} from './party-event-equipment';
+import {EQ2_DUNGEON_WEAPON_PIECES_V2} from './equipment-v2-dungeon-weapons';
+import {EQ2_DUNGEON_ARMOUR_PIECES_V2} from './equipment-v2-dungeon-armour';
 
-/** The launch catalogue plus each class's alternate weapon, which is the list live content uses.
+/** The launch catalogue plus each class's alternate weapon and the T2/T4 dungeon gear,
+ * which together are the list live content uses.
  *
  * The generated file stays the pinned design catalogue of 498 rows. Every class has a second
  * weapon archetype per tier (EQUIPMENT_V2_CLASS_ALT_WEAPONS), authored after that catalogue was
@@ -44,4 +47,4 @@ export const PARTY_EVENT_PIECES_V2:readonly LaunchPieceTupleV2[]=PARTY_EVENT_PIE
  piece.setKey?partyEventSetCatalogueId(piece.tier,piece.setKey):null,piece.setName??null,
  'party_event_drop',(piece.classId?CRAFTED_WEAPON.get(piece.tier+':'+piece.classId)?.[9]:null)??PARTY_EVENT_TIER_WEAR_LEVEL[piece.tier],null,
 ]);
-export const LAUNCH_CATALOGUE_PIECES_V2:readonly LaunchPieceTupleV2[]=[...DESIGN_PIECES_V2,...ALT_WEAPON_PIECES_V2,...SHARED_OFFHAND_PIECES_V2,...PARTY_EVENT_PIECES_V2];
+export const LAUNCH_CATALOGUE_PIECES_V2:readonly LaunchPieceTupleV2[]=[...DESIGN_PIECES_V2,...ALT_WEAPON_PIECES_V2,...SHARED_OFFHAND_PIECES_V2,...EQ2_DUNGEON_ARMOUR_PIECES_V2,...EQ2_DUNGEON_WEAPON_PIECES_V2,...PARTY_EVENT_PIECES_V2];

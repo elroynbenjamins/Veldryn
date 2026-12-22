@@ -3,7 +3,7 @@ import {ActivityIndicator,AppState,Image,ImageBackground,Pressable,StyleSheet,Te
 import {useSocialText,socialLabel} from '../i18n/social';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useGameTheme} from '../theme/ThemeContext';
-import {spacing} from '../theme/theme';
+import {readableAccent,spacing} from '../theme/theme';
 import {classIconArtwork} from '../theme/character-assets';
 import {companionArtSource} from '../theme/companion-art';
 import {guildRaidBossArtwork} from '../theme/guild-raid-art';
@@ -36,7 +36,7 @@ function ContributionScores({row,accent,n}:{row:GuildPveEncounter;accent:string;
  const unit=st(row.kind==='weekly'?'Contribution':'Damage'),top=scores.slice(0,3),rest=scores.slice(3);
  const medal=['#E7C35A','#C9D1D9','#C98A55'];
  const line=(entry:{name:string;damage:number;mine:boolean},rank:number)=><View key={rank+':'+entry.name} accessible accessibilityLabel={`${rank}. ${entry.name}${entry.mine?` (${st('You')})`:''} · ${n(entry.damage)} ${unit}`} style={[s.scoreRow,{borderColor:C.line},entry.mine&&{backgroundColor:C.panel2}]}>
-  <Text style={[s.scoreRank,{color:rank<=3?medal[rank-1]:C.muted}]}>{rank}</Text>
+  <Text style={[s.scoreRank,{color:rank<=3?readableAccent(C,medal[rank-1]):C.muted}]}>{rank}</Text>
   <Text numberOfLines={1} style={[s.partyName,s.flex,{color:entry.mine?accent:C.text}]}>{entry.name}{entry.mine?` · ${st('You')}`:''}</Text>
   <Text style={[s.scoreValue,{color:C.text}]}>{n(entry.damage)}</Text>
  </View>;

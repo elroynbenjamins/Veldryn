@@ -173,7 +173,7 @@ export const SPANISH_UI_GAPS = {
   "This permanently spends 1 Guild Skill point, materials and Guild Bank Gold shown above. The server will recheck permissions and balances.": "Esto consume de forma permanente 1 punto de habilidad del gremio y los materiales y el oro del banco que se muestran arriba. El servidor volverá a comprobar los permisos y saldos.",
   "Confirm upgrade": "Confirmar mejora",
   "Loading Guild Skills…": "Cargando habilidades del gremio…",
-  "Reading authoritative skill points, ranks and Guild Bank materials.": "Consultando los puntos de habilidad, rangos y materiales del banco del gremio verificados por el servidor.",
+  "Loading skill points, ranks and Guild Bank materials.": "Consultando los puntos de habilidad, rangos y materiales del banco del gremio verificados por el servidor.",
   "Unable to load Guild Skills.": "No se pudieron cargar las habilidades del gremio.",
   "A newer version of VELDRYN is needed to view Guild Skills. Your other Guild activities are still available.": "Necesitas una versión más reciente de VELDRYN para ver las habilidades del gremio. Las demás actividades del gremio siguen disponibles.",
   "Check Google Play for update": "Buscar actualización en Google Play",

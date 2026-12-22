@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {CHESTS,EFFECT_GEM_CHEST,REGIONAL_CHESTS_ENABLED,REPLACED_SHOP_OFFERS,WEEKLY_EARNED_LIMIT,WEEKLY_SHOP_LIMIT,ROLLS_PER_CHEST,rollRegionalChest,regionalChestWeek,chestAllowance} from '../regional-reward-chests-v1.mjs';
+import {CHESTS,DUNGEON_EQUIPMENT_POOLS,EFFECT_GEM_CHEST,REGIONAL_CHESTS_ENABLED,REPLACED_SHOP_OFFERS,WEEKLY_EARNED_LIMIT,WEEKLY_SHOP_LIMIT,ROLLS_PER_CHEST,rollRegionalChest,regionalChestWeek,chestAllowance} from '../regional-reward-chests-v1.mjs';
 test('staged policy, exact weights and unique offer replacement',()=>{
  assert.equal(REGIONAL_CHESTS_ENABLED,true);
  assert.equal(Object.keys(CHESTS).length,3);
@@ -70,11 +70,21 @@ test('regionalChestWeek rejects invalid input',()=>{
 });
 
 test('SQL reward table mirrors the JS chest pools exactly',async()=>{
- const {readFileSync}=await import('node:fs');
- const sql=readFileSync(new URL('../../../../supabase/migrations/20261207230000_regional_chests_v2.sql',import.meta.url),'utf8');
- const body=sql.split('create or replace function public.regional_chest_reward_table_v2()')[1].split('$$')[1];
- const rows=[...body.matchAll(/\('(\w+)','(\w+)','(\w+)',(\d+),(\d+)\)/g)].map(m=>[m[1],m[2],m[3],Number(m[4]),Number(m[5])].join('|')).sort();
- const expected=Object.entries(CHESTS).flatMap(([region,pool])=>pool.rows.map(r=>[region,r.kind,r.id,r.min,r.max].join('|'))).sort();
+ const {readFileSync,readdirSync}=await import('node:fs');
+ // The reward table is replaced by later migrations; the newest definition is the live one.
+ const dir=new URL('../../../../supabase/migrations/',import.meta.url);
+ const marker='create or replace function public.regional_chest_reward_table_v2()';
+ const latest=readdirSync(dir).filter(f=>f.endsWith('.sql')&&readFileSync(new URL(f,dir),'utf8').includes(marker)).sort().pop();
+ assert.ok(latest,'no migration defines the reward table');
+ const body=readFileSync(new URL(latest,dir),'utf8').split(marker)[1].split('$$')[1];
+ const rows=[...body.matchAll(/\('(\w+)','(\w+)','([\w:]+)',(\d+),(\d+)\)/g)].map(m=>[m[1],m[2],m[3],Number(m[4]),Number(m[5])].join('|')).sort();
+ // A pool row carries the pool's name in JS and one row per member id in SQL, since the
+ // database validates the exact item the client claims it rolled.
+ const expected=Object.entries(CHESTS).flatMap(([region,pool])=>pool.rows.flatMap(r=>{
+  const members=r.kind==='dungeon_equipment'?DUNGEON_EQUIPMENT_POOLS[region].equipment
+   :r.kind==='dungeon_weapon'?DUNGEON_EQUIPMENT_POOLS[region].weapon:null;
+  return members?members.map(id=>[region,r.kind,id,1,1].join('|')):[[region,r.kind,r.id,r.min,r.max].join('|')];
+ })).sort();
  assert.deepEqual(rows,expected);
 });
 

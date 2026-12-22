@@ -8,7 +8,7 @@ export function StatBar({label,current,max,reduceMotion=true,rounded=false}:{lab
  const {value,total,progress}=statBarValue(current,max);
  const fill=useRef(new Animated.Value(progress)).current;
  useEffect(()=>{fill.stopAnimation();if(reduceMotion){fill.setValue(progress);return;}const animation=Animated.timing(fill,{toValue:progress,duration:220,useNativeDriver:false});animation.start();return()=>animation.stop();},[fill,progress,reduceMotion]);
- const description=`${Math.floor(value)} / ${Math.floor(total)}`;
+ const description=`${Math.floor(value).toLocaleString()} / ${Math.floor(total).toLocaleString()}`;
  // An incomplete XP bar must not round to 100% for accessibility readers.
  const percentage=progress>=1?100:Math.min(99,Math.floor(progress*100));
  return <View accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{min:0,max:100,now:percentage,text:description}}>

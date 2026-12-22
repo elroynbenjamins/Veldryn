@@ -5,7 +5,7 @@
 export const REGIONAL_RESOURCE_SHEET_WIDTH=1280;
 export const REGIONAL_RESOURCE_SHEET_HEIGHT=1024;
 export const REGIONAL_RESOURCE_CELL=256;
-export const regionalResourceSheet=require('../../assets/regional-resources-v2.png');
+export const regionalResourceSheet=require('../../assets/regional-resources-v2.webp');
 
 export interface RegionalResourceCell{column:number;row:number;}
 export const regionalResourceCellById:Readonly<Record<string,RegionalResourceCell>>={

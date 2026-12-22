@@ -328,9 +328,58 @@ function observeSoloHuntTreeV2(state:GameState,nowMs:number,context?:SoloHuntTre
  return {...applied,activity:{...applied.activity!,nativeSoloSupportCheckpointV2:undefined,nativeSoloDefenseCheckpointV2:undefined,
   nativeSustenanceCheckpointV2:keepSustain?a.nativeSustenanceCheckpointV2:undefined}};
 }
+/** Re-read a hunt profile that startCombat already validated before freezing it.
+ * This must never throw. A profile frozen by an older client that a newer validator rejects
+ * would otherwise fail every stat read, preview and settlement of that hunt for as long as it
+ * exists, leaving the player on the combat recovery screen with no way back. An unreadable
+ * profile falls back to the no-saved-build path that combat already supports, so the encounter
+ * stays playable without its skill bonuses. Starting a hunt still asserts strictly. */
+/** Re-read the frozen Stat Tree effects of a hunt already under way. Like the
+ * compact profile below, this must never throw: projectConfirmedTreeEffectsV2
+ * rejects an unknown key or an out-of-range value, and a hunt frozen by one
+ * build that a later validator refuses would otherwise fail every preview of
+ * that hunt until the player edits their build — the combat recovery screen
+ * with no way back. Dropping the effects shows the encounter without its tree
+ * bonuses, which is wrong in the numbers but playable; settlement is server
+ * authoritative and unaffected. Starting a hunt, and the settlement review,
+ * both still assert strictly. */
+function storedHuntTreeEffects(state:GameState,targetId?:string){
+ const a=state.activity;
+ if(a?.kind!=='combat'||(targetId!==undefined&&a.targetId!==targetId))return undefined;
+ try{return soloHuntTreeEffectsV2(state);}
+ catch{return undefined;}
+}
+function storedHuntCompactSkills(state:GameState,targetId?:string,guardReview=false){
+ const a=state.activity;
+ if(!state.character||a?.kind!=='combat'||(targetId!==undefined&&a.targetId!==targetId))return undefined;
+ const profile=a.soloHuntTreeV2?.compactSkills;
+ if(!profile)return undefined;
+ try{
+  // A Guard review settles on the full compact engine, not the reduced hunt
+  // lane. Projecting to 'hunt' here strips the guard taunt timeline, the guard
+  // resource and the capstone — the very mechanics the review exists to settle
+  // — so the review would score an encounter the player never fought. Hold the
+  // same line claimActivity holds for a guard candidate: require story-lane
+  // support and hand back the frozen profile untouched.
+  if(guardReview){
+   const validated=assertCompactSkillsV2(profile,state.character.classId);
+   assertCompactRuntimeSupportV2(validated,'story');
+   return validated;
+  }
+  // Re-run the same reduction startCombat applied when it froze this profile.
+  // regionalHuntPlan asserts runtime support on every preview, and that check
+  // is stricter than assertCompactSkillsV2: a profile reduced by an older
+  // client can carry a cause a newer validator rejects, which would throw on
+  // every read of the hunt. Reducing it again here heals that in place, and a
+  // profile that still cannot be supported falls back to the no-saved-build
+  // path rather than ending the encounter on the recovery screen.
+  return projectCompactRuntimeSupportV2(assertCompactSkillsV2(profile,state.character.classId),'hunt').profile;
+ }
+ catch{return undefined;}
+}
 export function soloHuntEffectiveStats(state:GameState,targetId=state.activity?.targetId){
  const active=state.activity?.kind==='combat'&&state.activity.targetId===targetId;
- return effectiveStats(state,active?soloHuntTreeEffectsV2(state):undefined,active?state.activity?.soloHuntTreeV2?.compactSkills:undefined);
+ return effectiveStats(state,active?storedHuntTreeEffects(state,targetId):undefined,storedHuntCompactSkills(state,targetId));
 }
 
 export function settleOutOfCombatRecovery(state:GameState,nowMs:number):GameState{
@@ -664,9 +713,8 @@ function regionalHuntSeed(state:GameState,monsterId:string,index:number){
 }
 function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),elapsedForSupply=0,guardReview=false){
   const c=state.character!,baseMonster=MONSTERS.find(x=>x.id===monsterId)!;
-  const activeTree=state.activity?.targetId===monsterId?soloHuntTreeEffectsV2(state):undefined,tree=projectConfirmedTreeEffectsV2(activeTree);
-  const savedSkills=state.activity?.kind==='combat'&&state.activity.targetId===monsterId?state.activity.soloHuntTreeV2?.compactSkills:undefined;
-  const compactSkills=savedSkills?assertCompactSkillsV2(savedSkills,c.classId):undefined;
+  const activeTree=storedHuntTreeEffects(state,monsterId),tree=projectConfirmedTreeEffectsV2(activeTree);
+  const compactSkills=storedHuntCompactSkills(state,monsterId,guardReview);
   const m=baseMonster,stats=effectiveStats(state,activeTree,compactSkills),modifiers=characterPermanentMultipliers(state,nowMs),companion=companionCombatContribution(state);
   // Resolve overlapping mastery once for this encounter. A family bonus
   // never leaks to a monster with a different authored enemy type.

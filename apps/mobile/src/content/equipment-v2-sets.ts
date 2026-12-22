@@ -1,5 +1,5 @@
 import type {ClassId} from '../core/types';
-import {LAUNCH_PIECES_V2} from './equipment-v2-launch-preview.generated';
+import {LAUNCH_CATALOGUE_PIECES_V2} from './equipment-v2-launch-catalogue';
 import {EQUIPMENT_V2_SETS} from './equipment-v2-catalog';
 import {EQ2_RARE_SET_BONUS_MULTIPLIER,EQ2_DUNGEON_SET_BONUS_MULTIPLIER,eq2RuntimeSetId,isEq2RareSet,isEq2DungeonSet} from './equipment-v2-ids';
 import catalog from './equipment_catalog_t1_t9_v33.json';
@@ -89,8 +89,12 @@ function generatedTiers(tier:number,role:Eq2SetDef['role'],count:number,rare=fal
 }
 
 const grouped=new Map<string,{name:string;tier:number;role:Eq2SetDef['role'];classId?:ClassId;itemIds:string[]}>();
-for(const [id,name,tier,,role,classRestriction,setId,setName] of LAUNCH_PIECES_V2){
- if(!setId)continue;
+// The live catalogue, not the pinned design file: every row added after the pin (alternate
+// weapons, shared off-hands, T2/T4 dungeon armaments) carries no setId, so only the T2/T4
+// dungeon armour sets change what this groups.
+for(const [id,name,tier,,role,classRestriction,setId,setName] of LAUNCH_CATALOGUE_PIECES_V2){
+ // Party Event sets have authored flat bonuses and are added once, below.
+ if(!setId||setId.startsWith('eq2_party_'))continue;
  const row=grouped.get(setId)??{name:setName??name,tier,role,...(classRestriction?{classId:classRestriction}:{}),itemIds:[]};
  row.itemIds.push(id);grouped.set(setId,row);
 }

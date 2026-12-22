@@ -6,8 +6,9 @@ import {profileAnimatedCosmeticsEnabled} from './profile-cosmetic-access';
 import type {UltraLuxeGradientId} from './ultra-luxe-name-gradients';
 import {wave2SetFor,wave2Complete} from './profile-cosmetic-wave2';
 import {STANDARD_SET_SCENES} from './profile-standard-scenes';
+import {cosmeticSetNameColorForBorder} from './player-name-style';
 
-export type QuickSetChoice={id:string;name:string;patch:Partial<WardrobeEquipped>;namePresetId?:UltraLuxeGradientId};
+export type QuickSetChoice={id:string;name:string;patch:Partial<WardrobeEquipped>;namePresetId?:UltraLuxeGradientId;nameColor?:string};
 export type QuickCosmeticSet={id:string;name:string;accent:string;choices:QuickSetChoice[]};
 
 /** Only owned, supported, complete visual sets. Never invent grants or expose
@@ -24,13 +25,15 @@ export function quickCosmeticSets(state:GameState):QuickCosmeticSet[]{
   if(!profileCosmeticCollectionOwnership(state,row).setOwned||!row.portraits.every(p=>p.artworkReady))continue;
   // The matching background is owned with the frame, so a set equip includes it.
   const scene=STANDARD_SET_SCENES.find(s=>s.borderId===row.border.itemId)?.sceneId;
+  const nc=cosmeticSetNameColorForBorder(row.border.itemId);
   sets.push({id:row.id,name:row.name,accent:row.accent,choices:row.portraits.map(p=>({
-   id:p.id,name:p.name,patch:{...(scene?{scene}:{}),frame:row.border.itemId,effect:row.effect.itemId,icon:p.id},
+   id:p.id,name:p.name,patch:{...(scene?{scene}:{}),frame:row.border.itemId,effect:row.effect.itemId,icon:p.id},...(nc?{nameColor:nc}:{}),
   }))});
  }
  for(const row of STANDARD_REWORK_REPLACEMENTS){
   if(!row.ready||!a.unlockedProfileBorderIds?.includes(row.borderId)||!a.unlockedProfileEffectIds?.includes(row.effectId)||!row.iconIds.every(id=>a.unlockedProfileIconIds?.includes(id)))continue;
-  sets.push({id:row.setKey,name:row.setName,accent:row.setKey==='sunforged-crown'?'#FFF2B3':row.setKey==='nightreaver'?'#E0C9FF':'#E9B8FF',choices:row.iconIds.map((id,i)=>({id,name:row.setName+(i===0?' (Female)':' (Male)'),patch:{scene:row.sceneId,frame:row.borderId,effect:row.effectId,icon:id}}))});
+  const rnc=cosmeticSetNameColorForBorder(row.borderId);
+  sets.push({id:row.setKey,name:row.setName,accent:row.setKey==='sunforged-crown'?'#FFF2B3':row.setKey==='nightreaver'?'#E0C9FF':'#E9B8FF',choices:row.iconIds.map((id,i)=>({id,name:row.setName+(i===0?' (Female)':' (Male)'),patch:{scene:row.sceneId,frame:row.borderId,effect:row.effectId,icon:id},...(rnc?{nameColor:rnc}:{})}))});
  }
  return sets;
 }

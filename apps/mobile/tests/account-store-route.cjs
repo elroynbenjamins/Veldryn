@@ -14,7 +14,8 @@ for(const p of ['App.tsx','src/screens/MoreScreen.tsx','src/screens/SettingsScre
  const tree=ts.createSourceFile(p,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
  assert.deepEqual(tree.parseDiagnostics.map(e=>ts.flattenDiagnosticMessageText(e.messageText,' ')),[],p+' parses');
 }
-assert(account.includes("'ResourceCodex','SkillGuide','Store','Settings'"),'Account retains Store in Knowledge & account');
+assert(account.includes("'ResourceCodex','SkillGuide','Store']"),'Account retains Store in Knowledge & account');
+assert(account.includes("onPress={()=>onNavigate('Store')}")&&account.includes("onPress={()=>onNavigate('Settings')}"),'Account keeps direct Store and Settings shortcuts');
 assert(account.includes("id:'adventure'")&&account.includes("id:'account'")&&!account.includes('quickAccess.map'),'Module navigation replaces duplicate quick access');
 assert(account.includes("items:['Dungeon','Home','AdventurersJournal','Quests'"),'Dungeon has its own progression tile');
 assert(!app.includes('s.backBar')&&!app.includes('s.backButton')&&!app.includes('s.backTitle'),'Store, Codex and all other detail screens omit the redundant global Back/title bar');
@@ -26,7 +27,7 @@ assert(!settings.includes("section==='store'"),'Settings has no Store section');
 assert(!settings.includes("sectionDescription('store')"),'Settings has no Store shortcut');
 assert(!settings.includes("GooglePlayCommercePanel"),'Settings does not mount billing');
 assert(settings.includes("setSection('guide')"),'Help & Guide remains available in Settings');
-assert(store.includes('<GooglePlayCommercePanel state={state} onChange={onChange} online={online} onRefreshCommerce={onRefreshCommerce}/>'),'Store preserves account-scoped checkout and purchase refresh');
+assert(store.includes('<GooglePlayCommercePanel state={state} onChange={onChange} online={online} onRefreshCommerce={onRefreshCommerce} onCosmeticCommerceReady={setCosmeticCommerce}/>'),'Store preserves account-scoped checkout and purchase refresh');
 assert(store.includes("onRedeemCode(normalized)"),'Store preserves promotional code redemption');
 assert(store.includes("disabled={!code.trim()||redeeming||!onRedeemCode}"),'Code redemption cannot misleadingly submit without online support');
 assert(billing.includes('restoreGooglePlayPurchases(')&&billing.includes('refreshGooglePlayEntitlements('),'Purchase restore and refresh still exist');

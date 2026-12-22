@@ -95,7 +95,7 @@ export function MasteryHallScreen({state,onOpenSkill,onNavigate,onProfile}:{stat
     </View>:null}
 
     <View style={s.block}>
-     <View style={s.sectionHead}><View style={s.flex}><SectionHeadingV2 domain="crafting">{p(hero.listTitle)}</SectionHeadingV2><Text style={s.copy}>{t("Browse mastery you have already started. Unearned bonus visibility is derived from the existing R10/R20/R30/R40/R50 roadmap.")}</Text></View><Text style={s.sectionMeta}>{visible.length+' '+p("records")}</Text></View>
+     <View style={s.sectionHead}><View style={s.flex}><SectionHeadingV2 domain="crafting">{p(hero.listTitle)}</SectionHeadingV2><Text style={s.copy}>{t("Browse mastery you have already started. New bonuses unlock at ranks R10, R20, R30, R40 and R50.")}</Text></View><Text style={s.sectionMeta}>{visible.length+' '+p("records")}</Text></View>
      <View style={s.tools}>
       <SearchField style={s.flex} value={query} onChangeText={value=>{setQuery(value);setLimit(ROW_LIMIT)}} placeholder={p(hero.searchPlaceholder)} accessibilityLabel={p(hero.searchPlaceholder)}/>
       <Pressable accessibilityRole="button" accessibilityLabel={p("Sort & filter")} onPress={()=>setShowFilters(true)} style={({pressed})=>[s.iconButton,s.filterButton,filtered&&{borderColor:E.goldSoft},pressed&&s.pressed]}><LineworkIcon name="filter" size={22} tint={filtered?E.goldSoft:C.muted}/>{filtered?<View style={[s.filterDot,{backgroundColor:E.goldSoft}]}/>:null}</Pressable>

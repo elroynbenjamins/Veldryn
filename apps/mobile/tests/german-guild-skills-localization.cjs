@@ -61,7 +61,7 @@ for(const unchanged of [
 ])assert.ok(tree.includes(unchanged),'Guild upgrade control boundary changed: '+unchanged);
 
 for(const key of [
- 'Loading Guild Skills…','Reading authoritative skill points, ranks and Guild Bank materials.',
+ 'Loading Guild Skills…','Loading skill points, ranks and Guild Bank materials.',
  'Unable to load Guild Skills.',
  'A newer version of VELDRYN is needed to view Guild Skills. Your other Guild activities are still available.',
  'Check Google Play for update','Check again',

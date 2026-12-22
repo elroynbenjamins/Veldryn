@@ -16,10 +16,20 @@ export function normalizeFoodQueueIds(value:unknown,selectedId?:string):string[]
  if(ids.length&&!selectedId)throw new Error('Select an auto-eat food before adding backups.');
  return ids;
 }
+/** Reading the order must never fail: combat previews, hunt plans and settlement all call it.
+ * A retired food, a backup duplicating the equipped one or an over-long queue is skipped here
+ * rather than thrown, so stored data can never make an encounter unplayable. The strict
+ * normalizeFoodQueueIds stays the gate on the write paths that accept player input. */
 export function autoEatFoodOrder(character:Pick<CharacterState,'equippedFoodId'|'foodQueueIds'>|null|undefined):string[]{
  const selected=character?.equippedFoodId;
  if(!selected||!foodIds.has(selected))return [];
- return [selected,...normalizeFoodQueueIds(character?.foodQueueIds,selected)];
+ const backups:string[]=[],seen=new Set([selected]);
+ for(const id of Array.isArray(character?.foodQueueIds)?character.foodQueueIds:[]){
+  if(typeof id!=='string'||!foodIds.has(id)||seen.has(id))continue;
+  seen.add(id);backups.push(id);
+  if(backups.length===MAX_FOOD_BACKUPS)break;
+ }
+ return [selected,...backups];
 }
 export function queuedFoodQuantity(character:Pick<CharacterState,'equippedFoodId'|'foodQueueIds'>|null|undefined,stacks:ItemStack[],consumed:ItemStack[]=[]):number{
  const ids=new Set(autoEatFoodOrder(character));

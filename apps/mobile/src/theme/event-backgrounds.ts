@@ -2,7 +2,7 @@ import type {LiveEventVisualKey} from '../content/live-event-visual-keys';
 
 /** Shared preview and hero artwork for live events. */
 export const EVENT_BACKGROUNDS={
- turning_of_the_age:require('../../assets/events-startup-v1/backgrounds/startup_firstlight.png'),
+ turning_of_the_age:require('../../assets/events-startup-v1/backgrounds/startup_firstlight.webp'),
  heartbond:require('../../assets/card-backgrounds/heartbond_wide_v2.webp'),
  bloomwake:require('../../assets/card-backgrounds/bloomwake_wide_v2.webp'),
  suncrest:require('../../assets/card-backgrounds/kingdom_approach_wide_v2.webp'),

@@ -275,7 +275,10 @@ export const SAND_TYRANT_ENCOUNTER:StoryBossEncounter={
  * Frostmarch boss: Airborne Hunt at 68% and Wyrmstorm at 32%. */
 /** Existing unresolved receipts carry no explicit calibration version. Preserve
  * the exact pre-calibration encounter coefficients for those frozen snapshots. */
-export const REGIONAL_STORY_BOSS_BALANCE_VERSION='regional-story-boss-20261209-v2' as const;
+export const REGIONAL_STORY_BOSS_BALANCE_VERSION='regional-story-boss-20261222-v3' as const;
+/** Previous rules: the same Sand Tyrant, and the Frost Wyrm before its 2026-12-22
+ * recalibration. An attempt resolves under the rules it was reserved with. */
+export const REGIONAL_STORY_BOSS_BALANCE_VERSION_V2='regional-story-boss-20261209-v2' as const;
 export const SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER:StoryBossEncounter={
  ...SAND_TYRANT_ENCOUNTER,
  pressure:{IRONWARDEN:4.42,BASTION:5.5,DREADGUARD:3.45,WAYFINDER:.508,RAVAGER:.52,HEXWEAVER:.515,KNIFE_DANCER:.565,DAWNKEEPER:4.18,STONECALLER:2.71},
@@ -286,8 +289,20 @@ export const FROST_WYRM_ENCOUNTER:StoryBossEncounter={
   id:'BOSS_003',name:'Frost Wyrm',level:70,hp:340000,attack:196,defense:96,
   secondary:{accuracy:.90,evasion:.20,critChance:.14,critMultiplier:1.75,haste:.05},
   maxDurationMs:100_000,phase2At:.68,phase3At:.32,
-  pressure:{IRONWARDEN:3.827,BASTION:4.233,DREADGUARD:3.8,WAYFINDER:.3086,RAVAGER:.2968,HEXWEAVER:.3268,KNIFE_DANCER:.311,DAWNKEEPER:3.05,STONECALLER:1.75},
-  resilience:{IRONWARDEN:.88,BASTION:.79,DREADGUARD:.68,WAYFINDER:1.571,RAVAGER:1.551,HEXWEAVER:1.526,KNIFE_DANCER:1.714,DAWNKEEPER:.82,STONECALLER:.82},
+  // Recalibration, 2026-12-22: pressure and resilience only; boss HP is untouched.
+  // The first tuning measured through a fixture that could pick dungeon drops, whose
+  // two-handed weapons also carried half their intended stats, so it was calibrated
+  // against gear the win-rate targets never described. This one uses common Forge T5
+  // with the Frostmarch kit and nothing else, on the 48 reference seeds.
+  // Rarity and quality are one scale: a step from common to rare is worth exactly one
+  // quality doubling, so the rungs are common Q50, common Q100 and uncommon Q100 --
+  // rare Q50 would repeat common Q100 rather than sit above it.
+  // Ironwarden alone cannot take uncommon Q100 to a clean 12 of 12 inside the 28-45s
+  // duration band: its losses there are timeouts, not deaths, so the last win needs more
+  // player damage, which pulls the fight under the floor. 11.75 is its ceiling in band,
+  // and the top rung is pitched there rather than widening the duration band for it.
+  pressure:{IRONWARDEN:4.2432,BASTION:3.5521,DREADGUARD:4.6451,WAYFINDER:.4421,RAVAGER:.4249,HEXWEAVER:.7727,KNIFE_DANCER:.4446,DAWNKEEPER:3.5066,STONECALLER:2.3788},
+  resilience:{IRONWARDEN:.88,BASTION:1.106,DREADGUARD:.884,WAYFINDER:1.4139,RAVAGER:1.551,HEXWEAVER:1.2208,KNIFE_DANCER:1.5426,DAWNKEEPER:.82,STONECALLER:.902},
   basic:{id:'FROST_FANG',label:'Frost Fang',coeff:1,telegraphMs:0},
   heavy:{id:'WYRM_DIVE',label:'Wyrm Dive',coeff:1.62,telegraphMs:900,interruptible:true},
   collapse:{id:'FROST_BREATH',label:'Frost Breath',coeff:1.38,telegraphMs:1250,damageChannel:'ice'},
@@ -298,13 +313,22 @@ export const FROST_WYRM_ENCOUNTER:StoryBossEncounter={
     victory:'The Frost Wyrm falls.',defeat:'The Wyrmstorm drives you off the Wyrmspine.'},
 };
 
+/** Frost Wyrm rules for attempts reserved before the 2026-12-22 recalibration. Not a
+ * leftover: a reservation made under v2 must resolve against the fight it was made
+ * against, so these stay for as long as such attempts can still be redeemed. */
+export const FROST_WYRM_PRE_CALIBRATION_ENCOUNTER:StoryBossEncounter={
+ ...FROST_WYRM_ENCOUNTER,
+ pressure:{IRONWARDEN:3.827,BASTION:4.233,DREADGUARD:3.8,WAYFINDER:.3086,RAVAGER:.2968,HEXWEAVER:.3268,KNIFE_DANCER:.311,DAWNKEEPER:3.05,STONECALLER:1.75},
+ resilience:{IRONWARDEN:.88,BASTION:.79,DREADGUARD:.68,WAYFINDER:1.571,RAVAGER:1.551,HEXWEAVER:1.526,KNIFE_DANCER:1.714,DAWNKEEPER:.82,STONECALLER:.82},
+};
+
 // Level-60 review only; not selected by the legacy runtime or reservations.
 export const FROST_WYRM_LAUNCH60_CALIBRATION_CANDIDATE:StoryBossEncounter={
   id:'BOSS_003',name:'Frost Wyrm',level:60,hp:340000,attack:196,defense:96,
   secondary:{accuracy:.90,evasion:.20,critChance:.14,critMultiplier:1.75,haste:.05},
   maxDurationMs:100_000,phase2At:.68,phase3At:.32,
-  pressure:{IRONWARDEN:4.2097,BASTION:4.0213,DREADGUARD:3.108,WAYFINDER:0.3163,RAVAGER:0.3116,HEXWEAVER:0.3431,KNIFE_DANCER:0.3266,DAWNKEEPER:3.1567,STONECALLER:1.5604},
-  resilience:{IRONWARDEN:0.704,BASTION:0.79,DREADGUARD:0.736,WAYFINDER:1.4924,RAVAGER:1.4734,HEXWEAVER:1.4497,KNIFE_DANCER:1.714,DAWNKEEPER:0.7534,STONECALLER:0.8938},
+  pressure:{IRONWARDEN:4.3342,BASTION:4.3122,DREADGUARD:4.979,WAYFINDER:.4497,RAVAGER:.4357,HEXWEAVER:.7062,KNIFE_DANCER:.4431,DAWNKEEPER:3.4098,STONECALLER:2.728},
+  resilience:{IRONWARDEN:.8448,BASTION:.869,DREADGUARD:.8096,WAYFINDER:1.3432,RAVAGER:1.4734,HEXWEAVER:1.3047,KNIFE_DANCER:1.5426,DAWNKEEPER:.8287,STONECALLER:.715},
   basic:{id:'FROST_FANG',label:'Frost Fang',coeff:1,telegraphMs:0},
   heavy:{id:'WYRM_DIVE',label:'Wyrm Dive',coeff:1.62,telegraphMs:900,interruptible:true},
   collapse:{id:'FROST_BREATH',label:'Frost Breath',coeff:1.38,telegraphMs:1250,damageChannel:'ice'},

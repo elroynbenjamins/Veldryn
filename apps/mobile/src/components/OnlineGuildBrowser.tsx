@@ -7,7 +7,7 @@ import {GameTextInput as TextInput} from './GameTextInput';
 import {GameButton} from './GameButton';
 import {LoadingState} from './LoadingState';
 import {Panel} from './Panel';
-import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
+import {radii,readableAccent,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import {guildTagAvailabilityMessage,normalizeGuildTag,type GuildTagAvailability} from '../core/guild-tags';
 import {GUILD_NAME_MAX_LENGTH,guildNameError,normalizeGuildName} from '../core/identity-names';
@@ -52,7 +52,7 @@ export function OnlineGuildBrowser(){
    return <View key={guild.id} style={s.guildCard}>
     <GuildCrest size={44} bannerId={guild.banner_id} frameId={guild.profile_frame_id}/>
     <View style={s.copy}>
-     <GuildTaggedPlayerName name={guild.name} guildTag={guild.tag} tagColorId={guild.tag_color_id} style={[s.name,{color:nameColor}]}/>
+     <GuildTaggedPlayerName name={guild.name} guildTag={guild.tag} tagColorId={guild.tag_color_id} style={[s.name,{color:readableAccent(C,nameColor)}]}/>
      <View style={s.metaRow}><View style={s.levelPill}><Text style={s.levelText}>LV. {guild.level}</Text></View><View style={[s.policyPill,guild.join_policy==='open'?s.policyOpen:guild.join_policy==='apply'?s.policyApply:s.policyInvite]}><Text style={[s.policyPillText,guild.join_policy==='open'?s.policyOpenText:guild.join_policy==='apply'?s.policyApplyText:s.policyInviteText]}>{policyLabel}</Text></View><Text style={s.meta}>{typeof guild.member_count==='number'?guild.member_count+'/'+guild.member_cap:String(guild.member_cap)+' cap'} · Min Lv. {guild.minimum_level}</Text></View>
      {guild.motto?<Text numberOfLines={1} style={s.motto}>“{guild.motto}”</Text>:null}
     </View>

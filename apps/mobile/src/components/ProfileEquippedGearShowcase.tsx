@@ -40,10 +40,6 @@ const icon=StyleSheet.create({
  emptyMark:{fontSize:20,lineHeight:25,fontWeight:'700'},
 });
 
-function DetailStat({label,value}:{label:string;value:number}){
- const language=useGameLanguage(),C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
- return <View style={s.stat} accessible accessibilityLabel={itemDetailText(language,label)+': '+displayStatPrecise(value)}><Text style={s.statLabel}>{itemDetailText(language,label)}</Text><Text style={s.statValue}>{displayStatPrecise(value)}</Text></View>;
-}
 
 /** Read-only equipment inspection. Never exposes inventory, ownership identifiers or gear actions. */
 export function ProfileEquippedGearShowcase({gear,reduceMotion=false}:{gear:ProfileEquippedGear[];reduceMotion?:boolean}){
@@ -127,13 +123,12 @@ export function ProfileEquippedGearShowcase({gear,reduceMotion=false}:{gear:Prof
        <Text style={s.qualityValue}>{gt('Quality')} Q{selected.quality}/100</Text>
        <View style={s.qualityTrack} accessible={false}><View style={[s.qualityFill,{width:`${selected.quality}%`,backgroundColor:selected.quality>=75?C.good:selected.quality>=40?C.info:C.warning}]}/></View>
       </View>:null}
-      {selected.rank?<Text style={[s.tag,{borderColor:C.accent}]}>{profileT(language,'Enhanced +{rank}',{rank:selected.rank})}</Text>:null}
      </View>
     </View>
-    {baseStats.length>0?<View style={s.statBlock}>
-     <Text style={s.detailCaption}>{gt('BASE STATS')}</Text>
-     <View style={s.statRow}>{baseStats.map(row=><DetailStat key={row.label} label={row.label} value={row.value}/>)}</View>
-    </View>:null}
+    {baseStats.length>0?<View style={s.statIconRow}>{baseStats.map(row=><View key={row.label} style={s.statIconItem} accessible accessibilityLabel={itemDetailText(language,row.label)+': '+displayStatPrecise(row.value)}>
+     <View style={[s.statGlyph,row.label==='ATK'?s.statGlyphAtk:row.label==='DEF'?s.statGlyphDef:s.statGlyphHp]}><Text style={[s.statGlyphText,row.label==='ATK'?s.statGlyphAtkText:row.label==='DEF'?s.statGlyphDefText:s.statGlyphHpText]}>{row.label==='ATK'?'⚔':row.label==='DEF'?'⛊':'♥'}</Text></View>
+     <Text style={s.statIconValue}>{displayStatPrecise(row.value)}</Text>
+    </View>)}</View>:null}
     {!stats?<Text style={s.help}>{profileT(language,'Equipment details unavailable')}</Text>:null}
     {bonusRolls.length>0?<View style={s.statBlock}>
      <Text style={s.detailCaption}>{gt('RANDOM BONUS ROLLS')} · {bonusRolls.length}</Text>
@@ -229,10 +224,17 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  socketHeading:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
  socketRow:{flexDirection:'row',alignItems:'center',gap:9,padding:7,borderWidth:1,borderColor:C.line,borderRadius:radii.sm,backgroundColor:C.panel2},
  emptySocket:{width:34,height:34,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:radii.sm},
- statRow:{flexDirection:'row',flexWrap:'wrap',gap:6},
- stat:{minWidth:72,flex:1,padding:7,borderRadius:radii.sm,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2,gap:3,alignItems:'center'},
- statLabel:{fontSize:10,color:C.muted,fontWeight:'900'},
- statValue:{fontSize:17,color:C.text,fontWeight:'900',fontVariant:['tabular-nums'],textAlign:'center'},
+ statIconRow:{flexDirection:'row',gap:10,alignItems:'center',borderTopWidth:1,borderTopColor:C.line,paddingTop:9},
+ statIconItem:{flexDirection:'row',alignItems:'center',gap:4},
+ statGlyph:{width:20,height:20,borderRadius:4,alignItems:'center',justifyContent:'center'},
+ statGlyphText:{fontSize:11,fontWeight:'900'},
+ statGlyphAtk:{backgroundColor:'rgba(255,107,107,0.12)'},
+ statGlyphDef:{backgroundColor:'rgba(98,184,255,0.12)'},
+ statGlyphHp:{backgroundColor:'rgba(73,200,115,0.12)'},
+ statGlyphAtkText:{color:'#ff6b6b'},
+ statGlyphDefText:{color:'#62b8ff'},
+ statGlyphHpText:{color:'#49c873'},
+ statIconValue:{fontSize:13,color:C.text,fontWeight:'900',fontVariant:['tabular-nums']},
  help:{fontSize:10,lineHeight:15,color:C.muted},
  gemBlock:{gap:5,borderTopWidth:1,borderTopColor:C.line,paddingTop:9},
  gemLine:{fontSize:11,lineHeight:17,color:C.text},

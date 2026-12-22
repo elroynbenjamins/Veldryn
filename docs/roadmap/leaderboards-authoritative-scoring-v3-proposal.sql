@@ -322,6 +322,8 @@ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $board$
 DECLARE
   v_rows jsonb := '[]'::jsonb;
   v_self jsonb;
+  v_total bigint := 0;
+  v_nearby jsonb := '[]'::jsonb;
   v_title text;
   v_unit text;
   v_description text;
@@ -405,8 +407,27 @@ BEGIN
       WHERE gm.account_id=p_requester
       ORDER BY r.rank_position,r.id LIMIT 1
     ),jsonb_build_object('listed',false,'value',0,
-      'reason','Join a guild to appear on this ranking.'))
-    INTO v_rows,v_self;
+      'reason','Join a guild to appear on this ranking.')),
+    -- Same standing context the account boards return: a count of ranked
+    -- guilds, and the guilds immediately above and below the viewer's own.
+    (SELECT COUNT(*) FROM ranked),
+    coalesce((
+      SELECT jsonb_agg(jsonb_build_object(
+        'rank',n.rank_position,'entityType','guild','displayName',n.name,
+        'guildTag',n.tag,'guildTagColorId',n.tag_color_id,
+        'value',n.value,'secondaryValue',n.scored_members,
+        'isSelf',EXISTS(SELECT 1 FROM public.guild_members gm
+          WHERE gm.guild_id=n.id AND gm.account_id=p_requester)
+      ) ORDER BY n.rank_position,n.name,n.id)
+      FROM ranked n
+      WHERE EXISTS(
+        SELECT 1 FROM public.guild_members gm
+        JOIN ranked me ON me.id=gm.guild_id
+        WHERE gm.account_id=p_requester
+          AND n.rank_position BETWEEN me.rank_position-2 AND me.rank_position+2
+      )
+    ),'[]'::jsonb)
+    INTO v_rows,v_self,v_total,v_nearby;
 
     RETURN jsonb_build_object('board',p_board,
       'title',CASE p_board
@@ -433,7 +454,11 @@ BEGIN
         ELSE 'levels' END,
       'prestigeOnly',true,'generatedAtMs',
       floor(extract(epoch from clock_timestamp())*1000)::bigint,
-      'entries',v_rows,'self',v_self);
+      'entries',v_rows,'totalRanked',v_total,'nearby',v_nearby,
+      'self',CASE WHEN (v_self->>'rank') IS NULL OR v_total=0 THEN v_self
+        ELSE v_self||jsonb_build_object('topPercent',
+          greatest(1,least(100,ceil(100.0*(v_self->>'rank')::numeric/v_total)))::integer)
+      END);
   END IF;
 
   -- Game-wide guild standing: one board that answers "which guild is doing
@@ -532,15 +557,41 @@ BEGIN
       WHERE gm.account_id=p_requester
       ORDER BY r.rank_position,r.id LIMIT 1
     ),jsonb_build_object('listed',false,'value',0,
-      'reason','Join a guild to appear on this ranking.'))
-    INTO v_rows,v_self;
+      'reason','Join a guild to appear on this ranking.')),
+    -- Same standing context the account boards return: a count of ranked
+    -- guilds, and the guilds immediately above and below the viewer's own.
+    (SELECT COUNT(*) FROM ranked),
+    coalesce((
+      SELECT jsonb_agg(jsonb_build_object(
+        'rank',n.rank_position,'entityType','guild','displayName',n.name,
+        'guildTag',n.tag,'guildTagColorId',n.tag_color_id,
+        'value',n.value,'secondaryValue',n.members,
+        'detail',concat_ws(' · ',coalesce(n.p_prestige,0),coalesce(n.p_characters,0),
+          coalesce(n.p_professions,0),coalesce(n.p_power,0),
+          coalesce(n.p_events,0),coalesce(n.p_bosses,0)),
+        'isSelf',EXISTS(SELECT 1 FROM public.guild_members gm
+          WHERE gm.guild_id=n.id AND gm.account_id=p_requester)
+      ) ORDER BY n.rank_position,n.name,n.id)
+      FROM ranked n
+      WHERE EXISTS(
+        SELECT 1 FROM public.guild_members gm
+        JOIN ranked me ON me.id=gm.guild_id
+        WHERE gm.account_id=p_requester
+          AND n.rank_position BETWEEN me.rank_position-2 AND me.rank_position+2
+      )
+    ),'[]'::jsonb)
+    INTO v_rows,v_self,v_total,v_nearby;
 
     RETURN jsonb_build_object('board',p_board,'title','Guild Standing',
       'description','Six pillars, each scored out of 1,000 against the best '
         ||'guild: Prestige, Characters, Professions, Power, Events, Bosses.',
       'unit','points','prestigeOnly',true,'generatedAtMs',
       floor(extract(epoch from clock_timestamp())*1000)::bigint,
-      'entries',v_rows,'self',v_self);
+      'entries',v_rows,'totalRanked',v_total,'nearby',v_nearby,
+      'self',CASE WHEN (v_self->>'rank') IS NULL OR v_total=0 THEN v_self
+        ELSE v_self||jsonb_build_object('topPercent',
+          greatest(1,least(100,ceil(100.0*(v_self->>'rank')::numeric/v_total)))::integer)
+      END);
   END IF;
 
   v_title := CASE WHEN p_board='profession_total' THEN 'Profession Total'
@@ -664,14 +715,43 @@ BEGIN
     FROM scores s LEFT JOIN ranked r ON r.account_id=s.account_id
     WHERE s.account_id=p_requester
     LIMIT 1
-  ),jsonb_build_object('listed',false,'value',0))
-  INTO v_rows,v_self;
+  ),jsonb_build_object('listed',false,'value',0)),
+  -- Standing context. Counted over the SAME set the rank is assigned in, not
+  -- over what this viewer can see: the rank is a global position, so dividing
+  -- it by a block-filtered count would make "top N%" better for a player the
+  -- more people they block. Privacy-hidden accounts are already absent here,
+  -- and a count identifies nobody.
+  (SELECT COUNT(*) FROM ranked),
+  -- A short window around the requester, so a player deep in the table sees
+  -- who is immediately above and below instead of only a bare rank number.
+  -- It is cut from the same block-filtered set as the page: nobody becomes
+  -- visible here who would not be visible on their own page.
+  coalesce((
+    SELECT jsonb_agg(jsonb_build_object(
+      'rank',n.rank_position,'entityType','account','displayName',n.display_name,
+      'guildTag',n.guild_tag,'guildTagColorId',n.guild_tag_color_id,
+      'value',n.value,'secondaryValue',n.secondary_value,
+      'playerBadges',private.player_badges_v1(n.account_id),
+      'isSelf',n.account_id=p_requester
+    ) ORDER BY n.rank_position,n.display_name,n.account_id)
+    FROM viewable n
+    WHERE EXISTS(
+      SELECT 1 FROM viewable me
+      WHERE me.account_id=p_requester
+        AND n.rank_position BETWEEN me.rank_position-2 AND me.rank_position+2
+    )
+  ),'[]'::jsonb)
+  INTO v_rows,v_self,v_total,v_nearby;
 
   RETURN jsonb_build_object(
     'board',p_board,'title',v_title,'description',v_description,
     'unit',v_unit,'prestigeOnly',true,'generatedAtMs',
     floor(extract(epoch from clock_timestamp())*1000)::bigint,
-    'entries',v_rows,'self',v_self
+    'entries',v_rows,'totalRanked',v_total,'nearby',v_nearby,
+    'self',CASE WHEN (v_self->>'rank') IS NULL OR v_total=0 THEN v_self
+      ELSE v_self||jsonb_build_object('topPercent',
+        greatest(1,least(100,ceil(100.0*(v_self->>'rank')::numeric/v_total)))::integer)
+    END
   );
 END $board$;
 REVOKE ALL ON FUNCTION public.rankings_board_server_v3(uuid,text,integer,integer)

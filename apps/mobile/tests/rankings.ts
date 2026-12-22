@@ -1,5 +1,6 @@
 import {RANKING_ACCOUNT_STAT_BOARDS,RANKING_BOARDS,RANKING_EVENT_BOARDS,RANKING_GROUPS,RANKING_GUILD_BOARDS,rankingBoardDefinition,rankingValueLabel,type RankingEntry} from '../src/core/rankings';
 import {RANKING_PAGE_SIZE,rankingPageOffset,projectRankingPage,splitRankingDisplay,rankingCanStartRead} from '../src/core/ranking-pagination';
+import {rankingTopPercent,rankingGapToNext,rankingContextRows} from '../src/core/ranking-standing';
 const assert=(condition:boolean,message:string)=>{if(!condition)throw new Error(message)};
 assert(RANKING_BOARDS.length===36,'expected all rankings');
 assert(rankingBoardDefinition('combat_power').group==='Account'&&rankingBoardDefinition('guild_combat_power').group==='Guilds','Combat Power is ranked per account and per guild');
@@ -91,3 +92,42 @@ assert(rankingCanStartRead(activeRead,'mining:0',31000),'stalled read may be rep
 assert(rankingCanStartRead(activeRead,'mining:0',999),'clock rollback must not pin a read forever');
 assert(rankingCanStartRead(null,'mining:0',1000),'initial read must start');
 console.log('rankings core + pagination PASS');
+
+// Shared standing presentation. Every ranking surface reads these numbers, so a
+// mistake here would misreport standings on all of them at once.
+const entry=(rank:number,value:number,isSelf=false):RankingEntry=>
+ ({rank,value,entityType:'account',displayName:`P${rank}`,isSelf});
+assert(rankingTopPercent(214,1200)===18,'top percent rounds up to a whole percent');
+assert(rankingTopPercent(1,1200)===1,'the leader is top 1%, never top 0%');
+assert(rankingTopPercent(1200,1200)===100,'last place is top 100%');
+assert(rankingTopPercent(5,undefined)===undefined,'without a population there is no percentile');
+assert(rankingTopPercent(5,4)===undefined,'a rank beyond the population is rejected rather than shown');
+assert(rankingTopPercent(0,10)===undefined&&rankingTopPercent(-1,10)===undefined,'invalid ranks yield no percentile');
+
+// 1.04 against neighbours 1.05 (rank 213) and 1.04 (rank 215): reaching rank 213
+// passes 1 player, and the server's ranks say so even when the window is short.
+const selfStanding={listed:true,rank:214,value:1.04};
+const window=[entry(213,1.05),entry(214,1.04,true),entry(215,1.04)];
+const gapToNext=rankingGapToNext(selfStanding,window);
+assert(gapToNext!==undefined,'a player with someone above them has a gap to close');
+assert(Math.abs((gapToNext?.delta??0)-0.01)<1e-9,'the gap is the score difference, not a rank difference');
+assert(gapToNext?.players===1,'players passed comes from the difference of two server ranks');
+// A group of tied players: rank 211 three ranks up means passing 3 at once.
+assert(rankingGapToNext(selfStanding,[entry(211,1.06)])?.players===3,'passing a tied group counts every player in it');
+assert(rankingGapToNext(selfStanding,[entry(213,1.04)])===undefined,'a better rank at the same score cannot be closed by scoring');
+assert(rankingGapToNext(selfStanding,[entry(215,1.0)])===undefined,'nobody below you is a gap to close');
+assert(rankingGapToNext({listed:false,value:0},window)===undefined,'an unlisted player has no gap');
+assert(rankingGapToNext(selfStanding,undefined)===undefined,'a server that sends no window yields no gap line');
+
+const pageRows=[entry(1,9),entry(2,8),entry(3,7)];
+const plain=rankingContextRows(pageRows,undefined);
+assert(plain.length===3&&plain.every(row=>row.kind==='entry'),'with no window the page renders unchanged');
+const withContext=rankingContextRows(pageRows,[entry(213,1.05),entry(214,1.04,true)]);
+assert(withContext.length===6,'the page keeps its rows and gains the window');
+assert(withContext[3].kind==='gap'&&withContext[3].skipped===209,'the collapsed count is the distance between two server ranks');
+assert(withContext[4].kind==='entry'&&withContext[4].rank===213,'the window follows the collapsed rows in rank order');
+const overlapping=rankingContextRows(pageRows,[entry(2,8),entry(3,7)]);
+assert(overlapping.length===3,'a window already on the page is never duplicated');
+const adjacent=rankingContextRows(pageRows,[entry(4,6)]);
+assert(adjacent.length===4&&adjacent.every(row=>row.kind==='entry'),'no gap marker when nothing was skipped');
+console.log('rankings standing PASS');

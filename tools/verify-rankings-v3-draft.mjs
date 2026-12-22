@@ -31,6 +31,17 @@ contains("(e.loadout_snapshot->>'combatPower')::numeric",'Combat Power must come
 assert.ok(!/combatPowerRating|classScaledRating|COMBAT_POWER_LEVEL_WEIGHT/.test(proposal),'the Combat Power formula must never be re-derived in SQL');
 for(const pillar of ['prestige','character_levels','profession_levels','combat_power','event_points','boss_impact'])contains('floor(1000*r.'+pillar+'/nullif(k.'+pillar+',0))','Guild Standing pillar '+pillar+' must be normalised against the best guild');
 assert.ok((proposal.match(/coalesce\(s\.p_[a-z]+,0\)/g)??[]).length===6,'every normalised pillar must be added into the standing total');
+// Standing context. The viewer-visible count and the window around the viewer
+// must be cut from the SAME block-filtered set the page comes from, or a
+// hidden or blocked player could reappear beside the viewer, or inflate the
+// population their percentile is measured against.
+contains('(SELECT COUNT(*) FROM ranked),','the percentile population must be the set ranks are assigned in, so blocking people cannot improve your percentile');
+contains('FROM viewable n','the account window must be cut from the block-filtered set');
+assert.ok(!/FROM ranked n[\s\S]{0,400}?player_blocks/.test(proposal),'the account window must not re-filter blocks after selecting rows');
+contains('n.rank_position BETWEEN me.rank_position-2 AND me.rank_position+2','the window is a short span around the viewer, not an unbounded scan');
+assert.ok((proposal.match(/'totalRanked',v_total,'nearby',v_nearby/g)??[]).length===3,'every board shape must return the same standing context');
+assert.ok((proposal.match(/greatest\(1,least\(100,ceil\(100\.0\*\(v_self->>'rank'\)::numeric\/v_total\)\)\)::integer/g)??[]).length===3,'the percentile is computed the same way on every board');
+contains("WHEN (v_self->>'rank') IS NULL OR v_total=0 THEN v_self",'an unranked viewer gets no percentile rather than a misleading one');
 contains('Six pillars, each scored out of 1,000',' standing copy must state the pillar count actually scored');
 contains('floor(1000*r.prestige/nullif(k.prestige,0))','guild standing must normalise each pillar against the best guild, not weight raw units');
 contains("'entityType','guild','displayName',pg.name",'guild-entity boards must publish guild names, never member names');

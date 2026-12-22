@@ -1,0 +1,84 @@
+import type {RankingEntry,RankingSelf} from './rankings';
+
+/**
+ * Shared standing presentation for every ranking surface.
+ *
+ * The World Boss board established the shape players now expect: a podium, the
+ * rows around you rather than only a bare rank, and one line telling you what
+ * closes the gap. These helpers are pure so that Rankings, World Boss and Party
+ * Events can render the same thing from the same numbers instead of each
+ * surface inventing its own arithmetic.
+ *
+ * Every function tolerates a server that sends none of the new fields. The
+ * deployed scorer is still v2, which returns entries and self only, so a
+ * missing count or window must degrade to "no extra context", never to a wrong
+ * number or a crash.
+ */
+
+/** Rank out of the ranked population, as a whole percent, 1 being the best.
+ * The server sends this; recompute only as a fallback so an older server still
+ * shows something true. Never returns 0: nobody is in the "top 0%". */
+export function rankingTopPercent(rank:number|undefined,totalRanked:number|undefined):number|undefined{
+  if(!Number.isSafeInteger(rank)||(rank as number)<1)return undefined;
+  if(!Number.isSafeInteger(totalRanked)||(totalRanked as number)<1)return undefined;
+  if((rank as number)>(totalRanked as number))return undefined;
+  return Math.min(100,Math.max(1,Math.ceil(100*(rank as number)/(totalRanked as number))));
+}
+
+export interface RankingGap{
+  /** How much more score reaches the next entry above you. Always positive. */
+  delta:number;
+  /** How many entries that passes. Exact: it is the difference of two server ranks. */
+  players:number;
+}
+
+/**
+ * What it takes to pass the players immediately above you.
+ *
+ * The player count is a difference of two server-assigned ranks, not a count of
+ * rows we happened to receive, so it stays exact even when the window holds
+ * only part of a group of tied players: reaching rank 211's score means ranking
+ * 211th, which passes everyone between.
+ */
+export function rankingGapToNext(self:RankingSelf|undefined,nearby:readonly RankingEntry[]|undefined):RankingGap|undefined{
+  if(!self?.listed||!Number.isSafeInteger(self.rank)||!Number.isFinite(self.value))return undefined;
+  const rank=self.rank as number;
+  let best:RankingEntry|undefined;
+  for(const entry of nearby??[]){
+    if(!Number.isSafeInteger(entry.rank)||entry.rank>=rank||!Number.isFinite(entry.value))continue;
+    if(entry.value<=self.value)continue; // A better rank at no better score is a tie-break we cannot close by scoring.
+    if(!best||entry.rank>best.rank)best=entry;
+  }
+  if(!best)return undefined;
+  return {delta:best.value-self.value,players:rank-best.rank};
+}
+
+export interface RankingGapRow{kind:'gap';skipped:number}
+export type RankingContextRow=({kind:'entry'}&RankingEntry)|RankingGapRow;
+
+/**
+ * The list the player reads: the page they are on, then — when they are further
+ * down than the page reaches — a collapsed "N more" and the rows around them.
+ *
+ * Nothing here invents a rank or reorders anything: the rows and their ranks
+ * are the server's, and the skipped count is the distance between two of its
+ * rank numbers. Rows already on the page are not repeated.
+ */
+export function rankingContextRows(
+  page:readonly RankingEntry[],nearby:readonly RankingEntry[]|undefined,
+):RankingContextRow[]{
+  const rows:RankingContextRow[]=page.map(entry=>({kind:'entry',...entry}));
+  const shown=new Set(page.map(entry=>entry.rank));
+  const context=(nearby??[])
+    .filter(entry=>Number.isSafeInteger(entry.rank)&&!shown.has(entry.rank))
+    .sort((a,b)=>a.rank-b.rank);
+  if(!context.length||!page.length)return rows;
+  const lastOnPage=page[page.length-1];
+  // Only ever extend downwards. A window that overlaps or sits above the page
+  // would mean the viewer is already on their own page; the page is enough.
+  if(context[0].rank<=lastOnPage.rank)return rows;
+  const skipped=context[0].rank-lastOnPage.rank-1;
+  if(skipped>0)rows.push({kind:'gap',skipped});
+  for(const entry of context)rows.push({kind:'entry',...entry});
+  return rows;
+}

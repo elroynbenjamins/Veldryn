@@ -197,3 +197,32 @@ BEGIN
   THEN RAISE EXCEPTION 'V3_ACCOUNT_STAT_IMPLEMENTATION_MISSING'; END IF;
   RAISE NOTICE 'V3 account stat board aggregation contract passed';
 END $account_stats$;
+
+-- Standing context: every board shape must answer "where do I stand" the same
+-- way, and must stay silent rather than guess when there is nothing to say.
+DO $standing$
+DECLARE
+  definition text := pg_get_functiondef(
+    'public.rankings_board_server_v3(uuid,text,integer,integer)'::regprocedure);
+BEGIN
+  -- Three projections (accounts, guild totals, Guild Standing) each return the
+  -- population and the window; a board that returned only entries would leave
+  -- its surface unable to show a rank in context.
+  IF (length(definition)-length(replace(definition,
+    '''totalRanked'',v_total,''nearby'',v_nearby','')))
+    /length('''totalRanked'',v_total,''nearby'',v_nearby')<>3
+  THEN RAISE EXCEPTION 'V3_STANDING_CONTEXT_MISSING_ON_SOME_BOARD'; END IF;
+  -- The window is cut from the block-filtered set. Cutting it from the ranked
+  -- set would put a blocked player back beside the viewer.
+  IF position('FROM viewable n' IN definition)=0
+  THEN RAISE EXCEPTION 'V3_STANDING_WINDOW_NOT_BLOCK_FILTERED'; END IF;
+  -- The population is the set ranks are assigned in, so that blocking players
+  -- cannot improve the percentile they are measured against.
+  IF position('(SELECT COUNT(*) FROM ranked),' IN definition)=0
+  THEN RAISE EXCEPTION 'V3_STANDING_POPULATION_NOT_RANK_SCALE'; END IF;
+  -- An unranked viewer gets no percentile at all.
+  IF position('WHEN (v_self->>''rank'') IS NULL OR v_total=0 THEN v_self'
+    IN definition)=0
+  THEN RAISE EXCEPTION 'V3_STANDING_PERCENTILE_WITHOUT_RANK'; END IF;
+  RAISE NOTICE 'V3 standing context contract passed';
+END $standing$;

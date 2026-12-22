@@ -12,5 +12,5 @@ export type RankingGuildBoard=typeof RANKING_GUILD_BOARDS[number];
 export type RankingBoardId='profession_total'|RankingProfessionBoard|RankingAccountStatBoard|RankingEventBoard|RankingGuildBoard|'arena_rating'|'arena_wins'|'dungeon_tier'|'dungeon_clears'|'achievement_score'|'guild';
 export type RankingEntityType='account'|'guild';
 export interface RankingEntryProjection{playerBadges?:{staff:'admin'|'moderator'|null;supporter:boolean;validUntilMs:number};rank:number;entityType:RankingEntityType;displayName:string;guildTag?:string|null;guildTagColorId?:string|null;subtitle?:string;value:number;secondaryValue?:number;detail?:string;isSelf:boolean;}
-export interface RankingSelfProjection{listed:boolean;rank?:number;value:number;secondaryValue?:number;detail?:string;reason?:string;}
-export interface RankingBoardProjection{board:RankingBoardId;title:string;description:string;unit:string;prestigeOnly:true;seasonId?:string;generatedAtMs:number;entries:RankingEntryProjection[];self?:RankingSelfProjection;}
+export interface RankingSelfProjection{listed:boolean;rank?:number;value:number;secondaryValue?:number;detail?:string;reason?:string;topPercent?:number;}
+export interface RankingBoardProjection{board:RankingBoardId;title:string;description:string;unit:string;prestigeOnly:true;seasonId?:string;generatedAtMs:number;entries:RankingEntryProjection[];self?:RankingSelfProjection;totalRanked?:number;nearby?:RankingEntryProjection[];}

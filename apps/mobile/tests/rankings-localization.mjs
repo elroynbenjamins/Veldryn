@@ -19,6 +19,11 @@ function load(name){
 }
 const {socialTranslationRows,socialText}=load('social');
 const {socialEarlyRows}=load('social-early-coverage');
+// Russian and Turkish ranking copy lives in two places: the social early rows,
+// and the focus/coverage catalogues that early-locales consults first. What
+// matters to a player is that one of them answers, so test the runtime path.
+const {earlyLocaleText}=load('early-locales');
+const earlyPair=key=>Object.hasOwn(socialEarlyRows,key)?socialEarlyRows[key]:['ru','tr'].map(language=>earlyLocaleText(language,key));
 const {SUPPORTED_LANGUAGES}=load('languages');
 const placeholders=text=>[...text.matchAll(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g)].map(m=>m[1]).sort();
 const keys=[
@@ -28,22 +33,27 @@ const keys=[
   'Entries {first}–{last}',
   'Live rankings can change while players progress.',
   'Showing last verified standings. Retry to update.',
-  'Rankings guide','HALL OF RENOWN','LEADER','GLOBAL','Current rank',
-  'Verified score','RANKED PLAYERS','Server-ranked · Privacy protected',
+  'Rankings guide','HALL OF RENOWN','LEADER','YOUR STANDING',
+  'RANKED PLAYERS','Server-ranked · Privacy protected',
+  // The shared standing bar and collapsed list: every ranking surface shows
+  // these, so a missing translation would be visible on all of them.
+  'Your rank {rank}','Unranked','top {percent}%','{count} more',
+  '{amount} more passes {count} players',
   'Updated {time}','Privacy and tied ranks',
   'Equal scores may share a rank. Hidden or blocked players never promote other players into a higher official rank.',
 ];
 for(const key of keys){
   assert.ok(Object.hasOwn(socialTranslationRows,key),'Missing DE/ES/NL/IT/FR ranking copy: '+key);
-  assert.ok(Object.hasOwn(socialEarlyRows,key),'Missing RU/TR ranking copy: '+key);
+  const early=earlyPair(key);
+  assert.ok(early.every(value=>typeof value==='string'&&value.trim()),'Missing RU/TR ranking copy: '+key);
   assert.equal(socialTranslationRows[key].length,5,'Five base translations expected: '+key);
-  assert.equal(socialEarlyRows[key].length,2,'RU/TR translation pair expected: '+key);
-  for(const translation of [...socialTranslationRows[key],...socialEarlyRows[key]]){
+  assert.equal(early.length,2,'RU/TR translation pair expected: '+key);
+  for(const translation of [...socialTranslationRows[key],...early]){
     assert.ok(translation.trim(),'Empty Rankings translation: '+key);
     assert.deepEqual(placeholders(translation),placeholders(key),'Translation placeholder mismatch: '+key);
   }
   for(const language of SUPPORTED_LANGUAGES){
-    const output=socialText(language,key,key.startsWith('Entries ')?{first:'1',last:'50'}:key==='Updated {time}'?{time:'12:00'}:undefined);
+    const output=socialText(language,key,key.startsWith('Entries ')?{first:'1',last:'50'}:key==='Updated {time}'?{time:'12:00'}:{rank:'214',percent:'18',count:'3',amount:'0.02 impact'});
     assert.ok(output.trim(),'Empty rendered Rankings copy: '+language+' / '+key);
     if(key.startsWith('Entries '))assert.ok(output.includes('1')&&output.includes('50'),'Ranking range not interpolated: '+language);
   }

@@ -19,6 +19,8 @@ import {RANKING_PAGE_SIZE,rankingPageOffset,projectRankingPage,splitRankingDispl
 import {radii,spacing,typography,equipmentTheme,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import {rankingPositionPresentation} from '../core/social-identity';
+import {RankingPodium,RankingGapDivider,RankingStandingBar} from '../components/RankingStanding';
+import {rankingTopPercent,rankingGapToNext,rankingContextRows} from '../core/ranking-standing';
 
 // Use the same authored pixel-art navigation sprites as the rest of VELDRYN.
 // These are presentation-only; group IDs and ranking scores never change.
@@ -117,6 +119,12 @@ export function RankingsScreen(){
 
  // Visual highlights do not change official ranks or hide tied entries.
  const {podium,remaining}=splitRankingDisplay(activeSnapshot?.entries??[],page);
+ // The standing bar and the collapsed list read the same server numbers as the
+ // rows above them. Both degrade to nothing when the server sends no window.
+ const standingRows=rankingContextRows(remaining,activeSnapshot?.nearby);
+ const selfStanding=activeSnapshot?.self;
+ const topPercent=selfStanding?.topPercent??rankingTopPercent(selfStanding?.rank,activeSnapshot?.totalRanked);
+ const gap=rankingGapToNext(selfStanding,activeSnapshot?.nearby);
  const pageInfo=activeSnapshot?projectRankingPage(activeSnapshot.entries,page):null;
  function rankRow(entry:RankingEntry,top=false,rowIndex=0){
    const position=rankingPositionPresentation(entry.rank),podiumTone=position.tone==='podium_gold'?s.rankGold:position.tone==='podium_silver'?s.rankSilver:position.tone==='podium_bronze'?s.rankBronze:undefined;
@@ -168,13 +176,15 @@ export function RankingsScreen(){
       ?<Text style={s.lastUpdated}>{st("Updated {time}",{time:new Date(activeSnapshot.generatedAtMs).toLocaleTimeString(language)})}</Text>
       :null}
   </View>
-  {activeSnapshot?.self?<View style={s.selfCard}>
-    <View style={s.selfHead}><Text style={s.selfKicker}>{st("YOUR STANDING")}</Text><Text style={s.selfScope}>{st("GLOBAL")}</Text></View>
-    <View style={s.selfStats}>
-      <View style={s.flex}><Text style={s.selfRank}>{activeSnapshot.self.listed&&activeSnapshot.self.rank?`#${formatLocalizedNumber(language,activeSnapshot.self.rank)}`:'—'}</Text><Text style={s.selfCaption}>{st("Current rank")}</Text></View>
-      <View style={s.selfScore}><Text numberOfLines={2} style={s.selfValue}>{rankingValueLabel(board,activeSnapshot.self.value)}</Text><Text style={s.selfCaption}>{st("Verified score")}</Text></View>
-    </View>
-    {activeSnapshot.self.reason?<Text style={s.warning}>{activeSnapshot.self.reason}</Text>:null}
+  {selfStanding?<View style={s.sectionGroup}>
+    <Text style={s.filterLabel}>{st("YOUR STANDING")}</Text>
+    <RankingStandingBar rank={selfStanding.listed?selfStanding.rank:undefined} topPercent={topPercent}
+      valueLabel={rankingValueLabel(board,selfStanding.value)}
+      gapLabel={gap?st("{amount} more passes {count} players",{
+        amount:rankingValueLabel(board,gap.delta),
+        count:formatLocalizedNumber(language,gap.players),
+      }):undefined}/>
+    {selfStanding.reason?<Text style={s.warning}>{selfStanding.reason}</Text>:null}
   </View>:null}
   {loading&&!activeSnapshot?<LoadingState compact label={st("Loading rankings")} detail={st("Fetching the latest server-calculated board.")}/>:null}
   {error?<View style={s.errorPanel}>
@@ -183,9 +193,15 @@ export function RankingsScreen(){
     {!activeSnapshot&&rankingsOnlineConfigured?<GameButton compact title={st("Refresh")} tone="secondary" onPress={()=>{void load(true);}}/>:null}
   </View>:null}
   {podium.length?<View style={s.sectionGroup}><Text style={s.filterLabel}>{st("TOP THREE")}</Text>
-    <View style={[s.podiumGrid,stackRows&&s.podiumGridStack]}>{podium.map((entry,index)=>rankRow(entry,true,index))}</View>
+    {stackRows
+      ?<View style={[s.podiumGrid,s.podiumGridStack]}>{podium.map((entry,index)=>rankRow(entry,true,index))}</View>
+      :<RankingPodium entries={podium} valueLabel={entry=>rankingValueLabel(board,entry.value)}/>}
   </View>:null}
-  {remaining.length?<View style={s.sectionGroup}><Text style={s.filterLabel}>{st("RANKED PLAYERS")}</Text><View style={s.rankList}>{remaining.map((entry,index)=>rankRow(entry,false,index))}</View></View>:null}
+  {standingRows.length?<View style={s.sectionGroup}><Text style={s.filterLabel}>{st("RANKED PLAYERS")}</Text><View style={s.rankList}>
+    {standingRows.map((row,index)=>row.kind==='gap'
+      ?<RankingGapDivider key={`gap-${page}-${index}`} skipped={row.skipped}/>
+      :rankRow(row,false,index))}
+  </View></View>:null}
   {activeSnapshot&&!loading&&!error&&!activeSnapshot.entries.length?<EmptyState compact title={page===0?st("No ranked entries yet"):st("No further ranked entries")} message={page===0?st("This board will populate when eligible public results are available."):st("Return to the previous page to view ranked entries.")} icon="world"/>:null}
   {(activeSnapshot||page>0)&&rankingsOnlineConfigured?<View style={s.pageControls}>
     <GameButton compact title={st("Previous")} tone="secondary" disabled={page===0||loading} onPress={()=>goToPage(page-1)}/>
@@ -247,15 +263,6 @@ function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C);retur
  boardArt:{width:30,height:30},boardName:{...typography.bodyStrong,color:C.text,marginTop:3},selectorArrow:{fontSize:22,color:C.accent},
  boardIntro:{paddingHorizontal:3,minHeight:18,gap:4},lastUpdated:{fontSize:10,lineHeight:14,color:C.muted},errorPanel:{gap:6},staleNote:{...typography.caption,color:C.warning,lineHeight:17},
  flex:{flex:1,minWidth:0},
- selfCard:{padding:12,borderRadius:radii.lg,backgroundColor:C.accentSurface,borderWidth:1,borderColor:C.selectionLine,gap:7},
- selfHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:6},
- selfKicker:{...typography.caption,color:C.text,fontWeight:'900',letterSpacing:.7},
- selfScope:{fontSize:9,color:C.muted,fontWeight:'800',letterSpacing:.7},
- selfStats:{flexDirection:'row',alignItems:'flex-end',gap:10},
- selfScore:{flex:1,minWidth:0,alignItems:'flex-end',justifyContent:'flex-end'},
- selfRank:{fontSize:25,lineHeight:30,fontWeight:'900',color:C.text,fontVariant:['tabular-nums']},
- selfValue:{fontSize:17,lineHeight:22,color:C.text,fontWeight:'900',textAlign:'right'},
- selfCaption:{fontSize:10,lineHeight:14,color:C.muted},
  warning:{...typography.caption,color:C.warning},
  sectionGroup:{gap:8},
  podiumGrid:{flexDirection:'column',gap:7},podiumGridStack:{flexDirection:'column'},

@@ -105,7 +105,8 @@ async function run(){
  const opened=await chests.openChest(account,'Sunscar','chest_request_01');
  assert.equal(opened.rolls.length,2);
  assert.ok(Array.isArray(opens[0].p_rolls),'rolls reach the database as JSON, not as a string');
- for(const roll of opened.rolls){const row=sunscar.rewards.find(r=>r.id===roll.id)!;assert.ok(row&&roll.quantity>=row.min&&roll.quantity<=row.max,'server rolls stay inside the published table');}
+ // Gear rows publish one category; the roll names the concrete item, so match those by kind.
+ for(const roll of opened.rolls){const gear=roll.kind==='dungeon_equipment'||roll.kind==='dungeon_weapon';const row=sunscar.rewards.find(r=>r.kind===roll.kind&&(gear||r.id===roll.id))!;if(gear)assert.match(roll.id,/^EQ2_DUNGEON_/);assert.ok(row&&roll.quantity>=row.min&&roll.quantity<=row.max,'server rolls stay inside the published table');}
  const effectGem=chestView.regions.find(row=>row.region==='EffectGem')!;
  assert.equal(effectGem.inventory,1);assert.equal(effectGem.earnedRemaining,0);
  assert.equal(effectGem.rewards.length,14);assert.ok(effectGem.rewards.every(row=>row.weight===1));

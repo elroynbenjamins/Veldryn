@@ -14,8 +14,6 @@ import {supabase} from './supabase';
  * thing that decides whether the screen appears, so the Market can be closed
  * in one SQL statement without shipping a build.
  */
-export type MarketSort='price_asc'|'price_desc'|'newest';
-
 export interface MarketStatus{
  enabled:boolean;
  scope:string;
@@ -26,26 +24,6 @@ export interface MarketStatus{
  /** Resource ids the server currently allows to be listed. */
  tradableItemIds:string[];
 }
-export interface MarketOffer{
- offerId:string;
- itemId:string;
- assetKind:'resource'|'equipment';
- quantity:number;
- unitGold:number;
- totalGold:number;
- createdAt:string;
- expiresAt:string;
- minimumGold:number;
- maximumGold:number;
- mine:boolean;
-}
-export interface MarketBrowsePage{
- entries:MarketOffer[];
- total:number;
- offset:number;
- limit:number;
- hasMore:boolean;
-}
 export interface MarketPriceGuide{
  itemId:string;
  approved:boolean;
@@ -54,6 +32,46 @@ export interface MarketPriceGuide{
  tick?:number;
  minimumLot?:number;
  feeBasisPoints?:number;
+}
+export interface MarketDepthRow{
+ itemId:string;
+ /** Every eligible unit of this material on sale, across all listings. */
+ units:number;
+ listings:number;
+ bestUnitGold:number|null;
+ mineUnits:number;
+ mineListings:number;
+}
+export interface MarketDepthPage{
+ entries:MarketDepthRow[];
+ total:number;
+ offset:number;
+ limit:number;
+ hasMore:boolean;
+}
+/** One rung of the amount ladder: the k cheapest listings taken together.
+ * A purchase is whole-offer, so these are the only amounts that can be
+ * bought, and the screen offers no others. */
+export interface MarketFillRung{
+ units:number;
+ listings:number;
+ totalGold:number;
+ unitGoldHigh:number;
+}
+export interface MarketMaterial extends MarketPriceGuide{
+ units?:number;
+ listings?:number;
+ bestUnitGold?:number|null;
+ mineUnits?:number;
+ mineListings?:number;
+ ladder?:MarketFillRung[];
+}
+export interface MarketFillResult{
+ itemId:string;
+ units:number;
+ listings:number;
+ goldSpent:number;
+ deliveries:Array<{deliveryId:string;quantity:number;unitGold:number}>;
 }
 export interface MarketSellerOffer{
  id:string;
@@ -107,18 +125,6 @@ export async function loadMarketStatus():Promise<MarketStatus>{
  }catch{return MARKET_CLOSED_STATUS;}
 }
 
-export async function loadMarketPriceGuide(itemId:string):Promise<MarketPriceGuide>{
- return rpc<MarketPriceGuide>('market_price_guide_v18',{p_item_id:itemId});
-}
-
-export async function browseMarket(
- search:string,sort:MarketSort='price_asc',offset=0,limit=25,
-):Promise<MarketBrowsePage>{
- const term=search.trim();
- return rpc<MarketBrowsePage>('market_browse_v18',{
-  p_search:term.length?term.slice(0,60):null,p_sort:sort,p_limit:limit,p_offset:offset});
-}
-
 export async function loadMyMarketOffers(history=false,offset=0):Promise<MarketSellerOffers>{
  return rpc<MarketSellerOffers>('market_my_offers_v18',{p_history:history,p_offset:offset});
 }
@@ -151,12 +157,26 @@ export async function cancelMarketOffer(offerId:string,requestKey?:string):Promi
   p_request_key:requestKey??marketRequestKey('cancel')});
 }
 
-/** The price and lot the buyer actually saw are sent back, so a listing that
- * changed under them is refused instead of silently costing more. */
-export async function buyMarketOffer(offer:{offerId:string;unitGold:number;quantity:number},
- requestKey?:string):Promise<unknown>{
- return rpc('market_buy_v18',{p_offer_id:offer.offerId,p_unit_price:offer.unitGold,
-  p_quantity:offer.quantity,p_request_key:requestKey??marketRequestKey('buy')});
+/** The Buy list: one row per material rather than one per listing. */
+export async function loadMarketDepth(search:string,offset=0,limit=30):Promise<MarketDepthPage>{
+ const term=search.trim();
+ return rpc<MarketDepthPage>('market_depth_v19',{
+  p_search:term.length?term.slice(0,60):null,p_limit:limit,p_offset:offset});
+}
+
+/** Corridor, lot, live depth and the purchasable amounts for one material, in
+ * one round trip, so the amount sheet opens with nothing left to load. */
+export async function loadMarketMaterial(itemId:string):Promise<MarketMaterial>{
+ return rpc<MarketMaterial>('market_material_v19',{p_item_id:itemId});
+}
+
+/** Buy an amount from the ladder. The total the player was shown is sent back:
+ * a plan that now costs more is refused rather than charged. */
+export async function buyMarketUnits(input:{itemId:string;units:number;totalGold:number;
+ requestKey?:string}):Promise<MarketFillResult>{
+ return rpc<MarketFillResult>('market_buy_units_v19',{
+  p_item_id:input.itemId,p_quantity:input.units,p_total_gold:input.totalGold,
+  p_request_key:input.requestKey??marketRequestKey('fill')});
 }
 
 /** Server error codes are stable identifiers, not copy. Anything unmapped
@@ -183,6 +203,8 @@ export const MARKET_ERROR_COPY:Readonly<Record<string,string>>={
  market_self_trade_denied:'This is your own listing.',
  market_offer_not_found:'That listing is gone.',
  market_offer_not_available:'Someone bought that listing first.',
+ market_fill_not_available:'That amount is no longer for sale. Pick another.',
+ market_fill_price_changed:'The price changed while you were looking. Check the new total.',
  market_offer_changed:'That listing changed. Refresh and try again.',
  market_offer_not_cancelable:'That listing can no longer be cancelled.',
  market_level_required:'Your character is not high enough to receive this yet.',

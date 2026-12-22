@@ -1,6 +1,5 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
-import {itemDef} from '../content/items';
 import {localizedItemName} from '../i18n/starter-item-names';
 import {formatLocalizedNumber} from '../i18n/translator';
 import {recentScreenText} from '../i18n/recent-screens';
@@ -12,36 +11,43 @@ import {MarketInboxPanel} from './MarketInboxPanel';
 import {useGameTheme} from '../theme/ThemeContext';
 import {spacing,typography,touchTargetMin,type ThemeColors} from '../theme/theme';
 import {
- browseMarket,buyMarketOffer,cancelMarketOffer,listMarketResource,
- loadMarketPriceGuide,loadMarketStatus,loadMyMarketOffers,marketErrorMessage,
+ buyMarketUnits,cancelMarketOffer,listMarketResource,loadMarketDepth,
+ loadMarketMaterial,loadMarketStatus,loadMyMarketOffers,marketErrorMessage,
  MARKET_CLOSED_STATUS,
- type MarketBrowsePage,type MarketOffer,type MarketPriceGuide,
- type MarketSellerOffers,type MarketSort,type MarketStatus,
+ type MarketDepthPage,type MarketFillRung,type MarketMaterial,
+ type MarketSellerOffers,type MarketStatus,
 } from '../online/market';
 import type {GameState,ItemStack} from '../core/types';
 
 /**
  * Player Market: buy, sell and collect.
  *
+ * Buying is by MATERIAL, not by listing. Twenty stacks of the same ore are one
+ * row — how many units are for sale and what the cheapest costs — because a
+ * player choosing between near-identical stacks is doing the market's work for
+ * it. Tapping a row opens the amounts that can actually be bought.
+ *
+ * Those amounts come from the server and are not invented here. A purchase is
+ * whole-offer (custody transfers a held stack rather than splitting one), so
+ * the purchasable amounts are exactly the cumulative sums of the cheapest
+ * listings, and market_material_v19 returns that ladder from the same function
+ * that performs the fill. The screen therefore cannot offer an amount the
+ * market will refuse, and the total on the button is the total settled.
+ *
  * Deliberately graph-free. A price history chart was authored for this screen
- * and the owner cut it (2026-12-06): a corridor the server already enforces,
- * plus the cheapest listing on the Buy tab, tells a player everything a median
- * line would, in one line of text and without implying a trend that 27 tradable
- * materials cannot support. backend/tests/market-launch-surface-static.cjs
- * fails the build if any screen imports the chart again.
+ * and the owner cut it (2026-12-06): the corridor the server enforces, plus the
+ * cheapest live listing and the depth behind it, tells a player everything a
+ * median line would, without implying a trend that 27 tradable materials
+ * cannot support. backend/tests/market-launch-surface-static.cjs fails the
+ * build if any screen imports the chart again.
  *
  * The screen never decides what may be traded, what a price may be, or what a
- * player owns: every one of those answers comes from the authenticated V18
+ * player owns: every one of those answers comes from the authenticated V18/V19
  * wrappers, and a refusal is shown as plain copy rather than retried.
  */
 type MarketTab='buy'|'sell'|'deliveries';
 
-const SORTS:Array<{id:MarketSort;label:string}>=[
- {id:'price_asc',label:'Cheapest'},
- {id:'price_desc',label:'Dearest'},
- {id:'newest',label:'Newest'},
-];
-const EMPTY_PAGE:MarketBrowsePage={entries:[],total:0,offset:0,limit:25,hasMore:false};
+const EMPTY_DEPTH:MarketDepthPage={entries:[],total:0,offset:0,limit:30,hasMore:false};
 const EMPTY_OFFERS:MarketSellerOffers={entries:[],activeCount:0,total:0};
 
 interface SellableStack{
@@ -68,7 +74,7 @@ function sellableStacks(state:GameState,tradable:readonly string[]):SellableStac
  return rows;
 }
 
-/** Whole-lot amounts a player can pick without typing: the minimum, useful
+/** Whole-lot amounts a seller can pick without typing: the minimum, useful
  * multiples of it, and everything they hold. */
 export function lotChoices(available:number,minimumLot:number):number[]{
  if(!Number.isSafeInteger(available)||available<minimumLot||minimumLot<1)return [];
@@ -87,6 +93,25 @@ export function marketFeeGold(gross:number,basisPoints=500):number{
  return Math.ceil(gross*basisPoints/10_000);
 }
 
+/**
+ * The prices a seller can choose without thinking about the corridor: the
+ * floor, the cheapest live listing (so they can undercut or match it), and the
+ * ceiling. "Match lowest" is omitted when nothing is listed or when the lowest
+ * sits on an edge, because a duplicate anchor is noise rather than a choice.
+ */
+export function sellPriceAnchors(material:MarketMaterial|null):Array<{id:string;label:string;unitGold:number}>{
+ if(!material?.approved||!material.minUnitPrice||!material.maxUnitPrice)return [];
+ const anchors:Array<{id:string;label:string;unitGold:number}>=[
+  {id:'floor',label:'Floor',unitGold:material.minUnitPrice},
+ ];
+ const lowest=material.bestUnitGold;
+ if(typeof lowest==='number'&&lowest>material.minUnitPrice&&lowest<material.maxUnitPrice){
+  anchors.push({id:'match',label:'Match lowest',unitGold:lowest});
+ }
+ anchors.push({id:'ceiling',label:'Ceiling',unitGold:material.maxUnitPrice});
+ return anchors;
+}
+
 export function MarketScreen({state,online,onRefresh}:{
  state:GameState;online:boolean;onRefresh:()=>Promise<unknown>;
 }){
@@ -99,11 +124,14 @@ export function MarketScreen({state,online,onRefresh}:{
  const [tab,setTab]=useState<MarketTab>('buy');
  const [status,setStatus]=useState<MarketStatus>(MARKET_CLOSED_STATUS);
  const [ready,setReady]=useState(false);
- const [search,setSearch]=useState(''),[sort,setSort]=useState<MarketSort>('price_asc');
- const [page,setPage]=useState<MarketBrowsePage>(EMPTY_PAGE);
+ const [search,setSearch]=useState('');
+ const [depth,setDepth]=useState<MarketDepthPage>(EMPTY_DEPTH);
  const [offers,setOffers]=useState<MarketSellerOffers>(EMPTY_OFFERS);
+ const [buyingId,setBuyingId]=useState<string|null>(null);
+ const [material,setMaterial]=useState<MarketMaterial|null>(null);
+ const [rung,setRung]=useState(0);
  const [selected,setSelected]=useState<SellableStack|null>(null);
- const [guide,setGuide]=useState<MarketPriceGuide|null>(null);
+ const [guide,setGuide]=useState<MarketMaterial|null>(null);
  const [quantity,setQuantity]=useState(0),[price,setPrice]=useState('');
  const [loading,setLoading]=useState(false),[busy,setBusy]=useState(false);
  const [error,setError]=useState(''),[notice,setNotice]=useState('');
@@ -120,18 +148,17 @@ export function MarketScreen({state,online,onRefresh}:{
  },[]);
  useEffect(()=>{void refreshStatus();},[online,refreshStatus]);
 
- const loadBuy=useCallback(async(append=false)=>{
+ const loadDepth=useCallback(async()=>{
   if(!status.enabled)return;
   const token=++generation.current;
   setLoading(true);
   try{
-   const next=await browseMarket(search,sort,append?page.entries.length:0);
+   const next=await loadMarketDepth(search);
    if(token!==generation.current)return;
-   setPage(previous=>({...next,entries:append?[...previous.entries,...next.entries]:next.entries}));
-   setError('');
+   setDepth(next);setError('');
   }catch(e){if(token===generation.current)setError(marketErrorMessage(e));}
   finally{if(token===generation.current)setLoading(false);}
- },[status.enabled,search,sort,page.entries.length]);
+ },[status.enabled,search]);
 
  const loadSell=useCallback(async()=>{
   if(!status.enabled)return;
@@ -140,16 +167,27 @@ export function MarketScreen({state,online,onRefresh}:{
  },[status.enabled]);
 
  useEffect(()=>{
-  if(tab==='buy')void loadBuy();
+  if(tab==='buy')void loadDepth();
   if(tab==='sell')void loadSell();
   return()=>{generation.current++;};
- },[tab,sort,status.enabled]);
+ },[tab,status.enabled]);
+
+ /** Open or close the amount sheet for one material. */
+ const openMaterial=async(itemId:string|null)=>{
+  setBuyingId(itemId);setMaterial(null);setRung(0);setError('');setNotice('');
+  if(!itemId)return;
+  try{
+   const next=await loadMarketMaterial(itemId);
+   setMaterial(next);
+   setRung(next.ladder?.length?0:-1);
+  }catch(e){setError(marketErrorMessage(e));}
+ };
 
  const choose=async(stack:SellableStack|null)=>{
   setSelected(stack);setGuide(null);setQuantity(0);setPrice('');setError('');setNotice('');
   if(!stack)return;
   try{
-   const next=await loadMarketPriceGuide(stack.itemId);
+   const next=await loadMarketMaterial(stack.itemId);
    setGuide(next);
    if(next.approved&&next.minimumLot){
     const choices=lotChoices(stack.quantity,next.minimumLot);
@@ -170,10 +208,14 @@ export function MarketScreen({state,online,onRefresh}:{
  const unitGold=Number(price.replace(/[^0-9]/g,''))||0;
  const gross=unitGold*quantity;
  const fee=marketFeeGold(gross,status.feeBasisPoints);
+ const anchors=sellPriceAnchors(guide);
  const priceInRange=!!guide?.approved&&!!guide.minUnitPrice&&!!guide.maxUnitPrice
   &&unitGold>=guide.minUnitPrice&&unitGold<=guide.maxUnitPrice;
  const canList=!!selected&&!!guide?.approved&&quantity>0&&priceInRange
   &&status.activeOffers<status.maxActiveOffers&&online;
+
+ const ladder:MarketFillRung[]=material?.ladder??[];
+ const chosen:MarketFillRung|null=rung>=0&&rung<ladder.length?ladder[rung]:null;
 
  const submitListing=()=>guard(async()=>{
   if(!selected||!canList)return;
@@ -189,10 +231,15 @@ export function MarketScreen({state,online,onRefresh}:{
   await onRefresh();await refreshStatus();await choose(null);await loadSell();
  });
 
- const buy=(offer:MarketOffer)=>guard(async()=>{
-  await buyMarketOffer(offer);
-  setNotice(a('Bought. Collect it in Deliveries.'));
-  await onRefresh();await loadBuy();
+ /** Buy one rung of the ladder. The total shown is sent back, so a listing
+  * bought out from under the player is refused rather than charged. */
+ const buyRung=()=>guard(async()=>{
+  if(!buyingId||!chosen)return;
+  const bought=await buyMarketUnits({
+   itemId:buyingId,units:chosen.units,totalGold:chosen.totalGold});
+  setNotice(a('Bought {units} for {gold} Gold. Collect it in Deliveries.',
+   {units:n(Number(bought.units)||chosen.units),gold:n(Number(bought.goldSpent)||chosen.totalGold)}));
+  await onRefresh();await openMaterial(null);await loadDepth();
  });
 
  const cancel=(offerId:string)=>guard(async()=>{
@@ -220,35 +267,73 @@ export function MarketScreen({state,online,onRefresh}:{
   {!!error?<Text accessibilityRole="alert" style={s.error}>{error}</Text>:null}
   {!!notice?<Text accessibilityRole="alert" style={s.success}>{notice}</Text>:null}
 
-  {tab==='buy'?<View style={s.block}>
-   <TextInput accessibilityLabel={a('Search listings')} placeholder={a('Search materials')}
+  {tab==='buy'&&!buyingId?<View style={s.block}>
+   <TextInput accessibilityLabel={a('Search materials')} placeholder={a('Search materials')}
     placeholderTextColor={C.muted} value={search} onChangeText={setSearch}
-    onSubmitEditing={()=>void loadBuy()} returnKeyType="search" style={s.input}/>
-   <View style={s.chips}>
-    {SORTS.map(option=><FilterChipV2 key={option.id} domain="social" label={a(option.label)}
-     selected={sort===option.id} disabled={busy} onPress={()=>setSort(option.id)}/>)}
+    onSubmitEditing={()=>void loadDepth()} returnKeyType="search" style={s.input}/>
+   {depth.entries.map(row=><Pressable key={row.itemId} accessibilityRole="button"
+     disabled={busy||!online} onPress={()=>void openMaterial(row.itemId)} style={s.row}>
+    <ResourceIcon resourceId={row.itemId} size={34}/>
+    <View style={s.flex}>
+     <Text numberOfLines={1} style={s.rowTitle}>{name(row.itemId)}</Text>
+     <Text style={s.rowMeta}>{row.mineListings
+      ?a('{units} for sale · {mine} of them yours',{units:n(row.units),mine:n(row.mineUnits)})
+      :a('{units} for sale · {listings} listings',
+        {units:n(row.units),listings:n(row.listings)})}</Text>
+    </View>
+    <View style={s.priceColumn}>
+     <Text style={s.price}>{row.bestUnitGold===null?a('—')
+      :a('{gold} Gold',{gold:n(row.bestUnitGold)})}</Text>
+     <Text style={s.priceCaption}>{a('cheapest')}</Text>
+    </View>
+   </Pressable>)}
+   {loading?<LoadingState compact label={a('Loading the Market…')}/>:null}
+   {!loading&&!depth.entries.length?<Text style={s.empty}>
+    {search.trim()
+     ?a('No material matches that. Try another name.')
+     :a('Nothing is listed yet. Be the first to sell.')}</Text>:null}
+  </View>:null}
+
+  {tab==='buy'&&buyingId?<View style={s.block}>
+   <View style={s.row}>
+    <ResourceIcon resourceId={buyingId} size={34}/>
+    <View style={s.flex}>
+     <Text style={s.rowTitle}>{name(buyingId)}</Text>
+     {material?.approved?<Text style={s.rowMeta}>{a('{units} for sale · from {gold} Gold each',
+      {units:n(Number(material.units??0)),gold:n(Number(material.bestUnitGold??0))})}</Text>:null}
+    </View>
+    <SocialActionButton label={a('Back')} disabled={busy} onPress={()=>void openMaterial(null)}/>
    </View>
-   {page.entries.map(offer=>{
-    const known=(()=>{try{itemDef(offer.itemId);return true;}catch{return false;}})();
-    return <View key={offer.offerId} style={s.row}>
-     <ResourceIcon resourceId={offer.itemId} size={34}/>
-     <View style={s.flex}>
-      <Text numberOfLines={1} style={s.rowTitle}>
-       {known?name(offer.itemId):offer.itemId} ×{n(offer.quantity)}</Text>
-      <Text style={s.rowMeta}>{a('{unit} Gold each · {total} Gold total',
-       {unit:n(offer.unitGold),total:n(offer.totalGold)})}</Text>
+   {!material?<LoadingState compact label={a('Checking what is for sale…')}/>:null}
+   {material&&!material.approved?<Text style={s.muted}>
+    {a('This material cannot be traded.')}</Text>:null}
+   {material?.approved?<>
+    <Text style={s.muted}>{a('Allowed: {min}–{max} Gold each',
+     {min:n(Number(material.minUnitPrice??0)),max:n(Number(material.maxUnitPrice??0))})}</Text>
+    {ladder.length?<>
+     <Text style={s.label}>{a('How many')}</Text>
+     <View style={s.chips}>
+      {ladder.map((option,index)=><FilterChipV2 key={option.units} domain="social"
+       label={n(option.units)} selected={rung===index} disabled={busy}
+       onPress={()=>setRung(index)}/>)}
      </View>
-     {offer.mine
-      ?<Text style={s.ownTag}>{a('Your listing')}</Text>
-      :<SocialActionButton primary label={a('Buy')} busy={busy}
-        disabled={busy||!online} onPress={()=>void buy(offer)}/>}
-    </View>;
-   })}
-   {loading?<LoadingState compact label={a('Loading listings…')}/>:null}
-   {!loading&&!page.entries.length?<Text style={s.empty}>
-    {a('Nothing is listed yet. Be the first to sell.')}</Text>:null}
-   {page.hasMore?<SocialActionButton label={a('Load more')} busy={loading}
-    disabled={loading||busy} onPress={()=>void loadBuy(true)}/>:null}
+     {chosen?<View style={s.summary}>
+      <Text style={s.summaryLine}>{chosen.listings===1
+       ?a('1 listing · {gold} Gold each',{gold:n(chosen.unitGoldHigh)})
+       :a('{listings} listings · up to {gold} Gold each',
+         {listings:n(chosen.listings),gold:n(chosen.unitGoldHigh)})}</Text>
+      <Text style={s.summaryTotal}>{a('{units} for {gold} Gold',
+       {units:n(chosen.units),gold:n(chosen.totalGold)})}</Text>
+     </View>:null}
+     <SocialActionButton primary busy={busy} disabled={!chosen||busy||!online}
+      label={chosen?a('Buy {units} for {gold} Gold',
+       {units:n(chosen.units),gold:n(chosen.totalGold)}):a('Buy')}
+      onPress={buyRung}/>
+     <Text style={s.muted}>{a('Amounts are whole listings, cheapest first.')}</Text>
+    </>:<Text style={s.empty}>{Number(material.mineUnits??0)>0
+     ?a('Only your own listings are up for this material.')
+     :a('Nothing is listed for this material right now.')}</Text>}
+   </>:null}
   </View>:null}
 
   {tab==='sell'?<View style={s.block}>
@@ -287,6 +372,11 @@ export function MarketScreen({state,online,onRefresh}:{
      </View>
      <Text style={s.muted}>{a('Sold in lots of {lot}.',{lot:n(guide.minimumLot??1)})}</Text>
      <Text style={s.label}>{a('Price for one')}</Text>
+     <View style={s.chips}>
+      {anchors.map(anchor=><FilterChipV2 key={anchor.id} domain="social"
+       label={a(anchor.label)+' '+n(anchor.unitGold)} selected={unitGold===anchor.unitGold}
+       disabled={busy} onPress={()=>setPrice(String(anchor.unitGold))}/>)}
+     </View>
      <TextInput accessibilityLabel={a('Price for one')} keyboardType="number-pad"
       value={price} onChangeText={text=>setPrice(text.replace(/[^0-9]/g,'').slice(0,9))}
       placeholder={String(guide.minUnitPrice??'')} placeholderTextColor={C.muted} style={s.input}/>
@@ -329,7 +419,9 @@ function styles(C:ThemeColors){return StyleSheet.create({
   paddingVertical:spacing.xs,borderBottomWidth:1,borderBottomColor:C.line},
  rowTitle:{...typography.bodyStrong,color:C.text},
  rowMeta:{...typography.caption,color:C.muted,fontVariant:['tabular-nums']},
- ownTag:{...typography.caption,color:C.muted},
+ priceColumn:{alignItems:'flex-end'},
+ price:{...typography.bodyStrong,color:C.text,fontVariant:['tabular-nums']},
+ priceCaption:{...typography.caption,color:C.muted},
  chevron:{...typography.title,color:C.muted},
  chips:{flexDirection:'row',flexWrap:'wrap',gap:spacing.xs},
  label:{...typography.bodyStrong,color:C.text},

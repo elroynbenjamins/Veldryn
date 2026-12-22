@@ -128,17 +128,70 @@ One statement closes the Market: every wrapper answers `market_disabled`, the
 navigation entry disappears on the next open, held items expire back to their
 owners, and nothing is lost.
 
+## V19: material rows (approved 2026-12-22)
+
+The owner approved buying by MATERIAL rather than by listing, so
+`20261222160000_market_material_depth_and_fill_v19.sql` adds the read model and
+the fill the screen needs. It activates nothing and grants nothing new to the
+private schema; it is a third step in the deployment order below.
+
+Three wrappers are granted to `authenticated`:
+
+- `market_depth_v19` — one row per material: units for sale, listing count and
+  the cheapest live unit price, with the caller's own listings marked.
+- `market_material_v19` — everything the amount sheet needs in one round trip:
+  the corridor, the lot size, the depth, and the ladder of purchasable amounts.
+- `market_buy_units_v19` — buys one rung: the cheapest whole listings summing
+  to that amount, settled in a single transaction.
+
+Two constraints shaped it and were not worked around:
+
+1. **A purchase is whole-offer.** `market_purchase_stack_offer_v3` refuses
+   unless the expected quantity equals the offer's, because custody transfers a
+   held stack rather than splitting one. The amounts a player may buy are
+   therefore exactly the cumulative sums of the cheapest listings, and the
+   ladder is produced by the same function that performs the fill — the screen
+   cannot offer an amount the market would refuse. An amount no prefix fills is
+   refused as `market_fill_not_available`, never rounded.
+2. **Every gate still runs per offer.** The V16 level policy, the V17
+   throttles and the gold-conservation checks stay inside the purchase routine.
+   A ten-offer fill is ten settlements in one transaction: if the tenth is
+   refused, none of them happened, so a buyer never holds part of what they
+   asked for. A fill is capped at ten offers.
+
+The quoted total is sent back with the purchase; a plan that now costs more is
+refused as `market_fill_price_changed` rather than charged.
+
+Still graph-free. The corridor, the cheapest live listing and the depth behind
+it replace what a median line would have said.
+
+Proof: `backend/tests/market-v19-surface-static.cjs` and
+`backend/tests/market-v19-depth-sql-disposable.cjs` (both in
+`npm run test:market-readiness`), plus `apps/mobile/tests/market-screen-ui.cjs`.
+The disposable suite also asserts that the new eligible-offer view and the V12
+browse read model agree offer-for-offer, so a depth row can never advertise
+stock that cannot be bought.
+
+The V19 migration is deliberately NOT in
+`backend/supabase/tests/run_market_v12_full_stack_ci.sh`: that script checks the
+private chain compiles and that nothing is enabled afterwards, and the V18/V19
+public surface is not part of it. The disposable PGlite suite installs all 29
+files on a clean cluster instead.
+
 ## Deployment order (production)
 
 1. Apply `20261221150000_market_authenticated_surface_v18.sql`. Nothing changes
    for players: every wrapper still answers `market_disabled`.
-2. Apply `20261221151000_market_release_activation_v18.sql`. The Market opens.
-3. Ship a client build (the two release flags in
-   `apps/mobile/src/core/release-flags.ts` are already on; without step 1 and 2
-   the client simply shows no Market entry).
+2. Apply `20261222160000_market_material_depth_and_fill_v19.sql`. Still nothing
+   changes: the material rows and the fill answer `market_disabled` too.
+3. Apply `20261221151000_market_release_activation_v18.sql`. The Market opens.
+   This is the only step a player can see, and the only one to undo.
+4. Ship a client build (the two release flags in
+   `apps/mobile/src/core/release-flags.ts` are already on; without the steps
+   above the client simply shows no Market entry).
 
-Steps 1 and 2 can be hours or days apart, and step 2 is reversible with the
-kill switch. Add both to the 2.0 production cutover list.
+Steps 1 and 2 are inert and can land well before step 3; step 3 is reversible
+with the kill switch. Add all three to the 2.0 production cutover list.
 
 ## Still open
 

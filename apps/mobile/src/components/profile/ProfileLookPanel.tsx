@@ -4,6 +4,7 @@ import {usePlayerBadges} from '../../online/PlayerBadgeProvider';
 import {luxeFullSetBadge,confirmUltraLuxeFullSetReadback,ultraLuxeFullSetEquipped,ultraLuxeFullSetNamePreset,type FullSetPlan,type VerifiedFullSetNames} from '../../core/ultra-luxe-full-set-name';
 import type {OnlineSnapshot} from '../../core/online-game-repository';
 import {quickCosmeticSets,quickSetEquipped,quickSetSelection,undoQuickSet} from '../../core/profile-quick-set-equip';
+import {savePlayerNameStyle,type PlayerNameStylePreference} from '../../core/player-name-style';
 import {ownedUltraLuxeTitleColor} from '../../core/ultra-luxe-titles';
 import {profileT,profileText,profileSourceText} from '../../i18n/profile';
 import {useGameLanguage} from '../../i18n/GameLanguageProvider';
@@ -237,12 +238,21 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
   setTryOn(null);setSheet(null);setSelection(next);
   if(next.title!==before.title)setCustomTitle(next.title);
   queueCommit(next);
+  const matchedChoice=quickCosmeticSets(stateRef.current).find(row=>row.id===setId)?.choices.find(c=>c.id===choiceId);
+  const prevNameStyle=stateRef.current.account.playerNameStyle;
+  if(matchedChoice?.nameColor){
+   try{void onChangeRef.current(savePlayerNameStyle(stateRef.current,{mode:'solid',solidColor:matchedChoice.nameColor,animation:'none'}));}catch{/* entitlement missing */}
+  }
   onNotice?.({name,undo:()=>{
    if(accountRef.current!==owner||stateRef.current.character?.id!==characterId)return;
    const current=selectionRef.current,restored=undoQuickSet(current,before,next);
    setSelection(restored);
    if(restored.title!==current.title)setCustomTitle(restored.title);
-   queueCommit(restored);onNotice?.(null);
+   queueCommit(restored);
+   if(matchedChoice?.nameColor&&prevNameStyle!==stateRef.current.account.playerNameStyle){
+    try{void onChangeRef.current(savePlayerNameStyle(stateRef.current,prevNameStyle??{mode:'default',animation:'none'}));}catch{/* restore failed */}
+   }
+   onNotice?.(null);
   }});
  };
  const saveCustomTitle=()=>{

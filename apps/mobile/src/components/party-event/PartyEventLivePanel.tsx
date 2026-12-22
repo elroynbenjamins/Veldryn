@@ -20,6 +20,7 @@ import {
  PARTY_EVENT_REWARD_COPY,PARTY_EVENT_STAGE_NAMES,PARTY_SIGIL_OFFER_COPY,PARTY_SIGIL_SHOP_SECTIONS,partyEventVoteLabel,
 } from '../../content/party-event-content';
 import {partySigilArt,partySigilOfferArt} from '../../theme/party-event-art';
+import {partyEventNameStyle} from '../../content/party-event-name-styles';
 import {PARTY_SIGIL_SHOP_CATALOG_V1} from '../../../../../backend/src/server/party/party-sigil-shop-v1';
 import {partyEventRewardBundle} from '../../../../../backend/src/server/party/weekly-party-rewards-v2';
 
@@ -37,6 +38,18 @@ export interface PartyEventLivePanelProps{
 
 /** The live Party Event: this week's story, the party's progress, the Day 8 finale and its
  * reward, the Sigil shop and the rankings. Renders nothing until the server opens the feature. */
+/** A frame is a thin transparent outline, so it is shown over the background it matches. */
+const FRAME_BACKING:Readonly<Record<string,string>>={psigil_caravan_border:'psigil_caravan_background',psigil_nightfall_border:'psigil_nightfall_background'};
+const WIDE_OFFERS=new Set(['psigil_caravan_border','psigil_nightfall_border','psigil_caravan_background','psigil_nightfall_background']);
+function OfferTile({offerId,styleId,s}:{offerId:string;styleId:string|null;s:ReturnType<typeof makeStyles>}){
+ const style=styleId?partyEventNameStyle(styleId):undefined;
+ if(style)return <View style={s.swatch}><Text style={[s.swatchText,{color:style.colors[0]}]}>Aa</Text>
+  {style.colors.length>1?<View style={s.swatchBars}>{style.colors.map(color=><View key={color} style={[s.swatchBar,{backgroundColor:color}]}/>)}</View>:null}</View>;
+ if(WIDE_OFFERS.has(offerId)){const backing=FRAME_BACKING[offerId];
+  return <View style={s.offerWide}>{backing?<Image source={partySigilOfferArt(backing)} resizeMode="cover" style={[s.offerFill,s.offerBacking]}/>:null}
+   <Image source={partySigilOfferArt(offerId)} resizeMode={backing?'stretch':'cover'} style={s.offerFill}/></View>;}
+ return <Image source={partySigilOfferArt(offerId)} resizeMode="contain" style={s.offerArt}/>;
+}
 export function PartyEventLivePanel({onRewardsChanged,ownedCount,api=partyEventsApi}:PartyEventLivePanelProps){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{gl,language}=useGameplayText();
  const n=(value:number)=>formatLocalizedNumber(language,value);
@@ -148,7 +161,7 @@ export function PartyEventLivePanel({onRewardsChanged,ownedCount,api=partyEvents
       const live=shop.offers.find(row=>row.offerId===offer.id),price=live?.price??offer.sigils,owned=shop.ownedOfferIds.includes(offer.id);
       const can=shop.shopEnabled&&live?.available===true&&!owned&&shop.sigils>=price;
       return <View key={offer.id} style={s.offer}>
-       <Image source={partySigilOfferArt(offer.id)} style={s.offerArt}/>
+       <OfferTile offerId={offer.id} styleId={offer.grant.kind==='name_style'?offer.grant.styleId:null} s={s}/>
        <View style={s.flex}><Text style={s.optionTitle}>{gl(offer.name)}</Text><Text style={s.meta}>{gl(PARTY_SIGIL_OFFER_COPY[offer.id]?.detail??'')}</Text></View>
        {owned&&offer.grant.kind==='name_style'?<GameButton compact tone="secondary" disabled={busy} title={gl('Use')} accessibilityLabel={gl('Use')+' '+gl(offer.name)}
         onPress={()=>{const styleId=offer.grant.kind==='name_style'?offer.grant.styleId:'';void act(()=>api.applyNameStyle(styleId),'Name colour applied.');}}/>:
@@ -277,7 +290,10 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  track:{height:8,borderRadius:4,backgroundColor:C.line,overflow:'hidden'},fill:{height:8,backgroundColor:C.accent},
  order:{flexDirection:'row',alignItems:'center',gap:spacing.sm,paddingVertical:spacing.xs},give:{flexDirection:'row',gap:spacing.xs},
  done:{...typography.bodyStrong,color:C.accentSoft},
- offer:{flexDirection:'row',alignItems:'center',gap:spacing.sm,paddingVertical:spacing.xs},offerArt:{width:44,height:44,borderRadius:radii.sm},
+ offer:{flexDirection:'row',alignItems:'center',gap:spacing.sm,paddingVertical:spacing.xs},offerArt:{width:44,height:44,borderRadius:radii.sm},offerWide:{width:78,height:44,borderRadius:radii.sm,overflow:'hidden',backgroundColor:C.panel2},
+ offerFill:{position:'absolute',left:0,top:0,width:78,height:44},offerBacking:{opacity:0.45},
+ swatch:{width:44,height:44,borderRadius:radii.sm,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2,alignItems:'center',justifyContent:'center'},
+ swatchText:{...typography.title,fontWeight:'800'},swatchBars:{flexDirection:'row',height:5,width:28,borderRadius:3,overflow:'hidden'},swatchBar:{flex:1},
  row:{flexDirection:'row',alignItems:'center',gap:spacing.sm,paddingVertical:spacing.xs,paddingHorizontal:spacing.xs,borderRadius:radii.sm},
  rowOwn:{backgroundColor:C.accentSurface},rank:{...typography.title,color:C.accentSoft,width:32,textAlign:'center',fontVariant:['tabular-nums']},right:{alignItems:'flex-end'},
 });}

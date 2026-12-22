@@ -52477,6 +52477,54 @@ var SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER = {
   pressure: { IRONWARDEN: 4.42, BASTION: 5.5, DREADGUARD: 3.45, WAYFINDER: 0.508, RAVAGER: 0.52, HEXWEAVER: 0.515, KNIFE_DANCER: 0.565, DAWNKEEPER: 4.18, STONECALLER: 2.71 },
   resilience: { IRONWARDEN: 1.3, BASTION: 1.01, DREADGUARD: 1.19, WAYFINDER: 1.65, RAVAGER: 1.65, HEXWEAVER: 1.8, KNIFE_DANCER: 1.8, DAWNKEEPER: 1.18, STONECALLER: 1.11 }
 };
+var FROST_WYRM_ENCOUNTER = {
+  id: "BOSS_003",
+  name: "Frost Wyrm",
+  level: 70,
+  hp: 34e4,
+  attack: 196,
+  defense: 96,
+  secondary: { accuracy: 0.9, evasion: 0.2, critChance: 0.14, critMultiplier: 1.75, haste: 0.05 },
+  maxDurationMs: 1e5,
+  phase2At: 0.68,
+  phase3At: 0.32,
+  // Recalibration, 2026-12-22: pressure and resilience only; boss HP is untouched.
+  // The first tuning measured through a fixture that could pick dungeon drops, whose
+  // two-handed weapons also carried half their intended stats, so it was calibrated
+  // against gear the win-rate targets never described. This one uses common Forge T5
+  // with the Frostmarch kit and nothing else, on the 48 reference seeds.
+  // Rarity and quality are one scale: a step from common to rare is worth exactly one
+  // quality doubling, so the rungs are common Q50, common Q100 and uncommon Q100 --
+  // rare Q50 would repeat common Q100 rather than sit above it.
+  // Ironwarden alone cannot take uncommon Q100 to a clean 12 of 12 inside the 28-45s
+  // duration band: its losses there are timeouts, not deaths, so the last win needs more
+  // player damage, which pulls the fight under the floor. 11.75 is its ceiling in band,
+  // and the top rung is pitched there rather than widening the duration band for it.
+  pressure: { IRONWARDEN: 4.2432, BASTION: 3.5521, DREADGUARD: 4.6451, WAYFINDER: 0.4421, RAVAGER: 0.4249, HEXWEAVER: 0.7727, KNIFE_DANCER: 0.4446, DAWNKEEPER: 3.5066, STONECALLER: 2.3788 },
+  resilience: { IRONWARDEN: 0.88, BASTION: 1.106, DREADGUARD: 0.884, WAYFINDER: 1.4139, RAVAGER: 1.551, HEXWEAVER: 1.2208, KNIFE_DANCER: 1.5426, DAWNKEEPER: 0.82, STONECALLER: 0.902 },
+  basic: { id: "FROST_FANG", label: "Frost Fang", coeff: 1, telegraphMs: 0 },
+  heavy: { id: "WYRM_DIVE", label: "Wyrm Dive", coeff: 1.62, telegraphMs: 900, interruptible: true },
+  collapse: { id: "FROST_BREATH", label: "Frost Breath", coeff: 1.38, telegraphMs: 1250, damageChannel: "ice" },
+  text: {
+    start: "The Frost Wyrm uncoils from the Wyrmspine roost.",
+    phase2Id: "AIRBORNE_HUNT",
+    phase2Telegraph: "The Wyrm takes to the air",
+    phase2Label: "PHASE II \xB7 Airborne Hunt",
+    phase3Id: "WYRMSTORM",
+    phase3Telegraph: "The Wyrmstorm closes in",
+    phase3Label: "PHASE III \xB7 Wyrmstorm",
+    enrageId: "ICE_PRISON_COLLAPSE",
+    enrageTelegraph: "Every Ice Prison collapses at once.",
+    enrageLabel: "Ice Prison Collapse",
+    victory: "The Frost Wyrm falls.",
+    defeat: "The Wyrmstorm drives you off the Wyrmspine."
+  }
+};
+var FROST_WYRM_PRE_CALIBRATION_ENCOUNTER = {
+  ...FROST_WYRM_ENCOUNTER,
+  pressure: { IRONWARDEN: 3.827, BASTION: 4.233, DREADGUARD: 3.8, WAYFINDER: 0.3086, RAVAGER: 0.2968, HEXWEAVER: 0.3268, KNIFE_DANCER: 0.311, DAWNKEEPER: 3.05, STONECALLER: 1.75 },
+  resilience: { IRONWARDEN: 0.88, BASTION: 0.79, DREADGUARD: 0.68, WAYFINDER: 1.571, RAVAGER: 1.551, HEXWEAVER: 1.526, KNIFE_DANCER: 1.714, DAWNKEEPER: 0.82, STONECALLER: 0.82 }
+};
 
 // ../apps/mobile/src/core/game.ts
 var OUT_OF_COMBAT_REGEN_INTERVAL_MS = 5 * 60 * 1e3;

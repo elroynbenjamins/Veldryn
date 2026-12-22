@@ -88,13 +88,18 @@ export function DungeonMarksShopView({snapshot,onPurchase,onRefresh,onRewardsCha
   catch{setError(t('Unable to refresh the Dungeon Shop. Please retry.'));}
   finally{requestLock.current=false;setRefreshing(false)}
  };
- const purchase=async(id:string)=>{
+ const purchase=async(id:string,count=1)=>{
   if(requestLock.current||!snapshot?.shopEnabled||!onPurchase||pending||busy)return;
   requestLock.current=true;setPending(id);setError('');setNotice('');
   try{
-   const status=await onPurchase(id);
+   let purchased=0,lastStatus:'purchased'|'already_owned'='purchased';
+   for(let i=0;i<count;i++){
+    lastStatus=await onPurchase(id);
+    if(lastStatus==='already_owned')break;
+    purchased++;
+   }
    setChestRefresh(value=>value+1);
-   setNotice(t(status==='purchased'?'Purchase confirmed. Refresh to view your balance and reward.':'Already owned. No Marks spent.'));
+   setNotice(t(purchased>1?'{count} purchases confirmed. Refresh to view your balance and rewards.':lastStatus==='purchased'?'Purchase confirmed. Refresh to view your balance and reward.':'Already owned. No Marks spent.',{count:purchased}));
    setSelected(null);
    try{await onRefresh?.()}
    catch{setError(t('Purchase confirmed, but refresh failed. Reopen the shop to synchronize your account.'));}
@@ -216,7 +221,10 @@ export function DungeonMarksShopView({snapshot,onPurchase,onRefresh,onRewardsCha
       <View style={s.balanceFlex}><Text style={[s.meta,{color:C.muted}]}>{t(shortfall?'Missing':'After')}</Text><Text style={[s.balanceAmount,{color:shortfall?C.warning:C.good}]}>{formatLocalizedNumber(language,shortfall||balance-item.marks)}</Text></View>
      </View>
     </View>:null}
-    {offerEligible?<GameButton title={pending===item.id?t('Processing…'):t('Confirm purchase · {marks} Marks',{marks:localizedMarks})} loading={pending===item.id} disabled={!canPurchase} onPress={()=>void purchase(item.id)}/>:null}
+    {offerEligible&&item.category==='chest'&&(item.remainingThisUtcWeek??0)>1?<View style={s.chestBuyRow}>
+     <View style={s.chestBuyHalf}><GameButton title={pending===item.id?t('Processing…'):t('Buy 1 · {marks}',{marks:localizedMarks})} loading={pending===item.id} disabled={!canPurchase} onPress={()=>void purchase(item.id,1)}/></View>
+     <View style={s.chestBuyHalf}><GameButton title={pending===item.id?t('Processing…'):t('Buy All ({count}) · {marks}',{count:item.remainingThisUtcWeek!,marks:formatLocalizedNumber(language,item.marks*item.remainingThisUtcWeek!)})} loading={pending===item.id} disabled={!canPurchase} onPress={()=>void purchase(item.id,item.remainingThisUtcWeek!)}/></View>
+    </View>:offerEligible?<GameButton title={pending===item.id?t('Processing…'):t('Confirm purchase · {marks} Marks',{marks:localizedMarks})} loading={pending===item.id} disabled={!canPurchase} onPress={()=>void purchase(item.id)}/>:null}
     {!canPurchase&&item.status==='insufficient_marks'?<Text style={s.meta}>{t('Not enough Expedition Marks.')}</Text>:null}
    </View></ScrollView></View>;
   })():null}
@@ -258,5 +266,6 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  owned:{...typography.caption,color:C.good,fontWeight:'800'},
  error:{...typography.caption,color:C.bad},notice:{...typography.caption,color:C.good},
  detailShell:{flexShrink:1},modalBody:{gap:10,paddingTop:8,paddingBottom:20},
+ chestBuyRow:{flexDirection:'row',gap:8},chestBuyHalf:{flex:1,minWidth:0},
  balanceReview:{padding:10,borderRadius:8,gap:7},balanceNumbers:{flexDirection:'row',gap:10},balanceFlex:{flex:1,minWidth:0,gap:3},balanceAmount:{fontSize:16,lineHeight:22,fontWeight:'600'},
 });}

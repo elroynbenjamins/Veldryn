@@ -86,7 +86,20 @@ const client={
 // that pure dependency chain unchanged so this chat fixture follows the current
 // production module without stubbing out its account-isolation behavior.
 const entitlementHelpers=load('apps/mobile/src/core/account-entitlements.ts',{});
-const nameStyleHelpers=load('apps/mobile/src/core/player-name-style.ts',{'./account-entitlements':entitlementHelpers});
+// player-name-style grew a set-cosmetics chain. Load those as real modules too, for
+// the same reason the entitlement chain is real: a stub here would let the name style
+// drift from the catalogue the production module actually reads.
+const nameGradients=load('apps/mobile/src/core/ultra-luxe-name-gradients.ts',{});
+const standardReplacements=load('apps/mobile/src/core/profile-standard-replacement-catalogue.ts',{});
+const standardScenes=load('apps/mobile/src/core/profile-standard-scenes.ts',{'./profile-standard-replacement-catalogue':standardReplacements});
+const nextPremiumSets=load('apps/mobile/src/core/next-premium-set-review.ts',{});
+const nameStyleHelpers=load('apps/mobile/src/core/player-name-style.ts',{
+ './account-entitlements':entitlementHelpers,
+ './ultra-luxe-name-gradients':nameGradients,
+ './profile-standard-scenes':standardScenes,
+ './profile-standard-replacement-catalogue':standardReplacements,
+ './next-premium-set-review':nextPremiumSets,
+});
 const nameStyleSave=load('apps/mobile/src/core/player-name-style-save.ts',{'./player-name-style':nameStyleHelpers});
 const chatHistory=load('apps/mobile/src/online/chat-history.ts',{});
 const identityCachePolicy=load('apps/mobile/src/core/player-identity-cache-policy.ts',{});

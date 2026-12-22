@@ -37,10 +37,11 @@ export function useUltraLuxeNameSelection(enabled:boolean){
   const request=++serial.current;
   setProjection(undefined);setError(undefined);
   if(!scope)return;
-  void readSelection(scope).then(row=>{if(mounted.current&&current.current===scope&&request===serial.current)setProjection(row);}).catch(()=>{});
+  let retryTimer:ReturnType<typeof setTimeout>|undefined;
+  void readSelection(scope).then(row=>{if(mounted.current&&current.current===scope&&request===serial.current)setProjection(row);}).catch(e=>{if(mounted.current&&current.current===scope&&request===serial.current){setError({accountId:scope,message:e instanceof Error?e.message:'Could not load name selection.'});retryTimer=setTimeout(()=>{if(mounted.current&&current.current===scope&&request===serial.current)setRefresh(v=>v+1);},5000);}});
   const app=AppState.addEventListener('change',s=>{if(s==='active')setRefresh(v=>v+1);});
   const unsub=subscribePlayerIdentityChanges(id=>{if(id===scope)setRefresh(v=>v+1);});
-  return()=>{serial.current++;app.remove();unsub();};
+  return()=>{serial.current++;app.remove();unsub();clearTimeout(retryTimer);};
  },[scope,refresh]);
  const verified=projection?.accountId===scope?projection:undefined;
  const select=useCallback(async(id:UltraLuxeGradientId|StandardSetNameStyleId|null)=>{

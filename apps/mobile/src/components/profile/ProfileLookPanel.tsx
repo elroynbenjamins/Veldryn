@@ -5,6 +5,7 @@ import {luxeFullSetBadge,confirmUltraLuxeFullSetReadback,ultraLuxeFullSetEquippe
 import type {OnlineSnapshot} from '../../core/online-game-repository';
 import {quickCosmeticSets,quickSetEquipped,quickSetSelection,undoQuickSet} from '../../core/profile-quick-set-equip';
 import {savePlayerNameStyle,type PlayerNameStylePreference} from '../../core/player-name-style';
+import type {SavePlayerNameStyle} from '../../core/player-name-style-save';
 import {ownedUltraLuxeTitleColor} from '../../core/ultra-luxe-titles';
 import {profileT,profileText,profileSourceText} from '../../i18n/profile';
 import {useGameLanguage} from '../../i18n/GameLanguageProvider';
@@ -58,8 +59,8 @@ export interface UltraLuxeFullSetPort{names:VerifiedFullSetNames;apply:(plan:Ful
 const LUXE_LABELS=['Sakura Enchantment','Stormforged Sovereign'];
 const LUXE_ACCENTS=['#F5A6C8','#63CFFF'];
 
-export function ProfileLookPanel({state,chip,categories,verifiedCollections,onChange,onNavigateSource,onPreviewStateChange,onDirtyChange,onNotice,onPreviewChoice,fullSetPort,fullSetEnabled=false,active=true}:{
- state:GameState;chip:ChipKind;categories:WardrobeCategory[];verifiedCollections?:ReviewGrantSnapshot;onChange:(next:GameState)=>void|Promise<void>;onNavigateSource?:(destination:ProfileCustomizationDestination)=>void;
+export function ProfileLookPanel({state,chip,categories,verifiedCollections,onChange,onSaveNameStyle,onNavigateSource,onPreviewStateChange,onDirtyChange,onNotice,onPreviewChoice,fullSetPort,fullSetEnabled=false,active=true}:{
+ state:GameState;chip:ChipKind;categories:WardrobeCategory[];verifiedCollections?:ReviewGrantSnapshot;onChange:(next:GameState)=>void|Promise<void>;onSaveNameStyle?:SavePlayerNameStyle;onNavigateSource?:(destination:ProfileCustomizationDestination)=>void;
  onPreviewStateChange?:(preview:GameState)=>void;onDirtyChange?:(dirty:boolean)=>void;onNotice?:(notice:ProfileEquipNotice|null)=>void;onPreviewChoice?:(choice:ProfilePreviewChoice|null)=>void;fullSetPort?:UltraLuxeFullSetPort;fullSetEnabled?:boolean;active?:boolean;
 }){
  const language=useGameLanguage();
@@ -241,7 +242,8 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
   const matchedChoice=quickCosmeticSets(stateRef.current).find(row=>row.id===setId)?.choices.find(c=>c.id===choiceId);
   const prevNameStyle=stateRef.current.account.playerNameStyle;
   if(matchedChoice?.nameColor){
-   try{void onChangeRef.current(savePlayerNameStyle(stateRef.current,{mode:'solid',solidColor:matchedChoice.nameColor,animation:'none'}));}catch{/* entitlement missing */}
+   if(onSaveNameStyle){try{void onSaveNameStyle({mode:'solid',solidColor:matchedChoice.nameColor,animation:'none'});}catch{/* entitlement missing */}}
+   else{try{void onChangeRef.current(savePlayerNameStyle(stateRef.current,{mode:'solid',solidColor:matchedChoice.nameColor,animation:'none'}));}catch{/* entitlement missing */}}
   }
   onNotice?.({name,undo:()=>{
    if(accountRef.current!==owner||stateRef.current.character?.id!==characterId)return;
@@ -250,7 +252,9 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
    if(restored.title!==current.title)setCustomTitle(restored.title);
    queueCommit(restored);
    if(matchedChoice?.nameColor&&prevNameStyle!==stateRef.current.account.playerNameStyle){
-    try{void onChangeRef.current(savePlayerNameStyle(stateRef.current,prevNameStyle??{mode:'default',animation:'none'}));}catch{/* restore failed */}
+    const restoreStyle=prevNameStyle??{mode:'default' as const,animation:'none' as const};
+    if(onSaveNameStyle){try{void onSaveNameStyle(restoreStyle);}catch{/* restore failed */}}
+    else{try{void onChangeRef.current(savePlayerNameStyle(stateRef.current,restoreStyle));}catch{/* restore failed */}}
    }
    onNotice?.(null);
   }});

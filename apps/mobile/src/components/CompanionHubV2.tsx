@@ -207,22 +207,23 @@ export function CompanionHubV2({state,now,onCommand,onOpenScouting,onNavigateSou
 
   {collected?collectedCard:ready.items.length?<View style={s.ready}>
    <View style={s.rowBetween}><Text style={s.readyTitle}>{h('Ready now')}</Text><Text style={s.readyKicker}>{h('Sanctuary')}</Text></View>
-   <View style={s.tiles}>{tiles.map(tile=><View key={tile.kind} accessible accessibilityLabel={tile.label+' · '+tile.text} style={s.tile}><Text style={[s.tileValue,{color:tile.tone}]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.7}>{tile.text}</Text><Text style={s.tileLabel} numberOfLines={2}>{tile.label}</Text></View>)}</View>
+   <View style={s.tiles}>{tiles.map(tile=><View key={tile.kind} accessible accessibilityLabel={tile.label+' · '+tile.text} style={s.tile}><Text style={[s.tileValue,{color:tile.tone}]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.7}>{tile.text}</Text><Text style={s.tileLabel} numberOfLines={3}>{tile.label}</Text></View>)}</View>
    <GameButton title={busy?h('Collecting…'):ready.items.every(item=>item.timer)?h('Start timers'):h('Collect all')} loading={busy} disabled={busy} onPress={()=>run(ready.items.map(item=>item.command))}/>
   </View>:<Pressable accessibilityRole="button" onPress={()=>setPage('Sanctuary')} style={({pressed})=>[s.quiet,pressed&&s.pressed]}>
    <View style={s.quietDot}/><Text style={[s.body,s.flex]}>{ready.nextAt?h('Nothing to collect. Next: {time}',{time:waitText(ready.nextAt-now)}):h('Nothing to collect right now.')}</Text><Text style={s.link}>{h('Sanctuary')} ›</Text>
   </Pressable>}
   {errorLine}
 
-  {equipped?.progress?<Pressable accessibilityRole="button" accessibilityLabel={equipped.def.name+' · '+h('Assisting')} onPress={()=>openSheet(equipped.def.id)} style={({pressed})=>[s.assist,pressed&&s.pressed]}>
+  {equipped?.progress?<View style={s.assist}><Pressable accessibilityRole="button" accessibilityLabel={equipped.def.name+' · '+h('Assisting')} onPress={()=>openSheet(equipped.def.id)} style={({pressed})=>[s.assistMain,pressed&&s.pressed]}>
    <View style={[s.assistArt,{borderColor:companionRarityBorder(equipped.def.rarity,C.dark)}]}>{companionArtSource(equipped.def.id)?<Image source={companionArtSource(equipped.def.id)} resizeMode="contain" style={s.assistImage}/>:null}</View>
    <View style={s.flex}>
     <Text style={s.assistKicker}>{h('Assisting')}</Text>
     <Text style={s.assistName} numberOfLines={1}>{equipped.def.name}</Text>
     <Text style={s.muted} numberOfLines={1}>{h('Level')} {equipped.progress.level} · {h('Bond')} {equipped.progress.bondLevel} · {h('Power')} {amount(power(equipped.def.id))}</Text>
    </View>
+   </Pressable>
    <GameButton compact title={h('Train')} onPress={()=>setTrainId(equipped.def.id)}/>
-  </Pressable>:<View style={s.quiet}><View style={s.flex}><Text style={s.strong}>{h('No companion assisting')}</Text><Text style={s.muted}>{h('Pick one from your companions below.')}</Text></View></View>}
+  </View>:<View style={s.quiet}><View style={s.flex}><Text style={s.strong}>{h('No companion assisting')}</Text><Text style={s.muted}>{h('Pick one from your companions below.')}</Text></View></View>}
 
   <View style={s.rowBetween}>
    <Text accessibilityRole="header" style={s.sectionTitle}>{h('Your companions')} <Text style={s.mutedInline}>{h('{owned} of {total}',{owned:ownedCount,total:roster.length})}</Text></Text>
@@ -370,8 +371,9 @@ function makeStyles(C:ThemeColors,accent:string){return StyleSheet.create({
  walletLabel:{...typography.caption,color:C.muted},
  ready:{gap:spacing.md,padding:spacing.md,borderRadius:radii.lg+4,borderWidth:1,borderColor:C.good,backgroundColor:C.goodSurface},
  readyTitle:{...typography.bodyStrong,color:C.text,fontSize:15},readyKicker:{...typography.caption,color:C.good,fontWeight:'700'},
- tiles:{flexDirection:'row',gap:spacing.sm},
- tile:{flex:1,minWidth:0,padding:spacing.sm,borderRadius:radii.md+2,backgroundColor:C.panel},
+ assistMain:{flex:1,minWidth:0,flexDirection:'row',alignItems:'center',gap:spacing.md},
+ tiles:{flexDirection:'row',flexWrap:'wrap',gap:spacing.sm},
+ tile:{flexGrow:1,flexShrink:1,flexBasis:68,minWidth:68,padding:spacing.sm,borderRadius:radii.md+2,backgroundColor:C.panel},
  tileValue:{fontSize:18,lineHeight:23,fontWeight:'800'},tileLabel:{...typography.caption,color:C.muted},
  collected:{gap:spacing.sm,padding:spacing.md,borderRadius:radii.lg+4,borderWidth:1,borderColor:C.good,backgroundColor:C.goodSurface},
  collectedMark:{width:24,height:24,borderRadius:12,overflow:'hidden',textAlign:'center',lineHeight:24,backgroundColor:C.good,color:C.bg,fontWeight:'800'},

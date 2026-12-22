@@ -604,6 +604,7 @@ const common={
  "Recipes":["Recipes","Rezepte","Recetas","Recepten","Ricette","Recettes"],
  "Stop":["Stop","Stopp","Detener","Stoppen","Ferma","Arrêter"],
  "Flee":["Flee","Fliehen","Huir","Vluchten","Fuggi","Fuir"],
+ "batch":["batch","Charge","lote","batch","lotto","lot"],
  "batches":["batches","Chargen","lotes","batches","lotti","lots"],
  "Continue until resources or AFK time run out":["Runs until resources or AFK time run out","Läuft, bis Rohstoffe oder AFK-Zeit aufgebraucht sind","Continúa hasta agotar recursos o tiempo AFK","Loopt tot grondstoffen of AFK-tijd op zijn","Continua fino a esaurimento di risorse o tempo AFK","Continue jusqu’à épuisement des ressources ou du temps AFK"],
  "Use the main Activity bar to stop or claim production.":["Use the main Activity bar to stop or claim production.","Über die Aktivitätsleiste stoppen oder abholen.","Detén o recoge la producción desde la barra de actividad.","Stop of claim productie via de activiteitenbalk.","Ferma o riscuoti dalla barra attività.","Arrêtez ou récupérez via la barre d’activité."],

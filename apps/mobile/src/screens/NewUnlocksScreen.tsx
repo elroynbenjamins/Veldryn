@@ -25,7 +25,7 @@ export function NewUnlocksScreen({language,entries,onCustomize}:{language:Langua
    <ScreenTitleV2 title={t('New Unlocks')} domain="social" summary={t('Titles, pets, emotes and profile cosmetics you earned.')}/>
    <View style={s.summary}>
      <View style={s.summaryIcon}><UiIcon name="rewards" size={28}/></View>
-     <View style={s.flex}><Text style={s.summaryValue}>{entries.length}</Text><Text style={s.summaryText}>{t('Your cosmetic unlocks are saved automatically. No need to claim them here.')}</Text></View>
+     <View style={s.summaryCopy}><Text style={s.summaryValue}>{entries.length}</Text><Text style={s.summaryText}>{t('Your cosmetic unlocks are saved automatically. No need to claim them here.')}</Text></View>
      <GameButton compact title={t('Customize Profile')} tone="secondary" onPress={onCustomize}/>
    </View>
    {entries.length?<>
@@ -49,13 +49,14 @@ export function NewUnlocksScreen({language,entries,onCustomize}:{language:Langua
      })}</View>
      {!filtered.length?<View style={s.empty}><Text style={s.emptyTitle}>{t('No unlocks in this category')}</Text></View>:null}
      {filtered.length>20?<GameButton compact title={showAll?t('Show fewer unlocks'):t('Show older unlocks')} tone="secondary" onPress={()=>setShowAll(value=>!value)}/>:null}
-   </>:<View style={s.empty}><UiIcon name="rewards" size={40}/><Text style={s.emptyTitle}>{t('No new unlocks yet')}</Text><Text style={s.caption}>{t('New cosmetic rewards will appear here automatically as you earn them.')}</Text></View>}
+   </>:<View style={s.empty}><UiIcon name="rewards" size={40}/><Text style={s.emptyTitle}>{t('No new unlocks yet')}</Text><Text style={[s.caption,{textAlign:'center'}]}>{t('New cosmetic rewards will appear here automatically as you earn them.')}</Text></View>}
  </ScrollView>;
 }
 function makeStyles(C:ThemeColors){return StyleSheet.create({
  root:{padding:spacing.md,paddingBottom:110,gap:spacing.md,maxWidth:680,width:'100%',alignSelf:'center'},
  flex:{flex:1,minWidth:0},heading:{...typography.hero,color:C.text},caption:{...typography.caption,color:C.muted,lineHeight:18},
  summary:{padding:12,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel,flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:10},
+ summaryCopy:{flexGrow:1,flexShrink:1,flexBasis:170,minWidth:0},
  summaryIcon:{width:44,height:44,borderRadius:10,backgroundColor:C.accentSurface,alignItems:'center',justifyContent:'center'},summaryValue:{fontSize:22,fontWeight:'900',color:C.text},summaryText:{...typography.caption,color:C.muted,lineHeight:16},
  section:{...typography.bodyStrong,color:C.text},filters:{flexDirection:'row',flexWrap:'wrap',gap:6},filter:{minHeight:44,paddingHorizontal:12,justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:99,backgroundColor:C.panel},filterSelected:{borderColor:C.accent,backgroundColor:C.accentSurface},filterText:{fontSize:12,fontWeight:'800',color:C.muted},filterTextSelected:{color:C.text},
  list:{gap:7},entry:{flexDirection:'row',alignItems:'center',gap:10,padding:9,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel,minHeight:74},

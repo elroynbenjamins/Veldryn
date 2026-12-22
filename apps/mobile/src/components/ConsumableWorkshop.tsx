@@ -178,7 +178,7 @@ export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart,onQu
       <View style={s.potionRowCopy}>
         <Text style={[s.name,{color:C.text}]} numberOfLines={stackPotion?undefined:2}>{itemName(recipe.output.itemId)}{regionVariant(recipe)?' · '+regionVariant(recipe):''}</Text>
         <Text style={[s.caption,{color:C.muted}]} numberOfLines={mobile?undefined:2}>{benefit(recipe)}</Text>
-        <Text style={[s.ready,{color:isActive||available?C.good:C.warning}]}>{isActive?'● '+gt('Active'):available?available+' '+gt('batches'):reason}</Text>
+        <Text style={[s.ready,{color:isActive||available?C.good:C.warning}]}>{isActive?'● '+gt('Active'):available?available+' '+gt(available===1?'batch':'batches'):reason}</Text>
       </View>
       <View style={[s.potionRowSide,stackPotion&&s.potionRowSideWrap]}>
         <Text style={[s.tier,{color:locked?C.warning:C.muted}]}>{gt('Lv {level}',{level:recipe.level})}</Text>
@@ -222,7 +222,7 @@ export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart,onQu
       <Text style={[s.caption,{color:C.muted}]} numberOfLines={mobile?undefined:2}>{benefit(recipe)}</Text>
       {skillId==='cooking'?<Text style={[s.xp,{color:C.good}]}>{cookingXpLabel(recipe)}</Text>:null}
       {meal?<Text style={[s.buff,{color:C.info}]} numberOfLines={mobile?undefined:2}>{cookingMealEffectText(language,meal)} · {meal.durationHours}h</Text>:null}
-      <Text style={[s.ready,{color:isActive||available?C.good:C.warning}]}>{isActive?'● '+gt('Active'):available?'▶ '+available+' '+gt('batches'):skillId==='alchemy'?missingReason(recipe):recipe.level>skillLevel?gt('Locked'):gt('Needs materials')}</Text></View>
+      <Text style={[s.ready,{color:isActive||available?C.good:C.warning}]}>{isActive?'● '+gt('Active'):available?'▶ '+available+' '+gt(available===1?'batch':'batches'):skillId==='alchemy'?missingReason(recipe):recipe.level>skillLevel?gt('Locked'):gt('Needs materials')}</Text></View>
      </Pressable>
      {skillId==='alchemy'&&detailId===recipe.id?renderInlineDetails(recipe):null}
     </View>;

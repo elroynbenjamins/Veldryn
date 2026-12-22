@@ -47656,7 +47656,7 @@ function damageAfterMitigation(attackPowerValue, abilityCoeff, mitigation, varia
   return crit ? normal * critMultiplier : normal;
 }
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
+// node_modules/@noble/hashes/esm/utils.js
 function isBytes(a) {
   return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array";
 }
@@ -47737,7 +47737,7 @@ function createHasher(hashCons) {
   return hashC;
 }
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/hmac.js
+// node_modules/@noble/hashes/esm/hmac.js
 var HMAC = class extends Hash {
   constructor(hash, _key) {
     super();
@@ -47805,7 +47805,7 @@ var HMAC = class extends Hash {
 var hmac = (hash, key, message) => new HMAC(hash, key).update(message).digest();
 hmac.create = (hash, key) => new HMAC(hash, key);
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
+// node_modules/@noble/hashes/esm/_md.js
 function setBigUint64(view, byteOffset, value, isLE) {
   if (typeof view.setBigUint64 === "function")
     return view.setBigUint64(byteOffset, value, isLE);
@@ -47925,7 +47925,7 @@ var SHA256_IV = /* @__PURE__ */ Uint32Array.from([
   1541459225
 ]);
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
+// node_modules/@noble/hashes/esm/sha2.js
 var SHA256_K = /* @__PURE__ */ Uint32Array.from([
   1116352408,
   1899447441,
@@ -48065,7 +48065,7 @@ var SHA256 = class extends HashMD {
 };
 var sha256 = /* @__PURE__ */ createHasher(() => new SHA256());
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
+// node_modules/@noble/hashes/esm/sha256.js
 var sha2562 = sha256;
 
 // src/server/combat/deterministic-rng.ts
@@ -56080,6 +56080,13 @@ var account = (id2, min, max2, weight) => ({ kind: "account_resource", id: id2, 
 var equipPool = (poolId, weight) => ({ kind: "dungeon_equipment", id: poolId, min: 1, max: 1, weight });
 var weaponPool = (poolId, weight) => ({ kind: "dungeon_weapon", id: poolId, min: 1, max: 1, weight });
 var pool = (id2, marks, rows3) => Object.freeze({ id: id2, marks, rows: Object.freeze(rows3.map(Object.freeze)) });
+var WEAPON_CLASSES = Object.freeze(["BASTION", "DAWNKEEPER", "DREADGUARD", "HEXWEAVER", "IRONWARDEN", "KNIFE_DANCER", "RAVAGER", "STONECALLER", "WAYFINDER"]);
+function weaponClassFromId(id2) {
+  for (const cls of WEAPON_CLASSES) {
+    if (id2.endsWith("_" + cls)) return cls;
+  }
+  return null;
+}
 var DUNGEON_EQUIPMENT_POOLS = Object.freeze({
   Asterfall: Object.freeze({
     equipment: Object.freeze([
@@ -56245,9 +56252,13 @@ function sample(rng, max2) {
   if (!Number.isSafeInteger(x) || x < 0 || x >= max2) throw Error("invalid trusted RNG output");
   return x;
 }
-function rollRegionalChest(region, rng) {
+function rollRegionalChest(region, rng, accountClasses) {
   const { rows: rows3 } = get(region);
   const pools = DUNGEON_EQUIPMENT_POOLS[region];
+  const filteredWeapons = pools && Array.isArray(accountClasses) && accountClasses.length > 0 ? pools.weapon.filter((id2) => {
+    const cls = weaponClassFromId(id2);
+    return !cls || accountClasses.includes(cls);
+  }) : pools?.weapon;
   return Array.from({ length: region === "EffectGem" ? 1 : ROLLS_PER_CHEST }, () => {
     let ticket = sample(rng, rows3.reduce((sum, row2) => sum + row2.weight, 0));
     let row;
@@ -56262,6 +56273,9 @@ function rollRegionalChest(region, rng) {
     const quantity = row.min + (row.max === row.min ? 0 : sample(rng, row.max - row.min + 1));
     if (row.kind === "dungeon_equipment" && pools) {
       return { kind: "dungeon_equipment", id: pools.equipment[sample(rng, pools.equipment.length)], quantity: 1 };
+    }
+    if (row.kind === "dungeon_weapon" && pools && filteredWeapons && filteredWeapons.length > 0) {
+      return { kind: "dungeon_weapon", id: filteredWeapons[sample(rng, filteredWeapons.length)], quantity: 1 };
     }
     if (row.kind === "dungeon_weapon" && pools) {
       return { kind: "dungeon_weapon", id: pools.weapon[sample(rng, pools.weapon.length)], quantity: 1 };
@@ -56285,6 +56299,13 @@ function chestAllowance(region, earned, purchased) {
 // online/regional-chests.ts
 var REGIONS = ["Asterfall", "Sunscar", "Frostmarch", "EffectGem"];
 var chestPool = (region) => region === "EffectGem" ? EFFECT_GEM_CHEST : CHESTS[region];
+async function fetchAccountClasses(services, accountId) {
+  const result = await services.rpc(
+    "regional_chest_account_classes_v1",
+    { p_account_id: accountId }
+  );
+  return Array.isArray(result.classes) ? result.classes : [];
+}
 function sanitizeSnapshot(raw2) {
   if (!raw2 || typeof raw2 !== "object" || Array.isArray(raw2)) throw new GameplayError("invalid_chest_snapshot");
   const s2 = raw2;
@@ -56378,7 +56399,8 @@ function makeRegionalChestController(services) {
         } while (bytes[0] >= limit);
         return bytes[0] % max2;
       };
-      const rolls = rollRegionalChest(region, rng);
+      const accountClasses = await fetchAccountClasses(services, accountId);
+      const rolls = rollRegionalChest(region, rng, accountClasses);
       const result = await services.rpc(
         "regional_chest_open_server_v2",
         { p_account_id: accountId, p_region: region, p_rolls: rolls, p_request_id: requestId }

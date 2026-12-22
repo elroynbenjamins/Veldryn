@@ -63101,8 +63101,8 @@ var FROST_WYRM_ENCOUNTER = {
   maxDurationMs: 1e5,
   phase2At: 0.68,
   phase3At: 0.32,
-  pressure: { IRONWARDEN: 3.827, BASTION: 4.233, DREADGUARD: 3.8, WAYFINDER: 0.3086, RAVAGER: 0.2968, HEXWEAVER: 0.3268, KNIFE_DANCER: 0.311, DAWNKEEPER: 3.05, STONECALLER: 1.75 },
-  resilience: { IRONWARDEN: 0.88, BASTION: 0.79, DREADGUARD: 0.68, WAYFINDER: 1.571, RAVAGER: 1.551, HEXWEAVER: 1.526, KNIFE_DANCER: 1.714, DAWNKEEPER: 0.82, STONECALLER: 0.82 },
+  pressure: { IRONWARDEN: 3.9801, BASTION: 4.233, DREADGUARD: 4.36, WAYFINDER: 0.3715, RAVAGER: 0.3858, HEXWEAVER: 0.49, KNIFE_DANCER: 0.372, DAWNKEEPER: 3.6127, STONECALLER: 1.82 },
+  resilience: { IRONWARDEN: 0.9196, BASTION: 0.869, DREADGUARD: 0.82, WAYFINDER: 1.6893, RAVAGER: 1.6285, HEXWEAVER: 1.9, KNIFE_DANCER: 1.9711, DAWNKEEPER: 0.8749, STONECALLER: 1.066 },
   basic: { id: "FROST_FANG", label: "Frost Fang", coeff: 1, telegraphMs: 0 },
   heavy: { id: "WYRM_DIVE", label: "Wyrm Dive", coeff: 1.62, telegraphMs: 900, interruptible: true },
   collapse: { id: "FROST_BREATH", label: "Frost Breath", coeff: 1.38, telegraphMs: 1250, damageChannel: "ice" },
@@ -64003,12 +64003,17 @@ function storedHuntTreeEffects(state, targetId) {
     return void 0;
   }
 }
-function storedHuntCompactSkills(state, targetId) {
+function storedHuntCompactSkills(state, targetId, guardReview = false) {
   const a = state.activity;
   if (!state.character || a?.kind !== "combat" || targetId !== void 0 && a.targetId !== targetId) return void 0;
   const profile = a.soloHuntTreeV2?.compactSkills;
   if (!profile) return void 0;
   try {
+    if (guardReview) {
+      const validated = assertCompactSkillsV2(profile, state.character.classId);
+      assertCompactRuntimeSupportV2(validated, "story");
+      return validated;
+    }
     return projectCompactRuntimeSupportV2(assertCompactSkillsV2(profile, state.character.classId), "hunt").profile;
   } catch {
     return void 0;
@@ -64309,7 +64314,7 @@ function regionalHuntSeed(state, monsterId, index) {
 function combatRuntimeDetails(state, monsterId, nowMs = Date.now(), elapsedForSupply = 0, guardReview = false) {
   const c = state.character, baseMonster = MONSTERS.find((x) => x.id === monsterId);
   const activeTree = storedHuntTreeEffects(state, monsterId), tree = projectConfirmedTreeEffectsV2(activeTree);
-  const compactSkills = storedHuntCompactSkills(state, monsterId);
+  const compactSkills = storedHuntCompactSkills(state, monsterId, guardReview);
   const m = baseMonster, stats4 = effectiveStats(state, activeTree, compactSkills), modifiers = characterPermanentMultipliers(state, nowMs), companion = companionCombatContribution(state);
   const masteryBonuses = monsterMasteryCombatBonuses(state, monsterId);
   const style = classCombatStyle(c.classId), tactic = combatTactic(state.activity?.kind === "combat" ? state.activity.combatTacticId : void 0);

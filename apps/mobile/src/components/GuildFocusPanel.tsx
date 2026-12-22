@@ -134,16 +134,22 @@ export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,pre
    <Pressable accessibilityRole="button" accessibilityState={{expanded}} accessibilityLabel={progress?`${st('Guild focus')}: ${title(progress)}, ${progress.finished?st('Done'):progress.percent+'%'}`:st('Guild focus')} onPress={toggleExpanded} style={({pressed})=>[s.head,pressed&&s.pressed]}>
     <View style={s.flex}>
      <Text style={s.eyebrow}>{st('PINNED GUILD FOCUS')} · {kindLabel(focus.kind)}</Text>
-     <Text style={s.title} numberOfLines={1}>{progress?title(progress):st('Loading…')}</Text>
+     <View style={s.headTitle}>
+      <Text style={s.title} numberOfLines={1}>{progress?title(progress):st('Loading…')}</Text>
+      {progress?<Text style={[s.percent,progress.funded&&{color:C.good}]}>{progress.finished?st('Done'):`${progress.percent}%`}</Text>:null}
+     </View>
+     {progress?<View style={s.headTrack}><View style={[s.fill,{width:`${Math.min(100,progress.percent)}%` as `${number}%`,backgroundColor:progress.funded?C.good:C.accent}]}/></View>:null}
     </View>
-    {progress?<Text style={[s.percent,progress.funded&&{color:C.good}]}>{progress.finished?st('Done'):`${progress.percent}%`}</Text>:null}
-    <Text style={s.chevron}>{expanded?'▴':'▾'}</Text>
+    <View style={[s.chevron,{transform:[{rotate:expanded?'180deg':'0deg'}]}]}><View style={[s.chevronMark,{borderColor:C.accent}]}/></View>
    </Pressable>
    {expanded&&progress?<View style={s.body}>
     {progress.benefit?<Text style={s.benefit}>{progress.benefit}</Text>:null}
     {focus.setByName?<Text style={s.meta}>{st('Pinned by {name}',{name:focus.setByName})}</Text>:null}
     {progress.rows.map(row=>{const done=row.have>=row.need;return <View key={row.resourceId} accessible accessibilityLabel={`${resourceTitle(row.resourceId)} ${row.have} / ${row.need}`} style={s.row}>
-     <View style={s.rowHead}><Text style={s.rowName} numberOfLines={1}>{resourceTitle(row.resourceId)}</Text><Text style={[s.rowCount,done&&{color:C.good}]}>{row.have.toLocaleString(language)} / {row.need.toLocaleString(language)}</Text></View>
+     <View style={s.rowHead}>
+      <View style={s.rowIcon}>{row.resourceId==='gold'?<GoldIcon size={18}/>:<ResourceArtwork itemId={row.resourceId} size={18} framed={false}/>}</View>
+      <Text style={s.rowName} numberOfLines={1}>{resourceTitle(row.resourceId)}</Text><Text style={[s.rowCount,done&&{color:C.good}]}>{row.have.toLocaleString(language)} / {row.need.toLocaleString(language)}</Text>
+     </View>
      <View style={s.track}><View style={[s.fill,{width:`${Math.min(100,row.have/row.need*100)}%` as `${number}%`,backgroundColor:done?C.good:C.accent}]}/></View>
     </View>;})}
     {notice?<Text accessibilityLiveRegion="polite" style={[s.meta,{color:C.good}]}>{notice}</Text>:null}
@@ -193,16 +199,20 @@ export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,pre
 function styles(C:ThemeColors){return StyleSheet.create({
  root:{gap:6},
  card:{borderWidth:1,borderColor:C.accent,borderRadius:radii.md,backgroundColor:C.accentSurface,overflow:'hidden'},
- head:{flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:12,paddingVertical:10,minHeight:52},
+ head:{flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:12,paddingVertical:10,minHeight:52},
  pressed:{opacity:.75},flex:{flex:1,minWidth:0},
  eyebrow:{fontSize:10,lineHeight:14,fontWeight:'900',letterSpacing:.9,color:C.accent},
- title:{fontSize:15,lineHeight:20,fontWeight:'800',color:C.text},
- percent:{fontSize:15,fontWeight:'900',color:C.accent,fontVariant:['tabular-nums']},
- chevron:{fontSize:16,color:C.muted},
+ headTitle:{flexDirection:'row',alignItems:'baseline',gap:8},
+ title:{fontSize:15,lineHeight:20,fontWeight:'800',color:C.text,flex:1,minWidth:0},
+ percent:{fontSize:13,fontWeight:'900',color:C.accent,fontVariant:['tabular-nums']},
+ headTrack:{height:4,borderRadius:2,backgroundColor:C.panel2,overflow:'hidden',marginTop:4},
+ chevron:{width:24,height:24,alignItems:'center',justifyContent:'center'},
+ chevronMark:{width:9,height:9,borderRightWidth:2.5,borderBottomWidth:2.5,borderRadius:1,marginTop:-3,transform:[{rotate:'45deg'}]},
  body:{gap:8,paddingHorizontal:12,paddingBottom:12},
  benefit:{fontSize:13,lineHeight:18,color:C.text},
  meta:{fontSize:12,lineHeight:17,color:C.muted},
- row:{gap:4},rowHead:{flexDirection:'row',justifyContent:'space-between',gap:8},
+ row:{gap:4},rowHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:6},
+ rowIcon:{width:20,height:20,alignItems:'center',justifyContent:'center'},
  rowName:{flex:1,fontSize:13,lineHeight:18,fontWeight:'700',color:C.text},
  rowCount:{fontSize:13,fontWeight:'700',color:C.text,fontVariant:['tabular-nums']},
  track:{height:6,borderRadius:3,backgroundColor:C.panel2,overflow:'hidden'},fill:{height:'100%'},

@@ -290,8 +290,10 @@ export function MarketScreen({state,online,onRefresh}:{
      <Text numberOfLines={1} style={s.rowTitle}>{name(row.itemId)}</Text>
      <Text style={s.rowMeta}>{row.mineListings
       ?a('{units} for sale · {mine} of them yours',{units:n(row.units),mine:n(row.mineUnits)})
-      :a('{units} for sale · {listings} listings',
-        {units:n(row.units),listings:n(row.listings)})}</Text>
+      :row.listings===1
+       ?a('{units} for sale · 1 listing',{units:n(row.units)})
+       :a('{units} for sale · {listings} listings',
+         {units:n(row.units),listings:n(row.listings)})}</Text>
     </View>
     <View style={s.priceColumn}>
      <Text style={s.price}>{row.bestUnitGold===null?a('—')

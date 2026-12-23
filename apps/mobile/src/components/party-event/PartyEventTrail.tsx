@@ -51,14 +51,6 @@ export function PartyEventTrail({event,busy,over,clock,s,gl,n,language,onPathVot
  trail.walked.forEach(fork=>{
   const node=PARTY_EVENT_PATH_NODE_COPY[fork.node!],good=node.good&&fork.outcome?.won!==false,chosen=fork.chosenSlot??2,y=top+26;
   const at={x:column(chosen),y};
-  // The paths the party passed stay on the map, dimmed, with the sign they showed.
-  for(const slot of SLOTS){
-   if(slot===chosen)continue;
-   const passed={x:column(slot),y},sign=fork.options.find(option=>option.slot===slot)?.sign;
-   lines.push(<TrailLine key={'passed'+fork.day+'-'+slot} from={from[0]!} to={passed} color={C.line}/>);
-   nodes.push(<View key={'passed'+fork.day+'-'+slot} style={[s.trailDot,mask,{position:'absolute',left:passed.x-13,top:y-13,width:26,height:26,borderRadius:13}]}>
-    <Text style={[s.trailDotText,{color:C.lineStrong}]}>{sign?PARTY_EVENT_PATH_SIGN_COPY[sign].mark:''}</Text></View>);
-  }
   lines.push(<TrailLine key={'walked'+fork.day} from={from[0]!} to={at} color={C.good} width={3}/>);
   nodes.push(<View key={'node'+fork.day} accessible accessibilityLabel={gl('Day {day}').replace('{day}',n(fork.day))+', '+gl(node.name)+', '+outcome(fork)}
    style={[s.trailDot,good?s.trailDotGood:s.trailDotBad,{position:'absolute',left:at.x-20,top:y-20,width:40,height:40,borderRadius:20}]}>

@@ -730,14 +730,9 @@ begin
               'votes',(select count(*) from private.party_event_path_ballots_v1 b where b.event_id=o.event_id and b.day=o.day and b.slot=o.slot)) order by o.slot),'[]'::jsonb)
             from private.party_event_path_options_v1 o where o.event_id=f.event_id and o.day=f.day)) order by f.day),'[]'::jsonb)
         from private.party_event_path_forks_v1 f where f.event_id=v_event.id)),
-    'votes',(select coalesce(jsonb_agg(jsonb_build_object('voteId',v.id,'stage',v.stage,'options',v.options,'defaultChoice',v.default_choice,
-        'resolvedChoice',v.resolved_choice,'closesAt',v.closes_at,'status',v.status,
-        'ownChoice',(select b.choice from private.party_weekly_event_ballots_v2 b where b.vote_id=v.id and b.account_id=p_account_id),
-        'ballots',(select count(*) from private.party_weekly_event_ballots_v2 b where b.vote_id=v.id)) order by v.stage),'[]'::jsonb)
-      from private.party_weekly_event_votes_v2 v where v.event_id=v_event.id),
     'finale',case when v_result.event_id is null then null else jsonb_build_object('resolvedAt',v_result.resolved_at,
       'tiersCleared',v_result.tiers_cleared,'highestTier',v_result.highest_tier,'rewardBand',v_result.reward_band,
-      'bossDamage',v_result.boss_damage,'approach',v_result.result_json->>'approach','contributions',v_result.result_json->'contributions',
+      'bossDamage',v_result.boss_damage,'contributions',v_result.result_json->'contributions',
       -- Every tier fought (time, health left, how it ended) and the beats of the fights worth watching.
       'tiers',v_result.result_json->'tiers','replay',v_result.result_json->'replay'->'tiers') end,
     'finaleDue',v_event.status='active' and v_result.event_id is null and now()>=v_event.ends_at+interval '1 hour',
@@ -948,35 +943,42 @@ create or replace function public.party_event_donate_server_v1(p_account_id uuid
 returns jsonb language sql security definer set search_path='' as $$
   select private.party_weekly_event_supply_donate_v2(p_account_id,p_order_id,p_quantity,p_request_key);
 $$;
-create or replace function public.party_event_vote_server_v1(p_account_id uuid,p_vote_id uuid,p_choice text)
-returns jsonb language sql security definer set search_path='' as $$
-  select private.party_weekly_event_cast_vote_v2(p_vote_id,p_account_id,p_choice);
-$$;
-revoke all on function public.party_event_enroll_server_v1(uuid,uuid),public.party_event_donate_server_v1(uuid,uuid,integer,text),
-  public.party_event_vote_server_v1(uuid,uuid,text) from public,anon,authenticated;
-grant execute on function public.party_event_enroll_server_v1(uuid,uuid),public.party_event_donate_server_v1(uuid,uuid,integer,text),
-  public.party_event_vote_server_v1(uuid,uuid,text) to service_role;
+revoke all on function public.party_event_enroll_server_v1(uuid,uuid),public.party_event_donate_server_v1(uuid,uuid,integer,text)
+  from public,anon,authenticated;
+grant execute on function public.party_event_enroll_server_v1(uuid,uuid),public.party_event_donate_server_v1(uuid,uuid,integer,text)
+  to service_role;
 
--- The two party votes of each story: the route at stage 2 and the finale approach at stage 3.
--- The first option is the default when a vote times out. The stage 2 vote is the party's story
--- choice only. The stage 3 vote is the finale approach: the finale lock hands it to the resolver,
--- which gives each option a small edge (PARTY_EVENT_FINALE_APPROACHES in weekly-party-events-v2).
--- Labels live in the client (party-event-content.ts).
-create or replace function private.party_event_vote_options_v1(p_family text,p_stage smallint)
-returns text[] language sql immutable set search_path='' as $$
-  select case p_family||':'||p_stage
-    when 'broken_caravan:2' then array['guard_the_wagons','chase_the_raiders','scout_the_pass']
-    when 'broken_caravan:3' then array['storm_the_camp','ambush_the_warlord']
-    when 'nightfall_hunt:2' then array['track_by_moonlight','set_the_snares','drive_the_herd']
-    when 'nightfall_hunt:3' then array['corner_the_beast','bait_the_den']
-    when 'broken_wards:2' then array['mend_the_runes','hold_the_circle','burn_the_blight']
-    when 'broken_wards:3' then array['seal_the_breach','overload_the_wards']
-    when 'lost_reliquary:2' then array['map_the_vaults','disarm_the_traps','follow_the_echoes']
-    when 'lost_reliquary:3' then array['open_the_reliquary','silence_the_guardian']
-  end;
-$$;
-revoke all on function private.party_event_vote_options_v1(text,smallint) from public,anon,authenticated;
-grant execute on function private.party_event_vote_options_v1(text,smallint) to service_role;
+-- The party decides its way through the week on the party path (further down), one fork a day.
+-- The older stage votes are not used: a stage advances on its Event Points and required supplies
+-- alone. This replaces the advance rule of the private foundation, which waited for a stage 2 vote.
+create or replace function private.party_weekly_event_maybe_advance_v2(p_event_id uuid)
+returns jsonb language plpgsql security definer set search_path='' as $advance$
+declare
+  v_event private.party_weekly_event_instances_v2%rowtype;
+  v_goal integer;
+  v_updated boolean:=false;
+begin
+  if not exists(select 1 from private.party_weekly_event_gate_v2 where id=1 and enabled) then raise exception 'PARTY_WEEKLY_EVENTS_DISABLED';end if;
+  select * into v_event from private.party_weekly_event_instances_v2 where id=p_event_id for update;
+  if not found or v_event.status<>'active' then raise exception 'PARTY_EVENT_NOT_ACTIVE';end if;
+  if now()<v_event.starts_at or now()>=v_event.ends_at+interval '1 hour' then raise exception 'PARTY_EVENT_OUTSIDE_SETTLEMENT_WINDOW';end if;
+  loop
+    exit when v_event.stage>=3;
+    v_goal:=round(v_event.target_points*0.25)::integer+case when v_event.stage=2 then round(v_event.target_points*0.50)::integer else 0 end;
+    exit when v_event.event_points<v_goal;
+    -- Empty orders must never allow free progress: every stage needs a genuine supply sink.
+    exit when not exists(select 1 from private.party_weekly_event_supply_orders_v2 o
+      where o.event_id=p_event_id and o.stage=v_event.stage and o.kind='required');
+    exit when exists(select 1 from private.party_weekly_event_supply_orders_v2 o
+      where o.event_id=p_event_id and o.stage=v_event.stage and o.kind='required' and o.donated_quantity<o.target_quantity);
+    update private.party_weekly_event_instances_v2 set stage=stage+1 where id=p_event_id returning * into v_event;
+    v_updated:=true;
+  end loop;
+  return jsonb_build_object('eventId',p_event_id,'stage',v_event.stage,'progress',v_event.event_points,'target',v_event.target_points,
+    'advanced',v_updated,'completed',false);
+end $advance$;
+revoke all on function private.party_weekly_event_maybe_advance_v2(uuid) from public,anon,authenticated;
+grant execute on function private.party_weekly_event_maybe_advance_v2(uuid) to service_role;
 
 -- The saved game the Edge function freezes into a finale loadout. Only for an enrolled member of
 -- a still-active event.
@@ -1009,10 +1011,6 @@ begin
   select * into v_event from private.party_weekly_event_instances_v2 where id=p_event_id;
   return v_locked||jsonb_build_object('family',v_event.family,'difficulty',v_event.difficulty,'seed',v_event.seed,
     'startsAt',v_event.starts_at,'endsAt',v_event.ends_at,'serverNow',now(),
-    -- The finale approach: the stage 3 vote as decided, or its default while it is still open.
-    -- Null when the party never reached that vote.
-    'approach',(select coalesce(v.resolved_choice,v.default_choice) from private.party_weekly_event_votes_v2 v
-      where v.event_id=p_event_id and v.stage=3 limit 1),
     'orders',(select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('stage',o.stage,'kind',o.kind,'preparation',o.preparation,
       'itemId',o.item_id,'category',o.category,'tier',o.tier,'quantity',o.target_quantity,
       'estimatedGatherSeconds',o.estimated_gather_seconds,'donatedQuantity',o.donated_quantity))
@@ -1233,7 +1231,7 @@ grant execute on function private.party_event_contract_kinds_v1(text,smallint),p
 -- ---------------------------------------------------------------------------------------------
 create table if not exists private.party_event_path_forks_v1(
   event_id uuid not null references private.party_weekly_event_instances_v2(id) on delete cascade,
-  day smallint not null check(day between 1 and 7),
+  day smallint not null check(day between 1 and 6),
   opens_at timestamptz not null,
   closes_at timestamptz not null,
   status text not null default 'open' check(status in ('open','resolved')),
@@ -1296,7 +1294,9 @@ declare
 begin
   select * into v_event from private.party_weekly_event_instances_v2 where id=p_event_id for update;
   if not found or v_event.status<>'active' or now()<v_event.starts_at or now()>=v_event.ends_at then return null;end if;
-  v_day:=least(7,floor(extract(epoch from now()-v_event.starts_at)/86400)::integer+1)::smallint;
+  v_day:=(floor(extract(epoch from now()-v_event.starts_at)/86400)::integer+1)::smallint;
+  -- Six forks, one a day; the seventh day has none: it is the day of the finale.
+  if v_day>6 then return null;end if;
   if exists(select 1 from private.party_event_path_forks_v1 f where f.event_id=p_event_id and (f.day>=v_day or f.status='open')) then return null;end if;
   select coalesce(string_agg(f.day||'-'||f.chosen_slot,',' order by f.day),'') into v_path
   from private.party_event_path_forks_v1 f where f.event_id=p_event_id;
@@ -1363,7 +1363,7 @@ begin
     v_outcome:=jsonb_build_object('kind',v_kind,'targetSeconds',v_target);
   elsif v_node in ('encounter','elite') then
     -- A fight. The Edge function fights it with the members' saved characters and records the result.
-    v_outcome:=jsonb_build_object('pending',true,'tier',1+(p_day-1)/3+case when v_node='elite' then 2 else 0 end);
+    v_outcome:=jsonb_build_object('pending',true,'tier',1+(p_day-1)/2+case when v_node='elite' then 2 else 0 end);
   elsif v_node in ('cache','toll') then
     -- The required order with the most still to deliver, this stage first.
     select * into v_order from private.party_weekly_event_supply_orders_v2 o
@@ -1394,7 +1394,7 @@ returns jsonb language plpgsql security definer set search_path='' as $$
 declare v_event private.party_weekly_event_instances_v2%rowtype;
 begin
   if not exists(select 1 from private.party_weekly_event_gate_v2 where id=1 and enabled) then raise exception 'PARTY_WEEKLY_EVENTS_DISABLED';end if;
-  if p_day is null or p_day not between 1 and 7 or p_slot is null or p_slot not between 1 and 3 then raise exception 'PARTY_EVENT_PATH_INVALID';end if;
+  if p_day is null or p_day not between 1 and 6 or p_slot is null or p_slot not between 1 and 3 then raise exception 'PARTY_EVENT_PATH_INVALID';end if;
   select * into v_event from private.party_weekly_event_instances_v2 where id=p_event_id for update;
   if not found or v_event.status<>'active' then raise exception 'PARTY_EVENT_NOT_ACTIVE';end if;
   if not exists(select 1 from private.party_weekly_event_members_v2 m where m.event_id=p_event_id and m.account_id=p_account_id) then
@@ -1494,10 +1494,6 @@ begin
   select * into v_event from private.party_weekly_event_instances_v2 where id=p_event_id;
   return v_locked||jsonb_build_object('family',v_event.family,'difficulty',v_event.difficulty,'seed',v_event.seed,
     'startsAt',v_event.starts_at,'endsAt',v_event.ends_at,'serverNow',now(),
-    -- The finale approach: the stage 3 vote as decided, or its default while it is still open.
-    -- Null when the party never reached that vote.
-    'approach',(select coalesce(v.resolved_choice,v.default_choice) from private.party_weekly_event_votes_v2 v
-      where v.event_id=p_event_id and v.stage=3 limit 1),
     -- A fought encounter goes in as won or lost; one never fought changes nothing.
     'path',(select coalesce(jsonb_agg(case when f.node in ('encounter','elite') and (f.outcome->>'fought')='true'
         then f.node||case when (f.outcome->>'won')='true' then '_won' else '_lost' end else f.node end order by f.day),'[]'::jsonb)
@@ -1530,21 +1526,14 @@ begin
   where i.status='active' and now()>=i.starts_at and now()<i.ends_at
     and not exists(select 1 from private.party_event_contracts_v1 c where c.event_id=i.id);
   v_contracts:=private.party_event_contracts_process_v1(100);
-  -- Keep every running event moving: open the vote its stage is waiting for, close votes that are
-  -- decided or timed out, then advance any stage whose points, supplies and vote are all in.
+  -- Keep every running event moving: decide and open the forks of the party path, then advance any
+  -- stage whose points and supplies are in.
   for v_live in
     select i.id,i.family,i.stage,
       (select count(*) from private.party_weekly_event_members_v2 m where m.event_id=i.id) as members
     from private.party_weekly_event_instances_v2 i
     where i.status='active' and now()>=i.starts_at and now()<i.ends_at
   loop
-    if v_live.stage in (2,3) and v_live.members>=2 and not exists(
-      select 1 from private.party_weekly_event_votes_v2 v where v.event_id=v_live.id and v.stage=v_live.stage) then
-      v_options:=private.party_event_vote_options_v1(v_live.family,v_live.stage);
-      perform private.party_weekly_event_open_vote_v2(v_live.id,v_live.stage,v_options,v_options[1]);
-    end if;
-    perform private.party_weekly_event_vote_maybe_resolve_v2(v.id)
-    from private.party_weekly_event_votes_v2 v where v.event_id=v_live.id and v.status='open';
     -- The party path: decide a fork everyone voted on or whose day is over, then open today's.
     perform private.party_event_path_resolve_v1(v_live.id,f.day)
     from private.party_event_path_forks_v1 f where f.event_id=v_live.id and f.status='open';

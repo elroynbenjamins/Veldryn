@@ -11,7 +11,8 @@ import type { PartyFinaleApproachEdge } from './weekly-party-events-v2';
  * live in SQL (migration 20261221130000, "Party path"). This module holds what the two sides
  * must agree on: which node a sign can hide, and what each node is worth in the finale.
  */
-export const PARTY_EVENT_PATH_DAYS = 7;
+/** Six forks, one a day. The seventh day of the event has none: it is the day of the finale. */
+export const PARTY_EVENT_PATH_DAYS = 6;
 export const PARTY_EVENT_PATH_SIGNS = ['contract', 'cache', 'camp', 'danger', 'unknown'] as const;
 export type PartyEventPathSign = (typeof PARTY_EVENT_PATH_SIGNS)[number];
 export const PARTY_EVENT_PATH_NODES = ['contract', 'cache', 'toll', 'camp', 'shrine', 'plunder', 'ambush', 'encounter', 'elite'] as const;
@@ -62,7 +63,7 @@ export const PARTY_EVENT_PATH_ENCOUNTER_POINTS = { encounter: 3, elite: 5 } as c
 /** Must match the tier written by private.party_event_path_resolve_v1. */
 export function partyEventPathEncounterTier(day: number, elite: boolean): number {
   if (!Number.isInteger(day) || day < 1 || day > PARTY_EVENT_PATH_DAYS) throw new Error('party_path_invalid_day');
-  return 1 + Math.floor((day - 1) / 3) + (elite ? 2 : 0);
+  return 1 + Math.floor((day - 1) / 2) + (elite ? 2 : 0);
 }
 export const PARTY_EVENT_PATH_ENCOUNTER_EDGES: Readonly<Record<string, Readonly<Partial<PartyFinaleApproachEdge>>>> = {
   encounter_won: { outgoingBonus: 0.04 },

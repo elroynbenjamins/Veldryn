@@ -36,8 +36,8 @@ const NEXT_STEP_TEXT:Readonly<Record<PartyEventNextStep['kind'],string>>={
  join:'Your party is already on the road. Join them.',
  earn_points:'Earn {left} more Event Points. Hunts, gathering, crafting and dungeons with your party all count.',
  deliver_supplies:'Deliver the required supplies below.',
- cast_vote:'Cast your vote on the story decision below.',
- wait_vote:'Waiting for the party vote to close.',
+ choose_path:'Choose today\'s path on the party path below.',
+ advancing:'This stage is complete. The next one opens in a moment.',
  save_gear:'Save your gear for the finale below.',
  ready:'The goal is met. Extra supplies now make the finale easier.',
  finale_running:'The week is over and the finale is being fought. Check back shortly.',
@@ -111,7 +111,7 @@ export function PartyEventLivePanel({onRewardsChanged,ownedCount,partyRenown,api
   :upcoming||phase==='joinable'?[gl('Ends in')+' '+clock(status.cadence.eventEnd)]
   :event?[gl(PARTY_EVENT_DIFFICULTY_COPY[event.difficulty].name),gl('Event over')]:[];
  const eyebrow=gl(resting?'NEXT PARTY EVENT':phase==='finished'||phase==='reward_ready'?'PARTY EVENT · RESULT':'PARTY EVENT · THIS WEEK');
- const step=partyEventNextStep(status),stepText=gl(step.kind==='cast_vote'&&event?.stage===3?'Vote on how your party takes on the boss. Each choice changes the finale.':NEXT_STEP_TEXT[step.kind]).replace('{left}',n('left' in step?step.left:0));
+ const step=partyEventNextStep(status),stepText=gl(NEXT_STEP_TEXT[step.kind]).replace('{left}',n('left' in step?step.left:0));
  const standing=partyRenown===undefined?null:partyRenownStanding(partyRenown);
  const tabs:Tab[]=status.rankingsReleased?['event','shop','rankings']:['event','shop'];
  const openTab=(next:Tab)=>{setTab(next);setError('');setNotice('');};
@@ -163,7 +163,6 @@ export function PartyEventLivePanel({onRewardsChanged,ownedCount,partyRenown,api
 
    {live&&event?<PartyEventRunning {...shared} event={event} status={status} busy={busy} over={over} clock={clock} language={language} ownedCount={ownedCount}
     onDonate={(orderId,quantity)=>act(()=>api.donate(orderId,quantity),'Supplies delivered.',true)}
-    onVote={(voteId,option)=>void act(()=>api.vote(voteId,option),'Vote cast.')}
     onPathVote={(day,slot)=>void act(()=>api.pathVote(event.eventId,day,slot),'Vote cast.')}
     onRefreshLoadout={()=>act(async()=>{const result=await api.refreshLoadout();if(mounted.current)setNotice(gl(result.changed?'Gear saved for the finale.':'Your saved gear already matches what you have equipped.'));})}/>:null}
 

@@ -16,8 +16,6 @@ export const PARTY_EVENT_FINALE_TIERS=12;
 export interface PartyEventMember{accountId:string;name:string;activityPoints:number;specialPoints:number;loadoutSaved:boolean}
 export interface PartyEventSupplyOrder{orderId:string;stage:1|2|3;kind:'required'|'optional';preparation:string|null;itemId:string;
  category:string;tier:string;targetQuantity:number;donatedQuantity:number}
-export interface PartyEventVote{voteId:string;stage:2|3;options:string[];defaultChoice:string;resolvedChoice:string|null;closesAt:string;
- status:'open'|'resolved';ownChoice:string|null;ballots:number}
 export interface PartyEventContribution{accountId:string;role:'tank'|'damage'|'support';damage:number;healing:number;shielding:number;
  absorbedDamage:number;interrupts:number}
 export interface PartyEventRewardBundleView{kind:PartyEventRewardChoice|'participation';gold:number;combatXp:number;skillXp:number;
@@ -36,10 +34,10 @@ export interface PartyFinaleReplayTier{tier:number;cleared:boolean;reason:'victo
 export interface PartyEventInstance{
  eventId:string;partyId:string;startsAt:string;endsAt:string;family:PartyEventFamily;variation:string;difficulty:PartyEventDifficulty;
  memberCount:number;stage:1|2|3;eventPoints:number;targetPoints:number;status:'active'|'completed'|'expired';enrolled:boolean;
- members:PartyEventMember[];supplyOrders:PartyEventSupplyOrder[];votes:PartyEventVote[];
+ members:PartyEventMember[];supplyOrders:PartyEventSupplyOrder[];
  /** Party contracts of all three stages. Absent on a server that predates them. */contracts?:PartyEventContract[]|null;
  /** The party path. Absent on a server that predates it. */path?:PartyEventPath|null;
- finale:{resolvedAt:string;tiersCleared:number;highestTier:number;rewardBand:number;bossDamage:number;/** The stage 3 vote the party fought with. */approach?:string|null;contributions:PartyEventContribution[]|null;
+ finale:{resolvedAt:string;tiersCleared:number;highestTier:number;rewardBand:number;bossDamage:number;contributions:PartyEventContribution[]|null;
   /** Every tier fought, in order. */tiers?:PartyEventFinaleTier[]|null;/** The fights worth watching, as beats. */replay?:PartyFinaleReplayTier[]|null}|null;
  finaleDue:boolean;reward:PartyEventReward|null;
 }
@@ -80,15 +78,14 @@ export function partyEventPhase(status:PartyEventStatus):PartyEventPhase{
  if(status.party.memberCount<2)return 'needs_party';
  return status.party.isLeader?'startable':'waiting_for_leader';
 }
-export interface PartyEventStageView{stage:1|2|3;goal:number;points:number;pointsMet:boolean;requiredOpen:number;vote:PartyEventVote|null;
- blocker:'points'|'supplies'|'vote'|'finale'}
+export interface PartyEventStageView{stage:1|2|3;goal:number;points:number;pointsMet:boolean;requiredOpen:number;
+ blocker:'points'|'supplies'|'finale'}
 /** What still stands between the party and the next stage. */
 export function partyEventStageView(event:PartyEventInstance):PartyEventStageView{
  const goal=partyEventStageGoal(event.targetPoints,event.stage),pointsMet=event.eventPoints>=goal;
  const requiredOpen=event.supplyOrders.filter(order=>order.stage===event.stage&&order.kind==='required'&&order.donatedQuantity<order.targetQuantity).length;
- const vote=event.votes.find(row=>row.stage===event.stage)??null;
- const blocker=!pointsMet?'points':requiredOpen>0?'supplies':event.stage===2&&vote?.status!=='resolved'?'vote':event.stage===3?'finale':'points';
- return {stage:event.stage,goal,points:event.eventPoints,pointsMet,requiredOpen,vote,blocker};
+ const blocker=!pointsMet?'points':requiredOpen>0?'supplies':event.stage===3?'finale':'points';
+ return {stage:event.stage,goal,points:event.eventPoints,pointsMet,requiredOpen,blocker};
 }
 export function partyEventMemberPoints(member:PartyEventMember):number{return member.activityPoints+member.specialPoints;}
 
@@ -122,25 +119,29 @@ export interface PartyEventPathFork{day:number;status:'open'|'resolved';closesAt
   pending?:boolean;fought?:boolean;won?:boolean;tier?:number;bossLeft?:number;replay?:unknown}|null;
  ownSlot:number|null;options:PartyEventPathOption[]}
 export interface PartyEventPath{day:number;forks:PartyEventPathFork[]}
-export const PARTY_EVENT_PATH_DAYS=7;
+/** Six forks, one a day; the seventh day of the event is the finale's. */
+export const PARTY_EVENT_PATH_DAYS=6;
+/** Days an event runs. */
+export const PARTY_EVENT_DAYS=7;
 const PATH_SIGNS:readonly string[]=['contract','cache','camp','danger','unknown'];
 const PATH_NODES:readonly string[]=['contract','cache','toll','camp','shrine','plunder','ambush','encounter','elite'];
 export interface PartyEventTrailView{day:number;/** Decided forks, oldest first. */walked:PartyEventPathFork[];/** The fork waiting for votes. */open:PartyEventPathFork|null;
- /** Days after today that have no fork yet. */daysAhead:number}
+ /** Days after today that have no fork yet. */daysAhead:number;
+ /** The last day of the week has no fork: it is the day of the finale. */finaleDay:boolean}
 /** The trail as the screen draws it. Null when the server sent no path; a malformed fork is left out. */
 export function partyEventTrail(event:PartyEventInstance):PartyEventTrailView|null{
  const path=event.path;
  if(!path||!Array.isArray(path.forks))return null;
- const day=Math.min(PARTY_EVENT_PATH_DAYS,Math.max(1,Math.floor(Number(path.day)||1)));
+ const day=Math.min(PARTY_EVENT_DAYS,Math.max(1,Math.floor(Number(path.day)||1)));
  const forks=path.forks.filter(fork=>fork&&Number.isInteger(fork.day)&&fork.day>=1&&fork.day<=PARTY_EVENT_PATH_DAYS&&Array.isArray(fork.options)
   &&(fork.status==='resolved'
    ?PATH_NODES.includes(String(fork.node))&&[1,2,3].includes(Number(fork.chosenSlot))
    :fork.status==='open'&&fork.options.length===3&&fork.options.every(option=>option&&[1,2,3].includes(option.slot)&&PATH_SIGNS.includes(option.sign))))
   .sort((a,b)=>a.day-b.day);
  const open=forks.find(fork=>fork.status==='open')??null;
- const last=Math.max(day,...forks.map(fork=>fork.day));
+ const last=Math.min(PARTY_EVENT_PATH_DAYS,Math.max(day,...forks.map(fork=>fork.day)));
  return {day,walked:forks.filter(fork=>fork.status==='resolved'),open:open?{...open,options:[...open.options].sort((a,b)=>a.slot-b.slot)}:null,
-  daysAhead:PARTY_EVENT_PATH_DAYS-last};
+  daysAhead:PARTY_EVENT_PATH_DAYS-last,finaleDay:day>PARTY_EVENT_PATH_DAYS};
 }
 /** Seconds one member must put in to share in a contract's reward. */
 export function partyEventContractFairShareSeconds(contract:PartyEventContract,memberCount:number):number{
@@ -210,21 +211,20 @@ export function partyEventStageProgress(event:PartyEventInstance):[number,number
   return Math.max(0,Math.min(1,(event.eventPoints-from)/Math.max(1,to-from)));
  }) as [number,number,number];
 }
-export interface PartyEventGate{kind:'points'|'supplies'|'vote';done:boolean;have:number;need:number}
+export interface PartyEventGate{kind:'points'|'supplies';done:boolean;have:number;need:number}
 /** Everything the current stage asks for, each marked done or open, in the order it blocks. */
 export function partyEventStageGates(event:PartyEventInstance):PartyEventGate[]{
  const view=partyEventStageView(event);
  const required=event.supplyOrders.filter(order=>order.stage===event.stage&&order.kind==='required');
  const gates:PartyEventGate[]=[{kind:'points',done:view.pointsMet,have:Math.min(view.points,view.goal),need:view.goal}];
  if(required.length)gates.push({kind:'supplies',done:view.requiredOpen===0,have:required.length-view.requiredOpen,need:required.length});
- if(event.stage===2)gates.push({kind:'vote',done:view.vote?.status==='resolved',have:view.vote?.ballots??0,need:event.members.length});
  return gates;
 }
 export type PartyEventNextStep=
  |{kind:'rest'|'form_party'|'wait_leader'|'start'|'join'|'finale_running'|'collect'|'done'|'none'}
  |{kind:'earn_points';left:number}
  |{kind:'deliver_supplies';left:number}
- |{kind:'cast_vote'|'wait_vote'}
+ |{kind:'choose_path'|'advancing'}
  |{kind:'save_gear'|'ready'};
 /** The one thing this player should do now. */
 export function partyEventNextStep(status:PartyEventStatus):PartyEventNextStep{
@@ -239,11 +239,13 @@ export function partyEventNextStep(status:PartyEventStatus):PartyEventNextStep{
  if(phase==='finished')return {kind:'done'};
  if(phase!=='running'||!event)return {kind:'none'};
  const view=partyEventStageView(event);
- // An open vote the player has not answered comes first: it is the only step with a deadline.
- if(view.vote?.status==='open'&&!view.vote.ownChoice)return {kind:'cast_vote'};
+ // Today's fork the player has not voted on comes first: it is the only step with a deadline.
+ const fork=partyEventTrail(event)?.open;
+ if(fork&&!fork.ownSlot)return {kind:'choose_path'};
+ // Points and supplies are in: the server moves the stage on within a minute.
+ if(view.blocker==='points'&&view.pointsMet)return {kind:'advancing'};
  if(view.blocker==='points')return {kind:'earn_points',left:Math.max(0,view.goal-view.points)};
  if(view.blocker==='supplies')return {kind:'deliver_supplies',left:view.requiredOpen};
- if(view.blocker==='vote')return {kind:'wait_vote'};
  return {kind:status.loadoutSaved===false?'save_gear':'ready'};
 }
 /** Reward level for a number of cleared finale tiers: a new level every two tiers, six at most. */

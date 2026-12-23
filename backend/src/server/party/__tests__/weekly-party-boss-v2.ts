@@ -189,16 +189,16 @@ assert(repeat.totalBossDamage===result.totalBossDamage
   }
   assert(reachable.size===path.PARTY_EVENT_PATH_NODES.length,'every node can be found on the trail');
   assert(path.partyEventPathEdge([])===null&&path.partyEventPathEdge(null)===null,'an empty trail has no edge');
-  assert(path.partyEventPathEdge(Array(7).fill('plunder'))!.bossHealthCut===path.PARTY_EVENT_PATH_EDGE_CAP.bossHealthCut,'a week of plunder is capped');
-  assert(path.partyEventPathEdge(Array(7).fill('ambush'))!.outgoingBonus===path.PARTY_EVENT_PATH_EDGE_CAP.outgoingPenalty,'a week of ambushes is capped');
-  assert(path.partyEventPathEdge(Array(7).fill('camp'))!.extraSeconds===path.PARTY_EVENT_PATH_EDGE_CAP.extraSeconds,'a week of camps is capped');
-  const shrines=path.partyEventPathEdge(Array(7).fill('shrine'))!;
+  assert(path.partyEventPathEdge(Array(path.PARTY_EVENT_PATH_DAYS).fill('plunder'))!.bossHealthCut===path.PARTY_EVENT_PATH_EDGE_CAP.bossHealthCut,'a week of plunder is capped');
+  assert(path.partyEventPathEdge(Array(path.PARTY_EVENT_PATH_DAYS).fill('ambush'))!.outgoingBonus===path.PARTY_EVENT_PATH_EDGE_CAP.outgoingPenalty,'a week of ambushes is capped');
+  assert(path.partyEventPathEdge(Array(path.PARTY_EVENT_PATH_DAYS).fill('camp'))!.extraSeconds===path.PARTY_EVENT_PATH_EDGE_CAP.extraSeconds,'a week of camps is capped');
+  const shrines=path.partyEventPathEdge(Array(path.PARTY_EVENT_PATH_DAYS).fill('shrine'))!;
   assert(shrines.outgoingBonus===path.PARTY_EVENT_PATH_EDGE_CAP.outgoingBonus&&shrines.extraSeconds===path.PARTY_EVENT_PATH_EDGE_CAP.lostSeconds,'a week of shrines is capped both ways');
   const both=path.combinePartyFinaleEdges(path.partyEventPathEdge(['toll'])!,path.partyEventPathEdge(['camp','shrine'])!)!;
   assert(both.outgoingBonus===0.09&&both.extraSeconds===1&&both.damageReduction===0,'edges add up');
   const depth=(r:typeof result)=>{const last=r.tiers[r.tiers.length-1]!;return r.tiersCleared+(last.cleared?0:last.partyDamage/Math.max(1,last.bossMaxHp));};
   const good=resolvePartyEventDayEightBoss({...battleInput,path:['plunder','camp','toll']});
-  const best=resolvePartyEventDayEightBoss({...battleInput,path:['plunder','plunder','plunder','shrine','shrine','camp','camp']});
+  const best=resolvePartyEventDayEightBoss({...battleInput,path:['plunder','plunder','plunder','shrine','shrine','camp']});
   const bad=resolvePartyEventDayEightBoss({...battleInput,path:['ambush','ambush','ambush']});
   assert(good.path.join()==='plunder,camp,toll','the trail is recorded with the result');
   assert(depth(good)>depth(result),'a good trail carries the party further: '+depth(good).toFixed(2)+' vs '+depth(result).toFixed(2));
@@ -211,9 +211,11 @@ assert(repeat.totalBossDamage===result.totalBossDamage
   // Encounters on the party path: one fight with the saved characters, at a tier that rises through the week.
   const path=require('../weekly-party-path-v1') as typeof import('../weekly-party-path-v1');
   const {resolvePartyEventPathEncounter}=require('../weekly-party-boss-v2') as typeof import('../weekly-party-boss-v2');
-  assert([1,2,3,4,5,6,7].map(day=>path.partyEventPathEncounterTier(day,false)).join()==='1,1,1,2,2,2,3','an encounter starts easy and rises');
-  assert(path.partyEventPathEncounterTier(7,true)===5&&path.partyEventPathEncounterTier(1,true)===3,'an elite is two tiers higher');
-  rejects(()=>path.partyEventPathEncounterTier(8,false),'party_path_invalid_day');
+  assert(path.PARTY_EVENT_PATH_DAYS===6,'six days of path; the seventh is the finale');
+  assert([1,2,3,4,5,6].map(day=>path.partyEventPathEncounterTier(day,false)).join()==='1,1,2,2,3,3','an encounter starts easy and rises');
+  assert(path.partyEventPathEncounterTier(6,true)===5&&path.partyEventPathEncounterTier(1,true)===3,'an elite is two tiers higher');
+  rejects(()=>path.partyEventPathEncounterTier(7,false),'party_path_invalid_day');
+  rejects(()=>resolvePartyEventDayEightBoss({...battleInput,path:Array(7).fill('camp')}),'party_boss_invalid_path');
   const base={eventId:battleInput.eventId,family:battleInput.family,difficulty:battleInput.difficulty,seed:battleInput.seed,
     eventStartsAtMs:battleInput.eventStartsAtMs,eventEndsAtMs:battleInput.eventEndsAtMs,frozen:battleInput.frozen};
   const fight=resolvePartyEventPathEncounter({...base,day:1,elite:false});
@@ -221,7 +223,7 @@ assert(repeat.totalBossDamage===result.totalBossDamage
   assert(fight.won===(fight.bossLeft===0)&&fight.won===fight.replay!.cleared,'winning means the enemy is down');
   assert(JSON.stringify(resolvePartyEventPathEncounter({...base,day:1,elite:false}))===JSON.stringify(fight),'an encounter replays the same');
   assert(JSON.stringify(fight).length<20000,'an encounter fits its fork row');
-  const elite=resolvePartyEventPathEncounter({...base,day:7,elite:true});
+  const elite=resolvePartyEventPathEncounter({...base,day:6,elite:true});
   assert(elite.tier===5&&elite.replay!.bossMaxHp>fight.replay!.bossMaxHp,'an elite is a bigger fight');
   assert(elite.bossLeft>=fight.bossLeft,'an elite is at least as hard');
   const alone=resolvePartyEventPathEncounter({...base,day:1,elite:false,frozen:battleInput.frozen.slice(0,1)});
@@ -232,38 +234,7 @@ assert(repeat.totalBossDamage===result.totalBossDamage
   const unfought=path.partyEventPathEdge(['encounter','elite'])!;
   assert(unfought.outgoingBonus===0&&unfought.extraSeconds===0,'a fight never fought changes nothing');
   assert(resolvePartyEventDayEightBoss({...battleInput,path:['elite_won','encounter_lost']}).path.join()==='elite_won,encounter_lost','fights are recorded with the finale');
-  if(process.env.PARTY_APPROACH_REPORT)console.log('encounter day 1 won',fight.won,'left',fight.bossLeft,'| elite day 7 won',elite.won,'left',elite.bossLeft);
-}
-{
-  // The stage 3 vote: every option of every story is a real, bounded and different edge.
-  const {PARTY_EVENT_FINALE_APPROACHES}=require('../weekly-party-events-v2') as typeof import('../weekly-party-events-v2');
-  assert(result.approach===null,'no vote means no approach');
-  rejects(()=>resolvePartyEventDayEightBoss({...battleInput,approach:'corner_the_beast'}),'party_boss_invalid_approach');
-  rejects(()=>resolvePartyEventDayEightBoss({...battleInput,approach:'toString'}),'party_boss_invalid_approach');
-  const seen=new Set<string>();
-  for(const [family,options] of Object.entries(PARTY_EVENT_FINALE_APPROACHES)){
-    const keys=Object.keys(options);
-    assert(keys.length===2,'two approaches: '+family);
-    const plain=resolvePartyEventDayEightBoss({...battleInput,family:family as typeof battleInput.family});
-    const score=(r:typeof plain)=>{const last=r.tiers[r.tiers.length-1]!;return r.tiersCleared+(last.cleared?0:last.partyDamage/last.bossMaxHp);};
-    for(const key of keys){
-      const e=options[key]!;
-      assert(Math.abs(e.outgoingBonus)<=.10&&Math.abs(e.damageReduction)<=.05&&e.bossHealthCut>=0&&e.bossHealthCut<=.06
-        &&e.bossDefenseCut>=0&&e.bossDefenseCut<=.15&&e.bossShieldCut>=0&&e.bossShieldCut<=.5&&e.extraSeconds>=0&&e.extraSeconds<=6,
-        'an approach stays a small edge: '+key);
-      assert(e.outgoingBonus>0||e.bossHealthCut>0||e.bossDefenseCut>0||e.bossShieldCut>0||e.extraSeconds>0,
-        'every approach helps win the race against the clock: '+key);
-      const shape=JSON.stringify(e);
-      assert(!seen.has(family+shape),'the two approaches of a story differ: '+key);seen.add(family+shape);
-      const chosen=resolvePartyEventDayEightBoss({...battleInput,family:family as typeof battleInput.family,approach:key});
-      assert(chosen.approach===key,'the approach is recorded with the result');
-      const again=resolvePartyEventDayEightBoss({...battleInput,family:family as typeof battleInput.family,approach:key});
-      assert(again.totalBossDamage===chosen.totalBossDamage,'an approach replays the same');
-      assert(score(chosen)>score(plain),'an approach always carries the party further: '+key+' '+score(chosen).toFixed(2)+' vs '+score(plain).toFixed(2));
-      assert(score(chosen)<=score(plain)+1.5,'an approach is not worth more than a tier and a half: '+key+' '+score(chosen).toFixed(2)+' vs '+score(plain).toFixed(2));
-      if(process.env.PARTY_APPROACH_REPORT)console.log(family,key,'depth',score(chosen).toFixed(2),'plain',score(plain).toFixed(2),'band',chosen.rewardBand,'vs',plain.rewardBand);
-    }
-  }
+  if(process.env.PARTY_APPROACH_REPORT)console.log('encounter day 1 won',fight.won,'left',fight.bossLeft,'| elite day 6 won',elite.won,'left',elite.bossLeft);
 }
 const tampered=structuredClone(tank);
 tampered.actor.stats.attackPower*=100;

@@ -9,7 +9,6 @@ export const partyEventsApi={
  start:(difficulty:PartyEventDifficulty)=>coopClient.partyEventAction<{eventId:string}>('start',{difficulty}),
  enroll:(eventId:string)=>coopClient.partyEventAction<{eventId:string}>('enroll',{eventId}),
  donate:(orderId:string,quantity:number)=>coopClient.partyEventDonate(orderId,quantity,coopRequestId()),
- vote:(voteId:string,choice:string)=>coopClient.partyEventAction<{resolved?:boolean}>('vote',{voteId,choice}),
  pathVote:(eventId:string,day:number,slot:number)=>coopClient.partyEventAction<{resolved?:boolean}>('path',{eventId,day,slot}),
  refreshLoadout:()=>coopClient.partyEventAction<{changed:boolean}>('loadout',{}),
  claim:(eventId:string,choice:PartyEventRewardChoice|null,professionSkill?:string)=>coopClient.partyEventAction<{status:'claimed'|'already_claimed';sigilsGranted:number}>(

@@ -5,13 +5,13 @@ import {
  partyEventCountdown,partyEventErrorText,partyEventPhase,partyEventRewardTier,partyEventStageGoal,partyEventStageView,
  type PartyEventInstance,type PartyEventStatus,
 } from '../src/core/party-events-live';
-import {PARTY_SIGIL_OFFER_COPY,PARTY_SIGIL_SHOP_SECTIONS,partyEventVoteLabel,PARTY_EVENT_FAMILY_COPY} from '../src/content/party-event-content';
+import {PARTY_SIGIL_OFFER_COPY,PARTY_SIGIL_SHOP_SECTIONS,PARTY_EVENT_FAMILY_COPY} from '../src/content/party-event-content';
 import {PARTY_SIGIL_SHOP_CATALOG_V1} from '../../../backend/src/server/party/party-sigil-shop-v1';
 import {WEEKLY_PARTY_EVENT_FAMILIES} from '../../../backend/src/server/party/weekly-party-events-v2';
 
 const week='2026-12-21T00:00:00.000Z',end='2026-12-28T00:00:00.000Z',next='2027-01-11T00:00:00.000Z';
 const event=(over:Partial<PartyEventInstance>={}):PartyEventInstance=>({eventId:'e',partyId:'p',startsAt:week,endsAt:end,family:'broken_caravan',variation:'v',
- difficulty:'standard',memberCount:3,stage:1,eventPoints:0,targetPoints:100,status:'active',enrolled:true,members:[],supplyOrders:[],votes:[],finale:null,finaleDue:false,reward:null,...over});
+ difficulty:'standard',memberCount:3,stage:1,eventPoints:0,targetPoints:100,status:'active',enrolled:true,members:[],supplyOrders:[],finale:null,finaleDue:false,reward:null,...over});
 const status=(over:Partial<PartyEventStatus>={}):PartyEventStatus=>({released:true,rankingsReleased:true,serverNow:'2026-12-23T12:00:00.000Z',sigils:0,
  cadence:{active:true,eventStart:week,eventEnd:end,nextEventStart:next,family:'broken_caravan'},party:{partyId:'p',isLeader:true,memberCount:3},event:null,...over});
 const reward=(state:string)=>({status:state,participationOnly:false,choice:null,bundle:null,rewardBand:3,personalPoints:20,sigilsGranted:0,sigils:100});
@@ -42,8 +42,7 @@ const order=(donated:number,kind:'required'|'optional'='required')=>({orderId:'o
 assert.equal(partyEventStageView(event({eventPoints:10,supplyOrders:[order(0)]})).blocker,'points');
 assert.equal(partyEventStageView(event({eventPoints:30,supplyOrders:[order(4)]})).blocker,'supplies');
 assert.equal(partyEventStageView(event({eventPoints:30,supplyOrders:[order(4,'optional'),order(10)]})).requiredOpen,0,'optional orders never block');
-const vote={voteId:'v',stage:2 as const,options:['a','b'],defaultChoice:'a',resolvedChoice:null,closesAt:end,status:'open' as const,ownChoice:null,ballots:0};
-assert.equal(partyEventStageView(event({stage:2,eventPoints:80,votes:[vote]})).blocker,'vote');
+assert.equal(partyEventStageView(event({stage:2,eventPoints:80})).blocker,'points','no vote stands between stage 2 and stage 3');
 assert.equal(partyEventStageView(event({stage:3,eventPoints:100})).blocker,'finale');
 
 assert.deepEqual([4,5,14,15].map(partyEventRewardTier),['none','participation','participation','full']);
@@ -60,12 +59,7 @@ for(const section of PARTY_SIGIL_SHOP_SECTIONS)assert.ok(Object.values(PARTY_SIG
 assert.deepEqual(Object.keys(PARTY_EVENT_FAMILY_COPY).sort(),Object.keys(WEEKLY_PARTY_EVENT_FAMILIES).sort());
 for(const family of Object.keys(WEEKLY_PARTY_EVENT_FAMILIES) as (keyof typeof PARTY_EVENT_FAMILY_COPY)[])
  assert.equal(PARTY_EVENT_FAMILY_COPY[family].name,WEEKLY_PARTY_EVENT_FAMILIES[family].name);
-assert.equal(partyEventVoteLabel('guard_the_wagons'),'Guard the wagons');
-const sql=readFileSync(join(process.cwd(),'../../backend/supabase/migrations/20261221130000_party_events_live_service_v1.sql'),'utf8');
-const options=[...sql.matchAll(/when '\w+:[23]' then array\[([^\]]+)\]/g)].flatMap(match=>match[1]!.split(',').map(option=>option.trim().replace(/'/g,'')));
-assert.equal(options.length,20,'four stories, a three-way and a two-way vote each');
-for(const option of options)assert.ok(/^[A-Z][a-z]+( [a-z]+)+$/.test(partyEventVoteLabel(option)),'authored label for '+option);
-assert.equal(partyEventVoteLabel('a_new_choice'),'A new choice');
+assert.ok(!/party_event_vote_options_v1|party_event_vote_server_v1/.test(readFileSync(join(process.cwd(),'../../backend/supabase/migrations/20261221130000_party_events_live_service_v1.sql'),'utf8')),'the stage votes are gone from the server');
 console.log('PASS party events live: phases, stage blockers, reward tiers, shop and story copy');
 
 // --- Redesign helpers ---
@@ -76,7 +70,6 @@ import {
 import {weeklyPartyBudget} from '../../../backend/src/server/party/weekly-party-events-v2';
 {
  const order=(stage:1|2|3,kind:'required'|'optional',donated:number)=>({orderId:'o'+stage+kind+donated,stage,kind,preparation:null,itemId:'X',category:'wood',tier:'common',targetQuantity:10,donatedQuantity:donated});
- const vote=(own:string|null,state:'open'|'resolved'='open')=>({voteId:'v',stage:2 as const,options:['a','b'],defaultChoice:'a',resolvedChoice:state==='resolved'?'a':null,closesAt:end,status:state,ownChoice:own,ballots:own?1:0});
  const run=(over:Partial<PartyEventInstance>,extra:Partial<PartyEventStatus>={})=>status({event:event({targetPoints:100,...over}),...extra});
 
  // Party sizes use the server's own targets.
@@ -86,9 +79,11 @@ import {weeklyPartyBudget} from '../../../backend/src/server/party/weekly-party-
  // The next step names the real blocker.
  assert.deepEqual(partyEventNextStep(run({eventPoints:10})),{kind:'earn_points',left:15});
  assert.deepEqual(partyEventNextStep(run({eventPoints:30,supplyOrders:[order(1,'required',3),order(1,'required',10),order(1,'optional',0)]})),{kind:'deliver_supplies',left:1});
- assert.deepEqual(partyEventNextStep(run({stage:2,eventPoints:40,votes:[vote(null)]})),{kind:'cast_vote'},'an unanswered vote outranks points');
- assert.deepEqual(partyEventNextStep(run({stage:2,eventPoints:40,votes:[vote('a')]})),{kind:'earn_points',left:35});
- assert.deepEqual(partyEventNextStep(run({stage:2,eventPoints:80,votes:[vote('a')]})),{kind:'wait_vote'});
+ const fork=(ownSlot:number|null)=>({day:2,forks:[{day:2,status:'open' as const,closesAt:end,chosenSlot:null,node:null,outcome:null,ownSlot,
+  options:[{slot:1,sign:'camp' as const,votes:0},{slot:2,sign:'danger' as const,votes:0},{slot:3,sign:'cache' as const,votes:0}]}]});
+ assert.deepEqual(partyEventNextStep(run({stage:2,eventPoints:40,path:fork(null)})),{kind:'choose_path'},'today\'s unanswered fork outranks points');
+ assert.deepEqual(partyEventNextStep(run({stage:2,eventPoints:40,path:fork(2)})),{kind:'earn_points',left:35});
+ assert.deepEqual(partyEventNextStep(run({stage:2,eventPoints:80,path:fork(2)})),{kind:'advancing'},'stage 2 needs no vote');
  assert.deepEqual(partyEventNextStep(run({stage:3,eventPoints:100})),{kind:'ready'});
  assert.deepEqual(partyEventNextStep(run({stage:3,eventPoints:100},{loadoutSaved:false})),{kind:'save_gear'});
  assert.deepEqual(partyEventNextStep(status()),{kind:'start'});
@@ -98,7 +93,7 @@ import {weeklyPartyBudget} from '../../../backend/src/server/party/weekly-party-
  // Gates list what the stage asks for, in blocking order.
  assert.deepEqual(partyEventStageGates(event({targetPoints:100,eventPoints:30,supplyOrders:[order(1,'required',3),order(1,'required',10)]})),
   [{kind:'points',done:true,have:25,need:25},{kind:'supplies',done:false,have:1,need:2}]);
- assert.deepEqual(partyEventStageGates(event({targetPoints:100,stage:2,eventPoints:40,members:[],votes:[vote('a')]})).map(gate=>gate.kind),['points','vote']);
+ assert.deepEqual(partyEventStageGates(event({targetPoints:100,stage:2,eventPoints:40,members:[]})).map(gate=>gate.kind),['points']);
 
  // The stage road.
  assert.deepEqual(partyEventStageProgress(event({targetPoints:100,eventPoints:10})),[0.4,0,0]);
@@ -156,24 +151,6 @@ import {weeklyPartyBudget} from '../../../backend/src/server/party/weekly-party-
  distinct(families.map(family=>content.PARTY_EVENT_SUPPLY_PURPOSE[family]),'supply purpose');
  distinct(families.flatMap(family=>['reinforced','provisions','specialist'].map(key=>content.partyEventPreparationParts(family,key)!.name)),'preparation names');
  if(content.partyEventPreparationParts('broken_caravan','unknown')!==null)throw new Error('an unknown preparation has no label');
-}
-{
- // The words on each stage 3 option quote the server's numbers.
- const server=require('../../../backend/src/server/party/weekly-party-events-v2') as typeof import('../../../backend/src/server/party/weekly-party-events-v2');
- const content=require('../src/content/party-event-content') as typeof import('../src/content/party-event-content');
- const pct=(share:number)=>Math.round(Math.abs(share)*100)+'%';
- let options=0;
- for(const approaches of Object.values(server.PARTY_EVENT_FINALE_APPROACHES))for(const [key,e] of Object.entries(approaches)){
-  options++;
-  const text=content.PARTY_EVENT_APPROACH_EFFECT[key];
-  if(!text)throw new Error('approach without words: '+key);
-  const expected=[e.outgoingBonus?pct(e.outgoingBonus)+' more damage':'',e.damageReduction<0?'takes '+pct(e.damageReduction)+' more':'',e.bossHealthCut?pct(e.bossHealthCut)+' less health':'',
-   e.bossDefenseCut?pct(e.bossDefenseCut)+' less defence':'',e.bossShieldCut?pct(e.bossShieldCut)+' smaller':'',e.extraSeconds?e.extraSeconds+' more seconds':''].filter(Boolean);
-  for(const part of expected)if(!text.includes(part))throw new Error('approach words do not match the server: '+key+' needs "'+part+'"');
-  if((text.match(/\d+/g)??[]).length!==expected.length)throw new Error('approach words promise a number the server does not have: '+key);
-  if(content.partyEventVoteLabel(key)===key.replace(/_/g,' ').replace(/^./,l=>l.toUpperCase())&&!key.includes('_'))throw new Error('approach without a label: '+key);
- }
- if(options!==Object.keys(content.PARTY_EVENT_APPROACH_EFFECT).length)throw new Error('an approach effect is described that the server does not have');
 }
 {
  // The finale breakdown and replay read only what the server recorded, and survive bad data.
@@ -305,8 +282,10 @@ import {weeklyPartyBudget} from '../../../backend/src/server/party/weekly-party-
   fork(2,'open',{options:[option(1,'camp')]}),fork(9,'open')]}))!;
  if(trail.walked.map(f=>f.day).join()!=='1')throw new Error('only well-formed decided forks are walked');
  if(trail.open?.day!==3||trail.open.options.map(o=>o.slot).join()!=='1,2,3')throw new Error('the open fork, paths in order');
- if(trail.daysAhead!==4||trail.day!==3)throw new Error('four days still in the dark after day 3');
- if(live.partyEventTrail(event({day:7,forks:[]}))!.daysAhead!==0)throw new Error('nothing ahead on the last day');
+ if(trail.daysAhead!==3||trail.day!==3||trail.finaleDay)throw new Error('three days still in the dark after day 3 of a six-day path');
+ const last=live.partyEventTrail(event({day:7,forks:[]}))!;
+ if(last.daysAhead!==0||last.day!==7||!last.finaleDay)throw new Error('the seventh day is the finale day, with no fork');
+ if(live.PARTY_EVENT_PATH_DAYS!==6||live.PARTY_EVENT_DAYS!==7)throw new Error('six days of path in a seven-day event');
  // An extra contract from the path shows in every stage.
  const contract={stage:1,slot:5,kind:'combat' as const,targetSeconds:100,progressSeconds:0,completed:false,ownSeconds:0,ownPoints:0};
  if(live.partyEventStageContracts({stage:3,contracts:[contract,{...contract,slot:2}]} as never).map(c=>c.slot).join()!=='5')throw new Error('path contracts are not tied to a stage');

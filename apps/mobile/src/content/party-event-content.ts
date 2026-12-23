@@ -76,6 +76,7 @@ export const PARTY_EVENT_PATH_GUIDE={
   'The most votes win. A tie goes to the party leader.',
   'A fork is decided when everyone has voted or the day ends. If nobody votes, the trail picks.',
   'A fight uses the gear each member saved for the finale. It needs at least two saved characters.',
+  'There are six forks, one a day. The seventh day is the finale.',
   'No path can end the event. A bad one costs reward, not the run.',
  ],
 } as const;
@@ -108,18 +109,7 @@ export const PARTY_EVENT_SUPPLY_PURPOSE:Readonly<Record<PartyEventFamily,string>
  broken_wards:'Herbs and stone in equal parts, to cleanse and reset the ward stones.',
  lost_reliquary:'Mostly ore: tools and braces to hold the vault open.',
 };
-const VOTE_LABELS:Readonly<Record<string,string>>={
- guard_the_wagons:'Guard the wagons',chase_the_raiders:'Chase the raiders',scout_the_pass:'Scout the pass',
- storm_the_camp:'Storm the camp',ambush_the_warlord:'Ambush the warlord',
- track_by_moonlight:'Track by moonlight',set_the_snares:'Set the snares',drive_the_herd:'Drive the herd',
- corner_the_beast:'Corner the beast',bait_the_den:'Bait the den',
- mend_the_runes:'Mend the runes',hold_the_circle:'Hold the circle',burn_the_blight:'Burn the blight',
- seal_the_breach:'Seal the breach',overload_the_wards:'Overload the wards',
- map_the_vaults:'Map the vaults',disarm_the_traps:'Disarm the traps',follow_the_echoes:'Follow the echoes',
- open_the_reliquary:'Open the reliquary',silence_the_guardian:'Silence the guardian',
-};
 const readable=(id:string)=>id.replace(/_/g,' ').replace(/^./,letter=>letter.toUpperCase());
-export const partyEventVoteLabel=(choice:string)=>VOTE_LABELS[choice]??readable(choice);
 /** Each story's own name for the three preparations. The effect is the same in every story. */
 const PREPARATION_NAMES:Readonly<Record<PartyEventFamily,Readonly<Record<string,string>>>>={
  broken_caravan:{reinforced:'Plated wagons',provisions:'Field rations',specialist:'Hired crossbows'},
@@ -157,18 +147,6 @@ const BOSS_MOVES:Readonly<Record<string,string>>={
 };
 export const partyEventBossMoveKnown=(id:string)=>Object.prototype.hasOwnProperty.call(BOSS_MOVES,id);
 export const partyEventBossMoveName=(id:string|undefined)=>!id?'':BOSS_MOVES[id]??readable(id.replace(/^PE_(V\d+_)?/,'').toLowerCase());
-/** What each stage 3 vote option does in the finale. Mirrors PARTY_EVENT_FINALE_APPROACHES in
- * weekly-party-events-v2 (a test checks the numbers quoted here against it). */
-export const PARTY_EVENT_APPROACH_EFFECT:Readonly<Record<string,string>>={
- storm_the_camp:'The boss starts every tier with 5% less health.',
- ambush_the_warlord:'The boss has 12% less defence.',
- corner_the_beast:'Every tier gets 5 more seconds on the clock.',
- bait_the_den:'Your party deals 5% more damage.',
- seal_the_breach:'Every shield the boss raises is 40% smaller.',
- overload_the_wards:'Your party deals 7% more damage, but takes 4% more.',
- open_the_reliquary:'The boss starts every tier with 2% less health, and every tier gets 2 more seconds.',
- silence_the_guardian:'Every shield the boss raises is 50% smaller.',
-};
 export const PARTY_EVENT_REWARD_COPY:Readonly<Record<PartyEventRewardChoice,{name:string;detail:string}>>={
  warrior:{name:"Warrior's Cache",detail:'Gold and combat XP.'},
  artisan:{name:"Artisan's Cache",detail:'Gold and XP for one profession you pick.'},
@@ -220,7 +198,7 @@ export const PARTY_EVENT_DIFFICULTY_BONUS:Readonly<Record<PartyEventDifficulty,s
 /** How an event week goes, for the resting screen. */
 export const PARTY_EVENT_HOW_IT_WORKS=[
  {title:'Gather',detail:'Play together to earn Event Points and deliver supplies.'},
- {title:'Decide',detail:'Vote on how the story goes on.'},
+ {title:'Choose',detail:'Each day your party votes on one of three hidden paths.'},
  {title:'Prepare',detail:'Finish the goal. Extra supplies make the finale easier.'},
  {title:'Finale',detail:'When the week ends your party fights the boss automatically, with the gear each player saved.'},
 ] as const;

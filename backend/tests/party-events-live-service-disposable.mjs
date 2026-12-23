@@ -13,7 +13,6 @@ import {PGlite} from '@electric-sql/pglite';
 import {createRequire} from 'node:module';
 // The real planner, compiled by the step before this one (see test:party-events-live).
 const {planServerPartyEvent}=createRequire(import.meta.url)('../dist/online/backend/src/server/party/weekly-party-event-planner-v2.js');
-const {PARTY_EVENT_FINALE_APPROACHES}=createRequire(import.meta.url)('../dist/online/backend/src/server/party/weekly-party-events-v2.js');
 
 const here=path.dirname(fileURLToPath(import.meta.url));
 const migrations=path.join(here,'../supabase/migrations');
@@ -105,28 +104,22 @@ try{
   contributions:Array.from({length:size},()=>({damage:damage/size,healing:10,shielding:5,absorbedDamage:3,interrupts:1}))});
  const locked=await value('select public.party_event_finale_lock_server_v1($1)',[event]);
  assert.equal(locked.roster.length,3);assert.equal(locked.difficulty,'heroic');assert.equal(locked.seed,42);
- assert.equal(locked.approach,null,'a party that never reached the stage 3 vote has no finale approach');
+ assert.equal('approach' in locked,false,'the stage votes are gone: the path is the only choice');
  assert.deepEqual(locked.path,[],'a party that walked no trail has no path');
  assert.equal((await value('select public.party_event_finale_record_server_v1($1,$2)',[event,result(5,90000,3)])).rewardBand,3);
  assert.equal((await value('select public.party_event_finale_record_server_v1($1,$2)',[event,result(9,1,3)])).alreadyRecorded,true,'a finale is recorded once');
- // The stage 3 vote is the finale approach: decided if the party decided it, its default while still open.
- const rivalFamily=await value('select family from private.party_weekly_event_instances_v2 where id=$1',[rivalEvent]);
- const rivalOptions=await value('select private.party_event_vote_options_v1($1,3::smallint)',[rivalFamily]);
- await db.query("insert into private.party_weekly_event_votes_v2(event_id,stage,options,default_choice,closes_at) values($1,3,$2::jsonb,$3,now())",[rivalEvent,JSON.stringify(rivalOptions),rivalOptions[0]]);
  // A fork still open when the week ends is decided by the lock, and its node goes to the resolver.
- await db.query(`insert into private.party_event_path_forks_v1(event_id,day,opens_at,closes_at) values($1,7,now()-interval '1 day',now()+interval '1 hour')`,[rivalEvent]);
- await db.query(`insert into private.party_event_path_options_v1(event_id,day,slot,sign,node) values($1,7,1,'camp','camp'),($1,7,2,'danger','ambush'),($1,7,3,'cache','cache')`,[rivalEvent]);
- await db.query('insert into private.party_event_path_ballots_v1(event_id,day,account_id,slot) values($1,7,$2,2)',[rivalEvent,rivalAccounts[0]]);
+ await db.query(`insert into private.party_event_path_forks_v1(event_id,day,opens_at,closes_at) values($1,3,now()-interval '1 day',now()+interval '1 hour')`,[rivalEvent]);
+ await db.query(`insert into private.party_event_path_options_v1(event_id,day,slot,sign,node) values($1,3,1,'camp','camp'),($1,3,2,'danger','ambush'),($1,3,3,'cache','cache')`,[rivalEvent]);
+ await db.query('insert into private.party_event_path_ballots_v1(event_id,day,account_id,slot) values($1,3,$2,2)',[rivalEvent,rivalAccounts[0]]);
  const rivalLock=await value('select public.party_event_finale_lock_server_v1($1)',[rivalEvent]);
  assert.deepEqual(rivalLock.path,['ambush'],'the lock decides an open fork and hands over the walked nodes');
  // Fights on the trail go to the finale as won or lost; one never fought goes in as it is.
  await db.query(`insert into private.party_event_path_forks_v1(event_id,day,opens_at,closes_at,status,chosen_slot,node,outcome,resolved_at) values
   ($1,4,now(),now(),'resolved',1,'elite','{"fought":true,"won":true}',now()),($1,5,now(),now(),'resolved',1,'encounter','{"fought":true,"won":false}',now()),
   ($1,6,now(),now(),'resolved',1,'encounter','{"fought":false,"won":false}',now())`,[rivalEvent]);
- assert.deepEqual((await value('select public.party_event_finale_lock_server_v1($1)',[rivalEvent])).path,['elite_won','encounter_lost','encounter','ambush']);
- assert.equal(rivalLock.approach,rivalOptions[0],'an undecided vote falls back to its default');
- await db.query("update private.party_weekly_event_votes_v2 set resolved_choice=$2,status='resolved' where event_id=$1 and stage=3",[rivalEvent,rivalOptions[1]]);
- assert.equal((await value('select public.party_event_finale_lock_server_v1($1)',[rivalEvent])).approach,rivalOptions[1],'the decided vote is the approach');
+ assert.deepEqual((await value('select public.party_event_finale_lock_server_v1($1)',[rivalEvent])).path,['ambush','elite_won','encounter_lost','encounter']);
+ await assert.rejects(db.query(`insert into private.party_event_path_forks_v1(event_id,day,opens_at,closes_at) values($1,7,now(),now())`,[rivalEvent]),/check/,'the seventh day has no fork');
  await db.query('select public.party_event_finale_record_server_v1($1,$2)',[rivalEvent,result(3,50000,2)]);
 
  // --- Rankings ------------------------------------------------------------------------------------
@@ -228,14 +221,10 @@ try{
    values($1,2,'required','GREENWOOD_LOG','wood','common',10,10,200)`,[live]);
   await db.query('select private.party_event_tick_v1()');
   const opened=(await value('select public.party_event_status_server_v1($1)',[voters[0]])).event;
-  assert.equal(opened.eventId,live);assert.equal(opened.stage,2);assert.equal(opened.votes.length,1);assert.equal(opened.votes[0].status,'open');
-  assert.equal(opened.votes[0].defaultChoice,opened.votes[0].options[0]);
-  for(const account of voters)await db.query('select public.party_event_vote_server_v1($1,$2,$3)',[account,opened.votes[0].voteId,opened.votes[0].options[1]]);
-  await db.query('select private.party_event_tick_v1()');
-  const advanced=(await value('select public.party_event_status_server_v1($1)',[voters[0]])).event;
-  assert.equal(advanced.votes[0].resolvedChoice,opened.votes[0].options[1]);assert.equal(advanced.stage,3,'points, supplies and the vote are in');
-  await db.query('select private.party_event_tick_v1()');
-  assert.equal((await value('select public.party_event_status_server_v1($1)',[voters[0]])).event.votes.length,2,'the finale vote opens at stage 3');
+  // No stage vote stands in the way: with the points and the supplies in, the tick moves the stage on.
+  assert.equal(opened.eventId,live);assert.equal(opened.stage,3,'points and supplies are in, so the stage advances');
+  assert.equal('votes' in opened,false,'the stage votes are gone');
+  assert.equal(await value('select count(*)::int from private.party_weekly_event_votes_v2 where event_id=$1',[live]),0,'no stage vote is opened');
   // --- Party contracts: nine shared goals, filled by verified play in the stage the event is in ----
   {
    const rules=createRequire(import.meta.url)('../dist/online/backend/src/server/party/weekly-party-events-v2.js');
@@ -286,7 +275,7 @@ try{
    console.log('PASS: party contracts (plan and targets match the server, progress, completion, fair share, no double counting)');
   }
   // --- The party path: one hidden three-way fork a day -----------------------------------------
-  {
+  pathBlock:{
    const path=createRequire(import.meta.url)('../dist/online/backend/src/server/party/weekly-party-path-v1.js');
    const rolled=await value(`select jsonb_object_agg(s||':'||r,private.party_event_path_node_v1(s,r)) from unnest($1::text[]) s cross join generate_series(0,99) r`,[[...path.PARTY_EVENT_PATH_SIGNS]]);
    for(const sign of path.PARTY_EVENT_PATH_SIGNS)for(let roll=0;roll<100;roll++)
@@ -295,6 +284,10 @@ try{
    const vote='select public.party_event_path_vote_server_v1($1,$2,$3,$4)';
    const options=`select jsonb_agg(jsonb_build_array(slot,sign,node) order by slot) from private.party_event_path_options_v1 where event_id=$1`;
    let trail=await pathOf(voters[0]);
+   if(trail.day>path.PARTY_EVENT_PATH_DAYS){
+    assert.equal(trail.forks.length,0,'the seventh day opens no fork');
+    console.log('SKIP: party path forks (today is the finale day of the calendar week)');break pathBlock;
+   }
    assert.equal(trail.forks.length,1,'the tick opened today\'s fork');
    const day=trail.day,fork=trail.forks[0];
    assert.equal(fork.day,day);assert.equal(fork.status,'open');assert.equal(fork.node,null);assert.equal(fork.chosenSlot,null);
@@ -371,7 +364,8 @@ try{
    assert.equal(await points(),50+path.PARTY_EVENT_PATH_ENCOUNTER_POINTS.elite,'a won elite pays the party Event Points');
    const won=(await pathOf(voters[0])).forks[0].outcome;
    assert.equal(won.won,true);assert.equal(won.points,path.PARTY_EVENT_PATH_ENCOUNTER_POINTS.elite);assert.deepEqual(won.replay,{tier:3,beats:[]});
-   await rejects(record,[live,trail.day===7?6:7,'{}'],'PARTY_EVENT_PATH_INVALID');
+   await rejects(record,[live,trail.day===6?5:6,'{}'],'PARTY_EVENT_PATH_INVALID');
+   await rejects(vote,[voters[0],live,7,1],'PARTY_EVENT_PATH_INVALID');
    // Nobody votes: the fork is decided for the party once its day is over.
    await db.query('delete from private.party_event_path_forks_v1 where event_id=$1',[live]);
    await db.query('select private.party_event_path_open_v1($1)',[live]);
@@ -406,12 +400,8 @@ try{
    await rejects('select public.party_event_start_server_v1($1,$2,5,$3)',[starters[0],difficulty,JSON.stringify(blueprint.orders.filter(order=>order.kind==='required'))],'PARTY_EVENT_');
   }
   await rejects('select public.party_event_start_server_v1($1,$2,5,$3)',[starters[1],'standard','[]'],'PARTY_EVENT_LEADER_REQUIRED');
-  console.log('PASS: running event (votes, stage advance, starting with the planned supplies)');
+  console.log('PASS: running event (stage advance without a vote, starting with the planned supplies)');
  }else console.log('SKIP: running-event part (not a calendar event week)');
- for(const family of ['broken_caravan','nightfall_hunt','broken_wards','lost_reliquary'])for(const stage of [2,3])
-  assert.ok((await value('select private.party_event_vote_options_v1($1,$2::smallint)',[family,stage])).length>=2,family+' stage '+stage+' has vote options');
- for(const [family,options] of Object.entries(PARTY_EVENT_FINALE_APPROACHES))
-  assert.deepEqual(await value('select private.party_event_vote_options_v1($1,3::smallint)',[family]),Object.keys(options),family+': every stage 3 option has a finale edge, default first');
 
  // --- Grants --------------------------------------------------------------------------------------
  const open=(await db.query(`select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace

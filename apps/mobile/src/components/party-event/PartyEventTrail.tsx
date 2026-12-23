@@ -2,7 +2,7 @@ import {useState,type ReactElement} from 'react';
 import {Pressable,Text,View} from 'react-native';
 import {useGameTheme} from '../../theme/ThemeContext';
 import {localizedItemName} from '../../i18n/starter-item-names';
-import {PARTY_EVENT_PATH_DAYS,partyEventTrail,type PartyEventInstance,type PartyEventPathFork} from '../../core/party-events-live';
+import {PARTY_EVENT_DAYS,partyEventTrail,type PartyEventInstance,type PartyEventPathFork} from '../../core/party-events-live';
 import {PARTY_EVENT_PATH_GUIDE,PARTY_EVENT_PATH_NODE_COPY,PARTY_EVENT_PATH_SIGN_COPY,partyEventPathOutcome} from '../../content/party-event-content';
 import {PartyEventFinaleReplay} from './PartyEventFinaleReplay';
 import {PartyEventGuide,PartyEventHelpButton} from './PartyEventGuide';
@@ -70,8 +70,8 @@ export function PartyEventTrail({event,busy,over,clock,s,gl,n,language,onPathVot
     </Pressable>;})}</View>);
   nodes.push(<Text key="closes" style={[s.trailNote,mask,{position:'absolute',alignSelf:'center',top:y+82,paddingHorizontal:8}]}>{gl('Closes in')} {clock(open.closesAt)}</Text>);
   from=choices;top+=MAP.fork;
- }else if(waiting){
-  nodes.push(<Text key="waiting" style={[s.trailNote,mask,{position:'absolute',alignSelf:'center',top:top+2,paddingHorizontal:8}]}>{gl('The next fork opens tomorrow')}</Text>);
+ }else if(waiting||(trail.finaleDay&&!over)){
+  nodes.push(<Text key="waiting" style={[s.trailNote,mask,{position:'absolute',alignSelf:'center',top:top+2,paddingHorizontal:8}]}>{gl(waiting?'The next fork opens tomorrow':'Finale day: the fight starts when the day ends')}</Text>);
   top+=MAP.note;
  }
  for(let row=0;row<ahead;row++){
@@ -89,7 +89,7 @@ export function PartyEventTrail({event,busy,over,clock,s,gl,n,language,onPathVot
  nodes.push(<Text key="finaleWord" style={[s.trailNote,{position:'absolute',left:0,right:0,top:finale.y+26}]}>{gl('Finale')}</Text>);
  return <View style={s.card}>
   <View style={s.between}><Text style={s.cardTitle}>{gl('Party path')}</Text>
-   <View style={s.trailHead}><Text style={s.meta}>{gl('Day {day} of {days}').replace('{day}',n(trail.day)).replace('{days}',n(PARTY_EVENT_PATH_DAYS))}</Text>
+   <View style={s.trailHead}><Text style={s.meta}>{gl('Day {day} of {days}').replace('{day}',n(trail.day)).replace('{days}',n(PARTY_EVENT_DAYS))}</Text>
     <PartyEventHelpButton s={s} gl={gl} onPress={()=>setGuide(true)}/></View></View>
   <View style={{height:top+MAP.finale}} onLayout={event=>setWidth(event.nativeEvent.layout.width)}>
    {width>0?<>{lines}{nodes}</>:null}

@@ -52,7 +52,7 @@ async function run(){
   cadence:{active:true,family:'broken_caravan'},party:{partyId:'p',isLeader:accountId===accounts[0],memberCount:3},
   event:event&&{...event,enrolled:roster.includes(accountId),status:result?'completed':'active',
    members:roster.map(id=>({accountId:id,name:'Hero',activityPoints:20,specialPoints:0,loadoutSaved:loadouts.has(id)})),
-   supplyOrders:orders,votes:[],finale:result&&{tiersCleared:result.tiersCleared,rewardBand:result.rewardBand},
+   supplyOrders:orders,finale:result&&{tiersCleared:result.tiersCleared,rewardBand:result.rewardBand},
    finaleDue:!result&&clock>=week+7*86400000+3600000,
    reward:rewards.has(accountId)?{status:rewards.get(accountId)!.status,bundle:rewards.get(accountId)!.bundle}:null}});
  const services:GameplayServices={
@@ -107,6 +107,7 @@ async function run(){
     case 'party_sigil_shop_purchase_server_v1':
      assert.equal(args.p_roll,.42,'the chest roll is drawn on the server');
      return {status:'purchased',offerId:args.p_offer_id,rewardId:'EQ2_PARTY_WEAPON_T2_RAVAGER',sigils:1} as T;
+    case 'party_event_path_vote_server_v1':return {voted:true,day:args.p_day,slot:args.p_slot} as T;
     default:throw new Error('unexpected rpc '+name);
    }
   },
@@ -151,9 +152,13 @@ async function run(){
   saves.get(accounts[0]!)!.state.character!.equipment.ring=undefined;saves.get(accounts[0]!)!.revision++;
   assert.deepEqual((await call(0,'POST','/coop/party-event/loadout',{})).body,{changed:true},'changing gear re-freezes the loadout on request');
 
-  // --- Donations and votes are passed through with validated shapes --------------------------------
+  // --- Donations and path votes are passed through with validated shapes ---------------------------
   assert.equal((await call(1,'POST','/coop/party-event/donate',{orderId:eventId,quantity:0,requestId:'request-0001'})).status,400);
-  assert.equal((await call(1,'POST','/coop/party-event/vote',{voteId:eventId,choice:'DROP TABLE'})).status,400);
+  assert.equal((await call(1,'POST','/coop/party-event/vote',{voteId:eventId,choice:'storm_the_camp'})).status,404,'the stage votes are gone');
+  assert.deepEqual((await call(1,'POST','/coop/party-event/path',{eventId,day:2,slot:3})).body,{voted:true,day:2,slot:3},'a path vote reaches the database');
+  assert.equal((await call(1,'POST','/coop/party-event/path',{eventId,day:7,slot:1})).status,400,'the seventh day has no fork');
+  assert.equal((await call(1,'POST','/coop/party-event/path',{eventId,day:1,slot:4})).status,400);
+  assert.equal((await call(1,'POST','/coop/party-event/path',{eventId:'nope',day:1,slot:1})).status,400);
   assert.equal((await call(1,'POST','/coop/party-event/reward',{eventId,choice:'everything'})).status,400);
 
   // --- Day 8: the first member to look resolves the finale on the real combat engine ----------------

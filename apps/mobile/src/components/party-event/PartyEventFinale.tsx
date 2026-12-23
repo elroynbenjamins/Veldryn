@@ -5,7 +5,7 @@ import {PartyEventFinaleReplay} from './PartyEventFinaleReplay';
 import {
  PARTY_EVENT_FINALE_TIERS,partyEventClock,partyEventDamageShares,partyEventTierSummaries,partyFinaleReplayTiers,partyEventTierLadder,partyEventTiersToNextBand,type PartyEventInstance,
 } from '../../core/party-events-live';
-import {PARTY_EVENT_APPROACH_EFFECT,partyEventVoteLabel,PARTY_EVENT_BOSS_TAGLINE,PARTY_EVENT_DIFFICULTY_COPY,PARTY_EVENT_FAMILY_COPY,PARTY_EVENT_ROLE_COPY} from '../../content/party-event-content';
+import {PARTY_EVENT_BOSS_TAGLINE,PARTY_EVENT_DIFFICULTY_COPY,PARTY_EVENT_FAMILY_COPY,PARTY_EVENT_ROLE_COPY} from '../../content/party-event-content';
 import {partyEventBannerArt,partyEventFamilyTint} from '../../theme/party-event-art';
 import type {PartyEventShared} from './party-event-styles';
 
@@ -43,7 +43,7 @@ export function PartyEventFinaleCard({event,n,s,gl}:PartyEventShared&{event:Part
     <Text style={[s.rungText,state==='cleared'&&s.rungTextCleared,state==='fell'&&s.rungTextFell]}>{index+1}</Text></View>)}
   </View>
   <Text style={s.strong}>{outcome}</Text>
-  {finale.approach&&PARTY_EVENT_APPROACH_EFFECT[finale.approach]?<Text style={s.meta}>{gl('Your approach')}: {gl(partyEventVoteLabel(finale.approach))}. {gl(PARTY_EVENT_APPROACH_EFFECT[finale.approach])}</Text>:null}
+
   {toNext>0?<Text style={s.meta}>{gl(toNext===1?'One more tier would have reached reward level {band}.':'{tiers} more tiers would have reached reward level {band}.').replace('{tiers}',String(toNext)).replace('{band}',String(finale.rewardBand+1))}</Text>:null}
 
   {canWatch?<GameButton title={gl('Watch the finale')} onPress={()=>setWatching(true)}/>:null}

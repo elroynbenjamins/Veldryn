@@ -19,10 +19,10 @@ import {combatantFromVerifiedSnapshot, type VerifiedCombatSnapshot} from '../com
 import type {CombatantDefinition} from '../combat/types';
 import {deriveRole} from '../coop/role-readiness';
 import type {AuthoritativeLoadoutRecord, LoadoutRepository} from '../coop/loadout-snapshots';
-import {partyFinaleApproachEdge, PARTY_EVENT_BOSS_NAMES, type PartyFinaleApproachEdge} from './weekly-party-events-v2';
+import {PARTY_EVENT_BOSS_NAMES, type PartyFinaleApproachEdge} from './weekly-party-events-v2';
 import {buildPartyFinaleReplayTier,PARTY_FINALE_REPLAY_EARLY_BEATS,PARTY_FINALE_REPLAY_MAX_BEATS,PARTY_FINALE_REPLAY_VERSION,type PartyFinaleReplayTier} from './weekly-party-finale-replay-v1';
 import type {WeeklyPartyDifficulty, WeeklyPartyFamily, WeeklyPartyPreparation, PartySupplyOrder} from './weekly-party-events-v2';
-import {combinePartyFinaleEdges,partyEventPathEdge,partyEventPathEncounterTier,PARTY_EVENT_PATH_ENCOUNTER_MIN_ROSTER} from './weekly-party-path-v1';
+import {partyEventPathEdge,partyEventPathEncounterTier,PARTY_EVENT_PATH_ENCOUNTER_MIN_ROSTER} from './weekly-party-path-v1';
 
 export const PARTY_EVENT_BOSS_MAX_TIERS=12;
 export const PARTY_EVENT_BOSS_SETTLEMENT_GRACE_MS=60*60*1000;
@@ -337,8 +337,6 @@ export interface PartyBossResolution {
   /** Every eligible member shares the party's earned boss reward band. */
   rewardBand:number;
   preparation:PartyBossPreparation;
-  /** The stage 3 vote the party went in with; null when it never reached that vote. */
-  approach:string|null;
   /** The nodes of the trail the party walked, in day order. */
   path:string[];
   contributions:PartyBossContribution[];
@@ -406,8 +404,6 @@ export function resolvePartyEventDayEightBoss(input:{
   nowMs:number;
   frozen:readonly FrozenPartyBossLoadout[];
   orders:readonly VerifiedOrderProgress[];
-  /** The decided stage 3 vote, read from the vote row by the server. Never a client value. */
-  approach?:string|null;
   /** The decided nodes of the party's trail, read from the fork rows by the server. */
   path?:readonly string[]|null;
 }):PartyBossResolution {
@@ -427,9 +423,9 @@ export function resolvePartyEventDayEightBoss(input:{
   const levels=actors.map(actor=>actor.level);
   const medianLevel=partyEventRosterMedianLevel(levels);
   const preparation=deriveVerifiedPartyBossPreparation(input.orders);
-  const approach=input.approach??null,path=[...(input.path??[])];
-  // The stage 3 approach and the trail add up to one edge.
-  const approachEdge=combinePartyFinaleEdges(partyFinaleApproachEdge(input.family,approach),partyEventPathEdge(path));
+  const path=[...(input.path??[])];
+  // What the party met on its path is its edge in the finale.
+  const approachEdge=partyEventPathEdge(path);
   const players=actors.map(actor=>applyPartyFinaleApproach(applyVerifiedPartyPreparation(actor,preparation),approachEdge));
   const aggregate=new Map(input.frozen.map(x=>[x.characterId,{
     accountId:x.accountId,characterId:x.characterId,role:x.actor.role as 'tank'|'damage'|'support',
@@ -501,6 +497,6 @@ export function resolvePartyEventDayEightBoss(input:{
   const rewardBand=Math.min(6,Math.floor((tiersCleared+fractional)/2)+1);
   return {ruleset:PARTY_EVENT_BOSS_RULESET,completedAtMs:input.nowMs,tiersCleared,highestTierReached:tiers.length,
     totalBossDamage:Math.round(totalBossDamage),totalPossibleBossHp:Math.round(totalPossibleBossHp),
-    rewardBand,preparation,approach,path,contributions,tiers,
+    rewardBand,preparation,path,contributions,tiers,
     replay:{version:PARTY_FINALE_REPLAY_VERSION,tiers:fights.map((fight,index)=>index===fights.length-1?fight.full:fight.brief)}};
 }

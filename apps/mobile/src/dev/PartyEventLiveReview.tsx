@@ -8,8 +8,8 @@ import type {PartyEventsApi} from '../online/party-events';
 import type {PartyEventInstance,PartyEventStatus,PartyFinaleReplayBeat,PartyFinaleReplayTier} from '../core/party-events-live';
 import {PARTY_SIGIL_SHOP_CATALOG_V1} from '../../../../backend/src/server/party/party-sigil-shop-v1';
 
-type Scene='start'|'running'|'vote'|'approach'|'reward'|'resting';
-const SCENES:readonly Scene[]=['start','running','vote','approach','reward','resting'];
+type Scene='start'|'running'|'finale day'|'reward'|'resting';
+const SCENES:readonly Scene[]=['start','running','finale day','reward','resting'];
 const now='2026-12-23T12:00:00.000Z',week='2026-12-21T00:00:00.000Z',end='2026-12-28T00:00:00.000Z',next='2027-01-11T00:00:00.000Z';
 const members=[{accountId:'a',name:'Aldric',activityPoints:22,specialPoints:4,loadoutSaved:true},{accountId:'b',name:'Mirelle',activityPoints:11,specialPoints:0,loadoutSaved:true},
  {accountId:'c',name:'Tobren',activityPoints:3,specialPoints:0,loadoutSaved:false}];
@@ -43,7 +43,7 @@ function demoFight(tier:number,cleared:boolean,seconds:number,bossMaxHp:number,s
 }
 function build(scene:Scene,sigils:number):PartyEventStatus{
  const base:PartyEventInstance={eventId:'e',partyId:'p',startsAt:week,endsAt:end,family:'broken_caravan',variation:'bandits_crossing',difficulty:'veteran',memberCount:3,
-  stage:1,eventPoints:40,targetPoints:135,status:'active',enrolled:true,members,votes:[],finale:null,finaleDue:false,reward:null,
+  stage:1,eventPoints:40,targetPoints:135,status:'active',enrolled:true,members,finale:null,finaleDue:false,reward:null,
   // Day 3 of the party path: two forks walked, today's open with one vote in.
   path:{day:3,forks:[
    {day:1,status:'resolved',closesAt:new Date(Date.now()-2*86_400_000).toISOString(),chosenSlot:1,node:'plunder',outcome:{},ownSlot:1,
@@ -73,12 +73,13 @@ function build(scene:Scene,sigils:number):PartyEventStatus{
  const rest={active:false,eventStart:week,eventEnd:end,nextEventStart:next,family:'broken_caravan'} as const;
  const live={active:true,eventStart:week,eventEnd:end,nextEventStart:next,family:'broken_caravan'} as const;
  const event:PartyEventInstance|null=scene==='running'?base
-  :scene==='vote'?{...base,stage:2,eventPoints:104,votes:[{voteId:'v',stage:2,options:['guard_the_wagons','chase_the_raiders','scout_the_pass'],defaultChoice:'guard_the_wagons',
-    resolvedChoice:null,closesAt:'2026-12-23T16:00:00.000Z',status:'open',ownChoice:'chase_the_raiders',ballots:1}]}
-  :scene==='approach'?{...base,stage:3,eventPoints:120,votes:[{voteId:'v3',stage:3,options:['storm_the_camp','ambush_the_warlord'],defaultChoice:'storm_the_camp',
-    resolvedChoice:null,closesAt:'2026-12-23T16:00:00.000Z',status:'open',ownChoice:null,ballots:0}]}
+  // The seventh day: all six forks walked, no fork today, the fight starts when the day ends.
+  :scene==='finale day'?{...base,stage:3,eventPoints:135,path:{day:7,forks:([['plunder',1,{}],['encounter',2,{tier:1,fought:true,won:true,points:3,bossLeft:0,replay:demoFight(1,true,52,48000)}],
+     ['camp',3,{}],['ambush',2,{}],['shrine',1,{}],['elite',2,{tier:5,fought:true,won:false,bossLeft:310}]] as const).map(([node,slot,outcome],index)=>({day:index+1,status:'resolved' as const,
+      closesAt:new Date(Date.now()-(6-index)*86_400_000).toISOString(),chosenSlot:slot,node,outcome,ownSlot:slot,
+      options:[{slot:1,sign:'danger' as const,votes:1},{slot:2,sign:'unknown' as const,votes:1},{slot:3,sign:'camp' as const,votes:1}]}))}}
   :scene==='reward'?{...base,status:'completed',stage:3,eventPoints:135,
-    finale:{resolvedAt:end,tiersCleared:7,highestTier:8,rewardBand:4,bossDamage:182340,approach:'ambush_the_warlord',contributions:[
+    finale:{resolvedAt:end,tiersCleared:7,highestTier:8,rewardBand:4,bossDamage:182340,contributions:[
      {accountId:'a',role:'tank',damage:41200,healing:0,shielding:5200,absorbedDamage:38800,interrupts:6},
      {accountId:'b',role:'support',damage:22140,healing:61300,shielding:9100,absorbedDamage:0,interrupts:2},
      {accountId:'c',role:'damage',damage:119000,healing:0,shielding:0,absorbedDamage:0,interrupts:1}],
@@ -97,7 +98,6 @@ export default function PartyEventLiveReview(){
   start:async()=>{setScene('running');return {eventId:'e'};},
   enroll:async()=>({eventId:'e'}),
   donate:async()=>({donated:10}),
-  vote:async()=>({resolved:false}),
   pathVote:async()=>({resolved:false}),
   refreshLoadout:async()=>({changed:false}),
   claim:async()=>{setSigils(value=>value+144);return {status:'claimed',sigilsGranted:144};},

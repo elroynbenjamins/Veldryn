@@ -100,7 +100,7 @@ export function CoopSocialEchoPicker({
      <Text style={[s.slotPower,slot.kind==='auto'&&s.slotDim]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{slot.combatPower===null?'CP —':'CP '+displayCombatPower(slot.combatPower,true)}</Text>
      <View style={[s.slotMark,slot.kind==='chosen'&&s.slotMarkChosen,slot.kind==='host'&&s.slotMarkHost,isFocused&&s.slotMarkFocused]}/>
     </>;
-    return tappable?<Pressable key={slot.key} accessibilityRole="button" accessibilityLabel={t(slot.role)+': '+(slot.kind==='auto'?t('auto'):slot.name)+(slot.combatPower===null?'':', CP '+displayCombatPower(slot.combatPower))} accessibilityHint={slot.kind==='auto'?'Tap to pick an ally':'Tap to change'} onPress={()=>{const next=focusRole===slot.role?null:slot.role;setFocusRole(next);if(next&&!expanded)setExpanded(true);}} style={({pressed})=>[s.slot,slot.kind==='chosen'&&s.slotChosen,isFocused&&s.slotFocused,pressed&&s.pressed]}>{inner}</Pressable>
+    return tappable?<Pressable key={slot.key} accessibilityRole="button" accessibilityLabel={t(slot.role)+': '+(slot.kind==='auto'?t('auto'):slot.name)+(slot.combatPower===null?'':', CP '+displayCombatPower(slot.combatPower))} accessibilityHint={slot.kind==='auto'?t('tapPick'):t('tapChange')} onPress={()=>{const next=focusRole===slot.role?null:slot.role;setFocusRole(next);if(next&&!expanded)setExpanded(true);}} style={({pressed})=>[s.slot,slot.kind==='chosen'&&s.slotChosen,isFocused&&s.slotFocused,pressed&&s.pressed]}>{inner}</Pressable>
     :<View key={slot.key} accessible accessibilityLabel={t(slot.role)+': '+t('you')+', CP '+displayCombatPower(slot.combatPower??0)} style={[s.slot,s.slotHost]}>{inner}</View>;
    })}
   </View>
@@ -114,7 +114,7 @@ export function CoopSocialEchoPicker({
      <Text style={[s.filterText,filter===option&&s.filterTextSelected]}>{option==='all'?t('all'):option==='friend'?t('friends'):t('guild')}</Text>
     </Pressable>)}
    </View>
-   {focusRole?<Pressable accessibilityRole="button" accessibilityLabel={'Clear '+focusRole+' filter'} onPress={()=>setFocusRole(null)} style={({pressed})=>[s.roleFilter,pressed&&s.pressed]}><Text style={s.roleFilterText}>{focusRole==='tank'?'Tank':focusRole==='support'?'Support':'Damage'} only</Text><Text style={s.roleFilterClear}>x</Text></Pressable>:null}
+   {focusRole?<Pressable accessibilityRole="button" accessibilityLabel={t('clearRoleFilter')} onPress={()=>setFocusRole(null)} style={({pressed})=>[s.roleFilter,pressed&&s.pressed]}><Text style={s.roleFilterText}>{t(focusRole)} only</Text><Text style={s.roleFilterClear}>×</Text></Pressable>:null}
    {candidates.length>6?<TextInput accessibilityLabel={t('searchHint')}
     style={s.search} placeholder={t('search')}
     placeholderTextColor={C.textMuted} value={search} onChangeText={setSearch}

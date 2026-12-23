@@ -27,12 +27,16 @@ import {
 import {PROFILE_COSMETIC_COMMERCE_RELEASED} from '../core/release-flags';
 import {
   applyServerCommerceEntitlements,
+  clearPendingPurchase,
   googlePlayBillingErrorMessage,
+  googlePlayPurchaseEvidence,
   loadAccountCommerceEntitlements,
   loadGooglePlayBillingContext,
   prepareGooglePlayPurchase,
   refreshGooglePlayEntitlements,
   restoreGooglePlayPurchases,
+  retryPendingPurchases,
+  storePendingPurchase,
   verifyGooglePlayPurchase,
   type GooglePlayBillingContext,
 } from '../online/play-billing';
@@ -150,8 +154,12 @@ function AndroidGooglePlayCommercePanel({state,onChange,online=false,onRefreshCo
     if(token)verifyingTokens.current.add(token);
     const revision=++purchaseRevision.current;
     busyRef.current=true;setBusy(true);setError('');setNotice('');
+    let evidence:ReturnType<typeof googlePlayPurchaseEvidence>|undefined;
+    try{evidence=googlePlayPurchaseEvidence(purchase);}catch{}
+    if(evidence)await storePendingPurchase(evidence,owner);
     try{
       const result=await verifyGooglePlayPurchase(purchase,owner);
+      if(evidence)await clearPendingPurchase(evidence.purchaseToken);
       if(viewerRef.current!==owner||purchaseRevision.current!==revision)return;
       await apply(result,owner);
       if(viewerRef.current!==owner||purchaseRevision.current!==revision)return;
@@ -199,6 +207,11 @@ function AndroidGooglePlayCommercePanel({state,onChange,online=false,onRefreshCo
         if(!current())return;
         const ownedPurchases=purchases.filter((row:any)=>row.store==='google'&&'obfuscatedAccountIdAndroid' in row&&row.obfuscatedAccountIdAndroid===next.obfuscatedAccountId&&row.purchaseState==='purchased');
         if(ownedPurchases.length){const restored=await restoreGooglePlayPurchases(ownedPurchases,owner);if(current())await apply(restored,owner);}
+      }
+      // Retry purchases whose verification failed on a previous session.
+      if(current()){
+        const retried=await retryPendingPurchases(owner);
+        if(retried&&current())await apply(retried,owner);
       }
     }catch(e){if(current())setError(googlePlayBillingErrorMessage(e))}
     finally{await ownershipRead;refreshingRef.current=false;if(viewerRef.current===owner)setRefreshing(false);}

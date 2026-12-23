@@ -100,6 +100,40 @@ const PREVIOUS_TONIC_INPUTS:Record<string,readonly ItemStack[]>={
  'BREW_GREATER_VIGOR_TONIC':[{itemId:'RIVER_MINT',quantity:3},{itemId:'CAVELICHEN',quantity:2}],
  'BREW_GREATER_WARD_TONIC':[{itemId:'IRONBLOOM',quantity:3},{itemId:'CROWN_SAGE',quantity:2}],
 };
+/** Paid inputs of brews started before the December 2026 material rebalance.
+ * Tonics list only their herbs: Holy Water and Tempering Dust are matched below.
+ * When a recipe changes, record its old inputs here or saves with that brew
+ * running can no longer be loaded. */
+const PRE_REBALANCE_BREW_INPUTS:Readonly<Record<string,readonly ItemStack[]>>={
+ 'BREW_DEWLEAF_DRAUGHT':[{itemId:'DEWLEAF',quantity:10}],
+ 'BREW_RIVERHEART_DRAUGHT':[{itemId:'RIVER_MINT',quantity:25}],
+ 'BREW_OATHBLOOM_DRAUGHT':[{itemId:'DEWLEAF',quantity:20},{itemId:'OATHBLOSSOM',quantity:10}],
+ 'BREW_VIGOR_TONIC':[{itemId:'DEWLEAF',quantity:20}],
+ 'BREW_WARD_TONIC':[{itemId:'DEWLEAF',quantity:25}],
+ 'BREW_HARMONY_TONIC':[{itemId:'DEWLEAF',quantity:30}],
+ 'BREW_GREATER_VIGOR_TONIC':[{itemId:'RIVER_MINT',quantity:15},{itemId:'IRONBLOOM',quantity:10}],
+ 'BREW_GREATER_WARD_TONIC':[{itemId:'IRONBLOOM',quantity:15},{itemId:'RIVER_MINT',quantity:15}],
+ 'BREW_GREATER_HARMONY_TONIC':[{itemId:'RIVER_MINT',quantity:15},{itemId:'IRONBLOOM',quantity:20}],
+ 'BREW_OATH_VIGOR_TONIC':[{itemId:'CAVELICHEN',quantity:15},{itemId:'OATHBLOSSOM',quantity:15}],
+ 'BREW_OATH_WARD_TONIC':[{itemId:'CROWN_SAGE',quantity:15},{itemId:'OATHBLOSSOM',quantity:15}],
+ 'BREW_OATH_HARMONY_TONIC':[{itemId:'CROWN_SAGE',quantity:20},{itemId:'OATHBLOSSOM',quantity:15}],
+ 'BREW_GREATER_VIGOR_TONIC_SUNSCAR':[{itemId:'SUNSCALE',quantity:10},{itemId:'RIVER_MINT',quantity:10}],
+ 'BREW_OATH_VIGOR_TONIC_FROSTMARCH':[{itemId:'WINTERMINT',quantity:10},{itemId:'OATHBLOSSOM',quantity:10}],
+ 'BREW_OATH_WARD_TONIC_ASHLANDS':[{itemId:'ASHEN_MYRRH',quantity:10},{itemId:'FROSTBLOOM',quantity:10}],
+ 'BREW_OATHGLASS_SOLVENT':[{itemId:'IRONBLOOM',quantity:4},{itemId:'OATHGLASS_SHARD',quantity:4},{itemId:'ECHO_QUARTZ',quantity:2},{itemId:'ASTERFALL_BOTANICAL_ESSENCE',quantity:1}],
+ 'BREW_GLASSBOUND_BINDER':[{itemId:'SUNSTONE_ORE',quantity:4},{itemId:'ASTRAL_SCRIPT',quantity:1},{itemId:'GLASSBOUND_CORE',quantity:1}],
+ 'REFINE_OATHGLASS_TO_DUNE_BINDER':[{itemId:'OATHGLASS_SOLVENT',quantity:1},{itemId:'DUNEWOOD',quantity:3},{itemId:'AMBERGLASS',quantity:1}],
+ 'REFINE_OATHGLASS_TO_GLASSBOUND_BINDER':[{itemId:'OATHGLASS_SOLVENT',quantity:1},{itemId:'SUNSTONE_ORE',quantity:4},{itemId:'GLASSBOUND_CORE',quantity:1}],
+};
+/** Tempering Dust charged per tonic in earlier releases, next to 3 Holy Water. */
+const PREVIOUS_TONIC_TEMPERING_DUST=[2,4] as const;
+function preRebalanceInputs(recipeId:string,isTonic:boolean):readonly (readonly ItemStack[])[]{
+ const paid=PRE_REBALANCE_BREW_INPUTS[recipeId];
+ if(!paid)return [];
+ if(!isTonic)return [paid];
+ return [paid,paid.map(row=>({...row,quantity:row.quantity/COMBAT_POTION_CRAFT_COST_MULTIPLIER})),
+  ...PREVIOUS_TONIC_TEMPERING_DUST.map(quantity=>[...paid,{itemId:'HOLY_WATER',quantity:3},{itemId:'TEMPERING_DUST',quantity}])];
+}
 function permittedReservationInputs(recipeId:string,current:readonly ItemStack[],saved:readonly ItemStack[]):boolean{
  // Preserve paid brewing escrow across all tonic recipe revisions.
  // The new 3 Holy Water and 2 Tempering Dust are added after ×5 herb scaling.
@@ -107,7 +141,7 @@ function permittedReservationInputs(recipeId:string,current:readonly ItemStack[]
  const priorInputs=isTonic?current.filter(row=>row.itemId!=='HOLY_WATER'&&row.itemId!=='TEMPERING_DUST'):current;
  const priorTonicInputs=isTonic&&priorInputs.every(row=>row.quantity%COMBAT_POTION_CRAFT_COST_MULTIPLIER===0)
   ?priorInputs.map(row=>({...row,quantity:row.quantity/COMBAT_POTION_CRAFT_COST_MULTIPLIER})):undefined;
- const allowed=[current,priorInputs,priorTonicInputs,PREVIOUS_TONIC_INPUTS[recipeId],
+ const allowed=[current,priorInputs,priorTonicInputs,PREVIOUS_TONIC_INPUTS[recipeId],...preRebalanceInputs(recipeId,!!isTonic),
   ...(recipeId==='BREW_RIVERHEART_DRAUGHT'?PREVIOUS_RIVERHEART_INPUTS:[])].filter((rows):rows is readonly ItemStack[]=>!!rows);
  return allowed.some(inputs=>inputs.length===saved.length&&inputs.every(input=>
   saved.filter(row=>row.itemId===input.itemId&&row.quantity===input.quantity).length===1));

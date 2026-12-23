@@ -52,6 +52,9 @@ function harness({initialSession=session(),configured=true}={}){
     }},
   };
   const sandbox=vm.createContext({console,Response,Headers,Date,Error,URL,TextEncoder,TextDecoder});
+  // Each harness starts with empty device storage for the pending-purchase retry list.
+  const stored=new Map();
+  const deviceStorage={getItem:async key=>stored.get(key)??null,setItem:async(key,value)=>{stored.set(key,value);},removeItem:async key=>{stored.delete(key);}};
   const cache=new Map();
   function load(file){
     if(cache.has(file))return cache.get(file).exports;
@@ -60,6 +63,7 @@ function harness({initialSession=session(),configured=true}={}){
     const execute=vm.runInContext('(function(require,module,exports){'+compiled.get(file)+'\n})',sandbox,{filename:file});
     execute(id=>{
       if(file===source&&id==='./supabase')return {supabase:configured?client:null};
+      if(id==='@react-native-async-storage/async-storage')return {__esModule:true,default:deviceStorage};
       assert.ok(id.startsWith('.'),'Unexpected runtime import: '+id);
       const target=path.resolve(path.dirname(file),id);
       return load(existsSync(target)?target:target+'.ts');

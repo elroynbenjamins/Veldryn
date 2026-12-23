@@ -51,7 +51,7 @@ export function GuildMemberIdentityCard({guild,role,members,onRoster,onManage,ev
  const actions=hasActions?<View style={[s.bannerActions,stackActions&&s.bannerActionsStack]}>
    {onRoster?<Pressable accessibilityRole="button" accessibilityLabel={st('Members')} onPress={onRoster} style={s.bannerAction}><Text style={s.bannerActionText}>{st('Members')} ›</Text></Pressable>:null}
    {onManage&&(role==='leader'||role==='officer')?<Pressable accessibilityRole="button" accessibilityLabel={st('Manage Guild')} onPress={onManage} style={s.bannerAction}><Text style={s.bannerActionText}>{st('Manage Guild')} ›</Text></Pressable>:null}
-   {onGuideStart?<Pressable accessibilityRole="button" accessibilityLabel={st('Guild Guide')} onPress={onGuideStart} style={s.bannerAction}><Text style={s.bannerActionText}>? {st('Guide')} ›</Text></Pressable>:null}
+   {onGuideStart?<Pressable accessibilityRole="button" accessibilityLabel={st('Guild Guide')} onPress={onGuideStart} style={s.bannerAction}><Text style={s.bannerActionText}>{st('Guide')} ›</Text></Pressable>:null}
    {eventAction}
  </View>:null;
  return <View style={s.banner}>

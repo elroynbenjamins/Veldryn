@@ -3,6 +3,7 @@ import {gemRolledValueV1} from '../content/gems-v1';
 import {GEM_ROLL_MAX_PERCENT_V2,GEM_ROLL_MIN_PERCENT_V2,gemFamilyV2,gemRolledValueV2,nativeGemStatDisplayV2,normalizeGemRollPercentV2} from '../content/gems-v2';
 import {gemEffectDescription,legacyGemBonusValue} from './equipment-enhancement';
 import {gemProgressionFamily,gemProgressionMeta} from './gem-progression-v1';
+import {type ResonanceTierInfo,effectGemResonanceTiers} from './gem-pouch-bonus-display';
 
 export interface SocketedGemBonus{value:string;label:string}
 export interface SocketedGemSummary{
@@ -13,6 +14,7 @@ export interface SocketedGemSummary{
  bonuses:SocketedGemBonus[];
  /** Already-formatted bonus of an older ungraded effect gem. */
  detail?:string;
+ resonanceTiers?:ResonanceTierInfo[];
 }
 
 const STAT_LABELS_V1:Readonly<Record<string,string>>={
@@ -36,7 +38,7 @@ export function socketedGemSummary(gemId:string,rollPercent?:number):SocketedGem
  const {familyId,grade,kind}=meta,native=!!gemFamilyV2(familyId);
  const name=(gemProgressionFamily(familyId)?.name??familyId)+' Gem';
  const rolled=native?gemRolledValueV2(familyId,grade,rollPercent):gemRolledValueV1(familyId,grade,rollPercent);
- if(kind==='effect')return {name,grade,bonuses:[{value:percent(rolled),label:'Effect strength'}]};
+ if(kind==='effect')return {name,grade,bonuses:[{value:percent(rolled),label:'Effect strength'}],resonanceTiers:effectGemResonanceTiers(familyId)};
  if(!native)return {name,grade,bonuses:[{value:'+'+percent(rolled),label:STAT_LABELS_V1[familyId]}]};
  const roll=(normalizeGemRollPercentV2(rollPercent)??100)/100;
  return {name,grade,bonuses:nativeGemStatDisplayV2(familyId,grade).map(row=>({value:'+'+percent(row.value*roll),label:SHORT_LABELS[row.label]??row.label}))};

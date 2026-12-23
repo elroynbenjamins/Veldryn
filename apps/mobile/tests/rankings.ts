@@ -108,6 +108,12 @@ assert(rankingCanStartRead(activeRead,'mining:1',1001),'changing pages must not 
 assert(rankingCanStartRead(activeRead,'mining:0',31000),'stalled read may be replaced after 30s');
 assert(rankingCanStartRead(activeRead,'mining:0',999),'clock rollback must not pin a read forever');
 assert(rankingCanStartRead(null,'mining:0',1000),'initial read must start');
+// A single level is a place on a ladder; a sum of levels is a quantity.
+assert(rankingValueLabel('mining',97)==='Level 97','a skill board shows the level, not a count of levels');
+assert(rankingValueLabel('character_level_best',63)==='Level 63','highest character level reads the same way');
+assert(rankingValueLabel('character_level_total',412)==='412 levels','a combined total stays a total');
+assert(rankingValueLabel('profession_total',884)==='884 levels','so does a combined profession total');
+assert(rankingValueLabel('dungeon_tier',3)==='Tier 3','the tier board keeps its own wording');
 console.log('rankings core + pagination PASS');
 
 // Shared standing presentation. Every ranking surface reads these numbers, so a

@@ -55,6 +55,10 @@ export function rankingBoardDefinition(id:RankingBoardId){const row=RANKING_BOAR
 export function rankingValueLabel(board:RankingBoardId,value:number){
   const def=rankingBoardDefinition(board);
   if(board==='dungeon_tier')return `Tier ${Math.max(0,Math.floor(value))}`;
+  // A place on a ladder, not a quantity: a Mining board shows Level 97, the way
+  // the game says it everywhere else. Boards that add levels up keep 'levels',
+  // because 412 levels is a sum and not a level anybody reached.
+  if(def.unit==='level')return `Level ${Math.max(0,Math.floor(value)).toLocaleString()}`;
   if(def.unit==='seconds')return rankingDurationLabel(value);
   return `${Math.floor(value).toLocaleString()} ${def.unit}`;
 }

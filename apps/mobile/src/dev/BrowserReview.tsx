@@ -81,6 +81,7 @@ const routes:readonly Route[]=[
  {id:'profile-cosmetics',label:'Animated profile sets',group:'Social',kind:'profile-cosmetics'},
  {id:'profile-identity',label:'Profile identity',group:'Social',kind:'store',storeScreen:'profile-identity'},
  {id:'account',label:'Account overview',group:'Account',kind:'extra',extra:'account'},
+ {id:'market',label:'Player Market',group:'Account',kind:'extra',extra:'market',note:'Real staging board: 10 gear listings, 487 tradable kinds.'},
  {id:'characters',label:'Character roster',group:'Account',kind:'extra',extra:'characters'},
  {id:'bonuses',label:'Account bonuses',group:'Account',kind:'extra',extra:'bonuses'},
  {id:'daily',label:'Daily supplies',group:'Account',kind:'extra',extra:'daily'},

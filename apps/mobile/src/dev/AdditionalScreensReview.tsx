@@ -18,6 +18,10 @@ import {ActivityOverviewScreen} from '../screens/ActivityOverviewScreen';
 import {ArenaScreen} from '../screens/ArenaScreen';
 import {CollectionsScreen} from '../screens/CollectionsScreen';
 import {MoreScreen} from '../screens/MoreScreen';
+import {MarketHubScreen} from '../screens/MarketHubScreen';
+// The real staging answer, captured 2026-12-23: 27 resource kinds, 487 gear
+// kinds, the ten listings actually on the board and one unclaimed delivery.
+import marketFixture from './market-review-fixture.json';
 import {NewUnlocksScreen} from '../screens/NewUnlocksScreen';
 import {AdminQaScreen} from '../screens/AdminQaScreen';
 import {WorldBossSeasonPreview} from '../components/WorldBossSeasonPreview';
@@ -25,7 +29,7 @@ import type {ClassId} from '../core/types';
 
 export type AdditionalReviewScreen=
  'resources'|'journal'|'bestiary'|'mastery'|'daily'|'inbox'|'bonuses'|'characters'|
- 'arena'|'collections'|'account'|'unlocks'|'admin'|'worldboss';
+ 'arena'|'collections'|'account'|'unlocks'|'admin'|'worldboss'|'market';
 
 const noop=()=>{};
 export default function AdditionalScreensReview({screen}:{screen:AdditionalReviewScreen}){
@@ -36,7 +40,7 @@ export default function AdditionalScreensReview({screen}:{screen:AdditionalRevie
    ResourceCodex:'resources',AdventurersJournal:'journal',Bestiary:'bestiary',
    MasteryHall:'mastery',Collections:'collections',DailySupplies:'daily',RewardsInbox:'inbox',
    AccountBonuses:'bonuses',Activity:'characters',Arena:'arena',NewUnlocks:'unlocks',
-   Settings:'account',
+   Settings:'account',Market:'market',
   };
   setSelected(screens[destination]??'account');
  };
@@ -55,6 +59,8 @@ export default function AdditionalScreensReview({screen}:{screen:AdditionalRevie
   case 'collections':body=<CollectionsScreen state={state} onChange={setState}/>;break;
   case 'account':body=<MoreScreen language={state.settings.language} character={state.character} accountStatus="local" onNavigate={navigate} onOpenAdminQa={()=>setSelected('admin')} onOpenRoadmap={noop}/>;break;
   case 'unlocks':body=<NewUnlocksScreen language={state.settings.language} entries={[]} onBack={noop} onCustomize={noop}/>;break;
+  case 'market':body=<MarketHubScreen state={state} online
+   onRefresh={async()=>{}} preview={marketFixture as never}/>;break;
   case 'worldboss':body=<ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{padding:10}}><WorldBossSeasonPreview/></ScrollView>;break;
   case 'admin':body=<AdminQaScreen state={state} onChange={setState} onClose={()=>setSelected('account')} onOpenDungeon={noop}/>;break;
  }

@@ -19,15 +19,30 @@ test('gear is bought as a copy, never collapsed into a depth row',()=>{
  }
 });
 
-test('it shows the three things no corridor prices',()=>{
- // A corridor bounds price by item, rarity, quality and rank. The stat roll,
- // the weapon bonus rolls and the gems are not priced by anything, so hiding
- // them would leave the buyer judging a copy they cannot see.
- for(const field of ['statRoll','weaponBonuses','gems']){
+test('it shows the rolled bonuses, which are what no corridor prices',()=>{
+ // A corridor bounds price by item, rarity, quality and rank. What actually
+ // separates two copies of the same piece is its rolled affixes, so those are
+ // the headline -- weapons roll one list and armour the other, and a board
+ // that carried only the weapon list showed nothing at all on armour.
+ for(const field of ['statRoll','weaponBonuses','equipmentBonuses','gems']){
   assert.ok(screen.includes(field),'the listing must show '+field);
   assert.ok(client.includes(field),'the client type must carry '+field);
  }
- assert.match(screen,/Stat rolls, weapon bonuses and gems are not priced by the Market/);
+ assert.match(screen,/\[\.\.\.\(listing\.weaponBonuses\?\?\[\]\),\.\.\.\(listing\.equipmentBonuses\?\?\[\]\)\]/);
+ // Stat names come from the game's own label map, so the Market never invents
+ // a second name for a stat, and read as a percentage like everywhere else.
+ assert.match(screen,/WEAPON_BONUS_LABELS\[bonus\.stat\]/);
+ assert.match(screen,/\(bonus\.basisPoints\/100\)\.toFixed\(1\)/);
+
+ // statRoll is a variance multiplier on a 0.85x-1.15x band, not a stat. The
+ // raw roll tells a buyer nothing, so it is shown as a percentage of standard
+ // through the game's own helper rather than printed as a roll.
+ assert.match(screen,/craftedInstanceStatVarianceMultiplier\(\{statRoll\}\)/);
+ assert.match(screen,/label=\{a\('Base stats'\)\}/);
+ assert.ok(!/Stat roll/.test(screen),
+  'the raw stat roll must not be shown: it is a multiplier, not a stat');
+
+ assert.match(screen,/Rolled bonuses, base stats and gems are not priced by the Market/);
  assert.match(screen,/Forge quality/);
 });
 
@@ -35,7 +50,7 @@ test('filters are a server query, not a sieve on the device',()=>{
  assert.match(screen,/slotItemIds\(tradableGearIds,slot,classId\)/);
  // status returns TWO id arrays and the resource one silently makes every
  // slot filter match nothing, so the prop is named for what it must be.
- assert.match(screen,/MarketGearScreen\(\{state,online,tradableGearIds,onRefresh,onBack\}/);
+ assert.match(screen,/MarketGearScreen\(\{state,online,tradableGearIds,onRefresh,onBack,preview\}/);
  assert.ok(!/\btradableItemIds\b(?![^\n]*\*\/)/.test(
    screen.split('\n').filter(line=>!line.trim().startsWith('*')).join('\n')),
   'the gear screen must read the GEAR id list, not the resource one');

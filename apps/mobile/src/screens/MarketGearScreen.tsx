@@ -9,13 +9,17 @@ import {SocialActionButton} from '../components/SocialActionButton';
 import {LoadingState} from '../components/LoadingState';
 import {FilterChipV2,ScreenHeadingV2,ScreenTitleV2,TabsV2} from '../components/GameUiV2';
 import {useGameTheme} from '../theme/ThemeContext';
+import {useGameplayText} from '../i18n/gameplay';
+import {WEAPON_BONUS_LABELS} from '../core/weapon-bonus-rolls';
+import {craftedInstanceStatVarianceMultiplier} from '../core/crafted-gear-instances';
 import {spacing,typography,touchTargetMin,type ThemeColors} from '../theme/theme';
 import {itemDef} from '../content/items';
 import {rarityMeta,rarityNameColor,type ItemRarity} from '../core/item-rarity';
 import {
  buyMarketGear,cancelMarketGear,listMarketGear,loadGearPriceGuide,loadMarketGear,
  marketErrorMessage,
- type MarketGearListing,type MarketGearPage,type MarketGearSort,
+ type MarketGearBonus,type MarketGearListing,type MarketGearPage,
+ type MarketGearSort,
  type MarketPriceGuide,
 } from '../online/market';
 import type {CraftedGearInstance,GameState,GearSlot,ItemStack} from '../core/types';
@@ -116,7 +120,7 @@ export function slotItemIds(tradable:readonly string[],slot:GearSlot|null,
  });
 }
 
-export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack}:{
+export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,preview}:{
  state:GameState;
  online:boolean;
  /** The server's own list of listable GEAR ids -- status.tradableEquipmentIds,
@@ -125,8 +129,12 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack}
  onRefresh:()=>Promise<void>|void;
  /** Set when the Market hub opened this counter, so it can go back to it. */
  onBack?:()=>void;
+ /** Design-review fixture: renders this board instead of calling the server,
+  *  as RewardsInboxScreen does. Never set in the app. */
+ preview?:MarketGearPage;
 }){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
+ const {gl}=useGameplayText();
  const language=state.settings.language;
  const a=(text:string,params?:Record<string,string|number>)=>
   recentScreenText(language,text,params);
@@ -137,7 +145,7 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack}
  const [slot,setSlot]=useState<GearSlot|null>(null);
  const [mineOnly,setMineOnly]=useState(false);
  const [sort,setSort]=useState<MarketGearSort>('price_asc');
- const [page,setPage]=useState<MarketGearPage>(EMPTY_PAGE);
+ const [page,setPage]=useState<MarketGearPage>(preview??EMPTY_PAGE);
  const [loading,setLoading]=useState(false);
  const [openOffer,setOpenOffer]=useState<MarketGearListing|null>(null);
  const [selling,setSelling]=useState<SellableCopy|null>(null);
@@ -155,6 +163,7 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack}
   [tradableGearIds,slot,classId]);
 
  const load=useCallback(async()=>{
+  if(preview)return;
   if(!online)return;
   setLoading(true);
   try{
@@ -162,7 +171,7 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack}
    setError('');
   }catch(e){setError(marketErrorMessage(e));setPage(EMPTY_PAGE);}
   finally{setLoading(false);}
- },[online,filterIds,sort]);
+ },[online,filterIds,sort,preview]);
  useEffect(()=>{void load();},[load]);
 
  // A filter that matches nothing listable is worth saying out loud: it is not
@@ -236,13 +245,29 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack}
  };
 
  /** What no corridor prices. Shown because the buyer is what judges it. */
- const extrasLine=(listing:Pick<MarketGearListing,'statRoll'|'weaponBonuses'|'gems'>)=>{
+ /** The rolled affixes a copy carries. Weapons roll one list and armour the
+  *  other; a piece has whichever its slot mints, so they concatenate rather
+  *  than compete. */
+ const bonusesOf=(listing:Pick<MarketGearListing,'weaponBonuses'|'equipmentBonuses'>)=>
+  [...(listing.weaponBonuses??[]),...(listing.equipmentBonuses??[])];
+ const bonusText=(bonus:MarketGearBonus)=>
+  '+'+(bonus.basisPoints/100).toFixed(1)+'% '+gl(WEAPON_BONUS_LABELS[bonus.stat]);
+ /** The raw statRoll is a 0..1 roll on a 0.85x-1.15x band, which tells a
+  *  buyer nothing. What they can act on is where the piece landed, so it is
+  *  shown as a percentage of standard base stats. */
+ const baseStatPercent=(statRoll:number)=>
+  Math.round(craftedInstanceStatVarianceMultiplier({statRoll})*100);
+
+ // The row leads with what separates two copies of the same piece: its
+ // affixes. Gems and the base-stat line follow, and the full list is in the
+ // detail panel.
+ const extrasLine=(listing:Pick<MarketGearListing,'statRoll'|'weaponBonuses'
+  |'equipmentBonuses'|'gems'>)=>{
   const parts:string[]=[];
-  if(typeof listing.statRoll==='number')parts.push(
-   a('Stat roll {percent}%',{percent:n(Math.round(listing.statRoll*100))}));
-  if(listing.weaponBonuses?.length)parts.push(
-   listing.weaponBonuses.length===1?a('1 weapon bonus')
-    :a('{count} weapon bonuses',{count:n(listing.weaponBonuses.length)}));
+  for(const bonus of bonusesOf(listing).slice(0,2))parts.push(bonusText(bonus));
+  const more=bonusesOf(listing).length-2;
+  if(more>0)parts.push(a('+{count} more',{count:n(more)}));
+  if(!bonusesOf(listing).length)parts.push(a('No rolled bonuses'));
   if(listing.gems?.length)parts.push(listing.gems.length===1?a('1 gem')
    :a('{count} gems',{count:n(listing.gems.length)}));
   return parts.join(' · ');
@@ -335,11 +360,13 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack}
     <Fact s={s} label={a('Enhancement')}
      value={detail.enhancementRank>0?'+'+n(detail.enhancementRank):a('None')}/>
     {typeof detail.statRoll==='number'
-     ?<Fact s={s} label={a('Stat roll')}
-       value={n(Math.round(detail.statRoll*100))+'%'}/>:null}
-    {detail.weaponBonuses?.length
-     ?<Fact s={s} label={a('Weapon bonuses')}
-       value={n(detail.weaponBonuses.length)}/>:null}
+     ?<Fact s={s} label={a('Base stats')}
+       value={n(baseStatPercent(detail.statRoll))+'%'}/>:null}
+    {bonusesOf(detail).map(bonus=><Fact key={bonus.stat+bonus.basisPoints}
+      s={s} label={gl(WEAPON_BONUS_LABELS[bonus.stat])}
+      value={'+'+(bonus.basisPoints/100).toFixed(1)+'%'}/>)}
+    {!bonusesOf(detail).length
+     ?<Fact s={s} label={a('Rolled bonuses')} value={a('None')}/>:null}
     {detail.gems?.length
      ?<Fact s={s} label={a('Socketed gems')} value={n(detail.gems.length)}/>:null}
    </View>
@@ -347,7 +374,7 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack}
        server's corridor does not price these last three, so the price is the
        seller's opinion of them and the buyer's to accept. */}
    <Text style={s.muted}>
-    {a('Stat rolls, weapon bonuses and gems are not priced by the Market. Judge them yourself.')}</Text>
+    {a('Rolled bonuses, base stats and gems are not priced by the Market. Judge them yourself.')}</Text>
 
    <View style={s.summary}>
     <View style={s.goldLine}><GoldIcon size={15}/>

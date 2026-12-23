@@ -10,7 +10,7 @@ import {useGameTheme} from '../theme/ThemeContext';
 import type {UiIconName} from '../theme/ui-icons';
 import {spacing,typography,touchTargetMin,type ThemeColors} from '../theme/theme';
 import {MARKET_CLOSED_STATUS,loadMarketStatus,marketErrorMessage,
- type MarketStatus} from '../online/market';
+ type MarketDepthPage,type MarketGearPage,type MarketStatus} from '../online/market';
 import {loadMarketInbox} from '../online/market-inbox';
 import {MarketScreen} from './MarketScreen';
 import {MarketGearScreen} from './MarketGearScreen';
@@ -62,16 +62,20 @@ export function marketCounters(status:MarketStatus,
  ];
 }
 
-export function MarketHubScreen({state,online,onRefresh}:{
+export function MarketHubScreen({state,online,onRefresh,preview}:{
  state:GameState;online:boolean;onRefresh:()=>Promise<unknown>;
+ /** Design-review fixture: when set the hub renders this instead of calling
+  *  the server, exactly as RewardsInboxScreen does. Never set in the app. */
+ preview?:{status:MarketStatus;pendingCount:number;gear?:MarketGearPage;
+  depth?:MarketDepthPage};
 }){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const a=(str:string,params?:Record<string,string|number>)=>
   recentScreenText(state.settings.language,str,params);
  const n=(value:number)=>formatLocalizedNumber(state.settings.language,value);
- const [status,setStatus]=useState<MarketStatus>(MARKET_CLOSED_STATUS);
- const [pending,setPending]=useState(0);
- const [ready,setReady]=useState(false);
+ const [status,setStatus]=useState<MarketStatus>(preview?.status??MARKET_CLOSED_STATUS);
+ const [pending,setPending]=useState(preview?.pendingCount??0);
+ const [ready,setReady]=useState(!!preview);
  const [error,setError]=useState<string|null>(null);
  const [counter,setCounter]=useState<MarketCounter|null>(null);
 
@@ -79,6 +83,7 @@ export function MarketHubScreen({state,online,onRefresh}:{
  // board behind each counter is fetched only once a player walks up to it,
  // which is the whole reason the counters exist.
  const refresh=useCallback(async()=>{
+  if(preview)return;
   if(!online){setReady(true);return;}
   try{
    const next=await loadMarketStatus();
@@ -89,16 +94,17 @@ export function MarketHubScreen({state,online,onRefresh}:{
    }
   }catch(err){setError(marketErrorMessage(err));}
   finally{setReady(true);}
- },[online]);
+ },[online,preview]);
  useEffect(()=>{void refresh();},[refresh]);
 
  const back=useCallback(()=>{setCounter(null);void refresh();},[refresh]);
 
  if(counter==='resources')return <MarketScreen state={state} online={online}
-  onRefresh={onRefresh} onBack={back}/>;
+  onRefresh={onRefresh} onBack={back}
+  preview={preview?.depth?{status:preview.status,depth:preview.depth}:undefined}/>;
  if(counter==='equipment')return <MarketGearScreen state={state} online={online}
   tradableGearIds={status.tradableEquipmentIds??[]} onBack={back}
-  onRefresh={async()=>{await onRefresh();}}/>;
+  preview={preview?.gear} onRefresh={async()=>{await onRefresh();}}/>;
  if(counter==='deliveries')return <ScrollView contentContainerStyle={s.root}
   showsVerticalScrollIndicator={false}>
   <ScreenHeadingV2 domain="social" title={a('Deliveries')} onBack={back}

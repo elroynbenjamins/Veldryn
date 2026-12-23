@@ -47,10 +47,23 @@ returns jsonb language sql stable security invoker set search_path='' as $market
     'rarity',g.exact_receipt->>'rarity',
     'quality',(g.exact_receipt->'quality'),
     'enhancementRank',(g.exact_receipt#>'{enhancement,rank}'),
-    -- The three things a corridor cannot price. They are shown because the
-    -- buyer, not the band, is what judges them.
+    -- What a corridor cannot price, shown because the buyer -- not the band
+    -- -- is what judges it.
+    --
+    -- The ROLLED BONUSES are the headline: a copy's extra affixes, each
+    -- {stat,basisPoints}, which are what actually separates two copies of the
+    -- same piece. Weapons roll weaponBonuses and armour rolls
+    -- equipmentBonuses; a listing carries whichever it has, and armour was
+    -- previously carrying neither, so most of the board showed no bonuses at
+    -- all.
+    --
+    -- statRoll rides along as well, but it is NOT a stat: it is the variance
+    -- multiplier, 0.85x to 1.15x on the piece's base stats. On its own the
+    -- raw 0..1 number means nothing to a buyer, so the client turns it into a
+    -- percentage of standard rather than showing it as a roll.
     'statRoll',(g.exact_receipt->'statRoll'),
     'weaponBonuses',coalesce(g.exact_receipt->'weaponBonuses','[]'::jsonb),
+    'equipmentBonuses',coalesce(g.exact_receipt->'equipmentBonuses','[]'::jsonb),
     'gems',coalesce(a.immutable_attributes#>'{exactReceipt,gems}','[]'::jsonb))
   from private.market_sale_offers_v3 o
   join private.market_custody_holds_v1 h

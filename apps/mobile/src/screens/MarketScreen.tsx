@@ -111,10 +111,13 @@ export function sellPriceAnchors(material:MarketMaterial|null):Array<{id:string;
  return anchors;
 }
 
-export function MarketScreen({state,online,onRefresh,onBack}:{
+export function MarketScreen({state,online,onRefresh,onBack,preview}:{
  state:GameState;online:boolean;onRefresh:()=>Promise<unknown>;
  /** Set when the Market hub opened this counter, so it can go back to it. */
  onBack?:()=>void;
+ /** Design-review fixture: renders this board instead of calling the server,
+  *  as RewardsInboxScreen does. Never set in the app. */
+ preview?:{status:MarketStatus;depth:MarketDepthPage};
 }){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const language=state.settings.language;
@@ -123,10 +126,10 @@ export function MarketScreen({state,online,onRefresh,onBack}:{
  const name=(itemId:string)=>localizedItemName(language,itemId);
 
  const [tab,setTab]=useState<MarketTab>('buy');
- const [status,setStatus]=useState<MarketStatus>(MARKET_CLOSED_STATUS);
- const [ready,setReady]=useState(false);
+ const [status,setStatus]=useState<MarketStatus>(preview?.status??MARKET_CLOSED_STATUS);
+ const [ready,setReady]=useState(!!preview);
  const [search,setSearch]=useState('');
- const [depth,setDepth]=useState<MarketDepthPage>(EMPTY_DEPTH);
+ const [depth,setDepth]=useState<MarketDepthPage>(preview?.depth??EMPTY_DEPTH);
  const [offers,setOffers]=useState<MarketSellerOffers>(EMPTY_OFFERS);
  const [buyingId,setBuyingId]=useState<string|null>(null);
  const [material,setMaterial]=useState<MarketMaterial|null>(null);
@@ -143,13 +146,15 @@ export function MarketScreen({state,online,onRefresh,onBack}:{
   [state.inventory,state.bank,state.settings,tradable.join(',')]);
 
  const refreshStatus=useCallback(async()=>{
+  if(preview)return preview.status;
   const next=await loadMarketStatus();
   setStatus(next);setReady(true);
   return next;
- },[]);
+ },[preview]);
  useEffect(()=>{void refreshStatus();},[online,refreshStatus]);
 
  const loadDepth=useCallback(async()=>{
+  if(preview)return;
   if(!status.enabled)return;
   const token=++generation.current;
   setLoading(true);
@@ -159,7 +164,7 @@ export function MarketScreen({state,online,onRefresh,onBack}:{
    setDepth(next);setError('');
   }catch(e){if(token===generation.current)setError(marketErrorMessage(e));}
   finally{if(token===generation.current)setLoading(false);}
- },[status.enabled,search]);
+ },[status.enabled,search,preview]);
 
  const loadSell=useCallback(async()=>{
   if(!status.enabled)return;

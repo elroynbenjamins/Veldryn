@@ -1,6 +1,7 @@
 import {PLAYER_MARKET_RELEASED,MARKET_AUTHENTICATED_SERVICE_READY} from '../core/release-flags';
 import {supabase} from './supabase';
 import type {ItemRarity} from '../core/item-rarity';
+import type {WeaponBonusStat} from '../core/weapon-bonus-rolls';
 
 /**
  * Player Market transport.
@@ -206,11 +207,20 @@ export interface MarketGearListing{
  rarity:ItemRarity;
  quality:number;
  enhancementRank:number;
+ /** The variance multiplier's roll, 0..1, NOT a stat: it maps to 0.85x-1.15x
+  *  on the piece's base stats. Shown as a percentage of standard, never as a
+  *  raw roll, because the raw number means nothing to a buyer. */
  statRoll:number|null;
- weaponBonuses:readonly {affix?:string;percent?:number}[];
+ /** The rolled affixes, which are what actually separates two copies of the
+  *  same piece. Weapons roll the first, armour the second; a listing carries
+  *  whichever it has. */
+ weaponBonuses:readonly MarketGearBonus[];
+ equipmentBonuses:readonly MarketGearBonus[];
  gems:readonly string[];
  mine:boolean;
 }
+/** One rolled affix, exactly as core/weapon-bonus-rolls mints it. */
+export interface MarketGearBonus{stat:WeaponBonusStat;basisPoints:number}
 export interface MarketGearPage{
  entries:readonly MarketGearListing[];
  total:number;

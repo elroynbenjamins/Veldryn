@@ -31,6 +31,8 @@ const COOP_ERROR_LABELS:Record<string,string>={
  event_daily_clear_limit:'You have reached the daily clear limit for this event.',
  dungeon_weekly_quest_expired:'This weekly quest has expired.',
  dungeon_weekly_quest_incomplete:'Complete the weekly quest objectives first.',
+ equipped_copy_custody_conflict:'Your equipment has an identity conflict. Try re-equipping your gear or moving it between Inventory and Bank.',
+ choice_canonical_inventory_conflict:'Your equipment inventory has a conflict. Try re-equipping your gear or moving it between Inventory and Bank.',
 };
 export function coopErrorMessage(error:unknown,fallback='Dungeons are temporarily unavailable. Try again.'){
  if(error instanceof Error&&error.message.trim())return COOP_ERROR_LABELS[error.message]??error.message;

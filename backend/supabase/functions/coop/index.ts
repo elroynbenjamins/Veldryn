@@ -53358,12 +53358,12 @@ function assertEquippedCopyCustody(state) {
   const markers = Object.entries(character.equipmentInstanceIds ?? {});
   if (markers.length === 0) return;
   const audit = auditCraftedGearOwnership(state);
-  if (audit.problems.length) throw Error("equipped_copy_custody_conflict");
+  if (audit.problems.length) throw new GameplayError("equipped_copy_custody_conflict");
   for (const [slot, instanceId] of markers) {
     const itemId = character.equipment[slot];
     const matches = audit.linked.filter((row) => row.instanceId === instanceId);
     if (matches.length !== 1 || matches[0].place !== "equipped" || matches[0].holderCharacterId !== character.id || matches[0].slot !== slot || matches[0].itemId !== itemId)
-      throw Error("equipped_copy_custody_conflict");
+      throw new GameplayError("equipped_copy_custody_conflict");
   }
 }
 

@@ -5,8 +5,8 @@ The game already runs on stand-ins: every slot below shows the closest existing 
 Finished art replaces a stand-in file for file. No gameplay code changes.
 
 **Totals:** 67 gear icons, 27 weapon combat sprites, 4 gear chests, 1 currency icon, 2 profile
-frames, 2 profile backgrounds, 2 pets (3 sizes each), 1 companion. Titles and the ranking badge
-need no new art.
+frames, 2 profile backgrounds, 2 pets (3 sizes each), 1 companion, 4 finale boss portraits and
+2 story banners. Titles and the ranking badge need no new art.
 
 **Style:** gear follows the Equipment 2.0 standard in
 [EQUIPMENT_2_0_ICON_STANDARD.md](EQUIPMENT_2_0_ICON_STANDARD.md) (Style 4, painterly storybook,
@@ -160,8 +160,43 @@ plus `psigil_pet_pack_mule` and `psigil_pet_moon_pup` in `party-event-art.ts`.
 Lines to change: `PARTY_EVENT_COMPANION_STAND_IN_ART` in `apps/mobile/src/theme/party-event-cosmetic-art.ts` and
 `psigil_companion_wardling` in `party-event-art.ts`.
 
-## 6. No art needed
+## 6. Finale bosses and story banners
+
+### 6a. Finale boss portraits (4)
+
+Shown on the boss card at the top of the finale replay, in a small square slot (about 52px on a
+phone), so the face or silhouette must read at thumbnail size: head and shoulders, centred, strong
+outline, no small detail. Same painterly storybook style as the dungeon enemy portraits in
+`apps/mobile/assets/dungeon-enemies-v1/`. Today the slot shows a crop of the story banner, or the
+Sigil for the two stories without a banner.
+
+| Boss | File to deliver | Size | Subject |
+|---|---|---|---|
+| The Raider Warlord | `apps/mobile/assets/party-events/bosses/party-boss-broken-caravan.webp` | 256x256 | A scarred raider captain in mismatched plundered armour, wagon-iron pauldron, a heavy cleaver over one shoulder, lantern light from below. |
+| The Nightfall Beast | `apps/mobile/assets/party-events/bosses/party-boss-nightfall-hunt.webp` | 256x256 | A huge dark-furred predator, half wolf half stag, pale moonlit eyes, bone charms tangled in its antlers. |
+| The Unbound | `apps/mobile/assets/party-events/bosses/party-boss-broken-wards.webp` | 256x256 | A figure of cracked ward stone coming apart, teal rune light pouring through the breaks, broken seals orbiting it. |
+| The Reliquary Guardian | `apps/mobile/assets/party-events/bosses/party-boss-lost-reliquary.webp` | 256x256 | A tall tarnished-gold vault sentinel with a violet crystal where its face should be, filigree armour, dust falling from it. |
+
+Lines to change: add one line per story to `FAMILY_BOSS` in
+`apps/mobile/src/theme/party-event-art.ts`. Nothing else changes.
+
+### 6b. Story banners (2 missing)
+
+The Broken Caravan and The Nightfall Hunt have banners; these two do not and show a flat tinted
+panel. The banner is used wide and low (event header, finale strip), so keep the subject in the
+middle third and the top and bottom free of anything important. The two existing banners are the
+stories' profile backgrounds (320x180 WebP in `apps/mobile/assets/profile-backgrounds/`); match
+them for size, format and painting style exactly.
+
+| Story | File to deliver | Subject | Line to change |
+|---|---|---|---|
+| The Broken Wards | `apps/mobile/assets/party-events/banners/party-broken-wards.webp` | A ring of standing ward stones at dusk, one split open and leaking teal light into the mist. | `FAMILY_BANNER` in `party-event-art.ts` |
+| The Lost Reliquary | `apps/mobile/assets/party-events/banners/party-lost-reliquary.webp` | A vast vault door standing half open underground, violet light and drifting dust beyond it, tarnished gold reliefs on the frame. | `FAMILY_BANNER` in `party-event-art.ts` |
+
+## 7. No art needed
 
 - **Name colours** (Lantern Gold, Moonfang Silver, Wardlight Teal, Reliquary Violet, Finale Radiance) are drawn by the game from colour values.
 - **Ranking titles** (Finale Champion, Finale Vanguard, Finale Contender, Heroic Conqueror) are text.
 - **Ranking badge** reuses the existing Event Champion badge.
+- **Finale fight effects** (slashes, bolts, arrows, impacts) reuse the game's existing combat effect sprites.
+- **Party member portraits** in the finale use each player's own class portrait.

@@ -29,6 +29,7 @@ export type PartyFinaleReplayBeatKind='strike'|'boss_cast'|'boss_shield'|'phase'
 /** One moment of a finale fight. Mirrors weekly-party-finale-replay-v1 on the server. */
 export interface PartyFinaleReplayBeat{/** Milliseconds into the tier. */t:number;k:PartyFinaleReplayBeatKind;/** Boss health left, in thousandths. */hp:number;
  /** Ability or phase id. */a?:string;/** Account id of the member involved. */by?:string;/** boss_cast: the member it was aimed at; absent when it hits the whole party. */to?:string;/** Damage of a strike or size of a shield. */n?:number;
+ /** strike: the damage each member dealt in it, in the order of the tier's party. */s?:number[];
  /** Each member's health after this beat, in thousandths, in the order of the tier's party. */p?:number[]}
 export interface PartyFinaleReplayMember{/** Account id. */by:string;/** Combat class. */c?:string;maxHp:number}
 export interface PartyFinaleReplayTier{tier:number;cleared:boolean;reason:'victory'|'wipe'|'timeout';durationMs:number;clockMs:number;bossMaxHp:number;party?:PartyFinaleReplayMember[];beats:PartyFinaleReplayBeat[]}
@@ -223,7 +224,8 @@ export function partyFinaleReplayTiers(replay:readonly PartyFinaleReplayTier[]|n
    beats:fight.beats.filter(beat=>beat&&REPLAY_BEATS.includes(beat.k)&&Number.isFinite(beat.t)&&Number.isFinite(beat.hp))
     // Member health is shown only when the beat carries one sane value per member.
     .map(beat=>{const p=Array.isArray(beat.p)&&beat.p.length===party.length&&beat.p.every(Number.isFinite)?beat.p.map(value=>Math.max(0,Math.min(1000,value))):undefined;
-     const {p:_dropped,...rest}=beat;return {...rest,hp:Math.max(0,Math.min(1000,beat.hp)),...(p?{p}:{})};})};}).filter(fight=>fight.beats.length>0);
+     const s=Array.isArray(beat.s)&&beat.s.length===party.length&&beat.s.every(Number.isFinite)?beat.s.map(value=>Math.max(0,value)):undefined;
+     const {p:_dropped,s:_shares,...rest}=beat;return {...rest,hp:Math.max(0,Math.min(1000,beat.hp)),...(p?{p}:{}),...(s?{s}:{})};})};}).filter(fight=>fight.beats.length>0);
 }
 /** The finale as one fight: every tier's opening, its beats in order, then the end. */
 export type PartyFinaleScriptStep={kind:'tier';fight:number}|{kind:'beat';fight:number;beat:number}|{kind:'end';fight:number};

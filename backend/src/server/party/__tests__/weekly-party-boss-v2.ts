@@ -157,6 +157,9 @@ assert(repeat.totalBossDamage===result.totalBossDamage
     const lastTier=fight.tier===result.tiers.length;
     assert(fight.beats.length>0&&fight.beats.length<=(lastTier?PARTY_FINALE_REPLAY_MAX_BEATS:PARTY_FINALE_REPLAY_EARLY_BEATS),'earlier tiers are brief, the last one is told in full');
     assert(Math.abs(fight.beats.filter(beat=>beat.k==='strike').reduce((sum,beat)=>sum+(beat.n??0),0)-summary.partyDamage)<=fight.beats.length,'the strikes still add up to the damage dealt');
+    assert(fight.beats.every(beat=>beat.k!=='strike'||(beat.s?.length===fight.party.length&&beat.s.every(share=>Number.isInteger(share)&&share>=0)
+      &&beat.s.reduce((sum,share)=>sum+share,0)<=(beat.n??0)+fight.party.length)),'a strike says what each member dealt, never more than the strike');
+    assert(fight.beats.every(beat=>beat.k!=='strike'||!beat.by||beat.s![fight.party.findIndex(member=>member.by===beat.by)]===Math.max(...beat.s!)),'the member leading a strike dealt the most in it');
     assert(fight.beats.every(beat=>beat.to===undefined||(beat.k==='boss_cast'&&accounts.has(beat.to))),'an aimed attack names a party member');
     assert(fight.beats.every((beat,i)=>beat.hp>=0&&beat.hp<=1000&&beat.t>=0&&beat.t<=fight.clockMs&&(i===0||beat.t>=fight.beats[i-1]!.t)
       &&(i===0||beat.hp<=fight.beats[i-1]!.hp)&&(beat.by===undefined||accounts.has(beat.by))),'beats run forward, the boss only loses health, members are party members');

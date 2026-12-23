@@ -36,7 +36,8 @@ function demoFight(tier:number,cleared:boolean,seconds:number,bossMaxHp:number,s
  const withHealth=beats.map((beat,index)=>{
   if(beat.k==='down')fallen=true;
   const wave=(seed:number)=>Math.round(1000-(beat.k==='boss_cast'?260:120)*Math.abs(Math.sin(index*0.9+seed))-(cleared?0:index*6));
-  return {...beat,p:[Math.max(300,wave(0.4)),fallen?0:Math.max(120,wave(1.7)-140),Math.max(250,wave(2.6)-60)]};});
+  const dealt=beat.n??0,shares=beat.k==='strike'?{s:fallen?[Math.round(dealt*.36),0,Math.round(dealt*.64)]:[Math.round(dealt*.3),Math.round(dealt*.15),Math.round(dealt*.55)]}:{};
+  return {...beat,...shares,p:[Math.max(300,wave(0.4)),fallen?0:Math.max(120,wave(1.7)-140),Math.max(250,wave(2.6)-60)]};});
  return {tier,cleared,reason:cleared?'victory':'timeout',durationMs:seconds*1000,clockMs:90000,bossMaxHp,
   party:[{by:'a',c:'IRONWARDEN',maxHp:2280+tier*310},{by:'b',c:'DAWNKEEPER',maxHp:1650+tier*240},{by:'c',c:'RAVAGER',maxHp:1480+tier*220}],beats:withHealth};
 }

@@ -25,6 +25,11 @@ const FAMILY_BANNER:Readonly<Record<string,ImageSourcePropType>>={
  nightfall_hunt:require('../../assets/profile-backgrounds/party-nightfall-hunt-hunting-grounds.webp'),
 };
 export function partyEventBannerArt(family:string|null|undefined):ImageSourcePropType|undefined{return family?FAMILY_BANNER[family]:undefined;}
+/** Finale boss portraits, shown on the boss card of the finale replay. None are drawn yet: add a
+ * line per story here when its portrait arrives (see docs/art/party-event-art-brief.md, section 6).
+ * Until then the card shows the story's banner, or the Sigil. */
+const FAMILY_BOSS:Readonly<Record<string,ImageSourcePropType>>={};
+export function partyEventBossArt(family:string|null|undefined):ImageSourcePropType{return (family?FAMILY_BOSS[family]??FAMILY_BANNER[family]:undefined)??partySigilArt;}
 /** One colour per story, used for the header tint and the boss card edge. */
 const FAMILY_TINT:Readonly<Record<string,string>>={broken_caravan:'#E0A24A',nightfall_hunt:'#8FA8E0',broken_wards:'#3FD6C4',lost_reliquary:'#B07CFF'};
 export function partyEventFamilyTint(family:string|null|undefined):string{return (family&&FAMILY_TINT[family])||'#D5B575';}

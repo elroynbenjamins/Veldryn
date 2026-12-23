@@ -4,7 +4,7 @@ import {
  PARTY_EVENT_FINALE_TIERS,partyEventClock,partyFinaleReplayTiers,partyFinaleScript,type PartyEventInstance,type PartyFinaleReplayBeat,
 } from '../../core/party-events-live';
 import {PARTY_EVENT_DIFFICULTY_COPY,PARTY_EVENT_FAMILY_COPY,partyEventBossMoveName} from '../../content/party-event-content';
-import {partyEventBannerArt,partyEventFamilyTint,partySigilArt,PARTY_EVENT_BANNER_INK as INK} from '../../theme/party-event-art';
+import {partyEventBannerArt,partyEventBossArt,partyEventFamilyTint,PARTY_EVENT_BANNER_INK as INK} from '../../theme/party-event-art';
 import {partyVisualCardWidthV2} from '../../content/party-visual-anchors-v2';
 import type {CombatPortraitActorV2} from '../../content/combat-portrait-policy-v2';
 import type {ClassId} from '../../core/types';
@@ -30,9 +30,9 @@ type ShotKind=Parameters<typeof CombatEffectShape>[0]['kind'];
 const CLASS_SHOT:Record<string,ShotKind>={IRONWARDEN:'slash',BASTION:'heavy',DREADGUARD:'heavy',RAVAGER:'slash',KNIFE_DANCER:'slash',WAYFINDER:'projectile',HEXWEAVER:'magic',DAWNKEEPER:'magic',STONECALLER:'magic'};
 
 /** One skill in flight from the centre of one card to the centre of another. */
-function FinaleShot({from,to,kind,color,shotKey}:{from:{x:number;y:number};to:{x:number;y:number};kind:ShotKind;color:string;shotKey:string}){
+function FinaleShot({from,to,kind,color,shotKey,delayMs=0}:{from:{x:number;y:number};to:{x:number;y:number};kind:ShotKind;color:string;shotKey:string;delayMs?:number}){
  const flight=useRef(new Animated.Value(0)).current;
- useEffect(()=>{flight.setValue(0);Animated.timing(flight,{toValue:1,duration:SHOT_MS,easing:Easing.in(Easing.quad),useNativeDriver:true}).start();return()=>flight.stopAnimation();},[shotKey,flight]);
+ useEffect(()=>{flight.setValue(0);Animated.timing(flight,{toValue:1,duration:SHOT_MS,delay:delayMs,easing:Easing.in(Easing.quad),useNativeDriver:true}).start();return()=>flight.stopAnimation();},[shotKey,delayMs,flight]);
  // Sprites face right; turn the shot along its path.
  const angle=Math.atan2(to.y-from.y,to.x-from.x)+'rad';
  return <Animated.View pointerEvents="none" style={{position:'absolute',zIndex:9,left:from.x-32,top:from.y-32,width:64,height:64,alignItems:'center',justifyContent:'center',
@@ -95,7 +95,8 @@ export function PartyEventFinaleReplay({event,visible,onClose,gl,n}:Pick<PartyEv
  const said=(text:string,color:string)=>({text,color,opacity:1,lift:0});
  const bossSays=!beat?undefined:beat.k==='strike'?said('−'+n(beat.n??0),C.bad):beat.k==='boss_shield'?said('+'+n(beat.n??0)+' '+gl('shield'),C.info)
   :beat.k==='boss_cast'||beat.k==='phase'?said(gl(partyEventBossMoveName(beat.a)),C.warning):beat.k==='interrupt'?said(gl('Interrupted'),C.accent):undefined;
- const memberSays=(accountId:string)=>!beat?undefined:beat.by===accountId?(beat.k==='strike'?said(gl('Strike'),C.warning):beat.k==='interrupt'?said(gl('Interrupt'),C.accent):beat.k==='down'?said(gl('Down'),C.bad):undefined)
+ const memberSays=(accountId:string)=>!beat?undefined:beat.k==='strike'&&beat.s?(()=>{const dealt=beat.s![field.findIndex(member=>member.by===accountId)]??0;return dealt>0?said(n(dealt),C.warning):undefined;})()
+  :beat.by===accountId?(beat.k==='strike'?said(gl('Strike'),C.warning):beat.k==='interrupt'?said(gl('Interrupt'),C.accent):beat.k==='down'?said(gl('Down'),C.bad):undefined)
   :beat.k==='boss_cast'&&beat.to===accountId?said(gl('Hit'),C.bad):undefined;
 
  const who=(accountId:string|undefined)=>accountId?names.get(accountId)??gl('Adventurer'):gl('The party');
@@ -128,8 +129,10 @@ export function PartyEventFinaleReplay({event,visible,onClose,gl,n}:Pick<PartyEv
  const standing=field.filter(member=>!down.has(member.by));
  // A party strike and an interrupt fly at the boss; a boss attack flies at the member it is
  // aimed at, or at everyone still standing.
+ // Everyone who dealt damage in a strike fires, each with their own class's shot.
+ const strikers=beat?.k!=='strike'?[]:beat.s?field.filter((member,index)=>(beat.s![index]??0)>0&&!down.has(member.by)).map(member=>member.by):beat.by?[beat.by]:standing.map(member=>member.by);
  const shots:{id:string;from:string;to:string;kind:ShotKind;color:string}[]=!beat||!motion?[]
-  :beat.k==='strike'?(beat.by?[beat.by]:standing.map(member=>member.by)).map(by=>({id:by,from:by,to:'boss',kind:CLASS_SHOT[field.find(member=>member.by===by)?.c??'']??'slash',color:C.warning}))
+  :beat.k==='strike'?strikers.map(by=>({id:by,from:by,to:'boss',kind:CLASS_SHOT[field.find(member=>member.by===by)?.c??'']??'slash',color:C.warning}))
   :beat.k==='interrupt'&&beat.by?[{id:beat.by,from:beat.by,to:'boss',kind:'heavy',color:C.accent}]
   :beat.k==='boss_cast'?(beat.to?[beat.to]:standing.map(member=>member.by)).map(to=>({id:to,from:'boss',to,kind:'magic' as ShotKind,color:C.bad})):[];
  const flying=shots.filter(shot=>centre(shot.from)&&centre(shot.to));
@@ -137,6 +140,8 @@ export function PartyEventFinaleReplay({event,visible,onClose,gl,n}:Pick<PartyEv
  const [landed,setLanded]=useState('');
  const hasShots=flying.length>0;
  useEffect(()=>{if(!hasShots){setLanded(effectKey);return;}const timer=setTimeout(()=>setLanded(effectKey),SHOT_MS-40);return()=>clearTimeout(timer);},[effectKey,hasShots]);
+ /** Shots leave one after another, so a volley reads as several skills and not one. */
+ const SHOT_GAP_MS=70;
  const hit=landed===effectKey;
  const recent=step?.kind==='beat'?beats.slice(Math.max(0,step.beat-2),step.beat).reverse():[];
  const flash=useRef(new Animated.Value(0)).current;
@@ -167,8 +172,8 @@ export function PartyEventFinaleReplay({event,visible,onClose,gl,n}:Pick<PartyEv
     <Animated.View pointerEvents="none" style={[r.arenaFlash,{backgroundColor:tint,opacity:flash}]}/>
     {/* The boss, on the dungeon's enemy card. */}
     <View style={r.side} onLayout={layout=>{const box=layout.nativeEvent.layout;setRows(value=>({...value,boss:box}));}}>{stageWidth>0?<View onLayout={layout=>{const box=layout.nativeEvent.layout;setCards(value=>({...value,boss:box}));}}>
-     <CombatActorPortraitV2 enemy focused={false} width={bossWidth} enemyArtwork={art??partySigilArt} actor={{id:'boss',identity:{kind:'enemy',name:boss}}} state={bossState} feedback={bossSays}/>
-     {bossEffect&&hit?<View pointerEvents="none" style={r.onCard}><CombatImpactBurst key={effectKey} eventId={event.eventId+':boss:'+effectKey} kind={bossEffect} reduceMotion={!motion} size={128}/></View>:null}
+     <CombatActorPortraitV2 enemy focused={false} width={bossWidth} enemyArtwork={partyEventBossArt(event.family)} actor={{id:'boss',identity:{kind:'enemy',name:boss}}} state={bossState} feedback={bossSays}/>
+     {bossEffect&&hit?<View pointerEvents="none" style={r.onCard}><CombatImpactBurst key={effectKey} eventId={event.eventId+':boss:'+effectKey} kind={bossEffect} reduceMotion={!motion} size={224}/></View>:null}
     </View>:null}</View>
 
     <View style={r.clash} accessibilityLiveRegion="polite">
@@ -182,9 +187,9 @@ export function PartyEventFinaleReplay({event,visible,onClose,gl,n}:Pick<PartyEv
      const effect=memberEffect(member.by);
      return <View key={member.by} onLayout={layout=>{const box=layout.nativeEvent.layout;setCards(value=>({...value,[member.by]:box}));}}>
       <CombatActorPortraitV2 enemy={false} focused={!!beat&&beat.by===member.by} width={cardWidth} actor={actor} state={memberState(index,member.by,member.maxHp)} feedback={memberSays(member.by)}/>
-      {effect&&hit?<View pointerEvents="none" style={r.onCard}><CombatImpactBurst key={effectKey} eventId={event.eventId+':'+member.by+':'+effectKey} kind={effect} reduceMotion={!motion} size={96}/></View>:null}
+      {effect&&hit?<View pointerEvents="none" style={r.onCard}><CombatImpactBurst key={effectKey} eventId={event.eventId+':'+member.by+':'+effectKey} kind={effect} reduceMotion={!motion} size={160}/></View>:null}
      </View>;}):null}</View>
-    {flying.map(shot=><FinaleShot key={effectKey+':'+shot.id} shotKey={effectKey+':'+shot.id} from={centre(shot.from)!} to={centre(shot.to)!} kind={shot.kind} color={shot.color}/>)}
+    {flying.map((shot,index)=><FinaleShot key={effectKey+':'+shot.id} shotKey={effectKey+':'+shot.id} delayMs={index*SHOT_GAP_MS} from={centre(shot.from)!} to={centre(shot.to)!} kind={shot.kind} color={shot.color}/>)}
    </View>
    {finished?<Text style={r.copy}>{gl('Your party cleared {cleared} of {total} tiers.').replace('{cleared}',n(event.finale?.tiersCleared??0)).replace('{total}',String(PARTY_EVENT_FINALE_TIERS))}</Text>:null}
   </>}

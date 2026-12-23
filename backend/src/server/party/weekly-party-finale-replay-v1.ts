@@ -32,6 +32,8 @@ export interface PartyFinaleReplayBeat {
   to?:string;
   /** Damage of a strike, or the size of a boss shield. */
   n?:number;
+  /** strike only: the damage each member dealt in it, in the order of the tier's party. */
+  s?:number[];
   /** Health of each member after this beat, in thousandths, in the order of the tier's party. */
   p:number[];
 }
@@ -83,7 +85,8 @@ export function buildPartyFinaleReplayTier(input:{
   const flush=(atMs:number)=>{
     if(windowDamage>0){
       const top=[...windowBy.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];
-      beats.push({t:Math.round(atMs),k:'strike',hp:hp(),n:Math.round(windowDamage),...(top?{by:top[0]}:{})});
+      beats.push({t:Math.round(atMs),k:'strike',hp:hp(),n:Math.round(windowDamage),...(top?{by:top[0]}:{}),
+        s:input.party.map(member=>Math.round(windowBy.get(member.accountId)??0))});
     }
     windowDamage=0;windowBy.clear();
   };
@@ -124,12 +127,17 @@ export function buildPartyFinaleReplayTier(input:{
     const order:PartyFinaleReplayBeatKind[]=['down','phase','boss_cast','interrupt','boss_shield'];
     const storyKept=new Set([...story].sort((a,b)=>order.indexOf(a.k)-order.indexOf(b.k)||a.t-b.t).slice(0,Math.max(0,maxBeats-1-strikeRoom)));
     const strikeKept=new Set(Array.from({length:strikeRoom},(_,i)=>strikes[Math.min(strikes.length-1,Math.floor((i+1)*strikes.length/strikeRoom)-1)]!));
-    let carried=0;
+    let carried=0,shares=input.party.map(()=>0);
     kept=[];
     for(const beat of all){
       if(beat.k==='strike'){
-        if(beat===last||strikeKept.has(beat)){kept.push({...beat,n:(beat.n??0)+carried});carried=0;}
-        else carried+=beat.n??0;
+        shares=shares.map((share,index)=>share+(beat.s?.[index]??0));
+        if(beat===last||strikeKept.has(beat)){
+          // The merged strike is led by whoever dealt the most across everything folded into it.
+          const lead=shares.reduce((best,share,index)=>share>shares[best]!?index:best,0);
+          kept.push({...beat,n:(beat.n??0)+carried,s:shares,...(shares[lead]!>0?{by:input.party[lead]!.accountId}:{})});
+          carried=0;shares=input.party.map(()=>0);
+        }else carried+=beat.n??0;
       }else if(beat===last||storyKept.has(beat))kept.push(beat);
     }
   }

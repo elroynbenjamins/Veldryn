@@ -256,8 +256,8 @@ function ContractRows({state,label,quests,onClaim,claimingContractId,selectedByI
     <View style={{flexDirection:'row',flexWrap:'wrap',gap:7}}>
      {quest.rewardOptions.map((choice:SeasonalQuestReward)=>{
       const active=choice.id===chosenReward.id;
-      const name=choice.rewardItemId?p(itemDef(choice.rewardItemId).name):choice.rewardBondstones?p('Bondstones'):p('Companion Essence');
-      const amount=choice.rewardItemQty??choice.rewardBondstones??choice.rewardCompanionEssence??0;
+      const name=choice.rewardItemId?p(itemDef(choice.rewardItemId).name):choice.rewardGoldBonus?p('Gold'):choice.rewardBondstones?p('Bondstones'):p('Companion Essence');
+      const amount=choice.rewardItemQty??choice.rewardGoldBonus??choice.rewardBondstones??choice.rewardCompanionEssence??0;
       return <Pressable key={choice.id} accessibilityRole="radio" accessibilityState={{checked:active}} accessibilityLabel={amount+' '+name} onPress={()=>onSelectChoice(quest.id,choice.id)}
        style={{minHeight:44,paddingHorizontal:10,paddingVertical:7,borderWidth:1,borderColor:active?C.accent:C.line,borderRadius:9,backgroundColor:active?C.panel2:C.panel,justifyContent:'center'}}>
        <Text style={{fontSize:12,fontWeight:active?'800':'600',color:active?C.accent:C.text}}>{active?'✓ ':''}{amount}× {name}</Text>

@@ -1954,7 +1954,7 @@ export function claimSeasonalContract(state:GameState,period:SeasonalPeriod,cont
   // receipt even after dozens of daily claims; never evict it by insertion order.
   const activeIds=new Set((['daily','weekly','monthly'] as const).flatMap(cadence=>seasonalQuestBoard(state,cadence,new Date(nowMs)).map(entry=>entry.id)));
   const updatedLedger=Object.fromEntries([...Object.entries(ledger).filter(([id])=>activeIds.has(id)),[contract.id,[...previousClaimants,state.character.id]]]);
-  const withRewards={...state,...routed,character:{...state.character,...(routed.character??{}),xp,level,gold:state.character.gold+contract.rewardGold},account:{...state.account,...(routed.account??{}),personalSeasonalClaimLedger:updatedLedger,seasonalContractClaimIds:claimed,seasonalContractRewardChoices:recordedChoices}} as GameState;
+  const withRewards={...state,...routed,character:{...state.character,...(routed.character??{}),xp,level,gold:state.character.gold+contract.rewardGold+(chosen.rewardGoldBonus??0)},account:{...state.account,...(routed.account??{}),personalSeasonalClaimLedger:updatedLedger,seasonalContractClaimIds:claimed,seasonalContractRewardChoices:recordedChoices}} as GameState;
   const withEssence=grantCompanionEssence(withRewards,chosen.rewardCompanionEssence??0);
   const withCharacterQuestReceipt=updatePersonalSeasonalState(grantBondstones(withEssence,chosen.rewardBondstones??0),{claimIds:claimed,rewardChoices:recordedChoices});
   // Keep per-character objective claims independent, but aggregate verified character/quest receipts account-wide.
@@ -2436,7 +2436,7 @@ export function selectHealingPotion(state:GameState,itemId:string):GameState{
  if(itemId==='none')return {...state,character:{...state.character,equippedHealingPotionId:undefined}};
  const potion=potionDef(itemId);
  if(!potion||potion.effect.kind!=='healing')throw new Error('Select an Alchemy healing potion.');
- if(stackQty(state.inventory.stacks,itemId)<1)throw new Error('Carry a healing potion to select it.');
+ if(combinedQty(state,itemId)<1)throw new Error('Carry a healing potion to select it.');
  return {...state,character:{...state.character,equippedHealingPotionId:itemId}};
 }
 export function usePotion(state:GameState,itemId:string):GameState{
@@ -2929,7 +2929,7 @@ export function fallenKnightTonic(state:GameState,tonicId?:string):PotionDefinit
   if(tonicId===undefined)return undefined;
   const tonic=potionDef(tonicId);
   if(!tonic||tonic.effect.kind!=='preparation')throw new Error('Only a buff tonic can be used in boss fights.');
-  if(stackQty(state.inventory.stacks,tonic.id)<1)throw new Error(`No ${tonic.name} carried. Brew one in Alchemy or withdraw it from the Bank.`);
+  if(combinedQty(state,tonic.id)<1)throw new Error(`No ${tonic.name} available. Brew one in Alchemy.`);
   return tonic;
 }
 /** The optional tree projection is supplied by the server's frozen-build adapter,
@@ -3036,12 +3036,12 @@ function settleFallenKnightRematch(state:GameState,nowMs:number,tonicId:string|u
   if(weekly.remaining<=0)throw new Error('Fallen Knight weekly rematches are complete. Rewards reset with the next UTC week.');
   const tonic=fallenKnightTonic(state,tonicId),battle=previewFallenKnightBattle(state,nowMs,'rematch',tonicId,confirmedTree,compactSkills),stats=effectiveStats(state,confirmedTree,compactSkills);
   // Boss attempts never spend healing potions or food; the brought tonic is spent win or lose.
-  const inventory=tonic?consume(state.inventory.stacks,tonic.id,1):state.inventory.stacks;
+  const consumed=tonic?consumeInventoryThenBank(state,tonic.id,1):undefined;
   // One prepared enhancement lasts one boss attempt, not unlimited weekly rematches.
   const postFightCharacter={...state.character,preparation:undefined,currentHp:Math.max(1,Math.min(stats.hp,battle.finalPlayerHp||1))};
   const attemptMetrics={...(state.account.longTermMetrics??{})};
   attemptMetrics['companions.fallen_knight_rematch_attempts']=(attemptMetrics['companions.fallen_knight_rematch_attempts']??0)+1;
-  let next={...state,inventory:{...state.inventory,stacks:inventory},character:postFightCharacter,activity:null,outOfCombatSinceMs:nowMs,outOfCombatRegenRemainder:undefined,account:{...state.account,longTermMetrics:attemptMetrics}} as GameState;
+  let next={...state,inventory:{...state.inventory,stacks:consumed?.inventory??state.inventory.stacks},bank:{...state.bank,stacks:consumed?.bank??state.bank.stacks},character:postFightCharacter,activity:null,outOfCombatSinceMs:nowMs,outOfCombatRegenRemainder:undefined,account:{...state.account,longTermMetrics:attemptMetrics}} as GameState;
   if(!battle.won){
     next.account.companionLastBattle={title:'Fallen Knight rematch',won:false,durationMs:battle.durationMs,gold:0,essence:0,bondstones:0,atMs:nowMs};
     return {state:next,won:false,battle,message:`Fallen Knight rematch lost after ${Math.max(1,Math.round(battle.durationMs/1000))}s. No weekly clear was consumed.`};
@@ -3081,17 +3081,18 @@ function settleFallenKnightStory(state:GameState,nowMs:number,tonicId:string|und
   const q14=state.quests.find(q=>q.questId==='QST_014');if(q14 && q14.status==='locked')return {state,won:false,message:'Advance the Asterfall questline before challenging the Fallen Knight.'};
   const tonic=fallenKnightTonic(state,tonicId),battle=previewFallenKnightBattle(state,nowMs,'story',tonicId,confirmedTree,compactSkills);
   // Boss attempts never spend healing potions or food; the brought tonic is spent win or lose.
-  const inventory=tonic?consume(state.inventory.stacks,tonic.id,1):state.inventory.stacks;
+  const consumed=tonic?consumeInventoryThenBank(state,tonic.id,1):undefined;
+  const postTonicState=consumed?{...state,inventory:{...state.inventory,stacks:consumed.inventory},bank:{...state.bank,stacks:consumed.bank}}:state;
   // One prepared enhancement lasts one boss attempt, not unlimited weekly rematches.
   const postFightCharacter={...state.character,preparation:undefined,currentHp:Math.max(1,Math.min(effectiveStats(state,confirmedTree,compactSkills).hp,battle.finalPlayerHp||1))};
   if(!battle.won){
-    const next={...state,inventory:{...state.inventory,stacks:inventory},character:postFightCharacter,activity:null,outOfCombatSinceMs:nowMs,outOfCombatRegenRemainder:undefined} as GameState;
+    const next={...postTonicState,character:postFightCharacter,activity:null,outOfCombatSinceMs:nowMs,outOfCombatRegenRemainder:undefined} as GameState;
     return {state:next,won:false,battle,message:`Fallen Knight repelled you after ${Math.max(1,Math.round(battle.durationMs/1000))}s. Upgrade gear, improve class progression and bring a buff tonic before the next attempt.`};
   }
   const xp=state.character.xp+3000;
   const storyDrops=fallenKnightDropRoll(state,`${state.character.id}:FALLEN_KNIGHT_STORY_DROP:${nowMs}`);
-  const rewardRouted=routeRewards({...state,inventory:{...state.inventory,stacks:inventory}} as GameState,storyDrops,nowMs);
-  let next={...state,...rewardRouted,defeatedBossIds:[...state.defeatedBossIds,'FALLEN_KNIGHT'],character:{...postFightCharacter,...(rewardRouted.character??{}),gold:state.character.gold+900,xp,level:characterLevelFromXp(xp)},activity:null,outOfCombatSinceMs:nowMs,outOfCombatRegenRemainder:undefined} as GameState;
+  const rewardRouted=routeRewards({...postTonicState} as GameState,storyDrops,nowMs);
+  let next={...postTonicState,...rewardRouted,defeatedBossIds:[...state.defeatedBossIds,'FALLEN_KNIGHT'],character:{...postFightCharacter,...(rewardRouted.character??{}),gold:state.character.gold+900,xp,level:characterLevelFromXp(xp)},activity:null,outOfCombatSinceMs:nowMs,outOfCombatRegenRemainder:undefined} as GameState;
   next.character=awardClassSkillXp(next.character!,3000*characterPermanentMultipliers(state).skillXpMultiplier).character;
   next=recordCompanionActivity(grantBondstones(grantCompanionEssence(refreshQuests(grantEventActivity(next,'boss',nowMs)),40),1),'boss','FALLEN_KNIGHT',1,nowMs);
   next=applyTrustedLongTermProgression(next,[{kind:'boss',contentId:'FALLEN_KNIGHT',units:1,weeklyEligible:false}],undefined,nowMs,{accountId:longTermAccountScope(next),eventId:`boss-story:${state.character.id}:FALLEN_KNIGHT`}).state;

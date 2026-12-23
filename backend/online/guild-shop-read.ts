@@ -74,9 +74,14 @@ export function guildShopReadHandler(services: GuildShopReadServices) {
      batchSection(batch.bank),batchSection(batch.constructionBenefits),batchSection(batch.constructionCosts),
     ];
    };
-   const [base,constructionResult,eventResult,enabledResult,weeklyResult,bankResult,perksResult,costsResult]=
+   let [base,constructionResult,eventResult,enabledResult,weeklyResult,bankResult,perksResult,costsResult]=
     await (services.batchSnapshotEnabled===true?batchedRead():legacyRead());
    if(base.status!=="fulfilled")throw new Error("guild_shop_wallet_snapshot_unavailable");
+   if(bankResult.status!=="fulfilled"||!bankResult.value||!Array.isArray(bankResult.value.balances)){
+    try{const retry=await services.rpc<{balances:Array<{resourceId:string;amount:number}>;activity:Array<{kind:string;resourceId:string;amount:number;templateId?:string;mine:boolean;createdAt:string}>}>("guild_bank_snapshot_server_v1",{p_account_id:accountId});
+     if(retry&&Array.isArray(retry.balances))bankResult={status:"fulfilled",value:retry};
+    }catch{}
+   }
    const snapshot=base.value;
    if(!snapshot||!Number.isSafeInteger(snapshot.balance)||!Array.isArray(snapshot.ownedItemIds))
     return json({error:"invalid_shop_snapshot"},503);

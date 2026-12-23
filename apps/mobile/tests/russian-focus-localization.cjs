@@ -114,7 +114,7 @@ for(const [key,expected] of Object.entries({
   'No tool equipped':'Инструмент не выбран',
   'Queued monster is no longer available.':'Враг из очереди больше недоступен.',
   'NEXT LV {level} · {title}':'СЛЕД. УР. {level} · {title}',
-  'VELDRYN Rankings':'Рейтинги VELDRYN',
+  'VELDRYN Leaderboards':'Таблицы лидеров VELDRYN',
   'Share my Echo':'Поделиться моим Эхо',
   'Google Play purchases':'Покупки Google Play',
   'Import save backup':'Импорт резервной копии',

@@ -1764,6 +1764,26 @@ export function extraAbilityDefinitionV2(name:string,classId:string):AbilityDefi
  return {id:'SK2_'+suffix,name:row.name,cooldownMs:row.cooldownMs,castTimeMs:0,
    target:row.target,priority:row.priority,aiCondition:row.aiCondition,effects:row.effects.map(e=>({...e}))};
 }
+/**
+ * Player techniques whose authored definition differs from launchPlayer()'s
+ * synthetic kit. Changing that kit to tune test parties must not change, or
+ * remove, the skills real players equip.
+ */
+const PLAYER_BASE_ABILITIES_V2:Readonly<Record<string,readonly AbilityDefinition[]>>={
+ HEXWEAVER:[
+  {id:'HX_CURSE',name:'Black Thread',cooldownMs:6500,castTimeMs:600,target:'current_target',priority:90,
+   effects:[{kind:'damage',coeff:.65,damageType:'shadow'},{kind:'dot',coeff:.30,damageType:'shadow',durationMs:6000,tickMs:2000}]},
+  {id:'HX_NULL',name:'Null Script',cooldownMs:7000,castTimeMs:0,target:'interruptible_casting_enemy',priority:80,
+   effects:[{kind:'damage',coeff:1.25,damageType:'arcane'},{kind:'interrupt'}],aiCondition:'target_casting'},
+ ],
+};
+/** Base definition of a skill a player can equip. */
+export function playerBaseAbilityV2(name:string,classId:string,kit:readonly AbilityDefinition[]):AbilityDefinition|undefined{
+ const authored=PLAYER_BASE_ABILITIES_V2[classId];
+ if(!authored)return kit.find(a=>a.name===name)??extraAbilityDefinitionV2(name,classId);
+ const own=authored.find(a=>a.name===name);
+ return own?{...own,effects:own.effects.map(e=>({...e}))}:extraAbilityDefinitionV2(name,classId);
+}
 export function extraVariantRecipesV2(name:string,classId:string):AdditionalSkillV2['variants']|undefined{
  return ADDITIONAL_SKILLS_V2.find(x=>x.classId===classId&&x.name===name)?.variants;
 }

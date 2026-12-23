@@ -53,7 +53,7 @@ async function main(){
  assert.equal((await handler(request('queue',body,'bad'))).status,401);assert.equal(calls.length,0);
  for(const extra of [{accountId:'other'},{role:'support'},{stats:{}},{normalizedReadiness:999},{now:999},{serviceRegion:'other'},{echoAllowed:true}])assert.equal((await handler(request('queue',{...body,...extra}))).status,400);
  assert.equal(calls.length,0);
- assert.equal((await handler(request('queue',{...body,dungeonId:'EXP_005'}))).status,400);
+ assert.equal((await handler(request('queue',{...body,dungeonId:'EXP_007'}))).status,400,'Unreleased Ashlands cannot be joined');
  assert.equal((await handler(request('queue',{...body,dungeonId:'EXP_004'}))).status,400,'Retired Mirage Well cannot be joined');
  assert.equal((await handler(request('queue',{...body,characterId:'other'}))).status,403);
  assert.equal((await handler(request('queue',{...body,loadoutRevision:8}))).status,409,'future version is invalid');

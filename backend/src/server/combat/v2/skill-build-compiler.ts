@@ -12,7 +12,7 @@ import {applyChoiceElementalVariantV2} from './choice-elemental-variants';
  * Remaining reactive passives fail closed until exact mechanics are available.
  */
 import {RESOURCE_BY_CLASS_V2} from './class-resource-policy-v2';
-import {extraAbilityDefinitionV2,extraVariantRecipesV2} from './extra-active-skills';
+import {playerBaseAbilityV2,extraVariantRecipesV2} from './extra-active-skills';
 import {applyPassiveAbilityRulesV2,passiveAbilityRuleIdsV2,PASSIVE_ABILITY_RULES_V2} from './passive-ability-rules';
 import {REACTIVE_PASSIVES_V2} from './reactive-passive-catalog';
 import {applySpecializationStyleV2} from './specialization-styles';
@@ -292,7 +292,7 @@ export function compileServerSkillBuildV2(serverEnabled:boolean,input:VerifiedSk
     if(!recipes)throw Error('combat_v2_skill_effect_unimplemented:'+record.name);
     const index=record.variants.findIndex(v=>v.id===slot.variantId);
     if(index<0||index>=recipes.length)throw Error('combat_v2_variant_effect_unimplemented');
-    const base=actor.abilities.find(a=>a.name===record.name)??extraAbilityDefinitionV2(record.name,verified.classId);
+    const base=playerBaseAbilityV2(record.name,verified.classId,actor.abilities);
     if(!base)throw Error('combat_v2_missing_authoritative_technique:'+record.name);
     const upgraded=applySpecializationStyleV2(verified.classId,
       selected.specializationId!,record.name,

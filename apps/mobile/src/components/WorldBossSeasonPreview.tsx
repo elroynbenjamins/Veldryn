@@ -200,7 +200,7 @@ function SeasonPreview({reduceMotion}:{reduceMotion:boolean}){
      {(['damage','impact'] as const).map(id=><Pressable key={id} accessibilityRole="tab" accessibilityState={{selected:board===id}} onPress={()=>setBoard(id)} style={[s.tab,board===id&&s.tabActive]}>
       <Text style={[s.tabText,board===id&&s.tabTextActive]}>{id==='damage'?t('Damage'):t('World Impact')}</Text></Pressable>)}
     </View>
-    <Text style={s.small}>{board==='damage'?t('Total damage credited across your attempts.'):t('Damage measured against a party of the same size and roles, so every party size competes fairly.')} {t('Rankings are for prestige; they pay no rewards.')}</Text>
+    <Text style={s.small}>{board==='damage'?t('Total damage credited across your attempts.'):t('Damage measured against a party of the same size and roles, so every party size competes fairly.')} {t('Leaderboards are for prestige; they pay no rewards.')}</Text>
     {view.top.map(line)}
     {view.aroundViewer.length?<><Text style={s.small}>···</Text>{view.aroundViewer.map(line)}</>:null}
     <Text style={s.body}>{view.viewer?t('Your rank: {rank} of {total} · top {percent}%',{rank:view.viewer.rank,total:view.totalRanked,percent:view.viewerTopPercent??100}):t('Attack once to enter the rankings.')}</Text>

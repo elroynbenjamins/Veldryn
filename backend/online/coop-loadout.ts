@@ -92,7 +92,8 @@ export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version
  if(companionId)assertCompanionIdle(state,companionId,{allowActiveTrial:true});
  const combatCompanion=companionId?companionOwned(state)[companionId]:undefined;
  if(companionId&&!combatCompanion)throw new Error('missing_companion_progress');
- const record:AuthoritativeLoadoutRecord={accountId,characterId:character.id,classId:character.classId,loadoutId:'current',revision:version,characterLevel:character.level,combatPower:combatPowerRating(state,treeEffects).total,combatScalingLevel,
+ const rating=combatPowerRating(state,treeEffects);
+ const record:AuthoritativeLoadoutRecord={accountId,characterId:character.id,classId:character.classId,loadoutId:'current',revision:version,characterLevel:character.level,combatPower:rating.total,...(rating.unadjustedTotal!==rating.total?{unadjustedCombatPower:rating.unadjustedTotal}:{}),combatScalingLevel,
   dungeonUnlocked:true,legalEquipment,capabilities,abilities:structuredClone(kit.abilities),stats:{
    characterId:character.id,classId:character.classId,displayName:character.name,bodyPresentation:character.bodyPresentation??'male',level:character.level,
    ...(combatCompanion?{combatCompanion:structuredClone(combatCompanion)}:{}),

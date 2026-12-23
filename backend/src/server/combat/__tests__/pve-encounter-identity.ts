@@ -3,6 +3,7 @@ import {EXPEDITION_ENCOUNTERS} from '../content/expedition-encounters';
 import {buildExpeditionEncounter,expeditionEncounterPreview} from '../expedition-combat-service';
 import {simulateCombat} from '../engine';
 import {launchPlayer} from '../content/launch-combat';
+import {playerBaseAbilityV2} from '../v2/extra-active-skills';
 import type {CombatantDefinition} from '../types';
 
 // The starter dungeons must teach distinct combat counterplay, not just label
@@ -177,12 +178,15 @@ const caster:CombatantDefinition={id:'CASTER',name:'Priority Caster',team:'enemi
  {id:'DANGER_CAST',name:'Danger Cast',cooldownMs:99_999,castTimeMs:3000,target:'all_enemies',priority:100,interruptible:true,effects:[{kind:'damage',flat:100}]},
 ]};
 const decoy:CombatantDefinition={id:'DECOY',name:'Decoy',team:'enemies',role:'enemy',level:25,stats:zeroStats,basicAttackMs:99_999,basicAttackCoeff:0,abilities:[]};
-const interruptRun=simulateCombat({seed:'mechanic-aware-interrupt',players:[launchPlayer('Hexweaver',25)],enemies:[decoy,caster],maxDurationMs:1200});
+// The synthetic Hexweaver kit has no interrupt; use the Null Script players equip.
+const hexweaverKit=launchPlayer('Hexweaver',25),nullScript=playerBaseAbilityV2('Null Script','HEXWEAVER',hexweaverKit.abilities);
+assert.ok(nullScript,'Null Script must keep an authored player definition');
+const interruptRun=simulateCombat({seed:'mechanic-aware-interrupt',players:[{...hexweaverKit,abilities:[...hexweaverKit.abilities,nullScript]}],enemies:[decoy,caster],maxDurationMs:1200});
 const interrupt=interruptRun.events.find(event=>event.type==='interrupt');
 assert.ok(interrupt,'Hexweaver should react to an interruptible cast');
 assert.equal(interrupt!.targetId,'CASTER','interrupt AI must target the actual interruptible caster rather than a random enemy');
 assert.equal(interrupt!.interruptedAbilityId,'DANGER_CAST','interrupt events must preserve the interrupted PvE ability for simulation telemetry');
-assert.equal(launchPlayer('Hexweaver',25).abilities.find(ability=>ability.id==='HX_NULL')?.target,'interruptible_casting_enemy');
+assert.equal(nullScript.target,'interruptible_casting_enemy');
 for(const className of ['Ironwarden','Bastion','Dreadguard'] as const){
  const ability=launchPlayer(className,25).abilities.find(item=>item.effects.some(effect=>effect.kind==='interrupt'));
  assert.equal(ability?.target,'interruptible_casting_enemy',`${className} interrupt should use caster-aware targeting`);

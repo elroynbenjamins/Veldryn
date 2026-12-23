@@ -1,5 +1,5 @@
 import type {GameState} from './types';
-import {rebasedCombatLevelFromLegacyLevel as rebaseLevel} from './progression';
+import type {RankingGroup} from './rankings';
 
 export type EarlyFeatureId='dailySupplies'|'events'|'pets'|'accountBonuses'|'friends'|'companions'|'social'|'contracts'|'masteryHall'|'guild'|'party'|'rankings';
 export const GUILD_UNLOCK_LEVEL=7;
@@ -7,6 +7,8 @@ export const GUILD_UNLOCK_LEVEL=7;
 export const GUILD_JOIN_LEVEL=GUILD_UNLOCK_LEVEL;
 /** Account-wide persistent Party unlock; once any character is Level 10 it stays available. */
 export const PARTY_UNLOCK_LEVEL=10;
+/** Account-wide persistent Leaderboards unlock; once any character is Level 15 it stays available. */
+export const RANKINGS_UNLOCK_LEVEL=15;
 /** Independent of Parties: regular Dungeons start at Level 25. */
 export const DUNGEON_UNLOCK_LEVEL=25;
 export const EARLY_FEATURE_DESTINATION_ORDER=['DailySupplies','Events','AccountBonuses','Friends','Companions','Recruitment','MasteryHall','Guild','Rankings'] as const;
@@ -23,7 +25,7 @@ export const EARLY_FEATURE_UNLOCKS={
  masteryHall:{questId:'QST_005',title:'Mastery Hall',requirement:'Complete Into Ironwood',description:'Long-term profession mastery records appear once the player has enough skill actions to make the system meaningful.'},
  guild:{questId:'QST_005',title:'Guilds',requirement:`Reach Level ${GUILD_UNLOCK_LEVEL}`,description:`Guilds unlock at Level ${GUILD_UNLOCK_LEVEL}, so you can find, join or create a Guild before deeper regional progression.`},
  party:{questId:'',title:'Parties',requirement:`Reach Level ${PARTY_UNLOCK_LEVEL}`,description:`Persistent parties unlock at Level ${PARTY_UNLOCK_LEVEL}, after the player has had time to learn the solo loop and pick a role.`},
- rankings:{questId:'QST_011',title:'Rankings',requirement:`Reach Level ${rebaseLevel(20)} and complete Place Among Guilds`,description:`Prestige rankings unlock later at Level ${rebaseLevel(20)}, after the player has had time to establish their character and social identity.`},
+ rankings:{questId:'QST_011',title:'Leaderboards',requirement:`Reach Level ${RANKINGS_UNLOCK_LEVEL}`,description:`Leaderboards unlock at Level ${RANKINGS_UNLOCK_LEVEL}, once a character has enough levels, profession progress and gold for the boards to say something. Accounts that already claimed Place Among Guilds keep the unlock.`},
 } as const;
 
 /** Convert internal gameplay permission failures into actionable player feedback. */
@@ -75,11 +77,37 @@ export function earlyFeatureUnlocked(state:FeatureUnlockHost,id:EarlyFeatureId){
  if(id==='party'){
   return accountReachedLevel(state,PARTY_UNLOCK_LEVEL);
  }
+ if(id==='rankings'){
+  // Account-wide and sticky, like Party: rolling a new character must never hide
+  // boards the account has already earned. Accounts unlocked by the older
+  // Place Among Guilds milestone keep the unlock even below the level.
+  if(accountReachedLevel(state,RANKINGS_UNLOCK_LEVEL))return true;
+  return accountQuestClaimed(state,rule.questId);
+ }
  return accountQuestClaimed(state,rule.questId);
+}
+/** Leaderboard groups whose own feature the account has not reached yet, each
+ * with that feature's requirement as the reason.
+ *
+ * Account and Professions are never locked: an account that can open
+ * Leaderboards at all has character levels, profession levels and gold, so
+ * those boards always say something. The rest would otherwise open on an empty
+ * table that reads as a broken feature rather than as a locked one.
+ *
+ * Presentation only. The server still scores the account on every board it
+ * qualifies for, so nothing here changes a rank or hides the account from
+ * other players' boards. Returns English; the caller translates. */
+export function lockedRankingGroups(state:FeatureUnlockHost):Partial<Record<RankingGroup,string>>{
+ const locked:Partial<Record<RankingGroup,string>>={};
+ if(!accountReachedLevel(state,DUNGEON_UNLOCK_LEVEL))locked.Dungeons=`Reach Level ${DUNGEON_UNLOCK_LEVEL}.`;
+ // Guild boards rank guilds, but they are only meaningful to someone who can
+ // join one, and the Guild unlock is already account-wide and sticky.
+ if(!earlyFeatureUnlocked(state,'guild'))locked.Guilds=`Reach Level ${GUILD_UNLOCK_LEVEL}.`;
+ return locked;
 }
 export function earlyFeatureUnlockProgress(state:GameState,id:EarlyFeatureId){
  const rule=EARLY_FEATURE_UNLOCKS[id],quest=state.quests.find(row=>row.questId===rule.questId),unlocked=earlyFeatureUnlocked(state,id);
- return {id,unlocked,questId:rule.questId,title:rule.title,requirement:rule.requirement,description:rule.description,status:id==='events'?'claimed':id==='party'?(unlocked?'claimed':'locked'):quest?.status??'locked',progress:id==='events'||id==='party'?(unlocked?1:0):quest?.progress??0};
+ return {id,unlocked,questId:rule.questId,title:rule.title,requirement:rule.requirement,description:rule.description,status:id==='events'?'claimed':id==='party'||id==='rankings'?(unlocked?'claimed':'locked'):quest?.status??'locked',progress:id==='events'||id==='party'||id==='rankings'?(unlocked?1:0):quest?.progress??0};
 }
 
 export interface EarlyFeatureUnlockMoment{

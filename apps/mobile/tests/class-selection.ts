@@ -2,6 +2,7 @@ import {assert} from './test-assert';
 import {CLASSES} from '../src/content/classes';
 import {classSelectionDetails,CLASS_PLAYSTYLE,CLASS_COMBAT_TRAITS} from '../src/core/class-selection';
 import {launchPlayer} from '../../../backend/src/server/combat/content/launch-combat';
+import {playerBaseAbilityV2} from '../../../backend/src/server/combat/v2/extra-active-skills';
 import {classCombatStyle} from '../src/core/class-combat';
 import {SUPPORTED_LANGUAGES,LANGUAGE_NAMES} from '../src/i18n/languages';
 const {readFileSync}=require('fs') as {readFileSync(path:string,encoding:'utf8'):string};
@@ -12,7 +13,10 @@ for(const definition of CLASSES){
  assert.ok(CLASS_COMBAT_TRAITS[definition.id].length>10);
  assert.equal(details.abilities.length,kit.abilities.length);
  for(const ability of details.abilities){
-  const engine=kit.abilities.find(row=>row.id===ability.id)!;
+  // Players equip their own authored skills, not launchPlayer()'s synthetic kit.
+  const engine=playerBaseAbilityV2(ability.name,definition.id,kit.abilities)!;
+  assert.ok(engine,`${ability.name} needs a player definition`);
+  assert.equal(ability.id,engine.id);
   assert.equal(ability.name,engine.name);
   assert.equal(ability.cooldownSeconds,engine.cooldownMs/1000);
   assert.equal(ability.castSeconds,engine.castTimeMs/1000);

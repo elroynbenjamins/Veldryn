@@ -22,6 +22,7 @@ import {useAuthSession} from '../online/AuthSessionProvider';
 import {useOnlinePlayerRoster} from '../online/online-player-roster';
 import {ONLINE_PLAYER_ROSTER_RELEASED} from '../core/release-flags';
 import {ChatOnlinePlayersPanel} from './ChatOnlinePlayersPanel';
+import {useLiveForgeChat} from '../online/useLiveForgeChat';
 
 type Channel='world'|'guild'|'party'|'system';
 type ChatOverlayProps={state:GameState;initialChannel?:'world'|'guild'|'party';visible:boolean;hideDock?:boolean;allowPartyChatWhenWorldDisabled?:boolean;partyOnly?:boolean;onOpen:()=>void;onClose:()=>void;onEmoteTrayChange?:(ids:string[])=>void|Promise<void>;onManageEmotes?:()=>void;guildUnread?:number;guildMentions?:number;guildFirstUnreadMessageId?:string;partyUnread?:number;partyMentions?:number;partyFirstUnreadMessageId?:string;onChatRead?:()=>void};
@@ -65,6 +66,7 @@ function AccountChatOverlay({state,initialChannel='world',visible,hideDock=false
  const {party,accountId,refresh}=usePartySocial();
  const chatEnabled=state.settings.autoJoinWorldChat!==false||(allowPartyChatWhenWorldDisabled&&Boolean(party));
  const onlineRoster=useOnlinePlayerRoster(ONLINE_PLAYER_ROSTER_RELEASED&&visible&&chatEnabled&&!partyOnly,onlinePlayersOpen);
+ const liveForge=useLiveForgeChat(accountId,visible&&chatEnabled&&!partyOnly);
  const wasVisible=useRef(false);
  const selectChannel=(next:Channel)=>{
    if(partyOnly&&next!=='party')return;
@@ -159,6 +161,7 @@ function AccountChatOverlay({state,initialChannel='world',visible,hideDock=false
         <Text numberOfLines={1} style={s.languageText}>{VISIBLE_WORLD_CHANNELS[worldChannel].name}</Text>
         <DropdownChevron open={languageMenuOpen} color={C.info}/>
        </Pressable>}
+       {channel==='system'&&<Pressable accessibilityRole="switch" accessibilityState={{checked:!liveForge.hidden,disabled:!liveForge.ready}} disabled={!liveForge.ready} onPress={liveForge.toggle} style={{paddingVertical:4,paddingHorizontal:4}}><Text style={s.forgeToggleText}>{st(liveForge.hidden?'Show crafting':'Hide crafting')}</Text></Pressable>}
       </View>
       {channel==='guild'&&guildHelpOpen?<View style={{paddingHorizontal:11,paddingVertical:8,gap:5,backgroundColor:C.panel2,borderWidth:1,borderColor:C.line,borderRadius:8,maxHeight:180,flexShrink:1}}>
        <Text accessibilityRole="header" style={{color:C.text,fontSize:13,fontWeight:'800'}}>{guildChatHelp?.title??st('Guild')}</Text>
@@ -247,4 +250,5 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  languageOptionSelected:{backgroundColor:C.selection},
  languageOptionText:{flex:1,color:C.text,fontSize:13,fontWeight:'600'},
  languageCheck:{color:C.info,fontSize:14},
+ forgeToggleText:{fontSize:11,color:C.muted,fontWeight:'700'},
 });}

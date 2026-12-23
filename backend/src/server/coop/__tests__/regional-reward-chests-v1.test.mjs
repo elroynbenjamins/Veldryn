@@ -102,6 +102,55 @@ test('SQL reward table mirrors the JS chest pools exactly',async()=>{
  assert.deepEqual(chestAllowance('EffectGem',0,1),{earnedRemaining:0,shopRemaining:2,marks:500});
  });
 
+test('weapon drops filtered by accountClasses when provided',()=>{
+ for(const [region,pools] of Object.entries(DUNGEON_EQUIPMENT_POOLS)){
+  const classes=['BASTION','HEXWEAVER'];
+  for(let i=0;i<200;i++){
+   const result=rollRegionalChest(region,max=>max-1,classes);
+   for(const roll of result){
+    if(roll.kind==='dungeon_weapon'){
+     const isAllowed=classes.some(cls=>roll.id.endsWith('_'+cls));
+     assert.ok(isAllowed,`weapon ${roll.id} not equippable by ${classes}`);
+    }
+   }
+  }
+ }
+});
+
+test('weapon drops unfiltered when accountClasses not provided',()=>{
+ const allWeaponIds=new Set();
+ for(let i=0;i<500;i++){
+  const result=rollRegionalChest('Asterfall',max=>Math.floor(Math.random()*max));
+  for(const roll of result){
+   if(roll.kind==='dungeon_weapon')allWeaponIds.add(roll.id);
+  }
+ }
+ assert.ok(allWeaponIds.size>2,'should see multiple different classes without filter');
+});
+
+test('weapon drops unfiltered when accountClasses is empty',()=>{
+ const allWeaponIds=new Set();
+ for(let i=0;i<500;i++){
+  const result=rollRegionalChest('Asterfall',max=>Math.floor(Math.random()*max),[]);
+  for(const roll of result){
+   if(roll.kind==='dungeon_weapon')allWeaponIds.add(roll.id);
+  }
+ }
+ assert.ok(allWeaponIds.size>2,'empty accountClasses should not filter');
+});
+
+test('single-class account gets only its weapons',()=>{
+ const classes=['IRONWARDEN'];
+ for(let i=0;i<200;i++){
+  const result=rollRegionalChest('Sunscar',max=>max-1,classes);
+  for(const roll of result){
+   if(roll.kind==='dungeon_weapon'){
+    assert.ok(roll.id.endsWith('_IRONWARDEN'),`expected IRONWARDEN weapon, got ${roll.id}`);
+   }
+  }
+ }
+});
+
 test('native Effect Gem Chest matches backend and mobile canonical families',async()=>{
  const {readFileSync}=await import('node:fs');
  const ids=EFFECT_GEM_CHEST.rows.map(row=>row.id).sort();

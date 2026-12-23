@@ -77,9 +77,9 @@ export function launchPlayer(classId:string, level=25):CombatantDefinition {
     ]);
     case 'Wayfinder': return make('Wayfinder','damage',stats(3300*scale,610*scale,100,700*scale,810,270,.15,.10),[dmg('WF_QUARRY','Perfect Quarry',1.75,7000,90),dmg('WF_SHOT','Windshot',1.10,4500,70)]);
     case 'Ravager': return make('Ravager','damage',stats(4000*scale,650*scale,80,900*scale,700,160,.12,.05),[dmg('RV_CRUSH','Crush Guard',1.60,6500,85,{effects:[{kind:'damage',coeff:1.6},{kind:'debuff',tag:'damage_taken',value:.08,durationMs:5000}]}),dmg('RV_SWING','Titan Swing',1.15,4200,65)]);
-    case 'Hexweaver': return make('Hexweaver','damage',stats(3000*scale,620*scale,120,620*scale,790,250,.13,.09),[
-      {id:'HX_CURSE',name:'Black Thread',cooldownMs:6500,castTimeMs:600,target:'current_target',priority:90,effects:[{kind:'damage',coeff:.65,damageType:'shadow'},{kind:'dot',coeff:.30,damageType:'shadow',durationMs:6000,tickMs:2000}]},
-      dmg('HX_NULL','Null Script',1.25,7000,80,{target:'interruptible_casting_enemy',effects:[{kind:'damage',coeff:1.25,damageType:'arcane'},{kind:'interrupt'}],aiCondition:'target_casting'})
+    case 'Hexweaver': return make('Hexweaver','damage',stats(3000*scale,650*scale,120,620*scale,790,250,.13,.09),[
+      {id:'HX_CURSE',name:'Black Thread',cooldownMs:6500,castTimeMs:0,target:'current_target',priority:90,effects:[{kind:'damage',coeff:.70,damageType:'shadow'},{kind:'dot',coeff:.30,damageType:'shadow',durationMs:6000,tickMs:2000},{kind:'debuff',tag:'damage_taken',value:.04,durationMs:6000}]},
+      {id:'HX_NEEDLE',name:'Arcane Needle',cooldownMs:4500,castTimeMs:0,target:'current_target',priority:75,effects:[{kind:'damage',coeff:1.25,damageType:'arcane'}]}
     ]);
     case 'Knife Dancer': return make('Knife Dancer','damage',stats(3150*scale,640*scale,70,660*scale,800,330,.18,.14),[dmg('KD_LOOP','Scarlet Loop',1.35,5000,85),dmg('KD_FEINT','Feintstep',1.0,3800,75)]);
     default: throw new Error(`unknown_class:${classId}`);

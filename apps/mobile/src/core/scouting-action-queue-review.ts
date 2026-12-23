@@ -72,7 +72,18 @@ export function createScoutActionQueue(storage:ScoutActionStorage,transport:Scou
    return serial(scope.accountId,async()=>{
    if(!id(scope.accountId)||!id(scope.characterId))throw Error('scouting_scope_invalid');
    let p=await read(scope.accountId);
-   if(p&&!scopeMatches(scope,p))throw Error('scouting_pending_other_character');
+   // A stale pending from another character must not block account-wide actions.
+   // Resolve it server-side (commit or cancel) before proceeding.
+   if(p&&!scopeMatches(scope,p)){
+    if(!transport.resolve)throw Error('scouting_pending_other_character');
+    const rCmd:ScoutingResolveCommand=p.action.kind==='dispatch'?{operation:'dispatch',requestId:p.requestId,command:p.action.command}:{operation:'claim',requestId:p.requestId,assignmentId:p.action.assignmentId};
+    try{
+     const rr=await transport.resolve(scope.characterId,{...rCmd,originCharacterId:p.characterId},scope.accountId);
+     if(!['committed','cancelled'].includes(rr.outcome))throw Error('scouting_resolution_unexpected');
+    }catch{throw Error('scouting_pending_other_character');}
+    await storage.removeItem(key(scope.accountId));
+    p=undefined;
+   }
    if(p&&action&&JSON.stringify(p.action)!==JSON.stringify(action))throw Error('scouting_pending_retry_required');
    if(!p){
     if(!action||!validAction(action))throw Error('scouting_action_invalid');

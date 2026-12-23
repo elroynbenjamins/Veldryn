@@ -3,6 +3,7 @@ import {
   GOOGLE_PLAY_PACKAGE_NAME,
   GooglePlayApiError,
   acknowledgeGooglePlayPurchase,
+  cosmeticSetGrantArgs,
   expectedGooglePlayType,
   isGooglePlayProductId,
   resolveGooglePlayPurchaseOwner,
@@ -13,6 +14,7 @@ import {
   type GooglePlayProductType,
   type VerifiedGooglePlayPurchase,
 } from '../_shared/google-play.ts';
+import {isCosmeticSetSku} from '../_shared/commerce-policy.ts';
 
 warnGooglePlayConfiguration('play-billing-rtdn');
 
@@ -79,6 +81,17 @@ async function record(admin:SupabaseClient,accountId:string,purchase:VerifiedGoo
     p_offer_id:purchase.offerId,p_source:source,
   });
   if(error)throw error;
+}
+async function grantCosmeticSet(admin:SupabaseClient,accountId:string,purchase:VerifiedGooglePlayPurchase){
+  const {error}=await admin.rpc('profile_cosmetic_grant_server_v1',cosmeticSetGrantArgs(accountId,purchase));
+  if(!error)return;
+  // No saved game exists yet, so retrying cannot help. The purchase is recorded
+  // and the app grants the set when it next refreshes this account's purchases.
+  if(error.message==='game_not_loaded'){
+    console.warn('[play-billing-rtdn] Cosmetic grant deferred: game_not_loaded');
+    return;
+  }
+  throw error;
 }
 async function rtdnProcessed(admin:SupabaseClient,messageId:string){
   if(!messageId)return false;
@@ -172,7 +185,10 @@ Deno.serve(async(req)=>{
     }
 
     const owner=await resolveOwner(admin,verified,knownOwner);
-    if(!owner)return new Response('purchase owner not linked yet',{status:503,headers:{'retry-after':'30'}});
+    if(!owner){
+      console.warn('[play-billing-rtdn] Owner not resolved for '+productType+' purchase'+(expectedProductId?' ('+expectedProductId+')':''));
+      return new Response('purchase owner not linked yet',{status:503,headers:{'retry-after':'60'}});
+    }
     const accountId=owner.accountId;
     verified={...verified,obfuscatedAccountId:owner.obfuscatedAccountId};
 
@@ -181,6 +197,7 @@ Deno.serve(async(req)=>{
       verified=await acknowledgeGooglePlayPurchase(verified);
       await record(admin,accountId,verified,'rtdn');
     }
+    if(verified.entitlementActive&&isCosmeticSetSku(verified.productId))await grantCosmeticSet(admin,accountId,verified);
     await markRtdnProcessed(admin,messageId);
     return new Response(null,{status:204});
   }catch(error){

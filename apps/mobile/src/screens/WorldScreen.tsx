@@ -10,6 +10,8 @@ import type {WorkingTowardDestination} from '../core/working-toward';
 import {WorldChapterNavigator} from '../components/WorldChapterNavigator';
 import {RegionalCombatPanel} from '../components/RegionalCombatPanel';
 import {RegionalJournalPanel} from '../components/RegionalJournalPanel';
+import {contextualNudges,type ContextualNudgeHost} from '../core/onboarding';
+import {accountExplorationLevelFromXp} from '../core/progression';
 import {RegionalStoryLeadsPanel} from '../components/RegionalStoryLeadsPanel';
 import {frostmarchProgressFromState,type RegionProgressV21} from '../core/region-content-v21';
 import {loadActiveFrostmarchContentVersionV21,loadFrostmarchProgressV21} from '../online/regional-content-v21';
@@ -57,6 +59,10 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDung
     return ()=>{mounted=false;};
   },[frostmarch]);
   const frostmarchProgress=serverFrostmarchProgress??frostmarchProgressFromState(state);
+  const regionNudge=useMemo(()=>{
+    const host:ContextualNudgeHost={character:state.character,account:state.account,quests:state.quests,otherCharacters:state.otherCharacters,discoveredRouteIds:state.exploredRouteIds,explorationLevel:state.account.explorationProgress?accountExplorationLevelFromXp(state.account.explorationProgress.xp):0};
+    return contextualNudges(host).find(n=>n.guideId==='exploration');
+  },[state]);
   const extraContent=!!storyRegion||(OPTIONAL_REGIONAL_ENCOUNTERS_VISIBLE&&sunscar&&!!onRegionalRewardsChanged)||frostmarch;
 
   // Region activities stay here; the chapter header links to the existing dungeon hub.
@@ -66,6 +72,7 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDung
         state={state} currentRegionId={currentId} goalRegionId={goalRegionId}
         onTravel={onTravel} onOpenCombat={onOpenCombat} onOpenSkills={onOpenSkills} onOpenDungeon={onOpenDungeon}
       >
+      {regionNudge?<View style={s.nudgeBanner}><Text style={s.nudgeBannerText}>{regionNudge.message}</Text></View>:null}
       {extraContent?<View style={[s.extraWrap,{borderColor:storyAccent}]}>
         <Pressable accessibilityRole="button" accessibilityState={{expanded:expandedProgress}}
           onPress={()=>setExpandedProgress(open=>!open)} style={({pressed})=>[s.extraToggle,pressed&&s.pressed]}>
@@ -96,5 +103,7 @@ function makeStyles(C:ThemeColors){
     extraChevron:{fontSize:20,color:C.muted},
     extraContent:{gap:9,padding:spacing.sm,borderTopWidth:1,borderTopColor:C.line},
     pressed:{opacity:.7},
+    nudgeBanner:{backgroundColor:C.panel,borderWidth:1,borderColor:'#2a4a5c',borderRadius:radii.md,padding:spacing.sm},
+    nudgeBannerText:{fontSize:11,lineHeight:16,color:'#7eb8d8'},
   });
 }

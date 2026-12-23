@@ -71,14 +71,14 @@ rejects(()=>validateGameCommand({type:'queue_add',args:{kind:'gathering',id:'X',
 rejects(()=>validateGameCommand({type:'queue_add',args:{kind:'faith',id:'FAITH_QUIET'}}),'Faith queue entries require a practice count');
 rejects(()=>validateGameCommand({type:'queue_add',args:{kind:'exploration',id:'SCOUT_GREENFIELDS',goal:{kind:'item_quantity',value:1}}}),'Exploration queue entries only accept duration goals');
 let alchemyQueued=createCharacter(newGame(now),'WAYFINDER','Alchemy Queue');
-alchemyQueued={...alchemyQueued,inventory:{...alchemyQueued.inventory,stacks:[...alchemyQueued.inventory.stacks,{itemId:'DEWLEAF',quantity:20}]}};
+alchemyQueued={...alchemyQueued,inventory:{...alchemyQueued.inventory,stacks:[...alchemyQueued.inventory.stacks,{itemId:'DEWLEAF',quantity:30}]}};
 ok(queueSkillReadiness(alchemyQueued,'alchemy').ready,'Alchemy becomes queueable when a brew is ready');
 alchemyQueued=executeGameCommand(alchemyQueued,{type:'queue_add',args:{kind:'alchemy',id:'BREW_DEWLEAF_DRAUGHT'}},now).state;
 ok(queuedActivityReadiness(alchemyQueued,alchemyQueued.character?.activityQueue?.[0]).ready,'Queued Alchemy checks its recipe, materials and Gold');
 alchemyQueued=executeGameCommand(alchemyQueued,{type:'queue_start'},now).state;
 ok(alchemyQueued.activity?.kind==='alchemy'&&(alchemyQueued.activity.brew?.remainingBatches??0)>1,'Queue start launches an Alchemy run until the normal AFK cap');
 let alchemyHandoff=createCharacter(newGame(now),'WAYFINDER','Alchemy Handoff');
-alchemyHandoff={...alchemyHandoff,inventory:{...alchemyHandoff.inventory,stacks:[...alchemyHandoff.inventory.stacks,{itemId:'DEWLEAF',quantity:10}]}};
+alchemyHandoff={...alchemyHandoff,inventory:{...alchemyHandoff.inventory,stacks:[...alchemyHandoff.inventory.stacks,{itemId:'DEWLEAF',quantity:15}]}};
 alchemyHandoff=executeGameCommand(alchemyHandoff,{type:'queue_add',args:{kind:'alchemy',id:'BREW_DEWLEAF_DRAUGHT'}},now).state;
 alchemyHandoff=executeGameCommand(alchemyHandoff,{type:'queue_add',args:{kind:'gathering',id:'GREENWOOD_TREE',goal:{kind:'duration_seconds',value:60}}},now).state;
 alchemyHandoff=executeGameCommand(alchemyHandoff,{type:'queue_start'},now).state;

@@ -7,7 +7,7 @@ import {useGameTheme} from '../theme/ThemeContext';
 
 export type SocialHubTab='party'|'events'|'guild'|'chat'|'rankings';
 
-const tabLabel:Record<SocialHubTab,import('../i18n/social').SocialMessageKey>={party:'Party',events:'Events',guild:'Guild',chat:'Chat',rankings:'Rankings'};
+const tabLabel:Record<SocialHubTab,import('../i18n/social').SocialMessageKey>={party:'Party',events:'Events',guild:'Guild',chat:'Chat',rankings:'Leaderboards'};
 
 /** Simplified navigation surfaces the three primary destinations. Events and Rankings
  * remain reachable through inline links inside the Party tab so the ribbon is not

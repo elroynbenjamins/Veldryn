@@ -9,13 +9,13 @@ type LegacyWeaponBonusStat='maxHp'|'armor'|'ward'|'tenacity'|'critRate'|'haste'|
 export type WeaponBonusStat=LegacyWeaponBonusStat|'evasion'|'critDamage'|'abilityDamage'|'healingPower';
 type NewBonusStat=Exclude<WeaponBonusStat,LegacyWeaponBonusStat>;
 export interface WeaponBonusRoll{stat:WeaponBonusStat;basisPoints:number;}
-export const WEAPON_BONUS_ROLL_VERSION=10;
-export type WeaponBonusRollVersion=1|2|3|4|5|6|7|8|9|10;
+export const WEAPON_BONUS_ROLL_VERSION=11;
+export type WeaponBonusRollVersion=1|2|3|4|5|6|7|8|9|10|11;
 export const WEAPON_BONUS_LABELS:Readonly<Record<WeaponBonusStat,string>>={
   maxHp:'Max HP',armor:'Armor',ward:'Ward',tenacity:'Tenacity',
   critRate:'Crit Rate',haste:'Speed',penetration:'Penetration',
   accuracy:'Accuracy',potency:'Potency',evasion:'Speed',critDamage:'Crit Damage',
-  abilityDamage:'Ability Damage',healingPower:'Healing Power',
+  abilityDamage:'Ability Power',healingPower:'Healing Power',
 };
 const LEGACY_ROLE_POOL:Readonly<Record<'Tank'|'Damage'|'Support',readonly LegacyWeaponBonusStat[]>>={
   Tank:['armor','maxHp','ward','tenacity'],
@@ -62,8 +62,14 @@ export const WEAPON_BONUS_V9_POOL:readonly WeaponBonusStat[]=[...ABILITY_POWER_B
  * roll aliases twice") and the way v10 of the Ability Power merge did it: ONE key stays
  * mintable, the other stays readable. Evasion leaves the mint pool; its key, its ranges
  * and its receipts are untouched, and both keys now read as "Speed". No range moves, so a
- * v9 Haste roll and a v10 Speed roll of the same basis points are the same item. */
-export const WEAPON_BONUS_CURRENT_POOL:readonly WeaponBonusStat[]=WEAPON_BONUS_V9_POOL.filter(stat=>stat!=='evasion');
+ * v9 Haste roll and a v10 Speed roll of the same basis points are the same item.
+ *
+ * v11 completes the Ability Power merge: healingPower leaves the mint pool, abilityDamage
+ * becomes the sole canonical key for "Ability Power". Healing Power receipts from v8-v10
+ * remain readable and their ranges stay intact. The abilityDamage label is now "Ability
+ * Power" to match the sets system. */
+export const WEAPON_BONUS_V10_POOL:readonly WeaponBonusStat[]=WEAPON_BONUS_V9_POOL.filter(stat=>stat!=='evasion');
+export const WEAPON_BONUS_CURRENT_POOL:readonly WeaponBonusStat[]=WEAPON_BONUS_V10_POOL.filter(stat=>stat!=='healingPower');
 /** Ability Damage and Healing Power ranges for v8: 3x the Haste range at the same band.
  * 1% of either moves 0.2-0.35% of output (the class-skill share), so 3x keeps a roll's
  * value in line with a Haste roll and a full stack in line with a full Haste stack. */
@@ -118,6 +124,8 @@ const V1_RANGE_BY_BAND:Readonly<Partial<Record<WeaponTierBand,readonly [number,n
 export function weaponBonusRange(
   tier:number,stat:WeaponBonusStat,version:WeaponBonusRollVersion=WEAPON_BONUS_ROLL_VERSION,rarity:ItemRarity='uncommon',
 ):readonly [number,number]|undefined{
+  // v11 merges Healing Power into Ability Power. Pool change only, ranges unchanged.
+  if(version===11)return weaponBonusRange(tier,stat,10,rarity);
   // v10 merges Haste and Evasion into Speed. It changes the mint pool and the labels and
   // nothing else, so every v10 range is v9's and no minted value is reinterpreted.
   if(version===10)return weaponBonusRange(tier,stat,9,rarity);
@@ -154,9 +162,9 @@ export function weaponBonusConfig(itemId:string,rarity:ItemRarity,version:Weapon
   try{item=itemDef(itemId);}catch{return undefined;}
   const tier=Number(/^T([1-9])_/.exec(item.equipmentSetId??'')?.[1]??item.equipmentTier??0);
   const role=CLASSES.find(c=>c.id===item.classRestriction)?.role;
-  if(item.type!=='gear'||item.slot!=='weapon'||tier<1||tier>9||(tier===1&&version!==6&&version!==7&&version!==8&&version!==9&&version!==10)||(version!==7&&version!==8&&version!==9&&version!==10&&!role))return undefined;
-  const count=tier>=5||((version===7||version===8||version===9||version===10||tier>=3)&&HIGH_RARITIES.includes(rarity))?2:1;
-  const pool:readonly WeaponBonusStat[]=version===10?WEAPON_BONUS_CURRENT_POOL:version===9?WEAPON_BONUS_V9_POOL:version===8?ABILITY_POWER_BONUS_STATS:version===7?LAUNCH_SAFE_BONUS_STATS:version===6?LAUNCH_SAFE_ROLE_POOL[role!]:version===5?ROLE_POOL[role!]:version===4?V4_ROLE_POOL[role!]:version===3?V3_ROLE_POOL[role!]:LEGACY_ROLE_POOL[role!];
+  if(item.type!=='gear'||item.slot!=='weapon'||tier<1||tier>9||(tier===1&&version!==6&&version!==7&&version!==8&&version!==9&&version!==10&&version!==11)||(version!==7&&version!==8&&version!==9&&version!==10&&version!==11&&!role))return undefined;
+  const count=tier>=5||((version===7||version===8||version===9||version===10||version===11||tier>=3)&&HIGH_RARITIES.includes(rarity))?2:1;
+  const pool:readonly WeaponBonusStat[]=version===11?WEAPON_BONUS_CURRENT_POOL:version===10?WEAPON_BONUS_V10_POOL:version===9?WEAPON_BONUS_V9_POOL:version===8?ABILITY_POWER_BONUS_STATS:version===7?LAUNCH_SAFE_BONUS_STATS:version===6?LAUNCH_SAFE_ROLE_POOL[role!]:version===5?ROLE_POOL[role!]:version===4?V4_ROLE_POOL[role!]:version===3?V3_ROLE_POOL[role!]:LEGACY_ROLE_POOL[role!];
   return {tier,role,count,pool};
 }
 

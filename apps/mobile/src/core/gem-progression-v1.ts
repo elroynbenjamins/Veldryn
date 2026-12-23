@@ -26,9 +26,9 @@ export function gemCombineSucceededV1(fromGrade:number,trustedRoll:number):boole
 }
 export const GEM_COMBINE_COSTS_V1:Readonly<Record<1|2|3|4,{to:2|3|4|5;copies:3;dust:number;gold:number;seconds:number;level:number;xp:number;catalystId?:'REGIONAL_CATALYST'|'RADIANT_CATALYST'}>>={
  1:{to:2,copies:3,dust:0,gold:500,seconds:5*60,level:8,xp:140},
- 2:{to:3,copies:3,dust:5,gold:1500,seconds:15*60,level:20,xp:420},
- 3:{to:4,copies:3,dust:15,gold:5000,seconds:45*60,level:40,xp:1200,catalystId:'REGIONAL_CATALYST'},
- 4:{to:5,copies:3,dust:40,gold:15000,seconds:2*60*60,level:60,xp:3200,catalystId:'RADIANT_CATALYST'},
+ 2:{to:3,copies:3,dust:8,gold:1500,seconds:15*60,level:20,xp:420},
+ 3:{to:4,copies:3,dust:24,gold:5000,seconds:45*60,level:40,xp:1200,catalystId:'REGIONAL_CATALYST'},
+ 4:{to:5,copies:3,dust:60,gold:15000,seconds:2*60*60,level:60,xp:3200,catalystId:'RADIANT_CATALYST'},
 };
 export const GEM_REFINE_COSTS_V1:Readonly<Record<MobileGemGradeV1,{level:number;xp:number;gold:number;seconds:number;reagents:readonly ItemStack[]}>>={
  1:{level:1,xp:110,gold:45,seconds:60,reagents:[{itemId:'WISP_DUST',quantity:2}]},

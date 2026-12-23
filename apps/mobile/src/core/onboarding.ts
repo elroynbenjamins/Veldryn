@@ -1,5 +1,7 @@
 import {accountQuestClaimed,earlyFeatureUnlocked,PARTY_UNLOCK_LEVEL,GUILD_UNLOCK_LEVEL,type FeatureUnlockHost} from './feature-unlocks';
 import {EVENTS_RELEASED} from './release-flags';
+import {EXPLORATION_ROUTES} from '../content/exploration';
+import {WORLD_ZONES} from '../content/world-map';
 export type GameGuideId='getting_started'|'seasons_weather'|'chat_social'|'parties'|'gathering_crafting'|'faith_blessings'|'guilds'|'combat_companions'|'coop_dungeons'|'companion_trials'|'live_events'|'additional_characters'|'equipment_inventory'|'gems_enhancements'|'monster_mastery'|'dungeon_shop'|'stats_combat_power'|'loadout'|'exploration';
 export type GameGuideDestination='Home'|'World'|'Skills'|'Inventory'|'Character'|'Guild'|'Coop'|'Companions'|'Social'|'Party'|'Recruitment'|'More'|'Events'|'Settings';
 export interface OnboardingGuideState{seenGuideIds:GameGuideId[];acknowledgedGuideIds:GameGuideId[];}
@@ -82,11 +84,17 @@ export function acknowledgeGameGuide<T extends OnboardingGuideHost>(state:T,id:G
 export function markGameGuideSeen<T extends OnboardingGuideHost>(state:T,id:GameGuideId):T{return acknowledgeGameGuide(state,id,true);}
 export function acknowledgeAllUnlockedGameGuide<T extends OnboardingGuideHost>(state:T):T{const saved=normalizeOnboardingGuideState(state.account.guideState);return {...state,account:{...state.account,guideState:{seenGuideIds:saved.seenGuideIds,acknowledgedGuideIds:[...new Set([...saved.acknowledgedGuideIds,...unlockedGameGuide(state).map(item=>item.id)])]}}} as T;}
 
+const REGION_TRANSITION_ROUTES=EXPLORATION_ROUTES
+ .filter(r=>r.unlockZoneId)
+ .map(r=>({id:r.id,requiredLevel:r.requiredLevel,requiredExplorationLevel:r.requiredExplorationLevel,zoneName:WORLD_ZONES.find(z=>z.id===r.unlockZoneId)?.name??r.unlockZoneId!,routeName:r.name}))
+ .sort((a,b)=>a.requiredLevel-b.requiredLevel);
+
 /** Contextual nudges: surface a guide topic the player may have missed. */
 export type ContextualNudge={guideId:GameGuideId;message:string};
 export interface ContextualNudgeHost extends OnboardingGuideHost{
  gemPouchSize?:number;faithLevel?:number;companionCount?:number;dungeonClears?:number;
  lastLoginDaysAgo?:number;
+ discoveredRouteIds?:readonly string[];explorationLevel?:number;
 }
 export function contextualNudges(state:ContextualNudgeHost):ContextualNudge[]{
  const saved=normalizeOnboardingGuideState(state.account.guideState);
@@ -105,6 +113,18 @@ export function contextualNudges(state:ContextualNudgeHost):ContextualNudge[]{
   nudges.push({guideId:'stats_combat_power',message:'Check your Combat Power breakdown to find which stat needs the most attention.'});
  if(lv>=10&&!seen.has('exploration')&&accountQuestClaimed(state,'QST_001'))
   nudges.push({guideId:'exploration',message:'Companion scouting discovers routes and encounters while you train other skills.'});
+ const discovered=new Set(state.discoveredRouteIds??[]);
+ const expLv=state.explorationLevel??0;
+ for(const route of REGION_TRANSITION_ROUTES){
+  if(lv<route.requiredLevel)break;
+  if(discovered.has(route.id))continue;
+  if(expLv<route.requiredExplorationLevel){
+   nudges.push({guideId:'exploration',message:'Train Exploration to level '+route.requiredExplorationLevel+' to scout '+route.zoneName+'. Practice mapped routes for quick XP.'});
+  }else{
+   nudges.push({guideId:'exploration',message:route.zoneName+' is ready to scout. Send a companion to '+route.routeName+' in Exploration to discover what awaits.'});
+  }
+  break;
+ }
  return nudges;
 }
 

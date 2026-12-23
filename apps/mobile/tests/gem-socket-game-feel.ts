@@ -37,7 +37,7 @@ ok(!modal.includes("kind:'extract'")&&!modal.includes('onUnsocket'),'gem extract
 ok(!modal.includes('gemUnsocketCostForStateV1'),'replacement no longer uses extraction fees');
 ok(modal.includes('canAffordFee')&&modal.includes('disabled={!affordable||busy}'),'a gem must be owned for replacement');
 ok(modal.includes('setPendingGemAction(null);setGemPickerOpen(false)'),'successful replacement should dismiss confirmation and picker');
-ok(modal.includes('gemResultDetail(state,current.id,itemId,true)} → {gemResultDetail(state,next.id,itemId)'),'replacement confirmation must compare current and projected effects');
+ok(modal.includes('gemResultDetail(language,state,current.id,itemId,true)} → {gemResultDetail(language,state,next.id,itemId)'),'replacement confirmation must compare current and projected effects');
 ok(modal.includes("selectedGem.id===equippedGemId?'reroll':'replace'"),'replacement and duplicate reroll actions must stage confirmation before spending');
 ok(modal.includes('onSocket(selectedGem.id)')&&modal.includes('setGemPickerOpen(false)'),'socketing into an empty slot uses the picker then closes');
 ok(modal.includes('style={s.compactSocketSelect}')&&!modal.includes('style={s.compactExtract}'),'socket selection has no extraction action');
@@ -46,7 +46,7 @@ ok(modal.includes('showAllCandidates'),'players must be able to expand the owned
 ok(modal.includes('reduceMotion'),'gem result motion must respect Reduce Motion');
 
 ok(modal.includes('effectFamilyCopiesV1(state,meta.familyId,previewItemId)+1'),'projected Effect Gem Resonance must account for the prospective socket change');
-ok(modal.includes('formatGemRollRangeV1(meta.familyId,meta.grade)'),'Effect Gem candidates must display authoritative possible roll values');
+ok(modal.includes('socketGemBonusRange(language,gemId)'),'Effect Gem candidates must display authoritative possible roll values');
 const improve=enhancementFeedback(
  {itemId:'GEAR',rank:4,failures:0,gemIds:['gem:stat_might:g1'],statGemId:'gem:stat_might:g1',statGemRollPercent:80},
  {itemId:'GEAR',rank:4,failures:0,gemIds:['gem:stat_might:g1'],statGemId:'gem:stat_might:g1',statGemRollPercent:120},
@@ -60,11 +60,12 @@ const noImprovement=enhancementFeedback(
 equal(noImprovement,null,'an unchanged roll must never be reported as an improvement');
 ok(modal.includes('GEM IMPROVED')&&modal.includes('setRerollNotice'),'successful and unsuccessful improvements need truthful feedback');
 ok(modal.includes('GemRollQuality')&&modal.includes('gemRollTickFilled')&&modal.includes('GEM_ROLL_STEP_PERCENT_V1'),'socket cards must visualize all nine graded roll outcomes');
-ok(modal.includes('gemResultDetail(state,current.id,itemId,true)'),'committed gem results must display the equipped rolled bonus, not the unrolled candidate range');
+ok(modal.includes('gemResultDetail(language,state,current.id,itemId,true)'),'committed gem results must display the equipped rolled bonus, not the unrolled candidate range');
 ok(modal.includes('selectedPerfected')&&modal.includes('GEM_ROLL_MAX_PERCENT_V1'),'perfected sockets must be disabled in the reroll picker');
 ok(modal.includes('useMemo(()=>ITEMS.filter')&&modal.includes('[state]);'),'socket candidates must refresh when account-wide Gem Pouch quantities change');
+ok(modal.includes('const oldGemReroll=gem.id===equippedGemId&&!gemProgressionMeta(gem.id)')&&modal.includes('!gemProgressionMeta(selectedGem.id)'),'every graded gem the server can reroll must be selectable for a reroll');
 const character=fs.readFileSync('src/screens/CharacterScreen.tsx','utf8');
-ok(character.includes('equippedGemLabel')&&character.includes('formatGemValueV1'),'character gear summary must show installed rolled values');
+ok(character.includes('equippedGemLabel')&&character.includes('socketGemBonus(language,gemId,roll)'),'character gear summary must show installed rolled values');
 const pouch=fs.readFileSync('src/components/GemPouchPanel.tsx','utf8');
 ok(pouch.includes('formatGemRollRangeV1')&&pouch.includes('gradeProgress'),'gem pouch must explain the range for each grade');
 const languages=fs.readFileSync('src/i18n/gem-pouch-ui.ts','utf8');

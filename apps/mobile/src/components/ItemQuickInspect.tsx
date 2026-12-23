@@ -33,7 +33,7 @@ import {gatheringToolDef} from '../content/gathering-tools';
 import {gatheringToolContribution,gatheringToolPercent} from '../core/gathering-tool-presentation';
 import {formatGameNumber} from '../core/number-format';
 import {signedCombatPower} from '../core/combat-power';
-import {displayStat,displayStatPrecise} from '../core/stat-display';
+import {displaySetBonusText,displayStat,displayStatPrecise} from '../core/stat-display';
 import {equipmentCraftingPath} from '../core/equipment-crafting-path';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -199,8 +199,8 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
           {gearDecision?.set?<View style={[s.setDecision,{backgroundColor:identityTintV2(C.panel2,gearAccent,.08),borderColor:identityTintV2(C.line,gearAccent,.4)}]}>
             <View style={s.gearSummaryHead}><Text style={[s.setName,{color:gearAccent}]}>{gearDecision.set.name}</Text><Text style={s.setCount}>{(canPreviewGear?gearDecision.set.currentPieces+' → '+gearDecision.set.previewPieces:gearDecision.set.currentPieces)+' / '+gearDecision.set.required}</Text></View>
             <EquipmentSetStripes count={canPreviewGear?gearDecision.set.previewPieces:gearDecision.set.currentPieces} total={gearDecision.set.required} next={gearDecision.set.next?.pieces} accent={gearAccent} marker={gameplayAccentV2(C,'quests')} empty={C.lineStrong} label={gearDecision.set.name}/>
-            {gearDecision.set.active.map(row=><View key={row.pieces} style={s.setRuntimeRow}><Text style={[s.setRuntimePill,row.runtime==='live'?s.setRuntimeLive:s.setRuntimePending]}>{row.runtime==='live'?gt("LIVE"):it('HOOK')}</Text><Text style={[s.note,{flex:1}]}>{it('{pieces} pieces · {bonus}',{pieces:row.pieces,bonus:equipmentSetBonusText(language,row.bonus,gl)})}</Text></View>)}
-            {gearDecision.set.next?<Text style={s.setNext}>{it('Next · {pieces} pieces · {bonus}',{pieces:gearDecision.set.next.pieces,bonus:equipmentSetBonusText(language,gearDecision.set.next.bonus,gl)})}</Text>:null}
+            {gearDecision.set.active.map(row=><View key={row.pieces} style={s.setRuntimeRow}><Text style={[s.setRuntimePill,row.runtime==='live'?s.setRuntimeLive:s.setRuntimePending]}>{row.runtime==='live'?gt("LIVE"):it('HOOK')}</Text><Text style={[s.note,{flex:1}]}>{it('{pieces} pieces · {bonus}',{pieces:row.pieces,bonus:equipmentSetBonusText(language,displaySetBonusText(row.bonus),gl)})}</Text></View>)}
+            {gearDecision.set.next?<Text style={s.setNext}>{it('Next · {pieces} pieces · {bonus}',{pieces:gearDecision.set.next.pieces,bonus:equipmentSetBonusText(language,displaySetBonusText(gearDecision.set.next.bonus),gl)})}</Text>:null}
           </View>:null}
           {gearDecision&&!gearDecision.compatible?<Text style={s.warningText}>{(state.character&&state.character.level<(item.requiredLevel??1)?gl('Requires level')+' '+(item.requiredLevel??1):gt("This item belongs to another class, so loadout impact cannot be previewed on this character."))}</Text>:null}
           {item.type==='gear'&&source==='bank'?<Text style={s.gearSummaryNote}>{ui('Withdraw to compare & equip.')}</Text>:item.type==='gear'&&model.craftedCopies>0&&!instanceId?<Text style={s.gearSummaryHint}>{gt('Choose a specific equipment copy to compare')}</Text>:null}

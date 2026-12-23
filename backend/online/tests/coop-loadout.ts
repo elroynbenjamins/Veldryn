@@ -242,7 +242,9 @@ assert.ok(Math.abs(rolledHealingLoadout.stats.healingPower/
   unrolledHealingLoadout.stats.healingPower-(1+healingBps!/10000))<1e-9,
  'A real equipped T2 Healing Power roll must increase the trusted dungeon healing snapshot exactly once');
 assert.equal(rolledHealingLoadout.stats.attackPower,unrolledHealingLoadout.stats.attackPower,
- 'Healing Power must not increase basic attacks or damage skills');
+ 'Ability Power must not increase basic attacks');
+assert.ok(Math.abs((rolledHealingLoadout.stats.abilityDamagePct??0)-(unrolledHealingLoadout.stats.abilityDamagePct??0)-healingBps!/10000)<1e-9,
+ 'An old Healing Power roll is Ability Power: it also raises class-skill damage by its value');
 assert.equal(rolledHealingLoadout.stats.maxHp,unrolledHealingLoadout.stats.maxHp,
  'Healing Power must not silently add health');
 assert.notEqual(onlineCoopLoadoutHash(rolledHealingLoadout),onlineCoopLoadoutHash(unrolledHealingLoadout),

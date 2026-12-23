@@ -5,6 +5,7 @@ import {createCharacter,effectiveStats,newGame} from '../src/core/game';
 import {EARLY_LEVEL_FULL_STRENGTH_LEVEL,earlyLevelBaseStatScale} from '../src/core/early-level-scaling';
 import {noviceItemId,noviceSetFor} from '../src/content/novice-sets';
 import {enhancedGearStats} from '../src/core/equipment-enhancement';
+import {characterClassSkills,MAX_CLASS_SKILL_XP} from '../src/core/class-skills';
 import {equipmentComparison} from '../src/core/equipment-comparison';
 
 const almost=(actual:number,expected:number,message:string)=>assert.ok(Math.abs(actual-expected)<1e-7,`${message}: ${actual} vs ${expected}`);
@@ -59,5 +60,12 @@ for(const cls of CLASSES){
   almost(diff.after.attack,stats.attack,cls.id+' gear compare must use effective Attack');
   almost(diff.after.defense,stats.defense,cls.id+' gear compare must use effective Defense');
   assert.equal(JSON.stringify(state),rawBefore,cls.id+' stat calculation must not mutate save state');
+}
+// The comparison speaks the merged vocabulary: no Haste, Evasion, Healing Power, Potency or Tenacity row.
+{
+  const base=createCharacter(newGame(1),'KNIFE_DANCER'),speedy={...base,character:{...base.character!,classSkills:characterClassSkills(base.character!).map(row=>({...row,xp:MAX_CLASS_SKILL_XP}))}};
+  const labels=equipmentComparison(base,speedy).stats.map(row=>String(row.label));
+  assert.equal(labels.filter(label=>label==='Speed').length,1,'Speed is one row');
+  for(const retired of ['Haste','Evasion','Dodge chance','Healing Power','Potency','Tenacity'])assert.equal(labels.includes(retired),false,retired+' must not appear beside Speed');
 }
 console.log('PASS: class equipment stats express nine roles with conserved budgets, intact builds, actual Character and Compare parity');

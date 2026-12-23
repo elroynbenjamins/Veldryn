@@ -27,6 +27,17 @@ export function displayPercent(fraction:number):string{
   return String(Number((fraction*100).toFixed(3)))+'%';
 }
 
+const SET_TEXT_TERMS:Readonly<Record<string,string>>={Haste:'Speed',Evasion:'Dodge chance',Potency:'Ability Power',Tenacity:'Armor'};
+/** Older catalogue sets still author the retired stat names, and the combat parser reads
+ * those strings, so they are only reworded here. Their Evasion grants dodge alone. */
+export function displaySetBonusText(text:string):string{
+ return text.replace(/\b(Haste|Evasion|Potency|Tenacity)\b/g,term=>SET_TEXT_TERMS[term]);
+}
+/** The same for a set's English build focus ("Evasion / haste tempo" → "Speed tempo"). */
+export function displaySetFocus(text:string):string{
+ return text.replace(/\bevasion \/ haste\b/gi,'Speed').replace(/\bHaste\b/g,'Speed').replace(/\bhaste\b/g,'speed');
+}
+
 /** Ability Power is one modifier applied in parallel to damage and recovery.
  * Equal channel values are the same bonus, not two additive sources.
  * Unequal historical/scoped values must remain visibly distinct. */

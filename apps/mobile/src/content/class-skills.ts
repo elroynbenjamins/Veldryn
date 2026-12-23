@@ -9,7 +9,7 @@ export const CLASS_SKILLS:Record<ClassId,readonly [ClassSkillDefinition,ClassSki
  WAYFINDER:[skill('marksmanship','Marksmanship','Ranged power'),skill('tracking','Tracking','Hunting precision')],
  RAVAGER:[skill('might','Might','Weapon power'),skill('breaking','Breaking','Armor pressure')],
  HEXWEAVER:[skill('spellcraft','Spellcraft','Magical power'),skill('hexcraft','Hexcraft','Hex potency')],
- KNIFE_DANCER:[skill('blade_rhythm','Blade Rhythm','Attack rhythm'),skill('precision','Precision','Accuracy and evasion')],
+ KNIFE_DANCER:[skill('blade_rhythm','Blade Rhythm','Attack rhythm'),skill('precision','Precision','Accuracy and dodge')],
  STONECALLER:[skill('resonance','Resonance','Support and recovery'),skill('geomancy','Geomancy','Protection and resilience')],
 };
 export const classSkillsFor=(id:ClassId)=>CLASS_SKILLS[id];

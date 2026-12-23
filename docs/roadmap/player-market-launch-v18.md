@@ -250,7 +250,30 @@ disposable suite installs all 30 files on a clean cluster instead.
    above the client simply shows no Market entry).
 
 Steps 1 to 3 are inert and can land well before step 4; step 4 is reversible
-with the kill switch. Add all four to the 2.0 production cutover list.
+with the kill switch.
+
+**Those four are not the whole cutover.** Production (`nyjwigipamnvpdvpauuv`) was
+checked on 2026-12-23 by object existence rather than migration names, and it
+holds only the early custody foundation: 17 `private.market_*` tables and
+functions, through `20261108175500_market_gold_purchase_private_v3`. It has no
+price bands, no lot or tax policy, no browse read model, no acquisition or abuse
+policy, no public wrappers. The Market cutover is therefore **25 migrations**:
+the 22 private-chain files from
+`20261108181000_market_purchase_claims_private_v4.sql` through
+`20261221150000_market_authenticated_surface_v18.sql` in version order, then
+V19, then V20, then activation.
+
+**Apply activation out of version order, last.** Its version
+(`20261221151000`) sorts BEFORE V19 (`20261222160000`) and V20
+(`20261223090000`), so applying the chain in plain version order -- or running
+`supabase db push` -- opens the Market before the material rows and the vendor
+floor exist. Everything except activation is inert, so the first 24 can land in
+any sitting; only the last step is visible, and the kill switch
+(`update private.market_runtime_guard_v1 set trading_enabled=false`) closes it.
+
+No client build is needed beyond `main`: both release flags are already on and
+the navigation entry appears only when `market_status_v18` says the server is
+open.
 
 ## Still open
 

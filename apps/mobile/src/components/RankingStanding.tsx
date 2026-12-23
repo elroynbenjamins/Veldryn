@@ -8,6 +8,12 @@ import type {RankingEntry} from '../core/rankings';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 
+/** Second and third place have no theme token of their own. These two read on
+ * both the dark and the light theme, and are used only for borders and large
+ * rank numerals, never for body text. */
+const SILVER='#A9ADB6';
+const BRONZE='#B77844';
+
 /**
  * One presentation for every ranking in VELDRYN.
  *
@@ -30,14 +36,14 @@ export function RankingPodium({entries,valueLabel}:{entries:readonly RankingEntr
   return <View style={s.podium}>
     {ordered.map(entry=><View key={`podium-${entry.rank}-${entry.displayName}`} style={s.podiumColumn}>
       <View style={s.podiumHead}>
-        <View style={[s.podiumAvatar,entry.rank===1&&s.podiumAvatarLeader,entry.isSelf&&s.podiumAvatarSelf]}>
+        <View style={[s.podiumAvatar,entry.rank===1&&s.podiumAvatarLeader,entry.rank===2&&s.podiumAvatarSecond,entry.rank===3&&s.podiumAvatarThird,entry.isSelf&&s.podiumAvatarSelf]}>
           <CompactPlayerIdentity name={entry.displayName} badges={entry.playerBadges} guildTag={entry.guildTag}
             guildTagColorId={entry.guildTagColorId} guild={entry.entityType==='guild'} avatarSize={entry.rank===1?44:36}/>
         </View>
         <Text numberOfLines={1} style={[s.podiumValue,entry.rank===1&&s.podiumValueLeader]}>{valueLabel(entry)}</Text>
       </View>
       <View style={[s.pedestal,entry.rank===1?s.pedestalFirst:entry.rank===2?s.pedestalSecond:s.pedestalThird,entry.isSelf&&s.pedestalSelf]}>
-        <Text style={[s.pedestalRank,entry.rank===1&&s.pedestalRankLeader]}>{formatLocalizedNumber(language,entry.rank)}</Text>
+        <Text style={[s.pedestalRank,entry.rank===1&&s.pedestalRankLeader,entry.rank===2&&s.pedestalRankSecond,entry.rank===3&&s.pedestalRankThird]}>{formatLocalizedNumber(language,entry.rank)}</Text>
       </View>
     </View>)}
   </View>;
@@ -45,12 +51,18 @@ export function RankingPodium({entries,valueLabel}:{entries:readonly RankingEntr
 
 /** The rows between the page and the viewer, collapsed into one line.
  * The count is a distance between two server ranks, never a guess. */
-export function RankingGapDivider({skipped}:{skipped:number}){
+export function RankingGapDivider({skipped,onPress}:{skipped:number;onPress?:()=>void}){
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),st=useSocialText(),language=useGameLanguage();
   if(!Number.isSafeInteger(skipped)||skipped<1)return null;
-  return <View style={s.gapRow}><View style={s.gapRule}/>
-    <Text style={s.gapText}>{st("{count} more",{count:formatLocalizedNumber(language,skipped)})}</Text>
-    <View style={s.gapRule}/></View>;
+  const label=st("{count} more",{count:formatLocalizedNumber(language,skipped)});
+  const inner=<><View style={s.gapRule}/>
+    <Text style={[s.gapText,onPress&&s.gapTextAction]}>{label}</Text>
+    <View style={s.gapRule}/></>;
+  // Without rows in hand this is a label, not a button: there is nothing to
+  // reveal, and a dead control would be worse than plain text.
+  if(!onPress)return <View style={s.gapRow}>{inner}</View>;
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
+    style={({pressed})=>[s.gapRow,s.gapRowAction,pressed&&s.gapPressed]}>{inner}</Pressable>;
 }
 
 /**
@@ -94,19 +106,26 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  podiumHead:{alignItems:'center',gap:4,paddingHorizontal:2},
  podiumAvatar:{padding:3,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panelRaised},
  podiumAvatarLeader:{borderColor:C.warning,backgroundColor:C.warningSurface},
+ podiumAvatarSecond:{borderColor:SILVER},
+ podiumAvatarThird:{borderColor:BRONZE},
  podiumAvatarSelf:{borderColor:C.good},
  podiumValue:{...typography.caption,color:C.muted,textAlign:'center'},
  podiumValueLeader:{color:C.warning,fontWeight:'700'},
  pedestal:{alignSelf:'stretch',alignItems:'center',justifyContent:'center',marginTop:6,borderWidth:1,borderColor:C.line,borderTopLeftRadius:radii.sm,borderTopRightRadius:radii.sm,backgroundColor:C.panel},
  pedestalFirst:{height:66,borderColor:C.warning,backgroundColor:C.warningSurface},
- pedestalSecond:{height:48},
- pedestalThird:{height:36},
+ pedestalSecond:{height:48,borderColor:SILVER},
+ pedestalThird:{height:36,borderColor:BRONZE},
  pedestalSelf:{borderColor:C.good},
  pedestalRank:{...typography.title,color:C.muted},
  pedestalRankLeader:{color:C.warning},
+ pedestalRankSecond:{color:SILVER},
+ pedestalRankThird:{color:BRONZE},
  gapRow:{flexDirection:'row',alignItems:'center',gap:spacing.xs,paddingVertical:6},
  gapRule:{flex:1,height:1,backgroundColor:C.line},
  gapText:{...typography.caption,color:C.muted},
+ gapTextAction:{color:C.accent,fontWeight:'800'},
+ gapRowAction:{minHeight:44,paddingHorizontal:6,borderRadius:radii.sm},
+ gapPressed:{opacity:.65},
  standingBar:{flexDirection:'row',alignItems:'center',gap:spacing.sm,padding:10,borderWidth:1,borderColor:C.lineStrong,borderRadius:radii.lg,backgroundColor:C.panelRaised},
  standingText:{flex:1,gap:2},
  standingRank:{...typography.bodyStrong,color:C.text},

@@ -11,10 +11,10 @@ includes('version===request.current','outdated fetch responses must be discarded
 includes('if(next===board)return;','reselecting a board must not erase current standings');
 includes('if(value===group)return;','reselecting a category must preserve the current board');
 includes('if(value.board!==board||!Array.isArray(value.entries)||value.entries.some(entry=>','reject mismatched or invalid server responses');
-includes('setError(st("Could not load Rankings."))','request errors must be localized and avoid raw backend details');
+includes('setError(st("Could not load Leaderboards."))','request errors must be localized and avoid raw backend details');
 includes('splitRankingDisplay(activeSnapshot?.entries??[],page)','podium and regular rows must use the tie-safe shared projector');
 assert.ok(pager.includes('entry.rank>=1&&entry.rank<=3')&&pager.includes('podium.length<3')&&pager.includes('remaining.push(entry)'),'podium must only highlight actual official top-three ranks without promoting privacy-filtered entries or dropping ties');
-includes('accessibilityLabel={st("Rankings guide")}','rankings guide must be accessible by screen reader');
+includes('accessibilityLabel={st("Leaderboards guide")}','rankings guide must be accessible by screen reader');
 includes('setGuideOpen(true)','rankings guide must be reachable from the header');
 includes('firstPlaceCard','official first place needs a distinct visual treatment');
 for(const asset of [
@@ -29,7 +29,7 @@ includes('status={entry.isSelf?st("YOU"):undefined}','do not clutter all leaderb
 includes('toLocaleTimeString(language)','snapshot time must use the player-selected language');
 includes('HALL OF RENOWN','Rankings hero must use the approved Hall of Renown identity');
 includes("value==='Professions'?'Skills':value==='Competitive'?'Arena':value",'display tabs must use understandable Skills and Arena names without changing backend groups');
-includes('accessibilityLabel={loading?st("Loading rankings"):st("Refresh")}','refresh icon must announce its busy state');
+includes('accessibilityLabel={loading?st("Loading leaderboards"):st("Refresh")}','refresh icon must announce its busy state');
 includes('stackRows&&s.heroCompact','hero must adapt to narrow screens and large fonts');
 includes("fontVariant:['tabular-nums']",'scores and standings should use tabular digits');
 // The standing bar replaced the old self card. It must still separate the
@@ -41,8 +41,24 @@ includes('selfStanding?.topPercent??rankingTopPercent(','trust the server percen
 includes('rankingGapToNext(selfStanding,activeSnapshot?.nearby)','the gap line must come from the shared helper, not screen arithmetic');
 includes('gapLabel={gap?st(','the gap line is localized and omitted when there is no gap');
 includes('<RankingGapDivider','skipped ranks must collapse into one shared divider');
-includes('rankingContextRows(remaining,activeSnapshot?.nearby)','the list must be built by the shared helper so every surface collapses ranks alike');
+includes('rankingContextRows(remaining,activeSnapshot?.nearby,expanded?undefined:Math.max(1,RANKING_HEAD_ROWS-podium.length))','the list must be built by the shared helper, capped to the shared head size');
+// Seven leaders, then the viewer's own neighbourhood. The rows between are
+// collapsed rather than dropped, and the divider offers the ones already loaded.
+includes('onPress={row.hidden>0?()=>setExpanded(true):undefined}','the divider may only offer rows that are already loaded');
+for(const reset of ['setLoading(false);setExpanded(false);'])
+  assert.ok(screen.split(reset).length-1>=3,'changing board, group or page must drop an expanded list');
+// Arena is unreleased, so it is hidden rather than locked: no tab, no mention.
+includes('visibleRankingGroups(ARENA_RELEASED)','the group rail must come from the release-aware list');
+assert.ok(!/st\("[^"]*Arena/.test(screen)&&!screen.includes("Arena has not been released"),'an unreleased Arena must not be named anywhere a player can read');
+const standingParts=readFileSync(new URL('../src/components/RankingStanding.tsx',import.meta.url),'utf8');
+assert.ok(standingParts.includes("const SILVER=")&&standingParts.includes("const BRONZE="),'second and third place need their own metals');
+assert.ok(standingParts.includes('pedestalSecond:{height:48,borderColor:SILVER}')&&standingParts.includes('pedestalThird:{height:36,borderColor:BRONZE}'),'the pedestals must carry silver and bronze, not only gold');
+assert.ok(standingParts.includes('podiumAvatarSecond:{borderColor:SILVER}')&&standingParts.includes('podiumAvatarThird:{borderColor:BRONZE}'),'the podium frames must match their pedestals');
+assert.ok(standingParts.includes("accessibilityRole=\"button\" accessibilityLabel={label}"),'an expandable divider must be a real button');
+assert.ok(standingParts.includes('if(!onPress)return <View style={s.gapRow}>{inner}</View>;'),'a divider with nothing to reveal must stay plain text');
 const standing=readFileSync(new URL('../src/core/ranking-standing.ts',import.meta.url),'utf8');
+assert.ok(standing.includes('export const RANKING_HEAD_ROWS=7;'),'every surface heads a board with the same seven rows');
+assert.ok(standing.includes('const head=page.slice(0,cap);')&&standing.includes('const hidden=page.length-head.length;'),'the head is a presentation cap over loaded rows, never a filter on what was ranked');
 assert.ok(standing.includes('rank-best.rank'),'players passed must be a difference of server ranks, never a count of received rows');
 assert.ok(standing.includes('context[0].rank-lastOnPage.rank-1'),'the collapsed count must be measured between two server ranks');
 assert.ok(/Math\.min\(100,Math\.max\(1,/.test(standing),'nobody is top 0% and nobody is beyond top 100%');
@@ -78,7 +94,7 @@ includes('Showing last verified standings. Retry to update.','failed refresh mus
 includes('scrollRef.current?.scrollTo({y:0,animated:false})','page/board navigation resets scroll');
 includes('accessibilityLiveRegion="polite"','pagination announces page changes accessibly');
 includes('Entries {first}–{last}','pagination displays an entry range');
-includes('Live rankings can change while players progress.','live rankings must not imply frozen snapshots');
+includes('Live leaderboards can change while players progress.','live rankings must not imply frozen snapshots');
 assert.ok(pager.includes('Number.isSafeInteger')&&pager.includes('RANKING_MAX_OFFSET'),'pagination input is bounded');
 assert.ok(pager.includes('export function rankingCanStartRead(')&&pager.includes('elapsed>=staleAfterMs'),'single-flight guard has an expiry bound');
 console.log('rankings UI/navigation contract PASS');

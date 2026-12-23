@@ -97,9 +97,8 @@ export function earlyFeatureUnlocked(state:FeatureUnlockHost,id:EarlyFeatureId){
  * Presentation only. The server still scores the account on every board it
  * qualifies for, so nothing here changes a rank or hides the account from
  * other players' boards. Returns English; the caller translates. */
-export function lockedRankingGroups(state:FeatureUnlockHost,arenaReleased:boolean):Partial<Record<RankingGroup,string>>{
+export function lockedRankingGroups(state:FeatureUnlockHost):Partial<Record<RankingGroup,string>>{
  const locked:Partial<Record<RankingGroup,string>>={};
- if(!arenaReleased)locked.Competitive='Arena has not been released yet.';
  if(!accountReachedLevel(state,DUNGEON_UNLOCK_LEVEL))locked.Dungeons=`Reach Level ${DUNGEON_UNLOCK_LEVEL}.`;
  // Guild boards rank guilds, but they are only meaningful to someone who can
  // join one, and the Guild unlock is already account-wide and sticky.

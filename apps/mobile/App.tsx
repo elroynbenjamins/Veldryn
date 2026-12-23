@@ -190,7 +190,7 @@ import type {WeeklyOrder} from './src/core/weekly-orders-v41';
 import {useSocialNotificationCounts} from './src/online/useSocialNotificationCounts';
 import {useDungeonWeeklyReminder} from './src/online/dungeon-weekly-reminder';
 import {fetchActiveEventRuntime} from './src/online/live-events';
-import {ARENA_RELEASED,EVENTS_RELEASED,RANKINGS_RELEASED} from './src/core/release-flags';
+import {EVENTS_RELEASED,RANKINGS_RELEASED} from './src/core/release-flags';
 import {onlineConfigured} from './src/online/supabase';
 import {newlyUnlockedProfileRewards} from './src/core/profile-customization';
 import {clearProfileAttentionKeys,loadProfileAttentionKeys} from './src/storage/profile-attention';
@@ -226,7 +226,7 @@ function tabLabel(language:Language,tab:Tab):string{
     case 'Roadmap':return appText(language,'Community Roadmap');
     case 'PatchNotes':return appText(language,'Detailed Patch Notes');
     case 'Arena':return appText(language,'Arena');
-    case 'Rankings':return appText(language,'Rankings');
+    case 'Rankings':return appText(language,'Leaderboards');
     case 'Collections':return appText(language,'Collections');
      case 'ResourceCodex':return appText(language,'Codex');
      case 'Forge':return appText(language,'Forge');case 'Pets':return appText(language,'Pets');
@@ -1198,7 +1198,7 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     const questClaims=questClaimAttention(state,now);
     const overflowStackCount=state.overflow.stacks.filter(stack=>stack.quantity>0).length;
     const lockedAccountDestinations=Object.fromEntries((['DailySupplies','AccountBonuses','Companions','Friends','Recruitment','MasteryHall','Guild','Rankings'] as MoreDestination[]).flatMap(destination=>{const reason=earlyFeatureLockReason(state,destination);return reason?[[destination,reason]]:[]})) as Partial<Record<MoreDestination,string>>;
-    const lockedRankingGroupReasons=lockedRankingGroups(state,ARENA_RELEASED);
+    const lockedRankingGroupReasons=lockedRankingGroups(state);
     return {companionsUnlocked,dailySuppliesUnlocked,contractsUnlocked,friendsUnlocked,socialUnlocked,guildUnlocked,companionAttention,dailySuppliesReady,forgeReadyCount,questClaims,overflowStackCount,lockedAccountDestinations,lockedRankingGroupReasons};
   },[state,now,shellAttentionReady]);
   const renderApp=()=>{

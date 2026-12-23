@@ -1,6 +1,6 @@
 import {RANKING_ACCOUNT_STAT_BOARDS,RANKING_BOARDS,RANKING_EVENT_BOARDS,RANKING_GROUPS,RANKING_GUILD_BOARDS,rankingBoardDefinition,rankingValueLabel,type RankingEntry} from '../src/core/rankings';
 import {RANKING_PAGE_SIZE,rankingPageOffset,projectRankingPage,splitRankingDisplay,rankingCanStartRead} from '../src/core/ranking-pagination';
-import {rankingTopPercent,rankingGapToNext,rankingContextRows} from '../src/core/ranking-standing';
+import {rankingTopPercent,rankingGapToNext,rankingContextRows,RANKING_HEAD_ROWS} from '../src/core/ranking-standing';
 const assert=(condition:boolean,message:string)=>{if(!condition)throw new Error(message)};
 assert(RANKING_BOARDS.length===36,'expected all rankings');
 assert(rankingBoardDefinition('combat_power').group==='Account'&&rankingBoardDefinition('guild_combat_power').group==='Guilds','Combat Power is ranked per account and per guild');
@@ -130,4 +130,22 @@ const overlapping=rankingContextRows(pageRows,[entry(2,8),entry(3,7)]);
 assert(overlapping.length===3,'a window already on the page is never duplicated');
 const adjacent=rankingContextRows(pageRows,[entry(4,6)]);
 assert(adjacent.length===4&&adjacent.every(row=>row.kind==='entry'),'no gap marker when nothing was skipped');
+
+// The head cap. A board shows the top seven and then the viewer's own
+// neighbourhood; the rows between are collapsed, not dropped, and the divider
+// reports how many of them are already loaded so it can offer to show them.
+assert(RANKING_HEAD_ROWS===7,'seven leaders head a board');
+const longPage=Array.from({length:50},(_,index)=>entry(index+1,1000-index));
+const capped=rankingContextRows(longPage,undefined,4);
+assert(capped.length===5,'four rows plus one divider');
+assert(capped[4].kind==='gap'&&capped[4].skipped===46&&capped[4].hidden===46,'the divider counts the loaded rows it hid');
+assert(capped.slice(0,4).every(row=>row.kind==='entry')&&capped[3].kind==='entry'&&capped[3].rank===4,'the head keeps the server order');
+const cappedWithWindow=rankingContextRows(longPage,[entry(213,2),entry(214,1,true)],4);
+assert(cappedWithWindow[4].kind==='gap'&&cappedWithWindow[4].skipped===208,'the collapsed count spans from the last row shown, not the last row loaded');
+assert(cappedWithWindow[4].kind==='gap'&&cappedWithWindow[4].hidden===46,'rows we already hold stay expandable even when more lie beyond them');
+assert(rankingContextRows(longPage,undefined,undefined).length===50,'no cap means every loaded row');
+assert(rankingContextRows(longPage,undefined,0).length===50,'a nonsense cap is ignored rather than emptying the board');
+const selfInHead=rankingContextRows(longPage,[entry(3,998),entry(4,997,true),entry(5,996)],7);
+assert(selfInHead.length===8&&selfInHead[7].kind==='gap','a viewer inside the head needs no window, only the divider for the rest');
+assert(selfInHead.every(row=>row.kind!=='entry'||row.rank<=7),'the head never pulls a row out of rank order');
 console.log('rankings standing PASS');

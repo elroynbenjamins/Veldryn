@@ -53,7 +53,19 @@ export function rankingGapToNext(self:RankingSelf|undefined,nearby:readonly Rank
   return {delta:best.value-self.value,players:rank-best.rank};
 }
 
-export interface RankingGapRow{kind:'gap';skipped:number}
+/** The default head of a board: the leaders a player actually reads before
+ * their own neighbourhood. Three of them stand on the podium, so the list under
+ * it shows the remaining four. */
+export const RANKING_HEAD_ROWS=7;
+
+export interface RankingGapRow{
+  kind:'gap';
+  /** Ranks between the last row shown and the next one, from server ranks. */
+  skipped:number;
+  /** How many of those we already hold, so the divider can offer to show them.
+   * Zero means the rest lives on another page and must be fetched. */
+  hidden:number;
+}
 export type RankingContextRow=({kind:'entry'}&RankingEntry)|RankingGapRow;
 
 /**
@@ -65,20 +77,30 @@ export type RankingContextRow=({kind:'entry'}&RankingEntry)|RankingGapRow;
  * rank numbers. Rows already on the page are not repeated.
  */
 export function rankingContextRows(
-  page:readonly RankingEntry[],nearby:readonly RankingEntry[]|undefined,
+  page:readonly RankingEntry[],nearby:readonly RankingEntry[]|undefined,headRows?:number,
 ):RankingContextRow[]{
-  const rows:RankingContextRow[]=page.map(entry=>({kind:'entry',...entry}));
-  const shown=new Set(page.map(entry=>entry.rank));
+  // The head is a presentation cap, never a filter on what was ranked: the rows
+  // it hides are still loaded, still ranked, and the divider below says how
+  // many of them there are.
+  const cap=Number.isSafeInteger(headRows)&&(headRows as number)>=1?(headRows as number):page.length;
+  const head=page.slice(0,cap);
+  const hidden=page.length-head.length;
+  const rows:RankingContextRow[]=head.map(entry=>({kind:'entry',...entry}));
+  if(!head.length)return rows;
+  const shown=new Set(head.map(entry=>entry.rank));
   const context=(nearby??[])
     .filter(entry=>Number.isSafeInteger(entry.rank)&&!shown.has(entry.rank))
     .sort((a,b)=>a.rank-b.rank);
-  if(!context.length||!page.length)return rows;
-  const lastOnPage=page[page.length-1];
-  // Only ever extend downwards. A window that overlaps or sits above the page
-  // would mean the viewer is already on their own page; the page is enough.
-  if(context[0].rank<=lastOnPage.rank)return rows;
+  const lastOnPage=head[head.length-1];
+  // Only ever extend downwards. A window that overlaps or sits above the head
+  // would mean the viewer is already among the rows shown; the head is enough,
+  // but rows the cap hid still get their divider.
+  if(!context.length||context[0].rank<=lastOnPage.rank){
+    if(hidden>0)rows.push({kind:'gap',skipped:hidden,hidden});
+    return rows;
+  }
   const skipped=context[0].rank-lastOnPage.rank-1;
-  if(skipped>0)rows.push({kind:'gap',skipped});
+  if(skipped>0)rows.push({kind:'gap',skipped,hidden});
   for(const entry of context)rows.push({kind:'entry',...entry});
   return rows;
 }

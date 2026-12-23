@@ -31,9 +31,9 @@ const keys=[
   'Return to the previous page to view ranked entries.',
   'Previous','Next','Page',
   'Entries {first}–{last}',
-  'Live rankings can change while players progress.',
+  'Live leaderboards can change while players progress.',
   'Showing last verified standings. Retry to update.',
-  'Rankings guide','HALL OF RENOWN','LEADER','YOUR STANDING',
+  'Leaderboards guide','HALL OF RENOWN','LEADER','YOUR STANDING',
   'RANKED PLAYERS','Server-ranked · Privacy protected',
   // The shared standing bar and collapsed list: every ranking surface shows
   // these, so a missing translation would be visible on all of them.

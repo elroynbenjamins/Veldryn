@@ -113,7 +113,7 @@ export const socialTranslationRows = {
   "Try another search or filter.": ["Andere Suche oder Filter versuchen.","Prueba otra búsqueda o filtro.","Probeer een andere zoekterm of filter.","Prova un'altra ricerca o filtro.","Essayez une autre recherche ou un filtre."],
   "Players appear here when they are active in Veldryn.": ["Aktive Veldryn-Spieler erscheinen hier.","Los jugadores activos en Veldryn aparecerán aquí.","Actieve Veldryn-spelers verschijnen hier.","Qui compaiono i giocatori attivi in Veldryn.","Les joueurs actifs de Veldryn apparaissent ici."],
   "Showing the first {count} players.": ["Die ersten {count} Spieler werden angezeigt.","Mostrando los primeros {count} jugadores.","De eerste {count} spelers worden getoond.","Visualizzati i primi {count} giocatori.","Affichage des {count} premiers joueurs."],
-  // Hidden Rankings guided help.
+  // Hidden Leaderboards guided help.
   "Showing last verified standings. Retry to update.": ["Letzter bestätigter Stand wird angezeigt. Zum Aktualisieren erneut versuchen.","Se muestra la última clasificación verificada. Vuelve a intentarlo para actualizar.","Laatste geverifieerde stand wordt getoond. Probeer opnieuw om bij te werken.","Visualizzazione dell'ultima classifica verificata. Riprova per aggiornare.","Dernier classement vérifié affiché. Réessayez pour actualiser."],
   "{count} more": ["{count} weitere","{count} más","{count} meer","altri {count}","{count} de plus"],
   "Your rank {rank}": ["Dein Rang {rank}","Tu puesto {rank}","Jouw positie {rank}","La tua posizione {rank}","Votre rang {rank}"],
@@ -130,7 +130,7 @@ export const socialTranslationRows = {
   "Verified score": ["Bestätigter Wert","Puntuación verificada","Geverifieerde score","Punteggio verificato","Score vérifié"],
   "RANKED PLAYERS": ["PLATZIERTE SPIELER","JUGADORES CLASIFICADOS","GERANGSCHIKTE SPELERS","GIOCATORI IN CLASSIFICA","JOUEURS CLASSÉS"],
   "Server-ranked · Privacy protected": ["Serverrangliste · Datenschutz","Clasificación del servidor · Privacidad protegida","Serverranglijst · Privacy beschermd","Classifica del server · Privacy protetta","Classement serveur · Vie privée protégée"],
-  "Rankings guide": ["Ranglistenhilfe","Guía de clasificaciones","Ranglijstgids","Guida alle classifiche","Guide des classements"],
+  "Leaderboards guide": ["Bestenlistenhilfe","Guía de clasificaciones","Ranglijstgids","Guida alle classifiche","Guide des classements"],
   // Read-only Rankings pagination.
   "No further ranked entries": ["Keine weiteren Ranglisteneinträge","No hay más entradas en la clasificación","Geen verdere ranglijstvermeldingen","Nessun'altra voce in classifica","Aucune autre entrée au classement"],
   "Return to the previous page to view ranked entries.": ["Kehre zur vorherigen Seite zurück, um Ranglisteneinträge anzusehen.","Vuelve a la página anterior para consultar la clasificación.","Ga terug naar de vorige pagina om de ranglijst te bekijken.","Torna alla pagina precedente per vedere la classifica.","Revenez à la page précédente pour consulter le classement."],
@@ -138,7 +138,7 @@ export const socialTranslationRows = {
   "Next": ["Weiter","Siguiente","Volgende","Successiva","Suivant"],
   "Page": ["Seite","Página","Pagina","Pagina","Page"],
   "Entries {first}–{last}": ["Einträge {first}–{last}","Entradas {first}–{last}","Posities {first}–{last}","Voci {first}–{last}","Entrées {first}–{last}"],
-  "Live rankings can change while players progress.": ["Live-Ranglisten können sich ändern, während Spieler Fortschritte machen.","Las clasificaciones en vivo pueden cambiar a medida que progresan los jugadores.","Live-ranglijsten kunnen veranderen terwijl spelers vooruitgang boeken.","Le classifiche in tempo reale possono cambiare mentre i giocatori avanzano.","Les classements en direct peuvent évoluer à mesure que les joueurs progressent."],
+  "Live leaderboards can change while players progress.": ["Live-Bestenlisten können sich ändern, während Spieler Fortschritte machen.","Las clasificaciones en vivo pueden cambiar a medida que progresan los jugadores.","Live-ranglijsten kunnen veranderen terwijl spelers vooruitgang boeken.","Le classifiche in tempo reale possono cambiare mentre i giocatori avanzano.","Les classements en direct peuvent évoluer à mesure que les joueurs progressent."],
   // Dungeon tonic / healing setup: explicit five-language translations.
   "Choose the healing potion type to use in this dungeon.": ["Wähle den Heiltranktyp für dieses Dungeon.","Elige la poción curativa para esta mazmorra.","Kies de genezingsdrank voor deze kerker.","Scegli la pozione curativa per questo dungeon.","Choisissez la potion de soin pour ce donjon."],
   "Tap to choose potion ›": ["Tippen, um einen Trank zu wählen ›","Toca para elegir una poción ›","Tik om een drankje te kiezen ›","Tocca per scegliere una pozione ›","Touchez pour choisir une potion ›"],
@@ -2180,15 +2180,16 @@ export const socialTranslationRows = {
     "Intensivo",
     "Intensif"
   ],
-  "RANKINGS": [
-    "RANGLISTEN",
+  "Leaderboards": ["Bestenlisten","Clasificaciones","Ranglijsten","Classifiche","Classements"],
+  "LEADERBOARDS": [
+    "BESTENLISTEN",
     "CLASIFICACIONES",
     "RANGLIJSTEN",
     "CLASSIFICHE",
     "CLASSEMENTS"
   ],
-  "VELDRYN Rankings": [
-    "VELDRYN-Ranglisten",
+  "VELDRYN Leaderboards": [
+    "VELDRYN-Bestenlisten",
     "Clasificaciones de VELDRYN",
     "VELDRYN-ranglijsten",
     "Classifiche VELDRYN",
@@ -2201,8 +2202,8 @@ export const socialTranslationRows = {
     "Prestigio, non potere",
     "Du prestige, pas de puissance"
   ],
-  "Rankings are read-only, server-calculated, and provide no exclusive combat power. Account boards respect Public Profile visibility and block relationships.": [
-    "Ranglisten sind schreibgeschützt, vom Server berechnet und verleihen keine exklusive Kampfkraft. Kontoranglisten beachten die Sichtbarkeit öffentlicher Profile und Blockierungen.",
+  "Leaderboards are read-only, server-calculated, and provide no exclusive combat power. Account boards respect Public Profile visibility and block relationships.": [
+    "Bestenlisten sind schreibgeschützt, vom Server berechnet und verleihen keine exklusive Kampfkraft. Kontobestenlisten beachten die Sichtbarkeit öffentlicher Profile und Blockierungen.",
     "Las clasificaciones son de solo lectura, calculadas por el servidor y no otorgan poder de combate exclusivo. Respetan la visibilidad del perfil público y los bloqueos.",
     "Ranglijsten zijn alleen-lezen, door de server berekend en geven geen exclusieve gevechtskracht. Accountranglijsten respecteren openbare profielzichtbaarheid en blokkeringen.",
     "Le classifiche sono in sola lettura, calcolate dal server e non danno potere di combattimento esclusivo. Rispettano la visibilità del profilo pubblico e i blocchi.",
@@ -2229,8 +2230,8 @@ export const socialTranslationRows = {
     "CLASSIFICA",
     "TABLEAU"
   ],
-  "Loading rankings": [
-    "Ranglisten werden geladen",
+  "Loading leaderboards": [
+    "Bestenlisten werden geladen",
     "Cargando clasificaciones",
     "Ranglijsten laden",
     "Caricamento classifiche",
@@ -2264,15 +2265,15 @@ export const socialTranslationRows = {
     "Questa classifica si popolerà quando saranno disponibili risultati pubblici idonei.",
     "Ce tableau se remplira lorsque des résultats publics éligibles seront disponibles."
   ],
-  "Rankings require the authenticated online server.": [
-    "Ranglisten benötigen den authentifizierten Onlineserver.",
+  "Leaderboards require the authenticated online server.": [
+    "Bestenlisten benötigen den authentifizierten Onlineserver.",
     "Las clasificaciones requieren el servidor en línea autenticado.",
     "Ranglijsten vereisen de geauthenticeerde online server.",
     "Le classifiche richiedono il server online autenticato.",
     "Les classements nécessitent le serveur en ligne authentifié."
   ],
-  "Could not load Rankings.": [
-    "Ranglisten konnten nicht geladen werden.",
+  "Could not load Leaderboards.": [
+    "Bestenlisten konnten nicht geladen werden.",
     "No se pudieron cargar las clasificaciones.",
     "Ranglijsten konden niet worden geladen.",
     "Impossibile caricare le classifiche.",

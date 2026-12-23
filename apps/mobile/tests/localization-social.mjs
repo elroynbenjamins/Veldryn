@@ -55,7 +55,7 @@ const sourceAdditions=[
   "This expedition has ended. Review any available rewards before returning."
 ];
 assert.ok(Object.keys(socialEarlyRows).length>=248,'RU/TR preserves existing 241+ labels plus seven Rankings pagination labels');
-for(const key of ['No further ranked entries','Return to the previous page to view ranked entries.','Previous','Next','Page','Entries {first}–{last}','Live rankings can change while players progress.']){
+for(const key of ['No further ranked entries','Return to the previous page to view ranked entries.','Previous','Next','Page','Entries {first}–{last}','Live leaderboards can change while players progress.']){
  assert.ok(Object.hasOwn(socialTranslationRows,key),'Rankings missing DE/ES/NL/IT/FR: '+key);
  assert.ok(Object.hasOwn(socialEarlyRows,key),'Rankings missing RU/TR: '+key);
  for(const lang of SUPPORTED_LANGUAGES)assert.ok(socialText(lang,key).trim(),'empty ranking pagination translation '+lang+' '+key);

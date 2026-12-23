@@ -11,7 +11,8 @@ import {EmptyState} from '../components/EmptyState';
 import {LoadingState} from '../components/LoadingState';
 import {CompactPlayerIdentity} from '../components/CompactPlayerIdentity';
 import {GameModalSurface,GameModalHeader} from '../components/GameModalSurface';
-import {RANKING_BOARDS,RANKING_GROUPS,type RankingBoardId,type RankingBoardSnapshot,type RankingGroup,type RankingEntry} from '../core/rankings';
+import {RANKING_BOARDS,visibleRankingGroups,type RankingBoardId,type RankingBoardSnapshot,type RankingGroup,type RankingEntry} from '../core/rankings';
+import {ARENA_RELEASED} from '../core/release-flags';
 import {rankingsClient,rankingsOnlineConfigured} from '../online/rankings-client';
 import {useAuthSession} from '../online/AuthSessionProvider';
 import {ShortLivedReadCache} from '../core/short-lived-read-cache';
@@ -21,7 +22,7 @@ import {radii,spacing,typography,equipmentTheme,type ThemeColors} from '../theme
 import {useGameTheme} from '../theme/ThemeContext';
 import {rankingPositionPresentation} from '../core/social-identity';
 import {RankingPodium,RankingGapDivider,RankingStandingBar} from '../components/RankingStanding';
-import {rankingTopPercent,rankingGapToNext,rankingContextRows} from '../core/ranking-standing';
+import {rankingTopPercent,rankingGapToNext,rankingContextRows,RANKING_HEAD_ROWS} from '../core/ranking-standing';
 
 // Use the same authored pixel-art navigation sprites as the rest of VELDRYN.
 // These are presentation-only; group IDs and ranking scores never change.
@@ -56,6 +57,10 @@ export function RankingsScreen({lockedGroups={}}:{lockedGroups?:Partial<Record<R
  const scrollRef=useRef<ScrollViewInstance|null>(null);
  const [guideOpen,setGuideOpen]=useState(false);
  const [lockedNote,setLockedNote]=useState('');
+ // Presentation only: how many of the loaded rows the list shows above the
+ // viewer's own neighbourhood. Reset whenever the board or page changes.
+ const [expanded,setExpanded]=useState(false);
+ const groups=visibleRankingGroups(ARENA_RELEASED);
  function selectGroup(value:RankingGroup){
    if(value===group)return;
    // A locked group never loads a board: the chip explains itself instead.
@@ -64,7 +69,7 @@ export function RankingsScreen({lockedGroups={}}:{lockedGroups?:Partial<Record<R
    setLockedNote('');
    request.current++;
    const first=RANKING_BOARDS.find(row=>row.group===value);
-   setGroup(value);setPage(0);setHasNext(false);setSnapshot(null);setError('');setLoading(false);
+   setGroup(value);setPage(0);setHasNext(false);setSnapshot(null);setError('');setLoading(false);setExpanded(false);
    if(first&&!RANKING_BOARDS.some(row=>row.id===board&&row.group===value))setBoard(first.id);
    scrollRef.current?.scrollTo({y:0,animated:false});
  }
@@ -72,7 +77,7 @@ export function RankingsScreen({lockedGroups={}}:{lockedGroups?:Partial<Record<R
    setBoardPickerOpen(false);
    if(next===board)return;
    request.current++;
-   setBoard(next);setPage(0);setHasNext(false);setSnapshot(null);setError('');setLoading(false);
+   setBoard(next);setPage(0);setHasNext(false);setSnapshot(null);setError('');setLoading(false);setExpanded(false);
    scrollRef.current?.scrollTo({y:0,animated:false});
  }
  function goToPage(next:number){
@@ -80,7 +85,7 @@ export function RankingsScreen({lockedGroups={}}:{lockedGroups?:Partial<Record<R
    try{rankingPageOffset(next);}catch{return;}
    request.current++;
    scrollRef.current?.scrollTo({y:0,animated:false});
-   setSnapshot(null);setHasNext(false);setError('');setLoading(false);setPage(next);
+   setSnapshot(null);setHasNext(false);setError('');setLoading(false);setExpanded(false);setPage(next);
  }
  async function load(force=false){
    if(!accountId||activeAccount.current!==accountId||(AppState.currentState!=='active'&&AppState.currentState!==null))return;
@@ -89,7 +94,7 @@ export function RankingsScreen({lockedGroups={}}:{lockedGroups?:Partial<Record<R
    const version=++request.current;
    if(!rankingsOnlineConfigured){
      setLoading(false);setSnapshot(null);setHasNext(false);
-     setError(st("Rankings require the authenticated online server."));return;
+     setError(st("Leaderboards require the authenticated online server."));return;
    }
    inFlight.current={scope,version,startedAt:Date.now()};
    setLoading(true);setError('');
@@ -112,7 +117,7 @@ export function RankingsScreen({lockedGroups={}}:{lockedGroups?:Partial<Record<R
      // Keep the last successful snapshot for this board and page when refreshing
      // fails. Previous/Next and board switches clear that snapshot explicitly.
      if(version===request.current){
-       setError(st("Could not load Rankings."));
+       setError(st("Could not load Leaderboards."));
      }
    }finally{
      if(inFlight.current?.version===version)inFlight.current=null;
@@ -132,7 +137,7 @@ export function RankingsScreen({lockedGroups={}}:{lockedGroups?:Partial<Record<R
  const {podium,remaining}=splitRankingDisplay(activeSnapshot?.entries??[],page);
  // The standing bar and the collapsed list read the same server numbers as the
  // rows above them. Both degrade to nothing when the server sends no window.
- const standingRows=rankingContextRows(remaining,activeSnapshot?.nearby);
+ const standingRows=rankingContextRows(remaining,activeSnapshot?.nearby,expanded?undefined:Math.max(1,RANKING_HEAD_ROWS-podium.length));
  const selfStanding=activeSnapshot?.self;
  const topPercent=selfStanding?.topPercent??rankingTopPercent(selfStanding?.rank,activeSnapshot?.totalRanked);
  const gap=rankingGapToNext(selfStanding,activeSnapshot?.nearby);
@@ -163,19 +168,19 @@ export function RankingsScreen({lockedGroups={}}:{lockedGroups?:Partial<Record<R
     <View style={[s.heroEmblem,stackRows&&s.heroEmblemCompact]} accessible={false}><Text style={s.heroEmblemText}>♛</Text></View>
     <View style={s.flex}>
       <Text style={s.kicker}>{st("HALL OF RENOWN")}</Text>
-      <Text accessibilityRole="header" style={s.heading}>{st("VELDRYN Rankings")}</Text>
+      <Text accessibilityRole="header" style={s.heading}>{st("VELDRYN Leaderboards")}</Text>
     </View>
     <View style={[s.heroActions,stackRows&&s.heroActionsCompact]}>
-      <Pressable accessibilityRole="button" accessibilityLabel={loading?st("Loading rankings"):st("Refresh")} accessibilityState={{disabled:loading,busy:loading}} disabled={loading} onPress={()=>{void load(true);}} style={({pressed})=>[s.iconButton,(pressed||loading)&&s.pressed]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={loading?st("Loading leaderboards"):st("Refresh")} accessibilityState={{disabled:loading,busy:loading}} disabled={loading} onPress={()=>{void load(true);}} style={({pressed})=>[s.iconButton,(pressed||loading)&&s.pressed]}>
         <Text accessible={false} style={s.refreshGlyph}>{loading?'…':'↻'}</Text>
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={st("Rankings guide")} onPress={()=>setGuideOpen(true)} style={({pressed})=>[s.iconButton,pressed&&s.pressed]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={st("Leaderboards guide")} onPress={()=>setGuideOpen(true)} style={({pressed})=>[s.iconButton,pressed&&s.pressed]}>
         <Text accessible={false} style={s.helpGlyph}>?</Text>
       </Pressable>
     </View>
   </View>
-  <ScrollView accessibilityRole="tablist" horizontal showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} contentContainerStyle={s.groupRail} accessibilityLabel={st("RANKINGS")}>
-    {RANKING_GROUPS.map(value=><ChoiceChip key={value} locked={!!lockedGroups[value]} lockedLabel={st("Locked")} label={socialLabel(language,value==='Professions'?'Skills':value==='Competitive'?'Arena':value)} selected={group===value} onPress={()=>selectGroup(value)}/>)}
+  <ScrollView accessibilityRole="tablist" horizontal showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} contentContainerStyle={s.groupRail} accessibilityLabel={st("LEADERBOARDS")}>
+    {groups.map(value=><ChoiceChip key={value} locked={!!lockedGroups[value]} lockedLabel={st("Locked")} label={socialLabel(language,value==='Professions'?'Skills':value==='Competitive'?'Arena':value)} selected={group===value} onPress={()=>selectGroup(value)}/>)}
   </ScrollView>
   {lockedNote?<View style={s.lockedNote}><Text accessible={false} style={s.lockedGlyph}>⌧</Text><Text accessibilityLiveRegion="polite" style={s.lockedText}>{lockedNote}</Text></View>:null}
   <Pressable accessibilityRole="button" accessibilityState={{expanded:boardPickerOpen}} accessibilityLabel={st("BOARD")+' · '+socialLabel(language,definition.name)} onPress={()=>setBoardPickerOpen(true)} style={({pressed})=>[s.boardPicker,pressed&&s.pressed]}>
@@ -198,7 +203,7 @@ export function RankingsScreen({lockedGroups={}}:{lockedGroups?:Partial<Record<R
       }):undefined}/>
     {selfStanding.reason?<Text style={s.warning}>{selfStanding.reason}</Text>:null}
   </View>:null}
-  {loading&&!activeSnapshot?<LoadingState compact label={st("Loading rankings")} detail={st("Fetching the latest server-calculated board.")}/>:null}
+  {loading&&!activeSnapshot?<LoadingState compact label={st("Loading leaderboards")} detail={st("Fetching the latest server-calculated board.")}/>:null}
   {error?<View style={s.errorPanel}>
     <ActionFeedback message={error} tone="error" reduceMotion/>
     {activeSnapshot?<Text accessibilityLiveRegion="polite" style={s.staleNote}>{st("Showing last verified standings. Retry to update.")}</Text>:null}
@@ -211,7 +216,7 @@ export function RankingsScreen({lockedGroups={}}:{lockedGroups?:Partial<Record<R
   </View>:null}
   {standingRows.length?<View style={s.sectionGroup}><Text style={s.filterLabel}>{st("RANKED PLAYERS")}</Text><View style={s.rankList}>
     {standingRows.map((row,index)=>row.kind==='gap'
-      ?<RankingGapDivider key={`gap-${page}-${index}`} skipped={row.skipped}/>
+      ?<RankingGapDivider key={`gap-${page}-${index}`} skipped={row.skipped} onPress={row.hidden>0?()=>setExpanded(true):undefined}/>
       :rankRow(row,false,index))}
   </View></View>:null}
   {activeSnapshot&&!loading&&!error&&!activeSnapshot.entries.length?<EmptyState compact title={page===0?st("No ranked entries yet"):st("No further ranked entries")} message={page===0?st("This board will populate when eligible public results are available."):st("Return to the previous page to view ranked entries.")} icon="world"/>:null}
@@ -228,18 +233,18 @@ export function RankingsScreen({lockedGroups={}}:{lockedGroups?:Partial<Record<R
     <GameButton compact title={st("Next")} tone="secondary" disabled={!activeSnapshot||!hasNext||loading} onPress={()=>goToPage(page+1)}/>
   </View>:null}
   <View style={s.trustNote}><Text accessible={false} style={s.trustSymbol}>◆</Text><Text style={s.trustText}>{st("Server-ranked · Privacy protected")}</Text></View>
-  <Text style={s.liveNote}>{st("Live rankings can change while players progress.")}</Text>
+  <Text style={s.liveNote}>{st("Live leaderboards can change while players progress.")}</Text>
  </ScrollView>
  <GameModalSurface visible={guideOpen} onClose={()=>setGuideOpen(false)} reduceMotion={true}>
-   <GameModalHeader domain="social" title={st("Rankings guide")} onClose={()=>setGuideOpen(false)}/>
+   <GameModalHeader domain="social" title={st("Leaderboards guide")} onClose={()=>setGuideOpen(false)}/>
    <ScrollView style={s.guideScroll} contentContainerStyle={s.guideContent} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
      <Text style={s.guideSection}>{socialLabel(language,definition.name)}</Text>
      <Text style={s.guideCopy}>{definition.group==='Professions'?st('Highest {profession} level on one account character.',{profession:socialLabel(language,definition.name)}):socialLabel(language,definition.description)}</Text>
      <View style={s.guideRule}/>
-     <Text style={s.guideCopy}>{st('Rankings are read-only, server-calculated, and provide no exclusive combat power. Account boards respect Public Profile visibility and block relationships.')}</Text>
+     <Text style={s.guideCopy}>{st('Leaderboards are read-only, server-calculated, and provide no exclusive combat power. Account boards respect Public Profile visibility and block relationships.')}</Text>
      <Text style={s.guideSection}>{st("Privacy and tied ranks")}</Text>
      <Text style={s.guideCopy}>{st("Equal scores may share a rank. Hidden or blocked players never promote other players into a higher official rank.")}</Text>
-     <Text style={s.guideCopy}>{st("Live rankings can change while players progress.")}</Text>
+     <Text style={s.guideCopy}>{st("Live leaderboards can change while players progress.")}</Text>
    </ScrollView>
  </GameModalSurface>
  <GameModalSurface visible={boardPickerOpen} onClose={()=>setBoardPickerOpen(false)} reduceMotion={true}>

@@ -48,10 +48,12 @@ const PREPARATION_NAMES:Readonly<Record<PartyEventFamily,Readonly<Record<string,
  broken_wards:{reinforced:'Runed bulwark',provisions:'Warding incense',specialist:'Focus rods'},
  lost_reliquary:{reinforced:'Vault braces',provisions:'Lamp oil and salves',specialist:'Seal breakers'},
 };
+/** Mirrors deriveVerifiedPartyBossPreparation in weekly-party-boss-v2. Each one helps in the
+ * race against the finale clock. */
 const PREPARATION_EFFECT:Readonly<Record<string,string>>={
- reinforced:'the party takes less damage in the finale',
- provisions:'more healing in the finale',
- specialist:'the party hits harder in the finale',
+ reinforced:'7 more seconds on every finale tier, and the party takes less damage',
+ provisions:'the party acts 8% faster in the finale, and heals more',
+ specialist:'the party deals 8% more damage in the finale',
 };
 export const partyEventPreparationParts=(family:PartyEventFamily,preparation:string):{name:string;effect:string}|null=>{
  const effect=PREPARATION_EFFECT[preparation];
@@ -66,6 +68,16 @@ export const PARTY_EVENT_BOSS_BRIEFING:Readonly<Record<PartyEventFamily,{does:st
  broken_wards:{does:'Hides behind shields and weakens the damage your party deals.',bring:'Interrupts to stop its shields, and cleanses for the weakening.'},
  lost_reliquary:{does:'Shadow that lingers on the whole party, from behind the largest shields of any boss.',bring:'Interrupts above all: every shield it raises costs you time.'},
 };
+/** The boss's named casts and stances, as the finale replay calls them out. Ids come from
+ * weekly-party-boss-traits-v90; an unknown id falls back to a readable form of itself. */
+const BOSS_MOVES:Readonly<Record<string,string>>={
+ PE_V90_RALLY_CLEAVE:'Rallying Cleave',PE_V90_REINFORCED_SWING:'Reinforced Swing',PE_V90_CARAVAN_FORMATION:'Shield Formation',PE_V90_CARAVAN_LAST_STAND:'Last Stand',
+ PE_V90_RENDING_HOWL:'Rending Howl',PE_V90_HUNTER_LUNGE:'Hunter Lunge',PE_V90_NIGHTFALL_SHROUD:'Nightfall Shroud',PE_V90_NIGHTFALL_LAST_HUNT:'The Last Hunt',
+ PE_V90_RUNE_STORM:'Rune Storm',PE_V90_STONE_HEART:'Stone Heart',PE_V90_WARD_IGNITION:'Ward Ignition',PE_V90_WARD_FRACTURE:'Ward Fracture',
+ PE_V90_SHADOW_ECHO:'Shadow Echo',PE_V90_MIRROR_VEIL:'Mirror Veil',PE_V90_RELIQUARY_REFLECTION:'Reflection',PE_V90_RELIQUARY_FRACTURED_MIRROR:'Fractured Mirror',
+};
+export const partyEventBossMoveKnown=(id:string)=>Object.prototype.hasOwnProperty.call(BOSS_MOVES,id);
+export const partyEventBossMoveName=(id:string|undefined)=>!id?'':BOSS_MOVES[id]??readable(id.replace(/^PE_(V\d+_)?/,'').toLowerCase());
 /** What each stage 3 vote option does in the finale. Mirrors PARTY_EVENT_FINALE_APPROACHES in
  * weekly-party-events-v2 (a test checks the numbers quoted here against it). */
 export const PARTY_EVENT_APPROACH_EFFECT:Readonly<Record<string,string>>={

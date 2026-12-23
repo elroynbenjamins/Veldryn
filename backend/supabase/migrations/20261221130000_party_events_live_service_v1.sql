@@ -722,7 +722,9 @@ begin
       from private.party_weekly_event_votes_v2 v where v.event_id=v_event.id),
     'finale',case when v_result.event_id is null then null else jsonb_build_object('resolvedAt',v_result.resolved_at,
       'tiersCleared',v_result.tiers_cleared,'highestTier',v_result.highest_tier,'rewardBand',v_result.reward_band,
-      'bossDamage',v_result.boss_damage,'approach',v_result.result_json->>'approach','contributions',v_result.result_json->'contributions') end,
+      'bossDamage',v_result.boss_damage,'approach',v_result.result_json->>'approach','contributions',v_result.result_json->'contributions',
+      -- Every tier fought (time, health left, how it ended) and the beats of the fights worth watching.
+      'tiers',v_result.result_json->'tiers','replay',v_result.result_json->'replay'->'tiers') end,
     'finaleDue',v_event.status='active' and v_result.event_id is null and now()>=v_event.ends_at+interval '1 hour',
     'reward',case when v_reward.id is null then null else jsonb_build_object('status',v_reward.status,
       'participationOnly',v_reward.participation_only,'choice',v_reward.choice,'bundle',v_reward.reward_payload,

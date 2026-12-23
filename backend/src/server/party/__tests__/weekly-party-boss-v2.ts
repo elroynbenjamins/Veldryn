@@ -134,6 +134,42 @@ const repeat=resolvePartyEventDayEightBoss(battleInput);
 assert(repeat.totalBossDamage===result.totalBossDamage
   && repeat.tiersCleared===result.tiersCleared,'deterministic day 8 replay');
 {
+  // Every optional preparation helps win the race against the clock, not only Specialist.
+  const one=(key:string)=>deriveVerifiedPartyBossPreparation(allOrders.map(order=>({...order,
+    donatedQuantity:order.kind==='required'||order.preparation===key?order.quantity:0})));
+  assert(one('reinforced').extraSeconds===7&&one('reinforced').hasteBonus===0,'Reinforced adds seconds to the clock');
+  assert(one('provisions').hasteBonus===.08&&one('provisions').extraSeconds===0,'Provisions makes the party act faster');
+  assert(one('specialist').extraSeconds===0&&one('specialist').hasteBonus===0&&one('specialist').outgoingBonus>.08,'Specialist stays the damage preparation');
+  assert(noPrep.extraSeconds===0&&noPrep.hasteBonus===0,'no supplies, no edge');
+  const depth=(key:string)=>{const r=resolvePartyEventDayEightBoss({...battleInput,orders:allOrders.map(order=>({...order,
+    donatedQuantity:order.kind==='required'||order.preparation===key?order.quantity:0}))});
+    const last=r.tiers[r.tiers.length-1]!;return r.tiersCleared+(last.cleared?0:last.partyDamage/last.bossMaxHp);};
+  const bare=depth('none');
+  for(const key of ['reinforced','provisions','specialist'])
+    assert(depth(key)>bare,'a finished preparation carries the party further: '+key+' '+depth(key).toFixed(3)+' vs '+bare.toFixed(3));
+  // The finale is recorded as something to watch: at most three tiers, beats in order, real ids.
+  const {partyFinaleReplayTierPicks,PARTY_FINALE_REPLAY_MAX_BEATS}=require('../weekly-party-finale-replay-v1') as typeof import('../weekly-party-finale-replay-v1');
+  assert(JSON.stringify(partyFinaleReplayTierPicks(8,7))==='[1,7,8]','the opening, the last clear and the fall');
+  assert(JSON.stringify(partyFinaleReplayTierPicks(1,0))==='[1]','a party that falls on tier 1 sees that fight');
+  assert(JSON.stringify(partyFinaleReplayTierPicks(12,12))==='[1,6,12]','a clean sweep shows the climb');
+  assert(JSON.stringify(partyFinaleReplayTierPicks(2,1))==='[1,2]','no tier is shown twice');
+  const accounts=new Set(battleInput.frozen.map(member=>member.accountId));
+  assert(result.replay.tiers.length>=1&&result.replay.tiers.length<=3,'one to three fights are kept');
+  assert(result.replay.tiers[result.replay.tiers.length-1]!.tier===result.tiers.length,'the last fight is always kept');
+  for(const fight of result.replay.tiers){
+    const summary=result.tiers[fight.tier-1]!;
+    assert(fight.cleared===summary.cleared&&fight.reason===summary.reason&&fight.durationMs===Math.round(summary.durationMs),'a replay matches its tier result');
+    assert(fight.beats.length>0&&fight.beats.length<=PARTY_FINALE_REPLAY_MAX_BEATS,'a watchable, bounded number of beats');
+    assert(fight.beats.every((beat,i)=>beat.hp>=0&&beat.hp<=1000&&beat.t>=0&&beat.t<=fight.clockMs&&(i===0||beat.t>=fight.beats[i-1]!.t)
+      &&(i===0||beat.hp<=fight.beats[i-1]!.hp)&&(beat.by===undefined||accounts.has(beat.by))),'beats run forward, the boss only loses health, members are party members');
+    assert(fight.beats.some(beat=>beat.k==='strike'&&(beat.n??0)>0),'the party is seen striking');
+    const final=fight.beats[fight.beats.length-1]!;
+    assert(Math.abs(final.hp-Math.round(summary.bossRemainingHp/summary.bossMaxHp*1000))<=1,'the last beat shows the real health left');
+  }
+  assert(JSON.stringify(result).length<60000,'the result with its replay fits the result row comfortably');
+  assert(JSON.stringify(repeat.replay)===JSON.stringify(result.replay),'the replay is deterministic');
+}
+{
   // The stage 3 vote: every option of every story is a real, bounded and different edge.
   const {PARTY_EVENT_FINALE_APPROACHES}=require('../weekly-party-events-v2') as typeof import('../weekly-party-events-v2');
   assert(result.approach===null,'no vote means no approach');

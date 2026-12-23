@@ -20,6 +20,7 @@ import type {CombatantDefinition} from '../combat/types';
 import {deriveRole} from '../coop/role-readiness';
 import type {AuthoritativeLoadoutRecord, LoadoutRepository} from '../coop/loadout-snapshots';
 import {partyFinaleApproachEdge, type PartyFinaleApproachEdge} from './weekly-party-events-v2';
+import {buildPartyFinaleReplayTier,partyFinaleReplayTierPicks,PARTY_FINALE_REPLAY_VERSION,type PartyFinaleReplayTier} from './weekly-party-finale-replay-v1';
 import type {WeeklyPartyDifficulty, WeeklyPartyFamily, WeeklyPartyPreparation, PartySupplyOrder} from './weekly-party-events-v2';
 
 export const PARTY_EVENT_BOSS_MAX_TIERS=12;
@@ -107,7 +108,13 @@ export interface PartyBossPreparation {
   healingBonus:number;
   shieldingBonus:number;
   maxHpBonus:number;
+  /** Haste added to every member (Provisions): a well-fed party acts faster. */
+  hasteBonus:number;
+  /** Seconds added to every tier's clock (Reinforced): the party holds out longer. */
+  extraSeconds:number;
 }
+export const PARTY_EVENT_PROVISIONS_HASTE=.08;
+export const PARTY_EVENT_REINFORCED_SECONDS=7;
 /** Only COMPLETE orders count; excess supply or multiple stacks cannot boost buffs. */
 export function deriveVerifiedPartyBossPreparation(orders:readonly VerifiedOrderProgress[],throughStage:1|2|3=3):PartyBossPreparation {
   if(![1,2,3].includes(throughStage))throw new Error('party_boss_invalid_stage');
@@ -136,6 +143,11 @@ export function deriveVerifiedPartyBossPreparation(orders:readonly VerifiedOrder
     healingBonus:.015*complete+(optional.includes('provisions') ? .12 : 0),
     shieldingBonus:.015*complete+(optional.includes('reinforced') ? .10 : 0)+(optional.includes('provisions') ? .08 : 0),
     maxHpBonus:optional.includes('provisions') ? .04 : 0,
+    // A finale tier is lost to its clock far more often than to a wipe, so the two defensive
+    // preparations also carry an edge in that race. Tuned to be worth about as much as
+    // Specialist's damage (see the boss test).
+    hasteBonus:optional.includes('provisions') ? PARTY_EVENT_PROVISIONS_HASTE : 0,
+    extraSeconds:optional.includes('reinforced') ? PARTY_EVENT_REINFORCED_SECONDS : 0,
   };
 }
 function canonical(value:unknown):string {
@@ -198,7 +210,7 @@ const BOSS_NAMES:Record<WeeklyPartyFamily,string>={
 export function applyVerifiedPartyPreparation(actor:CombatantDefinition,prep:PartyBossPreparation):CombatantDefinition {
   return {
     ...actor,
-    stats:{...actor.stats,maxHp:actor.stats.maxHp*(1+prep.maxHpBonus)},
+    stats:{...actor.stats,maxHp:actor.stats.maxHp*(1+prep.maxHpBonus),haste:actor.stats.haste+(prep.hasteBonus??0)},
     alchemyModifiers:{
       outgoing:(actor.alchemyModifiers?.outgoing??1)*(1+prep.outgoingBonus),
       incoming:(actor.alchemyModifiers?.incoming??1)*(1-prep.damageReduction),
@@ -333,8 +345,14 @@ export interface PartyBossResolution {
   approach:string|null;
   contributions:PartyBossContribution[];
   tiers:PartyBossTierResult[];
+  /** The fights worth watching, as beats. Presentation only. */
+  replay:{version:typeof PARTY_FINALE_REPLAY_VERSION;tiers:PartyFinaleReplayTier[]};
 }
 
+function finalePicks(fights:PartyFinaleReplayTier[],fought:number,cleared:number):PartyFinaleReplayTier[] {
+  const wanted=new Set(partyFinaleReplayTierPicks(fought,cleared));
+  return fights.filter(fight=>wanted.has(fight.tier));
+}
 export function resolvePartyEventDayEightBoss(input:{
   eventId:string;
   family:WeeklyPartyFamily;
@@ -380,12 +398,15 @@ export function resolvePartyEventDayEightBoss(input:{
   }]));
   const keystoneGrants=keystoneGrantsFromSnapshots(input.frozen);
   const tiers:PartyBossTierResult[]=[];
+  const memberAccounts=new Map(input.frozen.map(x=>[x.characterId,x.accountId] as const));
+  const clockMs=PARTY_EVENT_BOSS_MAX_FIGHT_MS+((approachEdge?.extraSeconds??0)+preparation.extraSeconds)*1000;
+  const fights:PartyFinaleReplayTier[]=[];
   let tiersCleared=0,totalBossDamage=0,totalPossibleBossHp=0;
   for(let tier=1;tier<=PARTY_EVENT_BOSS_MAX_TIERS;tier++){
     const enemy=applyPartyFinaleApproachToBoss(
       partyEventTierBoss(input.family,players.length,medianLevel,tier,input.difficulty),approachEdge);
     const combatInput={seed:input.eventId+':'+input.seed+':tier:'+tier,
-      players,enemies:[enemy],maxDurationMs:PARTY_EVENT_BOSS_MAX_FIGHT_MS+(approachEdge?.extraSeconds??0)*1000};
+      players,enemies:[enemy],maxDurationMs:clockMs};
     // Same seam as co-op: undefined while the keystone lane is unreleased or
     // nobody's build reaches a keystone, and then the fight is the plain one.
     const keystones=expeditionKeystoneGrantV2(combatInput,keystoneGrants);
@@ -397,6 +418,8 @@ export function resolvePartyEventDayEightBoss(input:{
     totalBossDamage+=damage;totalPossibleBossHp+=enemy.stats.maxHp;
     tiers.push({tier,cleared:result.victory,bossMaxHp:enemy.stats.maxHp,
       bossRemainingHp:remaining,partyDamage:damage,durationMs:result.durationMs,reason:result.reason});
+    fights.push(buildPartyFinaleReplayTier({tier,cleared:result.victory,reason:result.reason,durationMs:result.durationMs,clockMs,
+      bossId:enemy.id,bossMaxHp:enemy.stats.maxHp,members:memberAccounts,events:result.events}));
     for(const player of result.players){
       const row=aggregate.get(player.definition.id)!;
       row.damage+=Math.max(0,player.damageDone);
@@ -431,5 +454,6 @@ export function resolvePartyEventDayEightBoss(input:{
   const rewardBand=Math.min(6,Math.floor((tiersCleared+fractional)/2)+1);
   return {ruleset:PARTY_EVENT_BOSS_RULESET,completedAtMs:input.nowMs,tiersCleared,highestTierReached:tiers.length,
     totalBossDamage:Math.round(totalBossDamage),totalPossibleBossHp:Math.round(totalPossibleBossHp),
-    rewardBand,preparation,approach,contributions,tiers};
+    rewardBand,preparation,approach,contributions,tiers,
+    replay:{version:PARTY_FINALE_REPLAY_VERSION,tiers:finalePicks(fights,tiers.length,tiersCleared)}};
 }

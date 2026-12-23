@@ -1,0 +1,103 @@
+/**
+ * Party Events — the finale as something to watch.
+ *
+ * Turns the authoritative combat log of one finale tier into a short list of beats the app can
+ * play back: the boss's named casts and phases, interrupts, members going down, and the party's
+ * damage in five-second strikes with the boss's health after each. It only reads the log the
+ * resolver already produced; it never simulates, and nothing in it feeds rewards or rankings.
+ */
+import type {CombatEvent} from '../combat/types';
+
+export const PARTY_FINALE_REPLAY_VERSION='party-finale-replay-v1' as const;
+export const PARTY_FINALE_REPLAY_MAX_TIERS=3;
+export const PARTY_FINALE_REPLAY_MAX_BEATS=48;
+const STRIKE_WINDOW_MS=5000;
+
+export type PartyFinaleReplayBeatKind='strike'|'boss_cast'|'boss_shield'|'phase'|'interrupt'|'down';
+export interface PartyFinaleReplayBeat {
+  /** Milliseconds into the tier. */
+  t:number;
+  k:PartyFinaleReplayBeatKind;
+  /** Boss health left after this beat, in thousandths of its maximum. */
+  hp:number;
+  /** Ability or phase id (boss_cast, phase, interrupt: the cast that was stopped). */
+  a?:string;
+  /** Account id of the member: the top damage dealer of a strike, the interrupter, the one who went down. */
+  by?:string;
+  /** Damage of a strike, or the size of a boss shield. */
+  n?:number;
+}
+export interface PartyFinaleReplayTier {
+  tier:number;
+  cleared:boolean;
+  reason:'victory'|'wipe'|'timeout';
+  durationMs:number;
+  /** The clock this tier was fought against. */
+  clockMs:number;
+  bossMaxHp:number;
+  beats:PartyFinaleReplayBeat[];
+}
+
+/** Which tiers are worth showing: the opening, the last one cleared and the one the party fell on. */
+export function partyFinaleReplayTierPicks(tiersFought:number,tiersCleared:number):number[] {
+  if(!Number.isInteger(tiersFought)||tiersFought<1)return [];
+  const picks=new Set<number>([1,tiersFought]);
+  if(tiersCleared>=1&&tiersCleared<=tiersFought)picks.add(tiersCleared);
+  // A clean sweep has no fall to show: add the midpoint so the climb is still felt.
+  if(tiersCleared===tiersFought&&tiersFought>2)picks.add(Math.ceil(tiersFought/2));
+  return [...picks].sort((a,b)=>a-b).slice(-PARTY_FINALE_REPLAY_MAX_TIERS).sort((a,b)=>a-b);
+}
+
+export function buildPartyFinaleReplayTier(input:{
+  tier:number;cleared:boolean;reason:'victory'|'wipe'|'timeout';durationMs:number;clockMs:number;
+  bossId:string;bossMaxHp:number;
+  /** characterId -> accountId for every party member. */
+  members:ReadonlyMap<string,string>;
+  events:readonly CombatEvent[];
+}):PartyFinaleReplayTier {
+  const maxHp=Math.max(1,input.bossMaxHp);
+  let dealt=0;
+  const hp=()=>Math.max(0,Math.min(1000,Math.round((1-dealt/maxHp)*1000)));
+  const beats:PartyFinaleReplayBeat[]=[];
+  let windowEnd=STRIKE_WINDOW_MS,windowDamage=0;
+  const windowBy=new Map<string,number>();
+  const flush=(atMs:number)=>{
+    if(windowDamage>0){
+      const top=[...windowBy.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];
+      beats.push({t:Math.round(atMs),k:'strike',hp:hp(),n:Math.round(windowDamage),...(top?{by:top[0]}:{})});
+    }
+    windowDamage=0;windowBy.clear();
+  };
+  for(const event of input.events){
+    while(event.atMs>=windowEnd){flush(windowEnd);windowEnd+=STRIKE_WINDOW_MS;}
+    const actor=event.actorId?input.members.get(event.actorId):undefined;
+    const target=event.targetId?input.members.get(event.targetId):undefined;
+    if((event.type==='damage'||event.type==='dot_tick')&&event.targetId===input.bossId&&event.amount&&event.amount>0){
+      dealt+=event.amount;windowDamage+=event.amount;
+      if(actor)windowBy.set(actor,(windowBy.get(actor)??0)+event.amount);
+    }else if(event.type==='cast_complete'&&event.actorId===input.bossId&&event.abilityId){
+      beats.push({t:Math.round(event.atMs),k:'boss_cast',hp:hp(),a:event.abilityId});
+    }else if(event.type==='shield'&&event.actorId===input.bossId&&event.targetId===input.bossId&&event.amount&&event.amount>0){
+      beats.push({t:Math.round(event.atMs),k:'boss_shield',hp:hp(),n:Math.round(event.amount)});
+    }else if(event.type==='phase'&&event.actorId===input.bossId&&event.abilityId){
+      beats.push({t:Math.round(event.atMs),k:'phase',hp:hp(),a:event.abilityId});
+    }else if(event.type==='interrupt'&&actor){
+      beats.push({t:Math.round(event.atMs),k:'interrupt',hp:hp(),by:actor,...(event.interruptedAbilityId?{a:event.interruptedAbilityId}:{})});
+    }else if(event.type==='down'&&target){
+      beats.push({t:Math.round(event.atMs),k:'down',hp:hp(),by:target});
+    }
+  }
+  flush(Math.min(input.durationMs,windowEnd));
+  // Too many beats: keep every story beat and thin the strikes evenly, never the last one.
+  let kept=beats;
+  if(kept.length>PARTY_FINALE_REPLAY_MAX_BEATS){
+    const story=kept.filter(beat=>beat.k!=='strike'&&beat.k!=='boss_shield').slice(0,PARTY_FINALE_REPLAY_MAX_BEATS-8);
+    const rest=kept.filter(beat=>!story.includes(beat));
+    const room=Math.max(1,PARTY_FINALE_REPLAY_MAX_BEATS-story.length);
+    const step=rest.length/room;
+    const thinned=Array.from({length:Math.min(room,rest.length)},(_,i)=>rest[Math.min(rest.length-1,Math.floor((i+1)*step)-1)]!);
+    kept=[...story,...new Set(thinned)].sort((a,b)=>a.t-b.t);
+  }
+  return {tier:input.tier,cleared:input.cleared,reason:input.reason,durationMs:Math.round(input.durationMs),
+    clockMs:input.clockMs,bossMaxHp:Math.round(maxHp),beats:kept};
+}

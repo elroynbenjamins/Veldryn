@@ -21,11 +21,11 @@ const base:PartyBossResolution={
   ruleset:'party-event-boss-v5-family-kits',
   completedAtMs:eventStartsAtMs+8*86_400_000,
   tiersCleared:4,highestTierReached:5,totalBossDamage:50000,
-  totalPossibleBossHp:51000,rewardBand:3,approach:null,
+  totalPossibleBossHp:51000,rewardBand:3,approach:null,replay:{version:'party-finale-replay-v1',tiers:[]},
   preparation:{
     completedRequiredStages:3,completedOptionalPreparations:[],
     outgoingBonus:.045,damageReduction:.045,healingBonus:.045,
-    shieldingBonus:.045,maxHpBonus:0,
+    shieldingBonus:.045,maxHpBonus:0,hasteBonus:0,extraSeconds:0,
   },
   contributions:[
     {accountId:'a',characterId:'a1',role:'tank',damage:6000,healing:0,

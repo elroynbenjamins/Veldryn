@@ -175,3 +175,31 @@ import {weeklyPartyBudget} from '../../../backend/src/server/party/weekly-party-
  }
  if(options!==Object.keys(content.PARTY_EVENT_APPROACH_EFFECT).length)throw new Error('an approach effect is described that the server does not have');
 }
+{
+ // The finale breakdown and replay read only what the server recorded, and survive bad data.
+ const live=require('../src/core/party-events-live') as typeof import('../src/core/party-events-live');
+ const rows=live.partyEventTierSummaries([{tier:1,cleared:true,bossMaxHp:1000,bossRemainingHp:0,partyDamage:1000,durationMs:38400,reason:'victory'},
+  {tier:2,cleared:false,bossMaxHp:1000,bossRemainingHp:290,partyDamage:710,durationMs:90000,reason:'timeout'},
+  {tier:3,cleared:false,bossMaxHp:1000,bossRemainingHp:1,partyDamage:999,durationMs:90000,reason:'timeout'}]);
+ if(rows[0]!.percentDown!==100||rows[0]!.seconds!==38)throw new Error('a cleared tier is fully down');
+ if(rows[1]!.percentDown!==71)throw new Error('an unfinished tier shows how much of the boss was down');
+ if(rows[2]!.percentDown!==99)throw new Error('a tier that was not cleared never reads as 100%');
+ if(live.partyEventTierSummaries(null).length!==0||live.partyEventTierSummaries([{tier:1,bossMaxHp:0} as never]).length!==0)throw new Error('missing tier data shows nothing');
+ if(live.partyEventClock(38400)!=='0:39'||live.partyEventClock(90000)!=='1:30'||live.partyEventClock(-5)!=='0:00')throw new Error('clock format');
+ const kept=live.partyFinaleReplayTiers([{tier:8,cleared:false,reason:'timeout',durationMs:90000,clockMs:0,bossMaxHp:10,beats:[
+  {t:5000,k:'strike',hp:1400,n:10},{t:6000,k:'not_a_beat' as never,hp:900},{t:7000,k:'down',hp:Number.NaN}]},
+  {tier:9,cleared:false,reason:'timeout',durationMs:1,clockMs:90000,bossMaxHp:10,beats:[]},null as never]);
+ if(kept.length!==1||kept[0]!.beats.length!==1||kept[0]!.beats[0]!.hp!==1000||kept[0]!.clockMs!==90000)throw new Error('a malformed replay is cleaned, not shown broken');
+ if(live.partyFinaleReplayTiers(undefined).length!==0)throw new Error('no replay, nothing to watch');
+ // Every cast and stance the bosses really have is named for the replay.
+ const content=require('../src/content/party-event-content') as typeof import('../src/content/party-event-content');
+ const bosses=require('../../../backend/src/server/party/weekly-party-boss-v2') as typeof import('../../../backend/src/server/party/weekly-party-boss-v2');
+ for(const family of ['broken_caravan','nightfall_hunt','broken_wards','lost_reliquary'] as const){
+  const boss=bosses.partyEventTierBoss(family,4,40,3,'standard');
+  for(const id of [...boss.abilities.map(a=>a.id),...(boss.phases??[]).map(p=>p.id)])if(!content.partyEventBossMoveKnown(id))throw new Error('boss move without a name: '+id);
+ }
+ if(content.partyEventBossMoveName('PE_V91_NEW_TRICK')!=='New trick'||content.partyEventBossMoveName(undefined)!=='')throw new Error('an unknown move still reads as words');
+ if(bosses.PARTY_EVENT_REINFORCED_SECONDS!==7||bosses.PARTY_EVENT_PROVISIONS_HASTE!==.08)throw new Error('the preparation words quote 7 seconds and 8%');
+ for(const [key,part] of [['reinforced','7 more seconds'],['provisions','8% faster'],['specialist','8% more damage']] as const)
+  if(!content.partyEventPreparationParts('broken_caravan',key)!.effect.includes(part))throw new Error('preparation words do not match the server: '+key);
+}

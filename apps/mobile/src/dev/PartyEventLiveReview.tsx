@@ -5,7 +5,7 @@ import {ScrollView,View} from 'react-native';
 import {GameButton} from '../components/GameButton';
 import {PartyEventLivePanel} from '../components/party-event/PartyEventLivePanel';
 import type {PartyEventsApi} from '../online/party-events';
-import type {PartyEventInstance,PartyEventStatus} from '../core/party-events-live';
+import type {PartyEventInstance,PartyEventStatus,PartyFinaleReplayBeat,PartyFinaleReplayTier} from '../core/party-events-live';
 import {PARTY_SIGIL_SHOP_CATALOG_V1} from '../../../../backend/src/server/party/party-sigil-shop-v1';
 
 type Scene='start'|'running'|'vote'|'approach'|'reward'|'resting';
@@ -15,6 +15,24 @@ const members=[{accountId:'a',name:'Aldric',activityPoints:22,specialPoints:4,lo
  {accountId:'c',name:'Tobren',activityPoints:3,specialPoints:0,loadoutSaved:false}];
 const order=(id:string,stage:1|2|3,kind:'required'|'optional',itemId:string,target:number,donated:number,preparation:string|null=null,tier='common')=>(
  {orderId:id,stage,kind,preparation,itemId,category:'wood',tier,targetQuantity:target,donatedQuantity:donated});
+/** A made-up finale fight in the server's replay shape: strikes every five seconds with the
+ * Raider Warlord's casts, an interrupt and his two stances between them. */
+function demoFight(tier:number,cleared:boolean,seconds:number,bossMaxHp:number):PartyFinaleReplayTier{
+ const beats:PartyFinaleReplayBeat[]=[],end=cleared?0:290,strikes=Math.floor(seconds/5);
+ const leaders=['c','c','a','c','b'];
+ for(let i=1;i<=strikes;i++){
+  const hp=Math.round(1000-(1000-end)*i/strikes),t=i*5000;
+  if(i===2)beats.push({t:t-2600,k:'boss_cast',hp:Math.round(1000-(1000-end)*(i-.5)/strikes),a:'PE_V90_REINFORCED_SWING'});
+  if(i===4)beats.push({t:t-1900,k:'interrupt',hp:Math.round(1000-(1000-end)*(i-.4)/strikes),by:'a',a:'PE_V90_RALLY_CLEAVE'});
+  if(hp<=700&&!beats.some(beat=>beat.a==='PE_V90_CARAVAN_FORMATION')){beats.push({t:t-900,k:'phase',hp:Math.min(700,Math.round(1000-(1000-end)*(i-.2)/strikes)),a:'PE_V90_CARAVAN_FORMATION'});
+   beats.push({t:t-900,k:'boss_shield',hp:Math.min(700,Math.round(1000-(1000-end)*(i-.2)/strikes)),n:Math.round(bossMaxHp*.028)});}
+  if(hp<=350&&!beats.some(beat=>beat.a==='PE_V90_CARAVAN_LAST_STAND'))beats.push({t:t-700,k:'phase',hp:Math.min(350,Math.round(1000-(1000-end)*(i-.1)/strikes)),a:'PE_V90_CARAVAN_LAST_STAND'});
+  beats.push({t,k:'strike',hp,n:Math.round(bossMaxHp*(1000-end)/1000/strikes),by:leaders[i%leaders.length]});
+  if(!cleared&&i===strikes-3)beats.push({t:t+1200,k:'boss_cast',hp,a:'PE_V90_RALLY_CLEAVE'});
+  if(!cleared&&i===strikes-1)beats.push({t:t+1500,k:'down',hp,by:'b'});
+ }
+ return {tier,cleared,reason:cleared?'victory':'timeout',durationMs:seconds*1000,clockMs:90000,bossMaxHp,beats};
+}
 function build(scene:Scene,sigils:number):PartyEventStatus{
  const base:PartyEventInstance={eventId:'e',partyId:'p',startsAt:week,endsAt:end,family:'broken_caravan',variation:'bandits_crossing',difficulty:'veteran',memberCount:3,
   stage:1,eventPoints:40,targetPoints:135,status:'active',enrolled:true,members,votes:[],finale:null,finaleDue:false,reward:null,
@@ -34,7 +52,10 @@ function build(scene:Scene,sigils:number):PartyEventStatus{
     finale:{resolvedAt:end,tiersCleared:7,highestTier:8,rewardBand:4,bossDamage:182340,approach:'ambush_the_warlord',contributions:[
      {accountId:'a',role:'tank',damage:41200,healing:0,shielding:5200,absorbedDamage:38800,interrupts:6},
      {accountId:'b',role:'support',damage:22140,healing:61300,shielding:9100,absorbedDamage:0,interrupts:2},
-     {accountId:'c',role:'damage',damage:119000,healing:0,shielding:0,absorbedDamage:0,interrupts:1}]},
+     {accountId:'c',role:'damage',damage:119000,healing:0,shielding:0,absorbedDamage:0,interrupts:1}],
+     tiers:[38,44,52,61,69,77,84].map((seconds,index)=>({tier:index+1,cleared:true,bossMaxHp:20000+index*9000,bossRemainingHp:0,partyDamage:20000+index*9000,durationMs:seconds*1000,reason:'victory' as const}))
+      .concat([{tier:8,cleared:false,bossMaxHp:92000,bossRemainingHp:26680,partyDamage:65320,durationMs:90000,reason:'timeout' as never}]),
+     replay:[demoFight(1,true,38,20000),demoFight(7,true,84,74000),demoFight(8,false,90,92000)]},
     reward:{status:'pending',participationOnly:false,choice:null,bundle:null,rewardBand:4,personalPoints:26,sigilsGranted:0,sigils:144}}
   :null;
  return {released:true,rankingsReleased:true,serverNow:scene==='resting'||scene==='reward'?'2026-12-28T12:00:00.000Z':now,sigils,cadence:scene==='resting'||scene==='reward'?rest:live,

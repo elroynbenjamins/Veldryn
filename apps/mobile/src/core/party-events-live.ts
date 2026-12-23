@@ -24,11 +24,18 @@ export interface PartyEventRewardBundleView{kind:PartyEventRewardChoice|'partici
  companionEssence:number;bondstones:number;partyRenown:number;materials:Record<string,number>}
 export interface PartyEventReward{status:string;participationOnly:boolean;choice:PartyEventRewardChoice|null;bundle:PartyEventRewardBundleView|null;
  rewardBand:number;personalPoints:number;sigilsGranted:number;sigils:number}
+export interface PartyEventFinaleTier{tier:number;cleared:boolean;bossMaxHp:number;bossRemainingHp:number;partyDamage:number;durationMs:number;reason:'victory'|'wipe'|'timeout'}
+export type PartyFinaleReplayBeatKind='strike'|'boss_cast'|'boss_shield'|'phase'|'interrupt'|'down';
+/** One moment of a finale fight. Mirrors weekly-party-finale-replay-v1 on the server. */
+export interface PartyFinaleReplayBeat{/** Milliseconds into the tier. */t:number;k:PartyFinaleReplayBeatKind;/** Boss health left, in thousandths. */hp:number;
+ /** Ability or phase id. */a?:string;/** Account id of the member involved. */by?:string;/** Damage of a strike or size of a shield. */n?:number}
+export interface PartyFinaleReplayTier{tier:number;cleared:boolean;reason:'victory'|'wipe'|'timeout';durationMs:number;clockMs:number;bossMaxHp:number;beats:PartyFinaleReplayBeat[]}
 export interface PartyEventInstance{
  eventId:string;partyId:string;startsAt:string;endsAt:string;family:PartyEventFamily;variation:string;difficulty:PartyEventDifficulty;
  memberCount:number;stage:1|2|3;eventPoints:number;targetPoints:number;status:'active'|'completed'|'expired';enrolled:boolean;
  members:PartyEventMember[];supplyOrders:PartyEventSupplyOrder[];votes:PartyEventVote[];
- finale:{resolvedAt:string;tiersCleared:number;highestTier:number;rewardBand:number;bossDamage:number;/** The stage 3 vote the party fought with. */approach?:string|null;contributions:PartyEventContribution[]|null}|null;
+ finale:{resolvedAt:string;tiersCleared:number;highestTier:number;rewardBand:number;bossDamage:number;/** The stage 3 vote the party fought with. */approach?:string|null;contributions:PartyEventContribution[]|null;
+  /** Every tier fought, in order. */tiers?:PartyEventFinaleTier[]|null;/** The fights worth watching, as beats. */replay?:PartyFinaleReplayTier[]|null}|null;
  finaleDue:boolean;reward:PartyEventReward|null;
 }
 export interface PartyEventStatus{
@@ -196,6 +203,23 @@ export function partyRenownStanding(renown:number):PartyRenownStanding{
  return {renown:total,rank:rank+1,name:here.name,nextName:next?.name??null,toNext:next?next.at-total:0,
   progress:next?(total-here.at)/(next.at-here.at):1};
 }
+/** How one finale tier ended, in the numbers a player cares about. */
+export interface PartyEventTierSummary{tier:number;cleared:boolean;reason:'victory'|'wipe'|'timeout';seconds:number;/** Share of the boss's health the party took, 0 to 100. */percentDown:number}
+export function partyEventTierSummaries(tiers:readonly PartyEventFinaleTier[]|null|undefined):PartyEventTierSummary[]{
+ return (tiers??[]).filter(row=>row&&Number.isFinite(row.tier)&&Number.isFinite(row.bossMaxHp)&&row.bossMaxHp>0).map(row=>({
+  tier:row.tier,cleared:!!row.cleared,reason:row.reason,seconds:Math.max(0,Math.round((row.durationMs||0)/1000)),
+  percentDown:row.cleared?100:Math.max(0,Math.min(99,Math.floor((1-Math.max(0,row.bossRemainingHp)/row.bossMaxHp)*100)))}));
+}
+const REPLAY_BEATS:readonly PartyFinaleReplayBeatKind[]=['strike','boss_cast','boss_shield','phase','interrupt','down'];
+/** The fights the server kept for watching, with anything malformed dropped so a newer or older
+ * server can never break the screen. Empty when there is nothing to watch. */
+export function partyFinaleReplayTiers(replay:readonly PartyFinaleReplayTier[]|null|undefined):PartyFinaleReplayTier[]{
+ return (replay??[]).filter(fight=>fight&&Number.isFinite(fight.tier)&&Array.isArray(fight.beats)).map(fight=>({...fight,
+  clockMs:Number.isFinite(fight.clockMs)&&fight.clockMs>0?fight.clockMs:90_000,
+  beats:fight.beats.filter(beat=>beat&&REPLAY_BEATS.includes(beat.k)&&Number.isFinite(beat.t)&&Number.isFinite(beat.hp))
+   .map(beat=>({...beat,hp:Math.max(0,Math.min(1000,beat.hp))}))})).filter(fight=>fight.beats.length>0);
+}
+export const partyEventClock=(ms:number)=>{const total=Math.max(0,Math.ceil(ms/1000));return Math.floor(total/60)+':'+String(total%60).padStart(2,'0');};
 export type PartyEventTierState='cleared'|'fell'|'unreached';
 /** The twelve finale tiers in order: cleared, the one the party fell on, and those never reached. */
 export function partyEventTierLadder(tiersCleared:number):PartyEventTierState[]{

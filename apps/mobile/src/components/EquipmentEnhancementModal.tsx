@@ -137,7 +137,7 @@ export function EquipmentEnhancementModal({visible,state,itemId,onClose,onUpgrad
   const selectedMeta=selectedGem?canonicalGemMetaV1(selectedGem.id):undefined;
   const currentRollPercent=activeSocketKind==='stat'?enhancement.statGemRollPercent:enhancement.effectGemRollPercent;
   const selectedPerfected=Boolean(selectedGem&&selectedGem.id===equippedGemId&&(currentRollPercent??100)>=GEM_ROLL_MAX_PERCENT_V1);
-  const selectedLegacyReroll=Boolean(selectedGem&&selectedGem.id===equippedGemId&&!selectedMeta);
+  const selectedLegacyReroll=Boolean(selectedGem&&selectedGem.id===equippedGemId&&!gemProgressionMeta(selectedGem.id));
   const selectedBlocked=Boolean(selectedPerfected||selectedLegacyReroll||(selectedMeta&&activeSocketKind==='effect'&&effectFamilyCopiesV1(state,selectedMeta.familyId,itemId)>=3));
   const materialCosts=[{id:'gold',name:gt("Gold"),owned:gold,needed:quote.gold},{id:'TEMPERING_DUST',name:gt("Tempering Dust"),owned:dust,needed:quote.dust},
     ...(quote.cores>0?[{id:'TEMPERING_CORE',name:gt("Tempering Cores"),owned:cores,needed:quote.cores}]:[]),
@@ -199,7 +199,7 @@ export function EquipmentEnhancementModal({visible,state,itemId,onClose,onUpgrad
           const meta=canonicalGemMetaV1(gem.id),gemRarity=rarityMeta(itemRarity(gem)),rec=meta&&activeSocketKind==='effect'?recommendations.find(row=>row.family.familyId===meta.familyId):undefined;
           const recommended=Boolean(rec&&rec.score>0);
           const perfected=gem.id===equippedGemId&&(currentRollPercent??100)>=GEM_ROLL_MAX_PERCENT_V1;
-          const oldGemReroll=gem.id===equippedGemId&&!meta;
+          const oldGemReroll=gem.id===equippedGemId&&!gemProgressionMeta(gem.id);
           const blocked=Boolean(perfected||oldGemReroll||(meta&&activeSocketKind==='effect'&&effectFamilyCopiesV1(state,meta.familyId,itemId)>=3));
           return <Pressable key={gem.id} accessibilityRole="button" accessibilityState={{selected:selectedGemId===gem.id,disabled:blocked||busy}} onPress={()=>{setSelectedGemId(gem.id);setPendingGemAction(null)}} disabled={blocked||busy} style={[s.compactCandidate,selectedGemId===gem.id&&s.compactCandidateSelected]}>
             <GemArtwork itemId={gem.id} size={44} framed={false}/>

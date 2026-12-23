@@ -63,6 +63,7 @@ ok(modal.includes('GemRollQuality')&&modal.includes('gemRollTickFilled')&&modal.
 ok(modal.includes('gemResultDetail(language,state,current.id,itemId,true)'),'committed gem results must display the equipped rolled bonus, not the unrolled candidate range');
 ok(modal.includes('selectedPerfected')&&modal.includes('GEM_ROLL_MAX_PERCENT_V1'),'perfected sockets must be disabled in the reroll picker');
 ok(modal.includes('useMemo(()=>ITEMS.filter')&&modal.includes('[state]);'),'socket candidates must refresh when account-wide Gem Pouch quantities change');
+ok(modal.includes('const oldGemReroll=gem.id===equippedGemId&&!gemProgressionMeta(gem.id)')&&modal.includes('!gemProgressionMeta(selectedGem.id)'),'every graded gem the server can reroll must be selectable for a reroll');
 const character=fs.readFileSync('src/screens/CharacterScreen.tsx','utf8');
 ok(character.includes('equippedGemLabel')&&character.includes('socketGemBonus(language,gemId,roll)'),'character gear summary must show installed rolled values');
 const pouch=fs.readFileSync('src/components/GemPouchPanel.tsx','utf8');

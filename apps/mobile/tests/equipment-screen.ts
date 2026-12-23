@@ -9,7 +9,7 @@ import {equipmentFeedbackSnapshot,equipmentChangeFeedback} from '../src/core/equ
 import {itemDef,ITEMS} from '../src/content/items';
 import {previewEquipment,previewEquipmentForComparison} from '../src/core/equipment-preview';
 import {itemInspectModel} from '../src/core/item-inspect';
-import {enhancedGearStats} from '../src/core/equipment-enhancement';
+import {combinedQuantity,gearEnhancement,enhancedGearStats} from '../src/core/equipment-enhancement';
 import {displayAbilityPowerV2,displayPercent,DISPLAY_STAT_MULTIPLIER} from '../src/core/stat-display';
 import {availableEquipmentChoicesForSlot} from '../src/core/equipment-slot-picker';
 import {EQUIPMENT_ITEMS_V33} from '../src/content/equipment-items-v33';
@@ -107,6 +107,16 @@ const nativeGemsState={...equippedLow,account:{...equippedLow.account,
 const nativeGems=itemInspectModel(nativeGemsState,forgeWeapon.id).gearDecision?.gems;
 if(nativeGems?.find(gem=>gem.kind==='stat')?.detail!=='+1.65% Attack')
  throw new Error('Quick Inspect must show the rolled bonus of current Stat Gems, not +0% Stat');
+// The trusted command must reroll current graded gems: one duplicate spent, higher roll kept, 120% cap.
+for(const [gemId,field,start] of [['gem:stat2_might:g2','statGemRollPercent',110],['gem:effect2_cadence:g1','effectGemRollPercent',100]] as const){
+ const owned={...nativeGemsState,inventory:{...nativeGemsState.inventory,stacks:[...nativeGemsState.inventory.stacks,{itemId:gemId,quantity:3}]}};
+ const reroll=(from:typeof owned,randomRoll:number)=>executeGameCommand(from,{type:'replace_socket',args:{id:forgeWeapon.id,gemId}},1000,{randomRoll}).state as typeof owned;
+ const lower=reroll(owned,0),best=reroll(lower,.999999);
+ if(gearEnhancement(lower,forgeWeapon.id)[field]!==start||combinedQuantity(lower,gemId)!==2)throw new Error('A lower reroll must spend one duplicate and keep the installed roll: '+gemId);
+ if(gearEnhancement(best,forgeWeapon.id)[field]!==120||combinedQuantity(best,gemId)!==1)throw new Error('A higher reroll must improve the installed roll: '+gemId);
+ let capped=false;try{reroll(best,0);}catch(error){capped=String(error).includes('maximum roll');}
+ if(!capped)throw new Error('A maximum roll must never consume another gem: '+gemId);
+}
 const unselectedInspect=itemInspectModel(forged,forgeWeapon.id);
 if(unselectedInspect.gearDecision?.previewAvailable)
   throw new Error('Inspect cannot guess a unique Forge copy when multiple distinct qualities exist');

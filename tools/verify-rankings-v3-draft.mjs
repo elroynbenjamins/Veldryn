@@ -16,7 +16,14 @@ assert.ok(proposal.includes('UNDEPLOYED scoring prototype'),'v3 must remain desi
 // The scorer, the board projection, and the level floor that decides who is
 // ranked at all. A fourth function would mean scoring moved somewhere this
 // verifier does not read.
-assert.equal(count('CREATE OR REPLACE FUNCTION'),3,'v3 defines exactly three functions');
+assert.equal(count('CREATE OR REPLACE FUNCTION'),4,'v3 defines exactly four functions');
+// The breadth tiebreak stays the last word, and costs the other boards
+// nothing: a plpgsql IF returns early where a WHERE clause would still scan.
+contains('private.rankings_profession_breadth_v3(p_board)','the board scorer joins the breadth tiebreak');
+contains('IF p_board NOT IN','breadth returns early for boards that are not professions');
+contains('e.secondary_value DESC,e.tiebreak DESC','breadth ranks after XP, never before it');
+contains('r.secondary_value DESC,r.tiebreak DESC','the page orders the way the ranks were assigned');
+contains('GRANT EXECUTE ON FUNCTION private.rankings_profession_breadth_v3(text)','breadth is service-role only');
 assert.equal(count('COMMIT;'),1,'proposal carries only one transaction end');
 
 // The level floor. The SQL number and the client constant must stay equal:

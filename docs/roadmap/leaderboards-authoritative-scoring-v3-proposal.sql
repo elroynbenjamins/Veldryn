@@ -384,6 +384,35 @@ REVOKE ALL ON FUNCTION private.rankings_ranked_accounts_v3()
   FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION private.rankings_ranked_accounts_v3() TO service_role;
 
+-- Account breadth: the last word on a single profession board.
+--
+-- Two accounts at Mining 99 with the same XP are equal at Mining, and nothing
+-- about Mining can separate them. Rather than leave the order to the display
+-- name, the account that has levelled more professions overall goes first: the
+-- same figure the Profession Total board ranks on, so a player can see where
+-- it comes from.
+--
+-- It never reorders anyone who is not exactly tied, and it decides nothing on
+-- the other twenty-five boards, where it returns no rows at all. On the twelve
+-- it does serve it costs a second pass over the same saved characters, which
+-- is one more reason this scorer wants a materialized view before launch.
+DROP FUNCTION IF EXISTS private.rankings_profession_breadth_v3(text);
+CREATE OR REPLACE FUNCTION private.rankings_profession_breadth_v3(p_board text)
+RETURNS TABLE(account_id uuid, total bigint)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $breadth$
+BEGIN
+  IF p_board NOT IN ('mining','woodcutting','fishing','smithing','cooking',
+    'herbalism','alchemy','hunting','exploration','tailoring','enchanting','faith') THEN
+    RETURN;
+  END IF;
+  RETURN QUERY SELECT m.account_id,m.value
+    FROM private.rankings_verified_metrics_v3('profession_total') m;
+END $breadth$;
+REVOKE ALL ON FUNCTION private.rankings_profession_breadth_v3(text)
+  FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION private.rankings_profession_breadth_v3(text)
+  TO service_role;
+
 DROP FUNCTION IF EXISTS public.rankings_board_server_v3(uuid,text,integer,integer);
 CREATE OR REPLACE FUNCTION public.rankings_board_server_v3(
   p_requester uuid,p_board text,p_limit integer DEFAULT 50,p_offset integer DEFAULT 0,
@@ -730,11 +759,15 @@ BEGIN
       THEN 'Guild XP contributed to your guild, then that guild''s level.'
     WHEN p_board='combat_power'
       THEN 'Combat Power of every character with a published co-op profile.'
-    ELSE 'Highest server-saved character profession level, then XP.' END;
+    ELSE 'Highest profession level on one character, then its XP, then the '
+      ||'account''s total profession levels.' END;
 
   WITH scores AS (
-    SELECT m.account_id,m.value,m.secondary_value
+    SELECT m.account_id,m.value,m.secondary_value,
+      coalesce(br.total,0)::numeric AS tiebreak
     FROM private.rankings_verified_metrics_v3(p_board,p_scope) m
+    LEFT JOIN private.rankings_profession_breadth_v3(p_board) br
+      ON br.account_id=m.account_id
   ), public_scores AS (
     SELECT m.*,coalesce(nullif(btrim(p.display_name),''),'Adventurer') AS display_name,
       g.tag AS guild_tag,g.tag_color_id AS guild_tag_color_id
@@ -759,7 +792,7 @@ BEGIN
     -- than the ordering duplicated: one sort, one rank, both directions.
     SELECT e.*,rank() OVER (
       ORDER BY CASE WHEN p_board='dungeon_speed' THEN -e.value ELSE e.value END DESC,
-        e.secondary_value DESC
+        e.secondary_value DESC,e.tiebreak DESC
     ) AS rank_position
     FROM public_scores e
   ), viewable AS (
@@ -774,7 +807,7 @@ BEGIN
   ), page AS (
     SELECT r.* FROM viewable r
     ORDER BY CASE WHEN p_board='dungeon_speed' THEN -r.value ELSE r.value END DESC,
-      r.secondary_value DESC,r.display_name,r.account_id
+      r.secondary_value DESC,r.tiebreak DESC,r.display_name,r.account_id
     LIMIT p_limit OFFSET p_offset
   )
   SELECT coalesce((

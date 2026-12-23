@@ -48201,9 +48201,9 @@ var PERMANENT_BOOSTS_BASE = {
 init_faith2();
 
 // ../apps/mobile/src/core/feature-unlocks.ts
-init_progression();
 var GUILD_UNLOCK_LEVEL = 7;
 var PARTY_UNLOCK_LEVEL = 10;
+var RANKINGS_UNLOCK_LEVEL = 15;
 var EARLY_FEATURE_UNLOCKS = {
   dailySupplies: { questId: "QST_002", title: "Daily Supplies", requirement: "Complete First Blood, First Skill", description: "The daily reward track appears after the player understands basic skilling." },
   events: { questId: "", title: "Events", requirement: "Available from the start", description: "All players can enter live events and earn their general rewards from level 1. Individual event activities may have their own requirements." },
@@ -48216,7 +48216,7 @@ var EARLY_FEATURE_UNLOCKS = {
   masteryHall: { questId: "QST_005", title: "Mastery Hall", requirement: "Complete Into Ironwood", description: "Long-term profession mastery records appear once the player has enough skill actions to make the system meaningful." },
   guild: { questId: "QST_005", title: "Guilds", requirement: `Reach Level ${GUILD_UNLOCK_LEVEL}`, description: `Guilds unlock at Level ${GUILD_UNLOCK_LEVEL}, so you can find, join or create a Guild before deeper regional progression.` },
   party: { questId: "", title: "Parties", requirement: `Reach Level ${PARTY_UNLOCK_LEVEL}`, description: `Persistent parties unlock at Level ${PARTY_UNLOCK_LEVEL}, after the player has had time to learn the solo loop and pick a role.` },
-  rankings: { questId: "QST_011", title: "Rankings", requirement: `Reach Level ${rebasedCombatLevelFromLegacyLevel(20)} and complete Place Among Guilds`, description: `Prestige rankings unlock later at Level ${rebasedCombatLevelFromLegacyLevel(20)}, after the player has had time to establish their character and social identity.` }
+  rankings: { questId: "QST_011", title: "Leaderboards", requirement: `Reach Level ${RANKINGS_UNLOCK_LEVEL}`, description: `Leaderboards unlock at Level ${RANKINGS_UNLOCK_LEVEL}, once a character has enough levels, profession progress and gold for the boards to say something. Accounts that already claimed Place Among Guilds keep the unlock.` }
 };
 function accountQuestClaimed(state, questId) {
   if (state.quests?.some((row) => row.questId === questId && row.status === "claimed")) return true;
@@ -48240,6 +48240,10 @@ function earlyFeatureUnlocked(state, id2) {
   }
   if (id2 === "party") {
     return accountReachedLevel(state, PARTY_UNLOCK_LEVEL);
+  }
+  if (id2 === "rankings") {
+    if (accountReachedLevel(state, RANKINGS_UNLOCK_LEVEL)) return true;
+    return accountQuestClaimed(state, rule.questId);
   }
   return accountQuestClaimed(state, rule.questId);
 }
@@ -51451,7 +51455,7 @@ function damageAfterMitigation(attackPowerValue, abilityCoeff, mitigation2, vari
   return crit ? normal * critMultiplier : normal;
 }
 
-// node_modules/@noble/hashes/esm/utils.js
+// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
 function isBytes(a) {
   return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array";
 }
@@ -51532,7 +51536,7 @@ function createHasher(hashCons) {
   return hashC;
 }
 
-// node_modules/@noble/hashes/esm/hmac.js
+// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/hmac.js
 var HMAC = class extends Hash {
   constructor(hash3, _key) {
     super();
@@ -51600,7 +51604,7 @@ var HMAC = class extends Hash {
 var hmac = (hash3, key2, message) => new HMAC(hash3, key2).update(message).digest();
 hmac.create = (hash3, key2) => new HMAC(hash3, key2);
 
-// node_modules/@noble/hashes/esm/_md.js
+// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
 function setBigUint64(view, byteOffset, value, isLE) {
   if (typeof view.setBigUint64 === "function")
     return view.setBigUint64(byteOffset, value, isLE);
@@ -51720,7 +51724,7 @@ var SHA256_IV = /* @__PURE__ */ Uint32Array.from([
   1541459225
 ]);
 
-// node_modules/@noble/hashes/esm/sha2.js
+// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
 var SHA256_K = /* @__PURE__ */ Uint32Array.from([
   1116352408,
   1899447441,
@@ -51860,7 +51864,7 @@ var SHA256 = class extends HashMD {
 };
 var sha256 = /* @__PURE__ */ createHasher(() => new SHA256());
 
-// node_modules/@noble/hashes/esm/sha256.js
+// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
 var sha2562 = sha256;
 
 // src/server/combat/deterministic-rng.ts
@@ -74835,12 +74839,12 @@ function assertEquippedCopyCustody(state) {
   const markers = Object.entries(character.equipmentInstanceIds ?? {});
   if (markers.length === 0) return;
   const audit = auditCraftedGearOwnership(state);
-  if (audit.problems.length) throw Error("equipped_copy_custody_conflict");
+  if (audit.problems.length) throw new GameplayError("equipped_copy_custody_conflict");
   for (const [slot, instanceId] of markers) {
     const itemId = character.equipment[slot];
     const matches = audit.linked.filter((row) => row.instanceId === instanceId);
     if (matches.length !== 1 || matches[0].place !== "equipped" || matches[0].holderCharacterId !== character.id || matches[0].slot !== slot || matches[0].itemId !== itemId)
-      throw Error("equipped_copy_custody_conflict");
+      throw new GameplayError("equipped_copy_custody_conflict");
   }
 }
 

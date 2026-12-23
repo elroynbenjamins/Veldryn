@@ -62,9 +62,10 @@ if(earlierPath){
  // Historical set definitions remain a distinct namespace. Numeric UI
  // drafts are retained for review, NOT promoted to static combat rules.
  const historicalBytes=readFileSync(new URL('../apps/mobile/src/content/equipment-v2-catalog.ts',import.meta.url));
- // Re-pin after the three approved weapon profile changes (Wayfinder, Hexweaver,
- // Knife Dancer). The 15 historical set objects are byte-identical to the prior pin.
- assert.equal(createHash('sha1').update('blob '+historicalBytes.length+'\0').update(historicalBytes).digest('hex'),'cfab0eee60e016152ea6019199e5c6b33517dc13');
+ // Re-pin after the approved affix merge (#2740): seven set bonuses moved from
+ // potency/healingPower to abilityDamage and from tenacity to armor. Percentages,
+ // piece counts and members of the 15 historical sets are unchanged.
+ assert.equal(createHash('sha1').update('blob '+historicalBytes.length+'\0').update(historicalBytes).digest('hex'),'0bd497e67cb90e230b320914b7c0107915b2848e');
  const raw=historicalBytes.toString('utf8'),start=raw.indexOf('=[',raw.indexOf('export const EQUIPMENT_V2_SETS'))+1,end=raw.indexOf(';\nexport const EQUIPMENT_V2_CLASS_WEAPONS',start);
  const historical=JSON.parse(raw.slice(start,end));assert.equal(historical.length,15);
  for(const s of historical){

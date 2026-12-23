@@ -3541,7 +3541,6 @@ export const TURKISH_COVERAGE = {
   "Furthest Clear":"En İleri Bitiriş",
   "Quickest completed run of one dungeon at one tier. Choose the dungeon and tier above.":"Bir zindanın bir kademesindeki en hızlı tamamlanmış koşu. Zindanı ve kademeyi yukarıdan seçin.",
   "TIER":"KADEME",
-  "Tier {tier}":"Kademe {tier}",
   "Open Dungeons once to choose a dungeon and tier here.":"Buradan zindan ve kademe seçmek için Zindanlar'ı bir kez açın.",
   "{amount} faster passes {count} players":"{amount} daha hızlısı {count} oyuncuyu geçer",
   "Reach Level 15 to appear on the Leaderboards.":"Liderlik tablolarında görünmek için 15. seviyeye ulaşın.",

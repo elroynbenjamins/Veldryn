@@ -4532,7 +4532,6 @@ export const RUSSIAN_FOCUS_ROWS = {
   "Furthest Clear":"Самый высокий уровень",
   "Quickest completed run of one dungeon at one tier. Choose the dungeon and tier above.":"Самое быстрое пройденное прохождение одного подземелья на одном уровне. Выберите подземелье и уровень выше.",
   "TIER":"УРОВЕНЬ",
-  "Tier {tier}":"Уровень {tier}",
   "Open Dungeons once to choose a dungeon and tier here.":"Откройте «Подземелья» один раз, чтобы выбрать здесь подземелье и уровень.",
   "{amount} faster passes {count} players":"{amount} быстрее обгоняет {count} игроков",
   "Reach Level 15 to appear on the Leaderboards.":"Достигните 15 уровня, чтобы попасть в таблицы лидеров.",

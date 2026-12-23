@@ -1,8 +1,24 @@
-import {RANKING_ACCOUNT_STAT_BOARDS,RANKING_BOARDS,RANKING_EVENT_BOARDS,RANKING_GROUPS,RANKING_GUILD_BOARDS,rankingBoardDefinition,rankingValueLabel,type RankingEntry} from '../src/core/rankings';
+import {RANKING_ACCOUNT_STAT_BOARDS,RANKING_BOARDS,RANKING_EVENT_BOARDS,RANKING_GROUPS,RANKING_GUILD_BOARDS,rankingBoardDefinition,rankingScope,rankingValueLabel,type RankingEntry} from '../src/core/rankings';
 import {RANKING_PAGE_SIZE,rankingPageOffset,projectRankingPage,splitRankingDisplay,rankingCanStartRead} from '../src/core/ranking-pagination';
+import {dungeonScopeOptions,forgetDungeonScopes,rememberDungeonScopes} from '../src/core/dungeon-scope-options';
 import {rankingTopPercent,rankingGapToNext,rankingContextRows,RANKING_HEAD_ROWS} from '../src/core/ranking-standing';
 const assert=(condition:boolean,message:string)=>{if(!condition)throw new Error(message)};
-assert(RANKING_BOARDS.length===36,'expected all rankings');
+assert(RANKING_BOARDS.length===37,'expected all rankings');
+// Fastest Clear is the only board whose rows mean nothing on their own: a clear
+// time compares within one dungeon at one tier and nowhere else.
+assert(RANKING_BOARDS.filter(row=>row.scoped).length===1&&rankingBoardDefinition('dungeon_speed').scoped==='dungeon_tier_pair','only Fastest Clear is scoped');
+assert(rankingBoardDefinition('dungeon_speed').lowerIsBetter===true,'the quickest clear leads a time board');
+assert(RANKING_BOARDS.filter(row=>row.lowerIsBetter).length===1,'no other board inverts its ordering');
+assert(rankingValueLabel('dungeon_speed',432)==='7:12'&&rankingValueLabel('dungeon_speed',3870)==='1:04:30','a clear time reads as a time, not as a count of seconds');
+assert(rankingValueLabel('dungeon_speed',0)==='0:00','a zero-second placeholder still reads as a time');
+assert(rankingScope('EXP_001',3)==='EXP_001:3','a scope names the dungeon and the tier');
+for(const bad of [['exp_001',3],['EXP_001',0],['EXP_001',6],['EX',3]])
+  try{rankingScope(bad[0] as string,bad[1] as number);throw new Error('accepted bad scope '+bad.join(':'));}
+  catch(error){assert((error as Error).message==='invalid_ranking_scope','the client refuses a scope the server would reject: '+bad.join(':'));}
+// A time board must never tell the player to go slower.
+const slower=rankingGapToNext({listed:true,rank:4,value:600} as never,[{rank:3,value:540,displayName:'A',isSelf:false} as never],true);
+assert(slower?.delta===60&&slower.players===1,'the gap on a time board is the time to shed');
+assert(rankingGapToNext({listed:true,rank:4,value:600} as never,[{rank:3,value:700,displayName:'A',isSelf:false} as never],true)===undefined,'a slower player above is a tie-break, not a gap');
 assert(rankingBoardDefinition('combat_power').group==='Account'&&rankingBoardDefinition('guild_combat_power').group==='Guilds','Combat Power is ranked per account and per guild');
 assert(rankingValueLabel('combat_power',128400)==='128,400 power','combat power label');
 assert(rankingBoardDefinition('combat_power').description.includes('published'),'Combat Power copy must say the rating comes from a published profile');
@@ -148,4 +164,25 @@ assert(rankingContextRows(longPage,undefined,0).length===50,'a nonsense cap is i
 const selfInHead=rankingContextRows(longPage,[entry(3,998),entry(4,997,true),entry(5,996)],7);
 assert(selfInHead.length===8&&selfInHead[7].kind==='gap','a viewer inside the head needs no window, only the divider for the rest');
 assert(selfInHead.every(row=>row.kind!=='entry'||row.rank<=7),'the head never pulls a row out of rank order');
+// The dungeon options a scoped board offers. Names are content the co-op
+// server owns, so the cache takes what the Dungeon browser listed and refuses
+// anything it cannot name or score.
+forgetDungeonScopes();
+assert(dungeonScopeOptions().length===0,'nothing is offered before the player has browsed');
+rememberDungeonScopes([
+  {id:'EXP_001',name:'Rootbound Vault',difficulties:[1,2,3,4,5]},
+  {id:'EXP_002',name:' Hollow Reach ',difficulties:[3,1,3,9,0]},
+  {id:'EXP_003',name:'',difficulties:[1]},
+  {id:'exp_004',name:'Lowercase',difficulties:[1]},
+  {id:'EXP_005',name:'No Tiers',difficulties:[]},
+  {id:'EXP_001',name:'Duplicate',difficulties:[2]},
+]);
+const options=dungeonScopeOptions();
+assert(options.length===2,'only dungeons that can be named and scored are offered');
+assert(options[1].name==='Hollow Reach','a padded name is trimmed, not shown with its padding');
+assert(options[1].tiers.join()==='1,3','tiers are deduplicated, sorted, and bounded to 1-5');
+assert(options[0].id==='EXP_001'&&options[0].tiers.length===5,'the first catalogue entry wins over a later duplicate');
+rememberDungeonScopes([]);
+assert(dungeonScopeOptions().length===2,'a failed browse must not erase options the player could just use');
+forgetDungeonScopes();
 console.log('rankings standing PASS');

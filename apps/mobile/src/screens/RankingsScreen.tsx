@@ -11,6 +11,7 @@ import {EmptyState} from '../components/EmptyState';
 import {LoadingState} from '../components/LoadingState';
 import {CompactPlayerIdentity} from '../components/CompactPlayerIdentity';
 import {GameModalSurface,GameModalHeader} from '../components/GameModalSurface';
+import {dungeonScopeOptions} from '../core/dungeon-scope-options';
 import {RANKING_BOARDS,visibleRankingGroups,type RankingBoardId,type RankingBoardSnapshot,type RankingGroup,type RankingEntry} from '../core/rankings';
 import {ARENA_RELEASED} from '../core/release-flags';
 import {rankingsClient,rankingsOnlineConfigured} from '../online/rankings-client';
@@ -43,7 +44,26 @@ export function RankingsScreen({lockedGroups={}}:{lockedGroups?:Partial<Record<R
  const st=useSocialText();
  const language=useGameLanguage();
  const rankingValueLabel=(id:RankingBoardId,value:number)=>{const unit=RANKING_BOARDS.find(row=>row.id===id)!.unit;const number=formatLocalizedNumber(language,Math.max(0,Math.floor(value)));return socialText(language,id==="dungeon_tier"?"Tier {value}":unit==="levels"?"{value} levels":unit==="points"?"{value} points":unit==="rating"?"{value} rating":unit==="wins"?"{value} wins":unit==="clears"?"{value} clears":unit==="gold"?"{value} gold":unit==="kills"?"{value} kills":unit==="bosses"?"{value} bosses":unit==="events"?"{value} events":unit==="impact"?"{value} impact":unit==="takedowns"?"{value} takedowns":unit==="contribution"?"{value} contribution":unit==="power"?"{value} power":"{value} level",{value:number});};
-  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{width,fontScale}=useWindowDimensions(),stackRows=width<360||fontScale>=1.25;const[group,setGroup]=useState<RankingGroup>('Account'),[board,setBoard]=useState<RankingBoardId>('profession_total'),[snapshot,setSnapshot]=useState<RankingBoardSnapshot|null>(null),[loading,setLoading]=useState(false),[error,setError]=useState(''),[boardPickerOpen,setBoardPickerOpen]=useState(false),[page,setPage]=useState(0),[loadedPage,setLoadedPage]=useState(0),[hasNext,setHasNext]=useState(false);const boards=useMemo(()=>RANKING_BOARDS.filter(row=>row.group===group),[group]);useEffect(()=>{if(!boards.some(row=>row.id===board))setBoard(boards[0].id)},[group]);
+  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{width,fontScale}=useWindowDimensions(),stackRows=width<360||fontScale>=1.25;const[group,setGroup]=useState<RankingGroup>('Account'),[board,setBoard]=useState<RankingBoardId>('profession_total'),[snapshot,setSnapshot]=useState<RankingBoardSnapshot|null>(null),[loading,setLoading]=useState(false),[error,setError]=useState(''),[boardPickerOpen,setBoardPickerOpen]=useState(false),[page,setPage]=useState(0),[loadedPage,setLoadedPage]=useState(0),[hasNext,setHasNext]=useState(false),[boardScope,setBoardScope]=useState<string|undefined>(undefined);
+  // Read once per mount: the Dungeon browser fills this cache, and a board that
+  // opened before the player ever browsed must say so rather than guess.
+  const scopeOptions=useMemo(()=>dungeonScopeOptions(),[]);const boards=useMemo(()=>RANKING_BOARDS.filter(row=>row.group===group),[group]);useEffect(()=>{if(!boards.some(row=>row.id===board))setBoard(boards[0].id)},[group]);
+  const scopedBoard=RANKING_BOARDS.find(row=>row.id===board)?.scoped==='dungeon_tier_pair';
+  const scopeDungeon=boardScope?boardScope.slice(0,boardScope.lastIndexOf(':')):'';
+  const scopeTier=boardScope?Number(boardScope.slice(boardScope.lastIndexOf(':')+1)):0;
+  function selectScope(dungeonId:string,tier:number){
+    const next=`${dungeonId}:${tier}`;
+    if(next===boardScope)return;
+    // A different dungeon or tier is a different board: the page, the expanded
+    // list and the standing all belong to the old subject and must go.
+    request.current++;setSnapshot(null);setHasNext(false);setError('');setLoading(false);setExpanded(false);setPage(0);setLoadedPage(0);
+    setBoardScope(next);
+  }
+  useEffect(()=>{
+    if(!scopedBoard){if(boardScope!==undefined)setBoardScope(undefined);return;}
+    if(boardScope===undefined&&scopeOptions.length)
+      setBoardScope(`${scopeOptions[0].id}:${scopeOptions[0].tiers[0]}`);
+  },[board,scopedBoard,scopeOptions]);
  const {session}=useAuthSession(),accountId=session?.user.id;
  const activeAccount=useRef(accountId);activeAccount.current=accountId;
  const [snapshotAccount,setSnapshotAccount]=useState<string|undefined>(undefined);
@@ -89,7 +109,10 @@ export function RankingsScreen({lockedGroups={}}:{lockedGroups?:Partial<Record<R
  }
  async function load(force=false){
    if(!accountId||activeAccount.current!==accountId||(AppState.currentState!=='active'&&AppState.currentState!==null))return;
-   const scope=rankingReadKey(accountId,board,page);
+   // A scoped board with nothing chosen is not an error and not an empty
+   // board: there is simply no dungeon to rank yet, so nothing is requested.
+   if(scopedBoard&&!boardScope){setLoading(false);setSnapshot(null);setHasNext(false);setError('');return;}
+   const scope=rankingReadKey(accountId,board,page,boardScope);
    if(!rankingCanStartRead(inFlight.current,scope,Date.now()))return;
    const version=++request.current;
    if(!rankingsOnlineConfigured){
@@ -100,7 +123,7 @@ export function RankingsScreen({lockedGroups={}}:{lockedGroups?:Partial<Record<R
    setLoading(true);setError('');
    try{
      const next=await pageReads.read(scope,async()=>{
-       const value=await rankingsClient.board(board,RANKING_PAGE_SIZE+1,rankingPageOffset(page),accountId);
+       const value=await rankingsClient.board(board,RANKING_PAGE_SIZE+1,rankingPageOffset(page),accountId,boardScope);
        if(value.board!==board||!Array.isArray(value.entries)||value.entries.some(entry=>
          !Number.isSafeInteger(entry.rank)||entry.rank<1
          ||!Number.isFinite(entry.value)||entry.value<0
@@ -131,7 +154,7 @@ export function RankingsScreen({lockedGroups={}}:{lockedGroups?:Partial<Record<R
   if(AppState.currentState==='active'||AppState.currentState===null)start();
   const foreground=AppState.addEventListener('change',next=>{if(next==='active')start(true);else{stop();pageReads.clear();request.current++;inFlight.current=null;setSnapshot(null);setSnapshotAccount(undefined);setHasNext(false);setLoading(false);}});
   return()=>{request.current++;inFlight.current=null;stop();foreground.remove();};
- },[accountId,board,page,pageReads]);const definition=RANKING_BOARDS.find(row=>row.id===board)!,activeSnapshot=snapshotAccount===accountId&&snapshot?.board===board&&loadedPage===page&&boards.some(row=>row.id===board)?snapshot:null;
+ },[accountId,board,page,pageReads,boardScope]);const definition=RANKING_BOARDS.find(row=>row.id===board)!,activeSnapshot=snapshotAccount===accountId&&snapshot?.board===board&&loadedPage===page&&boards.some(row=>row.id===board)?snapshot:null;
 
  // Visual highlights do not change official ranks or hide tied entries.
  const {podium,remaining}=splitRankingDisplay(activeSnapshot?.entries??[],page);
@@ -140,7 +163,7 @@ export function RankingsScreen({lockedGroups={}}:{lockedGroups?:Partial<Record<R
  const standingRows=rankingContextRows(remaining,activeSnapshot?.nearby,expanded?undefined:Math.max(1,RANKING_HEAD_ROWS-podium.length));
  const selfStanding=activeSnapshot?.self;
  const topPercent=selfStanding?.topPercent??rankingTopPercent(selfStanding?.rank,activeSnapshot?.totalRanked);
- const gap=rankingGapToNext(selfStanding,activeSnapshot?.nearby);
+ const gap=rankingGapToNext(selfStanding,activeSnapshot?.nearby,definition.lowerIsBetter);
  const pageInfo=activeSnapshot?projectRankingPage(activeSnapshot.entries,page):null;
  function rankRow(entry:RankingEntry,top=false,rowIndex=0){
    const position=rankingPositionPresentation(entry.rank),podiumTone=position.tone==='podium_gold'?s.rankGold:position.tone==='podium_silver'?s.rankSilver:position.tone==='podium_bronze'?s.rankBronze:undefined;
@@ -187,6 +210,18 @@ export function RankingsScreen({lockedGroups={}}:{lockedGroups?:Partial<Record<R
     <View style={s.boardGlyph} accessible={false}><Image source={RANKING_GROUP_ART[group]} resizeMode="contain" style={s.boardArt}/></View>
     <View style={s.flex}><Text style={s.filterLabel}>{st("BOARD")}</Text><Text numberOfLines={1} style={s.boardName}>{socialLabel(language,definition.name)}</Text></View><Text style={s.selectorArrow}>⌄</Text>
   </Pressable>
+  {scopedBoard?(scopeOptions.length?<View style={s.scopeBlock}>
+    <Text style={s.filterLabel}>{st("DUNGEON")}</Text>
+    <ScrollView accessibilityRole="tablist" horizontal showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} contentContainerStyle={s.scopeRail} accessibilityLabel={st("DUNGEON")}>
+      {scopeOptions.map(option=><ChoiceChip key={option.id} label={option.name} selected={scopeDungeon===option.id}
+        onPress={()=>selectScope(option.id,option.tiers.includes(scopeTier)?scopeTier:option.tiers[0])}/>)}
+    </ScrollView>
+    <Text style={s.filterLabel}>{st("TIER")}</Text>
+    <ScrollView accessibilityRole="tablist" horizontal showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} contentContainerStyle={s.scopeRail} accessibilityLabel={st("TIER")}>
+      {(scopeOptions.find(option=>option.id===scopeDungeon)?.tiers??[]).map(tier=>
+        <ChoiceChip key={tier} label={st("Tier {tier}",{tier})} selected={scopeTier===tier} onPress={()=>selectScope(scopeDungeon,tier)}/>)}
+    </ScrollView>
+  </View>:<View style={s.lockedNote}><Text accessible={false} style={s.lockedGlyph}>⌧</Text><Text accessibilityLiveRegion="polite" style={s.lockedText}>{st("Open Dungeons once to choose a dungeon and tier here.")}</Text></View>):null}
   <View style={s.boardIntro}>
     <Text style={s.copy}>{definition.group==='Professions'?st('Highest {profession} level on one account character.',{profession:socialLabel(language,definition.name)}):socialLabel(language,definition.description)}</Text>
     {activeSnapshot&&Number.isFinite(activeSnapshot.generatedAtMs)&&activeSnapshot.generatedAtMs>0
@@ -197,11 +232,13 @@ export function RankingsScreen({lockedGroups={}}:{lockedGroups?:Partial<Record<R
     <Text style={s.filterLabel}>{st("YOUR STANDING")}</Text>
     <RankingStandingBar rank={selfStanding.listed?selfStanding.rank:undefined} topPercent={topPercent}
       valueLabel={rankingValueLabel(board,selfStanding.value)}
-      gapLabel={gap?st("{amount} more passes {count} players",{
+      // On a time board the player must get faster, not score more; telling
+      // them to add 42 seconds would be exactly backwards.
+      gapLabel={gap?st(definition.lowerIsBetter?"{amount} faster passes {count} players":"{amount} more passes {count} players",{
         amount:rankingValueLabel(board,gap.delta),
         count:formatLocalizedNumber(language,gap.players),
       }):undefined}/>
-    {selfStanding.reason?<Text style={s.warning}>{selfStanding.reason}</Text>:null}
+    {selfStanding.reason?<Text style={s.warning}>{socialLabel(language,selfStanding.reason)}</Text>:null}
   </View>:null}
   {loading&&!activeSnapshot?<LoadingState compact label={st("Loading leaderboards")} detail={st("Fetching the latest server-calculated board.")}/>:null}
   {error?<View style={s.errorPanel}>
@@ -274,6 +311,8 @@ function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C);retur
  heading:{fontSize:21,lineHeight:26,fontWeight:'900',color:C.text},
  copy:{...typography.caption,color:C.muted,lineHeight:18},
  filterLabel:{...typography.caption,color:C.muted,fontWeight:'900',letterSpacing:.8},
+ scopeBlock:{gap:4,paddingBottom:6},
+ scopeRail:{gap:6,paddingBottom:2,paddingRight:12},
  groupRail:{gap:6,paddingBottom:4,paddingRight:12},
  chip:{minHeight:44,paddingHorizontal:13,justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel},
  chipSelected:{borderColor:equipmentColors.selectedLine,backgroundColor:equipmentColors.selected},

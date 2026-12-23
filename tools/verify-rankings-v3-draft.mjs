@@ -13,8 +13,34 @@ const adapter=read('backend/src/server/rankings/supabase-ranking-repository.ts')
 const count=text=>(proposal.match(new RegExp(text,'g'))??[]).length;
 const contains=(text,message)=>assert.ok(proposal.includes(text),message);
 assert.ok(proposal.includes('UNDEPLOYED scoring prototype'),'v3 must remain design-only SQL');
-assert.equal(count('CREATE OR REPLACE FUNCTION'),2,'v3 defines exactly two functions');
+// The scorer, the board projection, and the level floor that decides who is
+// ranked at all. A fourth function would mean scoring moved somewhere this
+// verifier does not read.
+assert.equal(count('CREATE OR REPLACE FUNCTION'),3,'v3 defines exactly three functions');
 assert.equal(count('COMMIT;'),1,'proposal carries only one transaction end');
+
+// The level floor. The SQL number and the client constant must stay equal:
+// a board that ranks players who cannot open it, or hides players who can,
+// is a bug nobody sees until a player asks why they are missing.
+const unlocks=read('apps/mobile/src/core/feature-unlocks.ts');
+const floor=unlocks.match(/RANKINGS_UNLOCK_LEVEL=(\d+)/);
+assert.ok(floor,'the client must publish the Leaderboards unlock level');
+contains('HAVING MAX(l.lvl)>='+floor[1]+';','the ranked set must use the same level floor as the client');
+contains('Reach Level '+floor[1]+' to appear on the Leaderboards.','an unranked account below the floor must be told why');
+contains('JOIN private.rankings_ranked_accounts_v3() el ON el.account_id=m.account_id',
+  'account boards must rank only accounts that have earned the boards');
+
+// Fastest Clear. A clear time compares within one dungeon at one tier, is
+// ranked smallest-first, and is never answered without a validated scope.
+contains("IF p_scope IS NULL OR p_scope !~ '^[A-Z][A-Z0-9_]{2,31}:[1-5]$' THEN",
+  'the server must validate the scope itself, not trust the client');
+contains("RAISE EXCEPTION 'INVALID_RANKING_SCOPE'",'a malformed scope must be refused, never widened');
+assert.equal(count("CASE WHEN p_board='dungeon_speed' THEN -e.value ELSE e.value END DESC"),1,
+  'a time board ranks smallest-first exactly once, where the rank is assigned');
+contains("AND r.completed_at-r.created_at < interval '12 hours'",
+  'a run left open overnight is not a race and must not score');
+assert.ok(adapter.includes("if(scope!==undefined&&!this.v3Enabled)throw new Error('rankings_scope_unsupported')"),
+  'v2 cannot answer a scoped board and must say so instead of answering globally');
 assert.equal(count('BEGIN;'),1,'proposal carries only one transaction start');
 contains("LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=''",'SQL functions require fixed search paths');
 contains('REVOKE ALL ON FUNCTION public.rankings_board_server_v3','public RPC must revoke default execute');

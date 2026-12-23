@@ -38,7 +38,6 @@ includes("fontVariant:['tabular-nums']",'scores and standings should use tabular
 includes('<RankingStandingBar rank={selfStanding.listed?selfStanding.rank:undefined}','the standing bar shows an official rank only when the server listed the player');
 includes('valueLabel={rankingValueLabel(board,selfStanding.value)}','the standing bar shows the verified score beside the rank');
 includes('selfStanding?.topPercent??rankingTopPercent(','trust the server percentile, recompute only as a fallback');
-includes('rankingGapToNext(selfStanding,activeSnapshot?.nearby)','the gap line must come from the shared helper, not screen arithmetic');
 includes('gapLabel={gap?st(','the gap line is localized and omitted when there is no gap');
 includes('<RankingGapDivider','skipped ranks must collapse into one shared divider');
 includes('rankingContextRows(remaining,activeSnapshot?.nearby,expanded?undefined:Math.max(1,RANKING_HEAD_ROWS-podium.length))','the list must be built by the shared helper, capped to the shared head size');
@@ -56,6 +55,17 @@ assert.ok(standingParts.includes('pedestalSecond:{height:48,borderColor:SILVER}'
 assert.ok(standingParts.includes('podiumAvatarSecond:{borderColor:SILVER}')&&standingParts.includes('podiumAvatarThird:{borderColor:BRONZE}'),'the podium frames must match their pedestals');
 assert.ok(standingParts.includes("accessibilityRole=\"button\" accessibilityLabel={label}"),'an expandable divider must be a real button');
 assert.ok(standingParts.includes('if(!onPress)return <View style={s.gapRow}>{inner}</View>;'),'a divider with nothing to reveal must stay plain text');
+// A scoped board asks for its subject before it asks the server for rows.
+includes('if(scopedBoard&&!boardScope)','a board with no dungeon chosen must request nothing');
+includes('rankingReadKey(accountId,board,page,boardScope)','two dungeons must not share one cache entry');
+includes('rankingsClient.board(board,RANKING_PAGE_SIZE+1,rankingPageOffset(page),accountId,boardScope)','the scope must reach the server with the request');
+includes("definition.lowerIsBetter?\"{amount} faster passes {count} players\"",'a time board must never ask the player for more');
+includes('rankingGapToNext(selfStanding,activeSnapshot?.nearby,definition.lowerIsBetter)','the gap must know which direction is better');
+includes('Open Dungeons once to choose a dungeon and tier here.','an empty option list explains itself instead of showing an empty board');
+assert.ok(!/EXP_0/.test(screen),'dungeon names and ids are catalogue content, never hardcoded in the screen');
+const client=readFileSync(new URL('../src/online/rankings-client.ts',import.meta.url),'utf8');
+assert.ok(client.includes('RANKING_SCOPE_PATTERN.test(scope)'),'the client sends only a scope the server will accept');
+assert.ok(!/Sign in to view Rankings|Could not load Rankings/.test(client),'the online client speaks of Leaderboards too');
 const standing=readFileSync(new URL('../src/core/ranking-standing.ts',import.meta.url),'utf8');
 assert.ok(standing.includes('export const RANKING_HEAD_ROWS=7;'),'every surface heads a board with the same seven rows');
 assert.ok(standing.includes('const head=page.slice(0,cap);')&&standing.includes('const hidden=page.length-head.length;'),'the head is a presentation cap over loaded rows, never a filter on what was ranked');
@@ -86,7 +96,7 @@ const flags=readFileSync(new URL('../src/core/release-flags.ts',import.meta.url)
 assert.ok(flags.includes('export const RANKINGS_RELEASED=false;'),'Rankings must remain hidden from all player navigation');
 includes('setLoadedPage(page)','a response must be bound to its source page');
 includes('const inFlight=useRef<PendingRankingRead|null>(null)','Rankings must retain a request-ownership slot');
-includes("const scope=rankingReadKey(accountId,board,page)",'request dedupe must be scoped to the selected board and page');
+includes("const scope=rankingReadKey(accountId,board,page,boardScope)",'request dedupe must be scoped to the selected board, page and dungeon');
 includes('rankingCanStartRead(inFlight.current,scope,Date.now())','background polling must obey the tested single-flight policy');
 includes('if(inFlight.current?.version===version)inFlight.current=null','only the owned request may release the single-flight slot');
 includes('if(version===request.current)setLoading(false)','stale reads must never clear a newer spinner');

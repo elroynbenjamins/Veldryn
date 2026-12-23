@@ -2,7 +2,7 @@ import {strict as assert} from 'node:assert';
 import {SupabaseRankingRepository} from '../supabase-ranking-repository';
 import {RankingApplicationService} from '../ranking-application';
 import {RankingHttpApplication} from '../ranking-http-application';
-import {parseRankingBoard,parseRankingLimit,parseRankingOffset} from '../ranking-api-contracts';
+import {parseRankingScope,rankingBoardNeedsScope,parseRankingBoard,parseRankingLimit,parseRankingOffset} from '../ranking-api-contracts';
 import type {RankingRepository} from '../ranking-persistence';
 import type {RankingBoardId,RankingBoardProjection} from '../ranking-types';
 class Memory implements RankingRepository{last?:{accountId:string;board:RankingBoardId;limit:number;offset:number;nowMs:number};async board(accountId:string,board:RankingBoardId,limit:number,offset:number,nowMs:number){this.last={accountId,board,limit,offset,nowMs};return{board,title:'Arena Rating',description:'Seasonal rating',unit:'rating',prestigeOnly:true,generatedAtMs:nowMs,entries:[{rank:1,entityType:'account',displayName:'Aster',value:1420,isSelf:true}],self:{listed:true,rank:1,value:1420}} as RankingBoardProjection}}
@@ -27,4 +27,30 @@ const missing={rpc:async <T>(name:string,_args:Record<string,unknown>)=>{
 }};
 let v3MissingRejected=false;try{await new SupabaseRankingRepository(missing,true).board('account-a','mining',51,0,1234)}catch(error){v3MissingRejected=String(error).includes('rankings_persistence')};assert.equal(v3MissingRejected,true,'missing v3 RPC must fail closed with persistence error');
 assert.deepEqual(missingCalls,['rankings_board_server_v3'],'missing v3 must fail closed and never query v2');
+
+// Fastest Clear ranks one dungeon at one tier, so the scope is part of the
+// request and is validated here as strictly as the RPC validates it again.
+assert.equal(rankingBoardNeedsScope('dungeon_speed'),true,'Fastest Clear needs a subject');
+assert.equal(rankingBoardNeedsScope('gold'),false,'an ordinary board needs none');
+assert.equal(parseRankingScope('EXP_001:3','dungeon_speed'),'EXP_001:3','a well-formed scope passes through unchanged');
+assert.equal(parseRankingScope(undefined,'gold'),undefined,'an unscoped board asks for nothing');
+for(const bad of [undefined,null,'','EXP_001','EXP_001:0','EXP_001:6','exp_001:3','EX:3','EXP_001:3;drop table t',"EXP' OR 1=1:3",42])
+  assert.throws(()=>parseRankingScope(bad,'dungeon_speed'),/invalid_ranking_scope/,'a scoped board refuses '+JSON.stringify(bad));
+// A scope where none belongs is a client bug: answering globally would quietly
+// show the wrong board rather than reporting the mistake.
+assert.throws(()=>parseRankingScope('EXP_001:3','gold'),/unexpected_ranking_scope/,'an unscoped board refuses a scope');
+
+// The deployed v2 RPC has no scope parameter. Answering a scoped board with it
+// would silently rank every dungeon together.
+{
+  const calls:Record<string,unknown>[]=[];
+  const rpc={rpc:async <T>(_name:string,args:Record<string,unknown>)=>{calls.push(args);return{data:{board:'dungeon_speed',entries:[],self:{listed:false,value:0},nearby:[],generatedAtMs:1,title:'t',unit:'seconds',description:'d'} as T,error:null};}};
+  const v3=new SupabaseRankingRepository(rpc,true);
+  await v3.board('a','dungeon_speed',50,0,1,'EXP_001:3');
+  assert.equal(calls[0].p_scope,'EXP_001:3','v3 forwards the scope');
+  await v3.board('a','gold',50,0,1);
+  assert.ok(!('p_scope' in (calls[1] as object)),'an unscoped board sends no scope argument at all');
+  const v2=new SupabaseRankingRepository(rpc,false);
+  await assert.rejects(()=>v2.board('a','dungeon_speed',50,0,1,'EXP_001:3'),/rankings_scope_unsupported/,'v2 must refuse a scoped board');
+}
 console.log('ranking application PASS')};void main();

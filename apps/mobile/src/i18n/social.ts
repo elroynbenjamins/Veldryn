@@ -2447,6 +2447,16 @@ export const socialTranslationRows = {
     "Vittorie in arena",
     "Victoires en arène"
   ],
+  "Fastest Clear": ["Schnellster Abschluss","Finalización más rápida","Snelste voltooiing","Completamento più veloce","Achèvement le plus rapide"],
+  "Most Clears": ["Meiste Abschlüsse","Más completadas","Meeste voltooiingen","Più completamenti","Plus de donjons terminés"],
+  "Furthest Clear": ["Höchste Stufe","Nivel más alto superado","Hoogste voltooide niveau","Grado più alto completato","Palier le plus avancé"],
+  "Quickest completed run of one dungeon at one tier. Choose the dungeon and tier above.": ["Schnellster abgeschlossener Lauf eines Dungeons auf einer Stufe. Dungeon und Stufe oben wählen.","La partida completada más rápida de una mazmorra en una dificultad. Elige la mazmorra y la dificultad arriba.","De snelst voltooide tocht van één kerker op één niveau. Kies hierboven kerker en niveau.","Il completamento più veloce di un dungeon a un grado. Scegli dungeon e grado qui sopra.","Le parcours terminé le plus rapide d'un donjon à un palier. Choisissez le donjon et le palier ci-dessus."],
+  "TIER": ["STUFE","DIFICULTAD","NIVEAU","GRADO","PALIER"],
+  "Tier {tier}": ["Stufe {tier}","Dificultad {tier}","Niveau {tier}","Grado {tier}","Palier {tier}"],
+  "Open Dungeons once to choose a dungeon and tier here.": ["Öffne einmal die Dungeons, um hier Dungeon und Stufe zu wählen.","Abre Mazmorras una vez para elegir aquí la mazmorra y la dificultad.","Open Kerkers één keer om hier kerker en niveau te kiezen.","Apri i Dungeon una volta per scegliere qui dungeon e grado.","Ouvrez les Donjons une fois pour choisir ici le donjon et le palier."],
+  "{amount} faster passes {count} players": ["{amount} schneller überholt {count} Spieler","{amount} más rápido adelanta a {count} jugadores","{amount} sneller passeert {count} spelers","{amount} più veloce supera {count} giocatori","{amount} de moins dépasse {count} joueurs"],
+  "Reach Level 15 to appear on the Leaderboards.": ["Erreiche Stufe 15, um in den Bestenlisten zu erscheinen.","Alcanza el nivel 15 para aparecer en las clasificaciones.","Bereik niveau 15 om in de ranglijsten te verschijnen.","Raggiungi il livello 15 per comparire nelle classifiche.","Atteignez le niveau 15 pour figurer dans les classements."],
+  "This account is not visible on the public ranking.": ["Dieses Konto ist in der öffentlichen Rangliste nicht sichtbar.","Esta cuenta no es visible en la clasificación pública.","Dit account is niet zichtbaar in de openbare ranglijst.","Questo account non è visibile nella classifica pubblica.","Ce compte n'apparaît pas dans le classement public."],
   "Dungeon Tier": [
     "Dungeonstufe",
     "Dificultad de mazmorra",

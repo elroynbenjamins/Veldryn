@@ -8,7 +8,41 @@
 -- entitlements, never a client-supplied leaderboard value.
 BEGIN;
 
-CREATE OR REPLACE FUNCTION private.rankings_verified_metrics_v3(p_board text)
+-- Leaderboards are earned, not automatic: an account is ranked once one of its
+-- characters reaches the level that unlocks the screen. Below it a player can
+-- neither open the boards nor appear on them, which keeps the two consistent
+-- and keeps the ranked set to accounts that have actually played.
+-- Must equal RANKINGS_UNLOCK_LEVEL in apps/mobile/src/core/feature-unlocks.ts.
+CREATE OR REPLACE FUNCTION private.rankings_ranked_accounts_v3()
+RETURNS TABLE(account_id uuid)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $eligible$
+  WITH save_rows AS (
+    SELECT s.account_id,s.character_id,s.state FROM public.online_game_states s
+  ), levels AS (
+    -- Ownership is proved the same way the scorers prove it, so a stale alt
+    -- entry in one save cannot let an account over the floor on its own.
+    SELECT r.account_id,(r.state->'character'->>'level')::integer AS lvl
+    FROM save_rows r
+    JOIN public.characters c ON c.id=r.character_id AND c.account_id=r.account_id
+    WHERE r.state->'character'->>'level' ~ '^[0-9]{1,3}$'
+    UNION ALL
+    SELECT r.account_id,(x.value->'character'->>'level')::integer
+    FROM save_rows r
+    CROSS JOIN LATERAL jsonb_array_elements(
+      CASE WHEN jsonb_typeof(r.state->'otherCharacters')='array'
+        THEN r.state->'otherCharacters' ELSE '[]'::jsonb END
+    ) x
+    JOIN public.characters c ON c.account_id=r.account_id
+      AND c.id::text=x.value->'character'->>'id'
+    WHERE x.value->'character'->>'level' ~ '^[0-9]{1,3}$'
+  )
+  SELECT l.account_id FROM levels l
+  GROUP BY l.account_id HAVING MAX(l.lvl)>=15;
+$eligible$;
+
+DROP FUNCTION IF EXISTS private.rankings_verified_metrics_v3(text);
+CREATE OR REPLACE FUNCTION private.rankings_verified_metrics_v3(
+  p_board text,p_scope text DEFAULT NULL)
 RETURNS TABLE(account_id uuid, value bigint, secondary_value numeric)
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $metrics$
 BEGIN
@@ -307,16 +341,53 @@ BEGIN
     LEFT JOIN public.guilds g ON g.id=gm.guild_id
     WHERE gm.contribution_xp>0
     GROUP BY gm.account_id;
+  ELSIF p_board='dungeon_speed' THEN
+    -- Fastest Clear ranks ONE dungeon at ONE tier. A clear time means nothing
+    -- across dungeons or tiers, so a scope is required and re-validated here;
+    -- the client's own check is a convenience, never the gate.
+    IF p_scope IS NULL OR p_scope !~ '^[A-Z][A-Z0-9_]{2,31}:[1-5]$' THEN
+      RAISE EXCEPTION 'INVALID_RANKING_SCOPE';
+    END IF;
+    RETURN QUERY
+    WITH scoped_runs AS (
+      -- Settled participant entitlements only: the same trusted signal the
+      -- clear-count board uses, so a run nobody was paid for cannot score.
+      SELECT e.recipient_account_id AS account_id,
+        EXTRACT(EPOCH FROM (r.completed_at-r.created_at))::bigint AS seconds
+      FROM public.coop_reward_entitlements e
+      JOIN public.expedition_runs r ON r.id=e.run_id
+      WHERE e.entitlement_kind='participant' AND e.reward_stage='final'
+        AND r.status='completed' AND r.completed_at IS NOT NULL
+        AND r.expedition_id=split_part(p_scope,':',1)
+        AND r.tier=split_part(p_scope,':',2)::smallint
+        -- There is no started_at column, so the clock runs from run creation,
+        -- which includes the ready-check. Runs left open overnight are not
+        -- races and must not sit at the bottom of the board for ever.
+        AND r.completed_at>r.created_at
+        AND r.completed_at-r.created_at < interval '12 hours'
+    ), best AS (
+      SELECT s.account_id,MIN(s.seconds)::bigint AS seconds,
+        COUNT(*)::bigint AS runs
+      FROM scoped_runs s GROUP BY s.account_id
+    )
+    SELECT b.account_id,b.seconds AS value,b.runs::numeric AS secondary_value
+    FROM best b;
   ELSE
     RAISE EXCEPTION 'INVALID_RANKING_METRIC';
   END IF;
 END $metrics$;
-REVOKE ALL ON FUNCTION private.rankings_verified_metrics_v3(text)
+REVOKE ALL ON FUNCTION private.rankings_verified_metrics_v3(text,text)
   FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION private.rankings_verified_metrics_v3(text) TO service_role;
+GRANT EXECUTE ON FUNCTION private.rankings_verified_metrics_v3(text,text)
+  TO service_role;
+REVOKE ALL ON FUNCTION private.rankings_ranked_accounts_v3()
+  FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION private.rankings_ranked_accounts_v3() TO service_role;
 
+DROP FUNCTION IF EXISTS public.rankings_board_server_v3(uuid,text,integer,integer);
 CREATE OR REPLACE FUNCTION public.rankings_board_server_v3(
-  p_requester uuid,p_board text,p_limit integer DEFAULT 50,p_offset integer DEFAULT 0
+  p_requester uuid,p_board text,p_limit integer DEFAULT 50,p_offset integer DEFAULT 0,
+  p_scope text DEFAULT NULL
 ) RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $board$
 DECLARE
@@ -337,7 +408,7 @@ BEGIN
   -- earned V42 milestone unlocks with provisional tier-weighted points.
   IF p_board NOT IN ('profession_total','mining','woodcutting','fishing',
     'smithing','cooking','herbalism','alchemy','hunting','exploration',
-    'tailoring','enchanting','faith','dungeon_tier','dungeon_clears',
+    'tailoring','enchanting','faith','dungeon_tier','dungeon_clears','dungeon_speed',
     'achievement_score','character_level_total','character_level_best',
     'gold','monster_kills','boss_kills','event_points','events_joined',
     'world_boss_impact','world_boss_takedowns','guild_contribution',
@@ -596,8 +667,9 @@ BEGIN
 
   v_title := CASE WHEN p_board='profession_total' THEN 'Profession Total'
     WHEN p_board='achievement_score' THEN 'Achievement Score'
-    WHEN p_board='dungeon_tier' THEN 'Dungeon Tier'
-    WHEN p_board='dungeon_clears' THEN 'Dungeon Clears'
+    WHEN p_board='dungeon_tier' THEN 'Furthest Clear'
+    WHEN p_board='dungeon_clears' THEN 'Most Clears'
+    WHEN p_board='dungeon_speed' THEN 'Fastest Clear'
     WHEN p_board='character_level_total' THEN 'Total Character Level'
     WHEN p_board='character_level_best' THEN 'Highest Character Level'
     WHEN p_board='gold' THEN 'Gold'
@@ -614,6 +686,7 @@ BEGIN
     WHEN p_board='achievement_score' THEN 'points'
     WHEN p_board='dungeon_tier' THEN 'tier'
     WHEN p_board='dungeon_clears' THEN 'clears'
+    WHEN p_board='dungeon_speed' THEN 'seconds'
     WHEN p_board='character_level_total' THEN 'levels'
     WHEN p_board='gold' THEN 'gold'
     WHEN p_board='monster_kills' THEN 'kills'
@@ -633,6 +706,8 @@ BEGIN
       THEN 'Highest verified co-op dungeon tier completed, then clears at that tier.'
     WHEN p_board='dungeon_clears'
       THEN 'Distinct successful co-op dungeon runs with participant entitlements.'
+    WHEN p_board='dungeon_speed'
+      THEN 'Quickest settled run of this dungeon at this tier, timed from when the run was created.'
     WHEN p_board='character_level_total'
       THEN 'Combined levels of every character on the account, then combined XP.'
     WHEN p_board='character_level_best'
@@ -659,11 +734,14 @@ BEGIN
 
   WITH scores AS (
     SELECT m.account_id,m.value,m.secondary_value
-    FROM private.rankings_verified_metrics_v3(p_board) m
+    FROM private.rankings_verified_metrics_v3(p_board,p_scope) m
   ), public_scores AS (
     SELECT m.*,coalesce(nullif(btrim(p.display_name),''),'Adventurer') AS display_name,
       g.tag AS guild_tag,g.tag_color_id AS guild_tag_color_id
     FROM scores m
+    -- The level floor that gates the screen gates the board as well, so a
+    -- player can never read a board they are ranked on but cannot open.
+    JOIN private.rankings_ranked_accounts_v3() el ON el.account_id=m.account_id
     JOIN public.player_profiles p ON p.account_id=m.account_id
     -- Guild membership is not unique by account (PK is guild_id,account_id).
     -- A lateral pick prevents duplicated score rows and invented rank positions.
@@ -677,8 +755,11 @@ BEGIN
   ), ranked AS (
     -- A shared public rank must not change depending on who the viewer blocks.
     -- Preserve rank() ties; stable account IDs are sorting keys only, never sent to clients.
+    -- On a time board the smallest value leads, so the key is negated rather
+    -- than the ordering duplicated: one sort, one rank, both directions.
     SELECT e.*,rank() OVER (
-      ORDER BY e.value DESC,e.secondary_value DESC
+      ORDER BY CASE WHEN p_board='dungeon_speed' THEN -e.value ELSE e.value END DESC,
+        e.secondary_value DESC
     ) AS rank_position
     FROM public_scores e
   ), viewable AS (
@@ -692,7 +773,8 @@ BEGIN
     )
   ), page AS (
     SELECT r.* FROM viewable r
-    ORDER BY r.value DESC,r.secondary_value DESC,r.display_name,r.account_id
+    ORDER BY CASE WHEN p_board='dungeon_speed' THEN -r.value ELSE r.value END DESC,
+      r.secondary_value DESC,r.display_name,r.account_id
     LIMIT p_limit OFFSET p_offset
   )
   SELECT coalesce((
@@ -703,15 +785,23 @@ BEGIN
       'value',pg.value,'secondaryValue',pg.secondary_value,
       'playerBadges',private.player_badges_v1(pg.account_id),
       'isSelf',pg.account_id=p_requester
-    ) ORDER BY pg.value DESC,pg.secondary_value DESC,pg.display_name,pg.account_id)
+    -- Rank position already carries the board's direction, so the rows go out
+    -- in rank order rather than repeating the comparison a third time.
+    ) ORDER BY pg.rank_position,pg.display_name,pg.account_id)
     FROM page pg
   ),'[]'::jsonb),
   coalesce((
     SELECT jsonb_build_object('listed',r.rank_position IS NOT NULL,
       'rank',r.rank_position,'value',s.value,
       'secondaryValue',s.secondary_value,
-      'reason',CASE WHEN r.rank_position IS NULL
-        THEN 'This account is not visible on the public ranking.' END)
+      -- Two different silences: a profile nobody can see, and an account that
+      -- has not earned the boards yet. Telling a Level 12 player their profile
+      -- is hidden would send them to the wrong setting.
+      'reason',CASE WHEN r.rank_position IS NULL THEN
+        CASE WHEN NOT EXISTS(SELECT 1 FROM private.rankings_ranked_accounts_v3() el
+            WHERE el.account_id=p_requester)
+          THEN 'Reach Level 15 to appear on the Leaderboards.'
+          ELSE 'This account is not visible on the public ranking.' END END)
     FROM scores s LEFT JOIN ranked r ON r.account_id=s.account_id
     WHERE s.account_id=p_requester
     LIMIT 1
@@ -754,8 +844,8 @@ BEGIN
     END
   );
 END $board$;
-REVOKE ALL ON FUNCTION public.rankings_board_server_v3(uuid,text,integer,integer)
+REVOKE ALL ON FUNCTION public.rankings_board_server_v3(uuid,text,integer,integer,text)
   FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.rankings_board_server_v3(uuid,text,integer,integer)
+GRANT EXECUTE ON FUNCTION public.rankings_board_server_v3(uuid,text,integer,integer,text)
   TO service_role;
 COMMIT;

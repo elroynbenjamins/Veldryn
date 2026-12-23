@@ -26,7 +26,8 @@ export function rankingTopPercent(rank:number|undefined,totalRanked:number|undef
 }
 
 export interface RankingGap{
-  /** How much more score reaches the next entry above you. Always positive. */
+  /** How much the score must improve to reach the next entry above you: more
+   * points on an ordinary board, less time on a time board. Always positive. */
   delta:number;
   /** How many entries that passes. Exact: it is the difference of two server ranks. */
   players:number;
@@ -40,17 +41,22 @@ export interface RankingGap{
  * only part of a group of tied players: reaching rank 211's score means ranking
  * 211th, which passes everyone between.
  */
-export function rankingGapToNext(self:RankingSelf|undefined,nearby:readonly RankingEntry[]|undefined):RankingGap|undefined{
+export function rankingGapToNext(
+  self:RankingSelf|undefined,nearby:readonly RankingEntry[]|undefined,lowerIsBetter=false,
+):RankingGap|undefined{
   if(!self?.listed||!Number.isSafeInteger(self.rank)||!Number.isFinite(self.value))return undefined;
   const rank=self.rank as number;
   let best:RankingEntry|undefined;
   for(const entry of nearby??[]){
     if(!Number.isSafeInteger(entry.rank)||entry.rank>=rank||!Number.isFinite(entry.value))continue;
-    if(entry.value<=self.value)continue; // A better rank at no better score is a tie-break we cannot close by scoring.
+    // A better rank at no better score is a tie-break we cannot close by
+    // scoring. On a time board "better" is smaller, so the comparison flips;
+    // the distance itself is always reported as a positive amount to improve by.
+    if(lowerIsBetter?entry.value>=self.value:entry.value<=self.value)continue;
     if(!best||entry.rank>best.rank)best=entry;
   }
   if(!best)return undefined;
-  return {delta:best.value-self.value,players:rank-best.rank};
+  return {delta:lowerIsBetter?self.value-best.value:best.value-self.value,players:rank-best.rank};
 }
 
 /** The default head of a board: the leaders a player actually reads before

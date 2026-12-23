@@ -2,7 +2,7 @@ import {strict as assert} from 'node:assert';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {
- partyEventCountdown,partyEventErrorText,partyEventHeadline,partyEventPhase,partyEventRewardTier,partyEventStageGoal,partyEventStageView,
+ partyEventCountdown,partyEventErrorText,partyEventHeadline,partyEventNextChangeInMs,partyEventPhase,partyEventRewardTier,partyEventStageGoal,partyEventStageView,
  type PartyEventInstance,type PartyEventStatus,
 } from '../src/core/party-events-live';
 import {PARTY_SIGIL_OFFER_COPY,PARTY_SIGIL_SHOP_SECTIONS,PARTY_EVENT_FAMILY_COPY} from '../src/content/party-event-content';
@@ -74,6 +74,13 @@ assert.equal(partyEventHeadline(status({serverNow:'2026-12-28T00:30:00.000Z',eve
  assert.equal(resting.state,'resting');
  assert.equal(resting.until,rest.nextEventStart,'a rest counts down to the next event');
  assert.equal(resting.family,'nightfall_hunt','a rest shows the next story, not the one just played');
+ // When the app next asks the server: at the next moment the clock changes the event.
+ const now=Date.parse('2026-12-23T12:00:00.000Z'),soon='2026-12-23T18:00:00.000Z';
+ assert.equal(partyEventNextChangeInMs(status()),Date.parse(end)-now,'not started: when the week ends');
+ assert.equal(partyEventNextChangeInMs(status({event:event()})),Date.parse(end)-now,'running without a fork: the finale');
+ assert.equal(partyEventNextChangeInMs(status({event:event({path:{day:2,forks:[{day:2,status:'open',closesAt:soon,chosenSlot:null,node:null,outcome:null,ownSlot:null,options:[]}]}} as never)})),6*3_600_000,'running: when today\'s fork closes');
+ assert.equal(partyEventNextChangeInMs(status({cadence:rest,event:event({status:'completed',reward:reward('pending')})})),null,'a finished event has no next moment');
+ assert.equal(partyEventNextChangeInMs(status({serverNow:'2026-12-29T12:00:00.000Z',cadence:rest,event:null})),Date.parse(next)-Date.parse('2026-12-29T12:00:00.000Z'),'a rest: when the next event starts');
 }
 console.log('PASS party events live: phases, stage blockers, reward tiers, shop and story copy');
 

@@ -273,6 +273,15 @@ export function partyEventHeadline(status:PartyEventStatus):PartyEventHeadline{
  if(phase==='joinable')return {family,state:'open',until:cadence.eventEnd,difficulty:null};
  return {family,state:'over',until:null,difficulty:event?.difficulty??null};
 }
+/** Milliseconds from the server's now until the next moment the event can change by the clock
+ * alone: today's fork closing (the next one opens), the week ending, or the next event starting.
+ * Null when no such moment is known. Lets the app ask the server then instead of on a timer. */
+export function partyEventNextChangeInMs(status:PartyEventStatus):number|null{
+ const now=Date.parse(status.serverNow),headline=partyEventHeadline(status);
+ const fork=status.event?.path?.forks.find(row=>row.status==='open')?.closesAt??null;
+ const moments=[headline.state==='live'?fork:null,headline.until].map(iso=>iso?Date.parse(iso)-now:NaN).filter(ms=>Number.isFinite(ms)&&ms>0);
+ return moments.length?Math.min(...moments):null;
+}
 /** True when the event has something with a deadline waiting for this player: today's fork
  * without their vote, or a reward not yet collected. Drives the dot on the Event view. */
 export function partyEventNeedsAttention(status:PartyEventStatus|null|undefined):boolean{

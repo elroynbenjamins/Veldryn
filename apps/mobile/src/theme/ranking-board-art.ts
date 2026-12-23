@@ -31,6 +31,13 @@ const BOARD_ART:Partial<Record<RankingBoardId,ImageSourcePropType>>={
   character_level_total:require('../../assets/ui-icons-v2/small/character.webp'),
   character_level_best:require('../../assets/ui-icons-v2/small/character.webp'),
   profession_total:require('../../assets/ui-icons-v2/small/skills.webp'),
+  // Combat Power is a combat rating and Monsters Defeated is combat done, so
+  // both take the combat sprite. Bosses Defeated deliberately does not: one
+  // sprite on two adjacent boards would make them look like the same board.
+  combat_power:smallSkillIcons.combat,
+  monster_kills:smallSkillIcons.combat,
+  // Achievement Score is earned in the Adventurer's Journal.
+  achievement_score:require('../../assets/navigation-icons-v4/quests.webp'),
 };
 const GROUP_ART:Record<RankingGroup,ImageSourcePropType>={
   Account:require('../../assets/ui-icons-v2/small/account.webp'),

@@ -888,6 +888,7 @@ export const profileTranslationRows = {
   "Add to {label}": ["Zu {label} hinzufügen","Añadir a {label}","Toevoegen aan {label}","Aggiungi a {label}","Ajouter à {label}"],
   "Add": ["Hinzufügen","Añadir","Toevoegen","Aggiungi","Ajouter"],
   "Expand": ["Ausklappen","Ampliar","Uitklappen","Espandi","Déplier"],
+  "Collapse": ["Einklappen","Contraer","Inklappen","Comprimi","Replier"],
   "Expand the profile stage": ["Profilbühne ausklappen","Ampliar el escenario del perfil","Profielpodium uitklappen","Espandi il palco del profilo","Déplier la scène du profil"],
   "Collapse the profile stage": ["Profilbühne einklappen","Contraer el escenario del perfil","Profielpodium inklappen","Comprimi il palco del profilo","Replier la scène du profil"],
   "Close the unlock details": ["Freischaltdetails schließen","Cerrar los detalles de desbloqueo","Ontgrendeldetails sluiten","Chiudi i dettagli di sblocco","Fermer les détails de déverrouillage"],

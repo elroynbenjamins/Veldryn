@@ -29,7 +29,7 @@ console.log('Dedicated artwork preserved on standard and narrow-screen fallback 
 const stage=read('profile/ProfileStage.tsx');
 assert(stage.indexOf('if(collapsed)return')>=0&&stage.indexOf('return <View style={s.dedicatedRoot}>')>stage.indexOf('if(collapsed)return'));
 assert(stage.includes('<ProfileScenePreview state={state} backgroundId={backgroundId} active={active} managedPrivateName={{style:privateName}}/>'));
-assert(stage.includes('dedicatedTools:{flexDirection:')&&stage.includes('active={false} reduceMotion'));
+assert(!stage.includes('dedicatedTools')&&stage.includes('active={false} reduceMotion'));
 const customize=fs.readFileSync(path.join(root,'../screens/ProfileCustomizeScreen.tsx'),'utf8');
 assert(customize.includes('collapsed={collapsed} active={!previewOpen}'));
 console.log('Dedicated wardrobe stage, mixed effects, lifecycle and texture stability passed.');

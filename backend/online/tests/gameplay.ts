@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import * as mobileResourcePolicy from '../../../apps/mobile/src/core/class-resource-policy-v2';
 import * as canonicalResourcePolicy from '../../src/server/combat/v2/class-resource-policy-v2';
+import {ULTRA_LUXE_FULL_SET_DEFINITIONS} from '../../../apps/mobile/src/core/ultra-luxe-full-set-command';
 import {gameplayHandler,GameplayError,type GameplayServices} from '../gameplay';
 import {awardClassSkillXp,combinedClassCombatSkillProgress} from '../../../apps/mobile/src/core/class-skills';
 import {statTreeV2,statTreeRouteV2,CONSTELLATION_POLICY_VERSION_V2} from '../../../apps/mobile/src/core/stat-tree-concept-v2';
@@ -91,7 +92,9 @@ async function fullSetHttpRouting(){
  const state=createCharacter(newGame(0),'IRONWARDEN','Full Set Fixture');
  state.character!.id=cid;
  const collection='ascendant-sakura-enchantment',preset='ascendant-sakura-name',badge='ascendant_sakura_blossom_crest';
- const priorTitle=state.character!.profileTitle;
+ // Equipping a full Luxe set applies that set's own title, taken from the shared definition
+ // rather than written out here, so the fixture follows the collection it equips.
+ const setTitle=ULTRA_LUXE_FULL_SET_DEFINITIONS.find(row=>row[0]===collection)![4];
  state.character!.selectedCosmeticPetId='PET_001';
  const command={type:'ultra_luxe_full_set',args:{collectionId:collection,characterId:cid,expectedNameId:null}};
  const body={requestId:'luxe_full_set_http_fixture_123456789',expectedVersion:7,command};
@@ -109,7 +112,7 @@ async function fullSetHttpRouting(){
    assert.equal(name,'commit_ultra_luxe_full_set_server_v1');commits++;
    if(mode==='stale')throw new GameplayError('STALE_ULTRA_LUXE_NAME_SELECTION');
    const response=args.p_response as {state:GameState;version:number};
-   assert.equal(response.state.character?.profileTitle,priorTitle);
+   assert.equal(response.state.character?.profileTitle,setTitle);
    assert.equal(response.state.character?.selectedCosmeticPetId,'PET_001');
    assert.equal(response.state.character?.profileBackgroundId,'ascendant-sakura-petal-sanctuary');
    return {gameplay:response,replayed:false,nameSelection:{accountId:uid,ownedIds:[preset],selectedId:preset},badgeSelection:{accountId:uid,selectedId:badge},undoEquipRequestId:body.requestId} as T;

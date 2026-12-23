@@ -11,12 +11,14 @@ const guide=()=>scoutingGuide({state,receipts,now,ownedCompanionCount:0,acknowle
 assert.equal(SCOUT_TUTORIAL_RELEASED,false);
 assert.equal(scoutingGuide({state,receipts,now,ownedCompanionCount:0})?.id,'scouting2_intro');
 const dispatch=guide()!;assert.equal(dispatch.id,'scouting2_dispatch');assert.equal(dispatch.routeId,'scout2:SCOUT_GREENFIELDS');
+assert.match(dispatch.title,/Greenfields/,'first dispatch title names the zone');
+assert.match(dispatch.body,/Greenfields/,'first dispatch body names the zone');
 // Simulate an entire no-companion, no-combat-level starter chain using actual XP thresholds.
 for(let i=0;i<30&&!state.discoveredRouteIds.includes('SCOUT_IRONWOOD');i++){
  const next=guide()!;assert.ok(next.routeId);
  const r=reserveScout({state,authority,receipts,routeId:next.routeId!,kind:next.id==='scouting2_practice'?'practice':'route',companionIds:[],requestId:'starter_'+String(++seq),now});
- receipts.push(r);assert.equal(guide()?.id,'scouting2_wait');now=r.endsAt;
- assert.equal(guide()?.id,'scouting2_claim');
+ receipts.push(r);const waitStep=guide()!;assert.equal(waitStep.id,'scouting2_wait');assert.match(waitStep.title,/Scouting /,'wait step names the zone');now=r.endsAt;
+ const claimStep=guide()!;assert.equal(claimStep.id,'scouting2_claim');assert.match(claimStep.title,/scout has returned/,'claim step names the zone');
  const result=scoutClaimPreview(r,state,now);
  receipts=receipts.map(x=>x===r?result.receipt:x);
  const xp=state.explorationXp+result.explorationXp;
@@ -147,3 +149,19 @@ assert.equal(starterStoryZoneSuggestion({...initial,discoveredRouteIds:['SCOUT_I
 assert.equal(starterStoryZoneSuggestion(initial,storyHost('claimed')),undefined);
 assert.equal(starterStoryZoneSuggestion(initial,{...host,quests:host.quests.filter(q=>q.questId!=='QST_002')}),undefined);
 console.log('PASS recommended illustrated zone follows the confirmed starter story chain');
+
+// Zone-aware guide text names the specific zone, route and requirements.
+const midgame:ScoutState={accountId:'a',characterId:'c',explorationLevel:5,explorationXp:600,discoveredRouteIds:['SCOUT_GREENFIELDS','SCOUT_SILVERBROOK','SCOUT_IRONWOOD','SCOUT_OLD_MINES'],visitedZoneIds:['GREENFIELDS','IRONWOOD','OLD_MINES']};
+const nextGuide=scoutingGuide({state:midgame,receipts:[],now,ownedCompanionCount:1,acknowledged:['scouting2_intro']})!;
+assert.equal(nextGuide.id,'scouting2_next');
+assert.match(nextGuide.title,/King's Road/,'scouting2_next title names the target zone');
+assert.match(nextGuide.body,/King's Road/,'scouting2_next body names the route');
+assert.match(nextGuide.hint,/Exploration level 5/,'scouting2_next hint includes exploration level requirement');
+assert.match(nextGuide.actionLabel,/King's Road/,'scouting2_next actionLabel names the zone');
+
+const lowExploration:ScoutState={...midgame,explorationLevel:3,discoveredRouteIds:['SCOUT_GREENFIELDS','SCOUT_SILVERBROOK','SCOUT_IRONWOOD']};
+const practiceGuide=scoutingGuide({state:lowExploration,receipts:[],now,ownedCompanionCount:1,acknowledged:['scouting2_intro']})!;
+assert.equal(practiceGuide.id,'scouting2_practice');
+assert.match(practiceGuide.title,/Old Mines/,'scouting2_practice title names the target zone');
+assert.match(practiceGuide.hint,/Old Mines/,'scouting2_practice hint names the target zone');
+console.log('PASS zone-aware guide text names specific zones, routes and requirements');

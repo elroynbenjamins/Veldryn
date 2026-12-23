@@ -5,8 +5,9 @@ import {normalizeGemRollPercentV1,gemRolledValueV1} from '../content/gems-v1';
 import {gearStatsAtRank,gemEffectDescription,legacyGemBonusValue,normalizeEnhancementGemSlots} from './equipment-enhancement';
 import {canonicalGemMetaV1,formatGemValueV1} from './gem-progression-v1';
 import {gemFamilyV2,gemRolledValueV2,nativeGemStatDisplayV2,type GemGradeV2} from '../content/gems-v2';
-import {normalizeWeaponBonuses,type WeaponBonusRoll,type WeaponBonusRollVersion} from './weapon-bonus-rolls';
-import {normalizeEquipmentBonuses} from './equipment-bonus-rolls';
+import {normalizeWeaponBonuses,WEAPON_BONUS_ROLL_VERSION,weaponBonusConfig,weaponBonusRange,type WeaponBonusRoll,type WeaponBonusRollVersion} from './weapon-bonus-rolls';
+import {normalizeEquipmentBonuses,equipmentBonusConfig,equipmentBonusRange,EQUIPMENT_BONUS_ROLL_VERSION,type EquipmentBonusRollVersion} from './equipment-bonus-rolls';
+import {bonusRollQualityRarity} from './bonus-roll-quality';
 import {craftedGearQualityMultiplier} from './crafted-gear-instances';
 import {craftedRarityStatMultiplier} from './crafted-gear-rarity';
 
@@ -31,6 +32,8 @@ export interface ProfileEquippedGear{
  effectGemId?:string;
  /** Legacy saves used a single array for both gem socket types. */
  gemIds?:string[];
+ weaponBonusRollVersion?:WeaponBonusRollVersion;
+ equipmentBonusRollVersion?:EquipmentBonusRollVersion;
 }
 const rarities:readonly string[]=['common','uncommon','rare','epic','legendary','mythic'];
 const allowedSlots=new Set<string>(PROFILE_GEAR_SLOTS);
@@ -125,6 +128,8 @@ export function normalizeProfileGear(rows:unknown):ProfileEquippedGear[]|undefin
   const valid=validOptional(row.rank,cleanRank(row.rank))&&validOptional(row.quality,cleanQuality(row.quality))&&validOptional(row.rarity,rarity);
   const known=row.inspectionKnown===true&&valid;
   const legacyStatsKnown=row.inspectionKnown===undefined&&valid&&!!rarity&&cleanRank(row.rank)!==undefined;
+  const wbv=typeof row.weaponBonusRollVersion==='number'&&Number.isInteger(row.weaponBonusRollVersion)&&row.weaponBonusRollVersion>=1&&row.weaponBonusRollVersion<=10?row.weaponBonusRollVersion as WeaponBonusRollVersion:undefined;
+  const ebv=typeof row.equipmentBonusRollVersion==='number'&&Number.isInteger(row.equipmentBonusRollVersion)&&row.equipmentBonusRollVersion>=1&&row.equipmentBonusRollVersion<=10?row.equipmentBonusRollVersion as EquipmentBonusRollVersion:undefined;
   bySlot.set(row.slot as GearSlot,{
    slot:row.slot as GearSlot,itemId,rarity,
    quality:cleanQuality(row.quality),rank:cleanRank(row.rank),
@@ -134,6 +139,7 @@ export function normalizeProfileGear(rows:unknown):ProfileEquippedGear[]|undefin
    effectGemRollPercent:normalizeGemRollPercentV1(row.effectGemRollPercent),
    statGemId:cleanId(row.statGemId),effectGemId:cleanId(row.effectGemId),
    gemIds:cleanGems(row.gemIds),
+   weaponBonusRollVersion:wbv,equipmentBonusRollVersion:ebv,
   });
  }
  return PROFILE_GEAR_SLOTS.flatMap(slot=>bySlot.has(slot)?[bySlot.get(slot)!]:[]);
@@ -166,8 +172,43 @@ export function localProfileGear(state:GameState,selectedCharacterId?:string|nul
    statGemId:cleanId(enhancement?.statGemId),
    effectGemId:cleanId(enhancement?.effectGemId),
    gemIds:cleanGems(enhancement?.gemIds),
+   weaponBonusRollVersion:typeof (instance as Record<string,unknown>|undefined)?.weaponBonusRollVersion==='number'?(instance as Record<string,unknown>).weaponBonusRollVersion as WeaponBonusRollVersion:undefined,
+   equipmentBonusRollVersion:typeof (instance as Record<string,unknown>|undefined)?.equipmentBonusRollVersion==='number'?(instance as Record<string,unknown>).equipmentBonusRollVersion as EquipmentBonusRollVersion:undefined,
   }];
  });
+}
+
+export interface ProfileBonusRollDetail{
+ stat:string;
+ percent:number;
+ basisPoints:number;
+ range:readonly [number,number]|undefined;
+ rollProgress:number|undefined;
+ rollQuality:ItemRarity|undefined;
+}
+
+export function profileBonusRollDetails(gear:ProfileEquippedGear):ProfileBonusRollDetail[]{
+ if(!gear.bonuses?.length)return [];
+ try{
+  const item=itemDef(gear.itemId);
+  if(item.type!=='gear')return gear.bonuses.map(roll=>({stat:roll.stat,percent:roll.basisPoints/100,basisPoints:roll.basisPoints,range:undefined,rollProgress:undefined,rollQuality:undefined}));
+  const rarity=gear.rarity??itemRarity(item);
+  return gear.bonuses.map(roll=>{
+   let range:readonly [number,number]|undefined;
+   if(item.slot==='weapon'){
+    const version=(gear.weaponBonusRollVersion??WEAPON_BONUS_ROLL_VERSION) as WeaponBonusRollVersion;
+    const cfg=weaponBonusConfig(item.id,rarity,version);
+    range=cfg?weaponBonusRange(cfg.tier,roll.stat,version,rarity):undefined;
+   }else{
+    const version=(gear.equipmentBonusRollVersion??EQUIPMENT_BONUS_ROLL_VERSION) as EquipmentBonusRollVersion;
+    const cfg=equipmentBonusConfig(item.id,rarity,version);
+    range=cfg?equipmentBonusRange(cfg.tier,roll.stat,cfg.slot,rarity,version):undefined;
+   }
+   const quality=bonusRollQualityRarity(roll.basisPoints,range);
+   const rollProgress=range&&quality!==undefined?(range[1]===range[0]?100:Math.max(0,Math.min(100,(roll.basisPoints-range[0])/(range[1]-range[0])*100))):undefined;
+   return {stat:roll.stat,percent:roll.basisPoints/100,basisPoints:roll.basisPoints,range,rollProgress,rollQuality:quality};
+  });
+ }catch{return gear.bonuses.map(roll=>({stat:roll.stat,percent:roll.basisPoints/100,basisPoints:roll.basisPoints,range:undefined,rollProgress:undefined,rollQuality:undefined}))}
 }
 
 export function profileBonusPercent(percent:number){return '+'+Number(percent.toFixed(2))+'%';}

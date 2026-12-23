@@ -692,7 +692,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
   }
   case 'event_daily':state=events.claimEventDailyGift(state,now);break;
   case 'event_cache':state=events.claimEventRepeatCache(state,now);break;
-  case 'event_milestones':state=events.claimAllEventMilestones(state,now);break;
+  case 'event_milestones':{const before=state;state=events.claimAllEventMilestones(state,now);if(state===before){const ev=events.claimableLiveEvent(state,now);if(ev&&events.availableEventRepeatCaches(state,ev.definition.id)>0)state=events.claimEventRepeatCache(state,now);}break;}
   case 'event_discovery':state=events.claimEventDiscovery(state,text(a,'id'),now);break;
   case 'event_reward':state=events.claimEventReward(state,text(a,'id'),now);break;
   case 'event_accept':state=events.acceptEventContract(state,text(a,'id'),now);break;

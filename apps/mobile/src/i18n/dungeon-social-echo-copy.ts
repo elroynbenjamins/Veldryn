@@ -4,7 +4,7 @@ type Key=
  'title'|'subtitle'|'chosen'|'explain'|'all'|'friends'|'guild'|'search'|'checking'
  |'emptyTitle'|'emptyCopy'|'privacy'|'retry'|'friend'|'both'|'guildMember'
  |'you'|'auto'|'tank'|'damage'|'support'|'onePlayer'|'uniqueDamage'|'slotFull'
- |'open'|'searchHint'|'disabled';
+ |'open'|'searchHint'|'disabled'|'tapPick'|'tapChange'|'clearRoleFilter';
 
 const en:Record<Key,string>={
  title:'Dungeon Allies',subtitle:'Recruit friends & guild heroes',chosen:'{count} chosen · others auto-filled',
@@ -16,6 +16,7 @@ const en:Record<Key,string>={
  you:'YOU',auto:'AUTO',tank:'TANK',damage:'DAMAGE',support:'SUPPORT',
  onePlayer:'Choose one character per player.',uniqueDamage:'Damage heroes must use different classes.',slotFull:'That role is already filled.',
  open:'Choose friends and guild dungeon allies',searchHint:'Search available dungeon allies',disabled:'This party slot is unavailable',
+ tapPick:'Tap to pick an ally',tapChange:'Tap to change',clearRoleFilter:'Clear role filter',
 };
 const copy:Record<Language,Record<Key,string>>={
  en,
@@ -29,6 +30,7 @@ const copy:Record<Language,Record<Key,string>>={
  you:'DU',auto:'AUTO',tank:'TANK',damage:'SCHADEN',support:'SUPPORT',
  onePlayer:'Nur ein Charakter pro Spieler.',uniqueDamage:'Schadensklassen müssen unterschiedlich sein.',slotFull:'Diese Rolle ist bereits besetzt.',
  open:'Dungeon-Verbündete auswählen',searchHint:'Verfügbare Verbündete suchen',disabled:'Dieser Platz ist nicht verfügbar',
+ tapPick:'Tippen, um Verbündeten zu wählen',tapChange:'Tippen, um zu wechseln',clearRoleFilter:'Rollenfilter entfernen',
  },
  es:{
  title:'Aliados de mazmorra',subtitle:'Recluta amigos y héroes del gremio',chosen:'{count} elegidos · resto automático',
@@ -40,6 +42,7 @@ const copy:Record<Language,Record<Key,string>>={
  you:'TÚ',auto:'AUTO',tank:'TANQUE',damage:'DAÑO',support:'APOYO',
  onePlayer:'Solo un personaje por jugador.',uniqueDamage:'Los héroes de daño deben usar clases distintas.',slotFull:'Ese rol ya está ocupado.',
  open:'Elegir aliados de amigos y gremio',searchHint:'Buscar aliados disponibles',disabled:'Este puesto no está disponible',
+ tapPick:'Toca para elegir un aliado',tapChange:'Toca para cambiar',clearRoleFilter:'Quitar filtro de rol',
  },
  nl:{
  title:'Kerkermakkers',subtitle:'Kies vrienden en gildehelden',chosen:'{count} gekozen · rest automatisch',
@@ -51,6 +54,7 @@ const copy:Record<Language,Record<Key,string>>={
  you:'JIJ',auto:'AUTO',tank:'TANK',damage:'SCHADE',support:'STEUN',
  onePlayer:'Kies één personage per speler.',uniqueDamage:'Schadeklassen moeten verschillen.',slotFull:'Deze rol is al bezet.',
  open:'Kies kerkerbondgenoten',searchHint:'Zoek beschikbare bondgenoten',disabled:'Deze plek is niet beschikbaar',
+ tapPick:'Tik om een bondgenoot te kiezen',tapChange:'Tik om te wisselen',clearRoleFilter:'Rolfilter wissen',
  },
  it:{
  title:'Alleati del dungeon',subtitle:'Recluta amici e membri della gilda',chosen:'{count} scelti · resto automatico',
@@ -62,6 +66,7 @@ const copy:Record<Language,Record<Key,string>>={
  you:'TU',auto:'AUTO',tank:'TANK',damage:'DANNI',support:'SUPPORTO',
  onePlayer:'Un solo personaggio per giocatore.',uniqueDamage:'Le classi danno devono essere diverse.',slotFull:'Questo ruolo è già occupato.',
  open:'Scegli alleati per il dungeon',searchHint:'Cerca alleati disponibili',disabled:'Slot non disponibile',
+ tapPick:'Tocca per scegliere un alleato',tapChange:'Tocca per cambiare',clearRoleFilter:'Rimuovi filtro ruolo',
  },
  fr:{
  title:'Alliés de donjon',subtitle:'Recrutez amis et héros de guilde',chosen:'{count} choisis · reste automatique',
@@ -73,6 +78,7 @@ const copy:Record<Language,Record<Key,string>>={
  you:'VOUS',auto:'AUTO',tank:'TANK',damage:'DÉGÂTS',support:'SOUTIEN',
  onePlayer:'Un personnage par joueur.',uniqueDamage:'Les classes de dégâts doivent différer.',slotFull:'Ce rôle est déjà occupé.',
  open:'Choisir les alliés du donjon',searchHint:'Chercher des alliés disponibles',disabled:'Cette place est indisponible',
+ tapPick:'Appuyez pour choisir un allié',tapChange:'Appuyez pour changer',clearRoleFilter:'Supprimer le filtre de rôle',
  },
  ru:{
  title:'Союзники подземелья',subtitle:'Наймите друзей и героев гильдии',chosen:'Выбрано: {count} · остальные автоматически',
@@ -84,6 +90,7 @@ const copy:Record<Language,Record<Key,string>>={
  you:'ВЫ',auto:'АВТО',tank:'ТАНК',damage:'УРОН',support:'ПОДДЕРЖКА',
  onePlayer:'Один персонаж на игрока.',uniqueDamage:'Классы урона должны различаться.',slotFull:'Эта роль уже занята.',
  open:'Выбрать союзников подземелья',searchHint:'Найти доступных союзников',disabled:'Это место недоступно',
+ tapPick:'Нажмите, чтобы выбрать союзника',tapChange:'Нажмите, чтобы сменить',clearRoleFilter:'Сбросить фильтр роли',
  },
  tr:{
  title:'Zindan Müttefikleri',subtitle:'Arkadaş ve lonca kahramanlarını seç',chosen:'{count} seçildi · kalanlar otomatik',
@@ -95,6 +102,7 @@ const copy:Record<Language,Record<Key,string>>={
  you:'SEN',auto:'OTOMATİK',tank:'TANK',damage:'HASAR',support:'DESTEK',
  onePlayer:'Her oyuncudan tek karakter seç.',uniqueDamage:'Hasar sınıfları farklı olmalı.',slotFull:'Bu rol zaten dolu.',
  open:'Zindan müttefiklerini seç',searchHint:'Uygun müttefikleri ara',disabled:'Bu yer kullanılamıyor',
+ tapPick:'Müttefik seçmek için dokun',tapChange:'Değiştirmek için dokun',clearRoleFilter:'Rol filtresini kaldır',
  },
 };
 export function dungeonEchoPickerText(language:Language,key:Key,count?:number):string{

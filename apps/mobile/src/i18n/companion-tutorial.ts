@@ -157,15 +157,6 @@ const currentGuideRows:Record<string,readonly string[]>={
     "Выбирайте свободных спутников в Исследовании. Выполняйте задания ради наград для улучшений.",
     "Keşif'te boştaki yoldaşları seç. Geliştirme ödülleri için görevleri tamamla."
   ],
-  "Open Challenges & Rewards in the Sanctuary for special recruitment and weekly objectives.": [
-    "Öffne Herausforderungen & Belohnungen in der Zuflucht für besondere Rekrutierung und Wochenziele.",
-    "Abre Desafíos y recompensas en el Santuario para reclutamiento especial y objetivos semanales.",
-    "Open Uitdagingen & Beloningen in het Heiligdom voor speciale rekrutering en weekdoelen.",
-    "Apri Sfide e ricompense nel Santuario per reclutamento speciale e obiettivi settimanali.",
-    "Ouvrez Défis et récompenses au Sanctuaire pour le recrutement spécial et les objectifs hebdomadaires.",
-    "Откройте испытания и награды в Убежище для особого найма и еженедельных целей.",
-    "Özel katılım ve haftalık hedefler için Sığınak'ta Mücadeleler ve Ödüller'i aç."
-  ],
   "Open Skills → Exploration → Missions to send available companions. Collect completed assignments in Reports with their original rewards.": [
     "Öffne Fertigkeiten → Erkundung → Missionen, um freie Begleiter zu entsenden. Hole abgeschlossene Aufträge mit ihren ursprünglichen Belohnungen in Berichte ab.",
     "Abre Habilidades → Exploración → Misiones para enviar compañeros disponibles. Recoge las misiones completadas con sus recompensas originales en Informes.",

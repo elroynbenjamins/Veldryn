@@ -27,12 +27,16 @@ import {
 import {PROFILE_COSMETIC_COMMERCE_RELEASED} from '../core/release-flags';
 import {
   applyServerCommerceEntitlements,
+  clearPendingPurchase,
   googlePlayBillingErrorMessage,
+  googlePlayPurchaseEvidence,
   loadAccountCommerceEntitlements,
   loadGooglePlayBillingContext,
   prepareGooglePlayPurchase,
   refreshGooglePlayEntitlements,
   restoreGooglePlayPurchases,
+  retryPendingPurchases,
+  storePendingPurchase,
   verifyGooglePlayPurchase,
   type GooglePlayBillingContext,
 } from '../online/play-billing';
@@ -47,8 +51,8 @@ type Props={state:GameState;onChange:(next:GameState)=>void;online?:boolean;onRe
 function recurringOffer(product:ProductSubscription|undefined){
   if(!product||product.platform!=='android')return undefined;
   const offers=product.subscriptionOffers??[];
-  return offers.find(offer=>offer.basePlanIdAndroid==='monthly'&&offer.id==='monthly')
-    ??offers.find(offer=>offer.basePlanIdAndroid==='monthly');
+  return offers.find((offer:any)=>offer.basePlanIdAndroid==='monthly'&&offer.id==='monthly')
+    ??offers.find((offer:any)=>offer.basePlanIdAndroid==='monthly');
 }
 
 function productPrice(product:Product|undefined){return product?.displayPrice||'Loading Play price…'}
@@ -150,8 +154,12 @@ function AndroidGooglePlayCommercePanel({state,onChange,online=false,onRefreshCo
     if(token)verifyingTokens.current.add(token);
     const revision=++purchaseRevision.current;
     busyRef.current=true;setBusy(true);setError('');setNotice('');
+    let evidence:ReturnType<typeof googlePlayPurchaseEvidence>|undefined;
+    try{evidence=googlePlayPurchaseEvidence(purchase);}catch{}
+    if(evidence)await storePendingPurchase(evidence,owner);
     try{
       const result=await verifyGooglePlayPurchase(purchase,owner);
+      if(evidence)await clearPendingPurchase(evidence.purchaseToken);
       if(viewerRef.current!==owner||purchaseRevision.current!==revision)return;
       await apply(result,owner);
       if(viewerRef.current!==owner||purchaseRevision.current!==revision)return;
@@ -161,9 +169,9 @@ function AndroidGooglePlayCommercePanel({state,onChange,online=false,onRefreshCo
   },[apply]);
 
   const {connected,products,subscriptions,fetchProducts,requestPurchase,reconnect}=expoIap!.useIAP({
-    onPurchaseSuccess:(purchase)=>{void handlePurchase(purchase)},
-    onPurchaseError:(purchaseError)=>{if(!viewerRef.current)return;busyRef.current=false;setBusy(false);setError(purchaseError.code===expoIap!.ErrorCode.UserCancelled?'':googlePlayBillingErrorMessage(purchaseError));if(purchaseError.code===expoIap!.ErrorCode.UserCancelled)setNotice('Purchase cancelled.');},
-    onError:(generalError)=>{if(!viewerRef.current)return;busyRef.current=false;setBusy(false);setError(googlePlayBillingErrorMessage(generalError))},
+    onPurchaseSuccess:(purchase:any)=>{void handlePurchase(purchase)},
+    onPurchaseError:(purchaseError:any)=>{if(!viewerRef.current)return;busyRef.current=false;setBusy(false);setError(purchaseError.code===expoIap!.ErrorCode.UserCancelled?'':googlePlayBillingErrorMessage(purchaseError));if(purchaseError.code===expoIap!.ErrorCode.UserCancelled)setNotice('Purchase cancelled.');},
+    onError:(generalError:any)=>{if(!viewerRef.current)return;busyRef.current=false;setBusy(false);setError(googlePlayBillingErrorMessage(generalError))},
   });
 
   useEffect(()=>{
@@ -197,8 +205,13 @@ function AndroidGooglePlayCommercePanel({state,onChange,online=false,onRefreshCo
       if(connected){
         const purchases=await expoIap!.getAvailablePurchases({includeSuspendedAndroid:true});
         if(!current())return;
-        const ownedPurchases=purchases.filter(row=>row.store==='google'&&'obfuscatedAccountIdAndroid' in row&&row.obfuscatedAccountIdAndroid===next.obfuscatedAccountId&&row.purchaseState==='purchased');
+        const ownedPurchases=purchases.filter((row:any)=>row.store==='google'&&'obfuscatedAccountIdAndroid' in row&&row.obfuscatedAccountIdAndroid===next.obfuscatedAccountId&&row.purchaseState==='purchased');
         if(ownedPurchases.length){const restored=await restoreGooglePlayPurchases(ownedPurchases,owner);if(current())await apply(restored,owner);}
+      }
+      // Retry purchases whose verification failed on a previous session.
+      if(current()){
+        const retried=await retryPendingPurchases(owner);
+        if(retried&&current())await apply(retried,owner);
       }
     }catch(e){if(current())setError(googlePlayBillingErrorMessage(e))}
     finally{await ownershipRead;refreshingRef.current=false;if(viewerRef.current===owner)setRefreshing(false);}
@@ -222,8 +235,8 @@ function AndroidGooglePlayCommercePanel({state,onChange,online=false,onRefreshCo
     void refreshOwnership();
   },[entitlementFingerprint,refreshOwnership]);
 
-  const byId=(id:string)=>products.find(product=>product.id===id);
-  const sub=subscriptions.find(product=>product.id==='supporter_monthly');
+  const byId=(id:string)=>products.find((product:any)=>product.id===id);
+  const sub=subscriptions.find((product:any)=>product.id==='supporter_monthly');
   const offer=recurringOffer(sub);
   const signedIn=Boolean(auth.session&&!auth.session.user.is_anonymous);
 
@@ -290,7 +303,7 @@ function AndroidGooglePlayCommercePanel({state,onChange,online=false,onRefreshCo
     const owner=accountId;
     busyRef.current=true;setBusy(true);setError('');setNotice('');
     try{
-      const purchases=await getAvailablePurchases({includeSuspendedAndroid:true});
+      const purchases=await expoIap!.getAvailablePurchases({includeSuspendedAndroid:true});
       if(viewerRef.current!==owner)return;
       const result=await restoreGooglePlayPurchases(purchases,owner);
       if(viewerRef.current!==owner)return;
@@ -302,7 +315,7 @@ function AndroidGooglePlayCommercePanel({state,onChange,online=false,onRefreshCo
     finally{if(viewerRef.current===owner){busyRef.current=false;setBusy(false)}}
   };
 
-  const manageSupporter=()=>void expoIap!.deepLinkToSubscriptions({skuAndroid:'supporter_monthly',packageNameAndroid:PLAY_BILLING_PACKAGE_NAME}).catch(e=>setError(googlePlayBillingErrorMessage(e)));
+  const manageSupporter=()=>void expoIap!.deepLinkToSubscriptions({skuAndroid:'supporter_monthly',packageNameAndroid:PLAY_BILLING_PACKAGE_NAME}).catch((e:any)=>setError(googlePlayBillingErrorMessage(e)));
 
   return <View style={s.store}>
     {!signedIn&&<View style={s.warning}><Text style={s.warningTitle}>{recentScreenText(language,"Account required")}</Text><Text style={s.body}>{a("Secure your guest account or sign in before buying. Purchases are bound to that VELDRYN account for safe restore.")}</Text></View>}

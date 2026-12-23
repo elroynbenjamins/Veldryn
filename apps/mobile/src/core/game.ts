@@ -328,9 +328,58 @@ function observeSoloHuntTreeV2(state:GameState,nowMs:number,context?:SoloHuntTre
  return {...applied,activity:{...applied.activity!,nativeSoloSupportCheckpointV2:undefined,nativeSoloDefenseCheckpointV2:undefined,
   nativeSustenanceCheckpointV2:keepSustain?a.nativeSustenanceCheckpointV2:undefined}};
 }
+/** Re-read a hunt profile that startCombat already validated before freezing it.
+ * This must never throw. A profile frozen by an older client that a newer validator rejects
+ * would otherwise fail every stat read, preview and settlement of that hunt for as long as it
+ * exists, leaving the player on the combat recovery screen with no way back. An unreadable
+ * profile falls back to the no-saved-build path that combat already supports, so the encounter
+ * stays playable without its skill bonuses. Starting a hunt still asserts strictly. */
+/** Re-read the frozen Stat Tree effects of a hunt already under way. Like the
+ * compact profile below, this must never throw: projectConfirmedTreeEffectsV2
+ * rejects an unknown key or an out-of-range value, and a hunt frozen by one
+ * build that a later validator refuses would otherwise fail every preview of
+ * that hunt until the player edits their build — the combat recovery screen
+ * with no way back. Dropping the effects shows the encounter without its tree
+ * bonuses, which is wrong in the numbers but playable; settlement is server
+ * authoritative and unaffected. Starting a hunt, and the settlement review,
+ * both still assert strictly. */
+function storedHuntTreeEffects(state:GameState,targetId?:string){
+ const a=state.activity;
+ if(a?.kind!=='combat'||(targetId!==undefined&&a.targetId!==targetId))return undefined;
+ try{return soloHuntTreeEffectsV2(state);}
+ catch{return undefined;}
+}
+function storedHuntCompactSkills(state:GameState,targetId?:string,guardReview=false){
+ const a=state.activity;
+ if(!state.character||a?.kind!=='combat'||(targetId!==undefined&&a.targetId!==targetId))return undefined;
+ const profile=a.soloHuntTreeV2?.compactSkills;
+ if(!profile)return undefined;
+ try{
+  // A Guard review settles on the full compact engine, not the reduced hunt
+  // lane. Projecting to 'hunt' here strips the guard taunt timeline, the guard
+  // resource and the capstone — the very mechanics the review exists to settle
+  // — so the review would score an encounter the player never fought. Hold the
+  // same line claimActivity holds for a guard candidate: require story-lane
+  // support and hand back the frozen profile untouched.
+  if(guardReview){
+   const validated=assertCompactSkillsV2(profile,state.character.classId);
+   assertCompactRuntimeSupportV2(validated,'story');
+   return validated;
+  }
+  // Re-run the same reduction startCombat applied when it froze this profile.
+  // regionalHuntPlan asserts runtime support on every preview, and that check
+  // is stricter than assertCompactSkillsV2: a profile reduced by an older
+  // client can carry a cause a newer validator rejects, which would throw on
+  // every read of the hunt. Reducing it again here heals that in place, and a
+  // profile that still cannot be supported falls back to the no-saved-build
+  // path rather than ending the encounter on the recovery screen.
+  return projectCompactRuntimeSupportV2(assertCompactSkillsV2(profile,state.character.classId),'hunt').profile;
+ }
+ catch{return undefined;}
+}
 export function soloHuntEffectiveStats(state:GameState,targetId=state.activity?.targetId){
  const active=state.activity?.kind==='combat'&&state.activity.targetId===targetId;
- return effectiveStats(state,active?soloHuntTreeEffectsV2(state):undefined,active?state.activity?.soloHuntTreeV2?.compactSkills:undefined);
+ return effectiveStats(state,active?storedHuntTreeEffects(state,targetId):undefined,storedHuntCompactSkills(state,targetId));
 }
 
 export function settleOutOfCombatRecovery(state:GameState,nowMs:number):GameState{
@@ -664,9 +713,8 @@ function regionalHuntSeed(state:GameState,monsterId:string,index:number){
 }
 function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),elapsedForSupply=0,guardReview=false){
   const c=state.character!,baseMonster=MONSTERS.find(x=>x.id===monsterId)!;
-  const activeTree=state.activity?.targetId===monsterId?soloHuntTreeEffectsV2(state):undefined,tree=projectConfirmedTreeEffectsV2(activeTree);
-  const savedSkills=state.activity?.kind==='combat'&&state.activity.targetId===monsterId?state.activity.soloHuntTreeV2?.compactSkills:undefined;
-  const compactSkills=savedSkills?assertCompactSkillsV2(savedSkills,c.classId):undefined;
+  const activeTree=storedHuntTreeEffects(state,monsterId),tree=projectConfirmedTreeEffectsV2(activeTree);
+  const compactSkills=storedHuntCompactSkills(state,monsterId,guardReview);
   const m=baseMonster,stats=effectiveStats(state,activeTree,compactSkills),modifiers=characterPermanentMultipliers(state,nowMs),companion=companionCombatContribution(state);
   // Resolve overlapping mastery once for this encounter. A family bonus
   // never leaks to a monster with a different authored enemy type.
@@ -1906,7 +1954,7 @@ export function claimSeasonalContract(state:GameState,period:SeasonalPeriod,cont
   // receipt even after dozens of daily claims; never evict it by insertion order.
   const activeIds=new Set((['daily','weekly','monthly'] as const).flatMap(cadence=>seasonalQuestBoard(state,cadence,new Date(nowMs)).map(entry=>entry.id)));
   const updatedLedger=Object.fromEntries([...Object.entries(ledger).filter(([id])=>activeIds.has(id)),[contract.id,[...previousClaimants,state.character.id]]]);
-  const withRewards={...state,...routed,character:{...state.character,...(routed.character??{}),xp,level,gold:state.character.gold+contract.rewardGold},account:{...state.account,...(routed.account??{}),personalSeasonalClaimLedger:updatedLedger,seasonalContractClaimIds:claimed,seasonalContractRewardChoices:recordedChoices}} as GameState;
+  const withRewards={...state,...routed,character:{...state.character,...(routed.character??{}),xp,level,gold:state.character.gold+contract.rewardGold+(chosen.rewardGoldBonus??0)},account:{...state.account,...(routed.account??{}),personalSeasonalClaimLedger:updatedLedger,seasonalContractClaimIds:claimed,seasonalContractRewardChoices:recordedChoices}} as GameState;
   const withEssence=grantCompanionEssence(withRewards,chosen.rewardCompanionEssence??0);
   const withCharacterQuestReceipt=updatePersonalSeasonalState(grantBondstones(withEssence,chosen.rewardBondstones??0),{claimIds:claimed,rewardChoices:recordedChoices});
   // Keep per-character objective claims independent, but aggregate verified character/quest receipts account-wide.
@@ -2388,7 +2436,7 @@ export function selectHealingPotion(state:GameState,itemId:string):GameState{
  if(itemId==='none')return {...state,character:{...state.character,equippedHealingPotionId:undefined}};
  const potion=potionDef(itemId);
  if(!potion||potion.effect.kind!=='healing')throw new Error('Select an Alchemy healing potion.');
- if(stackQty(state.inventory.stacks,itemId)<1)throw new Error('Carry a healing potion to select it.');
+ if(combinedQty(state,itemId)<1)throw new Error('Carry a healing potion to select it.');
  return {...state,character:{...state.character,equippedHealingPotionId:itemId}};
 }
 export function usePotion(state:GameState,itemId:string):GameState{
@@ -2881,7 +2929,7 @@ export function fallenKnightTonic(state:GameState,tonicId?:string):PotionDefinit
   if(tonicId===undefined)return undefined;
   const tonic=potionDef(tonicId);
   if(!tonic||tonic.effect.kind!=='preparation')throw new Error('Only a buff tonic can be used in boss fights.');
-  if(stackQty(state.inventory.stacks,tonic.id)<1)throw new Error(`No ${tonic.name} carried. Brew one in Alchemy or withdraw it from the Bank.`);
+  if(combinedQty(state,tonic.id)<1)throw new Error(`No ${tonic.name} available. Brew one in Alchemy.`);
   return tonic;
 }
 /** The optional tree projection is supplied by the server's frozen-build adapter,
@@ -2988,12 +3036,12 @@ function settleFallenKnightRematch(state:GameState,nowMs:number,tonicId:string|u
   if(weekly.remaining<=0)throw new Error('Fallen Knight weekly rematches are complete. Rewards reset with the next UTC week.');
   const tonic=fallenKnightTonic(state,tonicId),battle=previewFallenKnightBattle(state,nowMs,'rematch',tonicId,confirmedTree,compactSkills),stats=effectiveStats(state,confirmedTree,compactSkills);
   // Boss attempts never spend healing potions or food; the brought tonic is spent win or lose.
-  const inventory=tonic?consume(state.inventory.stacks,tonic.id,1):state.inventory.stacks;
+  const consumed=tonic?consumeInventoryThenBank(state,tonic.id,1):undefined;
   // One prepared enhancement lasts one boss attempt, not unlimited weekly rematches.
   const postFightCharacter={...state.character,preparation:undefined,currentHp:Math.max(1,Math.min(stats.hp,battle.finalPlayerHp||1))};
   const attemptMetrics={...(state.account.longTermMetrics??{})};
   attemptMetrics['companions.fallen_knight_rematch_attempts']=(attemptMetrics['companions.fallen_knight_rematch_attempts']??0)+1;
-  let next={...state,inventory:{...state.inventory,stacks:inventory},character:postFightCharacter,activity:null,outOfCombatSinceMs:nowMs,outOfCombatRegenRemainder:undefined,account:{...state.account,longTermMetrics:attemptMetrics}} as GameState;
+  let next={...state,inventory:{...state.inventory,stacks:consumed?.inventory??state.inventory.stacks},bank:{...state.bank,stacks:consumed?.bank??state.bank.stacks},character:postFightCharacter,activity:null,outOfCombatSinceMs:nowMs,outOfCombatRegenRemainder:undefined,account:{...state.account,longTermMetrics:attemptMetrics}} as GameState;
   if(!battle.won){
     next.account.companionLastBattle={title:'Fallen Knight rematch',won:false,durationMs:battle.durationMs,gold:0,essence:0,bondstones:0,atMs:nowMs};
     return {state:next,won:false,battle,message:`Fallen Knight rematch lost after ${Math.max(1,Math.round(battle.durationMs/1000))}s. No weekly clear was consumed.`};
@@ -3033,17 +3081,18 @@ function settleFallenKnightStory(state:GameState,nowMs:number,tonicId:string|und
   const q14=state.quests.find(q=>q.questId==='QST_014');if(q14 && q14.status==='locked')return {state,won:false,message:'Advance the Asterfall questline before challenging the Fallen Knight.'};
   const tonic=fallenKnightTonic(state,tonicId),battle=previewFallenKnightBattle(state,nowMs,'story',tonicId,confirmedTree,compactSkills);
   // Boss attempts never spend healing potions or food; the brought tonic is spent win or lose.
-  const inventory=tonic?consume(state.inventory.stacks,tonic.id,1):state.inventory.stacks;
+  const consumed=tonic?consumeInventoryThenBank(state,tonic.id,1):undefined;
+  const postTonicState=consumed?{...state,inventory:{...state.inventory,stacks:consumed.inventory},bank:{...state.bank,stacks:consumed.bank}}:state;
   // One prepared enhancement lasts one boss attempt, not unlimited weekly rematches.
   const postFightCharacter={...state.character,preparation:undefined,currentHp:Math.max(1,Math.min(effectiveStats(state,confirmedTree,compactSkills).hp,battle.finalPlayerHp||1))};
   if(!battle.won){
-    const next={...state,inventory:{...state.inventory,stacks:inventory},character:postFightCharacter,activity:null,outOfCombatSinceMs:nowMs,outOfCombatRegenRemainder:undefined} as GameState;
+    const next={...postTonicState,character:postFightCharacter,activity:null,outOfCombatSinceMs:nowMs,outOfCombatRegenRemainder:undefined} as GameState;
     return {state:next,won:false,battle,message:`Fallen Knight repelled you after ${Math.max(1,Math.round(battle.durationMs/1000))}s. Upgrade gear, improve class progression and bring a buff tonic before the next attempt.`};
   }
   const xp=state.character.xp+3000;
   const storyDrops=fallenKnightDropRoll(state,`${state.character.id}:FALLEN_KNIGHT_STORY_DROP:${nowMs}`);
-  const rewardRouted=routeRewards({...state,inventory:{...state.inventory,stacks:inventory}} as GameState,storyDrops,nowMs);
-  let next={...state,...rewardRouted,defeatedBossIds:[...state.defeatedBossIds,'FALLEN_KNIGHT'],character:{...postFightCharacter,...(rewardRouted.character??{}),gold:state.character.gold+900,xp,level:characterLevelFromXp(xp)},activity:null,outOfCombatSinceMs:nowMs,outOfCombatRegenRemainder:undefined} as GameState;
+  const rewardRouted=routeRewards({...postTonicState} as GameState,storyDrops,nowMs);
+  let next={...postTonicState,...rewardRouted,defeatedBossIds:[...state.defeatedBossIds,'FALLEN_KNIGHT'],character:{...postFightCharacter,...(rewardRouted.character??{}),gold:state.character.gold+900,xp,level:characterLevelFromXp(xp)},activity:null,outOfCombatSinceMs:nowMs,outOfCombatRegenRemainder:undefined} as GameState;
   next.character=awardClassSkillXp(next.character!,3000*characterPermanentMultipliers(state).skillXpMultiplier).character;
   next=recordCompanionActivity(grantBondstones(grantCompanionEssence(refreshQuests(grantEventActivity(next,'boss',nowMs)),40),1),'boss','FALLEN_KNIGHT',1,nowMs);
   next=applyTrustedLongTermProgression(next,[{kind:'boss',contentId:'FALLEN_KNIGHT',units:1,weeklyEligible:false}],undefined,nowMs,{accountId:longTermAccountScope(next),eventId:`boss-story:${state.character.id}:FALLEN_KNIGHT`}).state;

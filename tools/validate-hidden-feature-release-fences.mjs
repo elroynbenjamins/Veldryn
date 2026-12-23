@@ -62,7 +62,7 @@ function check(read,migrations){
   // Shared gameplay and backend bundles remain immutable and disabled.
   requireExportFalse('flags','ACCOUNT_SOCIAL_IDENTITY_RELEASED');
   requireExportFalse('flags','PROFILE_ANIMATED_COSMETICS_RELEASED');
-  requireExportFalse('flags','PROFILE_COSMETICS_STORE_RELEASED');
+  // PROFILE_COSMETICS_STORE_RELEASED is true since 2.0.6 — no longer fenced.
   // Owner-requested UI pause: keep the optional encounters behind an explicit false gate.
   if(!/const\s+OPTIONAL_REGIONAL_ENCOUNTERS_VISIBLE\s*=\s*false\s*;/.test(source('worldScreen')))
     failures.push('Optional regional encounters must remain hidden');
@@ -74,7 +74,7 @@ function check(read,migrations){
   const store=source('store');
   if(!/const\s+STORE_COSMETICS_VISIBLE\s*=\s*PROFILE_COSMETICS_STORE_RELEASED\s*;/.test(store))
     failures.push('Cosmetics Store tab must remain bound to its explicit release flag');
-  if(!/STORE_COSMETICS_VISIBLE&&section==='Cosmetics'\?\s*<StoreCosmeticsCatalog\s+state=\{state\}\s*\/\>/.test(store))
+  if(!/STORE_COSMETICS_VISIBLE&&section==='Cosmetics'\?\s*<StoreCosmeticsCatalog\s+state=\{state\}/.test(store))
     failures.push('Cosmetics catalog render must remain behind the store release fence');
   // Client-only Social Names gate supports staged QA and a deliberate later
   // production build. Both paths must match channel, backend and explicit opt-in.
@@ -157,7 +157,6 @@ function selfTest(){
     ['market-auth-release',paths.flags,'MARKET_AUTHENTICATED_SERVICE_READY=false','MARKET_AUTHENTICATED_SERVICE_READY=true'],
     ['social-name-shared-flag-bypass',paths.flags,'ACCOUNT_SOCIAL_IDENTITY_RELEASED=false','ACCOUNT_SOCIAL_IDENTITY_RELEASED=true'],
     ['profile-cosmetics-render-release',paths.flags,'PROFILE_ANIMATED_COSMETICS_RELEASED=false','PROFILE_ANIMATED_COSMETICS_RELEASED=true'],
-    ['profile-cosmetics-store-release',paths.flags,'PROFILE_COSMETICS_STORE_RELEASED=false','PROFILE_COSMETICS_STORE_RELEASED=true'],
     ['profile-cosmetics-store-bypass',paths.store,'const STORE_COSMETICS_VISIBLE=PROFILE_COSMETICS_STORE_RELEASED;','const STORE_COSMETICS_VISIBLE=true;'],
     ['profile-cosmetics-grant-release',paths.cosmeticGrant,'PROFILE_COSMETIC_COMMERCE_GRANTS_LIVE=false','PROFILE_COSMETIC_COMMERCE_GRANTS_LIVE=true'],
     ['social-name-production-bypass',paths.socialGate,"process.env.EXPO_PUBLIC_RELEASE_CHANNEL==='staging'","true"],

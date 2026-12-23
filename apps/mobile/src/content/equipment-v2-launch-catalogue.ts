@@ -2,8 +2,11 @@ import {EQ2_SHARED_OFFHAND_RECIPE_CANDIDATES} from './equipment-v2-shared-offhan
 import type {LaunchPieceTupleV2} from './equipment-v2-launch-preview-types';
 import {LAUNCH_PIECES_V2 as DESIGN_PIECES_V2} from './equipment-v2-launch-preview.generated';
 import {EQUIPMENT_V2_CLASS_ALT_WEAPONS} from './equipment-v2-catalog';
+import {EQ2_DUNGEON_WEAPON_PIECES_V2} from './equipment-v2-dungeon-weapons';
+import {EQ2_DUNGEON_ARMOUR_PIECES_V2} from './equipment-v2-dungeon-armour';
 
-/** The launch catalogue plus each class's alternate weapon, which is the list live content uses.
+/** The launch catalogue plus each class's alternate weapon and the T2/T4 dungeon gear,
+ * which together are the list live content uses.
  *
  * The generated file stays the pinned design catalogue of 498 rows. Every class has a second
  * weapon archetype per tier (EQUIPMENT_V2_CLASS_ALT_WEAPONS), authored after that catalogue was
@@ -34,4 +37,4 @@ const ALT_WEAPON_PIECES_V2:readonly LaunchPieceTupleV2[]=DESIGN_PIECES_V2.flatMa
 const SHARED_OFFHAND_PIECES_V2:readonly LaunchPieceTupleV2[]=EQ2_SHARED_OFFHAND_RECIPE_CANDIDATES.map(p=>[
  p.id,p.name,p.tier,'offhand','all',null,null,null,p.tier===5?'craft_candidate':'t1_t4_craft_review',p.wearLevel,p.recipe,p.classRestrictions,
 ]);
-export const LAUNCH_CATALOGUE_PIECES_V2:readonly LaunchPieceTupleV2[]=[...DESIGN_PIECES_V2,...ALT_WEAPON_PIECES_V2,...SHARED_OFFHAND_PIECES_V2];
+export const LAUNCH_CATALOGUE_PIECES_V2:readonly LaunchPieceTupleV2[]=[...DESIGN_PIECES_V2,...ALT_WEAPON_PIECES_V2,...SHARED_OFFHAND_PIECES_V2,...EQ2_DUNGEON_ARMOUR_PIECES_V2,...EQ2_DUNGEON_WEAPON_PIECES_V2];

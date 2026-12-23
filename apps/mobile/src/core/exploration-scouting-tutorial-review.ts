@@ -3,6 +3,7 @@
 import {firstSessionTutorialStep,type FirstSessionTutorialHost,type FirstSessionTutorialStep} from './first-session-tutorial';
 import {COMPANION_TOUR_STEPS} from './companion-tutorial';
 import {SCOUT_ROUTES,scoutingAvailability,scoutingPrerequisiteMet,scoutingReservedCompanionIds,type ScoutState,type ScoutReceipt,type ScoutAuthority} from './exploration-scouting-review';
+import {WORLD_ZONES} from '../content/world-map';
 
 import {companionServerDefinition} from '../../../../backend/src/server/companions/content';
 import {SCOUTING_ELITES,scoutingEliteAccessReview,type EliteDiscoveryEvidence,type EliteCharacterAccess} from '../../../../backend/src/server/exploration/scouting-elite-review';
@@ -25,6 +26,13 @@ export const SCOUT_GUIDE_IDS=['scouting2_intro','scouting2_dispatch','scouting2_
 export type ScoutGuideId=typeof SCOUT_GUIDE_IDS[number];
 export type ScoutGuideStep={id:ScoutGuideId;title:string;body:string;hint:string;actionLabel:string;destination:'Skills';beacon:string;routeId?:string};
 const step=(id:ScoutGuideId,title:string,body:string,hint:string,actionLabel:string,beacon:string,routeId?:string):ScoutGuideStep=>({id,title,body,hint,actionLabel,destination:'Skills',beacon,routeId});
+function zoneName(zoneId:string){return WORLD_ZONES.find(z=>z.id===zoneId)?.name??zoneId;}
+function routeUnlockSummary(route:{targetRegion?:string;monsterId?:string}){
+ if(route.targetRegion&&route.monsterId)return 'a new encounter and access to '+zoneName(route.targetRegion);
+ if(route.targetRegion)return 'access to '+zoneName(route.targetRegion);
+ if(route.monsterId)return 'a new encounter';
+ return 'new discoveries';
+}
 export function normalizeScoutingGuideAcknowledgements(value:unknown):ScoutGuideId[]{
  return Array.isArray(value)?[...new Set(value.filter((id):id is ScoutGuideId=>typeof id==='string'&&(SCOUT_GUIDE_IDS as readonly string[]).includes(id)))]:[];
 }
@@ -54,8 +62,10 @@ export function scoutingGuide(input:{state:ScoutState;receipts:readonly ScoutRec
  const active=receipts.find(r=>r.accountId===state.accountId&&r.characterId===state.characterId&&r.status==='active');
  const ownKnown=state.discoveredRouteIds;
  if(active){
-  if(now>=active.endsAt)return step('scouting2_claim','Your scout has returned','Collect the scouting report to earn Exploration experience and record any discovery.','Open the completed assignment.','Collect report','scouting-claim',active.routeId);
-  return step('scouting2_wait','Your scout is out exploring','Scouting continues while you gather, craft, fight or leave the screen.','Come back when the timer finishes.','View scouting','scouting-active',active.routeId);
+  const activeRoute=SCOUT_ROUTES.find(r=>r.id===active.routeId);
+  const activeZone=activeRoute?zoneName(activeRoute.zoneId):'the region';
+  if(now>=active.endsAt)return step('scouting2_claim','Your '+activeZone+' scout has returned','Collect the scouting report from '+activeZone+' to earn Exploration experience and record any discovery.','Open the completed assignment.','Collect report','scouting-claim',active.routeId);
+  return step('scouting2_wait','Scouting '+activeZone,'Your companion is exploring '+activeZone+'. Scouting continues while you gather, craft, fight or leave the screen.','Come back when the timer finishes.','View scouting','scouting-active',active.routeId);
  }
  if(receipts.some(r=>r.accountId===state.accountId&&r.status==='active'))return; // Another character owns the account slot; no duplicate dispatch hint.
  if(input.returningPlayer&&(ownKnown.length>0||(state.retainedPrerequisiteRouteIds?.length??0)>0)&&!seen.has('scouting2_returning'))return step('scouting2_returning','Exploration has changed','Your mapped routes and Exploration XP are preserved. Companion Expeditions are moving into Scouting.','Review existing discoveries; old assignments retain their original claims.','Open Exploration','scouting-overview');
@@ -66,10 +76,18 @@ export function scoutingGuide(input:{state:ScoutState;receipts:readonly ScoutRec
   if(contextual)return contextual;
  }
  const next=SCOUT_ROUTES.find(r=>r.released&&!scoutingPrerequisiteMet(state,r.legacyId)&&scoutingAvailability(state,r,'route')==='available');
- if(next)return step(ownKnown.length===0?'scouting2_dispatch':'scouting2_next',ownKnown.length===0?'Send your first scout':'Discover the next route','One available companion is enough. If equipped, stop combat assistance first. Route discoveries are guaranteed.','Review the time and dispatch your scout.','Choose scout','scouting-dispatch',next.id);
+ if(next){
+  const nextZone=zoneName(next.zoneId);
+  const unlocks=routeUnlockSummary(next);
+  if(ownKnown.length===0)return step('scouting2_dispatch','Scout '+nextZone,'Send your first companion to '+nextZone+'. '+next.name+' discovers '+unlocks+'. Route discoveries are guaranteed.','Open Skills → Exploration and dispatch your scout.','Choose scout','scouting-dispatch',next.id);
+  return step('scouting2_next','Discover '+nextZone,''+next.name+' is now available. Completing it discovers '+unlocks+'. One available companion is enough; if equipped, stop combat assistance first.','Requires Exploration level '+next.requiredExplorationLevel+' and character level '+next.legacyCharacterLevel+'. Review the duration before dispatch.','Scout '+nextZone,'scouting-dispatch',next.id);
+ }
  const practice=SCOUT_ROUTES.filter(r=>r.released&&scoutingAvailability(state,r,'practice')==='available').sort((a,b)=>b.xp/b.seconds-a.xp/a.seconds)[0];
- const future=SCOUT_ROUTES.some(r=>r.released&&!scoutingPrerequisiteMet(state,r.legacyId));
- if(future&&practice)return step('scouting2_practice','Train Exploration','Repeat a mapped route to earn Exploration XP. Assign an available companion to train.','Choose Training (under More activities when Survey is available) for quick XP toward the next requirement.','Start training','scouting-practice',practice.id);
+ const future=SCOUT_ROUTES.find(r=>r.released&&!scoutingPrerequisiteMet(state,r.legacyId));
+ if(future&&practice){
+  const targetZone=zoneName(future.zoneId);
+  return step('scouting2_practice','Train toward '+targetZone,'Repeat a mapped route to earn Exploration XP. '+future.name+' requires Exploration level '+future.requiredExplorationLevel+'.','Choose Training (under More activities when Survey is available) for quick XP toward '+targetZone+'.','Start training','scouting-practice',practice.id);
+ }
  if(ownedCompanionCount>0&&!seen.has('scouting2_owned'))return step('scouting2_owned','Send your own companions','Idle companions can scout faster and later take longer surveys. Equipped or busy companions cannot be assigned.','Compare team bonuses before dispatch.','Choose companions','scouting-team');
  return;
 }

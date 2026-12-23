@@ -3,7 +3,7 @@ import type {ImageSourcePropType} from 'react-native';
 export const ASTERFALL_GATHERING_CELL=256;
 export const ASTERFALL_GATHERING_SHEET_WIDTH=768;
 export const ASTERFALL_GATHERING_SHEET_HEIGHT=512;
-export const asterfallGatheringSheet:ImageSourcePropType=require('../../assets/asterfall-logs-fish-v2.png');
+export const asterfallGatheringSheet:ImageSourcePropType=require('../../assets/asterfall-logs-fish-v2.webp');
 
 export interface AsterfallGatheringCell{column:number;row:number;}
 export const asterfallGatheringCellById:Readonly<Record<string,AsterfallGatheringCell>>={

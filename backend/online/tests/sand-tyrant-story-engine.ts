@@ -2,7 +2,7 @@ import {strict as assert} from 'node:assert';
 import {createCharacter,newGame,previewSandTyrantBattle,sandTyrantPlayerSnapshot,frostWyrmPlayerSnapshot,fallenKnightPlayerSnapshot,previewFallenKnightBattle} from '../../../apps/mobile/src/core/game';
 import type {GameState} from '../../../apps/mobile/src/core/types';
 import {OnlineRegionalCombatRuntimeV1,regionalCombatHandlerV1,resolveStoryBossReservationV1} from '../regional-combat';
-import {REGIONAL_STORY_BOSS_BALANCE_VERSION,SAND_TYRANT_ENCOUNTER,SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER,simulateStoryBossBattle} from '../../../apps/mobile/src/core/story-boss';
+import {FROST_WYRM_ENCOUNTER,FROST_WYRM_PRE_CALIBRATION_ENCOUNTER,REGIONAL_STORY_BOSS_BALANCE_VERSION,REGIONAL_STORY_BOSS_BALANCE_VERSION_V2,SAND_TYRANT_ENCOUNTER,SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER,simulateStoryBossBattle} from '../../../apps/mobile/src/core/story-boss';
 import {createHash,randomUUID} from 'node:crypto';
 import {executeGameCommand} from '../../../apps/mobile/src/core/game-commands';
 import {awardClassSkillXp,combinedClassCombatSkillProgress} from '../../../apps/mobile/src/core/class-skills';
@@ -74,6 +74,24 @@ async function main(){
  assert.equal(oldResolution?.eventDigest,createHash('sha256').update(JSON.stringify(oldBattle.events)).digest('hex'));
  assert.equal(oldResolution?.victory,oldBattle.won);
  assert.throws(()=>resolveStoryBossReservationV1({...beforeCalibration,player:{...beforeCalibration.player,storyBossBalanceVersion:'unknown'}},oldSeed),/unknown_story_boss_balance_version/);
+ // A fight already reserved resolves under the rules it was reserved with, across both
+ // recalibrations. The pre-calibration tables exist for exactly these rows, so assert
+ // first that they really differ: equal tables would make every row pass vacuously.
+ assert.notDeepEqual(FROST_WYRM_PRE_CALIBRATION_ENCOUNTER.pressure,FROST_WYRM_ENCOUNTER.pressure);
+ assert.notDeepEqual(SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER.pressure,SAND_TYRANT_ENCOUNTER.pressure);
+ for(const [contentId,version,encounter] of [
+  ['BOSS_002',undefined,SAND_TYRANT_PRE_CALIBRATION_ENCOUNTER],
+  ['BOSS_002',REGIONAL_STORY_BOSS_BALANCE_VERSION_V2,SAND_TYRANT_ENCOUNTER],
+  ['BOSS_002',REGIONAL_STORY_BOSS_BALANCE_VERSION,SAND_TYRANT_ENCOUNTER],
+  ['BOSS_003',undefined,FROST_WYRM_PRE_CALIBRATION_ENCOUNTER],
+  ['BOSS_003',REGIONAL_STORY_BOSS_BALANCE_VERSION_V2,FROST_WYRM_PRE_CALIBRATION_ENCOUNTER],
+  ['BOSS_003',REGIONAL_STORY_BOSS_BALANCE_VERSION,FROST_WYRM_ENCOUNTER],
+ ] as const){
+  const row=structuredClone(frozen);row.contentId=contentId;
+  if(version===undefined)delete row.player.storyBossBalanceVersion;else row.player.storyBossBalanceVersion=version;
+  const battle=simulateStoryBossBattle(encounter,row.player.storyBossSnapshot,oldSeed,'story');
+  assert.equal(resolveStoryBossReservationV1(row,oldSeed)?.eventDigest,createHash('sha256').update(JSON.stringify(battle.events)).digest('hex'),contentId+' '+version+' keeps its reserved rules');
+ }
  assert.equal(frozen.player.storyBossSnapshot.currentHp,frozen.player.storyBossSnapshot.maxHp,'The fight starts at full health');
 
  const resolved=await runtime.resolve('account-1',started.receiptId);

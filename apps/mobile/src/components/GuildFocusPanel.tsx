@@ -18,8 +18,22 @@ import {loadOnlineGuildSkills,type GuildSkillsSnapshot} from '../online/guild-sk
 import {depositOnlineGuildBank} from '../online/guild-bank';
 import type {GameState} from '../core/types';
 
-// Donations land within seconds for the donor (forced refresh) and within this window for everyone else.
 const LIVE_REFRESH_MS=20_000;
+
+function ProgressRing({percent,size=36,strokeWidth=3,color,trackColor}:{percent:number;size?:number;strokeWidth?:number;color:string;trackColor:string}){
+ const half=size/2,clampedPercent=Math.min(100,Math.max(0,percent));
+ const rightDeg=clampedPercent<=50?clampedPercent/50*180:180;
+ const leftDeg=clampedPercent>50?(clampedPercent-50)/50*180:0;
+ return <View style={{width:size,height:size}}>
+  <View style={{position:'absolute',width:size,height:size,borderRadius:half,borderWidth:strokeWidth,borderColor:trackColor}}/>
+  <View style={{position:'absolute',width:half,height:size,left:half,overflow:'hidden'}}>
+   <View style={{width:size,height:size,left:-half,borderRadius:half,borderWidth:strokeWidth,borderColor:color,borderLeftColor:'transparent',borderBottomColor:'transparent',transform:[{rotate:`${rightDeg}deg`}]}}/>
+  </View>
+  {clampedPercent>50&&<View style={{position:'absolute',width:half,height:size,overflow:'hidden'}}>
+   <View style={{width:size,height:size,borderRadius:half,borderWidth:strokeWidth,borderColor:color,borderRightColor:'transparent',borderTopColor:'transparent',transform:[{rotate:`${leftDeg}deg`}]}}/>
+  </View>}
+ </View>;
+}
 
 /**
  * Officer-pinned guild focus at the top of Guild Chat. The server stores only which
@@ -30,7 +44,6 @@ export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,pre
  /** Browser review only: fixed data, no network. */
  preview?:{state:GuildFocusState;shop:GuildTokenShopSnapshot|null;skills:GuildSkillsSnapshot|null}}){
  const st=useSocialText(),language=useGameLanguage(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]),{height}=useWindowDimensions();
- // Server codes become player copy; anything unexpected keeps a generic message.
  const failure=(reason:unknown,fallback:string)=>{const raw=reason instanceof Error?reason.message:String(reason??'');
   return raw.includes('guild_focus_officer_required')?st('Only leaders and officers can change the guild focus.'):raw.includes('guild_focus_target_unknown')?st('That upgrade is no longer available. Refresh and try again.'):raw&&!/^[A-Za-z0-9_]+$/.test(raw)?raw:st(fallback);};
  const [focusState,setFocusState]=useState<GuildFocusState|null>(preview?.state??null);
@@ -40,8 +53,6 @@ export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,pre
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [given,setGiven]=useState<Record<string,number>>({});
  const scopeRef=useRef(scope);scopeRef.current=scope;
- // Bumped whenever this device changes the pin, so a refresh that started
- // before the change cannot put the previous focus back when it lands.
  const pinEpoch=useRef(0);
  useEffect(()=>{if(preview)return;setFocusState(null);setShop(null);setSkills(null);setGiven({});setError('');setNotice('');// eslint-disable-next-line react-hooks/exhaustive-deps
  },[scope]);
@@ -53,7 +64,6 @@ export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,pre
   if(scopeRef.current!==requested||pinEpoch.current!==epoch)return;
   setFocusState(next);
   if(!next||(!next.focus&&!withSources))return;
-  // Live ticks read only the source the pinned target needs; the picker needs both.
   const kind=withSources?null:next.focus?.kind;
   const [shopResult,skillResult]=await Promise.allSettled([kind==='skill'?Promise.resolve(undefined):loadOnlineGuildTokenShop(),kind==='construction'?Promise.resolve(undefined):loadOnlineGuildSkills()]);
   if(scopeRef.current!==requested)return;
@@ -80,7 +90,6 @@ export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,pre
  };
 
  const focus=focusState?.focus??null,canManage=!!focusState?.canManage;
- // Collapsing is remembered per pinned focus: a newly pinned focus opens again so members notice it.
  const collapseKey=focus?'guild-focus-collapsed:'+scope+':'+focus.kind+':'+focus.targetId+':'+focus.setAt:null;
  useEffect(()=>{
   if(!collapseKey||preview)return;
@@ -98,8 +107,11 @@ export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,pre
  const steps=current?.resourceId==='gold'?[500,2500]:[5,25];
  const amounts=[...steps.map(value=>Math.min(value,maxGive)),maxGive];
  const give=amounts[amountIndex]??0;
+ const rankText=(row:{rank?:number})=>row.rank?st('Rank {rank}',{rank:row.rank}):null;
  const title=(row:{title:string;rank?:number})=>row.rank?`${row.title} · ${st('Rank {rank}',{rank:row.rank})}`:row.title;
  const kindLabel=(kind:'construction'|'skill')=>st(kind==='construction'?'CONSTRUCTION':'GUILD SKILL');
+ const fundedCount=progress?progress.rows.filter(row=>row.have>=row.need).length:0;
+ const totalCount=progress?progress.rows.length:0;
 
  if(!focusState||(!focus&&!canManage))return null;
 
@@ -132,28 +144,49 @@ export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,pre
  return <View style={s.root}>
   {focus?<View style={s.card}>
    <Pressable accessibilityRole="button" accessibilityState={{expanded}} accessibilityLabel={progress?`${st('Guild focus')}: ${title(progress)}, ${progress.finished?st('Done'):progress.percent+'%'}`:st('Guild focus')} onPress={toggleExpanded} style={({pressed})=>[s.head,pressed&&s.pressed]}>
+    <View style={s.headIcon}><Text style={s.headIconText}>{focus.kind==='construction'?'🏗':'⚔'}</Text></View>
     <View style={s.flex}>
-     <Text style={s.eyebrow}>{st('PINNED GUILD FOCUS')} · {kindLabel(focus.kind)}</Text>
-     <Text style={s.title} numberOfLines={1}>{progress?title(progress):st('Loading…')}</Text>
+     <Text style={s.eyebrow}>{kindLabel(focus.kind)}</Text>
+     <View style={s.headTitle}>
+      <Text style={s.title} numberOfLines={1}>{progress?progress.title:st('Loading…')}</Text>
+      {progress&&rankText(progress)?<Text style={s.rank}>{rankText(progress)}</Text>:null}
+     </View>
     </View>
-    {progress?<Text style={[s.percent,progress.funded&&{color:C.good}]}>{progress.finished?st('Done'):`${progress.percent}%`}</Text>:null}
-    <Text style={s.chevron}>{expanded?'▴':'▾'}</Text>
+    {progress?<View style={s.ringWrap}>
+     <ProgressRing percent={progress.percent} size={36} strokeWidth={3} color={progress.funded?C.good:C.accent} trackColor={C.panel2}/>
+     <View style={s.ringLabelWrap}><Text style={[s.ringLabel,progress.funded&&{color:C.good}]}>{progress.finished?'✓':`${progress.percent}%`}</Text></View>
+    </View>:null}
+    <View style={[s.chevron,expanded&&s.chevronOpen]}><View style={[s.chevronMark,{borderColor:C.muted}]}/></View>
    </Pressable>
    {expanded&&progress?<View style={s.body}>
     {progress.benefit?<Text style={s.benefit}>{progress.benefit}</Text>:null}
-    {focus.setByName?<Text style={s.meta}>{st('Pinned by {name}',{name:focus.setByName})}</Text>:null}
-    {progress.rows.map(row=>{const done=row.have>=row.need;return <View key={row.resourceId} accessible accessibilityLabel={`${resourceTitle(row.resourceId)} ${row.have} / ${row.need}`} style={s.row}>
-     <View style={s.rowHead}><Text style={s.rowName} numberOfLines={1}>{resourceTitle(row.resourceId)}</Text><Text style={[s.rowCount,done&&{color:C.good}]}>{row.have.toLocaleString(language)} / {row.need.toLocaleString(language)}</Text></View>
-     <View style={s.track}><View style={[s.fill,{width:`${Math.min(100,row.have/row.need*100)}%` as `${number}%`,backgroundColor:done?C.good:C.accent}]}/></View>
-    </View>;})}
+    <View style={s.metaRow}>
+     {focus.setByName?<Text style={s.meta}>{st('Pinned by {name}',{name:focus.setByName})}</Text>:null}
+     {focus.setByName&&totalCount>0?<View style={s.metaDot}/>:null}
+     {totalCount>0?<Text style={s.meta}>{st('{funded} of {total} funded',{funded:fundedCount,total:totalCount})}</Text>:null}
+    </View>
+    <View style={s.resourceGrid}>
+     {progress.rows.map((row,index)=>{const done=row.have>=row.need;const isLast=index===progress.rows.length-1;const isOddLast=isLast&&progress.rows.length%2===1;
+      return <View key={row.resourceId} accessible accessibilityLabel={`${resourceTitle(row.resourceId)} ${row.have} / ${row.need}`} style={[s.resCell,done?s.resCellDone:s.resCellNeeded,isOddLast&&s.resCellFull]}>
+      <View style={s.resIcon}>{row.resourceId==='gold'?<GoldIcon size={20}/>:<ResourceArtwork itemId={row.resourceId} size={20} framed={false}/>}</View>
+      <View style={s.resCellInfo}>
+       <Text style={[s.resName,done&&{color:C.good}]} numberOfLines={1}>{resourceTitle(row.resourceId)}</Text>
+       <View style={s.resBar}><View style={[s.fill,{width:`${Math.min(100,row.have/row.need*100)}%` as `${number}%`,backgroundColor:done?C.good:C.accent}]}/></View>
+      </View>
+      <Text style={[s.resCount,done&&{color:C.good}]}>{done?'✓':`${row.have.toLocaleString(language)}/${row.need.toLocaleString(language)}`}</Text>
+     </View>;})}
+    </View>
     {notice?<Text accessibilityLiveRegion="polite" style={[s.meta,{color:C.good}]}>{notice}</Text>:null}
     {!progress.funded?<GameButton title={st('Donate materials')} disabled={busy||!open.length} onPress={()=>{setSelected(open[0]?.resourceId??null);setAmountIndex(0);setDonateOpen(true);}}/>
      :<Text style={[s.meta,{color:C.good}]}>{st(progress.finished?'Completed. An officer can pin the next focus.':'Fully funded. An officer can now upgrade it.')}</Text>}
+    {canManage?<View style={s.manage}>
+     <GameButton compact tone="secondary" title={st(focus?'Change focus':'Post a guild focus')} disabled={busy} onPress={openPicker} style={s.manageBtn}/>
+     {focus?<GameButton compact tone="secondary" title={st('Unpin')} loading={busy} disabled={busy} onPress={()=>void unpin()} style={s.manageBtn}/>:null}
+    </View>:null}
    </View>:null}
   </View>:null}
-  {canManage?<View style={s.manage}>
-   <GameButton compact tone="secondary" title={st(focus?'Change guild focus':'Post a guild focus')} disabled={busy} onPress={openPicker}/>
-   {focus?<GameButton compact tone="secondary" title={st('Unpin')} loading={busy} disabled={busy} onPress={()=>void unpin()}/>:null}
+  {!focus&&canManage?<View style={s.manage}>
+   <GameButton compact tone="secondary" title={st('Post a guild focus')} disabled={busy} onPress={openPicker} style={s.manageBtn}/>
   </View>:null}
   {error&&!donateOpen&&!pickerOpen?<Text accessibilityRole="alert" style={[s.meta,{color:C.bad}]}>{error}</Text>:null}
 
@@ -192,24 +225,43 @@ export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,pre
 
 function styles(C:ThemeColors){return StyleSheet.create({
  root:{gap:6},
- card:{borderWidth:1,borderColor:C.accent,borderRadius:radii.md,backgroundColor:C.accentSurface,overflow:'hidden'},
+ card:{borderWidth:1,borderColor:C.accent,borderRadius:radii.md+2,backgroundColor:C.accentSurface,overflow:'hidden'},
  head:{flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:12,paddingVertical:10,minHeight:52},
  pressed:{opacity:.75},flex:{flex:1,minWidth:0},
- eyebrow:{fontSize:10,lineHeight:14,fontWeight:'900',letterSpacing:.9,color:C.accent},
- title:{fontSize:15,lineHeight:20,fontWeight:'800',color:C.text},
- percent:{fontSize:15,fontWeight:'900',color:C.accent,fontVariant:['tabular-nums']},
- chevron:{fontSize:16,color:C.muted},
- body:{gap:8,paddingHorizontal:12,paddingBottom:12},
- benefit:{fontSize:13,lineHeight:18,color:C.text},
- meta:{fontSize:12,lineHeight:17,color:C.muted},
- row:{gap:4},rowHead:{flexDirection:'row',justifyContent:'space-between',gap:8},
- rowName:{flex:1,fontSize:13,lineHeight:18,fontWeight:'700',color:C.text},
- rowCount:{fontSize:13,fontWeight:'700',color:C.text,fontVariant:['tabular-nums']},
- track:{height:6,borderRadius:3,backgroundColor:C.panel2,overflow:'hidden'},fill:{height:'100%'},
- manage:{flexDirection:'row',gap:8,flexWrap:'wrap'},
+ headIcon:{width:40,height:40,borderRadius:10,backgroundColor:`${C.accent}18`,borderWidth:1,borderColor:C.accent,alignItems:'center',justifyContent:'center'},
+ headIconText:{fontSize:18},
+ eyebrow:{fontSize:9,lineHeight:13,fontWeight:'900',letterSpacing:1,color:C.muted},
+ headTitle:{flexDirection:'row',alignItems:'baseline',gap:6},
+ title:{fontSize:14,lineHeight:19,fontWeight:'800',color:C.text},
+ rank:{fontSize:11,fontWeight:'700',color:C.muted,flexShrink:0},
+ ringWrap:{width:36,height:36,flexShrink:0},
+ ringLabelWrap:{position:'absolute',top:0,left:0,right:0,bottom:0,alignItems:'center',justifyContent:'center'},
+ ringLabel:{fontSize:10,fontWeight:'900',color:C.accent,fontVariant:['tabular-nums']},
+ chevron:{width:20,height:20,alignItems:'center',justifyContent:'center',flexShrink:0},
+ chevronOpen:{transform:[{rotate:'180deg'}]},
+ chevronMark:{width:8,height:8,borderRightWidth:2,borderBottomWidth:2,borderRadius:1,marginTop:-3,transform:[{rotate:'45deg'}]},
+ body:{gap:10,paddingHorizontal:12,paddingBottom:12},
+ benefit:{fontSize:12,lineHeight:17,color:C.text},
+ meta:{fontSize:11,lineHeight:16,color:C.muted},
+ metaRow:{flexDirection:'row',alignItems:'center',gap:6},
+ metaDot:{width:3,height:3,borderRadius:1.5,backgroundColor:C.muted},
+ resourceGrid:{flexDirection:'row',flexWrap:'wrap',gap:6},
+ resCell:{flexDirection:'row',alignItems:'center',gap:6,flexBasis:'47%',flexGrow:1,padding:6,borderRadius:radii.sm+2,borderWidth:1,borderColor:'transparent',backgroundColor:'rgba(0,0,0,0.2)',minHeight:36},
+ resCellDone:{borderColor:`${C.good}22`,backgroundColor:`${C.good}08`},
+ resCellNeeded:{borderColor:`${C.accent}33`},
+ resCellFull:{flexBasis:'100%'},
+ resIcon:{width:22,height:22,alignItems:'center',justifyContent:'center',flexShrink:0},
+ resCellInfo:{flex:1,minWidth:0,gap:3},
+ resName:{fontSize:11,lineHeight:15,fontWeight:'700',color:C.text},
+ resBar:{height:3,borderRadius:1.5,backgroundColor:C.panel2,overflow:'hidden'},
+ resCount:{fontSize:10,fontWeight:'800',color:C.muted,fontVariant:['tabular-nums'],flexShrink:0},
+ fill:{height:'100%'},
+ manage:{flexDirection:'row',gap:8},
+ manageBtn:{flex:1},
  sheet:{gap:10,padding:spacing.md},
  option:{flexDirection:'row',alignItems:'center',gap:10,minHeight:56,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel,padding:10},
  art:{width:32,height:32,alignItems:'center',justifyContent:'center'},
+ rowName:{flex:1,fontSize:13,lineHeight:18,fontWeight:'700',color:C.text},
  amounts:{flexDirection:'row',gap:8},
  amount:{flex:1,minHeight:44,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel,alignItems:'center',justifyContent:'center',paddingHorizontal:6},
  amountText:{fontSize:13,fontWeight:'800',color:C.text},disabled:{opacity:.4},

@@ -3,9 +3,15 @@ import {earlyLocaleText} from './early-locales';
 
 export type TranslationParams=Record<string,string|number>;
 
+/** English templates carry one plural form. A count of exactly one reads "1 member", not
+ * "1 members". Other languages use their own words, so these nouns do not match them. */
+const ENGLISH_SINGULAR:Readonly<Record<string,string>>={'open spots':'open spot','available party slots':'available party slot',characters:'character',members:'member',contributors:'contributor',enemies:'enemy',attempts:'attempt',rewards:'reward',results:'result'};
+const SINGULAR_PATTERN=new RegExp('\\{count\\} ('+Object.keys(ENGLISH_SINGULAR).join('|')+')\\b','g');
+const singularize=(message:string,params:TranslationParams)=>Number(params.count)===1?message.replace(SINGULAR_PATTERN,(_match,noun:string)=>'{count} '+ENGLISH_SINGULAR[noun]):message;
+
 /** Replace only catalog placeholders; interpolated names are never translated. */
 export function interpolateTranslation(message:string,params:TranslationParams={}):string{
- return message.replace(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g,(placeholder,key:string)=>
+ return singularize(message,params).replace(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g,(placeholder,key:string)=>
   Object.prototype.hasOwnProperty.call(params,key)?String(params[key]):placeholder);
 }
 

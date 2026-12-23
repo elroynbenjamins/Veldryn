@@ -7,7 +7,7 @@ import {draftCraftedGearInstance,normalizeCraftedGearInstances,TARGET_CRAFTED_GE
 import {planCraftedGearRetention} from '../src/core/crafted-gear-retention';
 import {moveCraftedGearInstance,equipCraftedGearInstance,unequipCraftedGearInstance,disposeCraftedGearInstance} from '../src/core/crafted-gear-ownership';
 import {previewEquipment} from '../src/core/equipment-preview';
-import {normalizeWeaponBonuses,rollWeaponBonuses,weaponBonusConfig,weaponBonusLine,weaponBonusRange,WEAPON_BONUS_BPS_BY_BAND,WEAPON_BONUS_ROLL_VERSION,WEAPON_BONUS_CURRENT_POOL,WEAPON_BONUS_V9_POOL,WEAPON_BONUS_LABELS,LAUNCH_SAFE_BONUS_STATS,weaponBonusCompactLine,weaponBonusRollGrade} from '../src/core/weapon-bonus-rolls';
+import {normalizeWeaponBonuses,rollWeaponBonuses,weaponBonusConfig,weaponBonusLine,weaponBonusRange,WEAPON_BONUS_BPS_BY_BAND,WEAPON_BONUS_ROLL_VERSION,WEAPON_BONUS_CURRENT_POOL,WEAPON_BONUS_V9_POOL,WEAPON_BONUS_V10_POOL,WEAPON_BONUS_LABELS,LAUNCH_SAFE_BONUS_STATS,weaponBonusCompactLine,weaponBonusRollGrade} from '../src/core/weapon-bonus-rolls';
 import type {ItemRarity} from '../src/core/item-rarity';
 import {BONUS_ROLL_RARITY_MULTIPLIER} from '../src/core/bonus-roll-rarity';
 import type {CraftedGearInstance,GameState} from '../src/core/types';
@@ -102,9 +102,9 @@ ok(!fullPool.has('evasion'),'v10 must not mint Evasion from any class weapon poo
 for(const excluded of ['potency','tenacity'] as const)
   ok(!fullPool.has(excluded),'New launch versions must defer mode-dependent stat '+excluded);
 ok(!fullPool.has('power' as any),'Generic Power cannot roll before the Weapon Power / Skill Power 2.0 split');
-ok(fullPool.has('abilityDamage')&&fullPool.has('healingPower'),'2.0 v8 weapons can roll Ability Damage and Healing Power');
+ok(fullPool.has('abilityDamage')&&!fullPool.has('healingPower'),'v11 mints Ability Power only; Healing Power is retired from the pool');
 ok(!fullPool.has('tenacity' as any),'Tenacity cannot mint without an authored status-resistance mechanic');
-ok(fullPool.size===10,'v10 catalogue: v9 with Ward and Penetration, less the retired Evasion key');
+ok(fullPool.size===9,'v11 catalogue: v10 less the retired healingPower key');
 ok(weaponBonusConfig(t5,'uncommon',3)?.pool.includes('abilityDamage'),
   'Previously minted weapon v3 rolls remain valid and inspectable');
 ok(!weaponBonusRange(5,'abilityDamage',5,'uncommon'),
@@ -150,14 +150,19 @@ for(const classId of ['WAYFINDER','DREADGUARD','DAWNKEEPER'] as const){
   const bonuses=rollWeaponBonuses(id,'common','class-pool',.5)!;
   ok(bonuses.every(row=>cfg.pool.includes(row.stat)),'Bonus must be valid for every class');
 }
-ok(WEAPON_BONUS_ROLL_VERSION===10,'Class-neutral T1–T9 weapons mint v10; v1–v9 stay readable');
+ok(WEAPON_BONUS_ROLL_VERSION===11,'Class-neutral T1–T9 weapons mint v11; v1–v10 stay readable');
 // v10: the Combat 2.0 Haste + Evasion -> Speed merge reaches bonus rolls. One key stays
 // mintable and the other stays readable, so no minted receipt is reinterpreted.
-ok(!WEAPON_BONUS_CURRENT_POOL.includes('evasion'),'v10 must not mint Evasion: it is Speed, and Haste already mints it');
+ok(!WEAPON_BONUS_CURRENT_POOL.includes('evasion'),'v11 must not mint Evasion: it is Speed, and Haste already mints it');
 ok(WEAPON_BONUS_CURRENT_POOL.includes('haste'),'Speed still mints, under the canonical haste key');
 ok(WEAPON_BONUS_V9_POOL.includes('evasion'),'v9 receipts holding Evasion must stay readable');
 ok(WEAPON_BONUS_LABELS.haste==='Speed'&&WEAPON_BONUS_LABELS.evasion==='Speed',
   'Both merged keys must read as Speed, as equipment-v2-sets and the stat tree already do');
+// v11: Healing Power merged into Ability Power. healingPower leaves the mint pool.
+ok(!WEAPON_BONUS_CURRENT_POOL.includes('healingPower'),'v11 must not mint Healing Power: Ability Power carries it');
+ok(WEAPON_BONUS_CURRENT_POOL.includes('abilityDamage'),'Ability Power still mints under abilityDamage key');
+ok(WEAPON_BONUS_V10_POOL.includes('healingPower'),'v10 receipts holding Healing Power must stay readable');
+ok(WEAPON_BONUS_LABELS.abilityDamage==='Ability Power','abilityDamage label must be Ability Power');
 ok(new Set(WEAPON_BONUS_CURRENT_POOL).size===WEAPON_BONUS_CURRENT_POOL.length,'The mint pool must not repeat a stat');
 { // No two mintable stats may share a display label, or one item could roll it twice.
   const labels=WEAPON_BONUS_CURRENT_POOL.map(stat=>WEAPON_BONUS_LABELS[stat]);
@@ -166,6 +171,9 @@ ok(new Set(WEAPON_BONUS_CURRENT_POOL).size===WEAPON_BONUS_CURRENT_POOL.length,'T
 for(const tier of [2,3,5,7,9])for(const stat of WEAPON_BONUS_V9_POOL)
   ok(JSON.stringify(weaponBonusRange(tier,stat,10,'uncommon'))===JSON.stringify(weaponBonusRange(tier,stat,9,'uncommon')),
     'v10 moves no range: '+stat+' at T'+tier);
+for(const tier of [2,3,5,7,9])for(const stat of WEAPON_BONUS_V10_POOL)
+  ok(JSON.stringify(weaponBonusRange(tier,stat,11,'uncommon'))===JSON.stringify(weaponBonusRange(tier,stat,10,'uncommon')),
+    'v11 moves no range: '+stat+' at T'+tier);
 // Roll policy: v8 can mint Ability Damage within its budget (3x Haste per band); v7 never could.
 for(const tier of [2,3,5,7,9]){
   const ad=weaponBonusRange(tier,'abilityDamage',8,'uncommon')!,haste=weaponBonusRange(tier,'haste',8,'uncommon')!;
@@ -179,7 +187,7 @@ for(const tier of [2,3,5,7,9]){
     const rolls=rollWeaponBonuses(t5,'common','ad-policy-'+i,(i+.5)/200)!;
     const ad=rolls.find(b=>b.stat==='abilityDamage');
     if(ad){minted++;const range=weaponBonusRange(5,'abilityDamage',8,'common')!;ok(ad.basisPoints>=range[0]&&ad.basisPoints<=range[1],'Minted Ability Damage stays in range');}
-    ok(JSON.stringify(normalizeWeaponBonuses(t5,'common',rolls,10))===JSON.stringify(rolls),'v10 rolls normalize exactly');
+    ok(JSON.stringify(normalizeWeaponBonuses(t5,'common',rolls,11))===JSON.stringify(rolls),'v11 rolls normalize exactly');
   }
   ok(minted>20,'Ability Damage must actually mint on new T5 weapons, got '+minted+'/200');
 }
@@ -206,8 +214,8 @@ ok(!normalizeWeaponBonuses(t5,'common',null),'Legacy missing rolls remain missin
 const state=createCharacter(newGame(1),'WAYFINDER','Weapon Bonus Tester','male');
 const owner=state.character!.id;
 const starterWeapon=draftCraftedGearInstance({itemId:t1,ownerCharacterId:owner,jobId:'t1-weapon-affix',createdAtMs:1,roll:.31});
-ok(starterWeapon.weaponBonusRollVersion===10&&starterWeapon.weaponBonuses?.length===1,
-  'New T1 weapons need one persistent version-10 bonus');
+ok(starterWeapon.weaponBonusRollVersion===11&&starterWeapon.weaponBonuses?.length===1,
+  'New T1 weapons need one persistent version-11 bonus');
 const loadedStarterWeapon=normalizeCraftedGearInstances([starterWeapon])[0];
 ok(JSON.stringify(loadedStarterWeapon.weaponBonuses)===JSON.stringify(starterWeapon.weaponBonuses),
   'T1 forged weapon affix must survive exact-copy save normalization');
@@ -227,7 +235,7 @@ const copy=draftCraftedGearInstance({itemId:t5,ownerCharacterId:owner,jobId:'wea
 ok(copy.weaponBonuses?.length===2,'New T5 forged copy must receive two attributes');
 const normalized=normalizeCraftedGearInstances([copy])[0];
 ok(JSON.stringify(normalized.weaponBonuses)===JSON.stringify(copy.weaponBonuses),'Saved attributes must survive round-trip');
-ok(normalized.weaponBonusRollVersion===10,'New copies use the v10 weapon version');
+ok(normalized.weaponBonusRollVersion===11,'New copies use the v11 weapon version');
 ok(!copy.weaponBonuses?.some(b=>b.stat==='tenacity'),
   'New weapon rolls must not mint Tenacity');
 const priorV3={

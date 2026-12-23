@@ -99,7 +99,7 @@ export function GuildGoalTile({heading,title,meta,percent,accent,onPress}:{headi
  </Pressable>;
 }
 
-/** Four weekly goals from live data. Missing sources simply leave their tile out. */
+/** Four weekly goals from live data. Missing sources simply leave their tile out; with none left, say so instead of showing a bare heading. */
 export function GuildWeekGoals({week,onProjects,onQuests,onMuster,onPve}:{week:GuildWeekSnapshot;onProjects:()=>void;onQuests:()=>void;onMuster:()=>void;onPve:()=>void}){
  const C=useGameTheme(),st=useSocialText(),language=useGameLanguage(),s=useMemo(()=>makeStyles(C),[C]);
  const quest=gameplayAccentV2(C,'quests'),social=gameplayAccentV2(C,'social'),combat=gameplayAccentV2(C,'combat');
@@ -109,7 +109,7 @@ export function GuildWeekGoals({week,onProjects,onQuests,onMuster,onPve}:{week:G
  if(quests&&quests.length){const done=quests.filter(row=>row.target>0&&row.progress>=row.target).length,sum=quests.reduce((total,row)=>total+Math.min(1,row.target>0?row.progress/row.target:0),0);tiles.push(<GuildGoalTile key="quests" heading={st('Guild Quests')} title={st('{done} of {total} complete',{done,total:quests.length})} meta={st('Your contribution')} percent={sum/quests.length*100} accent={quest} onPress={onQuests}/>)}
  if(muster&&muster.rallyTarget>0)tiles.push(<GuildGoalTile key="rally" heading={st('Weekly Rally')} title={st('{marks} of {target} Rally Marks',{marks:muster.rallyMarks,target:muster.rallyTarget})} meta={st('{count} members today',{count:muster.qualifiedMembersToday.toLocaleString(language)})} percent={muster.rallyMarks/muster.rallyTarget*100} accent={social} onPress={onMuster}/>);
  if(boss){const view=guildPveView(boss);tiles.push(<GuildGoalTile key="boss" heading={st('Guild Boss')} title={guildPvePresentation(boss).bossName} meta={st('{percent}% HP left',{percent:Math.max(0,Math.round(100-view.percent))})} percent={100-view.percent} accent={combat} onPress={onPve}/>)}
- if(!tiles.length)return week.loading?<Text style={s.quiet}>{st('Loading this week…')}</Text>:null;
+ if(!tiles.length)return week.loading?<Text style={s.quiet}>{st('Loading this week…')}</Text>:<Text style={s.quiet}>{st('Unavailable')}</Text>;
  return <View style={s.goalGrid}>{tiles}</View>;
 }
 

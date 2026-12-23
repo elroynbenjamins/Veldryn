@@ -15,6 +15,9 @@ const equipPool=(poolId,weight)=>({kind:'dungeon_equipment',id:poolId,min:1,max:
 const weaponPool=(poolId,weight)=>({kind:'dungeon_weapon',id:poolId,min:1,max:1,weight});
 const pool=(id,marks,rows)=>Object.freeze({id,marks,rows:Object.freeze(rows.map(Object.freeze))});
 
+const WEAPON_CLASSES=Object.freeze(['BASTION','DAWNKEEPER','DREADGUARD','HEXWEAVER','IRONWARDEN','KNIFE_DANCER','RAVAGER','STONECALLER','WAYFINDER']);
+function weaponClassFromId(id){for(const cls of WEAPON_CLASSES){if(id.endsWith('_'+cls))return cls;}return null;}
+
 /** Dungeon equipment pools by region. Each entry is an item id; the roll picks one at random. */
 export const DUNGEON_EQUIPMENT_POOLS=Object.freeze({
  Asterfall:Object.freeze({
@@ -26,6 +29,15 @@ export const DUNGEON_EQUIPMENT_POOLS=Object.freeze({
    'EQ2_DUNGEON_T2_THORNSTRIDER_BOOTS','EQ2_DUNGEON_T2_THORNSTRIDER_CAPE',
    'EQ2_DUNGEON_T2_THORNSTRIDER_GLOVES','EQ2_DUNGEON_T2_THORNSTRIDER_RING',
   ]),
+  weapon:Object.freeze([
+   'EQ2_DUNGEON_ROOTBOUND_T2_WEAPON_BASTION','EQ2_DUNGEON_ROOTBOUND_T2_WEAPON_DAWNKEEPER',
+   'EQ2_DUNGEON_ROOTBOUND_T2_WEAPON_DREADGUARD','EQ2_DUNGEON_ROOTBOUND_T2_WEAPON_HEXWEAVER',
+   'EQ2_DUNGEON_ROOTBOUND_T2_WEAPON_IRONWARDEN','EQ2_DUNGEON_ROOTBOUND_T2_WEAPON_KNIFE_DANCER',
+   'EQ2_DUNGEON_ROOTBOUND_T2_WEAPON_RAVAGER','EQ2_DUNGEON_ROOTBOUND_T2_WEAPON_STONECALLER',
+   'EQ2_DUNGEON_ROOTBOUND_T2_WEAPON_WAYFINDER',
+   'EQ2_DUNGEON_ROOTBOUND_T2_OFFHAND_BASTION','EQ2_DUNGEON_ROOTBOUND_T2_OFFHAND_DAWNKEEPER',
+   'EQ2_DUNGEON_ROOTBOUND_T2_OFFHAND_HEXWEAVER','EQ2_DUNGEON_ROOTBOUND_T2_OFFHAND_IRONWARDEN',
+  ]),
  }),
  Sunscar:Object.freeze({
   equipment:Object.freeze([
@@ -35,6 +47,15 @@ export const DUNGEON_EQUIPMENT_POOLS=Object.freeze({
    'EQ2_DUNGEON_T4_MIRAGEVEIL_ORACLE_GLOVES','EQ2_DUNGEON_T4_MIRAGEVEIL_ORACLE_RING',
    'EQ2_DUNGEON_T4_SPHINXCLAW_PURSUIT_AMULET','EQ2_DUNGEON_T4_SPHINXCLAW_PURSUIT_BOOTS',
    'EQ2_DUNGEON_T4_SPHINXCLAW_PURSUIT_GLOVES','EQ2_DUNGEON_T4_SPHINXCLAW_PURSUIT_HELMET',
+  ]),
+  weapon:Object.freeze([
+   'EQ2_DUNGEON_OBSERVATORY_T4_WEAPON_BASTION','EQ2_DUNGEON_OBSERVATORY_T4_WEAPON_DAWNKEEPER',
+   'EQ2_DUNGEON_OBSERVATORY_T4_WEAPON_DREADGUARD','EQ2_DUNGEON_OBSERVATORY_T4_WEAPON_HEXWEAVER',
+   'EQ2_DUNGEON_OBSERVATORY_T4_WEAPON_IRONWARDEN','EQ2_DUNGEON_OBSERVATORY_T4_WEAPON_KNIFE_DANCER',
+   'EQ2_DUNGEON_OBSERVATORY_T4_WEAPON_RAVAGER','EQ2_DUNGEON_OBSERVATORY_T4_WEAPON_STONECALLER',
+   'EQ2_DUNGEON_OBSERVATORY_T4_WEAPON_WAYFINDER',
+   'EQ2_DUNGEON_OBSERVATORY_T4_OFFHAND_BASTION','EQ2_DUNGEON_OBSERVATORY_T4_OFFHAND_DAWNKEEPER',
+   'EQ2_DUNGEON_OBSERVATORY_T4_OFFHAND_HEXWEAVER','EQ2_DUNGEON_OBSERVATORY_T4_OFFHAND_IRONWARDEN',
   ]),
  }),
  Frostmarch:Object.freeze({
@@ -62,13 +83,13 @@ export const DUNGEON_EQUIPMENT_POOLS=Object.freeze({
 
 export const CHESTS=Object.freeze({
  Asterfall:pool('DUNGEON_ASTERFALL_CHEST',300,[
- bank('MOSS_FIBER',50,100,19),bank('GREENWOOD_LOG',50,100,19),bank('WOLF_PELT',30,60,17),bank('IRONWOOD_LOG',30,60,17),
- account('companionEssence',25,50,13),bound('GEM_DUST',3,6,5),account('bondstones',1,1,3),bound('TEMPERING_CORE',1,1,2),
- equipPool('Asterfall',5)]),
+ bank('MOSS_FIBER',50,100,18),bank('GREENWOOD_LOG',50,100,18),bank('WOLF_PELT',30,60,16),bank('IRONWOOD_LOG',30,60,16),
+ account('companionEssence',25,50,12),bound('GEM_DUST',3,6,5),account('bondstones',1,1,3),bound('TEMPERING_CORE',1,1,2),
+ equipPool('Asterfall',5),weaponPool('Asterfall',5)]),
  Sunscar:pool('DUNGEON_SUNSCAR_CHEST',600,[
- bank('DUNEWOOD',50,100,22),bank('SUNSCALE',50,100,22),bank('SUNSTONE_INGOT',20,40,21),
+ bank('DUNEWOOD',50,100,20),bank('SUNSCALE',50,100,20),bank('SUNSTONE_INGOT',20,40,20),
  account('companionEssence',40,80,16),bound('GEM_DUST',5,10,6),account('bondstones',1,2,5),bound('TEMPERING_CORE',1,2,3),
- equipPool('Sunscar',5)]),
+ equipPool('Sunscar',5),weaponPool('Sunscar',5)]),
  Frostmarch:pool('DUNGEON_FROSTMARCH_CHEST',900,[
  bank('WHITEPINE_LOG',40,80,22),bank('FROSTIRON',30,60,22),bank('RIME_RESIN',30,60,16),
  account('companionEssence',60,100,15),bound('GEM_DUST',8,12,5),account('bondstones',1,2,7),bound('TEMPERING_CORE',1,2,3),
@@ -103,9 +124,12 @@ function sample(rng,max){const x=rng(max);if(!Number.isSafeInteger(x)||x<0||x>=m
  * both independent rolls; settlement may aggregate duplicate grants. Persist
  * the resulting receipt atomically with consumption, and replay on retries.
  */
-export function rollRegionalChest(region,rng){
+export function rollRegionalChest(region,rng,accountClasses){
  const {rows}=get(region);
  const pools=DUNGEON_EQUIPMENT_POOLS[region];
+ const filteredWeapons=pools&&Array.isArray(accountClasses)&&accountClasses.length>0
+  ?pools.weapon.filter(id=>{const cls=weaponClassFromId(id);return !cls||accountClasses.includes(cls);})
+  :pools?.weapon;
  return Array.from({length:region==='EffectGem'?1:ROLLS_PER_CHEST},()=>{
   let ticket=sample(rng,rows.reduce((sum,row)=>sum+row.weight,0));let row;
   for(const candidate of rows){if(ticket<candidate.weight){row=candidate;break;}ticket-=candidate.weight;}
@@ -113,6 +137,9 @@ export function rollRegionalChest(region,rng){
   const quantity=row.min+(row.max===row.min?0:sample(rng,row.max-row.min+1));
   if(row.kind==='dungeon_equipment'&&pools){
    return {kind:'dungeon_equipment',id:pools.equipment[sample(rng,pools.equipment.length)],quantity:1};
+  }
+  if(row.kind==='dungeon_weapon'&&pools&&filteredWeapons&&filteredWeapons.length>0){
+   return {kind:'dungeon_weapon',id:filteredWeapons[sample(rng,filteredWeapons.length)],quantity:1};
   }
   if(row.kind==='dungeon_weapon'&&pools){
    return {kind:'dungeon_weapon',id:pools.weapon[sample(rng,pools.weapon.length)],quantity:1};

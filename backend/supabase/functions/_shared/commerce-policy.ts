@@ -1,1 +1,1 @@
-export {purchaseEligibilityError,orderCommercePurchases} from '../../../src/shared/commerce-policy.ts';
+export {isCosmeticSetSku,purchaseEligibilityError,orderCommercePurchases} from '../../../src/shared/commerce-policy.ts';

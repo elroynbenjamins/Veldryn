@@ -51,7 +51,7 @@ export function AccountBonusesScreen({state,nowMs}:{state:GameState;nowMs?:numbe
 
   <DisclosureV2 title={a("What counts here")} expanded={showRules} onToggle={()=>setShowRules(value=>!value)}>
    <Text style={s.copy}>{a("A single view of modifiers that are actually active in gameplay right now. Collection ownership is account-wide; selected Faith and permanent boost sources follow the active character.")}</Text>
-   <Text style={s.copy}>{a("This screen reflects the same runtime multiplier calculation used by combat, skilling, rewards and other supported systems. Locked collectibles and inactive entitlements are not counted. Collection caps are already applied before the totals are shown.")}</Text>
+   <Text style={s.copy}>{a("This screen shows the bonuses that apply to combat, skilling and rewards right now. Locked collectibles and inactive entitlements are not counted. Collection caps are already applied before the totals are shown.")}</Text>
   </DisclosureV2>
  </ScrollView>;
 }

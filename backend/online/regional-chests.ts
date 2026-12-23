@@ -16,6 +16,14 @@ const chestPool=(region:Region)=>region==='EffectGem'?EFFECT_GEM_CHEST:CHESTS[re
 
 type Services = Pick<GameplayServices, 'rpc' | 'randomId'>;
 
+async function fetchAccountClasses(services: Services, accountId: string): Promise<string[]> {
+  const result = await services.rpc<{ classes: string[] }>(
+    'regional_chest_account_classes_v1',
+    { p_account_id: accountId }
+  );
+  return Array.isArray(result.classes) ? result.classes : [];
+}
+
 interface ChestLedgerEntry { earned: number; purchased: number }
 interface ChestSnapshotRaw {
   weekKey: string;
@@ -143,8 +151,9 @@ export function makeRegionalChestController(services: Services) {
         return bytes[0] % max;
       };
 
+      const accountClasses = await fetchAccountClasses(services, accountId);
       // A replayed request returns the rolls stored with its receipt, not these.
-      const rolls = rollRegionalChest(region, rng);
+      const rolls = rollRegionalChest(region, rng, accountClasses);
       const result = await services.rpc<{ status: 'opened' | 'already_opened'; rolls: unknown; requestId: string }>(
         'regional_chest_open_server_v2',
         { p_account_id: accountId, p_region: region, p_rolls: rolls, p_request_id: requestId }

@@ -9,6 +9,7 @@ import {ownedUltraLuxeTitles} from '../core/ultra-luxe-titles';
 import {useUltraLuxeNameSelection} from '../online/useUltraLuxeNameSelection';
 import {UltraLuxeNameStylePicker} from './profile/UltraLuxeNameStylePicker';
 import {sixLuxeNamesEnabled,type UltraLuxeGradientId} from '../online/ultra-luxe-name-readback';
+import type {StandardSetNameStyleId} from '../core/ultra-luxe-name-gradients';
 import {SettingToggle} from './SettingToggle';
 import type {GameState} from '../core/types';
 import {
@@ -28,7 +29,7 @@ function colorFields(draft:PlayerNameStylePreference,fallback:string|undefined):
   c:stored.gradientColors?.[2]??stored.gradientColors?.[1]??SUPPORTER_NAME_PRESETS[0].colors[2]};
 }
 
-export type PrestigeNamePicker={verifiedOwnedIds:readonly string[];selectedId?:string|null;saving?:boolean;error?:string;onSelect:(id:UltraLuxeGradientId|null)=>void};
+export type PrestigeNamePicker={verifiedOwnedIds:readonly string[];selectedId?:string|null;saving?:boolean;error?:string;onSelect:(id:UltraLuxeGradientId|StandardSetNameStyleId|null)=>void};
 export function PlayerNameStyleEditor({state,previewName,draft,onDraftChange,onSaveNameStyle,onInputDirtyChange,resetVersion=0,active=true,prestige}:{
  state:GameState;previewName?:string;draft:PlayerNameStylePreference;onDraftChange:(style:PlayerNameStylePreference)=>void;
  onSaveNameStyle:SavePlayerNameStyle;onInputDirtyChange?:(dirty:boolean)=>void;resetVersion?:number;active?:boolean;

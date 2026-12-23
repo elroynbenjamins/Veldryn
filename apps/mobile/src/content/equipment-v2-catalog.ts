@@ -86,7 +86,7 @@ export const EQUIPMENT_V2_SETS:readonly EquipmentV2Set[]=[
     "bonuses": [
       {
         "pieces": 2,
-        "affix": "potency",
+        "affix": "abilityDamage",
         "percent": 1
       }
     ]
@@ -189,7 +189,7 @@ export const EQUIPMENT_V2_SETS:readonly EquipmentV2Set[]=[
     "bonuses": [
       {
         "pieces": 2,
-        "affix": "potency",
+        "affix": "abilityDamage",
         "percent": 1.5
       },
       {
@@ -230,7 +230,7 @@ export const EQUIPMENT_V2_SETS:readonly EquipmentV2Set[]=[
       },
       {
         "pieces": 3,
-        "affix": "tenacity",
+        "affix": "armor",
         "percent": 1.5
       }
     ]
@@ -302,7 +302,7 @@ export const EQUIPMENT_V2_SETS:readonly EquipmentV2Set[]=[
       },
       {
         "pieces": 3,
-        "affix": "potency",
+        "affix": "abilityDamage",
         "percent": 2
       }
     ]
@@ -369,7 +369,7 @@ export const EQUIPMENT_V2_SETS:readonly EquipmentV2Set[]=[
     "bonuses": [
       {
         "pieces": 2,
-        "affix": "tenacity",
+        "affix": "armor",
         "percent": 1.5
       }
     ]
@@ -472,12 +472,12 @@ export const EQUIPMENT_V2_SETS:readonly EquipmentV2Set[]=[
     "bonuses": [
       {
         "pieces": 2,
-        "affix": "potency",
+        "affix": "abilityDamage",
         "percent": 2.5
       },
       {
         "pieces": 4,
-        "affix": "healingPower",
+        "affix": "abilityDamage",
         "percent": 2
       }
     ]

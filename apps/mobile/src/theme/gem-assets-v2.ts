@@ -12,8 +12,8 @@ export const GEM_SPRITE_V2_COLUMNS=6;
 export const GEM_SPRITE_V2_ROWS=4;
 export const GEM_SPRITE_V2_CELL=209;
 
-export const gemSpriteSourceV2=require('../../assets/gem-sprite-v2-merged.png') as ImageSourcePropType;
-export const rawGemSpriteSourceV2=require('../../assets/gem-sprite-v2-unrefined.png') as ImageSourcePropType;
+export const gemSpriteSourceV2=require('../../assets/gem-sprite-v2-merged.webp') as ImageSourcePropType;
+export const rawGemSpriteSourceV2=require('../../assets/gem-sprite-v2-unrefined.webp') as ImageSourcePropType;
 
 export interface GemArtworkCellV2{column:number;row:number;}
 

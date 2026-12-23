@@ -8,6 +8,7 @@ import {displayStatPrecise} from '../core/stat-display';
 import {useGameplayText} from '../i18n/gameplay';
 import {itemDetailContent,itemDetailText} from '../i18n/item-details';
 import {gemDisplayIdentityV2} from '../theme/gem-assets-v2';
+import {equipmentPouchText} from '../i18n/equipment-pouch-ui';
 import {weaponBonusStatText} from '../i18n/weapon-bonus-ux';
 import {GemArtwork} from './GemArtwork';
 import type {GearSlot} from '../core/types';
@@ -131,7 +132,7 @@ export function ProfileEquippedGearShowcase({gear,reduceMotion=false}:{gear:Prof
     </View>)}</View>:null}
     {!stats?<Text style={s.help}>{profileT(language,'Equipment details unavailable')}</Text>:null}
     {bonusRolls.length>0?<View style={s.statBlock}>
-     <Text style={s.detailCaption}>{gt('RANDOM BONUS ROLLS')} · {bonusRolls.length}</Text>
+     <Text style={s.detailCaption}>{equipmentPouchText(language,'RANDOM BONUS ROLLS')} · {bonusRolls.length}</Text>
      <View style={s.bonusPanel}>{bonusRolls.map(roll=><View key={roll.stat} style={s.bonusCompactGroup}>
       <View style={s.bonusRow}>
        <Text style={s.bonusLabel}>{weaponBonusStatText(language,roll.stat)}</Text>
@@ -141,7 +142,7 @@ export function ProfileEquippedGearShowcase({gear,reduceMotion=false}:{gear:Prof
       {roll.range?<Text style={s.rollRange}>{gt('Bonus range')}: +{(roll.range[0]/100).toFixed(1)}%–+{(roll.range[1]/100).toFixed(1)}%{roll.rollQuality?' · '+profileText(language,rarityMeta(roll.rollQuality).label):''}</Text>:null}
      </View>)}</View>
     </View>:null}
-    {trait?<View style={s.statBlock}><Text style={s.detailCaption}>{gt('INNATE TRAIT')}</Text><Text style={s.gemLine}>{contentText(trait)}</Text></View>:null}
+    {trait?<View style={s.statBlock}><Text style={s.detailCaption}>{equipmentPouchText(language,'INNATE TRAIT')}</Text><Text style={s.gemLine}>{contentText(trait)}</Text></View>:null}
     {item?.type==='gear'||sockets.some(socket=>socket.id)||unknownGemIds.length>0?<View style={s.gemBlock}>
      <View style={s.socketHeading}><Text style={s.detailCaption}>{gt('SOCKETS')}</Text>{selected.inspectionKnown&&!unknownGemIds.length?<Text style={s.detailSlot}>{sockets.filter(socket=>socket.id).length}/2</Text>:null}</View>
      {sockets.map(socket=><View key={socket.kind} style={s.socketRow}>

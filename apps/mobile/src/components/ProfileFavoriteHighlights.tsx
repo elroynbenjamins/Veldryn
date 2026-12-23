@@ -34,7 +34,7 @@ export function ProfileFavoriteHighlights({favoriteSkillId,favoriteSkillDetail,f
 
 function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C),elite=C.dark?'#A485CF':'#6D47A6',eliteSurface=C.dark?'#211D2B':'#F2ECF8';return StyleSheet.create({
  row:{flexDirection:'row',flexWrap:'wrap',gap:6},
- card:{flex:1,minWidth:220,minHeight:78,padding:8,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2,justifyContent:'center'},
+ card:{flex:1,minWidth:0,minHeight:78,padding:8,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2,justifyContent:'center'},
  rareCard:{borderColor:C.selectionLine,backgroundColor:C.selection},
  eliteCard:{borderColor:elite,backgroundColor:eliteSurface},
  prestigeCard:{borderColor:C.lineStrong,backgroundColor:C.warningSurface},

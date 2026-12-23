@@ -4,7 +4,7 @@ export function gearDraftIssueV2(draft:LoadoutGearV2,options:readonly LoadoutGea
  const ids=Object.values(draft);
  if(new Set(ids).size!==ids.length)return 'Review duplicate equipment.';
  if(Object.entries(draft).some(([slot,id])=>!options.some(o=>o.instanceId===id&&o.slot===slot&&o.eligible)))return 'Review unavailable equipment.';
- if(draft.offhand&&(!draft.weapon||options.find(o=>o.instanceId===draft.weapon)?.display?.hands!=='one'))return 'Offhand requires a one-handed weapon.';
+ if(draft.offhand&&!draft.weapon)return 'Offhand requires a weapon.';
  return null;
 }
 export function changeGearDraftV2(draft:LoadoutGearV2,options:readonly LoadoutGearOptionV2[],slot:LoadoutGearSlotV2,id:string|null):LoadoutGearV2|null{

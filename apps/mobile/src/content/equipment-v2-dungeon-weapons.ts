@@ -60,8 +60,8 @@ const ROLE_BY_CLASS:Readonly<Record<ClassId,'tank'|'damage'|'support'>>={
  DAWNKEEPER:'support',STONECALLER:'support',
 };
 
-/** Off-hands only exist for classes whose primary weapon leaves a hand free. */
-const ONE_HANDED=new Set<ClassId>(EQUIPMENT_V2_CLASS_WEAPONS.filter(w=>w.hands==='one').map(w=>w.classId));
+/** All classes can equip an offhand. */
+const ONE_HANDED=new Set<ClassId>(EQUIPMENT_V2_CLASS_WEAPONS.map(w=>w.classId));
 
 export const EQ2_DUNGEON_WEAPON_PIECES_V2:readonly LaunchPieceTupleV2[]=DUNGEONS.flatMap(d=>
  EQUIPMENT_V2_CLASS_WEAPONS.flatMap(archetype=>{
@@ -79,14 +79,13 @@ export const EQ2_DUNGEON_WEAPON_PIECES_V2:readonly LaunchPieceTupleV2[]=DUNGEONS
 
 /** Weapon archetype of a dungeon-drop armament, keyed by item id.
  *
- * Dungeon weapons are not catalogue recipes, so the Workshop cannot read their profile or hand
- * count from EQUIPMENT_V2_PIECES. Without this map a dungeon weapon falls back to its role's
- * default profile and is budgeted as one-handed, which silently halves every two-handed and
- * dual-wield drop. Keyed by the `_WEAPON_<CLASS>` suffix so Shiverlake's rows resolve too.
+ * Dungeon weapons are not catalogue recipes, so the Workshop cannot read their profile
+ * from EQUIPMENT_V2_PIECES. Without this map a dungeon weapon falls back to its role's
+ * default profile. Keyed by the `_WEAPON_<CLASS>` suffix so Shiverlake's rows resolve too.
  */
-export function eq2DungeonWeaponArchetype(itemId:string):{profile:EquipmentV2Profile;hands:'one'|'two'|'dual'}|undefined{
+export function eq2DungeonWeaponArchetype(itemId:string):{profile:EquipmentV2Profile;hands:'one'}|undefined{
  const match=/^EQ2_DUNGEON_[A-Z0-9_]*?_T[1-5]_WEAPON_([A-Z_]+)$/.exec(itemId);
  if(!match)return undefined;
  const archetype=EQUIPMENT_V2_CLASS_WEAPONS.find(w=>w.classId===match[1]);
- return archetype?{profile:archetype.profile,hands:archetype.hands}:undefined;
+ return archetype?{profile:archetype.profile,hands:'one'}:undefined;
 }

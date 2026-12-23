@@ -83,11 +83,7 @@ function rejectLiveEquipClash(state:GameState,actor:string,slot:GearSlot,hands?:
  const row=characterRow(state,actor);
  if(!row)throw new V2DraftCraftError('unknown_v2_virtual_character');
  if(row.character.equipment[slot])fail('v2_legacy_equipped_slot_conflict');
- if(slot==='weapon'&&hands!=='one'&&row.character.equipment.offhand)
-  fail('v2_legacy_equipped_slot_conflict');
- // Legacy weapon hand metadata is not source-complete in this branch.
- if(slot==='offhand'&&row.character.equipment.weapon)
-  fail('v2_legacy_weapon_hand_unverified');
+ // All weapons are one-handed; offhands are always compatible.
 }
 export function simulateEquipmentV2VirtualCustody(input:V2VirtualMoveInput){
  const {state,accountId,onlineVersion,onlineCharacterId,authoritativeWalletGold,command}=input;

@@ -114,8 +114,7 @@ export function readEquipmentV2VirtualCustody(
   const weapon=worn.find(row=>row.equippedSlot==='weapon');
   const offhand=worn.find(row=>row.equippedSlot==='offhand');
   const weaponDef=items.find(item=>item.id===weapon?.instanceId);
-  if(weaponDef&&weaponDef.exactItem.hands!=='one'&&offhand)
-   fail('v2_virtual_two_hand_conflict');
+  // All weapons are one-handed; no hand conflict possible.
  }
  return current;
 }

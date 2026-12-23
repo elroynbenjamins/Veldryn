@@ -6,13 +6,13 @@ import {GameButton} from './GameButton';
 import {useAuthSession} from '../online/AuthSessionProvider';
 import {loadAccountCommerceEntitlements} from '../online/play-billing';
 import {currentCommerceEntitlements,commerceEntitlementsMatchState,type CommerceEntitlementSnapshot} from '../core/commerce-presentation';
-import {appleCommerceProduct} from '../content/apple-commerce-products';
+import {appleCommerceProduct,APPLE_SUPPORTER_PLAN_PRODUCTS} from '../content/apple-commerce-products';
 import {APPLE_NATIVE_PURCHASES_RELEASED,appleSandboxRefundTestEnabled,requestAppleSandboxRefund} from '../online/apple-native-purchase';
 import {useApplePurchaseRuntime,type AppleStoreRuntime} from '../online/ApplePurchaseProvider';
 import {accountText} from '../i18n/account';
 import {useGameTheme} from '../theme/ThemeContext';
 import type {GameState} from '../core/types';
-import type {CommerceProductId} from '../content/commerce-products';
+import type {CommerceProductId,SupporterPlanId} from '../content/commerce-products';
 
 type Props={state:GameState;onChange:(next:GameState)=>void;online?:boolean;onRefreshCommerce?:(expectedAccountId:string)=>Promise<void>};
 export function AppleCommercePanel({state,online=false,onRefreshCommerce,runtime:runtimeOverride}:{state:Props['state'];online?:boolean;onRefreshCommerce?:Props['onRefreshCommerce'];runtime?:AppleStoreRuntime;onChange?:Props['onChange']}){
@@ -62,6 +62,10 @@ export function AppleCommercePanel({state,online=false,onRefreshCommerce,runtime
   const sku=appleCommerceProduct(id).productId;
   return !!port?.prices[sku]&&port.checkoutAvailable&&port.restoreAvailable&&(id!=='supporter_monthly'||port.supporterAvailable);
  };
+ const supporterPlanAvailable=(plan:SupporterPlanId)=>{
+  const sku=APPLE_SUPPORTER_PLAN_PRODUCTS[plan];
+  return !!port?.prices[sku]&&port.checkoutAvailable&&port.restoreAvailable&&port.supporterAvailable;
+ };
  const ready=!!port&&!!owned&&!checking&&!busy&&!!accountId&&port.checkoutAvailable&&port.restoreAvailable;
  const run=async(action:()=>Promise<void>)=>{
   if(flight.current||!accountId)return;
@@ -69,9 +73,14 @@ export function AppleCommercePanel({state,online=false,onRefreshCommerce,runtime
   try{await action()}catch{if(viewer.current===owner)setError('The purchase could not be verified. Restore purchases or try again later.')}
   finally{flight.current=false;if(viewer.current===owner)setBusy(false)}
  };
- const buy=(id:CommerceProductId)=>{
+ const buy=(id:CommerceProductId,plan?:SupporterPlanId)=>{
   if(!ready||!port||!available(id)||!owned|| (id==='vip'&&(owned.vip||owned.vipPlus))||(id==='vip_plus'&&owned.vipPlus)||(id==='supporter_monthly'&&owned.supporter))return;
-  void run(async()=>{await port.buy(appleCommerceProduct(id).productId)});
+  if(id==='supporter_monthly'&&plan){
+   const sku=APPLE_SUPPORTER_PLAN_PRODUCTS[plan];
+   void run(async()=>{await port.buy(sku)});
+  }else{
+   void run(async()=>{await port.buy(appleCommerceProduct(id).productId)});
+  }
  };
  const restore=()=>{
   if(!port?.restoreAvailable||busy||checking)return;
@@ -88,7 +97,10 @@ export function AppleCommercePanel({state,online=false,onRefreshCommerce,runtime
   {!!error&&<Text accessibilityRole="alert" style={s.error}>{a(error)}</Text>}
   {!!notice&&<Text accessibilityLiveRegion="polite" style={s.notice}>{a(notice)}</Text>}
   <CommerceCatalog billingStore="apple" language={language} owned={owned} checking={checking} signedIn={!!accountId} reduceMotion={state.settings.reduceMotion}
-   ready={ready} price={id=>port?.prices[appleCommerceProduct(id).productId]??a('Unavailable')} available={available} onBuy={buy}/>
+   ready={ready} price={id=>port?.prices[appleCommerceProduct(id).productId]??a('Unavailable')}
+   supporterPlanPrice={plan=>port?.prices[APPLE_SUPPORTER_PLAN_PRODUCTS[plan]]??a('Unavailable')}
+   supporterPlanAvailable={supporterPlanAvailable}
+   available={available} onBuy={buy}/>
   <Panel>
    <View style={s.actions}>
     <Text style={s.title}>{a('App Store purchases')}</Text>

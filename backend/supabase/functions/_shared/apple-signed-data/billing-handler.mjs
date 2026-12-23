@@ -22,7 +22,7 @@ export async function handleAppleBilling(request,deps){
   let body;try{body=JSON.parse(text)}catch{return response(400,{error:'INVALID_INPUT'})}
   if(!body||typeof body!=='object'||Array.isArray(body))return response(400,{error:'INVALID_INPUT'});
   const keys=Object.keys(body);
-  if(body.action==='context'&&keys.every(k=>['action','productId'].includes(k))&&(body.productId===undefined||['vip','vipplus','Supporter'].includes(body.productId))){
+  if(body.action==='context'&&keys.every(k=>['action','productId'].includes(k))&&(body.productId===undefined||['vip','vipplus','Supporter','SupporterQuarterly','SupporterSemiAnnual'].includes(body.productId))){
    const context=await deps.readContext(owner,body.productId);
    if(!same(owner,await deps.sessions.resolve(credential)))return response(409,{error:'ACCOUNT_CHANGED'});
    if(!context||['vip','vipPlus','supporter','checkoutAvailable','restoreAvailable'].some(k=>typeof context[k]!=='boolean'))return response(503,{error:'APPLE_CONTEXT_UNAVAILABLE'});

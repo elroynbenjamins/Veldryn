@@ -46,6 +46,8 @@ function sequence(raw){
  if(!Number.isSafeInteger(n)||n<=0)fail('invalid_sequence');
  return n;
 }
+const supporterProductId=id=>id==='Supporter'||id==='SupporterQuarterly'||id==='SupporterSemiAnnual';
+
 export function createAppleSettlementDatabase({config,permanentPool,supporterPool,now=Date.now}){
  requireStage(config);
  if(config.interactiveIdentityVerified!==true||typeof permanentPool?.connect!=='function'||
@@ -67,7 +69,7 @@ export function createAppleSettlementDatabase({config,permanentPool,supporterPoo
     if(subscription!==null||t.canonicalId!==(t.productId==='vip'?'vip':'vip_plus')||t.expiresDate!==null)fail('invalid_permanent_purchase');
     query='select private.apple_commit_permanent_settlement_candidate($1::uuid,$2::uuid,$3::uuid,$4::text,$5::text,$6::text,$7::text,$8::bigint,$9::bigint,$10::bigint) as receipt';
     args=[account,session,token,t.environment,t.productId,t.transactionId,t.originalTransactionId,t.purchaseDate,t.signedDate,t.revocationDate];
-   }else if(t.productId==='Supporter'&&config.supporterConfirmed===true){
+   }else if(supporterProductId(t.productId)&&t.canonicalId==='supporter_monthly'&&config.supporterConfirmed===true){
     const evidence=subscription;
     if(!evidence||immutable.some(k=>evidence.transaction?.[k]!==t[k]))fail('historical_subscription_review');
     if(evidence.transaction.revocationDate!==t.revocationDate||evidence.transaction.expiresDate!==t.expiresDate)fail('subscription_evidence_conflict');
@@ -76,10 +78,12 @@ export function createAppleSettlementDatabase({config,permanentPool,supporterPoo
     query='select private.apple_commit_subscription_candidate($1::uuid,$2::uuid,$3::uuid,$4::text,$5::bigint,$6::text,$7::bigint,$8::bigint,$9::bigint,$10::bigint,$11::bigint,$12::integer,$13::bigint,$14::boolean,$15::boolean,$16::timestamptz) as receipt';
     args=[account,session,token,t.originalTransactionId,evidence.requestSequence,v.transactionId,v.purchaseDate,v.signedDate,v.expiresDate,v.revocationDate,r.signedDate,evidence.status,r.gracePeriodExpiresDate??null,r.isInBillingRetryPeriod===true,r.autoRenewStatus===1,new Date(evidence.observedAt).toISOString()];
    }else fail('product_unavailable');
-   const kind=t.productId==='Supporter'?'supporter':'permanent';
+   const isSupporter=supporterProductId(t.productId);
+   const kind=isSupporter?'supporter':'permanent';
    const receipt=await transaction(kind==='supporter'?supporterPool:permanentPool,kind,async c=>{
     const r=one(await c.query(query,args)).receipt;
-    if(!r||r.accountId!==account||r.transactionId!==t.transactionId||r.productId!==t.productId||!['delivered','already_delivered','not_entitled','review'].includes(r.disposition))fail('receipt_binding');
+    const dbProductId=isSupporter?'Supporter':t.productId;
+    if(!r||r.accountId!==account||r.transactionId!==t.transactionId||r.productId!==dbProductId||!['delivered','already_delivered','not_entitled','review'].includes(r.disposition))fail('receipt_binding');
     return {accountId:account,transactionId:t.transactionId,productId:t.productId,disposition:r.disposition};
    });
    return {...receipt,durablyCommitted:true};

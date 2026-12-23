@@ -301,10 +301,21 @@ try{
    assert.deepEqual(await value(options,[live]),stored,'a fork is repeatable');
    assert.equal(await value('select private.party_event_path_open_v1($1)',[live]),null,'one fork a day');
    for(const [slot,sign,node] of stored)assert.ok(path.PARTY_EVENT_PATH_SIGN_TABLE[sign].some(([hidden])=>hidden===node),'a sign only hides what it may: '+sign+' '+node);
+   // The flag in the social answer: an open fork without your vote needs you; it reads as the caller only.
+   const uidBefore=(await one(`select current_setting('app.test_uid',true) as uid`)).uid;
+   const needsYou=async account=>{await db.query(`select set_config('app.test_uid',$1,false)`,[account]);return value('select public.party_event_attention_v1()');};
+   assert.deepEqual(await needsYou(voters[1]),{released:true,attention:true},'an open fork without a vote');
+   const social=await value('select public.social_notification_snapshot_v1()');
+   assert.deepEqual(social.partyEvent,{released:true,attention:true},'the social answer carries the flag');
+   assert.deepEqual(Object.keys(social).sort(),['chat','incoming','invites','partyEvent'],'and still its own three keys');
+   await db.query(`select set_config('app.test_uid','',false)`);
+   await rejects('select public.party_event_attention_v1()',[],'authentication_required');
    // Voting: members only, changeable, and decided when everyone has voted.
    await rejects(vote,[accounts[0],live,day,1],'PARTY_EVENT_MEMBER_NOT_ENROLLED');
    await rejects(vote,[voters[0],live,day,4],'PARTY_EVENT_PATH_INVALID');
    assert.equal((await value(vote,[voters[1],live,day,1])).resolved,false);
+   assert.equal((await needsYou(voters[1])).attention,false,'voted: nothing waits');
+   assert.equal((await needsYou(voters[0])).attention,true,'the member who has not voted is still asked');
    trail=await pathOf(voters[1]);
    assert.equal(trail.forks[0].ownSlot,1);assert.deepEqual(trail.forks[0].options.map(o=>o.votes),[1,0,0]);assert.equal(trail.forks[0].node,null);
    await db.query(vote,[voters[1],live,day,3]);
@@ -315,6 +326,8 @@ try{
    trail=await pathOf(voters[1]);
    assert.equal(trail.forks[0].status,'resolved');assert.equal(trail.forks[0].chosenSlot,2);assert.equal(trail.forks[0].node,stored[1][2]);
    await rejects(vote,[voters[1],live,day,1],'PARTY_EVENT_PATH_CLOSED');
+   assert.equal((await needsYou(voters[0])).attention,false,'a decided fork asks nobody');
+   await db.query(`select set_config('app.test_uid',$1,false)`,[uidBefore??'']);
    await db.query('select private.party_event_tick_v1()');
    assert.equal((await pathOf(voters[0])).forks.length,1,'the next fork waits for the next day');
    // What each node does during the week.
@@ -407,6 +420,6 @@ try{
  const open=(await db.query(`select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace
   where n.nspname in ('public','private') and (p.proname like 'party_event_%' or p.proname like 'party_sigil_%')
    and (has_function_privilege('anon',p.oid,'execute') or has_function_privilege('authenticated',p.oid,'execute')) order by 1`)).rows.map(r=>r.proname);
- assert.deepEqual(open,['party_sigil_name_style_apply_v1'],'only the own-account name style call is open to players');
+ assert.deepEqual(open,['party_event_attention_v1','party_sigil_name_style_apply_v1'],'only the own-account calls are open to players: the name style, and the read-only event flag');
  console.log('PASS: party events live service (finale, rankings, payout, Sigil shop, name styles, honours)');
 }finally{await db.close();}

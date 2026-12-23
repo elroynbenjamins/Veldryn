@@ -1567,4 +1567,77 @@ begin
   end if;
 end $$;
 
+
+-- ---------------------------------------------------------------------------------------------
+-- The event's flag in the social answer.
+-- The app already asks public.social_notification_snapshot_v1 for its badges. The Party Event's
+-- "needs you" flag rides along, so the dot costs no request of its own.
+-- ---------------------------------------------------------------------------------------------
+-- True when the caller's event has something with a deadline waiting for them: an open fork of the
+-- party path without their vote, or a reward not yet collected. Reads only; it says nothing about
+-- anyone but the caller. Mirrors partyEventNeedsAttention in the app.
+create or replace function public.party_event_attention_v1()
+returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare
+  v_uid uuid:=auth.uid();
+  v_enabled boolean:=false;
+  v_event private.party_weekly_event_instances_v2%rowtype;
+begin
+  if v_uid is null then raise exception 'authentication_required';end if;
+  select enabled into v_enabled from private.party_weekly_event_gate_v2 where id=1;
+  if not coalesce(v_enabled,false) then return jsonb_build_object('released',false,'attention',false);end if;
+  -- The same event the status shows: the latest one this account is enrolled in.
+  select i.* into v_event from private.party_weekly_event_members_v2 m
+  join private.party_weekly_event_instances_v2 i on i.id=m.event_id
+  where m.account_id=v_uid order by i.starts_at desc limit 1;
+  if v_event.id is null then return jsonb_build_object('released',true,'attention',false);end if;
+  return jsonb_build_object('released',true,'attention',
+    exists(select 1 from private.party_weekly_event_reward_entitlements_v2 r
+      where r.event_id=v_event.id and r.account_id=v_uid and r.status<>'granted')
+    or (v_event.status='active' and now()>=v_event.starts_at and now()<v_event.ends_at
+      and exists(select 1 from private.party_event_path_forks_v1 f
+        where f.event_id=v_event.id and f.status='open'
+          and not exists(select 1 from private.party_event_path_ballots_v1 b
+            where b.event_id=f.event_id and b.day=f.day and b.account_id=v_uid))));
+end $$;
+revoke all on function public.party_event_attention_v1() from public,anon,service_role;
+grant execute on function public.party_event_attention_v1() to authenticated;
+
+-- The social answer as before (20261130093130), plus 'partyEvent'. A failed read leaves its key
+-- null, so the app keeps what it had instead of clearing a badge.
+create or replace function public.social_notification_snapshot_v1()
+returns jsonb language plpgsql security invoker set search_path='' as $function$
+declare
+ v_incoming bigint;
+ v_invites jsonb;
+ v_chat jsonb;
+ v_party_event jsonb;
+begin
+ if auth.uid() is null then raise exception 'authentication_required'; end if;
+ begin
+  select count(*) into v_incoming from public.friend_request_list() r where r.direction='incoming';
+ exception when others then
+  raise warning 'social_notification_snapshot_v1 friend count failed: %', sqlstate;
+ end;
+ begin
+  v_invites := public.social_invitation_state_v1();
+ exception when others then
+  raise warning 'social_notification_snapshot_v1 invitation state failed: %', sqlstate;
+ end;
+ begin
+  v_chat := public.social_chat_attention_state_v1();
+ exception when others then
+  raise warning 'social_notification_snapshot_v1 chat attention failed: %', sqlstate;
+ end;
+ begin
+  v_party_event := public.party_event_attention_v1();
+ exception when others then
+  raise warning 'social_notification_snapshot_v1 party event attention failed: %', sqlstate;
+ end;
+ return jsonb_build_object('incoming',v_incoming,'invites',v_invites,'chat',v_chat,'partyEvent',v_party_event);
+end;
+$function$;
+revoke all on function public.social_notification_snapshot_v1() from public,anon,service_role;
+grant execute on function public.social_notification_snapshot_v1() to authenticated;
+
 commit;

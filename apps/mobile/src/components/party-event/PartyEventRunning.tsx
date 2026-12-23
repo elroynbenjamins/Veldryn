@@ -6,7 +6,7 @@ import {
  PARTY_EVENT_FULL_REWARD_POINTS,PARTY_EVENT_PARTICIPATION_POINTS,partyEventMemberPoints,partyEventRewardTier,partyEventStageGates,partyEventStageView,
  type PartyEventGate,type PartyEventInstance,type PartyEventStatus,
 } from '../../core/party-events-live';
-import {PARTY_EVENT_PREPARATION_COPY,partyEventVoteLabel} from '../../content/party-event-content';
+import {PARTY_EVENT_BOSS_BRIEFING,PARTY_EVENT_FAMILY_COPY,PARTY_EVENT_SUPPLY_PURPOSE,partyEventPreparationParts,partyEventVoteLabel} from '../../content/party-event-content';
 import type {PartyEventShared} from './party-event-styles';
 
 const DONATION_STEPS=[10,100] as const;
@@ -50,9 +50,11 @@ export function PartyEventRunning({event,status,busy,over,clock,n,s,gl,language,
   </View>:null}
 
   {orders.length&&!over?<View style={s.card}><Text style={s.cardTitle}>{gl('Supplies for this stage')}</Text>
+   <Text style={s.meta}>{gl(PARTY_EVENT_SUPPLY_PURPOSE[event.family])}</Text>
    {orders.map(order=>{
     const left=order.targetQuantity-order.donatedQuantity,held=ownedCount?.(order.itemId),give=(quantity:number)=>Math.min(quantity,left,held??quantity);
     const percent=Math.round(Math.min(1,order.donatedQuantity/Math.max(1,order.targetQuantity))*100);
+    const prep=order.kind==='optional'&&order.preparation?partyEventPreparationParts(event.family,order.preparation):null;
     return <View key={order.orderId} style={s.section}>
      <View style={s.order}>
       <ItemArtwork itemId={order.itemId} size={40}/>
@@ -66,7 +68,7 @@ export function PartyEventRunning({event,status,busy,over,clock,n,s,gl,language,
       </View>}
      </View>
      <View style={s.track}><View style={[s.fill,left<=0&&s.fillGood,{width:`${percent}%`}]}/></View>
-     {order.kind==='optional'&&order.preparation?<Text style={s.meta}>{gl(PARTY_EVENT_PREPARATION_COPY[order.preparation]??'')}</Text>:null}
+     {prep?<Text style={s.meta}>{gl(prep.name)}: {gl(prep.effect)}</Text>:null}
     </View>;})}
   </View>:null}
 
@@ -93,6 +95,11 @@ export function PartyEventRunning({event,status,busy,over,clock,n,s,gl,language,
     </View>;})}
    <Text style={s.meta}>{gl('{full} Event Points earn the full reward, {some} a smaller one.').replace('{full}',String(PARTY_EVENT_FULL_REWARD_POINTS)).replace('{some}',String(PARTY_EVENT_PARTICIPATION_POINTS))}</Text>
   </View>
+
+  {!over?<View style={s.card}><Text style={s.cardTitle}>{gl('The finale boss')}: {gl(PARTY_EVENT_FAMILY_COPY[event.family].boss)}</Text>
+   <Text style={s.copy}>{gl(PARTY_EVENT_BOSS_BRIEFING[event.family].does)}</Text>
+   <Text style={s.strong}>{gl('Bring')}: {gl(PARTY_EVENT_BOSS_BRIEFING[event.family].bring)}</Text>
+  </View>:null}
 
   {!over?<View style={s.card}><Text style={s.cardTitle}>{gl('Your gear for the finale')}</Text>
    <Text style={s.copy}>{gl('The finale is fought automatically when the week ends, with the gear each player last saved. Save again after you upgrade.')}</Text>

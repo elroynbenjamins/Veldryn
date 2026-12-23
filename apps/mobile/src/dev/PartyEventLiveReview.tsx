@@ -22,7 +22,7 @@ function build(scene:Scene,sigils:number):PartyEventStatus{
   supplyOrders:[order('o1',1,'required','GREENWOOD_LOG',600,600),order('o2',1,'required','COPPER_ORE',600,215),
    order('o3',2,'required','IRONWOOD_LOG',525,140,null,'uncommon'),order('o4',2,'required','IRONBLOOM',525,0,null,'uncommon'),
    order('o5',2,'optional','COPPER_ORE',300,300,'reinforced'),order('o6',2,'optional','IRONBLOOM',263,0,'provisions','uncommon'),order('o7',2,'optional','GREENWOOD_LOG',300,0,'specialist'),
-   order('o8',3,'required','OATHSTONE_ORE',450,0,null,'advanced')]};
+   order('o8',3,'required','CROWNWOOD_LOG',450,0,null,'advanced')]};
  const rest={active:false,eventStart:week,eventEnd:end,nextEventStart:next,family:'broken_caravan'} as const;
  const live={active:true,eventStart:week,eventEnd:end,nextEventStart:next,family:'broken_caravan'} as const;
  const event:PartyEventInstance|null=scene==='running'?base
@@ -61,6 +61,6 @@ export default function PartyEventLiveReview(){
  }),[scene,sigils,owned]);
  return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{padding:10,gap:10}}>
   <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{SCENES.map(item=><GameButton key={item} compact tone={scene===item?'primary':'secondary'} title={item} onPress={()=>setScene(item)}/>)}</View>
-  <PartyEventLivePanel key={scene} api={api} ownedCount={itemId=>itemId==='COPPER_ORE'?48:itemId==='GREENWOOD_LOG'?500:0}/>
+  <PartyEventLivePanel key={scene} api={api} partyRenown={34} ownedCount={itemId=>itemId==='COPPER_ORE'?48:itemId==='GREENWOOD_LOG'?500:0}/>
  </ScrollView>;
 }

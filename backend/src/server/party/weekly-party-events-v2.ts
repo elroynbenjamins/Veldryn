@@ -294,11 +294,15 @@ export const PARTY_EVENT_OPTIONAL_SUPPLY_SHARE = 0.5;
  * The five resources of each story, in delivery order: two Tier 1 for stage 1, two Tier 2 for
  * stage 2 and one Tier 3 for stage 3. Every story holds wood, ore and a herb, so each of the three
  * optional preparations has a resource of its own category to ask for.
+ *
+ * Each story leans on one kind: the Caravan on wood (wagons), the Hunt on herbs (bait and salves),
+ * the Reliquary on ore (tools and braces), the Wards on herbs and stone in equal parts. No two
+ * stories share more than two of their five resources.
  */
 export const PARTY_EVENT_SUPPLY_RECIPES: Readonly<Record<WeeklyPartyFamily, readonly [string, string, string, string, string]>> = {
-  broken_caravan: ['GREENWOOD_LOG', 'COPPER_ORE', 'IRONWOOD_LOG', 'IRONBLOOM', 'OATHSTONE_ORE'],
+  broken_caravan: ['GREENWOOD_LOG', 'COPPER_ORE', 'IRONWOOD_LOG', 'IRONBLOOM', 'CROWNWOOD_LOG'],
   nightfall_hunt: ['DEWLEAF', 'GREENWOOD_LOG', 'CAVELICHEN', 'ASTER_IRON_ORE', 'CROWN_SAGE'],
-  broken_wards: ['COPPER_ORE', 'RIVER_MINT', 'ASTER_IRON_ORE', 'IRONBLOOM', 'CROWNWOOD_LOG'],
+  broken_wards: ['RIVER_MINT', 'GREENWOOD_LOG', 'IRONBLOOM', 'ASTER_IRON_ORE', 'OATHSTONE_ORE'],
   lost_reliquary: ['COPPER_ORE', 'DEWLEAF', 'IRONWOOD_LOG', 'ASTER_IRON_ORE', 'OATHSTONE_ORE'],
 };
 const RECIPE_STAGES: readonly WeeklyPartyStage[] = [1, 1, 2, 2, 3];

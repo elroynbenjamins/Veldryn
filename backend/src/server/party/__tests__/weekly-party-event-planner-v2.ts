@@ -3,6 +3,7 @@ import {
   planServerPartyEvent,
   type TrustedPartyParticipant,
 } from '../weekly-party-event-planner-v2';
+import {PARTY_EVENT_SUPPLY_RECIPES} from '../weekly-party-events-v2';
 
 function assert(condition: unknown, label: string): asserts condition {
   if (!condition) throw new Error('hidden_party_event_planner: '+label);
@@ -51,11 +52,19 @@ const advanced=planServerPartyEvent({...input,participants:[
 assert(advanced.targetPoints===170,'full-party Heroic target');
 const need=(p:typeof plan)=>p.orders.filter(o=>o.kind==='required');
 assert(need(advanced).map(o=>o.stage+':'+o.itemId+':'+o.quantity).join('|')===
-  '1:GREENWOOD_LOG:1000|1:COPPER_ORE:1000|2:IRONWOOD_LOG:800|2:IRONBLOOM:800|3:OATHSTONE_ORE:700',
+  '1:GREENWOOD_LOG:1000|1:COPPER_ORE:1000|2:IRONWOOD_LOG:800|2:IRONBLOOM:800|3:CROWNWOOD_LOG:700',
   'a full Heroic party owes the Broken Caravan recipe: two Tier 1, two Tier 2, one Tier 3');
 assert(advanced.orders.filter(o=>o.kind==='optional').map(o=>o.preparation+':'+o.itemId+':'+o.quantity).join('|')===
   'reinforced:COPPER_ORE:500|provisions:IRONBLOOM:400|specialist:GREENWOOD_LOG:500','preparations ask for half an order');
 assert(advanced.requiredGatherMinutes===Math.round(need(advanced).reduce((s,o)=>s+o.estimatedGatherSeconds,0)/60),'gather time is reported from the orders');
+{
+  const stories=Object.entries(PARTY_EVENT_SUPPLY_RECIPES);
+  for(const [a,first] of stories)for(const [b,second] of stories){
+    if(a>=b)continue;
+    assert(first.filter(item=>second.includes(item)).length<=2,'stories share at most two resources: '+a+' and '+b);
+  }
+  assert(new Set(stories.map(([,recipe])=>recipe.join())).size===4,'every story has its own recipe');
+}
 for(const difficulty of ['standard','veteran','heroic'] as const){
   const full=planServerPartyEvent({...input,participants:[veteran('a'),veteran('b'),veteran('c'),veteran('d')],difficulty});
   assert(need(full).length===5&&new Set(need(full).map(o=>o.itemId)).size===5,'five different resources: '+difficulty);

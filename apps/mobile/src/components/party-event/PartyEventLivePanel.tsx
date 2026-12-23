@@ -9,7 +9,7 @@ import {localizedItemName} from '../../i18n/starter-item-names';
 import {partyEventsApi,type PartyEventsApi} from '../../online/party-events';
 import {
  PARTY_EVENT_DIFFICULTIES,PARTY_EVENT_FULL_REWARD_POINTS,PARTY_EVENT_PARTICIPATION_POINTS,
- partyEventCountdown,partyEventErrorText,partyEventNextFamily,partyEventNextStep,partyEventPhase,partyEventStageProgress,partyEventTargetForSize,
+ partyEventCountdown,partyEventErrorText,partyRenownStanding,partyEventNextFamily,partyEventNextStep,partyEventPhase,partyEventStageProgress,partyEventTargetForSize,
  type PartyEventDifficulty,type PartyEventNextStep,type PartyEventRankingMetric,type PartyEventRankings as PartyEventBoard,type PartyEventRewardChoice,
  type PartyEventStatus,type PartySigilShopSnapshot,
 } from '../../core/party-events-live';
@@ -50,12 +50,14 @@ export interface PartyEventLivePanelProps{
  onRewardsChanged?:()=>void|Promise<unknown>;
  /** How many of an item the player holds in their bag, for supply donations. */
  ownedCount?:(itemId:string)=>number;
+ /** The account's Party Renown from the saved game. Left out, the standing card is hidden. */
+ partyRenown?:number;
  api?:PartyEventsApi;
 }
 
 /** The live Party Event: this week's story, the party's progress, the Day 8 finale and its
  * reward, the Sigil shop and the rankings. Renders nothing until the server opens the feature. */
-export function PartyEventLivePanel({onRewardsChanged,ownedCount,api=partyEventsApi}:PartyEventLivePanelProps){
+export function PartyEventLivePanel({onRewardsChanged,ownedCount,partyRenown,api=partyEventsApi}:PartyEventLivePanelProps){
  const C=useGameTheme(),s=useMemo(()=>makePartyEventStyles(C),[C]),{gl,language}=useGameplayText();
  const n=(value:number)=>formatLocalizedNumber(language,value);
  const mounted=useRef(true);
@@ -110,6 +112,7 @@ export function PartyEventLivePanel({onRewardsChanged,ownedCount,api=partyEvents
   :event?[gl(PARTY_EVENT_DIFFICULTY_COPY[event.difficulty].name),gl('Event over')]:[];
  const eyebrow=gl(resting?'NEXT PARTY EVENT':phase==='finished'||phase==='reward_ready'?'PARTY EVENT · RESULT':'PARTY EVENT · THIS WEEK');
  const step=partyEventNextStep(status),stepText=gl(NEXT_STEP_TEXT[step.kind]).replace('{left}',n('left' in step?step.left:0));
+ const standing=partyRenown===undefined?null:partyRenownStanding(partyRenown);
  const tabs:Tab[]=status.rankingsReleased?['event','shop','rankings']:['event','shop'];
  const openTab=(next:Tab)=>{setTab(next);setError('');setNotice('');};
  const size=status.party?.memberCount??0,target=partyEventTargetForSize(size);
@@ -123,7 +126,7 @@ export function PartyEventLivePanel({onRewardsChanged,ownedCount,api=partyEvents
 
   {tab==='event'?<View style={s.body}>
    {stepText?<PartyEventNextStepCard s={s} gl={gl} text={stepText}/>:null}
-   {live&&event?<PartyEventStageRoad s={s} gl={gl} stage={over||step.kind==='ready'||step.kind==='save_gear'?4:event.stage} progress={over?[1,1,1]:partyEventStageProgress(event)}/>:null}
+   {live&&event?<PartyEventStageRoad s={s} gl={gl} stage={over||step.kind==='ready'||step.kind==='save_gear'?4:event.stage} progress={over?[1,1,1]:partyEventStageProgress(event)} family={event.family}/>:null}
 
    {resting?<>
     <View style={s.card}><Text style={s.cardTitle}>{gl('How a Party Event works')}</Text>
@@ -171,7 +174,7 @@ export function PartyEventLivePanel({onRewardsChanged,ownedCount,api=partyEvents
       :(Object.keys(PARTY_EVENT_REWARD_COPY) as PartyEventRewardChoice[]).map(item=>{
        const locked=event.reward!.choice,shown=locked??choice,on=shown===item;
        const bundle=partyEventRewardBundle({difficulty:event.difficulty,performanceBand:event.reward!.rewardBand,personalPoints:event.reward!.personalPoints,choice:item});
-       const parts=[bundle.gold?n(bundle.gold)+' '+gl('Gold'):'',bundle.combatXp?n(bundle.combatXp)+' '+gl('combat XP'):'',bundle.skillXp?n(bundle.skillXp)+' '+gl('profession XP'):''].filter(Boolean).join(' · ');
+       const parts=[bundle.gold?n(bundle.gold)+' '+gl('Gold'):'',bundle.combatXp?n(bundle.combatXp)+' '+gl('combat XP'):'',bundle.skillXp?n(bundle.skillXp)+' '+gl('profession XP'):'',bundle.partyRenown?'+'+n(bundle.partyRenown)+' '+gl('Renown'):''].filter(Boolean).join(' · ');
        return <Pressable key={item} accessibilityRole="radio" accessibilityState={{selected:on,disabled:!!locked&&locked!==item}} disabled={!!locked} onPress={()=>setChoice(item)} style={[s.option,on&&s.optionOn,!!locked&&locked!==item&&s.dim]}>
         <View style={[s.radio,on&&s.radioOn]}>{on?<View style={s.radioDot}/>:null}</View>
         <View style={s.flex}><Text style={s.optionTitle}>{gl(PARTY_EVENT_REWARD_COPY[item].name)}</Text><Text style={s.meta}>{parts}</Text></View></Pressable>;})}
@@ -189,6 +192,14 @@ export function PartyEventLivePanel({onRewardsChanged,ownedCount,api=partyEvents
     </View>
     {status.cadence.nextEventStart?<Text style={s.meta}>{gl('Next event in')} {clock(status.cadence.nextEventStart)}</Text>:null}</>:null}
    {phase==='none'?<Text style={s.copy}>{gl('No Party Event to show right now.')}</Text>:null}
+   {standing?<View style={s.card} accessible accessibilityLabel={gl('Party Renown')+': '+gl(standing.name)+', '+n(standing.renown)}>
+    <View style={s.between}><Text style={s.cardTitle}>{gl('Party Renown')}</Text>
+     <View style={s.badge}><Text style={s.badgeText}>{gl('Rank {rank}').replace('{rank}',String(standing.rank))} · {gl(standing.name)}</Text></View></View>
+    <View style={s.track}><View style={[s.fill,{width:`${Math.round(standing.progress*100)}%`}]}/></View>
+    <Text style={s.meta}>{standing.nextName?gl('{renown} Renown · {left} more for {next}').replace('{renown}',n(standing.renown)).replace('{left}',n(standing.toNext)).replace('{next}',gl(standing.nextName))
+     :gl('{renown} Renown · the highest rank').replace('{renown}',n(standing.renown))}</Text>
+    <Text style={s.meta}>{gl('Your standing as a party player. Every full reward adds Renown, more on harder difficulties. It is never spent.')}</Text>
+   </View>:null}
   </View>:null}
 
   {tab==='shop'?<PartyEventShop {...shared} shop={shop} busy={busy}

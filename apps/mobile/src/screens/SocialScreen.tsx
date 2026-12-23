@@ -38,7 +38,7 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {PARTY_UNLOCK_LEVEL} from '../core/feature-unlocks';
 type SocialBoard={cards:RecruitmentCardView[];own:RecruitmentCardView[]};
 const EMPTY_BOARD:SocialBoard={cards:[],own:[]};
-export function SocialScreen({mode='legacy',initialTab='party',characterLevel=0,onGuild,onAccount,onInvitationsChanged,partyUnlocked,onTabChange,onRecruitment,onParty,onRewardsChanged,ownedItemCount}:{onRewardsChanged?:()=>void|Promise<unknown>;ownedItemCount?:(itemId:string)=>number;mode?:'party'|'recruitment'|'legacy';initialTab?:SocialHubTab;characterLevel?:number;partyUnlocked?:boolean;onGuild:()=>void;onAccount:()=>void;onInvitationsChanged?:()=>void;onTabChange?:(tab:SocialHubTab)=>void;onRecruitment?:(area:'party'|'guild')=>void;onParty?:()=>void}){
+export function SocialScreen({mode='legacy',initialTab='party',characterLevel=0,onGuild,onAccount,onInvitationsChanged,partyUnlocked,onTabChange,onRecruitment,onParty,onRewardsChanged,ownedItemCount,partyRenown}:{partyRenown?:number;onRewardsChanged?:()=>void|Promise<unknown>;ownedItemCount?:(itemId:string)=>number;mode?:'party'|'recruitment'|'legacy';initialTab?:SocialHubTab;characterLevel?:number;partyUnlocked?:boolean;onGuild:()=>void;onAccount:()=>void;onInvitationsChanged?:()=>void;onTabChange?:(tab:SocialHubTab)=>void;onRecruitment?:(area:'party'|'guild')=>void;onParty?:()=>void}){
  const st=useSocialText(),pt=usePartyProgressUiText(),{gl}=useGameplayText();
   const language=useGameLanguage();
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
@@ -186,7 +186,7 @@ export function SocialScreen({mode='legacy',initialTab='party',characterLevel=0,
  </>;
  // Shown with or without a party: it tells a solo player what the event needs. Renders nothing
  // until the server opens Party Events.
- const partyEventPanel=social.accountId?<PartyEventLivePanel key={social.accountId+':'+(social.party?.id??'')} onRewardsChanged={onRewardsChanged} ownedCount={ownedItemCount}/>:null;
+ const partyEventPanel=social.accountId?<PartyEventLivePanel key={social.accountId+':'+(social.party?.id??'')} onRewardsChanged={onRewardsChanged} ownedCount={ownedItemCount} partyRenown={partyRenown}/>:null;
  const partyExtras=social.party?<>
    {(liveEvent||rankings.length>0)?<>
     <Pressable accessibilityRole="button" accessibilityState={{expanded:showPartyEvents}} onPress={()=>setShowPartyEvents(value=>!value)} style={s.prefsHeader}><Text style={s.prefsHeaderLabel}>{gl("Party events")}</Text><Text style={s.chevron}>{showPartyEvents?'−':'+'}</Text></Pressable>

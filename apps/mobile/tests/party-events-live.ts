@@ -139,3 +139,21 @@ import {weeklyPartyBudget} from '../../../backend/src/server/party/weekly-party-
   assert.ok(bundle.gold>0);assert.equal(bundle.companionEssence,0);assert.equal(bundle.bondstones,0);assert.deepEqual(bundle.materials,{});
  }
 }
+{
+ // Party Renown is a standing: it only ever maps to a rank.
+ const {partyRenownStanding,PARTY_RENOWN_RANKS}=require('../src/core/party-events-live') as typeof import('../src/core/party-events-live');
+ const zero=partyRenownStanding(0),mid=partyRenownStanding(34),top=partyRenownStanding(9999);
+ if(zero.rank!==1||zero.name!=='Newcomer'||zero.toNext!==10)throw new Error('renown: a new account is a Newcomer');
+ if(mid.name!=='Pathfinder'||mid.nextName!=='Roadwarden'||mid.toNext!==26||mid.progress<=0||mid.progress>=1)throw new Error('renown: 34 is a Pathfinder, 26 short of Roadwarden');
+ if(top.rank!==PARTY_RENOWN_RANKS.length||top.nextName!==null||top.progress!==1)throw new Error('renown: the ladder ends');
+ if(partyRenownStanding(Number.NaN).renown!==0||partyRenownStanding(-5).rank!==1)throw new Error('renown: bad input is zero');
+ // Every story has its own words for the road, the preparations and the boss.
+ const content=require('../src/content/party-event-content') as typeof import('../src/content/party-event-content');
+ const families=Object.keys(content.PARTY_EVENT_FAMILY_COPY) as (keyof typeof content.PARTY_EVENT_FAMILY_COPY)[];
+ const distinct=(values:string[],label:string)=>{if(new Set(values).size!==values.length)throw new Error('party stories repeat: '+label);};
+ distinct(families.flatMap(family=>[...content.PARTY_EVENT_FAMILY_STAGE_NAMES[family]]),'stage names');
+ distinct(families.map(family=>content.PARTY_EVENT_BOSS_BRIEFING[family].does),'boss briefing');
+ distinct(families.map(family=>content.PARTY_EVENT_SUPPLY_PURPOSE[family]),'supply purpose');
+ distinct(families.flatMap(family=>['reinforced','provisions','specialist'].map(key=>content.partyEventPreparationParts(family,key)!.name)),'preparation names');
+ if(content.partyEventPreparationParts('broken_caravan','unknown')!==null)throw new Error('an unknown preparation has no label');
+}

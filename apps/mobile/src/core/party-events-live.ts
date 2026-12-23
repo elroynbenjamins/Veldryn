@@ -181,6 +181,21 @@ export function partyEventTiersToNextBand(tiers:number):number{
  const band=partyEventBandForTiers(tiers);
  return band>=6?0:band*2-tiers;
 }
+/** Party Renown is standing, not a currency: every full reward adds some (more on harder
+ * difficulties), it is never spent, and it only decides the rank shown here. */
+export const PARTY_RENOWN_RANKS=[
+ {name:'Newcomer',at:0},{name:'Companion',at:10},{name:'Pathfinder',at:30},{name:'Roadwarden',at:60},
+ {name:'Banner Bearer',at:100},{name:'Trailblazer',at:150},{name:'Party Legend',at:220},
+] as const;
+export interface PartyRenownStanding{renown:number;rank:number;name:string;nextName:string|null;toNext:number;progress:number}
+export function partyRenownStanding(renown:number):PartyRenownStanding{
+ const total=Number.isFinite(renown)?Math.max(0,Math.floor(renown)):0;
+ let rank=0;
+ PARTY_RENOWN_RANKS.forEach((entry,index)=>{if(total>=entry.at)rank=index;});
+ const here=PARTY_RENOWN_RANKS[rank]!,next=PARTY_RENOWN_RANKS[rank+1]??null;
+ return {renown:total,rank:rank+1,name:here.name,nextName:next?.name??null,toNext:next?next.at-total:0,
+  progress:next?(total-here.at)/(next.at-here.at):1};
+}
 export type PartyEventTierState='cleared'|'fell'|'unreached';
 /** The twelve finale tiers in order: cleared, the one the party fell on, and those never reached. */
 export function partyEventTierLadder(tiersCleared:number):PartyEventTierState[]{

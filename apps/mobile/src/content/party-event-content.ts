@@ -14,6 +14,21 @@ export const PARTY_EVENT_DIFFICULTY_COPY:Readonly<Record<PartyEventDifficulty,{n
  heroic:{name:'Heroic',detail:'For well-geared parties. The toughest finale.'},
 };
 export const PARTY_EVENT_STAGE_NAMES=['Gather','Decide','Prepare'] as const;
+/** What the three stages are called inside each story. The work is the same (gather, decide,
+ * prepare); the road reads as that story's own journey. Keep each name to one short word. */
+export const PARTY_EVENT_FAMILY_STAGE_NAMES:Readonly<Record<PartyEventFamily,readonly [string,string,string]>>={
+ broken_caravan:['Salvage','Route','Escort'],
+ nightfall_hunt:['Track','Stalk','Corner'],
+ broken_wards:['Mend','Hold','Seal'],
+ lost_reliquary:['Descend','Unlock','Breach'],
+};
+/** What the supplies are for in each story, shown above the supply list. */
+export const PARTY_EVENT_SUPPLY_PURPOSE:Readonly<Record<PartyEventFamily,string>>={
+ broken_caravan:'Mostly wood: the wagons have to be rebuilt before they can roll.',
+ nightfall_hunt:'Mostly herbs: bait, salves and scent to stay on the trail.',
+ broken_wards:'Herbs and stone in equal parts, to cleanse and reset the ward stones.',
+ lost_reliquary:'Mostly ore: tools and braces to hold the vault open.',
+};
 const VOTE_LABELS:Readonly<Record<string,string>>={
  guard_the_wagons:'Guard the wagons',chase_the_raiders:'Chase the raiders',scout_the_pass:'Scout the pass',
  storm_the_camp:'Storm the camp',ambush_the_warlord:'Ambush the warlord',
@@ -26,10 +41,29 @@ const VOTE_LABELS:Readonly<Record<string,string>>={
 };
 const readable=(id:string)=>id.replace(/_/g,' ').replace(/^./,letter=>letter.toUpperCase());
 export const partyEventVoteLabel=(choice:string)=>VOTE_LABELS[choice]??readable(choice);
-export const PARTY_EVENT_PREPARATION_COPY:Readonly<Record<string,string>>={
- reinforced:'Reinforced: the party takes less damage in the finale',
- provisions:'Provisions: more healing in the finale',
- specialist:'Specialist: the party hits harder in the finale',
+/** Each story's own name for the three preparations. The effect is the same in every story. */
+const PREPARATION_NAMES:Readonly<Record<PartyEventFamily,Readonly<Record<string,string>>>>={
+ broken_caravan:{reinforced:'Plated wagons',provisions:'Field rations',specialist:'Hired crossbows'},
+ nightfall_hunt:{reinforced:'Hide armour',provisions:"Hunter's stew",specialist:'Barbed snares'},
+ broken_wards:{reinforced:'Runed bulwark',provisions:'Warding incense',specialist:'Focus rods'},
+ lost_reliquary:{reinforced:'Vault braces',provisions:'Lamp oil and salves',specialist:'Seal breakers'},
+};
+const PREPARATION_EFFECT:Readonly<Record<string,string>>={
+ reinforced:'the party takes less damage in the finale',
+ provisions:'more healing in the finale',
+ specialist:'the party hits harder in the finale',
+};
+export const partyEventPreparationParts=(family:PartyEventFamily,preparation:string):{name:string;effect:string}|null=>{
+ const effect=PREPARATION_EFFECT[preparation];
+ return effect?{name:PREPARATION_NAMES[family]?.[preparation]??readable(preparation),effect}:null;
+};
+/** What the finale boss of each story does, and what helps. Mirrors the boss kits in
+ * weekly-party-boss-traits-v90; no numbers are promised here. */
+export const PARTY_EVENT_BOSS_BRIEFING:Readonly<Record<PartyEventFamily,{does:string;bring:string}>>={
+ broken_caravan:{does:'Cleaves the whole party and leaves it taking more damage, then hits one target very hard.',bring:'A sturdy tank and interrupts.'},
+ nightfall_hunt:{does:'Makes the whole party bleed and finishes off anyone left wounded.',bring:'Healing that keeps everyone topped up.'},
+ broken_wards:{does:'Hides behind shields and weakens the damage your party deals.',bring:'Strong damage dealers to break the shields quickly.'},
+ lost_reliquary:{does:'Shadow that lingers on the whole party, from behind the largest shields of any boss.',bring:'Steady healing and damage that lasts a long fight.'},
 };
 export const PARTY_EVENT_REWARD_COPY:Readonly<Record<PartyEventRewardChoice,{name:string;detail:string}>>={
  warrior:{name:"Warrior's Cache",detail:'Gold and combat XP.'},

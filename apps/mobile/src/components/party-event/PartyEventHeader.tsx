@@ -1,5 +1,5 @@
 import {Image,Text,View} from 'react-native';
-import {PARTY_EVENT_STAGE_NAMES} from '../../content/party-event-content';
+import {PARTY_EVENT_FAMILY_STAGE_NAMES,PARTY_EVENT_STAGE_NAMES} from '../../content/party-event-content';
 import {partyEventBannerArt,partyEventFamilyTint,partySigilArt} from '../../theme/party-event-art';
 import type {PartyEventFamily} from '../../core/party-events-live';
 import type {PartyEventShared} from './party-event-styles';
@@ -36,8 +36,9 @@ export function PartyEventNextStepCard({text,s,gl}:Pick<PartyEventShared,'s'|'gl
 /** Gather, Decide, Prepare, Finale drawn as a road. `progress` is how far along each of the
  * three stages the party is (0 to 1); `stage` is the one in play, 4 once the goal is met, 0 for
  * a road shown only as an explanation. It is a picture of progress, not a control. */
-export function PartyEventStageRoad({stage,progress,finaleDone=false,s,gl}:Pick<PartyEventShared,'s'|'gl'>&{stage:0|1|2|3|4;progress:readonly [number,number,number];finaleDone?:boolean}){
- const names=[...PARTY_EVENT_STAGE_NAMES,'Finale'];
+export function PartyEventStageRoad({stage,progress,finaleDone=false,family,s,gl}:Pick<PartyEventShared,'s'|'gl'>&{stage:0|1|2|3|4;progress:readonly [number,number,number];finaleDone?:boolean;
+ /** Names the stages after this story. Left out, the road uses the general names. */family?:PartyEventFamily|null}){
+ const names=[...(family?PARTY_EVENT_FAMILY_STAGE_NAMES[family]:PARTY_EVENT_STAGE_NAMES),'Finale'];
  const half=(segment:number,second:boolean)=>{const value=progress[segment]??0;return Math.round(Math.max(0,Math.min(1,second?value*2-1:value*2))*100);};
  const summary=stage===0?names.map(name=>gl(name)).join(', '):gl('Stage {stage} of 4: {name}').replace('{stage}',String(stage)).replace('{name}',gl(names[stage-1]));
  return <View style={s.road} accessible accessibilityLabel={summary}>

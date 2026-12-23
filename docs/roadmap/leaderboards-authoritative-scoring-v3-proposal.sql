@@ -780,6 +780,10 @@ BEGIN
   SELECT coalesce((
     SELECT jsonb_agg(jsonb_build_object(
       'rank',pg.rank_position,
+      -- Every listed row is a profile its owner set to public, and the profile
+      -- it opens is the same one any player can already reach from chat. Guild
+      -- rows carry no account id: a guild is not a person.
+      'accountId',pg.account_id,
       'entityType','account','displayName',pg.display_name,
       'guildTag',pg.guild_tag,'guildTagColorId',pg.guild_tag_color_id,
       'value',pg.value,'secondaryValue',pg.secondary_value,
@@ -818,7 +822,8 @@ BEGIN
   -- visible here who would not be visible on their own page.
   coalesce((
     SELECT jsonb_agg(jsonb_build_object(
-      'rank',n.rank_position,'entityType','account','displayName',n.display_name,
+      'rank',n.rank_position,'accountId',n.account_id,
+      'entityType','account','displayName',n.display_name,
       'guildTag',n.guild_tag,'guildTagColorId',n.guild_tag_color_id,
       'value',n.value,'secondaryValue',n.secondary_value,
       'playerBadges',private.player_badges_v1(n.account_id),

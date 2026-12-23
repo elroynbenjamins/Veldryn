@@ -15,6 +15,13 @@ export function rankingCanStartRead(
 }
 
 /** Request one extra server row so a full last page cannot display a false Next button. */
+/** The shape Supabase account ids take. A row whose id is not one of these is
+ * treated as having none at all, rather than sent to the profile endpoint. */
+export const RANKING_ACCOUNT_ID_PATTERN=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export function rankingOpenableAccount(entry:{accountId?:string;entityType:'account'|'guild'}):string|undefined{
+  if(entry.entityType!=='account'||typeof entry.accountId!=='string')return undefined;
+  return RANKING_ACCOUNT_ID_PATTERN.test(entry.accountId)?entry.accountId:undefined;
+}
 export const RANKING_PAGE_SIZE=50;
 export const RANKING_MAX_OFFSET=10000;
 export function rankingPageOffset(page:number,pageSize=RANKING_PAGE_SIZE):number {

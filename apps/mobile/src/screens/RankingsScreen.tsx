@@ -4,7 +4,7 @@ import {socialLabel,socialText} from '../i18n/social';
 import {formatLocalizedNumber} from '../i18n/translator';
 import {accountText} from '../i18n/account';
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {AppState,Image,Pressable,ScrollView,type ImageSourcePropType,type ScrollViewInstance,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
+import {AppState,Image,Pressable,ScrollView,type ScrollViewInstance,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {GameButton} from '../components/GameButton';
 import {ActionFeedback} from '../components/ActionFeedback';
 import {EmptyState} from '../components/EmptyState';
@@ -12,29 +12,21 @@ import {LoadingState} from '../components/LoadingState';
 import {CompactPlayerIdentity} from '../components/CompactPlayerIdentity';
 import {GameModalSurface,GameModalHeader} from '../components/GameModalSurface';
 import {dungeonScopeOptions} from '../core/dungeon-scope-options';
+import {rankingBoardArt} from '../theme/ranking-board-art';
 import {RANKING_BOARDS,visibleRankingGroups,type RankingBoardId,type RankingBoardSnapshot,type RankingGroup,type RankingEntry} from '../core/rankings';
 import {ARENA_RELEASED} from '../core/release-flags';
 import {rankingsClient,rankingsOnlineConfigured} from '../online/rankings-client';
 import {useAuthSession} from '../online/AuthSessionProvider';
 import {ShortLivedReadCache} from '../core/short-lived-read-cache';
 import {RANKING_PAGE_TTL_MS,rankingReadKey} from '../core/screen-read-policy-v2';
-import {RANKING_PAGE_SIZE,rankingPageOffset,projectRankingPage,splitRankingDisplay,rankingCanStartRead,type PendingRankingRead} from '../core/ranking-pagination';
+import {rankingOpenableAccount,RANKING_PAGE_SIZE,rankingPageOffset,projectRankingPage,splitRankingDisplay,rankingCanStartRead,type PendingRankingRead} from '../core/ranking-pagination';
 import {radii,spacing,typography,equipmentTheme,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import {rankingPositionPresentation} from '../core/social-identity';
-import {RankingPodium,RankingGapDivider,RankingStandingBar} from '../components/RankingStanding';
+import {RankingPodium,RankingGapDivider,RankingStandingBar,PlayerTarget} from '../components/RankingStanding';
+import {ChatPlayerSheet,type ChatPlayerIdentity} from '../components/ChatPlayerSheet';
 import {rankingTopPercent,rankingGapToNext,rankingContextRows,RANKING_HEAD_ROWS} from '../core/ranking-standing';
 
-// Use the same authored pixel-art navigation sprites as the rest of VELDRYN.
-// These are presentation-only; group IDs and ranking scores never change.
-const RANKING_GROUP_ART:Record<RankingGroup,ImageSourcePropType>={
-  Account:require('../../assets/ui-icons-v2/small/account.webp'),
-  Professions:require('../../assets/ui-icons-v2/small/skills.webp'),
-  Competitive:require('../../assets/navigation-icons-v4/training.webp'),
-  Dungeons:require('../../assets/navigation-icons-v4/dungeon.webp'),
-  Events:require('../../assets/ui-icons-v2/small/events.webp'),
-  Guilds:require('../../assets/navigation-icons-v4/guild.webp'),
-};
 /** Groups whose underlying feature the account has not unlocked yet are shown,
  * not hidden: an empty Dungeon Tier board reads as a broken feature, while a
  * locked chip that states its own requirement reads as something to work
@@ -44,11 +36,20 @@ export function RankingsScreen({lockedGroups={}}:{lockedGroups?:Partial<Record<R
  const st=useSocialText();
  const language=useGameLanguage();
  const rankingValueLabel=(id:RankingBoardId,value:number)=>{const unit=RANKING_BOARDS.find(row=>row.id===id)!.unit;const number=formatLocalizedNumber(language,Math.max(0,Math.floor(value)));return socialText(language,id==="dungeon_tier"?"Tier {value}":unit==="levels"?"{value} levels":unit==="points"?"{value} points":unit==="rating"?"{value} rating":unit==="wins"?"{value} wins":unit==="clears"?"{value} clears":unit==="gold"?"{value} gold":unit==="kills"?"{value} kills":unit==="bosses"?"{value} bosses":unit==="events"?"{value} events":unit==="impact"?"{value} impact":unit==="takedowns"?"{value} takedowns":unit==="contribution"?"{value} contribution":unit==="power"?"{value} power":"{value} level",{value:number});};
-  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{width,fontScale}=useWindowDimensions(),stackRows=width<360||fontScale>=1.25;const[group,setGroup]=useState<RankingGroup>('Account'),[board,setBoard]=useState<RankingBoardId>('profession_total'),[snapshot,setSnapshot]=useState<RankingBoardSnapshot|null>(null),[loading,setLoading]=useState(false),[error,setError]=useState(''),[boardPickerOpen,setBoardPickerOpen]=useState(false),[page,setPage]=useState(0),[loadedPage,setLoadedPage]=useState(0),[hasNext,setHasNext]=useState(false),[boardScope,setBoardScope]=useState<string|undefined>(undefined);
+  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{width,fontScale}=useWindowDimensions(),stackRows=width<360||fontScale>=1.25;const[group,setGroup]=useState<RankingGroup>('Account'),[board,setBoard]=useState<RankingBoardId>('profession_total'),[snapshot,setSnapshot]=useState<RankingBoardSnapshot|null>(null),[loading,setLoading]=useState(false),[error,setError]=useState(''),[boardPickerOpen,setBoardPickerOpen]=useState(false),[page,setPage]=useState(0),[loadedPage,setLoadedPage]=useState(0),[hasNext,setHasNext]=useState(false),[boardScope,setBoardScope]=useState<string|undefined>(undefined),[openPlayer,setOpenPlayer]=useState<ChatPlayerIdentity|null>(null);
   // Read once per mount: the Dungeon browser fills this cache, and a board that
   // opened before the player ever browsed must say so rather than guess.
   const scopeOptions=useMemo(()=>dungeonScopeOptions(),[]);const boards=useMemo(()=>RANKING_BOARDS.filter(row=>row.group===group),[group]);useEffect(()=>{if(!boards.some(row=>row.id===board))setBoard(boards[0].id)},[group]);
   const scopedBoard=RANKING_BOARDS.find(row=>row.id===board)?.scoped==='dungeon_tier_pair';
+  // The showcase a name opens is the same public profile chat opens, reached
+  // with the account the server put on the row: no lookup by display name,
+  // which would open a stranger whenever two players share one.
+  function openProfile(entry:RankingEntry){
+    const accountId=rankingOpenableAccount(entry);
+    if(!accountId)return;
+    setOpenPlayer({account_id:accountId,sender_name:entry.displayName,
+      player_badges:entry.playerBadges,guild_tag:entry.guildTag,guild_tag_color_id:entry.guildTagColorId});
+  }
   const scopeDungeon=boardScope?boardScope.slice(0,boardScope.lastIndexOf(':')):'';
   const scopeTier=boardScope?Number(boardScope.slice(boardScope.lastIndexOf(':')+1)):0;
   function selectScope(dungeonId:string,tier:number){
@@ -173,11 +174,11 @@ export function RankingsScreen({lockedGroups={}}:{lockedGroups?:Partial<Record<R
          {top?<Text accessible={false} style={[s.rankEmblem,entry.rank===1&&s.rankGoldText]}>{entry.rank===1?'♛':'◆'}</Text>:null}
          <Text style={[s.rank,position.tone==='podium_gold'&&s.rankGoldText]}>{position.label}</Text>
        </View>
-       <View style={s.flex}>
+       <PlayerTarget entry={entry} onPressPlayer={openProfile} style={s.flex}>
          <CompactPlayerIdentity badges={entry.playerBadges} name={entry.displayName} guildTag={entry.guildTag} guildTagColorId={entry.guildTagColorId} guild={entry.entityType==='guild'} avatarSize={top?36:32} status={entry.isSelf?st("YOU"):undefined} statusTone={entry.isSelf?'good':'muted'}/>
          {entry.subtitle?<Text style={s.rankMeta} numberOfLines={top?1:2}>{entry.subtitle}</Text>:null}
          {entry.detail&&!top?<Text style={s.detail}>{entry.detail}</Text>:null}
-       </View>
+       </PlayerTarget>
        <View style={[s.scoreWrap,stackRows&&s.scoreWrapStack]}>
          <Text numberOfLines={top?2:1} style={[s.scoreValue,stackRows&&s.scoreValueStack,top&&s.podiumValue]}>{rankingValueLabel(board,entry.value)}</Text>
          {top&&entry.rank===1?<Text style={s.leaderLabel}>{st("LEADER")}</Text>:null}
@@ -207,7 +208,7 @@ export function RankingsScreen({lockedGroups={}}:{lockedGroups?:Partial<Record<R
   </ScrollView>
   {lockedNote?<View style={s.lockedNote}><Text accessible={false} style={s.lockedGlyph}>⌧</Text><Text accessibilityLiveRegion="polite" style={s.lockedText}>{lockedNote}</Text></View>:null}
   <Pressable accessibilityRole="button" accessibilityState={{expanded:boardPickerOpen}} accessibilityLabel={st("BOARD")+' · '+socialLabel(language,definition.name)} onPress={()=>setBoardPickerOpen(true)} style={({pressed})=>[s.boardPicker,pressed&&s.pressed]}>
-    <View style={s.boardGlyph} accessible={false}><Image source={RANKING_GROUP_ART[group]} resizeMode="contain" style={s.boardArt}/></View>
+    <View style={s.boardGlyph} accessible={false}><Image source={rankingBoardArt(board,group)} resizeMode="contain" style={s.boardArt}/></View>
     <View style={s.flex}><Text style={s.filterLabel}>{st("BOARD")}</Text><Text numberOfLines={1} style={s.boardName}>{socialLabel(language,definition.name)}</Text></View><Text style={s.selectorArrow}>⌄</Text>
   </Pressable>
   {scopedBoard?(scopeOptions.length?<View style={s.scopeBlock}>
@@ -249,7 +250,7 @@ export function RankingsScreen({lockedGroups={}}:{lockedGroups?:Partial<Record<R
   {podium.length?<View style={s.sectionGroup}><Text style={s.filterLabel}>{st("TOP THREE")}</Text>
     {stackRows
       ?<View style={[s.podiumGrid,s.podiumGridStack]}>{podium.map((entry,index)=>rankRow(entry,true,index))}</View>
-      :<RankingPodium entries={podium} valueLabel={entry=>rankingValueLabel(board,entry.value)}/>}
+      :<RankingPodium entries={podium} valueLabel={entry=>rankingValueLabel(board,entry.value)} onPressPlayer={openProfile}/>}
   </View>:null}
   {standingRows.length?<View style={s.sectionGroup}><Text style={s.filterLabel}>{st("RANKED PLAYERS")}</Text><View style={s.rankList}>
     {standingRows.map((row,index)=>row.kind==='gap'
@@ -284,11 +285,15 @@ export function RankingsScreen({lockedGroups={}}:{lockedGroups?:Partial<Record<R
      <Text style={s.guideCopy}>{st("Live leaderboards can change while players progress.")}</Text>
    </ScrollView>
  </GameModalSurface>
+ <ChatPlayerSheet message={openPlayer} reduceMotion={true} onClose={()=>setOpenPlayer(null)}
+   // A player blocked from their showcase must leave the board at once: the
+   // rows in hand were ranked before the block and still contain them.
+   onBlocked={()=>{setOpenPlayer(null);pageReads.clear();void load(true);}}/>
  <GameModalSurface visible={boardPickerOpen} onClose={()=>setBoardPickerOpen(false)} reduceMotion={true}>
    <GameModalHeader domain="social" title={st("BOARD")} onClose={()=>setBoardPickerOpen(false)}/>
    <ScrollView style={s.optionList} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
      {boards.map(value=><Pressable key={value.id} accessibilityRole="radio" accessibilityState={{selected:board===value.id}} onPress={()=>selectBoard(value.id)} style={[s.boardOption,board===value.id&&s.boardOptionActive]}>
-       <View style={s.flex}><Text style={s.boardOptionTitle}>{socialLabel(language,value.name)}</Text><Text numberOfLines={2} style={s.boardOptionDetail}>{socialLabel(language,value.description)}</Text></View><Text style={s.optionMark}>{board===value.id?'✓':' '}</Text>
+       <View style={s.boardOptionGlyph} accessible={false}><Image source={rankingBoardArt(value.id,value.group)} resizeMode="contain" style={s.boardOptionArt}/></View><View style={s.flex}><Text style={s.boardOptionTitle}>{socialLabel(language,value.name)}</Text><Text numberOfLines={2} style={s.boardOptionDetail}>{socialLabel(language,value.description)}</Text></View><Text style={s.optionMark}>{board===value.id?'✓':' '}</Text>
      </Pressable>)}
    </ScrollView>
  </GameModalSurface>
@@ -350,6 +355,8 @@ function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C);retur
  guideScroll:{maxHeight:400},guideContent:{padding:14,gap:12},guideSection:{...typography.bodyStrong,color:C.text},guideCopy:{...typography.body,color:C.muted,lineHeight:21},guideRule:{height:1,backgroundColor:C.line},
  liveNote:{...typography.caption,color:C.muted,fontSize:10,lineHeight:15,paddingBottom:9,textAlign:'center'},
  optionList:{maxHeight:430,flexShrink:1},
+ boardOptionGlyph:{width:30,height:30,borderWidth:1,borderColor:C.line,borderRadius:radii.sm,alignItems:'center',justifyContent:'center',backgroundColor:C.panel2},
+ boardOptionArt:{width:24,height:24},
  boardOption:{minHeight:56,paddingVertical:9,paddingHorizontal:12,flexDirection:'row',alignItems:'center',gap:8,borderBottomWidth:1,borderBottomColor:C.line},
  boardOptionActive:{backgroundColor:C.accentSurface},boardOptionTitle:{...typography.bodyStrong,color:C.text},boardOptionDetail:{...typography.caption,color:C.muted,marginTop:2},
  optionMark:{fontSize:16,fontWeight:'900',color:C.accent}

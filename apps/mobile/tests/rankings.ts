@@ -1,6 +1,7 @@
 import {RANKING_ACCOUNT_STAT_BOARDS,RANKING_BOARDS,RANKING_EVENT_BOARDS,RANKING_GROUPS,RANKING_GUILD_BOARDS,rankingBoardDefinition,rankingScope,rankingValueLabel,type RankingEntry} from '../src/core/rankings';
 import {RANKING_PAGE_SIZE,rankingPageOffset,projectRankingPage,splitRankingDisplay,rankingCanStartRead} from '../src/core/ranking-pagination';
 import {dungeonScopeOptions,forgetDungeonScopes,rememberDungeonScopes} from '../src/core/dungeon-scope-options';
+import {rankingOpenableAccount,RANKING_ACCOUNT_ID_PATTERN} from '../src/core/ranking-pagination';
 import {rankingTopPercent,rankingGapToNext,rankingContextRows,RANKING_HEAD_ROWS} from '../src/core/ranking-standing';
 const assert=(condition:boolean,message:string)=>{if(!condition)throw new Error(message)};
 assert(RANKING_BOARDS.length===37,'expected all rankings');
@@ -185,4 +186,14 @@ assert(options[0].id==='EXP_001'&&options[0].tiers.length===5,'the first catalog
 rememberDungeonScopes([]);
 assert(dungeonScopeOptions().length===2,'a failed browse must not erase options the player could just use');
 forgetDungeonScopes();
+// Which rows can be opened. A display name is never an identity: two players
+// may share one, and the profile endpoint takes an account.
+const openable=(extra:Record<string,unknown>)=>rankingOpenableAccount({entityType:'account',...extra} as never);
+assert(openable({accountId:'3f2504e0-4f89-41d3-9a0c-0305e82c3301'})==='3f2504e0-4f89-41d3-9a0c-0305e82c3301','a public account row opens its own profile');
+assert(openable({})===undefined,'a row the server sent no account for is not openable');
+assert(openable({accountId:''})===undefined,'an empty account is not an identity');
+assert(openable({accountId:'not-a-uuid'})===undefined,'a malformed account never reaches the profile endpoint');
+assert(openable({accountId:'3f2504e0-4f89-41d3-9a0c-0305e82c3301 OR 1=1'})===undefined,'an account with anything appended is refused whole');
+assert(rankingOpenableAccount({entityType:'guild',accountId:'3f2504e0-4f89-41d3-9a0c-0305e82c3301'})===undefined,'a guild is not a person and opens no player profile');
+assert(RANKING_ACCOUNT_ID_PATTERN.test('3F2504E0-4F89-41D3-9A0C-0305E82C3301'),'account ids are matched case-insensitively');
 console.log('rankings standing PASS');

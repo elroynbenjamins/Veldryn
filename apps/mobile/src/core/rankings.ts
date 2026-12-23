@@ -33,7 +33,12 @@ export function rankingScope(expeditionId:string,tier:number):string{
   if(!RANKING_SCOPE_PATTERN.test(scope))throw new Error('invalid_ranking_scope');
   return scope;
 }
-export interface RankingEntry{playerBadges?:import('./player-badges').PlayerBadgeIdentity;rank:number;entityType:'account'|'guild';displayName:string;guildTag?:string|null;guildTagColorId?:string|null;subtitle?:string;value:number;secondaryValue?:number;detail?:string;isSelf:boolean;}
+export interface RankingEntry{playerBadges?:import('./player-badges').PlayerBadgeIdentity;rank:number;
+  /** The public profile behind this row, when the server sends one. Absent on
+   * the v2 server and on guild rows, and a row without it is simply not
+   * openable: the screen never guesses an identity from a display name. */
+  accountId?:string;
+  entityType:'account'|'guild';displayName:string;guildTag?:string|null;guildTagColorId?:string|null;subtitle?:string;value:number;secondaryValue?:number;detail?:string;isSelf:boolean;}
 export interface RankingSelf{listed:boolean;rank?:number;value:number;secondaryValue?:number;detail?:string;reason?:string;/** Whole percent, 1 is best. Absent on the v2 server; recompute from totalRanked. */topPercent?:number;}
 export interface RankingBoardSnapshot{board:RankingBoardId;title:string;description:string;unit:string;prestigeOnly:true;seasonId?:string;generatedAtMs:number;entries:RankingEntry[];self?:RankingSelf;/** Entries this viewer may see. Absent on the v2 server. */totalRanked?:number;/** The few entries around the viewer, so a player far down the table still sees their neighbours. Absent on the v2 server. */nearby?:RankingEntry[];}
 const skillName=(id:string)=>id==='faith'?'Faith':id.charAt(0).toUpperCase()+id.slice(1);

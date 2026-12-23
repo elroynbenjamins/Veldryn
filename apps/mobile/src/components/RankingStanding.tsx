@@ -1,6 +1,7 @@
 import {useMemo,type ReactNode} from 'react';
-import {Pressable,StyleSheet,Text,View} from 'react-native';
+import {Pressable,StyleSheet,Text,View,type StyleProp,type ViewStyle} from 'react-native';
 import {CompactPlayerIdentity} from './CompactPlayerIdentity';
+import {rankingOpenableAccount} from '../core/ranking-pagination';
 import {useSocialText} from '../i18n/social';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {formatLocalizedNumber} from '../i18n/translator';
@@ -28,7 +29,12 @@ const BRONZE='#B77844';
  * Only genuine server ranks 1-3 are ever passed here: privacy filtering can
  * leave a podium with two entries, or none, and that must render as-is rather
  * than promoting fourth place into a pedestal. */
-export function RankingPodium({entries,valueLabel}:{entries:readonly RankingEntry[];valueLabel:(entry:RankingEntry)=>string}){
+export function RankingPodium({entries,valueLabel,onPressPlayer}:{
+  entries:readonly RankingEntry[];valueLabel:(entry:RankingEntry)=>string;
+  /** Opens that player's showcase. Omitted, or given a row the server sent no
+   * account for, the name is plain text rather than a control that does nothing. */
+  onPressPlayer?:(entry:RankingEntry)=>void;
+}){
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),language=useGameLanguage();
   const byRank=(rank:number)=>entries.find(entry=>entry.rank===rank);
   const ordered=[byRank(2),byRank(1),byRank(3)].filter((entry):entry is RankingEntry=>Boolean(entry));
@@ -36,10 +42,10 @@ export function RankingPodium({entries,valueLabel}:{entries:readonly RankingEntr
   return <View style={s.podium}>
     {ordered.map(entry=><View key={`podium-${entry.rank}-${entry.displayName}`} style={s.podiumColumn}>
       <View style={s.podiumHead}>
-        <View style={[s.podiumAvatar,entry.rank===1&&s.podiumAvatarLeader,entry.rank===2&&s.podiumAvatarSecond,entry.rank===3&&s.podiumAvatarThird,entry.isSelf&&s.podiumAvatarSelf]}>
+        <PlayerTarget entry={entry} onPressPlayer={onPressPlayer} style={[s.podiumAvatar,entry.rank===1&&s.podiumAvatarLeader,entry.rank===2&&s.podiumAvatarSecond,entry.rank===3&&s.podiumAvatarThird,entry.isSelf&&s.podiumAvatarSelf]}>
           <CompactPlayerIdentity name={entry.displayName} badges={entry.playerBadges} guildTag={entry.guildTag}
             guildTagColorId={entry.guildTagColorId} guild={entry.entityType==='guild'} avatarSize={entry.rank===1?44:36}/>
-        </View>
+        </PlayerTarget>
         <Text numberOfLines={1} style={[s.podiumValue,entry.rank===1&&s.podiumValueLeader]}>{valueLabel(entry)}</Text>
       </View>
       <View style={[s.pedestal,entry.rank===1?s.pedestalFirst:entry.rank===2?s.pedestalSecond:s.pedestalThird,entry.isSelf&&s.pedestalSelf]}>
@@ -47,6 +53,20 @@ export function RankingPodium({entries,valueLabel}:{entries:readonly RankingEntr
       </View>
     </View>)}
   </View>;
+}
+
+/** A name that can be opened, or plain text when it cannot. A guild row and a
+ * row the server sent no account for are never dressed up as a control: a tap
+ * that does nothing teaches a player the screen is broken. */
+export function PlayerTarget({entry,onPressPlayer,style,children}:{
+  entry:RankingEntry;onPressPlayer?:(entry:RankingEntry)=>void;
+  style?:StyleProp<ViewStyle>;children:ReactNode;
+}){
+  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
+  const openable=rankingOpenableAccount(entry);
+  if(!openable||!onPressPlayer)return <View style={style}>{children}</View>;
+  return <Pressable accessibilityRole="button" accessibilityLabel={entry.displayName}
+    onPress={()=>onPressPlayer(entry)} style={({pressed})=>[style,pressed&&s.targetPressed]}>{children}</Pressable>;
 }
 
 /** The rows between the page and the viewer, collapsed into one line.
@@ -126,6 +146,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  gapTextAction:{color:C.accent,fontWeight:'800'},
  gapRowAction:{minHeight:44,paddingHorizontal:6,borderRadius:radii.sm},
  gapPressed:{opacity:.65},
+ targetPressed:{opacity:.6},
  standingBar:{flexDirection:'row',alignItems:'center',gap:spacing.sm,padding:10,borderWidth:1,borderColor:C.lineStrong,borderRadius:radii.lg,backgroundColor:C.panelRaised},
  standingText:{flex:1,gap:2},
  standingRank:{...typography.bodyStrong,color:C.text},

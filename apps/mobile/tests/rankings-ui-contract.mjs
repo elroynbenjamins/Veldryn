@@ -1,4 +1,4 @@
-import {readFileSync} from 'node:fs';
+import {existsSync,readFileSync} from 'node:fs';
 import {strict as assert} from 'node:assert';
 const screen=readFileSync(new URL('../src/screens/RankingsScreen.tsx',import.meta.url),'utf8');
 const pager=readFileSync(new URL('../src/core/ranking-pagination.ts',import.meta.url),'utf8');
@@ -23,8 +23,8 @@ for(const asset of [
   '../../assets/navigation-icons-v4/training.webp',
   '../../assets/navigation-icons-v4/dungeon.webp',
   '../../assets/navigation-icons-v4/guild.webp',
-])includes(asset,'Rankings must use existing pixel-art navigation sprites: '+asset);
-includes('source={RANKING_GROUP_ART[group]}','board picker must display the canonical group sprite');
+])assert.ok(readFileSync(new URL('../src/theme/ranking-board-art.ts',import.meta.url),'utf8').includes(asset),
+  'every group must keep its canonical pixel-art sprite: '+asset);
 includes('status={entry.isSelf?st("YOU"):undefined}','do not clutter all leaderboard names with redundant PLAYER or GUILD labels');
 includes('toLocaleTimeString(language)','snapshot time must use the player-selected language');
 includes('HALL OF RENOWN','Rankings hero must use the approved Hall of Renown identity');
@@ -66,6 +66,28 @@ assert.ok(!/EXP_0/.test(screen),'dungeon names and ids are catalogue content, ne
 const client=readFileSync(new URL('../src/online/rankings-client.ts',import.meta.url),'utf8');
 assert.ok(client.includes('RANKING_SCOPE_PATTERN.test(scope)'),'the client sends only a scope the server will accept');
 assert.ok(!/Sign in to view Rankings|Could not load Rankings/.test(client),'the online client speaks of Leaderboards too');
+// Names open the showcase chat opens, and only where the server sent an account.
+includes('<PlayerTarget entry={entry} onPressPlayer={openProfile} style={s.flex}>','every ranked row offers its player');
+includes('onPressPlayer={openProfile}','the podium offers its leaders too');
+includes('<ChatPlayerSheet message={openPlayer}','the showcase is the one players already know, not a second profile screen');
+includes('const accountId=rankingOpenableAccount(entry);','the screen must not build an identity from a display name');
+assert.ok(/onBlocked=\{\(\)=>\{setOpenPlayer\(null\);pageReads\.clear\(\);void load\(true\);\}\}/.test(screen),'blocking from the showcase must drop the rows that still contain them');
+assert.ok(standingParts.includes('if(!openable||!onPressPlayer)return <View style={style}>{children}</View>;'),'a row that cannot be opened stays plain text');
+
+// Board art: authored sprites only, and only where they depict the thing ranked.
+const art=readFileSync(new URL('../src/theme/ranking-board-art.ts',import.meta.url),'utf8');
+includes('rankingBoardArt(board,group)','the board header shows the board, not only its group');
+includes('rankingBoardArt(value.id,value.group)','the board list shows one icon per board');
+assert.ok(!screen.includes('RANKING_GROUP_ART'),'board art lives in one module, not in a second map in the screen');
+{
+  const catalogue=readFileSync(new URL('../src/core/rankings.ts',import.meta.url),'utf8');
+  const ids=new Set([...[...catalogue.matchAll(/\{id:'([a-z_]+)'/g)].map(match=>match[1]),...[...(catalogue.match(/RANKING_PROFESSIONS=\[([^\]]+)\]/)?.[1]??'').matchAll(/'([a-z_]+)'/g)].map(match=>match[1])]);
+  const keys=[...art.matchAll(/^  ([a-z_]+):(?:require|smallSkillIcons)/gm)].map(match=>match[1]);
+  assert.ok(keys.length>=13,'the per-board map must still carry the boards that have real art');
+  for(const key of keys)assert.ok(ids.has(key),'per-board art names a board that exists: '+key);
+  for(const asset of [...art.matchAll(/require\('\.\.\/\.\.\/(assets\/[^']+)'\)/g)].map(match=>match[1]))
+    assert.ok(existsSync(new URL('../'+asset,import.meta.url)),'board art points at a sprite that ships: '+asset);
+}
 const standing=readFileSync(new URL('../src/core/ranking-standing.ts',import.meta.url),'utf8');
 assert.ok(standing.includes('export const RANKING_HEAD_ROWS=7;'),'every surface heads a board with the same seven rows');
 assert.ok(standing.includes('const head=page.slice(0,cap);')&&standing.includes('const hidden=page.length-head.length;'),'the head is a presentation cap over loaded rows, never a filter on what was ranked');

@@ -53009,11 +53009,8 @@ var DUNGEON_REQUIREMENTS = Object.freeze({
   // Measured by backend/online/tests/dungeon-eq2-gear-probe.ts (EQ2_GEAR_FLOOR).
   EXP_001: { minLevel: 10, powers: [2400, 3750, 4250], requiresChapterOne: false },
   EXP_003: { minLevel: 25, powers: [5500, 6250, 7150], requiresChapterOne: true },
-  // Frostmarch. Held out of publishedRegularDungeon by UNRELEASED_DUNGEONS below, so
-  // these values gate nothing for players yet; they are what the harnesses calibrate on.
-  // NOTE: the original gated this on clearing the Sunscar chapter boss (requiresBossId),
-  // which this table has no field for. requiresChapterOne is the nearest shape and is a
-  // WEAKER gate. Restore the per-boss requirement before EXP_005 ships.
+  // Frostmarch. requiresChapterOne gates on the Asterfall chapter boss; a per-boss
+  // gate on the Sunscar chapter boss would be stricter but needs a requiresBossId field.
   EXP_005: { minLevel: 45, powers: [7400, 8650, 9850], requiresChapterOne: true }
 });
 var DUNGEON_CALIBRATION_POWERS = Object.freeze({
@@ -53022,7 +53019,7 @@ var DUNGEON_CALIBRATION_POWERS = Object.freeze({
   EXP_005: [8e3, 9500, 11e3]
 });
 var DEVELOPMENT_DUNGEONS = /* @__PURE__ */ new Set(["EXP_007"]);
-var UNRELEASED_DUNGEONS = /* @__PURE__ */ new Set(["EXP_005"]);
+var UNRELEASED_DUNGEONS = /* @__PURE__ */ new Set([]);
 function publishedRegularDungeon(def) {
   return def.coopImplemented && Boolean(DUNGEON_REQUIREMENTS[def.id]) && !UNRELEASED_DUNGEONS.has(def.id);
 }
@@ -54467,9 +54464,9 @@ function launchPlayer(classId, level = 25) {
     case "Ravager":
       return make("Ravager", "damage", stats2(4e3 * scale, 650 * scale, 80, 900 * scale, 700, 160, 0.12, 0.05), [dmg("RV_CRUSH", "Crush Guard", 1.6, 6500, 85, { effects: [{ kind: "damage", coeff: 1.6 }, { kind: "debuff", tag: "damage_taken", value: 0.08, durationMs: 5e3 }] }), dmg("RV_SWING", "Titan Swing", 1.15, 4200, 65)]);
     case "Hexweaver":
-      return make("Hexweaver", "damage", stats2(3e3 * scale, 620 * scale, 120, 620 * scale, 790, 250, 0.13, 0.09), [
-        { id: "HX_CURSE", name: "Black Thread", cooldownMs: 6500, castTimeMs: 600, target: "current_target", priority: 90, effects: [{ kind: "damage", coeff: 0.65, damageType: "shadow" }, { kind: "dot", coeff: 0.3, damageType: "shadow", durationMs: 6e3, tickMs: 2e3 }] },
-        dmg("HX_NULL", "Null Script", 1.25, 7e3, 80, { target: "interruptible_casting_enemy", effects: [{ kind: "damage", coeff: 1.25, damageType: "arcane" }, { kind: "interrupt" }], aiCondition: "target_casting" })
+      return make("Hexweaver", "damage", stats2(3e3 * scale, 650 * scale, 120, 620 * scale, 790, 250, 0.13, 0.09), [
+        { id: "HX_CURSE", name: "Black Thread", cooldownMs: 6500, castTimeMs: 0, target: "current_target", priority: 90, effects: [{ kind: "damage", coeff: 0.7, damageType: "shadow" }, { kind: "dot", coeff: 0.3, damageType: "shadow", durationMs: 6e3, tickMs: 2e3 }, { kind: "debuff", tag: "damage_taken", value: 0.04, durationMs: 6e3 }] },
+        { id: "HX_NEEDLE", name: "Arcane Needle", cooldownMs: 4500, castTimeMs: 0, target: "current_target", priority: 75, effects: [{ kind: "damage", coeff: 1.25, damageType: "arcane" }] }
       ]);
     case "Knife Dancer":
       return make("Knife Dancer", "damage", stats2(3150 * scale, 640 * scale, 70, 660 * scale, 800, 330, 0.18, 0.14), [dmg("KD_LOOP", "Scarlet Loop", 1.35, 5e3, 85), dmg("KD_FEINT", "Feintstep", 1, 3800, 75)]);

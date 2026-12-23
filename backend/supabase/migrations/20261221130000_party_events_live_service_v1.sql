@@ -360,13 +360,14 @@ revoke all on function public.party_sigil_name_style_apply_v1(text) from public,
 grant execute on function public.party_sigil_name_style_apply_v1(text) to authenticated;
 
 -- Other players see a Sigil name style because it is owned, with or without a membership.
--- Identical to the 20261028000010 definition apart from the two ownership cases at the top.
+-- Identical to the live definition (20261129171006: an Ultra Luxe name still comes first) apart
+-- from the two Sigil ownership cases at the top of the case.
 create or replace function public.guild_identities(p_account_ids uuid[])
 returns table(account_id uuid,guild_tag text,guild_tag_color_id text,player_name_style jsonb)
 language sql security definer set search_path=''
 as $$
   select ids.account_id,g.tag,g.tag_color_id,
-    case
+    coalesce(private.ultra_luxe_name_style_v1(ids.account_id),case
       when ns.mode='gradient' and exists(select 1 from public.party_sigil_owned_name_styles_v1 o
         join public.party_sigil_name_styles_v1 d on d.style_id=o.style_id
         where o.account_id=ids.account_id and d.mode='gradient' and d.colors=ns.gradient_colors)
@@ -379,7 +380,7 @@ as $$
       when (ent.vip_plus or ent.supporter) and ns.mode='solid' then jsonb_build_object('mode','solid','solidColor',ns.solid_color,'animation','none')
       when ent.vip_plus and ns.vip_fallback_color is not null then jsonb_build_object('mode','solid','solidColor',ns.vip_fallback_color,'animation','none')
       else jsonb_build_object('mode','default','animation','none')
-    end
+    end)
   from unnest(p_account_ids) ids(account_id)
   left join public.guild_members gm on gm.account_id=ids.account_id
   left join public.guilds g on g.id=gm.guild_id

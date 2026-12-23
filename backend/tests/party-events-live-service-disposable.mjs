@@ -51,6 +51,10 @@ try{
   gradient_colors text[] not null default '{}',animation text not null default 'none',updated_at timestamptz default now());
  create table private.account_commerce_entitlements_v1(account_id uuid primary key,vip boolean default false,vip_plus boolean default false,
   supporter_active boolean default false,supporter_expires_at timestamptz);
+ -- The Ultra Luxe name layer that is live in production (20261129171006): it outranks every other style.
+ create table private.test_ultra_luxe_names(account_id uuid primary key,style jsonb not null);
+ create function private.ultra_luxe_name_style_v1(p_account_id uuid) returns jsonb language sql stable as
+  $$ select style from private.test_ultra_luxe_names where account_id=p_account_id $$;
  create function private.commerce_entitlements_v1(p_account_id uuid) returns table(vip boolean,vip_plus boolean,supporter boolean)
  language sql stable as $$ select coalesce(e.vip,false),coalesce(e.vip_plus,false),coalesce(e.supporter_active,false)
   from (select 1) seed left join private.account_commerce_entitlements_v1 e on e.account_id=p_account_id $$;
@@ -213,6 +217,11 @@ try{
  assert.deepEqual(await shown(),{mode:'solid',solidColor:'#FFB347',animation:'none'});
  assert.equal((await value(`select public.party_sigil_name_style_apply_v1('party:name:finale_radiance')`)).mode,'gradient');
  assert.deepEqual(await shown(),{mode:'gradient',gradientColors:['#FFB347','#FF6F91','#B07CFF'],animation:'flow'});
+ // An Ultra Luxe name, live in production, still comes first: this migration must not take it away.
+ await db.query(`insert into private.test_ultra_luxe_names values($1,'{"mode":"luxe","id":"x"}')`,[accounts[0]]);
+ assert.deepEqual(await shown(),{mode:'luxe',id:'x'},'the Ultra Luxe name outranks a Sigil style');
+ await db.query('delete from private.test_ultra_luxe_names');
+ assert.equal((await shown()).mode,'gradient');
  await db.query(`update public.player_name_styles_v1 set mode='solid',solid_color='#123456' where account_id=$1`,[accounts[0]]);
  assert.deepEqual(await shown(),{mode:'default',animation:'none'},'a colour that was not bought still needs a membership');
 

@@ -46,6 +46,39 @@ test('it shows the rolled bonuses, which are what no corridor prices',()=>{
  assert.match(screen,/Forge quality/);
 });
 
+test('every judged number is a meter, graded on one scale',()=>{
+ // A number on its own says nothing: +2.9% is a poor roll on one stat and a
+ // strong one on another. Each meter shows where the value landed in the
+ // range it was actually minted from, so the bar carries the judgement.
+ assert.match(screen,/function Meter\(/);
+ for(const label of ['Forge quality','Base stats'])
+  assert.ok(screen.includes("label={a('"+label+"')}"),label+' must be a meter');
+ assert.match(screen,/bonusRollQualityRarity/);
+
+ // The grade and its colour come from the game's own helper, the one the
+ // Forge preview uses, so a Legendary roll is the same colour in both places
+ // and the Market never invents a second scale.
+ assert.match(screen,/import \{bonusRollQualityRarity\} from '\.\.\/core\/bonus-roll-quality'/);
+ assert.match(screen,/rarityMeta\(grade\)\.color/);
+ assert.ok(!/#[0-9a-fA-F]{3,8}/.test(screen),'meter colours must come from the theme');
+
+ // A range needs the version the roll was minted under. Without one the roll
+ // is listed plainly rather than graded against a range that is not its own.
+ for(const field of ['weaponBonusRollVersion','equipmentBonusRollVersion']){
+  assert.ok(screen.includes(field),'the range must be resolved with '+field);
+  assert.ok(client.includes(field),'the client type must carry '+field);
+ }
+ assert.match(screen,/if\(typeof version!=='number'\)return undefined;/);
+ assert.match(screen,/weaponBonusRange\(cfg\.tier,bonus\.stat,/);
+ assert.match(screen,/equipmentBonusRange\(cfg\.tier,bonus\.stat,cfg\.slot,/);
+});
+
+test('the screen is not flush against the edge of the phone',()=>{
+ // Values sit at the right of their row, so with no horizontal padding they
+ // ran into the bezel and read as cut off.
+ assert.match(screen,/root:\{gap:spacing\.md,paddingHorizontal:spacing\.lg/);
+});
+
 test('filters are a server query, not a sieve on the device',()=>{
  assert.match(screen,/slotItemIds\(tradableGearIds,slot,classId\)/);
  // status returns TWO id arrays and the resource one silently makes every

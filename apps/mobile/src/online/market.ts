@@ -216,6 +216,12 @@ export interface MarketGearListing{
   *  whichever it has. */
  weaponBonuses:readonly MarketGearBonus[];
  equipmentBonuses:readonly MarketGearBonus[];
+ /** The mint version each list was rolled under, so a roll is graded against
+  *  the range it actually came from. Absent on a copy minted before the
+  *  version was recorded: such a roll is left ungraded rather than coloured
+  *  against a range that may not be its own. */
+ weaponBonusRollVersion:number|null;
+ equipmentBonusRollVersion:number|null;
  gems:readonly string[];
  mine:boolean;
 }

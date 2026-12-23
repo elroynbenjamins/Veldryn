@@ -64,6 +64,11 @@ returns jsonb language sql stable security invoker set search_path='' as $market
     'statRoll',(g.exact_receipt->'statRoll'),
     'weaponBonuses',coalesce(g.exact_receipt->'weaponBonuses','[]'::jsonb),
     'equipmentBonuses',coalesce(g.exact_receipt->'equipmentBonuses','[]'::jsonb),
+    -- The mint version each list was rolled under. Without it the client can
+    -- only guess which range a roll came from, and a roll graded against the
+    -- wrong range would be worse than one left ungraded.
+    'weaponBonusRollVersion',(g.exact_receipt->'weaponBonusRollVersion'),
+    'equipmentBonusRollVersion',(g.exact_receipt->'equipmentBonusRollVersion'),
     'gems',coalesce(a.immutable_attributes#>'{exactReceipt,gems}','[]'::jsonb))
   from private.market_sale_offers_v3 o
   join private.market_custody_holds_v1 h

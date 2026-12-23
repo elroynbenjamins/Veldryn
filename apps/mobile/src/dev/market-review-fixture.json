@@ -537,6 +537,7 @@
   "entries": [
    {
     "enhancementRank": 0,
+    "equipmentBonusRollVersion": 10,
     "equipmentBonuses": [
      {
       "basisPoints": 450,
@@ -559,10 +560,12 @@
     "sellerAccountId": "5eed0001-0000-4000-8000-000000000001",
     "statRoll": 0.12,
     "unitGold": 2456,
+    "weaponBonusRollVersion": null,
     "weaponBonuses": []
    },
    {
     "enhancementRank": 0,
+    "equipmentBonusRollVersion": 10,
     "equipmentBonuses": [
      {
       "basisPoints": 450,
@@ -585,10 +588,12 @@
     "sellerAccountId": "5eed0004-0000-4000-8000-000000000004",
     "statRoll": 0.29,
     "unitGold": 8770,
+    "weaponBonusRollVersion": null,
     "weaponBonuses": []
    },
    {
     "enhancementRank": 0,
+    "equipmentBonusRollVersion": 10,
     "equipmentBonuses": [
      {
       "basisPoints": 385,
@@ -607,10 +612,12 @@
     "sellerAccountId": "5eed0003-0000-4000-8000-000000000003",
     "statRoll": 0.08,
     "unitGold": 16750,
+    "weaponBonusRollVersion": null,
     "weaponBonuses": []
    },
    {
     "enhancementRank": 2,
+    "equipmentBonusRollVersion": null,
     "equipmentBonuses": [],
     "expiresAt": "2026-12-30T21:22:43.888074+00:00",
     "gems": [],
@@ -624,6 +631,7 @@
     "sellerAccountId": "5eed0001-0000-4000-8000-000000000001",
     "statRoll": 0.64,
     "unitGold": 36350,
+    "weaponBonusRollVersion": 10,
     "weaponBonuses": [
      {
       "basisPoints": 450,
@@ -637,6 +645,7 @@
    },
    {
     "enhancementRank": 3,
+    "equipmentBonusRollVersion": null,
     "equipmentBonuses": [],
     "expiresAt": "2026-12-30T21:21:43.255217+00:00",
     "gems": [],
@@ -650,6 +659,7 @@
     "sellerAccountId": "5eed0004-0000-4000-8000-000000000004",
     "statRoll": 0.88,
     "unitGold": 69150,
+    "weaponBonusRollVersion": 10,
     "weaponBonuses": [
      {
       "basisPoints": 640,
@@ -663,6 +673,7 @@
    },
    {
     "enhancementRank": 1,
+    "equipmentBonusRollVersion": null,
     "equipmentBonuses": [],
     "expiresAt": "2026-12-30T21:24:18.964244+00:00",
     "gems": [],
@@ -676,6 +687,7 @@
     "sellerAccountId": "5eed0004-0000-4000-8000-000000000004",
     "statRoll": 0.59,
     "unitGold": 79080,
+    "weaponBonusRollVersion": 10,
     "weaponBonuses": [
      {
       "basisPoints": 385,
@@ -685,6 +697,7 @@
    },
    {
     "enhancementRank": 3,
+    "equipmentBonusRollVersion": null,
     "equipmentBonuses": [],
     "expiresAt": "2026-12-30T21:22:48.220763+00:00",
     "gems": [],
@@ -698,6 +711,7 @@
     "sellerAccountId": "5eed0002-0000-4000-8000-000000000002",
     "statRoll": 0.77,
     "unitGold": 102300,
+    "weaponBonusRollVersion": 10,
     "weaponBonuses": [
      {
       "basisPoints": 320,
@@ -711,6 +725,7 @@
    },
    {
     "enhancementRank": 2,
+    "equipmentBonusRollVersion": null,
     "equipmentBonuses": [],
     "expiresAt": "2026-12-30T21:21:24.745957+00:00",
     "gems": [],
@@ -724,6 +739,7 @@
     "sellerAccountId": "5eed0003-0000-4000-8000-000000000003",
     "statRoll": 0.72,
     "unitGold": 233280,
+    "weaponBonusRollVersion": 10,
     "weaponBonuses": [
      {
       "basisPoints": 640,
@@ -737,6 +753,7 @@
    },
    {
     "enhancementRank": 4,
+    "equipmentBonusRollVersion": 10,
     "equipmentBonuses": [
      {
       "basisPoints": 640,
@@ -759,10 +776,12 @@
     "sellerAccountId": "5eed0001-0000-4000-8000-000000000001",
     "statRoll": 0.91,
     "unitGold": 469400,
+    "weaponBonusRollVersion": null,
     "weaponBonuses": []
    },
    {
     "enhancementRank": 4,
+    "equipmentBonusRollVersion": 10,
     "equipmentBonuses": [
      {
       "basisPoints": 385,
@@ -781,6 +800,7 @@
     "sellerAccountId": "5eed0002-0000-4000-8000-000000000002",
     "statRoll": 0.98,
     "unitGold": 513100,
+    "weaponBonusRollVersion": null,
     "weaponBonuses": []
    }
   ],

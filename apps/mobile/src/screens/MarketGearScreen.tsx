@@ -10,11 +10,21 @@ import {LoadingState} from '../components/LoadingState';
 import {FilterChipV2,ScreenHeadingV2,ScreenTitleV2,TabsV2} from '../components/GameUiV2';
 import {useGameTheme} from '../theme/ThemeContext';
 import {useGameplayText} from '../i18n/gameplay';
-import {WEAPON_BONUS_LABELS} from '../core/weapon-bonus-rolls';
+import {WEAPON_BONUS_LABELS,weaponBonusConfig,weaponBonusRange,
+ type WeaponBonusRollVersion} from '../core/weapon-bonus-rolls';
+import {equipmentBonusConfig,equipmentBonusRange,
+ type EquipmentBonusRollVersion} from '../core/equipment-bonus-rolls';
+import {bonusRollQualityRarity} from '../core/bonus-roll-quality';
 import {craftedInstanceStatVarianceMultiplier} from '../core/crafted-gear-instances';
 import {spacing,typography,touchTargetMin,type ThemeColors} from '../theme/theme';
 import {itemDef} from '../content/items';
 import {rarityMeta,rarityNameColor,type ItemRarity} from '../core/item-rarity';
+
+/** Forge quality is authored 0..100, and the base-stat multiplier spans
+ *  0.85x to 1.15x. Both are graded on the same five-band scale as an affix so
+ *  one full bar means one thing across the whole panel. */
+const QUALITY_RANGE:readonly [number,number]=[0,100];
+const BASE_STAT_RANGE:readonly [number,number]=[85,115];
 import {
  buyMarketGear,cancelMarketGear,listMarketGear,loadGearPriceGuide,loadMarketGear,
  marketErrorMessage,
@@ -250,6 +260,21 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
   *  than compete. */
  const bonusesOf=(listing:Pick<MarketGearListing,'weaponBonuses'|'equipmentBonuses'>)=>
   [...(listing.weaponBonuses??[]),...(listing.equipmentBonuses??[])];
+ const bonusRange=(listing:MarketGearListing,bonus:MarketGearBonus)=>{
+  const weapon=listing.weaponBonuses?.some(b=>b===bonus);
+  const version=weapon?listing.weaponBonusRollVersion:listing.equipmentBonusRollVersion;
+  if(typeof version!=='number')return undefined;
+  if(weapon){
+   const cfg=weaponBonusConfig(listing.itemId,listing.rarity,
+    version as WeaponBonusRollVersion);
+   return cfg&&weaponBonusRange(cfg.tier,bonus.stat,
+    version as WeaponBonusRollVersion,listing.rarity);
+  }
+  const cfg=equipmentBonusConfig(listing.itemId,listing.rarity,
+   version as EquipmentBonusRollVersion);
+  return cfg&&equipmentBonusRange(cfg.tier,bonus.stat,cfg.slot,listing.rarity,
+   version as EquipmentBonusRollVersion);
+ };
  const bonusText=(bonus:MarketGearBonus)=>
   '+'+(bonus.basisPoints/100).toFixed(1)+'% '+gl(WEAPON_BONUS_LABELS[bonus.stat]);
  /** The raw statRoll is a 0..1 roll on a 0.85x-1.15x band, which tells a
@@ -356,15 +381,36 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
    <Text style={s.label}>{a('This copy')}</Text>
    <View style={s.facts}>
     <Fact s={s} label={a('Rarity')} value={rarityMeta(detail.rarity).label}/>
-    <Fact s={s} label={a('Forge quality')} value={n(detail.quality)+' / 100'}/>
     <Fact s={s} label={a('Enhancement')}
      value={detail.enhancementRank>0?'+'+n(detail.enhancementRank):a('None')}/>
-    {typeof detail.statRoll==='number'
-     ?<Fact s={s} label={a('Base stats')}
-       value={n(baseStatPercent(detail.statRoll))+'%'}/>:null}
-    {bonusesOf(detail).map(bonus=><Fact key={bonus.stat+bonus.basisPoints}
-      s={s} label={gl(WEAPON_BONUS_LABELS[bonus.stat])}
-      value={'+'+(bonus.basisPoints/100).toFixed(1)+'%'}/>)}
+    {/* Everything a buyer weighs is a number inside a known range, so each
+        one is a meter: where it landed, and the grade that position earns.
+        Quality and base stats use the same five-band scale as the affixes so
+        a full bar means the same thing wherever it appears. */}
+    <Meter s={s} C={C} label={a('Forge quality')}
+     value={n(detail.quality)+' / 100'} at={detail.quality} range={QUALITY_RANGE}
+     grade={bonusRollQualityRarity(detail.quality,QUALITY_RANGE)}/>
+    {typeof detail.statRoll==='number'?(()=>{
+     const percent=baseStatPercent(detail.statRoll);
+     return <Meter s={s} C={C} label={a('Base stats')} value={percent+'%'}
+      at={percent} range={BASE_STAT_RANGE}
+      grade={bonusRollQualityRarity(percent,BASE_STAT_RANGE)}
+      note={a('{min}–{max}% of standard',
+       {min:n(BASE_STAT_RANGE[0]),max:n(BASE_STAT_RANGE[1])})}/>;
+    })():null}
+    {bonusesOf(detail).map(bonus=>{
+     const range=bonusRange(detail,bonus);
+     const value='+'+(bonus.basisPoints/100).toFixed(1)+'%';
+     // A roll with no known range is listed plainly rather than graded
+     // against a range that may not be the one it was minted under.
+     return range?<Meter key={bonus.stat+bonus.basisPoints} s={s} C={C}
+       label={gl(WEAPON_BONUS_LABELS[bonus.stat])} value={value}
+       at={bonus.basisPoints} range={range}
+       grade={bonusRollQualityRarity(bonus.basisPoints,range)}
+       note={'+'+(range[0]/100).toFixed(1)+'% – +'+(range[1]/100).toFixed(1)+'%'}/>
+      :<Fact key={bonus.stat+bonus.basisPoints} s={s}
+       label={gl(WEAPON_BONUS_LABELS[bonus.stat])} value={value}/>;
+    })}
     {!bonusesOf(detail).length
      ?<Fact s={s} label={a('Rolled bonuses')} value={a('None')}/>:null}
     {detail.gems?.length
@@ -446,6 +492,30 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
  </ScrollView>;
 }
 
+function Meter({s,C,label,value,at,range,grade,note}:{
+ s:ReturnType<typeof styles>;C:ThemeColors;label:string;value:string;
+ at:number;range:readonly [number,number];grade:ItemRarity|undefined;note?:string;
+}){
+ const span=range[1]-range[0];
+ const filled=span<=0?1:Math.min(1,Math.max(0,(at-range[0])/span));
+ const color=grade?rarityMeta(grade).color:C.muted;
+ return <View style={s.meter} accessible
+  accessibilityLabel={label+' '+value+(grade?', '+rarityMeta(grade).label:'')
+   +(note?', '+note:'')}>
+  <View style={s.meterHead}>
+   <Text style={s.factLabel}>{label}</Text>
+   <Text style={[s.meterValue,{color}]}>{value}</Text>
+  </View>
+  <View style={s.meterTrack}>
+   <View style={[s.meterFill,{width:Math.max(3,filled*100)+'%',backgroundColor:color}]}/>
+  </View>
+  {note||grade?<Text style={s.meterNote}>
+   {note?note+' · ':''}
+   {grade?<Text style={{color,fontWeight:'700'}}>{rarityMeta(grade).label}</Text>:null}
+  </Text>:null}
+ </View>;
+}
+
 function Fact({s,label,value}:{s:ReturnType<typeof styles>;label:string;value:string}){
  return <View style={s.fact}>
   <Text style={s.factLabel}>{label}</Text>
@@ -462,7 +532,8 @@ function GearThumb({itemId,rarity,size=38}:{itemId:string;rarity:ItemRarity;size
 }
 
 function styles(C:ThemeColors){return StyleSheet.create({
- root:{gap:spacing.md,paddingBottom:spacing.xl},
+ root:{gap:spacing.md,paddingHorizontal:spacing.lg,paddingTop:spacing.md,
+  paddingBottom:spacing.xl},
  block:{gap:spacing.sm},
  flex:{flex:1,minWidth:0},
  row:{flexDirection:'row',alignItems:'center',gap:spacing.sm,minHeight:touchTargetMin,
@@ -482,6 +553,13 @@ function styles(C:ThemeColors){return StyleSheet.create({
   paddingVertical:2},
  factLabel:{...typography.caption,color:C.muted},
  factValue:{...typography.caption,color:C.text,fontVariant:['tabular-nums']},
+ meter:{gap:3,paddingVertical:spacing.xs},
+ meterHead:{flexDirection:'row',justifyContent:'space-between',alignItems:'baseline',
+  gap:spacing.sm},
+ meterValue:{...typography.bodyStrong,fontVariant:['tabular-nums'],flexShrink:0},
+ meterTrack:{height:6,borderRadius:3,backgroundColor:C.line,overflow:'hidden'},
+ meterFill:{height:6,borderRadius:3},
+ meterNote:{...typography.caption,color:C.muted,fontVariant:['tabular-nums']},
  input:{minHeight:touchTargetMin,borderWidth:1,borderColor:C.line,borderRadius:8,
   paddingHorizontal:spacing.sm,color:C.text,backgroundColor:C.panel2},
  form:{gap:spacing.sm},

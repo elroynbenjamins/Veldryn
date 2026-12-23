@@ -1,8 +1,16 @@
 # Party Events: art brief
 
 Everything Party Events needs drawn, with the exact file name, folder and size for each piece.
-The game already runs on stand-ins: every slot below shows the closest existing picture today.
-Finished art replaces a stand-in file for file. No gameplay code changes.
+
+**Status (checked 2026-12-23 against the game's item, shop and cosmetic definitions):**
+
+- **Delivered and in the game:** sections 1 to 5. All 67 gear icons, the 27 weapon combat
+  sprites, the 4 gear chests, the Party Sigil, both frame and background pairs, both pets (3 sizes
+  each) and the companion are on disk at the paths below, at the sizes below. Every item, name,
+  tier and story in the tables matches the game's current lineup. These sections now serve as the
+  record of what each file is, and as the spec for a redraw.
+- **Still to draw:** section 6. The 4 finale boss portraits and 2 story banners.
+- **Not yet in the game:** Tier 6 gear. It is planned for later and needs its own brief then.
 
 **Totals:** 67 gear icons, 27 weapon combat sprites, 4 gear chests, 1 currency icon, 2 profile
 frames, 2 profile backgrounds, 2 pets (3 sizes each), 1 companion, 4 finale boss portraits and
@@ -25,14 +33,15 @@ Story looks:
 
 How to install: put the file in the folder named below, then regenerate the art registries
 (`apps/mobile/src/theme/equipment-v2-runtime-art.generated.ts` for icons,
-`tools/generate-chat-icon-registries.mjs` for weapon art). The stand-in is used only while an
-item has no file of its own, so the new art wins automatically.
+`tools/generate-chat-icon-registries.mjs` for weapon art). The last column names the crafted
+item whose picture is the fallback: it shows only if a party item's own file is missing
+(`apps/mobile/src/content/party-event-art-stand-ins.ts`).
 
 ### 1a. Weapons (27): icon and weapon art
 
 Each weapon needs two files with the same name: the inventory icon in `apps/mobile/assets/equipment-v2/icons/` and the combat weapon art in `apps/mobile/assets/equipment-v2/weapons/`. Both are 192x192 WebP.
 
-| File name (add `.webp`) | Item | Tier | Class | Hands | Story look | Stand-in shown today |
+| File name (add `.webp`) | Item | Tier | Class | Hands | Story look | Fallback if the file is missing |
 |---|---|---|---|---|---|---|
 | `EQ2_PARTY_WEAPON_T2_IRONWARDEN` | Roadbreaker Oathbound Sword | T2 | IRONWARDEN | one | Broken Caravan | `EQ2_WEAPON_T2_IRONWARDEN` |
 | `EQ2_PARTY_WEAPON_T2_BASTION` | Roadbreaker Citadel Shieldblade | T2 | BASTION | one | Broken Caravan | `EQ2_WEAPON_T2_BASTION` |
@@ -66,7 +75,7 @@ Each weapon needs two files with the same name: the inventory icon in `apps/mobi
 
 Files go in `apps/mobile/assets/equipment-v2/icons/`, 192x192 WebP. The T3 and T4 versions of a piece are the same design; make T4 the richer, more ornate version.
 
-| File name (add `.webp`) | Item | Tier | Set | Slot | Story look | Stand-in shown today |
+| File name (add `.webp`) | Item | Tier | Set | Slot | Story look | Fallback if the file is missing |
 |---|---|---|---|---|---|---|
 | `EQ2_PARTY_T3_WAYFARERS_PACT_BOOTS` | Wayfarer's Pact Boots | T3 | Wayfarer's Pact | boots | Broken Caravan | `EQ2_LAUNCH_T3_QUICKSTEP_BOOTS` |
 | `EQ2_PARTY_T3_WAYFARERS_PACT_GLOVES` | Wayfarer's Pact Gloves | T3 | Wayfarer's Pact | gloves | Broken Caravan | `EQ2_LAUNCH_T3_QUICKSTEP_GLOVES` |
@@ -111,10 +120,9 @@ Files go in `apps/mobile/assets/equipment-v2/icons/`, 192x192 WebP. The T3 and T
 
 ## 2. Sigil shop and currency
 
-Each of these is one line in a stand-in table. Add the file, then change the `require` on that
-line to point at it.
+Each of these is one `require` line. To redraw one, replace the file in place.
 
-| What | File to deliver | Size | Subject | Line to change |
+| What | File to deliver | Size | Subject | Where it is wired |
 |---|---|---|---|---|
 | Party Sigil (currency) | `apps/mobile/assets/currency/party-sigil.webp` | 256x256 | A round wax-seal token stamped with four linked rings, one per story colour (amber, silver, teal, violet). Must read at 20px. | `partySigilArt` in `apps/mobile/src/theme/party-event-art.ts` |
 | Roadbreaker Arms Chest (T2) | `apps/mobile/assets/reward-chests/PARTY_GEAR_CHEST_T2.webp` | 192x192 | Iron-banded wagon strongbox, lantern hung on the side. | `psigil_gear_chest_t2` in `party-event-art.ts` |
@@ -134,7 +142,7 @@ Follow the existing Dungeon Marks shop frames and backgrounds for layout and saf
 | Moonfang Frame | `apps/mobile/assets/profile-borders/party-nightfall-hunt-moonfang-frame.webp` | 1024x576, transparent centre | Dark antler and fang frame, a crescent moon at the top centre. |
 | Nightfall Hunting Grounds | `apps/mobile/assets/profile-backgrounds/party-nightfall-hunt-hunting-grounds.webp` | 320x180 | Moonlit forest clearing, pale mist, distant eyes in the treeline. |
 
-Lines to change: `PARTY_EVENT_BORDER_STAND_IN_ART` and `PARTY_EVENT_BACKGROUND_STAND_IN_ART` in
+Where they are wired: `PARTY_EVENT_BORDER_ART` and `PARTY_EVENT_BACKGROUND_ART` in
 `apps/mobile/src/theme/party-event-cosmetic-art.ts`, plus the shop tile lines
 `psigil_caravan_border`, `psigil_caravan_background`, `psigil_nightfall_border` and
 `psigil_nightfall_background` in `party-event-art.ts`.
@@ -145,10 +153,10 @@ Same three files per pet as the Dungeon Marks shop pets (see `apps/mobile/assets
 
 | Pet | Id | Files to deliver | Subject |
 |---|---|---|---|
-| Lantern Pack Mule | `PARTY_PET_CARAVAN_001` | `apps/mobile/assets/party-events/pets/PARTY_PET_CARAVAN_001_Lantern_Pack_Mule.webp` (72x72), `pets/medium/` same name, `pets/portraits/` same name `.png` | A small stubborn mule with oversized saddlebags and a lantern on a pole. |
-| Moonfang Pup | `PARTY_PET_NIGHTFALL_001` | `apps/mobile/assets/party-events/pets/PARTY_PET_NIGHTFALL_001_Moonfang_Pup.webp` (72x72), `pets/medium/`, `pets/portraits/` `.png` | A silver wolf pup with a crescent mark on its brow and one pale glowing eye. |
+| Lantern Pack Mule | `PARTY_PET_CARAVAN_001` | `apps/mobile/assets/party-events/pets/PARTY_PET_CARAVAN_001_Lantern_Pack_Mule.webp` (72x72), `pets/medium/` same name (256x256), `pets/portraits/` same name `.png` (512x512) | A small stubborn mule with oversized saddlebags and a lantern on a pole. |
+| Moonfang Pup | `PARTY_PET_NIGHTFALL_001` | `apps/mobile/assets/party-events/pets/PARTY_PET_NIGHTFALL_001_Moonfang_Pup.webp` (72x72), `pets/medium/` (256x256), `pets/portraits/` `.png` (512x512) | A silver wolf pup with a crescent mark on its brow and one pale glowing eye. |
 
-Lines to change: `PARTY_EVENT_PET_STAND_IN_ART` in `apps/mobile/src/theme/party-event-cosmetic-art.ts`,
+Where they are wired: `PARTY_EVENT_PET_ART` in `apps/mobile/src/theme/party-event-cosmetic-art.ts`,
 plus `psigil_pet_pack_mule` and `psigil_pet_moon_pup` in `party-event-art.ts`.
 
 ## 5. Companion
@@ -157,10 +165,10 @@ plus `psigil_pet_pack_mule` and `psigil_pet_moon_pup` in `party-event-art.ts`.
 |---|---|---|---|---|
 | Runebound Wardling | `PARTY_COMPANION_WARDLING` | `apps/mobile/assets/party-events/companions/PARTY_COMPANION_WARDLING.webp` | 512x512 | A knee-high ward-stone golem, mossy, with a single teal rune for a face and a floating shard above each shoulder. Support role: it should look protective, not aggressive. |
 
-Lines to change: `PARTY_EVENT_COMPANION_STAND_IN_ART` in `apps/mobile/src/theme/party-event-cosmetic-art.ts` and
+Where it is wired: `PARTY_EVENT_COMPANION_ART` in `apps/mobile/src/theme/party-event-cosmetic-art.ts` and
 `psigil_companion_wardling` in `party-event-art.ts`.
 
-## 6. Finale bosses and story banners
+## 6. Finale bosses and story banners (still to draw)
 
 ### 6a. Finale boss portraits (4)
 
@@ -169,6 +177,10 @@ phone), so the face or silhouette must read at thumbnail size: head and shoulder
 outline, no small detail. Same painterly storybook style as the dungeon enemy portraits in
 `apps/mobile/assets/dungeon-enemies-v1/`. Today the slot shows a crop of the story banner, or the
 Sigil for the two stories without a banner.
+
+The portraits are named after the bosses as the app shows them. The server's combat data calls
+the same four bosses by other names (for example "Roadbreaker Captain" for the Raider Warlord);
+the names still have to be aligned, and the app's names are the ones players see.
 
 | Boss | File to deliver | Size | Subject |
 |---|---|---|---|

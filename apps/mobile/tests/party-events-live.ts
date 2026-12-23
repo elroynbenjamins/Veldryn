@@ -273,6 +273,27 @@ import {weeklyPartyBudget} from '../../../backend/src/server/party/weekly-party-
   if(rules.PARTY_EVENT_PATH_SIGN_TABLE[sign].length>1&&sign!=='unknown'&&!content.PARTY_EVENT_PATH_SIGN_COPY[sign].hint.toLowerCase().includes(content.PARTY_EVENT_PATH_NODE_COPY[node].name.toLowerCase())
    &&!(sign==='cache'&&node==='cache')&&!(sign==='camp'&&node==='camp'))throw new Error('a sign hint names what it can hide: '+sign+' '+node);
  if(content.PARTY_EVENT_PATH_GUIDE.rows.length!==rules.PARTY_EVENT_PATH_SIGNS.length+rules.PARTY_EVENT_PATH_NODES.length)throw new Error('the guide lists every sign and node');
+ // Each story has its own signs and its own enemies, named as the server names them.
+ const families=['broken_caravan','nightfall_hunt','broken_wards','lost_reliquary'] as const,words=new Set<string>();
+ const foes=require('../../../backend/src/server/party/weekly-party-boss-v2') as typeof import('../../../backend/src/server/party/weekly-party-boss-v2');
+ for(const family of families){
+  for(const sign of rules.PARTY_EVENT_PATH_SIGNS){
+   const shown=content.partyEventPathSign(family,sign);
+   if(!shown.word||shown.word.length>18||words.has(shown.word)||shown.mark!==content.PARTY_EVENT_PATH_SIGN_COPY[sign].mark)throw new Error('a story sign is its own short word: '+family+' '+sign);
+   words.add(shown.word);
+  }
+  for(const node of ['encounter','elite'] as const){
+   const enemy=foes.partyEventPathEnemy(family,node==='elite',4,40,3,'standard');
+   if(content.partyEventPathNodeName(family,node)!==enemy.name||rules.PARTY_EVENT_PATH_ENEMIES[family][node].name!==enemy.name)throw new Error('enemy name differs from the server: '+family+' '+node);
+   for(const id of [...enemy.abilities.map(a=>a.id),...(enemy.phases??[]).map(p=>p.id)])if(!content.partyEventBossMoveKnown(id))throw new Error('enemy move without a name: '+id);
+   for(const move of [...enemy.abilities,...(enemy.phases??[])])if('name' in move&&move.name&&content.partyEventBossMoveName(move.id)!==move.name)throw new Error('enemy move named differently: '+move.id);
+  }
+  const guide=content.partyEventPathGuide(family);
+  if(guide.rows.length!==content.PARTY_EVENT_PATH_GUIDE.rows.length||new Set(guide.rows.map(row=>row.title)).size!==guide.rows.length)throw new Error('a story guide has every row once: '+family);
+  if(!guide.rows.some(row=>row.title.includes(content.PARTY_EVENT_PATH_ENEMY_NAMES[family].elite)))throw new Error('the guide names the story\'s enemies: '+family);
+  if(content.partyEventPathNodeName(family,'camp')!==content.PARTY_EVENT_PATH_NODE_COPY.camp.name)throw new Error('other nodes keep their name');
+ }
+ if(words.size!==20)throw new Error('twenty sign words, none shared');
  const option=(slot:number,sign:string)=>({slot,sign,votes:0});
  const fork=(day:number,status:string,extra:object={})=>({day,status,closesAt:'2026-12-01T00:00:00Z',chosenSlot:null,node:null,outcome:null,ownSlot:null,
   options:[option(3,'camp'),option(1,'danger'),option(2,'cache')],...extra});

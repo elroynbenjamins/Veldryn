@@ -32,6 +32,27 @@ export const PARTY_EVENT_PATH_SIGN_COPY:Readonly<Record<'contract'|'cache'|'camp
  danger:{word:'Danger',mark:'!',hint:'Plunder, an encounter, an elite or an ambush.'},
  unknown:{word:'Unknown',mark:'?',hint:'Anything, most often a fight, plunder or an ambush.'},
 };
+/** Each story's own name for the five signs. What a sign can hide is the same in every story. */
+export const PARTY_EVENT_PATH_STORY_SIGNS:Readonly<Record<PartyEventFamily,Readonly<Record<'contract'|'cache'|'camp'|'danger'|'unknown',string>>>>={
+ broken_caravan:{contract:'Wagon job',cache:'Lost cargo',camp:'Roadside fire',danger:'Raider tracks',unknown:'Side road'},
+ nightfall_hunt:{contract:'Trapper\'s request',cache:'Hunter\'s stash',camp:'Hunting blind',danger:'Fresh kill',unknown:'Moonless trail'},
+ broken_wards:{contract:'Mender\'s call',cache:'Rune cache',camp:'Standing stone',danger:'Blighted ground',unknown:'Flickering ward'},
+ lost_reliquary:{contract:'Surveyor\'s mark',cache:'Sealed alcove',camp:'Quiet chamber',danger:'Sprung trap',unknown:'Echoing hall'},
+};
+/** Each story's own enemies on the path. Mirrors PARTY_EVENT_PATH_ENEMIES in weekly-party-path-v1
+ * (a test checks the names against it). */
+export const PARTY_EVENT_PATH_ENEMY_NAMES:Readonly<Record<PartyEventFamily,Readonly<Record<'encounter'|'elite',string>>>>={
+ broken_caravan:{encounter:'Roadside Raiders',elite:'Raid Captain'},
+ nightfall_hunt:{encounter:'Moonfang Pack',elite:'Den Mother'},
+ broken_wards:{encounter:'Blighted Wisps',elite:'Ward-Eater'},
+ lost_reliquary:{encounter:'Vault Sentries',elite:'Echo Warden'},
+};
+/** A sign as one story shows it: the story's word, the shared mark and hint. */
+export const partyEventPathSign=(family:PartyEventFamily,sign:'contract'|'cache'|'camp'|'danger'|'unknown')=>
+ ({...PARTY_EVENT_PATH_SIGN_COPY[sign],word:PARTY_EVENT_PATH_STORY_SIGNS[family]?.[sign]??PARTY_EVENT_PATH_SIGN_COPY[sign].word});
+/** The name of a walked node in one story: fights carry the story's enemy. */
+export const partyEventPathNodeName=(family:PartyEventFamily,node:keyof typeof PARTY_EVENT_PATH_NODE_COPY)=>
+ node==='encounter'||node==='elite'?PARTY_EVENT_PATH_ENEMY_NAMES[family]?.[node]??PARTY_EVENT_PATH_NODE_COPY[node].name:PARTY_EVENT_PATH_NODE_COPY[node].name;
 export const PARTY_EVENT_PATH_NODE_COPY:Readonly<Record<'contract'|'cache'|'toll'|'camp'|'shrine'|'plunder'|'ambush'|'encounter'|'elite',{name:string;mark:string;good:boolean;effect:string}>>={
  contract:{name:'Contract',mark:'≣',good:true,effect:'One extra party contract at half the usual time.'},
  cache:{name:'Cache',mark:'◆',good:true,effect:'Lifts 40% of one required supply order.'},
@@ -80,6 +101,14 @@ export const PARTY_EVENT_PATH_GUIDE={
   'No path can end the event. A bad one costs reward, not the run.',
  ],
 } as const;
+/** The path guide in one story's words: its five signs, then everything a path can hold. */
+export function partyEventPathGuide(family:PartyEventFamily){
+ return {...PARTY_EVENT_PATH_GUIDE,rows:[
+  ...(['contract','cache','camp','danger','unknown'] as const).map(sign=>({mark:PARTY_EVENT_PATH_SIGN_COPY[sign].mark,title:partyEventPathSign(family,sign).word,text:PARTY_EVENT_PATH_SIGN_COPY[sign].hint})),
+  ...(['contract','cache','toll','camp','shrine','plunder','ambush','encounter','elite'] as const).map(node=>({mark:PARTY_EVENT_PATH_NODE_COPY[node].mark,
+   title:node==='encounter'||node==='elite'?PARTY_EVENT_PATH_NODE_COPY[node].name+': '+partyEventPathNodeName(family,node):PARTY_EVENT_PATH_NODE_COPY[node].name,text:PARTY_EVENT_PATH_NODE_COPY[node].effect})),
+ ]};
+}
 export const PARTY_EVENT_CONTRACT_GUIDE={
  title:'Party contracts',
  intro:'Shared goals for this stage. The whole party fills them by playing.',
@@ -143,6 +172,15 @@ const BOSS_MOVES:Readonly<Record<string,string>>={
  PE_V90_RALLY_CLEAVE:'Rallying Cleave',PE_V90_REINFORCED_SWING:'Reinforced Swing',PE_V90_CARAVAN_FORMATION:'Shield Formation',PE_V90_CARAVAN_LAST_STAND:'Last Stand',
  PE_V90_RENDING_HOWL:'Rending Howl',PE_V90_HUNTER_LUNGE:'Hunter Lunge',PE_V90_NIGHTFALL_SHROUD:'Nightfall Shroud',PE_V90_NIGHTFALL_LAST_HUNT:'The Last Hunt',
  PE_V90_RUNE_STORM:'Rune Storm',PE_V90_STONE_HEART:'Stone Heart',PE_V90_WARD_IGNITION:'Ward Ignition',PE_V90_WARD_FRACTURE:'Ward Fracture',
+ // The enemies of the party path.
+ PE_ENC_RAIDER_VOLLEY:'Arrow Volley',PE_ENC_RAIDER_RUSH:'Raider Rush',PE_ENC_RAIDER_DESPERATION:'Desperation',
+ PE_ENC_CAPTAIN_WAR_CRY:'War Cry',PE_ENC_CAPTAIN_CLEAVER:'Captain\'s Cleaver',PE_ENC_CAPTAIN_NO_QUARTER:'No Quarter',
+ PE_ENC_PACK_HARRY:'Harrying Bites',PE_ENC_PACK_POUNCE:'Pounce',PE_ENC_PACK_FRENZY:'Frenzy',
+ PE_ENC_DEN_HOWL:'Den Howl',PE_ENC_DEN_MAUL:'Maul',PE_ENC_DEN_FURY:'Mother\'s Fury',
+ PE_ENC_WISP_FLARE:'Blight Flare',PE_ENC_WISP_SPARK:'Spark',PE_ENC_WISP_SURGE:'Surge',
+ PE_ENC_EATER_DRAIN:'Rune Drain',PE_ENC_EATER_BITE:'Devouring Bite',PE_ENC_EATER_GORGED:'Gorged',
+ PE_ENC_SENTRY_SWEEP:'Halberd Sweep',PE_ENC_SENTRY_STRIKE:'Measured Strike',PE_ENC_SENTRY_ALARM:'Alarm',
+ PE_ENC_WARDEN_ECHO:'Resounding Echo',PE_ENC_WARDEN_JUDGMENT:'Judgment',PE_ENC_WARDEN_LOCKDOWN:'Lockdown',
  PE_V90_SHADOW_ECHO:'Shadow Echo',PE_V90_MIRROR_VEIL:'Mirror Veil',PE_V90_RELIQUARY_REFLECTION:'Reflection',PE_V90_RELIQUARY_FRACTURED_MIRROR:'Fractured Mirror',
 };
 export const partyEventBossMoveKnown=(id:string)=>Object.prototype.hasOwnProperty.call(BOSS_MOVES,id);

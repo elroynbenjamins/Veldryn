@@ -60339,6 +60339,111 @@ function partyEventPathEdge(nodes) {
     extraSeconds: Math.max(PARTY_EVENT_PATH_EDGE_CAP.lostSeconds, Math.min(PARTY_EVENT_PATH_EDGE_CAP.extraSeconds, total.extraSeconds))
   };
 }
+var sweep = (id2, name, cooldownMs, coeff, interruptible, weaken) => ({ id: id2, name, cooldownMs, castTimeMs: 900, coeff, interruptible, ...weaken ? { weaken } : {} });
+var strike2 = (id2, name, cooldownMs, coeff) => ({ id: id2, name, cooldownMs, coeff });
+var stand = (id2, name, hpPct2, damageBonus) => ({ id: id2, name, hpPct: hpPct2, damageBonus });
+var PARTY_EVENT_PATH_ENEMIES = {
+  // Many quick blades on the road; then the one who leads them.
+  broken_caravan: {
+    encounter: {
+      name: "Roadside Raiders",
+      hp: 1,
+      attack: 0.9,
+      defense: 1,
+      basicAttackMs: 2200,
+      critChance: 0.045,
+      sweep: sweep("PE_ENC_RAIDER_VOLLEY", "Arrow Volley", 11e3, 0.34, true),
+      strike: strike2("PE_ENC_RAIDER_RUSH", "Raider Rush", 7500, 1),
+      stand: stand("PE_ENC_RAIDER_DESPERATION", "Desperation", 0.3, 0.1)
+    },
+    elite: {
+      name: "Raid Captain",
+      hp: 1.05,
+      attack: 1,
+      defense: 1.1,
+      basicAttackMs: 2700,
+      critChance: 0.045,
+      sweep: sweep("PE_ENC_CAPTAIN_WAR_CRY", "War Cry", 13e3, 0.3, false, 0.05),
+      strike: strike2("PE_ENC_CAPTAIN_CLEAVER", "Captain's Cleaver", 8e3, 1.25),
+      stand: stand("PE_ENC_CAPTAIN_NO_QUARTER", "No Quarter", 0.4, 0.14)
+    }
+  },
+  // Fast, sharp-toothed and fragile; then the one they answer to.
+  nightfall_hunt: {
+    encounter: {
+      name: "Moonfang Pack",
+      hp: 0.95,
+      attack: 0.85,
+      defense: 0.9,
+      basicAttackMs: 1900,
+      critChance: 0.09,
+      sweep: sweep("PE_ENC_PACK_HARRY", "Harrying Bites", 10500, 0.3, false),
+      strike: strike2("PE_ENC_PACK_POUNCE", "Pounce", 6500, 1.05),
+      stand: stand("PE_ENC_PACK_FRENZY", "Frenzy", 0.35, 0.12)
+    },
+    elite: {
+      name: "Den Mother",
+      hp: 1.1,
+      attack: 1,
+      defense: 1,
+      basicAttackMs: 2500,
+      critChance: 0.07,
+      sweep: sweep("PE_ENC_DEN_HOWL", "Den Howl", 12500, 0.36, true),
+      strike: strike2("PE_ENC_DEN_MAUL", "Maul", 8500, 1.3),
+      stand: stand("PE_ENC_DEN_FURY", "Mother's Fury", 0.5, 0.12)
+    }
+  },
+  // Thin-skinned and bursting with blight; then the thing that feeds on wards.
+  broken_wards: {
+    encounter: {
+      name: "Blighted Wisps",
+      hp: 0.9,
+      attack: 1,
+      defense: 0.85,
+      basicAttackMs: 2600,
+      critChance: 0.045,
+      sweep: sweep("PE_ENC_WISP_FLARE", "Blight Flare", 9500, 0.42, true),
+      strike: strike2("PE_ENC_WISP_SPARK", "Spark", 7e3, 0.85),
+      stand: stand("PE_ENC_WISP_SURGE", "Surge", 0.3, 0.1)
+    },
+    elite: {
+      name: "Ward-Eater",
+      hp: 1,
+      attack: 1,
+      defense: 1.2,
+      basicAttackMs: 2800,
+      critChance: 0.045,
+      sweep: sweep("PE_ENC_EATER_DRAIN", "Rune Drain", 12e3, 0.34, true, 0.04),
+      strike: strike2("PE_ENC_EATER_BITE", "Devouring Bite", 8e3, 1.2),
+      stand: stand("PE_ENC_EATER_GORGED", "Gorged", 0.4, 0.14)
+    }
+  },
+  // Slow, armoured and patient; then the one that keeps the vault.
+  lost_reliquary: {
+    encounter: {
+      name: "Vault Sentries",
+      hp: 1,
+      attack: 0.95,
+      defense: 1.15,
+      basicAttackMs: 3100,
+      critChance: 0.03,
+      sweep: sweep("PE_ENC_SENTRY_SWEEP", "Halberd Sweep", 12e3, 0.36, false),
+      strike: strike2("PE_ENC_SENTRY_STRIKE", "Measured Strike", 8e3, 1.15),
+      stand: stand("PE_ENC_SENTRY_ALARM", "Alarm", 0.3, 0.1)
+    },
+    elite: {
+      name: "Echo Warden",
+      hp: 1.05,
+      attack: 1,
+      defense: 1.1,
+      basicAttackMs: 2900,
+      critChance: 0.045,
+      sweep: sweep("PE_ENC_WARDEN_ECHO", "Resounding Echo", 12500, 0.4, true),
+      strike: strike2("PE_ENC_WARDEN_JUDGMENT", "Judgment", 9e3, 1.3),
+      stand: stand("PE_ENC_WARDEN_LOCKDOWN", "Lockdown", 0.45, 0.12)
+    }
+  }
+};
 
 // src/server/party/weekly-party-boss-v2.ts
 var PARTY_EVENT_BOSS_MAX_TIERS = 12;
@@ -60574,6 +60679,55 @@ function partyEventTierBoss(family, partySize, medianLevel, tier, difficulty, tu
     tier
   );
 }
+function partyEventPathEnemy(family, elite3, partySize, medianLevel, tier, difficulty) {
+  if (!Number.isInteger(partySize) || partySize < 2 || partySize > 4 || !Number.isInteger(tier) || tier < 1 || tier > PARTY_EVENT_BOSS_MAX_TIERS || !Number.isInteger(medianLevel) || medianLevel < 1 || medianLevel > 100)
+    throw new Error("party_boss_invalid_tier_request");
+  const spec = PARTY_EVENT_PATH_ENEMIES[family]?.[elite3 ? "elite" : "encounter"];
+  if (!spec) throw new Error("party_boss_invalid_tier_request");
+  const base = partyEventTierBossBase(family, partySize, medianLevel, tier, difficulty);
+  return {
+    ...base,
+    name: spec.name,
+    stats: {
+      ...base.stats,
+      maxHp: Math.round(base.stats.maxHp * spec.hp),
+      attackPower: Math.round(base.stats.attackPower * spec.attack),
+      defense: Math.round(base.stats.defense * spec.defense),
+      critChance: spec.critChance
+    },
+    basicAttackMs: spec.basicAttackMs,
+    abilities: [
+      {
+        id: spec.strike.id,
+        name: spec.strike.name,
+        cooldownMs: spec.strike.cooldownMs,
+        castTimeMs: 400,
+        target: "current_target",
+        priority: 80,
+        effects: [{ kind: "damage", coeff: spec.strike.coeff }]
+      },
+      {
+        id: spec.sweep.id,
+        name: spec.sweep.name,
+        cooldownMs: spec.sweep.cooldownMs,
+        castTimeMs: spec.sweep.castTimeMs,
+        target: "all_enemies",
+        priority: 85,
+        ...spec.sweep.interruptible ? { interruptible: true } : {},
+        effects: [
+          { kind: "damage", coeff: spec.sweep.coeff },
+          ...spec.sweep.weaken ? [{ kind: "debuff", tag: "damage_taken", value: spec.sweep.weaken, durationMs: 4800, removable: true }] : []
+        ]
+      }
+    ],
+    phases: [{
+      id: spec.stand.id,
+      hpPct: spec.stand.hpPct,
+      target: "self",
+      effects: [{ kind: "buff", tag: "damage_done", value: spec.stand.damageBonus, durationMs: 9e4 }]
+    }]
+  };
+}
 function assertFrozenPartyLoadouts(frozen, eventStartsAtMs, eventEndsAtMs) {
   for (const row of frozen) {
     const { snapshotHash, ...payload } = row;
@@ -60588,7 +60742,7 @@ function resolvePartyEventPathEncounter(input) {
   if (input.frozen.length > 4 || new Set(input.frozen.map((x) => x.accountId)).size !== input.frozen.length || new Set(input.frozen.map((x) => x.characterId)).size !== input.frozen.length) throw new Error("party_boss_invalid_roster");
   assertFrozenPartyLoadouts(input.frozen, input.eventStartsAtMs, input.eventEndsAtMs);
   const players = input.frozen.map((x) => structuredClone(x.actor));
-  const enemy4 = partyEventTierBoss(input.family, players.length, partyEventRosterMedianLevel(players.map((actor) => actor.level)), tier, input.difficulty);
+  const enemy4 = partyEventPathEnemy(input.family, input.elite, players.length, partyEventRosterMedianLevel(players.map((actor) => actor.level)), tier, input.difficulty);
   const combatInput = { seed: input.eventId + ":" + input.seed + ":path:" + input.day, players, enemies: [enemy4], maxDurationMs: PARTY_EVENT_BOSS_MAX_FIGHT_MS };
   const keystones = expeditionKeystoneGrantV2(combatInput, keystoneGrantsFromSnapshots(input.frozen));
   const result = keystones ? simulateCombatWithServerAuthoritiesV2(combatInput, { privateDamageGem: keystones }) : simulateCombat(combatInput);

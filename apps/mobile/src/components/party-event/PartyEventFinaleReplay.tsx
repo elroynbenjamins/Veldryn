@@ -51,13 +51,13 @@ function FinaleShot({from,to,kind,color,shotKey,delayMs=0}:{from:{x:number;y:num
  * shown comes from the server's record; this screen decides nothing and can be skipped.
  */
 export function PartyEventFinaleReplay({event,visible,onClose,gl,n,encounter}:Pick<PartyEventShared,'gl'|'n'>&{event:PartyEventInstance;visible:boolean;onClose:()=>void;
- /** Set to play one fight from the party path instead of the finale. */encounter?:{replay:unknown;elite:boolean}|null}){
+ /** Set to play one fight from the party path instead of the finale. */encounter?:{replay:unknown;elite:boolean;/** The story's own enemy of this fight. */enemy?:string}|null}){
  const C=useGameTheme(),r=useMemo(()=>styles(C),[C]),motion=useMotionEnabled(false,visible);
  const fights=useMemo(()=>partyFinaleReplayTiers(encounter?[encounter.replay as PartyFinaleReplayTier]:event.finale?.replay),[encounter,event.finale?.replay]);
  const script=useMemo(()=>partyFinaleScript(fights),[fights]);
  const names=useMemo(()=>new Map(event.members.map(member=>[member.accountId,member.name] as const)),[event.members]);
  const roles=useMemo(()=>new Map((event.finale?.contributions??[]).map(row=>[row.accountId,row.role] as const)),[event.finale?.contributions]);
- const boss=capital(gl(PARTY_EVENT_FAMILY_COPY[event.family].boss)),art=partyEventBannerArt(event.family),tint=partyEventFamilyTint(event.family);
+ const boss=encounter?.enemy?gl(encounter.enemy):capital(gl(PARTY_EVENT_FAMILY_COPY[event.family].boss)),art=partyEventBannerArt(event.family),tint=partyEventFamilyTint(event.family);
  const [at,setAt]=useState(0),[paused,setPaused]=useState(false),[stageWidth,setStageWidth]=useState(0);
  useEffect(()=>{if(visible){setAt(0);setPaused(false);}},[visible]);
  const step=script[Math.min(at,script.length-1)],finished=!!step&&step.kind==='end';

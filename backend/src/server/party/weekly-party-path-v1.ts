@@ -1,4 +1,4 @@
-import type { PartyFinaleApproachEdge } from './weekly-party-events-v2';
+import type { PartyFinaleApproachEdge, WeeklyPartyFamily } from './weekly-party-events-v2';
 
 /**
  * The party path: once a day the party votes on one of three hidden ways forward.
@@ -118,3 +118,74 @@ export function combinePartyFinaleEdges(a: PartyFinaleApproachEdge | null, b: Pa
     bossShieldCut: round(a.bossShieldCut + b.bossShieldCut), extraSeconds: a.extraSeconds + b.extraSeconds,
   };
 }
+
+/**
+ * The enemies of the trail. Each story has its own pair: one for an encounter, a tougher one for
+ * an elite. They are not the finale boss: they have their own names, their own two moves and a
+ * last-stand stance, and a stat shape of their own on top of the tier's ordinary strength.
+ * Shares are multipliers on what a finale boss of the same tier would have.
+ */
+export interface PartyPathEnemy {
+  name: string;
+  /** Multipliers on the tier's health, attack and defence. */
+  hp: number; attack: number; defense: number;
+  /** Milliseconds between ordinary attacks, and the chance of a critical one. */
+  basicAttackMs: number; critChance: number;
+  /** The move that hits the whole party. */
+  sweep: { id: string; name: string; cooldownMs: number; castTimeMs: number; coeff: number; interruptible: boolean;
+    /** The party takes this much more damage for a few seconds afterwards. */ weaken?: number };
+  /** The move that hits the enemy's target. */
+  strike: { id: string; name: string; cooldownMs: number; coeff: number };
+  /** The stance it takes when its health runs low: more damage for the rest of the fight. */
+  stand: { id: string; name: string; hpPct: number; damageBonus: number };
+}
+const sweep = (id: string, name: string, cooldownMs: number, coeff: number, interruptible: boolean, weaken?: number) =>
+  ({ id, name, cooldownMs, castTimeMs: 900, coeff, interruptible, ...(weaken ? { weaken } : {}) });
+const strike = (id: string, name: string, cooldownMs: number, coeff: number) => ({ id, name, cooldownMs, coeff });
+const stand = (id: string, name: string, hpPct: number, damageBonus: number) => ({ id, name, hpPct, damageBonus });
+export const PARTY_EVENT_PATH_ENEMIES: Readonly<Record<WeeklyPartyFamily, Readonly<Record<'encounter' | 'elite', PartyPathEnemy>>>> = {
+  // Many quick blades on the road; then the one who leads them.
+  broken_caravan: {
+    encounter: { name: 'Roadside Raiders', hp: 1, attack: 0.9, defense: 1, basicAttackMs: 2200, critChance: 0.045,
+      sweep: sweep('PE_ENC_RAIDER_VOLLEY', 'Arrow Volley', 11000, 0.34, true),
+      strike: strike('PE_ENC_RAIDER_RUSH', 'Raider Rush', 7500, 1.0),
+      stand: stand('PE_ENC_RAIDER_DESPERATION', 'Desperation', 0.30, 0.10) },
+    elite: { name: 'Raid Captain', hp: 1.05, attack: 1, defense: 1.1, basicAttackMs: 2700, critChance: 0.045,
+      sweep: sweep('PE_ENC_CAPTAIN_WAR_CRY', 'War Cry', 13000, 0.30, false, 0.05),
+      strike: strike('PE_ENC_CAPTAIN_CLEAVER', 'Captain\'s Cleaver', 8000, 1.25),
+      stand: stand('PE_ENC_CAPTAIN_NO_QUARTER', 'No Quarter', 0.40, 0.14) },
+  },
+  // Fast, sharp-toothed and fragile; then the one they answer to.
+  nightfall_hunt: {
+    encounter: { name: 'Moonfang Pack', hp: 0.95, attack: 0.85, defense: 0.9, basicAttackMs: 1900, critChance: 0.09,
+      sweep: sweep('PE_ENC_PACK_HARRY', 'Harrying Bites', 10500, 0.30, false),
+      strike: strike('PE_ENC_PACK_POUNCE', 'Pounce', 6500, 1.05),
+      stand: stand('PE_ENC_PACK_FRENZY', 'Frenzy', 0.35, 0.12) },
+    elite: { name: 'Den Mother', hp: 1.1, attack: 1, defense: 1, basicAttackMs: 2500, critChance: 0.07,
+      sweep: sweep('PE_ENC_DEN_HOWL', 'Den Howl', 12500, 0.36, true),
+      strike: strike('PE_ENC_DEN_MAUL', 'Maul', 8500, 1.3),
+      stand: stand('PE_ENC_DEN_FURY', 'Mother\'s Fury', 0.50, 0.12) },
+  },
+  // Thin-skinned and bursting with blight; then the thing that feeds on wards.
+  broken_wards: {
+    encounter: { name: 'Blighted Wisps', hp: 0.9, attack: 1, defense: 0.85, basicAttackMs: 2600, critChance: 0.045,
+      sweep: sweep('PE_ENC_WISP_FLARE', 'Blight Flare', 9500, 0.42, true),
+      strike: strike('PE_ENC_WISP_SPARK', 'Spark', 7000, 0.85),
+      stand: stand('PE_ENC_WISP_SURGE', 'Surge', 0.30, 0.10) },
+    elite: { name: 'Ward-Eater', hp: 1, attack: 1, defense: 1.2, basicAttackMs: 2800, critChance: 0.045,
+      sweep: sweep('PE_ENC_EATER_DRAIN', 'Rune Drain', 12000, 0.34, true, 0.04),
+      strike: strike('PE_ENC_EATER_BITE', 'Devouring Bite', 8000, 1.2),
+      stand: stand('PE_ENC_EATER_GORGED', 'Gorged', 0.40, 0.14) },
+  },
+  // Slow, armoured and patient; then the one that keeps the vault.
+  lost_reliquary: {
+    encounter: { name: 'Vault Sentries', hp: 1, attack: 0.95, defense: 1.15, basicAttackMs: 3100, critChance: 0.03,
+      sweep: sweep('PE_ENC_SENTRY_SWEEP', 'Halberd Sweep', 12000, 0.36, false),
+      strike: strike('PE_ENC_SENTRY_STRIKE', 'Measured Strike', 8000, 1.15),
+      stand: stand('PE_ENC_SENTRY_ALARM', 'Alarm', 0.30, 0.10) },
+    elite: { name: 'Echo Warden', hp: 1.05, attack: 1, defense: 1.1, basicAttackMs: 2900, critChance: 0.045,
+      sweep: sweep('PE_ENC_WARDEN_ECHO', 'Resounding Echo', 12500, 0.40, true),
+      strike: strike('PE_ENC_WARDEN_JUDGMENT', 'Judgment', 9000, 1.3),
+      stand: stand('PE_ENC_WARDEN_LOCKDOWN', 'Lockdown', 0.45, 0.12) },
+  },
+};

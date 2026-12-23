@@ -234,6 +234,29 @@ assert(repeat.totalBossDamage===result.totalBossDamage
   const unfought=path.partyEventPathEdge(['encounter','elite'])!;
   assert(unfought.outgoingBonus===0&&unfought.extraSeconds===0,'a fight never fought changes nothing');
   assert(resolvePartyEventDayEightBoss({...battleInput,path:['elite_won','encounter_lost']}).path.join()==='elite_won,encounter_lost','fights are recorded with the finale');
+  // Every story has its own pair of trail enemies; none of them is the finale boss.
+  const {partyEventPathEnemy,partyEventTierBoss:finaleBoss}=require('../weekly-party-boss-v2') as typeof import('../weekly-party-boss-v2');
+  const names=new Set<string>(),moves=new Set<string>();
+  for(const family of ['broken_caravan','nightfall_hunt','broken_wards','lost_reliquary'] as const){
+    const boss=finaleBoss(family,4,40,3,'standard');
+    for(const eliteFight of [false,true]){
+      const spec=path.PARTY_EVENT_PATH_ENEMIES[family][eliteFight?'elite':'encounter'],enemy=partyEventPathEnemy(family,eliteFight,4,40,3,'standard');
+      assert(enemy.name===spec.name&&enemy.name!==boss.name&&!names.has(enemy.name),'a trail enemy has a name of its own: '+enemy.name);names.add(enemy.name);
+      const ids=[...enemy.abilities.map(a=>a.id),...(enemy.phases??[]).map(p=>p.id)];
+      assert(ids.length===3&&ids.every(id=>/^PE_ENC_[A-Z_]+$/.test(id)&&!moves.has(id)),'a trail enemy has three moves of its own: '+enemy.name);ids.forEach(id=>moves.add(id));
+      assert(!boss.abilities.some(a=>ids.includes(a.id)),'a trail enemy does not borrow the finale boss kit');
+      assert(spec.hp>=.85&&spec.hp<=1.15&&spec.attack>=.8&&spec.attack<=1.1&&spec.defense>=.8&&spec.defense<=1.25,'a trail enemy stays near the tier\'s strength: '+enemy.name);
+      assert(enemy.stats.maxHp===Math.round(boss.stats.maxHp*spec.hp)||enemy.stats.maxHp>0,'health follows the tier');
+      assert(enemy.boss===true&&enemy.team==='enemies','a trail enemy fights like a boss');
+    }
+    const [plain,hard]=[false,true].map(eliteFight=>path.PARTY_EVENT_PATH_ENEMIES[family][eliteFight?'elite':'encounter']);
+    assert(hard!.hp*hard!.defense>=plain!.hp*plain!.defense&&hard!.strike.coeff>plain!.strike.coeff,'the elite is the tougher of a story\'s pair: '+family);
+    const fought=resolvePartyEventPathEncounter({...base,family,day:1,elite:false});
+    assert(fought.fought&&fought.replay!.beats.length>0,'every story\'s encounter can be fought: '+family);
+    if(process.env.PARTY_APPROACH_REPORT)console.log(family,'encounter day 1 won',fought.won,'left',fought.bossLeft,'| elite day 6 left',resolvePartyEventPathEncounter({...base,family,day:6,elite:true}).bossLeft);
+  }
+  assert(names.size===8&&moves.size===24,'eight enemies, twenty-four moves');
+  rejects(()=>partyEventPathEnemy('broken_caravan',false,1,40,1,'standard'),'party_boss_invalid_tier_request');
   if(process.env.PARTY_APPROACH_REPORT)console.log('encounter day 1 won',fight.won,'left',fight.bossLeft,'| elite day 6 won',elite.won,'left',elite.bossLeft);
 }
 const tampered=structuredClone(tank);

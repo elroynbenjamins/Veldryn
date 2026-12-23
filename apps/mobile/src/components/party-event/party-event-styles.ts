@@ -132,7 +132,7 @@ export function makePartyEventStyles(C:ThemeColors){return StyleSheet.create({
  trailChoiceText:{fontSize:24,lineHeight:30,fontWeight:'800',color:C.muted},trailChoiceTextOn:{color:C.accentSoft},
  trailMine:{...typography.caption,color:C.accentSoft,fontWeight:'800'},
  trailChips:{flexDirection:'row',flexWrap:'wrap',gap:spacing.xs},
- trailChip:{minHeight:32,justifyContent:'center',paddingHorizontal:spacing.sm,paddingVertical:4,borderRadius:radii.sm,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},
+ trailChip:{maxWidth:'100%',minHeight:32,justifyContent:'center',paddingHorizontal:spacing.sm,paddingVertical:4,borderRadius:radii.sm,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},
  trailChipFight:{minHeight:44,borderColor:C.lineStrong},
  trailNote:{...typography.caption,color:C.muted,textAlign:'center'},
  trailFinale:{alignSelf:'center',width:44,height:44,borderRadius:22,borderWidth:2,borderColor:C.bad,backgroundColor:C.panel2,alignItems:'center',justifyContent:'center'},

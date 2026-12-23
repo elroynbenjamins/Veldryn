@@ -17,6 +17,11 @@ const order=(id:string,stage:1|2|3,kind:'required'|'optional',itemId:string,targ
  {orderId:id,stage,kind,preparation,itemId,category:'wood',tier,targetQuantity:target,donatedQuantity:donated});
 /** A made-up finale fight in the server's replay shape: strikes every five seconds with the
  * Roadbreaker Warlord's casts, an interrupt and his two stances between them. */
+/** A sample fight against the caravan's Roadside Raiders: the same beats, with their moves and no shield. */
+function raiderFight(fight:PartyFinaleReplayTier):PartyFinaleReplayTier{
+ const moves:Record<string,string>={PE_V90_REINFORCED_SWING:'PE_ENC_RAIDER_RUSH',PE_V90_RALLY_CLEAVE:'PE_ENC_RAIDER_VOLLEY',PE_V90_CARAVAN_LAST_STAND:'PE_ENC_RAIDER_DESPERATION'};
+ return {...fight,beats:fight.beats.filter(beat=>beat.k!=='boss_shield'&&beat.a!=='PE_V90_CARAVAN_FORMATION').map(beat=>beat.a&&moves[beat.a]?{...beat,a:moves[beat.a]}:beat)};
+}
 function demoFight(tier:number,cleared:boolean,seconds:number,bossMaxHp:number,strikeCount?:number):PartyFinaleReplayTier{
  const beats:PartyFinaleReplayBeat[]=[],end=cleared?0:290,strikes=strikeCount??Math.floor(seconds/5);
  const leaders=['c','c','a','c','b'];
@@ -48,7 +53,7 @@ function build(scene:Scene,sigils:number):PartyEventStatus{
   path:{day:3,forks:[
    {day:1,status:'resolved',closesAt:new Date(Date.now()-2*86_400_000).toISOString(),chosenSlot:1,node:'plunder',outcome:{},ownSlot:1,
     options:[{slot:1,sign:'danger',votes:2},{slot:2,sign:'cache',votes:1},{slot:3,sign:'contract',votes:0}]},
-   {day:2,status:'resolved',closesAt:new Date(Date.now()-86_400_000).toISOString(),chosenSlot:2,node:'encounter',outcome:{tier:1,fought:true,won:true,points:3,bossLeft:0,replay:demoFight(1,true,52,48000)},ownSlot:2,
+   {day:2,status:'resolved',closesAt:new Date(Date.now()-86_400_000).toISOString(),chosenSlot:2,node:'encounter',outcome:{tier:1,fought:true,won:true,points:3,bossLeft:0,replay:raiderFight(demoFight(1,true,52,48000))},ownSlot:2,
     options:[{slot:1,sign:'cache',votes:1},{slot:2,sign:'danger',votes:2},{slot:3,sign:'camp',votes:0}]},
    {day:3,status:'open',closesAt:new Date(Date.now()+6.2*3_600_000).toISOString(),chosenSlot:null,node:null,outcome:null,ownSlot:3,
     options:[{slot:1,sign:'danger',votes:1},{slot:2,sign:'contract',votes:0},{slot:3,sign:'camp',votes:1}]},
@@ -74,7 +79,7 @@ function build(scene:Scene,sigils:number):PartyEventStatus{
  const live={active:true,eventStart:week,eventEnd:end,nextEventStart:next,family:'broken_caravan'} as const;
  const event:PartyEventInstance|null=scene==='running'?base
   // The seventh day: all six forks walked, no fork today, the fight starts when the day ends.
-  :scene==='finale day'?{...base,stage:3,eventPoints:135,path:{day:7,forks:([['plunder',1,{}],['encounter',2,{tier:1,fought:true,won:true,points:3,bossLeft:0,replay:demoFight(1,true,52,48000)}],
+  :scene==='finale day'?{...base,stage:3,eventPoints:135,path:{day:7,forks:([['plunder',1,{}],['encounter',2,{tier:1,fought:true,won:true,points:3,bossLeft:0,replay:raiderFight(demoFight(1,true,52,48000))}],
      ['camp',3,{}],['ambush',2,{}],['shrine',1,{}],['elite',2,{tier:5,fought:true,won:false,bossLeft:310}]] as const).map(([node,slot,outcome],index)=>({day:index+1,status:'resolved' as const,
       closesAt:new Date(Date.now()-(6-index)*86_400_000).toISOString(),chosenSlot:slot,node,outcome,ownSlot:slot,
       options:[{slot:1,sign:'danger' as const,votes:1},{slot:2,sign:'unknown' as const,votes:1},{slot:3,sign:'camp' as const,votes:1}]}))}}

@@ -22,7 +22,7 @@ import type {AuthoritativeLoadoutRecord, LoadoutRepository} from '../coop/loadou
 import {PARTY_EVENT_BOSS_NAMES, type PartyFinaleApproachEdge} from './weekly-party-events-v2';
 import {buildPartyFinaleReplayTier,PARTY_FINALE_REPLAY_EARLY_BEATS,PARTY_FINALE_REPLAY_MAX_BEATS,PARTY_FINALE_REPLAY_VERSION,type PartyFinaleReplayTier} from './weekly-party-finale-replay-v1';
 import type {WeeklyPartyDifficulty, WeeklyPartyFamily, WeeklyPartyPreparation, PartySupplyOrder} from './weekly-party-events-v2';
-import {partyEventPathEdge,partyEventPathEncounterTier,PARTY_EVENT_PATH_ENCOUNTER_MIN_ROSTER} from './weekly-party-path-v1';
+import {partyEventPathEdge,partyEventPathEncounterTier,PARTY_EVENT_PATH_ENCOUNTER_MIN_ROSTER,PARTY_EVENT_PATH_ENEMIES} from './weekly-party-path-v1';
 
 export const PARTY_EVENT_BOSS_MAX_TIERS=12;
 export const PARTY_EVENT_BOSS_SETTLEMENT_GRACE_MS=60*60*1000;
@@ -295,6 +295,33 @@ export function partyEventTierBoss(family:WeeklyPartyFamily,partySize:number,med
   return compilePartyEventFamilyBossKitV90(
     partyEventTierBossBase(family,partySize,medianLevel,tier,difficulty,tuning),family,tier);
 }
+/** The enemy of an encounter or an elite on the party path: the story's own, at the tier's ordinary
+ * strength in that enemy's shape. It never has the finale boss's kit. */
+export function partyEventPathEnemy(family:WeeklyPartyFamily,elite:boolean,partySize:number,medianLevel:number,tier:number,
+  difficulty:WeeklyPartyDifficulty):CombatantDefinition {
+  if(!Number.isInteger(partySize)||partySize<2||partySize>4
+    ||!Number.isInteger(tier)||tier<1||tier>PARTY_EVENT_BOSS_MAX_TIERS
+    ||!Number.isInteger(medianLevel)||medianLevel<1||medianLevel>100)
+    throw new Error('party_boss_invalid_tier_request');
+  const spec=PARTY_EVENT_PATH_ENEMIES[family]?.[elite?'elite':'encounter'];
+  if(!spec)throw new Error('party_boss_invalid_tier_request');
+  const base=partyEventTierBossBase(family,partySize,medianLevel,tier,difficulty);
+  return {...base,name:spec.name,
+    stats:{...base.stats,maxHp:Math.round(base.stats.maxHp*spec.hp),attackPower:Math.round(base.stats.attackPower*spec.attack),
+      defense:Math.round(base.stats.defense*spec.defense),critChance:spec.critChance},
+    basicAttackMs:spec.basicAttackMs,
+    abilities:[
+      {id:spec.strike.id,name:spec.strike.name,cooldownMs:spec.strike.cooldownMs,castTimeMs:400,
+        target:'current_target',priority:80,effects:[{kind:'damage',coeff:spec.strike.coeff}]},
+      {id:spec.sweep.id,name:spec.sweep.name,cooldownMs:spec.sweep.cooldownMs,castTimeMs:spec.sweep.castTimeMs,
+        target:'all_enemies',priority:85,...(spec.sweep.interruptible?{interruptible:true}:{}),
+        effects:[{kind:'damage',coeff:spec.sweep.coeff},
+          ...(spec.sweep.weaken?[{kind:'debuff' as const,tag:'damage_taken' as const,value:spec.sweep.weaken,durationMs:4800,removable:true}]:[])]},
+    ],
+    phases:[{id:spec.stand.id,hpPct:spec.stand.hpPct,target:'self',
+      effects:[{kind:'buff',tag:'damage_done',value:spec.stand.damageBonus,durationMs:90_000}]}],
+  };
+}
 /**
  * During phases 1–3, only support from completed orders at that point is
  * available. The same multipliers power stage encounters and the Day 8 boss.
@@ -366,7 +393,8 @@ export interface PartyPathEncounterResult {
 }
 /**
  * One fight on the party path: the members' saved finale characters against the story's boss at
- * a low tier. No preparation and no approach apply; it is the party as it stands that day.
+ * a low tier, against the story's own trail enemy. No preparation and no path edge apply; it is the
+ * party as it stands that day.
  */
 export function resolvePartyEventPathEncounter(input:{
   eventId:string;family:WeeklyPartyFamily;difficulty:WeeklyPartyDifficulty;seed:number;
@@ -380,7 +408,7 @@ export function resolvePartyEventPathEncounter(input:{
     ||new Set(input.frozen.map(x=>x.characterId)).size!==input.frozen.length)throw new Error('party_boss_invalid_roster');
   assertFrozenPartyLoadouts(input.frozen,input.eventStartsAtMs,input.eventEndsAtMs);
   const players=input.frozen.map(x=>structuredClone(x.actor));
-  const enemy=partyEventTierBoss(input.family,players.length,partyEventRosterMedianLevel(players.map(actor=>actor.level)),tier,input.difficulty);
+  const enemy=partyEventPathEnemy(input.family,input.elite,players.length,partyEventRosterMedianLevel(players.map(actor=>actor.level)),tier,input.difficulty);
   const combatInput={seed:input.eventId+':'+input.seed+':path:'+input.day,players,enemies:[enemy],maxDurationMs:PARTY_EVENT_BOSS_MAX_FIGHT_MS};
   const keystones=expeditionKeystoneGrantV2(combatInput,keystoneGrantsFromSnapshots(input.frozen));
   const result=keystones?simulateCombatWithServerAuthoritiesV2(combatInput,{privateDamageGem:keystones}):simulateCombat(combatInput);

@@ -13,8 +13,8 @@ export interface SupporterPlan{
 
 export const SUPPORTER_PLANS:readonly SupporterPlan[]=[
  {id:'monthly',label:'1 Month',months:1,basePlanId:'monthly'},
- {id:'quarterly',label:'3 Months',months:3,basePlanId:'quarterly',savingsLabel:'Save ~17%'},
- {id:'semi_annual',label:'6 Months',months:6,basePlanId:'semi-annual',savingsLabel:'Save ~33%'},
+ {id:'quarterly',label:'3 Months',months:3,basePlanId:'3-months',savingsLabel:'Save ~17%'},
+ {id:'semi_annual',label:'6 Months',months:6,basePlanId:'6-months',savingsLabel:'Save ~33%'},
 ] as const;
 
 export interface CommerceProductDefinition{

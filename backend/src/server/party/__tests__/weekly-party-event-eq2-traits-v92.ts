@@ -45,8 +45,8 @@ const families:readonly WeeklyPartyFamily[]=[
  'broken_caravan','nightfall_hunt','broken_wards','lost_reliquary',
 ];
 const names:Record<WeeklyPartyFamily,string>={
- broken_caravan:'Roadbreaker Captain',nightfall_hunt:'Nightfall Alpha',
- broken_wards:'The Unbound Guardian',lost_reliquary:'Reliquary Sentinel',
+ broken_caravan:'Roadbreaker Warlord',nightfall_hunt:'Nightfall Beast',
+ broken_wards:'The Unbound',lost_reliquary:'Reliquary Guardian',
 };
 const difficulties:readonly WeeklyPartyDifficulty[]=['standard','veteran','heroic'];
 const difficultyScales:Record<WeeklyPartyDifficulty,number>={

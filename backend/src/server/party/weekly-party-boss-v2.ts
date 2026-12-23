@@ -19,7 +19,7 @@ import {combatantFromVerifiedSnapshot, type VerifiedCombatSnapshot} from '../com
 import type {CombatantDefinition} from '../combat/types';
 import {deriveRole} from '../coop/role-readiness';
 import type {AuthoritativeLoadoutRecord, LoadoutRepository} from '../coop/loadout-snapshots';
-import {partyFinaleApproachEdge, type PartyFinaleApproachEdge} from './weekly-party-events-v2';
+import {partyFinaleApproachEdge, PARTY_EVENT_BOSS_NAMES, type PartyFinaleApproachEdge} from './weekly-party-events-v2';
 import {buildPartyFinaleReplayTier,PARTY_FINALE_REPLAY_EARLY_BEATS,PARTY_FINALE_REPLAY_MAX_BEATS,PARTY_FINALE_REPLAY_VERSION,type PartyFinaleReplayTier} from './weekly-party-finale-replay-v1';
 import type {WeeklyPartyDifficulty, WeeklyPartyFamily, WeeklyPartyPreparation, PartySupplyOrder} from './weekly-party-events-v2';
 
@@ -200,12 +200,7 @@ export function partyEventRosterMedianLevel(levels:readonly number[]):number {
   ordered[Math.floor(ordered.length/2)]!)/2);
 }
 
-const BOSS_NAMES:Record<WeeklyPartyFamily,string>={
-  broken_caravan:'Roadbreaker Captain',
-  nightfall_hunt:'Nightfall Alpha',
-  broken_wards:'The Unbound Guardian',
-  lost_reliquary:'Reliquary Sentinel',
-};
+const BOSS_NAMES=PARTY_EVENT_BOSS_NAMES;
 
 export function applyVerifiedPartyPreparation(actor:CombatantDefinition,prep:PartyBossPreparation):CombatantDefinition {
   return {

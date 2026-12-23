@@ -30,7 +30,7 @@ import {
  PARTY_EVENT_BOSS_TRAITS_V90_VERSION,
  type PartyBossTraitV90,
 } from './weekly-party-boss-traits-v90';
-import type {WeeklyPartyFamily,WeeklyPartyDifficulty} from './weekly-party-events-v2';
+import {PARTY_EVENT_BOSS_NAMES,type WeeklyPartyFamily,type WeeklyPartyDifficulty} from './weekly-party-events-v2';
 import {partyEventRosterMedianLevel,partyEventTierBoss} from './weekly-party-boss-v2';
 
 export const PARTY_EVENT_EQ2_TRAIT_V92_RELEASED=false;
@@ -77,13 +77,13 @@ const bossProfiles:Readonly<Record<WeeklyPartyFamily,{
  name:string;trait:PartyBossTraitV90;abilities:readonly [string,string];
  phase70:string;phase35:string;
 }>>={
- broken_caravan:{name:'Roadbreaker Captain',trait:'roadbreaker_rally',abilities:['PE_V90_RALLY_CLEAVE','PE_V90_REINFORCED_SWING'],
+ broken_caravan:{name:PARTY_EVENT_BOSS_NAMES.broken_caravan,trait:'roadbreaker_rally',abilities:['PE_V90_RALLY_CLEAVE','PE_V90_REINFORCED_SWING'],
   phase70:'PE_V90_CARAVAN_FORMATION',phase35:'PE_V90_CARAVAN_LAST_STAND'},
- nightfall_hunt:{name:'Nightfall Alpha',trait:'nightfall_rend',abilities:['PE_V90_RENDING_HOWL','PE_V90_HUNTER_LUNGE'],
+ nightfall_hunt:{name:PARTY_EVENT_BOSS_NAMES.nightfall_hunt,trait:'nightfall_rend',abilities:['PE_V90_RENDING_HOWL','PE_V90_HUNTER_LUNGE'],
   phase70:'PE_V90_NIGHTFALL_SHROUD',phase35:'PE_V90_NIGHTFALL_LAST_HUNT'},
- broken_wards:{name:'The Unbound Guardian',trait:'runebound_ward',abilities:['PE_V90_RUNE_STORM','PE_V90_STONE_HEART'],
+ broken_wards:{name:PARTY_EVENT_BOSS_NAMES.broken_wards,trait:'runebound_ward',abilities:['PE_V90_RUNE_STORM','PE_V90_STONE_HEART'],
   phase70:'PE_V90_WARD_IGNITION',phase35:'PE_V90_WARD_FRACTURE'},
- lost_reliquary:{name:'Reliquary Sentinel',trait:'reliquary_mirror',abilities:['PE_V90_SHADOW_ECHO','PE_V90_MIRROR_VEIL'],
+ lost_reliquary:{name:PARTY_EVENT_BOSS_NAMES.lost_reliquary,trait:'reliquary_mirror',abilities:['PE_V90_SHADOW_ECHO','PE_V90_MIRROR_VEIL'],
   phase70:'PE_V90_RELIQUARY_REFLECTION',
   phase35:'PE_V90_RELIQUARY_FRACTURED_MIRROR'},
 };

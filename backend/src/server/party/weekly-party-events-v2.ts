@@ -56,6 +56,16 @@ const DIFFICULTIES: Record<WeeklyPartyDifficulty, {
   heroic: { requiredMinutesPerMember: 150, optionalMinutesPerMember: 75, finalePowerMultiplier: 1.40, rewardValueMultiplier: 1.35, renown: 14 },
 };
 
+/** The finale boss of each story. The one place these names live: the combat data, the boss kits
+ * and the app's story text all use them. The Caravan's weapons are "Roadbreaker" arms and its
+ * final vote ambushes "the warlord"; the Reliquary's final vote silences "the guardian". */
+export const PARTY_EVENT_BOSS_NAMES: Readonly<Record<WeeklyPartyFamily, string>> = {
+  broken_caravan: 'Roadbreaker Warlord',
+  nightfall_hunt: 'Nightfall Beast',
+  broken_wards: 'The Unbound',
+  lost_reliquary: 'Reliquary Guardian',
+};
+
 export const WEEKLY_PARTY_EVENT_FAMILIES: Readonly<Record<WeeklyPartyFamily, {
   name: string;
   variations: readonly [string, string, string];

@@ -178,13 +178,12 @@ outline, no small detail. Same painterly storybook style as the dungeon enemy po
 `apps/mobile/assets/dungeon-enemies-v1/`. Today the slot shows a crop of the story banner, or the
 Sigil for the two stories without a banner.
 
-The portraits are named after the bosses as the app shows them. The server's combat data calls
-the same four bosses by other names (for example "Roadbreaker Captain" for the Raider Warlord);
-the names still have to be aligned, and the app's names are the ones players see.
+The boss names below are the game's one set of names, shared by the app and the server
+(`PARTY_EVENT_BOSS_NAMES` in `backend/src/server/party/weekly-party-events-v2.ts`).
 
 | Boss | File to deliver | Size | Subject |
 |---|---|---|---|
-| The Raider Warlord | `apps/mobile/assets/party-events/bosses/party-boss-broken-caravan.webp` | 256x256 | A scarred raider captain in mismatched plundered armour, wagon-iron pauldron, a heavy cleaver over one shoulder, lantern light from below. |
+| The Roadbreaker Warlord | `apps/mobile/assets/party-events/bosses/party-boss-broken-caravan.webp` | 256x256 | A scarred raider captain in mismatched plundered armour, wagon-iron pauldron, a heavy cleaver over one shoulder, lantern light from below. |
 | The Nightfall Beast | `apps/mobile/assets/party-events/bosses/party-boss-nightfall-hunt.webp` | 256x256 | A huge dark-furred predator, half wolf half stag, pale moonlit eyes, bone charms tangled in its antlers. |
 | The Unbound | `apps/mobile/assets/party-events/bosses/party-boss-broken-wards.webp` | 256x256 | A figure of cracked ward stone coming apart, teal rune light pouring through the breaks, broken seals orbiting it. |
 | The Reliquary Guardian | `apps/mobile/assets/party-events/bosses/party-boss-lost-reliquary.webp` | 256x256 | A tall tarnished-gold vault sentinel with a violet crystal where its face should be, filigree armour, dust falling from it. |

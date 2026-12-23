@@ -15,7 +15,7 @@
 import type {
  AbilityDefinition,BossPhaseDefinition,CombatantDefinition,
 } from '../combat/types';
-import type {WeeklyPartyFamily} from './weekly-party-events-v2';
+import {PARTY_EVENT_BOSS_NAMES,type WeeklyPartyFamily} from './weekly-party-events-v2';
 
 export const PARTY_EVENT_BOSS_TRAITS_V90_RELEASED=false;
 export const PARTY_EVENT_BOSS_TRAITS_V90_VERSION='party-event-boss-traits-v90' as const;
@@ -58,12 +58,7 @@ export const PARTY_EVENT_BOSS_TRAIT_PROFILES_V90:Readonly<
   intendedRolePressure:'sustain',
  },
 };
-const bossNames:Readonly<Record<WeeklyPartyFamily,string>>={
- broken_caravan:'Roadbreaker Captain',
- nightfall_hunt:'Nightfall Alpha',
- broken_wards:'The Unbound Guardian',
- lost_reliquary:'Reliquary Sentinel',
-};
+const bossNames=PARTY_EVENT_BOSS_NAMES;
 const marker='party-event:boss-traits:v90';
 const familyKey=(family:WeeklyPartyFamily)=>
   'party-event:boss-family:'+family;

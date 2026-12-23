@@ -3,7 +3,7 @@ import type {PartyEventDifficulty,PartyEventFamily,PartyEventRankingMetric,Party
 /** Player-facing words for Party Events. Ids come from the server; a missing label falls back to
  * a readable form of the id so a newer server never shows a blank. */
 export const PARTY_EVENT_FAMILY_COPY:Readonly<Record<PartyEventFamily,{name:string;pitch:string;boss:string}>>={
- broken_caravan:{name:'The Broken Caravan',pitch:'Raiders hit the trade road. Rebuild the wagons and run them through.',boss:'the Raider Warlord'},
+ broken_caravan:{name:'The Broken Caravan',pitch:'Raiders hit the trade road. Rebuild the wagons and run them through.',boss:'the Roadbreaker Warlord'},
  nightfall_hunt:{name:'The Nightfall Hunt',pitch:'Something is hunting the hunters. Track it before the moon sets.',boss:'the Nightfall Beast'},
  broken_wards:{name:'The Broken Wards',pitch:'The old ward stones are failing. Mend them before the breach widens.',boss:'the Unbound'},
  lost_reliquary:{name:'The Lost Reliquary',pitch:'A sealed vault has opened. Reach its heart before it closes again.',boss:'the Reliquary Guardian'},

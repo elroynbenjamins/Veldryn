@@ -222,3 +222,12 @@ import {weeklyPartyBudget} from '../../../backend/src/server/party/weekly-party-
  if(script.map(step=>step.kind+step.fight).join(' ')!=='tier0 beat0 beat0 tier1 beat1 end1')throw new Error('the finale runs straight through its tiers');
  if(live.partyFinaleScript([]).length!==0)throw new Error('no fights, nothing to play');
 }
+{
+ // One name per finale boss: the app's story text says exactly what the server's combat data says.
+ const server=require('../../../backend/src/server/party/weekly-party-events-v2') as typeof import('../../../backend/src/server/party/weekly-party-events-v2');
+ const content=require('../src/content/party-event-content') as typeof import('../src/content/party-event-content');
+ for(const family of Object.keys(server.PARTY_EVENT_BOSS_NAMES) as (keyof typeof server.PARTY_EVENT_BOSS_NAMES)[]){
+  const plain=(name:string)=>name.replace(/^the /i,'');
+  if(plain(content.PARTY_EVENT_FAMILY_COPY[family].boss)!==plain(server.PARTY_EVENT_BOSS_NAMES[family]))throw new Error('boss name differs between app and server: '+family);
+ }
+}

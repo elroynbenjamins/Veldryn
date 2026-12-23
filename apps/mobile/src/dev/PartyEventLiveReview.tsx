@@ -16,7 +16,7 @@ const members=[{accountId:'a',name:'Aldric',activityPoints:22,specialPoints:4,lo
 const order=(id:string,stage:1|2|3,kind:'required'|'optional',itemId:string,target:number,donated:number,preparation:string|null=null,tier='common')=>(
  {orderId:id,stage,kind,preparation,itemId,category:'wood',tier,targetQuantity:target,donatedQuantity:donated});
 /** A made-up finale fight in the server's replay shape: strikes every five seconds with the
- * Raider Warlord's casts, an interrupt and his two stances between them. */
+ * Roadbreaker Warlord's casts, an interrupt and his two stances between them. */
 function demoFight(tier:number,cleared:boolean,seconds:number,bossMaxHp:number,strikeCount?:number):PartyFinaleReplayTier{
  const beats:PartyFinaleReplayBeat[]=[],end=cleared?0:290,strikes=strikeCount??Math.floor(seconds/5);
  const leaders=['c','c','a','c','b'];

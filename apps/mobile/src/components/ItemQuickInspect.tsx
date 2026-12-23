@@ -4,6 +4,7 @@ import {itemVendorSellGold} from '../core/equipment-vendor-value';
 import {useGameplayText} from '../i18n/gameplay';
 import {itemDetailText,itemDetailContent,type itemDetailRows} from '../i18n/item-details';
 import {localizedItemName} from '../i18n/starter-item-names';
+import {socketGemTitle} from '../i18n/socketed-gem-text';
 import {localizedRecipeName} from '../i18n/crafting-recipe-names';
 import {equipmentPouchText} from '../i18n/equipment-pouch-ui';
 
@@ -205,7 +206,7 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
           {item.type==='gear'&&source==='bank'?<Text style={s.gearSummaryNote}>{ui('Withdraw to compare & equip.')}</Text>:item.type==='gear'&&model.craftedCopies>0&&!instanceId?<Text style={s.gearSummaryHint}>{gt('Choose a specific equipment copy to compare')}</Text>:null}
           {upgrade&&upgrade.rank>0?<View style={[s.setDecision,{backgroundColor:identityTintV2(C.panel2,craftAccent,.09),borderColor:identityTintV2(C.line,craftAccent,.4)}]}><View style={s.gearSummaryHead}><Text style={[s.statHeading,{color:craftAccent}]}>{gt("UPGRADE")}</Text><Text style={s.bodyStrong}>{it('Current +{rank}',{rank:upgrade.rank})}{upgrade.maxed?' · '+gt("MAXED"):''}</Text></View></View>:null}
 
-          {sockets&&sockets.capacity>0&&<Section title={gt("SOCKETS")} accent={gemAccent}><Text style={s.body}>{it('{filled}/{capacity} filled · 1 Stat + 1 Effect',{filled:sockets.filled,capacity:sockets.capacity})}</Text>{gearDecision?.gems.length?gearDecision.gems.map(gem=><Text key={gem.id} style={s.body}>{(gem.kind==='stat'?'S ◆ ':'FX ✦ ')+gem.name+' · '+contentText(gem.detail)}</Text>):<><Text style={s.note}>{it('Stat · {gem}',{gem:sockets.statGemName??gt("Empty")})}</Text><Text style={s.note}>{it('Effect · {gem}',{gem:sockets.effectGemName??gt("Empty")})}</Text></>}</Section>}
+          {sockets&&sockets.capacity>0&&<Section title={gt("SOCKETS")} accent={gemAccent}><Text style={s.body}>{it('{filled}/{capacity} filled · 1 Stat + 1 Effect',{filled:sockets.filled,capacity:sockets.capacity})}</Text>{gearDecision?.gems.length?gearDecision.gems.map(gem=><Text key={gem.id} style={s.body}>{(gem.kind==='stat'?'S ◆ ':'FX ✦ ')+socketGemTitle(language,gem.id)+' · '+contentText(gem.detail)}</Text>):<><Text style={s.note}>{it('Stat · {gem}',{gem:sockets.statGemName??gt("Empty")})}</Text><Text style={s.note}>{it('Effect · {gem}',{gem:sockets.effectGemName??gt("Empty")})}</Text></>}</Section>}
 
           <View style={s.footerRow}><Text style={s.sell}>{it('Sell value · {gold} gold each',{gold:formatGameNumber(itemVendorSellGold(item),state.settings.numberMode,language)})}</Text>{item.classRestriction&&<Text style={s.classText}>{item.classRestriction.replaceAll('_',' ')}</Text>}</View>
           {item.type==='tool'&&actions?<View style={s.foodActions}>{actions}</View>:null}

@@ -1,5 +1,6 @@
 import {PLAYER_MARKET_RELEASED,MARKET_AUTHENTICATED_SERVICE_READY} from '../core/release-flags';
 import {supabase} from './supabase';
+import type {ItemRarity} from '../core/item-rarity';
 
 /**
  * Player Market transport.
@@ -179,6 +180,114 @@ export async function buyMarketUnits(input:{itemId:string;units:number;totalGold
   p_request_key:input.requestKey??marketRequestKey('fill')});
 }
 
+
+/** One gear listing, told as a COPY.
+ *
+ * The corridor behind it bounds the price by item, rarity, Forge quality and
+ * enhancement rank. It does not price the stat roll, the weapon bonus rolls
+ * or the socketed gems -- nothing does. Those three are carried here because
+ * the buyer is what judges them, so the screen must show them. */
+export interface MarketGearListing{
+ offerId:string;
+ sellerAccountId:string;
+ unitGold:number;
+ listedAt:string;
+ expiresAt:string;
+ itemId:string;
+ instanceId:string;
+ rarity:ItemRarity;
+ quality:number;
+ enhancementRank:number;
+ statRoll:number|null;
+ weaponBonuses:readonly {affix?:string;percent?:number}[];
+ gems:readonly string[];
+ mine:boolean;
+}
+export interface MarketGearPage{
+ entries:readonly MarketGearListing[];
+ total:number;
+ limit:number;
+ offset:number;
+}
+export type MarketGearSort='price_asc'|'price_desc'|'newest';
+
+/** What is for sale, narrowed server-side.
+ *
+ * itemIds is how a slot or class filter travels: the client already knows
+ * which ids belong to a slot, and sending them means the screen asks for its
+ * own corner of the Market instead of pulling everything and sieving. */
+export async function loadMarketGear(input:{
+ itemIds?:readonly string[]|null;
+ sort?:MarketGearSort;
+ limit?:number;
+ offset?:number;
+}={}):Promise<MarketGearPage>{
+ return rpc<MarketGearPage>('market_equipment_browse_v23',{
+  p_item_ids:input.itemIds?.length?[...input.itemIds].slice(0,800):null,
+  p_sort:input.sort??'price_asc',
+  p_limit:input.limit??30,
+  p_offset:input.offset??0});
+}
+
+/** The corridor for ONE copy: the same band the sale will be checked
+ * against, already scaled by this copy's rarity, quality and rank. */
+export async function loadGearPriceGuide(itemId:string,copy:{
+ rarity:ItemRarity;quality:number;enhancementRank:number;
+}):Promise<MarketPriceGuide>{
+ return rpc<MarketPriceGuide>('market_equipment_price_guide_v23',{
+  p_item_id:itemId,
+  p_attributes:{exactReceipt:{itemId,rarity:copy.rarity,quality:copy.quality,
+   enhancement:{rank:copy.enhancementRank}}}});
+}
+
+/** Reserve one copy out of storage and publish it, in one transaction. */
+export async function listMarketGear(input:{
+ location:'inventory'|'bank'|'equipment_pouch';
+ characterId:string|null;
+ stackIndex:number;
+ itemId:string;
+ instanceId:string;
+ unitGold:number;
+ requestKey?:string;
+}):Promise<{offerId:string;unitPrice:number;expiresAt:string}>{
+ return rpc('market_list_equipment_v23',{
+  p_location:input.location,
+  p_holder:input.location==='bank'?null:input.characterId,
+  p_index:input.stackIndex,
+  p_item_id:input.itemId,
+  p_instance_id:input.instanceId,
+  p_unit_price:input.unitGold,
+  p_request_key:input.requestKey??marketRequestKey('gearlist')});
+}
+
+export async function cancelMarketGear(offerId:string,requestKey?:string):Promise<unknown>{
+ return rpc('market_cancel_equipment_v23',{p_offer_id:offerId,
+  p_request_key:requestKey??marketRequestKey('gearcancel')});
+}
+
+/** Buy one copy. The price the player was shown goes back with the request,
+ * so a listing that changed underneath them is refused, not charged. */
+export async function buyMarketGear(input:{offerId:string;unitGold:number;
+ requestKey?:string}):Promise<{deliveryId?:string;goldSpent:number}>{
+ return rpc('market_buy_equipment_v23',{
+  p_offer_id:input.offerId,
+  p_expected_unit_gold:input.unitGold,
+  p_request_key:input.requestKey??marketRequestKey('gearbuy')});
+}
+
+export async function claimMarketGear(input:{
+ deliveryId:string;
+ location:'inventory'|'bank'|'equipment_pouch';
+ characterId:string|null;
+ requestKey?:string;
+}):Promise<unknown>{
+ return rpc('market_claim_equipment_v23',{
+  p_delivery_id:input.deliveryId,
+  p_location:input.location,
+  p_holder:input.location==='bank'?null:input.characterId,
+  p_request_key:input.requestKey??marketRequestKey('gearclaim')});
+}
+
 /** Server error codes are stable identifiers, not copy. Anything unmapped
  * becomes one honest sentence rather than a raw SQL string on screen. */
 export function marketErrorKey(error:unknown):string{
@@ -218,6 +327,14 @@ export const MARKET_ERROR_COPY:Readonly<Record<string,string>>={
  market_delivery_already_claimed:'Already claimed.',
  market_source_identity_changed:'Your storage changed. Reopen the Market and try again.',
  market_source_missing:'That stack has moved. Reopen the Market and try again.',
+ market_equipment_disabled:'Gear trading is not open yet.',
+ market_equipment_legacy_enhancement:'This piece has older upgrade data. It cannot be listed.',
+ market_equipment_socket_unverified:'Remove the gems before listing this piece.',
+ market_equipment_enhancement_unverified:'This copy could not be verified. It cannot be listed.',
+ market_equipment_saved_loadout:'A saved loadout still uses this piece. Remove it there first.',
+ market_equipment_identity_ambiguous:'Unequip this copy before listing it.',
+ market_equipment_protected:'Unlock this copy before listing it.',
+ market_equipment_reserved:'This copy is already reserved.',
 };
 
 export function marketErrorMessage(error:unknown):string{

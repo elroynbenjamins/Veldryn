@@ -1,0 +1,82 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+
+const root=path.resolve(__dirname,'..');
+const read=relative=>fs.readFileSync(path.join(root,relative),'utf8');
+const screen=read('src/screens/MarketGearScreen.tsx');
+const client=read('src/online/market.ts');
+
+test('gear is bought as a copy, never collapsed into a depth row',()=>{
+ // The material screen's whole shape is wrong here: twenty listings of one
+ // ore are one row, but two copies of one chestpiece are two different
+ // things. A row keyed on the OFFER is what guarantees that.
+ assert.match(screen,/page\.entries\.map\(listing=><Pressable key=\{listing\.offerId\}/);
+ for(const banned of ['market_depth_v19','loadMarketDepth','ladder','cheapest-first',
+  'units for sale']){
+  assert.ok(!screen.includes(banned),'gear must not borrow the material model: '+banned);
+ }
+});
+
+test('it shows the three things no corridor prices',()=>{
+ // A corridor bounds price by item, rarity, quality and rank. The stat roll,
+ // the weapon bonus rolls and the gems are not priced by anything, so hiding
+ // them would leave the buyer judging a copy they cannot see.
+ for(const field of ['statRoll','weaponBonuses','gems']){
+  assert.ok(screen.includes(field),'the listing must show '+field);
+  assert.ok(client.includes(field),'the client type must carry '+field);
+ }
+ assert.match(screen,/Stat rolls, weapon bonuses and gems are not priced by the Market/);
+ assert.match(screen,/Forge quality/);
+});
+
+test('filters are a server query, not a sieve on the device',()=>{
+ assert.match(screen,/slotItemIds\(tradableItemIds,slot,classId\)/);
+ assert.match(screen,/loadMarketGear\(\{itemIds:filterIds\.length\?filterIds:null/);
+ assert.match(client,/p_item_ids:input\.itemIds\?\.length\?\[\.\.\.input\.itemIds\]\.slice\(0,800\):null/);
+});
+
+test('the sell list offers only copies the server would accept',()=>{
+ // Listing a locked or equipped copy is refused by the escrow lane. Showing
+ // it and then failing would teach the player the Market is broken.
+ assert.match(screen,/if\(!instance\|\|instance\.locked\|\|equipped\.has\(instanceId\)\)return;/);
+ assert.match(screen,/protectedIds\.has\(stack\.itemId\)/);
+ assert.match(screen,/if\(!instanceId\|\|stack\.quantity!==1\)return;/);
+});
+
+test('the sell form quotes THIS copy and the equipment fee',()=>{
+ assert.match(screen,/loadGearPriceGuide\(copy\.itemId/);
+ assert.match(screen,/This range is for this copy, scaled by its rarity, quality and enhancement/);
+ assert.match(screen,/Sellers pay a \{percent\}% fee when it sells/);
+ // The fee comes from the server's own rate for the category, never a constant.
+ assert.match(screen,/feeBp=Number\(guide\?\.feeBasisPoints\?\?1000\)/);
+});
+
+test('a bought copy is not pretended to be in hand',()=>{
+ assert.match(screen,/Bought\. Collect it from Deliveries\./);
+ assert.match(screen,/Listing cancelled\. The piece returns to Deliveries\./);
+});
+
+test('it is 2.0 primitives and compact rows, like the material screen',()=>{
+ assert.match(screen,/TabsV2<GearTab>/);
+ assert.match(screen,/ScreenTitleV2 domain="social"/);
+ assert.match(screen,/FilterChipV2/);
+ assert.match(screen,/row:\{flexDirection:'row',alignItems:'center'/);
+ assert.match(screen,/minHeight:touchTargetMin/);
+ for(const banned of ['Chart','Sparkline','Graph','VictoryLine']){
+  assert.ok(!screen.includes(banned),'gear stays graph-free too: '+banned);
+ }
+});
+
+test('every gear error code the lane can raise has plain copy',()=>{
+ for(const code of ['market_equipment_disabled','market_equipment_socket_unverified',
+  'market_equipment_legacy_enhancement','market_equipment_saved_loadout',
+  'market_equipment_identity_ambiguous','market_equipment_protected',
+  'market_equipment_reserved','market_equipment_enhancement_unverified']){
+  assert.ok(client.includes(code+':'),'no player-facing copy for '+code);
+ }
+ // No raw server identifier may reach a player.
+ assert.ok(!/market_equipment_[a-z_]+'\s*:\s*'market_/.test(client),
+  'an error code was mapped to another error code');
+});

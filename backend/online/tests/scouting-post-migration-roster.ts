@@ -23,8 +23,15 @@ async function run(){
  const f=fixture();const first=await migrateCanonicalScoutingReview(f.sql,account);
  assert.equal(first.xp,407866);assert.equal(first.characters,2);assert.deepEqual(f.writes,['access','revision']);
  await migrateCanonicalScoutingReview(f.sql,account);assert.deepEqual(f.writes,['access','revision']);
- for(const options of [{created:'2026-12-01T00:00:00Z'},{created:'not-a-date'},{routes:['SCOUT_IRONWOOD']},{activity:'exploration'},{queue:['exploration']},{region:'IRONWOOD'}]){
+ // Pre-migration and unparseable creation dates must still reject.
+ for(const options of [{created:'2026-12-01T00:00:00Z'},{created:'not-a-date'}]){
   const rejected=fixture(options);await assert.rejects(migrateCanonicalScoutingReview(rejected.sql,account),/historical_character_reconciliation_required/);assert.deepEqual(rejected.writes,[]);
+ }
+ // Post-migration characters that progressed (traveled, explored, leveled)
+ // must not block snapshots — their data is post-migration gameplay.
+ for(const options of [{routes:['SCOUT_IRONWOOD']},{activity:'exploration'},{queue:['exploration']},{region:'IRONWOOD'}]){
+  const progressed=fixture(options);const result=await migrateCanonicalScoutingReview(progressed.sql,account);
+  assert.equal(result.xp,407866);assert.deepEqual(progressed.writes,['access','revision']);
  }
  const fresh=fixture({xp:0,level:1});await migrateCanonicalScoutingReview(fresh.sql,account);assert.deepEqual(fresh.writes,['access','revision']);
  console.log('scouting post-migration roster regression: 8 cases passed');

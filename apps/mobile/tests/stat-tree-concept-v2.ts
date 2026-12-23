@@ -1,6 +1,6 @@
 import {CLASSES} from '../src/content/classes';
 import {statTreeV2,statTreeApplyV2,statTreeCanRefundV2,statTreeNodeStateV2,statTreePointsV2,statTreeSanitizeV2,statTreeTotalsV2,statTreeLabelV2,statTreeRouteV2,statTreeTakeRouteV2} from '../src/core/stat-tree-concept-v2';
-import {confirmedTreeDisplayTotalsV2,treeDisplayTotalsV2,treeReceiptRawEffectsV2} from '../src/core/stat-tree-display-v2';
+import {confirmedTreeDisplayTotalsV2,treeCapNoticesV2,treeCappedDisplayTotalsV2,treeDisplayTotalsV2,treeReceiptRawEffectsV2} from '../src/core/stat-tree-display-v2';
 import {projectConfirmedTreeEffectsV2} from '../src/core/stat-tree-stat-projection-v2';
 function ok(value:boolean,message:string){if(!value)throw new Error(message)}
 for(const cls of CLASSES){
@@ -75,3 +75,16 @@ console.log('PASS: stat tree routes');
  let duplicateRejected=false;
  try{treeReceiptRawEffectsV2([{stat:'hasteBps',value:12},{stat:'hasteBps',value:12}]);}catch{duplicateRejected=true;}
  ok(duplicateRejected,'duplicate raw receipt keys rejected instead of silently overwritten');
+// Speed has two sources with separate ceilings. Past one of them the preview must
+// show the granted total, not the raw sum, and say what is not counted.
+{
+ const dancer=statTreeV2('KNIFE_DANCER'),haste=dancer.nodes.filter(node=>node.effects.every(effect=>effect.stat==='hasteBps')).slice(0,14).map(node=>node.id);
+ const dodge=dancer.nodes.filter(node=>node.effects.every(effect=>effect.stat==='evasionBps')).slice(0,4).map(node=>node.id);
+ ok(haste.length===14&&dodge.length===4,'fixture has enough single-stat Speed nodes');
+ const effects=dancer.byId.get(haste[0])!.effects,speed=(ids:readonly string[])=>treeCappedDisplayTotalsV2(dancer,ids).find(row=>row.stat==='speedBps')?.value;
+ ok(speed([...haste,...dodge])==='+14%','each Speed source is capped before the two are added');
+ ok(speed([...haste.slice(1),...dodge])==='+14%','a refund past the ceiling changes nothing');
+ const notice=treeCapNoticesV2(dancer,[...haste,...dodge],effects);
+ ok(notice.length===1&&notice[0].cap==='+12%'&&notice[0].total==='+14%'&&notice[0].over==='+2%','the uncounted part is reported');
+ ok(treeCapNoticesV2(dancer,haste.slice(0,12),effects).length===0,'reaching the ceiling exactly wastes nothing');
+}

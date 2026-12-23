@@ -7,8 +7,8 @@
 import {useEffect,useMemo,useState,type ReactNode} from 'react';
 import {Pressable,Text,View,StyleSheet,useWindowDimensions} from 'react-native';
 import type {ClassId} from '../core/types';
-import {STAT_TREE_KIND_LABEL_V2,statTreeApplyV2,statTreeCanRefundV2,statTreeNodeStateV2,statTreePathSpentV2,statTreePointsV2,statTreeRouteV2,statTreeTakeRouteV2,statTreeTotalsV2,statTreeV2,type StatTreeNodeV2} from '../core/stat-tree-concept-v2';
-import {treeDisplayTotalsV2,treeDisplayGroupV2,type TreeDisplayRowV2} from '../core/stat-tree-display-v2';
+import {STAT_TREE_KIND_LABEL_V2,statTreeApplyV2,statTreeCanRefundV2,statTreeNodeStateV2,statTreePathSpentV2,statTreePointsV2,statTreeRouteV2,statTreeTakeRouteV2,statTreeV2,type StatTreeNodeV2} from '../core/stat-tree-concept-v2';
+import {treeCapNoticesV2,treeCappedDisplayTotalsV2,treeDisplayTotalsV2,treeDisplayGroupV2,type TreeDisplayRowV2} from '../core/stat-tree-display-v2';
 import {gemFamilyV2} from '../content/gems-v2';
 import {statTalentPreviewV2,statTalentCooldownLabelV2} from '../core/stat-tree-talent-preview-v2';
 import {SOLO_HUNT_TALENTS_RELEASED} from '../core/release-flags';
@@ -39,7 +39,7 @@ export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,bloc
   * server's budget whenever the caller has it, or the board offers points the
   * save will refuse (or hides points the character has really earned). */
  const total=pointsTotal??statTreePointsV2(level),left=total-taken.length;
- const spent=statTreePathSpentV2(tree,taken),totals=confirmedTotals??treeDisplayTotalsV2(statTreeTotalsV2(tree,taken));
+ const spent=statTreePathSpentV2(tree,taken),totals=confirmedTotals??treeCappedDisplayTotalsV2(tree,taken);
  const selected=selectedId?tree.byId.get(selectedId):undefined;
  const selectedTaken=selected?takenSet.has(selected.id):false;
  const talentCopy=selected?statTalentPreviewV2(selected.id):undefined;
@@ -61,6 +61,11 @@ export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,bloc
  const canRefund=selected?statTreeCanRefundV2(tree,takenSet,selected.id):false;
  const route=useMemo(()=>selected?statTreeRouteV2(tree,takenSet,selected.id):[],[tree,takenSet,selected]);
  const routeSet=useMemo(()=>new Set(route),[route]);
+ // Before and after a refund or a route, with the same per-stat ceilings the
+ // server applies, so this preview always agrees with the bonuses below it.
+ const nextTaken=!selected?taken:selectedTaken?taken.filter(id=>id!==selected.id):[...taken,...route];
+ const beforeTotals=treeCappedDisplayTotalsV2(tree,taken),afterTotals=treeCappedDisplayTotalsV2(tree,nextTaken);
+ const capNotices=selected?treeCapNoticesV2(tree,selectedTaken?taken:nextTaken,selected.effects):[];
  const colorOf=(node:StatTreeNodeV2)=>node.bridge?C.good:pathColors[node.path];
 
  const all=view==='all';
@@ -155,16 +160,15 @@ export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,bloc
      <Text numberOfLines={2} style={[typography.title,{flex:1,color:colorOf(selected)}]}>{selected.name}</Text>
      <View style={[s.badge,{borderColor:colorOf(selected)}]}><Text style={[typography.caption,{color:colorOf(selected),fontWeight:'700'}]}>{selected.bridge?'Bridge · ':''}{STAT_TREE_KIND_LABEL_V2[selected.kind]}</Text></View>
     </View>
-    {confirmedTotals?<Text style={[typography.caption,{color:C.muted}]}>Raw route preview · confirmed bonuses below include server caps.</Text>:null}
     {treeDisplayTotalsV2(selected.effects).map(effect=>{
-     const before=treeDisplayTotalsV2(statTreeTotalsV2(tree,taken)).find(row=>row.stat===effect.stat);
-     const nextIds=selectedTaken?taken.filter(id=>id!==selected.id):[...new Set([...taken,...route])];
-     const after=treeDisplayTotalsV2(statTreeTotalsV2(tree,nextIds)).find(row=>row.stat===effect.stat);
+     const before=beforeTotals.find(row=>row.stat===effect.stat),after=afterTotals.find(row=>row.stat===effect.stat);
      return <View key={effect.stat} style={s.between}>
       <View style={s.effect}><StatIcon kind={statTreeIconV2(effect.stat)} size={18}/><Text style={[typography.body,{color:C.text,flexShrink:1}]}>{effect.label} <Text style={{color:effect.tone==='negative'?C.bad:effect.tone==='mixed'?C.text:C.good,fontWeight:'700'}}>{effect.value}</Text></Text></View>
       <Text style={[typography.caption,{color:C.muted,fontVariant:['tabular-nums']}]}>{before?.value??'0'} → <Text style={{color:C.text,fontWeight:'700'}}>{after?.value??'0'}</Text></Text>
      </View>;
     })}
+    {capNotices.map(notice=><Text key={'cap-'+notice.stat} testID={'stat-cap-'+notice.stat} style={[typography.caption,{color:C.warning}]}>
+     {notice.label} from this type of node stops at {notice.cap}. {selectedTaken?'Yours add up':'This would bring yours'} to {notice.total}, so {notice.over} is not counted.</Text>)}
     {keystoneEffect?<View style={{gap:2}}>
      <View style={s.effect}><StatIcon kind={statTreeIconV2('critChanceBps')} size={18}/><Text style={[typography.body,{color:C.text,flexShrink:1,fontWeight:'700'}]}>{keystoneEffect.name}</Text></View>
      <Text style={[typography.caption,{color:C.muted}]}>{keystoneEffect.description}</Text>

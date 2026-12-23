@@ -531,7 +531,7 @@ export const RUSSIAN_FOCUS_ROWS = {
   "View in Inventory": "Показать в инвентаре",
   "Open Inventory": "Открыть инвентарь",
   "Preview the equipment swap before equipping": "Сравнить снаряжение перед заменой",
-  "Sources & crafting uses": "Источники и применение в ремесле",
+  "Item details": "Сведения о предмете",
   "Materials needed": "Нужные материалы",
   "Tempering Dust": "Закалочная пыль",
   "materials": "материалы",

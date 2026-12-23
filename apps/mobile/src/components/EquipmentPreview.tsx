@@ -439,7 +439,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
 
    <View style={s.closingPanel}>
     <Text style={s.note}>{gl('Includes upgrades, socketed gems and set bonuses. Equip to apply.')}</Text>
-    {onInspect?<GameButton compact tone="secondary" title={gl('Sources & crafting uses')} onPress={onInspect}/>:null}
+    {onInspect?<GameButton compact tone="secondary" title={gl('Item details')} onPress={onInspect}/>:null}
    </View>
 
    {scrollWithActions?footer:null}

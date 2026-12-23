@@ -657,7 +657,7 @@ export const TURKISH_COVERAGE = {
   "View in Inventory": "Envanterde görüntüle",
   "Open Inventory": "Envanteri aç",
   "Preview the equipment swap before equipping": "Kuşanmadan önce ekipman değişimini önizle",
-  "Sources & crafting uses": "Kaynaklar ve üretim kullanımları",
+  "Item details": "Eşya ayrıntıları",
   "Food & potions": "Yiyecek ve iksirler",
   "Healing potions are for boss fights. Select one in the HP menu; food cannot heal during bosses or dungeons.": "İyileştirme iksirleri boss savaşları içindir. Can menüsünden birini seç; yiyecekler bosslarda veya zindanlarda iyileştirmez.",
   "Food auto-heals at this threshold during ordinary hunts. Bosses and dungeons never use food.": "Normal avlarda yiyecekler bu eşikte otomatik iyileştirir. Bosslar ve zindanlar asla yiyecek kullanmaz.",

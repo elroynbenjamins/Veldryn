@@ -568,7 +568,7 @@ const common={
  "PWR":["PWR","KRF","POD","KR","POT","PUIS"],
  "Open Inventory":["Open Inventory","Inventar öffnen","Abrir inventario","Inventaris openen","Apri inventario","Ouvrir l'inventaire"],
  "Preview the equipment swap before equipping":["Preview the equipment swap before equipping","Ausrüstungswechsel vor dem Anlegen ansehen","Previsualiza el cambio de equipo antes de equipar","Bekijk de uitrustingswissel voordat je uitrust","Visualizza il cambio prima di equipaggiare","Prévisualiser le remplacement avant d'équiper"],
- "Sources & crafting uses":["Sources & crafting uses","Fundorte & Herstellungsverwendung","Fuentes y usos de fabricación","Vindplaatsen en recepten","Fonti e impieghi nella creazione","Sources et utilisations en fabrication"],
+ "Item details":["Item details","Gegenstandsdetails","Detalles del objeto","Itemdetails","Dettagli oggetto","Détails de l’objet"],
 
  // Boss healing and recipe detail strings, en/de/es/nl/it/fr.
  "Food & potions":["Food & potions","Essen & Tränke","Comida y pociones","Eten en drankjes","Cibo e pozioni","Nourriture et potions"],

@@ -203,3 +203,14 @@ import {weeklyPartyBudget} from '../../../backend/src/server/party/weekly-party-
  for(const [key,part] of [['reinforced','7 more seconds'],['provisions','8% faster'],['specialist','8% more damage']] as const)
   if(!content.partyEventPreparationParts('broken_caravan',key)!.effect.includes(part))throw new Error('preparation words do not match the server: '+key);
 }
+{
+ // Member health in the replay is shown only when it is whole and sane.
+ const live=require('../src/core/party-events-live') as typeof import('../src/core/party-events-live');
+ const fight=(p:unknown,party:unknown)=>live.partyFinaleReplayTiers([{tier:1,cleared:true,reason:'victory',durationMs:1,clockMs:90000,bossMaxHp:10,party:party as never,
+  beats:[{t:1,k:'strike',hp:500,p:p as never}]}])[0]!;
+ const two=[{by:'a',maxHp:100},{by:'b',c:'RAVAGER',maxHp:80}];
+ if(JSON.stringify(fight([1200,-5],two).beats[0]!.p)!=='[1000,0]')throw new Error('member health is clamped');
+ if(fight([500],two).beats[0]!.p!==undefined)throw new Error('health for the wrong number of members is dropped');
+ if(fight([500,Number.NaN],two).beats[0]!.p!==undefined)throw new Error('broken health is dropped');
+ if(fight([500,500],undefined).party!.length!==0||fight([1],[{by:'a',maxHp:0},{by:7,maxHp:5},{by:'b',maxHp:5}]).party!.length!==1)throw new Error('only real members are on the field');
+}

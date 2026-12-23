@@ -26,6 +26,13 @@ export interface PartyFinaleReplayBeat {
   by?:string;
   /** Damage of a strike, or the size of a boss shield. */
   n?:number;
+  /** Health of each member after this beat, in thousandths, in the order of the tier's party. */
+  p:number[];
+}
+export interface PartyFinaleReplayMember {
+  /** Account id. */ by:string;
+  /** Combat class, for the portrait. */ c?:string;
+  maxHp:number;
 }
 export interface PartyFinaleReplayTier {
   tier:number;
@@ -35,6 +42,7 @@ export interface PartyFinaleReplayTier {
   /** The clock this tier was fought against. */
   clockMs:number;
   bossMaxHp:number;
+  party:PartyFinaleReplayMember[];
   beats:PartyFinaleReplayBeat[];
 }
 
@@ -53,12 +61,23 @@ export function buildPartyFinaleReplayTier(input:{
   bossId:string;bossMaxHp:number;
   /** characterId -> accountId for every party member. */
   members:ReadonlyMap<string,string>;
+  /** The party as it entered the fight, in a stable order. */
+  party:readonly {characterId:string;accountId:string;classId?:string;maxHp:number}[];
   events:readonly CombatEvent[];
 }):PartyFinaleReplayTier {
   const maxHp=Math.max(1,input.bossMaxHp);
   let dealt=0;
   const hp=()=>Math.max(0,Math.min(1000,Math.round((1-dealt/maxHp)*1000)));
-  const beats:PartyFinaleReplayBeat[]=[];
+  // Member health follows the log: hits and ticks take it, heals give it back, a down empties it.
+  const health=new Map(input.party.map(member=>[member.characterId,Math.max(1,member.maxHp)] as const));
+  const maxHealth=new Map(health);
+  const change=(id:string|undefined,delta:number)=>{
+    if(!id||!health.has(id))return;
+    health.set(id,Math.max(0,Math.min(maxHealth.get(id)!,health.get(id)!+delta)));
+  };
+  const party=()=>input.party.map(member=>Math.round(health.get(member.characterId)!/maxHealth.get(member.characterId)!*1000));
+  const made:Omit<PartyFinaleReplayBeat,'p'>[]=[];
+  const beats={push:(beat:Omit<PartyFinaleReplayBeat,'p'>)=>{made.push({...beat,p:party()} as PartyFinaleReplayBeat);}};
   let windowEnd=STRIKE_WINDOW_MS,windowDamage=0;
   const windowBy=new Map<string,number>();
   const flush=(atMs:number)=>{
@@ -72,6 +91,9 @@ export function buildPartyFinaleReplayTier(input:{
     while(event.atMs>=windowEnd){flush(windowEnd);windowEnd+=STRIKE_WINDOW_MS;}
     const actor=event.actorId?input.members.get(event.actorId):undefined;
     const target=event.targetId?input.members.get(event.targetId):undefined;
+    if((event.type==='damage'||event.type==='dot_tick')&&event.amount&&event.amount>0)change(event.targetId,-event.amount);
+    if((event.type==='heal'||event.type==='hot_tick')&&event.amount&&event.amount>0)change(event.targetId,event.amount);
+    if(event.type==='down'&&event.targetId&&health.has(event.targetId))health.set(event.targetId,0);
     if((event.type==='damage'||event.type==='dot_tick')&&event.targetId===input.bossId&&event.amount&&event.amount>0){
       dealt+=event.amount;windowDamage+=event.amount;
       if(actor)windowBy.set(actor,(windowBy.get(actor)??0)+event.amount);
@@ -89,7 +111,7 @@ export function buildPartyFinaleReplayTier(input:{
   }
   flush(Math.min(input.durationMs,windowEnd));
   // Too many beats: keep every story beat and thin the strikes evenly, never the last one.
-  let kept=beats;
+  let kept=made as PartyFinaleReplayBeat[];
   if(kept.length>PARTY_FINALE_REPLAY_MAX_BEATS){
     const story=kept.filter(beat=>beat.k!=='strike'&&beat.k!=='boss_shield').slice(0,PARTY_FINALE_REPLAY_MAX_BEATS-8);
     const rest=kept.filter(beat=>!story.includes(beat));
@@ -99,5 +121,6 @@ export function buildPartyFinaleReplayTier(input:{
     kept=[...story,...new Set(thinned)].sort((a,b)=>a.t-b.t);
   }
   return {tier:input.tier,cleared:input.cleared,reason:input.reason,durationMs:Math.round(input.durationMs),
-    clockMs:input.clockMs,bossMaxHp:Math.round(maxHp),beats:kept};
+    clockMs:input.clockMs,bossMaxHp:Math.round(maxHp),
+    party:input.party.map(member=>({by:member.accountId,...(member.classId?{c:member.classId}:{}),maxHp:Math.round(Math.max(1,member.maxHp))})),beats:kept};
 }

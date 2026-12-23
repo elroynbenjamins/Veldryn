@@ -31,7 +31,14 @@ function demoFight(tier:number,cleared:boolean,seconds:number,bossMaxHp:number):
   if(!cleared&&i===strikes-3)beats.push({t:t+1200,k:'boss_cast',hp,a:'PE_V90_RALLY_CLEAVE'});
   if(!cleared&&i===strikes-1)beats.push({t:t+1500,k:'down',hp,by:'b'});
  }
- return {tier,cleared,reason:cleared?'victory':'timeout',durationMs:seconds*1000,clockMs:90000,bossMaxHp,beats};
+ // Member health: it dips under the boss's casts and is healed back; Mirelle stays down once she falls.
+ let fallen=false;
+ const withHealth=beats.map((beat,index)=>{
+  if(beat.k==='down')fallen=true;
+  const wave=(seed:number)=>Math.round(1000-(beat.k==='boss_cast'?260:120)*Math.abs(Math.sin(index*0.9+seed))-(cleared?0:index*6));
+  return {...beat,p:[Math.max(300,wave(0.4)),fallen?0:Math.max(120,wave(1.7)-140),Math.max(250,wave(2.6)-60)]};});
+ return {tier,cleared,reason:cleared?'victory':'timeout',durationMs:seconds*1000,clockMs:90000,bossMaxHp,
+  party:[{by:'a',c:'IRONWARDEN',maxHp:2280+tier*310},{by:'b',c:'DAWNKEEPER',maxHp:1650+tier*240},{by:'c',c:'RAVAGER',maxHp:1480+tier*220}],beats:withHealth};
 }
 function build(scene:Scene,sigils:number):PartyEventStatus{
  const base:PartyEventInstance={eventId:'e',partyId:'p',startsAt:week,endsAt:end,family:'broken_caravan',variation:'bandits_crossing',difficulty:'veteran',memberCount:3,

@@ -163,6 +163,9 @@ assert(repeat.totalBossDamage===result.totalBossDamage
     assert(fight.beats.every((beat,i)=>beat.hp>=0&&beat.hp<=1000&&beat.t>=0&&beat.t<=fight.clockMs&&(i===0||beat.t>=fight.beats[i-1]!.t)
       &&(i===0||beat.hp<=fight.beats[i-1]!.hp)&&(beat.by===undefined||accounts.has(beat.by))),'beats run forward, the boss only loses health, members are party members');
     assert(fight.beats.some(beat=>beat.k==='strike'&&(beat.n??0)>0),'the party is seen striking');
+    assert(fight.party.length===battleInput.frozen.length&&fight.party.every(member=>accounts.has(member.by)&&member.maxHp>0),'the whole party is on the field');
+    assert(fight.beats.every(beat=>beat.p.length===fight.party.length&&beat.p.every(hp=>Number.isInteger(hp)&&hp>=0&&hp<=1000)),'every beat carries each member\'s health');
+    assert(fight.beats.every(beat=>beat.k!=='down'||beat.p[fight.party.findIndex(member=>member.by===beat.by)]===0),'a member who goes down has no health left');
     const final=fight.beats[fight.beats.length-1]!;
     assert(Math.abs(final.hp-Math.round(summary.bossRemainingHp/summary.bossMaxHp*1000))<=1,'the last beat shows the real health left');
   }

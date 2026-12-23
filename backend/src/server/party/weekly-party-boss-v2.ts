@@ -419,7 +419,9 @@ export function resolvePartyEventDayEightBoss(input:{
     tiers.push({tier,cleared:result.victory,bossMaxHp:enemy.stats.maxHp,
       bossRemainingHp:remaining,partyDamage:damage,durationMs:result.durationMs,reason:result.reason});
     fights.push(buildPartyFinaleReplayTier({tier,cleared:result.victory,reason:result.reason,durationMs:result.durationMs,clockMs,
-      bossId:enemy.id,bossMaxHp:enemy.stats.maxHp,members:memberAccounts,events:result.events}));
+      bossId:enemy.id,bossMaxHp:enemy.stats.maxHp,members:memberAccounts,events:result.events,
+      party:players.map(player=>({characterId:player.id,accountId:memberAccounts.get(player.id)!,
+        ...(player.classId?{classId:player.classId}:{}),maxHp:player.stats.maxHp}))}));
     for(const player of result.players){
       const row=aggregate.get(player.definition.id)!;
       row.damage+=Math.max(0,player.damageDone);

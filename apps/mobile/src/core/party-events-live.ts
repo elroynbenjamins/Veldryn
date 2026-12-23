@@ -28,8 +28,10 @@ export interface PartyEventFinaleTier{tier:number;cleared:boolean;bossMaxHp:numb
 export type PartyFinaleReplayBeatKind='strike'|'boss_cast'|'boss_shield'|'phase'|'interrupt'|'down';
 /** One moment of a finale fight. Mirrors weekly-party-finale-replay-v1 on the server. */
 export interface PartyFinaleReplayBeat{/** Milliseconds into the tier. */t:number;k:PartyFinaleReplayBeatKind;/** Boss health left, in thousandths. */hp:number;
- /** Ability or phase id. */a?:string;/** Account id of the member involved. */by?:string;/** Damage of a strike or size of a shield. */n?:number}
-export interface PartyFinaleReplayTier{tier:number;cleared:boolean;reason:'victory'|'wipe'|'timeout';durationMs:number;clockMs:number;bossMaxHp:number;beats:PartyFinaleReplayBeat[]}
+ /** Ability or phase id. */a?:string;/** Account id of the member involved. */by?:string;/** Damage of a strike or size of a shield. */n?:number;
+ /** Each member's health after this beat, in thousandths, in the order of the tier's party. */p?:number[]}
+export interface PartyFinaleReplayMember{/** Account id. */by:string;/** Combat class. */c?:string;maxHp:number}
+export interface PartyFinaleReplayTier{tier:number;cleared:boolean;reason:'victory'|'wipe'|'timeout';durationMs:number;clockMs:number;bossMaxHp:number;party?:PartyFinaleReplayMember[];beats:PartyFinaleReplayBeat[]}
 export interface PartyEventInstance{
  eventId:string;partyId:string;startsAt:string;endsAt:string;family:PartyEventFamily;variation:string;difficulty:PartyEventDifficulty;
  memberCount:number;stage:1|2|3;eventPoints:number;targetPoints:number;status:'active'|'completed'|'expired';enrolled:boolean;
@@ -214,10 +216,14 @@ const REPLAY_BEATS:readonly PartyFinaleReplayBeatKind[]=['strike','boss_cast','b
 /** The fights the server kept for watching, with anything malformed dropped so a newer or older
  * server can never break the screen. Empty when there is nothing to watch. */
 export function partyFinaleReplayTiers(replay:readonly PartyFinaleReplayTier[]|null|undefined):PartyFinaleReplayTier[]{
- return (replay??[]).filter(fight=>fight&&Number.isFinite(fight.tier)&&Array.isArray(fight.beats)).map(fight=>({...fight,
-  clockMs:Number.isFinite(fight.clockMs)&&fight.clockMs>0?fight.clockMs:90_000,
-  beats:fight.beats.filter(beat=>beat&&REPLAY_BEATS.includes(beat.k)&&Number.isFinite(beat.t)&&Number.isFinite(beat.hp))
-   .map(beat=>({...beat,hp:Math.max(0,Math.min(1000,beat.hp))}))})).filter(fight=>fight.beats.length>0);
+ return (replay??[]).filter(fight=>fight&&Number.isFinite(fight.tier)&&Array.isArray(fight.beats)).map(fight=>{
+  const party=(Array.isArray(fight.party)?fight.party:[]).filter(member=>member&&typeof member.by==='string'&&Number.isFinite(member.maxHp)&&member.maxHp>0).slice(0,4);
+  return {...fight,party,
+   clockMs:Number.isFinite(fight.clockMs)&&fight.clockMs>0?fight.clockMs:90_000,
+   beats:fight.beats.filter(beat=>beat&&REPLAY_BEATS.includes(beat.k)&&Number.isFinite(beat.t)&&Number.isFinite(beat.hp))
+    // Member health is shown only when the beat carries one sane value per member.
+    .map(beat=>{const p=Array.isArray(beat.p)&&beat.p.length===party.length&&beat.p.every(Number.isFinite)?beat.p.map(value=>Math.max(0,Math.min(1000,value))):undefined;
+     const {p:_dropped,...rest}=beat;return {...rest,hp:Math.max(0,Math.min(1000,beat.hp)),...(p?{p}:{})};})};}).filter(fight=>fight.beats.length>0);
 }
 export const partyEventClock=(ms:number)=>{const total=Math.max(0,Math.ceil(ms/1000));return Math.floor(total/60)+':'+String(total%60).padStart(2,'0');};
 export type PartyEventTierState='cleared'|'fell'|'unreached';

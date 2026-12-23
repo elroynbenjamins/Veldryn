@@ -20,12 +20,16 @@ test('the Market screen shows no price graph of any kind',()=>{
  assert.match(screen,/\{units\} for sale · from \{gold\} Gold each/);
 });
 
-test('it is one compact screen with three tabs and 2.0 primitives',()=>{
+test('it is the Resources counter: two tabs, 2.0 primitives, compact rows',()=>{
+ // Deliveries left this screen for the hub, so Buy and Sell are all that
+ // remain -- and the screen is named for what it trades, since the hub now
+ // carries the word Market.
  assert.match(screen,/TabsV2<MarketTab>/);
- assert.match(screen,/\{id:'buy'.*\{id:'sell'.*\{id:'deliveries'/s);
- assert.match(screen,/ScreenTitleV2 title=\{a\('Market'\)\} domain="social"/);
+ assert.match(screen,/\{id:'buy'.*\{id:'sell'/s);
+ assert.ok(!/\{id:'deliveries'/.test(screen),
+  'Deliveries belongs to the hub now');
+ assert.match(screen,/title=\{a\('Resources'\)\}/);
  assert.match(screen,/FilterChipV2/);
- assert.match(screen,/MarketInboxPanel state=\{state\}/);
  // Compact rows, not stacked cards.
  assert.match(screen,/row:\{flexDirection:'row',alignItems:'center'/);
  assert.match(screen,/minHeight:touchTargetMin/);
@@ -38,23 +42,6 @@ test('buying is by material: one row per material, not one per listing',()=>{
  assert.match(screen,/\{units\} for sale · \{listings\} listings/);
  assert.match(screen,/a\('cheapest'\)/);
  assert.ok(!screen.includes('browseMarket'),'the screen must not browse per listing any more');
-});
-
-test('an unclaimed purchase is visible without opening the Deliveries tab',()=>{
- // One V19 fill can spend across several listings and therefore arrive as
- // several deliveries, none of which reach the player's inventory until it is
- // claimed. The badge is the only thing on the screen that says so.
- assert.match(screen,/loadMarketInbox/);
- assert.match(screen,/\{id:'deliveries',label:a\('Deliveries'\),badge:pending\?String\(pending\):undefined\}/);
- // The count is re-read after every action that can create a delivery, and
- // after the player leaves the tab where they claim them.
- for(const after of [/await loadDepth\(\);await refreshPending\(\)/,
-  /await loadSell\(\);await refreshPending\(\)/,
-  /if\(tab==='sell'\)void loadSell\(\);\s*void refreshPending\(\)/]){
-  assert.match(screen,after);
- }
- // A failed count must never present itself as a Market error.
- assert.match(screen,/catch\{\/\* the badge is advisory/);
 });
 
 test('the amount sheet offers only amounts the server said are purchasable',()=>{
@@ -128,7 +115,7 @@ test('server error codes become player copy, never raw SQL',()=>{
 test('the Market entry appears only when the server says the Market is open',()=>{
  assert.match(more,/id!=='Market'\|\|marketOpen/);
  assert.match(app,/const marketOpen=useMarketOpen\(serverGameplayEnabled\)/);
- assert.match(app,/tab==='Market'&&<MarketScreen state=\{state\} online=\{serverGameplayEnabled\}/);
+ assert.match(app,/tab==='Market'&&<MarketHubScreen state=\{state\} online=\{serverGameplayEnabled\}/);
 });
 
 test('lot choices, the fee and the price anchors match what the server settles',()=>{

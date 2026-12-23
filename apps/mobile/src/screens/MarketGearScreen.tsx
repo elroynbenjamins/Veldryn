@@ -7,7 +7,7 @@ import {EquipmentArtwork} from '../components/EquipmentArtwork';
 import {GoldIcon} from '../components/GoldIcon';
 import {SocialActionButton} from '../components/SocialActionButton';
 import {LoadingState} from '../components/LoadingState';
-import {FilterChipV2,ScreenTitleV2,TabsV2} from '../components/GameUiV2';
+import {FilterChipV2,ScreenHeadingV2,ScreenTitleV2,TabsV2} from '../components/GameUiV2';
 import {useGameTheme} from '../theme/ThemeContext';
 import {spacing,typography,touchTargetMin,type ThemeColors} from '../theme/theme';
 import {itemDef} from '../content/items';
@@ -116,13 +116,15 @@ export function slotItemIds(tradable:readonly string[],slot:GearSlot|null,
  });
 }
 
-export function MarketGearScreen({state,online,tradableGearIds,onRefresh}:{
+export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack}:{
  state:GameState;
  online:boolean;
  /** The server's own list of listable GEAR ids -- status.tradableEquipmentIds,
   *  never tradableItemIds, which is resources and would match no slot. */
  tradableGearIds:readonly string[];
  onRefresh:()=>Promise<void>|void;
+ /** Set when the Market hub opened this counter, so it can go back to it. */
+ onBack?:()=>void;
 }){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const language=state.settings.language;
@@ -249,8 +251,12 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh}:{
  const detail=openOffer;
 
  return <ScrollView contentContainerStyle={s.root} keyboardShouldPersistTaps="handled">
-  <ScreenTitleV2 domain="social" title={a('Equipment')}
-   summary={a('Every listing is one copy. Check it before you buy.')}/>
+  {onBack?<>
+   <ScreenHeadingV2 domain="social" title={a('Equipment')} onBack={onBack}
+    backLabel={a('Back to the Market')}/>
+   <Text style={s.muted}>{a('Every listing is one copy. Check it before you buy.')}</Text>
+  </>:<ScreenTitleV2 domain="social" title={a('Equipment')}
+   summary={a('Every listing is one copy. Check it before you buy.')}/>}
   <TabsV2<GearTab> domain="social" active={tab} onChange={value=>{setTab(value);
    setError('');setNotice('');setOpenOffer(null);void openCopy(null);}}
    options={[{id:'buy',label:a('Buy')},

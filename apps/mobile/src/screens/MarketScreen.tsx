@@ -6,9 +6,7 @@ import {recentScreenText} from '../i18n/recent-screens';
 import {ResourceIcon} from '../components/ResourceIcon';
 import {SocialActionButton} from '../components/SocialActionButton';
 import {LoadingState} from '../components/LoadingState';
-import {FilterChipV2,ScreenTitleV2,TabsV2} from '../components/GameUiV2';
-import {MarketInboxPanel} from './MarketInboxPanel';
-import {loadMarketInbox} from '../online/market-inbox';
+import {FilterChipV2,ScreenHeadingV2,ScreenTitleV2,TabsV2} from '../components/GameUiV2';
 import {useGameTheme} from '../theme/ThemeContext';
 import {spacing,typography,touchTargetMin,type ThemeColors} from '../theme/theme';
 import {
@@ -46,7 +44,7 @@ import type {GameState,ItemStack} from '../core/types';
  * player owns: every one of those answers comes from the authenticated V18/V19
  * wrappers, and a refusal is shown as plain copy rather than retried.
  */
-type MarketTab='buy'|'sell'|'deliveries';
+type MarketTab='buy'|'sell';
 
 const EMPTY_DEPTH:MarketDepthPage={entries:[],total:0,offset:0,limit:30,hasMore:false};
 const EMPTY_OFFERS:MarketSellerOffers={entries:[],activeCount:0,total:0};
@@ -113,8 +111,10 @@ export function sellPriceAnchors(material:MarketMaterial|null):Array<{id:string;
  return anchors;
 }
 
-export function MarketScreen({state,online,onRefresh}:{
+export function MarketScreen({state,online,onRefresh,onBack}:{
  state:GameState;online:boolean;onRefresh:()=>Promise<unknown>;
+ /** Set when the Market hub opened this counter, so it can go back to it. */
+ onBack?:()=>void;
 }){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const language=state.settings.language;
@@ -134,7 +134,6 @@ export function MarketScreen({state,online,onRefresh}:{
  const [selected,setSelected]=useState<SellableStack|null>(null);
  const [guide,setGuide]=useState<MarketMaterial|null>(null);
  const [quantity,setQuantity]=useState(0),[price,setPrice]=useState('');
- const [pending,setPending]=useState(0);
  const [loading,setLoading]=useState(false),[busy,setBusy]=useState(false);
  const [error,setError]=useState(''),[notice,setNotice]=useState('');
  const running=useRef(false),generation=useRef(0);
@@ -162,15 +161,6 @@ export function MarketScreen({state,online,onRefresh}:{
   finally{if(token===generation.current)setLoading(false);}
  },[status.enabled,search]);
 
- /** Unclaimed deliveries, shown as a badge so a bought stack is never lost in
-  * an inbox the player has no reason to open. Advisory only: a failure here
-  * must not surface as an error or block browsing. */
- const refreshPending=useCallback(async()=>{
-  if(!status.enabled)return;
-  try{setPending(Number((await loadMarketInbox(false,0)).pendingCount)||0);}
-  catch{/* the badge is advisory; the Deliveries tab reports its own errors */}
- },[status.enabled]);
-
  const loadSell=useCallback(async()=>{
   if(!status.enabled)return;
   try{setOffers(await loadMyMarketOffers(false,0));setError('');}
@@ -180,7 +170,6 @@ export function MarketScreen({state,online,onRefresh}:{
  useEffect(()=>{
   if(tab==='buy')void loadDepth();
   if(tab==='sell')void loadSell();
-  void refreshPending();
   return()=>{generation.current++;};
  },[tab,status.enabled]);
 
@@ -251,29 +240,33 @@ export function MarketScreen({state,online,onRefresh}:{
    itemId:buyingId,units:chosen.units,totalGold:chosen.totalGold});
   setNotice(a('Bought {units} for {gold} Gold. Collect it in Deliveries.',
    {units:n(Number(bought.units)||chosen.units),gold:n(Number(bought.goldSpent)||chosen.totalGold)}));
-  await onRefresh();await openMaterial(null);await loadDepth();await refreshPending();
+  await onRefresh();await openMaterial(null);await loadDepth();
  });
 
  const cancel=(offerId:string)=>guard(async()=>{
   await cancelMarketOffer(offerId);
   setNotice(a('Listing cancelled. Collect the items in Deliveries.'));
-  await refreshStatus();await loadSell();await refreshPending();
+  await refreshStatus();await loadSell();
  });
 
  if(!ready)return <View style={s.root}><LoadingState compact label={a('Opening the Market…')}/></View>;
  if(!status.enabled)return <View style={s.root}>
-  <ScreenTitleV2 title={a('Market')} domain="social"
+  <ScreenTitleV2 title={a('Resources')} domain="social"
    summary={a('The Market is closed right now. Your items and Gold are safe.')}/>
  </View>;
 
  return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false}>
-  <ScreenTitleV2 title={a('Market')} domain="social"
+  {onBack?<>
+   <ScreenHeadingV2 domain="social" title={a('Resources')} onBack={onBack}
+    backLabel={a('Back to the Market')}/>
+   <Text style={s.muted}>{a('Sellers pay a {percent}% fee when an item sells.',
+    {percent:status.feeBasisPoints/100})}</Text>
+  </>:<ScreenTitleV2 title={a('Resources')} domain="social"
    summary={a('Trade materials with other players. Sellers pay a {percent}% fee when an item sells.',
-    {percent:status.feeBasisPoints/100})}/>
+    {percent:status.feeBasisPoints/100})}/>}
   <TabsV2<MarketTab> domain="social" active={tab} onChange={setTab} options={[
    {id:'buy',label:a('Buy')},
    {id:'sell',label:a('Sell'),badge:status.activeOffers?String(status.activeOffers):undefined},
-   {id:'deliveries',label:a('Deliveries'),badge:pending?String(pending):undefined},
   ]}/>
   {!online?<Text style={s.muted}>{a('Sign in to buy and sell.')}</Text>:null}
   {!!error?<Text accessibilityRole="alert" style={s.error}>{error}</Text>:null}
@@ -421,7 +414,7 @@ export function MarketScreen({state,online,onRefresh}:{
    </View>)}
   </View>:null}
 
-  {tab==='deliveries'?<MarketInboxPanel state={state} online={online} onRefresh={onRefresh}/>:null}
+
  </ScrollView>;
 }
 

@@ -35,7 +35,7 @@ test('filters are a server query, not a sieve on the device',()=>{
  assert.match(screen,/slotItemIds\(tradableGearIds,slot,classId\)/);
  // status returns TWO id arrays and the resource one silently makes every
  // slot filter match nothing, so the prop is named for what it must be.
- assert.match(screen,/MarketGearScreen\(\{state,online,tradableGearIds,onRefresh\}/);
+ assert.match(screen,/MarketGearScreen\(\{state,online,tradableGearIds,onRefresh,onBack\}/);
  assert.ok(!/\btradableItemIds\b(?![^\n]*\*\/)/.test(
    screen.split('\n').filter(line=>!line.trim().startsWith('*')).join('\n')),
   'the gear screen must read the GEAR id list, not the resource one');

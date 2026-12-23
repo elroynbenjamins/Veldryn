@@ -72,7 +72,7 @@ function itemMeta(language:GameState['settings']['language'],id:MoreDestination)
     case 'Events':return {title:a("Event hub"),description:a("Annual festival calendar and past event history")};
     case 'Friends':return {title:t(language,'more.friends'),description:t(language,'more.friendsDescription')};
     case 'Guild':return {title:t(language,'more.guild'),description:t(language,'more.guildDescription')};
-    case 'Market':return {title:a('Market'),description:a('Buy and sell materials with other players')};
+    case 'Market':return {title:a('Player Market'),description:a('Buy and sell with other players')};
     case 'Store':return {title:a("Store"),description:a("VIP, VIP+, Supporter and purchase restore")};
     case 'Settings':return {title:t(language,'more.settings'),description:t(language,'more.settingsDescription')};
     case 'Arena':return {title:a("Arena"),description:a("Three-character squad mode · In Development")};

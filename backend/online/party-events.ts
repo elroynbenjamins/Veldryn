@@ -86,10 +86,10 @@ export function makePartyEventController(services:GameplayServices){
   * lock and the single result row make a second caller a no-op. */
  async function resolveFinale(eventId:string):Promise<void>{
   const locked=await rpc<{roster:FrozenPartyBossLoadout[];orders:VerifiedOrderProgress[];family:WeeklyPartyFamily;
-   difficulty:WeeklyPartyDifficulty;seed:number;startsAt:string;endsAt:string;serverNow:string;approach?:string|null}>('party_event_finale_lock_server_v1',{p_event_id:eventId});
+   difficulty:WeeklyPartyDifficulty;seed:number;startsAt:string;endsAt:string;serverNow:string;approach?:string|null;path?:string[]|null}>('party_event_finale_lock_server_v1',{p_event_id:eventId});
   const resolution=resolvePartyEventDayEightBoss({eventId,family:locked.family,difficulty:locked.difficulty,seed:Number(locked.seed),
    eventStartsAtMs:Date.parse(locked.startsAt),eventEndsAtMs:Date.parse(locked.endsAt),nowMs:Date.parse(locked.serverNow),
-   frozen:locked.roster,orders:locked.orders,approach:locked.approach??null});
+   frozen:locked.roster,orders:locked.orders,approach:locked.approach??null,path:locked.path??[]});
   await rpc('party_event_finale_record_server_v1',{p_event_id:eventId,p_result:resolution});
  }
 
@@ -134,6 +134,11 @@ export function makePartyEventController(services:GameplayServices){
   async vote(accountId:string,voteId:unknown,choice:unknown):Promise<Row>{
    if(typeof choice!=='string'||!/^[a-z_]{2,64}$/.test(choice))throw new GameplayError('invalid_party_event_vote');
    return rpc<Row>('party_event_vote_server_v1',{p_account_id:accountId,p_vote_id:uuid(voteId,'invalid_party_event_vote'),p_choice:choice});
+  },
+  /** A member's vote on today's fork of the party path. The server decides what the path hides. */
+  async pathVote(accountId:string,eventId:unknown,day:unknown,slot:unknown):Promise<Row>{
+   if(!Number.isInteger(day)||Number(day)<1||Number(day)>7||!Number.isInteger(slot)||Number(slot)<1||Number(slot)>3)throw new GameplayError('invalid_party_event_path_vote');
+   return rpc<Row>('party_event_path_vote_server_v1',{p_account_id:accountId,p_event_id:uuid(eventId,'invalid_party_event_path_vote'),p_day:day,p_slot:slot});
   },
   /** Re-freezes the caller's finale loadout after they change gear, skills or companion. */
   async refreshLoadout(accountId:string):Promise<Row>{
@@ -206,6 +211,7 @@ export async function routePartyEvent(controller:PartyEventController,accountId:
    case 'enroll':only('eventId');return json(await controller.enroll(accountId,input.eventId));
    case 'donate':only('orderId','quantity','requestId');return json(await controller.donate(accountId,input.orderId,input.quantity,input.requestId));
    case 'vote':only('voteId','choice');return json(await controller.vote(accountId,input.voteId,input.choice));
+   case 'path':only('eventId','day','slot');return json(await controller.pathVote(accountId,input.eventId,input.day,input.slot));
    case 'loadout':only();return json(await controller.refreshLoadout(accountId));
    case 'reward':only('eventId','choice','professionSkill');return json(await controller.claim(accountId,input.eventId,input.choice,input.professionSkill));
    default:only('offerId','requestId');return json(await controller.purchase(accountId,input.offerId,input.requestId));

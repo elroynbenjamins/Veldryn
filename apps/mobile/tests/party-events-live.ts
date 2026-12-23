@@ -261,3 +261,44 @@ import {weeklyPartyBudget} from '../../../backend/src/server/party/weekly-party-
  const event={stage:2,contracts:[{...contract,slot:2},{...contract,stage:1},{...contract,kind:'bogus'},contract]} as never;
  if(live.partyEventStageContracts(event).map(row=>row.slot).join()!=='1,2')throw new Error('only the current stage, in order, and only known kinds');
 }
+{
+ // The party path: the trail the screen draws, and words that match the server's rules.
+ const live=require('../src/core/party-events-live') as typeof import('../src/core/party-events-live');
+ const content=require('../src/content/party-event-content') as typeof import('../src/content/party-event-content');
+ const rules=require('../../../backend/src/server/party/weekly-party-path-v1') as typeof import('../../../backend/src/server/party/weekly-party-path-v1');
+ if(live.PARTY_EVENT_PATH_DAYS!==rules.PARTY_EVENT_PATH_DAYS)throw new Error('path length differs between app and server');
+ for(const sign of rules.PARTY_EVENT_PATH_SIGNS)if(!content.PARTY_EVENT_PATH_SIGN_COPY[sign]?.word||!content.PARTY_EVENT_PATH_SIGN_COPY[sign].mark)throw new Error('sign without words: '+sign);
+ const percent=(share:number)=>Math.round(Math.abs(share)*100)+'%';
+ for(const node of rules.PARTY_EVENT_PATH_NODES){
+  const copy=content.PARTY_EVENT_PATH_NODE_COPY[node],edge=rules.PARTY_EVENT_PATH_NODE_EDGES[node];
+  if(!copy?.name||!copy.effect)throw new Error('node without words: '+node);
+  const short=content.partyEventPathOutcome({node,outcome:node==='toll'?{itemId:'X',quantity:1}:{}}).template;
+  for(const text of [copy.effect,short]){
+   if(edge.outgoingBonus&&!text.includes(percent(edge.outgoingBonus)))throw new Error('damage figure is off: '+node+' '+text);
+   if(edge.bossHealthCut&&!text.includes(percent(edge.bossHealthCut)))throw new Error('health figure is off: '+node+' '+text);
+   if(edge.extraSeconds&&!text.includes(String(Math.abs(edge.extraSeconds))))throw new Error('time figure is off: '+node+' '+text);
+  }
+  const helps=Object.entries(edge).every(([key,value])=>(value??0)>=0)||node==='shrine';
+  if(copy.good!==helps)throw new Error('good and bad nodes are marked as such: '+node);
+ }
+ if(!content.PARTY_EVENT_PATH_NODE_COPY.cache.effect.includes(rules.PARTY_EVENT_PATH_CACHE_CUT_PERCENT+'%')
+  ||!content.PARTY_EVENT_PATH_NODE_COPY.toll.effect.includes(rules.PARTY_EVENT_PATH_TOLL_PERCENT+'%'))throw new Error('cache and toll shares are off');
+ for(const sign of rules.PARTY_EVENT_PATH_SIGNS)for(const [node] of rules.PARTY_EVENT_PATH_SIGN_TABLE[sign])
+  if(rules.PARTY_EVENT_PATH_SIGN_TABLE[sign].length>1&&sign!=='unknown'&&!content.PARTY_EVENT_PATH_SIGN_COPY[sign].hint.toLowerCase().includes(content.PARTY_EVENT_PATH_NODE_COPY[node].name.toLowerCase())
+   &&!(sign==='cache'&&node==='cache')&&!(sign==='camp'&&node==='camp'))throw new Error('a sign hint names what it can hide: '+sign+' '+node);
+ if(content.PARTY_EVENT_PATH_GUIDE.rows.length!==rules.PARTY_EVENT_PATH_SIGNS.length+rules.PARTY_EVENT_PATH_NODES.length)throw new Error('the guide lists every sign and node');
+ const option=(slot:number,sign:string)=>({slot,sign,votes:0});
+ const fork=(day:number,status:string,extra:object={})=>({day,status,closesAt:'2026-12-01T00:00:00Z',chosenSlot:null,node:null,outcome:null,ownSlot:null,
+  options:[option(3,'camp'),option(1,'danger'),option(2,'cache')],...extra});
+ const event=(path:unknown)=>({stage:1,path}) as never;
+ if(live.partyEventTrail(event(null))!==null||live.partyEventTrail(event(undefined))!==null)throw new Error('no path, no trail');
+ const trail=live.partyEventTrail(event({day:3,forks:[fork(3,'open'),fork(1,'resolved',{chosenSlot:2,node:'plunder'}),fork(2,'resolved',{chosenSlot:1,node:'bogus'}),
+  fork(2,'open',{options:[option(1,'camp')]}),fork(9,'open')]}))!;
+ if(trail.walked.map(f=>f.day).join()!=='1')throw new Error('only well-formed decided forks are walked');
+ if(trail.open?.day!==3||trail.open.options.map(o=>o.slot).join()!=='1,2,3')throw new Error('the open fork, paths in order');
+ if(trail.daysAhead!==4||trail.day!==3)throw new Error('four days still in the dark after day 3');
+ if(live.partyEventTrail(event({day:7,forks:[]}))!.daysAhead!==0)throw new Error('nothing ahead on the last day');
+ // An extra contract from the path shows in every stage.
+ const contract={stage:1,slot:5,kind:'combat' as const,targetSeconds:100,progressSeconds:0,completed:false,ownSeconds:0,ownPoints:0};
+ if(live.partyEventStageContracts({stage:3,contracts:[contract,{...contract,slot:2}]} as never).map(c=>c.slot).join()!=='5')throw new Error('path contracts are not tied to a stage');
+}

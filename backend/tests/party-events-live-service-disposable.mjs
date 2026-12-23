@@ -106,13 +106,20 @@ try{
  const locked=await value('select public.party_event_finale_lock_server_v1($1)',[event]);
  assert.equal(locked.roster.length,3);assert.equal(locked.difficulty,'heroic');assert.equal(locked.seed,42);
  assert.equal(locked.approach,null,'a party that never reached the stage 3 vote has no finale approach');
+ assert.deepEqual(locked.path,[],'a party that walked no trail has no path');
  assert.equal((await value('select public.party_event_finale_record_server_v1($1,$2)',[event,result(5,90000,3)])).rewardBand,3);
  assert.equal((await value('select public.party_event_finale_record_server_v1($1,$2)',[event,result(9,1,3)])).alreadyRecorded,true,'a finale is recorded once');
  // The stage 3 vote is the finale approach: decided if the party decided it, its default while still open.
  const rivalFamily=await value('select family from private.party_weekly_event_instances_v2 where id=$1',[rivalEvent]);
  const rivalOptions=await value('select private.party_event_vote_options_v1($1,3::smallint)',[rivalFamily]);
  await db.query("insert into private.party_weekly_event_votes_v2(event_id,stage,options,default_choice,closes_at) values($1,3,$2::jsonb,$3,now())",[rivalEvent,JSON.stringify(rivalOptions),rivalOptions[0]]);
- assert.equal((await value('select public.party_event_finale_lock_server_v1($1)',[rivalEvent])).approach,rivalOptions[0],'an undecided vote falls back to its default');
+ // A fork still open when the week ends is decided by the lock, and its node goes to the resolver.
+ await db.query(`insert into private.party_event_path_forks_v1(event_id,day,opens_at,closes_at) values($1,7,now()-interval '1 day',now()+interval '1 hour')`,[rivalEvent]);
+ await db.query(`insert into private.party_event_path_options_v1(event_id,day,slot,sign,node) values($1,7,1,'camp','camp'),($1,7,2,'danger','ambush'),($1,7,3,'cache','cache')`,[rivalEvent]);
+ await db.query('insert into private.party_event_path_ballots_v1(event_id,day,account_id,slot) values($1,7,$2,2)',[rivalEvent,rivalAccounts[0]]);
+ const rivalLock=await value('select public.party_event_finale_lock_server_v1($1)',[rivalEvent]);
+ assert.deepEqual(rivalLock.path,['ambush'],'the lock decides an open fork and hands over the walked nodes');
+ assert.equal(rivalLock.approach,rivalOptions[0],'an undecided vote falls back to its default');
  await db.query("update private.party_weekly_event_votes_v2 set resolved_choice=$2,status='resolved' where event_id=$1 and stage=3",[rivalEvent,rivalOptions[1]]);
  assert.equal((await value('select public.party_event_finale_lock_server_v1($1)',[rivalEvent])).approach,rivalOptions[1],'the decided vote is the approach');
  await db.query('select public.party_event_finale_record_server_v1($1,$2)',[rivalEvent,result(3,50000,2)]);
@@ -272,6 +279,82 @@ try{
    assert.equal(seen.contracts.find(c=>c.stage===3&&c.slot===1).progressSeconds,goal.targetSeconds);
    assert.equal(special(voters[0]),rules.PARTY_EVENT_CONTRACT_POINTS);
    console.log('PASS: party contracts (plan and targets match the server, progress, completion, fair share, no double counting)');
+  }
+  // --- The party path: one hidden three-way fork a day -----------------------------------------
+  {
+   const path=createRequire(import.meta.url)('../dist/online/backend/src/server/party/weekly-party-path-v1.js');
+   const rolled=await value(`select jsonb_object_agg(s||':'||r,private.party_event_path_node_v1(s,r)) from unnest($1::text[]) s cross join generate_series(0,99) r`,[[...path.PARTY_EVENT_PATH_SIGNS]]);
+   for(const sign of path.PARTY_EVENT_PATH_SIGNS)for(let roll=0;roll<100;roll++)
+    assert.equal(rolled[sign+':'+roll],path.partyEventPathNodeForSign(sign,roll),'the database and the server agree on what a sign hides');
+   const pathOf=async account=>(await value('select public.party_event_status_server_v1($1)',[account])).event.path;
+   const vote='select public.party_event_path_vote_server_v1($1,$2,$3,$4)';
+   const options=`select jsonb_agg(jsonb_build_array(slot,sign,node) order by slot) from private.party_event_path_options_v1 where event_id=$1`;
+   let trail=await pathOf(voters[0]);
+   assert.equal(trail.forks.length,1,'the tick opened today\'s fork');
+   const day=trail.day,fork=trail.forks[0];
+   assert.equal(fork.day,day);assert.equal(fork.status,'open');assert.equal(fork.node,null);assert.equal(fork.chosenSlot,null);
+   assert.deepEqual(fork.options.map(o=>o.slot),[1,2,3]);
+   assert.equal(new Set(fork.options.map(o=>o.sign)).size,3,'three different signs');
+   assert.ok(fork.options.every(o=>path.PARTY_EVENT_PATH_SIGNS.includes(o.sign)&&Object.keys(o).sort().join()==='sign,slot,votes'),'an open fork shows signs and votes, never the node');
+   // The same event, day and earlier choices always offer the same fork.
+   const stored=await value(options,[live]);
+   await db.query('delete from private.party_event_path_forks_v1 where event_id=$1',[live]);
+   assert.equal(await value('select private.party_event_path_open_v1($1)',[live]),day);
+   assert.deepEqual(await value(options,[live]),stored,'a fork is repeatable');
+   assert.equal(await value('select private.party_event_path_open_v1($1)',[live]),null,'one fork a day');
+   for(const [slot,sign,node] of stored)assert.ok(path.PARTY_EVENT_PATH_SIGN_TABLE[sign].some(([hidden])=>hidden===node),'a sign only hides what it may: '+sign+' '+node);
+   // Voting: members only, changeable, and decided when everyone has voted.
+   await rejects(vote,[accounts[0],live,day,1],'PARTY_EVENT_MEMBER_NOT_ENROLLED');
+   await rejects(vote,[voters[0],live,day,4],'PARTY_EVENT_PATH_INVALID');
+   assert.equal((await value(vote,[voters[1],live,day,1])).resolved,false);
+   trail=await pathOf(voters[1]);
+   assert.equal(trail.forks[0].ownSlot,1);assert.deepEqual(trail.forks[0].options.map(o=>o.votes),[1,0,0]);assert.equal(trail.forks[0].node,null);
+   await db.query(vote,[voters[1],live,day,3]);
+   assert.deepEqual((await pathOf(voters[1])).forks[0].options.map(o=>o.votes),[0,0,1],'a vote can be changed while the fork is open');
+   // One vote each: a tie, so the leader's choice wins.
+   const decided=await value(vote,[voters[0],live,day,2]);
+   assert.equal(decided.resolved,true);assert.equal(decided.slot,2);assert.equal(decided.node,stored[1][2]);
+   trail=await pathOf(voters[1]);
+   assert.equal(trail.forks[0].status,'resolved');assert.equal(trail.forks[0].chosenSlot,2);assert.equal(trail.forks[0].node,stored[1][2]);
+   await rejects(vote,[voters[1],live,day,1],'PARTY_EVENT_PATH_CLOSED');
+   await db.query('select private.party_event_tick_v1()');
+   assert.equal((await pathOf(voters[0])).forks.length,1,'the next fork waits for the next day');
+   // What each node does during the week.
+   const walk=async node=>{
+    await db.query('delete from private.party_event_path_forks_v1 where event_id=$1',[live]);
+    await db.query(`insert into private.party_event_path_forks_v1(event_id,day,opens_at,closes_at) values($1,$2,now(),now()+interval '1 hour')`,[live,day]);
+    await db.query(`insert into private.party_event_path_options_v1(event_id,day,slot,sign,node) values($1,$2,1,'unknown',$3),($1,$2,2,'camp','camp'),($1,$2,3,'cache','cache')`,[live,day,node]);
+    for(const account of voters)await db.query(vote,[account,live,day,1]);
+    const walked=(await pathOf(voters[0])).forks[0];
+    assert.equal(walked.status,'resolved');assert.equal(walked.node,node);
+    return walked.outcome;};
+   const order=await value(`insert into private.party_weekly_event_supply_orders_v2(event_id,stage,kind,item_id,category,tier,target_quantity,donated_quantity,estimated_gather_seconds)
+    values($1,3,'required','IRON_ORE','ore','common',100,20,2000) returning id`,[live]);
+   const target=()=>value('select target_quantity from private.party_weekly_event_supply_orders_v2 where id=$1',[order]);
+   const points=()=>value('select event_points from private.party_weekly_event_instances_v2 where id=$1',[live]);
+   assert.deepEqual(await walk('cache'),{itemId:'IRON_ORE',quantity:path.PARTY_EVENT_PATH_CACHE_CUT_PERCENT});assert.equal(await target(),60,'a cache lifts part of a supply order');
+   assert.deepEqual(await walk('toll'),{itemId:'IRON_ORE',quantity:60*path.PARTY_EVENT_PATH_TOLL_PERCENT/100});assert.equal(await target(),75,'a toll adds to a supply order');
+   await db.query('update private.party_weekly_event_supply_orders_v2 set donated_quantity=target_quantity where id=$1',[order]);
+   const before=await points();
+   assert.deepEqual(await walk('cache'),{points:path.PARTY_EVENT_PATH_CACHE_FALLBACK_POINTS});
+   assert.equal(await points(),Math.min(100,before+path.PARTY_EVENT_PATH_CACHE_FALLBACK_POINTS),'a cache with nothing to lift pays Event Points');
+   assert.deepEqual(await walk('toll'),{},'a toll with nothing to raise costs nothing');assert.equal(await target(),75);
+   for(const node of ['camp','shrine','plunder','ambush']){assert.deepEqual(await walk(node),{},'a finale node changes nothing during the week: '+node);assert.equal(await target(),75);}
+   const extra=await walk('contract');
+   const rules=createRequire(import.meta.url)('../dist/online/backend/src/server/party/weekly-party-events-v2.js');
+   assert.equal(extra.targetSeconds,Math.floor(rules.partyEventContractTargetSeconds(extra.kind,'standard',2,3)*path.PARTY_EVENT_PATH_BONUS_CONTRACT_PERCENT/100));
+   const seen=(await value('select public.party_event_status_server_v1($1)',[voters[0]])).event;
+   assert.equal(seen.contracts.length,10);
+   const bonus=seen.contracts.find(c=>c.slot===3+day);
+   assert.ok(bonus&&bonus.kind===extra.kind&&bonus.targetSeconds===extra.targetSeconds&&bonus.stage===3,'a contract node adds one extra contract');
+   // Nobody votes: the fork is decided for the party once its day is over.
+   await db.query('delete from private.party_event_path_forks_v1 where event_id=$1',[live]);
+   await db.query('select private.party_event_path_open_v1($1)',[live]);
+   await db.query(`update private.party_event_path_forks_v1 set closes_at=now()-interval '1 second' where event_id=$1`,[live]);
+   await db.query('select private.party_event_tick_v1()');
+   const left=(await pathOf(voters[0])).forks[0];
+   assert.equal(left.status,'resolved');assert.ok([1,2,3].includes(left.chosenSlot));assert.equal(left.node,stored[left.chosenSlot-1][2]);
+   console.log('PASS: party path (hidden signs, repeatable forks, voting and ties, every node, an unvoted fork)');
   }
   // --- Starting an event: the database accepts the planner's supply orders and nothing smaller -----
   const startParty=uuid(23),starters=[8,9].map(uuid);

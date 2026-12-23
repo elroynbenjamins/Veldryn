@@ -23,6 +23,62 @@ export const PARTY_EVENT_FAMILY_STAGE_NAMES:Readonly<Record<PartyEventFamily,rea
  lost_reliquary:['Descend','Unlock','Breach'],
 };
 /** What the supplies are for in each story, shown above the supply list. */
+/** The party path. A sign is what the party sees before it votes; a node is what the path held.
+ * The numbers in these lines are checked against the server's rules by the app test. */
+export const PARTY_EVENT_PATH_SIGN_COPY:Readonly<Record<'contract'|'cache'|'camp'|'danger'|'unknown',{word:string;mark:string;hint:string}>>={
+ contract:{word:'Contract',mark:'≣',hint:'Always an extra party contract.'},
+ cache:{word:'Cache',mark:'◆',hint:'Usually supplies lifted. Sometimes a toll.'},
+ camp:{word:'Camp',mark:'▲',hint:'Usually a rest. Sometimes a shrine.'},
+ danger:{word:'Danger',mark:'!',hint:'Plunder or an ambush, close to even odds.'},
+ unknown:{word:'Unknown',mark:'?',hint:'Anything, most often plunder or an ambush.'},
+};
+export const PARTY_EVENT_PATH_NODE_COPY:Readonly<Record<'contract'|'cache'|'toll'|'camp'|'shrine'|'plunder'|'ambush',{name:string;mark:string;good:boolean;effect:string}>>={
+ contract:{name:'Contract',mark:'≣',good:true,effect:'One extra party contract at half the usual time.'},
+ cache:{name:'Cache',mark:'◆',good:true,effect:'Lifts 40% of one required supply order.'},
+ toll:{name:'Toll',mark:'●',good:true,effect:'Adds 25% to one supply order. +3% damage in the finale.'},
+ camp:{name:'Camp',mark:'▲',good:true,effect:'+3 seconds on every finale tier.'},
+ shrine:{name:'Shrine',mark:'✦',good:true,effect:'+6% damage in the finale, but 2 seconds less per tier.'},
+ plunder:{name:'Plunder',mark:'★',good:true,effect:'The finale boss starts with 3% less health.'},
+ ambush:{name:'Ambush',mark:'✕',good:false,effect:'3% less damage in the finale.'},
+};
+/** What a walked fork did, as one short line. {quantity}, {item} and {points} are filled in by the screen. */
+export function partyEventPathOutcome(fork:{node:string|null;outcome?:{itemId?:string;quantity?:number;points?:number}|null}):{template:string;quantity:number;itemId:string|null}{
+ const outcome=fork.outcome??{},quantity=Number(outcome.quantity??outcome.points??0),itemId=outcome.itemId??null;
+ const line=(template:string)=>({template,quantity,itemId});
+ switch(fork.node){
+  case 'contract':return line('Extra contract added');
+  case 'cache':return itemId?line('{quantity} {item} lifted'):line('+{points} Event Points');
+  case 'toll':return itemId?line('{quantity} more {item} · +3% finale damage'):line('+3% finale damage');
+  case 'camp':return line('+3s per finale tier');
+  case 'shrine':return line('+6% finale damage, 2s less per tier');
+  case 'plunder':return line('Boss has 3% less health');
+  case 'ambush':return line('3% less finale damage');
+  default:return line('');
+ }
+}
+export const PARTY_EVENT_PATH_GUIDE={
+ title:'Party path',
+ intro:'Each day your party votes on one of three paths. You see the sign, not what is behind it.',
+ rows:[
+  ...(['contract','cache','camp','danger','unknown'] as const).map(sign=>({mark:PARTY_EVENT_PATH_SIGN_COPY[sign].mark,title:PARTY_EVENT_PATH_SIGN_COPY[sign].word+' sign',text:PARTY_EVENT_PATH_SIGN_COPY[sign].hint})),
+  ...(['contract','cache','toll','camp','shrine','plunder','ambush'] as const).map(node=>({mark:PARTY_EVENT_PATH_NODE_COPY[node].mark,title:PARTY_EVENT_PATH_NODE_COPY[node].name,text:PARTY_EVENT_PATH_NODE_COPY[node].effect})),
+ ],
+ notes:[
+  'The most votes win. A tie goes to the party leader.',
+  'A fork is decided when everyone has voted or the day ends. If nobody votes, the trail picks.',
+  'No path can end the event. A bad one costs reward, not the run.',
+ ],
+} as const;
+export const PARTY_EVENT_CONTRACT_GUIDE={
+ title:'Party contracts',
+ intro:'Shared goals for this stage. The whole party fills them by playing.',
+ notes:[
+  'Each finished contract pays 2 Event Points to every member who did their part, up to 20 from contracts in one event.',
+  'Doing your part means a quarter of an equal share of the time.',
+  'Time spent after a contract is done no longer counts for it.',
+  'An extra contract from the party path can be filled in any stage.',
+ ],
+} as const;
 /** Party contracts. What each kind counts is the same in every story; the name tells the story. */
 export const PARTY_EVENT_CONTRACT_COUNTS:Readonly<Record<'combat'|'elite'|'gathering'|'crafting',string>>={
  combat:'Any hunt or fight counts.',

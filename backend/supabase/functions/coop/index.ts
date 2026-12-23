@@ -44000,11 +44000,11 @@ function equipmentStatsForSetPath(classId, path, base) {
   const neutralAttack = (1 - NEUTRAL_ANCHOR) * base.attack + NEUTRAL_ANCHOR * budget * ORIGINAL_FULL_SET_SHARES.attack;
   const neutralDefense = (1 - NEUTRAL_ANCHOR) * base.defense + NEUTRAL_ANCHOR * budget * ORIGINAL_FULL_SET_SHARES.defense;
   const neutralHpBudget = (1 - NEUTRAL_ANCHOR) * (base.hp / EQUIPMENT_PATH_HP_PER_POINT) + NEUTRAL_ANCHOR * budget * ORIGINAL_FULL_SET_SHARES.hp;
-  const round5 = (value) => Number(value.toFixed(6));
+  const round6 = (value) => Number(value.toFixed(6));
   return {
-    attack: round5(neutralAttack + sign * budget * shift.attack),
-    defense: round5(neutralDefense + sign * budget * shift.defense),
-    hp: round5((neutralHpBudget + sign * budget * shift.hp) * EQUIPMENT_PATH_HP_PER_POINT)
+    attack: round6(neutralAttack + sign * budget * shift.attack),
+    defense: round6(neutralDefense + sign * budget * shift.defense),
+    hp: round6((neutralHpBudget + sign * budget * shift.hp) * EQUIPMENT_PATH_HP_PER_POINT)
   };
 }
 
@@ -60320,6 +60320,48 @@ function buildPartyFinaleReplayTier(input) {
   };
 }
 
+// src/server/party/weekly-party-path-v1.ts
+var PARTY_EVENT_PATH_DAYS = 7;
+var PARTY_EVENT_PATH_NODE_EDGES = {
+  contract: {},
+  cache: {},
+  toll: { outgoingBonus: 0.03 },
+  camp: { extraSeconds: 3 },
+  shrine: { outgoingBonus: 0.06, extraSeconds: -2 },
+  plunder: { bossHealthCut: 0.03 },
+  ambush: { outgoingBonus: -0.03 }
+};
+var PARTY_EVENT_PATH_EDGE_CAP = { outgoingBonus: 0.12, outgoingPenalty: -0.09, bossHealthCut: 0.09, extraSeconds: 9, lostSeconds: -6 };
+var NONE = { outgoingBonus: 0, damageReduction: 0, bossHealthCut: 0, bossDefenseCut: 0, bossShieldCut: 0, extraSeconds: 0 };
+var round5 = (value) => Math.round(value * 1e3) / 1e3;
+function partyEventPathEdge(nodes) {
+  if (!nodes || nodes.length === 0) return null;
+  if (nodes.length > PARTY_EVENT_PATH_DAYS) throw new Error("party_boss_invalid_path");
+  const total = { ...NONE };
+  for (const node of nodes) {
+    if (!Object.prototype.hasOwnProperty.call(PARTY_EVENT_PATH_NODE_EDGES, node)) throw new Error("party_boss_invalid_path");
+    const edge2 = PARTY_EVENT_PATH_NODE_EDGES[node];
+    for (const key of Object.keys(edge2)) total[key] += edge2[key] ?? 0;
+  }
+  return {
+    ...total,
+    outgoingBonus: round5(Math.max(PARTY_EVENT_PATH_EDGE_CAP.outgoingPenalty, Math.min(PARTY_EVENT_PATH_EDGE_CAP.outgoingBonus, total.outgoingBonus))),
+    bossHealthCut: round5(Math.min(PARTY_EVENT_PATH_EDGE_CAP.bossHealthCut, total.bossHealthCut)),
+    extraSeconds: Math.max(PARTY_EVENT_PATH_EDGE_CAP.lostSeconds, Math.min(PARTY_EVENT_PATH_EDGE_CAP.extraSeconds, total.extraSeconds))
+  };
+}
+function combinePartyFinaleEdges(a, b) {
+  if (!a || !b) return a ?? b;
+  return {
+    outgoingBonus: round5(a.outgoingBonus + b.outgoingBonus),
+    damageReduction: round5(a.damageReduction + b.damageReduction),
+    bossHealthCut: round5(a.bossHealthCut + b.bossHealthCut),
+    bossDefenseCut: round5(a.bossDefenseCut + b.bossDefenseCut),
+    bossShieldCut: round5(a.bossShieldCut + b.bossShieldCut),
+    extraSeconds: a.extraSeconds + b.extraSeconds
+  };
+}
+
 // src/server/party/weekly-party-boss-v2.ts
 var PARTY_EVENT_BOSS_MAX_TIERS = 12;
 var PARTY_EVENT_BOSS_SETTLEMENT_GRACE_MS = 60 * 60 * 1e3;
@@ -60572,7 +60614,8 @@ function resolvePartyEventDayEightBoss(input) {
   const levels = actors.map((actor) => actor.level);
   const medianLevel = partyEventRosterMedianLevel(levels);
   const preparation = deriveVerifiedPartyBossPreparation(input.orders);
-  const approach = input.approach ?? null, approachEdge = partyFinaleApproachEdge(input.family, approach);
+  const approach = input.approach ?? null, path = [...input.path ?? []];
+  const approachEdge = combinePartyFinaleEdges(partyFinaleApproachEdge(input.family, approach), partyEventPathEdge(path));
   const players = actors.map((actor) => applyPartyFinaleApproach(applyVerifiedPartyPreparation(actor, preparation), approachEdge));
   const aggregate = new Map(input.frozen.map((x) => [x.characterId, {
     accountId: x.accountId,
@@ -60682,6 +60725,7 @@ function resolvePartyEventDayEightBoss(input) {
     rewardBand,
     preparation,
     approach,
+    path,
     contributions,
     tiers: tiers2,
     replay: { version: PARTY_FINALE_REPLAY_VERSION, tiers: fights.map((fight, index) => index === fights.length - 1 ? fight.full : fight.brief) }
@@ -60931,7 +60975,8 @@ function makePartyEventController(services) {
       nowMs: Date.parse(locked.serverNow),
       frozen: locked.roster,
       orders: locked.orders,
-      approach: locked.approach ?? null
+      approach: locked.approach ?? null,
+      path: locked.path ?? []
     });
     await rpc("party_event_finale_record_server_v1", { p_event_id: eventId, p_result: resolution });
   }
@@ -60993,6 +61038,11 @@ function makePartyEventController(services) {
     async vote(accountId, voteId, choice) {
       if (typeof choice !== "string" || !/^[a-z_]{2,64}$/.test(choice)) throw new GameplayError("invalid_party_event_vote");
       return rpc("party_event_vote_server_v1", { p_account_id: accountId, p_vote_id: uuid2(voteId, "invalid_party_event_vote"), p_choice: choice });
+    },
+    /** A member's vote on today's fork of the party path. The server decides what the path hides. */
+    async pathVote(accountId, eventId, day, slot) {
+      if (!Number.isInteger(day) || Number(day) < 1 || Number(day) > 7 || !Number.isInteger(slot) || Number(slot) < 1 || Number(slot) > 3) throw new GameplayError("invalid_party_event_path_vote");
+      return rpc("party_event_path_vote_server_v1", { p_account_id: accountId, p_event_id: uuid2(eventId, "invalid_party_event_path_vote"), p_day: day, p_slot: slot });
     },
     /** Re-freezes the caller's finale loadout after they change gear, skills or companion. */
     async refreshLoadout(accountId) {
@@ -61090,6 +61140,9 @@ async function routePartyEvent(controller, accountId, request, path, json4) {
       case "vote":
         only("voteId", "choice");
         return json4(await controller.vote(accountId, input.voteId, input.choice));
+      case "path":
+        only("eventId", "day", "slot");
+        return json4(await controller.pathVote(accountId, input.eventId, input.day, input.slot));
       case "loadout":
         only();
         return json4(await controller.refreshLoadout(accountId));

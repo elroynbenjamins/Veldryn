@@ -38,6 +38,7 @@ export interface PartyEventInstance{
  memberCount:number;stage:1|2|3;eventPoints:number;targetPoints:number;status:'active'|'completed'|'expired';enrolled:boolean;
  members:PartyEventMember[];supplyOrders:PartyEventSupplyOrder[];votes:PartyEventVote[];
  /** Party contracts of all three stages. Absent on a server that predates them. */contracts?:PartyEventContract[]|null;
+ /** The party path. Absent on a server that predates it. */path?:PartyEventPath|null;
  finale:{resolvedAt:string;tiersCleared:number;highestTier:number;rewardBand:number;bossDamage:number;/** The stage 3 vote the party fought with. */approach?:string|null;contributions:PartyEventContribution[]|null;
   /** Every tier fought, in order. */tiers?:PartyEventFinaleTier[]|null;/** The fights worth watching, as beats. */replay?:PartyFinaleReplayTier[]|null}|null;
  finaleDue:boolean;reward:PartyEventReward|null;
@@ -103,8 +104,41 @@ export const PARTY_EVENT_CONTRACT_MIN_SHARE_PERCENT=25;
 const CONTRACT_KINDS:readonly string[]=['combat','elite','gathering','crafting'];
 /** The contracts of the stage the event is in, in the order the server lists them. */
 export function partyEventStageContracts(event:PartyEventInstance):PartyEventContract[]{
- return (event.contracts??[]).filter(contract=>contract&&contract.stage===event.stage&&CONTRACT_KINDS.includes(contract.kind)
+ return (event.contracts??[]).filter(contract=>contract&&(contract.stage===event.stage||contract.slot>PARTY_EVENT_STAGE_CONTRACTS)&&CONTRACT_KINDS.includes(contract.kind)
   &&Number.isFinite(contract.targetSeconds)&&contract.targetSeconds>0).sort((a,b)=>a.slot-b.slot);
+}
+/** A stage has this many contracts of its own; a higher slot is an extra one from the party path,
+ * which the party can fill in any stage. */
+export const PARTY_EVENT_STAGE_CONTRACTS=3;
+
+/** The party path: once a day the party votes on one of three hidden ways forward. */
+export type PartyEventPathSign='contract'|'cache'|'camp'|'danger'|'unknown';
+export type PartyEventPathNode='contract'|'cache'|'toll'|'camp'|'shrine'|'plunder'|'ambush';
+export interface PartyEventPathOption{slot:number;sign:PartyEventPathSign;votes:number}
+export interface PartyEventPathFork{day:number;status:'open'|'resolved';closesAt:string;chosenSlot:number|null;
+ /** What the chosen path held. Null until the fork is decided. */node:PartyEventPathNode|null;
+ outcome:{kind?:PartyEventContractKind;targetSeconds?:number;itemId?:string;quantity?:number;points?:number}|null;
+ ownSlot:number|null;options:PartyEventPathOption[]}
+export interface PartyEventPath{day:number;forks:PartyEventPathFork[]}
+export const PARTY_EVENT_PATH_DAYS=7;
+const PATH_SIGNS:readonly string[]=['contract','cache','camp','danger','unknown'];
+const PATH_NODES:readonly string[]=['contract','cache','toll','camp','shrine','plunder','ambush'];
+export interface PartyEventTrailView{day:number;/** Decided forks, oldest first. */walked:PartyEventPathFork[];/** The fork waiting for votes. */open:PartyEventPathFork|null;
+ /** Days after today that have no fork yet. */daysAhead:number}
+/** The trail as the screen draws it. Null when the server sent no path; a malformed fork is left out. */
+export function partyEventTrail(event:PartyEventInstance):PartyEventTrailView|null{
+ const path=event.path;
+ if(!path||!Array.isArray(path.forks))return null;
+ const day=Math.min(PARTY_EVENT_PATH_DAYS,Math.max(1,Math.floor(Number(path.day)||1)));
+ const forks=path.forks.filter(fork=>fork&&Number.isInteger(fork.day)&&fork.day>=1&&fork.day<=PARTY_EVENT_PATH_DAYS&&Array.isArray(fork.options)
+  &&(fork.status==='resolved'
+   ?PATH_NODES.includes(String(fork.node))&&[1,2,3].includes(Number(fork.chosenSlot))
+   :fork.status==='open'&&fork.options.length===3&&fork.options.every(option=>option&&[1,2,3].includes(option.slot)&&PATH_SIGNS.includes(option.sign))))
+  .sort((a,b)=>a.day-b.day);
+ const open=forks.find(fork=>fork.status==='open')??null;
+ const last=Math.max(day,...forks.map(fork=>fork.day));
+ return {day,walked:forks.filter(fork=>fork.status==='resolved'),open:open?{...open,options:[...open.options].sort((a,b)=>a.slot-b.slot)}:null,
+  daysAhead:PARTY_EVENT_PATH_DAYS-last};
 }
 /** Seconds one member must put in to share in a contract's reward. */
 export function partyEventContractFairShareSeconds(contract:PartyEventContract,memberCount:number):number{

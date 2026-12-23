@@ -44,6 +44,15 @@ function demoFight(tier:number,cleared:boolean,seconds:number,bossMaxHp:number,s
 function build(scene:Scene,sigils:number):PartyEventStatus{
  const base:PartyEventInstance={eventId:'e',partyId:'p',startsAt:week,endsAt:end,family:'broken_caravan',variation:'bandits_crossing',difficulty:'veteran',memberCount:3,
   stage:1,eventPoints:40,targetPoints:135,status:'active',enrolled:true,members,votes:[],finale:null,finaleDue:false,reward:null,
+  // Day 3 of the party path: two forks walked, today's open with one vote in.
+  path:{day:3,forks:[
+   {day:1,status:'resolved',closesAt:new Date(Date.now()-2*86_400_000).toISOString(),chosenSlot:2,node:'plunder',outcome:{},ownSlot:2,
+    options:[{slot:1,sign:'cache',votes:1},{slot:2,sign:'danger',votes:2},{slot:3,sign:'contract',votes:0}]},
+   {day:2,status:'resolved',closesAt:new Date(Date.now()-86_400_000).toISOString(),chosenSlot:1,node:'cache',outcome:{itemId:'GREENWOOD_LOG',quantity:150},ownSlot:1,
+    options:[{slot:1,sign:'cache',votes:2},{slot:2,sign:'unknown',votes:1},{slot:3,sign:'camp',votes:0}]},
+   {day:3,status:'open',closesAt:new Date(Date.now()+6.2*3_600_000).toISOString(),chosenSlot:null,node:null,outcome:null,ownSlot:3,
+    options:[{slot:1,sign:'danger',votes:1},{slot:2,sign:'contract',votes:0},{slot:3,sign:'camp',votes:1}]},
+  ]},
   // The Broken Caravan contracts for three players on Veteran, with the targets the server sets.
   contracts:[
    {stage:1,slot:1,kind:'gathering',targetSeconds:18144,progressSeconds:18144,completed:true,ownSeconds:7300,ownPoints:2},
@@ -89,6 +98,7 @@ export default function PartyEventLiveReview(){
   enroll:async()=>({eventId:'e'}),
   donate:async()=>({donated:10}),
   vote:async()=>({resolved:false}),
+  pathVote:async()=>({resolved:false}),
   refreshLoadout:async()=>({changed:false}),
   claim:async()=>{setSigils(value=>value+144);return {status:'claimed',sigilsGranted:144};},
   rankings:async()=>({eventStartsAt:week,ownPartyId:'p2',weeks:[week],rows:[

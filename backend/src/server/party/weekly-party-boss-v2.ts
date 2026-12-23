@@ -22,6 +22,7 @@ import type {AuthoritativeLoadoutRecord, LoadoutRepository} from '../coop/loadou
 import {partyFinaleApproachEdge, PARTY_EVENT_BOSS_NAMES, type PartyFinaleApproachEdge} from './weekly-party-events-v2';
 import {buildPartyFinaleReplayTier,PARTY_FINALE_REPLAY_EARLY_BEATS,PARTY_FINALE_REPLAY_MAX_BEATS,PARTY_FINALE_REPLAY_VERSION,type PartyFinaleReplayTier} from './weekly-party-finale-replay-v1';
 import type {WeeklyPartyDifficulty, WeeklyPartyFamily, WeeklyPartyPreparation, PartySupplyOrder} from './weekly-party-events-v2';
+import {combinePartyFinaleEdges,partyEventPathEdge} from './weekly-party-path-v1';
 
 export const PARTY_EVENT_BOSS_MAX_TIERS=12;
 export const PARTY_EVENT_BOSS_SETTLEMENT_GRACE_MS=60*60*1000;
@@ -338,6 +339,8 @@ export interface PartyBossResolution {
   preparation:PartyBossPreparation;
   /** The stage 3 vote the party went in with; null when it never reached that vote. */
   approach:string|null;
+  /** The nodes of the trail the party walked, in day order. */
+  path:string[];
   contributions:PartyBossContribution[];
   tiers:PartyBossTierResult[];
   /** The fights worth watching, as beats. Presentation only. */
@@ -356,6 +359,8 @@ export function resolvePartyEventDayEightBoss(input:{
   orders:readonly VerifiedOrderProgress[];
   /** The decided stage 3 vote, read from the vote row by the server. Never a client value. */
   approach?:string|null;
+  /** The decided nodes of the party's trail, read from the fork rows by the server. */
+  path?:readonly string[]|null;
 }):PartyBossResolution {
   if(!input.eventId||!Number.isSafeInteger(input.seed)||input.seed<0)
     throw new Error('party_boss_invalid_identity');
@@ -380,7 +385,9 @@ export function resolvePartyEventDayEightBoss(input:{
   const levels=actors.map(actor=>actor.level);
   const medianLevel=partyEventRosterMedianLevel(levels);
   const preparation=deriveVerifiedPartyBossPreparation(input.orders);
-  const approach=input.approach??null,approachEdge=partyFinaleApproachEdge(input.family,approach);
+  const approach=input.approach??null,path=[...(input.path??[])];
+  // The stage 3 approach and the trail add up to one edge.
+  const approachEdge=combinePartyFinaleEdges(partyFinaleApproachEdge(input.family,approach),partyEventPathEdge(path));
   const players=actors.map(actor=>applyPartyFinaleApproach(applyVerifiedPartyPreparation(actor,preparation),approachEdge));
   const aggregate=new Map(input.frozen.map(x=>[x.characterId,{
     accountId:x.accountId,characterId:x.characterId,role:x.actor.role as 'tank'|'damage'|'support',
@@ -452,6 +459,6 @@ export function resolvePartyEventDayEightBoss(input:{
   const rewardBand=Math.min(6,Math.floor((tiersCleared+fractional)/2)+1);
   return {ruleset:PARTY_EVENT_BOSS_RULESET,completedAtMs:input.nowMs,tiersCleared,highestTierReached:tiers.length,
     totalBossDamage:Math.round(totalBossDamage),totalPossibleBossHp:Math.round(totalPossibleBossHp),
-    rewardBand,preparation,approach,contributions,tiers,
+    rewardBand,preparation,approach,path,contributions,tiers,
     replay:{version:PARTY_FINALE_REPLAY_VERSION,tiers:fights.map((fight,index)=>index===fights.length-1?fight.full:fight.brief)}};
 }

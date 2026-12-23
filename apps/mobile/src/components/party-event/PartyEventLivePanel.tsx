@@ -164,6 +164,7 @@ export function PartyEventLivePanel({onRewardsChanged,ownedCount,partyRenown,api
    {live&&event?<PartyEventRunning {...shared} event={event} status={status} busy={busy} over={over} clock={clock} language={language} ownedCount={ownedCount}
     onDonate={(orderId,quantity)=>act(()=>api.donate(orderId,quantity),'Supplies delivered.',true)}
     onVote={(voteId,option)=>void act(()=>api.vote(voteId,option),'Vote cast.')}
+    onPathVote={(day,slot)=>void act(()=>api.pathVote(event.eventId,day,slot),'Vote cast.')}
     onRefreshLoadout={()=>act(async()=>{const result=await api.refreshLoadout();if(mounted.current)setNotice(gl(result.changed?'Gear saved for the finale.':'Your saved gear already matches what you have equipped.'));})}/>:null}
 
    {(phase==='reward_ready'||phase==='finished')&&event?<>

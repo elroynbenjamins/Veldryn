@@ -721,6 +721,15 @@ begin
       from private.party_event_contracts_v1 c
       left join private.party_event_contract_shares_v1 s on s.event_id=c.event_id and s.stage=c.stage and s.slot=c.slot and s.account_id=p_account_id
       where c.event_id=v_event.id),
+    -- The party path. A node is only named once its fork is decided; an open fork shows signs.
+    'path',jsonb_build_object('day',least(7,greatest(1,floor(extract(epoch from now()-v_event.starts_at)/86400)::integer+1)),
+      'forks',(select coalesce(jsonb_agg(jsonb_build_object('day',f.day,'status',f.status,'closesAt',f.closes_at,
+          'chosenSlot',f.chosen_slot,'node',f.node,'outcome',f.outcome,
+          'ownSlot',(select b.slot from private.party_event_path_ballots_v1 b where b.event_id=f.event_id and b.day=f.day and b.account_id=p_account_id),
+          'options',(select coalesce(jsonb_agg(jsonb_build_object('slot',o.slot,'sign',o.sign,
+              'votes',(select count(*) from private.party_event_path_ballots_v1 b where b.event_id=o.event_id and b.day=o.day and b.slot=o.slot)) order by o.slot),'[]'::jsonb)
+            from private.party_event_path_options_v1 o where o.event_id=f.event_id and o.day=f.day)) order by f.day),'[]'::jsonb)
+        from private.party_event_path_forks_v1 f where f.event_id=v_event.id)),
     'votes',(select coalesce(jsonb_agg(jsonb_build_object('voteId',v.id,'stage',v.stage,'options',v.options,'defaultChoice',v.default_choice,
         'resolvedChoice',v.resolved_choice,'closesAt',v.closes_at,'status',v.status,
         'ownChoice',(select b.choice from private.party_weekly_event_ballots_v2 b where b.vote_id=v.id and b.account_id=p_account_id),
@@ -1028,7 +1037,8 @@ grant execute on function public.party_event_loadout_source_server_v1(uuid,uuid)
 create table if not exists private.party_event_contracts_v1(
   event_id uuid not null references private.party_weekly_event_instances_v2(id) on delete cascade,
   stage smallint not null check(stage between 1 and 3),
-  slot smallint not null check(slot between 1 and 3),
+  -- Slots 1-3 are the stage's own contracts; 4-10 are extra ones from the party path (3 + day).
+  slot smallint not null check(slot between 1 and 10),
   kind text not null check(kind in ('combat','elite','gathering','crafting')),
   target_seconds integer not null check(target_seconds>0),
   progress_seconds numeric(14,3) not null default 0 check(progress_seconds>=0),
@@ -1139,7 +1149,7 @@ begin
   perform private.party_event_contracts_ensure_v1(p_event_id);
   for v_contract in
     select * from private.party_event_contracts_v1 c
-    where c.event_id=p_event_id and c.stage=v_event.stage and c.completed_at is null
+    where c.event_id=p_event_id and (c.stage=v_event.stage or c.slot>3) and c.completed_at is null
       and ((c.kind='combat' and v_combat) or (c.kind='elite' and v_elite) or (c.kind='crafting' and v_crafting) or (c.kind='gathering' and v_gathering))
     order by c.slot for update
   loop
@@ -1215,6 +1225,233 @@ grant execute on function private.party_event_contract_kinds_v1(text,smallint),p
   private.party_event_contracts_ensure_v1(uuid),private.party_event_contract_record_v1(uuid,text),
   private.party_event_contracts_process_v1(integer) to service_role;
 
+-- ---------------------------------------------------------------------------------------------
+-- Party path: once a day the party votes on one of three hidden ways forward.
+-- A fork shows three signs; the node behind each is rolled here when the fork opens and is only
+-- handed out once the vote is decided. What a fork offers depends on every earlier choice.
+-- Mirrors weekly-party-path-v1.ts (sign table, cache and toll shares, bonus contract size).
+-- ---------------------------------------------------------------------------------------------
+create table if not exists private.party_event_path_forks_v1(
+  event_id uuid not null references private.party_weekly_event_instances_v2(id) on delete cascade,
+  day smallint not null check(day between 1 and 7),
+  opens_at timestamptz not null,
+  closes_at timestamptz not null,
+  status text not null default 'open' check(status in ('open','resolved')),
+  chosen_slot smallint check(chosen_slot between 1 and 3),
+  node text check(node in ('contract','cache','toll','camp','shrine','plunder','ambush')),
+  outcome jsonb,
+  resolved_at timestamptz,
+  primary key(event_id,day),
+  check((status='open' and chosen_slot is null and node is null) or (status='resolved' and chosen_slot is not null and node is not null))
+);
+create table if not exists private.party_event_path_options_v1(
+  event_id uuid not null,day smallint not null,
+  slot smallint not null check(slot between 1 and 3),
+  sign text not null check(sign in ('contract','cache','camp','danger','unknown')),
+  node text not null check(node in ('contract','cache','toll','camp','shrine','plunder','ambush')),
+  primary key(event_id,day,slot),
+  unique(event_id,day,sign),
+  foreign key(event_id,day) references private.party_event_path_forks_v1(event_id,day) on delete cascade
+);
+create table if not exists private.party_event_path_ballots_v1(
+  event_id uuid not null,day smallint not null,
+  account_id uuid not null references auth.users(id) on delete cascade,
+  slot smallint not null check(slot between 1 and 3),
+  cast_at timestamptz not null default now(),
+  primary key(event_id,day,account_id),
+  foreign key(event_id,day) references private.party_event_path_forks_v1(event_id,day) on delete cascade
+);
+alter table private.party_event_path_forks_v1 enable row level security;
+alter table private.party_event_path_options_v1 enable row level security;
+alter table private.party_event_path_ballots_v1 enable row level security;
+revoke all on private.party_event_path_forks_v1,private.party_event_path_options_v1,private.party_event_path_ballots_v1 from public,anon,authenticated;
+grant all on private.party_event_path_forks_v1,private.party_event_path_options_v1,private.party_event_path_ballots_v1 to service_role;
+
+-- A repeatable roll from a text key: the same event, day and earlier choices always roll the same.
+create or replace function private.party_event_path_roll_v1(p_key text)
+returns integer language sql immutable set search_path='' as $$
+  select ('x'||substr(md5(p_key),1,7))::bit(28)::integer
+$$;
+-- The node a sign hides for a roll of 0-99. Must match PARTY_EVENT_PATH_SIGN_TABLE.
+create or replace function private.party_event_path_node_v1(p_sign text,p_roll integer)
+returns text language sql immutable set search_path='' as $$
+  select case p_sign
+    when 'contract' then 'contract'
+    when 'cache' then case when p_roll<75 then 'cache' else 'toll' end
+    when 'camp' then case when p_roll<70 then 'camp' else 'shrine' end
+    when 'danger' then case when p_roll<55 then 'plunder' else 'ambush' end
+    when 'unknown' then case when p_roll<25 then 'plunder' when p_roll<50 then 'ambush' when p_roll<65 then 'shrine'
+      when p_roll<75 then 'cache' when p_roll<85 then 'toll' when p_roll<95 then 'contract' else 'camp' end
+  end
+$$;
+
+-- Opens today's fork for a running event, once the earlier ones are decided. Returns the day
+-- opened, or null when there was nothing to open.
+create or replace function private.party_event_path_open_v1(p_event_id uuid)
+returns smallint language plpgsql security definer set search_path='' as $$
+declare
+  v_event private.party_weekly_event_instances_v2%rowtype;
+  v_day smallint;
+  v_path text;
+begin
+  select * into v_event from private.party_weekly_event_instances_v2 where id=p_event_id for update;
+  if not found or v_event.status<>'active' or now()<v_event.starts_at or now()>=v_event.ends_at then return null;end if;
+  v_day:=least(7,floor(extract(epoch from now()-v_event.starts_at)/86400)::integer+1)::smallint;
+  if exists(select 1 from private.party_event_path_forks_v1 f where f.event_id=p_event_id and (f.day>=v_day or f.status='open')) then return null;end if;
+  select coalesce(string_agg(f.day||'-'||f.chosen_slot,',' order by f.day),'') into v_path
+  from private.party_event_path_forks_v1 f where f.event_id=p_event_id;
+  insert into private.party_event_path_forks_v1(event_id,day,opens_at,closes_at)
+  values(p_event_id,v_day,now(),least(v_event.ends_at,v_event.starts_at+make_interval(days=>v_day)));
+  insert into private.party_event_path_options_v1(event_id,day,slot,sign,node)
+  select p_event_id,v_day,(row_number() over(order by t.roll,t.sign))::smallint,t.sign,
+    private.party_event_path_node_v1(t.sign,private.party_event_path_roll_v1(v_event.seed||':'||v_day||':'||v_path||':'||t.sign||':node')%100)
+  from (select s.sign,private.party_event_path_roll_v1(v_event.seed||':'||v_day||':'||v_path||':'||s.sign) as roll
+    from unnest(array['contract','cache','camp','danger','unknown']) as s(sign) order by 2,1 limit 3) t;
+  return v_day;
+end $$;
+
+-- Decides a fork once every member has voted or its day is over, and applies what the chosen
+-- node does during the week. Most votes win; a tie goes to the leader's choice, then the first path.
+create or replace function private.party_event_path_resolve_v1(p_event_id uuid,p_day smallint,p_force boolean default false)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare
+  v_event private.party_weekly_event_instances_v2%rowtype;
+  v_fork private.party_event_path_forks_v1%rowtype;
+  v_order private.party_weekly_event_supply_orders_v2%rowtype;
+  v_members integer;
+  v_ballots integer;
+  v_top integer;
+  v_slot smallint;
+  v_node text;
+  v_kind text;
+  v_target integer;
+  v_delta integer;
+  v_outcome jsonb:='{}'::jsonb;
+begin
+  select * into v_event from private.party_weekly_event_instances_v2 where id=p_event_id for update;
+  if not found then return jsonb_build_object('resolved',false);end if;
+  select * into v_fork from private.party_event_path_forks_v1 where event_id=p_event_id and day=p_day for update;
+  if not found then return jsonb_build_object('resolved',false);end if;
+  if v_fork.status='resolved' then return jsonb_build_object('resolved',true,'slot',v_fork.chosen_slot,'node',v_fork.node);end if;
+  select count(*) into v_members from private.party_weekly_event_members_v2 m where m.event_id=p_event_id;
+  select count(*),max(c.votes) into v_ballots,v_top from (
+    select count(*) as votes from private.party_event_path_ballots_v1 b where b.event_id=p_event_id and b.day=p_day group by b.slot) c;
+  select count(*) into v_ballots from private.party_event_path_ballots_v1 b where b.event_id=p_event_id and b.day=p_day;
+  if not p_force and now()<v_fork.closes_at and v_ballots<v_members then return jsonb_build_object('resolved',false);end if;
+
+  if v_top is null then
+    -- Nobody voted: the trail picks for the party.
+    v_slot:=(1+private.party_event_path_roll_v1(v_event.seed||':'||p_day||':nobody')%3)::smallint;
+  else
+    select b.slot into v_slot from private.party_event_path_ballots_v1 b
+    where b.event_id=p_event_id and b.day=p_day
+      and b.account_id=(select p.leader_account_id from public.parties p where p.id=v_event.party_id)
+      and (select count(*) from private.party_event_path_ballots_v1 x where x.event_id=p_event_id and x.day=p_day and x.slot=b.slot)=v_top;
+    if v_slot is null then
+      select c.slot into v_slot from (select b.slot,count(*) as votes from private.party_event_path_ballots_v1 b
+        where b.event_id=p_event_id and b.day=p_day group by b.slot) c where c.votes=v_top order by c.slot limit 1;
+    end if;
+  end if;
+  select o.node into v_node from private.party_event_path_options_v1 o where o.event_id=p_event_id and o.day=p_day and o.slot=v_slot;
+
+  if v_node='contract' then
+    -- One extra contract at half the usual time. It can be filled in any stage.
+    v_kind:=(array['combat','gathering','crafting','elite'])[1+private.party_event_path_roll_v1(v_event.seed||':'||p_day||':kind')%4];
+    v_target:=greatest(60,private.party_event_contract_target_v1(v_kind,v_event.difficulty,v_event.member_count,v_event.stage)*50/100);
+    insert into private.party_event_contracts_v1(event_id,stage,slot,kind,target_seconds)
+    values(p_event_id,v_event.stage,(3+p_day)::smallint,v_kind,v_target) on conflict do nothing;
+    v_outcome:=jsonb_build_object('kind',v_kind,'targetSeconds',v_target);
+  elsif v_node in ('cache','toll') then
+    -- The required order with the most still to deliver, this stage first.
+    select * into v_order from private.party_weekly_event_supply_orders_v2 o
+    where o.event_id=p_event_id and o.kind='required' and o.stage>=v_event.stage
+      and o.target_quantity>greatest(o.donated_quantity,1)
+    order by o.stage,(o.target_quantity-o.donated_quantity) desc,o.item_id limit 1 for update;
+    if found and v_node='cache' then
+      v_delta:=least(v_order.target_quantity-greatest(v_order.donated_quantity,1),ceil(v_order.target_quantity*40/100.0)::integer);
+      update private.party_weekly_event_supply_orders_v2 set target_quantity=target_quantity-v_delta where id=v_order.id;
+      v_outcome:=jsonb_build_object('itemId',v_order.item_id,'quantity',v_delta);
+    elsif found then
+      v_delta:=least(1000000-v_order.target_quantity,ceil(v_order.target_quantity*25/100.0)::integer);
+      update private.party_weekly_event_supply_orders_v2 set target_quantity=target_quantity+v_delta where id=v_order.id;
+      v_outcome:=jsonb_build_object('itemId',v_order.item_id,'quantity',v_delta);
+    elsif v_node='cache' then
+      -- Nothing left to lift: the party gets Event Points instead.
+      update private.party_weekly_event_instances_v2 set event_points=least(target_points,event_points+3) where id=p_event_id;
+      v_outcome:=jsonb_build_object('points',3);
+    end if;
+  end if;
+  update private.party_event_path_forks_v1 set status='resolved',chosen_slot=v_slot,node=v_node,outcome=v_outcome,resolved_at=now()
+  where event_id=p_event_id and day=p_day;
+  return jsonb_build_object('resolved',true,'slot',v_slot,'node',v_node);
+end $$;
+
+create or replace function public.party_event_path_vote_server_v1(p_account_id uuid,p_event_id uuid,p_day integer,p_slot integer)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare v_event private.party_weekly_event_instances_v2%rowtype;
+begin
+  if not exists(select 1 from private.party_weekly_event_gate_v2 where id=1 and enabled) then raise exception 'PARTY_WEEKLY_EVENTS_DISABLED';end if;
+  if p_day is null or p_day not between 1 and 7 or p_slot is null or p_slot not between 1 and 3 then raise exception 'PARTY_EVENT_PATH_INVALID';end if;
+  select * into v_event from private.party_weekly_event_instances_v2 where id=p_event_id for update;
+  if not found or v_event.status<>'active' then raise exception 'PARTY_EVENT_NOT_ACTIVE';end if;
+  if not exists(select 1 from private.party_weekly_event_members_v2 m where m.event_id=p_event_id and m.account_id=p_account_id) then
+    raise exception 'PARTY_EVENT_MEMBER_NOT_ENROLLED';end if;
+  if not exists(select 1 from private.party_event_path_forks_v1 f
+    where f.event_id=p_event_id and f.day=p_day and f.status='open' and now()<f.closes_at) then raise exception 'PARTY_EVENT_PATH_CLOSED';end if;
+  insert into private.party_event_path_ballots_v1(event_id,day,account_id,slot) values(p_event_id,p_day::smallint,p_account_id,p_slot::smallint)
+  on conflict(event_id,day,account_id) do update set slot=excluded.slot,cast_at=now();
+  return private.party_event_path_resolve_v1(p_event_id,p_day::smallint)||jsonb_build_object('voted',true);
+end $$;
+revoke all on function private.party_event_path_roll_v1(text),private.party_event_path_node_v1(text,integer),
+  private.party_event_path_open_v1(uuid),private.party_event_path_resolve_v1(uuid,smallint,boolean),
+  public.party_event_path_vote_server_v1(uuid,uuid,integer,integer) from public,anon,authenticated;
+grant execute on function private.party_event_path_roll_v1(text),private.party_event_path_node_v1(text,integer),
+  private.party_event_path_open_v1(uuid),private.party_event_path_resolve_v1(uuid,smallint,boolean),
+  public.party_event_path_vote_server_v1(uuid,uuid,integer,integer) to service_role;
+
+-- With the path in place the event start also opens the first fork, and the finale lock decides
+-- any fork still open and hands the walked nodes to the resolver.
+create or replace function public.party_event_start_server_v1(p_account_id uuid,p_difficulty text,p_seed bigint,p_orders jsonb)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare v_party public.parties%rowtype;v_created jsonb;
+begin
+  select p.* into v_party from public.party_members pm join public.parties p on p.id=pm.party_id
+  where pm.account_id=p_account_id and pm.left_at is null and p.status='active' limit 1;
+  if v_party.id is null then raise exception 'PARTY_EVENT_PARTY_REQUIRED';end if;
+  if v_party.leader_account_id is distinct from p_account_id then raise exception 'PARTY_EVENT_LEADER_REQUIRED';end if;
+  v_created:=private.party_event_create_with_supplies_v2(v_party.id,p_difficulty,p_seed,p_orders);
+  -- The event's party contracts and its first fork are written with it. (The minute tick also does this, as a backstop.)
+  if v_created->>'eventId' is not null then
+    perform private.party_event_contracts_ensure_v1((v_created->>'eventId')::uuid);
+    perform private.party_event_path_open_v1((v_created->>'eventId')::uuid);
+  end if;
+  return v_created;
+end $$;
+create or replace function public.party_event_finale_lock_server_v1(p_event_id uuid)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare
+  v_event private.party_weekly_event_instances_v2%rowtype;
+  v_locked jsonb;
+begin
+  v_locked:=private.party_event_boss_lock_roster_v2(p_event_id);
+  perform private.party_event_path_resolve_v1(p_event_id,f.day,true)
+  from private.party_event_path_forks_v1 f where f.event_id=p_event_id and f.status='open';
+  select * into v_event from private.party_weekly_event_instances_v2 where id=p_event_id;
+  return v_locked||jsonb_build_object('family',v_event.family,'difficulty',v_event.difficulty,'seed',v_event.seed,
+    'startsAt',v_event.starts_at,'endsAt',v_event.ends_at,'serverNow',now(),
+    -- The finale approach: the stage 3 vote as decided, or its default while it is still open.
+    -- Null when the party never reached that vote.
+    'approach',(select coalesce(v.resolved_choice,v.default_choice) from private.party_weekly_event_votes_v2 v
+      where v.event_id=p_event_id and v.stage=3 limit 1),
+    'path',(select coalesce(jsonb_agg(f.node order by f.day),'[]'::jsonb) from private.party_event_path_forks_v1 f
+      where f.event_id=p_event_id and f.status='resolved'),
+    'orders',(select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('stage',o.stage,'kind',o.kind,'preparation',o.preparation,
+      'itemId',o.item_id,'category',o.category,'tier',o.tier,'quantity',o.target_quantity,
+      'estimatedGatherSeconds',o.estimated_gather_seconds,'donatedQuantity',o.donated_quantity))
+      order by o.stage,o.kind,o.item_id),'[]'::jsonb)
+      from private.party_weekly_event_supply_orders_v2 o where o.event_id=p_event_id));
+end $$;
+
 -- The minute tick. Does nothing at all while the event switch is off.
 create or replace function private.party_event_tick_v1()
 returns jsonb language plpgsql security definer set search_path='' as $$
@@ -1250,6 +1487,10 @@ begin
     end if;
     perform private.party_weekly_event_vote_maybe_resolve_v2(v.id)
     from private.party_weekly_event_votes_v2 v where v.event_id=v_live.id and v.status='open';
+    -- The party path: decide a fork everyone voted on or whose day is over, then open today's.
+    perform private.party_event_path_resolve_v1(v_live.id,f.day)
+    from private.party_event_path_forks_v1 f where f.event_id=v_live.id and f.status='open';
+    perform private.party_event_path_open_v1(v_live.id);
     perform private.party_weekly_event_maybe_advance_v2(v_live.id);
   end loop;
   -- A finale nobody could resolve (fewer than two saved loadouts) closes without a result.

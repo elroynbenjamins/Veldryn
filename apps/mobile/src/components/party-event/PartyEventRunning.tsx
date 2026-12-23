@@ -1,13 +1,16 @@
+import {useState} from 'react';
 import {Pressable,Text,View} from 'react-native';
 import {GameButton} from '../GameButton';
 import {ItemArtwork} from '../ItemArtwork';
 import {localizedItemName} from '../../i18n/starter-item-names';
 import {
- PARTY_EVENT_CONTRACT_POINTS,PARTY_EVENT_CONTRACT_POINT_CAP,PARTY_EVENT_FULL_REWARD_POINTS,PARTY_EVENT_PARTICIPATION_POINTS,
+ PARTY_EVENT_FULL_REWARD_POINTS,PARTY_EVENT_PARTICIPATION_POINTS,PARTY_EVENT_STAGE_CONTRACTS,
  partyEventContractFairShareSeconds,partyEventPlayTime,partyEventStageContracts,partyEventMemberPoints,partyEventRewardTier,partyEventStageGates,partyEventStageView,
  type PartyEventGate,type PartyEventInstance,type PartyEventStatus,
 } from '../../core/party-events-live';
-import {PARTY_EVENT_CONTRACT_COUNTS,PARTY_EVENT_CONTRACT_NAMES,PARTY_EVENT_APPROACH_EFFECT,PARTY_EVENT_BOSS_BRIEFING,PARTY_EVENT_FAMILY_COPY,PARTY_EVENT_SUPPLY_PURPOSE,partyEventPreparationParts,partyEventVoteLabel} from '../../content/party-event-content';
+import {PARTY_EVENT_CONTRACT_COUNTS,PARTY_EVENT_CONTRACT_GUIDE,PARTY_EVENT_CONTRACT_NAMES,PARTY_EVENT_APPROACH_EFFECT,PARTY_EVENT_BOSS_BRIEFING,PARTY_EVENT_FAMILY_COPY,PARTY_EVENT_SUPPLY_PURPOSE,partyEventPreparationParts,partyEventVoteLabel} from '../../content/party-event-content';
+import {PartyEventGuide,PartyEventHelpButton} from './PartyEventGuide';
+import {PartyEventTrail} from './PartyEventTrail';
 import type {PartyEventShared} from './party-event-styles';
 
 const DONATION_STEPS=[10,100] as const;
@@ -15,9 +18,10 @@ type Language=Parameters<typeof localizedItemName>[0];
 
 /** A running event below the stage road: what the stage still asks for, the vote, the supply
  * orders and the party. */
-export function PartyEventRunning({event,status,busy,over,clock,n,s,gl,language,ownedCount,onDonate,onVote,onRefreshLoadout}:PartyEventShared&{event:PartyEventInstance;status:PartyEventStatus;
+export function PartyEventRunning({event,status,busy,over,clock,n,s,gl,language,ownedCount,onDonate,onVote,onPathVote,onRefreshLoadout}:PartyEventShared&{event:PartyEventInstance;status:PartyEventStatus;
  busy:boolean;over:boolean;clock:(until:string|null)=>string;language:Language;ownedCount?:(itemId:string)=>number;
- onDonate:(orderId:string,quantity:number)=>unknown;onVote:(voteId:string,option:string)=>void;onRefreshLoadout:()=>unknown}){
+ onDonate:(orderId:string,quantity:number)=>unknown;onVote:(voteId:string,option:string)=>void;onPathVote:(day:number,slot:number)=>void;onRefreshLoadout:()=>unknown}){
+ const [contractGuide,setContractGuide]=useState(false);
  const view=partyEventStageView(event),gates=partyEventStageGates(event);
  const orders=event.supplyOrders.filter(order=>order.stage===event.stage);
  /** Required orders of the stages still ahead, so the party can gather for them early. */
@@ -55,28 +59,30 @@ export function PartyEventRunning({event,status,busy,over,clock,n,s,gl,language,
     <Text style={s.meta}>{gl('{have} of {need} voted').replace('{have}',n(view.vote.ballots)).replace('{need}',n(event.members.length))} · {gl('closes in')} {clock(view.vote.closesAt)}</Text></>}
   </View>:null}
 
+  <PartyEventTrail s={s} gl={gl} n={n} event={event} busy={busy} over={over} clock={clock} language={language} onPathVote={onPathVote}/>
+
   {contracts.length&&!over?<View style={s.card}>
    <View style={s.between}><Text style={s.cardTitle}>{gl('Party contracts')}</Text>
-    <Text style={s.meta}>{gl('{done} of {all} done').replace('{done}',String(contracts.filter(contract=>contract.completed).length)).replace('{all}',String(contracts.length))}</Text></View>
-   <Text style={s.meta}>{gl('Shared goals for this stage. The whole party fills them by playing; time spent after a contract is done no longer counts for it.')}</Text>
+    <View style={s.trailHead}><Text style={s.meta}>{gl('{done} of {all} done').replace('{done}',String(contracts.filter(contract=>contract.completed).length)).replace('{all}',String(contracts.length))}</Text>
+     <PartyEventHelpButton s={s} gl={gl} onPress={()=>setContractGuide(true)}/></View></View>
+   <PartyEventGuide s={s} gl={gl} visible={contractGuide} onClose={()=>setContractGuide(false)} title={PARTY_EVENT_CONTRACT_GUIDE.title} intro={PARTY_EVENT_CONTRACT_GUIDE.intro}
+    rows={(['combat','elite','gathering','crafting'] as const).map(kind=>({title:PARTY_EVENT_CONTRACT_NAMES[event.family][kind],text:PARTY_EVENT_CONTRACT_COUNTS[kind]}))} notes={PARTY_EVENT_CONTRACT_GUIDE.notes}/>
    {contracts.map(contract=>{
     const percent=Math.round(Math.min(1,contract.progressSeconds/contract.targetSeconds)*100);
     const fair=partyEventContractFairShareSeconds(contract,event.memberCount),didPart=contract.ownSeconds>=fair;
-    const name=gl(PARTY_EVENT_CONTRACT_NAMES[event.family][contract.kind]);
+    const name=(contract.slot>PARTY_EVENT_STAGE_CONTRACTS?gl('Extra')+': ':'')+gl(PARTY_EVENT_CONTRACT_NAMES[event.family][contract.kind]);
     const mine=contract.completed
      ?(contract.ownPoints>0?gl('You earned {points} Event Points').replace('{points}',String(contract.ownPoints))
        :didPart?gl('You did your part, but you already hold the most contract points'):gl('You did not do enough to share in this one'))
      :didPart?gl('Your part: {time}. You will share in the reward.').replace('{time}',partyEventPlayTime(contract.ownSeconds))
       :gl('Your part: {time}. Put in {need} to share in the reward.').replace('{time}',partyEventPlayTime(contract.ownSeconds)).replace('{need}',partyEventPlayTime(fair));
-    return <View key={contract.slot} style={s.section} accessible accessibilityLabel={name+', '+percent+'%, '+mine}>
+    return <View key={contract.stage+'-'+contract.slot} style={s.section} accessible accessibilityLabel={name+', '+percent+'%, '+mine}>
      <View style={s.between}><Text style={[s.optionTitle,s.flex]} numberOfLines={1}>{name}</Text>
       {contract.completed?<Text style={s.done}>{gl('Done')}</Text>
        :<Text style={s.value}>{partyEventPlayTime(contract.progressSeconds)} / {partyEventPlayTime(contract.targetSeconds)}</Text>}</View>
-     <Text style={s.meta}>{gl(PARTY_EVENT_CONTRACT_COUNTS[contract.kind])}</Text>
      <View style={s.track}><View style={[s.fill,contract.completed&&s.fillGood,{width:`${percent}%`}]}/></View>
      <Text style={contract.completed&&contract.ownPoints===0&&!didPart?s.warn:s.meta}>{mine}</Text>
     </View>;})}
-   <Text style={s.meta}>{gl('Each finished contract pays {points} Event Points to every member who did their part, up to {cap} from contracts in one event.').replace('{points}',String(PARTY_EVENT_CONTRACT_POINTS)).replace('{cap}',String(PARTY_EVENT_CONTRACT_POINT_CAP))}</Text>
   </View>:null}
 
   {orders.length&&!over?<View style={s.card}><Text style={s.cardTitle}>{gl('Supplies for this stage')}</Text>

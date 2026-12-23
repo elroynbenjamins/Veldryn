@@ -174,6 +174,40 @@ assert(repeat.totalBossDamage===result.totalBossDamage
   assert(JSON.stringify(repeat.replay)===JSON.stringify(result.replay),'the replay is deterministic');
 }
 {
+  // The party path: the nodes a party walked add up to one bounded finale edge.
+  const path=require('../weekly-party-path-v1') as typeof import('../weekly-party-path-v1');
+  assert(Array.isArray(result.path)&&result.path.length===0,'no trail means no path edge');
+  rejects(()=>resolvePartyEventDayEightBoss({...battleInput,path:['nope']}),'party_boss_invalid_path');
+  rejects(()=>resolvePartyEventDayEightBoss({...battleInput,path:['toString']}),'party_boss_invalid_path');
+  rejects(()=>resolvePartyEventDayEightBoss({...battleInput,path:Array(8).fill('camp')}),'party_boss_invalid_path');
+  const reachable=new Set<string>();
+  for(const sign of path.PARTY_EVENT_PATH_SIGNS){
+    const table=path.PARTY_EVENT_PATH_SIGN_TABLE[sign];
+    assert(table.reduce((sum,[,chance])=>sum+chance,0)===100,'the chances behind a sign add up to 100: '+sign);
+    for(let roll=0;roll<100;roll++)reachable.add(path.partyEventPathNodeForSign(sign,roll));
+    rejects(()=>path.partyEventPathNodeForSign(sign,100),'party_path_invalid_roll');
+  }
+  assert(reachable.size===path.PARTY_EVENT_PATH_NODES.length,'every node can be found on the trail');
+  assert(path.partyEventPathEdge([])===null&&path.partyEventPathEdge(null)===null,'an empty trail has no edge');
+  assert(path.partyEventPathEdge(Array(7).fill('plunder'))!.bossHealthCut===path.PARTY_EVENT_PATH_EDGE_CAP.bossHealthCut,'a week of plunder is capped');
+  assert(path.partyEventPathEdge(Array(7).fill('ambush'))!.outgoingBonus===path.PARTY_EVENT_PATH_EDGE_CAP.outgoingPenalty,'a week of ambushes is capped');
+  assert(path.partyEventPathEdge(Array(7).fill('camp'))!.extraSeconds===path.PARTY_EVENT_PATH_EDGE_CAP.extraSeconds,'a week of camps is capped');
+  const shrines=path.partyEventPathEdge(Array(7).fill('shrine'))!;
+  assert(shrines.outgoingBonus===path.PARTY_EVENT_PATH_EDGE_CAP.outgoingBonus&&shrines.extraSeconds===path.PARTY_EVENT_PATH_EDGE_CAP.lostSeconds,'a week of shrines is capped both ways');
+  const both=path.combinePartyFinaleEdges(path.partyEventPathEdge(['toll'])!,path.partyEventPathEdge(['camp','shrine'])!)!;
+  assert(both.outgoingBonus===0.09&&both.extraSeconds===1&&both.damageReduction===0,'edges add up');
+  const depth=(r:typeof result)=>{const last=r.tiers[r.tiers.length-1]!;return r.tiersCleared+(last.cleared?0:last.partyDamage/Math.max(1,last.bossMaxHp));};
+  const good=resolvePartyEventDayEightBoss({...battleInput,path:['plunder','camp','toll']});
+  const best=resolvePartyEventDayEightBoss({...battleInput,path:['plunder','plunder','plunder','shrine','shrine','camp','camp']});
+  const bad=resolvePartyEventDayEightBoss({...battleInput,path:['ambush','ambush','ambush']});
+  assert(good.path.join()==='plunder,camp,toll','the trail is recorded with the result');
+  assert(depth(good)>depth(result),'a good trail carries the party further: '+depth(good).toFixed(2)+' vs '+depth(result).toFixed(2));
+  assert(depth(bad)<depth(result),'a bad trail costs the party: '+depth(bad).toFixed(2)+' vs '+depth(result).toFixed(2));
+  assert(depth(best)>=depth(good)&&depth(best)<=depth(result)+3,'the best trail of a week stays under three tiers: '+depth(best).toFixed(2)+' vs '+depth(result).toFixed(2));
+  assert(JSON.stringify(resolvePartyEventDayEightBoss({...battleInput,path:['plunder','camp','toll']}).tiers)===JSON.stringify(good.tiers),'a trail replays the same');
+  if(process.env.PARTY_APPROACH_REPORT)console.log('path depth plain',depth(result).toFixed(2),'good',depth(good).toFixed(2),'best',depth(best).toFixed(2),'bad',depth(bad).toFixed(2));
+}
+{
   // The stage 3 vote: every option of every story is a real, bounded and different edge.
   const {PARTY_EVENT_FINALE_APPROACHES}=require('../weekly-party-events-v2') as typeof import('../weekly-party-events-v2');
   assert(result.approach===null,'no vote means no approach');

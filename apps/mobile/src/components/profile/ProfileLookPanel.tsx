@@ -22,7 +22,8 @@ import {profileBorderSourceById} from '../../theme/profile-border-assets';
 import {BASE_PROFILE_BACKGROUNDS} from '../../core/profile-cosmetics';
 import {petArtSource} from '../../theme/pet-art';
 import {useAuthSession} from '../../online/AuthSessionProvider';
-import {ownedNewUltraLuxeQuickSets,newUltraLuxeQuickSelection,newUltraLuxePatchAllowed} from '../../core/ultra-luxe-owned-wardrobe';
+import {LuxeEffectThumbnail} from './VerifiedCandidateShowcase';
+import {canonicalLuxeEffect,wornProfileEffect,NEW_ULTRA_LUXE_WARDROBE,ownedNewUltraLuxeQuickSets,newUltraLuxeQuickSelection,newUltraLuxePatchAllowed} from '../../core/ultra-luxe-owned-wardrobe';
 import {newLuxeBackground,newLuxeBorder} from '../../theme/ultra-luxe-candidate-art';
 
 import {radii,typography,type ThemeColors} from '../../theme/theme';
@@ -73,6 +74,8 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
  const grantScope=useMemo(()=>({accountId,characterId:character?.id??''}),[accountId,character?.id]);
  const [tryOn,setTryOn]=useState<WardrobeRow|null>(null),[sheet,setSheet]=useState<WardrobeRow|null>(null);
  const [fullSetBusy,setFullSetBusy]=useState(false),[fullSetStatus,setFullSetStatus]=useState('');
+ /** The set the last Luxe message belongs to, so it shows beside the button that was pressed. */
+ const [fullSetTarget,setFullSetTarget]=useState<string|null>(null);
  const [undoToken,setUndoToken]=useState<LuxeUndoToken|null>(null);
  const fullSetInFlight=useRef(false),mounted=useRef(true);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
@@ -176,7 +179,7 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
  const picked=active&&selectionScopeRef.current===scope?category?.rows.find(row=>row.kind===tryOn?.kind&&row.id===tryOn?.id):undefined;
  const live=useMemo(()=>({...selection,title:customTitle.trim()||selection.title}),[selection,customTitle]);
  const preview=useMemo(()=>{
-  const equipped=picked?wardrobeSelection(live,picked):live;
+  const equipped=picked?canonicalLuxeEffect(wardrobeSelection(live,picked)):live;
   return applyWardrobeEquipped(state,equipped);
  },[state,live,picked]);
  useEffect(()=>{onPreviewStateChange?.(preview)},[preview,onPreviewStateChange]);
@@ -187,7 +190,7 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
  const equip=(row:WardrobeRow)=>{
   if(fullSetInFlight.current)return;
   if(!row.unlocked){setSheet(row);return}
-  const before=selectionRef.current,next=wardrobeSelection(before,row);
+  const before=selectionRef.current,next=canonicalLuxeEffect(wardrobeSelection(before,row));
   if(!newUltraLuxePatchAllowed(stateRef.current,{accountId:accountRef.current,characterId:stateRef.current.character?.id??''},verifiedRef.current,wardrobeChanges(before,next)))return;
   setTryOn(null);
   if(row.kind==='title')setCustomTitle(next.title);
@@ -204,7 +207,7 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
  const undoSet=()=>{
   const token=undoToken,undo=fullSetPort?.undo;
   if(!token||!undo||fullSetInFlight.current||pendingRef.current||sentRef.current||badges.busy||accountRef.current!==token.accountId||stateRef.current.character?.id!==token.characterId)return;
-  fullSetInFlight.current=true;setFullSetBusy(true);setFullSetStatus('');setTryOn(null);setSheet(null);onNotice?.(null);
+  setFullSetTarget(null);fullSetInFlight.current=true;setFullSetBusy(true);setFullSetStatus('');setTryOn(null);setSheet(null);onNotice?.(null);
   void undo(token).then(next=>{
    if(!mounted.current||accountRef.current!==token.accountId||stateRef.current.character?.id!==token.characterId)return;
    const confirmed=wardrobeEquipped(next.state);
@@ -216,6 +219,7 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
   if(fullSetInFlight.current)return;
   if(fullSetEnabled&&!fullSetPort&&ultraLuxeFullSetNamePreset(setId))return;
   if(fullSetPort&&ultraLuxeFullSetNamePreset(setId)){
+   setFullSetTarget(setId);
    const owner=accountRef.current,characterId=stateRef.current.character?.id;
    if(!characterId||selectionScopeRef.current!==scope||pendingRef.current||sentRef.current||badges.busy){setFullSetStatus('Finish saving your current look first.');return;}
    if(!reviewGrantAllowsFullSet(verifiedRef.current,{accountId:owner,characterId},setId)){setFullSetStatus('Full set ownership could not be confirmed.');return;}
@@ -274,7 +278,7 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
   }});
  };
 
- const pickedEquipped=!!picked&&!Object.keys(wardrobeChanges(selection,wardrobeSelection(selection,picked))).length;
+ const pickedEquipped=!!picked&&!Object.keys(wardrobeChanges(selection,canonicalLuxeEffect(wardrobeSelection(selection,picked)))).length;
  const choiceActionRef=useRef(()=>{});
  choiceActionRef.current=()=>{if(picked?.unlocked&&!pickedEquipped&&!fullSetInFlight.current)equip(picked)};
  const pickedKey=picked?picked.kind+':'+picked.id:null;
@@ -301,20 +305,22 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
    if(source&&isOrnatePremiumFrame(row.id))return <View style={s.premiumFrameThumb}><View style={s.premiumFrameLandscape}><RegionArtwork regionId="KINGS_ROAD" muted/><Image accessible={false} source={source} resizeMode="contain" fadeDuration={0} style={s.fill}/></View></View>;
    return source?<View style={s.fill}><RegionArtwork regionId="KINGS_ROAD" muted/><ProfileFrameOverlay source={source}/></View>:<View style={s.blank}><Text style={s.blankMark}>◇</Text></View>}
   if(row.kind==='effect'){const art=cosmeticArtByEffect.get(row.id),runtime=profileCosmeticRuntimeByEffect.get(row.id);
+   const luxe=NEW_ULTRA_LUXE_WARDROBE.find(set=>set.effectId===row.id);
+   if(luxe)return <LuxeEffectThumbnail setId={luxe.id}/>;
    return art?<Image source={art.staticEffect} resizeMode="stretch" style={s.fill}/>:runtime?<ProfileEffectThumbnail runtime={runtime}/>:<View style={s.blank}><Text style={s.effectMark}>✦</Text></View>}
   if(row.kind==='pet'){const source=petArtSource(row.id);
    return source?<Image source={source} resizeMode="contain" style={s.petImage}/>:<View style={s.blank}><Text style={s.blankMark}>{row.clear?profileT(language,"Solo"):"—"}</Text></View>}
   return null;
  };
  const tileWidth=gridWidth>0?Math.floor((gridWidth-2*8)/3):104;
- const selectedId=chip==='icon'?live.icon:chip==='scene'?live.scene:chip==='frame'?live.frame:chip==='effect'?live.effect:chip==='pet'?live.pet:'';
+ const selectedId=chip==='icon'?live.icon:chip==='scene'?live.scene:chip==='frame'?live.frame:chip==='effect'?wornProfileEffect(live):chip==='pet'?live.pet:'';
 
  return <View style={s.root}>
   {chip==='badge'?<PlayerBadgeSettings/>:chip==='set'?<View style={s.quickSets}>
     <Text style={s.rowName}>{profileT(language,"Sets")} · {quickSets.length+pendingLuxe.length}</Text>
     {quickSets.length===0&&pendingLuxe.length===0?<Text style={s.rowMeta}>{profileT(language,"No complete sets owned yet.")}</Text>:null}
-    <Text style={s.rowMeta}>{fullSetPort?profileText(language,'Luxe sets equip their matching badge and animated name. Pets and titles stay unchanged.'):profileT(language,"Equip owned matching pieces on this character. Badges stay unchanged.")}</Text>
-    {fullSetBusy||fullSetStatus?<Text accessibilityLiveRegion="polite" style={s.rowMeta}>{profileText(language,fullSetBusy?'Saving full set…':fullSetStatus)}</Text>:null}
+    <Text style={s.rowMeta}>{fullSetPort?profileText(language,'Luxe sets equip their matching title, badge and animated name. Your pet stays unchanged.'):profileT(language,"Equip owned matching pieces on this character. Badges stay unchanged.")}</Text>
+    {!fullSetTarget&&(fullSetBusy||fullSetStatus)?<Text accessibilityLiveRegion="polite" style={s.rowMeta}>{profileText(language,fullSetBusy?'Saving full set…':fullSetStatus)}</Text>:null}
     {undoToken&&fullSetPort?.undo?<Pressable accessibilityRole="button" disabled={fullSetBusy||badges.busy} onPress={undoSet} style={[s.quickChoice,s.tileOn]}><Text style={s.rowName}>{profileText(language,'Undo last Luxe equip')}</Text></Pressable>:null}
     {pendingLuxe.map(set=><View key={set.id} style={[s.quickRow,{borderColor:set.accent}]}><Text style={s.rowName}>{set.name}</Text><Text style={s.rowMeta}>{profileText(language,'Ownership verified. Equip unavailable until the server appearance is synchronized.')}</Text></View>)}
     {quickSets.map(set=><View key={set.id} style={[s.quickRow,{borderColor:set.accent}]}>
@@ -330,6 +336,7 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
        </Pressable>;
       })}
      </View>
+     {fullSetTarget===set.id&&(fullSetBusy||fullSetStatus)?<Text accessibilityLiveRegion="polite" style={s.rowMeta}>{profileText(language,fullSetBusy?'Saving full set…':fullSetStatus)}</Text>:null}
     </View>)}
    </View>:category?<>
    <View style={s.filterRow}>

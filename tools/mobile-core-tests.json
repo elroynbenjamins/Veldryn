@@ -348,6 +348,7 @@
   ".core-build/apps/mobile/tests/profile-customization-polish.js",
   ".core-build/apps/mobile/tests/profile-cosmetic-runtime.js",
   ".core-build/apps/mobile/tests/profile-cosmetic-standard-parity.js",
+  ".core-build/apps/mobile/tests/luxe-signature-effects.js",
   ".core-build/apps/mobile/tests/profile-cosmetic-wave2.js",
   ".core-build/apps/mobile/tests/profile-cosmetic-wave2-integration.js",
   ".core-build/apps/mobile/tests/profile-standard-scenes.js",

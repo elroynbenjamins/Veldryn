@@ -47,7 +47,7 @@ export function ProfileAudiencePreviewModal({visible,state,identityDraft,onClose
  const character=characters.find(row=>row.id===selectedId)??state.character;
  const accountId=useAuthSession().session?.user.id??'';
  const raw={background:character?.profileBackgroundId,border:character?.profileBorderId,pet:character?.selectedCosmeticPetId,displayedBadges:[]};
- const projection=useUltraLuxeCollectionProjection(visible&&candidateAppearanceHint(raw),sixLuxeNamesEnabled);
+ const projection=useUltraLuxeCollectionProjection(visible&&candidateAppearanceHint({...raw,effect:character?.profileEffectId}),sixLuxeNamesEnabled);
  const hasPrivateTitle=ownedUltraLuxeTitles(state).length>0||sixLuxeNamesEnabled&&!!state.account.unlockedTitleIds?.some(id=>id.startsWith('ascendant-'));
  const privateName=useUltraLuxeNameSelection(visible&&hasPrivateTitle).style;
  if(!character)return null;

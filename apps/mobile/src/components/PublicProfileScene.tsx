@@ -1,9 +1,10 @@
+import {LuxeSignatureSceneEffect} from './profile/VerifiedCandidateShowcase';
 import {StandardSetAmbience} from './profile/StandardSetAmbience';
 import {standardSetAmbienceKey} from '../core/standard-set-ambience';
 import {StandardSetBanner} from './profile/StandardSetBanner';
 import {standardSetBannerTheme} from '../core/standard-set-banner';
 import {standardReplacementFor} from '../core/profile-standard-replacement-catalogue';
-import {candidateAppearanceIds,candidateShowcase,candidateVerifiedTitle,verifiedPublicCandidateCollections} from '../core/ultra-luxe-owned-wardrobe';
+import {candidateAppearanceIds,candidateShowcase,candidateVerifiedTitle,standaloneLuxeEffect,verifiedPublicCandidateCollections} from '../core/ultra-luxe-owned-wardrobe';
 import {newLuxeBackground,newLuxeBorder} from '../theme/ultra-luxe-candidate-art';
 import {VerifiedCandidateShowcase,VerifiedCandidateBorderEffects} from './profile/VerifiedCandidateShowcase';
 import {UltraLuxeTitleText} from './profile/UltraLuxeIdentityMotion';
@@ -86,13 +87,14 @@ export function PublicProfileScene({profile,height=205,reduceMotion=false,showGu
  const lightsId=border?(review?reviewBorderId:renderBorderId):undefined,frameMotion=!!review||borderAnimated,frameLights=frameMotion&&isStandardWholeFrame(lightsId)?STANDARD_SET_BANNER_THEMES[lightsId!]:undefined;
  const banner=standardSetBannerTheme(border?(review?reviewBorderId:renderBorderId):undefined,height);
  const ambience=standardSetAmbienceKey((effectArt??effectRuntime)?.motionProfile);
+ const luxeEffect=review?undefined:standaloneLuxeEffect(profile.effectId,allowed);
  const standard=<View accessibilityLabel={profileT(language,'{name} profile scene',{name:profile.character.name})} style={s.card}>
   <View style={[s.surface,!!border&&s.framedSurface]}>
   <View style={[s.scene,{height}]}>
    <ProfileBorderBackdrop borderId={borderArt||directBorder?(review?reviewBorderId:renderBorderId):(reviewArtworkId??runtimeFallbackBorderId??(review?reviewBorderId:renderBorderId))} source={border} existingInset={8}>
    {review?.backgroundSources?<CardBackground sources={review.backgroundSources}/>:background?<CardBackground sources={newBackground?.variants??personalBackgroundVariants.get(renderBackgroundId)??{wide:background.source,square:background.source}}/>:base?<RegionArtwork regionId={base.region}/>:null}
    {banner?null:<View pointerEvents="none" accessible={false} style={s.shade}/>}
-   {ambience?<StandardSetAmbience set={ambience} active={active} reduceMotion={reduceMotion}/>:effectArt?<ProfileSceneEffect art={effectArt} active={active} reduceMotion={reduceMotion}/>:effectRuntime?<ProceduralProfileSceneEffect runtime={effectRuntime} active={active} reduceMotion={reduceMotion}/>:null}
+   {ambience?<StandardSetAmbience set={ambience} active={active} reduceMotion={reduceMotion}/>:effectArt?<ProfileSceneEffect art={effectArt} active={active} reduceMotion={reduceMotion}/>:effectRuntime?<ProceduralProfileSceneEffect runtime={effectRuntime} active={active} reduceMotion={reduceMotion}/>:luxeEffect?<LuxeSignatureSceneEffect setId={luxeEffect} active={active} reduceMotion={reduceMotion}/>:null}
    </ProfileBorderBackdrop>
    {borderArt?.matte&&!frameLights?<View pointerEvents="none" style={{position:'absolute',top:-8,left:-8,right:-8,bottom:-8}}><ProfileCosmeticExteriorMatte source={borderArt.matte} color={review?.surroundColor??C.bg} borderId={borderArt.borderId}/></View>:null}
   {banner?<StandardSetBanner theme={banner} active={active&&frameMotion} reduceMotion={reduceMotion} combatPower={profile.combatPower}

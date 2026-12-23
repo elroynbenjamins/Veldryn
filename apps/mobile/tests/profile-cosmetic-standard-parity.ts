@@ -1,3 +1,5 @@
+import {PROFILE_ALL_EFFECTS} from '../src/core/profile-effects';
+import {STANDARD_REWORK_REPLACEMENTS} from '../src/core/profile-standard-replacement-catalogue';
 import {CRIMSON_GLOWS,CRIMSON_TRACKS,CRIMSON_EFFECT_PERIOD_MS,CRIMSON_GLOW_PERIOD_MS} from '../src/dev/crimson-oath-motion-review';
 import {PROFILE_COSMETIC_RUNTIME} from '../src/theme/profile-cosmetic-runtime-v1';
 import {cosmeticGlowOpacity,MOTION_STEPS,sampleCosmeticTrack,samplePresentedCosmeticTrack,standardCosmeticTracks,samplePresentedCosmeticGlow,signatureFrameTimeline,ambientFrameTimeline,standardSignatureMoment,standardOrnamentFrame,standardSignaturePhase,standardSignatureFrame,signatureSceneFrameTimeline,standardTrackInterpolation,standardTrackWrapTimes,type MotionProfile,type MotionTrack} from '../src/core/profile-cosmetic-motion-v2';
@@ -134,6 +136,11 @@ for(const row of standard){
  ok(wardrobeCollectionName(tile('frame',row.borderId))===row.collection,'standard border label');
  ok(wardrobeCollectionName(tile('effect',row.effectId))===row.collection,'standard effect label');
 }
+for(const row of STANDARD_REWORK_REPLACEMENTS){
+ ok(wardrobeCollectionName(tile('effect',row.effectId))===row.setName,row.setName+' effect names its set');
+ ok(wardrobeCollectionName(tile('frame',row.borderId))===row.setName,row.setName+' frame names its set');
+}
+ok(PROFILE_ALL_EFFECTS.every(row=>!!wardrobeCollectionName(tile('effect',row.id))),'every wardrobe effect names its set');
 const tide=wardrobeCollectionLabel({...tile('frame','cosmetic:tideborne:pearlframe'),name:'Tideborne Pearlframe'});
 ok(tide?.short==='Tideborne'&&tide.item==='Pearlframe'&&tide.fullName==='Tideborne · Pearlframe','avoid repeated collection prefix');
 const luxe=wardrobeCollectionLabel({...tile('frame','ascendant-stormforged-steel-crown'),name:'Stormforged Steel Crown'});

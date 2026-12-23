@@ -22,8 +22,15 @@ export interface MarketStatus{
  maxActiveOffers:number;
  listingDays:number;
  activeOffers:number;
+ /** True only once gear trading is open; until then every gear wrapper
+  *  answers market_equipment_disabled. */
+ equipmentEnabled?:boolean;
  /** Resource ids the server currently allows to be listed. */
  tradableItemIds:string[];
+ /** Gear ids the server will accept, so the Equipment screen's slot and class
+  *  filters resolve against the server's policy rather than a copy of it in
+  *  the bundle. Absent on a server older than V23. */
+ tradableEquipmentIds?:readonly string[];
 }
 export interface MarketPriceGuide{
  itemId:string;
@@ -93,6 +100,7 @@ export interface MarketSellerOffers{
 }
 
 export const MARKET_CLOSED_STATUS:MarketStatus={enabled:false,scope:'resources_only',
+ equipmentEnabled:false,tradableEquipmentIds:[],
  feeBasisPoints:500,maxActiveOffers:20,listingDays:7,activeOffers:0,tradableItemIds:[]};
 
 function client(){

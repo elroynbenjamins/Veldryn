@@ -319,6 +319,79 @@ begin
 end;
 $market_gear_claim_wrap$;
 
+-- Status tells the truth about gear, and tells the client which pieces it may
+-- filter by.
+--
+-- Two things were wrong once the equipment surface existed. 'scope' was the
+-- literal string 'resources_only', which is true while the gate is shut and a
+-- lie the moment it opens -- so it is derived from the guard instead of
+-- restated. And tradableItemIds is resources only, which left the Equipment
+-- screen's slot and class filters resolving against the wrong catalogue and
+-- matching nothing.
+--
+-- The client has every item's slot and class in its bundle; what it cannot
+-- know is which the server will accept. That stays the server's answer, so a
+-- policy change takes effect without a build.
+create or replace function public.market_status_v18()
+returns jsonb language plpgsql stable security definer set search_path='' as $market_status$
+declare
+  v_actor uuid:=public.market_actor_v18();
+  v_open boolean:=false;
+  v_gear boolean:=false;
+  v_active integer:=0;
+  v_tradable jsonb:='[]'::jsonb;
+  v_gear_tradable jsonb:='[]'::jsonb;
+  v_fees jsonb;
+begin
+  if v_actor is null then raise exception 'auth_required';end if;
+  select pg_catalog.count(*)>0 into v_open from private.market_runtime_guard_v1
+    where singleton and trading_enabled and snapshot_bridge_ready;
+  v_gear:=private.market_equipment_open_v23();
+  if v_open then
+    select pg_catalog.count(*) into v_active from private.market_sale_offers_v3
+      where seller_account_id=v_actor and status='active';
+    -- The sell list needs to know which of the player's own items can be
+    -- listed at all. That set is the server's, not a copy in the bundle, so a
+    -- policy change takes effect without a build.
+    select coalesce(pg_catalog.jsonb_agg(p.item_id order by p.item_id),'[]'::jsonb)
+      into v_tradable from private.market_item_policy_v1 p
+      where p.tradable and p.binding_policy='unbound' and p.asset_kind='resource'
+        and exists(select 1 from private.market_price_bands_v10 b
+          where b.item_id=p.item_id and b.approved);
+  end if;
+  if v_gear then
+    select coalesce(pg_catalog.jsonb_agg(p.item_id order by p.item_id),'[]'::jsonb)
+      into v_gear_tradable from private.market_item_policy_v1 p
+      where p.tradable and p.binding_policy='unbound' and p.asset_kind='equipment'
+        and exists(select 1 from private.market_price_bands_v10 b
+          where b.item_id=p.item_id and b.approved)
+        -- A tier with no approved purchase floor cannot be bought, so listing
+        -- it would advertise gear every buyer is refused.
+        and exists(select 1 from private.market_item_acquisition_policy_v16 a
+          join private.market_equipment_tier_policy_v16 tier on tier.tier=a.tier
+          where a.item_id=p.item_id and a.asset_kind='equipment'
+            and tier.owner_approved and tier.market_purchase_floor is not null);
+  end if;
+  select pg_catalog.jsonb_object_agg(r.category,r.fee_basis_points)
+    into v_fees from private.market_fee_rates_v22 r;
+  return pg_catalog.jsonb_build_object(
+    'enabled',v_open,
+    'equipmentEnabled',v_gear,
+    'scope',case when v_gear then 'resources_and_equipment' else 'resources_only' end,
+    -- Kept for clients built before V22, and equal to the resource rate.
+    'feeBasisPoints',coalesce((v_fees->>'resources')::integer,800),
+    'feeBasisPointsByCategory',coalesce(v_fees,'{}'::jsonb),
+    'maxActiveOffers',20,
+    'listingDays',7,
+    'activeOffers',v_active,
+    'tradableItemIds',v_tradable,
+    'tradableEquipmentIds',v_gear_tradable);
+end;
+$market_status$;
+
+revoke all on function public.market_status_v18() from public,anon;
+grant execute on function public.market_status_v18() to authenticated;
+
 revoke all on function
   public.market_equipment_browse_v23(text[],text,integer,integer),
   public.market_equipment_price_guide_v23(text,jsonb),

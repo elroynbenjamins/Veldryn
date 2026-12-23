@@ -116,11 +116,12 @@ export function slotItemIds(tradable:readonly string[],slot:GearSlot|null,
  });
 }
 
-export function MarketGearScreen({state,online,tradableItemIds,onRefresh}:{
+export function MarketGearScreen({state,online,tradableGearIds,onRefresh}:{
  state:GameState;
  online:boolean;
- /** The server's own list of listable ids, from market_status_v18. */
- tradableItemIds:readonly string[];
+ /** The server's own list of listable GEAR ids -- status.tradableEquipmentIds,
+  *  never tradableItemIds, which is resources and would match no slot. */
+ tradableGearIds:readonly string[];
  onRefresh:()=>Promise<void>|void;
 }){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
@@ -145,11 +146,11 @@ export function MarketGearScreen({state,online,tradableItemIds,onRefresh}:{
  const [notice,setNotice]=useState('');
  const running=useRef(false);
 
- const tradableSet=useMemo(()=>new Set(tradableItemIds),[tradableItemIds]);
+ const tradableSet=useMemo(()=>new Set(tradableGearIds),[tradableGearIds]);
  const classId=mineOnly?(state.character?.classId??null):null;
  const copies=useMemo(()=>sellableCopies(state,tradableSet),[state,tradableSet]);
- const filterIds=useMemo(()=>slotItemIds(tradableItemIds,slot,classId),
-  [tradableItemIds,slot,classId]);
+ const filterIds=useMemo(()=>slotItemIds(tradableGearIds,slot,classId),
+  [tradableGearIds,slot,classId]);
 
  const load=useCallback(async()=>{
   if(!online)return;

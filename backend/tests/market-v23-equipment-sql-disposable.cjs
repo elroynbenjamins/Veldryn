@@ -171,11 +171,29 @@ async function main(){
     ['00000000-0000-4000-8000-000000000000',100,'v23-closed-buy']],
   ])await refuses('market_equipment_disabled',sql,params);
   console.log('ok: every equipment wrapper is closed while the gate stands');
+  // Status must not advertise gear it will refuse, and must not go on saying
+  // 'resources_only' once it stops being true.
+  const shut=await json('select public.market_status_v18()');
+  assert.equal(shut.equipmentEnabled,false,'status claims gear is open');
+  assert.equal(shut.scope,'resources_only','the scope should still be resources only');
+  assert.deepEqual(shut.tradableEquipmentIds,[],
+   'status offered gear ids while every gear wrapper is closed');
+
 
   // --- Open the gate the way the activation will ---------------------------
   await db.exec(`alter table private.market_equipment_guard_v8
       drop constraint market_equipment_guard_v8_equipment_transfers_enabled_check;
     update private.market_equipment_guard_v8 set equipment_transfers_enabled=true;`);
+
+  const open=await json('select public.market_status_v18()');
+  assert.equal(open.equipmentEnabled,true,'status still says gear is closed');
+  assert.equal(open.scope,'resources_and_equipment','the scope did not widen');
+  assert.equal(open.tradableEquipmentIds.length,487,
+   'status does not offer the whole tradable gear catalogue');
+  assert.ok(!open.tradableEquipmentIds.some(id=>id.includes('_T1_')),
+   'status offered a Tier 1 piece');
+  console.log('ok: status widens with the gate, and names all 487 gear ids');
+
 
   // --- The corridor is this COPY's, not the item's -------------------------
   await act(SMITH);

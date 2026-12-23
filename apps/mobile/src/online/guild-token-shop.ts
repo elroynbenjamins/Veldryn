@@ -125,24 +125,32 @@ function validateSnapshot(value:unknown):GuildTokenShopSnapshot{
 /** Guild Tokens are distinct from the existing Quartermaster's Guild Marks.
  * Read-only: no token balance or purchase authority is stored on-device.
  */
-export async function loadOnlineGuildTokenShop():Promise<GuildTokenShopSnapshot|null>{
- if(!supabase||!supabasePublicEndpoint||!supabasePublicKey)throw new Error('Online services are unavailable.');
- const {data:{session},error:authError}=await supabase.auth.getSession();
- if(authError)throw authError;
- if(!session)throw new Error('Sign in to view the Guild Token Shop.');
+async function fetchGuildTokenShop(session:{access_token:string;user:{id:string}}):Promise<GuildTokenShopSnapshot|null>{
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
  try{
   const response=await fetch(`${supabasePublicEndpoint}/functions/v1/gameplay?view=guild-shop`,{
    method:'GET',signal:controller.signal,
-   headers:{...edgeFunctionRegionHeaders,Authorization:`Bearer ${session.access_token}`,apikey:supabasePublicKey},
+   headers:{...edgeFunctionRegionHeaders,Authorization:`Bearer ${session.access_token}`,apikey:supabasePublicKey!},
   });
-  const current=(await supabase.auth.getSession()).data.session;
+  const current=(await supabase!.auth.getSession()).data.session;
   if(current?.user.id!==session.user.id)throw Error('account_changed');
   if(response.status===403)return null;
   const value=await response.json();
   if(!response.ok)throw new Error(typeof value?.error==='string'?value.error:'Guild Token Shop unavailable.');
   return validateSnapshot(value);
  }finally{clearTimeout(timeout);}
+}
+export async function loadOnlineGuildTokenShop():Promise<GuildTokenShopSnapshot|null>{
+ if(!supabase||!supabasePublicEndpoint||!supabasePublicKey)throw new Error('Online services are unavailable.');
+ const {data:{session},error:authError}=await supabase.auth.getSession();
+ if(authError)throw authError;
+ if(!session)throw new Error('Sign in to view the Guild Token Shop.');
+ const snapshot=await fetchGuildTokenShop(session);
+ if(snapshot&&snapshot.bank===null){
+  await new Promise<void>(r=>setTimeout(r,600));
+  try{const retry=await fetchGuildTokenShop(session);if(retry&&retry.bank!==null)return retry;}catch{}
+ }
+ return snapshot;
 }
 
 /** Home badge only; legacy servers ignore section and return the full shop.

@@ -216,7 +216,7 @@ export function OnlineGuildBankPanel({snapshot,playerState,onReload,focusResourc
    {view!=='needed'&&currentIds.length>0?<GameButton compact tone="secondary"
     title={ui('See {count} materials needed now',{count:currentIds.length})} onPress={()=>setView('needed')}/>:null}
   </View>
-  {snapshot.bank===null?<View style={[s.banner,{borderLeftColor:C.warning}]}><Text accessibilityRole="alert" style={s.bannerText}>{ui('Bank balances are unavailable. Donations are paused until a refresh succeeds.')}</Text></View>:null}
+  {snapshot.bank===null?<View style={[s.banner,{borderLeftColor:C.warning}]}><Text accessibilityRole="alert" style={s.bannerText}>{ui('Bank balances are unavailable. Donations are paused until a refresh succeeds.')}</Text><GameButton compact tone="secondary" title={ui("Retry")} loading={busy} disabled={busy} onPress={()=>void onReload()}/></View>:null}
   {skillLoading?<Text style={s.meta}>{ui('Checking released Guild Skill requirements…')}</Text>:null}
   {skillError?<View style={s.actions}>
    <Text accessibilityRole="alert" style={[s.warning,s.flex]}>{ui('Guild Skill requirements could not load. Construction deposits remain available.')}</Text>

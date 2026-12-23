@@ -81,6 +81,23 @@ try{
  // --- A finished event from the first calendar week ----------------------------------------------
  await db.exec(`update private.party_weekly_event_gate_v2 set enabled=true;update private.party_event_leaderboard_gate_v2 set enabled=true;
   update public.party_sigil_shop_settings_v1 set enabled=true;`);
+ // --- The gate is on, but only for testers until the audience is everyone -------------------------
+ {
+  const seen=async account=>value('select public.party_event_status_server_v1($1)',[account]);
+  assert.equal((await seen(accounts[0])).released,false,'gate on, not a tester: still closed');
+  assert.equal((await seen(accounts[0])).rankingsReleased,false);
+  await rejects('select public.party_event_planning_server_v1($1)',[accounts[0]],'PARTY_WEEKLY_EVENTS_DISABLED');
+  await rejects('select public.party_event_start_server_v1($1,$2,$3,$4::jsonb)',[accounts[0],'standard',1,'[]'],'PARTY_WEEKLY_EVENTS_DISABLED');
+  await rejects('select public.party_event_enroll_server_v1($1,$2)',[accounts[0],accounts[0]],'PARTY_WEEKLY_EVENTS_DISABLED');
+  await db.query('insert into private.party_event_testers_v1(account_id,note) values($1,$2)',[accounts[0],'test']);
+  assert.equal((await seen(accounts[0])).released,true,'a tester sees the event');
+  assert.equal((await seen(accounts[0])).rankingsReleased,true);
+  assert.equal((await seen(accounts[1])).released,false,'the next account does not');
+  assert.ok(await value('select public.party_event_planning_server_v1($1)',[accounts[0]]),'a tester can plan');
+  await db.exec('delete from private.party_event_testers_v1;update private.party_event_audience_v1 set everyone=true;');
+  assert.equal((await seen(accounts[1])).released,true,'everyone: open for all');
+  console.log('PASS: audience (gate on opens the event to testers only until everyone is set)');
+ }
  const plan=await value('select public.party_event_planning_server_v1($1)',[accounts[0]]);
  assert.equal(plan.participants.length,3);assert.deepEqual(plan.participants[0].levels,{woodcutting:12,mining:3,herbalism:1});
  await rejects('select public.party_event_planning_server_v1($1)',[accounts[1]],'PARTY_EVENT_LEADER_REQUIRED');

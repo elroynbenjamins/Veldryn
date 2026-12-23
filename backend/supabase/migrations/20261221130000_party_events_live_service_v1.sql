@@ -6,7 +6,8 @@
 --   3. Finale rankings for players, and the titles and badge awarded from them.
 --   4. Service-role entry points for the co-op Edge function, and the minute tick.
 --
--- Nothing here switches the feature on. Three independent switches stay FALSE:
+-- Nothing here switches the feature on. Three independent switches stay FALSE, and with the gate
+-- on the event is still open to testers only (private.party_event_audience_v1, further down):
 --   private.party_weekly_event_gate_v2, private.party_event_leaderboard_gate_v2 and
 --   public.party_sigil_shop_settings_v1. Every function below is service_role only, except the
 --   two name-style functions a signed-in player calls for their own account.
@@ -667,8 +668,10 @@ declare
   v_balance bigint;
 begin
   if p_account_id is null then raise exception 'invalid_account';end if;
-  select enabled into v_enabled from private.party_weekly_event_gate_v2 where id=1;
+  -- Open for this account: the gate is on and the account is in the audience (testers, or everyone).
+  v_enabled:=private.party_event_open_for_v1(p_account_id);
   select enabled into v_boards from private.party_event_leaderboard_gate_v2 where id=1;
+  v_boards:=coalesce(v_boards,false) and v_enabled;
   select * into v_cadence from private.party_event_cadence_v2(now());
   select balance into v_balance from public.party_sigil_wallets_v1 where account_id=p_account_id;
   select p.* into v_party from public.party_members pm join public.parties p on p.id=pm.party_id
@@ -750,7 +753,7 @@ create or replace function public.party_event_planning_server_v1(p_account_id uu
 returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare v_party public.parties%rowtype;
 begin
-  if not exists(select 1 from private.party_weekly_event_gate_v2 where id=1 and enabled) then raise exception 'PARTY_WEEKLY_EVENTS_DISABLED';end if;
+  if not private.party_event_open_for_v1(p_account_id) then raise exception 'PARTY_WEEKLY_EVENTS_DISABLED';end if;
   select p.* into v_party from public.party_members pm join public.parties p on p.id=pm.party_id
   where pm.account_id=p_account_id and pm.left_at is null and p.status='active' limit 1;
   if v_party.id is null then raise exception 'PARTY_EVENT_PARTY_REQUIRED';end if;
@@ -936,9 +939,11 @@ revoke all on function public.party_event_start_server_v1(uuid,text,bigint,jsonb
 grant execute on function public.party_event_start_server_v1(uuid,text,bigint,jsonb) to service_role;
 
 create or replace function public.party_event_enroll_server_v1(p_account_id uuid,p_event_id uuid)
-returns jsonb language sql security definer set search_path='' as $$
-  select private.party_weekly_event_enroll_v2(p_event_id,p_account_id);
-$$;
+returns jsonb language plpgsql security definer set search_path='' as $$
+begin
+  if not private.party_event_open_for_v1(p_account_id) then raise exception 'PARTY_WEEKLY_EVENTS_DISABLED';end if;
+  return private.party_weekly_event_enroll_v2(p_event_id,p_account_id);
+end $$;
 create or replace function public.party_event_donate_server_v1(p_account_id uuid,p_order_id uuid,p_quantity integer,p_request_key text)
 returns jsonb language sql security definer set search_path='' as $$
   select private.party_weekly_event_supply_donate_v2(p_account_id,p_order_id,p_quantity,p_request_key);
@@ -1470,6 +1475,7 @@ create or replace function public.party_event_start_server_v1(p_account_id uuid,
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare v_party public.parties%rowtype;v_created jsonb;
 begin
+  if not private.party_event_open_for_v1(p_account_id) then raise exception 'PARTY_WEEKLY_EVENTS_DISABLED';end if;
   select p.* into v_party from public.party_members pm join public.parties p on p.id=pm.party_id
   where pm.account_id=p_account_id and pm.left_at is null and p.status='active' limit 1;
   if v_party.id is null then raise exception 'PARTY_EVENT_PARTY_REQUIRED';end if;
@@ -1569,6 +1575,38 @@ end $$;
 
 
 -- ---------------------------------------------------------------------------------------------
+-- Who the event is open for.
+-- The gate (private.party_weekly_event_gate_v2) switches the machinery on. The audience decides who
+-- sees it: only the accounts in private.party_event_testers_v1 until 'everyone' is set. So turning
+-- the gate on opens Party Events to nobody but testers; release is
+--   update private.party_event_audience_v1 set everyone=true;
+-- For anyone outside the audience the status says "not released" (the app then shows nothing), and
+-- planning, starting and joining an event are refused. Nothing else can be reached without an event.
+-- ---------------------------------------------------------------------------------------------
+create table if not exists private.party_event_audience_v1(
+  id smallint primary key default 1 check(id=1),
+  everyone boolean not null default false,
+  updated_at timestamptz not null default now()
+);
+insert into private.party_event_audience_v1(id,everyone) values(1,false) on conflict(id) do nothing;
+create table if not exists private.party_event_testers_v1(
+  account_id uuid primary key references auth.users(id) on delete cascade,
+  note text,
+  added_at timestamptz not null default now()
+);
+alter table private.party_event_audience_v1 enable row level security;
+alter table private.party_event_testers_v1 enable row level security;
+revoke all on private.party_event_audience_v1,private.party_event_testers_v1 from public,anon,authenticated;
+
+create or replace function private.party_event_open_for_v1(p_account_id uuid)
+returns boolean language sql stable security definer set search_path='' as $$
+  select exists(select 1 from private.party_weekly_event_gate_v2 where id=1 and enabled)
+    and (exists(select 1 from private.party_event_audience_v1 where id=1 and everyone)
+      or exists(select 1 from private.party_event_testers_v1 where account_id=p_account_id));
+$$;
+revoke all on function private.party_event_open_for_v1(uuid) from public,anon,authenticated;
+
+-- ---------------------------------------------------------------------------------------------
 -- The event's flag in the social answer.
 -- The app already asks public.social_notification_snapshot_v1 for its badges. The Party Event's
 -- "needs you" flag rides along, so the dot costs no request of its own.
@@ -1584,7 +1622,7 @@ declare
   v_event private.party_weekly_event_instances_v2%rowtype;
 begin
   if v_uid is null then raise exception 'authentication_required';end if;
-  select enabled into v_enabled from private.party_weekly_event_gate_v2 where id=1;
+  v_enabled:=private.party_event_open_for_v1(v_uid);
   if not coalesce(v_enabled,false) then return jsonb_build_object('released',false,'attention',false);end if;
   -- The same event the status shows: the latest one this account is enrolled in.
   select i.* into v_event from private.party_weekly_event_members_v2 m

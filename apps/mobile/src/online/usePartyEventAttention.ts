@@ -25,9 +25,10 @@ const nextCheckMs=(status:PartyEventStatus|null)=>{
  * it is null (the server does not send it) does the hook ask for the event itself.
  * `report` lets the Party screen hand over the status it has just loaded, so the dot clears the
  * moment the player votes; `onReported` then refreshes the social answer. `status` is the last
- * one known, which the Party screen starts from.
+ * one known, which the Party screen starts from; `released` is whether the social answer says
+ * Party Events are open.
  */
-export function usePartyEventAttention(enabled:boolean,serverFlag:boolean|null|undefined,onReported?:()=>void){
+export function usePartyEventAttention(enabled:boolean,serverFlag:boolean|null|undefined,onReported?:()=>void,released?:boolean){
  const {session}=useAuthSession(),accountId=session?.user.id;
  const [status,setStatus]=useState<PartyEventStatus|null>(null);
  const [reported,setReported]=useState<{attention:boolean;at:number;flag:boolean|null|undefined}|null>(null);
@@ -41,6 +42,17 @@ export function usePartyEventAttention(enabled:boolean,serverFlag:boolean|null|u
   if(typeof flag.current==='boolean'&&flag.current!==attention)refresh.current?.();
  },[]);
  useEffect(()=>{setStatus(null);setReported(null);},[accountId]);
+ // The Party screen's Overview card should be there on its first frame. So once the social answer
+ // says Party Events are open, the event is fetched one time per session and account; while they
+ // are closed nothing is fetched at all. The Party screen keeps it fresh from then on.
+ const fetchedFor=useRef<string|null>(null);
+ useEffect(()=>{
+  if(!enabled||!accountId||released!==true||typeof serverFlag!=='boolean'||fetchedFor.current===accountId)return;
+  fetchedFor.current=accountId;
+  let cancelled=false;
+  void partyEventsApi.status().then(next=>{if(!cancelled)setStatus(current=>current??next);}).catch(()=>{if(!cancelled)fetchedFor.current=null;});
+  return()=>{cancelled=true;};
+ },[enabled,accountId,released,serverFlag]);
  const polling=enabled&&!!accountId&&serverFlag===null;
  useEffect(()=>{
   if(!polling)return;

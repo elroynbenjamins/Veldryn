@@ -88,7 +88,7 @@ async function notificationBatchRegression(){
  assert.equal(batch,1);assert.equal(legacy,0);
  result={data:{incoming:null,invites,chat:null}};
  const partial=await readBatch();assert.equal(partial.incoming,undefined);assert.equal(partial.chat,null);assert.equal(partial.invites,invites);
- result={data:{incoming:3,invites,chat,partyEvent:{released:true,attention:true}}};assert.equal((await readBatch()).partyEvent,true,'the event flag rides on the same request');
+ result={data:{incoming:3,invites,chat,partyEvent:{released:true,attention:true}}};{const open=await readBatch();assert.equal(open.partyEvent,true,'the event flag rides on the same request');assert.equal(open.partyEventReleased,true,'and says the feature is open');}
  result={data:{incoming:3,invites,chat,partyEvent:{released:false,attention:false}}};assert.equal((await readBatch()).partyEvent,false);
  result={data:{incoming:3,invites,chat,partyEvent:null}};assert.equal((await readBatch()).partyEvent,undefined,'a failed event read keeps the last answer');
  result={error:{code:'PGRST202'}};assert.equal((await readBatch()).incoming,4);assert.equal(legacy,3);

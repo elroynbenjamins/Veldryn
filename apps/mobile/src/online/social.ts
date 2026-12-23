@@ -359,7 +359,7 @@ export async function socialChatAttention(){const client=requireClient();const {
  * PostgREST explicitly reports the new RPC is missing, never on a timeout. */
 /** `partyEvent`: whether the Party Event needs the player. Undefined when this read did not
  * say (keep what you had); null when the server does not send the flag at all (an older server). */
-export async function socialNotificationSnapshot(stillCurrent:()=>boolean):Promise<{incoming:number|undefined;invites:SocialInvitationState|null;chat:SocialChatAttentionState|null;partyEvent?:boolean|null}>{
+export async function socialNotificationSnapshot(stillCurrent:()=>boolean):Promise<{incoming:number|undefined;invites:SocialInvitationState|null;chat:SocialChatAttentionState|null;partyEvent?:boolean|null;partyEventReleased?:boolean}>{
  const unavailable={incoming:undefined,invites:null,chat:null};
  if(!stillCurrent())return unavailable;
  const client=requireClient();
@@ -374,8 +374,9 @@ export async function socialNotificationSnapshot(stillCurrent:()=>boolean):Promi
   ]);
   return stillCurrent()?{incoming,invites,chat,partyEvent:null}:unavailable;
  }
- const row=data as {incoming?:unknown;invites?:SocialInvitationState|null;chat?:SocialChatAttentionState|null;partyEvent?:{attention?:unknown}|null}|null;
+ const row=data as {incoming?:unknown;invites?:SocialInvitationState|null;chat?:SocialChatAttentionState|null;partyEvent?:{attention?:unknown;released?:unknown}|null}|null;
  return {
+  partyEventReleased:typeof row?.partyEvent?.released==='boolean'?row.partyEvent.released:undefined,
   partyEvent:!row||!('partyEvent' in row)?null:typeof row.partyEvent?.attention==='boolean'?row.partyEvent.attention:undefined,
   incoming:typeof row?.incoming==='number'&&Number.isSafeInteger(row.incoming)&&row.incoming>=0?row.incoming:undefined,
   invites:row?.invites&&Array.isArray(row.invites.guild)&&Array.isArray(row.invites.party)?row.invites:null,

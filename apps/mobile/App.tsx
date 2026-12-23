@@ -454,7 +454,7 @@ function VeldrynApp(){
   const loadOptionalContent=!startupBlocking&&!startupOverlayVisible&&!versionGateOwnsScreen;
   const socialPollingReady=loadOptionalContent&&ready&&!auth.recovering&&!!state?.character&&(!serverGameplayEnabled||online.snapshot?.accountId===auth.session?.user.id);
   const {counts:notificationCounts,refresh:refreshSocialNotifications}=useSocialNotificationCounts(socialPollingReady);
-  const {attention:partyEventAttention,status:partyEventStatus,report:reportPartyEventStatus}=usePartyEventAttention(socialPollingReady,notificationCounts.partyEventAttention,()=>void refreshSocialNotifications(false));
+  const {attention:partyEventAttention,status:partyEventStatus,report:reportPartyEventStatus}=usePartyEventAttention(socialPollingReady,notificationCounts.partyEventAttention,()=>void refreshSocialNotifications(false),notificationCounts.partyEventReleased);
   // Optional reminder registration must not compete with startup gameplay/auth reads.
   useDungeonWeeklyReminder(loadOptionalContent&&ready&&!auth.recovering?auth.session?.user.id:undefined,()=>setCurrentTab('Coop'));
   useEffect(()=>{

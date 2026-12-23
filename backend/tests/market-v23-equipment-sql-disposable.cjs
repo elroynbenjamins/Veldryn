@@ -94,6 +94,7 @@ async function main(){
    ['request.jwt.claim.sub',account??'']);};
   const call=async(sql,params=[])=>(await db.query(sql,params)).rows[0];
   const json=async(sql,params=[])=>Object.values(await call(sql,params))[0];
+  const rows=async(sql,params=[])=>(await db.query(sql,params)).rows;
   const refuses=async(code,sql,params=[])=>{
    await assert.rejects(()=>db.query(sql,params),error=>{
     assert.match(String(error.message),new RegExp(code),
@@ -136,6 +137,35 @@ async function main(){
     where asset_kind='equipment' and tradable and binding_policy='unbound'`));
   assert.equal(tradable,487,'the tradable equipment catalogue is not the corridor set');
   console.log('ok: every corridor clears its vendor after the 10% fee');
+  // A floor must return the COST of making the piece, not the salvage price a
+  // vendor pays for it. Checked as a property of the shipped rows, WITHIN each
+  // tier: across tiers the comparison is meaningless, since a Tier 2 floor is
+  // rightly below a Tier 5 vendor payout. Inside one tier, a floor many times
+  // its own vendor payout is only possible if the floors stopped being derived
+  // from vendor at all.
+  const byTier=await rows(`select b.asset_kind,a.tier,
+      min(b.min_unit_price)::bigint as lowest_floor,
+      max(b.min_unit_price)::bigint as highest_floor,
+      max(b.vendor_unit_gold)::bigint as dearest_vendor
+    from private.market_price_bands_v10 b
+    join private.market_item_acquisition_policy_v16 a
+      on a.item_id=b.item_id and a.asset_kind=b.asset_kind
+    where b.asset_kind='equipment' and b.approved
+    group by b.asset_kind,a.tier order by a.tier`);
+  assert.equal(byTier.length,4,'expected four tradable gear tiers');
+  for(const tier of byTier){
+   assert.ok(Number(tier.lowest_floor)>Number(tier.dearest_vendor)*2,
+    tier.tier+": the cheapest floor ("+tier.lowest_floor+") is not clear of the "
+    +"tier's dearest vendor payout ("+tier.dearest_vendor+"), so its floors look "
+    +'salvage-priced rather than cost-based');
+  }
+  const top=byTier[byTier.length-1];
+  assert.ok(Number(top.highest_floor)>40000,
+   'the dearest Tier 5 floor is '+top.highest_floor+'; such a piece costs ~38,800 to make');
+  console.log('ok: floors are cost-based in every tier, up to '
+   +top.highest_floor+' Gold');
+
+
   const tiers=await call(`select
       count(*) filter (where tier='T1')::int as t1,
       count(*) filter (where tier='T5')::int as t5,

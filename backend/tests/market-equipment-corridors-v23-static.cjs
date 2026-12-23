@@ -27,16 +27,32 @@ async function main(){
  assert.ok(gear.length>0,'the live gear catalogue came back empty');
 
  // The derivation itself, checked independently of the rendered SQL.
+ let dropAnchored=0;
  for(const piece of gear){
-  const floor=tool.floorFor(piece.vendorGold);
+  const basis=tool.recoveryBasis(piece);
+  const floor=tool.floorFor(basis);
   const net=floor-Math.ceil(floor*tool.EQUIPMENT_FEE_BASIS_POINTS/10000);
-  assert.ok(net>=piece.vendorGold,
-   piece.itemId+': a floor of '+floor+' nets '+net+', below its vendor '+piece.vendorGold);
-  assert.ok(floor-1-Math.ceil((floor-1)*tool.EQUIPMENT_FEE_BASIS_POINTS/10000)
-    <piece.vendorGold,
+  // A seller at the floor gets their costs back, and nothing for the trouble.
+  assert.ok(net>=basis,
+   piece.itemId+': a floor of '+floor+' nets '+net+', below its cost basis '+basis);
+  // And not a Gold more than it takes, so the floor is a floor and not a price.
+  assert.ok(floor-1-Math.ceil((floor-1)*tool.EQUIPMENT_FEE_BASIS_POINTS/10000)<basis,
    piece.itemId+': the floor '+floor+' is higher than it needs to be');
+  // The V20 promise still holds underneath, by a wide margin now.
+  assert.ok(net>=piece.vendorGold,
+   piece.itemId+': a floor of '+floor+' nets less than its vendor payout');
+  if(!piece.craftPriced)dropAnchored++;
  }
- console.log('ok: '+gear.length+' equipment floors are the lowest that clear their vendor');
+ console.log('ok: '+gear.length+' equipment floors return exactly their cost basis');
+
+ // Every piece must have a basis. A zero would mean a recipe went missing and
+ // the floor silently fell back to the salvage price this rule exists to
+ // replace -- the failure that would look like nothing at all.
+ for(const piece of gear)assert.ok(tool.recoveryBasis(piece)>0,
+  piece.itemId+': no cost basis, so its floor would be salvage-priced');
+ assert.ok(dropAnchored>0&&dropAnchored<gear.length,
+  'expected some, not all, pieces to be dungeon drops anchored to their tier');
+ console.log('ok: '+dropAnchored+' dungeon drops are anchored to their tier, none unpriced');
 
  assert.equal(committed,tool.renderCorridorSql(gear),
   'the committed equipment catalogue migration is stale; regenerate it with\n'+

@@ -55,6 +55,11 @@ export const APPROVED_TIER_CEILING=5;
  *  teach them to make. Selling a spare T1 copy to a vendor for 24 Gold is
  *  what the vendor is for. */
 export const MARKET_TIER_FLOOR=2;
+/** How much of the cost of making a piece its floor must return to the
+ *  seller. 1 means the floor is exactly cost recovery; lower would let a
+ *  seller take a deliberate loss to move stock. This is the tuning knob for
+ *  "are gear floors too high or too low" -- nothing else needs to move. */
+export const COST_RECOVERY_RATE=1;
 
 /** The game's live 2.0 gear, with the Gold a vendor actually pays for each.
  *  Compiled on demand: apps/mobile ships no dist, and parsing the catalogue
@@ -69,6 +74,7 @@ export function loadLiveGear(){
    noEmitOnError:false,strict:false,esModuleInterop:true,resolveJsonModule:true,
    ignoreDeprecations:'6.0',outDir:out,rootDir:resolve(root,'apps/mobile')},
    include:[resolve(root,'apps/mobile/src/content/equipment-v2-items.ts'),
+    resolve(root,'apps/mobile/src/content/items.ts'),
     resolve(root,'apps/mobile/src/core/equipment-vendor-value.ts')]}));
   // tsc reports the repo's standing type errors and still emits; the exit
   // code is therefore not a failure signal here, a missing output is.
@@ -77,7 +83,20 @@ export function loadLiveGear(){
    {stdio:'pipe'});}catch{}
   const items=require(join(out,'src/content/equipment-v2-items.js'));
   const vendor=require(join(out,'src/core/equipment-vendor-value.js'));
-  return items.EQ2_GEAR_ITEMS
+  const {itemDef}=require(join(out,'src/content/items.js'));
+  const recipeByOutput=new Map(
+   items.EQ2_GEAR_RECIPES.map(recipe=>[recipe.output.itemId,recipe]));
+  const materialGold=id=>{try{return itemDef(id).value??0;}catch{return 0;}};
+  /** Forge fee plus every input at its own value. The recipe already carries
+   *  the tier scaling and the rare-set multiplier, so this is what the piece
+   *  really costs its maker. */
+  const craftGold=itemId=>{
+   const recipe=recipeByOutput.get(itemId);
+   if(!recipe)return 0;
+   return recipe.gold+recipe.inputs.reduce(
+    (sum,input)=>sum+input.quantity*materialGold(input.itemId),0);
+  };
+  const live=items.EQ2_GEAR_ITEMS
    // T5's market purchase floor is 'provisional-unapproved' in the V16 tier
    // policy, so a T5 purchase can only ever raise market_level_required.
    // Listing gear that cannot be bought would be worse than not listing it,
@@ -89,22 +108,62 @@ export function loadLiveGear(){
     tier:'T'+item.equipmentTier,
     requiredLevel:item.requiredLevel,
     vendorGold:vendor.itemVendorSellGold(item),
-   })).sort((a,b)=>a.itemId<b.itemId?-1:a.itemId>b.itemId?1:0);
+    craftGold:craftGold(item.id),
+   }));
+  // A dungeon drop costs nothing to make, so it has no cost of its own to be
+  // floored by. Anchoring it to the CHEAPEST craftable piece of the same tier
+  // keeps it in the tier's economy without ever flooring it above the
+  // cheapest comparable piece a player could make instead.
+  const cheapestByTier=new Map();
+  for(const piece of live){
+   if(!piece.craftGold)continue;
+   const seen=cheapestByTier.get(piece.tier);
+   if(seen===undefined||piece.craftGold<seen)cheapestByTier.set(piece.tier,piece.craftGold);
+  }
+  return live.map(piece=>({...piece,
+    craftGold:piece.craftGold||cheapestByTier.get(piece.tier)||0,
+    craftPriced:piece.craftGold>0}))
+   .sort((a,b)=>a.itemId<b.itemId?-1:a.itemId>b.itemId?1:0);
  }finally{rmSync(out,{recursive:true,force:true});}
 }
 
-/** The lowest price whose seller, after the equipment fee, still clears what
- *  the vendor would have paid. Integer arithmetic, matching the SQL CHECK. */
-export const floorFor=vendorGold=>
- Math.ceil(vendorGold*10000/(10000-EQUIPMENT_FEE_BASIS_POINTS));
+/** What a floor has to return to the seller.
+ *
+ *  V20 set this to the vendor payout: list at the floor and you still do
+ *  better than selling to an NPC. That turned out to be far too low a bar for
+ *  gear, because the vendor payout is a SALVAGE price -- it is 'max(value,
+ *  40% of the Forge fee)', and for a 2.0 piece it collapses to the authored
+ *  item value, a flat function of tier and wear level. Making the piece costs
+ *  seven to nine times that: the Forge fee plus every material. A floor on
+ *  the vendor price therefore let a player list a piece that cost them 35,000
+ *  Gold in materials and fees for 3,734, and the Market called it fair.
+ *
+ *  So the bar is the cost of making the thing. List at the floor and you get
+ *  your materials and your Forge fee back, and nothing for your trouble.
+ *  Below that is not a cheap listing, it is a mistake, and a corridor exists
+ *  to refuse mistakes.
+ *
+ *  What this deliberately means: buying gear is never cheaper than making it.
+ *  The Market is for a good ROLL -- a Mythic at quality 95 is worth a
+ *  multiple of its cost -- not for dumping surplus. Surplus goes to a vendor,
+ *  as it always did. */
+export const recoveryBasis=piece=>Math.max(piece.vendorGold,
+ Math.round(piece.craftGold*COST_RECOVERY_RATE));
+/** The lowest price whose seller, after the equipment fee, still clears that
+ *  basis. Integer arithmetic, matching the SQL CHECK. */
+export const floorFor=basisGold=>
+ Math.ceil(basisGold*10000/(10000-EQUIPMENT_FEE_BASIS_POINTS));
 
 const sqlText=value=>"'"+String(value).replace(/'/g,"''")+"'";
 
 export function renderCorridorSql(gear=loadLiveGear()){
  if(!gear.length)throw new Error('the live gear catalogue is empty');
  const bands=gear.map(piece=>{
-  const floor=floorFor(piece.vendorGold);
+  const basis=recoveryBasis(piece);
+  const floor=floorFor(basis);
   const net=floor-Math.ceil(floor*EQUIPMENT_FEE_BASIS_POINTS/10000);
+  if(net<basis)throw new Error(
+   piece.itemId+' floor '+floor+' nets '+net+', below its cost basis '+basis);
   if(net<piece.vendorGold)throw new Error(
    piece.itemId+' floor '+floor+' nets '+net+', below its vendor '+piece.vendorGold);
   return '  ('+[sqlText(piece.itemId),"'equipment'",floor,floor*CEILING_MULTIPLE,
@@ -117,6 +176,8 @@ export function renderCorridorSql(gear=loadLiveGear()){
    piece.requiredLevel,'null',sqlText('market-v23-equipment-catalogue')].join(',')+')');
  const idArray='array['+gear.map(piece=>sqlText(piece.itemId)).join(',')+']';
  const vendors=gear.map(p=>p.vendorGold);
+ const bases=gear.map(recoveryBasis);
+ const dropOnly=gear.filter(p=>!p.craftPriced).length;
  return `-- Player Market V23: the equipment catalogue.
 --
 -- GENERATED from apps/mobile/src/content/equipment-v2-items.ts by
@@ -139,9 +200,24 @@ export function renderCorridorSql(gear=loadLiveGear()){
 -- instance behind it is not listable at all, whatever this table says.
 --
 -- Each floor is the lowest price whose seller, after the ${EQUIPMENT_FEE_BASIS_POINTS/100}% equipment
--- fee, still clears what a vendor would pay for the same piece. Vendor
--- payouts run from ${Math.min(...vendors)} to ${Math.max(...vendors)} Gold, so the floors run from
--- ${floorFor(Math.min(...vendors))} to ${floorFor(Math.max(...vendors))}. Ceilings are the table's own ${CEILING_MULTIPLE}x rule.
+-- fee, still gets back what the piece COST to make: the Forge fee plus every
+-- material at its own value. Not what a vendor pays for it -- that is a
+-- salvage price, seven to nine times lower, and flooring on it let a piece
+-- that cost 35,000 Gold to make be listed for 3,734.
+--
+-- Cost bases run from ${Math.min(...bases)} to ${Math.max(...bases)} Gold, so the floors run from
+-- ${floorFor(Math.min(...bases))} to ${floorFor(Math.max(...bases))}. Ceilings are the table's own ${CEILING_MULTIPLE}x rule.
+-- Vendor payouts (${Math.min(...vendors)} to ${Math.max(...vendors)}) no longer bind any floor, but the V20
+-- guard still holds: every floor clears them many times over.
+--
+-- ${dropOnly} dungeon-drop pieces have no recipe and so no cost of their own. Each is
+-- anchored to the cheapest craftable piece of its own tier, which keeps it in
+-- the tier's economy without flooring it above what a player could make
+-- instead.
+--
+-- Buying gear is therefore never cheaper than making it. That is the point:
+-- the Market is for a good ROLL, not for dumping surplus. Surplus goes to a
+-- vendor, as it always did.
 --
 -- WHAT A CORRIDOR CANNOT DO. These are per-ITEM bounds, and the thing being
 -- sold is a per-COPY instance: the band quote already scales them by rarity,

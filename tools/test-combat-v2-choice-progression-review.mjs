@@ -26,9 +26,11 @@ assert.equal(reviewElementalDamage({channel:'ice',postMitigationDamage:100,resis
  assert.ok(table&&mirrored,'STAT_TREE_CAPS_V2 must stay a single frozen literal');
  assert.equal(mirrored[1],table[1],'The server mirror must carry the same cap table');
  const caps=JSON.parse(table[1]);
- assert.equal(Object.keys(caps).length,30);
+ assert.equal(Object.keys(caps).length,28);
  for(const [stat,value] of Object.entries(caps))assert.ok(Number.isSafeInteger(value)&&value>0,'Cap must be a positive integer: '+stat);
- for(const stat of ['accuracyBps','evasionBps'])assert.ok(Object.hasOwn(caps,stat),'Regression guard: '+stat+' must stay capped');
+ assert.ok(Object.hasOwn(caps,'accuracyBps'),'Regression guard: accuracyBps must stay capped');
+ // Speed is one stat: the retired second key must not come back with its own ceiling.
+ assert.equal(caps.hasteBps,4000);assert.equal(Object.hasOwn(caps,'evasionBps')||Object.hasOwn(caps,'evasionFlat'),false,'Speed must keep a single ceiling');
  // Both authorities read that table and neither declares one of its own.
  const saving=read('../backend/src/server/combat/v2/stat-tree-constellation-authority.ts');
  const combat=read('../backend/online/gameplay-tree-authority-v2.ts');

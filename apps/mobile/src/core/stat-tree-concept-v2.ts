@@ -32,10 +32,14 @@ export const KEYSTONE_EFFECT_GRADE_V2=3 as const;
  * a fight freezes its build, so the two cannot drift: there is nothing second
  * to edit. A stat a node awards that is missing here cannot be saved at all.
  *
- * accuracyBps and evasionBps are what the tree authors (basis points of hit
- * chance). accuracyFlat and evasionFlat are the same two ceilings in rating, at
- * 14 rating per percentage point; no live node awards them. */
-export const STAT_TREE_CAPS_V2:Readonly<Record<string,number>>=Object.freeze({"physicalDamageBps":1800,"critChanceBps":1200,"accuracyFlat":101,"accuracyBps":720,"evasionFlat":252,"evasionBps":1800,"hasteBps":1200,"defenseBps":1920,"maxHpBps":2160,"healingPowerBps":2160,"shieldStrengthBps":1800,"wardBps":720,"fireDamageBps":1800,"fireResistanceBps":1440,"iceDamageBps":1800,"iceResistanceBps":1440,"shadowDamageBps":1800,"shadowResistanceBps":1440,"arcaneDamageBps":1800,"arcaneResistanceBps":1440,"natureDamageBps":1800,"natureResistanceBps":1440,"attackFlat":120,"defenseFlat":240,"maxHpFlat":600,"healingPowerFlat":120,"damageReductionBps":960,"retaliationBps":1440,"critDamageBps":3600,"penetrationBps":2400});
+ * Speed is one stat with one ceiling. Its key is hasteBps because running hunts,
+ * saved receipts and installed app versions already read that key as Speed; the
+ * tree no longer awards evasionBps, which used to be a second hidden Speed.
+ *
+ * accuracyBps is what the tree authors (basis points of hit chance).
+ * accuracyFlat is the same ceiling in rating, at 14 rating per percentage
+ * point; no live node awards it. */
+export const STAT_TREE_CAPS_V2:Readonly<Record<string,number>>=Object.freeze({"physicalDamageBps":1800,"critChanceBps":1200,"accuracyFlat":101,"accuracyBps":720,"hasteBps":4000,"defenseBps":1920,"maxHpBps":2160,"healingPowerBps":2160,"shieldStrengthBps":1800,"wardBps":720,"fireDamageBps":1800,"fireResistanceBps":1440,"iceDamageBps":1800,"iceResistanceBps":1440,"shadowDamageBps":1800,"shadowResistanceBps":1440,"arcaneDamageBps":1800,"arcaneResistanceBps":1440,"natureDamageBps":1800,"natureResistanceBps":1440,"attackFlat":120,"defenseFlat":240,"maxHpFlat":600,"healingPowerFlat":120,"damageReductionBps":960,"retaliationBps":1440,"critDamageBps":3600,"penetrationBps":2400});
 export type StatTreeNodeV2={
  id:string;path:number;kind:StatTreeKindV2;
  /** Main stat and amount; the full list, trade-offs included, is in effects. */
@@ -52,6 +56,10 @@ export type StatTreeNodeV2={
 };
 export type StatTreeV2={classId:ClassId;name:string;paths:readonly string[];nodes:readonly StatTreeNodeV2[];byId:ReadonlyMap<string,StatTreeNodeV2>};
 
+/** 'lightSpeed' is not a stat: it is an authoring slot for a half-step Speed node.
+ * It is written out as plain Speed (hasteBps), so no node, total or save can
+ * carry a second kind of Speed. */
+const slotStat=(slot:string)=>slot==='lightSpeed'?'hasteBps':slot;
 /** Six stats per path: the trunk alternates the first two, branch i pairs stat i with stat i+2. */
 type Theme=readonly [string,string,string,string,string,string];
 type PathDef={name:string;theme:Theme;/** Stat the keystone gives up. */trade:string;
@@ -73,22 +81,22 @@ const TREES:Readonly<Record<ClassId,{name:string;paths:readonly [PathDef,PathDef
   P('Dread',['shadowDamageBps','attackFlat','accuracyBps','critChanceBps','hasteBps','maxHpFlat'],'defenseFlat','effect2_predator'),
   P('Reprisal',['retaliationBps','damageReductionBps','attackFlat','defenseFlat','shadowDamageBps','maxHpBps'],'healingPowerFlat','effect2_ruin')]},
  WAYFINDER:{name:"Hunter's Web",paths:[
-  // Trades Defense, not Evasion: Evasion now reads as Speed, which this path grants.
+  // Trades Defense, not Speed, which this path grants.
   P('Marksman',['accuracyBps','critChanceBps','attackFlat','physicalDamageBps','hasteBps','natureDamageBps'],'defenseFlat','effect2_opportunist'),
-  P('Skirmisher',['evasionBps','hasteBps','attackFlat','maxHpFlat','damageReductionBps','critChanceBps'],'physicalDamageBps','effect2_cadence'),
-  P('Wild Arrow',['natureDamageBps','attackFlat','hasteBps','accuracyBps','critChanceBps','evasionBps'],'defenseFlat','effect2_momentum')]},
+  P('Skirmisher',['lightSpeed','hasteBps','attackFlat','maxHpFlat','damageReductionBps','critChanceBps'],'physicalDamageBps','effect2_cadence'),
+  P('Wild Arrow',['natureDamageBps','attackFlat','hasteBps','accuracyBps','critChanceBps','lightSpeed'],'defenseFlat','effect2_momentum')]},
  RAVAGER:{name:'Warpath',paths:[
   P('Crushing Force',['attackFlat','physicalDamageBps','critChanceBps','accuracyBps','retaliationBps','maxHpFlat'],'hasteBps','effect2_execution'),
-  P('Fury',['hasteBps','attackFlat','critChanceBps','fireDamageBps','evasionBps','physicalDamageBps'],'defenseFlat','effect2_momentum'),
-  P('Survivor',['maxHpFlat','defenseFlat','damageReductionBps','evasionBps','healingPowerFlat','maxHpBps'],'attackFlat','effect2_last_stand')]},
+  P('Fury',['hasteBps','attackFlat','critChanceBps','fireDamageBps','lightSpeed','physicalDamageBps'],'defenseFlat','effect2_momentum'),
+  P('Survivor',['maxHpFlat','defenseFlat','damageReductionBps','lightSpeed','healingPowerFlat','maxHpBps'],'attackFlat','effect2_last_stand')]},
  HEXWEAVER:{name:'Runic Constellation',paths:[
   P('Arcane Force',['arcaneDamageBps','attackFlat','critChanceBps','accuracyBps','hasteBps','shadowDamageBps'],'maxHpFlat','effect2_ruin'),
   P('Hexes',['shadowDamageBps','hasteBps','accuracyBps','attackFlat','critChanceBps','arcaneDamageBps'],'defenseFlat','effect2_predator'),
-  P('Spellguard',['wardBps','maxHpFlat','evasionBps','arcaneResistanceBps','damageReductionBps','shieldStrengthBps'],'attackFlat','effect2_aegis')]},
+  P('Spellguard',['wardBps','maxHpFlat','lightSpeed','arcaneResistanceBps','damageReductionBps','shieldStrengthBps'],'attackFlat','effect2_aegis')]},
  KNIFE_DANCER:{name:'Blade Spiral',paths:[
   P('Precision',['critChanceBps','accuracyBps','attackFlat','physicalDamageBps','hasteBps','shadowDamageBps'],'maxHpFlat','effect2_opportunist'),
-  P('Tempo',['hasteBps','attackFlat','evasionBps','critChanceBps','accuracyBps','damageReductionBps'],'defenseFlat','effect2_cadence'),
-  P('Shadowstep',['evasionBps','shadowDamageBps','maxHpFlat','hasteBps','critChanceBps','damageReductionBps'],'accuracyBps','effect2_predator')]},
+  P('Tempo',['hasteBps','attackFlat','lightSpeed','critChanceBps','accuracyBps','damageReductionBps'],'defenseFlat','effect2_cadence'),
+  P('Shadowstep',['lightSpeed','shadowDamageBps','maxHpFlat','hasteBps','critChanceBps','damageReductionBps'],'accuracyBps','effect2_predator')]},
  DAWNKEEPER:{name:'Solar Halo',paths:[
   P('Radiance',['fireDamageBps','attackFlat','accuracyBps','critChanceBps','hasteBps','healingPowerFlat'],'defenseFlat','effect2_momentum'),
   P('Renewal',['healingPowerFlat','healingPowerBps','hasteBps','maxHpFlat','wardBps','shieldStrengthBps'],'attackFlat','effect2_mercy'),
@@ -100,9 +108,8 @@ const TREES:Readonly<Record<ClassId,{name:string;paths:readonly [PathDef,PathDef
 };
 
 const STAT_LABELS:Readonly<Record<string,string>>={
- // Equipment 2.0 retired the Haste and Evasion names: both feed Speed, as the combat engine's
- // own projection does (speed = hasteBps/10000 + evasionBps/10000). Two sources of one stat
- // share a label here, the same way maxHpFlat and maxHpBps both read "Max HP".
+ // Speed is awarded as hasteBps only. evasionBps keeps its label for hunts and receipts
+ // frozen before the two were merged.
  attackFlat:'Attack',defenseFlat:'Armor',maxHpFlat:'Max HP',healingPowerFlat:'Ability Power',accuracyBps:'Accuracy',evasionBps:'Speed',
  hasteBps:'Speed',critChanceBps:'Crit Rate',damageReductionBps:'Damage Reduction',retaliationBps:'Damage Retaliation',wardBps:'Elemental Ward',
  shieldStrengthBps:'Shield Strength',maxHpBps:'Max HP',healingPowerBps:'Ability Power',physicalDamageBps:'Physical Damage',fireDamageBps:'Fire Damage',
@@ -113,7 +120,7 @@ const MAJOR_NAMES:Readonly<Record<string,readonly [string,string,string]>>={
  attackFlat:['Honed Strikes','Brutal Edge','Killing Intent'],defenseFlat:['Iron Skin','Steel Plating','Stoneguard'],
  maxHpFlat:['Hardy Frame','Deep Reserves','Lifeblood'],maxHpBps:['Vigor','Endurance','Undying Frame'],
  healingPowerFlat:['Mending Touch','Gentle Hands','Warm Light'],healingPowerBps:['Wellspring','Overflowing Grace','Second Dawn'],
- accuracyBps:['Keen Eye','True Aim','Steady Hand'],evasionBps:['Light Feet','Slip Away','Blur'],
+ accuracyBps:['Keen Eye','True Aim','Steady Hand'],lightSpeed:['Light Feet','Slip Away','Blur'],
  hasteBps:['Quickening','Flow','Swift Hands'],critChanceBps:['Weak Spots','Precise Cuts','Lethal Focus'],
  damageReductionBps:['Unbroken','Hold the Line','Bastion Stance'],retaliationBps:['Thorns','Answer in Kind','Spiked Guard'],
  wardBps:['Runed Shell','Warding Sigil','Spell Mantle'],shieldStrengthBps:['Reinforced Shield','Barrier Craft','Layered Guard'],
@@ -127,7 +134,7 @@ const MAJOR_NAMES:Readonly<Record<string,readonly [string,string,string]>>={
  * Defense is also flat subtraction from incoming damage (×.58, no diminishing
  * returns, floor of 1), so a point of it already buys more than a point of
  * attack; four of them made every other node on the board a mistake. */
-const SMALL:Readonly<Record<string,number>>={attackFlat:1,defenseFlat:1,maxHpFlat:5,healingPowerFlat:1,accuracyBps:50,evasionBps:50,critChanceBps:25,damageReductionBps:50};
+const SMALL:Readonly<Record<string,number>>={attackFlat:1,defenseFlat:1,maxHpFlat:5,healingPowerFlat:1,accuracyBps:50,lightSpeed:50,critChanceBps:25,damageReductionBps:50};
 const smallAmount=(stat:string)=>SMALL[stat]??100;
 export function statTreeLabelV2(stat:string){return STAT_LABELS[stat]??stat;}
 /** Use the same displayed flat-stat units as the Character screen. */
@@ -151,9 +158,15 @@ const round=(value:number)=>Math.round(value*1000)/1000;
 function build(classId:ClassId):StatTreeV2{
  const def=TREES[classId],nodes:StatTreeNodeV2[]=[],used=new Map<string,number>();
  const link=(a:StatTreeNodeV2,b:StatTreeNodeV2)=>{a.neighbors.push(b.id);b.neighbors.push(a.id);};
- const majorName=(stat:string)=>{const n=used.get(stat)??0;used.set(stat,n+1);return MAJOR_NAMES[stat]?.[n%3]??'Greater '+statTreeLabelV2(stat);};
- const place=(path:number,local:string,kind:StatTreeKindV2,effects:StatTreeEffectV2[],name:string,radius:number,angle:number,bridge=false,effect?:StatTreeKeystoneEffectV2):StatTreeNodeV2=>{
+ const majorName=(stat:string)=>{const n=used.get(stat)??0;used.set(stat,n+1);return MAJOR_NAMES[stat]?.[n%3]??'Greater '+statTreeLabelV2(slotStat(stat));};
+ const place=(path:number,local:string,kind:StatTreeKindV2,slots:StatTreeEffectV2[],name:string,radius:number,angle:number,bridge=false,effect?:StatTreeKeystoneEffectV2):StatTreeNodeV2=>{
   const axis=-90+path*120;
+  // A node naming two Speed slots awards one Speed amount, not two lines.
+  const effects:StatTreeEffectV2[]=[];
+  for(const slot of slots){
+   const stat=slotStat(slot.stat),same=effects.findIndex(effect=>effect.stat===stat);
+   if(same<0)effects.push({stat,amount:slot.amount});else effects[same]={stat,amount:effects[same].amount+slot.amount};
+  }
   const node:StatTreeNodeV2={id:classId+':'+path+':'+local,path,kind,stat:effects[0].stat,amount:effects[0].amount,effects,name,bridge,
     ...(effect?{effect}:{}),
    x:round(radius*Math.sin(rad(angle))),y:round(radius*Math.cos(rad(angle))),
@@ -169,7 +182,7 @@ function build(classId:ClassId):StatTreeV2{
   const theme=pathDef.theme,ends:StatTreeNodeV2[]=[];
   const trunk:StatTreeNodeV2[]=[];
   for(let step=1;step<=TRUNK;step+=1){
-   const stat=theme[(step-1)%2],node=place(path,'t'+step,'small',minor(stat),statTreeLabelV2(stat),step,0);
+   const stat=theme[(step-1)%2],node=place(path,'t'+step,'small',minor(stat),statTreeLabelV2(slotStat(stat)),step,0);
    if(step===1)node.root=true;else link(trunk[trunk.length-1],node);
    trunk.push(node);
   }
@@ -179,11 +192,11 @@ function build(classId:ClassId):StatTreeV2{
   ],pathDef.name+' Keystone',TRUNK+1.1,0,false,pathDef.effect));
   BRANCHES.forEach((branch,index)=>{
    const stat=theme[index],other=theme[index+2],at=(step:number)=>branch.side*branch.fan[step];
-   const a=place(path,'b'+index+'a','small',minor(stat),statTreeLabelV2(stat),branch.from+.55,at(0));
-   const b=place(path,'b'+index+'b','small',minor(other),statTreeLabelV2(other),branch.from+1.1,at(1));
-   const c=place(path,'b'+index+'c','small',minor(stat),statTreeLabelV2(stat),branch.from+1.65,at(2));
+   const a=place(path,'b'+index+'a','small',minor(stat),statTreeLabelV2(slotStat(stat)),branch.from+.55,at(0));
+   const b=place(path,'b'+index+'b','small',minor(other),statTreeLabelV2(slotStat(other)),branch.from+1.1,at(1));
+   const c=place(path,'b'+index+'c','small',minor(stat),statTreeLabelV2(slotStat(stat)),branch.from+1.65,at(2));
    const big=place(path,'b'+index+'n','notable',major(stat,other),majorName(stat),branch.from+2.3,at(2)*1.04);
-   const fork=place(path,'b'+index+'f','small',minor(other),statTreeLabelV2(other),branch.from+1.45,at(2)+branch.side*(branch.from<3?14:9));
+   const fork=place(path,'b'+index+'f','small',minor(other),statTreeLabelV2(slotStat(other)),branch.from+1.45,at(2)+branch.side*(branch.from<3?14:9));
    const side=place(path,'b'+index+'m','notable',major(other,stat),majorName(other),branch.from+2.05,at(2)+branch.side*(branch.from<3?19:12));
    link(trunk[branch.from-1],a);link(a,b);link(b,c);link(c,big);link(b,fork);link(fork,side);
    ends[index]=side;
@@ -195,7 +208,7 @@ function build(classId:ClassId):StatTreeV2{
   const next=(path+1)%3,a=pathDef.theme[0],b=def.paths[next].theme[0];
   const chain=BRIDGE.map((spot,i)=>i===2
    ?place(path,'x'+i,'notable',[{stat:a,amount:smallAmount(a)*2},{stat:b,amount:smallAmount(b)*2}],pathDef.name+' & '+def.paths[next].name,spot.radius,spot.angle,true)
-   :place(path,'x'+i,'small',minor(i<2?a:b),statTreeLabelV2(i<2?a:b),spot.radius,spot.angle,true));
+   :place(path,'x'+i,'small',minor(i<2?a:b),statTreeLabelV2(slotStat(i<2?a:b)),spot.radius,spot.angle,true));
   link(outerMajors[path][2],chain[0]);
   for(let i=1;i<chain.length;i+=1)link(chain[i-1],chain[i]);
   link(chain[chain.length-1],outerMajors[next][3]);

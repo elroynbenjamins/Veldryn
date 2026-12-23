@@ -1,6 +1,6 @@
 import {itemDef} from '../content/items';
 import {gemRolledValueV1} from '../content/gems-v1';
-import {gemFamilyV2,gemRolledValueV2,nativeGemStatDisplayV2,normalizeGemRollPercentV2} from '../content/gems-v2';
+import {GEM_ROLL_MAX_PERCENT_V2,GEM_ROLL_MIN_PERCENT_V2,gemFamilyV2,gemRolledValueV2,nativeGemStatDisplayV2,normalizeGemRollPercentV2} from '../content/gems-v2';
 import {gemEffectDescription,legacyGemBonusValue} from './equipment-enhancement';
 import {gemProgressionFamily,gemProgressionMeta} from './gem-progression-v1';
 
@@ -40,4 +40,10 @@ export function socketedGemSummary(gemId:string,rollPercent?:number):SocketedGem
  if(!native)return {name,grade,bonuses:[{value:'+'+percent(rolled),label:STAT_LABELS_V1[familyId]}]};
  const roll=(normalizeGemRollPercentV2(rollPercent)??100)/100;
  return {name,grade,bonuses:nativeGemStatDisplayV2(familyId,grade).map(row=>({value:'+'+percent(row.value*roll),label:SHORT_LABELS[row.label]??row.label}))};
+}
+
+/** Lowest to highest possible roll for a gem that is not socketed yet. */
+export function socketedGemRange(gemId:string):SocketedGemSummary{
+ const min=socketedGemSummary(gemId,GEM_ROLL_MIN_PERCENT_V2),max=socketedGemSummary(gemId,GEM_ROLL_MAX_PERCENT_V2);
+ return {...socketedGemSummary(gemId),bonuses:min.bonuses.map((row,index)=>({...row,value:row.value.replace('%','')+'–'+max.bonuses[index].value.replace('+','')}))};
 }

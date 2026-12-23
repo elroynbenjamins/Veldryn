@@ -1,4 +1,6 @@
-import {useGameplayText} from '../i18n/gameplay';
+import {localizeGameplay,useGameplayText} from '../i18n/gameplay';
+import type {Language} from '../i18n/languages';
+import {socketGemBonus,socketGemBonusRange,socketGemTitle} from '../i18n/socketed-gem-text';
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {playSound} from '../storage/audio';
 import {Animated,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
@@ -17,8 +19,8 @@ import {GameButton} from './GameButton';
 
 import {ActionFeedback} from './ActionFeedback';
 import {enhancementFeedback,enhancementPityBonusPct,type EnhancementFeedbackResult} from '../core/visual-feedback';
-import {canonicalGemMetaV1,effectFamilyCopiesV1,formatGemRollRangeV1,formatGemValueV1,recommendedEffectFamiliesV1,resonanceForFamilyV1} from '../core/gem-progression-v1';
-import {GEM_GRADE_LABEL_V1,GEM_ROLL_MIN_PERCENT_V1,GEM_ROLL_MAX_PERCENT_V1,GEM_ROLL_STEP_PERCENT_V1} from '../content/gems-v1';
+import {canonicalGemMetaV1,effectFamilyCopiesV1,gemProgressionMeta,recommendedEffectFamiliesV1,resonanceForFamilyV1} from '../core/gem-progression-v1';
+import {GEM_ROLL_MIN_PERCENT_V1,GEM_ROLL_MAX_PERCENT_V1,GEM_ROLL_STEP_PERCENT_V1} from '../content/gems-v1';
 import {gemPouchText} from '../i18n/gem-pouch-ui';
 import {GemArtwork} from './GemArtwork';
 import {GoldIcon} from './GoldIcon';
@@ -52,17 +54,14 @@ function UpgradeResultMoment({feedback,itemId,state,reduceMotion}:{feedback:Enha
   </Animated.View>;
 }
 
-function gemResultDetail(state:GameState,gemId:string,previewItemId?:string,installed=false){
-  const gem=itemDef(gemId),meta=canonicalGemMetaV1(gem.id);
-  if(meta){
-    const enhancement=installed&&previewItemId?gearEnhancement(state,previewItemId):undefined;
-    const roll=enhancement?(meta.kind==='stat'?enhancement.statGemRollPercent:enhancement.effectGemRollPercent):undefined;
-    const value=installed?formatGemValueV1(meta.familyId,meta.grade,roll):formatGemRollRangeV1(meta.familyId,meta.grade);
-    return meta.kind==='stat'
-      ?`${GEM_GRADE_LABEL_V1[meta.grade]} · ${value}`
-      :`${value} · ${gemEffectDescription(gem.id)} · Resonance ${previewItemId?Math.min(3,effectFamilyCopiesV1(state,meta.familyId,previewItemId)+1):resonanceForFamilyV1(state,meta.familyId).resonance}/III`;
-  }
-  return gemSocketKind(gem.id)==='stat'&&gem.gemStat?`+${Number(((gem.gemPercent??0)*100).toFixed(3))}% ${gem.gemStat}`:gemEffectDescription(gem.id);
+function gemResultDetail(language:Language,state:GameState,gemId:string,previewItemId?:string,installed=false){
+  const gemMeta=gemProgressionMeta(gemId),meta=canonicalGemMetaV1(gemId);
+  const enhancement=installed&&previewItemId?gearEnhancement(state,previewItemId):undefined;
+  const roll=gemSocketKind(gemId)==='stat'?enhancement?.statGemRollPercent:enhancement?.effectGemRollPercent;
+  const bonus=installed?socketGemBonus(language,gemId,roll):socketGemBonusRange(language,gemId);
+  if(gemMeta?.kind!=='effect')return bonus;
+  const description=localizeGameplay(language,gemEffectDescription(gemId));
+  return bonus+' · '+description+(meta?` · Resonance ${previewItemId?Math.min(3,effectFamilyCopiesV1(state,meta.familyId,previewItemId)+1):resonanceForFamilyV1(state,meta.familyId).resonance}/III`:'');
 }
 function GemRollQuality({percent}:{percent?:number}){
  const {language}=useGameplayText();const gp=(label:string)=>gemPouchText(language,label);
@@ -82,11 +81,10 @@ function GemSocketResultMoment({feedback,state,itemId,reduceMotion}:{feedback:En
   if(!change)return <ActionFeedback message={feedback.message} tone={feedback.tone} reduceMotion={reduceMotion}/>;
   const current=change.gemId?itemDef(change.gemId):undefined,previous=change.previousGemId?itemDef(change.previousGemId):undefined;
   const color=change.socketKind==='effect'?C.special:C.info,title=change.action==='socketed'?gt("GEM SOCKETED"):change.action==='replaced'?gt("GEM REPLACED"):change.action==='improved'?gp('GEM IMPROVED'):gt("GEM EXTRACTED");
-  const headline=change.action==='replaced'?`${previous?.name??gt("Previous gem")} → ${current?.name??gt("New gem")}`:change.action==='extracted'?(previous?.name??gt("Gem")):(current?.name??gt("Gem"));
-  const meta=current?canonicalGemMetaV1(current.id):undefined;
-  const detail=change.action==='extracted'?gt('Gem extraction is no longer available.'):change.action==='improved'&&meta
-    ?formatGemValueV1(meta.familyId,meta.grade,change.previousRollPercent)+' → '+formatGemValueV1(meta.familyId,meta.grade,change.rollPercent)
-    :current?gemResultDetail(state,current.id,itemId,true):feedback.message;
+  const headline=change.action==='replaced'?`${previous?socketGemTitle(language,previous.id):gt("Previous gem")} → ${current?socketGemTitle(language,current.id):gt("New gem")}`:change.action==='extracted'?(previous?socketGemTitle(language,previous.id):gt("Gem")):(current?socketGemTitle(language,current.id):gt("Gem"));
+  const detail=change.action==='extracted'?gt('Gem extraction is no longer available.'):change.action==='improved'&&current
+    ?socketGemBonus(language,current.id,change.previousRollPercent)+' → '+socketGemBonus(language,current.id,change.rollPercent)
+    :current?gemResultDetail(language,state,current.id,itemId,true):feedback.message;
   return <Animated.View accessibilityLiveRegion="polite" style={[s.gemResult,{borderColor:color,transform:[{scale}]}]}>
     <View style={s.resultTop}><Text style={[s.resultTitle,{color}]}>{title}</Text><Text style={[s.gemSlotLabel,{color}]}>{change.socketKind==='stat'?'STAT':'EFFECT'}</Text></View>
     <View style={s.gemResultBody}>{(current?.id??previous?.id)?<GemArtwork itemId={(current?.id??previous!.id)} size={48} framed={false}/>:null}<View style={s.flex}><Text style={s.gemResultName}>{headline}</Text><Text style={s.resultCopy}>{detail}{change.action==='replaced'?' · Previous gem destroyed.':''}</Text></View></View>
@@ -205,24 +203,24 @@ export function EquipmentEnhancementModal({visible,state,itemId,onClose,onUpgrad
           const blocked=Boolean(perfected||oldGemReroll||(meta&&activeSocketKind==='effect'&&effectFamilyCopiesV1(state,meta.familyId,itemId)>=3));
           return <Pressable key={gem.id} accessibilityRole="button" accessibilityState={{selected:selectedGemId===gem.id,disabled:blocked||busy}} onPress={()=>{setSelectedGemId(gem.id);setPendingGemAction(null)}} disabled={blocked||busy} style={[s.compactCandidate,selectedGemId===gem.id&&s.compactCandidateSelected]}>
             <GemArtwork itemId={gem.id} size={44} framed={false}/>
-            <View style={s.flex}><Text numberOfLines={1} style={[s.socketTitle,{color:gemRarity.color}]}>{gem.name}</Text><Text style={s.compactCandidateMeta} numberOfLines={2}>{(meta&&!gemResultDetail(state,gem.id,itemId).startsWith(GEM_GRADE_LABEL_V1[meta.grade])?GEM_GRADE_LABEL_V1[meta.grade]+' · ':'')+gemResultDetail(state,gem.id,itemId)+' · ×'+combinedQuantity(state,gem.id)}</Text>{recommended?<Text style={s.compactRecommended}>{'★ '+gt("Recommended")}</Text>:null}{gem.id===equippedGemId?<Text style={s.compactRecommended}>{gt("Equipped")}{perfected?' · '+gp('Maximum roll'):''}</Text>:null}{oldGemReroll?<Text style={s.missing}>{gp('Reroll unavailable')}</Text>:blocked&&!perfected?<Text style={s.missing}>{gt("Limit")}</Text>:null}</View>
+            <View style={s.flex}><Text numberOfLines={1} style={[s.socketTitle,{color:gemRarity.color}]}>{socketGemTitle(language,gem.id)}</Text><Text style={s.compactCandidateMeta} numberOfLines={2}>{gemResultDetail(language,state,gem.id,itemId)+' · ×'+combinedQuantity(state,gem.id)}</Text>{recommended?<Text style={s.compactRecommended}>{'★ '+gt("Recommended")}</Text>:null}{gem.id===equippedGemId?<Text style={s.compactRecommended}>{gt("Equipped")}{perfected?' · '+gp('Maximum roll'):''}</Text>:null}{oldGemReroll?<Text style={s.missing}>{gp('Reroll unavailable')}</Text>:blocked&&!perfected?<Text style={s.missing}>{gt("Limit")}</Text>:null}</View>
             {perfected?<Text style={s.compactChooseMax}>MAX</Text>:<SelectMark state={gem.id===equippedGemId?'done':selectedGemId===gem.id?'on':'off'}/>}
           </Pressable>
         })}
         {candidates.length===0?<Text style={s.reason}>{activeSocketKind==='stat'?gt("No Stat Gems owned."):gt("No Effect Gems owned. Visit the Codex to find more.")}</Text>:null}
         {candidates.length>4?<Pressable accessibilityRole="button" accessibilityState={{expanded:showAllCandidates}} onPress={()=>setShowAllCandidates(v=>!v)} style={s.detailToggle}><Text style={s.detailToggleText}>{showAllCandidates?gt("Show fewer gems"):gt("See all owned gems")}</Text><Text style={s.detailToggleMark}>{showAllCandidates?'−':'+'}</Text></Pressable>:null}
         {selectedGem&&!pendingGemAction?<View style={s.compactPreview}><Text style={s.section}>{gt("Change preview")}</Text>
-          <View style={s.compactPreviewRow}><Text style={s.compactPreviewBefore} numberOfLines={2}>{equippedGemId?itemDef(equippedGemId).name:gt("Empty socket")}</Text><Text style={s.arrow}>→</Text><Text style={s.compactPreviewAfter} numberOfLines={2}>{selectedGem.name}</Text></View>
-          <Text style={s.meta}>{gemResultDetail(state,selectedGem.id,itemId)}</Text>
+          <View style={s.compactPreviewRow}><Text style={s.compactPreviewBefore} numberOfLines={2}>{equippedGemId?socketGemTitle(language,equippedGemId):gt("Empty socket")}</Text><Text style={s.arrow}>→</Text><Text style={s.compactPreviewAfter} numberOfLines={2}>{socketGemTitle(language,selectedGem.id)}</Text></View>
+          <Text style={s.meta}>{gemResultDetail(language,state,selectedGem.id,itemId)}</Text>
           {equippedGemId&&equippedGemId!==selectedGem.id?<Text style={s.rule}>{gt('The old gem is permanently destroyed when replaced.')}</Text>:null}
         </View>:null}
         {pendingGemAction&&(()=>{
           const current=itemDef(pendingGemAction.currentGemId),next=itemDef(pendingGemAction.gemId),canAffordFee=combinedQuantity(state,next.id)>0;
           return <View style={s.gemConfirm}>
             <Text style={s.gemConfirmTitle}>{pendingGemAction.kind==='reroll'?gp('Improve gem roll?'):gt("Replace gem?")}</Text>
-            <View style={s.gemCompareArt}><GemArtwork itemId={current.id} size={44} framed={false}/><Text style={s.gemCompareArrow}>→</Text><GemArtwork itemId={next.id} size={44} framed={false}/><View style={s.flex}><Text style={s.gemConfirmText} numberOfLines={2}>{current.name+' → '+next.name}</Text><Text style={s.rule}>{pendingGemAction.kind==='reroll'?gp('One duplicate gem is consumed; the higher roll is kept.'):gt('The old gem is permanently destroyed. Replacements do not refund gems.')}</Text></View></View>
-            <Text style={s.gemConfirmCompare}>{gemResultDetail(state,current.id,itemId,true)} → {gemResultDetail(state,next.id,itemId)}</Text>
-            <Text style={[s.gemConfirmCost,!canAffordFee&&s.missing]}>{gt("Cost")+' · 1× '+next.name}</Text>
+            <View style={s.gemCompareArt}><GemArtwork itemId={current.id} size={44} framed={false}/><Text style={s.gemCompareArrow}>→</Text><GemArtwork itemId={next.id} size={44} framed={false}/><View style={s.flex}><Text style={s.gemConfirmText} numberOfLines={2}>{socketGemTitle(language,current.id)+' → '+socketGemTitle(language,next.id)}</Text><Text style={s.rule}>{pendingGemAction.kind==='reroll'?gp('One duplicate gem is consumed; the higher roll is kept.'):gt('The old gem is permanently destroyed. Replacements do not refund gems.')}</Text></View></View>
+            <Text style={s.gemConfirmCompare}>{gemResultDetail(language,state,current.id,itemId,true)} → {gemResultDetail(language,state,next.id,itemId)}</Text>
+            <Text style={[s.gemConfirmCost,!canAffordFee&&s.missing]}>{gt("Cost")+' · 1× '+socketGemTitle(language,next.id)}</Text>
             {!canAffordFee?<Text style={s.reason}>{gt("Not enough materials for this change.")}</Text>:null}
             <Text style={s.compactHint}>{gt("Confirm below to apply this change.")}</Text>
           </View>;
@@ -234,8 +232,8 @@ export function EquipmentEnhancementModal({visible,state,itemId,onClose,onUpgrad
           return <View key={slot.kind} style={s.compactSocket}>
             <Pressable accessibilityRole="button" style={s.compactSocketSelect} onPress={()=>openGemSelection(slot.kind)} disabled={busy}>
               {gem?<GemArtwork itemId={gem.id} size={46} framed={false}/>:<View style={s.compactEmptyGem}><SocketMark kind={slot.kind} size={30}/></View>}
-              <View style={s.flex}><Text style={s.slotEyebrow}>{slot.label}</Text><Text numberOfLines={1} style={s.socketTitle}>{gem?.name??gt("Empty socket")}</Text><Text numberOfLines={2} style={s.compactCandidateMeta}>{gem?gemResultDetail(state,gem.id,itemId,true):slot.kind==='stat'?gt("Adds a stat bonus"):gt("Adds a combat effect")}</Text>
-                {gem&&canonicalGemMetaV1(gem.id)?<GemRollQuality percent={slot.kind==='stat'?enhancement.statGemRollPercent:enhancement.effectGemRollPercent}/>:null}</View>
+              <View style={s.flex}><Text style={s.slotEyebrow}>{slot.label}</Text><Text numberOfLines={1} style={s.socketTitle}>{gem?socketGemTitle(language,gem.id):gt("Empty socket")}</Text><Text numberOfLines={2} style={s.compactCandidateMeta}>{gem?gemResultDetail(language,state,gem.id,itemId,true):slot.kind==='stat'?gt("Adds a stat bonus"):gt("Adds a combat effect")}</Text>
+                {gem&&gemProgressionMeta(gem.id)?<GemRollQuality percent={slot.kind==='stat'?enhancement.statGemRollPercent:enhancement.effectGemRollPercent}/>:null}</View>
             </Pressable>
             <GameButton compact title={gem?gt("Change"):gt("Add gem")} disabled={busy} onPress={()=>openGemSelection(slot.kind)}/>
           </View>;

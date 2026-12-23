@@ -23,7 +23,7 @@ import {ConfirmModal} from '../components/ConfirmModal';
 import {EquipmentEnhancementModal} from '../components/EquipmentEnhancementModal';
 import {GemCodexModal} from '../components/GemCodexModal';
 import {gearEnhancement} from '../core/equipment-enhancement';
-import {socketedGemSummary} from '../core/socketed-gem-summary';
+import {socketGemBonus,socketGemTitle} from '../i18n/socketed-gem-text';
 import {equipmentDecisionModel} from '../core/equipment-decision';
 import {rarityMeta,rarityNameColor} from '../core/item-rarity';
 import {bonusRollQualityRarity} from '../core/bonus-roll-quality';
@@ -161,12 +161,8 @@ export function CharacterScreen({state,confirmedTree,onEquip,onEquipInstance,onE
   const selected=model.slots.find(entry=>entry.slot===selectedSlot)??model.slots[0],selectedEnhancement=selected.item?gearEnhancement(state,selected.item.id):null;
   const equippedGemText=(gemId:string|undefined,kind:'stat'|'effect')=>{
     if(!gemId)return null;
-    const gem=socketedGemSummary(gemId,kind==='stat'?selectedEnhancement?.statGemRollPercent:selectedEnhancement?.effectGemRollPercent);
-    const statLabel=(label:string)=>{const translated=profileText(language,label);return translated===label?gl(label):translated;};
-    return {
-      title:gem.grade?gl(gem.name)+' - G'+gem.grade:localizedItemName(language,gemId),
-      bonus:gem.detail?detailText(gem.detail):gem.bonuses.map(row=>row.value+' '+statLabel(row.label)).join(' · '),
-    };
+    const roll=kind==='stat'?selectedEnhancement?.statGemRollPercent:selectedEnhancement?.effectGemRollPercent;
+    return {title:socketGemTitle(language,gemId),bonus:socketGemBonus(language,gemId,roll)};
   };
   const equippedGemLabel=(gemId:string|undefined,kind:'stat'|'effect')=>{
     const gem=equippedGemText(gemId,kind);

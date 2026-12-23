@@ -1,6 +1,9 @@
 /**
  * Party Events — the finale as something to watch.
  *
+ * The finale is one continuous fight up the tiers, so every tier fought is kept: the tiers the
+ * party cleared in a few beats each, the last one (where it fell, or the twelfth) in full.
+ *
  * Turns the authoritative combat log of one finale tier into a short list of beats the app can
  * play back: the boss's named casts and phases, interrupts, members going down, and the party's
  * damage in five-second strikes with the boss's health after each. It only reads the log the
@@ -9,8 +12,9 @@
 import type {CombatEvent} from '../combat/types';
 
 export const PARTY_FINALE_REPLAY_VERSION='party-finale-replay-v1' as const;
-export const PARTY_FINALE_REPLAY_MAX_TIERS=3;
-export const PARTY_FINALE_REPLAY_MAX_BEATS=48;
+/** Beats kept for the last tier fought, and for each tier before it. */
+export const PARTY_FINALE_REPLAY_MAX_BEATS=36;
+export const PARTY_FINALE_REPLAY_EARLY_BEATS=8;
 const STRIKE_WINDOW_MS=5000;
 
 export type PartyFinaleReplayBeatKind='strike'|'boss_cast'|'boss_shield'|'phase'|'interrupt'|'down';
@@ -24,6 +28,8 @@ export interface PartyFinaleReplayBeat {
   a?:string;
   /** Account id of the member: the top damage dealer of a strike, the interrupter, the one who went down. */
   by?:string;
+  /** boss_cast only: the account id of the member it was aimed at. Absent when it hits the whole party. */
+  to?:string;
   /** Damage of a strike, or the size of a boss shield. */
   n?:number;
   /** Health of each member after this beat, in thousandths, in the order of the tier's party. */
@@ -46,16 +52,6 @@ export interface PartyFinaleReplayTier {
   beats:PartyFinaleReplayBeat[];
 }
 
-/** Which tiers are worth showing: the opening, the last one cleared and the one the party fell on. */
-export function partyFinaleReplayTierPicks(tiersFought:number,tiersCleared:number):number[] {
-  if(!Number.isInteger(tiersFought)||tiersFought<1)return [];
-  const picks=new Set<number>([1,tiersFought]);
-  if(tiersCleared>=1&&tiersCleared<=tiersFought)picks.add(tiersCleared);
-  // A clean sweep has no fall to show: add the midpoint so the climb is still felt.
-  if(tiersCleared===tiersFought&&tiersFought>2)picks.add(Math.ceil(tiersFought/2));
-  return [...picks].sort((a,b)=>a-b).slice(-PARTY_FINALE_REPLAY_MAX_TIERS).sort((a,b)=>a-b);
-}
-
 export function buildPartyFinaleReplayTier(input:{
   tier:number;cleared:boolean;reason:'victory'|'wipe'|'timeout';durationMs:number;clockMs:number;
   bossId:string;bossMaxHp:number;
@@ -63,6 +59,10 @@ export function buildPartyFinaleReplayTier(input:{
   members:ReadonlyMap<string,string>;
   /** The party as it entered the fight, in a stable order. */
   party:readonly {characterId:string;accountId:string;classId?:string;maxHp:number}[];
+  /** Boss abilities that hit the whole party rather than one member. */
+  partyWideAbilityIds?:ReadonlySet<string>;
+  /** How many beats to keep. */
+  maxBeats?:number;
   events:readonly CombatEvent[];
 }):PartyFinaleReplayTier {
   const maxHp=Math.max(1,input.bossMaxHp);
@@ -98,7 +98,8 @@ export function buildPartyFinaleReplayTier(input:{
       dealt+=event.amount;windowDamage+=event.amount;
       if(actor)windowBy.set(actor,(windowBy.get(actor)??0)+event.amount);
     }else if(event.type==='cast_complete'&&event.actorId===input.bossId&&event.abilityId){
-      beats.push({t:Math.round(event.atMs),k:'boss_cast',hp:hp(),a:event.abilityId});
+      beats.push({t:Math.round(event.atMs),k:'boss_cast',hp:hp(),a:event.abilityId,
+        ...(target&&!input.partyWideAbilityIds?.has(event.abilityId)?{to:target}:{})});
     }else if(event.type==='shield'&&event.actorId===input.bossId&&event.targetId===input.bossId&&event.amount&&event.amount>0){
       beats.push({t:Math.round(event.atMs),k:'boss_shield',hp:hp(),n:Math.round(event.amount)});
     }else if(event.type==='phase'&&event.actorId===input.bossId&&event.abilityId){
@@ -110,15 +111,27 @@ export function buildPartyFinaleReplayTier(input:{
     }
   }
   flush(Math.min(input.durationMs,windowEnd));
-  // Too many beats: keep every story beat and thin the strikes evenly, never the last one.
+  // Too many beats: the last beat always stays (it carries the final health), then the moments
+  // that tell the story, most important first, then strikes spread evenly. A dropped strike's
+  // damage is added to the next one kept, so the numbers still add up.
   let kept=made as PartyFinaleReplayBeat[];
-  if(kept.length>PARTY_FINALE_REPLAY_MAX_BEATS){
-    const story=kept.filter(beat=>beat.k!=='strike'&&beat.k!=='boss_shield').slice(0,PARTY_FINALE_REPLAY_MAX_BEATS-8);
-    const rest=kept.filter(beat=>!story.includes(beat));
-    const room=Math.max(1,PARTY_FINALE_REPLAY_MAX_BEATS-story.length);
-    const step=rest.length/room;
-    const thinned=Array.from({length:Math.min(room,rest.length)},(_,i)=>rest[Math.min(rest.length-1,Math.floor((i+1)*step)-1)]!);
-    kept=[...story,...new Set(thinned)].sort((a,b)=>a.t-b.t);
+  const maxBeats=Math.max(3,Math.floor(input.maxBeats??PARTY_FINALE_REPLAY_MAX_BEATS));
+  if(kept.length>maxBeats){
+    const all=kept,last=all[all.length-1]!;
+    const strikes=all.filter(beat=>beat.k==='strike'&&beat!==last);
+    const story=all.filter(beat=>beat.k!=='strike'&&beat!==last);
+    const strikeRoom=Math.min(strikes.length,Math.max(2,Math.ceil((maxBeats-1)/2)));
+    const order:PartyFinaleReplayBeatKind[]=['down','phase','boss_cast','interrupt','boss_shield'];
+    const storyKept=new Set([...story].sort((a,b)=>order.indexOf(a.k)-order.indexOf(b.k)||a.t-b.t).slice(0,Math.max(0,maxBeats-1-strikeRoom)));
+    const strikeKept=new Set(Array.from({length:strikeRoom},(_,i)=>strikes[Math.min(strikes.length-1,Math.floor((i+1)*strikes.length/strikeRoom)-1)]!));
+    let carried=0;
+    kept=[];
+    for(const beat of all){
+      if(beat.k==='strike'){
+        if(beat===last||strikeKept.has(beat)){kept.push({...beat,n:(beat.n??0)+carried});carried=0;}
+        else carried+=beat.n??0;
+      }else if(beat===last||storyKept.has(beat))kept.push(beat);
+    }
   }
   return {tier:input.tier,cleared:input.cleared,reason:input.reason,durationMs:Math.round(input.durationMs),
     clockMs:input.clockMs,bossMaxHp:Math.round(maxHp),

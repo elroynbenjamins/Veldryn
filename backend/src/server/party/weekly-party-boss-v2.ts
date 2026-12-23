@@ -20,7 +20,7 @@ import type {CombatantDefinition} from '../combat/types';
 import {deriveRole} from '../coop/role-readiness';
 import type {AuthoritativeLoadoutRecord, LoadoutRepository} from '../coop/loadout-snapshots';
 import {partyFinaleApproachEdge, type PartyFinaleApproachEdge} from './weekly-party-events-v2';
-import {buildPartyFinaleReplayTier,partyFinaleReplayTierPicks,PARTY_FINALE_REPLAY_VERSION,type PartyFinaleReplayTier} from './weekly-party-finale-replay-v1';
+import {buildPartyFinaleReplayTier,PARTY_FINALE_REPLAY_EARLY_BEATS,PARTY_FINALE_REPLAY_MAX_BEATS,PARTY_FINALE_REPLAY_VERSION,type PartyFinaleReplayTier} from './weekly-party-finale-replay-v1';
 import type {WeeklyPartyDifficulty, WeeklyPartyFamily, WeeklyPartyPreparation, PartySupplyOrder} from './weekly-party-events-v2';
 
 export const PARTY_EVENT_BOSS_MAX_TIERS=12;
@@ -349,10 +349,6 @@ export interface PartyBossResolution {
   replay:{version:typeof PARTY_FINALE_REPLAY_VERSION;tiers:PartyFinaleReplayTier[]};
 }
 
-function finalePicks(fights:PartyFinaleReplayTier[],fought:number,cleared:number):PartyFinaleReplayTier[] {
-  const wanted=new Set(partyFinaleReplayTierPicks(fought,cleared));
-  return fights.filter(fight=>wanted.has(fight.tier));
-}
 export function resolvePartyEventDayEightBoss(input:{
   eventId:string;
   family:WeeklyPartyFamily;
@@ -400,7 +396,9 @@ export function resolvePartyEventDayEightBoss(input:{
   const tiers:PartyBossTierResult[]=[];
   const memberAccounts=new Map(input.frozen.map(x=>[x.characterId,x.accountId] as const));
   const clockMs=PARTY_EVENT_BOSS_MAX_FIGHT_MS+((approachEdge?.extraSeconds??0)+preparation.extraSeconds)*1000;
-  const fights:PartyFinaleReplayTier[]=[];
+  // Every tier's fight is built in full and in brief; which one is kept depends on whether the
+  // tier turns out to be the last one fought.
+  const fights:{full:PartyFinaleReplayTier;brief:PartyFinaleReplayTier}[]=[];
   let tiersCleared=0,totalBossDamage=0,totalPossibleBossHp=0;
   for(let tier=1;tier<=PARTY_EVENT_BOSS_MAX_TIERS;tier++){
     const enemy=applyPartyFinaleApproachToBoss(
@@ -418,10 +416,13 @@ export function resolvePartyEventDayEightBoss(input:{
     totalBossDamage+=damage;totalPossibleBossHp+=enemy.stats.maxHp;
     tiers.push({tier,cleared:result.victory,bossMaxHp:enemy.stats.maxHp,
       bossRemainingHp:remaining,partyDamage:damage,durationMs:result.durationMs,reason:result.reason});
-    fights.push(buildPartyFinaleReplayTier({tier,cleared:result.victory,reason:result.reason,durationMs:result.durationMs,clockMs,
+    const recorded={tier,cleared:result.victory,reason:result.reason,durationMs:result.durationMs,clockMs,
       bossId:enemy.id,bossMaxHp:enemy.stats.maxHp,members:memberAccounts,events:result.events,
+      partyWideAbilityIds:new Set(enemy.abilities.filter(ability=>ability.target==='all_enemies').map(ability=>ability.id)),
       party:players.map(player=>({characterId:player.id,accountId:memberAccounts.get(player.id)!,
-        ...(player.classId?{classId:player.classId}:{}),maxHp:player.stats.maxHp}))}));
+        ...(player.classId?{classId:player.classId}:{}),maxHp:player.stats.maxHp}))};
+    fights.push({full:buildPartyFinaleReplayTier({...recorded,maxBeats:PARTY_FINALE_REPLAY_MAX_BEATS}),
+      brief:buildPartyFinaleReplayTier({...recorded,maxBeats:PARTY_FINALE_REPLAY_EARLY_BEATS})});
     for(const player of result.players){
       const row=aggregate.get(player.definition.id)!;
       row.damage+=Math.max(0,player.damageDone);
@@ -457,5 +458,5 @@ export function resolvePartyEventDayEightBoss(input:{
   return {ruleset:PARTY_EVENT_BOSS_RULESET,completedAtMs:input.nowMs,tiersCleared,highestTierReached:tiers.length,
     totalBossDamage:Math.round(totalBossDamage),totalPossibleBossHp:Math.round(totalPossibleBossHp),
     rewardBand,preparation,approach,contributions,tiers,
-    replay:{version:PARTY_FINALE_REPLAY_VERSION,tiers:finalePicks(fights,tiers.length,tiersCleared)}};
+    replay:{version:PARTY_FINALE_REPLAY_VERSION,tiers:fights.map((fight,index)=>index===fights.length-1?fight.full:fight.brief)}};
 }

@@ -28,7 +28,7 @@ export interface PartyEventFinaleTier{tier:number;cleared:boolean;bossMaxHp:numb
 export type PartyFinaleReplayBeatKind='strike'|'boss_cast'|'boss_shield'|'phase'|'interrupt'|'down';
 /** One moment of a finale fight. Mirrors weekly-party-finale-replay-v1 on the server. */
 export interface PartyFinaleReplayBeat{/** Milliseconds into the tier. */t:number;k:PartyFinaleReplayBeatKind;/** Boss health left, in thousandths. */hp:number;
- /** Ability or phase id. */a?:string;/** Account id of the member involved. */by?:string;/** Damage of a strike or size of a shield. */n?:number;
+ /** Ability or phase id. */a?:string;/** Account id of the member involved. */by?:string;/** boss_cast: the member it was aimed at; absent when it hits the whole party. */to?:string;/** Damage of a strike or size of a shield. */n?:number;
  /** Each member's health after this beat, in thousandths, in the order of the tier's party. */p?:number[]}
 export interface PartyFinaleReplayMember{/** Account id. */by:string;/** Combat class. */c?:string;maxHp:number}
 export interface PartyFinaleReplayTier{tier:number;cleared:boolean;reason:'victory'|'wipe'|'timeout';durationMs:number;clockMs:number;bossMaxHp:number;party?:PartyFinaleReplayMember[];beats:PartyFinaleReplayBeat[]}
@@ -224,6 +224,14 @@ export function partyFinaleReplayTiers(replay:readonly PartyFinaleReplayTier[]|n
     // Member health is shown only when the beat carries one sane value per member.
     .map(beat=>{const p=Array.isArray(beat.p)&&beat.p.length===party.length&&beat.p.every(Number.isFinite)?beat.p.map(value=>Math.max(0,Math.min(1000,value))):undefined;
      const {p:_dropped,...rest}=beat;return {...rest,hp:Math.max(0,Math.min(1000,beat.hp)),...(p?{p}:{})};})};}).filter(fight=>fight.beats.length>0);
+}
+/** The finale as one fight: every tier's opening, its beats in order, then the end. */
+export type PartyFinaleScriptStep={kind:'tier';fight:number}|{kind:'beat';fight:number;beat:number}|{kind:'end';fight:number};
+export function partyFinaleScript(fights:readonly PartyFinaleReplayTier[]):PartyFinaleScriptStep[]{
+ const steps:PartyFinaleScriptStep[]=[];
+ fights.forEach((fight,index)=>{steps.push({kind:'tier',fight:index});fight.beats.forEach((_,beat)=>steps.push({kind:'beat',fight:index,beat}));});
+ if(fights.length)steps.push({kind:'end',fight:fights.length-1});
+ return steps;
 }
 export const partyEventClock=(ms:number)=>{const total=Math.max(0,Math.ceil(ms/1000));return Math.floor(total/60)+':'+String(total%60).padStart(2,'0');};
 export type PartyEventTierState='cleared'|'fell'|'unreached';

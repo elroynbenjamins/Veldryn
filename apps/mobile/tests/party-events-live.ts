@@ -214,3 +214,11 @@ import {weeklyPartyBudget} from '../../../backend/src/server/party/weekly-party-
  if(fight([500,Number.NaN],two).beats[0]!.p!==undefined)throw new Error('broken health is dropped');
  if(fight([500,500],undefined).party!.length!==0||fight([1],[{by:'a',maxHp:0},{by:7,maxHp:5},{by:'b',maxHp:5}]).party!.length!==1)throw new Error('only real members are on the field');
 }
+{
+ // The finale plays as one fight: each tier opens, plays its beats in order, and only the last one ends it.
+ const live=require('../src/core/party-events-live') as typeof import('../src/core/party-events-live');
+ const tier=(n:number,beats:number)=>({tier:n,cleared:true,reason:'victory' as const,durationMs:1,clockMs:90000,bossMaxHp:10,beats:Array.from({length:beats},(_,i)=>({t:i,k:'strike' as const,hp:500}))});
+ const script=live.partyFinaleScript([tier(1,2),tier(2,1)]);
+ if(script.map(step=>step.kind+step.fight).join(' ')!=='tier0 beat0 beat0 tier1 beat1 end1')throw new Error('the finale runs straight through its tiers');
+ if(live.partyFinaleScript([]).length!==0)throw new Error('no fights, nothing to play');
+}

@@ -148,18 +148,16 @@ assert(repeat.totalBossDamage===result.totalBossDamage
   for(const key of ['reinforced','provisions','specialist'])
     assert(depth(key)>bare,'a finished preparation carries the party further: '+key+' '+depth(key).toFixed(3)+' vs '+bare.toFixed(3));
   // The finale is recorded as something to watch: at most three tiers, beats in order, real ids.
-  const {partyFinaleReplayTierPicks,PARTY_FINALE_REPLAY_MAX_BEATS}=require('../weekly-party-finale-replay-v1') as typeof import('../weekly-party-finale-replay-v1');
-  assert(JSON.stringify(partyFinaleReplayTierPicks(8,7))==='[1,7,8]','the opening, the last clear and the fall');
-  assert(JSON.stringify(partyFinaleReplayTierPicks(1,0))==='[1]','a party that falls on tier 1 sees that fight');
-  assert(JSON.stringify(partyFinaleReplayTierPicks(12,12))==='[1,6,12]','a clean sweep shows the climb');
-  assert(JSON.stringify(partyFinaleReplayTierPicks(2,1))==='[1,2]','no tier is shown twice');
+  const {PARTY_FINALE_REPLAY_MAX_BEATS,PARTY_FINALE_REPLAY_EARLY_BEATS}=require('../weekly-party-finale-replay-v1') as typeof import('../weekly-party-finale-replay-v1');
   const accounts=new Set(battleInput.frozen.map(member=>member.accountId));
-  assert(result.replay.tiers.length>=1&&result.replay.tiers.length<=3,'one to three fights are kept');
-  assert(result.replay.tiers[result.replay.tiers.length-1]!.tier===result.tiers.length,'the last fight is always kept');
+  assert(result.replay.tiers.length===result.tiers.length&&result.replay.tiers.every((fight,i)=>fight.tier===i+1),'the finale is one fight through every tier fought');
   for(const fight of result.replay.tiers){
     const summary=result.tiers[fight.tier-1]!;
     assert(fight.cleared===summary.cleared&&fight.reason===summary.reason&&fight.durationMs===Math.round(summary.durationMs),'a replay matches its tier result');
-    assert(fight.beats.length>0&&fight.beats.length<=PARTY_FINALE_REPLAY_MAX_BEATS,'a watchable, bounded number of beats');
+    const lastTier=fight.tier===result.tiers.length;
+    assert(fight.beats.length>0&&fight.beats.length<=(lastTier?PARTY_FINALE_REPLAY_MAX_BEATS:PARTY_FINALE_REPLAY_EARLY_BEATS),'earlier tiers are brief, the last one is told in full');
+    assert(Math.abs(fight.beats.filter(beat=>beat.k==='strike').reduce((sum,beat)=>sum+(beat.n??0),0)-summary.partyDamage)<=fight.beats.length,'the strikes still add up to the damage dealt');
+    assert(fight.beats.every(beat=>beat.to===undefined||(beat.k==='boss_cast'&&accounts.has(beat.to))),'an aimed attack names a party member');
     assert(fight.beats.every((beat,i)=>beat.hp>=0&&beat.hp<=1000&&beat.t>=0&&beat.t<=fight.clockMs&&(i===0||beat.t>=fight.beats[i-1]!.t)
       &&(i===0||beat.hp<=fight.beats[i-1]!.hp)&&(beat.by===undefined||accounts.has(beat.by))),'beats run forward, the boss only loses health, members are party members');
     assert(fight.beats.some(beat=>beat.k==='strike'&&(beat.n??0)>0),'the party is seen striking');

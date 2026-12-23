@@ -185,7 +185,10 @@ Deno.serve(async(req)=>{
     }
 
     const owner=await resolveOwner(admin,verified,knownOwner);
-    if(!owner)return new Response('purchase owner not linked yet',{status:503,headers:{'retry-after':'30'}});
+    if(!owner){
+      console.warn('[play-billing-rtdn] Owner not resolved for '+productType+' purchase'+(expectedProductId?' ('+expectedProductId+')':''));
+      return new Response('purchase owner not linked yet',{status:503,headers:{'retry-after':'60'}});
+    }
     const accountId=owner.accountId;
     verified={...verified,obfuscatedAccountId:owner.obfuscatedAccountId};
 

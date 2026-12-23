@@ -30,6 +30,7 @@ const EXTRA_RAW_INPUTS_V14:Readonly<Record<string,readonly [number,number,number
  ASHEN_MYRRH:[180,1080,1],
  OATHSTONE_ORE:[25,150,5],
  CROWNWOOD_LOG:[24,144,5],
+ OATHGLASS_FRAGMENT:[24,144,1],
 };
 const RARITY_MULTIPLIER_V14:Readonly<Record<ItemRarity,number>>={
  common:1,uncommon:1.25,rare:1.65,epic:2.5,legendary:4,mythic:6.5,

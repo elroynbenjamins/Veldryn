@@ -72945,6 +72945,35 @@ function extraAbilityDefinitionV2(name, classId) {
     effects: row.effects.map((e) => ({ ...e }))
   };
 }
+var PLAYER_BASE_ABILITIES_V2 = {
+  HEXWEAVER: [
+    {
+      id: "HX_CURSE",
+      name: "Black Thread",
+      cooldownMs: 6500,
+      castTimeMs: 600,
+      target: "current_target",
+      priority: 90,
+      effects: [{ kind: "damage", coeff: 0.65, damageType: "shadow" }, { kind: "dot", coeff: 0.3, damageType: "shadow", durationMs: 6e3, tickMs: 2e3 }]
+    },
+    {
+      id: "HX_NULL",
+      name: "Null Script",
+      cooldownMs: 7e3,
+      castTimeMs: 0,
+      target: "interruptible_casting_enemy",
+      priority: 80,
+      effects: [{ kind: "damage", coeff: 1.25, damageType: "arcane" }, { kind: "interrupt" }],
+      aiCondition: "target_casting"
+    }
+  ]
+};
+function playerBaseAbilityV2(name, classId, kit) {
+  const authored = PLAYER_BASE_ABILITIES_V2[classId];
+  if (!authored) return kit.find((a) => a.name === name) ?? extraAbilityDefinitionV2(name, classId);
+  const own = authored.find((a) => a.name === name);
+  return own ? { ...own, effects: own.effects.map((e) => ({ ...e })) } : extraAbilityDefinitionV2(name, classId);
+}
 function extraVariantRecipesV2(name, classId) {
   return ADDITIONAL_SKILLS_V2.find((x) => x.classId === classId && x.name === name)?.variants;
 }
@@ -73581,7 +73610,7 @@ function compileServerSkillBuildV2(serverEnabled, input, choiceElementalVariants
     if (!recipes) throw Error("combat_v2_skill_effect_unimplemented:" + record4.name);
     const index = record4.variants.findIndex((v) => v.id === slot.variantId);
     if (index < 0 || index >= recipes.length) throw Error("combat_v2_variant_effect_unimplemented");
-    const base = actor.abilities.find((a) => a.name === record4.name) ?? extraAbilityDefinitionV2(record4.name, verified.classId);
+    const base = playerBaseAbilityV2(record4.name, verified.classId, actor.abilities);
     if (!base) throw Error("combat_v2_missing_authoritative_technique:" + record4.name);
     const upgraded = applySpecializationStyleV2(
       verified.classId,

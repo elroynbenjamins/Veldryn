@@ -172,14 +172,14 @@ export function localProfileGear(state:GameState,selectedCharacterId?:string|nul
    statGemId:cleanId(enhancement?.statGemId),
    effectGemId:cleanId(enhancement?.effectGemId),
    gemIds:cleanGems(enhancement?.gemIds),
-   weaponBonusRollVersion:typeof (instance as Record<string,unknown>|undefined)?.weaponBonusRollVersion==='number'?(instance as Record<string,unknown>).weaponBonusRollVersion as WeaponBonusRollVersion:undefined,
-   equipmentBonusRollVersion:typeof (instance as Record<string,unknown>|undefined)?.equipmentBonusRollVersion==='number'?(instance as Record<string,unknown>).equipmentBonusRollVersion as EquipmentBonusRollVersion:undefined,
+   weaponBonusRollVersion:typeof instance?.weaponBonusRollVersion==='number'?instance.weaponBonusRollVersion:undefined,
+   equipmentBonusRollVersion:typeof instance?.equipmentBonusRollVersion==='number'?instance.equipmentBonusRollVersion:undefined,
   }];
  });
 }
 
 export interface ProfileBonusRollDetail{
- stat:string;
+ stat:WeaponBonusRoll['stat'];
  percent:number;
  basisPoints:number;
  range:readonly [number,number]|undefined;

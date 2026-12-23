@@ -41,7 +41,7 @@ async function main(){
  assert.equal((await handler(request('lfg',{requestId:'lfg-post-001',dungeonId:'EXP_001',role:'support'}))).status,400,'client cannot advertise a fake role');
  assert.equal((await handler(request('lfg',{requestId:'lfg-post-001',dungeonId:'EXP_001',maxTier:5}))).status,400,'client cannot advertise a fake tier');
  assert.equal((await handler(request('lfg',{requestId:'lfg-post-001',dungeonId:'EXP_001',note:'x'.repeat(141)}))).status,400);
- assert.equal((await handler(request('lfg',{requestId:'lfg-post-001',dungeonId:'EXP_005'}))).status,400,'unreleased Frostmarch dungeon recruitment is blocked');
+ assert.equal((await handler(request('lfg',{requestId:'lfg-post-001',dungeonId:'EXP_007'}))).status,400,'unreleased Ashlands dungeon recruitment is blocked');
  assert.equal((await handler(request('lfg',{requestId:'lfg-post-001',dungeonId:'EXP_004'}))).status,400,'retired Sunscar dungeon recruitment is blocked');
 
  const publish=await handler(request('lfg',{requestId:'lfg-post-001',dungeonId:'EXP_001',note:'Starting now'}));

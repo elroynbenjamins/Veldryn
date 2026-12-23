@@ -720,6 +720,12 @@ export const socialEarlyRows={
   "Ends soon": ["Скоро закончится","Yakında bitiyor"],
   "Featured": ["Рекомендуемое","Öne çıkan"],
   "Recorded": ["Учтено","Kaydedildi"],
+  "{funded} of {total} funded": ["Профинансировано: {funded} из {total}","{total} hedeften {funded} tanesi finanse edildi"],
+  "Guild Guide": ["Наставник гильдии","Lonca Rehberi"],
+  "Guide": ["Наставник","Rehber"],
+  "Launch expedition": ["Начать экспедицию","Keşfi başlat"],
+  "42 rooms · 6 boss exits": ["42 комнаты · 6 выходов после боссов","42 oda · 6 boss çıkışı"],
+  "Resets 00:00 UTC · failed attempts are free": ["Сброс в 00:00 UTC · неудачные попытки бесплатны","00:00 UTC'de sıfırlanır · başarısız denemeler ücretsizdir"],
   "Not recorded yet": ["Пока не учтено","Henüz kaydedilmedi"],
 } as const satisfies Partial<Record<SocialMessageKey,readonly [string,string]>>;
 

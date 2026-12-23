@@ -98,7 +98,14 @@ for(const [,itemId,tier,level] of itemRows){
  assert.equal(tier,expected.tier,itemId+' tier must match the catalog');
  assert.equal(Number(level),expected.level,itemId+' required level must be the rebased catalog level');
 }
-const stackRows=[...sql.matchAll(/\('([A-Za-z0-9_]+)','resource',null,null,(\d+),'[^']*'\)/g)];
+const stackSeeds=text=>[...text.matchAll(/\('([A-Za-z0-9_]+)','resource',null,null,(\d+),'[^']*'\)/g)];
+// Later migrations may re-seed single stacks; the last value is the stored one.
+const laterStacks=new Map(stackSeeds(fs.readFileSync(path.resolve(__dirname,
+ '../supabase/migrations/20261223150000_market_tempering_core_source_level_v16.sql'),'utf8')).map(row=>[row[1],row]));
+const originalStacks=stackSeeds(sql);
+for(const itemId of laterStacks.keys())
+ assert(originalStacks.some(row=>row[1]===itemId),itemId+' re-seed must update an existing stack');
+const stackRows=originalStacks.map(row=>laterStacks.get(row[1])??row);
 const audit=policy.marketAcquisitionPolicyAuditV16();
 const expectedStacks=new Map(audit.resourceGates.filter(row=>row.requiredCharacterLevel!==null)
  .map(row=>[row.itemId,row.requiredCharacterLevel]));

@@ -95,7 +95,7 @@
     "test:live-rematch": "tsc -p tsconfig.online.json && node dist/online/backend/online/tests/live-rematch.js",
     "test:qmode-pressure": "tsc -p tsconfig.online.json && node dist/online/backend/online/tests/qmode-hit-variance.js && node dist/online/backend/online/tests/qmode-pressure-baseline.js && node dist/online/backend/online/tests/coop-published-balance.js",
     "test:combat-v2-contract": "tsc && node dist/server/combat/__tests__/combat-stat-contract-v2.js",
-    "test:one-engine": "tsc && node dist/server/combat/v2/__tests__/engine-replay-golden.js && node dist/server/combat/v2/__tests__/stat-tree-effect-gem-grant.js && node dist/server/combat/v2/__tests__/unified-encounter-tree.js && node dist/server/combat/__tests__/regional-combat-keystone-grant.js && node dist/server/coop/__tests__/coop-keystone-grant.js"
+    "test:one-engine": "tsc && node dist/server/combat/v2/__tests__/player-kit-independence.js && node dist/server/combat/v2/__tests__/engine-replay-golden.js && node dist/server/combat/v2/__tests__/stat-tree-effect-gem-grant.js && node dist/server/combat/v2/__tests__/unified-encounter-tree.js && node dist/server/combat/__tests__/regional-combat-keystone-grant.js && node dist/server/coop/__tests__/coop-keystone-grant.js"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.8",

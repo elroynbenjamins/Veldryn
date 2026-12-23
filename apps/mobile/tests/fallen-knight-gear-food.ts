@@ -104,7 +104,7 @@ for(const cls of CLASSES){
  assert.ok(/Vigor Tonic used/.test(tonicAttempt.message),label+' result names the spent tonic');
  assert.equal(JSON.stringify(tonicAttempt.battle),JSON.stringify(previewFallenKnightBattle(t2Prepared,nowMs,'story','VIGOR_TONIC')),label+' settlement replays the previewed tonic fight');
  assert.ok(rejects(()=>challengeFallenKnight(t2Prepared,nowMs,'RIVERHEART_DRAUGHT'),/Only a buff tonic/),label+' healing potions cannot be brought as the boss consumable');
- assert.ok(rejects(()=>challengeFallenKnight({...t2Prepared,inventory:{...t2Prepared.inventory,stacks:t2Prepared.inventory.stacks.filter(s=>s.itemId!=='VIGOR_TONIC')}},nowMs,'VIGOR_TONIC'),/No Vigor Tonic carried/),label+' an uncarried tonic is rejected');
+ assert.ok(rejects(()=>challengeFallenKnight({...t2Prepared,inventory:{...t2Prepared.inventory,stacks:t2Prepared.inventory.stacks.filter(s=>s.itemId!=='VIGOR_TONIC')}},nowMs,'VIGOR_TONIC'),/No Vigor Tonic available/),label+' a tonic in neither inventory nor Bank is rejected');
  if(cls.id==='DAWNKEEPER'){
   // Sun Smite heals 22% of each boss hit it answers (capped at 28%); every tier-1 tonic
   // carries the healer to a reliable clear.

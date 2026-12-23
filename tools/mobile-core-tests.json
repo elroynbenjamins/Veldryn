@@ -122,6 +122,7 @@
   "../../tools/test-android-frame-summary.mjs",
   ".core-build/apps/mobile/tests/storage-bank.js",
   ".core-build/apps/mobile/tests/gold-economy-costs.js",
+  ".core-build/apps/mobile/tests/saved-brew-recipe-changes.js",
   ".core-build/apps/mobile/tests/item-rarity-v2.js",
   ".core-build/apps/mobile/tests/inventory-storage-ui-contract.js",
   ".core-build/apps/mobile/tests/inventory-bank-gem-bulk-disposal.js",

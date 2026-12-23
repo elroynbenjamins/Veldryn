@@ -6,6 +6,7 @@ const read=(path:string)=>fs.readFileSync(path,'utf8');
 const outcome=read('src/core/equipment-roll-outcome.ts');
 const workshop=read('src/components/WorkshopV2.tsx');
 const inspect=read('src/components/ItemQuickInspect.tsx');
+const preview=read('src/components/EquipmentPreview.tsx');
 const pouch=read('src/i18n/equipment-pouch-ui.ts');
 
 // --- one source of truth ---------------------------------------------------
@@ -13,7 +14,7 @@ const pouch=read('src/i18n/equipment-pouch-ui.ts');
 // mints, instead of each re-deriving 0.75 + q*0.005 and a rarity table.
 ok(outcome.includes('craftedRarityStatMultiplier')&&outcome.includes('craftedGearQualityMultiplier'),
   'The outcome module must read the same two multipliers craftedGearInstances stamps on a receipt');
-for(const [name,source] of [['WorkshopV2',workshop],['ItemQuickInspect',inspect]] as const){
+for(const [name,source] of [['WorkshopV2',workshop],['ItemQuickInspect',inspect],['EquipmentPreview',preview]] as const){
   ok(/from '\.\.\/core\/equipment-roll-outcome'/.test(source),
     name+' must take its roll maths from the shared outcome module');
   ok(!/0\.75\s*\+/.test(source)&&!/\.75\s*\+\s*\w*[Qq]uality\s*\*/.test(source),
@@ -90,6 +91,27 @@ ok(inspect.includes('catch{return undefined}'),
 }
 ok(inspect.includes('Math.max(.02,lane.end-lane.start)'),
   'A very narrow lane must stay visible rather than collapsing to nothing');
+
+// --- the equip preview: the roll where the decision is made ----------------
+// The sheet that asks "is this better than what I'm wearing?" showed a bare quality
+// number. It now shows what that quality is worth, from the same shared module.
+ok(preview.includes('const rollSummary=')&&preview.includes('rollOutcomeMultiplier(')&&preview.includes('rollQualityLuck('),
+  'The equip preview must read the roll from the shared module');
+ok(preview.includes('isRollQuality(quality)')&&preview.includes('catch{return undefined}'),
+  'A copy with no rolled quality, or a retired id, must not break the equip sheet');
+// rollSummary must stay a plain function: EquipmentPreview returns early above the
+// render, so a hook here would change the hook count the way ItemQuickInspect's did.
+ok(!/const rollSummary=useMemo|const rollSummary=useCallback/.test(preview),
+  'The roll summary must not be a hook; this file returns early before the render');
+// Both copies carry the multiplier, so the two can be compared at a glance...
+ok(preview.includes('{oldRoll?<Text style={s.rollMultiplier}>')&&preview.includes('{newRoll?<Text style={[s.rollMultiplier'),
+  'Each copy must show its own multiplier beside its quality bar');
+// ...and the percentile reads once, naming the rarity it is measured against.
+const notes=preview.split("Better than {percent} of {rarity} crafts").length-1;
+ok(notes===1,'The percentile must appear exactly once in the equip preview, found '+notes);
+ok(preview.includes("rarity:gl(rarity.label)"),'The percentile must name the rarity, localised');
+ok(preview.includes('const gearText=(source:string,params?:Record<string,string|number>)'),
+  'The preview text helper must pass interpolation params through');
 
 // --- localisation ----------------------------------------------------------
 // Inspect is a fully localised sheet; new copy there must ship all seven locales.

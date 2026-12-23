@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {InventoryScreen} from '../screens/InventoryScreen';
 import {ITEMS} from '../content/items';
 import {draftCraftedGearInstance} from '../core/crafted-gear-instances';
+import {equipCraftedGearInstance} from '../core/crafted-gear-ownership';
 import {newGame,createCharacter,equipItem,equipFood,eatFood,sellItem,sellBankItem,salvageItem,depositToBank,depositAllMaterials,withdrawFromBank,depositGoldToBank,withdrawGoldFromBank,upgradeStorage,claimOverflowToBank} from '../core/game';
 import {toggleInventoryFavorite,toggleInventoryLock,acknowledgeInventoryItem,acknowledgeAllInventoryItems} from '../core/inventory-view';
 import {bulkTransferSelected,bulkSellSelected,bulkSalvageSelected} from '../core/inventory-bulk';
@@ -10,7 +11,7 @@ import {applyBulkInventoryProtection} from '../core/inventory-protection-bulk';
 /** Opt-in memory fixture; exercises real Inventory callbacks without touching saves. */
 export function InventoryReview(){
  const [state,setState]=useState(()=>{
-  const s=createCharacter(newGame(Date.now()),'IRONWARDEN','Aster Nightfall');
+  let s=createCharacter(newGame(Date.now()),'IRONWARDEN','Aster Nightfall');
   s.character!.level=25;s.character!.gold=4500;s.inventory.capacity=120;
   s.inventory.stacks=[...ITEMS.filter(i=>i.equipmentSetId==='T1_001').map(i=>({itemId:i.id,quantity:1})),...ITEMS.filter(i=>['material','food','gem'].includes(i.type)).slice(0,22).map((i,n)=>({itemId:i.id,quantity:12+n}))];
   // Forged copies, so the inspect sheet's roll ribbon can be reviewed at all. Without
@@ -25,6 +26,9 @@ export function InventoryReview(){
    }));
    s.account={...s.account,craftedGearInstances:[...(s.account.craftedGearInstances??[]),...copies]};
    s.inventory.stacks=[...copies.map(copy=>({itemId:copy.itemId,instanceId:copy.id,quantity:1})),...s.inventory.stacks];
+   // One of them equipped, so the preview's comparison case — a forged copy against
+   // another forged copy, each with its own multiplier — is reachable here too.
+   s=equipCraftedGearInstance(s,copies[1].id);
   }
   return s;
  });

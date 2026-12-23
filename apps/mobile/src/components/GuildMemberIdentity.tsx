@@ -15,7 +15,7 @@ import {guildBackgroundSources} from '../theme/card-background-assets';
 import {GuildTaggedPlayerName} from './GuildTaggedPlayerName';
 
 /** Compact, real guild identity card. Never invents player counts, activity or officers. */
-export function GuildMemberIdentity({onRoster,onManage,eventAction}:{onRoster?:()=>void;onManage?:()=>void;eventAction?:ReactNode}={}){
+export function GuildMemberIdentity({onRoster,onManage,eventAction,onGuideStart}:{onRoster?:()=>void;onManage?:()=>void;eventAction?:ReactNode;onGuideStart?:(()=>void)|null}={}){
  const language=useGameLanguage(),de=(value:string)=>guildIdentityText(language,value);
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const [guild,setGuild]=useState<OnlineGuild|null>(null);
@@ -39,17 +39,19 @@ export function GuildMemberIdentity({onRoster,onManage,eventAction}:{onRoster?:(
   return()=>{active=false};
  },[retry]);
  if(!guild)return <Panel><View style={s.loading}><View style={s.flex}><Text style={s.kicker}>{de("YOUR GUILD")}</Text><Text style={s.title}>{failure?de('Guild details unavailable'):de('Loading your Guild…')}</Text></View>{!failure?<ActivityIndicator color={C.accent}/>:null}</View>{failure?<GameButton compact tone="secondary" title={de("Retry Guild details")} onPress={()=>{setFailure(false);setRetry(n=>n+1)}}/>:null}{eventAction}</Panel>;
- return <GuildMemberIdentityCard guild={guild} role={role} members={members} onRoster={onRoster} onManage={onManage} eventAction={eventAction}/>;
+ return <GuildMemberIdentityCard guild={guild} role={role} members={members} onRoster={onRoster} onManage={onManage} eventAction={eventAction} onGuideStart={onGuideStart}/>;
 }
 
 /** The live home and isolated visual review share the same presentation. */
-export function GuildMemberIdentityCard({guild,role,members,onRoster,onManage,eventAction}:{guild:OnlineGuild;role:'leader'|'officer'|'member'|null;members:number|null;onRoster?:()=>void;onManage?:()=>void;eventAction?:ReactNode}){
+export function GuildMemberIdentityCard({guild,role,members,onRoster,onManage,eventAction,onGuideStart}:{guild:OnlineGuild;role:'leader'|'officer'|'member'|null;members:number|null;onRoster?:()=>void;onManage?:()=>void;eventAction?:ReactNode;onGuideStart?:(()=>void)|null}){
  const st=useSocialText(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const {width,fontScale}=useWindowDimensions(),stackActions=width<380||fontScale>=1.25;
  const backdrop=guildBackgroundSources.get(guild.background_id??'')??guildBackgroundSources.get('guild_plaza')!;
- const actions=onRoster||onManage&&(role==='leader'||role==='officer')||eventAction?<View style={[s.bannerActions,stackActions&&s.bannerActionsStack]}>
+ const hasActions=onRoster||onManage&&(role==='leader'||role==='officer')||eventAction||onGuideStart;
+ const actions=hasActions?<View style={[s.bannerActions,stackActions&&s.bannerActionsStack]}>
    {onRoster?<Pressable accessibilityRole="button" accessibilityLabel={st('Members')} onPress={onRoster} style={s.bannerAction}><Text style={s.bannerActionText}>{st('Members')} ›</Text></Pressable>:null}
    {onManage&&(role==='leader'||role==='officer')?<Pressable accessibilityRole="button" accessibilityLabel={st('Manage Guild')} onPress={onManage} style={s.bannerAction}><Text style={s.bannerActionText}>{st('Manage Guild')} ›</Text></Pressable>:null}
+   {onGuideStart?<Pressable accessibilityRole="button" accessibilityLabel={st('Guild Guide')} onPress={onGuideStart} style={s.bannerAction}><Text style={s.bannerActionText}>? {st('Guide')}</Text></Pressable>:null}
    {eventAction}
  </View>:null;
  return <View style={s.banner}>

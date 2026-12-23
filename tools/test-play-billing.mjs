@@ -384,10 +384,11 @@ assert.equal(acknowledgements,beforePendingAck,'Pending re-subscriptions remain 
 
 // A notification alone must deliver a paid cosmetic set, even if the app closed
 // before checkout finished, and must never deliver it twice.
-async function rtdnOneTime(token,sku,messageId='isolated-one-time-'+(++nextMessage)){
+async function rtdnOneTimeResponse(token,sku,messageId='isolated-one-time-'+(++nextMessage)){
   const data=Buffer.from(JSON.stringify({packageName:'com.elroybenjamins.veldryn',oneTimeProductNotification:{notificationType:1,purchaseToken:token,sku}})).toString('base64');
-  return (await rtdnHandler(new Request('https://test.invalid/play-billing-rtdn',{method:'POST',headers:{authorization:'Bearer '+oidcToken,'content-type':'application/json'},body:JSON.stringify({message:{data,messageId}})}))).status;
+  return rtdnHandler(new Request('https://test.invalid/play-billing-rtdn',{method:'POST',headers:{authorization:'Bearer '+oidcToken,'content-type':'application/json'},body:JSON.stringify({message:{data,messageId}})}));
 }
+const rtdnOneTime=async(...args)=>(await rtdnOneTimeResponse(...args)).status;
 const cosmeticSkus=[...ledgerProducts].filter(id=>id.startsWith('profile_cosmetic_'));
 assert.equal(cosmeticSkus.length,10);
 for(const sku of cosmeticSkus){
@@ -400,6 +401,13 @@ for(const sku of cosmeticSkus){
   assert.equal(cosmeticGrants.size,grantsBefore+1,sku+' is granted once across notification and app');
 }
 const sakura='profile_cosmetic_sakura_luxe_set_v1';
+oneTime('unlinked-set',sakura,'PURCHASED','e'.repeat(64));
+const beforeUnlinkedLogs=runtimeLogs.length,beforeUnlinkedRecords=recordCalls;
+const unlinkedResponse=await rtdnOneTimeResponse('unlinked-set',sakura);
+assert.equal(unlinkedResponse.status,503,'A buyer without a linked account stays retryable');
+assert.equal(unlinkedResponse.headers.get('retry-after'),'60');
+assert.equal(recordCalls,beforeUnlinkedRecords);
+assert.deepEqual(runtimeLogs.slice(beforeUnlinkedLogs),[{level:'warn',args:['[play-billing-rtdn] Owner not resolved for in-app purchase ('+sakura+')']}],'The warning names only the product, never the token or account');
 const settledGrants=cosmeticGrants.size;
 oneTime('pending-set',sakura,'PENDING');
 assert.equal(await rtdnOneTime('pending-set',sakura),204);

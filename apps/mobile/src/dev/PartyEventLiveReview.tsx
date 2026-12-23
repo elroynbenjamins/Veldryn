@@ -44,6 +44,18 @@ function demoFight(tier:number,cleared:boolean,seconds:number,bossMaxHp:number,s
 function build(scene:Scene,sigils:number):PartyEventStatus{
  const base:PartyEventInstance={eventId:'e',partyId:'p',startsAt:week,endsAt:end,family:'broken_caravan',variation:'bandits_crossing',difficulty:'veteran',memberCount:3,
   stage:1,eventPoints:40,targetPoints:135,status:'active',enrolled:true,members,votes:[],finale:null,finaleDue:false,reward:null,
+  // The Broken Caravan contracts for three players on Veteran, with the targets the server sets.
+  contracts:[
+   {stage:1,slot:1,kind:'gathering',targetSeconds:18144,progressSeconds:18144,completed:true,ownSeconds:7300,ownPoints:2},
+   {stage:1,slot:2,kind:'crafting',targetSeconds:12096,progressSeconds:6900,completed:false,ownSeconds:2400,ownPoints:0},
+   {stage:1,slot:3,kind:'combat',targetSeconds:18144,progressSeconds:3100,completed:false,ownSeconds:300,ownPoints:0},
+   {stage:2,slot:1,kind:'crafting',targetSeconds:15120,progressSeconds:9800,completed:false,ownSeconds:3600,ownPoints:0},
+   {stage:2,slot:2,kind:'combat',targetSeconds:22680,progressSeconds:22680,completed:true,ownSeconds:9000,ownPoints:2},
+   {stage:2,slot:3,kind:'gathering',targetSeconds:22680,progressSeconds:4100,completed:false,ownSeconds:0,ownPoints:0},
+   {stage:3,slot:1,kind:'combat',targetSeconds:27216,progressSeconds:27216,completed:true,ownSeconds:11000,ownPoints:2},
+   {stage:3,slot:2,kind:'elite',targetSeconds:9072,progressSeconds:5200,completed:false,ownSeconds:1900,ownPoints:0},
+   {stage:3,slot:3,kind:'crafting',targetSeconds:18144,progressSeconds:18144,completed:true,ownSeconds:400,ownPoints:0},
+  ],
   // The Broken Caravan recipe for three players on Veteran, as the server plans it.
   supplyOrders:[order('o1',1,'required','GREENWOOD_LOG',600,600),order('o2',1,'required','COPPER_ORE',600,215),
    order('o3',2,'required','IRONWOOD_LOG',525,140,null,'uncommon'),order('o4',2,'required','IRONBLOOM',525,0,null,'uncommon'),

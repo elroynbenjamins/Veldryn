@@ -56,6 +56,42 @@ const DIFFICULTIES: Record<WeeklyPartyDifficulty, {
   heroic: { requiredMinutesPerMember: 150, optionalMinutesPerMember: 75, finalePowerMultiplier: 1.40, rewardValueMultiplier: 1.35, renown: 14 },
 };
 
+/**
+ * Party contracts: three shared goals in every stage, counted from the party's own verified play.
+ * A contract asks for time spent on one kind of activity; the whole party fills it together.
+ * Only the contracts of the stage the event is in make progress.
+ *   combat    any hunt or fight
+ *   elite     fights against elite enemies and bosses only (these also count as combat)
+ *   gathering woodcutting, mining, herbalism, fishing and the like
+ *   crafting  crafting, refining and alchemy
+ */
+export type PartyEventContractKind = 'combat' | 'elite' | 'gathering' | 'crafting';
+export const PARTY_EVENT_CONTRACT_PLAN: Readonly<Record<WeeklyPartyFamily,
+  readonly [readonly PartyEventContractKind[], readonly PartyEventContractKind[], readonly PartyEventContractKind[]]>> = {
+  broken_caravan: [['gathering', 'crafting', 'combat'], ['crafting', 'combat', 'gathering'], ['combat', 'elite', 'crafting']],
+  nightfall_hunt: [['combat', 'gathering', 'elite'], ['combat', 'elite', 'crafting'], ['elite', 'combat', 'gathering']],
+  broken_wards: [['gathering', 'crafting', 'combat'], ['crafting', 'gathering', 'elite'], ['crafting', 'elite', 'combat']],
+  lost_reliquary: [['combat', 'crafting', 'gathering'], ['gathering', 'elite', 'combat'], ['elite', 'crafting', 'gathering']],
+};
+/** Minutes one member is expected to put into a contract on Standard, in the middle stage. */
+export const PARTY_EVENT_CONTRACT_BASE_MINUTES: Readonly<Record<PartyEventContractKind, number>> = { combat: 90, gathering: 90, crafting: 60, elite: 30 };
+/** Harder difficulties ask for more time; later stages ask for more than earlier ones. Percentages. */
+export const PARTY_EVENT_CONTRACT_DIFFICULTY_PERCENT: Readonly<Record<WeeklyPartyDifficulty, number>> = { standard: 100, veteran: 140, heroic: 180 };
+export const PARTY_EVENT_CONTRACT_STAGE_PERCENT: readonly [number, number, number] = [80, 100, 120];
+/** Event Points each contributing member earns when a contract completes, and the weekly cap on them. */
+export const PARTY_EVENT_CONTRACT_POINTS = 2;
+export const PARTY_EVENT_CONTRACT_POINT_CAP = 20;
+/** A member shares in a contract's reward only after doing this share of an equal split. Percent. */
+export const PARTY_EVENT_CONTRACT_MIN_SHARE_PERCENT = 25;
+
+/** Seconds of verified play a contract needs from the whole party. */
+export function partyEventContractTargetSeconds(kind: PartyEventContractKind, difficulty: WeeklyPartyDifficulty, members: number, stage: number): number {
+  if (!Number.isInteger(members) || members < 2 || members > 4 || !Number.isInteger(stage) || stage < 1 || stage > 3
+      || !(kind in PARTY_EVENT_CONTRACT_BASE_MINUTES) || !(difficulty in PARTY_EVENT_CONTRACT_DIFFICULTY_PERCENT)) throw new Error('party_event_invalid_contract');
+  return PARTY_EVENT_CONTRACT_BASE_MINUTES[kind] * 60 * members
+    * PARTY_EVENT_CONTRACT_DIFFICULTY_PERCENT[difficulty] * PARTY_EVENT_CONTRACT_STAGE_PERCENT[stage - 1]! / 10000;
+}
+
 /** The finale boss of each story. The one place these names live: the combat data, the boss kits
  * and the app's story text all use them. The Caravan's weapons are "Roadbreaker" arms and its
  * final vote ambushes "the warlord"; the Reliquary's final vote silences "the guardian". */

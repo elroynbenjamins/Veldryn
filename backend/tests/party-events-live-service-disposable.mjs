@@ -224,6 +224,55 @@ try{
   assert.equal(advanced.votes[0].resolvedChoice,opened.votes[0].options[1]);assert.equal(advanced.stage,3,'points, supplies and the vote are in');
   await db.query('select private.party_event_tick_v1()');
   assert.equal((await value('select public.party_event_status_server_v1($1)',[voters[0]])).event.votes.length,2,'the finale vote opens at stage 3');
+  // --- Party contracts: nine shared goals, filled by verified play in the stage the event is in ----
+  {
+   const rules=createRequire(import.meta.url)('../dist/online/backend/src/server/party/weekly-party-events-v2.js');
+   for(const family of Object.keys(rules.PARTY_EVENT_CONTRACT_PLAN))for(const stage of [1,2,3]){
+    assert.deepEqual(await value('select private.party_event_contract_kinds_v1($1,$2::smallint)',[family,stage]),[...rules.PARTY_EVENT_CONTRACT_PLAN[family][stage-1]],'the database and the server agree on the contracts');
+    for(const kind of rules.PARTY_EVENT_CONTRACT_PLAN[family][stage-1])for(const difficulty of ['standard','veteran','heroic'])for(const members of [2,3,4])
+     assert.equal(await value('select private.party_event_contract_target_v1($1,$2,$3,$4::smallint)',[kind,difficulty,members,stage]),rules.partyEventContractTargetSeconds(kind,difficulty,members,stage));
+   }
+   const contractsOf=async account=>(await value('select public.party_event_status_server_v1($1)',[account])).event;
+   let seen=await contractsOf(voters[0]);
+   assert.equal(seen.contracts.length,9,'three contracts in each of the three stages');
+   assert.deepEqual(seen.contracts.filter(c=>c.stage===3).map(c=>c.kind),[...rules.PARTY_EVENT_CONTRACT_PLAN[seen.family][2]]);
+   const goal=seen.contracts.find(c=>c.stage===3&&c.slot===1);
+   assert.equal(goal.targetSeconds,rules.partyEventContractTargetSeconds(goal.kind,'standard',2,3));
+   const combat=goal.kind==='combat'||goal.kind==='elite';
+   let play=0;
+   const played=async(account,units)=>{const id='contract-play-'+String(++play).padStart(4,'0');
+    await db.query(`insert into public.social_contribution_outbox(source_event_id,account_id,party_id_at_settlement,event_json,targets_json,status) values($1,$2,$3,$4::text::jsonb,'[]'::jsonb,'processed')`,
+     [id,account,liveParty,JSON.stringify({sourceEventId:id,accountId:account,partyIdAtSettlement:liveParty,occurredAtMs:Date.now(),units,
+      activityKind:combat?'combat':goal.kind,profile:{id:'test.'+goal.kind,category:combat?'combat':'skilling',expectedSecondsPerUnit:60,challenge:goal.kind==='elite'?'elite':'routine'}})]);
+    return id;};
+   // A token effort: well under a quarter of an equal share.
+   const token=Math.floor(goal.targetSeconds/20/60)-1;
+   await played(voters[1],token);
+   const firstTick=await value('select private.party_event_tick_v1()');
+   assert.equal(firstTick.contracts.processed,1);assert.equal(firstTick.contracts.completed,0);
+   seen=await contractsOf(voters[1]);
+   let now=seen.contracts.find(c=>c.stage===3&&c.slot===1);
+   assert.equal(now.progressSeconds,token*60);assert.equal(now.ownSeconds,token*60);assert.equal(now.completed,false);
+   assert.ok(seen.contracts.filter(c=>c.stage<3).every(c=>c.progressSeconds===0),'only the current stage makes progress');
+   // The other member does the rest, and more: progress stops at the goal.
+   await played(voters[0],goal.targetSeconds/60);
+   const secondTick=await value('select private.party_event_tick_v1()');
+   assert.equal(secondTick.contracts.completed,goal.kind==='elite'?1:1,'the contract completes once');
+   seen=await contractsOf(voters[0]);now=seen.contracts.find(c=>c.stage===3&&c.slot===1);
+   assert.equal(now.completed,true);assert.equal(now.progressSeconds,goal.targetSeconds);assert.equal(now.ownSeconds,goal.targetSeconds-token*60);
+   assert.equal(now.ownPoints,rules.PARTY_EVENT_CONTRACT_POINTS);
+   const special=account=>seen.members.find(m=>m.accountId===account).specialPoints;
+   assert.equal(special(voters[0]),rules.PARTY_EVENT_CONTRACT_POINTS,'the member who did the work earns the points');
+   assert.equal(special(voters[1]),0,'a token effort earns nothing');
+   // Nothing is counted twice, and a finished contract takes no more.
+   await played(voters[0],30);
+   assert.equal((await value('select private.party_event_tick_v1()')).contracts.completed,0);
+   assert.equal((await value('select private.party_event_tick_v1()')).contracts.processed,0,'every record is counted once');
+   seen=await contractsOf(voters[0]);
+   assert.equal(seen.contracts.find(c=>c.stage===3&&c.slot===1).progressSeconds,goal.targetSeconds);
+   assert.equal(special(voters[0]),rules.PARTY_EVENT_CONTRACT_POINTS);
+   console.log('PASS: party contracts (plan and targets match the server, progress, completion, fair share, no double counting)');
+  }
   // --- Starting an event: the database accepts the planner's supply orders and nothing smaller -----
   const startParty=uuid(23),starters=[8,9].map(uuid);
   for(const account of starters){await db.query('insert into auth.users(id) values($1)',[account]);await db.query('insert into public.party_members(party_id,account_id) values($1,$2)',[startParty,account]);}

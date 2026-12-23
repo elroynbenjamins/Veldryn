@@ -23,6 +23,19 @@ export const PARTY_EVENT_FAMILY_STAGE_NAMES:Readonly<Record<PartyEventFamily,rea
  lost_reliquary:['Descend','Unlock','Breach'],
 };
 /** What the supplies are for in each story, shown above the supply list. */
+/** Party contracts. What each kind counts is the same in every story; the name tells the story. */
+export const PARTY_EVENT_CONTRACT_COUNTS:Readonly<Record<'combat'|'elite'|'gathering'|'crafting',string>>={
+ combat:'Any hunt or fight counts.',
+ elite:'Only fights against elite enemies and bosses count.',
+ gathering:'Woodcutting, mining, herbalism and fishing count.',
+ crafting:'Crafting, refining and alchemy count.',
+};
+export const PARTY_EVENT_CONTRACT_NAMES:Readonly<Record<PartyEventFamily,Readonly<Record<'combat'|'elite'|'gathering'|'crafting',string>>>>={
+ broken_caravan:{combat:'Drive off the raiders',elite:'Hunt the raid captains',gathering:'Restock the wagons',crafting:'Repair the wagons'},
+ nightfall_hunt:{combat:'Thin the pack',elite:'Bring down the pack leaders',gathering:'Lay in bait and snares',crafting:'Make the hunting gear'},
+ broken_wards:{combat:'Hold the breach',elite:'Break the unbound champions',gathering:'Quarry the ward stone',crafting:'Carve the runes'},
+ lost_reliquary:{combat:'Clear the halls',elite:'Fell the vault wardens',gathering:'Gather lamp oil and rope',crafting:'Forge the vault keys'},
+};
 export const PARTY_EVENT_SUPPLY_PURPOSE:Readonly<Record<PartyEventFamily,string>>={
  broken_caravan:'Mostly wood: the wagons have to be rebuilt before they can roll.',
  nightfall_hunt:'Mostly herbs: bait, salves and scent to stay on the trail.',

@@ -231,3 +231,33 @@ import {weeklyPartyBudget} from '../../../backend/src/server/party/weekly-party-
   if(plain(content.PARTY_EVENT_FAMILY_COPY[family].boss)!==plain(server.PARTY_EVENT_BOSS_NAMES[family]))throw new Error('boss name differs between app and server: '+family);
  }
 }
+{
+ // Party contracts: the app's numbers and words follow the server's rules.
+ const server=require('../../../backend/src/server/party/weekly-party-events-v2') as typeof import('../../../backend/src/server/party/weekly-party-events-v2');
+ const live=require('../src/core/party-events-live') as typeof import('../src/core/party-events-live');
+ const content=require('../src/content/party-event-content') as typeof import('../src/content/party-event-content');
+ if(live.PARTY_EVENT_CONTRACT_POINTS!==server.PARTY_EVENT_CONTRACT_POINTS||live.PARTY_EVENT_CONTRACT_POINT_CAP!==server.PARTY_EVENT_CONTRACT_POINT_CAP
+  ||live.PARTY_EVENT_CONTRACT_MIN_SHARE_PERCENT!==server.PARTY_EVENT_CONTRACT_MIN_SHARE_PERCENT)throw new Error('contract rewards differ between app and server');
+ const names=new Set<string>();
+ for(const family of Object.keys(server.PARTY_EVENT_CONTRACT_PLAN) as (keyof typeof server.PARTY_EVENT_CONTRACT_PLAN)[]){
+  const plan=server.PARTY_EVENT_CONTRACT_PLAN[family];
+  if(new Set(plan.map(stage=>stage.join())).size!==3)throw new Error('each stage of a story asks for a different mix: '+family);
+  for(const stage of plan){
+   if(new Set(stage).size!==3)throw new Error('three different contracts in a stage: '+family);
+   for(const kind of stage){const name=content.PARTY_EVENT_CONTRACT_NAMES[family][kind];if(!name||!content.PARTY_EVENT_CONTRACT_COUNTS[kind])throw new Error('contract without words: '+family+' '+kind);names.add(name);}
+  }
+ }
+ if(names.size<14)throw new Error('contract names are told per story');
+ // Harder difficulties and later stages ask for more time, never less.
+ for(const kind of ['combat','elite','gathering','crafting'] as const)for(const members of [2,3,4]){
+  const t=(difficulty:'standard'|'veteran'|'heroic',stage:number)=>server.partyEventContractTargetSeconds(kind,difficulty,members,stage);
+  if(!(t('standard',2)<t('veteran',2)&&t('veteran',2)<t('heroic',2)&&t('standard',1)<t('standard',2)&&t('standard',2)<t('standard',3)))throw new Error('contract time must rise with difficulty and stage');
+  if(!Number.isInteger(t('heroic',3))||!Number.isInteger(t('veteran',1)))throw new Error('contract targets are whole seconds');
+  if(t('standard',2)!==server.PARTY_EVENT_CONTRACT_BASE_MINUTES[kind]*60*members)throw new Error('the base is per member');
+ }
+ const contract={stage:2,slot:1,kind:'combat' as const,targetSeconds:22680,progressSeconds:0,completed:false,ownSeconds:0,ownPoints:0};
+ if(live.partyEventContractFairShareSeconds(contract,3)!==1890)throw new Error('a fair part is a quarter of an equal split');
+ if(live.partyEventPlayTime(22680)!=='6h 18m'||live.partyEventPlayTime(3600)!=='1h'||live.partyEventPlayTime(59)!=='0m'||live.partyEventPlayTime(2700)!=='45m')throw new Error('play time words');
+ const event={stage:2,contracts:[{...contract,slot:2},{...contract,stage:1},{...contract,kind:'bogus'},contract]} as never;
+ if(live.partyEventStageContracts(event).map(row=>row.slot).join()!=='1,2')throw new Error('only the current stage, in order, and only known kinds');
+}

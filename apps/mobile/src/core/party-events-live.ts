@@ -37,6 +37,7 @@ export interface PartyEventInstance{
  eventId:string;partyId:string;startsAt:string;endsAt:string;family:PartyEventFamily;variation:string;difficulty:PartyEventDifficulty;
  memberCount:number;stage:1|2|3;eventPoints:number;targetPoints:number;status:'active'|'completed'|'expired';enrolled:boolean;
  members:PartyEventMember[];supplyOrders:PartyEventSupplyOrder[];votes:PartyEventVote[];
+ /** Party contracts of all three stages. Absent on a server that predates them. */contracts?:PartyEventContract[]|null;
  finale:{resolvedAt:string;tiersCleared:number;highestTier:number;rewardBand:number;bossDamage:number;/** The stage 3 vote the party fought with. */approach?:string|null;contributions:PartyEventContribution[]|null;
   /** Every tier fought, in order. */tiers?:PartyEventFinaleTier[]|null;/** The fights worth watching, as beats. */replay?:PartyFinaleReplayTier[]|null}|null;
  finaleDue:boolean;reward:PartyEventReward|null;
@@ -89,6 +90,31 @@ export function partyEventStageView(event:PartyEventInstance):PartyEventStageVie
  return {stage:event.stage,goal,points:event.eventPoints,pointsMet,requiredOpen,vote,blocker};
 }
 export function partyEventMemberPoints(member:PartyEventMember):number{return member.activityPoints+member.specialPoints;}
+
+/** A shared goal: time the whole party spends on one kind of activity during a stage. */
+export type PartyEventContractKind='combat'|'elite'|'gathering'|'crafting';
+export interface PartyEventContract{stage:number;slot:number;kind:PartyEventContractKind;targetSeconds:number;progressSeconds:number;completed:boolean;
+ /** What this player has put in, and the Event Points it earned them. */ownSeconds:number;ownPoints:number}
+/** Event Points a contract pays each member who did their part, and the most contracts can pay in a week. */
+export const PARTY_EVENT_CONTRACT_POINTS=2;
+export const PARTY_EVENT_CONTRACT_POINT_CAP=20;
+/** Doing your part means at least this share of an equal split of the contract. Percent. */
+export const PARTY_EVENT_CONTRACT_MIN_SHARE_PERCENT=25;
+const CONTRACT_KINDS:readonly string[]=['combat','elite','gathering','crafting'];
+/** The contracts of the stage the event is in, in the order the server lists them. */
+export function partyEventStageContracts(event:PartyEventInstance):PartyEventContract[]{
+ return (event.contracts??[]).filter(contract=>contract&&contract.stage===event.stage&&CONTRACT_KINDS.includes(contract.kind)
+  &&Number.isFinite(contract.targetSeconds)&&contract.targetSeconds>0).sort((a,b)=>a.slot-b.slot);
+}
+/** Seconds one member must put in to share in a contract's reward. */
+export function partyEventContractFairShareSeconds(contract:PartyEventContract,memberCount:number):number{
+ return Math.ceil(contract.targetSeconds*PARTY_EVENT_CONTRACT_MIN_SHARE_PERCENT/100/Math.max(1,memberCount));
+}
+/** A stretch of play time in words a player reads at a glance: "45m", "3h", "3h 20m". */
+export function partyEventPlayTime(seconds:number):string{
+ const minutes=Math.max(0,Math.floor((Number.isFinite(seconds)?seconds:0)/60)),hours=Math.floor(minutes/60),rest=minutes%60;
+ return hours?(rest?hours+'h '+rest+'m':hours+'h'):minutes+'m';
+}
 export function partyEventRewardTier(points:number):'full'|'participation'|'none'{
  return points>=PARTY_EVENT_FULL_REWARD_POINTS?'full':points>=PARTY_EVENT_PARTICIPATION_POINTS?'participation':'none';
 }

@@ -715,6 +715,12 @@ begin
         'itemId',o.item_id,'category',o.category,'tier',o.tier,'targetQuantity',o.target_quantity,'donatedQuantity',o.donated_quantity)
         order by o.stage,o.kind desc,o.item_id),'[]'::jsonb)
       from private.party_weekly_event_supply_orders_v2 o where o.event_id=v_event.id),
+    'contracts',(select coalesce(jsonb_agg(jsonb_build_object('stage',c.stage,'slot',c.slot,'kind',c.kind,
+        'targetSeconds',c.target_seconds,'progressSeconds',floor(c.progress_seconds),'completed',c.completed_at is not null,
+        'ownSeconds',coalesce(floor(s.seconds),0),'ownPoints',coalesce(s.awarded_points,0)) order by c.stage,c.slot),'[]'::jsonb)
+      from private.party_event_contracts_v1 c
+      left join private.party_event_contract_shares_v1 s on s.event_id=c.event_id and s.stage=c.stage and s.slot=c.slot and s.account_id=p_account_id
+      where c.event_id=v_event.id),
     'votes',(select coalesce(jsonb_agg(jsonb_build_object('voteId',v.id,'stage',v.stage,'options',v.options,'defaultChoice',v.default_choice,
         'resolvedChoice',v.resolved_choice,'closesAt',v.closes_at,'status',v.status,
         'ownChoice',(select b.choice from private.party_weekly_event_ballots_v2 b where b.vote_id=v.id and b.account_id=p_account_id),
@@ -911,13 +917,16 @@ GRANT EXECUTE ON FUNCTION private.party_event_create_with_supplies_v2(uuid,text,
 
 create or replace function public.party_event_start_server_v1(p_account_id uuid,p_difficulty text,p_seed bigint,p_orders jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
-declare v_party public.parties%rowtype;
+declare v_party public.parties%rowtype;v_created jsonb;
 begin
   select p.* into v_party from public.party_members pm join public.parties p on p.id=pm.party_id
   where pm.account_id=p_account_id and pm.left_at is null and p.status='active' limit 1;
   if v_party.id is null then raise exception 'PARTY_EVENT_PARTY_REQUIRED';end if;
   if v_party.leader_account_id is distinct from p_account_id then raise exception 'PARTY_EVENT_LEADER_REQUIRED';end if;
-  return private.party_event_create_with_supplies_v2(v_party.id,p_difficulty,p_seed,p_orders);
+  v_created:=private.party_event_create_with_supplies_v2(v_party.id,p_difficulty,p_seed,p_orders);
+  -- The event's party contracts are written with it. (The minute tick also does this, as a backstop.)
+  if v_created->>'eventId' is not null then perform private.party_event_contracts_ensure_v1((v_created->>'eventId')::uuid);end if;
+  return v_created;
 end $$;
 revoke all on function public.party_event_start_server_v1(uuid,text,bigint,jsonb) from public,anon,authenticated;
 grant execute on function public.party_event_start_server_v1(uuid,text,bigint,jsonb) to service_role;
@@ -1012,6 +1021,200 @@ grant execute on function public.party_event_loadout_source_server_v1(uuid,uuid)
   public.party_event_loadout_save_server_v1(uuid,uuid,uuid,text,integer,text,jsonb),
   public.party_event_finale_lock_server_v1(uuid),public.party_event_finale_record_server_v1(uuid,jsonb) to service_role;
 
+-- ---------------------------------------------------------------------------------------------
+-- Party contracts: three shared goals per stage, filled by the party's own verified play.
+-- Mirrors PARTY_EVENT_CONTRACT_PLAN and partyEventContractTargetSeconds in weekly-party-events-v2.ts.
+-- ---------------------------------------------------------------------------------------------
+create table if not exists private.party_event_contracts_v1(
+  event_id uuid not null references private.party_weekly_event_instances_v2(id) on delete cascade,
+  stage smallint not null check(stage between 1 and 3),
+  slot smallint not null check(slot between 1 and 3),
+  kind text not null check(kind in ('combat','elite','gathering','crafting')),
+  target_seconds integer not null check(target_seconds>0),
+  progress_seconds numeric(14,3) not null default 0 check(progress_seconds>=0),
+  completed_at timestamptz,
+  primary key(event_id,stage,slot)
+);
+create table if not exists private.party_event_contract_shares_v1(
+  event_id uuid not null,stage smallint not null,slot smallint not null,
+  account_id uuid not null references auth.users(id) on delete cascade,
+  seconds numeric(14,3) not null default 0 check(seconds>=0),
+  awarded_points smallint not null default 0 check(awarded_points between 0 and 20),
+  primary key(event_id,stage,slot,account_id),
+  foreign key(event_id,stage,slot) references private.party_event_contracts_v1(event_id,stage,slot) on delete cascade
+);
+-- One row per play record already counted, so nothing is counted twice.
+create table if not exists private.party_event_contract_receipts_v1(
+  event_id uuid not null references private.party_weekly_event_instances_v2(id) on delete cascade,
+  account_id uuid not null,
+  source_event_id text not null,
+  counted boolean not null default true,
+  created_at timestamptz not null default now(),
+  primary key(event_id,account_id,source_event_id)
+);
+alter table private.party_event_contracts_v1 enable row level security;
+alter table private.party_event_contract_shares_v1 enable row level security;
+alter table private.party_event_contract_receipts_v1 enable row level security;
+revoke all on private.party_event_contracts_v1,private.party_event_contract_shares_v1,private.party_event_contract_receipts_v1 from public,anon,authenticated;
+grant all on private.party_event_contracts_v1,private.party_event_contract_shares_v1,private.party_event_contract_receipts_v1 to service_role;
+
+create or replace function private.party_event_contract_kinds_v1(p_family text,p_stage smallint)
+returns text[] language sql immutable set search_path='' as $$
+  select case p_family
+    when 'broken_caravan' then case p_stage when 1 then array['gathering','crafting','combat'] when 2 then array['crafting','combat','gathering'] else array['combat','elite','crafting'] end
+    when 'nightfall_hunt' then case p_stage when 1 then array['combat','gathering','elite'] when 2 then array['combat','elite','crafting'] else array['elite','combat','gathering'] end
+    when 'broken_wards' then case p_stage when 1 then array['gathering','crafting','combat'] when 2 then array['crafting','gathering','elite'] else array['crafting','elite','combat'] end
+    when 'lost_reliquary' then case p_stage when 1 then array['combat','crafting','gathering'] when 2 then array['gathering','elite','combat'] else array['elite','crafting','gathering'] end
+  end
+$$;
+create or replace function private.party_event_contract_target_v1(p_kind text,p_difficulty text,p_members integer,p_stage smallint)
+returns integer language sql immutable set search_path='' as $$
+  select (case p_kind when 'combat' then 90 when 'gathering' then 90 when 'crafting' then 60 when 'elite' then 30 end)*60*p_members
+    *(case p_difficulty when 'standard' then 100 when 'veteran' then 140 when 'heroic' then 180 end)
+    *(case p_stage when 1 then 80 when 2 then 100 else 120 end)/10000
+$$;
+
+-- Writes an event's nine contracts once; safe to call again.
+create or replace function private.party_event_contracts_ensure_v1(p_event_id uuid)
+returns void language sql security definer set search_path='' as $$
+  insert into private.party_event_contracts_v1(event_id,stage,slot,kind,target_seconds)
+  select i.id,s.stage,k.slot,k.kind,private.party_event_contract_target_v1(k.kind,i.difficulty,i.member_count,s.stage)
+  from private.party_weekly_event_instances_v2 i
+  cross join (select generate_series(1,3)::smallint as stage) s
+  cross join lateral unnest(private.party_event_contract_kinds_v1(i.family,s.stage)) with ordinality as k(kind,slot)
+  where i.id=p_event_id
+  on conflict do nothing
+$$;
+
+-- Counts one verified play record toward the contracts of the stage the event is in. Everything
+-- about the play (who, what kind, how long) is read from the server's own settlement record.
+create or replace function private.party_event_contract_record_v1(p_event_id uuid,p_source_event_id text)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare
+  v_event private.party_weekly_event_instances_v2%rowtype;
+  v_source public.social_contribution_outbox%rowtype;
+  v_contract private.party_event_contracts_v1%rowtype;
+  v_share record;
+  v_seconds numeric;
+  v_units numeric;
+  v_total numeric;
+  v_add numeric;
+  v_activity text;
+  v_combat boolean;
+  v_elite boolean;
+  v_crafting boolean;
+  v_gathering boolean;
+  v_points integer;
+  v_awarded integer;
+  v_completed integer:=0;
+begin
+  select * into v_source from public.social_contribution_outbox where source_event_id=p_source_event_id for share;
+  if not found then raise exception 'PARTY_EVENT_UNVERIFIED_SOURCE';end if;
+  select * into v_event from private.party_weekly_event_instances_v2 where id=p_event_id for update;
+  if not found or v_event.status<>'active' then raise exception 'PARTY_EVENT_NOT_ACTIVE';end if;
+  if v_source.party_id_at_settlement is distinct from v_event.party_id
+    or v_source.created_at<v_event.starts_at or v_source.created_at>=v_event.ends_at then raise exception 'PARTY_EVENT_SOURCE_PARTY_MISMATCH';end if;
+  if not exists(select 1 from private.party_weekly_event_members_v2 m
+    where m.event_id=p_event_id and m.account_id=v_source.account_id and m.joined_at<=v_source.created_at) then
+    raise exception 'PARTY_EVENT_ACCOUNT_NOT_ENROLLED';end if;
+  insert into private.party_event_contract_receipts_v1(event_id,account_id,source_event_id)
+  values(p_event_id,v_source.account_id,p_source_event_id) on conflict do nothing;
+  if not found then return jsonb_build_object('alreadyProcessed',true,'completed',0);end if;
+
+  if coalesce(v_source.event_json#>>'{profile,category}','') not in ('combat','skilling')
+    or jsonb_typeof(v_source.event_json->'units')<>'number'
+    or jsonb_typeof(v_source.event_json#>'{profile,expectedSecondsPerUnit}')<>'number' then
+    raise exception 'PARTY_EVENT_INVALID_SETTLEMENT_PAYLOAD';end if;
+  v_seconds:=(v_source.event_json#>>'{profile,expectedSecondsPerUnit}')::numeric;
+  v_units:=(v_source.event_json->>'units')::numeric;
+  if v_seconds<=0 or v_seconds>3600 or v_units<1 or v_units>100000 or v_units<>trunc(v_units) or v_seconds*v_units>108000 then
+    raise exception 'PARTY_EVENT_INVALID_ACTIVITY_DURATION';end if;
+  v_total:=v_seconds*v_units;
+  v_activity:=coalesce(v_source.event_json->>'activityKind','');
+  v_combat:=v_source.event_json#>>'{profile,category}'='combat';
+  v_elite:=v_combat and coalesce(v_source.event_json#>>'{profile,challenge}','') in ('elite','boss');
+  v_crafting:=not v_combat and v_activity in ('crafting','processing','alchemy');
+  v_gathering:=not v_combat and v_activity in ('gathering','fishing','hunting');
+
+  perform private.party_event_contracts_ensure_v1(p_event_id);
+  for v_contract in
+    select * from private.party_event_contracts_v1 c
+    where c.event_id=p_event_id and c.stage=v_event.stage and c.completed_at is null
+      and ((c.kind='combat' and v_combat) or (c.kind='elite' and v_elite) or (c.kind='crafting' and v_crafting) or (c.kind='gathering' and v_gathering))
+    order by c.slot for update
+  loop
+    v_add:=least(v_total,v_contract.target_seconds-v_contract.progress_seconds);
+    continue when v_add<=0;
+    insert into private.party_event_contract_shares_v1(event_id,stage,slot,account_id,seconds)
+    values(p_event_id,v_contract.stage,v_contract.slot,v_source.account_id,v_add)
+    on conflict(event_id,stage,slot,account_id) do update set seconds=private.party_event_contract_shares_v1.seconds+excluded.seconds;
+    update private.party_event_contracts_v1 set progress_seconds=progress_seconds+v_add,
+      completed_at=case when progress_seconds+v_add>=target_seconds then now() end
+    where event_id=p_event_id and stage=v_contract.stage and slot=v_contract.slot;
+    continue when v_contract.progress_seconds+v_add<v_contract.target_seconds;
+
+    -- Completed: every member who did at least a quarter of an equal share earns Event Points.
+    v_completed:=v_completed+1;v_awarded:=0;
+    for v_share in
+      select s.account_id,m.special_points from private.party_event_contract_shares_v1 s
+      join private.party_weekly_event_members_v2 m on m.event_id=s.event_id and m.account_id=s.account_id
+      where s.event_id=p_event_id and s.stage=v_contract.stage and s.slot=v_contract.slot
+        and s.seconds*v_event.member_count*4>=v_contract.target_seconds
+      order by s.account_id for update of m
+    loop
+      v_points:=least(2,20-v_share.special_points);
+      continue when v_points<=0;
+      update private.party_weekly_event_members_v2 set special_points=special_points+v_points
+      where event_id=p_event_id and account_id=v_share.account_id;
+      update private.party_event_contract_shares_v1 set awarded_points=v_points
+      where event_id=p_event_id and stage=v_contract.stage and slot=v_contract.slot and account_id=v_share.account_id;
+      v_awarded:=v_awarded+v_points;
+    end loop;
+    update private.party_weekly_event_instances_v2 set event_points=least(target_points,event_points+v_awarded) where id=p_event_id;
+  end loop;
+  return jsonb_build_object('alreadyProcessed',false,'completed',v_completed);
+end $$;
+
+create or replace function private.party_event_contracts_process_v1(p_limit integer default 100)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare
+  v_source record;
+  v_response jsonb;
+  v_processed integer:=0;
+  v_completed integer:=0;
+  v_rejected integer:=0;
+begin
+  if p_limit is null or p_limit not between 1 and 500 then raise exception 'PARTY_EVENT_INVALID_BATCH_LIMIT';end if;
+  for v_source in
+    select o.source_event_id,o.account_id,e.id as event_id
+    from public.social_contribution_outbox o
+    join private.party_weekly_event_instances_v2 e on e.party_id=o.party_id_at_settlement
+      and o.created_at>=e.starts_at and o.created_at<e.ends_at
+    join private.party_weekly_event_members_v2 m on m.event_id=e.id and m.account_id=o.account_id and o.created_at>=m.joined_at
+    where e.status='active' and o.created_at>=now()-interval '8 days' and o.status in ('processed','processing','pending')
+      and not exists(select 1 from private.party_event_contract_receipts_v1 r
+        where r.event_id=e.id and r.account_id=o.account_id and r.source_event_id=o.source_event_id)
+    order by o.created_at,o.source_event_id limit p_limit
+  loop
+    begin
+      v_response:=private.party_event_contract_record_v1(v_source.event_id,v_source.source_event_id);
+      v_processed:=v_processed+1;v_completed:=v_completed+coalesce((v_response->>'completed')::integer,0);
+    exception when others then
+      -- A record that cannot be counted is marked so it is not tried every minute.
+      insert into private.party_event_contract_receipts_v1(event_id,account_id,source_event_id,counted)
+      values(v_source.event_id,v_source.account_id,v_source.source_event_id,false) on conflict do nothing;
+      v_rejected:=v_rejected+1;
+    end;
+  end loop;
+  return jsonb_build_object('processed',v_processed,'completed',v_completed,'rejected',v_rejected);
+end $$;
+revoke all on function private.party_event_contract_kinds_v1(text,smallint),private.party_event_contract_target_v1(text,text,integer,smallint),
+  private.party_event_contracts_ensure_v1(uuid),private.party_event_contract_record_v1(uuid,text),
+  private.party_event_contracts_process_v1(integer) from public,anon,authenticated;
+grant execute on function private.party_event_contract_kinds_v1(text,smallint),private.party_event_contract_target_v1(text,text,integer,smallint),
+  private.party_event_contracts_ensure_v1(uuid),private.party_event_contract_record_v1(uuid,text),
+  private.party_event_contracts_process_v1(integer) to service_role;
+
 -- The minute tick. Does nothing at all while the event switch is off.
 create or replace function private.party_event_tick_v1()
 returns jsonb language plpgsql security definer set search_path='' as $$
@@ -1020,12 +1223,18 @@ declare
   v_live record;
   v_options text[];
   v_credit jsonb;
+  v_contracts jsonb;
   v_expired integer;
   v_honoured integer:=0;
 begin
   if not exists(select 1 from private.party_weekly_event_gate_v2 where id=1 and enabled) then return jsonb_build_object('skipped',true);end if;
   -- Verified hunts, gathering and crafting become Event Points.
   v_credit:=private.party_event_process_verified_outbox_v2(100);
+  -- The same play fills the party contracts of the stage each event is in.
+  perform private.party_event_contracts_ensure_v1(i.id) from private.party_weekly_event_instances_v2 i
+  where i.status='active' and now()>=i.starts_at and now()<i.ends_at
+    and not exists(select 1 from private.party_event_contracts_v1 c where c.event_id=i.id);
+  v_contracts:=private.party_event_contracts_process_v1(100);
   -- Keep every running event moving: open the vote its stage is waiting for, close votes that are
   -- decided or timed out, then advance any stage whose points, supplies and vote are all in.
   for v_live in
@@ -1055,7 +1264,7 @@ begin
   loop
     v_honoured:=v_honoured+private.party_event_award_honours_v1(v_week);
   end loop;
-  return jsonb_build_object('skipped',false,'credit',v_credit,'expired',v_expired,'honoured',v_honoured);
+  return jsonb_build_object('skipped',false,'credit',v_credit,'contracts',v_contracts,'expired',v_expired,'honoured',v_honoured);
 end $$;
 revoke all on function private.party_event_tick_v1() from public,anon,authenticated;
 grant execute on function private.party_event_tick_v1() to service_role;

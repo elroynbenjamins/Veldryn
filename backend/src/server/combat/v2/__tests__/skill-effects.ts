@@ -1,4 +1,5 @@
 import {strict as assert} from 'node:assert';
+import {playerBaseAbilityV2} from '../extra-active-skills';
 import {launchPlayer} from '../../content/launch-combat';
 import {simulateCombatWithServerAuthoritiesV2} from '../../engine';
 const simulateCombat=(input:Parameters<typeof simulateCombatWithServerAuthoritiesV2>[0])=>
@@ -88,7 +89,7 @@ for(const classId of Object.keys(CLASS_NAMES_V2) as ClassIdV2[]){
         ...data,selected:{...selection,activeSkills:[{skillId:firstTwo[i].id,variantId:firstTwo[i].variants[j].id}]},
       });
       assert.equal(picked.abilities.length,1);
-      assert.equal(picked.abilities[0].id,actor.abilities.find(x=>x.name===firstTwo[i].name)!.id+':v2:'+j);
+      assert.equal(picked.abilities[0].id,playerBaseAbilityV2(firstTwo[i].name,classId,actor.abilities)!.id+':v2:'+j);
       assert.equal(JSON.stringify(actor),original);
     }
   }

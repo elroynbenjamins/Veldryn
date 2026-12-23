@@ -237,6 +237,8 @@ function PiecePage({piece,player,forge,state,onNavigate,openMaterial,s,C}:{piece
  const recipe=workshopRecipeV2(piece,player),stats=workshopStatsV2(piece,50),odds=workshopOddsV2(),bonus=workshopBonusStatsV2(piece);
  const [oddsOpen,setOddsOpen]=useState(false);
  // Met = green; not yet = muted with a lock (locked content is not an error).
+ // Bars compare this piece's own stats against each other, so the profile reads at a glance.
+ const statPeak=Math.max(...STAT_KEYS.map(k=>stats[k]),1);
  const req=(ok:boolean,label:string)=><Text key={label} style={[s.badge,{color:ok?C.good:C.muted,backgroundColor:ok?C.goodSurface:C.panel2}]}>{ok?'✓ ':'🔒 '}{label}</Text>;
  return <>
   <View style={s.row}>
@@ -251,7 +253,14 @@ function PiecePage({piece,player,forge,state,onNavigate,openMaterial,s,C}:{piece
    </View>
   </View>
 
-  <StatRollCardV2 piece={piece} base={stats} s={s} C={C}/>
+  <View style={[s.card,s.gap]}>
+   <View style={s.rowBetween}><Text style={[typography.bodyStrong,{color:C.text}]}>Stats</Text><Text style={[typography.caption,{color:C.muted}]}>Common · Q50</Text></View>
+   {STAT_KEYS.filter(k=>stats[k]>0).map(k=><View key={k} style={s.gapXs}>
+    <View style={s.rowBetween}><Text style={[typography.body,{color:C.muted}]}>{STAT_META[k].label}</Text><Text style={[typography.bodyStrong,{color:C.text,fontVariant:['tabular-nums']}]}>{displayStat(stats[k])}</Text></View>
+    <View style={[s.bar,{backgroundColor:C.panel2}]}><View style={{height:'100%',borderRadius:3,width:(stats[k]/statPeak*100)+'%' as `${number}%`,backgroundColor:statColor(k,C)}}/></View>
+   </View>)}
+   <Text style={[typography.caption,{color:C.muted}]}>The base roll every craft starts from. Open Craft odds to see what quality and rarity do to it.</Text>
+  </View>
 
   {recipe?<RecipeCard recipe={recipe} player={player} state={state} onNavigate={onNavigate} openMaterial={openMaterial} s={s} C={C}/>
    :<View style={[s.card,s.gapXs]}><Text style={[typography.bodyStrong,{color:C.text}]}>How to get it</Text><Text style={[typography.body,{color:C.muted}]}>Dungeon drop at Tier {piece.tier}. It can't be crafted.</Text></View>}
@@ -262,14 +271,7 @@ function PiecePage({piece,player,forge,state,onNavigate,openMaterial,s,C}:{piece
   </View>
 
   {recipe?<DisclosureV2 title="Craft odds" summary={'Common '+workshopPercentV2(odds.rarities[0].chance)+' · Rare or better '+workshopPercentV2(odds.rareOrBetter)+' · Q75+ '+workshopPercentV2(odds.goodOrBetter)} expanded={oddsOpen} onToggle={()=>setOddsOpen(o=>!o)}>
-   <View style={s.gapXs}>
-    {odds.rarities.map(r=>{const tone=rarityTone(r.rarity,C);return <View key={r.rarity} style={s.gapXs}>
-     <View style={s.rowBetween}><Text style={[typography.body,{color:tone}]}>{RARITY_LABEL[r.rarity]}</Text><Text style={[typography.bodyStrong,{color:tone,fontVariant:['tabular-nums']}]}>{workshopPercentV2(r.chance)}</Text></View>
-     {/* Scaled against the likeliest outcome, so the rare tail stays visible instead of vanishing. */}
-     <View style={[s.bar,{backgroundColor:C.panel2}]}><View style={{height:'100%',borderRadius:3,width:Math.max(2,r.chance/odds.rarities[0].chance*100)+'%' as `${number}%`,backgroundColor:tone}}/></View>
-    </View>;})}
-    <Text style={[typography.caption,{color:C.muted}]}>Every craft rolls rarity and quality (Q0–Q100) separately. Quality changes base stats from ×0.75 to ×1.25.</Text>
-   </View>
+   <StatRollCardV2 piece={piece} base={stats} s={s} C={C}/>
   </DisclosureV2>:null}
 
   {recipe?<View style={[s.card,s.gapXs,{borderColor:recipe.blockers.length?C.warning:C.good}]}>
@@ -309,10 +311,12 @@ function StatRollCardV2({piece,base,s,C}:{piece:WorkshopPieceV2;base:EquipmentV2
  // poor one leaves it sticking out behind.
  const peak=Math.max(...keys.map(k=>Math.max(rolled(k),neutral(k))),1);
  const mult=(value:number)=>'×'+value.toFixed(2);
- return <View style={[s.card,s.gap]}>
+ // The disclosure around this already supplies the frame and the "Craft odds" title,
+ // so the card chrome and a second heading would only nest one box inside another.
+ return <View style={s.gap}>
   <View style={s.rowBetween}>
-   <Text style={[typography.bodyStrong,{color:C.text}]}>Stats</Text>
-   <Text style={[typography.caption,{color:tone,fontVariant:['tabular-nums']}]}>{RARITY_LABEL[rarity]} · Q{quality}</Text>
+   <Text style={[typography.body,{color:C.muted}]}>If this craft rolls</Text>
+   <Text style={[typography.bodyStrong,{color:tone,fontVariant:['tabular-nums']}]}>{RARITY_LABEL[rarity]} · Q{quality}</Text>
   </View>
 
   {keys.map(k=><View key={k} style={s.gapXs}>

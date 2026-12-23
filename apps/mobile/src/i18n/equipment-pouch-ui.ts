@@ -19,6 +19,9 @@ export const equipmentPouchUiRows={
   // Where one forged copy landed among every roll the same recipe can produce.
   "WHERE THIS ROLL LANDED": ["WO DIESER WURF LIEGT","DÓNDE CAYÓ ESTA TIRADA","WAAR DEZE WORP LANDT","DOVE SI COLLOCA QUESTO LANCIO","OÙ SE SITUE CE JET","ГДЕ ОКАЗАЛСЯ ЭТОТ БРОСОК","BU ATIŞ NEREYE DÜŞTÜ"],
   "Rarity picks the lane. Quality picks the place along it.": ["Die Seltenheit wählt die Spur, die Qualität den Platz darauf.","La rareza elige el carril; la calidad, el lugar dentro de él.","Zeldzaamheid kiest de baan, kwaliteit de plek erop.","La rarità sceglie la corsia, la qualità il punto lungo di essa.","La rareté choisit la voie, la qualité la place sur celle-ci.","Редкость выбирает дорожку, качество — место на ней.","Nadirlik şeridi seçer, kalite şerit üzerindeki yeri."],
+  "Stat Gem":["Statusedelstein","Gema de estadística","Statusedelsteen","Gemma di statistica","Gemme de statistique","Самоцвет характеристик","Durum taşı"],
+  "Effect Gem":["Effektedelstein","Gema de efecto","Effectedelsteen","Gemma di effetto","Gemme d’effet","Самоцвет эффекта","Etki taşı"],
+  "Empty":["Leer","Vacío","Leeg","Vuoto","Vide","Пусто","Boş"],
   "Better than {percent} of {rarity} crafts":["Besser als {percent} aller {rarity}-Fertigungen","Mejor que el {percent} de las creaciones {rarity}","Beter dan {percent} van de {rarity}-maaksels","Migliore del {percent} delle creazioni {rarity}","Meilleur que {percent} des fabrications {rarity}","Лучше, чем {percent} изделий редкости «{rarity}»","{rarity} üretimlerin {percent} kadarından iyi"],
   "{multiplier} of base": ["{multiplier} des Grundwerts","{multiplier} del valor base","{multiplier} van de basiswaarde","{multiplier} del valore base","{multiplier} de la valeur de base","{multiplier} от базового значения","Temel değerin {multiplier} katı"],
   "Yours": ["Deins","Tuyo","Van jou","Tuo","Le vôtre","Ваш","Seninki"],

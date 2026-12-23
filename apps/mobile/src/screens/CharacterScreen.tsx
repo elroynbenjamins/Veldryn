@@ -31,6 +31,7 @@ import {craftedGearDisplayQuality,craftedGearInstances,equippedCraftedGearRarity
 import {equipmentBonusCompactLine,equipmentBonusConfig,equipmentBonusRange} from '../core/equipment-bonus-rolls';
 import {weaponBonusCompactLine,weaponBonusConfig,weaponBonusRange} from '../core/weapon-bonus-rolls';
 import {GemArtwork} from '../components/GemArtwork';
+import {GemSocketRows} from '../components/GemSocketRows';
 import {localizedItemName} from '../i18n/starter-item-names';
 import {useGameplayText} from '../i18n/gameplay';
 import {equipmentPouchText} from '../i18n/equipment-pouch-ui';
@@ -290,10 +291,12 @@ export function CharacterScreen({state,confirmedTree,onEquip,onEquipInstance,onE
           {selected.item?.passive?.trim()?<View style={s.innateStrip}><Text style={s.innateLabel}>{ui('INNATE TRAIT')}</Text><Text style={s.innateText}>{detailText(selected.item.passive)}</Text></View>:null}
           {selectedDecision.sockets.capacity>0?<View style={s.bonusCompactGroup}>
             <View style={s.sectionHeading}><Text style={[s.inspectHeading,{color:statsAccent}]}>{profileT(language,'Gem sockets')}</Text><Text style={s.detailStats}>{selectedDecision.sockets.filled}/{selectedDecision.sockets.capacity}</Text></View>
-            <View style={[s.socketGrid,stackSockets&&s.stackedActions]}>{(['stat','effect'] as const).map(kind=>{const id=kind==='stat'?selectedEnhancement?.statGemId:selectedEnhancement?.effectGemId;return <Pressable key={kind} accessibilityRole="button" accessibilityLabel={profileT(language,kind==='stat'?'Stat Gem':'Effect Gem')+': '+equippedGemLabel(id,kind)} disabled={busy!==null} onPress={()=>openEnhancement('gems')} accessibilityState={{disabled:busy!==null}} style={({pressed})=>[s.compactGemRow,{backgroundColor:identityTintV2(C.panel,statsAccent,id ? .08 : .04),borderColor:identityTintV2(C.line,statsAccent,id ? .45 : .2)},stackSockets&&s.stackedAction,pressed&&s.rowPressed,busy!==null&&s.toolDisabled]}>
-              {id&&hasGemArtworkV1(id)?<View style={s.gemFrame}><GemArtwork itemId={id} size={23} framed={false}/></View>:<View accessible={false} style={s.socketWell}><View style={[kind==='stat'?s.socketDiamond:s.socketRound,!!id&&s.socketShapeFilled]}><View style={[s.socketCore,kind==='effect'&&s.socketCoreRound,!!id&&s.socketCoreFilled]}/></View></View>}
-              <View style={s.detailCopy}><Text style={s.socketLabel}>{profileT(language,kind==='stat'?'Stat Gem':'Effect Gem')}</Text><Text style={s.detailStats}>{equippedGemLabel(id,kind)}</Text></View><Text style={s.gemActionMark}>›</Text>
-            </Pressable>})}</View>
+            <GemSocketRows accent={statsAccent} stacked={stackSockets} disabled={busy!==null}
+              onPress={()=>openEnhancement('gems')} pressLabel={profileT(language,'Gem sockets')}
+              rows={(['stat','effect'] as const).map(kind=>({kind,
+                gemId:kind==='stat'?selectedEnhancement?.statGemId:selectedEnhancement?.effectGemId,
+                name:profileT(language,kind==='stat'?'Stat Gem':'Effect Gem'),
+                label:equippedGemLabel(kind==='stat'?selectedEnhancement?.statGemId:selectedEnhancement?.effectGemId,kind)}))}/>
           </View>:null}
         </View>:null}
         <View style={[s.enhancementGroup,{backgroundColor:identityTintV2(C.panel2,craftAccent,.09),borderColor:identityTintV2(C.lineStrong,craftAccent,.45)}]}>{selectedDecision?<View style={s.sectionHeading}><Text style={[s.detailStats,{color:craftAccent}]}>{selectedDecision.upgrade.maxed?profileT(language,'Fully enhanced'):profileT(language,'Next enhancement')+' +'+selectedDecision.upgrade.targetRank+' · '+Math.round(selectedDecision.upgrade.successChance*100)+'%'}</Text>{!selectedDecision.upgrade.maxed?<Text style={[s.toolReady,selectedDecision.upgrade.canAfford?s.toolSuccess:s.toolWarning]}>{profileT(language,selectedDecision.upgrade.canAfford?'Ready':'Materials needed')}</Text>:null}</View>:null}

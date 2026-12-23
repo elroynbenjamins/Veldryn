@@ -43,6 +43,7 @@ import {ResourceArtwork} from './ResourceArtwork';
 import {hasResourceArtwork} from '../theme/resource-assets';
 import {GemArtwork} from './GemArtwork';
 import {ItemArtwork} from './ItemArtwork';
+import {GemSocketRows} from './GemSocketRows';
 import {InventoryItemHeaderControls} from './InventoryItemHeaderControls';
 import {hasGemArtworkV1,hasRawGemArtworkV1} from '../theme/gem-assets';
 import {hasGemArtworkV2} from '../theme/gem-assets-v2';
@@ -76,6 +77,29 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
   useEffect(()=>{setDetailsOpen(false);setDisposalOpen(false);setCodexOpen(false)},[itemId,instanceId,source]);
   const model=useMemo(()=>itemId?itemInspectModel(state,itemId,instanceId,source):undefined,[state,itemId,instanceId,source]);
   const craftPath=useMemo(()=>itemId&&model?.item.type==='gear'?equipmentCraftingPath(state,itemId):undefined,[state,itemId,model?.item.type]);
+  // Where this exact copy landed among every roll the recipe can produce. Only a real
+  // crafted copy has both rolls; a template or a stack has no quality to place.
+  // Declared before the `!model` early return below: a hook that runs only once the
+  // sheet has an item changes the hook count between renders and crashes React.
+  const rollRibbon=useMemo(()=>{
+    if(!model)return undefined;
+    const ribbonItem=model.item;
+    const quality=model.selectedQuality!==undefined&&Number.isFinite(model.selectedQuality)
+      ?Math.max(0,Math.min(100,model.selectedQuality)):undefined;
+    if(ribbonItem.type!=='gear'||!isRollQuality(quality))return undefined;
+    try{
+      const ribbon=rollOutcomeRibbon(ribbonItem.id);
+      if(!ribbon.lanes.some(lane=>lane.rarity===model.rarityId))return undefined;
+      const total=rollOutcomeMultiplier(ribbonItem.id,model.rarityId,quality);
+      // Measured against this copy's own rarity: the ribbon already shows where that
+      // rarity sits, so the number is free to say how well it rolled inside its lane.
+      const luck=rollQualityLuck(quality);
+      return {lanes:ribbon.lanes,rarity:model.rarityId,total,
+        rarityLabel:ribbon.lanes.find(lane=>lane.rarity===model.rarityId)!.label,
+        pin:(ribbon.position(total)*100)+'%' as `${number}%`,
+        luckLabel:luck>=.995?'99%+':luck<.01&&luck>0?'<1%':Math.round(luck*100)+'%'};
+    }catch{return undefined} // A retired or non-forged item id must never break inspect.
+  },[model]);
   if(!itemId||!model)return null;
   const item=model.item,rarity=model.rarity,upgrade=model.upgrade,sockets=model.sockets,gearDecision=model.gearDecision,nameColor=rarityNameColor(model.rarityId,C.dark,C.text);
   // Never show a speculative loadout delta for a nonspecific forged copy.
@@ -128,24 +152,12 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
   // a quality for a template or a stack without a selected copy.
   const gearQuality=item.type==='gear'&&model.selectedQuality!==undefined&&Number.isFinite(model.selectedQuality)?Math.max(0,Math.min(100,model.selectedQuality)):undefined;
   const qualityColor=gearQuality===undefined?C.muted:gearQuality>=75?C.good:gearQuality>=40?C.info:C.warning;
-  // Where this exact copy landed among every roll the recipe can produce. Only a real
-  // crafted copy has both rolls; a template or a stack has no quality to place.
-  const rollRibbon=useMemo(()=>{
-    if(item.type!=='gear'||!isRollQuality(gearQuality))return undefined;
-    try{
-      const ribbon=rollOutcomeRibbon(item.id);
-      if(!ribbon.lanes.some(lane=>lane.rarity===model.rarityId))return undefined;
-      const total=rollOutcomeMultiplier(item.id,model.rarityId,gearQuality);
-      // Measured against this copy's own rarity: the ribbon already shows where that
-      // rarity sits, so the number is free to say how well it rolled inside its lane.
-      const luck=rollQualityLuck(gearQuality);
-      return {lanes:ribbon.lanes,rarity:model.rarityId,total,
-        rarityLabel:ribbon.lanes.find(lane=>lane.rarity===model.rarityId)!.label,
-        pin:(ribbon.position(total)*100)+'%' as `${number}%`,
-        luckLabel:luck>=.995?'99%+':luck<.01&&luck>0?'<1%':Math.round(luck*100)+'%'};
-    }catch{return undefined} // A retired or non-forged item id must never break inspect.
-  },[item.type,item.id,model.rarityId,gearQuality]);
   const gearAccent=gameplayAccentV2(C,'inventory'),gemAccent=gameplayAccentV2(C,'magic'),craftAccent=gameplayAccentV2(C,'crafting');
+ const stackSockets=width<360||effectiveTextScale>1.2;
+ // contentText returns the rarity word lowercased, which reads as a typo beside the
+ // sheet's own "Rare · Q83". Capitalise the localised word rather than the key.
+ const rarityWord=(label:string)=>{const text=contentText(label);
+  return text?text.charAt(0).toLocaleUpperCase(language)+text.slice(1):text;};
   const gearTier=item.type==='gear'?Number(/^T([1-9])_/.exec(item.equipmentSetId??'')?.[1]??item.equipmentTier??0):0;
   const header=<View style={[s.hero,compactHeader&&s.heroCompact]}>
           <View style={[s.artBox,{borderColor:rarity.color,backgroundColor:rarity.surface},item.type==='gear'&&{width:64,height:64,borderWidth:rarity.borderWidth}]}><InspectArt itemId={itemId} model={model}/></View>
@@ -205,7 +217,7 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
                 const laneTone=lane.rarity==='common'?C.muted:C.dark?lane.color:rarityMeta(lane.rarity).lightTextColor;
                 return <View key={lane.rarity} style={s.ribbonLane}>
                   <View style={s.ribbonName}>
-                    <Text numberOfLines={1} style={[s.ribbonLabel,{color:laneTone,fontWeight:mine?'800':'600'}]}>{contentText(lane.label)}</Text>
+                    <Text numberOfLines={1} style={[s.ribbonLabel,{color:laneTone,fontWeight:mine?'800':'600'}]}>{rarityWord(lane.label)}</Text>
                     {mine?<Text style={[s.ribbonYours,{color:C.bg,backgroundColor:laneTone}]}>{ui('Yours').toLocaleUpperCase(language)}</Text>:null}
                   </View>
                   <View style={s.ribbonRail}>
@@ -218,7 +230,7 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
                 </View>;
               })}
             </View>
-            <Text style={s.note}>{ui('{multiplier} of base',{multiplier:'×'+rollRibbon.total.toFixed(2)})} · {ui('Better than {percent} of {rarity} crafts',{percent:rollRibbon.luckLabel,rarity:contentText(rollRibbon.rarityLabel)})}</Text>
+            <Text style={s.note}>{ui('{multiplier} of base',{multiplier:'×'+rollRibbon.total.toFixed(2)})} · {ui('Better than {percent} of {rarity} crafts',{percent:rollRibbon.luckLabel,rarity:rarityWord(rollRibbon.rarityLabel)})}</Text>
             <Text style={s.note}>{ui('Rarity picks the lane. Quality picks the place along it.')}</Text>
           </View>:null}
           {traitLine?<View style={s.statGroup}>
@@ -247,18 +259,31 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
           {item.type==='gear'&&source==='bank'?<Text style={s.gearSummaryNote}>{ui('Withdraw to compare & equip.')}</Text>:item.type==='gear'&&model.craftedCopies>0&&!instanceId?<Text style={s.gearSummaryHint}>{gt('Choose a specific equipment copy to compare')}</Text>:null}
           {upgrade&&upgrade.rank>0?<View style={[s.setDecision,{backgroundColor:identityTintV2(C.panel2,craftAccent,.09),borderColor:identityTintV2(C.line,craftAccent,.4)}]}><View style={s.gearSummaryHead}><Text style={[s.statHeading,{color:craftAccent}]}>{gt("UPGRADE")}</Text><Text style={s.bodyStrong}>{it('Current +{rank}',{rank:upgrade.rank})}{upgrade.maxed?' · '+gt("MAXED"):''}</Text></View></View>:null}
 
-          {sockets&&sockets.capacity>0&&<Section title={gt("SOCKETS")} accent={gemAccent}><Text style={s.body}>{it('{filled}/{capacity} filled · 1 Stat + 1 Effect',{filled:sockets.filled,capacity:sockets.capacity})}</Text>{gearDecision?.gems.length?gearDecision.gems.map(gem=><Text key={gem.id} style={s.body}>{(gem.kind==='stat'?'S ◆ ':'FX ✦ ')+gem.name+' · '+contentText(gem.detail)}</Text>):<><Text style={s.note}>{it('Stat · {gem}',{gem:sockets.statGemName??gt("Empty")})}</Text><Text style={s.note}>{it('Effect · {gem}',{gem:sockets.effectGemName??gt("Empty")})}</Text></>}</Section>}
+          {sockets&&sockets.capacity>0&&<Section title={gt("SOCKETS")} accent={gemAccent}>
+            <Text style={s.note}>{it('{filled}/{capacity} filled · 1 Stat + 1 Effect',{filled:sockets.filled,capacity:sockets.capacity})}</Text>
+            {/* The same rows the Character screen shows, so a socket reads the same
+                wherever the item was opened. Read-only here: this sheet cannot socket a gem. */}
+            <GemSocketRows accent={gemAccent} stacked={stackSockets}
+              rows={(['stat','effect'] as const).map(kind=>{
+                const gem=gearDecision?.gems.find(entry=>entry.kind===kind);
+                return {kind,gemId:gem?.id,name:ui(kind==='stat'?'Stat Gem':'Effect Gem'),
+                  label:gem?gem.name+' · '+contentText(gem.detail):ui('Empty')};
+              })}/>
+          </Section>}
 
           <View style={s.footerRow}><Text style={s.sell}>{it('Sell value · {gold} gold each',{gold:formatGameNumber(itemVendorSellGold(item),state.settings.numberMode,language)})}</Text>{item.classRestriction&&<Text style={s.classText}>{item.classRestriction.replaceAll('_',' ')}</Text>}</View>
           {item.type==='tool'&&actions?<View style={s.foodActions}>{actions}</View>:null}
           {/* A gem's whole point is its effect, so it is shown before the collapsed details. */}
           {gemEffectsUpFront?<Section title={gt("WHAT IT DOES")}>{otherEffectLines.map((line,index)=><Text key={index} style={s.body}>{'• '+contentText(line)}</Text>)}</Section>:null}
           {resourceCodexEntryById(item.id)?<><Pressable accessibilityRole="button" accessibilityLabel={accountText(language,'Resource Codex')} accessibilityState={{expanded:codexOpen}} onPress={()=>{setCodexOpen(value=>!value);setDetailsOpen(false);}} style={s.disclosure}><Text style={s.bodyStrong}>{accountText(language,'Resource Codex')} {codexOpen?'−':'›'}</Text></Pressable>{codexOpen?<ResourceCodexDetailSheet embedded key={item.id} state={state} itemId={item.id} onClose={()=>setCodexOpen(false)} onNavigateSource={onNavigate}/>:null}</>:null}
-          {(item.type!=='gear'||!!craftPath||sources.length>0||uses.length>0||otherEffectLines.length>0)?<Pressable accessibilityRole="button" accessibilityLabel={item.type==='gear'?gt("HOW TO GET"):ui('Details & sources')} accessibilityState={{expanded:detailsOpen}} onPress={()=>{setDetailsOpen(value=>!value);setCodexOpen(false);}} style={({pressed})=>[s.disclosure,pressed&&s.pressed]}>
-            <Text style={s.disclosureText}>{item.type==='gear'?gt("HOW TO GET"):ui('Details & sources')}</Text><Text style={s.disclosureMark}>{detailsOpen?'−':'+'}</Text>
+          {/* Gear drops the "How to get" disclosure: by the time a player is holding a
+              forged copy, where it came from is the one thing they already know. Other
+              item types keep it, where sources are the point of opening the sheet. */}
+          {item.type!=='gear'&&(!!craftPath||sources.length>0||uses.length>0||otherEffectLines.length>0)?<Pressable accessibilityRole="button" accessibilityLabel={ui('Details & sources')} accessibilityState={{expanded:detailsOpen}} onPress={()=>{setDetailsOpen(value=>!value);setCodexOpen(false);}} style={({pressed})=>[s.disclosure,pressed&&s.pressed]}>
+            <Text style={s.disclosureText}>{ui('Details & sources')}</Text><Text style={s.disclosureMark}>{detailsOpen?'−':'+'}</Text>
           </Pressable>:null}
-          {detailsOpen&&<>
-          {((otherEffectLines.length>0&&!gemEffectsUpFront)||companionUses.length>0||(model.craftedCopies>1&&item.type==='gear'&&!gearDecision?.alreadyEquipped))&&<Section title={gt("WHAT IT DOES")}>{model.craftedCopies>1&&item.type==='gear'&&!gearDecision?.alreadyEquipped?<Text style={s.note}>{gt("Choose a specific equipment copy to compare")}</Text>:null}{gemEffectsUpFront?null:otherEffectLines.map((line,index)=><Text key={index} style={s.body}>{'• '+contentText(line)}</Text>)}{companionUses.map(use=><Text key={use} style={s.body}>{'• '+contentText(use)}</Text>)}</Section>}
+          {detailsOpen&&item.type!=='gear'&&<>
+          {((otherEffectLines.length>0&&!gemEffectsUpFront)||companionUses.length>0)&&<Section title={gt("WHAT IT DOES")}>{gemEffectsUpFront?null:otherEffectLines.map((line,index)=><Text key={index} style={s.body}>{'• '+contentText(line)}</Text>)}{companionUses.map(use=><Text key={use} style={s.body}>{'• '+contentText(use)}</Text>)}</Section>}
           {toolDef?<Section title={gt('GATHERING TOOL DETAILS')}>
             <StatHelpDisclosure key={itemId+':'+instanceId+':tool'} label={gt('Gathering Speed')} entries={toolHelpEntries}/>
             {(detailToolCopies.length?detailToolCopies:instanceId?[]:[undefined]).map((copy,index)=>{

@@ -61,15 +61,33 @@ ok(inspect.includes('rollOutcomeRibbon(')&&inspect.includes('rollQualityLuck(')&
 // The ribbon already shows which lane the copy is in, so the number says how it
 // rolled inside that lane. Naming the rarity is what keeps the two from reading
 // as the same claim, so the copy must interpolate it rather than hard-code one.
-ok(inspect.includes("ui('Better than {percent} of {rarity} crafts'")&&inspect.includes('rarity:contentText('),
+ok(inspect.includes("ui('Better than {percent} of {rarity} crafts'")&&inspect.includes('rarity:rarityWord('),
   'The inspect luck line must name the copy\u2019s own rarity, localised');
 ok(inspect.includes("ui('WHERE THIS ROLL LANDED')"),'The ribbon section needs its heading');
-ok(inspect.includes('isRollQuality(gearQuality)'),
-  'The ribbon may only be drawn for a copy that really has a rolled quality');
+ok(/if\(ribbonItem\.type!=='gear'\|\|!isRollQuality\(\w+\)\)return undefined/.test(inspect),
+  'The ribbon may only be drawn for a gear copy that really has a rolled quality');
+// contentText lowercases the rarity word, which reads as a typo next to the sheet's
+// own "Rare · Q83" heading two lines above it.
+ok(inspect.includes('rarityWord(lane.label)')&&inspect.includes('rarity:rarityWord('),
+  'Ribbon rarity words must be capitalised the way the rest of the sheet writes them');
 ok(inspect.includes('lane.rarity===rollRibbon.rarity'),'The lane the player actually rolled must be marked');
 ok(inspect.includes("ui('Yours')"),'The marked lane needs a readable tag, not colour alone');
 ok(inspect.includes('catch{return undefined}'),
   'A retired or non-forged item id must not break the inspect sheet');
+// Hooks must run in the same order on every render. ItemQuickInspect returns null
+// before it has a model, so a hook added below that line runs only once the sheet has
+// an item: React then throws "rendered more hooks than during the previous render"
+// and the sheet crashes the first time a player opens it.
+{
+  const guard=inspect.indexOf('if(!itemId||!model)return null;');
+  ok(guard>0,'Expected the inspect early return to still be there');
+  const body=inspect.slice(guard,inspect.indexOf('function Section('));
+  const late=body.match(/\buse(Memo|State|Effect|Callback|Ref|Reducer|WindowDimensions|GameTheme)\s*\(/g);
+  ok(!late,'A hook runs after the inspect early return, so the hook count changes when the '+
+    'sheet opens: '+(late??[]).join(', '));
+  ok(inspect.indexOf('const rollRibbon=useMemo(')<guard,
+    'The roll ribbon memo must stay above the early return');
+}
 ok(inspect.includes('Math.max(.02,lane.end-lane.start)'),
   'A very narrow lane must stay visible rather than collapsing to nothing');
 

@@ -8,6 +8,7 @@ const enhancement=read('src/core/equipment-enhancement.ts');
 const modal=read('src/components/EquipmentEnhancementModal.tsx');
 const slots=read('src/components/EquipmentSlot.tsx');
 const character=read('src/screens/CharacterScreen.tsx');
+const sockets=read('src/components/GemSocketRows.tsx');
 const inspect=read('src/components/ItemQuickInspect.tsx');
 const items=read('src/content/items.ts');
 const monsters=read('src/content/monsters.ts');
@@ -31,7 +32,17 @@ ok(modal.includes('compactStatGrid')&&modal.includes('compactCostGrid')&&modal.i
 ok(modal.includes('gemPickerOpen')&&modal.includes('compactSocket')&&modal.includes('compactCandidateSelected'),'Gem management must show sockets before opening the filtered compare picker');
 ok(slots.includes('statGemFilled')&&slots.includes('effectGemFilled'),'Equipment tiles must show separate Stat/Effect pips');
 ok(character.includes("selectedDecision.sockets.capacity>0")&&character.includes("selectedEnhancement?.statGemId")&&character.includes("selectedEnhancement?.effectGemId")&&character.includes("selectedDecision.sockets.filled")&&character.includes("openEnhancement('gems')"),'Character item card must show both named sockets and occupancy, with management access');
-ok(character.includes("(['stat','effect'] as const).map")&&character.includes("accessibilityLabel={profileT(language,kind==='stat'?'Stat Gem':'Effect Gem')")&&character.includes("onPress={()=>openEnhancement('gems')}"),'Both named gem socket rows must be directly actionable');
+// Both rows are built here and rendered by the shared GemSocketRows, which is also what
+// the inspect sheet draws, so a socket cannot look like two different things.
+ok(character.includes("(['stat','effect'] as const).map")
+  &&character.includes("profileT(language,kind==='stat'?'Stat Gem':'Effect Gem')")
+  &&character.includes("onPress={()=>openEnhancement('gems')}")
+  &&sockets.includes('accessibilityRole="button"')&&sockets.includes("accessibilityLabel={row.name+': '+row.label")
+  &&sockets.includes('disabled={disabled} onPress={onPress}'),
+  'Both named gem socket rows must be directly actionable');
+// Read-only callers get the same row without a fake affordance.
+ok(sockets.includes('if(!onPress)return <View')&&sockets.includes('{onPress?<Text style={s.gemActionMark}>'),
+  'Without an action the socket row must drop the chevron and the button role');
 ok(!character.includes("<GameButton compact title={profileText(language,'Manage gems')}"),'Gem tool should not repeat a redundant Manage Gems action beneath clickable sockets');
 ok(inspect.includes("1 Stat + 1 Effect"),'Quick inspect must describe named socket structure');
 

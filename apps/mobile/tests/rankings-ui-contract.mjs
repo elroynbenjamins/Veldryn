@@ -78,6 +78,10 @@ assert.ok(standingParts.includes('if(!openable||!onPressPlayer)return <View styl
 const art=readFileSync(new URL('../src/theme/ranking-board-art.ts',import.meta.url),'utf8');
 includes('rankingBoardArt(board,group)','the board header shows the board, not only its group');
 includes('rankingBoardArt(value.id,value.group)','the board list shows one icon per board');
+// The group rail is the first thing a player reads, so each group wears its
+// own sprite - except a locked one, where the lock must read before any art.
+includes('icon={rankingGroupArt(value)}','every group chip carries its own sprite');
+includes('{icon&&!locked?<Image source={icon}','a locked chip shows the lock in place of its sprite, not both');
 assert.ok(!screen.includes('RANKING_GROUP_ART'),'board art lives in one module, not in a second map in the screen');
 {
   const catalogue=readFileSync(new URL('../src/core/rankings.ts',import.meta.url),'utf8');

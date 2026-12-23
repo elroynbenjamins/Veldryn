@@ -4,7 +4,7 @@ import {socialLabel,socialText} from '../i18n/social';
 import {formatLocalizedNumber} from '../i18n/translator';
 import {accountText} from '../i18n/account';
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {AppState,Image,Pressable,ScrollView,type ScrollViewInstance,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
+import {AppState,Image,type ImageSourcePropType,Pressable,ScrollView,type ScrollViewInstance,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {GameButton} from '../components/GameButton';
 import {ActionFeedback} from '../components/ActionFeedback';
 import {EmptyState} from '../components/EmptyState';
@@ -12,7 +12,7 @@ import {LoadingState} from '../components/LoadingState';
 import {CompactPlayerIdentity} from '../components/CompactPlayerIdentity';
 import {GameModalSurface,GameModalHeader} from '../components/GameModalSurface';
 import {dungeonScopeOptions} from '../core/dungeon-scope-options';
-import {rankingBoardArt} from '../theme/ranking-board-art';
+import {rankingBoardArt,rankingGroupArt} from '../theme/ranking-board-art';
 import {RANKING_BOARDS,visibleRankingGroups,type RankingBoardId,type RankingBoardSnapshot,type RankingGroup,type RankingEntry} from '../core/rankings';
 import {ARENA_RELEASED} from '../core/release-flags';
 import {rankingsClient,rankingsOnlineConfigured} from '../online/rankings-client';
@@ -204,7 +204,7 @@ export function RankingsScreen({lockedGroups={}}:{lockedGroups?:Partial<Record<R
     </View>
   </View>
   <ScrollView accessibilityRole="tablist" horizontal showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} contentContainerStyle={s.groupRail} accessibilityLabel={st("LEADERBOARDS")}>
-    {groups.map(value=><ChoiceChip key={value} locked={!!lockedGroups[value]} lockedLabel={st("Locked")} label={socialLabel(language,value==='Professions'?'Skills':value==='Competitive'?'Arena':value)} selected={group===value} onPress={()=>selectGroup(value)}/>)}
+    {groups.map(value=><ChoiceChip key={value} icon={rankingGroupArt(value)} locked={!!lockedGroups[value]} lockedLabel={st("Locked")} label={socialLabel(language,value==='Professions'?'Skills':value==='Competitive'?'Arena':value)} selected={group===value} onPress={()=>selectGroup(value)}/>)}
   </ScrollView>
   {lockedNote?<View style={s.lockedNote}><Text accessible={false} style={s.lockedGlyph}>⌧</Text><Text accessibilityLiveRegion="polite" style={s.lockedText}>{lockedNote}</Text></View>:null}
   <Pressable accessibilityRole="button" accessibilityState={{expanded:boardPickerOpen}} accessibilityLabel={st("BOARD")+' · '+socialLabel(language,definition.name)} onPress={()=>setBoardPickerOpen(true)} style={({pressed})=>[s.boardPicker,pressed&&s.pressed]}>
@@ -299,10 +299,16 @@ export function RankingsScreen({lockedGroups={}}:{lockedGroups?:Partial<Record<R
  </GameModalSurface>
  </>;
 }
-function ChoiceChip({label,selected,onPress,locked=false,lockedLabel=''}:{label:string;selected:boolean;onPress:()=>void;locked?:boolean;lockedLabel?:string}){const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
+function ChoiceChip({label,selected,onPress,locked=false,lockedLabel='',icon}:{label:string;selected:boolean;onPress:()=>void;locked?:boolean;lockedLabel?:string;
+ /** The group's own sprite. A locked chip shows the lock instead: one glyph
+  * slot, and the reason a player cannot enter reads before the decoration. */
+ icon?:ImageSourcePropType}){const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  // Still focusable and pressable when locked, so the requirement can be read
  // out; accessibilityState reports the lock rather than hiding the tab.
- return <Pressable accessibilityRole="tab" accessibilityLabel={locked?`${label} · ${lockedLabel}`:undefined} accessibilityState={{selected,disabled:locked}} onPress={onPress} style={({pressed})=>[s.chip,selected&&s.chipSelected,locked&&s.chipLocked,pressed&&s.pressed]}><Text style={[s.chipText,selected&&s.chipTextSelected,locked&&s.chipTextLocked]}>{locked?'⌧ ':selected?'✓ ':''}{label}</Text></Pressable>}
+ return <Pressable accessibilityRole="tab" accessibilityLabel={locked?`${label} · ${lockedLabel}`:undefined} accessibilityState={{selected,disabled:locked}} onPress={onPress} style={({pressed})=>[s.chip,s.chipRow,selected&&s.chipSelected,locked&&s.chipLocked,pressed&&s.pressed]}>
+  {icon&&!locked?<Image source={icon} resizeMode="contain" style={[s.chipArt,!selected&&s.chipArtMuted]} accessible={false}/>:null}
+  <Text style={[s.chipText,selected&&s.chipTextSelected,locked&&s.chipTextLocked]}>{locked?'⌧ ':selected?'✓ ':''}{label}</Text>
+ </Pressable>}
 function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C);return StyleSheet.create({
  root:{padding:spacing.md,gap:10,paddingBottom:110},
  hero:{flexDirection:'row',alignItems:'center',gap:8,minHeight:72,padding:10,borderWidth:1,borderColor:C.lineStrong,borderRadius:radii.lg,backgroundColor:C.panelRaised},
@@ -320,6 +326,10 @@ function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C);retur
  scopeRail:{gap:6,paddingBottom:2,paddingRight:12},
  groupRail:{gap:6,paddingBottom:4,paddingRight:12},
  chip:{minHeight:44,paddingHorizontal:13,justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel},
+ chipRow:{flexDirection:'row',alignItems:'center',gap:6},
+ // Small enough that the label still leads, and dimmed off-selection so the
+ // chosen group reads first in a rail of five.
+ chipArt:{width:18,height:18},chipArtMuted:{opacity:.75},
  chipSelected:{borderColor:equipmentColors.selectedLine,backgroundColor:equipmentColors.selected},
  chipText:{fontSize:12,color:C.muted,fontWeight:'800'},chipTextSelected:{color:C.text},pressed:{opacity:.65},
  chipLocked:{borderStyle:'dashed',backgroundColor:C.panel2},chipTextLocked:{color:C.muted,fontWeight:'700'},

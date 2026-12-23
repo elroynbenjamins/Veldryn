@@ -70,7 +70,7 @@ async function main(){
  assert.equal(calls.some(row=>row.name==='start_online_live_server_v1'),false,'Existing run is not created again on receipt replay');
  // A committed ready source for a retired or development dungeon cannot create
  // a new Live run, even if its ticket bypassed the earlier queue validation.
- for(const dungeonId of ['EXP_002','EXP_004','EXP_005','EXP_006','EXP_007','EXP_008']){
+ for(const dungeonId of ['EXP_002','EXP_004','EXP_006','EXP_007','EXP_008']){
   const blocked=new OnlineLiveRuntime({
    randomId:()=>{throw new Error('should_not_allocate_run_id');},
    rpc:async<T>(name:string):Promise<T>=>{

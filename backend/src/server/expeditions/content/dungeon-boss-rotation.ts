@@ -1,8 +1,8 @@
 import {V1_TO_V2_GEM_CONVERSION,findStatGemV2,findEffectGemV2} from '../../equipment/gems/gem-catalog-v2';
 /** One canonical dungeon per region carries the two original boss encounters.
- * Each newly created route freezes a deterministic 50/50 selection. Frostmarch
- * and Ashlands remain unlisted/unpublished until their respective content and
- * SQL reward-settlement gates are enabled; do not advertise gem odds early. */
+ * Each newly created route freezes a deterministic 50/50 selection. Ashlands
+ * remains unpublished until its content and SQL reward-settlement gates are
+ * enabled; do not advertise gem odds early. */
 export interface DungeonBossVariant{bossId:string;name:string;gemFamilies:readonly string[];}
 export const DUNGEON_BOSS_REWARD_RATES=Object.freeze({rawGemPercent:18,recipePercent:8,catalystPercent:15,gemPityClears:8});
 export const DUNGEON_BOSS_VARIANTS:Readonly<Record<string,readonly DungeonBossVariant[]>>=Object.freeze({

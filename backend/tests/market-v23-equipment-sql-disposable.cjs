@@ -37,6 +37,7 @@ const CHAIN=[...require('./market-migration-chain.cjs'),
  '20261223090000_market_vendor_floor_guard_v20.sql',
  '20261223120000_market_partial_fills_v21.sql',
  '20261223130000_market_category_fees_v22.sql',
+ '20261223135000_market_t5_purchase_floor_v23.sql',
  '20261223140000_market_equipment_catalogue_v23.sql',
  '20261223150000_market_equipment_surface_v23.sql'];
 
@@ -44,7 +45,8 @@ const SMITH='51111111-1111-4111-8111-111111111111';
 const BUYER='52222222-2222-4222-8222-222222222222';
 const SMITH_CHARACTER='5111aaaa-1111-4111-8111-111111111111';
 const BUYER_CHARACTER='5222aaaa-2222-4222-8222-222222222222';
-const PIECE='EQ2_FIELDBORN_GUARD_CHEST';
+// A Tier 2 piece: Tier 1 does not trade, by decision rather than by gate.
+const PIECE='EQ2_ALT_WEAPON_T2_BASTION';
 const INSTANCE='forge-instance-0001';
 const EQUIPMENT_FEE_BP=1000;
 
@@ -122,7 +124,7 @@ async function main(){
         <vendor_unit_gold)::int as below_vendor
     from private.market_price_bands_v10 where asset_kind='equipment' and approved`,
    [EQUIPMENT_FEE_BP]);
-  assert.equal(corridors.rows,432,'expected 578 equipment corridors');
+  assert.equal(corridors.rows,487,'expected 578 equipment corridors');
   assert.equal(corridors.wrong_rate,0,'a corridor carries a rate that is not the equipment rate');
   assert.equal(corridors.no_vendor,0,'an approved corridor declares no vendor price');
   assert.equal(corridors.wrong_cap,0,'a ceiling is not six times its floor');
@@ -132,8 +134,31 @@ async function main(){
    EQUIPMENT_FEE_BP,'the band rate and the V22 fee table disagree');
   const tradable=Number(await json(`select count(*) from private.market_item_policy_v1
     where asset_kind='equipment' and tradable and binding_policy='unbound'`));
-  assert.equal(tradable,432,'the tradable equipment catalogue is not the corridor set');
+  assert.equal(tradable,487,'the tradable equipment catalogue is not the corridor set');
   console.log('ok: every corridor clears its vendor after the 10% fee');
+  const tiers=await call(`select
+      count(*) filter (where tier='T1')::int as t1,
+      count(*) filter (where tier='T5')::int as t5,
+      min(tier) as lowest,max(tier) as highest
+    from private.market_item_acquisition_policy_v16 where asset_kind='equipment'`);
+  assert.equal(tiers.t1,0,'Tier 1 is deliberately not tradable');
+  assert.equal(tiers.t5,146,'every Tier 5 piece should be tradable');
+  assert.equal(tiers.lowest,'T2','the catalogue should start at Tier 2');
+  assert.equal(tiers.highest,'T5','the catalogue should reach Tier 5');
+  // An approved tier with no purchase floor cannot be bought at all, so a
+  // tradable tier and an approved floor must never disagree.
+  const unbuyable=Number(await json(`select count(distinct a.tier)
+    from private.market_item_acquisition_policy_v16 a
+    join private.market_equipment_tier_policy_v16 p on p.tier=a.tier
+    where a.asset_kind='equipment'
+      and (not p.owner_approved or p.market_purchase_floor is null)`));
+  assert.equal(unbuyable,0,'a tradable tier has no approved purchase floor');
+  assert.equal(Number(await json(`select market_purchase_floor
+    from private.market_equipment_tier_policy_v16 where tier='T5'`)),60,
+   'the approved T5 purchase floor moved');
+  console.log('ok: T2 through T5 trade, T1 does not, and every tier can be bought');
+
+
 
   // --- Inert until a reviewed activation says otherwise -------------------
   await act(BUYER);

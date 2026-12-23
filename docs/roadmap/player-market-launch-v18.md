@@ -256,7 +256,15 @@ disposable suite installs all 30 files on a clean cluster instead.
    the settlement routine and V22's copy is the later one.
 6. Apply `20261221151000_market_release_activation_v18.sql`. The Market opens.
    This is the only step a player can see, and the only one to undo.
-7. Ship a client build (the two release flags in
+7. Apply `20261223135000_market_t5_purchase_floor_v23.sql`, then
+   `20261223140000_market_equipment_catalogue_v23.sql` and
+   `20261223150000_market_equipment_surface_v23.sql`, in that order. Still
+   inert: the equipment guard is untouched, so every gear wrapper answers
+   market_equipment_disabled. The catalogue file is authoritative -- it
+   DELETES equipment rows it does not list, so a narrowed tier range really
+   narrows -- and the T5 floor must land first or T5 gear would be listed
+   and unbuyable.
+8. Ship a client build (the two release flags in
    `apps/mobile/src/core/release-flags.ts` are already on; without the steps
    above the client simply shows no Market entry).
 
@@ -268,11 +276,14 @@ checked on 2026-12-23 by object existence rather than migration names, and it
 holds only the early custody foundation: 17 `private.market_*` tables and
 functions, through `20261108175500_market_gold_purchase_private_v3`. It has no
 price bands, no lot or tax policy, no browse read model, no acquisition or abuse
-policy, no public wrappers. The Market cutover is therefore **27 migrations**:
+policy, no public wrappers. The Market cutover is therefore **30 migrations**:
 the 22 private-chain files from
 `20261108181000_market_purchase_claims_private_v4.sql` through
 `20261221150000_market_authenticated_surface_v18.sql` in version order, then
-V19, then V20, then V21 and V22, then activation.
+V19, then V20, then V21 and V22, then the three V23 equipment files,
+then activation. Opening gear trading is a further step again: it needs a
+reviewed migration dropping market_equipment_guard_v8's CHECK, which no file
+in this chain does.
 
 **Apply activation out of version order, last.** Its version
 (`20261221151000`) sorts BEFORE V19 (`20261222160000`) and V20

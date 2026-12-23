@@ -42,8 +42,19 @@ export const EQUIPMENT_FEE_BASIS_POINTS=1000;
 export const CEILING_MULTIPLE=6;
 /** The highest tier whose market purchase floor the owner has approved in
  *  private.market_equipment_tier_policy_v16. Raising this needs that approval
- *  first, not a change here. */
-export const APPROVED_TIER_CEILING=4;
+ *  first, not a change here: T5's floor is approved by
+ *  20261223135000_market_t5_purchase_floor_v23.sql. */
+export const APPROVED_TIER_CEILING=5;
+/** Tier 1 does not trade.
+ *
+ *  Not a gate waiting to be opened -- a decision. All 91 T1 pieces vendor for
+ *  the same 24 Gold, so all 91 carry the SAME corridor, 27 to 162: ninety-one
+ *  item ids the Market cannot tell apart by price, filling the browse list
+ *  with rows no one is choosing between. The buyer would be a level-6
+ *  character, who has no Gold, and whose first set is the tutorial's job to
+ *  teach them to make. Selling a spare T1 copy to a vendor for 24 Gold is
+ *  what the vendor is for. */
+export const MARKET_TIER_FLOOR=2;
 
 /** The game's live 2.0 gear, with the Gold a vendor actually pays for each.
  *  Compiled on demand: apps/mobile ships no dist, and parsing the catalogue
@@ -71,7 +82,8 @@ export function loadLiveGear(){
    // policy, so a T5 purchase can only ever raise market_level_required.
    // Listing gear that cannot be bought would be worse than not listing it,
    // so the catalogue stops where the owner's approval stops.
-   .filter(item=>item.equipmentTier<=APPROVED_TIER_CEILING)
+   .filter(item=>item.equipmentTier>=MARKET_TIER_FLOOR
+    &&item.equipmentTier<=APPROVED_TIER_CEILING)
    .map(item=>({
     itemId:item.id,
     tier:'T'+item.equipmentTier,
@@ -103,6 +115,7 @@ export function renderCorridorSql(gear=loadLiveGear()){
  const acquisition=gear.map(piece=>
   '  ('+[sqlText(piece.itemId),"'equipment'",sqlText(piece.tier),
    piece.requiredLevel,'null',sqlText('market-v23-equipment-catalogue')].join(',')+')');
+ const idArray='array['+gear.map(piece=>sqlText(piece.itemId)).join(',')+']';
  const vendors=gear.map(p=>p.vendorGold);
  return `-- Player Market V23: the equipment catalogue.
 --
@@ -110,9 +123,15 @@ export function renderCorridorSql(gear=loadLiveGear()){
 -- tools/generate-market-equipment-corridors-v23.mjs. Do not hand-edit:
 -- backend/tests/market-equipment-corridors-v23-static.cjs regenerates it.
 --
--- ${gear.length} live 2.0 pieces get a price corridor and a tradable, unbound
--- policy row. "Live" is the game's own test: a piece belongs to a set, or is
--- a weapon or an off-hand.
+-- ${gear.length} pieces get a price corridor and a tradable, unbound policy
+-- row: every live 2.0 piece of Tiers ${MARKET_TIER_FLOOR} to ${APPROVED_TIER_CEILING}. "Live" is the game's own
+-- test -- a piece belongs to a set, or is a weapon or an off-hand.
+--
+-- Tier 1 is left out deliberately, not pending. All 91 T1 pieces vendor for
+-- the same 24 Gold and so share one corridor, 27 to 162: ninety-one ids the
+-- Market cannot tell apart by price, and a buyer who would be level 6 with
+-- no Gold. The first set is the tutorial's to teach, and a spare T1 copy is
+-- what a vendor is for.
 --
 -- A corridor covers an item ID; what gets traded is a Forge instance of it.
 -- Every instance is one, however it was obtained, so a chest-dropped copy and
@@ -167,6 +186,17 @@ on conflict(item_id,asset_kind) do update set tier=excluded.tier,
  item_required_level=excluded.item_required_level,
  source_character_level=excluded.source_character_level,
  review_ref=excluded.review_ref;
+
+-- 4. This file is the whole equipment catalogue, not an addition to it.
+-- Narrowing the tier range has to REMOVE the rows it dropped, or a cluster
+-- that applied an earlier version would go on offering gear this one does not
+-- approve. Resources and gems are untouched; only equipment is governed here.
+delete from private.market_item_acquisition_policy_v16 a
+ where a.asset_kind='equipment' and a.item_id<>all(${idArray});
+delete from private.market_item_policy_v1 p
+ where p.asset_kind='equipment' and p.item_id<>all(${idArray});
+delete from private.market_price_bands_v10 b
+ where b.asset_kind='equipment' and b.item_id<>all(${idArray});
 
 commit;
 `;

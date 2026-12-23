@@ -51298,7 +51298,8 @@ function displayStat(value) {
 // ../apps/mobile/src/core/stat-tree-concept-v2.ts
 var CONSTELLATION_POLICY_VERSION_V2 = "stat-constellation-v2-20261209";
 var KEYSTONE_EFFECT_GRADE_V2 = 3;
-var STAT_TREE_CAPS_V2 = Object.freeze({ "physicalDamageBps": 1800, "critChanceBps": 1200, "accuracyFlat": 101, "accuracyBps": 720, "evasionFlat": 252, "evasionBps": 1800, "hasteBps": 1200, "defenseBps": 1920, "maxHpBps": 2160, "healingPowerBps": 2160, "shieldStrengthBps": 1800, "wardBps": 720, "fireDamageBps": 1800, "fireResistanceBps": 1440, "iceDamageBps": 1800, "iceResistanceBps": 1440, "shadowDamageBps": 1800, "shadowResistanceBps": 1440, "arcaneDamageBps": 1800, "arcaneResistanceBps": 1440, "natureDamageBps": 1800, "natureResistanceBps": 1440, "attackFlat": 120, "defenseFlat": 240, "maxHpFlat": 600, "healingPowerFlat": 120, "damageReductionBps": 960, "retaliationBps": 1440, "critDamageBps": 3600, "penetrationBps": 2400 });
+var STAT_TREE_CAPS_V2 = Object.freeze({ "physicalDamageBps": 1800, "critChanceBps": 1200, "accuracyFlat": 101, "accuracyBps": 720, "hasteBps": 4e3, "defenseBps": 1920, "maxHpBps": 2160, "healingPowerBps": 2160, "shieldStrengthBps": 1800, "wardBps": 720, "fireDamageBps": 1800, "fireResistanceBps": 1440, "iceDamageBps": 1800, "iceResistanceBps": 1440, "shadowDamageBps": 1800, "shadowResistanceBps": 1440, "arcaneDamageBps": 1800, "arcaneResistanceBps": 1440, "natureDamageBps": 1800, "natureResistanceBps": 1440, "attackFlat": 120, "defenseFlat": 240, "maxHpFlat": 600, "healingPowerFlat": 120, "damageReductionBps": 960, "retaliationBps": 1440, "critDamageBps": 3600, "penetrationBps": 2400 });
+var slotStat = (slot) => slot === "lightSpeed" ? "hasteBps" : slot;
 var P = (name, theme, trade, effect2) => ({ name, theme, trade, effect: effect2 });
 var TREES = {
   IRONWARDEN: { name: "Iron Bastion", paths: [
@@ -51317,25 +51318,25 @@ var TREES = {
     P("Reprisal", ["retaliationBps", "damageReductionBps", "attackFlat", "defenseFlat", "shadowDamageBps", "maxHpBps"], "healingPowerFlat", "effect2_ruin")
   ] },
   WAYFINDER: { name: "Hunter's Web", paths: [
-    // Trades Defense, not Evasion: Evasion now reads as Speed, which this path grants.
+    // Trades Defense, not Speed, which this path grants.
     P("Marksman", ["accuracyBps", "critChanceBps", "attackFlat", "physicalDamageBps", "hasteBps", "natureDamageBps"], "defenseFlat", "effect2_opportunist"),
-    P("Skirmisher", ["evasionBps", "hasteBps", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "physicalDamageBps", "effect2_cadence"),
-    P("Wild Arrow", ["natureDamageBps", "attackFlat", "hasteBps", "accuracyBps", "critChanceBps", "evasionBps"], "defenseFlat", "effect2_momentum")
+    P("Skirmisher", ["lightSpeed", "hasteBps", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "physicalDamageBps", "effect2_cadence"),
+    P("Wild Arrow", ["natureDamageBps", "attackFlat", "hasteBps", "accuracyBps", "critChanceBps", "lightSpeed"], "defenseFlat", "effect2_momentum")
   ] },
   RAVAGER: { name: "Warpath", paths: [
     P("Crushing Force", ["attackFlat", "physicalDamageBps", "critChanceBps", "accuracyBps", "retaliationBps", "maxHpFlat"], "hasteBps", "effect2_execution"),
-    P("Fury", ["hasteBps", "attackFlat", "critChanceBps", "fireDamageBps", "evasionBps", "physicalDamageBps"], "defenseFlat", "effect2_momentum"),
-    P("Survivor", ["maxHpFlat", "defenseFlat", "damageReductionBps", "evasionBps", "healingPowerFlat", "maxHpBps"], "attackFlat", "effect2_last_stand")
+    P("Fury", ["hasteBps", "attackFlat", "critChanceBps", "fireDamageBps", "lightSpeed", "physicalDamageBps"], "defenseFlat", "effect2_momentum"),
+    P("Survivor", ["maxHpFlat", "defenseFlat", "damageReductionBps", "lightSpeed", "healingPowerFlat", "maxHpBps"], "attackFlat", "effect2_last_stand")
   ] },
   HEXWEAVER: { name: "Runic Constellation", paths: [
     P("Arcane Force", ["arcaneDamageBps", "attackFlat", "critChanceBps", "accuracyBps", "hasteBps", "shadowDamageBps"], "maxHpFlat", "effect2_ruin"),
     P("Hexes", ["shadowDamageBps", "hasteBps", "accuracyBps", "attackFlat", "critChanceBps", "arcaneDamageBps"], "defenseFlat", "effect2_predator"),
-    P("Spellguard", ["wardBps", "maxHpFlat", "evasionBps", "arcaneResistanceBps", "damageReductionBps", "shieldStrengthBps"], "attackFlat", "effect2_aegis")
+    P("Spellguard", ["wardBps", "maxHpFlat", "lightSpeed", "arcaneResistanceBps", "damageReductionBps", "shieldStrengthBps"], "attackFlat", "effect2_aegis")
   ] },
   KNIFE_DANCER: { name: "Blade Spiral", paths: [
     P("Precision", ["critChanceBps", "accuracyBps", "attackFlat", "physicalDamageBps", "hasteBps", "shadowDamageBps"], "maxHpFlat", "effect2_opportunist"),
-    P("Tempo", ["hasteBps", "attackFlat", "evasionBps", "critChanceBps", "accuracyBps", "damageReductionBps"], "defenseFlat", "effect2_cadence"),
-    P("Shadowstep", ["evasionBps", "shadowDamageBps", "maxHpFlat", "hasteBps", "critChanceBps", "damageReductionBps"], "accuracyBps", "effect2_predator")
+    P("Tempo", ["hasteBps", "attackFlat", "lightSpeed", "critChanceBps", "accuracyBps", "damageReductionBps"], "defenseFlat", "effect2_cadence"),
+    P("Shadowstep", ["lightSpeed", "shadowDamageBps", "maxHpFlat", "hasteBps", "critChanceBps", "damageReductionBps"], "accuracyBps", "effect2_predator")
   ] },
   DAWNKEEPER: { name: "Solar Halo", paths: [
     P("Radiance", ["fireDamageBps", "attackFlat", "accuracyBps", "critChanceBps", "hasteBps", "healingPowerFlat"], "defenseFlat", "effect2_momentum"),
@@ -51349,9 +51350,8 @@ var TREES = {
   ] }
 };
 var STAT_LABELS = {
-  // Equipment 2.0 retired the Haste and Evasion names: both feed Speed, as the combat engine's
-  // own projection does (speed = hasteBps/10000 + evasionBps/10000). Two sources of one stat
-  // share a label here, the same way maxHpFlat and maxHpBps both read "Max HP".
+  // Speed is awarded as hasteBps only. evasionBps keeps its label for hunts and receipts
+  // frozen before the two were merged.
   attackFlat: "Attack",
   defenseFlat: "Armor",
   maxHpFlat: "Max HP",
@@ -51381,7 +51381,7 @@ var MAJOR_NAMES = {
   healingPowerFlat: ["Mending Touch", "Gentle Hands", "Warm Light"],
   healingPowerBps: ["Wellspring", "Overflowing Grace", "Second Dawn"],
   accuracyBps: ["Keen Eye", "True Aim", "Steady Hand"],
-  evasionBps: ["Light Feet", "Slip Away", "Blur"],
+  lightSpeed: ["Light Feet", "Slip Away", "Blur"],
   hasteBps: ["Quickening", "Flow", "Swift Hands"],
   critChanceBps: ["Weak Spots", "Precise Cuts", "Lethal Focus"],
   damageReductionBps: ["Unbroken", "Hold the Line", "Bastion Stance"],
@@ -51395,7 +51395,7 @@ var MAJOR_NAMES = {
   natureDamageBps: ["Wild Growth", "Storm Call", "Thornroot"],
   arcaneResistanceBps: ["Null Shell", "Spell Ward", "Anti-Magic"]
 };
-var SMALL = { attackFlat: 1, defenseFlat: 1, maxHpFlat: 5, healingPowerFlat: 1, accuracyBps: 50, evasionBps: 50, critChanceBps: 25, damageReductionBps: 50 };
+var SMALL = { attackFlat: 1, defenseFlat: 1, maxHpFlat: 5, healingPowerFlat: 1, accuracyBps: 50, lightSpeed: 50, critChanceBps: 25, damageReductionBps: 50 };
 var smallAmount = (stat) => SMALL[stat] ?? 100;
 function statTreeLabelV2(stat) {
   return STAT_LABELS[stat] ?? stat;
@@ -51423,10 +51423,16 @@ function build(classId) {
   const majorName = (stat) => {
     const n = used.get(stat) ?? 0;
     used.set(stat, n + 1);
-    return MAJOR_NAMES[stat]?.[n % 3] ?? "Greater " + statTreeLabelV2(stat);
+    return MAJOR_NAMES[stat]?.[n % 3] ?? "Greater " + statTreeLabelV2(slotStat(stat));
   };
-  const place = (path, local, kind, effects, name, radius, angle, bridge = false, effect2) => {
+  const place = (path, local, kind, slots, name, radius, angle, bridge = false, effect2) => {
     const axis = -90 + path * 120;
+    const effects = [];
+    for (const slot of slots) {
+      const stat = slotStat(slot.stat), same = effects.findIndex((effect3) => effect3.stat === stat);
+      if (same < 0) effects.push({ stat, amount: slot.amount });
+      else effects[same] = { stat, amount: effects[same].amount + slot.amount };
+    }
     const node = {
       id: classId + ":" + path + ":" + local,
       path,
@@ -51454,7 +51460,7 @@ function build(classId) {
     const theme = pathDef.theme, ends = [];
     const trunk = [];
     for (let step = 1; step <= TRUNK; step += 1) {
-      const stat = theme[(step - 1) % 2], node = place(path, "t" + step, "small", minor(stat), statTreeLabelV2(stat), step, 0);
+      const stat = theme[(step - 1) % 2], node = place(path, "t" + step, "small", minor(stat), statTreeLabelV2(slotStat(stat)), step, 0);
       if (step === 1) node.root = true;
       else link(trunk[trunk.length - 1], node);
       trunk.push(node);
@@ -51466,11 +51472,11 @@ function build(classId) {
     ], pathDef.name + " Keystone", TRUNK + 1.1, 0, false, pathDef.effect));
     BRANCHES.forEach((branch, index) => {
       const stat = theme[index], other = theme[index + 2], at = (step) => branch.side * branch.fan[step];
-      const a = place(path, "b" + index + "a", "small", minor(stat), statTreeLabelV2(stat), branch.from + 0.55, at(0));
-      const b = place(path, "b" + index + "b", "small", minor(other), statTreeLabelV2(other), branch.from + 1.1, at(1));
-      const c = place(path, "b" + index + "c", "small", minor(stat), statTreeLabelV2(stat), branch.from + 1.65, at(2));
+      const a = place(path, "b" + index + "a", "small", minor(stat), statTreeLabelV2(slotStat(stat)), branch.from + 0.55, at(0));
+      const b = place(path, "b" + index + "b", "small", minor(other), statTreeLabelV2(slotStat(other)), branch.from + 1.1, at(1));
+      const c = place(path, "b" + index + "c", "small", minor(stat), statTreeLabelV2(slotStat(stat)), branch.from + 1.65, at(2));
       const big = place(path, "b" + index + "n", "notable", major(stat, other), majorName(stat), branch.from + 2.3, at(2) * 1.04);
-      const fork = place(path, "b" + index + "f", "small", minor(other), statTreeLabelV2(other), branch.from + 1.45, at(2) + branch.side * (branch.from < 3 ? 14 : 9));
+      const fork = place(path, "b" + index + "f", "small", minor(other), statTreeLabelV2(slotStat(other)), branch.from + 1.45, at(2) + branch.side * (branch.from < 3 ? 14 : 9));
       const side = place(path, "b" + index + "m", "notable", major(other, stat), majorName(other), branch.from + 2.05, at(2) + branch.side * (branch.from < 3 ? 19 : 12));
       link(trunk[branch.from - 1], a);
       link(a, b);
@@ -51484,7 +51490,7 @@ function build(classId) {
   });
   def.paths.forEach((pathDef, path) => {
     const next = (path + 1) % 3, a = pathDef.theme[0], b = def.paths[next].theme[0];
-    const chain = BRIDGE.map((spot, i) => i === 2 ? place(path, "x" + i, "notable", [{ stat: a, amount: smallAmount(a) * 2 }, { stat: b, amount: smallAmount(b) * 2 }], pathDef.name + " & " + def.paths[next].name, spot.radius, spot.angle, true) : place(path, "x" + i, "small", minor(i < 2 ? a : b), statTreeLabelV2(i < 2 ? a : b), spot.radius, spot.angle, true));
+    const chain = BRIDGE.map((spot, i) => i === 2 ? place(path, "x" + i, "notable", [{ stat: a, amount: smallAmount(a) * 2 }, { stat: b, amount: smallAmount(b) * 2 }], pathDef.name + " & " + def.paths[next].name, spot.radius, spot.angle, true) : place(path, "x" + i, "small", minor(i < 2 ? a : b), statTreeLabelV2(slotStat(i < 2 ? a : b)), spot.radius, spot.angle, true));
     link(outerMajors[path][2], chain[0]);
     for (let i = 1; i < chain.length; i += 1) link(chain[i - 1], chain[i]);
     link(chain[chain.length - 1], outerMajors[next][3]);

@@ -1,5 +1,5 @@
 import {CLASSES} from '../src/content/classes';
-import {statTreeV2,statTreeApplyV2,statTreeCanRefundV2,statTreeNodeStateV2,statTreePointsV2,statTreeSanitizeV2,statTreeTotalsV2,statTreeLabelV2,statTreeRouteV2,statTreeTakeRouteV2} from '../src/core/stat-tree-concept-v2';
+import {STAT_TREE_CAPS_V2,statTreeV2,statTreeApplyV2,statTreeCanRefundV2,statTreeNodeStateV2,statTreePointsV2,statTreeSanitizeV2,statTreeTotalsV2,statTreeLabelV2,statTreeRouteV2,statTreeTakeRouteV2} from '../src/core/stat-tree-concept-v2';
 import {confirmedTreeDisplayTotalsV2,treeCapNoticesV2,treeCappedDisplayTotalsV2,treeDisplayTotalsV2,treeReceiptRawEffectsV2} from '../src/core/stat-tree-display-v2';
 import {projectConfirmedTreeEffectsV2} from '../src/core/stat-tree-stat-projection-v2';
 function ok(value:boolean,message:string){if(!value)throw new Error(message)}
@@ -13,11 +13,11 @@ for(const cls of CLASSES){
   const bridge=tree.nodes.filter(node=>node.bridge&&node.path===path);
   ok(bridge.length===5&&bridge.filter(node=>node.kind==='notable').length===1,cls.id+' bridge '+path+' has five nodes with one hybrid Major');
   const keystone=nodes.find(node=>node.kind==='keystone')!;
-  ok(keystone.effects.length===3&&keystone.effects.some(effect=>effect.amount<0),cls.id+' keystone '+path+' carries a trade-off');
-  ok(nodes.filter(node=>node.kind==='notable').every(node=>node.effects.length===2&&node.effects[0].stat!==node.effects[1].stat),cls.id+' Majors give two different stats');
+  ok((keystone.effects.length===3||keystone.effects.length===2&&keystone.stat==='hasteBps')&&keystone.effects.some(effect=>effect.amount<0),cls.id+' keystone '+path+' carries a trade-off');
+  ok(nodes.filter(node=>node.kind==='notable').every(node=>node.effects.length===2&&node.effects[0].stat!==node.effects[1].stat||node.effects.length===1&&node.stat==='hasteBps'),cls.id+' Majors give two different stats, or one larger Speed bonus');
  }
  ok(tree.nodes.every(node=>node.effects.every(effect=>statTreeLabelV2(effect.stat)!==effect.stat)&&node.amount>0),cls.id+' every node has labelled stats');
- ok(new Set(tree.nodes.flatMap(node=>node.effects.map(effect=>effect.stat))).size>=10,cls.id+' offers at least ten different stats');
+ ok(new Set(tree.nodes.flatMap(node=>node.effects.map(effect=>effect.stat))).size>=9,cls.id+' offers at least nine different stats');
  const spots=new Set(tree.nodes.map(node=>Math.round(node.mapX*4)+':'+Math.round(node.mapY*4)));
  ok(spots.size===tree.nodes.length,cls.id+' no two nodes share a spot on the map');
 }
@@ -75,16 +75,15 @@ console.log('PASS: stat tree routes');
  let duplicateRejected=false;
  try{treeReceiptRawEffectsV2([{stat:'hasteBps',value:12},{stat:'hasteBps',value:12}]);}catch{duplicateRejected=true;}
  ok(duplicateRejected,'duplicate raw receipt keys rejected instead of silently overwritten');
-// Speed has two sources with separate ceilings. Past one of them the preview must
-// show the granted total, not the raw sum, and say what is not counted.
+// Speed is one stat with one 40% ceiling, on every class.
+for(const cls of CLASSES)ok(statTreeV2(cls.id).nodes.every(node=>node.effects.every(effect=>!effect.stat.startsWith('evasion')&&effect.stat!=='lightSpeed')&&new Set(node.effects.map(effect=>effect.stat)).size===node.effects.length),cls.id+' awards one kind of Speed, once per node');
+ok(STAT_TREE_CAPS_V2.hasteBps===4000&&!Object.keys(STAT_TREE_CAPS_V2).some(stat=>stat.startsWith('evasion')),'Speed has one ceiling');
 {
- const dancer=statTreeV2('KNIFE_DANCER'),haste=dancer.nodes.filter(node=>node.effects.every(effect=>effect.stat==='hasteBps')).slice(0,14).map(node=>node.id);
- const dodge=dancer.nodes.filter(node=>node.effects.every(effect=>effect.stat==='evasionBps')).slice(0,4).map(node=>node.id);
- ok(haste.length===14&&dodge.length===4,'fixture has enough single-stat Speed nodes');
- const effects=dancer.byId.get(haste[0])!.effects,speed=(ids:readonly string[])=>treeCappedDisplayTotalsV2(dancer,ids).find(row=>row.stat==='speedBps')?.value;
- ok(speed([...haste,...dodge])==='+14%','each Speed source is capped before the two are added');
- ok(speed([...haste.slice(1),...dodge])==='+14%','a refund past the ceiling changes nothing');
- const notice=treeCapNoticesV2(dancer,[...haste,...dodge],effects);
- ok(notice.length===1&&notice[0].cap==='+12%'&&notice[0].total==='+14%'&&notice[0].over==='+2%','the uncounted part is reported');
- ok(treeCapNoticesV2(dancer,haste.slice(0,12),effects).length===0,'reaching the ceiling exactly wastes nothing');
+ const dancer=statTreeV2('KNIFE_DANCER'),speed=(ids:readonly string[])=>treeCappedDisplayTotalsV2(dancer,ids).find(row=>row.stat==='speedBps')?.value;
+ const all=dancer.nodes.filter(node=>node.stat==='hasteBps'),pick=(target:number)=>{let sum=0;const ids:string[]=[];for(const node of all)if(sum+node.amount<=target){sum+=node.amount;ids.push(node.id);}ok(sum===target,'fixture reaches '+target);return ids;};
+ ok(speed(pick(3200))==='+32%','Speed past the old 12% and 18% ceilings all counts');
+ ok(treeCapNoticesV2(dancer,pick(4000),all[0].effects).length===0,'reaching the ceiling exactly wastes nothing');
+ const over=pick(4200),notice=treeCapNoticesV2(dancer,over,all[0].effects);
+ ok(speed(over)==='+40%','Speed stops at its ceiling');
+ ok(notice.length===1&&notice[0].cap==='+40%'&&notice[0].total==='+42%'&&notice[0].over==='+2%','the uncounted part is reported');
 }

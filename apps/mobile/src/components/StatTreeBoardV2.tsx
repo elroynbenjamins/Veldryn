@@ -168,7 +168,7 @@ export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,bloc
      </View>;
     })}
     {capNotices.map(notice=><Text key={'cap-'+notice.stat} testID={'stat-cap-'+notice.stat} style={[typography.caption,{color:C.warning}]}>
-     {notice.label} from this type of node stops at {notice.cap}. {selectedTaken?'Yours add up':'This would bring yours'} to {notice.total}, so {notice.over} is not counted.</Text>)}
+     {notice.label} from the stat tree stops at {notice.cap}. {selectedTaken?'Yours add up':'This would bring yours'} to {notice.total}, so {notice.over} is not counted.</Text>)}
     {keystoneEffect?<View style={{gap:2}}>
      <View style={s.effect}><StatIcon kind={statTreeIconV2('critChanceBps')} size={18}/><Text style={[typography.body,{color:C.text,flexShrink:1,fontWeight:'700'}]}>{keystoneEffect.name}</Text></View>
      <Text style={[typography.caption,{color:C.muted}]}>{keystoneEffect.description}</Text>

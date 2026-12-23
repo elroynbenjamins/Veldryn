@@ -101,7 +101,7 @@ const root=prepare(i,['0:t1','0:t2']);
 assert.equal(root.input.players[0].stats.attackPower,i.players[0].stats.attackPower+1);
 const faster=prepare(i,['0:t1','0:t2','0:t3','0:t4','0:b2a','0:b2b']);
 assert.equal(faster.input.players[0].stats.haste,i.players[0].stats.haste+.01);
-// The constellation authors accuracy and evasion in basis points of hit
+// The constellation authors accuracy in basis points of hit
 // chance. The engine resolves ratings over 1400, so 50 bps is 7 rating: the
 // same half point of hit chance asserted above.
 const aimed=prepare(i,['0:t1','0:b0a','0:b0b']);
@@ -109,7 +109,9 @@ assert.equal(aimed.input.players[0].stats.accuracy,i.players[0].stats.accuracy+7
 assert.equal(aimed.input.players[0].stats.evasion,i.players[0].stats.evasion);
 const skirmisher={...launchPlayer('Wayfinder',25),id:'P',combatV2:{version:2 as const,resource:RESOURCE_BY_CLASS_V2.WAYFINDER,specializationId:'test'}};
 const evasive=prepareChoiceEncounterV2({...i,players:[skirmisher]},[source(['1:t1'],'WAYFINDER')],[foe()],()=>true);
-assert.equal(evasive.input.players[0].stats.evasion,skirmisher.stats.evasion+7);
+// Speed is one stat: a half-step Speed node is plain Speed, never evasion rating.
+assert.ok(Math.abs(evasive.input.players[0].stats.haste-skirmisher.stats.haste-.005)<1e-12);
+assert.equal(evasive.input.players[0].stats.evasion,skirmisher.stats.evasion);
 assert.equal(evasive.input.players[0].stats.accuracy,skirmisher.stats.accuracy);
 const tank=launchPlayer('Ironwarden',25);
 const tankActor:CombatantDefinition={...tank,id:'P',abilities:[],basicAttackCoeff:0,basicAttackMs:999999,

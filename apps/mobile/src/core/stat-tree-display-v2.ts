@@ -66,8 +66,7 @@ export function confirmedTreeDisplayTotalsV2(effects:readonly {stat:string;value
   amount:effect.stat.endsWith('Bps')?Math.round(effect.value*100):effect.value})));
 }
 /** What a selection really grants: each raw stat stops at its own ceiling, the
- * same way the server compiles it. Two stats can share one display label (both
- * Speed sources do), so the ceiling must be applied before rows are merged. */
+ * same way the server compiles it, before display rows are merged. */
 export function treeCappedDisplayTotalsV2(tree:StatTreeV2,taken:readonly string[]){
  return treeDisplayTotalsV2(statTreeTotalsV2(tree,taken).map(({stat,amount})=>({stat,amount:Math.min(STAT_TREE_CAPS_V2[stat]??amount,amount)})));
 }

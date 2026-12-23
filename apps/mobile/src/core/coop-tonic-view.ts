@@ -32,7 +32,7 @@ export function dungeonTonicView(run:CoopRunView,state:GameState):DungeonTonicVi
   if(e.healingStrengthFraction>0)components.push('+'+Math.round(e.healingStrengthFraction*100)+'% healing/shields');
   if(e.abilityPowerFraction>0)components.push('+'+Math.round(e.abilityPowerFraction*100)+'% ability power');
   return {id:potion.id,name:potion.name,effect:components.join(' · '),tier:potion.tier,
-   owned:state.inventory.stacks.filter(row=>row.itemId===potion.id).reduce((n,row)=>n+Math.max(0,row.quantity),0)};
+   owned:[...state.inventory.stacks,...state.bank.stacks].filter(row=>row.itemId===potion.id).reduce((n,row)=>n+Math.max(0,row.quantity),0)};
  }).filter(row=>row.owned>0).sort((a,b)=>a.tier-b.tier||a.name.localeCompare(b.name));
  return {open,preparedName:POTIONS.find(row=>row.id===selectedId)?.name,options:open?options:[]};
 }

@@ -248,6 +248,31 @@ export function partyEventNextStep(status:PartyEventStatus):PartyEventNextStep{
  if(view.blocker==='supplies')return {kind:'deliver_supplies',left:view.requiredOpen};
  return {kind:status.loadoutSaved===false?'save_gear':'ready'};
 }
+/** What the event's banner says: whose story it is, where the week stands and what the clock
+ * counts down to. The Event view's banner and the Party overview card both read it, so the two
+ * can never disagree. Before this week's event exists the story is this week's; in a rest it is
+ * the next one. */
+export interface PartyEventHeadline{
+ family:PartyEventFamily|null;
+ /** resting: next event ahead · open: this week, not started or joined yet · live: running ·
+  * finale: the week is over and the fight is being settled · over: the result is in. */
+ state:'resting'|'open'|'live'|'finale'|'over';
+ /** The moment the clock counts down to, when there is one. */
+ until:string|null;
+ difficulty:PartyEventDifficulty|null;
+}
+export function partyEventHeadline(status:PartyEventStatus):PartyEventHeadline{
+ const phase=partyEventPhase(status),event=status.event,cadence=status.cadence;
+ if(phase==='resting')return {family:partyEventNextFamily(cadence,status.serverNow),state:'resting',until:cadence.nextEventStart,difficulty:null};
+ if(phase==='startable'||phase==='needs_party'||phase==='waiting_for_leader')return {family:cadence.family,state:'open',until:cadence.eventEnd,difficulty:null};
+ const family=event?.family??cadence.family;
+ if(event&&(phase==='running'||phase==='finale_pending')){
+  const ended=Date.parse(status.serverNow)>=Date.parse(event.endsAt);
+  return {family,state:ended?'finale':'live',until:ended?null:event.endsAt,difficulty:event.difficulty};
+ }
+ if(phase==='joinable')return {family,state:'open',until:cadence.eventEnd,difficulty:null};
+ return {family,state:'over',until:null,difficulty:event?.difficulty??null};
+}
 /** True when the event has something with a deadline waiting for this player: today's fork
  * without their vote, or a reward not yet collected. Drives the dot on the Event view. */
 export function partyEventNeedsAttention(status:PartyEventStatus|null|undefined):boolean{

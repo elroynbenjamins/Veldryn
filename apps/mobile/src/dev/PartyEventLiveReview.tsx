@@ -121,7 +121,7 @@ export default function PartyEventLiveReview(){
  return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{padding:10,gap:10}}>
   <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{SCENES.map(item=><GameButton key={item} compact tone={scene===item?'primary':'secondary'} title={item} onPress={()=>setScene(item)}/>)}</View>
   {/* The card the Party overview shows for this state; in the game it opens the Event view. */}
-  <PartyEventOverviewCard status={build(scene,sigils)} nowMs={Date.now()} onOpen={()=>{}}/>
+  <PartyEventOverviewCard status={build(scene,sigils)} onOpen={()=>{}}/>
   <PartyEventLivePanel key={scene} api={api} partyRenown={34} ownedCount={itemId=>itemId==='COPPER_ORE'?48:itemId==='GREENWOOD_LOG'?500:0}/>
  </ScrollView>;
 }

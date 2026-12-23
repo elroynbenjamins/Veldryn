@@ -41,7 +41,7 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {PARTY_UNLOCK_LEVEL} from '../core/feature-unlocks';
 type SocialBoard={cards:RecruitmentCardView[];own:RecruitmentCardView[]};
 const EMPTY_BOARD:SocialBoard={cards:[],own:[]};
-export function SocialScreen({mode='legacy',initialTab='party',characterLevel=0,onGuild,onAccount,onInvitationsChanged,partyUnlocked,onTabChange,onRecruitment,onParty,onRewardsChanged,ownedItemCount,partyRenown}:{partyRenown?:number;onRewardsChanged?:()=>void|Promise<unknown>;ownedItemCount?:(itemId:string)=>number;mode?:'party'|'recruitment'|'legacy';initialTab?:SocialHubTab;characterLevel?:number;partyUnlocked?:boolean;onGuild:()=>void;onAccount:()=>void;onInvitationsChanged?:()=>void;onTabChange?:(tab:SocialHubTab)=>void;onRecruitment?:(area:'party'|'guild')=>void;onParty?:()=>void}){
+export function SocialScreen({mode='legacy',initialTab='party',characterLevel=0,onGuild,onAccount,onInvitationsChanged,partyUnlocked,onTabChange,onRecruitment,onParty,onRewardsChanged,onEventStatus,initialEventStatus,ownedItemCount,partyRenown}:{partyRenown?:number;/** The status the app already holds, so the Overview card is there on the first frame. */initialEventStatus?:PartyEventStatus|null;/** Told every event status this screen loads, for the dot outside it. */onEventStatus?:(status:PartyEventStatus|null)=>void;onRewardsChanged?:()=>void|Promise<unknown>;ownedItemCount?:(itemId:string)=>number;mode?:'party'|'recruitment'|'legacy';initialTab?:SocialHubTab;characterLevel?:number;partyUnlocked?:boolean;onGuild:()=>void;onAccount:()=>void;onInvitationsChanged?:()=>void;onTabChange?:(tab:SocialHubTab)=>void;onRecruitment?:(area:'party'|'guild')=>void;onParty?:()=>void}){
  const st=useSocialText(),pt=usePartyProgressUiText(),{gl}=useGameplayText();
   const language=useGameLanguage();
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
@@ -49,8 +49,10 @@ export function SocialScreen({mode='legacy',initialTab='party',characterLevel=0,
  const [partyView,setPartyView]=useState<'Overview'|'Event'|'Contracts'|'Chat'>('Overview');
  // The event's status, for the Overview card and the dot on the Event view. The Event view's own
  // panel loads it itself and hands every fresh copy back through onStatus.
- const [eventStatus,setEventStatus]=useState<PartyEventStatus|null>(null);
- useEffect(()=>{setEventStatus(null);},[social.accountId]);
+ const [eventStatus,setEventStatus]=useState<PartyEventStatus|null>(initialEventStatus??null);
+ // Another account's event never shows: the status is dropped when the account changes.
+ const eventAccount=useRef(social.accountId);
+ useEffect(()=>{if(eventAccount.current&&eventAccount.current!==social.accountId)setEventStatus(null);eventAccount.current=social.accountId;},[social.accountId]);
  useEffect(()=>{
   if(mode!=='party'||!social.accountId||partyView==='Event')return;
   let cancelled=false;
@@ -58,6 +60,7 @@ export function SocialScreen({mode='legacy',initialTab='party',characterLevel=0,
   return()=>{cancelled=true;};
  },[mode,social.accountId,social.party?.id,partyView]);
  useEffect(()=>{if(partyView==='Event'&&eventStatus&&!eventStatus.released)setPartyView('Overview');},[partyView,eventStatus]);
+ useEffect(()=>{if(eventStatus)onEventStatus?.(eventStatus);},[eventStatus,onEventStatus]);
  const [showPartyCreate,setShowPartyCreate]=useState(false),[showFriendInvites,setShowFriendInvites]=useState(false);
  useEffect(()=>{setTab(mode==='party'?'party':initialTab==='guild'?'guild':'party');setSelected(null);setDraft(null)},[initialTab,mode]);
  useEffect(()=>{setShowFriendInvites(false)},[social.accountId,social.party?.id]);
@@ -223,7 +226,7 @@ export function SocialScreen({mode='legacy',initialTab='party',characterLevel=0,
   const partyViews=(eventStatus?.released?['Overview','Event','Contracts','Chat']:['Overview','Contracts','Chat']) as readonly ('Overview'|'Event'|'Contracts'|'Chat')[];
   const eventNeedsYou=partyEventNeedsAttention(eventStatus);
   return <View style={s.page}>
-   {!recruitment&&!partyLocked?<View accessibilityRole="tablist" style={s.pageTabs}>{partyViews.map(view=><Pressable key={view} accessibilityRole="tab" accessibilityLabel={view==='Event'&&eventNeedsYou?gl('Event')+', '+gl('needs you'):undefined} accessibilityState={{selected:partyView===view,disabled:view==='Chat'&&!canUsePartyChat}} disabled={view==='Chat'&&!canUsePartyChat} onPress={()=>switchParty(view)} style={({pressed})=>[s.pageTab,partyView===view&&s.pageTabSelected,view==='Chat'&&!canUsePartyChat&&s.pageTabDisabled,pressed&&s.pressed]}><Text style={[s.pageTabLabel,partyView===view&&s.pageTabLabelSelected]}>{view==='Contracts'&&claimReadyCount>0?gl(view)+' · '+claimReadyCount:gl(view)}</Text>{view==='Event'&&eventNeedsYou?<View style={[s.pageTabDot,{backgroundColor:C.accent}]}/>:null}</Pressable>)}</View>:null}
+   {!recruitment&&!partyLocked?<View accessibilityRole="tablist" style={s.pageTabs}>{partyViews.map(view=><Pressable key={view} accessibilityRole="tab" accessibilityLabel={view==='Event'&&eventNeedsYou?gl('Event')+', '+gl('needs you'):undefined} accessibilityState={{selected:partyView===view,disabled:view==='Chat'&&!canUsePartyChat}} disabled={view==='Chat'&&!canUsePartyChat} onPress={()=>switchParty(view)} style={({pressed})=>[s.pageTab,partyView===view&&s.pageTabSelected,view==='Chat'&&!canUsePartyChat&&s.pageTabDisabled,pressed&&s.pressed]}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.85} style={[s.pageTabLabel,partyView===view&&s.pageTabLabelSelected]}>{view==='Contracts'&&claimReadyCount>0?gl(view)+' · '+claimReadyCount:gl(view)}</Text>{view==='Event'&&eventNeedsYou?<View style={[s.pageTabDot,{backgroundColor:C.accent}]}/>:null}</Pressable>)}</View>:null}
    {!recruitment&&partyView==='Overview'&&claimReadyCount>0?<Pressable accessibilityRole="button" onPress={()=>switchParty('Contracts')} style={s.syncRow}><Text style={{color:C.good,fontWeight:'800'}}>{pt('Party rewards ready to claim')+' · '+claimReadyCount+' ›'}</Text></Pressable>:null}
    {!recruitment&&partyView==='Chat'&&canUsePartyChat?<View style={s.chatContent}><SectionHeadingV2 domain="social">{gl("Party Chat")}</SectionHeadingV2><OnlinePartyChat expanded/></View>:<ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
      {social.accountId&&(backgroundError||social.error||showUpdating)?<View style={s.syncRow}>{backgroundError||social.error?<><Text style={s.syncError}>{gl('Could not refresh')} {gl(recruitment?'Recruitment':'Party')}</Text><GameButton compact title={gl('Retry')} tone="secondary" onPress={()=>{void social.refresh();void load()}}/></>:<><ActivityIndicator color={C.muted} size="small"/><Text style={s.syncText}>{gl("Updating…")}</Text></>}</View>:null}
@@ -231,7 +234,7 @@ export function SocialScreen({mode='legacy',initialTab='party',characterLevel=0,
       {!recruitment&&partyView==='Overview'&&expiredPartyPost?<Panel><View style={s.sectionHead}><Text style={s.renewalTitle}>{gl('Party recruitment expired')}</Text><GameButton compact title={gl('Renew post')} disabled={busy} onPress={()=>run(()=>repository.refreshRecruitment(expiredPartyPost.id))}/></View><Text style={s.text}>{gl('Your Party will not appear in Recruitment until its post is renewed.')}</Text></Panel>:null}
      {!social.accountId?<Panel><Text style={s.text}>{gl(social.loading?'Connecting…':'Sign in and sync a character to use Parties and Recruitment.')}</Text><GameButton title={gl('Account settings')} onPress={onAccount}/></Panel>:recruitment?<RecruitmentBoardPanel area={tab==='guild'?'guild':'party'} onAreaChange={area=>{setTab(area);setFilters({...EMPTY_RECRUITMENT_FILTERS});setSelected(null);setDraft(null)}} cards={cards} own={own} filters={filters} onFiltersChange={setFilters} nowMs={at} busy={busy} canRecruitGuild={canRecruit} guildMembershipKnown={guildMembership!==undefined} inGuild={!!guildMembership} partyUnlocked={partyAvailable} inParty={!!social.party} partyLeader={leader} partyOpenSpots={openSpots} currentPartyId={social.party?.id} onPost={post} onOpen={setSelected} onRefresh={id=>void run(()=>repository.refreshRecruitment(id))} onClose={id=>gameAlert.alert(gl('Close recruitment advert?'),gl('This advert will no longer appear on the board.'),[{text:'Cancel',style:'cancel'},{text:gl('Close advert'),style:'destructive',onPress:()=>void run(()=>repository.closeRecruitment(id))}])} onOpenParty={()=>onParty?.()} onOpenGuild={onGuild} onInviteFriends={()=>setShowFriendInvites(true)} loading={social.loading||updating&&guildContext===null} matches={tab==='party'?cards.filter(card=>matchAlerts.some(alert=>alert.id===card.id)):[]} onDismissMatches={()=>void run(async()=>{await ackRecruitmentMatchAlerts();setMatchAlerts([])})}/>:<>
       {partyLocked?<PartyLockedNotice level={PARTY_UNLOCK_LEVEL}/>:<>
-      {partyView==='Overview'?<PartyEventOverviewCard status={eventStatus} nowMs={at} onOpen={()=>switchParty('Event')}/>:null}
+      {partyView==='Overview'?<PartyEventOverviewCard status={eventStatus} onOpen={()=>switchParty('Event')}/>:null}
       {partyView==='Event'?partyEventPanel:null}
       {partyView!=='Event'&&!social.party?partyInvitations:null}
       {partyView!=='Event'&&social.loading&&!social.party?<Text style={s.syncText}>{gl("Checking your Party…")}</Text>:null}

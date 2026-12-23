@@ -2,7 +2,7 @@ import {strict as assert} from 'node:assert';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {
- partyEventCountdown,partyEventErrorText,partyEventPhase,partyEventRewardTier,partyEventStageGoal,partyEventStageView,
+ partyEventCountdown,partyEventErrorText,partyEventHeadline,partyEventPhase,partyEventRewardTier,partyEventStageGoal,partyEventStageView,
  type PartyEventInstance,type PartyEventStatus,
 } from '../src/core/party-events-live';
 import {PARTY_SIGIL_OFFER_COPY,PARTY_SIGIL_SHOP_SECTIONS,PARTY_EVENT_FAMILY_COPY} from '../src/content/party-event-content';
@@ -60,6 +60,21 @@ assert.deepEqual(Object.keys(PARTY_EVENT_FAMILY_COPY).sort(),Object.keys(WEEKLY_
 for(const family of Object.keys(WEEKLY_PARTY_EVENT_FAMILIES) as (keyof typeof PARTY_EVENT_FAMILY_COPY)[])
  assert.equal(PARTY_EVENT_FAMILY_COPY[family].name,WEEKLY_PARTY_EVENT_FAMILIES[family].name);
 assert.ok(!/party_event_vote_options_v1|party_event_vote_server_v1/.test(readFileSync(join(process.cwd(),'../../backend/supabase/migrations/20261221130000_party_events_live_service_v1.sql'),'utf8')),'the stage votes are gone from the server');
+// The headline: the Event view's banner and the Party overview card both read it.
+assert.deepEqual(partyEventHeadline(status()),{family:'broken_caravan',state:'open',until:end,difficulty:null},'not started: this week\'s story, until the week ends');
+assert.deepEqual(partyEventHeadline(status({event:event({difficulty:'veteran'})})),{family:'broken_caravan',state:'live',until:end,difficulty:'veteran'},'running: counts down to the finale');
+assert.deepEqual(partyEventHeadline(status({serverNow:'2026-12-28T00:30:00.000Z',event:event()})).state,'finale','week over, fight not settled: no clock');
+assert.equal(partyEventHeadline(status({serverNow:'2026-12-28T00:30:00.000Z',event:event()})).until,null);
+{
+ const done=partyEventHeadline(status({cadence:rest,event:event({status:'completed',reward:reward('pending')})}));
+ assert.equal(done.state,'over','a result that waits to be collected is over, never "finale in"');
+ assert.equal(done.until,null);
+ assert.equal(done.family,'broken_caravan','the result keeps its own story');
+ const resting=partyEventHeadline(status({serverNow:'2026-12-29T12:00:00.000Z',cadence:{...rest,eventStart:week,eventEnd:end,family:'broken_caravan'},event:null}));
+ assert.equal(resting.state,'resting');
+ assert.equal(resting.until,rest.nextEventStart,'a rest counts down to the next event');
+ assert.equal(resting.family,'nightfall_hunt','a rest shows the next story, not the one just played');
+}
 console.log('PASS party events live: phases, stage blockers, reward tiers, shop and story copy');
 
 // --- Redesign helpers ---

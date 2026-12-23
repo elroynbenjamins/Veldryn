@@ -1,50 +1,55 @@
 import {useMemo} from 'react';
-import {Pressable,StyleSheet,Text,View} from 'react-native';
+import {Image,Pressable,StyleSheet,Text,View} from 'react-native';
 import {useGameplayText} from '../../i18n/gameplay';
 import {formatLocalizedNumber} from '../../i18n/translator';
 import {useGameTheme} from '../../theme/ThemeContext';
 import {radii,spacing,type ThemeColors} from '../../theme/theme';
-import {partyEventFamilyTint} from '../../theme/party-event-art';
-import {partyEventNeedsAttention,partyEventNextStep,partyEventPhase,type PartyEventStatus} from '../../core/party-events-live';
+import {partyEventBannerArt,partyEventFamilyTint,PARTY_EVENT_BANNER_INK} from '../../theme/party-event-art';
+import {partyEventCountdown,partyEventHeadline,partyEventNeedsAttention,partyEventNextStep,type PartyEventStatus} from '../../core/party-events-live';
 import {PARTY_EVENT_FAMILY_COPY} from '../../content/party-event-content';
-import {PARTY_EVENT_NEXT_STEP_TEXT} from './PartyEventLivePanel';
+import {PARTY_EVENT_CLOCK_LABEL,PARTY_EVENT_NEXT_STEP_TEXT} from './PartyEventLivePanel';
 
-/** How long until a moment, in the two largest units. */
-function until(iso:string|null|undefined,nowMs:number):string{
- const ms=iso?Date.parse(iso)-nowMs:NaN;
- if(!Number.isFinite(ms)||ms<=0)return '';
- const minutes=Math.floor(ms/60_000),days=Math.floor(minutes/1440),hours=Math.floor(minutes%1440/60);
- return days>0?days+'d '+hours+'h':hours>0?hours+'h '+minutes%60+'m':Math.max(1,minutes)+'m';
-}
 /** The event in one card for the Party overview: which story, how long is left, and the one thing
- * to do next. Tapping it opens the Event view. Renders nothing while Party Events are closed. */
-export function PartyEventOverviewCard({status,nowMs,onOpen}:{status:PartyEventStatus|null;nowMs:number;onOpen:()=>void}){
+ * to do next. Tapping it opens the Event view. It reads the same headline as the Event view's
+ * banner. Renders nothing while Party Events are closed. */
+export function PartyEventOverviewCard({status,onOpen}:{status:PartyEventStatus|null;onOpen:()=>void}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{gl,language}=useGameplayText();
  if(!status?.released)return null;
- const phase=partyEventPhase(status),event=status.event,family=event?.family??status.cadence.family??null;
- const copy=family?PARTY_EVENT_FAMILY_COPY[family]:null,step=partyEventNextStep(status),attention=partyEventNeedsAttention(status);
- const resting=phase==='resting';
- const time=resting?until(status.cadence.nextEventStart,nowMs):until(event?.endsAt??status.cadence.eventEnd,nowMs);
- const timeText=!time?'':gl(resting?'Starts in':event?'Finale in':'Ends in')+' '+time;
- const stepText=resting?gl('No event this week. The Sigil shop stays open.')
+ const headline=partyEventHeadline(status),resting=headline.state==='resting',over=headline.state==='over';
+ const copy=headline.family?PARTY_EVENT_FAMILY_COPY[headline.family]:null,art=partyEventBannerArt(headline.family);
+ const step=partyEventNextStep(status),attention=partyEventNeedsAttention(status);
+ const left=partyEventCountdown(headline.until,status.serverNow);
+ const clock=!left?'':left.days>0?gl('{d}d {h}h').replace('{d}',String(left.days)).replace('{h}',String(left.hours))
+  :gl('{h}h {m}m').replace('{h}',String(left.hours)).replace('{m}',String(left.minutes));
+ const timeText=headline.state==='finale'?gl('Finale under way'):over?gl('Event over'):clock?gl(PARTY_EVENT_CLOCK_LABEL[headline.state])+' '+clock:'';
+ // In a rest there is nothing to do, so the line says what stays open instead.
+ const stepText=resting?gl('The Sigil shop stays open between events.')
   :gl(PARTY_EVENT_NEXT_STEP_TEXT[step.kind]).replace('{left}',formatLocalizedNumber(language,'left' in step?step.left:0));
- const title=copy&&!resting?gl(copy.name):gl('Party Event');
- return <Pressable accessibilityRole="button" accessibilityLabel={title+(timeText?', '+timeText:'')+(stepText?', '+stepText:'')+(attention?', '+gl('needs you'):'')} onPress={onOpen}
-  style={({pressed})=>[s.card,{borderColor:attention?C.accent:C.line,borderLeftColor:partyEventFamilyTint(family)},pressed&&s.pressed]}>
-  <View style={s.row}><Text style={s.eyebrow}>{gl(resting?'NEXT PARTY EVENT':'PARTY EVENT')}</Text>{timeText?<Text style={s.time}>{timeText}</Text>:null}</View>
-  <View style={s.row}><Text style={s.title} numberOfLines={1}>{title}</Text>{attention?<View style={s.dot} accessibilityElementsHidden importantForAccessibility="no"/>:null}</View>
-  {stepText?<Text style={[s.step,attention&&{color:C.text}]} numberOfLines={2}>{stepText}</Text>:null}
-  <Text style={s.open}>{gl('Open event')} ›</Text>
+ const title=copy?gl(copy.name):gl('Party Event');
+ const eyebrow=gl(resting?'NEXT PARTY EVENT':over?'PARTY EVENT · RESULT':'PARTY EVENT');
+ return <Pressable accessibilityRole="button" accessibilityHint={gl('Opens the Event view')}
+  accessibilityLabel={[eyebrow,title,timeText,stepText,attention?gl('needs you'):''].filter(Boolean).join(', ')} onPress={onOpen}
+  style={({pressed})=>[s.card,{borderColor:attention?C.accent:C.line,borderLeftColor:partyEventFamilyTint(headline.family)},pressed&&s.pressed]}>
+  <View style={s.text}>
+   <View style={s.row}><Text style={s.eyebrow} numberOfLines={1}>{eyebrow}</Text>{attention?<View style={s.dot} accessibilityElementsHidden importantForAccessibility="no"/>:null}</View>
+   <Text style={s.title} numberOfLines={1}>{title}</Text>
+   {stepText?<Text style={[s.step,attention&&{color:C.text}]} numberOfLines={2}>{stepText}</Text>:null}
+   <View style={s.foot}>{timeText?<Text style={s.time} numberOfLines={1}>{timeText}</Text>:<View/>}<Text style={s.open}>{gl('Open')} ›</Text></View>
+  </View>
+  {art?<Image source={art} resizeMode="cover" style={s.art} accessibilityElementsHidden importantForAccessibility="no"/>:null}
  </Pressable>;
 }
 function makeStyles(C:ThemeColors){return StyleSheet.create({
- card:{gap:4,padding:spacing.md,borderRadius:radii.md,borderWidth:1,borderLeftWidth:4,backgroundColor:C.panel2,minHeight:44},
+ card:{flexDirection:'row',alignItems:'center',gap:spacing.md,padding:spacing.md,borderRadius:radii.md,borderWidth:1,borderLeftWidth:4,backgroundColor:C.panel2,minHeight:44},
  pressed:{opacity:.82},
- row:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:spacing.sm},
- eyebrow:{color:C.muted,fontSize:11,fontWeight:'800',letterSpacing:.6},
- time:{color:C.muted,fontSize:13,fontWeight:'700'},
- title:{flex:1,color:C.text,fontSize:16,fontWeight:'900'},
- dot:{width:10,height:10,borderRadius:5,backgroundColor:C.accent},
+ text:{flex:1,minWidth:0,gap:3},
+ row:{flexDirection:'row',alignItems:'center',gap:6},
+ eyebrow:{flexShrink:1,color:C.muted,fontSize:11,fontWeight:'800',letterSpacing:.6},
+ dot:{width:8,height:8,borderRadius:4,backgroundColor:C.accent},
+ title:{color:C.text,fontSize:16,fontWeight:'900'},
  step:{color:C.muted,fontSize:13,lineHeight:18},
- open:{color:C.accent,fontSize:13,fontWeight:'800',marginTop:2},
+ foot:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:spacing.sm,marginTop:4},
+ time:{flexShrink:1,color:C.muted,fontSize:12,fontWeight:'700'},
+ open:{color:C.accent,fontSize:13,fontWeight:'800'},
+ art:{width:72,height:72,alignSelf:'center',borderRadius:radii.sm,backgroundColor:PARTY_EVENT_BANNER_INK.placeholder},
 });}

@@ -9,7 +9,7 @@ import {localizedItemName} from '../../i18n/starter-item-names';
 import {partyEventsApi,type PartyEventsApi} from '../../online/party-events';
 import {
  PARTY_EVENT_DIFFICULTIES,PARTY_EVENT_FULL_REWARD_POINTS,PARTY_EVENT_PARTICIPATION_POINTS,
- partyEventCountdown,partyEventErrorText,partyRenownStanding,partyEventNextFamily,partyEventNextStep,partyEventPhase,partyEventStageProgress,partyEventTargetForSize,
+ partyEventCountdown,partyEventErrorText,partyRenownStanding,partyEventHeadline,partyEventNextStep,partyEventPhase,partyEventStageProgress,partyEventTargetForSize,
  type PartyEventDifficulty,type PartyEventNextStep,type PartyEventRankingMetric,type PartyEventRankings as PartyEventBoard,type PartyEventRewardChoice,
  type PartyEventStatus,type PartySigilShopSnapshot,
 } from '../../core/party-events-live';
@@ -28,6 +28,8 @@ import {PartyEventRankings} from './PartyEventRankings';
 type Tab='event'|'shop'|'rankings';
 const PROFESSIONS=['mining','woodcutting','fishing','herbalism','smithing','cooking','alchemy','tailoring','enchanting'] as const;
 /** The next step in plain words. Numbers are filled in by the caller. */
+/** What the banner's clock counts down to, per state. */
+export const PARTY_EVENT_CLOCK_LABEL={resting:'Starts in',open:'Ends in',live:'Finale in',finale:'',over:''} as const;
 export const PARTY_EVENT_NEXT_STEP_TEXT:Readonly<Record<PartyEventNextStep['kind'],string>>={
  rest:'',none:'',
  form_party:'Form or join a party of 2 to 4 players to take part.',
@@ -105,15 +107,12 @@ export function PartyEventLivePanel({onRewardsChanged,onStatus,ownedCount,partyR
  const phase=partyEventPhase(status),event=status.event,shared={s,gl,n};
  const clock=(until:string|null)=>{const left=partyEventCountdown(until,status.serverNow);return left?(left.days>0?gl('{d}d {h}h').replace('{d}',String(left.days)).replace('{h}',String(left.hours)):gl('{h}h {m}m').replace('{h}',String(left.hours)).replace('{m}',String(left.minutes))):'';};
  // Before this week's event exists the banner is this week's story; in a rest it is the next one.
- const resting=phase==='resting',upcoming=phase==='startable'||phase==='needs_party'||phase==='waiting_for_leader';
- const family=resting?partyEventNextFamily(status.cadence,status.serverNow):upcoming?status.cadence.family:event?.family??status.cadence.family;
+ const headline=partyEventHeadline(status),resting=headline.state==='resting',family=headline.family;
  const copy=family?PARTY_EVENT_FAMILY_COPY[family]:null;
- const over=!!event&&Date.parse(status.serverNow)>=Date.parse(event.endsAt);
+ const left=clock(headline.until),over=headline.state==='finale';
  const live=(phase==='running'||phase==='finale_pending')&&!!event;
- const chips=resting?(status.cadence.nextEventStart?[gl('Starts in')+' '+clock(status.cadence.nextEventStart)]:[])
-  :live&&event?[gl(PARTY_EVENT_DIFFICULTY_COPY[event.difficulty].name),over?gl('Finale under way'):gl('Finale in')+' '+clock(event.endsAt)]
-  :upcoming||phase==='joinable'?[gl('Ends in')+' '+clock(status.cadence.eventEnd)]
-  :event?[gl(PARTY_EVENT_DIFFICULTY_COPY[event.difficulty].name),gl('Event over')]:[];
+ const chips=[headline.difficulty?gl(PARTY_EVENT_DIFFICULTY_COPY[headline.difficulty].name):'',
+  headline.state==='finale'?gl('Finale under way'):headline.state==='over'?gl('Event over'):left?gl(PARTY_EVENT_CLOCK_LABEL[headline.state])+' '+left:''].filter(Boolean);
  const eyebrow=gl(resting?'NEXT PARTY EVENT':phase==='finished'||phase==='reward_ready'?'PARTY EVENT · RESULT':'PARTY EVENT · THIS WEEK');
  const step=partyEventNextStep(status),stepText=gl(PARTY_EVENT_NEXT_STEP_TEXT[step.kind]).replace('{left}',n('left' in step?step.left:0));
  const standing=partyRenown===undefined?null:partyRenownStanding(partyRenown);
@@ -124,7 +123,7 @@ export function PartyEventLivePanel({onRewardsChanged,onStatus,ownedCount,partyR
  return <Panel flat style={s.panel}>
   <PartyEventBanner {...shared} family={family} eyebrow={eyebrow} title={copy?gl(copy.name):gl('Party Events')} pitch={copy?gl(copy.pitch):undefined} chips={chips} sigils={shop?.sigils??status.sigils}/>
   <View style={s.tabs} accessibilityRole="tablist">{tabs.map(item=><Pressable key={item} accessibilityRole="tab" accessibilityState={{selected:tab===item}} onPress={()=>openTab(item)} style={[s.tab,tab===item&&s.tabOn]}>
-   <Text style={[s.tabText,tab===item&&s.tabTextOn]}>{gl(item==='event'?'Event':item==='shop'?'Sigil shop':'Rankings')}</Text></Pressable>)}</View>
+   <Text style={[s.tabText,tab===item&&s.tabTextOn]}>{gl(item==='event'?(resting?'Next event':'This week'):item==='shop'?'Sigil shop':'Rankings')}</Text></Pressable>)}</View>
   {error?<Text accessibilityRole="alert" style={s.error}>{error}</Text>:null}
   {notice?<Text accessibilityLiveRegion="polite" style={s.notice}>{notice}</Text>:null}
 

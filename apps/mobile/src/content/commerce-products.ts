@@ -1,6 +1,21 @@
 export type CommerceProductId='vip'|'vip_plus'|'supporter_monthly';
+export type SupporterPlanId='monthly'|'quarterly'|'semi_annual';
 export type CosmeticProductId='profile_cosmetic_frostbound_set_v1'|'profile_cosmetic_amberglass_set_v1'|'profile_cosmetic_briarbound_set_v1'|'profile_cosmetic_tideborne_set_v1'|'profile_cosmetic_crimson_oath_set_v1'|'profile_cosmetic_nightreaver_set_v1'|'profile_cosmetic_amethyst_sanctum_set_v1'|'profile_cosmetic_sunforged_crown_set_v1'|'profile_cosmetic_sakura_luxe_set_v1'|'profile_cosmetic_stormforged_luxe_set_v1';
 export type PlayBillingProductType='in-app'|'subs';
+
+export interface SupporterPlan{
+ id:SupporterPlanId;
+ label:string;
+ months:number;
+ basePlanId:string;
+ savingsLabel?:string;
+}
+
+export const SUPPORTER_PLANS:readonly SupporterPlan[]=[
+ {id:'monthly',label:'1 Month',months:1,basePlanId:'monthly'},
+ {id:'quarterly',label:'3 Months',months:3,basePlanId:'quarterly',savingsLabel:'Save ~17%'},
+ {id:'semi_annual',label:'6 Months',months:6,basePlanId:'semi-annual',savingsLabel:'Save ~33%'},
+] as const;
 
 export interface CommerceProductDefinition{
  id:CommerceProductId;
@@ -8,7 +23,7 @@ export interface CommerceProductDefinition{
  billing:'one_time'|'subscription';
  playProductId:CommerceProductId;
  playProductType:PlayBillingProductType;
- preferredBasePlanId?:'monthly';
+ preferredBasePlanId?:SupporterPlanId;
  grants:'vip'|'vip_plus'|'supporter';
  description:string;
 }

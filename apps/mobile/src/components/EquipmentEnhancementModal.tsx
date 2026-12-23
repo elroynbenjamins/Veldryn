@@ -1,6 +1,7 @@
 import {localizeGameplay,useGameplayText} from '../i18n/gameplay';
 import type {Language} from '../i18n/languages';
 import {socketGemBonus,socketGemBonusRange,socketGemTitle} from '../i18n/socketed-gem-text';
+import {socketedGemSummary} from '../core/socketed-gem-summary';
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {playSound} from '../storage/audio';
 import {Animated,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
@@ -61,7 +62,10 @@ function gemResultDetail(language:Language,state:GameState,gemId:string,previewI
   const bonus=installed?socketGemBonus(language,gemId,roll):socketGemBonusRange(language,gemId);
   if(gemMeta?.kind!=='effect')return bonus;
   const description=localizeGameplay(language,gemEffectDescription(gemId));
-  return bonus+' · '+description+(meta?` · Resonance ${previewItemId?Math.min(3,effectFamilyCopiesV1(state,meta.familyId,previewItemId)+1):resonanceForFamilyV1(state,meta.familyId).resonance}/III`:'');
+  const rank=meta?previewItemId?Math.min(3,effectFamilyCopiesV1(state,meta.familyId,previewItemId)+1):resonanceForFamilyV1(state,meta.familyId).resonance:0;
+  const summary=socketedGemSummary(gemId);
+  const activeTier=summary.resonanceTiers?.filter(t=>rank>=t.rank).pop();
+  return bonus+' · '+description+(meta?` · Resonance ${rank}/III`:'')+(activeTier?' · '+activeTier.description:'');
 }
 function GemRollQuality({percent}:{percent?:number}){
  const {language}=useGameplayText();const gp=(label:string)=>gemPouchText(language,label);

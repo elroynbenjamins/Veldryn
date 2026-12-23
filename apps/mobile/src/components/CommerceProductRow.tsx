@@ -37,7 +37,7 @@ export function CommerceProductRow({productId,price,owned=false,confirmed,compac
    </View>
    <View style={s.topCopy}>
     <Text style={[s.name,{color:C.text}]}>{name}</Text>
-    <Text style={[s.type,{color}]}>{de(supporter?'MONTHLY SUPPORTER':'PERMANENT UPGRADE')}</Text>
+    <Text style={[s.type,{color}]}>{de(supporter?'SUPPORTER':'PERMANENT UPGRADE')}</Text>
    </View>
    <Text style={[s.state,{color:owned?C.good:C.muted,borderColor:owned?C.good:C.line}]}>{de(!confirmed?'CHECKING':owned?(supporter?'ACTIVE':'OWNED'):supporter?'MONTHLY':'ONE-TIME')}</Text>
   </View>

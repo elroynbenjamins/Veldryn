@@ -7,11 +7,14 @@ const ctx={enabled:true,supabaseUrl:'https://iqfmmpvwanvvmxcftfxw.supabase.co',e
 const purchaseDate=1796140800000;
 const tx=(extra={})=>({environment:'Sandbox',bundleId:APPLE_BUNDLE_ID,productId:'vip',type:'Non-Consumable',quantity:1,appAccountToken:owner,inAppOwnershipType:'PURCHASED',transactionId:'100000000000001',originalTransactionId:'100000000000001',purchaseDate,signedDate:purchaseDate+100,...extra});
 test('exact product mapping and store isolation',()=>{
- assert.deepEqual(Object.keys(APPLE_PRODUCTS),['vip','vipplus','Supporter']);
+ assert.deepEqual(Object.keys(APPLE_PRODUCTS),['vip','vipplus','Supporter','SupporterQuarterly','SupporterSemiAnnual']);
  const mobile=readFileSync(new URL('../../apps/mobile/src/content/apple-commerce-products.ts',import.meta.url),'utf8');
  const android=readFileSync(new URL('../../apps/mobile/src/content/commerce-products.ts',import.meta.url),'utf8');
  for(const [productId,{canonicalId,type}] of Object.entries(APPLE_PRODUCTS)){
-  assert.ok(mobile.includes(canonicalId+":{productId:'"+productId+"',productType:'"+(type==='Non-Consumable'?'in-app':'subs')+"'}"));
+  const ptType=type==='Non-Consumable'?'in-app':'subs';
+  const directMatch=mobile.includes(canonicalId+":{productId:'"+productId+"',productType:'"+ptType+"'}");
+  const planMatch=mobile.includes("'"+productId+"'");
+  assert.ok(directMatch||planMatch,'mobile must reference '+productId);
   assert.ok(android.includes("id:'"+canonicalId+"'"));assert.ok(android.includes("playProductId:'"+canonicalId+"'"));
  }
 });

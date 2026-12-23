@@ -5,6 +5,8 @@ export const APPLE_PRODUCTS=Object.freeze({
  vip:Object.freeze({canonicalId:'vip',type:'Non-Consumable'}),
  vipplus:Object.freeze({canonicalId:'vip_plus',type:'Non-Consumable'}),
  Supporter:Object.freeze({canonicalId:'supporter_monthly',type:'Auto-Renewable Subscription'}),
+ SupporterQuarterly:Object.freeze({canonicalId:'supporter_monthly',type:'Auto-Renewable Subscription'}),
+ SupporterSemiAnnual:Object.freeze({canonicalId:'supporter_monthly',type:'Auto-Renewable Subscription'}),
 });
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const transactionId=x=>typeof x==='string'&&/^[0-9]{1,32}$/.test(x);

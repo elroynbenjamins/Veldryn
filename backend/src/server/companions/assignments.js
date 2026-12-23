@@ -1,26 +1,43 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.COMPANION_EXPEDITION_WEEKLY_COUNT = exports.companionExpeditionPenCapacity = void 0;
+exports.COMPANION_EXPEDITION_ROTATION_MS = exports.COMPANION_EXPEDITION_WEEKLY_COUNT = exports.companionExpeditionPenCapacity = void 0;
+exports.companionExpeditionRotationKey = companionExpeditionRotationKey;
+exports.companionExpeditionRotationExpiry = companionExpeditionRotationExpiry;
 exports.activeCompanionMissions = activeCompanionMissions;
 exports.busyCompanionIds = busyCompanionIds;
 exports.rolloverCompanionAssignmentStatuses = rolloverCompanionAssignmentStatuses;
 exports.companionMissionRequirementSatisfied = companionMissionRequirementSatisfied;
 exports.predictedCompanionMissionGrade = predictedCompanionMissionGrade;
 exports.validateCompanionMissionTeam = validateCompanionMissionTeam;
+exports.validateCompanionMissionDefinitionTeam = validateCompanionMissionDefinitionTeam;
 exports.startCompanionAssignment = startCompanionAssignment;
 exports.claimCompanionAssignment = claimCompanionAssignment;
+exports.claimCompanionDefinitionAssignment = claimCompanionDefinitionAssignment;
 const content_1 = require("./content");
 const team_1 = require("./team");
 const trial_season_1 = require("./trial-season");
-const companionExpeditionPenCapacity = (level) => level <= 0 ? 0 : Math.min(3, Math.max(1, Math.floor(level)));
-exports.companionExpeditionPenCapacity = companionExpeditionPenCapacity;
+const scouting_camp_capacity_1 = require("../exploration/scouting-camp-capacity");
+Object.defineProperty(exports, "companionExpeditionPenCapacity", { enumerable: true, get: function () { return scouting_camp_capacity_1.companionExpeditionPenCapacity; } });
 exports.COMPANION_EXPEDITION_WEEKLY_COUNT = 6;
+/** Scouting 2.0 refreshes the expedition board every eight hours. The weekly key
+ * stays available for callers that still report a season, but the board itself
+ * rotates on this slot so the six offers turn over three times a day. */
+exports.COMPANION_EXPEDITION_ROTATION_MS = 8 * 3600000;
+function companionExpeditionRotationKey(nowMs) {
+    if (!Number.isFinite(nowMs) || nowMs < 0)
+        throw new Error('invalid_expedition_rotation_time');
+    return 'exp8:' + Math.floor(nowMs / exports.COMPANION_EXPEDITION_ROTATION_MS);
+}
+/** Start of the next rotation, so the board can show a live refresh countdown. */
+function companionExpeditionRotationExpiry(nowMs) {
+    return (Math.floor(nowMs / exports.COMPANION_EXPEDITION_ROTATION_MS) + 1) * exports.COMPANION_EXPEDITION_ROTATION_MS;
+}
 function rotationHash(text) { let h = 2166136261 >>> 0; for (const ch of text) {
     h ^= ch.charCodeAt(0);
     h = Math.imul(h, 16777619) >>> 0;
 } return h >>> 0; }
 function activeCompanionMissions(serverNowMs) {
-    const weekKey = (0, trial_season_1.companionTrialWeekKey)(serverNowMs), seed = rotationHash(weekKey);
+    const weekKey = (0, trial_season_1.companionTrialWeekKey)(serverNowMs), rotationKey = companionExpeditionRotationKey(serverNowMs), seed = rotationHash(rotationKey);
     const fixed = (0, content_1.companionMission)('MISSION_SCOUT_2H');
     if (!fixed)
         throw new Error('starter_companion_mission_missing');
@@ -41,9 +58,10 @@ function activeCompanionMissions(serverNowMs) {
         definitions.push(wildcard);
         selected.add(wildcard.id);
     }
-    return { weekKey, definitions: definitions.slice(0, exports.COMPANION_EXPEDITION_WEEKLY_COUNT) };
+    return { weekKey, rotationKey, expiresAt: companionExpeditionRotationExpiry(serverNowMs), definitions: definitions.slice(0, exports.COMPANION_EXPEDITION_WEEKLY_COUNT) };
 }
-function busyCompanionIds(assignments) { return new Set(assignments.filter(x => x.status === 'active').flatMap(x => x.companionIds)); }
+/** A completed report frees camp capacity, not its reserved companions. */
+function busyCompanionIds(assignments) { return new Set(assignments.filter(x => x.status !== 'claimed' && x.status !== 'cancelled').flatMap(x => x.companionIds)); }
 function rolloverCompanionAssignmentStatuses(assignments, serverNowMs) { return assignments.map(a => a.status === 'active' && serverNowMs >= Date.parse(a.endsAt) ? { ...a, status: 'completed' } : a); }
 function hash(text) { let h = 2166136261 >>> 0; for (const ch of text) {
     h ^= ch.charCodeAt(0);
@@ -83,17 +101,21 @@ function companionMissionRequirementSatisfied(requirement, ids, owned) {
         case 'affinity_unique': return new Set(ids.map(id => (0, content_1.companionServerDefinition)(id)?.affinity).filter(Boolean)).size === ids.length;
     }
 }
-function missionBonusSatisfied(missionId, ids, owned) { const mission = (0, content_1.companionMission)(missionId); if (!mission)
-    return false; if (mission.bonusRequirements?.length)
+function missionDefinitionBonusSatisfied(mission, ids, owned) { if (mission.bonusRequirements?.length)
     return mission.bonusRequirements.every(r => companionMissionRequirementSatisfied(r, ids, owned)); return !!mission.bonusOriginId && ids.some(id => (0, content_1.companionServerDefinition)(id)?.originId === mission.bonusOriginId); }
+function predictedDefinitionGrade(mission, ids, owned) { const power = (0, team_1.companionTeamPower)(ids, owned), ratio = power / Math.max(1, mission.recommendedPower), bonus = missionDefinitionBonusSatisfied(mission, ids, owned); return ratio >= content_1.COMPANION_EXPEDITION_GRADE_THRESHOLDS.S && bonus ? 'S' : ratio >= content_1.COMPANION_EXPEDITION_GRADE_THRESHOLDS.A ? 'A' : ratio >= content_1.COMPANION_EXPEDITION_GRADE_THRESHOLDS.B ? 'B' : 'C'; }
 function predictedCompanionMissionGrade(missionId, ids, owned) { const mission = (0, content_1.companionMission)(missionId); if (!mission)
-    throw new Error('unknown_companion_mission'); const power = (0, team_1.companionTeamPower)(ids, owned), ratio = power / Math.max(1, mission.recommendedPower), bonus = missionBonusSatisfied(missionId, ids, owned); return ratio >= content_1.COMPANION_EXPEDITION_GRADE_THRESHOLDS.S && bonus ? 'S' : ratio >= content_1.COMPANION_EXPEDITION_GRADE_THRESHOLDS.A ? 'A' : ratio >= content_1.COMPANION_EXPEDITION_GRADE_THRESHOLDS.B ? 'B' : 'C'; }
+    throw new Error('unknown_companion_mission'); return predictedDefinitionGrade(mission, ids, owned); }
 function validateCompanionMissionTeam(input) {
     const mission = (0, content_1.companionMission)(input.missionId);
     if (!mission)
         return { ok: false, reason: 'unknown_companion_mission' };
     if (input.serverNowMs !== undefined && !activeCompanionMissions(input.serverNowMs).definitions.some(row => row.id === mission.id))
         return { ok: false, reason: 'companion_mission_not_active' };
+    return validateCompanionMissionDefinitionTeam(mission, input);
+}
+/** Internal definition-based validator. Callers must resolve trusted catalogue/offer terms first. */
+function validateCompanionMissionDefinitionTeam(mission, input) {
     const ids = input.companionIds;
     if (ids.length < mission.minCompanions || ids.length > mission.maxCompanions)
         return { ok: false, reason: 'invalid_mission_team_size' };
@@ -130,32 +152,36 @@ function validateCompanionMissionTeam(input) {
         if (!companionMissionRequirementSatisfied(requirement, ids, input.owned))
             return { ok: false, reason: `mission_requirement_${requirement.type}` };
     const power = (0, team_1.companionTeamPower)(ids, input.owned);
-    return { ok: true, mission, power, grade: predictedCompanionMissionGrade(input.missionId, ids, input.owned), bonusRequirementMet: missionBonusSatisfied(input.missionId, ids, input.owned) };
+    return { ok: true, mission, power, grade: predictedDefinitionGrade(mission, ids, input.owned), bonusRequirementMet: missionDefinitionBonusSatisfied(mission, ids, input.owned) };
 }
 function startCompanionAssignment(input) {
     if (!input.requestId)
         throw new Error('request_id_required');
-    const refreshed = rolloverCompanionAssignmentStatuses(input.assignments, input.serverNowMs), capacity = (0, exports.companionExpeditionPenCapacity)(input.expeditionPensLevel), active = refreshed.filter(x => x.status === 'active').length;
+    const refreshed = rolloverCompanionAssignmentStatuses(input.assignments, input.serverNowMs), capacity = (0, scouting_camp_capacity_1.scoutingCampCapacity)(input.expeditionPensLevel, input.explorationLevel ?? 0), active = refreshed.filter(x => x.status === 'active').length;
     if (active >= capacity)
         throw new Error('companion_expedition_pen_capacity');
     const valid = validateCompanionMissionTeam({ ...input, assignments: refreshed });
     if (!valid.ok)
         throw new Error(valid.reason);
-    const economy = spend(input.economy, valid.mission.costs), seed = `${input.accountId}|${input.requestId}|${valid.mission.id}|${valid.mission.missionVersion}`, assignmentId = `CA_${hash(seed).toString(36)}_${input.serverNowMs.toString(36)}`, reduction = content_1.COMPANION_EXPEDITION_PEN_DURATION_REDUCTION[Math.max(0, Math.min(3, Math.floor(input.expeditionPensLevel)))] ?? 0, durationMs = Math.max(60_000, Math.round(valid.mission.durationMs * (1 - reduction)));
+    const economy = spend(input.economy, valid.mission.costs), seed = `${input.accountId}|${input.requestId}|${valid.mission.id}|${valid.mission.missionVersion}`, assignmentId = `CA_${hash(seed).toString(36)}_${input.serverNowMs.toString(36)}`, reduction = content_1.COMPANION_EXPEDITION_PEN_DURATION_REDUCTION[Math.max(0, Math.min(3, Math.floor(input.expeditionPensLevel)))] ?? 0, durationMs = Math.max(60000, Math.round(valid.mission.durationMs * (1 - reduction)));
     const assignment = { assignmentId, missionId: valid.mission.id, companionIds: [...input.companionIds], startedAt: new Date(input.serverNowMs).toISOString(), endsAt: new Date(input.serverNowMs + durationMs).toISOString(), missionVersion: valid.mission.missionVersion, seed, status: 'active' };
     return { economy, assignment, expectedGrade: valid.grade, bonusRequirementMet: valid.bonusRequirementMet, durationMs };
 }
 function claimCompanionAssignment(input) {
+    return claimCompanionDefinitionAssignment((0, content_1.companionMission)(input.assignment.missionId), input);
+}
+/** Internal reward engine for a trusted, versioned mission definition. Legacy
+ * callers continue to resolve their original catalogue by ID. */
+function claimCompanionDefinitionAssignment(mission, input) {
     if (input.assignment.status === 'claimed')
         throw new Error('companion_assignment_already_claimed');
     if (input.assignment.status === 'cancelled')
         throw new Error('companion_assignment_cancelled');
     if (input.serverNowMs < Date.parse(input.assignment.endsAt))
         throw new Error('companion_assignment_not_complete');
-    const mission = (0, content_1.companionMission)(input.assignment.missionId);
-    if (!mission || mission.missionVersion !== input.assignment.missionVersion)
+    if (!mission || mission.id !== input.assignment.missionId || mission.missionVersion !== input.assignment.missionVersion)
         throw new Error('companion_mission_version_unavailable');
-    const completed = input.assignment.status === 'active' ? { ...input.assignment, status: 'completed' } : input.assignment, grade = predictedCompanionMissionGrade(mission.id, completed.companionIds, input.owned), mult = grade === 'S' ? 1.5 : grade === 'A' ? 1.25 : grade === 'B' ? 1.1 : 1, bonusRequirementMet = missionBonusSatisfied(mission.id, completed.companionIds, input.owned), bonusMult = bonusRequirementMet ? 1.1 : 1, specialty = bonusRequirementMet ? mission.specialtyBonus : undefined, xpMult = specialty?.companionXpMultiplier ?? 1, bondMult = specialty?.bondXpMultiplier ?? 1, materialMult = specialty?.materialMultiplier ?? 1, essenceMult = specialty?.essenceMultiplier ?? 1;
+    const completed = input.assignment.status === 'active' ? { ...input.assignment, status: 'completed' } : input.assignment, grade = predictedDefinitionGrade(mission, completed.companionIds, input.owned), mult = grade === 'S' ? 1.5 : grade === 'A' ? 1.25 : grade === 'B' ? 1.1 : 1, bonusRequirementMet = missionDefinitionBonusSatisfied(mission, completed.companionIds, input.owned), bonusMult = bonusRequirementMet ? 1.1 : 1, specialty = bonusRequirementMet ? mission.specialtyBonus : undefined, xpMult = specialty?.companionXpMultiplier ?? 1, bondMult = specialty?.bondXpMultiplier ?? 1, materialMult = specialty?.materialMultiplier ?? 1, essenceMult = specialty?.essenceMultiplier ?? 1;
     const bondstoneRoll = hash(`${completed.seed}|bondstone`) % 1000, bondstones = mission.bondstoneEligible && input.bondstonesClaimedThisWeek < 1 && grade !== 'C' && bondstoneRoll < (grade === 'S' ? 60 : 25) ? 1 : 0;
     const perXp = Math.round(mission.baseRewards.companionXp * mult * xpMult), perBond = Math.max(1, Math.round(mission.baseRewards.bondXp * content_1.COMPANION_EXPEDITION_BOND_RATE * mult * bondMult));
     const chance = Math.min(content_1.COMPANION_EXPEDITION_BONUS_CHANCE_CAP, Math.max(0, mission.bonusRewardChanceByGrade?.[grade] ?? 0)), bonusRoll = (hash(`${completed.seed}|bonus`) % 10000) / 10000, bonusRewardGranted = bonusRequirementMet && !!mission.bonusRewards && bonusRoll < chance;

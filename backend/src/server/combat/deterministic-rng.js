@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.CombatRng = void 0;
+exports.ActionStreamRngReview = exports.ACTION_STREAM_RNG_QA_V2 = exports.ACTION_STREAM_RNG_QA_V1 = exports.CombatRng = void 0;
 const hmac_1 = require("@noble/hashes/hmac");
 const sha256_1 = require("@noble/hashes/sha256");
 const utils_1 = require("@noble/hashes/utils");
@@ -23,13 +23,15 @@ function utf8(value) {
     return new Uint8Array(bytes);
 }
 class CombatRng {
-    cursor = 0;
-    key;
-    constructor(seed) { this.key = utf8(seed); }
+    constructor(seed, fullRangeReview = false) {
+        this.fullRangeReview = fullRangeReview;
+        this.cursor = 0;
+        this.key = utf8(seed);
+    }
     next(label) {
         const payload = `${this.cursor++}:${label}`;
         const hex = (0, utils_1.bytesToHex)((0, hmac_1.hmac)(sha256_1.sha256, this.key, utf8(payload))).slice(0, 13);
-        return parseInt(hex, 16) / 0x1fffffffffffff;
+        return parseInt(hex, 16) / (this.fullRangeReview ? 0x10000000000000 : 0x1fffffffffffff);
     }
     pick(values, label) {
         if (!values.length)
@@ -38,3 +40,29 @@ class CombatRng {
     }
 }
 exports.CombatRng = CombatRng;
+/** Diagnostic-only V2 damage-roll policy. Keep the legacy numerical range
+ * deliberately unchanged: this experiment isolates sequencing, not RNG
+ * probability calibration. Counters are encounter-local and independent for
+ * each source/target/ability/event-kind. No timestamp or party buff enters
+ * the stream key. An attempted hit (including miss) consumes one ordinal. */
+exports.ACTION_STREAM_RNG_QA_V1 = 'action-stream-qa-v1';
+// Same hash bytes as v1; correct the 52-bit normalization only in QA v2.
+exports.ACTION_STREAM_RNG_QA_V2 = 'action-stream-qa-v2-full-range';
+class ActionStreamRngReview {
+    constructor(seed, policy = exports.ACTION_STREAM_RNG_QA_V1) {
+        this.policy = policy;
+        this.counts = new Map();
+        this.key = utf8(seed);
+    }
+    begin(sourceId, targetId, abilityId, eventKind) {
+        const stream = JSON.stringify([sourceId, targetId, abilityId, eventKind]);
+        const ordinal = this.counts.get(stream) ?? 0;
+        this.counts.set(stream, ordinal + 1);
+        return (channel) => {
+            const payload = JSON.stringify([exports.ACTION_STREAM_RNG_QA_V1, stream, ordinal, channel]);
+            return parseInt((0, utils_1.bytesToHex)((0, hmac_1.hmac)(sha256_1.sha256, this.key, utf8(payload))).slice(0, 13), 16) /
+                (this.policy === exports.ACTION_STREAM_RNG_QA_V2 ? 0x10000000000000 : 0x1fffffffffffff);
+        };
+    }
+}
+exports.ActionStreamRngReview = ActionStreamRngReview;

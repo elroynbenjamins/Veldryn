@@ -16,7 +16,7 @@ exports.gemOnBuffAppliedV1 = gemOnBuffAppliedV1;
 exports.gemOnDebuffAppliedV1 = gemOnDebuffAppliedV1;
 exports.gemOnKillV1 = gemOnKillV1;
 exports.gemOnBossPhaseV1 = gemOnBossPhaseV1;
-const FOREVER = 9_000_000_000_000_000;
+const FOREVER = 9000000000000000;
 const directAllowed = (abilityId) => !abilityId.startsWith('COMPANION_') && abilityId !== 'COMPANION_REFLECT';
 function gem(state, familyId) { return state.definition.effectGems?.find(row => row.familyId === familyId); }
 function active(state, tag, now, sourceId) { return state.modifiers.filter(row => row.tag === tag && row.expiresAt > now && (!sourceId || row.sourceId === sourceId)); }

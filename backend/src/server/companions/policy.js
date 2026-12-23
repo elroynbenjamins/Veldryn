@@ -39,5 +39,5 @@ function validateProgressionSnapshot(companionId, input) {
     if (!rarity)
         throw new Error('unknown_companion');
     const ascensionTier = Math.max(0, Math.min(3, Math.floor(input.ascensionTier))), cap = companionLevelCap(companionId, ascensionTier);
-    return { level: Math.max(1, Math.min(cap, exports.RARITY_MAX_LEVEL[rarity], Math.floor(input.level))), xp: Math.max(0, Math.floor(input.xp)), ascensionTier, bondLevel: Math.max(1, Math.min(10, Math.floor(input.bondLevel))), bondXp: Math.max(0, Math.floor(input.bondXp)), selectedTechniqueId: input.selectedTechniqueId };
+    return { level: Math.max(1, Math.min(cap, exports.RARITY_MAX_LEVEL[rarity], Math.floor(input.level))), xp: Math.max(0, Math.floor(input.xp)), ...(input.bankedXp === undefined ? {} : { bankedXp: Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, Math.floor(input.bankedXp))) }), ascensionTier, bondLevel: Math.max(1, Math.min(10, Math.floor(input.bondLevel))), bondXp: Math.max(0, Math.floor(input.bondXp)), selectedTechniqueId: input.selectedTechniqueId };
 }

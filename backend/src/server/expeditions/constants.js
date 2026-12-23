@@ -9,7 +9,7 @@ exports.EXPEDITION = {
     enhancedDaily: 3,
     enhancedWeekly: 12,
     enhancedChargeCapacity: 3,
-    enhancedChargeRechargeMs: 8 * 60 * 60 * 1_000,
+    enhancedChargeRechargeMs: 8 * 60 * 60 * 1000,
     regionBossBonusWeekly: 3,
     echoOwnerDaily: 5,
     echoOwnerWeekly: 25,

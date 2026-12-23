@@ -1,0 +1,89 @@
+export {};
+const fs=require('fs') as {readFileSync:(path:string,encoding:string)=>string};
+function ok(value:boolean,message:string){if(!value)throw new Error(message)}
+const read=(path:string)=>fs.readFileSync(path,'utf8');
+
+const outcome=read('src/core/equipment-roll-outcome.ts');
+const workshop=read('src/components/WorkshopV2.tsx');
+const inspect=read('src/components/ItemQuickInspect.tsx');
+const pouch=read('src/i18n/equipment-pouch-ui.ts');
+
+// --- one source of truth ---------------------------------------------------
+// The whole point of the module: both screens read the multipliers the Forge
+// mints, instead of each re-deriving 0.75 + q*0.005 and a rarity table.
+ok(outcome.includes('craftedRarityStatMultiplier')&&outcome.includes('craftedGearQualityMultiplier'),
+  'The outcome module must read the same two multipliers craftedGearInstances stamps on a receipt');
+for(const [name,source] of [['WorkshopV2',workshop],['ItemQuickInspect',inspect]] as const){
+  ok(/from '\.\.\/core\/equipment-roll-outcome'/.test(source),
+    name+' must take its roll maths from the shared outcome module');
+  ok(!/0\.75\s*\+/.test(source)&&!/\.75\s*\+\s*\w*[Qq]uality\s*\*/.test(source),
+    name+' must not re-derive the quality multiplier inline');
+  ok(!source.includes('EQ2_RARITY_ROLLS'),
+    name+' must not read a rarity stat table directly; the module resolves the right one per item');
+}
+
+// --- Workshop: the multiplier stack ----------------------------------------
+ok(workshop.includes('function StatRollCardV2'),'The Workshop needs its stat roll card');
+ok(workshop.includes('<StatRollCardV2'),'The stat roll card must actually be rendered on the piece page');
+ok(workshop.includes('rollMultiplierStack('),'The Workshop stack must come from the shared module');
+ok(workshop.includes('rollOutcomeLuck('),'The Workshop must tell the player how the previewed roll compares');
+ok(workshop.includes('rollOutcomeRibbon('),'The Workshop rarity chips must come from the item\u2019s own rarity table');
+{
+  // Reading order carries the arithmetic, so assert the four rungs appear in order.
+  const rungs=['Base roll','× Quality','× Rarity','= This craft'];
+  let cursor=-1;
+  for(const rung of rungs){
+    const at=workshop.indexOf(rung,cursor+1);
+    ok(at>cursor,'The stack must read base, then quality, then rarity, then the result. Out of order at: '+rung);
+    cursor=at;
+  }
+}
+ok(workshop.includes('ROLL_QUALITY_PRESETS=[0,25,50,75,100]'),
+  'Quality must be explorable across its whole range, floor and ceiling included');
+ok(workshop.includes('accessibilityState={{selected:q===quality}}')&&workshop.includes('accessibilityState={{selected:on}}'),
+  'Both chip rows must report their selection to a screen reader');
+ok(workshop.includes('accessibilityLabel={\'Preview quality \'+q}'),
+  'A quality chip needs a label; "Q75" alone does not say what it does');
+ok(workshop.includes('minHeight:touchTargetMin')&&/rollChip:\{minHeight:touchTargetMin/.test(workshop),
+  'Roll chips must meet the shared minimum touch target');
+// The neutral roll has to stay on screen, or there is nothing to judge a roll against.
+ok(workshop.includes('rollGhost')&&workshop.includes('Q50 Common craft'),
+  'The Workshop must keep the neutral Q50 Common roll visible as the reference');
+ok(workshop.indexOf('rollGhost,{left:')>workshop.indexOf('backgroundColor:statColor(k,C)'),
+  'The neutral tick must be drawn over the bar, or a good roll hides the thing it is measured against');
+ok(/rollGhost:\{position:'absolute'[^}]*width:2/.test(workshop),
+  'The neutral reference must be a tick, not a band that a good roll paints over');
+
+// --- Inspect: the outcome ribbon -------------------------------------------
+ok(inspect.includes('rollOutcomeRibbon(')&&inspect.includes('rollOutcomeLuck(')&&inspect.includes('rollOutcomeMultiplier('),
+  'Inspect must read its lanes, luck and multiplier from the shared module');
+ok(inspect.includes("ui('WHERE THIS ROLL LANDED')"),'The ribbon section needs its heading');
+ok(inspect.includes('isRollQuality(gearQuality)'),
+  'The ribbon may only be drawn for a copy that really has a rolled quality');
+ok(inspect.includes('lane.rarity===rollRibbon.rarity'),'The lane the player actually rolled must be marked');
+ok(inspect.includes("ui('Yours')"),'The marked lane needs a readable tag, not colour alone');
+ok(inspect.includes('catch{return undefined}'),
+  'A retired or non-forged item id must not break the inspect sheet');
+ok(inspect.includes('Math.max(.02,lane.end-lane.start)'),
+  'A very narrow lane must stay visible rather than collapsing to nothing');
+
+// --- localisation ----------------------------------------------------------
+// Inspect is a fully localised sheet; new copy there must ship all seven locales.
+const SEVEN=7;
+for(const key of ['WHERE THIS ROLL LANDED','Better than {percent} of crafts','{multiplier} of base','Yours',
+                  'Rarity picks the lane. Quality picks the place along it.']){
+  const row=new RegExp('"'+key.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'":\\s*\\[([^\\]]*)\\]').exec(pouch);
+  ok(!!row,'Missing inspect ribbon copy: '+key);
+  const parts=row![1].split('","').length;
+  ok(parts===SEVEN,key+' must ship all seven non-English locales, found '+parts);
+}
+for(const key of ['Better than {percent} of crafts','{multiplier} of base']){
+  const row=new RegExp('"'+key.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'":\\s*\\[([^\\]]*)\\]').exec(pouch)!;
+  const token=key.includes('percent')?'{percent}':'{multiplier}';
+  for(const translation of row[1].split('","'))
+    ok(translation.includes(token),key+' loses its '+token+' placeholder in: '+translation);
+}
+ok(inspect.includes('(label:string,params?:Record<string,string|number>)=>equipmentPouchText(language,label,params)'),
+  'The inspect text helper must pass interpolation params through');
+
+console.log('PASS: the Workshop stack and the inspect ribbon share one roll model, and ship localised');

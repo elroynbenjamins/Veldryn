@@ -16,6 +16,12 @@ export const equipmentPouchUiRows={
   // Stat-first equipment inspection: all seven non-English locales.
   "INNATE TRAIT": ["ANGEBORENE EIGENSCHAFT","RASGO INNATO","AANGEBOREN EIGENSCHAP","TRATTO INNATO","TRAIT INNÉ","ВРОЖДЁННОЕ СВОЙСТВО","DOĞUŞTAN ÖZELLİK"],
   "RANDOM BONUS ROLLS": ["ZUFÄLLIGE BONUSWERTE","BONIFICACIONES ALEATORIAS","WILLEKEURIGE BONUSWAARDEN","BONUS CASUALI","BONUS ALÉATOIRES","СЛУЧАЙНЫЕ БОНУСЫ","RASTGELE BONUSLAR"],
+  // Where one forged copy landed among every roll the same recipe can produce.
+  "WHERE THIS ROLL LANDED": ["WO DIESER WURF LIEGT","DÓNDE CAYÓ ESTA TIRADA","WAAR DEZE WORP LANDT","DOVE SI COLLOCA QUESTO LANCIO","OÙ SE SITUE CE JET","ГДЕ ОКАЗАЛСЯ ЭТОТ БРОСОК","BU ATIŞ NEREYE DÜŞTÜ"],
+  "Rarity picks the lane. Quality picks the place along it.": ["Die Seltenheit wählt die Spur, die Qualität den Platz darauf.","La rareza elige el carril; la calidad, el lugar dentro de él.","Zeldzaamheid kiest de baan, kwaliteit de plek erop.","La rarità sceglie la corsia, la qualità il punto lungo di essa.","La rareté choisit la voie, la qualité la place sur celle-ci.","Редкость выбирает дорожку, качество — место на ней.","Nadirlik şeridi seçer, kalite şerit üzerindeki yeri."],
+  "Better than {percent} of crafts": ["Besser als {percent} aller Fertigungen","Mejor que el {percent} de las fabricaciones","Beter dan {percent} van alle maaksels","Migliore del {percent} delle creazioni","Meilleur que {percent} des fabrications","Лучше, чем {percent} изделий","Üretimlerin {percent} kadarından iyi"],
+  "{multiplier} of base": ["{multiplier} des Grundwerts","{multiplier} del valor base","{multiplier} van de basiswaarde","{multiplier} del valore base","{multiplier} de la valeur de base","{multiplier} от базового значения","Temel değerin {multiplier} katı"],
+  "Yours": ["Deins","Tuyo","Van jou","Tuo","Le vôtre","Ваш","Seninki"],
   "EQUIPMENT IMPACT": ["AUSRÜSTUNGSVERGLEICH","IMPACTO DEL EQUIPO","EFFECT OP UITRUSTING","IMPATTO EQUIPAGGIAMENTO","IMPACT DE L'ÉQUIPEMENT","ВЛИЯНИЕ СНАРЯЖЕНИЯ","EKİPMAN ETKİSİ"],
   "POWER CHANGE": ["KRAFTÄNDERUNG","CAMBIO DE PODER","KRACHTVERSCHIL","VARIAZIONE POTENZA","VARIATION DE PUISSANCE","ИЗМЕНЕНИЕ СИЛЫ","GÜÇ DEĞİŞİMİ"],
   "Replacing {name}": ["Ersetzt {name}","Reemplaza a {name}","Vervangt {name}","Sostituisce {name}","Remplace {name}","Заменит: {name}","{name} yerine"],

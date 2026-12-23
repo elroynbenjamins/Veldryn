@@ -5,7 +5,7 @@ import {BackHandler,Image,Pressable,ScrollView,StyleSheet,Text,View} from 'react
 import type {GameState,GearSlot} from '../core/types';
 import {
  WORKSHOP_SLOT_LABELS_V2,workshopBonusStatsV2,workshopCodexV2,workshopDurationV2,workshopOddsV2,
- workshopPercentV2,workshopPieceV2,workshopPlayerV2,workshopRareMaterialV2,workshopRecipeV2,workshopSetV2,workshopStatsV2,workshopSumStatsV2,workshopTiersV2,
+ workshopPercentV2,workshopPieceV2,workshopPlayerV2,workshopQualityChanceV2,workshopRareMaterialV2,workshopRecipeV2,workshopSetV2,workshopStatsV2,workshopSumStatsV2,workshopTiersV2,
  type WorkshopPieceV2,type WorkshopPlayerV2,type WorkshopProfessionV2,type WorkshopSetV2,type WorkshopTabV2,
 } from '../core/workshop-v2';
 import type {EquipmentV2BaseStats} from '../core/equipment-crafting-v2-foundation';
@@ -13,6 +13,8 @@ import {equipmentV2RuntimeArtworkById} from '../theme/equipment-v2-runtime-art.g
 import {equipmentV2WeaponArtworkSource} from '../theme/equipment-v2-weapon-art.generated';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {displayStat} from '../core/stat-display';
+import {rollMultiplierStack,rollOutcomeLuck,rollOutcomeRibbon} from '../core/equipment-roll-outcome';
+import type {ItemRarity} from '../core/item-rarity';
 import {useGameTheme} from '../theme/ThemeContext';
 import {radii,spacing,touchTargetMin,typography,type ThemeColors} from '../theme/theme';
 import {DisclosureV2,FilterChipV2,ScreenHeadingV2} from './GameUiV2';
@@ -233,8 +235,6 @@ function PieceRow({piece,player,s,C,name,onPress}:{piece:WorkshopPieceV2;player:
 function PiecePage({piece,player,forge,state,onNavigate,openMaterial,s,C}:{piece:WorkshopPieceV2;player:WorkshopPlayerV2;forge?:Forge;state:GameState;onNavigate?:(destination:WorkingTowardDestination)=>void;openMaterial:(id:string)=>void;s:S;C:ThemeColors}){
  // Q50 Common is the neutral roll every craft starts from, and the stats the live item carries.
  const recipe=workshopRecipeV2(piece,player),stats=workshopStatsV2(piece,50),odds=workshopOddsV2(),bonus=workshopBonusStatsV2(piece);
- // Bars compare this piece's own stats against each other, so the profile reads at a glance.
- const peak=Math.max(...STAT_KEYS.map(k=>stats[k]),1);
  const [oddsOpen,setOddsOpen]=useState(false);
  // Met = green; not yet = muted with a lock (locked content is not an error).
  const req=(ok:boolean,label:string)=><Text key={label} style={[s.badge,{color:ok?C.good:C.muted,backgroundColor:ok?C.goodSurface:C.panel2}]}>{ok?'✓ ':'🔒 '}{label}</Text>;
@@ -251,14 +251,7 @@ function PiecePage({piece,player,forge,state,onNavigate,openMaterial,s,C}:{piece
    </View>
   </View>
 
-  <View style={[s.card,s.gap]}>
-   <View style={s.rowBetween}><Text style={[typography.bodyStrong,{color:C.text}]}>Stats</Text><Text style={[typography.caption,{color:C.muted}]}>Common · Q50</Text></View>
-   {STAT_KEYS.filter(k=>stats[k]>0).map(k=><View key={k} style={s.gapXs}>
-    <View style={s.rowBetween}><Text style={[typography.body,{color:C.muted}]}>{STAT_META[k].label}</Text><Text style={[typography.bodyStrong,{color:C.text,fontVariant:['tabular-nums']}]}>{displayStat(stats[k])}</Text></View>
-    <View style={[s.bar,{backgroundColor:C.panel2}]}><View style={{height:'100%',borderRadius:3,width:(stats[k]/peak*100)+'%' as `${number}%`,backgroundColor:statColor(k,C)}}/></View>
-   </View>)}
-   <Text style={[typography.caption,{color:C.muted}]}>The base roll every craft starts from. Quality (Q0–Q100) moves these ×0.75–×1.25 and higher rarity raises them further, up to ×1.85.</Text>
-  </View>
+  <StatRollCardV2 piece={piece} base={stats} s={s} C={C}/>
 
   {recipe?<RecipeCard recipe={recipe} player={player} state={state} onNavigate={onNavigate} openMaterial={openMaterial} s={s} C={C}/>
    :<View style={[s.card,s.gapXs]}><Text style={[typography.bodyStrong,{color:C.text}]}>How to get it</Text><Text style={[typography.body,{color:C.muted}]}>Dungeon drop at Tier {piece.tier}. It can't be crafted.</Text></View>}
@@ -287,6 +280,99 @@ function PiecePage({piece,player,forge,state,onNavigate,openMaterial,s,C}:{piece
    {forge?<CraftButton forge={forge} pieceId={piece.id} gold={recipe.gold} seconds={recipe.seconds} s={s} C={C}/>:null}
   </View>:null}
  </>;
+}
+
+/** The Workshop's stat roll, read as the arithmetic the Forge actually performs:
+ * one base budget, times a quality roll, times a rarity roll. Both legs are
+ * explorable, because the question this screen answers is "what might I get?".
+ *
+ * The multipliers come from equipment-roll-outcome, the single module that reads
+ * what the Forge mints, so this preview cannot drift from the claimed item.
+ */
+const ROLL_QUALITY_PRESETS=[0,25,50,75,100] as const;
+function StatRollCardV2({piece,base,s,C}:{piece:WorkshopPieceV2;base:EquipmentV2BaseStats;s:S;C:ThemeColors}){
+ // Q50 Common is the neutral roll: both multipliers are exactly 1.
+ const [quality,setQuality]=useState<number>(50);
+ const [rarity,setRarity]=useState<ItemRarity>('common');
+ const ribbon=useMemo(()=>rollOutcomeRibbon(piece.id),[piece.id]);
+ const stack=useMemo(()=>rollMultiplierStack(piece.id,1,rarity,quality),[piece.id,rarity,quality]);
+ const luck=useMemo(()=>rollOutcomeLuck(piece.id,rarity,quality),[piece.id,rarity,quality]);
+ const tone=rarityTone(rarity,C);
+ const keys=STAT_KEYS.filter(k=>base[k]>0);
+ const neutral=(k:typeof keys[number])=>base[k];
+ const rolled=(k:typeof keys[number])=>base[k]*stack.total;
+ // Bars compare this piece's own stats against each other, so the profile reads at a
+ // glance, exactly as before. Scaling to the piece's best possible roll instead would
+ // leave the common case a sliver and lose the profile. The roll's size is carried by
+ // the ghost: at Q50 Common it sits under the bar, a good roll pushes past it, and a
+ // poor one leaves it sticking out behind.
+ const peak=Math.max(...keys.map(k=>Math.max(rolled(k),neutral(k))),1);
+ const mult=(value:number)=>'×'+value.toFixed(2);
+ return <View style={[s.card,s.gap]}>
+  <View style={s.rowBetween}>
+   <Text style={[typography.bodyStrong,{color:C.text}]}>Stats</Text>
+   <Text style={[typography.caption,{color:tone,fontVariant:['tabular-nums']}]}>{RARITY_LABEL[rarity]} · Q{quality}</Text>
+  </View>
+
+  {keys.map(k=><View key={k} style={s.gapXs}>
+   <View style={s.rowBetween}>
+    <Text style={[typography.body,{color:C.muted}]}>{STAT_META[k].label}</Text>
+    <Text style={[typography.bodyStrong,{color:C.text,fontVariant:['tabular-nums']}]}>{displayStat(rolled(k))}</Text>
+   </View>
+   <View style={[s.bar,{backgroundColor:C.panel2}]}>
+    <View style={{height:'100%',borderRadius:3,width:(rolled(k)/peak*100)+'%' as `${number}%`,backgroundColor:statColor(k,C)}}/>
+    {/* The neutral Q50 Common roll, drawn over the bar so it stays visible whether this
+        roll is above it or below it. A filled band behind would vanish on a good roll. */}
+    <View style={[s.rollGhost,{left:(neutral(k)/peak*100)+'%' as `${number}%`,backgroundColor:C.text}]}/>
+   </View>
+  </View>)}
+  <Text style={[typography.caption,{color:C.muted}]}>The tick is a Q50 Common craft — the neutral roll every other outcome is measured against.</Text>
+
+  <View style={[s.stackRow,{borderTopColor:C.line}]}>
+   <Text style={[typography.body,{color:C.muted}]}>Base roll</Text>
+   <Text style={[typography.bodyStrong,{color:C.muted,fontVariant:['tabular-nums']}]}>{mult(1)}</Text>
+  </View>
+
+  <View style={s.gapXs}>
+   <View style={s.rowBetween}>
+    <Text style={[typography.body,{color:C.text}]}>× Quality <Text style={{color:C.accent,fontVariant:['tabular-nums']}}>Q{quality}</Text></Text>
+    <Text style={[typography.bodyStrong,{color:C.accent,fontVariant:['tabular-nums']}]}>{mult(stack.qualityMultiplier)}</Text>
+   </View>
+   <View style={s.miniChips}>
+    {ROLL_QUALITY_PRESETS.map(q=><Pressable key={q} accessibilityRole="button" accessibilityState={{selected:q===quality}}
+      accessibilityLabel={'Preview quality '+q} onPress={()=>setQuality(q)}
+      style={({pressed})=>[s.rollChip,{borderColor:q===quality?C.accent:C.line,backgroundColor:q===quality?C.accentSurface:C.panel2},pressed&&s.pressed]}>
+     <Text style={[typography.caption,{color:q===quality?C.accent:C.muted,fontWeight:'700',fontVariant:['tabular-nums']}]}>Q{q}</Text>
+    </Pressable>)}
+   </View>
+   <Text style={[typography.caption,{color:C.muted}]}>{quality===0?'The floor. Every craft rolls at least this.'
+     :workshopPercentV2(workshopQualityChanceV2(quality))+' of crafts reach Q'+quality+' or better.'}</Text>
+  </View>
+
+  <View style={s.gapXs}>
+   <View style={s.rowBetween}>
+    <Text style={[typography.body,{color:C.text}]}>× Rarity <Text style={{color:tone}}>{RARITY_LABEL[rarity]}</Text></Text>
+    <Text style={[typography.bodyStrong,{color:tone,fontVariant:['tabular-nums']}]}>{mult(stack.rarityMultiplier)}</Text>
+   </View>
+   <View style={s.miniChips}>
+    {ribbon.lanes.map(lane=>{const on=lane.rarity===rarity,laneTone=rarityTone(lane.rarity,C);
+     return <Pressable key={lane.rarity} accessibilityRole="button" accessibilityState={{selected:on}}
+       accessibilityLabel={'Preview '+lane.label+', '+workshopPercentV2(lane.chance)+' of crafts'} onPress={()=>setRarity(lane.rarity)}
+       style={({pressed})=>[s.rollChip,{borderColor:on?laneTone:C.line,backgroundColor:on?C.panelRaised:C.panel2},pressed&&s.pressed]}>
+      <Text style={[typography.caption,{color:on?laneTone:C.muted,fontWeight:'700'}]}>{lane.label}</Text>
+      <Text style={[typography.caption,{color:C.muted,fontSize:10,fontVariant:['tabular-nums']}]}>{workshopPercentV2(lane.chance)}</Text>
+     </Pressable>;})}
+   </View>
+  </View>
+
+  <View style={[s.stackRow,{borderTopColor:C.lineStrong}]}>
+   <Text style={[typography.bodyStrong,{color:C.text}]}>= This craft</Text>
+   <Text style={[typography.bodyStrong,{color:C.good,fontVariant:['tabular-nums']}]}>{mult(stack.total)}</Text>
+  </View>
+  <Text style={[typography.caption,{color:C.muted}]}>
+   A {RARITY_LABEL[rarity]} at Q{quality} beats {workshopPercentV2(luck)} of crafts of this piece.
+  </Text>
+ </View>;
 }
 
 function blueprintHint(blueprintId:string,owned:boolean){
@@ -568,6 +654,9 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  sectionLabel:{fontSize:12,fontWeight:'800',letterSpacing:.8,marginTop:spacing.xs,paddingHorizontal:spacing.xs},
  empty:{padding:spacing.lg,borderWidth:1,borderStyle:'dashed',borderRadius:radii.lg,textAlign:'center'},
  bar:{height:6,borderRadius:3,overflow:'hidden'},
+ rollGhost:{position:'absolute',top:0,bottom:0,width:2,marginLeft:-1,borderRadius:1,opacity:.55},
+ rollChip:{minHeight:touchTargetMin,minWidth:52,alignItems:'center',justifyContent:'center',gap:1,borderWidth:1,borderRadius:radii.md,paddingHorizontal:spacing.sm,paddingVertical:spacing.xs},
+ stackRow:{flexDirection:'row',alignItems:'baseline',justifyContent:'space-between',gap:spacing.sm,borderTopWidth:1,paddingTop:spacing.sm},
  strip:{flexDirection:'row',gap:spacing.xs},
  stat:{flex:1,alignItems:'center',paddingVertical:spacing.sm,borderRadius:radii.md},
  inputWrap:{borderTopWidth:1,paddingTop:spacing.xs},

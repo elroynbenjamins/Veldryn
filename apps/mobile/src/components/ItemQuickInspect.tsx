@@ -20,6 +20,7 @@ import {ResourceCodexDetailSheet} from '../screens/ResourceCodexScreen';
 import {equipmentPouch} from '../core/equipment-pouch';
 import {prioritizeItemSources,prioritizeItemUses} from '../core/item-source-display';
 import {rarityMeta,rarityNameColor} from '../core/item-rarity';
+import {rollOutcomeLuck,rollOutcomeMultiplier,rollOutcomeRibbon,isRollQuality} from '../core/equipment-roll-outcome';
 import {craftedGearInstances} from '../core/crafted-gear-instances';
 import {equipmentBonusCompactLine,equipmentBonusConfig,equipmentBonusRange} from '../core/equipment-bonus-rolls';
 import {weaponBonusCompactLine,weaponBonusConfig,weaponBonusRange} from '../core/weapon-bonus-rolls';
@@ -64,7 +65,7 @@ function InspectArt({itemId,model}:{itemId:string;model:ReturnType<typeof itemIn
 export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onClose,onNavigate,actions,quickActions,disposalActions,favorite=false,locked=false,onToggleFavorite,onToggleLock}:{state:GameState;itemId:string|null;instanceId?:string|null;source?:'inventory'|'bank'|'equipment_pouch';onClose:()=>void;onNavigate?:(destination:WorkingTowardDestination)=>void;actions?:ReactNode;quickActions?:ReactNode;disposalActions?:ReactNode;favorite?:boolean;locked?:boolean;onToggleFavorite?:()=>void|Promise<unknown>;onToggleLock?:()=>void|Promise<unknown>}){
  const {gt,gl,language}=useGameplayText();
  const it=(key:keyof typeof itemDetailRows,params?:Record<string,string|number>)=>itemDetailText(language,key,params);
- const ui=(label:string)=>equipmentPouchText(language,label);
+ const ui=(label:string,params?:Record<string,string|number>)=>equipmentPouchText(language,label,params);
  const contentText=(value:string)=>itemDetailContent(language,value,gl);
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{width,height,fontScale}=useWindowDimensions(),effectiveTextScale=Math.max(fontScale,state.settings.textScale??1),compactHeader=width<390||effectiveTextScale>=1.25;
  const compactGermanTitle=language==='de'&&width<=380&&Math.max(fontScale,state.settings.textScale)<=1;
@@ -127,6 +128,20 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
   // a quality for a template or a stack without a selected copy.
   const gearQuality=item.type==='gear'&&model.selectedQuality!==undefined&&Number.isFinite(model.selectedQuality)?Math.max(0,Math.min(100,model.selectedQuality)):undefined;
   const qualityColor=gearQuality===undefined?C.muted:gearQuality>=75?C.good:gearQuality>=40?C.info:C.warning;
+  // Where this exact copy landed among every roll the recipe can produce. Only a real
+  // crafted copy has both rolls; a template or a stack has no quality to place.
+  const rollRibbon=useMemo(()=>{
+    if(item.type!=='gear'||!isRollQuality(gearQuality))return undefined;
+    try{
+      const ribbon=rollOutcomeRibbon(item.id);
+      if(!ribbon.lanes.some(lane=>lane.rarity===model.rarityId))return undefined;
+      const total=rollOutcomeMultiplier(item.id,model.rarityId,gearQuality);
+      const luck=rollOutcomeLuck(item.id,model.rarityId,gearQuality);
+      return {lanes:ribbon.lanes,rarity:model.rarityId,total,
+        pin:(ribbon.position(total)*100)+'%' as `${number}%`,
+        luckLabel:luck>=.995?'99%+':luck<.01&&luck>0?'<1%':Math.round(luck*100)+'%'};
+    }catch{return undefined} // A retired or non-forged item id must never break inspect.
+  },[item.type,item.id,model.rarityId,gearQuality]);
   const gearAccent=gameplayAccentV2(C,'inventory'),gemAccent=gameplayAccentV2(C,'magic'),craftAccent=gameplayAccentV2(C,'crafting');
   const gearTier=item.type==='gear'?Number(/^T([1-9])_/.exec(item.equipmentSetId??'')?.[1]??item.equipmentTier??0):0;
   const header=<View style={[s.hero,compactHeader&&s.heroCompact]}>
@@ -178,6 +193,30 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
               {model.stats.defense!==0?<Stat label="DEF" value={model.stats.defense}/>:null}
               {model.stats.hp!==0?<Stat label="HP" value={model.stats.hp}/>:null}
             </View>
+          </View>:null}
+          {rollRibbon?<View style={s.statGroup} accessibilityLabel={ui('WHERE THIS ROLL LANDED')}>
+            <Text style={s.statHeading}>{ui('WHERE THIS ROLL LANDED')}</Text>
+            <View style={s.ribbonPanel}>
+              {rollRibbon.lanes.map(lane=>{
+                const mine=lane.rarity===rollRibbon.rarity;
+                const laneTone=lane.rarity==='common'?C.muted:C.dark?lane.color:rarityMeta(lane.rarity).lightTextColor;
+                return <View key={lane.rarity} style={s.ribbonLane}>
+                  <View style={s.ribbonName}>
+                    <Text numberOfLines={1} style={[s.ribbonLabel,{color:laneTone,fontWeight:mine?'800':'600'}]}>{contentText(lane.label)}</Text>
+                    {mine?<Text style={[s.ribbonYours,{color:C.bg,backgroundColor:laneTone}]}>{ui('Yours').toLocaleUpperCase(language)}</Text>:null}
+                  </View>
+                  <View style={s.ribbonRail}>
+                    <View style={[s.ribbonBase,{backgroundColor:C.line}]}/>
+                    {/* Each lane is what that rarity can roll, Q0 to Q100, on one shared scale. */}
+                    <View style={[s.ribbonWindow,{left:(lane.start*100)+'%' as `${number}%`,width:(Math.max(.02,lane.end-lane.start)*100)+'%' as `${number}%`,
+                      backgroundColor:laneTone,opacity:mine?1:.42}]}/>
+                    {mine?<View style={[s.ribbonPin,{left:rollRibbon.pin,backgroundColor:C.text,borderColor:C.panel2}]}/>:null}
+                  </View>
+                </View>;
+              })}
+            </View>
+            <Text style={s.note}>{ui('{multiplier} of base',{multiplier:'×'+rollRibbon.total.toFixed(2)})} · {ui('Better than {percent} of crafts',{percent:rollRibbon.luckLabel})}</Text>
+            <Text style={s.note}>{ui('Rarity picks the lane. Quality picks the place along it.')}</Text>
           </View>:null}
           {traitLine?<View style={s.statGroup}>
             <Text style={s.statHeading}>{item.type==='gear'?ui('INNATE TRAIT'):gt("TRAIT")}</Text>
@@ -322,6 +361,15 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
    disclosureText:{...typography.bodyStrong,color:C.text,flex:1},disclosureMark:{fontSize:18,fontWeight:'900',color:C.accent},
    quickFooter:{padding:spacing.sm,borderTopWidth:1,borderTopColor:C.line,backgroundColor:C.panelRaised,flexShrink:0},
   statGroup:{gap:4},
+  ribbonPanel:{gap:3,paddingHorizontal:spacing.sm,paddingVertical:6,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2},
+  ribbonLane:{flexDirection:'row',alignItems:'center',gap:spacing.sm,minHeight:18},
+  ribbonName:{width:94,flexDirection:'row',alignItems:'center',gap:4},
+  ribbonLabel:{...typography.caption,flexShrink:1},
+  ribbonYours:{fontSize:8,lineHeight:12,fontWeight:'900',letterSpacing:.4,paddingHorizontal:3,borderRadius:2,overflow:'hidden'},
+  ribbonRail:{flex:1,height:14,justifyContent:'center'},
+  ribbonBase:{height:2,borderRadius:1},
+  ribbonWindow:{position:'absolute',height:7,borderRadius:4},
+  ribbonPin:{position:'absolute',width:3,height:14,marginLeft:-1.5,borderRadius:2,borderWidth:1},
   statHeading:{...typography.caption,color:C.accent,fontWeight:'900',letterSpacing:.7},
   baseIconStat:{flexDirection:'row',alignItems:'center',gap:4,flexShrink:1},basePanel:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:8,paddingHorizontal:spacing.sm,paddingVertical:6,minHeight:44,justifyContent:'space-between',borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2},
   bonusPanel:{gap:3,paddingHorizontal:spacing.sm,paddingVertical:6,minHeight:44,justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2},

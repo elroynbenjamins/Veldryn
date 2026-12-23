@@ -64,7 +64,7 @@ ok(modal.includes('gemResultDetail(state,current.id,itemId,true)'),'committed ge
 ok(modal.includes('selectedPerfected')&&modal.includes('GEM_ROLL_MAX_PERCENT_V1'),'perfected sockets must be disabled in the reroll picker');
 ok(modal.includes('useMemo(()=>ITEMS.filter')&&modal.includes('[state]);'),'socket candidates must refresh when account-wide Gem Pouch quantities change');
 const character=fs.readFileSync('src/screens/CharacterScreen.tsx','utf8');
-ok(character.includes('equippedGemLabel')&&character.includes('formatGemValueV1'),'character gear summary must show installed rolled values');
+ok(character.includes('equippedGemLabel')&&character.includes('socketedGemSummary(gemId,'),'character gear summary must show installed rolled values');
 const pouch=fs.readFileSync('src/components/GemPouchPanel.tsx','utf8');
 ok(pouch.includes('formatGemRollRangeV1')&&pouch.includes('gradeProgress'),'gem pouch must explain the range for each grade');
 const languages=fs.readFileSync('src/i18n/gem-pouch-ui.ts','utf8');

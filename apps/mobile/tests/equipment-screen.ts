@@ -101,6 +101,12 @@ const canonicalInspect=itemInspectModel(canonicalGemsState,forgeWeapon.id);
 if(!canonicalInspect.gearDecision?.gems.some(gem=>gem.id==='gem:stat_precision:g4'&&gem.detail.includes('0.9 pp'))
  ||!canonicalInspect.gearDecision?.gems.some(gem=>gem.id==='gem:effect_mercy:g4'&&gem.detail.includes('7%')))
  throw new Error('Quick Inspect must show actual canonical Stat and Effect Gem strength, not 0% placeholders');
+const nativeGemsState={...equippedLow,account:{...equippedLow.account,
+ craftedGearInstances:(equippedLow.account.craftedGearInstances??[]).map(copy=>copy.id==='COPY_LOW'
+   ?{...copy,enhancement:{...copy.enhancement,statGemId:'gem:stat2_might:g2',statGemRollPercent:110,effectGemId:'gem:effect2_cadence:g1',effectGemRollPercent:100,gemIds:['gem:stat2_might:g2','gem:effect2_cadence:g1']}}:copy)}};
+const nativeGems=itemInspectModel(nativeGemsState,forgeWeapon.id).gearDecision?.gems;
+if(nativeGems?.find(gem=>gem.kind==='stat')?.detail!=='+1.65% Attack')
+ throw new Error('Quick Inspect must show the rolled bonus of current Stat Gems, not +0% Stat');
 const unselectedInspect=itemInspectModel(forged,forgeWeapon.id);
 if(unselectedInspect.gearDecision?.previewAvailable)
   throw new Error('Inspect cannot guess a unique Forge copy when multiple distinct qualities exist');

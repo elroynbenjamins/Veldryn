@@ -113,6 +113,7 @@ export const profileTranslationRows = {
   "Filled": ["Belegt","Ocupado","Gevuld","Occupato","Occupé"],
   "Empty": ["Leer","Vacío","Leeg","Vuoto","Vide"],
   "Effect Gem": ["Effekt-Edelstein","Gema de efecto","Effect-edelsteen","Gemma effetto","Gemme d'effet"],
+  "Effect strength": ["Effektstärke","Potencia del efecto","Effectsterkte","Potenza dell’effetto","Puissance de l’effet"],
   "Gem Codex": ["Edelstein-Kodex","Códice de gemas","Edelstenencodex","Codice delle gemme","Codex des gemmes"],
   "Equipped sets": ["Ausgerüstete Sets","Conjuntos equipados","Uitgeruste sets","Set equipaggiati","Ensembles équipés"],
   "sets": ["Sets","conjuntos","sets","set","ensembles"],

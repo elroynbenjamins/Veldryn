@@ -22,8 +22,8 @@ import {StatIcon,type StatIconKind} from '../components/StatIcon';
 import {ConfirmModal} from '../components/ConfirmModal';
 import {EquipmentEnhancementModal} from '../components/EquipmentEnhancementModal';
 import {GemCodexModal} from '../components/GemCodexModal';
-import {gearEnhancement,gemEffectDescription,legacyGemBonusValue} from '../core/equipment-enhancement';
-import {canonicalGemMetaV1,formatGemValueV1} from '../core/gem-progression-v1';
+import {gearEnhancement} from '../core/equipment-enhancement';
+import {socketedGemSummary} from '../core/socketed-gem-summary';
 import {equipmentDecisionModel} from '../core/equipment-decision';
 import {rarityMeta,rarityNameColor} from '../core/item-rarity';
 import {bonusRollQualityRarity} from '../core/bonus-roll-quality';
@@ -159,13 +159,18 @@ export function CharacterScreen({state,confirmedTree,onEquip,onEquipInstance,onE
     ] as [StatIconKind,string,string][])},
   ] as {title:string;rows:[StatIconKind,string,string][]}[]).map(group=>({title:group.title,rows:group.rows.filter(([, ,value])=>!!value)})).filter(group=>group.rows.length):[];
   const selected=model.slots.find(entry=>entry.slot===selectedSlot)??model.slots[0],selectedEnhancement=selected.item?gearEnhancement(state,selected.item.id):null;
+  const equippedGemText=(gemId:string|undefined,kind:'stat'|'effect')=>{
+    if(!gemId)return null;
+    const gem=socketedGemSummary(gemId,kind==='stat'?selectedEnhancement?.statGemRollPercent:selectedEnhancement?.effectGemRollPercent);
+    const statLabel=(label:string)=>{const translated=profileText(language,label);return translated===label?gl(label):translated;};
+    return {
+      title:gem.grade?gl(gem.name)+' - G'+gem.grade:localizedItemName(language,gemId),
+      bonus:gem.detail?detailText(gem.detail):gem.bonuses.map(row=>row.value+' '+statLabel(row.label)).join(' · '),
+    };
+  };
   const equippedGemLabel=(gemId:string|undefined,kind:'stat'|'effect')=>{
-    if(!gemId)return profileT(language,'Empty');
-    const meta=canonicalGemMetaV1(gemId),gem=itemDef(gemId),name=localizedItemName(language,gemId);
-    const roll=kind==='stat'?selectedEnhancement?.statGemRollPercent:selectedEnhancement?.effectGemRollPercent;
-    if(meta)return name+' · '+formatGemValueV1(meta.familyId,meta.grade,roll);
-    const detail=kind==='stat'&&gem.gemStat?'+'+Number((legacyGemBonusValue(gemId,roll)*100).toFixed(3))+'% '+gl(gem.gemStat):gemEffectDescription(gemId,roll);
-    return name+(detail?' · '+detailText(detail):'');
+    const gem=equippedGemText(gemId,kind);
+    return gem?gem.title+' · '+gem.bonus:profileT(language,'Empty');
   };
   const selectedDecision=selected.item?equipmentDecisionModel(state,selected.item.id):null,selectedRarity=selectedDecision?rarityMeta(selectedDecision.rarity):null;
   // Never borrow quality or rolls from another copy of the same item.
@@ -290,9 +295,9 @@ export function CharacterScreen({state,confirmedTree,onEquip,onEquipInstance,onE
           {selected.item?.passive?.trim()?<View style={s.innateStrip}><Text style={s.innateLabel}>{ui('INNATE TRAIT')}</Text><Text style={s.innateText}>{detailText(selected.item.passive)}</Text></View>:null}
           {selectedDecision.sockets.capacity>0?<View style={s.bonusCompactGroup}>
             <View style={s.sectionHeading}><Text style={[s.inspectHeading,{color:statsAccent}]}>{profileT(language,'Gem sockets')}</Text><Text style={s.detailStats}>{selectedDecision.sockets.filled}/{selectedDecision.sockets.capacity}</Text></View>
-            <View style={[s.socketGrid,stackSockets&&s.stackedActions]}>{(['stat','effect'] as const).map(kind=>{const id=kind==='stat'?selectedEnhancement?.statGemId:selectedEnhancement?.effectGemId;return <Pressable key={kind} accessibilityRole="button" accessibilityLabel={profileT(language,kind==='stat'?'Stat Gem':'Effect Gem')+': '+equippedGemLabel(id,kind)} disabled={busy!==null} onPress={()=>openEnhancement('gems')} accessibilityState={{disabled:busy!==null}} style={({pressed})=>[s.compactGemRow,{backgroundColor:identityTintV2(C.panel,statsAccent,id ? .08 : .04),borderColor:identityTintV2(C.line,statsAccent,id ? .45 : .2)},stackSockets&&s.stackedAction,pressed&&s.rowPressed,busy!==null&&s.toolDisabled]}>
+            <View style={[s.socketGrid,stackSockets&&s.stackedActions]}>{(['stat','effect'] as const).map(kind=>{const id=kind==='stat'?selectedEnhancement?.statGemId:selectedEnhancement?.effectGemId,gem=equippedGemText(id,kind);return <Pressable key={kind} accessibilityRole="button" accessibilityLabel={profileT(language,kind==='stat'?'Stat Gem':'Effect Gem')+': '+equippedGemLabel(id,kind)} disabled={busy!==null} onPress={()=>openEnhancement('gems')} accessibilityState={{disabled:busy!==null}} style={({pressed})=>[s.compactGemRow,{backgroundColor:identityTintV2(C.panel,statsAccent,id ? .08 : .04),borderColor:identityTintV2(C.line,statsAccent,id ? .45 : .2)},stackSockets&&s.stackedAction,pressed&&s.rowPressed,busy!==null&&s.toolDisabled]}>
               {id&&hasGemArtworkV1(id)?<View style={s.gemFrame}><GemArtwork itemId={id} size={23} framed={false}/></View>:<View accessible={false} style={s.socketWell}><View style={[kind==='stat'?s.socketDiamond:s.socketRound,!!id&&s.socketShapeFilled]}><View style={[s.socketCore,kind==='effect'&&s.socketCoreRound,!!id&&s.socketCoreFilled]}/></View></View>}
-              <View style={s.detailCopy}><Text style={s.socketLabel}>{profileT(language,kind==='stat'?'Stat Gem':'Effect Gem')}</Text><Text style={s.detailStats}>{equippedGemLabel(id,kind)}</Text></View><Text style={s.gemActionMark}>›</Text>
+              <View style={s.detailCopy}><Text style={s.socketLabel}>{gem?.title??profileT(language,kind==='stat'?'Stat Gem':'Effect Gem')}</Text><Text style={s.detailStats}>{gem?.bonus??profileT(language,'Empty')}</Text></View><Text style={s.gemActionMark}>›</Text>
             </Pressable>})}</View>
           </View>:null}
         </View>:null}

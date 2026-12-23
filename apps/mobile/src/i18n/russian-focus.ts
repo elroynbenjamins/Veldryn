@@ -570,6 +570,7 @@ export const RUSSIAN_FOCUS_ROWS = {
   "Stat Gem": "Самоцвет характеристик",
   "Filled": "Заполнено",
   "Effect Gem": "Самоцвет эффектов",
+  "Effect strength": "Сила эффекта",
   "Gem Codex": "Справочник самоцветов",
   "Equipped sets": "Надетые комплекты",
   "sets": "комплекты",

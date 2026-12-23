@@ -725,6 +725,7 @@ export const TURKISH_COVERAGE = {
   "Gem sockets": "Taş yuvaları",
   "Select equipment to manage its gems.": "Taşlarını yönetmek için ekipman seç.",
   "Stat Gem": "Özellik Taşı",
+  "Effect strength": "Etki gücü",
   "Filled": "Dolu",
   "Gem Codex": "Taş Rehberi",
   "Equipped sets": "Kuşanılmış setler",

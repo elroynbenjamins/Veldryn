@@ -9,8 +9,10 @@ import {isLiveSixPieceBonus} from './equipment-set-runtime';
 import {GameState,SkillId} from './types';
 import {workingTowardDestinationAvailability,workingTowardItemSourceEntries,type WorkingTowardDestination,type WorkingTowardDestinationAvailability} from './working-toward';
 import {enhancedGearStats,enhancedGearStatsAtRank,equippedCraftedInstance,gearEnhancement,normalizeEnhancementGemSlots,gemEffectDescription,gemSocketCapacity,gemSocketKind,gemSocketState,legacyGemBonusValue,MAX_UPGRADE_RANK,upgradeQuote} from './equipment-enhancement';
-import {canonicalGemMetaV1,formatGemValueV1} from './gem-progression-v1';
+import {canonicalGemMetaV1,formatGemValueV1,gemProgressionMeta} from './gem-progression-v1';
 import {gemRolledValueV1,mobileGemFamilyV1} from '../content/gems-v1';
+import {gemFamilyV2,gemRolledValueV2} from '../content/gems-v2';
+import {socketedGemSummary} from './socketed-gem-summary';
 import {gemPouchBonusDisplayV1} from './gem-pouch-bonus-display';
 import {effectiveStats} from './game';
 import {combatPowerRating} from './combat-power';
@@ -151,6 +153,12 @@ export function itemInspectModel(state:GameState,itemId:string,instanceId?:strin
          const gem=itemDef(id),kind=gemSocketKind(id),meta=canonicalGemMetaV1(id);
          const family=meta?mobileGemFamilyV1(meta.familyId):undefined;
          const rollPercent=kind==='stat'?enhancement.statGemRollPercent:enhancement.effectGemRollPercent;
+         const nativeMeta=meta?undefined:gemProgressionMeta(id);
+         if(nativeMeta){
+           // Current gems carry no legacy gemStat field, so their bonus comes from their own catalog.
+           const detail=kind==='stat'?socketedGemSummary(id,rollPercent).bonuses.map(row=>row.value+' '+row.label).join(' · '):gemEffectDescription(id,rollPercent);
+           return {id,name:gem.name,kind,detail,stat:kind==='stat'?gemFamilyV2(nativeMeta.familyId)?.name:'Effect',percent:gemRolledValueV2(nativeMeta.familyId,nativeMeta.grade,rollPercent)};
+         }
          const value=meta&&family?gemRolledValueV1(meta.familyId,meta.grade,rollPercent):legacyGemBonusValue(id,rollPercent);
          const detail=kind==='stat'
            ?meta?formatGemValueV1(meta.familyId,meta.grade,rollPercent):`+${Number((value*100).toFixed(3))}% ${title(gem.gemStat??'stat')}`

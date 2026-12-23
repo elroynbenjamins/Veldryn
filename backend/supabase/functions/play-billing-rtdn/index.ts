@@ -1,4 +1,5 @@
 import {createClient,type SupabaseClient} from 'npm:@supabase/supabase-js@2.115.0';
+import {isCosmeticSetSku} from '../_shared/commerce-policy.ts';
 import {
   GOOGLE_PLAY_PACKAGE_NAME,
   GooglePlayApiError,
@@ -91,6 +92,15 @@ async function markRtdnProcessed(admin:SupabaseClient,messageId:string){
   const {error}=await admin.rpc('google_play_mark_rtdn_processed_v1',{p_message_id:messageId});
   if(error)throw error;
 }
+async function grantCosmeticSet(admin:SupabaseClient,accountId:string,verified:VerifiedGooglePlayPurchase){
+  const {error}=await admin.rpc('profile_cosmetic_grant_server_v1',{
+    p_account_id:accountId,
+    p_sku:verified.productId,
+    p_idempotency_key:`play:${verified.purchaseToken.slice(0,120)}`,
+    p_source:'verified_google_play',
+  });
+  if(error)throw error;
+}
 async function markKnownTokenInactive(admin:SupabaseClient,accountId:string,purchaseToken:string){
   const {data,error}=await admin.rpc('google_play_tokens_for_account_v1',{p_account_id:accountId});
   if(error)throw error;
@@ -172,7 +182,10 @@ Deno.serve(async(req)=>{
     }
 
     const owner=await resolveOwner(admin,verified,knownOwner);
-    if(!owner)return new Response('purchase owner not linked yet',{status:503,headers:{'retry-after':'30'}});
+    if(!owner){
+      console.warn('[play-billing-rtdn] Owner not resolved for '+productType+' purchase'+(expectedProductId?' ('+expectedProductId+')':''));
+      return new Response('purchase owner not linked yet',{status:503,headers:{'retry-after':'60'}});
+    }
     const accountId=owner.accountId;
     verified={...verified,obfuscatedAccountId:owner.obfuscatedAccountId};
 
@@ -180,6 +193,9 @@ Deno.serve(async(req)=>{
     if(verified.entitlementActive&&verified.acknowledgementState!=='ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED'){
       verified=await acknowledgeGooglePlayPurchase(verified);
       await record(admin,accountId,verified,'rtdn');
+    }
+    if(verified.entitlementActive&&isCosmeticSetSku(verified.productId)){
+      await grantCosmeticSet(admin,accountId,verified);
     }
     await markRtdnProcessed(admin,messageId);
     return new Response(null,{status:204});

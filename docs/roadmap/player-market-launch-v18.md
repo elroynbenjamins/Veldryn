@@ -178,20 +178,79 @@ private chain compiles and that nothing is enabled afterwards, and the V18/V19
 public surface is not part of it. The disposable PGlite suite installs all 29
 files on a clean cluster instead.
 
+## V20: no listing may undercut the vendor (2026-12-23)
+
+The rule, for both kinds of asset: a seller at a corridor's floor must still net
+at least what the game's own vendor pays for one unit, after the 5% fee. Below
+that line the Market is a Gold faucet rather than a trade — buy the cheapest
+legal copy, sell it to the vendor, keep the difference.
+
+V18 settled this for the 27 launch materials by rebasing every floor on
+`ceil(vendor / 0.95)`. Equipment never had it enforced, and equipment is priced
+in the one shape that can take it away: a gear corridor is a per-tier anchor
+scaled by `rarity x quality x enhancement`, and the quality term is
+`0.70 + quality * 0.006`, so the worst legal copy — common, quality 0,
+unenhanced — is quoted at 0.70 of the stored floor. A floor checked by hand at
+authoring time therefore stops being checked once it is quoted.
+
+**It does not currently happen.** The shipped tier anchors sit far enough above
+vendor value that even the worst copy clears it by 3.65x at the narrowest, so
+nothing is leaking today and this is a guard, not a fix. What it stops is the
+margin being spent by accident later: lowering a tier anchor, flattening the
+quality curve, or approving a per-item gear corridor would each have let the
+rule quietly cease to hold with no test failing.
+
+`20261223090000_market_vendor_floor_guard_v20.sql` does three things, and
+activates nothing:
+
+- adds `vendor_unit_gold` to `private.market_price_bands_v10` and backfills the
+  27 materials from `backend/online/market-release-policy-v18.ts`, the same
+  source the activation migration was generated from;
+- constrains the table so a declared floor must clear its vendor price
+  (`market_price_band_clears_vendor_v20`) and an approved corridor must declare
+  one at all (`market_approved_band_declares_vendor_v20`);
+- clamps `private.market_quote_price_band_v10` **after** the rarity/quality
+  scaling, so the quoted floor is what gets checked, not the stored one. A
+  vendor floor above the corridor cap returns `vendor_floor_above_cap` rather
+  than quoting at a loss-making price.
+
+Equipment priced from the per-tier fallback alone is now refused outright
+(`vendor_floor_undeclared`): a tier anchor knows a tier, not an item, so it
+cannot say what the vendor pays for one specific piece. No shipped 2.0 gear id
+(`T<n>P_`, `T<n>X_`) ever matched that path, so nothing loses a price it had.
+
+Equipment transfers stay off — `market_equipment_guard_v8` keeps its hard-false
+constraint and this migration does not touch it. The point is that switching
+them on later cannot mint Gold.
+
+Proof: `backend/online/tests/market-vendor-floor-v20.ts` checks all 1,350 gear
+quotes (9 tiers x 6 rarities x 5 qualities x 5 enhancement ranks) clear vendor
+value and that the 27 materials stay exactly where V18 put them;
+`backend/tests/market-v20-vendor-floor-sql-disposable.cjs` proves the table
+refusals bite and that a corridor which clears the vendor when stored but not
+when scaled is quoted at the clamped floor. Both are in
+`npm run test:market-readiness` (19 suites).
+
+Like V19 it is deliberately NOT in `run_market_v12_full_stack_ci.sh`; the
+disposable suite installs all 30 files on a clean cluster instead.
+
 ## Deployment order (production)
 
 1. Apply `20261221150000_market_authenticated_surface_v18.sql`. Nothing changes
    for players: every wrapper still answers `market_disabled`.
 2. Apply `20261222160000_market_material_depth_and_fill_v19.sql`. Still nothing
    changes: the material rows and the fill answer `market_disabled` too.
-3. Apply `20261221151000_market_release_activation_v18.sql`. The Market opens.
+3. Apply `20261223090000_market_vendor_floor_guard_v20.sql`. Still inert: it
+   constrains corridors and clamps quotes, and every material corridor already
+   satisfies it.
+4. Apply `20261221151000_market_release_activation_v18.sql`. The Market opens.
    This is the only step a player can see, and the only one to undo.
-4. Ship a client build (the two release flags in
+5. Ship a client build (the two release flags in
    `apps/mobile/src/core/release-flags.ts` are already on; without the steps
    above the client simply shows no Market entry).
 
-Steps 1 and 2 are inert and can land well before step 3; step 3 is reversible
-with the kill switch. Add all three to the 2.0 production cutover list.
+Steps 1 to 3 are inert and can land well before step 4; step 4 is reversible
+with the kill switch. Add all four to the 2.0 production cutover list.
 
 ## Still open
 

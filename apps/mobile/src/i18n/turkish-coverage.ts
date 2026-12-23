@@ -1083,6 +1083,8 @@ export const TURKISH_COVERAGE = {
   "Reach Level 20": "Seviye 20'ye ulaş",
   "Find a Guild, use its Chat, and follow Quests and Projects under Activities.": "Bir Lonca bul, sohbetini kullan ve Etkinlikler bölümünden Görevler ile Projeleri takip et.",
   "Reach Level 7": "Seviye 7'ye ulaş",
+  "Reach Level {level}.": "Seviye {level}'ye ulaş.",
+  "Arena has not been released yet.": "Arena henüz yayınlanmadı.",
   "Open Social. Party and Guild are separate tabs; a locked Party shows only its unlock requirement.": "Sosyal bölümünü aç. Grup ve Lonca ayrı sekmelerdir; kilitli Grup yalnızca açılma koşulunu gösterir.",
   "Open the Guild tab to enter your Guild or browse recruiting guilds. Guild Chat is inside your Guild.": "Loncana girmek veya üye arayan loncaları incelemek için Lonca sekmesini aç. Lonca Sohbeti loncanın içindedir.",
   "Party Chat appears only when you join a Party. Tap a player in a roster or advert to view their profile.": "Grup Sohbeti yalnızca bir gruba katıldığında görünür. Profilini görmek için listedeki veya ilandaki bir oyuncuya dokun.",

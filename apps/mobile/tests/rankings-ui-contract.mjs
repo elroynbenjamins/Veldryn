@@ -53,6 +53,19 @@ includes('entry.rank===1&&s.firstPlaceCard','only official rank one gets leader 
 includes('value.entries.some(entry=>','reject malformed server rows gracefully');
 includes('entry.rank<1','invalid or missing official rank must be rejected');
 includes('Server-ranked · Privacy protected','trust note must remain visible without opening help');
+// A group whose own feature the account has not reached is shown locked with
+// that feature's requirement, never opened onto an empty board. Locking is
+// presentation: it must not touch a score, a rank or a request.
+includes('const locked=lockedGroups[value];','a group switch must consult the lock before anything else');
+includes('if(locked){setLockedNote(accountText(language,locked));return;}','a locked group states its requirement and loads no board');
+includes('locked={!!lockedGroups[value]}','every group chip carries its own lock state');
+includes('accessibilityState={{selected,disabled:locked}}','a locked tab must report the lock to assistive technology');
+includes('lockedLabel={st(\"Locked\")}','the lock must be announced in words, not only as a glyph');
+const unlocks=readFileSync(new URL('../src/core/feature-unlocks.ts',import.meta.url),'utf8');
+assert.ok(/export const RANKINGS_UNLOCK_LEVEL=15;/.test(unlocks),'Leaderboards unlock at Level 15');
+assert.ok(unlocks.includes("if(accountReachedLevel(state,RANKINGS_UNLOCK_LEVEL))return true;"),'the Leaderboards unlock must be account-wide, so an alt never hides earned boards');
+assert.ok(unlocks.includes("return accountQuestClaimed(state,rule.questId);"),'accounts unlocked by the older quest must keep the unlock');
+assert.ok(!/locked\.(Account|Professions)=/.test(unlocks),'Account and Profession boards must never be lockable');
 const flags=readFileSync(new URL('../src/core/release-flags.ts',import.meta.url),'utf8');
 assert.ok(flags.includes('export const RANKINGS_RELEASED=false;'),'Rankings must remain hidden from all player navigation');
 includes('setLoadedPage(page)','a response must be bound to its source page');

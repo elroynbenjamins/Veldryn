@@ -2,6 +2,7 @@ import {useSocialText} from '../i18n/social';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {socialLabel,socialText} from '../i18n/social';
 import {formatLocalizedNumber} from '../i18n/translator';
+import {accountText} from '../i18n/account';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {AppState,Image,Pressable,ScrollView,type ImageSourcePropType,type ScrollViewInstance,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {GameButton} from '../components/GameButton';
@@ -32,7 +33,12 @@ const RANKING_GROUP_ART:Record<RankingGroup,ImageSourcePropType>={
   Events:require('../../assets/ui-icons-v2/small/events.webp'),
   Guilds:require('../../assets/navigation-icons-v4/guild.webp'),
 };
-export function RankingsScreen(){
+/** Groups whose underlying feature the account has not unlocked yet are shown,
+ * not hidden: an empty Dungeon Tier board reads as a broken feature, while a
+ * locked chip that states its own requirement reads as something to work
+ * towards. Locking is presentation only — it never changes a score or a rank,
+ * and the server still ranks the account on every board it qualifies for. */
+export function RankingsScreen({lockedGroups={}}:{lockedGroups?:Partial<Record<RankingGroup,string>>}={}){
  const st=useSocialText();
  const language=useGameLanguage();
  const rankingValueLabel=(id:RankingBoardId,value:number)=>{const unit=RANKING_BOARDS.find(row=>row.id===id)!.unit;const number=formatLocalizedNumber(language,Math.max(0,Math.floor(value)));return socialText(language,id==="dungeon_tier"?"Tier {value}":unit==="levels"?"{value} levels":unit==="points"?"{value} points":unit==="rating"?"{value} rating":unit==="wins"?"{value} wins":unit==="clears"?"{value} clears":unit==="gold"?"{value} gold":unit==="kills"?"{value} kills":unit==="bosses"?"{value} bosses":unit==="events"?"{value} events":unit==="impact"?"{value} impact":unit==="takedowns"?"{value} takedowns":unit==="contribution"?"{value} contribution":unit==="power"?"{value} power":"{value} level",{value:number});};
@@ -49,8 +55,13 @@ export function RankingsScreen(){
  const inFlight=useRef<PendingRankingRead|null>(null);
  const scrollRef=useRef<ScrollViewInstance|null>(null);
  const [guideOpen,setGuideOpen]=useState(false);
+ const [lockedNote,setLockedNote]=useState('');
  function selectGroup(value:RankingGroup){
    if(value===group)return;
+   // A locked group never loads a board: the chip explains itself instead.
+   const locked=lockedGroups[value];
+   if(locked){setLockedNote(accountText(language,locked));return;}
+   setLockedNote('');
    request.current++;
    const first=RANKING_BOARDS.find(row=>row.group===value);
    setGroup(value);setPage(0);setHasNext(false);setSnapshot(null);setError('');setLoading(false);
@@ -164,8 +175,9 @@ export function RankingsScreen(){
     </View>
   </View>
   <ScrollView accessibilityRole="tablist" horizontal showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} contentContainerStyle={s.groupRail} accessibilityLabel={st("RANKINGS")}>
-    {RANKING_GROUPS.map(value=><ChoiceChip key={value} label={socialLabel(language,value==='Professions'?'Skills':value==='Competitive'?'Arena':value)} selected={group===value} onPress={()=>selectGroup(value)}/>)}
+    {RANKING_GROUPS.map(value=><ChoiceChip key={value} locked={!!lockedGroups[value]} lockedLabel={st("Locked")} label={socialLabel(language,value==='Professions'?'Skills':value==='Competitive'?'Arena':value)} selected={group===value} onPress={()=>selectGroup(value)}/>)}
   </ScrollView>
+  {lockedNote?<View style={s.lockedNote}><Text accessible={false} style={s.lockedGlyph}>⌧</Text><Text accessibilityLiveRegion="polite" style={s.lockedText}>{lockedNote}</Text></View>:null}
   <Pressable accessibilityRole="button" accessibilityState={{expanded:boardPickerOpen}} accessibilityLabel={st("BOARD")+' · '+socialLabel(language,definition.name)} onPress={()=>setBoardPickerOpen(true)} style={({pressed})=>[s.boardPicker,pressed&&s.pressed]}>
     <View style={s.boardGlyph} accessible={false}><Image source={RANKING_GROUP_ART[group]} resizeMode="contain" style={s.boardArt}/></View>
     <View style={s.flex}><Text style={s.filterLabel}>{st("BOARD")}</Text><Text numberOfLines={1} style={s.boardName}>{socialLabel(language,definition.name)}</Text></View><Text style={s.selectorArrow}>⌄</Text>
@@ -240,7 +252,10 @@ export function RankingsScreen(){
  </GameModalSurface>
  </>;
 }
-function ChoiceChip({label,selected,onPress}:{label:string;selected:boolean;onPress:()=>void}){const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);return <Pressable accessibilityRole="tab" accessibilityState={{selected}} onPress={onPress} style={({pressed})=>[s.chip,selected&&s.chipSelected,pressed&&s.pressed]}><Text style={[s.chipText,selected&&s.chipTextSelected]}>{selected?'✓ ':''}{label}</Text></Pressable>}
+function ChoiceChip({label,selected,onPress,locked=false,lockedLabel=''}:{label:string;selected:boolean;onPress:()=>void;locked?:boolean;lockedLabel?:string}){const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
+ // Still focusable and pressable when locked, so the requirement can be read
+ // out; accessibilityState reports the lock rather than hiding the tab.
+ return <Pressable accessibilityRole="tab" accessibilityLabel={locked?`${label} · ${lockedLabel}`:undefined} accessibilityState={{selected,disabled:locked}} onPress={onPress} style={({pressed})=>[s.chip,selected&&s.chipSelected,locked&&s.chipLocked,pressed&&s.pressed]}><Text style={[s.chipText,selected&&s.chipTextSelected,locked&&s.chipTextLocked]}>{locked?'⌧ ':selected?'✓ ':''}{label}</Text></Pressable>}
 function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C);return StyleSheet.create({
  root:{padding:spacing.md,gap:10,paddingBottom:110},
  hero:{flexDirection:'row',alignItems:'center',gap:8,minHeight:72,padding:10,borderWidth:1,borderColor:C.lineStrong,borderRadius:radii.lg,backgroundColor:C.panelRaised},
@@ -258,6 +273,9 @@ function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C);retur
  chip:{minHeight:44,paddingHorizontal:13,justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel},
  chipSelected:{borderColor:equipmentColors.selectedLine,backgroundColor:equipmentColors.selected},
  chipText:{fontSize:12,color:C.muted,fontWeight:'800'},chipTextSelected:{color:C.text},pressed:{opacity:.65},
+ chipLocked:{borderStyle:'dashed',backgroundColor:C.panel2},chipTextLocked:{color:C.muted,fontWeight:'700'},
+ lockedNote:{flexDirection:'row',alignItems:'center',gap:7,paddingVertical:8,paddingHorizontal:10,borderWidth:1,borderStyle:'dashed',borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2},
+ lockedGlyph:{fontSize:13,color:C.muted},lockedText:{...typography.caption,color:C.muted,lineHeight:18,flex:1,minWidth:0},
  boardPicker:{minHeight:64,padding:10,borderRadius:radii.md,backgroundColor:C.panel,borderWidth:1,borderColor:C.lineStrong,flexDirection:'row',alignItems:'center',gap:10},
  boardGlyph:{width:38,height:38,borderWidth:1,borderColor:C.lineStrong,borderRadius:radii.sm,alignItems:'center',justifyContent:'center',backgroundColor:C.panel2},
  boardArt:{width:30,height:30},boardName:{...typography.bodyStrong,color:C.text,marginTop:3},selectorArrow:{fontSize:22,color:C.accent},

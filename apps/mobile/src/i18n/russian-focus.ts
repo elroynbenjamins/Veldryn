@@ -847,6 +847,8 @@ export const RUSSIAN_FOCUS_ROWS = {
   "Reach Level 20": "Достигните уровня 20",
   "Find a Guild, use its Chat, and follow Quests and Projects under Activities.": "Найдите гильдию, общайтесь в чате и выполняйте задания и проекты в разделе активностей.",
   "Reach Level 7": "Достигните уровня 7",
+  "Reach Level {level}.": "Достигните уровня {level}.",
+  "Arena has not been released yet.": "Арена ещё не выпущена.",
   "Open Social. Party and Guild are separate tabs; a locked Party shows only its unlock requirement.": "Откройте общение. Группа и гильдия находятся на разных вкладках; закрытая группа показывает условие открытия.",
   "Open the Guild tab to enter your Guild or browse recruiting guilds. Guild Chat is inside your Guild.": "Откройте вкладку гильдии, чтобы войти в свою или найти новую. Чат доступен внутри гильдии.",
   "Party Chat appears only when you join a Party. Tap a player in a roster or advert to view their profile.": "Чат группы появляется после вступления. Нажмите на игрока в списке или объявлении, чтобы открыть профиль.",

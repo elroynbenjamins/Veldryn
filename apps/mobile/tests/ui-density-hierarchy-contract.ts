@@ -358,7 +358,10 @@ ok(rankings.includes('function selectGroup(value:RankingGroup){')&&rankings.incl
 ok(rankings.includes('RANKING_PAGE_SIZE+1')&&rankings.includes('rankingPageOffset(page)')&&rankings.includes('projectRankingPage(next.entries,page)'),"Rankings pagination must use an authoritative server page with a one-row lookahead");
 ok(rankings.includes('const version=++request.current')&&rankings.includes('version===request.current')&&rankings.includes('request.current++'),"Rankings must guard against stale requests when changing boards or pages");
 ok(rankings.includes('scrollRef.current?.scrollTo({y:0,animated:false})'),"Moving between pages must return the player to the top of the board");
-ok(rankings.includes('activeSnapshot?.self')&&rankings.includes('s.selfCard'),"Rankings must keep own standing visible independently of the top places");
+ok(rankings.includes('activeSnapshot?.self')&&rankings.includes('<RankingStandingBar'),"Rankings must keep own standing visible independently of the top places");
+// A group the account cannot reach yet states its requirement rather than
+// opening an empty board that reads as a broken feature.
+ok(rankings.includes('if(locked){setLockedNote(')&&rankings.includes('locked={!!lockedGroups[value]}'),'Locked rankings groups must explain themselves instead of loading nothing');
 const journalPage=read('src/screens/AdventurersJournalScreen.tsx');
 ok(journalPage.includes('style={s.journalHeader}')&&journalPage.includes('style={s.recordTiles}')&&journalPage.includes('stackTiles=width<355||Math.max(fontScale,state.settings.textScale??1)>=1.3')&&journalPage.includes('(currentLevels+reserveLevels).toLocaleString(language)'),'Journal consolidates real account progression and supports large text');
 ok(journalPage.includes('journal?.unlockedAchievements')&&journalPage.includes('journal?.unlockedTitles')&&journalPage.includes('journal?.records'),"Journal summary must show earned counts, not full catalog counts");

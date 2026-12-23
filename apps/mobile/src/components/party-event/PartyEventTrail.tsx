@@ -1,6 +1,5 @@
 import {useState,type ReactElement} from 'react';
 import {Pressable,Text,View} from 'react-native';
-import {GameButton} from '../GameButton';
 import {useGameTheme} from '../../theme/ThemeContext';
 import {localizedItemName} from '../../i18n/starter-item-names';
 import {PARTY_EVENT_PATH_DAYS,partyEventTrail,type PartyEventInstance,type PartyEventPathFork} from '../../core/party-events-live';
@@ -13,7 +12,7 @@ type Language=Parameters<typeof localizedItemName>[0];
 type Point={x:number;y:number};
 const SLOTS=[1,2,3] as const;
 /** Heights of the map's rows. The map is laid out by hand so the lines can join the nodes. */
-const MAP={start:18,walked:78,walkedWithFight:126,fork:150,note:30,fog:40,finale:86} as const;
+const MAP={start:18,walked:70,fork:150,note:30,fog:40,finale:86} as const;
 
 /** One straight line of the map, solid or dashed. Drawn as a thin rotated bar so it needs no
  * drawing library. */
@@ -45,26 +44,26 @@ export function PartyEventTrail({event,busy,over,clock,s,gl,n,language,onPathVot
  const column=(slot:number)=>width*(2*slot-1)/6;
  const lines:ReactElement[]=[],nodes:ReactElement[]=[];
  const mask={backgroundColor:C.panel2} as const;
- let top:number=MAP.start*2;
+ let top:number=MAP.start*2+8;
  // The start of the trail, top centre.
  let from:Point[]=[{x:width/2,y:MAP.start}];
  nodes.push(<View key="start" style={{position:'absolute',left:width/2-7,top:MAP.start-7,width:14,height:14,borderRadius:7,backgroundColor:C.good}}/>);
- trail.walked.forEach((fork,index)=>{
-  const node=PARTY_EVENT_PATH_NODE_COPY[fork.node!],good=node.good&&fork.outcome?.won!==false,slot=fork.chosenSlot??2;
-  const fight=!!fork.outcome?.replay,at={x:column(slot),y:top+30};
-  const next=trail.walked[index+1]?.chosenSlot??2;
-  // The words sit beside the node, on the side with room and away from where the trail goes next.
-  const right=slot===1||(slot===2&&next<=2),room=Math.min(width*.58,(right?width-at.x:at.x)-34);
+ trail.walked.forEach(fork=>{
+  const node=PARTY_EVENT_PATH_NODE_COPY[fork.node!],good=node.good&&fork.outcome?.won!==false,chosen=fork.chosenSlot??2,y=top+26;
+  const at={x:column(chosen),y};
+  // The paths the party passed stay on the map, dimmed, with the sign they showed.
+  for(const slot of SLOTS){
+   if(slot===chosen)continue;
+   const passed={x:column(slot),y},sign=fork.options.find(option=>option.slot===slot)?.sign;
+   lines.push(<TrailLine key={'passed'+fork.day+'-'+slot} from={from[0]!} to={passed} color={C.line}/>);
+   nodes.push(<View key={'passed'+fork.day+'-'+slot} style={[s.trailDot,mask,{position:'absolute',left:passed.x-13,top:y-13,width:26,height:26,borderRadius:13}]}>
+    <Text style={[s.trailDotText,{color:C.lineStrong}]}>{sign?PARTY_EVENT_PATH_SIGN_COPY[sign].mark:''}</Text></View>);
+  }
   lines.push(<TrailLine key={'walked'+fork.day} from={from[0]!} to={at} color={C.good} width={3}/>);
-  nodes.push(<View key={'node'+fork.day} style={[s.trailDot,good?s.trailDotGood:s.trailDotBad,{position:'absolute',left:at.x-18,top:at.y-18,width:36,height:36,borderRadius:18}]}>
-   <Text style={s.trailDotText}>{node.mark}</Text></View>);
-  nodes.push(<View key={'words'+fork.day} accessible={!fight} accessibilityLabel={gl('Day {day}').replace('{day}',n(fork.day))+', '+gl(node.name)+', '+outcome(fork)}
-   style={[mask,{position:'absolute',top:at.y-20,width:room,gap:2,alignItems:right?'flex-start':'flex-end'},right?{left:at.x+26}:{left:at.x-26-room}]}>
-   <Text style={s.meta}>{gl('Day {day}').replace('{day}',n(fork.day))} · <Text style={s.strong}>{gl(node.name)}</Text></Text>
-   <Text style={[s.meta,{textAlign:right?'left':'right'}]}>{outcome(fork)}</Text>
-   {fight?<GameButton compact tone="secondary" title={gl('Watch the fight')} onPress={()=>setWatching(fork)}/>:null}
-  </View>);
-  from=[at];top+=fight?MAP.walkedWithFight:MAP.walked;
+  nodes.push(<View key={'node'+fork.day} accessible accessibilityLabel={gl('Day {day}').replace('{day}',n(fork.day))+', '+gl(node.name)+', '+outcome(fork)}
+   style={[s.trailDot,good?s.trailDotGood:s.trailDotBad,{position:'absolute',left:at.x-20,top:y-20,width:40,height:40,borderRadius:20}]}>
+   <Text style={[s.trailDotText,{fontSize:16,lineHeight:20}]}>{node.mark}</Text></View>);
+  from=[at];top+=MAP.walked;
  });
  if(open){
   const y=top+38,choices=open.options.map(option=>({x:column(option.slot),y}));
@@ -103,6 +102,12 @@ export function PartyEventTrail({event,busy,over,clock,s,gl,n,language,onPathVot
   <View style={{height:top+MAP.finale}} onLayout={event=>setWidth(event.nativeEvent.layout.width)}>
    {width>0?<>{lines}{nodes}</>:null}
   </View>
+  {/* What the walked nodes did, as short chips under the map. */}
+  {trail.walked.length?<View style={s.trailChips}>{trail.walked.map(fork=>{const node=PARTY_EVENT_PATH_NODE_COPY[fork.node!],good=node.good&&fork.outcome?.won!==false,fight=!!fork.outcome?.replay;
+   const words=<Text style={s.meta}><Text style={[s.trailDotText,{color:good?C.good:C.bad}]}>{node.mark}  </Text>{outcome(fork)}{fight?<Text style={s.trailMine}>{'  '+gl('Watch')+' ▸'}</Text>:null}</Text>;
+   return fight?<Pressable key={fork.day} accessibilityRole="button" accessibilityLabel={gl(node.name)+', '+outcome(fork)+', '+gl('Watch the fight')} onPress={()=>setWatching(fork)}
+     style={[s.trailChip,s.trailChipFight]}>{words}</Pressable>
+    :<View key={fork.day} accessible accessibilityLabel={gl(node.name)+', '+outcome(fork)} style={s.trailChip}>{words}</View>;})}</View>:null}
   <PartyEventFinaleReplay gl={gl} n={n} event={event} visible={!!watching} onClose={()=>setWatching(null)}
    encounter={watching?{replay:watching.outcome?.replay,elite:watching.node==='elite'}:null}/>
   <PartyEventGuide s={s} gl={gl} visible={guide} onClose={()=>setGuide(false)} title={PARTY_EVENT_PATH_GUIDE.title} intro={PARTY_EVENT_PATH_GUIDE.intro}

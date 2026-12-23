@@ -66,7 +66,7 @@ if(earlierPath){
  // potency/healingPower to abilityDamage and from tenacity to armor. Percentages,
  // piece counts and members of the 15 historical sets are unchanged.
  assert.equal(createHash('sha1').update('blob '+historicalBytes.length+'\0').update(historicalBytes).digest('hex'),'0bd497e67cb90e230b320914b7c0107915b2848e');
- const raw=historicalBytes.toString('utf8'),start=raw.indexOf('=[',raw.indexOf('export const EQUIPMENT_V2_SETS'))+1,end=raw.indexOf(';\nexport const EQUIPMENT_V2_CLASS_WEAPONS',start);
+ const raw=historicalBytes.toString('utf8'),start=raw.indexOf('=[',raw.indexOf('export const EQUIPMENT_V2_SETS'))+1,end=raw.search(/;\r?\nexport const EQUIPMENT_V2_CLASS_WEAPONS/);assert(end>start,'historical set list end');
  const historical=JSON.parse(raw.slice(start,end));assert.equal(historical.length,15);
  for(const s of historical){
   const members=s.pieces.map(m=>member(m.id,m.slot,s.id,s.tier,s.role));

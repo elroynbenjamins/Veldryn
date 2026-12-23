@@ -47229,8 +47229,9 @@ var WEAPON_BONUS_LABELS = {
   potency: "Potency",
   evasion: "Speed",
   critDamage: "Crit Damage",
+  // Both keys are Ability Power: see addRolledBonus in equipment-set-runtime.
   abilityDamage: "Ability Power",
-  healingPower: "Healing Power"
+  healingPower: "Ability Power"
 };
 var LEGACY_ROLE_POOL = {
   Tank: ["armor", "maxHp", "ward", "tenacity"],
@@ -61317,6 +61318,11 @@ function addRolledBonus(stats4, stat, value) {
     stats4.evasion = (stats4.evasion ?? 0) + value * SPEED_DODGE_SHARE;
     return;
   }
+  if (stat === "abilityDamage" || stat === "healingPower") {
+    stats4.abilityDamage = (stats4.abilityDamage ?? 0) + value;
+    stats4.healingPower = (stats4.healingPower ?? 0) + value;
+    return;
+  }
   stats4[stat] = (stats4[stat] ?? 0) + value;
 }
 function equippedEquipmentBonusStats(state) {
@@ -61333,7 +61339,6 @@ function equippedEquipmentBonusStats(state) {
     for (const bonus of copy.equipmentBonuses) {
       const value = bonus.basisPoints / 1e4;
       addRolledBonus(stats4, bonus.stat, value);
-      if (copy.equipmentBonusRollVersion === 8 && bonus.stat === "abilityDamage") stats4.healingPower = (stats4.healingPower ?? 0) + value;
     }
   }
   return stats4;

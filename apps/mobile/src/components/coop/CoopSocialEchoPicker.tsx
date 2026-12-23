@@ -55,12 +55,14 @@ export function CoopSocialEchoPicker({
  const [filter,setFilter]=useState<Filter>('all');
  const [search,setSearch]=useState('');
  const [selectionError,setSelectionError]=useState('');
+ const [focusRole,setFocusRole]=useState<Role|null>(null);
  const slots=roleSlots(hostRole,candidates,selectedIds,hostCombatPower);
  const available=useMemo(()=>candidates.filter(row=>{
   if(filter!=='all'&&row.relationship!==filter&&row.relationship!=='both')return false;
+  if(focusRole&&row.role!==focusRole)return false;
   const q=search.trim().toLowerCase();
   return !q||row.name.toLowerCase().includes(q)||displayClass(row.classId).toLowerCase().includes(q);
- }).sort((a,b)=>Number(selectedIds.includes(b.characterId))-Number(selectedIds.includes(a.characterId))||a.name.localeCompare(b.name)),[candidates,filter,search,selectedIds]);
+ }).sort((a,b)=>Number(selectedIds.includes(b.characterId))-Number(selectedIds.includes(a.characterId))||a.name.localeCompare(b.name)),[candidates,filter,search,selectedIds,focusRole]);
  const disabledReason=(code:string)=>code==='duplicate_coop_account'?t('onePlayer'):
   code==='duplicate_damage_class'?t('uniqueDamage'):t('slotFull');
  const toggle=(candidate:SocialEchoCandidate)=>{
@@ -88,13 +90,19 @@ export function CoopSocialEchoPicker({
   </Pressable>
 
   <View style={s.partySlots} accessibilityLabel={t('title')}>
-   {slots.map(slot=><View key={slot.key} accessible accessibilityLabel={t(slot.role)+': '+(slot.kind==='host'?t('you'):slot.kind==='auto'?t('auto'):slot.name)+(slot.combatPower===null?'':', CP '+displayCombatPower(slot.combatPower))} style={[s.slot,slot.kind==='chosen'&&s.slotChosen,slot.kind==='host'&&s.slotHost]}>
-    <Text style={[s.slotRole,slot.kind==='auto'&&s.slotDim]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{t(slot.role)}</Text>
-    <Image accessible={false} source={coopUiAssets[slot.role==='damage'?'role_damage':slot.role==='support'?'role_support':'role_tank']} style={[s.slotRoleIcon,slot.kind==='auto'&&s.slotRoleIconDim]} resizeMode="contain"/>
-    <Text style={[s.slotName,slot.kind==='auto'&&s.slotDim,slot.kind==='host'&&s.slotYou]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{slot.kind==='host'?t('you'):slot.kind==='auto'?t('auto'):slot.name}</Text>
-    <Text style={[s.slotPower,slot.kind==='auto'&&s.slotDim]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{slot.combatPower===null?'CP —':'CP '+displayCombatPower(slot.combatPower,true)}</Text>
-    <View style={[s.slotMark,slot.kind==='chosen'&&s.slotMarkChosen,slot.kind==='host'&&s.slotMarkHost]}/>
-   </View>)}
+   {slots.map(slot=>{
+    const tappable=slot.kind!=='host';
+    const isFocused=focusRole===slot.role&&expanded;
+    const inner=<>
+     <Text style={[s.slotRole,slot.kind==='auto'&&s.slotDim]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{t(slot.role)}</Text>
+     <Image accessible={false} source={coopUiAssets[slot.role==='damage'?'role_damage':slot.role==='support'?'role_support':'role_tank']} style={[s.slotRoleIcon,slot.kind==='auto'&&s.slotRoleIconDim]} resizeMode="contain"/>
+     <Text style={[s.slotName,slot.kind==='auto'&&s.slotDim,slot.kind==='host'&&s.slotYou]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{slot.kind==='host'?t('you'):slot.kind==='auto'?t('auto'):slot.name}</Text>
+     <Text style={[s.slotPower,slot.kind==='auto'&&s.slotDim]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{slot.combatPower===null?'CP —':'CP '+displayCombatPower(slot.combatPower,true)}</Text>
+     <View style={[s.slotMark,slot.kind==='chosen'&&s.slotMarkChosen,slot.kind==='host'&&s.slotMarkHost,isFocused&&s.slotMarkFocused]}/>
+    </>;
+    return tappable?<Pressable key={slot.key} accessibilityRole="button" accessibilityLabel={t(slot.role)+': '+(slot.kind==='auto'?t('auto'):slot.name)+(slot.combatPower===null?'':', CP '+displayCombatPower(slot.combatPower))} accessibilityHint={slot.kind==='auto'?'Tap to pick an ally':'Tap to change'} onPress={()=>{const next=focusRole===slot.role?null:slot.role;setFocusRole(next);if(next&&!expanded)setExpanded(true);}} style={({pressed})=>[s.slot,slot.kind==='chosen'&&s.slotChosen,isFocused&&s.slotFocused,pressed&&s.pressed]}>{inner}</Pressable>
+    :<View key={slot.key} accessible accessibilityLabel={t(slot.role)+': '+t('you')+', CP '+displayCombatPower(slot.combatPower??0)} style={[s.slot,s.slotHost]}>{inner}</View>;
+   })}
   </View>
 
   {expanded?<View style={s.details}>
@@ -106,6 +114,7 @@ export function CoopSocialEchoPicker({
      <Text style={[s.filterText,filter===option&&s.filterTextSelected]}>{option==='all'?t('all'):option==='friend'?t('friends'):t('guild')}</Text>
     </Pressable>)}
    </View>
+   {focusRole?<Pressable accessibilityRole="button" accessibilityLabel={'Clear '+focusRole+' filter'} onPress={()=>setFocusRole(null)} style={({pressed})=>[s.roleFilter,pressed&&s.pressed]}><Text style={s.roleFilterText}>{focusRole==='tank'?'Tank':focusRole==='support'?'Support':'Damage'} only</Text><Text style={s.roleFilterClear}>x</Text></Pressable>:null}
    {candidates.length>6?<TextInput accessibilityLabel={t('searchHint')}
     style={s.search} placeholder={t('search')}
     placeholderTextColor={C.textMuted} value={search} onChangeText={setSearch}
@@ -160,20 +169,21 @@ const makeStyles=(C:CoopColors)=>StyleSheet.create({
  chevron:{fontSize:23,color:C.cyan,fontWeight:'900',width:17,textAlign:'center'},
  partySlots:{flexDirection:'row',gap:5,alignItems:'stretch'},
  slot:{flex:1,minWidth:0,borderWidth:1,borderColor:C.line,borderRadius:9,backgroundColor:C.surfaceRaised,paddingHorizontal:3,paddingTop:6,paddingBottom:6,alignItems:'center',gap:3},
- slotChosen:{borderColor:C.cyan},slotHost:{borderColor:C.gold,backgroundColor:C.surface},
+ slotChosen:{borderColor:C.cyan},slotHost:{borderColor:C.gold,backgroundColor:C.surface},slotFocused:{borderColor:C.cyan,borderWidth:2,backgroundColor:C.selection},
  slotRole:{fontSize:9,lineHeight:12,fontWeight:'800',color:C.textSecondary,textAlign:'center',width:'100%'},
  slotRoleIcon:{width:24,height:24},slotRoleIconDim:{opacity:.48},
  slotName:{fontSize:10,lineHeight:14,fontWeight:'900',color:C.text,textAlign:'center',width:'100%'},
  slotYou:{color:C.gold},slotDim:{color:C.textMuted},
  slotPower:{fontSize:9,lineHeight:12,fontWeight:'800',color:C.gold,textAlign:'center',width:'100%'},
  slotMark:{height:3,width:'42%',backgroundColor:C.line,borderRadius:2,marginTop:1},
- slotMarkChosen:{backgroundColor:C.cyan},slotMarkHost:{backgroundColor:C.gold},
+ slotMarkChosen:{backgroundColor:C.cyan},slotMarkHost:{backgroundColor:C.gold},slotMarkFocused:{backgroundColor:C.cyan},
  details:{gap:9,paddingTop:9,borderTopWidth:1,borderTopColor:C.line},
  explainer:{fontSize:11,lineHeight:17,color:C.textSecondary},
  filters:{flexDirection:'row',alignSelf:'stretch',gap:5},
  filter:{flex:1,minHeight:44,justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:8,paddingVertical:6,paddingHorizontal:6,backgroundColor:C.surfaceRaised,minWidth:0,alignItems:'center'},
  filterSelected:{borderColor:C.cyan,backgroundColor:C.selection},
  filterText:{fontSize:11,color:C.textSecondary,fontWeight:'800'},filterTextSelected:{color:C.cyan},
+ roleFilter:{flexDirection:'row',alignItems:'center',gap:6,alignSelf:'flex-start',paddingHorizontal:8,paddingVertical:5,borderRadius:6,borderWidth:1,borderColor:C.cyan,backgroundColor:C.selection},roleFilterText:{fontSize:11,fontWeight:'800',color:C.cyan},roleFilterClear:{fontSize:13,fontWeight:'900',color:C.textMuted,marginLeft:2},
  search:{minHeight:44,borderWidth:1,borderColor:C.line,borderRadius:8,paddingHorizontal:11,color:C.text,backgroundColor:C.surfaceRaised,fontSize:12},
  person:{minHeight:60,flexDirection:'row',alignItems:'center',gap:7,borderWidth:1,borderColor:C.line,borderRadius:8,paddingHorizontal:8,paddingVertical:6,backgroundColor:C.surface},
  personChosen:{borderColor:C.cyan,backgroundColor:C.surfaceRaised},

@@ -9,12 +9,13 @@ Everything Party Events needs drawn, with the exact file name, folder and size f
   each) and the companion are on disk at the paths below, at the sizes below. Every item, name,
   tier and story in the tables matches the game's current lineup. These sections now serve as the
   record of what each file is, and as the spec for a redraw.
-- **Still to draw:** section 6. The 4 finale boss portraits and 2 story banners.
+- **Still to draw:** section 6. The 4 finale boss portraits, 2 story banners, 8 party path enemy
+  portraits and 12 party path icons.
 - **Not yet in the game:** Tier 6 gear. It is planned for later and needs its own brief then.
 
 **Totals:** 67 gear icons, 27 weapon combat sprites, 4 gear chests, 1 currency icon, 2 profile
-frames, 2 profile backgrounds, 2 pets (3 sizes each), 1 companion, 4 finale boss portraits and
-2 story banners. Titles and the ranking badge need no new art.
+frames, 2 profile backgrounds, 2 pets (3 sizes each), 1 companion, 4 finale boss portraits,
+2 story banners, 8 party path enemy portraits and 12 party path icons. Titles and the ranking badge need no new art.
 
 **Style:** gear follows the Equipment 2.0 standard in
 [EQUIPMENT_2_0_ICON_STANDARD.md](EQUIPMENT_2_0_ICON_STANDARD.md) (Style 4, painterly storybook,
@@ -168,7 +169,7 @@ plus `psigil_pet_pack_mule` and `psigil_pet_moon_pup` in `party-event-art.ts`.
 Where it is wired: `PARTY_EVENT_COMPANION_ART` in `apps/mobile/src/theme/party-event-cosmetic-art.ts` and
 `psigil_companion_wardling` in `party-event-art.ts`.
 
-## 6. Finale bosses and story banners (still to draw)
+## 6. Bosses, banners and the party path (still to draw)
 
 ### 6a. Finale boss portraits (4)
 
@@ -203,6 +204,81 @@ them for size, format and painting style exactly.
 |---|---|---|---|
 | The Broken Wards | `apps/mobile/assets/party-events/banners/party-broken-wards.webp` | A ring of standing ward stones at dusk, one split open and leaking teal light into the mist. | `FAMILY_BANNER` in `party-event-art.ts` |
 | The Lost Reliquary | `apps/mobile/assets/party-events/banners/party-lost-reliquary.webp` | A vast vault door standing half open underground, violet light and drifting dust beyond it, tarnished gold reliefs on the frame. | `FAMILY_BANNER` in `party-event-art.ts` |
+
+### 6c. Party path enemy portraits (8)
+
+Each story has two enemies of its own on the party path: one for an encounter, a tougher one for
+an elite. They are not the finale boss. The portrait is shown in the same slot as the finale boss
+portrait when a member watches the fight (about 52px on a phone), so the same rules apply: head
+and shoulders or one clear silhouette, centred, strong outline, no small detail, same painterly
+storybook style as `apps/mobile/assets/dungeon-enemies-v1/`. Today the slot shows a crop of the
+story banner, or the Sigil for the two stories without one.
+
+Where the enemy is a group (Raiders, Pack, Wisps, Sentries), paint one clear figure in front with
+one or two more suggested behind it; three equal figures will not read at thumbnail size. An
+elite should look like the leader of its story's encounter: same colours, bigger, more ornament.
+
+The names are the game's one set of names, shared by the app and the server
+(`PARTY_EVENT_PATH_ENEMIES` in `backend/src/server/party/weekly-party-path-v1.ts`).
+
+| Story | Fight | Enemy | File to deliver | Size | Subject |
+|---|---|---|---|---|---|
+| The Broken Caravan | Encounter | Roadside Raiders | `apps/mobile/assets/party-events/enemies/party-enemy-broken-caravan-encounter.webp` | 256x256 | A lean road bandit with a drawn shortbow and a scarf over the face, two more shapes behind in the dust, amber lantern light. Quick and light, not armoured. |
+| The Broken Caravan | Elite | Raid Captain | `apps/mobile/assets/party-events/enemies/party-enemy-broken-caravan-elite.webp` | 256x256 | A broad raider officer in plundered wagon-iron plate, mouth open in a war cry, a wide cleaver raised. Smaller and plainer than the Roadbreaker Warlord, who is his chief. |
+| The Nightfall Hunt | Encounter | Moonfang Pack | `apps/mobile/assets/party-events/enemies/party-enemy-nightfall-hunt-encounter.webp` | 256x256 | A snarling silver-furred wolf with a crescent mark on its brow, low and mid-lunge, pale eyes of two more behind it in indigo dark. |
+| The Nightfall Hunt | Elite | Den Mother | `apps/mobile/assets/party-events/enemies/party-enemy-nightfall-hunt-elite.webp` | 256x256 | A huge scarred she-wolf, grey at the muzzle, standing over her den with teeth bared, bone charms caught in her ruff. Heavier and older than the pack wolf. |
+| The Broken Wards | Encounter | Blighted Wisps | `apps/mobile/assets/party-events/enemies/party-enemy-broken-wards-encounter.webp` | 256x256 | A drifting knot of sickly teal-green flame around a cracked rune shard, with two smaller ones trailing it. No body or face: light and smoke. |
+| The Broken Wards | Elite | Ward-Eater | `apps/mobile/assets/party-events/enemies/party-enemy-broken-wards-elite.webp` | 256x256 | A squat stone-shelled creature gnawing a glowing ward stone, teal rune light leaking between its plates and from its jaws, verdigris crust on its back. |
+| The Lost Reliquary | Encounter | Vault Sentries | `apps/mobile/assets/party-events/enemies/party-enemy-lost-reliquary-encounter.webp` | 256x256 | A faceless tarnished-gold armoured statue holding a halberd upright, a second one in step behind it, dust on the shoulders. Stiff and symmetrical. |
+| The Lost Reliquary | Elite | Echo Warden | `apps/mobile/assets/party-events/enemies/party-enemy-lost-reliquary-elite.webp` | 256x256 | A robed vault keeper with a hollow hood full of violet echo crystal, one hand raised, rings of violet sound spreading from it. Slighter than the Reliquary Guardian, which it serves. |
+
+Not wired yet: the fight screen has no per-enemy art slot today. When the files arrive, add a map
+of story and fight to file in `apps/mobile/src/theme/party-event-art.ts`, and have the encounter
+replay in `apps/mobile/src/components/party-event/PartyEventFinaleReplay.tsx` use it in place of
+`partyEventBossArt`.
+
+### 6d. Party path icons (12)
+
+The party path is a small map: each day the party picks one of three paths by its sign, and the
+path it walks leaves a node behind. Signs and nodes are drawn today as text characters
+(≣ ◆ ▲ ! ? ● ✦ ★ ✕ ♞ ♜ ♛), which look different on every phone. These icons replace them.
+
+One set serves all four stories. The stories rename the signs (the Caravan calls the danger sign
+"Raider tracks", the Hunt calls it "Fresh kill"), but the picture stays the same so a player
+learns it once.
+
+How they are shown:
+
+- **A sign** sits in a 60px circle on today's fork. The icon fills about half of it.
+- **A walked node** sits in a 40px circle on the trail, with a green ring for a good result and a
+  red one for a bad result. The same icon is repeated at about 14px in the result line under the
+  map and in the "?" guide.
+
+So every icon must read at 14px: one bold shape, no outline detail, no text, no shading. Deliver a
+flat single-colour glyph in pure white on a transparent background; the game colours it (cream on
+a sign, gold on the chosen sign, green or red in the result line). 96x96 WebP, the shape filling
+about 76 of the 96 pixels, visually centred. Three of the signs are also nodes and use one file
+for both.
+
+| Icon | Used for | File to deliver | Subject |
+|---|---|---|---|
+| Contract | Sign and node | `apps/mobile/assets/party-events/path/party-path-contract.webp` | A notice sheet with a wax seal at the bottom corner. Stands for an extra party contract. |
+| Cache | Sign and node | `apps/mobile/assets/party-events/path/party-path-cache.webp` | A small lidded crate or strongbox. Stands for supplies found. |
+| Camp | Sign and node | `apps/mobile/assets/party-events/path/party-path-camp.webp` | A tent with a small flame in front. Stands for a rest. |
+| Danger | Sign only | `apps/mobile/assets/party-events/path/party-path-danger.webp` | A skull, or two crossed blades. Stands for a risky path: loot or a fight. |
+| Unknown | Sign only | `apps/mobile/assets/party-events/path/party-path-unknown.webp` | A bold question mark inside a swirl of mist. Stands for a path that could hold anything. |
+| Toll | Node only | `apps/mobile/assets/party-events/path/party-path-toll.webp` | A coin over a closed gate bar. The party paid extra supplies for a small finale bonus. |
+| Shrine | Node only | `apps/mobile/assets/party-events/path/party-path-shrine.webp` | A small standing stone with a four-point star above it. More finale damage, less time. |
+| Plunder | Node only | `apps/mobile/assets/party-events/path/party-path-plunder.webp` | An open chest with a gem rising from it. The finale boss starts weaker. |
+| Ambush | Node only | `apps/mobile/assets/party-events/path/party-path-ambush.webp` | A snapped arrow, or a jagged claw mark of three strokes. The only purely bad node. |
+| Encounter | Node only | `apps/mobile/assets/party-events/path/party-path-encounter.webp` | Two crossed swords. A fight against the story's ordinary enemy. Must not be confused with Danger: if Danger uses crossed blades, use the skull there. |
+| Elite | Node only | `apps/mobile/assets/party-events/path/party-path-elite.webp` | The crossed swords of Encounter with a horned helm or a small crown above them. A harder fight. |
+| Finale | End of the map | `apps/mobile/assets/party-events/path/party-path-finale.webp` | A crown. The last point of the map, where the finale boss waits. |
+
+Not wired yet: the map draws text characters. When the files arrive, the `mark` of each sign and
+node in `apps/mobile/src/content/party-event-content.ts` (`PARTY_EVENT_PATH_SIGN_COPY`,
+`PARTY_EVENT_PATH_NODE_COPY`) becomes an image, drawn in
+`apps/mobile/src/components/party-event/PartyEventTrail.tsx` and `PartyEventGuide.tsx`.
 
 ## 7. No art needed
 

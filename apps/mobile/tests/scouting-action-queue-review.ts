@@ -44,6 +44,26 @@ async function main(){
  assert.equal(await queue.load('a'),undefined);
  assert.throws(()=>parsePendingScoutAction('{','a'),/corrupt/);
  assert.throws(()=>parsePendingScoutAction(JSON.stringify({...saved,accountId:'foreign'}),'a'),/corrupt/);
- console.log('PASS Scouting mobile durable nonce, duplicate tap, account isolation, lost-response replay, eight-language controls');
+ // Cross-character auto-resolve: a stale pending from one character is resolved
+ // transparently when another character runs an action.
+ const resolveLog:{characterId:string;origin?:string;operation:string}[]=[];
+ const resolveTransport:ScoutActionTransport={
+  async dispatch(c,cmd,requestId,a){return {requestId,idempotentReplay:false,assignment:{assignmentId:'assignment_cross',characterId:c,kind:cmd.kind,status:'active',endsAt:new Date(1000).toISOString(),companionIds:[],explorationXp:12},snapshot:{...snapshot,character:{...snapshot.character,characterId:c}}};},
+  async claim(c,assignmentId,requestId,a){return {requestId,assignmentId,idempotentReplay:false,explorationXpAwarded:12,reward:null,snapshot:{...snapshot,character:{...snapshot.character,characterId:c}}};},
+  async resolve(c,cmd,a){resolveLog.push({characterId:c,origin:'originCharacterId' in cmd?cmd.originCharacterId as string:undefined,operation:cmd.operation});return {requestId:cmd.requestId,operation:cmd.operation,outcome:'cancelled' as const,snapshot:{...snapshot,character:{...snapshot.character,characterId:c}}};}
+ };
+ storageMap.clear();ids=0;
+ const rq=createScoutActionQueue(storage,resolveTransport,()=>('request_'+String(++ids).padStart(3,'0')));
+ await rq.run(scope,action);
+ // Inject a stale pending from scope ('c') while alt tries to claim.
+ storageMap.set('scouting.pending.v1:a',JSON.stringify({accountId:'a',characterId:'c',version:1,requestId:'stale_001',action}));
+ const crossClaim=await rq.run(other,{kind:'claim',assignmentId:'assignment_cross'});
+ assert.ok('assignmentId' in crossClaim&&crossClaim.assignmentId==='assignment_cross');
+ assert.equal(resolveLog.length,1);
+ assert.equal(resolveLog[0].characterId,'alt');
+ assert.equal(resolveLog[0].origin,'c');
+ assert.equal(resolveLog[0].operation,'dispatch');
+ assert.equal(await rq.load('a'),undefined);
+ console.log('PASS Scouting mobile durable nonce, duplicate tap, account isolation, lost-response replay, cross-character auto-resolve, eight-language controls');
 }
 void main().catch(e=>{console.error(e);process.exitCode=1;});

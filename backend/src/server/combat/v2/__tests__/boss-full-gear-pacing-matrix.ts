@@ -48,13 +48,9 @@ type GearScope='three-slot'|'full-slot';
 const baselineSlots=['helmet','chest','weapon'] as const satisfies readonly GearSlotV2[];
 // Snapshot from equipment-crafting-v2-armament-manifest.ts, blob 800cd8cf98f6641892650b10419f8d0f784c88c6.
 // Same grip for each class at T1–T4. T5 is a provisional QA assumption only.
-const grip:Readonly<Record<ClassIdV2,'one'|'two'|'dual'>>={
- IRONWARDEN:'one',BASTION:'one',DREADGUARD:'two',WAYFINDER:'two',
- RAVAGER:'two',HEXWEAVER:'one',KNIFE_DANCER:'dual',DAWNKEEPER:'one',STONECALLER:'two',
-};
-function slotsFor(classId:ClassIdV2,scope:GearScope):readonly GearSlotV2[]{
+function slotsFor(_classId:ClassIdV2,scope:GearScope):readonly GearSlotV2[]{
  if(scope==='three-slot')return baselineSlots;
- return GEAR_SLOTS_V2.filter(slot=>slot!=='offhand'||grip[classId]==='one');
+ return [...GEAR_SLOTS_V2];
 }
 // Synthetic extra base values only; intentionally retain the original three-slot
 // inputs and two-piece bonus so the incremental slot effect is measurable.

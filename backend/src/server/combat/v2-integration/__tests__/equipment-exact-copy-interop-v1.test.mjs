@@ -50,7 +50,7 @@ rejects(f=>{f.actor.level=11},'tier_locked');
 rejects(f=>f.equipped[0].template.classRestriction='BASTION','wrong_class');
 rejects(f=>f.equipped[0].template.role='damage','role_mismatch');
 rejects(f=>f.equipped[0].template.hands='triple','invalid_hands');
-rejects(f=>f.equipped[1].template.hands='two','hands_on_nonweapon');
+rejects(f=>f.equipped[1].template.hands='one','hands_on_nonweapon');
 rejects(f=>f.equipped[0].template.gemSlots=[{gemId:'g'}],'unmigrated_gems_or_enhancements');
 rejects(f=>f.equipped[0].template.enhancementRank=1,'unmigrated_gems_or_enhancements');
 rejects(f=>f.equipped[0].template.affixes=[{stat:'critRate',percent:Infinity,grade:5}],'untrusted_affix_snapshot');
@@ -59,10 +59,7 @@ rejects(f=>f.equipped[0].template.baseStats.attack=NaN,'invalid_frozen_base_stat
 rejects(f=>f.equipped[0].template.baseStats.extra=2,'invalid_frozen_base_stats');
 rejects(f=>f.equipped[0].template.baseStats={attack:0,defense:0,hp:0},'one_or_two_base_stats_required');
 rejects(f=>f.equipped[0].template.baseStats={attack:1,defense:2,hp:3},'one_or_two_base_stats_required');
-rejects(f=>{
- f.equipped[0].template.hands='two';
- f.equipped.push(item('shield','offhand',{attack:0,defense:2,hp:0}));
-},'two_hand_offhand_conflict');
+// Two-hand/offhand conflict removed: all weapons are one-handed.
 rejects(f=>f.actor.classId='BARD','unverified_actor');
 rejects(f=>f.equipped[0].template.tier=5,'invalid_exact_template');
 const knownRoles={

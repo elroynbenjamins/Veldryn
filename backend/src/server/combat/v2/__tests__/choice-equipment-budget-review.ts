@@ -14,8 +14,8 @@ const allowed:Readonly<Record<GearSlotV2,readonly Profile[]>>={
  cape:['health','attack_health','defense_health'],weapon:['attack','attack_defense','attack_health'],
  offhand:['attack','defense','attack_defense','defense_health'],amulet:['attack','health','attack_health'],ring:['attack','health','attack_health']};
 const roles:Readonly<Record<ClassIdV2,RoleV2>>={IRONWARDEN:'tank',BASTION:'tank',DREADGUARD:'tank',WAYFINDER:'damage',RAVAGER:'damage',HEXWEAVER:'damage',KNIFE_DANCER:'damage',DAWNKEEPER:'support',STONECALLER:'support'};
-const handProfiles:Readonly<Record<ClassIdV2,'one'|'two'|'dual'>>={IRONWARDEN:'one',BASTION:'one',DREADGUARD:'two',WAYFINDER:'two',RAVAGER:'two',HEXWEAVER:'one',KNIFE_DANCER:'dual',DAWNKEEPER:'one',STONECALLER:'two'};
-export type CandidatePieceV2={id:string;tier:number;slot:GearSlotV2;role:RoleV2;profile:Profile;classRestriction?:ClassIdV2;hands?:'one'|'two'|'dual';setId?:string;profileSource?:string;combatEnabled?:false};
+const handProfiles:Readonly<Record<ClassIdV2,'one'>>={IRONWARDEN:'one',BASTION:'one',DREADGUARD:'one',WAYFINDER:'one',RAVAGER:'one',HEXWEAVER:'one',KNIFE_DANCER:'one',DAWNKEEPER:'one',STONECALLER:'one'};
+export type CandidatePieceV2={id:string;tier:number;slot:GearSlotV2;role:RoleV2;profile:Profile;classRestriction?:ClassIdV2;hands?:'one';setId?:string;profileSource?:string;combatEnabled?:false};
 export const CANDIDATE_RARITY_MULTIPLIERS={common:1,uncommon:1.10,rare:1.25,epic:1.42,legendary:1.65,mythic:1.85} as const; // original Forge draft, NOT approved
 export function candidateBudgetV2(piece:CandidatePieceV2){
  if(!/^EQ2_[A-Z0-9_]+$/.test(piece.id)||!Number.isSafeInteger(piece.tier)||piece.tier<1||piece.tier>5||!Object.hasOwn(slotBudget,piece.slot)||!Object.hasOwn(splits,piece.profile))throw Error('choice_budget_invalid_piece');

@@ -84,7 +84,7 @@ export function auditCandidateEquipmentBudgetsV2(){
  }
  assert.equal(rows.length,45);
  const one=pieces.find(p=>p.slot==='weapon'&&p.hands==='one')!;
- assert.throws(()=>candidateBudgetV2({...one,hands:'two'}),/hands/);
+ assert.throws(()=>candidateBudgetV2({...one,hands:'two' as never}),/hands/);
  const mismatch=pieces.find(p=>candidateBudgetV2(p).expandedProfile)!;
  assert.throws(()=>candidateBudgetV2({...mismatch,profileSource:'unverified'}),/slot_profile/);
  return {scope:'HISTORICAL_FULL_LOADOUT_BENCHMARK',rows,scaledChecks,expanded,currentCatalogue:{pieces:current.length,scaledChecks:currentScaledChecks,completeLoadouts:currentComplete,missingFullLoadouts:36},releaseActivation:false};

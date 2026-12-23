@@ -15,7 +15,8 @@ export const WEAPON_BONUS_LABELS:Readonly<Record<WeaponBonusStat,string>>={
   maxHp:'Max HP',armor:'Armor',ward:'Ward',tenacity:'Tenacity',
   critRate:'Crit Rate',haste:'Speed',penetration:'Penetration',
   accuracy:'Accuracy',potency:'Potency',evasion:'Speed',critDamage:'Crit Damage',
-  abilityDamage:'Ability Power',healingPower:'Healing Power',
+  // Both keys are Ability Power: see addRolledBonus in equipment-set-runtime.
+  abilityDamage:'Ability Power',healingPower:'Ability Power',
 };
 const LEGACY_ROLE_POOL:Readonly<Record<'Tank'|'Damage'|'Support',readonly LegacyWeaponBonusStat[]>>={
   Tank:['armor','maxHp','ward','tenacity'],

@@ -26,8 +26,9 @@ const ROWS={
   potency:['Potency','Wirksamkeit','Potencia','Potentie','Potenza','Puissance','Мощность','Etki gücü'],
   evasion:['Speed','Tempo','Velocidad','Snelheid','Velocità','Vitesse','Скорость','Hız'],
   critDamage:['Crit Damage','Krit. Schaden','Daño crítico','Kritieke schade','Danno critico','Dégâts critiques','Крит. урон','Kritik hasarı'],
-  abilityDamage:['Ability Damage','Fähigkeitsschaden','Daño de habilidades','Vaardigheidsschade','Danno abilità','Dégâts des capacités','Урон умений','Yetenek hasarı'],
-  healingPower:['Healing Power','Heilkraft','Potencia curativa','Genezingskracht','Potere curativo','Puissance de soins','Сила исцеления','İyileştirme gücü'],
+  // Ability Damage and Healing Power rolls are the one Ability Power stat; both keys carry the same label.
+  abilityDamage:['Ability Power','Fähigkeitskraft','Poder de habilidad','Vaardigheidskracht','Potere delle abilità','Puissance des compétences','Сила умений','Yetenek gücü'],
+  healingPower:['Ability Power','Fähigkeitskraft','Poder de habilidad','Vaardigheidskracht','Potere delle abilità','Puissance des compétences','Сила умений','Yetenek gücü'],
   ward:['Ward','Schutz','Protección','Bescherming','Protezione','Protection','Защита','Koruma'],
   penetration:['Penetration','Durchdringung','Penetración','Penetratie','Penetrazione','Pénétration','Пробивание','Delme'],
 } as const satisfies Record<string,readonly [string,string,string,string,string,string,string,string]>;

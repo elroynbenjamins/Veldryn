@@ -46,11 +46,26 @@ export const SPEED_DODGE_SHARE=.25;
 /** A rolled bonus shown as "Speed" is Speed, whichever key its receipt was minted under.
  * Haste and Evasion rolls of every version are the one stat: attack speed plus a quarter
  * as much dodge, exactly as set bonuses and the Stat Tree grant it. Receipts keep their
- * key and basis points; only what they do in combat is unified. */
+ * key and basis points; only what they do in combat is unified.
+ *
+ * A rolled bonus shown as "Ability Power" is Ability Power, on the same terms. Ability
+ * Power scales the class-skill share of BOTH damage and healing/shielding, so an
+ * abilityDamage roll and a healingPower roll of any version, on a weapon or on equipment,
+ * each grant the full value to both axes. This is what parseEquipmentSetStaticBonus has
+ * always done for set text reading "+x% Ability Power", and it replaces the v8-only
+ * special case that used to live in equippedEquipmentBonusStats: that case covered the
+ * shared offhand alone, left every weapon roll out, and after the v11 mint merge would
+ * have shipped Ability Power rolls that heal for nothing. Each axis keeps its own +50%
+ * cap below, so unifying them widens what a roll does, never what it may total. */
 function addRolledBonus(stats:Partial<EquipmentSetStats>,stat:EquipmentSetStatKey,value:number){
   if(stat==='haste'||stat==='evasion'){
     stats.haste=(stats.haste??0)+value;
     stats.evasion=(stats.evasion??0)+value*SPEED_DODGE_SHARE;
+    return;
+  }
+  if(stat==='abilityDamage'||stat==='healingPower'){
+    stats.abilityDamage=(stats.abilityDamage??0)+value;
+    stats.healingPower=(stats.healingPower??0)+value;
     return;
   }
   stats[stat]=(stats[stat]??0)+value;
@@ -70,10 +85,9 @@ export function equippedEquipmentBonusStats(state:GameState):Partial<EquipmentSe
     if(!copy?.equipmentBonuses?.length)continue;
     for(const bonus of copy.equipmentBonuses){
       const value=bonus.basisPoints/10_000;
+      // addRolledBonus unifies Ability Power for every receipt version, so the
+      // v8-only healingPower top-up that used to sit here would now double-count.
       addRolledBonus(stats,bonus.stat,value);
-      // Only new v8 copies use unified Ability Power. Old receipts retain their
-      // original Ability Damage semantics and values.
-      if(copy.equipmentBonusRollVersion===8&&bonus.stat==='abilityDamage')stats.healingPower=(stats.healingPower??0)+value;
     }
   }
   return stats;

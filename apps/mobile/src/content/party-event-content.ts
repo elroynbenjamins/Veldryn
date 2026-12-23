@@ -29,10 +29,10 @@ export const PARTY_EVENT_PATH_SIGN_COPY:Readonly<Record<'contract'|'cache'|'camp
  contract:{word:'Contract',mark:'≣',hint:'Always an extra party contract.'},
  cache:{word:'Cache',mark:'◆',hint:'Usually supplies lifted. Sometimes a toll.'},
  camp:{word:'Camp',mark:'▲',hint:'Usually a rest. Sometimes a shrine.'},
- danger:{word:'Danger',mark:'!',hint:'Plunder or an ambush, close to even odds.'},
- unknown:{word:'Unknown',mark:'?',hint:'Anything, most often plunder or an ambush.'},
+ danger:{word:'Danger',mark:'!',hint:'Plunder, an encounter, an elite or an ambush.'},
+ unknown:{word:'Unknown',mark:'?',hint:'Anything, most often a fight, plunder or an ambush.'},
 };
-export const PARTY_EVENT_PATH_NODE_COPY:Readonly<Record<'contract'|'cache'|'toll'|'camp'|'shrine'|'plunder'|'ambush',{name:string;mark:string;good:boolean;effect:string}>>={
+export const PARTY_EVENT_PATH_NODE_COPY:Readonly<Record<'contract'|'cache'|'toll'|'camp'|'shrine'|'plunder'|'ambush'|'encounter'|'elite',{name:string;mark:string;good:boolean;effect:string}>>={
  contract:{name:'Contract',mark:'≣',good:true,effect:'One extra party contract at half the usual time.'},
  cache:{name:'Cache',mark:'◆',good:true,effect:'Lifts 40% of one required supply order.'},
  toll:{name:'Toll',mark:'●',good:true,effect:'Adds 25% to one supply order. +3% damage in the finale.'},
@@ -40,9 +40,16 @@ export const PARTY_EVENT_PATH_NODE_COPY:Readonly<Record<'contract'|'cache'|'toll
  shrine:{name:'Shrine',mark:'✦',good:true,effect:'+6% damage in the finale, but 2 seconds less per tier.'},
  plunder:{name:'Plunder',mark:'★',good:true,effect:'The finale boss starts with 3% less health.'},
  ambush:{name:'Ambush',mark:'✕',good:false,effect:'3% less damage in the finale.'},
+ encounter:{name:'Encounter',mark:'♞',good:true,effect:'Your saved characters fight. Win: +4% finale damage and 3 Event Points. Lose: 2% less damage.'},
+ elite:{name:'Elite',mark:'♜',good:true,effect:'A harder fight. Win: +5% finale damage, +2 seconds per tier and 5 Event Points. Lose: 3% less damage.'},
+};
+/** The short line of a fought encounter, by node and result. */
+export const PARTY_EVENT_PATH_FIGHT_LINES:Readonly<Record<'encounter'|'elite',{won:string;lost:string}>>={
+ encounter:{won:'Won · +4% finale damage, +3 Event Points',lost:'Lost · 2% less finale damage'},
+ elite:{won:'Won · +5% finale damage, +2s per tier, +5 Event Points',lost:'Lost · 3% less finale damage'},
 };
 /** What a walked fork did, as one short line. {quantity}, {item} and {points} are filled in by the screen. */
-export function partyEventPathOutcome(fork:{node:string|null;outcome?:{itemId?:string;quantity?:number;points?:number}|null}):{template:string;quantity:number;itemId:string|null}{
+export function partyEventPathOutcome(fork:{node:string|null;outcome?:{itemId?:string;quantity?:number;points?:number;pending?:boolean;fought?:boolean;won?:boolean}|null}):{template:string;quantity:number;itemId:string|null}{
  const outcome=fork.outcome??{},quantity=Number(outcome.quantity??outcome.points??0),itemId=outcome.itemId??null;
  const line=(template:string)=>({template,quantity,itemId});
  switch(fork.node){
@@ -53,6 +60,8 @@ export function partyEventPathOutcome(fork:{node:string|null;outcome?:{itemId?:s
   case 'shrine':return line('+6% finale damage, 2s less per tier');
   case 'plunder':return line('Boss has 3% less health');
   case 'ambush':return line('3% less finale damage');
+  case 'encounter':case 'elite':return line(outcome.pending?'The fight is being decided':outcome.fought===false?'Not fought: fewer than two saved characters'
+   :PARTY_EVENT_PATH_FIGHT_LINES[fork.node][outcome.won?'won':'lost']);
   default:return line('');
  }
 }
@@ -61,11 +70,12 @@ export const PARTY_EVENT_PATH_GUIDE={
  intro:'Each day your party votes on one of three paths. You see the sign, not what is behind it.',
  rows:[
   ...(['contract','cache','camp','danger','unknown'] as const).map(sign=>({mark:PARTY_EVENT_PATH_SIGN_COPY[sign].mark,title:PARTY_EVENT_PATH_SIGN_COPY[sign].word+' sign',text:PARTY_EVENT_PATH_SIGN_COPY[sign].hint})),
-  ...(['contract','cache','toll','camp','shrine','plunder','ambush'] as const).map(node=>({mark:PARTY_EVENT_PATH_NODE_COPY[node].mark,title:PARTY_EVENT_PATH_NODE_COPY[node].name,text:PARTY_EVENT_PATH_NODE_COPY[node].effect})),
+  ...(['contract','cache','toll','camp','shrine','plunder','ambush','encounter','elite'] as const).map(node=>({mark:PARTY_EVENT_PATH_NODE_COPY[node].mark,title:PARTY_EVENT_PATH_NODE_COPY[node].name,text:PARTY_EVENT_PATH_NODE_COPY[node].effect})),
  ],
  notes:[
   'The most votes win. A tie goes to the party leader.',
   'A fork is decided when everyone has voted or the day ends. If nobody votes, the trail picks.',
+  'A fight uses the gear each member saved for the finale. It needs at least two saved characters.',
   'No path can end the event. A bad one costs reward, not the run.',
  ],
 } as const;

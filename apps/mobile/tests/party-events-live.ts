@@ -281,6 +281,15 @@ import {weeklyPartyBudget} from '../../../backend/src/server/party/weekly-party-
   const helps=Object.entries(edge).every(([key,value])=>(value??0)>=0)||node==='shrine';
   if(copy.good!==helps)throw new Error('good and bad nodes are marked as such: '+node);
  }
+ // Encounters: the words carry the server's figures for a win and a loss.
+ for(const node of ['encounter','elite'] as const){
+  const won=rules.PARTY_EVENT_PATH_ENCOUNTER_EDGES[node+'_won']!,lost=rules.PARTY_EVENT_PATH_ENCOUNTER_EDGES[node+'_lost']!,points=rules.PARTY_EVENT_PATH_ENCOUNTER_POINTS[node];
+  const lines=content.PARTY_EVENT_PATH_FIGHT_LINES[node],effect=content.PARTY_EVENT_PATH_NODE_COPY[node].effect;
+  for(const text of [lines.won,effect])if(!text.includes('+'+percent(won.outgoingBonus!))||!text.includes(points+' Event Points')||(won.extraSeconds&&!text.includes('+'+won.extraSeconds)))throw new Error('win figures are off: '+node+' '+text);
+  for(const text of [lines.lost,effect])if(!text.includes(percent(lost.outgoingBonus!)+' less'))throw new Error('loss figures are off: '+node+' '+text);
+  const said=(outcome:object)=>content.partyEventPathOutcome({node,outcome}).template;
+  if(said({fought:true,won:true})!==lines.won||said({fought:true,won:false})!==lines.lost||!said({pending:true}).includes('being decided')||!said({fought:false,won:false}).includes('Not fought'))throw new Error('fight lines: '+node);
+ }
  if(!content.PARTY_EVENT_PATH_NODE_COPY.cache.effect.includes(rules.PARTY_EVENT_PATH_CACHE_CUT_PERCENT+'%')
   ||!content.PARTY_EVENT_PATH_NODE_COPY.toll.effect.includes(rules.PARTY_EVENT_PATH_TOLL_PERCENT+'%'))throw new Error('cache and toll shares are off');
  for(const sign of rules.PARTY_EVENT_PATH_SIGNS)for(const [node] of rules.PARTY_EVENT_PATH_SIGN_TABLE[sign])

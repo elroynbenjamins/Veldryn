@@ -1238,7 +1238,7 @@ create table if not exists private.party_event_path_forks_v1(
   closes_at timestamptz not null,
   status text not null default 'open' check(status in ('open','resolved')),
   chosen_slot smallint check(chosen_slot between 1 and 3),
-  node text check(node in ('contract','cache','toll','camp','shrine','plunder','ambush')),
+  node text check(node in ('contract','cache','toll','camp','shrine','plunder','ambush','encounter','elite')),
   outcome jsonb,
   resolved_at timestamptz,
   primary key(event_id,day),
@@ -1248,7 +1248,7 @@ create table if not exists private.party_event_path_options_v1(
   event_id uuid not null,day smallint not null,
   slot smallint not null check(slot between 1 and 3),
   sign text not null check(sign in ('contract','cache','camp','danger','unknown')),
-  node text not null check(node in ('contract','cache','toll','camp','shrine','plunder','ambush')),
+  node text not null check(node in ('contract','cache','toll','camp','shrine','plunder','ambush','encounter','elite')),
   primary key(event_id,day,slot),
   unique(event_id,day,sign),
   foreign key(event_id,day) references private.party_event_path_forks_v1(event_id,day) on delete cascade
@@ -1279,9 +1279,9 @@ returns text language sql immutable set search_path='' as $$
     when 'contract' then 'contract'
     when 'cache' then case when p_roll<75 then 'cache' else 'toll' end
     when 'camp' then case when p_roll<70 then 'camp' else 'shrine' end
-    when 'danger' then case when p_roll<55 then 'plunder' else 'ambush' end
-    when 'unknown' then case when p_roll<25 then 'plunder' when p_roll<50 then 'ambush' when p_roll<65 then 'shrine'
-      when p_roll<75 then 'cache' when p_roll<85 then 'toll' when p_roll<95 then 'contract' else 'camp' end
+    when 'danger' then case when p_roll<30 then 'plunder' when p_roll<60 then 'encounter' when p_roll<85 then 'ambush' else 'elite' end
+    when 'unknown' then case when p_roll<20 then 'plunder' when p_roll<40 then 'ambush' when p_roll<55 then 'encounter' when p_roll<65 then 'elite'
+      when p_roll<75 then 'shrine' when p_roll<83 then 'cache' when p_roll<90 then 'toll' when p_roll<97 then 'contract' else 'camp' end
   end
 $$;
 
@@ -1361,6 +1361,9 @@ begin
     insert into private.party_event_contracts_v1(event_id,stage,slot,kind,target_seconds)
     values(p_event_id,v_event.stage,(3+p_day)::smallint,v_kind,v_target) on conflict do nothing;
     v_outcome:=jsonb_build_object('kind',v_kind,'targetSeconds',v_target);
+  elsif v_node in ('encounter','elite') then
+    -- A fight. The Edge function fights it with the members' saved characters and records the result.
+    v_outcome:=jsonb_build_object('pending',true,'tier',1+(p_day-1)/3+case when v_node='elite' then 2 else 0 end);
   elsif v_node in ('cache','toll') then
     -- The required order with the most still to deliver, this stage first.
     select * into v_order from private.party_weekly_event_supply_orders_v2 o
@@ -1402,6 +1405,58 @@ begin
   on conflict(event_id,day,account_id) do update set slot=excluded.slot,cast_at=now();
   return private.party_event_path_resolve_v1(p_event_id,p_day::smallint)||jsonb_build_object('voted',true);
 end $$;
+-- An encounter waiting to be fought: the saved characters and what the fight needs. Read only.
+create or replace function public.party_event_path_encounter_source_server_v1(p_event_id uuid,p_day integer)
+returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare
+  v_event private.party_weekly_event_instances_v2%rowtype;
+  v_fork private.party_event_path_forks_v1%rowtype;
+begin
+  select * into v_event from private.party_weekly_event_instances_v2 where id=p_event_id;
+  select * into v_fork from private.party_event_path_forks_v1 where event_id=p_event_id and day=p_day;
+  if v_event.id is null or v_fork.event_id is null or v_fork.status<>'resolved' or v_fork.node not in ('encounter','elite')
+    or coalesce(v_fork.outcome->>'pending','')<>'true' then return jsonb_build_object('pending',false);end if;
+  return jsonb_build_object('pending',true,'day',v_fork.day,'elite',v_fork.node='elite','family',v_event.family,
+    'difficulty',v_event.difficulty,'seed',v_event.seed,'startsAt',v_event.starts_at,'endsAt',v_event.ends_at,
+    'roster',(select coalesce(jsonb_agg(l.snapshot_json order by l.account_id),'[]'::jsonb)
+      from private.party_event_boss_loadouts_v2 l where l.event_id=p_event_id));
+end $$;
+-- Writes an encounter's result once. A win pays the party Event Points here; the finale edge is
+-- read from the fork by the finale lock. Points must match PARTY_EVENT_PATH_ENCOUNTER_POINTS.
+create or replace function public.party_event_path_encounter_record_server_v1(p_event_id uuid,p_day integer,p_result jsonb)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare
+  v_event private.party_weekly_event_instances_v2%rowtype;
+  v_fork private.party_event_path_forks_v1%rowtype;
+  v_fought boolean;
+  v_won boolean;
+  v_points integer:=0;
+begin
+  select * into v_event from private.party_weekly_event_instances_v2 where id=p_event_id for update;
+  select * into v_fork from private.party_event_path_forks_v1 where event_id=p_event_id and day=p_day for update;
+  if v_event.id is null or v_fork.event_id is null or v_fork.status<>'resolved' or v_fork.node not in ('encounter','elite') then
+    raise exception 'PARTY_EVENT_PATH_INVALID';end if;
+  if coalesce(v_fork.outcome->>'pending','')<>'true' then return jsonb_build_object('alreadyRecorded',true);end if;
+  if jsonb_typeof(p_result) is distinct from 'object' or jsonb_typeof(p_result->'fought') is distinct from 'boolean'
+    or jsonb_typeof(p_result->'won') is distinct from 'boolean' or jsonb_typeof(p_result->'bossLeft') is distinct from 'number'
+    or (p_result->>'bossLeft')::numeric not between 0 and 1000 or octet_length(p_result::text)>40000 then raise exception 'PARTY_EVENT_PATH_INVALID_RESULT';end if;
+  v_fought:=(p_result->>'fought')::boolean;
+  v_won:=v_fought and (p_result->>'won')::boolean;
+  if (p_result->>'won')::boolean and (p_result->>'bossLeft')::numeric>0 then raise exception 'PARTY_EVENT_PATH_INVALID_RESULT';end if;
+  if v_won and v_event.status='active' then
+    v_points:=case when v_fork.node='elite' then 5 else 3 end;
+    update private.party_weekly_event_instances_v2 set event_points=least(target_points,event_points+v_points) where id=p_event_id;
+  end if;
+  update private.party_event_path_forks_v1 set outcome=jsonb_strip_nulls(jsonb_build_object('tier',(v_fork.outcome->>'tier')::integer,
+    'fought',v_fought,'won',v_won,'points',nullif(v_points,0),'bossLeft',(p_result->>'bossLeft')::integer,
+    'durationMs',p_result->'durationMs','replay',case when v_fought then p_result->'replay' end))
+  where event_id=p_event_id and day=p_day;
+  return jsonb_build_object('alreadyRecorded',false,'won',v_won,'points',v_points);
+end $$;
+revoke all on function public.party_event_path_encounter_source_server_v1(uuid,integer),
+  public.party_event_path_encounter_record_server_v1(uuid,integer,jsonb) from public,anon,authenticated;
+grant execute on function public.party_event_path_encounter_source_server_v1(uuid,integer),
+  public.party_event_path_encounter_record_server_v1(uuid,integer,jsonb) to service_role;
 revoke all on function private.party_event_path_roll_v1(text),private.party_event_path_node_v1(text,integer),
   private.party_event_path_open_v1(uuid),private.party_event_path_resolve_v1(uuid,smallint,boolean),
   public.party_event_path_vote_server_v1(uuid,uuid,integer,integer) from public,anon,authenticated;
@@ -1443,7 +1498,10 @@ begin
     -- Null when the party never reached that vote.
     'approach',(select coalesce(v.resolved_choice,v.default_choice) from private.party_weekly_event_votes_v2 v
       where v.event_id=p_event_id and v.stage=3 limit 1),
-    'path',(select coalesce(jsonb_agg(f.node order by f.day),'[]'::jsonb) from private.party_event_path_forks_v1 f
+    -- A fought encounter goes in as won or lost; one never fought changes nothing.
+    'path',(select coalesce(jsonb_agg(case when f.node in ('encounter','elite') and (f.outcome->>'fought')='true'
+        then f.node||case when (f.outcome->>'won')='true' then '_won' else '_lost' end else f.node end order by f.day),'[]'::jsonb)
+      from private.party_event_path_forks_v1 f
       where f.event_id=p_event_id and f.status='resolved'),
     'orders',(select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('stage',o.stage,'kind',o.kind,'preparation',o.preparation,
       'itemId',o.item_id,'category',o.category,'tier',o.tier,'quantity',o.target_quantity,

@@ -113,16 +113,18 @@ export const PARTY_EVENT_STAGE_CONTRACTS=3;
 
 /** The party path: once a day the party votes on one of three hidden ways forward. */
 export type PartyEventPathSign='contract'|'cache'|'camp'|'danger'|'unknown';
-export type PartyEventPathNode='contract'|'cache'|'toll'|'camp'|'shrine'|'plunder'|'ambush';
+export type PartyEventPathNode='contract'|'cache'|'toll'|'camp'|'shrine'|'plunder'|'ambush'|'encounter'|'elite';
 export interface PartyEventPathOption{slot:number;sign:PartyEventPathSign;votes:number}
 export interface PartyEventPathFork{day:number;status:'open'|'resolved';closesAt:string;chosenSlot:number|null;
  /** What the chosen path held. Null until the fork is decided. */node:PartyEventPathNode|null;
- outcome:{kind?:PartyEventContractKind;targetSeconds?:number;itemId?:string;quantity?:number;points?:number}|null;
+ outcome:{kind?:PartyEventContractKind;targetSeconds?:number;itemId?:string;quantity?:number;points?:number;
+  /** Encounters: waiting for the fight, then whether it was fought and won, and the fight to watch. */
+  pending?:boolean;fought?:boolean;won?:boolean;tier?:number;bossLeft?:number;replay?:unknown}|null;
  ownSlot:number|null;options:PartyEventPathOption[]}
 export interface PartyEventPath{day:number;forks:PartyEventPathFork[]}
 export const PARTY_EVENT_PATH_DAYS=7;
 const PATH_SIGNS:readonly string[]=['contract','cache','camp','danger','unknown'];
-const PATH_NODES:readonly string[]=['contract','cache','toll','camp','shrine','plunder','ambush'];
+const PATH_NODES:readonly string[]=['contract','cache','toll','camp','shrine','plunder','ambush','encounter','elite'];
 export interface PartyEventTrailView{day:number;/** Decided forks, oldest first. */walked:PartyEventPathFork[];/** The fork waiting for votes. */open:PartyEventPathFork|null;
  /** Days after today that have no fork yet. */daysAhead:number}
 /** The trail as the screen draws it. Null when the server sent no path; a malformed fork is left out. */

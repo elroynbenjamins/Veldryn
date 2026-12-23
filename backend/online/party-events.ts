@@ -12,7 +12,7 @@ import {levelFromXp,totalXpAtLevel} from '../../apps/mobile/src/core/progression
 import {GameplayError,type GameplayServices} from './gameplay';
 import {freezeTrustedPartyEventLoadoutV4} from './party-event-loadout-v4';
 import {planServerPartyEvent,type TrustedPartyParticipant} from '../src/server/party/weekly-party-event-planner-v2';
-import {resolvePartyEventDayEightBoss,type FrozenPartyBossLoadout,type VerifiedOrderProgress} from '../src/server/party/weekly-party-boss-v2';
+import {resolvePartyEventDayEightBoss,resolvePartyEventPathEncounter,type FrozenPartyBossLoadout,type VerifiedOrderProgress} from '../src/server/party/weekly-party-boss-v2';
 import type {WeeklyPartyDifficulty,WeeklyPartyFamily} from '../src/server/party/weekly-party-events-v2';
 import {PARTY_SIGIL_SHOP_CATALOG_V1,partySigilOfferV1} from '../src/server/party/party-sigil-shop-v1';
 
@@ -93,6 +93,17 @@ export function makePartyEventController(services:GameplayServices){
   await rpc('party_event_finale_record_server_v1',{p_event_id:eventId,p_result:resolution});
  }
 
+ /** Fights an encounter the party path led into, with the members' saved characters. Safe to call
+  * twice: the fork takes one result. */
+ async function resolveEncounter(eventId:string,day:number):Promise<void>{
+  const source=await rpc<{pending:boolean;elite:boolean;roster:FrozenPartyBossLoadout[];family:WeeklyPartyFamily;
+   difficulty:WeeklyPartyDifficulty;seed:number;startsAt:string;endsAt:string}>('party_event_path_encounter_source_server_v1',{p_event_id:eventId,p_day:day});
+  if(!source.pending)return;
+  const fight=resolvePartyEventPathEncounter({eventId,family:source.family,difficulty:source.difficulty,seed:Number(source.seed),day,elite:source.elite,
+   eventStartsAtMs:Date.parse(source.startsAt),eventEndsAtMs:Date.parse(source.endsAt),frozen:source.roster??[]});
+  await rpc('party_event_path_encounter_record_server_v1',{p_event_id:eventId,p_day:day,p_result:fight});
+ }
+
  return {
   /** The whole Party Event screen for one player. Also does the two things that must not wait for
    * a button: saving a missing finale loadout, and resolving a finale that has come due. */
@@ -107,11 +118,17 @@ export function makePartyEventController(services:GameplayServices){
     try{if(await saveLoadout(accountId,event))notes.loadoutSaved=true;}
     catch(error){notes.loadoutError=error instanceof Error?error.message:'party_event_loadout_unavailable';}
    }
+   // Encounters on the party path are fought before anything that reads the path, the finale included.
+   const waiting=((event.path as {forks?:Row[]}|null)?.forks??[]).filter(fork=>(fork.outcome as Row|null)?.pending===true);
+   for(const fork of waiting){
+    try{await resolveEncounter(String(event.eventId),Number(fork.day));notes.encounterResolved=true;}
+    catch(error){notes.encounterError=error instanceof Error?error.message:'party_event_encounter_unavailable';}
+   }
    if(event.finaleDue){
     try{await resolveFinale(String(event.eventId));notes.finaleResolved=true;}
     catch(error){notes.finaleError=error instanceof Error?error.message:'party_event_finale_unavailable';}
    }
-   if(notes.loadoutSaved||notes.finaleResolved)status=await rpc<Row>('party_event_status_server_v1',{p_account_id:accountId});
+   if(notes.loadoutSaved||notes.finaleResolved||notes.encounterResolved)status=await rpc<Row>('party_event_status_server_v1',{p_account_id:accountId});
    return {...status,...notes};
   },
   /** The party leader starts this week's event at a difficulty. Supply orders are sized here from

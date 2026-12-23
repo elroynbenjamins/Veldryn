@@ -48,8 +48,8 @@ function build(scene:Scene,sigils:number):PartyEventStatus{
   path:{day:3,forks:[
    {day:1,status:'resolved',closesAt:new Date(Date.now()-2*86_400_000).toISOString(),chosenSlot:2,node:'plunder',outcome:{},ownSlot:2,
     options:[{slot:1,sign:'cache',votes:1},{slot:2,sign:'danger',votes:2},{slot:3,sign:'contract',votes:0}]},
-   {day:2,status:'resolved',closesAt:new Date(Date.now()-86_400_000).toISOString(),chosenSlot:1,node:'cache',outcome:{itemId:'GREENWOOD_LOG',quantity:150},ownSlot:1,
-    options:[{slot:1,sign:'cache',votes:2},{slot:2,sign:'unknown',votes:1},{slot:3,sign:'camp',votes:0}]},
+   {day:2,status:'resolved',closesAt:new Date(Date.now()-86_400_000).toISOString(),chosenSlot:2,node:'encounter',outcome:{tier:1,fought:true,won:true,points:3,bossLeft:0,replay:demoFight(1,true,52,48000)},ownSlot:2,
+    options:[{slot:1,sign:'cache',votes:1},{slot:2,sign:'danger',votes:2},{slot:3,sign:'camp',votes:0}]},
    {day:3,status:'open',closesAt:new Date(Date.now()+6.2*3_600_000).toISOString(),chosenSlot:null,node:null,outcome:null,ownSlot:3,
     options:[{slot:1,sign:'danger',votes:1},{slot:2,sign:'contract',votes:0},{slot:3,sign:'camp',votes:1}]},
   ]},

@@ -208,6 +208,33 @@ assert(repeat.totalBossDamage===result.totalBossDamage
   if(process.env.PARTY_APPROACH_REPORT)console.log('path depth plain',depth(result).toFixed(2),'good',depth(good).toFixed(2),'best',depth(best).toFixed(2),'bad',depth(bad).toFixed(2));
 }
 {
+  // Encounters on the party path: one fight with the saved characters, at a tier that rises through the week.
+  const path=require('../weekly-party-path-v1') as typeof import('../weekly-party-path-v1');
+  const {resolvePartyEventPathEncounter}=require('../weekly-party-boss-v2') as typeof import('../weekly-party-boss-v2');
+  assert([1,2,3,4,5,6,7].map(day=>path.partyEventPathEncounterTier(day,false)).join()==='1,1,1,2,2,2,3','an encounter starts easy and rises');
+  assert(path.partyEventPathEncounterTier(7,true)===5&&path.partyEventPathEncounterTier(1,true)===3,'an elite is two tiers higher');
+  rejects(()=>path.partyEventPathEncounterTier(8,false),'party_path_invalid_day');
+  const base={eventId:battleInput.eventId,family:battleInput.family,difficulty:battleInput.difficulty,seed:battleInput.seed,
+    eventStartsAtMs:battleInput.eventStartsAtMs,eventEndsAtMs:battleInput.eventEndsAtMs,frozen:battleInput.frozen};
+  const fight=resolvePartyEventPathEncounter({...base,day:1,elite:false});
+  assert(fight.fought&&fight.tier===1&&fight.replay!==null&&fight.replay.beats.length>0,'an encounter is fought and recorded');
+  assert(fight.won===(fight.bossLeft===0)&&fight.won===fight.replay!.cleared,'winning means the enemy is down');
+  assert(JSON.stringify(resolvePartyEventPathEncounter({...base,day:1,elite:false}))===JSON.stringify(fight),'an encounter replays the same');
+  assert(JSON.stringify(fight).length<20000,'an encounter fits its fork row');
+  const elite=resolvePartyEventPathEncounter({...base,day:7,elite:true});
+  assert(elite.tier===5&&elite.replay!.bossMaxHp>fight.replay!.bossMaxHp,'an elite is a bigger fight');
+  assert(elite.bossLeft>=fight.bossLeft,'an elite is at least as hard');
+  const alone=resolvePartyEventPathEncounter({...base,day:1,elite:false,frozen:battleInput.frozen.slice(0,1)});
+  assert(!alone.fought&&!alone.won&&alone.replay===null,'fewer than two saved characters: nothing is fought');
+  rejects(()=>resolvePartyEventPathEncounter({...base,day:1,elite:false,frozen:[battleInput.frozen[0]!,battleInput.frozen[0]!]}),'party_boss_invalid_roster');
+  assert(path.partyEventPathEdge(['encounter_won','elite_won'])!.outgoingBonus===0.09&&path.partyEventPathEdge(['elite_won'])!.extraSeconds===2,'a won fight is a finale edge');
+  assert(path.partyEventPathEdge(['encounter_lost','elite_lost'])!.outgoingBonus===-0.05,'a lost fight costs finale damage');
+  const unfought=path.partyEventPathEdge(['encounter','elite'])!;
+  assert(unfought.outgoingBonus===0&&unfought.extraSeconds===0,'a fight never fought changes nothing');
+  assert(resolvePartyEventDayEightBoss({...battleInput,path:['elite_won','encounter_lost']}).path.join()==='elite_won,encounter_lost','fights are recorded with the finale');
+  if(process.env.PARTY_APPROACH_REPORT)console.log('encounter day 1 won',fight.won,'left',fight.bossLeft,'| elite day 7 won',elite.won,'left',elite.bossLeft);
+}
+{
   // The stage 3 vote: every option of every story is a real, bounded and different edge.
   const {PARTY_EVENT_FINALE_APPROACHES}=require('../weekly-party-events-v2') as typeof import('../weekly-party-events-v2');
   assert(result.approach===null,'no vote means no approach');

@@ -14,7 +14,7 @@ import type { PartyFinaleApproachEdge } from './weekly-party-events-v2';
 export const PARTY_EVENT_PATH_DAYS = 7;
 export const PARTY_EVENT_PATH_SIGNS = ['contract', 'cache', 'camp', 'danger', 'unknown'] as const;
 export type PartyEventPathSign = (typeof PARTY_EVENT_PATH_SIGNS)[number];
-export const PARTY_EVENT_PATH_NODES = ['contract', 'cache', 'toll', 'camp', 'shrine', 'plunder', 'ambush'] as const;
+export const PARTY_EVENT_PATH_NODES = ['contract', 'cache', 'toll', 'camp', 'shrine', 'plunder', 'ambush', 'encounter', 'elite'] as const;
 export type PartyEventPathNode = (typeof PARTY_EVENT_PATH_NODES)[number];
 
 /** What stands behind each sign: node and its chance out of 100, in roll order. Must match
@@ -23,8 +23,8 @@ export const PARTY_EVENT_PATH_SIGN_TABLE: Readonly<Record<PartyEventPathSign, re
   contract: [['contract', 100]],
   cache: [['cache', 75], ['toll', 25]],
   camp: [['camp', 70], ['shrine', 30]],
-  danger: [['plunder', 55], ['ambush', 45]],
-  unknown: [['plunder', 25], ['ambush', 25], ['shrine', 15], ['cache', 10], ['toll', 10], ['contract', 10], ['camp', 5]],
+  danger: [['plunder', 30], ['encounter', 30], ['ambush', 25], ['elite', 15]],
+  unknown: [['plunder', 20], ['ambush', 20], ['encounter', 15], ['elite', 10], ['shrine', 10], ['cache', 8], ['toll', 7], ['contract', 7], ['camp', 3]],
 };
 
 /** The node a sign hides for a roll of 0-99. */
@@ -50,6 +50,27 @@ export const PARTY_EVENT_PATH_BONUS_CONTRACT_PERCENT = 50;
  * lost to its clock far more often than to a wipe, so the bad nodes cost damage or time: taking
  * more damage would cost most parties nothing.
  */
+/**
+ * Encounters. The party's saved finale characters fight the story's boss once, at a low tier that
+ * rises through the week; an elite is two tiers higher. A win pays Event Points now and an edge in
+ * the finale, a loss costs a little finale damage. The finale reads an encounter as
+ * "<node>_won" or "<node>_lost"; one that was never fought (fewer than two saved characters)
+ * stays "<node>" and changes nothing.
+ */
+export const PARTY_EVENT_PATH_ENCOUNTER_MIN_ROSTER = 2;
+export const PARTY_EVENT_PATH_ENCOUNTER_POINTS = { encounter: 3, elite: 5 } as const;
+/** Must match the tier written by private.party_event_path_resolve_v1. */
+export function partyEventPathEncounterTier(day: number, elite: boolean): number {
+  if (!Number.isInteger(day) || day < 1 || day > PARTY_EVENT_PATH_DAYS) throw new Error('party_path_invalid_day');
+  return 1 + Math.floor((day - 1) / 3) + (elite ? 2 : 0);
+}
+export const PARTY_EVENT_PATH_ENCOUNTER_EDGES: Readonly<Record<string, Readonly<Partial<PartyFinaleApproachEdge>>>> = {
+  encounter_won: { outgoingBonus: 0.04 },
+  encounter_lost: { outgoingBonus: -0.02 },
+  elite_won: { outgoingBonus: 0.05, extraSeconds: 2 },
+  elite_lost: { outgoingBonus: -0.03 },
+};
+
 export const PARTY_EVENT_PATH_NODE_EDGES: Readonly<Record<PartyEventPathNode, Readonly<Partial<PartyFinaleApproachEdge>>>> = {
   contract: {},
   cache: {},
@@ -58,6 +79,8 @@ export const PARTY_EVENT_PATH_NODE_EDGES: Readonly<Record<PartyEventPathNode, Re
   shrine: { outgoingBonus: 0.06, extraSeconds: -2 },
   plunder: { bossHealthCut: 0.03 },
   ambush: { outgoingBonus: -0.03 },
+  encounter: {},
+  elite: {},
 };
 /** The most a whole trail can add up to, good or bad. */
 export const PARTY_EVENT_PATH_EDGE_CAP = { outgoingBonus: 0.12, outgoingPenalty: -0.09, bossHealthCut: 0.09, extraSeconds: 9, lostSeconds: -6 } as const;
@@ -72,8 +95,9 @@ export function partyEventPathEdge(nodes: readonly string[] | null | undefined):
   if (nodes.length > PARTY_EVENT_PATH_DAYS) throw new Error('party_boss_invalid_path');
   const total = { ...NONE };
   for (const node of nodes) {
-    if (!Object.prototype.hasOwnProperty.call(PARTY_EVENT_PATH_NODE_EDGES, node)) throw new Error('party_boss_invalid_path');
-    const edge = PARTY_EVENT_PATH_NODE_EDGES[node as PartyEventPathNode];
+    const fought = Object.prototype.hasOwnProperty.call(PARTY_EVENT_PATH_ENCOUNTER_EDGES, node);
+    if (!fought && !Object.prototype.hasOwnProperty.call(PARTY_EVENT_PATH_NODE_EDGES, node)) throw new Error('party_boss_invalid_path');
+    const edge = fought ? PARTY_EVENT_PATH_ENCOUNTER_EDGES[node]! : PARTY_EVENT_PATH_NODE_EDGES[node as PartyEventPathNode];
     for (const key of Object.keys(edge) as (keyof PartyFinaleApproachEdge)[]) total[key] += edge[key] ?? 0;
   }
   return {

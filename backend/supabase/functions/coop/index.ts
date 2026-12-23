@@ -60322,6 +60322,17 @@ function buildPartyFinaleReplayTier(input) {
 
 // src/server/party/weekly-party-path-v1.ts
 var PARTY_EVENT_PATH_DAYS = 7;
+var PARTY_EVENT_PATH_ENCOUNTER_MIN_ROSTER = 2;
+function partyEventPathEncounterTier(day, elite3) {
+  if (!Number.isInteger(day) || day < 1 || day > PARTY_EVENT_PATH_DAYS) throw new Error("party_path_invalid_day");
+  return 1 + Math.floor((day - 1) / 3) + (elite3 ? 2 : 0);
+}
+var PARTY_EVENT_PATH_ENCOUNTER_EDGES = {
+  encounter_won: { outgoingBonus: 0.04 },
+  encounter_lost: { outgoingBonus: -0.02 },
+  elite_won: { outgoingBonus: 0.05, extraSeconds: 2 },
+  elite_lost: { outgoingBonus: -0.03 }
+};
 var PARTY_EVENT_PATH_NODE_EDGES = {
   contract: {},
   cache: {},
@@ -60329,7 +60340,9 @@ var PARTY_EVENT_PATH_NODE_EDGES = {
   camp: { extraSeconds: 3 },
   shrine: { outgoingBonus: 0.06, extraSeconds: -2 },
   plunder: { bossHealthCut: 0.03 },
-  ambush: { outgoingBonus: -0.03 }
+  ambush: { outgoingBonus: -0.03 },
+  encounter: {},
+  elite: {}
 };
 var PARTY_EVENT_PATH_EDGE_CAP = { outgoingBonus: 0.12, outgoingPenalty: -0.09, bossHealthCut: 0.09, extraSeconds: 9, lostSeconds: -6 };
 var NONE = { outgoingBonus: 0, damageReduction: 0, bossHealthCut: 0, bossDefenseCut: 0, bossShieldCut: 0, extraSeconds: 0 };
@@ -60339,8 +60352,9 @@ function partyEventPathEdge(nodes) {
   if (nodes.length > PARTY_EVENT_PATH_DAYS) throw new Error("party_boss_invalid_path");
   const total = { ...NONE };
   for (const node of nodes) {
-    if (!Object.prototype.hasOwnProperty.call(PARTY_EVENT_PATH_NODE_EDGES, node)) throw new Error("party_boss_invalid_path");
-    const edge2 = PARTY_EVENT_PATH_NODE_EDGES[node];
+    const fought = Object.prototype.hasOwnProperty.call(PARTY_EVENT_PATH_ENCOUNTER_EDGES, node);
+    if (!fought && !Object.prototype.hasOwnProperty.call(PARTY_EVENT_PATH_NODE_EDGES, node)) throw new Error("party_boss_invalid_path");
+    const edge2 = fought ? PARTY_EVENT_PATH_ENCOUNTER_EDGES[node] : PARTY_EVENT_PATH_NODE_EDGES[node];
     for (const key of Object.keys(edge2)) total[key] += edge2[key] ?? 0;
   }
   return {
@@ -60596,6 +60610,48 @@ function partyEventTierBoss(family, partySize, medianLevel, tier, difficulty, tu
     tier
   );
 }
+function assertFrozenPartyLoadouts(frozen, eventStartsAtMs, eventEndsAtMs) {
+  for (const row of frozen) {
+    const { snapshotHash, ...payload } = row;
+    if (row.savedAtMs < eventStartsAtMs || row.savedAtMs >= eventEndsAtMs || row.actor.team !== "players" || row.actor.id !== row.characterId || row.actor.role === "enemy" || createHash9("sha256").update(canonical2(JSON.parse(JSON.stringify(payload)))).digest("hex") !== snapshotHash)
+      throw new Error("party_boss_invalid_frozen_loadout");
+  }
+}
+function resolvePartyEventPathEncounter(input) {
+  if (!input.eventId || !Number.isSafeInteger(input.seed) || input.seed < 0) throw new Error("party_boss_invalid_identity");
+  const tier = partyEventPathEncounterTier(input.day, input.elite);
+  if (input.frozen.length < PARTY_EVENT_PATH_ENCOUNTER_MIN_ROSTER) return { fought: false, won: false, tier, durationMs: 0, bossLeft: 1e3, replay: null };
+  if (input.frozen.length > 4 || new Set(input.frozen.map((x) => x.accountId)).size !== input.frozen.length || new Set(input.frozen.map((x) => x.characterId)).size !== input.frozen.length) throw new Error("party_boss_invalid_roster");
+  assertFrozenPartyLoadouts(input.frozen, input.eventStartsAtMs, input.eventEndsAtMs);
+  const players = input.frozen.map((x) => structuredClone(x.actor));
+  const enemy4 = partyEventTierBoss(input.family, players.length, partyEventRosterMedianLevel(players.map((actor) => actor.level)), tier, input.difficulty);
+  const combatInput = { seed: input.eventId + ":" + input.seed + ":path:" + input.day, players, enemies: [enemy4], maxDurationMs: PARTY_EVENT_BOSS_MAX_FIGHT_MS };
+  const keystones = expeditionKeystoneGrantV2(combatInput, keystoneGrantsFromSnapshots(input.frozen));
+  const result = keystones ? simulateCombatWithServerAuthoritiesV2(combatInput, { privateDamageGem: keystones }) : simulateCombat(combatInput);
+  const remaining = Math.max(0, result.enemies[0]?.hp ?? enemy4.stats.maxHp);
+  const accounts = new Map(input.frozen.map((x) => [x.characterId, x.accountId]));
+  return {
+    fought: true,
+    won: result.victory,
+    tier,
+    durationMs: result.durationMs,
+    bossLeft: Math.round(remaining / enemy4.stats.maxHp * 1e3),
+    replay: buildPartyFinaleReplayTier({
+      tier,
+      cleared: result.victory,
+      reason: result.reason,
+      durationMs: result.durationMs,
+      clockMs: PARTY_EVENT_BOSS_MAX_FIGHT_MS,
+      bossId: enemy4.id,
+      bossMaxHp: enemy4.stats.maxHp,
+      members: accounts,
+      events: result.events,
+      partyWideAbilityIds: new Set(enemy4.abilities.filter((ability3) => ability3.target === "all_enemies").map((ability3) => ability3.id)),
+      party: players.map((player2) => ({ characterId: player2.id, accountId: accounts.get(player2.id), ...player2.classId ? { classId: player2.classId } : {}, maxHp: player2.stats.maxHp })),
+      maxBeats: PARTY_FINALE_REPLAY_MAX_BEATS
+    })
+  };
+}
 function resolvePartyEventDayEightBoss(input) {
   if (!input.eventId || !Number.isSafeInteger(input.seed) || input.seed < 0)
     throw new Error("party_boss_invalid_identity");
@@ -60605,11 +60661,7 @@ function resolvePartyEventDayEightBoss(input) {
     throw new Error("party_boss_invalid_roster");
   if (input.eventEndsAtMs - input.eventStartsAtMs !== 7 * 864e5)
     throw new Error("party_boss_invalid_week");
-  for (const frozen of input.frozen) {
-    const { snapshotHash, ...payload } = frozen;
-    if (frozen.savedAtMs < input.eventStartsAtMs || frozen.savedAtMs >= input.eventEndsAtMs || frozen.actor.team !== "players" || frozen.actor.id !== frozen.characterId || frozen.actor.role === "enemy" || createHash9("sha256").update(canonical2(JSON.parse(JSON.stringify(payload)))).digest("hex") !== snapshotHash)
-      throw new Error("party_boss_invalid_frozen_loadout");
-  }
+  assertFrozenPartyLoadouts(input.frozen, input.eventStartsAtMs, input.eventEndsAtMs);
   const actors = input.frozen.map((x) => structuredClone(x.actor));
   const levels = actors.map((actor) => actor.level);
   const medianLevel = partyEventRosterMedianLevel(levels);
@@ -60980,6 +61032,22 @@ function makePartyEventController(services) {
     });
     await rpc("party_event_finale_record_server_v1", { p_event_id: eventId, p_result: resolution });
   }
+  async function resolveEncounter(eventId, day) {
+    const source = await rpc("party_event_path_encounter_source_server_v1", { p_event_id: eventId, p_day: day });
+    if (!source.pending) return;
+    const fight = resolvePartyEventPathEncounter({
+      eventId,
+      family: source.family,
+      difficulty: source.difficulty,
+      seed: Number(source.seed),
+      day,
+      elite: source.elite,
+      eventStartsAtMs: Date.parse(source.startsAt),
+      eventEndsAtMs: Date.parse(source.endsAt),
+      frozen: source.roster ?? []
+    });
+    await rpc("party_event_path_encounter_record_server_v1", { p_event_id: eventId, p_day: day, p_result: fight });
+  }
   return {
     /** The whole Party Event screen for one player. Also does the two things that must not wait for
      * a button: saving a missing finale loadout, and resolving a finale that has come due. */
@@ -60997,6 +61065,15 @@ function makePartyEventController(services) {
           notes.loadoutError = error instanceof Error ? error.message : "party_event_loadout_unavailable";
         }
       }
+      const waiting = (event.path?.forks ?? []).filter((fork) => fork.outcome?.pending === true);
+      for (const fork of waiting) {
+        try {
+          await resolveEncounter(String(event.eventId), Number(fork.day));
+          notes.encounterResolved = true;
+        } catch (error) {
+          notes.encounterError = error instanceof Error ? error.message : "party_event_encounter_unavailable";
+        }
+      }
       if (event.finaleDue) {
         try {
           await resolveFinale(String(event.eventId));
@@ -61005,7 +61082,7 @@ function makePartyEventController(services) {
           notes.finaleError = error instanceof Error ? error.message : "party_event_finale_unavailable";
         }
       }
-      if (notes.loadoutSaved || notes.finaleResolved) status = await rpc("party_event_status_server_v1", { p_account_id: accountId });
+      if (notes.loadoutSaved || notes.finaleResolved || notes.encounterResolved) status = await rpc("party_event_status_server_v1", { p_account_id: accountId });
       return { ...status, ...notes };
     },
     /** The party leader starts this week's event at a difficulty. Supply orders are sized here from

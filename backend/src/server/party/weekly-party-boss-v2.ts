@@ -22,7 +22,7 @@ import type {AuthoritativeLoadoutRecord, LoadoutRepository} from '../coop/loadou
 import {partyFinaleApproachEdge, PARTY_EVENT_BOSS_NAMES, type PartyFinaleApproachEdge} from './weekly-party-events-v2';
 import {buildPartyFinaleReplayTier,PARTY_FINALE_REPLAY_EARLY_BEATS,PARTY_FINALE_REPLAY_MAX_BEATS,PARTY_FINALE_REPLAY_VERSION,type PartyFinaleReplayTier} from './weekly-party-finale-replay-v1';
 import type {WeeklyPartyDifficulty, WeeklyPartyFamily, WeeklyPartyPreparation, PartySupplyOrder} from './weekly-party-events-v2';
-import {combinePartyFinaleEdges,partyEventPathEdge} from './weekly-party-path-v1';
+import {combinePartyFinaleEdges,partyEventPathEdge,partyEventPathEncounterTier,PARTY_EVENT_PATH_ENCOUNTER_MIN_ROSTER} from './weekly-party-path-v1';
 
 export const PARTY_EVENT_BOSS_MAX_TIERS=12;
 export const PARTY_EVENT_BOSS_SETTLEMENT_GRACE_MS=60*60*1000;
@@ -347,6 +347,55 @@ export interface PartyBossResolution {
   replay:{version:typeof PARTY_FINALE_REPLAY_VERSION;tiers:PartyFinaleReplayTier[]};
 }
 
+/** A saved loadout is only fought with when it is exactly what the server froze, during this event. */
+function assertFrozenPartyLoadouts(frozen:readonly FrozenPartyBossLoadout[],eventStartsAtMs:number,eventEndsAtMs:number):void{
+  for(const row of frozen){
+    const {snapshotHash,...payload}=row;
+    if(row.savedAtMs<eventStartsAtMs||row.savedAtMs>=eventEndsAtMs
+      ||row.actor.team!=='players'||row.actor.id!==row.characterId
+      ||row.actor.role==='enemy'
+      ||createHash('sha256').update(canonical(JSON.parse(JSON.stringify(payload)))).digest('hex')!==snapshotHash)
+      throw new Error('party_boss_invalid_frozen_loadout');
+  }
+}
+
+export interface PartyPathEncounterResult {
+  /** False when fewer than two members had a saved character: nothing was fought. */
+  fought:boolean;won:boolean;tier:number;durationMs:number;
+  /** Enemy health left, in thousandths. */
+  bossLeft:number;
+  replay:PartyFinaleReplayTier|null;
+}
+/**
+ * One fight on the party path: the members' saved finale characters against the story's boss at
+ * a low tier. No preparation and no approach apply; it is the party as it stands that day.
+ */
+export function resolvePartyEventPathEncounter(input:{
+  eventId:string;family:WeeklyPartyFamily;difficulty:WeeklyPartyDifficulty;seed:number;
+  day:number;elite:boolean;eventStartsAtMs:number;eventEndsAtMs:number;
+  frozen:readonly FrozenPartyBossLoadout[];
+}):PartyPathEncounterResult {
+  if(!input.eventId||!Number.isSafeInteger(input.seed)||input.seed<0)throw new Error('party_boss_invalid_identity');
+  const tier=partyEventPathEncounterTier(input.day,input.elite);
+  if(input.frozen.length<PARTY_EVENT_PATH_ENCOUNTER_MIN_ROSTER)return {fought:false,won:false,tier,durationMs:0,bossLeft:1000,replay:null};
+  if(input.frozen.length>4||new Set(input.frozen.map(x=>x.accountId)).size!==input.frozen.length
+    ||new Set(input.frozen.map(x=>x.characterId)).size!==input.frozen.length)throw new Error('party_boss_invalid_roster');
+  assertFrozenPartyLoadouts(input.frozen,input.eventStartsAtMs,input.eventEndsAtMs);
+  const players=input.frozen.map(x=>structuredClone(x.actor));
+  const enemy=partyEventTierBoss(input.family,players.length,partyEventRosterMedianLevel(players.map(actor=>actor.level)),tier,input.difficulty);
+  const combatInput={seed:input.eventId+':'+input.seed+':path:'+input.day,players,enemies:[enemy],maxDurationMs:PARTY_EVENT_BOSS_MAX_FIGHT_MS};
+  const keystones=expeditionKeystoneGrantV2(combatInput,keystoneGrantsFromSnapshots(input.frozen));
+  const result=keystones?simulateCombatWithServerAuthoritiesV2(combatInput,{privateDamageGem:keystones}):simulateCombat(combatInput);
+  const remaining=Math.max(0,result.enemies[0]?.hp??enemy.stats.maxHp);
+  const accounts=new Map(input.frozen.map(x=>[x.characterId,x.accountId] as const));
+  return {fought:true,won:result.victory,tier,durationMs:result.durationMs,bossLeft:Math.round(remaining/enemy.stats.maxHp*1000),
+    replay:buildPartyFinaleReplayTier({tier,cleared:result.victory,reason:result.reason,durationMs:result.durationMs,clockMs:PARTY_EVENT_BOSS_MAX_FIGHT_MS,
+      bossId:enemy.id,bossMaxHp:enemy.stats.maxHp,members:accounts,events:result.events,
+      partyWideAbilityIds:new Set(enemy.abilities.filter(ability=>ability.target==='all_enemies').map(ability=>ability.id)),
+      party:players.map(player=>({characterId:player.id,accountId:accounts.get(player.id)!,...(player.classId?{classId:player.classId}:{}),maxHp:player.stats.maxHp})),
+      maxBeats:PARTY_FINALE_REPLAY_MAX_BEATS})};
+}
+
 export function resolvePartyEventDayEightBoss(input:{
   eventId:string;
   family:WeeklyPartyFamily;
@@ -373,14 +422,7 @@ export function resolvePartyEventDayEightBoss(input:{
     throw new Error('party_boss_invalid_roster');
   if(input.eventEndsAtMs-input.eventStartsAtMs!==7*86_400_000)
     throw new Error('party_boss_invalid_week');
-  for(const frozen of input.frozen){
-    const {snapshotHash,...payload}=frozen;
-    if(frozen.savedAtMs<input.eventStartsAtMs||frozen.savedAtMs>=input.eventEndsAtMs
-      ||frozen.actor.team!=='players'||frozen.actor.id!==frozen.characterId
-      ||frozen.actor.role==='enemy'
-      ||createHash('sha256').update(canonical(JSON.parse(JSON.stringify(payload)))).digest('hex')!==snapshotHash)
-      throw new Error('party_boss_invalid_frozen_loadout');
-  }
+  assertFrozenPartyLoadouts(input.frozen,input.eventStartsAtMs,input.eventEndsAtMs);
   const actors=input.frozen.map(x=>structuredClone(x.actor));
   const levels=actors.map(actor=>actor.level);
   const medianLevel=partyEventRosterMedianLevel(levels);

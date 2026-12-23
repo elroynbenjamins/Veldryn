@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Animated,Easing,Image,StyleSheet,Text,View} from 'react-native';
 import {
- PARTY_EVENT_FINALE_TIERS,partyEventClock,partyFinaleReplayTiers,partyFinaleScript,type PartyEventInstance,type PartyFinaleReplayBeat,
+ PARTY_EVENT_FINALE_TIERS,partyEventClock,partyFinaleReplayTiers,partyFinaleScript,type PartyEventInstance,type PartyFinaleReplayBeat,type PartyFinaleReplayTier,
 } from '../../core/party-events-live';
 import {PARTY_EVENT_DIFFICULTY_COPY,PARTY_EVENT_FAMILY_COPY,partyEventBossMoveName} from '../../content/party-event-content';
 import {partyEventBannerArt,partyEventBossArt,partyEventFamilyTint,PARTY_EVENT_BANNER_INK as INK} from '../../theme/party-event-art';
@@ -50,9 +50,10 @@ function FinaleShot({from,to,kind,color,shotKey,delayMs=0}:{from:{x:number;y:num
  * it happens to: a strike lands on the boss, a boss attack on the members it hits. Everything
  * shown comes from the server's record; this screen decides nothing and can be skipped.
  */
-export function PartyEventFinaleReplay({event,visible,onClose,gl,n}:Pick<PartyEventShared,'gl'|'n'>&{event:PartyEventInstance;visible:boolean;onClose:()=>void}){
+export function PartyEventFinaleReplay({event,visible,onClose,gl,n,encounter}:Pick<PartyEventShared,'gl'|'n'>&{event:PartyEventInstance;visible:boolean;onClose:()=>void;
+ /** Set to play one fight from the party path instead of the finale. */encounter?:{replay:unknown;elite:boolean}|null}){
  const C=useGameTheme(),r=useMemo(()=>styles(C),[C]),motion=useMotionEnabled(false,visible);
- const fights=useMemo(()=>partyFinaleReplayTiers(event.finale?.replay),[event.finale?.replay]);
+ const fights=useMemo(()=>partyFinaleReplayTiers(encounter?[encounter.replay as PartyFinaleReplayTier]:event.finale?.replay),[encounter,event.finale?.replay]);
  const script=useMemo(()=>partyFinaleScript(fights),[fights]);
  const names=useMemo(()=>new Map(event.members.map(member=>[member.accountId,member.name] as const)),[event.members]);
  const roles=useMemo(()=>new Map((event.finale?.contributions??[]).map(row=>[row.accountId,row.role] as const)),[event.finale?.contributions]);
@@ -112,11 +113,13 @@ export function PartyEventFinaleReplay({event,visible,onClose,gl,n}:Pick<PartyEv
   }
  };
  const left=Math.max(0,Math.round(health/10));
- const outcome=!fight?'':fight.cleared?gl('All {total} tiers cleared. The boss is beaten.').replace('{total}',String(PARTY_EVENT_FINALE_TIERS))
+ const outcome=!fight?'':encounter?(fight.cleared?gl('Your party won the fight.')
+   :(fight.reason==='wipe'?gl('The party fell with {left}% of the enemy\'s health left.'):gl('Time ran out with {left}% of the enemy\'s health left.')).replace('{left}',String(left)))
+  :fight.cleared?gl('All {total} tiers cleared. The boss is beaten.').replace('{total}',String(PARTY_EVENT_FINALE_TIERS))
   :fight.reason==='wipe'?gl('The party fell on tier {tier} with {left}% of its health left.').replace('{tier}',String(fight.tier)).replace('{left}',String(left))
   :gl('Time ran out on tier {tier} with {left}% of its health left.').replace('{tier}',String(fight.tier)).replace('{left}',String(left));
  const heading=!step||!fight?'':step.kind==='end'?outcome
-  :step.kind==='tier'?(fight.tier===1?gl('{boss} takes the field.'):gl('{boss} rises again, stronger. Tier {tier}.')).replace('{boss}',boss).replace('{tier}',String(fight.tier))
+  :step.kind==='tier'?(fight.tier===1||encounter?gl('{boss} takes the field.'):gl('{boss} rises again, stronger. Tier {tier}.')).replace('{boss}',boss).replace('{tier}',String(fight.tier))
   :line(beat!);
  const cardWidth=partyVisualCardWidthV2(stageWidth),bossWidth=partyVisualCardWidthV2(stageWidth,true);
  const effectKey=(step?.fight??0)+':'+at;
@@ -149,9 +152,9 @@ export function PartyEventFinaleReplay({event,visible,onClose,gl,n}:Pick<PartyEv
  useEffect(()=>{if(step?.kind!=='tier'||!motion)return;flash.setValue(.5);Animated.timing(flash,{toValue:0,duration:520,easing:Easing.out(Easing.quad),useNativeDriver:true}).start();},[step?.kind,step?.fight,motion,flash]);
 
  return <CombatTheaterModal visible={visible} onClose={onClose} tone="event" compactHeader reduceMotion={!motion} closeLabel={gl('Close the finale')}
-  eyebrow={gl('FINALE')+' · '+gl(PARTY_EVENT_DIFFICULTY_COPY[event.difficulty].name).toUpperCase()} title={boss}
+  eyebrow={gl(encounter?'ENCOUNTER':'FINALE')+' · '+gl(PARTY_EVENT_DIFFICULTY_COPY[event.difficulty].name).toUpperCase()} title={boss}
   footer={fights.length?<View style={r.controls}>
-   {finished?<><GameButton compact tone="secondary" style={r.flex} title={gl('Watch again')} onPress={()=>{setAt(0);setPaused(false);}}/><GameButton compact style={r.flex} title={gl('See the result')} onPress={onClose}/></>
+   {finished?<><GameButton compact tone="secondary" style={r.flex} title={gl('Watch again')} onPress={()=>{setAt(0);setPaused(false);}}/><GameButton compact style={r.flex} title={gl(encounter?'Close':'See the result')} onPress={onClose}/></>
     :<><GameButton compact tone="secondary" style={r.flex} title={gl(paused?'Resume':'Pause')} onPress={()=>setPaused(value=>!value)}/><GameButton compact tone="secondary" style={r.flex} title={gl('Skip to the end')} onPress={()=>{setAt(script.length-1);setPaused(false);}}/></>}
   </View>:undefined}>
   {!fight||!step?<Text style={r.copy}>{gl('This finale was fought before fights were recorded, so there is nothing to watch.')}</Text>:<>
@@ -159,12 +162,12 @@ export function PartyEventFinaleReplay({event,visible,onClose,gl,n}:Pick<PartyEv
    <View style={[r.strip,{borderColor:tint}]}>
     {art?<><Image source={art} resizeMode="cover" style={r.stripArt} accessibilityElementsHidden importantForAccessibility="no"/><View style={r.stripScrim}/></>:<View style={[r.stripTint,{backgroundColor:tint}]}/>}
     <View style={r.stripBody}>
-     <View style={r.between}><Text style={r.stripTier}>{gl('Tier {tier} of {total}').replace('{tier}',String(fight.tier)).replace('{total}',String(PARTY_EVENT_FINALE_TIERS))}</Text>
+     <View style={r.between}><Text style={r.stripTier}>{encounter?gl(encounter.elite?'Elite encounter':'Encounter'):gl('Tier {tier} of {total}').replace('{tier}',String(fight.tier)).replace('{total}',String(PARTY_EVENT_FINALE_TIERS))}</Text>
       <Text style={r.stripClock} accessibilityLabel={gl('Time left')+' '+partyEventClock(clock-elapsed)}>{partyEventClock(Math.max(0,clock-elapsed))}</Text></View>
      <View style={r.clockTrack}><View style={[r.clockFill,{width:`${Math.round(Math.max(0,1-elapsed/clock)*100)}%`}]}/></View>
-     <View style={r.pips} accessibilityElementsHidden importantForAccessibility="no">{Array.from({length:PARTY_EVENT_FINALE_TIERS},(_,index)=>{
+     {encounter?null:<View style={r.pips} accessibilityElementsHidden importantForAccessibility="no">{Array.from({length:PARTY_EVENT_FINALE_TIERS},(_,index)=>{
       const tier=index+1,cleared=tier<fight.tier||(finished&&fight.cleared&&tier===fight.tier),now=tier===fight.tier&&!cleared;
-      return <View key={tier} style={[r.pip,cleared&&r.pipCleared,now&&(finished?r.pipFell:r.pipNow)]}/>;})}</View>
+      return <View key={tier} style={[r.pip,cleared&&r.pipCleared,now&&(finished?r.pipFell:r.pipNow)]}/>;})}</View>}
     </View>
    </View>
 
@@ -191,7 +194,7 @@ export function PartyEventFinaleReplay({event,visible,onClose,gl,n}:Pick<PartyEv
      </View>;}):null}</View>
     {flying.map((shot,index)=><FinaleShot key={effectKey+':'+shot.id} shotKey={effectKey+':'+shot.id} delayMs={index*SHOT_GAP_MS} from={centre(shot.from)!} to={centre(shot.to)!} kind={shot.kind} color={shot.color}/>)}
    </View>
-   {finished?<Text style={r.copy}>{gl('Your party cleared {cleared} of {total} tiers.').replace('{cleared}',n(event.finale?.tiersCleared??0)).replace('{total}',String(PARTY_EVENT_FINALE_TIERS))}</Text>:null}
+   {finished&&!encounter?<Text style={r.copy}>{gl('Your party cleared {cleared} of {total} tiers.').replace('{cleared}',n(event.finale?.tiersCleared??0)).replace('{total}',String(PARTY_EVENT_FINALE_TIERS))}</Text>:null}
   </>}
  </CombatTheaterModal>;
 }

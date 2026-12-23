@@ -119,6 +119,11 @@ try{
  await db.query('insert into private.party_event_path_ballots_v1(event_id,day,account_id,slot) values($1,7,$2,2)',[rivalEvent,rivalAccounts[0]]);
  const rivalLock=await value('select public.party_event_finale_lock_server_v1($1)',[rivalEvent]);
  assert.deepEqual(rivalLock.path,['ambush'],'the lock decides an open fork and hands over the walked nodes');
+ // Fights on the trail go to the finale as won or lost; one never fought goes in as it is.
+ await db.query(`insert into private.party_event_path_forks_v1(event_id,day,opens_at,closes_at,status,chosen_slot,node,outcome,resolved_at) values
+  ($1,4,now(),now(),'resolved',1,'elite','{"fought":true,"won":true}',now()),($1,5,now(),now(),'resolved',1,'encounter','{"fought":true,"won":false}',now()),
+  ($1,6,now(),now(),'resolved',1,'encounter','{"fought":false,"won":false}',now())`,[rivalEvent]);
+ assert.deepEqual((await value('select public.party_event_finale_lock_server_v1($1)',[rivalEvent])).path,['elite_won','encounter_lost','encounter','ambush']);
  assert.equal(rivalLock.approach,rivalOptions[0],'an undecided vote falls back to its default');
  await db.query("update private.party_weekly_event_votes_v2 set resolved_choice=$2,status='resolved' where event_id=$1 and stage=3",[rivalEvent,rivalOptions[1]]);
  assert.equal((await value('select public.party_event_finale_lock_server_v1($1)',[rivalEvent])).approach,rivalOptions[1],'the decided vote is the approach');
@@ -347,6 +352,26 @@ try{
    assert.equal(seen.contracts.length,10);
    const bonus=seen.contracts.find(c=>c.slot===3+day);
    assert.ok(bonus&&bonus.kind===extra.kind&&bonus.targetSeconds===extra.targetSeconds&&bonus.stage===3,'a contract node adds one extra contract');
+   // An encounter waits for its fight; the result is written once and a win pays Event Points.
+   const source='select public.party_event_path_encounter_source_server_v1($1,$2)',record='select public.party_event_path_encounter_record_server_v1($1,$2,$3)';
+   assert.deepEqual(await walk('encounter'),{pending:true,tier:path.partyEventPathEncounterTier(day,false)});
+   const waiting=await value(source,[live,day]);
+   assert.equal(waiting.pending,true);assert.equal(waiting.elite,false);assert.deepEqual(waiting.roster,[],'nobody in this party saved a character');
+   await rejects(record,[live,day,JSON.stringify({fought:true,won:true,bossLeft:400})],'PARTY_EVENT_PATH_INVALID_RESULT');
+   await rejects(record,[live,day,JSON.stringify({won:true})],'PARTY_EVENT_PATH_INVALID_RESULT');
+   let had=await points();
+   assert.equal((await value(record,[live,day,JSON.stringify({fought:false,won:false,bossLeft:1000,replay:null})])).alreadyRecorded,false);
+   assert.equal((await value(record,[live,day,JSON.stringify({fought:true,won:true,bossLeft:0})])).alreadyRecorded,true,'an encounter is recorded once');
+   assert.equal(await points(),had,'a fight never fought pays nothing');
+   assert.deepEqual((await pathOf(voters[0])).forks[0].outcome,{tier:path.partyEventPathEncounterTier(day,false),fought:false,won:false,bossLeft:1000});
+   assert.equal((await value(source,[live,day])).pending,false);
+   assert.deepEqual(await walk('elite'),{pending:true,tier:path.partyEventPathEncounterTier(day,true)});
+   await db.query('update private.party_weekly_event_instances_v2 set event_points=50 where id=$1',[live]);
+   assert.equal((await value(record,[live,day,JSON.stringify({fought:true,won:true,bossLeft:0,durationMs:41000,replay:{tier:3,beats:[]}})])).points,path.PARTY_EVENT_PATH_ENCOUNTER_POINTS.elite);
+   assert.equal(await points(),50+path.PARTY_EVENT_PATH_ENCOUNTER_POINTS.elite,'a won elite pays the party Event Points');
+   const won=(await pathOf(voters[0])).forks[0].outcome;
+   assert.equal(won.won,true);assert.equal(won.points,path.PARTY_EVENT_PATH_ENCOUNTER_POINTS.elite);assert.deepEqual(won.replay,{tier:3,beats:[]});
+   await rejects(record,[live,trail.day===7?6:7,'{}'],'PARTY_EVENT_PATH_INVALID');
    // Nobody votes: the fork is decided for the party once its day is over.
    await db.query('delete from private.party_event_path_forks_v1 where event_id=$1',[live]);
    await db.query('select private.party_event_path_open_v1($1)',[live]);
@@ -354,7 +379,7 @@ try{
    await db.query('select private.party_event_tick_v1()');
    const left=(await pathOf(voters[0])).forks[0];
    assert.equal(left.status,'resolved');assert.ok([1,2,3].includes(left.chosenSlot));assert.equal(left.node,stored[left.chosenSlot-1][2]);
-   console.log('PASS: party path (hidden signs, repeatable forks, voting and ties, every node, an unvoted fork)');
+   console.log('PASS: party path (hidden signs, repeatable forks, voting and ties, every node, encounters, an unvoted fork)');
   }
   // --- Starting an event: the database accepts the planner's supply orders and nothing smaller -----
   const startParty=uuid(23),starters=[8,9].map(uuid);

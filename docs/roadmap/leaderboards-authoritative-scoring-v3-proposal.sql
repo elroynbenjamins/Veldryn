@@ -395,7 +395,8 @@ GRANT EXECUTE ON FUNCTION private.rankings_ranked_accounts_v3() TO service_role;
 -- It never reorders anyone who is not exactly tied, and it decides nothing on
 -- the other twenty-five boards, where it returns no rows at all. On the twelve
 -- it does serve it costs a second pass over the same saved characters, which
--- is one more reason this scorer wants a materialized view before launch.
+-- is one more reason this scorer is replaced by a scheduled score table
+-- before launch: see leaderboards-server-plan.md.
 DROP FUNCTION IF EXISTS private.rankings_profession_breadth_v3(text);
 CREATE OR REPLACE FUNCTION private.rankings_profession_breadth_v3(p_board text)
 RETURNS TABLE(account_id uuid, total bigint)

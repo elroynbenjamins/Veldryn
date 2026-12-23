@@ -248,6 +248,13 @@ export function partyEventNextStep(status:PartyEventStatus):PartyEventNextStep{
  if(view.blocker==='supplies')return {kind:'deliver_supplies',left:view.requiredOpen};
  return {kind:status.loadoutSaved===false?'save_gear':'ready'};
 }
+/** True when the event has something with a deadline waiting for this player: today's fork
+ * without their vote, or a reward not yet collected. Drives the dot on the Event view. */
+export function partyEventNeedsAttention(status:PartyEventStatus|null|undefined):boolean{
+ if(!status?.released)return false;
+ const kind=partyEventNextStep(status).kind;
+ return kind==='choose_path'||kind==='collect';
+}
 /** Reward level for a number of cleared finale tiers: a new level every two tiers, six at most. */
 export function partyEventBandForTiers(tiers:number):number{return Math.min(6,Math.floor(Math.max(0,tiers)/2)+1);}
 /** How many more tiers the party needed for the next reward level, or 0 at the top level. */

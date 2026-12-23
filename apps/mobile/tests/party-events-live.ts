@@ -64,7 +64,7 @@ console.log('PASS party events live: phases, stage blockers, reward tiers, shop 
 
 // --- Redesign helpers ---
 import {
- partyEventBandForTiers as band,partyEventDamageShares,partyEventNextFamily,partyEventNextStep,partyEventStageGates,partyEventStageProgress,
+ partyEventBandForTiers as band,partyEventDamageShares,partyEventNextFamily,partyEventNeedsAttention,partyEventNextStep,partyEventStageGates,partyEventStageProgress,
  partyEventTargetForSize,partyEventTierLadder,partyEventTiersToNextBand,
 } from '../src/core/party-events-live';
 import {weeklyPartyBudget} from '../../../backend/src/server/party/weekly-party-events-v2';
@@ -83,6 +83,12 @@ import {weeklyPartyBudget} from '../../../backend/src/server/party/weekly-party-
   options:[{slot:1,sign:'camp' as const,votes:0},{slot:2,sign:'danger' as const,votes:0},{slot:3,sign:'cache' as const,votes:0}]}]});
  assert.deepEqual(partyEventNextStep(run({stage:2,eventPoints:40,path:fork(null)})),{kind:'choose_path'},'today\'s unanswered fork outranks points');
  assert.deepEqual(partyEventNextStep(run({stage:2,eventPoints:40,path:fork(2)})),{kind:'earn_points',left:35});
+ // The dot: only for what has a deadline, and never while Party Events are closed.
+ assert.equal(partyEventNeedsAttention(run({stage:2,eventPoints:40,path:fork(null)})),true,'an unvoted fork needs the player');
+ assert.equal(partyEventNeedsAttention(run({stage:2,eventPoints:40,path:fork(2)})),false,'earning points has no deadline');
+ assert.equal(partyEventNeedsAttention(status({event:event({reward:reward('pending')})})),true,'a reward waits to be collected');
+ assert.equal(partyEventNeedsAttention(run({stage:2,eventPoints:40,path:fork(null)},{released:false})),false,'nothing while the feature is closed');
+ assert.equal(partyEventNeedsAttention(null),false);
  assert.deepEqual(partyEventNextStep(run({stage:2,eventPoints:80,path:fork(2)})),{kind:'advancing'},'stage 2 needs no vote');
  assert.deepEqual(partyEventNextStep(run({stage:3,eventPoints:100})),{kind:'ready'});
  assert.deepEqual(partyEventNextStep(run({stage:3,eventPoints:100},{loadoutSaved:false})),{kind:'save_gear'});

@@ -28,24 +28,26 @@ import {PartyEventRankings} from './PartyEventRankings';
 type Tab='event'|'shop'|'rankings';
 const PROFESSIONS=['mining','woodcutting','fishing','herbalism','smithing','cooking','alchemy','tailoring','enchanting'] as const;
 /** The next step in plain words. Numbers are filled in by the caller. */
-const NEXT_STEP_TEXT:Readonly<Record<PartyEventNextStep['kind'],string>>={
+export const PARTY_EVENT_NEXT_STEP_TEXT:Readonly<Record<PartyEventNextStep['kind'],string>>={
  rest:'',none:'',
  form_party:'Form or join a party of 2 to 4 players to take part.',
  wait_leader:'Your party leader has not started the event yet. Ask them to start it.',
  start:'Pick a difficulty and start the event for your party.',
  join:'Your party is already on the road. Join them.',
  earn_points:'Earn {left} more Event Points. Hunts, gathering, crafting and dungeons with your party all count.',
- deliver_supplies:'Deliver the required supplies below.',
- choose_path:'Choose today\'s path on the party path below.',
+ deliver_supplies:'Deliver the required supplies.',
+ choose_path:'Choose today\'s path on the party path.',
  advancing:'This stage is complete. The next one opens in a moment.',
- save_gear:'Save your gear for the finale below.',
+ save_gear:'Save your gear for the finale.',
  ready:'The goal is met. Extra supplies now make the finale easier.',
  finale_running:'The week is over and the finale is being fought. Check back shortly.',
- collect:'Collect your reward below.',
+ collect:'Collect your reward.',
  done:'This event is finished. Spend your Sigils in the shop while you wait for the next one.',
 };
 
 export interface PartyEventLivePanelProps{
+ /** Called with every status the panel loads. */
+ onStatus?:(status:PartyEventStatus)=>void;
  /** Reloads the saved game after the server granted or consumed something. */
  onRewardsChanged?:()=>void|Promise<unknown>;
  /** How many of an item the player holds in their bag, for supply donations. */
@@ -57,7 +59,7 @@ export interface PartyEventLivePanelProps{
 
 /** The live Party Event: this week's story, the party's progress, the Day 8 finale and its
  * reward, the Sigil shop and the rankings. Renders nothing until the server opens the feature. */
-export function PartyEventLivePanel({onRewardsChanged,ownedCount,partyRenown,api=partyEventsApi}:PartyEventLivePanelProps){
+export function PartyEventLivePanel({onRewardsChanged,onStatus,ownedCount,partyRenown,api=partyEventsApi}:PartyEventLivePanelProps){
  const C=useGameTheme(),s=useMemo(()=>makePartyEventStyles(C),[C]),{gl,language}=useGameplayText();
  const n=(value:number)=>formatLocalizedNumber(language,value);
  const mounted=useRef(true);
@@ -69,6 +71,8 @@ export function PartyEventLivePanel({onRewardsChanged,ownedCount,partyRenown,api
  const [board,setBoard]=useState<PartyEventBoard|null>(null),[metric,setMetric]=useState<PartyEventRankingMetric>('depth'),[boardDifficulty,setBoardDifficulty]=useState<PartyEventDifficulty>('standard');
 
  const fail=(cause:unknown)=>{if(mounted.current)setError(gl(partyEventErrorText(cause instanceof Error?cause.message:'')||'Party Events are unavailable. Try again.'));};
+ // The screen around the panel shows a summary and a dot from the same status.
+ useEffect(()=>{if(status)onStatus?.(status);},[status,onStatus]);
  const load=useCallback(async()=>{
   try{const next=await api.status();if(mounted.current){setStatus(next);setError('');}}catch(cause){fail(cause);}
  // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -111,7 +115,7 @@ export function PartyEventLivePanel({onRewardsChanged,ownedCount,partyRenown,api
   :upcoming||phase==='joinable'?[gl('Ends in')+' '+clock(status.cadence.eventEnd)]
   :event?[gl(PARTY_EVENT_DIFFICULTY_COPY[event.difficulty].name),gl('Event over')]:[];
  const eyebrow=gl(resting?'NEXT PARTY EVENT':phase==='finished'||phase==='reward_ready'?'PARTY EVENT · RESULT':'PARTY EVENT · THIS WEEK');
- const step=partyEventNextStep(status),stepText=gl(NEXT_STEP_TEXT[step.kind]).replace('{left}',n('left' in step?step.left:0));
+ const step=partyEventNextStep(status),stepText=gl(PARTY_EVENT_NEXT_STEP_TEXT[step.kind]).replace('{left}',n('left' in step?step.left:0));
  const standing=partyRenown===undefined?null:partyRenownStanding(partyRenown);
  const tabs:Tab[]=status.rankingsReleased?['event','shop','rankings']:['event','shop'];
  const openTab=(next:Tab)=>{setTab(next);setError('');setNotice('');};

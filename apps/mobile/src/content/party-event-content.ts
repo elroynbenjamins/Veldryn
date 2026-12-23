@@ -26,7 +26,7 @@ export const PARTY_EVENT_FAMILY_STAGE_NAMES:Readonly<Record<PartyEventFamily,rea
 /** The party path. A sign is what the party sees before it votes; a node is what the path held.
  * The numbers in these lines are checked against the server's rules by the app test. */
 export const PARTY_EVENT_PATH_SIGN_COPY:Readonly<Record<'contract'|'cache'|'camp'|'danger'|'unknown',{word:string;mark:string;hint:string}>>={
- contract:{word:'Contract',mark:'≣',hint:'Always an extra party contract.'},
+ contract:{word:'Contract',mark:'≣',hint:'Always an extra event goal.'},
  cache:{word:'Cache',mark:'◆',hint:'Usually supplies lifted. Sometimes a toll.'},
  camp:{word:'Camp',mark:'▲',hint:'Usually a rest. Sometimes a shrine.'},
  danger:{word:'Danger',mark:'!',hint:'Plunder, an encounter, an elite or an ambush.'},
@@ -54,7 +54,7 @@ export const partyEventPathSign=(family:PartyEventFamily,sign:'contract'|'cache'
 export const partyEventPathNodeName=(family:PartyEventFamily,node:keyof typeof PARTY_EVENT_PATH_NODE_COPY)=>
  node==='encounter'||node==='elite'?PARTY_EVENT_PATH_ENEMY_NAMES[family]?.[node]??PARTY_EVENT_PATH_NODE_COPY[node].name:PARTY_EVENT_PATH_NODE_COPY[node].name;
 export const PARTY_EVENT_PATH_NODE_COPY:Readonly<Record<'contract'|'cache'|'toll'|'camp'|'shrine'|'plunder'|'ambush'|'encounter'|'elite',{name:string;mark:string;good:boolean;effect:string}>>={
- contract:{name:'Contract',mark:'≣',good:true,effect:'One extra party contract at half the usual time.'},
+ contract:{name:'Extra goal',mark:'≣',good:true,effect:'One extra event goal at half the usual time.'},
  cache:{name:'Cache',mark:'◆',good:true,effect:'Lifts 40% of one required supply order.'},
  toll:{name:'Toll',mark:'●',good:true,effect:'Adds 25% to one supply order. +3% damage in the finale.'},
  camp:{name:'Camp',mark:'▲',good:true,effect:'+3 seconds on every finale tier.'},
@@ -74,7 +74,7 @@ export function partyEventPathOutcome(fork:{node:string|null;outcome?:{itemId?:s
  const outcome=fork.outcome??{},quantity=Number(outcome.quantity??outcome.points??0),itemId=outcome.itemId??null;
  const line=(template:string)=>({template,quantity,itemId});
  switch(fork.node){
-  case 'contract':return line('Extra contract added');
+  case 'contract':return line('Extra goal added');
   case 'cache':return itemId?line('{quantity} {item} lifted'):line('+{points} Event Points');
   case 'toll':return itemId?line('{quantity} more {item} · +3% finale damage'):line('+3% finale damage');
   case 'camp':return line('+3s per finale tier');
@@ -110,13 +110,13 @@ export function partyEventPathGuide(family:PartyEventFamily){
  ]};
 }
 export const PARTY_EVENT_CONTRACT_GUIDE={
- title:'Party contracts',
+ title:'Event goals',
  intro:'Shared goals for this stage. The whole party fills them by playing.',
  notes:[
-  'Each finished contract pays 2 Event Points to every member who did their part, up to 20 from contracts in one event.',
+  'Each finished goal pays 2 Event Points to every member who did their part, up to 20 from goals in one event.',
   'Doing your part means a quarter of an equal share of the time.',
-  'Time spent after a contract is done no longer counts for it.',
-  'An extra contract from the party path can be filled in any stage.',
+  'Time spent after a goal is done no longer counts for it.',
+  'An extra goal from the party path can be filled in any stage.',
  ],
 } as const;
 /** Party contracts. What each kind counts is the same in every story; the name tells the story. */

@@ -3,6 +3,7 @@
 import {useMemo,useState} from 'react';
 import {ScrollView,View} from 'react-native';
 import {GameButton} from '../components/GameButton';
+import {PartyEventOverviewCard} from '../components/party-event/PartyEventOverviewCard';
 import {PartyEventLivePanel} from '../components/party-event/PartyEventLivePanel';
 import type {PartyEventsApi} from '../online/party-events';
 import type {PartyEventInstance,PartyEventStatus,PartyFinaleReplayBeat,PartyFinaleReplayTier} from '../core/party-events-live';
@@ -119,6 +120,8 @@ export default function PartyEventLiveReview(){
  }),[scene,sigils,owned]);
  return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{padding:10,gap:10}}>
   <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{SCENES.map(item=><GameButton key={item} compact tone={scene===item?'primary':'secondary'} title={item} onPress={()=>setScene(item)}/>)}</View>
+  {/* The card the Party overview shows for this state; in the game it opens the Event view. */}
+  <PartyEventOverviewCard status={build(scene,sigils)} nowMs={Date.now()} onOpen={()=>{}}/>
   <PartyEventLivePanel key={scene} api={api} partyRenown={34} ownedCount={itemId=>itemId==='COPPER_ORE'?48:itemId==='GREENWOOD_LOG'?500:0}/>
  </ScrollView>;
 }

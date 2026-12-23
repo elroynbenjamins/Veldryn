@@ -43,7 +43,7 @@ export function PartyEventRunning({event,status,busy,over,clock,n,s,gl,language,
   <PartyEventTrail s={s} gl={gl} n={n} event={event} busy={busy} over={over} clock={clock} language={language} onPathVote={onPathVote}/>
 
   {contracts.length&&!over?<View style={s.card}>
-   <View style={s.between}><Text style={s.cardTitle}>{gl('Party contracts')}</Text>
+   <View style={s.between}><Text style={s.cardTitle}>{gl('Event goals')}</Text>
     <View style={s.trailHead}><Text style={s.meta}>{gl('{done} of {all} done').replace('{done}',String(contracts.filter(contract=>contract.completed).length)).replace('{all}',String(contracts.length))}</Text>
      <PartyEventHelpButton s={s} gl={gl} onPress={()=>setContractGuide(true)}/></View></View>
    <PartyEventGuide s={s} gl={gl} visible={contractGuide} onClose={()=>setContractGuide(false)} title={PARTY_EVENT_CONTRACT_GUIDE.title} intro={PARTY_EVENT_CONTRACT_GUIDE.intro}

@@ -12,6 +12,7 @@ import {useGameTheme} from '../../theme/ThemeContext';
 import {radii,spacing,typography,type ThemeColors} from '../../theme/theme';
 import {useMotionEnabled} from '../anim/motion';
 import {CombatActorPortraitV2} from '../CombatActorPortraitV2';
+import {CombatEffectShape} from '../CombatAttackSprite';
 import {CombatImpactBurst,type CombatImpactKind} from '../CombatImpactBurst';
 import {CombatTheaterModal} from '../CombatTheaterModal';
 import {GameButton} from '../GameButton';
@@ -20,7 +21,26 @@ import type {PartyEventShared} from './party-event-styles';
 const capital=(text:string)=>text.replace(/^./,letter=>letter.toUpperCase());
 /** How long each moment stays on screen. The fight is told in beats, not in real time; the tiers
  * the party cleared move quickly so the last one gets the time. */
-const HOLD_MS={tier:1000,early:460,last:700} as const;
+const HOLD_MS={tier:1000,early:560,last:820} as const;
+/** How long a shot takes to cross from one card to the other; the impact plays when it lands. */
+const SHOT_MS=260;
+type Box={x:number;y:number;width:number;height:number};
+type ShotKind=Parameters<typeof CombatEffectShape>[0]['kind'];
+/** How each class's strike looks in flight. */
+const CLASS_SHOT:Record<string,ShotKind>={IRONWARDEN:'slash',BASTION:'heavy',DREADGUARD:'heavy',RAVAGER:'slash',KNIFE_DANCER:'slash',WAYFINDER:'projectile',HEXWEAVER:'magic',DAWNKEEPER:'magic',STONECALLER:'magic'};
+
+/** One skill in flight from the centre of one card to the centre of another. */
+function FinaleShot({from,to,kind,color,shotKey}:{from:{x:number;y:number};to:{x:number;y:number};kind:ShotKind;color:string;shotKey:string}){
+ const flight=useRef(new Animated.Value(0)).current;
+ useEffect(()=>{flight.setValue(0);Animated.timing(flight,{toValue:1,duration:SHOT_MS,easing:Easing.in(Easing.quad),useNativeDriver:true}).start();return()=>flight.stopAnimation();},[shotKey,flight]);
+ // Sprites face right; turn the shot along its path.
+ const angle=Math.atan2(to.y-from.y,to.x-from.x)+'rad';
+ return <Animated.View pointerEvents="none" style={{position:'absolute',zIndex:9,left:from.x-32,top:from.y-32,width:64,height:64,alignItems:'center',justifyContent:'center',
+  opacity:flight.interpolate({inputRange:[0,.12,.9,1],outputRange:[0,1,1,0]}),
+  transform:[{translateX:flight.interpolate({inputRange:[0,1],outputRange:[0,to.x-from.x]})},{translateY:flight.interpolate({inputRange:[0,1],outputRange:[0,to.y-from.y]})},{rotate:angle},{scale:1.5}]}}>
+  <CombatEffectShape kind={kind} color={color}/>
+ </Animated.View>;
+}
 
 /**
  * The finale as one fight to watch, laid out like a dungeon fight: the boss on top, the party of
@@ -99,6 +119,26 @@ export function PartyEventFinaleReplay({event,visible,onClose,gl,n}:Pick<PartyEv
   :line(beat!);
  const cardWidth=partyVisualCardWidthV2(stageWidth),bossWidth=partyVisualCardWidthV2(stageWidth,true);
  const effectKey=(step?.fight??0)+':'+at;
+ // Where the cards are inside the arena, so shots can fly from one to the other.
+ const [rows,setRows]=useState<{boss?:Box;party?:Box}>({}),[cards,setCards]=useState<Record<string,Box>>({});
+ const centre=(id:string)=>{
+  const row=id==='boss'?rows.boss:rows.party,card=cards[id];
+  return row&&card?{x:row.x+card.x+card.width/2,y:row.y+card.y+card.height/2}:undefined;
+ };
+ const standing=field.filter(member=>!down.has(member.by));
+ // A party strike and an interrupt fly at the boss; a boss attack flies at the member it is
+ // aimed at, or at everyone still standing.
+ const shots:{id:string;from:string;to:string;kind:ShotKind;color:string}[]=!beat||!motion?[]
+  :beat.k==='strike'?(beat.by?[beat.by]:standing.map(member=>member.by)).map(by=>({id:by,from:by,to:'boss',kind:CLASS_SHOT[field.find(member=>member.by===by)?.c??'']??'slash',color:C.warning}))
+  :beat.k==='interrupt'&&beat.by?[{id:beat.by,from:beat.by,to:'boss',kind:'heavy',color:C.accent}]
+  :beat.k==='boss_cast'?(beat.to?[beat.to]:standing.map(member=>member.by)).map(to=>({id:to,from:'boss',to,kind:'magic' as ShotKind,color:C.bad})):[];
+ const flying=shots.filter(shot=>centre(shot.from)&&centre(shot.to));
+ // The impact plays once the shot has landed.
+ const [landed,setLanded]=useState('');
+ const hasShots=flying.length>0;
+ useEffect(()=>{if(!hasShots){setLanded(effectKey);return;}const timer=setTimeout(()=>setLanded(effectKey),SHOT_MS-40);return()=>clearTimeout(timer);},[effectKey,hasShots]);
+ const hit=landed===effectKey;
+ const recent=step?.kind==='beat'?beats.slice(Math.max(0,step.beat-2),step.beat).reverse():[];
  const flash=useRef(new Animated.Value(0)).current;
  // A new tier is the one moment the whole field reacts.
  useEffect(()=>{if(step?.kind!=='tier'||!motion)return;flash.setValue(.5);Animated.timing(flash,{toValue:0,duration:520,easing:Easing.out(Easing.quad),useNativeDriver:true}).start();},[step?.kind,step?.fight,motion,flash]);
@@ -126,23 +166,25 @@ export function PartyEventFinaleReplay({event,visible,onClose,gl,n}:Pick<PartyEv
    <View style={r.arena} onLayout={layout=>setStageWidth(Math.max(0,layout.nativeEvent.layout.width-spacing.md*2))}>
     <Animated.View pointerEvents="none" style={[r.arenaFlash,{backgroundColor:tint,opacity:flash}]}/>
     {/* The boss, on the dungeon's enemy card. */}
-    <View style={r.side}>{stageWidth>0?<View>
+    <View style={r.side} onLayout={layout=>{const box=layout.nativeEvent.layout;setRows(value=>({...value,boss:box}));}}>{stageWidth>0?<View onLayout={layout=>{const box=layout.nativeEvent.layout;setCards(value=>({...value,boss:box}));}}>
      <CombatActorPortraitV2 enemy focused={false} width={bossWidth} enemyArtwork={art??partySigilArt} actor={{id:'boss',identity:{kind:'enemy',name:boss}}} state={bossState} feedback={bossSays}/>
-     {bossEffect?<View pointerEvents="none" style={r.onCard}><CombatImpactBurst key={effectKey} eventId={event.eventId+':boss:'+effectKey} kind={bossEffect} reduceMotion={!motion} size={64}/></View>:null}
+     {bossEffect&&hit?<View pointerEvents="none" style={r.onCard}><CombatImpactBurst key={effectKey} eventId={event.eventId+':boss:'+effectKey} kind={bossEffect} reduceMotion={!motion} size={128}/></View>:null}
     </View>:null}</View>
 
     <View style={r.clash} accessibilityLiveRegion="polite">
      <Text style={[r.heading,finished&&(fight.cleared?r.headingGood:r.headingBad)]}>{heading}</Text>
+     {recent.map((row,index)=><Text key={effectKey+':'+index} numberOfLines={1} style={[r.earlier,index>0&&r.earliest]}>{line(row)}</Text>)}
     </View>
 
     {/* The party, on the dungeon's party cards: one to four, two to a row. */}
-    <View style={r.party}>{stageWidth>0?field.map((member,index)=>{
+    <View style={r.party} onLayout={layout=>{const box=layout.nativeEvent.layout;setRows(value=>({...value,party:box}));}}>{stageWidth>0?field.map((member,index)=>{
      const actor:CombatPortraitActorV2={id:member.by,classId:member.c as ClassId|undefined,role:roles.get(member.by),identity:{kind:'player',name:names.get(member.by)??gl('Adventurer')}};
      const effect=memberEffect(member.by);
-     return <View key={member.by}>
+     return <View key={member.by} onLayout={layout=>{const box=layout.nativeEvent.layout;setCards(value=>({...value,[member.by]:box}));}}>
       <CombatActorPortraitV2 enemy={false} focused={!!beat&&beat.by===member.by} width={cardWidth} actor={actor} state={memberState(index,member.by,member.maxHp)} feedback={memberSays(member.by)}/>
-      {effect?<View pointerEvents="none" style={r.onCard}><CombatImpactBurst key={effectKey} eventId={event.eventId+':'+member.by+':'+effectKey} kind={effect} reduceMotion={!motion} size={56}/></View>:null}
+      {effect&&hit?<View pointerEvents="none" style={r.onCard}><CombatImpactBurst key={effectKey} eventId={event.eventId+':'+member.by+':'+effectKey} kind={effect} reduceMotion={!motion} size={96}/></View>:null}
      </View>;}):null}</View>
+    {flying.map(shot=><FinaleShot key={effectKey+':'+shot.id} shotKey={effectKey+':'+shot.id} from={centre(shot.from)!} to={centre(shot.to)!} kind={shot.kind} color={shot.color}/>)}
    </View>
    {finished?<Text style={r.copy}>{gl('Your party cleared {cleared} of {total} tiers.').replace('{cleared}',n(event.finale?.tiersCleared??0)).replace('{total}',String(PARTY_EVENT_FINALE_TIERS))}</Text>:null}
   </>}
@@ -163,10 +205,11 @@ function styles(C:ThemeColors){return StyleSheet.create({
  pips:{flexDirection:'row',gap:3},pip:{flex:1,height:5,borderRadius:3,backgroundColor:INK.chip,borderWidth:1,borderColor:INK.chipLine},
  pipCleared:{backgroundColor:C.accent,borderColor:C.accent},pipNow:{backgroundColor:INK.text,borderColor:INK.text},pipFell:{backgroundColor:C.bad,borderColor:C.bad},
  // The arena: the game's own dark panel, the same ground the dungeon cards sit on.
- arena:{gap:spacing.sm,padding:spacing.md,borderRadius:radii.lg,borderWidth:1,borderColor:C.line,backgroundColor:C.panel,overflow:'hidden'},
+ arena:{flexGrow:1,minHeight:440,justifyContent:'space-between',gap:spacing.sm,padding:spacing.md,borderRadius:radii.lg,borderWidth:1,borderColor:C.line,backgroundColor:C.panel,overflow:'hidden'},
  arenaFlash:{position:'absolute',left:0,right:0,top:0,bottom:0},
  side:{alignItems:'center'},onCard:{position:'absolute',left:0,right:0,top:0,bottom:0,alignItems:'center',justifyContent:'center'},
- clash:{minHeight:64,alignItems:'center',justifyContent:'center',paddingHorizontal:spacing.sm},
- heading:{...typography.bodyStrong,color:C.text,fontSize:15,lineHeight:21,textAlign:'center'},headingGood:{color:C.good},headingBad:{color:C.bad},
+ clash:{flexGrow:1,minHeight:110,alignItems:'center',justifyContent:'center',gap:4,paddingHorizontal:spacing.sm},
+ heading:{...typography.bodyStrong,color:C.text,fontSize:17,lineHeight:23,textAlign:'center'},
+ earlier:{...typography.caption,color:C.muted,textAlign:'center'},earliest:{opacity:.55},headingGood:{color:C.good},headingBad:{color:C.bad},
  party:{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',gap:spacing.sm},
 });}

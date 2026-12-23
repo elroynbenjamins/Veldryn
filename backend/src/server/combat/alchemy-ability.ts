@@ -4,8 +4,9 @@ import type {CombatantDefinition} from './types';
  * combatant's own authored class abilities do (damage, including their DoT
  * ticks, heals and shields). BASIC attacks and anything not cast from the
  * combatant's own ability list never borrow it. */
-/** Equipment Ability Damage: damage (direct and DoT) from the combatant's own
- * authored class abilities, capped at +50%. Never BASIC, heals or shields. */
+/** Equipment Ability Power, damage half: direct and DoT damage from the combatant's own
+ * authored class abilities, capped at +50%. Never BASIC. Heals and shields receive the
+ * same gear bonus through the frozen healingPower stat instead, so never add it there. */
 export function gearAbilityDamageMultiplier(definition:CombatantDefinition,abilityId:string):number{
  const bonus=definition.gearAbilityDamage;
  if(!bonus||abilityId==='BASIC'||!Number.isFinite(bonus))return 1;

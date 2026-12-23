@@ -364,8 +364,8 @@ var EVENT_IDENTITY_COPY = {
   EVT_UNIT_007: { activeName: "Veil Rend", activeDescription: "A shadow strike with strong finishing pressure against weakened enemies.", activeKind: "damage", activeValue: 1.08, passiveKind: "execute", passiveValue: 0.07, passiveDescription: "Veil Hunter: dangerous against low-health targets.", bondName: "Deep Gloom", bondKind: "execute", bondValue: 0.03, bondDescription: "Bond 10 sharpens Veil Hound finishers." },
   EVT_UNIT_008: { activeName: "Hollow Ward", activeDescription: "Raises a heavy ward that reduces incoming pressure and protects the front line.", activeKind: "damage_reduction", activeValue: 0.07, passiveKind: "damage_reduction", passiveValue: 0.04, passiveDescription: "Hollow Armor: steadier mitigation during prolonged fights.", bondName: "Unbroken Ward", bondKind: "damage_reduction", bondValue: 0.03, bondDescription: "Bond 10 strengthens Hollow Knightling mitigation." },
   EVT_UNIT_011: { activeName: "Lantern Grace", activeDescription: "Restores the weakest ally and briefly accelerates recovery cadence.", activeKind: "utility", activeValue: 0.05, passiveKind: "haste", passiveValue: 0.025, passiveDescription: "Wardlight: slightly faster support cadence.", bondName: "Last Lantern", bondKind: "utility", bondValue: 0.04, bondDescription: "Bond 10 strengthens Lantern Keeper restorative support." },
-  EVT_UNIT_009: { activeName: "Frostbell Cycle", activeDescription: "Heals the lowest-HP ally below 80% HP and reduces damage taken by 2.5% for 4s.", activeKind: "heal", activeValue: 0.05, passiveKind: "cooldown_reduction", passiveValue: 0.12, passiveDescription: "Winter Cadence: 12% shorter base cooldown; +1% companion haste in standalone combat.", bondName: "Grand Bell", bondKind: "heal", bondValue: 0.04, bondDescription: "Grand Bell: +4% Frostbell Cycle healing." },
-  EVT_UNIT_012: { activeName: "Rimeshard Mark", activeDescription: "Claw strike; the target takes 2.5% more damage for 5s.", activeKind: "damage", activeValue: 1.06, passiveKind: "haste", passiveValue: 0.01, passiveDescription: "Aurora Pursuit: +1% companion haste in standalone combat.", bondName: "Shattering Trail", bondKind: "damage", bondValue: 0.03, bondDescription: "Shattering Trail: +3% Rimeshard Mark damage." },
+  EVT_UNIT_009: { activeName: "Frostbell Cycle", activeDescription: "Heals the lowest-HP ally below 80% HP and reduces damage taken by 2.5% for 4s.", activeKind: "heal", activeValue: 0.05, passiveKind: "cooldown_reduction", passiveValue: 0.12, passiveDescription: "Winter Cadence: 12% shorter base cooldown; +1% companion Speed in standalone combat.", bondName: "Grand Bell", bondKind: "heal", bondValue: 0.04, bondDescription: "Grand Bell: +4% Frostbell Cycle healing." },
+  EVT_UNIT_012: { activeName: "Rimeshard Mark", activeDescription: "Claw strike; the target takes 2.5% more damage for 5s.", activeKind: "damage", activeValue: 1.06, passiveKind: "haste", passiveValue: 0.01, passiveDescription: "Aurora Pursuit: +1% companion Speed in standalone combat.", bondName: "Shattering Trail", bondKind: "damage", bondValue: 0.03, bondDescription: "Shattering Trail: +3% Rimeshard Mark damage." },
   EVT_UNIT_013: { activeName: "Hearthguard Aegis", activeDescription: "Shields the owner (self in standalone combat) and reflects 10% of absorbed damage.", activeKind: "shield", activeValue: 0.052, passiveKind: "damage_reduction", passiveValue: 0.01, passiveDescription: "Woolen Bulwark: +1% companion defense in standalone combat.", bondName: "Hearthbound Vow", bondKind: "shield", bondValue: 0.04, bondDescription: "Hearthbound Vow: +4% shield strength and +5 percentage points of absorbed-damage reflection." },
   EVT_UNIT_010: { activeName: "Caravan Formation", activeDescription: "A flexible restorative support pulse with modest defensive and tempo advantages.", activeKind: "utility", activeValue: 0.05, passiveKind: "haste", passiveValue: 0.02, passiveDescription: "Roadwise: slightly faster support cadence.", bondName: "Long Road", bondKind: "cooldown_reduction", bondValue: 0.04, bondDescription: "Bond 10 shortens Caravan Sentinel support cycles." }
 };
@@ -548,7 +548,7 @@ var ASTERFALL_COMPANIONS = [
   { id: "UNIT_002", name: "Runebound Sentry", description: "Smooths solo and boss damage spikes.", archetype: "Guardian", role: "tank", rarity: "standard", origin: ASTER, unlockRequirements: [req("achievement", "Defeat 100 Old Mines enemies", "OLD_MINES_KILLS", 100)], baseStats: { hp: 260, power: 14, defense: 24, attackSpeed: 2.6 }, activeAbility: ability("UABL_002", "Rune Brace", "Shields the owner and briefly reduces damage taken; part of the shield reflects hits.", 24, "Owner", "shield", 0.06, 1e-3), passiveAbility: passive("damage_reduction", 0.02, "Runic Guard: Rune Brace adds short-duration damage protection."), bondTrait: trait("BOND_002", "Carved Shelter", "shield", 0.04, "Bond 10 strengthens Rune Brace and its shield reflection."), ascensionMaterialId: "RUNEBOUND_CORE" },
   { id: "UNIT_003", name: "Silverbrook Sprite", description: "Small restorative and tempo support.", archetype: "Support", role: "support", rarity: "standard", origin: ASTER, unlockRequirements: [req("skill_level", "Reach Fishing 8", "fishing", 8), req("collection", "Fish at both early Silverbrook pools", "SILVERBROOK_NODES", 2)], baseStats: { hp: 150, power: 12, defense: 10, attackSpeed: 2.2 }, activeAbility: ability("UABL_003", "Silver Current", "Restores the weakest ally and adds a short regeneration effect.", 24, "Lowest-HP ally", "heal", 0.04, 1e-3), passiveAbility: passive("heal", 5e-3, "Flowing Current: healing continues briefly after the initial pulse."), bondTrait: trait("BOND_003", "Deep Current", "heal", 0.05, "Bond 10 strengthens Silver Current healing."), ascensionMaterialId: "WISP_DUST" },
   { id: "UNIT_004", name: "Briarhorn Cub", description: "Durable-target pressure through mild defense shred.", archetype: "Bruiser", role: "damage", rarity: "rare", origin: ASTER, unlockRequirements: [req("monster_mastery", "Reach Forest Troll Mastery 20", "FOREST_TROLL", 20)], baseStats: { hp: 230, power: 25, defense: 18, attackSpeed: 2.4 }, activeAbility: ability("UABL_004", "Briar Charge", "Strikes and briefly exposes the enemy to additional incoming damage.", 20, "Priority target", "damage", 1.2, 6e-3, { secondaryValue: 0.035, durationSeconds: 5 }), passiveAbility: passive("defense_shred", 0.035, "Barkbreaker: Briar Charge makes a struck enemy more vulnerable for 5 seconds."), bondTrait: trait("BOND_004", "Rootbreaker", "damage", 0.04, "Bond 10 further increases Briar Charge damage."), ascensionMaterialId: "THORN_SAP" },
-  { id: "UNIT_005", name: "Lantern Wisp", description: "Interrupt-focused co-op helper.", archetype: "Disruptor", role: "support", rarity: "rare", origin: ASTER, unlockRequirements: [req("monster_mastery", "Reach Lantern Wretch Mastery 20", "LANTERN_WRETCH", 20)], baseStats: { hp: 145, power: 18, defense: 11, attackSpeed: 2 }, activeAbility: ability("UABL_005", "Lantern Snuff", "Interrupts an interruptible enemy cast; deals damage in companion-only combat.", 24, "Casting enemy", "interrupt", 0.55, 4e-3), passiveAbility: passive("haste", 0.015, "Flicker Sense: a small owner Haste bonus remains useful even when enemies cannot be interrupted."), bondTrait: trait("BOND_005", "Afterglow", "cooldown_reduction", 0.06, "Bond 10 shortens the Lantern Snuff cooldown."), ascensionMaterialId: "LANTERNSTEEL_SHARD" },
+  { id: "UNIT_005", name: "Lantern Wisp", description: "Interrupt-focused co-op helper.", archetype: "Disruptor", role: "support", rarity: "rare", origin: ASTER, unlockRequirements: [req("monster_mastery", "Reach Lantern Wretch Mastery 20", "LANTERN_WRETCH", 20)], baseStats: { hp: 145, power: 18, defense: 11, attackSpeed: 2 }, activeAbility: ability("UABL_005", "Lantern Snuff", "Interrupts an interruptible enemy cast; deals damage in companion-only combat.", 24, "Casting enemy", "interrupt", 0.55, 4e-3), passiveAbility: passive("haste", 0.015, "Flicker Sense: a small owner Speed bonus remains useful even when enemies cannot be interrupted."), bondTrait: trait("BOND_005", "Afterglow", "cooldown_reduction", 0.06, "Bond 10 shortens the Lantern Snuff cooldown."), ascensionMaterialId: "LANTERNSTEEL_SHARD" },
   { id: "UNIT_006", name: "Oathbound Page", description: "Boss-progression defensive companion.", archetype: "Guardian", role: "tank", rarity: "rare", origin: ASTER, unlockRequirements: [req("boss_kills", "Defeat The Fallen Knight once", "FALLEN_KNIGHT", 1)], baseStats: { hp: 290, power: 16, defense: 25, attackSpeed: 2.8 }, activeAbility: ability("UABL_006", "Page's Vow", "Creates a protective barrier and briefly reduces incoming damage.", 24, "Owner", "shield", 0.05, 1e-3), passiveAbility: passive("damage_reduction", 0.03, "Oathkeeper: the active vow briefly reinforces the owner after shielding."), bondTrait: trait("BOND_006", "Renewed Vow", "shield", 0.05, "Bond 10 improves the strength of every Vow shield."), ascensionMaterialId: "OATHGLASS_SHARD" },
   { id: "UNIT_007", name: "Gloamknife Shade", description: "Fast rare-target cleanup and execute pressure.", archetype: "Assassin", role: "damage", rarity: "elite", origin: ASTER, unlockRequirements: [req("monster_mastery", "Reach Gloam Mite Mastery 20", "GLOAM_MITE", 20)], baseStats: { hp: 155, power: 29, defense: 10, attackSpeed: 1.7 }, activeAbility: ability("UABL_007", "Gloamstep", "A decisive strike with bonus damage below 30% enemy HP.", 20, "Priority target", "damage", 1.45, 5e-3, { secondaryValue: 0.1 }), passiveAbility: passive("execute", 0.1, "Veiled Edge: Gloamstep is particularly effective against wounded targets.", "target_hp_below_30"), bondTrait: trait("BOND_007", "Final Shadow", "execute", 0.05, "Bond 10 adds another finishing bonus to Gloamstep."), ascensionMaterialId: "GLOAM_DUST" },
   { id: "UNIT_008", name: "Dawnwing", description: "Long-form group sustain.", archetype: "Support", role: "support", rarity: "elite", origin: ASTER, unlockRequirements: [req("skill_level", "Reach Faith 30", "faith", 30)], baseStats: { hp: 180, power: 14, defense: 14, attackSpeed: 2.3 }, activeAbility: ability("UABL_008", "Dawn Pinion", "Protects a low-HP ally and removes damaging periodic effects.", 24, "Lowest-HP ally", "shield", 0.04, 1e-3), passiveAbility: passive("cleanse", 1, "Warm Light: Dawn Pinion can remove damage-over-time effects from its protected ally."), bondTrait: trait("BOND_008", "Second Dawn", "shield", 0.06, "Bond 10 strengthens Dawn Pinion shielding."), ascensionMaterialId: "OATHGLASS_FRAGMENT" },
@@ -46144,16 +46144,16 @@ var WEAPON_BONUS_LABELS = {
   maxHp: "Max HP",
   armor: "Armor",
   ward: "Ward",
-  tenacity: "Tenacity",
+  tenacity: "Armor",
   critRate: "Crit Rate",
   haste: "Speed",
   penetration: "Penetration",
   accuracy: "Accuracy",
-  potency: "Potency",
+  potency: "Ability Power",
   evasion: "Speed",
   critDamage: "Crit Damage",
   abilityDamage: "Ability Power",
-  healingPower: "Healing Power"
+  healingPower: "Ability Power"
 };
 var LEGACY_ROLE_POOL = {
   Tank: ["armor", "maxHp", "ward", "tenacity"],
@@ -47675,7 +47675,7 @@ function damageAfterMitigation(attackPowerValue, abilityCoeff, mitigation, varia
   return crit ? normal * critMultiplier : normal;
 }
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
+// node_modules/@noble/hashes/esm/utils.js
 function isBytes(a) {
   return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array";
 }
@@ -47756,7 +47756,7 @@ function createHasher(hashCons) {
   return hashC;
 }
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/hmac.js
+// node_modules/@noble/hashes/esm/hmac.js
 var HMAC = class extends Hash {
   constructor(hash, _key) {
     super();
@@ -47824,7 +47824,7 @@ var HMAC = class extends Hash {
 var hmac = (hash, key, message) => new HMAC(hash, key).update(message).digest();
 hmac.create = (hash, key) => new HMAC(hash, key);
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
+// node_modules/@noble/hashes/esm/_md.js
 function setBigUint64(view, byteOffset, value, isLE) {
   if (typeof view.setBigUint64 === "function")
     return view.setBigUint64(byteOffset, value, isLE);
@@ -47944,7 +47944,7 @@ var SHA256_IV = /* @__PURE__ */ Uint32Array.from([
   1541459225
 ]);
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
+// node_modules/@noble/hashes/esm/sha2.js
 var SHA256_K = /* @__PURE__ */ Uint32Array.from([
   1116352408,
   1899447441,
@@ -48084,7 +48084,7 @@ var SHA256 = class extends HashMD {
 };
 var sha256 = /* @__PURE__ */ createHasher(() => new SHA256());
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
+// node_modules/@noble/hashes/esm/sha256.js
 var sha2562 = sha256;
 
 // src/server/combat/deterministic-rng.ts
@@ -51636,7 +51636,7 @@ var CLASS_SKILLS = {
   WAYFINDER: [skill("marksmanship", "Marksmanship", "Ranged power"), skill("tracking", "Tracking", "Hunting precision")],
   RAVAGER: [skill("might", "Might", "Weapon power"), skill("breaking", "Breaking", "Armor pressure")],
   HEXWEAVER: [skill("spellcraft", "Spellcraft", "Magical power"), skill("hexcraft", "Hexcraft", "Hex potency")],
-  KNIFE_DANCER: [skill("blade_rhythm", "Blade Rhythm", "Attack rhythm"), skill("precision", "Precision", "Accuracy and evasion")],
+  KNIFE_DANCER: [skill("blade_rhythm", "Blade Rhythm", "Attack rhythm"), skill("precision", "Precision", "Accuracy and dodge")],
   STONECALLER: [skill("resonance", "Resonance", "Support and recovery"), skill("geomancy", "Geomancy", "Protection and resilience")]
 };
 var classSkillsFor = (id2) => CLASS_SKILLS[id2];
@@ -52214,7 +52214,15 @@ function addRolledBonus(stats6, stat, value) {
     stats6.evasion = (stats6.evasion ?? 0) + value * SPEED_DODGE_SHARE;
     return;
   }
+  if (stat === "abilityDamage" || stat === "healingPower" || stat === "potency") {
+    addAbilityPower(stats6, value);
+    return;
+  }
   stats6[stat] = (stats6[stat] ?? 0) + value;
+}
+function addAbilityPower(stats6, value) {
+  stats6.abilityDamage = (stats6.abilityDamage ?? 0) + value;
+  stats6.healingPower = (stats6.healingPower ?? 0) + value;
 }
 function equippedEquipmentBonusStats(state) {
   const character = state.character;
@@ -52227,23 +52235,16 @@ function equippedEquipmentBonusStats(state) {
     const raw2 = state.account.craftedGearInstances?.find((row) => row?.id === instanceId && row?.itemId === itemId);
     const copy = raw2 ? normalizeCraftedGearInstances([raw2])[0] : void 0;
     if (!copy?.equipmentBonuses?.length) continue;
-    for (const bonus of copy.equipmentBonuses) {
-      const value = bonus.basisPoints / 1e4;
-      addRolledBonus(stats6, bonus.stat, value);
-      if (copy.equipmentBonusRollVersion === 8 && bonus.stat === "abilityDamage") stats6.healingPower = (stats6.healingPower ?? 0) + value;
-    }
+    for (const bonus of copy.equipmentBonuses) addRolledBonus(stats6, bonus.stat, bonus.basisPoints / 1e4);
   }
   return stats6;
 }
 function parseEquipmentSetStaticBonus(text4) {
   const result = {};
   for (const match of String(text4 ?? "").matchAll(STATIC_BONUS_RE)) {
-    if (match[2].toLowerCase() === "ability power") {
+    if (/^(?:ability power|potency)$/i.test(match[2])) {
       const value2 = Number(match[1]) / 100;
-      if (Number.isFinite(value2)) {
-        result.abilityDamage = (result.abilityDamage ?? 0) + value2;
-        result.healingPower = (result.healingPower ?? 0) + value2;
-      }
+      if (Number.isFinite(value2)) addAbilityPower(result, value2);
       continue;
     }
     if (match[2].toLowerCase() === "speed") {
@@ -55715,9 +55716,9 @@ var EXPEDITION_ENCOUNTERS = Object.freeze({ ...ASTERFALL_ENCOUNTERS, ...SUNSCAR_
 var counters = [
   { id: "spellbreak", companionIds: ["UNIT_005"], description: "Lantern Wisp preserves its interrupt for dangerous enemy casts.", applies: (t) => t.has("interruptible_cast") },
   { id: "armor_break", companionIds: ["UNIT_004", "UNIT_010", "UNIT_011", "UNIT_021", "GUILD_UNIT_002"], description: "Armor breaker: +3.5% owner Attack and +6% companion strike against guardians or barriers.", applies: (t) => t.has("guardian") || t.has("barrier") },
-  { id: "swarm_hunt", companionIds: ["UNIT_009", "UNIT_017", "UNIT_023"], description: "Swarm hunter: +2.5 percentage points owner Haste and +6% companion strike against swarms.", applies: (t) => t.has("swarm") },
+  { id: "swarm_hunt", companionIds: ["UNIT_009", "UNIT_017", "UNIT_023"], description: "Swarm hunter: +2.5 percentage points owner Speed and +6% companion strike against swarms.", applies: (t) => t.has("swarm") },
   { id: "bulwark", companionIds: ["UNIT_002", "UNIT_006", "UNIT_015", "UNIT_019", "UNIT_022"], description: "Bulwark: +4% owner Defense and +6% companion shielding against heavy pressure.", applies: (t) => t.has("heavy_hit") || t.has("focus") || t.has("execute") },
-  { id: "recovery", companionIds: ["UNIT_003", "UNIT_008", "UNIT_014", "UNIT_018", "UNIT_024"], description: "Recovery: +4% owner Healing Power and +6% companion heals against sustained pressure.", applies: (t) => t.has("dot") || t.has("healing_reduction") },
+  { id: "recovery", companionIds: ["UNIT_003", "UNIT_008", "UNIT_014", "UNIT_018", "UNIT_024"], description: "Recovery: +4% owner Ability Power and +6% companion heals against sustained pressure.", applies: (t) => t.has("dot") || t.has("healing_reduction") },
   { id: "finisher", companionIds: ["UNIT_001", "UNIT_007", "UNIT_013", "UNIT_020"], description: "Finisher: +3% owner Attack and +6% companion strike against self-healing enemies.", applies: (t) => t.has("sustain") }
 ];
 function dungeonCompanionCounterOptions(enemies) {

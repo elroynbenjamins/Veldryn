@@ -151,7 +151,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
  // Slot ids are lowercase content keys; the sheet shows them as a label.
  const slotTitle=(value:string)=>{const text=gl(value);return text.charAt(0).toLocaleUpperCase(language)+text.slice(1)};
  const verdictColor=trade.grade==='improvement'?C.good:trade.grade==='downgrade'?C.bad:trade.grade==='tradeoff'?C.warning:C.muted;
- const STAT_ICONS={attack:'attack',defense:'defense',health:'health',combatPower:'power',critChance:'critChance',critMultiplier:'critDamage',accuracy:'accuracy',evasion:'evasion',haste:'haste',armor:'armor',ward:'ward',tenacity:'tenacity',potency:'potency',penetration:'penetration',combat_speed:'haste',boss_power:'power',damage_reduction:'resistance'} as const;
+ const STAT_ICONS={attack:'attack',defense:'defense',health:'health',combatPower:'power',critChance:'critChance',critMultiplier:'critDamage',accuracy:'accuracy',evasion:'evasion',haste:'haste',armor:'armor',ward:'ward',tenacity:'tenacity',abilityDamage:'potency',potency:'currentHealth',penetration:'penetration',combat_speed:'haste',boss_power:'power',damage_reduction:'resistance'} as const;
  const iconFor=(key:string):StatIconKind=>STAT_ICONS[key as keyof typeof STAT_ICONS]??'power';
  const signedPercent=(value:number)=>formatBonus((value>0?'+':value<0?'-':'')+percent(Math.abs(value)));
  const changedSecondary=new Set(comparison.secondary.map(row=>row.key));

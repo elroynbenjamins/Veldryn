@@ -46,14 +46,23 @@ export const SPEED_DODGE_SHARE=.25;
 /** A rolled bonus shown as "Speed" is Speed, whichever key its receipt was minted under.
  * Haste and Evasion rolls of every version are the one stat: attack speed plus a quarter
  * as much dodge, exactly as set bonuses and the Stat Tree grant it. Receipts keep their
- * key and basis points; only what they do in combat is unified. */
+ * key and basis points; only what they do in combat is unified.
+ * Ability Power works the same way: Ability Damage, Healing Power and Potency rolls all raise
+ * class-skill damage, healing and shields by their full value. */
 function addRolledBonus(stats:Partial<EquipmentSetStats>,stat:EquipmentSetStatKey,value:number){
   if(stat==='haste'||stat==='evasion'){
     stats.haste=(stats.haste??0)+value;
     stats.evasion=(stats.evasion??0)+value*SPEED_DODGE_SHARE;
     return;
   }
+  if(stat==='abilityDamage'||stat==='healingPower'||stat==='potency'){addAbilityPower(stats,value);return;}
   stats[stat]=(stats[stat]??0)+value;
+}
+/** The two channels every Ability Power source feeds. Solo shields read abilityDamage and
+ * co-op shields read healingPower, so shields always follow along with both. */
+function addAbilityPower(stats:Partial<EquipmentSetStats>,value:number){
+  stats.abilityDamage=(stats.abilityDamage??0)+value;
+  stats.healingPower=(stats.healingPower??0)+value;
 }
 
 /** Only exact equipped non-weapon receipts contribute their validated permanent bonuses.
@@ -68,13 +77,7 @@ export function equippedEquipmentBonusStats(state:GameState):Partial<EquipmentSe
     const raw=state.account.craftedGearInstances?.find(row=>row?.id===instanceId&&row?.itemId===itemId);
     const copy=raw?normalizeCraftedGearInstances([raw])[0]:undefined;
     if(!copy?.equipmentBonuses?.length)continue;
-    for(const bonus of copy.equipmentBonuses){
-      const value=bonus.basisPoints/10_000;
-      addRolledBonus(stats,bonus.stat,value);
-      // Only new v8 copies use unified Ability Power. Old receipts retain their
-      // original Ability Damage semantics and values.
-      if(copy.equipmentBonusRollVersion===8&&bonus.stat==='abilityDamage')stats.healingPower=(stats.healingPower??0)+value;
-    }
+    for(const bonus of copy.equipmentBonuses)addRolledBonus(stats,bonus.stat,bonus.basisPoints/10_000);
   }
   return stats;
 }
@@ -82,10 +85,10 @@ export function equippedEquipmentBonusStats(state:GameState):Partial<EquipmentSe
 export function parseEquipmentSetStaticBonus(text:string):Partial<EquipmentSetStats>{
   const result:Partial<EquipmentSetStats>={};
   for(const match of String(text??'').matchAll(STATIC_BONUS_RE)){
-    // Ability Power raises both ability damage and ability healing/shields.
-    if(match[2].toLowerCase()==='ability power'){
+    // Older sets author Ability Power as Potency; both raise ability damage, healing and shields.
+    if(/^(?:ability power|potency)$/i.test(match[2])){
       const value=Number(match[1])/100;
-      if(Number.isFinite(value)){result.abilityDamage=(result.abilityDamage??0)+value;result.healingPower=(result.healingPower??0)+value;}
+      if(Number.isFinite(value))addAbilityPower(result,value);
       continue;
     }
     // Speed is haste plus a quarter as much evasion, as in the simplified Combat 2.0 Speed projection.

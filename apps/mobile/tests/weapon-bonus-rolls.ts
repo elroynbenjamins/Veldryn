@@ -437,6 +437,26 @@ for(const tier of [1,2,3,4,5,7,9])for(const rarity of ['common','uncommon','rare
 }
 console.log('PASS: Haste- and Evasion-keyed rolls are one Speed stat in combat');
 
+// Ability Power is one stat too: whichever key and version minted it, a roll raises ability
+// damage and healing (and with them shields) by its full value.
+{
+ const base=activeEquipmentBuildStats(without);
+ for(const [stat,version] of [['abilityDamage',9],['healingPower',9],['abilityDamage',11]] as const){
+  let checked=false;
+  for(const rarity of ['common','uncommon','rare','epic','legendary','mythic'] as const){
+   const range=weaponBonusRange(5,stat,version,rarity),filler=weaponBonusRange(5,'critRate',version,rarity);if(!range||!filler)continue;
+   const record=normalizeCraftedGearInstances([{...normalized,weaponBonusRollVersion:version,weaponBonuses:[{stat,basisPoints:range[0]},{stat:'critRate',basisPoints:filler[0]}]} as CraftedGearInstance])[0];
+   if(record.weaponBonuses?.length!==2)continue;
+   const build=activeEquipmentBuildStats(withInstance(record)),value=range[0]/10_000;
+   close(build.abilityDamage-base.abilityDamage,value,'v'+version+' '+stat+' roll must raise ability damage');
+   close(build.healingPower-base.healingPower,value,'v'+version+' '+stat+' roll must raise healing and co-op shields');
+   checked=true;break;
+  }
+  ok(checked,'no valid v'+version+' '+stat+' receipt for the T5 weapon');
+ }
+}
+console.log('PASS: every Ability Power roll boosts damage, healing and shields');
+
 // One curve for all Speed: full value to 20% nominal, half above, capped at 50%, and the
 // order in which gear and tree Speed are added cannot change the total.
 {

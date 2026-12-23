@@ -390,8 +390,8 @@ export function simulateStoryBossBattle(boss:StoryBossEncounter,player:FallenKni
   // speed-up, guards and restoration. Retired healing/shield multipliers are ignored.
   const abilityPower=1+clamp(player.tonicAbilityPower??0,0,1);
   const ap=abilityPower;
-  // Gear Ability Damage stacks with Harmony on skill damage only; gear Healing
-  // Power already reaches restoration through classHealingMultiplier.
+  // Gear Ability Power stacks with Harmony on skill damage here; its healing half
+  // already reaches restoration through classHealingMultiplier.
   const skillDamage=ap*(1+clamp(player.gearAbilityDamage??0,0,.5));
   const playerAttackIntervalMs=clamp(Math.round(2350/Math.max(.65,(1+player.haste)*player.actionSpeedMultiplier)),900,3200);
   let nextClassReadyAtMs=0,fortressFollowup=false,skillStrikePending=false;

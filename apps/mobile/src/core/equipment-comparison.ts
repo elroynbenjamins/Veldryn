@@ -22,6 +22,7 @@ export function equipmentComparison(state:GameState,projected:GameState){
   ...(dodgeDelta*speedDelta>0?[]:[{key:'evasion',label:'Dodge chance',before:before.evasion,after:after.evasion}] as const),
   {key:'armor',label:'Armor bonus',before:before.armor+before.tenacity,after:after.armor+after.tenacity},
   {key:'ward',label:'Ward',before:before.ward,after:after.ward},
+  {key:'abilityDamage',label:'Ability Power',before:before.abilityDamage,after:after.abilityDamage},
   {key:'potency',label:'Recovery bonus',before:before.potency,after:after.potency},
   {key:'penetration',label:'Penetration',before:before.penetration,after:after.penetration},
  ] as const;

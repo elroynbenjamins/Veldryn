@@ -243,25 +243,36 @@ disposable suite installs all 30 files on a clean cluster instead.
 3. Apply `20261223090000_market_vendor_floor_guard_v20.sql`. Still inert: it
    constrains corridors and clamps quotes, and every material corridor already
    satisfies it.
-4. Apply `20261221151000_market_release_activation_v18.sql`. The Market opens.
+4. Apply `20261223120000_market_partial_fills_v21.sql`. Still inert, and the
+   largest of the inert steps: it re-creates the resource settlement routine
+   (without the listing-time lot check, which must not judge a stack the
+   market itself cut), redefines the eligible-offer view for the same reason,
+   and adds the split, the fill plan, the quote and the buy wrapper.
+5. Apply `20261223130000_market_category_fees_v22.sql`. Still inert, but this
+   is the step that MOVES DATA: it raises 19 of the 27 resource floors to
+   clear the vendor at 8%, and adds a `fee_basis_points` column to the price
+   bands and to the completed-sale ledger. Rows written before it keep 500 and
+   stay valid. It must never be applied without V21, because both re-create
+   the settlement routine and V22's copy is the later one.
+6. Apply `20261221151000_market_release_activation_v18.sql`. The Market opens.
    This is the only step a player can see, and the only one to undo.
-5. Ship a client build (the two release flags in
+7. Ship a client build (the two release flags in
    `apps/mobile/src/core/release-flags.ts` are already on; without the steps
    above the client simply shows no Market entry).
 
-Steps 1 to 3 are inert and can land well before step 4; step 4 is reversible
-with the kill switch.
+Steps 1 to 5 are inert and can land well before step 6; step 6 is reversible
+with the kill switch. V21 and V22 go together or not at all.
 
 **Those four are not the whole cutover.** Production (`nyjwigipamnvpdvpauuv`) was
 checked on 2026-12-23 by object existence rather than migration names, and it
 holds only the early custody foundation: 17 `private.market_*` tables and
 functions, through `20261108175500_market_gold_purchase_private_v3`. It has no
 price bands, no lot or tax policy, no browse read model, no acquisition or abuse
-policy, no public wrappers. The Market cutover is therefore **25 migrations**:
+policy, no public wrappers. The Market cutover is therefore **27 migrations**:
 the 22 private-chain files from
 `20261108181000_market_purchase_claims_private_v4.sql` through
 `20261221150000_market_authenticated_surface_v18.sql` in version order, then
-V19, then V20, then activation.
+V19, then V20, then V21 and V22, then activation.
 
 **Apply activation out of version order, last.** Its version
 (`20261221151000`) sorts BEFORE V19 (`20261222160000`) and V20

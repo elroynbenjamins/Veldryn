@@ -231,6 +231,8 @@ export const TURKISH_COVERAGE = {
   "Effect gem": "Etki taşı",
   "Offhand": "İkinci el",
   "Personal power weighting": "Kişisel güç ağırlığı",
+  "Temporary adjustment": "Geçici ayarlama",
+  "Temporary Combat Power change; actual stats and effects are unchanged": "Geçici Savaş Gücü değişikliği; gerçek özellikler ve etkiler değişmedi",
   "Combat Power shifted from the companion rating; actual stats and effects are unchanged": "Savaş Gücü yoldaş puanından etkilendi; gerçek özellikler ve etkiler değişmedi",
   "Icon · background · border · Pet · badges": "Simge · arka plan · çerçeve · Evcil hayvan · rozetler",
   "NEXT ACTION": "SONRAKİ ADIM",

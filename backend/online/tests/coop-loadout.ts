@@ -45,6 +45,22 @@ for(const definition of CLASSES){
  assert.equal(deriveOnlineCoopLoadout('owner',state,3).legalEquipment,false,'wrong-slot gear cannot publish an eligible loadout');
 }
 
+// A temporary rating reduction moves the published rating (display, entry gates,
+// brackets) but never the stats, nor the rating that scales combat strength.
+{
+ const state=createCharacter(newGame(0),'IRONWARDEN','Adjusted Rating');state.character!.level=25;state.character!.xp=legacyCharacterTotalXpAtLevel(25);
+ state.character!.equipment=Object.fromEntries(noviceSetFor('IRONWARDEN').slots.map(slot=>[slot,noviceItemId('IRONWARDEN',slot)]));
+ const plain=deriveOnlineCoopLoadout('owner',state,1);
+ assert.equal('unadjustedCombatPower' in plain,false,'unadjusted characters keep their existing loadout hash');
+ const adjusted=deriveOnlineCoopLoadout('owner',{...state,combatPowerAdjustment:{characterId:state.character!.id,reduction:100,startsAtMs:Date.now()-1000,endsAtMs:Date.now()+3_600_000}},1);
+ assert.equal(adjusted.combatPower,plain.combatPower!-100);assert.equal(adjusted.unadjustedCombatPower,plain.combatPower);
+ assert.deepEqual(adjusted.stats,plain.stats);
+ const freeze=(record:typeof plain,minCombatPower?:number)=>resolveAndFreezeLoadout({accountId:'owner',characterId:record.characterId,loadoutId:'current',expectedRevision:1,minLevel:1,minCombatPower,syncLevel:25,repository:{getOwnedLoadout:()=>record}});
+ assert.equal(freeze(adjusted).unadjustedCombatPower,plain.combatPower,'the frozen snapshot keeps the strength rating');
+ assert.deepEqual(freeze(adjusted).normalized,freeze(plain).normalized);
+ assert.ok(freeze(plain,plain.combatPower));assert.throws(()=>freeze(adjusted,plain.combatPower),/dungeon_power_requirement/);
+}
+
 // An active Companion Trial reserves its team for companion-only activities,
 // but does not prevent a player from bringing that owned companion into a dungeon.
 const trialDungeonState=createCharacter(newGame(0),'IRONWARDEN','Trial Dungeon');

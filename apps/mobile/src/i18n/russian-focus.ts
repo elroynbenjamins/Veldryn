@@ -198,6 +198,8 @@ export const RUSSIAN_FOCUS_ROWS = {
   "Effect gem": "Самоцвет эффектов",
   "Offhand": "Вторая рука",
   "Personal power weighting": "Доля личной боевой мощи",
+  "Temporary adjustment": "Временная корректировка",
+  "Temporary Combat Power change; actual stats and effects are unchanged": "Временное изменение боевой мощи; реальные характеристики и эффекты не изменились",
   "Combat Power shifted from the companion rating; actual stats and effects are unchanged": "Часть боевой мощи перенесена из оценки спутника в личную мощь; реальные характеристики и эффекты не изменились",
   "Icon · background · border · Pet · badges": "Значок · фон · рамка · питомец · значки отличия",
   "NEXT ACTION": "СЛЕДУЮЩЕЕ ДЕЙСТВИЕ",

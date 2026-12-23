@@ -531,6 +531,7 @@ export const RUSSIAN_FOCUS_ROWS = {
   "Penetration": "Пробивание",
   "Ability Damage": "Урон умений",
   "Healing Power": "Сила лечения",
+  "Ability Power": "Сила умений",
   "Combat speed bonus": "Бонус скорости боя",
   "Boss power bonus": "Бонус силы против боссов",
   "Damage reduction": "Снижение урона",

@@ -127,13 +127,13 @@ export const DUNGEON_GEM_EFFECT_ROWS={
     "Kutsama"
   ],
   "gem:haste_bonus": [
-    "Haste",
-    "Eile",
-    "Celeridad",
-    "Haast",
-    "Rapidità",
-    "Hâte",
-    "Ускорение",
+    "Speed",
+    "Tempo",
+    "Velocidad",
+    "Snelheid",
+    "Velocità",
+    "Vitesse",
+    "Скорость",
     "Hız"
   ],
   "gem:opportunist_ready": [

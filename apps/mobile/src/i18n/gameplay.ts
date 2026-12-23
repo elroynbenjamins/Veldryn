@@ -522,6 +522,7 @@ const common={
  "Evasion":["Evasion","Ausweichen","Evasión","Ontwijking","Schivata","Esquive"],
  "Haste":["Haste","Tempo","Celeridad","Snelheid","Rapidità","Célérité"],
  "Speed":["Speed","Tempo","Velocidad","Snelheid","Velocità","Vitesse"],
+ "Ability Power":["Ability Power","Fähigkeitskraft","Poder de habilidad","Vaardigheidskracht","Potere delle abilità","Puissance des compétences"],
  "Dodge chance":["Dodge chance","Ausweichchance","Probabilidad de esquivar","Ontwijkkans","Probabilità di schivata","Chance d'esquive"],
  "Armor bonus":["Armor bonus","Rüstungsbonus","Bono de armadura","Pantserbonus","Bonus armatura","Bonus d'armure"],
  "Ward":["Ward","Schutz","Protección","Bescherming","Protezione","Protection"],

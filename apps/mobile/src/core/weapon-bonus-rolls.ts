@@ -12,10 +12,10 @@ export interface WeaponBonusRoll{stat:WeaponBonusStat;basisPoints:number;}
 export const WEAPON_BONUS_ROLL_VERSION=11;
 export type WeaponBonusRollVersion=1|2|3|4|5|6|7|8|9|10|11;
 export const WEAPON_BONUS_LABELS:Readonly<Record<WeaponBonusStat,string>>={
-  maxHp:'Max HP',armor:'Armor',ward:'Ward',tenacity:'Tenacity',
+  maxHp:'Max HP',armor:'Armor',ward:'Ward',tenacity:'Armor',
   critRate:'Crit Rate',haste:'Speed',penetration:'Penetration',
-  accuracy:'Accuracy',potency:'Potency',evasion:'Speed',critDamage:'Crit Damage',
-  abilityDamage:'Ability Power',healingPower:'Healing Power',
+  accuracy:'Accuracy',potency:'Ability Power',evasion:'Speed',critDamage:'Crit Damage',
+  abilityDamage:'Ability Power',healingPower:'Ability Power',
 };
 const LEGACY_ROLE_POOL:Readonly<Record<'Tank'|'Damage'|'Support',readonly LegacyWeaponBonusStat[]>>={
   Tank:['armor','maxHp','ward','tenacity'],

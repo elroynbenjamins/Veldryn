@@ -7,7 +7,7 @@ import {CLASSES} from '../content/classes';
 import {itemDef} from '../content/items';
 import {equipNoviceSet} from '../core/game';
 import {equipmentScreenModel} from '../core/equipment-screen';
-import {displayAbilityPowerV2,displayPercent,displayStat} from '../core/stat-display';
+import {displayAbilityPowerV2,displayPercent,displaySetBonusText,displayStat} from '../core/stat-display';
 import {TutorialBeacon} from '../components/TutorialBeacon';
 import {noviceSetProgress} from '../core/character-appearance';
 import {Panel} from '../components/Panel';
@@ -250,7 +250,7 @@ export function CharacterScreen({state,confirmedTree,onEquip,onEquipInstance,onE
           </Pressable>
           <SetStripes count={count} total={set!.itemIds.length} next={nextBonus} accent={gearAccent} marker={gameplayAccentV2(C,'quests')} empty={C.line} label={gt('Set progress')}/>
           <Text style={s.toolMuted}>{nextBonus?profileT(language,'Next bonus at {count} pieces',{count:nextBonus}):profileT(language,'All set milestones reached')}</Text>
-          {expandedSet===set!.id&&([{pieces:2,text:set!.twoPiece},{pieces:4,text:set!.fourPiece},{pieces:6,text:set!.sixPiece},{pieces:8,text:set!.eightPiece},{pieces:10,text:set!.tenPiece}].map(row=><View key={row.pieces} style={s.setBonusRow}><Text style={[s.detailName,{color:count>=row.pieces&&(row.pieces!==6||isLiveSixPieceBonus(set!))?C.good:C.muted}]}>{row.pieces}pc · {profileText(language,count<row.pieces?'Locked':row.pieces===6&&!isLiveSixPieceBonus(set!)?'Not active yet':'Active')}</Text><Text style={s.detailStats}>{profileText(language,row.text)}</Text></View>))}
+          {expandedSet===set!.id&&([{pieces:2,text:set!.twoPiece},{pieces:4,text:set!.fourPiece},{pieces:6,text:set!.sixPiece},{pieces:8,text:set!.eightPiece},{pieces:10,text:set!.tenPiece}].map(row=><View key={row.pieces} style={s.setBonusRow}><Text style={[s.detailName,{color:count>=row.pieces&&(row.pieces!==6||isLiveSixPieceBonus(set!))?C.good:C.muted}]}>{row.pieces}pc · {profileText(language,count<row.pieces?'Locked':row.pieces===6&&!isLiveSixPieceBonus(set!)?'Not active yet':'Active')}</Text><Text style={s.detailStats}>{profileText(language,displaySetBonusText(row.text))}</Text></View>))}
         </View>})}
         {equippedSets.length>2?<Pressable accessibilityRole="button" accessibilityState={{expanded:showAllSets}} onPress={()=>setShowAllSets(value=>!value)} style={s.toolSecondaryLink}><Text style={s.allStatsText}>{showAllSets?profileT(language,'Show fewer sets'):profileT(language,'Show all sets')} · {equippedSets.length} {showAllSets?'⌃':'›'}</Text></Pressable>:null}
       </View>}
@@ -308,7 +308,7 @@ export function CharacterScreen({state,confirmedTree,onEquip,onEquipInstance,onE
             <Text style={s.qualityValue}>{setCount}/{selectedSet.itemIds.length}</Text><Text style={s.allStatsText}>{showSelectedSet?'⌃':'›'}</Text>
           </Pressable>
           <SetStripes count={setCount} total={selectedSet.itemIds.length} next={nextMilestone?.pieces} accent={gearAccent} marker={questAccent} empty={C.line} label={gt('Set progress')}/>
-          {showSelectedSet?selectedMilestones.map(row=>{const pending=row.pieces===6&&!isLiveSixPieceBonus(selectedSet),active=row.pieces<=setCount&&!pending;return <View key={row.pieces} style={s.setBonusRow}><Text style={[s.rollLabel,{color:active?C.good:pending?C.warning:C.muted}]}>{row.pieces}pc · {profileText(language,row.pieces>setCount?'Locked':pending?'Not active yet':active?'Active':'Locked')}</Text><Text style={s.detailStats}>{profileText(language,row.text)}</Text></View>}):null}
+          {showSelectedSet?selectedMilestones.map(row=>{const pending=row.pieces===6&&!isLiveSixPieceBonus(selectedSet),active=row.pieces<=setCount&&!pending;return <View key={row.pieces} style={s.setBonusRow}><Text style={[s.rollLabel,{color:active?C.good:pending?C.warning:C.muted}]}>{row.pieces}pc · {profileText(language,row.pieces>setCount?'Locked':pending?'Not active yet':active?'Active':'Locked')}</Text><Text style={s.detailStats}>{profileText(language,displaySetBonusText(row.text))}</Text></View>}):null}
         </View>:null}
         {showMore&&selected.item?<View style={StyleSheet.absoluteFill} pointerEvents="box-none"><Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={()=>setShowMore(false)}/><Pressable accessibilityRole="button" disabled={busy!==null} onPress={()=>{closeInspector();void run(selected.slot,()=>onUnequip(selected.slot),profileT(language,'{name} moved to Inventory.',{name:selected.item!.name}))}} style={s.unequipLink}><Text style={s.detailStats}>{busy===selected.slot?profileT(language,'Removing…'):profileT(language,'Unequip')}</Text></Pressable></View>:null}
       </View>

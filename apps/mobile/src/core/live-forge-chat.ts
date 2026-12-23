@@ -1,7 +1,7 @@
 import {readForgeSystemAnnouncement,type ForgeSystemAnnouncement} from './forge-system-announcements';
 import {displayStatPrecise} from './stat-display';
 
-const ROLL_LABELS={maxHp:'Max HP',armor:'Defense',ward:'Ward',tenacity:'Tenacity',critRate:'Crit Rate',haste:'Speed',penetration:'Penetration',accuracy:'Accuracy',potency:'Potency',evasion:'Evasion',critDamage:'Crit Damage',abilityDamage:'Ability Power',healingPower:'Healing Power'} as const;
+const ROLL_LABELS={maxHp:'Max HP',armor:'Defense',ward:'Ward',tenacity:'Defense',critRate:'Crit Rate',haste:'Speed',penetration:'Penetration',accuracy:'Accuracy',potency:'Ability Power',evasion:'Speed',critDamage:'Crit Damage',abilityDamage:'Ability Power',healingPower:'Ability Power'} as const;
 /** Every bonus-roll rule version an item may have been minted under. Extend this
  * together with WEAPON_BONUS_ROLL_VERSION / EQUIPMENT_BONUS_ROLL_VERSION, or newly
  * crafted items lose their roll-quality line in Forge chat. */

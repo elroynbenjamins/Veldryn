@@ -11,16 +11,18 @@ import type {GameState} from './types';
 export function equipmentComparison(state:GameState,projected:GameState){
  const before=effectiveStats(state),after=effectiveStats(projected);
  const effectBefore=equippedEffectGemBonuses(state),effectAfter=equippedEffectGemBonuses(projected);
+ const speedDelta=after.haste-before.haste,dodgeDelta=after.evasion-before.evasion;
  const otherStats=[
   {key:'critChance',label:'Crit chance',before:before.critChance,after:after.critChance},
   {key:'critMultiplier',label:'Crit damage multiplier',before:before.critMultiplier,after:after.critMultiplier},
   {key:'accuracy',label:'Accuracy',before:before.accuracy,after:after.accuracy},
-  {key:'evasion',label:'Dodge chance',before:before.evasion,after:after.evasion},
   {key:'haste',label:'Speed',before:before.haste,after:after.haste},
-  {key:'armor',label:'Armor bonus',before:before.armor,after:after.armor},
+  // Speed carries its own share of dodge, so dodge only gets a row when Speed does not
+  // already tell the player which way it went (an Elusive gem, an old Evasion set).
+  ...(dodgeDelta*speedDelta>0?[]:[{key:'evasion',label:'Dodge chance',before:before.evasion,after:after.evasion}] as const),
+  {key:'armor',label:'Armor bonus',before:before.armor+before.tenacity,after:after.armor+after.tenacity},
   {key:'ward',label:'Ward',before:before.ward,after:after.ward},
-  {key:'tenacity',label:'Tenacity',before:before.tenacity,after:after.tenacity},
-  {key:'potency',label:'Potency',before:before.potency,after:after.potency},
+  {key:'potency',label:'Recovery bonus',before:before.potency,after:after.potency},
   {key:'penetration',label:'Penetration',before:before.penetration,after:after.penetration},
  ] as const;
  const combatEffects=[
@@ -49,6 +51,8 @@ export function equipmentComparison(state:GameState,projected:GameState){
    }))}];
  });
  return {before,after,
+  // Every percentage stat the build has, moved or not, in the player-facing vocabulary.
+  stats:otherStats.filter(row=>Math.abs(row.after-row.before)>1e-9||row.key!=='evasion'&&Math.abs(row.before)>1e-9),
   secondary:otherStats.filter(row=>Math.abs(row.after-row.before)>1e-9),
   effects:combatEffects.filter(row=>Math.abs(row.after-row.before)>1e-9),
   sets:sets.filter(row=>row.before!==row.after)};

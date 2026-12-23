@@ -94,5 +94,5 @@ export function regionalSecondaryExchange(
 export function formatRegionalEnemySecondaryStats(monster:MonsterDef){
   const stats=regionalEnemySecondaryStats(monster);
   const haste=Math.round(stats.haste*100);
-  return `ACC ${Math.round(stats.accuracy*100)}% · EVA ${Math.round(stats.evasion*100)}% · CRIT ${Math.round(stats.critChance*100)}% ×${stats.critMultiplier.toFixed(2)} · HASTE ${haste>=0?'+':''}${haste}%`;
+  return `ACC ${Math.round(stats.accuracy*100)}% · DODGE ${Math.round(stats.evasion*100)}% · CRIT ${Math.round(stats.critChance*100)}% ×${stats.critMultiplier.toFixed(2)} · SPEED ${haste>=0?'+':''}${haste}%`;
 }

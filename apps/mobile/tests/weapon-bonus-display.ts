@@ -26,6 +26,20 @@ const legacy=weaponBonusComparisonRows([{stat:'ward',basisPoints:100},{stat:'pen
 check(legacy.length===3&&legacy.some(row=>row.stat==='ward'&&row.deltaBps===-100)
   &&legacy.some(row=>row.stat==='penetration'&&row.deltaBps===-150),
   'Old Ward and Penetration roll values must remain visible in equipment comparisons');
+check(introduced[0].stat==='abilityDamage'&&introduced[0].afterStat==='potency',
+  'A retired roll reports the stat it merged into but keeps its own key for range grading');
+// The same stat minted under two keys is one row, not a loss next to a gain.
+const speed=weaponBonusComparisonRows([{stat:'evasion',basisPoints:120}],[{stat:'haste',basisPoints:170}]);
+check(speed.length===1&&speed[0].stat==='haste'&&speed[0].deltaBps===50&&speed[0].beforeStat==='evasion',
+  'Old Evasion and Haste rolls must compare as one Speed row');
+const both=weaponBonusComparisonRows([{stat:'evasion',basisPoints:100},{stat:'haste',basisPoints:150}],[]);
+check(both.length===1&&both[0].beforeBps===250&&both[0].beforeStat===undefined,'Two merged rolls add up and have no single range');
+for(const language of SUPPORTED_LANGUAGES){
+  check(weaponBonusStatText(language,'evasion')===weaponBonusStatText(language,'haste'),language+' evasion must read Speed');
+  for(const stat of ['healingPower','potency'] as const)
+    check(weaponBonusStatText(language,stat)===weaponBonusStatText(language,'abilityDamage'),language+' '+stat+' must read Ability Power');
+}
+check(weaponBonusStatText('en','abilityDamage')==='Ability Power','Ability Power name');
 check(weaponBonusComparisonRows([],[]).length===0,'Unrolled copies should have no bonus table');
 check(new Set(WEAPON_BONUS_CURRENT_POOL).size===9,'Nine class-neutral live roll types expected (v11 also drops healingPower: abilityDamage carries Ability Power)');
 const nonWeapon=V33_EQUIPMENT_RECIPES.find(row=>row.v33EquipmentTier==='T1'&&itemDef(row.output.itemId).slot==='chest');

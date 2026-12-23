@@ -3,23 +3,39 @@ import {WEAPON_BONUS_CURRENT_POOL,type WeaponBonusRoll,type WeaponBonusStat} fro
 /** Presentation-only comparison of the *exact* current and candidate weapon receipts.
  * Never blends in gems, set bonuses, quality, or overall combat-power calculations. */
 export interface WeaponBonusChange{
+  /** The merged stat this row reports. */
   stat:WeaponBonusStat;
+  /** The key each copy was minted under, for grading against its own range. Missing when
+   * a copy has no such roll, or two that merged and so share no single range. */
+  beforeStat?:WeaponBonusStat;
+  afterStat?:WeaponBonusStat;
   beforeBps:number;
   afterBps:number;
   deltaBps:number;
 }
 
-const DISPLAY_ORDER:readonly WeaponBonusStat[]=[...new Set<WeaponBonusStat>([...WEAPON_BONUS_CURRENT_POOL,'ward','penetration','tenacity','potency','abilityDamage','healingPower'])];
+/** Retired roll keys and the stat each merged into. Receipts keep their key; only the
+ * comparison folds them, so swapping an old Evasion roll for a Speed roll reads as one row. */
+const MERGED_STAT:Partial<Record<WeaponBonusStat,WeaponBonusStat>>={evasion:'haste',healingPower:'abilityDamage',potency:'abilityDamage',tenacity:'armor'};
+export function mergedBonusStat(stat:WeaponBonusStat):WeaponBonusStat{return MERGED_STAT[stat]??stat;}
+
+const DISPLAY_ORDER:readonly WeaponBonusStat[]=[...new Set<WeaponBonusStat>([...WEAPON_BONUS_CURRENT_POOL,'ward','penetration','abilityDamage'])];
 
 export function weaponBonusComparisonRows(
   current?:readonly WeaponBonusRoll[],candidate?:readonly WeaponBonusRoll[],
 ):WeaponBonusChange[]{
-  const before=new Map<WeaponBonusStat,number>(),after=new Map<WeaponBonusStat,number>();
-  for(const bonus of current??[])before.set(bonus.stat,bonus.basisPoints);
-  for(const bonus of candidate??[])after.set(bonus.stat,bonus.basisPoints);
+  const collect=(rolls?:readonly WeaponBonusRoll[])=>{
+    const totals=new Map<WeaponBonusStat,{bps:number;source?:WeaponBonusStat}>();
+    for(const roll of rolls??[]){
+      const stat=mergedBonusStat(roll.stat),held=totals.get(stat);
+      totals.set(stat,held?{bps:held.bps+roll.basisPoints}:{bps:roll.basisPoints,source:roll.stat});
+    }
+    return totals;
+  };
+  const before=collect(current),after=collect(candidate);
   return DISPLAY_ORDER.filter(stat=>before.has(stat)||after.has(stat)).map(stat=>{
-    const beforeBps=before.get(stat)??0,afterBps=after.get(stat)??0;
-    return {stat,beforeBps,afterBps,deltaBps:afterBps-beforeBps};
+    const beforeBps=before.get(stat)?.bps??0,afterBps=after.get(stat)?.bps??0;
+    return {stat,beforeStat:before.get(stat)?.source,afterStat:after.get(stat)?.source,beforeBps,afterBps,deltaBps:afterBps-beforeBps};
   });
 }
 

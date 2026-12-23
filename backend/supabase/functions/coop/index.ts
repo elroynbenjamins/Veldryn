@@ -45775,6 +45775,18 @@ function companionCombatContribution(state) {
 }
 var COMBAT_COMPANION_IDS = COMBAT_COMPANIONS.map((entry2) => entry2.id);
 
+// ../apps/mobile/src/core/combat-power-adjustment.ts
+function parseCombatPowerAdjustment(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return void 0;
+  const { characterId, reduction, startsAtMs, endsAtMs } = value;
+  if (typeof characterId !== "string" || !characterId || !Number.isSafeInteger(reduction) || reduction <= 0 || !Number.isFinite(startsAtMs) || !Number.isFinite(endsAtMs) || endsAtMs <= startsAtMs) return void 0;
+  return { characterId, reduction, startsAtMs, endsAtMs };
+}
+function activeCombatPowerReduction(state, nowMs = Date.now()) {
+  const adjustment = parseCombatPowerAdjustment(state.combatPowerAdjustment);
+  return adjustment && adjustment.characterId === state.character?.id && nowMs >= adjustment.startsAtMs && nowMs < adjustment.endsAtMs ? adjustment.reduction : 0;
+}
+
 // ../apps/mobile/src/core/equipment-class-compatibility.ts
 function equipmentClassCompatible(item, classId) {
   if (item.classRestriction && item.classRestriction !== classId) return false;
@@ -52704,7 +52716,7 @@ var statScore = (stats6, level, classId) => Math.max(0, Math.round(
 ));
 function combatPowerRating(state, confirmedTree, nativeGemPreview) {
   const character = state.character;
-  if (!character) return { total: 0, player: 0, companion: 0, rows: [] };
+  if (!character) return { total: 0, unadjustedTotal: 0, player: 0, companion: 0, rows: [] };
   const powerLevel = Number.isSafeInteger(character.xp) && character.xp >= 0 ? characterLevelFromXp(character.xp) : Math.max(1, character.level);
   const stats6 = effectiveStats(state, confirmedTree, void 0, nativeGemPreview), player2 = statScore(stats6, powerLevel, character.classId);
   const beforeTree = confirmedTree ? statScore(effectiveStats(state, void 0, void 0, nativeGemPreview), powerLevel, character.classId) : player2;
@@ -52738,7 +52750,10 @@ function combatPowerRating(state, confirmedTree, nativeGemPreview) {
   if (confirmedTree && Object.values(confirmedTree).some((value) => value !== 0)) rows3.push({ id: "stat_tree", label: "Stat Tree", value: player2 - beforeTree, detail: "Confirmed active-build stat contribution; conditional combat effects not rated separately" });
   if (rating.reallocated > 0) rows3.push({ id: "allocation", label: "Personal power weighting", value: rating.reallocated, detail: "Combat Power shifted from the companion rating; actual stats and effects are unchanged" });
   rows3.push({ id: "companion", label: "Combat companion", value: rating.companion, detail: def && progress ? `${def.name} \xB7 Lv. ${progress.level} \xB7 Bond ${progress.bondLevel}` : "No combat companion equipped" });
-  return { total: rating.total, player: rating.player, companion: rating.companion, rows: rows3 };
+  const reduction = Math.min(rating.total, activeCombatPowerReduction(state)), total = rating.total - reduction;
+  if (reduction > 0) rows3.push({ id: "adjustment", label: "Temporary adjustment", value: -reduction, detail: "Temporary Combat Power change; actual stats and effects are unchanged" });
+  const companion = Math.min(rating.companion, total);
+  return { total, unadjustedTotal: rating.total, player: total - companion, companion, rows: rows3 };
 }
 
 // src/server/expeditions/content/event-expeditions.ts
@@ -54977,6 +54992,7 @@ function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selec
   if (companionId) assertCompanionIdle(state, companionId, { allowActiveTrial: true });
   const combatCompanion = companionId ? companionOwned(state)[companionId] : void 0;
   if (companionId && !combatCompanion) throw new Error("missing_companion_progress");
+  const rating = combatPowerRating(state, treeEffects);
   const record3 = {
     accountId,
     characterId: character.id,
@@ -54984,7 +55000,8 @@ function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selec
     loadoutId: "current",
     revision: version,
     characterLevel: character.level,
-    combatPower: combatPowerRating(state, treeEffects).total,
+    combatPower: rating.total,
+    ...rating.unadjustedTotal !== rating.total ? { unadjustedCombatPower: rating.unadjustedTotal } : {},
     combatScalingLevel,
     dungeonUnlocked: true,
     legalEquipment,
@@ -57482,6 +57499,7 @@ function resolveAndFreezeLoadout(input) {
     readiness,
     dungeonPower: dungeonPowerIndex({ normalized, companion: record3.stats.combatCompanion }),
     ...Number.isFinite(record3.combatPower) ? { combatPower: record3.combatPower } : {},
+    ...Number.isFinite(record3.unadjustedCombatPower) ? { unadjustedCombatPower: record3.unadjustedCombatPower } : {},
     characterLevel: record3.characterLevel,
     // Omitted when the build grants none, so no existing snapshot hash moves.
     ...record3.statTreeEffectFamilies?.length ? { statTreeEffectFamilies: [...record3.statTreeEffectFamilies].sort() } : {}
@@ -57746,9 +57764,10 @@ var MemoryQModeRunRepository = class {
 function combatant(snapshot) {
   return combatantFromVerifiedSnapshot(snapshot.normalized.snapshot, snapshot.normalized.abilities);
 }
+var strengthPower = (snapshot) => snapshot.unadjustedCombatPower ?? snapshot.combatPower;
 function regionalCombatant(snapshot, expeditionId, balanceVersion) {
   const base = combatant(snapshot);
-  const boost = regionalCombatPowerBoost(expeditionId, snapshot.combatPower, balanceVersion === REGIONAL_DUNGEON_BALANCE_VERSION);
+  const boost = regionalCombatPowerBoost(expeditionId, strengthPower(snapshot), balanceVersion === REGIONAL_DUNGEON_BALANCE_VERSION);
   if (boost === 1) return base;
   const survival = 1 + (boost - 1) * 0.7;
   return { ...base, stats: {
@@ -57780,12 +57799,12 @@ var QModeService = class {
     const player2 = regionalCombatant(input.controllerSnapshot, input.expeditionId, input.balanceVersion);
     const preferred = new Set(input.preferredProfileIds ?? []);
     const regionalEnabled = input.balanceVersion === REGIONAL_DUNGEON_BALANCE_VERSION;
-    const hostBoost = regionalCombatPowerBoost(input.expeditionId, input.controllerSnapshot.combatPower, regionalEnabled);
+    const hostBoost = regionalCombatPowerBoost(input.expeditionId, strengthPower(input.controllerSnapshot), regionalEnabled);
     const players = [player2, ...allies.map((ally) => {
       const base = regionalCombatant(ally.snapshot, input.expeditionId, input.balanceVersion);
       if (input.controllerSnapshot.normalized.normalizationVersion === COOP_HOST_LEVEL_NORMALIZATION_VERSION || !ally.echo || !preferred.has(ally.echo.profileId)) return base;
-      const donorBoost = regionalCombatPowerBoost(input.expeditionId, ally.snapshot.combatPower, regionalEnabled);
-      return scaleSocialEchoToHost(base, input.controllerSnapshot.combatPower, ally.snapshot.combatPower, hostBoost, donorBoost);
+      const donorBoost = regionalCombatPowerBoost(input.expeditionId, strengthPower(ally.snapshot), regionalEnabled);
+      return scaleSocialEchoToHost(base, strengthPower(input.controllerSnapshot), strengthPower(ally.snapshot), hostBoost, donorBoost);
     })];
     return this.createRun({ requestId: input.requestId, runId: input.runId, controllerAccountId: input.controllerAccountId, expeditionId: input.expeditionId, tier: input.tier, contentVersion: input.contentVersion, balanceVersion: input.balanceVersion, players, statTreeGrants: keystoneGrantsFromSnapshots([input.controllerSnapshot, ...allies.map((ally) => ally.snapshot)]), qmodePressureVersion: 1, echoSourceAccountIds: allies.filter((ally) => ally.kind === "echo").map((ally) => ally.snapshot.accountId), npcCharacterIds: allies.filter((ally) => ally.kind === "npc").map((ally) => ally.snapshot.characterId) });
   }

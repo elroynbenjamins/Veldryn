@@ -422,6 +422,18 @@ var init_faith2 = __esm({
   }
 });
 
+// ../apps/mobile/src/core/combat-power-adjustment.ts
+function parseCombatPowerAdjustment(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return void 0;
+  const { characterId, reduction, startsAtMs, endsAtMs } = value;
+  if (typeof characterId !== "string" || !characterId || !Number.isSafeInteger(reduction) || reduction <= 0 || !Number.isFinite(startsAtMs) || !Number.isFinite(endsAtMs) || endsAtMs <= startsAtMs) return void 0;
+  return { characterId, reduction, startsAtMs, endsAtMs };
+}
+function activeCombatPowerReduction(state, nowMs = Date.now()) {
+  const adjustment = parseCombatPowerAdjustment(state.combatPowerAdjustment);
+  return adjustment && adjustment.characterId === state.character?.id && nowMs >= adjustment.startsAtMs && nowMs < adjustment.endsAtMs ? adjustment.reduction : 0;
+}
+
 // online/solo-hunt-checkpoint-recovery.ts
 function soloHuntCheckpointReason(error) {
   const message = error instanceof Error ? error.message : "";
@@ -73968,6 +73980,9 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
       state.guildSkillEffects = void 0;
       state.winterHearthBonusWindows = void 0;
       state.frostfallRedeemWindow = validateFrostfallRedeemWindow(loaded.frostfallRedeemWindow === void 0 ? null : loaded.frostfallRedeemWindow);
+      delete state.combatPowerAdjustment;
+      const combatPowerAdjustment = parseCombatPowerAdjustment(loaded.combatPowerAdjustment);
+      if (combatPowerAdjustment) state.combatPowerAdjustment = combatPowerAdjustment;
       if (state.account.guildMember) {
         await Promise.all([
           (async () => {
@@ -74830,7 +74845,7 @@ var statScore = (stats4, level, classId) => Math.max(0, Math.round(
 ));
 function combatPowerRating(state, confirmedTree, nativeGemPreview) {
   const character = state.character;
-  if (!character) return { total: 0, player: 0, companion: 0, rows: [] };
+  if (!character) return { total: 0, unadjustedTotal: 0, player: 0, companion: 0, rows: [] };
   const powerLevel = Number.isSafeInteger(character.xp) && character.xp >= 0 ? characterLevelFromXp(character.xp) : Math.max(1, character.level);
   const stats4 = effectiveStats(state, confirmedTree, void 0, nativeGemPreview), player = statScore(stats4, powerLevel, character.classId);
   const beforeTree = confirmedTree ? statScore(effectiveStats(state, void 0, void 0, nativeGemPreview), powerLevel, character.classId) : player;
@@ -74864,7 +74879,10 @@ function combatPowerRating(state, confirmedTree, nativeGemPreview) {
   if (confirmedTree && Object.values(confirmedTree).some((value) => value !== 0)) rows3.push({ id: "stat_tree", label: "Stat Tree", value: player - beforeTree, detail: "Confirmed active-build stat contribution; conditional combat effects not rated separately" });
   if (rating.reallocated > 0) rows3.push({ id: "allocation", label: "Personal power weighting", value: rating.reallocated, detail: "Combat Power shifted from the companion rating; actual stats and effects are unchanged" });
   rows3.push({ id: "companion", label: "Combat companion", value: rating.companion, detail: def && progress ? `${def.name} \xB7 Lv. ${progress.level} \xB7 Bond ${progress.bondLevel}` : "No combat companion equipped" });
-  return { total: rating.total, player: rating.player, companion: rating.companion, rows: rows3 };
+  const reduction = Math.min(rating.total, activeCombatPowerReduction(state)), total = rating.total - reduction;
+  if (reduction > 0) rows3.push({ id: "adjustment", label: "Temporary adjustment", value: -reduction, detail: "Temporary Combat Power change; actual stats and effects are unchanged" });
+  const companion = Math.min(rating.companion, total);
+  return { total, unadjustedTotal: rating.total, player: total - companion, companion, rows: rows3 };
 }
 
 // online/equipped-copy-custody.ts
@@ -75397,6 +75415,7 @@ function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selec
   if (companionId) assertCompanionIdle(state, companionId, { allowActiveTrial: true });
   const combatCompanion = companionId ? companionOwned(state)[companionId] : void 0;
   if (companionId && !combatCompanion) throw new Error("missing_companion_progress");
+  const rating = combatPowerRating(state, treeEffects);
   const record4 = {
     accountId,
     characterId: character.id,
@@ -75404,7 +75423,8 @@ function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selec
     loadoutId: "current",
     revision: version,
     characterLevel: character.level,
-    combatPower: combatPowerRating(state, treeEffects).total,
+    combatPower: rating.total,
+    ...rating.unadjustedTotal !== rating.total ? { unadjustedCombatPower: rating.unadjustedTotal } : {},
     combatScalingLevel,
     dungeonUnlocked: true,
     legalEquipment,

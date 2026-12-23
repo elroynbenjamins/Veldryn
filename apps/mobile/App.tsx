@@ -177,7 +177,7 @@ import {questClaimAttention} from './src/core/quest-claim-attention';
 import {partyContractClaimableRewardIds} from './src/core/party-social';
 import {canAnnounceLiveEventStart} from './src/core/live-events';
 import {companionAttentionSummary} from './src/core/companion-attention';
-import {earlyFeatureLockReason,earlyFeatureUnlocked,newlyUnlockedEarlyFeatures,playerFacingGameplayError,type EarlyFeatureUnlockMoment} from './src/core/feature-unlocks';
+import {earlyFeatureLockReason,earlyFeatureUnlocked,lockedRankingGroups,newlyUnlockedEarlyFeatures,playerFacingGameplayError,type EarlyFeatureUnlockMoment} from './src/core/feature-unlocks';
 import type {WorkingTowardDestination} from './src/core/working-toward';
 import {contextualTravelObjective} from './src/core/contextual-travel';
 import {currentRegionId as resolveCurrentTravelRegion} from './src/core/combat-region';
@@ -226,7 +226,7 @@ function tabLabel(language:Language,tab:Tab):string{
     case 'Roadmap':return appText(language,'Community Roadmap');
     case 'PatchNotes':return appText(language,'Detailed Patch Notes');
     case 'Arena':return appText(language,'Arena');
-    case 'Rankings':return appText(language,'Rankings');
+    case 'Rankings':return appText(language,'Leaderboards');
     case 'Collections':return appText(language,'Collections');
      case 'ResourceCodex':return appText(language,'Codex');
      case 'Forge':return appText(language,'Forge');case 'Pets':return appText(language,'Pets');
@@ -1198,7 +1198,8 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     const questClaims=questClaimAttention(state,now);
     const overflowStackCount=state.overflow.stacks.filter(stack=>stack.quantity>0).length;
     const lockedAccountDestinations=Object.fromEntries((['DailySupplies','AccountBonuses','Companions','Friends','Recruitment','MasteryHall','Guild','Rankings'] as MoreDestination[]).flatMap(destination=>{const reason=earlyFeatureLockReason(state,destination);return reason?[[destination,reason]]:[]})) as Partial<Record<MoreDestination,string>>;
-    return {companionsUnlocked,dailySuppliesUnlocked,contractsUnlocked,friendsUnlocked,socialUnlocked,guildUnlocked,companionAttention,dailySuppliesReady,forgeReadyCount,questClaims,overflowStackCount,lockedAccountDestinations};
+    const lockedRankingGroupReasons=lockedRankingGroups(state);
+    return {companionsUnlocked,dailySuppliesUnlocked,contractsUnlocked,friendsUnlocked,socialUnlocked,guildUnlocked,companionAttention,dailySuppliesReady,forgeReadyCount,questClaims,overflowStackCount,lockedAccountDestinations,lockedRankingGroupReasons};
   },[state,now,shellAttentionReady]);
   const renderApp=()=>{
   if(!versionGateChecked)return <View style={s.startupUnderlay}/>;
@@ -1221,7 +1222,7 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
   if(!activityPreviewResult)return <SafeAreaView style={[s.safe,{backgroundColor:theme.bg}]}/>;
   const preview=activityPreviewResult.value;
   if(!shellAttention)return <SafeAreaView style={[s.safe,{backgroundColor:theme.bg}]}><StatusBar style={theme.dark?'light':'dark'}/></SafeAreaView>;
-  const {companionsUnlocked,dailySuppliesUnlocked,contractsUnlocked,friendsUnlocked,socialUnlocked,guildUnlocked,companionAttention,dailySuppliesReady,forgeReadyCount,questClaims,overflowStackCount,lockedAccountDestinations}=shellAttention;
+  const {companionsUnlocked,dailySuppliesUnlocked,contractsUnlocked,friendsUnlocked,socialUnlocked,guildUnlocked,companionAttention,dailySuppliesReady,forgeReadyCount,questClaims,overflowStackCount,lockedAccountDestinations,lockedRankingGroupReasons}=shellAttention;
   const storyClaimCount=questClaims.story;
   const partyContractClaims=partySocial.accountId===auth.session?.user.id&&partySocial.party?partyContractClaimableRewardIds(partySocial.contracts).length:0;
   const navigationNotifications:NavigationNotification[]=[
@@ -1424,7 +1425,7 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     {tab==='Roadmap'&&<CommunityRoadmapScreen language={state.settings.language}/>}
     {tab==='PatchNotes'&&<DetailedPatchNotesScreen currentVersion={APP_BUILD_INFO.version} notes={releaseNotes} latestVersion={versionGate?.policy?.latestVersion} updateAvailable={!!versionGate?.updateAvailable} onUpdate={openStoreListing} onBack={()=>setTab('More')}/>}
     {tab==='Arena'&&<ArenaScreen state={state} onChange={candidate=>void commit(candidate)} onCommand={serverGameplayEnabled?command=>void perform(command):undefined}/>}
-    {RANKINGS_RELEASED&&tab==='Rankings'&&<RankingsScreen/>}
+    {RANKINGS_RELEASED&&tab==='Rankings'&&<RankingsScreen lockedGroups={lockedRankingGroupReasons}/>}
     {(tab==='Collections'||tab==='Pets')&&<CollectionsScreen key={tab} initialCategory={tab==='Pets'?'pet':'profile_icon'} state={state} onChange={candidate=>void commit(candidate)}/>}
      {tab==='ResourceCodex'&&<ResourceCodexScreen state={state} onNavigateSource={openWorkingTowardDestination} onOpenCompanions={()=>setTab('Companions')}/>}
      {tab==='SkillGuide'&&<SkillGuideScreen state={state} onClose={()=>setTab('More')} onOpenSkill={id=>{if(id==='exploration'&&openScoutingSkill())return;if(id==='companion'){setTab('Companions');return;}setSelectedSkill(id);setSkillsMode(id==='faith'?'faith':['mining','woodcutting','fishing','herbalism','exploration'].includes(id)?'gathering':'crafting');setTab('Skills');}} onOpenCombat={()=>setTab('Combat')} onOpenMastery={()=>{setSelectedSkill('companion-mastery');setSkillsMode('gathering');setTab('Skills');}}/>}

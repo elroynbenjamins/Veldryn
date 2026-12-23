@@ -99,7 +99,7 @@ export const socialEarlyRows={
   "Try another search or filter.": ["Попробуйте другой поиск или фильтр.","Başka bir arama veya filtre deneyin."],
   "Players appear here when they are active in Veldryn.": ["Здесь появятся активные игроки Veldryn.","Veldryn'de aktif oyuncular burada görünür."],
   "Showing the first {count} players.": ["Показаны первые {count} игроков.","İlk {count} oyuncu gösteriliyor."],
-  // Hidden Rankings guided help.
+  // Hidden Leaderboards guided help.
   "Showing last verified standings. Retry to update.": ["Показан последний подтверждённый рейтинг. Повторите попытку обновления.","Son doğrulanmış sıralama gösteriliyor. Güncellemek için yeniden deneyin."],
   "Updated {time}": ["Обновлено {time}","Güncellendi {time}"],
   "Privacy and tied ranks": ["Приватность и равные места","Gizlilik ve eşit sıralar"],
@@ -111,7 +111,7 @@ export const socialEarlyRows={
   "Verified score": ["Проверенный результат","Doğrulanmış puan"],
   "RANKED PLAYERS": ["ИГРОКИ В РЕЙТИНГЕ","SIRALAMADAKİ OYUNCULAR"],
   "Server-ranked · Privacy protected": ["Рейтинг сервера · Приватность защищена","Sunucu sıralaması · Gizlilik korumalı"],
-  "Rankings guide": ["Справка по рейтингу","Sıralama rehberi"],
+  "Leaderboards guide": ["Справка по таблицам лидеров","Liderlik tablosu rehberi"],
   // Read-only Rankings pagination.
   "No further ranked entries": ["Больше записей в рейтинге нет","Başka sıralama kaydı yok"],
   "Return to the previous page to view ranked entries.": ["Вернитесь на предыдущую страницу, чтобы увидеть рейтинг.","Sıralamayı görmek için önceki sayfaya dön."],
@@ -119,7 +119,7 @@ export const socialEarlyRows={
   "Next": ["Далее","Sonraki"],
   "Page": ["Страница","Sayfa"],
   "Entries {first}–{last}": ["Строки {first}–{last}","Kayıtlar {first}–{last}"],
-  "Live rankings can change while players progress.": ["Рейтинг может измениться по мере развития игроков.","Oyuncular ilerledikçe canlı sıralamalar değişebilir."],
+  "Live leaderboards can change while players progress.": ["Таблицы лидеров могут меняться по мере развития игроков.","Oyuncular ilerledikçe canlı liderlik tabloları değişebilir."],
   // RU/TR Dungeon tonic, healing and companion setup.
   "Choose the healing potion type to use in this dungeon.": ["Выберите тип лечебного зелья для этого подземелья.","Bu zindan için iyileştirme iksiri türünü seç."],
   "Tap to choose potion ›": ["Нажмите, чтобы выбрать зелье ›","İksir seçmek için dokun ›"],

@@ -19,6 +19,7 @@ import {combatantFromVerifiedSnapshot, type VerifiedCombatSnapshot} from '../com
 import type {CombatantDefinition} from '../combat/types';
 import {deriveRole} from '../coop/role-readiness';
 import type {AuthoritativeLoadoutRecord, LoadoutRepository} from '../coop/loadout-snapshots';
+import {partyFinaleApproachEdge, type PartyFinaleApproachEdge} from './weekly-party-events-v2';
 import type {WeeklyPartyDifficulty, WeeklyPartyFamily, WeeklyPartyPreparation, PartySupplyOrder} from './weekly-party-events-v2';
 
 export const PARTY_EVENT_BOSS_MAX_TIERS=12;
@@ -208,6 +209,34 @@ export function applyVerifiedPartyPreparation(actor:CombatantDefinition,prep:Par
   };
 }
 
+/** The party's side of the stage 3 vote's edge, applied on top of the supply preparation. */
+export function applyPartyFinaleApproach(actor:CombatantDefinition,approach:PartyFinaleApproachEdge|null):CombatantDefinition {
+  if(!approach||(!approach.outgoingBonus&&!approach.damageReduction))return actor;
+  return {
+    ...actor,
+    alchemyModifiers:{
+      outgoing:(actor.alchemyModifiers?.outgoing??1)*(1+approach.outgoingBonus),
+      incoming:(actor.alchemyModifiers?.incoming??1)*(1-approach.damageReduction),
+      healing:actor.alchemyModifiers?.healing??1,
+      shielding:actor.alchemyModifiers?.shielding??1,
+      ...(actor.alchemyModifiers?.ability===undefined?{}:{ability:actor.alchemyModifiers.ability}),
+    },
+  };
+}
+/** The boss's side of the edge: less health, less defence, smaller shields. */
+export function applyPartyFinaleApproachToBoss(boss:CombatantDefinition,approach:PartyFinaleApproachEdge|null):CombatantDefinition {
+  if(!approach||(!approach.bossHealthCut&&!approach.bossDefenseCut&&!approach.bossShieldCut))return boss;
+  const shields=<T extends {kind:string;flat?:number}>(effects:readonly T[]):T[]=>effects.map(effect=>
+    effect.kind==='shield'&&effect.flat?{...effect,flat:Math.round(effect.flat*(1-approach.bossShieldCut))}:effect);
+  return {
+    ...boss,
+    stats:{...boss.stats,maxHp:Math.round(boss.stats.maxHp*(1-approach.bossHealthCut)),
+      defense:Math.round(boss.stats.defense*(1-approach.bossDefenseCut))},
+    abilities:boss.abilities.map(ability=>({...ability,effects:shields(ability.effects)})),
+    ...(boss.phases?{phases:boss.phases.map(phase=>({...phase,effects:shields(phase.effects)}))}:{}),
+  };
+}
+
 export function partyEventBossLevelAnchor(curve:readonly PartyEventBossLevelAnchor[],level:number):PartyEventBossLevelAnchor {
   if(curve.length<2||curve.some((a,i)=>!Number.isFinite(a.level)||(i>0&&a.level<=curve[i-1]!.level)
     ||[a.hpPerMember,a.attack,a.defense].some(v=>!Number.isFinite(v)||v<=0)))
@@ -300,6 +329,8 @@ export interface PartyBossResolution {
   /** Every eligible member shares the party's earned boss reward band. */
   rewardBand:number;
   preparation:PartyBossPreparation;
+  /** The stage 3 vote the party went in with; null when it never reached that vote. */
+  approach:string|null;
   contributions:PartyBossContribution[];
   tiers:PartyBossTierResult[];
 }
@@ -314,6 +345,8 @@ export function resolvePartyEventDayEightBoss(input:{
   nowMs:number;
   frozen:readonly FrozenPartyBossLoadout[];
   orders:readonly VerifiedOrderProgress[];
+  /** The decided stage 3 vote, read from the vote row by the server. Never a client value. */
+  approach?:string|null;
 }):PartyBossResolution {
   if(!input.eventId||!Number.isSafeInteger(input.seed)||input.seed<0)
     throw new Error('party_boss_invalid_identity');
@@ -338,7 +371,8 @@ export function resolvePartyEventDayEightBoss(input:{
   const levels=actors.map(actor=>actor.level);
   const medianLevel=partyEventRosterMedianLevel(levels);
   const preparation=deriveVerifiedPartyBossPreparation(input.orders);
-  const players=actors.map(actor=>applyVerifiedPartyPreparation(actor,preparation));
+  const approach=input.approach??null,approachEdge=partyFinaleApproachEdge(input.family,approach);
+  const players=actors.map(actor=>applyPartyFinaleApproach(applyVerifiedPartyPreparation(actor,preparation),approachEdge));
   const aggregate=new Map(input.frozen.map(x=>[x.characterId,{
     accountId:x.accountId,characterId:x.characterId,role:x.actor.role as 'tank'|'damage'|'support',
     damage:0,healing:0,shielding:0,absorbedDamage:0,damageTaken:0,interrupts:0,
@@ -348,9 +382,10 @@ export function resolvePartyEventDayEightBoss(input:{
   const tiers:PartyBossTierResult[]=[];
   let tiersCleared=0,totalBossDamage=0,totalPossibleBossHp=0;
   for(let tier=1;tier<=PARTY_EVENT_BOSS_MAX_TIERS;tier++){
-    const enemy=partyEventTierBoss(input.family,players.length,medianLevel,tier,input.difficulty);
+    const enemy=applyPartyFinaleApproachToBoss(
+      partyEventTierBoss(input.family,players.length,medianLevel,tier,input.difficulty),approachEdge);
     const combatInput={seed:input.eventId+':'+input.seed+':tier:'+tier,
-      players,enemies:[enemy],maxDurationMs:PARTY_EVENT_BOSS_MAX_FIGHT_MS};
+      players,enemies:[enemy],maxDurationMs:PARTY_EVENT_BOSS_MAX_FIGHT_MS+(approachEdge?.extraSeconds??0)*1000};
     // Same seam as co-op: undefined while the keystone lane is unreleased or
     // nobody's build reaches a keystone, and then the fight is the plain one.
     const keystones=expeditionKeystoneGrantV2(combatInput,keystoneGrants);
@@ -396,5 +431,5 @@ export function resolvePartyEventDayEightBoss(input:{
   const rewardBand=Math.min(6,Math.floor((tiersCleared+fractional)/2)+1);
   return {ruleset:PARTY_EVENT_BOSS_RULESET,completedAtMs:input.nowMs,tiersCleared,highestTierReached:tiers.length,
     totalBossDamage:Math.round(totalBossDamage),totalPossibleBossHp:Math.round(totalPossibleBossHp),
-    rewardBand,preparation,contributions,tiers};
+    rewardBand,preparation,approach,contributions,tiers};
 }

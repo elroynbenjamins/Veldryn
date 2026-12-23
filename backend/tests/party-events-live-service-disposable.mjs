@@ -13,6 +13,7 @@ import {PGlite} from '@electric-sql/pglite';
 import {createRequire} from 'node:module';
 // The real planner, compiled by the step before this one (see test:party-events-live).
 const {planServerPartyEvent}=createRequire(import.meta.url)('../dist/online/backend/src/server/party/weekly-party-event-planner-v2.js');
+const {PARTY_EVENT_FINALE_APPROACHES}=createRequire(import.meta.url)('../dist/online/backend/src/server/party/weekly-party-events-v2.js');
 
 const here=path.dirname(fileURLToPath(import.meta.url));
 const migrations=path.join(here,'../supabase/migrations');
@@ -104,9 +105,16 @@ try{
   contributions:Array.from({length:size},()=>({damage:damage/size,healing:10,shielding:5,absorbedDamage:3,interrupts:1}))});
  const locked=await value('select public.party_event_finale_lock_server_v1($1)',[event]);
  assert.equal(locked.roster.length,3);assert.equal(locked.difficulty,'heroic');assert.equal(locked.seed,42);
+ assert.equal(locked.approach,null,'a party that never reached the stage 3 vote has no finale approach');
  assert.equal((await value('select public.party_event_finale_record_server_v1($1,$2)',[event,result(5,90000,3)])).rewardBand,3);
  assert.equal((await value('select public.party_event_finale_record_server_v1($1,$2)',[event,result(9,1,3)])).alreadyRecorded,true,'a finale is recorded once');
- await db.query('select public.party_event_finale_lock_server_v1($1)',[rivalEvent]);
+ // The stage 3 vote is the finale approach: decided if the party decided it, its default while still open.
+ const rivalFamily=await value('select family from private.party_weekly_event_instances_v2 where id=$1',[rivalEvent]);
+ const rivalOptions=await value('select private.party_event_vote_options_v1($1,3::smallint)',[rivalFamily]);
+ await db.query("insert into private.party_weekly_event_votes_v2(event_id,stage,options,default_choice,closes_at) values($1,3,$2::jsonb,$3,now())",[rivalEvent,JSON.stringify(rivalOptions),rivalOptions[0]]);
+ assert.equal((await value('select public.party_event_finale_lock_server_v1($1)',[rivalEvent])).approach,rivalOptions[0],'an undecided vote falls back to its default');
+ await db.query("update private.party_weekly_event_votes_v2 set resolved_choice=$2,status='resolved' where event_id=$1 and stage=3",[rivalEvent,rivalOptions[1]]);
+ assert.equal((await value('select public.party_event_finale_lock_server_v1($1)',[rivalEvent])).approach,rivalOptions[1],'the decided vote is the approach');
  await db.query('select public.party_event_finale_record_server_v1($1,$2)',[rivalEvent,result(3,50000,2)]);
 
  // --- Rankings ------------------------------------------------------------------------------------
@@ -245,6 +253,8 @@ try{
  }else console.log('SKIP: running-event part (not a calendar event week)');
  for(const family of ['broken_caravan','nightfall_hunt','broken_wards','lost_reliquary'])for(const stage of [2,3])
   assert.ok((await value('select private.party_event_vote_options_v1($1,$2::smallint)',[family,stage])).length>=2,family+' stage '+stage+' has vote options');
+ for(const [family,options] of Object.entries(PARTY_EVENT_FINALE_APPROACHES))
+  assert.deepEqual(await value('select private.party_event_vote_options_v1($1,3::smallint)',[family]),Object.keys(options),family+': every stage 3 option has a finale edge, default first');
 
  // --- Grants --------------------------------------------------------------------------------------
  const open=(await db.query(`select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace

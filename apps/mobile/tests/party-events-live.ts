@@ -157,3 +157,21 @@ import {weeklyPartyBudget} from '../../../backend/src/server/party/weekly-party-
  distinct(families.flatMap(family=>['reinforced','provisions','specialist'].map(key=>content.partyEventPreparationParts(family,key)!.name)),'preparation names');
  if(content.partyEventPreparationParts('broken_caravan','unknown')!==null)throw new Error('an unknown preparation has no label');
 }
+{
+ // The words on each stage 3 option quote the server's numbers.
+ const server=require('../../../backend/src/server/party/weekly-party-events-v2') as typeof import('../../../backend/src/server/party/weekly-party-events-v2');
+ const content=require('../src/content/party-event-content') as typeof import('../src/content/party-event-content');
+ const pct=(share:number)=>Math.round(Math.abs(share)*100)+'%';
+ let options=0;
+ for(const approaches of Object.values(server.PARTY_EVENT_FINALE_APPROACHES))for(const [key,e] of Object.entries(approaches)){
+  options++;
+  const text=content.PARTY_EVENT_APPROACH_EFFECT[key];
+  if(!text)throw new Error('approach without words: '+key);
+  const expected=[e.outgoingBonus?pct(e.outgoingBonus)+' more damage':'',e.damageReduction<0?'takes '+pct(e.damageReduction)+' more':'',e.bossHealthCut?pct(e.bossHealthCut)+' less health':'',
+   e.bossDefenseCut?pct(e.bossDefenseCut)+' less defence':'',e.bossShieldCut?pct(e.bossShieldCut)+' smaller':'',e.extraSeconds?e.extraSeconds+' more seconds':''].filter(Boolean);
+  for(const part of expected)if(!text.includes(part))throw new Error('approach words do not match the server: '+key+' needs "'+part+'"');
+  if((text.match(/\d+/g)??[]).length!==expected.length)throw new Error('approach words promise a number the server does not have: '+key);
+  if(content.partyEventVoteLabel(key)===key.replace(/_/g,' ').replace(/^./,l=>l.toUpperCase())&&!key.includes('_'))throw new Error('approach without a label: '+key);
+ }
+ if(options!==Object.keys(content.PARTY_EVENT_APPROACH_EFFECT).length)throw new Error('an approach effect is described that the server does not have');
+}

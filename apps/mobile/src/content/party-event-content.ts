@@ -58,12 +58,25 @@ export const partyEventPreparationParts=(family:PartyEventFamily,preparation:str
  return effect?{name:PREPARATION_NAMES[family]?.[preparation]??readable(preparation),effect}:null;
 };
 /** What the finale boss of each story does, and what helps. Mirrors the boss kits in
- * weekly-party-boss-traits-v90; no numbers are promised here. */
+ * weekly-party-boss-traits-v90. Each tier is a race against a 90 second clock, so the advice is
+ * about winning that race; no numbers are promised here. */
 export const PARTY_EVENT_BOSS_BRIEFING:Readonly<Record<PartyEventFamily,{does:string;bring:string}>>={
- broken_caravan:{does:'Cleaves the whole party and leaves it taking more damage, then hits one target very hard.',bring:'A sturdy tank and interrupts.'},
- nightfall_hunt:{does:'Makes the whole party bleed and finishes off anyone left wounded.',bring:'Healing that keeps everyone topped up.'},
- broken_wards:{does:'Hides behind shields and weakens the damage your party deals.',bring:'Strong damage dealers to break the shields quickly.'},
- lost_reliquary:{does:'Shadow that lingers on the whole party, from behind the largest shields of any boss.',bring:'Steady healing and damage that lasts a long fight.'},
+ broken_caravan:{does:'Cleaves the whole party and leaves it taking more damage, then hits one target very hard.',bring:'Raw damage, and a tank if your party is fragile.'},
+ nightfall_hunt:{does:'Makes the whole party bleed and finishes off anyone left wounded. It never shields itself.',bring:'Raw damage: every hit counts. Healing if your party is fragile.'},
+ broken_wards:{does:'Hides behind shields and weakens the damage your party deals.',bring:'Interrupts to stop its shields, and cleanses for the weakening.'},
+ lost_reliquary:{does:'Shadow that lingers on the whole party, from behind the largest shields of any boss.',bring:'Interrupts above all: every shield it raises costs you time.'},
+};
+/** What each stage 3 vote option does in the finale. Mirrors PARTY_EVENT_FINALE_APPROACHES in
+ * weekly-party-events-v2 (a test checks the numbers quoted here against it). */
+export const PARTY_EVENT_APPROACH_EFFECT:Readonly<Record<string,string>>={
+ storm_the_camp:'The boss starts every tier with 5% less health.',
+ ambush_the_warlord:'The boss has 12% less defence.',
+ corner_the_beast:'Every tier gets 5 more seconds on the clock.',
+ bait_the_den:'Your party deals 5% more damage.',
+ seal_the_breach:'Every shield the boss raises is 40% smaller.',
+ overload_the_wards:'Your party deals 7% more damage, but takes 4% more.',
+ open_the_reliquary:'The boss starts every tier with 2% less health, and every tier gets 2 more seconds.',
+ silence_the_guardian:'Every shield the boss raises is 50% smaller.',
 };
 export const PARTY_EVENT_REWARD_COPY:Readonly<Record<PartyEventRewardChoice,{name:string;detail:string}>>={
  warrior:{name:"Warrior's Cache",detail:'Gold and combat XP.'},

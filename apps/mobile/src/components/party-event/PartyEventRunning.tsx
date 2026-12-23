@@ -6,7 +6,7 @@ import {
  PARTY_EVENT_FULL_REWARD_POINTS,PARTY_EVENT_PARTICIPATION_POINTS,partyEventMemberPoints,partyEventRewardTier,partyEventStageGates,partyEventStageView,
  type PartyEventGate,type PartyEventInstance,type PartyEventStatus,
 } from '../../core/party-events-live';
-import {PARTY_EVENT_BOSS_BRIEFING,PARTY_EVENT_FAMILY_COPY,PARTY_EVENT_SUPPLY_PURPOSE,partyEventPreparationParts,partyEventVoteLabel} from '../../content/party-event-content';
+import {PARTY_EVENT_APPROACH_EFFECT,PARTY_EVENT_BOSS_BRIEFING,PARTY_EVENT_FAMILY_COPY,PARTY_EVENT_SUPPLY_PURPOSE,partyEventPreparationParts,partyEventVoteLabel} from '../../content/party-event-content';
 import type {PartyEventShared} from './party-event-styles';
 
 const DONATION_STEPS=[10,100] as const;
@@ -21,6 +21,8 @@ export function PartyEventRunning({event,status,busy,over,clock,n,s,gl,language,
  const orders=event.supplyOrders.filter(order=>order.stage===event.stage);
  /** Required orders of the stages still ahead, so the party can gather for them early. */
  const later=event.supplyOrders.filter(order=>order.stage>event.stage&&order.kind==='required');
+ /** Only the stage 3 vote changes the finale; a stage 2 option has no effect line. */
+ const effectOf=(option:string)=>view.vote?.stage===3?PARTY_EVENT_APPROACH_EFFECT[option]??'':'';
  const gateLabel=(gate:PartyEventGate)=>gate.kind==='points'?gl('Event Points'):gate.kind==='supplies'?gl('Required supplies'):gl('Party vote');
  const gateValue=(gate:PartyEventGate)=>gate.kind==='points'?n(gate.have)+' / '+n(gate.need)
   :gate.kind==='supplies'?gl('{have} of {need} delivered').replace('{have}',n(gate.have)).replace('{need}',n(gate.need))
@@ -36,13 +38,15 @@ export function PartyEventRunning({event,status,busy,over,clock,n,s,gl,language,
   </View>:null}
 
   {view.vote&&!over?<View style={s.card}>
-   <Text style={s.cardTitle}>{gl(view.vote.status==='resolved'?'The party decided':'Story decision')}</Text>
-   {view.vote.status==='resolved'?<Text style={s.strong}>{gl(partyEventVoteLabel(view.vote.resolvedChoice??view.vote.defaultChoice))}</Text>:<>
-    <Text style={s.copy}>{gl('How does your party go on? The most votes win.')}</Text>
+   <Text style={s.cardTitle}>{gl(view.vote.status==='resolved'?'The party decided':view.vote.stage===3?'Finale approach':'Story decision')}</Text>
+   {view.vote.status==='resolved'?<><Text style={s.strong}>{gl(partyEventVoteLabel(view.vote.resolvedChoice??view.vote.defaultChoice))}</Text>
+    {effectOf(view.vote.resolvedChoice??view.vote.defaultChoice)?<Text style={s.meta}>{gl('In the finale')}: {gl(effectOf(view.vote.resolvedChoice??view.vote.defaultChoice))}</Text>:null}</>:<>
+    <Text style={s.copy}>{gl(view.vote.stage===3?'How does your party take on the boss? Each choice changes the finale. The most votes win.':'How does your party go on? The most votes win.')}</Text>
     {view.vote.options.map(option=>{const mine=view.vote!.ownChoice===option;
      return <Pressable key={option} accessibilityRole="radio" accessibilityState={{selected:mine,disabled:busy}} disabled={busy} onPress={()=>onVote(view.vote!.voteId,option)} style={[s.option,mine&&s.optionOn]}>
       <View style={[s.radio,mine&&s.radioOn]}>{mine?<View style={s.radioDot}/>:null}</View>
       <View style={s.flex}><Text style={s.optionTitle}>{gl(partyEventVoteLabel(option))}</Text>
+       {effectOf(option)?<Text style={s.copy}>{gl(effectOf(option))}</Text>:null}
        {option===view.vote!.defaultChoice?<Text style={s.meta}>{gl('Chosen if nobody votes')}</Text>:null}</View>
       {mine?<View style={s.badge}><Text style={s.badgeText}>{gl('Your vote')}</Text></View>:null}
      </Pressable>;})}
@@ -99,6 +103,7 @@ export function PartyEventRunning({event,status,busy,over,clock,n,s,gl,language,
   {!over?<View style={s.card}><Text style={s.cardTitle}>{gl('The finale boss')}: {gl(PARTY_EVENT_FAMILY_COPY[event.family].boss)}</Text>
    <Text style={s.copy}>{gl(PARTY_EVENT_BOSS_BRIEFING[event.family].does)}</Text>
    <Text style={s.strong}>{gl('Bring')}: {gl(PARTY_EVENT_BOSS_BRIEFING[event.family].bring)}</Text>
+   <Text style={s.meta}>{gl('Each of the 12 tiers is a 90 second race. The further your damage carries the party, the better the reward.')}</Text>
   </View>:null}
 
   {!over?<View style={s.card}><Text style={s.cardTitle}>{gl('Your gear for the finale')}</Text>

@@ -28,7 +28,7 @@ export interface PartyEventInstance{
  eventId:string;partyId:string;startsAt:string;endsAt:string;family:PartyEventFamily;variation:string;difficulty:PartyEventDifficulty;
  memberCount:number;stage:1|2|3;eventPoints:number;targetPoints:number;status:'active'|'completed'|'expired';enrolled:boolean;
  members:PartyEventMember[];supplyOrders:PartyEventSupplyOrder[];votes:PartyEventVote[];
- finale:{resolvedAt:string;tiersCleared:number;highestTier:number;rewardBand:number;bossDamage:number;contributions:PartyEventContribution[]|null}|null;
+ finale:{resolvedAt:string;tiersCleared:number;highestTier:number;rewardBand:number;bossDamage:number;/** The stage 3 vote the party fought with. */approach?:string|null;contributions:PartyEventContribution[]|null}|null;
  finaleDue:boolean;reward:PartyEventReward|null;
 }
 export interface PartyEventStatus{

@@ -722,7 +722,7 @@ begin
       from private.party_weekly_event_votes_v2 v where v.event_id=v_event.id),
     'finale',case when v_result.event_id is null then null else jsonb_build_object('resolvedAt',v_result.resolved_at,
       'tiersCleared',v_result.tiers_cleared,'highestTier',v_result.highest_tier,'rewardBand',v_result.reward_band,
-      'bossDamage',v_result.boss_damage,'contributions',v_result.result_json->'contributions') end,
+      'bossDamage',v_result.boss_damage,'approach',v_result.result_json->>'approach','contributions',v_result.result_json->'contributions') end,
     'finaleDue',v_event.status='active' and v_result.event_id is null and now()>=v_event.ends_at+interval '1 hour',
     'reward',case when v_reward.id is null then null else jsonb_build_object('status',v_reward.status,
       'participationOnly',v_reward.participation_only,'choice',v_reward.choice,'bundle',v_reward.reward_payload,
@@ -938,8 +938,10 @@ grant execute on function public.party_event_enroll_server_v1(uuid,uuid),public.
   public.party_event_vote_server_v1(uuid,uuid,text) to service_role;
 
 -- The two party votes of each story: the route at stage 2 and the finale approach at stage 3.
--- The first option is the default when a vote times out. Votes are the party's story choice; they
--- do not change combat numbers. Labels live in the client (party-event-content.ts).
+-- The first option is the default when a vote times out. The stage 2 vote is the party's story
+-- choice only. The stage 3 vote is the finale approach: the finale lock hands it to the resolver,
+-- which gives each option a small edge (PARTY_EVENT_FINALE_APPROACHES in weekly-party-events-v2).
+-- Labels live in the client (party-event-content.ts).
 create or replace function private.party_event_vote_options_v1(p_family text,p_stage smallint)
 returns text[] language sql immutable set search_path='' as $$
   select case p_family||':'||p_stage
@@ -987,6 +989,10 @@ begin
   select * into v_event from private.party_weekly_event_instances_v2 where id=p_event_id;
   return v_locked||jsonb_build_object('family',v_event.family,'difficulty',v_event.difficulty,'seed',v_event.seed,
     'startsAt',v_event.starts_at,'endsAt',v_event.ends_at,'serverNow',now(),
+    -- The finale approach: the stage 3 vote as decided, or its default while it is still open.
+    -- Null when the party never reached that vote.
+    'approach',(select coalesce(v.resolved_choice,v.default_choice) from private.party_weekly_event_votes_v2 v
+      where v.event_id=p_event_id and v.stage=3 limit 1),
     'orders',(select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('stage',o.stage,'kind',o.kind,'preparation',o.preparation,
       'itemId',o.item_id,'category',o.category,'tier',o.tier,'quantity',o.target_quantity,
       'estimatedGatherSeconds',o.estimated_gather_seconds,'donatedQuantity',o.donated_quantity))

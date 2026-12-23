@@ -111,7 +111,7 @@ export function PartyEventLivePanel({onRewardsChanged,ownedCount,partyRenown,api
   :upcoming||phase==='joinable'?[gl('Ends in')+' '+clock(status.cadence.eventEnd)]
   :event?[gl(PARTY_EVENT_DIFFICULTY_COPY[event.difficulty].name),gl('Event over')]:[];
  const eyebrow=gl(resting?'NEXT PARTY EVENT':phase==='finished'||phase==='reward_ready'?'PARTY EVENT · RESULT':'PARTY EVENT · THIS WEEK');
- const step=partyEventNextStep(status),stepText=gl(NEXT_STEP_TEXT[step.kind]).replace('{left}',n('left' in step?step.left:0));
+ const step=partyEventNextStep(status),stepText=gl(step.kind==='cast_vote'&&event?.stage===3?'Vote on how your party takes on the boss. Each choice changes the finale.':NEXT_STEP_TEXT[step.kind]).replace('{left}',n('left' in step?step.left:0));
  const standing=partyRenown===undefined?null:partyRenownStanding(partyRenown);
  const tabs:Tab[]=status.rankingsReleased?['event','shop','rankings']:['event','shop'];
  const openTab=(next:Tab)=>{setTab(next);setError('');setNotice('');};

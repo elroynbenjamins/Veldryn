@@ -86,10 +86,10 @@ export function makePartyEventController(services:GameplayServices){
   * lock and the single result row make a second caller a no-op. */
  async function resolveFinale(eventId:string):Promise<void>{
   const locked=await rpc<{roster:FrozenPartyBossLoadout[];orders:VerifiedOrderProgress[];family:WeeklyPartyFamily;
-   difficulty:WeeklyPartyDifficulty;seed:number;startsAt:string;endsAt:string;serverNow:string}>('party_event_finale_lock_server_v1',{p_event_id:eventId});
+   difficulty:WeeklyPartyDifficulty;seed:number;startsAt:string;endsAt:string;serverNow:string;approach?:string|null}>('party_event_finale_lock_server_v1',{p_event_id:eventId});
   const resolution=resolvePartyEventDayEightBoss({eventId,family:locked.family,difficulty:locked.difficulty,seed:Number(locked.seed),
    eventStartsAtMs:Date.parse(locked.startsAt),eventEndsAtMs:Date.parse(locked.endsAt),nowMs:Date.parse(locked.serverNow),
-   frozen:locked.roster,orders:locked.orders});
+   frozen:locked.roster,orders:locked.orders,approach:locked.approach??null});
   await rpc('party_event_finale_record_server_v1',{p_event_id:eventId,p_result:resolution});
  }
 

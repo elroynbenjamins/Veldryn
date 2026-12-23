@@ -381,6 +381,59 @@ export function buildPartyEventSupplyPlan(
   return orders;
 }
 
+/**
+ * What a finale approach changes. Shares, e.g. 0.05 is 5%.
+ *
+ * A finale tier is lost to its 90 second clock far more often than to a wipe (see
+ * PARTY_EVENT_BOSS_TUNING), so every approach must help a party win that race: more damage, a
+ * boss with less health, armour or shielding, or a longer clock. A purely defensive edge would be
+ * a trap option. A negative damageReduction means the party takes more damage.
+ */
+export interface PartyFinaleApproachEdge {
+  /** Party damage dealt. */ outgoingBonus: number;
+  /** Party damage taken; negative is a risk. */ damageReduction: number;
+  /** The boss starts every tier with this much less health. */ bossHealthCut: number;
+  /** The boss has this much less defence. */ bossDefenseCut: number;
+  /** Every shield the boss raises is this much smaller. */ bossShieldCut: number;
+  /** Seconds added to every tier's clock. */ extraSeconds: number;
+}
+const edge = (part: Partial<PartyFinaleApproachEdge>): PartyFinaleApproachEdge =>
+  ({ outgoingBonus: 0, damageReduction: 0, bossHealthCut: 0, bossDefenseCut: 0, bossShieldCut: 0, extraSeconds: 0, ...part });
+/**
+ * The stage 3 vote decides how the party goes into the finale, and each option gives a different
+ * small edge. The first option of each story is the default when the vote times out. A party that
+ * never reaches stage 3 has no vote and gets no edge. Keys must match
+ * private.party_event_vote_options_v1 (migration 20261221130000) and the client copy in
+ * party-event-content.ts. An edge is deliberately smaller than one optional preparation, and the
+ * two options of a story are tuned to be worth about the same (see the boss test).
+ */
+export const PARTY_EVENT_FINALE_APPROACHES: Readonly<Record<WeeklyPartyFamily, Readonly<Record<string, PartyFinaleApproachEdge>>>> = {
+  broken_caravan: {
+    storm_the_camp: edge({ bossHealthCut: 0.05 }),
+    ambush_the_warlord: edge({ bossDefenseCut: 0.12 }),
+  },
+  nightfall_hunt: {
+    corner_the_beast: edge({ extraSeconds: 5 }),
+    bait_the_den: edge({ outgoingBonus: 0.05 }),
+  },
+  broken_wards: {
+    seal_the_breach: edge({ bossShieldCut: 0.40 }),
+    overload_the_wards: edge({ outgoingBonus: 0.07, damageReduction: -0.04 }),
+  },
+  lost_reliquary: {
+    open_the_reliquary: edge({ bossHealthCut: 0.02, extraSeconds: 2 }),
+    silence_the_guardian: edge({ bossShieldCut: 0.50 }),
+  },
+};
+/** The edge of a decided approach; null when the party never voted. An approach that does not
+ * belong to the story is rejected rather than ignored. */
+export function partyFinaleApproachEdge(family: WeeklyPartyFamily, approach: string | null | undefined): PartyFinaleApproachEdge | null {
+  if (approach === null || approach === undefined) return null;
+  const options = PARTY_EVENT_FINALE_APPROACHES[family];
+  if (!options || !Object.prototype.hasOwnProperty.call(options, approach)) throw new Error('party_boss_invalid_approach');
+  return options[approach]!;
+}
+
 export function isEligibleForWeeklyPartyChest(personalPoints: number, eventCompleted: boolean): boolean {
   return eventCompleted && Number.isFinite(personalPoints) && personalPoints >= 15;
 }

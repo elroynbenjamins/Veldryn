@@ -133,6 +133,37 @@ assert(reloaded.totalBossDamage===result.totalBossDamage,
 const repeat=resolvePartyEventDayEightBoss(battleInput);
 assert(repeat.totalBossDamage===result.totalBossDamage
   && repeat.tiersCleared===result.tiersCleared,'deterministic day 8 replay');
+{
+  // The stage 3 vote: every option of every story is a real, bounded and different edge.
+  const {PARTY_EVENT_FINALE_APPROACHES}=require('../weekly-party-events-v2') as typeof import('../weekly-party-events-v2');
+  assert(result.approach===null,'no vote means no approach');
+  rejects(()=>resolvePartyEventDayEightBoss({...battleInput,approach:'corner_the_beast'}),'party_boss_invalid_approach');
+  rejects(()=>resolvePartyEventDayEightBoss({...battleInput,approach:'toString'}),'party_boss_invalid_approach');
+  const seen=new Set<string>();
+  for(const [family,options] of Object.entries(PARTY_EVENT_FINALE_APPROACHES)){
+    const keys=Object.keys(options);
+    assert(keys.length===2,'two approaches: '+family);
+    const plain=resolvePartyEventDayEightBoss({...battleInput,family:family as typeof battleInput.family});
+    const score=(r:typeof plain)=>{const last=r.tiers[r.tiers.length-1]!;return r.tiersCleared+(last.cleared?0:last.partyDamage/last.bossMaxHp);};
+    for(const key of keys){
+      const e=options[key]!;
+      assert(Math.abs(e.outgoingBonus)<=.10&&Math.abs(e.damageReduction)<=.05&&e.bossHealthCut>=0&&e.bossHealthCut<=.06
+        &&e.bossDefenseCut>=0&&e.bossDefenseCut<=.15&&e.bossShieldCut>=0&&e.bossShieldCut<=.5&&e.extraSeconds>=0&&e.extraSeconds<=6,
+        'an approach stays a small edge: '+key);
+      assert(e.outgoingBonus>0||e.bossHealthCut>0||e.bossDefenseCut>0||e.bossShieldCut>0||e.extraSeconds>0,
+        'every approach helps win the race against the clock: '+key);
+      const shape=JSON.stringify(e);
+      assert(!seen.has(family+shape),'the two approaches of a story differ: '+key);seen.add(family+shape);
+      const chosen=resolvePartyEventDayEightBoss({...battleInput,family:family as typeof battleInput.family,approach:key});
+      assert(chosen.approach===key,'the approach is recorded with the result');
+      const again=resolvePartyEventDayEightBoss({...battleInput,family:family as typeof battleInput.family,approach:key});
+      assert(again.totalBossDamage===chosen.totalBossDamage,'an approach replays the same');
+      assert(score(chosen)>score(plain),'an approach always carries the party further: '+key+' '+score(chosen).toFixed(2)+' vs '+score(plain).toFixed(2));
+      assert(score(chosen)<=score(plain)+1.5,'an approach is not worth more than a tier and a half: '+key+' '+score(chosen).toFixed(2)+' vs '+score(plain).toFixed(2));
+      if(process.env.PARTY_APPROACH_REPORT)console.log(family,key,'depth',score(chosen).toFixed(2),'plain',score(plain).toFixed(2),'band',chosen.rewardBand,'vs',plain.rewardBand);
+    }
+  }
+}
 const tampered=structuredClone(tank);
 tampered.actor.stats.attackPower*=100;
 rejects(()=>resolvePartyEventDayEightBoss({...battleInput,frozen:[tampered,dealer,healer,other]}),

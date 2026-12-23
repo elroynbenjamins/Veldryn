@@ -8,8 +8,8 @@ import type {PartyEventsApi} from '../online/party-events';
 import type {PartyEventInstance,PartyEventStatus} from '../core/party-events-live';
 import {PARTY_SIGIL_SHOP_CATALOG_V1} from '../../../../backend/src/server/party/party-sigil-shop-v1';
 
-type Scene='start'|'running'|'vote'|'reward'|'resting';
-const SCENES:readonly Scene[]=['start','running','vote','reward','resting'];
+type Scene='start'|'running'|'vote'|'approach'|'reward'|'resting';
+const SCENES:readonly Scene[]=['start','running','vote','approach','reward','resting'];
 const now='2026-12-23T12:00:00.000Z',week='2026-12-21T00:00:00.000Z',end='2026-12-28T00:00:00.000Z',next='2027-01-11T00:00:00.000Z';
 const members=[{accountId:'a',name:'Aldric',activityPoints:22,specialPoints:4,loadoutSaved:true},{accountId:'b',name:'Mirelle',activityPoints:11,specialPoints:0,loadoutSaved:true},
  {accountId:'c',name:'Tobren',activityPoints:3,specialPoints:0,loadoutSaved:false}];
@@ -28,8 +28,10 @@ function build(scene:Scene,sigils:number):PartyEventStatus{
  const event:PartyEventInstance|null=scene==='running'?base
   :scene==='vote'?{...base,stage:2,eventPoints:104,votes:[{voteId:'v',stage:2,options:['guard_the_wagons','chase_the_raiders','scout_the_pass'],defaultChoice:'guard_the_wagons',
     resolvedChoice:null,closesAt:'2026-12-23T16:00:00.000Z',status:'open',ownChoice:'chase_the_raiders',ballots:1}]}
+  :scene==='approach'?{...base,stage:3,eventPoints:120,votes:[{voteId:'v3',stage:3,options:['storm_the_camp','ambush_the_warlord'],defaultChoice:'storm_the_camp',
+    resolvedChoice:null,closesAt:'2026-12-23T16:00:00.000Z',status:'open',ownChoice:null,ballots:0}]}
   :scene==='reward'?{...base,status:'completed',stage:3,eventPoints:135,
-    finale:{resolvedAt:end,tiersCleared:7,highestTier:8,rewardBand:4,bossDamage:182340,contributions:[
+    finale:{resolvedAt:end,tiersCleared:7,highestTier:8,rewardBand:4,bossDamage:182340,approach:'ambush_the_warlord',contributions:[
      {accountId:'a',role:'tank',damage:41200,healing:0,shielding:5200,absorbedDamage:38800,interrupts:6},
      {accountId:'b',role:'support',damage:22140,healing:61300,shielding:9100,absorbedDamage:0,interrupts:2},
      {accountId:'c',role:'damage',damage:119000,healing:0,shielding:0,absorbedDamage:0,interrupts:1}]},

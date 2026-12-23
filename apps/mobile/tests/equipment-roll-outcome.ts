@@ -3,7 +3,7 @@ import {itemDef} from '../src/content/items';
 import {craftedGearRarityOutcomes,craftedRarityStatMultiplier,EQ2_RARITY_ROLLS,isEq2GearId} from '../src/core/crafted-gear-rarity';
 import {craftedGearQualityMultiplier} from '../src/core/crafted-gear-instances';
 import {isRollQuality,rollQualityAtMost,rollOutcomeMultiplier,rollOutcomeRibbon,
-        rollOutcomeLuck,rollMultiplierStack} from '../src/core/equipment-roll-outcome';
+        rollQualityLuck,rollMultiplierStack} from '../src/core/equipment-roll-outcome';
 import {workshopCodexV2,workshopQualityChanceV2} from '../src/core/workshop-v2';
 
 function ok(value:unknown,message:string){if(!value)throw new Error(message)}
@@ -75,35 +75,56 @@ const rare=ribbon.lanes.find(l=>l.rarity==='rare')!,epic=ribbon.lanes.find(l=>l.
 ok(rare.end>epic.start,'Rare at Q100 must reach past Epic at Q0, or the lanes teach nothing');
 ok(epic.start>rare.start&&epic.end>rare.end,'A better rarity still sits further right');
 
-// --- luck ------------------------------------------------------------------
-// "Better than N%" counts only crafts strictly worse, so the floor reads exactly 0
-// and the ceiling reads just short of 1: the best craft does not beat its own ties.
-close(rollOutcomeLuck(chest!,'common',0),0,'The worst possible craft beats nothing',1e-12);
-const bestLuck=rollOutcomeLuck(chest!,'mythic',100);
-ok(bestLuck>.9999&&bestLuck<1,'The best possible craft beats all but its ties, got '+bestLuck);
-ok(rollOutcomeLuck(chest!,'common',1)>rollOutcomeLuck(chest!,'common',0),
-  'One point of quality above the floor must already beat something');
-let previous=-1;
-for(const lane of ribbon.lanes){
-  for(const quality of [0,25,50,75,100]){
-    const luck=rollOutcomeLuck(chest!,lane.rarity,quality);
-    ok(luck>=-1e-9&&luck<=1+1e-9,'Luck must be a probability, got '+luck);
-  }
-  const atFifty=rollOutcomeLuck(chest!,lane.rarity,50);
-  ok(atFifty>previous,'A better rarity at the same quality must read as luckier');
-  previous=atFifty;
+// --- luck, measured within the copy's own rarity ---------------------------
+// "Better than N%" counts only copies strictly worse, so the floor reads exactly 0
+// and the ceiling just short of 1: the best roll does not beat its own ties.
+close(rollQualityLuck(0),0,'The worst possible roll beats nothing',1e-12);
+const bestLuck=rollQualityLuck(100);
+ok(bestLuck>.99&&bestLuck<1,'The best possible roll beats all but its ties, got '+bestLuck);
+ok(rollQualityLuck(1)>0,'One point above the floor must already beat something');
+
+// The figure is exactly the complement of the craft odds the Workshop publishes:
+// "beats N% of Epic crafts" and "N% reach Q or better" must never disagree.
+for(let q=0;q<=100;q++)
+  close(rollQualityLuck(q),1-workshopQualityChanceV2(q),
+    'Luck must be the exact complement of the published Q'+q+'+ chance');
+
+let last=-1;
+for(let q=0;q<=100;q++){
+  const luck=rollQualityLuck(q);
+  ok(luck>=-1e-9&&luck<=1+1e-9,'Luck must be a probability, got '+luck);
+  ok(luck>last,'Every extra point of quality must beat strictly more copies, at Q'+q);
+  last=luck;
 }
+
+// Collapsing the figure to quality alone is only sound because, holding rarity
+// fixed, a copy's total multiplier rises with quality and nothing else. Check that
+// against the real multipliers rather than trusting the algebra: within each lane,
+// ranking by quality must agree with ranking by what the Forge actually mints.
 for(const lane of ribbon.lanes){
-  let last=-1;
-  for(let q=0;q<=100;q+=10){
-    const luck=rollOutcomeLuck(chest!,lane.rarity,q);
-    ok(luck>=last,'Luck must never fall as quality rises, at '+lane.label+' Q'+q);
-    last=luck;
+  let previous=-Infinity;
+  for(let q=0;q<=100;q++){
+    const total=rollOutcomeMultiplier(chest!,lane.rarity,q);
+    ok(total>previous,'Within '+lane.label+', Q'+q+' must out-roll Q'+(q-1)+
+      ', or luck cannot be read off quality alone');
+    previous=total;
   }
 }
-// A Common craft is 80% of this table, so a median Common sits near the middle.
-const medianCommon=rollOutcomeLuck(chest!,'common',50);
-ok(medianCommon>.35&&medianCommon<.7,'A Q50 Common should read as an ordinary craft, got '+medianCommon);
+
+// Quality is skewed low, so a Q50 beats rather more than half of its own rarity.
+const median=rollQualityLuck(50);
+ok(median>.5&&median<.65,'A Q50 should beat a little over half its rarity, got '+median);
+
+// Unlike the cross-rarity reading it replaced, this keeps discriminating at the top,
+// where a player actually cares: Q90 and Q99 must not both round to the same wall.
+ok(rollQualityLuck(99)-rollQualityLuck(90)>.02,
+  'The top of the range must stay legible, not saturate at 99%');
+
+for(const bad of [-1,101,4.5,NaN]){
+  let threw=false;
+  try{rollQualityLuck(bad)}catch{threw=true}
+  ok(threw,'A quality that cannot be rolled must be rejected: '+bad);
+}
 
 // --- the multiplier stack --------------------------------------------------
 const stack=rollMultiplierStack(chest!,100,'epic',80);
@@ -133,9 +154,6 @@ ok(stackThrew,'A non-finite base must be refused');
   }
   close(legacyRibbon.position(legacyRibbon.floor),0,'Legacy floor sits at the far left');
   close(legacyRibbon.position(legacyRibbon.ceiling),1,'Legacy ceiling sits at the far right');
-  close(rollOutcomeLuck(legacy!,'common',0),0,'The worst legacy craft beats nothing',1e-12);
-  const bestLegacy=rollOutcomeLuck(legacy!,'mythic',100);
-  ok(bestLegacy>.99&&bestLegacy<1,'The best legacy craft beats all but its ties, got '+bestLegacy);
 }
 
 console.log('PASS: roll outcome ribbon, luck and multiplier stack match what the Forge mints');

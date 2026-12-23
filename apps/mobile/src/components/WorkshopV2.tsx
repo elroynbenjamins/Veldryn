@@ -13,7 +13,7 @@ import {equipmentV2RuntimeArtworkById} from '../theme/equipment-v2-runtime-art.g
 import {equipmentV2WeaponArtworkSource} from '../theme/equipment-v2-weapon-art.generated';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {displayStat} from '../core/stat-display';
-import {rollMultiplierStack,rollOutcomeLuck,rollOutcomeRibbon} from '../core/equipment-roll-outcome';
+import {rollMultiplierStack,rollQualityLuck,rollOutcomeRibbon} from '../core/equipment-roll-outcome';
 import type {ItemRarity} from '../core/item-rarity';
 import {useGameTheme} from '../theme/ThemeContext';
 import {radii,spacing,touchTargetMin,typography,type ThemeColors} from '../theme/theme';
@@ -296,7 +296,8 @@ function StatRollCardV2({piece,base,s,C}:{piece:WorkshopPieceV2;base:EquipmentV2
  const [rarity,setRarity]=useState<ItemRarity>('common');
  const ribbon=useMemo(()=>rollOutcomeRibbon(piece.id),[piece.id]);
  const stack=useMemo(()=>rollMultiplierStack(piece.id,1,rarity,quality),[piece.id,rarity,quality]);
- const luck=useMemo(()=>rollOutcomeLuck(piece.id,rarity,quality),[piece.id,rarity,quality]);
+ // Within the previewed rarity, so the figure keeps discriminating at the top end.
+ const luck=useMemo(()=>rollQualityLuck(quality),[quality]);
  const tone=rarityTone(rarity,C);
  const keys=STAT_KEYS.filter(k=>base[k]>0);
  const neutral=(k:typeof keys[number])=>base[k];
@@ -370,7 +371,7 @@ function StatRollCardV2({piece,base,s,C}:{piece:WorkshopPieceV2;base:EquipmentV2
    <Text style={[typography.bodyStrong,{color:C.good,fontVariant:['tabular-nums']}]}>{mult(stack.total)}</Text>
   </View>
   <Text style={[typography.caption,{color:C.muted}]}>
-   A {RARITY_LABEL[rarity]} at Q{quality} beats {workshopPercentV2(luck)} of crafts of this piece.
+   Q{quality} beats {workshopPercentV2(luck)} of {RARITY_LABEL[rarity]} crafts.
   </Text>
  </View>;
 }

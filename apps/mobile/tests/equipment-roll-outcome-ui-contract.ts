@@ -26,7 +26,8 @@ for(const [name,source] of [['WorkshopV2',workshop],['ItemQuickInspect',inspect]
 ok(workshop.includes('function StatRollCardV2'),'The Workshop needs its stat roll card');
 ok(workshop.includes('<StatRollCardV2'),'The stat roll card must actually be rendered on the piece page');
 ok(workshop.includes('rollMultiplierStack('),'The Workshop stack must come from the shared module');
-ok(workshop.includes('rollOutcomeLuck('),'The Workshop must tell the player how the previewed roll compares');
+ok(workshop.includes('rollQualityLuck('),'The Workshop must tell the player how the previewed roll compares');
+ok(!workshop.includes('rollOutcomeLuck'),'The Workshop must compare within the previewed rarity, not across the table');
 ok(workshop.includes('rollOutcomeRibbon('),'The Workshop rarity chips must come from the item\u2019s own rarity table');
 {
   // Reading order carries the arithmetic, so assert the four rungs appear in order.
@@ -55,8 +56,13 @@ ok(/rollGhost:\{position:'absolute'[^}]*width:2/.test(workshop),
   'The neutral reference must be a tick, not a band that a good roll paints over');
 
 // --- Inspect: the outcome ribbon -------------------------------------------
-ok(inspect.includes('rollOutcomeRibbon(')&&inspect.includes('rollOutcomeLuck(')&&inspect.includes('rollOutcomeMultiplier('),
+ok(inspect.includes('rollOutcomeRibbon(')&&inspect.includes('rollQualityLuck(')&&inspect.includes('rollOutcomeMultiplier('),
   'Inspect must read its lanes, luck and multiplier from the shared module');
+// The ribbon already shows which lane the copy is in, so the number says how it
+// rolled inside that lane. Naming the rarity is what keeps the two from reading
+// as the same claim, so the copy must interpolate it rather than hard-code one.
+ok(inspect.includes("ui('Better than {percent} of {rarity} crafts'")&&inspect.includes('rarity:contentText('),
+  'The inspect luck line must name the copy\u2019s own rarity, localised');
 ok(inspect.includes("ui('WHERE THIS ROLL LANDED')"),'The ribbon section needs its heading');
 ok(inspect.includes('isRollQuality(gearQuality)'),
   'The ribbon may only be drawn for a copy that really has a rolled quality');
@@ -70,17 +76,17 @@ ok(inspect.includes('Math.max(.02,lane.end-lane.start)'),
 // --- localisation ----------------------------------------------------------
 // Inspect is a fully localised sheet; new copy there must ship all seven locales.
 const SEVEN=7;
-for(const key of ['WHERE THIS ROLL LANDED','Better than {percent} of crafts','{multiplier} of base','Yours',
+for(const key of ['WHERE THIS ROLL LANDED','Better than {percent} of {rarity} crafts','{multiplier} of base','Yours',
                   'Rarity picks the lane. Quality picks the place along it.']){
   const row=new RegExp('"'+key.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'":\\s*\\[([^\\]]*)\\]').exec(pouch);
   ok(!!row,'Missing inspect ribbon copy: '+key);
   const parts=row![1].split('","').length;
   ok(parts===SEVEN,key+' must ship all seven non-English locales, found '+parts);
 }
-for(const key of ['Better than {percent} of crafts','{multiplier} of base']){
+for(const [key,tokens] of [['Better than {percent} of {rarity} crafts',['{percent}','{rarity}']],
+                           ['{multiplier} of base',['{multiplier}']]] as const){
   const row=new RegExp('"'+key.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'":\\s*\\[([^\\]]*)\\]').exec(pouch)!;
-  const token=key.includes('percent')?'{percent}':'{multiplier}';
-  for(const translation of row[1].split('","'))
+  for(const translation of row[1].split('","')) for(const token of tokens)
     ok(translation.includes(token),key+' loses its '+token+' placeholder in: '+translation);
 }
 ok(inspect.includes('(label:string,params?:Record<string,string|number>)=>equipmentPouchText(language,label,params)'),

@@ -20,7 +20,7 @@ import {ResourceCodexDetailSheet} from '../screens/ResourceCodexScreen';
 import {equipmentPouch} from '../core/equipment-pouch';
 import {prioritizeItemSources,prioritizeItemUses} from '../core/item-source-display';
 import {rarityMeta,rarityNameColor} from '../core/item-rarity';
-import {rollOutcomeLuck,rollOutcomeMultiplier,rollOutcomeRibbon,isRollQuality} from '../core/equipment-roll-outcome';
+import {rollQualityLuck,rollOutcomeMultiplier,rollOutcomeRibbon,isRollQuality} from '../core/equipment-roll-outcome';
 import {craftedGearInstances} from '../core/crafted-gear-instances';
 import {equipmentBonusCompactLine,equipmentBonusConfig,equipmentBonusRange} from '../core/equipment-bonus-rolls';
 import {weaponBonusCompactLine,weaponBonusConfig,weaponBonusRange} from '../core/weapon-bonus-rolls';
@@ -136,8 +136,11 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
       const ribbon=rollOutcomeRibbon(item.id);
       if(!ribbon.lanes.some(lane=>lane.rarity===model.rarityId))return undefined;
       const total=rollOutcomeMultiplier(item.id,model.rarityId,gearQuality);
-      const luck=rollOutcomeLuck(item.id,model.rarityId,gearQuality);
+      // Measured against this copy's own rarity: the ribbon already shows where that
+      // rarity sits, so the number is free to say how well it rolled inside its lane.
+      const luck=rollQualityLuck(gearQuality);
       return {lanes:ribbon.lanes,rarity:model.rarityId,total,
+        rarityLabel:ribbon.lanes.find(lane=>lane.rarity===model.rarityId)!.label,
         pin:(ribbon.position(total)*100)+'%' as `${number}%`,
         luckLabel:luck>=.995?'99%+':luck<.01&&luck>0?'<1%':Math.round(luck*100)+'%'};
     }catch{return undefined} // A retired or non-forged item id must never break inspect.
@@ -215,7 +218,7 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
                 </View>;
               })}
             </View>
-            <Text style={s.note}>{ui('{multiplier} of base',{multiplier:'×'+rollRibbon.total.toFixed(2)})} · {ui('Better than {percent} of crafts',{percent:rollRibbon.luckLabel})}</Text>
+            <Text style={s.note}>{ui('{multiplier} of base',{multiplier:'×'+rollRibbon.total.toFixed(2)})} · {ui('Better than {percent} of {rarity} crafts',{percent:rollRibbon.luckLabel,rarity:contentText(rollRibbon.rarityLabel)})}</Text>
             <Text style={s.note}>{ui('Rarity picks the lane. Quality picks the place along it.')}</Text>
           </View>:null}
           {traitLine?<View style={s.statGroup}>

@@ -80,28 +80,23 @@ export function rollOutcomeRibbon(itemId:string):RollOutcomeRibbon{
   };
 }
 
-/** The share of fresh crafts of this recipe that come out STRICTLY worse than this
- * copy. Quality and rarity roll independently, so this sums each rarity's chance
- * against the quality it would need to fall short of this copy's total multiplier.
+/** The share of copies of the SAME rarity that come out STRICTLY worse than this one.
  *
- * Strictly, so that "better than N%" is literally true: a copy is not better than
- * the copies it ties with. Both rolls are discrete and ties are chunky - counting
- * them would say the worst craft the Forge can mint is better than 2% of crafts.
- * The worst reads 0% here, and the single best reads just under 100%. */
-export function rollOutcomeLuck(itemId:string,rarity:ItemRarity,quality:number){
-  const target=rollOutcomeMultiplier(itemId,rarity,quality);
-  let below=0;
-  for(const row of craftedGearRarityOutcomes(itemId)){
-    // The quality this rarity would need to tie this copy's total.
-    const tie=(target/row.statMultiplier-.75)/.005;
-    // Qualities are integers. Drop the tying quality itself, allowing for the
-    // float error in dividing and re-multiplying the two multipliers.
-    const nearest=Math.round(tie);
-    const highestWorse=Math.abs(tie-nearest)<1e-6?nearest-1:Math.floor(tie);
-    below+=row.chance*(highestWorse>=ROLL_QUALITY_CEILING?1
-      :highestWorse<ROLL_QUALITY_FLOOR?0:rollQualityAtMost(highestWorse));
-  }
-  return Math.max(0,Math.min(1,below));
+ * Within one rarity the total multiplier rises with quality and nothing else, so this
+ * is purely the quality distribution - the rarity is what the number is *about*, not
+ * an input to it. Read it as "this is a good Epic", not "this is a good craft".
+ *
+ * Against the whole table instead, the number saturates and stops saying anything:
+ * Common alone is 80% of EQ2_RARITY_ROLLS, so every Epic, Legendary and Mythic reads
+ * 99%+ no matter how its quality rolled - which is exactly the end of the range a
+ * player cares about. How rare the rarity itself is already reads off the odds.
+ *
+ * Strictly worse, so "better than N%" is literally true: a copy is not better than the
+ * copies it ties with. Quality is a discrete 0-100 roll, so ties are chunky. The floor
+ * reads 0% and the ceiling just under 100%. */
+export function rollQualityLuck(quality:number){
+  if(!isRollQuality(quality))throw new Error('Not a rolled quality: '+quality);
+  return quality<=ROLL_QUALITY_FLOOR?0:rollQualityAtMost(quality-1);
 }
 
 export interface RollMultiplierStack{

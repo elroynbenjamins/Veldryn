@@ -40,7 +40,7 @@ for(const [key,values] of Object.entries(dungeonPreparationEarlyRows)){
 // Dynamic values and gameplay constraints survive localization unchanged.
 assert.equal(ct('ru','browse.levels',{min:7,recommended:14}),'Минимум 7 · Рекомендуется 14');
 assert.equal(ct('tr','details.modeSelected',{mode:'Q-Mode',tier:3}),'Q-Mode seçildi · Kademe 3');
-assert.equal(ct('ru','details.liveAutoSelected',{tier:2}),'Выбран Live · автоматическая ступень 2');
+assert.equal(ct('ru','details.liveAutoSelected',{tier:2}),'Бой в реальном времени · автоступень 2');
 assert.equal(ct('tr','browse.regionProgress',{available:2,total:5}),'Açık: 2/5');
 assert.equal(clt('ru','missing_tank_capability'),'Требуются навыки удержания угрозы и защиты.');
 assert.equal(clt('tr','verification_pending'),'Sunucu doğrulaması devam ediyor.');

@@ -1939,7 +1939,7 @@ export const RUSSIAN_FOCUS_ROWS = {
   "GUILD BULLETIN": "ВЕСТНИК ГИЛЬДИИ",
   "CURRENT PRIORITIES": "ТЕКУЩИЕ ПРИОРИТЕТЫ",
   "YOUR ROLE": "ВАША РОЛЬ",
-  "MEMBERS": "УЧАСТНИКИ",
+  "MEMBERS": "УЧАСТНИКОВ",
   "RESOURCE GOALS": "ЦЕЛИ ПО РЕСУРСАМ",
   "Donate": "Пожертвовать",
   "CONTRIBUTORS": "УЧАСТНИКИ",

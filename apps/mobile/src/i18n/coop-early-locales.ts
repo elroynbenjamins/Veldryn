@@ -195,7 +195,7 @@ export const coopEarlyRows={
     "{mode} seçildi · Kademe {tier}"
   ],
   "details.liveAutoSelected": [
-    "Выбран Live · автоматическая ступень {tier}",
+    "Бой в реальном времени · автоступень {tier}",
     "Canlı seçildi · Otomatik Kademe {tier}"
   ],
   "details.liveAutoCopy": [

@@ -140,6 +140,24 @@ delete from public.echo_profiles where character_id=pg_temp.id(11);
 delete from public.characters where id=pg_temp.id(11);
 select private.ranking_refresh_v1(true);
 select pg_temp.ok(pg_temp.board(1,'character_level_total')->'self'->>'value'='40','a deleted character stops counting');
+-- Staff and test accounts are not scored, whichever way they are marked.
+-- What a player writes in their own metadata marks nobody.
+create function pg_temp.scored() returns text language sql as $$
+  select string_agg(n::text,'' order by n) from generate_series(1,5) n
+  where exists(select 1 from private.ranking_scores where account_id=pg_temp.id(n)) $$;
+select pg_temp.ok(pg_temp.scored()='1234','starts scored: '||pg_temp.scored());
+update auth.users set raw_app_meta_data='{"admin_qa":true}' where id=pg_temp.id(1);
+update auth.users set raw_app_meta_data='{"scouting_qa":false}',raw_user_meta_data='{"admin_qa":true}' where id=pg_temp.id(2);
+update auth.users set raw_app_meta_data='{"roles":["admin_qa"]}' where id=pg_temp.id(3);
+insert into private.staff_stub values(pg_temp.id(4));
+select private.ranking_refresh_v1();
+select pg_temp.ok(pg_temp.scored()='2','staff and test accounts are removed: '||pg_temp.scored());
+select pg_temp.ok(pg_temp.board(1,'gold')->'self'->>'listed'='false','a test account is unlisted, not an error');
+select private.ranking_refresh_v1(true);
+select pg_temp.ok(pg_temp.scored()='2','and a full run does not bring them back');
+update auth.users set raw_app_meta_data=null; truncate private.staff_stub;
+select private.ranking_refresh_v1();
+select pg_temp.ok(pg_temp.scored()='1234','an account that is no longer marked is scored again');
 -- Deleting the player deletes every score.
 delete from public.echo_profiles where character_id=pg_temp.id(20);
 delete from public.online_game_states where account_id=pg_temp.id(2);
@@ -148,11 +166,11 @@ select pg_temp.ok(not exists(select 1 from private.ranking_scores where account_
 
 do $access$ declare f regprocedure; begin
   foreach f in array array['public.rankings_board_server_v3(uuid,text,integer,integer,text)','private.ranking_refresh_v1(boolean)',
-    'private.ranking_save_scores_v1(uuid[])','private.ranking_activity_scores_v1()']::regprocedure[] loop
+    'private.ranking_save_scores_v1(uuid[])','private.ranking_excluded_accounts_v1()','private.ranking_activity_scores_v1()']::regprocedure[] loop
     perform pg_temp.ok(not has_function_privilege('anon',f,'execute') and not has_function_privilege('authenticated',f,'execute'),'clients cannot call '||f);
   end loop;
   perform pg_temp.ok(has_function_privilege('service_role','public.rankings_board_server_v3(uuid,text,integer,integer,text)','execute'),'the server can read boards');
   perform pg_temp.ok(not has_table_privilege('authenticated','private.ranking_scores','select') and not has_table_privilege('service_role','private.ranking_scores','insert'),'scores are written only by the refresh');
-  perform pg_temp.ok((select count(*)=2 from cron.job where jobname like 'veldryn-ranking-refresh%'),'both refreshes are scheduled');
+  perform pg_temp.ok((select string_agg(schedule,'|' order by jobname)='7 * * * *|37 4 * * *' from cron.job where jobname like 'veldryn-ranking-refresh%'),'an hourly refresh and a daily full one');
 end $access$;
 \echo 'leaderboard scores PASS'

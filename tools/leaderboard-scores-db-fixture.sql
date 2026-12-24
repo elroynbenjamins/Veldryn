@@ -2,7 +2,7 @@
 -- reads, reduced to the columns it uses, with the same types and keys.
 create role anon; create role authenticated; create role service_role;
 create schema private; create schema auth; create schema cron;
-create table auth.users(id uuid primary key);
+create table auth.users(id uuid primary key,raw_app_meta_data jsonb,raw_user_meta_data jsonb);
 create table public.characters(id uuid primary key,account_id uuid not null references auth.users(id) on delete cascade);
 create index characters_account_id_idx on public.characters(account_id);
 create table public.online_game_states(account_id uuid primary key references auth.users(id) on delete cascade,
@@ -21,6 +21,9 @@ create table public.coop_reward_entitlements(id uuid primary key default gen_ran
   run_id uuid not null references public.expedition_runs(id) on delete cascade,
   recipient_account_id uuid not null references auth.users(id) on delete cascade,
   entitlement_kind text not null,reward_stage text not null,unique(run_id,recipient_account_id,entitlement_kind,reward_stage));
+create table private.staff_stub(account_id uuid primary key);
+create function private.is_staff_account_v1(uuid) returns boolean language sql stable as
+  'select exists(select 1 from private.staff_stub where account_id=$1)';
 create function private.player_badges_v1(uuid) returns jsonb language sql stable as 'select null::jsonb';
 -- v2 stand-in: only its board list matters here.
 create function public.rankings_board_server_v2(p_requester uuid,p_board text,p_limit integer,p_offset integer)
@@ -30,4 +33,4 @@ returns jsonb language plpgsql as $$ begin
 end $$;
 create table cron.job(jobname text primary key,schedule text,command text);
 create function cron.schedule(text,text,text) returns bigint language sql as
-  'insert into cron.job values($1,$2,$3) returning 1::bigint';
+  'insert into cron.job values($1,$2,$3) on conflict(jobname) do update set schedule=excluded.schedule,command=excluded.command returning 1::bigint';

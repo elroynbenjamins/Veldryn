@@ -46,7 +46,7 @@ Built in `20261224100000_leaderboard_scores_v1.sql`. Deployed to
 production on 2026-12-24. The first run scored 1,928 accounts in 2.1 s.
 
 - `private.ranking_scores` holds one row per board, scope and account.
-- `private.ranking_refresh_v1()` runs every two minutes and rescores only the
+- `private.ranking_refresh_v1()` runs every hour, at seven minutes past, and rescores only the
   accounts whose save changed. It runs in full once a day at 04:37 UTC, which
   also repairs drift that is not a save write, such as a deleted character.
 - `public.rankings_board_server_v3` reads the table. Privacy, blocks, the Level
@@ -60,6 +60,9 @@ Changed from the original plan:
 - **No index on `updated_at`.** Every save rewrites its row and would have to
   write that index too. Finding changed saves without opening them took 1 ms in
   production, so the index would cost more than it saves.
+- **Staff and test accounts are never scored**: anyone with a server-set `*_qa`
+  flag or `admin_qa` role, and anyone `is_staff_account_v1` recognises. Mark a new
+  test account in `app_metadata` and it drops out at the next refresh.
 - **Revisions, not a watermark.** Each account remembers the save revision it
   was scored from. There is no time window that a late commit can fall out of.
 - **Accounts below Level 15 are scored too**, because they count toward their

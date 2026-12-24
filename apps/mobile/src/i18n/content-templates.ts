@@ -57,8 +57,12 @@ const fixedText=(template:string)=>template.replace(/\{[a-z]+\}/g,'');
 /** Every list, the most specific sentence first: "Craft {item} first." before "Craft {item}". */
 export const SENTENCE_TEMPLATES:readonly string[]=[...new Set([...COMPOSED_TEMPLATES,...ERROR_TEMPLATES,...CODEX_TEMPLATES,...CODEX_USE_TEMPLATES,...GUILD_TEMPLATES,...SHOP_TEMPLATES])].sort((a,b)=>fixedText(b).length-fixedText(a).length);
 /** Sentences that go on after the name. They are asked before the word patterns of a catalog, which would translate
- * only the beginning: "Travel to {region} first." must not become a translated "Travel to {region}" plus " first.". */
-export const WHOLE_SENTENCES:readonly string[]=SENTENCE_TEMPLATES.filter(template=>(fixedText(template).match(/\p{L}{2,}/gu)??[]).length>2||/\}[^{]*\p{L}{3,}[^{]*$/u.test(template));
+ * only the beginning: "Travel to {region} first." must not become a translated "Travel to {region}" plus " first.".
+ * One-word labels such as "{name} Mastery" stay out, because a screen may have a better row for "Prestige Mastery". */
+export const WHOLE_SENTENCES:readonly string[]=SENTENCE_TEMPLATES.filter(template=>{
+ const words=(fixedText(template).match(/\p{L}{2,}/gu)??[]).length;
+ return words>2||/\}[^{]*\p{L}{3,}[^{]*$/u.test(template)&&(words>1||/[.!?]$/.test(template));
+});
 const NUMBERS=new Set(['count','capacity','limit','level','percent','hours','gold']);
 /** Kept exactly as written: tags and coded amounts. */
 const VERBATIM=new Set(['tag','amounts','tiers','tier','duration','range']);

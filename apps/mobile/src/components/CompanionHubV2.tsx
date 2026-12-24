@@ -274,7 +274,7 @@ function CompanionCard({entry,width,C,s,h,language,onPress}:{entry:Entry;width:n
   <Text style={[s.cardRole,{color:roleTone}]}>{ROLE_GLYPH[def.role as Role]??'•'}</Text>
   {entry.canTrain||entry.ready?<View style={[s.cardDot,{backgroundColor:entry.ready?C.special:C.good}]}/>:null}
   <View style={!owned&&!entry.ready?s.cardLocked:null}>{art?<Image source={art} resizeMode="contain" style={s.cardArt}/>:<View style={s.cardArt}/>}</View>
-  <Text style={s.cardName} numberOfLines={2}>{contentText(language,def.name)}</Text>
+  <Text style={s.cardName} numberOfLines={3} android_hyphenationFrequency="normal">{contentText(language,def.name)}</Text>
   <Text style={[s.cardSub,entry.ready&&{color:C.special}]} numberOfLines={1}>{sub}</Text>
   <View style={[s.cardRarity,{backgroundColor:rarity}]}/>
  </Pressable>;

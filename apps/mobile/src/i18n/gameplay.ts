@@ -963,7 +963,7 @@ const combat={
 
 const queue={
  "Use all resources":["Use all resources","Alle Ressourcen nutzen","Usar todos los recursos","Alle grondstoffen gebruiken","Usa tutte le risorse","Utiliser toutes les ressources"],
- "Uses available Holy Water in Inventory and Bank when practice starts, until resources run out or Faith is mastered.":["Uses available Holy Water in Inventory and Bank when practice starts, until resources run out or Faith is mastered.","Verwendet beim Start verfügbares Weihwasser aus Inventar und Bank, bis es aufgebraucht oder Glaube gemeistert ist.","Usa el agua bendita disponible en el inventario y el banco al comenzar, hasta agotarla o dominar la Fe.","Gebruikt bij aanvang beschikbaar heilig water uit inventaris en bank, totdat het op is of Geloof is voltooid.","Usa l'acqua santa disponibile nell'inventario e nella banca all'avvio, fino a esaurirla o padroneggiare la Fede.","Utilise l'eau bénite disponible dans l'inventaire et la banque au début, jusqu'à épuisement ou maîtrise de la Foi."],
+ "Uses available Holy Water in Inventory and Bank when practice starts, until resources run out or Faith is mastered.":["Uses available Holy Water in Inventory and Bank when practice starts, until resources run out or Faith is mastered.","Verwendet beim Start verfügbares Weihwasser aus Inventar und Bank, bis es aufgebraucht oder Glaube gemeistert ist.","Usa el agua bendita disponible en el inventario y el banco al comenzar, hasta agotarla o dominar la Fe.","Gebruikt bij aanvang beschikbaar wijwater uit inventaris en bank, totdat het op is of Geloof is voltooid.","Usa l'acqua santa disponibile nell'inventario e nella banca all'avvio, fino a esaurirla o padroneggiare la Fede.","Utilise l'eau bénite disponible dans l'inventaire et la banque au début, jusqu'à épuisement ou maîtrise de la Foi."],
   'Resource quantity':['Resource quantity','Ressourcenmenge','Cantidad de recursos','Hoeveelheid grondstoffen','Quantità risorse','Quantité de ressources'],
   'Skill level':['Skill level','Fertigkeitsstufe','Nivel de habilidad','Vaardigheidsniveau','Livello abilità','Niveau de compétence'],
   'Duration':['Duration','Dauer','Duración','Duur','Durata','Durée'],
@@ -1060,7 +1060,7 @@ const queue={
   'Open Skills / Forge':['Open Skills / Forge','Fertigkeiten / Schmiede öffnen','Abrir Habilidades / Forja','Vaardigheden / Smederij openen','Apri Abilità / Forgia','Ouvrir Compétences / Forge'],
   // Subtitles are composed from narrow keys: a '{skill} · Level {level}' template would
   // swallow unrelated strings in the shared localizeGameplay template fallback.
-  '{count} Holy Water each':['{count} Holy Water each','je {count} Weihwasser','{count} de agua bendita cada una','{count} heilig water per stuk','{count} acqua santa ciascuna','{count} eau bénite chacune'],
+  '{count} Holy Water each':['{count} Holy Water each','je {count} Weihwasser','{count} de agua bendita cada una','{count} wijwater per stuk','{count} acqua santa ciascuna','{count} eau bénite chacune'],
 } as const satisfies Record<string,TranslationRow>;
 
 const skills={
@@ -1936,13 +1936,13 @@ const frostfallExchangeEarlyLocales={
  "Winter Hearth Exchange":["Обмен Зимнего очага","Kış Ocağı Takası"],
  "Exchange surplus Christmas Lights after your guild completes Winter Hearth, or during the final claim window.":["Обменяйте лишние гирлянды после завершения Зимнего очага гильдией или в последний период получения наград.","Loncan Kış Ocağı'nı tamamladığında veya son ödül alma döneminde fazla Noel ışıklarını takas et."],
  "10 Christmas Lights":["10 рождественских гирлянд","10 Noel ışığı"],
- "5 Frostbell Tokens":["5 жетонов морозного колокола","5 Frostbell jetonu"],
+ "5 Frostbell Tokens":["5 жетонов морозного колокола","5 Buz Çanı Jetonu"],
  "available":["доступно","mevcut"],
  "seasonal allowance remaining":["осталось по сезонному лимиту","kalan sezon hakkı"],
  "1 Christmas Light":["1 рождественская гирлянда","1 Noel ışığı"],
  "1 Gold":["1 золото","1 altın"],
  "Exchange locked until eligible. After the claim window, leftover lights can be redeemed for Gold.":["Обмен пока закрыт. После завершения получения наград оставшиеся гирлянды можно обменять на золото.","Koşullar sağlanana kadar takas kapalı. Ödül dönemi bitince kalan ışıklar altına çevrilebilir."],
- "Frostbell Tokens":["Жетоны морозного колокола","Frostbell jetonları"],
+ "Frostbell Tokens":["Жетоны морозного колокола","Buz Çanı Jetonları"],
  "Retry saved exchange":["Повторить сохранённый обмен","Kayıtlı takası yeniden dene"],
  "Exchange":["Обменять","Takas et"],
  "Exchange confirmed.":["Обмен подтверждён.","Takas onaylandı."],

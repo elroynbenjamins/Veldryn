@@ -1,5 +1,5 @@
 import {CODEX_TEMPLATES,CODEX_USE_TEMPLATES} from './content-templates';
-import {templateText} from './gap-fill';
+import {properName,templateText} from './gap-fill';
 import {createSourceTranslator,type TranslationRow} from './source-catalog';
 import type {Language} from './languages';
 import {worldBossRollLineText} from './world-boss-live';
@@ -39,7 +39,7 @@ export const itemDetailRows={
  '{count} missing · {source}':['{count} fehlen · {source}','Faltan {count} · {source}','{count} ontbreken · {source}','Ne mancano {count} · {source}','{count} manquants · {source}'],
  '{owned}/{required} owned':['{owned}/{required} im Besitz','{owned}/{required} disponibles','{owned}/{required} in bezit','{owned}/{required} posseduti','{owned}/{required} possédés'],
  'Current +{rank}':['Aktuell +{rank}','Actual +{rank}','Huidig +{rank}','Attuale +{rank}','Actuel +{rank}'],
- 'Next attempt · {gold} gold · {dust} × Tempering Dust':['Nächster Versuch · {gold} Gold · {dust} × Härtungsstaub','Siguiente intento · {gold} de oro · {dust} × Polvo de templado','Volgende poging · {gold} goud · {dust} × Hardingsstof','Prossimo tentativo · {gold} oro · {dust} × Tempering Dust','Prochaine tentative · {gold} or · {dust} × Tempering Dust'],
+ 'Next attempt · {gold} gold · {dust} × Tempering Dust':['Nächster Versuch · {gold} Gold · {dust} × Härtungsstaub','Siguiente intento · {gold} de oro · {dust} × Polvo de templado','Volgende poging · {gold} goud · {dust} × Hardingsstof','Prossimo tentativo · {gold} oro · {dust} × Polvere da tempra','Prochaine tentative · {gold} or · {dust} × Poussière de trempe'],
  'Pity bonus active · failed attempts: {count}.':['Ausgleichsbonus aktiv · Fehlversuche: {count}.','Bonificación de compensación activa · intentos fallidos: {count}.','Compensatiebonus actief · mislukte pogingen: {count}.','Bonus di compensazione attivo · tentativi falliti: {count}.','Bonus de compensation actif · tentatives échouées : {count}.'],
  '{filled}/{capacity} filled · 1 Stat + 1 Effect':['{filled}/{capacity} belegt · 1 Wert + 1 Effekt','{filled}/{capacity} ocupados · 1 estadística + 1 efecto','{filled}/{capacity} gevuld · 1 statistiek + 1 effect','{filled}/{capacity} occupati · 1 statistica + 1 effetto','{filled}/{capacity} occupés · 1 statistique + 1 effet'],
  'Stat · {gem}':['Wert · {gem}','Estadística · {gem}','Statistiek · {gem}','Statistica · {gem}','Statistique · {gem}'],
@@ -73,7 +73,7 @@ export const itemDetailRows={
 
 export const itemDetailText=createSourceTranslator(itemDetailRows);
 
-// These patterns apply only to authored inspector descriptions, never item names.
+// These patterns apply only to authored inspector descriptions, and leave the names of items, monsters and places to properName.
 const patterns:ReadonlyArray<readonly [RegExp,keyof typeof itemDetailRows,readonly string[]]>=[
  [/^Requires character Lv (\d+)$/,'Requires character Lv {level}',['level']],
  [/^Readiness \+(\d+)$/,'Readiness +{value}',['value']],
@@ -99,7 +99,8 @@ export function itemDetailContent(language:Language,value:string,localize:(value
   const match=pattern.exec(value);
   if(!match)continue;
   const params:Record<string,string>={};
-  names.forEach((name,index)=>{params[name]=['skill','stat','effect'].includes(name)?itemDetailContent(language,match[index+1],localize):match[index+1];});
+  // An item, a monster or a place takes its own name in this language; skills, stats and effects are texts of their own.
+  names.forEach((name,index)=>{params[name]=['skill','stat','effect'].includes(name)?itemDetailContent(language,match[index+1],localize):['item','name','region'].includes(name)?properName(language,match[index+1]):match[index+1];});
   return itemDetailText(language,key,params);
  }
  return localize(value);

@@ -32,7 +32,7 @@ export const RUSSIAN_RELEASE_POLISH_ROWS = {
   "Reach Level 10 to explore Solo/NPC dungeons; Combat Power requirements still apply.": "Достигните 10-го уровня, чтобы открыть одиночные подземелья и забеги с NPC. Требования к боевой мощи сохраняются.",
   "Dungeon Rewards & Shop": "Награды и магазин подземелий",
   "Earn Expedition Marks from dungeon runs and trade them for useful rewards.": "Получайте метки экспедиции за прохождение подземелий и обменивайте их на полезные награды.",
-  "Reach Level 10 to start preparing for Asterfall solo dungeons.": "Достигните 10-го уровня, чтобы начать подготовку к одиночным подземельям Астерфолла.",
+  "Reach Level 10 to start preparing for Asterfall solo dungeons.": "Достигните 10-го уровня, чтобы начать подготовку к одиночным подземельям Asterfall.",
   "Reach Level 15 and clear your first dungeon.": "Достигните 15-го уровня и пройдите своё первое подземелье.",
   "Earn weekly companion rewards through regular combat, bosses and dungeons.": "Получайте еженедельные награды для спутников в обычных боях, у боссов и в подземельях.",
   "Stats & Combat Power": "Характеристики и боевая мощь",

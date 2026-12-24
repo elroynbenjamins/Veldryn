@@ -168,7 +168,7 @@ export const THEMES:Readonly<Record<string,string>>={
  'Earthseal Disciple':'{type} ученика земной печати',
  'Disciple':'{type} ученика',
  'Oathbound':'{type} клятвы',
- 'Oath-Rune':'{type} рунной клятвы',
+ 'Oath-Rune':'{type} руны клятвы',
  'Rampart':'{type} твердыни',
  'Emberwatch':'{type} дозора углей',
  'Emberbrand':'{type} тлеющего клейма',

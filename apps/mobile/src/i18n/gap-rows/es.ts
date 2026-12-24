@@ -132,7 +132,7 @@ export const ES_GAP_ROWS:Readonly<Record<string,string>>={
  "Unrefined Grade III Gem":"Gema de grado III sin refinar",
  "Random boss gem. Guaranteed after {clears} eligible clears without a drop.":"Gema aleatoria del jefe. Garantizada tras {clears} victorias válidas sin conseguirla.",
  "Effect Gem Recipe":"Receta de gema de efecto",
- "Permanent Enchanting combine unlock; no gem included. Duplicates grant 25 Gem Dust.":"Desbloqueo permanente de una combinación de Encantamiento; no incluye gema. Los duplicados otorgan 25 de polvo de gema.",
+ "Permanent Enchanting combine unlock; no gem included. Duplicates grant 25 Gem Dust.":"Desbloqueo permanente de una combinación de Encantamiento; no incluye gema. Los duplicados otorgan 25 de polvo de gemas.",
  "Advanced gem upgrades and crafting.":"Mejoras y fabricación avanzadas de gemas.",
  "Each eligible successful boss clear rolls these rewards separately. The recipe unlocks automatically when claimed.":"Cada victoria válida contra el jefe tira estas recompensas por separado. La receta se desbloquea automáticamente al reclamarla.",
  "boss chance":"prob. del jefe",

@@ -108,7 +108,7 @@ export function CoopCombatSetupPanel({state,compact=false,companionMatchup,onCho
     style={({pressed})=>[s.tonicRow,compact&&s.compactTonic,pressed&&s.pressed]}>
     <View style={s.tonicIcon}>{selectedTonic?<ItemArtwork itemId={selectedTonic.id} size={26}/>:setup.tonicPreviewId?<ItemArtwork itemId={setup.tonicPreviewId} size={26}/>:<UiIcon name="skills" size={23}/>}</View>
     <View style={s.tonicText}>
-     <Text style={s.tonicTitle}>{selectedTonic?.name??st('Choose enhancement tonic')}</Text>
+     <Text style={s.tonicTitle}>{contentText(language,selectedTonic?.name)||st('Choose enhancement tonic')}</Text>
      <Text style={s.caption} numberOfLines={2}>{selectedTonic?selectedTonic.effect:st('Tap to choose your dungeon tonic')}</Text>
     </View>
     <Text numberOfLines={1} style={[s.count,selectedTonic?.owned?s.positive:s.muted]}>{selectedTonic?st('{count} carried',{count:selectedTonic.owned}):st('{count} total',{count:setup.tonicCount})}</Text>

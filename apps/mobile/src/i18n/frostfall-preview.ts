@@ -224,7 +224,7 @@ export const FROSTFALL_PREVIEW_COPY:Record<Language,Record<FrostfallPreviewCopyK
 },
  ru:{
   "kicker": "ЗИМНИЙ ФЕСТИВАЛЬ · СКОРО",
-  "tagline": "По Астерфоллу звенят зимние колокола.",
+  "tagline": "По Asterfall звенят зимние колокола.",
   "begins": "ДО НАЧАЛА ФЕСТИВАЛЯ",
   "beginsAccessibility": "До начала Морозопада: {time}",
   "firstKicker": "ПЕРВЫЙ ВЗГЛЯД",

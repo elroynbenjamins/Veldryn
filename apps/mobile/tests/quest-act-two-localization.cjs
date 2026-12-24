@@ -34,7 +34,7 @@ for(const quest of chapter){
  // The plural of the name used in the monster and item lists, in the order of `languages`.
  const targetNames={
   QST_006:['Thornlings','Dornlinge','espinillos','doornlingen','rovetti','épineux','шипунов','Dikencik'],
-  QST_007:['River Eels','Flussaale','anguilas de río','rivieralen','anguille di fiume','anguilles de rivière','речных угрей','River Eels'],
+  QST_007:['River Eels','Flussaale','anguilas de río','rivieralen','anguille di fiume','anguilles de rivière','речных угрей','Nehir Yılan Balığı'],
   QST_008:['Cave Skitters','Höhlenhuscher','correcuevas','grotkruipers','zampettatori di grotta','trotteuses des cavernes','пещерных бегунцов','Mağara Böceği'],
   QST_009:['Ancient Treants','Uralte Baumhirten','arbóreos ancestrales','oeroude boomwachters','treant antichi','tréants anciens','древних энтов','Kadim Ağaç Devi'],
   QST_010:['Lantern Wretches','Laternenelende','desdichados del farol','lantaarnstakkers','reietti della lanterna','hères à la lanterne','горемык с фонарями','Fener Sefili'],

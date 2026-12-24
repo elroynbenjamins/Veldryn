@@ -137,7 +137,7 @@ export const TR_GAP_ROWS:Readonly<Record<string,string>>={
  "Unrefined Grade III Gem":"İşlenmemiş Derece III Taş",
  "Random boss gem. Guaranteed after {clears} eligible clears without a drop.":"Rastgele boss taşı. Taş düşmeden yapılan {clears} uygun tamamlamadan sonra garantidir.",
  "Effect Gem Recipe":"Etki Taşı Tarifi",
- "Permanent Enchanting combine unlock; no gem included. Duplicates grant 25 Gem Dust.":"Kalıcı Büyüleme birleştirme açılımı; taş dahil değildir. Tekrarlar 25 Taş Tozu verir.",
+ "Permanent Enchanting combine unlock; no gem included. Duplicates grant 25 Gem Dust.":"Kalıcı Büyüleme birleştirme açılımı; taş dahil değildir. Tekrarlar 25 Mücevher Tozu verir.",
  "Regional Catalyst":"Bölgesel Katalizör",
  "Advanced gem upgrades and crafting.":"Gelişmiş taş yükseltmeleri ve üretimi.",
  "Each eligible successful boss clear rolls these rewards separately. The recipe unlocks automatically when claimed.":"Her uygun ve başarılı boss tamamlaması bu ödüller için ayrı ayrı zar atar. Tarif, ödül alındığında otomatik açılır.",

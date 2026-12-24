@@ -3674,7 +3674,7 @@ export const IT_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Reflective Shell":"Guscio riflettente",
  "Rapid Aid":"Soccorso rapido",
  "Oathglass Reflection":"Riflesso del vetro del giuramento",
- "Gem Dust Cache":"Cassa di polvere di gemma",
+ "Gem Dust Cache":"Cassa di polvere di gemme",
  "Tempering Core Cache":"Cassa di nuclei di tempra",
  "Delver Tempering Satchel":"Borsa da tempra dell’esploratore",
  "Beacon Oil":"Olio per fari",

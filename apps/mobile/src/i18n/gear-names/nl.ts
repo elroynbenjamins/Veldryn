@@ -637,7 +637,7 @@ export const THEMES:Readonly<Record<string,string>>={
   'Frostmarch Froststep Blade': '{type} van de Frostmarch-vorststap',
   'Frostmarch Winterbreaker': '{type} van de Frostmarch-winterbreker',
   "Frostmarch Spirit's Shelter": '{type} van de Frostmarch-geestenbeschutting',
-  'Frostmarch Farshot Resolve': '{type} van de Frostmarch-verschutter',
+  'Frostmarch Farshot Resolve': '{type} van het Frostmarch-verreschot',
   'Shiverlake Bellwake': '{type} van het Shiverlake-klokontwaken',
   'Frostmarch Avalanche': '{type} van de Frostmarch-lawine',
   'Frostmarch Dawnweave': '{type} van Frostmarch-dageraadweefsel',

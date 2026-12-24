@@ -70,7 +70,7 @@ for(const language of OTHERS){
  assert.notEqual(profileSourceText(language,'World Sigil Shop'),'World Sigil Shop',language);
  assert.ok(!profileSourceText(language,'Sunscar · Permanent World Sigils reward').includes('Permanent World Sigils'),language);
 }
-assert.equal(worldBossRegionName('ru','Sunscar'),'Санскар');assert.equal(worldBossRegionName('de','Sunscar'),'Sunscar');
+assert.equal(worldBossRegionName('ru','Sunscar'),'Sunscar','regions keep their name');assert.equal(worldBossRegionName('de','Sunscar'),'Sunscar');
 assert.doesNotMatch(source,/accessibilityLabel=\{f\.classId/,'a class is spoken by its name');
 
 // 5. The bosses' moves during the fight, read from the fights themselves, and the phase marks at the server's own thresholds.

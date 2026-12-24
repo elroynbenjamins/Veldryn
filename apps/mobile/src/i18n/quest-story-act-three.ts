@@ -105,7 +105,7 @@ const authoredChapterThreeQuestCopy={
       "La strada del vetro del giuramento",
       "La route du verre du serment",
       "Дорога клятвостекла",
-      "Oathglass Yolu"
+      "Yemin Camı Yolu"
     ],
     "description": [
       "Defeat 10 Fallen Sentinels.",

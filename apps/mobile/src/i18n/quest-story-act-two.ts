@@ -80,7 +80,7 @@ const authoredChapterTwoQuestCopy={
       "Raccogli 6 anguille di fiume.",
       "Récoltez 6 anguilles de rivière.",
       "Соберите 6 речных угрей.",
-      "6 River Eels topla."
+      "6 Nehir Yılan Balığı topla."
     ],
     "story": [
       "Silverbrook’s ferrymen report pale lights moving beneath the current at night. The village needs food, but the catch may also reveal why the river has begun carrying fragments of echo-touched debris downstream.",

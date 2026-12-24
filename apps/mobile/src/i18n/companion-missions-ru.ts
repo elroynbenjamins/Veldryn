@@ -2,7 +2,7 @@
 export const russianCompanionMissionNames:Readonly<Record<string,readonly [source:string,translation:string]>>={
   "MISSION_SCOUT_2H": [
     "Asterfall Perimeter Patrol",
-    "Патруль окраин Астерфолла"
+    "Патруль окраин Asterfall"
   ],
   "MISSION_APPRENTICE_3H": [
     "Apprentice Field Survey",
@@ -10,27 +10,27 @@ export const russianCompanionMissionNames:Readonly<Record<string,readonly [sourc
   ],
   "MISSION_SILVERBROOK_4H": [
     "Silverbrook Relief Run",
-    "Доставка помощи в Сильвербрук"
+    "Доставка помощи в Silverbrook"
   ],
   "MISSION_SUNSCAR_4H": [
     "Sunscar Caravan Guard",
-    "Охрана каравана Санскара"
+    "Охрана каравана Sunscar"
   ],
   "MISSION_FROST_SCOUT_4H": [
     "Frostmarch Whiteout Scout",
-    "Разведка снежной мглы Фростмарча"
+    "Разведка снежной мглы Frostmarch"
   ],
   "MISSION_ASTERFALL_SHRINE_8H": [
     "Forgotten Asterfall Shrine",
-    "Забытое святилище Астерфолла"
+    "Забытое святилище Asterfall"
   ],
   "MISSION_SUNSCAR_RUINS_8H": [
     "Sunscar Ruin Survey",
-    "Исследование руин Санскара"
+    "Исследование руин Sunscar"
   ],
   "MISSION_FROST_8H": [
     "Frostmarch Bell Route",
-    "Маршрут колоколов Фростмарча"
+    "Маршрут колоколов Frostmarch"
   ],
   "MISSION_ASH_RESCUE_8H": [
     "Ashlands Furnace Rescue",
@@ -42,19 +42,19 @@ export const russianCompanionMissionNames:Readonly<Record<string,readonly [sourc
   ],
   "MISSION_GREENFIELDS_FORAGE_2H": [
     "Greenfields Forage Run",
-    "Сбор припасов в Гринфилдс"
+    "Сбор припасов в Greenfields"
   ],
   "MISSION_IRONWOOD_TRACK_4H": [
     "Ironwood Tracking Detail",
-    "Поиск следов в Айронвуде"
+    "Поиск следов в Ironwood"
   ],
   "MISSION_SUNSCAR_RELIC_6H": [
     "Sunscar Relic Survey",
-    "Поиск реликвий Санскара"
+    "Поиск реликвий Sunscar"
   ],
   "MISSION_FROST_RESONANCE_6H": [
     "Frostmarch Resonance Survey",
-    "Исследование резонанса Фростмарча"
+    "Исследование резонанса Frostmarch"
   ],
   "MISSION_ASHLANDS_SALVAGE_8H": [
     "Blackglass Salvage Run",

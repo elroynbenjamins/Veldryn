@@ -38,6 +38,8 @@ function quote(text){return "'"+text.replace(/\\/g,'\\\\').replace(/'/g,"\\'").r
 // ── 2. texts a catalog deliberately keeps in English count as translated ──
 const kept=new Set(),keep=(language,english)=>kept.add(language+'\0'+english);
 const ORDER={9:[0,LANGS],10:[1,LANGS],5:[0,LANGS.slice(0,5)],6:[1,LANGS.slice(0,5)],7:[0,LANGS.slice(0,7)],8:[1,LANGS.slice(0,7)],2:[0,['ru','tr']]};
+/** Two cells are [Russian, Turkish] under an English key, except in these files: there they are [English, translation]. */
+const SOURCE_AND_TRANSLATION=[[/dungeon-shop\.ts$/,'de'],[/companion-combat-names-de\.ts$/,'de'],[/companion-combat-names-ru\.ts$/,'ru']];
 const FILE_LANGUAGE=[[/russian|-ru\.ts/,'ru'],[/turkish|-tr\.ts/,'tr'],[/indonesian|-id\.ts/,'id'],[/pt-br|portuguese|-pt\.ts/,'pt'],[/spanish|-es\.ts/,'es'],[/german|-de\.ts/,'de'],[/-nl\.ts/,'nl'],[/-it\.ts/,'it'],[/-fr\.ts/,'fr']];
 const bare=node=>{while(node&&(ts.isAsExpression(node)||ts.isParenthesizedExpression(node)||ts.isSatisfiesExpression(node)||ts.isNonNullExpression(node)))node=node.expression;return node;};
 const literal=node=>{node=bare(node);return node&&(ts.isStringLiteral(node)||ts.isNoSubstitutionTemplateLiteral(node))?node.text:undefined;};
@@ -52,7 +54,7 @@ for(const file of list(path.join(SRC,'i18n'))){
   if(ts.isPropertyAssignment(node)){
    const key=nameOf(node.name),value=bare(node.initializer);
    if(key!==undefined&&ts.isArrayLiteralExpression(value)){
-    const cells=value.elements.map(literal),order=ORDER[cells.length];
+    const cells=value.elements.map(literal),pair=cells.length===2&&SOURCE_AND_TRANSLATION.find(([pattern])=>pattern.test(file)),order=pair?[1,[pair[1]]]:ORDER[cells.length];
     if(order&&cells.every(cell=>cell!==undefined)){const english=order[0]?cells[0]:key;cells.slice(order[0]).forEach((cell,index)=>{if(cell===english)keep(order[1][index],english);translated(order[1][index],key,english,cell);});}
    }
    const text=literal(value);

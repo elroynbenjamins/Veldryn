@@ -38,8 +38,7 @@ export const WORLD_BOSS_LIVE_ROWS:Readonly<Record<WorldBossLiveKey,Readonly<Reco
 export function worldBossLiveText(language:Language,key:WorldBossLiveKey,params:TranslationParams={}):string{
  return interpolateTranslation(language==='en'?key:ROWS[key][language],params);
 }
-const REGION_RU:Readonly<Record<string,string>>={Asterfall:'Астерфолл',Sunscar:'Санскар',Frostmarch:'Фростмарш'};
-export const worldBossRegionName=(language:Language,region:string):string=>language==='ru'?REGION_RU[region]??region:region;
+export const worldBossRegionName=(_language:Language,region:string):string=>region;
 
 const ROLL:Readonly<Record<string,WorldBossLiveKey>>={speed:'Gathering speed +{percent}% ({skill})','rare find':'Rare find chance +{percent}% ({skill})',XP:'Skill XP +{percent}% ({skill})'};
 /** One line of `worldBossGatheringRollLines` in the player's language, or null when the text is not one of them. */

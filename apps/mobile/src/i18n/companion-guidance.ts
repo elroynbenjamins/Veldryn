@@ -126,10 +126,10 @@ export const companionGuidanceRows={
     "Angle einmal an der Silberbach-Untiefe und im Flussaal-Tümpel (Angeln 8).",
     "Pesca una vez en el Bajío de Silverbrook y otra en la Charca de anguilas de río (pesca nivel 8).",
     "Vis eenmaal bij de Ondiepte van Silverbrook en in de Poel met rivieralen (Vissen 8).",
-    "Pesca una volta a Silverbrook Shoal e River Eel Pool (Pesca 8).",
-    "Pêchez une fois à Silverbrook Shoal et River Eel Pool (Pêche 8).",
-    "Порыбачьте по разу в Silverbrook Shoal и River Eel Pool (Рыбалка 8).",
-    "Silverbrook Shoal ve River Eel Pool'da birer kez balık tut (Balıkçılık 8)."
+    "Pesca una volta alla Secca di Silverbrook e alla Pozza delle anguille di fiume (Pesca 8).",
+    "Pêchez une fois au Haut-fond de Silverbrook et au Bassin d’anguilles de rivière (Pêche 8).",
+    "Порыбачьте по разу на отмели Silverbrook и в заводи речных угрей (Рыбалка 8).",
+    "Silverbrook Sığlığı ve Nehir Yılan Balığı Havuzu’nda birer kez balık tut (Balıkçılık 8)."
   ],
   "Run Sanctuary Expeditions": [
     "Sanctuary-Expeditionen durchführen",

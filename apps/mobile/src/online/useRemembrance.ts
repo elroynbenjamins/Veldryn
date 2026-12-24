@@ -1,7 +1,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {AppState} from 'react-native';
 import {useAuthSession} from './AuthSessionProvider';
-import {supabase} from './supabase';
+import {supabase,edgeFunctionRegionHeaders} from './supabase';
 import {versionedFetch as fetch} from './versioned-fetch';
 import {parseRemembranceReadPayload,type RemembranceReadMode as Mode,type RemembranceReadPayload as Payload} from '../content/remembrance-client-view';
 declare const process:{env:Record<string,string|undefined>};
@@ -25,7 +25,7 @@ export function useRemembrance(mode:Mode,visible:boolean){
   try{
    const {data:{session:verified},error}=await supabase.auth.getSession();
    if(error||verified?.user.id!==accountId||!current())throw Error('account_changed');
-   const response=await fetch(url+'/functions/v1/gameplay?view='+mode,{method:'GET',signal:controller.signal,headers:{Authorization:'Bearer '+verified.access_token,apikey:key,'Cache-Control':'no-store'}});
+   const response=await fetch(url+'/functions/v1/gameplay?view='+mode,{method:'GET',signal:controller.signal,headers:{...edgeFunctionRegionHeaders,Authorization:'Bearer '+verified.access_token,apikey:key,'Cache-Control':'no-store'}});
    const payload=await response.json();
    if(!response.ok||!current())throw Error('remembrance_read_failed');
    const view=parseRemembranceReadPayload(mode,accountId,payload);

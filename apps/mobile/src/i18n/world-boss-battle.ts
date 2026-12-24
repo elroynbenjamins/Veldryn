@@ -1,5 +1,5 @@
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import type {Language} from './languages';
 import {SUPPORTED_LANGUAGES} from './languages';
 import {interpolateTranslation,type TranslationParams} from './translator';
@@ -39,14 +39,14 @@ export type WorldBossBattleKey=keyof typeof worldBossBattleRows;
 
 export function worldBossBattleText(language:Language,key:WorldBossBattleKey,params:TranslationParams={}):string{
  if(language==='id')return interpolateTranslation(idText(key),params);
- if(language==='pt')return interpolateTranslation(portuguese(key),params);
+ if(isPackLanguage(language))return interpolateTranslation(packText(language,key),params);
  const index=SUPPORTED_LANGUAGES.indexOf(language)-1;
  const row=worldBossBattleRows[key] as readonly string[];
  return interpolateTranslation(index>=0&&row[index]?row[index]:key,params);
 }
 
 /** The bosses' own moves. English is the ID in readable form. */
-const ABILITIES:Readonly<Record<string,Readonly<Record<Exclude<Language,'en'>,string>>>>={
+const ABILITIES:Readonly<Record<string,Readonly<Record<Exclude<Language,'en'|'zh'>,string>>>>={
  ROOT_SLAM:{de:'Wurzelschlag',es:'Golpe de raíz',nl:'Wortelslag',it:'Colpo di radice',fr:'Coup de racine',ru:'Удар корнем',tr:'Kök Darbesi',id:'Hantaman Akar',pt:'Golpe de Raiz'},
  THORN_SWEEP:{de:'Dornenhieb',es:'Barrido de espinas',nl:'Doornzwaai',it:'Spazzata di spine',fr:"Balayage d'épines",ru:'Взмах шипов',tr:'Diken Savuruşu',id:'Sapuan Duri',pt:'Varredura de Espinhos'},
  SPOREBURST:{de:'Sporenausbruch',es:'Estallido de esporas',nl:'Sporenuitbarsting',it:'Esplosione di spore',fr:'Explosion de spores',ru:'Взрыв спор',tr:'Spor Patlaması',id:'Ledakan Spora',pt:'Explosão de Esporos'},
@@ -69,6 +69,6 @@ export const WORLD_BOSS_ABILITY_IDS_TRANSLATED:readonly string[]=Object.keys(ABI
 export function worldBossAbilityName(language:Language,abilityId:string):string{
  const row=language!=='en'&&Object.prototype.hasOwnProperty.call(ABILITIES,abilityId)?ABILITIES[abilityId]:undefined;
  // "Vines" alone says too little for a move name.
- if(!row&&abilityId==='VINES')return 'Grasping Vines';
- return row&&language!=='en'?row[language]:abilityId.split('_').filter(Boolean).map(part=>part[0]+part.slice(1).toLowerCase()).join(' ');
+ const english=abilityId==='VINES'?'Grasping Vines':abilityId.split('_').filter(Boolean).map(part=>part[0]+part.slice(1).toLowerCase()).join(' ');
+ return language==='zh'?packText(language,english):row&&language!=='en'?row[language]:english;
 }

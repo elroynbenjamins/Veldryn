@@ -1,3 +1,4 @@
+import {timeUnits} from '../i18n/duration-format';
 import {contentText} from '../i18n/content-text';
 import {gameErrorText} from '../i18n/game-error-text';
 import type {Language} from '../i18n/languages';
@@ -68,10 +69,10 @@ const sections=['Collection','Training','Sanctuary','Trials','Expeditions'] as c
 
 function companionAbilityGlyphs(ability:CompanionAbilityDefinition,cooldownSeconds:number,language:Language):readonly {kind:CombatGlyphKind;label:string}[]{
  const target=ability.target.toLowerCase(),rows:{kind:CombatGlyphKind;label:string}[]=[
-  {kind:'cooldown',label:`${cooldownSeconds}s`},
+  {kind:'cooldown',label:timeUnits(language,`${cooldownSeconds}s`)},
   {kind:/(all|area|chain|party|team|enemies)/.test(target)?'multi_target':'single_target',label:contentText(language,ability.target)},
  ];
- if(ability.effect.durationSeconds)rows.push({kind:'duration',label:`${ability.effect.durationSeconds}s`});
+ if(ability.effect.durationSeconds)rows.push({kind:'duration',label:timeUnits(language,`${ability.effect.durationSeconds}s`)});
  if(ability.effect.kind==='execute')rows.push({kind:'execute',label:'Execute'});
  if(ability.effect.kind==='cleanse')rows.push({kind:'cleanse',label:'Cleanse'});
  if(ability.effect.kind==='chain_damage'&&!rows.some(row=>row.kind==='multi_target'))rows.push({kind:'multi_target',label:'Chain damage'});
@@ -223,7 +224,7 @@ const selectedIndex=Math.max(0,roster.findIndex(def=>def.id===selection)),select
   const claimWait=(last:number|undefined,period:number)=>{
    if(last===undefined)return t('Start timer to begin earning');
    const minutes=Math.ceil(Math.max(0,period-(now-last))/60000);
-   return minutes<=0?t('Ready to claim'):minutes>=60?Math.floor(minutes/60)+'h '+(minutes%60)+'m':minutes+'m';
+   return minutes<=0?t('Ready to claim'):timeUnits(language,minutes>=60?Math.floor(minutes/60)+'h '+(minutes%60)+'m':minutes+'m');
   };
   const trialBossCard=(floor:number)=>{const bossFloor=Math.min(COMPANION_TRIAL_FLOOR_COUNT,Math.ceil(Math.max(1,floor)/COMPANION_TRIAL_BOSS_INTERVAL)*COMPANION_TRIAL_BOSS_INTERVAL),preview=companionTrialBossPreview(bossFloor);if(!preview)return null;return <View style={s.group}><Text style={s.name}>{t("Checkpoint boss · Floor {value0} · {value1}", {value0: bossFloor, value1: contentText(language,preview.name)})}</Text>{preview.abilities.map((ability,index)=>{const details=[...ability.effects.map(effect=>companionContent(language,effect)),ability.condition?companionContent(language,ability.condition):undefined,ability.interruptible?t("{seconds}s interruptible cast",{seconds:(ability.castTimeMs/1000).toFixed(1)}):undefined].filter(Boolean).join(' · ');return <Text key={ability.name+index} style={s.body}>• {companionTrialAbilityName(language,ability.name)}: {details}</Text>})}{preview.phases.map((phase,index)=><Text key={phase.name+index} style={s.body}>{t("↳ {value0} at {value1}% HP: {value2}", {value0: companionTrialAbilityName(language,phase.name), value1: Math.round(phase.hpPct*100), value2: phase.effects.map(effect=>companionContent(language,effect)).join(' · ')})}</Text>)}</View>};
   // Presentation only; retain the existing team rules and canonical power calculation.

@@ -1,9 +1,11 @@
+import {placeText} from '../../i18n/context-text';
 import {ActivityIndicator,Pressable,Text,View} from 'react-native';
 import {useGameTheme} from '../../theme/ThemeContext';
 import {
  PARTY_EVENT_DIFFICULTIES,PARTY_EVENT_RANKING_METRICS,type PartyEventDifficulty,type PartyEventRankingMetric,type PartyEventRankings as Board,
 } from '../../core/party-events-live';
 import {PARTY_EVENT_DIFFICULTY_COPY,PARTY_EVENT_FAMILY_COPY,PARTY_EVENT_HONOUR_COPY,PARTY_EVENT_METRIC_COPY} from '../../content/party-event-content';
+import {useGameLanguage} from '../../i18n/GameLanguageProvider';
 import {PARTY_EVENT_PODIUM} from '../../theme/party-event-art';
 import type {PartyEventShared} from './party-event-styles';
 
@@ -11,6 +13,7 @@ import type {PartyEventShared} from './party-event-styles';
  * segmented switch and the measure a row of words, so the two never look like the same control. */
 export function PartyEventRankings({board,difficulty,metric,onDifficulty,onMetric,s,gl,n}:PartyEventShared&{board:Board|null;difficulty:PartyEventDifficulty;metric:PartyEventRankingMetric;
  onDifficulty:(value:PartyEventDifficulty)=>void;onMetric:(value:PartyEventRankingMetric)=>void}){
+ const language=useGameLanguage();
  const C=useGameTheme();
  return <View style={s.body}>
   <View style={s.segments} accessibilityRole="radiogroup" accessibilityLabel={gl('Difficulty')}>{PARTY_EVENT_DIFFICULTIES.map((item,index)=>
@@ -28,7 +31,7 @@ export function PartyEventRankings({board,difficulty,metric,onDifficulty,onMetri
     const value=metric==='depth'?row.tiersCleared:metric==='damage'?row.bossDamage:metric==='support'?row.teamSupport:metric==='shielding'?row.teamAbsorbed:row.teamInterrupts;
     const own=row.partyId===board.ownPartyId,podium=PARTY_EVENT_PODIUM[row.rank-1];
     return <View key={row.partyId} style={[s.row,own&&s.rowOwn]} accessible
-     accessibilityLabel={gl('Rank')+' '+row.rank+', '+row.partyName+(own?', '+gl('your party'):'')+', '+n(value)+' '+gl(PARTY_EVENT_METRIC_COPY[metric].unit)}>
+     accessibilityLabel={placeText(language,gl('Rank'),row.rank)+', '+row.partyName+(own?', '+gl('your party'):'')+', '+n(value)+' '+gl(PARTY_EVENT_METRIC_COPY[metric].unit)}>
      <View style={[s.rank,podium?{backgroundColor:podium,borderColor:podium}:null]}><Text style={[s.rankText,podium?s.rankTextPodium:null]}>{row.rank}</Text></View>
      <View style={s.flex}><Text style={s.optionTitle} numberOfLines={1}>{row.partyName}</Text>
       <Text style={s.meta}>{own?gl('Your party')+' · ':''}{gl(PARTY_EVENT_FAMILY_COPY[row.family]?.name??'')} · {row.partySize} {gl('players')}</Text></View>

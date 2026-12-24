@@ -1,5 +1,5 @@
 import {gapText} from '../i18n/gap-fill';
-import {portuguese} from '../i18n/pt-br';
+import {isPackLanguage,packText} from '../i18n/keyed-pack';
 import {QUESTS, type QuestAct} from '../content/quests';
 import type {GameState} from './types';
 import type {Language} from '../i18n/languages';
@@ -82,7 +82,7 @@ const discoveryById = new Map(STORY_DISCOVERIES.map(discovery=>[discovery.questI
 
 export function storyDiscoveryText(language:Language,questId:string):string|undefined{
   const discovery=discoveryById.get(questId);
-  if(language==='pt')return discovery&&portuguese(discovery.text[0]);
+  if(isPackLanguage(language))return discovery&&packText(language,discovery.text[0]);
   return discovery?.text[SUPPORTED_LANGUAGES.indexOf(language)]??(discovery&&gapText(language,discovery.text[0]));
 }
 

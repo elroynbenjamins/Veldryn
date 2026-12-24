@@ -1,6 +1,6 @@
 import {fillGap} from './translator';
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import type {Language} from './languages';
 import {earlyLocaleText} from './early-locales';
 import {COMPANION_TOUR_STEPS} from '../core/companion-tutorial';
@@ -173,7 +173,7 @@ const currentGuideRows:Record<string,readonly string[]>={
 };
 function companionTutorialTextBase(language:Language,source:string){
  if(language==='id')return idText(source);
- if(language==='pt')return portuguese(source);
+ if(isPackLanguage(language))return packText(language,source);
  const currentIndex=['de','es','nl','it','fr','ru','tr'].indexOf(language);
  const current=currentGuideRows[source]?.[currentIndex];
  if(current)return current;

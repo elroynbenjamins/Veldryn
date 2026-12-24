@@ -1,3 +1,4 @@
+import {timeUnits} from '../i18n/duration-format';
 import {localizedItemName} from '../i18n/starter-item-names';
 import {contentText} from '../i18n/content-text';
 import {accountExplorationLevelFromXp} from '../core/progression';
@@ -81,7 +82,7 @@ export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy
  if(!mission)return <Text style={{color:C.muted}}>{copy.none}</Text>;
  const region=SCOUT_ROUTES.find(r=>r.id===mission.routeId)?.zoneId;
  const durationMs=region&&checked?adventureDurationMs(mission.durationMs,region,team,owned,accountExplorationLevelFromXp(snapshot.account.xp),snapshot.camp.level):undefined;
- const estimate=durationMs===undefined?undefined:adventureDurationLabel(durationMs);
+ const estimate=durationMs===undefined?undefined:timeUnits(language,adventureDurationLabel(durationMs));
  const masteryXp=!mission.special&&rewards&&checked?.grade&&durationMs!==undefined?Math.min(COMPANION_MASTERY_MAX_XP-normalizeCompanionMasteryXp(state.account.companionMasteryXp),companionMasteryAward('expedition',{hours:durationMs/3600000,grade:checked.grade})):undefined;
  const xp=mission.special?mission.bonusExplorationXp:effectiveXp?scoutingRepeatXp(mission.routeId,mission.durationMs/60000,'camp'):0;
  const special=mission.special?SPECIAL_SCOUTING_MISSIONS.find(m=>m.id===mission.missionId):undefined;
@@ -99,11 +100,11 @@ export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy
   ...(special?mission.rewardMaterials:rewards?.materials??[]).map(r=>({id:'material:'+r.itemId,label:localizedItemName(language,r.itemId),value:'×'+r.quantity.toLocaleString(language),icon:{resourceId:r.itemId}}))
  ];
  return <View style={s.root} onLayout={e=>{const w=e.nativeEvent.layout.width;setWidth(old=>Math.abs(old-w)>1?w:old)}}>
-  {!offer&&!missionId&&missions.length>1?<View style={s.root}>{missions.map(m=><Pressable key={m.missionId} accessibilityRole="button" accessibilityState={{selected:m.missionId===mission.missionId,disabled:busy}} disabled={busy} onPress={()=>{setChosen(m.missionId);setTeamOverride(undefined);setQuantities(undefined)}} style={[s.card,{borderColor:m.missionId===mission.missionId?C.selectionLine:C.line,backgroundColor:C.panel}]}><Text style={[s.heading,{color:C.text}]}>{contentText(language,m.name)} · {m.durationMs/3600000}h</Text></Pressable>)}</View>:null}
+  {!offer&&!missionId&&missions.length>1?<View style={s.root}>{missions.map(m=><Pressable key={m.missionId} accessibilityRole="button" accessibilityState={{selected:m.missionId===mission.missionId,disabled:busy}} disabled={busy} onPress={()=>{setChosen(m.missionId);setTeamOverride(undefined);setQuantities(undefined)}} style={[s.card,{borderColor:m.missionId===mission.missionId?C.selectionLine:C.line,backgroundColor:C.panel}]}><Text style={[s.heading,{color:C.text}]}>{contentText(language,m.name)} · {timeUnits(language,m.durationMs/3600000+'h')}</Text></Pressable>)}</View>:null}
   <View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}>
    {region&&!embedded?<View style={s.panorama}><ZoneSceneArtwork regionId={region}/></View>:null}
    <Text accessibilityRole="header" style={[s.heading,{color:C.text}]}>{contentText(language,mission.name)}</Text>
-   <Text style={[s.meta,{color:C.muted}]}>{estimate?t('estimatedTime')+': '+estimate:mission.durationMs/3600000+'h'}{region&&!embedded?' · '+(WORLD_ZONES.find(z=>z.id===region)?.name??region):''}</Text>
+   <Text style={[s.meta,{color:C.muted}]}>{estimate?t('estimatedTime')+': '+estimate:timeUnits(language,mission.durationMs/3600000+'h')}{region&&!embedded?' · '+(WORLD_ZONES.find(z=>z.id===region)?.name??region):''}</Text>
    <View style={s.line}><Text style={[s.heading,{color:C.text,flex:1}]}>{teamOverride===undefined?t('recommended'):scoutingReviewText(language,'Choose companions')}</Text>{button(showTeam?t('done'):t('change'),()=>setShowTeam(v=>!v))}</View>
    <View style={s.line}><View style={s.portraits}>{team.map(portrait)}</View>{checked?<View style={{flex:1,alignItems:'flex-end'}}><Text style={[s.heading,{color:C.accent}]}>{checked.power.toLocaleString(language)} CP</Text>{checked.grade?<Text style={[s.meta,{color:C.good}]}>{scoutingReviewText(language,'Expected grade')} {checked.grade}</Text>:null}</View>:null}</View>
    {slots.length?<View style={{gap:4}}><Text style={[s.meta,{color:C.muted}]}>{t('requirements')}</Text><ExpeditionSlotChips slots={slots} filled={slot=>slotFilledBy(slot,team,owned)}/></View>:null}

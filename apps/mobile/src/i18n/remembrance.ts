@@ -1,6 +1,6 @@
 import {fillGap} from './translator';
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import {SUPPORTED_LANGUAGES,type Language} from './languages';
 type Row=readonly [string,string,string,string,string,string,string,string];
 const rows={
@@ -123,7 +123,7 @@ const rows={
 export type RemembranceTextKey=keyof typeof rows;
 function remembranceTextBase(language:Language,key:RemembranceTextKey){
  if(language==='id')return idText(rows[key][0]);
- if(language==='pt')return portuguese(rows[key][0]);
+ if(isPackLanguage(language))return packText(language,rows[key][0]);
  // Explicit ordering matches SUPPORTED_LANGUAGES: en,de,es,nl,it,fr,ru,tr.
  return rows[key][SUPPORTED_LANGUAGES.indexOf(language)]??rows[key][0];
 }

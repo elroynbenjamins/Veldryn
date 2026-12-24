@@ -53,8 +53,8 @@ export function guildHallSectionGuide(language:Language,section:GuildHallGuideSe
 }
 function sectionGuide(language:Language,section:GuildHallGuideSection):Guide{
  const oldSection:LegacyGuideSection=section==='Legacy'||section==='Trophies'?'Trophies':section==='Skills'||section==='Shop'?section:'Facilities';
- // Russian, Turkish and Indonesian have no tables here: the shared rows translate the English sections.
- const guideLanguage=language==='ru'||language==='tr'||language==='id'?'en':language;
+ // Russian, Turkish, Indonesian and Chinese have no tables here: the shared rows translate the English sections.
+ const guideLanguage=language==='ru'||language==='tr'||language==='id'||language==='zh'?'en':language;
  const guide=guides[guideLanguage][oldSection];
  if(guideLanguage!=='en')return guide;
  if(section==='Overview')return {title:'Guild Headquarters',body:'Track Hall progression, construction priorities and active guild benefits in one place.',detail:'Hall facilities progress automatically through Projects. Construction and Guild Skills have separate upgrades.'};

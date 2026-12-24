@@ -10,7 +10,7 @@ const {weeklyOrderDestination}=require('../src/core/weekly-order-integrations-v4
 const {weeklyOrderCopyRows,weeklyOrderText,weeklyOrderTitle,weeklyOrderBrief,weeklyOrderReward,weeklyOrderDestinationLabel}=require('../src/i18n/weekly-order-copy.ts');
 require('../src/i18n/content-text.ts'); // as in the app: names inside these sentences come from this catalog
 const languages=['en','de','es','nl','it','fr','ru','tr'];
-assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'),languages);
+assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'&&l!=='zh'),languages);
 const keys=Object.keys(weeklyOrderCopyRows);
 assert.equal(keys.length,57,'complete weekly contract authorship: 16 regional stories, generated titles and safe fallbacks');
 const tokens=s=>[...s.matchAll(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g)].map(x=>x[1]).sort();

@@ -1,3 +1,4 @@
+import {timeUnits} from '../i18n/duration-format';
 import {unitLabel} from '../i18n/unit-labels';
 import {contentText} from '../i18n/content-text';
 import {gameErrorText} from '../i18n/game-error-text';
@@ -136,7 +137,7 @@ export function HomeActivityFocus(props:Props){
     </View>
     <Pressable accessibilityRole="button" onPress={()=>requestStop()} style={s.stopLink}><Text style={[s.detailText,{color:C.muted}]}>{gl('Stop activity')}</Text></Pressable>
    </>:<>
-    <View style={s.progressHead}><Text style={s.meta}>{stopped?gl('ACTIVITY STOPPED'):capped?gl('OFFLINE STORAGE FULL'):gl('NEXT ACTION')}</Text><Text style={s.time}>{stopped||capped?'—':remaining+'s'}</Text></View>
+    <View style={s.progressHead}><Text style={s.meta}>{stopped?gl('ACTIVITY STOPPED'):capped?gl('OFFLINE STORAGE FULL'):gl('NEXT ACTION')}</Text><Text style={s.time}>{stopped||capped?'—':timeUnits(language,remaining+'s')}</Text></View>
     <View accessible accessibilityRole="progressbar" accessibilityLabel={gl('Activity progress')} accessibilityValue={{min:0,max:100,now:Math.round(progress)}} style={s.track}><View style={[s.fill,{width:(progress+'%') as `${number}%`,backgroundColor:stopped?C.bad:C.good}]}/></View>
     <View style={s.metrics}>
      <View style={s.metric}><Text style={s.metricLabel}>{gl('ACTIONS / HR')}</Text><Text style={s.metricValue}>≈ {formatted(rates.actionsPerHour)}</Text></View>

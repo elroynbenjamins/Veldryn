@@ -1,5 +1,5 @@
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import type {Language} from './languages';
 import {SUPPORTED_LANGUAGES} from './languages';
 import {fillGap,createTranslator,interpolateTranslation,type TranslationParams} from './translator';
@@ -922,7 +922,7 @@ export const recentScreenTranslationRows = {
 
 export type RecentScreenKey=keyof typeof recentScreenTranslationRows;
 const catalogs=Object.fromEntries(SUPPORTED_LANGUAGES.map((language,index)=>[
- language,Object.fromEntries(Object.entries(recentScreenTranslationRows).map(([source,translations])=>[source,language==='id'?idText(source):language==='pt'?portuguese(source):index===0?source:translations[index-1]??source])),
+ language,Object.fromEntries(Object.entries(recentScreenTranslationRows).map(([source,translations])=>[source,language==='id'?idText(source):isPackLanguage(language)?packText(language,source):index===0?source:translations[index-1]??source])),
 ])) as Record<Language,Record<RecentScreenKey,string>>;
 const t=createTranslator<RecentScreenKey>(catalogs);
 

@@ -11,6 +11,7 @@ export function consumableDurationLabel(seconds:number,language='en'):string{
   tr:['saat','saat','dakika','dakika','saniye','saniye'],
   id:['jam','jam','menit','menit','detik','detik'],
   pt:['hora','horas','minuto','minutos','segundo','segundos'],
+  zh:['小时','小时','分钟','分钟','秒','秒'],
  };
  const parts=[Math.floor(seconds/3600),Math.floor(seconds%3600/60),seconds%60];
  const units=words[language]??words.en;
@@ -19,6 +20,6 @@ export function consumableDurationLabel(seconds:number,language='en'):string{
   if(!value)return '';
   const form=value%100>=11&&value%100<=14?2:value%10===1?0:value%10>=2&&value%10<=4?1:2;
   const unit=language==='ru'?ru[index][form]:units[index*2+(value===1?0:1)];
-  return value+' '+unit;
- }).filter(Boolean).join(' ');
+  return language==='zh'?value+unit:value+' '+unit;
+ }).filter(Boolean).join(language==='zh'?'':' ');
 }

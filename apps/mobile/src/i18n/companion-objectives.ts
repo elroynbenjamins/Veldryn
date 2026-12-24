@@ -1,5 +1,5 @@
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import type {Language} from './languages';
 
 // Exact, player-visible Companion objective and regional bonus descriptions.
@@ -365,5 +365,5 @@ export function companionObjectiveText(language:Language,source:string):string|u
   ? companionObjectiveRows[source as keyof typeof companionObjectiveRows]:undefined;
  if(!row)return undefined;
  const index=languageIndex[language];
- return language==='id'?idText(source):language==='pt'?portuguese(source):index===undefined?source:row[index];
+ return language==='id'?idText(source):isPackLanguage(language)?packText(language,source):index===undefined?source:row[index];
 }

@@ -1,3 +1,4 @@
+import {timeUnits} from '../../i18n/duration-format';
 import {contentText} from '../../i18n/content-text';
 import {useSocialText} from '../../i18n/social';
 import {useGameLanguage} from '../../i18n/GameLanguageProvider';
@@ -102,7 +103,7 @@ export function CombatantProfileCard({slot,active=false,targeted=false,assistPro
 
 /** Animate only the progress fill; never alter the height of the boss card. */
 function BossCastInline({cast,reduceMotion=false,styles}:{cast:BossCombatCastState;reduceMotion?:boolean;styles:ReturnType<typeof makeStyles>}){
- const st=useSocialText(),ui=useDungeonCombatUiText(),progress=useRef(new Animated.Value(0)).current;
+ const language=useGameLanguage(),st=useSocialText(),ui=useDungeonCombatUiText(),progress=useRef(new Animated.Value(0)).current;
  useEffect(()=>{
   progress.stopAnimation();
   if(reduceMotion||cast.displayDurationMs<=0){progress.setValue(1);return;}
@@ -112,12 +113,12 @@ function BossCastInline({cast,reduceMotion=false,styles}:{cast:BossCombatCastSta
  },[cast.animationKey,cast.displayDurationMs,reduceMotion,progress]);
  return <View accessible accessibilityLiveRegion="polite" accessibilityLabel={[
   cast.interruptible?st("INTERRUPT NOW"):st("BOSS CAST"),
-  cast.label,`${(cast.durationMs/1000).toFixed(1)}s`,
+  cast.label,timeUnits(language,`${(cast.durationMs/1000).toFixed(1)}s`),
   cast.targetLabel?ui('FOCUS → {target}',{target:cast.targetLabel}):undefined,
  ].filter(Boolean).join(', ')} style={[styles.castInline,cast.interruptible&&styles.castInlineInterruptible]}>
   <Text numberOfLines={1} style={[styles.castInlineKicker,cast.interruptible&&styles.castInlineKickerInterruptible]}>{cast.interruptible?st("INTERRUPT NOW"):st("BOSS CAST")}</Text>
   <Text numberOfLines={1} ellipsizeMode="tail" style={styles.castInlineName}>{cast.label}</Text>
-  <Text numberOfLines={1} style={styles.castInlineTime}>{(cast.durationMs/1000).toFixed(1)}s</Text>
+  <Text numberOfLines={1} style={styles.castInlineTime}>{timeUnits(language,(cast.durationMs/1000).toFixed(1)+'s')}</Text>
   <View pointerEvents="none" style={styles.castInlineTrack}><Animated.View style={[styles.castInlineFill,cast.interruptible&&styles.castInlineFillInterruptible,{width:progress.interpolate({inputRange:[0,1],outputRange:['0%','100%']})}]}/></View>
  </View>;
 }

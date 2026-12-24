@@ -1,5 +1,5 @@
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import type {Language} from './languages';
 import type {QuestActDef,QuestDef} from '../content/quests';
 import {rebasedCombatLevelFromLegacyLevel as rebaseLevel} from '../core/progression';
@@ -14,7 +14,7 @@ import {withRebasedLevels} from './quest-level-copy';
 type EightLanguages=readonly [string,string,string,string,string,string,string,string];
 type StoryField='name'|'description'|'story';
 const intoIronwoodLevel=rebaseLevel(10);
-const languageColumn:Record<Language,number>={en:0,de:1,es:2,nl:3,it:4,fr:5,ru:6,tr:7,id:0,pt:0};
+const languageColumn:Record<Language,number>={en:0,de:1,es:2,nl:3,it:4,fr:5,ru:6,tr:7,id:0,pt:0,zh:0};
 export const chapterOneActCopy={
   1:{
   "name": [
@@ -210,7 +210,7 @@ export function localizedQuestActText(language:Language,act:QuestActDef,field:'n
   if(language==='id')return idText(act[field]);
   if(!Object.prototype.hasOwnProperty.call(localizedActCopy,act.act))return act[field];
   const row=localizedActCopy[act.act as keyof typeof localizedActCopy][field];
-  return row[0]===act[field]?(language==='pt'?portuguese(row[0]):row[languageColumn[language]]):act[field];
+  return row[0]===act[field]?(isPackLanguage(language)?packText(language,row[0]):row[languageColumn[language]]):act[field];
 }
 const firstScoutCopy:Partial<Record<StoryField,EightLanguages>>={
  description:["Send a companion to Greenfields and collect their first exploration report.","Schicke einen Gefährten nach Greenfields und hole seinen ersten Erkundungsbericht ab.","Envía un compañero a Greenfields y recoge su primer informe de exploración.","Stuur een metgezel naar Greenfields en haal het eerste verkenningsrapport op.","Invia un compagno a Greenfields e ritira il suo primo rapporto di esplorazione.","Envoyez un compagnon à Greenfields et récupérez son premier rapport d'exploration.","Отправьте спутника в Greenfields и заберите его первый отчёт о разведке.","Bir yoldaşı Greenfields'e gönder ve ilk keşif raporunu al."],
@@ -220,9 +220,9 @@ export function localizedQuestStoryText(language:Language,quest:Pick<QuestDef,'i
   if(language==='id')return idText(quest[field]);
   if(!Object.prototype.hasOwnProperty.call(localizedQuestCopy,quest.id))return quest[field];
   const variant=quest.id==='QST_003'?firstScoutCopy[field]:undefined;
-  if(variant?.[0]===quest[field])return language==='pt'?portuguese(variant[0]):variant[languageColumn[language]];
+  if(variant?.[0]===quest[field])return isPackLanguage(language)?packText(language,variant[0]):variant[languageColumn[language]];
   const row=localizedQuestCopy[quest.id][field];
-  return row[0]===quest[field]?(language==='pt'?portuguese(row[0]):row[languageColumn[language]]):quest[field];
+  return row[0]===quest[field]?(isPackLanguage(language)?packText(language,row[0]):row[languageColumn[language]]):quest[field];
 }
 /** Search both the existing English catalog and reviewed localized chapter prose.
  * Never translate names passed to the search or change Journal status filtering.

@@ -1,3 +1,4 @@
+import {timeUnits} from '../i18n/duration-format';
 import {useMemo,useState} from 'react';
 import {Image, ImageBackground, Pressable, StyleSheet, Text, View, useWindowDimensions} from 'react-native';
 import {frostfallPreviewCountdown, frostfallPreviewPhase, frostfallSecondRevealCountdown} from '../content/frostfall-preview';
@@ -40,7 +41,7 @@ function FrostfallPreviewContent({startsAtMs, nowMs, reduceMotion=true}: {starts
   const [selected, setSelected] = useState<RevealId | null>(null);
   if (!phase) return null;
   const secondReveal = phase === 'reveal';
-  const nextReveal = frostfallSecondRevealCountdown(startsAtMs, nowMs);
+  const nextReveal = timeUnits(language,frostfallSecondRevealCountdown(startsAtMs, nowMs));
   const startDate = formatLocalizedDate(language,startsAtMs,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'UTC'});
   const tiles: {id: RevealId; icon: string; label: string; sub: string; unlocked: boolean}[] = [
     {id: 'activity', icon: '❄', label: t('activity'), sub: t('activitySub'), unlocked: true},
@@ -61,7 +62,7 @@ function FrostfallPreviewContent({startsAtMs, nowMs, reduceMotion=true}: {starts
     <View style={[s.countdown, stacked && s.countdownStack, {backgroundColor: C.accentSurface, borderColor: C.lineStrong}]}>
       <View style={s.flex}>
         <Text style={[s.tiny, {color: C.muted}]}>{t('begins')}</Text>
-        <Text accessibilityLabel={t('beginsAccessibility',{time:frostfallPreviewCountdown(startsAtMs, nowMs)})} style={[s.time, {color: C.accent}]}>{frostfallPreviewCountdown(startsAtMs, nowMs)}</Text>
+        <Text accessibilityLabel={t('beginsAccessibility',{time:timeUnits(language,frostfallPreviewCountdown(startsAtMs, nowMs))})} style={[s.time, {color: C.accent}]}>{timeUnits(language,frostfallPreviewCountdown(startsAtMs, nowMs))}</Text>
       </View>
       <Text style={[s.date, stacked && s.dateStack, {color: C.text}]}>{startDate} UTC</Text>
     </View>

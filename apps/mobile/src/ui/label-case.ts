@@ -8,6 +8,8 @@ import type {Language} from '../i18n/languages';
  * Multi-word copy needs its own catalog key.
  */
 export function labelCaseV2(text:string,language:Language):string{
+ // Chinese has no letter case; what is left in Latin letters (XP, HP, VIP) keeps its capitals.
+ if(language==='zh')return text;
  const lower=text.toLocaleLowerCase(language);
  const sentence=lower.charAt(0).toLocaleUpperCase(language)+lower.slice(1);
  return language==='de'?sentence.replace(/-(\p{L})/gu,(_,letter:string)=>'-'+letter.toLocaleUpperCase('de')):sentence;

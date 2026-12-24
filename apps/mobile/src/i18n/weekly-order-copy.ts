@@ -1,6 +1,6 @@
 import {gapText,properName} from './gap-fill';
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import type {Language} from './languages';
 import {SUPPORTED_LANGUAGES} from './languages';
 import type {WeeklyOrder} from '../core/weekly-orders-v41';
@@ -392,7 +392,7 @@ export const weeklyOrderCopyRows={
 } as const satisfies Record<string,SevenLanguages>;
 export function weeklyOrderText(language:Language,key:string,params:TranslationParams={}):string{
  if(language==='id')return interpolateTranslation(idText(key),params);
- if(language==='pt')return interpolateTranslation(portuguese(key),params);
+ if(isPackLanguage(language))return interpolateTranslation(packText(language,key),params);
  const col=SUPPORTED_LANGUAGES.indexOf(language)-1;
  const row=Object.prototype.hasOwnProperty.call(weeklyOrderCopyRows,key)
   ?weeklyOrderCopyRows[key as keyof typeof weeklyOrderCopyRows]:undefined;

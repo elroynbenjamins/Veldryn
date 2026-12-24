@@ -16,7 +16,7 @@ const {EARLY_LOCALE_ROWS}=require('../src/i18n/early-locales.ts');
 const {GUILD_ACTIVITY_MILESTONE_DEFS}=require('../src/core/guild-activity.ts');
 const expected=35,legacy=['de','es','nl','it','fr','ru','tr'],placeholders=value=>[...value.matchAll(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g)].map(match=>match[1]).sort();
 assert.equal(Object.keys(guildActivityUiRows).length,expected,'All current authored Guild Quest/Activity labels covered');
-assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'),['en',...legacy]);
+assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'&&l!=='zh'),['en',...legacy]);
 for(const [key,row] of Object.entries(guildActivityUiRows)){
  assert.equal(row.length,7,'Every Guild UI key must cover all non-English languages: '+key);
  for(const [index,language] of legacy.entries()){

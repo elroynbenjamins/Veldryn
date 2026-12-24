@@ -16,7 +16,7 @@ import {useGameTheme} from '../theme/ThemeContext';
 type Filter='all'|PersonalRecordCategory;
 const categories:Filter[]=['all','combat','dungeon','raid','profession','activity','companion','party','guild'];
 function formatValue(def:PersonalRecordDefinition,value:number,language:Language){
- if(def.unit==='milliseconds')return value<60000?(value/1000).toLocaleString(language,{maximumFractionDigits:2})+' s':accountDuration(language,value/1000);
+ if(def.unit==='milliseconds')return value<60000?(value/1000).toLocaleString(language,{maximumFractionDigits:2})+(language==='zh'?'秒':' s'):accountDuration(language,value/1000);
  if(def.unit==='seconds')return accountDuration(language,value);
  return Math.floor(value).toLocaleString(language);
 }

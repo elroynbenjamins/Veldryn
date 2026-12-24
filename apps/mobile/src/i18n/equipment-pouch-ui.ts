@@ -1,5 +1,5 @@
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import type {Language} from './languages';
 import {SUPPORTED_LANGUAGES} from './languages';
 import {gemPouchText,gemPouchUiRows} from './gem-pouch-ui';
@@ -649,7 +649,7 @@ export const equipmentPouchUiRows={
 
 function equipmentPouchTextBase(language:Language,source:string,params:TranslationParams={}):string{
  if(language==='id')return interpolateTranslation(idText(source),params);
- if(language==='pt')return interpolateTranslation(portuguese(source),params);
+ if(isPackLanguage(language))return interpolateTranslation(packText(language,source),params);
  const index=SUPPORTED_LANGUAGES.indexOf(language)-1;
  const entry=Object.prototype.hasOwnProperty.call(equipmentPouchUiRows,source)
   ?equipmentPouchUiRows[source as keyof typeof equipmentPouchUiRows]:undefined;

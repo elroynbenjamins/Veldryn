@@ -93,7 +93,7 @@ const compiledSocialLocale=ts.transpileModule(socialLocaleSource,{compilerOption
 const socialLocaleModule={exports:{}};
 vm.runInNewContext(compiledSocialLocale,{
  module:socialLocaleModule,exports:socialLocaleModule.exports,
- require:(name)=>{if(name==='./languages')return {SUPPORTED_LANGUAGES:['en','de','es','nl','it','fr','ru','tr']};if(name==='./indonesian')return {idText:source=>source};if(name==='./pt-br')return {portuguese:source=>source};throw new Error('Unexpected translation import: '+name)},
+ require:(name)=>{if(name==='./languages')return {SUPPORTED_LANGUAGES:['en','de','es','nl','it','fr','ru','tr']};if(name==='./indonesian')return {idText:source=>source};if(name==='./keyed-pack')return {isPackLanguage:language=>language==='pt'||language==='zh',packText:(language,source)=>source};throw new Error('Unexpected translation import: '+name)},
 });
 const socialT=socialLocaleModule.exports.socialIdentityT;
 for(const key of ['This name is already used by another player.','You can change your social name once every 30 days.','Choose a different social name.','Complete account setup before choosing a social name.','Could not update your social name. Please try again.']){

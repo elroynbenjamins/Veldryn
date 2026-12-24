@@ -1,6 +1,6 @@
-import {properName} from './gap-fill';
+import {gapText,properName} from './gap-fill';
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import {rewardSourceLabel} from '../core/activity-target-label';
 import type {EquipmentDecisionModel} from '../core/equipment-decision';
 import {itemDef} from '../content/items';
@@ -914,7 +914,7 @@ export const profileTranslationRows = {
 } as const satisfies Record<string,readonly [string,string,string,string,string]>;
 export type ProfileKey = keyof typeof profileTranslationRows;
 export const profileCatalogs = Object.fromEntries(SUPPORTED_LANGUAGES.map((language,index)=>[
-  language,Object.fromEntries(Object.entries(profileTranslationRows).map(([key,values])=>[key,language==='id'?idText(key):language==='pt'?portuguese(key):index===0?key:values[index-1]??key])),
+  language,Object.fromEntries(Object.entries(profileTranslationRows).map(([key,values])=>[key,language==='id'?idText(key):isPackLanguage(language)?packText(language,key):index===0?key:values[index-1]??key])),
 ])) as Record<Language,Record<ProfileKey,string>>;
 export const profileT = createTranslator(profileCatalogs);
 
@@ -1022,6 +1022,7 @@ function profileTextBase(language:Language,source:string):string{
 const profileKeyByLowerCase = new Map(Object.keys(profileTranslationRows).map(key=>[key.toLowerCase(),key as ProfileKey]));
 export function profileBadge(language:Language,source:string):string{
   if(Object.prototype.hasOwnProperty.call(profileTranslationRows,source))return profileText(language,source);
+  if(language==='zh'){const whole=profileText(language,source);return whole!==source?whole:source.split(' ').map(part=>profileText(language,part)).join('').toUpperCase();}
   return source.split(' ').map(part=>profileText(language,part)).join(' ').toUpperCase();
 }
 export function profileUpgradeSummary(language:Language,model:EquipmentDecisionModel):string{
@@ -1076,6 +1077,6 @@ export function profileSourceText(language:Language,source:string):string{
   }
   // Separators belong to authored catalog fragments, including preserved region/event names.
   const parts=source.split(/( · | \/ | — )/);
-  return parts.length>1?parts.map((part,index)=>index%2?part:profileSourceText(language,part)).join(''):source;
+  return parts.length>1?parts.map((part,index)=>index%2?part:profileSourceText(language,part)).join(''):gapText(language,source)??source;
 }
 export function profileText(language:Language,source:string):string{return fillGap(language,source,profileTextBase(language,source));}

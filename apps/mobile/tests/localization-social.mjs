@@ -165,7 +165,7 @@ assert.equal(socialText('ru','{current} OF {goal}',{current:1,goal:4}),'1 ИЗ 4
 assert.equal(socialText('tr','Earn 1 Rally Mark at {count} points today.',{count:25}),'Bugün 25 puanda 1 Ralli İşareti kazan.');
 assert.equal(socialLabel('de','Gathering Momentum'),'Sammel-Schwung');
 assert.equal(socialLabel('nl','+5% crafting and processing speed.'),'+5% maak- en verwerkingssnelheid.');
-const bossNames={id:'Kolosus Terikat Akar',en:'Rootbound Colossus',de:'Wurzelkoloss',es:'Coloso arraigado',nl:'Wortelkolos',it:'Colosso radicato',fr:'Colosse enraciné',ru:'Укоренённый колосс',tr:'Köklere Bağlı Dev',pt:'Colosso Enraizado'};
+const bossNames={id:'Kolosus Terikat Akar',en:'Rootbound Colossus',de:'Wurzelkoloss',es:'Coloso arraigado',nl:'Wortelkolos',it:'Colosso radicato',fr:'Colosse enraciné',ru:'Укоренённый колосс',tr:'Köklere Bağlı Dev',pt:'Colosso Enraizado',zh:'根缚巨像'};
 for(const language of SUPPORTED_LANGUAGES){
  assert.deepEqual(Object.keys(socialCatalogs[language]).sort(),keys);
  for(const key of keys){

@@ -1,6 +1,6 @@
 import {gapText} from './gap-fill';
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import type {Language} from './languages';
 
 /** Small navigation vocabulary for the always-available Guild Guide library.
@@ -39,13 +39,13 @@ export const guildGuideTitles:Readonly<Record<string,readonly string[]>>={
  'Appearance':['Gildendesign','Apariencia del gremio','Gilde-uiterlijk','Aspetto della gilda','Apparence de guilde','Оформление гильдии','Lonca Görünümü'],
 };
 export function guildGuideSectionTitle(language:Language,section:string,fallback:string):string{
- if(language==='pt')return portuguese(fallback);
+ if(isPackLanguage(language))return packText(language,fallback);
  const index=languages.indexOf(language as typeof languages[number]);
  return language==='id'?idText(fallback):index<0?fallback:guildGuideTitles[section]?.[index]??gapText(language,fallback)??fallback;
 }
 export type GuildGuideLibraryLabel=keyof typeof libraryLabels;
 export function guildGuideLibraryText(language:Language,key:GuildGuideLibraryLabel):string{
- if(language==='pt')return portuguese(key);
+ if(isPackLanguage(language))return packText(language,key);
  const index=languages.indexOf(language as typeof languages[number]);
  return language==='id'?idText(key):index<0?key:libraryLabels[key][index]??gapText(language,key)??key;
 }
@@ -54,4 +54,4 @@ const guildGuideFollowupRows:Record<string,readonly string[]>={
 "Use Activities for weekly Quests and Muster. Open Progress for Projects and Guild Skills; use Guild Chat for announcements.":["Nutze Aktivitäten für wöchentliche Quests und Versammlung. Öffne Fortschritt für Projekte und Gildenfähigkeiten; Ankündigungen findest du im Gildenchat.","Usa Actividades para misiones semanales y Reunión. Abre Progreso para proyectos y habilidades del gremio; consulta el chat para avisos.","Gebruik Activiteiten voor wekelijkse quests en Appèl. Open Voortgang voor projecten en gildevaardigheden; lees de gildechat voor mededelingen.","Usa Attività per missioni settimanali e Muster. Apri Progressi per progetti e abilità di gilda; consulta la chat per gli annunci.","Utilisez Activités pour les quêtes hebdomadaires et Muster. Ouvrez Progression pour les projets et compétences ; consultez le chat pour les annonces.","Откройте Активности для еженедельных заданий и сборов, Развитие — для проектов и навыков гильдии. Объявления находятся в чате гильдии.","Haftalık görevler ve toplanma için Etkinlikler'i aç. Projeler ve lonca yetenekleri için İlerleme'yi, duyurular için lonca sohbetini kullan."],
 "Your Hall contains Overview, Construction, Bank, Legacy and Shop. Guild Skills are in Progress and use earned skill points.":["Die Halle enthält Übersicht, Bau, Bank, Vermächtnis und Shop. Gildenfähigkeiten findest du unter Fortschritt; sie kosten verdiente Fähigkeitspunkte.","El Salón incluye Resumen, Construcción, Banco, Legado y Tienda. Las habilidades están en Progreso y usan puntos obtenidos.","Je Hal bevat Overzicht, Bouw, Bank, Legacy en Winkel. Gildevaardigheden staan bij Voortgang en gebruiken verdiende vaardigheidspunten.","La Sala contiene Panoramica, Costruzione, Banca, Retaggio e Negozio. Le abilità si trovano in Progressi e usano i punti ottenuti.","Le Hall contient Vue d’ensemble, Construction, Banque, Héritage et Boutique. Les compétences sont dans Progression et utilisent les points gagnés.","В зале есть обзор, строительство, банк, наследие и магазин. Навыки находятся в разделе развития и требуют заработанных очков.","Lonca salonunda Genel Bakış, İnşaat, Banka, Miras ve Mağaza bulunur. Lonca yetenekleri İlerleme bölümünde kazanılan puanları kullanır."],
 };
-export function guildGuideFollowupText(language:Language,value:string){if(language==='pt')return portuguese(value);const index=(languages as readonly string[]).indexOf(language);return language==='id'?idText(value):guildGuideFollowupRows[value]?.[index]??gapText(language,value)??value;}
+export function guildGuideFollowupText(language:Language,value:string){if(isPackLanguage(language))return packText(language,value);const index=(languages as readonly string[]).indexOf(language);return language==='id'?idText(value):guildGuideFollowupRows[value]?.[index]??gapText(language,value)??value;}

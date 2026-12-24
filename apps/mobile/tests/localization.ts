@@ -16,8 +16,8 @@ import {localizedItemName} from '../src/i18n/starter-item-names';
 
 function ok(value:boolean,message:string){if(!value)throw new Error(message)}
 
-ok(SUPPORTED_LANGUAGES.join(',')==='en,de,es,nl,it,fr,ru,tr,id,pt','Release languages are missing or out of order');
-ok(new Set(SUPPORTED_LANGUAGES.map(language=>LANGUAGE_NAMES[language])).size===10,'Language names must be unique');
+ok(SUPPORTED_LANGUAGES.join(',')==='en,de,es,nl,it,fr,ru,tr,id,pt,zh','Release languages are missing or out of order');
+ok(new Set(SUPPORTED_LANGUAGES.map(language=>LANGUAGE_NAMES[language])).size===11,'Language names must be unique');
 for(const language of SUPPORTED_LANGUAGES){
   ok(translatedMessageCount(language)===MESSAGE_COUNT,`${language} shared catalog is incomplete`);
   const saved={...newGame(1_000),settings:{...newGame(1_000).settings,language}};

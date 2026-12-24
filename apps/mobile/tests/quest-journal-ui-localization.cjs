@@ -9,7 +9,7 @@ const {SUPPORTED_LANGUAGES:ALL_LANGUAGES}=require('../src/i18n/languages.ts'),SU
 const {progressionTranslationRows,progressionText}=require('../src/i18n/progression.ts');
 const {questJournalUiRows,questJournalText}=require('../src/i18n/quest-journal-ui.ts');
 const languages=['en','de','es','nl','it','fr','ru','tr'];
-assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'),languages,'supported languages changed');
+assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'&&l!=='zh'),languages,'supported languages changed');
 const keys=Object.keys(questJournalUiRows);
 assert.ok(keys.length>=60,'Journal includes existing translated controls and new Chronicle copy');
 const placeholders=text=>[...text.matchAll(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g)].map(m=>m[1]).sort();

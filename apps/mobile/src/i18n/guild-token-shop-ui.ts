@@ -1,5 +1,5 @@
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import {useMemo} from 'react';
 import type {Language} from './languages';
 import {useGameLanguage} from './GameLanguageProvider';
@@ -104,7 +104,7 @@ export const guildTokenShopUiRows={
 export type GuildTokenShopUiKey=keyof typeof guildTokenShopUiRows;
 const idx:Partial<Record<Language,number>>={de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6};
 function guildTokenShopUiTextBase(language:Language,key:GuildTokenShopUiKey,params:TranslationParams={}):string{
- if(language==='pt')return interpolateTranslation(portuguese(key),params);
+ if(isPackLanguage(language))return interpolateTranslation(packText(language,key),params);
  const i=idx[language];return interpolateTranslation(language==='id'?idText(key):i===undefined?key:guildTokenShopUiRows[key][i],params);
 }
 export function useGuildTokenShopUiText(){const language=useGameLanguage();return useMemo(()=>(key:GuildTokenShopUiKey,params?:TranslationParams)=>guildTokenShopUiText(language,key,params),[language]);}

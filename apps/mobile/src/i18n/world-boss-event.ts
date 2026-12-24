@@ -1,5 +1,5 @@
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import type {Language} from './languages';
 import {SUPPORTED_LANGUAGES} from './languages';
 import {interpolateTranslation,type TranslationParams} from './translator';
@@ -222,7 +222,7 @@ export type WorldBossEventKey=keyof typeof worldBossEventRows;
 
 export function worldBossEventText(language:Language,key:WorldBossEventKey,params:TranslationParams={}):string{
  if(language==='id')return interpolateTranslation(idText(key),params);
- if(language==='pt')return interpolateTranslation(portuguese(key),params);
+ if(isPackLanguage(language))return interpolateTranslation(packText(language,key),params);
  const index=SUPPORTED_LANGUAGES.indexOf(language)-1;
  const row=worldBossEventRows[key] as readonly string[];
  return interpolateTranslation(index>=0&&row[index]?row[index]:key,params);

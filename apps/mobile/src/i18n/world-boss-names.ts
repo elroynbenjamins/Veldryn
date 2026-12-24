@@ -1,8 +1,9 @@
+import {packRow,packText} from './keyed-pack';
 import type {Language} from './languages';
 import {SUPPORTED_LANGUAGES} from './languages';
 
 /** Names the World Boss server sends in English: Sigil Shop items, their bonuses and chest equipment.
- * Columns DE/ES/NL/IT/FR/RU/TR/ID/PT; English is the key. Boss and player names stay as they are.
+ * Columns DE/ES/NL/IT/FR/RU/TR/ID/PT; English is the key and Chinese comes from its pack. Boss and player names stay as they are.
  * Anything not listed here is shown as the server sent it. */
 export const worldBossShopNameRows:Readonly<Record<string,readonly string[]>>={
  "Rooted":["Verwurzelt","Enraizado","Geworteld","Radicato","Enraciné","Укоренён","Köklenmiş","Berakar","Enraizado"],
@@ -58,14 +59,18 @@ const GEAR_SLOT:Readonly<Record<string,readonly string[]>>={
 const column=(language:Language)=>SUPPORTED_LANGUAGES.indexOf(language)-1;
 
 export function worldBossShopName(language:Language,name:string):string{
+ if(language==='zh')return packText(language,name);
  const index=column(language);return index>=0&&worldBossShopNameRows[name]?.[index]||name;
 }
 export function worldBossBonusText(language:Language,text:string):string{
  const index=column(language),match=/^(\+\d+(?:[.,]\d+)?)% (.+)$/.exec(text);
+ if(language==='zh'){const stat=match?packRow(language,match[2]):undefined;return match&&stat?stat+match[1]+'%':text;}
  if(index<0||!match||!worldBossBonusStatRows[match[2]]?.[index])return text;
  return match[1]+(language==='de'||language==='fr'||language==='ru'||language==='es'?' % ':'% ')+worldBossBonusStatRows[match[2]][index];
 }
+/** `fallback` is the English name, under which the Chinese pack has a row for every piece. */
 export function worldBossGearName(language:Language,itemId:string,fallback:string):string{
+ if(language==='zh')return packText(language,fallback);
  const index=column(language),cut=itemId.lastIndexOf('_');
  const owner=GEAR_OWNER[itemId.slice(0,cut)]?.[index],slot=GEAR_SLOT[itemId.slice(cut+1)]?.[index];
  if(index<0||!owner||!slot)return fallback;

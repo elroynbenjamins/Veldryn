@@ -10,7 +10,7 @@ const {chapterThreeActCopy,chapterThreeQuestCopy}=require('../src/i18n/quest-sto
 const {localizedQuestStoryText,localizedQuestActText,questMatchesLocalizedSearch}=require('../src/i18n/quest-story-copy.ts');
 const languages=['en','de','es','nl','it','fr','ru','tr'];
 const fields=['name','description','story'];
-assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'),languages);
+assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'&&l!=='zh'),languages);
 const quests=QUESTS.filter(q=>q.act===3);
 assert.equal(quests.length,5,'expected five main-story quests in Act III');
 assert.deepEqual(Object.keys(chapterThreeQuestCopy).sort(),quests.map(q=>q.id).sort(),'source IDs');

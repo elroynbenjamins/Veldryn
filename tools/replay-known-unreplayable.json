@@ -35,11 +35,11 @@
   "20261209230522_profile_portrait_grants_v2.sql": "needs 20261129171006",
   "20261209230526_profile_private_animated_projection_v1.sql": "needs 20261126135034",
   "20261210124606_profile_account_created_day_v1.sql": "needs 20261129171006",
-  "20261214211514_dungeon_shop_effect_gem_chest_v1.sql": "anchor on a reward table row that production had formatted differently",
+  "20261214211514_dungeon_shop_effect_gem_chest_v1.sql": "the anchor expects 1-2 Frostmarch Tempering Cores, the repository file has 1-1",
   "20261214212243_dungeon_shop_native_effect_gem_chest_v2.sql": "needs 20261214211514",
   "20261214215525_dungeon_shop_native_effect_chest_release_guard_v1.sql": "needs 20261214212243",
   "20261220153000_profile_collection_ownership_v1.sql": "needs 20261209230526",
-  "20261221120000_guild_weekly_boss_adaptive_hp_20261228.sql": "anchor on the function text before 20261204083000, which only production ran",
+  "20261221120000_guild_weekly_boss_adaptive_hp_20261228.sql": "anchors on the column list without frostfall_hp_tripled, which 20261204083000 added; production ran a variant of this file",
   "20261222140000_dungeon_shop_price_rebalance_v1.sql": "needs 20261214212243",
   "20261223204956_luxe_full_set_equip_repair_v1.sql": "needs 20261129171006"
  }

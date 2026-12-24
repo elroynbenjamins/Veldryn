@@ -1,7 +1,7 @@
 {
  "note": [
   "Rewrites that existed before tools/check-migration-rewrites.mjs. Do not add new migrations.",
-  "20261220130000 lost the 4.5% / 32 co-op gem rate and the native gem ids of 20261217105337; see backend/supabase/release-candidates/coop_gem_*_restore_v1.sql.",
+  "20261220130000 lost the 4.5% / 32 co-op gem rate (restored by 20261224130614) and the native gem ids of 20261217105337; see backend/supabase/release-candidates/coop_gem_native_ids_restore_v1.sql.",
   "20261221100000 lost the EffectGem chest; 20261222201100 restored it.",
   "appliedInProduction: files that production already ran, so their version may be older than the newest migration on main."
  ],

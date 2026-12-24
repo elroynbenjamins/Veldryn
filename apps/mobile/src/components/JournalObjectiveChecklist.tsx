@@ -31,7 +31,7 @@ function armorDomain(row:TutorialVisualRow):GameplayDomainV2{
  if(row.openSkill==='combat'||row.id==='EQ2_MOSS_RAT_PELT'||row.id==='MOSS_FIBER')return 'combat';
  if(row.id==='equip')return 'inventory';
  if(row.openRecipeId||row.id==='craft'||row.inputs?.length)return 'crafting';
- if(row.icon.kind==='skill'&&['smithing','tailoring'].includes(row.icon.id))return 'crafting';
+ if(row.icon.kind==='skill'&&['smithing','tailoring','forge'].includes(row.icon.id))return 'crafting';
  return 'gathering';
 }
 export function JournalObjectiveChecklist({state,quest,onNavigate}:{state:GameState;quest:QuestDef;onNavigate:(destination:QuestDestination)=>void}){

@@ -1,6 +1,7 @@
 import {sharedOffhandCandidateById} from '../content/equipment-v2-shared-offhand-contract';
 import {sharedOffhandBonusConfig,equipmentBonusRange,equipmentBonusConfig,equipmentBonusMintVersion} from './equipment-bonus-rolls';
 import {weaponBonusConfig,weaponBonusRange,WEAPON_BONUS_ROLL_VERSION,WEAPON_BONUS_LABELS,type WeaponBonusStat} from './weapon-bonus-rolls';
+import {equipmentClassCompatible} from './equipment-class-compatibility';
 import type {ClassId,GameState,GearSlot} from './types';
 import type {LaunchProfessionV2} from '../content/equipment-v2-launch-preview-types';
 import {workshopProfileV2,workshopStatsV2} from './equipment-v2-base-stats';
@@ -88,7 +89,7 @@ function buildCodex(tier:number,profession:WorkshopProfessionV2,classId?:ClassId
  const drops=profession==='all'?[...catalogue(classId).drops.filter(p=>p.tier===tier)].sort(bySlotThenName):[];
  return {sets:sets.filter(s=>!s.rareBlueprint),rare:sets.filter(s=>s.rareBlueprint),weapons,drops};
 }
-const SLOT_ORDER:readonly GearSlot[]=['helmet','chest','legs','gloves','boots','cape','weapon','offhand','amulet','ring'];
+export const SLOT_ORDER:readonly GearSlot[]=['helmet','chest','legs','gloves','boots','cape','weapon','offhand','amulet','ring'];
 const bySlotThenName=(a:WorkshopPieceV2,b:WorkshopPieceV2)=>SLOT_ORDER.indexOf(a.slot)-SLOT_ORDER.indexOf(b.slot)||a.name.localeCompare(b.name);
 
 export function workshopSetV2(setId:string,classId?:ClassId,allClasses=false){
@@ -98,6 +99,20 @@ export function workshopSetV2(setId:string,classId?:ClassId,allClasses=false){
  return [...c.sets,...c.rare].find(s=>s.id===setId);
 }
 export function workshopPieceV2(pieceId:string,classId?:ClassId,allClasses=false){return catalogue(classId,allClasses).byId.get(pieceId);}
+
+/** The Codex narrowed to one gear slot: sets that include it, and the loose weapons and drops of that slot. */
+export function workshopSlotCodexV2(codex:ReturnType<typeof workshopCodexV2>,slot:GearSlot|undefined){
+ if(!slot)return codex;
+ const has=(set:WorkshopSetV2)=>set.pieces.some(p=>p.slot===slot),is=(p:WorkshopPieceV2)=>p.slot===slot;
+ return {sets:codex.sets.filter(has),rare:codex.rare.filter(has),weapons:codex.weapons.filter(is),drops:codex.drops.filter(is)};
+}
+
+/** With a slot picked the Codex lists the things to craft themselves: that slot's set pieces and loose gear,
+ * blueprint pieces last. */
+export function workshopSlotPiecesV2(codex:ReturnType<typeof workshopCodexV2>,slot:GearSlot){
+ const pieces=[...[...codex.sets,...codex.rare].flatMap(set=>set.pieces),...codex.weapons].filter(p=>p.slot===slot);
+ return pieces.sort((a,b)=>Number(!!a.recipe?.blueprintId)-Number(!!b.recipe?.blueprintId)||a.name.localeCompare(b.name));
+}
 
 /** Display name of the rare hunt drop a rare set of this tier needs, if the tier has rare sets. */
 export function workshopRareMaterialV2(tier:number){const m=EQ2_RARE_SET_MATERIAL[tier];return m?{...m,name:readable(m.itemId)}:null;}
@@ -115,6 +130,12 @@ export function workshopPlayerV2(state:GameState){
   classId:state.character?.classId,have:(id:string)=>counts.get(id)??0,owns:(id:string)=>owned.has(id),knows:(knowledgeId:string)=>known.has(knowledgeId)};
 }
 export type WorkshopPlayerV2=ReturnType<typeof workshopPlayerV2>;
+
+/** Why the current character cannot wear this gear: its class can never, or its level cannot yet. */
+export function workshopWearBlockV2(gear:{classRestriction?:ClassId|null;classRestrictions?:readonly ClassId[]|null;wearLevel:number|null},player:WorkshopPlayerV2):'class'|'level'|null{
+ if(!equipmentClassCompatible(gear,player.classId))return 'class';
+ return gear.wearLevel&&player.characterLevel<gear.wearLevel?'level':null;
+}
 
 export function workshopRecipeV2(piece:WorkshopPieceV2,player:WorkshopPlayerV2){
  const r=piece.recipe;

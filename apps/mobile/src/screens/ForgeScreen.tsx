@@ -14,15 +14,19 @@ type Profession='smithing'|'tailoring'|'enchanting';
 type Section='workshop'|'queue'|'mastery';
 type Props={state:GameState;now:number;onOpenProfession:(id:Profession)=>void;queueProps:ComponentProps<typeof EquipmentCraftQueuePanel>;
  /** Craft/claim actions for the combined Equipment 2.0 Workshop tab. */
- workshopForge?:WorkshopForgeActionsV2;onNavigate?:(destination:import('../core/working-toward').WorkingTowardDestination)=>void;onOpenCompanions?:()=>void};
+ workshopForge?:WorkshopForgeActionsV2;
+ /** A linked gear recipe opens straight on its piece in the Workshop. */
+ initialPieceId?:string;onNavigate?:(destination:import('../core/working-toward').WorkingTowardDestination)=>void;onOpenCompanions?:()=>void};
 const MILESTONES=[{level:25,luck:5},{level:50,luck:10},{level:75,luck:15}] as const;
 
 /** One Forge screen, shared by every profession; recipe requirements stay with professions. */
-export function ForgeScreen({state,now,onOpenProfession,queueProps,workshopForge,onNavigate,onOpenCompanions}:Props){
+export function ForgeScreen({state,now,onOpenProfession,queueProps,workshopForge,initialPieceId,onNavigate,onOpenCompanions}:Props){
  const C=useGameTheme(),{gt,gl}=useGameplayText(),styles=useMemo(()=>createStyles(C),[C]);
  const {width,fontScale}=useWindowDimensions();
- // Open on the Workshop unless crafts are queued or waiting to be claimed.
- const [section,setSection]=useState<Section>(()=>equipmentCraftQueueModel(state,now).jobs.length>0||!workshopForge?'queue':'workshop');
+ // Open on the Workshop unless crafts are queued or waiting to be claimed. A linked piece always opens it.
+ const [section,setSection]=useState<Section>(()=>!workshopForge||!initialPieceId&&equipmentCraftQueueModel(state,now).jobs.length>0?'queue':'workshop');
+ // The link applies to the first visit only, so coming back to the Workshop tab starts at the Codex.
+ const [linkedPieceId,setLinkedPieceId]=useState(initialPieceId);
  const scrollRef=useRef<ScrollViewInstance>(null);
  const [showQueueMastery,setShowQueueMastery]=useState(false);
  const level=forgeLevel(state),skill=state.skills.find(row=>row.skillId==='forge');
@@ -66,7 +70,7 @@ export function ForgeScreen({state,now,onOpenProfession,queueProps,workshopForge
      <Text style={styles.compactReady}>{model.ready>0?model.ready+' '+gt('Ready'):model.active+model.waiting>0?(model.active+model.waiting)+' '+gt('Crafting').toLocaleLowerCase():nextMilestone?gt('Next')+' '+nextMilestone.level:gt('Mastered')}</Text>
    </View>}
    <View accessibilityRole="tablist" style={[styles.tabs,width<360||fontScale>=1.3?styles.tightTabs:null]}>
-    {tabs.map(tab=><Pressable key={tab.id} accessibilityRole="tab" accessibilityState={{selected:section===tab.id}} onPress={()=>setSection(tab.id)}
+    {tabs.map(tab=><Pressable key={tab.id} accessibilityRole="tab" accessibilityState={{selected:section===tab.id}} onPress={()=>{setSection(tab.id);if(tab.id!=='workshop')setLinkedPieceId(undefined);}}
      style={[styles.tab,section===tab.id&&styles.selectedTab]}>
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.8} style={[styles.tabText,section===tab.id&&styles.tabSelectedText]}>{tab.label}</Text>
       {/* Running jobs count too, in a quieter badge, so "did my craft start?" is answered from any tab. */}
@@ -88,7 +92,7 @@ export function ForgeScreen({state,now,onOpenProfession,queueProps,workshopForge
       </Pressable>)}
     </View>
    </>:null}
-   {section==='workshop'&&workshopForge?<WorkshopV2 state={state} embedded forgeStrip forge={{...workshopForge,onOpenForge:()=>{setSection('queue');scrollRef.current?.scrollTo({y:0,animated:false});}}} onNavigate={onNavigate} onOpenCompanions={onOpenCompanions} onScreenChange={()=>scrollRef.current?.scrollTo({y:0,animated:false})}/>:null}
+   {section==='workshop'&&workshopForge?<WorkshopV2 state={state} embedded forgeStrip initialPieceId={linkedPieceId} forge={{...workshopForge,onOpenForge:()=>{setLinkedPieceId(undefined);setSection('queue');scrollRef.current?.scrollTo({y:0,animated:false});}}} onNavigate={onNavigate} onOpenCompanions={onOpenCompanions} onScreenChange={()=>scrollRef.current?.scrollTo({y:0,animated:false})}/>:null}
    {section==='mastery'?<View style={styles.panel}>
     <Text style={styles.panelTitle}>{gt('Mastery benefits')}</Text>
     <View style={styles.line}><Text style={styles.label}>{gt('Crafting speed')}</Text><Text style={styles.value}>+{speed}%</Text></View>

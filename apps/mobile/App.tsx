@@ -197,6 +197,7 @@ import {newlyUnlockedProfileRewards} from './src/core/profile-customization';
 import {clearProfileAttentionKeys,loadProfileAttentionKeys} from './src/storage/profile-attention';
 import {firstSessionTutorialStep,replayFirstSessionTutorialStep,type FirstSessionTutorialId} from './src/core/first-session-tutorial';
 import {tutorialFirstArmorPlan} from './src/core/first-session-tutorial-visual';
+import {isEq2GearRecipeId} from './src/content/equipment-v2-ids';
 import {QUESTS} from './src/content/quests';
 /** Returning after less than this settles progress quietly instead of opening the Welcome back report. */
 const WELCOME_BACK_MIN_SECONDS=120;
@@ -1287,7 +1288,7 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     if(destination==='Dungeon'){setTab('Coop');return;}
     if(destination==='Quests'){openQuestMode('challenges');return;}
     if(destination==='AdventurersJournal'){openQuestMode('story');return;}
-    if(destination==='Forge'){setTab('Skills');toolRecipeReturnRef.current=null;setGoalActionId(undefined);setGoalRecipeId(undefined);setSkillsOpenedAsLink(true);setSkillsMode('crafting');setSelectedSkill('smithing');return;}
+    if(destination==='Forge'){setTab('Skills');toolRecipeReturnRef.current=null;setGoalActionId(undefined);setGoalRecipeId(undefined);setSkillsOpenedAsLink(true);setSkillsMode('crafting');setSelectedSkill('forge');return;}
     if(destination==='Settings')setSettingsSection(undefined);
     setTab(destination);
   };
@@ -1464,7 +1465,7 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     if((step.id==='first_gear'||step.id==='gear_check')&&skill==='combat'){openWorkingTowardDestination({kind:'combat',monsterId:'MOSS_RAT',zoneName:'Greenfields',regionId:'GREENFIELDS',button:'Hunt Moss Rats',detail:'Collect the hunt rewards'});return;}
     if((step.id==='first_gear'&&(!skill||recipeId))||(step.id==='gear_check'&&recipeId)||skill==='tutorial_armor'){
       const plan=tutorialFirstArmorPlan(state);
-      toolRecipeReturnRef.current=null;setSkillsOpenedAsLink(true);setSelectedSkill(skill==='tutorial_armor'?plan?.craftSkill??'smithing':skill??plan?.craftSkill??'smithing');setGoalActionId(undefined);setGoalRecipeId(recipeId??plan?.recipeId);setSkillsMode('crafting');if(tab!=='Skills')setTab('Skills');return;
+      toolRecipeReturnRef.current=null;setSkillsOpenedAsLink(true);const target=recipeId??plan?.recipeId,gear=!!target&&isEq2GearRecipeId(target);setSelectedSkill(gear?'forge':skill==='tutorial_armor'?plan?.craftSkill??'smithing':skill??plan?.craftSkill??'smithing');setGoalActionId(undefined);setGoalRecipeId(target);setSkillsMode('crafting');if(tab!=='Skills')setTab('Skills');return;
     }
     if(step.id==='ironwood_prepare'&&!skill)setGoalMonsterId(undefined); // Fall through to the step's declared Skills destination.
     if(step.id==='ironwood_travel'){setGoalRegionId('IRONWOOD');setTab('World');return;}

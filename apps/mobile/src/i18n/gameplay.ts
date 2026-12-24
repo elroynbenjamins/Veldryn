@@ -242,13 +242,13 @@ const common={
  // Timed gathering tools use the shared Forge and its six-locale labels.
  "Crafting time":["Crafting time","Herstellungszeit","Tiempo de fabricación","Maaktijd","Tempo di creazione","Temps de fabrication"],
  "Tool bonus revealed on claim":["Tool bonus revealed on claim","Werkzeugbonus beim Abholen sichtbar","Bonificación de herramienta al reclamar","Gereedschapsbonus zichtbaar bij ophalen","Bonus attrezzo visibile al ritiro","Bonus de l’outil révélé à la récupération"],
- "No equipment or tools are being crafted. Start a gear or tool recipe in Smithing or Tailoring.":[
-  "No equipment or tools are being crafted. Start a gear or tool recipe in Smithing or Tailoring.",
-  "Derzeit wird keine Ausrüstung und kein Werkzeug hergestellt. Starte ein Rezept in Schmiedekunst oder Schneiderei.",
-  "No se está fabricando equipo ni herramientas. Inicia una receta en Herrería o Sastrería.",
-  "Er wordt geen uitrusting of gereedschap gemaakt. Start een recept bij Smeden of Kleermakerij.",
-  "Nessun equipaggiamento o attrezzo in produzione. Avvia una ricetta in Forgiatura o Sartoria.",
-  "Aucun équipement ni outil en cours de fabrication. Lancez une recette en Forge ou Couture."
+ "No equipment or tools are being crafted. Craft equipment in the Forge Workshop, or tools in Smithing.":[
+  "No equipment or tools are being crafted. Craft equipment in the Forge Workshop, or tools in Smithing.",
+  "Derzeit wird keine Ausrüstung und kein Werkzeug hergestellt. Stelle Ausrüstung in der Werkstatt der Schmiede her oder Werkzeuge in der Schmiedekunst.",
+  "No se está fabricando equipo ni herramientas. Fabrica equipo en el Taller de la Forja o herramientas en Herrería.",
+  "Er wordt geen uitrusting of gereedschap gemaakt. Maak uitrusting in de Werkplaats van de Smidse, of gereedschap bij Smeden.",
+  "Nessun equipaggiamento o attrezzo in produzione. Crea equipaggiamento nell’Officina della Forgia o attrezzi in Forgiatura.",
+  "Aucun équipement ni outil en cours de fabrication. Fabriquez l’équipement dans l’Atelier de la Forge, ou les outils en Forge."
  ],
  // Quiet, in-place crafting confirmation (no modals or toasts).
  "Added to queue":["Added to queue","Zur Warteschlange hinzugefügt","Añadido a la cola","Toegevoegd aan wachtrij","Aggiunto alla coda","Ajouté à la file d’attente"],

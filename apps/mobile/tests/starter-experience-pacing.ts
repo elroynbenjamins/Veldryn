@@ -129,7 +129,7 @@ for(const cls of CLASSES){
  ok((equipped.character!.craftedNoviceItemIds??[]).length===0,'No legacy crafting history minted: '+cls.id);
 }
 ok(QUESTS.filter(row=>row.id==='QST_001'||row.id==='QST_002').reduce((sum,row)=>sum+(row.rewardGold??0),fresh.character!.gold)>=Math.max(...CLASSES.map(cls=>tutorialFirstArmorPlan({...armorHost([]),character:{...gap.character!,classId:cls.id,gold:0}} as typeof gap)!.gold.need)),'starting gold plus the first two objectives pays for the first armor piece and its parts for every class');
-ok(gearRows.some(row=>row.id==='craft'&&row.icon.kind==='skill'&&row.icon.id==='smithing'),'the craft row uses the class crafting skill icon');
+ok(gearRows.some(row=>row.id==='craft'&&row.icon.kind==='skill'&&row.icon.id==='forge'),'the craft row shows the Forge, where armor is crafted');
 // New characters start well below their class baseline and reach it by level 12.
 ok(earlyLevelBaseStatScale(1)===.4&&earlyLevelBaseStatScale(12)===1&&earlyLevelBaseStatScale(60)===1&&earlyLevelBaseStatScale(6)>earlyLevelBaseStatScale(5),'early level scale');
 ok(effectiveStats(fresh).hp<100,'a level 1 Ironwarden no longer starts with the full class HP');
@@ -165,7 +165,7 @@ console.log('PASS: claim popup reward rows');
  ok(tutorialFirstArmorRecipe('IRONWARDEN')!.inputs.find(row=>row.itemId==='COPPER_INGOT')?.quantity===1,'starter metal gloves need only one ingot');
  const host={...hex,character:{...hex.character!,level:6,gold:1000},inventory:{...hex.inventory,stacks:first.inputs.map(input=>({...input}))}};
  const rows=tutorialVisual(host,stepById('gear_check'))!.rows;
- ok(rows.some(row=>row.id==='craft'&&row.openSkill==='tailoring'&&row.openRecipeId===first.id),'QST_004 opens the exact live tailoring recipe');
+ ok(rows.some(row=>row.id==='craft'&&row.openSkill==='forge'&&row.openRecipeId===first.id),'QST_004 opens the exact live tailoring recipe in the Forge');
  ok(rows.filter(row=>row.need!==undefined&&row.id!=='equip').every(row=>row.done===true),'funded QST_004 ingredients are marked ready');
  const owned={...host,bank:{...host.bank,stacks:[{itemId:first.output.itemId,quantity:1}]}};
  ok(tutorialVisual(owned,stepById('gear_check'))!.rows.every(row=>row.id!=='craft'),'a banked armor piece leads to equip, not another craft');

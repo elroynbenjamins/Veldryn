@@ -5,7 +5,7 @@ import {BackHandler,Image,Pressable,ScrollView,StyleSheet,Text,View} from 'react
 import type {GameState,GearSlot} from '../core/types';
 import {
  WORKSHOP_SLOT_LABELS_V2,workshopBonusStatsV2,workshopCodexV2,workshopDurationV2,workshopOddsV2,
- workshopPercentV2,workshopPieceV2,workshopPlayerV2,workshopRareMaterialV2,workshopRecipeV2,workshopSetV2,workshopStatsV2,workshopSumStatsV2,workshopTiersV2,
+ workshopPercentV2,workshopPieceV2,workshopPlayerV2,workshopRareMaterialV2,workshopRecipeV2,workshopSetV2,workshopStatsV2,workshopSumStatsV2,workshopTiersV2,workshopWearBlockV2,workshopSlotCodexV2,workshopSlotPiecesV2,SLOT_ORDER,
  type WorkshopPieceV2,type WorkshopPlayerV2,type WorkshopProfessionV2,type WorkshopSetV2,type WorkshopTabV2,
 } from '../core/workshop-v2';
 import type {EquipmentV2BaseStats} from '../core/equipment-crafting-v2-foundation';
@@ -13,6 +13,7 @@ import {equipmentV2RuntimeArtworkById} from '../theme/equipment-v2-runtime-art.g
 import {equipmentV2WeaponArtworkSource} from '../theme/equipment-v2-weapon-art.generated';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {displayStat} from '../core/stat-display';
+import {SLOT_ICONS} from '../theme/slot-icons';
 import {useGameTheme} from '../theme/ThemeContext';
 import {radii,spacing,touchTargetMin,typography,type ThemeColors} from '../theme/theme';
 import {DisclosureV2,FilterChipV2,ScreenHeadingV2} from './GameUiV2';
@@ -55,7 +56,7 @@ export type WorkshopForgeActionsV2={
  claimFeedback?:ReactNode;
 };
 type Forge=WorkshopForgeActionsV2&{state:GameState};
-type View_={material?:string;screen:'codex'|'set'|'piece';tier:number;profession:WorkshopProfessionV2;tab:WorkshopTabV2;setId?:string;pieceId?:string;from?:'codex'|'set';equippable:boolean};
+type View_={material?:string;screen:'codex'|'set'|'piece';tier:number;profession:WorkshopProfessionV2;tab:WorkshopTabV2;setId?:string;pieceId?:string;from?:'codex'|'set';equippable:boolean;slot?:GearSlot};
 /** Rare sets (T1-T4 rare sets and T5 blueprint sets) wear the Rare gear colour on their name, border and badge. */
 const rareSetTone=(C:ThemeColors)=>{const m=rarityMeta('rare');return {fg:C.dark?m.color:m.lightTextColor,bg:m.surface};};
 const RARITY_LABEL:Record<string,string>={common:'Common',uncommon:'Uncommon',rare:'Rare',epic:'Epic',legendary:'Legendary',mythic:'Mythic'};
@@ -181,11 +182,22 @@ function Codex({v,go,tiers,player,scope,xp,s,C,accent}:{v:View_;go:(p:Partial<Vi
  const {w}=useWorkshopCopy();
  const level=professionLevel(player,scope);
  const tier=tiers.find(t=>t.tier===v.tier)??tiers[0];
- const codex=useMemo(()=>workshopCodexV2(v.tier,v.profession,player.classId,!v.equippable),[v.tier,v.profession,player.classId,v.equippable]);
+ const full=useMemo(()=>workshopCodexV2(v.tier,v.profession,player.classId,!v.equippable),[v.tier,v.profession,player.classId,v.equippable]);
+ const codex=useMemo(()=>workshopSlotCodexV2(full,v.slot),[full,v.slot]);
+ const [slotOpen,setSlotOpen]=useState(false);
+ useEffect(()=>{if(!slotOpen)return;const sub=BackHandler.addEventListener('hardwareBackPress',()=>{setSlotOpen(false);return true;});return()=>sub.remove();},[slotOpen]);
+ // Slots with nothing at this tier stay in the picker, dimmed, so the grid does not jump around.
+ const slotsHere=new Set([...[...full.sets,...full.rare].flatMap(set=>set.pieces),...full.weapons,...full.drops].map(p=>p.slot));
  const allSets=[...codex.sets,...codex.rare];
- const tab:WorkshopTabV2=v.tab==='rare'?'sets':v.tab==='weapons'&&!codex.weapons.length?'sets':v.tab==='drops'&&!codex.drops.length?'sets':v.tab;
- const list=tab==='sets'?allSets:[];
- const loose=tab==='weapons'?codex.weapons:tab==='drops'?codex.drops:[];
+ // A picked slot skips the sets: one list of the pieces to craft, weapons included.
+ const slotPieces=v.slot?workshopSlotPiecesV2(codex,v.slot):null;
+ // Never leave an empty tab open while another has matches.
+ const counts={sets:slotPieces?slotPieces.length:allSets.length,weapons:slotPieces?0:codex.weapons.length,drops:codex.drops.length};
+ const wanted=v.tab==='rare'?'sets':v.tab;
+ const tab:WorkshopTabV2=counts[wanted]?wanted:(['sets','weapons','drops'] as const).find(id=>counts[id])??'sets';
+ const list=tab==='sets'&&!slotPieces?allSets:[];
+ const loose=tab==='weapons'?codex.weapons:tab==='drops'?codex.drops:slotPieces??[];
+ const region=tier.region+' ';
  const sorted=[...list].sort((a,b)=>Number(locked(a,player))-Number(locked(b,player))||b.pieces.length-a.pieces.length||a.name.localeCompare(b.name));
  return <>
   <View style={[s.banner,{borderLeftColor:tierTone(tier.tier,C)}]}>
@@ -207,12 +219,18 @@ function Codex({v,go,tiers,player,scope,xp,s,C,accent}:{v:View_;go:(p:Partial<Vi
     </Pressable>;})}
    </View>}
   </View>
-  <View style={s.chips}><FilterChipV2 label={w(v.equippable?'✓ Equippable':'All classes')} selected={v.equippable} onPress={()=>v.equippable?go({equippable:false}):go({equippable:true,screen:'codex',setId:undefined,pieceId:undefined,material:undefined})} domain="crafting"/><FilterChipV2 label={w('Sets · {count}',{count:allSets.length})} selected={tab==='sets'} onPress={()=>go({tab:'sets'})} domain="crafting"/><FilterChipV2 label={w('Weapons · {count}',{count:codex.weapons.length})} selected={tab==='weapons'} onPress={()=>go({tab:'weapons'})} domain="crafting" disabled={!codex.weapons.length}/>{codex.drops.length?<FilterChipV2 label={w('Drops · {count}',{count:codex.drops.length})} selected={tab==='drops'} onPress={()=>go({tab:'drops'})} domain="crafting"/>:null}</View>
+  <View style={s.chips}><FilterChipV2 icon={v.slot?SLOT_ICONS[v.slot]:undefined} label={v.slot?'▾':w('All')+' ▾'} accessibilityLabel={w('Filter by slot: {slot}',{slot:w(v.slot?WORKSHOP_SLOT_LABELS_V2[v.slot]:'All')})} selected={!!v.slot||slotOpen} onPress={()=>setSlotOpen(open=>!open)} domain="crafting"/><FilterChipV2 label={w(v.equippable?'✓ Equippable':'All classes')} selected={v.equippable} onPress={()=>v.equippable?go({equippable:false}):go({equippable:true,screen:'codex',setId:undefined,pieceId:undefined,material:undefined})} domain="crafting"/><FilterChipV2 label={v.slot?w(WORKSHOP_SLOT_LABELS_V2[v.slot])+' · '+counts.sets:w('Sets · {count}',{count:allSets.length})} selected={tab==='sets'} onPress={()=>go({tab:'sets'})} domain="crafting"/>{v.slot?null:<FilterChipV2 label={w('Weapons · {count}',{count:codex.weapons.length})} selected={tab==='weapons'} onPress={()=>go({tab:'weapons'})} domain="crafting" disabled={!codex.weapons.length}/>}{codex.drops.length?<FilterChipV2 label={w('Drops · {count}',{count:codex.drops.length})} selected={tab==='drops'} onPress={()=>go({tab:'drops'})} domain="crafting"/>:null}</View>
+  {slotOpen?<View testID="workshop-slot-picker" accessibilityRole="radiogroup" style={[s.card,s.slotGrid]}>
+   {[undefined,...SLOT_ORDER].map(slot=>{const on=v.slot===slot,empty=!!slot&&!slotsHere.has(slot);return <Pressable key={slot??'all'} accessibilityRole="radio" accessibilityState={{checked:on,disabled:empty}} disabled={empty} onPress={()=>{go({slot});setSlotOpen(false);}}
+    style={({pressed})=>[s.slotOption,{borderColor:on?C.selectionLine:C.line,backgroundColor:on?C.selection:C.panel2},empty&&s.slotEmpty,pressed&&s.pressed]}>
+    {slot?<Image source={SLOT_ICONS[slot]} style={[s.slotIcon,{tintColor:on?C.text:C.muted}]}/>:<Text style={[s.slotGlyph,{color:on?C.text:C.muted}]}>✦</Text>}<Text numberOfLines={1} style={[typography.caption,s.shrink,{color:C.text,fontWeight:on?'800':'600'}]}>{w(slot?WORKSHOP_SLOT_LABELS_V2[slot]:'All')}</Text>
+   </Pressable>;})}
+  </View>:null}
   {tab==='drops'?<Text style={[typography.caption,s.note,{color:C.muted}]}>{w("Found in dungeons at this tier. These can't be crafted.")}</Text>:null}
-  {tab==='sets'&&codex.rare.length?<Text style={[typography.caption,s.note,{color:C.muted}]}>{w('Sets with a Blueprint badge need a rare blueprint drop from hunts.')}</Text>:null}
+  {tab==='sets'&&!slotPieces&&codex.rare.length?<Text style={[typography.caption,s.note,{color:C.muted}]}>{w('Sets with a Blueprint badge need a rare blueprint drop from hunts.')}</Text>:null}
   {sorted.map(set=><SetRow key={set.id} set={set} player={player} s={s} C={C} onPress={()=>go({screen:'set',setId:set.id})}/>)}
-  {loose.map(p=><PieceRow key={p.id} piece={p} player={player} s={s} C={C} name={p.name} onPress={()=>go({screen:'piece',pieceId:p.id,from:'codex'})}/>)}
-  {(tab==='weapons'||tab==='drops'?loose.length:sorted.length)===0?<Text style={[typography.body,s.empty,{color:C.muted,borderColor:C.line}]}>{scope?w('Nothing to craft at this tier for {skill}.',{skill:w(cap(scope))}):w('Nothing to craft at this tier.')}</Text>:null}
+  {loose.map(p=><PieceRow key={p.id} piece={p} player={player} s={s} C={C} name={p.name.startsWith(region)?p.name.slice(region.length):p.name} onPress={()=>go({screen:'piece',pieceId:p.id,from:'codex'})}/>)}
+  {sorted.length+loose.length===0?<Text style={[typography.body,s.empty,{color:C.muted,borderColor:C.line}]}>{scope?w('Nothing to craft at this tier for {skill}.',{skill:w(cap(scope))}):w('Nothing to craft at this tier.')}</Text>:null}
  </>;
 }
 
@@ -226,7 +244,9 @@ function SetRow({set,player,s,C,onPress}:{set:WorkshopSetV2;player:WorkshopPlaye
  const badge=rare&&set.rareBlueprint?{label:w('RARE · BLUEPRINT'),fg:rare.fg,bg:rare.bg}:prof<set.professionLevel?{label:'🔒 '+w('LV {level}',{level:set.professionLevel}),fg:C.muted,bg:C.panel2}:owned?{label:w('{owned}/{total} OWNED',{owned,total:set.pieces.length}),fg:C.good,bg:C.goodSurface}:rare?{label:w('RARE'),fg:rare.fg,bg:rare.bg}:null;
  const thumbs=[...new Map(set.pieces.map(p=>[p.slot,p])).values()].slice(0,3);
  const stats=setBonusStats(set),role=setRole(set,stats),summary=setSummary(stats);
- return <Pressable accessibilityRole="button" accessibilityLabel={w('{name}, {role} set, {count} pieces',{name:set.name,role:w(ROLE_META[role].label),count:set.pieces.length})+(summary.length?', '+summary.map(([,label])=>lowerLabel(w(label),language)).join(' '+w('and')+' '):'')} onPress={onPress} style={({pressed})=>[s.card,s.row,s.setCard,rare&&{borderColor:rare.fg},pressed&&s.pressed]}>
+ // Set pieces share one wear level and no class lock, so the first piece speaks for the set.
+ const tooLow=workshopWearBlockV2(set.pieces[0],player)==='level'?w('Can\'t equip yet · Wear Lv {level}',{level:set.wearLevel!}):null;
+ return <Pressable accessibilityRole="button" accessibilityLabel={w('{name}, {role} set, {count} pieces',{name:set.name,role:w(ROLE_META[role].label),count:set.pieces.length})+(summary.length?', '+summary.map(([,label])=>lowerLabel(w(label),language)).join(' '+w('and')+' '):'')+(tooLow?', '+tooLow:'')} onPress={onPress} style={({pressed})=>[s.card,s.row,s.setCard,rare&&{borderColor:rare.fg},pressed&&s.pressed]}>
   <View style={s.thumbs}>{thumbs.map((p,i)=><View key={p.id} style={[s.thumb,i>0&&s.thumbFan,{zIndex:3-i}]}><Art id={p.id} slot={p.slot} tier={p.tier} size={32} C={C}/></View>)}</View>
   <View style={s.flex}>
    <View style={s.rowTight}>
@@ -234,6 +254,7 @@ function SetRow({set,player,s,C,onPress}:{set:WorkshopSetV2;player:WorkshopPlaye
     <Text numberOfLines={1} style={[typography.caption,{color:C.muted}]}><RoleLabel role={role} C={C}/> · {w('{count} pc',{count:set.pieces.length})}</Text>
    </View>
    {summary.length?<Text numberOfLines={1} style={[typography.caption,s.statLine]}>{summary.map(([g,label,tone],i)=><Text key={g}>{i?<Text style={{color:C.muted}}> {w('and')} </Text>:null}<Text style={{color:C[tone] as string}}>{i?lowerLabel(w(label),language):w(label)}</Text></Text>)}</Text>:null}
+   {tooLow?<Text style={[typography.caption,{color:C.warning}]}>🔒 {tooLow}</Text>:null}
   </View>
   {badge?<Text style={[s.badge,{color:badge.fg,backgroundColor:badge.bg}]}>{badge.label}</Text>:null}
  </Pressable>;
@@ -251,6 +272,7 @@ function SetPage({set,player,s,C,open}:{set:WorkshopSetV2;player:WorkshopPlayerV
    {set.rare?<Text style={[s.notice,{color:rareSetTone(C).fg,backgroundColor:rareSetTone(C).bg}]}>{w('Rare set. Stronger base stats and a bigger set bonus than other Tier {tier} sets. Each piece costs more materials and needs {material}, a rare hunt drop.',{tier:set.tier,material:workshopRareMaterialV2(set.tier)?.name??w('a rare material')})}</Text>:null}
    {set.rareBlueprint?<Text style={[s.notice,{color:rareSetTone(C).fg,backgroundColor:rareSetTone(C).bg}]}>{w('Rare set. Needs its blueprint, a rare drop from Frostmarch hunts. One copy teaches the whole set. You can still compare stats.')}</Text>
     :prof<set.professionLevel?<Text style={[s.notice,{color:C.muted,backgroundColor:C.panel2}]}>{w('🔒 Needs {skill} Lv {level} (you are Lv {current}). You can still compare stats.',{skill:w(cap(set.profession)),level:set.professionLevel,current:prof})}</Text>:null}
+   {workshopWearBlockV2(set.pieces[0],player)==='level'?<Text testID="workshop-set-wear-block" style={[s.notice,{color:C.warning,backgroundColor:C.panel2}]}>{w('Your character can\'t equip this yet. Wear from Lv {level} (you are Lv {current}).',{level:set.wearLevel!,current:player.characterLevel})}</Text>:null}
    <Text style={[typography.bodyStrong,{color:C.text}]}>{w('Set bonus')}</Text>
    {set.bonuses?set.bonuses.map(b=>{const on=owned>=b.pieces;return <View key={b.pieces} style={[s.bonusRow,{backgroundColor:on?C.goodSurface:C.panel2}]}>
     <Text style={[s.badge,{color:C.accent,backgroundColor:C.accentSurface}]}>{w('{count}pc',{count:b.pieces})}</Text>
@@ -271,10 +293,12 @@ function SetPage({set,player,s,C,open}:{set:WorkshopSetV2;player:WorkshopPlayerV
 function PieceRow({piece,player,s,C,name,onPress}:{piece:WorkshopPieceV2;player:WorkshopPlayerV2;s:S;C:ThemeColors;name:string;onPress:()=>void}){
  const r=piece.recipe,own=player.owns(piece.id);
  const {w}=useWorkshopCopy();
- return <Pressable accessibilityRole="button" accessibilityLabel={piece.name+(own?', '+w('owned'):'')} onPress={onPress} style={({pressed})=>[s.card,s.row,pressed&&s.pressed]}>
+ const block=workshopWearBlockV2(piece,player);
+ const blockLabel=block==='class'?w('OTHER CLASS'):block==='level'?'🔒 '+w('Wear Lv {level}',{level:piece.wearLevel!}):null;
+ return <Pressable accessibilityRole="button" accessibilityLabel={piece.name+(own?', '+w('owned'):'')+(blockLabel?', '+blockLabel:'')} onPress={onPress} style={({pressed})=>[s.card,s.row,pressed&&s.pressed]}>
   <View style={[s.artBox,{borderColor:own?C.good:C.line}]}><Art id={piece.id} slot={piece.slot} tier={piece.tier} size={44} C={C}/></View>
   <View style={s.flex}>
-   <View style={s.rowTight}><Text numberOfLines={1} style={[typography.bodyStrong,s.shrink,{color:C.text}]}>{name}</Text>{own?<Text style={[s.badge,{color:C.good,backgroundColor:C.goodSurface}]}>{w('OWNED')}</Text>:null}</View>
+   <View style={s.rowTight}><Text numberOfLines={1} style={[typography.bodyStrong,s.shrink,{color:C.text}]}>{name}</Text>{own?<Text style={[s.badge,{color:C.good,backgroundColor:C.goodSurface}]}>{w('OWNED')}</Text>:null}{blockLabel?<Text numberOfLines={1} style={[s.badge,s.noShrink,{color:C.warning,backgroundColor:C.panel2}]}>{blockLabel}</Text>:null}</View>
    <StatChips stats={workshopStatsV2(piece,50)} s={s} C={C}/>
    <Text style={[s.tiny,{color:C.muted}]}>{r?r.gold.toLocaleString()+' g · '+workshopDurationV2(r.seconds)+' · '+w(r.inputs.length===1?'{count} material':'{count} materials',{count:r.inputs.length}):w(WORKSHOP_SLOT_LABELS_V2[piece.slot])+' · '+w('dungeon drop')+(piece.wearLevel?' · '+w('wear Lv {level}',{level:piece.wearLevel}):'')}</Text>
   </View>
@@ -303,6 +327,8 @@ function PiecePage({piece,player,forge,state,onNavigate,openMaterial,s,C}:{piece
     </View>
    </View>
   </View>
+
+  {workshopWearBlockV2(piece,player)==='class'?<Text testID="workshop-piece-class-block" style={[s.notice,{color:C.warning,backgroundColor:C.panel2}]}>{w('This gear belongs to another class. Your character can\'t equip it.')}</Text>:null}
 
   <View style={[s.card,s.gap]}>
    <View style={s.rowBetween}><Text style={[typography.bodyStrong,{color:C.text}]}>{w('Stats')}</Text><Text style={[typography.caption,{color:C.muted}]}>{w('Common · Q50')}</Text></View>
@@ -498,15 +524,13 @@ function Art({id,slot,tier,size,C}:{id:string;slot:GearSlot;tier:number;size:num
  if(src)return <Image source={src} resizeMode="contain" fadeDuration={0} style={{width:size,height:size}}/>;
  const weaponSrc=equipmentV2WeaponArtworkSource(id);
  if(weaponSrc)return <Image source={weaponSrc} resizeMode="contain" fadeDuration={0} style={{width:size,height:size}}/>;
- // Art pending: a slot glyph in the tier colour, so the card still reads as gear of that tier.
+ // Art pending: a slot icon in the tier colour, so the card still reads as gear of that tier.
  const tone=tierTone(tier,C);
  return <View accessibilityLabel={w(WORKSHOP_SLOT_LABELS_V2[slot])} style={{alignItems:'center',justifyContent:'center',gap:size>=60?4:0}}>
-  <Text style={{color:tone,fontSize:Math.round(size*.5),lineHeight:Math.round(size*.6),opacity:.85}}>{SLOT_GLYPH[slot]}</Text>
+  <Image source={SLOT_ICONS[slot]} style={{width:Math.round(size*.55),height:Math.round(size*.55),tintColor:tone,opacity:.85}}/>
   {size>=44?<Text style={{color:C.muted,fontSize:size>=60?12:9,fontWeight:'800',letterSpacing:.4}}>{size>=60?w(WORKSHOP_SLOT_LABELS_V2[slot]):SLOT_SHORT[slot]}</Text>:null}
  </View>;
 }
-// Plain text glyphs only (no emoji presentation), so every placeholder takes the tier colour.
-const SLOT_GLYPH:Record<GearSlot,string>={helmet:'◓',chest:'⛊',gloves:'☰',legs:'⫴',boots:'⩍',weapon:'⚔',offhand:'⛨',cape:'⏚',amulet:'◈',ring:'◎'};
 /** One colour per tier, shared with tool and material icons: T1 grey, T2 green, T3 blue, T4 purple, T5 orange. */
 function tierTone(tier:number,C:ThemeColors){return [C.muted,C.muted,C.good,C.info,C.special,C.warning][tier]??C.muted;}
 /** Role colours echo the stat colours: damage ↔ Attack, tank ↔ Defense, support ↔ Health. */
@@ -606,12 +630,17 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  rail:{gap:spacing.xs,paddingTop:spacing.xs},
  tierChip:{minHeight:36,flexDirection:'row',gap:6,borderWidth:1,borderBottomWidth:3,borderRadius:radii.md,alignItems:'center',justifyContent:'center',paddingHorizontal:spacing.sm+2},
  chips:{flexDirection:'row',flexWrap:'wrap',gap:spacing.xs},
+ slotGrid:{flexDirection:'row',flexWrap:'wrap',gap:spacing.xs},
+ slotOption:{width:'31%',flexGrow:1,minHeight:touchTargetMin,flexDirection:'row',alignItems:'center',gap:spacing.xs,paddingHorizontal:spacing.sm,borderWidth:1,borderRadius:radii.md},
+ slotIcon:{width:20,height:20},
+ slotGlyph:{fontSize:18,lineHeight:22,width:20,textAlign:'center'},
+ slotEmpty:{opacity:.4},
  card:{padding:spacing.md,borderRadius:radii.lg,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},
  row:{flexDirection:'row',alignItems:'center',gap:spacing.sm},
  rowTight:{flexDirection:'row',alignItems:'center',gap:spacing.xs},
  rowBetween:{flexDirection:'row',alignItems:'baseline',justifyContent:'space-between',gap:spacing.sm},
  gap:{gap:spacing.sm},gapSm:{gap:spacing.xs},gapXs:{gap:spacing.xs},
- flex:{flex:1,minWidth:0},shrink:{flexShrink:1},right:{alignItems:'flex-end'},
+ flex:{flex:1,minWidth:0},shrink:{flexShrink:1},noShrink:{flexShrink:0},right:{alignItems:'flex-end'},
  pressed:{opacity:.75},
  thumbs:{flexDirection:'row'},
  thumbFan:{marginLeft:-10},

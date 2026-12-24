@@ -1242,7 +1242,7 @@ export const ID_ROWS_3:Readonly<Record<string,string>>={
   "Materials & sources": "Bahan & sumber",
   "Crafting time": "Waktu Crafting",
   "Tool bonus revealed on claim": "Bonus alat terungkap saat diklaim",
-  "No equipment or tools are being crafted. Start a gear or tool recipe in Smithing or Tailoring.": "Tidak ada perlengkapan atau alat yang sedang dibuat. Mulai resep di Pandai Besi atau Penjahit.",
+  "No equipment or tools are being crafted. Craft equipment in the Forge Workshop, or tools in Smithing.": "Tidak ada perlengkapan atau alat yang sedang dibuat. Buat perlengkapan di Bengkel Forge, atau alat di Pandai Besi.",
   "Added to queue": "Ditambahkan ke antrean",
   "Add to forge": "Tambah ke tempa",
   "Crafting failed. Please retry.": "Crafting gagal. Coba lagi.",

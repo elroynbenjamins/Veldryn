@@ -230,7 +230,6 @@ export interface MarketGearListing{
  listedAt:string;
  expiresAt:string;
  itemId:string;
- instanceId:string;
  rarity:ItemRarity;
  quality:number;
  enhancementRank:number;
@@ -381,6 +380,7 @@ export const MARKET_ERROR_COPY:Readonly<Record<string,string>>={
  market_equipment_socket_unverified:'Remove the gems before listing this piece.',
  market_equipment_enhancement_unverified:'This copy could not be verified. It cannot be listed.',
  market_equipment_saved_loadout:'A saved loadout still uses this piece. Remove it there first.',
+ market_equipment_original_owner_missing:'This copy could not be verified. It cannot be listed.',
  market_equipment_identity_ambiguous:'Unequip this copy before listing it.',
  market_equipment_protected:'Unlock this copy before listing it.',
  market_equipment_reserved:'This copy is already reserved.',

@@ -2,7 +2,7 @@
  * Also account deletion. Needs a real PostgreSQL, see market-v24-pg-harness.mjs. */
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {copy,GEAR,market,stackOf} from './market-v24-pg-harness.mjs';
+import {GEAR,LATER,copy,market,stackOf} from './market-v24-pg-harness.mjs';
 const ORE='COPPER_ORE',HIDE='BOAR_HIDE',ok=text=>console.log('ok: '+text),TESTING={unlimitedAttempts:true,refundable:true};
 const m=await market({db:'market_v24_refund',max:16});
 const testers=accounts=>m.gate({mode:'accounts',accounts:accounts.map(x=>x.id??x),testing:TESTING});
@@ -69,6 +69,16 @@ try{
  assert.deepEqual(await owned(buyer),start[1]);assert.equal(await m.goldOf(third.id),50000);await emptyMarket();done(await finish());
  ok('testers can be refunded one at a time, from either side of a trade; used goods are written off, nothing else is taken for them');}
 
+ // ---- a copy that exists twice for a while, because only its seller was refunded
+ {const seller=await m.account({pouch:[stackOf('twice')],gear:[copy('twice')],gold:200000}),buyer=await m.account({gold:200000});await m.sql.unsafe("select private.live_mode_open_for_testers_v1('player_market')");await testers([seller,buyer]);
+ const start=[await owned(seller),await owned(buyer)];await buyGear(buyer,await listGear(seller,'twice'));await m.claim(buyer,(await m.inbox(buyer)).entries[0].deliveryId,'bank');
+ done(await m.sql.unsafe("select * from private.live_mode_test_refund_v1($1,'','player_market')",[seller.id]));assert.deepEqual(await owned(seller),start[0]);
+ const offer=await listGear(buyer,'twice','bank');await m.refused(listGear(seller,'twice','bank'),'market_equipment_reserved');await m.refused(buyGear(seller,offer),'market_equipment_buyer_identity_collision');
+ const board=(await m.call(seller.id,'market_equipment_browse_v23',{p_item_ids:null,p_sort:'newest',p_limit:30,p_offset:0})).entries;assert.equal(board.length,1);
+ assert.ok(!JSON.stringify(board).includes('twice'),'the ID of a copy holds the ID of the character that forged it, so a listing must not show it');
+ done(await sweep());assert.deepEqual([await owned(seller),await owned(buyer)],start);await emptyMarket();done(await finish());
+ ok('a copy whose seller alone was refunded is refused in words, never sold twice, and is one copy again after the full refund');}
+
  // ---- closed, taken off the list, and goods from before
  {const a=await m.account({inventory:[{itemId:ORE,quantity:500}]}),b=await m.account({gold:50000});await m.sql.unsafe("select private.live_mode_open_for_testers_v1('player_market')");await testers([a,b]);const start=await owned(a);
  const o=await m.list(a,ORE,100,10);await m.sql.unsafe("select private.live_mode_close_v1('player_market')");
@@ -126,5 +136,11 @@ try{
  for(let i=0;i<who.length;i++)assert.deepEqual(await owned(who[i]),played(start[i],plays[i]),'tester '+i);
  assert.ok(refunds>5);console.log('    refused: '+JSON.stringify(tally));
  ok(`trades of 8 testers raced against ${refunds} refunds and ${plays.reduce((a,b)=>a+b)} ordinary saves: everybody has exactly what ordinary play gave`);}
+
+ // ---- the undo of the tester list would take the Market's views and every way out of it along
+ {await m.refused(m.sql.begin(tx=>tx.unsafe(m.read('release-candidates/live_mode_testers_v1.rollback.sql').replace(/^(begin|commit);$/gm,''))),/^PLAYER_MARKET_NEEDS_THE_TESTER_LIST/);
+ assert.equal(await m.value("select to_regclass('private.market_eligible_resource_offers_v19') is not null"),true);
+ for(const name of LATER)assert.match(m.read('migrations/'+name),/^begin;\nset local lock_timeout='\ds';$/m,name+' waits for a lock on a live table without a limit');
+ ok('the tester list cannot be removed under an installed Market, and no Market migration can hold up sign-ins');}
 }finally{await m.close();}
 console.log('PASS: Player Market refunds and account deletion on a real PostgreSQL');

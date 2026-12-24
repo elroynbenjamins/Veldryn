@@ -36,7 +36,8 @@ The testers need app version 2.0.7 or later. In the tab **Account** they see **P
 
     select * from private.live_mode_testers_remove_v1('Odin', '', 'player_market');
 
-This refunds Odin and deletes what he had in the Market. What he sold to other testers stays with them until they are refunded too.
+This refunds Odin and deletes what he had in the Market. What he sold to other testers stays with them until they are refunded too. Until then such
+a gear copy exists twice; both cannot be put on sale at once.
 
 ## 4. Undo the test
 
@@ -46,7 +47,9 @@ Always everybody together, because testers traded with each other:
     select * from private.live_mode_test_refund_v1('', '', 'player_market');
 
 Every listing, purchase, sale, fee and delivery is undone. Gold and items are as if the Market had never been used, and what the players
-earned in ordinary play in between stays. They remain testers. A row that says `NOT DONE` changed nothing for that player: run it again.
+earned in ordinary play in between stays. What cannot be undone: a bought item that was already used, or Gold that was already spent, is
+written off for its holder (`not_returned`), while the other side still gets everything back. Materials put into upgrading a bought gear
+copy that was then sold on are not returned either. They remain testers. A row that says `NOT DONE` changed nothing for that player: run it again.
 
 `MARKET_GOODS_FROM_BEFORE_THE_TEST` means that this player still has a listing or delivery from a time without refunds. He has to cancel
 it and collect it, then run the refund again.
@@ -55,11 +58,11 @@ it and collect it, then run the refund again.
 
 | What you want | Command |
 |---|---|
-| **Close it for the testers.** They can still cancel their listings and collect their deliveries. Nothing is lost. | `select private.live_mode_close_v1('player_market');` |
+| **Close it for the testers.** They can still cancel their listings and collect their deliveries. Nothing is lost. Somebody who listed in the last five minutes may see the menu entry again only after the next run of the five-minute job. | `select private.live_mode_close_v1('player_market');` |
 | Open it again for the same testers | `select private.live_mode_open_for_testers_v1('player_market');` |
-| **Emergency stop.** Nothing moves any more, for anybody: no listing, buying, cancelling or collecting. Use it when goods or Gold look wrong. | `update private.market_runtime_guard_v1 set trading_enabled=false;` |
-| End the emergency stop | `update private.market_runtime_guard_v1 set trading_enabled=true;` |
-| Stop only gear. Gear listings and deliveries wait where they are. | `update private.market_equipment_guard_v8 set equipment_transfers_enabled=false;` |
+| **Emergency stop.** Nothing moves any more, for anybody: no listing, buying, cancelling or collecting. Use it when goods or Gold look wrong. | `update private.market_runtime_guard_v1 set trading_enabled=false where singleton;` |
+| End the emergency stop | `update private.market_runtime_guard_v1 set trading_enabled=true where singleton;` |
+| Stop only gear. Gear listings and deliveries wait where they are. | `update private.market_equipment_guard_v8 set equipment_transfers_enabled=false where singleton;` |
 
 During an emergency stop listings and deliveries wait where they are. A refund also works then.
 
@@ -69,7 +72,7 @@ During an emergency stop listings and deliveries wait where they are. A refund a
     select * from private.live_mode_testers_list_v1('player_market');           -- to_refund must be 0 everywhere
     select private.live_mode_open_for_everyone_v1('player_market');             -- a minute later
 
-The daily limits of `private.market_abuse_limits_v17` count from then on. Closing after the release is the same command as above. Players
+The daily limits of `private.market_abuse_limit_policy_v17` count from then on. Closing after the release is the same command as above. Players
 then still see the Market entry while they have goods in it, and can take them out.
 
 ## 7. Look after it

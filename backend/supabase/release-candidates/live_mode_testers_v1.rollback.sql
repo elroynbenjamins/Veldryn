@@ -6,6 +6,8 @@ do $check$ begin
   if to_regclass('private.live_mode_test_ledger_v1') is null then raise exception 'LIVE_MODE_TESTERS_NOT_INSTALLED';end if;
   if exists(select 1 from private.live_mode_test_ledger_v1 where settlement_id is null) then
     raise exception 'TEST_NOT_REFUNDED: first run  select * from private.live_mode_test_finish_v1();';end if;
+  -- The Market asks the list in its views and in every way out of it: without the list goods would be stuck in it.
+  if to_regprocedure('private.market_access_v24(uuid)') is not null then raise exception 'PLAYER_MARKET_NEEDS_THE_TESTER_LIST: keep it installed, close the modes instead';end if;
 end $check$;
 drop trigger live_mode_gate_guard_v1 on public.ops_remote_config;
 do $functions$ declare v regprocedure;begin

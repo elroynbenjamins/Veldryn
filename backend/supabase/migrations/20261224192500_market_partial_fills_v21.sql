@@ -26,6 +26,7 @@
 -- stored request hash is compared, so a different fill under the same key is
 -- still refused rather than silently re-settled.
 begin;
+set local lock_timeout='5s';
 
 -- The lot minimum leaves the browse view.
 --

@@ -26,6 +26,7 @@
 -- read wrappers and the one new write wrapper run against the same hard-false
 -- runtime guard as the rest of the surface.
 begin;
+set local lock_timeout='5s';
 
 -- The eligible set, named once.
 --

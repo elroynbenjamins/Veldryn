@@ -14,6 +14,7 @@
 --
 -- This file opens nothing. The runtime guard, the equipment guard and every unapproved policy row stay as they are.
 begin;
+set local lock_timeout='5s';
 
 -- ---------------------------------------------------------------- access
 do $market_shared_gate_24$ begin
@@ -1509,7 +1510,7 @@ begin
 end;
 $market_inbox_snapshot_v4_24$;
 
--- A listing never names its seller's account.
+-- A listing never names its seller's account. The ID of a copy holds the ID of the character that forged it, so it stays out too.
 create or replace function private.market_equipment_listing_v23(p_offer_id uuid)
  returns jsonb
  language sql
@@ -1522,7 +1523,6 @@ as $market_equipment_listing_v23_24$
     'listedAt',o.created_at,
     'expiresAt',h.expires_at,
     'itemId',a.item_id,
-    'instanceId',a.exact_instance_id,
     'rarity',g.exact_receipt->>'rarity',
     'quality',(g.exact_receipt->'quality'),
     'enhancementRank',(g.exact_receipt#>'{enhancement,rank}'),
@@ -1675,7 +1675,9 @@ returns jsonb language plpgsql security definer set search_path='' as $market_li
 declare v_actor uuid:=private.market_require_access_v24(false,true);v_before jsonb;v_result jsonb;
 begin
   perform private.market_lock_accounts_v24(array[v_actor]);v_before:=private.market_test_before_v24(v_actor);
-  v_result:=private.market_list_equipment_v23(p_location,p_holder,p_index,p_item_id,p_instance_id,p_unit_price,p_request_key);
+  -- The one unique rule a listing can meet: the same copy is on sale already, by a buyer whose seller alone was refunded.
+  begin v_result:=private.market_list_equipment_v23(p_location,p_holder,p_index,p_item_id,p_instance_id,p_unit_price,p_request_key);
+  exception when unique_violation then raise exception 'market_equipment_reserved';end;
   perform private.market_test_after_v24(v_actor,'list-gear:'||p_request_key,v_before);
   return v_result;
 end;

@@ -20,6 +20,7 @@
 -- Activates nothing. Equipment transfers stay off: market_equipment_guard_v8
 -- keeps its hard-false constraint and is not touched here. No grant changes.
 begin;
+set local lock_timeout='5s';
 
 -- What the game pays for one unit with no Market. Null means "not declared",
 -- which is only allowed for a corridor that is not approved.

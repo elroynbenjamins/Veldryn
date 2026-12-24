@@ -12,6 +12,7 @@
 -- runtime guard, so each one answers market_disabled until the separate,
 -- reviewed activation migration turns trading on.
 begin;
+set local lock_timeout='5s';
 
 -- auth.uid() is the account id everywhere in this schema (see guild_focus_v1,
 -- online_game_states). A wrapper that cannot resolve it must refuse.

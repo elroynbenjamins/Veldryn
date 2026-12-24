@@ -18,6 +18,7 @@
 -- eight cheapest are unchanged because the rounding absorbs the difference.
 -- No ceiling moves: they sit around six times the floor.
 begin;
+set local lock_timeout='5s';
 
 -- Asset kind says how a thing is held in custody; it cannot tell a component
 -- from an ore, because both are held as 'resource'. The category is therefore

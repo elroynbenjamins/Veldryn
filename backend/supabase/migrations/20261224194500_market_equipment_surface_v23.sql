@@ -17,6 +17,7 @@
 -- whose CHECK still makes 'on' impossible, so each one answers
 -- market_equipment_disabled until a reviewed activation says otherwise.
 begin;
+set local lock_timeout='5s';
 
 -- The gate every equipment wrapper asks. Separate from the resource runtime
 -- guard on purpose: closing the Market closes equipment too, but equipment

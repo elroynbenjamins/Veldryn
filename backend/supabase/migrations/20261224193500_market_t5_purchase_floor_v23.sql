@@ -21,6 +21,7 @@
 --
 -- This is a tuning number, not a structural one. Moving it is this one row.
 begin;
+set local lock_timeout='5s';
 
 update private.market_equipment_tier_policy_v16
   set market_purchase_floor=60,

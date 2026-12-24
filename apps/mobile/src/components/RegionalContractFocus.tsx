@@ -1,3 +1,4 @@
+import {countText} from '../i18n/context-text';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {progressionT,progressionText,type ProgressionKey} from '../i18n/progression';
 import {useMemo} from 'react';
@@ -19,7 +20,7 @@ export function RegionalContractFocus({state,regionId,onOpenOrder,onOpenBoard}:{
  const remaining=order?Math.max(0,order.target-order.progress):0;
  const direct=order&&order.kind!=='regional'&&!!onOpenOrder;
  return <View style={s.card}>
-  <View style={s.head}><View style={s.flex}><Text style={s.kicker}>{t("REGIONAL CONTRACTS ·")} {focus.complete}/{focus.total}</Text><Text numberOfLines={1} style={s.title}>{order?.title??t("All local weekly jobs complete")}</Text></View>{order?<Text style={s.progress}>{remaining}  {t("LEFT")}</Text>:<Text style={s.done}>{t("DONE")}</Text>}</View>
+  <View style={s.head}><View style={s.flex}><Text style={s.kicker}>{t("REGIONAL CONTRACTS ·")} {focus.complete}/{focus.total}</Text><Text numberOfLines={1} style={s.title}>{order?.title??t("All local weekly jobs complete")}</Text></View>{order?<Text style={s.progress}>{countText(language,remaining,t("LEFT"))}</Text>:<Text style={s.done}>{t("DONE")}</Text>}</View>
   <Text numberOfLines={2} style={s.detail}>{order?(order.brief??order.source.label)+' · '+order.reward.label:t("This region has no unfinished Contract Board work this week.")}</Text>
   {order?<View style={s.actions}><View style={s.primary}><GameButton compact title={order.kind==='regional'?t("View regional problem"):t("Continue contract")} disabled={order.kind==='regional'?!onOpenBoard:!onOpenOrder} onPress={()=>order.kind==='regional'?onOpenBoard?.(order):onOpenOrder?.(order)}/></View>{direct&&onOpenBoard?<View style={s.secondary}><GameButton compact title={t("Board")} tone="secondary" onPress={onOpenBoard}/></View>:null}</View>:onOpenBoard?<GameButton compact title={t("Open Contract Board")} tone="secondary" onPress={onOpenBoard}/>:null}
  </View>;

@@ -1,6 +1,6 @@
 import type {Language} from './languages';
 import {earlyLocaleText} from './early-locales';
-import {gapText,sentenceText} from './gap-fill';
+import {gapRow,gapText,sentenceText} from './gap-fill';
 import {chineseDuration} from './duration-format';
 
 export type TranslationParams=Record<string,string|number>;
@@ -35,6 +35,9 @@ export function createTranslator<K extends string>(catalogs:Partial<Record<Langu
  * and the whole-sentence row when a word pattern translated only the beginning of a sentence. */
 export function fillGap(language:Language,source:string,result:string,params:TranslationParams={}):string{
  if(language==='en')return result;
+ // One Chinese text per English text: its own row is always better than what a catalog's word pattern made of it.
+ const row=language==='zh'?gapRow(language,source):undefined;
+ if(row!==undefined)return interpolateTranslation(row,params);
  const gap=result===interpolateTranslation(source,params)?gapText(language,source):sentenceText(language,source);
  return gap!==undefined?interpolateTranslation(gap,params):result;
 }

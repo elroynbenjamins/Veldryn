@@ -1,3 +1,4 @@
+import {countText} from '../i18n/context-text';
 import {useMemo,useState} from 'react';
 import {Image,Pressable,StyleSheet,Text,View} from 'react-native';
 import type {GameState,SkillId} from '../core/types';
@@ -62,12 +63,12 @@ export function JournalSkillPathsPanel({state,onNavigate,dedicated=false}:{state
   onNavigate({tab:'Skills',skillId:row.lesson.skillId,label:'Open '+name,hint:row.lesson.introduction,mode:row.lesson.skillId==='faith'?'faith':row.lesson.group==='gather'?'gathering':'crafting'});
  };
  return <View style={styles.card}>
-  <SectionHeadingV2 domain="quests" summary={summary.practiced+'/'+summary.total+' '+p('Practiced').toLocaleLowerCase(language)}>{p('Learn the skills of Asterfall')}</SectionHeadingV2>
+  <SectionHeadingV2 domain="quests" summary={countText(language,summary.practiced+'/'+summary.total,p('Practiced').toLocaleLowerCase(language))}>{p('Learn the skills of Asterfall')}</SectionHeadingV2>
   <Text style={styles.description}>{p('Practice skills as you play. No extra claims.')}</Text>
   <ProgressLineV2 label={p('Practiced')} current={summary.practiced} max={summary.total} domain="quests" complete={summary.total>0&&summary.practiced===summary.total}/>
   {dedicated?<View style={styles.filters}>{(['all','gather','create','specialize'] as const).map(id=><FilterChipV2 key={id} label={p(id==='all'?'All':groupLabel[id])} domain={id==='all'?'quests':groupDomain[id]} selected={group===id} onPress={()=>{setGroup(id);setExpanded(null)}}/>)}</View>:null}
   <View style={styles.overview}>
-   <Text style={styles.overviewText}>{summary.started} {p('started')} · {summary.introduced} {p('introduced')}</Text>
+   <Text style={styles.overviewText}>{countText(language,summary.started,p('started'))} · {countText(language,summary.introduced,p('introduced'))}</Text>
    {!dedicated?<Pressable accessibilityRole="button" accessibilityLabel={showAll?p('Show recommended paths'):p('Browse all skill paths')} accessibilityState={{expanded:showAll}} onPress={()=>setShowAll(value=>!value)} style={({pressed})=>[styles.toggle,pressed&&styles.pressed]}>
     <Text style={styles.toggleText}>{showAll?p('Show recommended'):p('Browse all skills')+' · '+paths.length} {showAll?'−':'+'}</Text>
    </Pressable>:null}

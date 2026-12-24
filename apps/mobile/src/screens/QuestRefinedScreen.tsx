@@ -1,3 +1,4 @@
+import {contextText,timedText,countText,ordinalText} from '../i18n/context-text';
 import {contentText} from '../i18n/content-text';
 import {gameErrorText} from '../i18n/game-error-text';
 import {JournalObjectiveChecklist} from '../components/JournalObjectiveChecklist';
@@ -83,7 +84,7 @@ function statusColor(status:Status,C:ThemeColors){
 function labelCase(text:string,language:Language){if(language==='zh')return text;const lower=text.toLocaleLowerCase(language);return lower.charAt(0).toLocaleUpperCase(language)+lower.slice(1);}
 function statusText(status:Status,language:Language){
  const key=status==='ready'?'Reward ready':status==='active'?'Active':status==='locked'?'Locked':status==='claimed'?'Claimed':'Processing';
- return questJournalText(language,key);
+ return status==='active'?contextText(language,'running',questJournalText(language,key)):questJournalText(language,key);
 }
 
 /** A single large touch target, rather than 2-3 tiny actions inside each posting. */
@@ -281,7 +282,7 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
  const contractSection=(mode==='contracts'&&!unifiedQuest)||(unifiedQuest&&contractsUnlocked&&(challengePeriod==='all'||challengePeriod==='weekly'))?<>
     {!unifiedQuest?<View style={[styles.hero,styles.scenicHero,{backgroundColor:C.panelRaised,borderColor:C.lineStrong}]}><ZoneSceneArtwork regionId={scenicRegion}/><View pointerEvents="none" style={[styles.scenicShade,{backgroundColor:C.dark?'rgba(0,0,0,.68)':'rgba(255,255,255,.92)'}]}/><Text accessibilityRole="header" style={[styles.headTitle,{color:C.text}]}>{summary.title}</Text>
      <View style={styles.rowMeta}><Text style={[styles.mini,{color:C.muted}]}>{board.weekKey}</Text><StatusDotV2 label={p('Weekly')} color={gameplayAccentV2(C,'quests')}/></View>
-     <View style={styles.boardCount}><Text style={[styles.bigNumber,{color:C.text}]}>{boardCompleted}<Text style={[styles.counterTotal,{color:C.muted}]}>/{board.orders.length}</Text></Text><View style={styles.flex}><Text style={[styles.rowTitle,{color:C.text}]}>{p('Assignments complete')}</Text><Text style={[styles.subtitle,{color:C.muted}]}>{board.orders.length-boardCompleted} {p('still active')} · {p('Resets')} {new Date(board.endsAtMs).toISOString().slice(0,10)} UTC</Text></View></View>
+     <View style={styles.boardCount}><Text style={[styles.bigNumber,{color:C.text}]}>{boardCompleted}<Text style={[styles.counterTotal,{color:C.muted}]}>/{board.orders.length}</Text></Text><View style={styles.flex}><Text style={[styles.rowTitle,{color:C.text}]}>{p('Assignments complete')}</Text><Text style={[styles.subtitle,{color:C.muted}]}>{countText(language,board.orders.length-boardCompleted,p('still active'))} · {timedText(language,p('Resets'),new Date(board.endsAtMs).toISOString().slice(0,10)+' UTC')}</Text></View></View>
      <ProgressLine current={boardCompleted} max={board.orders.length} C={C}/>
     {nextOrder?<Pressable accessibilityRole="button" onPress={()=>open('contract',nextOrder.id)} style={({pressed})=>[styles.heroNext,{backgroundColor:C.panel,borderColor:C.line},pressed&&styles.pressed]}>
       <Text style={[styles.eyebrow,{color:gameplayAccentV2(C,'quests')}]}>{p('Recommended next')}</Text>
@@ -292,7 +293,7 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
     {modeTabs}
     {focusedWeeklyOrderId&&!board.orders.some(q=>q.id===focusedWeeklyOrderId)?<ActionFeedback compact tone="info" message={p('Your focused weekly job expired. Showing the latest board.')} reduceMotion={state.settings.reduceMotion}/>:null}
     <View style={styles.sectionHead}><SectionHeadingV2 domain="quests" summary={unifiedQuest?boardCompleted+'/'+board.orders.length+' · '+p('Automatic rewards'):p('Automatic rewards')}>{p('Weekly assignments')}</SectionHeadingV2></View>
-    {unifiedQuest?<View style={styles.rowMeta}><Text style={[styles.mini,{color:C.muted}]}>{p('Resets')} {new Date(board.endsAtMs).toISOString().slice(0,10)} UTC</Text><Text style={[styles.mini,{color:C.muted}]}>{board.weekKey}</Text></View>:null}
+    {unifiedQuest?<View style={styles.rowMeta}><Text style={[styles.mini,{color:C.muted}]}>{timedText(language,p('Resets'),new Date(board.endsAtMs).toISOString().slice(0,10)+' UTC')}</Text><Text style={[styles.mini,{color:C.muted}]}>{board.weekKey}</Text></View>:null}
     {[...board.orders].sort((a,b)=>Number(b.id===focusedWeeklyOrderId)-Number(a.id===focusedWeeklyOrderId)||Number(a.progress>=a.target)-Number(b.progress>=b.target)||a.slot-b.slot).map(order=>{
      const locked=weeklyOrderLockReason(state,order),status:Status=locked?'locked':order.claimed?'claimed':order.progress>=order.target?'processing':'active';
      const zone=WORLD_ZONES.find(z=>z.id===order.regionId);
@@ -300,7 +301,7 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
     })}
     <Text style={[styles.footnote,{color:C.muted}]}>{p('Finish every posting for the full weekly board completion reward. Contract rewards are processed automatically.')}</Text>
     {fallenKnight?<View style={[styles.featured,{backgroundColor:C.panelRaised,borderLeftColor:gameplayAccentV2(C,'quests')}]}>
-     <View style={styles.rowMeta}><Text style={[styles.eyebrow,{color:gameplayAccentV2(C,'quests')}]}>{p('Weekly boss')}</Text><StatusDotV2 label={fallenKnight.bountyAwarded?p('Complete'):p('Active')} color={fallenKnight.bountyAwarded?C.good:gameplayAccentV2(C,'quests')}/></View>
+     <View style={styles.rowMeta}><Text style={[styles.eyebrow,{color:gameplayAccentV2(C,'quests')}]}>{p('Weekly boss')}</Text><StatusDotV2 label={fallenKnight.bountyAwarded?p('Complete'):contextText(language,'running',p('Active'))} color={fallenKnight.bountyAwarded?C.good:gameplayAccentV2(C,'quests')}/></View>
      <Text style={[styles.featuredTitle,{color:C.text}]}>{p('Break the Last Oath')}</Text>
      <Text style={[styles.subtitle,{color:C.muted}]}>{p('Fallen Knight weekly bounty')} · {fallenKnight.rewardedClears}/{fallenKnight.bountyTarget}</Text>
      <ProgressLine current={fallenKnight.rewardedClears} max={fallenKnight.bountyTarget} C={C}/>
@@ -316,7 +317,7 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
   {journalSurface&&journalSection==='records'?records:journalSurface&&journalSection==='skills'?<ScrollView contentContainerStyle={styles.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><JournalSkillPathsPanel key={state.character?.id} state={state} onNavigate={onNavigate} dedicated/></ScrollView>:<ScrollView contentContainerStyle={styles.root} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
    {mode==='story'?<>
     <View style={[styles.hero,styles.scenicHero,{backgroundColor:C.panelRaised,borderColor:C.lineStrong}]}><ZoneSceneArtwork regionId={scenicRegion}/><View pointerEvents="none" style={[styles.scenicShade,{backgroundColor:C.dark?'rgba(0,0,0,.68)':'rgba(255,255,255,.92)'}]}/><Text accessibilityRole="header" style={[styles.headTitle,{color:C.text}]}>{journalSurface?p('Chronicle'):summary.title}</Text>
-     <View style={styles.rowMeta}><Text style={[styles.eyebrow,{color:gameplayAccentV2(C,'quests')}]}>{p('Act')+' '+(act.act===1?'I':act.act===2?'II':'III')+' · '+localizedQuestActText(language,act,'name')}</Text></View>
+     <View style={styles.rowMeta}><Text style={[styles.eyebrow,{color:gameplayAccentV2(C,'quests')}]}>{ordinalText(language,'act',p('Act'),(act.act===1?'I':act.act===2?'II':'III'))+' · '+localizedQuestActText(language,act,'name')}</Text></View>
      <Text style={[styles.heroTitle,{color:C.text}]}>{campaignFinished?p('The Asterfall chronicle is complete'):p('The story continues')}</Text>
      <Text style={[styles.subtitle,{color:C.muted}]}>{campaignFinished?p('The road leads onward to Sunscar.'):localizedQuestActText(language,act,'subtitle')}</Text>
      <View style={styles.rowMeta}><Text style={[styles.mini,{color:C.muted}]}>{p('Act progress')}</Text><Text style={[styles.mini,{color:C.text}]}>{currentActProgress.completed}/{currentActProgress.total}</Text></View>
@@ -326,7 +327,7 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
     </View>
     {modeTabs}
     {!campaignFinished&&chapterProgress?.status!=='claimed'?<View style={[styles.featured,{backgroundColor:C.panelRaised,borderLeftColor:chapterProgress?.status==='complete'?C.good:gameplayAccentV2(C,'quests')}]}>
-      <View style={styles.rowMeta}><Text style={[styles.eyebrow,{color:chapterProgress?.status==='complete'?C.good:gameplayAccentV2(C,'quests')}]}>{chapterProgress?.status==='complete'?p('Reward ready'):p('Current objective')}</Text><StatusDotV2 label={chapterProgress?.status==='complete'?p('Ready'):chapterProgress?.status==='active'?p('Active'):p('Locked')} color={chapterProgress?.status==='complete'?C.good:chapterProgress?.status==='active'?gameplayAccentV2(C,'quests'):C.muted}/></View>
+      <View style={styles.rowMeta}><Text style={[styles.eyebrow,{color:chapterProgress?.status==='complete'?C.good:gameplayAccentV2(C,'quests')}]}>{chapterProgress?.status==='complete'?p('Reward ready'):p('Current objective')}</Text><StatusDotV2 label={chapterProgress?.status==='complete'?p('Ready'):chapterProgress?.status==='active'?contextText(language,'running',p('Active')):p('Locked')} color={chapterProgress?.status==='complete'?C.good:chapterProgress?.status==='active'?gameplayAccentV2(C,'quests'):C.muted}/></View>
       <View style={styles.featuredIdentity}><StoryArt quest={nextChapter}/><View style={styles.flex}><Text style={[styles.featuredTitle,{color:C.text}]}>{localizedQuestStoryText(language,nextChapter,'name')}</Text><Text style={[styles.mini,{color:C.muted}]}>{p(nextChapter.location)}</Text></View></View>
       <Text style={[styles.subtitle,{color:C.muted}]}>{localizedQuestStoryText(language,nextChapter,'description')}</Text>
       {chapterProgress?.status==='locked'?<Text style={[styles.footnote,{color:C.warning}]}>{localizedQuestLockHint(language,state,nextChapter)}</Text>:null}
@@ -345,9 +346,9 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
       <Text style={[styles.chevron,{color:C.accent}]}>{chronicleExpanded?'−':'+'}</Text>
      </Pressable>
      {chronicleExpanded?<View style={styles.chronicleSections}>{actRows.map(row=><View key={row.act} style={styles.chronicleSection}>
-      <View style={styles.rowMeta}><Text style={[styles.mini,{color:C.text}]}>{p('Act')} {row.act===1?'I':row.act===2?'II':'III'} · {localizedQuestActText(language,QUEST_ACTS[row.act],'name')}</Text><Text style={[styles.mini,{color:C.muted}]}>{row.completed}/{row.total}</Text></View>
+      <View style={styles.rowMeta}><Text style={[styles.mini,{color:C.text}]}>{ordinalText(language,'act',p('Act'),row.act===1?'I':row.act===2?'II':'III')} · {localizedQuestActText(language,QUEST_ACTS[row.act],'name')}</Text><Text style={[styles.mini,{color:C.muted}]}>{row.completed}/{row.total}</Text></View>
       {recoveredPages.filter(page=>page.act===row.act).map(page=><View key={page.questId} style={[styles.chroniclePage,{borderColor:C.line,backgroundColor:C.panel2}]}>
-       <Text style={[styles.eyebrow,{color:gameplayAccentV2(C,'quests')}]}>{p('Chapter')} {page.chapter} · {page.title}</Text>
+       <Text style={[styles.eyebrow,{color:gameplayAccentV2(C,'quests')}]}>{ordinalText(language,'chapter',p('Chapter'),page.chapter)} · {page.title}</Text>
        <Text style={[styles.detailText,{color:C.text}]}>{page.text}</Text>
       </View>)}
      </View>)}
@@ -361,14 +362,14 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
      <GameButton compact title={p('Open Sunscar')} onPress={()=>onNavigate({tab:'World',zoneId:'SAFFRON_GATE',label:'Visit Sunscar',hint:'Follow the regional story leads beyond Asterfall.'})}/>
     </View>:null}
     {!journalSurface?<JournalSkillPathsPanel state={state} onNavigate={onNavigate}/>:null}
-    <View style={styles.sectionHead}><SectionHeadingV2 domain="quests" summary={QUESTS.length+' '+p('total')}>{p('Story chapters')}</SectionHeadingV2></View>
+    <View style={styles.sectionHead}><SectionHeadingV2 domain="quests" summary={countText(language,QUESTS.length,p('total'))}>{p('Story chapters')}</SectionHeadingV2></View>
     <Rail selected={filter} onChange={setFilter} items={[{id:'current',label:p('Current')+' · '+journalEntries(state,'current','').length},{id:'all',label:p('All')},{id:'claimed',label:p('Completed')},{id:'locked',label:p('Locked')} ]}/>
     <SearchField accessibilityLabel={t('Search quests')} placeholder={p('Search chapters…')} placeholderTextColor={C.muted} value={query} onChangeText={setQuery}/>
-    {storyRows.length?storyRows.map(({def,quest,chapter})=><CompactQuestRow key={def.id} C={C} title={localizedQuestStoryText(language,def,'name')} subtitle={def.location} eyebrow={p('Chapter')+' '+chapter} status={claimingKey==='story:'+def.id?'processing':quest.status==='complete'?'ready':quest.status==='claimed'?'claimed':quest.status==='locked'?'locked':'active'} language={language} current={Math.min(def.required,quest.progress)} max={def.required} art={<StoryArt quest={def}/>} reward={def.rewardGold+' '+t('Gold')} readyLabel={p('Claim')} onPress={()=>quest.status==='complete'?submitClaimFor('story',def.id):open('story',def.id)}/>):<View style={styles.empty}><EmptyState title={p('No matching chapters')} message={p('Change the filter or search to see more chapters.')} icon="quests"/><GameButton compact tone="secondary" title={p('Show all chapters')} onPress={()=>{setFilter('all');setQuery('')}}/></View>}
+    {storyRows.length?storyRows.map(({def,quest,chapter})=><CompactQuestRow key={def.id} C={C} title={localizedQuestStoryText(language,def,'name')} subtitle={def.location} eyebrow={ordinalText(language,'chapter',p('Chapter'),chapter)} status={claimingKey==='story:'+def.id?'processing':quest.status==='complete'?'ready':quest.status==='claimed'?'claimed':quest.status==='locked'?'locked':'active'} language={language} current={Math.min(def.required,quest.progress)} max={def.required} art={<StoryArt quest={def}/>} reward={def.rewardGold+' '+t('Gold')} readyLabel={p('Claim')} onPress={()=>quest.status==='complete'?submitClaimFor('story',def.id):open('story',def.id)}/>):<View style={styles.empty}><EmptyState title={p('No matching chapters')} message={p('Change the filter or search to see more chapters.')} icon="quests"/><GameButton compact tone="secondary" title={p('Show all chapters')} onPress={()=>{setFilter('all');setQuery('')}}/></View>}
    </>:null}
    {mode==='challenges'||unifiedQuest?<>
     <View style={[styles.hero,styles.scenicHero,{backgroundColor:C.panelRaised,borderColor:C.lineStrong}]}><ZoneSceneArtwork regionId={scenicRegion}/><View pointerEvents="none" style={[styles.scenicShade,{backgroundColor:C.dark?'rgba(0,0,0,.68)':'rgba(255,255,255,.92)'}]}/><Text accessibilityRole="header" style={[styles.headTitle,{color:C.text}]}>{unifiedQuest?p('Quests'):summary.title}</Text>
-     <View style={styles.rowMeta}><Text style={[styles.mini,{color:C.muted}]}>{daily.length} {p('daily')} · {weekly.length+unifiedOrderCount} {p('weekly')} · {monthly.length} {p('monthly')}</Text>{!unifiedQuest?<StatusDotV2 label={p('Class')} color={C.special}/>:null}</View>
+     <View style={styles.rowMeta}><Text style={[styles.mini,{color:C.muted}]}>{countText(language,daily.length,p('daily'))} · {countText(language,weekly.length+unifiedOrderCount,p('weekly'))} · {countText(language,monthly.length,p('monthly'))}</Text>{!unifiedQuest?<StatusDotV2 label={p('Class')} color={C.special}/>:null}</View>
      <StatStripV2 domain="quests" items={[{label:p('Ready'),value:String(challengeReady.length)},{label:unifiedQuest?p('Complete'):p('Claimed'),value:String(unifiedQuest?unifiedCompleteCount:currentChallengeClaimedCount)},{label:p('Total'),value:String(unifiedTotal)}]}/>
      <View style={styles.rowMeta}><Text style={[styles.mini,{color:C.text}]}>{p('Progress')}</Text><Text style={[styles.mini,{color:C.text}]}>{unifiedCompleteCount}/{unifiedTotal}</Text></View><ProgressLine current={unifiedCompleteCount} max={unifiedTotal} C={C}/>
     </View>

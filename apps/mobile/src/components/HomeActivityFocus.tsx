@@ -1,3 +1,5 @@
+import {contextText} from '../i18n/context-text';
+import {countText} from '../i18n/context-text';
 import {timeUnits} from '../i18n/duration-format';
 import {unitLabel} from '../i18n/unit-labels';
 import {contentText} from '../i18n/content-text';
@@ -113,7 +115,7 @@ export function HomeActivityFocus(props:Props){
      {petsUnlocked?<Pressable accessibilityRole="button" accessibilityLabel={pt('Choose Active Pet')+(activePet?': '+companionContent(language,activePet.name):'')} onPress={()=>{setPetError('');setQuickOpen('pet')}} style={({pressed})=>[s.quickButton,!!activePet&&s.quickEquipped,pressed&&s.pressed]}>{activePetArt?<Image accessible={false} source={activePetArt} resizeMode="contain" style={s.quickArt}/>:<Text style={s.quickGlyph}>🐾</Text>}{activePet?<View style={s.quickDot}/>:null}</Pressable>:null}
     </View>:null}
     <View style={[s.status,{borderColor:stopped?C.bad:capped?C.warning:C.good,backgroundColor:stopped?C.badSurface:capped?C.warningSurface:C.goodSurface}]}>
-     <Text style={[s.statusLabel,{color:stopped?C.bad:capped?C.warning:C.good}]}>{stopped?gl('STOPPED'):capped?gl('AFK FULL'):gl('ACTIVE')}</Text>
+     <Text style={[s.statusLabel,{color:stopped?C.bad:capped?C.warning:C.good}]}>{stopped?gl('STOPPED'):capped?gl('AFK FULL'):contextText(language,'running',gl('ACTIVE'))}</Text>
     </View>
     </View>
    </View>
@@ -131,7 +133,7 @@ export function HomeActivityFocus(props:Props){
     <View style={s.collectRow}>
      <Pressable accessibilityRole="button" accessibilityLabel={gl('More activity details')} onPress={()=>setDetailOpen(true)} style={[s.collectInfo,s.pressed&&s.pressed]}>
       <Text style={s.reward}>{formatted(liveKills)} {gl('kills')} · +{formatted(preview.xp)} {unitLabel(language,'XP')} {gl('ready')}</Text>
-      <Text style={s.sub}>+{formatted(preview.gold)} {gl('gold')} · {formatted(preview.items.length)} {gl('drops')}</Text>
+      <Text style={s.sub}>+{formatted(preview.gold)} {gl('gold')} · {countText(language,formatted(preview.items.length),gl('drops'))}</Text>
      </Pressable>
      <GameButton compact testID={canCollect?'activity-collect-ready':'activity-collect-waiting'} title={canCollect?gl('Collect'):gl('Waiting…')} disabled={!canCollect} onPress={()=>{setDetailOpen(false);props.onClaim()}}/>
     </View>

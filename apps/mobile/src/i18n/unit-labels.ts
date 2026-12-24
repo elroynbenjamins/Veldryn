@@ -16,3 +16,7 @@ export const unitLabel=(language:Language,unit:keyof typeof UNITS):string=>UNITS
 export const levelLabel=(language:Language,level:number|string|undefined):string=>unitLabel(language,'level')+(language==='zh'?'':' ')+(level??'');
 /** The level mark in capitals, for badges that are written in capitals. */
 export const levelBadge=(language:Language,level:number|string|undefined):string=>language==='en'?'LV '+(level??''):language==='zh'?levelLabel(language,level):levelLabel(language,level).toLocaleUpperCase(language);
+/** "ATK 130" on the enemy cards. Chinese uses the one-character form without a space, and a word joiner keeps the number on the same line. */
+export function statPair(language:Language,unit:'ATK'|'DEF',value:string|number):string{
+ return language==='zh'?(unit==='ATK'?'攻':'防')+'\u2060'+value:unitLabel(language,unit)+' '+value;
+}

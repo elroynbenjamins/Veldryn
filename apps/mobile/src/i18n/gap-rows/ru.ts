@@ -844,4 +844,5 @@ export const RU_GAP_ROWS:Readonly<Record<string,string>>={
  "Sell this copy":"Продать этот экземпляр",
  "Waiting · set a stop goal to enable handoff":"Ожидание · задайте цель остановки, чтобы включить переход",
  "Open the queue to review your active goal.":"Откройте очередь, чтобы посмотреть активную цель.",
+ "{count} min":"{count} мин",
 };

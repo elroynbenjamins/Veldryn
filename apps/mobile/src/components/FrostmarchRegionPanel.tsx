@@ -1,3 +1,4 @@
+import {countText} from '../i18n/context-text';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {progressionT,progressionText,type ProgressionKey} from '../i18n/progression';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
@@ -24,7 +25,7 @@ export function FrostmarchRegionPanel({zones,progress,contentVersion,dungeons,on
        <Pressable accessibilityRole="button" accessibilityLabel={p(z.name)+' · '+t('Combat')} accessibilityState={{disabled:z.locked}} disabled={z.locked||!onZone} onPress={()=>onZone?.(z.id)} style={s.mainAction}>
          <View style={s.headRow}><Text style={s.cardTitle}>{p(z.name)}</Text><Text style={s.level}>{z.levelRange}</Text></View>
          <Text numberOfLines={2} style={s.identity}>{p(z.identity)}</Text>
-         <Text style={s.tags}>{counts.enemies} {p('enemies')} · {counts.gathering} {p('gathering')}</Text>
+         <Text style={s.tags}>{countText(language,counts.enemies,p('enemies'))} · {countText(language,counts.gathering,p('gathering'))}</Text>
        </Pressable>
        {z.locked?<Text style={s.status}>{t("LOCKED")}</Text>:<View style={s.actions}>
          <Pressable accessibilityRole="button" accessibilityLabel={t('Combat')+' · '+p(z.name)} onPress={()=>onZone?.(z.id)} style={s.action}><Text style={s.actionText}>{t('Combat')}</Text></Pressable>

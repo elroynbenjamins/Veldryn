@@ -1287,4 +1287,5 @@ export const TR_GAP_ROWS:Readonly<Record<string,string>>={
  "Collect & stop?":"Topla ve durdur?",
  "+{percent}% {boost}":"+%{percent} {boost}",
  "+{percent}% {currency}":"+%{percent} {currency}",
+ "{count} min":"{count} dk",
 };

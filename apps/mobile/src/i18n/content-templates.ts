@@ -29,6 +29,8 @@ export const ERROR_TEMPLATES=[
 ] as const;
 /** Status lines and lock reasons the game core composes, shown through contentText. */
 export const COMPOSED_TEMPLATES=[
+ // The goal of a queued activity.
+ '{count} min',
  'A permanent {name} Party Sigil collectible.',
  'Continue: {name}','{name} is your strongest unlocked target in {region}.','{name} is found in {region}.','{name} in {region} · Level {level}.',
  'Harvest {name}','Mine {name}','Work {name}','Defeat {name}','Visit {region}','View {name}',
@@ -47,7 +49,7 @@ export const COMPOSED_TEMPLATES=[
  'Oathglass Bounty: {name}','Trouble in {region}','{region} Relief Cache','Combat and gathering in {region} advance this Regional Problem.',
  'Refine with Enchanting to create a {gem}.','{name} gathering equipment from World Boss chests. No combat stats.','Equipment 2.0 crafting material from {region}.',
  'Master blueprint. Crafting any {name} piece learns all {count} pieces for your account and uses this copy.',
- '{name} Festival Blessing','+{percent}% {currency} currency from {source}.','{name} Signature','{name} reinforces its event identity.','Ascension {tier}',
+ 'Guild Level {level}+ · three-minute attempts.','Guild Level {level} required · current {count}.','Guild Level {level}+','{name} Festival Blessing','+{percent}% {currency} currency from skilling.','+{percent}% {currency} currency from bosses.','+{percent}% {currency} currency from {source}.','{name} Signature','{name} reinforces its event identity.','Ascension {tier}',
  'Mastered · {name} reached R50 · +{count} more','Mastered · {name} reached R50','{name} mastery advanced to R{level} · +{count} more','{name} mastery advanced to R{level}',
  'Defeat {name} in the story first.','Discover {name} in {region} first.','Craft {item} first.','Use Latin letters, single spaces, apostrophes, or hyphens for {name}.',
  'TRAINING COMPLETE · {name} reached Level {level}.','ASCENSION COMPLETE · {name} reached Tier {level}. Level cap {limit} is now available.','PRESTIGE MASTERY COMPLETE · {name} reached its final mastery milestone.',
@@ -62,7 +64,7 @@ export const SENTENCE_TEMPLATES:readonly string[]=[...new Set([...COMPOSED_TEMPL
  * One-word labels such as "{name} Mastery" stay out, because a screen may have a better row for "Prestige Mastery". */
 export const WHOLE_SENTENCES:readonly string[]=SENTENCE_TEMPLATES.filter(template=>{
  const words=(fixedText(template).match(/\p{L}{2,}/gu)??[]).length;
- return words>2||/\}[^{]*\p{L}{3,}[^{]*$/u.test(template)&&(words>1||/[.!?]$/.test(template));
+ return words>2||template.startsWith('Guild Level {level}+ · ')||template.startsWith('+{percent}% {currency} currency from ')||/\}[^{]*\p{L}{3,}[^{]*$/u.test(template)&&(words>1||/[.!?]$/.test(template));
 });
 const NUMBERS=new Set(['count','capacity','limit','level','percent','hours','gold']);
 /** Kept exactly as written: tags and coded amounts. */

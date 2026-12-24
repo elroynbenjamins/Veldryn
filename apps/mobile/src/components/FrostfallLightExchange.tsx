@@ -1,3 +1,4 @@
+import {countText} from '../i18n/context-text';
 import {gameErrorText} from '../i18n/game-error-text';
 import {useEffect,useRef,useState} from 'react';
 import {ActivityIndicator,AppState,Image,Text,View} from 'react-native';
@@ -116,7 +117,7 @@ export function FrostfallLightExchange({state,refresh,onCommand,gameplayBusy=fal
   {!pending&&quoteError?<><Text accessibilityRole="alert" style={{color:C.warning,fontSize:12}}>{gl(quoteError)}</Text><GameButton compact tone="secondary" title={gl('Refresh exchange')} disabled={busy||gameplayBusy||quoteLoading} onPress={()=>setRefreshNonce(v=>v+1)}/></>:null}
   {!pending&&quote?.mode==='closed'?<Text style={{color:C.muted,fontSize:12}}>{gl('Exchange surplus Christmas Lights after your guild completes Winter Hearth, or during the final claim window.')}{' '+gl('The gold exchange opens after Frostfall claims close.')}</Text>:null}
   {!pending&&quote&&(quote.mode==='tokens'||quote.mode==='gold')?<>
-   <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',gap:4}}><Text style={{color:C.muted,fontSize:12}}>{fmt(quote.stock)} {gl('available')}</Text>{quote.mode==='tokens'?<Text style={{color:C.muted,fontSize:12}}>{fmt(quote.tokenLightsRemaining)} {gl('seasonal allowance remaining')}</Text>:null}</View>
+   <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',gap:4}}><Text style={{color:C.muted,fontSize:12}}>{countText(language,fmt(quote.stock),gl('available'))}</Text>{quote.mode==='tokens'?<Text style={{color:C.muted,fontSize:12}}>{fmt(quote.tokenLightsRemaining)} {gl('seasonal allowance remaining')}</Text>:null}</View>
    {max>0&&payoutMode&&payoutMode!=='closed'?<>
     <View style={{flexDirection:'row',alignItems:'center',gap:6}}>{[step,step*5,max].filter((v,i,a)=>v<=max&&a.indexOf(v)===i).map(v=><GameButton key={v} style={{flex:1}} compact tone="secondary" selected={chosen===v} title={v===max?gl('Max'):fmt(v)} accessibilityLabel={v===max?gl('Max')+' '+fmt(v):fmt(v)} disabled={busy||gameplayBusy||quoteLoading||!ready} onPress={()=>setQuantity(v)}/>)}</View>
     {amountPreview(payoutQuantity,payoutMode)}

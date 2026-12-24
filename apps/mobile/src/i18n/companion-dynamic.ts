@@ -1,4 +1,4 @@
-import {properName} from './gap-fill';
+import {gapRow,properName} from './gap-fill';
 import {idText} from './indonesian';
 import {isPackLanguage,packText} from './keyed-pack';
 import type {Language} from './languages';
@@ -369,6 +369,8 @@ const templates=Object.entries(companionDynamicRows).map(([source,translations])
 });
 /** Match complete authored strings only. Fallback on unknown text and unlisted names. */
 export function companionDynamicText(language:Language,source:string):string|undefined{
+ const written=language==='zh'?gapRow(language,source):undefined;
+ if(written!==undefined)return written;
  for(const template of templates){
   const match=template.matcher.exec(source);if(!match)continue;
   const index=languageIndex[language];if(index===undefined&&language!=='id'&&!isPackLanguage(language))return source;

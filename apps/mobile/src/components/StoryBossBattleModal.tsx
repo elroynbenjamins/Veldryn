@@ -1,3 +1,4 @@
+import {ordinalText} from '../i18n/context-text';
 import {contextText} from '../i18n/context-text';
 import {timeUnits} from '../i18n/duration-format';
 import {useGameplayText,type GameplayKey} from '../i18n/gameplay';
@@ -113,7 +114,7 @@ export function StoryBossBattleModal({state,battle,message,onClose}:{state:GameS
       <ScrollView style={s.scroll} contentContainerStyle={s.modalContent} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
         <View style={s.top}>
           <View><Text style={s.kicker}>{battle.mode==='story'?gt('ASTERFALL STORY BOSS'):gt('WEEKLY REMATCH')}</Text><Text accessibilityRole="header" style={s.title}>{textA(language,'The Fallen Knight')}</Text></View>
-          <View style={[s.phaseBadge,phase===3&&s.phaseDanger]}><Text style={s.phaseText}>{gt("PHASE")} {phase}</Text></View>
+          <View style={[s.phaseBadge,phase===3&&s.phaseDanger]}><Text style={s.phaseText}>{language==='zh'?ordinalText(language,'phase',gt("PHASE"),phase):<>{gt("PHASE")} {phase}</>}</Text></View>
         </View>
 
         <Animated.View style={[s.arena,{transform:[{translateX:shake},{scale:phaseScale}]}]}>

@@ -1,3 +1,4 @@
+import {countText} from '../i18n/context-text';
 import {accountText,accountDuration} from '../i18n/account';
 import {useEffect,useMemo,useState} from 'react';
 import {Image,ScrollView,StyleSheet,Text,View} from 'react-native';
@@ -28,12 +29,12 @@ export function AccountBonusesScreen({state,nowMs}:{state:GameState;nowMs?:numbe
  return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   <ScreenTitleV2 title={a("Bonuses")} domain="magic" summary={a("Active right now on this character.")}/>
 
-  {overview.temporaries.length?<SectionV2 title={a("Temporary bonuses")} domain="magic" summary={overview.temporaries.length+' '+a("Active")}>
+  {overview.temporaries.length?<SectionV2 title={a("Temporary bonuses")} domain="magic" summary={countText(language,overview.temporaries.length,a("Active"))}>
    {overview.temporaries.map(row=>{
     const candyArt=row.id.startsWith('dungeon-candy:')?dungeonShopCandyOfferArt('dshop_candy_'+row.id.slice('dungeon-candy:'.length)):undefined;
     return <View key={row.id} style={s.source}>
     {candyArt?<Image source={candyArt} resizeMode="contain" style={s.candyIcon} accessible={false}/>:null}
-    <View style={s.flex}><Text style={s.name}>{a(row.label)}</Text><Text style={s.meta}>{a(row.source)} · {accountDuration(language,row.remainingSeconds)} · {a(row.clock==='real'?'Real time':'Activity time')}{row.queuedSeconds?' · '+accountDuration(language,row.queuedSeconds)+' '+a('queued'):''}</Text>
+    <View style={s.flex}><Text style={s.name}>{a(row.label)}</Text><Text style={s.meta}>{a(row.source)} · {accountDuration(language,row.remainingSeconds)} · {a(row.clock==='real'?'Real time':'Activity time')}{row.queuedSeconds?' · '+countText(language,accountDuration(language,row.queuedSeconds),a('queued')):''}</Text>
     <Text style={s.meta}>{row.effects.map(effect=>a(effect.label)).join(' · ')}</Text></View>
     <View>{row.effects.map(effect=><Text key={effect.label} style={s.value}>+{pct(effect.percent)}</Text>)}</View>
    </View>})}

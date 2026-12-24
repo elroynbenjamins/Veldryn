@@ -1,3 +1,4 @@
+import {countText} from '../i18n/context-text';
 import {matchesName} from '../i18n/name-search';
 import {contentText} from '../i18n/content-text';
 import {useMemo,useState} from 'react';
@@ -107,7 +108,7 @@ export function CompanionIndex({state,now=Date.now(),hiddenIds,onOpen,onTrain,on
     <View style={s.nextCopy}>
      <Text style={s.overline}>{t('NEXT TO UNLOCK')}</Text>
      <Text numberOfLines={1} style={s.nextName}>{contentText(language,candidate.def.name)}</Text>
-     <Text style={s.nextProgress}>{candidate.progress.completeCount}/{candidate.progress.totalCount} {t('requirements')}</Text>
+     <Text style={s.nextProgress}>{countText(language,`${candidate.progress.completeCount}/${candidate.progress.totalCount}`,t('requirements'))}</Text>
     </View>
     <Text style={s.nextArrow}>›</Text>
    </Pressable>:null}

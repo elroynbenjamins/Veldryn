@@ -6,6 +6,7 @@
  * calls the 1.x handlers with the underlying legacy family id that
  * gem-codex-v2 folds into each 2.0 family.
  */
+import {countText} from '../i18n/context-text';
 import {timeUnits} from '../i18n/duration-format';
 import {contentText} from '../i18n/content-text';
 import {gameErrorText} from '../i18n/game-error-text';
@@ -84,11 +85,11 @@ export function GemCodexModal({visible,state,onClose,onRefine,onCombine,onDisman
     trailing={<View style={s.headerCount}><Text style={[s.headerCountValue,{color:accent}]}>{summary.collected}</Text><Text style={s.headerCountTotal}>/{GEM_FAMILY_COUNT_V2}</Text></View>}/>
   {actionError?<Text accessibilityLiveRegion="polite" style={s.errorMessage}>{actionError}</Text>:null}
   <View style={s.collection}>
-   <View style={s.row}><Text style={[s.collectionTitle,{color:C.text}]}>{gt("Families collected")}</Text><Text style={s.collectionHint}>{summary.collected===GEM_FAMILY_COUNT_V2?gt("Complete"):GEM_FAMILY_COUNT_V2-summary.collected+' '+gt("to find")}</Text></View>
+   <View style={s.row}><Text style={[s.collectionTitle,{color:C.text}]}>{gt("Families collected")}</Text><Text style={s.collectionHint}>{summary.collected===GEM_FAMILY_COUNT_V2?gt("Complete"):countText(language,GEM_FAMILY_COUNT_V2-summary.collected,gt("to find"))}</Text></View>
    <ProgressLineV2 label={gt("Gem collection")} current={summary.collected} max={GEM_FAMILY_COUNT_V2} domain="crafting" complete={summary.collected===GEM_FAMILY_COUNT_V2}/>
   </View>
   <TabsV2 domain="crafting" active={tab} onChange={next=>{setConfirmCombine('');setConfirmDismantle('');setTab(next)}}
-    options={[{id:'codex' as const,label:gt("My Gems")},{id:'forge' as const,label:gt("Forge")+' · '+readyRecipes+' '+gt("ready")}]}/>
+    options={[{id:'codex' as const,label:gt("My Gems")},{id:'forge' as const,label:gt("Forge")+' · '+countText(language,readyRecipes,gt("ready"))}]}/>
 
   {tab==='codex'?<>
    <View style={s.filterRow}>
@@ -99,7 +100,7 @@ export function GemCodexModal({visible,state,onClose,onRefine,onCombine,onDisman
     <Pressable accessibilityRole="button" accessibilityState={{expanded:showProgress}} onPress={()=>setShowProgress(value=>!value)} style={[s.disclosure,cache.ready&&!cache.claimed&&{borderColor:C.good}]}>
      <View style={s.flex}>
       <Text style={s.disclosureTitle}>{gt("Weekly rewards & drop protection")}</Text>
-      <Text style={s.caption}>{cache.ready&&!cache.claimed?gt("Reward ready"):cache.claimed?gt("Claimed"):cache.liveClears+'/3 '+gt("co-op clears")}{pityRows.length?' · '+pityRows.length+' '+gt("tracked"):''}</Text>
+      <Text style={s.caption}>{cache.ready&&!cache.claimed?gt("Reward ready"):cache.claimed?gt("Claimed"):cache.liveClears+'/3 '+gt("co-op clears")}{pityRows.length?' · '+countText(language,pityRows.length,gt("tracked")):''}</Text>
      </View>
      <Text accessible={false} style={s.expandMark}>{showProgress?'−':'+'}</Text>
     </Pressable>
@@ -122,7 +123,7 @@ export function GemCodexModal({visible,state,onClose,onRefine,onCombine,onDisman
       </>:null}
      </View>
      {pityRows.length?<View style={s.pityPanel}>
-      <View style={s.row}><View style={s.flex}><Text style={[s.eyebrow,{color:accent}]}>{gt("DROP PROTECTION")}</Text><Text style={s.name}>{gt("Gem pity progress")}</Text></View><Text style={s.muted}>{pityRows.length} {gt("ACTIVE")}</Text></View>
+      <View style={s.row}><View style={s.flex}><Text style={[s.eyebrow,{color:accent}]}>{gt("DROP PROTECTION")}</Text><Text style={s.name}>{gt("Gem pity progress")}</Text></View><Text style={s.muted}>{countText(language,pityRows.length,gt("ACTIVE"))}</Text></View>
       <Text style={s.caption}>{gt("Misses are stored account-wide per reward source. A successful gem drop resets only that source.")}</Text>
       {pityRows.slice(0,5).map(row=><View key={row.id} style={[s.pityRow,row.anticipation.band!=='none'&&s.pityNear]}>
        <View style={s.row}><Text style={s.pityName}>{row.name}</Text>{row.anticipation.band!=='none'?<Text style={row.anticipation.band==='next'?s.pityNext:s.pityAlmost}>{row.anticipation.band==='next'?gt("NEXT ELIGIBLE CLEAR"):row.anticipation.band==='urgent'?gt("VERY CLOSE"):gt("PITY CLOSE")}</Text>:null}</View>

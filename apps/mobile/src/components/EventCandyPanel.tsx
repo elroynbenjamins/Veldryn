@@ -1,3 +1,4 @@
+import {countText} from '../i18n/context-text';
 import {timeUnits} from '../i18n/duration-format';
 import {useEffect,useState} from 'react';
 import {Image,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
@@ -37,7 +38,7 @@ export function EventCandyPanel({state,definition,eventActive,busy=false,pending
     {candy.kind==='companion'
      ?<EventBondCandySelector state={state} eventId={definition.id} ownedCharges={owned} active={eventActive} busy={busy} onUse={id=>onUse('companion',id)}/>
      :<>
-       <View style={inlineActions?s.inlineActions:s.stackedActions}><View style={inlineActions?s.inlineStatus:undefined}>{otherBoost?<Text style={[s.status,{color:C.muted}]}>{gl(status.candy?.name??'Another seasonal boost is active.')} · {timeUnits(language,duration(status.remainingSeconds))} {gl('remaining')}</Text>:status.active?<Text accessibilityLiveRegion="polite" style={[s.status,{color:C.good}]} >{gl('ACTIVE')} · {timeUnits(language,duration(status.remainingSeconds))} {gl('remaining')}</Text>:<Text style={[s.status,{color:C.muted}]} >{gl('Up to')} {timeUnits(language,duration(candy.maxSeconds))} {gl('active time')}</Text>}</View>
+       <View style={inlineActions?s.inlineActions:s.stackedActions}><View style={inlineActions?s.inlineStatus:undefined}>{otherBoost?<Text style={[s.status,{color:C.muted}]}>{gl(status.candy?.name??'Another seasonal boost is active.')} · {countText(language,timeUnits(language,duration(status.remainingSeconds)),gl('remaining'))}</Text>:status.active?<Text accessibilityLiveRegion="polite" style={[s.status,{color:C.good}]} >{gl('ACTIVE')} · {countText(language,timeUnits(language,duration(status.remainingSeconds)),gl('remaining'))}</Text>:<Text style={[s.status,{color:C.muted}]} >{gl('Up to')} {timeUnits(language,duration(candy.maxSeconds))} {gl('active time')}</Text>}</View>
        <GameButton style={inlineActions?s.inlineButton:undefined} compact title={pendingKind===candy.kind?gl('Using…'):button} loading={pendingKind===candy.kind} disabled={disabled} onPress={()=>onUse(candy.kind)}/></View>
        {christmas&&maxUse>1?<GameButton compact tone="secondary" title={gl('Use max')+' · '+maxUse+' × '+timeUnits(language,duration(candy.secondsPerUse))} disabled={disabled} onPress={()=>onUse(candy.kind,undefined,maxUse)}/>:null}
       </>}

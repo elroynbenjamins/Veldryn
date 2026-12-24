@@ -1,3 +1,4 @@
+import {countText} from '../i18n/context-text';
 import {matchesName} from '../i18n/name-search';
 import {contentText} from '../i18n/content-text';
 import {useMemo,useState} from 'react';
@@ -107,7 +108,7 @@ export function BestiaryScreen({state}:{state:GameState}){
         const rank=known&&!row.monster.boss?monsterMasteryGuidance(state,row.monster.id).rank:0;
         return <Pressable key={row.monster.id} accessibilityRole="button" accessibilityLabel={known?contentText(language,row.monster.name):t('Unknown Creature')} accessibilityHint={t('Open creature details')} onPress={()=>setDetailId(row.monster.id)} style={({pressed})=>[s.monsterRow,pressed&&s.pressed]}>
          <View style={s.portrait}>{known?<MonsterPortraitFrame monster={row.monster} size={compact?43:48} framed={false} reduceMotion={state.settings.reduceMotion}/>:<Text style={s.unknownMark}>?</Text>}</View>
-         <View style={s.flex}><Text numberOfLines={1} style={s.monsterName}>{known?translated(row.monster.name):t('Unknown Creature')}</Text><Text numberOfLines={1} style={s.meta}>{known?(row.monster.boss?t('Boss'):t('Lv {value0}',{value0:row.monster.level}))+' · '+(defeated?t('Defeated'):t('Discovered')):t('Not discovered')}</Text></View>
+         <View style={s.flex}><Text numberOfLines={2} style={s.monsterName}>{known?translated(row.monster.name):t('Unknown Creature')}</Text><Text numberOfLines={1} style={s.meta}>{known?(row.monster.boss?t('Boss'):t('Lv {value0}',{value0:row.monster.level}))+' · '+(defeated?t('Defeated'):t('Discovered')):t('Not discovered')}</Text></View>
          <View style={s.monsterRight}><View style={s.rankColumn}><Text style={[s.rank,rank===30&&s.complete]}>{row.monster.boss?t('BOSS'):known?'R'+rank+'/30':'—'}</Text>{known&&!row.monster.boss?<Text style={s.killsValue}>{number(row.entry.masteryPoints)}/{number(MONSTER_MASTERY_MAX_KILLS)}</Text>:null}</View><Text style={s.chevron}>›</Text></View>
         </Pressable>;
        })}
@@ -138,7 +139,7 @@ export function BestiaryScreen({state}:{state:GameState}){
         return monster?<Pressable key={id} accessibilityRole="button" accessibilityLabel={translated(monster.name)} accessibilityHint={t('Open creature details')} onPress={()=>setDetailId(id)} style={({pressed})=>[s.memberRow,pressed&&s.pressed]}><View style={s.flex}><Text numberOfLines={1} style={s.memberName}>{translated(monster.name)}</Text><Text style={s.meta}>+{enemyFamilyMasteryPointsPerKill(id)} {t('pts/kill')}</Text></View><Text style={s.chevron}>›</Text></Pressable>:null;
        }):<Text style={s.meta}>{t('No members discovered yet')}</Text>}
        <Text style={s.detailTitle}>{bestiaryHeadingText(language,'Next milestone')}</Text>
-       <Text style={s.detailText}>{family.progress.next?translated(family.progress.next.label)+' · '+number(family.progress.pointsToNextMilestone)+' '+t('points remaining'):t('All family milestones unlocked.')}</Text>
+       <Text style={s.detailText}>{family.progress.next?translated(family.progress.next.label)+' · '+countText(language,number(family.progress.pointsToNextMilestone),t('points remaining')):t('All family milestones unlocked.')}</Text>
        {family.progress.dropKnowledge?<Text style={s.detailText}>{t('Drop knowledge unlocked for encountered family members. Open their monster entries to inspect drops and rates.')}</Text>:<Text style={s.mutedNote}>{t('Reach Rank 10 to reveal discovered members’ base drop tables.')}</Text>}
       </View>:null}
      </View>:null}
@@ -165,7 +166,7 @@ export function BestiaryScreen({state}:{state:GameState}){
      <View style={s.progressLabel}><Text style={s.detailTitle}>{bestiaryHeadingText(language,'Species mastery')}{' · R'}{species.rank}/30</Text><Text style={s.meta}>{number(species.points)}/{number(MONSTER_MASTERY_MAX_KILLS)}</Text></View>
      <StatBar reduceMotion={state.settings.reduceMotion} current={species.currentRankProgress} max={species.currentRankTarget} label={species.rank>=30?t('Mastery complete'):t('{value0} kills to next rank',{value0:species.killsToNextRank})}/>
      <View style={s.bonusRow}><Text style={s.bonus}>+{percent(species.damageBonus)}% {t('damage')}</Text><Text style={s.bonus}>+{percent(species.materialBonus)}% {t('normal materials')}</Text></View>
-     {species.next?<Text style={s.next}>{t('Next')}{': R'}{species.next.rank} · {translated(species.next.label)} · {number(species.killsToNextMilestone)} {t('kills remaining')}</Text>:<Text style={s.complete}>{t('All species mastery milestones unlocked.')}</Text>}
+     {species.next?<Text style={s.next}>{t('Next')}{': R'}{species.next.rank} · {translated(species.next.label)} · {countText(language,number(species.killsToNextMilestone),t('kills remaining'))}</Text>:<Text style={s.complete}>{t('All species mastery milestones unlocked.')}</Text>}
      {bonuses?.family&&<View style={s.typeLinkGroup}><Text style={s.detailText}>{t('Enemy type')}: {translated(familyName??'')}{' · R'}{bonuses.family.rank}/30 · +{percent(bonuses.family.damageBonus)}% {t('type damage')}</Text><Pressable accessibilityRole="button" onPress={()=>{setDetailId(null);setExpandedFamilyId(bonuses.familyId??null);setTab('types')}} style={s.typeLink}><Text style={s.typeLinkText}>{t('View type mastery')}{' ›'}</Text></Pressable></View>}
     </View>:<Text style={s.detailText}>{t('Boss entry · ordinary species and type mastery do not apply.')}</Text>}
     <View style={s.detailSection}><Text style={s.detailTitle}>{bestiaryHeadingText(language,'Known drops')}</Text>

@@ -1,3 +1,4 @@
+import {contextText} from '../i18n/context-text';
 import {useMemo} from 'react';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {visualText} from '../i18n/visuals';
@@ -32,7 +33,7 @@ export function GemArtwork({itemId,size=58,framed=true}:{itemId:string;size?:num
         <Image source={v2Icon} resizeMode="contain" fadeDuration={0}
           style={{position:'absolute',width:size*.88,height:size*.88,left:size*.06,top:size*.06}}/>
         {v2.raw?<View pointerEvents="none" style={[s.rawFlag,{bottom:Math.max(0,size*.02),left:1}]}>
-          <Text style={[s.rawText,{fontSize:size>=60?10:7}]}>RAW</Text>
+          <Text style={[s.rawText,{fontSize:size>=60?10:7}]}>{contextText(language,'rawGem','RAW')}</Text>
         </View>:null}
         <View pointerEvents="none" style={[s.gradeBadge,{top:1,right:1,borderColor:gradeColor,minWidth:Math.max(17,size*.34),height:Math.max(15,size*.25)}]}>
           <Text style={[s.gradeText,{color:gradeColor,fontSize:size>=60?12:9}]}>G{v2.grade}</Text>
@@ -67,7 +68,7 @@ export function GemArtwork({itemId,size=58,framed=true}:{itemId:string;size?:num
       {identity?.raw?<Image source={rawGemSpriteSourceV1} resizeMode="contain" fadeDuration={0}
         style={{position:'absolute',left:0,bottom:0,width:size*.35,height:size*.35}}/>:null}
       {identity?.raw?<View pointerEvents="none" style={[s.rawFlag,{bottom:Math.max(0,size*.02),left:1}]}>
-        <Text style={[s.rawText,{fontSize:size>=60?10:7}]}>RAW</Text>
+        <Text style={[s.rawText,{fontSize:size>=60?10:7}]}>{contextText(language,'rawGem','RAW')}</Text>
       </View>:null}
       {identity?<View pointerEvents="none" style={[s.gradeBadge,{top:1,right:1,borderColor:gradeColor,minWidth:Math.max(17,size*.34),height:Math.max(15,size*.25)}]}>
         <Text style={[s.gradeText,{color:gradeColor,fontSize:size>=60?12:9}]}>G{identity.grade}</Text>

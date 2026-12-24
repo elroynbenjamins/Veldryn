@@ -356,7 +356,7 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onOpenCombat
     <View style={hubStyles.navigatorTop}>
      {icon?<Image source={icon} resizeMode="contain" style={hubStyles.skillIcon}/>:<ActivityArtwork id={entry.id as any} size={36}/>}
      <View style={hubStyles.navigatorCopy}>
-      <Text numberOfLines={language==='de'?undefined:stackCards?2:1} style={hubStyles.skillName}>{contentText(language,entry.name)}</Text>
+      <Text numberOfLines={language==='de'?undefined:2} style={hubStyles.skillName}>{contentText(language,entry.name)}</Text>
       <Text numberOfLines={language==='de'?undefined:stackCards?2:1} style={[hubStyles.skillKind,{color:accent}]}>{contentText(language,entry.subtitle)}</Text>
      </View>
     </View>

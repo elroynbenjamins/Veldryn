@@ -1,3 +1,4 @@
+import {contextText} from '../i18n/context-text';
 import {contentText} from '../i18n/content-text';
 import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {Animated,Image,Pressable,StyleSheet,Text,View,type LayoutChangeEvent} from 'react-native';
@@ -117,12 +118,12 @@ export function WelcomeBackSummary({reward,activity,report,progressionMoments,nu
   const unlocks=moment.unlocks.map(gl),extra=unlocks.length>2?' · '+gt('+{count} more',{count:unlocks.length-2}):'';
   return {major,key:'moment:'+moment.kind+':'+moment.id,accent,surface,
    art:highlightIcon(progressionHighlightIcon(moment),accent),
-   title:gl(moment.label),detail:unlocks.length?gt('Unlocked · {items}',{items:unlocks.slice(0,2).join(', ')})+extra:undefined,
+   title:gl(moment.label),detail:unlocks.length?gt('Unlocked · {items}',{items:unlocks.slice(0,2).join(language==='zh'?'、':', ')})+extra:undefined,
    trailing:<Text style={[s.trailingText,{color:accent}]}>{mastery?'R':gt('Lv')+' '}{moment.beforeLevel} → {mastery?'R':''}{moment.afterLevel}</Text>};
  });
  highlights.push(...momentRows.filter(row=>row.major));
  for(const entry of reward.companionUnlocks??[]){const art=companionArtSource(entry.companionId);highlights.push({key:'companion:'+entry.companionId,accent:C.info,surface:C.infoSurface,art:art?<Image source={art} resizeMode="contain" style={s.artImage}/>:highlightIcon('rewardCompanion',C.info),title:entry.name,detail:`${gl(entry.rarity).toLocaleUpperCase(language)} · ${gl(entry.role).toLocaleUpperCase(language)} · ${gt('Combat Companion')}`,trailing:<StatusPill label={gt("New").toLocaleUpperCase(language)} tone="special"/>});}
- for(const drop of reward.petDrops??[]){const def=COLLECTIBLES.find(row=>row.id===drop.petId),art=petArtSource(drop.petId);highlights.push({key:'pet:'+drop.petId,accent:C.good,surface:C.goodSurface,art:art?<Image source={art} resizeMode="contain" style={s.artImage}/>:highlightIcon('companions',C.good),title:drop.name,detail:def?gt('{target} · +{passive}% passive · +{active}% active',{target:gl(COLLECTIBLE_TARGET_LABELS[def.target]),passive:(def.ownedBps/100).toFixed(2),active:(def.activeBps/100).toFixed(2)}):gt("Added to your pet collection"),trailing:<StatusPill label={gt("New").toLocaleUpperCase(language)} tone="special"/>});}
+ for(const drop of reward.petDrops??[]){const def=COLLECTIBLES.find(row=>row.id===drop.petId),art=petArtSource(drop.petId);highlights.push({key:'pet:'+drop.petId,accent:C.good,surface:C.goodSurface,art:art?<Image source={art} resizeMode="contain" style={s.artImage}/>:highlightIcon('companions',C.good),title:contentText(language,drop.name),detail:def?gt('{target} · +{passive}% passive · +{active}% active',{target:gl(COLLECTIBLE_TARGET_LABELS[def.target]),passive:(def.ownedBps/100).toFixed(2),active:(def.activeBps/100).toFixed(2)}):gt("Added to your pet collection"),trailing:<StatusPill label={gt("New").toLocaleUpperCase(language)} tone="special"/>});}
  for(const row of lootHighlights.filter(entry=>entry.spotlight)){
   const item=itemDef(row.itemId),meta=rarityMeta(row.rarity);
   highlights.push({key:'loot:'+row.itemId,accent:meta.color,surface:meta.surface,
@@ -184,7 +185,7 @@ export function WelcomeBackSummary({reward,activity,report,progressionMoments,nu
    <View style={s.stats}>
     <View style={s.stat}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[s.statValue,compact&&s.statValueCompact,{color:C.good}]}>+{fmt(reward.xp)}</Text><Text style={s.statLabel}>{localizedXpUnit(language).toLocaleUpperCase(language)}</Text></View>
     {reward.gold>0?<View style={s.stat}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[s.statValue,compact&&s.statValueCompact,{color:C.accent}]}>+{fmt(reward.gold)}</Text><Text style={s.statLabel}>{gt("Gold").toLocaleUpperCase(language)}</Text></View>:null}
-    {actionCount>0?<View style={s.stat}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[s.statValue,compact&&s.statValueCompact]}>{fmt(actionCount)}</Text><Text style={s.statLabel}>{combatOnly&&reward.kills?gt("Kills").toLocaleUpperCase(language):gt("ACTIONS")}</Text></View>:null}
+    {actionCount>0?<View style={s.stat}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[s.statValue,compact&&s.statValueCompact]}>{fmt(actionCount)}</Text><Text style={s.statLabel}>{combatOnly&&reward.kills?gt("Kills").toLocaleUpperCase(language):contextText(language,'actionsDone',gt("ACTIONS"))}</Text></View>:null}
     {/* Food used is already stated in the stopped-safely line above, where it
         sits beside the ending HP that explains it. A fourth tile only wrapped
         onto its own row and repeated the number. */}

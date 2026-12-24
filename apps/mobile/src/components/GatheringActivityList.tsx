@@ -1,3 +1,4 @@
+import {contextText} from '../i18n/context-text';
 import {unitLabel} from '../i18n/unit-labels';
 import {recentScreenText} from '../i18n/recent-screens';
 import {useGameplayText} from '../i18n/gameplay';
@@ -59,8 +60,8 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
   {earlyPacePercent>0?<Text style={s.earlyPace}>{recentScreenText(language,'Early practice: actions finish {percent}% faster until this skill reaches Lv {level}.',{percent:earlyPacePercent,level:EARLY_ACTION_FULL_PACE_LEVEL})}</Text>:null}
   {entries.length>0?<View style={s.availabilitySummary}>
    <View style={s.summaryCounts}>
-    <Text style={s.summaryReady}>{gt('Ready')}: {readyCount}</Text>
-    {!currentRegionOnly?<Text style={s.summaryTravel}>{gt('Travel')}: {travelCount}</Text>:null}
+    <Text style={s.summaryReady}>{contextText(language,'gatherable',gt('Ready'))}: {readyCount}</Text>
+    {!currentRegionOnly?<Text style={s.summaryTravel}>{contextText(language,'inOtherRegions',gt('Travel'))}: {travelCount}</Text>:null}
     <Text style={s.summaryLocked}>{gt('Locked')}: {lockedCount}</Text>
    </View>
    {lockedCount>0&&readyCount+travelCount>0?<Pressable accessibilityRole="button" accessibilityState={{selected:hideLocked}}

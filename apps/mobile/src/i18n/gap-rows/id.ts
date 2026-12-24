@@ -645,4 +645,5 @@ export const ID_GAP_ROWS:Readonly<Record<string,string>>={
  "Sell this copy":"Jual salinan ini",
  "Waiting · set a stop goal to enable handoff":"Menunggu · tetapkan target berhenti agar bisa berlanjut",
  "Open the queue to review your active goal.":"Buka antrean untuk melihat target aktifmu.",
+ "{count} min":"{count} mnt",
 };

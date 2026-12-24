@@ -402,4 +402,5 @@ export const DE_GAP_ROWS:Readonly<Record<string,string>>={
  "Waiting · set a stop goal to enable handoff":"Wartet · Lege ein Stoppziel fest, um den Wechsel zu ermöglichen",
  "Open the queue to review your active goal.":"Öffne die Warteschlange, um dein aktives Ziel zu prüfen.",
  "Collect & stop?":"Einsammeln & stoppen?",
+ "{count} min":"{count} Min.",
 };

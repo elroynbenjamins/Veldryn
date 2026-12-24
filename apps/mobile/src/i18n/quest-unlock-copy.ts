@@ -1,3 +1,4 @@
+import {progressionTravelReason} from './progression';
 import {gapText} from './gap-fill';
 import {idText} from './indonesian';
 import {isPackLanguage,packText} from './keyed-pack';
@@ -293,6 +294,8 @@ export const questUnlockCopyRows={
   ]
 } as const satisfies Record<string,SevenLanguages>;
 export function questUnlockText(language:Language,key:string,params:TranslationParams={}):string{
+ // Chinese has no case endings, so the translated name fits every sentence.
+ if(language==='zh')params=Object.fromEntries(Object.entries(params).map(([name,value])=>[name,typeof value==='string'?gapText(language,value)??value:value]));
  if(language==='id')return interpolateTranslation(idText(key),params);
  if(isPackLanguage(language))return interpolateTranslation(packText(language,key),params);
  const index=SUPPORTED_LANGUAGES.indexOf(language)-1;
@@ -359,5 +362,7 @@ export function localizedWeeklyOrderLockReason(language:Language,state:GameState
  if(skill)return questUnlockText(language,'Requires {skill} {level}.',{skill:skill[1],level:skill[2]});
  const region=source.match(/^Travel to (.+) first\.$/);
  if(region)return questUnlockText(language,'Travel to {region} first.',{region:region[1]});
- return questUnlockText(language,source);
+ const written=questUnlockText(language,source);
+ // A region that is still closed explains itself in the wording of the world map.
+ return written===source?progressionTravelReason(language,source):written;
 }

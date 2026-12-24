@@ -46,7 +46,7 @@ function playbackState(playback:CompanionBattlePlaybackSnapshot,playhead:number)
  return {units:[...units.values()],visible};
 }
 function eventText(playback:CompanionBattlePlaybackSnapshot,event:CompanionBattlePlaybackSnapshot['events'][number],language:import('../i18n/languages').Language){
- const t=companionTranslator(language),names=new Map(playback.units.map(unit=>[unit.id,unit.name]));
+ const t=companionTranslator(language),names=new Map(playback.units.map(unit=>[unit.id,contentText(language,unit.name)]));
  const actor=event.actorId?names.get(event.actorId):undefined,target=event.targetId?names.get(event.targetId):undefined;
  const ability=companionTrialAbilityName(language,companionCombatAbilityName(language,event.actorId??'',playback.abilityNames[event.abilityId??'']??t('Ability'))),amount=Math.round(event.amount??0).toLocaleString(language);
  if(event.type==='damage')return (actor??t('Attack'))+' · '+ability+' → '+(target??t('Target'))+' −'+amount+(event.critical?t(' CRIT'):'');
@@ -112,7 +112,7 @@ export function CompanionTrialStage({state,now,floor,teamIds,mode='trial',expect
  const arenaAccent=theme.id==='sunscar'?C.warning:theme.id==='frostmarch'?C.info:theme.id==='ashlands'?C.bad:theme.id==='rift'||theme.id==='apex'?C.special:C.accent;
 
  if(playback&&fresh){
-  const players=playbackView!.units.filter(unit=>unit.team==='players'),enemies=playbackView!.units.filter(unit=>unit.team==='enemies'),playbackTitle=enemies.find(unit=>unit.boss)?.name??last!.title;
+  const players=playbackView!.units.filter(unit=>unit.team==='players'),enemies=playbackView!.units.filter(unit=>unit.team==='enemies'),playbackTitle=contentText(language,enemies.find(unit=>unit.boss)?.name??last!.title);
   const activeCue=!finished&&current&&!['combat_start','cast_complete'].includes(current.type)?eventText(playback,current,language):undefined;
   const activeCompanionSkill=!finished&&current?.actorId&&players.some(unit=>unit.id===current.actorId)&&current.abilityId&&current.abilityId!=='BASIC'&&['damage','heal','shield','interrupt','cast_start','status_remove'].includes(current.type)
    ?playback.abilityNames[current.abilityId]:undefined;
@@ -125,7 +125,7 @@ export function CompanionTrialStage({state,now,floor,teamIds,mode='trial',expect
    const attackAccent=unit.team==='enemies'?'danger' as const:def?.role==='support'?'success' as const:def?.role==='tank'?'gold' as const:'cyan' as const;
    const impactLabel=current?.targetId===unit.id?(current.type==='damage'||current.type==='dot_tick'?'-'+Math.round(current.amount??0):current.type==='heal'||current.type==='hot_tick'?t('+HP {amount}',{amount:Math.round(current.amount??0)}):current.type==='shield'?t('+SHIELD {amount}',{amount:Math.round(current.amount??0)}):undefined):undefined;
    return <View key={unit.id} style={[s.liveUnit,unit.boss&&s.bossLiveUnit,!unit.alive&&s.downedUnit,current?.targetId===unit.id&&s.targetUnit,def&&{borderColor:companionRarityBorder(def.rarity,C.dark)}]}><View style={s.liveUnitRow}><View style={[s.unitIcon,unit.team==='enemies'&&s.enemyUnitIcon,unit.boss&&s.bossUnitIcon]}>{unit.team==='enemies'?<Image source={trialEnemyPortrait(unit.name)} resizeMode="contain" style={s.enemyArt}/>:art?<Image source={art} resizeMode="contain" style={s.unitArt}/>:<Text style={s.unitGlyph}>{roleGlyph[def?.role??'damage']}</Text>}{burstKind?<CombatImpactBurst eventId={`${last!.atMs}:${playbackView!.visible.length}:${unit.id}`} kind={burstKind} reduceMotion={state.settings.reduceMotion} size={54}/>:null}{attacks?<CombatAttackSprite eventId={`${last!.atMs}:${playbackView!.visible.length}:attack:${unit.id}`} motion={attackMotion} accent={attackAccent} actionKind={current?.type==='heal'||current?.type==='status_remove'?'heal':current?.type==='shield'?'shield':'damage'} enemy={unit.team==='enemies'} reduceMotion={state.settings.reduceMotion}/>:null}</View><View style={s.liveUnitBody}>
-    <View style={s.unitHead}><Text numberOfLines={1} style={s.unitName}>{unit.name}</Text></View>
+    <View style={s.unitHead}><Text numberOfLines={1} style={s.unitName}>{contentText(language,unit.name)}</Text></View>
     <View style={[s.shieldTrack,unit.shield<=0&&s.shieldTrackEmpty]} accessibilityLabel={unit.shield>0?`${Math.round(unit.shield).toLocaleString(language)} ${t('Shield')}`:undefined}>{unit.shield>0?<><View style={[s.shieldFill,{width:(Math.min(100,unit.shield/unit.maxHp*100)+'%') as any}]}/><Text style={s.shieldBarText}>{Math.round(unit.shield).toLocaleString(language)}</Text></>:null}</View>
     <View style={s.hpTrack}><View style={[s.hpFill,unit.poisonUntil!==undefined&&unit.poisonUntil>playhead&&s.poisonHpFill,{width:(pct(unit.hp,unit.maxHp)+'%') as any}]}/><Text style={s.hpBarText}>{Math.round(unit.hp).toLocaleString(language)} / {Math.round(unit.maxHp).toLocaleString(language)}</Text></View>
     {unit.casting?<Text style={s.castText}>{t("CASTING · {value0}", {value0: companionTrialAbilityName(language,companionCombatAbilityName(language,unit.id,unit.casting))})}</Text>:null}</View>{impactLabel?<Animated.Text style={[s.impactNumber,(current?.type==='heal'||current?.type==='hot_tick'||current?.type==='shield')&&s.impactPositive,current?.critical&&s.impactCritical,current?.type==='dot_tick'&&current.abilityId==='TRIAL_VENOM_BLOOM'&&{color:C.special},hitMotion]}>{impactLabel}</Animated.Text>:null}</View></View>;

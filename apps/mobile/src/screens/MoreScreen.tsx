@@ -292,7 +292,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
   discordShortcut:{flex:1,paddingHorizontal:8},
   accountShortcut:{flex:1,minWidth:0,minHeight:44,flexDirection:'row',alignItems:'center',gap:6,paddingHorizontal:8,borderRadius:radii.md,borderWidth:StyleSheet.hairlineWidth,borderColor:C.line,backgroundColor:C.panel},
   storeShortcut:{borderWidth:1.5,borderColor:C.warning,backgroundColor:C.panelRaised,justifyContent:'center',gap:6},
-  storeShortcutTitle:{flex:0,flexShrink:1,color:C.warning,fontWeight:'800'},
+  storeShortcutTitle:{flexGrow:0,flexShrink:1,flexBasis:'auto',color:C.warning,fontWeight:'800'},
   releaseGroup:{borderRadius:radii.md,borderWidth:StyleSheet.hairlineWidth,borderColor:C.line,backgroundColor:C.panel,paddingHorizontal:10,paddingTop:10},
   releaseGroupTitle:{fontSize:11,fontWeight:'700',color:C.muted},
   releaseLink:{minHeight:48,flexDirection:'row',alignItems:'center',gap:10,paddingVertical:8},

@@ -1,3 +1,4 @@
+import {countText} from '../i18n/context-text';
 import {timeUnits} from '../i18n/duration-format';
 import {unitLabel} from '../i18n/unit-labels';
 import {contentText} from '../i18n/content-text';
@@ -138,7 +139,7 @@ export function RecipeCard({state,recipe,status,onCraft,craftFeedback,onNavigate
       <Text style={s.craftSummaryText}>+{f(recipe.skillId==='cooking'&&cookingXpPreview?Math.min(cookingXpPreview.remainingToCap,Math.floor(quantity*cookingXpPreview.rawXpPerBatch+1e-9)):alchemy||processing?Math.floor(quantity*effectiveXpPerCraft+1e-9):quantity*effectiveXp)} {unitLabel(language,'XP')}{workTimeLabel?' · '+gt('Crafting time')+': '+workTimeLabel:''}</Text>
      </View>
    </View>:null}
-    {detailTab==='materials'?<><Text style={s.ingredientsSummary}>{gt('Materials')} · {(externalQuantity!==undefined||planningMax>0?quantityInputs:effectiveStatus.inputs).filter(input=>input.inventory+input.bank>=input.quantity).length}/{effectiveStatus.inputs.length} {gt('Ready')}</Text><IngredientList inputs={externalQuantity!==undefined?quantityInputs:planningMax>0?quantityInputs:effectiveStatus.inputs} numberMode={state.settings.numberMode} compact onInspect={setMaterialId}/>
+    {detailTab==='materials'?<><Text style={s.ingredientsSummary}>{gt('Materials')} · {countText(language,`${(externalQuantity!==undefined||planningMax>0?quantityInputs:effectiveStatus.inputs).filter(input=>input.inventory+input.bank>=input.quantity).length}/${effectiveStatus.inputs.length}`,gt('Ready'))}</Text><IngredientList inputs={externalQuantity!==undefined?quantityInputs:planningMax>0?quantityInputs:effectiveStatus.inputs} numberMode={state.settings.numberMode} compact onInspect={setMaterialId}/>
     {missingMaterials&&(firstAvailableSource||canQuickTrack||canQuickPrereq)?<View style={s.materialActions}>
       <Text style={s.materialActionsTitle}>{gt('Missing a material?')}</Text>
       <View style={s.materialActionRow}>

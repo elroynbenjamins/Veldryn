@@ -2,7 +2,7 @@ import {CharacterReview} from './CharacterReview';
 import {ForgeV2Screen} from '../screens/ForgeV2Screen';
 import {claimAllReadyEquipmentCrafts,claimForgeJob,startEquipmentCraft} from '../core/equipment-crafting-queue';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
-import {QuestScreen} from '../screens/QuestScreen';
+import {QuestRefinedScreen as QuestScreen} from '../screens/QuestRefinedScreen';
 import {SettingsScreen} from '../screens/SettingsScreen';
 import {executeGameCommand} from '../core/game-commands';
 import {EventScreen} from '../screens/EventScreen';
@@ -14,6 +14,9 @@ import {ItemCard} from '../components/ItemCard';
 import {itemDef} from '../content/items';
 import {IngredientList} from '../components/IngredientList';
 import {ingredientIcons} from '../theme/ingredient-assets';
+import {reviewLanguage} from './review-language';
+import {GameLanguageProvider} from '../i18n/GameLanguageProvider';
+import {contentText} from '../i18n/content-text';
 declare const process:{env:Record<string,string|undefined>};
 /** Opt-in native visual QA. Fixtures live only in memory; never mounts auth or save providers. */
 import React,{useMemo,useState} from 'react';
@@ -44,7 +47,7 @@ function fixture():GameState{
  state.inventory.stacks=ITEMS.filter(i=>i.type==='material').slice(0,100).map(i=>({itemId:i.id,quantity:100}));
  state.inventory.capacity=120;
  state.skills=state.skills.map(s=>({...s,level:25,xp:4000}));
- state.settings.reduceMotion=true;
+ state.settings.reduceMotion=true;state.settings.language=reviewLanguage();
  const review=startCombat(state,'MOSS_RAT',now-600000);
  if(process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN==='home')review.scoutingCustody={reservedCompanionIds:[],reports:[{characterId:review.character!.id,endsAtMs:now-60_000}]};
  if(!process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN||process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN==='home')review.character!.activityQueue=[{kind:'gathering',targetId:'GREENWOOD_TREE',goal:{kind:'duration_seconds',value:360}},{kind:'gathering',targetId:'MEADOW_PERCH_POOL',goal:{kind:'duration_seconds',value:480}}];
@@ -70,12 +73,13 @@ export default function NativeVisualReview({initialSection}:{initialSection?:Sec
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const [section,setSection]=useState<Section>(initialSection??sections.find(name=>name.toLowerCase()===process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN)??'Home'),[state,setState]=useState(fixture),[active,setActive]=useState<typeof destinations[number]>('Character');
  const noop=()=>{};
- return <SafeAreaProvider><SafeAreaView style={s.root}><View style={s.qa}><Text style={s.qaLabel}>NATIVE QA · MEMORY FIXTURES</Text><ScrollView horizontal contentContainerStyle={s.selector} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>{sections.map(name=><Pressable key={name} accessibilityRole="button" accessibilityLabel={'QA '+name} onPress={()=>{if(name==='EventsLive')setState(s=>setLocalEventEnabled(s,true,Date.now()));setSection(name)}} style={s.pick}><Text style={{color:section===name?C.accent:C.text}}>{name}</Text></Pressable>)}</ScrollView></View>
+ const label=(name:string)=>contentText(state.settings.language,name);
+ return <GameLanguageProvider language={state.settings.language}><SafeAreaProvider><SafeAreaView style={s.root}><View style={s.qa}><Text style={s.qaLabel}>NATIVE QA · MEMORY FIXTURES</Text><ScrollView horizontal contentContainerStyle={s.selector} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>{sections.map(name=><Pressable key={name} accessibilityRole="button" accessibilityLabel={'QA '+name} onPress={()=>{if(name==='EventsLive')setState(s=>setLocalEventEnabled(s,true,Date.now()));setSection(name)}} style={s.pick}><Text style={{color:section===name?C.accent:C.text}}>{name}</Text></Pressable>)}</ScrollView></View>
  <View style={s.flex}>
- {section==='Login'?<AccountWelcomeScreen scene={GENERAL_STARTUP_SCENE}><OnlineAccountPanel state={newGame(now)}/></AccountWelcomeScreen>:<>
- <GameTopBar state={state} nowMs={now} labelForDestination={x=>x} onNavigate={noop} onChangeDestinations={async()=>false} onOpenActivity={()=>setSection(state.activity?.kind==='combat'?'Combat':'Skills')}/>
+ {section==='Login'?<AccountWelcomeScreen scene={GENERAL_STARTUP_SCENE}><OnlineAccountPanel state={{...newGame(now),settings:state.settings}}/></AccountWelcomeScreen>:<>
+ <GameTopBar state={state} nowMs={now} labelForDestination={label} onNavigate={noop} onChangeDestinations={async()=>false} onOpenActivity={()=>setSection(state.activity?.kind==='combat'?'Combat':'Skills')}/>
  {section==='Home'&&<HomeScreen state={state} forgeReadyCount={0} preview={previewActivityReward(state,now)} nowMs={now} onClaim={()=>setState(s=>claimActivity(s,now).state)} onStop={()=>setState(stopActivity)} onQueueRemove={noop} onQueueMove={noop} onQueueClear={noop} onQueueStart={noop} onQueueAdd={async()=>false} onSetCurrentHandoff={async()=>false} onNavigate={noop} onOpenContracts={noop} onNavigateGoal={noop} onOpenCombat={()=>setSection('Combat')} onOpenSkill={()=>setSection('Skills')}/>} 
- {(section==='Journal'||section==='Contracts'||section==='Challenges')&&<QuestScreen state={state} mode={section==='Contracts'?'contracts':section==='Challenges'?'challenges':'story'} onModeChange={noop} onClaim={noop} onClaimContract={noop} onNavigate={noop} onOpenWeeklyBoss={noop} onOpenWeeklyOrder={noop} onQueueWeeklyOrder={noop} onStopWeeklyOrder={noop}/>} 
+ {(section==='Journal'||section==='Contracts'||section==='Challenges')&&<QuestScreen state={state} surface={section==='Journal'?'journal':'quests'} nowMs={now} onClaimMilestone={async()=>true} mode={section==='Contracts'?'contracts':section==='Challenges'?'challenges':'story'} onModeChange={noop} onClaim={noop} onClaimContract={noop} onNavigate={noop} onOpenWeeklyBoss={noop} onOpenWeeklyOrder={noop} onQueueWeeklyOrder={noop} onStopWeeklyOrder={noop}/>} 
  {(section==='Events'||section==='EventsLive')&&<EventScreen state={state} onChange={setState}/>} 
  {section==='Profile'&&<ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><ProfileEditor state={state} onChange={setState} showLoadouts={false}/></ScrollView>}
  {section==='Settings'&&<SettingsScreen state={state} onLanguage={language=>setState(s=>({...s,settings:{...s.settings,language}}))} onReset={noop} onChange={setState} onStopActivity={async()=>{setState(current=>executeGameCommand(current,{type:'stop'},Date.now()).state)}} onExport={async()=>{}} onImport={async()=>{}}/>}
@@ -95,8 +99,8 @@ export default function NativeVisualReview({initialSection}:{initialSection?:Sec
  {(section==='Smithing'||section==='Tailoring'||section==='ForgeSkill')&&<SkillsScreen key={section} state={state} now={Date.now()} initialMode="crafting" initialSkill={section==='ForgeSkill'?'forge':section.toLowerCase()} onSelectSkill={id=>setSection(id==='smithing'?'Smithing':id==='tailoring'?'Tailoring':'ForgeSkill')}
   onCraft={async id=>{setState(startEquipmentCraft(state,id,Date.now()).state);}} onClaimCraft={id=>setState(s=>claimForgeJob(s,id,Date.now(),Math.random()).state)} onClaimAllCrafts={()=>setState(s=>claimAllReadyEquipmentCrafts(s,Date.now(),Math.random()).state)}
   onCancelCraft={noop} onMoveCraftWaiting={noop} onCraftPrerequisites={noop} onGather={noop} onQueueGather={noop} onQueueRemove={noop} onQueueMove={noop} onQueueClear={noop} onQueueStart={noop} onEquipTool={noop} onCharacter={noop} onInventory={noop} onViewToolRecipes={noop}/>}
- <PrimaryNavigation destinations={destinations} active={active} labelFor={x=>x} onNavigate={setActive}/>
+ <PrimaryNavigation destinations={destinations} active={active} labelFor={label} onNavigate={setActive}/>
  </>}
- </View></SafeAreaView></SafeAreaProvider>;
+ </View></SafeAreaView></SafeAreaProvider></GameLanguageProvider>;
 }
 const makeStyles=(C:ThemeColors)=>StyleSheet.create({root:{flex:1,backgroundColor:C.bg,paddingTop:Platform.OS==='android'?StatusBar.currentHeight??24:0},flex:{flex:1},qa:{backgroundColor:'#26334a'},qaLabel:{color:'#fff',fontSize:10,paddingHorizontal:10},selector:{gap:4,padding:4},pick:{minHeight:36,paddingHorizontal:12,justifyContent:'center'},content:{padding:16,gap:16}});

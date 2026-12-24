@@ -1,3 +1,5 @@
+import {useGameLanguage} from '../../i18n/GameLanguageProvider';
+import {caravanStageText} from '../../i18n/context-text';
 import {Image,Text,View} from 'react-native';
 import {PARTY_EVENT_FAMILY_STAGE_NAMES,PARTY_EVENT_STAGE_NAMES} from '../../content/party-event-content';
 import {partyEventBannerArt,partyEventFamilyTint,partySigilArt} from '../../theme/party-event-art';
@@ -40,7 +42,8 @@ export function PartyEventStageRoad({stage,progress,finaleDone=false,family,s,gl
  /** Names the stages after this story. Left out, the road uses the general names. */family?:PartyEventFamily|null}){
  const names=[...(family?PARTY_EVENT_FAMILY_STAGE_NAMES[family]:PARTY_EVENT_STAGE_NAMES),'Finale'];
  const half=(segment:number,second:boolean)=>{const value=progress[segment]??0;return Math.round(Math.max(0,Math.min(1,second?value*2-1:value*2))*100);};
- const summary=stage===0?names.map(name=>gl(name)).join(', '):gl('Stage {stage} of 4: {name}').replace('{stage}',String(stage)).replace('{name}',gl(names[stage-1]));
+ const language=useGameLanguage(),label=(name:string)=>caravanStageText(language,name,gl(name));
+ const summary=stage===0?names.map(label).join(', '):gl('Stage {stage} of 4: {name}').replace('{stage}',String(stage)).replace('{name}',label(names[stage-1]));
  return <View style={s.road} accessible accessibilityLabel={summary}>
   {names.map((name,index)=>{
    const done=index<3?(progress[index]??0)>=1&&stage>index+1:finaleDone,on=stage===index+1;
@@ -51,7 +54,7 @@ export function PartyEventStageRoad({stage,progress,finaleDone=false,family,s,gl
       <Text style={[s.roadNodeText,on&&s.roadNodeTextOn,done&&s.roadNodeTextDone]}>{done?'✓':index===3?'★':String(index+1)}</Text></View>
      <View style={[s.roadHalf,index===3&&s.roadHalfHidden]}>{index<3?<View style={[s.roadFill,{width:`${half(index,false)}%`}]}/>:null}</View>
     </View>
-    <Text style={[s.roadLabel,(on||done)&&s.roadLabelOn]} numberOfLines={1}>{gl(name)}</Text>
+    <Text style={[s.roadLabel,(on||done)&&s.roadLabelOn]} numberOfLines={1}>{label(name)}</Text>
    </View>;})}
  </View>;
 }

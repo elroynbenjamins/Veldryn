@@ -1,3 +1,4 @@
+import {countText} from '../i18n/context-text';
 import {levelBadge,levelLabel,unitLabel} from '../i18n/unit-labels';
 import {contentText} from '../i18n/content-text';
 import {gameErrorText} from '../i18n/game-error-text';
@@ -72,7 +73,7 @@ export function FaithPanel({state,onCommand,blessingsOnly=false}:{state:GameStat
     return <View key={group.id} style={s.blessingGroup}>
      <Pressable accessibilityRole="button" accessibilityState={{expanded,disabled:!hasAlternatives}} disabled={!hasAlternatives} onPress={()=>setExpandedGroups(previous=>({...previous,[group.id]:!expanded}))} style={s.blessingGroupHeader}>
       <View style={s.flex}><Text style={s.blessingGroupTitle}>{gt(group.id==='combat'?'Combat':group.id==='gathering'?'Gathering':group.id==='production'?'Production':'Experience')}</Text><Text style={s.blessingGroupMeta}>{equippedBlessing?gl(faithBlessingEffectLabel(equippedBlessing)):gt("No blessing selected")}</Text></View>
-      <Text style={[s.blessingGroupMeta,equippedBlessing&&s.blessingGroupSelected]}>{equippedBlessing?'1/1':'0/1'} · {FAITH_BLESSINGS.filter(row=>group.families.includes(row.family)&&row.level<=level).length} {gt("unlocked")}</Text>{hasAlternatives?<Text style={s.blessingGroupTitle}>{expanded?'⌃':'⌄'}</Text>:null}
+      <Text style={[s.blessingGroupMeta,equippedBlessing&&s.blessingGroupSelected]}>{equippedBlessing?'1/1':'0/1'} · {countText(language,FAITH_BLESSINGS.filter(row=>group.families.includes(row.family)&&row.level<=level).length,gt("unlocked"))}</Text>{hasAlternatives?<Text style={s.blessingGroupTitle}>{expanded?'⌃':'⌄'}</Text>:null}
      </Pressable>
      {shown.map(blessing=>{const locked=blessing.level>level,favorite=faith.favoriteBlessingIds.includes(blessing.id),equipped=faith.selectedBlessingIds[group.id]===blessing.id;return <View key={blessing.id} style={[s.blessingRow,stackActions&&s.blessingRowStack,equipped&&s.blessingEquipped,locked&&s.blessingLocked]}>
       <Pressable accessibilityRole="button" accessibilityLabel={gt(favorite?'Remove {name} from favorites':'Favorite {name}',{name:gl(blessing.name)})} accessibilityState={{selected:favorite,disabled:busy}} disabled={busy} onPress={()=>void run({type:'faith_favorite',args:{id:blessing.id,enabled:!favorite}})} style={({pressed})=>[s.starButton,pressed&&s.pressed]}><Text style={[s.star,favorite&&s.starActive]}>{favorite?'★':'☆'}</Text></Pressable>

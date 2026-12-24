@@ -54,7 +54,7 @@ function statColor(C:ThemeColors,delta:number){return delta>0?C.good:delta<0?C.b
 export function EquipmentPreview({state,itemId,instanceId,source='inventory',onClose,onEquip,onInspect,favorite,locked,onToggleFavorite,onToggleLock,onSell,onSalvage,canSell=false,canSalvage=false,sellBlockReason,salvageBlockReason,onStoreInGear,canStoreInGear=false,onMoveToBank,onMoveToInventory}:Props){
  const {gt,gl,language}=useGameplayText();
  const formatBonus=(value:string)=>germanPercentSpacing(language,value);
- const gearText=(source:string)=>equipmentPouchText(state.settings.language,source);
+ const gearText=(source:string)=>equipmentPouchText(language,source);
  const C=useGameTheme(),E=equipmentTheme(C),s=useMemo(()=>makeStyles(C),[C]);
  const {height,width,fontScale}=useWindowDimensions();
  const compactGermanNames=language==='de'&&width<=380&&Math.max(fontScale,state.settings.textScale)<=1;
@@ -247,8 +247,8 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
   <View style={s.compactHeader}>
     <View style={s.headerCopy}>
      <Text style={s.headerEyebrow}>{gl('COMPARISON')}</Text>
-     <Text numberOfLines={language==='de'?undefined:2} style={[s.headerTitle,(width<355||fontScale>=1.25||compactGermanNames)&&{fontSize:16,lineHeight:21}]}>{localizedItemName(language,item.id)}</Text>
-     <Text numberOfLines={1} style={s.headerSub}>{slotTitle(slot)}{old?' · '+gearText('Replacing {name}').replace('{name}',localizedItemName(language,old.id)):' · '+gl('Empty slot')}</Text>
+     <Text numberOfLines={language!=='en'?undefined:2} style={[s.headerTitle,(width<355||fontScale>=1.25||compactGermanNames)&&{fontSize:16,lineHeight:21}]}>{localizedItemName(language,item.id)}</Text>
+     <Text numberOfLines={2} style={s.headerSub}>{slotTitle(slot)}{old?' · '+gearText('Replacing {name}').replace('{name}',localizedItemName(language,old.id)):' · '+gl('Empty slot')}</Text>
     </View>
     <InventoryItemHeaderControls favorite={favorite} locked={locked} onFavorite={onToggleFavorite} onLock={onToggleLock} onClose={onClose} disabled={busy} closeLabel={gl('Close equipment comparison')}/>
    </View>
@@ -277,7 +277,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
     <View style={s.gearCard}>
      <Text style={s.kicker}>{gl('CURRENTLY EQUIPPED')}</Text>
      {old?<EquipmentArtwork item={old} rarity={oldRarity?.id} size={gearSize} framed={false}/>:<View style={[s.emptyArt,{height:gearSize,width:gearSize}]}><Text style={s.emptyMark}>+</Text></View>}
-     <Text numberOfLines={language==='de'?undefined:2} style={[s.gearName,compactGermanNames&&s.compactGermanName,oldRarity&&{color:rarityNameColor(oldRarity.id,C.dark,C.text)}]}>{old?localizedItemName(language,old.id):gl('Empty slot')}{oldRank?' +'+oldRank:''}</Text>
+     <Text numberOfLines={language!=='en'?undefined:2} style={[s.gearName,compactGermanNames&&s.compactGermanName,oldRarity&&{color:rarityNameColor(oldRarity.id,C.dark,C.text)}]}>{old?localizedItemName(language,old.id):gl('Empty slot')}{oldRank?' +'+oldRank:''}</Text>
      <Text style={s.meta}>{contentText(language,oldRarity?.label??slotTitle(slot))}</Text>
      {oldRecord?<View style={s.qualityBlock}>
       <View style={s.qualityHead}><Text style={s.qualityLabel}>{gl('Quality')}</Text><Text style={[s.qualityValue,{color:C.accent}]}>{craftedGearDisplayQuality(oldRecord)}</Text></View>
@@ -288,7 +288,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
     <View style={[s.gearCard,s.newGearCard]}>
      <Text style={[s.kicker,{color:E.goldSoft}]}>{gl('NEW EQUIPMENT')}</Text>
      <EquipmentArtwork item={item} rarity={rarity.id} size={gearSize} framed={false}/>
-     <Text numberOfLines={language==='de'?undefined:2} style={[s.gearName,compactGermanNames&&s.compactGermanName,{color:rarityNameColor(rarity.id,C.dark,C.text)}]}>{localizedItemName(language,item.id)}{enhancement.rank?' +'+enhancement.rank:''}</Text>
+     <Text numberOfLines={language!=='en'?undefined:2} style={[s.gearName,compactGermanNames&&s.compactGermanName,{color:rarityNameColor(rarity.id,C.dark,C.text)}]}>{localizedItemName(language,item.id)}{enhancement.rank?' +'+enhancement.rank:''}</Text>
      <Text style={s.meta}>{contentText(language,rarity.label)}</Text>
      {instance?<View style={s.qualityBlock}>
       <View style={s.qualityHead}><Text style={s.qualityLabel}>{gl('Quality')}</Text><Text style={[s.qualityValue,{color:E.goldSoft}]}>{craftedGearDisplayQuality(instance)}</Text></View>
@@ -390,7 +390,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
      return <View key={row.id} style={s.setBlock}>
       <View style={s.setHead}>
        <Text style={s.setTier}>{contentText(language,row.tier)}</Text>
-       <Text numberOfLines={language==='de'?undefined:1} style={s.setName}>{contentText(language,row.name)}</Text>
+       <Text numberOfLines={language!=='en'?undefined:1} style={s.setName}>{contentText(language,row.name)}</Text>
        <Text style={[s.setCount,{color:tone}]}>{row.before} → {row.after}/{row.total}</Text>
       </View>
       <EquipmentSetStripes count={Math.min(row.before,row.after)} total={row.total} next={Math.max(row.before,row.after)}

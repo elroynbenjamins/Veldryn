@@ -1,0 +1,21 @@
+/**
+ * Hidden game modes the server has opened for the signed-in account (testers first, later everyone).
+ * The answer arrives with the normal game load, so an ordinary player's app never asks for it separately.
+ * It only decides whether a menu entry is shown; every mode's own server function checks access again.
+ */
+export type LiveMode='world_boss'|'party_events'|'player_market';
+const KNOWN:readonly LiveMode[]=['world_boss','party_events','player_market'];
+const NONE:readonly LiveMode[]=Object.freeze([]) as readonly LiveMode[];
+let current:{accountId:string;modes:readonly LiveMode[]}={accountId:'',modes:NONE};
+const listeners=new Set<()=>void>();
+
+/** Call with every full game load (GET). A load without the field means: nothing is open for this account. */
+export function rememberLiveModes(accountId:string,payload:unknown):void{
+ const raw=payload&&typeof payload==='object'?(payload as {liveModes?:unknown}).liveModes:undefined;
+ const modes=Array.isArray(raw)?KNOWN.filter(mode=>raw.includes(mode)):NONE;
+ if(current.accountId===accountId&&current.modes.length===modes.length&&modes.every((mode,index)=>mode===current.modes[index]))return;
+ current={accountId,modes:modes.length?modes:NONE};
+ listeners.forEach(listener=>listener());
+}
+export function liveModesFor(accountId:string|undefined):readonly LiveMode[]{return accountId&&current.accountId===accountId?current.modes:NONE;}
+export function subscribeLiveModes(listener:()=>void):()=>void{listeners.add(listener);return()=>{listeners.delete(listener);};}

@@ -64500,9 +64500,16 @@ function createWorldBossLiveRuntimeV112(deps) {
   });
 }
 
-// online/world-boss-gate-v112.ts
+// online/tester-gate-v1.ts
+var LIVE_MODE_GATE_KEYS_V1 = {
+  world_boss: "feature.world_boss.live",
+  party_events: "feature.party_events_weekly.live",
+  player_market: "feature.player_market.live"
+};
+var LIVE_MODES_V1 = Object.keys(LIVE_MODE_GATE_KEYS_V1);
 var UUID3 = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[89ab0-9a-f]{12}$/i;
-function parseWorldBossGateV112(rows3) {
+var TESTER_GATE_SQL_V1 = "select current_value from public.ops_remote_config where config_key=$1 and enabled is true and exposure='server_only' and value_type='json' and rollout_percent=100 and (active_from is null or active_from<=statement_timestamp()) and (active_until is null or active_until>statement_timestamp())";
+function parseTesterGateV1(rows3) {
   if (rows3.length !== 1) return null;
   let value;
   const raw2 = rows3[0].current_value;
@@ -64517,14 +64524,12 @@ function parseWorldBossGateV112(rows3) {
     return { mode: "accounts", accounts: new Set(value.accounts.map((a) => a.toLowerCase())) };
   return null;
 }
-function worldBossGateAllowsV112(gate, accountId) {
+function testerGateAllowsV1(gate, accountId) {
   if (!gate || typeof accountId !== "string") return false;
   return gate.mode === "all" || gate.accounts.has(accountId.toLowerCase());
 }
 
 // supabase/functions/world-boss/index.source.ts
-var WORLD_BOSS_GATE_KEY_V112 = "feature.world_boss.live";
-var GATE_SQL = "select current_value from public.ops_remote_config where config_key=$1 and enabled is true and exposure='server_only' and value_type='json' and rollout_percent=100 and (active_from is null or active_from<=statement_timestamp()) and (active_until is null or active_until>statement_timestamp())";
 var UUID4 = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[89ab0-9a-f]{12}$/i;
 var deno = globalThis.Deno;
 var url = deno.env.get("SUPABASE_URL") ?? "";
@@ -64567,7 +64572,7 @@ deno.serve(async (req2) => {
   if (authorization.length > 8192 || !/^Bearer [^\s]+$/.test(authorization)) return reject2(401, "auth_required");
   let gate;
   try {
-    gate = parseWorldBossGateV112(await client.unsafe(GATE_SQL, [WORLD_BOSS_GATE_KEY_V112]));
+    gate = parseTesterGateV1(await client.unsafe(TESTER_GATE_SQL_V1, [LIVE_MODE_GATE_KEYS_V1.world_boss]));
   } catch {
     return reject2(503, "world_boss_unavailable");
   }
@@ -64582,7 +64587,7 @@ deno.serve(async (req2) => {
   } catch {
     return reject2(503, "world_boss_unavailable");
   }
-  if (!worldBossGateAllowsV112(gate, accountId)) return reject2(404, "feature_disabled");
+  if (!testerGateAllowsV1(gate, accountId)) return reject2(404, "feature_disabled");
   if (!req2.headers.get("content-type")?.toLowerCase().startsWith("application/json")) return reject2(415, "invalid_content_type");
   let body;
   try {
@@ -64600,6 +64605,3 @@ deno.serve(async (req2) => {
     return reject2(503, "world_boss_unavailable");
   }
 });
-export {
-  WORLD_BOSS_GATE_KEY_V112
-};

@@ -22,7 +22,8 @@ import {classEmblemIconArtwork} from '../theme/class-emblem-assets';
 import {EARLY_FEATURE_DESTINATION_ORDER} from '../core/feature-unlocks';
 import type {QuickNavDestination} from '../core/quick-navigation';
 import {FEATURE_HUB_QA_ENABLED,type FeatureHubPreviewRoute} from '../core/feature-hub-routes';
-import {worldBossEventText} from '../i18n/world-boss-event';
+import {liveModeText,type LiveModeTextKey} from '../i18n/live-modes';
+import type {LiveMode} from '../core/live-modes';
 
 export type MoreDestination='Dungeon'|'Home'|'Party'|'Recruitment'|'Activity'|'DailySupplies'|'AccountBonuses'|'RewardsInbox'|'NewUnlocks'|'Quests'|'Companions'|'Skills'|'Events'|'Friends'|'Guild'|'Settings'|'Arena'|'Rankings'|'Collections'|'ResourceCodex'|'SkillGuide'|'Profile'|'MasteryHall'|'AdventurersJournal'|'Bestiary'|'WorldMilestones'|'Store';
 type AccountModuleId='adventure'|'social'|'rewards'|'collection'|'account';
@@ -89,7 +90,8 @@ function itemMeta(language:GameState['settings']['language'],id:MoreDestination)
   }
 }
 
-export function MoreScreen({language,character,accountStatus='local',onNavigate,onOpenAdminQa,onOpenUpdates,onOpenRoadmap,onOpenGuildProjects,onOpenFeaturePreview,onOpenWorldBoss,newReleaseAvailable=false,companionAttention=false,companionUnlocked=true,lockedDestinations={},dailySuppliesAttention=false,friendRequestCount=0,guildAttentionCount=0,guildProjectRewardCount=0,socialAttentionCount=0,newUnlockCount=0,questRewardCount=0,journalRewardCount=0}:{language:GameState['settings']['language'];character?:GameState['character'];accountStatus?:'guest'|'pending'|'linked'|'local';onNavigate:(destination:MoreDestination)=>void;onOpenAdminQa?:()=>void;onOpenUpdates?:(mode:ReleaseNoteMode)=>void;onOpenRoadmap?:()=>void;onOpenGuildProjects?:()=>void;onOpenFeaturePreview?:(route:FeatureHubPreviewRoute)=>void;onOpenWorldBoss?:()=>void;newReleaseAvailable?:boolean;companionAttention?:boolean;companionUnlocked?:boolean;lockedDestinations?:Partial<Record<MoreDestination,string>>;dailySuppliesAttention?:boolean;friendRequestCount?:number;guildAttentionCount?:number;guildProjectRewardCount?:number;socialAttentionCount?:number;newUnlockCount?:number;questRewardCount?:number;journalRewardCount?:number}){
+const LIVE_MODE_TITLES:Record<LiveMode,LiveModeTextKey>={world_boss:'World Bosses',party_events:'Party Events',player_market:'Player Market'};
+export function MoreScreen({language,character,accountStatus='local',onNavigate,onOpenAdminQa,onOpenUpdates,onOpenRoadmap,onOpenGuildProjects,onOpenFeaturePreview,liveModes=[],onOpenLiveMode,newReleaseAvailable=false,companionAttention=false,companionUnlocked=true,lockedDestinations={},dailySuppliesAttention=false,friendRequestCount=0,guildAttentionCount=0,guildProjectRewardCount=0,socialAttentionCount=0,newUnlockCount=0,questRewardCount=0,journalRewardCount=0}:{language:GameState['settings']['language'];character?:GameState['character'];accountStatus?:'guest'|'pending'|'linked'|'local';onNavigate:(destination:MoreDestination)=>void;onOpenAdminQa?:()=>void;onOpenUpdates?:(mode:ReleaseNoteMode)=>void;onOpenRoadmap?:()=>void;onOpenGuildProjects?:()=>void;onOpenFeaturePreview?:(route:FeatureHubPreviewRoute)=>void;liveModes?:readonly LiveMode[];onOpenLiveMode?:(mode:LiveMode)=>void;newReleaseAvailable?:boolean;companionAttention?:boolean;companionUnlocked?:boolean;lockedDestinations?:Partial<Record<MoreDestination,string>>;dailySuppliesAttention?:boolean;friendRequestCount?:number;guildAttentionCount?:number;guildProjectRewardCount?:number;socialAttentionCount?:number;newUnlockCount?:number;questRewardCount?:number;journalRewardCount?:number}){
  const a=(text:string,params?:Record<string,string|number>)=>accountText(language,text,params);
 
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{width,fontScale}=useWindowDimensions(),singleColumn=width<350||fontScale>=1.25||(language==='de'&&width<=380);
@@ -171,10 +173,11 @@ export function MoreScreen({language,character,accountStatus='local',onNavigate,
      </Pressable>
      <DiscordButton label={a('Join Discord')} style={s.discordShortcut} onPress={()=>void Linking.openURL('https://discord.gg/cnUDHhQ7Qb')}/>
     </View>
-    {onOpenWorldBoss?<View style={s.quickSection}>
-       <Pressable accessibilityRole="button" accessibilityLabel={worldBossEventText(language,'World Bosses')} onPress={onOpenWorldBoss} style={({pressed})=>[s.releaseRow,pressed&&s.pressed]}>
-        <Text style={s.releaseTitle}>{worldBossEventText(language,'World Bosses')}</Text><Text style={s.sectionChevron}>›</Text>
-       </Pressable>
+    {liveModes.length&&onOpenLiveMode?<View style={s.quickSection}>
+       <Text accessibilityRole="header" style={s.sectionLabel}>{liveModeText(language,'Early access').toLocaleUpperCase(language)}</Text>
+       {liveModes.map(mode=>{const title=liveModeText(language,LIVE_MODE_TITLES[mode]);return <Pressable key={mode} testID={'live-mode-'+mode} accessibilityRole="button" accessibilityLabel={title} onPress={()=>onOpenLiveMode(mode)} style={({pressed})=>[s.releaseRow,pressed&&s.pressed]}>
+        <Text style={s.releaseTitle}>{title}</Text><Text style={s.sectionChevron}>›</Text>
+       </Pressable>;})}
       </View>:null}
     {FEATURE_HUB_QA_ENABLED&&onOpenFeaturePreview?<View style={s.quickSection}>
        <Text style={s.sectionLabel}>FEATURE HUB QA · DEVELOPER ONLY</Text>

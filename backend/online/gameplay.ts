@@ -31,6 +31,8 @@ import {restoreCumulativeMonsterUnlocks} from '../../apps/mobile/src/core/world-
 import {gemCombineRecipeV1,gemRefineRecipeV1} from '../../apps/mobile/src/core/gem-progression-v1';
 
 export interface GameplayServices{
+ /** Hidden modes this account may see in its menu. Presentation only: each mode's own function checks its gate again. */
+ liveModes?:(accountId:string)=>Promise<readonly string[]>;
  authenticate(token:string):Promise<string|null>;
  /** Only enable after the verified grant-aware RPC migration is installed. Server configuration, not client input. */
  ultraLuxeGrantAuthority?:boolean;
@@ -186,9 +188,10 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    if(prior){if(prior.requestHash!==requestHash){await recordOutcome('conflict');return json({error:'idempotency_key_conflict'},409);}await recordOutcome('replayed');return json(prior.response);}
   }
   failureStage='save_load';
-  const [loaded]=await Promise.all([
+  const [loaded,,liveModes]=await Promise.all([
    services.rpc<LoadedGame>(loadRpc,{p_account_id:accountId}),
    request.method==='GET'?recordActivity('foreground'):Promise.resolve(),
+   request.method==='GET'&&services.liveModes?services.liveModes(accountId).catch(()=>[] as readonly string[]):Promise.resolve([] as readonly string[]),
   ]);
   // A stored legacy claim must be frozen using trusted server data BEFORE the
   // old account projection is migrated to the currently active character.
@@ -252,7 +255,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
     }catch{/* Fail closed: no unverified XP or gathering-speed bonus. */}}})(),
    ]);
   }
-  const readSnapshot={state,version:loaded.version,serverNow:loaded.serverNow,accountId};
+  const readSnapshot={state,version:loaded.version,serverNow:loaded.serverNow,accountId,...(liveModes.length?{liveModes}:{})};
   if(!body||!command){
    // Metadata only: do not persist effects in GameState or a command receipt.
    // The existing revision fence binds this read to the same authoritative save.

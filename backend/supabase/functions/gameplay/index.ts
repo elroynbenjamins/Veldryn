@@ -74197,9 +74197,10 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
         }
       }
       failureStage = "save_load";
-      const [loaded] = await Promise.all([
+      const [loaded, , liveModes2] = await Promise.all([
         services2.rpc(loadRpc, { p_account_id: accountId }),
-        request.method === "GET" ? recordActivity("foreground") : Promise.resolve()
+        request.method === "GET" ? recordActivity("foreground") : Promise.resolve(),
+        request.method === "GET" && services2.liveModes ? services2.liveModes(accountId).catch(() => []) : Promise.resolve([])
       ]);
       if (privateGrants && !Array.isArray(loaded.ultraLuxeCollectionIds)) throw new Error("ultra_luxe_grant_projection_missing");
       const trustedCollectionIds = privateGrants ? loaded.ultraLuxeCollectionIds.map((id2) => {
@@ -74249,7 +74250,7 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
           })()
         ]);
       }
-      const readSnapshot = { state, version: loaded.version, serverNow: loaded.serverNow, accountId };
+      const readSnapshot = { state, version: loaded.version, serverNow: loaded.serverNow, accountId, ...liveModes2.length ? { liveModes: liveModes2 } : {} };
       if (!body || !command) {
         const treeEnabled = !adminQa && (encounterTreeAuthorityActiveV2(services2, loaded.serverNow) || encounterTreeAuthorityActiveV2({ statTreeAuthorityFromMs: services2.soloStatTreeAuthorityFromMs }, loaded.serverNow));
         if (treeEnabled && state.character && loaded.characterId !== state.character.id) throw new GameplayError("stale_state", 409);
@@ -76640,6 +76641,67 @@ function guildBossAttemptHandlerV1(services2) {
   };
 }
 
+// online/tester-gate-v1.ts
+var LIVE_MODE_GATE_KEYS_V1 = {
+  world_boss: "feature.world_boss.live",
+  party_events: "feature.party_events_weekly.live",
+  player_market: "feature.player_market.live"
+};
+var LIVE_MODES_V1 = Object.keys(LIVE_MODE_GATE_KEYS_V1);
+var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[89ab0-9a-f]{12}$/i;
+function parseTesterGateV1(rows3) {
+  if (rows3.length !== 1) return null;
+  let value;
+  const raw2 = rows3[0].current_value;
+  try {
+    value = typeof raw2 === "string" ? JSON.parse(raw2) : raw2;
+  } catch {
+    return null;
+  }
+  if (!value || typeof value !== "object") return null;
+  if (value.mode === "all") return { mode: "all" };
+  if (value.mode === "accounts" && Array.isArray(value.accounts) && value.accounts.length <= 500 && value.accounts.every((a) => typeof a === "string" && UUID.test(a)))
+    return { mode: "accounts", accounts: new Set(value.accounts.map((a) => a.toLowerCase())) };
+  return null;
+}
+function testerGateAllowsV1(gate, accountId) {
+  if (!gate || typeof accountId !== "string") return false;
+  return gate.mode === "all" || gate.accounts.has(accountId.toLowerCase());
+}
+function openTesterGatesV1(rows3, nowMs) {
+  const open = {};
+  for (const mode of LIVE_MODES_V1) {
+    const matching = rows3.filter((row2) => row2.config_key === LIVE_MODE_GATE_KEYS_V1[mode]);
+    if (matching.length !== 1) continue;
+    const row = matching[0], from = row.active_from === null ? -Infinity : Date.parse(row.active_from), until = row.active_until === null ? Infinity : Date.parse(row.active_until);
+    if (row.enabled !== true || row.exposure !== "server_only" || row.value_type !== "json" || Number(row.rollout_percent) !== 100 || !(from <= nowMs) || !(until > nowMs)) continue;
+    const gate = parseTesterGateV1([row]);
+    if (gate) open[mode] = gate;
+  }
+  return open;
+}
+function liveModesLoaderV1(readRows, now = Date.now, ttlMs = 3e4, staleMs = 3e5) {
+  let rows3 = [], readAt = -Infinity, triedAt = -Infinity, pending;
+  const refresh = () => pending ??= (async () => {
+    try {
+      const next = await readRows();
+      if (!Array.isArray(next)) throw Error("live_modes_invalid");
+      rows3 = next;
+      readAt = now();
+    } catch {
+    } finally {
+      triedAt = now();
+      pending = void 0;
+    }
+  })();
+  return async (accountId) => {
+    if (now() - triedAt >= ttlMs) await refresh();
+    if (now() - readAt > staleMs) return [];
+    const gates = openTesterGatesV1(rows3, now());
+    return LIVE_MODES_V1.filter((mode) => testerGateAllowsV1(gates[mode] ?? null, accountId));
+  };
+}
+
 // src/server/combat/v2/stat-tree-constellation.generated.ts
 var CONSTELLATION_POLICY_VERSION_V22 = "stat-constellation-v2-20261209";
 var STAT_TREE_CAPS_V22 = Object.freeze({ "physicalDamageBps": 1800, "critChanceBps": 1200, "accuracyFlat": 101, "accuracyBps": 720, "hasteBps": 4e3, "defenseBps": 1920, "maxHpBps": 2160, "healingPowerBps": 2160, "shieldStrengthBps": 1800, "wardBps": 720, "fireDamageBps": 1800, "fireResistanceBps": 1440, "iceDamageBps": 1800, "iceResistanceBps": 1440, "shadowDamageBps": 1800, "shadowResistanceBps": 1440, "arcaneDamageBps": 1800, "arcaneResistanceBps": 1440, "natureDamageBps": 1800, "natureResistanceBps": 1440, "attackFlat": 120, "defenseFlat": 240, "maxHpFlat": 600, "healingPowerFlat": 120, "damageReductionBps": 960, "retaliationBps": 1440, "critDamageBps": 3600, "penetrationBps": 2400 });
@@ -77817,7 +77879,16 @@ if (Deno.env.get("SOLO_STAT_TREE_AUTHORITY") === "true" && (!Number.isSafeIntege
 var soloTalentRequested = Deno.env.get("SOLO_TALENT_AUTHORITY") === "true";
 var soloTalentAuthority = soloTalentRequested && Deno.env.get("SOLO_STAT_TREE_AUTHORITY") === "true" && Number.isSafeInteger(soloTreeFrom) && soloTreeFrom > 0 && compactSkillAuthority;
 if (soloTalentRequested && !soloTalentAuthority) console.warn("gameplay_solo_talent_authority_disabled_missing_prerequisite");
+var liveModes = liveModesLoaderV1(async () => {
+  const response = await fetch(
+    `${url}/rest/v1/ops_remote_config?select=config_key,current_value,enabled,exposure,value_type,rollout_percent,active_from,active_until&config_key=in.(${Object.values(LIVE_MODE_GATE_KEYS_V1).join(",")})`,
+    { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` }, signal: AbortSignal.timeout(1e3) }
+  );
+  if (!response.ok) throw Error("live_modes_unavailable");
+  return await response.json();
+});
 var services = {
+  liveModes,
   soloStatTreeAuthorityFromMs: Deno.env.get("SOLO_STAT_TREE_AUTHORITY") === "true" ? soloTreeFrom : void 0,
   soloTalentAuthority,
   soloTalentRuntimeFactory: soloHuntTalentRuntimeFactoryV2,

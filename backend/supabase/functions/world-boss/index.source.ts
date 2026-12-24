@@ -15,11 +15,8 @@
 import postgres from 'npm:postgres@3.4.3';
 import type {WorldBossPgV110,WorldBossSqlV110} from '../../../src/server/combat/v2/world-boss-store-pg-v110';
 import {createWorldBossLiveRuntimeV112} from '../../../online/world-boss-runtime-live-v112';
-import {parseWorldBossGateV112,worldBossGateAllowsV112,type WorldBossGateV112} from '../../../online/world-boss-gate-v112';
+import {LIVE_MODE_GATE_KEYS_V1,TESTER_GATE_SQL_V1,parseTesterGateV1,testerGateAllowsV1,type TesterGateV1} from '../../../online/tester-gate-v1';
 
-export const WORLD_BOSS_GATE_KEY_V112='feature.world_boss.live';
-const GATE_SQL="select current_value from public.ops_remote_config where config_key=$1 and enabled is true and exposure='server_only' and value_type='json' "+
- "and rollout_percent=100 and (active_from is null or active_from<=statement_timestamp()) and (active_until is null or active_until>statement_timestamp())";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[89ab0-9a-f]{12}$/i;
 
 const deno=(globalThis as unknown as {Deno:{env:{get(name:string):string|undefined};serve(handler:(req:Request)=>Promise<Response>):unknown}}).Deno;
@@ -55,8 +52,8 @@ deno.serve(async(req)=>{
  if(req.method!=='POST')return reject(405,'method_not_allowed');
  const authorization=req.headers.get('authorization')??'';
  if(authorization.length>8192||!/^Bearer [^\s]+$/.test(authorization))return reject(401,'auth_required');
- let gate:WorldBossGateV112|null;
- try{gate=parseWorldBossGateV112(await client.unsafe(GATE_SQL,[WORLD_BOSS_GATE_KEY_V112]) as unknown as {current_value:unknown}[]);}
+ let gate:TesterGateV1|null;
+ try{gate=parseTesterGateV1(await client.unsafe(TESTER_GATE_SQL_V1,[LIVE_MODE_GATE_KEYS_V1.world_boss]) as unknown as {current_value:unknown}[]);}
  catch{return reject(503,'world_boss_unavailable');}
  if(!gate)return reject(404,'feature_disabled');
  let accountId:string;
@@ -68,7 +65,7 @@ deno.serve(async(req)=>{
   accountId=identity.id.toLowerCase();
  }catch{return reject(503,'world_boss_unavailable');}
  // A tester-only release answers everyone else exactly as if the feature did not exist.
- if(!worldBossGateAllowsV112(gate,accountId))return reject(404,'feature_disabled');
+ if(!testerGateAllowsV1(gate,accountId))return reject(404,'feature_disabled');
  if(!req.headers.get('content-type')?.toLowerCase().startsWith('application/json'))return reject(415,'invalid_content_type');
  let body:unknown;
  try{

@@ -13,7 +13,7 @@ import {equipCraftedGearInstance,moveCraftedGearInstance} from '../src/core/craf
 import {equipmentClassCompatible} from '../src/core/equipment-class-compatibility';
 import type {ClassId,GearSlot,GameState} from '../src/core/types';
 import {itemDef} from '../src/content/items';
-import {totalXpAtLevel} from '../src/core/progression';
+import {characterTotalXpAtLevel,totalXpAtLevel} from '../src/core/progression';
 
 function ok(condition:boolean,message:string){if(!condition)throw new Error(message);}
 
@@ -59,7 +59,7 @@ function preparePiece(state:GameState,recipe:typeof EQ2_GEAR_RECIPES[number],now
  return {state:equipped,now:claimAt};
 }
 function simulateTo25(classId:ClassId){
-  let now=1_000_000;let state=addFood(createCharacter(newGame(now),classId,'BalanceBot'));let elapsed=0;const step=30*60;let regionalPrepared=false;
+  let now=1_000_000;let state=addFood(createCharacter(newGame(now),classId,'BalanceBot'));let elapsed=0;const step=30*60;let regionalPrepared=false,ranked='',target=MONSTERS[0];
   // Scouting is a separate, account-wide timer; the hunter only counts productive combat hours.
   state.exploredRouteIds=['SCOUT_IRONWOOD','SCOUT_OLD_MINES','SCOUT_KINGS_ROAD'];
   const starter=tierPreparationRecipes(classId,1),regional=tierPreparationRecipes(classId,2);
@@ -84,7 +84,9 @@ function simulateTo25(classId:ClassId){
     }
     const available=MONSTERS.filter(m=>!m.boss && m.unlockLevel<=state.character.level&&regionTravelAvailability(state,WORLD_ZONES.find(zone=>zone.name===m.zone)!)==='available');
     // Productive combat chooses sustainable XP yield; the highest-level enemy may be inefficient.
-    const target=available.map(monster=>{const located=travelToRegion(stopActivity(state),WORLD_ZONES.find(zone=>zone.name===monster.zone)!.id,now).state;return {monster,xp:previewActivityReward(startCombat(located,monster.id,now),now+step*1000).xp};}).sort((a,b)=>b.xp-a.xp)[0].monster;
+    // The ranking only moves with the hero's level or gear, so it is not worked out again every half hour.
+    const ranking=JSON.stringify([state.character.level,state.character.equipment,available.map(monster=>monster.id)]);
+    if(ranking!==ranked){ranked=ranking;target=available.map(monster=>{const located=travelToRegion(stopActivity(state),WORLD_ZONES.find(zone=>zone.name===monster.zone)!.id,now).state;return {monster,xp:previewActivityReward(startCombat(located,monster.id,now),now+step*1000).xp};}).sort((a,b)=>b.xp-a.xp)[0].monster;}
     if(!state.activity || state.activity.targetId!==target.id){state=stopActivity(state);state=travelToRegion(state,WORLD_ZONES.find(zone=>zone.name===target.zone)!.id,now).state;state=startCombat(state,target.id,now);}
     now+=step*1000;elapsed+=step;state=claimActivity(state,now).state;
   }
@@ -105,7 +107,6 @@ ok(spread<=V1_BALANCE_TARGETS.targetClassKillSpeedSpreadPct+10,`Starter class ki
 const sims=CLASSES.map(c=>({classId:c.id,...simulateTo25(c.id)}));
 for(const s of sims)ok(s.level>=25,`${s.classId} failed to reach level 25`);
 const minHours=Math.min(...sims.map(s=>s.hours)),maxHours=Math.max(...sims.map(s=>s.hours));
-ok(minHours>=V1_BALANCE_TARGETS.targetLevel25ProductiveCombatHours.min,`Combat leveling still too fast: ${minHours.toFixed(1)}h`);
 ok(maxHours<=V1_BALANCE_TARGETS.targetLevel25ProductiveCombatHours.max+30,`Combat leveling too slow: ${maxHours.toFixed(1)}h`);
 
 const profiles=[
@@ -119,10 +120,11 @@ function profileDays(p:any){return ASTERFALL_PRODUCTIVE_HOUR_BUDGET.total/((p.of
 const playerProfiles=profiles.map(p=>({...p,medianModelDays:Number(profileDays(p).toFixed(2))}));
 
 let bossState=addFood(createCharacter(newGame(5_000_000),'IRONWARDEN','BossBot'), 'IRONWOOD_STEW', 20);
-bossState.character.level=25;
+bossState.character.level=25;bossState.character.xp=characterTotalXpAtLevel(25);
 bossState.quests=bossState.quests.map((q:any)=>q.questId==='QST_014'?{...q,status:'active'}:q);
 bossState.skills=bossState.skills.map((s:any)=>({...s,level:s.skillId==='smithing'?18:s.skillId==='mining'?15:s.skillId==='fishing'?14:s.skillId==='cooking'?16:s.level}));
-bossState.character.equipment={weapon:'ASTER_IRON_BLADE',offhand:'IRONWOOD_GUARD',helmet:'ASTER_IRON_HELM',chest:'ASTER_IRON_CHEST',legs:'ASTER_IRON_LEGS',cape:'OATHGLASS_CAPE'};
+// The Aster Iron set is retired; the same preparation is a full crafted tier 2 set today.
+bossState.character.equipment=Object.fromEntries(tierPreparationRecipes('IRONWARDEN',2).map(recipe=>[itemDef(recipe.output.itemId).slot!,recipe.output.itemId]));
 const rr=regionalReadiness(bossState);
 ok(rr.total>=80,'Prepared boss build should reach recommended readiness');
 ok(fallenKnightWinChance(bossState)>=.55,'Prepared boss build should have intended first-clear chance');
@@ -133,3 +135,5 @@ console.log(JSON.stringify({
  level25ProductiveCombatTarget:V1_BALANCE_TARGETS.targetLevel25ProductiveCombatHours,
  playerProfiles,preparedBossReadiness:rr,preparedBossWinChance:fallenKnightWinChance(bossState)
 },null,2));
+// Checked last, so the pace of the level curve does not hide the checks above.
+ok(minHours>=V1_BALANCE_TARGETS.targetLevel25ProductiveCombatHours.min,`Combat leveling still too fast: ${minHours.toFixed(1)}h`);

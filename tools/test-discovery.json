@@ -36,6 +36,10 @@
     "backend/src/server/combat/v2/__tests__/equipment-universal-forge-affix-preview.ts": "Frozen review of an unreleased pre-launch Forge proposal against the old 169-piece catalogue; no app or server route uses the reviewed module."
   },
   "ownerDecision": {
+    "apps/mobile/tests/progression-balance.ts": {
+      "expect": "Combat leveling still too fast: 55.5h",
+      "reason": "Combat level 25 takes 55 to 78 productive hours, depending on the class; the written target is 175 to 288. The 2.0 level curve was shortened on purpose, but the target was never updated. Confirm the new pace as the target or slow the curve."
+    },
     "backend/src/server/coop/__tests__/phase12-balance.ts": {
       "expect": "outside it: restoration_baseline 97.7%, utility_baseline 99.7%.",
       "reason": "Co-op Tier I is cleared in 97.7% and 99.7% of 1000 runs by the two reference parties; the intended band is 90 to 97%. It rose with the class skills of 2.0. Retune the tier or accept a new band."
@@ -84,6 +88,7 @@
     "backend/src/server/combat/v2/__tests__/party-sync-ten-slot-matrix.ts": 26,
     "backend/tests/eq2-save-processing-sql-disposable.cjs": 26,
     "backend/tests/eq2-training-queue-sql-disposable.cjs": 26,
+    "apps/mobile/tests/progression-balance.ts": 40,
     "apps/mobile/tests/frost-wyrm-gear-balance.ts": 25,
     "backend/tests/eq2-multi-training-sql-disposable.cjs": 25,
     "backend/tests/eq2-starter-material-sql-disposable.cjs": 25,

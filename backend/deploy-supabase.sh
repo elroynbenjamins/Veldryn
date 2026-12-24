@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Deploy Veldryn Supabase migrations + the gameplay/coop Edge Functions to
+# Deploy Veldryn Supabase migrations + the gameplay/coop/choice-loadouts Edge
+# Functions to
 # staging, let you verify, then (on explicit confirmation) to production.
 #
 # This script performs the deploy; it does NOT generate the Edge bundle. Run the
@@ -16,7 +17,10 @@ set -euo pipefail
 
 STAGING_REF="iqfmmpvwanvvmxcftfxw"
 PRODUCTION_REF="nyjwigipamnvpdvpauuv"
-FUNCTIONS=("gameplay" "coop")
+# Every Edge Function built from the repo. choice-loadouts was missing here
+# while the release workflow deployed it, so this script shipped two of the
+# three and left the third serving older content. Keep the list complete.
+FUNCTIONS=("gameplay" "coop" "choice-loadouts")
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SUPABASE_DIR="$ROOT/backend/supabase"
@@ -32,8 +36,12 @@ fi
 sb() { npx --yes supabase "$@"; }
 
 verify_bundle() {
-  echo "==> Verifying committed gameplay Edge bundle matches the shared engine"
+  echo "==> Verifying committed gameplay/coop Edge bundles match the shared engine"
   node "$ROOT/tools/verify-gameplay-edge.mjs"
+  # choice-loadouts is generated from its own source, so the engine check above
+  # says nothing about it. Without this it can fall behind unnoticed.
+  echo "==> Verifying committed choice-loadouts Edge bundle matches its source"
+  node "$ROOT/tools/verify-choice-edge.mjs"
 }
 
 deploy_env() {

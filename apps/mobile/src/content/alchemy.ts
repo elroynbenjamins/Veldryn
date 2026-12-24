@@ -130,3 +130,9 @@ export const potionTier=(id:string|undefined):PotionTier|undefined=>potionDef(id
  * Reserve with the canonical recipe ID so claims and save validation stay deterministic. */
 export const alchemyRecipeDef=(id:string)=>ALCHEMY_RECIPES.find(recipe=>recipe.id===id)
   ??ALCHEMY_RECIPES.find(recipe=>recipe.output.itemId===id);
+/** Recipes nobody can start any more. A brew that was already running keeps its save readable and finishes. */
+const RETIRED_ALCHEMY_RECIPES:readonly AlchemyRecipe[]=[
+  {id:'BREW_VERDANT_BINDING_RESIN_BULK',name:'Verdant Binding Resin',skillId:'alchemy',level:1,seconds:450,xp:475,gold:110,inputs:[{itemId:'DEWLEAF',quantity:35},{itemId:'MOSS_FIBER',quantity:60},{itemId:'WISP_DUST',quantity:20},{itemId:'ASTERFALL_BOTANICAL_ESSENCE',quantity:4}],output:{itemId:'VERDANT_BINDING_RESIN',quantity:5}},
+];
+/** The recipe of a brew in a save, also when it can no longer be started. */
+export const savedAlchemyRecipeDef=(id:string)=>alchemyRecipeDef(id)??RETIRED_ALCHEMY_RECIPES.find(recipe=>recipe.id===id);

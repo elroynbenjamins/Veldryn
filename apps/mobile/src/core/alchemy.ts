@@ -1,6 +1,6 @@
 import {captureSkillAffinity,affinityXpRemainderKey} from './class-skill-affinities';
 import {professionActionPace} from './profession-action-pace';
-import {alchemyRecipeDef,COMBAT_POTION_CRAFT_COST_MULTIPLIER,MAX_ALCHEMY_BATCHES,potionDef,POTION_SEAL_RESIN} from '../content/alchemy';
+import {alchemyRecipeDef,savedAlchemyRecipeDef,COMBAT_POTION_CRAFT_COST_MULTIPLIER,MAX_ALCHEMY_BATCHES,potionDef,POTION_SEAL_RESIN} from '../content/alchemy';
 import type {GameState,ItemStack,RewardBundle} from './types';
 import type {ActivePreparation,AlchemyBatchState} from './alchemy-types';
 import {characterPermanentMultipliers} from './permanent-boosts';
@@ -167,7 +167,7 @@ function permittedRevisionInputs(recipeId:string,current:readonly ItemStack[],sa
 }
 /** Reject unreadable escrow, rather than silently deleting paid ingredients on load. */
 export function normalizeAlchemyBatch(value:unknown,targetId:string):AlchemyBatchState {
-  const b=value as AlchemyBatchState|undefined,recipe=alchemyRecipeDef(targetId);
+  const b=value as AlchemyBatchState|undefined,recipe=savedAlchemyRecipeDef(targetId);
   const integer=(n:unknown,min:number,max:number)=>Number.isSafeInteger(n)&&Number(n)>=min&&Number(n)<=max;
   // Existing reservations may contain multiple operations from older saves; let them finish safely.
   const valid=!!b&&!!recipe&&b.version===1&&b.recipeId===targetId&&integer(b.totalBatches,1,MAX_ALCHEMY_BATCHES)&&integer(b.remainingBatches,1,b.totalBatches)&&

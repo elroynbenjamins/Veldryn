@@ -16,7 +16,7 @@ import {characterLoadoutPreviewState,normalizeCharacterLoadouts} from '../../../
 import {projectSavedLoadoutNativeStatGemsV2,projectWornNativeStatGemsV2} from '../../../apps/mobile/src/core/native-gem-stat-preview-v2';
 import {equipmentCraftQueueModel} from '../../../apps/mobile/src/core/equipment-crafting-queue';
 import {activityQueueHandoffStatus,currentQueueProgressLabel} from '../../../apps/mobile/src/core/activity-queue';
-import {alchemyRecipeDef} from '../../../apps/mobile/src/content/alchemy';
+import {alchemyRecipeDef,savedAlchemyRecipeDef} from '../../../apps/mobile/src/content/alchemy';
 import {normalizeAlchemyBatch} from '../../../apps/mobile/src/core/alchemy';
 import {normalizeProcessingBatch,processingRecipeDef} from '../../../apps/mobile/src/core/processing';
 import {createScoutActionQueue,type ScoutActionTransport} from '../../../apps/mobile/src/core/scouting-action-queue-review';
@@ -130,7 +130,7 @@ const REMOVED_RECIPES=new Set(['ENCHANT_OATHGLASS_CAPE','ENCHANT_THORN_RING','EN
 function releasedRecipes(){
  const released=JSON.parse(readFileSync(join(fixtures,'released-recipes.json'),'utf8')) as Record<string,string[]>;let lists=0;
  for(const [id,versions] of Object.entries(released)){
-  const brew=alchemyRecipeDef(id),recipe=brew??processingRecipeDef(id);
+  const brew=savedAlchemyRecipeDef(id),recipe=brew??processingRecipeDef(id);
   assert.equal(!recipe,REMOVED_RECIPES.has(id),`${id}: a released recipe disappeared; keep it readable or explain it in REMOVED_RECIPES`);
   if(!recipe)continue;
   for(const version of versions){
@@ -141,6 +141,7 @@ function releasedRecipes(){
    assert.deepEqual(loaded.inputsPerBatch,inputs);lists++;
   }
   const current=recipe.inputs.map(row=>row.itemId+':'+row.quantity).sort().join(',');
+  if(id==='BREW_VERDANT_BINDING_RESIN_BULK')assert.equal(alchemyRecipeDef(id),undefined,'a retired recipe cannot be started');
   assert.ok(versions.includes(current),`${id} changed. Run node tools/released-recipes.mjs so its new ingredients are recorded.`);
  }
  return lists;

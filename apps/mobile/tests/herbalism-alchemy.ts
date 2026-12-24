@@ -64,7 +64,7 @@ const qty=(s:GameState,id:string)=>storedQuantity([...s.inventory.stacks,...s.ba
 // Counts are derived from the Equipment 2.0 additions rather than hardcoded: HERB_NODES splices in
 // EQ2_HERB_NODES and ALCHEMY_RECIPES splices in EQ2_ALCHEMY_RECIPES, so the previous literals (11
 // nodes, 25 recipes) went stale the moment 2.0 content landed.
-test('catalog has the authored regional herb nodes plus the 2.0 beds, twelve potions and eight equipment infusions',()=>{equal(HERB_NODES.length,14+EQ2_HERB_NODES.length,'nodes');equal(POTIONS.length,12,'potions');equal(ALCHEMY_EQUIPMENT_INFUSIONS.length,8,'equipment infusions');equal(ALCHEMY_RECIPES.length,29+EQ2_ALCHEMY_RECIPES.length,'recipes');equal(new Set(ITEMS.map(i=>i.id)).size,ITEMS.length,'item IDs unique');equal(new Set(ALCHEMY_RECIPES.map(r=>r.id)).size,ALCHEMY_RECIPES.length,'recipeIDs');});
+test('catalog has the authored regional herb nodes plus the 2.0 beds, twelve potions and eight equipment infusions',()=>{equal(HERB_NODES.length,14+EQ2_HERB_NODES.length,'nodes');equal(POTIONS.length,12,'potions');equal(ALCHEMY_EQUIPMENT_INFUSIONS.length,8,'equipment infusions');equal(ALCHEMY_RECIPES.length,28+EQ2_ALCHEMY_RECIPES.length,'recipes');equal(new Set(ITEMS.map(i=>i.id)).size,ITEMS.length,'item IDs unique');equal(new Set(ALCHEMY_RECIPES.map(r=>r.id)).size,ALCHEMY_RECIPES.length,'recipeIDs');});
 test('healing potions have 20/35/50% HP recovery, fivefold crafting costs and triple XP',()=>{
  const expected=[
   {id:'DEWLEAF_DRAUGHT',healing:.20,materials:[{itemId:'DEWLEAF',quantity:15}],gold:30,xp:255},

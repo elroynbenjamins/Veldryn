@@ -1382,7 +1382,7 @@ async function main(){
  assert.ok((guildQuestCalls[0].p_contributions as Array<{kind:string;units:number}>).some(e=>e.kind==='gathering'&&e.units>0),'actual quest units preserved');
  // The healing potion recipe now charges five times the original ingredients.
  const dewleafCost=alchemyRecipeDef('BREW_DEWLEAF_DRAUGHT')!.inputs.find(input=>input.itemId==='DEWLEAF')!.quantity;
- state={...state!,inventory:{...state!.inventory,stacks:state!.inventory.stacks.map(stack=>stack.itemId==='DEWLEAF'?{...stack,quantity:dewleafCost}:stack)}};
+ state={...state!,inventory:{...state!.inventory,stacks:state!.inventory.stacks.map(stack=>stack.itemId==='DEWLEAF'?{...stack,quantity:dewleafCost}:stack).concat({itemId:'VERDANT_BINDING_RESIN',quantity:1})}};
  assert.equal((await request({type:'stop'},'herb-stop-01',5)).status,200,'Herbalism activity stops online');
  assert.equal((await request({type:'alchemy_start',args:{id:'BREW_DEWLEAF_DRAUGHT',batches:1}},'brew-start-01',6)).status,200,'Alchemy reservation persists online');
  clock+=60000;

@@ -45,8 +45,12 @@ jobs:
         with:
           node-version: '22'
           cache: pnpm
-          cache-dependency-path: backend/pnpm-lock.yaml
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
       - run: pnpm --dir backend install --frozen-lockfile
+      # The co-op route test compiles game code that names react-native types.
+      - run: pnpm --dir apps/mobile install --frozen-lockfile
       - name: Compile the Rankings adapter and routes
         run: node backend/node_modules/typescript/lib/tsc.js -p backend/tsconfig.rankings.json
       - name: Adapter and route contracts

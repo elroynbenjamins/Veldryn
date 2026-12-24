@@ -3993,4 +3993,13 @@ export const TR_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Sign-in is busy. Please try again shortly.":"Giriş şu anda yoğun. Lütfen birazdan tekrar dene.",
  "Hold the Wardling’s restoring ward open for longer.":"Wardling'in iyileştiren korumasını daha uzun süre açık tut.",
  "Luxe sets equip their matching title, badge and animated name. Your pet stays unchanged.":"Luxe setleri, eşleşen unvanı, rozeti ve animasyonlu adı da kuşandırır. Evcil hayvanın değişmez.",
+ "Luxe set equipped, including title, badge and animated name.":"Luxe seti; unvan, rozet ve animasyonlu adla birlikte kuşanıldı.",
+ "Luxe equip undone.":"Luxe kuşanma geri alındı.",
+ "Undo recovered. Current look refreshed.":"Geri alındı. Mevcut görünümün yenilendi.",
+ "Undo could not be confirmed. Retry or refresh your look.":"Geri alma onaylanamadı. Tekrar dene veya görünümünü yenile.",
+ "A matching Luxe scene and frame bring their own effect. To show no effect, change the scene or the frame.":"Bir Luxe sahnesi ve eşleşen çerçevesi kendi efektini getirir. Efekt göstermemek için sahneyi veya çerçeveyi değiştir.",
+ "Finish saving your current look first.":"Önce mevcut görünümünün kaydedilmesini tamamla.",
+ "Full set ownership could not be confirmed.":"Tam sete sahip olduğun onaylanamadı.",
+ "Scenes":"Sahneler",
+ "Frames":"Çerçeveler",
 };

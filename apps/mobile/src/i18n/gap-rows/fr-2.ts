@@ -3858,4 +3858,13 @@ export const FR_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Sign-in is busy. Please try again shortly.":"La connexion est saturée. Réessayez dans un instant.",
  "Hold the Wardling’s restoring ward open for longer.":"Maintenez plus longtemps la protection régénératrice du Wardling.",
  "Luxe sets equip their matching title, badge and animated name. Your pet stays unchanged.":"Les ensembles Luxe équipent leur titre, leur badge et leur nom animé assortis. Votre familier reste inchangé.",
+ "Luxe set equipped, including title, badge and animated name.":"Ensemble Luxe équipé, avec le titre, le badge et le nom animé.",
+ "Luxe equip undone.":"Équipement Luxe annulé.",
+ "Undo recovered. Current look refreshed.":"Annulation effectuée. Votre apparence actuelle a été actualisée.",
+ "Undo could not be confirmed. Retry or refresh your look.":"L’annulation n’a pas pu être confirmée. Réessayez ou actualisez votre apparence.",
+ "A matching Luxe scene and frame bring their own effect. To show no effect, change the scene or the frame.":"Une scène Luxe et son cadre assorti ont leur propre effet. Pour n’afficher aucun effet, changez la scène ou le cadre.",
+ "Finish saving your current look first.":"Terminez d’abord l’enregistrement de votre apparence actuelle.",
+ "Full set ownership could not be confirmed.":"La possession de l’ensemble complet n’a pas pu être confirmée.",
+ "Scenes":"Scènes",
+ "Frames":"Cadres",
 };

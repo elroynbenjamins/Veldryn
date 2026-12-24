@@ -3658,4 +3658,11 @@ export const DE_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Sign-in is busy. Please try again shortly.":"Die Anmeldung ist gerade ausgelastet. Bitte versuche es gleich noch einmal.",
  "Hold the Wardling’s restoring ward open for longer.":"Halte den heilenden Schutz des Wardlings länger aufrecht.",
  "Luxe sets equip their matching title, badge and animated name. Your pet stays unchanged.":"Luxe-Sets legen den passenden Titel, das Abzeichen und den animierten Namen an. Dein Haustier bleibt unverändert.",
+ "Luxe set equipped, including title, badge and animated name.":"Luxe-Set angelegt, einschließlich Titel, Abzeichen und animiertem Namen.",
+ "Luxe equip undone.":"Luxe-Anlegen rückgängig gemacht.",
+ "Undo recovered. Current look refreshed.":"Rückgängig gemacht. Dein aktuelles Aussehen wurde neu geladen.",
+ "Undo could not be confirmed. Retry or refresh your look.":"Das Rückgängigmachen konnte nicht bestätigt werden. Versuche es erneut oder lade dein Aussehen neu.",
+ "A matching Luxe scene and frame bring their own effect. To show no effect, change the scene or the frame.":"Eine Luxe-Szene mit passendem Rahmen bringt ihren eigenen Effekt mit. Wechsle die Szene oder den Rahmen, um keinen Effekt anzuzeigen.",
+ "Scenes":"Szenen",
+ "Frames":"Rahmen",
 };

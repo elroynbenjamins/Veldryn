@@ -3876,4 +3876,13 @@ export const NL_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Sign-in is busy. Please try again shortly.":"Aanmelden is druk bezet. Probeer het zo opnieuw.",
  "Hold the Wardling’s restoring ward open for longer.":"Houd de herstellende bescherming van de Wardling langer open.",
  "Luxe sets equip their matching title, badge and animated name. Your pet stays unchanged.":"Luxe-sets rusten de bijpassende titel, badge en geanimeerde naam uit. Je huisdier blijft ongewijzigd.",
+ "Luxe set equipped, including title, badge and animated name.":"Luxe-set uitgerust, inclusief titel, badge en geanimeerde naam.",
+ "Luxe equip undone.":"Luxe-uitrusting ongedaan gemaakt.",
+ "Undo recovered. Current look refreshed.":"Ongedaan gemaakt. Je huidige uiterlijk is vernieuwd.",
+ "Undo could not be confirmed. Retry or refresh your look.":"Kon niet bevestigen dat het ongedaan is gemaakt. Probeer het opnieuw of vernieuw je uiterlijk.",
+ "A matching Luxe scene and frame bring their own effect. To show no effect, change the scene or the frame.":"Een Luxe-scène met de bijpassende lijst heeft een eigen effect. Wijzig de scène of de lijst om geen effect te tonen.",
+ "Finish saving your current look first.":"Sla eerst je huidige uiterlijk volledig op.",
+ "Full set ownership could not be confirmed.":"Kon niet bevestigen dat je de volledige set bezit.",
+ "Scenes":"Scènes",
+ "Frames":"Lijsten",
 };

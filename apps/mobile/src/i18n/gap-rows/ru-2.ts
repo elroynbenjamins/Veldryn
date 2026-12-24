@@ -3700,4 +3700,13 @@ export const RU_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Sign-in is busy. Please try again shortly.":"Вход перегружен. Попробуйте ещё раз чуть позже.",
  "Hold the Wardling’s restoring ward open for longer.":"Дольше удерживайте целебную защиту Wardling.",
  "Luxe sets equip their matching title, badge and animated name. Your pet stays unchanged.":"Наборы Luxe надевают свой титул, значок и анимированное имя. Ваш питомец не меняется.",
+ "Luxe set equipped, including title, badge and animated name.":"Набор Luxe надет, включая титул, значок и анимированное имя.",
+ "Luxe equip undone.":"Надевание набора Luxe отменено.",
+ "Undo recovered. Current look refreshed.":"Изменение отменено. Ваш текущий облик обновлён.",
+ "Undo could not be confirmed. Retry or refresh your look.":"Не удалось подтвердить отмену. Повторите попытку или обновите облик.",
+ "A matching Luxe scene and frame bring their own effect. To show no effect, change the scene or the frame.":"У сцены Luxe с подходящей рамкой есть собственный эффект. Чтобы убрать эффект, смените сцену или рамку.",
+ "Finish saving your current look first.":"Сначала дождитесь сохранения текущего облика.",
+ "Full set ownership could not be confirmed.":"Не удалось подтвердить, что у вас есть полный набор.",
+ "Scenes":"Сцены",
+ "Frames":"Рамки",
 };

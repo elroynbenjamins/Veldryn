@@ -3871,4 +3871,13 @@ export const IT_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Sign-in is busy. Please try again shortly.":"L'accesso è sovraccarico. Riprova tra poco.",
  "Hold the Wardling’s restoring ward open for longer.":"Mantieni attiva più a lungo la protezione curativa del Wardling.",
  "Luxe sets equip their matching title, badge and animated name. Your pet stays unchanged.":"I set Luxe equipaggiano titolo, distintivo e nome animato abbinati. Il tuo animale resta invariato.",
+ "Luxe set equipped, including title, badge and animated name.":"Set Luxe equipaggiato, con titolo, distintivo e nome animato.",
+ "Luxe equip undone.":"Equipaggiamento Luxe annullato.",
+ "Undo recovered. Current look refreshed.":"Modifica annullata. Il tuo aspetto attuale è stato aggiornato.",
+ "Undo could not be confirmed. Retry or refresh your look.":"Impossibile confermare l’annullamento. Riprova o aggiorna il tuo aspetto.",
+ "A matching Luxe scene and frame bring their own effect. To show no effect, change the scene or the frame.":"Una scena Luxe con la cornice abbinata ha un proprio effetto. Per non mostrarne alcuno, cambia la scena o la cornice.",
+ "Finish saving your current look first.":"Prima termina di salvare il tuo aspetto attuale.",
+ "Full set ownership could not be confirmed.":"Impossibile confermare che possiedi il set completo.",
+ "Scenes":"Scene",
+ "Frames":"Cornici",
 };

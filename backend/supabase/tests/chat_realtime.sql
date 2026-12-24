@@ -65,7 +65,7 @@ begin
   if exists (
     select 1 from public.chat_messages
     where channel_type <> 'world'
-      or channel_id not in ('world-1', 'world-2', 'world-3', 'world-4')
+      or channel_id not in ('world-1', 'world-2', 'world-3', 'world-4', 'world-5')
   ) then
     raise exception 'A non-member request can read a private chat channel';
   end if;

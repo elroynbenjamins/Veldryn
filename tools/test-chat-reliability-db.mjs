@@ -61,6 +61,19 @@ try{
   const rows=(await db.query(q)).rows;
   if(rows.length!==2||!rows.every(row=>["'world-1'","'world-2'","'world-3'","'world-4'","'world-5'"].every(id=>row.text.includes(id))))throw new Error(`Every World chat ${kind} must allow world-1 to world-5`);
  }
+ // The read-only production check must accept a message in every open channel and still report a private one.
+ const access=read('tests/chat_realtime.sql'),author='00000000-0000-4000-8000-0000000000c1';
+ await db.exec('create publication supabase_realtime for table public.chat_messages;grant select on public.chat_messages to authenticated');
+ // The check signs in through the newer claims setting, which the auth.uid() above does not read.
+ await db.exec(`create or replace function auth.uid() returns uuid language sql stable as $$select coalesce(nullif(current_setting('request.jwt.claim.sub',true),''),nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'sub')::uuid$$`);
+ await db.query('insert into auth.users(id) values($1)',[author]);
+ for(const id of ['world-1','world-2','world-3','world-4','world-5'])await db.query("insert into public.chat_messages(account_id,channel_type,channel_id,body) values($1,'world',$2,'access check')",[author,id]);
+ if(!(await db.exec(access)).some(result=>result.rows.some(row=>row.result?.startsWith('PASS:'))))throw new Error('The chat access check did not finish');
+ await db.exec(`create policy "leak" on public.chat_messages for select to authenticated using (channel_id='private')`);
+ await db.query("insert into public.chat_messages(account_id,channel_type,channel_id,body) values($1,'world','private','leak')",[author]);
+ const leak=await db.exec(access).then(()=>'',error=>error.message);await db.exec('rollback');
+ if(!leak.includes('can read a private chat channel'))throw new Error('The chat access check missed a readable private channel: '+leak);
+ await db.exec('drop policy "leak" on public.chat_messages;delete from public.chat_messages');await db.query('delete from auth.users where id=$1',[author]);
  const results=await db.exec(read('tests/chat_reliability.sql'));
  for(const result of results)for(const row of result.rows)console.log(row.result??row);
  console.log('PASS: actual PostgreSQL chat migration and RPCs; no external database accessed');

@@ -29,6 +29,12 @@ export function validateSocialEchoCandidates(value:unknown):SocialEchoCandidate[
  }
  return result;
 }
+/** Names of chosen allies that a fresh list no longer offers, e.g. after the
+ * other player switched character. Names come from the list they were picked from. */
+export function droppedSocialEchoNames(selectedIds:readonly string[],before:readonly SocialEchoCandidate[],after:readonly SocialEchoCandidate[]):string[]{
+ const available=new Set(after.map(row=>row.characterId));
+ return before.filter(row=>selectedIds.includes(row.characterId)&&!available.has(row.characterId)).map(row=>row.name);
+}
 export function validateSelectedSocialEchoCharacterIds(ids:readonly string[],candidates:readonly SocialEchoCandidate[],hostClassId:string,hostRole:string):void{
  if(ids.length>3||new Set(ids).size!==ids.length)throw new Error('invalid_echo_selection');
  const selected=ids.map(id=>candidates.find(row=>row.characterId===id));

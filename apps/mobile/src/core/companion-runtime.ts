@@ -240,8 +240,11 @@ export function companionAvailability(state:GameState,id:string):{status:Compani
   const assignment=(state.account.companionAssignments??[]).find(row=>row.status!=='claimed'&&row.status!=='cancelled'&&row.companionIds.includes(id));
   if(assignment)return {status:'expedition',label:assignment.status==='completed'?'Expedition complete':'On Expedition'};
   if(state.character?.equippedCombatCompanionId===id)return {status:'equipped',label:'Equipped'};
+  if(companionOnScoutingTrip(state,id))return {status:'scouting',label:'On scouting trip'};
   return {status:'available',label:'Available'};
 }
+/** The server refuses to equip a companion until its scouting report is collected. */
+export function companionOnScoutingTrip(state:Pick<GameState,'scoutingCustody'>,id:string){return state.scoutingCustody?.reservedCompanionIds.includes(id)===true;}
 export function recommendedCompanionTrialTeam(state:GameState,now=Date.now()){
   const owned=companionOwned(state),roles:CombatCompanionRole[]=['tank','damage','support'];
   const candidates=Object.keys(owned).filter(id=>{const status=companionAvailability(state,id).status;return status==='available'||status==='equipped';});
@@ -310,7 +313,7 @@ export function claimCompanionTraining(input:GameState,now:number):GameState{
  const last=sanctuary.lastTrainingClaimAtMs,day=86400000;
  if(last===undefined)return {...state,account:{...state.account,companionSanctuary:{...sanctuary,lastTrainingClaimAtMs:now}}};
  const days=Math.min(7,Math.floor(Math.max(0,now-last)/day));if(days<1)return state;
- const available=Object.keys(companionOwned(state)).filter(id=>{try{assertCompanionIdle(state,id);return true;}catch{return false;}});
+ const available=Object.keys(companionOwned(state)).filter(id=>{try{assertCompanionIdle(state,id);return !companionOnScoutingTrip(state,id);}catch{return false;}});
  state=awardUse(state,available,COMPANION_SANCTUARY_TRAINING_XP_PER_DAY[level as 1|2|3]*days,0,now);
  // One award per elapsed, claimed day. Repeated calls cannot mint XP without new time.
  if(available.length)state={...state,account:awardCompanionMasteryXp(state.account,companionMasteryAward('training',{days,eligible:available.length}))};

@@ -13,6 +13,7 @@ import {buildRemembranceFestivalView} from './remembrance-view';
 import {readRemembranceChronicle,type ChronicleRepository} from './remembrance-chronicle';
 import {withVerifiedUltraLuxeGrants} from '../../apps/mobile/src/core/ultra-luxe-grants';
 import {withoutDeletedProfileCosmetics} from '../../apps/mobile/src/core/deleted-profile-cosmetics';
+import {loadoutCompanionCandidates} from '../../apps/mobile/src/core/character-loadouts';
 import {newGame,refreshQuests} from '../../apps/mobile/src/core/game';
 import {accountExplorationProgress} from '../../apps/mobile/src/core/account-exploration-progress';
 import {compileGameplayCompactSkillsV2,encounterTreeAuthorityActiveV2,readGameplayTreeV2} from './gameplay-tree-authority-v2';
@@ -88,6 +89,9 @@ export interface GameplayServices{
 export class GameplayError extends Error{constructor(message:string,readonly status=400){super(message);}}
 /** Deleted Luxe collections whose grant rows may still exist. Never equippable. */
 const DELETED_ULTRA_LUXE_COLLECTION_IDS=new Set(['ascendant-draconic-dominion','ascendant-paradox-eternal','ascendant-celestial-sovereign','ascendant-abyssal-majesty']);
+/** Refusals of the save trigger that protects companions and characters on a scouting trip.
+ * Players get a stable code the app translates, never the raw database text. */
+const SCOUTING_CUSTODY_CODES:Readonly<Record<string,string>>={SCOUTING_COMPANION_RESERVED:'scouting_companion_reserved',SCOUTING_COMPANION_OWNERSHIP_RESERVED:'scouting_companion_ownership_reserved',SCOUTING_CHARACTER_RESERVED:'scouting_character_reserved'};
 interface LoadedGame {combatPowerAdjustment?:unknown;frostfallRedeemWindow?:unknown;ultraLuxeCollectionIds?:unknown;state:GameState|null;version:number;serverNow:number;characterId:string|null;walletGold:number|null;guildMember:boolean;liveEvent?:GameState['account']['liveEvent'];communityProgress:Record<string,number>}
 const headers={'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info,x-app-version,x-app-platform,x-veldryn-snapshot-mode,x-veldryn-snapshot-token','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers});
@@ -286,9 +290,11 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    throw new GameplayError('legacy_exploration_dispatch_closed');
    }
   }
+  let scoutingReserved:readonly string[]|undefined;
   if((services.scoutingCustodyAuthority===true||services.scoutingHostedCustodyAuthority===true)&&command.type.startsWith('companion_')){
    const reserved=await services.rpc<unknown>(services.scoutingHostedCustodyAuthority===true?'scouting_reserved_ids_server_v1':'scouting_reserved_ids_review_v1',{p_account_id:accountId});
    if(!Array.isArray(reserved)||reserved.some(id=>typeof id!=='string'))throw new GameplayError('scouting_custody_unavailable',503);
+   scoutingReserved=reserved;
    if(reserved.length){
     // Transient Trial fights may start and finish without leaving an active run
     // in the saved state. Fence them before simulation as well as at commit.
@@ -296,9 +302,13 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
     const safe=['companion_unequip','companion_assignment_claim','companion_trial_abandon','companion_essence'];
     const args=command.args??{};
     if(!safe.includes(command.type)){
-     const selected=[...(typeof args.id==='string'?[args.id]:[]),...(Array.isArray(args.ids)?args.ids:[])];
-     const implicitTeam=command.type==='companion_trial_fight'||command.type==='companion_trial_floor'||command.type==='companion_training'||command.type==='companion_special';
-     if(implicitTeam||selected.length===0||selected.some(id=>reserved.includes(id)))throw new GameplayError('scouting_companion_reserved');
+     // Check the companions a command really uses, so one that is away does not
+     // also close the Trials, daily Companion XP and rematches for all others.
+     // An active Trial run keeps its own team; without one a fight names it or uses the saved formation.
+     const trial=command.type==='companion_trial_fight'||command.type==='companion_trial_floor';
+     const team=trial?state.account.companionTrialProgress?.season.activeRun?.teamCompanionIds??(Array.isArray(args.ids)?args.ids:state.account.companionTrialFormationIds??[]):[];
+     const selected=[...(typeof args.id==='string'?[args.id]:[]),...(Array.isArray(args.ids)?args.ids:[]),...team];
+     if(selected.some(id=>reserved.includes(id)))throw new GameplayError('scouting_companion_reserved');
     }
    }
   }
@@ -349,14 +359,24 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
     soloTree={activeFromMs:services.soloStatTreeAuthorityFromMs!,blockedReason:'Review Stats & Skills before starting queued combat.'};
    }
   }
+  // A saved build may name a companion that is away scouting. Ask only when this command
+  // could put one on; without an answer the save trigger still refuses the overlap.
+  let simulated=scoutingReserved?.length?{...state,scoutingCustody:{reservedCompanionIds:scoutingReserved}}:state;
+  if(!adminQa&&loadoutCompanionCandidates(state,command).length){
+   const reserved=await services.rpc<unknown>('scouting_reserved_ids_server_v1',{p_account_id:accountId}).catch(()=>[]);
+   simulated={...state,scoutingCustody:{reservedCompanionIds:Array.isArray(reserved)?reserved.filter((id):id is string=>typeof id==='string'):[]}};
+  }
   failureStage='command_simulation';
+  // A worker stopped by the CPU limit cannot log afterwards. No account, character or request id.
+  const running=state.activity;
+  console.info('gameplay_simulation_start',{command:command.type,activity:running?.kind??'none',seconds:running?Math.max(0,Math.floor((loaded.serverNow-running.lastClaimAtMs)/1000)):0,goal:Boolean(running?.queueGoal),queued:state.character?.activityQueue?.length??0});
   let result:GameCommandResult;
   if(command.type==='event_remembrance_redeem'){
    // Resolve only the authenticated account, using the fresh runtime (never the retained display event).
    const authority=await services.remembranceAuthority!(accountId);
    if(authority.festivalReleased!==true)throw new GameplayError('remembrance_unavailable',403);
    try{
-    const next=redeemRemembranceReward(state,command.args!.id as string,{...authority,serverNowMs:loaded.serverNow,liveEvent:loaded.liveEvent});
+    const next=redeemRemembranceReward(simulated,command.args!.id as string,{...authority,serverNowMs:loaded.serverNow,liveEvent:loaded.liveEvent});
     result={state:migrateRetiredCompanionSupplies(next),activity:next.activity,contributions:[]};
    }catch(e){throw new GameplayError(e instanceof Error?e.message:'remembrance_rejected');}
   }else try{
@@ -364,7 +384,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
     // Server-only, and only for the authenticated account. A hunt out of
     // talent scope gets undefined back from the factory and settles as today.
     soloTalents:adminQa?undefined:services.soloTalentRuntimeFactory?.(services,accountId,loaded.serverNow)};
-   result=executeWithPartialHuntRecovery(state,command.type,input=>executeGameCommand(input,command,loaded.serverNow,executionOptions),event=>{
+   result=executeWithPartialHuntRecovery(simulated,command.type,input=>executeGameCommand(input,command,loaded.serverNow,executionOptions),event=>{
     console.warn('gameplay_partial_hunt_recovery',{command:command.type,event});
    });
   }catch(e){
@@ -372,6 +392,8 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    if(reason)console.warn('gameplay_combat_checkpoint_rejected',{command:command.type,reason});
    throw new GameplayError(e instanceof Error?e.message:'invalid_command');
   }
+  const skippedCompanionId=result.state.scoutingCustody?.skippedCompanionId;
+  if(result.state.scoutingCustody){const {scoutingCustody:_transient,...saved}=result.state;result={...result,state:saved};}
   // Translate verified actions using the same current content as the simulation, never client weights.
   failureStage='contribution_projection';
   const contributions=(adminQa?[]:result.contributions).map(event=>{
@@ -400,7 +422,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    // Count verified instant crafts only when no timed crafting lane was settled.
    ...(projectSegments.some(({activity})=>activity.kind==='alchemy'||activity.kind==='processing')?[]:contributions.filter(event=>event.kind==='crafting'&&event.units>0).map(event=>({kind:'crafting',units:Math.min(100,event.units)}))),
   ];
-  const response={guildProjectEffort,guildPveEffort,state:restoreCumulativeMonsterUnlocks(result.state),version:loaded.version+1,serverNow:loaded.serverNow,accountId,reward:result.reward,activity:result.activity,message:result.message,won:result.won,storyBossBattle:result.storyBossBattle,upgrade:result.upgrade,forgeResults:result.forgeResults};
+  const response={guildProjectEffort,guildPveEffort,state:restoreCumulativeMonsterUnlocks(result.state),version:loaded.version+1,serverNow:loaded.serverNow,accountId,reward:result.reward,activity:result.activity,message:result.message,won:result.won,storyBossBattle:result.storyBossBattle,upgrade:result.upgrade,forgeResults:result.forgeResults,...(skippedCompanionId?{skippedCompanionId}:{})};
   const commitRpc=privateGrants?'commit_online_game_ultra_luxe_v1':'commit_online_game_guild_pve_v1';
   failureStage='transaction_commit';
   const committed=await services.rpc(commitRpc,{p_account_id:accountId,p_expected_version:loaded.version,p_expected_gold:loaded.walletGold,p_request_id:body.requestId,p_request_hash:requestHash,p_response:response,p_contributions:contributions,...(privateGrants?{p_expected_grants:trustedCollectionIds}:{}),...(command.type==='roster_delete'?{p_deleted_character_id:(command.args as {id:string}).id}: {})});
@@ -414,7 +436,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   // Compact only the HTTP response after the full authoritative receipt commits.
   // Earlier replay/conflict/private-view branches retain their existing wire shapes.
   return json(compactWire?await encodeGameplayWireV1(committed,accountId,knownWireToken,wireBase,true,hash):committed);
- }catch(error){const message=error instanceof Error?error.message:'server_error';const conflict=/stale_state|idempotency_key_conflict|^STALE_ULTRA_LUXE_|^ULTRA_LUXE_REQUEST_HASH_MISMATCH$/.test(message);const status=conflict?409:error instanceof GameplayError||error instanceof FullSetCommandError?error.status:503;if(status===503){
+ }catch(error){const raw=error instanceof Error?error.message:'server_error',custody=SCOUTING_CUSTODY_CODES[raw],message=custody??raw;const conflict=/stale_state|idempotency_key_conflict|^STALE_ULTRA_LUXE_|^ULTRA_LUXE_REQUEST_HASH_MISMATCH$/.test(message);const status=conflict?409:custody?400:error instanceof GameplayError||error instanceof FullSetCommandError?error.status:503;if(status===503){
   // Never emit raw RPC messages, command arguments, auth tokens or player data.
   const reason=/^(choice_stats_[a-z_]+|invalid_compact_(?:skill|support)_profile|unknown_recipe|unknown_gathering|unknown_monster|ultra_luxe_grant_projection_(?:missing|invalid))$/.test(message)?message:'unexpected';
   console.error('gameplay_retryable_failure',{command:telemetryCommandType??'read',stage:failureStage,reason});

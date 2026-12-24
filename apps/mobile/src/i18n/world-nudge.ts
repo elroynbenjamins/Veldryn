@@ -1,8 +1,10 @@
 import {SUPPORTED_LANGUAGES,type Language} from './languages';
+import {idText} from './indonesian';
+import {portuguese} from './pt-br';
 import {interpolateTranslation} from './translator';
 import type {ContextualNudge} from '../core/onboarding';
 
-/** Exploration tips on the World screen. Rows are DE/ES/NL/IT/FR/RU/TR. */
+/** Exploration tips on the World screen. Rows are DE/ES/NL/IT/FR/RU/TR; id and pt use their dictionaries. */
 type SevenLanguages=readonly [string,string,string,string,string,string,string];
 export const worldNudgeRows:Readonly<Record<string,SevenLanguages>>={
  'Companion scouting discovers routes and encounters while you train other skills.':[
@@ -31,6 +33,9 @@ export const worldNudgeRows:Readonly<Record<string,SevenLanguages>>={
   '{zone} keşfe hazır. Keşif bölümünden {route} rotasına bir yoldaş gönder.'],
 };
 export function worldNudgeText(language:Language,nudge:ContextualNudge):string{
- const index=SUPPORTED_LANGUAGES.indexOf(language)-1,row=worldNudgeRows[nudge.source??nudge.message];
- return index>=0&&row?interpolateTranslation(row[index],nudge.params??{}):nudge.message;
+ const source=nudge.source??nudge.message,params=nudge.params??{};
+ if(language==='id')return interpolateTranslation(idText(source),params);
+ if(language==='pt')return interpolateTranslation(portuguese(source),params);
+ const translated=worldNudgeRows[source]?.[SUPPORTED_LANGUAGES.indexOf(language)-1];
+ return translated?interpolateTranslation(translated,params):nudge.message;
 }

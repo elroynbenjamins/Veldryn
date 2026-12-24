@@ -1,9 +1,10 @@
+import {withIndonesian} from './indonesian';
 import type {Language} from './languages';
 
 /** Localized Skill Guide controls; positions correspond to UI_KEYS. */
 export const SKILL_GUIDE_UI_KEYS=["Skill Guide","Browse skills, training and unlocks.","Back to Account","Filter skills","Search skills","Search skills…","All","Gathering","Crafting","Adventure","Combat","Companions","entries","Tap a skill for details","Level","Lv","Facility","Training Ground","No skills match your search.","Clear filters","How to train","Used for","Good to know","Next unlocks","Other conditions may also apply.","Open Combat","Open Companions","View mastery bonuses","Open skill","Your class skills","Gathering spot","Tool","Recipe","Method","Service","Practice","Blessing","Cross-skill","No further unlocks listed.","Profession levels and companion progression are separate systems.","Current level","Combat level","Earns allocation points for your stat tree and skill tree."] as const;
 export type SkillGuideUiKey=typeof SKILL_GUIDE_UI_KEYS[number];
-const UI:Record<Language,readonly string[]>={
+const UI:Record<Language,readonly string[]>=withIndonesian({
   "en": [
     "Skill Guide",
     "Browse skills, training and unlocks.",
@@ -363,8 +364,8 @@ const UI:Record<Language,readonly string[]>={
     "Mevcut seviye",
     "Savaş seviyesi",
     "Stat ağacınız ve beceri ağacınız için tahsis puanı kazandırır."
-  ]
-};
+  ],"pt":["Guia de habilidades","Veja habilidades, treino e desbloqueios.","Voltar para Conta","Filtrar habilidades","Buscar habilidades","Buscar habilidades…","Todos","Coleta","Criação","Aventura","Combate","Companheiros","entradas","Toque em uma habilidade para ver detalhes","Nível","Nv.","Instalação","Campo de treino","Nenhuma habilidade corresponde à busca.","Limpar filtros","Como treinar","Para que serve","Bom saber","Próximos desbloqueios","Outras condições também podem valer.","Abrir Combate","Abrir companheiros","Ver bônus de maestria","Abrir habilidade","Habilidades da sua classe","Ponto de coleta","Ferramenta","Receita","Método","Serviço","Prática","Bênção","Habilidade cruzada","Nenhum outro desbloqueio listado.","Níveis de profissão e progresso de companheiros são sistemas separados.","Nível atual","Nível de combate","Rende pontos para distribuir na árvore de atributos e na árvore de habilidades."]
+});
 export function skillGuideUi(language:Language,key:SkillGuideUiKey):string{
  const i=(SKILL_GUIDE_UI_KEYS as readonly string[]).indexOf(key);
  return i<0?key:UI[language][i]??key;

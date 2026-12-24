@@ -1,3 +1,5 @@
+import {idText} from './indonesian';
+import {portuguese} from './pt-br';
 import type {Language} from './languages';
 import {createTranslator} from './translator';
 import {companionObjectiveText} from './companion-objectives';
@@ -1212,13 +1214,16 @@ export const companionCatalogs:Record<Language,Record<CompanionMessageKey,string
  en:{} as Record<CompanionMessageKey,string>,de:{} as Record<CompanionMessageKey,string>,
  es:{} as Record<CompanionMessageKey,string>,nl:{} as Record<CompanionMessageKey,string>,
  it:{} as Record<CompanionMessageKey,string>,fr:{} as Record<CompanionMessageKey,string>,
- ru:{} as Record<CompanionMessageKey,string>,tr:{} as Record<CompanionMessageKey,string>,
+ ru:{} as Record<CompanionMessageKey,string>,tr:{} as Record<CompanionMessageKey,string>,pt:{} as Record<CompanionMessageKey,string>,
+ id:{} as Record<CompanionMessageKey,string>,
 };
 for(const key of Object.keys(companionTranslationRows) as CompanionMessageKey[]){
  companionCatalogs.en[key]=key;
  (['de','es','nl','it','fr'] as const).forEach((language,index)=>{companionCatalogs[language][key]=companionTranslationRows[key][index];});
  companionCatalogs.ru[key]=key;
  companionCatalogs.tr[key]=key;
+ companionCatalogs.id[key]=idText(key);
+ companionCatalogs.pt[key]=portuguese(key);
 }
 companionCatalogs.ru["Heals the lowest-HP ally below 80% HP and reduces damage taken by 2.5% for 4s."]="Лечит союзника с наименьшим ОЗ ниже 80% и снижает получаемый урон на 2,5% на 4 с.";
 companionCatalogs.tr["Heals the lowest-HP ally below 80% HP and reduces damage taken by 2.5% for 4s."]="Canı %80'in altında olan en düşük canlı müttefiki iyileştirir ve alınan hasarı 4 sn boyunca %2,5 azaltır.";
@@ -1454,6 +1459,7 @@ const bestiaryHeadingRows={
  'Known drops':['Bekannte Beute','Botín conocido','Bekende buit','Bottino noto','Butin connu','Известная добыча','Bilinen ganimetler'],
 } as const;
 export function bestiaryHeadingText(language:Language,key:keyof typeof bestiaryHeadingRows):string{
+ if(language==='pt')return portuguese(key);
  const index=(['de','es','nl','it','fr','ru','tr'] as readonly string[]).indexOf(language);
- return index<0?key:bestiaryHeadingRows[key][index]??key;
+ return language==='id'?idText(key):index<0?key:bestiaryHeadingRows[key][index]??key;
 }

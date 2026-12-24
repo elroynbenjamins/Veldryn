@@ -1,10 +1,11 @@
+import {withIndonesian} from './indonesian';
 import type {Language} from './languages';
 
 /** Complete, editor-reviewed Skill Guide copy for every supported locale. */
 export const SKILL_GUIDE_IDS=["mining","woodcutting","fishing","herbalism","smithing","cooking","alchemy","tailoring","enchanting","exploration","faith","combat","companion-mastery","companion"] as const;
 export type SkillGuideId=typeof SKILL_GUIDE_IDS[number];
 export type SkillGuideCopy={title:string;summary:string;training:string;usage:string;tip:string};
-const COPY:Record<Language,Record<SkillGuideId,readonly [string,string,string,string,string]>>={
+const COPY:Record<Language,Record<SkillGuideId,readonly [string,string,string,string,string]>>=withIndonesian({
   "en": {
     "mining": [
       "Mining",
@@ -804,8 +805,8 @@ const COPY:Record<Language,Record<SkillGuideId,readonly [string,string,string,st
       "Boştaki yoldaşlara savaşmadan XP kazandır.",
       "Meşgul yoldaşlar eğitilemez; tesisin üç seviyesi vardır."
     ]
-  }
-};
+  },"pt":{"mining":["Mineração","Extraia minérios e minerais raros dos depósitos.","Minere veios acessíveis para ganhar XP de Mineração.","O minério abastece Ferraria, equipamentos e algumas receitas de Encantamento.","Picaretas melhores melhoram a coleta; alguns veios exigem acesso à região."],"woodcutting":["Lenhador","Extraia madeira de florestas e bosques.","Corte árvores em regiões liberadas para ganhar XP.","A madeira abastece equipamentos, ferramentas e outras receitas.","Use machados melhores e veja quais materiais a receita pede."],"fishing":["Pesca","Pesque peixes nas águas de cada região.","Pesque nos pontos disponíveis para ganhar XP de Pesca.","Os peixes viram comida e suprimentos com Culinária.","Varas melhores ajudam; peixes de nível alto exigem novas regiões."],"herbalism":["Herbalismo","Colete ervas e reagentes naturais.","Colha ervas e escolha um método de coleta.","As plantas abastecem Alquimia e outras cadeias de criação.","Níveis mais altos liberam métodos e descobertas botânicas raras."],"smithing":["Ferraria","Forje ferramentas, equipamentos e peças de metal.","Processe materiais e fabrique receitas de Ferraria.","Crie armas, equipamentos, ferramentas e componentes.","Algumas receitas também exigem projeto, nível de personagem ou conhecimento."],"cooking":["Cozinha","Prepare comida e provisões.","Cozinhe receitas com ingredientes coletados.","A comida ajuda no vigor e na recuperação em aventuras comuns.","Não é possível usar comida em masmorras nem contra chefes."],"alchemy":["Alquimia","Prepare poções e reagentes de criação.","Faça receitas de Alquimia com ervas e materiais.","Prepare bebidas curativas, tônicos de combate e componentes especiais.","Cada tipo de poção tem efeitos e regras de uso diferentes."],"tailoring":["Alfaiataria","Crie equipamentos de tecido e componentes.","Faça receitas de Alfaiataria com os materiais exigidos.","Produza equipamentos da sua classe e componentes avançados.","Confira os requisitos de habilidade, nível de personagem e materiais."],"enchanting":["Encantamento","Refine gemas e materiais mágicos.","Pesquise, refine e combine gemas ou fabrique receitas.","Prepare gemas para engaste e melhorias de equipamento.","Grau da gema, pesquisa e acesso ao engaste são requisitos separados."],"exploration":["Exploração","Explore áreas e descubra novos encontros.","Conclua rotas de reconhecimento em regiões acessíveis.","Desbloqueie rotas e ganhe bônus de velocidade de coleta e reconhecimento.","Algumas rotas exigem nível de personagem e levantamentos anteriores."],"faith":["Fé","Pratique a devoção para ganhar bênçãos úteis.","Use Água Benta nos rituais de Fé disponíveis.","Escolha bênçãos para combate, coleta, produção ou XP.","Novas bênçãos são liberadas em níveis específicos de Fé."],"combat":["Combate","Lute contra inimigos e desenvolva sua classe.","Derrote inimigos e distribua XP de habilidade de classe em Combate.","O progresso do personagem e as habilidades de classe melhoram o desempenho em combate.","Nível de personagem e níveis de habilidade de classe são sistemas separados."],"companion-mastery":["Maestria de companheiros","Progresso compartilhado pela conta para todos os companheiros.","Resgate missões de Exploração concluídas e recompensas do Campo de Treino.","Aumente atributos, XP ganha e efeitos de assistência dos companheiros.","A maestria é compartilhada entre personagens; as melhorias do Campo de Treino são separadas."],"companion":["Treino de companheiros","Uma instalação do Santuário, não uma habilidade do personagem.","Melhore o Campo de Treino e resgate os dias de treino disponíveis.","Dê XP a companheiros ociosos sem levá-los ao combate.","Companheiros ocupados não recebem treino; a instalação tem três níveis."]}
+});
 export function skillGuideCopy(language:Language,id:SkillGuideId):SkillGuideCopy{
  const [title,summary,training,usage,tip]=COPY[language][id];
  return {title,summary,training,usage,tip};
@@ -814,7 +815,7 @@ export function skillGuideCopy(language:Language,id:SkillGuideId):SkillGuideCopy
 // Current 2.0 Companion Mastery and Training Ground player-facing copy.
 const MASTERY_MODAL_KEYS=["eyebrow","intro","level","bonus","current","max","hp","attack","defense","xp","assist","missions","training","note","trainingEligibility"] as const;
 type MasteryModalKey=typeof MASTERY_MODAL_KEYS[number];
-const MASTERY_MODAL_COPY:Record<Language,readonly [string,string,string,string,string,string,string,string,string,string,string,string,string,string,string]>={
+const MASTERY_MODAL_COPY:Record<Language,readonly [string,string,string,string,string,string,string,string,string,string,string,string,string,string,string]>=withIndonesian({
   "en": [
     "Account-wide skill",
     "Strengthen your companions through Exploration missions and Training Ground rewards. Progress is shared across all characters.",
@@ -950,8 +951,8 @@ const MASTERY_MODAL_COPY:Record<Language,readonly [string,string,string,string,s
     "Eğitim Alanı ödüllerini topla.",
     "Bonuslar karakterinin temel özelliklerini değil, yoldaşların özelliklerini ve etkinliğini artırır.",
     "Eğitim 24 saatte bir, en fazla yedi gün birikir. Yalnızca uygun ve boşta olan yoldaşlar eğitim alır."
-  ]
-};
+  ],"pt":["Habilidade da conta","Fortaleça seus companheiros com missões de Exploração e recompensas do Campo de Treino. O progresso vale para todos os personagens.","Nível de maestria","Bônus","Atual","No nível 100","HP","Ataque","Defesa","XP de companheiro","Assistência de companheiro","Resgate missões de Exploração concluídas.","Colete recompensas do Campo de Treino.","Os bônus melhoram atributos e eficácia dos companheiros, não os atributos base do personagem.","O treino acumula a cada 24 horas, por até sete dias. Só companheiros ociosos e aptos treinam."]
+});
 export function companionMasteryModalText(language:Language,key:MasteryModalKey):string{
  return MASTERY_MODAL_COPY[language][MASTERY_MODAL_KEYS.indexOf(key)];
 }

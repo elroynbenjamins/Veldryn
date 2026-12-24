@@ -1,3 +1,5 @@
+import {idText} from './indonesian';
+import {portuguese} from './pt-br';
 import {rewardSourceLabel} from '../core/activity-target-label';
 import type {EquipmentDecisionModel} from '../core/equipment-decision';
 import {itemDef} from '../content/items';
@@ -909,7 +911,7 @@ export const profileTranslationRows = {
 } as const satisfies Record<string,readonly [string,string,string,string,string]>;
 export type ProfileKey = keyof typeof profileTranslationRows;
 export const profileCatalogs = Object.fromEntries(SUPPORTED_LANGUAGES.map((language,index)=>[
-  language,Object.fromEntries(Object.entries(profileTranslationRows).map(([key,values])=>[key,index===0?key:values[index-1]??key])),
+  language,Object.fromEntries(Object.entries(profileTranslationRows).map(([key,values])=>[key,language==='id'?idText(key):language==='pt'?portuguese(key):index===0?key:values[index-1]??key])),
 ])) as Record<Language,Record<ProfileKey,string>>;
 export const profileT = createTranslator(profileCatalogs);
 

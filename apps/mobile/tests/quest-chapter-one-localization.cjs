@@ -6,13 +6,13 @@ require.extensions['.ts']=(module,filename)=>module._compile(ts.transpileModule(
  fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}
 ).outputText,filename);
 const {QUESTS,QUEST_ACTS}=require('../src/content/quests.ts');
-const {SUPPORTED_LANGUAGES}=require('../src/i18n/languages.ts');
+const {SUPPORTED_LANGUAGES:ALL_LANGUAGES}=require('../src/i18n/languages.ts'),SUPPORTED_LANGUAGES=ALL_LANGUAGES.filter(l=>l!=='id'); // dictionary locale: indonesian-localization.cjs
 const {
  chapterOneActCopy,chapterOneQuestCopy,
  localizedQuestStoryText,localizedQuestActText,questMatchesLocalizedSearch,
 }=require('../src/i18n/quest-story-copy.ts');
 const locales=['en','de','es','nl','it','fr','ru','tr'];
-assert.deepEqual([...SUPPORTED_LANGUAGES],locales,'all selectable UI languages');
+assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'),locales,'all selectable UI languages');
 const act=QUEST_ACTS[1];
 const fields=['name','description','story'];
 const firstAct=QUESTS.filter(q=>q.act===1);

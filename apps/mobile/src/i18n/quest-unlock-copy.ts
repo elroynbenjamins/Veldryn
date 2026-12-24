@@ -1,3 +1,5 @@
+import {idText} from './indonesian';
+import {portuguese} from './pt-br';
 import type {Language} from './languages';
 import {SUPPORTED_LANGUAGES} from './languages';
 import type {GameState} from '../core/types';
@@ -290,6 +292,8 @@ export const questUnlockCopyRows={
   ]
 } as const satisfies Record<string,SevenLanguages>;
 export function questUnlockText(language:Language,key:string,params:TranslationParams={}):string{
+ if(language==='id')return interpolateTranslation(idText(key),params);
+ if(language==='pt')return interpolateTranslation(portuguese(key),params);
  const index=SUPPORTED_LANGUAGES.indexOf(language)-1;
  const row=Object.prototype.hasOwnProperty.call(questUnlockCopyRows,key)
   ?questUnlockCopyRows[key as keyof typeof questUnlockCopyRows]:undefined;

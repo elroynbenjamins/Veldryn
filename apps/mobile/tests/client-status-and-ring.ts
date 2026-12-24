@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {progressRingRotations} from '../src/core/progress-ring';
 import {SCOUTING_READY_TTL_MS,SCOUTING_RETRY_MS,scoutingStatusAfterFailure,scoutingStatusDue} from '../src/core/scouting-status-policy';
 import {contextualNudges,REGION_READY_NUDGE,REGION_TRAIN_NUDGE,type ContextualNudgeHost} from '../src/core/onboarding';
+import {SUPPORTED_LANGUAGES} from '../src/i18n/languages';
 import {worldNudgeRows,worldNudgeText} from '../src/i18n/world-nudge';
 
 // Work out which degrees are really coloured, from the borders and the clips.
@@ -27,5 +28,5 @@ assert.equal(scoutingStatusAfterFailure(undefined,503,2000).available,false);
 for(const source of [REGION_READY_NUDGE,REGION_TRAIN_NUDGE])for(const row of worldNudgeRows[source])for(const token of source.match(/\{\w+\}/g)!)assert.ok(row.includes(token),row);
 const nudge=contextualNudges({character:{level:100},account:{guideState:{seenGuideIds:[],acknowledgedGuideIds:[]}},quests:[],explorationLevel:0} as unknown as ContextualNudgeHost).find(n=>n.source)!;
 assert.equal(worldNudgeText('en',nudge),nudge.message);
-assert.notEqual(worldNudgeText('nl',nudge),nudge.message);assert.ok(!worldNudgeText('nl',nudge).includes('{'));
+for(const language of SUPPORTED_LANGUAGES.filter(l=>l!=='en')){const text=worldNudgeText(language,nudge);assert.notEqual(text,nudge.message,language);assert.ok(!text.includes('{'),language);}
 console.log('Client status, ring and nudge checks passed');

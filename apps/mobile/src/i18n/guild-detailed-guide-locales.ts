@@ -1,3 +1,4 @@
+import {idText} from './indonesian';
 import type {Language} from './languages';
 import {GUILD_DETAILED_GUIDES,guildDetailedGuide,type GuildDetailedGuide} from '../core/guild-detailed-guides';
 import {guildGuideSectionTitle} from './guild-guide-library';
@@ -8,11 +9,12 @@ import {guildGuideIt} from './guild-guide-content-it';
 import {guildGuideFr} from './guild-guide-content-fr';
 import {guildGuideRu} from './guild-guide-content-ru';
 import {guildGuideTr} from './guild-guide-content-tr';
+import {guildGuidePt} from './guild-guide-content-pt';
 
 export type GuildGuideTranslation=readonly [summary:string,topics:readonly (readonly [title:string,body:string])[]];
 export type GuildGuideLocaleTable=Readonly<Record<string,GuildGuideTranslation>>;
 const TABLES:Partial<Record<Language,GuildGuideLocaleTable>>={
- de:guildGuideDe,es:guildGuideEs,nl:guildGuideNl,it:guildGuideIt,fr:guildGuideFr,ru:guildGuideRu,tr:guildGuideTr,
+ de:guildGuideDe,es:guildGuideEs,nl:guildGuideNl,it:guildGuideIt,fr:guildGuideFr,ru:guildGuideRu,tr:guildGuideTr,pt:guildGuidePt,
 };
 
 /** One canonical English guide determines gameplay semantics and stable topic IDs.
@@ -23,6 +25,7 @@ export function localizedGuildDetailedGuide(language:Language,section:string):Gu
  if(!source)return undefined;
  const translated=TABLES[language]?.[section];
  const title=guildGuideSectionTitle(language,section,source.title);
+ if(language==='id')return {...source,title,body:idText(source.body),topics:source.topics.map(topic=>({...topic,title:idText(topic.title),body:idText(topic.body)}))};
  if(!translated||translated[1].length!==source.topics.length)return {...source,title};
  return {...source,title,body:translated[0],topics:source.topics.map((topic,index)=>{
   const row=translated[1][index];
@@ -41,7 +44,7 @@ export function guildDetailedGuideLocaleCoverage(language:Language):{sections:nu
 /** Short close confirmation for embedded Guild Chat help. */
 export function guildGuideDoneText(language:Language):string{
  const labels:Partial<Record<Language,string>>={
-  de:'Verstanden',es:'Entendido',nl:'Begrepen',it:'Capito',fr:'Compris',ru:'Понятно',tr:'Anladım',
+  de:'Verstanden',es:'Entendido',nl:'Begrepen',it:'Capito',fr:'Compris',ru:'Понятно',tr:'Anladım',id:'Mengerti',pt:'Entendi',
  };
  return labels[language]??'Got it';
 }

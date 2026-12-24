@@ -1,3 +1,5 @@
+import {idText} from './indonesian';
+import {portuguese} from './pt-br';
 import {SUPPORTED_LANGUAGES,type Language} from './languages';
 type Row=readonly [string,string,string,string,string,string,string,string];
 const rows={
@@ -119,6 +121,8 @@ const rows={
 } satisfies Record<string,Row>;
 export type RemembranceTextKey=keyof typeof rows;
 export function remembranceText(language:Language,key:RemembranceTextKey){
+ if(language==='id')return idText(rows[key][0]);
+ if(language==='pt')return portuguese(rows[key][0]);
  // Explicit ordering matches SUPPORTED_LANGUAGES: en,de,es,nl,it,fr,ru,tr.
  return rows[key][SUPPORTED_LANGUAGES.indexOf(language)]??rows[key][0];
 }

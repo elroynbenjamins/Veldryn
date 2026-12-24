@@ -1,3 +1,5 @@
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {countText} from '../i18n/context-text';
 import {useMemo,useRef,useState,type ComponentProps} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions,type ScrollViewInstance} from 'react-native';
 import type {GameState} from '../core/types';
@@ -21,7 +23,7 @@ const MILESTONES=[{level:25,luck:5},{level:50,luck:10},{level:75,luck:15}] as co
 
 /** One Forge screen, shared by every profession; recipe requirements stay with professions. */
 export function ForgeScreen({state,now,onOpenProfession,queueProps,workshopForge,initialPieceId,onNavigate,onOpenCompanions}:Props){
- const C=useGameTheme(),{gt,gl}=useGameplayText(),styles=useMemo(()=>createStyles(C),[C]);
+ const C=useGameTheme(),{gt,gl}=useGameplayText(),language=useGameLanguage(),styles=useMemo(()=>createStyles(C),[C]);
  const {width,fontScale}=useWindowDimensions();
  // Open on the Workshop unless crafts are queued or waiting to be claimed. A linked piece always opens it.
  const [section,setSection]=useState<Section>(()=>!workshopForge||!initialPieceId&&equipmentCraftQueueModel(state,now).jobs.length>0?'queue':'workshop');
@@ -67,7 +69,7 @@ export function ForgeScreen({state,now,onOpenProfession,queueProps,workshopForge
    {section==='mastery'?masteryOverview:<View style={styles.compactHeader}>
      <ActivityArtwork id="forge" size={34}/>
      <View style={styles.grow}><Text accessibilityRole="header" style={styles.compactTitle}>{gt('Forge')}</Text><Text style={styles.sub}>{gl('Level')} {level} / 100 · {gt('Crafting speed')} +{speed}%</Text></View>
-     <Text style={styles.compactReady}>{model.ready>0?model.ready+' '+gt('Ready'):model.active+model.waiting>0?(model.active+model.waiting)+' '+gt('Crafting').toLocaleLowerCase():nextMilestone?gt('Next')+' '+nextMilestone.level:gt('Mastered')}</Text>
+     <Text style={styles.compactReady}>{model.ready>0?countText(language,model.ready,gt('Ready')):model.active+model.waiting>0?(model.active+model.waiting)+' '+gt('Crafting').toLocaleLowerCase():nextMilestone?gt('Next')+' '+nextMilestone.level:gt('Mastered')}</Text>
    </View>}
    <View accessibilityRole="tablist" style={[styles.tabs,width<360||fontScale>=1.3?styles.tightTabs:null]}>
     {tabs.map(tab=><Pressable key={tab.id} accessibilityRole="tab" accessibilityState={{selected:section===tab.id}} onPress={()=>{setSection(tab.id);if(tab.id!=='workshop')setLinkedPieceId(undefined);}}

@@ -2,7 +2,7 @@ import {CharacterReview} from './CharacterReview';
 import {ForgeV2Screen} from '../screens/ForgeV2Screen';
 import {claimAllReadyEquipmentCrafts,claimForgeJob,startEquipmentCraft} from '../core/equipment-crafting-queue';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
-import {QuestScreen} from '../screens/QuestScreen';
+import {QuestRefinedScreen as QuestScreen} from '../screens/QuestRefinedScreen';
 import {SettingsScreen} from '../screens/SettingsScreen';
 import {executeGameCommand} from '../core/game-commands';
 import {EventScreen} from '../screens/EventScreen';
@@ -16,6 +16,7 @@ import {reviewLanguage} from './review-language';
 import {GameLanguageProvider} from '../i18n/GameLanguageProvider';
 import {IngredientList} from '../components/IngredientList';
 import {ingredientIcons} from '../theme/ingredient-assets';
+import {contentText} from '../i18n/content-text';
 declare const process:{env:Record<string,string|undefined>};
 /** Opt-in native visual QA. Fixtures live only in memory; never mounts auth or save providers. */
 import React,{useMemo,useState} from 'react';
@@ -72,12 +73,13 @@ export default function NativeVisualReview({initialSection}:{initialSection?:Sec
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const [section,setSection]=useState<Section>(initialSection??sections.find(name=>name.toLowerCase()===process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN)??'Home'),[state,setState]=useState(fixture),[active,setActive]=useState<typeof destinations[number]>('Character');
  const noop=()=>{};
+ const label=(name:string)=>contentText(state.settings.language,name);
  return <SafeAreaProvider><GameLanguageProvider language={state.settings.language}><SafeAreaView style={s.root}><View style={s.qa}><Text style={s.qaLabel}>NATIVE QA · MEMORY FIXTURES</Text><ScrollView horizontal contentContainerStyle={s.selector} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>{sections.map(name=><Pressable key={name} accessibilityRole="button" accessibilityLabel={'QA '+name} onPress={()=>{if(name==='EventsLive')setState(s=>setLocalEventEnabled(s,true,Date.now()));setSection(name)}} style={s.pick}><Text style={{color:section===name?C.accent:C.text}}>{name}</Text></Pressable>)}</ScrollView></View>
  <View style={s.flex}>
- {section==='Login'?<AccountWelcomeScreen scene={GENERAL_STARTUP_SCENE}><OnlineAccountPanel state={newGame(now)}/></AccountWelcomeScreen>:<>
- <GameTopBar state={state} nowMs={now} labelForDestination={x=>x} onNavigate={noop} onChangeDestinations={async()=>false} onOpenActivity={()=>setSection(state.activity?.kind==='combat'?'Combat':'Skills')}/>
+ {section==='Login'?<AccountWelcomeScreen scene={GENERAL_STARTUP_SCENE}><OnlineAccountPanel state={{...newGame(now),settings:state.settings}}/></AccountWelcomeScreen>:<>
+ <GameTopBar state={state} nowMs={now} labelForDestination={label} onNavigate={noop} onChangeDestinations={async()=>false} onOpenActivity={()=>setSection(state.activity?.kind==='combat'?'Combat':'Skills')}/>
  {section==='Home'&&<HomeScreen state={state} forgeReadyCount={0} preview={previewActivityReward(state,now)} nowMs={now} onClaim={()=>setState(s=>claimActivity(s,now).state)} onStop={()=>setState(stopActivity)} onQueueRemove={noop} onQueueMove={noop} onQueueClear={noop} onQueueStart={noop} onQueueAdd={async()=>false} onSetCurrentHandoff={async()=>false} onNavigate={noop} onOpenContracts={noop} onNavigateGoal={noop} onOpenCombat={()=>setSection('Combat')} onOpenSkill={()=>setSection('Skills')}/>} 
- {(section==='Journal'||section==='Contracts'||section==='Challenges')&&<QuestScreen state={state} mode={section==='Contracts'?'contracts':section==='Challenges'?'challenges':'story'} onModeChange={noop} onClaim={noop} onClaimContract={noop} onNavigate={noop} onOpenWeeklyBoss={noop} onOpenWeeklyOrder={noop} onQueueWeeklyOrder={noop} onStopWeeklyOrder={noop}/>} 
+ {(section==='Journal'||section==='Contracts'||section==='Challenges')&&<QuestScreen state={state} surface={section==='Journal'?'journal':'quests'} nowMs={now} onClaimMilestone={async()=>true} mode={section==='Contracts'?'contracts':section==='Challenges'?'challenges':'story'} onModeChange={noop} onClaim={noop} onClaimContract={noop} onNavigate={noop} onOpenWeeklyBoss={noop} onOpenWeeklyOrder={noop} onQueueWeeklyOrder={noop} onStopWeeklyOrder={noop}/>} 
  {(section==='Events'||section==='EventsLive')&&<EventScreen state={state} onChange={setState}/>} 
  {section==='Profile'&&<ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><ProfileEditor state={state} onChange={setState} showLoadouts={false}/></ScrollView>}
  {section==='Settings'&&<SettingsScreen state={state} onLanguage={language=>setState(s=>({...s,settings:{...s.settings,language}}))} onReset={noop} onChange={setState} onStopActivity={async()=>{setState(current=>executeGameCommand(current,{type:'stop'},Date.now()).state)}} onExport={async()=>{}} onImport={async()=>{}}/>}
@@ -97,7 +99,7 @@ export default function NativeVisualReview({initialSection}:{initialSection?:Sec
  {(section==='Smithing'||section==='Tailoring'||section==='ForgeSkill')&&<SkillsScreen key={section} state={state} now={Date.now()} initialMode="crafting" initialSkill={section==='ForgeSkill'?'forge':section.toLowerCase()} onSelectSkill={id=>setSection(id==='smithing'?'Smithing':id==='tailoring'?'Tailoring':'ForgeSkill')}
   onCraft={async id=>{setState(startEquipmentCraft(state,id,Date.now()).state);}} onClaimCraft={id=>setState(s=>claimForgeJob(s,id,Date.now(),Math.random()).state)} onClaimAllCrafts={()=>setState(s=>claimAllReadyEquipmentCrafts(s,Date.now(),Math.random()).state)}
   onCancelCraft={noop} onMoveCraftWaiting={noop} onCraftPrerequisites={noop} onGather={noop} onQueueGather={noop} onQueueRemove={noop} onQueueMove={noop} onQueueClear={noop} onQueueStart={noop} onEquipTool={noop} onCharacter={noop} onInventory={noop} onViewToolRecipes={noop}/>}
- <PrimaryNavigation destinations={destinations} active={active} labelFor={x=>x} onNavigate={setActive}/>
+ <PrimaryNavigation destinations={destinations} active={active} labelFor={label} onNavigate={setActive}/>
  </>}
  </View></SafeAreaView></GameLanguageProvider></SafeAreaProvider>;
 }

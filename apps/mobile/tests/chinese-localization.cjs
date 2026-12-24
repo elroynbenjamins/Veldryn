@@ -47,6 +47,19 @@ assert.equal(contentText('zh','Clear'),'清除');assert.equal(contentText('zh','
 assert.equal(contextText('zh','bossCleared','无待办'),'通关');assert.equal(contextText('de','bossCleared','ABSCHLUSS'),'ABSCHLUSS');
 assert.equal(contentText('zh','Down'),'倒下');assert.equal(contextText('zh','moveDown','倒下'),'下移');
 assert.equal(placeText('zh','段位',3),'第3名');assert.equal(placeText('en','Rank',3),'Rank 3');
+// Words around numbers: Chinese puts the word in front, every other language keeps "5 remaining", "Chapter IV" and "Resets 2026-12-28 UTC".
+const {countText,ordinalText,timedText}=src('i18n/context-text.ts'),{statPair}=src('i18n/unit-labels.ts');
+assert.deepEqual([countText('zh','3/10','已装备'),countText('de',5,'übrig')],['已装备3/10','5 übrig']);
+assert.deepEqual([ordinalText('zh','chapter','章节','IV'),ordinalText('zh','act','幕','II'),ordinalText('zh','tier','阶级','3'),ordinalText('en','chapter','Chapter','IV')],['第4章','第2幕','3阶','Chapter IV']);
+assert.deepEqual([timedText('zh','重置','2026-12-28 UTC'),timedText('en','Resets','2026-12-28 UTC')],['2026-12-28 UTC重置','Resets 2026-12-28 UTC']);
+assert.deepEqual([statPair('zh','ATK',130),statPair('en','ATK',130)],['攻\u2060130','ATK 130']);
+// Names of monsters and places inside the sentences of quests and weekly orders.
+const {questUnlockText}=src('i18n/quest-unlock-copy.ts'),{weeklyOrderText}=src('i18n/weekly-order-copy.ts'),{companionUnlockRequirement}=src('i18n/companions.ts'),{progressionTravelReason}=src('i18n/progression.ts');
+assert.ok(questUnlockText('zh','Defeat {monster} in the story first.',{monster:'Moss Rat'}).includes('苔藓鼠'));
+assert.ok(weeklyOrderText('zh','Bring down {name} for the posted hunt.',{name:'Moss Rat'}).includes('苔藓鼠'));
+// A text with a row of its own is never put together from word patterns.
+assert.equal(companionUnlockRequirement('zh','Train a skill'),'训练技能');assert.equal(contentText('zh','Greenwood Tree · 6 min'),'绿木树 · 6分钟');
+assert.ok(han.test(progressionTravelReason('zh',"Complete Old Mines scouting to discover the route to King's Road")));
 
 // Capitals of XP and HP survive a label in sentence case, and long Chinese text wraps instead of shrinking to nothing.
 const {labelCaseV2}=src('ui/label-case.ts'),{wordFitSize}=src('theme/word-fit.ts');

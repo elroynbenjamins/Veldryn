@@ -1,3 +1,4 @@
+import {countText} from '../i18n/context-text';
 import {timeUnits} from '../i18n/duration-format';
 import {wordFitSize} from '../theme/word-fit';
 import {contentText} from '../i18n/content-text';
@@ -236,8 +237,8 @@ export function CharacterScreen({state,confirmedTree,onEquip,onEquipInstance,onE
       {leadingSet?<Pressable accessibilityRole="button" accessibilityState={{expanded:showSets}} onPress={()=>{setShowSets(value=>!value);setExpandedSet(leadingSet.id)}} style={[s.setPreview,identityCard(gearAccent)]}><View style={s.sectionHeading}><Text style={[s.detailName,{color:gearAccent}]}>{profileText(language,leadingSet.name)}</Text><Text style={[s.classMeta,{color:questAccent}]}>{leadingCount}/{leadingSet.itemIds.length}</Text></View><SetStripes count={leadingCount} total={leadingSet.itemIds.length} next={leadingNext} accent={gearAccent} marker={questAccent} empty={C.line} label={gt('Set progress')}/><Text style={s.detailStats}>{leadingNext?profileT(language,'Next bonus at {count} pieces',{count:leadingNext}):profileT(language,'All set milestones reached')}</Text></Pressable>:null}
       {showSets&&<View style={s.toolContent}>
         {progress.owned>0?<View style={s.setToolCard}>
-          <View style={s.sectionHeading}><Text style={s.toolHeading}>{profileText(language,progress.set.name)}</Text><Text style={s.toolMuted}>{progress.equipped}/{progress.pieces.length} {profileText(language,'equipped')}</Text></View>
-          <Text style={s.toolMuted}>{profileText(language,'Owned')}: {progress.owned}/{progress.pieces.length} · {progress.crafted}/{progress.pieces.length} {profileText(language,'crafted')}</Text>
+          <View style={s.sectionHeading}><Text style={s.toolHeading}>{profileText(language,progress.set.name)}</Text><Text style={s.toolMuted}>{countText(language,`${progress.equipped}/${progress.pieces.length}`,profileText(language,'equipped'))}</Text></View>
+          <Text style={s.toolMuted}>{profileText(language,'Owned')}: {progress.owned}/{progress.pieces.length} · {countText(language,`${progress.crafted}/${progress.pieces.length}`,profileText(language,'crafted'))}</Text>
           <View style={s.focusButtons}>
             <GameButton compact title={profileT(language,'Equip set')} disabled={busy!==null||!progress.canEquip||progress.equipped===progress.pieces.length} onPress={()=>setConfirming(true)}/>
             
@@ -247,7 +248,7 @@ export function CharacterScreen({state,confirmedTree,onEquip,onEquipInstance,onE
         {equippedSets.length===0?<Text style={s.toolMuted}>{profileT(language,'No matching set pieces equipped yet.')}</Text>:null}
         {visibleSets.map(set=>{const count=equippedSetPieceCount(character.equipment,set!);const nextBonus=(isLiveSixPieceBonus(set!)?[2,4,6,8,10]:[2,4,8,10]).find(pieces=>count<pieces);return <View key={set!.id} style={s.setToolCard}>
           <Pressable accessibilityRole="button" accessibilityState={{expanded:expandedSet===set!.id}} onPress={()=>setExpandedSet(value=>value===set!.id?null:set!.id)} style={s.toolSetHeader}>
-            <View style={s.detailCopy}><Text style={s.detailName}>{contentText(language,set!.name)}</Text><Text style={s.detailStats}>{contentText(language,set!.tier)} · {count}/{set!.itemIds.length} {profileText(language,'equipped')}</Text></View>
+            <View style={s.detailCopy}><Text style={s.detailName}>{contentText(language,set!.name)}</Text><Text style={s.detailStats}>{contentText(language,set!.tier)} · {countText(language,`${count}/${set!.itemIds.length}`,profileText(language,'equipped'))}</Text></View>
             <Text style={s.allStatsText}>{profileText(language,'Set bonuses')} {expandedSet===set!.id?'⌃':'›'}</Text>
           </Pressable>
           <SetStripes count={count} total={set!.itemIds.length} next={nextBonus} accent={gearAccent} marker={gameplayAccentV2(C,'quests')} empty={C.line} label={gt('Set progress')}/>
@@ -306,7 +307,7 @@ export function CharacterScreen({state,confirmedTree,onEquip,onEquipInstance,onE
         </View></View>
         {selectedSet?<View style={[s.inspectGroup,{backgroundColor:identityTintV2(C.panel2,gearAccent,.08),borderColor:identityTintV2(C.line,gearAccent,.4)}]}>
           <Pressable accessibilityRole="button" accessibilityState={{expanded:showSelectedSet}} onPress={()=>setShowSelectedSet(value=>!value)} style={s.selectedSetHeader}>
-            <LineworkIcon name="collection" size={20} tint={gearAccent}/><View style={s.detailCopy}><Text style={[s.inspectHeading,{color:gearAccent}]}>{profileText(language,'Set bonuses')}</Text><Text style={s.traitText}>{profileText(language,selectedSet.name)}</Text><Text style={s.detailStats}>{activeMilestones.length} {profileText(language,'Active')} · {nextMilestone?profileT(language,'Next bonus at {count} pieces',{count:nextMilestone.pieces}):profileT(language,'All set milestones reached')}</Text></View>
+            <LineworkIcon name="collection" size={20} tint={gearAccent}/><View style={s.detailCopy}><Text style={[s.inspectHeading,{color:gearAccent}]}>{profileText(language,'Set bonuses')}</Text><Text style={s.traitText}>{profileText(language,selectedSet.name)}</Text><Text style={s.detailStats}>{countText(language,activeMilestones.length,profileText(language,'Active'))} · {nextMilestone?profileT(language,'Next bonus at {count} pieces',{count:nextMilestone.pieces}):profileT(language,'All set milestones reached')}</Text></View>
             <Text style={s.qualityValue}>{setCount}/{selectedSet.itemIds.length}</Text><Text style={s.allStatsText}>{showSelectedSet?'⌃':'›'}</Text>
           </Pressable>
           <SetStripes count={setCount} total={selectedSet.itemIds.length} next={nextMilestone?.pieces} accent={gearAccent} marker={questAccent} empty={C.line} label={gt('Set progress')}/>

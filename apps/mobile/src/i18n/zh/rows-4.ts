@@ -2181,7 +2181,7 @@ export const ZH_ROWS_4:Readonly<Record<string,string>>={
  "Shield Formation":"盾阵",
  "Rending Howl":"撕裂嚎叫",
  "Hunter Lunge":"猎手突刺",
- "Nightfall Shroud":"夜幕裹布",
+ "Nightfall Shroud":"夜幕笼罩",
  "The Last Hunt":"最后的狩猎",
  "Rune Storm":"符文风暴",
  "Stone Heart":"石之心",

@@ -1,3 +1,4 @@
+import {countText} from '../i18n/context-text';
 import {timeUnits} from '../i18n/duration-format';
 import {contentText} from '../i18n/content-text';
 import {gameErrorText} from '../i18n/game-error-text';
@@ -65,7 +66,7 @@ export function DailySuppliesScreen({state,nowMs=Date.now(),onCommand}:{state:Ga
     <View accessibilityRole="progressbar" accessibilityLabel={a('Supply Journey progress')} accessibilityValue={{min:0,max:28,now:completed}} style={s.progress}><View style={[s.progressFill,{width:(completed/28*100)+'%'}]}/></View>
     <Text style={s.meta}>{a('{count}/28 rewards claimed',{count:completed})}</Text>
 
-   </>:<View style={s.between}><Text style={s.title}>{a('Boost Vault')}</Text><Text style={s.meta}>{activeCount}/5 {a('active')} · {savedCount} {a('saved')}</Text></View>}
+   </>:<View style={s.between}><Text style={s.title}>{a('Boost Vault')}</Text><Text style={s.meta}>{activeCount}/5 {a('active')} · {countText(language,savedCount,a('saved'))}</Text></View>}
   <TabsV2 domain="quests" active={tab} onChange={setTab} options={[{id:'path' as const,label:a('Reward Path')},{id:'vault' as const,label:a('Boost Vault')+' · '+savedCount}]}/>
   </Panel>
   {tab==='path'?<>
@@ -94,7 +95,7 @@ export function DailySuppliesScreen({state,nowMs=Date.now(),onCommand}:{state:Ga
    {DAILY_SUPPLY_BOOST_TYPES.map(type=>{
     const current=active[type],charges=bank[type]??[],tiers=dailySupplyTiers(state,type);
     const best=[...charges].sort((a,b)=>b.bonus-a.bonus||b.seconds-a.seconds)[0];
-    return <Panel key={type}><View style={s.vaultRow}><View style={s.boostGlyph}><SupplyJourneyGlyph kind={type} size={32}/></View><View style={s.flex}><Text style={s.boostName}>{a(dailySupplyBoostLabel(type))}</Text><Text style={s.meta}>{current?tiers.map(tier=>dailySupplyBonusText(tier.bonus)+' · '+accountDuration(language,tier.remainingSeconds)+' '+a('left')).join(' / '):a('No active boost')}</Text><Text style={s.meta}>{charges.length} {a('saved')}{best?' · '+a('best')+' '+dailySupplyBonusText(best.bonus)+' · '+consumableDurationLabel(best.seconds,language):''}</Text></View></View>
+    return <Panel key={type}><View style={s.vaultRow}><View style={s.boostGlyph}><SupplyJourneyGlyph kind={type} size={32}/></View><View style={s.flex}><Text style={s.boostName}>{a(dailySupplyBoostLabel(type))}</Text><Text style={s.meta}>{current?tiers.map(tier=>dailySupplyBonusText(tier.bonus)+' · '+countText(language,accountDuration(language,tier.remainingSeconds),a('left'))).join(' / '):a('No active boost')}</Text><Text style={s.meta}>{countText(language,charges.length,a('saved'))}{best?' · '+a('best')+' '+dailySupplyBonusText(best.bonus)+' · '+consumableDurationLabel(best.seconds,language):''}</Text></View></View>
      <GameButton compact tone="secondary" selected={!!current} disabled={busy||charges.length===0} title={charges.length?a('Activate strongest saved'):a('No saved boosts')} onPress={()=>run({type:'daily_supplies_activate',args:{type}},a(dailySupplyBoostLabel(type))+' '+a('activated.'))}/>
     </Panel>;
    })}

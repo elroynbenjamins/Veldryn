@@ -1,3 +1,4 @@
+import {countText} from '../i18n/context-text';
 import {contentText} from '../i18n/content-text';
 import {useEffect,useMemo,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
@@ -158,7 +159,7 @@ export function ProfileEquippedGearShowcase({gear,reduceMotion=false}:{gear:Prof
       <View style={s.flex}>
        <Text style={[s.detailCaption,{color:selectedSet.accent}]}>{profileText(language,'Set bonuses')}</Text>
        <Text style={s.gemLine}>{profileText(language,selectedSet.name)}</Text>
-       <Text style={s.detailSlot}>{setMilestones.filter(m=>m.pieces<=setCount).length} {profileText(language,'Active')} · {nextSetMilestone?profileT(language,'Next bonus at {count} pieces',{count:nextSetMilestone}):profileT(language,'All set milestones reached')}</Text>
+       <Text style={s.detailSlot}>{countText(language,setMilestones.filter(m=>m.pieces<=setCount).length,profileText(language,'Active'))} · {nextSetMilestone?profileT(language,'Next bonus at {count} pieces',{count:nextSetMilestone}):profileT(language,'All set milestones reached')}</Text>
       </View>
       <Text style={s.detailSlot}>{setCount}/{selectedSet.itemIds.length}</Text>
       <Text style={s.detailSlot}>{showSetBonuses?'⌃':'›'}</Text>

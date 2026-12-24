@@ -1,3 +1,4 @@
+import {countText} from '../i18n/context-text';
 import {wordFitSize} from '../theme/word-fit';
 import {unitLabel} from '../i18n/unit-labels';
 import {contentText} from '../i18n/content-text';
@@ -381,7 +382,7 @@ export function InventoryScreen({state,viewMemory,foodRequest=0,onEquip,onFood,o
   const legacyGearSalvageAllowed=!!inspected&&hasLegacyStack&&!!equipmentSalvageReward(inspected.id)&&!inspectLocked&&!inspectFavorite&&!goalProtection.has(inspected.id)&&(!carried?!!onCommand:true);
   const inspectQuickActions=inspected?.type==='material'&&inspectStock>0?<View style={s.inspectQuickActions}>
     <View style={s.inspectAmountRow}>
-      <Text style={[s.inspectAmountLabel,stackInspectorActions&&s.inspectAmountLabelStacked]}>{gt('Amount')} · {formatGameNumber(inspectStock,state.settings.numberMode,language)} {gl('available')}</Text>
+      <Text style={[s.inspectAmountLabel,stackInspectorActions&&s.inspectAmountLabelStacked]}>{gt('Amount')} · {countText(language,formatGameNumber(inspectStock,state.settings.numberMode,language),gl('available'))}</Text>
       <View style={s.inspectStepper}>
         <Pressable accessibilityRole="button" accessibilityLabel={gl('Decrease amount')} accessibilityState={{disabled:inspectAmount<=1}} disabled={inspectAmount<=1} onPress={()=>setInspectQuantity(Math.max(1,inspectAmount-1))} style={[s.inspectStep,compactInspector&&s.inspectStepCompact,inspectAmount<=1&&s.inspectStepDisabled]}><Text style={s.inspectStepText}>−</Text></Pressable>
         <TextInput accessibilityLabel={gt("Custom move or sell amount")} keyboardType="number-pad" selectTextOnFocus value={inspectQuantity===null?'':String(inspectAmount)} onChangeText={value=>{const digits=value.replace(/\D/g,'');setInspectQuantity(digits?transferAmount(inspectStock,Number(digits)):null)}} style={[s.inspectAmountValue,compactInspector&&s.inspectAmountValueCompact]}/>
@@ -648,7 +649,7 @@ export function InventoryScreen({state,viewMemory,foodRequest=0,onEquip,onFood,o
     <View style={s.storageManagement}>
       <View style={s.storageSummary}>
         <View style={s.storageSummaryMain}><Text style={s.storageUpgradeTitle}>{gt('{location} storage',{location:gt(location==='inventory'?'Inventory':'Bank')})}</Text><Text style={s.storageUpgradeMeta}>{activeCapacity.used}/{activeCapacity.capacity} {gt('slots')}</Text></View>
-        <Text style={[s.storageUpgradeMeta,activeCapacity.level==='full'&&s.capacityFull]}>{activeCapacity.free} {gt('free')}</Text>
+        <Text style={[s.storageUpgradeMeta,activeCapacity.level==='full'&&s.capacityFull]}>{countText(language,activeCapacity.free,gt('free'))}</Text>
       </View>
       <View style={s.capacityTrack}><View style={[s.capacityFill,{width:`${activeCapacity.percent}%` as `${number}%`,backgroundColor:activeCapacity.level==='full'?C.bad:activeCapacity.level==='near'?C.warning:equipmentColors.selectedLine}]}/></View>
       <View style={[s.storageUpgradeRow,stackStorageActions&&s.storageUpgradeRowStacked]}>

@@ -1,3 +1,4 @@
+import {countText} from '../i18n/context-text';
 import React,{useMemo,useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
@@ -87,7 +88,7 @@ export function EnemyFamilyMasteryPanel({state}:{state:GameState}){
        <Text style={styles.milestoneHeading}>{t('NEXT MILESTONE')} · {t('Rank')} {m.next.rank} · {num(familyMasteryPointsForRank(m.next.rank))} {t('points')}</Text>
        <Text style={styles.milestoneName}>{t(m.next.label)}</Text>
        <Text style={styles.copy}>{t(m.next.detail)}</Text>
-       <Text style={styles.milestoneRemaining}>{num(m.pointsToNextMilestone)} {t('points remaining')}</Text>
+       <Text style={styles.milestoneRemaining}>{countText(language,num(m.pointsToNextMilestone),t('points remaining'))}</Text>
       </View>:<Text style={styles.max}>{t('All family milestones unlocked.')}</Text>}
       {m.dropKnowledge?<View style={styles.knowledge}>
        <Text style={styles.milestoneHeading}>{t('KNOWN FAMILY DROPS')}</Text>

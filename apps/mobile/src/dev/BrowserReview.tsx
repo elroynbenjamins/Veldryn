@@ -14,11 +14,15 @@ import GuildLayoutReview from './GuildLayoutReview';
 import AdditionalScreensReview,{type AdditionalReviewScreen} from './AdditionalScreensReview';
 import PixelSceneReview from './PixelSceneReview';
 import ProfileCosmeticsReview from './ProfileCosmeticsReview';
+import WorldBossScreenReview from './WorldBossScreenReview';
+import PartyEventVisualReview from './PartyEventVisualReview';
+import MarketReview from './MarketReview';
+import WelcomeBackReview from './WelcomeBackReview';
 
 type Group='Game'|'Equipment'|'Dungeon'|'Guild'|'Social'|'Account'|'QA';
 type Route={
  id:string;label:string;group:Group;
- kind:'native'|'store'|'board'|'companion'|'pve'|'focus'|'guild-layout'|'frostfall'|'extra'|'pixel-scenes'|'profile-cosmetics';
+ kind:'native'|'store'|'board'|'companion'|'pve'|'focus'|'guild-layout'|'frostfall'|'extra'|'pixel-scenes'|'profile-cosmetics'|'world-boss'|'party-events'|'market-live'|'welcome-back';
  native?:NativeSection;storeScreen?:string;storeSkill?:string;screen?:string;extra?:AdditionalReviewScreen;
  note?:string;
 };
@@ -94,6 +98,10 @@ const routes:readonly Route[]=[
  {id:'qa-admin',label:'Sandbox QA console',group:'QA',kind:'extra',extra:'admin'},
  {id:'qa-arena',label:'Arena (unreleased)',group:'QA',kind:'extra',extra:'arena'},
  {id:'qa-world-boss',label:'World Boss event (unreleased)',group:'QA',kind:'extra',extra:'worldboss'},
+ {id:'world-boss',label:'World Boss screen',group:'QA',kind:'world-boss'},
+ {id:'party-events',label:'Party Events screen',group:'QA',kind:'party-events'},
+ {id:'market-live',label:'Player Market with orders',group:'QA',kind:'market-live',note:'Needs a stand-in server.'},
+ {id:'welcome-back',label:'Welcome back',group:'QA',kind:'welcome-back'},
 ];
 const groups:readonly Group[]=['Game','Equipment','Dungeon','Guild','Social','Account','QA'];
 const findRoute=(id:string|null)=>routes.find(row=>row.id===id)??routes[0];
@@ -153,8 +161,14 @@ export default function BrowserReview(){
   case 'extra':content=<AdditionalScreensReview screen={route.extra!}/>;break;
   case 'pixel-scenes':content=<PixelSceneReview/>;break;
   case 'profile-cosmetics':content=<ProfileCosmeticsReview/>;break;
+  case 'world-boss':content=<WorldBossScreenReview/>;break;
+  case 'party-events':content=<PartyEventVisualReview/>;break;
+  case 'market-live':content=<MarketReview/>;break;
+  case 'welcome-back':content=<WelcomeBackReview/>;break;
   default:content=<StoreCaptureReview/>;
  }
+ // ?capture shows the screen alone, for screenshots.
+ if(typeof window!=='undefined'&&new URLSearchParams(window.location.search).has('capture'))return <View style={s.content}>{content}</View>;
  return <View style={s.root}>
   <View style={s.header}>
    <View style={s.headerText}>

@@ -1,3 +1,4 @@
+import {} from '../i18n/context-text';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {contentText} from '../i18n/content-text';
 import {useSocialText} from '../i18n/social';
@@ -37,7 +38,7 @@ export function GuildIdentitySummary({
    <View style={s.nameRow}>
     <GuildTaggedPlayerName plainTag onArt={artBacked} name={name} guildTag={tag} tagColorId={tagColorId} numberOfLines={1} style={[s.name,!compact&&s.profileName,{color:artBacked?nameColor.color:readableAccent(C,nameColor.color)}]}/>
    </View>
-   <View style={s.metaRow}><View style={s.levelPill}><Text style={s.levelText}>{contentText(language,"GUILD LV.")} {Math.max(1,Math.floor(level))}</Text></View>{typeof memberCount==='number'?<Text style={s.meta}>{memberCount}{typeof memberCap==='number'?'/'+memberCap:''} {st("MEMBERS")}</Text>:null}</View>
+   <View style={s.metaRow}><View style={s.levelPill}><Text style={s.levelText}>{contentText(language,"GUILD LV.")}{language==='zh'?'':' '}{Math.max(1,Math.floor(level))}</Text></View>{typeof memberCount==='number'?<Text style={s.meta}>{memberCount}{typeof memberCap==='number'?'/'+memberCap:''} {st("MEMBERS")}</Text>:null}</View>
    {!compact&&motto?<Text numberOfLines={2} style={s.motto}>“{motto}”</Text>:null}
   </View>
  </>;

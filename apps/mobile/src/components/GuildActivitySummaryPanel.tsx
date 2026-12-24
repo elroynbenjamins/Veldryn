@@ -1,3 +1,5 @@
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {contextText} from '../i18n/context-text';
 import {useSocialText} from '../i18n/social';
 import {useGuildActivityUiText} from '../i18n/guild-activity-ui';
 import {useEffect,useMemo,useState} from 'react';
@@ -18,7 +20,7 @@ export function GuildActivitySummaryPanel({compact=false}:{compact?:boolean}){
 }
 
 export function GuildActivityMeter({state,compact=false}:{state:OnlineGuildActivityState;compact?:boolean}){
- const st=useSocialText(),{ui,milestone}=useGuildActivityUiText(),C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),[detailsOpen,setDetailsOpen]=useState(false);
+ const st=useSocialText(),language=useGameLanguage(),{ui,milestone}=useGuildActivityUiText(),C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),[detailsOpen,setDetailsOpen]=useState(false);
  const next=guildActivityNextMilestone(Math.min(100,state.activityPercent)),reserve=Math.max(0,state.activityPercent-100);
  const decayLabel=state.decayMode==='protected'?ui('Protected today'):state.decayMode==='partial'?ui('-{percent}% if today ends here',{percent:state.partialDecayPercent}):ui('-{percent}% if inactive',{percent:state.inactiveDecayPercent});
  const unlocked=GUILD_ACTIVITY_MILESTONE_DEFS.filter(row=>state.activityPercent>=row.threshold);
@@ -26,7 +28,7 @@ export function GuildActivityMeter({state,compact=false}:{state:OnlineGuildActiv
  // 20 stripes of 5%: filled stripes are earned, the stripe that unlocks the next milestone is marked.
  const filled=Math.floor(Math.min(100,state.activityPercent)/5),nextStripe=next?Math.ceil(next.threshold/5)-1:-1,marker=gameplayAccentV2(C,'quests');
  const body=<>
-  <View style={s.head}><View style={s.flex}>{!compact?<Text style={s.kicker}>{st("Active Guild")}</Text>:null}<Text accessibilityRole="header" style={[s.title,compact&&s.compactTitle]}>{compact?st('Guild activity'):ui('{percent}% Guild Activity',{percent:state.activityPercent})}</Text></View><Text style={[s.status,{color:statusColor}]}>{compact?state.activityPercent+'% · ':''}{status}</Text></View>
+  <View style={s.head}><View style={s.flex}>{!compact?<Text style={s.kicker}>{st("Active Guild")}</Text>:null}<Text accessibilityRole="header" style={[s.title,compact&&s.compactTitle]}>{compact?contextText(language,'guildActivity',st('Guild activity')):ui('{percent}% Guild Activity',{percent:state.activityPercent})}</Text></View><Text style={[s.status,{color:statusColor}]}>{compact?state.activityPercent+'% · ':''}{status}</Text></View>
   <View accessibilityRole="progressbar" accessibilityLabel={st("Guild Activity")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100,state.activityPercent)} accessibilityValue={{min:0,max:100,now:Math.min(100,state.activityPercent)}} style={s.stripes}>{Array.from({length:20},(_,index)=><View key={index} accessible={false} style={[s.stripe,{backgroundColor:index<filled?C.good:index===nextStripe?marker:C.panel2},(index+1)%4===0&&index<19&&s.stripeGap]}/>)}</View>
   {reserve>0?<Text style={s.reserveText}>{ui("Activity Reserve {reserve}/10% · bonuses capped at 100%; reserve absorbs future decay.",{reserve})}</Text>:null}
   {next?<Text style={s.next}>{compact?ui('Next: {percent}% · {name}',{percent:next.threshold,name:milestone(next.name)}):ui('{percent}% until {name} · {description}',{percent:Math.max(0,next.threshold-state.activityPercent),name:milestone(next.name),description:milestone(next.description)})}</Text>:<Text style={s.next}>{st("All Guild Activity milestones active.")}</Text>}

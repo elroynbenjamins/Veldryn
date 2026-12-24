@@ -1,3 +1,4 @@
+import {countText} from '../i18n/context-text';
 import {formatLocalizedNumber} from '../i18n/translator';
 import {contentText} from '../i18n/content-text';
 import {localizedItemName} from '../i18n/starter-item-names';
@@ -174,7 +175,7 @@ export function EquipmentEnhancementModal({visible,state,itemId,onClose,onUpgrad
       {rerollNotice&&feedback?.socketChange?.action!=='improved'&&tab==='gems'&&!gemPickerOpen?<ActionFeedback message={rerollNotice} tone="info" reduceMotion={state.settings.reduceMotion} compact/>:null}
       {tab==='upgrade'?<>
         <View style={s.compactRankPanel}>
-          <View style={s.compactRankRow}><Text style={s.compactRankText}>{'+'+enhancement.rank+'  →  '+(quote.maxed?'MAX':'+'+quote.targetRank)}</Text><Text style={s.compactRankAside}>{enhancement.rank+' / '+MAX_UPGRADE_RANK}</Text></View>
+          <View style={s.compactRankRow}><Text style={s.compactRankText}>{'+'+enhancement.rank+'  →  '+(quote.maxed?contentText(language,'MAX'):'+'+quote.targetRank)}</Text><Text style={s.compactRankAside}>{enhancement.rank+' / '+MAX_UPGRADE_RANK}</Text></View>
           <View accessibilityLabel={textA(language,'Enhancement rank {rank} of {max}',{rank:enhancement.rank,max:MAX_UPGRADE_RANK})} accessibilityRole="progressbar" style={s.rankSteps}>{Array.from({length:MAX_UPGRADE_RANK},(_,index)=>{const rank=index+1;return <View key={rank} style={[s.rankStep,rank<=enhancement.rank&&s.rankStepFilled,rank===quote.targetRank&&!quote.maxed&&s.rankStepNext]}/>})}</View>
         </View>
         {feedback&&<UpgradeResultMoment feedback={feedback} itemId={itemId} state={state} reduceMotion={state.settings.reduceMotion}/>}
@@ -197,7 +198,7 @@ export function EquipmentEnhancementModal({visible,state,itemId,onClose,onUpgrad
             <View style={s.chanceHead}><Text style={s.section}>{gt("Success chance")}</Text><Text style={s.chanceValue}>{totalChancePct+'%'}</Text></View>
             <View style={s.track}><View style={[s.trackBase,{width:baseChancePct+'%'}]}/>{pityPct>0?<View style={[s.trackPity,{left:baseChancePct+'%',width:pityPct+'%'}]}/>:null}</View>
             <Text style={s.rule}>{gt("A failed tempering consumes its cost but never lowers your rank. Each miss improves the next chance, up to +10%.")}</Text>
-            {decision.set?<Text style={s.rule}>{contentText(language,decision.set.tier)+' · '+contentText(language,decision.set.name)+' · '+decision.set.equippedPieces+'/'+decision.set.totalPieces+' '+gt("equipped")}</Text>:null}
+            {decision.set?<Text style={s.rule}>{contentText(language,decision.set.tier)+' · '+contentText(language,decision.set.name)+' · '+countText(language,decision.set.equippedPieces+'/'+decision.set.totalPieces,gt("equipped"))}</Text>:null}
           </View>:null}
           {confirmRisk?<View style={s.risk}><Text style={s.riskTitle}>{gt("FINAL IMPROVEMENT")}</Text><Text style={s.riskText}>{gt("Confirm spending these materials at {percent}% success.",{percent:totalChancePct})}</Text></View>:null}
         </>}

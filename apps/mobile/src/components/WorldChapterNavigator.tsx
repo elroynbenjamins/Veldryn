@@ -1,3 +1,4 @@
+import {ordinalText} from '../i18n/context-text';
 import {useMemo,type ReactNode} from 'react';
 import {StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {GameState} from '../core/types';
@@ -88,7 +89,7 @@ export function WorldChapterNavigator({state,currentRegionId,goalRegionId,onTrav
         <View style={s.flex}>
           <View style={s.currentHeading}>
             <View style={s.flex}>
-              <Text style={s.eyebrow}>{p('Chapter')} {currentChapter.numeral}</Text>
+              <Text style={s.eyebrow}>{ordinalText(language,'chapter',p('Chapter'),currentChapter.numeral)}</Text>
               <Text accessibilityRole="header" style={s.currentTitle}>{p(currentChapter.name)}</Text>
             </View>
             <GameButton compact tone="secondary" style={s.dungeonShortcut} title={p('Dungeon')} accessibilityLabel={p('Open Dungeons')} testID="world-header-dungeon" onPress={onOpenDungeon}/>
@@ -172,7 +173,7 @@ export function WorldChapterNavigator({state,currentRegionId,goalRegionId,onTrav
             <View style={s.destThumb}><ZoneSceneArtwork regionId={chapter.artRegionId} muted={!access}/>{!access&&!development?<View style={s.lockedTag}><Text style={s.lockedText}>{level>=range.min?t('SCOUT'):t('Level {level}',{level:range.min})}</Text></View>:null}</View>
             <View style={s.flex}>
               <View style={s.destHeadRow}>
-                <Text numberOfLines={1} style={[s.destName,development&&s.destNameDev]}>{p('Chapter')} {chapter.numeral} · {p(chapter.name)}</Text>
+                <Text numberOfLines={1} style={[s.destName,development&&s.destNameDev]}>{ordinalText(language,'chapter',p('Chapter'),chapter.numeral)} · {p(chapter.name)}</Text>
                 {goal?<Text style={s.goalBadge}>{t('GOAL')}</Text>:null}
               </View>
               <Text style={[s.destMeta,!access&&s.destMetaLocked]}>{development?t('In Development'):t('Levels {min}–{max}',{min:range.min,max:range.max})}</Text>

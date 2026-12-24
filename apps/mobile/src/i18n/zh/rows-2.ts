@@ -2033,7 +2033,7 @@ export const ZH_ROWS_2:Readonly<Record<string,string>>={
  "{count} kill":"{count}次击杀",
  "{count} kills":"{count}次击杀",
  "World":"世界",
- "Travel":"旅行",
+ "Travel":"前往",
  "{count} enemies":"{count}个敌人",
  "Training XP":"训练XP",
  "Loot & encounter details":"战利品与遭遇战详情",

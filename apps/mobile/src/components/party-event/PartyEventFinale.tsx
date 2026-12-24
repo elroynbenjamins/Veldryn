@@ -1,3 +1,5 @@
+import {useGameLanguage} from '../../i18n/GameLanguageProvider';
+import {countText} from '../../i18n/context-text';
 import {useState} from 'react';
 import {Image,Text,View} from 'react-native';
 import {GameButton} from '../GameButton';
@@ -14,6 +16,7 @@ const capital=(text:string)=>text.replace(/^./,letter=>letter.toUpperCase());
 /** The finale as a fight: the boss, how far up the twelve tiers the party climbed, where it
  * fell, and what each member did. */
 export function PartyEventFinaleCard({event,n,s,gl}:PartyEventShared&{event:PartyEventInstance}){
+ const language=useGameLanguage();
  const finale=event.finale!,names=new Map(event.members.map(member=>[member.accountId,member.name] as const));
  const art=partyEventBannerArt(event.family),tint=partyEventFamilyTint(event.family);
  const ladder=partyEventTierLadder(finale.tiersCleared),toNext=partyEventTiersToNextBand(finale.tiersCleared);
@@ -67,7 +70,7 @@ export function PartyEventFinaleCard({event,n,s,gl}:PartyEventShared&{event:Part
    <Text style={s.label}>{gl('Who did what')}</Text>
    {contributions.map(row=>{
     const share=Math.round((shares.get(row.accountId)??0)*100),support=Math.round(row.healing+row.shielding);
-    const parts=[n(Math.round(row.damage))+' '+gl('damage'),support>0?n(support)+' '+gl('healed'):'',row.absorbedDamage>0?n(Math.round(row.absorbedDamage))+' '+gl('absorbed'):'',
+    const parts=[countText(language,n(Math.round(row.damage)),gl('damage')),support>0?countText(language,n(support),gl('healed')):'',row.absorbedDamage>0?countText(language,n(Math.round(row.absorbedDamage)),gl('absorbed')):'',
      row.interrupts>0?n(row.interrupts)+' '+gl(row.interrupts===1?'interrupt':'interrupts'):''].filter(Boolean).join(' · ');
     return <View key={row.accountId} style={s.member}>
      <View style={s.between}><Text style={s.optionTitle} numberOfLines={1}>{names.get(row.accountId)??gl('Adventurer')}</Text>

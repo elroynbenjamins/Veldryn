@@ -29,6 +29,8 @@ export const ERROR_TEMPLATES=[
 ] as const;
 /** Status lines and lock reasons the game core composes, shown through contentText. */
 export const COMPOSED_TEMPLATES=[
+ // The goal of a queued activity.
+ '{count} min',
  'A permanent {name} Party Sigil collectible.',
  'Continue: {name}','{name} is your strongest unlocked target in {region}.','{name} is found in {region}.','{name} in {region} · Level {level}.',
  'Harvest {name}','Mine {name}','Work {name}','Defeat {name}','Visit {region}','View {name}',

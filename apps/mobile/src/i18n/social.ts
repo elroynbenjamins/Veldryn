@@ -1,3 +1,4 @@
+import {roleText} from './context-text';
 import {idText} from './indonesian';
 import {isPackLanguage,packText} from './keyed-pack';
 import {useMemo} from 'react';
@@ -7551,4 +7552,4 @@ export function socialExpiry(language:Language,expiresAtMs:number,nowMs:number){
  const remaining=expiresAtMs-nowMs,hours=Math.ceil(remaining/3_600_000);
  return {text:remaining<=0?socialText(language,'Expired'):hours<24?socialText(language,'{count}h left',{count:hours}):socialText(language,'{count}d left',{count:Math.ceil(hours/24)}),urgency:remaining<=0?'expired' as const:hours<=6?'soon' as const:'normal' as const};
 }
-export function socialLabel(language:Language,label:string):string{return fillGap(language,label,socialLabelBase(language,label));}
+export function socialLabel(language:Language,label:string):string{return roleText(language,label,fillGap(language,label,socialLabelBase(language,label)));}

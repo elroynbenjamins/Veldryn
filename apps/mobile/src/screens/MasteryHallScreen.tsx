@@ -1,3 +1,4 @@
+import {countText} from '../i18n/context-text';
 import {contentText} from '../i18n/content-text';
 import {textD} from '../i18n/screen-copy-d';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
@@ -123,7 +124,7 @@ export function MasteryHallScreen({state,onOpenSkill,onNavigate,onProfile}:{stat
      <Text style={[s.detailPercent,{color:E.goldSoft}]}>{Math.round(detail.trackProgress*100)+'%'}</Text>
     </View>
     <View style={s.progressTrack}><View style={[s.progressFill,{width:(detail.trackProgress*100+'%') as `${number}%`,backgroundColor:detail.mastered?C.good:E.goldSoft}]}/></View>
-    <View style={s.rowFoot}><Text style={s.meta}>{num(detail.points)+' / '+num(detail.maxPoints)+' '+unitLabel(detail)}</Text><Text style={s.rowNext}>{detail.mastered?p("Mastered"):num(detail.pointsToNextRank)+' '+p("to next rank")}</Text></View>
+    <View style={s.rowFoot}><Text style={s.meta}>{num(detail.points)+' / '+num(detail.maxPoints)+' '+unitLabel(detail)}</Text><Text style={s.rowNext}>{detail.mastered?p("Mastered"):countText(language,num(detail.pointsToNextRank),p("to next rank"))}</Text></View>
 
     <Text style={s.detailLabel}>{p("Current bonuses")}</Text>
     <View style={s.bonusRow}>{detail.bonuses.map(bonus=><View key={bonus.label} style={s.bonus}><Text style={[s.bonusValue,{color:bonus.percent>0?C.info:C.muted}]}>{percentText(bonus.percent)}</Text><Text style={s.meta}>{p(bonus.label)}</Text></View>)}</View>
@@ -133,7 +134,7 @@ export function MasteryHallScreen({state,onOpenSkill,onNavigate,onProfile}:{stat
      <LineworkIcon name={milestone.earned?'check':'lock'} size={17} tint={milestone.earned?C.good:C.muted}/>
      <Text style={[s.milestoneRank,milestone.earned&&{color:C.good}]}>{'R'+milestone.rank}</Text>
      <View style={s.flex}><Text style={s.milestoneLabel}>{p(milestone.label)}</Text>{milestone.detail?<Text style={s.meta}>{p(milestone.detail)}</Text>:null}</View>
-     <Text style={milestone.earned?s.done:s.meta}>{milestone.earned?labelCaseV2(t("EARNED"),language):num(milestone.pointsLeft)+' '+p("left")}</Text>
+     <Text style={milestone.earned?s.done:s.meta}>{milestone.earned?labelCaseV2(t("EARNED"),language):countText(language,num(milestone.pointsLeft),p("left"))}</Text>
     </View>)}
     <Text style={s.copy}>{p(detail.track==='profession'?'Bonuses apply to this activity or recipe only; yield needs stackable output and speed needs a timed cycle.':detail.track==='monster'?'Species mastery stacks with the enemy type mastery of the same enemy.':'Family mastery applies to ordinary enemies of this type.')}</Text>
     {detail.track==='family'

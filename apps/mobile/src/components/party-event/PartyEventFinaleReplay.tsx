@@ -1,3 +1,5 @@
+import {useGameLanguage} from '../../i18n/GameLanguageProvider';
+import {countText} from '../../i18n/context-text';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Animated,Easing,Image,StyleSheet,Text,View} from 'react-native';
 import {
@@ -52,6 +54,7 @@ function FinaleShot({from,to,kind,color,shotKey,delayMs=0}:{from:{x:number;y:num
  */
 export function PartyEventFinaleReplay({event,visible,onClose,gl,n,encounter}:Pick<PartyEventShared,'gl'|'n'>&{event:PartyEventInstance;visible:boolean;onClose:()=>void;
  /** Set to play one fight from the party path instead of the finale. */encounter?:{replay:unknown;elite:boolean;/** The story's own enemy of this fight. */enemy?:string}|null}){
+ const language=useGameLanguage();
  const C=useGameTheme(),r=useMemo(()=>styles(C),[C]),motion=useMotionEnabled(false,visible);
  const fights=useMemo(()=>partyFinaleReplayTiers(encounter?[encounter.replay as PartyFinaleReplayTier]:event.finale?.replay),[encounter,event.finale?.replay]);
  const script=useMemo(()=>partyFinaleScript(fights),[fights]);
@@ -94,7 +97,7 @@ export function PartyEventFinaleReplay({event,visible,onClose,gl,n,encounter}:Pi
   :beat.k==='boss_cast'?(beat.to===undefined||beat.to===accountId?(down.has(accountId)?undefined:'damage'):undefined)
   :beat.k==='down'&&beat.by===accountId?'down':undefined;
  const said=(text:string,color:string)=>({text,color,opacity:1,lift:0});
- const bossSays=!beat?undefined:beat.k==='strike'?said('−'+n(beat.n??0),C.bad):beat.k==='boss_shield'?said('+'+n(beat.n??0)+' '+gl('shield'),C.info)
+ const bossSays=!beat?undefined:beat.k==='strike'?said('−'+n(beat.n??0),C.bad):beat.k==='boss_shield'?said('+'+countText(language,n(beat.n??0),gl('shield')),C.info)
   :beat.k==='boss_cast'||beat.k==='phase'?said(gl(partyEventBossMoveName(beat.a)),C.warning):beat.k==='interrupt'?said(gl('Interrupted'),C.accent):undefined;
  const memberSays=(accountId:string)=>!beat?undefined:beat.k==='strike'&&beat.s?(()=>{const dealt=beat.s![field.findIndex(member=>member.by===accountId)]??0;return dealt>0?said(n(dealt),C.warning):undefined;})()
   :beat.by===accountId?(beat.k==='strike'?said(gl('Strike'),C.warning):beat.k==='interrupt'?said(gl('Interrupt'),C.accent):beat.k==='down'?said(gl('Down'),C.bad):undefined)

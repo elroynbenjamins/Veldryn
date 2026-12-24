@@ -86,6 +86,8 @@ function blockerText(value:string,w:Copy){
  if(m)return w('Wear from Lv {level} (you are Lv {current})',{level:m[1],current:m[2]});
  return w(value);
 }
+/** "4,000 g", in Chinese "4,000金币". */
+const goldUnit=(language:Language)=>language==='zh'?'金币':' g';
 /** The region stands on the banner, so a set is called by its family. Words that mean something else elsewhere keep the full name. */
 const FULL_SET_NAME:ReadonlySet<string>=new Set(['Guard','Stalker']);
 function setTitle(language:Language,set:WorkshopSetV2){
@@ -217,14 +219,14 @@ function Codex({v,go,tiers,player,scope,xp,s,C,accent}:{v:View_;go:(p:Partial<Vi
  return <>
   <View style={[s.banner,{borderLeftColor:tierTone(tier.tier,C)}]}>
    <View style={s.rowBetween}>
-    <Text numberOfLines={1} style={[typography.title,{flexShrink:0,color:tierTone(tier.tier,C)}]}>{tier.region}</Text>
+    <Text numberOfLines={1} style={[typography.title,{flexShrink:0,color:tierTone(tier.tier,C)}]}>{contentText(language,tier.region)}</Text>
     <Text style={[typography.caption,s.shrink,{color:C.muted,textAlign:'right'}]}>{w('Craft Lv {craft} · Wear Lv {wear}',{craft:tier.professionLevel,wear:tier.wearLevel})}</Text>
    </View>
    {xp?<View style={s.xpRow}><View accessibilityRole="progressbar" accessibilityLabel={w('{skill} XP',{skill:w(cap(scope!))})} accessibilityValue={{min:0,max:100,now:Math.round(xp.ratio*100)}} style={[s.xpTrack,{backgroundColor:C.line}]}><View style={{height:'100%',width:(xp.ratio*100)+'%' as `${number}%`,backgroundColor:accent}}/></View><Text style={[s.tiny,{color:C.muted,fontVariant:['tabular-nums']}]}>{w('Lv {level}',{level})} · {xp.mastered?w('Mastered'):xp.label}</Text></View>:null}
    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.rail} showsVerticalScrollIndicator={false}>
-    {tiers.map(t=>{const on=t.tier===v.tier,lockedTier=level<t.professionLevel;return <Pressable key={t.tier} accessibilityRole="button" accessibilityLabel={w('Tier {tier}, {region}',{tier:t.tier,region:t.region})+(lockedTier?', '+w('needs level {level}',{level:t.professionLevel}):'')} accessibilityState={{selected:on}} onPress={()=>go({tier:t.tier,tab:'sets'})}
+    {tiers.map(t=>{const on=t.tier===v.tier,lockedTier=level<t.professionLevel;return <Pressable key={t.tier} accessibilityRole="button" accessibilityLabel={w('Tier {tier}, {region}',{tier:t.tier,region:contentText(language,t.region)})+(lockedTier?', '+w('needs level {level}',{level:t.professionLevel}):'')} accessibilityState={{selected:on}} onPress={()=>go({tier:t.tier,tab:'sets'})}
      style={({pressed})=>[s.tierChip,{borderColor:on?C.selectionLine:C.line,borderBottomColor:tierTone(t.tier,C),backgroundColor:on?C.selection:C.panel2},lockedTier&&!on&&s.lockedChip,pressed&&s.pressed]}>
-     <Text style={[typography.bodyStrong,{color:lockedTier?C.muted:tierTone(t.tier,C)}]}>T{t.tier}</Text><Text numberOfLines={1} style={[s.tiny,{color:C.muted}]}>{lockedTier?'🔒 '+t.professionLevel:t.region}</Text>
+     <Text style={[typography.bodyStrong,{color:lockedTier?C.muted:tierTone(t.tier,C)}]}>T{t.tier}</Text><Text numberOfLines={1} style={[s.tiny,{color:C.muted}]}>{lockedTier?'🔒 '+t.professionLevel:contentText(language,t.region)}</Text>
     </Pressable>;})}
    </ScrollView>
    {scope?null:<View accessibilityRole="radiogroup" accessibilityLabel={w('Profession')} style={[s.segment,{borderColor:C.line,backgroundColor:C.stage}]}>
@@ -316,7 +318,7 @@ function PieceRow({piece,player,s,C,name,onPress}:{piece:WorkshopPieceV2;player:
   <View style={s.flex}>
    <View style={s.rowTight}><Text numberOfLines={2} style={[typography.bodyStrong,s.shrink,{color:C.text}]}>{name}</Text>{own?<Text style={[s.badge,{color:C.good,backgroundColor:C.goodSurface}]}>{w('OWNED')}</Text>:null}{blockLabel?<Text numberOfLines={1} style={[s.badge,s.noShrink,{color:C.warning,backgroundColor:C.panel2}]}>{blockLabel}</Text>:null}</View>
    <StatChips stats={workshopCraftStatsV2(piece,50)} s={s} C={C}/>
-   <Text style={[s.tiny,{color:C.muted}]}>{r?r.gold.toLocaleString()+' g · '+timeUnits(language,workshopDurationV2(r.seconds))+' · '+w(r.inputs.length===1?'{count} material':'{count} materials',{count:r.inputs.length}):w(WORKSHOP_SLOT_LABELS_V2[piece.slot])+' · '+w('Dungeon chest drop')+(piece.wearLevel?' · '+w('wear Lv {level}',{level:piece.wearLevel}):'')}</Text>
+   <Text style={[s.tiny,{color:C.muted}]}>{r?r.gold.toLocaleString()+goldUnit(language)+' · '+timeUnits(language,workshopDurationV2(r.seconds))+' · '+w(r.inputs.length===1?'{count} material':'{count} materials',{count:r.inputs.length}):w(WORKSHOP_SLOT_LABELS_V2[piece.slot])+' · '+w('Dungeon chest drop')+(piece.wearLevel?' · '+w('wear Lv {level}',{level:piece.wearLevel}):'')}</Text>
   </View>
   <Text style={[typography.title,{color:C.disabled}]}>›</Text>
  </Pressable>;
@@ -509,7 +511,7 @@ function CraftButton({forge,pieceId,gold,seconds,s,C}:{forge:Forge;pieceId:strin
   catch(cause){setError(gameErrorText(language,cause,'Could not start this craft.'));}
   finally{setBusy(false);}
  };
- const cost=gold.toLocaleString()+' g · '+timeUnits(language,workshopDurationV2(seconds));
+ const cost=gold.toLocaleString()+goldUnit(language)+' · '+timeUnits(language,workshopDurationV2(seconds));
  return <View style={s.gapXs}>
   {queued?<View testID="workshop-piece-jobs" accessibilityLiveRegion="polite" style={[s.pieceJobs,{borderColor:jobs[0].ready?C.good:C.lineStrong,backgroundColor:jobs[0].ready?C.goodSurface:C.panel2}]}>
    <Text style={[typography.caption,{color:jobs[0].ready?C.good:C.muted,fontWeight:'800'}]}>{w('IN THE FORGE · {count}',{count:jobs.length})}</Text>

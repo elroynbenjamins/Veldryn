@@ -1,3 +1,4 @@
+import {ordinalText} from '../i18n/context-text';
 import {useSocialText} from '../i18n/social';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {socialLabel,socialText} from '../i18n/social';
@@ -262,7 +263,7 @@ export function RankingsScreen({lockedGroups={},initialGroup='Account'}:{lockedG
   {(activeSnapshot||page>0)&&rankingsOnlineConfigured?<View style={s.pageControls}>
     <GameButton compact title={st("Previous")} tone="secondary" disabled={page===0||loading} onPress={()=>goToPage(page-1)}/>
     <View style={s.pageMeta}>
-      <Text accessibilityLiveRegion="polite" style={s.pageCounter}>{st("Page")} {formatLocalizedNumber(language,page+1)}</Text>
+      <Text accessibilityLiveRegion="polite" style={s.pageCounter}>{ordinalText(language,'page',st("Page"),formatLocalizedNumber(language,page+1))}</Text>
       {pageInfo?.firstPosition&&pageInfo.lastPosition?
         <Text style={s.pageRange}>{st("Entries {first}–{last}",{
           first:formatLocalizedNumber(language,pageInfo.firstPosition),

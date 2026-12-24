@@ -1,4 +1,5 @@
-import {gapText,properName} from './gap-fill';
+import {roleText} from './context-text';
+import {gapRow,gapText,properName} from './gap-fill';
 import {idText} from './indonesian';
 import {isPackLanguage,packText} from './keyed-pack';
 import type {Language} from './languages';
@@ -1426,6 +1427,8 @@ const contentPatterns=companionContentTemplates.map(key=>{
 });
 /** Translate only authored description fields. Interpolated names remain untouched. */
 export function companionUnlockRequirement(language:Language,requirement:string):string{
+ const written=language==='zh'?gapRow(language,requirement):undefined;
+ if(written!==undefined)return written;
  const objective=companionObjectiveText(language,requirement);
  if(objective!==undefined)return objective;
  const guidance=companionGuidanceText(language,requirement);
@@ -1469,4 +1472,4 @@ export function bestiaryHeadingText(language:Language,key:keyof typeof bestiaryH
  return language==='id'?idText(key):index<0?key:bestiaryHeadingRows[key][index]??key;
 }
 export function companionContent(language:Language,value:string):string{return fillGap(language,value,companionContentBase(language,value));}
-export function companionLabel(language:Language,value:string):string{return fillGap(language,value,companionLabelBase(language,value));}
+export function companionLabel(language:Language,value:string):string{return roleText(language,value,fillGap(language,value,companionLabelBase(language,value)));}

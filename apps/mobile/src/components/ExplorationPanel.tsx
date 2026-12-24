@@ -1,3 +1,4 @@
+import {countText} from '../i18n/context-text';
 import {contentText} from '../i18n/content-text';
 import {recentScreenText} from '../i18n/recent-screens';
 import {accountExplorationProgress,explorationSkillView} from '../core/account-exploration-progress';
@@ -57,7 +58,7 @@ export function ExplorationPanel({state,onCommand}:{state:GameState;onCommand:(c
 
   <View style={s.sectionHeading}>
    <Text style={s.sectionTitle}>{p('CURRENT REGION SURVEYS')}</Text>
-   <Text style={s.sectionProgress}>{mapped}/{currentRoutes.length} {t('MAPPED')}</Text>
+   <Text style={s.sectionProgress}>{countText(language,`${mapped}/${currentRoutes.length}`,t('MAPPED'))}</Text>
   </View>
   {!currentRoutes.length?<Text style={s.body}>{p('No scouting surveys are available in this region yet.')}</Text>:null}
   {shownRoutes.map(route=>{

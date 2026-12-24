@@ -8,6 +8,7 @@ import {ScrollView,View,Text} from 'react-native';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
 import {GameThemeProvider} from '../theme/ThemeContext';
 import {GameLanguageProvider} from '../i18n/GameLanguageProvider';
+import {reviewLanguage} from './review-language';
 import {buildAdminQaState} from './admin-qa-profile';
 import {ResourceCodexScreen} from '../screens/ResourceCodexScreen';
 import {AdventurersJournalScreen} from '../screens/AdventurersJournalScreen';
@@ -35,7 +36,7 @@ export type AdditionalReviewScreen=
 
 const noop=()=>{};
 export default function AdditionalScreensReview({screen}:{screen:AdditionalReviewScreen}){
- const [state,setState]=useState(()=>buildAdminQaState(undefined,'IRONWARDEN'));
+ const [state,setState]=useState(()=>{const qa=buildAdminQaState(undefined,'IRONWARDEN');return {...qa,settings:{...qa.settings,language:reviewLanguage()}};});
  const [selected,setSelected]=useState<AdditionalReviewScreen>(screen);
  const navigate=(destination:string)=>{
   const screens:Record<string,AdditionalReviewScreen>={
@@ -68,7 +69,7 @@ export default function AdditionalScreensReview({screen}:{screen:AdditionalRevie
   case 'partycosmetics':body=<PartyEventCosmeticsReview/>;break;
   case 'admin':body=<AdminQaScreen state={state} onChange={setState} onClose={()=>setSelected('account')} onOpenDungeon={noop}/>;break;
  }
- return <SafeAreaProvider><GameThemeProvider themeId="obsidian"><GameLanguageProvider language="en">
+ return <SafeAreaProvider><GameThemeProvider themeId="obsidian"><GameLanguageProvider language={reviewLanguage()}>
   <View style={{flex:1,backgroundColor:'#101724',width:'100%',maxWidth:480,alignSelf:'center'}}>
    <View style={{paddingHorizontal:10,paddingVertical:6,backgroundColor:'#19263a',borderBottomWidth:1,borderBottomColor:'#34435d'}}>
     <Text style={{fontSize:10,color:'#c8d6e4'}}>SANDBOX · LEVEL 100 · MEMORY ONLY · NO LIVE ACCOUNT</Text>

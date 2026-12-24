@@ -390,7 +390,10 @@ export const weeklyOrderCopyRows={
   "Trouble in {region}": ["Unruhe in {region}","Problemas en {region}","Onrust in {region}","Problemi a {region}","Troubles à {region}","Беспорядки в {region}","{region} Bölgesinde Sorun"],
   "Local routes through {region} need adventurers to keep normal activity moving.": ["Auf den Wegen durch {region} werden Abenteurer gebraucht, damit die normalen Arbeiten weitergehen.","Las rutas de {region} necesitan aventureros para mantener las actividades habituales.","De routes door {region} hebben avonturiers nodig om het gewone werk gaande te houden.","Le vie di {region} hanno bisogno di avventurieri per mantenere le attività normali.","Les routes de {region} ont besoin d'aventuriers pour maintenir les activités habituelles.","На дорогах {region} нужны искатели приключений, чтобы обычная жизнь продолжалась.","{region} yollarında günlük faaliyetlerin sürmesi için maceracılara ihtiyaç var."],
 } as const satisfies Record<string,SevenLanguages>;
+/** Chinese has no case endings, so the translated name fits every sentence. The other languages have their own wording. */
+const named=(language:Language,params:TranslationParams):TranslationParams=>language!=='zh'?params:Object.fromEntries(Object.entries(params).map(([key,value])=>[key,typeof value==='string'?gapText(language,value)??value:value]));
 export function weeklyOrderText(language:Language,key:string,params:TranslationParams={}):string{
+ params=named(language,params);
  if(language==='id')return interpolateTranslation(idText(key),params);
  if(isPackLanguage(language))return interpolateTranslation(packText(language,key),params);
  const col=SUPPORTED_LANGUAGES.indexOf(language)-1;

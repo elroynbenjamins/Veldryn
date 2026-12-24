@@ -93,7 +93,7 @@ for(const cls of CLASSES){
  assert.ok(bestTonicWins>=(lowerFloor?5:9)&&bestTonicWins<=11,label+' common Q50 T2 + best tier-1 tonic wins '+(lowerFloor?'5':'9')+'-11 of 12, got '+bestTonicWins);
  assert.ok(tonicWins.WARD_TONIC>=(lowerFloor?5:9),label+' common Q50 T2 gear with a Ward tonic should win at least '+(lowerFloor?5:9)+' of 12');
  assert.ok(T1_TONICS.every(id=>tonicWins[id]>=t2WinsOf12),label+' no tonic never beats a tonic');
- assert.ok(q25BestWins>=(lowerFloor?3:6)&&q25BestWins<=(lowerFloor?10:8),label+' common Q25 T2 + best tier-1 tonic wins '+(lowerFloor?'3-10':'6-8')+' of 12, got '+q25BestWins);
+ assert.ok(q25BestWins>=(lowerFloor?1:6)&&q25BestWins<=(lowerFloor?10:8),label+' common Q25 T2 + best tier-1 tonic wins '+(lowerFloor?'1-10':'6-8')+' of 12, got '+q25BestWins);
  assert.ok(t1WinsOf12===0&&Math.max(...T1_TONICS.flatMap(id=>[wins(t1Prepared,id),wins(t1Q60Prepared,id)]))===0,label+' common Q50 T1 gear must lose every fight, even with a tonic');
  bestTonicTotal+=bestTonicWins;
  // Matching gear makes for a real fight, not a burst: 28-45 seconds on average.

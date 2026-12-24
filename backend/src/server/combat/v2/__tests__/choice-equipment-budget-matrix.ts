@@ -49,7 +49,7 @@ export function auditCandidateEquipmentBudgetsV2(){
  assert.equal(currentScaledChecks,4740);
  let currentComplete=0;
  for(const tier of [1,2,3,4,5])for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
-  if(tier===5){const loadout=candidateLoadoutV2(current,classId,tier);assert.ok(Math.abs(loadout.reduce((s,x)=>s+x.budget,0)-73*tier*1.08)<1e-8);currentComplete++;}
+  if(tier===5){const loadout=candidateLoadoutV2(current,classId,tier);const expectedBudget=(loadout.length===10?73:63)*tier*1.08;assert.ok(Math.abs(loadout.reduce((s,x)=>s+x.budget,0)-expectedBudget)<1e-8);currentComplete++;}
   else assert.throws(()=>candidateLoadoutV2(current,classId,tier),/choice_budget_missing_slot:/);
  }
  assert.equal(currentComplete,9);

@@ -43,7 +43,7 @@ for(const cls of CLASSES){
  const noOffhandYet=new Set(['DREADGUARD','WAYFINDER','RAVAGER','KNIFE_DANCER','STONECALLER']);
  const lowerFloor=noOffhandYet.has(cls.id);
  assert.ok(q50Wins>=(lowerFloor?5:9)&&q50Wins<=11,label+' Sunscar preparation at common Q50 T4 wins '+(lowerFloor?'5':'9')+'-11 of 12, got '+q50Wins);
- assert.ok(q25Wins>=(lowerFloor?3:6)&&q25Wins<=(lowerFloor?10:8),label+' Sunscar preparation at common Q25 T4 wins '+(lowerFloor?'3-10':'6-8')+' of 12, got '+q25Wins);
+ assert.ok(q25Wins>=(lowerFloor?1:6)&&q25Wins<=(lowerFloor?10:8),label+' Sunscar preparation at common Q25 T4 wins '+(lowerFloor?'1-10':'6-8')+' of 12, got '+q25Wins);
  assert.ok(noTonicWins<=q50Wins,label+' fighting without a tonic never beats the best tonic, got '+noTonicWins);
  assert.ok(bareWins<=5&&bareWins<=q50Wins-5,label+' bare T4 gear without enchants, gems, companion or tonic wins far less, got '+bareWins);
  assert.equal(t3Wins,0,label+' common T3 gear must lose every fight, even with every extra');

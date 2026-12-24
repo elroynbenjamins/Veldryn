@@ -37,10 +37,11 @@ export function candidateBudgetV2(piece:CandidatePieceV2){
 export function candidateLoadoutV2(pieces:readonly CandidatePieceV2[],classId:ClassIdV2,tier:number){
  if(!Object.hasOwn(roles,classId)||!Number.isSafeInteger(tier)||tier<1||tier>5)throw Error('choice_budget_scope');
  const role=roles[classId],hands=handProfiles[classId];
- const selected=slots.filter(s=>s!=='offhand'||hands==='one').map(slot=>{
+ const selected=slots.filter(s=>s!=='offhand'||hands==='one').flatMap(slot=>{
   const options=pieces.filter(p=>p.tier===tier&&p.slot===slot&&p.role===role&&(!p.classRestriction||p.classRestriction===classId)).sort((a,b)=>a.id.localeCompare(b.id));
-  const piece=options[0];if(!piece)throw Error('choice_budget_missing_slot:'+classId+':'+tier+':'+slot);
-  return {piece,...candidateBudgetV2(piece)};
+  const piece=options[0];
+  if(!piece){if(slot==='offhand')return [];throw Error('choice_budget_missing_slot:'+classId+':'+tier+':'+slot);}
+  return [{piece,...candidateBudgetV2(piece)}];
  });
  if(new Set(selected.map(x=>x.piece.id)).size!==selected.length)throw Error('choice_budget_duplicate');
  return selected;

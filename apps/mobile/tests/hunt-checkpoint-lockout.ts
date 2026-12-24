@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import {activeCombatHitProjection,claimActivity,previewActivityReward,soloHuntEffectiveStats} from '../src/core/game';
 import {executeGameCommand} from '../src/core/game-commands';
 import {compactSupportCooldownsV2,compactTimedSupportStateV2,type CompactSkillProfileV2} from '../src/core/compact-skill-runtime-v2';
-import {readCompactSupportCooldownsV2,readCompactTimedSupportV2,readNativeSoloDefenseCheckpointV2,readNativeSoloSupportCheckpointV2,readNativeSustenanceCheckpointV2,readSoloHuntRetaliationV2} from '../src/core/hunt-checkpoint-repair-v2';
+import {readCompactSupportCooldownsV2,readCompactTimedSupportV2,readNativeSoloDefenseCheckpointV2,readNativeSoloSupportCheckpointV2,readNativeSustenanceCheckpointV2,readSoloHuntRetaliationV2,reportHuntRepairsV2,savedNativeSoloSupportV2,savedTimedSupportV2,type HuntRepairReasonV2} from '../src/core/hunt-checkpoint-repair-v2';
 import {normalizeNativeSoloSupportCheckpointV2} from '../src/core/native-solo-support-v2';
 import {normalizeNativeSoloDefenseCheckpointV2} from '../src/core/native-solo-defense-v2';
 import {normalizeNativeSustenanceCheckpointV2} from '../src/core/native-solo-sustenance-v2';
@@ -213,4 +213,28 @@ const spent=readSoloHuntRetaliationV2([{atMs:FUTURE,amount:1}],T0,at,250);
 assert.deepEqual(spent,[{atMs:at,amount:250}],'an unreadable retaliation budget counts as just spent');
 assert.equal(readNativeSoloDefenseCheckpointV2('x',at)!.lastStandUsed,true,'an unreadable Last Stand counts as used');
 assert.equal(readNativeSustenanceCheckpointV2('x',at)!.readyAt,at+3000);
+
+// ------------------ what a capped absence saves, app 2.0.6 can read too
+/** The rule of app 2.0.6: a tick, renewal or cast the clock has passed refuses the whole hunt. */
+const readable206=(activity:ActiveActivity|null)=>{const clock=activity?.lastClaimAtMs??0,late=(value:number)=>value<clock-1;
+ return !activity?.compactTimedSupportV2?.hots.some(row=>late(row.nextAtMs))&&!(activity?.compactTimedSupportV2?.pendingCast&&late(activity.compactTimedSupportV2.pendingCast.completesAtMs))&&!activity?.nativeSoloSupportCheckpointV2?.renewals.some(row=>late(row.nextAt));};
+let resumedHunts=0;
+for(const [row,saved] of Object.entries(natural)){
+ const back=claimActivity(json(saved.state),saved.atMs+offlineCapSeconds(saved.state)*1000+3*3600_000).state;
+ if(!back.activity)continue;
+ resumedHunts++;assert.ok(readable206(back.activity),row+': nothing overdue is saved');
+}
+assert.ok(resumedHunts>5);
+assert.equal(savedTimedSupportV2(timed,at),timed,'a live state is saved untouched');
+assert.deepEqual(savedTimedSupportV2({shields:[],hots:timed.hots,pendingCast},at+60_000),{shields:[],hots:[]});
+assert.equal(savedNativeSoloSupportV2(native,renewals.atMs),native);assert.equal(savedNativeSoloSupportV2(undefined,at),undefined);
+assert.deepEqual(savedNativeSoloSupportV2(native,renewals.atMs+60_000)!.renewals,[]);
+
+// ------------------------ the server hears of a repair, by its reason only
+const heard:HuntRepairReasonV2[]=[];reportHuntRepairsV2(reason=>{heard.push(reason);});
+claimActivity(json(hots.state),hots.atMs+20_000);assert.equal(heard.length,0,'a healthy hunt reports nothing');
+claimActivity(json(damaged['cooldown from the future'].state),hots.atMs+20_000);assert.ok(heard.includes('support_cooldowns'));
+heard.length=0;claimActivity(json(damaged['pending tree of another account'].state),history.atMs+120_000);assert.ok(heard.includes('pending_tree'));
+reportHuntRepairsV2(()=>{throw Error('logger down');});claimActivity(json(damaged['cooldown from the future'].state),hots.atMs+20_000);
+reportHuntRepairsV2(()=>{});
 console.log(`PASS saved hunts never lock a player out: ${settlements} settlements over ${Object.keys(natural).length+Object.keys(damaged).length} checkpoint rows`);

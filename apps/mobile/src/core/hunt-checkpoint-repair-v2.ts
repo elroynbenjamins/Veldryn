@@ -12,11 +12,17 @@ import type {TreeRetaliationEntryV2} from './stat-tree-stat-projection-v2';
  *
  * A repair never helps the player: unreadable benefits (shields, heals, charges)
  * are dropped and unreadable cooldowns or budgets count as just spent. */
-const accepted=<T>(read:()=>T,repair:()=>T):T=>{try{return read();}catch{return repair();}};
+export type HuntRepairReasonV2='support_cooldowns'|'timed_support'|'retaliation'|'gem_support'|'gem_defense'|'gem_sustenance'|'worn_gems'|'pending_tree';
+let report:(reason:HuntRepairReasonV2)=>void=()=>{};
+/** The server logs that a repair happened, by a fixed reason and nothing from the save. The app keeps the default: silence. */
+export function reportHuntRepairsV2(sink:(reason:HuntRepairReasonV2)=>void){report=sink;}
+/** Reporting must never disturb the settlement it reports about. */
+export function noteHuntRepairV2(reason:HuntRepairReasonV2){try{report(reason);}catch{/* diagnostics only */}}
+const accepted=<T>(reason:HuntRepairReasonV2,read:()=>T,repair:()=>T):T=>{try{return read();}catch{noteHuntRepairV2(reason);return repair();}};
 const plain=(value:unknown):value is Record<string,unknown>=>!!value&&typeof value==='object'&&!Array.isArray(value);
 
 export function readCompactSupportCooldownsV2(profile:CompactSkillProfileV2,raw:CompactSupportCooldownsV2|undefined,atMs:number):CompactSupportCooldownsV2{
- return accepted(()=>compactSupportCooldownsV2(profile,raw,atMs),()=>{
+ return accepted('support_cooldowns',()=>compactSupportCooldownsV2(profile,raw,atMs),()=>{
   const rows=plain(raw)?raw:{},whole=plain(raw),out:CompactSupportCooldownsV2={};
   for(const skill of profile.support??[]){
    // A skill that left the build takes its cooldown with it. A cooldown that
@@ -31,7 +37,7 @@ export function readCompactSupportCooldownsV2(profile:CompactSkillProfileV2,raw:
 }
 
 export function readCompactTimedSupportV2(profile:CompactSkillProfileV2,raw:CompactTimedSupportStateV2|undefined,atMs:number):CompactTimedSupportStateV2{
- return accepted(()=>compactTimedSupportStateV2(profile,raw,atMs),()=>{
+ return accepted('timed_support',()=>compactTimedSupportStateV2(profile,raw,atMs),()=>{
   const saved=plain(raw)?raw as Partial<CompactTimedSupportStateV2>:{};
   const out:CompactTimedSupportStateV2={shields:[],hots:[]};
   // Keep a row only when the strict reader accepts it beside the rows already kept.
@@ -52,15 +58,28 @@ export function readSoloHuntRetaliationV2(raw:unknown,startedAtMs:number,atMs:nu
  if(raw===undefined)return [];
  const rows=raw as TreeRetaliationEntryV2[];
  if(Array.isArray(rows)&&rows.length<=8&&rows.every((row,index)=>row&&Number.isFinite(row.atMs)&&Number.isFinite(row.amount)&&row.amount>0&&row.atMs>=startedAtMs-1&&row.atMs<=atMs+1&&(index===0||row.atMs>=rows[index-1].atMs)))return rows.map(row=>({...row}));
+ noteHuntRepairV2('retaliation');
  return [{atMs,amount:Math.max(1,spentAmount)}];
 }
 
 export function readNativeSoloSupportCheckpointV2(raw:unknown,atMs:number):NativeSoloSupportCheckpointV2|undefined{
- return accepted(()=>normalizeNativeSoloSupportCheckpointV2(raw,atMs),()=>({charges:[],hasteUntil:0,barriers:[],renewals:[]}));
+ return accepted('gem_support',()=>normalizeNativeSoloSupportCheckpointV2(raw,atMs),()=>({charges:[],hasteUntil:0,barriers:[],renewals:[]}));
 }
 export function readNativeSoloDefenseCheckpointV2(raw:unknown,atMs:number):NativeSoloDefenseCheckpointV2|undefined{
- return accepted(()=>normalizeNativeSoloDefenseCheckpointV2(raw,atMs),()=>({bulwarkUntil:0,armorExpiries:[],armorReady:atMs+750,lastStandUsed:true,lastStandUntil:0,retaliationUntil:0,retaliationReady:atMs+8000,healReady:atMs+10000}));
+ return accepted('gem_defense',()=>normalizeNativeSoloDefenseCheckpointV2(raw,atMs),()=>({bulwarkUntil:0,armorExpiries:[],armorReady:atMs+750,lastStandUsed:true,lastStandUntil:0,retaliationUntil:0,retaliationReady:atMs+8000,healReady:atMs+10000}));
 }
 export function readNativeSustenanceCheckpointV2(raw:unknown,atMs:number):NativeSustenanceCheckpointV2|undefined{
- return accepted(()=>normalizeNativeSustenanceCheckpointV2(raw,atMs),()=>({readyAt:atMs+3000,barrierFraction:0}));
+ return accepted('gem_sustenance',()=>normalizeNativeSustenanceCheckpointV2(raw,atMs),()=>({readyAt:atMs+3000,barrierFraction:0}));
+}
+
+/** What a settlement writes back. A capped absence moves the hunt's clock past ticks and casts that were never replayed.
+ * This engine drops them while loading; app 2.0.6 refuses the whole hunt over them, so they are not saved at all. */
+export function savedTimedSupportV2(state:CompactTimedSupportStateV2,atMs:number):CompactTimedSupportStateV2{
+ const late=(clock:number)=>clock<atMs-1;
+ if(!state.hots.some(row=>late(row.nextAtMs))&&!(state.pendingCast&&late(state.pendingCast.completesAtMs)))return state;
+ const {pendingCast,...rest}=state;
+ return {...rest,hots:state.hots.filter(row=>!late(row.nextAtMs)),...(pendingCast&&!late(pendingCast.completesAtMs)?{pendingCast}:{})};
+}
+export function savedNativeSoloSupportV2(state:NativeSoloSupportCheckpointV2|undefined,atMs:number):NativeSoloSupportCheckpointV2|undefined{
+ return state?.renewals.some(row=>row.nextAt<atMs-1)?{...state,renewals:state.renewals.filter(row=>row.nextAt>=atMs-1)}:state;
 }

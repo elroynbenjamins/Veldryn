@@ -81,7 +81,7 @@ import {projectNativeSoloSupportV2,createNativeSoloSupportV2} from './native-sol
 import type {CompactHuntSettlementObservationV2,CompactHuntSettlementObserverV2,CompactHuntIncomingReviewV2,CompactHuntRecoveryReviewV2,CompactHuntOutgoingReviewV2} from './compact-hunt-settlement-observation-v2';
 import {projectNativeSustenanceV2,createNativeSustenanceV2} from './native-solo-sustenance-v2';
 import {projectNativeSoloDefenseV2,createNativeSoloDefenseV2,nativeWardDamageRatioV2} from './native-solo-defense-v2';
-import {readCompactSupportCooldownsV2,readCompactTimedSupportV2,readSoloHuntRetaliationV2,readNativeSoloSupportCheckpointV2,readNativeSoloDefenseCheckpointV2,readNativeSustenanceCheckpointV2} from './hunt-checkpoint-repair-v2';
+import {readCompactSupportCooldownsV2,readCompactTimedSupportV2,readSoloHuntRetaliationV2,readNativeSoloSupportCheckpointV2,readNativeSoloDefenseCheckpointV2,readNativeSustenanceCheckpointV2,noteHuntRepairV2,savedNativeSoloSupportV2,savedTimedSupportV2} from './hunt-checkpoint-repair-v2';
 import {companionCombatContribution,reconcileCombatCompanionUnlocks,grantCompanionEssence,grantBondstones} from './combat-companions';
 import {awardCompanionRematchBondstone,companionRematchBondstoneStatus,recordCompanionActivity} from './companion-runtime';
 import {monsterMasteryCombatBonuses,recordMonsterMastery} from './monster-mastery';
@@ -197,7 +197,7 @@ export function createCharacter(state:GameState,classId:ClassId,name='Adventurer
  * whose custody cannot be proven grants nothing instead of throwing, because
  * every command settles the hunt first and the player could not even unequip it. */
 function wornGemsV2<T>(project:(state:GameState)=>T|undefined,state:GameState):T|undefined{
- try{return project(state);}catch{return undefined;}
+ try{return project(state);}catch{noteHuntRepairV2('worn_gems');return undefined;}
 }
 export function effectiveStats(state:GameState,confirmedTree?:ConfirmedTreeEffectsV2,compactProfile?:CompactSkillProfileV2,nativeGemPreview?:NativeGemStatPreviewV2){
   const native=validateNativeGemStatPreviewV2(nativeGemPreview??(NATIVE_STAT_GEMS_ENABLED_V2?wornGemsV2(projectWornNativeStatGemsV2,state):undefined));
@@ -307,6 +307,12 @@ function confirmPendingSoloHuntTreeV2(state:GameState):GameState{
 function applyPendingSoloHuntTreeV2(state:GameState):GameState{
  try{return confirmPendingSoloHuntTreeV2(state);}catch{return state;}
 }
+/** The same where the result is saved: a pending tree that can never apply is
+ * removed, because app 2.0.6 stops at its recovery screen while one is there. */
+function settlePendingSoloHuntTreeV2(state:GameState):GameState{
+ try{return confirmPendingSoloHuntTreeV2(state);}
+ catch{noteHuntRepairV2('pending_tree');return {...state,activity:{...state.activity!,pendingSoloHuntTreeV2:undefined}};}
+}
 function sameTreeEffectsV2(a:ConfirmedTreeEffectsV2|undefined,b:ConfirmedTreeEffectsV2){
  return [...new Set([...Object.keys(a??{}),...Object.keys(b)])].every(k=>(a?.[k]??0)===(b[k]??0));
 }
@@ -332,10 +338,14 @@ function observeSoloHuntTreeV2(state:GameState,nowMs:number,context?:SoloHuntTre
  // A historical same-revision read may repair stale Keystone families, but
  // never a different static allocation at that same revision.
  if(p.buildRevision===(a.soloHuntTreeV2?.buildRevision??0)&&!sameTreeEffectsV2(a.soloHuntTreeV2?.effects,effects))return state;
+ // A level-up changes the allocation's level, not the build. The hunt keeps the
+ // allocation it was frozen with: a row for it could never be confirmed.
+ if(p.buildRevision===a.soloHuntTreeV2?.buildRevision&&a.soloHuntTreeV2.talentAllocation&&!sameTalentAllocationV2(a.soloHuntTreeV2.talentAllocation,talentAllocation))
+  return a.pendingSoloHuntTreeV2?.buildRevision===p.buildRevision?{...state,activity:{...a,pendingSoloHuntTreeV2:undefined}}:state;
  if(a.pendingSoloHuntTreeV2?.buildRevision===p.buildRevision&&sameTreeEffectsV2(a.pendingSoloHuntTreeV2.effects,effects)&&a.pendingSoloHuntTreeV2.effectFamilies!==undefined&&sameTreeKeystoneEffectsV2(a.pendingSoloHuntTreeV2,p)&&sameTalentAllocationV2(a.pendingSoloHuntTreeV2.talentAllocation,talentAllocation))return state;
  const next:GameState={...state,activity:{...a,pendingSoloHuntTreeV2:{accountId:p.accountId,characterId:p.characterId,buildRevision:p.buildRevision,effects,effectFamilies,...(talentAllocation?{talentAllocation}:{})}}};
  if((a.progressFraction??0)!==0)return next;
- const applied=applyPendingSoloHuntTreeV2(next);
+ const applied=settlePendingSoloHuntTreeV2(next);
  if(sameTreeKeystoneEffectsV2(a.soloHuntTreeV2,applied.activity?.soloHuntTreeV2))return applied;
  // This is an immediate empty-enemy boundary, not the post-simulation
  // application path (which already carries newly settled checkpoints).
@@ -2256,10 +2266,10 @@ function applyCombatSettlementV2(state:GameState,nowMs:number,settledAtMs:number
     const nextXp=Math.min(totalXpAtLevel(100),skill.xp+(reward.explorationXp??0));
     return {...skill,xp:nextXp,level:levelFromXp(nextXp)};
   });
-  const nextBase={...state,skills,...routed,rewardRemainders:reward.nextRewardRemainders??state.rewardRemainders,outOfCombatSinceMs:shouldStop&&!continueCompletedCombatGoal?combatStoppedAtMs:undefined,outOfCombatRegenRemainder:undefined,character:{...state.character,...(routed.character??{}),...nextFood,xp,level,gold:state.character.gold+reward.gold,currentHp:reward.endHp??state.character.currentHp},activity:shouldStop&&!continueCompletedCombatGoal?null:{...state.activity,lastClaimAtMs:settledAtMs,...(continueCompletedCombatGoal?{queueGoalCompletedAtMs:state.activity.queueGoalCompletedAtMs??settledAtMs}:{}),progressFraction:reward.nextProgressFraction,combatEnemyHp:reward.nextCombatEnemyHp,nativeSustenanceCheckpointV2:reward.nextNativeSustenanceCheckpointV2,nativeSoloSupportCheckpointV2:reward.nextNativeSoloSupportCheckpointV2,nativeSoloDefenseCheckpointV2:reward.nextNativeSoloDefenseCheckpointV2,...(reward.nextSoloHuntRetaliationV2!==undefined?{soloHuntRetaliationV2:reward.nextSoloHuntRetaliationV2}:{}),...(reward.nextCompactSupportCooldownsV2?{compactSupportCooldownsV2:reward.nextCompactSupportCooldownsV2}:{}),...(reward.nextCompactTimedSupportV2?{compactTimedSupportV2:reward.nextCompactTimedSupportV2}:{}),soloTalentCheckpointV2:reward.nextSoloTalentCheckpointV2,sessionKills:(state.activity.sessionKills??0)+reward.kills,sessionChampions:(state.activity.sessionChampions??0)+(reward.championEncounters?.count??0)},unlockedMonsterIds:[...new Set([...state.unlockedMonsterIds,...unlocked])]} as GameState;
+  const nextBase={...state,skills,...routed,rewardRemainders:reward.nextRewardRemainders??state.rewardRemainders,outOfCombatSinceMs:shouldStop&&!continueCompletedCombatGoal?combatStoppedAtMs:undefined,outOfCombatRegenRemainder:undefined,character:{...state.character,...(routed.character??{}),...nextFood,xp,level,gold:state.character.gold+reward.gold,currentHp:reward.endHp??state.character.currentHp},activity:shouldStop&&!continueCompletedCombatGoal?null:{...state.activity,lastClaimAtMs:settledAtMs,...(continueCompletedCombatGoal?{queueGoalCompletedAtMs:state.activity.queueGoalCompletedAtMs??settledAtMs}:{}),progressFraction:reward.nextProgressFraction,combatEnemyHp:reward.nextCombatEnemyHp,nativeSustenanceCheckpointV2:reward.nextNativeSustenanceCheckpointV2,nativeSoloSupportCheckpointV2:savedNativeSoloSupportV2(reward.nextNativeSoloSupportCheckpointV2,settledAtMs),nativeSoloDefenseCheckpointV2:reward.nextNativeSoloDefenseCheckpointV2,...(reward.nextSoloHuntRetaliationV2!==undefined?{soloHuntRetaliationV2:reward.nextSoloHuntRetaliationV2}:{}),...(reward.nextCompactSupportCooldownsV2?{compactSupportCooldownsV2:reward.nextCompactSupportCooldownsV2}:{}),...(reward.nextCompactTimedSupportV2?{compactTimedSupportV2:savedTimedSupportV2(reward.nextCompactTimedSupportV2,settledAtMs)}:{}),soloTalentCheckpointV2:reward.nextSoloTalentCheckpointV2,sessionKills:(state.activity.sessionKills??0)+reward.kills,sessionChampions:(state.activity.sessionChampions??0)+(reward.championEncounters?.count??0)},unlockedMonsterIds:[...new Set([...state.unlockedMonsterIds,...unlocked])]} as GameState;
   let next=commitDailySupplyTimedBoost(nextBase,supply);
   next.character={...next.character!,classSkills:trained.classSkills,classSkillRemainders:trained.classSkillRemainders};
-  if(reward.kills>0)next=applyPendingSoloHuntTreeV2(next);
+  if(reward.kills>0)next=settlePendingSoloHuntTreeV2(next);
   next.account={...next.account,masteryMaterialRemainders:reward.masteryMaterialRemainders};
   if(next.character?.preparation&&(reward.preparationEncounters??reward.kills)>0){let prep=next.character.preparation;for(let i=0;i<(reward.preparationEncounters??reward.kills);i++)prep=spendPreparationEncounter(prep,prep?.itemId) as typeof prep;next.character={...next.character,preparation:prep};}
   if(next.activity&&reward.kills>0)next.activity.classFocus='balanced';

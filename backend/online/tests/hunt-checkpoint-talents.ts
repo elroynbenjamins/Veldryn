@@ -98,4 +98,25 @@ for(const [name,state] of Object.entries(conflicts)){
   if(name!=='roll outside its range')assert.throws(()=>executeGameCommand(json(state),command,T0+30_000,{accountId:OWNER}),Error,name+': '+command.type);
 }
 assert.deepEqual(failures,[]);assert.ok(effectiveStats(conflicts['same copy also in the bank']!).hp===effectiveStats(unsocketed).hp);
+// A level-up during the hunt sends the same build with a higher level. It can never be confirmed at that revision, and
+// app 2.0.6 stops at its recovery screen while such a row is saved: none may be created, and one from before is removed.
+const leveled=hunt('DREADGUARD','DREADGUARD:2:b0n'),tree=leveled.activity!.soloHuntTreeV2!,allocation=tree.talentAllocation!;
+assert.ok(allocation.level<60);
+const read=(buildRevision:number,talentAllocation:typeof allocation)=>({activeFromMs:1,liveStatRefresh:true as const,projection:{accountId:OWNER,characterId:leveled.character!.id,gameRevision:8,buildRevision,effects:tree.effects,effectFamilies:[],talentAllocation}});
+const higher={...allocation,level:allocation.level+1};
+const observed=claimActivity(json(leveled),T0+1,undefined,undefined,read(1,higher),factory).state;
+assert.equal(observed.activity!.pendingSoloHuntTreeV2,undefined,'a level-up queues no tree');
+assert.deepEqual(observed.activity!.soloHuntTreeV2!.talentAllocation,allocation,'the hunt keeps the allocation it was frozen with');
+const stuck=json(leveled);stuck.activity!.pendingSoloHuntTreeV2={accountId:OWNER,characterId:leveled.character!.id,buildRevision:1,effects:tree.effects,effectFamilies:[],talentAllocation:higher};
+assert.equal(claimActivity(json(stuck),T0+1,undefined,undefined,read(1,higher),factory).state.activity!.pendingSoloHuntTreeV2,undefined,'the next server read removes a row from before');
+const fought=claimActivity(json(stuck),T0+120_000,undefined,undefined,undefined,factory);
+assert.ok(fought.reward.kills>0);assert.equal(fought.state.activity!.pendingSoloHuntTreeV2,undefined,'so does the next enemy');
+const usual=claimActivity(json(leveled),T0+120_000,undefined,undefined,undefined,factory);
+for(const key of ['kills','xp','gold'] as const)assert.ok(fought.reward[key]<=usual.reward[key],'and it never pays more');
+// While the row was saved the hunt fought without its talents. From here on it has them back.
+assert.equal(fought.reward.nextSoloTalentCheckpointV2,undefined);
+assert.ok(claimActivity(json(fought.state),T0+150_000,undefined,undefined,undefined,factory).reward.nextSoloTalentCheckpointV2,'the talents fight again');
+// A real change of the build still arrives at the next enemy.
+const fewer={...higher,selectedNodeIds:allocation.selectedNodeIds.slice(0,1)};
+assert.equal(claimActivity(claimActivity(json(leveled),T0+1,undefined,undefined,read(2,fewer),factory).state,T0+120_000,undefined,undefined,undefined,factory).state.activity!.soloHuntTreeV2!.buildRevision,2);
 console.log(`PASS talented and gemmed hunts never lock a player out: ${settlements} settlements`);

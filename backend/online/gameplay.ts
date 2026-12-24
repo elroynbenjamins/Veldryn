@@ -22,6 +22,7 @@ import {WINTER_HEARTH_GUILD_RELEASED} from '../../apps/mobile/src/core/release-f
 import {validateWinterHearthBonusWindows,validateFrostfallRedeemWindow} from '../../apps/mobile/src/core/winter-hearth-bonus-windows';
 import type {GameState,RewardBundle} from '../../apps/mobile/src/core/types';
 import type {SoloTalentRuntimeFactoryV2} from '../../apps/mobile/src/core/game';
+import {reportHuntRepairsV2,type HuntRepairReasonV2} from '../../apps/mobile/src/core/hunt-checkpoint-repair-v2';
 import {rebaseCombatGameState} from '../../apps/mobile/src/core/progression';
 import {ensurePersonalSeasonalState} from '../../apps/mobile/src/core/personal-seasonal-state';
 import {snapshotEarnedLegacySeasonalClaims} from '../../apps/mobile/src/core/legacy-seasonal-claim';
@@ -115,6 +116,12 @@ function canRefreshSoloStatTreeV2(services:GameplayServices,state:GameState,nowM
 }
 
 type AuthenticatePlayer=(token:string)=>Promise<{accountId:string;adminQa:boolean}|null>;
+/** A damaged hunt value was repaired while loading. One line per reason and minute: a saved row is read many times per command. */
+const huntRepairLoggedAt=new Map<HuntRepairReasonV2,number>();
+reportHuntRepairsV2(reason=>{
+ const now=Date.now();if(now-(huntRepairLoggedAt.get(reason)??-Infinity)<60_000)return;
+ huntRepairLoggedAt.set(reason,now);console.warn('gameplay_hunt_value_repaired',{reason});
+});
 export function gameplayHandler(services:GameplayServices,authenticatePlayer:AuthenticatePlayer=async token=>{
  const accountId=await services.authenticate(token);
  return accountId?{accountId,adminQa:false}:null;

@@ -11,7 +11,7 @@ export const equipmentV2MaterialNames={
     "it": "Polvere vitrea",
     "fr": "Poussière vitrifiée",
     "ru": "Стеклянная пыль",
-    "tr": "Cam Tozu"
+    "tr": "Cam Tozu",pt:'Pó de vidro'
   }),
   "EQ2_FROSTSALT": withIndonesian({
     "en": "Frostsalt",
@@ -21,7 +21,7 @@ export const equipmentV2MaterialNames={
     "it": "Sale di brina",
     "fr": "Sel de givre",
     "ru": "Морозная соль",
-    "tr": "Ayaz Tuzu"
+    "tr": "Ayaz Tuzu",pt:'Sal de geada'
   }),
   "EQ2_THORN_FIBRE": withIndonesian({
     "en": "Thorn Fibre",
@@ -31,7 +31,7 @@ export const equipmentV2MaterialNames={
     "it": "Fibra di spina",
     "fr": "Fibre d'épine",
     "ru": "Шиповое волокно",
-    "tr": "Diken Lifi"
+    "tr": "Diken Lifi",pt:'Fibra de espinho'
   }),
   "EQ2_DUNE_FIBRE": withIndonesian({
     "en": "Dune Fibre",
@@ -41,7 +41,7 @@ export const equipmentV2MaterialNames={
     "it": "Fibra di duna",
     "fr": "Fibre de dune",
     "ru": "Дюнное волокно",
-    "tr": "Kumul Lifi"
+    "tr": "Kumul Lifi",pt:'Fibra das dunas'
   }),
   "EQ2_SOUL_FIBRE": withIndonesian({
     "en": "Soul Fibre",
@@ -51,7 +51,7 @@ export const equipmentV2MaterialNames={
     "it": "Fibra d'anima",
     "fr": "Fibre d'âme",
     "ru": "Волокно души",
-    "tr": "Ruh Lifi"
+    "tr": "Ruh Lifi",pt:'Fibra de alma'
   }),
   "EQ2_FROSTFLAX": withIndonesian({
     "en": "Frostflax",
@@ -61,6 +61,6 @@ export const equipmentV2MaterialNames={
     "it": "Lino di brina",
     "fr": "Lin de givre",
     "ru": "Морозный лён",
-    "tr": "Ayaz Keteni"
+    "tr": "Ayaz Keteni",pt:'Linho de geada'
   })
 } as const satisfies Record<string,Record<Language,string>>;

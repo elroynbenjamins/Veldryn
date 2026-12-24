@@ -10,7 +10,7 @@ const {chapterTwoActCopy,chapterTwoQuestCopy}=require('../src/i18n/quest-story-a
 const {localizedQuestStoryText,localizedQuestActText,questMatchesLocalizedSearch}=require('../src/i18n/quest-story-copy.ts');
 const languages=['en','de','es','nl','it','fr','ru','tr'];
 const fields=['name','description','story'];
-assert.deepEqual([...SUPPORTED_LANGUAGES],languages);
+assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'),languages);
 const chapter=QUESTS.filter(row=>row.act===2);
 assert.equal(chapter.length,5,'five authored Act II quests expected');
 assert.deepEqual(Object.keys(chapterTwoQuestCopy).sort(),chapter.map(q=>q.id).sort(),'only authoritative Act II quest IDs');

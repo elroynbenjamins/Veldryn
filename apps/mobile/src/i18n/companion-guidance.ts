@@ -1,4 +1,5 @@
 import {indonesianText} from './indonesian';
+import {portuguese} from './pt-br';
 import type {Language} from './languages';
 
 // Localized fixed Companion guidance and source-help labels. Names and gameplay IDs remain unchanged.
@@ -374,5 +375,5 @@ export function companionGuidanceText(language:Language,source:string):string|un
   ? companionGuidanceRows[source as keyof typeof companionGuidanceRows]:undefined;
  if(!row)return undefined;
  const index=indexByLanguage[language];
- return index===undefined?source:row[index];
+ return language==='pt'?portuguese(source):index===undefined?source:row[index];
 }

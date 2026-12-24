@@ -13,7 +13,7 @@ export const appBuildCatalogs:Record<Language,Catalog>=withIndonesian({
   nl:{version:'Versie {version}',build:'Build {build}',channel:'Releasekanaal: {channel}',source:'Bron: {source}'},
   it:{version:'Versione {version}',build:'Build {build}',channel:'Canale di rilascio: {channel}',source:'Sorgente: {source}'},
   fr:{version:'Version {version}',build:'Compilation {build}',channel:'Canal de diffusion : {channel}',source:'Source : {source}'},
-  ru:en,tr:en,
+  ru:en,tr:en,pt:{version:'Versão {version}',build:'Build {build}',channel:'Canal de lançamento: {channel}',source:'Fonte: {source}'},
 });
 
 export const appBuildText=createTranslator(appBuildCatalogs);

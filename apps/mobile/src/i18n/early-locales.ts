@@ -1,5 +1,6 @@
 import {indonesianText} from './indonesian';
 import type {Language} from './languages';
+import {PT_BR_ROWS} from './pt-br';
 import {TURKISH_COVERAGE} from './turkish-coverage';
 import {RUSSIAN_FOCUS_ROWS} from './russian-focus';
 import {RUSSIAN_CONTINUATION_ROWS} from './russian-continuation';
@@ -2752,6 +2753,7 @@ export const EARLY_LOCALE_ROWS={
 
 export function earlyLocaleText(language:Language,source:string):string|undefined{
   if(language==='id')return indonesianText(source);
+  if(language==='pt')return Object.prototype.hasOwnProperty.call(PT_BR_ROWS,source)?PT_BR_ROWS[source]:undefined;
   if(language!=='ru'&&language!=='tr')return undefined;
   if(language==='ru'&&Object.prototype.hasOwnProperty.call(RUSSIAN_FOCUS_ROWS,source))
     return RUSSIAN_FOCUS_ROWS[source as keyof typeof RUSSIAN_FOCUS_ROWS];

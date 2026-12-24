@@ -1,4 +1,5 @@
 import {idText} from './indonesian';
+import {portuguese} from './pt-br';
 import {useMemo} from 'react';
 import type {Language} from './languages';
 import {useGameLanguage} from './GameLanguageProvider';
@@ -23,6 +24,7 @@ export const dungeonCombatUiRows={
 export type DungeonCombatUiKey=keyof typeof dungeonCombatUiRows;
 const index:Partial<Record<Language,number>>={de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6};
 export function dungeonCombatUiText(language:Language,key:DungeonCombatUiKey,params:TranslationParams={}):string{
+ if(language==='pt')return interpolateTranslation(portuguese(key),params);
  const i=index[language];
  return interpolateTranslation(language==='id'?idText(key):i===undefined?key:dungeonCombatUiRows[key][i],params);
 }

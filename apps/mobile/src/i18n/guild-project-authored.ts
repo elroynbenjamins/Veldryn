@@ -36,7 +36,7 @@ export const AUTHORED_GUILD_PROJECT_COPY={
     "tr": [
       "Veldryn için Birlikte",
       "Lonca Salonu'nu geliştirmek için savaş veya kaynak topla. Her etkin dakika 20 çaba puanı kazandırır; geçerli UTC günü başına en fazla 2.400 puan. Tamamlanınca Salon 200 ilerleme kazanır ve uygun üyeler 500 Altın alabilir."
-    ]
+    ],pt:['Unidos por Veldryn','Cacem ou coletem para erguer o Salão da guilda. Cada minuto ativo rende 20 de esforço, até 2.400 por dia UTC contabilizado. Ao concluir, o Salão ganha 200 de progresso e os membros qualificados podem resgatar 500 de ouro.']
   }),
   "guild_weekly_borderwatch": withIndonesian({
     "en": [
@@ -70,7 +70,7 @@ export const AUTHORED_GUILD_PROJECT_COPY={
     "tr": [
       "Sınır Muhafızları Taarruzu",
       "Normal ve uygun savaşlarda düşman birliklerini, seçkin düşmanları ve bossları yen."
-    ]
+    ],pt:['Ofensiva da Vigia da Fronteira','Derrote forças hostis, elites e chefes em combates normais elegíveis.']
   }),
   "guild_weekly_warden_call": withIndonesian({
     "en": [
@@ -104,7 +104,7 @@ export const AUTHORED_GUILD_PROJECT_COPY={
     "tr": [
       "Muhafızın Çağrısı",
       "Zorlu savaşlara gir. Güç karşılaşmalar daha çok ilerleme sağlar; belirli bir düşmanı yenmek gerekmez."
-    ]
+    ],pt:['Chamado do Guardião','Encare combates perigosos. Desafios difíceis valem mais, sem exigir um inimigo específico.']
   }),
   "guild_weekly_elite_suppression": withIndonesian({
     "en": [
@@ -138,7 +138,7 @@ export const AUTHORED_GUILD_PROJECT_COPY={
     "tr": [
       "Seçkinleri Bastırma",
       "Anlamlı savaşlarla bölgenin güvenliğine destek ol; seçkin düşmanlar ve bosslar doğal olarak daha fazla katkı sağlar."
-    ]
+    ],pt:['Supressão de elites','Ajude a segurança regional com combates relevantes; elites e chefes rendem mais esforço naturalmente.']
   }),
   "guild_weekly_road_relief": withIndonesian({
     "en": [
@@ -172,7 +172,7 @@ export const AUTHORED_GUILD_PROJECT_COPY={
     "tr": [
       "King's Road Yardımı",
       "Uygun becerilerle malzeme topla, işle ve üret. Daha yavaş veya yüksek seviyeli eylemler orantılı çaba puanı kazandırır."
-    ]
+    ],pt:['Socorro à Estrada do Rei','Colete, processe e crie suprimentos com habilidades elegíveis. Ações mais lentas ou de tier alto rendem pontos de esforço proporcionais.']
   }),
   "guild_weekly_makers_drive": withIndonesian({
     "en": [
@@ -206,7 +206,7 @@ export const AUTHORED_GUILD_PROJECT_COPY={
     "tr": [
       "Zanaatkârların Tedarik Seferi",
       "Toplama, işleme, üretim, balıkçılık, avcılık ve simyayı kapsayan geniş bir beceri kampanyası."
-    ]
+    ],pt:['Campanha de suprimentos dos artesãos','Uma ampla campanha de coleta, processamento, criação, pesca, caça e alquimia.']
   }),
   "guild_weekly_reconstruction": withIndonesian({
     "en": [
@@ -240,7 +240,7 @@ export const AUTHORED_GUILD_PROJECT_COPY={
     "tr": [
       "Asterfall'ın Yeniden İnşası",
       "Herkesi aynı mesleğe zorlamadan üretken etkinliklerle yeniden inşaya katkıda bulun."
-    ]
+    ],pt:['Reconstrução de Asterfall','Contribua com trabalho produtivo para a reconstrução sem obrigar todos à mesma profissão.']
   }),
   "guild_weekly_rift_containment": withIndonesian({
     "en": [
@@ -274,7 +274,7 @@ export const AUTHORED_GUILD_PROJECT_COPY={
     "tr": [
       "Yarık Kontrolü",
       "Savaş ve tedarik işlerini dengele. Savaş ve Beceri etkinliklerinin her biri hedefin en az %30'unu sağlamalı."
-    ]
+    ],pt:['Contenção da Fenda','Equilibre o combate e o trabalho de suprimentos. Combate e Habilidades precisam somar pelo menos 30% da meta cada.']
   }),
   "guild_weekly_frontier_relief": withIndonesian({
     "en": [
@@ -308,7 +308,7 @@ export const AUTHORED_GUILD_PROJECT_COPY={
     "tr": [
       "Sınır Bölgesi Yardımı",
       "Tehditlerle savaş ve savaş ile beceri etkinliklerini dengeli kullanarak bölgeye destek ol."
-    ]
+    ],pt:['Socorro à fronteira','Enfrente ameaças e apoie a região com um mix equilibrado de Combate e Habilidades.']
   }),
   "guild_weekly_watchtower": withIndonesian({
     "en": [
@@ -342,7 +342,7 @@ export const AUTHORED_GUILD_PROJECT_COPY={
     "tr": [
       "Gözetleme Kulesini Yenileme",
       "Sınır yeniden inşa edilirken işçileri koru. Savaş ya da beceri etkinlikleri tek başına projeyi tamamlayamaz."
-    ]
+    ],pt:['Renovação da torre de vigia','Proteja as equipes de obra enquanto reconstroem a fronteira. Nem Combate nem Habilidades dão conta sozinhos.']
   }),
   "guild_dev_reinforce_hall": withIndonesian({
     "en": [
@@ -376,7 +376,7 @@ export const AUTHORED_GUILD_PROJECT_COPY={
     "tr": [
       "Lonca Salonunu Güçlendirme",
       "Lonca Salonu'nun bir sonraki aşaması için kalıcı ortak inşaat projesi."
-    ]
+    ],pt:['Reforçar o Salão da guilda','Projeto comunitário permanente de construção para a próxima etapa do Salão da guilda.']
   }),
   "guild_dev_stock_lodge": withIndonesian({
     "en": [
@@ -410,7 +410,7 @@ export const AUTHORED_GUILD_PROJECT_COPY={
     "tr": [
       "Sefer Karargâhını Donatma",
       "Loncanın sefer altyapısı için kalıcı tedarik projesi."
-    ]
+    ],pt:['Abastecer o Alojamento de Expedições','Projeto permanente de suprimentos para a infraestrutura de expedições da guilda.']
   }),
   "guild_dev_runebound_research": withIndonesian({
     "en": [
@@ -444,7 +444,7 @@ export const AUTHORED_GUILD_PROJECT_COPY={
     "tr": [
       "Rün Bağlı Araştırma",
       "Gelişmiş kararname ve araştırma seçeneklerini genişleten kalıcı araştırma projesi."
-    ]
+    ],pt:['Pesquisa rúnica','Projeto de pesquisa permanente que amplia opções avançadas de decretos e pesquisa.']
   }),
   "guild_dev_war_standards": withIndonesian({
     "en": [
@@ -478,7 +478,7 @@ export const AUTHORED_GUILD_PROJECT_COPY={
     "tr": [
       "Savaş Sancaklarını Dövme",
       "Kalıcı lonca savaşı hazırlık projesi. Lonca Savaşları eklenene kadar devre dışı kalabilir."
-    ]
+    ],pt:['Forjar os estandartes de guerra','Projeto permanente de preparação para guerra de guildas. Pode ficar desativado até a Guerra de Guildas ser implementada.']
   })
 } as const satisfies Record<string,Record<Language,readonly [string,string]>>;
 
@@ -514,6 +514,10 @@ const WEEKLY_BANK_REWARD_COPY=withIndonesian({
   "tr": [
     "Veldryn için Birlikte",
     "Birlikte savaşın, kaynak toplayın veya eşya üretin. Uygun üyeler tamamlandıktan sonra Lonca Bankası için 2.500 Altın alabilir. Lonca Salonu 200 ilerleme kazanır."
+  ],
+  "pt": [
+    "Unidos por Veldryn",
+    "Lutem, coletem ou criem juntos. Cada membro qualificado pode resgatar 2.500 de Ouro para o Banco da Guilda após a conclusão. O Salão da Guilda ganha 200 de progresso."
   ]
 } as const) satisfies Record<Language,readonly [string,string]>;
 

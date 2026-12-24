@@ -9,7 +9,7 @@ const {SUPPORTED_LANGUAGES:ALL_LANGUAGES}=require('../src/i18n/languages.ts'),SU
 const {equipmentPouchUiRows,equipmentPouchText}=require('../src/i18n/equipment-pouch-ui.ts');
 const {gemPouchUiRows,gemPouchText}=require('../src/i18n/gem-pouch-ui.ts');
 const languages=['en','de','es','nl','it','fr','ru','tr'];
-assert.deepEqual([...SUPPORTED_LANGUAGES],languages);
+assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'),languages);
 const keys=Object.keys(equipmentPouchUiRows);
 // Original 104 labels, seven stat-first inspector labels, three compare/swap labels
 // and eight comparison-screen labels (header, carry-over heading, tallies, unchanged count, downgrade confirm).

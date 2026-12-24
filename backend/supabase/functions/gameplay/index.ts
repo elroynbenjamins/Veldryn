@@ -74629,7 +74629,7 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
       const [loaded, , liveModes2] = await Promise.all([
         services2.rpc(loadRpc, { p_account_id: accountId }),
         request.method === "GET" ? recordActivity("foreground") : void 0,
-        request.method === "GET" && services2.liveModes ? services2.liveModes(accountId).catch(() => []) : Promise.resolve([])
+        request.method === "GET" && services2.liveModes ? services2.liveModes(accountId).catch(() => null) : Promise.resolve([])
       ]);
       if (privateGrants && !Array.isArray(loaded.ultraLuxeCollectionIds)) throw new Error("ultra_luxe_grant_projection_missing");
       const trustedCollectionIds = privateGrants ? loaded.ultraLuxeCollectionIds.map((id2) => {
@@ -74679,7 +74679,7 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
           })()
         ]);
       }
-      const readSnapshot = { state, version: loaded.version, serverNow: loaded.serverNow, accountId, ...liveModes2.length ? { liveModes: liveModes2 } : {} };
+      const readSnapshot = { state, version: loaded.version, serverNow: loaded.serverNow, accountId, ...liveModes2 === null ? { liveModesUnknown: true } : liveModes2.length ? { liveModes: liveModes2 } : {} };
       if (!body || !command) {
         const treeEnabled = !adminQa && (encounterTreeAuthorityActiveV2(services2, loaded.serverNow) || encounterTreeAuthorityActiveV2({ statTreeAuthorityFromMs: services2.soloStatTreeAuthorityFromMs }, loaded.serverNow));
         if (treeEnabled && state.character && loaded.characterId !== state.character.id) throw new GameplayError("stale_state", 409);
@@ -77179,7 +77179,7 @@ function liveModesLoaderV1(readRows, now = Date.now, ttlMs = 3e4, staleMs = 3e5)
   })();
   return async (accountId) => {
     if (now() - triedAt >= ttlMs) await refresh();
-    if (now() - readAt > staleMs) return [];
+    if (now() - readAt > staleMs) return null;
     const at = now(), gates = openTesterGatesV1(rows3, at), goods = rowGateV1(rows3, MARKET_GOODS_KEY_V1, at);
     return LIVE_MODES_V1.filter((mode) => testerGateAllowsV1(gates[mode] ?? null, accountId) || mode === "player_market" && testerGateAllowsV1(goods, accountId));
   };

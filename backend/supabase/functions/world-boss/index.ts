@@ -43128,9 +43128,6 @@ function equipmentV2QualityMultiplier(quality) {
   if (!Number.isInteger(quality) || quality < 0 || quality > 100) throw new Error("Quality must be an integer 0..100");
   return 0.75 + quality * 5e-3;
 }
-function equipmentV2StatBudget(stats3) {
-  return stats3.attack + stats3.defense + stats3.hp / EQUIPMENT_V2_HP_PER_BUDGET_POINT;
-}
 
 // ../apps/mobile/src/content/equipment-v2-shared-offhand-contract.ts
 var EQ2_SHARED_OFFHAND_TIERS = [1, 2, 3, 4, 5];
@@ -43171,15 +43168,6 @@ function sharedOffhandBaseStats(tier, profile, quality = 50, rarityMultiplier = 
   const budget = sharedOffhandBudget(tier) * equipmentV2QualityMultiplier(quality) * rarityMultiplier;
   const [attack, defense, health] = profile === "attack" ? [1, 0, 0] : profile === "attack_defense" ? [0.6, 0.4, 0] : profile === "attack_health" ? [0.6, 0, 0.4] : profile === "defense_health" ? [0, 2 / 3, 1 / 3] : profile === "health" ? [0, 0, 1] : [0, 1, 0];
   return { attack: budget * attack, defense: budget * defense, hp: budget * health * EQUIPMENT_V2_HP_PER_BUDGET_POINT };
-}
-function sharedOffhandWeaponBudget(tier) {
-  return EQUIPMENT_V2_T1_SLOT_BUDGET.weapon * tier * EQUIPMENT_V2_TIER_BUDGET_FACTOR;
-}
-function sharedOffhandCutoverWeaponStats(tier, profile, sourcePremium = 1) {
-  if (!EQ2_SHARED_OFFHAND_TIERS.includes(tier) || !Number.isFinite(sourcePremium) || sourcePremium < 1) throw new Error("invalid_weapon_cutover_parameters");
-  const budget = sharedOffhandWeaponBudget(tier) * sourcePremium;
-  const [attack, defense, health] = profile === "attack" ? [1, 0, 0] : profile === "attack_defense" ? [0.6, 0.4, 0] : profile === "attack_health" ? [0.6, 0, 0.4] : profile === "defense_health" ? [0, 2 / 3, 1 / 3] : profile === "health" ? [0, 0, 1] : [0, 1, 0];
-  return { attack: Math.round(budget * attack), defense: Math.round(budget * defense), hp: Math.round(budget * health * EQUIPMENT_V2_HP_PER_BUDGET_POINT) };
 }
 var sharedOffhandById = new Map(EQ2_SHARED_OFFHAND_CANDIDATES.map((p) => [p.id, p]));
 function sharedOffhandCandidateById(id2) {
@@ -43729,21 +43717,21 @@ var EQUIPMENT_V2_CLASS_WEAPONS = [
     "name": "Chained Scourge",
     "weaponKind": "chain",
     "profile": "attack_health",
-    "hands": "two"
+    "hands": "one"
   },
   {
     "classId": "WAYFINDER",
     "name": "Wayfinder Bow",
     "weaponKind": "bow",
     "profile": "attack",
-    "hands": "two"
+    "hands": "one"
   },
   {
     "classId": "RAVAGER",
     "name": "Ravager Greatblade",
     "weaponKind": "greatblade",
     "profile": "attack",
-    "hands": "two"
+    "hands": "one"
   },
   {
     "classId": "HEXWEAVER",
@@ -43757,7 +43745,7 @@ var EQUIPMENT_V2_CLASS_WEAPONS = [
     "name": "Knife Dancer Blades",
     "weaponKind": "blades",
     "profile": "attack",
-    "hands": "dual"
+    "hands": "one"
   },
   {
     "classId": "DAWNKEEPER",
@@ -43771,7 +43759,7 @@ var EQUIPMENT_V2_CLASS_WEAPONS = [
     "name": "Stonecaller Staff",
     "weaponKind": "staff",
     "profile": "attack_health",
-    "hands": "two"
+    "hands": "one"
   }
 ];
 var EQUIPMENT_V2_CLASS_ALT_WEAPONS = [
@@ -43836,7 +43824,7 @@ var ROLE_BY_CLASS = {
   DAWNKEEPER: "support",
   STONECALLER: "support"
 };
-var ONE_HANDED = new Set(EQUIPMENT_V2_CLASS_WEAPONS.filter((w) => w.hands === "one").map((w) => w.classId));
+var ONE_HANDED = new Set(EQUIPMENT_V2_CLASS_WEAPONS.map((w) => w.classId));
 var EQ2_DUNGEON_WEAPON_PIECES_V2 = DUNGEONS.flatMap((d) => EQUIPMENT_V2_CLASS_WEAPONS.flatMap((archetype) => {
   const classId = archetype.classId, names2 = NAMES[d.key][classId], role = ROLE_BY_CLASS[classId];
   const rows3 = [[
@@ -43871,7 +43859,7 @@ function eq2DungeonWeaponArchetype(itemId) {
   const match = /^EQ2_DUNGEON_[A-Z0-9_]*?_T[1-5]_WEAPON_([A-Z_]+)$/.exec(itemId);
   if (!match) return void 0;
   const archetype = EQUIPMENT_V2_CLASS_WEAPONS.find((w) => w.classId === match[1]);
-  return archetype ? { profile: archetype.profile, hands: archetype.hands } : void 0;
+  return archetype ? { profile: archetype.profile, hands: "one" } : void 0;
 }
 
 // ../apps/mobile/src/content/equipment-v2-dungeon-armour.ts
@@ -43980,16 +43968,6 @@ var catalogueProfiles = new Map([
     p.profile
   ]))
 ]);
-var catalogueWeaponHands = new Map([
-  ...EQUIPMENT_V2_CLASS_WEAPONS.flatMap((p) => [1, 2, 3, 4, 5].map((tier) => [
-    "EQ2_WEAPON_T" + tier + "_" + p.classId,
-    p.hands
-  ])),
-  ...EQUIPMENT_V2_CLASS_ALT_WEAPONS.flatMap((p) => [1, 2, 3, 4, 5].map((tier) => [
-    "EQ2_ALT_WEAPON_T" + tier + "_" + p.classId,
-    p.hands
-  ]))
-]);
 function workshopProfileV2(piece) {
   const shared = sharedOffhandCandidateById(piece.id);
   if (shared) return shared.profile;
@@ -44002,9 +43980,7 @@ function workshopProfileV2(piece) {
 function workshopStatsV2(piece, quality) {
   const shared = sharedOffhandCandidateById(piece.id);
   if (shared) return sharedOffhandBaseStats(shared.tier, shared.profile, quality);
-  const hands = piece.slot === "weapon" ? catalogueWeaponHands.get(piece.id) ?? eq2DungeonWeaponArchetype(piece.id)?.hands : void 0;
-  const handBudget = hands && hands !== "one" ? (EQUIPMENT_V2_T1_SLOT_BUDGET.weapon + EQUIPMENT_V2_T1_SLOT_BUDGET.offhand) / EQUIPMENT_V2_T1_SLOT_BUDGET.weapon : 1;
-  const total = EQUIPMENT_V2_T1_SLOT_BUDGET[piece.slot] * piece.tier * EQUIPMENT_V2_TIER_BUDGET_FACTOR * equipmentV2QualityMultiplier(quality) * (piece.rare ? EQ2_RARE_SET_STAT_MULTIPLIER : 1) * (piece.dungeon ? EQ2_DUNGEON_SET_STAT_MULTIPLIER : 1) * handBudget;
+  const total = EQUIPMENT_V2_T1_SLOT_BUDGET[piece.slot] * piece.tier * EQUIPMENT_V2_TIER_BUDGET_FACTOR * equipmentV2QualityMultiplier(quality) * (piece.rare ? EQ2_RARE_SET_STAT_MULTIPLIER : 1) * (piece.dungeon ? EQ2_DUNGEON_SET_STAT_MULTIPLIER : 1);
   const p = piece.profile, split = p === "attack" ? [1, 0, 0] : p === "defense" ? [0, 1, 0] : p === "health" ? [0, 0, 1] : p === "attack_defense" ? [0.6, 0.4, 0] : p === "attack_health" ? [0.6, 0, 0.4] : [0, 2 / 3, 1 / 3];
   return { attack: total * split[0], defense: total * split[1], hp: total * split[2] * EQUIPMENT_V2_HP_PER_BUDGET_POINT };
 }
@@ -45385,19 +45361,19 @@ var WORLD_BOSS_IMPACT_CAP_V108 = 1.4;
 var WORLD_BOSS_ROLE_BENCHMARKS_V108 = {
   // BENCHMARKS:BEGIN
   hollowroot: {
-    armored: [{ tank: 30327, damage: 142921, support: 48238 }, { tank: 33918, damage: 194079, support: 55139 }, { tank: 39717, damage: 184701, support: 54514 }, { tank: 43539, damage: 192979, support: 59108 }, { tank: 43157, damage: 190629, support: 55566 }],
-    exposed: [{ tank: 41641, damage: 154556, support: 60102 }, { tank: 44612, damage: 220496, support: 63658 }, { tank: 46077, damage: 219818, support: 62794 }, { tank: 49945, damage: 222028, support: 68298 }, { tank: 50173, damage: 220995, support: 65531 }],
-    enraged: [{ tank: 43778, damage: 108168, support: 63758 }, { tank: 46832, damage: 213020, support: 66805 }, { tank: 49193, damage: 230407, support: 66043 }, { tank: 52604, damage: 236822, support: 72160 }, { tank: 53222, damage: 234869, support: 68838 }]
+    armored: [{ tank: 30327, damage: 119244, support: 41501 }, { tank: 33305, damage: 161057, support: 48153 }, { tank: 38619, damage: 154028, support: 47246 }, { tank: 43078, damage: 160659, support: 52203 }, { tank: 41803, damage: 159821, support: 51186 }],
+    exposed: [{ tank: 41641, damage: 130386, support: 52798 }, { tank: 44295, damage: 186075, support: 55723 }, { tank: 46082, damage: 184384, support: 55646 }, { tank: 50134, damage: 186688, support: 60573 }, { tank: 49641, damage: 186913, support: 60885 }],
+    enraged: [{ tank: 43778, damage: 91034, support: 56031 }, { tank: 46638, damage: 103402, support: 59184 }, { tank: 48917, damage: 194089, support: 58033 }, { tank: 45709, damage: 182024, support: 63902 }, { tank: 52624, damage: 198468, support: 64069 }]
   },
   sunscar: {
-    armored: [{ tank: 104736, damage: 524218, support: 172151 }, { tank: 117957, damage: 697099, support: 200228 }, { tank: 136716, damage: 674996, support: 193101 }, { tank: 151883, damage: 705157, support: 210844 }, { tank: 141944, damage: 673107, support: 201208 }],
-    exposed: [{ tank: 141405, damage: 555563, support: 214229 }, { tank: 151484, damage: 811118, support: 230467 }, { tank: 161937, damage: 777559, support: 227022 }, { tank: 169609, damage: 814730, support: 247636 }, { tank: 171427, damage: 809057, support: 236076 }],
-    enraged: [{ tank: 148610, damage: 370035, support: 230367 }, { tank: 158644, damage: 788506, support: 243121 }, { tank: 168583, damage: 836413, support: 243194 }, { tank: 179923, damage: 861544, support: 262035 }, { tank: 169646, damage: 825896, support: 243078 }]
+    armored: [{ tank: 104736, damage: 429401, support: 145584 }, { tank: 115705, damage: 567773, support: 174695 }, { tank: 134246, damage: 552247, support: 164896 }, { tank: 149433, damage: 575400, support: 183389 }, { tank: 144920, damage: 568352, support: 184520 }],
+    exposed: [{ tank: 141405, damage: 460618, support: 185997 }, { tank: 150049, damage: 672397, support: 202364 }, { tank: 153918, damage: 632560, support: 197610 }, { tank: 167861, damage: 675592, support: 216030 }, { tank: 168636, damage: 671404, support: 217094 }],
+    enraged: [{ tank: 148610, damage: 305965, support: 200016 }, { tank: 157297, damage: 566610, support: 213083 }, { tank: 161602, damage: 681394, support: 208347 }, { tank: 159720, damage: 656126, support: 218249 }, { tank: 169084, damage: 682709, support: 224996 }]
   },
   frostmarch: {
-    armored: [{ tank: 160206, damage: 876422, support: 298972 }, { tank: 190473, damage: 1222742, support: 341585 }, { tank: 223637, damage: 1159406, support: 333354 }, { tank: 247886, damage: 1211901, support: 364986 }, { tank: 242908, damage: 1178982, support: 350669 }],
-    exposed: [{ tank: 230753, damage: 940707, support: 380280 }, { tank: 251921, damage: 1405362, support: 405150 }, { tank: 268196, damage: 1361449, support: 386429 }, { tank: 290079, damage: 1401370, support: 425751 }, { tank: 284184, damage: 1376836, support: 406915 }],
-    enraged: [{ tank: 239425, damage: 699825, support: 398282 }, { tank: 261446, damage: 1360768, support: 425371 }, { tank: 276228, damage: 1207617, support: 418431 }, { tank: 272155, damage: 1441728, support: 457508 }, { tank: 284476, damage: 1317938, support: 427618 }]
+    armored: [{ tank: 160206, damage: 715667, support: 253085 }, { tank: 183501, damage: 995008, support: 298370 }, { tank: 217303, damage: 942067, support: 285455 }, { tank: 245803, damage: 988540, support: 316900 }, { tank: 236977, damage: 961057, support: 320516 }],
+    exposed: [{ tank: 230753, damage: 777931, support: 331224 }, { tank: 247729, damage: 1165592, support: 349260 }, { tank: 265974, damage: 1123095, support: 345823 }, { tank: 284670, damage: 1160063, support: 371072 }, { tank: 284303, damage: 1136657, support: 377216 }],
+    enraged: [{ tank: 239425, damage: 577953, support: 346833 }, { tank: 257805, damage: 1078015, support: 368321 }, { tank: 276154, damage: 700819, support: 365429 }, { tank: 261116, damage: 1166382, support: 396302 }, { tank: 268283, damage: 1043895, support: 390939 }]
   }
   // BENCHMARKS:END
 };
@@ -58717,22 +58693,11 @@ var DEFAULT_QUICK_NAV_DESTINATIONS = ["Guild", "Quests", "ResourceCodex", "Party
 var allowed2 = new Set(QUICK_NAV_DESTINATIONS);
 
 // ../apps/mobile/src/core/shared-offhand-weapon-budget.ts
-var combinedWeapons = new Map([
-  ...EQUIPMENT_V2_CLASS_WEAPONS.filter((w) => w.hands !== "one").flatMap((w) => [1, 2, 3, 4, 5].map((t) => ["EQ2_WEAPON_T" + t + "_" + w.classId, { tier: t, weapon: w }])),
-  ...EQUIPMENT_V2_CLASS_ALT_WEAPONS.filter((w) => w.hands !== "one").flatMap((w) => [1, 2, 3, 4, 5].map((t) => ["EQ2_ALT_WEAPON_T" + t + "_" + w.classId, { tier: t, weapon: w }]))
-]);
-function pairedSharedOffhandWeaponBase(state, itemId) {
-  const character = state.character;
-  if (!character || character.equipment.weapon !== itemId) return void 0;
-  const row = combinedWeapons.get(itemId), offhand = sharedOffhandCandidateById(character.equipment.offhand);
-  if (!row || !offhand || row.weapon.classId !== character.classId || !equipmentClassCompatible({ classRestrictions: offhand.classes }, character.classId)) return void 0;
-  return sharedOffhandCutoverWeaponStats(row.tier, row.weapon.profile);
+function pairedSharedOffhandWeaponBase(_state, _itemId) {
+  return void 0;
 }
-function transferSharedOffhandBudget(legacy, normalized, accessory) {
-  const bundled = equipmentV2StatBudget(legacy) - equipmentV2StatBudget(normalized);
-  if (bundled <= 0) return legacy;
-  const fraction2 = Math.max(0, Math.min(1, equipmentV2StatBudget(accessory) / bundled));
-  return { attack: legacy.attack + (normalized.attack - legacy.attack) * fraction2, defense: legacy.defense + (normalized.defense - legacy.defense) * fraction2, hp: legacy.hp + (normalized.hp - legacy.hp) * fraction2 };
+function transferSharedOffhandBudget(legacy, _normalized, _accessory) {
+  return legacy;
 }
 
 // ../apps/mobile/src/core/equipment-enhancement.ts

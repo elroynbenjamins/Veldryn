@@ -1630,7 +1630,7 @@ function transactionalChoiceLoadoutsV2(deps) {
 }
 
 // ../apps/mobile/src/core/activity-loadout-routing.ts
-var categories = ["combat", "dungeon", "region_boss", "guild_boss", "mining", "woodcutting", "fishing", "herbalism"];
+var categories = ["combat", "dungeon", "region_boss", "guild_boss", "world_boss", "mining", "woodcutting", "fishing", "herbalism"];
 function resolveActivityLoadoutRoute(input) {
   if (!input || !Number.isInteger(input.slotCount) || input.slotCount < 1 || input.slotCount > 5 || typeof input.autoSwitch !== "boolean" || typeof input.activity !== "string" || !Array.isArray(input.bindings) || input.bindings.length > categories.length || !Array.isArray(input.availablePresets) || input.availablePresets.length > 5)
     throw Error("activity_loadout_invalid_context");
@@ -46771,6 +46771,98 @@ function normalizeEquipmentBonuses(itemId, rarity2, raw2, version) {
   return result;
 }
 
+// ../apps/mobile/src/core/gathering-tool-rolls.ts
+var GATHERING_TOOL_STORED_SPEED_RANGE_BPS = [200, 800];
+var GATHERING_TOOL_RARITY_RANGE_BPS = [200, 500];
+var GATHERING_TOOL_XP_RANGE_BPS_BY_TIER = {
+  1: [200, 400],
+  2: [300, 500],
+  3: [400, 600],
+  4: [500, 800],
+  5: [600, 900]
+};
+function gatheringToolStoredBonusRange(itemId, stat) {
+  if (stat === "speed") return GATHERING_TOOL_STORED_SPEED_RANGE_BPS;
+  if (stat === "rarity") return GATHERING_TOOL_RARITY_RANGE_BPS;
+  const tier = gatheringToolDef(itemId)?.tier;
+  return tier ? GATHERING_TOOL_XP_RANGE_BPS_BY_TIER[tier] : void 0;
+}
+var GATHERING_TOOL_RARITY_OFFSETS = {
+  common: -0.02,
+  uncommon: -0.01,
+  rare: 0,
+  epic: 0.01,
+  legendary: 0.02,
+  mythic: 0.03
+};
+function validateGatheringToolRoll(raw2, itemId) {
+  if (!raw2 || typeof raw2 !== "object" || Array.isArray(raw2)) return void 0;
+  const row = raw2, bonus = row.bonus;
+  if (typeof row.id !== "string" || !row.id || row.itemId !== itemId || typeof row.ownerCharacterId !== "string" || !row.ownerCharacterId || typeof row.quality !== "number" || !Number.isInteger(row.quality) || row.quality < 0 || row.quality > 100 || !row.rarity || !Object.prototype.hasOwnProperty.call(GATHERING_TOOL_RARITY_OFFSETS, row.rarity) || typeof row.sourceReceiptKey !== "string" || !Number.isFinite(row.createdAtMs) || !bonus || !["speed", "rarity", "xp"].includes(bonus.stat) || !Number.isInteger(bonus.basisPoints)) return void 0;
+  const range = gatheringToolStoredBonusRange(itemId, bonus.stat);
+  if (!range) return void 0;
+  const [min, max] = range;
+  if (bonus.basisPoints < min || bonus.basisPoints > max || bonus.basisPoints % 10 !== 0) return void 0;
+  return row;
+}
+
+// ../apps/mobile/src/core/gathering-speed-v2-review.ts
+var GATHERING_SPEED_CURVE_V2 = Object.freeze({
+  fullThroughBps: 1e4,
+  threeQuarterThroughBps: 2e4,
+  secondSlope: 0.75,
+  thirdSlope: 0.5,
+  maxReviewRatingBps: 1e5
+});
+
+// ../apps/mobile/src/core/world-boss-gathering-gear.ts
+var WORLD_BOSS_GATHERING_ROLL_VERSION = 96;
+var WORLD_BOSS_GATHERING_INNATE_SPEED_BASE_BPS = 1e3;
+var WORLD_BOSS_GATHERING_RARITY_SCALING = {
+  common: { multiplier: 1, affixScale: 0.85 },
+  uncommon: { multiplier: 1.12, affixScale: 1 },
+  rare: { multiplier: 1.28, affixScale: 1.2 },
+  epic: { multiplier: 1.5, affixScale: 1.35 },
+  legendary: { multiplier: 1.8, affixScale: 1.45 },
+  mythic: { multiplier: 2, affixScale: 1.5 }
+};
+var WORLD_BOSS_GATHERING_BONUS_RANGES_BPS = {
+  gathering_speed: [40, 130],
+  gathering_rarity_chance: [200, 550],
+  skill_xp: [80, 220]
+};
+var BONUS_STATS = Object.keys(WORLD_BOSS_GATHERING_BONUS_RANGES_BPS);
+function isWorldBossGatheringItemId(itemId) {
+  return gatheringEquipmentDefinitionReview(itemId) !== void 0;
+}
+function worldBossGatheringInnateSpeedBps(rarity2, quality) {
+  return Math.round(WORLD_BOSS_GATHERING_INNATE_SPEED_BASE_BPS * WORLD_BOSS_GATHERING_RARITY_SCALING[rarity2].multiplier * (0.75 + quality * 5e-3));
+}
+function worldBossGatheringBonusRange(stat, rarity2) {
+  const [min, max] = WORLD_BOSS_GATHERING_BONUS_RANGES_BPS[stat], scale = WORLD_BOSS_GATHERING_RARITY_SCALING[rarity2].affixScale;
+  return [Math.round(min * scale), Math.round(max * scale)];
+}
+function normalizeWorldBossGatheringRoll(itemId, rarity2, quality, raw2) {
+  const piece = gatheringEquipmentDefinitionReview(itemId);
+  if (!piece || !raw2 || typeof raw2 !== "object" || !WORLD_BOSS_GATHERING_RARITY_SCALING[rarity2]) return void 0;
+  if (typeof quality !== "number" || !Number.isInteger(quality) || quality < 0 || quality > 100) return void 0;
+  const row = raw2;
+  if (row.rollVersion !== WORLD_BOSS_GATHERING_ROLL_VERSION || row.skill !== piece.skill) return void 0;
+  if (row.gatheringSpeedBasisPoints !== worldBossGatheringInnateSpeedBps(rarity2, quality)) return void 0;
+  const expectedCount = rarity2 === "epic" || rarity2 === "legendary" || rarity2 === "mythic" ? 2 : 1;
+  if (!Array.isArray(row.bonusStats) || row.bonusStats.length !== expectedCount) return void 0;
+  const seen = /* @__PURE__ */ new Set(), bonusStats = [];
+  for (const bonus of row.bonusStats) {
+    if (!bonus || typeof bonus !== "object" || !BONUS_STATS.includes(bonus.stat) || seen.has(bonus.stat) || bonus.skill !== piece.skill) return void 0;
+    const [min, max] = worldBossGatheringBonusRange(bonus.stat, rarity2);
+    if (!Number.isSafeInteger(bonus.bonusBasisPoints) || bonus.bonusBasisPoints < min || bonus.bonusBasisPoints > max) return void 0;
+    seen.add(bonus.stat);
+    bonusStats.push({ stat: bonus.stat, skill: piece.skill, bonusBasisPoints: bonus.bonusBasisPoints });
+  }
+  return { rollVersion: WORLD_BOSS_GATHERING_ROLL_VERSION, skill: piece.skill, gatheringSpeedBasisPoints: row.gatheringSpeedBasisPoints, bonusStats };
+}
+var NO_WORLD_BOSS_GATHERING_GEAR = Object.freeze({ rateMultiplier: 1, xpMultiplier: 1, rareChanceMultiplier: 1, pieces: 0, gearRatingBps: 0, skillXpAffixBps: 0, rareChanceAffixBps: 0 });
+
 // ../apps/mobile/src/core/crafted-gear-instances.ts
 var CRAFTED_GEAR_QUALITY_MIN = 0;
 var CRAFTED_GEAR_QUALITY_MAX = 100;
@@ -46797,20 +46889,23 @@ function normalizeCraftedGearInstances(raw2) {
       const rarity2 = ["common", "uncommon", "rare", "epic", "legendary", "mythic"].includes(row.rarity) ? row.rarity : itemRarity(item);
       const enhancement = row.enhancement && typeof row.enhancement === "object" ? row.enhancement : {};
       const version = row.weaponBonusRollVersion === 1 || row.weaponBonusRollVersion === 2 || row.weaponBonusRollVersion === 3 || row.weaponBonusRollVersion === 4 || row.weaponBonusRollVersion === 5 || row.weaponBonusRollVersion === 6 || row.weaponBonusRollVersion === 7 || row.weaponBonusRollVersion === 8 || row.weaponBonusRollVersion === 9 || row.weaponBonusRollVersion === 10 || row.weaponBonusRollVersion === 11 ? row.weaponBonusRollVersion : row.weaponBonusRollVersion === void 0 && Array.isArray(row.weaponBonuses) ? 1 : void 0;
+      const quality = isValidCraftedGearQuality(row.quality) ? row.quality : void 0;
+      const gatheringRoll = normalizeWorldBossGatheringRoll(item.id, rarity2, quality, row.gatheringRoll);
       return [{
         id: String(row.id).slice(0, 180),
         itemId: item.id,
         ownerCharacterId: String(row.ownerCharacterId).slice(0, 120),
         rarity: rarity2,
         // Preserve absence as a legacy marker. In particular, do not invent an authoritative Forge roll.
-        quality: isValidCraftedGearQuality(row.quality) ? row.quality : void 0,
+        quality,
         locked: row.locked === true,
         statRoll: clampStatRoll(row.statRoll),
         weaponBonuses: version ? normalizeWeaponBonuses(item.id, rarity2, row.weaponBonuses, version) : void 0,
         weaponBonusRollVersion: version,
         equipmentBonuses: normalizeEquipmentBonuses(item.id, rarity2, row.equipmentBonuses, row.equipmentBonusRollVersion),
         equipmentBonusRollVersion: row.equipmentBonusRollVersion === 1 || row.equipmentBonusRollVersion === 2 || row.equipmentBonusRollVersion === 3 || row.equipmentBonusRollVersion === 4 || row.equipmentBonusRollVersion === 5 || row.equipmentBonusRollVersion === 6 || row.equipmentBonusRollVersion === 7 || row.equipmentBonusRollVersion === 8 || row.equipmentBonusRollVersion === 9 || row.equipmentBonusRollVersion === 10 || row.equipmentBonusRollVersion === 11 ? row.equipmentBonusRollVersion : void 0,
-        acquireSource: "craft",
+        acquireSource: row.acquireSource === "world_boss_chest" && isWorldBossGatheringItemId(item.id) ? "world_boss_chest" : "craft",
+        ...gatheringRoll ? { gatheringRoll } : {},
         sourceReceiptKey: String(row.sourceReceiptKey ?? row.id).slice(0, 200),
         createdAtMs: Math.max(0, Math.floor(Number(row.createdAtMs) || 0)),
         enhancement: { rank: Math.max(0, Math.min(4, Math.floor(Number(enhancement.rank) || 0))), failures: Math.max(0, Math.floor(Number(enhancement.failures) || 0)), statGemId: typeof enhancement.statGemId === "string" ? enhancement.statGemId : void 0, effectGemId: typeof enhancement.effectGemId === "string" ? enhancement.effectGemId : void 0, statGemRollPercent: normalizeGemRollPercentV1(enhancement.statGemRollPercent), effectGemRollPercent: normalizeGemRollPercentV1(enhancement.effectGemRollPercent), gemIds: Array.isArray(enhancement.gemIds) ? enhancement.gemIds.filter((x) => typeof x === "string").slice(0, 2) : [] }
@@ -47144,6 +47239,50 @@ var DUNGEON_SHOP_PROFILE_ICONS_V1 = [
   { id: "dungeon:frostmarch:resonant-bell", name: "Resonant Bell", rarity: "Rare", group: "Dungeon", region: "Frostmarch" }
 ];
 
+// ../apps/mobile/src/content/world-sigil-shop-collectibles-v1.ts
+var REGION = { hollowroot: "Hollowroot", sunscar: "Sunscar", frostmarch: "Frostmarch" };
+var WORLD_SIGIL_SHOP_SOURCE = "World Sigil Shop";
+var reward2 = (boss, kind, name, target2, description) => {
+  const id6 = "WBS_" + boss.toUpperCase() + "_" + kind.toUpperCase();
+  return {
+    id: id6,
+    kind,
+    name,
+    bonusFamilyId: id6,
+    target: target2,
+    ownedBps: 50,
+    activeBps: kind === "pet" ? 300 : 200,
+    rarity: "Epic",
+    collectionGroup: "profile",
+    region: REGION[boss],
+    source: WORLD_SIGIL_SHOP_SOURCE + " \xB7 " + REGION[boss],
+    nativeSize: kind === "pet" ? 64 : void 0,
+    description
+  };
+};
+var WORLD_SIGIL_SHOP_COLLECTIBLES_V1 = [
+  reward2("hollowroot", "border", "Living Roots Border", "herbalismSpeed", "Living roots and drifting amber sparks."),
+  reward2("hollowroot", "background", "Heartwood Sanctuary", "gatheringYield", "An ancient, overgrown grove lit in amber."),
+  reward2("hollowroot", "pet", "Heartwood Sprout", "hp", "A miniature forest guardian."),
+  reward2("sunscar", "border", "Bronze and Ember Border", "craftingSpeed", "Bronze plates and sunfire embers."),
+  reward2("sunscar", "background", "Scorched Dominion", "gold", "Sunscar dunes beneath a blazing sky."),
+  reward2("sunscar", "pet", "Sunscale Hatchling", "attack", "A small armoured desert wyrmling."),
+  reward2("frostmarch", "border", "Ice Rune Border", "fishingSpeed", "Glacial runes and drifting frost."),
+  reward2("frostmarch", "background", "Frozen Citadel", "actionSpeed", "A silent, snow-covered glacial stronghold."),
+  reward2("frostmarch", "pet", "Rimebound Wisp", "defense", "A floating ice sentinel.")
+];
+var WORLD_SIGIL_SHOP_EMOTES_V1 = [
+  { id: "WBS_HOLLOWROOT_EMOTE", emoteId: "emote_rooted", name: "Rooted", rarity: "Epic", region: "Hollowroot" },
+  { id: "WBS_SUNSCAR_EMOTE", emoteId: "emote_sunforged_flex", name: "Sunforged Flex", rarity: "Epic", region: "Sunscar" },
+  { id: "WBS_FROSTMARCH_EMOTE", emoteId: "emote_frozen_tears", name: "Frozen Tears", rarity: "Epic", region: "Frostmarch" }
+];
+var WORLD_SIGIL_SHOP_COLLECTIBLE_IDS = [
+  ...WORLD_SIGIL_SHOP_EMOTES_V1.map((row) => row.id),
+  ...WORLD_SIGIL_SHOP_COLLECTIBLES_V1.map((row) => row.id)
+];
+var WORLD_SIGIL_SHOP_ART_PENDING = [];
+var artPending = new Set(WORLD_SIGIL_SHOP_ART_PENDING.map((row) => row.id));
+
 // ../apps/mobile/src/content/collectibles.ts
 var entry = (id6, kind, name, target2, source, activeBps = 200, requiredCharacterLevel, collectionGroup = "profile") => ({ id: id6, kind, name, bonusFamilyId: id6, target: target2, ownedBps: 50, activeBps, source, requiredCharacterLevel, collectionGroup });
 var PROFILE_COLLECTIBLES = [
@@ -47164,6 +47303,9 @@ var COLLECTIBLES = [
   ...CORE_PET_COLLECTIBLES,
   ...GUILD_PET_COLLECTIBLES,
   ...DUNGEON_MARKS_SHOP_RELEASED ? DUNGEON_SHOP_COLLECTIBLES_V1 : [],
+  // Always resolvable by id so an owned piece has its name and bonus; the
+  // account catalogue hides unowned ones until the World Boss is released.
+  ...WORLD_SIGIL_SHOP_COLLECTIBLES_V1,
   ...EVENTS_RELEASED ? EVENT_PET_COLLECTIBLES : [],
   // The authored event backgrounds/borders below are unreleased Harvestwake
   // prototypes. Retain their definitions for future authoring, not the journal.
@@ -49544,41 +49686,6 @@ var QUICK_NAV_DESTINATIONS = [
   "Settings"
 ];
 var allowed2 = new Set(QUICK_NAV_DESTINATIONS);
-
-// ../apps/mobile/src/core/gathering-tool-rolls.ts
-var GATHERING_TOOL_STORED_SPEED_RANGE_BPS = [200, 800];
-var GATHERING_TOOL_RARITY_RANGE_BPS = [200, 500];
-var GATHERING_TOOL_XP_RANGE_BPS_BY_TIER = {
-  1: [200, 400],
-  2: [300, 500],
-  3: [400, 600],
-  4: [500, 800],
-  5: [600, 900]
-};
-function gatheringToolStoredBonusRange(itemId, stat) {
-  if (stat === "speed") return GATHERING_TOOL_STORED_SPEED_RANGE_BPS;
-  if (stat === "rarity") return GATHERING_TOOL_RARITY_RANGE_BPS;
-  const tier = gatheringToolDef(itemId)?.tier;
-  return tier ? GATHERING_TOOL_XP_RANGE_BPS_BY_TIER[tier] : void 0;
-}
-var GATHERING_TOOL_RARITY_OFFSETS = {
-  common: -0.02,
-  uncommon: -0.01,
-  rare: 0,
-  epic: 0.01,
-  legendary: 0.02,
-  mythic: 0.03
-};
-function validateGatheringToolRoll(raw2, itemId) {
-  if (!raw2 || typeof raw2 !== "object" || Array.isArray(raw2)) return void 0;
-  const row = raw2, bonus = row.bonus;
-  if (typeof row.id !== "string" || !row.id || row.itemId !== itemId || typeof row.ownerCharacterId !== "string" || !row.ownerCharacterId || typeof row.quality !== "number" || !Number.isInteger(row.quality) || row.quality < 0 || row.quality > 100 || !row.rarity || !Object.prototype.hasOwnProperty.call(GATHERING_TOOL_RARITY_OFFSETS, row.rarity) || typeof row.sourceReceiptKey !== "string" || !Number.isFinite(row.createdAtMs) || !bonus || !["speed", "rarity", "xp"].includes(bonus.stat) || !Number.isInteger(bonus.basisPoints)) return void 0;
-  const range = gatheringToolStoredBonusRange(itemId, bonus.stat);
-  if (!range) return void 0;
-  const [min, max] = range;
-  if (bonus.basisPoints < min || bonus.basisPoints > max || bonus.basisPoints % 10 !== 0) return void 0;
-  return row;
-}
 
 // ../apps/mobile/src/core/shared-offhand-weapon-budget.ts
 function pairedSharedOffhandWeaponBase(_state, _itemId) {

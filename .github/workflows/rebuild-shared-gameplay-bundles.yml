@@ -1,6 +1,6 @@
 name: Rebuild shared gameplay Edge bundles
 
-# By hand only: rebuild the gameplay and co-op bundles on the branch chosen in the
+# By hand only: rebuild the generated game bundles (gameplay, co-op, choice-loadouts, World Boss) on the branch chosen in the
 # 'Run workflow' menu and commit them there. It used to run after every push to main and
 # push the result to main, past every check. merge-gate now refuses a pull request with
 # stale bundles, so main cannot fall behind any more.
@@ -62,13 +62,15 @@ jobs:
             # This checkout is a disposable CI workspace; never rewrite remote history.
             git reset --hard FETCH_HEAD
             pnpm --dir backend build:online
+            node tools/build-choice-edge.mjs
+            node tools/build-world-boss-edge.mjs
             node tools/verify-gameplay-edge.mjs
-            git add backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts
+            git add backend/supabase/functions/{gameplay,coop,choice-loadouts,world-boss}/index.ts
             if git diff --cached --quiet; then
-              echo 'Gameplay and co-op generated bundles are already in sync.'
+              echo 'All generated bundles are already in sync.'
               exit 0
             fi
-            git commit -m 'build(edge): sync canonical gameplay and co-op bundles'
+            git commit -m 'build(edge): sync generated Edge bundles'
             if git push origin "HEAD:refs/heads/$BRANCH"; then
               echo "Generated Edge bundles committed to $BRANCH."
               exit 0

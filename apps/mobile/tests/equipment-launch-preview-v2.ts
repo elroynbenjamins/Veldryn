@@ -13,8 +13,10 @@ assert.ok(LAUNCH_PIECES_V2.every(r=>!/^EQ2_(EXP_|SOLO_|ALT_(?!WEAPON))/.test(r[0
 // every count below moves by exactly 25 and nothing else shifts.
 // The T2 Rootbound and T4 Observatory dungeons then add 25 rows each, none of them
 // craftable: three four-piece armour sets, nine class weapons and four one-handed off-hands.
-assert.equal(LAUNCH_CATALOGUE_PIECES_V2.length,578);
-assert.equal(new Set(LAUNCH_CATALOGUE_PIECES_V2.map(r=>r[0])).size,578);
+// Party Events add 67 rows that only their chests drop: 27 class weapons (T2, T3, T5) and 40
+// set pieces (T3, T4). They are neither craftable nor dungeon drops, so both lists below stay.
+assert.equal(LAUNCH_CATALOGUE_PIECES_V2.length,645);
+assert.equal(new Set(LAUNCH_CATALOGUE_PIECES_V2.map(r=>r[0])).size,645);
 assert.equal(all.length,479);
 assert.equal(all.filter(p=>sharedOffhandCandidateById(p.id)).length,60);
 assert.ok(!all.some(p=>isRetiredStandardOffhandId(p.id)));assert.equal(drops.length,79);

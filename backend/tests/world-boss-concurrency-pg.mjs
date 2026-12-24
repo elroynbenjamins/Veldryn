@@ -39,7 +39,7 @@ const quiet={onnotice:()=>{}};
 {
  const admin=postgres(url.href,{max:1,...quiet});
  await admin.unsafe('drop database if exists '+DB+' with (force)');
- await admin.unsafe('create database '+DB);
+ await admin.unsafe('create database '+DB+" template template0 encoding 'UTF8' locale 'C.UTF-8'");
  for(const role of ['anon','authenticated','service_role'])await admin.unsafe("do $$ begin create role "+role+"; exception when duplicate_object then null; end $$");
  await admin.end();
 }

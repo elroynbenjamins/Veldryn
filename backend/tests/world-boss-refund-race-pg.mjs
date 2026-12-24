@@ -19,7 +19,7 @@ const url=new URL(process.env.WB_PG_URL||'');
 if(!['127.0.0.1','localhost','[::1]'].includes(url.hostname))throw Error('WB_PG_URL must point at a local disposable server');
 const postgres=(await import(pathToFileURL(createRequire(pathToFileURL(join(resolve(process.env.WB_PG_DRIVER||'.'),'package.json'))).resolve('postgres')).href)).default;
 const quiet={onnotice:()=>{}},DB='wb_refund_race',admin=postgres(url.href,{max:1,...quiet});
-await admin.unsafe('drop database if exists '+DB+' with (force)');await admin.unsafe('create database '+DB);
+await admin.unsafe('drop database if exists '+DB+' with (force)');await admin.unsafe('create database '+DB+" template template0 encoding 'UTF8' locale 'C.UTF-8'");
 const schema=sql('../tests/fixtures/live-mode-testers-schema.sql');
 for(const role of ['anon','authenticated','service_role'])await admin.unsafe('do $$ begin create role '+role+' nologin;exception when duplicate_object then null;end $$');
 await admin.end();

@@ -103,6 +103,7 @@ function makeHarness({width = 390, reducedMotion = false, motionQuery} = {}) {
     file = path.resolve(file);
     if (mocks.has(file)) return mocks.get(file);
     if (/\.(?:png|jpe?g|webp)$/.test(file)) return {uri: file};
+    if (file.endsWith('.json')) return JSON.parse(fs.readFileSync(file, 'utf8'));
     if (!path.extname(file) || !fs.existsSync(file)) file += fs.existsSync(file + '.tsx') ? '.tsx' : '.ts';
     if (loaded.has(file)) return loaded.get(file).exports;
     const module = {exports: {}};

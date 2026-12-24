@@ -1203,7 +1203,7 @@ async function compactForgeInspection(){
   h.mocks.set(path.join(app,'src/components/GameModalSurface'),{GameModalSurface:'GameModalSurface',GameModalHeader:'GameModalHeader'});
   h.mocks.set(path.join(app,'src/components/StatIcon'),{StatIcon:'StatIcon'});
   h.mocks.set(path.join(app,'src/components/EquipmentArtwork'),{EquipmentArtwork:'EquipmentArtwork'});
-  h.mocks.set(path.join(app,'src/content/items'),{itemDef:id=>({id,type:'gear',name:'QA Helm'})});
+  h.mocks.set(path.join(app,'src/content/items'),{ITEMS:[],itemDef:id=>({id,type:'gear',name:'QA Helm'})});
   h.mocks.set(path.join(app,'src/core/equipment-enhancement'),{gearStatsAtRank:()=>({attack:10,defense:4,hp:0})});
   h.mocks.set(path.join(app,'src/core/weapon-bonus-rolls'),{weaponBonusConfig:()=>({tier:3}),weaponBonusRange:()=>[50,150]});
   h.mocks.set(path.join(app,'src/core/equipment-bonus-rolls'),{equipmentBonusConfig:()=>({tier:3,slot:'helmet'}),equipmentBonusRange:()=>[50,150]});

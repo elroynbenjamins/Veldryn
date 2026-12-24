@@ -61,7 +61,7 @@ assert.ok(helper.includes('equipmentV2RuntimeArtworkSource(artId)??worldBossCach
 assert.ok(read('src/components/ItemArtwork.tsx').includes('equipmentV2RuntimeArtworkSource(itemId)??worldBossItemArtworkSource(itemId)'));
 const equipmentArtwork=read('src/components/EquipmentArtwork.tsx');
 assert.ok(equipmentArtwork.includes('equipmentV2RuntimeArtworkSource(item.id)??worldBossItemArtworkSource(item.id)'));
-assert.ok(equipmentArtwork.includes('Boolean(worldBossItemArtworkSource(item.id))'));
+assert.ok(equipmentArtwork.includes('Boolean(worldBossItemArtworkSource(item.id)??'));
 
 // ── B. Gathering equipment in a save ──────────────────────────────────────
 // The client's copy of the roll policy is pinned to the server's.

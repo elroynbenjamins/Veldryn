@@ -15,12 +15,12 @@ const glyphRegistry=read('apps/mobile/src/theme/combat-glyph-assets.generated.ts
 const weaponAssets=fs.readdirSync(weaponDir).filter(x=>x.endsWith('.webp')).sort();
 const weaponRequires=[...weaponRegistry.matchAll(/equipment-v2\/weapons\/([A-Z0-9_]+\.webp)'\)/g)].map(x=>x[1]).sort();
 const weaponArtIds=[...weaponRegistry.matchAll(/^  "([A-Z0-9_]+)": require/gm)].map(x=>x[1]);
-assert.equal(weaponAssets.length,212);
-assert.equal(weaponArtIds.length,213);
+assert.equal(weaponAssets.length,239);
+assert.equal(weaponArtIds.length,240);
 assert.deepEqual([...new Set(weaponRequires)].sort(),weaponAssets);
 
 const itemIds=[...weaponRegistry.matchAll(/^  (EQ2_[A-Z0-9_]+): "[A-Z0-9_]+",$/gm)].map(x=>x[1]);
-assert.equal(itemIds.length,184);
+assert.equal(itemIds.length,211);
 // The compiled catalogue also knows the alternate, dungeon and off-hand weapons.
 const {ITEMS}=createRequire(import.meta.url)('../apps/mobile/.core-build/apps/mobile/src/content/items.js');
 const catalogIds=new Set(ITEMS.map(item=>item.id));
@@ -46,4 +46,4 @@ for(const kind of ['single_target','multi_target','duration','execute','cleanse'
 const syncReference=read('apps/mobile/src/components/ClassSyncReferenceV2.tsx');
 assert.match(syncReference,/lifesteal_strength_pct:'life_steal'/);
 assert.match(syncReference,/execute_damage_pct:'execute'/);
-console.log('Chat icon wiring validated: 213 weapon identities, 212 unique assets, 193 item bindings, 12 combat glyphs.');
+console.log('Chat icon wiring validated: 240 weapon identities, 239 unique assets, 220 item bindings, 12 combat glyphs.');

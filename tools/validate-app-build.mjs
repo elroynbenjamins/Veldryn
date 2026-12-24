@@ -84,30 +84,19 @@ const offline=await gate(build(),{connected:false}).fetchAppVersionGate();
 assert.deepEqual(offline,{currentVersion:appConfig.expo.version,policy:null,updateRequired:false,updateAvailable:false,maintenanceMode:false,verificationFailed:true});
 console.log('PASS legacy release-channel policies and unavailable online configuration');
 
-// Load every authored source-locale overlay used by early-locales. Newly
-// added Russian catalogues must not make build-metadata tests fail merely
-// because this isolated test loader knows only the previous two modules.
-const earlyLocaleSource=fs.readFileSync(path.join(root,'apps/mobile/src/i18n/early-locales.ts'),'utf8');
-const earlyLocaleImports=Object.fromEntries(
-  [...earlyLocaleSource.matchAll(/^import\s+\{[^}]+\}\s+from\s+['"]([.]\/(?:russian-[^'"]+|turkish-[^'"]+|indonesian|pt-br))['"];?\s*$/gm)]
-    .map(([,specifier])=>{
-      const file='apps/mobile/src/i18n/'+specifier.slice(2)+'.ts';
-      const src=fs.readFileSync(path.join(root,file),'utf8');
-      const subImports=Object.fromEntries(
-        [...src.matchAll(/^import\s+\{[^}]+\}\s+from\s+['"]([.][^'"]+)['"];?\s*$/gm)]
-          .map(([,s])=>[s,load('apps/mobile/src/i18n/'+s.slice(2)+'.ts',{})])
-      );
-      return [specifier,load(file,subImports)];
-    })
-);
-const earlyLocales=load('apps/mobile/src/i18n/early-locales.ts',earlyLocaleImports);
-const gapFillSource=fs.readFileSync(path.join(root,'apps/mobile/src/i18n/gap-fill.ts'),'utf8');
-const gapFill=load('apps/mobile/src/i18n/gap-fill.ts',Object.fromEntries(
-  [...gapFillSource.matchAll(/from '\.\/(gap-rows\/\w+)'/g)].map(([,file])=>['./'+file,load('apps/mobile/src/i18n/'+file+'.ts',{})])));
-const translator=load('apps/mobile/src/i18n/translator.ts',{'./early-locales':earlyLocales,'./gap-fill':gapFill});
-const {SUPPORTED_LANGUAGES}=load('apps/mobile/src/i18n/languages.ts',{});
-const indonesianStub={withIndonesian(record){return {...record,id:{...record.en}};}};
-const {appBuildCatalogs,appBuildText}=load('apps/mobile/src/i18n/app-build.ts',{'./translator':translator,'./indonesian':indonesianStub});
+// The language modules import nothing outside their own folder, so the real ones
+// are loaded, each once: a new catalogue never needs a change here.
+const i18nModules=new Map();
+function i18n(file){
+  if(!i18nModules.has(file)){
+    const source=fs.readFileSync(path.join(root,'apps/mobile/src/i18n',file+'.ts'),'utf8');
+    const names=[...source.matchAll(/^import\s+\{[^}]+\}\s+from\s+['"](\.[^'"]+)['"];?\s*$/gm)].map(([,name])=>name);
+    i18nModules.set(file,load('apps/mobile/src/i18n/'+file+'.ts',Object.fromEntries(names.map(name=>[name,i18n(path.posix.join(path.posix.dirname(file),name))]))));
+  }
+  return i18nModules.get(file);
+}
+const {SUPPORTED_LANGUAGES}=i18n('languages');
+const {appBuildCatalogs,appBuildText}=i18n('app-build');
 const fingerprint=build({}, {}, appConfig,{BUILD_SOURCE_COMMIT:'abcdef1234567890',BUILD_SOURCE_BUILD_ID:'eas-build-1'});
 assert.equal(fingerprint.sourceCommit,'abcdef1234567890');
 assert.equal(fingerprint.easBuildId,'eas-build-1');

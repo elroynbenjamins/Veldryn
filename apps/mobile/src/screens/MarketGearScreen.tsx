@@ -359,7 +359,7 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
    </Pressable>)}
 
    {loading?<LoadingState compact label={a('Loading gear…')}/>:null}
-   {!loading&&!!error&&!page.entries.length?<SocialActionButton label={a('Try again')} onPress={()=>void load()}/>:null}
+   {!loading&&!!error&&!page.entries.length?<SocialActionButton label={a('Try again')} onPress={()=>load()}/>:null}
    {!loading&&!error&&!page.entries.length?<Text style={s.empty}>
     {filterIsEmpty
      ?a('No tradable gear matches that filter yet.')

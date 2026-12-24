@@ -3,6 +3,7 @@ import {createClient,processLock,type SupabaseClient} from '@supabase/supabase-j
 import {Platform} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {chunkedAuthStorage} from '../core/auth-callback';
+import {authSafeFetch} from './auth-fetch';
 import {iosSmokeGuestMetadata} from '../core/ios-smoke-guest';
 import {currentNetworkMetricsRoute,networkRequestCategory,networkRequestMetricsEnabled,beginNetworkRequestMeasurement} from '../core/network-request-metrics';
 
@@ -64,7 +65,7 @@ export const supabase:SupabaseClient|undefined=url&&key?createClient(url,key,{
   // automatic refresh. This lock protects SDK-internal session writes; account.ts
   // also orders explicit auth intents, including sign-in paths that bypass it.
   auth:{storage:Platform.OS==='web'?AsyncStorage:chunkedAuthStorage(secureStorage),flowType:'pkce',autoRefreshToken:true,persistSession:true,detectSessionInUrl:false,lock:processLock},
-  global:{fetch:monitoredSupabaseFetch},
+  global:{fetch:authSafeFetch(monitoredSupabaseFetch)},
 }):undefined;
 
 export const onlineConfigured=Boolean(supabase);

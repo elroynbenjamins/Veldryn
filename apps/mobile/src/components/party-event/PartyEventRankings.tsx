@@ -22,6 +22,7 @@ export function PartyEventRankings({board,difficulty,metric,onDifficulty,onMetri
     <Pressable key={item} accessibilityRole="radio" accessibilityState={{selected:metric===item}} onPress={()=>onMetric(item)} style={[s.metric,metric===item&&s.metricOn]}>
      <Text style={[s.tabText,metric===item&&s.tabTextOn]}>{gl(PARTY_EVENT_METRIC_COPY[item].name)}</Text></Pressable>)}</View>
   </View>
+  {board?.test?<Text style={s.warn}>{gl('Test runs only. Players never see this board.')}</Text>:null}
   {!board?<ActivityIndicator color={C.accent}/>:board.rows.length===0?<Text style={s.copy}>{gl('No finale results on this board yet. Rankings fill in after Day 8.')}</Text>
    :<View style={s.section}>{board.rows.map(row=>{
     const value=metric==='depth'?row.tiersCleared:metric==='damage'?row.bossDamage:metric==='support'?row.teamSupport:metric==='shielding'?row.teamAbsorbed:row.teamInterrupts;

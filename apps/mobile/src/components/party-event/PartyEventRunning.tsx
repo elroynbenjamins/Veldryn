@@ -54,13 +54,13 @@ export function PartyEventRunning({event,status,busy,over,clock,n,s,gl,language,
     const name=(contract.slot>PARTY_EVENT_STAGE_CONTRACTS?gl('Extra')+': ':'')+gl(PARTY_EVENT_CONTRACT_NAMES[event.family][contract.kind]);
     const mine=contract.completed
      ?(contract.ownPoints>0?gl('You earned {points} Event Points').replace('{points}',String(contract.ownPoints))
-       :didPart?gl('You did your part, but you already hold the most contract points'):gl('You did not do enough to share in this one'))
-     :didPart?gl('Your part: {time}. You will share in the reward.').replace('{time}',partyEventPlayTime(contract.ownSeconds))
-      :gl('Your part: {time}. Put in {need} to share in the reward.').replace('{time}',partyEventPlayTime(contract.ownSeconds)).replace('{need}',partyEventPlayTime(fair));
+       :didPart?gl('You did your part, but you already have the most points goals can give'):gl('You did not do enough to share in this one'))
+     :didPart?gl('Your part: {time}. You will share in the reward.').replace('{time}',partyEventPlayTime(contract.ownSeconds,gl))
+      :gl('Your part: {time}. Put in {need} to share in the reward.').replace('{time}',partyEventPlayTime(contract.ownSeconds,gl)).replace('{need}',partyEventPlayTime(fair,gl));
     return <View key={contract.stage+'-'+contract.slot} style={s.section} accessible accessibilityLabel={name+', '+percent+'%, '+mine}>
      <View style={s.between}><Text style={[s.optionTitle,s.flex]} numberOfLines={1}>{name}</Text>
       {contract.completed?<Text style={s.done}>{gl('Done')}</Text>
-       :<Text style={s.value}>{partyEventPlayTime(contract.progressSeconds)} / {partyEventPlayTime(contract.targetSeconds)}</Text>}</View>
+       :<Text style={s.value}>{partyEventPlayTime(contract.progressSeconds,gl)} / {partyEventPlayTime(contract.targetSeconds,gl)}</Text>}</View>
      <View style={s.track}><View style={[s.fill,contract.completed&&s.fillGood,{width:`${percent}%`}]}/></View>
      <Text style={contract.completed&&contract.ownPoints===0&&!didPart?s.warn:s.meta}>{mine}</Text>
     </View>;})}

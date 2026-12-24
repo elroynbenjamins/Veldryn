@@ -3,14 +3,14 @@ import {Image,Pressable,Text,View} from 'react-native';
 import {GameButton} from '../GameButton';
 import {Panel} from '../Panel';
 import {useGameTheme} from '../../theme/ThemeContext';
-import {useGameplayText} from '../../i18n/gameplay';
+import {usePartyEventText} from '../../i18n/party-events';
 import {formatLocalizedNumber} from '../../i18n/translator';
 import {localizedItemName} from '../../i18n/starter-item-names';
 import {partyEventsApi,type PartyEventsApi} from '../../online/party-events';
 import {
- PARTY_EVENT_DIFFICULTIES,PARTY_EVENT_FULL_REWARD_POINTS,PARTY_EVENT_PARTICIPATION_POINTS,
+ PARTY_EVENT_DIFFICULTIES,PARTY_EVENT_FAMILY_ORDER,PARTY_EVENT_FULL_REWARD_POINTS,PARTY_EVENT_PARTICIPATION_POINTS,
  partyEventCountdown,partyEventErrorText,partyRenownStanding,partyEventHeadline,partyEventNextStep,partyEventPhase,partyEventStageProgress,partyEventTargetForSize,
- type PartyEventDifficulty,type PartyEventNextStep,type PartyEventRankingMetric,type PartyEventRankings as PartyEventBoard,type PartyEventRewardChoice,
+ type PartyEventDifficulty,type PartyEventFamily,type PartyEventNextStep,type PartyEventRankingMetric,type PartyEventRankings as PartyEventBoard,type PartyEventRewardChoice,
  type PartyEventStatus,type PartySigilShopSnapshot,
 } from '../../core/party-events-live';
 import {
@@ -24,6 +24,7 @@ import {PartyEventRunning} from './PartyEventRunning';
 import {PartyEventFinaleCard} from './PartyEventFinale';
 import {PartyEventShop} from './PartyEventShop';
 import {PartyEventRankings} from './PartyEventRankings';
+import {PartyEventTestTools} from './PartyEventTestTools';
 
 type Tab='event'|'shop'|'rankings';
 const PROFESSIONS=['mining','woodcutting','fishing','herbalism','smithing','cooking','alchemy','tailoring','enchanting'] as const;
@@ -32,6 +33,7 @@ const PROFESSIONS=['mining','woodcutting','fishing','herbalism','smithing','cook
 export const PARTY_EVENT_CLOCK_LABEL={resting:'Starts in',open:'Ends in',live:'Finale in',finale:'',over:''} as const;
 export const PARTY_EVENT_NEXT_STEP_TEXT:Readonly<Record<PartyEventNextStep['kind'],string>>={
  rest:'',none:'',
+ need_testers:'Test events need two testers. The others in your party are not on the testers list.',
  form_party:'Form or join a party of 2 to 4 players to take part.',
  wait_leader:'Your party leader has not started the event yet. Ask them to start it.',
  start:'Pick a difficulty and start the event for your party.',
@@ -42,9 +44,11 @@ export const PARTY_EVENT_NEXT_STEP_TEXT:Readonly<Record<PartyEventNextStep['kind
  advancing:'This stage is complete. The next one opens in a moment.',
  save_gear:'Save your gear for the finale.',
  ready:'The goal is met. Extra supplies now make the finale easier.',
- finale_running:'The week is over and the finale is being fought. Check back shortly.',
+ finale_running:'The week is over. The finale is fought one hour later: open the event again then.',
+ finale_waiting:'The finale needs at least two saved characters. Ask your party to open the event.',
  collect:'Collect your reward.',
- done:'This event is finished. Spend your Sigils in the shop while you wait for the next one.',
+ test_done:'This test run is finished. Fight the finale again or start over with a new one.',
+ done:'This event is finished. Spend your Sigils in the shop until the next one.',
 };
 
 export interface PartyEventLivePanelProps{
@@ -62,17 +66,19 @@ export interface PartyEventLivePanelProps{
 /** The live Party Event: this week's story, the party's progress, the Day 8 finale and its
  * reward, the Sigil shop and the rankings. Renders nothing until the server opens the feature. */
 export function PartyEventLivePanel({onRewardsChanged,onStatus,ownedCount,partyRenown,api=partyEventsApi}:PartyEventLivePanelProps){
- const C=useGameTheme(),s=useMemo(()=>makePartyEventStyles(C),[C]),{gl,language}=useGameplayText();
+ const C=useGameTheme(),s=useMemo(()=>makePartyEventStyles(C),[C]),{gl,language}=usePartyEventText();
  const n=(value:number)=>formatLocalizedNumber(language,value);
  const mounted=useRef(true);
  const [status,setStatus]=useState<PartyEventStatus|null>(null),[tab,setTab]=useState<Tab>('event');
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
- const [difficulty,setDifficulty]=useState<PartyEventDifficulty>('standard');
+ const [difficulty,setDifficulty]=useState<PartyEventDifficulty>('standard'),[story,setStory]=useState<PartyEventFamily>('broken_caravan');
  const [choice,setChoice]=useState<PartyEventRewardChoice>('warrior'),[profession,setProfession]=useState<string>('mining');
  const [shop,setShop]=useState<PartySigilShopSnapshot|null>(null);
  const [board,setBoard]=useState<PartyEventBoard|null>(null),[metric,setMetric]=useState<PartyEventRankingMetric>('depth'),[boardDifficulty,setBoardDifficulty]=useState<PartyEventDifficulty>('standard');
 
- const fail=(cause:unknown)=>{if(mounted.current)setError(gl(partyEventErrorText(cause instanceof Error?cause.message:'')||'Party Events are unavailable. Try again.'));};
+ const fail=(cause:unknown)=>{if(mounted.current){const text=partyEventErrorText(cause instanceof Error?cause.message:'');
+  // A code the app has no words for is not for players.
+  setError(gl(!text||/^[A-Za-z0-9_]+$/.test(text)?'Party Events are unavailable. Try again.':text));}};
  // The screen around the panel shows a summary and a dot from the same status.
  useEffect(()=>{if(status)onStatus?.(status);},[status,onStatus]);
  const load=useCallback(async()=>{
@@ -111,9 +117,9 @@ export function PartyEventLivePanel({onRewardsChanged,onStatus,ownedCount,partyR
  const copy=family?PARTY_EVENT_FAMILY_COPY[family]:null;
  const left=clock(headline.until),over=headline.state==='finale';
  const live=(phase==='running'||phase==='finale_pending')&&!!event;
- const chips=[headline.difficulty?gl(PARTY_EVENT_DIFFICULTY_COPY[headline.difficulty].name):'',
+ const chips=[event?.isTest||status.test?gl('Test event'):'',headline.difficulty?gl(PARTY_EVENT_DIFFICULTY_COPY[headline.difficulty].name):'',
   headline.state==='finale'?gl('Finale under way'):headline.state==='over'?gl('Event over'):left?gl(PARTY_EVENT_CLOCK_LABEL[headline.state])+' '+left:''].filter(Boolean);
- const eyebrow=gl(resting?'NEXT PARTY EVENT':phase==='finished'||phase==='reward_ready'?'PARTY EVENT · RESULT':'PARTY EVENT · THIS WEEK');
+ const eyebrow=gl(resting?'NEXT PARTY EVENT':phase==='finished'||phase==='reward_ready'?'PARTY EVENT · RESULT':status.test?'PARTY EVENT':'PARTY EVENT · THIS WEEK');
  const step=partyEventNextStep(status),stepText=gl(PARTY_EVENT_NEXT_STEP_TEXT[step.kind]).replace('{left}',n('left' in step?step.left:0));
  const standing=partyRenown===undefined?null:partyRenownStanding(partyRenown);
  const tabs:Tab[]=status.rankingsReleased?['event','shop','rankings']:['event','shop'];
@@ -123,7 +129,7 @@ export function PartyEventLivePanel({onRewardsChanged,onStatus,ownedCount,partyR
  return <Panel flat style={s.panel}>
   <PartyEventBanner {...shared} family={family} eyebrow={eyebrow} title={copy?gl(copy.name):gl('Party Events')} pitch={copy?gl(copy.pitch):undefined} chips={chips} sigils={shop?.sigils??status.sigils}/>
   <View style={s.tabs} accessibilityRole="tablist">{tabs.map(item=><Pressable key={item} accessibilityRole="tab" accessibilityState={{selected:tab===item}} onPress={()=>openTab(item)} style={[s.tab,tab===item&&s.tabOn]}>
-   <Text style={[s.tabText,tab===item&&s.tabTextOn]}>{gl(item==='event'?(resting?'Next event':'This week'):item==='shop'?'Sigil shop':'Rankings')}</Text></Pressable>)}</View>
+   <Text style={[s.tabText,tab===item&&s.tabTextOn]}>{gl(item==='event'?(status.test?'Event':resting?'Next event':'This week'):item==='shop'?'Sigil shop':'Rankings')}</Text></Pressable>)}</View>
   {error?<Text accessibilityRole="alert" style={s.error}>{error}</Text>:null}
   {notice?<Text accessibilityLiveRegion="polite" style={s.notice}>{notice}</Text>:null}
 
@@ -147,8 +153,12 @@ export function PartyEventLivePanel({onRewardsChanged,onStatus,ownedCount,partyR
      </View>
     </View></>:null}
 
+   {status.test?<PartyEventTestTools {...shared} status={status} event={event} busy={busy} clock={clock} onAction={(action,day)=>event&&act(()=>api.testAction(event.eventId,action,day))}/>:null}
+
    {phase==='startable'?<View style={s.card}>
-    <Text style={s.cardTitle}>{gl('Choose a difficulty')}</Text>
+    <Text style={s.cardTitle}>{gl(status.test?'Choose a story and a difficulty':'Choose a difficulty')}</Text>
+    {status.test?<View style={s.chips} accessibilityRole="radiogroup" accessibilityLabel={gl('Choose a story')}>{PARTY_EVENT_FAMILY_ORDER.map(item=><Pressable key={item} accessibilityRole="radio" accessibilityState={{selected:story===item}} onPress={()=>setStory(item)} style={[s.chip,story===item&&s.chipOn]}>
+     <Text style={[s.chipText,story===item&&s.tabTextOn]}>{gl(PARTY_EVENT_FAMILY_COPY[item].name)}</Text></Pressable>)}</View>:null}
     {target?<Text style={s.copy}>{gl('Your party of {size} needs {target} Event Points this week.').replace('{size}',String(size)).replace('{target}',n(target))}</Text>:null}
     {PARTY_EVENT_DIFFICULTIES.map(item=>{const on=difficulty===item;
      return <Pressable key={item} accessibilityRole="radio" accessibilityState={{selected:on}} onPress={()=>setDifficulty(item)} style={[s.option,on&&s.optionOn]}>
@@ -157,7 +167,7 @@ export function PartyEventLivePanel({onRewardsChanged,onStatus,ownedCount,partyR
       <View style={s.badge}><Text style={s.badgeText}>{gl(PARTY_EVENT_DIFFICULTY_BONUS[item])}</Text></View>
      </Pressable>;})}
     <Text style={s.warn}>{gl('The difficulty cannot be changed once the event starts.')}</Text>
-    <GameButton title={gl('Start on {difficulty}').replace('{difficulty}',gl(PARTY_EVENT_DIFFICULTY_COPY[difficulty].name))} loading={busy} disabled={busy} onPress={()=>act(()=>api.start(difficulty),'Event started. Your party can join now.')}/>
+    <GameButton title={gl('Start on {difficulty}').replace('{difficulty}',gl(PARTY_EVENT_DIFFICULTY_COPY[difficulty].name))} loading={busy} disabled={busy} onPress={()=>act(()=>api.start(difficulty,status.test?story:undefined),'Event started. Your party can join now.')}/>
    </View>:null}
 
    {phase==='joinable'&&event?<View style={s.card}>
@@ -184,16 +194,17 @@ export function PartyEventLivePanel({onRewardsChanged,onStatus,ownedCount,partyR
      {!event.reward.participationOnly&&(event.reward.choice??choice)==='artisan'?<><Text style={s.label}>{gl('Which profession gets the XP?')}</Text>
       <View style={s.chips}>{PROFESSIONS.map(skill=><Pressable key={skill} accessibilityRole="radio" accessibilityState={{selected:profession===skill}} onPress={()=>setProfession(skill)} style={[s.chip,profession===skill&&s.chipOn]}>
        <Text style={[s.chipText,profession===skill&&s.tabTextOn]}>{gl(skill[0]!.toUpperCase()+skill.slice(1))}</Text></Pressable>)}</View></>:null}
+     {event.reward.pays===false?<Text accessibilityRole="alert" style={s.warn}>{gl('This test run pays nothing: your paid runs of this week are used up.')}</Text>:null}
      <View style={s.sigilLine}><Image source={partySigilArt} style={s.sigil}/><Text style={s.strong}>+{n(event.reward.sigils)} {gl('Party Sigils')}</Text></View>
-     <GameButton title={gl('Collect reward')} loading={busy} disabled={busy} onPress={()=>{const picked=event.reward!.participationOnly?null:event.reward!.choice??choice;
-      return act(()=>api.claim(event.eventId,picked,picked==='artisan'?profession:undefined),'Reward collected.',true);}}/>
-    </View>:event.reward?<View style={s.sigilLine}><Image source={partySigilArt} style={s.sigil}/><Text style={s.strong}>{gl('Reward collected.')} +{n(event.reward.sigilsGranted)} {gl('Party Sigils')}</Text></View>
+     <GameButton title={gl(event.reward.pays===false?'Close without a reward':'Collect reward')} loading={busy} disabled={busy} onPress={()=>{const picked=event.reward!.participationOnly?null:event.reward!.choice??choice;
+      return act(()=>api.claim(event.eventId,picked,picked==='artisan'?profession:undefined),event.reward!.pays===false?'Test run closed. Nothing was paid.':'Reward collected.',true);}}/>
+    </View>:event.reward?<View style={s.sigilLine}><Image source={partySigilArt} style={s.sigil}/><Text style={s.strong}>{event.reward.sigilsGranted?gl('Reward collected.')+' +'+n(event.reward.sigilsGranted)+' '+gl('Party Sigils'):gl('Test run closed. Nothing was paid.')}</Text></View>
      :<Text style={s.meta}>{gl('You needed at least {points} Event Points for a reward.').replace('{points}',String(PARTY_EVENT_PARTICIPATION_POINTS))}</Text>}
     <View style={s.actions}>
      <GameButton compact tone="secondary" style={s.flex} title={gl('Open the Sigil shop')} onPress={()=>openTab('shop')}/>
      {status.rankingsReleased?<GameButton compact tone="secondary" style={s.flex} title={gl('See the rankings')} onPress={()=>openTab('rankings')}/>:null}
     </View>
-    {status.cadence.nextEventStart?<Text style={s.meta}>{gl('Next event in')} {clock(status.cadence.nextEventStart)}</Text>:null}</>:null}
+    {status.cadence.nextEventStart&&!status.test?<Text style={s.meta}>{gl('Next event in')} {clock(status.cadence.nextEventStart)}</Text>:null}</>:null}
    {phase==='none'?<Text style={s.copy}>{gl('No Party Event to show right now.')}</Text>:null}
    {standing?<View style={s.card} accessible accessibilityLabel={gl('Party Renown')+': '+gl(standing.name)+', '+n(standing.renown)}>
     <View style={s.between}><Text style={s.cardTitle}>{gl('Party Renown')}</Text>

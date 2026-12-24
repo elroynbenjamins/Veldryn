@@ -59,7 +59,7 @@ for(const section of PARTY_SIGIL_SHOP_SECTIONS)assert.ok(Object.values(PARTY_SIG
 assert.deepEqual(Object.keys(PARTY_EVENT_FAMILY_COPY).sort(),Object.keys(WEEKLY_PARTY_EVENT_FAMILIES).sort());
 for(const family of Object.keys(WEEKLY_PARTY_EVENT_FAMILIES) as (keyof typeof PARTY_EVENT_FAMILY_COPY)[])
  assert.equal(PARTY_EVENT_FAMILY_COPY[family].name,WEEKLY_PARTY_EVENT_FAMILIES[family].name);
-assert.ok(!/party_event_vote_options_v1|party_event_vote_server_v1/.test(readFileSync(join(process.cwd(),'../../backend/supabase/migrations/20261221130000_party_events_live_service_v1.sql'),'utf8')),'the stage votes are gone from the server');
+assert.ok(!/party_event_vote_options_v1|party_event_vote_server_v1/.test(readFileSync(join(process.cwd(),'../../backend/supabase/migrations/20261224180000_party_events_live_service_v1.sql'),'utf8')),'the stage votes are gone from the server');
 // The headline: the Event view's banner and the Party overview card both read it.
 assert.deepEqual(partyEventHeadline(status()),{family:'broken_caravan',state:'open',until:end,difficulty:null},'not started: this week\'s story, until the week ends');
 assert.deepEqual(partyEventHeadline(status({event:event({difficulty:'veteran'})})),{family:'broken_caravan',state:'live',until:end,difficulty:'veteran'},'running: counts down to the finale');

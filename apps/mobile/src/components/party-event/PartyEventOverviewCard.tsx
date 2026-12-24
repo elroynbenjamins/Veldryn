@@ -1,6 +1,6 @@
 import {useMemo} from 'react';
 import {Image,Pressable,StyleSheet,Text,View} from 'react-native';
-import {useGameplayText} from '../../i18n/gameplay';
+import {usePartyEventText} from '../../i18n/party-events';
 import {formatLocalizedNumber} from '../../i18n/translator';
 import {useGameTheme} from '../../theme/ThemeContext';
 import {radii,spacing,type ThemeColors} from '../../theme/theme';
@@ -13,7 +13,7 @@ import {PARTY_EVENT_CLOCK_LABEL,PARTY_EVENT_NEXT_STEP_TEXT} from './PartyEventLi
  * to do next. Tapping it opens the Event view. It reads the same headline as the Event view's
  * banner. Renders nothing while Party Events are closed. */
 export function PartyEventOverviewCard({status,onOpen}:{status:PartyEventStatus|null;onOpen:()=>void}){
- const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{gl,language}=useGameplayText();
+ const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{gl,language}=usePartyEventText();
  if(!status?.released)return null;
  const headline=partyEventHeadline(status),resting=headline.state==='resting',over=headline.state==='over';
  const copy=headline.family?PARTY_EVENT_FAMILY_COPY[headline.family]:null,art=partyEventBannerArt(headline.family);

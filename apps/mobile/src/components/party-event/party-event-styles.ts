@@ -81,6 +81,9 @@ export function makePartyEventStyles(C:ThemeColors){return StyleSheet.create({
  // Resting week
  howRow:{flexDirection:'row',alignItems:'flex-start',gap:spacing.sm},
  actions:{flexDirection:'row',gap:spacing.sm},
+ // Testers' tools
+ testCard:{gap:spacing.xs,padding:spacing.md,borderRadius:radii.md,borderWidth:1,borderStyle:'dashed',borderColor:C.warning,backgroundColor:C.panel2},
+ testTitle:{...typography.bodyStrong,color:C.warning,flexShrink:1},testButtons:{flexDirection:'row',flexWrap:'wrap',gap:spacing.xs,marginTop:spacing.xs},testButton:{flexGrow:1,flexBasis:'46%'},
  // Shop
  offer:{gap:spacing.xs,paddingVertical:spacing.sm,borderTopWidth:1,borderTopColor:C.line},offerFirst:{borderTopWidth:0},
  offerRow:{flexDirection:'row',alignItems:'center',gap:spacing.sm},

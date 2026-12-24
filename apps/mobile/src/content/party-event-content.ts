@@ -121,8 +121,8 @@ export const PARTY_EVENT_CONTRACT_GUIDE={
 } as const;
 /** Party contracts. What each kind counts is the same in every story; the name tells the story. */
 export const PARTY_EVENT_CONTRACT_COUNTS:Readonly<Record<'combat'|'elite'|'gathering'|'crafting',string>>={
- combat:'Any hunt or fight counts.',
- elite:'Only fights against elite enemies and bosses count.',
+ combat:'Hunts and dungeons count.',
+ elite:'Bosses, champions and completed dungeons count.',
  gathering:'Woodcutting, mining, herbalism and fishing count.',
  crafting:'Crafting, refining and alchemy count.',
 };

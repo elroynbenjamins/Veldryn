@@ -76,7 +76,7 @@ export function ClassCodexScreen({currentClassId}:{currentClassId?:ClassId}){
   <View style={s.inline}><StatIcon kind={icon} size={18} color={color}/><Text style={[s.tileValue,{color}]}>{percent(value,true)}</Text></View><Text style={s.tileLabel}>{label}</Text>
  </View>;
 
- return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false}>
+ return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   <ScreenTitleV2 title={t('Class Codex')} domain="magic" summary={t('Compare all nine classes.')}/>
   <View style={s.grid}>{GRID_ROWS.map((row,index)=><View key={index} style={s.gridRow}>{row.map(item=>{
    const active=item.id===classId,color=CLASS_ICON_ACCENT[item.id],own=item.id===currentClassId;

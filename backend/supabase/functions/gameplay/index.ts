@@ -45688,6 +45688,7 @@ function compactTimedSupportStateV2(profile, raw2, atMs) {
   const initialResource = compactHuntResourceV2(profile, "support");
   if (raw2 === void 0) return { shields: [], hots: [], ...initialResource ? { resource: initialResource } : {} };
   if (!raw2 || !Array.isArray(raw2.shields) || !Array.isArray(raw2.hots) || raw2.shields.length > 3 || raw2.hots.length > 24) throw Error("invalid_compact_timed_support_state");
+  raw2 = { ...raw2, hots: raw2.hots.filter((e) => !(Number.isFinite(e?.nextAtMs) && e.nextAtMs < atMs - 1)), ...raw2.pendingCast && raw2.pendingCast.completesAtMs < atMs - 1 ? { pendingCast: void 0 } : {} };
   const ids2 = /* @__PURE__ */ new Set(), keys2 = /* @__PURE__ */ new Set();
   for (const s of raw2.shields) {
     const skill2 = profile.support?.find((x) => x.id === s.id), direct = compactGuardSupportTimelineV2(profile) ? profile.direct.find((x) => x.id === s.id && x.selfShieldCoeff) : void 0;
@@ -58800,6 +58801,33 @@ function projectWornEffectGemCopiesV2(state) {
 function assertNativeEffectFinalWornSetV2(state) {
   projectWornEffectGemCopiesV2(state);
 }
+function gearCustodyV2(state, known3) {
+  const c = state.character, tagged = (rows3) => (rows3 ?? []).filter((row) => row.instanceId !== void 0 && known3.has(row.instanceId));
+  return JSON.stringify([
+    c?.id,
+    c?.equipment,
+    c?.equipmentInstanceIds,
+    Object.values(c?.equipment ?? {}).map((id2) => id2 && c?.gearEnhancements?.[id2]),
+    (state.otherCharacters ?? []).map((row) => [row.character.id, row.character.equipment, row.character.equipmentInstanceIds]),
+    (state.account.craftedGearInstances ?? []).filter((row) => known3.has(row.id)),
+    tagged(state.inventory?.stacks),
+    tagged(state.bank?.stacks),
+    tagged(state.overflow?.stacks)
+  ]);
+}
+function assertNativeEffectCommandWornSetV2(before, after) {
+  try {
+    assertNativeEffectFinalWornSetV2(after);
+  } catch (error) {
+    try {
+      assertNativeEffectFinalWornSetV2(before);
+    } catch {
+      const known3 = /* @__PURE__ */ new Set([...(before.account.craftedGearInstances ?? []).map((row) => row.id), ...[before.inventory, before.bank, before.overflow].flatMap((place) => (place?.stacks ?? []).flatMap((row) => row.instanceId ?? []))]);
+      if (gearCustodyV2(before, known3) === gearCustodyV2(after, known3)) return;
+    }
+    throw error;
+  }
+}
 
 // ../apps/mobile/src/core/native-solo-offense-v2.ts
 function projectNativeSoloOffenseV2(state) {
@@ -61472,8 +61500,8 @@ function normalizeNativeSoloSupportCheckpointV2(raw2, atMs) {
   if (raw2 === void 0) return void 0;
   const r = raw2;
   const clock = (v, limit) => Number.isFinite(v) && v >= 0 && v <= atMs + limit + 1;
-  if (!r || !Number.isFinite(atMs) || !Array.isArray(r.charges) || r.charges.length > 2 || r.charges.some((t) => !clock(t, 1e4)) || !clock(r.hasteUntil, 4e3) || !Array.isArray(r.barriers) || r.barriers.length > 64 || r.barriers.some((b) => !b || !Number.isFinite(b.remaining) || b.remaining <= 0 || !clock(b.expiresAt, 1e4)) || !Array.isArray(r.renewals) || r.renewals.length > 2 || r.renewals.some((h) => !h || !Number.isFinite(h.amount) || h.amount <= 0 || !clock(h.nextAt, 2e3) || !clock(h.expiresAt, 6e3) || h.nextAt < atMs - 1 || h.nextAt > h.expiresAt)) throw Error("invalid_native_support_checkpoint");
-  return { charges: r.charges.filter((t) => t > atMs), hasteUntil: r.hasteUntil, barriers: r.barriers.filter((b) => b.expiresAt > atMs).map((b) => ({ ...b })), renewals: r.renewals.map((h) => ({ ...h })) };
+  if (!r || !Number.isFinite(atMs) || !Array.isArray(r.charges) || r.charges.length > 2 || r.charges.some((t) => !clock(t, 1e4)) || !clock(r.hasteUntil, 4e3) || !Array.isArray(r.barriers) || r.barriers.length > 64 || r.barriers.some((b) => !b || !Number.isFinite(b.remaining) || b.remaining <= 0 || !clock(b.expiresAt, 1e4)) || !Array.isArray(r.renewals) || r.renewals.length > 2 || r.renewals.some((h) => !h || !Number.isFinite(h.amount) || h.amount <= 0 || !clock(h.nextAt, 2e3) || !clock(h.expiresAt, 6e3) || h.nextAt > h.expiresAt)) throw Error("invalid_native_support_checkpoint");
+  return { charges: r.charges.filter((t) => t > atMs), hasteUntil: r.hasteUntil, barriers: r.barriers.filter((b) => b.expiresAt > atMs).map((b) => ({ ...b })), renewals: r.renewals.filter((h) => h.nextAt >= atMs - 1).map((h) => ({ ...h })) };
 }
 function createNativeSoloSupportV2(snapshot2, checkpoint, atMs = 0) {
   const a = snapshot2?.aegis, m = snapshot2?.mercy, b = snapshot2?.benediction;
@@ -61674,6 +61702,65 @@ function createNativeSoloDefenseV2(snapshot2, checkpoint, atMs = 0) {
 }
 function nativeWardDamageRatioV2(ward3, armorFraction) {
   return Math.max(0.5, 1 - ward3 * (1 + armorFraction)) / Math.max(0.5, 1 - ward3);
+}
+
+// ../apps/mobile/src/core/hunt-checkpoint-repair-v2.ts
+var accepted = (read, repair) => {
+  try {
+    return read();
+  } catch {
+    return repair();
+  }
+};
+var plain = (value) => !!value && typeof value === "object" && !Array.isArray(value);
+function readCompactSupportCooldownsV2(profile, raw2, atMs) {
+  return accepted(() => compactSupportCooldownsV2(profile, raw2, atMs), () => {
+    const rows3 = plain(raw2) ? raw2 : {}, whole = plain(raw2), out = {};
+    for (const skill2 of profile.support ?? []) {
+      const ready = rows3[skill2.id];
+      if (ready === void 0 && whole) continue;
+      const known3 = Number.isFinite(ready) && ready >= 0 && ready <= atMs + 60001 ? ready : atMs + Math.min(6e4, skill2.cooldownMs);
+      if (known3 > atMs) out[skill2.id] = known3;
+    }
+    return out;
+  });
+}
+function readCompactTimedSupportV2(profile, raw2, atMs) {
+  return accepted(() => compactTimedSupportStateV2(profile, raw2, atMs), () => {
+    const saved = plain(raw2) ? raw2 : {};
+    const out = { shields: [], hots: [] };
+    const keep = (part) => {
+      try {
+        compactTimedSupportStateV2(profile, { ...out, ...part }, atMs);
+        Object.assign(out, part);
+      } catch {
+      }
+    };
+    for (const row of Array.isArray(saved.shields) ? saved.shields.slice(0, 24) : []) if (row) keep({ shields: [...out.shields, row] });
+    for (const row of Array.isArray(saved.hots) ? saved.hots.slice(0, 64) : []) if (row) keep({ hots: [...out.hots, row] });
+    if (saved.resource !== void 0) keep({ resource: saved.resource });
+    if (saved.pendingCast !== void 0) keep({ pendingCast: saved.pendingCast });
+    if (saved.ironLastBastionAtMs !== void 0) {
+      keep({ ironLastBastionAtMs: saved.ironLastBastionAtMs });
+      if (out.ironLastBastionAtMs === void 0) keep({ ironLastBastionAtMs: Math.max(0, atMs - 5e3) });
+    }
+    return compactTimedSupportStateV2(profile, out, atMs);
+  });
+}
+function readSoloHuntRetaliationV2(raw2, startedAtMs, atMs, spentAmount) {
+  if (raw2 === void 0) return [];
+  const rows3 = raw2;
+  if (Array.isArray(rows3) && rows3.length <= 8 && rows3.every((row, index) => row && Number.isFinite(row.atMs) && Number.isFinite(row.amount) && row.amount > 0 && row.atMs >= startedAtMs - 1 && row.atMs <= atMs + 1 && (index === 0 || row.atMs >= rows3[index - 1].atMs))) return rows3.map((row) => ({ ...row }));
+  return [{ atMs, amount: Math.max(1, spentAmount) }];
+}
+function readNativeSoloSupportCheckpointV2(raw2, atMs) {
+  return accepted(() => normalizeNativeSoloSupportCheckpointV2(raw2, atMs), () => ({ charges: [], hasteUntil: 0, barriers: [], renewals: [] }));
+}
+function readNativeSoloDefenseCheckpointV2(raw2, atMs) {
+  return accepted(() => normalizeNativeSoloDefenseCheckpointV2(raw2, atMs), () => ({ bulwarkUntil: 0, armorExpiries: [], armorReady: atMs + 750, lastStandUsed: true, lastStandUntil: 0, retaliationUntil: 0, retaliationReady: atMs + 8e3, healReady: atMs + 1e4 }));
+}
+function readNativeSustenanceCheckpointV2(raw2, atMs) {
+  return accepted(() => normalizeNativeSustenanceCheckpointV2(raw2, atMs), () => ({ readyAt: atMs + 3e3, barrierFraction: 0 }));
 }
 
 // ../apps/mobile/src/core/game.ts
@@ -63916,8 +64003,15 @@ function createCharacter(state, classId, name = "Adventurer", bodyPresentation =
     settings: { ...state.settings, seenItemIds: [.../* @__PURE__ */ new Set([...state.settings.seenItemIds ?? [], "TRAVEL_RATION"])] }
   };
 }
+function wornGemsV2(project2, state) {
+  try {
+    return project2(state);
+  } catch {
+    return void 0;
+  }
+}
 function effectiveStats(state, confirmedTree, compactProfile, nativeGemPreview) {
-  const native = validateNativeGemStatPreviewV2(nativeGemPreview ?? (NATIVE_STAT_GEMS_ENABLED_V2 ? projectWornNativeStatGemsV2(state) : void 0));
+  const native = validateNativeGemStatPreviewV2(nativeGemPreview ?? (NATIVE_STAT_GEMS_ENABLED_V2 ? wornGemsV2(projectWornNativeStatGemsV2, state) : void 0));
   if (confirmedTree !== void 0) {
     projectConfirmedTreeEffectsV2(confirmedTree);
     if (Object.values(confirmedTree).every((value) => value === 0)) confirmedTree = void 0;
@@ -64018,7 +64112,7 @@ function effectiveStats(state, confirmedTree, compactProfile, nativeGemPreview) 
     healingPower
   };
 }
-function applyPendingSoloHuntTreeV2(state) {
+function confirmPendingSoloHuntTreeV2(state) {
   const a = state.activity, p = a?.pendingSoloHuntTreeV2, c = state.character;
   if (!p || !c || a?.kind !== "combat" || a.guardCheckpointReviewV2 || !MONSTERS.some((m) => m.id === a.targetId && !m.boss)) return state;
   if (p.accountId !== state.account.longTermAccountScopeId || p.characterId !== c.id || !Number.isSafeInteger(p.buildRevision) || p.buildRevision < 1 || p.buildRevision < (a.soloHuntTreeV2?.buildRevision ?? 0) || p.buildRevision === (a.soloHuntTreeV2?.buildRevision ?? 0) && (!sameTreeEffectsV2(a.soloHuntTreeV2?.effects, p.effects) || sameTreeKeystoneEffectsV2(p, a.soloHuntTreeV2))) throw Error("invalid_pending_solo_tree_scope");
@@ -64029,6 +64123,13 @@ function applyPendingSoloHuntTreeV2(state) {
   const keepCheckpoint = sameTalentAllocationV2(frozenAllocation, allocation) && p.buildRevision === (a.soloHuntTreeV2?.buildRevision ?? 0);
   const next = { ...state, activity: { ...a, soloHuntTreeV2: { ...a.soloHuntTreeV2, ...p, ...p.effectFamilies !== void 0 ? { effectFamilies: confirmedTreeKeystoneEffectsV2(p) } : {}, ...allocation ? { talentAllocation: allocation } : { talentAllocation: void 0 } }, pendingSoloHuntTreeV2: void 0, ...keepCheckpoint ? {} : { soloTalentCheckpointV2: void 0 } } };
   return { ...next, character: { ...c, currentHp: Math.max(1, Math.min(c.currentHp, soloHuntEffectiveStats(next).hp)) } };
+}
+function applyPendingSoloHuntTreeV2(state) {
+  try {
+    return confirmPendingSoloHuntTreeV2(state);
+  } catch {
+    return state;
+  }
 }
 function sameTreeEffectsV2(a, b) {
   return [.../* @__PURE__ */ new Set([...Object.keys(a ?? {}), ...Object.keys(b)])].every((k) => (a?.[k] ?? 0) === (b[k] ?? 0));
@@ -64053,7 +64154,7 @@ function observeSoloHuntTreeV2(state, nowMs, context) {
   if ((a.progressFraction ?? 0) !== 0) return next;
   const applied = applyPendingSoloHuntTreeV2(next);
   if (sameTreeKeystoneEffectsV2(a.soloHuntTreeV2, applied.activity?.soloHuntTreeV2)) return applied;
-  const keepSustain = NATIVE_EFFECT_GEMS_ENABLED_V2 && !!projectNativeSustenanceV2(state) && !!projectNativeSustenanceV2(applied);
+  const keepSustain = NATIVE_EFFECT_GEMS_ENABLED_V2 && !!wornGemsV2(projectNativeSustenanceV2, state) && !!wornGemsV2(projectNativeSustenanceV2, applied);
   return { ...applied, activity: {
     ...applied.activity,
     nativeSoloSupportCheckpointV2: void 0,
@@ -64413,7 +64514,7 @@ function combatRuntimeDetails(state, monsterId, nowMs = Date.now(), elapsedForSu
   const treeIncoming = treeResistanceMultiplierV2(tree.elementalResistance, regionalHuntDamageChannel(m));
   const speed = Math.max(COMBAT_SPEED_MIN, Math.min(COMBAT_SPEED_MAX, boostedPower / Math.max(1, expected))) * style.speedMultiplier * tactic.speedMultiplier * companion.outputMultiplier * masteryBonuses.damageMultiplier * (1 + effectGems.combat_speed) * setOutput * (combatCandy + supplyCombatSpeed - 1) * progressionSpeedPenalty * outgoingPreparation;
   const huntProgression = ordinaryHuntProgressionModifiers(c.level, m.level, CLASSES.find((def) => def.id === c.classId)?.role);
-  const nativeSoloOffense = NATIVE_EFFECT_GEMS_ENABLED_V2 && !guardReview ? projectNativeSoloOffenseV2(state) : void 0;
+  const nativeSoloOffense = NATIVE_EFFECT_GEMS_ENABLED_V2 && !guardReview ? wornGemsV2(projectNativeSoloOffenseV2, state) : void 0;
   const huntOptions = usesDamageDrivenHunts(m.zone) && !m.boss ? {
     zone: m.zone,
     monsterHp: m.hp,
@@ -64706,24 +64807,24 @@ function combatSustainProjection(state, monsterId, hours = 1, options) {
 }
 function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now(), observe, reviewIncoming, reviewRecovery, observationActionOffset = 0, reviewOutgoing) {
   const c = state.character, activity = state.activity, startsAtMs = activity?.lastClaimAtMs ?? nowMs - elapsed * 1e3;
-  const unprepared = { ...state, character: { ...c, preparation: void 0 } }, plain = combatRuntimeDetails(unprepared, monsterId, startsAtMs, elapsed), prepared = combatRuntimeDetails(state, monsterId, startsAtMs, elapsed);
+  const unprepared = { ...state, character: { ...c, preparation: void 0 } }, plain2 = combatRuntimeDetails(unprepared, monsterId, startsAtMs, elapsed), prepared = combatRuntimeDetails(state, monsterId, startsAtMs, elapsed);
   const supplySpeed = dailySupplySpeedMultiplier(state, "combat_speed", elapsed), startCandy = 1 + (eventCandyUtilityMultiplier(state, startsAtMs, "combat") - 1) / supplySpeed;
   const seedFor = (index) => regionalHuntSeed(state, monsterId, index);
-  const dynamic = !!plain.huntOptions;
+  const dynamic = !!plain2.huntOptions;
   const refreshed = applyPendingSoloHuntTreeV2(state), hasRefresh = refreshed !== state;
-  const nextPlain = hasRefresh ? combatRuntimeDetails({ ...refreshed, character: { ...refreshed.character, preparation: void 0 } }, monsterId, startsAtMs, elapsed) : plain;
+  const nextPlain = hasRefresh ? combatRuntimeDetails({ ...refreshed, character: { ...refreshed.character, preparation: void 0 } }, monsterId, startsAtMs, elapsed) : plain2;
   const nextPrepared = hasRefresh ? combatRuntimeDetails(refreshed, monsterId, startsAtMs, elapsed) : prepared;
-  const runtimeFor = (index, isPrepared) => index > 0 ? isPrepared ? nextPrepared : nextPlain : isPrepared ? prepared : plain;
-  let nativeSustenance = NATIVE_EFFECT_GEMS_ENABLED_V2 && dynamic ? projectNativeSustenanceV2(state) : void 0;
-  let sustainGem = createNativeSustenanceV2(nativeSustenance, activity.nativeSustenanceCheckpointV2, startsAtMs);
-  let nativeSupport = NATIVE_EFFECT_GEMS_ENABLED_V2 && dynamic ? projectNativeSoloSupportV2(state) : void 0;
-  let supportGem = createNativeSoloSupportV2(nativeSupport, activity.nativeSoloSupportCheckpointV2, startsAtMs);
-  let nativeDefense = NATIVE_EFFECT_GEMS_ENABLED_V2 && dynamic ? projectNativeSoloDefenseV2(state) : void 0;
-  let defenseGems = createNativeSoloDefenseV2(nativeDefense ? { bulwark: nativeDefense.bulwark, lastStand: nativeDefense.lastStand } : void 0, nativeDefense ? activity.nativeSoloDefenseCheckpointV2 : void 0, startsAtMs);
+  const runtimeFor = (index, isPrepared) => index > 0 ? isPrepared ? nextPrepared : nextPlain : isPrepared ? prepared : plain2;
+  let nativeSustenance = NATIVE_EFFECT_GEMS_ENABLED_V2 && dynamic ? wornGemsV2(projectNativeSustenanceV2, state) : void 0;
+  let sustainGem = createNativeSustenanceV2(nativeSustenance, readNativeSustenanceCheckpointV2(activity.nativeSustenanceCheckpointV2, startsAtMs), startsAtMs);
+  let nativeSupport = NATIVE_EFFECT_GEMS_ENABLED_V2 && dynamic ? wornGemsV2(projectNativeSoloSupportV2, state) : void 0;
+  let supportGem = createNativeSoloSupportV2(nativeSupport, readNativeSoloSupportCheckpointV2(activity.nativeSoloSupportCheckpointV2, startsAtMs), startsAtMs);
+  let nativeDefense = NATIVE_EFFECT_GEMS_ENABLED_V2 && dynamic ? wornGemsV2(projectNativeSoloDefenseV2, state) : void 0;
+  let defenseGems = createNativeSoloDefenseV2(nativeDefense ? { bulwark: nativeDefense.bulwark, lastStand: nativeDefense.lastStand } : void 0, nativeDefense ? readNativeSoloDefenseCheckpointV2(activity.nativeSoloDefenseCheckpointV2, startsAtMs) : void 0, startsAtMs);
   const changesKeystones = hasRefresh && !sameTreeKeystoneEffectsV2(activity.soloHuntTreeV2, refreshed.activity?.soloHuntTreeV2);
-  const nextSustain = changesKeystones && NATIVE_EFFECT_GEMS_ENABLED_V2 && dynamic ? projectNativeSustenanceV2(refreshed) : void 0;
-  const nextSupport = changesKeystones && NATIVE_EFFECT_GEMS_ENABLED_V2 && dynamic ? projectNativeSoloSupportV2(refreshed) : void 0;
-  const nextDefense = changesKeystones && NATIVE_EFFECT_GEMS_ENABLED_V2 && dynamic ? projectNativeSoloDefenseV2(refreshed) : void 0;
+  const nextSustain = changesKeystones && NATIVE_EFFECT_GEMS_ENABLED_V2 && dynamic ? wornGemsV2(projectNativeSustenanceV2, refreshed) : void 0;
+  const nextSupport = changesKeystones && NATIVE_EFFECT_GEMS_ENABLED_V2 && dynamic ? wornGemsV2(projectNativeSoloSupportV2, refreshed) : void 0;
+  const nextDefense = changesKeystones && NATIVE_EFFECT_GEMS_ENABLED_V2 && dynamic ? wornGemsV2(projectNativeSoloDefenseV2, refreshed) : void 0;
   const huntPlans = /* @__PURE__ */ new Map();
   const planFor = (index, isPrepared) => {
     const key2 = (isPrepared ? "prepared:" : "plain:") + index;
@@ -64740,7 +64841,7 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now(), observe,
     elapsedSeconds: elapsed,
     progressFraction: activity?.progressFraction ?? 0,
     preparationEncounters: c.preparation?.remainingEncounters ?? 0,
-    cycleSeconds: plain.killCycleSeconds * (dynamic ? 1 : startCandy),
+    cycleSeconds: plain2.killCycleSeconds * (dynamic ? 1 : startCandy),
     preparedCycleSeconds: prepared.killCycleSeconds * (dynamic ? 1 : startCandy),
     cycleSecondsForEncounter: dynamic ? (index, isPrepared) => planFor(index, isPrepared).cycleSeconds : hasRefresh ? (index, isPrepared) => runtimeFor(index, isPrepared).killCycleSeconds * startCandy : void 0,
     candy: eventCandyWindow(state, "combat"),
@@ -64754,12 +64855,11 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now(), observe,
   let activeEncounterIndex = 0, enemyHp = activity?.combatEnemyHp;
   const observationEncounter = () => (activity.sessionKills ?? 0) + activeEncounterIndex;
   let observationAction = observationActionOffset;
-  let retaliationEnabled = dynamic && plain.tree.retaliation > 0;
-  const shieldReflectionEnabled = dynamic && compactGuardSupportTimelineV2(plain.compactSkills) && plain.compactSkills?.support?.some((s) => s.effects.some((e) => e.reflectPct));
-  const supportReady = plain.compactSkills ? compactSupportCooldownsV2(plain.compactSkills, activity?.compactSupportCooldownsV2, startsAtMs) : void 0;
-  const timedSupport = plain.compactSkills && (plain.compactSkills.timedSupport || compactIronDefensiveHuntV2(plain.compactSkills)) ? compactTimedSupportStateV2(plain.compactSkills, activity?.compactTimedSupportV2, startsAtMs) : void 0;
-  let retaliationHistory = retaliationEnabled ? (activity.soloHuntRetaliationV2 ?? []).map((row) => ({ ...row })) : [];
-  if (retaliationHistory.length > 8 || retaliationHistory.some((row, index) => !Number.isFinite(row.atMs) || !Number.isFinite(row.amount) || row.amount <= 0 || row.atMs < activity.startedAtMs - 1 || row.atMs > startsAtMs + 1 || index > 0 && row.atMs < retaliationHistory[index - 1].atMs)) throw Error("invalid_solo_retaliation_history");
+  let retaliationEnabled = dynamic && plain2.tree.retaliation > 0;
+  const shieldReflectionEnabled = dynamic && compactGuardSupportTimelineV2(plain2.compactSkills) && plain2.compactSkills?.support?.some((s) => s.effects.some((e) => e.reflectPct));
+  const supportReady = plain2.compactSkills ? readCompactSupportCooldownsV2(plain2.compactSkills, activity?.compactSupportCooldownsV2, startsAtMs) : void 0;
+  const timedSupport = plain2.compactSkills && (plain2.compactSkills.timedSupport || compactIronDefensiveHuntV2(plain2.compactSkills)) ? readCompactTimedSupportV2(plain2.compactSkills, activity?.compactTimedSupportV2, startsAtMs) : void 0;
+  let retaliationHistory = retaliationEnabled ? readSoloHuntRetaliationV2(activity.soloHuntRetaliationV2, activity.startedAtMs, startsAtMs, plain2.m.hp) : [];
   let lastHit;
   let lastSkillEffect;
   const lastSkillEffects = [];
@@ -64873,7 +64973,7 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now(), observe,
   if (enemyHp === void 0 || !Number.isFinite(enemyHp)) {
     const champion = isChampionEncounter(c.id, activity?.startedAtMs ?? startsAtMs, monsterId, activity?.sessionKills ?? 0);
     const firstPrepared = !!c.preparation?.remainingEncounters;
-    enemyHp = huntEnemyHpAt(prepared.m.hp, hitsFor(firstPrepared ? prepared : plain, 0, champion, void 0, firstPrepared), activity?.progressFraction ?? 0);
+    enemyHp = huntEnemyHpAt(prepared.m.hp, hitsFor(firstPrepared ? prepared : plain2, 0, champion, void 0, firstPrepared), activity?.progressFraction ?? 0);
   }
   enemyHp = Math.max(0, Math.min(prepared.m.hp, enemyHp));
   if (hp <= 1) return { kills: 0, completed, mealsAtMs, championKills: 0, foodConsumed: 0, foodConsumedById: [], endHp: 1, enemyHp, stoppedReason: "Too injured", qualifyingActivitySeconds: 0, nextProgressFraction: 0, preparationEncounters: 0, retaliationHistory: retaliationEnabled ? [] : void 0, nativeDefenseCheckpoint: nativeDefense ? defenseGems.checkpoint() : void 0, nativeSustenanceCheckpoint: nativeSustenance ? sustainGem.checkpoint() : void 0, nativeSupportCheckpoint: nativeSupport ? supportGem.checkpoint() : void 0, supportReady, timedSupport, lastHit, lastSkillEffect, lastSkillEffects };
@@ -64892,6 +64992,10 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now(), observe,
     const champion = isChampionEncounter(c.id, activity?.startedAtMs ?? startsAtMs, monsterId, encounterNumber);
     const encounterStartedAtMs = segment.startsAtMs - segment.fromFraction * segment.cycleSeconds * 1e3;
     const hits = hitsFor(runtime, segment.encounterIndex, champion, authored.killCycleSeconds, segment.prepared, encounterStartedAtMs);
+    if (segment.fromFraction > 0 && (retaliationEnabled || shieldReflectionEnabled || !!reviewOutgoing || !!nativeSustenance)) {
+      const plannedHp = huntEnemyHpAt(runtime.m.hp, hits, segment.fromFraction);
+      if (enemyHp > plannedHp + 1e-6) enemyHp = plannedHp;
+    }
     for (const hit of huntHitsBetween(hits, segment.fromFraction, segment.toFraction)) {
       const hitAtMs = segment.startsAtMs + (hit.fraction - segment.fromFraction) * segment.cycleSeconds * 1e3;
       advanceSupport(hitAtMs, runtime);
@@ -65233,7 +65337,7 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview, tal
     return { ...reward4, ...gatheringEventRewards(state, reward4.elapsedSeconds) };
   }
   const m = MONSTERS.find((x) => x.id === state.activity.targetId);
-  if (!m) throw new Error("Unknown monster");
+  if (!m) return { xp: 0, gold: 0, items: [], kills: 0, elapsedSeconds: elapsed, stoppedReason: "This hunt is no longer available." };
   if (m.boss) return { xp: 0, gold: 0, items: [], kills: 0, elapsedSeconds: elapsed };
   const combatElapsed = Math.min(offlineCapSeconds(state), Math.max(0, (effectiveNowMs - state.activity.lastClaimAtMs) / 1e3));
   const talentRuntime = talents?.(state);
@@ -70613,7 +70717,7 @@ function executeGameCommand(previous, value, now, options = {}) {
   state = recoverOrphanedFaithPractice(state, now);
   if (companionMetricBefore) state = recordCompanionCommandMetrics(state, command.type, companionMetricBefore);
   state = reconcileAccountProfileIcon(recordAccountProgress(reconcileAccountCollections(refreshCompanions(migrateGemPouch(state), now))));
-  if (NATIVE_EFFECT_GEMS_ENABLED_V2) assertNativeEffectFinalWornSetV2(state);
+  if (NATIVE_EFFECT_GEMS_ENABLED_V2) assertNativeEffectCommandWornSetV2(previous, state);
   if (state.character && (!Number.isSafeInteger(state.character.gold) || state.character.gold < 0)) throw new Error("invalid_wallet");
   return { state, reward: reward3, activity, message, won, storyBossBattle, upgrade, forgeResults, contributions };
 }

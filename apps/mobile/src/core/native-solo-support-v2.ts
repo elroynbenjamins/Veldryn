@@ -26,12 +26,14 @@ export function projectNativeSoloSupportV2(state:GameState):NativeSoloSupportV2|
 }
 export type NativeSupportOutputV2={directHealScale:number;shieldScale:number;shieldCapFraction:number;allowOverheal:boolean};
 export type NativeSoloSupportCheckpointV2={charges:number[];hasteUntil:number;barriers:{remaining:number;expiresAt:number}[];renewals:{nextAt:number;expiresAt:number;amount:number}[]};
+/** A renewal whose next tick the settlement clock has passed (a capped absence, or
+ * an enemy that fell first) was never replayed. It is dropped without healing. */
 export function normalizeNativeSoloSupportCheckpointV2(raw:unknown,atMs:number):NativeSoloSupportCheckpointV2|undefined{
  if(raw===undefined)return undefined;
  const r=raw as NativeSoloSupportCheckpointV2;
  const clock=(v:number,limit:number)=>Number.isFinite(v)&&v>=0&&v<=atMs+limit+1;
- if(!r||!Number.isFinite(atMs)||!Array.isArray(r.charges)||r.charges.length>2||r.charges.some(t=>!clock(t,10000))||!clock(r.hasteUntil,4000)||!Array.isArray(r.barriers)||r.barriers.length>64||r.barriers.some(b=>!b||!Number.isFinite(b.remaining)||b.remaining<=0||!clock(b.expiresAt,10000))||!Array.isArray(r.renewals)||r.renewals.length>2||r.renewals.some(h=>!h||!Number.isFinite(h.amount)||h.amount<=0||!clock(h.nextAt,2000)||!clock(h.expiresAt,6000)||h.nextAt<atMs-1||h.nextAt>h.expiresAt))throw Error('invalid_native_support_checkpoint');
- return {charges:r.charges.filter(t=>t>atMs),hasteUntil:r.hasteUntil,barriers:r.barriers.filter(b=>b.expiresAt>atMs).map(b=>({...b})),renewals:r.renewals.map(h=>({...h}))};
+ if(!r||!Number.isFinite(atMs)||!Array.isArray(r.charges)||r.charges.length>2||r.charges.some(t=>!clock(t,10000))||!clock(r.hasteUntil,4000)||!Array.isArray(r.barriers)||r.barriers.length>64||r.barriers.some(b=>!b||!Number.isFinite(b.remaining)||b.remaining<=0||!clock(b.expiresAt,10000))||!Array.isArray(r.renewals)||r.renewals.length>2||r.renewals.some(h=>!h||!Number.isFinite(h.amount)||h.amount<=0||!clock(h.nextAt,2000)||!clock(h.expiresAt,6000)||h.nextAt>h.expiresAt))throw Error('invalid_native_support_checkpoint');
+ return {charges:r.charges.filter(t=>t>atMs),hasteUntil:r.hasteUntil,barriers:r.barriers.filter(b=>b.expiresAt>atMs).map(b=>({...b})),renewals:r.renewals.filter(h=>h.nextAt>=atMs-1).map(h=>({...h}))};
 }
 export function createNativeSoloSupportV2(snapshot?:NativeSoloSupportV2,checkpoint?:NativeSoloSupportCheckpointV2,atMs=0){
  const a=snapshot?.aegis,m=snapshot?.mercy,b=snapshot?.benediction;

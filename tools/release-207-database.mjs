@@ -30,6 +30,8 @@ export const CONFIRMATION='INSTALL 2.0.7 DATABASE ON PRODUCTION';
 export const SECRET='WORLD_BOSS_CHEST_SECRET';
 export const WORKFLOW='.github/workflows/release-207-database.yml';
 const HISTORY='supabase_migrations.schema_migrations';
+const LOCK="hashtextextended('release-207-database',0)";
+const pause=milliseconds=>new Promise(resolve=>setTimeout(resolve,milliseconds));
 const sha256=text=>createHash('sha256').update(text).digest('hex');
 const quote=text=>`'${String(text).replaceAll("'","''")}'`;
 export class Refusal extends Error{}
@@ -65,24 +67,40 @@ export function statements(sql){
  return found;
 }
 
-const OPENED_SQL=closedReport('jsonb_build_object');
+const asksList=(signature,text)=>`coalesce((select position('${text}(' in prosrc)>0 from pg_proc where oid=to_regprocedure('${signature}')),false)`;
 /** What is open, as one json value. Works before and after the installation. */
-function closedReport(object){
+function closedReport(){
  const keys=Object.values(MODES).map(quote).join(',');
  const on=(name,condition='enabled')=>`coalesce(${maybe(name,`select bool_or(${condition}) from ${name}`)},'false')='true'`;
- return `${object}(
+ return `jsonb_build_object(
   'openModes',(select coalesce(jsonb_agg(config_key order by config_key),'[]') from public.ops_remote_config where config_key in (${keys}) and enabled),
   'partySwitches',${on('private.party_weekly_event_gate_v2')} or ${on('private.party_event_leaderboard_gate_v2')} or ${on('public.party_sigil_shop_settings_v1')} or ${on('private.party_event_testing_v1')},
   'testers',(select count(distinct id) from (select (regexp_matches(current_value::text,'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}','gi'))[1] id
      from public.ops_remote_config where config_key in (${keys},'feature.player_market.goods')) x)
-   +coalesce(${maybe('private.live_mode_testers_v1','select count(*) from private.live_mode_testers_v1')},'0')::bigint)`;
+   +coalesce(${maybe('private.live_mode_testers_v1','select count(*) from private.live_mode_testers_v1')},'0')::bigint,
+  'marketWithoutList',${on('private.market_runtime_guard_v1','trading_enabled')} and not (${asksList('public.market_status_v18()','private.market_access_v24')} and ${asksList('private.market_require_access_v24(boolean,boolean)','private.market_access_v24')} and ${asksList('private.market_access_v24(uuid)','private.live_mode_allows_v1')}))`;
 }
-export const isClosed=report=>report.openModes.length===0&&report.partySwitches===false&&Number(report.testers)===0;
+export const isClosed=report=>report.openModes.length===0&&report.partySwitches===false&&Number(report.testers)===0&&report.marketWithoutList===false;
 const describeClosed=report=>isClosed(report)?'all three modes closed, no testers':
- `NOT CLOSED: open ${report.openModes.join(', ')||'none'}; Party Event switches ${report.partySwitches?'ON':'off'}; testers ${report.testers}`;
+ `NOT CLOSED: open ${report.openModes.join(', ')||'none'}; Party Event switches ${report.partySwitches?'ON':'off'}; testers ${report.testers}${report.marketWithoutList?'; the Market trades WITHOUT asking the tester list':''}`;
+/** Asked inside the transaction of every file, as somebody who is no tester: the functions themselves must say closed. */
+const STRANGER=`
+do $release_207_stranger$ declare v jsonb;v_open boolean;v_id text:=gen_random_uuid()::text;begin
+ if to_regprocedure('private.live_mode_allows_v1(text,uuid)') is not null then
+  execute 'select bool_or(private.live_mode_allows_v1(m,$1::uuid)) from unnest(array[${Object.keys(MODES).map(mode=>`''${mode}''`).join(',')}]) m' into v_open using v_id;
+  if v_open is distinct from false then raise exception 'RELEASE_207_MODES_NOT_CLOSED: a stranger is let in';end if;
+ end if;
+ if to_regprocedure('public.market_status_v18()') is not null then
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',v_id,'role','authenticated')::text,true),set_config('request.jwt.claim.sub',v_id,true);
+  execute 'select public.market_status_v18()' into v;
+  perform set_config('request.jwt.claims','',true),set_config('request.jwt.claim.sub','',true);
+  if v->'enabled' is distinct from 'false'::jsonb or coalesce(v->'equipmentEnabled','false')<>'false' or coalesce(v->'ordersEnabled','false')<>'false' then raise exception 'RELEASE_207_MODES_NOT_CLOSED: the Market is open for a stranger';end if;
+ end if;
+end $release_207_stranger$;`;
 
+const OPENED_SQL=closedReport();
 /** One file as one request: its own begin/commit is used when it has them, otherwise one is put around it. */
-export function transaction(file,sql,recorded=sql){
+export function transaction(file,sql,recorded){
  const all=statements(sql),is=(s,pattern)=>pattern.test(s.text);
  const begins=all.filter(s=>is(s,/^(begin|start\s+transaction)\b/i)),ends=all.filter(s=>is(s,/^(commit|end|rollback|abort)\b/i));
  if(!all.length)refuse(`${file.version}: the file is empty`);
@@ -92,20 +110,21 @@ export function transaction(file,sql,recorded=sql){
  if(!own&&(begins.length||ends.length))refuse(`${file.version}: its transactions are not one begin first and one commit last`);
  const before=`set local lock_timeout='5s';set local statement_timeout='90s';set local idle_in_transaction_session_timeout='90s';
 do $release_207_before$ begin
- if not pg_try_advisory_xact_lock(hashtextextended('release-207-database',0)) then raise exception 'RELEASE_207_ANOTHER_RUN_IS_BUSY';end if;
+ if not pg_try_advisory_xact_lock(${LOCK}) then raise exception 'RELEASE_207_ANOTHER_RUN_IS_BUSY';end if;
  if exists(select 1 from ${HISTORY} where version=${quote(file.version)}) then raise exception 'RELEASE_207_ALREADY_RECORDED';end if;
-end $release_207_before$;
+${recorded===undefined&&file.before?.length?` if exists(select 1 from ${HISTORY} where version in (${file.before.map(quote).join(',')})) or ${file.before.map(v=>`(${FILES.find(f=>f.version===v).present})`).join(' or ')} then raise exception 'RELEASE_207_WOULD_UNDO_A_LATER_FILE';end if;
+`:''}end $release_207_before$;
 `;
  const after=`
 do $release_207_after$ declare v jsonb;begin
  v:=${OPENED_SQL};
- if v->'openModes'<>'[]' or v->'partySwitches'<>'false' or v->'testers'<>'0' then raise exception 'RELEASE_207_MODES_NOT_CLOSED';end if;
-end $release_207_after$;
-${recordSql(file,recorded)}
+ if v->'openModes'<>'[]' or v->'partySwitches'<>'false' or v->'testers'<>'0' or v->'marketWithoutList'<>'false' then raise exception 'RELEASE_207_MODES_NOT_CLOSED';end if;
+end $release_207_after$;${STRANGER}
+${recordSql(file,recorded??sql,recorded!==undefined)}
 `;
  return own?sql.slice(0,begins[0].end)+'\n'+before+sql.slice(begins[0].end,ends[0].start)+after+'commit;\n':'begin;\n'+before+sql+'\n;'+after+'commit;\n';
 }
-const recordSql=(file,sql)=>`insert into ${HISTORY}(version,name,statements) values(${quote(file.version)},${quote(file.name)},array[${quote(`-- ${file.path} sha256 ${sha256(sql)}, installed by tools/release-207-database.mjs`)}]);`;
+const recordSql=(file,sql,only)=>`insert into ${HISTORY}(version,name,statements) values(${quote(file.version)},${quote(file.name)},array[${quote(`-- ${file.path} sha256 ${sha256(sql)}, ${only?'was there already, only recorded':'installed'} by tools/release-207-database.mjs`)}]);`;
 
 export function loadFiles(entries=FILES){
  const versions=entries.map(f=>f.version);
@@ -140,7 +159,7 @@ export function project(environment,env=process.env){
   try{response=await fetch(management+route,{method,headers,...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(timeout)});raw=await response.text();}
   catch(error){throw Error(`no answer from the Management API (${error.name})`);}
   let data;try{data=JSON.parse(raw);}catch{data=null;}
-  if(!response.ok)throw Error(`HTTP ${response.status}: ${safeError(data?.message??data?.error??'no message')}`);
+  if(!response.ok)throw Object.assign(Error(`HTTP ${response.status}: ${safeError(data?.message??data?.error??'no message')}`),{answered:response.status<500&&response.status!==408});
   return data;
  };
  return {
@@ -160,10 +179,13 @@ export function project(environment,env=process.env){
 
 /* ------------------------------------------------------------------ inspect */
 
+/** The text of a file without spaces and semicolons: other tools split a file in statements before they record it. */
+const plain=sql=>createHash('md5').update(sql.replace(/[ \t\r\n;]/g,'')).digest('hex');
+
 export async function inspect(target,files){
  if(!await target.read(`to_jsonb(to_regclass('${HISTORY}') is not null and to_regclass('public.ops_remote_config') is not null)`))refuse('This is not a Veldryn database: no migration history or no settings');
  const found=await target.read(`jsonb_build_object('closed',${OPENED_SQL},
-  'history',(select coalesce(jsonb_agg(jsonb_build_object('version',version,'name',name,'note',case when statements[1] like '%release-207-database%' then statements[1] end)),'[]') from ${HISTORY}
+  'history',(select coalesce(jsonb_agg(jsonb_build_object('version',version,'name',name,'note',case when statements[1] like '%release-207-database%' then statements[1] end,'plain',md5(regexp_replace(array_to_string(statements,''),'[ \\t\\r\\n;]','','g')))),'[]') from ${HISTORY}
    where version in (${[...files.map(f=>f.version),...Object.values(target.installedAs)].map(quote).join(',')}) or name in (${files.map(f=>quote(f.name)).join(',')})),
   'files',jsonb_build_object(${files.map(f=>`${quote(f.version)},jsonb_build_object('present',(${f.present}),'missing',array_to_json(array_remove(array[null${(f.needs??[]).map(([name,sql])=>`,case when (${sql}) is true then null else ${quote(name)} end`).join('')}]::text[],null)))`).join(',\n')}))`);
  const recorded=new Map(found.history.map(row=>[row.version,row])),status={};
@@ -173,7 +195,9 @@ export async function inspect(target,files){
   const installed=row||(alias&&recorded.has(alias));
   status[file.version]=
    row?.note&&!row.note.includes(file.sha256)?{state:'blocked',why:'recorded, but the file has other contents now than when it was installed'}:
-   installed?present===false?{state:'blocked',why:'recorded, but its objects are not there'}:{state:'recorded',why:row?.note?'':row?'by another tool, contents not compared':'as '+alias}:
+   installed&&present===false?{state:'blocked',why:'recorded, but its objects are not there'}:
+   row&&!row.note&&alias!==file.version&&row.plain!==plain(file.sql)?{state:'blocked',why:'recorded by another tool with another text: compare, then write its own number in installedAs'}:
+   installed?{state:'recorded',why:row?.note?'':row?'by another tool':'as '+alias}:
    target.recordWithoutRunning.includes(file.version)?present?{state:'record',why:'its objects are there; only the history is written'}:{state:'blocked',why:'recordWithoutRunning is set, but its objects are not there'}:
    elsewhere?{state:'blocked',why:`the same name is recorded as ${elsewhere.version}: compare, then fill in installedAs`}:
    missing.length?{state:'blocked',why:'missing: '+missing.join('; ')}:
@@ -242,10 +266,17 @@ export async function apply(target,files,env=process.env){
   let failure;
   try{await target.write(recordOnly?transaction(file,'select 1;',file.sql):requests.get(file.version));}
   catch(error){failure=error;}
-  // The history decides, not the answer: a lost answer can hide a commit.
-  let done;
-  try{done=await target.read(`to_jsonb(exists(select 1 from ${HISTORY} where version=${quote(file.version)}))`);}
+  // The history decides, not the answer: a lost answer can hide a commit, or a file that is still running.
+  let done,busy=false;
+  try{
+   if(failure&&!failure.answered)for(const until=Date.now()+150_000;;await pause(2000)){
+    busy=await target.read(`to_jsonb(exists(select 1 from pg_locks where locktype='advisory' and objsubid=1 and (classid::bigint<<32|objid::bigint)=${LOCK}))`);
+    if(!busy||Date.now()>until)break;
+   }
+   done=await target.read(`to_jsonb(exists(select 1 from ${HISTORY} where version=${quote(file.version)}))`);
+  }
   catch{throw Error(`${file.version} ${file.name}: UNKNOWN whether it ran (${failure?.message??'no answer'}). Run inspect before anything else`);}
+  if(!done&&failure&&!failure.answered)throw Error(`${file.version} ${file.name}: ${failure.message}. ${busy?'It is STILL RUNNING':'It is not in the history'}. Later files were not started. Wait five minutes, then run inspect`);
   if(!done)throw Error(`${file.version} ${file.name} failed and changed nothing: ${failure?.message??'the history has no row'}. Later files were not started`);
   console.log(`${recordOnly?'recorded ':'installed'} ${file.version} ${file.name} (${((Date.now()-started)/1000).toFixed(1)} s)${failure?' - the answer was lost, the history confirms it':''}`);
  }

@@ -3,7 +3,8 @@
  * Plan and reasons: docs/operations/2.0.7-rollout.md.
  *
  * EDIT HERE after somebody looked at a project (this does not change the manifest hash, so a staging run stays valid):
- *   installedAs         the file already ran there under another version number: it is skipped
+ *   installedAs         the file already ran there under this version number: it is skipped. Its own number says that somebody
+ *                       compared a line that another tool wrote
  *   recordWithoutRunning  its objects are there although nothing was recorded: only write it in the history
  *
  * Per file:
@@ -12,7 +13,8 @@
  *   present    SQL that is true when the objects of this file exist. Used only while the history does not know the file
  *   repeatable the file may run on a database that already has it
  *   needs      what must exist before, made by nothing in this list: [name, SQL]
- *   before     files that must not be there yet, because this one would overwrite their change
+ *   before     files that must not be there yet, because this one would overwrite their change. Checked again inside the
+ *              transaction. For the Market this matters most: the older files bring functions back that ask no tester list
  */
 export const ENVIRONMENTS={
  staging:{
@@ -24,7 +26,9 @@ export const ENVIRONMENTS={
   ref:'nyjwigipamnvpdvpauuv',
   // #2783 was brought out alone on 24 December 2026.
   installedAs:{'20261224150000':'20261224213158'},
-  recordWithoutRunning:[],
+  // Read on 24 December 2026: same trigger, rights and settings; the function differs from the file only in two comments.
+  // Running it again would change nothing for a player, so only the history is written.
+  recordWithoutRunning:['20261224140000'],
  },
 };
 
@@ -47,7 +51,7 @@ const activation=(version,name,entry)=>({version,name,path:`backend/supabase/rel
 
 export const FILES=[
  migration('20261224140000_sand_tyrant_victory_progress_v1',{repeatable:true,
-  present:"exists(select 1 from pg_trigger where tgname='sand_tyrant_victory_progress_v1')",
+  present:"exists(select 1 from pg_trigger where tgname='sand_tyrant_victory_progress_v1' and tgrelid=to_regclass('public.regional_combat_receipts_v1') and tgfoid=to_regprocedure('private.record_sand_tyrant_victory_v1()') and tgenabled='O')",
   needs:[table('public.regional_combat_receipts_v1'),table('public.online_game_states')]}),
  migration('20261224150000_equip_scouting_companions_v1',{repeatable:true,
   present:`${has('private.scouting_saved_busy_ids_v1(jsonb)')} and not ${body('private.scouting_saved_busy_ids_v1(jsonb)','equippedCombatCompanionId')}`,
@@ -72,7 +76,7 @@ export const FILES=[
  migration('20261224170100_world_boss_runtime_v110',{present:"to_regnamespace('world_boss_v110') is not null"}),
  migration('20261224180000_party_events_live_service_v1',{
   present:has('private.party_event_access_v1()'),
-  before:['20261224200600'],
+  before:['20261224180100','20261224200600'],
   needs:[fn('private.party_event_reward_choose_v2(uuid,uuid,text)'),table('private.party_event_boss_leaderboard_entries_v2'),
    ['Party Events closed',`coalesce(${maybe('private.party_weekly_event_gate_v2','select bool_or(enabled) from private.party_weekly_event_gate_v2')},'false')='false'`],
    partyFunction('public.credit_party_weekly_effort_v1(uuid,jsonb,timestamptz)','53fa47d77f3d7eccbc1ea79ae8cfb835'),
@@ -110,5 +114,8 @@ export const FILES=[
  activation('20261224200730','market_buy_orders_activation_v26',{
   present:`coalesce(${maybe('private.market_order_guard_v26','select orders_enabled from private.market_order_guard_v26 where singleton')}='true',false)`}),
 ];
+// Every Market file: none of the later ones may be there yet.
+const market=FILES.filter(file=>file.name.startsWith('market_'));
+market.forEach((file,at)=>{file.before=market.slice(at+1).map(later=>later.version);});
 
 export const MODES={world_boss:'feature.world_boss.live',party_events:'feature.party_events_weekly.live',player_market:'feature.player_market.live'};

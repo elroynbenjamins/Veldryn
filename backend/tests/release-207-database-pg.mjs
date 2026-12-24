@@ -40,6 +40,7 @@ assert.deepEqual(statements("select ';' as a;-- x;\n/* ; */ do $a$ begin; end $a
 const some={version:'20990101000000',name:'x',path:'x'};
 for(const bad of ['begin;select 1;','begin;select 1;commit;select 2;','select 1;commit;','begin;select 1;rollback;','begin;commit;begin;commit;','create index concurrently a on b(c);','vacuum;',"alter type t add value 'x';",'',"select 'x"])
  assert.throws(()=>transaction(some,bad),Refusal,bad);
+for(const file of files.filter(f=>f.name.startsWith('market_')))assert.deepEqual(file.before,files.filter(f=>f.name.startsWith('market_')&&f.version>file.version).map(f=>f.version),'an older Market file must refuse after every later one');
 assert.equal(safeError('ERROR: duplicate key 11111111-2222-3333-4444-555555555555 a@b.c Key (name)=(Bram) exists\nDETAIL: secret'),'ERROR: duplicate key <id> <mail> Key (...) exists');
 
 /* ---------------------------------------------------------------- the cluster */
@@ -72,7 +73,7 @@ function simple(database,sql,{hold}={}){
 const one=async(database,sql)=>Object.values((await simple(database,sql))[0]??{})[0];
 
 /* ---------------------------------------------------------------- the stand-ins */
-const world={database:'',ref:STAGING,secrets:new Map(),sets:0,queries:[],before:null,after:null,github:null,brokenBoss:false};
+const world={database:'',ref:STAGING,secrets:new Map(),sets:0,queries:[],before:null,after:null,cut:null,github:null,brokenBoss:false};
 const accounts=new Map();
 const json=(response,status,body)=>{response.writeHead(status,{'Content-Type':'application/json'});response.end(JSON.stringify(body));};
 const server=http.createServer((request,response)=>{
@@ -93,6 +94,7 @@ async function answer(request,response,raw){
   assert.equal(action,'/database/query');
   if(!body.read_only)world.queries.push(body.query);
   await world.before?.(body);
+  if(world.cut?.(body)){world.cut=null;simple(db,body.query).catch(()=>{});return response.destroy();}
   let rows;
   try{rows=await simple(db,(body.read_only?'set session characteristics as transaction read only;set role supabase_read_only_user;':'')+body.query);}
   catch(error){return json(response,400,{message:'Failed to run sql query: '+error.message+'\nDETAIL: Key (name)=(Bram)'});}
@@ -155,7 +157,7 @@ try{
   const name='t'+(++serial);
   // A server process may need a moment to leave after its connection closed.
   for(let i=0;;i++)try{admin(`create database ${name} template ${from}`);break;}catch(error){if(i>50)throw error;await new Promise(r=>setTimeout(r,100));}
-  Object.assign(world,{database:name,ref,secrets:new Map(),sets:0,queries:[],before:null,after:null,github:null,brokenBoss:false});return name;};
+  Object.assign(world,{database:name,ref,secrets:new Map(),sets:0,queries:[],before:null,after:null,cut:null,github:null,brokenBoss:false});return name;};
  const start=(mode,environment,env={})=>new Promise(resolve=>{
   const child=spawn(process.execPath,[tool,...(mode?[mode]:[]),'--environment',environment],{env:{PATH:process.env.PATH,RELEASE_207_TEST_API:api,SUPABASE_ACCESS_TOKEN:TOKEN,PROJECT_REF:ENVIRONMENTS[environment]?.ref??'',...env}});
   let out='';child.stdout.on('data',c=>out+=c);child.stderr.on('data',c=>out+=c);child.on('close',code=>resolve({code,out}));
@@ -212,16 +214,16 @@ try{
  for(const name of layers)await simple(world.database,readFileSync(path.join(migrationsDir,name),'utf8'));
  assert.equal(Number(await one(world.database,"select count(*) from pg_proc where pronamespace='private'::regnamespace and proname like 'market\\_%'")),7);
  // 4. The production run, with the companion file already there under its other version, as since 24 December.
- // The Sand Tyrant file works there too, without a line in the history: it runs again and is recorded.
+ // The Sand Tyrant file works there too, without a line in the history: only that line is written.
  await simple(world.database,files[0].sql);
  await simple(world.database,files.find(f=>f.version==='20261224150000').sql+`;insert into supabase_migrations.schema_migrations(version,name) values('20261224213158','equip_scouting_companions_v1')`);
  world.github=github();await ok('evidence','production',proof);assert.equal(world.queries.length,0);
  const installed=await ok('apply','production',{...proof,GITHUB_ACTIONS:'true'});
- assert.match(installed,/PASS: every file is installed on production/);assert.ok(!/installed 20261224150000/.test(installed));assert.equal(await recorded(),28);
+ assert.match(installed,/PASS: every file is installed on production/);assert.ok(!/installed 20261224150000/.test(installed));assert.match(installed,/recorded  20261224140000/);assert.ok(!world.queries.some(q=>q.includes('create trigger sand_tyrant_victory_progress_v1')));assert.equal(await recorded(),28);
  const secret=world.secrets.get(SECRET);assert.match(secret,/^[0-9a-f]{64}$/);
  assert.deepEqual(installed.split('\n').filter(line=>line.includes(secret)),[`::add-mask::${secret}`],'the secret is only in the line that hides it');
  assert.equal(Number(await one(world.database,"select count(*) from public.ops_remote_config where config_key like 'feature.%.live' and config_key<>'feature.other.live'")),0);
- pass('production: 27 files installed, the one already there skipped, secret created and masked, modes closed');
+ pass('production: 26 files installed, the two already there not run again, secret created and masked, modes closed');
 
  // 5. The whole installation on staging, twice.
  const done=await fresh();
@@ -253,7 +255,33 @@ try{
  // 8. The answer gets lost although the file was committed.
  world.after=body=>!body.read_only&&body.query.includes(files[2].path);
  const lost=await ok('apply','staging');assert.match(lost,/installed 20261224150050 .*the history confirms it/);assert.equal(await recorded(),28);
- pass('a lost answer is settled by the history');
+ // The connection breaks while the file is still running: wait for it instead of saying that nothing changed.
+ await fresh();world.before=async body=>{if(!body.read_only&&body.query.includes(files[2].path))body.query=body.query.replace(/commit;\n$/,'select pg_sleep(4);commit;\n');};
+ world.cut=body=>!body.read_only&&body.query.includes(files[2].path);
+ assert.match(await ok('apply','staging'),/installed 20261224150050 .*the history confirms it/);assert.equal(await recorded(),28);
+ // It never arrived: nobody can know that yet, so it is not called unchanged.
+ await fresh();world.before=async body=>{if(!body.read_only)body.query='select 1';};world.cut=body=>!body.read_only;
+ const gone=await no(/no answer from the Management API.*It is not in the history\. Later files were not started\. Wait five minutes/,'apply','staging');assert.ok(!gone.includes('changed nothing'));assert.equal(await recorded(),0);
+ pass('a lost answer is settled by the history, also when the file is still running');
+
+ // An older Market file after the later ones would let everybody in. Neither the list nor the database lets it.
+ await fresh(STAGING,done);world.secrets.set(SECRET,kept);
+ const surface=files.find(f=>f.version==='20261224191000');
+ await simple(world.database,"delete from supabase_migrations.schema_migrations where version='20261224191000'");
+ await assert.rejects(simple(world.database,transaction(surface,surface.sql)),/RELEASE_207_WOULD_UNDO_A_LATER_FILE/);
+ await no(/are there already|is there already|its objects are there/,'apply','staging');
+ // By hand, past this tool: seen by inspect and by the check of a stranger in every transaction.
+ await simple(world.database,surface.sql.replace(/create or replace function public\.market_status_v18/,'create or replace function public.market_status_v18'));
+ assert.match(await ok('inspect','staging'),/the Market trades WITHOUT asking the tester list/);
+ await assert.rejects(simple(world.database,transaction({version:'20990101000000',name:'x',path:'x'},'select 1;')),/RELEASE_207_MODES_NOT_CLOSED/);
+ pass('an older Market file cannot run after a later one, and a Market without the tester list is seen');
+
+ // Recorded by another tool: the same text counts, another text does not.
+ const line=async(database,text)=>simple(database,`update supabase_migrations.schema_migrations set statements=array[$t$${text}$t$] where version='20261224150050'`);
+ await fresh(STAGING,done);const third=files.find(f=>f.version==='20261224150050').sql;
+ await line(world.database,third.replaceAll(';',' '));assert.match(await ok('inspect','staging'),/20261224150050 .*recorded \| by another tool/);
+ await line(world.database,'select 1');await no(/recorded by another tool with another text/,'apply','staging');
+ pass('a file that another tool recorded counts only with the same text');
 
  // 9. An open mode, a tester or an unexpected database stops everything before the first file.
  const open=(value,enabled)=>simple(world.database,`insert into public.ops_remote_config(config_key,label,value_type,default_value,current_value,enabled) values('feature.world_boss.live','x','json','{}','${value}',${enabled})`);

@@ -1,0 +1,34 @@
+name: Co-op runtime retention
+
+on:
+  pull_request:
+    paths:
+      - 'backend/supabase/migrations/*coop*retention*'
+      - 'backend/supabase/tests/coop_runtime_retention_v1.sql'
+      - '.github/workflows/coop-runtime-retention.yml'
+permissions:
+  contents: read
+
+jobs:
+  retention:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: disposable
+          POSTGRES_DB: coop_retention_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d coop_retention_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGUSER: postgres
+      PGPASSWORD: disposable
+      PGDATABASE: coop_retention_ci
+    steps:
+      - uses: actions/checkout@v4
+      - run: psql -X -q -v ON_ERROR_STOP=1 -f backend/supabase/tests/coop_runtime_retention_v1.sql

@@ -28,7 +28,7 @@ export const marketBook=(()=>{const ts=createRequire(import.meta.url)('typescrip
   {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(box,box.exports);return box.exports;})();
 export const GATE='feature.player_market.live';
 
-/** live: start from the five layers production really has. open: also apply the two activation files. */
+/** live: start from the five layers production really has. open: also apply the three activation files. */
 export async function market({db,live=false,open=true,max=12}){
  const admin=postgres(url.href,{max:1,...quiet});
  await admin.unsafe('drop database if exists '+db+' with (force)');await admin.unsafe('create database '+db+" template template0 encoding 'UTF8' locale 'C.UTF-8'");
@@ -44,7 +44,7 @@ export async function market({db,live=false,open=true,max=12}){
  for(const name of [...(live?LAYERS.slice(0,5):LAYERS),...LATER])await sql.unsafe(read('migrations/'+name));
  });
  const sql=postgres(target.href,{max,...quiet});
- const activate=(names=['market_release_activation_v18.sql','market_equipment_activation_v23.sql'])=>files(async setup=>{for(const name of names)await setup.unsafe(read('release-candidates/'+name));});
+ const activate=(names=['market_release_activation_v18.sql','market_equipment_activation_v23.sql','market_buy_orders_activation_v26.sql'])=>files(async setup=>{for(const name of names)await setup.unsafe(read('release-candidates/'+name));});
  if(open)await activate();
 
  const one=async(q,p=[])=>(await sql.unsafe(q,p))[0];
@@ -90,10 +90,13 @@ export async function market({db,live=false,open=true,max=12}){
  const buy=(who,itemId,qty,total,extra={})=>call(who.id,'market_buy_units_v21',{p_item_id:itemId,p_quantity:qty,p_total_gold:total,p_max_unit_price:null,p_request_key:key('buy'),...extra});
  const cancel=(who,offerId)=>call(who.id,'market_cancel_offer_v18',{p_offer_id:offerId,p_request_key:key('cancel')});
  const claim=(who,deliveryId,destination='inventory',character=null)=>call(who.id,'market_claim_v24',{p_delivery_id:deliveryId,p_destination:destination,p_character_id:character});
+ const order=(who,itemId,qty,unit,extra={})=>call(who.id,'market_order_v26',{p_item_id:itemId,p_quantity:qty,p_unit_price:unit,p_request_key:key('order'),...extra});
+ const sell=(who,itemId,qty,unit,now=0,extra={})=>call(who.id,'market_sell_v26',{p_location:'inventory',p_holder:who.character,p_index:0,p_item_id:itemId,p_quantity:qty,p_unit_price:unit,p_now_gold:now,p_request_key:key('sell'),...extra});
+ const cancelOrder=(who,orderId)=>call(who.id,'market_cancel_order_v26',{p_order_id:orderId,p_request_key:key('cancel')});
  const inbox=who=>call(who.id,'market_inbox_state_v4',{p_history:false,p_offset:0});
  const expireNow=(offerId)=>sql.unsafe("update private.market_custody_holds_v1 set expires_at=now()-interval '1 minute' where hold_id=(select source_hold_id from private.market_sale_offers_v3 where offer_id=$1)",[offerId]);
  const worker=()=>value('select private.market_worker_v24()');
- return {sql,one,value,call,callOn,refused,gate,testers,account,save,goldOf,quantity,key,list,buy,cancel,claim,inbox,expireNow,worker,activate,read,close:()=>sql.end()};
+ return {sql,one,value,call,callOn,refused,gate,testers,account,save,goldOf,quantity,key,list,buy,order,sell,cancelOrder,cancel,claim,inbox,expireNow,worker,activate,read,close:()=>sql.end()};
 }
 /** A Forge copy as the game stores it. */
 export const copy=(id,extra={})=>({id,itemId:'EQ2_ALT_WEAPON_T2_BASTION',rarity:'rare',quality:60,acquireSource:'craft',sourceReceiptKey:'forge-'+id,createdAtMs:1764000000000,statRoll:.72,enhancement:{rank:2,failures:0,gemIds:[]},...extra});

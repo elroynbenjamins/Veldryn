@@ -1,7 +1,7 @@
 import {supabase} from './supabase';
 import type {ItemRarity} from '../core/item-rarity';
 import type {WeaponBonusStat} from '../core/weapon-bonus-rolls';
-import type {MarketBookOffer} from '../core/market-book';
+import type {MarketBookOffer,MarketBookOrder} from '../core/market-book';
 
 /**
  * Player Market transport.
@@ -28,6 +28,10 @@ export interface MarketStatus{
  /** What this account still has inside: it can cancel and claim it even after the Market closed for it. */
  openListings?:number;
  pendingDeliveries?:number;
+ openOrders?:number;
+ /** Buy orders can be placed. Absent on a server older than V26. */
+ ordersEnabled?:boolean;
+ maxOpenOrders?:number;
  /** The emergency stop is on: nothing moves and nothing is lost. */
  paused?:boolean;
  /** A test with refunds: everything traded now is undone afterwards. */
@@ -60,6 +64,9 @@ export interface MarketDepthRow{
  highUnitGold:number|null;
  mineUnits:number;
  mineListings:number;
+ /** What buy orders ask for, and the best price among them. */
+ wantedUnits?:number;
+ wantedUnitGold?:number|null;
 }
 export interface MarketDepthPage{
  entries:MarketDepthRow[];
@@ -79,6 +86,8 @@ export interface MarketMaterial extends MarketPriceGuide{
  mineListings?:number;
  /** The 30 cheapest listings of others and all of one's own, cheapest first. */
  offers?:MarketBookOffer[];
+ /** The 30 best buy orders this player can sell to, and all of their own, best price first. */
+ orders?:MarketBookOrder[];
 }
 export interface MarketFillResult{
  itemId:string;
@@ -99,7 +108,13 @@ export interface MarketSellerOffer{
  soldAt:string|null;
  expiresAt:string;
 }
+export interface MarketBuyOrder{
+ id:string;itemId:string;unitGold:number;quantity:number;remaining:number;
+ status:'open'|'filled'|'expired';createdAt:string;expiresAt:string;
+}
 export interface MarketSellerOffers{
+ /** Own buy orders: the open ones, and what was filled or ran out in the last three days. */
+ orders?:MarketBuyOrder[];
  entries:MarketSellerOffer[];
  activeCount:number;
  total:number;
@@ -172,6 +187,21 @@ export async function listMarketResource(input:{
   p_quantity:input.quantity,
   p_unit_price:input.unitGold,
  },input.requestKey);
+}
+
+/** Sell to waiting buy orders at unitGold or more, best first, and list the rest at unitGold. nowGold is what the orders pay
+ * together as the player was shown; when they pay less by now, the server does nothing. */
+export async function sellMarketResource(input:{location:'inventory'|'bank';characterId:string|null;stackIndex:number;itemId:string;
+ quantity:number;unitGold:number;nowGold:number}):Promise<{sold:number;goldReceived:number;listed:number}>{
+ return act('sell','market_sell_v26',{p_location:input.location,p_holder:input.location==='bank'?null:input.characterId,p_index:input.stackIndex,
+  p_item_id:input.itemId,p_quantity:input.quantity,p_unit_price:input.unitGold,p_now_gold:input.nowGold});
+}
+/** Buy what is on sale at unitGold or less, and order the rest: that Gold is set aside until somebody sells. */
+export async function placeMarketOrder(input:{itemId:string;units:number;unitGold:number}):Promise<{bought:number;goldSpent:number;ordered:number;goldReserved:number}>{
+ return act('order','market_order_v26',{p_item_id:input.itemId,p_quantity:input.units,p_unit_price:input.unitGold});
+}
+export async function cancelMarketOrder(orderId:string):Promise<{goldReturned:number}>{
+ return act('cancel','market_cancel_order_v26',{p_order_id:orderId});
 }
 
 /** One cancel for materials and gear: the server knows what the listing holds. */
@@ -342,8 +372,12 @@ export const MARKET_ERROR_COPY:Readonly<Record<string,string>>={
  market_item_protected:'Unlock this item, or remove it from Favourites, before listing it.',
  market_material_reserved_for_progression:'Your goals reserve this material. Clear the goal first.',
  market_price_out_of_range:'That price is outside the allowed range for this item.',
- market_listing_quantity_not_approved:'This item sells in fixed lot sizes. Choose an allowed amount.',
+ market_listing_quantity_not_approved:'That is less than the smallest amount allowed.',
  market_seller_listing_cap:'You already have 20 listings. Cancel one first.',
+ market_orders_disabled:'Buy orders are not open right now.',
+ market_order_cap:'You already have 20 buy orders. Cancel one first.',
+ market_order_filled:'Someone already sold to this order. Look in Deliveries.',
+ market_order_not_found:'That order is gone.',
  market_insufficient_quantity:'You no longer have that many.',
  market_insufficient_gold:'You do not have enough Gold.',
  market_self_trade_denied:'This is your own listing.',

@@ -4,6 +4,7 @@ import {AmountField} from '../components/AmountField';
 import {TabsV2} from '../components/GameUiV2';
 import {GoldIcon} from '../components/GoldIcon';
 import {LoadingState} from '../components/LoadingState';
+import {MarketOrderBook} from '../components/MarketOrderBook';
 import {GoldRange,MarketPopup} from '../components/MarketPopup';
 import {ResourceIcon} from '../components/ResourceIcon';
 import {SocialActionButton} from '../components/SocialActionButton';
@@ -23,43 +24,52 @@ const digits=(text:string)=>text.replace(/[^0-9]/g,'').replace(/^0+/,'').slice(0
  *
  *   Simple    an amount and what it costs
  *   Advanced  the same, with the price range, the 30-day average and a highest price for one
- *   Listings  every listing with its seller; tapping one asks for that amount at no more than that price
+ *   Listings  the order book, and every listing with its seller; tapping one asks for that amount at no more than that price
+ *
+ * With buy orders open, Advanced orders what is not on sale at the highest price: that Gold is set aside.
  *
  * Whatever the tab, the cheapest listings are taken first. The listings came with the material, so nothing is asked while
  * the player types; the button carries the total and the server refuses to charge more.
  */
-export function MarketBuyPopup({language,itemId,name,material,gold,error,busy,online,reduceMotion,inspector,onBuy,onInspect,onClose}:{
+export function MarketBuyPopup({language,itemId,name,material,gold,error,busy,online,reduceMotion,ordersEnabled=false,orderDays=7,inspector,onBuy,onOrder,onInspect,onClose}:{
  language:Language;itemId:string;name:string;material:MarketMaterial|null;gold:number;error:string;busy:boolean;online:boolean;
- reduceMotion?:boolean;/** The item window. It opens from inside this one, because iOS cannot swap two windows at once. */inspector:ReactNode;onBuy:(plan:MarketPurchasePlan,maxUnitGold:number)=>Promise<unknown>;onInspect:()=>void;onClose:()=>void;
+ reduceMotion?:boolean;ordersEnabled?:boolean;orderDays?:number;onOrder?:(units:number,unitGold:number)=>Promise<unknown>;/** The item window. It opens from inside this one, because iOS cannot swap two windows at once. */inspector:ReactNode;onBuy:(plan:MarketPurchasePlan,maxUnitGold:number)=>Promise<unknown>;onInspect:()=>void;onClose:()=>void;
 }){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const a=(text:string,params?:Record<string,string|number>)=>marketText(language,text,params);
  const n=(value:number)=>formatLocalizedNumber(language,value);
- const [tab,setTab]=useState<BuyTab>('simple');
+ const [chosen,setTab]=useState<BuyTab|null>(null);
  const [amount,setAmount]=useState('1'),[highest,setHighest]=useState('');
- const offers=material?.offers??[];
+ const offers=material?.offers??[],buyable=offers.some(offer=>!offer.mine);
+ // Without anything on sale there is still an order to place.
+ const tab=chosen??(ordersEnabled&&material&&!buyable?'advanced':'simple');
  // The highest price only counts where the player can see it.
  const limit=tab==='advanced'?Number(highest)||0:0;
- const wanted=Number(amount)||0,most=mostMarketUnits(offers,gold,limit),plan=planMarketPurchase(offers,wanted,limit);
- const buyable=offers.some(offer=>!offer.mine),tooPoor=plan.totalGold>gold;
+ const wanted=Number(amount)||0,plan=planMarketPurchase(offers,wanted,limit);
+ const priced=ordersEnabled&&!!material?.approved&&limit>=(material.minUnitPrice??1)&&limit<=(material.maxUnitPrice??0);
+ const rest=priced&&!plan.capped&&wanted>=(material?.minimumLot??1)?wanted-plan.units:0,set=rest*limit,totalGold=plan.totalGold+set;
+ const most=Math.max(mostMarketUnits(offers,gold,limit),priced?Math.min(999_999_999,Math.floor(gold/limit)):0),tooPoor=totalGold>gold;
  const amountField=<>
   <Text style={s.label}>{a('How many do you want to buy?')}</Text>
   <AmountField label={a('How many do you want to buy?')} value={amount} onChange={setAmount} max={most} disabled={busy} less={a('Less')} more={a('More')}/>
  </>;
  const total=<View style={s.total}>
-  <View style={s.line}><Text style={[s.label,s.flex]}>{a('Total')}</Text><GoldIcon size={20}/><Text style={[s.sum,tooPoor&&{color:C.warning}]}>{n(plan.totalGold)}</Text></View>
+  <View style={s.line}><Text style={[s.label,s.flex]}>{a('Total')}</Text><GoldIcon size={20}/><Text style={[s.sum,tooPoor&&{color:C.warning}]}>{n(totalGold)}</Text></View>
   <Text style={s.muted}>{a('You have {gold} Gold',{gold:n(gold)})}</Text>
-  {plan.short&&wanted?<Text style={s.muted}>{plan.capped?a('One purchase takes from ten listings at most. This is the most you can buy at once.')
+  {rest?<Text style={s.muted}>{(plan.units?a('Now: {units} for {gold} Gold',{units:n(plan.units),gold:n(plan.totalGold)})+'\n':'')
+   +a('Order: {units} at {gold} Gold each',{units:n(rest),gold:n(limit)})+'\n'
+   +a('The Gold for the order is set aside until someone sells to you, for up to {days} days. You can cancel any time.',{days:orderDays})}</Text>:null}
+  {!rest&&plan.short&&wanted&&buyable?<Text style={s.muted}>{plan.capped?a('One purchase takes from ten listings at most. This is the most you can buy at once.')
    :!plan.units?a('Nothing is for sale at this price.')
    :limit?a('Only {units} are for sale at this price.',{units:n(plan.units)}):a('Only {units} are for sale.',{units:n(plan.units)})}</Text>:null}
  </View>;
- const ready=material?.approved&&buyable;
+ const ready=material?.approved&&(buyable||ordersEnabled);
 
  return <MarketPopup title={name} eyebrow={a('Buy')} icon={<ResourceIcon resourceId={itemId} size={40}/>} error={error?a(error):''} busy={busy}
   reduceMotion={reduceMotion} onClose={onClose} footer={<>
    {ready&&tab!=='listings'?<>
-    <SocialActionButton primary busy={busy} disabled={!plan.units||tooPoor||busy||!online}
-     label={plan.units?a('Buy {units} for {gold} Gold',{units:n(plan.units),gold:n(plan.totalGold)}):a('Buy')} onPress={()=>onBuy(plan,limit)}/>
+    <SocialActionButton primary busy={busy} disabled={!plan.units&&!rest||tooPoor||busy||!online}
+     label={rest?plan.units?a('Buy {now} and order {rest}',{now:n(plan.units),rest:n(rest)}):a('Order {units} for {gold} Gold',{units:n(rest),gold:n(set)}):plan.units?a('Buy {units} for {gold} Gold',{units:n(plan.units),gold:n(plan.totalGold)}):a('Buy')} onPress={()=>rest?onOrder?.(wanted,limit):onBuy(plan,limit)}/>
     {tooPoor?<Text style={s.warn}>{a('You do not have enough Gold.')}</Text>:null}
    </>:null}
    <SocialActionButton label={a('Inspect item')} disabled={busy} onPress={onInspect}/>
@@ -69,7 +79,7 @@ export function MarketBuyPopup({language,itemId,name,material,gold,error,busy,on
   {material?.approved&&!buyable?<Text style={s.muted}>{offers.length?a('Only your own listings are up for this material.'):a('Nothing is listed for this material right now.')}</Text>:null}
   {ready?<>
    <TabsV2<BuyTab> domain="social" maxColumns={4} active={tab} onChange={setTab} options={[
-    {id:'simple',label:a('Simple')},{id:'advanced',label:a('Advanced')},{id:'listings',label:a('Listings')}]}/>
+    {id:'simple',label:a('Simple')},{id:'advanced',label:a('Advanced')},{id:'listings',label:ordersEnabled?a('Order book'):a('Listings')}]}/>
    {tab==='simple'?<>
     <View style={s.line}><GoldRange low={material.bestUnitGold} high={material.highUnitGold} format={n}/>
      <Text style={[s.muted,s.flex,s.right]}>{material.listings===1?a('{units} for sale · 1 listing',{units:n(material.units??0)})
@@ -86,13 +96,16 @@ export function MarketBuyPopup({language,itemId,name,material,gold,error,busy,on
     <Text style={s.label}>{a('Highest price for one')}</Text>
     <View style={s.line}>
      <TextInput accessibilityLabel={a('Highest price for one')} keyboardType="number-pad" value={highest} onChangeText={text=>setHighest(digits(text))}
-      placeholder={n(material.highUnitGold??0)} placeholderTextColor={C.muted} editable={!busy} style={[s.input,s.flex]}/>
-     <SocialActionButton label={a('Lowest price')} disabled={busy} onPress={()=>setHighest(String(offers.find(offer=>!offer.mine)?.unitGold??''))}/>
+      placeholder={n(material.highUnitGold??material.minUnitPrice??0)} placeholderTextColor={C.muted} editable={!busy} style={[s.input,s.flex]}/>
+     {buyable?<SocialActionButton label={a('Lowest price')} disabled={busy} onPress={()=>setHighest(String(offers.find(offer=>!offer.mine)?.unitGold??''))}/>:null}
     </View>
+    {ordersEnabled?<Text style={limit&&!priced?s.warn:s.muted}>{a('Allowed: {min}–{max} Gold each',{min:n(material.minUnitPrice??0),max:n(material.maxUnitPrice??0)})}</Text>:null}
     {total}
    </>:null}
    {tab==='listings'?<View>
-    <Text style={s.muted}>{a('Tap a listing to buy it. The cheapest are always taken first.')}</Text>
+    {ordersEnabled?<View style={s.book}><MarketOrderBook orders={material.orders??[]} offers={offers} disabled={busy} format={n} labels={{buyers:a('Buyers'),sellers:a('Sellers'),nobody:a('Nobody right now'),
+     level:(units,gold)=>a('{units} at {gold} Gold each',{units,gold})}} onBuyPrice={unit=>{setHighest(String(unit));setTab('advanced');}} onSellPrice={unit=>{setHighest(String(unit));setTab('advanced');}}/></View>:null}
+    {offers.length?<Text style={s.muted}>{a('Tap a listing to buy it. The cheapest are always taken first.')}</Text>:null}
     {offers.map((offer,index)=><Pressable key={index} accessibilityRole="button" disabled={offer.mine||busy}
      accessibilityLabel={a('{units} at {gold} Gold each, sold by {seller}',{units:n(offer.units),gold:n(offer.unitGold),seller:offer.mine?a('yours'):offer.seller})}
      onPress={()=>{setAmount(String(offer.units));setHighest(String(offer.unitGold));setTab('advanced');}}
@@ -116,7 +129,7 @@ function styles(C:ThemeColors){return StyleSheet.create({
  warn:{...typography.caption,color:C.warning,textAlign:'center'},
  yours:{...typography.caption,color:C.accent},
  input:{minHeight:touchTargetMin,borderWidth:1,borderColor:C.line,borderRadius:8,paddingHorizontal:spacing.sm,color:C.text,backgroundColor:C.panel2,fontVariant:['tabular-nums']},
- pressed:{opacity:.7},
+ pressed:{opacity:.7},book:{marginBottom:spacing.sm},
  total:{gap:2,borderTopWidth:1,borderTopColor:C.line,paddingTop:spacing.sm},
  sum:{...typography.hero,color:C.text,fontVariant:['tabular-nums']},
  tiles:{flexDirection:'row',gap:spacing.sm},

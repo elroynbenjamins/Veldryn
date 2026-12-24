@@ -1,5 +1,5 @@
 'use strict';
-/** The whole Player Market the way it is opened: every migration in order, then the two activation files, then the
+/** The whole Player Market the way it is opened: every migration in order, then the three activation files, then the
  * tester list set to everyone. One list, so the disposable suites always test the functions players really reach. */
 const {readFileSync}=require('node:fs'),{join,resolve}=require('node:path');
 const SUPABASE=resolve(__dirname,'../supabase');
@@ -40,11 +40,13 @@ module.exports=[
  'migrations/20261224194500_market_equipment_surface_v23.sql',
  'migrations/20261224195000_market_tester_access_v24.sql',
  'migrations/20261224195500_market_buy_popup_v25.sql',
+ 'migrations/20261224195900_market_buy_orders_v26.sql',
  'release-candidates/market_release_activation_v18.sql',
+ 'release-candidates/market_buy_orders_activation_v26.sql',
  'release-candidates/market_equipment_activation_v23.sql',
 ];
 /** Installs all of it into a disposable database that holds only the CI bootstrap. gear:false leaves gear trading out,
- * the way it is between the two activation files. */
+ * the way it is before the last activation file. */
 module.exports.install=async(db,{gear=true}={})=>{
  // The rest of production the shared tester list writes to.
  await db.exec(readFileSync(join(SUPABASE,'tests/player_market_v24_production_fixture.sql'),'utf8'));

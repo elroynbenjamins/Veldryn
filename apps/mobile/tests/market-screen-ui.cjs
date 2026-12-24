@@ -50,9 +50,9 @@ test('the buy popup has three depths and one plan, and asks the server nothing w
  assert.ok(!/supabase|\brpc\(|load\w*\(/.test(popup),'the listings came with the material');
  // The button states the exact total that will be charged, and that total is what is sent back to the server.
  assert.match(popup,/Buy \{units\} for \{gold\} Gold/);
- assert.match(popup,/onPress=\{\(\)=>onBuy\(plan,limit\)\}/);
+ assert.match(popup,/onPress=\{\(\)=>rest\?onOrder\?\.\(wanted,limit\):onBuy\(plan,limit\)\}/);
  assert.match(screen,/units:plan\.units,totalGold:plan\.totalGold,maxUnitGold/);
- assert.match(popup,/disabled=\{!plan\.units\|\|tooPoor\|\|busy\|\|!online\}/);
+ assert.match(popup,/disabled=\{!plan\.units&&!rest\|\|tooPoor\|\|busy\|\|!online\}/);
  // A refused purchase shows what is left. After a lost answer the total must stay: another total is a second purchase.
  assert.match(screen,/catch\(e\)\{if\(marketRefused\(e\)\)await loadMarketMaterial\(buyingId\)\.then\(setMaterial/);
 });
@@ -82,7 +82,7 @@ test('the sell form states amount, price range and the fee before listing',()=>{
  assert.match(screen,/Buyer pays \{gross\} Gold/);
  assert.match(screen,/Fee \{fee\} Gold/);
  assert.match(screen,/You receive \{net\} Gold/);
- assert.match(screen,/Sold in lots of \{lot\}/);
+ assert.match(screen,/At least \{lot\}/);
  assert.match(screen,/\{used\} of \{cap\} listings used/);
  assert.match(screen,/setPrice\(String\(guide\.bestUnitGold\)\)/,'one tap for the live lowest price');
  // The List button is disabled until the server would accept the offer.
@@ -97,13 +97,13 @@ test('the client sends no identity, revision or hash, and only calls market wrap
   // The equipment wrappers joined this list in V23. It is pinned so a new
   // call has to be added here deliberately: the client may only reach the
   // reviewed public surface, never a private routine or an ad-hoc query.
-  'market_buy_equipment_v23','market_buy_units_v21',
+  'market_buy_equipment_v23','market_buy_units_v21','market_cancel_order_v26','market_order_v26','market_sell_v26',
   'market_cancel_offer_v18','market_claim_v24','market_depth_v19',
   'market_equipment_browse_v23','market_equipment_price_guide_v23',
   'market_list_equipment_v23','market_list_resource_v18',
   'market_material_v19','market_my_offers_v18',
   'market_status_v18',
- ]);
+ ].sort());
  for(const banned of ['account_id','p_account','p_revision','p_request_hash','accountId:']){
   assert.ok(!client.includes(banned),'the client must not send '+banned);
  }
@@ -141,7 +141,7 @@ test('the fee matches what the server settles',()=>{
 
 test('amounts are typed or counted with − and +, never suggested (owner, 2026-12-24)',()=>{
  for(const file of [screen,popup]){assert.match(file,/<AmountField /);assert.ok(!file.includes('FilterChipV2'),'no suggested amounts or prices');}
- // Selling counts in lots and never above the stack.
- assert.match(screen,/max=\{sellable\} unit=\{lot\}/);
- assert.match(screen,/quantity%lot===0&&quantity<=sellable/);
+ // Selling starts at the smallest amount the server takes and never goes above the stack.
+ assert.match(screen,/max=\{selected\.quantity\} min=\{lot\}/);
+ assert.match(screen,/quantity>=lot&&quantity<=\(selected\?\.quantity\?\?0\)/);
 });

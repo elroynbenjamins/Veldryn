@@ -115,7 +115,7 @@ export function MarketHubScreen({state,online,onRefresh,preview}:{
 
  if(!ready)return <View style={s.root}><LoadingState compact
   label={a('Opening the Market…')}/></View>;
- const listed=status.openListings??0;
+ const listed=(status.openListings??0)+(status.openOrders??0);
  // Closed for this account. What it still has inside stays reachable, unless the emergency stop holds everything.
  if(!status.enabled)return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   <ScreenTitleV2 title={a('Player Market')} domain="social"
@@ -127,7 +127,7 @@ export function MarketHubScreen({state,online,onRefresh,preview}:{
   {!status.paused&&listed?<Pressable accessibilityRole="button" onPress={()=>setCounter('resources')}
    style={({pressed})=>[s.quiet,pressed&&s.pressed]}>
    <UiIcon name="inventory" size={18}/>
-   <Text style={s.quietLabel}>{a('Your listings')+' · '+n(listed)}</Text><UiIcon name="next" size={16} muted/>
+   <Text style={s.quietLabel}>{a('My trades')+' · '+n(listed)}</Text><UiIcon name="next" size={16} muted/>
   </Pressable>:null}
   {!status.paused&&pending?<Pressable accessibilityRole="button" onPress={()=>setCounter('deliveries')}
    style={({pressed})=>[s.quiet,pressed&&s.pressed]}>

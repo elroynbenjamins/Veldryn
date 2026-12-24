@@ -15,7 +15,7 @@ const owned=async who=>{const {state}=await m.save(who.id);const out={gold:await
  for(const part of [state,...(state.otherCharacters??[])])for(const s of [...part.inventory.stacks,...(part.bank?.stacks??[]),...part.character.equipmentPouch.stacks,...(part.overflow?.stacks??[])]){const k=s.instanceId?'copy '+s.instanceId:s.itemId;out[k]=(out[k]??0)+s.quantity;}
  for(const r of state.account.craftedGearInstances??[])out['record '+r.id]=JSON.stringify(Object.entries(r).sort());return Object.fromEntries(Object.entries(out).sort());};
 const emptyMarket=async()=>{for(const table of ['market_custody_assets_v1','market_custody_holds_v1','market_sale_offers_v3','market_purchase_deliveries_v3','market_return_deliveries_v2','market_equipment_escrows_v8',
- 'market_equipment_purchase_deliveries_v9','market_equipment_return_deliveries_v8','market_completed_sale_history_v13','market_purchase_receipts_v3','market_action_receipts_v2','market_fill_receipts_v21','market_gold_intents_v2','market_expiry_problems_v24'])
+ 'market_equipment_purchase_deliveries_v9','market_equipment_return_deliveries_v8','market_completed_sale_history_v13','market_purchase_receipts_v3','market_action_receipts_v2','market_fill_receipts_v21','market_gold_intents_v2','market_expiry_problems_v24','market_buy_orders_v26','market_order_receipts_v26'])
  assert.equal(await m.value('select count(*)::int from private.'+table),0,table+' is empty after the refund');};
 /** Ordinary play between two market actions: 3 Gold and one hide, through the same revision check as the game. */
 const play=async who=>{for(;;){const {state,revision}=await m.save(who.id);state.character.gold+=3;state.bank.stacks=state.bank.stacks.slice();const own=state.bank.stacks.find(s=>s.itemId==='PLAYED');if(own)own.quantity++;else state.bank.stacks.push({itemId:'PLAYED',quantity:1});
@@ -66,6 +66,16 @@ try{
  assert.equal(await m.goldOf(buyer.id),400700-1000-piece.price);
  done(await finish());assert.equal(await m.goldOf(seller.id),1700);assert.equal(await m.goldOf(buyer.id),400700);await emptyMarket();}
  ok('sold, bought, claimed, cancelled, expired, resold and open trades of resources and gear are undone; play in between stays; twice is harmless');}
+
+ // ---- buy orders
+ {const ann=await m.account({gold:90000,inventory:[{itemId:ORE,quantity:900}]}),bob=await m.account({gold:90000});await m.sql.unsafe("select private.live_mode_open_for_testers_v1('player_market')");await testers([ann,bob]);const start=[await owned(ann),await owned(bob)];
+ await m.order(bob,ORE,300,12);await m.sell(ann,ORE,100,11,1200);await m.claim(bob,(await m.inbox(bob)).entries[0].deliveryId,'bank');const o=await m.order(bob,ORE,40,11);await m.cancelOrder(bob,o.orderId);
+ const late=await m.order(bob,ORE,40,10);await m.sql.unsafe("update private.market_buy_orders_v26 set expires_at=now()-interval '1 minute' where order_id=$1",[late.orderId]);await m.worker();await m.order(bob,ORE,60,10);await play(bob);
+ const refund=await sweep();done(refund);quiet(refund);assert.deepEqual([await owned(ann),await owned(bob)],[start[0],played(start[1],1)]);await emptyMarket();done(await finish());
+ // Gold set aside before the test: the refund waits for its owner, and a cancelled order is no gain of the test.
+ await m.gate({mode:'accounts',accounts:[ann.id,bob.id]});const gold=await m.goldOf(bob.id),old=await m.order(bob,ORE,20,10);await testers([ann,bob]);
+ assert.match((await sweep()).find(r=>r.what==='NOT DONE').note,/^MARKET_GOODS_FROM_BEFORE_THE_TEST: Gold in a buy order/);await m.cancelOrder(bob,old.orderId);done(await finish());assert.equal(await m.goldOf(bob.id),gold);await emptyMarket();
+ ok('orders that waited, were partly served, cancelled or expired are undone, and the Gold in them comes back once');}
 
  // ---- one tester at a time, and bought goods that are already used
  {const seller=await m.account({inventory:[{itemId:ORE,quantity:500}]}),buyer=await m.account({gold:50000}),third=await m.account({gold:50000});await m.sql.unsafe("select private.live_mode_open_for_testers_v1('player_market')");await testers([seller,buyer,third]);

@@ -11,12 +11,13 @@ Do every step on **staging** first, then on production.
 
        20261224165000_live_mode_testers_v1.sql
        20261224190000_market_catchup_layers_v4_v17.sql
-       20261224191000 to 20261224195500 (the nine files with _market_ in the name)
+       20261224191000 to 20261224195900 (the ten files with _market_ in the name)
 
 2. Deploy the game function, so that the app learns which modes an account may see.
-3. Apply `market_release_activation_v18.sql` and then `market_equipment_activation_v23.sql` from `backend/supabase/release-candidates`. The
-   first one opens trading with materials, the second trading with gear. **Nobody sees anything yet**: the tester list is still empty.
-   If the first file is applied without the second, only materials can be traded.
+3. Apply `market_release_activation_v18.sql`, then `market_equipment_activation_v23.sql`, then `market_buy_orders_activation_v26.sql` from `backend/supabase/release-candidates`. The
+   first one opens trading with materials, the second trading with gear, the third buy orders for
+   materials. **Nobody sees anything yet**: the tester list is still empty.
+   If only the first file is applied, only materials can be traded, without buy orders.
 
 ## 2. Let testers in
 
@@ -46,7 +47,7 @@ Always everybody together, because testers traded with each other:
     select * from private.live_mode_test_refund_preview_v1('', '', 'player_market');   -- only looks
     select * from private.live_mode_test_refund_v1('', '', 'player_market');
 
-Every listing, purchase, sale, fee and delivery is undone. Gold and items are as if the Market had never been used, and what the players
+Every listing, purchase, sale, fee, delivery and buy order is undone; Gold set aside for an order is back at once. Gold and items are as if the Market had never been used, and what the players
 earned in ordinary play in between stays. What cannot be undone: a bought item that was already used, or Gold that was already spent, is
 written off for its holder (`not_returned`), while the other side still gets everything back. Materials put into upgrading a bought gear
 copy that was then sold on are not returned either. They remain testers. A row that says `NOT DONE` changed nothing for that player: run it again.
@@ -65,6 +66,7 @@ it and collect it, then run the refund again.
 | **Emergency stop.** Nothing moves any more, for anybody: no listing, buying, cancelling or collecting. Use it when goods or Gold look wrong. | `update private.market_runtime_guard_v1 set trading_enabled=false where singleton;` |
 | End the emergency stop | `update private.market_runtime_guard_v1 set trading_enabled=true where singleton;` |
 | Stop only gear. Gear listings and deliveries wait where they are. | `update private.market_equipment_guard_v8 set equipment_transfers_enabled=false where singleton;` |
+| Stop only buy orders. Open ones wait, their owners can cancel them, and expired ones still return the Gold. | `update private.market_order_guard_v26 set orders_enabled=false where singleton;` |
 
 During an emergency stop listings and deliveries wait where they are. A refund also works then.
 

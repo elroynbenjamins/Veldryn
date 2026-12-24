@@ -6,7 +6,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT=true;
 const warn=console.error;console.error=(...a)=>String(a[0]).includes('react-test-renderer is deprecated')?undefined:warn(...a);
 const h=React.createElement;
 let server;const calls=[];
-const real=new Map(['src/screens/MarketScreen.tsx','src/screens/MarketBuyPopup.tsx','src/online/market.ts','src/core/market-book.ts','src/core/hold-step.ts','src/components/AmountField.tsx'].map(f=>[path.basename(f).replace(/\.tsx?$/,''),f])),cache=new Map();
+const real=new Map(['src/screens/MarketScreen.tsx','src/screens/MarketBuyPopup.tsx','src/online/market.ts','src/core/market-book.ts','src/core/hold-step.ts','src/components/AmountField.tsx','src/components/MarketOrderBook.tsx'].map(f=>[path.basename(f).replace(/\.tsx?$/,''),f])),cache=new Map();
 const fields=new Proxy({},{get:()=>new Proxy({},{get:()=>undefined})});
 const stubs={
  react:React,'react/jsx-runtime':require('react/jsx-runtime'),
@@ -16,7 +16,7 @@ const stubs={
  'starter-item-names':{localizedItemName:(_l,id)=>id},items:{itemDef:id=>({id,name:id})},
  ThemeContext:{useGameTheme:()=>new Proxy({},{get:()=>'#000'})},theme:{spacing:fields,typography:fields,touchTargetMin:44},
  SocialActionButton:{SocialActionButton:p=>h('Button',p,p.label)},LoadingState:{LoadingState:p=>h('Loading',p)},
- MarketPopup:{MarketPopup:p=>h('Popup',p,p.children,p.footer),GoldRange:()=>null},
+ MarketPopup:{MarketPopup:p=>h('Popup',p,p.children,p.footer),GoldRange:()=>null},GoldIcon:{GoldIcon:()=>null},
  GameUiV2:{TabsV2:p=>h('Tabs',p),ScreenHeadingV2:()=>null,ScreenTitleV2:()=>null},
  ItemQuickInspect:{ItemQuickInspect:p=>p.itemId?h('Inspect',p):null},
 };
@@ -34,10 +34,11 @@ const book=(itemId,...offers)=>({itemId,approved:true,minimumLot:10,minUnitPrice
  offers:offers.map(([units,unitGold])=>({units,unitGold,mine:false,seller:'x'}))});
 const state={character:{id:'c',gold:100000,name:'c'},inventory:{stacks:[{itemId:'A',quantity:50},{itemId:'B',quantity:50}]},bank:{stacks:[]},settings:{language:'en',lockedItemIds:[],favoriteItemIds:[]},account:{},otherCharacters:[]};
 const ok=data=>Promise.resolve({data,error:null}),no=message=>Promise.resolve({data:null,error:{message}});
-async function open(answers){
- calls.length=0;server=(name,args)=>name==='market_status_v18'?ok(status):name==='market_my_offers_v18'?ok({entries:[],activeCount:0,total:0})
+async function open(answers,extra={}){
+ const now={...status,...extra};
+ calls.length=0;server=(name,args)=>name==='market_status_v18'?ok(now):name==='market_my_offers_v18'?ok({entries:[],activeCount:0,total:0})
   :name==='market_depth_v19'?ok({entries:['A','B'].map(itemId=>({itemId,units:1,listings:1,bestUnitGold:5,highUnitGold:6,mineUnits:0,mineListings:0})),total:2,offset:0,limit:60,hasMore:false}):answers(name,args);
- let view;await act(async()=>{view=create(h(MarketScreen,{state,online:true,initialStatus:status,onBack(){},onRefresh:async()=>{}}));});
+ let view;await act(async()=>{view=create(h(MarketScreen,{state,online:true,initialStatus:now,onBack(){},onRefresh:async()=>{}}));});
  const find=(type,match)=>view.root.findAll(node=>node.type===type&&match(node.props));
  const text=node=>node.findAll(x=>x.type==='Text').map(x=>[x.props.children].flat(9).join('')).join('|');
  return {find,popup:()=>find('Popup',()=>true)[0],text,
@@ -96,7 +97,47 @@ test('− and + count one by one, and faster and faster while they are held',asy
  await act(async()=>plus().onPressOut());await act(async()=>s.find('Pressable',p=>p.accessibilityLabel==='Less')[0].props.onLongPress());await tick(20000);assert.equal(s.buyLabel(),'Buy 1 for 2 Gold');
  await s.end();
 });
-test('selling counts in lots and stops at the last whole lot',()=>{
+test('counting starts at the smallest amount and stops at the largest',()=>{
  const {heldStep}=load('hold-step');
- assert.deepEqual([heldStep(10,1,0,10,45),heldStep(40,1,0,10,45),heldStep(13,1,0,10,45),heldStep(10,-1,0,10,40),heldStep(0,-1,30,1,0),heldStep(37,-1,0,10,40)],[20,45,20,10,0,30]);
+ assert.deepEqual([heldStep(0,1,0,10,45),heldStep(10,1,0,10,45),heldStep(43,1,9,10,45),heldStep(10,-1,0,10,40),heldStep(1234,-1,18,1,9999),heldStep(1234,1,27,1,9999)],[10,11,45,10,1200,2000]);
+});
+
+// ---- buy orders
+const wants=(itemId,orders,...offers)=>({...book(itemId,...offers),feeBasisPoints:800,orders:orders.map(([units,unitGold,mine=false])=>({units,unitGold,mine}))});
+const withOrders=answers=>open(answers,{ordersEnabled:true});
+const sent=name=>calls.filter(call=>call.name===name).map(call=>call.args);
+const press=(s,label)=>act(async()=>{await s.find('Button',p=>label.test(p.label))[0].props.onPress();});
+const field=(s,label,value)=>act(async()=>{s.find('TextInput',p=>p.accessibilityLabel===label)[0].props.onChangeText(value);});
+test('what is not on sale at the highest price is ordered, with one button and the total on it',async()=>{
+ const s=await withOrders(name=>name==='market_material_v19'?ok(wants('A',[[40,6]],[30,7],[100,9])):ok({bought:30,goldSpent:210,ordered:70,goldReserved:560}));
+ await s.row('A');await s.type('100');assert.equal(s.buyLabel(),'Buy 100 for 840 Gold','without a highest price nothing is ordered');
+ await s.tab('advanced');await field(s,'Highest price for one','8');assert.equal(s.buyLabel(),'Buy 30 and order 70');assert.match(s.text(s.popup()),/Total\|770\|/);
+ await press(s,/^Buy 30/);assert.deepEqual(sent('market_order_v26').map(({p_request_key:_key,...x})=>x),[{p_item_id:'A',p_quantity:100,p_unit_price:8}]);assert.equal(purchases().length,0);assert.equal(s.popup(),undefined);await s.end();
+});
+test('nothing on sale: the popup opens where an order can be placed; a price outside the range or too little Gold cannot',async()=>{
+ const s=await withOrders(()=>ok(wants('A',[])));await s.row('A');await s.type('20');const label=()=>s.find('Button',p=>/^(Buy|Order)/.test(p.label))[0].props;
+ assert.equal(label().disabled,true);await field(s,'Highest price for one','51');assert.equal(label().disabled,true);await field(s,'Highest price for one','50');
+ assert.deepEqual([label().label,label().disabled],['Order 20 for 1000 Gold',false]);await s.type('5');assert.equal(label().disabled,true,'less than the smallest amount');
+ await s.type('2001');assert.equal(label().disabled,true,'100,050 Gold is more than there is');await s.end();
+});
+test('without buy orders on the server everything stays as it was',async()=>{
+ const s=await open(()=>ok(wants('A',[[40,6]],[30,7])));await s.row('A');await s.type('100');await s.tab('advanced');await field(s,'Highest price for one','8');
+ assert.equal(s.buyLabel(),'Buy 30 for 210 Gold');assert.ok(!s.text(s.popup()).includes('Buyers'));await s.end();
+});
+test('selling serves the waiting orders first, says what comes now and what later, and sends what was shown',async()=>{
+ let gone=false;const s=await withOrders((name,args)=>name==='market_material_v19'?ok(gone?wants('A',[]):wants('A',[[10,12],[5,11,true],[20,10],[9,6]])):gone?ok({sold:0,goldReceived:0,listed:40}):(gone=true,no('market_fill_price_changed')));
+ await act(async()=>{s.find('Tabs',p=>p.options.some(o=>o.id==='sell'))[0].props.onChange('sell');});await s.row('A');
+ assert.equal(s.find('TextInput',p=>p.accessibilityLabel==='Price for one')[0].props.value,'12','the best order is the first suggestion');
+ await field(s,'Amount','40');await field(s,'Price for one','10');const shown=s.text(s.popup());
+ assert.match(shown,/30 sell at once for 320 Gold/);assert.match(shown,/10 are listed at 10 Gold each/);assert.match(shown,/Fee 34 Gold/,'10 and 16 now, 8 later');assert.match(shown,/You receive 294 Gold now and 92 Gold when the rest sells/);
+ await press(s,/^Sell 30, list 10/);assert.deepEqual(sent('market_sell_v26').map(x=>[x.p_quantity,x.p_unit_price,x.p_now_gold]),[[40,10,320]]);
+ assert.match(s.popup().props.error,/price changed/);assert.match(s.text(s.popup()),/Buyer pays 400 Gold/,'the new book is on screen');
+ await press(s,/^List it/);assert.equal(sent('market_sell_v26')[1].p_now_gold,0);assert.equal(s.popup(),undefined);await s.end();
+});
+test('My trades shows orders and listings, and cancelling an order gives the Gold back once',async()=>{
+ const s=await withOrders(name=>ok({goldReturned:560}));const base=server;
+ server=(name,args)=>name==='market_my_offers_v18'?ok({entries:[],activeCount:0,total:0,orders:[{id:'o1',itemId:'A',unitGold:8,quantity:100,remaining:70,status:'open'},{id:'o2',itemId:'B',unitGold:8,quantity:10,remaining:0,status:'filled'}]}):base(name,args);
+ await act(async()=>{s.find('Tabs',p=>p.options.some(o=>o.id==='mine'))[0].props.onChange('mine');});
+ const cancels=s.find('Button',p=>p.label==='Cancel');assert.equal(cancels.length,1,'a filled order cannot be cancelled');await act(async()=>cancels[0].props.onPress());
+ assert.deepEqual(sent('market_cancel_order_v26').map(x=>x.p_order_id),['o1']);await s.end();
 });

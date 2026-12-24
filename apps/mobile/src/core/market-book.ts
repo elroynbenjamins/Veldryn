@@ -1,5 +1,7 @@
 /** One listing of a material, cheapest first as the server sent them. */
 export interface MarketBookOffer{units:number;unitGold:number;mine:boolean;seller:string}
+/** One waiting buy order, or a price level of the book: best price first as the server sent them. */
+export interface MarketBookOrder{units:number;unitGold:number;mine:boolean}
 export interface MarketPurchasePlan{
  units:number;
  listings:number;
@@ -36,4 +38,22 @@ export function mostMarketUnits(offers:readonly MarketBookOffer[],gold:number,ma
   if(take<offer.units)break;
  }
  return units;
+}
+/** What a sale brings at once: waiting orders at the seller's price or more, best first, the same way the server fills them. The
+ * fee is rounded up per order. */
+export function planMarketSale(orders:readonly MarketBookOrder[],units:number,leastUnitGold:number,feeBasisPoints:number):{units:number;gold:number;net:number}{
+ const plan={units:0,gold:0,net:0};
+ for(const order of orders.filter(row=>!row.mine&&row.unitGold>=leastUnitGold).slice(0,MARKET_LISTINGS_PER_PURCHASE)){
+  const take=Math.min(units-plan.units,order.units);
+  if(take<1)break;
+  const gross=take*order.unitGold;
+  plan.units+=take;plan.gold+=gross;plan.net+=gross-Math.ceil(gross*feeBasisPoints/10_000);
+ }
+ return plan;
+}
+/** The rows of one side of the book added up per price, in the order they came. */
+export function marketLevels(rows:readonly MarketBookOrder[],most:number):MarketBookOrder[]{
+ const levels=new Map<number,MarketBookOrder>();
+ for(const row of rows){const level=levels.get(row.unitGold);if(level){level.units+=row.units;level.mine||=row.mine;}else levels.set(row.unitGold,{units:row.units,unitGold:row.unitGold,mine:row.mine});}
+ return [...levels.values()].slice(0,most);
 }

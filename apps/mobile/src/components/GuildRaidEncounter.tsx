@@ -38,11 +38,11 @@ function ContributionScores({row,accent,n}:{row:GuildPveEncounter;accent:string;
  if(!scores?.length)return null;
  const unit=st(row.kind==='weekly'?'Contribution':'Damage'),top=scores.slice(0,3),rest=scores.slice(3);
  const medal=['#E7C35A','#C9D1D9','#C98A55'];
- const maxDamage=scores[0].damage||1;
+ const maxDamage=Math.max(1,...scores.map(entry=>entry.damage));
  const line=(entry:{name:string;damage:number;mine:boolean},rank:number)=><View key={rank+':'+entry.name} accessible accessibilityLabel={`${rank}. ${entry.name}${entry.mine?` (${st('You')})`:''} · ${n(entry.damage)} ${unit}`} style={[s.scoreRow,{borderColor:C.line},entry.mine&&{backgroundColor:C.panel2}]}>
   <Text style={[s.scoreRank,{color:rank<=3?readableAccent(C,medal[rank-1]):C.muted}]}>{rank}</Text>
   <Text numberOfLines={1} style={[s.partyName,s.flex,{color:entry.mine?accent:C.text}]}>{entry.name}{entry.mine?` · ${st('You')}`:''}</Text>
-  <View style={s.scoreBar}><View style={[s.scoreBarFill,{width:`${Math.round(entry.damage/maxDamage*100)}%`,backgroundColor:rank<=3?medal[rank-1]:C.muted}]}/></View>
+  <View accessible={false} style={[s.scoreBar,{backgroundColor:C.line}]}><View style={[s.scoreBarFill,{width:`${Math.round(Math.max(0,entry.damage)/maxDamage*100)}%`,backgroundColor:rank<=3?readableAccent(C,medal[rank-1]):C.muted}]}/></View>
   <Text style={[s.scoreValue,{color:C.text}]}>{n(entry.damage)}</Text>
  </View>;
  return <View style={s.scores}>
@@ -152,7 +152,7 @@ const s=StyleSheet.create({
  status:{fontSize:13,lineHeight:18,fontWeight:'800'},meta:{fontSize:12,lineHeight:18},detail:{fontSize:13,lineHeight:20},
  personal:{flexDirection:'row',flexWrap:'wrap',alignItems:'flex-end',gap:12,borderBottomWidth:StyleSheet.hairlineWidth,paddingBottom:12},
  flex:{flex:1,minWidth:0},value:{fontSize:24,lineHeight:30,fontWeight:'800'},contribution:{fontSize:20,lineHeight:26,fontWeight:'800',marginTop:2},unit:{fontSize:12,fontWeight:'500'},
- sectionHead:{paddingTop:2},scores:{gap:4},scoreRow:{flexDirection:'row',alignItems:'center',gap:10,minHeight:40,paddingHorizontal:8,borderRadius:8,borderBottomWidth:StyleSheet.hairlineWidth},scoreRank:{width:22,textAlign:'center',fontSize:15,fontWeight:'800',fontVariant:['tabular-nums']},scoreBar:{width:48,height:6,borderRadius:3,backgroundColor:'rgba(255,255,255,.08)',overflow:'hidden'},scoreBarFill:{height:6,borderRadius:3,opacity:.55},scoreValue:{fontSize:14,fontWeight:'800',fontVariant:['tabular-nums']},sectionTitle:{fontSize:16,lineHeight:21,fontWeight:'800'},linkText:{fontSize:13,lineHeight:18,fontWeight:'700'},
+ sectionHead:{paddingTop:2},scores:{gap:4},scoreRow:{flexDirection:'row',alignItems:'center',gap:10,minHeight:40,paddingHorizontal:8,borderRadius:8,borderBottomWidth:StyleSheet.hairlineWidth},scoreRank:{width:22,textAlign:'center',fontSize:15,fontWeight:'800',fontVariant:['tabular-nums']},scoreBar:{width:48,height:6,borderRadius:3,overflow:'hidden'},scoreBarFill:{height:6,borderRadius:3},scoreValue:{minWidth:52,textAlign:'right',fontSize:14,fontWeight:'800',fontVariant:['tabular-nums']},sectionTitle:{fontSize:16,lineHeight:21,fontWeight:'800'},linkText:{fontSize:13,lineHeight:18,fontWeight:'700'},
  party:{flexDirection:'row',alignItems:'center',gap:9},partySection:{gap:8,borderTopWidth:StyleSheet.hairlineWidth,paddingTop:12},
  portrait:{width:46,height:46,borderRadius:12,alignItems:'center',justifyContent:'center'},portraitArt:{width:40,height:40},partyName:{fontSize:14,lineHeight:20,fontWeight:'700'},
  lastAttempt:{minHeight:56,flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:10,borderBottomWidth:StyleSheet.hairlineWidth,paddingBottom:10},pressed:{opacity:.7},

@@ -18,7 +18,15 @@ import {GameplayError,type GameplayServices} from '../gameplay';
 import {applyPartyEventReward,makePartyEventController,partyEventErrorStatus,type PartyEventRewardBundle} from '../party-events';
 import {PARTY_SIGIL_SHOP_CATALOG_V1,PARTY_SIGIL_NAME_STYLES,partySigilsForReward} from '../../src/server/party/party-sigil-shop-v1';
 import {PARTY_EVENT_BOSS_RULESET} from '../../src/server/party/weekly-party-boss-v2';
-import {PARTY_EVENT_PIECES} from '../../../apps/mobile/src/content/party-event-equipment';
+import {PARTY_EVENT_PIECES,partyEventPieceById} from '../../../apps/mobile/src/content/party-event-equipment';
+import {EQUIPMENT_V2_CLASS_WEAPONS} from '../../../apps/mobile/src/content/equipment-v2-catalog';
+import {RECIPES} from '../../../apps/mobile/src/content/skills';
+import {MONSTERS} from '../../../apps/mobile/src/content/monsters';
+import {PARTY_EVENT_COMPANION_IDS} from '../../../apps/mobile/src/content/party-event-companions-v1';
+import {PARTY_SIGIL_COMPANIONS_DISCOVERABLE,visibleCombatCompanions} from '../../../apps/mobile/src/content/combat-companions';
+import {PARTY_SIGIL_COLLECTIBLES_DISCOVERABLE} from '../../../apps/mobile/src/content/party-event-collectibles-v1';
+import {defaultLaunchPreviewFiltersV2,launchPreviewItemsV2} from '../../../apps/mobile/src/core/equipment-launch-preview-v2';
+import {guildBossReferenceGearV1} from '../guild-boss-gear-v1';
 
 const SLOTS:readonly GearSlot[]=['weapon','offhand','helmet','chest','legs','boots','gloves','cape','amulet','ring'];
 function hero(classId:ClassId,index:number,level=30):GameState{
@@ -247,6 +255,19 @@ async function run(){
     assert.ok(sql.includes("'"+suffix+"'"),'the chest pool covers '+piece.id);
    }
   }
+  // --- Hidden from ordinary play ---------------------------------------------------------------------
+  // The gear, pets and companion exist in every build, but only the Sigil shop hands them out.
+  for(const piece of PARTY_EVENT_PIECES){
+   assert.ok(!RECIPES.some(recipe=>recipe.output.itemId===piece.id||recipe.inputs.some(input=>input.itemId===piece.id)),'no recipe knows '+piece.id);
+   assert.ok(!MONSTERS.some(monster=>monster.drops.some(drop=>drop.itemId===piece.id)),'no monster drops '+piece.id);
+  }
+  for(const acquisition of ['craft','dungeon'] as const)
+   assert.ok(!launchPreviewItemsV2({...defaultLaunchPreviewFiltersV2,classScope:'all',acquisition},undefined).some(piece=>partyEventPieceById(piece.id)),'the Workshop does not list it ('+acquisition+')');
+  for(const {classId} of EQUIPMENT_V2_CLASS_WEAPONS)for(const level of [1,12,26,40,56,60])
+   assert.ok(!Object.values(guildBossReferenceGearV1(classId,level)).some(id=>partyEventPieceById(id!)),'it does not raise the Guild boss bar: '+classId+' '+level);
+  const fresh={account:{unlockedCombatCompanionIds:[] as string[]}};
+  assert.ok(!visibleCombatCompanions(fresh.account as never).some(def=>PARTY_EVENT_COMPANION_IDS.has(def.id)),'the roster does not show the companion');
+  assert.ok(PARTY_SIGIL_COLLECTIBLES_DISCOVERABLE===false&&PARTY_SIGIL_COMPANIONS_DISCOVERABLE===false,'pets, frames, scenes and the companion show only to their owner until the release');
   for(const [band,difficulty,only,expected] of [[1,'standard',false,60],[3,'heroic',false,135],[6,'heroic',false,216],[3,'heroic',true,30],[6,'veteran',true,41]] as const)
    assert.equal(partySigilsForReward({band,difficulty,participationOnly:only}),expected);
   assert.ok(sql.includes('case when p_participation_only then 10+4*p_band else 40+20*p_band end')&&sql.includes("when 'veteran' then 1.2 when 'heroic' then 1.35"),'the SQL Sigil formula is the same one');

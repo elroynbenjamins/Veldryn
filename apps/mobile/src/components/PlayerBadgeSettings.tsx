@@ -2,6 +2,7 @@ import {accountText,accountError} from '../i18n/account';
 import {recentScreenText} from '../i18n/recent-screens';
 import type {Language} from '../i18n/languages';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {textA} from '../i18n/screen-copy-a';
 import {useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import {usePlayerBadges,type BadgeState} from '../online/PlayerBadgeProvider';
@@ -114,7 +115,7 @@ export function PlayerBadgeSettingsView({language:languageOverride,badges}:{lang
    ?r('Tap a badge to wear it beside your name in chat, parties, guilds and rankings.')
    :r('Tap up to {count} badges to feature on your profile, in the order you tap them. Tap a featured badge again to remove it.',{count:MAX_FEATURED_PLAYER_BADGES})}</Text>
 
-  {slot==='profile'&&full?<Text accessibilityLiveRegion="polite" style={[s.fullNotice,{color:C.info,backgroundColor:C.infoSurface,borderColor:C.selectionLine}]}>All three profile slots are filled. Remove a featured badge to choose another.</Text>:null}
+  {slot==='profile'&&full?<Text accessibilityLiveRegion="polite" style={[s.fullNotice,{color:C.info,backgroundColor:C.infoSurface,borderColor:C.selectionLine}]}>{textA(language,'All three profile slots are filled. Remove a featured badge to choose another.')}</Text>:null}
 
   <View style={s.section}>
    <View style={s.sectionHeading}>

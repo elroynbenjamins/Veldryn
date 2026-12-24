@@ -1,3 +1,5 @@
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {textD} from '../i18n/screen-copy-d';
 import {useMemo,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import {GameButton} from './GameButton';
@@ -20,16 +22,17 @@ export function WhatsNewModal({mode='highlights',onModeChange,visible,currentVer
  onClose:()=>void;
 }){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
+ const language=useGameLanguage(),t=(source:string,params?:Record<string,string|number>)=>textD(language,source,params);
  const [expanded,setExpanded]=useState<Record<string,boolean>>({});
  const renderNote=(note:ReleaseNote)=>{
   const sections=note.details??[];
   if(mode==='highlights')return note.highlights.map((highlight,index)=><Text key={index} style={s.line}>• {highlight}</Text>);
-  if(!sections.length)return <View style={s.legacy}><Text style={s.muted}>Detailed notes are not available for this release. Highlights:</Text>{note.highlights.map((highlight,index)=><Text key={index} style={s.line}>• {highlight}</Text>)}</View>;
+  if(!sections.length)return <View style={s.legacy}><Text style={s.muted}>{t('Detailed notes are not available for this release. Highlights:')}</Text>{note.highlights.map((highlight,index)=><Text key={index} style={s.line}>• {highlight}</Text>)}</View>;
   return sections.map(section=>{
    const key=note.version+':'+section.category,open=!!expanded[key];
    return <View key={key} style={s.section}>
     <Pressable accessibilityRole="button" accessibilityState={{expanded:open}} onPress={()=>setExpanded(old=>({...old,[key]:!open}))} style={s.sectionHeader}>
-     <Text style={s.sectionTitle}>{section.category}</Text><Text style={s.count}>{section.entries.length}</Text><Text style={s.count}>{open?'−':'+'}</Text>
+     <Text style={s.sectionTitle}>{t(section.category)}</Text><Text style={s.count}>{section.entries.length}</Text><Text style={s.count}>{open?'−':'+'}</Text>
     </Pressable>
     {open?<View style={s.entries}>{section.entries.map((entry,index)=><Text key={index} style={s.line}>• {entry}</Text>)}</View>:null}
    </View>;
@@ -38,18 +41,18 @@ export function WhatsNewModal({mode='highlights',onModeChange,visible,currentVer
  const installedNotes=notes.filter(note=>compareReleaseVersions(note.version,currentVersion)<=0).slice(0,8);
  const upcomingNotes=notes.filter(note=>compareReleaseVersions(note.version,currentVersion)>0).slice(0,2);
  return <GameModalSurface visible={visible} onClose={onClose} reduceMotion={reduceMotion} presentation="dialog">
-  <GameModalHeader domain="events" eyebrow="VELDRYN RELEASES" title={mode==='details'?'Detailed Patch Notes':"What's New"} onClose={onClose}/>
-  <Text style={s.current}>Installed version {currentVersion}</Text>
-  {onModeChange?<View style={s.modeRow}>{(['highlights','details'] as const).map(item=><Pressable key={item} accessibilityRole="tab" accessibilityState={{selected:mode===item}} onPress={()=>onModeChange(item)} style={[s.modeButton,mode===item&&s.modeSelected]}><Text style={[s.modeText,mode===item&&s.modeTextSelected]}>{item==='highlights'?'Highlights':'Detailed'}</Text></Pressable>)}</View>:null}
+  <GameModalHeader domain="events" eyebrow={t('VELDRYN RELEASES')} title={t(mode==='details'?'Detailed Patch Notes':"What's New")} onClose={onClose}/>
+  <Text style={s.current}>{t('Installed version {version}',{version:currentVersion})}</Text>
+  {onModeChange?<View style={s.modeRow}>{(['highlights','details'] as const).map(item=><Pressable key={item} accessibilityRole="tab" accessibilityState={{selected:mode===item}} onPress={()=>onModeChange(item)} style={[s.modeButton,mode===item&&s.modeSelected]}><Text style={[s.modeText,mode===item&&s.modeTextSelected]}>{t(item==='highlights'?'Highlights':'Detailed')}</Text></Pressable>)}</View>:null}
   <ScrollView style={s.scroll} contentContainerStyle={s.content} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
    {installedNotes.length?installedNotes.map(note=>{const date=formatReleaseNoteDate(note.publishedAt);return <View key={note.version} style={s.release}>
     <View style={s.head}><Text style={s.title}>{note.title}</Text><View style={s.meta}><Text style={s.version}>v{note.version}</Text>{date?<Text style={s.date}>{date}</Text>:null}</View></View>
     {renderNote(note)}
-   </View>}):<Text style={s.muted}>Release notes will appear here when the next update is published.</Text>}
-   {upcomingNotes.length>0&&updateAvailable?<View style={s.release}><Text style={s.title}>Available in the latest update</Text>{upcomingNotes.map(note=>{const date=formatReleaseNoteDate(note.publishedAt);return <View key={note.version} style={s.upcoming}><View style={s.head}><Text style={s.upcomingTitle}>{note.title}</Text><View style={s.meta}><Text style={s.version}>v{note.version}</Text>{date?<Text style={s.date}>{date}</Text>:null}</View></View>{mode==='details'?renderNote(note):note.highlights.slice(0,4).map((highlight,index)=><Text key={index} style={s.line}>• {highlight}</Text>)}</View>})}</View>:null}
+   </View>}):<Text style={s.muted}>{t('Release notes will appear here when the next update is published.')}</Text>}
+   {upcomingNotes.length>0&&updateAvailable?<View style={s.release}><Text style={s.title}>{t('Available in the latest update')}</Text>{upcomingNotes.map(note=>{const date=formatReleaseNoteDate(note.publishedAt);return <View key={note.version} style={s.upcoming}><View style={s.head}><Text style={s.upcomingTitle}>{note.title}</Text><View style={s.meta}><Text style={s.version}>v{note.version}</Text>{date?<Text style={s.date}>{date}</Text>:null}</View></View>{mode==='details'?renderNote(note):note.highlights.slice(0,4).map((highlight,index)=><Text key={index} style={s.line}>• {highlight}</Text>)}</View>})}</View>:null}
   </ScrollView>
-  {updateAvailable?<View style={s.update}><Text style={s.updateTitle}>Update available{latestVersion?' · v'+latestVersion:''}</Text><Text style={s.muted}>A newer release is on Google Play. You can continue playing this version until the required minimum changes.</Text><GameButton title="Update on Google Play" onPress={onUpdate}/></View>:null}
-  <GameButton title="Continue playing" tone="secondary" onPress={onClose}/>
+  {updateAvailable?<View style={s.update}><Text style={s.updateTitle}>{t('Update available')}{latestVersion?' · v'+latestVersion:''}</Text><Text style={s.muted}>{t('A newer release is on Google Play. You can continue playing this version until the required minimum changes.')}</Text><GameButton title={t('Update on Google Play')} onPress={onUpdate}/></View>:null}
+  <GameButton title={t('Continue playing')} tone="secondary" onPress={onClose}/>
  </GameModalSurface>;
 }
 function styles(C:ThemeColors){return StyleSheet.create({

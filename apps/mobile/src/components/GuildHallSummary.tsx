@@ -10,6 +10,8 @@ import {guildDailyTokenClaimStatus,type GuildDailyTokenKind} from '../core/guild
 import {typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import {useSocialText} from '../i18n/social';
+import {textB} from '../i18n/screen-copy-b';
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
 
 type ClaimRow={id:string;title:string;tokens:number;run:()=>Promise<number>};
 
@@ -35,7 +37,7 @@ function readyClaims(snapshot:GuildTokenShopSnapshot|null):ClaimRow[]{
  * Activities -> Muster and Hall -> Shop -> Earn.
  */
 export function GuildHallSummary({onOpenMuster,onOpenShop,onRewardsChanged,compact=false}:{onOpenMuster:()=>void;onOpenShop:()=>void;onRewardsChanged?:()=>void|Promise<unknown>;compact?:boolean}){
- const C=useGameTheme(),st=useSocialText(),s=useMemo(()=>makeStyles(C),[C]);
+ const C=useGameTheme(),st=useSocialText(),language=useGameLanguage(),tx=(source:string,params?:Record<string,string|number>)=>textB(language,source,params),s=useMemo(()=>makeStyles(C),[C]);
  const {width,fontScale}=useWindowDimensions(),stackHome=width<350||fontScale>=1.3;
  const [muster,setMuster]=useState<OnlineGuildMusterState|null>(null);
  const [shop,setShop]=useState<GuildTokenShopSnapshot|null>(null);
@@ -66,18 +68,19 @@ export function GuildHallSummary({onOpenMuster,onOpenShop,onRewardsChanged,compa
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[]);
 
- const claims=readyClaims(loading?null:shop);
+ // Event ids have no table row, so their titles pass through unchanged.
+ const claims=readyClaims(loading?null:shop).map(row=>({...row,title:tx(row.title)}));
 
  const claim=async(row:ClaimRow)=>{
   if(claimPending.current)return;
   claimPending.current=true;setBusy(row.id);setNotice('');setNoticeError(false);
   try{
    const credited=await row.run();
-   setNotice(credited?`+${credited} Guild Tokens`:'Already claimed, or weekly cap reached.');
+   setNotice(credited?tx('+{count} Guild Tokens',{count:credited}):tx('Already claimed, or weekly cap reached.'));
    try{await onRewardsChanged?.();}catch{/* credited reward must remain successful */}
    await load();
   }catch(reason){
-   setNoticeError(true);setNotice(reason instanceof Error?reason.message:'Could not claim right now.');
+   setNoticeError(true);setNotice(reason instanceof Error?reason.message:tx('Could not claim right now.'));
    await load();
   }finally{claimPending.current=false;if(mounted.current)setBusy('');}
  };
@@ -91,7 +94,7 @@ export function GuildHallSummary({onOpenMuster,onOpenShop,onRewardsChanged,compa
    }
    for(const row of claims){try{total+=await row.run();}catch{failed++;}}
    setNoticeError(failed>0);
-   setNotice((total?`+${total} Guild Tokens claimed`:'No rewards claimed')+(failed?` · ${failed} claim${failed===1?'':'s'} failed. Retry remaining rewards.`:''));
+   setNotice((total?tx('+{count} Guild Tokens claimed',{count:total}):tx('No rewards claimed'))+(failed?' · '+tx(failed===1?'{count} claim failed. Retry remaining rewards.':'{count} claims failed. Retry remaining rewards.',{count:failed}):''));
    try{await onRewardsChanged?.();}catch{/* non-fatal */}
    await load();
   }finally{claimPending.current=false;if(mounted.current)setBusy('');}
@@ -101,11 +104,11 @@ export function GuildHallSummary({onOpenMuster,onOpenShop,onRewardsChanged,compa
   claimPending.current=true;setBusy('daily:'+kind);setNotice('');setNoticeError(false);
   try{
    const credited=await claimOnlineGuildDailyTokens(kind);
-   setNotice(credited?`+${credited} Guild Tokens claimed`:'Already claimed or weekly cap reached.');
+   setNotice(credited?tx('+{count} Guild Tokens claimed',{count:credited}):tx('Already claimed or weekly cap reached.'));
    try{await onRewardsChanged?.();}catch{/* credited reward must remain successful */}
   }catch(reason){
    setNoticeError(true);
-   setNotice(reason instanceof Error?reason.message:'Could not claim Guild Tokens. Refresh and try again.');
+   setNotice(reason instanceof Error?reason.message:tx('Could not claim Guild Tokens. Refresh and try again.'));
   }finally{
    await load();
    claimPending.current=false;
@@ -121,15 +124,15 @@ export function GuildHallSummary({onOpenMuster,onOpenShop,onRewardsChanged,compa
  const dailyRewards=(['attendance','contribution'] as const).map(kind=>({
   kind,
   status:loading?'unavailable' as const:guildDailyTokenClaimStatus(shop,muster,kind),
-  title:kind==='attendance'?'Check-in':'Activity',
+  title:tx(kind==='attendance'?'Check-in':'Activity'),
   tokens:Math.min(Math.max(0,(shop?.weeklyCap??0)-(shop?.earnedThisWeek??0)),Math.ceil(10*(10000+(shop?.treasuryBonusBps??0))/10000)),
  }));
  const dailyActions=<View style={s.dailySection}>
   <View style={s.dailyHead}>
-   <Text style={s.dailyHeading}>DAILY TOKEN REWARDS</Text>
-   <Pressable accessibilityRole="button" accessibilityLabel="Refresh daily Guild Token eligibility" disabled={loading||!!busy}
+   <Text style={s.dailyHeading}>{tx('DAILY TOKEN REWARDS')}</Text>
+   <Pressable accessibilityRole="button" accessibilityLabel={tx('Refresh daily Guild Token eligibility')} disabled={loading||!!busy}
     accessibilityState={{disabled:loading||!!busy}} onPress={()=>void load()} style={s.refresh}>
-    <Text style={[s.refreshText,{color:loading||!!busy?C.muted:C.accent}]}>{loading?'Checking…':'Refresh ↻'}</Text>
+    <Text style={[s.refreshText,{color:loading||!!busy?C.muted:C.accent}]}>{tx(loading?'Checking…':'Refresh ↻')}</Text>
    </Pressable>
   </View>
   <View style={s.dailyPair}>
@@ -137,27 +140,27 @@ export function GuildHallSummary({onOpenMuster,onOpenShop,onRewardsChanged,compa
     const ready=reward.status==='ready',claimed=reward.status==='claimed',blocked=reward.status==='locked';
     const enabled=ready&&!busy&&!loading;
     const foreground=ready?C.good:blocked?C.bad:C.muted;
-    const stateText=busy==='daily:'+reward.kind?'Claiming…':ready?'Claim now':claimed?'Claimed today':reward.status==='capped'?'Weekly cap reached':blocked?(reward.kind==='attendance'?'Muster check-in needed':'Finish a hunt or skill action'):'Status unavailable';
-    return <Pressable key={reward.kind} accessibilityRole="button" accessibilityLabel={reward.title+', up to '+reward.tokens+' Guild Tokens, '+stateText}
+    const stateText=tx(busy==='daily:'+reward.kind?'Claiming…':ready?'Claim now':claimed?'Claimed today':reward.status==='capped'?'Weekly cap reached':blocked?(reward.kind==='attendance'?'Muster check-in needed':'Finish a hunt or skill action'):'Status unavailable');
+    return <Pressable key={reward.kind} accessibilityRole="button" accessibilityLabel={tx('{title}, up to {count} Guild Tokens, {state}',{title:reward.title,count:reward.tokens,state:stateText})}
      accessibilityState={{disabled:!enabled,busy:busy==='daily:'+reward.kind}} disabled={!enabled}
      onPress={()=>void claimDaily(reward.kind)}
      style={({pressed})=>[s.dailyTile,{borderColor:ready?C.good:blocked?C.bad:C.line,backgroundColor:ready?C.goodSurface:blocked?C.badSurface:C.panel2},pressed&&s.dailyTilePressed]}>
      <Text style={[s.dailyTitle,{color:C.text}]}>{reward.title}</Text>
-     <Text style={[s.dailyAmount,{color:foreground}]}>{shop?'Up to +'+reward.tokens+' Tokens':'— Tokens'}</Text>
+     <Text style={[s.dailyAmount,{color:foreground}]}>{shop?tx('Up to +{count} Tokens',{count:reward.tokens}):tx('— Tokens')}</Text>
      <Text style={[s.dailyState,{color:foreground}]}>{stateText}</Text>
     </Pressable>;
    })}
   </View>
-  <Text style={s.dailyFootnote}>Complete a hunt or skilling reward, then claim · Resets at 00:00 UTC</Text>
+  <Text style={s.dailyFootnote}>{tx('Complete a hunt or skilling reward, then claim · Resets at 00:00 UTC')}</Text>
  </View>;
 
  const readyDaily=dailyRewards.filter(row=>row.status==='ready');
  const readyCount=readyDaily.length+claims.length;
- const attendanceStatus=loading?'Checking today…':muster?checkedIn?'Checked in today':'Check-in pending':'Muster unavailable';
+ const attendanceStatus=tx(loading?'Checking today…':muster?checkedIn?'Checked in today':'Check-in pending':'Muster unavailable');
  const readyItems=[...readyDaily.map(row=>({id:'daily:'+row.kind,title:row.title,icon:row.kind==='attendance'?'calendar' as const:'skills' as const})),...claims.map(row=>({id:row.id,title:row.title,icon:row.id==='weekly:attendance'?'calendar' as const:row.id==='weekly:project'?'guild' as const:row.id==='weekly:boss'?'dungeon' as const:'events' as const}))];
  // Home "Your to-do" line: one row, a check mark once nothing is waiting, one Claim button.
  if(compact){
-  const balance=shop?shop.balance.toLocaleString()+' Guild Tokens':loading?'Checking Guild Tokens…':'Guild Token balance unavailable';
+  const balance=shop?tx('{count} Guild Tokens',{count:shop.balance.toLocaleString()}):tx(loading?'Checking Guild Tokens…':'Guild Token balance unavailable');
   const done=!loading&&readyCount===0;
   return <View style={[s.homeTodo,stackHome&&s.homeActionStack]}>
    <Pressable accessibilityRole="button" accessibilityLabel={(readyCount>1?st('{count} Guild rewards to claim',{count:readyCount}):readyCount===1?st('One Guild reward to claim'):st('Guild rewards claimed'))+' · '+balance} onPress={readyCount>0?onOpenShop:onOpenMuster} style={({pressed})=>[s.homeTodoMain,pressed&&s.dailyTilePressed]}>
@@ -181,55 +184,55 @@ export function GuildHallSummary({onOpenMuster,onOpenShop,onRewardsChanged,compa
    <View style={s.row}>
     <View style={s.heroIcon}><ThemedIcon name="guild" size={30}/></View>
     <View style={s.flex}>
-     <Text style={s.kicker}>DAILY MUSTER</Text>
-     <Text style={s.heroTitle}>Show up with your Guild</Text>
+     <Text style={s.kicker}>{tx('DAILY MUSTER')}</Text>
+     <Text style={s.heroTitle}>{tx('Show up with your Guild')}</Text>
     </View>
-    <StatusPill label={checkedIn?'CHECKED IN':'CHECK-IN DUE'} tone={checkedIn?'good':'warning'}/>
+    <StatusPill label={tx(checkedIn?'CHECKED IN':'CHECK-IN DUE')} tone={checkedIn?'good':'warning'}/>
    </View>
    {muster?<View style={s.metrics}>
-    <Metric label="CHECK-IN" value={String(muster.checkInPoints)} C={C} s={s}/>
-    <Metric label="TODAY" value={String(muster.dailyPoints)} C={C} s={s}/>
-    <Metric label="RALLY" value={`${rallyPct}%`} C={C} s={s}/>
-    {muster.hallBonusBps>0?<Metric label="HALL BONUS" value={`+${Math.round(muster.hallBonusBps/100)}%`} C={C} s={s}/>:null}
-   </View>:<Text style={s.copy}>{loading?'Checking today’s attendance…':'Join a Guild to take part in daily Muster.'}</Text>}
-   <Text style={s.hint}>{checkedIn
+    <Metric label={tx('CHECK-IN')} value={String(muster.checkInPoints)} C={C} s={s}/>
+    <Metric label={tx('TODAY')} value={String(muster.dailyPoints)} C={C} s={s}/>
+    <Metric label={tx('RALLY')} value={`${rallyPct}%`} C={C} s={s}/>
+    {muster.hallBonusBps>0?<Metric label={tx('HALL BONUS')} value={`+${Math.round(muster.hallBonusBps/100)}%`} C={C} s={s}/>:null}
+   </View>:<Text style={s.copy}>{tx(loading?'Checking today’s attendance…':'Join a Guild to take part in daily Muster.')}</Text>}
+   <Text style={s.hint}>{tx(checkedIn
     ?'Attendance is recorded. Combat and skilling keep adding Muster automatically for the rest of the day.'
-    :'Opening the Guild records today’s attendance. Combat and skilling then add Muster automatically.'}</Text>
-   <GameButton compact tone="secondary" title="Open Muster & Rally" onPress={onOpenMuster}/>
+    :'Opening the Guild records today’s attendance. Combat and skilling then add Muster automatically.')}</Text>
+   <GameButton compact tone="secondary" title={tx('Open Muster & Rally')} onPress={onOpenMuster}/>
   </Panel>
 
   {/* TOKENS + CLAIM */}
   <Panel style={s.wallet}>
    <View style={s.row}>
     <View style={s.flex}>
-     <Text style={s.kicker}>GUILD TOKENS</Text>
+     <Text style={s.kicker}>{tx('GUILD TOKENS')}</Text>
      <View style={s.balRow}>
       <Text style={s.balance}>{shop?shop.balance.toLocaleString():'—'}</Text>
-      <Text style={s.balUnit}>Tokens</Text>
+      <Text style={s.balUnit}>{tx('Tokens')}</Text>
      </View>
     </View>
-    {treasury>0?<View style={s.treasury}><Text style={s.treasuryText}>Treasury +{treasury}%</Text></View>:null}
+    {treasury>0?<View style={s.treasury}><Text style={s.treasuryText}>{tx('Treasury +{percent}%',{percent:treasury})}</Text></View>:null}
    </View>
    {shop?<View style={s.cap}>
-    <View style={s.capRow}><Text style={s.capLabel}>Earned this week</Text><Text style={s.capValue}>{shop.earnedThisWeek} / {shop.weeklyCap}</Text></View>
+    <View style={s.capRow}><Text style={s.capLabel}>{tx('Earned this week')}</Text><Text style={s.capValue}>{shop.earnedThisWeek} / {shop.weeklyCap}</Text></View>
     <View style={s.track}><View style={[s.fill,{width:(weeklyPct+'%') as `${number}%`,backgroundColor:C.accent}]}/></View>
    </View>:null}
 
-   <GameButton compact tone="secondary" title="Open Guild Token Shop" onPress={onOpenShop}/>
+   <GameButton compact tone="secondary" title={tx('Open Guild Token Shop')} onPress={onOpenShop}/>
    {dailyActions}
    {notice?<Text accessibilityLiveRegion="polite" style={[s.notice,{color:noticeError?C.bad:C.good}]}>{notice}</Text>:null}
    <View style={s.claimHead}>
-    <Text style={s.claimKicker}>{claims.length?'Other rewards ready':'Other weekly/event rewards'}</Text>
-    {claims.length>1?<GameButton compact title="Claim all" loading={busyAll} disabled={!!busy} onPress={()=>void claimAll()}/>:null}
+    <Text style={s.claimKicker}>{tx(claims.length?'Other rewards ready':'Other weekly/event rewards')}</Text>
+    {claims.length>1?<GameButton compact title={tx('Claim all')} loading={busyAll} disabled={!!busy} onPress={()=>void claimAll()}/>:null}
    </View>
    {claims.map(row=><View key={row.id} style={s.claim}>
     <View style={s.flex}>
      <Text style={s.claimTitle}>{row.title}</Text>
-     <Text style={s.claimMeta}><Text style={s.amt}>+{row.tokens}</Text> Tokens · ready</Text>
+     <Text style={s.claimMeta}><Text style={s.amt}>+{row.tokens}</Text> {tx('Tokens · ready')}</Text>
     </View>
-    <GameButton compact title="Claim" loading={busy===row.id} disabled={!!busy} onPress={()=>void claim(row)}/>
+    <GameButton compact title={tx('Claim')} loading={busy===row.id} disabled={!!busy} onPress={()=>void claim(row)}/>
    </View>)}
-   {!claims.length&&shop?<Text style={s.copy}>Weekly and event bonuses appear here when ready to claim.</Text>:null}
+   {!claims.length&&shop?<Text style={s.copy}>{tx('Weekly and event bonuses appear here when ready to claim.')}</Text>:null}
   </Panel>
  </View>;
 }

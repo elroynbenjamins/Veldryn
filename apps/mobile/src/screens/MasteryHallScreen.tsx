@@ -1,3 +1,4 @@
+import {textD} from '../i18n/screen-copy-d';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {progressionT,progressionText,type ProgressionKey} from '../i18n/progression';
@@ -183,7 +184,8 @@ function HeroStats({items,styles:s}:{items:readonly {label:string;value:string;s
 }
 
 function MasteryRow({row,styles:s,C,E,num,unit,subtitle,nextLabel,badge,onPress}:{row:MasteryBrowserRow;styles:ReturnType<typeof makeStyles>;C:ThemeColors;E:ReturnType<typeof equipmentTheme>;num:(value:number)=>string;unit:string;subtitle:string;nextLabel:string;badge?:string;onPress:()=>void}){
- return <Pressable accessibilityRole="button" accessibilityLabel={row.name+' · Rank '+row.rank+' of '+row.maxRank} onPress={onPress} style={({pressed})=>[s.row,row.mastered&&{borderColor:C.good,backgroundColor:C.goodSurface},pressed&&s.pressed]}>
+ const language=useGameLanguage();
+ return <Pressable accessibilityRole="button" accessibilityLabel={textD(language,'{name} · Rank {rank} of {max}',{name:row.name,rank:row.rank,max:row.maxRank})} onPress={onPress} style={({pressed})=>[s.row,row.mastered&&{borderColor:C.good,backgroundColor:C.goodSurface},pressed&&s.pressed]}>
   <View style={s.rowTop}>
    <View style={[s.art,{borderColor:row.accent??E.goldSoft}]}><LineworkIcon name={rowGlyph(row)} size={22} tint={row.accent??E.goldSoft}/></View>
    <View style={s.flex}><Text style={s.rowName}>{row.name}</Text><Text style={s.meta}>{subtitle}</Text></View>

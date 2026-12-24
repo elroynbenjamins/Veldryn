@@ -203,8 +203,8 @@ function combatPreviewRecovery(){
  const app=fs.readFileSync(path.join(__dirname,'../App.tsx'),'utf8');
  assert.ok(app.includes('captureCombatPresentation(state.activity?.kind===\'combat\',()=>previewActivityReward(state,now))'),'Early tutorial preview also guarded');
  assert.ok(app.includes('activityPreviewResult?.ok===false')&&app.includes('Combat recovery'));
- assert.ok(app.includes('title="Settle and stop activity"')&&app.includes('onPress={()=>changeActivity()}'));
- assert.ok(app.includes('title="Retry pending action"')&&app.includes('onPress={()=>perform()}'));
+ assert.ok(app.includes("title={textA(state.settings.language,'Settle and stop activity')}")&&app.includes('onPress={()=>changeActivity()}'));
+ assert.ok(app.includes("title={textA(state.settings.language,'Retry pending action')}")&&app.includes('onPress={()=>perform()}'));
  assert.ok(app.includes('const preview=activityPreviewResult.value;'));
  const home=fs.readFileSync(path.join(__dirname,'../src/screens/HomeScreen.tsx'),'utf8');
  assert.ok(home.includes("captureCombatPresentation(state.activity?.kind==='combat',()=>{")&&home.includes('return {rate,cycle:activityCycleSeconds(state,nowMs),levelPace:activeActivityLevelPace(state,rate.xpPerHour)}'),'Independent Home forecast must be guarded too');

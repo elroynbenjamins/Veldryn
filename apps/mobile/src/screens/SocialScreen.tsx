@@ -6,6 +6,7 @@ import {recentScreenText} from '../i18n/recent-screens';
 import {labelCaseV2} from '../ui/label-case';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {useGameplayText} from '../i18n/gameplay';
+import {textA} from '../i18n/screen-copy-a';
 import {usePartyProgressUiText} from '../i18n/party-progress-ui';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {socialLabel,socialExpiry} from '../i18n/social';
@@ -263,7 +264,7 @@ export function SocialScreen({mode='legacy',initialTab='party',characterLevel=0,
  <PartyCreateSheet visible={showPartyCreate} busy={busy} activityLevel={activityLevel} language={partyLanguage} minimumLevel={minimumLevel} shortName={shortName} editing={showPartyPrefsEdit} error={error} onActivityLevel={setActivityLevel} onLanguage={setPartyLanguage} onMinimumLevel={setMinimumLevel} onShortName={setShortName} onClose={()=>{setShowPartyCreate(false);setShowPartyPrefsEdit(false)}} onCreate={savePartyPreferences}/>
  <GameModalSurface visible={showPartyCreated} presentation="dialog" onClose={()=>setShowPartyCreated(false)}>
   <GameModalHeader domain="social" eyebrow={labelCaseV2(gl('PARTY CREATED'),language)} title={gl('Your Party is ready')} onClose={()=>setShowPartyCreated(false)}/>
-  <View style={s.createdBody}><Text style={s.text}>Your {partyActivityLabel(activityLevel)} Party is ready. All classes are welcome.</Text>
+  <View style={s.createdBody}><Text style={s.text}>{textA(language,'Your {activity} Party is ready. All classes are welcome.',{activity:textA(language,activityLevel==='active'?'Active play':partyActivityLabel(activityLevel))})}</Text>
    <GameButton title={gl('Find members')} disabled={busy} onPress={()=>{setShowPartyCreated(false);post('party_recruiting')}}/>
    <GameButton title={gl('Later')} tone="secondary" onPress={()=>setShowPartyCreated(false)}/>
   </View>

@@ -1,3 +1,5 @@
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {textD} from '../i18n/screen-copy-d';
 import {useMemo,type ReactNode} from 'react';
 import {Pressable,StyleSheet,Text,View,type StyleProp,type ViewStyle} from 'react-native';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -15,9 +17,9 @@ export function DisclosureMark({expanded}:{expanded:boolean}){
 export function DisclosureControl({label,expanded,onPress,compact=false,mark=true}:{
  label:string;expanded:boolean;onPress:()=>void;compact?:boolean;mark?:boolean;
 }){
- const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
+ const C=useGameTheme(),s=useMemo(()=>styles(C),[C]),language=useGameLanguage();
  return <Pressable accessibilityRole="button" accessibilityLabel={label}
-  accessibilityState={{expanded}} accessibilityHint={expanded?'Collapse this section':'Expand this section'}
+  accessibilityState={{expanded}} accessibilityHint={textD(language,expanded?'Collapse this section':'Expand this section')}
   onPress={onPress} style={({pressed})=>[s.control,expanded&&s.controlOpen,
    compact&&s.compact,!mark&&{minWidth:0,paddingRight:11,justifyContent:'center'},pressed&&s.pressed]}>
   <Text numberOfLines={1} style={[s.label,expanded&&s.labelOpen]}>{label}</Text>

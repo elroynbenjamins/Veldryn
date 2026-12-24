@@ -6,6 +6,8 @@ import {gameplayAccentV2,type GameplayDomainV2} from '../theme/gameplay-identity
 import {compareReleaseVersions,formatReleaseNoteDate,releaseNoteCategories,type ReleaseNote,type ReleaseNoteCategory} from '../core/release-notes';
 import {useGameTheme} from '../theme/ThemeContext';
 import {radii,spacing,type ThemeColors} from '../theme/theme';
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {textC} from '../i18n/screen-copy-c';
 
 type DisplayCategory=ReleaseNoteCategory|'Release highlights';
 type DisplaySection={category:DisplayCategory;entries:string[]};
@@ -85,7 +87,7 @@ export function DetailedPatchNotesScreen({
   onUpdate?:()=>void|Promise<void>;
   onBack:()=>void;
 }){
-  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
+  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),language=useGameLanguage();
   const releases=useMemo(()=>visiblePatchReleases(notes,currentVersion,latestVersion,updateAvailable),
     [notes,currentVersion,latestVersion,updateAvailable]);
   const [selectedVersion,setSelectedVersion]=useState<string>();
@@ -94,22 +96,22 @@ export function DetailedPatchNotesScreen({
 
   return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     <View style={s.topRow}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Back to Account" onPress={onBack} style={({pressed})=>[s.backButton,pressed&&s.pressed]}>
-        <Text style={s.backIcon}>‹</Text><Text style={s.backText}>Account</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={textC(language,'Back to Account')} onPress={onBack} style={({pressed})=>[s.backButton,pressed&&s.pressed]}>
+        <Text style={s.backIcon}>‹</Text><Text style={s.backText}>{textC(language,'Account')}</Text>
       </Pressable>
     </View>
     <View style={s.hero}>
-      <Text accessibilityRole="header" style={s.heading}>Detailed Patch Notes</Text>
-      <Text style={s.subtitle}>Changes from the latest five versions.</Text>
+      <Text accessibilityRole="header" style={s.heading}>{textC(language,'Detailed Patch Notes')}</Text>
+      <Text style={s.subtitle}>{textC(language,'Changes from the latest five versions.')}</Text>
     </View>
     {releases.length?<View style={s.versionBlock}>
-      <Text style={s.sectionLabel}>RELEASES</Text>
+      <Text style={s.sectionLabel}>{textC(language,'RELEASES')}</Text>
       <View style={s.versionRow} accessibilityRole="tablist">
         {releases.map(note=>{
           const selected=note.version===selectedNote?.version;
           const upcoming=compareReleaseVersions(note.version,currentVersion)>0;
           return <Pressable key={note.version} accessibilityRole="tab" accessibilityState={{selected}}
-            accessibilityLabel={'Version '+note.version+(upcoming?', update available':'')}
+            accessibilityLabel={textC(language,upcoming?'Version {version}, update available':'Version {version}',{version:note.version})}
             onPress={()=>setSelectedVersion(note.version)}
             style={({pressed})=>[s.versionTab,selected&&s.versionSelected,pressed&&s.pressed]}>
             <Text style={[s.versionText,selected&&s.versionTextSelected]}>v{note.version}</Text>
@@ -120,8 +122,8 @@ export function DetailedPatchNotesScreen({
     </View>:null}
     {selectedNote?<ReleaseDetails key={selectedNote.version} note={selectedNote} upcoming={selectedIsUpcoming}
       latestVersion={latestVersion} onUpdate={onUpdate} s={s} C={C}/>
-      :<View style={s.emptyCard}><Text style={s.emptyTitle}>No release notes available</Text>
-        <Text style={s.subtitle}>Published release notes will appear here.</Text></View>}
+      :<View style={s.emptyCard}><Text style={s.emptyTitle}>{textC(language,'No release notes available')}</Text>
+        <Text style={s.subtitle}>{textC(language,'Published release notes will appear here.')}</Text></View>}
   </ScrollView>;
 }
 
@@ -129,6 +131,7 @@ function ReleaseDetails({note,upcoming,latestVersion,onUpdate,s,C}:{
   note:ReleaseNote;upcoming:boolean;latestVersion?:string;onUpdate?:()=>void|Promise<void>;s:ReturnType<typeof makeStyles>;C:ThemeColors;
 }){
   const sections=useMemo(()=>patchNoteSections(note),[note]);
+  const language=useGameLanguage();
   const structured=!!note.details?.some(section=>section.entries.length);
   const [expanded,setExpanded]=useState<ReadonlySet<DisplayCategory>>(()=>new Set());
   const allExpanded=sections.length>0&&sections.every(section=>expanded.has(section.category));
@@ -144,15 +147,15 @@ function ReleaseDetails({note,upcoming,latestVersion,onUpdate,s,C}:{
   return <>
     <View style={s.releaseHero}>
       <Text accessibilityRole="header" style={s.releaseTitle}>{note.title}</Text>
-      <Text style={s.releaseMeta}>v{note.version}{date?' · '+date:''}{upcoming?' · Update available':''}</Text>
-      <Text style={s.releaseIntro}>{count} {structured?'changes':'recorded highlights'} · {sections.length} {sections.length===1?'category':'categories'}</Text>
+      <Text style={s.releaseMeta}>v{note.version}{date?' · '+date:''}{upcoming?' · '+textC(language,'Update available'):''}</Text>
+      <Text style={s.releaseIntro}>{textC(language,structured?'{count} changes':'{count} recorded highlights',{count})} · {textC(language,sections.length===1?'{count} category':'{count} categories',{count:sections.length})}</Text>
     </View>
     {sections.length?<View style={s.notesArea}>
       <View style={s.changesHeader}>
-        <Text style={s.sectionLabel}>CHANGES BY CATEGORY</Text>
+        <Text style={s.sectionLabel}>{textC(language,'CHANGES BY CATEGORY')}</Text>
         <Pressable accessibilityRole="button" onPress={()=>setExpanded(allExpanded?new Set():new Set(sections.map(section=>section.category)))}
           style={({pressed})=>[s.expandButton,pressed&&s.pressed]}>
-          <Text style={s.expandText}>{allExpanded?'Collapse all':'Expand all'}</Text>
+          <Text style={s.expandText}>{textC(language,allExpanded?'Collapse all':'Expand all')}</Text>
         </Pressable>
       </View>
       {sections.map(section=>{
@@ -161,13 +164,13 @@ function ReleaseDetails({note,upcoming,latestVersion,onUpdate,s,C}:{
         const color=categoryColor(C,visual.domain);
         return <View key={section.category} style={[s.categoryCard,open&&{borderColor:color+'80'}]}>
           <Pressable accessibilityRole="button" accessibilityState={{expanded:open}}
-            accessibilityLabel={categoryLabels[section.category]+', '+section.entries.length+' entries'}
+            accessibilityLabel={textC(language,'{category}, {count} entries',{category:textC(language,categoryLabels[section.category]),count:section.entries.length})}
             onPress={()=>toggle(section.category)} style={({pressed})=>[s.categoryHead,pressed&&s.pressed]}>
             <View style={[s.categoryAccent,{backgroundColor:color}]} accessible={false}/>
             <View style={[s.categoryGlyph,{backgroundColor:color+'18'}]} accessible={false} pointerEvents="none">
               <NavigationLinework name={visual.glyph} size={22} color={color}/>
             </View>
-            <Text style={s.categoryTitle}>{categoryLabels[section.category]}</Text>
+            <Text style={s.categoryTitle}>{textC(language,categoryLabels[section.category])}</Text>
             <Text style={[s.categoryTotal,{color}]}>{section.entries.length}</Text>
             <View style={[s.chevron,open&&s.chevronOpen,open&&{borderColor:color}]} />
           </Pressable>
@@ -179,11 +182,11 @@ function ReleaseDetails({note,upcoming,latestVersion,onUpdate,s,C}:{
         </View>;
       })}
     </View>:null}
-    {!structured?<Text style={s.archiveNote}>Archived highlights · Exact historical values are unavailable.</Text>:null}
+    {!structured?<Text style={s.archiveNote}>{textC(language,'Archived highlights · Exact historical values are unavailable.')}</Text>:null}
     {upcoming&&onUpdate?<View style={s.updateCard}>
-      <View style={s.flex}><Text style={s.updateTitle}>Update available{latestVersion?' · v'+latestVersion:''}</Text>
-        <Text style={s.updateText}>Install the latest version to play with these changes.</Text></View>
-      <GameButton compact title="Update" onPress={onUpdate}/>
+      <View style={s.flex}><Text style={s.updateTitle}>{latestVersion?textC(language,'Update available · v{version}',{version:latestVersion}):textC(language,'Update available')}</Text>
+        <Text style={s.updateText}>{textC(language,'Install the latest version to play with these changes.')}</Text></View>
+      <GameButton compact title={textC(language,'Update')} onPress={onUpdate}/>
     </View>:null}
   </>;
 }

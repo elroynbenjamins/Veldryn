@@ -35,6 +35,10 @@ import {StatIcon,type StatIconKind} from '../components/StatIcon';
 import {statIdentityColor} from '../theme/content-identity';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {profileText} from '../i18n/profile';
+import {textB} from '../i18n/screen-copy-b';
+import {useGameplayText} from '../i18n/gameplay';
+import {battleText} from '../i18n/battle';
+import {companionLabel} from '../i18n/companions';
 
 const MODE_LABELS:Record<ActivityLoadoutCategory,string>={combat:'Combat',dungeon:'Dungeons',region_boss:'Region boss',
  guild_boss:'Guild boss',mining:'Mining',woodcutting:'Woodcutting',fishing:'Fishing',herbalism:'Herbalism'};
@@ -82,6 +86,9 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const {height:windowHeight}=useWindowDimensions();
  const language=useGameLanguage();
+ const tx=useCallback((source:string,params?:Record<string,string|number>)=>textB(language,source,params),[language]);
+ const {gl}=useGameplayText();
+ const loadoutLabel=(index:number)=>tx('Loadout {number}',{number:index+1});
  const character=state.character!;
  const capacity=characterLoadoutSlotCount(state);
  const presets=normalizeCharacterLoadouts(character.savedLoadouts,character.classId,capacity);
@@ -113,10 +120,10 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
    else await onChange(local());
    return true;
   }catch(error){
-   setRepoError(error instanceof Error?error.message:'That loadout change was not saved.');
+   setRepoError(error instanceof Error?error.message:tx('That loadout change was not saved.'));
    return false;
   }
- },[onCommand,onChange]);
+ },[onCommand,onChange,tx]);
  const repoLoad=useCallback(async()=>{
   if(!loadoutRepository||repoPending.current)return;
   const gen=repoEpoch.current;repoPending.current=true;
@@ -154,7 +161,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
   * selected slot alone. Say so here rather than let the numbers look applied. */
  const activationBlocker=repoSlot!==undefined?loadoutActivationBlockerV2(repoView,repoSlot):null;
  const activeLoadoutName=repoView?.activeSlot!==null&&repoView?.activeSlot!==undefined
-  ?(presets[repoView.activeSlot]?.name??repoView.slots.find(x=>x.slot===repoView.activeSlot)?.name??`Loadout ${repoView.activeSlot+1}`)
+  ?(presets[repoView.activeSlot]?.name??repoView.slots.find(x=>x.slot===repoView.activeSlot)?.name??loadoutLabel(repoView.activeSlot))
   :null;
  const treeEffects=repoSlotView?.tree?.effects??[];
  const content=skillsV2PreviewFor(character.classId);
@@ -227,7 +234,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
    {kind:'critChance',label:'Crit Rate',value:displayPercent(stats.critChance)},
    {kind:'critDamage',label:'Crit Damage',value:displayPercent(stats.critMultiplier)},
    {kind:'accuracy',label:'Accuracy',value:displayPercent(stats.accuracy)},
-   {kind:'haste',label:'Speed',value:displayPercent(stats.haste)+' · '+displayPercent(stats.evasion)+' dodge'},
+   {kind:'haste',label:'Speed',value:displayPercent(stats.haste)+' · '+textB(language,'{value} dodge',{value:displayPercent(stats.evasion)})},
   ]},
  ];
 
@@ -256,19 +263,20 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
  const level=faithLevel(state);
  /** One list for the editable per-loadout selections below the build's gear. */
  const bondRows:{key:string;kind:'companion'|'pet'|'faith';group?:string;label:string;name:string;info?:string;art?:ImageSourcePropType}[]=[
-  {key:'companion',kind:'companion',label:'Companion',name:loadoutCompanion?.name??'None',
+  {key:'companion',kind:'companion',label:tx('Companion'),name:loadoutCompanion?.name??tx('None'),
    art:companionId?companionArtSource(companionId):undefined,
-   info:loadoutCompanion?'Lv '+String(state.account.combatCompanionProgress?.[loadoutCompanion.id]?.level??1):undefined},
-  {key:'pet',kind:'pet',label:'Pet',name:loadoutPet?.name??'None',art:petId?petArtSource(petId):undefined},
+   info:loadoutCompanion?tx('Lv {level}',{level:state.account.combatCompanionProgress?.[loadoutCompanion.id]?.level??1}):undefined},
+  {key:'pet',kind:'pet',label:tx('Pet'),name:loadoutPet?.name??tx('None'),art:petId?petArtSource(petId):undefined},
   ...FAITH_BLESSING_GROUPS.map(group=>{
    const id=faithSelections?.[group.id as keyof typeof faithSelections];
    const blessing=id?FAITH_BLESSINGS.find(b=>b.id===id):undefined;
-   return {key:'faith:'+group.id,kind:'faith' as const,group:group.id,label:group.label+' blessing',
-    name:blessing?.name??'None',info:blessing?faithBlessingEffectLabel(blessing):undefined};
+   return {key:'faith:'+group.id,kind:'faith' as const,group:group.id,label:tx('{group} blessing',{group:tx(group.label)}),
+    name:blessing?.name??tx('None'),info:blessing?gl(faithBlessingEffectLabel(blessing)):undefined};
   }),
  ];
 
- const loadoutName=selected?.name??repoSlotView?.name??`Loadout ${selectedIndex+1}`;
+ const storedName=selected?.name??repoSlotView?.name??`Loadout ${selectedIndex+1}`;
+ const loadoutName=selected?.name??repoSlotView?.name??loadoutLabel(selectedIndex);
 
  /** Only what the account actually owns is offered; a blessing above the current
   * faith level is shown but not selectable, so the ladder stays visible. */
@@ -276,18 +284,18 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
   if(!picker)return [];
   if(picker.kind==='companion'){
    const owned=new Set(state.account.unlockedCombatCompanionIds??[]);
-   return [{id:null,name:'None'},...COMBAT_COMPANIONS.filter(c=>owned.has(c.id)).map(c=>{
+   return [{id:null,name:tx('None')},...COMBAT_COMPANIONS.filter(c=>owned.has(c.id)).map(c=>{
     const role=c.role.charAt(0).toUpperCase()+c.role.slice(1);
-    return {id:c.id as string|null,name:c.name,info:'Lv '+String(state.account.combatCompanionProgress?.[c.id]?.level??1)+' · '+role,art:companionArtSource(c.id)};
+    return {id:c.id as string|null,name:c.name,info:tx('Lv {level}',{level:state.account.combatCompanionProgress?.[c.id]?.level??1})+' · '+tx(role),art:companionArtSource(c.id)};
    })];
   }
   if(picker.kind==='pet')
-   return [{id:null,name:'None'},...pets.filter(p=>p.owned).map(p=>({id:p.id as string|null,name:p.name,info:'+'+(p.activeBps/100).toFixed(1)+'% '+COLLECTIBLE_TARGET_LABELS[p.target],art:petArtSource(p.id)}))];
-  return [{id:null,name:'None'},...FAITH_BLESSINGS.filter(b=>faithBlessingGroup(b)===picker.group).map(b=>
+   return [{id:null,name:tx('None')},...pets.filter(p=>p.owned).map(p=>({id:p.id as string|null,name:p.name,info:'+'+(p.activeBps/100).toFixed(1)+'% '+companionLabel(language,COLLECTIBLE_TARGET_LABELS[p.target]),art:petArtSource(p.id)}))];
+  return [{id:null,name:tx('None')},...FAITH_BLESSINGS.filter(b=>faithBlessingGroup(b)===picker.group).map(b=>
    ({id:b.id as string|null,name:b.name,
-     info:faithBlessingEffectLabel(b)+(b.level>level?' · Faith Lv '+String(b.level):''),
+     info:gl(faithBlessingEffectLabel(b))+(b.level>level?' · '+tx('Faith Lv {level}',{level:b.level}):''),
      locked:b.level>level}))];
- },[picker,pets,level,state.account]);
+ },[picker,pets,level,state.account,language,tx,gl]);
 
  const chooseSelection=useCallback(async(value:string|null)=>{
   if(!selected||!picker)return;
@@ -298,9 +306,9 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
     {type:'loadout_selection',args:{id:selected.id,kind:'pet',value}});
    else if(picker.group)await runLoadout(()=>setCharacterLoadoutFaith(state,selected.id,picker.group!,value),
     {type:'loadout_selection',args:{id:selected.id,kind:'faith',group:picker.group,value}});
-  }catch(e){setRepoError(e instanceof Error?e.message:'Could not save that selection.');}
+  }catch(e){setRepoError(e instanceof Error?e.message:tx('Could not save that selection.'));}
   setPicker(null);
- },[selected,picker,state,runLoadout]);
+ },[selected,picker,state,runLoadout,tx]);
 
  const handleSave=useCallback(async(index:number)=>{
   const name=presets[index]?.name??`Loadout ${index+1}`;
@@ -319,8 +327,8 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
   await handleSave(selectedIndex);
  },[handleSave,selectedIndex]);
  const handleRenameStart=useCallback(()=>{
-  setRenameValue(loadoutName);setDialog('rename');setMenuOpen(false);
- },[loadoutName]);
+  setRenameValue(storedName);setDialog('rename');setMenuOpen(false);
+ },[storedName]);
  const handleRenameConfirm=useCallback(async()=>{
   if(selected&&renameValue.trim())await runLoadout(()=>renameCharacterLoadout(state,selected.id,renameValue.trim()),
    {type:'loadout_rename',args:{id:selected.id,name:renameValue.trim()}});
@@ -344,16 +352,16 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
     // note is still shown when the server performs the change.
     const report=applyCharacterLoadoutFullWithReport(state,selected.id);
     if(!await runLoadout(()=>report.state,{type:'loadout_apply',args:{id:selected.id}}))return;
-    if(report.skipped.length)setRepoError('Not available, so left as it is: '
-     +report.skipped.map(id=>{try{return itemDef(id).name}catch{return id}}).join(', '));
+    if(report.skipped.length)setRepoError(tx('Not available, so left as it is: {items}',
+     {items:report.skipped.map(id=>{try{return itemDef(id).name}catch{return id}}).join(', ')}));
    }
    if(loadoutRepository&&repoView&&repoSlot!==undefined){
     const v=await loadoutRepository.execute({action:'activate',slot:repoSlot,expectedRevision:repoView.revision});
     if(repoEpoch.current===gen)setRepoView(v);
    }
-  }catch(e){if(repoEpoch.current===gen)setRepoError(e instanceof Error?e.message:'Could not equip this build.');}
+  }catch(e){if(repoEpoch.current===gen)setRepoError(e instanceof Error?e.message:tx('Could not equip this build.'));}
   finally{if(repoEpoch.current===gen)setRepoBusy(false);}
- },[loadoutRepository,repoView,repoSlot,repoBusy,selected,state,runLoadout]);
+ },[loadoutRepository,repoView,repoSlot,repoBusy,selected,state,runLoadout,tx]);
  const toggleMode=useCallback(async(category:ActivityLoadoutCategory)=>{
   if(!selected)return;
   const bound=bindings.find(b=>b.category===category);
@@ -377,10 +385,10 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
     <Pressable accessibilityRole="button" accessibilityLabel={profileText(language,'Back')} onPress={onClose} style={s.back}>
      <Text style={s.backText}>‹</Text></Pressable>
     <View style={s.flex}>
-     <Text style={s.title}>Loadouts</Text>
-     <Text style={s.sub}>Manage your combat builds.</Text>
+     <Text style={s.title}>{tx('Loadouts')}</Text>
+     <Text style={s.sub}>{tx('Manage your combat builds.')}</Text>
     </View>
-    <Pressable accessibilityRole="button" accessibilityLabel="How loadouts work" onPress={()=>setDialog('help')} style={s.back}>
+    <Pressable accessibilityRole="button" accessibilityLabel={tx('How loadouts work')} onPress={()=>setDialog('help')} style={s.back}>
      <Text style={s.backText}>i</Text></Pressable>
    </View>
 
@@ -388,16 +396,16 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
    <View style={s.switcher} accessibilityRole="tablist">
     {slots.map((preset,index)=>{
      const on=index===selectedIndex;
-     const name=preset?.name??repoView?.slots.find(x=>x.slot===index)?.name??`Loadout ${index+1}`;
+     const name=preset?.name??repoView?.slots.find(x=>x.slot===index)?.name??loadoutLabel(index);
      const isActive=repoView?.activeSlot===index;
      const locked=repoView?.slots.find(x=>x.slot===index)?.allowed===false;
      return <Pressable key={index} accessibilityRole="tab"
       accessibilityState={{selected:on,disabled:locked}} disabled={locked}
-      accessibilityLabel={`Loadout ${index+1}: ${name}${isActive?', equipped':''}`}
+      accessibilityLabel={tx(isActive?'Loadout {number}: {name}, equipped':'Loadout {number}: {name}',{number:index+1,name})}
       onPress={()=>setSelectedIndex(index)} style={[s.loadoutTab,on&&s.loadoutTabOn,locked&&s.loadoutTabLocked]}>
       <View style={s.tabTop}>
        <Text style={s.tabIndex}>{'0'+String(index+1)}</Text>
-       {isActive?<Text style={s.activeDot}>● Active</Text>:locked?<Text style={s.tabIndex}>Locked</Text>:null}
+       {isActive?<Text style={s.activeDot}>{tx('● Active')}</Text>:locked?<Text style={s.tabIndex}>{tx('Locked')}</Text>:null}
       </View>
       <Text numberOfLines={1} style={[s.tabName,on&&s.tabNameOn]}>{name}</Text>
      </Pressable>;
@@ -409,11 +417,11 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
     <View style={s.heroMain}>
      <View style={s.crest}><LineworkIcon name="training" size={30} tint={gameplayAccentV2(C,'quests')}/></View>
      <View style={s.flex}>
-      <Text style={s.eyebrow}>COMBAT LOADOUT</Text>
+      <Text style={s.eyebrow}>{tx('COMBAT LOADOUT')}</Text>
       <Text numberOfLines={1} style={s.heroName}>{loadoutName}</Text>
-      <Text style={s.heroSub}>Lv {character.level} · {CLASS_LABELS[character.classId]}</Text>
+      <Text style={s.heroSub}>{tx('Lv {level}',{level:character.level})} · {CLASS_LABELS[character.classId]}</Text>
      </View>
-     <Pressable accessibilityRole="button" accessibilityLabel="Loadout options"
+     <Pressable accessibilityRole="button" accessibilityLabel={tx('Loadout options')}
       accessibilityState={{expanded:menuOpen}} onPress={()=>setMenuOpen(v=>!v)} style={s.more}>
       <Text style={s.moreText}>⋯</Text></Pressable>
     </View>
@@ -425,50 +433,50 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
           belongs to whatever IS worn, and is not printed here as if it were
           this build's. */}
       {unsavedSlot
-       ?<Text style={s.cpEmpty}>No gear saved</Text>
+       ?<Text style={s.cpEmpty}>{tx('No gear saved')}</Text>
        :<Text style={s.cpValue}>{Math.round(power.total).toLocaleString('en-US')}</Text>}
-      <Text style={s.cpLabel}>Combat Power</Text>
+      <Text style={s.cpLabel}>{tx('Combat Power')}</Text>
      </View>
      {serverActive
-      ?<Text style={s.badge}>✓ Equipped</Text>
+      ?<Text style={s.badge}>{tx('✓ Equipped')}</Text>
       :selected||repoSlotView?.activationAllowed
        ?<Pressable accessibilityRole="button" disabled={repoBusy} onPress={handleEquip} style={[s.equip,repoBusy&&s.equipBusy]}>
-         <Text style={s.equipText}>{repoBusy?'Equipping…':'Equip loadout ›'}</Text></Pressable>
-       :<Text style={s.notReady}>Not equipped</Text>}
+         <Text style={s.equipText}>{tx(repoBusy?'Equipping…':'Equip loadout ›')}</Text></Pressable>
+       :<Text style={s.notReady}>{tx('Not equipped')}</Text>}
     </View>
     {!serverActive&&activationBlocker
-     ?<Text accessibilityRole="alert" style={s.notice}>{activationBlocker}</Text>
+     ?<Text accessibilityRole="alert" style={s.notice}>{tx(activationBlocker)}</Text>
      :null}
     {repoError?<Text style={s.error}>{repoError}</Text>:null}
     {menuOpen?<View style={s.menu}>
-     <Pressable onPress={handleRenameStart} style={s.menuItem}><Text style={s.menuText}>Rename loadout</Text></Pressable>
-     <Pressable onPress={()=>{setMenuOpen(false);setDialog('capture');}} style={s.menuItem}><Text style={s.menuText}>Save worn gear here</Text></Pressable>
-     <Pressable onPress={()=>{setMenuOpen(false);setDialog('mapping');}} style={s.menuItem}><Text style={s.menuText}>Activity mapping</Text></Pressable>
-     <Pressable onPress={()=>{setMenuOpen(false);setDialog('reset');}} style={s.menuItem}><Text style={[s.menuText,s.danger]}>Reset Stats & Skills</Text></Pressable>
+     <Pressable onPress={handleRenameStart} style={s.menuItem}><Text style={s.menuText}>{tx('Rename loadout')}</Text></Pressable>
+     <Pressable onPress={()=>{setMenuOpen(false);setDialog('capture');}} style={s.menuItem}><Text style={s.menuText}>{tx('Save worn gear here')}</Text></Pressable>
+     <Pressable onPress={()=>{setMenuOpen(false);setDialog('mapping');}} style={s.menuItem}><Text style={s.menuText}>{tx('Activity mapping')}</Text></Pressable>
+     <Pressable onPress={()=>{setMenuOpen(false);setDialog('reset');}} style={s.menuItem}><Text style={[s.menuText,s.danger]}>{tx('Reset Stats & Skills')}</Text></Pressable>
     </View>:null}
    </Panel>
 
    {/* Stats */}
    <View style={s.section}>
-    {sectionHead('Stats',<LineworkIcon name="character" size={16} tint={gameplayAccentV2(C,'quests')}/>,
-      unsavedSlot?undefined:{label:'View all',onPress:()=>setDialog('stats')})}
+    {sectionHead(tx('Stats'),<LineworkIcon name="character" size={16} tint={gameplayAccentV2(C,'quests')}/>,
+      unsavedSlot?undefined:{label:tx('View all'),onPress:()=>setDialog('stats')})}
     {unsavedSlot
      ?<Panel style={s.flatPanel}>
-       <Text style={s.emptyTitle}>This build has no gear saved</Text>
-       <Text style={s.emptyBody}>Save worn gear here, from the ⋯ menu, to give it equipment and see its own stats and Combat Power.</Text>
+       <Text style={s.emptyTitle}>{tx('This build has no gear saved')}</Text>
+       <Text style={s.emptyBody}>{tx('Save worn gear here, from the ⋯ menu, to give it equipment and see its own stats and Combat Power.')}</Text>
       </Panel>
      :<><View style={s.statGrid}>{statTiles.map(tile=>
        <View key={tile.label} style={s.statTile}>
         <Text style={[s.statValue,{color:gameplayAccentV2(C,tile.domain)}]} numberOfLines={1}>{tile.value}</Text>
-        <Text style={s.statLabel}>{tile.label}</Text>
+        <Text style={s.statLabel}>{tx(tile.label)}</Text>
        </View>)}</View>
-      {confirmedTree?null:<Text style={s.footnote}>Stat tree bonuses for this build are listed below.</Text>}</>}
+      {confirmedTree?null:<Text style={s.footnote}>{tx('Stat tree bonuses for this build are listed below.')}</Text>}</>}
    </View>
 
    {/* Equipment */}
    <View style={s.section}>
-    {sectionHead('Equipment',<LineworkIcon name="inventory" size={16} tint={gameplayAccentV2(C,'quests')}/>,
-      onEditGear?{label:'Manage',onPress:onEditGear}:undefined)}
+    {sectionHead(tx('Equipment'),<LineworkIcon name="inventory" size={16} tint={gameplayAccentV2(C,'quests')}/>,
+      onEditGear?{label:tx('Manage'),onPress:onEditGear}:undefined)}
     <Panel style={s.flatPanel}>
      <View style={s.gearGrid}>{equippedSlots.map(entry=>
       <View key={entry.slot} style={s.gearSlot}>
@@ -478,21 +486,21 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
          :<Text style={s.gearEmptyMark}>—</Text>}
         {entry.tier?<Text style={s.tier}>T{entry.tier}</Text>:null}
        </View>
-       <Text numberOfLines={1} style={s.gearSlotName}>{entry.label}</Text>
+       <Text numberOfLines={1} style={s.gearSlotName}>{profileText(language,entry.label)}</Text>
       </View>)}</View>
      <View style={s.gearFooter}>
-      <Text numberOfLines={1} style={s.gearSet}>{guidance.weapon} · {guidance.stats}</Text>
-      <Text style={s.muted}>{filledCount}/{EQUIPMENT_SLOT_ORDER.length} equipped</Text>
+      <Text numberOfLines={1} style={s.gearSet}>{tx(guidance.weapon)} · {guidance.stats.split(' · ').map(stat=>tx(stat)).join(' · ')}</Text>
+      <Text style={s.muted}>{tx('{filled}/{total} equipped',{filled:filledCount,total:EQUIPMENT_SLOT_ORDER.length})}</Text>
      </View>
-     {unsavedSlot?<Text style={s.footnote}>No gear is saved here, so this build has no stats of its own. Equipping it keeps what you are wearing and applies only this build's Stat Tree and Skills.</Text>:null}
+     {unsavedSlot?<Text style={s.footnote}>{tx("No gear is saved here, so this build has no stats of its own. Equipping it keeps what you are wearing and applies only this build's Stat Tree and Skills.")}</Text>:null}
     </Panel>
-    <Text style={s.footnote}>Role-set families: {guidance.sets}. Suggestions, not mandatory builds. Actual gear eligibility and owned item instances are checked by the server. Existing items are never rerolled here.</Text>
+    <Text style={s.footnote}>{tx('Role-set families: {sets}. Suggestions, not mandatory builds. Actual gear eligibility and owned item instances are checked by the server. Existing items are never rerolled here.',{sets:guidance.sets})}</Text>
    </View>
 
    {/* Active skills */}
    <View style={s.section}>
-    {sectionHead('Active skills',<LineworkIcon name="skills" size={16} tint={gameplayAccentV2(C,'quests')}/>,
-      {label:'Edit',onPress:()=>onEditSkills(repoSlot)},loadoutSkills.length+' / '+activeSlotTotal)}
+    {sectionHead(tx('Active skills'),<LineworkIcon name="skills" size={16} tint={gameplayAccentV2(C,'quests')}/>,
+      {label:tx('Edit'),onPress:()=>onEditSkills(repoSlot)},loadoutSkills.length+' / '+activeSlotTotal)}
     {loadoutSkills.length
      ?<View style={s.skillGrid}>{loadoutSkills.map((skill,i)=>
        <View key={skill.id} style={s.skillCard}>
@@ -502,41 +510,41 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
           ?<SkillIconV2 classId={character.classId} name={skill.name} variant={skill.variant} size={30}/>
           :<Text style={s.skillFallbackText}>{skill.name.slice(0,2).toUpperCase()}</Text>}
         </View>
-        <Text numberOfLines={2} style={s.skillName}>{skill.name}</Text>
+        <Text numberOfLines={2} style={s.skillName}>{battleText(language,skill.name)}</Text>
         {skill.variant?<Text numberOfLines={1} style={s.skillRole}>{skill.variant}</Text>:null}
        </View>)}</View>
-     :<Panel style={s.flatPanel}><Text style={s.cardValue}>No skills chosen for this build yet.</Text>
-       <GameButton title="Choose skills" tone="secondary" compact onPress={()=>onEditSkills(repoSlot)}/></Panel>}
+     :<Panel style={s.flatPanel}><Text style={s.cardValue}>{tx('No skills chosen for this build yet.')}</Text>
+       <GameButton title={tx('Choose skills')} tone="secondary" compact onPress={()=>onEditSkills(repoSlot)}/></Panel>}
    </View>
 
    {/* Stat tree */}
    <View style={s.section}>
-    {sectionHead('Stat tree',<LineworkIcon name="world" size={16} tint={gameplayAccentV2(C,'quests')}/>,
-      {label:'Edit',onPress:()=>onEditStats(repoSlot)},
-      repoSlotView?.tree?`${repoSlotView.tree.pointsAvailable} left`:undefined)}
+    {sectionHead(tx('Stat tree'),<LineworkIcon name="world" size={16} tint={gameplayAccentV2(C,'quests')}/>,
+      {label:tx('Edit'),onPress:()=>onEditStats(repoSlot)},
+      repoSlotView?.tree?tx('{count} left',{count:repoSlotView.tree.pointsAvailable}):undefined)}
     <Panel style={s.flatPanel}>
      {treeEffects.length
       ?<View style={s.chipGrid}>{treeEffects.slice(0,9).map(effect=>
         <View key={effect.stat} style={s.chip}>
-         <Text numberOfLines={1} style={s.chipLabel}>{effect.label}</Text>
+         <Text numberOfLines={1} style={s.chipLabel}>{tx(effect.label)}</Text>
          <Text style={[s.chipValue,{color:effect.value<0?C.bad:C.good}]}>
           {(effect.value>0?'+':'')+String(Math.round(effect.value*100)/100)+(effect.unit==='flat'?'':'%')}</Text>
         </View>)}</View>
-      :<Text style={s.cardValue}>No stat points assigned to this build yet.</Text>}
+      :<Text style={s.cardValue}>{tx('No stat points assigned to this build yet.')}</Text>}
      {treeEffects.length&&!serverActive
       ?<Text accessibilityRole="alert" style={s.notice}>
-        These bonuses are not live. Only the equipped loadout's stat tree counts towards your character stats{activeLoadoutName?`, and ${activeLoadoutName} is equipped`:''}.{activationBlocker?' '+activationBlocker:' Equip this loadout to use them.'}</Text>
+        {tx("These bonuses are not live. Only the equipped loadout's stat tree counts towards your character stats")}{activeLoadoutName?tx(', and {name} is equipped',{name:activeLoadoutName}):''}.{' '+tx(activationBlocker??'Equip this loadout to use them.')}</Text>
       :null}
-     {talentPoints?<Text style={s.footnote}>{talentPoints} talent points invested.</Text>:null}
+     {talentPoints?<Text style={s.footnote}>{tx('{count} talent points invested.',{count:talentPoints})}</Text>:null}
     </Panel>
    </View>
 
    {/* Allies & Faith */}
    <View style={s.section}>
-    {sectionHead('Allies & Faith',<LineworkIcon name="companions" size={16} tint={gameplayAccentV2(C,'quests')}/>)}
+    {sectionHead(tx('Allies & Faith'),<LineworkIcon name="companions" size={16} tint={gameplayAccentV2(C,'quests')}/>)}
     <Panel style={s.flatPanel}>
      {bondRows.map((row,i)=><Pressable key={row.key} accessibilityRole="button"
-      accessibilityLabel={`${row.label}: ${row.name}. Change.`}
+      accessibilityLabel={tx('{label}: {name}. Change.',{label:row.label,name:row.name})}
       disabled={!selected}
       onPress={()=>setPicker({kind:row.kind,group:row.group,label:row.label})}
       style={({pressed})=>[s.bondRow,i>0&&s.bondRowDivided,pressed&&{opacity:.74},!selected&&{opacity:.5}]}>
@@ -551,22 +559,22 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
       <Text style={s.chevron}>›</Text>
      </Pressable>)}
     </Panel>
-    {selected?<Text style={s.footnote}>Saved with this loadout. Equipping the loadout applies them.</Text>:null}
+    {selected?<Text style={s.footnote}>{tx('Saved with this loadout. Equipping the loadout applies them.')}</Text>:null}
    </View>
 
    {/* Used for */}
    {selected?<View style={s.section}>
-    {sectionHead('Used for',<LineworkIcon name="events" size={16} tint={gameplayAccentV2(C,'quests')}/>,undefined,'Multiple allowed')}
+    {sectionHead(tx('Used for'),<LineworkIcon name="events" size={16} tint={gameplayAccentV2(C,'quests')}/>,undefined,tx('Multiple allowed'))}
     <Panel style={s.flatPanel}>
      {MODE_ORDER.map(cat=>{
       const bound=bindings.find(b=>b.category===cat);
       const on=bound?.slotIndex===selectedIndex;
-      const boundName=bound?presets[bound.slotIndex]?.name??`Loadout ${bound.slotIndex+1}`:undefined;
+      const boundName=bound?presets[bound.slotIndex]?.name??loadoutLabel(bound.slotIndex):undefined;
       return <View key={cat} style={s.assignRow}>
-       <Text style={s.assignLabel}>{MODE_LABELS[cat]}</Text>
+       <Text style={s.assignLabel}>{tx(MODE_LABELS[cat])}</Text>
        <Pressable accessibilityRole="button" accessibilityState={{selected:on}}
         onPress={()=>toggleMode(cat)} style={[s.assignBtn,on&&s.assignBtnOn]}>
-        <Text style={[s.assignBtnText,on&&s.assignBtnTextOn]}>{on?'✓ '+loadoutName:boundName??'Assign'}</Text>
+        <Text style={[s.assignBtnText,on&&s.assignBtnTextOn]}>{on?'✓ '+loadoutName:boundName??tx('Assign')}</Text>
        </Pressable>
       </View>;
      })}
@@ -574,96 +582,98 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
    </View>:null}
 
    {!selected?<Panel style={s.flatPanel}>
-    <Text style={s.cardValue}>Save your current equipment, food and companion into this slot to finish the build.</Text>
-    <GameButton title="Save current build" onPress={()=>handleSave(selectedIndex)}/>
+    <Text style={s.cardValue}>{tx('Save your current equipment, food and companion into this slot to finish the build.')}</Text>
+    <GameButton title={tx('Save current build')} onPress={()=>handleSave(selectedIndex)}/>
    </Panel>:null}
 
    <View style={s.usage}>
     <Text style={s.usageMark}>✓</Text>
     <View style={s.flex}>
-     <Text style={s.usageTitle}>{serverActive?'Equipped combat loadout':'Saved combat loadout'}</Text>
-     <Text style={s.usageText}>{serverActive?'Used when starting combat activities.':'Equip this loadout to use it in combat.'}</Text>
+     <Text style={s.usageTitle}>{tx(serverActive?'Equipped combat loadout':'Saved combat loadout')}</Text>
+     <Text style={s.usageText}>{tx(serverActive?'Used when starting combat activities.':'Equip this loadout to use it in combat.')}</Text>
     </View>
    </View>
   </ScrollView>
 
   <Modal transparent visible={dialog==='rename'} animationType="fade" onRequestClose={()=>setDialog(null)}>
    <View style={s.overlay}><View style={s.dialog}>
-    <Text style={s.dialogTitle}>Rename loadout</Text>
-    <Text style={s.dialogSub}>Give this loadout a name that is easy to recognize.</Text>
+    <Text style={s.dialogTitle}>{tx('Rename loadout')}</Text>
+    <Text style={s.dialogSub}>{tx('Give this loadout a name that is easy to recognize.')}</Text>
     <TextInput style={s.input} value={renameValue} onChangeText={setRenameValue} maxLength={24} autoFocus selectTextOnFocus/>
     <View style={s.dialogRow}>
-     <View style={s.flex}><GameButton title="Cancel" tone="secondary" onPress={()=>setDialog(null)}/></View>
-     <View style={s.flex}><GameButton title="Save name" onPress={handleRenameConfirm}/></View>
+     <View style={s.flex}><GameButton title={tx('Cancel')} tone="secondary" onPress={()=>setDialog(null)}/></View>
+     <View style={s.flex}><GameButton title={tx('Save name')} onPress={handleRenameConfirm}/></View>
     </View>
    </View></View>
   </Modal>
 
   <Modal transparent visible={dialog==='capture'} animationType="fade" onRequestClose={()=>setDialog(null)}>
    <View style={s.overlay}><View style={s.dialog}>
-    <Text style={s.dialogTitle}>Save worn gear to {loadoutName}?</Text>
+    <Text style={s.dialogTitle}>{tx('Save worn gear to {name}?',{name:loadoutName})}</Text>
     <Text style={s.dialogSub}>{filledCount>0
-     ?`This replaces the ${filledCount} item${filledCount===1?'':'s'} saved here with the ${character.equipment?Object.values(character.equipment).filter(Boolean).length:0} you are wearing now, along with your food, pet, blessings and companion. Its stat tree and skills stay as they are.`
-     :'This stores the equipment you are wearing now, along with your food, pet, blessings and companion. Its stat tree and skills stay as they are.'}</Text>
+     ?tx(filledCount===1?'This replaces the {saved} item saved here with the {worn} you are wearing now, along with your food, pet, blessings and companion. Its stat tree and skills stay as they are.'
+       :'This replaces the {saved} items saved here with the {worn} you are wearing now, along with your food, pet, blessings and companion. Its stat tree and skills stay as they are.',
+      {saved:filledCount,worn:character.equipment?Object.values(character.equipment).filter(Boolean).length:0})
+     :tx('This stores the equipment you are wearing now, along with your food, pet, blessings and companion. Its stat tree and skills stay as they are.')}</Text>
     <View style={s.dialogRow}>
-     <View style={s.flex}><GameButton title="Cancel" tone="secondary" onPress={()=>setDialog(null)}/></View>
-     <View style={s.flex}><GameButton title="Save worn gear" onPress={handleCaptureConfirm}/></View>
+     <View style={s.flex}><GameButton title={tx('Cancel')} tone="secondary" onPress={()=>setDialog(null)}/></View>
+     <View style={s.flex}><GameButton title={tx('Save worn gear')} onPress={handleCaptureConfirm}/></View>
     </View>
    </View></View>
   </Modal>
 
   <Modal transparent visible={dialog==='reset'} animationType="fade" onRequestClose={()=>setDialog(null)}>
    <View style={s.overlay}><View style={s.dialog}>
-    <Text style={s.dialogTitle}>Reset {loadoutName}?</Text>
-    <Text style={s.dialogSub}>This clears its stat tree and skill choices. Equipment and activity assignments stay.</Text>
+    <Text style={s.dialogTitle}>{tx('Reset {name}?',{name:loadoutName})}</Text>
+    <Text style={s.dialogSub}>{tx('This clears its stat tree and skill choices. Equipment and activity assignments stay.')}</Text>
     <View style={s.dialogRow}>
-     <View style={s.flex}><GameButton title="Cancel" tone="secondary" onPress={()=>setDialog(null)}/></View>
-     <View style={s.flex}><GameButton title="Reset" onPress={handleResetConfirm}/></View>
+     <View style={s.flex}><GameButton title={tx('Cancel')} tone="secondary" onPress={()=>setDialog(null)}/></View>
+     <View style={s.flex}><GameButton title={tx('Reset')} onPress={handleResetConfirm}/></View>
     </View>
    </View></View>
   </Modal>
 
   <Modal transparent visible={dialog==='mapping'} animationType="fade" onRequestClose={()=>setDialog(null)}>
    <View style={s.overlay}><View style={s.dialog}>
-    <Text style={s.dialogTitle}>Activity mapping</Text>
-    <Text style={s.dialogSub}>The equipped build is used for combat activities. Viewing another build does not equip it.</Text>
+    <Text style={s.dialogTitle}>{tx('Activity mapping')}</Text>
+    <Text style={s.dialogSub}>{tx('The equipped build is used for combat activities. Viewing another build does not equip it.')}</Text>
     {MODE_ORDER.map(cat=>{
      const bound=bindings.find(b=>b.category===cat);
      return <View key={cat} style={s.statLine}>
-      <Text style={s.assignLabel}>{MODE_LABELS[cat]}</Text>
-      <Text style={s.statLineValue}>{bound?presets[bound.slotIndex]?.name??`Loadout ${bound.slotIndex+1}`:'Not assigned'}</Text>
+      <Text style={s.assignLabel}>{tx(MODE_LABELS[cat])}</Text>
+      <Text style={s.statLineValue}>{bound?presets[bound.slotIndex]?.name??loadoutLabel(bound.slotIndex):tx('Not assigned')}</Text>
      </View>;
     })}
-    <GameButton title="Done" onPress={()=>setDialog(null)}/>
+    <GameButton title={tx('Done')} onPress={()=>setDialog(null)}/>
    </View></View>
   </Modal>
 
   <Modal transparent visible={dialog==='stats'} animationType="fade" onRequestClose={()=>setDialog(null)}>
    <View style={s.overlay}><View style={s.dialog}>
-    <Text style={s.dialogTitle}>Combat stats</Text>
+    <Text style={s.dialogTitle}>{tx('Combat stats')}</Text>
     <Text style={s.dialogSub}>{unsavedSlot
-     ?`No gear is saved in ${loadoutName}, so it has no stats of its own yet.`
-     :`The combined stats for ${loadoutName}.`}</Text>
+     ?tx('No gear is saved in {name}, so it has no stats of its own yet.',{name:loadoutName})
+     :tx('The combined stats for {name}.',{name:loadoutName})}</Text>
     {/* All twelve stats deserve the room; 260pt showed seven and hid the rest
         behind a scroll with no hint there was more. */}
     <ScrollView style={{maxHeight:Math.round(windowHeight*0.56)}} contentContainerStyle={{paddingBottom:4}} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
      {(unsavedSlot?[]:detailGroups).map(group=><View key={group.title} style={s.statGroup}>
-      <Text style={s.statGroupTitle}>{group.title.toUpperCase()}</Text>
+      <Text style={s.statGroupTitle}>{tx(group.title).toLocaleUpperCase(language)}</Text>
       {group.rows.map(row=><View key={row.label} style={s.statLine}>
        <StatIcon kind={row.kind} size={18}/>
-       <Text style={[s.assignLabel,{flex:1}]}>{row.label}</Text>
+       <Text style={[s.assignLabel,{flex:1}]}>{tx(row.label)}</Text>
        <Text style={[s.statLineValue,{color:statIdentityColor(C,row.kind)}]}>{row.value}</Text>
       </View>)}
      </View>)}
     </ScrollView>
-    <GameButton title="Close" onPress={()=>setDialog(null)}/>
+    <GameButton title={tx('Close')} onPress={()=>setDialog(null)}/>
    </View></View>
   </Modal>
 
   <Modal transparent visible={picker!==null} animationType="fade" onRequestClose={()=>setPicker(null)}>
    <View style={s.overlay}><View style={s.dialog}>
     <Text style={s.dialogTitle}>{picker?.label??''}</Text>
-    <Text style={s.dialogSub}>Assigned to {loadoutName}.</Text>
+    <Text style={s.dialogSub}>{tx('Assigned to {name}.',{name:loadoutName})}</Text>
     <ScrollView style={s.dialogScroll} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
      {pickerOptions.map(option=>{
       const on=picker?.kind==='companion'?(selected?.companionId??null)===option.id
@@ -680,18 +690,18 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
        {on?<Text style={s.badge}>✓</Text>:null}
       </Pressable>;
      })}
-     {pickerOptions.length<=1?<Text style={s.cardValue}>Nothing available to assign yet.</Text>:null}
+     {pickerOptions.length<=1?<Text style={s.cardValue}>{tx('Nothing available to assign yet.')}</Text>:null}
     </ScrollView>
-    <GameButton title="Close" tone="secondary" onPress={()=>setPicker(null)}/>
+    <GameButton title={tx('Close')} tone="secondary" onPress={()=>setPicker(null)}/>
    </View></View>
   </Modal>
 
   <Modal transparent visible={dialog==='help'} animationType="fade" onRequestClose={()=>setDialog(null)}>
    <View style={s.overlay}><View style={s.dialog}>
-    <Text style={s.dialogTitle}>About loadouts</Text>
-    <Text style={s.dialogSub}>Tap a build at the top to view or edit it. Equip loadout makes that build active for combat, so its stat tree and skills are the ones the combat engine uses.</Text>
-    <Text style={s.dialogSub}>Each build has its own stat tree and skills. Equipment, food, companion and faith are saved with the loadout slot.</Text>
-    <GameButton title="Understood" onPress={()=>setDialog(null)}/>
+    <Text style={s.dialogTitle}>{tx('About loadouts')}</Text>
+    <Text style={s.dialogSub}>{tx('Tap a build at the top to view or edit it. Equip loadout makes that build active for combat, so its stat tree and skills are the ones the combat engine uses.')}</Text>
+    <Text style={s.dialogSub}>{tx('Each build has its own stat tree and skills. Equipment, food, companion and faith are saved with the loadout slot.')}</Text>
+    <GameButton title={tx('Understood')} onPress={()=>setDialog(null)}/>
    </View></View>
   </Modal>
  </View>;

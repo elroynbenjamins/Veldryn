@@ -1,4 +1,5 @@
 import {useGameplayText,type GameplayKey} from '../i18n/gameplay';
+import {textA} from '../i18n/screen-copy-a';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {useMusicOverride} from '../storage/audio';
 import {Animated,AppState,Easing,Image,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
@@ -89,11 +90,11 @@ export function StoryBossBattleModal({state,battle,message,onClose}:{state:GameS
   const eventText=(event:StoryBossEvent)=>{
     if(event.type==='player_hit')return event.skillKind==='damage'
       ?`${battleText(language,event.label)} · ${battleText(language,'SKILL DAMAGE · {amount}',{amount:displayStat(event.amount??0).toLocaleString()})}`
-      :`${event.critical?'CRIT · ':''}You hit for ${displayStat(event.amount??0).toLocaleString()}`;
+      :textA(language,event.critical?'CRIT · You hit for {amount}':'You hit for {amount}',{amount:displayStat(event.amount??0).toLocaleString()});
     if(event.type==='class_skill')return `${battleText(language,event.label)} · ${battleText(language,event.skillKind==='heal'?'SKILL HEAL · {amount}':'SHIELD · {amount}',{amount:displayStat(event.amount??0).toLocaleString()})}`;
-    if(event.type==='boss_hit')return `${event.critical?'CRIT · ':''}${event.label} hits for ${displayStat(event.amount??0).toLocaleString()}`;
+    if(event.type==='boss_hit')return textA(language,event.critical?'CRIT · {name} hits for {amount}':'{name} hits for {amount}',{name:gl(event.label),amount:displayStat(event.amount??0).toLocaleString()});
     if(event.type==='heal'&&!isPotionHeal(event))return `${battleText(language,event.label)} · ${battleText(language,'SKILL HEAL · {amount}',{amount:displayStat(event.amount??0).toLocaleString()})}`;
-    if(event.type==='heal')return `Healing potion restores ${displayStat(event.amount??0).toLocaleString()} HP`;
+    if(event.type==='heal')return textA(language,'Healing potion restores {amount} HP',{amount:displayStat(event.amount??0).toLocaleString()});
     if(event.type==='phase'||event.type==='telegraph')return event.label;
     if(event.type==='player_miss'||event.type==='boss_miss')return event.label;
     if(event.type==='victory'||event.type==='defeat')return event.label;
@@ -109,7 +110,7 @@ export function StoryBossBattleModal({state,battle,message,onClose}:{state:GameS
   return <GameModalSurface visible presentation="dialog" reduceMotion={reduceMotion} onClose={closeAfterBattle} dismissOnBackdrop={false} backdropLabel={gt("Story boss battle")} surfaceStyle={s.modal}>
       <ScrollView style={s.scroll} contentContainerStyle={s.modalContent} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
         <View style={s.top}>
-          <View><Text style={s.kicker}>{battle.mode==='story'?gt('ASTERFALL STORY BOSS'):gt('WEEKLY REMATCH')}</Text><Text accessibilityRole="header" style={s.title}>The Fallen Knight</Text></View>
+          <View><Text style={s.kicker}>{battle.mode==='story'?gt('ASTERFALL STORY BOSS'):gt('WEEKLY REMATCH')}</Text><Text accessibilityRole="header" style={s.title}>{textA(language,'The Fallen Knight')}</Text></View>
           <View style={[s.phaseBadge,phase===3&&s.phaseDanger]}><Text style={s.phaseText}>{gt("PHASE")} {phase}</Text></View>
         </View>
 
@@ -122,7 +123,7 @@ export function StoryBossBattleModal({state,battle,message,onClose}:{state:GameS
               <View style={s.portrait}>
                 <CharacterPortrait state={state} style={{width:104,height:132}}/>
                 <Animated.View pointerEvents="none" style={[s.impactFlash,{opacity:flash(playerImpact)}]}/>
-                {damageEvent?.type==='boss_hit'&&<Animated.View pointerEvents="none" style={[s.floatWrap,{opacity:playerImpact,transform:[{translateY:floatY(playerImpact)}]}]}><Text style={s.damageTaken}>{damageEvent.critical?'CRIT ':''}−{displayStat(damageEvent.amount??0).toLocaleString()}</Text></Animated.View>}
+                {damageEvent?.type==='boss_hit'&&<Animated.View pointerEvents="none" style={[s.floatWrap,{opacity:playerImpact,transform:[{translateY:floatY(playerImpact)}]}]}><Text style={s.damageTaken}>{damageEvent.critical?textA(language,'CRIT')+' ':''}−{displayStat(damageEvent.amount??0).toLocaleString()}</Text></Animated.View>}
               </View>
               <Text numberOfLines={1} style={s.name}>{state.character?.name??gt("Adventurer")}</Text>
             </View>
@@ -134,20 +135,20 @@ export function StoryBossBattleModal({state,battle,message,onClose}:{state:GameS
                 <MonsterPortraitFrame monster={monster} size={118} active reduceMotion={reduceMotion} framed={false}/>
                 <Animated.View pointerEvents="none" style={[s.impactFlash,{opacity:flash(enemyImpact)}]}/>
                 <Animated.View pointerEvents="none" style={{position:'absolute',left:38,top:38,opacity:slashOpacity,transform:[{scale:slashScale},{rotate:'-25deg'}]}}><CombatEffectShape kind="slash" color="#f4ce91"/></Animated.View>
-                {damageEvent?.type==='player_hit'&&<Animated.View pointerEvents="none" style={[s.floatWrap,{opacity:enemyImpact,transform:[{translateY:floatY(enemyImpact)}]}]}><Text style={damageEvent.critical?s.critDamage:s.damageDealt}>{damageEvent.critical?'CRIT ':''}−{displayStat(damageEvent.amount??0).toLocaleString()}</Text></Animated.View>}
+                {damageEvent?.type==='player_hit'&&<Animated.View pointerEvents="none" style={[s.floatWrap,{opacity:enemyImpact,transform:[{translateY:floatY(enemyImpact)}]}]}><Text style={damageEvent.critical?s.critDamage:s.damageDealt}>{damageEvent.critical?textA(language,'CRIT')+' ':''}−{displayStat(damageEvent.amount??0).toLocaleString()}</Text></Animated.View>}
               </View>
-              <Text style={s.name}>Fallen Knight</Text>
+              <Text style={s.name}>{textA(language,'Fallen Knight')}</Text>
             </View>
           </View>
         </Animated.View>
 
         <View style={s.bars}>
-          <View style={s.barBlock}><View style={s.barHead}><Text style={s.barLabel}>FALLEN KNIGHT</Text><Text style={s.barValue}>{displayStat(bossHp).toLocaleString()} / {displayStat(battle.bossMaxHp).toLocaleString()}</Text></View><View style={s.track}><View style={[s.bossFill,{width:`${pct(bossHp,battle.bossMaxHp)}%` as `${number}%`}]}/></View></View>
+          <View style={s.barBlock}><View style={s.barHead}><Text style={s.barLabel}>{textA(language,'FALLEN KNIGHT')}</Text><Text style={s.barValue}>{displayStat(bossHp).toLocaleString()} / {displayStat(battle.bossMaxHp).toLocaleString()}</Text></View><View style={s.track}><View style={[s.bossFill,{width:`${pct(bossHp,battle.bossMaxHp)}%` as `${number}%`}]}/></View></View>
           <View style={s.barBlock}><View style={s.barHead}><Text style={s.barLabel}>{state.character?.name?.toUpperCase()??gt("PLAYER")}</Text><Text style={s.barValue}>{displayStat(playerHp).toLocaleString()} / {displayStat(battle.playerMaxHp).toLocaleString()}</Text></View><View style={s.track}><View style={[s.playerFill,{width:`${pct(playerHp,battle.playerMaxHp)}%` as `${number}%`}]}/></View></View>
         </View>
 
         <View style={s.log}>
-          <View style={s.logHead}><Text style={s.logTitle}>{gt("COMBAT FEED")}</Text><Text style={s.logMeta}>{potionsUsedSoFar>0?`${potionsUsedSoFar} ${potionsUsedSoFar===1?'potion':'potions'} used · `:''}{phasesReachedSoFar}/3 phases</Text></View>
+          <View style={s.logHead}><Text style={s.logTitle}>{gt("COMBAT FEED")}</Text><Text style={s.logMeta}>{potionsUsedSoFar>0?textA(language,potionsUsedSoFar===1?'{count} potion used':'{count} potions used',{count:potionsUsedSoFar})+' · ':''}{textA(language,'{count}/3 phases',{count:phasesReachedSoFar})}</Text></View>
           {recent.length?recent.map((event,index)=>{
             const classCast=event.type==='class_skill'||event.skillKind==='damage';
             return <View key={event.atMs+':'+event.type+':'+index} style={[s.logRow,classCast&&{borderLeftWidth:3,borderLeftColor:classTint,paddingLeft:5}]}>

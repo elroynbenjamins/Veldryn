@@ -8,6 +8,8 @@ import {useGameTheme} from '../../theme/ThemeContext';
 import type {ThemeColors} from '../../theme/theme';
 import {IdentityArtwork} from '../SocialIdentity';
 import {GameButton} from '../GameButton';
+import {useGameLanguage} from '../../i18n/GameLanguageProvider';
+import {textB} from '../../i18n/screen-copy-b';
 
 /** The modal never chooses a party or creates a dungeon locally. Every ready
  * mark is received from the server; only four independent accepts can start. */
@@ -15,7 +17,7 @@ export function CoopLiveRematchPanel({visible,run,status,busy=false,error,onRead
  visible:boolean;run:CoopRunView;status?:CoopLiveRematchState;busy?:boolean;error?:string;
  onReady:()=>void;onDecline:()=>void;onClose:()=>void;onEnter:()=>void;
 }){
- const st=useSocialText();
+ const st=useSocialText(),language=useGameLanguage();
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const members=status?.members??[],ready=members.filter(member=>member.accepted).length;
  const self=members.find(member=>member.self);
@@ -27,7 +29,7 @@ export function CoopLiveRematchPanel({visible,run,status,busy=false,error,onRead
       <Pressable accessibilityRole="button" accessibilityLabel={st('Close rematch')} onPress={onClose} style={s.close}><Text style={s.closeText}>×</Text></Pressable>
      </View>
      <Text style={s.description}>{st('Run this dungeon again with a fresh route, current equipment, and the same four adventurers.')}</Text>
-     <View style={s.readyHeader}><Text style={s.section}>{st('Party ready check')}</Text><Text style={[s.counter,committed&&s.good]}>{ready}/4 ready</Text></View>
+     <View style={s.readyHeader}><Text style={s.section}>{st('Party ready check')}</Text><Text style={[s.counter,committed&&s.good]}>{textB(language,'{ready}/4 ready',{ready})}</Text></View>
      {members.length===4?members.map((member,index)=>{
       const slot=run.roleSlots.find(slot=>slot.memberId===member.characterId)??run.roleSlots[index];const name=member.self?st('You'):slot?.name??`${st('Party member')} ${index+1}`;
       return <View key={member.accountId} style={s.member}>

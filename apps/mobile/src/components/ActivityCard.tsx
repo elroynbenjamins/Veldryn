@@ -1,3 +1,5 @@
+import {textD} from '../i18n/screen-copy-d';
+import {localizedItemName} from '../i18n/starter-item-names';
 import {useGameplayText} from '../i18n/gameplay';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Animated,Easing,Pressable,StyleSheet,Text,View} from 'react-native';
@@ -27,6 +29,7 @@ const feedbackKind=(kind:ActivityKind)=>kind==='combat'?'combat':kind==='alchemy
 
 export function ActivityCard({title,kind,activity,cycleSeconds,capHours,preview,rates,resourceRate,maxHp,levelPace,reduceMotion=false,numberMode='abbreviated',onClaim,onStop}:{title:string;kind:ActivityKind;activity?:ActiveActivity;cycleSeconds:number;capHours:number;preview:RewardBundle;rates:{actionsPerHour:number;xpPerHour:number;goldPerHour:number};resourceRate?:IdleResourceRate;maxHp?:number;levelPace?:LevelPaceProjection;reduceMotion?:boolean;numberMode?:'abbreviated'|'exact';onClaim:()=>void;onStop:()=>void}){
  const {gt,gl,language}=useGameplayText();
+ const t=(source:string,params?:Record<string,string|number>)=>textD(language,source,params);
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
   const [showDetails,setShowDetails]=useState(false);
   const insights=idleActivityInsights({kind,rates,preview,resource:resourceRate,maxHp});
@@ -37,7 +40,7 @@ export function ActivityCard({title,kind,activity,cycleSeconds,capHours,preview,
   useEffect(()=>{pulse.setValue(0);if(reduceMotion)return;const loop=Animated.loop(Animated.timing(pulse,{toValue:1,duration:1100,easing:Easing.linear,useNativeDriver:true}));loop.start();return()=>loop.stop()},[pulse,reduceMotion]);
   const readyCount=kind==='combat'?preview.kills:kind==='alchemy'||kind==='processing'?(preview.craftingActions??0):kind==='faith'?(preview.faithActions??0):kind==='training'?(preview.trainingActions??0):preview.kills;
   const hasRewards=readyCount>0||!!preview.stoppedReason;
-  const loot=preview.items.map(stack=>`${formatGameNumber(stack.quantity,numberMode,language)}× ${itemDef(stack.itemId).name}`).join(' · ');
+  const loot=preview.items.map(stack=>`${formatGameNumber(stack.quantity,numberMode,language)}× ${localizedItemName(language,stack.itemId)}`).join(' · ');
   const capped=preview.elapsedSeconds>=capHours*60*60;
   const reserveSeconds=Math.max(0,Math.floor(capHours*3600-preview.elapsedSeconds));
   const cycleProgress=preview.stoppedReason||capped?1:preview.nextProgressFraction??(preview.elapsedSeconds%cycleSeconds)/cycleSeconds;
@@ -45,46 +48,46 @@ export function ActivityCard({title,kind,activity,cycleSeconds,capHours,preview,
   return <Panel>
     <View style={s.heading}>
       <View style={s.headingCopy}>
-        <Text style={s.eyebrow}>{kindLabel[kind]}</Text>
+        <Text style={s.eyebrow}>{gl(kindLabel[kind])}</Text>
         <Text style={s.title}>{title}</Text>
       </View>
-      <View style={[s.status,(capped||!!preview.stoppedReason)&&s.statusCapped]}><Text style={[s.statusText,preview.stoppedReason?s.statusStopped:capped?s.statusCappedText:s.statusActive]}>{preview.stoppedReason?gt("STOPPED"):capped?`${capHours}H CAP`:gt("ACTIVE")}</Text></View>
+      <View style={[s.status,(capped||!!preview.stoppedReason)&&s.statusCapped]}><Text style={[s.statusText,preview.stoppedReason?s.statusStopped:capped?s.statusCappedText:s.statusActive]}>{preview.stoppedReason?gt("STOPPED"):capped?t('{hours}H CAP',{hours:capHours}):gt("ACTIVE")}</Text></View>
     </View>
-    <View accessible accessibilityLabel="Estimated current activity rates" style={s.insightGrid}>
+    <View accessible accessibilityLabel={t('Estimated current activity rates')} style={s.insightGrid}>
       {insights.metrics.map(metric=><View key={metric.id} style={s.insightCell}>
-        <Text numberOfLines={1} style={s.insightLabel}>{metric.label}</Text>
+        <Text numberOfLines={1} style={s.insightLabel}>{t(metric.label)}</Text>
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.8} style={s.insightValue}>≈ {formatRate(metric.perHour)}</Text>
       </View>)}
     </View>
-    {!preview.stoppedReason&&<Text style={s.reserveHint}>AFK reserve remaining: {reserveSeconds>0?duration(reserveSeconds):'Full · collect to continue'}</Text>}
-    <View accessible accessibilityRole="progressbar" accessibilityLabel={`${title} action progress`} accessibilityValue={{min:0,max:100,now:Math.round(cycleProgress*100)}} style={s.progressBlock}><View style={s.progressMeta}><Text style={s.progressLabel}>{preview.stoppedReason?gt("ACTIVITY STOPPED"):capped?gt("OFFLINE STORAGE FULL"):nextLabel[kind]}</Text><Text style={s.progressTime}>{preview.stoppedReason||capped?'—':`${remaining}s`}</Text></View><View style={s.track}><View style={[s.fill,{width:`${cycleProgress*100}%`}]}>{!reduceMotion&&<Animated.View style={[s.shine,{transform:[{translateX:pulse.interpolate({inputRange:[0,1],outputRange:[-90,260]})}]}]}/>}</View></View>{!preview.stoppedReason&&!capped?<Text style={s.phaseText}>{activityProgressFeedback(feedbackKind(kind),cycleProgress)}</Text>:null}</View>
-    {levelPace?<View accessible accessibilityRole="progressbar" accessibilityLabel={levelPace.label+' level progress'} accessibilityValue={{min:0,max:100,now:Math.round(levelPace.progress*100)}} style={s.levelProgress}><View style={s.progressMeta}><Text style={s.levelProgressLabel}>{levelPace.level>=100?levelPace.label.toUpperCase()+' · LEVEL 100':levelPace.label.toUpperCase()+' · LV '+levelPace.level+' → '+levelPace.nextLevel}</Text><Text style={s.levelProgressEta}>{levelPace.level>=100?gt("MAX"):'~'+formatBalanceDuration(levelPace.etaSeconds)}</Text></View><View style={s.levelTrack}><View style={[s.levelFill,{width:((levelPace.level>=100?100:Math.max(2,levelPace.progress*100))+'%') as `${number}%`}]}/></View><Text style={s.levelProgressMeta}>{levelPace.level>=100?gt("Maximum level reached"):formatGameNumber(Math.ceil(levelPace.remainingXp),numberMode,language)+' XP remaining · '+formatGameNumber(Math.round(levelPace.xpPerHour),numberMode,language)+' XP/hr'}</Text></View>:null}
+    {!preview.stoppedReason&&<Text style={s.reserveHint}>{t('AFK reserve remaining: {time}',{time:reserveSeconds>0?duration(reserveSeconds):t('Full · collect to continue')})}</Text>}
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={t('{title} action progress',{title})} accessibilityValue={{min:0,max:100,now:Math.round(cycleProgress*100)}} style={s.progressBlock}><View style={s.progressMeta}><Text style={s.progressLabel}>{preview.stoppedReason?gt("ACTIVITY STOPPED"):capped?gt("OFFLINE STORAGE FULL"):t(nextLabel[kind])}</Text><Text style={s.progressTime}>{preview.stoppedReason||capped?'—':`${remaining}s`}</Text></View><View style={s.track}><View style={[s.fill,{width:`${cycleProgress*100}%`}]}>{!reduceMotion&&<Animated.View style={[s.shine,{transform:[{translateX:pulse.interpolate({inputRange:[0,1],outputRange:[-90,260]})}]}]}/>}</View></View>{!preview.stoppedReason&&!capped?<Text style={s.phaseText}>{t(activityProgressFeedback(feedbackKind(kind),cycleProgress))}</Text>:null}</View>
+    {levelPace?<View accessible accessibilityRole="progressbar" accessibilityLabel={t('{skill} level progress',{skill:gl(levelPace.label)})} accessibilityValue={{min:0,max:100,now:Math.round(levelPace.progress*100)}} style={s.levelProgress}><View style={s.progressMeta}><Text style={s.levelProgressLabel}>{gl(levelPace.label).toLocaleUpperCase(language)+' · '+(levelPace.level>=100?t('LEVEL 100'):t('LV {level} → {next}',{level:levelPace.level,next:levelPace.nextLevel}))}</Text><Text style={s.levelProgressEta}>{levelPace.level>=100?gt("MAX"):'~'+formatBalanceDuration(levelPace.etaSeconds)}</Text></View><View style={s.levelTrack}><View style={[s.levelFill,{width:((levelPace.level>=100?100:Math.max(2,levelPace.progress*100))+'%') as `${number}%`}]}/></View><Text style={s.levelProgressMeta}>{levelPace.level>=100?gt("Maximum level reached"):t('{xp} XP remaining · {rate} XP/hr',{xp:formatGameNumber(Math.ceil(levelPace.remainingXp),numberMode,language),rate:formatGameNumber(Math.round(levelPace.xpPerHour),numberMode,language)})}</Text></View>:null}
     {!!preview.stoppedReason&&<View accessibilityRole="alert" style={s.stopNotice}><Text style={s.noticeLabel}>{gl(activityStopPresentation(preview.stoppedReason).title.toUpperCase())}</Text><Text style={s.capNotice}>{gl(preview.stoppedReason)}. {gl(activityStopPresentation(preview.stoppedReason).detail)}</Text></View>}
-    {goal&&<View style={s.goal}><View style={s.progressMeta}><Text style={s.goalLabel}>{gt("HUNT GOAL ·")} {goal.label.toUpperCase()}</Text><Text style={s.goalValue}>{goal.current}/{goal.target}</Text></View><View style={s.goalTrack}><View style={[s.goalFill,{width:`${Math.max(2,Math.min(100,goal.current/goal.target*100))}%`}]}/></View></View>}
-    {momentum&&<View style={s.momentum}><View style={s.progressMeta}><Text style={s.momentumLabel}>{gt("HUNT MOMENTUM ·")} {momentum.tier.name.toUpperCase()}</Text><Text style={s.momentumValue}>{momentum.bonusPct?`+${momentum.bonusPct}% XP & GOLD`:gt("BUILDING")}</Text></View><View style={s.momentumTrack}><View style={[s.momentumFill,{width:`${Math.max(2,Math.round(momentum.progressPct*100))}%`}]}/></View><Text style={s.momentumHint}>{momentum.next?`${momentum.killsToNext} kills to ${momentum.next.name} (+${Math.round(momentum.next.bonus*100)}%)`:`Max momentum · ${momentum.kills} session kills`}</Text></View>}
-    {preview.championEncounters?.count?<View style={s.champion}><Text style={s.championLabel}>{gt("CHAMPION ENCOUNTER")}</Text><Text style={s.championText}>{preview.championEncounters.count} champion{preview.championEncounters.count===1?'':'s'} defeated · +{formatGameNumber(preview.championEncounters.bonusXp,numberMode,language)} XP · +{formatGameNumber(preview.championEncounters.bonusGold,numberMode,language)} gold</Text></View>:null}
+    {goal&&<View style={s.goal}><View style={s.progressMeta}><Text style={s.goalLabel}>{gt("HUNT GOAL ·")} {t(goal.label).toLocaleUpperCase(language)}</Text><Text style={s.goalValue}>{goal.current}/{goal.target}</Text></View><View style={s.goalTrack}><View style={[s.goalFill,{width:`${Math.max(2,Math.min(100,goal.current/goal.target*100))}%`}]}/></View></View>}
+    {momentum&&<View style={s.momentum}><View style={s.progressMeta}><Text style={s.momentumLabel}>{gt("HUNT MOMENTUM ·")} {t(momentum.tier.name).toLocaleUpperCase(language)}</Text><Text style={s.momentumValue}>{momentum.bonusPct?t('+{percent}% XP & GOLD',{percent:momentum.bonusPct}):gt("BUILDING")}</Text></View><View style={s.momentumTrack}><View style={[s.momentumFill,{width:`${Math.max(2,Math.round(momentum.progressPct*100))}%`}]}/></View><Text style={s.momentumHint}>{momentum.next?t('{count} kills to {tier} (+{percent}%)',{count:momentum.killsToNext,tier:t(momentum.next.name),percent:Math.round(momentum.next.bonus*100)}):t('Max momentum · {count} session kills',{count:momentum.kills})}</Text></View>}
+    {preview.championEncounters?.count?<View style={s.champion}><Text style={s.championLabel}>{gt("CHAMPION ENCOUNTER")}</Text><Text style={s.championText}>{t(preview.championEncounters.count===1?'{count} champion defeated · +{xp} XP · +{gold} gold':'{count} champions defeated · +{xp} XP · +{gold} gold',{count:preview.championEncounters.count,xp:formatGameNumber(preview.championEncounters.bonusXp,numberMode,language),gold:formatGameNumber(preview.championEncounters.bonusGold,numberMode,language)})}</Text></View>:null}
     <View style={s.rewardRow}>
-      <View><Text style={s.rewardNumber}>{formatGameNumber(readyCount,numberMode,language)}</Text><Text style={s.rewardLabel}>{rewardLabel[kind]}</Text></View>
-      <View style={s.totals}><Text style={s.xp}>+{formatGameNumber(preview.xp,numberMode,language)} XP</Text>{preview.gold>0&&<Text style={s.gold}>+{formatGameNumber(preview.gold,numberMode,language)} gold</Text>}</View>
+      <View><Text style={s.rewardNumber}>{formatGameNumber(readyCount,numberMode,language)}</Text><Text style={s.rewardLabel}>{t(rewardLabel[kind])}</Text></View>
+      <View style={s.totals}><Text style={s.xp}>+{formatGameNumber(preview.xp,numberMode,language)} XP</Text>{preview.gold>0&&<Text style={s.gold}>{t('+{gold} gold',{gold:formatGameNumber(preview.gold,numberMode,language)})}</Text>}</View>
     </View>
     {!loot&&!hasRewards&&<Text style={s.emptyLoot}>{gt("Keep this activity running to earn your first reward.")}</Text>}
     {capped&&!preview.stoppedReason&&<View style={s.stopNotice}><Text style={s.noticeLabel}>{gt("STORAGE FULL")}</Text><Text style={s.capNotice}>{gt("Offline storage is full. Collect now to resume earning.")}</Text></View>}
     <View style={s.activityActions}><View style={s.action}><GameButton title={hasRewards?gt("Collect Rewards"):gt("Rewards building…")} onPress={onClaim} disabled={!hasRewards}/></View><View style={s.action}><GameButton title={gt("Collect & stop")} tone="secondary" onPress={onStop}/></View></View>
     <Pressable accessibilityRole="button" accessibilityState={{expanded:showDetails}} onPress={()=>setShowDetails(value=>!value)} style={s.detailsToggle}><Text style={s.detailsLabel}>{showDetails?gt("HIDE DETAILS"):gt("RATES & DETAILS")}</Text><Text style={s.detailsMark}>{showDetails?'−':'+'}</Text></Pressable>
     {showDetails&&<View style={s.details}>
-      <Text style={s.detail}>{duration(preview.elapsedSeconds)} since last claim · up to {capHours} hours offline</Text>
-      <Text style={s.detail}>Hourly rates are estimates at your current setup; rewards are only earned while the activity can run.</Text>
-      {insights.resourceName?<Text style={s.detail}>Main resource: {insights.resourceName} · actual yields vary per action.</Text>:null}
+      <Text style={s.detail}>{t('{time} since last claim · up to {hours} hours offline',{time:duration(preview.elapsedSeconds),hours:capHours})}</Text>
+      <Text style={s.detail}>{t('Hourly rates are estimates at your current setup; rewards are only earned while the activity can run.')}</Text>
+      {insights.resourceName?<Text style={s.detail}>{t('Main resource: {name} · actual yields vary per action.',{name:gl(insights.resourceName)})}</Text>:null}
       {kind==='combat'&&insights.combat?<View style={s.combatInsights}>
-        <Text style={s.combatInsightsTitle}>COMBAT EFFICIENCY · UNCLAIMED WINDOW</Text>
+        <Text style={s.combatInsightsTitle}>{t('COMBAT EFFICIENCY · UNCLAIMED WINDOW')}</Text>
         <View style={s.rateRow}>
-          {insights.combat.killsPerHour!==undefined?<Text style={s.rate}>≈ {formatRate(insights.combat.killsPerHour)} buffered kills/hr</Text>:<Text style={s.detail}>Buffered kills: {insights.combat.bufferedKills}</Text>}
-          <Text style={s.detail}>Food consumed: {insights.combat.foodUsed}</Text>
-          {insights.combat.foodPerHour!==undefined?<Text style={s.rate}>≈ {formatRate(insights.combat.foodPerHour)} food/hr</Text>:null}
+          {insights.combat.killsPerHour!==undefined?<Text style={s.rate}>{t('≈ {value} buffered kills/hr',{value:formatRate(insights.combat.killsPerHour)})}</Text>:<Text style={s.detail}>{t('Buffered kills: {count}',{count:insights.combat.bufferedKills})}</Text>}
+          <Text style={s.detail}>{t('Food consumed: {count}',{count:insights.combat.foodUsed})}</Text>
+          {insights.combat.foodPerHour!==undefined?<Text style={s.rate}>{t('≈ {value} food/hr',{value:formatRate(insights.combat.foodPerHour)})}</Text>:null}
         </View>
-        <Text style={[s.detail,insights.combat.lowProjectedHp&&s.healthRisk]}>Projected HP: {insights.combat.projectedHp===undefined?'—':Math.round(insights.combat.projectedHp)}{insights.combat.lowProjectedHp?' · Low health; check food before continuing.':''}</Text>
-        {insights.combat.killsPerHour===undefined?<Text style={s.detail}>Buffered hourly efficiency appears after 10 minutes of combat.</Text>:null}
-        {(preview.explorationXp??0)>0?<Text style={s.detail}>Regional familiarity · +{formatGameNumber(preview.explorationXp??0,numberMode,language)} Exploration XP</Text>:null}
+        <Text style={[s.detail,insights.combat.lowProjectedHp&&s.healthRisk]}>{t('Projected HP: {hp}',{hp:insights.combat.projectedHp===undefined?'—':Math.round(insights.combat.projectedHp)})}{insights.combat.lowProjectedHp?t(' · Low health; check food before continuing.'):''}</Text>
+        {insights.combat.killsPerHour===undefined?<Text style={s.detail}>{t('Buffered hourly efficiency appears after 10 minutes of combat.')}</Text>:null}
+        {(preview.explorationXp??0)>0?<Text style={s.detail}>{t('Regional familiarity · +{xp} Exploration XP',{xp:formatGameNumber(preview.explorationXp??0,numberMode,language)})}</Text>:null}
       </View>:null}
       {loot?<Text style={s.loot}>{loot}</Text>:null}
     </View>}

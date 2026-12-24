@@ -8,6 +8,8 @@ import {loadOnlineGuildRewardAttention} from '../online/guild-token-shop';
 import {useAuthSession} from '../online/AuthSessionProvider';
 import {typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {textC} from '../i18n/screen-copy-c';
 
 /**
  * Compact Guild check-in / claim widget for the Home dashboard. Only mounts for
@@ -16,6 +18,7 @@ import {useGameTheme} from '../theme/ThemeContext';
  */
 export function GuildDashboardCard({onOpenGuild}:{onOpenGuild:()=>void}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
+ const language=useGameLanguage();
  const {session}=useAuthSession(),accountId=session?.user.id;
  const [muster,setMuster]=useState<{accountId:string;checkedIn:boolean}|null>(null);
  const checkedIn=muster&&muster.accountId===accountId?muster.checkedIn:null;
@@ -43,21 +46,21 @@ export function GuildDashboardCard({onOpenGuild}:{onOpenGuild:()=>void}){
  },[accountId]);
 
  const ready=attention&&attention.accountId===accountId?attention.count:0;
- const statusLabel=checkedIn===null?'Guild':checkedIn?'Checked in':'Check-in due';
+ const statusLabel=textC(language,checkedIn===null?'Guild':checkedIn?'Checked in':'Check-in due');
 
- return <Pressable accessibilityRole="button" accessibilityLabel={`Guild · ${statusLabel}${ready?` · ${ready} to claim`:''}`} onPress={onOpenGuild} style={({pressed})=>[s.card,pressed&&s.pressed]}>
+ return <Pressable accessibilityRole="button" accessibilityLabel={`${textC(language,'Guild')} · ${statusLabel}${ready?` · ${textC(language,'{count} to claim',{count:ready})}`:''}`} onPress={onOpenGuild} style={({pressed})=>[s.card,pressed&&s.pressed]}>
   <View style={s.icon}><ThemedIcon name="guild" size={26}/></View>
   <View style={s.body}>
    <View style={s.top}>
-    <Text style={s.kicker}>YOUR GUILD</Text>
-    <StatusPill label={checkedIn===null?'SYNCING':checkedIn?'CHECKED IN':'CHECK-IN DUE'} tone={checkedIn?'good':checkedIn===false?'warning':'muted'}/>
+    <Text style={s.kicker}>{textC(language,'YOUR GUILD')}</Text>
+    <StatusPill label={textC(language,checkedIn===null?'SYNCING':checkedIn?'CHECKED IN':'CHECK-IN DUE')} tone={checkedIn?'good':checkedIn===false?'warning':'muted'}/>
    </View>
    <Text style={s.line}>{ready>0
-    ? `${ready} Guild Token reward${ready===1?'':'s'} ready to claim`
-    : checkedIn===null?'Open Guild to check today’s rewards':checkedIn?'Attendance recorded today':'Open to record today’s Muster'}</Text>
+    ? textC(language,ready===1?'{count} Guild Token reward ready to claim':'{count} Guild Token rewards ready to claim',{count:ready})
+    : textC(language,checkedIn===null?'Open Guild to check today’s rewards':checkedIn?'Attendance recorded today':'Open to record today’s Muster')}</Text>
   </View>
   {ready>0
-   ?<GameButton compact title={`Claim ${ready}`} onPress={onOpenGuild}/>
+   ?<GameButton compact title={textC(language,'Claim {count}',{count:ready})} onPress={onOpenGuild}/>
    :<Text style={s.arrow}>›</Text>}
  </Pressable>;
 }

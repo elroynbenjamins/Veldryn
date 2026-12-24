@@ -149,7 +149,7 @@ export function ActivityOverviewScreen({state,now,accountId,onSwitch,onCreate,on
    {canCreate?<GameButton title={a('Create another character')} tone="secondary" disabled={controlsBusy} onPress={()=>onCreate?.()}/>:null}
   </ScrollView>
   <GameModalSurface visible={!!target} presentation="dialog" surfaceStyle={s.modalSurface} reduceMotion={state.settings.reduceMotion} onClose={close} backdropLabel={a('Close character management')}>
-   <GameModalHeader domain="quests" eyebrow={labelCaseV2(a('CHARACTER MANAGEMENT'),language)} title={target?.character.name??'Character'} onClose={close} closeDisabled={busy}/>
+   <GameModalHeader domain="quests" eyebrow={labelCaseV2(a('CHARACTER MANAGEMENT'),language)} title={target?.character.name??a('Character')} onClose={close} closeDisabled={busy}/>
    {target?<ScrollView ref={modalScrollRef} style={s.modalScroll} contentContainerStyle={s.modalBody} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     {!showDeleteOptions?<View style={s.manageOverview}>
      <View style={s.manageProfile}>

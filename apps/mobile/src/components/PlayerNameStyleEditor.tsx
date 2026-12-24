@@ -19,6 +19,7 @@ import {
 import type {SavePlayerNameStyle} from '../core/player-name-style-save';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
+import {textC} from '../i18n/screen-copy-c';
 
 type ColorFields={solid:string;a:string;b:string;c:string};
 function colorFields(draft:PlayerNameStylePreference,fallback:string|undefined):ColorFields{
@@ -74,7 +75,7 @@ export function PlayerNameStyleEditor({state,previewName,draft,onDraftChange,onS
   <View style={s.section}>
    <Text style={s.sectionTitle}>{profileT(language,"VIP+ · SOLID RGB")}</Text>
    <Text style={s.meta}>{entitlements.vipPlus?profileT(language,"Permanent unlock active."):profileT(language,"Requires VIP+ for permanent use. Active Supporter can also use solid colors while subscribed.")}</Text>
-   <NameColorPicker label="Name color" accessibilityLabel={profileT(language,"Solid player name color")} value={fields.solid} disabled={!entitlements.canUseSolidRgb||saving} onChangeText={value=>editField('solid',value)} onPick={pickSolid}/>
+   <NameColorPicker label={textC(language,'Name color')} accessibilityLabel={profileT(language,"Solid player name color")} value={fields.solid} disabled={!entitlements.canUseSolidRgb||saving} onChangeText={value=>editField('solid',value)} onPick={pickSolid}/>
    <View style={s.action}><GameButton compact title={profileT(language,"Preview solid")} tone="secondary" disabled={!entitlements.canUseSolidRgb||saving||!isHexColor(fields.solid)} onPress={chooseSolid}/></View>
   </View>
   <View style={s.section}>

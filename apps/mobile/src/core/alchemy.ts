@@ -99,11 +99,19 @@ const PREVIOUS_TONIC_INPUTS:Record<string,readonly ItemStack[]>={
  'BREW_WARD_TONIC':[{itemId:'DEWLEAF',quantity:2},{itemId:'IRONBLOOM',quantity:2}],
  'BREW_GREATER_VIGOR_TONIC':[{itemId:'RIVER_MINT',quantity:3},{itemId:'CAVELICHEN',quantity:2}],
  'BREW_GREATER_WARD_TONIC':[{itemId:'IRONBLOOM',quantity:3},{itemId:'CROWN_SAGE',quantity:2}],
+ 'BREW_OATH_VIGOR_TONIC_FROSTMARCH':[{itemId:'FROSTBLOOM',quantity:2},{itemId:'OATHBLOSSOM',quantity:2}],
+};
+/** First released inputs of brews that were changed more than once since. */
+const FIRST_BREW_INPUTS:Readonly<Record<string,readonly ItemStack[]>>={
+ 'BREW_DEWLEAF_DRAUGHT':[{itemId:'DEWLEAF',quantity:2}],
+ 'BREW_OATHBLOOM_DRAUGHT':[{itemId:'DEWLEAF',quantity:4},{itemId:'OATHBLOSSOM',quantity:2}],
+ 'BREW_IRONWOOD_BINDING_RESIN':[{itemId:'IRONWOOD_LOG',quantity:6},{itemId:'THORN_SAP',quantity:4},{itemId:'WOLF_PELT',quantity:2}],
 };
 /** Paid inputs of brews started before the December 2026 material rebalance.
  * Tonics list only their herbs: Holy Water and Tempering Dust are matched below.
  * When a recipe changes, record its old inputs here or saves with that brew
- * running can no longer be loaded. */
+ * running can no longer be loaded. released-recipes.json holds every list ever
+ * released, and the save corpus test checks that each one still loads. */
 const PRE_REBALANCE_BREW_INPUTS:Readonly<Record<string,readonly ItemStack[]>>={
  'BREW_DEWLEAF_DRAUGHT':[{itemId:'DEWLEAF',quantity:10}],
  'BREW_RIVERHEART_DRAUGHT':[{itemId:'RIVER_MINT',quantity:25}],
@@ -141,7 +149,7 @@ function permittedReservationInputs(recipeId:string,current:readonly ItemStack[]
  const priorInputs=isTonic?current.filter(row=>row.itemId!=='HOLY_WATER'&&row.itemId!=='TEMPERING_DUST'):current;
  const priorTonicInputs=isTonic&&priorInputs.every(row=>row.quantity%COMBAT_POTION_CRAFT_COST_MULTIPLIER===0)
   ?priorInputs.map(row=>({...row,quantity:row.quantity/COMBAT_POTION_CRAFT_COST_MULTIPLIER})):undefined;
- const allowed=[current,priorInputs,priorTonicInputs,PREVIOUS_TONIC_INPUTS[recipeId],...preRebalanceInputs(recipeId,!!isTonic),
+ const allowed=[current,priorInputs,priorTonicInputs,PREVIOUS_TONIC_INPUTS[recipeId],FIRST_BREW_INPUTS[recipeId],...preRebalanceInputs(recipeId,!!isTonic),
   ...(recipeId==='BREW_RIVERHEART_DRAUGHT'?PREVIOUS_RIVERHEART_INPUTS:[])].filter((rows):rows is readonly ItemStack[]=>!!rows);
  return allowed.some(inputs=>inputs.length===saved.length&&inputs.every(input=>
   saved.filter(row=>row.itemId===input.itemId&&row.quantity===input.quantity).length===1));

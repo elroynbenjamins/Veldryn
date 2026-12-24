@@ -128,6 +128,22 @@ const LEGACY_ORE_ONLY_SMELTING:Readonly<Record<string,ItemStack>>={
  SMELT_ASTER_IRON_INGOT:{itemId:'ASTER_IRON_ORE',quantity:8},
  SMELT_OATHSTONE_INGOT:{itemId:'OATHSTONE_ORE',quantity:6},
 };
+/** Exact inputs of meals cooked before firewood and the larger regional portions. A run that was
+ * already paid must settle or refund what it reserved. */
+const PREVIOUS_MEAL_INPUTS:Readonly<Record<string,readonly ItemStack[]>>={
+ COOK_MEADOW_PERCH:[{itemId:'MEADOW_PERCH',quantity:5}],
+ COOK_SILVERFIN:[{itemId:'SILVERFIN',quantity:5}],
+ COOK_RIVER_EEL:[{itemId:'RIVER_EEL',quantity:4}],
+ COOK_ROOTSTREAM_TROUT:[{itemId:'ROOTSTREAM_TROUT',quantity:4}],
+ COOK_CAVE_LOACH:[{itemId:'CAVE_LOACH',quantity:3}],
+ COOK_CROWN_CARP:[{itemId:'CROWN_CARP',quantity:3}],
+ COOK_OATHSCALE:[{itemId:'OATHSCALE_PIKE',quantity:3}],
+ COOK_OASIS_CARP:[{itemId:'OASIS_CARP',quantity:4}],
+ COOK_GLASSFIN_FEAST:[{itemId:'GLASSFIN',quantity:3},{itemId:'AMBERGLASS',quantity:1}],
+ COOK_ICEFISH:[{itemId:'ICEFIN',quantity:3},{itemId:'WINTERMINT',quantity:1}],
+ COOK_EMBERFIN:[{itemId:'EMBERFIN',quantity:3},{itemId:'ASHEN_MYRRH',quantity:1}],
+ COOK_ASHLANDS_EMBER_STEW:[{itemId:'ASHEN_MYRRH',quantity:2},{itemId:'CINDER_HEART',quantity:1}],
+};
 /** Guild commission input identities from before each ingredient change. Existing server-reserved
  * batches must settle/refund their saved quantities without charging new inputs.
  * No new processing start uses these legacy ingredient lists.
@@ -143,11 +159,13 @@ export function normalizeProcessingBatch(value:unknown,targetId:string):Processi
   // Modern reservations must contain all current ingredients. Exact ore-only
   // snapshots from the three pre-fuel recipes remain valid until fully settled.
   const legacy=LEGACY_ORE_ONLY_SMELTING[targetId];
-  const legacyGuild=PREVIOUS_GUILD_INPUT_IDS[targetId]??[];
+  const legacyGuild=PREVIOUS_GUILD_INPUT_IDS[targetId]??[],legacyMeal=PREVIOUS_MEAL_INPUTS[targetId];
   const inputsValid=!!p&&!!recipe&&Array.isArray(p.inputsPerBatch)&&(
     (p.inputsPerBatch.length===recipe.inputs.length&&recipe.inputs.every(input=>
       p.inputsPerBatch.filter(saved=>saved.itemId===input.itemId&&integer(saved.quantity,1,10000)).length===1))
     ||(!!legacy&&p.inputsPerBatch.length===1&&p.inputsPerBatch[0]?.itemId===legacy.itemId&&p.inputsPerBatch[0]?.quantity===legacy.quantity)
+    ||(!!legacyMeal&&p.inputsPerBatch.length===legacyMeal.length&&legacyMeal.every(input=>
+      p.inputsPerBatch.filter(saved=>saved.itemId===input.itemId&&saved.quantity===input.quantity).length===1))
     // Earlier guild runs have already paid their original inputs; keep their
     // stored amounts under the same bounded quantity rules as current runs.
     ||legacyGuild.some(ids=>p.inputsPerBatch.length===ids.length&&ids.every(id=>

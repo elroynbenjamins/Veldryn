@@ -143,7 +143,7 @@ for(const [id,active,bond] of pairs)for(const language of ['en','es','nl','it','
  assert.equal(companionCombatAbilityName(language,id,active),language==='en'?active:ownRow(language,active),'Wrong '+language+' ability: '+id);
  assert.equal(companionCombatBondName(language,id,bond),language==='en'?bond:ownRow(language,bond),'Wrong '+language+' Bond trait: '+id);
 }
-assert.equal(pairs.length,40);
+assert.equal(pairs.length,41);
 for(const [english] of trialNames)for(const language of ['en','es','nl','it','fr','tr'])
  assert.equal(companionTrialAbilityName(language,english),language==='en'?english:ownRow(language,english));
 console.log('PASS: German companion active abilities and Bond traits, 46 techniques, 12 replay signatures, 11 descriptions, 22 Trial enemy abilities/phases and battle presentation wiring');

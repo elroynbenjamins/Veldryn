@@ -574,6 +574,7 @@ grant execute on function public.party_sigil_name_style_apply_v1(text) to authen
 -- Other players see a Sigil name style because it is owned, with or without a membership.
 -- Identical to the live definition (20261129171006: an Ultra Luxe name still comes first) apart
 -- from the two Sigil ownership cases at the top of the case.
+-- rebased-on: 20261129171006
 create or replace function public.guild_identities(p_account_ids uuid[])
 returns table(account_id uuid,guild_tag text,guild_tag_color_id text,player_name_style jsonb)
 language sql security definer set search_path=''
@@ -1903,6 +1904,7 @@ grant execute on function private.party_event_play_record_v1(text,uuid,uuid,text
 -- The live body (read on 2026-12-24) with one block added: while Party Events are on, the same
 -- verified intervals go to the event. While they are off this is one extra one-row read, and a
 -- failure in the event can never fail or change a player's save.
+-- rebased-on: 20261130070818
 create or replace function public.credit_party_weekly_effort_v1(p_account uuid,p_intervals jsonb,p_now timestamptz default now())
 returns void language plpgsql security definer set search_path='' as $credit$
 

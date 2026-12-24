@@ -121,5 +121,5 @@ for(const [id,active,bond] of pairs)for(const language of ['en','es','nl','it','
  assert.equal(companionCombatAbilityName(language,id,active),language==='en'?active:ownRow(language,active),'Wrong '+language+' ability: '+id);
  assert.equal(companionCombatBondName(language,id,bond),language==='en'?bond:ownRow(language,bond),'Wrong '+language+' Bond trait: '+id);
 }
-assert.equal(pairs.length,40);
+assert.equal(pairs.length,41);
 console.log('PASS: 41 Russian companion ability/Bond pairs, 47 techniques, 12 safe legacy Signatures, 22 Trial abilities, 11 descriptions and shared UI wiring');

@@ -80,7 +80,7 @@ const compiledSocialName=ts.transpileModule(socialNameSource,{compilerOptions:{m
 const socialModule={exports:{}};
 vm.runInNewContext(compiledSocialName,{
  module:socialModule,exports:socialModule.exports,
- require:(name)=>{if(name==='./supabase')return {supabase:null};throw new Error('Unexpected Social Name import: '+name)},
+ require:(name)=>{if(name==='./supabase')return {supabase:null};if(name==='../core/chat-name-cache')return {chatNameCache:{clear(){}}};throw new Error('Unexpected Social Name import: '+name)},
 });
 const socialError=socialModule.exports.socialNameError;
 assert.equal(socialError({message:'SOCIAL_NAME_TAKEN',code:'P0001'}),'This name is already used by another player.','Plain PostgREST error preserves name collision guidance');

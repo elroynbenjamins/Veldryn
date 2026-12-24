@@ -6,7 +6,8 @@ import {SavedLoadoutsPanel} from './src/components/SavedLoadoutsPanel';
 import {useCallback,useEffect,useMemo,useRef,useState,useSyncExternalStore,type ReactNode} from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {APP_BUILD_INFO} from './src/app-build';
-import {runWhileForeground} from './src/online/foreground-tasks';
+import {runAtWhileForeground,runWhileForeground} from './src/online/foreground-tasks';
+import {nextEventBoundaryMs} from './src/core/event-schedule-refresh-v2';
 import {fetchReleaseNotes} from './src/online/release-notes';
 import {firstInstalledReleaseVersion,shouldAutoAnnounceReleaseNotes,shouldAutoShowReleaseNotes,type ReleaseNote} from './src/core/release-notes';
 import {WhatsNewModal} from './src/components/WhatsNewModal';
@@ -199,6 +200,7 @@ import type {WeeklyOrder} from './src/core/weekly-orders-v41';
 import {useSocialNotificationCounts} from './src/online/useSocialNotificationCounts';
 import {useDungeonWeeklyReminder} from './src/online/dungeon-weekly-reminder';
 import {fetchActiveEventRuntime} from './src/online/live-events';
+import {requestPlayerBadgeRefresh} from './src/online/badge-refresh-signal';
 import {EVENTS_RELEASED,RANKINGS_RELEASED} from './src/core/release-flags';
 import {onlineConfigured} from './src/online/supabase';
 import {newlyUnlockedProfileRewards} from './src/core/profile-customization';
@@ -652,17 +654,6 @@ function VeldrynApp(){
   const productionChoiceScope=productionChoiceScopeV2({...choiceScopeInput,enabled:serverGameplayEnabled&&productionChoiceClientEnabledV2(process.env.EXPO_PUBLIC_PRODUCTION_CHOICE_SAVE)});
   const stagingChoiceRepository=useMemo(()=>stagingChoiceScope?createStagingChoiceRepositoryV2({...stagingChoiceScope,onConfirmedWrite:online.refreshAfterExternalWrite}):undefined,[stagingChoiceScope?.accountId,stagingChoiceScope?.characterId,stagingChoiceScope?.classId,online.refreshAfterExternalWrite]);
   const productionChoiceRepository=useMemo(()=>productionChoiceScope?createProductionChoiceRepositoryV2({...productionChoiceScope,onConfirmedWrite:online.refreshAfterExternalWrite}):undefined,[productionChoiceScope?.accountId,productionChoiceScope?.characterId,productionChoiceScope?.classId,online.refreshAfterExternalWrite]);
-  const [approvedChoiceRepository,setApprovedChoiceRepository]=useState<ReturnType<typeof createProductionChoiceRepositoryV2>|undefined>();
-  // The backend owns pilot eligibility. Never mount a writable production
-  // editor just because a store build contains the transport. Probe only
-  // while visiting Skills/builds; no writes or pending-receipt replay here.
-  const choiceScreenOpen=tab==='Skills'||!!combatBuildsTab;
-  useEffect(()=>{
-    if(!productionChoiceRepository||!choiceScreenOpen)return;
-    let active=true;
-    void productionChoiceRepository.probeAvailability().then(()=>{if(active)setApprovedChoiceRepository(productionChoiceRepository);},()=>{if(active)setApprovedChoiceRepository(undefined);});
-    return()=>{active=false;};
-  },[productionChoiceRepository,choiceScreenOpen,state?.activity?.kind]);
   // Once the authenticated production scope is valid, always mount the
   // server-backed editor. The repository's read/refresh path is the authority;
   // gating the mount on a separate probe caused valid accounts to fall back to
@@ -716,7 +707,13 @@ function VeldrynApp(){
     setUnlockInbox(current=>markUnlockInboxSeen(current));
     void markUnlockInboxRead(profileAttentionScope).catch(()=>{});
   },[tab,profileAttentionScope,unlockInboxLoaded]);
-  const syncLiveEventRuntime=useCallback(async(isCurrent:()=>boolean)=>{if(!EVENTS_RELEASED||!onlineConfigured)return;try{const runtime=await fetchActiveEventRuntime();if(!isCurrent())return;const current=stateRef.current;if(!current)return;const before=current.account.liveEvent??null,nextRuntime=runtime??null;if(JSON.stringify(before)!==JSON.stringify(nextRuntime)){const next={...current,account:{...current.account,liveEvent:runtime}};stateRef.current=next;setState(next);}
+  const liveEventSnapshotRef=useRef(online.snapshot);liveEventSnapshotRef.current=online.snapshot;
+  const syncLiveEventRuntime=useCallback(async(isCurrent:()=>boolean,atBoundary=false)=>{if(!EVENTS_RELEASED||!onlineConfigured)return;try{
+    // A game load from the last seconds already carries the event window, so a cold start sends no second read.
+    const loaded=liveEventSnapshotRef.current,age=loaded?Date.now()-loaded.serverNow:-1;
+    const fresh=serverGameplayEnabled&&!atBoundary&&!!loaded&&loaded.accountId===auth.session?.user.id&&age>=0&&age<30_000
+      &&(nextEventBoundaryMs(loaded.state.account.liveEvent,loaded.serverNow)??Infinity)>Date.now();
+    const runtime=fresh?loaded?.state.account.liveEvent:await fetchActiveEventRuntime();if(!isCurrent())return;const current=stateRef.current;if(!current)return;const before=current.account.liveEvent??null,nextRuntime=runtime??null;if(JSON.stringify(before)!==JSON.stringify(nextRuntime)){const next={...current,account:{...current.account,liveEvent:runtime}};stateRef.current=next;setState(next);}
     const announcedAt=Date.now(),announcementScope=auth.session?.user.id??current.character?.id??'device';
     if(runtime&&tabRef.current==='Events'){void eventAnnouncementStore.markSeen(announcementScope,runtime,announcedAt);setEventStartPopup(null);}
      else if(runtime&&canAnnounceLiveEventStart(current.character?.level)&&await eventAnnouncementStore.claim(announcementScope,runtime,announcedAt)&&isCurrent()&&tabRef.current!=='Events')setEventStartPopup(runtime);
@@ -728,8 +725,16 @@ function VeldrynApp(){
       if(inFlight?.())return;
       inFlight=isCurrent;
       void syncLiveEventRuntime(isCurrent).finally(()=>{if(inFlight===isCurrent)inFlight=undefined;});
-    },60_000);
+    },5*60_000);
   },[loadOptionalContent,ready,syncLiveEventRuntime]);
+  // The five-minute check is too slow for the moment an event opens or closes.
+  const liveEventSchedule=state?.account.liveEvent;
+  useEffect(()=>{
+    if(!loadOptionalContent||!ready||!EVENTS_RELEASED||!onlineConfigured||!liveEventSchedule)return;
+    return runAtWhileForeground(isCurrent=>void syncLiveEventRuntime(isCurrent,true),()=>nextEventBoundaryMs(liveEventSchedule,Date.now()),20_000);
+  },[loadOptionalContent,ready,liveEventSchedule?.eventId,liveEventSchedule?.startsAtMs,liveEventSchedule?.endsAtMs,liveEventSchedule?.graceEndsAtMs,syncLiveEventRuntime]);
+  // Badges are polled slowly; an opened profile still shows what was just earned.
+  useEffect(()=>{if(tab==='Profile'||tab==='ProfileCustomize')requestPlayerBadgeRefresh(auth.session?.user.id,60_000);},[tab,auth.session?.user.id]);
    useEffect(()=>{if(tab!=='Events')return;setEventStartPopup(null);const runtime=state?.account.liveEvent;if(!runtime)return;void eventAnnouncementStore.markSeen(auth.session?.user.id??state?.character?.id??'device',runtime);},[tab,auth.session?.user.id,state?.account.liveEvent?.eventId,state?.account.liveEvent?.startsAtMs,state?.character?.id]);
   const needsLiveClock=!!state?.activity||!!state?.character?.classTraining;
   const needsFastClock=needsLiveClock&&(tab==='Home'||tab==='Combat');
@@ -1445,7 +1450,7 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
       }
       setTab(destination)
     }} online={serverGameplayEnabled} state={state} onChange={commit} onSettingsPatch={patch=>saveSettingsPatch(patch,state)} onUiThemeChange={selectUiTheme} uiThemeId={displayedThemeId} onExport={exportSave} onImport={importSave} onOpenCoopUiGallery={__DEV__?()=>setShowCoopUiGallery(true):undefined} onLanguage={language=>{void saveSettingsPatch({language},state);}} onReset={()=>serverGameplayEnabled?showAlert('Online save','Your online character is saved on the server.'):showAlert('Reset local save?','This deletes prototype progress only.',[{text:'Cancel'},{text:'Reset',style:'destructive',onPress:async()=>{await repo.reset();setState(newGame(Date.now()));setCurrentTab('Home');setTabHistory([])}}])}/>}
-    {tab==='Store'&&<StoreScreen state={state} onChange={commit} online={serverGameplayEnabled} onRefreshCommerce={serverGameplayEnabled?online.refreshCommerce:undefined} onRedeemCode={serverGameplayEnabled?async code=>{const message=await redeemCode(code);await online.refresh();return message}:undefined}/>}
+    {tab==='Store'&&<StoreScreen state={state} onChange={commit} online={serverGameplayEnabled} onRefreshCommerce={serverGameplayEnabled?online.refreshCommerce:undefined} onRedeemCode={serverGameplayEnabled?async code=>{const message=await redeemCode(code);requestPlayerBadgeRefresh(auth.session?.user.id);await online.refresh();return message}:undefined}/>}
     {tab==='NewUnlocks'&&<NewUnlocksScreen language={state.settings.language} entries={unlockInbox} onBack={()=>setTab('More')} onCustomize={()=>{setProfileCustomizeSection('Look');setTab('ProfileCustomize')}}/>}
     {tab==='More'&&<MoreScreen liveModes={openLiveModes} onOpenLiveMode={mode=>setTab(LIVE_MODE_TABS[mode])} character={state.character} accountStatus={serverGameplayEnabled?(auth.session?(accountLinkStep(auth.session.user)==='linked'?'linked':accountLinkStep(auth.session.user)==='guest'?'guest':'pending'):'guest'):'local'} onOpenUpdates={mode=>{if(mode==='details'){setTab('PatchNotes');return;}setShowWhatsNew(true)}} onOpenRoadmap={()=>setTab('Roadmap')} onOpenFeaturePreview={FEATURE_HUB_QA_ENABLED?route=>setTab(route):undefined} newReleaseAvailable={hasUnseenUpdate} language={state.settings.language} onNavigate={destination=>{if(destination==='Dungeon'){setTab('Coop');return;}if(destination==='Quests'){openQuestMode('challenges');return;}if(destination==='AdventurersJournal'){openQuestMode('story');return;}if(destination==='Settings'){setSettingsSection(undefined);}setTab(destination)}} lockedDestinations={lockedAccountDestinations} companionUnlocked={companionsUnlocked} companionAttention={earlyFeatureUnlocked(state,'companions')&&companionAttention.hasAttention} dailySuppliesAttention={dailySuppliesReady} questRewardCount={questClaims.challenges+questClaims.milestones} journalRewardCount={storyClaimCount} friendRequestCount={notificationCounts.friendRequests} guildAttentionCount={notificationCounts.guild+notificationCounts.guildChatUnread+notificationCounts.guildProjectRewards} guildProjectRewardCount={guildUnlocked?notificationCounts.guildProjectRewards:0} onOpenGuildProjects={openClaimableGuildProjects} socialAttentionCount={notificationCounts.partyInvites+notificationCounts.partyChatUnread} newUnlockCount={unreadUnlockCount(unlockInbox)} onOpenAdminQa={adminQa||(__DEV__&&!serverGameplayEnabled)?()=>setShowAdminQa(true):undefined}/>}
     {tab==='Roadmap'&&<CommunityRoadmapScreen language={state.settings.language}/>}

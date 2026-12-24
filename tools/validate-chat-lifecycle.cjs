@@ -904,9 +904,10 @@ async function partyLifecycle(){
   const h=makeHarness();let tree;
   try{
     let identityReads=0,snapshotReads=0,concurrent=0,maxConcurrent=0,view;
-    const pending=[];
+    const pending=[],known=[];
     h.mocks.set(path.join(app,'src/online/party-social'),{
-      partySocialProjection:async(accountId)=>{
+      partySocialProjection:async(accountId,characterId)=>{
+       known.push(characterId);
        identityReads++;assert.equal(accountId,h.auth.session?.user.id);
        const identity={accountId,characterId:'character:'+accountId};
        snapshotReads++;concurrent++;maxConcurrent=Math.max(maxConcurrent,concurrent);
@@ -961,9 +962,13 @@ async function partyLifecycle(){
     assert.equal(view.party,null,'old account result cannot restore private party state');
     await act(async()=>{pending.shift().resolve(snapshot(bravoParty));});
     assert.strictEqual(view.party,bravoParty);
+    assert.ok(known.every(id=>id===undefined),'first reads, actions, foreground returns and a new account read the character again');
+    await h.tick(30000);
+    assert.equal(snapshotReads,7);assert.equal(known.at(-1),'character:bravo','a scheduled poll reuses the character it already knows');
+    await act(async()=>{pending.shift().resolve(snapshot(bravoParty));});
     await act(async()=>{h.auth.session=null;tree.update(render());});
     assert.equal(view.party,null,'logout clears private party state');assert.equal(view.accountId,'');
-    await h.tick(60000);assert.equal(snapshotReads,6,'signed out timer performs no social requests');
+    await h.tick(60000);assert.equal(snapshotReads,7,'signed out timer performs no social requests');
     await act(async()=>{tree.unmount();});tree=null;
     assert.equal(h.timers.size,0);assert.equal(h.appListeners.size,0);
     console.log('PASS PartySocialProvider: stable token/refresh identity, serial post-mutation reread, transient/background preservation, stale callback/response and owner/logout isolation');
@@ -991,7 +996,7 @@ async function notificationLifecycle() {
     assert.strictEqual(view.refresh,refreshAlpha,'same-account token renewal preserves notification refresh identity');
     assert.equal(friendReads,1,'same-account token renewal does not re-fetch notifications');
 
-    holdGuild=true;await h.tick(35000);
+    holdGuild=true;await h.tick(65000);
     assert.equal(friendReads,2);assert.equal(pending.length,1);
     await h.tick(30000);
     assert.equal(friendReads,2,'scheduled poll cannot overlap an existing notification request');
@@ -1001,7 +1006,7 @@ async function notificationLifecycle() {
     assert.equal(h.timers.size,1,'completion schedules exactly one next poll');
     const nextPoll=[...h.timers.values()][0];
     assert.equal(nextPoll.interval,false,'notification polling uses a one-shot timer');
-    assert.ok(nextPoll.due>=Date.now()+30000&&nextPoll.due<=Date.now()+35000,'next active poll is measured from completed read with bounded jitter');
+    assert.ok(nextPoll.due>=Date.now()+60000&&nextPoll.due<=Date.now()+65000,'next active poll is measured from completed read with bounded jitter');
 
     holdGuild=true;let first,second,third;
     await act(async()=>{first=view.refresh();});
@@ -1073,9 +1078,11 @@ async function badgePollingLifecycle(){
     const render=count=>React.createElement(PlayerBadgeProvider,null,React.createElement(Probe,{count}));
     await act(async()=>{tree=create(render(1));});
     assert.equal(selfReads,1);
-    await h.tick(60000);
+    // The badge poll runs every five minutes; purchases and screens ask for a read themselves.
+    await h.tick(300000);
     assert.equal(selfReads,1,'Periodic badge poll cannot overlap its in-flight read');
-    assert.equal(identityReads,1);
+    // The identity check has the same five-minute rhythm and only asks the shared cache.
+    assert.equal(identityReads,2);
     const initialRead=reads.shift();
     let manual;
     await act(async()=>{manual=view.refresh();});
@@ -1084,9 +1091,9 @@ async function badgePollingLifecycle(){
     assert.equal(view.vipAvailable,false,'Superseded read cannot publish entitlements');
     await act(async()=>{reads.shift().resolve(prefs);await manual;});
     await act(async()=>{tree.update(render(3));});await h.tick(50);
-    assert.equal(identityReads,1,'Adding more chat rows with the same sender does not restart the identity batch');
+    assert.equal(identityReads,2,'Adding more chat rows with the same sender does not restart the identity batch');
     await act(async()=>{tree.update(render(1));});await h.tick(50);
-    assert.equal(identityReads,1,'Removing duplicate watchers keeps the unique sender subscription stable');
+    assert.equal(identityReads,2,'Removing duplicate watchers keeps the unique sender subscription stable');
     const oldRefresh=view.refresh;
     await act(async()=>{void oldRefresh();});
     const oldRead=reads.shift();

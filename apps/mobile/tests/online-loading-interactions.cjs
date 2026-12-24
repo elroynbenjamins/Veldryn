@@ -108,8 +108,12 @@ async function socialBadgeParallelAndRecovery(){
  let renderer;
  try{
  await act(async()=>{renderer=create(React.createElement(Harness));});
- assert.deepEqual(started,['rewards','applications'],'Guild badge reads must start before either guild read or the independent friend request resolves');
- await act(async()=>{friend.resolve(2);reward.resolve(4);applications.resolve(3);});
+ // The combined snapshot carries the guild badges, so the separate guild reads now wait for it
+ // on purpose: they run only when an older server answered without them.
+ assert.deepEqual(started,[],'No separate guild read before the snapshot shows it is needed');
+ await act(async()=>{friend.resolve(2);});
+ assert.deepEqual(started,['rewards','applications'],'Both fallback guild reads start together, before either resolves');
+ await act(async()=>{reward.resolve(4);applications.resolve(3);});
  assert.equal(latest.counts.guildProjectRewards,4);
  assert.equal(latest.counts.guildApplications,3);
  assert.equal(latest.counts.guild,4);

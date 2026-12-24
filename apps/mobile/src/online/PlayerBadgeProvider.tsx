@@ -4,8 +4,11 @@ import {useAuthSession} from './AuthSessionProvider';
 import {loadPlayerBadgePreferences,updatePlayerBadgePreferences,updateProfileBadges,updatePlayerEquippedBadge,type PlayerBadgePreferences} from './player-badges';
 import {guildIdentities,type SocialProfileIcon} from './social';
 import {invalidatePlayerIdentity,peekPlayerIdentity,playerIdentityDetailsNeedRefresh,playerIdentityNeedsRefresh,subscribePlayerIdentityChanges} from './player-identity-cache';
+import {subscribePlayerBadgeRefresh} from './badge-refresh-signal';
 import type {EquippablePlayerBadgeId,PlayerBadgeIdentity} from '../core/player-badges';
 
+/** Purchases, codes and an opened profile ask for a read themselves, see badge-refresh-signal. */
+const BADGE_POLL_MS=5*60_000;
 export type BadgeState=PlayerBadgePreferences&{accountId:string;loading:boolean;busy:boolean;error:string;setVisible:(visible:boolean)=>Promise<void>;setProfileBadges:(ids:readonly EquippablePlayerBadgeId[])=>Promise<void>;setEquipped:(id:EquippablePlayerBadgeId|null)=>Promise<void>;refresh:()=>Promise<void>};
 type BadgeContext=BadgeState&{remote:Map<string,PlayerBadgeIdentity|undefined>;icons:Map<string,SocialProfileIcon>;watch:(id:string)=>()=>void};
 const empty={accountId:'',showSupporter:true,supporterAvailable:false,vipAvailable:false,vipPlusAvailable:false,supporterTierMonths:0 as const,supporterTotalDays:0,equippedBadgeId:null,identity:undefined,loading:false,busy:false,error:''};
@@ -15,6 +18,7 @@ export function PlayerBadgeProvider({children}:{children:ReactNode}){
  const [state,setState]=useState<Omit<BadgeState,'setVisible'|'setProfileBadges'|'setEquipped'|'refresh'>>(empty),generation=useRef(0),saving=useRef(0);
  const activeAccount=useRef(accountId);activeAccount.current=accountId;
  const selfRead=useRef<{accountId:string;version:number;promise:Promise<void>}|null>(null);
+ const lastRead=useRef<{accountId:string;at:number}|null>(null);
  const watched=useRef(new Map<string,number>()),[watchVersion,setWatchVersion]=useState(0);
  const [remote,setRemote]=useState<{accountId:string;identities:Map<string,PlayerBadgeIdentity|undefined>;icons:Map<string,SocialProfileIcon>}>({accountId:'',identities:new Map(),icons:new Map()});
  // Several visible chat rows may watch the same sender. Only changes to the
@@ -85,6 +89,7 @@ export function PlayerBadgeProvider({children}:{children:ReactNode}){
    try{
     const data=await loadPlayerBadgePreferences();
     if(current()){
+     lastRead.current={accountId,at:Date.now()};
      const next={...data,accountId,loading:false,busy:false,error:''};
      // Badge payloads contain only small normalized preferences and ID arrays.
      setState(previous=>JSON.stringify(previous)===JSON.stringify(next)?previous:next);
@@ -96,10 +101,15 @@ export function PlayerBadgeProvider({children}:{children:ReactNode}){
  },[accountId]);
  useEffect(()=>{
   saving.current=0;selfRead.current=null;setState({...empty,accountId,loading:!!accountId});void refresh(false);
-  const timer=setInterval(()=>{if(AppState.currentState==='active')void refresh(false);},60000);
+  const timer=setInterval(()=>{if(AppState.currentState==='active')void refresh(false);},BADGE_POLL_MS);
   const foreground=AppState.addEventListener('change',next=>{if(next==='active')void refresh(false);else{generation.current++;setState(value=>({...value,identity:undefined}));}});
   return()=>{generation.current++;selfRead.current=null;clearInterval(timer);foreground.remove();};
  },[accountId,refresh]);
+ useEffect(()=>subscribePlayerBadgeRefresh((changedId,maxAgeMs)=>{
+  if(changedId!==accountId)return;
+  const age=lastRead.current?.accountId===accountId?Date.now()-lastRead.current.at:-1;
+  if(!(age>=0&&age<maxAgeMs))void refresh();
+ }),[accountId,refresh]);
  const setVisible=useCallback(async(visible:boolean)=>{
   if(!accountId||saving.current)return;
   const version=++generation.current;saving.current=version;setState(value=>({...value,busy:true,error:''}));

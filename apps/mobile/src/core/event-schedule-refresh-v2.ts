@@ -6,3 +6,8 @@ export function eventScheduleRefreshNeededV2(stored:LiveEventRuntime|undefined,r
  const boundary=!!runtime&&[runtime.startsAtMs,runtime.endsAtMs,runtime.graceEndsAtMs].some(at=>typeof at==='number'&&serverNow<at&&at<=now);
  return (key(runtime)!==key(stored)&&!(runtime===undefined&&expired))||boundary;
 }
+/** The next start, end or grace end of a known event that still lies ahead. */
+export function nextEventBoundaryMs(event:LiveEventRuntime|undefined,now:number):number|undefined{
+ const ahead=[event?.startsAtMs,event?.endsAtMs,event?.graceEndsAtMs].filter((at):at is number=>typeof at==='number'&&Number.isFinite(at)&&at>now);
+ return ahead.length?Math.min(...ahead):undefined;
+}

@@ -13,7 +13,9 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const app=read('apps/mobile/App.tsx'),host=read('apps/mobile/src/components/ChoiceLoadoutV2Preview.tsx'),repo=read('apps/mobile/src/core/choice-loadout-repository-v2.ts'),native=read('apps/mobile/src/online/choice-loadouts.ts');
 assert.match(app,/serverGameplayEnabled&&productionChoiceClientEnabledV2\(process\.env\.EXPO_PUBLIC_PRODUCTION_CHOICE_SAVE\)/);
 assert.match(native,/!productionChoiceClientEnabledV2\(process\.env\.EXPO_PUBLIC_PRODUCTION_CHOICE_SAVE\)/);
-assert.match(app,/productionChoiceRepository\.probeAvailability\(\)/);
+// The probe read was removed on purpose: since PR 2593 nothing used its answer, and it
+// sent one extra server read on every visit to Skills. Keep it out.
+assert.doesNotMatch(app,/probeAvailability/);
 assert.equal((app.match(/onConfirmedWrite:online\.refreshAfterExternalWrite/g)||[]).length,2);
 // Guild/event inventory refreshes do not receive a choice receipt. Preserve
 // their fresh-read contract without permitting a receipt-less combat claim.

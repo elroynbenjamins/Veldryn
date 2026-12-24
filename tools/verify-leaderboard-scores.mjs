@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 // The migration that last defined the board function.
-const sql=read('backend/supabase/migrations/20261224120000_leaderboard_level_10_floor_v1.sql');
+const sql=read('backend/supabase/migrations/20261224121000_leaderboard_level_10_floor_v1.sql');
 const types=read('backend/src/server/rankings/ranking-types.ts');
 const adapter=read('backend/src/server/rankings/supabase-ranking-repository.ts');
 const list=(text,pattern)=>[...text.match(pattern)[1].matchAll(/'([a-z_]+)'/g)].map(match=>match[1]);

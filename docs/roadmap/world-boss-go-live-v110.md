@@ -25,9 +25,11 @@ One function assembles store, roster source, fight and chests, and one handler a
 | Suite | Covers |
 | --- | --- |
 | `backend/.../__tests__/world-boss-roster-live-v110.ts` | Snapshot equivalence with the balance fixture, freeze / thaw, gear change, tampering, missing policy, shared copies, bare characters |
+| `backend/online/tests/world-boss-unlimited-attempts-v112.ts` | Testers without an attempt limit: 60 attempts, bounded document, reward limits, resume, switching it off, who gets it |
+| `backend/tests/world-boss-tester-evening-v112.mjs` | The evening below with real fights: event file, all phases, kill, all chests, shop, test ledger, cleanup, and the shared refund when its migration is in the tree |
 | `backend/tests/world-boss-postgres-v110.mjs` | The schema file applied, rolled back and re-applied on an embedded Postgres; privileges; the whole runtime with real fights: attack, repeat, crash and resume, foreign character, write conflict and retry, rankings, chest, shop, outbox, donation, closed policy, two accounts at once |
 
-Both run in the hidden World Boss CI workflow. The embedded database is a single connection: it proves the SQL, the schema and the retry path, **not** real multi-connection locking.
+They run in the World Boss CI workflow. The embedded database is a single connection: it proves the SQL, the schema and the retry path, **not** real multi-connection locking.
 
 ## How the screen behaves
 
@@ -45,34 +47,58 @@ Nothing here opens the mode by itself except step 6. Run every step on staging f
 
 1. **Merge and rebuild the bundles.** `gameplay`, `coop`, `choice-loadouts` and `world-boss` all contain changed shared code. Build them from the merged commit.
 2. **Apply the migrations**, in this order:
+   - `20261224165000_live_mode_testers_v1.sql`: testers by name, test ledger and refund.
    - `20261224170000_world_boss_chat_emote_ownership_v1.sql`: chat accepts the three World Boss emotes only from accounts that own them. It stops with an error, changing nothing, if the function in the database is not the one it was written for.
-   - `20261224170100_world_boss_runtime_v110.sql`: the schema `world_boss_v110`. Keep that schema out of the Data API's exposed schemas.
+   - `20261224170100_world_boss_runtime_v110.sql`: the schema `world_boss_v110` and the cleanup that the refund calls. Keep that schema out of the Data API's exposed schemas.
 3. **Set the secret** `WORLD_BOSS_CHEST_SECRET` for the functions: 64 hexadecimal characters, for example from `openssl rand -hex 32`. Keep it for good: it decides chest rolls. Without it the function answers `503 world_boss_not_configured`. Do not set `VELDRYN_WORLD_BOSS_ENABLED`; only the value `false` has an effect (it switches the mode off).
 4. **Deploy the functions** `gameplay`, then `coop`, then `choice-loadouts`, then `world-boss`. `gameplay` comes first because it must know the gathering pieces and collectibles before anyone can receive one. The release workflow and `backend/deploy-supabase.sh` do not know `world-boss` yet: deploy it with `supabase functions deploy world-boss --project-ref <ref>` from `backend/supabase` (its settings are in `config.toml`).
-5. **Create an event** with a small `worldMaxHp`, so that a handful of testers sees all three phases. See [Size and create an event](#size-and-create-an-event). In the tests a geared party deals about 190,000 to 275,000 damage per attack, so 1,000,000 lasts four to six attacks; weaker testers deal less. Use a separate test event, not the first public one: the damage of the testers stays on its rankings.
-6. **Open the gate for the testers.** Look up each tester's account ID (`auth.users.id`, not the character name) and run:
+5. **Create the test event:** paste `backend/supabase/ops/world-boss-test-event.sql` into the SQL editor and run it. It starts at once and lasts four hours. See [One evening of testing](#one-evening-of-testing).
+6. **Choose the testers and open the mode for them.** With migration `20261224165000_live_mode_testers_v1.sql` applied, use character names or party names; the guide is `docs/operations/live-mode-testers.md`:
 
    ```sql
-   insert into public.ops_remote_config(config_key,category,label,description,value_type,default_value,current_value,enabled,exposure,risk_tier,rollout_percent)
-   values('feature.world_boss.live','features','World Boss','Accounts that can open World Bosses','json','{"mode":"accounts","accounts":[]}','{"mode":"accounts","accounts":["<uuid>","<uuid>"]}',true,'server_only','medium',100)
-   on conflict(config_key) do update set current_value=excluded.current_value,enabled=true,updated_at=now();
+   select * from private.live_mode_testers_preview_v1('Bram, Odin','WOLF','world_boss');  -- shows who that is, changes nothing
+   select * from private.live_mode_testers_add_v1('Bram, Odin','WOLF','world_boss');      -- first list: characters, second list: parties
    ```
 
-   The row must be `server_only`, of type `json`, enabled and at 100 percent rollout. A malformed value, or a list holding anything that is not an account ID, closes the mode for everyone rather than opening it. At most 500 accounts.
+   This writes the gate row `feature.world_boss.live` in `public.ops_remote_config`:
+   `{"mode":"accounts","accounts":["<uuid>"],"testing":{"unlimitedAttempts":true,"refundable":true}}`.
+   Without that migration the row can be inserted by hand with the same content; then nothing is refunded. The row must be `server_only`, of type `json`, enabled and at 100 percent rollout. A malformed value, or a list holding anything that is not an account ID, closes the mode for everyone rather than opening it. At most 500 accounts.
 7. **The testers need an app build that contains the screen.** There are no over-the-air updates. The build can go to everyone, because the entry stays hidden until the server names the account. An account needs two or more characters.
 8. **Check with one tester account:** the entry appears after the game has loaded; attack, watch, open a chest, buy the cheapest supply, close and reopen the app. Check with an account that is not on the list that no entry appears.
 
-**Add or remove a tester:** edit the list. The function applies it on the next request; the menu follows when the game is loaded the next time.
+**Add or remove a tester:** `private.live_mode_testers_add_v1` and `private.live_mode_testers_remove_v1` (which also refunds). The function applies it on the next request; the menu follows when the game is loaded the next time.
 
 **Close:** `update public.ops_remote_config set enabled=false,updated_at=now() where config_key='feature.world_boss.live';` This stops all actions at once and keeps every result. Rewards already on their way are delivered after the mode is open again.
 
-**Open to everyone:** set `current_value` to `{"mode":"all"}`. Size the event for the real turnout first.
+**End the test and give everything back:** `select * from private.live_mode_test_finish_v1('world_boss');` It closes the mode for the testers, restores what they gained and spent in their saves (tonics, War Supplies, chest loot, shop purchases) and removes their Sigils, attempts, chests and rankings. `private.live_mode_test_refund_preview_v1` shows it first.
+
+**Open to everyone:** finish the test as above, wait a minute, then `select private.live_mode_open_for_everyone_v1('world_boss');`. Size the event for the real turnout first. From then on the limit of three attempts holds for everybody, testers included.
 
 **Roll back the code:** close the gate, then redeploy the previous `world-boss`, `choice-loadouts` and `coop`. **Never redeploy a `gameplay` older than this build once anybody owns a World Boss item**: older versions do not know the item and would reject or drop it. Repair `gameplay` forward instead.
 
 **Remove the data:** only with the gate closed and all rewards delivered, run `world_boss_runtime_v110.rollback.sql`. It deletes events, Sigils, rankings and undelivered rewards for good. `world_boss_chat_emote_ownership_v1.rollback.sql` restores the previous emote rule.
 
-What a test leaves behind: Sigils, chest loot and shop purchases are real and stay on the testers' accounts.
+What a test leaves behind: with `"refundable":true` and the finish step, only the damage on the test event's health bar and its War Camp donations. Without them, Sigils, chest loot and shop purchases stay on the testers' accounts.
+
+## One evening of testing
+
+For two to six testers, each with two or more characters. The event file sets 1,500,000 boss health, four hours of fighting, one more hour of shop, and a War Camp that reaches Tier I with a single donation per track.
+
+| Step | What to do | What to see |
+| --- | --- | --- |
+| 1 | Everybody opens More, "Early access", World Bosses | The boss is Armored; the bar at the bottom says "Unlimited test attempts" |
+| 2 | Each tester attacks once with a tonic and watches the fight | Replay, result, first Sigils, a place on the rankings |
+| 3 | Two testers donate to two different War Camp tracks | Both tracks reach Tier I; the War Camp Chest appears for those who donated |
+| 4 | Keep attacking. A well geared party deals about 200,000 per attack, so about eight attacks in all | Below 70% health the boss is Exposed, below 30% Enraged; the Realm Victory Chest appears, for each account with at least one attack |
+| 5 | Each tester attacks at least three times | The Warrior Chest, once |
+| 6 | Bring the health to zero | "Defeated"; further attacks still work and still pay no more than the event limit |
+| 7 | Open all chests, buy a Basic Supply Crate (15 Sigils) | The items are in the bank after the screen closes; the balance goes down |
+| 8 | Close the app during an attack and open it again | "Finish your attack" completes the same fight |
+| 9 | Finish the test (see above) | Everything gained and spent is undone |
+
+For another boss on the same evening, end the first event with the statement at the top of the event file, change `v_boss` and run the file again. If the testers are weak and the boss stands too long, lower `v_health` before the event is created.
+
+**What unlimited attempts change.** Only the number of attempts, and only for accounts on the tester list while `testing.unlimitedAttempts` is true. The server reads it from the gate row with every request; nothing in a request can ask for it. Rewards stay within what three attempts can earn in one event: attack Sigils for the first three attempts, 100 Sigils in all, the three-attempts chest once, at most three damage chests from at most twelve rolls. Damage, Impact and rankings count every attempt. The latest 20 attempts and their recordings are kept, older ones as totals; 5,000 attempts in one event is the technical end. When the option is switched off, nothing is lost: the account simply has no attempts left in that event, and an attack that was already started can still be finished. Do not feed a test event to the sizing step for the next event.
 
 ## Size and create an event
 

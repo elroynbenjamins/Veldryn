@@ -25,9 +25,9 @@ export const weeklyOrderCopyRows={
     "Oathglass-Kopfgeld: {name}",
     "Recompensa Oathglass: {name}",
     "Oathglass-premie: {name}",
-    "Taglia Oathglass: {name}",
-    "Prime Oathglass : {name}",
-    "Награда Oathglass: {name}",
+    "Taglia di vetro del giuramento: {name}",
+    "Prime de verre du serment : {name}",
+    "Награда за клятвостекло: {name}",
     "Oathglass Ödülü: {name}"
   ],
   "Hunt {name}": [
@@ -127,7 +127,7 @@ export const weeklyOrderCopyRows={
     "Sconfiggi il Cavaliere Caduto una volta questa settimana UTC per la taglia di vetro del giuramento. Puoi ottenere fino a tre rivincite premiate, ma ne serve solo una per il contratto.",
     "Vainquez le Chevalier déchu une fois cette semaine UTC pour obtenir la prime de verre du serment. Trois revanches récompensées sont possibles ; une seule est nécessaire pour ce contrat.",
     "Победите Падшего рыцаря один раз за эту неделю UTC, чтобы выполнить заказ на клятвостекло. Доступно до трёх повторных боёв с наградами, но для контракта нужен только первый.",
-    "Oathglass ödülü için Fallen Knight'ı bu UTC haftasında bir kez yen. En fazla üç ödüllü tekrar maç var; sözleşme için yalnızca ilki gerekli."
+    "Oathglass ödülü için Düşmüş Şövalyeyi bu UTC haftasında bir kez yen. En fazla üç ödüllü tekrar maç var; sözleşme için yalnızca ilki gerekli."
   ],
   "{region} Relief Cache": [
     "Hilfsvorrat von {region}",
@@ -142,9 +142,9 @@ export const weeklyOrderCopyRows={
     "Oathglass-Kopfgeldvorrat",
     "Alijo de recompensa Oathglass",
     "Oathglass-premiekist",
-    "Scorta della taglia Oathglass",
-    "Cache de prime Oathglass",
-    "Тайник награды Oathglass",
+    "Cassa taglia di vetro del giuramento",
+    "Cache de la prime de verre du serment",
+    "Тайник награды за клятвостекло",
     "Oathglass Ödül Zulası"
   ],
   "Hunt Order reward": [

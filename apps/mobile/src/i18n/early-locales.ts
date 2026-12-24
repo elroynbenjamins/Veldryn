@@ -2420,7 +2420,7 @@ export const EARLY_LOCALE_ROWS={
   ],
   "Defeat the Fallen Knight 3 times": [
     "Победите Падшего рыцаря 3 раза",
-    "Fallen Knight'ı 3 kez yen"
+    "Düşmüş Şövalyeyi 3 kez yen"
   ],
   "Reach Faith 30": [
     "Достигните 30-го уровня Веры",

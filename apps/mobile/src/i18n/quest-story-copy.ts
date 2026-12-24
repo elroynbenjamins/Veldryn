@@ -59,7 +59,7 @@ const authoredChapterOneQuestCopy={
       "Sconfiggi 5 ratti del muschio.",
       "Vainquez 5 rats des mousses.",
       "Победите 5 моховых крыс.",
-      "5 Moss Rats yen."
+      "5 Yosun Faresi yen."
     ],
     "story": [
       "The local ledger has more missing names than living ones. A simple rat cull is hardly heroic, but it is the first chance to prove you can return from the road.",
@@ -123,7 +123,7 @@ const authoredChapterOneQuestCopy={
       "Raggiungi Ironwood Forest e segui i sentieri per scoprire lo scontro con il lupo di Ironwood.",
       "Voyagez jusqu'à Ironwood Forest, puis explorez ses sentiers pour découvrir la rencontre avec le loup d’Ironwood.",
       "Отправьтесь в Ironwood Forest и исследуйте тропы, чтобы найти встречу с волком Ironwood.",
-      "Ironwood Forest bölgesine git, ardından Ironwood Wolf karşılaşmasını keşfetmek için patikaları araştır."
+      "Ironwood Forest bölgesine git, ardından Demirağaç Kurdu karşılaşmasını keşfetmek için patikaları araştır."
     ],
     "story": [
       "The wardens have found wolf tracks along the Ironwood verge, but no reliable path to the pack. Travel to the forest first, then trace its old trails to reveal where the wolves are hunting and open the road for future expeditions.",

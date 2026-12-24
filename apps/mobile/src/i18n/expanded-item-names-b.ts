@@ -51,7 +51,7 @@ export const expandedItemNamesB={
     "it": "Banchetto del pesce di vetro ambrato",
     "fr": "Festin de nageoire de verre ambré",
     "ru": "Пир из янтарно-стеклянной рыбы",
-    "tr": "Kehribar Camlı Camyüzgeç Ziyafeti",pt:'Banquete de Glassfin âmbar'
+    "tr": "Kehribar Camlı Camyüzgeç Ziyafeti",pt:'Banquete de peixe-vidro âmbar'
   }),
   "FROSTED_ICEFIN": withIndonesian({
     "en": "Frosted Icefin",

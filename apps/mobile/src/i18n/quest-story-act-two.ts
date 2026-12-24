@@ -48,7 +48,7 @@ const authoredChapterTwoQuestCopy={
       "Sconfiggi 8 rovetti.",
       "Vainquez 8 épineux.",
       "Победите 8 шипунов.",
-      "8 Thornlings yen."
+      "8 Dikencik yen."
     ],
     "story": [
       "Thornlings are gathering around trees marked with old oath-runes. Their growth is too deliberate to be natural, as if the forest is remembering a command nobody living can hear.",
@@ -58,7 +58,7 @@ const authoredChapterTwoQuestCopy={
       "I rovetti si radunano attorno ad alberi segnati da antiche rune del giuramento. La loro crescita è troppo ordinata per essere naturale, come se la foresta ricordasse un comando che nessun vivente può più udire.",
       "Les épineux se rassemblent autour d'arbres marqués d'anciennes runes de serment. Leur croissance semble trop délibérée pour être naturelle, comme si la forêt se souvenait d'un ordre qu'aucun vivant n'entend plus.",
       "Шипуны собираются вокруг деревьев с древними рунами клятвы. Их рост слишком упорядочен для обычной природы, словно лес помнит приказ, который уже никто из живых не слышит.",
-      "Thornlings, eski yemin rünleriyle işaretlenmiş ağaçların etrafında toplanıyor. Büyümeleri doğal olamayacak kadar düzenli; sanki orman, yaşayan hiç kimsenin duyamadığı bir emri hatırlıyor."
+      "Dikencikler, eski yemin rünleriyle işaretlenmiş ağaçların etrafında toplanıyor. Büyümeleri doğal olamayacak kadar düzenli; sanki orman, yaşayan hiç kimsenin duyamadığı bir emri hatırlıyor."
     ]
   },
   "QST_007": {
@@ -112,7 +112,7 @@ const authoredChapterTwoQuestCopy={
       "Sconfiggi 10 zampettatori di grotta.",
       "Vainquez 10 trotteuses des cavernes.",
       "Победите 10 пещерных бегунцов.",
-      "10 Cave Skitters yen."
+      "10 Mağara Böceği yen."
     ],
     "story": [
       "A bell rings below the abandoned mine despite its rope having rotted decades ago. Skitters flood the upper shafts whenever it sounds. Clearing them is the only way to reach the sealed workings below.",
@@ -144,7 +144,7 @@ const authoredChapterTwoQuestCopy={
       "Sconfiggi 6 treant antichi.",
       "Vainquez 6 tréants anciens.",
       "Победите 6 древних энтов.",
-      "6 Ancient Treants yen."
+      "6 Kadim Ağaç Devi yen."
     ],
     "story": [
       "The oldest treants have rooted themselves around a buried stone vault. Their bark carries the same oath-marks found deeper in Ironwood, turning a forest mystery into a trail toward something deliberately hidden.",
@@ -176,7 +176,7 @@ const authoredChapterTwoQuestCopy={
       "Sconfiggi 10 reietti della lanterna.",
       "Vainquez 10 hères à la lanterne.",
       "Победите 10 горемык с фонарями.",
-      "10 Lantern Wretches yen."
+      "10 Fener Sefili yen."
     ],
     "story": [
       "Lanterns appear along the abandoned royal road after sunset. Travelers who follow them vanish. The things carrying those lights wear scraps of an army that should have died with the old oath.",

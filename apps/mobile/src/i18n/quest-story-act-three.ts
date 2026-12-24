@@ -83,7 +83,7 @@ const authoredChapterThreeQuestCopy={
       "Sconfiggi 8 scudieri giurati.",
       "Vainquez 8 écuyers jurés.",
       "Победите 8 оруженосцев клятвы.",
-      "8 Oathbound Squires yen."
+      "8 Yeminli Silahtar yen."
     ],
     "story": [
       "Armoured dead march in formation toward Asterfall, still obeying an order issued generations ago. Breaking the procession may reveal who—or what—has called the old soldiers back to duty.",
@@ -102,9 +102,9 @@ const authoredChapterThreeQuestCopy={
       "Die Straße von Oathglass",
       "El camino de Oathglass",
       "De weg van Oathglass",
-      "La strada di Oathglass",
-      "La route d'Oathglass",
-      "Дорога Oathglass",
+      "La strada del vetro del giuramento",
+      "La route du verre du serment",
+      "Дорога клятвостекла",
       "Oathglass Yolu"
     ],
     "description": [
@@ -115,7 +115,7 @@ const authoredChapterThreeQuestCopy={
       "Sconfiggi 10 sentinelle cadute.",
       "Vainquez 10 sentinelles déchues.",
       "Победите 10 падших часовых.",
-      "10 Fallen Sentinels yen."
+      "10 Düşmüş Nöbetçi yen."
     ],
     "story": [
       "Fallen Sentinels guard the causeway in disciplined silence. Beyond them stands the shattered command post where the last royal defense made its final oath and where its commander never truly left.",
@@ -125,7 +125,7 @@ const authoredChapterThreeQuestCopy={
       "Le sentinelle cadute sorvegliano la strada rialzata in disciplinato silenzio. Oltre sorge il posto di comando distrutto, dove l'ultima difesa reale prestò il suo giuramento e dove il comandante non se ne andò mai davvero.",
       "Les sentinelles déchues gardent la chaussée dans un silence discipliné. Au-delà se trouve le poste de commandement en ruine où la dernière défense royale prêta serment et que son commandant ne quitta jamais vraiment.",
       "Падшие часовые молча и дисциплинированно охраняют дамбу. За ней стоит разрушенный командный пункт, где последние защитники короны дали свою клятву, а их командир так и не ушёл по-настоящему.",
-      "Fallen Sentinels geçidi sessiz ve disiplinli biçimde koruyor. Ötede, son kraliyet savunmasının yemin ettiği ve komutanlarının aslında hiç ayrılmadığı yıkık karargâh bulunuyor."
+      "Düşmüş Nöbetçiler geçidi sessiz ve disiplinli biçimde koruyor. Ötede, son kraliyet savunmasının yemin ettiği ve komutanlarının aslında hiç ayrılmadığı yıkık karargâh bulunuyor."
     ]
   },
   "QST_014": {
@@ -136,7 +136,7 @@ const authoredChapterThreeQuestCopy={
       "De gevallen ridder",
       "Il cavaliere caduto",
       "Le chevalier déchu",
-      "Павший рыцарь",
+      "Падший рыцарь",
       "Düşmüş Şövalye"
     ],
     "description": [
@@ -147,7 +147,7 @@ const authoredChapterThreeQuestCopy={
       "Sconfiggi il Cavaliere Caduto.",
       "Vainquez le Chevalier déchu.",
       "Победите Падшего рыцаря.",
-      "Fallen Knight'ı yen."
+      "Düşmüş Şövalyeyi yen."
     ],
     "story": [
       "The echoes finally have a face. The Fallen Knight still holds the gate as though the kingdom behind him survives, bound to an oath that has outlived everyone it was meant to protect.",
@@ -157,7 +157,7 @@ const authoredChapterThreeQuestCopy={
       "Gli echi hanno finalmente un volto. Il Cavaliere Caduto presidia ancora il cancello come se il regno alle sue spalle esistesse tuttora, vincolato a un giuramento sopravvissuto a tutti coloro che doveva proteggere.",
       "Les échos ont enfin un visage. Le Chevalier déchu tient toujours la porte comme si le royaume derrière lui existait encore, lié à un serment qui a survécu à tous ceux qu'il devait protéger.",
       "У эха наконец появилось лицо. Падший рыцарь всё ещё держит ворота, словно королевство за ними существует, связанный клятвой, пережившей всех, кого она должна была защищать.",
-      "Yankıların sonunda bir yüzü var. Fallen Knight, ardındaki krallık hâlâ ayaktaymış gibi kapıyı tutuyor; koruması gereken herkesten uzun yaşamış bir yemine bağlı."
+      "Yankıların sonunda bir yüzü var. Düşmüş Şövalye, ardındaki krallık hâlâ ayaktaymış gibi kapıyı tutuyor; koruması gereken herkesten uzun yaşamış bir yemine bağlı."
     ]
   },
   "QST_015": {
@@ -176,9 +176,9 @@ const authoredChapterThreeQuestCopy={
       `Besiege den Fallen Knight und erreiche Stufe ${beyondTheGreenLevel}.`,
       `Vence al Fallen Knight y alcanza el nivel ${beyondTheGreenLevel}.`,
       `Versla de Fallen Knight en bereik niveau ${beyondTheGreenLevel}.`,
-      `Sconfiggi il Fallen Knight e raggiungi il livello ${beyondTheGreenLevel}.`,
-      `Triomphez du Fallen Knight et atteignez le niveau ${beyondTheGreenLevel}.`,
-      `Победите Fallen Knight и достигните уровня ${beyondTheGreenLevel}.`,
+      `Sconfiggi il Cavaliere Caduto e raggiungi il livello ${beyondTheGreenLevel}.`,
+      `Triomphez du Chevalier déchu et atteignez le niveau ${beyondTheGreenLevel}.`,
+      `Победите Падшего рыцаря и достигните уровня ${beyondTheGreenLevel}.`,
       `Fallen Knight'ı yen ve ${beyondTheGreenLevel}. seviyeye ulaş.`
     ],
     "story": [

@@ -1155,7 +1155,7 @@ export const TR_GAP_ROWS:Readonly<Record<string,string>>={
  "Equip one blessing per category. Star useful alternatives to keep them visible.":"Kategori başına bir kutsama kuşan. Yararlı alternatifleri görünür tutmak için yıldızla.",
  "Resets":"Sıfırlanma",
  "Fallen Knight weekly bounty":"Düşmüş Şövalye haftalık ödül avı",
- "Open Fallen Knight":"Düşmüş Şövalye'yi aç",
+ "Open Fallen Knight":"Düşmüş Şövalyeyi aç",
  "dodge":"kaçınma",
  "Effect Gem":"Etki Taşı",
  "No spare equipment in Inventory or Equipment Pouch.":"Envanterde veya Ekipman Kesesinde yedek ekipman yok.",

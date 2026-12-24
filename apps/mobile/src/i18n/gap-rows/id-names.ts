@@ -790,10 +790,6 @@ export const ID_NAME_ROWS:Readonly<Record<string,string>>={
  "per eligible boss defeat":"per kemenangan sah atas boss",
  "{rate} avg.":"rata-rata {rate}",
  // Verdicts of the equipment comparison.
- "Mixed stat trade-off":"Pertukaran stat campuran",
- "Stat gains":"Stat naik",
- "Stat losses":"Stat turun",
- "No direct stat change":"Stat tidak berubah",
  // Labels around events, mastery and name colours.
  "Guild Level {level}+":"Level Guild {level}+",
  "Veil Reputation":"Reputasi Tabir",

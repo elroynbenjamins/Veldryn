@@ -785,10 +785,6 @@ export const RU_NAME_ROWS:Readonly<Record<string,string>>={
  "Gloam Candy · Bond":"Сумеречная конфета · Связь",
  "Frostmint · Bond":"Морозная мята · Связь",
  // Verdicts of the equipment comparison.
- "Mixed stat trade-off":"Смешанные изменения",
- "Stat gains":"Рост характеристик",
- "Stat losses":"Потеря характеристик",
- "No direct stat change":"Характеристики без изменений",
  // Labels around events, mastery and name colours.
  "Guild Level {level}+":"Уровень гильдии {level}+",
  "Veil Reputation":"Репутация завесы",

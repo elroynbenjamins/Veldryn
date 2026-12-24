@@ -783,10 +783,6 @@ export const TR_NAME_ROWS:Readonly<Record<string,string>>={
  "per eligible boss defeat":"geçerli boss zaferi başına",
  "{rate} avg.":"ort. {rate}",
  // Verdicts of the equipment comparison.
- "Mixed stat trade-off":"Karışık değer değişimi",
- "Stat gains":"Değer artışı",
- "Stat losses":"Değer kaybı",
- "No direct stat change":"Değerler aynı",
  // Labels around events, mastery and name colours.
  "Guild Level {level}+":"Lonca Seviyesi {level}+",
  "Veil Reputation":"Örtü İtibarı",

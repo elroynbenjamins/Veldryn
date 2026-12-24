@@ -785,10 +785,6 @@ export const PT_NAME_ROWS:Readonly<Record<string,string>>={
  "per eligible boss defeat":"por vitória válida sobre o chefe",
  "{rate} avg.":"média de {rate}",
  // Verdicts of the equipment comparison.
- "Mixed stat trade-off":"Troca mista de atributos",
- "Stat gains":"Atributos em alta",
- "Stat losses":"Atributos em queda",
- "No direct stat change":"Atributos sem mudança",
  // Labels around events, mastery and name colours.
  "Guild Level {level}+":"Nível da guilda {level}+",
  "Veil Reputation":"Reputação do Véu",

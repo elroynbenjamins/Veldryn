@@ -39,7 +39,7 @@ export function companionMissionDisplayName(language:Language,missionId:string,s
 /** Two mission-only backend resource IDs are not part of the item-name registry. */
 const germanMissionOnlyMaterials:Readonly<Record<string,string>>={
  SUPPLIES:'Vorräte',
- TRIAL_SANCTUARY_MATERIAL:'Material der Begleiterzuflucht',
+ TRIAL_SANCTUARY_MATERIAL:'Material der Gefährtenzuflucht',
 };
 
 export function companionMissionMaterialName(language:Language,itemId:string):string{

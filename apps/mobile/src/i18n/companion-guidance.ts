@@ -24,7 +24,7 @@ export const companionGuidanceRows={
     "250 Altın karşılığı 5 malzeme · Sefer Bölmeleri gerekli"
   ],
   "Clear Companion Trial bosses": [
-    "Bosse in Begleiterprüfungen besiegen",
+    "Bosse in Gefährtenprüfungen besiegen",
     "Derrotar a los jefes de las pruebas de compañeros",
     "Versla bazen in metgezelproeven",
     "Sconfiggi i boss delle Prove compagni",
@@ -51,7 +51,7 @@ export const companionGuidanceRows={
     "Etkin etkinliği aç"
   ],
   "Event companion acquisition grants a starter Bondbloom bundle": [
-    "Ein Event-Begleiter gewährt ein erstes Bondbloom-Paket",
+    "Ein Event-Gefährte gewährt ein erstes Bondbloom-Paket",
     "Al conseguir un compañero de evento, recibes un lote inicial de Bondbloom",
     "Een evenementmetgezel geeft een startpakket Bondbloom",
     "Ottenere un compagno evento dà un pacchetto iniziale di Bondbloom",
@@ -60,7 +60,7 @@ export const companionGuidanceRows={
     "Etkinlik yoldaşı edinmek başlangıç Bondbloom paketi verir"
   ],
   "Available while you own an event companion": [
-    "Verfügbar, solange du einen Event-Begleiter besitzt",
+    "Verfügbar, solange du einen Event-Gefährten besitzt",
     "Disponible mientras tengas un compañero de evento",
     "Beschikbaar zolang je een evenementmetgezel bezit",
     "Disponibile se possiedi un compagno evento",
@@ -96,7 +96,7 @@ export const companionGuidanceRows={
     "Sığınak Seferlerini kontrol et"
   ],
   "Assignment rewards or later-region companion content can provide this material": [
-    "Dieses Material gibt es bei Aufträgen oder in späteren Begleiterregionen",
+    "Dieses Material gibt es bei Aufträgen oder in späteren Gefährtenregionen",
     "Puedes conseguir este material como recompensa de misiones o en contenido de compañeros de regiones posteriores",
     "Dit materiaal komt uit opdrachten of latere metgezelregio's",
     "Materiale ottenibile da incarichi o contenuti delle regioni successive",
@@ -150,7 +150,7 @@ export const companionGuidanceRows={
     "Sefer takımlarını geliştir"
   ],
   "Complete its Special Companion Challenge": [
-    "Besondere Begleiterherausforderung abschließen",
+    "Besondere Gefährtenherausforderung abschließen",
     "Completar su desafío especial de compañero",
     "Voltooi de speciale metgezeluitdaging",
     "Completa la sua Sfida speciale compagno",
@@ -186,7 +186,7 @@ export const companionGuidanceRows={
     "Ustalık gereksinimlerini tamamla"
   ],
   "Recruit companion": [
-    "Begleiter rekrutieren",
+    "Gefährten rekrutieren",
     "Reclutar compañero",
     "Metgezel rekruteren",
     "Recluta compagno",
@@ -258,7 +258,7 @@ export const companionGuidanceRows={
     "Pasif gelişim aşaması"
   ],
   "Continue companion progression": [
-    "Begleiter weiterentwickeln",
+    "Gefährten weiterentwickeln",
     "Seguir avanzando con el compañero",
     "Ga verder met metgezelvoortgang",
     "Continua la progressione del compagno",

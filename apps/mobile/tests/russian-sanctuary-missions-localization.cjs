@@ -35,7 +35,7 @@ assert.equal(companionMissionDisplayName('ru','MISSION_UNKNOWN','Unknown server 
 assert.equal(companionMissionDisplayName('ru','CUSTOM_PLAYER_MISSION','Player event {name}'),'Player event {name}');
 for(const [id,value] of Object.entries(russianMissionOnlyMaterials)){
  assert.equal(companionMissionMaterialName('ru',id),value,'Russian reward material name missing: '+id);
- assert.equal(companionMissionMaterialName('de',id),id==='SUPPLIES'?'Vorräte':'Material der Begleiterzuflucht');
+ assert.equal(companionMissionMaterialName('de',id),id==='SUPPLIES'?'Vorräte':'Material der Gefährtenzuflucht');
 }
 assert.equal(companionMissionMaterialName('en','SUPPLIES'),'SUPPLIES');
 assert.equal(companionMissionMaterialName('tr','TRIAL_SANCTUARY_MATERIAL'),'TRIAL SANCTUARY MATERIAL');

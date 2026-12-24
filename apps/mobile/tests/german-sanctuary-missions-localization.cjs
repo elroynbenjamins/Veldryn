@@ -31,7 +31,7 @@ for(const {id,name} of missions){
 assert.equal(companionMissionDisplayName('de','CUSTOM_USER_MISSION','Player mission $&'),'Player mission $&');
 assert.equal(companionMissionDisplayName('de','MISSION_UNKNOWN','Unknown server mission'),'Unknown server mission');
 assert.equal(companionMissionMaterialName('de','SUPPLIES'),'Vorräte');
-assert.equal(companionMissionMaterialName('de','TRIAL_SANCTUARY_MATERIAL'),'Material der Begleiterzuflucht');
+assert.equal(companionMissionMaterialName('de','TRIAL_SANCTUARY_MATERIAL'),'Material der Gefährtenzuflucht');
 assert.equal(companionMissionMaterialName('en','SUPPLIES'),'SUPPLIES');
 assert.equal(companionMissionMaterialName('en','TRIAL_SANCTUARY_MATERIAL'),'TRIAL SANCTUARY MATERIAL');
 

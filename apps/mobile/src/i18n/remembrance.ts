@@ -17,7 +17,7 @@ const rows={
  tracked:['Tracked since','Erfasst seit','Registrado desde','Bijgehouden sinds','Registrato dal','Suivi depuis','Учёт с','Takip başlangıcı'],
  partial:['Some early activity may not be included.','Frühere Aktivitäten können fehlen.','Puede faltar actividad anterior.','Eerdere activiteiten kunnen ontbreken.','Alcune attività precedenti potrebbero mancare.','Certaines activités antérieures peuvent manquer.','Ранние действия могут отсутствовать.','Önceki etkinlikler eksik olabilir.'],
  noMetrics:['No verified activity totals are available.','Keine bestätigten Aktivitätszahlen verfügbar.','No hay totales de actividad verificados.','Geen geverifieerde activiteitstotalen beschikbaar.','Nessun totale verificato disponibile.','Aucun total d’activité vérifié.','Нет подтверждённых итогов активности.','Doğrulanmış etkinlik toplamı yok.'],
- pet:['Pets','Begleiter (Tiere)','Mascotas','Huisdieren','Mascotte','Familiers','Питомцы','Evcil Hayvanlar'],
+ pet:['Pets','Gefährten (Tiere)','Mascotas','Huisdieren','Mascotte','Familiers','Питомцы','Evcil Hayvanlar'],
  companion:['Companions','Gefährten','Compañeros','Metgezellen','Compagni','Compagnons','Спутники','Yoldaşlar'],
  emote:['Emotes','Emotes','Gestos','Emotes','Emote','Emotes','Эмоции','İfadeler'],
  vouchers:['Vouchers remaining','Verbleibende Gutscheine','Vales restantes','Resterende vouchers','Buoni rimasti','Coupons restants','Осталось купонов','Kalan kuponlar'],

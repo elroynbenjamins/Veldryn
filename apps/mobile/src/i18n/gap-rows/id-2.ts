@@ -3252,4 +3252,13 @@ export const ID_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Bond Guardian":"Ikatan: Penjaga",
  "Combat Mastery":"Penguasaan Tempur",
  "Holy Water":"Air Suci",
+ "Casual Party":"Party Santai",
+ "Active Party":"Party Aktif",
+ "Tryhard Party":"Party Tryhard",
+ "Combat Party":"Party Tempur",
+ "Skilling Party":"Party Skill",
+ "Mixed Party":"Party Campuran",
+ "COMBAT LEVEL · PASSIVE":"LEVEL TEMPUR · PASIF",
+ "gold":"gold",
+ "drops":"drop",
 };

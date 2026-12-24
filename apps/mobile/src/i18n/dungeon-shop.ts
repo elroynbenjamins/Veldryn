@@ -54,7 +54,7 @@ export const germanDungeonShopCopy:Readonly<Record<string,string>>={
  'Weekly supplies reset Monday 00:00 UTC. Permanent collectibles do not rotate.':'Wöchentliche Vorräte werden montags um 00:00 UTC zurückgesetzt. Dauerhafte Sammlerstücke wechseln nicht.',
  'Supplies':'Vorräte',
  'Resources & Materials':'Rohstoffe und Materialien',
- 'Companion Materials':'Begleitermaterialien',
+ 'Companion Materials':'Gefährtenmaterialien',
  'Pets':'Haustiere',
  'Cosmetics':'Kosmetik',
  'material':'Material',
@@ -97,7 +97,7 @@ export const germanDungeonShopCopy:Readonly<Record<string,string>>={
  'Rare':'Selten',
  'Epic':'Episch',
  'supply':'Vorrat',
- 'companion':'Begleiter',
+ 'companion':'Gefährten',
  'icon':'Profilsymbol',
  'border':'Rahmen',
  'background':'Hintergrund',
@@ -259,7 +259,7 @@ export function dungeonShopOfferSummary(language:Language,source:string):string{
   const material=/^(\d+) × (TEMPERING DUST|GEM DUST|TEMPERING CORE)$/.exec(source);
   if(material)return material[1]+' × '+materialNames[material[2]];
   const essence=/^(\d+) (Bondstones|Companion Essence)$/.exec(source);
-  if(essence)return essence[1]+' '+(essence[2]==='Bondstones'?(essence[1]==='1'?'Bindungsstein':'Bindungssteine'):'Begleiteressenz');
+  if(essence)return essence[1]+' '+(essence[2]==='Bondstones'?(essence[1]==='1'?'Bindungsstein':'Bindungssteine'):'Gefährtenessenz');
  }
  else{
   const counted=/^(\d+)( ×)? (.+?)( · Shared Bank)?$/.exec(source);

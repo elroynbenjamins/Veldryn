@@ -44,7 +44,7 @@ export const dungeonDynamicUiRows={
  "target": ["Ziel","objetivo","doelwit","bersaglio","cible","цели","hedef"],
  "Boss": ["Boss","Jefe","Baas","Boss","Boss","Босс","Boss"],
  "Party": ["Gruppe","Grupo","Groep","Squadra","Équipe","Отряд","Grup"],
- "Companion": ["Begleiter","Compañero","Metgezel","Compagno","Compagnon","Спутник","Yoldaş"],
+ "Companion": ["Gefährten","Compañero","Metgezel","Compagno","Compagnon","Спутник","Yoldaş"],
  "ACTION": ["AKTION","ACCIÓN","ACTIE","AZIONE","ACTION","ДЕЙСТВИЕ","EYLEM"],
  "PHASE": ["PHASE","FASE","FASE","FASE","PHASE","ФАЗА","AŞAMA"],
  "CAST": ["ZAUBER","CONJURO","SPREUK","INCANTESIMO","INCANTATION","ЗАКЛИНАНИЕ","BÜYÜ"],

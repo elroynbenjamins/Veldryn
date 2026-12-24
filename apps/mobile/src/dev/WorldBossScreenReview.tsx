@@ -124,8 +124,8 @@ function GuildGearStripReview(){
   </View></View></GameLanguageProvider></GameThemeProvider>;
 }
 export default function WorldBossScreenReview(){
- if(typeof window!=='undefined'&&new URLSearchParams(window.location?.search??'').get('strip')==='guild')return <GuildGearStripReview/>;
  const api=useMemo(sampleApi,[]);
+ if(typeof window!=='undefined'&&new URLSearchParams(window.location?.search??'').get('strip')==='guild')return <GuildGearStripReview/>;
  return <GameThemeProvider themeId={reviewTheme()}><GameLanguageProvider language={reviewLanguage()}><View style={{flex:1,alignItems:'center',backgroundColor:'#000'}}><View style={{flex:1,width:'100%',maxWidth:430}}>
   <WorldBossScreen api={api} onClose={()=>{}} onSaveChanged={()=>{}}/>
  </View></View></GameLanguageProvider></GameThemeProvider>;

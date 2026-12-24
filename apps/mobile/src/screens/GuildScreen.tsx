@@ -170,6 +170,9 @@ export function GuildScreen({state,onChange,onlineManagement,onlineBoard,onlineP
   useEffect(()=>{if(!canCustomize&&(onlineSection==='Manage'||onlineSection==='Appearance'))setOnlineSection('Home')},[canCustomize,onlineSection]);
   // Keep the hook order invariant even when online availability changes.
   const [memberRoles,setMemberRoles]=useState<Record<string,LocalGuildMember['role']>>({}),[selectedMember,setSelectedMember]=useState<LocalGuildMember|null>(null);
+  // Hooks stay above the early returns: loading -> member must not add hooks.
+  const [guideStartAction,setGuideStartAction]=useState<(()=>void)|null>(null);
+  const handleShortcutReady=useCallback((action:(()=>void)|null)=>setGuideStartAction(()=>action),[]);
   if(online&&guildMembership==='loading')return <Panel><SectionHeadingV2 domain="social">{gl('Guild')}</SectionHeadingV2><ActivityIndicator color={C.accent}/></Panel>;
   if(online&&guildMembership==='error')return <Panel><SectionHeadingV2 domain="social">{gl('Unable to open Guilds')}</SectionHeadingV2><Text style={s.sub}>{textD(language,guildLoadError)}</Text><GameButton title={gl('Retry')} onPress={reloadGuildMembership}/></Panel>;
   if(online&&guildMembership==='none')return <GuildDiscoveryFlow onJoined={()=>{setGuildTourJustJoined(true);setOnlineSection('Home');reloadGuildMembership()}}/>;
@@ -178,8 +181,6 @@ export function GuildScreen({state,onChange,onlineManagement,onlineBoard,onlineP
    :onlineSection==='Progress'&&progressTab==='Projects'?'Projects'
    :onlineSection==='PvE'?'PvE'
    :onlineSection==='Hall'&&hallSection==='Overview'?'Hall':null;
-  const [guideStartAction,setGuideStartAction]=useState<(()=>void)|null>(null);
-  const handleShortcutReady=useCallback((action:(()=>void)|null)=>setGuideStartAction(()=>action),[]);
   const openGuildGuideSection=(destination:string)=>{
    if(guildMembership!=='member')return;
    switch(destination){

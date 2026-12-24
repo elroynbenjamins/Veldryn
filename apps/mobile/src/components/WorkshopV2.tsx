@@ -401,10 +401,10 @@ function CraftButton({forge,pieceId,gold,seconds,s,C}:{forge:Forge;pieceId:strin
 
 /** One row that follows the player through the Workshop: what the Forge is doing, and Claim the moment something is ready. */
 function ForgeStrip({forge,s,C}:{forge:Forge;s:S;C:ThemeColors}){
+ const {w}=useWorkshopCopy();
  const now=useForgeNow(forge);
  const model=equipmentCraftQueueModel(forge.state,now);
  if(!model.jobs.length)return null;
- const {w}=useWorkshopCopy();
  const ready=model.jobs.filter(job=>job.ready),next=model.jobs.filter(job=>job.active).sort((a,b)=>a.completesAtMs-b.completesAtMs)[0];
  const summary=[model.ready?w('{count} ready',{count:model.ready}):'',model.active?w('{count} crafting',{count:model.active})+(next?' · '+workshopDurationV2(next.remainingSeconds):''):'',model.waiting?w('{count} waiting',{count:model.waiting}):''].filter(Boolean).join(' · ');
  return <View testID="workshop-forge-strip" style={[s.forgeStrip,{borderColor:ready.length?C.good:C.line,backgroundColor:ready.length?C.goodSurface:C.panel}]}>
@@ -418,11 +418,11 @@ function ForgeStrip({forge,s,C}:{forge:Forge;s:S;C:ThemeColors}){
 }
 
 function ForgeQueue({forge,s,C}:{forge:Forge;s:S;C:ThemeColors}){
+ const {w}=useWorkshopCopy();
  const now=useForgeNow(forge);
  const model=equipmentCraftQueueModel(forge.state,now);
  if(!model.jobs.length)return null;
  const jobs=[...model.jobs].sort((a,b)=>Number(b.ready)-Number(a.ready)||a.completesAtMs-b.completesAtMs).slice(0,4);
- const {w}=useWorkshopCopy();
  return <View style={[s.card,s.gapSm]}>
   <View style={s.rowBetween}>
    <Text style={[typography.bodyStrong,{color:C.text}]}>{w('Forge')}</Text>

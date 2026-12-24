@@ -2,7 +2,7 @@ import {accountExplorationLevelFromXp} from '../core/progression';
 import {scoutingRepeatXp} from '../../../../backend/src/server/exploration/scouting-xp-policy';
 import {companionOwned} from '../core/companion-runtime';
 import {individualCompanionPower,companionTeamPower} from '../../../../backend/src/server/companions/team';
-import {adventureDurationMs,adventureDurationLabel,recommendAdventureTeam} from '../core/scouting-adventure-setup';
+import {adventureDurationMs,adventureDurationLabel,recommendAdventureTeam,recommendSingleCompanion} from '../core/scouting-adventure-setup';
 import {scoutingAdventureText} from '../i18n/scouting-adventure-copy';
 import {companionArtSource} from '../theme/companion-art';
 import {useEffect,useMemo,useRef,useState} from 'react';
@@ -90,7 +90,7 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
  for(const a of state.account.companionAssignments??[])if(a.status!=='claimed'&&a.status!=='cancelled')for(const id of a.companionIds)busyIds.add(id);
  const available=(state.account.unlockedCombatCompanionIds??[]).filter(id=>!busyIds.has(id)&&!!state.account.combatCompanionProgress?.[id]&&!!companionServerDefinition(id));
  const owned=useMemo(()=>companionOwned(state),[state.account.unlockedCombatCompanionIds,state.account.combatCompanionProgress,state.account.companionMasteryXp,state.account.companionHousingTiers]);
- const recommendedTeam=available.filter(id=>!!owned[id]).sort((a,b)=>individualCompanionPower(owned[b])-individualCompanionPower(owned[a])||a.localeCompare(b)).slice(0,1);
+ const recommendedTeam=recommendSingleCompanion(SCOUT_ROUTES.find(r=>r.id===selected)?.zoneId,available,owned);
  const selectedTeam=teamOverride??recommendedTeam;
  const validTeam=selectedTeam.every(id=>available.includes(id));
  const selectedPower=selectedTeam.length&&selectedTeam.every(id=>!!owned[id]&&!!companionServerDefinition(id))?companionTeamPower(selectedTeam,owned):0;

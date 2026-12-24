@@ -40,7 +40,7 @@ assert.ok(!scoutingReservedCompanionIds('a',foreign,[]).has('UNIT_002'));
 const finished={...authority,campAssignments:[{...camp,status:'claimed' as const}]};
 assert.ok(!scoutingReservedCompanionIds('a',finished,[]).has('UNIT_002'));
 
-import {adventureTeam,recommendAdventureTeam,automaticAdventureFood,adventureBaseRewards} from '../src/core/scouting-adventure-setup';
+import {adventureTeam,recommendAdventureTeam,recommendSingleCompanion,companionZoneFit,automaticAdventureFood,adventureBaseRewards} from '../src/core/scouting-adventure-setup';
 import {scoutingAdventureText} from '../src/i18n/scouting-adventure-copy';
 const recommended=recommendAdventureTeam('MISSION_SCOUT_2H',false,['UNIT_001','UNIT_002'],owned,1);
 assert.ok(recommended.length>0&&adventureTeam('MISSION_SCOUT_2H',false,['UNIT_001','UNIT_002'],owned,1,recommended));
@@ -51,6 +51,14 @@ assert.equal(adventureTeam('MISSION_SUNSCAR_4H',false,['UNIT_001','UNIT_002'],ow
 assert.equal(adventureTeam('MISSION_SCOUT_2H',false,['UNIT_001'],owned,1,['UNIT_002']),undefined);
 assert.equal(adventureTeam('MISSION_SCOUT_2H',false,['UNIT_001'],owned,1,['UNIT_001','UNIT_001']),undefined);
 assert.equal(recommendAdventureTeam('SCOUT_SPECIAL_GREENFIELDS',true,['UNIT_001','UNIT_002'],owned,1).length,1);
+// Suggestions follow zone typing/region fit, not raw power alone: the weaker companion wins when it fits the zone better.
+const mixedPower={UNIT_001:{...owned.UNIT_001,level:1},UNIT_002:{...owned.UNIT_002,level:20}};
+const fitOf=(id:string)=>companionZoneFit('GREENFIELDS',id,mixedPower);
+const expectedSingle=fitOf('UNIT_001')>fitOf('UNIT_002')?'UNIT_001':'UNIT_002';
+assert.deepEqual(recommendSingleCompanion('GREENFIELDS',['UNIT_001','UNIT_002'],mixedPower),[expectedSingle]);
+assert.deepEqual(recommendAdventureTeam('SCOUT_SPECIAL_GREENFIELDS',true,['UNIT_001','UNIT_002'],mixedPower,1,undefined,'GREENFIELDS'),[expectedSingle]);
+// Without a zone there is no typing to match, so the strongest companion is still the fallback.
+assert.deepEqual(recommendSingleCompanion(undefined,['UNIT_001','UNIT_002'],mixedPower),['UNIT_002']);
 assert.deepEqual(automaticAdventureFood([{id:'TRAVEL_RATION',heal:15,quantity:40}],500),[{itemId:'TRAVEL_RATION',quantity:34}]);
 assert.deepEqual(automaticAdventureFood([{id:'TRAVEL_RATION',heal:15,quantity:40}],500,{TRAVEL_RATION:10}),[{itemId:'TRAVEL_RATION',quantity:30}]);
 assert.deepEqual(automaticAdventureFood([],500),[]);

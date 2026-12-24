@@ -45,7 +45,8 @@ export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy
  const mission=offer&&offerDefinition?{missionId:offer.template.id,name:offer.template.name,routeId:'scout2:'+offer.template.routeId,requiredExplorationLevel:offer.template.minimumExplorationLevel,minimumPenLevel:offer.template.minimumCampLevel,durationMs:offerDefinition.durationMs,costs:offerDefinition.costs,special:false,bonusExplorationXp:0,rewardMaterials:[] as readonly {itemId:string;quantity:number}[]}:missions.find(m=>m.missionId===(missionId??chosen))??(!missionId?missions[0]:undefined);
  const owned=useMemo(()=>companionOwned(state),[state.account.unlockedCombatCompanionIds,state.account.combatCompanionProgress,state.account.companionMasteryXp,state.account.companionHousingTiers]);
  const availableKey=available.join('|');
- const recommended=useMemo(()=>mission?recommendAdventureTeam(mission.missionId,mission.special,availableKey.split('|').filter(Boolean),owned,snapshot.camp.level,offerDefinition):[],[mission?.missionId,mission?.special,availableKey,owned,snapshot.camp.level,offerDefinition]);
+ const missionZoneId=SCOUT_ROUTES.find(r=>r.id===mission?.routeId)?.zoneId;
+ const recommended=useMemo(()=>mission?recommendAdventureTeam(mission.missionId,mission.special,availableKey.split('|').filter(Boolean),owned,snapshot.camp.level,offerDefinition,missionZoneId):[],[mission?.missionId,mission?.special,availableKey,owned,snapshot.camp.level,offerDefinition,missionZoneId]);
  const team=teamOverride??recommended;
  const regular=mission&&!mission.special?(offerDefinition??companionMission(mission.missionId)):undefined;
  const maxTeam=regular?.maxCompanions??3;

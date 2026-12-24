@@ -15,15 +15,41 @@ export function adventureTeam(missionId:string,special:boolean,available:readonl
  return check.ok?{power,grade:check.grade,valid:true as const}:undefined;
 }
 const rank={C:0,B:1,A:2,S:3};
-export function recommendAdventureTeam(missionId:string,special:boolean,available:readonly string[],owned:Record<string,OwnedCompanionSnapshot>,pensLevel:number,definition?:CompanionMissionDefinition):string[]{
- const ids=[...new Set(available)].filter(id=>owned[id]&&companionServerDefinition(id)).sort((a,b)=>individualCompanionPower(owned[b])-individualCompanionPower(owned[a])||a.localeCompare(b));
+/** Typing and region fit a companion brings to a zone: the affinity and origin bonuses the scouting speed policy grants there. */
+export function companionZoneFit(zoneId:string|undefined,id:string,owned:Record<string,OwnedCompanionSnapshot>){
+ if(!zoneId||!owned[id])return 0;
+ const scout=scoutingTeamBreakdown({zoneId},[id],{owned}).scouts[0];
+ return scout.affinityBonus+scout.originBonus;
+}
+/** Zone fit first, then raw power: a companion that suits the zone is suggested over the strongest one that does not. */
+const byZoneFitThenPower=(zoneId:string|undefined,owned:Record<string,OwnedCompanionSnapshot>)=>(a:string,b:string)=>companionZoneFit(zoneId,b,owned)-companionZoneFit(zoneId,a,owned)||individualCompanionPower(owned[b])-individualCompanionPower(owned[a])||a.localeCompare(b);
+/** Single companion to suggest for a route or a special (no-requirement) mission. */
+export function recommendSingleCompanion(zoneId:string|undefined,available:readonly string[],owned:Record<string,OwnedCompanionSnapshot>):string[]{
+ return [...new Set(available)].filter(id=>owned[id]&&companionServerDefinition(id)).sort(byZoneFitThenPower(zoneId,owned)).slice(0,1);
+}
+/** Roles a mission names in its requirements, so teams covering them win ties over equal-grade teams that do not. */
+function missionRoleNames(mission:CompanionMissionDefinition){
+ const roles=new Set<string>(Object.entries(mission.requiredRoles??{}).filter(([,count])=>count).map(([role])=>role));
+ for(const r of [...(mission.requirements??[]),...(mission.bonusRequirements??[])])if(r.type==='role_count')roles.add(r.role);
+ return roles;
+}
+export function recommendAdventureTeam(missionId:string,special:boolean,available:readonly string[],owned:Record<string,OwnedCompanionSnapshot>,pensLevel:number,definition?:CompanionMissionDefinition,zoneId?:string):string[]{
+ const ids=[...new Set(available)].filter(id=>owned[id]&&companionServerDefinition(id)).sort(byZoneFitThenPower(zoneId,owned));
  if(special)return ids.slice(0,1);
  const mission=definition??companionMission(missionId);if(!mission||mission.id!==missionId)return [];
- let best:string[]=[],bestGrade=-1,bestPower=0;
+ const roles=missionRoleNames(mission);
+ const zoneFit=(team:string[])=>team.reduce((sum,id)=>sum+companionZoneFit(zoneId,id,owned),0);
+ const roleFit=(team:string[])=>team.filter(id=>roles.has(companionServerDefinition(id)?.role??'')).length;
+ let best:string[]=[],bestGrade=-1,bestPower=0,bestZone=0,bestRoles=0;
  const visit=(start:number,team:string[])=>{
   if(team.length>=mission.minCompanions){
    const valid=adventureTeam(missionId,false,ids,owned,pensLevel,team,mission);
-   if(valid?.grade){const g=rank[valid.grade];if(g>bestGrade||g===bestGrade&&(team.length<best.length||team.length===best.length&&valid.power>bestPower)){best=[...team];bestGrade=g;bestPower=valid.power;}}
+   if(valid?.grade){
+    const g=rank[valid.grade],z=zoneFit(team),r=roleFit(team);
+    // Grade (and so reward) decides first; then team size; then zone typing, role coverage, and power last.
+    const better=g>bestGrade||g===bestGrade&&(team.length<best.length||team.length===best.length&&(z>bestZone||z===bestZone&&(r>bestRoles||r===bestRoles&&valid.power>bestPower)));
+    if(better){best=[...team];bestGrade=g;bestPower=valid.power;bestZone=z;bestRoles=r;}
+   }
   }
   if(team.length>=Math.min(3,mission.maxCompanions))return;
   for(let i=start;i<ids.length;i++)visit(i+1,[...team,ids[i]]);

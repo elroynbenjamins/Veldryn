@@ -42,7 +42,8 @@ linear in both directions: more saves, and more people opening the board.
 
 ## The score table
 
-Built in `20261224100000_leaderboard_scores_v1.sql`. **Not deployed.**
+Built in `20261224100000_leaderboard_scores_v1.sql`. Deployed to
+production on 2026-12-24. The first run scored 1,928 accounts in 2.1 s.
 
 - `private.ranking_scores` holds one row per board, scope and account.
 - `private.ranking_refresh_v1()` runs every two minutes and rescores only the
@@ -108,9 +109,8 @@ plumbing, art, i18n in eight languages, and the tests. `RANKINGS_RELEASED` is
 and the server contract is unchanged. This is already green and can go to main
 on its own.
 
-**2 — the server.** Built, waiting to be deployed. Applying the migration
-starts the two scheduled jobs. Let it populate and watch the timings before
-anything is switched on.
+**2 — the server.** Done. The table fills itself; watch
+`private.ranking_refresh_state` for a while before switching anything on.
 
 **3 — the switch.** `v3Enabled`, then `RANKINGS_RELEASED` once the UI is signed
 off. Two flags, two separate decisions.

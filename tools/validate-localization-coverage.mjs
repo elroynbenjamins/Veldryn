@@ -1,61 +1,36 @@
 // Every text a player can see must have a translation in all nine languages.
 // The check asks the app's own lookup functions, so it accepts exactly what the app would show.
 //   node tools/validate-localization-coverage.mjs                 fails with the rows to add
-//   node tools/validate-localization-coverage.mjs --todo <dir>    also writes todo-<language>.json work lists
+//   node tools/validate-localization-coverage.mjs --todo <dir>    also writes work lists: todo-<language>.json (texts), gear-<language>.json (halves of
+//                                                                 gear names) and sentences-<language>.json (translations with an English name in them)
 import fs from 'node:fs';
 import path from 'node:path';
-import Module,{createRequire} from 'node:module';
-import {fileURLToPath} from 'node:url';
-import {ALLOWED_TEXTS,CONTENT_FIELDS_NOT_SHOWN,MODULES_NOT_SHOWN,keptEnglishNames} from './localization-coverage-allowlist.mjs';
+import {createRequire} from 'node:module';
+import {ALLOWED_TEXTS,CONTENT_FIELDS_NOT_SHOWN,KEPT_GEAR_THEMES,MODULES_NOT_SHOWN,contentNames,keptEnglishNames} from './localization-coverage-allowlist.mjs';
 
-const require=createRequire(import.meta.url),root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),app=path.join(root,'apps/mobile'),SRC=path.join(app,'src');
-const ts=require(path.join(app,'node_modules/typescript'));
-const LANGS=['de','es','nl','it','fr','ru','tr','id','pt'];
+const require=createRequire(import.meta.url),{LANGS,SRC,app,inRepo,options,react,root,shown,sourceOf,src,ts}=require('./lib/app-source.cjs');
 const todoDir=process.argv.includes('--todo')?path.resolve(process.argv[process.argv.indexOf('--todo')+1]):undefined;
 
-// ── load the real modules: TypeScript is transpiled on demand, native packages are stubs ──
-let current='en';
-const stub=()=>new Proxy(function(){},{get:(target,key)=>key==='__esModule'?true:key===Symbol.toPrimitive?()=>'':key==='then'?undefined:key==='OS'?'android':key==='select'?options=>options.android??options.default:key==='create'?styles=>styles:key==='prototype'?target.prototype:stub(),apply:()=>stub(),construct:()=>({})});
-const react={createContext:value=>({Provider:stub(),value}),useContext:()=>current,useCallback:fn=>fn,useMemo:fn=>fn(),useState:value=>[typeof value==='function'?value():value,()=>{}],useRef:value=>({current:value}),useEffect(){},memo:component=>component,Component:class{},forwardRef:component=>component,createElement:()=>null};
-react.default=react;react.__esModule=true;
-globalThis.__DEV__=false;process.env.EXPO_PUBLIC_SUPABASE_URL='';
-const options={target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true};
-const compile=(module,file)=>module._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{fileName:file,compilerOptions:options}).outputText,file);
-Module._extensions['.ts']=compile;Module._extensions['.tsx']=compile;
-const inRepo=file=>file.startsWith(root)&&!file.includes('node_modules');
-/** Relative specifiers may name the emitted ".js" of a TypeScript source. */
-function sourceOf(spec,from){
- const base=path.resolve(path.dirname(from),spec);
- for(const file of [base,base.replace(/\.m?js$/,'.ts'),base+'.ts',base+'.tsx',base+'.js',base+'.mjs',base+'.json',path.join(base,'index.ts'),path.join(base,'index.tsx')])if(fs.existsSync(file)&&fs.statSync(file).isFile())return file;
-}
-const load=Module._load;
-Module._load=function(request,parent,main){
- if(/\.(png|jpe?g|webp|gif|mp3|wav|ogg|ttf|m4a)$/i.test(request))return 1;
- if(parent?.filename&&inRepo(parent.filename)){
-  if(request==='react')return react;
-  if(request.startsWith('.')){const file=sourceOf(request,parent.filename);if(file)return load.call(this,file,parent,main);}
-  else if(!path.isAbsolute(request)&&!Module.builtinModules.includes(request.replace('node:',''))){try{if(request.startsWith('@noble/'))return load.call(this,request,parent,main);}catch{}return stub();}
- }
- return load.call(this,request,parent,main);
-};
-const src=file=>require(path.join(SRC,file));
 const {knownText}=src('i18n/content-text.ts'),{numeralTemplate,patternRowKeys}=src('i18n/gap-patterns.ts'),{composedText,joinedParts}=src('i18n/gap-fill.ts');
 const templates=src('i18n/content-templates.ts'),{GAME_ERROR_CODES,playerSentence}=src('i18n/game-error-text.ts');
 const SENTENCES=templates.SENTENCE_TEMPLATES;
 const problems=[];
 const relative=file=>path.relative(root,file);
+/** Every translated text of the repository with its English original where the file has it, for section 10. */
+const translations=[];
 
 // ── 1. the rows themselves: no empty text, the same placeholders as the English key ──
 const placeholders=text=>[...new Set(text.match(/\{[a-zA-Z]\w*\}/g)??[])].sort().join(' ');
 const rows={};
 for(const language of LANGS){
  rows[language]={};
- for(const suffix of ['','-2'])for(const table of Object.values(src(`i18n/gap-rows/${language}${suffix}.ts`)))for(const [english,text] of Object.entries(table)){
+ for(const suffix of ['','-2','-names'])for(const table of Object.values(src(`i18n/gap-rows/${language}${suffix}.ts`)))for(const [english,text] of Object.entries(table)){
   const file=`apps/mobile/src/i18n/gap-rows/${language}${suffix}.ts`;
   if(typeof text!=='string'||!text.trim())problems.push(`${file}: the row ${quote(english)} is empty.`);
   else if(placeholders(text)!==placeholders(english))problems.push(`${file}: the row ${quote(english)} must use exactly ${placeholders(english)||'no placeholders'}, but the ${language} text has ${placeholders(text)||'none'}.`);
   if(english in rows[language])problems.push(`${file}: the row ${quote(english)} exists twice for ${language}; keep one.`);
   rows[language][english]=text;
+  if(typeof text==='string')translations.push({language,file,key:english,english,text});
  }
 }
 function quote(text){return "'"+text.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\n/g,'\\n')+"'";}
@@ -70,17 +45,20 @@ const nameOf=node=>node&&(ts.isIdentifier(node)||ts.isStringLiteral(node)||ts.is
 const parse=file=>ts.createSourceFile(file,fs.readFileSync(file,'utf8'),ts.ScriptTarget.Latest,true,file.endsWith('x')?ts.ScriptKind.TSX:ts.ScriptKind.TS);
 const list=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(entry=>entry.isDirectory()?list(path.join(dir,entry.name)):/\.tsx?$/.test(entry.name)?[path.join(dir,entry.name)]:[]);
 for(const file of list(path.join(SRC,'i18n'))){
- const own=FILE_LANGUAGE.find(([pattern])=>pattern.test(path.basename(file)))?.[1],nested=[];
+ const own=FILE_LANGUAGE.find(([pattern])=>pattern.test(path.basename(file)))?.[1],nested=[],name=path.relative(root,file);
+ if(/i18n\/(gap-rows|gear-names)\//.test(file))continue;// read in sections 1 and 9
+ const translated=(language,key,english,text)=>translations.push({language,file:name,key,english:/\s/.test(english)||/^\p{Lu}/u.test(english)?english:undefined,text});
  const visit=node=>{
   if(ts.isPropertyAssignment(node)){
    const key=nameOf(node.name),value=bare(node.initializer);
    if(key!==undefined&&ts.isArrayLiteralExpression(value)){
     const cells=value.elements.map(literal),order=ORDER[cells.length];
-    if(order&&cells.every(cell=>cell!==undefined)){const english=order[0]?cells[0]:key;cells.slice(order[0]).forEach((cell,index)=>{if(cell===english)keep(order[1][index],english);});}
+    if(order&&cells.every(cell=>cell!==undefined)){const english=order[0]?cells[0]:key;cells.slice(order[0]).forEach((cell,index)=>{if(cell===english)keep(order[1][index],english);translated(order[1][index],key,english,cell);});}
    }
    const text=literal(value);
    if(key!==undefined&&text!==undefined){
     if(own&&text===key)keep(own,key);
+    if(own)translated(own,key,key,text);
     const outer=node.parent.parent,outerName=ts.isPropertyAssignment(outer)?nameOf(outer.name):undefined;
     if(outerName==='en'||LANGS.includes(outerName))nested.push([outerName,key,text]);
     if(key==='en'||LANGS.includes(key))nested.push([key,'@'+node.parent.pos,text]);
@@ -90,18 +68,20 @@ for(const file of list(path.join(SRC,'i18n'))){
  };
  visit(parse(file));
  const english=Object.fromEntries(nested.filter(([language])=>language==='en').map(([,key,text])=>[key,text]));
- for(const [language,key,text] of nested)if(language!=='en'&&(english[key]??key)===text)keep(language,text);
+ for(const [language,key,text] of nested)if(language!=='en'){if((english[key]??key)===text)keep(language,text);translated(language,key,english[key]??key,text);}
 }
 
 // ── 3. what counts as a missing translation ──
-const names=keptEnglishNames(src);
+const names=keptEnglishNames(src),translatedNames=contentNames(src);
+/** Gear names are judged by their two halves in section 9, not text by text. */
+const gearNames=new Set(translatedNames.filter(row=>row.kinds.includes('gear')).map(row=>row.name));
 const ABBREVIATION=/^(XP|HP|ATK|DEF|CP|VIP|LV|Lv|VS|PvE|PvP|PVE|BP|RAW|MAX|OK|AoE|DPS|DR|CC|CD|NPC|AI|FX|UI|ID|UTC|LFG|LFM|Q|T\d+|R\d+|G\d+|I{1,3}|IV|V|VI|h|m|s|x|k|pp)$/;
 /** Ids, keys and colours. */
 const notText=text=>/^[a-z0-9_:.-]+$|^[a-z]+(?:[A-Z][a-z0-9]*)+$|^#[0-9A-Fa-f]{3,8}$|^[A-Z0-9]+(?:_[A-Z0-9]+)+$/.test(text);
 const wordy=text=>(text.replace(/\{[^}]*\}/g,' ').replace(/https?:\S+/g,' ').match(/\p{L}+/gu)??[]).some(word=>word.length>1&&!ABBREVIATION.test(word));
-const allowed=text=>!wordy(text)||notText(text)||names.has(text)||names.has(text.trim())||ALLOWED_TEXTS.has(text.trim())||composedOfNames(text);
+const allowed=text=>!wordy(text)||notText(text)||names.has(text)||names.has(text.trim())||gearNames.has(text.trim())||ALLOWED_TEXTS.has(text.trim())||composedOfNames(text);
 /** "Moss Rat · Greenfields": nothing but kept names and numbers. */
-function composedOfNames(text){return text.includes(' · ')&&text.split(' · ').every(part=>!wordy(part)||names.has(part)||ALLOWED_TEXTS.has(part));}
+function composedOfNames(text){return text.includes(' · ')&&text.split(' · ').every(part=>!wordy(part)||names.has(part)||gearNames.has(part)||ALLOWED_TEXTS.has(part));}
 const settled=(language,english)=>english in rows[language]||kept.has(language+'\0'+english);
 const missing=new Map(),compositions=[];
 /** Party Events and the Player Market keep their texts in one table of their own, with a cell per language. Their panels hand
@@ -188,7 +168,7 @@ const ICONS=/^(UiIcon|ThemedIcon|LineworkIcon|ThemedNavigationIcon|StatIcon|Skil
 const ALERTS=/^(showAlert|gameAlert\.alert|Alert\.alert)$/,SETTERS=/^set\w*(Notice|Error|Message|Feedback|Hint|Warning|Toast)$/;
 const TRANSLATOR=/^(t|tr|gt|gl|at|st|pt|ct|it|tx|w|copy|translate|\w*Text|\w*T)$/;
 const PLUMBING=/^(toUpperCase|toLowerCase|toLocaleUpperCase|toLocaleLowerCase|trim|replace|replaceAll|slice|join|filter|concat)$/;
-const inLanguage=(language,run)=>{current=language;try{return run();}catch{return undefined;}finally{current='en';}};
+const inLanguage=(language,run)=>{shown.language=language;try{return run();}catch{return undefined;}finally{shown.language='en';}};
 const settingsFor=language=>new Proxy({},{get:(_,key)=>key==='settings'?{language}:key==='current'?language:undefined});
 const EVERY=['en',...LANGS];
 /** Optional arguments of a lookup: no parameters. */
@@ -359,6 +339,7 @@ for(const file of reached){
 const ask=(english,where,translate)=>{if(english&&!allowed(english))verdict(english,language=>{const text=inLanguage(language,()=>translate(language));return text===undefined||text===english?knownText(language,english):text;},where);};
 const {ITEMS}=src('content/items.ts'),{localizedItemName}=src('i18n/starter-item-names.ts');
 for(const item of ITEMS)ask(item.name,`item ${item.id}`,language=>localizedItemName(language,item.id));
+for(const row of translatedNames)if(!row.kinds.includes('gear'))check(row.name,`${row.kinds[0]} name`);
 const {localizedRecipeName}=src('i18n/crafting-recipe-names.ts');
 for(const recipe of Object.values(src('content/skills.ts')).filter(Array.isArray).flat())if(recipe?.id&&recipe.name)ask(recipe.name,`recipe ${recipe.id}`,language=>localizedRecipeName(language,recipe));
 const {localizedQuestStoryText}=src('i18n/quest-story-copy.ts');
@@ -396,6 +377,66 @@ for(const [code,english] of Object.entries(GAME_ERROR_CODES))check(english,`refu
 for(const template of SENTENCES)report(template,LANGS.filter(language=>!settled(language,template)),'sentence template in apps/mobile/src/i18n/content-templates.ts');
 for(const [text,where] of compositions)problems.push(`${where}: ${quote(text)} is composed in code and matches no sentence template. Add it to COMPOSED_TEMPLATES in src/i18n/content-templates.ts, or translate it on screen with {placeholders}.`);
 
+// ── 9. gear names: a missing half leaves the whole name in English, so every type and every theme needs a row ──
+const {GEAR_NAME_TABLES,GEAR_TYPES,gearName,splitGearName}=src('i18n/gear-names.ts'),gearFile=language=>`apps/mobile/src/i18n/gear-names/${language}.ts`;
+const gearWork=Object.fromEntries(LANGS.map(language=>[language,{types:new Map(),themes:new Map(),full:new Map()}]));
+{
+ const themes=new Set(),types=new Set(),lowerTypes=new Map(GEAR_TYPES.map(type=>[type.toLowerCase(),type])),has=(table,key)=>Object.prototype.hasOwnProperty.call(table,key);
+ for(const name of gearNames){const split=splitGearName(name);if(split){themes.add(split.theme);types.add(split.type);}}
+ for(const type of lowerTypes.values())if(!types.has(type))problems.push(`apps/mobile/src/i18n/gear-names.ts: no gear name ends in the type ${quote(type)}. Remove it from GEAR_TYPES and from every table.`);
+ for(const language of LANGS){
+  const file=gearFile(language),{TYPES,THEMES,FULL}=GEAR_NAME_TABLES[language],work=gearWork[language];
+  const bad=(table,key,why)=>problems.push(`${file}: ${table}[${quote(key)}] ${why}`);
+  for(const [table,rowsOf,known] of [['TYPES',TYPES,types],['THEMES',THEMES,themes],['FULL',FULL,gearNames]])for(const [key,text] of Object.entries(rowsOf)){
+   if(typeof text!=='string'||!text.trim()){bad(table,key,'is empty.');continue;}
+   if(!known.has(key))bad(table,key,`is not a ${table==='TYPES'?'type':table==='THEMES'?'theme':'gear name'} of the game; keys are written exactly as in English.`);
+   if(text!==text.trim()||/\s\s/.test(text))bad(table,key,'has a space too many.');
+   if(table==='THEMES'){
+    if(text.split('{type}').length!==2||/[{}]/.test(text.replace('{type}','')))bad(table,key,'must contain {type} exactly once and no other placeholder.');
+    else if(text.replace('{type}','').trim()===key&&/\s/.test(key)&&!names.has(key)&&!KEPT_GEAR_THEMES.has(key))bad(table,key,'is still English. Translate it, or add it to KEPT_GEAR_THEMES in tools/localization-coverage-allowlist.mjs with a reason.');
+   }
+   else if(/[{}]/.test(text))bad(table,key,'must not contain a placeholder.');
+  }
+  for(const name of gearNames){
+   if(gearName(language,name)!==undefined||settled(language,name)||(knownText(language,name)??name)!==name)continue;
+   const split=splitGearName(name),want=(map,key)=>map.set(key,[...(map.get(key)??[]),name]);
+   if(!split)want(work.full,name);
+   else{if(!has(TYPES,split.type))want(work.types,split.type);if(!has(THEMES,split.theme))want(work.themes,split.theme);}
+  }
+ }
+}
+
+// ── 10. a translated sentence must use the translated name: "Besiege 5 Moss Rats" next to "Moosratte" is a gap ──
+const sentenceWork=Object.fromEntries(LANGS.map(language=>[language,[]]));
+{
+ const byFirstWord=new Map(),WORD=/[\p{L}\p{N}]+/uy;
+ const first=text=>{WORD.lastIndex=0;return WORD.exec(text)?.[0].toLowerCase()??'';};
+ for(const name of new Set([...names,...translatedNames.map(row=>row.name)]))if(wordy(name)){const key=first(name);byFirstWord.set(key,[...(byFirstWord.get(key)??[]),name]);}
+ for(const list of byFirstWord.values())list.sort((a,b)=>b.length-a.length);
+ /** Longest name first, also in capitals and in the English plural. */
+ const namesIn=text=>{
+  const found=new Map();
+  for(let at=0;at<text.length;){
+   WORD.lastIndex=at;const word=WORD.exec(text)?.[0];if(!word){at++;continue;}
+   const name=(byFirstWord.get(word.toLowerCase())??byFirstWord.get(word.toLowerCase().replace(/s$/,''))??[]).find(name=>[name,name.toUpperCase()].some(form=>text.startsWith(form,at)&&/^(?:e?s|E?S)?(?![\p{L}\p{N}])/u.test(text.slice(at+form.length))));
+   if(name)found.set(name,name);
+   at+=name?name.length:word.length;
+  }
+  return found;
+ };
+ const answers=new Map(),nameIn=(language,name)=>{const key=language+'\0'+name;if(!answers.has(key))answers.set(key,knownText(language,name)??name);return answers.get(key);};
+ for(const {language,file,key,english,text} of translations){
+  const inText=namesIn(text);if(!inText.size)continue;
+  const inEnglish=english===undefined?undefined:namesIn(english);
+  for(const name of inText.keys()){
+   if(names.has(name)||name===english||(inEnglish?!inEnglish.has(name):!/\s/.test(name)))continue;
+   const own=nameIn(language,name);
+   sentenceWork[language].push({name,translation:own===name?null:own,file,key,english,text});
+   if(own!==name&&!own.includes(name)&&!text.includes(own))problems.push(`${file}: the ${language} text ${quote(text)} (row ${quote(key)}) says ${quote(name)}, but its name in this language is ${quote(own)}.`);
+  }
+ }
+}
+
 // ── 8. one row can cover many texts: number templates, gem families and sentences around a name ──
 const byNumber=new Map();
 for(const english of missing.keys()){const template=numeralTemplate(english)?.template;if(template)byNumber.set(template,[...(byNumber.get(template)??[]),english]);}
@@ -418,6 +459,9 @@ const work=[...needed].map(([text,{languages,where,examples}])=>({text,languages
 if(todoDir){
  fs.mkdirSync(todoDir,{recursive:true});
  for(const language of LANGS){
+  const half=map=>[...map].map(([english,used])=>({english,examples:used.slice(0,2)}));
+  fs.writeFileSync(path.join(todoDir,`gear-${language}.json`),JSON.stringify({types:half(gearWork[language].types),themes:half(gearWork[language].themes),full:[...gearWork[language].full.keys()]},null,1)+'\n');
+  fs.writeFileSync(path.join(todoDir,`sentences-${language}.json`),JSON.stringify(sentenceWork[language],null,1)+'\n');
   const entries=work.filter(row=>row.languages.includes(language)).map(row=>{
    const elsewhere=knownText(language,row.text),notes=[];
    if(row.examples.length)notes.push('Covers '+row.examples.length+(row.examples.length===1?' text':' texts')+', for example: '+row.examples.slice(0,2).join(' | '));
@@ -433,9 +477,18 @@ for(const [english,{where,texts}] of mixed)problems.push(`${where}: ${quote(engl
 if(problems.length)console.error(`\n${problems.length} texts or rows need a code change:\n`+problems.join('\n'));
 if(work.length){
  const shown=process.argv.includes('--all')?work:work.slice(0,40);
- console.error(`\n${work.length} texts have no translation (${counts}).\nAdd these rows to apps/mobile/src/i18n/gap-rows/<language>-2.ts. Repeat the English text as the value when a language keeps it on purpose.`);
+ console.error(`\n${work.length} texts have no translation (${counts}).\nAdd names to apps/mobile/src/i18n/gap-rows/<language>-names.ts and everything else to <language>-2.ts. Repeat the English text as the value when a language keeps it on purpose.`);
  for(const row of shown)console.error(`  ${quote(row.text)}:'…',   // ${row.languages.length===9?'all languages':row.languages.join(' ')} · ${row.where[0]}`);
  if(shown.length<work.length)console.error(`  … and ${work.length-shown.length} more. Run with --all, or with --todo <dir> for one work list per language.`);
 }
-if(problems.length||work.length)process.exitCode=1;
+const gearGaps=LANGS.filter(language=>Object.values(gearWork[language]).some(map=>map.size));
+if(gearGaps.length){
+ console.error('\nGear names that stay English because a half of them has no row:');
+ const all=process.argv.includes('--all');
+ for(const language of gearGaps)for(const [table,map] of [['TYPES',gearWork[language].types],['THEMES',gearWork[language].themes],['FULL',gearWork[language].full]])if(map.size){
+  const keys=[...map.keys()],shown=all?keys:keys.slice(0,8);
+  console.error(`  ${gearFile(language)} ${table}: ${keys.length} missing: ${shown.map(quote).join(', ')}${shown.length<keys.length?', … (all with --all or --todo <dir>)':''}`);
+ }
+}
+if(problems.length||work.length||gearGaps.length)process.exitCode=1;
 else console.log(`PASS localization coverage: ${reached.size} modules, every player-visible text is translated in ${LANGS.length} languages.`);

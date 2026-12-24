@@ -142,8 +142,8 @@ function GatheringToolInspector({state,skillId,onCommand,onInventory,onWithdrawT
  const sourceChance=sourceMonster?.drops.find(row=>row.itemId===selected?.blueprint?.itemId)?.chance;
  const blueprintDestination=sourceMonster&&sourceRegionId&&selected?{
   kind:'combat' as const,monsterId:sourceMonster.id,zoneName:sourceMonster.zone,regionId:sourceRegionId,
-  button:gt('Hunt {name}',{name:sourceMonster.name}),
-  detail:gt('{name} can drop the {tool} Blueprint.',{name:sourceMonster.name,tool:selected.name})+' '+sourceMonster.zone+(sourceChance!==undefined?' · '+(sourceChance*100).toFixed(sourceChance<.01?2:1)+'%':'')
+  button:gt('Hunt {name}',{name:contentText(language,sourceMonster.name)}),
+  detail:gt('{name} can drop the {tool} Blueprint.',{name:contentText(language,sourceMonster.name),tool:selected.name})+' '+sourceMonster.zone+(sourceChance!==undefined?' · '+(sourceChance*100).toFixed(sourceChance<.01?2:1)+'%':'')
  }:undefined;
  const openSmithing=()=>{
   if(selected&&onNavigateCraftingSource)onNavigateCraftingSource({

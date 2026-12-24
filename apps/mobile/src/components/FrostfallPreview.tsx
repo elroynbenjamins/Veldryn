@@ -3,6 +3,7 @@ import {Image, ImageBackground, Pressable, StyleSheet, Text, View, useWindowDime
 import {frostfallPreviewCountdown, frostfallPreviewPhase, frostfallSecondRevealCountdown} from '../content/frostfall-preview';
 import {GameThemeScope,useGameTheme} from '../theme/ThemeContext';
 import {eventTheme} from '../theme/event-palette';
+import {contentText} from '../i18n/content-text';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {formatLocalizedDate} from '../i18n/translator';
 import {frostfallPreviewText,type FrostfallPreviewCopyKey} from '../i18n/frostfall-preview';
@@ -53,7 +54,7 @@ function FrostfallPreviewContent({startsAtMs, nowMs, reduceMotion=true}: {starts
       <View style={s.shade}/><FrostfallAmbient variant="snow" reduceMotion={reduceMotion}/>
       <View style={s.heroContent}>
         <View style={s.heroTop}><Image source={FROSTFALL_BADGE} accessible={false} resizeMode="contain" style={s.heroBadge}/><Text style={s.heroKicker}>{t('kicker')}</Text></View>
-        <Text accessibilityRole="header" style={s.heroTitle}>FROSTFALL</Text>
+        <Text accessibilityRole="header" style={s.heroTitle}>{contentText(language,'FROSTFALL')}</Text>
         <Text style={s.heroText}>{t('tagline')}</Text>
       </View>
     </ImageBackground>

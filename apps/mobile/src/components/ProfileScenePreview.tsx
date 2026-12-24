@@ -1,3 +1,4 @@
+import {profileTitleText} from '../i18n/profile-title-text';
 import {contentText} from '../i18n/content-text';
 import {StandardSetAmbience} from './profile/StandardSetAmbience';
 import {standardSetAmbienceKey} from '../core/standard-set-ambience';
@@ -94,17 +95,17 @@ export function ProfileScenePreview({state,backgroundId,active=false,managedPriv
     portrait={<CharacterPortrait state={state} style={{width:'100%',height:'100%'}}/>}
     identity={<>
      <View style={s.nameRow}><PlayerStyledName fit name={character.name} nameStyle={privateName??effectivePlayerNameStyle(state)} reduceMotion={!active||state.settings.reduceMotion} numberOfLines={1} style={s.bannerName}/></View>
-     <Text numberOfLines={1} maxFontSizeMultiplier={1} style={[s.bannerTitle,{color:ownedUltraLuxeTitleColor(state,character.profileTitle,true)??banner.accent}]}>{character.profileTitle??profileT(language,"New Adventurer")}</Text>
+     <Text numberOfLines={1} maxFontSizeMultiplier={1} style={[s.bannerTitle,{color:ownedUltraLuxeTitleColor(state,character.profileTitle,true)??banner.accent}]}>{character.profileTitle?profileTitleText(language,character.profileTitle):profileT(language,"New Adventurer")}</Text>
      <Text numberOfLines={1} maxFontSizeMultiplier={1} style={s.bannerMeta}>{profileT(language,'Lv. {level}',{level:character.level})} · {className}</Text>
     </>}/>:<><View style={[s.identityPlate,compact?s.identityStackCompact:s.identityStack,compact&&s.compactIdentity,{top:identityTop}]}>
     <View style={s.nameRow}><PlayerStyledName fit name={character.name} nameStyle={privateName??effectivePlayerNameStyle(state)} reduceMotion={!active||state.settings.reduceMotion} numberOfLines={1} style={[s.name,compact&&s.compactName]}/></View>
-    <Text numberOfLines={1} style={[s.title,{color:ownedUltraLuxeTitleColor(state,character.profileTitle,C.dark)??(C.dark?C.accentSoft:C.text)}]}>{character.profileTitle??profileT(language,"New Adventurer")}</Text>
+    <Text numberOfLines={1} style={[s.title,{color:ownedUltraLuxeTitleColor(state,character.profileTitle,C.dark)??(C.dark?C.accentSoft:C.text)}]}>{character.profileTitle?profileTitleText(language,character.profileTitle):profileT(language,"New Adventurer")}</Text>
     <Text numberOfLines={1} style={s.meta}>{profileT(language,'Lv. {level}',{level:character.level})} · {className}</Text>
     <View style={s.identityFill}/>
     <PlayerBadgeShowcase identity={badges.identity} includeNameBadges size={compact?12:15}/>
    </View>
    <CharacterPortrait state={state} style={[s.character,compact&&s.compactCharacter,{top:identityTop}]}/>
-   {petSource&&<View style={[s.petBadge,{right:anchors.side,bottom:anchors.bottom}]}><Image source={petSource} accessibilityLabel={pet?.name??(contentText(language,petCollectible?.name)||undefined)??profileT(language,"Pet preview")} resizeMode="contain" style={s.petImage}/></View>}</>}
+   {petSource&&<View style={[s.petBadge,{right:anchors.side,bottom:anchors.bottom}]}><Image source={petSource} accessibilityLabel={contentText(language,pet?.name??petCollectible?.name)||profileT(language,"Pet preview")} resizeMode="contain" style={s.petImage}/></View>}</>}
   </View>
   </View>
   {borderSource?<ProfileFrameOverlay source={borderSource} sceneSafe borderId={borderArt||directBorder?renderBorderId:(borderRuntime?.fallbackBorderId??renderBorderId)}/>:null}
@@ -116,7 +117,7 @@ export function ProfileScenePreview({state,backgroundId,active=false,managedPriv
   portrait={<CharacterPortrait state={state} compact style={{width:'100%',height:'100%'}}/>}
   identity={<View style={s.luxeIdentity}>
    <View style={s.nameRow}><PlayerStyledName fit name={character.name} nameStyle={privateName??effectivePlayerNameStyle(state)} reduceMotion={!active||state.settings.reduceMotion} numberOfLines={1} style={s.luxeName}/></View>
-   <UltraLuxeTitleText title={character.profileTitle??profileT(language,'New Adventurer')} verified={!!candidateTitle} color={candidateTitle?.accent??'#EDEBFF'} style={s.luxeTitle}/>
+   <UltraLuxeTitleText title={character.profileTitle?profileTitleText(language,character.profileTitle):profileT(language,'New Adventurer')} verified={!!candidateTitle} color={candidateTitle?.accent??'#EDEBFF'} style={s.luxeTitle}/>
    <Text numberOfLines={1} style={s.luxeMeta}>{profileT(language,'Lv. {level}',{level:character.level})} · {className}</Text>
   </View>} badges={<PlayerBadgeShowcase identity={badges.identity} includeNameBadges size={12} variant="bare"/>}/>;
  return standard;

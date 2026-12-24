@@ -110,7 +110,7 @@ const FrameRow=memo(function FrameRow({selected,onSelect,entitlements,disabled}:
    onPress={()=>onSelect(entry.id)}
    style={[s.option,entry.id===selected&&{borderColor:entry.accent,backgroundColor:C.selection},!selectable&&s.locked]}>
    <GuildFrameSwatch frameId={entry.id}/><Text style={s.optionText}>{contentText(language,entry.name)}</Text>
-   <Text style={s.meta}>{!artworkReady?st('Artwork pending'):unlocked?st("Available")+(isFrostfallGuildCosmetic(entry.id)?' · Frostfall 2026':''):contentText(language,guildCosmeticUnlockLabel(entry.unlock))}</Text>
+   <Text style={s.meta}>{!artworkReady?st('Artwork pending'):unlocked?st("Available")+(isFrostfallGuildCosmetic(entry.id)?' · '+contentText(language,'Frostfall 2026'):''):contentText(language,guildCosmeticUnlockLabel(entry.unlock))}</Text>
   </Pressable>;
  })}</View>;
 });

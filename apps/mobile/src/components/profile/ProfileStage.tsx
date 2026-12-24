@@ -1,3 +1,4 @@
+import {profileTitleText} from '../../i18n/profile-title-text';
 import {useAuthSession} from '../../online/AuthSessionProvider';
 import {useUltraLuxeCollectionProjection} from '../../online/useUltraLuxeCollectionProjection';
 import {candidateAppearanceHint,candidateAppearanceIds,ownedNewUltraLuxeCollections} from '../../core/ultra-luxe-owned-wardrobe';
@@ -54,7 +55,7 @@ export function ProfileStage({state,collapsed,onToggle,onAudiencePreview,active=
  const borderRuntime=borderAnimated?profileCosmeticRuntimeByBorder.get(character.profileBorderId??''):undefined,effectRuntime=effectAnimated?profileCosmeticRuntimeByEffect.get(character.profileEffectId??''):undefined;
  const directFrame=newLuxeBorder(safe.border)??profileBorderSourceById.get(safe.border??'');
  const frame=borderArt?.border??directFrame??(borderRuntime?profileBorderSourceById.get(borderRuntime.fallbackBorderId):undefined);
- const title=character.profileTitle??profileT(language,"New Adventurer");
+ const title=character.profileTitle??profileT(language,"New Adventurer"),shownTitle=profileTitleText(language,title);
  const art=scene?<CardBackground sources={newBackground?.variants??personalBackgroundVariants.get(safeBackground)??{wide:scene.source,square:scene.source}}/>:base?<RegionArtwork regionId={base.region}/>:null;
 
  if(collapsed)return <Pressable accessibilityRole="button" accessibilityLabel={profileT(language,"Expand the profile stage")} accessibilityState={{expanded:false}} onPress={onToggle} style={({pressed})=>[s.strip,pressed&&s.pressed]}>
@@ -62,7 +63,7 @@ export function ProfileStage({state,collapsed,onToggle,onAudiencePreview,active=
   <ProfileIcon id={character.profileIconId} classId={character.classId} size={38} style={[s.stripIcon,!!frame&&s.stripIconFramed]}/>
   <View style={s.stripCopy}>
    <PlayerStyledName name={character.name} nameStyle={privateName??effectivePlayerNameStyle(state)} reduceMotion numberOfLines={1} style={s.stripName}/>
-   <Text numberOfLines={1} style={[s.stripMeta,ownedUltraLuxeTitleColor(state,title,C.dark)?{color:ownedUltraLuxeTitleColor(state,title,C.dark)}:undefined]}>{title}</Text>
+   <Text numberOfLines={1} style={[s.stripMeta,ownedUltraLuxeTitleColor(state,title,C.dark)?{color:ownedUltraLuxeTitleColor(state,title,C.dark)}:undefined]}>{shownTitle}</Text>
   </View>
   <View style={s.chip}><Text style={s.chipText}>{profileT(language,"Expand")}</Text><View accessible={false} style={[s.chevron,s.chevronDown]}/></View>
   {frame?<ProfileFrameOverlay source={frame} sceneSafe borderId={borderArt||directFrame?safe.border:(borderRuntime?.fallbackBorderId??safe.border)}/>:null}

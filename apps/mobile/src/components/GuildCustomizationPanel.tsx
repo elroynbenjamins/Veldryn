@@ -1,3 +1,5 @@
+import {contentText} from '../i18n/content-text';
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useSocialText} from '../i18n/social';
 import {useMemo,useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
@@ -13,7 +15,7 @@ import {useGameTheme} from '../theme/ThemeContext';
 
 export function GuildCustomizationPanel({state,onChange,readOnly=false}:{state:GameState;onChange:(next:GameState)=>void;readOnly?:boolean}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
- const st=useSocialText();
+ const st=useSocialText(),language=useGameLanguage();
   const [motto,setMotto]=useState(()=>normalizeGuildMotto(state.account.guildMotto));
   const backgroundId=normalizeGuildBackgroundId(state.account.guildBackgroundId);
   const bannerId=normalizeGuildBannerId(state.account.guildBannerId);
@@ -26,7 +28,7 @@ export function GuildCustomizationPanel({state,onChange,readOnly=false}:{state:G
     {readOnly?<View style={s.notice}><Text style={s.noticeTitle}>{st("Guild visuals")}</Text><Text style={s.noticeText}>{st("Only the guild leader or an officer can edit these visuals.")}</Text></View>:null}
     <Panel>
       <Text style={s.title}>{st("Guild identity preview")}</Text>
-      <GuildIdentitySummary name="The Bloomwardens" level={1} backgroundId={backgroundId} bannerId={bannerId} frameId={frameId} nameplateId={nameplateId} motto={normalizeGuildMotto(state.account.guildMotto)}/>
+      <GuildIdentitySummary name={contentText(language,'The Bloomwardens')} level={1} backgroundId={backgroundId} bannerId={bannerId} frameId={frameId} nameplateId={nameplateId} motto={normalizeGuildMotto(state.account.guildMotto)}/>
     </Panel>
 
     <Panel>

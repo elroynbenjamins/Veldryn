@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {levelLabel,unitLabel} from '../i18n/unit-labels';
 import {localizedItemName} from '../i18n/starter-item-names';
 import {Animated,Easing,Image,Platform,StyleSheet,Text,View} from 'react-native';
@@ -128,7 +129,7 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=fa
    <View style={[StyleSheet.absoluteFill,{backgroundColor:'rgba(3,7,10,.35)'}]}/>
    {/* Regional weather sits between the backdrop and the fighters. */}
    <SceneWeather biome={gatheringSceneBiome(regionId)} enabled={animate}/>
-   <View style={{position:'absolute',top:10,left:12,right:12,alignItems:'center',gap:2}}><Text style={{fontFamily:font,color:'#ADC8BC',fontSize:10,fontWeight:'700',letterSpacing:1}}>{active?progressionT(state.settings.language,'HUNTING'):tr(paused?'Paused preview':'Combat preview')}</Text><Text style={{fontFamily:font,color:'#F0F3F4',fontSize:21,fontWeight:'700'}}>{monster.name}</Text><Text numberOfLines={1} style={{fontFamily:font,color:'#BAC3CA',fontSize:12}}>{active?tr(fight?.searching?'Searching for an encounter...':'Live combat'):levelLabel(state.settings.language,monster.level)+' · '+unitLabel(state.settings.language,'HP')+' '+hpText(monster.hp)+' · '+unitLabel(state.settings.language,'ATK')+' '+hpText(monster.attack)+' · '+unitLabel(state.settings.language,'DEF')+' '+hpText(monster.defense)}</Text></View>
+   <View style={{position:'absolute',top:10,left:12,right:12,alignItems:'center',gap:2}}><Text style={{fontFamily:font,color:'#ADC8BC',fontSize:10,fontWeight:'700',letterSpacing:1}}>{active?progressionT(state.settings.language,'HUNTING'):tr(paused?'Paused preview':'Combat preview')}</Text><Text style={{fontFamily:font,color:'#F0F3F4',fontSize:21,fontWeight:'700'}}>{contentText(state.settings.language,monster.name)}</Text><Text numberOfLines={1} style={{fontFamily:font,color:'#BAC3CA',fontSize:12}}>{active?tr(fight?.searching?'Searching for an encounter...':'Live combat'):levelLabel(state.settings.language,monster.level)+' · '+unitLabel(state.settings.language,'HP')+' '+hpText(monster.hp)+' · '+unitLabel(state.settings.language,'ATK')+' '+hpText(monster.attack)+' · '+unitLabel(state.settings.language,'DEF')+' '+hpText(monster.defense)}</Text></View>
    <Animated.View onLayout={event=>{const width=Math.round(event.nativeEvent.layout.width);setArenaWidth(current=>current===width?current:width);}} style={{flexDirection:'row',alignItems:'flex-end',justifyContent:'space-around',padding:10,gap:8,transform:[{translateX:shake}]}}>
     <View style={{flex:1,alignItems:'center',gap:5}}><View pointerEvents="none" style={{position:'absolute',bottom:-3,width:78,height:12,borderRadius:39,backgroundColor:'rgba(0,0,0,.42)'}}/><Animated.View style={{padding:5,position:'relative',transform:[
       {translateX:playerStrike.interpolate({inputRange:[0,.18,.45,1],outputRange:[0,-strike.windUpPx,strike.lungePx,0]})},
@@ -186,7 +187,7 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=fa
     {tr(narration.key,narration.params)}{narration.critical&&fight.lastHit?.actor==='player'?` · ${tr('CRITICAL!')}`:''}
    </Text>:null}
    {state.character?<View style={{gap:4,borderTopWidth:1,borderTopColor:C.line,paddingTop:6}}>
-    {equippedCompanion?<Text numberOfLines={1} style={{fontFamily:font,fontSize:10,color:C.muted}}>{tr('COMPANION · PASSIVE BONUS')} · {equippedCompanion.name}</Text>:null}
+    {equippedCompanion?<Text numberOfLines={1} style={{fontFamily:font,fontSize:10,color:C.muted}}>{tr('COMPANION · PASSIVE BONUS')} · {contentText(state.settings.language,equippedCompanion.name)}</Text>:null}
    </View>:null}
   </View>:null}
   {!sceneOnly&&!monster.boss&&!hideRewards?<View accessibilityLabel={progressionT(state.settings.language,sustain?'ESTIMATED REWARDS':'BASELINE REWARDS')} style={{margin:8,marginTop:0,padding:11,gap:8,borderWidth:1,borderColor:C.lineStrong,borderRadius:8,backgroundColor:C.panel}}>

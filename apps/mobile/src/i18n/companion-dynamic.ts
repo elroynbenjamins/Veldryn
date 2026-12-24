@@ -1,3 +1,4 @@
+import {properName} from './gap-fill';
 import {idText} from './indonesian';
 import {portuguese} from './pt-br';
 import type {Language} from './languages';
@@ -371,7 +372,7 @@ export function companionDynamicText(language:Language,source:string):string|und
  for(const template of templates){
   const match=template.matcher.exec(source);if(!match)continue;
   const index=languageIndex[language];if(index===undefined&&language!=='id'&&language!=='pt')return source;
-  const values=Object.fromEntries(template.names.map((name,i)=>[name,match[i+1]]));
+  const values=Object.fromEntries(template.names.map((name,i)=>[name,properName(language,match[i+1])]));
   return (language==='id'?idText(template.source):index===undefined?portuguese(template.source):template.translations[index]).replace(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g,(token,name:string)=>
     Object.prototype.hasOwnProperty.call(values,name)?values[name]:token);
  }

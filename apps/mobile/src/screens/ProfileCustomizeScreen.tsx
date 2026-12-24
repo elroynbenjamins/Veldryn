@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {profileT,profileText} from '../i18n/profile';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
@@ -133,13 +134,13 @@ export function ProfileCustomizeScreen({state,onChange,onSaveNameStyle,onNavigat
 
  </ScrollView>
  {tab==='Look'&&choice?<View style={s.choiceBar}>
-  <View style={s.choiceCopy}><Text numberOfLines={2} style={s.choiceName}>{choice.name}</Text><Text style={s.choiceMeta}>{profileT(language,choice.equipped?"Equipped":choice.unlocked?"Trying on":"Locked")}</Text></View>
+  <View style={s.choiceCopy}><Text numberOfLines={2} style={s.choiceName}>{contentText(language,choice.name)}</Text><Text style={s.choiceMeta}>{profileT(language,choice.equipped?"Equipped":choice.unlocked?"Trying on":"Locked")}</Text></View>
   <Pressable accessibilityRole="button" onPress={choice.cancel} style={s.previewAction}><Text style={s.previewText}>{profileT(language,"Cancel")}</Text></Pressable>
   <GameButton compact title={profileT(language,choice.equipped?"Equipped":choice.unlocked?"Equip":"Locked")} disabled={!choice.unlocked||choice.equipped} onPress={choice.equip}/>
  </View>:null}
 
  {notice?<View accessibilityLiveRegion="polite" style={[s.toast,{top:headerHeight+spacing.md}]}>
-  <Text numberOfLines={2} style={s.toastText}>{profileT(language,'{name} equipped',{name:notice.name})}</Text>
+  <Text numberOfLines={2} style={s.toastText}>{profileT(language,'{name} equipped',{name:contentText(language,notice.name)})}</Text>
   <Pressable accessibilityRole="button" accessibilityLabel={profileT(language,"Undo")} onPress={()=>{notice.undo();setNotice(null)}} style={({pressed})=>[s.undo,pressed&&s.pressed]}>
    <Text style={s.undoText}>{profileT(language,"UNDO")}</Text>
   </Pressable>

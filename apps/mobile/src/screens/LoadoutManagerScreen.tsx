@@ -549,7 +549,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
     {sectionHead(tx('Allies & Faith'),<LineworkIcon name="companions" size={16} tint={gameplayAccentV2(C,'quests')}/>)}
     <Panel style={s.flatPanel}>
      {bondRows.map((row,i)=><Pressable key={row.key} accessibilityRole="button"
-      accessibilityLabel={tx('{label}: {name}. Change.',{label:row.label,name:row.name})}
+      accessibilityLabel={tx('{label}: {name}. Change.',{label:row.label,name:contentText(language,row.name)})}
       disabled={!selected}
       onPress={()=>setPicker({kind:row.kind,group:row.group,label:row.label})}
       style={({pressed})=>[s.bondRow,i>0&&s.bondRowDivided,pressed&&{opacity:.74},!selected&&{opacity:.5}]}>
@@ -559,7 +559,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
          tint={gameplayAccentV2(C,row.kind==='faith'?'magic':'companions')}/>}
       </View>
       <View style={s.flex}><Text style={s.bondKind}>{row.label}</Text>
-       <Text numberOfLines={1} style={s.bondName}>{row.name}</Text></View>
+       <Text numberOfLines={1} style={s.bondName}>{contentText(language,row.name)}</Text></View>
       {row.info?<Text style={s.bondInfo}>{row.info}</Text>:null}
       <Text style={s.chevron}>›</Text>
      </Pressable>)}

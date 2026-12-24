@@ -300,7 +300,7 @@ function PiecePage({piece,player,forge,state,onNavigate,openMaterial,s,C}:{piece
   <View style={s.row}>
    <View style={[s.artBox,s.artLarge]}><Art id={piece.id} slot={piece.slot} tier={piece.tier} size={80} C={C}/></View>
    <View style={[s.flex,s.gapSm]}>
-    <Text style={[typography.caption,{color:C.muted}]}><Text style={{color:tierTone(piece.tier,C),fontWeight:'800'}}>T{piece.tier}</Text> {w(WORKSHOP_SLOT_LABELS_V2[piece.slot])} · <RoleLabel role={piece.role} C={C}/> · {recipe?w(cap(recipe.profession)):w('Dungeon drop')}{piece.setName?' · '+piece.setName:''}</Text>
+    <Text style={[typography.caption,{color:C.muted}]}><Text style={{color:tierTone(piece.tier,C),fontWeight:'800'}}>T{piece.tier}</Text> {w(WORKSHOP_SLOT_LABELS_V2[piece.slot])} · <RoleLabel role={piece.role} C={C}/> · {recipe?w(cap(recipe.profession)):w('Dungeon drop')}{piece.setName?' · '+w(piece.setName):''}</Text>
     <View style={s.miniChips}>
      {recipe?req(recipe.profLevel>=recipe.professionLevel,w(cap(recipe.profession))+' '+recipe.professionLevel):null}
      {piece.wearLevel?req(player.characterLevel>=piece.wearLevel,w('Wear Lv {level}',{level:piece.wearLevel})):null}
@@ -349,7 +349,7 @@ function PiecePage({piece,player,forge,state,onNavigate,openMaterial,s,C}:{piece
 
 function blueprintHint(blueprintId:string,owned:boolean,w:Copy){
  if(owned)return w('Your first craft from this set uses the blueprint and teaches every piece for good.');
- const names=eq2BlueprintSources(blueprintId).map(id=>MONSTERS.find(m=>m.id===id)?.name??id);
+ const names=eq2BlueprintSources(blueprintId).map(id=>w(MONSTERS.find(m=>m.id===id)?.name??id));
  return w('Rare drop from {sources}. One copy teaches the whole set.',{sources:names.length?names.join(', '):w('Frostmarch hunts')});
 }
 

@@ -48,7 +48,7 @@ export function CollectionsScreen({state,onChange,initialCategory='profile_icon'
  const owned=rows.filter(row=>row.owned).length,progress=rows.length?owned/rows.length:0;
  const groups=['All sources',...new Set(rows.map(row=>row.group))];
  const needle=query.trim().toLocaleLowerCase(language);
- const visible=useMemo(()=>rows.filter(row=>(filter==='all'||row.owned===(filter==='owned'))&&(source==='All sources'||row.group===source)&&(!needle||[row.name,row.group,row.source].some(value=>text(value).toLocaleLowerCase(language).includes(needle)))),[rows,filter,source,needle,language,text]);
+ const visible=useMemo(()=>rows.filter(row=>(filter==='all'||row.owned===(filter==='owned'))&&(source==='All sources'||row.group===source)&&(!needle||[row.name,row.group,row.source].some(value=>[text(value),value??''].some(shown=>shown.toLocaleLowerCase(language).includes(needle))))),[rows,filter,source,needle,language,text]);
  const detail=rows.find(row=>row.id===detailId),equipped=rows.find(row=>row.selected);
  const columns=width<340||Math.max(fontScale,state.settings.textScale)>=1.2?1:width<620?2:3;
  const cardWidth=(Math.min(width,960)-32-(columns-1)*10)/columns;

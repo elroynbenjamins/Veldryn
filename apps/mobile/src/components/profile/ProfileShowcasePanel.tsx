@@ -157,7 +157,7 @@ export function ProfileShowcasePanel({state,draft}:{state:GameState;draft:Profil
   <View style={s.pair}>
    <SlotCard label={profileT(language,"Favorite skill")} value={skill?.label} art={value.favoriteSkillId?skillIcons[value.favoriteSkillId as ActivityIconId]:undefined}
     disabled={guest||busy} onPress={()=>openPicker('skill')}/>
-   <SlotCard label={profileT(language,"Companion")} value={companion?.label} art={value.favoriteCompanionId?companionArtSource(value.favoriteCompanionId):undefined}
+   <SlotCard label={profileT(language,"Companion")} value={contentText(language,companion?.label)} art={value.favoriteCompanionId?companionArtSource(value.favoriteCompanionId):undefined}
     disabled={guest||busy} onPress={()=>openPicker('companion')}/>
   </View>
 
@@ -192,7 +192,7 @@ export function ProfileShowcasePanel({state,draft}:{state:GameState;draft:Profil
    {picker==='companion'?<OptionGrid>
     <OptionTile label={profileT(language,"None")} fallback="—" selected={!value.favoriteCompanionId} onPress={()=>{patch({favoriteCompanionId:null});setPicker(null)}}/>
     {companions.map(row=>{const tone=companionTone(row.id,C.dark);
-     return <OptionTile key={row.id} label={row.label} art={companionArtSource(row.id)} fallback="✦"
+     return <OptionTile key={row.id} label={contentText(language,row.label)} art={companionArtSource(row.id)} fallback="✦"
       meta={tone?profileText(language,tone.label):undefined} tone={tone?.color} selected={value.favoriteCompanionId===row.id}
       onPress={()=>{patch({favoriteCompanionId:row.id});setPicker(null)}}/>})}
    </OptionGrid>:null}

@@ -7,8 +7,9 @@ import {ID_ROWS_4} from './indonesian-rows-4';
 import {ID_ROWS_5} from './indonesian-rows-5';
 import {ID_ROWS_6} from './indonesian-rows-6';
 import {ID_ROWS_7} from './indonesian-rows-7';
+import {ID_ROWS_8} from './indonesian-rows-8';
 
-const ROWS:Readonly<Record<string,string>>={...ID_ROWS_1,...ID_ROWS_2,...ID_ROWS_3,...ID_ROWS_4,...ID_ROWS_5,...ID_ROWS_6,...ID_ROWS_7};
+const ROWS:Readonly<Record<string,string>>={...ID_ROWS_1,...ID_ROWS_2,...ID_ROWS_3,...ID_ROWS_4,...ID_ROWS_5,...ID_ROWS_6,...ID_ROWS_7,...ID_ROWS_8};
 
 export function indonesianText(source:string):string|undefined{
   return Object.prototype.hasOwnProperty.call(ROWS,source)?ROWS[source]:undefined;

@@ -29,7 +29,7 @@ equal(failure?.pityAfterPct,4,'failure result must expose improved pity');
 
 const modal=fs.readFileSync('src/components/EquipmentEnhancementModal.tsx','utf8');
 ok(modal.includes('UPGRADE SUCCESS'),'enhancement modal must celebrate a committed success');
-ok(modal.includes("'Enhancement rank '+enhancement.rank+' of '+MAX_UPGRADE_RANK")&&modal.includes('rankStepFilled')&&modal.includes('rankStepNext'),'compact enhancement UI must show all four regional improvement ranks');
+ok(modal.includes("textA(language,'Enhancement rank {rank} of {max}',{rank:enhancement.rank,max:MAX_UPGRADE_RANK})")&&modal.includes('rankStepFilled')&&modal.includes('rankStepNext'),'compact enhancement UI must show all four regional improvement ranks');
 ok(modal.includes('quote.materials.map')&&modal.includes('compactCostGrid')&&modal.includes('compactStatGrid')&&modal.includes('compactChance'),'enhancement UI must show resources, stats and success odds without a disclosure');
 ok(modal.includes('enhancedGearStatsAtRank(state,itemId,enhancement.rank)')&&modal.includes('enhancedGearStatsAtRank(state,itemId,Math.min(MAX_UPGRADE_RANK,enhancement.rank+1))'),
   'Stats must preview the exact same crafted-rarity/quality-scaled equipment values used by gameplay');

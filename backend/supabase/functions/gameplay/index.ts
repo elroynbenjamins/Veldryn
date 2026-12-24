@@ -492,9 +492,6 @@ function equipmentV2QualityMultiplier(quality) {
   if (!Number.isInteger(quality) || quality < 0 || quality > 100) throw new Error("Quality must be an integer 0..100");
   return 0.75 + quality * 5e-3;
 }
-function equipmentV2StatBudget(stats4) {
-  return stats4.attack + stats4.defense + stats4.hp / EQUIPMENT_V2_HP_PER_BUDGET_POINT;
-}
 
 // ../apps/mobile/src/content/equipment-v2-shared-offhand-contract.ts
 var EQ2_SHARED_OFFHAND_TIERS = [1, 2, 3, 4, 5];
@@ -535,15 +532,6 @@ function sharedOffhandBaseStats(tier, profile, quality = 50, rarityMultiplier = 
   const budget = sharedOffhandBudget(tier) * equipmentV2QualityMultiplier(quality) * rarityMultiplier;
   const [attack, defense, health] = profile === "attack" ? [1, 0, 0] : profile === "attack_defense" ? [0.6, 0.4, 0] : profile === "attack_health" ? [0.6, 0, 0.4] : profile === "defense_health" ? [0, 2 / 3, 1 / 3] : profile === "health" ? [0, 0, 1] : [0, 1, 0];
   return { attack: budget * attack, defense: budget * defense, hp: budget * health * EQUIPMENT_V2_HP_PER_BUDGET_POINT };
-}
-function sharedOffhandWeaponBudget(tier) {
-  return EQUIPMENT_V2_T1_SLOT_BUDGET.weapon * tier * EQUIPMENT_V2_TIER_BUDGET_FACTOR;
-}
-function sharedOffhandCutoverWeaponStats(tier, profile, sourcePremium = 1) {
-  if (!EQ2_SHARED_OFFHAND_TIERS.includes(tier) || !Number.isFinite(sourcePremium) || sourcePremium < 1) throw new Error("invalid_weapon_cutover_parameters");
-  const budget = sharedOffhandWeaponBudget(tier) * sourcePremium;
-  const [attack, defense, health] = profile === "attack" ? [1, 0, 0] : profile === "attack_defense" ? [0.6, 0.4, 0] : profile === "attack_health" ? [0.6, 0, 0.4] : profile === "defense_health" ? [0, 2 / 3, 1 / 3] : profile === "health" ? [0, 0, 1] : [0, 1, 0];
-  return { attack: Math.round(budget * attack), defense: Math.round(budget * defense), hp: Math.round(budget * health * EQUIPMENT_V2_HP_PER_BUDGET_POINT) };
 }
 var sharedOffhandById = new Map(EQ2_SHARED_OFFHAND_CANDIDATES.map((p) => [p.id, p]));
 function sharedOffhandCandidateById(id2) {
@@ -44075,21 +44063,21 @@ var EQUIPMENT_V2_CLASS_WEAPONS = [
     "name": "Chained Scourge",
     "weaponKind": "chain",
     "profile": "attack_health",
-    "hands": "two"
+    "hands": "one"
   },
   {
     "classId": "WAYFINDER",
     "name": "Wayfinder Bow",
     "weaponKind": "bow",
     "profile": "attack",
-    "hands": "two"
+    "hands": "one"
   },
   {
     "classId": "RAVAGER",
     "name": "Ravager Greatblade",
     "weaponKind": "greatblade",
     "profile": "attack",
-    "hands": "two"
+    "hands": "one"
   },
   {
     "classId": "HEXWEAVER",
@@ -44103,7 +44091,7 @@ var EQUIPMENT_V2_CLASS_WEAPONS = [
     "name": "Knife Dancer Blades",
     "weaponKind": "blades",
     "profile": "attack",
-    "hands": "dual"
+    "hands": "one"
   },
   {
     "classId": "DAWNKEEPER",
@@ -44117,7 +44105,7 @@ var EQUIPMENT_V2_CLASS_WEAPONS = [
     "name": "Stonecaller Staff",
     "weaponKind": "staff",
     "profile": "attack_health",
-    "hands": "two"
+    "hands": "one"
   }
 ];
 var EQUIPMENT_V2_CLASS_ALT_WEAPONS = [
@@ -44182,7 +44170,7 @@ var ROLE_BY_CLASS = {
   DAWNKEEPER: "support",
   STONECALLER: "support"
 };
-var ONE_HANDED = new Set(EQUIPMENT_V2_CLASS_WEAPONS.filter((w) => w.hands === "one").map((w) => w.classId));
+var ONE_HANDED = new Set(EQUIPMENT_V2_CLASS_WEAPONS.map((w) => w.classId));
 var EQ2_DUNGEON_WEAPON_PIECES_V2 = DUNGEONS.flatMap((d) => EQUIPMENT_V2_CLASS_WEAPONS.flatMap((archetype) => {
   const classId = archetype.classId, names = NAMES[d.key][classId], role = ROLE_BY_CLASS[classId];
   const rows3 = [[
@@ -44217,7 +44205,7 @@ function eq2DungeonWeaponArchetype(itemId) {
   const match = /^EQ2_DUNGEON_[A-Z0-9_]*?_T[1-5]_WEAPON_([A-Z_]+)$/.exec(itemId);
   if (!match) return void 0;
   const archetype = EQUIPMENT_V2_CLASS_WEAPONS.find((w) => w.classId === match[1]);
-  return archetype ? { profile: archetype.profile, hands: archetype.hands } : void 0;
+  return archetype ? { profile: archetype.profile, hands: "one" } : void 0;
 }
 
 // ../apps/mobile/src/content/equipment-v2-dungeon-armour.ts
@@ -44326,16 +44314,6 @@ var catalogueProfiles = new Map([
     p.profile
   ]))
 ]);
-var catalogueWeaponHands = new Map([
-  ...EQUIPMENT_V2_CLASS_WEAPONS.flatMap((p) => [1, 2, 3, 4, 5].map((tier) => [
-    "EQ2_WEAPON_T" + tier + "_" + p.classId,
-    p.hands
-  ])),
-  ...EQUIPMENT_V2_CLASS_ALT_WEAPONS.flatMap((p) => [1, 2, 3, 4, 5].map((tier) => [
-    "EQ2_ALT_WEAPON_T" + tier + "_" + p.classId,
-    p.hands
-  ]))
-]);
 function workshopProfileV2(piece) {
   const shared = sharedOffhandCandidateById(piece.id);
   if (shared) return shared.profile;
@@ -44348,9 +44326,7 @@ function workshopProfileV2(piece) {
 function workshopStatsV2(piece, quality) {
   const shared = sharedOffhandCandidateById(piece.id);
   if (shared) return sharedOffhandBaseStats(shared.tier, shared.profile, quality);
-  const hands = piece.slot === "weapon" ? catalogueWeaponHands.get(piece.id) ?? eq2DungeonWeaponArchetype(piece.id)?.hands : void 0;
-  const handBudget = hands && hands !== "one" ? (EQUIPMENT_V2_T1_SLOT_BUDGET.weapon + EQUIPMENT_V2_T1_SLOT_BUDGET.offhand) / EQUIPMENT_V2_T1_SLOT_BUDGET.weapon : 1;
-  const total = EQUIPMENT_V2_T1_SLOT_BUDGET[piece.slot] * piece.tier * EQUIPMENT_V2_TIER_BUDGET_FACTOR * equipmentV2QualityMultiplier(quality) * (piece.rare ? EQ2_RARE_SET_STAT_MULTIPLIER : 1) * (piece.dungeon ? EQ2_DUNGEON_SET_STAT_MULTIPLIER : 1) * handBudget;
+  const total = EQUIPMENT_V2_T1_SLOT_BUDGET[piece.slot] * piece.tier * EQUIPMENT_V2_TIER_BUDGET_FACTOR * equipmentV2QualityMultiplier(quality) * (piece.rare ? EQ2_RARE_SET_STAT_MULTIPLIER : 1) * (piece.dungeon ? EQ2_DUNGEON_SET_STAT_MULTIPLIER : 1);
   const p = piece.profile, split = p === "attack" ? [1, 0, 0] : p === "defense" ? [0, 1, 0] : p === "health" ? [0, 0, 1] : p === "attack_defense" ? [0.6, 0.4, 0] : p === "attack_health" ? [0.6, 0, 0.4] : [0, 2 / 3, 1 / 3];
   return { attack: total * split[0], defense: total * split[1], hp: total * split[2] * EQUIPMENT_V2_HP_PER_BUDGET_POINT };
 }
@@ -48216,7 +48192,7 @@ init_faith2();
 // ../apps/mobile/src/core/feature-unlocks.ts
 var GUILD_UNLOCK_LEVEL = 7;
 var PARTY_UNLOCK_LEVEL = 10;
-var RANKINGS_UNLOCK_LEVEL = 15;
+var RANKINGS_UNLOCK_LEVEL = 10;
 var EARLY_FEATURE_UNLOCKS = {
   dailySupplies: { questId: "QST_002", title: "Daily Supplies", requirement: "Complete First Blood, First Skill", description: "The daily reward track appears after the player understands basic skilling." },
   events: { questId: "", title: "Events", requirement: "Available from the start", description: "All players can enter live events and earn their general rewards from level 1. Individual event activities may have their own requirements." },
@@ -60736,22 +60712,11 @@ function currentRegionId(state) {
 }
 
 // ../apps/mobile/src/core/shared-offhand-weapon-budget.ts
-var combinedWeapons = new Map([
-  ...EQUIPMENT_V2_CLASS_WEAPONS.filter((w) => w.hands !== "one").flatMap((w) => [1, 2, 3, 4, 5].map((t) => ["EQ2_WEAPON_T" + t + "_" + w.classId, { tier: t, weapon: w }])),
-  ...EQUIPMENT_V2_CLASS_ALT_WEAPONS.filter((w) => w.hands !== "one").flatMap((w) => [1, 2, 3, 4, 5].map((t) => ["EQ2_ALT_WEAPON_T" + t + "_" + w.classId, { tier: t, weapon: w }]))
-]);
-function pairedSharedOffhandWeaponBase(state, itemId) {
-  const character = state.character;
-  if (!character || character.equipment.weapon !== itemId) return void 0;
-  const row = combinedWeapons.get(itemId), offhand = sharedOffhandCandidateById(character.equipment.offhand);
-  if (!row || !offhand || row.weapon.classId !== character.classId || !equipmentClassCompatible({ classRestrictions: offhand.classes }, character.classId)) return void 0;
-  return sharedOffhandCutoverWeaponStats(row.tier, row.weapon.profile);
+function pairedSharedOffhandWeaponBase(_state, _itemId) {
+  return void 0;
 }
-function transferSharedOffhandBudget(legacy, normalized, accessory) {
-  const bundled = equipmentV2StatBudget(legacy) - equipmentV2StatBudget(normalized);
-  if (bundled <= 0) return legacy;
-  const fraction2 = Math.max(0, Math.min(1, equipmentV2StatBudget(accessory) / bundled));
-  return { attack: legacy.attack + (normalized.attack - legacy.attack) * fraction2, defense: legacy.defense + (normalized.defense - legacy.defense) * fraction2, hp: legacy.hp + (normalized.hp - legacy.hp) * fraction2 };
+function transferSharedOffhandBudget(legacy, _normalized, _accessory) {
+  return legacy;
 }
 
 // ../apps/mobile/src/core/equipment-enhancement.ts
@@ -75611,6 +75576,7 @@ function storyBossReplayCues(battle, playerName) {
   const important = [], actions = [];
   for (const event of battle.events) {
     const amount = event.amount === void 0 ? void 0 : Number(event.amount.toFixed(2));
+    const added = [important.length, actions.length];
     if (event.type === "phase") important.push({ atMs: event.atMs, type: "phase", actorName: battle.bossName, abilityName: event.label });
     else if (event.type === "telegraph") important.push({ atMs: event.atMs, type: "cast", actorName: battle.bossName, targetName: playerName, abilityName: event.label.replace(/ incoming$/, "") });
     else if (event.type === "interrupt") important.push({ atMs: event.atMs, type: "interrupt", actorName: playerName, targetName: battle.bossName, abilityName: event.label });
@@ -75619,9 +75585,16 @@ function storyBossReplayCues(battle, playerName) {
     else if (event.type === "boss_hit" && amount !== void 0) actions.push({ atMs: event.atMs, type: "damage", actorName: battle.bossName, targetName: playerName, abilityName: event.label, amount, ...event.critical ? { critical: true } : {} });
     else if (event.type === "player_hit" && amount !== void 0 && (event.critical || event.skillKind === "damage" || event.abilityId === "TREE_RETALIATION")) actions.push({ atMs: event.atMs, type: "damage", actorName: playerName, targetName: battle.bossName, abilityName: event.skillKind === "damage" || event.abilityId === "TREE_RETALIATION" ? event.label : "Basic Attack", amount, ...event.critical ? { critical: true } : {} });
     else if (event.type === "class_skill" && amount !== void 0) actions.push({ atMs: event.atMs, type: event.skillKind === "heal" ? "heal" : "shield", actorName: playerName, targetName: playerName, abilityName: event.label, amount });
+    const cue = important.length > added[0] ? important.at(-1) : actions.length > added[1] ? actions.at(-1) : void 0;
+    if (cue) {
+      cue.playerHp = Math.round(event.playerHp);
+      cue.bossHp = Math.round(event.bossHp);
+    }
   }
   const sampled = actions.length <= 14 ? actions : Array.from({ length: 14 }, (_, i) => actions[Math.min(actions.length - 1, Math.floor(i * actions.length / 14))]);
-  return [...important, ...sampled].sort((a, b) => a.atMs - b.atMs).slice(0, 24);
+  const essential = important.filter((cue) => cue.type === "phase" || cue.type === "victory" || cue.type === "wipe");
+  const rest = [...important.filter((cue) => !essential.includes(cue)), ...sampled].sort((a, b) => a.atMs - b.atMs).slice(0, 24 - essential.length);
+  return [...essential, ...rest].sort((a, b) => a.atMs - b.atMs);
 }
 function resolveStoryBossReservationV1(reservation, seed) {
   const reservedPlayer = reservation.player;

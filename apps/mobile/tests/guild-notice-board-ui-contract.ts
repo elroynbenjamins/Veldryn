@@ -43,9 +43,9 @@ ok(sql.includes("'bulletin_updated'"),'Notice Board activity must use a stable a
 ok(sql.includes('grant execute on function public.guild_notice_board_state_v1() to authenticated'),'Notice Board read RPC must only be executable by authenticated users');
 ok(sql.includes('grant execute on function public.update_guild_notice_board_v1(text) to authenticated'),'Notice Board edit RPC must only be executable by authenticated users');
 
-ok(management.includes('function joinedGuildLabel(value:string)'),'Guild roster must format authoritative joined dates');
+ok(management.includes('function joinedGuildLabel(value:string,language:Language)'),'Guild roster must format authoritative joined dates');
 ok(management.includes('member.joined_at'),'Guild roster must use the server-provided joined_at value');
-ok(management.includes('status={joinedGuildLabel(member.joined_at)}'),'Joined Guild date must be visible in each compact member identity');
+ok(management.includes('status={joinedGuildLabel(member.joined_at,language)}'),'Joined Guild date must be visible in each compact member identity');
 ok(management.includes('statusTone="muted"'),'Joined Guild date must remain secondary to player/role identity');
 
 console.log('PASS: Guild Notice Board is member-only, server-authoritative, revisioned, and roster joined dates are visible');

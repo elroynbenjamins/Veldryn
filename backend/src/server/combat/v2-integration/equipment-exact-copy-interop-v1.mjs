@@ -42,7 +42,6 @@ export function projectVerifiedCraftingV2BaseEvidence(request){
     typeof trusted.verifyOwnedReceipt!=='function')fail('trusted_receipt_verifier_required');
  if(equipped.length>slots.length)fail('too_many_equipped_items');
  const usedIds=new Set(),usedReceipts=new Set(),usedSlots=new Set(),evidence=[],totals={attackPower:0,defense:0,maxHp:0};
- let twoHanded=false;
  for(const item of equipped){
   if(!obj(item)||!str(item.instanceId)||!str(item.receiptId)||!str(item.ownerCharacterId)||
      item.ownerCharacterId!==actor.characterId||item.location!=='equipped'||
@@ -58,7 +57,7 @@ export function projectVerifiedCraftingV2BaseEvidence(request){
   if(actor.level<levelByTier[t.tier])fail('tier_locked');
   if(t.classRestriction!=null&&t.classRestriction!==actor.classId)fail('wrong_class');
   if(!['tank','damage','support'].includes(t.role)||t.role!==roles[actor.classId])fail('role_mismatch');
-  if(t.hands!==undefined&&!['one','two','dual'].includes(t.hands))fail('invalid_hands');
+  if(t.hands!==undefined&&t.hands!=='one')fail('invalid_hands');
   if(item.slot!=='weapon'&&t.hands!==undefined)fail('hands_on_nonweapon');
   if(t.enhancementRank!==0||!Array.isArray(t.gemSlots)||t.gemSlots.length!==0)
     fail('unmigrated_gems_or_enhancements');
@@ -78,7 +77,7 @@ export function projectVerifiedCraftingV2BaseEvidence(request){
   let approved=false;
   try{approved=trusted.verifyOwnedReceipt(item)===true;}catch{approved=false;}
   if(!approved)fail('receipt_not_verified');
-  if(item.slot==='weapon'&&t.hands!=='one')twoHanded=true;
+  // All weapons are one-handed.
   const mapped=Object.freeze({
    ...(base.attack>0?{attackPower:base.attack}:{}),
    ...(base.defense>0?{defense:base.defense}:{}),
@@ -95,7 +94,7 @@ export function projectVerifiedCraftingV2BaseEvidence(request){
    baseStats:mapped,unappliedAffixCount:t.affixes.length,
   }));
  }
- if(twoHanded&&usedSlots.has('offhand'))fail('two_hand_offhand_conflict');
+ // No hand conflict: all weapons are one-handed.
  return Object.freeze({
   schema:EQUIPMENT_COMBAT_INTEROP_V1,actorCharacterId:actor.characterId,
   classId:actor.classId,role:roles[actor.classId],

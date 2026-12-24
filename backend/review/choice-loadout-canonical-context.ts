@@ -27,9 +27,9 @@ const fail=(code:string):never=>{throw Error('choice_canonical_'+code);};
 const record=(x:unknown):x is Record<string,unknown>=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const classes=Object.keys(CLASS_ROLES_V2) as ClassIdV2[];
 const itemsById=new Map(ITEMS.map(item=>[item.id,item] as const));
-const handsByItem=new Map<string,'one'|'two'|'dual'>([
- ...EQUIPMENT_V2_CLASS_WEAPONS.flatMap(w=>[1,2,3,4,5].map(t=>['EQ2_WEAPON_T'+t+'_'+w.classId,w.hands] as const)),
- ...EQUIPMENT_V2_CLASS_ALT_WEAPONS.flatMap(w=>[1,2,3,4,5].map(t=>['EQ2_ALT_WEAPON_T'+t+'_'+w.classId,w.hands] as const)),
+const handsByItem=new Map<string,'one'>([
+ ...EQUIPMENT_V2_CLASS_WEAPONS.flatMap(w=>[1,2,3,4,5].map(t=>['EQ2_WEAPON_T'+t+'_'+w.classId,'one' as const] as const)),
+ ...EQUIPMENT_V2_CLASS_ALT_WEAPONS.flatMap(w=>[1,2,3,4,5].map(t=>['EQ2_ALT_WEAPON_T'+t+'_'+w.classId,'one' as const] as const)),
 ]);
 const rarity=new Set(['common','uncommon','rare','epic','legendary','mythic']);
 const id=(x:unknown):x is string=>typeof x==='string'&&/^[A-Za-z0-9_:-]{1,128}$/.test(x)&&!['constructor','prototype','__proto__'].includes(x);

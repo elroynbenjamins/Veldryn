@@ -14,6 +14,8 @@ import {RUSSIAN_FINAL_GAMEPLAY_ROWS} from './russian-final-gameplay';
 import {RUSSIAN_FINAL_COMPANION_ROWS} from './russian-final-companions';
 import {RUSSIAN_FINAL_ACCOUNT_ROWS} from './russian-final-account';
 import {RUSSIAN_RELEASE_POLISH_ROWS} from './russian-release-polish';
+import {RUSSIAN_GAP_ROWS} from './russian-gap-rows';
+import {TURKISH_GAP_ROWS} from './turkish-gap-rows';
 
 // Extended RU/TR copy; missing phrases deliberately fall back to English.
 export const EARLY_LOCALE_ROWS={
@@ -2781,5 +2783,8 @@ export function earlyLocaleText(language:Language,source:string):string|undefine
     return RUSSIAN_RELEASE_POLISH_ROWS[source as keyof typeof RUSSIAN_RELEASE_POLISH_ROWS];
   const row=Object.prototype.hasOwnProperty.call(EARLY_LOCALE_ROWS,source)
     ? EARLY_LOCALE_ROWS[source as keyof typeof EARLY_LOCALE_ROWS]:undefined;
-  return row?.[language==='ru'?0:1]??(language==='tr'?TURKISH_COVERAGE[source as keyof typeof TURKISH_COVERAGE]:undefined);
+  const known=row?.[language==='ru'?0:1]??(language==='tr'?TURKISH_COVERAGE[source as keyof typeof TURKISH_COVERAGE]:undefined);
+  if(known!==undefined)return known;
+  const gaps=language==='ru'?RUSSIAN_GAP_ROWS:TURKISH_GAP_ROWS;
+  return Object.prototype.hasOwnProperty.call(gaps,source)?gaps[source]:undefined;
 }

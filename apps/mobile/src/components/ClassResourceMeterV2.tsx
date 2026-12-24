@@ -5,6 +5,9 @@
  * never predict or mint stacks on the client. Safe for build previews at 0.
  * The component is not imported into live combat screens until rollout.
  */
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {textD} from '../i18n/screen-copy-d';
+import type {Language} from '../i18n/languages';
 import React from 'react';
 import {StyleSheet,Text,View} from 'react-native';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -21,8 +24,8 @@ export type ResourceReplayEventV2={
 const valid=(value:ResourceValueV2)=>Number.isSafeInteger(value.current)&&
  Number.isSafeInteger(value.max)&&value.max>0&&value.max<=5&&
  value.current>=0&&value.current<=value.max;
-const message=(value:ResourceValueV2,preview:boolean)=>
- preview?'Starts empty each encounter':value.current+' of '+value.max+' stacks';
+const message=(value:ResourceValueV2,preview:boolean,language:Language)=>
+ preview?textD(language,'Starts empty each encounter'):textD(language,'{current} of {max} stacks',{current:value.current,max:value.max});
 /** Null if any replay event is malformed or refers to a different resource.
  * Do not render last event as authoritative if stream ordering is unknown.
  */
@@ -45,14 +48,15 @@ export function ClassResourceMeterV2({
 }:{value:ResourceValueV2;preview?:boolean}){
  const C=useGameTheme();
  const ok=valid(value);
+ const language=useGameLanguage();
  return <View accessibilityRole="progressbar"
-  accessibilityLabel={value.label+(ok?', '+message(value,preview):', unavailable')}
+  accessibilityLabel={value.label+', '+(ok?message(value,preview,language):textD(language,'unavailable'))}
   accessibilityValue={ok?{min:0,max:value.max,now:value.current}:undefined}
   style={styles.root}>
    <View style={styles.heading}>
     <Text style={[typography.bodyStrong,{color:C.text}]}>{value.label}</Text>
     <Text style={[typography.caption,{color:C.muted}]}>
-      {ok?(preview?'0 / '+value.max:value.current+' / '+value.max):'Unavailable'}
+      {ok?(preview?'0 / '+value.max:value.current+' / '+value.max):textD(language,'Unavailable')}
     </Text>
    </View>
    <View style={styles.pips} accessible={false} importantForAccessibility="no">
@@ -61,7 +65,7 @@ export function ClassResourceMeterV2({
         backgroundColor:index<value.current?C.accent:C.panel2}]}/>):null}
    </View>
    {preview?<Text style={[typography.caption,{color:C.muted}]}>
-     Combat preview · resource gains and spending are server-controlled
+     {textD(language,'Combat preview · resource gains and spending are server-controlled')}
    </Text>:null}
  </View>;
 }

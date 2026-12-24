@@ -4,7 +4,7 @@ const nav=read('src/ui/review-navigation-v2.ts'),shell=read('src/dev/GameShellV2
 assert.match(shell,/pushReviewRouteV2\(history.current,current,route\)/);assert.match(shell,/setQuery\(route.query\)/);assert.match(shell,/scrollTo\(\{y:restoreOffset.current,animated:false\}\)/);
 assert.ok(shell.indexOf('Keyboard.isVisible()')<shell.indexOf('nestedBack.handle()'));assert.ok(shell.indexOf('nestedBack.handle()')<shell.indexOf('popReviewRouteV2(history.current)'));
 assert.match(shell,/const subscription=BackHandler.addEventListener/);assert.match(shell,/return\(\)=>subscription.remove\(\)/);
-assert.match(chrome,/health.onPress/);assert.match(chrome,/cue==='food'\?<TutorialCueV2 label="Tap HP"/);assert.match(shell,/setPracticeFood\(item.id\)/);assert.match(shell,/Practice selection only/);
+assert.match(chrome,/health.onPress/);assert.match(chrome,/cue==='food'\?<TutorialCueV2 label=\{textA\(language,'Tap HP'\)\}/);assert.match(shell,/setPracticeFood\(item.id\)/);assert.match(shell,/Practice selection only/);
 assert.match(cue,/pointerEvents="none"/);assert.doesNotMatch(cue,/Animated|setInterval|setTimeout/);
 assert.match(nested,/b.priority-a.priority/);assert.match(nested,/entries.current.delete\(entry\)/);
 assert.match(read('src/components/MaterialSourceInspectorV2.tsx'),/useReviewNestedBackV2\(path.length>1,20,back\)/);

@@ -26,8 +26,6 @@ const BOARD_ART:Partial<Record<RankingBoardId,ImageSourcePropType>>={
   dungeon_clears:require('../../assets/navigation-icons-v4/dungeon.webp'),
   dungeon_tier:require('../../assets/navigation-icons-v4/dungeon.webp'),
   dungeon_speed:require('../../assets/navigation-icons-v4/dungeon.webp'),
-  event_points:require('../../assets/ui-icons-v2/small/events.webp'),
-  events_joined:require('../../assets/ui-icons-v2/small/events.webp'),
   character_level_total:require('../../assets/ui-icons-v2/small/character.webp'),
   character_level_best:require('../../assets/ui-icons-v2/small/character.webp'),
   profession_total:require('../../assets/ui-icons-v2/small/skills.webp'),
@@ -44,7 +42,6 @@ const GROUP_ART:Record<RankingGroup,ImageSourcePropType>={
   Professions:require('../../assets/ui-icons-v2/small/skills.webp'),
   Competitive:require('../../assets/navigation-icons-v4/training.webp'),
   Dungeons:require('../../assets/navigation-icons-v4/dungeon.webp'),
-  Events:require('../../assets/ui-icons-v2/small/events.webp'),
   Guilds:require('../../assets/navigation-icons-v4/guild.webp'),
 };
 export function rankingGroupArt(group:RankingGroup):ImageSourcePropType{return GROUP_ART[group];}

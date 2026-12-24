@@ -5,6 +5,8 @@ import {OnlineGuildSkillsPanel} from './OnlineGuildSkillsPanel';
 import {useGameTheme} from '../theme/ThemeContext';
 import {useSocialText} from '../i18n/social';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {textB} from '../i18n/screen-copy-b';
 
 /** Standalone Guild Progress screen. Shares the live, authoritative Skills
  * and Projects panels without embedding them in Activities or Guild Hall. */
@@ -16,8 +18,8 @@ export function GuildProgressPanel({tab,onChange,projects,onViewBank,headerHelp}
  onViewBank?:()=>void;
  headerHelp?:ReactNode;
 }){
- const C=useGameTheme(),st=useSocialText();
- const tabs=<BoardTabs variant="underline" accent={gameplayAccentV2(C,'social')} label="Guild progression" items={[{id:'Skills',label:st('Skills')},{id:'Projects',label:st('Projects')}] as const} value={tab} onChange={onChange}/>;
+ const C=useGameTheme(),st=useSocialText(),language=useGameLanguage();
+ const tabs=<BoardTabs variant="underline" accent={gameplayAccentV2(C,'social')} label={textB(language,'Guild progression')} items={[{id:'Skills',label:st('Skills')},{id:'Projects',label:st('Projects')}] as const} value={tab} onChange={onChange}/>;
  return <View style={s.root}>
   {/* On the standalone screen the tabs ride in the heading row, between the title and the help button. */}
   {headerHelp
@@ -27,7 +29,7 @@ export function GuildProgressPanel({tab,onChange,projects,onViewBank,headerHelp}
      {headerHelp}
     </View>
    :tabs}
-  {tab==='Projects'?projects??<Text style={[s.message,{color:C.muted}]}>Guild Projects are unavailable. Return to this board after reconnecting.</Text>:<OnlineGuildSkillsPanel onViewBank={onViewBank}/>}
+  {tab==='Projects'?projects??<Text style={[s.message,{color:C.muted}]}>{textB(language,'Guild Projects are unavailable. Return to this board after reconnecting.')}</Text>:<OnlineGuildSkillsPanel onViewBank={onViewBank}/>}
  </View>;
 }
 const s=StyleSheet.create({

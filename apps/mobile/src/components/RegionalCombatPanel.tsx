@@ -13,6 +13,7 @@ import {regionalCombatAvailabilityV1,regionalGemIntelV1,SUNSCAR_REGIONAL_ENCOUNT
 import {itemDef} from '../content/items';
 import {displayStat} from '../core/stat-display';
 import {potionDef} from '../content/alchemy';
+import {SandTyrantBattleModal} from './SandTyrantBattleModal';
 import {rememberedDungeonTonic,subscribeDungeonTonicPreference} from '../core/coop-dungeon-tonic-preference';
 
 function cueText(cue:RegionalCombatResultV1['result']['replayCues'][number],text:(source:string)=>string,language:Language){
@@ -44,11 +45,14 @@ function rewardText(result:RegionalCombatResultV1,text:(source:string)=>string){
  return parts.length?parts.join(' · '):text('Victory recorded. Gem pity progress updated.');
 }
 
-export function RegionalCombatPanel({state,onRewardsChanged}:{state:GameState;onRewardsChanged?:()=>Promise<void>|void}){
+/** `bossOnly` keeps the Sand Tyrant reachable (it gates Frostmarch dungeons) while
+ * the optional encounters stay hidden. */
+export function RegionalCombatPanel({state,onRewardsChanged,bossOnly=false}:{state:GameState;onRewardsChanged?:()=>Promise<void>|void;bossOnly?:boolean}){
  const {gt,gl,language}=useGameplayText();
  const C=useGameTheme(),E=equipmentTheme(C),s=useMemo(()=>styles(C),[C]);
- const [expanded,setExpanded]=useState(false);
- const [busy,setBusy]=useState(''),[notice,setNotice]=useState(''),[last,setLast]=useState<{encounterId:string;result:RegionalCombatResultV1}|null>(null);
+ const [expanded,setExpanded]=useState(bossOnly);
+ const encounters=bossOnly?SUNSCAR_REGIONAL_ENCOUNTERS_V1.filter(row=>row.kind==='regional_boss'):SUNSCAR_REGIONAL_ENCOUNTERS_V1;
+ const [replay,setReplay]=useState<RegionalCombatResultV1|null>(null),[busy,setBusy]=useState(''),[notice,setNotice]=useState(''),[last,setLast]=useState<{encounterId:string;result:RegionalCombatResultV1}|null>(null);
  const [cadence,setCadence]=useState<{projection:RegionalCombatCadenceProjectionV1;receivedAtMs:number}|null>(null),[tick,setTick]=useState(Date.now());
  const level=state.character?.level??0;
  // The regional boss uses the same remembered buff tonic as dungeon runs and the
@@ -64,17 +68,19 @@ export function RegionalCombatPanel({state,onRewardsChanged}:{state:GameState;on
   try{
    const boss=SUNSCAR_REGIONAL_ENCOUNTERS_V1.find(row=>row.id===encounterId)?.kind==='regional_boss';
    const result=await runRegionalCombatV1(state.character.id,encounterId,boss?bossTonic?.id:undefined);setLast({encounterId,result});setNotice(rewardText(result,gl));
+   if(boss)setReplay(result);
    await onRewardsChanged?.();await refreshCadence();
   }catch(error){setNotice(error instanceof Error?error.message:gt("Regional encounter failed. Please retry."));await refreshCadence();}
   finally{setBusy('');}
  };
  return <Panel accentSurface={E.panel}>
+  {replay&&<SandTyrantBattleModal result={replay.result} reduceMotion={state.settings.reduceMotion} describe={cue=>cueText(cue,gl,language)} outcome={rewardText(replay,gl)} onClose={()=>setReplay(null)}/>}
   <Pressable accessibilityRole="button" accessibilityState={{expanded}} onPress={()=>setExpanded(value=>!value)} style={s.head}>
-    <View style={s.flex}><Text style={s.eyebrow}>{gl('SUNSCAR · OPTIONAL')}</Text><Text style={s.title}>{gl('Special encounters')}</Text></View>
+    <View style={s.flex}><Text style={s.eyebrow}>{bossOnly?gt("REGIONAL BOSS"):gl('SUNSCAR · OPTIONAL')}</Text><Text style={s.title}>{bossOnly?gl('The Sand Tyrant'):gl('Special encounters')}</Text></View>
     <Text style={s.level}>{gl(expanded?'HIDE':'SHOW')}</Text>
   </Pressable>
-  {expanded&&<><Text style={s.copy}>{gl('Optional battles for rare gems and materials, separate from idle hunts.')}</Text>
-  <View style={s.list}>{SUNSCAR_REGIONAL_ENCOUNTERS_V1.map(encounter=>{
+  {expanded&&<><Text style={s.copy}>{gl(bossOnly?'Defeat the Sand Tyrant to unlock Frostmarch dungeons.':'Optional battles for rare gems and materials, separate from idle hunts.')}</Text>
+  <View style={s.list}>{encounters.map(encounter=>{
    const locked=level<encounter.level,active=busy===encounter.id,recent=last?.encounterId===encounter.id,intel=regionalGemIntelV1(encounter,state.account.gemPityBySource);
    const projectedNow=cadence?cadence.projection.serverNow+(tick-cadence.receivedAtMs):tick,cadenceRow=cadence?.projection.encounters.find(row=>row.encounterId===encounter.id),availability=regionalCombatAvailabilityV1(encounter,cadenceRow,projectedNow),cadenceLocked=availability.coolingDown||availability.dailyCapped;
    const statusText=locked?gl('LV')+' '+encounter.level:availability.dailyCapped?gt("DAILY CAP"):availability.coolingDown?gl('READY IN')+' '+compactDuration(availability.readyInMs,language):gt("Ready").toLocaleUpperCase(language);
@@ -84,7 +90,7 @@ export function RegionalCombatPanel({state,onRewardsChanged}:{state:GameState;on
     <Text style={s.description}>{gl(encounter.summary)}</Text>
     <View style={s.rewardIntel}><View style={s.row}><Text style={s.rewardLabel}>{gl('GEM · GRADE')} {gradeRoman[intel.grade]} · {chance}</Text>{intel.pityAt?<Text style={s.pityValue}>{gt("Pity").toLocaleUpperCase(language)} {intel.misses}/{intel.pityAt}</Text>:<Text style={s.pityValue}>{gl('Independent roll')}</Text>}</View>
     {intel.pityAt?<><View accessibilityLabel={`${gl('Gem pity')} ${intel.misses} ${gl('of')} ${intel.pityAt}; ${gl('guaranteed within')} ${intel.remaining} ${gl('eligible victories')}`} style={s.pityTrack}><View style={[s.pityFill,{width:(Math.max(3,intel.progress*100)+'%') as any}]}/></View><Text style={s.pityMeta}>{language==='de'?(intel.remaining===1?'Garantiert nach spätestens einem gewerteten Sieg':'Garantiert nach spätestens '+intel.remaining+' gewerteten Siegen'):gl('Guaranteed in ≤')+intel.remaining+' '+gl('eligible')+' '+gl(intel.remaining===1?'victory':'victories')}{intel.recipeChance?' · '+gl('Recipe')+' '+germanPercentSpacing(language,Math.round(intel.recipeChance*100)+'%'):''}{intel.catalystChance?' · '+gl('Catalyst')+' '+germanPercentSpacing(language,Math.round(intel.catalystChance*100)+'%'):''}</Text></>:<Text style={s.pityMeta}>{gl("Each victory has its own drop chance.")}</Text>}<Text style={s.pityMeta}>{gl('Cadence')} · {encounter.cooldownSeconds>=60?Math.round(encounter.cooldownSeconds/60)+(language==='de'?' Min.':'m'):encounter.cooldownSeconds+(language==='de'?' s':'s')} {gl('between starts')}{availability.dailyRemaining!==undefined?' · '+availability.dailyRemaining+'/'+(cadenceRow?.dailyCap??encounter.dailyVictoryCap)+' '+gl('boss clears remaining'):''}{availability.dailyCapped&&availability.resetInMs!==undefined?' · '+gl('resets in')+' '+compactDuration(availability.resetInMs,language):''}</Text></View>
-    {recent&&last?<View style={s.resultCard}>
+    {recent&&last&&!replay?<View style={s.resultCard}>
       <View style={s.row}><Text style={last.result.result.victory?s.victory:s.defeat}>{last.result.result.victory?gt("VICTORY"):gt("DEFEAT")} · {Math.max(1,Math.round(last.result.result.durationMs/1000))}{language==='de'?' s':'s'}</Text><Text style={s.resultMetric}>{displayStat(last.result.result.damageDone).toLocaleString(language==='de'?'de-DE':undefined)} {gl('DMG')}</Text></View>
       <View style={s.combatants}><View style={s.combatant}><Text style={s.combatantName}>{last.result.result.playerName}</Text><View style={s.hpTrack}><View style={[s.hpFill,{width:(Math.max(0,Math.min(100,last.result.result.playerHp/Math.max(1,last.result.result.playerMaxHp)*100))+'%') as any}]}/></View><Text style={s.hpText}>{displayStat(last.result.result.playerHp).toLocaleString(language==='de'?'de-DE':undefined)} / {displayStat(last.result.result.playerMaxHp).toLocaleString(language==='de'?'de-DE':undefined)} {gl('HP')}</Text></View>
       <View style={s.combatant}><Text style={s.combatantName}>{last.result.result.enemyName}</Text><View style={s.hpTrack}><View style={[s.hpFill,{width:(Math.max(0,Math.min(100,last.result.result.enemyHp/Math.max(1,last.result.result.enemyMaxHp)*100))+'%') as any}]}/></View><Text style={s.hpText}>{displayStat(last.result.result.enemyHp).toLocaleString(language==='de'?'de-DE':undefined)} / {displayStat(last.result.result.enemyMaxHp).toLocaleString(language==='de'?'de-DE':undefined)} {gl('HP')}</Text></View></View>
@@ -95,7 +101,7 @@ export function RegionalCombatPanel({state,onRewardsChanged}:{state:GameState;on
     <GameButton compact disabled={locked||cadenceLocked||Boolean(busy)} loading={active} title={active?gt("Resolving…"):availability.dailyCapped?gt("Daily cap reached"):availability.coolingDown?gl('Ready in')+' '+compactDuration(availability.readyInMs,language):encounter.kind==='regional_boss'?gt("Challenge boss"):gt("Challenge")} tone={encounter.kind==='regional_boss'?'primary':'secondary'} onPress={()=>run(encounter.id)}/>
    </View>;
   })}</View>
-  {!!notice&&<View accessibilityRole="alert" style={s.notice}><Text style={s.noticeText}>{gl(notice)}</Text></View>}
+  {!!notice&&!replay&&<View accessibilityRole="alert" style={s.notice}><Text style={s.noticeText}>{gl(notice)}</Text></View>}
   <Text style={s.foot}>{gl('Rewards are granted automatically after a victory.')}</Text></>}
  </Panel>;
 }

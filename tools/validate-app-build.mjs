@@ -89,7 +89,7 @@ console.log('PASS legacy release-channel policies and unavailable online configu
 // because this isolated test loader knows only the previous two modules.
 const earlyLocaleSource=fs.readFileSync(path.join(root,'apps/mobile/src/i18n/early-locales.ts'),'utf8');
 const earlyLocaleImports=Object.fromEntries(
-  [...earlyLocaleSource.matchAll(/^import\s+\{[^}]+\}\s+from\s+['"]([.]\/(?:russian-[^'"]+|turkish-coverage|indonesian|pt-br))['"];?\s*$/gm)]
+  [...earlyLocaleSource.matchAll(/^import\s+\{[^}]+\}\s+from\s+['"]([.]\/(?:russian-[^'"]+|turkish-[^'"]+|indonesian|pt-br))['"];?\s*$/gm)]
     .map(([,specifier])=>{
       const file='apps/mobile/src/i18n/'+specifier.slice(2)+'.ts';
       const src=fs.readFileSync(path.join(root,file),'utf8');

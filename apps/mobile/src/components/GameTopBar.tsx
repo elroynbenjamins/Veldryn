@@ -20,6 +20,7 @@ import {GameModalHeader,GameModalSurface} from './GameModalSurface';
 import type {NavigationBadge} from '../core/navigation-notifications';
 import {onlineConfigured} from '../online/supabase';
 import {navigationText} from '../i18n/navigation';
+import {textA} from '../i18n/screen-copy-a';
 import {progressionEnvironmentText} from '../i18n/progression';
 import {liveHealthState} from '../core/live-health';
 import type {GameCommand} from '../core/game-commands';
@@ -94,7 +95,7 @@ export function GameTopBar({state,nowMs,reward,labelForDestination,onNavigate,on
       <Pressable disabled={!!foodTutorial} accessibilityRole="button" accessibilityState={{expanded:environmentOpen}} accessibilityLabel={`${progressionEnvironmentText(state.settings.language,environment.seasonName)}, ${progressionEnvironmentText(state.settings.language,environment.weatherName)}`} accessibilityHint={tr("Shows season, weather, and activity effects")} onPress={()=>setEnvironmentOpen(true)} hitSlop={{top:2,bottom:2}} style={({pressed})=>[styles.environmentButton,{borderColor:environment.weatherColor},pressed&&styles.pressed]}>
         <EnvironmentArtwork type="season" id={environment.seasonId} size={22}/><View style={styles.environmentDivider}/><EnvironmentArtwork type="weather" id={environment.weatherId} size={22}/><View style={[styles.seasonStrip,{backgroundColor:environment.seasonColor}]}/>{activity&&<View style={styles.lockedDot}/>} 
       </Pressable>
-      <Pressable accessibilityRole="button" disabled={!onFoodCommand} onPress={openFood} hitSlop={{top:2,bottom:2}} style={({pressed})=>[styles.hpBlock,{borderColor:foodTutorial&&!foodOpen?C.accent:C.line},pressed&&styles.pressed]} accessibilityHint={gt('Food & potions')} accessibilityLabel={tr('{current} of {max} health',{current:displayStat(Math.floor(currentHp)),max:displayStat(Math.floor(maxHp))})+' · '+hpPercent+', auto-eat '+state.settings.autoEatThresholdPct+'%'}>
+      <Pressable accessibilityRole="button" disabled={!onFoodCommand} onPress={openFood} hitSlop={{top:2,bottom:2}} style={({pressed})=>[styles.hpBlock,{borderColor:foodTutorial&&!foodOpen?C.accent:C.line},pressed&&styles.pressed]} accessibilityHint={gt('Food & potions')} accessibilityLabel={tr('{current} of {max} health',{current:displayStat(Math.floor(currentHp)),max:displayStat(Math.floor(maxHp))})+' · '+hpPercent+', '+textA(state.settings.language,'auto-eat {percent}%',{percent:state.settings.autoEatThresholdPct})}>
         <TutorialHighlightProvider active={foodTutorial&&!foodOpen?"starter-hp":null}><TutorialBeacon id="starter-hp" reduceMotion={foodTutorial?.reduceMotion??state.settings.reduceMotion} contentStyle={{gap:2}}><View style={styles.hpHeading}><View style={styles.hpIdentity}><Text style={[styles.hpLabel,{color:hpColor}]}>{tr("HP")}</Text><Text numberOfLines={1} style={[styles.hpValue,{color:hpColor}]}>{hpPercent}</Text></View><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.85} style={styles.hpAuto}>AUTO {state.settings.autoEatThresholdPct}%</Text></View>
         <View style={styles.hpTrack}><View style={[styles.hpFill,{width:hpFillWidth,backgroundColor:hpColor}]}/></View></TutorialBeacon></TutorialHighlightProvider>
       </Pressable>

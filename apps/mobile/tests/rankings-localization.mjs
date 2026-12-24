@@ -60,9 +60,9 @@ for(const key of keys){
 }
 // The Account entry and the group lock reasons come from the account
 // catalogue and reach the screen through accountText, including the
-// \`Reach Level {level}.\` template that renders both 15 and 25.
+// \`Reach Level {level}.\` template that renders every level.
 const {accountText}=load('account');
-const accountKeys=['Leaderboards','Reach Level 15.','Reach Level 25.','Reach Level 7.','Arena has not been released yet.'];
+const accountKeys=['Leaderboards','Reach Level 10.','Reach Level 25.','Reach Level 7.','Arena has not been released yet.'];
 for(const text of accountKeys){
   for(const language of SUPPORTED_LANGUAGES){
     const output=accountText(language,text);

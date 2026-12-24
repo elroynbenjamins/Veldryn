@@ -26,18 +26,19 @@ import {normalizeFaith} from '../core/faith';
 import {mealSpeedFactor} from '../core/meal-buffs';
 import {activityTargetLabel} from '../core/activity-target-label';
 import {activityIconId} from '../core/activity-icon';
+import {textC} from '../i18n/screen-copy-c';
 
 const labels:Record<string,string>={combat:'HUNTING',mining:'MINING',woodcutting:'WOODCUTTING',fishing:'FISHING',herbalism:'HERBALISM',alchemy:'ALCHEMY',processing:'PROCESSING',faith:'FAITH',training:'TRAINING',hunting:'HUNTING',exploration:'EXPLORATION'};
 function elapsed(startedAtMs:number,nowMs:number){const total=Math.max(0,Math.floor((nowMs-startedAtMs)/1000)),hours=Math.floor(total/3600),minutes=Math.floor(total%3600/60),seconds=total%60;return hours?`${hours}h ${minutes}m`:minutes?`${minutes}m ${seconds}s`:`${seconds}s`;}
 
 type ActiveActivityBarProps={state:GameState;nowMs:number;reward?:RewardBundle;onOpen:()=>void;onRecoverCombat?:()=>void;compact?:boolean};
 export function ActiveActivityBar(props:ActiveActivityBarProps){
- const {gt,gl}=useGameplayText(),C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
+ const {gt,gl,language}=useGameplayText(),C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  // Bucket time to cut the expensive offline-combat sim down to one recompute per 5s window.
  const previewMs=bucketedMs(props.nowMs,5_000);
  const reward=useMemo(()=>props.reward??(props.state.activity?.kind==='combat'?previewActivityReward(props.state,previewMs):undefined),[props.reward,props.state,previewMs]);
  const {fight,failure}=useLiveHuntProjection(props.state,props.state.activity?.kind==='combat'&&!reward?.stoppedReason);
- if(failure)return <Pressable accessibilityRole="button" onPress={props.onOpen} style={s.root}><View style={s.copy}><Text style={s.combatName}>Combat preview unavailable</Text><Text style={s.combatMeta}>Refresh or settle activity</Text></View><Text style={s.chevron}>›</Text></Pressable>;
+ if(failure)return <Pressable accessibilityRole="button" onPress={props.onOpen} style={s.root}><View style={s.copy}><Text style={s.combatName}>{textC(language,'Combat preview unavailable')}</Text><Text style={s.combatMeta}>{textC(language,'Refresh or settle activity')}</Text></View><Text style={s.chevron}>›</Text></Pressable>;
  const stoppedReason=reward?.stoppedReason||fight?.stoppedReason;
  if(stoppedReason){
   const stop=activityStopPresentation(stoppedReason);

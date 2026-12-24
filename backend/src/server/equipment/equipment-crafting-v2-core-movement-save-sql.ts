@@ -53,11 +53,10 @@ export async function moveSaveEquipmentQA(db:StarterSqlDatabase,p:StarterPrincip
   if(request.action==='equip'){
    if(candidate.location!=='inventory'&&candidate.location!=='equipment_pouch')return fail('not_in_character_storage');
    if(!int(c.level)||c.level<candidate.wearLevel||typeof c.classId!=='string'||(candidate.classRestriction!==null&&candidate.classRestriction!==c.classId))return fail('wear_requirements');
-   if(slot==='weapon'&&candidate.hands!=='one'&&equipment.offhand!=null)return fail('remove_offhand_first');
    if(slot==='offhand'){
-    if(typeof instances.weapon!=='string'||!/^qa:[a-f0-9]{64}$/.test(instances.weapon))return fail('verified_one_hand_weapon_required');
+    if(typeof instances.weapon!=='string'||!/^qa:[a-f0-9]{64}$/.test(instances.weapon))return fail('weapon_required_for_offhand');
     const [weapon]=await readExactEquipmentCopiesQA(sql,p,state,[instances.weapon],key);
-    if(weapon.location!=='equipped'||weapon.slot!=='weapon'||weapon.hands!=='one')return fail('verified_one_hand_weapon_required');
+    if(weapon.location!=='equipped'||weapon.slot!=='weapon')return fail('weapon_required_for_offhand');
    }
    const source=candidate.location,s=store(state,source),next=s.rows.filter(x=>x.instanceId!==candidate.instanceId);
    if(next.length!==s.rows.length-1)return fail('custody_mismatch');

@@ -4,6 +4,10 @@
 -- Part 1 below is safe to schedule now. Part 2 is deliberately left commented out until
 -- after 2026-12-31; read the chronicle note before touching it.
 --
+-- Production: part 1 was scheduled on 2026-12-24, after
+-- 20261224130000_coop_retention_keeps_unclaimed_event_rewards_v1.sql. Apply that migration
+-- before scheduling anywhere else: without it, uncollected event rewards are deleted.
+--
 -- Keeps 14 days. Runs hourly in bounded batches of 5,000 per table so the first runs work
 -- through the existing backlog gradually instead of in one large delete. On the 2026-12-21
 -- production backlog that is roughly ten hourly runs for the outbox, six for the receipts

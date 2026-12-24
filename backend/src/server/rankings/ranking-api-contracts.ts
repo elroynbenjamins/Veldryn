@@ -1,5 +1,5 @@
-import {RANKING_ACCOUNT_STAT_BOARDS,RANKING_EVENT_BOARDS,RANKING_GUILD_BOARDS,RANKING_PROFESSION_BOARDS,type RankingBoardId} from './ranking-types';
-const BOARDS=new Set<string>(['profession_total',...RANKING_PROFESSION_BOARDS,...RANKING_ACCOUNT_STAT_BOARDS,...RANKING_EVENT_BOARDS,...RANKING_GUILD_BOARDS,'arena_rating','arena_wins','dungeon_tier','dungeon_clears','dungeon_speed','achievement_score','guild']);
+import {RANKING_ACCOUNT_STAT_BOARDS,RANKING_GUILD_BOARDS,RANKING_PROFESSION_BOARDS,type RankingBoardId} from './ranking-types';
+const BOARDS=new Set<string>(['profession_total',...RANKING_PROFESSION_BOARDS,...RANKING_ACCOUNT_STAT_BOARDS,...RANKING_GUILD_BOARDS,'arena_rating','arena_wins','dungeon_tier','dungeon_clears','dungeon_speed','achievement_score','guild']);
 /** Boards that rank one dungeon at one tier. A clear time compares only within
  * a single dungeon and tier, so these boards are meaningless without a scope
  * and are rejected rather than answered globally. */

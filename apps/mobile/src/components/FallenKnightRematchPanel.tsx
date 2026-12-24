@@ -1,3 +1,4 @@
+import {textD} from '../i18n/screen-copy-d';
 import {useMemo} from 'react';
 import {StyleSheet,Text,View} from 'react-native';
 import type {GameState} from '../core/types';
@@ -9,7 +10,7 @@ import type {ThemeColors} from '../theme/theme';
 
 /** Weekly reward tracker is placed directly above the Fallen Knight encounter. */
 export function FallenKnightRematchPanel({state}:{state:GameState}){
-  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]),t=companionTranslator(useGameLanguage());
+  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]),language=useGameLanguage(),t=companionTranslator(language);
   const weekly=fallenKnightWeeklyStatus(state,Date.now()),bountyDone=weekly.bountyAwarded;
   const clear=FALLEN_KNIGHT_CLEAR_REWARD;
   return <View style={s.root}>
@@ -27,7 +28,7 @@ export function FallenKnightRematchPanel({state}:{state:GameState}){
       <Text style={s.bountyLabel}>{t('Oathglass Bounty')}</Text>
       <Text style={bountyDone?s.complete:s.pending}>{bountyDone?t('Completed'):t('Bonus on first victory')}</Text>
     </View>
-    <Text style={s.reward}>{weekly.remaining>0?`${clear.gold} Gold · ${clear.xp} XP · ${clear.essence} Essence · 2 Oathglass Shards · 4 Gem Dust`:t('All weekly boss rewards collected.')}</Text>
+    <Text style={s.reward}>{weekly.remaining>0?textD(language,'{gold} Gold · {xp} XP · {essence} Essence · 2 Oathglass Shards · 4 Gem Dust',{gold:clear.gold,xp:clear.xp,essence:clear.essence}):t('All weekly boss rewards collected.')}</Text>
     <Text style={s.reset}>{t('Resets every Monday · 00:00 UTC')}</Text>
   </View>;
 }

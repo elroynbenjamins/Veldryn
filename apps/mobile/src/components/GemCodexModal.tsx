@@ -24,6 +24,9 @@ import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {radii,spacing,touchTargetMin,typography,type ThemeColors} from '../theme/theme';
 import {GemArtwork} from './GemArtwork';
 import {pityAnticipation} from '../core/progress-anticipation';
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {textC} from '../i18n/screen-copy-c';
+import type {Language} from '../i18n/languages';
 
 type KindFilter='all'|'stat'|'effect';
 const PITY_SOURCES_V1=[
@@ -35,19 +38,20 @@ const GRADE_ROMAN:Readonly<Record<number,string>>={1:'I',2:'II',3:'III',4:'IV',5
 const CATEGORY_LABEL:Readonly<Record<GemFamilyV2['category'],string>>={stat:'STAT',damage:'DAMAGE',defense:'DEFENSE',support:'SUPPORT',hybrid:'HYBRID'};
 const duration=(seconds:number)=>{const total=Math.ceil(seconds),h=Math.floor(total/3600),m=Math.floor(total%3600/60),s=total%60;return h?`${h}h${m?' '+m+'m':''}`:m?`${m}m${s?' '+s+'s':''}`:`${s}s`;};
 const trimNumber=(value:number)=>String(Number(value.toFixed(3)));
-function formatGemValueV2(family:GemFamilyV2,grade:GemGradeV2){
+function formatGemValueV2(language:Language,family:GemFamilyV2,grade:GemGradeV2){
  if(family.kind==='stat')return nativeGemStatDisplayV2(family.familyId,grade).map(row=>'+'+trimNumber(row.value*100)+(row.unit==='percentage_point'?' pp ':'% ')+row.label).join(' · ');
  const value=trimNumber(family.values[grade]*100);
  if(family.unit==='percentage_point')return '+'+value+' pp';
- return value+'% effect value';
+ return textC(language,'{value}% effect value',{value});
 }
 
 /** Five-cell grade ladder: one cell per grade, lit by what the player owns. */
 function GradeLadder({row,s,C}:{row:GemCodexRowV2;s:ReturnType<typeof styles>;C:ThemeColors}){
+ const language=useGameLanguage();
  return <View style={s.ladder}>{GEM_GRADES_V2.map(grade=>{
   const owned=row.owned[grade-1].quantity,raw=row.raw[grade-1].quantity,lit=owned>0,rawOnly=!lit&&raw>0;
   const color=rarityMeta(GEM_GRADE_RARITY_V2[grade]).color;
-  return <View key={grade} accessibilityLabel={GEM_GRADE_LABEL_V2[grade]+' · '+owned+' refined'+(raw?', '+raw+' unrefined':'')}
+  return <View key={grade} accessibilityLabel={textC(language,raw?'{grade} · {owned} refined, {raw} unrefined':'{grade} · {owned} refined',{grade:GEM_GRADE_LABEL_V2[grade],owned,raw})}
     style={[s.ladderCell,lit&&{borderColor:color,backgroundColor:C.panelRaised},rawOnly&&s.ladderCellRaw]}>
    <Text style={[s.ladderGrade,lit?{color}:rawOnly?{color:C.special}:undefined]}>{GRADE_ROMAN[grade]}</Text>
    <Text style={[s.ladderCount,lit?{color:C.text}:rawOnly?{color:C.special}:undefined]}>{lit?'×'+owned:rawOnly?'◇'+raw:'–'}</Text>
@@ -102,9 +106,9 @@ export function GemCodexModal({visible,state,onClose,onRefine,onCombine,onDisman
        <StatusDotV2 label={cache.claimed?gt("Claimed"):cache.ready?gt("Ready"):cache.remaining===1?gt("ONE CLEAR LEFT"):cache.liveClears+'/3'} color={cache.claimed?C.muted:cache.ready?C.good:cache.remaining===1?C.info:C.muted}/>
       </View>
       <ProgressLineV2 label={gt("Live co-op clears")} current={cache.liveClears} max={3} domain="dungeons" complete={cache.ready}/>
-      <Text style={[s.description,cache.remaining===1&&!cache.claimed&&!cache.ready&&s.near]}>{cache.claimed?gt("Collected for this UTC week."):cache.ready?gt("Choose one unrefined Grade III Effect Gem."):cache.remaining===1?gt("One more successful Live co-op clear unlocks this weekly cache."):'Complete '+cache.remaining+' more successful Live co-op clear'+(cache.remaining===1?'':'s')+'.'}</Text>
+      <Text style={[s.description,cache.remaining===1&&!cache.claimed&&!cache.ready&&s.near]}>{cache.claimed?gt("Collected for this UTC week."):cache.ready?gt("Choose one unrefined Grade III Effect Gem."):cache.remaining===1?gt("One more successful Live co-op clear unlocks this weekly cache."):textC(language,cache.remaining===1?'Complete {count} more successful Live co-op clear.':'Complete {count} more successful Live co-op clears.',{count:cache.remaining})}</Text>
       {cache.ready&&!cache.claimed?<>
-       <Text style={s.source}>{cache.dustReward} Gem Dust · {cache.regionalCatalysts} Regional Catalyst{cache.radiantCatalysts?' · '+cache.radiantCatalysts+' Radiant Catalyst':''}</Text>
+       <Text style={s.source}>{textC(language,'{dust} Gem Dust · {catalysts} Regional Catalyst',{dust:cache.dustReward,catalysts:cache.regionalCatalysts})}{cache.radiantCatalysts?' · '+textC(language,'{count} Radiant Catalyst',{count:cache.radiantCatalysts}):''}</Text>
        {cache.effectChoices.map(legacyFamilyId=>{
         const familyId=gemFamilyIdV2For(legacyFamilyId),family=familyId?gemFamilyV2(familyId):undefined;
         return <View key={legacyFamilyId} style={s.row}>
@@ -120,9 +124,9 @@ export function GemCodexModal({visible,state,onClose,onRefine,onCombine,onDisman
       {pityRows.slice(0,5).map(row=><View key={row.id} style={[s.pityRow,row.anticipation.band!=='none'&&s.pityNear]}>
        <View style={s.row}><Text style={s.pityName}>{row.name}</Text>{row.anticipation.band!=='none'?<Text style={row.anticipation.band==='next'?s.pityNext:s.pityAlmost}>{row.anticipation.band==='next'?gt("NEXT ELIGIBLE CLEAR"):row.anticipation.band==='urgent'?gt("VERY CLOSE"):gt("PITY CLOSE")}</Text>:null}</View>
        <ProgressLineV2 label={row.name} current={row.misses} max={row.pityAt-1} domain={row.anticipation.band!=='none'?'dungeons':'magic'}/>
-       <Text style={row.anticipation.band!=='none'?s.pityValueNear:s.pityValue}>{row.misses}/{row.pityAt-1} · ≤{row.remaining} clear{row.remaining===1?'':'s'} to guaranteed drop</Text>
+       <Text style={row.anticipation.band!=='none'?s.pityValueNear:s.pityValue}>{textC(language,row.remaining===1?'{misses}/{pity} · ≤{count} clear to guaranteed drop':'{misses}/{pity} · ≤{count} clears to guaranteed drop',{misses:row.misses,pity:row.pityAt-1,count:row.remaining})}</Text>
       </View>)}
-      {pityRows.length>5?<Text style={s.caption}>+{pityRows.length-5} more active source{pityRows.length-5===1?'':'s'} tracked.</Text>:null}
+      {pityRows.length>5?<Text style={s.caption}>{textC(language,pityRows.length-5===1?'+{count} more active source tracked.':'+{count} more active sources tracked.',{count:pityRows.length-5})}</Text>:null}
      </View>:null}
     </>}
 
@@ -137,7 +141,7 @@ export function GemCodexModal({visible,state,onClose,onRefine,onCombine,onDisman
        </View>
        <View style={s.flex}>
         <View style={s.tagRow}>
-         <Text style={[s.eyebrow,{color:accent}]}>{CATEGORY_LABEL[family.category]}</Text>
+         <Text style={[s.eyebrow,{color:accent}]}>{textC(language,CATEGORY_LABEL[family.category])}</Text>
          {row.recommended?<Text style={s.recommended}>★ {gt("RECOMMENDED")}</Text>:null}
          {family.mergedFrom?<Text style={s.mergedTag}>{gt("MERGED")}</Text>:null}
         </View>
@@ -150,8 +154,8 @@ export function GemCodexModal({visible,state,onClose,onRefine,onCombine,onDisman
       <Text numberOfLines={expanded?undefined:2} style={[s.description,!row.collected&&{color:C.muted}]}>{family.description}</Text>
       <GradeLadder row={row} s={s} C={C}/>
       {expanded?<View style={s.details}>
-       {row.highestOwned?<Text style={s.value}>{GEM_GRADE_LABEL_V2[row.highestOwned]} · {formatGemValueV2(family,row.highestOwned)}</Text>
-        :<Text style={s.caption}>{gt("Not collected yet.")} · {GEM_GRADE_LABEL_V2[1]} {formatGemValueV2(family,1)}</Text>}
+       {row.highestOwned?<Text style={s.value}>{GEM_GRADE_LABEL_V2[row.highestOwned]} · {formatGemValueV2(language,family,row.highestOwned)}</Text>
+        :<Text style={s.caption}>{gt("Not collected yet.")} · {GEM_GRADE_LABEL_V2[1]} {formatGemValueV2(language,family,1)}</Text>}
        {family.secondaryDescription?<Text style={s.caption}>{family.secondaryDescription}</Text>:null}
        {family.kind==='effect'&&family.resonance2?<Text style={s.caption}>{gt("Resonance II")}: {family.resonance2}</Text>:null}
        {family.kind==='effect'&&family.resonance3?<Text style={s.caption}>{gt("Resonance III")}: {family.resonance3}</Text>:null}
@@ -162,7 +166,7 @@ export function GemCodexModal({visible,state,onClose,onRefine,onCombine,onDisman
         return <View key={variant.familyId} style={s.variantRow}>
          <View style={s.flex}>
           <Text style={s.variantName}>{variant.name} · {GEM_GRADE_LABEL_V1[grade]}</Text>
-          <Text style={s.caption}>{gt("Dismantle value")} · {({1:1,2:3,3:8,4:22,5:60} as const)[grade]} Gem Dust</Text>
+          <Text style={s.caption}>{gt("Dismantle value")} · {textC(language,'{count} Gem Dust',{count:({1:1,2:3,3:8,4:22,5:60} as const)[grade]})}</Text>
          </View>
          <GameButton compact tone="secondary" title={confirmDismantle===key?gt("Confirm dismantle"):gt("Dismantle ×1")} disabled={Boolean(busy)} loading={busy===key} onPress={()=>dismantle(gemId,grade)}/>
         </View>;
@@ -193,7 +197,7 @@ export function GemCodexModal({visible,state,onClose,onRefine,onCombine,onDisman
        <StatusDotV2 label={row.ready?gt("Ready"):gt("Blocked")} color={row.ready?C.good:C.muted}/>
       </View>
       <Text style={s.description}>{gt("Unrefined")} ×{row.raw}{recipe.inputs.slice(1).length?' · '+recipe.inputs.slice(1).map(input=>input.quantity+'× '+input.itemId.replaceAll('_',' ')).join(' · '):''}</Text>
-      <Text style={s.source}>{recipe.gold.toLocaleString(language)} gold · {duration(pace.cycleSeconds)} · +{Math.floor(pace.xpPerAction+1e-9).toLocaleString(language)} Enchanting XP</Text>
+      <Text style={s.source}>{textC(language,'{gold} gold',{gold:recipe.gold.toLocaleString(language)})} · {duration(pace.cycleSeconds)} · {textC(language,'+{xp} Enchanting XP',{xp:Math.floor(pace.xpPerAction+1e-9).toLocaleString(language)})}</Text>
       <GameButton compact title={row.ready?gt("Start refinement"):!row.skillReady?gt("Enchanting Lv")+' '+recipe.level:gt("Missing requirements")} disabled={!row.ready||Boolean(busy)} loading={busy===key} onPress={()=>refine(recipe.familyId,recipe.grade)}/>
      </View>;
     })}
@@ -205,7 +209,7 @@ export function GemCodexModal({visible,state,onClose,onRefine,onCombine,onDisman
       const confirming=confirmCombine===key;
       const familyId=gemFamilyIdV2For(recipe.familyId),family=familyId?gemFamilyV2(familyId):undefined;
       const toGrade=recipe.toGrade as GemGradeV2,fromGrade=recipe.fromGrade as GemGradeV2;
-      const ingredientList=recipe.inputs.map(input=>input.quantity+'× '+(input.itemId==='GEM_DUST'?'Gem Dust':input.itemId==='REGIONAL_CATALYST'?'Regional Catalyst':input.itemId==='RADIANT_CATALYST'?'Radiant Catalyst':GEM_GRADE_LABEL_V2[fromGrade]+' gem')).join(' · ');
+      const ingredientList=recipe.inputs.map(input=>input.quantity+'× '+(input.itemId==='GEM_DUST'?textC(language,'Gem Dust'):input.itemId==='REGIONAL_CATALYST'?textC(language,'Regional Catalyst'):input.itemId==='RADIANT_CATALYST'?textC(language,'Radiant Catalyst'):textC(language,'{grade} gem',{grade:GEM_GRADE_LABEL_V2[fromGrade]}))).join(' · ');
       return <View key={recipe.id} style={[s.card,row.ready&&s.readyCard]}>
        <View style={s.row}>
         <View style={[s.artWell,{borderColor:rarityMeta(GEM_GRADE_RARITY_V2[toGrade]).color}]}><GemArtwork itemId={familyId?gemCodexArtIdV2(familyId,toGrade):recipe.output.itemId} size={44} framed={false}/></View>
@@ -216,7 +220,7 @@ export function GemCodexModal({visible,state,onClose,onRefine,onCombine,onDisman
         <StatusDotV2 label={row.ready?gt("Ready"):gt("Blocked")} color={row.ready?C.good:C.muted}/>
        </View>
        <Text style={s.description}>{ingredientList}</Text>
-       <Text style={s.source}>{!row.recipeReady?gt("Recipe not discovered")+' · ':!row.skillReady?gt("Enchanting Lv")+' '+recipe.level+' · ':''}{recipe.gold.toLocaleString(language)} gold · {duration(pace.cycleSeconds)} · +{Math.floor(pace.xpPerAction+1e-9).toLocaleString(language)} Enchanting XP</Text>
+       <Text style={s.source}>{!row.recipeReady?gt("Recipe not discovered")+' · ':!row.skillReady?gt("Enchanting Lv")+' '+recipe.level+' · ':''}{textC(language,'{gold} gold',{gold:recipe.gold.toLocaleString(language)})} · {duration(pace.cycleSeconds)} · {textC(language,'+{xp} Enchanting XP',{xp:Math.floor(pace.xpPerAction+1e-9).toLocaleString(language)})}</Text>
        <View style={s.odds}>
         <View style={s.oddsHead}>
          <Text style={[s.oddsValue,{color:recipe.successChancePercent>=70?C.good:C.warning}]}>{recipe.successChancePercent}%</Text>

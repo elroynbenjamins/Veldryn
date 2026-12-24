@@ -1,5 +1,7 @@
 import {Component,type ReactNode} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {textB} from '../i18n/screen-copy-b';
 
 type Props={children:ReactNode;onRetry?:()=>void;onHome?:()=>void;inline?:boolean};
 type State={error:Error|null};
@@ -15,15 +17,16 @@ export class GuildErrorBoundary extends Component<Props,State> {
 }
 
 function GuildCrashFallback({message,stack,onRetry,onHome,inline}:{message:string;stack?:string;onRetry:()=>void;onHome?:()=>void;inline?:boolean}){
+ const language=useGameLanguage();
  const content=<>
 
-  <Text accessibilityRole="alert" style={s.title}>{inline?'Guild section could not load':'Guild could not load'}</Text>
-  <Text style={s.body}>This part of the Guild could not open. Try again or return to another section.</Text>
+  <Text accessibilityRole="alert" style={s.title}>{textB(language,inline?'Guild section could not load':'Guild could not load')}</Text>
+  <Text style={s.body}>{textB(language,'This part of the Guild could not open. Try again or return to another section.')}</Text>
   {__DEV__?<View style={s.errorBox}><Text style={s.errorText} selectable>{message}</Text>{stack?<Text style={s.stackText} selectable numberOfLines={12}>{stack}</Text>:null}</View>:null}
   <Pressable accessibilityRole="button" onPress={onRetry} style={({pressed})=>[s.retry,pressed&&{opacity:.6}]}>
-   <Text style={s.retryText}>Retry</Text>
+   <Text style={s.retryText}>{textB(language,'Retry')}</Text>
   </Pressable>
-  {onHome?<Pressable accessibilityRole="button" onPress={onHome} style={s.retry}><Text style={s.retryText}>Guild Home</Text></Pressable>:null}
+  {onHome?<Pressable accessibilityRole="button" onPress={onHome} style={s.retry}><Text style={s.retryText}>{textB(language,'Guild Home')}</Text></Pressable>:null}
  </>;
  return inline?<View style={s.root}>{content}</View>:<ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>{content}</ScrollView>;
 }

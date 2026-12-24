@@ -14,7 +14,7 @@ import {ChatMessageText} from './ChatMessageText';
 import {visibleWorldChatIndex} from '../core/world-chat-visibility';
 import {CHAT_MAX_EMOTES_PER_MESSAGE,chatEmoteCount,chatUnavailableEmoteIds} from '../core/chat-emotes';
 
-const channels=[['English','English'],['Spanish','Spanish'],['French','French'],['World','Global']];
+const channels=[['English','English'],['Spanish','Spanish'],['French','French'],['Indonesian','Indonesian'],['World','Global']];
 
 export function WorldChat({language,unlockedEmoteIds=[],trayIds=[],bodyPresentation='male',onTrayChange,onManageEmotes,embedded=false,selectedChannel}:{language:Language;unlockedEmoteIds?:readonly string[];trayIds?:readonly string[];bodyPresentation?:'male'|'female';onTrayChange?:(ids:string[])=>void|Promise<void>;onManageEmotes?:()=>void;embedded?:boolean;selectedChannel?:number}){
  const st=useSocialText();

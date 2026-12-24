@@ -41,8 +41,8 @@ assert.equal(appText('ru','Cannot travel'),'Переход недоступен'
 assert.equal(appText('tr','Cannot reorder backlog'),'Bekleme sırası yeniden düzenlenemiyor');
 assert.equal(appText('ru','{name} is ready.',{name:'Ironwarden'}),'Ironwarden готов.');
 assert.equal(appText('tr','{name} is ready.',{name:'Ironwarden'}),'Ironwarden hazır.');
-assert.equal(appBuildText('ru','version',{version:'1.0.6'}),'Version 1.0.6');
-assert.equal(appBuildText('tr','channel',{channel:'production'}),'Release channel: production');
+assert.equal(appBuildText('ru','version',{version:'1.0.6'}),'Версия 1.0.6');
+assert.equal(appBuildText('tr','channel',{channel:'production'}),'Yayın kanalı: production');
 assert.equal(navigationText('ru','{count} notifications',{count:3}),'Уведомления: 3');
 assert.equal(navigationText('tr','{count} notifications',{count:2}),'2 bildirim');
 assert.equal(earlyLocaleText('ru','Claim all'),'Получить всё');

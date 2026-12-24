@@ -2,7 +2,7 @@ import {idText} from './indonesian';
 import {portuguese} from './pt-br';
 import type {Language} from './languages';
 import {SUPPORTED_LANGUAGES} from './languages';
-import {interpolateTranslation,type TranslationParams} from './translator';
+import {fillGap,interpolateTranslation,type TranslationParams} from './translator';
 
 /** Authored Gem Pouch controls, help, actions and warnings; no command changes.
  * Rows are DE/ES/NL/IT/FR/RU/TR; unrecognized server content stays unchanged. */
@@ -528,10 +528,11 @@ export const gemPouchUiRows={
   "{count} selected gem stacks": ["{count} ausgewählte Edelsteinstapel","{count} montones de gemas seleccionados","{count} geselecteerde edelsteenstapels","{count} pile di gemme selezionate","{count} piles de gemmes sélectionnées","Выбрано стопок самоцветов: {count}","{count} seçili taş yığını"],
   "{count} selected stacks · {protected} protected": ["{count} ausgewählte Stapel · {protected} geschützt","{count} montones seleccionados · {protected} protegidos","{count} geselecteerde stapels · {protected} beschermd","{count} pile selezionate · {protected} protette","{count} piles sélectionnées · {protected} protégées","Выбрано стопок: {count} · защищено: {protected}","{count} seçili yığın · {protected} korumalı"],
 } as const satisfies Record<string,SevenLanguages>;
-export function gemPouchText(language:Language,source:string,params:TranslationParams={}):string{
+function gemPouchTextBase(language:Language,source:string,params:TranslationParams={}):string{
  if(language==='id')return interpolateTranslation(idText(source),params);
  if(language==='pt')return interpolateTranslation(portuguese(source),params);
  const index=SUPPORTED_LANGUAGES.indexOf(language)-1;
  const row=Object.prototype.hasOwnProperty.call(gemPouchUiRows,source)?gemPouchUiRows[source as keyof typeof gemPouchUiRows]:undefined;
  return interpolateTranslation(index>=0&&row?row[index]:source,params);
 }
+export function gemPouchText(language:Language,source:string,params:TranslationParams={}):string{return fillGap(language,source,gemPouchTextBase(language,source,params),params);}

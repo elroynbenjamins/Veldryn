@@ -101,7 +101,10 @@ const earlyLocaleImports=Object.fromEntries(
     })
 );
 const earlyLocales=load('apps/mobile/src/i18n/early-locales.ts',earlyLocaleImports);
-const translator=load('apps/mobile/src/i18n/translator.ts',{'./early-locales':earlyLocales});
+const gapFillSource=fs.readFileSync(path.join(root,'apps/mobile/src/i18n/gap-fill.ts'),'utf8');
+const gapFill=load('apps/mobile/src/i18n/gap-fill.ts',Object.fromEntries(
+  [...gapFillSource.matchAll(/from '\.\/(gap-rows\/\w+)'/g)].map(([,file])=>['./'+file,load('apps/mobile/src/i18n/'+file+'.ts',{})])));
+const translator=load('apps/mobile/src/i18n/translator.ts',{'./early-locales':earlyLocales,'./gap-fill':gapFill});
 const {SUPPORTED_LANGUAGES}=load('apps/mobile/src/i18n/languages.ts',{});
 const indonesianStub={withIndonesian(record){return {...record,id:{...record.en}};}};
 const {appBuildCatalogs,appBuildText}=load('apps/mobile/src/i18n/app-build.ts',{'./translator':translator,'./indonesian':indonesianStub});

@@ -3,7 +3,7 @@ import {portuguese} from './pt-br';
 import type {Language} from './languages';
 import {SUPPORTED_LANGUAGES} from './languages';
 import {gemPouchText,gemPouchUiRows} from './gem-pouch-ui';
-import {interpolateTranslation,type TranslationParams} from './translator';
+import {fillGap,interpolateTranslation,type TranslationParams} from './translator';
 
 /** Fixed Equipment Pouch presentation copy. Exact-match fallback preserves unknown
  * server-generated sale reasons and canonical IDs/commands. DE/ES/NL/IT/FR/RU/TR. */
@@ -638,7 +638,7 @@ export const equipmentPouchUiRows={
   "Mythic": ["Mythisch","Mítico","Mythisch","Mitico","Mythique","Мифический","Mitik"],
 } as const satisfies Record<string,SevenLanguages>;
 
-export function equipmentPouchText(language:Language,source:string,params:TranslationParams={}):string{
+function equipmentPouchTextBase(language:Language,source:string,params:TranslationParams={}):string{
  if(language==='id')return interpolateTranslation(idText(source),params);
  if(language==='pt')return interpolateTranslation(portuguese(source),params);
  const index=SUPPORTED_LANGUAGES.indexOf(language)-1;
@@ -649,3 +649,4 @@ export function equipmentPouchText(language:Language,source:string,params:Transl
  if(Object.prototype.hasOwnProperty.call(gemPouchUiRows,source))return gemPouchText(language,source,params);
  return interpolateTranslation(source,params);
 }
+export function equipmentPouchText(language:Language,source:string,params:TranslationParams={}):string{return fillGap(language,source,equipmentPouchTextBase(language,source,params),params);}

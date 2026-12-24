@@ -1,5 +1,6 @@
 import type {Language} from './languages';
 import {earlyLocaleText} from './early-locales';
+import {gapText} from './gap-fill';
 
 export type TranslationParams=Record<string,string|number>;
 
@@ -19,8 +20,15 @@ export function createTranslator<K extends string>(catalogs:Partial<Record<Langu
  return (language:Language,key:K,params:TranslationParams={}):string=>{
   const read=(catalog:Partial<Record<K,string>>|undefined)=>catalog&&Object.prototype.hasOwnProperty.call(catalog,key)&&typeof catalog[key]==='string'?catalog[key]:undefined;
   const english=read(catalogs.en);
-  return interpolateTranslation((english?earlyLocaleText(language,english):undefined)??read(catalogs[language])??english??key,params);
+  const source=english??key,translated=(english?earlyLocaleText(language,english):undefined)??read(catalogs[language])??source;
+  return interpolateTranslation(translated===source?gapText(language,source)??source:translated,params);
  };
+}
+
+/** For translators keyed by English text: use the gap rows when `result` is still that English text. */
+export function fillGap(language:Language,source:string,result:string,params:TranslationParams={}):string{
+ const gap=language==='en'?undefined:gapText(language,source);
+ return gap!==undefined&&result===interpolateTranslation(source,params)?interpolateTranslation(gap,params):result;
 }
 
 export const LANGUAGE_LOCALES:Record<Language,string>={

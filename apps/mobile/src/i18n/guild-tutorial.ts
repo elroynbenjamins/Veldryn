@@ -1,3 +1,4 @@
+import {fillGap} from './translator';
 import {idText} from './indonesian';
 import {portuguese} from './pt-br';
 import type {Language} from './languages';
@@ -84,7 +85,7 @@ const rows:Record<string,readonly string[]>={
  'You benefit from unlocked facilities without managing them. Guild Token purchases can wait until you earn enough.':['Du profitierst von freigeschalteten Einrichtungen. Käufe mit Gildenmarken können warten.','Disfrutas de las instalaciones desbloqueadas. Las compras con fichas pueden esperar.','Je profiteert van ontgrendelde faciliteiten. Wacht met aankopen tot je gildemunten hebt.','Benefici delle strutture sbloccate. Puoi attendere prima di spendere gettoni della gilda.','Vous profitez des installations débloquées. Les achats peuvent attendre vos premiers jetons de guilde.'],
  'Review facilities and available funds before upgrading. Purchases are not part of this guide.':['Prüfe Einrichtungen und Mittel vor Upgrades. Käufe gehören nicht zu diesem Guide.','Revisa instalaciones y fondos antes de mejorar. La guía no requiere compras.','Bekijk faciliteiten en beschikbare middelen vóór upgrades. Aankopen horen niet bij deze gids.','Controlla strutture e fondi prima di migliorare. La guida non richiede acquisti.','Vérifiez installations et fonds avant les améliorations. Ce guide ne demande aucun achat.'],
 };
-export function guildTutorialText(language:Language,source:string){
+function guildTutorialTextBase(language:Language,source:string){
  if(language==='pt')return portuguese(source);
  if(language==='ru'||language==='tr')return guildTutorialEarlyText(language,source)??earlyLocaleText(language,source)??source;
  if(language==='id')return idText(source);
@@ -98,3 +99,4 @@ export function guildTutorialText(language:Language,source:string){
  }
  return source;
 }
+export function guildTutorialText(language:Language,source:string):string{return fillGap(language,source,guildTutorialTextBase(language,source));}

@@ -1,3 +1,4 @@
+import {fillGap} from './translator';
 import {withIndonesian} from './indonesian';
 import type {Language} from './languages';
 
@@ -106,7 +107,8 @@ const copy:Record<Language,Record<Key,string>>=withIndonesian({
  tapPick:'Müttefik seçmek için dokun',tapChange:'Değiştirmek için dokun',clearRoleFilter:'Rol filtresini kaldır',onlyRole:'Yalnızca {role}',
  },pt:{title:'Aliados de masmorra',subtitle:'Recrute amigos e heróis da guilda',chosen:'{count} escolhidos · resto automático',explain:'Escolha até três aliados. Os efeitos de classe e equipamento permanecem; o poder se ajusta ao seu. Vagas livres usam Ecos ou PNJs.',all:'Todos',friends:'Amigos',guild:'Guilda',search:'Buscar personagem ou classe…',checking:'Verificando aliados disponíveis…',emptyTitle:'Nenhum aliado elegível',emptyCopy:'Amigos e membros da guilda prontos para masmorras aparecem automaticamente. PNJs podem completar a equipe.',privacy:'Disponível automaticamente para amigos e guilda. Bloquear um jogador ou romper todos os laços revoga o acesso.',retry:'Tentar de novo',friend:'Amigo',both:'Amigo · Guilda',guildMember:'Membro da guilda',you:'VOCÊ',auto:'AUTO',tank:'TANQUE',damage:'DANO',support:'SUPORTE',onePlayer:'Escolha um personagem por jogador.',uniqueDamage:'Heróis de dano precisam ser de classes diferentes.',slotFull:'Essa função já foi preenchida.',open:'Escolher amigos e aliados da guilda para a masmorra',searchHint:'Buscar aliados de masmorra disponíveis',disabled:'Esta vaga do grupo está indisponível',tapPick:'Toque para escolher um aliado',tapChange:'Toque para trocar',clearRoleFilter:'Limpar filtro de função',onlyRole:'Apenas {role}'},
 });
-export function dungeonEchoPickerText(language:Language,key:Key,count?:number):string{
+function dungeonEchoPickerTextBase(language:Language,key:Key,count?:number):string{
  const value=copy[language]?.[key]??en[key];
  return count===undefined?value:value.replace('{count}',String(count));
 }
+export function dungeonEchoPickerText(language:Language,key:Key,count?:number):string{return fillGap(language,dungeonEchoPickerTextBase('en',key),dungeonEchoPickerTextBase(language,key,count),{count:count??0});}

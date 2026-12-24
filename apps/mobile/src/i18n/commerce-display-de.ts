@@ -1,5 +1,5 @@
 import type {Language} from './languages';
-import {interpolateTranslation} from './translator';
+import {fillGap,interpolateTranslation} from './translator';
 
 // Fixed authored commerce presentation only. Prices, product IDs and entitlement state stay unchanged.
 export const germanCommerceRows:Readonly<Record<string,string>>={
@@ -58,7 +58,8 @@ export const germanCommerceRows:Readonly<Record<string,string>>={
   "Permanent benefits: +2h AFK, +10 Inventory, +30 Bank, +1 waiting activity slot, +1 active Forge slot, +5% drop chance, +10% Crafting speed and solid RGB name colors, plus 2× Dungeon Combat Replay Speed. Stacks with VIP.": "Dauerhafte Vorteile: +2 Std. AFK, +10 Inventarplätze, +30 Bankplätze, +1 Warteplatz für Aktivitäten, +1 aktiver Schmiedeplatz, +5 % Beutechance, +10 % Herstelltempo, einfarbige RGB-Namensfarben und 2× Wiedergabegeschwindigkeit im Dungeonkampf. Mit VIP kombinierbar.",
   "Stacks with VIP/VIP+: +2h AFK, +1 active Forge slot and advanced gradient/animated name styles while active.": "Mit VIP/VIP+ kombinierbar: +2 Std. AFK, +1 aktiver Schmiedeplatz und erweiterte Namensstile mit Farbverläufen oder Animationen während des aktiven Abos."
 };
-export function commerceDisplayText(language:Language,source:string,params:Record<string,string|number>={}):string{
+function commerceDisplayTextBase(language:Language,source:string,params:Record<string,string|number>={}):string{
  const copy=language==='de'&&Object.prototype.hasOwnProperty.call(germanCommerceRows,source)?germanCommerceRows[source]:source;
  return interpolateTranslation(copy,params);
 }
+export function commerceDisplayText(language:Language,source:string,params:Record<string,string|number>={}):string{return fillGap(language,source,commerceDisplayTextBase(language,source,params),params);}

@@ -1,7 +1,7 @@
 import {idText} from './indonesian';
 import {portuguese} from './pt-br';
 import {SUPPORTED_LANGUAGES,type Language} from './languages';
-import {createTranslator} from './translator';
+import {fillGap,createTranslator} from './translator';
 
 // English source copy is the key. Proper names and player-authored text are never keys.
 export const progressionTranslationRows = {
@@ -1013,8 +1013,8 @@ export function progressionError(language:Language,error:unknown,fallback:Progre
 }
 
 /** For authored enum labels only. Unknown content is preserved, never silently invented. */
-export function progressionText(language:Language,text:string):string{
+function progressionTextBase(language:Language,text:string):string{
   return Object.prototype.hasOwnProperty.call(progressionTranslationRows,text)
     ? progressionT(language,text as ProgressionKey) : text;
 }
-
+export function progressionText(language:Language,text:string):string{return fillGap(language,text,progressionTextBase(language,text));}

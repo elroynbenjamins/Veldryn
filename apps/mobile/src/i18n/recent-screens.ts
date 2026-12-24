@@ -2,7 +2,7 @@ import {idText} from './indonesian';
 import {portuguese} from './pt-br';
 import type {Language} from './languages';
 import {SUPPORTED_LANGUAGES} from './languages';
-import {createTranslator,interpolateTranslation,type TranslationParams} from './translator';
+import {fillGap,createTranslator,interpolateTranslation,type TranslationParams} from './translator';
 import {accountText} from './account';
 
 /** New player-facing copy in Roadmap, Market Inbox and badges. Columns DE/ES/NL/IT/FR/RU/TR.
@@ -924,7 +924,7 @@ const catalogs=Object.fromEntries(SUPPORTED_LANGUAGES.map((language,index)=>[
 const t=createTranslator<RecentScreenKey>(catalogs);
 
 /** Prefer reviewed new screen copy, then the established account dictionary. */
-export function recentScreenText(language:Language,source:string,params:TranslationParams={}):string{
+function recentScreenTextBase(language:Language,source:string,params:TranslationParams={}):string{
  if(!Object.prototype.hasOwnProperty.call(recentScreenTranslationRows,source))
   return accountText(language,source,params);
  // This is a screen-specific, reviewed catalog. Its explicit RU/TR copy
@@ -946,3 +946,4 @@ export function journalAchievementDisplayTitle(language:Language,source:string):
  if(parts.length!==2||!journalAchievementBases.has(parts[0])||!journalAchievementTiers.has(parts[1]))return source;
  return recentScreenText(language,parts[0])+' — '+recentScreenText(language,parts[1]);
 }
+export function recentScreenText(language:Language,source:string,params:TranslationParams={}):string{return fillGap(language,source,recentScreenTextBase(language,source,params),params);}

@@ -1,7 +1,7 @@
 import {withIndonesian} from './indonesian';
 import type {Language} from './languages';
 import {accountText} from './account';
-import {interpolateTranslation} from './translator';
+import {fillGap,interpolateTranslation} from './translator';
 
 /**
  * Source-checked German presentation for the server-authoritative Expedition Shop.
@@ -152,7 +152,7 @@ export function dungeonShopErrorText(language:Language,message:string):string{
  return known?dungeonShopText(language,known):message;
 }
 
-export function dungeonShopText(language:Language,source:string,params:Record<string,string|number>={}):string{
+function dungeonShopTextBase(language:Language,source:string,params:Record<string,string|number>={}):string{
  if(language==='de'&&Object.prototype.hasOwnProperty.call(germanDungeonShopCopy,source))
   return interpolateTranslation(germanDungeonShopCopy[source],params);
  return accountText(language,source,params);
@@ -265,3 +265,4 @@ export function dungeonShopLockReason(language:Language,source:string):string{
  const region=/^Clear a (Asterfall|Sunscar|Frostmarch) dungeon first\.$/.exec(source);
  return region?'Schließe zuerst einen Dungeon in '+region[1]+' ab.':dungeonShopText(language,source);
 }
+export function dungeonShopText(language:Language,source:string,params:Record<string,string|number>={}):string{return fillGap(language,source,dungeonShopTextBase(language,source,params),params);}

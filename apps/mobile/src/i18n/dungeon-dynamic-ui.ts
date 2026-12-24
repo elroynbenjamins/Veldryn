@@ -3,7 +3,7 @@ import {portuguese} from './pt-br';
 import {useMemo} from 'react';
 import type {Language} from './languages';
 import {useGameLanguage} from './GameLanguageProvider';
-import {interpolateTranslation,type TranslationParams} from './translator';
+import {fillGap,interpolateTranslation,type TranslationParams} from './translator';
 import type {CoopCombatReplayCueView} from '../core/coop-presentation';
 import {playbackCueLabel} from '../core/dungeon-combat-playback';
 import {dungeonEnemyAbilityDisplayName,dungeonEnemyDisplayName} from '../core/dungeon-enemy-display';
@@ -88,7 +88,7 @@ export const dungeonDynamicUiRows={
 } as const satisfies Record<string,readonly [string,string,string,string,string,string,string]>;
 export type DungeonDynamicUiKey=keyof typeof dungeonDynamicUiRows;
 const indexes:Partial<Record<Language,number>>={de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6};
-export function dungeonDynamicUiText(language:Language,key:DungeonDynamicUiKey,params:TranslationParams={}):string{
+function dungeonDynamicUiTextBase(language:Language,key:DungeonDynamicUiKey,params:TranslationParams={}):string{
  if(language==='pt')return interpolateTranslation(portuguese(key),params);
  const i=indexes[language];return interpolateTranslation(language==='id'?idText(key):i===undefined?key:dungeonDynamicUiRows[key][i],params);
 }
@@ -134,3 +134,4 @@ export function localizedDungeonCueType(language:Language,type:CoopCombatReplayC
  const keys={action:'ACTION',phase:'PHASE',cast:'CAST',interrupt:'INTERRUPT',assist:'ASSIST',down:'DOWN',victory:'VICTORY',wipe:'WIPE',timeout:'TIMEOUT'} as const;
  return type?render(language,keys[type]):render(language,'LIVE');
 }
+export function dungeonDynamicUiText(language:Language,key:DungeonDynamicUiKey,params:TranslationParams={}):string{return fillGap(language,key,dungeonDynamicUiTextBase(language,key,params),params);}

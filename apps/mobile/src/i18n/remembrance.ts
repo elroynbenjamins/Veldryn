@@ -1,3 +1,4 @@
+import {fillGap} from './translator';
 import {idText} from './indonesian';
 import {portuguese} from './pt-br';
 import {SUPPORTED_LANGUAGES,type Language} from './languages';
@@ -120,9 +121,10 @@ const rows={
  storyMusic:["Recap music","Rückblickmusik","Música del resumen","Muziek van de terugblik","Musica del riepilogo","Musique du bilan","Музыка итогов","Özet müziği"],
 } satisfies Record<string,Row>;
 export type RemembranceTextKey=keyof typeof rows;
-export function remembranceText(language:Language,key:RemembranceTextKey){
+function remembranceTextBase(language:Language,key:RemembranceTextKey){
  if(language==='id')return idText(rows[key][0]);
  if(language==='pt')return portuguese(rows[key][0]);
  // Explicit ordering matches SUPPORTED_LANGUAGES: en,de,es,nl,it,fr,ru,tr.
  return rows[key][SUPPORTED_LANGUAGES.indexOf(language)]??rows[key][0];
 }
+export function remembranceText(language:Language,key:RemembranceTextKey):string{return fillGap(language,remembranceTextBase('en',key),remembranceTextBase(language,key));}

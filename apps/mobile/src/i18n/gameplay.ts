@@ -1,7 +1,8 @@
+import {gapText} from './gap-fill';
 import {idText} from './indonesian';
 import {portuguese} from './pt-br';
 import {SUPPORTED_LANGUAGES,type Language} from './languages';
-import {createTranslator} from './translator';
+import {fillGap,createTranslator} from './translator';
 import {useGameLanguage} from './GameLanguageProvider';
 import {battleText} from './battle';
 import {equipmentMaterialMetadataText} from './equipment-metadata';
@@ -2365,7 +2366,7 @@ const templates=(Object.keys(rows) as GameplayKey[]).filter(key=>key.includes('{
 });
 
 // Only call this for authored game presentation, never player-entered text or names.
-export function localizeGameplay(language:Language,value:string|undefined):string{
+function localizeGameplayBase(language:Language,value:string|undefined):string{
   if(!value)return value??'';
   const equipmentMetadata=equipmentMaterialMetadataText(language,value);
   if(equipmentMetadata!==undefined)return equipmentMetadata;
@@ -2376,6 +2377,8 @@ export function localizeGameplay(language:Language,value:string|undefined):strin
   if(language==='de'){const translated=germanCoverageText(value);if(translated!==undefined)return translated;}
   // Spanish exact-source fallback for authored UI and content, never arbitrary IDs.
   if(language==='es'){const translated=spanishUiGap(value);if(translated!==undefined)return translated;}
+  // A whole translated sentence beats a template that leaves its captured words in English.
+  const gap=gapText(language,value);if(gap!==undefined)return gap;
   for(const template of templates){
     const match=template.pattern.exec(value);
     if(match){const params:Record<string,string>={};template.names.forEach((name,index)=>{params[name]=name==='skill'?localizeGameplay(language,match[index+1]):match[index+1];});return gameplayTranslate(language,template.key,params);}
@@ -2386,3 +2389,4 @@ export function useGameplayText(){
   const language=useGameLanguage();
   return useMemo(()=>({language,gt:(key:GameplayKey,params?:Record<string,string|number>)=>gameplayTranslate(language,key,params),gl:(value:string|undefined)=>localizeGameplay(language,value)}),[language]);
 }
+export function localizeGameplay(language:Language,value:string|undefined):string{return value?fillGap(language,value,localizeGameplayBase(language,value)):'';}

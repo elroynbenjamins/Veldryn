@@ -4,7 +4,7 @@ import {useMemo} from 'react';
 import type {Language} from './languages';
 import {SUPPORTED_LANGUAGES} from './languages';
 import {useGameLanguage} from './GameLanguageProvider';
-import {createTranslator,type TranslationParams} from './translator';
+import {fillGap,createTranslator,type TranslationParams} from './translator';
 import {socialEarlyText} from './social-early-coverage';
 
 // Columns are German, Spanish, Dutch, Italian and French; keys are the English catalog.
@@ -7692,10 +7692,11 @@ export function useSocialText(preferredLanguage?:Language){
 }
 
 // Only for labels from controlled UI/content definitions, never player-authored text.
-export function socialLabel(language:Language,label:string):string{
+function socialLabelBase(language:Language,label:string):string{
  return Object.prototype.hasOwnProperty.call(socialTranslationRows,label)?socialText(language,label as SocialMessageKey):label;
 }
 export function socialExpiry(language:Language,expiresAtMs:number,nowMs:number){
  const remaining=expiresAtMs-nowMs,hours=Math.ceil(remaining/3_600_000);
  return {text:remaining<=0?socialText(language,'Expired'):hours<24?socialText(language,'{count}h left',{count:hours}):socialText(language,'{count}d left',{count:Math.ceil(hours/24)}),urgency:remaining<=0?'expired' as const:hours<=6?'soon' as const:'normal' as const};
 }
+export function socialLabel(language:Language,label:string):string{return fillGap(language,label,socialLabelBase(language,label));}

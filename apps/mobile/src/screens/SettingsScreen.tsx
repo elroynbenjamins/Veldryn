@@ -5,8 +5,6 @@ import {recentScreenText} from '../i18n/recent-screens';
 import {useHapticsPreference} from '../storage/haptics';
 import {MusicSettingsPanel} from '../components/MusicSettingsPanel';
 import {defaultVisibleWorldChatIndex} from '../core/world-chat-visibility';
-import {CHAT_TRANSLATION_RELEASED} from '../core/release-flags';
-import {chatTranslationPrivacy} from '../i18n/chat-translation-privacy';
 import {appBuildText} from '../i18n/app-build';
 import {APP_BUILD_INFO} from '../app-build';
 import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
@@ -243,7 +241,6 @@ export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onCh
         <View style={s.choices}>{([{id:1,label:'English'},{id:2,label:'Spanish'},{id:3,label:'French'},{id:4,label:'World'}] as const).map(channel=><SettingChip key={channel.id} label={channel.label} selected={defaultVisibleWorldChatIndex(state.settings.defaultWorldChat)+1===channel.id} onPress={()=>update({defaultWorldChat:channel.id})}/>)}</View>
       </View>:null}
     </SettingsGroup>
-    {CHAT_TRANSLATION_RELEASED?<SettingsGroup><SectionHeadingV2 domain="social">{chatTranslationPrivacy(language).title}</SectionHeadingV2><Text style={[s.muted,{color:theme.muted}]}>{chatTranslationPrivacy(language).description}</Text></SettingsGroup>:null}
     <View onLayout={event=>{emotesOffset.current=event.nativeEvent.layout.y;scrollToEmotes();}}><SettingsGroup><Pressable accessibilityRole="button" accessibilityState={{expanded:showEmotes}} onPress={()=>setShowEmotes(value=>!value)} style={({pressed})=>[s.disclosure,pressed&&s.pressed]}>
         <View style={s.flex}><SectionHeadingV2 domain="social">{a("Chat emotes")}</SectionHeadingV2><Text style={[s.muted,{color:theme.muted}]}>{a("Choose the five emotes available from the chat composer.")}</Text></View>
         
@@ -285,7 +282,6 @@ export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onCh
       <SettingsGroup>
         <SectionHeadingV2 domain="social">{t(state.settings.language,'settings.privacy')}</SectionHeadingV2>
         <Text style={[s.sub,{color:theme.muted}]}>{online?a("Your account and gameplay progress are stored on VELDRYN servers. Your older local save stays on this device."):a("Offline progress remains on this device. Local progress cannot be uploaded as online rewards.")}</Text>
-        {CHAT_TRANSLATION_RELEASED?<Text style={[s.sub,{color:theme.muted}]}>{chatTranslationPrivacy(language).description}</Text>:null}
         <GameButton title={a("Privacy Policy")} tone="secondary" onPress={()=>openExternal(PRIVACY_POLICY_URL)}/>
       </SettingsGroup>
       {online&&<OnlineAccountDeletionPanel language={language}/>}

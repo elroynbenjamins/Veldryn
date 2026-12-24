@@ -5,7 +5,7 @@ import type {EquipmentDecisionModel} from '../core/equipment-decision';
 import {itemDef} from '../content/items';
 import {personalRecordDefinition} from '../core/personal-records-v43';
 import {SUPPORTED_LANGUAGES,type Language} from './languages';
-import {createTranslator} from './translator';
+import {fillGap,createTranslator} from './translator';
 
 // English source keys are limited to authored UI copy, never player-authored text.
 // Each row contains de, es, nl, it and fr, in SUPPORTED_LANGUAGES order after en.
@@ -1007,7 +1007,7 @@ export const germanCosmeticStoreCopy:Readonly<Record<string,string>>={
 };
 
 /** Only use with authored content fields; proper names and unknown content pass through. */
-export function profileText(language:Language,source:string):string{
+function profileTextBase(language:Language,source:string):string{
   if(language==='en')return source;
   if(language==='de'&&Object.prototype.hasOwnProperty.call(germanCosmeticStoreCopy,source))return germanCosmeticStoreCopy[source];
   // Preserve capitalization-specific variants such as Character vs CHARACTER.
@@ -1073,5 +1073,4 @@ export function profileSourceText(language:Language,source:string):string{
   const parts=source.split(/( · | \/ | — )/);
   return parts.length>1?parts.map((part,index)=>index%2?part:profileSourceText(language,part)).join(''):source;
 }
-
-
+export function profileText(language:Language,source:string):string{return fillGap(language,source,profileTextBase(language,source));}

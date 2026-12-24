@@ -10,6 +10,7 @@ require.extensions['.ts']=function(mod,filename){
  mod._compile(out,filename);
 };
 const {germanGuildIdentityCopy,guildIdentityText}=require('../src/i18n/guild-identity-de.ts');
+const {gapText}=require('../src/i18n/gap-fill.ts');
 const keys=['YOUR GUILD','Guild details unavailable','Loading your Guild…','Retry Guild details'];
 assert.deepEqual(Object.keys(germanGuildIdentityCopy).sort(),keys.sort());
 for(const english of keys){
@@ -17,7 +18,7 @@ for(const english of keys){
  assert.notEqual(germanGuildIdentityCopy[english],english);
  assert.equal(guildIdentityText('de',english),germanGuildIdentityCopy[english]);
  for(const language of ['en','es','nl','it','fr','ru','tr'])
-  assert.equal(guildIdentityText(language,english),english);
+  assert.equal(guildIdentityText(language,english),gapText(language,english)??english);
 }
 assert.equal(guildIdentityText('de','Player-written Guild $&'),'Player-written Guild $&');
 const identity=fs.readFileSync(path.join(app,'src/components/GuildMemberIdentity.tsx'),'utf8');

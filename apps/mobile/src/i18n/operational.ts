@@ -1,3 +1,4 @@
+import {fillGap} from './translator';
 import {withIndonesian} from './indonesian';
 import {Language} from './languages';
 import {earlyLocaleText} from './early-locales';
@@ -49,8 +50,9 @@ const catalogs:Record<Language,OperationalCatalog>=withIndonesian({en,
   tr:earlyCatalog('tr'),pt:{'save.recoveryKicker':'RECUPERAÇÃO DE SAVE','save.recoveryTitle':'VELDRYN não conseguiu abrir o salvamento local','save.recoveryBody':'Os dados existentes não foram apagados. Tente de novo caso o armazenamento do aparelho estivesse indisponível.','save.retry':'Tentar carregar de novo','save.startFresh':'Começar do zero…','craft.complete':'Criação concluída','craft.setComplete':'Conjunto de novato completo!','craft.cannot':'Não é possível criar','craft.screen':'Habilidades e Criação','craft.gathering':'Coleta','craft.crafting':'Criação','craft.novice':'Conjunto de novato','craft.path':'Caminho de criação','combat.victory':'Vitória','combat.notReady':'Não está pronto','combat.live':'ENCONTRO AO VIVO','combat.damage':'dano','overflow.title':'Baú de excedentes','overflow.body':'O armazenamento normal estava cheio. Libere espaço no Banco para recuperar estes itens.','overflow.move':'Mover {count} itens para o Banco','overflow.remain':'Ainda sobrariam {count} itens; libere mais espaço no Banco.','chat.world':'Chat mundial','chat.closed':'O chat está fechado para reduzir custos do serviço.','chat.open':'Abrir chat mundial','chat.tap':'Toque no nome de um jogador para ver o perfil.','chat.placeholder':'Mensagem para este mundo…','chat.send':'Enviar','chat.close':'Fechar chat','chat.guild':'Chat da Guilda','chat.preview':'Prévia local · o chat em tempo real será conectado aos serviços online.','chat.none':'Ainda não há mensagens.','chat.refresh':'Atualizar'},
 });
 
-export function ot(language:Language,key:OperationalKey,values:Record<string,string|number>={}):string{
+function otBase(language:Language,key:OperationalKey,values:Record<string,string|number>={}):string{
   return catalogs[language][key].replace(/\{(\w+)\}/g,(_match,name)=>String(values[name]??`{${name}}`));
 }
 
 export const OPERATIONAL_MESSAGE_COUNT=Object.keys(en).length;
+export function ot(language:Language,key:OperationalKey,values:Record<string,string|number>={}):string{return fillGap(language,otBase('en',key),otBase(language,key,values),values);}

@@ -21,9 +21,6 @@ export const MARKET_AUTHENTICATED_SERVICE_READY=false;
 /** Regional Dungeon Marks collectibles are released. Server per-offer gates still own purchases. */
 export const DUNGEON_MARKS_SHOP_RELEASED=true;
 
-/** Keep manual translation invisible until the provider, public privacy disclosure and staging QA pass. */
-export const CHAT_TRANSLATION_RELEASED=false;
-
 /** Production RPC verified: authenticated-only roster, block filtering, no emails or session secrets. */
 export const ONLINE_PLAYER_ROSTER_RELEASED=true;
 

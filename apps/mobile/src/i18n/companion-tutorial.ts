@@ -1,3 +1,4 @@
+import {fillGap} from './translator';
 import {idText} from './indonesian';
 import {portuguese} from './pt-br';
 import type {Language} from './languages';
@@ -170,7 +171,7 @@ const currentGuideRows:Record<string,readonly string[]>={
     "Boştaki yoldaşları göndermek için Beceriler → Keşif → Görevler'i aç. Tamamlanan görevleri özgün ödülleriyle Raporlar'dan al."
   ]
 };
-export function companionTutorialText(language:Language,source:string){
+function companionTutorialTextBase(language:Language,source:string){
  if(language==='id')return idText(source);
  if(language==='pt')return portuguese(source);
  const currentIndex=['de','es','nl','it','fr','ru','tr'].indexOf(language);
@@ -191,3 +192,4 @@ export function companionTutorialText(language:Language,source:string){
  }
  return source;
 }
+export function companionTutorialText(language:Language,source:string):string{return fillGap(language,source,companionTutorialTextBase(language,source));}

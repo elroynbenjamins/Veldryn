@@ -20,14 +20,14 @@ export function standardSetBannerTheme(borderId:string|null|undefined,sceneHeigh
  return borderId&&sceneHeight>=STANDARD_SET_BANNER_MIN_HEIGHT?STANDARD_SET_BANNER_THEMES[borderId]:undefined;
 }
 export type BannerRect={x:number;y:number;w:number;h:number};
-export const STANDARD_SET_BANNER_SIZE={w:124,h:151} as const;
+export const STANDARD_SET_BANNER_SIZE={w:156,h:151} as const;
 /** Boxes in scene pixels. The banner keeps its size on wide scenes and only shrinks
  * when the scene is shorter or narrower than the 340x205 reference. */
 export function standardSetBannerLayout(sceneWidth:number,sceneHeight:number){
  const k=Math.max(.5,Math.min(1.45,sceneWidth/340,sceneHeight/189));
  const w=STANDARD_SET_BANNER_SIZE.w*k,h=STANDARD_SET_BANNER_SIZE.h*k,x=(sceneWidth-w)/2,y=(sceneHeight-h)/2;
  const r=(dx:number,dy:number,rw:number,rh:number):BannerRect=>({x:x+dx*k,y:y+dy*k,w:rw*k,h:rh*k});
- return {k,plate:{x,y,w,h} as BannerRect,portrait:r(35,8,54,54),identity:r(5,65,114,44),rule:r(12,111,100,1.5),power:r(5,115,114,17),guild:r(5,132,114,15)};
+ return {k,plate:{x,y,w,h} as BannerRect,portrait:r(51,8,54,54),identity:r(5,65,146,44),rule:r(12,111,132,1.5),power:r(5,115,146,17),guild:r(5,132,146,15)};
 }
 /** Sheen and rim keyframes on the shared 0..1 loop. The sheen crosses twice per loop. */
 export const STANDARD_SET_BANNER_LOOP_MS=16000;

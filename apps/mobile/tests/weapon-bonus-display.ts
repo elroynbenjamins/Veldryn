@@ -59,7 +59,8 @@ for(const stat of ['maxHp','armor','tenacity','critRate','haste','accuracy','pot
   const english=equipmentBonusDisplayText('en',stat,150);
   check(english===weaponBonusCompactLine({stat,basisPoints:150})&&english===equipmentBonusCompactLine({stat,basisPoints:150}),'English bonus line changed for '+stat);
   for(const language of SUPPORTED_LANGUAGES)
-    check(equipmentBonusDisplayText(language,stat,150).endsWith('% '+weaponBonusStatText(language,stat)),language+' bonus line must use the translated '+stat);
+    // Chinese puts the stat first: 攻击力+1.5%.
+    check(language==='zh'?equipmentBonusDisplayText(language,stat,150)===weaponBonusStatText(language,stat)+'+1.5%':equipmentBonusDisplayText(language,stat,150).endsWith('% '+weaponBonusStatText(language,stat)),language+' bonus line must use the translated '+stat);
 }
 for(const tier of ['T1','T2','T3','T4','T5','T6','T7','T8','T9']){
   const recipe=V33_EQUIPMENT_RECIPES.find(row=>row.v33EquipmentTier===tier&&itemDef(row.output.itemId).slot==='weapon');

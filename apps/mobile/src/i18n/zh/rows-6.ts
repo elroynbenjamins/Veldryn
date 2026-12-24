@@ -1510,6 +1510,7 @@ export const ZH_ROWS_6:Readonly<Record<string,string>>={
  "Friend · Guild":"好友 · 公会",
  "AUTO":"自动",
  "Choose one character per player.":"每名玩家选择一个角色。",
+ "{name} is no longer available and was removed. Check your allies, then start again.":"{name}已不可用并被移除。请检查你的盟友，然后重新开始。",
  "Damage heroes must use different classes.":"输出英雄必须使用不同职业。",
  "That role is already filled.":"该职责已有人选。",
  "Choose friends and guild dungeon allies":"选择好友和公会的地下城队友",

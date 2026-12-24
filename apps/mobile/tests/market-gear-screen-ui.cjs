@@ -31,8 +31,8 @@ test('it shows the rolled bonuses, which are what no corridor prices',()=>{
  assert.match(screen,/\[\.\.\.\(listing\.weaponBonuses\?\?\[\]\),\.\.\.\(listing\.equipmentBonuses\?\?\[\]\)\]/);
  // Stat names come from the game's own label map, so the Market never invents
  // a second name for a stat, and read as a percentage like everywhere else.
- assert.match(screen,/WEAPON_BONUS_LABELS\[bonus\.stat\]/);
- assert.match(screen,/\(bonus\.basisPoints\/100\)\.toFixed\(1\)/);
+ assert.match(screen,/weaponBonusStatText\(language,bonus\.stat\)/);
+ assert.match(screen,/\(basisPoints\/100\)\.toFixed\(1\)/);
 
  // statRoll is a variance multiplier on a 0.85x-1.15x band, not a stat. The
  // raw roll tells a buyer nothing, so it is shown as a percentage of standard

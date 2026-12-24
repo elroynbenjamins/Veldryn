@@ -1,7 +1,7 @@
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import type {GameState} from '../core/types';
-import {recentScreenText} from '../i18n/recent-screens';
+import {marketText} from '../i18n/market-text';
 import {formatLocalizedNumber} from '../i18n/translator';
 import {UiIcon} from '../components/UiIcon';
 import {LoadingState} from '../components/LoadingState';
@@ -48,7 +48,7 @@ export function marketCounters(status:MarketStatus,
  const gear=status.tradableEquipmentIds??[];
  return [
   {id:'resources',label:a('Resources'),icon:'inventory',
-   blurb:a('Ore, cloth, wood and the rest, bought by the stack.'),
+   blurb:a('Ore, cloth, wood and more, in any amount.'),
    kinds:status.tradableItemIds.length,open:status.enabled&&!!status.tradableItemIds.length},
   {id:'equipment',label:a('Equipment'),icon:'character',
    blurb:a('Weapons and armour, sold one copy at a time.'),
@@ -71,7 +71,7 @@ export function MarketHubScreen({state,online,onRefresh,preview}:{
 }){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const a=(str:string,params?:Record<string,string|number>)=>
-  recentScreenText(state.settings.language,str,params);
+  marketText(state.settings.language,str,params);
  const n=(value:number)=>formatLocalizedNumber(state.settings.language,value);
  const [status,setStatus]=useState<MarketStatus>(preview?.status??MARKET_CLOSED_STATUS);
  const [pending,setPending]=useState(preview?.pendingCount??0);
@@ -100,7 +100,7 @@ export function MarketHubScreen({state,online,onRefresh,preview}:{
  const back=useCallback(()=>{setCounter(null);void refresh();},[refresh]);
 
  if(counter==='resources')return <MarketScreen state={state} online={online}
-  onRefresh={onRefresh} onBack={back}
+  onRefresh={onRefresh} onBack={back} initialStatus={status}
   preview={preview?.depth?{status:preview.status,depth:preview.depth}:undefined}/>;
  if(counter==='equipment')return <MarketGearScreen state={state} online={online}
   tradableGearIds={status.tradableEquipmentIds??[]} onBack={back}
@@ -139,7 +139,7 @@ export function MarketHubScreen({state,online,onRefresh,preview}:{
  const counters=marketCounters(status,a);
  return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false}>
   <ScreenTitleV2 title={a('Player Market')} domain="social"
-   summary={a('Pick a counter. Each one loads only what it trades.')}/>
+   summary={a('Choose what to trade.')}/>
   {!online?<Text style={s.muted}>{a('Sign in to buy and sell.')}</Text>:null}
   {status.test?<Text style={s.muted}>{a('Test: everything you trade here is undone when the test ends.')}</Text>:null}
 

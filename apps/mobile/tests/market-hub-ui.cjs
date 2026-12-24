@@ -15,9 +15,11 @@ test('the Account tab opens the hub, not a board',()=>{
  assert.match(app,/import \{MarketHubScreen\}/);
  assert.ok(!app.includes('MarketScreen'),
   'App should route the Market tab through the hub only');
- assert.match(app,/tab==='Market'&&<MarketHubScreen/);
- // The Account entry still hides behind the server's own open flag.
- assert.match(more,/id!=='Market'\|\|marketOpen/);
+ // One list decides, for the entry and for the screen: the modes the game load says this account may use.
+ assert.match(app,/tab==='PlayerMarket'&&openLiveModes\.includes\('player_market'\)&&<MarketHubScreen/);
+ assert.match(app,/<MoreScreen liveModes=\{openLiveModes\}/);
+ assert.match(more,/player_market/);
+ for(const source of [app,more])assert.doesNotMatch(source,/loadMarketStatus|useMarketOpen/,'nobody asks the Market itself whether to show it');
 });
 
 test('the hub asks for a status and a delivery count, nothing else',()=>{

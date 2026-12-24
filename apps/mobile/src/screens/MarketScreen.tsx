@@ -2,7 +2,7 @@ import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
 import {localizedItemName} from '../i18n/starter-item-names';
 import {formatLocalizedNumber} from '../i18n/translator';
-import {recentScreenText} from '../i18n/recent-screens';
+import {marketText} from '../i18n/market-text';
 import {ResourceIcon} from '../components/ResourceIcon';
 import {ItemArtwork} from '../components/ItemArtwork';
 import {SocialActionButton} from '../components/SocialActionButton';
@@ -111,23 +111,25 @@ export function sellPriceAnchors(material:MarketMaterial|null):Array<{id:string;
  return anchors;
 }
 
-export function MarketScreen({state,online,onRefresh,onBack,preview}:{
+export function MarketScreen({state,online,onRefresh,onBack,initialStatus,preview}:{
  state:GameState;online:boolean;onRefresh:()=>Promise<unknown>;
  /** Set when the Market hub opened this counter, so it can go back to it. */
  onBack?:()=>void;
+ /** What the hub just learned, so opening the counter does not ask again. */
+ initialStatus?:MarketStatus;
  /** Design-review fixture: renders this board instead of calling the server,
   *  as RewardsInboxScreen does. Never set in the app. */
  preview?:{status:MarketStatus;depth:MarketDepthPage};
 }){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const language=state.settings.language;
- const a=(text:string,params?:Record<string,string|number>)=>recentScreenText(language,text,params);
+ const a=(text:string,params?:Record<string,string|number>)=>marketText(language,text,params);
  const n=(value:number)=>formatLocalizedNumber(language,value);
  const name=(itemId:string)=>localizedItemName(language,itemId);
 
  const [tab,setTab]=useState<MarketTab>('buy');
- const [status,setStatus]=useState<MarketStatus>(preview?.status??MARKET_CLOSED_STATUS);
- const [ready,setReady]=useState(!!preview);
+ const [status,setStatus]=useState<MarketStatus>(preview?.status??initialStatus??MARKET_CLOSED_STATUS);
+ const [ready,setReady]=useState(!!(preview||initialStatus));
  const [search,setSearch]=useState('');
  const [depth,setDepth]=useState<MarketDepthPage>(preview?.depth??EMPTY_DEPTH);
  const [offers,setOffers]=useState<MarketSellerOffers>(EMPTY_OFFERS);
@@ -152,7 +154,7 @@ export function MarketScreen({state,online,onRefresh,onBack,preview}:{
   setStatus(next);setReady(true);
   return next;
  },[preview]);
- useEffect(()=>{void refreshStatus();},[online,refreshStatus]);
+ useEffect(()=>{if(!initialStatus)void refreshStatus();},[online,refreshStatus]);
 
  const loadDepth=useCallback(async()=>{
   if(preview)return;
@@ -160,12 +162,12 @@ export function MarketScreen({state,online,onRefresh,onBack,preview}:{
   const token=++generation.current;
   setLoading(true);
   try{
-   const next=await loadMarketDepth(search);
+   const next=await loadMarketDepth();
    if(token!==generation.current)return;
    setDepth(next);setError('');
   }catch(e){if(token===generation.current)setError(marketErrorMessage(e));}
   finally{if(token===generation.current)setLoading(false);}
- },[status.enabled,search,preview]);
+ },[status.enabled,preview]);
 
  // Whoever still has listings after the Market closed can take them back here.
  const mayManage=status.enabled||!!status.openListings;
@@ -213,6 +215,9 @@ export function MarketScreen({state,online,onRefresh,onBack,preview}:{
   catch(e){setError(marketErrorMessage(e));}
   finally{running.current=false;setBusy(false);}
  };
+
+ const term=search.trim().toLocaleLowerCase(language);
+ const found=term?depth.entries.filter(row=>name(row.itemId).toLocaleLowerCase(language).includes(term)):depth.entries;
 
  const unitGold=Number(price.replace(/[^0-9]/g,''))||0;
  const gross=unitGold*quantity;
@@ -312,8 +317,8 @@ export function MarketScreen({state,online,onRefresh,onBack,preview}:{
   {tab==='buy'&&!buyingId?<View style={s.block}>
    <TextInput accessibilityLabel={a('Search materials')} placeholder={a('Search materials')}
     placeholderTextColor={C.muted} value={search} onChangeText={setSearch}
-    onSubmitEditing={()=>void loadDepth()} returnKeyType="search" style={s.input}/>
-   {depth.entries.map(row=><Pressable key={row.itemId} accessibilityRole="button"
+    returnKeyType="search" style={s.input}/>
+   {found.map(row=><Pressable key={row.itemId} accessibilityRole="button"
      disabled={busy||!online} onPress={()=>void openMaterial(row.itemId)} style={s.row}>
     <ResourceIcon resourceId={row.itemId} size={34}/>
     <View style={s.flex}>
@@ -332,8 +337,8 @@ export function MarketScreen({state,online,onRefresh,onBack,preview}:{
     </View>
    </Pressable>)}
    {loading?<LoadingState compact label={a('Loading the Market…')}/>:null}
-   {!loading&&!depth.entries.length?<Text style={s.empty}>
-    {search.trim()
+   {!loading&&!found.length?<Text style={s.empty}>
+    {depth.entries.length
      ?a('No material matches that. Try another name.')
      :a('Nothing is listed yet. Be the first to sell.')}</Text>:null}
   </View>:null}
@@ -348,7 +353,7 @@ export function MarketScreen({state,online,onRefresh,onBack,preview}:{
     </View>
     <SocialActionButton label={a('Back')} disabled={busy} onPress={()=>void openMaterial(null)}/>
    </View>
-   {!material?<LoadingState compact label={a('Checking what is for sale…')}/>:null}
+   {!material&&!error?<LoadingState compact label={a('Checking what is for sale…')}/>:null}
    {material&&!material.approved?<Text style={s.muted}>
     {a('This material cannot be traded.')}</Text>:null}
    {material?.approved?<>
@@ -412,6 +417,7 @@ export function MarketScreen({state,online,onRefresh,onBack,preview}:{
      </View>
      <SocialActionButton label={a('Back')} disabled={busy} onPress={()=>void choose(null)}/>
     </View>
+    {!guide&&!error?<LoadingState compact label={a('Checking the price range…')}/>:null}
     {guide&&!guide.approved?<Text style={s.muted}>{a('This material cannot be listed.')}</Text>:null}
     {guide?.approved?<>
      <Text style={s.label}>{a('Amount')}</Text>

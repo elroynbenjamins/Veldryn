@@ -38,18 +38,20 @@ test('it is the Resources counter: two tabs, 2.0 primitives, compact rows',()=>{
 test('buying is by material: one row per material, not one per listing',()=>{
  // The row keys on the material id, so two listings of one ore cannot be two
  // rows however the server pages them.
- assert.match(screen,/depth\.entries\.map\(row=><Pressable key=\{row\.itemId\}/);
+ assert.match(screen,/found\.map\(row=><Pressable key=\{row\.itemId\}/);
  assert.match(screen,/\{units\} for sale · \{listings\} listings/);
  assert.match(screen,/a\('cheapest'\)/);
  assert.ok(!screen.includes('browseMarket'),'the screen must not browse per listing any more');
 });
 
-test('the amount sheet offers only amounts the server said are purchasable',()=>{
- // The ladder comes from market_material_v19 and is never computed here: a
- // purchase is whole-offer, so an invented amount would be refused.
+test('the amount sheet offers only amounts the server priced',()=>{
+ // The shortcuts come from market_material_v19; any other amount is priced by
+ // market_quote_units_v21 before the button can be pressed.
+ assert.match(screen,/quoteMarketUnits\(buyingId,typed\)/);
+ assert.match(screen,/typed\?\(quote\?\.requested===typed&&quote\.units>0\?quote:null\)/);
  assert.match(screen,/const ladder:MarketFillRung\[\]=material\?\.ladder\?\?\[\]/);
  assert.match(screen,/ladder\.map\(\(option,index\)=><FilterChipV2/);
- assert.match(screen,/Amounts are whole listings, cheapest first\./);
+ assert.match(screen,/The cheapest listings are taken first\./);
  // The button states the exact total that will be charged, and that total is
  // what is sent back to the server.
  assert.match(screen,/Buy \{units\} for \{gold\} Gold/);
@@ -80,24 +82,23 @@ test('the sell form states amount, price range and the fee before listing',()=>{
 
 test('the client sends no identity, revision or hash, and only calls market wrappers',()=>{
  const rpcNames=[...client.matchAll(/rpc<[^>]*>\('([a-z0-9_]+)'/g)].map(m=>m[1])
-  .concat([...client.matchAll(/rpc\('([a-z0-9_]+)'/g)].map(m=>m[1]));
+  .concat([...client.matchAll(/(?:rpc|act(?:<[^>]*>)?)\((?:'[a-z]+',)?'([a-z0-9_]+)'/g)].map(m=>m[1]));
  assert.deepEqual([...new Set(rpcNames)].sort(),[
   // The equipment wrappers joined this list in V23. It is pinned so a new
   // call has to be added here deliberately: the client may only reach the
   // reviewed public surface, never a private routine or an ad-hoc query.
-  'market_buy_equipment_v23','market_buy_units_v19',
-  'market_cancel_equipment_v23','market_cancel_offer_v18',
-  'market_claim_equipment_v23','market_depth_v19',
+  'market_buy_equipment_v23','market_buy_units_v21',
+  'market_cancel_offer_v18','market_claim_v24','market_depth_v19',
   'market_equipment_browse_v23','market_equipment_price_guide_v23',
   'market_list_equipment_v23','market_list_resource_v18',
-  'market_material_v19','market_my_offers_v18',
+  'market_material_v19','market_my_offers_v18','market_quote_units_v21',
   'market_status_v18',
  ]);
  for(const banned of ['account_id','p_account','p_revision','p_request_hash','accountId:']){
   assert.ok(!client.includes(banned),'the client must not send '+banned);
  }
  // A closed Market is state, not an error shown to every player.
- assert.match(client,/export async function loadMarketStatus[\s\S]*catch\{return MARKET_CLOSED_STATUS;\}/);
+ assert.match(client,/export async function loadMarketStatus[\s\S]*catch\{return \{\.\.\.MARKET_CLOSED_STATUS,unreachable:true\};\}/);
  assert.match(client,/market_disabled:'The Market is closed right now/);
 });
 
@@ -113,9 +114,11 @@ test('server error codes become player copy, never raw SQL',()=>{
 });
 
 test('the Market entry appears only when the server says the Market is open',()=>{
- assert.match(more,/id!=='Market'\|\|marketOpen/);
- assert.match(app,/const marketOpen=useMarketOpen\(serverGameplayEnabled\)/);
- assert.match(app,/tab==='Market'&&<MarketHubScreen state=\{state\} online=\{serverGameplayEnabled\}/);
+ assert.match(app,/tab==='PlayerMarket'&&openLiveModes\.includes\('player_market'\)&&<MarketHubScreen state=\{state\} online=\{serverGameplayEnabled\}/);
+ assert.match(app,/!openLiveModes\.includes\(mode\)\)\)setTab\('More'\)/,'an open Market screen closes when the server stops listing it');
+ assert.match(more,/player_market/);
+ // The build itself opens nothing.
+ assert.match(read('src/core/release-flags.ts'),/export const PLAYER_MARKET_RELEASED=false;/);
 });
 
 test('lot choices, the fee and the price anchors match what the server settles',()=>{

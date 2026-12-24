@@ -11,7 +11,7 @@ import {ItemArtwork} from '../components/ItemArtwork';
 import {SocialActionButton} from '../components/SocialActionButton';
 import {LoadingState} from '../components/LoadingState';
 import {useGameTheme} from '../theme/ThemeContext';
-import {recentScreenText} from '../i18n/recent-screens';
+import {marketText} from '../i18n/market-text';
 import {spacing,typography,type ThemeColors} from '../theme/theme';
 import type {GameState} from '../core/types';
 import {planMarketEquipmentClaimV16,marketClaimRosterV16,
@@ -24,7 +24,7 @@ export function MarketInboxPanel({state,online,onRefresh}:{
   state:GameState;online:boolean;onRefresh:()=>Promise<unknown>;
 }){
   const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
-  const a=(str:string,params?:Record<string,string|number>)=>recentScreenText(state.settings.language,str,params);
+  const a=(str:string,params?:Record<string,string|number>)=>marketText(state.settings.language,str,params);
   const formatNumber=(value:number)=>formatLocalizedNumber(state.settings.language,value);
   const [history,setHistory]=useState(false);
   const [snapshot,setSnapshot]=useState<MarketInboxSnapshot>({entries:[],pendingCount:0,total:0});

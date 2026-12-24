@@ -186,10 +186,16 @@ export async function cancelMarketOffer(offerId:string,requestKey?:string):Promi
 }
 
 /** The Buy list: one row per material rather than one per listing. */
-export async function loadMarketDepth(search:string,offset=0,limit=30):Promise<MarketDepthPage>{
- const term=search.trim();
- return rpc<MarketDepthPage>('market_depth_v19',{
-  p_search:term.length?term.slice(0,60):null,p_limit:limit,p_offset:offset});
+/** The whole board in one request (60 materials a page; more pages only once there are more materials). The server only
+ * knows item ids, so the screen searches in it by the name the player reads. */
+export async function loadMarketDepth():Promise<MarketDepthPage>{
+ let page=await rpc<MarketDepthPage>('market_depth_v19',{p_search:null,p_limit:60,p_offset:0});
+ const entries=[...page.entries];
+ while(page.hasMore&&page.entries.length&&entries.length<1000){
+  page=await rpc<MarketDepthPage>('market_depth_v19',{p_search:null,p_limit:60,p_offset:entries.length});
+  entries.push(...page.entries);
+ }
+ return {...page,entries,offset:0,hasMore:false};
 }
 
 /** Corridor, lot, live depth and the purchasable amounts for one material, in

@@ -29,8 +29,8 @@ icon at a time and no screen is ever left without one.
 
 | Property | Rule |
 | --- | --- |
-| Canvas | **192 × 192** RGBA, true alpha — matches `assets/class-skill-icons-v1` |
-| Format | Lossless WebP |
+| Canvas | **128 × 128**, as in the delivered set of 72 painted icons |
+| Format | WebP, at most 16 KB |
 | Directory | `apps/mobile/assets/class-skill-icons-v3` |
 | Filename | snake_case of the skill name — `Rune Challenge` → `rune_challenge.webp` |
 | Background | **None.** No frame, border, ring, plate, halo or glow |
@@ -67,7 +67,7 @@ node tools/validate-skill-icon-art.mjs
 
 The generator rebuilds `apps/mobile/src/theme/skill-icon-art.generated.ts` from
 whatever is installed — Metro needs static `require()`, so a runtime scan is not
-possible. The validator rejects a wrong canvas, a lossy file, a filename that
+possible. The validator rejects a wrong canvas, a file that is too large, a filename that
 matches no skill, and a registry left stale after new art lands. Partial
 coverage passes by design; it reports how many marks are still drawn.
 

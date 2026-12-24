@@ -30,11 +30,11 @@ for(const [,id,path] of portraits){
   }
 }
 const regions=[...registry.matchAll(/^  ([A-Z_]+):require\('([^']+)'\)/gm)];
-assert.equal(regions.length,9);
+assert.ok(regions.length>=9);assert.equal(new Set(regions.map(m=>m[1])).size,regions.length);
 for(const [,id,path] of regions)assert.ok(existsSync(resolve(dirname(file),path)),id);
 const content=readFileSync(resolve(root,'apps/mobile/src/content/world-map.ts'),'utf8');
 for(const [,id] of content.matchAll(/id:'([A-Z_]+)'/g))assert.ok(regions.some(m=>m[1]===id),id);
 const resolver=readFileSync(resolve(root,'apps/mobile/src/theme/companion-art.ts'),'utf8');
 assert.ok(resolver.indexOf('return companionPortraits.get(id)')>=0);
 assert.ok(resolver.includes('eventCompanionSourceById.get(id)'));
-console.log('PASS: 24 RGBA runtime portraits, 9 region scenes, and event fallback.');
+console.log(`PASS: 24 RGBA runtime portraits, ${regions.length} region and zone scenes, and event fallback.`);

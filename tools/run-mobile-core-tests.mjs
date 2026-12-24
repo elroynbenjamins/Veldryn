@@ -15,7 +15,7 @@ const mobile = readdirSync(path.join(app, 'tests')).filter((file) => /\.(?:cjs|m
     : {source, run: source, cwd: app, nodeArgs, builds: buildsFor(source)};
 });
 const tools = [...readdirSync(path.join(root, 'tools')).filter((file) => /^(?:validate|test)-.+\.[cm]js$|\.test\.mjs$/.test(file)), ...readdirSync(path.join(root, 'tools/tests')).filter((file) => file.endsWith('.mjs')).map((file) => `tests/${file}`)]
-  .map((file) => ({source: `tools/${file}`, run: `tools/${file}`, cwd: app, builds: buildsFor(`tools/${file}`)}));
+  .map((file) => ({source: `tools/${file}`, run: `tools/${file}`, cwd: root, builds: buildsFor(`tools/${file}`)}));
 
 await main({
   label: 'mobile core',

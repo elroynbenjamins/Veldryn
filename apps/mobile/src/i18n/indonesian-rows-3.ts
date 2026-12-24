@@ -225,6 +225,7 @@ export const ID_ROWS_3:Readonly<Record<string,string>>={
   "Choose one character per player.": "Pilih satu karakter per pemain.",
   "Damage heroes must use different classes.": "Hero Damage harus beda kelas.",
   "That role is already filled.": "Peran itu sudah terisi.",
+  "{name} is no longer available and was removed. Check your allies, then start again.": "{name} tidak tersedia lagi dan sudah dikeluarkan. Cek sekutumu, lalu mulai lagi.",
   "Choose friends and guild dungeon allies": "Pilih sekutu Dungeon dari teman dan Guild",
   "Search available dungeon allies": "Cari sekutu Dungeon tersedia",
   "This party slot is unavailable": "Slot Party ini tidak tersedia",

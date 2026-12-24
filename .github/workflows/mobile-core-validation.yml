@@ -81,6 +81,9 @@ jobs:
       - name: Test chat retry receipts and read cursors in PostgreSQL
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: node ../../tools/test-chat-reliability-db.mjs
+      - name: Test that Premium set owners may use their name colour
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node ../../tools/test-standard-set-name-colors-db.mjs
       - name: Validate regional combat cadence migration
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: node ../../tools/validate-regional-combat-cadence.mjs

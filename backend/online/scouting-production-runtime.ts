@@ -15,6 +15,18 @@ export async function scoutingProductionAvailable(pool:ScoutingPgPool):Promise<b
   return rows.length===1&&rows[0].phase==='scouting'&&rows[0].gates_passed===true&&rows[0].released===true&&rows[0].policy_version==='full-scouting-hosted-v1';
  });
 }
+/** The player only ever sees "retry", so the log is where the reason of a refused action is found.
+ * Only fixed codes are written: never an id, a player's text or a database message. */
+export async function logScoutingFailure<T>(operation:'dispatch'|'claim'|'resolve',run:()=>Promise<T>):Promise<T>{
+ try{return await run();}
+ catch(error){
+  const e=error as {message?:unknown;code?:unknown}|null,message=typeof e?.message==='string'?e.message:'';
+  const category=message.length<=80&&/^[A-Za-z]+(?:_[A-Za-z]+)+$/.test(message)?message:'unexpected';
+  const sqlstate=typeof e?.code==='string'&&/^[0-9A-Z]{5}$/.test(e.code)?e.code:undefined;
+  console.error(JSON.stringify({event:'scouting_action_failure',operation,category,sqlstate}));
+  throw error;
+ }
+}
 export function createScoutingProductionRuntime(input:{pool:ScoutingPgPool;accountId:string;rotatingExpeditions?:boolean;authenticate:(authorization:string)=>Promise<{accountId:string}|null>}){
  const db=createScoutingHostedDatabaseCandidate(input.pool,'production');
  const engine=new ScoutingSettlementTransactionReview(createScoutingSqlStoreProduction(db),true,undefined,true,input.rotatingExpeditions===true);
@@ -49,9 +61,9 @@ export function createScoutingProductionRuntime(input:{pool:ScoutingPgPool;accou
     throw error;
    }
   },
-  dispatch:i=>engine.dispatch(i.accountId,i.characterId,{...i.command,requestId:i.requestId}),
-  claim:i=>engine.claim(i.accountId,i.characterId,{assignmentId:i.assignmentId,requestId:i.requestId}),
-  resolve:i=>engine.resolve(i.accountId,i.characterId,i.command),
+  dispatch:i=>logScoutingFailure('dispatch',()=>engine.dispatch(i.accountId,i.characterId,{...i.command,requestId:i.requestId})),
+  claim:i=>logScoutingFailure('claim',()=>engine.claim(i.accountId,i.characterId,{assignmentId:i.assignmentId,requestId:i.requestId})),
+  resolve:i=>logScoutingFailure('resolve',()=>engine.resolve(i.accountId,i.characterId,i.command)),
   migrateAccount:i=>migrate(i.accountId)
  };
  // The transaction's real database gate is authoritative on EVERY call.

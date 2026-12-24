@@ -6,6 +6,10 @@ import {companionContent} from '../src/i18n/companions';
 import {serverRefusalText,skippedCompanionText} from '../src/i18n/server-refusals';
 import {readableError} from '../src/core/readable-error';
 import {rememberReservedCompanion,rememberScoutingAssignments,scoutingReservationsFor,subscribeScoutingReservations,withScoutingReservations} from '../src/core/scouting-reservations';
+import {rememberScoutingReports,restoreScoutingReports,scoutingReportsFor,scoutingReportsReady} from '../src/core/scouting-reports';
+import {homeSessionSummary} from '../src/core/dashboard';
+import {createCharacter,newGame} from '../src/core/game';
+import {recentScreenText} from '../src/i18n/recent-screens';
 import {coopErrorMessage} from '../src/online/coop-error-message';
 
 // Reservations -----------------------------------------------------------------
@@ -47,4 +51,34 @@ assert.equal(readableError(new Error('Guild bank is full.'),'Fallback'),'Guild b
 assert.equal(coopErrorMessage(new Error('some_internal_code'),'Fallback'),'Fallback');
 assert.equal(coopErrorMessage(new Error('node_resolving'),'Fallback'),'The battle is still resolving. Please try again in a few seconds.');
 assert.equal(coopErrorMessage(new Error('Choose a companion.'),'Fallback'),'Choose a companion.');
-console.log('Scouting reservations and refusal texts passed');
+// Reports that wait on Home -------------------------------------------------------
+async function reports(){
+ const kept=new Map<string,string>(),storage={getItem:async(key:string)=>kept.get(key)??null,setItem:async(key:string,value:string)=>{kept.set(key,value);},removeItem:async(key:string)=>{kept.delete(key);}};
+ const at=Date.parse('2026-12-24T12:00:00Z'),row=(status:string,characterId:string,minutes:number)=>({status,characterId,endsAt:new Date(at+minutes*60_000).toISOString()});
+ const shown=(characterId:string,account='alice')=>({character:{id:characterId},scoutingCustody:{reports:scoutingReportsFor(account)}});
+ await rememberScoutingReports('alice',[row('active','main',10),row('completed','main',-5),row('claimed','main',-60),row('active','second',-1),{status:'active',characterId:'main',endsAt:'broken'}],storage);
+ assert.equal(scoutingReportsReady(shown('main'),at),1,'only a finished trip of the shown character counts');
+ assert.equal(scoutingReportsReady(shown('main'),at+10*60_000),2,'a trip that ends while the app is open counts without another request');
+ assert.equal(scoutingReportsReady(shown('second'),at),1);
+ assert.equal(scoutingReportsReady({character:null},at),0);
+ assert.equal(scoutingReportsReady(shown('main','bob'),at),0,'never another account');
+ // The app was closed in between: the other account clears the memory, the device keeps the list.
+ await rememberScoutingReports('bob',[row('active','third',1)],storage);
+ await restoreScoutingReports('alice',storage);
+ assert.equal(scoutingReportsReady(shown('main'),at+10*60_000),2,'the reminder survives closing the app');
+ await rememberScoutingReports('alice',[row('claimed','main',10)],storage);
+ assert.equal(scoutingReportsReady(shown('main'),at+10*60_000),0,'collecting the report clears the reminder');
+ assert.equal([...kept.keys()].some(key=>key.includes('alice')),false,'nothing is left on the device');
+ kept.set([...kept.keys()][0]!.replace('bob','carol'),'{not json');await restoreScoutingReports('carol',storage);
+ assert.equal(scoutingReportsReady(shown('main','carol'),at),0,'an unreadable list is ignored');
+ await rememberScoutingReports('dora',[row('completed','main',-1)],{...storage,setItem:async()=>{throw Error('disk full');}});
+ assert.equal(scoutingReportsReady(shown('main','dora'),at),1,'a full disk does not break the reminder');
+
+ const game=createCharacter(newGame(at),'BASTION','Tester'),before=homeSessionSummary(game,at);assert.equal(before.scoutingReady,0);
+ const hero={...game,character:{...game.character!,id:'main'}};
+ const waiting=homeSessionSummary(withScoutingReservations(hero,[],scoutingReportsFor('dora'))!,at),idle=homeSessionSummary(hero,at);
+ assert.equal(waiting.scoutingReady,1);assert.equal(waiting.readyTotal,idle.readyTotal+1,'a waiting report counts as an action on Home');
+ for(const language of SUPPORTED_LANGUAGES)for(const text of ['Scouting report ready','Scouting reports ready','Collect your rewards in Exploration'])
+  if(language!=='en')assert.notEqual(recentScreenText(language,text),text,`${language}: ${text}`);
+}
+reports().then(()=>console.log('Scouting reservations, waiting reports and refusal texts passed'),error=>{console.error(error);process.exitCode=1;});

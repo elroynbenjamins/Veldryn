@@ -3277,4 +3277,7 @@ export const ID_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Awarded for a Party Event ranking.":"Diberikan untuk peringkat Event Party.",
  "Sign-in is busy. Please try again shortly.":"Proses masuk sedang ramai. Coba lagi sebentar lagi.",
  "Hold the Wardling’s restoring ward open for longer.":"Pertahankan perlindungan pemulih Wardling lebih lama.",
+ "Scouting report ready":"Laporan pengintaian siap",
+ "Scouting reports ready":"Laporan pengintaian siap",
+ "Collect your rewards in Exploration":"Ambil hadiahmu di Penjelajahan",
 };

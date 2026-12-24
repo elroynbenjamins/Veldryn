@@ -3,6 +3,7 @@
  * Filled from scouting answers the app receives anyway and from server refusals,
  * so nothing here asks the server. It only disables buttons; the server decides.
  */
+import type {ScoutingReport} from './scouting-reports';
 const NONE:readonly string[]=Object.freeze([]) as readonly string[];
 let current:{accountId:string;ids:readonly string[]}={accountId:'',ids:NONE};
 const listeners=new Set<()=>void>();
@@ -22,8 +23,8 @@ export function rememberReservedCompanion(accountId:string,id:string):void{
 }
 export function scoutingReservationsFor(accountId:string|undefined):readonly string[]{return accountId&&current.accountId===accountId?current.ids:NONE;}
 export function subscribeScoutingReservations(listener:()=>void):()=>void{listeners.add(listener);return()=>{listeners.delete(listener);};}
-/** Puts the reservations on the state every screen reads; the same object when nothing is reserved. */
-export function withScoutingReservations<T extends {scoutingCustody?:{reservedCompanionIds:readonly string[]}}>(state:T|null,ids:readonly string[]):T|null{
- if(!state||(!ids.length&&!state.scoutingCustody))return state;
- return {...state,scoutingCustody:ids.length?{reservedCompanionIds:ids}:undefined};
+/** Puts the reservations and running trips on the state every screen reads; the same object when there are none. */
+export function withScoutingReservations<T extends {scoutingCustody?:{reservedCompanionIds:readonly string[];reports?:readonly ScoutingReport[]}}>(state:T|null,ids:readonly string[],reports:readonly ScoutingReport[]=[]):T|null{
+ if(!state||(!ids.length&&!reports.length&&!state.scoutingCustody))return state;
+ return {...state,scoutingCustody:ids.length||reports.length?{reservedCompanionIds:ids,...(reports.length?{reports}:{})}:undefined};
 }

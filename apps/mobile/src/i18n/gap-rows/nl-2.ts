@@ -3873,4 +3873,7 @@ export const NL_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Awarded for a Party Event ranking.":"Uitgereikt voor een plaats in de ranglijst van groepsevenementen.",
  "Sign-in is busy. Please try again shortly.":"Aanmelden is druk bezet. Probeer het zo opnieuw.",
  "Hold the Wardling’s restoring ward open for longer.":"Houd de herstellende bescherming van de Wardling langer open.",
+ "Scouting report ready":"Verkenningsrapport klaar",
+ "Scouting reports ready":"Verkenningsrapporten klaar",
+ "Collect your rewards in Exploration":"Haal je beloningen op bij Verkenning",
 };

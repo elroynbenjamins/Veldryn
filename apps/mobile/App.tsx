@@ -196,6 +196,7 @@ import {msToNextBoardReset} from './src/core/server-clock';
 import {partyContractClaimableRewardIds} from './src/core/party-social';
 import {canAnnounceLiveEventStart} from './src/core/live-events';
 import {companionAttentionSummary} from './src/core/companion-attention';
+import {scoutingReportsReady} from './src/core/scouting-reports';
 import {earlyFeatureLockReason,earlyFeatureUnlocked,lockedRankingGroups,newlyUnlockedEarlyFeatures,playerFacingGameplayError,type EarlyFeatureUnlockMoment} from './src/core/feature-unlocks';
 import type {WorkingTowardDestination} from './src/core/working-toward';
 import {contextualTravelObjective} from './src/core/contextual-travel';
@@ -1283,6 +1284,7 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
   if(!shellAttention)return <SafeAreaView style={[s.safe,{backgroundColor:theme.bg}]}><StatusBar style={theme.dark?'light':'dark'}/></SafeAreaView>;
   const {companionsUnlocked,dailySuppliesUnlocked,contractsUnlocked,friendsUnlocked,socialUnlocked,guildUnlocked,companionAttention,dailySuppliesReady,forgeReadyCount,questClaims,overflowStackCount,lockedAccountDestinations,lockedRankingGroupReasons}=shellAttention;
   const storyClaimCount=questClaims.story;
+  const scoutingReadyCount=scoutingReportsReady(state,now);
   const partyContractClaims=partySocial.accountId===auth.session?.user.id&&partySocial.party?partyContractClaimableRewardIds(partySocial.contracts).length:0;
   const navigationNotifications:NavigationNotification[]=[
     ...actionableClaimNotifications({storyRewards:storyClaimCount,challengeRewards:questClaims.challenges,milestoneRewards:questClaims.milestones,overflowStacks:overflowStackCount}),
@@ -1290,6 +1292,7 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     {key:'companion-attention',kind:'companion_attention',unread:companionAttention.hasAttention},
     {key:'daily-supplies-ready',kind:'account_action',unread:dailySuppliesReady},
     {key:'equipment-crafts-ready',kind:'equipment_craft_ready',count:forgeReadyCount,unread:forgeReadyCount>0},
+    {key:'scouting-reports-ready',kind:'scouting_report_ready',count:scoutingReadyCount,unread:scoutingReadyCount>0},
     {key:'incoming-friend-requests',kind:'friend_request',count:friendsUnlocked?notificationCounts.friendRequests:0,unread:friendsUnlocked&&notificationCounts.friendRequests>0},
     {key:'profile-customization-review',kind:'profile_customization',unread:unreadUnlockCount(unlockInbox)>0},
     {key:'unread-social-chat',kind:'chat_unread',count:socialUnlocked?notificationCounts.partyChatUnread:0,unread:socialUnlocked&&notificationCounts.partyChatUnread>0},

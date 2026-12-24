@@ -11,7 +11,7 @@ function load(file,deps){
  return sandbox.exports;
 }
 const store=load('core/scouting-reservations.ts',{});
-const {useScoutingReservations}=load('online/use-scouting-reservations.ts',{react:React,'../core/scouting-reservations':store});
+const {useScoutingReservations}=load('online/use-scouting-reservations.ts',{react:React,'../core/scouting-reservations':store,'../core/scouting-reports':load('core/scouting-reports.ts',{}),'@react-native-async-storage/async-storage':{default:{getItem:async()=>null,setItem:async()=>{},removeItem:async()=>{}}}});
 const defs={UNIT_001:{name:'Ash',role:'tank',activeAbility:{name:'Guard'}},UNIT_002:{name:'Birch',role:'damage',activeAbility:{name:'Bite'}}};
 const styles=new Proxy({},{get:()=>({})});
 const {CoopDungeonCompanionSelector}=load('components/coop/CoopDungeonCompanionSelector.tsx',{

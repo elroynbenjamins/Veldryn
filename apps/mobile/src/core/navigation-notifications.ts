@@ -1,6 +1,6 @@
 import type {QuickNavDestination} from './quick-navigation';
 export type PrimaryNavigationId='home'|'character'|'skills'|'world'|'inventory'|'account';
-export type NotificationKind='friend_request'|'party_invite'|'guild_invite'|'guild_application'|'chat_unread'|'weekly_order_complete'|'story_reward_ready'|'class_challenge_reward_ready'|'quest_milestone_reward_ready'|'inventory_overflow'|'reward_ready'|'collection_unlock'|'profile_customization'|'event_reward_ready'|'account_action'|'companion_attention'|'equipment_craft_ready'|'party_contract_reward_ready'|'party_event_attention'|'guild_project_reward_ready';
+export type NotificationKind='friend_request'|'party_invite'|'guild_invite'|'guild_application'|'chat_unread'|'weekly_order_complete'|'story_reward_ready'|'class_challenge_reward_ready'|'quest_milestone_reward_ready'|'inventory_overflow'|'reward_ready'|'collection_unlock'|'profile_customization'|'event_reward_ready'|'account_action'|'companion_attention'|'equipment_craft_ready'|'scouting_report_ready'|'party_contract_reward_ready'|'party_event_attention'|'guild_project_reward_ready';
 export interface NavigationNotification{key:string;kind:NotificationKind;count?:number;unread?:boolean}
 export interface NavigationBadge{count:number;dot:boolean;display?:string}
 export type NavigationBadgeMap=Record<PrimaryNavigationId,NavigationBadge>;
@@ -27,6 +27,7 @@ export const NOTIFICATION_DESTINATIONS:Record<NotificationKind,NotificationDesti
  event_reward_ready:{primary:'account',subroute:'events.rewards',mode:'count'},
  account_action:{primary:'account',subroute:'account',mode:'dot'},
  companion_attention:{primary:'account',subroute:'companions',mode:'dot'},
+ scouting_report_ready:{primary:'skills',subroute:'skills.exploration',mode:'count'},
  equipment_craft_ready:{primary:'home',subroute:'home.forge',mode:'count'},
 };
 
@@ -87,6 +88,7 @@ export const QUICK_NOTIFICATION_DESTINATIONS:Record<NotificationKind,QuickNavDes
  event_reward_ready:'Events',
  account_action:'Account',
  companion_attention:'Companions',
+ scouting_report_ready:'Skills',
  equipment_craft_ready:'Forge',
 };
 

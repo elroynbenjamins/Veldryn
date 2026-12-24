@@ -3802,4 +3802,7 @@ export const ES_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Awarded for a Party Event ranking.":"Se otorga por un puesto en la clasificación de eventos de grupo.",
  "Sign-in is busy. Please try again shortly.":"El inicio de sesión está saturado. Inténtalo de nuevo en un momento.",
  "Hold the Wardling’s restoring ward open for longer.":"Mantén abierta más tiempo la protección curativa del Wardling.",
+ "Scouting report ready":"Informe de exploración listo",
+ "Scouting reports ready":"Informes de exploración listos",
+ "Collect your rewards in Exploration":"Recoge tus recompensas en Exploración",
 };

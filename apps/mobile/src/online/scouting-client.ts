@@ -1,6 +1,8 @@
 import {versionedFetch as fetch} from './versioned-fetch';
 import {supabase,supabasePublicEndpoint,edgeFunctionRegionHeaders} from './supabase';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {rememberScoutingAssignments} from '../core/scouting-reservations';
+import {rememberScoutingReports} from '../core/scouting-reports';
 import type {ScoutingClaimResult,ScoutingDispatchCommand,ScoutingDispatchResult,ScoutingSnapshotProjection,ScoutingResolveCommand,ScoutingResolveResult} from '../../../../backend/src/server/exploration/scouting-types';
 declare const process:{env:Record<string,string|undefined>};
 const production='https://nyjwigipamnvpdvpauuv.supabase.co';
@@ -27,8 +29,11 @@ async function request<T>(path:string,init?:RequestInit,expectedAccountId?:strin
   return payload as T;
  }finally{clearTimeout(timeout);}
 }
-// Every answer lists the assignments of all characters, so the companion screens learn from it who is away.
-const remember=(snapshot:ScoutingSnapshotProjection|undefined)=>{if(snapshot?.account?.accountId&&Array.isArray(snapshot.assignments))rememberScoutingAssignments(snapshot.account.accountId,snapshot.assignments);};
+// Every answer lists the assignments of all characters, so the companion screens learn from it who is away
+// and Home learns when a report is waiting.
+const remember=(snapshot:ScoutingSnapshotProjection|undefined)=>{if(snapshot?.account?.accountId&&Array.isArray(snapshot.assignments)){
+ rememberScoutingAssignments(snapshot.account.accountId,snapshot.assignments);void rememberScoutingReports(snapshot.account.accountId,snapshot.assignments,AsyncStorage);
+}};
 const withSnapshot=<T extends {snapshot:ScoutingSnapshotProjection}>(result:T)=>{remember(result.snapshot);return result;};
 export const scoutingClient={
  status:(expectedAccountId:string)=>request<{available:boolean}>('/scouting/status',undefined,expectedAccountId),

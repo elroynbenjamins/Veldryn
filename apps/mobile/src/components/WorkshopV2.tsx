@@ -18,6 +18,7 @@ import {equipmentStandInIconSource,equipmentStandInWeaponArtSource} from '../the
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {displayStat} from '../core/stat-display';
 import {germanPercentSpacing} from '../i18n/weapon-bonus-ux';
+import {forgeLevel,forgeRarityBonusPercent} from '../core/forge-mastery';
 import {rollMultiplierLabel,rollMultiplierStack,rollQualityLuck,rollOutcomeRibbon} from '../core/equipment-roll-outcome';
 import type {ItemRarity} from '../core/item-rarity';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -299,7 +300,9 @@ function PieceRow({piece,player,s,C,name,onPress}:{piece:WorkshopPieceV2;player:
 
 function PiecePage({piece,player,forge,state,onNavigate,openMaterial,s,C}:{piece:WorkshopPieceV2;player:WorkshopPlayerV2;forge?:Forge;state:GameState;onNavigate?:(destination:WorkingTowardDestination)=>void;openMaterial:(id:string)=>void;s:S;C:ThemeColors}){
  // Q50 Common is the neutral roll every craft starts from, and the stats the live item carries.
- const recipe=workshopRecipeV2(piece,player),stats=workshopCraftStatsV2(piece,50),odds=workshopOddsV2(),bonus=workshopBonusStatsV2(piece);
+ // A craft started now keeps this Forge rarity bonus until it is claimed, so the shown chances include it.
+ const rarityBonus=forgeRarityBonusPercent(forgeLevel(state));
+ const recipe=workshopRecipeV2(piece,player),stats=workshopCraftStatsV2(piece,50),odds=workshopOddsV2(rarityBonus),bonus=workshopBonusStatsV2(piece);
  const {w,language}=useWorkshopCopy();
  const [oddsOpen,setOddsOpen]=useState(false);
  // Met = green; not yet = muted with a lock (locked content is not an error).
@@ -337,7 +340,7 @@ function PiecePage({piece,player,forge,state,onNavigate,openMaterial,s,C}:{piece
   </View>
 
   {recipe?<DisclosureV2 title={w('Craft odds')} summary={w('Common {common} · Rare or better {rare} · Q75+ {good}',{common:workshopPercentV2(odds.rarities[0].chance),rare:workshopPercentV2(odds.rareOrBetter),good:workshopPercentV2(odds.goodOrBetter)})} expanded={oddsOpen} onToggle={()=>setOddsOpen(o=>!o)}>
-   <StatRollCardV2 piece={piece} base={stats} w={w} language={language} s={s} C={C}/>
+   <StatRollCardV2 piece={piece} base={stats} rarityBonus={rarityBonus} w={w} language={language} s={s} C={C}/>
   </DisclosureV2>:null}
 
   {recipe?<View style={[s.card,s.gapXs,{borderColor:recipe.blockers.length?C.warning:C.good}]}>
@@ -358,11 +361,11 @@ function PiecePage({piece,player,forge,state,onNavigate,openMaterial,s,C}:{piece
  * what the Forge mints, so this preview cannot drift from the claimed item.
  */
 const ROLL_QUALITY_PRESETS=[0,25,50,75,100] as const;
-function StatRollCardV2({piece,base,w,language,s,C}:{piece:WorkshopPieceV2;base:EquipmentV2BaseStats;w:Copy;language:Language;s:S;C:ThemeColors}){
+function StatRollCardV2({piece,base,rarityBonus,w,language,s,C}:{piece:WorkshopPieceV2;base:EquipmentV2BaseStats;rarityBonus:number;w:Copy;language:Language;s:S;C:ThemeColors}){
  // Q50 Common is the neutral roll: both multipliers are exactly 1.
  const [quality,setQuality]=useState<number>(50);
  const [rarity,setRarity]=useState<ItemRarity>('common');
- const ribbon=useMemo(()=>rollOutcomeRibbon(piece.id),[piece.id]);
+ const ribbon=useMemo(()=>rollOutcomeRibbon(piece.id,rarityBonus),[piece.id,rarityBonus]);
  const stack=useMemo(()=>rollMultiplierStack(piece.id,1,rarity,quality),[piece.id,rarity,quality]);
  // Within the previewed rarity, so the figure keeps discriminating at the top end.
  const luck=useMemo(()=>rollQualityLuck(quality),[quality]);

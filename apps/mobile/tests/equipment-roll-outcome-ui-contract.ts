@@ -31,6 +31,9 @@ ok(workshop.includes('<StatRollCardV2'),'The stat roll card must actually be ren
 ok(workshop.includes('rollMultiplierStack('),'The Workshop stack must come from the shared module');
 ok(workshop.includes('rollQualityLuck('),'The Workshop must tell the player how the previewed roll compares');
 ok(!workshop.includes('rollOutcomeLuck'),'The Workshop must compare within the previewed rarity, not across the table');
+ok(workshop.includes('rarityBonus=forgeRarityBonusPercent(forgeLevel(state))')&&workshop.includes('workshopOddsV2(rarityBonus)')
+  &&workshop.includes('rarityBonus={rarityBonus}')&&workshop.includes('rollOutcomeRibbon(piece.id,rarityBonus)'),
+  'The summary line and the rarity chips must both use the player\u2019s own Forge rarity bonus');
 ok(workshop.includes('rollOutcomeRibbon('),'The Workshop rarity chips must come from the item\u2019s own rarity table');
 {
   // Reading order carries the arithmetic, so assert the four rungs appear in order.

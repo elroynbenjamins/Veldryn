@@ -60,9 +60,10 @@ export function rollOutcomeMultiplier(itemId:string,rarity:ItemRarity,quality:nu
   return craftedRarityStatMultiplier(itemId,rarity)*qualityMultiplier(quality);
 }
 
-/** Every rarity this recipe can roll, as windows on one shared scale. */
-export function rollOutcomeRibbon(itemId:string):RollOutcomeRibbon{
-  const outcomes=craftedGearRarityOutcomes(itemId);
+/** Every rarity this recipe can roll, as windows on one shared scale. Pass the crafter's Forge
+ * rarity bonus wherever the chances are shown: the Forge stores it on the job and mints with it. */
+export function rollOutcomeRibbon(itemId:string,forgeRarityBonusPercent=0):RollOutcomeRibbon{
+  const outcomes=craftedGearRarityOutcomes(itemId,forgeRarityBonusPercent);
   const lo=qualityMultiplier(ROLL_QUALITY_FLOOR),hi=qualityMultiplier(ROLL_QUALITY_CEILING);
   const floor=Math.min(...outcomes.map(row=>row.statMultiplier*lo));
   const ceiling=Math.max(...outcomes.map(row=>row.statMultiplier*hi));

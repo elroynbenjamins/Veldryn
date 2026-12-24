@@ -32,7 +32,7 @@ export const EQ2_RARITY_ROLLS:ReadonlyArray<{rarity:ItemRarity;chance:number;sta
 export const isEq2GearId=(itemId:string)=>itemId.startsWith('EQ2_');
 function rollTable(itemId:string){return isEq2GearId(itemId)?EQ2_RARITY_ROLLS:forgeRarityRolls;}
 /** Raise Rare+ odds proportionally, taking the difference from Common. */
-function forgeOdds(bonusPercent:number,rolls:ReadonlyArray<{rarity:ItemRarity;chance:number}>=forgeRarityRolls){
+export function forgeOdds(bonusPercent:number,rolls:ReadonlyArray<{rarity:ItemRarity;chance:number}>=forgeRarityRolls){
  const factor=1+([0,5,10,15].includes(bonusPercent)?bonusPercent:0)/100;
  const elevated=rolls.map(row=>({rarity:row.rarity,chance:row.rarity==='common'?0:row.rarity==='uncommon'?row.chance:row.chance*factor}));
  const sum=elevated.reduce((total,row)=>total+row.chance,0);

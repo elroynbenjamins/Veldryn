@@ -47337,6 +47337,7 @@ function rarityAdjustedBonusRange(base, rarity) {
 
 // ../apps/mobile/src/core/weapon-bonus-rolls.ts
 var WEAPON_BONUS_ROLL_VERSION = 11;
+var isWeaponBonusRollVersion = (version) => typeof version === "number" && Number.isInteger(version) && version >= 1 && version <= WEAPON_BONUS_ROLL_VERSION;
 var WEAPON_BONUS_LABELS = {
   maxHp: "Max HP",
   armor: "Armor",
@@ -47532,6 +47533,7 @@ function normalizeWeaponBonuses(itemId, rarity, raw2, version = WEAPON_BONUS_ROL
 
 // ../apps/mobile/src/core/equipment-bonus-rolls.ts
 var EQUIPMENT_BONUS_ROLL_VERSION = 11;
+var isEquipmentBonusRollVersion = (version) => typeof version === "number" && Number.isInteger(version) && version >= 1 && version <= EQUIPMENT_BONUS_ROLL_VERSION;
 var TIER_ONE_BONUS_ROLL_VERSIONS = [5, 6, 7, 9, 10, 11];
 var SHARED_OFFHAND_BONUS_ROLL_VERSION = 8;
 var sharedCandidates = new Map(EQ2_SHARED_OFFHAND_CANDIDATES.map((p) => [p.id, p]));
@@ -47672,7 +47674,7 @@ function rollSharedOffhandBonuses(itemId, rarity, receiptKey, trustedRoll) {
   return result;
 }
 function normalizeEquipmentBonuses(itemId, rarity, raw2, version) {
-  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 8 && version !== 9 && version !== 10 && version !== 11) return void 0;
+  if (!isEquipmentBonusRollVersion(version)) return void 0;
   const cfg = equipmentBonusConfig(itemId, rarity, version);
   if (!cfg || !Array.isArray(raw2) || raw2.length !== cfg.count) return void 0;
   if (version === 8 && raw2[0]?.stat !== sharedOffhandBonusConfig(itemId, rarity)?.preferred) return void 0;
@@ -48009,7 +48011,7 @@ function normalizeCraftedGearInstances(raw2) {
       if (item.type !== "gear") return [];
       const rarity = ["common", "uncommon", "rare", "epic", "legendary", "mythic"].includes(row.rarity) ? row.rarity : itemRarity(item);
       const enhancement = row.enhancement && typeof row.enhancement === "object" ? row.enhancement : {};
-      const version = row.weaponBonusRollVersion === 1 || row.weaponBonusRollVersion === 2 || row.weaponBonusRollVersion === 3 || row.weaponBonusRollVersion === 4 || row.weaponBonusRollVersion === 5 || row.weaponBonusRollVersion === 6 || row.weaponBonusRollVersion === 7 || row.weaponBonusRollVersion === 8 || row.weaponBonusRollVersion === 9 || row.weaponBonusRollVersion === 10 || row.weaponBonusRollVersion === 11 ? row.weaponBonusRollVersion : row.weaponBonusRollVersion === void 0 && Array.isArray(row.weaponBonuses) ? 1 : void 0;
+      const version = isWeaponBonusRollVersion(row.weaponBonusRollVersion) ? row.weaponBonusRollVersion : row.weaponBonusRollVersion === void 0 && Array.isArray(row.weaponBonuses) ? 1 : void 0;
       const quality = isValidCraftedGearQuality(row.quality) ? row.quality : void 0;
       const gatheringRoll = normalizeWorldBossGatheringRoll(item.id, rarity, quality, row.gatheringRoll);
       return [{
@@ -48024,7 +48026,7 @@ function normalizeCraftedGearInstances(raw2) {
         weaponBonuses: version ? normalizeWeaponBonuses(item.id, rarity, row.weaponBonuses, version) : void 0,
         weaponBonusRollVersion: version,
         equipmentBonuses: normalizeEquipmentBonuses(item.id, rarity, row.equipmentBonuses, row.equipmentBonusRollVersion),
-        equipmentBonusRollVersion: row.equipmentBonusRollVersion === 1 || row.equipmentBonusRollVersion === 2 || row.equipmentBonusRollVersion === 3 || row.equipmentBonusRollVersion === 4 || row.equipmentBonusRollVersion === 5 || row.equipmentBonusRollVersion === 6 || row.equipmentBonusRollVersion === 7 || row.equipmentBonusRollVersion === 8 || row.equipmentBonusRollVersion === 9 || row.equipmentBonusRollVersion === 10 || row.equipmentBonusRollVersion === 11 ? row.equipmentBonusRollVersion : void 0,
+        equipmentBonusRollVersion: isEquipmentBonusRollVersion(row.equipmentBonusRollVersion) ? row.equipmentBonusRollVersion : void 0,
         acquireSource: row.acquireSource === "world_boss_chest" && isWorldBossGatheringItemId(item.id) ? "world_boss_chest" : "craft",
         ...gatheringRoll ? { gatheringRoll } : {},
         sourceReceiptKey: String(row.sourceReceiptKey ?? row.id).slice(0, 200),

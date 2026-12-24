@@ -1,5 +1,6 @@
 import {EQ2_GEAR_RECIPES} from '../content/equipment-v2-items';
 import {sharedOffhandBonusConfig,equipmentBonusRange,equipmentBonusConfig,equipmentBonusMintVersion} from './equipment-bonus-rolls';
+import {EQ2_RARITY_ROLLS,forgeOdds} from './crafted-gear-rarity';
 import {weaponBonusConfig,weaponBonusRange,WEAPON_BONUS_ROLL_VERSION,WEAPON_BONUS_LABELS,type WeaponBonusStat} from './weapon-bonus-rolls';
 import type {ClassId,GameState,GearSlot} from './types';
 import type {LaunchProfessionV2} from '../content/equipment-v2-launch-preview-types';
@@ -169,9 +170,12 @@ export function workshopBonusStatsV2(piece:WorkshopPieceV2){
 
 /** P(quality ≥ q) for Q = floor(u^1.25 × 101), capped at 100. */
 export function workshopQualityChanceV2(q:number){return q<=0?1:q>100?0:1-Math.pow(q/101,.8);}
-export function workshopOddsV2(){
- return {rarities:EQUIPMENT_V2_RARITIES.map(r=>({rarity:r.rarity,chance:r.chance})),
-  rareOrBetter:EQUIPMENT_V2_RARITIES.filter(r=>!['common','uncommon'].includes(r.rarity)).reduce((n,r)=>n+r.chance,0),
+/** Rarity chances of a Workshop craft at the crafter's Forge rarity bonus, from the table the Forge mints with. */
+export function workshopOddsV2(forgeRarityBonusPercent=0){
+ const odds=forgeOdds(forgeRarityBonusPercent,EQ2_RARITY_ROLLS);
+ const rarities=EQUIPMENT_V2_RARITIES.map(r=>({rarity:r.rarity,chance:odds.find(o=>o.rarity===r.rarity)!.chance}));
+ return {rarities,
+  rareOrBetter:rarities.filter(r=>!['common','uncommon'].includes(r.rarity)).reduce((n,r)=>n+r.chance,0),
   goodOrBetter:workshopQualityChanceV2(75)};
 }
 

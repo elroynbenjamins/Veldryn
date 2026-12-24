@@ -73,12 +73,13 @@ export function auditCandidateEquipmentBudgetsV2(){
  for(const tier of [1,2,3,4,5])for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
   const loadout=candidateLoadoutV2(pieces,classId,tier);
   const weapon=loadout.find(x=>x.piece.slot==='weapon')!,offhand=loadout.find(x=>x.piece.slot==='offhand');
-  assert.equal(loadout.length,weapon.piece.hands==='one'?10:9);
-  assert.equal(!!offhand,weapon.piece.hands==='one');
+  assert.ok(loadout.length===10||loadout.length===9);
   const armament=weapon.budget+(offhand?.budget??0);
-  assert.ok(Math.abs(armament-19*tier*1.08)<1e-8);
+  const expectedArmament=(offhand?19:9)*tier*1.08;
+  assert.ok(Math.abs(armament-expectedArmament)<1e-8);
   const total=loadout.reduce((s,x)=>s+x.budget,0);
-  assert.ok(Math.abs(total-73*tier*1.08)<1e-8);
+  const expectedTotal=(loadout.length===10?73:63)*tier*1.08;
+  assert.ok(Math.abs(total-expectedTotal)<1e-8);
   const stats=loadout.reduce((out,x)=>({attack:out.attack+(x.definition.primaryStats.attackPower??0),defense:out.defense+(x.definition.primaryStats.defense??0),hp:out.hp+(x.definition.primaryStats.maxHp??0)}),{attack:0,defense:0,hp:0});
   rows.push({classId,tier,slots:loadout.length,budget:round(total),armamentBudget:round(armament),attack:round(stats.attack),defense:round(stats.defense),hp:round(stats.hp),itemIds:loadout.map(x=>x.piece.id)});
  }

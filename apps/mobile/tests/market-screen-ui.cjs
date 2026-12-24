@@ -31,7 +31,6 @@ test('it is the Resources counter: two tabs, 2.0 primitives, compact rows',()=>{
  assert.ok(!/\{id:'deliveries'/.test(screen),
   'Deliveries belongs to the hub now');
  assert.match(screen,/title=\{a\('Resources'\)\}/);
- assert.match(screen,/FilterChipV2/);
  // Compact rows, not stacked cards.
  assert.match(screen,/row:\{flexDirection:'row',alignItems:'center'/);
  assert.match(screen,/minHeight:touchTargetMin/);
@@ -85,9 +84,7 @@ test('the sell form states amount, price range and the fee before listing',()=>{
  assert.match(screen,/You receive \{net\} Gold/);
  assert.match(screen,/Sold in lots of \{lot\}/);
  assert.match(screen,/\{used\} of \{cap\} listings used/);
- // Price anchors: the floor, the live lowest, and the ceiling.
- assert.match(screen,/anchors\.map\(anchor=><FilterChipV2/);
- assert.match(screen,/setPrice\(String\(anchor\.unitGold\)\)/);
+ assert.match(screen,/setPrice\(String\(guide\.bestUnitGold\)\)/,'one tap for the live lowest price');
  // The List button is disabled until the server would accept the offer.
  assert.match(screen,/canList=.*priceInRange/s);
  assert.match(screen,/disabled=\{!canList\|\|busy\}/);
@@ -134,35 +131,17 @@ test('the Market entry appears only when the server says the Market is open',()=
  assert.match(read('src/core/release-flags.ts'),/export const PLAYER_MARKET_RELEASED=false;/);
 });
 
-test('lot choices, the fee and the price anchors match what the server settles',()=>{
- const module=require('node:module');
- const source=screen.slice(screen.indexOf('export function lotChoices'),
-  screen.indexOf('export function MarketScreen'));
- const compiled=source
-  .replace(/:\s*Array<\{[^}]*\}>/g,'')
-  .replace(/:\s*MarketMaterial\|null/g,'')
-  .replace(/:\s*number\[\]/g,'').replace(/:number/g,'').replace(/<number>/g,'')
-  .replace(/export function/g,'function');
- const sandbox=new module.Module('market-screen-helpers');
- sandbox._compile(compiled+'\nmodule.exports={lotChoices,marketFeeGold,sellPriceAnchors};',
-  'market-screen-helpers.js');
- const {lotChoices,marketFeeGold,sellPriceAnchors}=sandbox.exports;
-
- assert.deepEqual(lotChoices(50,10),[10,50]);
- assert.deepEqual(lotChoices(9,10),[]);
- assert.deepEqual(lotChoices(37,5),[5,25,35]);
+test('the fee matches what the server settles',()=>{
+ const from=screen.indexOf('export function marketFeeGold'),source=screen.slice(from,screen.indexOf('\n}\n',from)+3).replace(/:number/g,'').replace('export ','');
+ const marketFeeGold=new Function(source+';return marketFeeGold;')();
  assert.equal(marketFeeGold(200),10);
  assert.equal(marketFeeGold(1),1,'the fee always rounds up, as the SQL does');
  assert.equal(marketFeeGold(0),0);
+});
 
- const band={approved:true,minUnitPrice:190,maxUnitPrice:1140};
- assert.deepEqual(sellPriceAnchors({...band,bestUnitGold:204}).map(row=>[row.id,row.unitGold]),
-  [['floor',190],['match',204],['ceiling',1140]]);
- assert.deepEqual(sellPriceAnchors({...band,bestUnitGold:null}).map(row=>row.id),
-  ['floor','ceiling'],'nothing listed means there is no lowest price to match');
- assert.deepEqual(sellPriceAnchors({...band,bestUnitGold:190}).map(row=>row.id),
-  ['floor','ceiling'],'a lowest price that IS the floor must not be a second chip');
- assert.deepEqual(sellPriceAnchors({approved:false}),[],
-  'an untradable material offers no prices at all');
- assert.deepEqual(sellPriceAnchors(null),[]);
+test('amounts are typed or counted with − and +, never suggested (owner, 2026-12-24)',()=>{
+ for(const file of [screen,popup]){assert.match(file,/<AmountField /);assert.ok(!file.includes('FilterChipV2'),'no suggested amounts or prices');}
+ // Selling counts in lots and never above the stack.
+ assert.match(screen,/max=\{sellable\} unit=\{lot\}/);
+ assert.match(screen,/quantity%lot===0&&quantity<=sellable/);
 });

@@ -1,6 +1,7 @@
 import {useMemo,useState,type ReactNode} from 'react';
 import {Pressable,StyleSheet,Text,TextInput,View} from 'react-native';
-import {FilterChipV2,TabsV2} from '../components/GameUiV2';
+import {AmountField} from '../components/AmountField';
+import {TabsV2} from '../components/GameUiV2';
 import {GoldIcon} from '../components/GoldIcon';
 import {LoadingState} from '../components/LoadingState';
 import {GoldRange,MarketPopup} from '../components/MarketPopup';
@@ -41,21 +42,9 @@ export function MarketBuyPopup({language,itemId,name,material,gold,error,busy,on
  const limit=tab==='advanced'?Number(highest)||0:0;
  const wanted=Number(amount)||0,most=mostMarketUnits(offers,gold,limit),plan=planMarketPurchase(offers,wanted,limit);
  const buyable=offers.some(offer=>!offer.mine),tooPoor=plan.totalGold>gold;
- const step=(by:number)=>setAmount(String(Math.min(Math.max(1,wanted+by),Math.max(1,most))));
-
  const amountField=<>
   <Text style={s.label}>{a('How many do you want to buy?')}</Text>
-  <View style={s.line}>
-   <TextInput accessibilityLabel={a('How many do you want to buy?')} keyboardType="number-pad" value={amount}
-    onChangeText={text=>setAmount(digits(text))} selectTextOnFocus editable={!busy} style={[s.input,s.flex]}/>
-   {([[-1,'−'],[1,'+']] as const).map(([by,sign])=>{const off=busy||(by<0?wanted<=1:wanted>=most);
-    return <Pressable key={sign} accessibilityRole="button" accessibilityLabel={by<0?a('Less'):a('More')} accessibilityState={{disabled:off}}
-     disabled={off} onPress={()=>step(by)} style={({pressed})=>[s.step,off&&s.off,pressed&&s.pressed]}><Text accessible={false} style={s.sign}>{sign}</Text></Pressable>;})}
-  </View>
-  <View style={s.chips}>
-   {[10,100,1000].filter(value=>value<most).map(value=><FilterChipV2 key={value} domain="social" label={n(value)} selected={wanted===value} disabled={busy} onPress={()=>setAmount(String(value))}/>)}
-   {most>1?<FilterChipV2 domain="social" label={a('Max')+' '+n(most)} selected={wanted===most} disabled={busy} onPress={()=>setAmount(String(most))}/>:null}
-  </View>
+  <AmountField label={a('How many do you want to buy?')} value={amount} onChange={setAmount} max={most} disabled={busy} less={a('Less')} more={a('More')}/>
  </>;
  const total=<View style={s.total}>
   <View style={s.line}><Text style={[s.label,s.flex]}>{a('Total')}</Text><GoldIcon size={20}/><Text style={[s.sum,tooPoor&&{color:C.warning}]}>{n(plan.totalGold)}</Text></View>
@@ -127,9 +116,7 @@ function styles(C:ThemeColors){return StyleSheet.create({
  warn:{...typography.caption,color:C.warning,textAlign:'center'},
  yours:{...typography.caption,color:C.accent},
  input:{minHeight:touchTargetMin,borderWidth:1,borderColor:C.line,borderRadius:8,paddingHorizontal:spacing.sm,color:C.text,backgroundColor:C.panel2,fontVariant:['tabular-nums']},
- step:{width:touchTargetMin,height:touchTargetMin,borderRadius:8,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2,alignItems:'center',justifyContent:'center'},
- sign:{...typography.title,color:C.text},off:{opacity:.4},pressed:{opacity:.7},
- chips:{flexDirection:'row',flexWrap:'wrap',gap:spacing.xs},
+ pressed:{opacity:.7},
  total:{gap:2,borderTopWidth:1,borderTopColor:C.line,paddingTop:spacing.sm},
  sum:{...typography.hero,color:C.text,fontVariant:['tabular-nums']},
  tiles:{flexDirection:'row',gap:spacing.sm},

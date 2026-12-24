@@ -4,9 +4,9 @@ const assert=require('node:assert/strict'),test=require('node:test'),fs=require(
 const ts=require('typescript'),React=require('react'),{act,create}=require('react-test-renderer');
 globalThis.IS_REACT_ACT_ENVIRONMENT=true;
 const warn=console.error;console.error=(...a)=>String(a[0]).includes('react-test-renderer is deprecated')?undefined:warn(...a);
-const h=React.createElement,pass=name=>props=>h(name,props,props.children);
+const h=React.createElement;
 let server;const calls=[];
-const real=new Map(['src/screens/MarketScreen.tsx','src/screens/MarketBuyPopup.tsx','src/online/market.ts','src/core/market-book.ts'].map(f=>[path.basename(f).replace(/\.tsx?$/,''),f])),cache=new Map();
+const real=new Map(['src/screens/MarketScreen.tsx','src/screens/MarketBuyPopup.tsx','src/online/market.ts','src/core/market-book.ts','src/core/hold-step.ts','src/components/AmountField.tsx'].map(f=>[path.basename(f).replace(/\.tsx?$/,''),f])),cache=new Map();
 const fields=new Proxy({},{get:()=>new Proxy({},{get:()=>undefined})});
 const stubs={
  react:React,'react/jsx-runtime':require('react/jsx-runtime'),
@@ -17,7 +17,7 @@ const stubs={
  ThemeContext:{useGameTheme:()=>new Proxy({},{get:()=>'#000'})},theme:{spacing:fields,typography:fields,touchTargetMin:44},
  SocialActionButton:{SocialActionButton:p=>h('Button',p,p.label)},LoadingState:{LoadingState:p=>h('Loading',p)},
  MarketPopup:{MarketPopup:p=>h('Popup',p,p.children,p.footer),GoldRange:()=>null},
- GameUiV2:{TabsV2:p=>h('Tabs',p),FilterChipV2:pass('Chip'),ScreenHeadingV2:()=>null,ScreenTitleV2:()=>null},
+ GameUiV2:{TabsV2:p=>h('Tabs',p),ScreenHeadingV2:()=>null,ScreenTitleV2:()=>null},
  ItemQuickInspect:{ItemQuickInspect:p=>p.itemId?h('Inspect',p):null},
 };
 function load(name){
@@ -83,4 +83,20 @@ test('the item window opens inside the buy popup and the amount survives it',asy
  await act(async()=>s.find('Button',p=>p.label==='Inspect item')[0].props.onPress());
  assert.equal(s.popup().findAll(x=>x.type==='Inspect').length,1);
  await act(async()=>s.find('Inspect',()=>true)[0].props.onClose());assert.equal(s.buyLabel(),'Buy 20 for 120 Gold');await s.end();
+});
+test('− and + count one by one, and faster and faster while they are held',async t=>{
+ t.mock.timers.enable({apis:['setInterval']});
+ const s=await open(()=>ok(book('A',[5000,2])));await s.row('A');
+ const plus=()=>s.find('Pressable',p=>p.accessibilityLabel==='More')[0].props,tick=ms=>act(async()=>t.mock.timers.tick(ms));
+ await act(async()=>plus().onPress());assert.equal(s.buyLabel(),'Buy 2 for 4 Gold');
+ await act(async()=>plus().onLongPress());await tick(70*8);assert.equal(s.buyLabel(),'Buy 11 for 22 Gold');
+ await tick(70*9);assert.equal(s.buyLabel(),'Buy 100 for 200 Gold','in tens, on round numbers');
+ await act(async()=>plus().onPressOut());await tick(5000);assert.equal(s.buyLabel(),'Buy 100 for 200 Gold','letting go stops it');
+ await act(async()=>plus().onLongPress());await tick(20000);assert.equal(s.buyLabel(),'Buy 5000 for 10000 Gold','never more than there is');
+ await act(async()=>plus().onPressOut());await act(async()=>s.find('Pressable',p=>p.accessibilityLabel==='Less')[0].props.onLongPress());await tick(20000);assert.equal(s.buyLabel(),'Buy 1 for 2 Gold');
+ await s.end();
+});
+test('selling counts in lots and stops at the last whole lot',()=>{
+ const {heldStep}=load('hold-step');
+ assert.deepEqual([heldStep(10,1,0,10,45),heldStep(40,1,0,10,45),heldStep(13,1,0,10,45),heldStep(10,-1,0,10,40),heldStep(0,-1,30,1,0),heldStep(37,-1,0,10,40)],[20,45,20,10,0,30]);
 });

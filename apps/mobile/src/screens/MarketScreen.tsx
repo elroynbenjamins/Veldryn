@@ -7,11 +7,12 @@ import {ResourceIcon} from '../components/ResourceIcon';
 import {ItemArtwork} from '../components/ItemArtwork';
 import {SocialActionButton} from '../components/SocialActionButton';
 import {LoadingState} from '../components/LoadingState';
+import {AmountField} from '../components/AmountField';
 import {GoldRange,MarketPopup} from '../components/MarketPopup';
 import {ItemQuickInspect} from '../components/ItemQuickInspect';
 import {MarketBuyPopup} from './MarketBuyPopup';
 import type {MarketPurchasePlan} from '../core/market-book';
-import {FilterChipV2,ScreenHeadingV2,ScreenTitleV2,TabsV2} from '../components/GameUiV2';
+import {ScreenHeadingV2,ScreenTitleV2,TabsV2} from '../components/GameUiV2';
 import {useGameTheme} from '../theme/ThemeContext';
 import {spacing,typography,touchTargetMin,type ThemeColors} from '../theme/theme';
 import {
@@ -71,42 +72,10 @@ function sellableStacks(state:GameState,tradable:readonly string[]):SellableStac
  return rows;
 }
 
-/** Whole-lot amounts a seller can pick without typing: the minimum, useful
- * multiples of it, and everything they hold. */
-export function lotChoices(available:number,minimumLot:number):number[]{
- if(!Number.isSafeInteger(available)||available<minimumLot||minimumLot<1)return [];
- const choices=new Set<number>([minimumLot]);
- for(const multiple of [5,10,25]){
-  const amount=minimumLot*multiple;
-  if(amount<=available)choices.add(amount);
- }
- choices.add(available-available%minimumLot);
- return [...choices].filter(value=>value>=minimumLot&&value<=available).sort((a,b)=>a-b);
-}
-
 /** The seller's fee, rounded up, exactly as the server settles it. */
 export function marketFeeGold(gross:number,basisPoints=500):number{
  if(!Number.isSafeInteger(gross)||gross<1)return 0;
  return Math.ceil(gross*basisPoints/10_000);
-}
-
-/**
- * The prices a seller can choose without thinking about the corridor: the
- * floor, the cheapest live listing (so they can undercut or match it), and the
- * ceiling. "Match lowest" is omitted when nothing is listed or when the lowest
- * sits on an edge, because a duplicate anchor is noise rather than a choice.
- */
-export function sellPriceAnchors(material:MarketMaterial|null):Array<{id:string;label:string;unitGold:number}>{
- if(!material?.approved||!material.minUnitPrice||!material.maxUnitPrice)return [];
- const anchors:Array<{id:string;label:string;unitGold:number}>=[
-  {id:'floor',label:'Floor',unitGold:material.minUnitPrice},
- ];
- const lowest=material.bestUnitGold;
- if(typeof lowest==='number'&&lowest>material.minUnitPrice&&lowest<material.maxUnitPrice){
-  anchors.push({id:'match',label:'Match lowest',unitGold:lowest});
- }
- anchors.push({id:'ceiling',label:'Ceiling',unitGold:material.maxUnitPrice});
- return anchors;
 }
 
 export function MarketScreen({state,online,onRefresh,onBack,initialStatus,preview}:{
@@ -136,7 +105,7 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
  const [inspecting,setInspecting]=useState(false);
  const [selected,setSelected]=useState<SellableStack|null>(null);
  const [guide,setGuide]=useState<MarketMaterial|null>(null);
- const [quantity,setQuantity]=useState(0),[price,setPrice]=useState('');
+ const [amount,setAmount]=useState(''),[price,setPrice]=useState('');
  const [loading,setLoading]=useState(false),[busy,setBusy]=useState(false);
  const [error,setError]=useState(''),[notice,setNotice]=useState('');
  const running=useRef(false),generation=useRef(0);
@@ -194,7 +163,7 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
  };
 
  const choose=async(stack:SellableStack|null)=>{
-  setSelected(stack);setGuide(null);setQuantity(0);setPrice('');setError('');setNotice('');
+  setSelected(stack);setGuide(null);setAmount('');setPrice('');setError('');setNotice('');
   const mine=++popup.current;
   if(!stack)return;
   try{
@@ -202,8 +171,7 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
    if(mine!==popup.current)return;
    setGuide(next);
    if(next.approved&&next.minimumLot){
-    const choices=lotChoices(stack.quantity,next.minimumLot);
-    setQuantity(choices[0]??0);
+    setAmount(stack.quantity<next.minimumLot?'':String(next.minimumLot));
     setPrice(String(next.minUnitPrice??''));
    }
   }catch(e){if(mine===popup.current)setError(marketErrorMessage(e));}
@@ -221,12 +189,12 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
  const found=term?depth.entries.filter(row=>name(row.itemId).toLocaleLowerCase(language).includes(term)):depth.entries;
 
  const unitGold=Number(price.replace(/[^0-9]/g,''))||0;
+ const quantity=Number(amount)||0,lot=guide?.minimumLot??1,sellable=selected?selected.quantity-selected.quantity%lot:0;
  const gross=unitGold*quantity;
  const fee=marketFeeGold(gross,status.feeBasisPoints);
- const anchors=sellPriceAnchors(guide);
  const priceInRange=!!guide?.approved&&!!guide.minUnitPrice&&!!guide.maxUnitPrice
   &&unitGold>=guide.minUnitPrice&&unitGold<=guide.maxUnitPrice;
- const canList=!!selected&&!!guide?.approved&&quantity>0&&priceInRange
+ const canList=!!selected&&!!guide?.approved&&quantity>0&&quantity%lot===0&&quantity<=sellable&&priceInRange
   &&status.activeOffers<status.maxActiveOffers&&online;
 
  const submitListing=()=>guard(async()=>{
@@ -357,26 +325,20 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
      error={error?a(error):''} busy={busy} reduceMotion={state.settings.reduceMotion} onClose={()=>void choose(null)}
      footer={guide?.approved?<SocialActionButton primary label={a('List it')} busy={busy}
       disabled={!canList||busy} onPress={submitListing}/>:undefined}>
-    <Text style={s.muted}>{a('{count} available',{count:n(selected.quantity)})}</Text>
+    <Text style={quantity>selected.quantity?s.error:s.muted}>{a('{count} available',{count:n(selected.quantity)})}</Text>
     {!guide&&!error?<LoadingState compact label={a('Checking the price range…')}/>:null}
     {guide&&!guide.approved?<Text style={s.muted}>{a('This material cannot be listed.')}</Text>:null}
     {guide?.approved?<>
      <Text style={s.label}>{a('Amount')}</Text>
-     <View style={s.chips}>
-      {lotChoices(selected.quantity,guide.minimumLot??1).map(value=>
-       <FilterChipV2 key={value} domain="social" label={n(value)} selected={quantity===value}
-        disabled={busy} onPress={()=>setQuantity(value)}/>)}
-     </View>
-     <Text style={s.muted}>{a('Sold in lots of {lot}.',{lot:n(guide.minimumLot??1)})}</Text>
+     <AmountField label={a('Amount')} value={amount} onChange={setAmount} max={sellable} unit={lot} disabled={busy} less={a('Less')} more={a('More')}/>
+     {lot>1?<Text style={quantity&&quantity%lot?s.error:s.muted}>{a('Sold in lots of {lot}.',{lot:n(lot)})}</Text>:null}
      <Text style={s.label}>{a('Price for one')}</Text>
-     <View style={s.chips}>
-      {anchors.map(anchor=><FilterChipV2 key={anchor.id} domain="social"
-       label={a(anchor.label)+' '+n(anchor.unitGold)} selected={unitGold===anchor.unitGold}
-       disabled={busy} onPress={()=>setPrice(String(anchor.unitGold))}/>)}
+     <View style={s.line}>
+      <TextInput accessibilityLabel={a('Price for one')} keyboardType="number-pad"
+       value={price} onChangeText={text=>setPrice(text.replace(/[^0-9]/g,'').slice(0,9))}
+       placeholder={String(guide.minUnitPrice??'')} placeholderTextColor={C.muted} style={[s.input,s.flex]}/>
+      {guide.bestUnitGold?<SocialActionButton label={a('Lowest price')} disabled={busy} onPress={()=>setPrice(String(guide.bestUnitGold))}/>:null}
      </View>
-     <TextInput accessibilityLabel={a('Price for one')} keyboardType="number-pad"
-      value={price} onChangeText={text=>setPrice(text.replace(/[^0-9]/g,'').slice(0,9))}
-      placeholder={String(guide.minUnitPrice??'')} placeholderTextColor={C.muted} style={s.input}/>
      <Text style={priceInRange||!unitGold?s.muted:s.error}>
       {a('Allowed: {min}–{max} Gold each',{min:n(guide.minUnitPrice??0),max:n(guide.maxUnitPrice??0)})}</Text>
      <View style={s.summary}>
@@ -401,7 +363,7 @@ function styles(C:ThemeColors){return StyleSheet.create({
  rowTitle:{...typography.bodyStrong,color:C.text},
  rowMeta:{...typography.caption,color:C.muted,fontVariant:['tabular-nums']},
  chevron:{...typography.title,color:C.muted},
- chips:{flexDirection:'row',flexWrap:'wrap',gap:spacing.xs},
+ line:{flexDirection:'row',alignItems:'center',gap:spacing.sm},
  label:{...typography.bodyStrong,color:C.text},
  input:{minHeight:touchTargetMin,borderWidth:1,borderColor:C.line,borderRadius:8,
   paddingHorizontal:spacing.sm,color:C.text,backgroundColor:C.panel2},

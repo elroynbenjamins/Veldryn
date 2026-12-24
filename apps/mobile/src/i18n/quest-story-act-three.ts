@@ -99,9 +99,9 @@ const authoredChapterThreeQuestCopy={
   "QST_013": {
     "name": [
       "Oathglass Road",
-      "Die Straße von Oathglass",
-      "El camino de Oathglass",
-      "De weg van Oathglass",
+      "Die Eidglasstraße",
+      "El camino de cristal jurado",
+      "De Eedglasweg",
       "La strada del vetro del giuramento",
       "La route du verre du serment",
       "Дорога клятвостекла",

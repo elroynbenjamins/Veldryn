@@ -276,9 +276,9 @@ export const guildActivityUiRows={
     "Lonca Etkinliği ayrıntıları"
   ],
   "Guild Quests, Muster and completed Projects sustain this meter.": [
-    "Gildenquests, Muster und abgeschlossene Projekte erhalten diesen Wert.",
+    "Gildenquests, Versammlung und abgeschlossene Projekte erhalten diesen Wert.",
     "Las misiones, el recuento y los proyectos completados mantienen esta actividad.",
-    "Gildeopdrachten, Muster en voltooide projecten houden deze meter op peil.",
+    "Gildeopdrachten, Appèl en voltooide projecten houden deze meter op peil.",
     "Missioni, appello e progetti completati mantengono questa attività.",
     "Quêtes, rassemblement et projets terminés maintiennent cette activité.",
     "Задания гильдии, сбор и завершённые проекты поддерживают активность.",

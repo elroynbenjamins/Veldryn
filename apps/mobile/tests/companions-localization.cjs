@@ -53,7 +53,7 @@ assert.equal(translateCompanion('es','+{value0} XP / eligible companion / day',{
 assert.equal(translateCompanion('es','Housing Tier {value0} · Companion level cap {value1}',{value0:2,value1:35}),'Alojamiento de categoría 2 · Nivel máximo del compañero: 35');
 assert.equal(translateCompanion('es','Training claims cap at 7 days; Essence claims cap at 2 weeks. Training excludes busy companions.'),'Las recompensas de entrenamiento se acumulan hasta 7 días y las de esencia hasta 2 semanas. Los compañeros ocupados no reciben entrenamiento.');
 assert.equal(translateCompanion('es','The pet remains owned account-wide; this only changes the stronger active bonus.'),'Conservas la mascota en toda la cuenta; este cambio solo afecta a la bonificación activa más potente.');
-assert.equal(companionGuidanceText('es','Fish at Silverbrook Shoal and River Eel Pool once each (Fishing 8).'),'Pesca una vez en Silverbrook Shoal y otra en River Eel Pool (pesca nivel 8).');
+assert.equal(companionGuidanceText('es','Fish at Silverbrook Shoal and River Eel Pool once each (Fishing 8).'),'Pesca una vez en el Bajío de Silverbrook y otra en la Charca de anguilas de río (pesca nivel 8).');
 
 assert.equal(companionContent('nl','Rare discovery while mapping Silverbrook'),'Zeldzame ontdekking bij het in kaart brengen van Silverbrook');
 assert.equal(companionContent('it','vulnerability'),'vulnerabilità');

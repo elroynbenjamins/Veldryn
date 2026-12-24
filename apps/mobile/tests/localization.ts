@@ -180,7 +180,7 @@ for(const row of [...CORE_PET_COLLECTIBLES,...GUILD_PET_COLLECTIBLES,...DUNGEON_
   ok(companionContent('en',source)===source,`English collectible copy changed: ${row.id} · ${source}`);
  }
 }
-ok(companionContent('de','0.025% drop from Oathglass Revenant')==='0,025 % Beutechance beim Oathglass Revenant','German pet drop chance must preserve its precision');
+ok(companionContent('de','0.025% drop from Oathglass Revenant')==='0,025 % Beutechance beim Eidglas-Wiedergänger','German pet drop chance must preserve its precision');
 ok(companionContent('de','Cosmetics set · Account ownership')==='Kosmetikset · Kontobesitz','Account cosmetic source must be German');
 ok(companionLabel('de','Guild')==='Gilde','Guild pet region label must be German');
 ok(companionContent('de','Pebblemole')==='Pebblemole','Canonical pet names must remain stable');

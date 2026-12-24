@@ -51,9 +51,9 @@ export const companionGuidanceRows={
     "Etkin etkinliği aç"
   ],
   "Event companion acquisition grants a starter Bondbloom bundle": [
-    "Ein Event-Gefährte gewährt ein erstes Bondbloom-Paket",
-    "Al conseguir un compañero de evento, recibes un lote inicial de Bondbloom",
-    "Een evenementmetgezel geeft een startpakket Bondbloom",
+    "Ein Event-Gefährte gewährt ein erstes Bindungsblüten-Paket",
+    "Al conseguir un compañero de evento, recibes un lote inicial de Flores del vínculo",
+    "Een evenementmetgezel geeft een startpakket Bandbloesem",
     "Ottenere un compagno evento dà un pacchetto iniziale di Bondbloom",
     "Obtenir un compagnon d'événement donne un lot initial de Bondbloom",
     "Получение спутника события даёт стартовый набор Bondbloom",
@@ -78,9 +78,9 @@ export const companionGuidanceRows={
     "Etkinlik prestij ödülleri"
   ],
   "Returning events can offer additional Bondbloom": [
-    "Wiederkehrende Events können zusätzliches Bondbloom bieten",
-    "Los eventos recurrentes pueden ofrecer más Bondbloom",
-    "Terugkerende evenementen kunnen extra Bondbloom bieden",
+    "Wiederkehrende Events können zusätzliche Bindungsblüten bieten",
+    "Los eventos recurrentes pueden ofrecer más Flores del vínculo",
+    "Terugkerende evenementen kunnen extra Bandbloesem bieden",
     "Gli eventi ricorrenti possono offrire altro Bondbloom",
     "Les événements récurrents peuvent offrir plus de Bondbloom",
     "Повторные события могут дать дополнительный Bondbloom",
@@ -123,9 +123,9 @@ export const companionGuidanceRows={
     "Silverbrook balıkçılık noktalarını keşfet"
   ],
   "Fish at Silverbrook Shoal and River Eel Pool once each (Fishing 8).": [
-    "Angle einmal bei Silverbrook Shoal und River Eel Pool (Angeln 8).",
-    "Pesca una vez en Silverbrook Shoal y otra en River Eel Pool (pesca nivel 8).",
-    "Vis eenmaal bij Silverbrook Shoal en River Eel Pool (Vissen 8).",
+    "Angle einmal an der Silberbach-Untiefe und im Flussaal-Tümpel (Angeln 8).",
+    "Pesca una vez en el Bajío de Silverbrook y otra en la Charca de anguilas de río (pesca nivel 8).",
+    "Vis eenmaal bij de Ondiepte van Silverbrook en in de Poel met rivieralen (Vissen 8).",
     "Pesca una volta a Silverbrook Shoal e River Eel Pool (Pesca 8).",
     "Pêchez une fois à Silverbrook Shoal et River Eel Pool (Pêche 8).",
     "Порыбачьте по разу в Silverbrook Shoal и River Eel Pool (Рыбалка 8).",
@@ -288,7 +288,7 @@ export const germanCollectionGuidance:Readonly<Record<string,string>>={
   "Discovery while mapping Silverbrook": "Fund beim Kartografieren von Silverbrook",
   "Epic drop from Echo Bat": "Epische Beute vom Echo Bat",
   "Discovery while tracing Ironwood paths": "Fund beim Erkunden der Ironwood-Pfade",
-  "0.025% drop from Oathglass Revenant": "0,025 % Beutechance beim Oathglass Revenant",
+  "0.025% drop from Oathglass Revenant": "0,025 % Beutechance beim Eidglas-Wiedergänger",
   "Rare drop from Sunscar Scorpion": "Seltene Beute vom Sunscar Scorpion",
   "Discovery while charting the Sunscar glasslands": "Fund beim Erkunden der Glaslande von Sunscar",
   "Rare discovery while gathering Sunscale Bloom": "Seltener Fund beim Sammeln von Sunscale Bloom",

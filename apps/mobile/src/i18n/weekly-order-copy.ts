@@ -22,9 +22,9 @@ export const weeklyOrderCopyRows={
     "{name} yen"
   ],
   "Oathglass Bounty: {name}": [
-    "Oathglass-Kopfgeld: {name}",
-    "Recompensa Oathglass: {name}",
-    "Oathglass-premie: {name}",
+    "Eidglas-Kopfgeld: {name}",
+    "Recompensa de cristal jurado: {name}",
+    "Eedglas-premie: {name}",
     "Taglia di vetro del giuramento: {name}",
     "Prime de verre du serment : {name}",
     "Награда за клятвостекло: {name}",
@@ -139,9 +139,9 @@ export const weeklyOrderCopyRows={
     "{region} Yardım Zulası"
   ],
   "Oathglass Bounty Cache": [
-    "Oathglass-Kopfgeldvorrat",
-    "Alijo de recompensa Oathglass",
-    "Oathglass-premiekist",
+    "Eidglas-Kopfgeldvorrat",
+    "Alijo de recompensa de cristal jurado",
+    "Eedglas-premiekist",
     "Cassa taglia di vetro del giuramento",
     "Cache de la prime de verre du serment",
     "Тайник награды за клятвостекло",

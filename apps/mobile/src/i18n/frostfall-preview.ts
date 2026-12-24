@@ -75,7 +75,7 @@ export const FROSTFALL_PREVIEW_COPY:Record<Language,Record<FrostfallPreviewCopyK
   "locked": "Vergrendeld.",
   "detailActivity": "Versla winterdreigingen, verzamel voorraden en maak feestgeschenken zodra Frostfall begint.",
   "detailPet": "De Sneeuwklokpup is na de start te verdienen via de Frostfall-reputatiebeloningen.",
-  "detailShop": "Besteed Frostbell Tokens en Aurora Chimes na de start aan seizoensverzamelobjecten.",
+  "detailShop": "Besteed Vorstklok-tokens en Auroraklokjes na de start aan seizoensverzamelobjecten.",
   "detailMystery": "Een zeldzame wintergast blijft geheim tot de start."
 },
  de:{
@@ -111,7 +111,7 @@ export const FROSTFALL_PREVIEW_COPY:Record<Language,Record<FrostfallPreviewCopyK
   "locked": "Gesperrt.",
   "detailActivity": "Bekämpfe Wintergefahren, sammle Vorräte und stelle Festgeschenke her, sobald Frostfall beginnt.",
   "detailPet": "Den Schneeglocken-Welpen gibt es nach dem Start auf der Frostfall-Ruf-Belohnungsleiste.",
-  "detailShop": "Gib Frostbell Tokens und Aurora Chimes nach dem Start für saisonale Sammelobjekte aus.",
+  "detailShop": "Gib Frostglocken-Marken und Auroraglocken nach dem Start für saisonale Sammelobjekte aus.",
   "detailMystery": "Ein seltener Wintergast bleibt bis zum Start geheim."
 },
  es:{
@@ -147,7 +147,7 @@ export const FROSTFALL_PREVIEW_COPY:Record<Language,Record<FrostfallPreviewCopyK
   "locked": "Bloqueado.",
   "detailActivity": "Combate amenazas invernales, reúne provisiones y crea regalos al comenzar Frostfall.",
   "detailPet": "El Cachorro campanilla de nieve estará disponible en el recorrido de reputación de Frostfall tras el inicio.",
-  "detailShop": "Gasta Frostbell Tokens y Aurora Chimes en coleccionables de temporada tras el inicio.",
+  "detailShop": "Gasta fichas de Campana Helada y Carillones de aurora en coleccionables de temporada tras el inicio.",
   "detailMystery": "Un raro visitante invernal seguirá en secreto hasta el inicio."
 },
  it:{

@@ -14,6 +14,7 @@ export const CONTENT_FIELDS_NOT_SHOWN=[
  {pattern:/packages\/guild-shop\//,reason:'server catalog; GuildTokenShopView names the offers itself'},
  {pattern:/core\/guild-(hall-guide|detailed-guides)\.ts$/,reason:'read below through their own localizers'},
  {pattern:/content\/equipment-v2-(catalog|dungeon-armour|shared-offhand-contract)\.ts$/,fields:/^name$/,reason:'parts of gear names'},
+ {pattern:/content\/party-event-equipment\.ts$/,fields:/^name$/,reason:'parts of gear names'},
  {pattern:/core\/crash-capture\.ts$/,reason:'crash reports for developers'},
  {pattern:/content\/annual-event-calendar\.ts$/,fields:/^(note|notes)$/,reason:'planning notes'},
  {pattern:/content\/(items|skills|quests|equipment-sets)\.ts$/,fields:/^(name|title|description|story|resonance\d)$/,reason:'read from the loaded catalogs instead, through the localizer of their screen'},

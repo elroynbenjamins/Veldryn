@@ -304,7 +304,7 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
 
  const detail=openOffer;
 
- return <ScrollView contentContainerStyle={s.root} keyboardShouldPersistTaps="handled">
+ return <ScrollView contentContainerStyle={s.root} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   {onBack?<>
    <ScreenHeadingV2 domain="social" title={a('Equipment')} onBack={onBack}
     backLabel={a('Back to the Market')}/>
@@ -322,14 +322,14 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
 
   {tab==='buy'&&!detail?<View style={s.block}>
    {/* One line each that scrolls sideways: wrapped, the filters pushed every listing off a phone screen. */}
-   <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.rail}>
+   <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.rail} showsVerticalScrollIndicator={false}>
     <FilterChipV2 domain="social" label={a('All slots')} selected={!slot}
      disabled={loading} onPress={()=>setSlot(null)}/>
     {SLOTS.map(value=><FilterChipV2 key={value} domain="social"
      label={a(SLOT_LABEL[value])} selected={slot===value}
      disabled={loading} onPress={()=>setSlot(value)}/>)}
    </ScrollView>
-   <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.rail}>
+   <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.rail} showsVerticalScrollIndicator={false}>
     <FilterChipV2 domain="social" label={a('My class only')} selected={mineOnly}
      disabled={loading} onPress={()=>setMineOnly(!mineOnly)}/>
     {SORTS.map(option=><FilterChipV2 key={option.id} domain="social"

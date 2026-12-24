@@ -1,4 +1,3 @@
-import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import {itemDef} from '../content/items';
@@ -24,7 +23,6 @@ import {planMarketEquipmentClaimV16,marketClaimRosterV16,
 export function MarketInboxPanel({state,online,onRefresh}:{
   state:GameState;online:boolean;onRefresh:()=>Promise<unknown>;
 }){
-  const language=useGameLanguage();
   const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
   const a=(str:string,params?:Record<string,string|number>)=>marketText(state.settings.language,str,params);
   const formatNumber=(value:number)=>formatLocalizedNumber(state.settings.language,value);

@@ -352,7 +352,7 @@ export function WorldBossScreen({onClose,onSaveChanged,reduceMotion=false,api=LI
  if(status!=='ready'||!overview)return <View style={s.root}>{header}
   {status==='loading'?<ActivityIndicator color={C.accent} style={s.center}/>:null}
   {status==='error'?<View style={s.pad}><Text style={s.body}>{t('Could not reach the World Boss. Try again.')}</Text>{button(t('Try again'),()=>{setStatus('loading');void load();})}</View>:null}
-  {status==='ready'?<ScrollView contentContainerStyle={[s.pad,s.scroll]}>
+  {status==='ready'?<ScrollView contentContainerStyle={[s.pad,s.scroll]} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
    <View style={[s.emptyState,!earlier.length&&!earlierLoot.length&&s.emptyAlone]}>
     <WorldSigilIcon size={40}/>
     <Text accessibilityRole="header" style={[s.sectionTitle,s.emptyText]}>{t('No World Boss is awake right now.')}</Text>

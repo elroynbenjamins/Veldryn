@@ -106,7 +106,7 @@ export function MarketHubScreen({state,online,onRefresh,preview}:{
   tradableGearIds={status.tradableEquipmentIds??[]} onBack={back}
   preview={preview?.gear} onRefresh={async()=>{await onRefresh();}}/>;
  if(counter==='deliveries')return <ScrollView contentContainerStyle={s.root}
-  showsVerticalScrollIndicator={false}>
+  showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   <ScreenHeadingV2 domain="social" title={a('Deliveries')} onBack={back}
    backLabel={a('Back to the Market')}/>
   <MarketInboxPanel state={state} online={online} onRefresh={async()=>{
@@ -117,7 +117,7 @@ export function MarketHubScreen({state,online,onRefresh,preview}:{
   label={a('Opening the Market…')}/></View>;
  const listed=status.openListings??0;
  // Closed for this account. What it still has inside stays reachable, unless the emergency stop holds everything.
- if(!status.enabled)return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false}>
+ if(!status.enabled)return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   <ScreenTitleV2 title={a('Player Market')} domain="social"
    summary={a(status.unreachable?MARKET_ERROR_COPY.market_unavailable:MARKET_ERROR_COPY.market_disabled)}/>
   {status.unreachable?<Pressable accessibilityRole="button" onPress={()=>void refresh()}
@@ -137,7 +137,7 @@ export function MarketHubScreen({state,online,onRefresh,preview}:{
  </ScrollView>;
 
  const counters=marketCounters(status,a);
- return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false}>
+ return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   <ScreenTitleV2 title={a('Player Market')} domain="social"
    summary={a('Choose what to trade.')}/>
   {!online?<Text style={s.muted}>{a('Sign in to buy and sell.')}</Text>:null}

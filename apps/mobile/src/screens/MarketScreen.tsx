@@ -288,7 +288,7 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
      disabled={busy||!online||status.paused} onPress={()=>void cancel(offer.id)}/>:null}
    </View>)}
   </>;
- if(!status.enabled)return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false}>
+ if(!status.enabled)return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   {onBack?<ScreenHeadingV2 domain="social" title={a('Your listings')} onBack={onBack} backLabel={a('Back to the Market')}/>
    :<ScreenTitleV2 title={a('Resources')} domain="social"/>}
   <Text style={s.muted}>{a(status.unreachable?MARKET_ERROR_COPY.market_unavailable:MARKET_ERROR_COPY.market_disabled)}</Text>
@@ -297,7 +297,7 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
   <View style={s.block}>{listings}</View>
  </ScrollView>;
 
- return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false}>
+ return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   {onBack?<>
    <ScreenHeadingV2 domain="social" title={a('Resources')} onBack={onBack}
     backLabel={a('Back to the Market')}/>

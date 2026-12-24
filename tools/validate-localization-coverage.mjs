@@ -104,8 +104,15 @@ const allowed=text=>!wordy(text)||notText(text)||names.has(text)||names.has(text
 function composedOfNames(text){return text.includes(' · ')&&text.split(' · ').every(part=>!wordy(part)||names.has(part)||ALLOWED_TEXTS.has(part));}
 const settled=(language,english)=>english in rows[language]||kept.has(language+'\0'+english);
 const missing=new Map(),compositions=[];
+/** Party Events and the Player Market keep their texts in one table of their own, with a cell per language. Their panels hand
+ * the lookup on to child components, where this check cannot follow it, so it reads the table instead. */
+const OWN_TABLES=[
+ {pattern:/party-event|PartyEvent/,rows:src('i18n/party-events.ts').PARTY_EVENT_TRANSLATIONS},
+ {pattern:/\/screens\/Market\w*\.tsx/,rows:src('i18n/market-text.ts').MARKET_TEXT_ROWS},
+];
+const inOwnTable=(english,where)=>OWN_TABLES.some(({pattern,rows:table})=>pattern.test(where)&&Object.prototype.hasOwnProperty.call(table,english)&&table[english].length===LANGS.length&&table[english].every(text=>text.trim()));
 function report(english,languages,where){
- if(!languages.length)return;
+ if(!languages.length||inOwnTable(english,where))return;
  const row=missing.get(english)??{languages:new Set(),where:new Set()};
  languages.forEach(language=>row.languages.add(language));row.where.add(where);missing.set(english,row);
 }
@@ -161,7 +168,7 @@ function verdict(english,shown,where,done=()=>false){
  }
  for(const [row,languages] of byRow)report(row,languages,where);
 }
-const check=(english,where)=>{if(!allowed(english))for(const language of LANGS)rejectMixed(language,english,knownText(language,english),where);const byRow=new Map();for(const [row,language] of gaps(english))byRow.set(row,[...(byRow.get(row)??[]),language]);for(const [row,languages] of byRow)report(row,languages,where);};
+const check=(english,where)=>{if(inOwnTable(english,where))return;if(!allowed(english))for(const language of LANGS)rejectMixed(language,english,knownText(language,english),where);const byRow=new Map();for(const [row,language] of gaps(english))byRow.set(row,[...(byRow.get(row)??[]),language]);for(const [row,languages] of byRow)report(row,languages,where);};
 
 // ── 4. the modules a release build can reach ──
 const reached=new Set();

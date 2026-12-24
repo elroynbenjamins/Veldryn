@@ -290,7 +290,8 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
     // Transient Trial fights may start and finish without leaving an active run
     // in the saved state. Fence them before simulation as well as at commit.
     // The dispatch transaction advances the save revision to defeat stale CAS.
-    const safe=['companion_unequip','companion_assignment_claim','companion_trial_abandon','companion_essence'];
+    // Equipping is allowed while a companion is out Scouting: it assists right away.
+    const safe=['companion_equip','companion_unequip','companion_assignment_claim','companion_trial_abandon','companion_essence'];
     const args=command.args??{};
     if(!safe.includes(command.type)){
      const selected=[...(typeof args.id==='string'?[args.id]:[]),...(Array.isArray(args.ids)?args.ids:[])];

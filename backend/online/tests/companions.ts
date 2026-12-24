@@ -61,7 +61,8 @@ async function main(){
  serverNow+=60000;const trainingVersion=version;lost=true;
  assert.equal((await request({type:'claim'},'class-claim-001')).status,503);
  assert.equal((await request({type:'claim'},'class-claim-001',trainingVersion)).status,200);
- assert.deepEqual(state.character!.classSkills!.map(s=>s.xp),[18,6]);
+ // 2.0 locks the split to 50/50: class_focus is still accepted but changes nothing.
+ assert.deepEqual(state.character!.classSkills!.map(s=>s.xp),[12,12]);
  assert.equal((await request({type:'class_focus',args:{focus:'primary',xp:999}},'class-forged-001')).status,400);
  // Early recruitment is trusted gateway policy, not a request argument.
  const early=createCharacter(newGame(serverNow),'IRONWARDEN','Early Scout');
@@ -99,7 +100,7 @@ async function main(){
  }});
  const custodyRequest=(command:unknown,id:string)=>custodyHandle(new Request('https://example.invalid/gameplay',{method:'POST',headers:{Authorization:'Bearer alice'},body:JSON.stringify({command,requestId:id,expectedVersion:version})}));
  const beforeCustody=commits;
- assert.equal((await custodyRequest({type:'companion_equip',args:{id:'UNIT_003'}},'scout-equip-lock')).status,400);
+ assert.equal((await custodyRequest({type:'companion_training'},'scout-training-lock')).status,400);
  assert.equal((await custodyRequest({type:'companion_trial_fight',args:{requestId:'trial-scout-lock',ids:['UNIT_001','UNIT_002','UNIT_003']}},'scout-trial-lock')).status,400);
  assert.equal(commits,beforeCustody);
  reserved=null;
@@ -107,6 +108,8 @@ async function main(){
  assert.equal(commits,beforeCustody);
  reserved=[];
  assert.equal((await custodyRequest({type:'companion_unequip'},'scout-custody-unlock')).status,200);
+ assert.equal((await custodyRequest({type:'companion_equip',args:{id:'UNIT_003'}},'scout-reserved-equip')).status,200,'A companion out Scouting can be equipped');
+ assert.equal(state.character?.equippedCombatCompanionId,'UNIT_003');
  // Coordinated cutover blocks fresh legacy dispatch but does not close
  // unrelated commands or change the default live behavior.
  const cutoverHandle=gameplayHandler({...services,scoutingLegacyDispatchClosed:true,earlyStarterChoiceAuthority:true});
@@ -122,7 +125,7 @@ async function main(){
  // Database phase changes are observed without restarting the Edge handler.
  let phase:'legacy'|'drain'|'scouting'='drain';
  let hostedReads=0;
- const hostedHandle=gameplayHandler({...services,scoutingCutoverPhase:async()=>phase,scoutingHostedCustodyAuthority:true,rpc:async<T>(name:string,a:Record<string,unknown>):Promise<T>=>{
+ const hostedHandle=gameplayHandler({...services,scoutingCutoverPhase:async()=>phase,scoutingHostedCustodyAuthority:true,earlyStarterChoiceAuthority:true,rpc:async<T>(name:string,a:Record<string,unknown>):Promise<T>=>{
   if(name==='scouting_reserved_ids_server_v1'){hostedReads++;assert.equal(a.p_account_id,'alice');return ['UNIT_003'] as T;}
   return services.rpc<T>(name,a);
  }});
@@ -130,7 +133,7 @@ async function main(){
  assert.equal((await hostedRequest({type:'explore',args:{id:'SCOUT_GREENFIELDS'}},'hosted-drain-explore')).status,400);
  phase='scouting';
  assert.equal((await hostedRequest({type:'queue_add',args:{kind:'exploration',id:'SCOUT_GREENFIELDS'}},'hosted-scouting-queue')).status,400);
- assert.equal((await hostedRequest({type:'companion_equip',args:{id:'UNIT_003'}},'hosted-reserved-equip')).status,400);
+ assert.equal((await hostedRequest({type:'companion_equip',args:{id:'UNIT_003'}},'hosted-reserved-equip')).status,200);
  assert.equal(hostedReads,1);
  // A committed Ironwood receipt opens the existing quest claim, not a second payout.
  const story=createCharacter(newGame(serverNow),'IRONWARDEN','Ironwood Story');

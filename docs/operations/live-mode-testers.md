@@ -24,6 +24,8 @@ Then the same with `add`:
 - At most 500 testers per mode. Adding somebody twice is harmless.
 - The first `add` of a mode opens it for its testers, at once. The app shows it at the next load of the game, within about 30 seconds.
   The mode itself has to be installed on the server first.
+- **Party Events need one more command** after `add`: `select private.party_event_testing_start_v1(7);`. See
+  [party-events-tester-runbook.md](party-events-tester-runbook.md).
 
 Who is in, by which name, and how many entries are still to be refunded:
 

@@ -58,7 +58,7 @@ test('T1 equipment across all nine classes uses Verdant Resin and doubled Asterf
 
 /** Herbs one Dewleaf Draught takes; read from the recipe so a rebalance does not break the custody tests. */
 const HERBS=alchemyRecipeDef(R)!.inputs[0].quantity;
-function supplied(batches=10){let s=fresh();s.character!.gold=10000;s.inventory.stacks=[{itemId:'DEWLEAF',quantity:batches*HERBS}];return s;}
+function supplied(batches=10){let s=fresh();s.character!.gold=10000;s.inventory.stacks=[{itemId:'DEWLEAF',quantity:batches*HERBS},{itemId:'VERDANT_BINDING_RESIN',quantity:batches}];return s;}
 const qty=(s:GameState,id:string)=>storedQuantity([...s.inventory.stacks,...s.bank.stacks,...s.overflow.stacks],id);
 
 // Counts are derived from the Equipment 2.0 additions rather than hardcoded: HERB_NODES splices in
@@ -67,9 +67,9 @@ const qty=(s:GameState,id:string)=>storedQuantity([...s.inventory.stacks,...s.ba
 test('catalog has the authored regional herb nodes plus the 2.0 beds, twelve potions and eight equipment infusions',()=>{equal(HERB_NODES.length,14+EQ2_HERB_NODES.length,'nodes');equal(POTIONS.length,12,'potions');equal(ALCHEMY_EQUIPMENT_INFUSIONS.length,8,'equipment infusions');equal(ALCHEMY_RECIPES.length,28+EQ2_ALCHEMY_RECIPES.length,'recipes');equal(new Set(ITEMS.map(i=>i.id)).size,ITEMS.length,'item IDs unique');equal(new Set(ALCHEMY_RECIPES.map(r=>r.id)).size,ALCHEMY_RECIPES.length,'recipeIDs');});
 test('healing potions have 20/35/50% HP recovery, fivefold crafting costs and triple XP',()=>{
  const expected=[
-  {id:'DEWLEAF_DRAUGHT',healing:.20,materials:[{itemId:'DEWLEAF',quantity:15}],gold:30,xp:255},
-  {id:'RIVERHEART_DRAUGHT',healing:.35,materials:[{itemId:'RIVER_MINT',quantity:35}],gold:145,xp:1320},
-  {id:'OATHBLOOM_DRAUGHT',healing:.50,materials:[{itemId:'DEWLEAF',quantity:30},{itemId:'OATHBLOSSOM',quantity:15}],gold:480,xp:4500},
+  {id:'DEWLEAF_DRAUGHT',healing:.20,materials:[{itemId:'DEWLEAF',quantity:15},{itemId:'VERDANT_BINDING_RESIN',quantity:1}],gold:30,xp:255},
+  {id:'RIVERHEART_DRAUGHT',healing:.35,materials:[{itemId:'RIVER_MINT',quantity:35},{itemId:'IRONWOOD_BINDING_RESIN',quantity:1}],gold:145,xp:1320},
+  {id:'OATHBLOOM_DRAUGHT',healing:.50,materials:[{itemId:'DEWLEAF',quantity:30},{itemId:'OATHBLOSSOM',quantity:15},{itemId:'SUNSCAR_DUNE_BINDER',quantity:1}],gold:480,xp:4500},
  ] as const;
  for(const entry of expected){
   const potion=POTIONS.find(p=>p.id===entry.id)!;
@@ -83,12 +83,12 @@ test('healing potions have 20/35/50% HP recovery, fivefold crafting costs and tr
  }
  equal(alchemyRecipeDef('BREW_VIGOR_TONIC')!.gold,70,'tonic Gold now uses ×5 premium combat cost');
  equal(alchemyRecipeDef('BREW_VIGOR_TONIC')!.xp,480,'tonic XP now uses ×3 combat reward');
- equal(alchemyRecipeDef('BREW_VIGOR_TONIC')!.inputs,[{itemId:'DEWLEAF',quantity:30},{itemId:'HOLY_WATER',quantity:3},{itemId:'TEMPERING_DUST',quantity:4}],'tonic costs ×5 herbs plus exactly three Holy Water and four Tempering Dust');
+ equal(alchemyRecipeDef('BREW_VIGOR_TONIC')!.inputs,[{itemId:'DEWLEAF',quantity:30},{itemId:'VERDANT_BINDING_RESIN',quantity:1},{itemId:'HOLY_WATER',quantity:3},{itemId:'TEMPERING_DUST',quantity:4}],'tonic costs ×5 herbs, one resin of its tier, exactly three Holy Water and four Tempering Dust');
  equal(alchemyRecipeDef('BREW_VERDANT_BINDING_RESIN')!.xp,95,'infusion XP is unchanged');
 });
 test('T2 healing uses 35 River Mint without Dewleaf and all T2 potions are Dewleaf-free',()=>{
  const riverheart=alchemyRecipeDef('BREW_RIVERHEART_DRAUGHT')!;
- equal(riverheart.inputs,[{itemId:'RIVER_MINT',quantity:35}],'new Riverheart ingredient requirement');
+ equal(riverheart.inputs,[{itemId:'RIVER_MINT',quantity:35},{itemId:'IRONWOOD_BINDING_RESIN',quantity:1}],'new Riverheart ingredient requirement');
  for(const potion of POTIONS.filter(row=>row.tier===2)){
   for(const recipe of ALCHEMY_RECIPES.filter(row=>row.output.itemId===potion.id)){
    ok(recipe.inputs.every(input=>input.itemId!=='DEWLEAF'),recipe.id+' does not require a T1 herb');
@@ -96,15 +96,16 @@ test('T2 healing uses 35 River Mint without Dewleaf and all T2 potions are Dewle
  }
  const state=skilled(fresh(),'alchemy',25);
  state.character!.gold=10000;
- state.inventory.stacks=[{itemId:'RIVER_MINT',quantity:35}];
+ state.inventory.stacks=[{itemId:'RIVER_MINT',quantity:35},{itemId:'IRONWOOD_BINDING_RESIN',quantity:1}];
  const availability=alchemyAvailability(state,riverheart.id);
  ok(availability.ready,'a T2 player can brew Riverheart with no Dewleaf');
  equal(availability.maxBatches,1,'available quantity matches the 35 Mint requirement');
  const started=startAlchemyBatch(state,riverheart.id,1,T);
- equal(started.activity?.brew?.inputsPerBatch,riverheart.inputs,'escrow contains only River Mint');
+ equal(started.activity?.brew?.inputsPerBatch,riverheart.inputs,'escrow contains River Mint and one resin');
  equal(qty(started,'RIVER_MINT'),0,'all 35 River Mint are reserved');
  const cancelled=stopActivity(started);
  equal(qty(cancelled,'RIVER_MINT'),35,'cancelling returns exactly 35 River Mint');
+ equal(qty(cancelled,'IRONWOOD_BINDING_RESIN'),1,'cancelling returns the resin');
 });
 test('previous Riverheart draught ingredient reservations stay loadable and cannot be forged',()=>{
  const recipe=alchemyRecipeDef('BREW_RIVERHEART_DRAUGHT')!;
@@ -151,18 +152,21 @@ test('Ironwood Binding Resin resolves canonical and legacy item-ID aliases witho
  const canonical=executeGameCommand(state,{type:'alchemy_start',args:{id}},T).state;
  equal(canonical.activity?.targetId,id,'the canonical Ironwood Resin brew no longer reports an unknown recipe');
 });
+/** One of these seals every potion of its tier. */
+const SEALS=['VERDANT_BINDING_RESIN','IRONWOOD_BINDING_RESIN','SUNSCAR_DUNE_BINDER'];
 test('combat tonic premium balance preserves base infusion economics and old paid reservations',()=>{
  for(const row of ALCHEMY_RECIPES){
   if(!POTIONS.some(p=>p.id===row.output.itemId))continue;
   const source=ALCHEMY_RECIPES.find(r=>r.id===row.id)!;
-  ok(source.inputs.filter(i=>i.itemId!=='HOLY_WATER'&&i.itemId!=='TEMPERING_DUST').every(i=>i.quantity%5===0),'base combat ingredients retain ×5 scaling');
+  ok(source.inputs.filter(i=>i.itemId!=='HOLY_WATER'&&i.itemId!=='TEMPERING_DUST'&&!SEALS.includes(i.itemId)).every(i=>i.quantity%5===0),'base combat ingredients retain ×5 scaling');
   if(POTIONS.find(p=>p.id===source.output.itemId)?.effect.kind==='preparation')equal(source.inputs.slice(-2),[{itemId:'HOLY_WATER',quantity:3},{itemId:'TEMPERING_DUST',quantity:4}],'each tonic uses exact fixed reagents');
   ok(source.xp>0&&source.gold>0,'all combat consumables award XP and cost Gold');
  }
  for(const id of ['BREW_VIGOR_TONIC','BREW_GREATER_VIGOR_TONIC','BREW_OATH_WARD_TONIC_ASHLANDS']){
   const current=alchemyRecipeDef(id)!;
+  // Brews paid at the old base price never held a resin.
   const legacy={version:1 as const,recipeId:id,totalBatches:2,remainingBatches:2,
-   inputsPerBatch:current.inputs.filter(row=>row.itemId!=='HOLY_WATER'&&row.itemId!=='TEMPERING_DUST').map(row=>({...row,quantity:row.quantity/5})), 
+   inputsPerBatch:current.inputs.filter(row=>row.itemId!=='HOLY_WATER'&&row.itemId!=='TEMPERING_DUST'&&!SEALS.includes(row.itemId)).map(row=>({...row,quantity:row.quantity/5})), 
    goldPerBatch:Math.ceil(current.gold/5),outputPerBatch:{...current.output},cycleSeconds:current.seconds,xpPerBatch:current.xp/3};
   equal(normalizeAlchemyBatch(legacy,id).inputsPerBatch,legacy.inputsPerBatch,id+' old escrow is preserved');
  }
@@ -178,7 +182,7 @@ test('T1/T2/T3 potions include Damage, Defense, Support and Healing with shared 
    const recipe=alchemyRecipeDef('BREW_'+potion.id)!;
    ok(!!recipe,potion.id+' has base recipe');
    equal(recipe.level,unlock,potion.id+' same-tier level gate');
-   ok(recipe.inputs.length>0&&recipe.inputs.every(row=>HERB_NODES.some(node=>node.itemId===row.itemId)||['HOLY_WATER','TEMPERING_DUST','GLOAM_DUST'].includes(row.itemId)),potion.id+' uses valid reagents');
+   ok(recipe.inputs.length>0&&recipe.inputs.every(row=>HERB_NODES.some(node=>node.itemId===row.itemId)||['HOLY_WATER','TEMPERING_DUST','GLOAM_DUST',SEALS[tier-1]].includes(row.itemId)),potion.id+' uses valid reagents');
   }
   const draught=rows.find(p=>p.effect.kind==='healing')!;
   ok(draught.effect.kind==='healing','one healing draught');
@@ -228,7 +232,7 @@ for(const herb of HERB_NODES){test(`${herb.id}: reachable region, item and recip
 // may yield more than one unit. Those assertions ran against 2.0 components and were unreachable
 // behind the HERBALISM_ESSENCE_BY_ZONE crash above.
 const ESSENCE_SINK_IDS=new Set(['CONCENTRATE_BOTANICAL_ESSENCE','REFINE_MINERAL_ESSENCE','DISTILL_ASTERFALL_ESSENCES']);
-for(const r of ALCHEMY_RECIPES){test(`${r.id}: craft and sell cannot create free Gold from the inputs`,()=>{const output=itemDef(r.output.itemId),potion=POTIONS.some(p=>p.id===r.output.itemId),infusion=ALCHEMY_EQUIPMENT_INFUSIONS.some(row=>row.id===r.output.itemId),eq2Component=EQ2_ALCHEMY_RECIPES.some(row=>row.id===r.id),essenceSink=ESSENCE_SINK_IDS.has(r.id);ok(potion||infusion||eq2Component||essenceSink,'registered output');const inputValue=r.inputs.reduce((sum,i)=>sum+itemDef(i.itemId).value*i.quantity,0);ok(output.value*r.output.quantity<inputValue+r.gold,'no vendor arbitrage');if(eq2Component){ok(output.type==='material','2.0 component is a material');ok(r.seconds>0&&r.output.quantity>=1,'2.0 component has a finite timed result');return;}if(essenceSink){ok(output.type==='material','essence sink produces a material');ok(r.seconds>=60&&r.output.quantity>=1,'essence sink has a finite timed result');return;}ok(potion?r.inputs.every(i=>HERB_NODES.some(node=>node.itemId===i.itemId)||['HOLY_WATER','TEMPERING_DUST','GLOAM_DUST'].includes(i.itemId)):output.type==='material'&&output.rarity!=='common','regional infusion is a rare-plus material');// Bulk batches are allowed (BREW_VERDANT_BINDING_RESIN_BULK yields five), so the rule is that a
+for(const r of ALCHEMY_RECIPES){test(`${r.id}: craft and sell cannot create free Gold from the inputs`,()=>{const output=itemDef(r.output.itemId),potion=POTIONS.some(p=>p.id===r.output.itemId),infusion=ALCHEMY_EQUIPMENT_INFUSIONS.some(row=>row.id===r.output.itemId),eq2Component=EQ2_ALCHEMY_RECIPES.some(row=>row.id===r.id),essenceSink=ESSENCE_SINK_IDS.has(r.id);ok(potion||infusion||eq2Component||essenceSink,'registered output');const inputValue=r.inputs.reduce((sum,i)=>sum+itemDef(i.itemId).value*i.quantity,0);ok(output.value*r.output.quantity<inputValue+r.gold,'no vendor arbitrage');if(eq2Component){ok(output.type==='material','2.0 component is a material');ok(r.seconds>0&&r.output.quantity>=1,'2.0 component has a finite timed result');return;}if(essenceSink){ok(output.type==='material','essence sink produces a material');ok(r.seconds>=60&&r.output.quantity>=1,'essence sink has a finite timed result');return;}ok(potion?r.inputs.every(i=>HERB_NODES.some(node=>node.itemId===i.itemId)||['HOLY_WATER','TEMPERING_DUST','GLOAM_DUST',...SEALS].includes(i.itemId)):output.type==='material'&&output.rarity!=='common','regional infusion is a rare-plus material');// Bulk batches are allowed (BREW_VERDANT_BINDING_RESIN_BULK yields five), so the rule is that a
 // brew is finitely timed and that a multi-unit batch is never a per-unit time shortcut.
 ok(r.seconds>=60&&r.output.quantity>=1,'finite timed result');ok(r.seconds/r.output.quantity>=60,'bulk batch is not a time shortcut');});}
 // The skill roster grows with new professions (the Forge skill took it from 11 to 12), so assert
@@ -242,8 +246,8 @@ test('Herbalism retains fractional yields and matches split claims',()=>{const s
 test('Herbalism level cap does not prevent useful harvesting',()=>{const s=startGathering(skilled(fresh(),'herbalism',100),'DEWLEAF_PATCH',T),r=claimActivity(s,T+600000);equal(r.reward.xp,0,'cappedXP');ok(qty(r.state,'DEWLEAF')>0,'items continue');equal(professionSkillView(r.state,'herbalism').remainingXp,0,'mastered view');});
 test('no recipe count accepts a negative, fractional, infinite or excessive batch order',()=>{for(const count of [0,-1,.5,NaN,Infinity,MAX_ALCHEMY_BATCHES+1])throws(()=>startAlchemyBatch(supplied(100),R,count,T),String(count));});
 test('invalid recipe and invalid times fail atomically',()=>{const s=supplied(),raw=JSON.stringify(s);throws(()=>legacyAlchemyBatch(s,'UNKNOWN',1,T),'unknown');throws(()=>legacyAlchemyBatch(s,R,1,NaN),'time');throws(()=>legacyAlchemyBatch(s,R,1,-1),'negative');equal(JSON.stringify(s),raw,'pure');});
-test('reservation uses Inventory then shared Bank, and charges character Gold exactly once',()=>{let s=supplied(1);s.bank.stacks=[{itemId:'DEWLEAF',quantity:4*HERBS}];const n=legacyAlchemyBatch(s,R,4,T);equal(qty(n,'DEWLEAF'),HERBS,'four brews reserved');equal(n.inventory.stacks,[],'inventory first');equal(n.bank.stacks,[{itemId:'DEWLEAF',quantity:HERBS}],'bank used after inventory');equal(n.character!.gold,10000-4*alchemyRecipeDef(R)!.gold,'paid once for four brews');equal(n.skills,s.skills,'no XP at start');equal(qty(n,'DEWLEAF_DRAUGHT'),0,'no free output');equal(n.activity!.brew!.remainingBatches,4,'reservation');});
-test('duplicate material stacks are consumed correctly rather than over-counted',()=>{const s=supplied();s.inventory.stacks=[{itemId:'DEWLEAF',quantity:4},{itemId:'DEWLEAF',quantity:2*HERBS-4}];const n=legacyAlchemyBatch(s,R,2,T);equal(n.inventory.stacks,[],'both');});
+test('reservation uses Inventory then shared Bank, and charges character Gold exactly once',()=>{let s=supplied(1);s.bank.stacks=[{itemId:'DEWLEAF',quantity:4*HERBS},{itemId:'VERDANT_BINDING_RESIN',quantity:4}];const n=legacyAlchemyBatch(s,R,4,T);equal(qty(n,'DEWLEAF'),HERBS,'four brews reserved');equal(n.inventory.stacks,[],'inventory first');equal(n.bank.stacks,[{itemId:'DEWLEAF',quantity:HERBS},{itemId:'VERDANT_BINDING_RESIN',quantity:1}],'bank used after inventory');equal(n.character!.gold,10000-4*alchemyRecipeDef(R)!.gold,'paid once for four brews');equal(n.skills,s.skills,'no XP at start');equal(qty(n,'DEWLEAF_DRAUGHT'),0,'no free output');equal(n.activity!.brew!.remainingBatches,4,'reservation');});
+test('duplicate material stacks are consumed correctly rather than over-counted',()=>{const s=supplied();s.inventory.stacks=[{itemId:'DEWLEAF',quantity:4},{itemId:'DEWLEAF',quantity:2*HERBS-4},{itemId:'VERDANT_BINDING_RESIN',quantity:1},{itemId:'VERDANT_BINDING_RESIN',quantity:1}];const n=legacyAlchemyBatch(s,R,2,T);equal(n.inventory.stacks,[],'both');});
 test('insufficient ingredients or Gold leaves original save untouched',()=>{const s=supplied(1),raw=JSON.stringify(s);throws(()=>legacyAlchemyBatch(s,R,2,T),'missing');s.character!.gold=0;const after=JSON.stringify(s);throws(()=>legacyAlchemyBatch(s,R,1,T),'Gold');equal(JSON.stringify(s),after,'unchanged');ok(raw!==after,'fixture intentional change');});
 test('Alchemy XP only appears for completed brews; completed finite order stops',()=>{const s=legacyAlchemyBatch(supplied(2),R,2,T),recipe=alchemyRecipeDef(R)!;const brewMs=Math.round(s.activity!.brew!.cycleSeconds*1000);equal(previewActivityReward(s,T+brewMs-1).xp,0,'not completed');let r=claimActivity(s,T+brewMs);equal(r.reward.craftingActions,1,'one');equal(r.reward.kills,0,'not kill');equal(r.reward.xp,recipe.xp,'XP');equal(qty(r.state,'DEWLEAF_DRAUGHT'),1,'one potion');r=claimActivity(r.state,T+brewMs*2);equal(r.state.activity,null,'finished');equal(qty(r.state,'DEWLEAF_DRAUGHT'),2,'two');equal(r.state.character!.gold,10000-2*alchemyRecipeDef(R)!.gold,'no second payment');equal(r.state.character!.xp,0,'no combatXP');ok(rewardHasProgress(r.reward),'summary');});
 test('brewing preview is pure, including escrow and source stacks',()=>{const s=legacyAlchemyBatch(supplied(),R,10,T),before=JSON.stringify(s);previewActivityReward(s,T+180000);equal(JSON.stringify(s),before,'preview pure');});

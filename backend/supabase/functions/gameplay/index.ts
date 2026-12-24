@@ -51636,7 +51636,7 @@ function damageAfterMitigation(attackPowerValue, abilityCoeff, mitigation2, vari
   return crit ? normal * critMultiplier : normal;
 }
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
+// node_modules/@noble/hashes/esm/utils.js
 function isBytes(a) {
   return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array";
 }
@@ -51717,7 +51717,7 @@ function createHasher(hashCons) {
   return hashC;
 }
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/hmac.js
+// node_modules/@noble/hashes/esm/hmac.js
 var HMAC = class extends Hash {
   constructor(hash3, _key) {
     super();
@@ -51785,7 +51785,7 @@ var HMAC = class extends Hash {
 var hmac = (hash3, key2, message) => new HMAC(hash3, key2).update(message).digest();
 hmac.create = (hash3, key2) => new HMAC(hash3, key2);
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
+// node_modules/@noble/hashes/esm/_md.js
 function setBigUint64(view, byteOffset, value, isLE) {
   if (typeof view.setBigUint64 === "function")
     return view.setBigUint64(byteOffset, value, isLE);
@@ -51905,7 +51905,7 @@ var SHA256_IV = /* @__PURE__ */ Uint32Array.from([
   1541459225
 ]);
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
+// node_modules/@noble/hashes/esm/sha2.js
 var SHA256_K = /* @__PURE__ */ Uint32Array.from([
   1116352408,
   1899447441,
@@ -52045,7 +52045,7 @@ var SHA256 = class extends HashMD {
 };
 var sha256 = /* @__PURE__ */ createHasher(() => new SHA256());
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
+// node_modules/@noble/hashes/esm/sha256.js
 var sha2562 = sha256;
 
 // src/server/combat/deterministic-rng.ts
@@ -62434,6 +62434,11 @@ function weeklyOrderCandidatesFromCurrentContent(state) {
   return [...bossHunts, ...hunts, ...gathering, ...regionalProblems];
 }
 
+// ../apps/mobile/src/core/weekly-order-integrations-v41.ts
+function weeklyOrderIdleRuleId(order4) {
+  return `contract:${order4.id}`.slice(0, 80);
+}
+
 // ../apps/mobile/src/core/adventurers-journal-v42.ts
 var TIERS = ["novice", "adventurer", "veteran", "master", "grandmaster"];
 var ladder = (category, key2, name, metricKey, targets, descriptions, title2) => targets.map((target2, index) => ({ id: `${key2}_${TIERS[index]}`, category, tier: TIERS[index], title: `${name} \u2014 ${TIERS[index][0].toUpperCase()}${TIERS[index].slice(1)}`, description: descriptions[index], metricKey, target: target2, ...index === 4 && title2 ? { rewardTitleId: title2.id } : {} }));
@@ -62846,6 +62851,14 @@ function applyTrustedLongTermProgression(input, events, reward4, nowMs, options)
     }
   }
   state = { ...state, account: { ...state.account, weeklyOrders: weekly, weeklyOrderPendingRewards: pending.slice(-100), longTermMetrics: metrics, professionMasteryByAction: mastery } };
+  if (state.character) {
+    const completedRuleIds = new Set(weekly.orders.filter((o) => o.progress >= o.target).map((o) => weeklyOrderIdleRuleId(o)));
+    if (completedRuleIds.size && (state.character.idleRulesV40 ?? []).some((rule) => completedRuleIds.has(rule.id))) {
+      const idleRulesV40 = (state.character.idleRulesV40 ?? []).filter((rule) => !completedRuleIds.has(rule.id));
+      const activeIdleRuleIdV40 = idleRulesV40.some((rule) => rule.id === state.character.activeIdleRuleIdV40) ? state.character.activeIdleRuleIdV40 : void 0;
+      state = { ...state, character: { ...state.character, idleRulesV40, activeIdleRuleIdV40 } };
+    }
+  }
   const cross = ensureCrossSkill(state, options.accountId), crossResult = state.character ? applyCrossSkillSnapshot(cross, state.character.id, { skillLevels: Object.fromEntries(state.skills.map((row) => [row.skillId, row.level])) }, nowMs) : { newlyUnlockedDiscoveryIds: [], grants: [] };
   const knowledge = unique([...state.account.unlockedKnowledgeIds ?? [], ...crossResult.grants.map((row) => row.reward.ref)]);
   const collections = ensureCollectionSets(state, options.accountId), collectionResult = applyCollectionSetSnapshot(collections, collectionOwnershipSnapshotFromGameState(state), nowMs);

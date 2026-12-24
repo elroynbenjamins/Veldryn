@@ -22,6 +22,10 @@ const read=name=>readFileSync(join(SUPABASE,name),'utf8');
 const quiet={onnotice:()=>{}};
 export const LAYERS=[...read('tests/run_market_v12_full_stack_ci.sh').matchAll(/^\s*(\d{14}_\w+\.sql)\s*\\?\s*$/gm)].map(m=>m[1]);
 export const LATER=readdirSync(join(SUPABASE,'migrations')).filter(name=>/^202612241[9]\d+_market_/.test(name)).sort();
+/** The app's own calculation of a purchase, from its source. */
+export const marketBook=(()=>{const ts=createRequire(import.meta.url)('typescript'),box={exports:{}};
+ new Function('module','exports',ts.transpileModule(readFileSync(fileURLToPath(new URL('../../apps/mobile/src/core/market-book.ts',import.meta.url)),'utf8'),
+  {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(box,box.exports);return box.exports;})();
 export const GATE='feature.player_market.live';
 
 /** live: start from the five layers production really has. open: also apply the two activation files. */

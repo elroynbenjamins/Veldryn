@@ -11,7 +11,7 @@ Do every step on **staging** first, then on production.
 
        20261224165000_live_mode_testers_v1.sql
        20261224190000_market_catchup_layers_v4_v17.sql
-       20261224191000 to 20261224195000 (the eight files with _market_ in the name)
+       20261224191000 to 20261224195500 (the nine files with _market_ in the name)
 
 2. Deploy the game function, so that the app learns which modes an account may see.
 3. Apply `market_release_activation_v18.sql` and then `market_equipment_activation_v23.sql` from `backend/supabase/release-candidates`. The

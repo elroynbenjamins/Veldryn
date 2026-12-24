@@ -11,7 +11,7 @@ new Function('module','exports','require',ts.transpileModule(read('src/i18n/mark
  :name==='./recent-screens'?{recentScreenText:(_language,source)=>'shared:'+source}:assert.fail('unexpected import '+name));
 const {MARKET_TEXT_ROWS:rows,marketText}=loaded.exports;
 const shared=fs.readdirSync(path.join(__dirname,'../src/i18n')).filter(name=>name.endsWith('.ts')&&name!=='market-text.ts').map(name=>read('src/i18n/'+name)).join('\n');
-const screens=['MarketHubScreen','MarketScreen','MarketGearScreen','MarketInboxPanel'].map(name=>read('src/screens/'+name+'.tsx'));
+const screens=['MarketHubScreen','MarketScreen','MarketGearScreen','MarketInboxPanel','MarketBuyPopup'].map(name=>read('src/screens/'+name+'.tsx'));
 const literal=/'((?:[^'\\\n]|\\.)*)'/g,clean=text=>text.replace(/\\'/g,"'");
 const used=new Set();
 for(const screen of screens){
@@ -40,7 +40,7 @@ test('every Market text and every server answer is translated',()=>{
 });
 test('each row has nine translations with the same values in them, and none is left in English',()=>{
  // Words that are the same in that language.
- const same={'1 gem':['id'],Amulet:['nl','id'],Ring:['de','nl'],Cape:['nl','fr'],Rare:['fr'],Gold:['de','id'],'{gold} Gold':['de','id'],'{label}, {reason}':LANGUAGES};
+ const same={'1 gem':['id'],Amulet:['nl','id'],Ring:['de','nl'],Cape:['nl','fr'],Rare:['fr'],Gold:['de','id'],Total:['es','fr','id','pt'],Simple:['es','fr'],'{gold} Gold':['de','id'],'{label}, {reason}':LANGUAGES};
  for(const [source,row] of Object.entries(rows)){
   assert.equal(row.length,LANGUAGES.length,source);
   row.forEach((text,index)=>{

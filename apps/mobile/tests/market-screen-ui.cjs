@@ -6,6 +6,7 @@ const path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const read=relative=>fs.readFileSync(path.join(root,relative),'utf8');
 const screen=read('src/screens/MarketScreen.tsx');
+const popup=read('src/screens/MarketBuyPopup.tsx');
 const client=read('src/online/market.ts');
 const more=read('src/screens/MoreScreen.tsx');
 const app=read('../../apps/mobile/App.tsx');
@@ -15,9 +16,10 @@ test('the Market screen shows no price graph of any kind',()=>{
   'Chart','Sparkline','Graph','VictoryLine','Svg']){
   assert.ok(!screen.includes(banned),'the first Market screen must stay graph-free: '+banned);
  }
- // What replaces a graph: the approved corridor and the live cheapest price.
+ assert.ok(!/Chart|Sparkline|Svg/.test(popup));
+ // What replaces a graph: the approved corridor, the live price range and one average.
  assert.match(screen,/Allowed: \{min\}–\{max\} Gold each/);
- assert.match(screen,/\{units\} for sale · from \{gold\} Gold each/);
+ assert.match(popup,/material\.averageUnitGold/);
 });
 
 test('it is the Resources counter: two tabs, 2.0 primitives, compact rows',()=>{
@@ -40,30 +42,41 @@ test('buying is by material: one row per material, not one per listing',()=>{
  // rows however the server pages them.
  assert.match(screen,/found\.map\(row=><Pressable key=\{row\.itemId\}/);
  assert.match(screen,/\{units\} for sale · \{listings\} listings/);
- assert.match(screen,/a\('cheapest'\)/);
+ assert.match(screen,/<GoldRange low=\{row\.bestUnitGold\} high=\{row\.highUnitGold\}/,'from the lowest to the highest listed price');
  assert.ok(!screen.includes('browseMarket'),'the screen must not browse per listing any more');
 });
 
-test('the amount sheet offers only amounts the server priced',()=>{
- // The shortcuts come from market_material_v19; any other amount is priced by
- // market_quote_units_v21 before the button can be pressed.
- assert.match(screen,/quoteMarketUnits\(buyingId,typed\)/);
- assert.match(screen,/typed\?\(quote\?\.requested===typed&&quote\.units>0\?quote:null\)/);
- assert.match(screen,/const ladder:MarketFillRung\[\]=material\?\.ladder\?\?\[\]/);
- assert.match(screen,/ladder\.map\(\(option,index\)=><FilterChipV2/);
- assert.match(screen,/The cheapest listings are taken first\./);
- // The button states the exact total that will be charged, and that total is
- // what is sent back to the server.
- assert.match(screen,/Buy \{units\} for \{gold\} Gold/);
- assert.match(screen,/totalGold:chosen\.totalGold/);
- assert.match(screen,/disabled=\{!chosen\|\|busy\|\|!online\}/);
+test('the buy popup has three depths and one plan, and asks the server nothing while an amount is typed',()=>{
+ for(const id of ['simple','advanced','listings'])assert.ok(popup.includes("{id:'"+id+"'"),id);
+ assert.ok(!/supabase|\brpc\(|load\w*\(/.test(popup),'the listings came with the material');
+ // The button states the exact total that will be charged, and that total is what is sent back to the server.
+ assert.match(popup,/Buy \{units\} for \{gold\} Gold/);
+ assert.match(popup,/onPress=\{\(\)=>onBuy\(plan,limit\)\}/);
+ assert.match(screen,/units:plan\.units,totalGold:plan\.totalGold,maxUnitGold/);
+ assert.match(popup,/disabled=\{!plan\.units\|\|tooPoor\|\|busy\|\|!online\}/);
+ // A refused purchase shows what is left, not the listings that are gone.
+ assert.match(screen,/catch\(e\)\{await loadMarketMaterial\(buyingId\)\.then\(setMaterial/);
+});
+
+test('what an amount costs: cheapest first, never one\'s own, at most ten listings, at most the highest price',()=>{
+ const ts=require('typescript'),book={exports:{}};
+ new Function('module','exports',ts.transpileModule(read('src/core/market-book.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(book,book.exports);
+ const {planMarketPurchase:plan,mostMarketUnits:most}=book.exports;
+ const row=(units,unitGold,mine=false)=>({units,unitGold,mine,seller:'x'}),offers=[row(5,1,true),row(20,10),row(10,11),row(15,12)];
+ assert.deepEqual(plan(offers,25),{units:25,listings:2,totalGold:255,unitGoldHigh:11,short:false,capped:false});
+ assert.deepEqual(plan(offers,99),{units:45,listings:3,totalGold:490,unitGoldHigh:12,short:true,capped:false});
+ assert.deepEqual(plan(offers,40,11),{units:30,listings:2,totalGold:310,unitGoldHigh:11,short:true,capped:false});
+ assert.equal(plan(offers,1,9).units,0);assert.equal(plan(offers,0).totalGold,0);
+ const many=Array.from({length:12},()=>row(2,10));
+ assert.deepEqual([plan(many,24).units,plan(many,24).capped,plan(many.slice(0,10),24).capped],[20,true,false]);
+ assert.deepEqual([most(offers,1e9),most(offers,1e9,10),most(offers,211),most(offers,9),most(many,1e9)],[45,20,21,0,20]);
 });
 
 test('a player is never offered their own stock',()=>{
- // The server excludes a caller's own listings from the ladder; the row says
- // so rather than hiding the material.
+ // The plan skips the caller's own listings; the row says so rather than hiding the material.
  assert.match(screen,/\{units\} for sale · \{mine\} of them yours/);
- assert.match(screen,/Only your own listings are up for this material\./);
+ assert.match(popup,/Only your own listings are up for this material\./);
+ assert.match(popup,/disabled=\{offer\.mine\|\|busy\}/);
 });
 
 test('the sell form states amount, price range and the fee before listing',()=>{
@@ -91,7 +104,7 @@ test('the client sends no identity, revision or hash, and only calls market wrap
   'market_cancel_offer_v18','market_claim_v24','market_depth_v19',
   'market_equipment_browse_v23','market_equipment_price_guide_v23',
   'market_list_equipment_v23','market_list_resource_v18',
-  'market_material_v19','market_my_offers_v18','market_quote_units_v21',
+  'market_material_v19','market_my_offers_v18',
   'market_status_v18',
  ]);
  for(const banned of ['account_id','p_account','p_revision','p_request_hash','accountId:']){

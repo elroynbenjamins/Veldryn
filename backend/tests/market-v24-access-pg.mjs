@@ -1,7 +1,7 @@
 /** Who the Market answers, how goods get out again, and the traps of the first version. See market-v24-pg-harness.mjs. */
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {copy,GATE,GEAR,market,stackOf} from './market-v24-pg-harness.mjs';
+import {copy,GATE,GEAR,market,stackOf,marketBook} from './market-v24-pg-harness.mjs';
 const require=createRequire(import.meta.url);
 const {parseTesterGateV1,testerGateAllowsV1}=require('../dist/online/backend/online/tester-gate-v1.js');
 const ORE='COPPER_ORE',ok=text=>console.log('ok: '+text);
@@ -219,5 +219,42 @@ try{
  await m.gate(trial);await m.buy(y,ORE,30,300);
  await m.list(x,ORE,10,10);await m.gate({mode:'all',testing:{unlimitedAttempts:true}});await m.refused(m.buy(y,ORE,10,100),'market_limit_reached');
  ok('six trades a day between two accounts, no such limit between two listed testers, and the limit is back once the Market is open for everyone');
+
+ // ---- the buy popup: what is listed, by whom, from what to what price, and what an amount costs
+ await m.sql.unsafe("update private.market_abuse_limit_policy_v17 set max_value=1000000");
+ const HIDE='BOAR_HIDE',stock=[{itemId:HIDE,quantity:5000}];
+ const [una,vic,wes,out]=[await m.account({inventory:stock}),await m.account({inventory:stock}),await m.account({gold:1e6,inventory:stock}),await m.account({inventory:stock})];
+ for(const [who,name,social] of [[una,'Una',null],[vic,'Victor','Vic']])await m.sql.unsafe('insert into public.player_profiles(account_id,display_name,social_name) values($1,$2,$3) on conflict(account_id) do update set display_name=excluded.display_name,social_name=excluded.social_name',[who.id,name,social]);
+ await m.testers([una.id,vic.id,wes.id,out.id]);
+ const look=async who=>m.call(who.id,'market_material_v19',{p_item_id:HIDE}),row=async who=>(await m.call(who.id,'market_depth_v19',{p_search:null,p_limit:60,p_offset:0})).entries.find(x=>x.itemId===HIDE);
+ const empty=await look(wes);assert.deepEqual([empty.approved,empty.units,empty.listings,empty.bestUnitGold,empty.highUnitGold,empty.averageUnitGold,empty.offers],[true,0,0,null,null,null,[]]);
+ await m.list(out,HIDE,10,9);await m.list(una,HIDE,40,14);await m.list(vic,HIDE,30,10);await m.list(wes,HIDE,20,11);await m.list(una,HIDE,20,10);
+ await m.testers([una.id,vic.id,wes.id]);
+ const view=await look(wes);
+ assert.deepEqual(view.offers,[{units:30,unitGold:10,mine:false,seller:'Vic'},{units:20,unitGold:10,mine:false,seller:'Una'},{units:20,unitGold:11,mine:true,seller:'Adventurer'},{units:40,unitGold:14,mine:false,seller:'Una'}],
+  'cheapest and oldest first, public names only, and nothing of an account outside the list');
+ assert.deepEqual([view.units,view.listings,view.bestUnitGold,view.highUnitGold,view.mineUnits,view.mineListings,view.averageUnitGold],[110,4,10,14,20,1,null]);
+ for(const who of [una,vic,wes,out])assert.ok(!JSON.stringify(view).includes(who.id)&&!JSON.stringify(view).includes(who.character));
+ const line=await row(wes);assert.deepEqual([line.units,line.listings,line.bestUnitGold,line.highUnitGold,line.mineUnits],[110,4,10,14,20]);
+ await m.refused(look(out),'market_disabled');
+ for(const [amount,limit] of [[1,0],[30,0],[31,0],[50,0],[75,0],[90,0],[500,0],[75,10],[75,9],[60,13]]){
+  const mine=marketBook.planMarketPurchase(view.offers,amount,limit),server=await m.call(wes.id,'market_quote_units_v21',{p_item_id:HIDE,p_quantity:amount,p_max_unit_price:limit||null});
+  assert.deepEqual([mine.units,mine.listings,mine.totalGold,mine.short],[server.units,server.listings,server.totalGold,server.short],amount+' at most '+limit);
+ }
+ const plan=marketBook.planMarketPurchase(view.offers,45,10);assert.deepEqual([plan.units,plan.totalGold],[45,450]);
+ await m.buy(vic,HIDE,20,200);
+ await m.refused(m.buy(wes,HIDE,plan.units,plan.totalGold,{p_max_unit_price:10}),'market_fill_not_available');
+ await m.refused(m.buy(wes,HIDE,plan.units,plan.totalGold),'market_fill_price_changed');
+ const fresh2=marketBook.planMarketPurchase((await look(wes)).offers,50,14);assert.deepEqual([fresh2.units,fresh2.totalGold],[50,580]);
+ assert.equal((await m.buy(wes,HIDE,50,580,{p_max_unit_price:14})).goldSpent,580);
+ assert.equal((await look(wes)).averageUnitGold,Math.round((200+580)/70),'what one cost on average, weighed by amount');
+ // The sales book cannot be edited, so the test ages it with the guard off for one statement.
+ await m.sql.begin(async tx=>{await tx.unsafe("set local session_replication_role=replica");await tx.unsafe("update private.market_completed_sale_history_v13 set sold_at=now()-interval '31 days' where item_id=$1",[HIDE]);});
+ assert.equal((await look(wes)).averageUnitGold,null,'older sales do not count');
+ for(let i=0;i<2;i++)for(const who of [una,vic,wes])for(let j=0;j<18;j++)await m.list(who,HIDE,10,9+(i*18+j)%5).catch(e=>assert.equal(e.message,'market_seller_listing_cap'));
+ const crowd=await look(wes);assert.equal(crowd.offers.filter(x=>!x.mine).length,30);assert.equal(crowd.offers.filter(x=>x.mine).length,crowd.mineListings);assert.ok(crowd.listings>crowd.offers.length);
+ assert.deepEqual(crowd.offers.map(x=>x.unitGold),crowd.offers.map(x=>x.unitGold).sort((a,b)=>a-b));
+ assert.equal(marketBook.planMarketPurchase(crowd.offers,5000).units,(await m.call(wes.id,'market_quote_units_v21',{p_item_id:HIDE,p_quantity:5000,p_max_unit_price:null})).units);
+ ok('the popup shows price range, average and listings with public names, and the app and the server agree on every total');
 }finally{await m.close();}
 console.log('PASS: Player Market V24 access, way out and traps on a real PostgreSQL');

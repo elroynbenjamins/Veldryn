@@ -26,6 +26,12 @@ test('another amount or another price is another purchase, also after a lost ans
  await assert.rejects(market.buyMarketUnits({itemId:'COPPER_ORE',units:6,totalGold:60}));
  assert.notEqual(calls[0].args.p_request_key,calls[1].args.p_request_key);
 });
+test('a highest price goes along with the purchase, and is another purchase too',async()=>{
+ answer=fails('timeout');
+ for(const maxUnitGold of [0,12])await assert.rejects(market.buyMarketUnits({itemId:'COPPER_ORE',units:5,totalGold:50,maxUnitGold}));
+ assert.deepEqual(calls.map(call=>call.args.p_max_unit_price),[null,12]);
+ assert.notEqual(calls[0].args.p_request_key,calls[1].args.p_request_key);
+});
 test('cancelling and claiming use the one function for both kinds of goods',async()=>{
  await market.cancelMarketOffer('offer');await market.claimMarketDelivery('delivery','bank','character');
  assert.deepEqual(calls.map(call=>call.fn),['market_cancel_offer_v18','market_claim_v24']);

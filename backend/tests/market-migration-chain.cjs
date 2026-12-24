@@ -39,6 +39,7 @@ module.exports=[
  'migrations/20261224193500_market_t5_purchase_floor_v23.sql',
  'migrations/20261224194500_market_equipment_surface_v23.sql',
  'migrations/20261224195000_market_tester_access_v24.sql',
+ 'migrations/20261224195500_market_buy_popup_v25.sql',
  'release-candidates/market_release_activation_v18.sql',
  'release-candidates/market_equipment_activation_v23.sql',
 ];

@@ -1,0 +1,39 @@
+/** One listing of a material, cheapest first as the server sent them. */
+export interface MarketBookOffer{units:number;unitGold:number;mine:boolean;seller:string}
+export interface MarketPurchasePlan{
+ units:number;
+ listings:number;
+ totalGold:number;
+ unitGoldHigh:number;
+ /** Fewer units than asked for: the listings ran out, or `capped`: ten listings were not enough. */
+ short:boolean;
+ capped:boolean;
+}
+/** private.market_resource_fill_plan_v21 takes from this many listings at most. */
+export const MARKET_LISTINGS_PER_PURCHASE=10;
+
+/** What an amount costs: the same plan the server settles, cheapest listings first, the last one in part, never one's
+ * own. The server gets the total along with the purchase and refuses to charge more, so a listing that changed meanwhile
+ * can only lead to a refusal. */
+export function planMarketPurchase(offers:readonly MarketBookOffer[],units:number,maxUnitGold=0):MarketPurchasePlan{
+ const open=offers.filter(offer=>!offer.mine&&(maxUnitGold<1||offer.unitGold<=maxUnitGold));
+ const plan:MarketPurchasePlan={units:0,listings:0,totalGold:0,unitGoldHigh:0,short:false,capped:false};
+ for(const offer of open.slice(0,MARKET_LISTINGS_PER_PURCHASE)){
+  const take=Math.min(units-plan.units,offer.units);
+  if(take<1)break;
+  plan.units+=take;plan.listings++;plan.totalGold+=take*offer.unitGold;plan.unitGoldHigh=offer.unitGold;
+ }
+ plan.short=plan.units<units;
+ plan.capped=plan.short&&open.length>MARKET_LISTINGS_PER_PURCHASE;
+ return plan;
+}
+/** The most one purchase can bring for this much Gold. */
+export function mostMarketUnits(offers:readonly MarketBookOffer[],gold:number,maxUnitGold=0):number{
+ let units=0,left=gold;
+ for(const offer of offers.filter(row=>!row.mine&&(maxUnitGold<1||row.unitGold<=maxUnitGold)).slice(0,MARKET_LISTINGS_PER_PURCHASE)){
+  const take=Math.min(offer.units,Math.max(0,Math.floor(left/offer.unitGold)));
+  units+=take;left-=take*offer.unitGold;
+  if(take<offer.units)break;
+ }
+ return units;
+}

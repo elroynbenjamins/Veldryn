@@ -3,14 +3,14 @@
  * no Gold and no item was made or lost. See market-v24-pg-harness.mjs. MARKET_SEED and MARKET_STEPS change the run.
  */
 import assert from 'node:assert/strict';
-import {copy,GEAR,market,stackOf} from './market-v24-pg-harness.mjs';
+import {copy,GEAR,market,stackOf,marketBook} from './market-v24-pg-harness.mjs';
 const ORE='COPPER_ORE',INGOT='COPPER_INGOT',HIDE='BOAR_HIDE',ok=text=>console.log('ok: '+text);
 const m=await market({db:'market_v24_race',live:true,max:24});
 const all=async work=>Promise.all(work.map(p=>p.then(value=>({value}),e=>({error:e.message}))));
 const wins=results=>results.filter(r=>!r.error).length;
 /** Refusals a player can meet; anything else, above all a deadlock, is a defect. */
 const EXPECTED=new Set(['market_fill_not_available','market_fill_price_changed','market_busy','market_offer_not_found','market_offer_not_available','market_offer_not_cancelable','market_insufficient_gold',
- 'market_insufficient_quantity','market_source_missing','market_source_identity_changed','market_seller_listing_cap','market_limit_reached','market_destination_full','market_self_trade_denied','market_equipment_source_unverified','market_equipment_receipt_unverified','market_equipment_source_missing','market_hold_not_available']);
+ 'market_insufficient_quantity','market_source_missing','market_source_identity_changed','market_seller_listing_cap','market_limit_reached','market_destination_full','market_equipment_destination_full','market_self_trade_denied','market_equipment_source_unverified','market_equipment_receipt_unverified','market_equipment_source_missing','market_hold_not_available']);
 const clean=(results,label)=>{for(const r of results)if(r.error)assert.ok(EXPECTED.has(r.error),label+': '+r.error);return results;};
 
 /** Everything of value, counted in every place it can be. */
@@ -117,7 +117,7 @@ try{
   if(dice<.30){const {state}=await m.save(who.id);const spots=[['equipment_pouch',state.character.equipmentPouch.stacks],['inventory',state.inventory.stacks],['bank',state.bank.stacks]].flatMap(([l,x])=>x.map((s,i)=>({s,i,l}))).filter(x=>x.s.instanceId);if(!spots.length)return;
    const spot=pick(spots),receipt=state.account.craftedGearInstances.find(x=>x.id===spot.s.instanceId);const guide=await m.call(who.id,'market_equipment_price_guide_v23',{p_item_id:GEAR,p_attributes:{exactReceipt:receipt}});
    return ['list gear',m.call(who.id,'market_list_equipment_v23',{p_location:spot.l,p_holder:spot.l==='bank'?null:who.character,p_index:spot.i,p_item_id:GEAR,p_instance_id:spot.s.instanceId,p_unit_price:guide.minUnitPrice+guide.tick*Math.floor(rnd()*4),p_request_key:m.key('gear')})];}
-  if(dice<.54){const q=1+Math.floor(rnd()*200),quote=await m.call(who.id,'market_quote_units_v21',{p_item_id:item,p_quantity:q,p_max_unit_price:null});if(!quote.units)return;
+  if(dice<.54){const q=1+Math.floor(rnd()*200),seen=await m.call(who.id,'market_material_v19',{p_item_id:item}),quote=marketBook.planMarketPurchase(seen.offers??[],q);if(!quote.units)return;
    const args={p_request_key:m.key('buy')},run=()=>m.buy(who,item,quote.units,quote.totalGold,args);
    // Every fourth answer gets lost and the app sends the same request again.
    return ['buy',rnd()<.25?Promise.allSettled([run(),run()]).then(async()=>run()):run()];}

@@ -1,6 +1,7 @@
 import {supabase} from './supabase';
 import type {ItemRarity} from '../core/item-rarity';
 import type {WeaponBonusStat} from '../core/weapon-bonus-rolls';
+import type {MarketBookOffer} from '../core/market-book';
 
 /**
  * Player Market transport.
@@ -54,7 +55,9 @@ export interface MarketDepthRow{
  /** Every eligible unit of this material on sale, across all listings. */
  units:number;
  listings:number;
+ /** The lowest and the highest price somebody asks for it now. */
  bestUnitGold:number|null;
+ highUnitGold:number|null;
  mineUnits:number;
  mineListings:number;
 }
@@ -65,28 +68,17 @@ export interface MarketDepthPage{
  limit:number;
  hasMore:boolean;
 }
-/** One rung of the amount ladder: the k cheapest listings taken together. These
- * are the shortcuts; any other amount gets its price from quoteMarketUnits. */
-export interface MarketFillRung{
- units:number;
- listings:number;
- totalGold:number;
- unitGoldHigh:number;
-}
-/** What an amount costs now, cheapest listings first; the last one may be taken in part. */
-export interface MarketQuote extends MarketFillRung{
- requested:number;
- /** Fewer units than asked for: the listings ran out, or `capped`: ten listings were not enough. */
- short:boolean;
- capped:boolean;
-}
 export interface MarketMaterial extends MarketPriceGuide{
  units?:number;
  listings?:number;
  bestUnitGold?:number|null;
+ highUnitGold?:number|null;
+ /** What one unit cost on average in the last 30 days; null when none was sold. */
+ averageUnitGold?:number|null;
  mineUnits?:number;
  mineListings?:number;
- ladder?:MarketFillRung[];
+ /** The 30 cheapest listings of others and all of one's own, cheapest first. */
+ offers?:MarketBookOffer[];
 }
 export interface MarketFillResult{
  itemId:string;
@@ -198,23 +190,18 @@ export async function loadMarketDepth():Promise<MarketDepthPage>{
  return {...page,entries,offset:0,hasMore:false};
 }
 
-/** Corridor, lot, live depth and the purchasable amounts for one material, in
- * one round trip, so the amount sheet opens with nothing left to load. */
+/** Everything about one material in one request: allowed prices, lot, average and listings. The popup asks nothing more
+ * until the player buys. */
 export async function loadMarketMaterial(itemId:string):Promise<MarketMaterial>{
  return rpc<MarketMaterial>('market_material_v19',{p_item_id:itemId});
 }
 
-/** The price of any amount, planned by the same function that settles the purchase. */
-export async function quoteMarketUnits(itemId:string,units:number):Promise<MarketQuote>{
- return rpc<MarketQuote>('market_quote_units_v21',{p_item_id:itemId,p_quantity:units,p_max_unit_price:null});
-}
-
-/** Buy an amount. The total the player was shown is sent back:
+/** Buy an amount, cheapest listings first and none above maxUnitGold. The total the player was shown is sent back:
  * a plan that now costs more is refused rather than charged. */
-export async function buyMarketUnits(input:{itemId:string;units:number;totalGold:number;
+export async function buyMarketUnits(input:{itemId:string;units:number;totalGold:number;maxUnitGold?:number;
  requestKey?:string}):Promise<MarketFillResult>{
  return act<MarketFillResult>('fill','market_buy_units_v21',{
-  p_item_id:input.itemId,p_quantity:input.units,p_total_gold:input.totalGold,p_max_unit_price:null},input.requestKey);
+  p_item_id:input.itemId,p_quantity:input.units,p_total_gold:input.totalGold,p_max_unit_price:input.maxUnitGold||null},input.requestKey);
 }
 
 

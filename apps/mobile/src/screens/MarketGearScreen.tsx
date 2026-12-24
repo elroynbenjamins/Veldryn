@@ -8,6 +8,7 @@ import {EquipmentArtwork} from '../components/EquipmentArtwork';
 import {GoldIcon} from '../components/GoldIcon';
 import {SocialActionButton} from '../components/SocialActionButton';
 import {LoadingState} from '../components/LoadingState';
+import {MarketPopup} from '../components/MarketPopup';
 import {FilterChipV2,ScreenHeadingV2,ScreenTitleV2,TabsV2} from '../components/GameUiV2';
 import {useGameTheme} from '../theme/ThemeContext';
 import {weaponBonusConfig,weaponBonusRange,
@@ -320,7 +321,7 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
   {notice?<Text accessibilityRole="alert" style={s.success}>{notice}</Text>:null}
   {!online?<Text style={s.muted}>{a('You are offline. The Market needs a connection.')}</Text>:null}
 
-  {tab==='buy'&&!detail?<View style={s.block}>
+  {tab==='buy'?<View style={s.block}>
    {/* One line each that scrolls sideways: wrapped, the filters pushed every listing off a phone screen. */}
    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.rail} showsVerticalScrollIndicator={false}>
     <FilterChipV2 domain="social" label={a('All slots')} selected={!slot}
@@ -371,19 +372,14 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
      {shown:n(page.entries.length),total:n(Number(page.total))})}</Text>:null}
   </View>:null}
 
-  {tab==='buy'&&detail?<View style={s.block}>
-   <View style={s.row}>
-    <GearThumb itemId={detail.itemId} rarity={detail.rarity} size={48}/>
-    <View style={s.flex}>
-     <Text style={[s.rowTitle,{color:rarityNameColor(detail.rarity,C.dark,C.text)}]}>
-      {name(detail.itemId)}</Text>
-     <Text style={s.rowMeta}>{copyLine(detail.rarity,detail.quality,
-      detail.enhancementRank)}</Text>
-    </View>
-    <SocialActionButton label={a('Back')} disabled={busy}
-     onPress={()=>setOpenOffer(null)}/>
-   </View>
-
+  {tab==='buy'&&detail?<MarketPopup title={name(detail.itemId)} titleColor={rarityNameColor(detail.rarity,C.dark,C.text)}
+    icon={<GearThumb itemId={detail.itemId} rarity={detail.rarity} size={48}/>} error={error?a(error):''} busy={busy}
+    reduceMotion={state.settings.reduceMotion} onClose={()=>{setOpenOffer(null);setError('');}} footer={detail.mine
+    ?<SocialActionButton label={a('Cancel listing')} busy={busy}
+      disabled={busy||!online} onPress={()=>void cancel(detail)}/>
+    :<SocialActionButton primary label={a('Buy for {gold} Gold',{gold:n(detail.unitGold)})}
+      busy={busy} disabled={busy||!online} onPress={()=>void buy(detail)}/>}>
+   <Text style={s.rowMeta}>{copyLine(detail.rarity,detail.quality,detail.enhancementRank)}</Text>
    <Text style={s.label}>{a('This copy')}</Text>
    <View style={s.facts}>
     <Fact s={s} label={a('Rarity')} value={a(rarityMeta(detail.rarity).label)}/>
@@ -432,14 +428,9 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
     <View style={s.goldLine}><GoldIcon size={15}/>
      <Text style={s.summaryTotal}>{a('{gold} Gold',{gold:n(detail.unitGold)})}</Text></View>
    </View>
-   {detail.mine
-    ?<SocialActionButton label={a('Cancel listing')} busy={busy}
-      disabled={busy||!online} onPress={()=>void cancel(detail)}/>
-    :<SocialActionButton primary label={a('Buy for {gold} Gold',{gold:n(detail.unitGold)})}
-      busy={busy} disabled={busy||!online} onPress={()=>void buy(detail)}/>}
-  </View>:null}
+  </MarketPopup>:null}
 
-  {tab==='sell'&&!selling?<View style={s.block}>
+  {tab==='sell'?<View style={s.block}>
    {copies.map(copy=><Pressable key={copy.key} style={s.row} accessibilityRole="button"
     onPress={()=>void openCopy(copy)}>
     <GearThumb itemId={copy.itemId} rarity={copy.instance.rarity}/>
@@ -457,19 +448,12 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
     {a('None of your gear can be listed. Unequip a copy, or unlock it, first.')}</Text>:null}
   </View>:null}
 
-  {tab==='sell'&&selling?<View style={s.form}>
-   <View style={s.row}>
-    <GearThumb itemId={selling.itemId} rarity={selling.instance.rarity} size={48}/>
-    <View style={s.flex}>
-     <Text style={[s.rowTitle,{color:rarityNameColor(selling.instance.rarity,C.dark,C.text)}]}>
-      {name(selling.itemId)}</Text>
-     <Text style={s.rowMeta}>{copyLine(selling.instance.rarity,
-      selling.instance.quality??50,selling.instance.enhancement?.rank??0)}</Text>
-    </View>
-    <SocialActionButton label={a('Back')} disabled={busy}
-     onPress={()=>openCopy(null)}/>
-   </View>
-
+  {tab==='sell'&&selling?<MarketPopup title={name(selling.itemId)} titleColor={rarityNameColor(selling.instance.rarity,C.dark,C.text)}
+    icon={<GearThumb itemId={selling.itemId} rarity={selling.instance.rarity} size={48}/>} error={error?a(error):''} busy={busy}
+    reduceMotion={state.settings.reduceMotion} onClose={()=>void openCopy(null)} footer={guide?.approved?<SocialActionButton primary
+     label={a('List it')} busy={busy} disabled={busy||!online||!inRange} onPress={()=>void submitListing()}/>:undefined}>
+   <Text style={s.rowMeta}>{copyLine(selling.instance.rarity,
+    selling.instance.quality??50,selling.instance.enhancement?.rank??0)}</Text>
    {!guide&&!error?<LoadingState compact label={a('Checking the price range…')}/>:null}
    {guide&&!guide.approved?<Text style={s.muted}>
     {a('This piece cannot be listed.')}</Text>:null}
@@ -491,10 +475,8 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
      <Text style={s.summaryLine}>{a('Market fee {fee} Gold',{fee:n(fee)})}</Text>
      <Text style={s.summaryTotal}>{a('You receive {net} Gold',{net:n(Math.max(0,unitGold-fee))})}</Text>
     </View>
-    <SocialActionButton primary label={a('List it')} busy={busy}
-     disabled={busy||!online||!inRange} onPress={()=>void submitListing()}/>
    </>:null}
-  </View>:null}
+  </MarketPopup>:null}
  </ScrollView>;
 }
 
@@ -568,7 +550,6 @@ function styles(C:ThemeColors){return StyleSheet.create({
  meterNote:{...typography.caption,color:C.muted,fontVariant:['tabular-nums']},
  input:{minHeight:touchTargetMin,borderWidth:1,borderColor:C.line,borderRadius:8,
   paddingHorizontal:spacing.sm,color:C.text,backgroundColor:C.panel2},
- form:{gap:spacing.sm},
  summary:{gap:2,paddingVertical:spacing.xs},
  summaryLine:{...typography.caption,color:C.muted,fontVariant:['tabular-nums']},
  summaryTotal:{...typography.bodyStrong,color:C.good,fontVariant:['tabular-nums']},

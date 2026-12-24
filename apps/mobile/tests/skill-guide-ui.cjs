@@ -56,7 +56,7 @@ assert(!skills.includes('setGuideOpen(true)'),'Do not duplicate the guide button
 console.log('Skill Guide: 14 entries, 8 fully populated locales, '+keys.length+' UI labels and Account navigation verified.');
 
 const masteryKeys=extract(copy,/MASTERY_MODAL_KEYS=(\[[^\n]+\]) as const;/,'mastery modal keys');
-const masteryCopy=extract(copy,/const MASTERY_MODAL_COPY:Record<Language,readonly \[[^\n]+\]>=([\s\S]+?);\r?\nexport function/,'mastery modal translations');
+const masteryCopy=extract(copy,/const MASTERY_MODAL_COPY:Record<Language,readonly \[[^\n]+\]>=([\s\S]+?);\r?\n(?:export )?function/,'mastery modal translations');
 for(const lang of languages){
  assert.equal(masteryCopy[lang].length,masteryKeys.length,'Incomplete mastery modal '+lang);
  assert(masteryCopy[lang].every(value=>value.trim().length>0),'Empty mastery modal copy '+lang);

@@ -19,11 +19,11 @@ const amount=(n:number)=>{if(!Number.isSafeInteger(n)||n<0)return fail('invalid_
 const foodIds=new Set(ITEMS.filter(i=>i.type==='food').map(i=>i.id));
 const gathered=new Set(GATHERING.map(r=>r.itemId));
 type History=Pick<ScoutLedger,'training'|'camps'|'claims'|'companionXp'|'bondXp'|'specialMissions'|'specialClaims'|'expeditionBoard'>;
-export type ScoutingDurableHistory={version:1;ledger:History;surveys:ScoutingTransactionState['surveys'];surveyOutcomes:ScoutingTransactionState['surveyOutcomes'];claims:ScoutingTransactionState['claims'];claimRequests:ScoutingTransactionState['claimRequests'];cancelledRequests?:ScoutingTransactionState['cancelledRequests']};
+export type ScoutingDurableHistory={version:1;ledger:History;surveys:ScoutingTransactionState['surveys'];surveyOutcomes:ScoutingTransactionState['surveyOutcomes'];claims:ScoutingTransactionState['claims'];claimRequests:ScoutingTransactionState['claimRequests'];cancelledRequests?:ScoutingTransactionState['cancelledRequests'];rolloutSettlement?:ScoutingTransactionState['rolloutSettlement']};
 export const emptyScoutingHistory=():ScoutingDurableHistory=>({version:1,ledger:{training:[],camps:[],claims:[],companionXp:{},bondXp:{},specialMissions:[],specialClaims:[]},surveys:{},surveyOutcomes:{},claims:{},claimRequests:[],cancelledRequests:[]});
 export function durableScoutingHistory(s:ScoutingTransactionState):ScoutingDurableHistory{
  const {training,camps,claims,companionXp,bondXp,specialMissions=[],specialClaims=[],expeditionBoard}=s.ledger;
- return {version:1,ledger:{training,camps,claims,companionXp,bondXp,specialMissions,specialClaims,...(expeditionBoard?{expeditionBoard}: {})},surveys:s.surveys,surveyOutcomes:s.surveyOutcomes,claims:s.claims,claimRequests:s.claimRequests,cancelledRequests:s.cancelledRequests??[]};
+ return {version:1,ledger:{training,camps,claims,companionXp,bondXp,specialMissions,specialClaims,...(expeditionBoard?{expeditionBoard}: {})},surveys:s.surveys,surveyOutcomes:s.surveyOutcomes,claims:s.claims,claimRequests:s.claimRequests,cancelledRequests:s.cancelledRequests??[],...(s.rolloutSettlement?{rolloutSettlement:s.rolloutSettlement}:{})};
 }
 const protectedItem=(s:GameState,id:string)=>!!s.settings.lockedItemIds?.includes(id)||!!s.settings.favoriteItemIds?.includes(id);
 const spendableStack=(s:GameState,row:{itemId:string;instanceId?:string;locked?:boolean})=>scoutingProvisionStackSpendable(row,s.settings);
@@ -47,7 +47,7 @@ export function loadScoutingGameReview(s:GameState,account:AccountExploration,ch
   pensLevel:s.account.companionSanctuary?.expeditionPensLevel??0,essence:amount(s.account.companionEssence??0),bondstones:amount(s.account.bondstones??0),
   bondstoneWeek:s.account.companionAssignmentBondstoneWeek?{week:s.account.companionAssignmentBondstoneWeek,used:amount(s.account.companionAssignmentBondstones??0)}:undefined,
   companionOverflow:s.account.companionOverflow,companionMasteryXp:s.account.companionMasteryXp,housingTiers:s.account.companionHousingTiers,bondHallLevel:s.account.companionSanctuary?.bondHallLevel,companionUnlockProgress:s.account.companionUnlockProgress};
- return {activeCharacterId:active,retainedAreaIdsByCharacter:areas,ledger,surveys:history.surveys,surveyOutcomes:history.surveyOutcomes,claims:history.claims,claimRequests:history.claimRequests,cancelledRequests:history.cancelledRequests??[]};
+ return {activeCharacterId:active,retainedAreaIdsByCharacter:areas,ledger,surveys:history.surveys,surveyOutcomes:history.surveyOutcomes,claims:history.claims,claimRequests:history.claimRequests,cancelledRequests:history.cancelledRequests??[],...(history.rolloutSettlement?{rolloutSettlement:history.rolloutSettlement}:{})};
 }
 export function applyScoutingGameReview(game:GameState,before:ScoutingTransactionState,after:ScoutingTransactionState,now:number):GameState{
  const id=game.character?.id,b=before.ledger,a=after.ledger;

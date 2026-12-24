@@ -28,7 +28,7 @@ export const SCOUT_OPTIONAL_MISSIONS=COMPANION_MISSIONS.filter(m=>Object.hasOwn(
 }));
 export type TrustedScoutingMission=typeof SCOUT_OPTIONAL_MISSIONS[number];
 const fail=(reason:string)=>({ok:false as const,reason});
-export function scoutingMissionQuote(input:{state:ScoutState;authority:ScoutAuthority;receipts:readonly ScoutReceipt[];missionId:string;companionIds:string[];pensLevel:number;now:number;earnExplorationXp?:boolean},trustedMission?:TrustedScoutingMission){
+export function scoutingMissionQuote(input:{state:ScoutState;authority:ScoutAuthority;receipts:readonly ScoutReceipt[];missionId:string;companionIds:string[];pensLevel:number;now:number;earnExplorationXp?:boolean;/** For an app that cannot show the rolled slots yet. */ignoreGeneratedRequirements?:boolean},trustedMission?:TrustedScoutingMission){
  const {state,authority,receipts,companionIds,pensLevel,now}=input;
  if(!state.accountId||!state.characterId||!Number.isSafeInteger(now)||now<0||!Number.isInteger(pensLevel)||pensLevel<0||pensLevel>3)return fail('invalid_request');
  const m=trustedMission??SCOUT_OPTIONAL_MISSIONS.find(x=>x.missionId===input.missionId);
@@ -43,7 +43,7 @@ export function scoutingMissionQuote(input:{state:ScoutState;authority:ScoutAuth
  if(xpEnabled&&(active.length||camps.some(a=>a.explorationXp>0)))return fail('scout_slot_busy');
  if(legacy.filter(x=>x.status==='active').length+camps.filter(a=>a.endsAt>now).length>=scoutingCampCapacity(pensLevel,state.explorationLevel))return fail('pen_capacity');
  const reserved=scoutingReservedCompanionIds(state.accountId,authority,receipts);
- const team=validateCompanionMissionDefinitionTeam(m.base,{companionIds,owned:authority.owned,assignments:legacy,equippedCompanionIds:authority.equipped,lockedTrialCompanionIds:authority.trialLocked,unavailableCompanionIds:reserved,expeditionPensLevel:pensLevel});
+ const team=validateCompanionMissionDefinitionTeam(input.ignoreGeneratedRequirements?{...m.base,generatedRequirements:undefined}:m.base,{companionIds,owned:authority.owned,assignments:legacy,equippedCompanionIds:authority.equipped,lockedTrialCompanionIds:authority.trialLocked,unavailableCompanionIds:reserved,expeditionPensLevel:pensLevel});
  if(!team.ok)return fail(team.reason);
  // Preserve the authored gold/material sink. Base rewards only: no additional bonus
  // roll, rarity item, gold multiplier or Bondstone issuance in this review.

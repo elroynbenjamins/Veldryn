@@ -1,5 +1,6 @@
 import {createCharacter,newGame,claimActivity,claimQuest,startCombat,previewActivityReward} from '../src/core/game';
 import {executeGameCommand,validateGameCommand} from '../src/core/game-commands';
+import {ROLLOUT_STARTED_BEFORE_MS} from '../src/core/rollout-settlement-policy';
 import {COMPANION_ROLLOUT_SETTLEMENT,settleCompanionExpeditionsForRollout} from '../src/core/companion-rollout-settle';
 import {activeCompanionMissions} from '../../../backend/src/server/companions/assignments';
 import {accountExplorationProgress} from '../src/core/account-exploration-progress';
@@ -328,5 +329,18 @@ console.log(`PASS companion integration: ${checks} checks`);
  ok(settleCompanionExpeditionsForRollout(settled.state,now+2000).settledIds.length===0,'rollout settles each account once');
  const replay=executeGameCommand(settled.state,{type:'companion_assignment_claim',args:{id:started.assignmentId}},now+3000).state;
  ok(row(replay).status==='claimed'&&JSON.stringify(row(replay).rewardSnapshot)===JSON.stringify(row(settled.state).rewardSnapshot),'claim after rollout is a no-op, not an error, and pays nothing twice');
+ // The full trip counts, the stored end is the moment of the update, and nobody stays busy.
+ ok(Date.parse(row(settled.state).endsAt)===now+1000&&companionAvailability(settled.state,'UNIT_001').status==='available','the companion is free at once');
+ // A trip started after the settlement runs its full time.
+ const later=command(settled.state,'companion_assignment_start',{id:'MISSION_SCOUT_2H',ids:['UNIT_001']});
+ const fresh=later.account.companionAssignments!.find(a=>a.status==='active')!;
+ ok(!!fresh&&settleCompanionExpeditionsForRollout(later,now+5000).settledIds.length===0,'a new expedition is never settled early');
+ ok(settleCompanionExpeditionsForRollout({...roll,character:null},now+1000).state.account.companionRolloutSettlement===undefined,'without a character nothing is marked as done');
+ // A broken record stays as it is and does not stop the other one; the date lock protects trips after the rollout.
+ const broken={...started,assignmentId:'CA_broken',missionId:'MISSION_GONE',companionIds:['UNIT_002']};
+ const mixed=settleCompanionExpeditionsForRollout({...roll,account:{...roll.account,companionAssignments:[broken,...roll.account.companionAssignments!]}},now+1000);
+ ok(mixed.settledIds.join()===started.assignmentId,'one broken record does not block the rest');
+ const far=ROLLOUT_STARTED_BEFORE_MS+1000,late={...started,startedAt:new Date(far).toISOString(),endsAt:new Date(far+7200000).toISOString()};
+ ok(settleCompanionExpeditionsForRollout({...roll,account:{...roll.account,companionAssignments:[late]}},far+1000).settledIds.length===0,'trips started after the last deploy day are never settled');
  console.log('PASS 2.0.7 rollout: unfinished and ended expeditions settle once at full reward');
 }

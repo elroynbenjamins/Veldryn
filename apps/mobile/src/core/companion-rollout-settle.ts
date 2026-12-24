@@ -1,24 +1,29 @@
-// 2.0.7 rollout settle: every expedition not yet claimed is ended and claimed at full reward,
-// once per account, on its first command after deploy. A failing record is skipped and left for
-// normal play, so one bad save record cannot block the player's command.
+// 2.0.7 rollout: every expedition not yet collected is ended and paid at full reward, once per account,
+// before its first command. A failing record is skipped and stays collectable the normal way.
 import type {GameState} from './types';
 import {executeCompanionActivity} from './companion-runtime';
+import {ROLLOUT_SETTLEMENT_ID,startedBeforeRollout} from './rollout-settlement-policy';
 
-export const COMPANION_ROLLOUT_SETTLEMENT='2.0.7';
+export const COMPANION_ROLLOUT_SETTLEMENT=ROLLOUT_SETTLEMENT_ID;
 
 export function settleCompanionExpeditionsForRollout(state:GameState,nowMs:number):{state:GameState;settledIds:string[]}{
- if(state.account.companionRolloutSettlement===COMPANION_ROLLOUT_SETTLEMENT)return {state,settledIds:[]};
+ if(!state.character||state.account.companionRolloutSettlement===COMPANION_ROLLOUT_SETTLEMENT)return {state,settledIds:[]};
  let current=state;
  const settledIds:string[]=[];
  for(const assignment of state.account.companionAssignments??[]){
   if(assignment.status==='claimed'||assignment.status==='cancelled')continue;
+  const endsAtMs=Date.parse(assignment.endsAt),startedAtMs=Date.parse(assignment.startedAt);
+  if(!Number.isFinite(endsAtMs)||!startedBeforeRollout(startedAtMs,nowMs))continue;
   try{
-   // Unfinished expeditions are treated as ended: the claim clock is pushed to their end time.
-   current=executeCompanionActivity(current,'companion_assignment_claim',{id:assignment.assignmentId},Math.max(nowMs,Date.parse(assignment.endsAt)));
+   // An unfinished trip is moved back in time instead of moving the clock forward: the full length still
+   // counts for Mastery, and weekly limits and other timers keep using the real time.
+   const early=Math.max(0,endsAtMs-nowMs);
+   const ended=early?{...current,account:{...current.account,companionAssignments:(current.account.companionAssignments??[]).map(row=>row.assignmentId===assignment.assignmentId?{...row,startedAt:new Date(startedAtMs-early).toISOString(),endsAt:new Date(nowMs).toISOString()}:row)}}:current;
+   current=executeCompanionActivity(ended,'companion_assignment_claim',{id:assignment.assignmentId},nowMs);
    settledIds.push(assignment.assignmentId);
   }catch{
    // Leave this record for normal play.
   }
  }
- return {state:{...current,account:{...current.account,companionRolloutSettlement:COMPANION_ROLLOUT_SETTLEMENT,companionRolloutSettledIds:settledIds}},settledIds};
+ return {state:{...current,account:{...current.account,companionRolloutSettlement:COMPANION_ROLLOUT_SETTLEMENT,...(settledIds.length?{companionRolloutSettledIds:settledIds}:{})}},settledIds};
 }

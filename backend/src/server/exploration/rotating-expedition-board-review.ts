@@ -20,7 +20,7 @@ export function expeditionRareDiscoveryBps(minutes:number){
  if(!Number.isSafeInteger(minutes)||minutes<=0||minutes>720)throw Error('invalid_expedition_duration');
  return Math.min(200,Math.max(1,Math.floor(minutes/3)));
 }
-export function generateExpeditionBoard(input:{accountId:string;now:number;secret:string;unlockedRouteIds:readonly string[];explorationLevel:number;campLevel:number;eligibleTemplateIds:readonly string[];previous?:ExpeditionBoard}):ExpeditionBoard{
+export function generateExpeditionBoard(input:{accountId:string;now:number;secret:string;unlockedRouteIds:readonly string[];explorationLevel:number;campLevel:number;eligibleTemplateIds:readonly string[];requirementsFor?:(template:ExpeditionTemplate)=>NonNullable<ExpeditionTemplate['requirements']>;previous?:ExpeditionBoard}):ExpeditionBoard{
  const rotation=rotationAt(input.now);key(input.secret);
  if(!input.accountId)throw Error('invalid_expedition_account');
  if(input.previous){
@@ -38,7 +38,8 @@ export function generateExpeditionBoard(input:{accountId:string;now:number;secre
  };
  take(['easy']);take(['easy']);take(['normal']);take(['normal']);take(['advanced']);take(['elite','legendary']);
  while(picked.length<Math.min(EXPEDITION_BOARD_LIMIT,candidates.length))take(['easy','normal','advanced','elite','legendary']);
- return {accountId:input.accountId,rotation,expiresAt:(rotation+1)*EXPEDITION_ROTATION_MS,policy:ROTATING_EXPEDITION_POLICY,offers:picked.map(template=>({offerId:'exp2:'+rotation+':'+template.id,template:structuredClone(template),rareDiscoveryBps:expeditionRareDiscoveryBps(template.minutes)}))};
+ const withRequirements=(template:ExpeditionTemplate):ExpeditionTemplate=>{const requirements=input.requirementsFor?.(template)??[];return structuredClone(requirements.length?{...template,requirements}:template);};
+ return {accountId:input.accountId,rotation,expiresAt:(rotation+1)*EXPEDITION_ROTATION_MS,policy:ROTATING_EXPEDITION_POLICY,offers:picked.map(template=>({offerId:'exp2:'+rotation+':'+template.id,template:withRequirements(template),rareDiscoveryBps:expeditionRareDiscoveryBps(template.minutes)}))};
 }
 /** Call under the same account transaction as the real dispatch; persist both or neither.
  * Already-started assignments replay by their original request/assignment identity before expiry checks.

@@ -69,8 +69,42 @@ type MissionTeamInput={companionIds:string[];owned:Record<string,OwnedCompanionS
 export function validateCompanionMissionTeam(input:MissionTeamInput&{missionId:string;serverNowMs?:number}){
  const mission=companionMission(input.missionId);if(!mission)return {ok:false as const,reason:'unknown_companion_mission'};if(input.serverNowMs!==undefined&&!activeCompanionMissions(input.serverNowMs).definitions.some(row=>row.id===mission.id))return {ok:false as const,reason:'companion_mission_not_active'};return validateCompanionMissionDefinitionTeam(mission,input);
 }
+/** Everything about a companion that this mission can look at, so interchangeable companions are tried once. */
+function missionSignature(mission:CompanionMissionDefinition,id:string,p:OwnedCompanionSnapshot){
+ const d=companionServerDefinition(id)!;
+ return [d.role,d.affinity,d.rarity,d.originId,...(mission.requirements??[]).map(r=>r.type==='min_level'?p.level>=r.value:r.type==='min_bond'?p.bondLevel>=r.value:r.type==='min_ascension'?p.ascensionTier>=r.tier:r.type==='tag_count'||r.type==='companion_id'||r.type==='min_team_power'?id:'')].join('|');
+}
+function missionTeamExists(mission:CompanionMissionDefinition,ids:readonly string[],owned:Record<string,OwnedCompanionSnapshot>,requirements:readonly CompanionMissionRequirement[]){
+ const roles=Object.entries(mission.requiredRoles??{}).map(([role,count])=>({type:'role_count' as const,role:role as keyof ReturnType<typeof roleCounts>,count:count??0}));
+ const all=[...roles,...requirements],seen=new Map<string,number>();
+ const pool=ids.filter(id=>{const key=missionSignature(mission,id,owned[id]),n=seen.get(key)??0;seen.set(key,n+1);return n<mission.maxCompanions;});
+ const visit=(start:number,team:string[]):boolean=>{
+  if(team.length>=mission.minCompanions&&all.every(r=>companionMissionRequirementSatisfied(r,team,owned)))return true;
+  if(team.length>=mission.maxCompanions)return false;
+  for(let i=start;i<pool.length;i++)if(visit(i+1,[...team,pool[i]]))return true;
+  return false;
+ };
+ return visit(0,[]);
+}
+/** The mission as this player gets it. A rolled slot only counts when the player owns at least two companions
+ * that could fill it (one of them is often in combat or away) and a complete team is still possible with it,
+ * so a roster that could play the mission without the roll is never shut out. Server and app both use this. */
+export function companionMissionForRoster(mission:CompanionMissionDefinition,owned:Record<string,OwnedCompanionSnapshot>):CompanionMissionDefinition{
+ const {generatedRequirements,...base}=mission;if(!generatedRequirements?.length)return mission;
+ const authored=base.requirements??[];
+ const ids=Object.keys(owned).sort().filter(id=>{const p=owned[id],d=companionServerDefinition(id);return !!d&&!!p&&p.level>=(mission.minimumLevel??1)&&p.bondLevel>=(mission.minimumBondLevel??1)&&(!mission.requiredRarities||mission.requiredRarities.includes(d.rarity))&&(!mission.requiredOriginId||d.originId===mission.requiredOriginId);});
+ const kept:CompanionMissionRequirement[]=[];
+ // Without any team for the authored rules the mission is still out of reach: show it as rolled.
+ if(!missionTeamExists(base,ids,owned,authored))return {...base,requirements:[...authored,...generatedRequirements]};
+ for(const slot of generatedRequirements){
+  if(ids.filter(id=>companionMissionRequirementSatisfied(slot,[id],owned)).length<2)continue;
+  if(missionTeamExists(base,ids,owned,[...authored,...kept,slot]))kept.push(slot);
+ }
+ return {...base,requirements:[...authored,...kept]};
+}
 /** Internal definition-based validator. Callers must resolve trusted catalogue/offer terms first. */
-export function validateCompanionMissionDefinitionTeam(mission:CompanionMissionDefinition,input:MissionTeamInput){
+export function validateCompanionMissionDefinitionTeam(definition:CompanionMissionDefinition,input:MissionTeamInput){
+ const mission=companionMissionForRoster(definition,input.owned);
  const ids=input.companionIds;if(ids.length<mission.minCompanions||ids.length>mission.maxCompanions)return {ok:false as const,reason:'invalid_mission_team_size'};if(new Set(ids).size!==ids.length)return {ok:false as const,reason:'duplicate_companion'};if((input.expeditionPensLevel??3)<(mission.minimumPenLevel??1))return {ok:false as const,reason:'companion_expedition_pen_tier'};
  const busy=busyCompanionIds(input.assignments);
  for(const id of ids){const p=input.owned[id],d=companionServerDefinition(id);if(!p||!d)return {ok:false as const,reason:'companion_not_owned'};if(input.unavailableCompanionIds?.has(id))return {ok:false as const,reason:'companion_unavailable'};if(busy.has(id))return {ok:false as const,reason:'companion_busy'};if(input.equippedCompanionIds.has(id))return {ok:false as const,reason:'equipped_companion_cannot_be_assigned'};if(input.lockedTrialCompanionIds?.has(id))return {ok:false as const,reason:'trial_companion_cannot_be_assigned'};if((mission.minimumLevel??1)>p.level)return {ok:false as const,reason:'companion_below_mission_level'};if((mission.minimumBondLevel??1)>p.bondLevel)return {ok:false as const,reason:'companion_below_mission_bond'};if(mission.requiredRarities&&!mission.requiredRarities.includes(d.rarity))return {ok:false as const,reason:'companion_rarity_not_allowed'};if(mission.requiredOriginId&&d.originId!==mission.requiredOriginId)return {ok:false as const,reason:'companion_origin_not_allowed'};}

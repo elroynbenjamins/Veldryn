@@ -1,7 +1,7 @@
 import {scoutingTeamBreakdown} from '../../../../backend/src/server/exploration/scouting-team-policy-review';
 import {explorationScoutingSpeedMultiplier} from '../content/exploration';
 import {companionMission,companionServerDefinition,COMPANION_EXPEDITION_BOND_RATE,COMPANION_EXPEDITION_PEN_DURATION_REDUCTION} from '../../../../backend/src/server/companions/content';
-import {validateCompanionMissionDefinitionTeam,companionMissionRequirementSatisfied} from '../../../../backend/src/server/companions/assignments';
+import {companionMissionForRoster,validateCompanionMissionDefinitionTeam,companionMissionRequirementSatisfied} from '../../../../backend/src/server/companions/assignments';
 import {companionTeamPower,individualCompanionPower} from '../../../../backend/src/server/companions/team';
 import type {OwnedCompanionSnapshot,CompanionMissionDefinition} from '../../../../backend/src/server/companions/domain';
 import {scoutingCompanionXp} from '../../../../backend/src/server/exploration/scouting-xp-policy';
@@ -22,10 +22,13 @@ export function companionZoneFit(zoneId:string|undefined,id:string,owned:Record<
  return scout.affinityBonus+scout.originBonus;
 }
 /** Zone fit first, then raw power: a companion that suits the zone is suggested over the strongest one that does not. */
-const byZoneFitThenPower=(zoneId:string|undefined,owned:Record<string,OwnedCompanionSnapshot>)=>(a:string,b:string)=>companionZoneFit(zoneId,b,owned)-companionZoneFit(zoneId,a,owned)||individualCompanionPower(owned[b])-individualCompanionPower(owned[a])||a.localeCompare(b);
+function byZoneFitThenPower(zoneId:string|undefined,ids:readonly string[],owned:Record<string,OwnedCompanionSnapshot>){
+ const known=[...new Set(ids)].filter(id=>owned[id]&&companionServerDefinition(id)).map(id=>({id,fit:companionZoneFit(zoneId,id,owned),power:individualCompanionPower(owned[id])}));
+ return known.sort((a,b)=>b.fit-a.fit||b.power-a.power||a.id.localeCompare(b.id)).map(row=>row.id);
+}
 /** Single companion to suggest for a route or a special (no-requirement) mission. */
 export function recommendSingleCompanion(zoneId:string|undefined,available:readonly string[],owned:Record<string,OwnedCompanionSnapshot>):string[]{
- return [...new Set(available)].filter(id=>owned[id]&&companionServerDefinition(id)).sort(byZoneFitThenPower(zoneId,owned)).slice(0,1);
+ return byZoneFitThenPower(zoneId,available,owned).slice(0,1);
 }
 /** Roles a mission names in its requirements, so teams covering them win ties over equal-grade teams that do not. */
 function missionRoleNames(mission:CompanionMissionDefinition){
@@ -34,11 +37,11 @@ function missionRoleNames(mission:CompanionMissionDefinition){
  return roles;
 }
 export function recommendAdventureTeam(missionId:string,special:boolean,available:readonly string[],owned:Record<string,OwnedCompanionSnapshot>,pensLevel:number,definition?:CompanionMissionDefinition,zoneId?:string):string[]{
- const ids=[...new Set(available)].filter(id=>owned[id]&&companionServerDefinition(id)).sort(byZoneFitThenPower(zoneId,owned));
+ const ids=byZoneFitThenPower(zoneId,available,owned);
  if(special)return ids.slice(0,1);
- const mission=definition??companionMission(missionId);if(!mission||mission.id!==missionId)return [];
- const roles=missionRoleNames(mission);
- const zoneFit=(team:string[])=>team.reduce((sum,id)=>sum+companionZoneFit(zoneId,id,owned),0);
+ const found=definition??companionMission(missionId);if(!found||found.id!==missionId)return [];
+ const mission=companionMissionForRoster(found,owned),roles=missionRoleNames(mission);
+ const fits=new Map(ids.map(id=>[id,companionZoneFit(zoneId,id,owned)])),zoneFit=(team:string[])=>team.reduce((sum,id)=>sum+fits.get(id)!,0);
  const roleFit=(team:string[])=>team.filter(id=>roles.has(companionServerDefinition(id)?.role??'')).length;
  let best:string[]=[],bestGrade=-1,bestPower=0,bestZone=0,bestRoles=0;
  const visit=(start:number,team:string[])=>{

@@ -5,7 +5,6 @@ import type {StarterSqlDatabase} from '../src/server/equipment/equipment-craftin
 import {ScoutingApplicationService} from '../src/server/exploration/scouting-application';
 import {ScoutingHttpApplication} from '../src/server/exploration/scouting-http-application';
 import {createScoutingHttpHandlerReview} from '../src/server/exploration/scouting-http-handler-review';
-import {settleScoutingForRollout} from '../src/server/exploration/scouting-rollout-settle';
 import {SCOUTING_CUTOVER_DEFAULT,type ScoutingCutoverEvidence} from '../src/server/exploration/scouting-command-cutover';
 import {createScoutingSqlRepositoryReview} from './scouting-sql-repository-review';
 type Authenticator=(authorization:string)=>Promise<{accountId:string}|null>;
@@ -13,5 +12,5 @@ export function createScoutingRuntimeReview(input:{db:StarterSqlDatabase;authent
  const enabled=input.enabled===true;
  const repository=createScoutingSqlRepositoryReview(input.db,enabled);
  const service=new ScoutingApplicationService(repository,input.cutover??(()=>SCOUTING_CUTOVER_DEFAULT));
- return createScoutingHttpHandlerReview(new ScoutingHttpApplication(service,undefined,(a,c,n)=>settleScoutingForRollout(repository,a,c,n)),input.authenticate,enabled);
+ return createScoutingHttpHandlerReview(new ScoutingHttpApplication(service),input.authenticate,enabled);
 }

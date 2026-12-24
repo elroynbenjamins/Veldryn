@@ -6,7 +6,6 @@ import {migrateCanonicalScoutingReview} from './scouting-canonical-migration-rev
 import {ScoutingApplicationService} from '../src/server/exploration/scouting-application';
 import {ScoutingHttpApplication} from '../src/server/exploration/scouting-http-application';
 import {createScoutingHttpHandlerReview} from '../src/server/exploration/scouting-http-handler-review';
-import {settleScoutingForRollout} from '../src/server/exploration/scouting-rollout-settle';
 import type {ScoutingRepository} from '../src/server/exploration/scouting-persistence';
 export async function scoutingProductionAvailable(pool:ScoutingPgPool):Promise<boolean>{
  const db=createScoutingHostedDatabaseCandidate(pool,'production');
@@ -28,9 +27,9 @@ export async function logScoutingFailure<T>(operation:'dispatch'|'claim'|'resolv
   throw error;
  }
 }
-export function createScoutingProductionRuntime(input:{pool:ScoutingPgPool;accountId:string;rotatingExpeditions?:boolean;authenticate:(authorization:string)=>Promise<{accountId:string}|null>}){
+export function createScoutingProductionRuntime(input:{pool:ScoutingPgPool;accountId:string;rotatingExpeditions?:boolean;/** False for an app that does not know the rolled requirements. */expeditionRequirements?:boolean;authenticate:(authorization:string)=>Promise<{accountId:string}|null>}){
  const db=createScoutingHostedDatabaseCandidate(input.pool,'production');
- const engine=new ScoutingSettlementTransactionReview(createScoutingSqlStoreProduction(db),true,undefined,true,input.rotatingExpeditions===true);
+ const engine=new ScoutingSettlementTransactionReview(createScoutingSqlStoreProduction(db),true,undefined,true,input.rotatingExpeditions===true,{rolloutSettlement:true,ignoreRolledRequirements:input.expeditionRequirements===false});
  // The server-authenticated identity binds every SQL transaction. No client
  // account selector, service-role credentials or staging role may enter it.
  const migrate=async(accountId:string)=>{
@@ -68,5 +67,5 @@ export function createScoutingProductionRuntime(input:{pool:ScoutingPgPool;accou
   migrateAccount:i=>migrate(i.accountId)
  };
  // The transaction's real database gate is authoritative on EVERY call.
- return createScoutingHttpHandlerReview(new ScoutingHttpApplication(new ScoutingApplicationService(repository,()=>({phase:'scouting',releaseGatesPassed:true})),undefined,(a,c,n)=>settleScoutingForRollout(repository,a,c,n)),input.authenticate,true);
+ return createScoutingHttpHandlerReview(new ScoutingHttpApplication(new ScoutingApplicationService(repository,()=>({phase:'scouting',releaseGatesPassed:true}))),input.authenticate,true);
 }

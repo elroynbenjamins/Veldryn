@@ -19,6 +19,8 @@ import {accountExplorationProgressWithinLevel} from '../core/progression';
 import {WORLD_ZONES} from '../content/world-map';
 import {explorationGatheringSpeedBonus,explorationScoutingSpeedMultiplier} from '../content/exploration';
 import {progressionText} from '../i18n/progression';
+import {rolloutNotice} from '../core/rollout-notice';
+import {RolloutSettlementNotice} from './RolloutSettlementNotice';
 import {textB} from '../i18n/screen-copy-b';
 
 /** Account identity supplied by the authenticated shell when mounted in the Exploration skill screen.
@@ -44,6 +46,7 @@ export function ExplorationScoutingOnlineReview({state,accountId=state.account.l
  if(loadStatus==='loading'&&!snapshot)return <View style={s.root}><Text style={{color:C.muted}}>{SCOUT_ACTION_COPY[language].loadingExploration}</Text></View>;
  if(!snapshot)return <View style={s.root}><View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={[s.title,{color:C.text}]}>{scoutingReviewText(language,'Exploration')}</Text><Text style={{color:C.warning}}>{SCOUT_ACTION_COPY[language].unavailableExploration}</Text>{canRefresh?<Pressable accessibilityRole="button" onPress={reload} style={[s.button,{borderColor:C.line}]}><Text style={{color:C.text}}>{SCOUT_ACTION_COPY[language].refresh}</Text></Pressable>:null}</View></View>;
  let view;try{view=scoutingOnlineView(snapshot,characterId)}catch(e){return <View style={s.root}><Text style={{color:C.warning}}>{gameErrorText(language,e,'Invalid Exploration snapshot.')}</Text></View>;}
+ const settled=scopeMatches&&confirmedSnapshot?rolloutNotice(state,confirmedSnapshot.rolloutSettlement,nowMs):undefined;
  const xpProgress=accountExplorationProgressWithinLevel(view.account.xp,view.account.level);
  const xpPercent=view.account.level>=100?100:Math.max(0,Math.min(100,xpProgress.need>0?xpProgress.current/xpProgress.need*100:0));
  const gatherBonus=Math.round(explorationGatheringSpeedBonus(view.account.level)*100);
@@ -59,6 +62,7 @@ export function ExplorationScoutingOnlineReview({state,accountId=state.account.l
    {showAccess?<View style={{gap:4}}>{view.camp.nextMilestoneLevel?<Text style={{color:C.info,fontSize:12}}>{scoutingReviewText(language,'Next slot at Exploration Lv.')} {view.camp.nextMilestoneLevel}</Text>:null}<Text style={[s.heading,{color:C.text}]}>{textB(language,'Character access retained')}</Text><Text style={{color:C.muted}}>{textB(language,'{areas} retained regional areas · {reports} previous expedition reports retained',{areas:view.character.areas.length,reports:view.legacyReports})}</Text><Text style={{color:C.text}}>{view.character.regions.length?view.character.regions.map(id=>WORLD_ZONES.find(z=>z.id===id)?.name??id).join(' · '):textB(language,'No retained regions')}</Text></View>:null}
    {recovery.status==='report_ready'||recovery.status==='assignment_elsewhere'?<Text style={{color:C.good,fontSize:12}}>{scoutingReviewText(language,recovery.status==='report_ready'?'Report ready':'Assigned by another character')}</Text>:null}
   </View>
+  {settled?<RolloutSettlementNotice accountId={accountId} notice={settled}/>:null}
   {refreshing?<Text accessibilityLiveRegion="polite" style={{color:C.muted,fontSize:12}}>{SCOUT_ACTION_COPY[language].loadingExploration}</Text>:null}
   {confirmedSnapshot&&!(SCOUTING_2_ACTIONS_RELEASED||productionReady)?<View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={[s.heading,{color:C.text}]}>{scoutingReviewText(language,'Reports')}</Text>{view.assignments.length?view.assignments.map(a=><Text key={a.assignmentId} style={{color:C.muted}}>{textB(language,a.kind)} · {textB(language,a.status)}{a.otherCharacter?' · '+textB(language,'another character'):''}</Text>):<Text style={{color:C.muted}}>{textB(language,'No new Scouting assignments.')}</Text>}{(SCOUTING_2_ACTIONS_RELEASED||productionReady)?null:<Text style={{color:C.muted}}>{textB(language,'Dispatch and claim remain disabled until settlement passes the 2.0 release gate.')}</Text>}</View>:null}
   {confirmedSnapshot&&starterTutorial&&scopeMatches&&(state.account.companionAssignments??[]).some(a=>a.status==='active'||a.status==='completed')?<View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}>

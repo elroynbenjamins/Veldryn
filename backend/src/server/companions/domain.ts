@@ -112,7 +112,7 @@ export type CompanionMissionRequirement=
 export interface CompanionMissionDefinition{
   id:string;name:string;originId?:string;durationMs:number;missionVersion:number;requiredRoles?:Partial<Record<CompanionRole,number>>;minCompanions:number;maxCompanions:number;minimumLevel?:number;recommendedPower:number;
   requiredRarities?:CompanionRarity[];requiredOriginId?:string;minimumBondLevel?:number;bonusOriginId?:string;
-  requirements?:CompanionMissionRequirement[];bonusRequirements?:CompanionMissionRequirement[];minimumPenLevel?:number;
+  requirements?:CompanionMissionRequirement[];/** Rolled role and affinity slots. They only apply as far as the player's own companions can fill them, see companionMissionForRoster. */generatedRequirements?:CompanionMissionRequirement[];bonusRequirements?:CompanionMissionRequirement[];minimumPenLevel?:number;
   costs:{gold:number;materials?:Record<string,number>};baseRewards:{companionEssence:number;gold:number;companionXp:number;bondXp:number;materials?:Record<string,number>};bondstoneEligible?:boolean;
   bonusRewards?:{companionEssence?:number;gold?:number;materials?:Record<string,number>};bonusRewardChanceByGrade?:Partial<Record<'C'|'B'|'A'|'S',number>>;
   specialtyBonus?:{label:string;companionXpMultiplier?:number;bondXpMultiplier?:number;materialMultiplier?:number;essenceMultiplier?:number};

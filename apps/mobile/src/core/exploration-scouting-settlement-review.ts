@@ -52,7 +52,7 @@ export function dispatchTrainingReview(l:ScoutLedger,accountId:string,characterI
 }
 /** Public preview deliberately excludes frozen outcome and random eligibility. */
 function publicCampReceipt(r:CampReceipt){const {frozen:_private,privateRareDiscovery:_rare,...publicFields}=r;return structuredClone(publicFields);}
-export function dispatchCampReview(l:ScoutLedger,accountId:string,characterId:string,request:{requestId:string;missionId:string;offerId?:string;companionIds:string[];earnExplorationXp:boolean;food:CompanionStaminaFoodSelection[]},now:number,serverSeed:()=>string,trusted?:{mission:TrustedScoutingMission;offerId:string;rareDiscovery?:()=>{itemId:string;quantity:number}|undefined}){
+export function dispatchCampReview(l:ScoutLedger,accountId:string,characterId:string,request:{requestId:string;missionId:string;offerId?:string;companionIds:string[];earnExplorationXp:boolean;food:CompanionStaminaFoodSelection[]},now:number,serverSeed:()=>string,trusted?:{mission:TrustedScoutingMission;offerId:string;rareDiscovery?:()=>{itemId:string;quantity:number}|undefined},ignoreGeneratedRequirements=false){
  const state=owned(l,accountId,characterId);
  if(!nonce(request.requestId)||l.training.some(t=>t.requestId===request.requestId)||(l.specialMissions??[]).some(t=>t.requestId===request.requestId))return fail('nonce_conflict');
  const prior=l.camps.find(c=>c.requestId===request.requestId);
@@ -61,7 +61,7 @@ export function dispatchCampReview(l:ScoutLedger,accountId:string,characterId:st
   return {ledger:l,receipt:publicCampReceipt(prior)};
  }
  if(request.offerId!==trusted?.offerId)return fail('expedition_offer_unavailable');
- const q=scoutingMissionQuote({state,authority:auth(l),receipts:l.training,missionId:request.missionId,companionIds:request.companionIds,pensLevel:l.pensLevel,now,earnExplorationXp:request.earnExplorationXp},trusted?.mission);
+ const q=scoutingMissionQuote({state,authority:auth(l),receipts:l.training,missionId:request.missionId,companionIds:request.companionIds,pensLevel:l.pensLevel,now,earnExplorationXp:request.earnExplorationXp,ignoreGeneratedRequirements},trusted?.mission);
  if(!q.ok)return fail(q.reason);
  const wallet=l.wallets[characterId];if(!wallet)return fail('wallet_missing');
  const cost=scoutingProvisionQuote(q,wallet,request.food);if(!cost.ok)return fail(cost.reason);

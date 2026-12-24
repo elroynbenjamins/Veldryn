@@ -1,17 +1,23 @@
 // Rollout guard: expeditions started before the requirement change must still complete and claim.
 import assert from 'node:assert/strict';
-import {claimCompanionAssignment,rolloverCompanionAssignmentStatuses,validateCompanionMissionTeam} from '../assignments';
-import {companionMission} from '../content';
+import {claimCompanionAssignment,companionMissionForRoster,rolloverCompanionAssignmentStatuses,validateCompanionMissionTeam} from '../assignments';
+import {COMPANION_SERVER_DEFINITIONS,companionMission} from '../content';
 import type {CompanionAssignment,OwnedCompanionSnapshot} from '../domain';
 
 const p=(id:string,level=20,bondLevel=8,ascensionTier:0|1|2|3=2):OwnedCompanionSnapshot=>({companionId:id,level,xp:0,ascensionTier,bondLevel,bondXp:0,bondTraitUnlocked:bondLevel>=10});
-const owned:Record<string,OwnedCompanionSnapshot>={UNIT_001:p('UNIT_001'),UNIT_004:p('UNIT_004')};
+const owned:Record<string,OwnedCompanionSnapshot>=Object.fromEntries(COMPANION_SERVER_DEFINITIONS.filter(d=>d.id==='UNIT_001'||d.id==='UNIT_004'||d.role==='support').map(d=>[d.id,p(d.id)]));
 const mission=companionMission('MISSION_APPRENTICE_3H');
 assert.ok(mission,'Mission missing');
 // The rolled requirement for this mission is a support companion; the legacy team has none.
-assert.ok(mission.requirements?.some(r=>r.type==='role_count'&&r.role==='support'),'Expected a rolled support requirement');
+assert.ok(mission.generatedRequirements?.some(r=>r.type==='role_count'&&r.role==='support'),'Expected a rolled support requirement');
 const team=['UNIT_001','UNIT_004'];
 assert.equal(validateCompanionMissionTeam({missionId:mission.id,companionIds:team,owned,assignments:[],equippedCompanionIds:new Set(),expeditionPensLevel:1}).ok,false,'Legacy team should not satisfy the new rule for new starts');
+
+assert.equal(validateCompanionMissionTeam({missionId:mission.id,companionIds:['UNIT_001',Object.keys(owned).find(id=>id!=='UNIT_001'&&id!=='UNIT_004')!],owned,assignments:[],equippedCompanionIds:new Set(),expeditionPensLevel:1}).ok,true,'A support companion fills the slot');
+// A player with no, or only one, support companion keeps playing by the authored rules.
+const small={UNIT_001:owned.UNIT_001,UNIT_004:owned.UNIT_004};
+assert.deepEqual(companionMissionForRoster(mission,small).requirements,mission.requirements??[]);
+assert.equal(validateCompanionMissionTeam({missionId:mission.id,companionIds:team,owned:small,assignments:[],equippedCompanionIds:new Set(),expeditionPensLevel:1}).ok,true,'A roster without the rolled role is not shut out');
 
 // Started under the previous rules: same missionVersion, team valid for the authored requirements only.
 const startedMs=Date.parse('2026-12-01T00:00:00Z');

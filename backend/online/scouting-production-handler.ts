@@ -1,7 +1,7 @@
 /** Request handling of the public scouting function; the Edge file only supplies configuration. */
 import {createScoutingProductionRuntime,scoutingProductionAvailable} from './scouting-production-runtime';
 import type {ScoutingPgPool} from './scouting-hosted-db-candidate';
-import {supportsRotatingExpeditionClient,supportsScoutingQaClient} from './scouting-hosted-route-candidate';
+import {supportsExpeditionRequirementsClient,supportsRotatingExpeditionClient,supportsScoutingQaClient} from './scouting-hosted-route-candidate';
 import {scoutingStatusCache} from './scouting-status-cache';
 import type {LocalJwtResult} from './supabase-jwt-verify';
 export type AuthLookup={accountId:string}|'invalid'|'unavailable';
@@ -42,7 +42,7 @@ export function scoutingProductionHandler(input:ScoutingProductionHandlerInput){
   if(player==='invalid')return json('AUTH_REQUIRED',401);
   const {accountId}=player;
   const rotatingExpeditions=input.rotatingExpeditions?.()===true&&supportsRotatingExpeditionClient(request);
-  const runtime=createScoutingProductionRuntime({pool:input.pool.forAccount(accountId),accountId,rotatingExpeditions,authenticate:async value=>value===auth?{accountId}:null});
+  const runtime=createScoutingProductionRuntime({pool:input.pool.forAccount(accountId),accountId,rotatingExpeditions,expeditionRequirements:supportsExpeditionRequirementsClient(request),authenticate:async value=>value===auth?{accountId}:null});
   return runtime(new Request(u,request));
  };
 }

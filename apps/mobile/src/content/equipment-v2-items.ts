@@ -2,7 +2,7 @@ import type {ClassId,GearSlot} from '../core/types';
 import type {ItemRarity} from '../core/item-rarity';
 import {LAUNCH_CATALOGUE_PIECES_V2} from './equipment-v2-launch-catalogue';
 import {workshopProfileV2,workshopStatsV2} from '../core/equipment-v2-base-stats';
-import {eq2BlueprintKnowledgeId,eq2RareSetRecipe,eq2RuntimeSetId,eq2TierScaledRecipe,isEq2LivePiece,isEq2RareSet,isEq2DungeonPiece} from './equipment-v2-ids';
+import {eq2BlueprintKnowledgeId,eq2RareSetRecipe,eq2RuntimeSetId,eq2TierScaledRecipe,isEq2LivePiece,isEq2RareSet,isEq2DungeonPiece,isEq2PartyEventPiece} from './equipment-v2-ids';
 
 /** Live Equipment 2.0 gear, recipes and master blueprints, generated from the launch catalogue.
  *
@@ -39,7 +39,7 @@ const pieces=LAUNCH_CATALOGUE_PIECES_V2.map(([id,name,tier,slot,role,classRestri
  ({id,name,tier,slot,role,classRestriction,setId,setName,acquisition,wearLevel:wearLevel??1,recipe,classRestrictions})).filter(isEq2LivePiece);
 
 export const EQ2_GEAR_ITEMS:Eq2GearItemDef[]=pieces.map(p=>{
- const stats=workshopStatsV2({id:p.id,tier:p.tier,slot:p.slot,profile:workshopProfileV2(p),rare:isEq2RareSet(p.setId),dungeon:isEq2DungeonPiece(p.acquisition)},50);
+ const stats=workshopStatsV2({id:p.id,tier:p.tier,slot:p.slot,profile:workshopProfileV2(p),rare:isEq2RareSet(p.setId),dungeon:isEq2DungeonPiece(p.acquisition),partyEvent:isEq2PartyEventPiece(p.acquisition)},50);
  return {
   id:p.id,name:p.name,type:'gear',slot:p.slot,attack:round(stats.attack),defense:round(stats.defense),hp:round(stats.hp),
   readiness:Math.max(1,Math.ceil(p.wearLevel/4)),value:Math.max(10,p.wearLevel*p.tier*12),

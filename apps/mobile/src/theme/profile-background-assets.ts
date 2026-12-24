@@ -1,5 +1,6 @@
 import {ImageSourcePropType} from 'react-native';
 import {STANDARD_SCENE_ART} from './profile-standard-scene-assets';
+import {PARTY_EVENT_BACKGROUND_ART} from './party-event-cosmetic-art';
 
 export interface ProfileBackgroundPreview{
   id:string;
@@ -38,6 +39,8 @@ export const PROFILE_BACKGROUND_PREVIEWS:readonly ProfileBackgroundPreview[]=[
   {id:'WBS_HOLLOWROOT_BACKGROUND',name:'Heartwood Sanctuary',source:require('../../assets/profile-backgrounds/world-boss-hollowroot-heartwood-sanctuary.webp'),status:'export_prepared',unlockBinding:null},
   {id:'WBS_SUNSCAR_BACKGROUND',name:'Scorched Dominion',source:require('../../assets/profile-backgrounds/world-boss-sunscar-scorched-dominion.webp'),status:'export_prepared',unlockBinding:null},
   {id:'WBS_FROSTMARCH_BACKGROUND',name:'Frozen Citadel',source:require('../../assets/profile-backgrounds/world-boss-frostmarch-frozen-citadel.webp'),status:'export_prepared',unlockBinding:null},
+  // Party Sigil Shop scenes.
+  ...PARTY_EVENT_BACKGROUND_ART.map(row=>({id:row.id,name:row.name,source:row.source,status:'export_prepared' as const,unlockBinding:null})),
   // Standard set scenes appear only once their art is registered.
   ...STANDARD_SCENE_ART.map(row=>({id:row.id,name:row.name,source:row.thumb,status:'export_prepared' as const,unlockBinding:null})),
 ] as const;

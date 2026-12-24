@@ -49,7 +49,7 @@ export function representativeGear(classId:ClassId,level:number):Partial<Record<
  for(const slot of GEAR_SLOTS){
   // The game's own rule for who may wear a piece. Reading only `classRestriction` let a shared-list piece
   // (`classRestrictions`) through, so four classes were measured in an offhand the game refuses to equip.
-  const options=EQ2_GEAR_ITEMS.filter(item=>item.slot===slot&&item.requiredLevel<=level&&equipmentClassCompatible(item,classId));
+  const options=EQ2_GEAR_ITEMS.filter(item=>!item.id.startsWith('EQ2_PARTY_')&&item.slot===slot&&item.requiredLevel<=level&&equipmentClassCompatible(item,classId));
   if(!options.length)continue;
   options.sort((a,b)=>score(role,b)-score(role,a)||a.id.localeCompare(b.id));
   equipment[slot]=options[0].id;

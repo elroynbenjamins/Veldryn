@@ -5,13 +5,15 @@ import {FROSTFALL_PETS,FROSTFALL_PROFILE_COLLECTIBLES} from '../content/event-co
 import {frostfallRewardVisible} from './frostfall-reward-visibility';
 import {isWorldSigilShopCollectibleId} from '../content/world-sigil-shop-collectibles-v1';
 import {WORLD_BOSS_MOBILE_RELEASED} from './world-boss-readonly-snapshot';
+import {isPartyEventCollectibleId,PARTY_SIGIL_COLLECTIBLES_DISCOVERABLE} from '../content/party-event-collectibles-v1';
 /** Account-specific catalog: owned winter collectibles retain their bonuses after the festival. */
 export function collectibleCatalogForState(state:GameState,nowMs=Date.now()):readonly CollectibleDefinition[]{
  const winter=[...FROSTFALL_PETS,...FROSTFALL_PROFILE_COLLECTIBLES];
  const frostfallIds=new Set(winter.map(row=>row.id));
- // World Sigil Shop collectibles stay undiscoverable until the World Boss is released; an owned one always shows.
+ // World Sigil Shop and Party Sigil Shop collectibles stay undiscoverable until their mode is released; an owned one always shows.
  const worldSigilVisible=(row:CollectibleDefinition)=>WORLD_BOSS_MOBILE_RELEASED||!isWorldSigilShopCollectibleId(row.id)||ids(state,row.kind).includes(row.id);
- return [...COLLECTIBLES.filter(row=>!frostfallIds.has(row.id)&&worldSigilVisible(row)),...winter.filter(row=>frostfallRewardVisible(state.account,row.id,row.kind,nowMs))];
+ const partySigilVisible=(row:CollectibleDefinition)=>PARTY_SIGIL_COLLECTIBLES_DISCOVERABLE||!isPartyEventCollectibleId(row.id)||ids(state,row.kind).includes(row.id);
+ return [...COLLECTIBLES.filter(row=>!frostfallIds.has(row.id)&&worldSigilVisible(row)&&partySigilVisible(row)),...winter.filter(row=>frostfallRewardVisible(state.account,row.id,row.kind,nowMs))];
 }
 export interface CollectionBonusRow{target:CollectibleTarget;ownedRawBps:number;ownedAppliedBps:number;activeRawBps:number;activeAppliedBps:number;appliedBps:number;suppressedBps:number}
 const ids=(state:GameState,kind:CollectibleKind)=>kind==='pet'?(state.account.unlockedCosmeticPetIds??[]):kind==='background'?(state.account.unlockedProfileBackgroundIds??[]):(state.account.unlockedProfileBorderIds??[]);

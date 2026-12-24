@@ -99,4 +99,14 @@ ok(!buildQuickNavigationBadges(classAndMilestones)['AdventurersJournal']?.dot,'R
 ok(buildSubrouteBadges(classAndMilestones)['account.quests.challenges'].dot,'Class Challenge attention has a dedicated quest subroute');
 ok(buildSubrouteBadges(classAndMilestones)['account.quests.milestones'].dot,'Claimable milestones have dedicated quest attention');
 ok(!buildNavigationBadges(actionableClaimNotifications({storyRewards:0,challengeRewards:0,milestoneRewards:0,overflowStacks:0})).account.dot,'Account quest dot clears when no quest claims remain');
+{
+ // The Party Event dot: today's path fork without a vote, or an event reward to collect.
+ const eventAlert:NavigationNotification={key:'party-event-attention',kind:'party_event_attention',unread:true};
+ equal(destinationForNotification('party_event_attention').subroute,'social.party.event','The event dot leads to the Party screen\'s Event view');
+ ok(buildNavigationBadges([eventAlert]).account.dot,'The event dot shows on the way to the Party screen');
+ equal(buildNavigationBadges([eventAlert]).account.count,0,'The event dot is a dot, not a number');
+ ok(buildQuickNavigationBadges([eventAlert])['Party']?.dot,'The event dot shows on the Party shortcut');
+ ok(!buildNavigationBadges([{...eventAlert,unread:false}]).account.dot,'The dot clears once the player has voted or collected');
+ equal(buildNavigationBadges([...withPartyRewards,eventAlert]).account.count,buildNavigationBadges(withPartyRewards).account.count,'The event dot never changes a count');
+}
 console.log('PASS v51 navigation notification hierarchy');

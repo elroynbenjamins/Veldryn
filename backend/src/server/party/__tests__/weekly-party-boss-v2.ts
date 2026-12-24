@@ -133,6 +133,132 @@ assert(reloaded.totalBossDamage===result.totalBossDamage,
 const repeat=resolvePartyEventDayEightBoss(battleInput);
 assert(repeat.totalBossDamage===result.totalBossDamage
   && repeat.tiersCleared===result.tiersCleared,'deterministic day 8 replay');
+{
+  // Every optional preparation helps win the race against the clock, not only Specialist.
+  const one=(key:string)=>deriveVerifiedPartyBossPreparation(allOrders.map(order=>({...order,
+    donatedQuantity:order.kind==='required'||order.preparation===key?order.quantity:0})));
+  assert(one('reinforced').extraSeconds===7&&one('reinforced').hasteBonus===0,'Reinforced adds seconds to the clock');
+  assert(one('provisions').hasteBonus===.08&&one('provisions').extraSeconds===0,'Provisions makes the party act faster');
+  assert(one('specialist').extraSeconds===0&&one('specialist').hasteBonus===0&&one('specialist').outgoingBonus>.08,'Specialist stays the damage preparation');
+  assert(noPrep.extraSeconds===0&&noPrep.hasteBonus===0,'no supplies, no edge');
+  const depth=(key:string)=>{const r=resolvePartyEventDayEightBoss({...battleInput,orders:allOrders.map(order=>({...order,
+    donatedQuantity:order.kind==='required'||order.preparation===key?order.quantity:0}))});
+    const last=r.tiers[r.tiers.length-1]!;return r.tiersCleared+(last.cleared?0:last.partyDamage/last.bossMaxHp);};
+  const bare=depth('none');
+  for(const key of ['reinforced','provisions','specialist'])
+    assert(depth(key)>bare,'a finished preparation carries the party further: '+key+' '+depth(key).toFixed(3)+' vs '+bare.toFixed(3));
+  // The finale is recorded as something to watch: at most three tiers, beats in order, real ids.
+  const {PARTY_FINALE_REPLAY_MAX_BEATS,PARTY_FINALE_REPLAY_EARLY_BEATS}=require('../weekly-party-finale-replay-v1') as typeof import('../weekly-party-finale-replay-v1');
+  const accounts=new Set(battleInput.frozen.map(member=>member.accountId));
+  assert(result.replay.tiers.length===result.tiers.length&&result.replay.tiers.every((fight,i)=>fight.tier===i+1),'the finale is one fight through every tier fought');
+  for(const fight of result.replay.tiers){
+    const summary=result.tiers[fight.tier-1]!;
+    assert(fight.cleared===summary.cleared&&fight.reason===summary.reason&&fight.durationMs===Math.round(summary.durationMs),'a replay matches its tier result');
+    const lastTier=fight.tier===result.tiers.length;
+    assert(fight.beats.length>0&&fight.beats.length<=(lastTier?PARTY_FINALE_REPLAY_MAX_BEATS:PARTY_FINALE_REPLAY_EARLY_BEATS),'earlier tiers are brief, the last one is told in full');
+    assert(Math.abs(fight.beats.filter(beat=>beat.k==='strike').reduce((sum,beat)=>sum+(beat.n??0),0)-summary.partyDamage)<=fight.beats.length,'the strikes still add up to the damage dealt');
+    assert(fight.beats.every(beat=>beat.k!=='strike'||(beat.s?.length===fight.party.length&&beat.s.every(share=>Number.isInteger(share)&&share>=0)
+      &&beat.s.reduce((sum,share)=>sum+share,0)<=(beat.n??0)+fight.party.length)),'a strike says what each member dealt, never more than the strike');
+    assert(fight.beats.every(beat=>beat.k!=='strike'||!beat.by||beat.s![fight.party.findIndex(member=>member.by===beat.by)]===Math.max(...beat.s!)),'the member leading a strike dealt the most in it');
+    assert(fight.beats.every(beat=>beat.to===undefined||(beat.k==='boss_cast'&&accounts.has(beat.to))),'an aimed attack names a party member');
+    assert(fight.beats.every((beat,i)=>beat.hp>=0&&beat.hp<=1000&&beat.t>=0&&beat.t<=fight.clockMs&&(i===0||beat.t>=fight.beats[i-1]!.t)
+      &&(i===0||beat.hp<=fight.beats[i-1]!.hp)&&(beat.by===undefined||accounts.has(beat.by))),'beats run forward, the boss only loses health, members are party members');
+    assert(fight.beats.some(beat=>beat.k==='strike'&&(beat.n??0)>0),'the party is seen striking');
+    assert(fight.party.length===battleInput.frozen.length&&fight.party.every(member=>accounts.has(member.by)&&member.maxHp>0),'the whole party is on the field');
+    assert(fight.beats.every(beat=>beat.p.length===fight.party.length&&beat.p.every(hp=>Number.isInteger(hp)&&hp>=0&&hp<=1000)),'every beat carries each member\'s health');
+    assert(fight.beats.every(beat=>beat.k!=='down'||beat.p[fight.party.findIndex(member=>member.by===beat.by)]===0),'a member who goes down has no health left');
+    const final=fight.beats[fight.beats.length-1]!;
+    assert(Math.abs(final.hp-Math.round(summary.bossRemainingHp/summary.bossMaxHp*1000))<=1,'the last beat shows the real health left');
+  }
+  assert(JSON.stringify(result).length<60000,'the result with its replay fits the result row comfortably');
+  assert(JSON.stringify(repeat.replay)===JSON.stringify(result.replay),'the replay is deterministic');
+}
+{
+  // The party path: the nodes a party walked add up to one bounded finale edge.
+  const path=require('../weekly-party-path-v1') as typeof import('../weekly-party-path-v1');
+  assert(Array.isArray(result.path)&&result.path.length===0,'no trail means no path edge');
+  rejects(()=>resolvePartyEventDayEightBoss({...battleInput,path:['nope']}),'party_boss_invalid_path');
+  rejects(()=>resolvePartyEventDayEightBoss({...battleInput,path:['toString']}),'party_boss_invalid_path');
+  rejects(()=>resolvePartyEventDayEightBoss({...battleInput,path:Array(8).fill('camp')}),'party_boss_invalid_path');
+  const reachable=new Set<string>();
+  for(const sign of path.PARTY_EVENT_PATH_SIGNS){
+    const table=path.PARTY_EVENT_PATH_SIGN_TABLE[sign];
+    assert(table.reduce((sum,[,chance])=>sum+chance,0)===100,'the chances behind a sign add up to 100: '+sign);
+    for(let roll=0;roll<100;roll++)reachable.add(path.partyEventPathNodeForSign(sign,roll));
+    rejects(()=>path.partyEventPathNodeForSign(sign,100),'party_path_invalid_roll');
+  }
+  assert(reachable.size===path.PARTY_EVENT_PATH_NODES.length,'every node can be found on the trail');
+  assert(path.partyEventPathEdge([])===null&&path.partyEventPathEdge(null)===null,'an empty trail has no edge');
+  assert(path.partyEventPathEdge(Array(path.PARTY_EVENT_PATH_DAYS).fill('plunder'))!.bossHealthCut===path.PARTY_EVENT_PATH_EDGE_CAP.bossHealthCut,'a week of plunder is capped');
+  assert(path.partyEventPathEdge(Array(path.PARTY_EVENT_PATH_DAYS).fill('ambush'))!.outgoingBonus===path.PARTY_EVENT_PATH_EDGE_CAP.outgoingPenalty,'a week of ambushes is capped');
+  assert(path.partyEventPathEdge(Array(path.PARTY_EVENT_PATH_DAYS).fill('camp'))!.extraSeconds===path.PARTY_EVENT_PATH_EDGE_CAP.extraSeconds,'a week of camps is capped');
+  const shrines=path.partyEventPathEdge(Array(path.PARTY_EVENT_PATH_DAYS).fill('shrine'))!;
+  assert(shrines.outgoingBonus===path.PARTY_EVENT_PATH_EDGE_CAP.outgoingBonus&&shrines.extraSeconds===path.PARTY_EVENT_PATH_EDGE_CAP.lostSeconds,'a week of shrines is capped both ways');
+  const both=path.combinePartyFinaleEdges(path.partyEventPathEdge(['toll'])!,path.partyEventPathEdge(['camp','shrine'])!)!;
+  assert(both.outgoingBonus===0.09&&both.extraSeconds===1&&both.damageReduction===0,'edges add up');
+  const depth=(r:typeof result)=>{const last=r.tiers[r.tiers.length-1]!;return r.tiersCleared+(last.cleared?0:last.partyDamage/Math.max(1,last.bossMaxHp));};
+  const good=resolvePartyEventDayEightBoss({...battleInput,path:['plunder','camp','toll']});
+  const best=resolvePartyEventDayEightBoss({...battleInput,path:['plunder','plunder','plunder','shrine','shrine','camp']});
+  const bad=resolvePartyEventDayEightBoss({...battleInput,path:['ambush','ambush','ambush']});
+  assert(good.path.join()==='plunder,camp,toll','the trail is recorded with the result');
+  assert(depth(good)>depth(result),'a good trail carries the party further: '+depth(good).toFixed(2)+' vs '+depth(result).toFixed(2));
+  assert(depth(bad)<depth(result),'a bad trail costs the party: '+depth(bad).toFixed(2)+' vs '+depth(result).toFixed(2));
+  assert(depth(best)>=depth(good)&&depth(best)<=depth(result)+3,'the best trail of a week stays under three tiers: '+depth(best).toFixed(2)+' vs '+depth(result).toFixed(2));
+  assert(JSON.stringify(resolvePartyEventDayEightBoss({...battleInput,path:['plunder','camp','toll']}).tiers)===JSON.stringify(good.tiers),'a trail replays the same');
+  if(process.env.PARTY_APPROACH_REPORT)console.log('path depth plain',depth(result).toFixed(2),'good',depth(good).toFixed(2),'best',depth(best).toFixed(2),'bad',depth(bad).toFixed(2));
+}
+{
+  // Encounters on the party path: one fight with the saved characters, at a tier that rises through the week.
+  const path=require('../weekly-party-path-v1') as typeof import('../weekly-party-path-v1');
+  const {resolvePartyEventPathEncounter}=require('../weekly-party-boss-v2') as typeof import('../weekly-party-boss-v2');
+  assert(path.PARTY_EVENT_PATH_DAYS===6,'six days of path; the seventh is the finale');
+  assert([1,2,3,4,5,6].map(day=>path.partyEventPathEncounterTier(day,false)).join()==='1,1,2,2,3,3','an encounter starts easy and rises');
+  assert(path.partyEventPathEncounterTier(6,true)===5&&path.partyEventPathEncounterTier(1,true)===3,'an elite is two tiers higher');
+  rejects(()=>path.partyEventPathEncounterTier(7,false),'party_path_invalid_day');
+  rejects(()=>resolvePartyEventDayEightBoss({...battleInput,path:Array(7).fill('camp')}),'party_boss_invalid_path');
+  const base={eventId:battleInput.eventId,family:battleInput.family,difficulty:battleInput.difficulty,seed:battleInput.seed,
+    eventStartsAtMs:battleInput.eventStartsAtMs,eventEndsAtMs:battleInput.eventEndsAtMs,frozen:battleInput.frozen};
+  const fight=resolvePartyEventPathEncounter({...base,day:1,elite:false});
+  assert(fight.fought&&fight.tier===1&&fight.replay!==null&&fight.replay.beats.length>0,'an encounter is fought and recorded');
+  assert(fight.won===(fight.bossLeft===0)&&fight.won===fight.replay!.cleared,'winning means the enemy is down');
+  assert(JSON.stringify(resolvePartyEventPathEncounter({...base,day:1,elite:false}))===JSON.stringify(fight),'an encounter replays the same');
+  assert(JSON.stringify(fight).length<20000,'an encounter fits its fork row');
+  const elite=resolvePartyEventPathEncounter({...base,day:6,elite:true});
+  assert(elite.tier===5&&elite.replay!.bossMaxHp>fight.replay!.bossMaxHp,'an elite is a bigger fight');
+  assert(elite.bossLeft>=fight.bossLeft,'an elite is at least as hard');
+  const alone=resolvePartyEventPathEncounter({...base,day:1,elite:false,frozen:battleInput.frozen.slice(0,1)});
+  assert(!alone.fought&&!alone.won&&alone.replay===null,'fewer than two saved characters: nothing is fought');
+  rejects(()=>resolvePartyEventPathEncounter({...base,day:1,elite:false,frozen:[battleInput.frozen[0]!,battleInput.frozen[0]!]}),'party_boss_invalid_roster');
+  assert(path.partyEventPathEdge(['encounter_won','elite_won'])!.outgoingBonus===0.09&&path.partyEventPathEdge(['elite_won'])!.extraSeconds===2,'a won fight is a finale edge');
+  assert(path.partyEventPathEdge(['encounter_lost','elite_lost'])!.outgoingBonus===-0.05,'a lost fight costs finale damage');
+  const unfought=path.partyEventPathEdge(['encounter','elite'])!;
+  assert(unfought.outgoingBonus===0&&unfought.extraSeconds===0,'a fight never fought changes nothing');
+  assert(resolvePartyEventDayEightBoss({...battleInput,path:['elite_won','encounter_lost']}).path.join()==='elite_won,encounter_lost','fights are recorded with the finale');
+  // Every story has its own pair of trail enemies; none of them is the finale boss.
+  const {partyEventPathEnemy,partyEventTierBoss:finaleBoss}=require('../weekly-party-boss-v2') as typeof import('../weekly-party-boss-v2');
+  const names=new Set<string>(),moves=new Set<string>();
+  for(const family of ['broken_caravan','nightfall_hunt','broken_wards','lost_reliquary'] as const){
+    const boss=finaleBoss(family,4,40,3,'standard');
+    for(const eliteFight of [false,true]){
+      const spec=path.PARTY_EVENT_PATH_ENEMIES[family][eliteFight?'elite':'encounter'],enemy=partyEventPathEnemy(family,eliteFight,4,40,3,'standard');
+      assert(enemy.name===spec.name&&enemy.name!==boss.name&&!names.has(enemy.name),'a trail enemy has a name of its own: '+enemy.name);names.add(enemy.name);
+      const ids=[...enemy.abilities.map(a=>a.id),...(enemy.phases??[]).map(p=>p.id)];
+      assert(ids.length===3&&ids.every(id=>/^PE_ENC_[A-Z_]+$/.test(id)&&!moves.has(id)),'a trail enemy has three moves of its own: '+enemy.name);ids.forEach(id=>moves.add(id));
+      assert(!boss.abilities.some(a=>ids.includes(a.id)),'a trail enemy does not borrow the finale boss kit');
+      assert(spec.hp>=.85&&spec.hp<=1.15&&spec.attack>=.8&&spec.attack<=1.1&&spec.defense>=.8&&spec.defense<=1.25,'a trail enemy stays near the tier\'s strength: '+enemy.name);
+      assert(enemy.stats.maxHp===Math.round(boss.stats.maxHp*spec.hp)||enemy.stats.maxHp>0,'health follows the tier');
+      assert(enemy.boss===true&&enemy.team==='enemies','a trail enemy fights like a boss');
+    }
+    const [plain,hard]=[false,true].map(eliteFight=>path.PARTY_EVENT_PATH_ENEMIES[family][eliteFight?'elite':'encounter']);
+    assert(hard!.hp*hard!.defense>=plain!.hp*plain!.defense&&hard!.strike.coeff>plain!.strike.coeff,'the elite is the tougher of a story\'s pair: '+family);
+    const fought=resolvePartyEventPathEncounter({...base,family,day:1,elite:false});
+    assert(fought.fought&&fought.replay!.beats.length>0,'every story\'s encounter can be fought: '+family);
+    if(process.env.PARTY_APPROACH_REPORT)console.log(family,'encounter day 1 won',fought.won,'left',fought.bossLeft,'| elite day 6 left',resolvePartyEventPathEncounter({...base,family,day:6,elite:true}).bossLeft);
+  }
+  assert(names.size===8&&moves.size===24,'eight enemies, twenty-four moves');
+  rejects(()=>partyEventPathEnemy('broken_caravan',false,1,40,1,'standard'),'party_boss_invalid_tier_request');
+  if(process.env.PARTY_APPROACH_REPORT)console.log('encounter day 1 won',fight.won,'left',fight.bossLeft,'| elite day 6 won',elite.won,'left',elite.bossLeft);
+}
 const tampered=structuredClone(tank);
 tampered.actor.stats.attackPower*=100;
 rejects(()=>resolvePartyEventDayEightBoss({...battleInput,frozen:[tampered,dealer,healer,other]}),

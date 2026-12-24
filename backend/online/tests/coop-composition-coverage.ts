@@ -53,7 +53,7 @@ const score=(role:string,item:{attack:number;defense:number;hp:number})=>role===
 function bestGear(classId:ClassId,level:number){
  const role=roleOf(classId),equipment:Partial<Record<GearSlot,string>>={};
  for(const slot of SLOTS){
-  const options=EQ2_GEAR_ITEMS.filter(item=>item.slot===slot&&item.requiredLevel<=level&&(!item.classRestriction||item.classRestriction===classId));
+  const options=EQ2_GEAR_ITEMS.filter(item=>!item.id.startsWith('EQ2_PARTY_')&&item.slot===slot&&item.requiredLevel<=level&&(!item.classRestriction||item.classRestriction===classId));
   if(!options.length)continue;
   options.sort((a,b)=>score(role,b)-score(role,a)||a.id.localeCompare(b.id));
   equipment[slot]=options[0].id;

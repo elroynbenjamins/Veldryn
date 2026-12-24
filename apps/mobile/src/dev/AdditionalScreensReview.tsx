@@ -1,6 +1,8 @@
 /** Selected production account/progression screens on an isolated in-memory QA state.
  * Never mounts authentication, live transports, save persistence, or privileged APIs.
  * Do not replace production release flags or grant real account entitlements here. */
+import PartyEventLiveReview from './PartyEventLiveReview';
+import PartyEventCosmeticsReview from './PartyEventCosmeticsReview';
 import {useState} from 'react';
 import {ScrollView,View,Text} from 'react-native';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
@@ -29,7 +31,7 @@ import type {ClassId} from '../core/types';
 
 export type AdditionalReviewScreen=
  'resources'|'journal'|'bestiary'|'mastery'|'daily'|'inbox'|'bonuses'|'characters'|
- 'arena'|'collections'|'account'|'unlocks'|'admin'|'worldboss'|'market';
+ 'arena'|'collections'|'account'|'unlocks'|'admin'|'worldboss'|'market'|'partyevent'|'partycosmetics';
 
 const noop=()=>{};
 export default function AdditionalScreensReview({screen}:{screen:AdditionalReviewScreen}){
@@ -62,6 +64,8 @@ export default function AdditionalScreensReview({screen}:{screen:AdditionalRevie
   case 'market':body=<MarketHubScreen state={state} online
    onRefresh={async()=>{}} preview={marketFixture as never}/>;break;
   case 'worldboss':body=<ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{padding:10}}><WorldBossSeasonPreview/></ScrollView>;break;
+  case 'partyevent':body=<PartyEventLiveReview/>;break;
+  case 'partycosmetics':body=<PartyEventCosmeticsReview/>;break;
   case 'admin':body=<AdminQaScreen state={state} onChange={setState} onClose={()=>setSelected('account')} onOpenDungeon={noop}/>;break;
  }
  return <SafeAreaProvider><GameThemeProvider themeId="obsidian"><GameLanguageProvider language="en">

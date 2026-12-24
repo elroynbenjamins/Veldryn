@@ -10,7 +10,8 @@ import {applyRareDiscoverySettlement,newRareDiscoveryState,type RareDiscoverySta
 import {applyJournalSnapshot,newJournalState,type JournalState} from './adventurers-journal-v42';
 import {applyPersonalRecord,type PersonalRecordEvent} from './personal-records-v43';
 import {bestiaryProjection} from './bestiary-v40';
-import {COMBAT_COMPANIONS} from '../content/combat-companions';
+import {COMBAT_COMPANIONS,PARTY_SIGIL_COMPANIONS_DISCOVERABLE} from '../content/combat-companions';
+import {PARTY_EVENT_COMPANION_IDS} from '../content/party-event-companions-v1';
 import {MONSTERS} from '../content/monsters';
 import {GATHERING} from '../content/skills';
 import {HERB_NODES} from '../content/herbalism';
@@ -138,7 +139,8 @@ function combinedAccountSkillLevels(state:GameState){
  const active=state.skills.reduce((sum,row)=>sum+row.level,0)+(state.character?.classSkills??[]).reduce((sum,row)=>sum+row.level,0);
  return active+(state.otherCharacters??[]).reduce((sum,row)=>sum+row.skills.reduce((a,b)=>a+b.level,0)+(row.character.classSkills??[]).reduce((a,b)=>a+b.level,0),0);
 }
-function companionCollectionPercent(state:GameState){const total=COMBAT_COMPANIONS.length,owned=state.account.unlockedCombatCompanionIds?.length??0;return total?Math.min(100,Math.round(owned/total*100)):100}
+/** A companion of a closed shop counts only once it is owned, so the collection can be completed without it. */
+function companionCollectionPercent(state:GameState){const ids=state.account.unlockedCombatCompanionIds,total=COMBAT_COMPANIONS.filter(def=>PARTY_SIGIL_COMPANIONS_DISCOVERABLE||!PARTY_EVENT_COMPANION_IDS.has(def.id)||!!ids?.includes(def.id)).length,owned=ids?.length??0;return total?Math.min(100,Math.round(owned/total*100)):100}
 /** Shared read-only achievement metrics, identical to trusted journal settlement projections. */
 export function journalMetrics(state:GameState){
  const metrics={...(state.account.longTermMetrics??{})};

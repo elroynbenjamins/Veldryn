@@ -4,7 +4,7 @@
  * Do not serialize it to clients or connect it until the private release gate is on.
  */
 import {
-  buildWeeklyPartySupplyOrders,
+  buildPartyEventSupplyPlan,
   partyEventCadenceAt,
   selectPartyEventVariation,
   weeklyPartyBudget,
@@ -29,6 +29,8 @@ export interface TrustedPartyCreationInput {
   atMs: number;
   /** Must come from the private server-side gate, never from an app request. */
   gateEnabled: boolean;
+  /** Testers only, decided by the database: this story, starting now, outside the calendar. */
+  testFamily?: WeeklyPartyFamily;
 }
 export interface PartyEventBlueprint {
   partyId: string;
@@ -88,20 +90,24 @@ export function planServerPartyEvent(input: TrustedPartyCreationInput): PartyEve
       throw new Error('party_event_invalid_server_skill_snapshot');
     }
   }
-  const cadence = partyEventCadenceAt(input.atMs);
+  const cadence = input.testFamily
+    ? {active:true,eventStartsAtMs:input.atMs,eventEndsAtMs:input.atMs+7*86_400_000,family:input.testFamily}
+    : partyEventCadenceAt(input.atMs);
   if (!cadence.active) throw new Error('PARTY_EVENT_NOT_SCHEDULED');
 
-  // Every order is gatherable by *all* enrolled members, allowing small parties
-  // to supply materials themselves rather than relying on forced market buys.
+  // A resource counts as available when at least one enrolled member can gather it: the party
+  // can then supply it itself. One that nobody can gather is swapped for a lower tier of its kind.
   const available = PARTY_EVENT_CANONICAL_RESOURCES_V2.map(resource=>({
     itemId: resource.itemId,
     category: resource.category,
     tier: resource.tier,
     secondsPerUnit: resource.secondsPerUnit,
-    unlocked: input.participants.every(member => member.levels[resource.skill] >= resource.minLevel),
+    unlocked: input.participants.some(member => member.levels[resource.skill] >= resource.minLevel),
   }));
   const budget = weeklyPartyBudget(ids.length,input.difficulty);
-  const orders = buildWeeklyPartySupplyOrders(cadence.family,budget,available,input.seed);
+  const orders = buildPartyEventSupplyPlan(cadence.family,ids.length,input.difficulty,available);
+  const gatherMinutes = (kind:'required'|'optional') => Math.round(orders.filter(order=>order.kind===kind)
+    .reduce((sum,order)=>sum+order.estimatedGatherSeconds,0)/60);
   return {
     partyId: input.partyId,
     startsAtMs: cadence.eventStartsAtMs,
@@ -113,7 +119,7 @@ export function planServerPartyEvent(input: TrustedPartyCreationInput): PartyEve
     accountIds: ids,
     orders,
     targetPoints: budget.progressTarget,
-    requiredGatherMinutes: budget.requiredGatherMinutes,
-    optionalGatherMinutes: budget.optionalGatherMinutes,
+    requiredGatherMinutes: gatherMinutes('required'),
+    optionalGatherMinutes: gatherMinutes('optional'),
   };
 }

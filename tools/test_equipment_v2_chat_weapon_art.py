@@ -11,9 +11,8 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "apps/mobile/assets/equipment-v2/weapons"
 REGISTRY = ROOT / "apps/mobile/src/theme/equipment-v2-weapon-art.generated.ts"
-# Accepted weapon/offhand expansion now has 199 runtime identities and 198 files.
-EXPECTED_IDENTITIES = 199
-EXPECTED_FILES = 198
+EXPECTED_IDENTITIES = 226
+EXPECTED_FILES = 225
 
 
 class ChatWeaponArtContract(unittest.TestCase):
@@ -68,6 +67,11 @@ class ChatWeaponArtContract(unittest.TestCase):
         self.assertEqual(len(set(identities)), EXPECTED_IDENTITIES)
         self.assertEqual(len(set(referenced)), EXPECTED_FILES)
         self.assertEqual(set(referenced), {path.name for path in ASSETS.glob("*.webp")})
+        party_ids = set(re.findall(r"EQ2_PARTY_WEAPON_[A-Z0-9_]+", (ROOT / "docs/art/party-event-art-brief.md").read_text(encoding="utf-8")))
+        self.assertEqual(len(party_ids), 27)
+        for item_id in party_ids:
+            self.assertIn(item_id, identities)
+            self.assertIn(f'{item_id}: "{item_id}",', source)
         self.assertIn("T4_IRONWARDEN_GLASSBOUND_WARDBLADE", identities)
         self.assertIn("T4_IRONWARDEN_GLASSBOUND_WARDBLADE_DIAGONAL", identities)
         self.assertEqual(len([identity for identity in identities if identity.startswith("STARTER_")]), 9)

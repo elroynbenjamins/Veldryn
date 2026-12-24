@@ -11,7 +11,7 @@ const kept=liveModesFor('a');rememberLiveModes('a',{liveModes:['world_boss']});a
 rememberLiveModes('a',{});assert.deepEqual(liveModesFor('a'),[],'a load without modes closes them');assert.equal(changes,2);
 for(const junk of [null,undefined,'x',{liveModes:'world_boss'}]){rememberLiveModes('a',junk);assert.deepEqual(liveModesFor('a'),[]);}
 stop();
-for(const language of SUPPORTED_LANGUAGES)for(const key of ['World Bosses','Party Events','Player Market','Early access'] as const){const text=liveModeText(language,key);assert.ok(text);if(language!=='en')assert.notEqual(text,key,language+': '+key);}
+for(const language of SUPPORTED_LANGUAGES)for(const key of ['World Bosses','Player Market','Early access'] as const){const text=liveModeText(language,key);assert.ok(text);if(language!=='en')assert.notEqual(text,key,language+': '+key);}
 void (async()=>{
  let calls=0;const waits:number[]=[];const wait=async(ms:number)=>{waits.push(ms);};
  assert.equal(await refreshAfterModeWrite(async()=>{if(++calls<3)throw Error('busy');},wait),true);assert.deepEqual(waits,[400,1200]);

@@ -393,6 +393,16 @@ export const russianCompanionCombatNames:Readonly<Record<string,{
       "След осколков"
     ]
   },
+  "PARTY_COMPANION_WARDLING": {
+    "active": [
+      "Wardlight Pulse",
+      "Импульс защитного света"
+    ],
+    "bond": [
+      "Unbroken Seal",
+      "Несломленная печать"
+    ]
+  },
   "EVT_UNIT_013": {
     "active": [
       "Hearthguard Aegis",
@@ -434,6 +444,7 @@ export const russianCompanionTechniqueNames:Readonly<Record<string,string>>={
   "Aegis Bulwark": "Оплот эгиды",
   "Oathstrike": "Удар клятвы",
   "Dawncall": "Зов рассвета",
+  "Unbroken Seal": "Несломленная печать",
   "First Light": "Первый свет",
   "Shared Vow": "Общая клятва",
   "Root Bastion": "Корневой бастион",

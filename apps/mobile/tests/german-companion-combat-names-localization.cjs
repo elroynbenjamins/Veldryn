@@ -38,9 +38,11 @@ const eventRows=[...event.slice(event.indexOf('const EVENT_IDENTITY_COPY:'),even
  .map(m=>({id:m[1],active:m[2]||m[3],bond:m[4]||m[5]}));
 const guildRows=[...guild.matchAll(/id:'(GUILD_UNIT_\d+)'[\s\S]*?activeName:(?:"([^"]+)"|'([^']+)')[\s\S]*?bondName:(?:"([^"]+)"|'([^']+)')/g)]
  .map(m=>({id:m[1],active:m[2]||m[3],bond:m[4]||m[5]}));
-assert.deepEqual([asterRows.length,regionalRows.length,eventRows.length,guildRows.length],[12,12,13,3]);
-const rows=[...asterRows,...regionalRows,...eventRows,...guildRows];
-assert.equal(rows.length,40,'Expected 40 authored companions including two Frostfall recruits');
+const party=source(path.join(app,'src/content/party-event-companions-v1.ts')),partyId=party.match(/_ID='(PARTY_COMPANION_[A-Z]+)'/)?.[1];
+const partyRows=[...party.matchAll(/activeAbility:\{\s*id:[^,]+,name:'([^']+)'[\s\S]*?bondTrait:\{id:[^,]+,name:'([^']+)'/g)].map(m=>({id:partyId,active:m[1],bond:m[2]}));
+assert.deepEqual([asterRows.length,regionalRows.length,eventRows.length,guildRows.length,partyRows.length],[12,12,13,3,1]);
+const rows=[...asterRows,...regionalRows,...eventRows,...guildRows,...partyRows];
+assert.equal(rows.length,41,'Expected 41 authored companions including two Frostfall recruits and the Party Sigil companion');
 assert.ok(eventRows.some(row=>row.id==='EVT_UNIT_012')&&eventRows.some(row=>row.id==='EVT_UNIT_013'),
  'Frostfall Lynx and Hearthguard combat identities must be covered by the German catalogue');
 assert.deepEqual(Object.keys(germanCompanionCombatNames).sort(),rows.map(row=>row.id).sort(),'German combat-name ID coverage drifted');
@@ -85,10 +87,10 @@ for(const [english,german] of descriptions){
 assert.equal(companionCombatDescriptionText('de','Untrusted text $&'),undefined);
 
 const customTechniques=[...backend.matchAll(/suffix:'[^']+',name:(?:"([^"]+)"|'([^']+)')/g)].map(m=>m[1]||m[2]);
-assert.equal(customTechniques.length,40,'All current authored techniques must be discovered');
+assert.equal(customTechniques.length,41,'All current authored techniques must be discovered');
 const defaults=['Fortified Shell','Reflective Shell','Executioner','Relentless','Deep Restoration','Rapid Aid'];
 const names=[...customTechniques,...defaults];
-assert.equal(new Set(names).size,46,'Technique translations should have unique English sources');
+assert.equal(new Set(names).size,47,'Technique translations should have unique English sources');
 assert.deepEqual(Object.keys(germanCompanionTechniqueNames).sort(),names.sort(),'German technique coverage drifted');
 for(const name of names){
  assert.ok(germanCompanionTechniqueNames[name]&&germanCompanionTechniqueNames[name]!==name,'Missing German technique: '+name);

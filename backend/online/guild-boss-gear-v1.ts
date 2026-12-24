@@ -30,6 +30,7 @@
  * IMPORTANT: the save must have been read by the server. The factor is never taken from a request.
  */
 import {EQ2_GEAR_ITEMS} from '../../apps/mobile/src/content/equipment-v2-items';
+import {partyEventPieceById} from '../../apps/mobile/src/content/party-event-equipment';
 import {combatPowerRating} from '../../apps/mobile/src/core/combat-power';
 import {equipmentClassCompatible} from '../../apps/mobile/src/core/equipment-class-compatibility';
 import type {ClassId,GameState,GearSlot} from '../../apps/mobile/src/core/types';
@@ -44,13 +45,14 @@ const SLOTS:readonly GearSlot[]=['weapon','offhand','helmet','chest','legs','boo
 /** Ranks catalogue pieces for the reference set by the raid formula's own stat weights (`attack*180 + defense*35 + hp*2`). */
 const score=(stats:{attack:number;defense:number;hp:number})=>stats.attack*180+stats.defense*35+stats.hp*2;
 
-/** A plain set for this class and level: per slot, the base-quality catalogue piece the raid formula rates highest. */
+/** A plain set for this class and level: per slot, the base-quality catalogue piece the raid formula rates highest.
+ * Party Event gear is stronger and comes from that mode's shop alone: it never raises the bar for everybody else. */
 export function guildBossReferenceGearV1(classId:ClassId,level:number,slots:readonly GearSlot[]=SLOTS):Partial<Record<GearSlot,string>>{
  const equipment:Partial<Record<GearSlot,string>>={};
  for(const slot of slots){
   let best:(typeof EQ2_GEAR_ITEMS)[number]|undefined;
   for(const item of EQ2_GEAR_ITEMS){
-   if(item.slot!==slot||item.requiredLevel>level||!equipmentClassCompatible(item,classId))continue;
+   if(item.slot!==slot||item.requiredLevel>level||partyEventPieceById(item.id)||!equipmentClassCompatible(item,classId))continue;
    if(!best||score(item)>score(best)||(score(item)===score(best)&&item.id<best.id))best=item;
   }
   if(best)equipment[slot]=best.id;

@@ -50,6 +50,7 @@ export const germanCompanionCombatNames:Readonly<Record<string,{
  EVT_UNIT_010:{active:['Caravan Formation','Karawanenformation'],bond:['Long Road','Langer Weg']},
  EVT_UNIT_012:{active:['Rimeshard Mark','Reifsplitter-Mal'],bond:['Shattering Trail','Splitterspur']},
  EVT_UNIT_013:{active:['Hearthguard Aegis','Herdwacht-Ägis'],bond:['Hearthbound Vow','Schwur des Herdfeuers']},
+ PARTY_COMPANION_WARDLING:{active:['Wardlight Pulse','Schutzlichtpuls'],bond:['Unbroken Seal','Ungebrochenes Siegel']},
 };
 
 /** Technique names from the fixed server-authored technique catalogue.
@@ -83,6 +84,7 @@ export const germanCompanionTechniqueNames:Readonly<Record<string,string>>={
  'Aegis Bulwark':'Ägisbollwerk',
  'Oathstrike':'Eidschlag',
  'Dawncall':'Morgenruf',
+ 'Unbroken Seal':'Ungebrochenes Siegel',
  'First Light':'Erstes Licht',
  'Shared Vow':'Gemeinsamer Schwur',
  'Root Bastion':'Wurzelbastion',
@@ -133,7 +135,7 @@ export function companionCombatBondName(language:Language,companionId:string,sou
 export function companionTechniqueName(language:Language,techniqueId:string,source:string):string{
  if(language==='id')return idText(source);
  // IDs are authored per companion and never accepted from player input.
- if((language!=='de'&&language!=='ru')||!/^(?:UNIT_\d{3}|GUILD_UNIT_\d{3}|EVT_UNIT_\d{3})_(?:FORTIFIED|REFLECTIVE|EXECUTIONER|RELENTLESS|DEEP_RESTORATION|RAPID_AID)$/.test(techniqueId))
+ if((language!=='de'&&language!=='ru')||!/^(?:UNIT_\d{3}|GUILD_UNIT_\d{3}|EVT_UNIT_\d{3}|PARTY_COMPANION_[A-Z]+)_(?:FORTIFIED|REFLECTIVE|EXECUTIONER|RELENTLESS|DEEP_RESTORATION|RAPID_AID)$/.test(techniqueId))
   return source;
  const names=language==='ru'?russianCompanionTechniqueNames:germanCompanionTechniqueNames;
  return Object.prototype.hasOwnProperty.call(names,source)?names[source]:source;

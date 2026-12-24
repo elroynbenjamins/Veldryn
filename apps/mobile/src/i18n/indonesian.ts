@@ -1,5 +1,6 @@
 /** Indonesian lookup, keyed by the exact English source text.
  * Unknown text (player, server or not yet translated) falls back to English. */
+import {gapText} from './gap-fill';
 import {ID_ROWS_1} from './indonesian-rows-1';
 import {ID_ROWS_2} from './indonesian-rows-2';
 import {ID_ROWS_3} from './indonesian-rows-3';
@@ -16,7 +17,7 @@ export function indonesianText(source:string):string|undefined{
   return Object.prototype.hasOwnProperty.call(ROWS,source)?ROWS[source]:undefined;
 }
 
-export function idText(source:string):string{return indonesianText(source)??source;}
+export function idText(source:string):string{return indonesianText(source)??gapText('id',source)??source;}
 
 /** Translate every string inside authored English copy; keys and other values are unchanged. */
 export function idCopy<T>(english:T):T{

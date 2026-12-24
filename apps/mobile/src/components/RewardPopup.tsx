@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {shouldUseCompactOfflineReport} from '../core/offline-report-layout';
 import {useGameplayText} from '../i18n/gameplay';
 import {useEffect,useMemo} from 'react';
@@ -23,10 +24,10 @@ export function RewardPopup({reward,activity,classId,welcomeBack=false,welcomeRe
   const lootHighlights=reward?rewardLootHighlights(reward):[],spotlightLoot=lootHighlights.filter(row=>row.spotlight);
   const followUps=rewardFollowUpCandidates({progressionMoments,lootHighlights,companionUnlockCount:companionUnlocks.length,petDropCount:petDrops.length});
   const nextAction=followUps.flatMap(candidate=>{
-    if(candidate.kind==='companion'&&onCompanions)return [{label:candidate.label,action:onCompanions}];
-    if(candidate.kind==='pet'&&onCollections)return [{label:candidate.label,action:onCollections}];
-    if(candidate.kind==='inventory'&&onInventory)return [{label:candidate.label,action:onInventory}];
-    if(candidate.kind==='skill'&&candidate.skillId&&onSkill)return [{label:candidate.label,action:()=>onSkill(candidate.skillId!)}];
+    if(candidate.kind==='companion'&&onCompanions)return [{label:contentText(language,candidate.label),action:onCompanions}];
+    if(candidate.kind==='pet'&&onCollections)return [{label:contentText(language,candidate.label),action:onCollections}];
+    if(candidate.kind==='inventory'&&onInventory)return [{label:contentText(language,candidate.label),action:onInventory}];
+    if(candidate.kind==='skill'&&candidate.skillId&&onSkill)return [{label:contentText(language,candidate.label),action:()=>onSkill(candidate.skillId!)}];
     return [];
   })[0];
   const followNext=()=>{if(!nextAction)return;onClose();nextAction.action();};

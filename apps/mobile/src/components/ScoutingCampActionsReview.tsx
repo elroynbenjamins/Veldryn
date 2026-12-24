@@ -1,3 +1,5 @@
+import {localizedItemName} from '../i18n/starter-item-names';
+import {contentText} from '../i18n/content-text';
 import {accountExplorationLevelFromXp} from '../core/progression';
 import {scoutingRepeatXp} from '../../../../backend/src/server/exploration/scouting-xp-policy';
 import {companionOwned} from '../core/companion-runtime';
@@ -80,19 +82,19 @@ export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy
  const rewardRows:RewardRow[]=[
   {id:'explorationXp',label:t('explorationXp'),value:xp>0?'+'+xp.toLocaleString(language):'—',icon:{glyph:'expedition'}},
   ...(masteryXp===undefined?[]:[{id:'masteryXp',label:t('masteryXp'),value:'+'+masteryXp.toLocaleString(language),icon:{glyph:'mastery' as const}}]),
-  ...(special?[{id:'landmark',label:t('landmark'),value:special.landmark.name,icon:{glyph:'world' as const}}]:rewards?[
+  ...(special?[{id:'landmark',label:t('landmark'),value:contentText(language,special.landmark.name),icon:{glyph:'world' as const}}]:rewards?[
    {id:'companionXp',label:t('companionXp'),value:'+'+rewards.companionXp.toLocaleString(language),icon:{glyph:'companions' as const}},
    {id:'essence',label:t('essence'),value:'+'+rewards.essence.toLocaleString(language),icon:{resourceId:'essence'}},
    {id:'bondXp',label:t('bondXp'),value:'+'+rewards.bondXp.toLocaleString(language),icon:{glyph:'friends' as const}},
    {id:'gold',label:t('gold'),value:'+'+rewards.gold.toLocaleString(language),icon:{resourceId:'gold'}}
   ]:[]),
-  ...(special?mission.rewardMaterials:rewards?.materials??[]).map(r=>({id:'material:'+r.itemId,label:ITEMS.find(i=>i.id===r.itemId)?.name??r.itemId,value:'×'+r.quantity.toLocaleString(language),icon:{resourceId:r.itemId}}))
+  ...(special?mission.rewardMaterials:rewards?.materials??[]).map(r=>({id:'material:'+r.itemId,label:localizedItemName(language,r.itemId),value:'×'+r.quantity.toLocaleString(language),icon:{resourceId:r.itemId}}))
  ];
  return <View style={s.root} onLayout={e=>{const w=e.nativeEvent.layout.width;setWidth(old=>Math.abs(old-w)>1?w:old)}}>
-  {!offer&&!missionId&&missions.length>1?<View style={s.root}>{missions.map(m=><Pressable key={m.missionId} accessibilityRole="button" accessibilityState={{selected:m.missionId===mission.missionId,disabled:busy}} disabled={busy} onPress={()=>{setChosen(m.missionId);setTeamOverride(undefined);setQuantities(undefined)}} style={[s.card,{borderColor:m.missionId===mission.missionId?C.selectionLine:C.line,backgroundColor:C.panel}]}><Text style={[s.heading,{color:C.text}]}>{m.name} · {m.durationMs/3600000}h</Text></Pressable>)}</View>:null}
+  {!offer&&!missionId&&missions.length>1?<View style={s.root}>{missions.map(m=><Pressable key={m.missionId} accessibilityRole="button" accessibilityState={{selected:m.missionId===mission.missionId,disabled:busy}} disabled={busy} onPress={()=>{setChosen(m.missionId);setTeamOverride(undefined);setQuantities(undefined)}} style={[s.card,{borderColor:m.missionId===mission.missionId?C.selectionLine:C.line,backgroundColor:C.panel}]}><Text style={[s.heading,{color:C.text}]}>{contentText(language,m.name)} · {m.durationMs/3600000}h</Text></Pressable>)}</View>:null}
   <View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}>
    {region&&!embedded?<View style={s.panorama}><ZoneSceneArtwork regionId={region}/></View>:null}
-   <Text accessibilityRole="header" style={[s.heading,{color:C.text}]}>{mission.name}</Text>
+   <Text accessibilityRole="header" style={[s.heading,{color:C.text}]}>{contentText(language,mission.name)}</Text>
    <Text style={[s.meta,{color:C.muted}]}>{estimate?t('estimatedTime')+': '+estimate:mission.durationMs/3600000+'h'}{region&&!embedded?' · '+(WORLD_ZONES.find(z=>z.id===region)?.name??region):''}</Text>
    <View style={s.line}><Text style={[s.heading,{color:C.text,flex:1}]}>{teamOverride===undefined?t('recommended'):scoutingReviewText(language,'Choose companions')}</Text>{button(showTeam?t('done'):t('change'),()=>setShowTeam(v=>!v))}</View>
    <View style={s.line}><View style={s.portraits}>{team.map(portrait)}</View>{checked?<View style={{flex:1,alignItems:'flex-end'}}><Text style={[s.heading,{color:C.accent}]}>{checked.power.toLocaleString(language)} CP</Text>{checked.grade?<Text style={[s.meta,{color:C.good}]}>{scoutingReviewText(language,'Expected grade')} {checked.grade}</Text>:null}</View>:null}</View>
@@ -108,12 +110,12 @@ export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy
   </View>
   <View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}>
    <View style={s.line}><Text style={[s.heading,{color:C.text,flex:1}]}>{copy.gold}</Text><Text style={{color:wallet.gold>=mission.costs.gold?C.text:C.bad}}>{mission.costs.gold.toLocaleString(language)}</Text></View>
-   {Object.entries(mission.costs.materials??{}).map(([id,n])=><Text key={id} style={{color:(wallet.materials[id]??0)>=n?C.muted:C.bad}}>{ITEMS.find(i=>i.id===id)?.name??id} ×{n}</Text>)}
+   {Object.entries(mission.costs.materials??{}).map(([id,n])=><Text key={id} style={{color:(wallet.materials[id]??0)>=n?C.muted:C.bad}}>{contentText(language,ITEMS.find(i=>i.id===id)?.name??id)} ×{n}</Text>)}
    <View style={s.line}><Text style={[s.meta,{color:C.muted,flex:1}]}>{quantities===undefined?t('autoFood'):copy.food}</Text>{button(showFood?t('done'):t('editFood'),()=>setShowFood(v=>!v))}</View>
    {food.map(r=><Text key={r.itemId} style={[s.meta,{color:C.text}]}>{foodStock.find(i=>i.id===r.itemId)?.name??r.itemId} ×{r.quantity}</Text>)}
    <Text style={[s.meta,{color:supplied>=required?C.good:C.warning}]}>{copy.requiredHp}: {supplied.toLocaleString(language)} / {required.toLocaleString(language)}</Text>
-   {showFood?<View style={s.root}>{foodStock.map(i=><View key={i.id} style={s.line}><View style={{flex:1,minWidth:0}}><Text style={{color:C.text}}>{i.name}</Text><Text style={[s.meta,{color:C.muted}]}>{copy.available}: {i.quantity} · +{i.heal} HP</Text></View><TextInput accessibilityLabel={copy.food+' '+i.name} keyboardType="number-pad" value={quantities===undefined?String(automatic.find(r=>r.itemId===i.id)?.quantity??0):quantities[i.id]??'0'} onChangeText={value=>setQuantities(old=>({...(old??Object.fromEntries(automatic.map(r=>[r.itemId,String(r.quantity)]))),[i.id]:value.replace(/[^0-9]/g,'').slice(0,4)}))} editable={!busy} maxLength={4} style={[s.input,{color:C.text,borderColor:C.line}]}/></View>)}{button(t('restore'),()=>setQuantities(undefined))}</View>:null}
-   {!quantitiesValid||food.length>16?<Text accessibilityLiveRegion="polite" style={{color:C.warning}}>{t('invalidFood')}</Text>:quote&&!quote.ok?<Text accessibilityLiveRegion="polite" style={{color:C.warning}}>{quote.reason==='missing_gold'?t('goldMissing'):quote.reason==='missing_stamina'?t('foodMissing'):quote.reason.startsWith('missing_material:')?t('materialsMissing')+' · '+(ITEMS.find(i=>i.id===quote.reason.slice('missing_material:'.length))?.name??quote.reason.slice('missing_material:'.length)):t('invalidFood')}</Text>:null}
+   {showFood?<View style={s.root}>{foodStock.map(i=><View key={i.id} style={s.line}><View style={{flex:1,minWidth:0}}><Text style={{color:C.text}}>{localizedItemName(language,i.id)}</Text><Text style={[s.meta,{color:C.muted}]}>{copy.available}: {i.quantity} · +{i.heal} HP</Text></View><TextInput accessibilityLabel={copy.food+' '+i.name} keyboardType="number-pad" value={quantities===undefined?String(automatic.find(r=>r.itemId===i.id)?.quantity??0):quantities[i.id]??'0'} onChangeText={value=>setQuantities(old=>({...(old??Object.fromEntries(automatic.map(r=>[r.itemId,String(r.quantity)]))),[i.id]:value.replace(/[^0-9]/g,'').slice(0,4)}))} editable={!busy} maxLength={4} style={[s.input,{color:C.text,borderColor:C.line}]}/></View>)}{button(t('restore'),()=>setQuantities(undefined))}</View>:null}
+   {!quantitiesValid||food.length>16?<Text accessibilityLiveRegion="polite" style={{color:C.warning}}>{t('invalidFood')}</Text>:quote&&!quote.ok?<Text accessibilityLiveRegion="polite" style={{color:C.warning}}>{quote.reason==='missing_gold'?t('goldMissing'):quote.reason==='missing_stamina'?t('foodMissing'):quote.reason.startsWith('missing_material:')?t('materialsMissing')+' · '+contentText(language,ITEMS.find(i=>i.id===quote.reason.slice('missing_material:'.length))?.name??quote.reason.slice('missing_material:'.length)):t('invalidFood')}</Text>:null}
    {snapshot.camp.active>=snapshot.camp.capacity?<Text style={{color:C.warning}}>{t('campFull')}</Text>:null}
   </View>
   </>:null}

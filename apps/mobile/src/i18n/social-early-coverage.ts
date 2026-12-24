@@ -372,7 +372,7 @@ export const socialEarlyRows={
   ],
   "Starting now, chill run, learning boss…": [
     "Начинаем сейчас, спокойный поход, учимся боссу…",
-    "Hemen başlıyoruz, rahat sefer, patronu öğreniyoruz…"
+    "Hemen başlıyoruz, rahat sefer, bossu öğreniyoruz…"
   ],
   "Remove": [
     "Удалить",
@@ -552,7 +552,7 @@ export const socialEarlyRows={
   ],
   "Final Boss": [
     "Финальный босс",
-    "Son patron"
+    "Son boss"
   ],
   "Dungeon Enemy": [
     "Противник подземелья",
@@ -695,8 +695,8 @@ export const socialEarlyRows={
   "Hardened +{percent}% HP": ["Усилен: +{percent}% ОЗ","Güçlendirilmiş +%{percent} can"],
   "Hardened +{percent}%": ["Усилен: +{percent}%","Güçlendirilmiş +%{percent}"],
   "Hardened threat": ["Усиленная угроза","Güçlendirilmiş tehdit"],
-  "Your guild has been clearing this boss with attempts to spare, so this week it has {percent}% more health. Needing every attempt brings it back down.": ["Ваша гильдия побеждала этого босса, не тратя все попытки, поэтому на этой неделе у него на {percent}% больше здоровья. Если понадобятся все попытки, значение снова снизится.","Loncan bu patronu denemeleri artarken yendi, bu yüzden bu hafta %{percent} daha fazla canı var. Tüm denemeler gerekirse yeniden düşer."],
-  "Clearing weeks with attempts to spare raises this boss’s health, up to 75%. Needing every attempt lowers it again.": ["Победы с неизрасходованными попытками повышают здоровье этого босса не более чем на 75%. Если нужны все попытки, оно снова снижается.","Denemeler artarken kazanılan haftalar bu patronun canını en fazla %75 artırır. Tüm denemeler gerekirse yeniden düşer."],
+  "Your guild has been clearing this boss with attempts to spare, so this week it has {percent}% more health. Needing every attempt brings it back down.": ["Ваша гильдия побеждала этого босса, не тратя все попытки, поэтому на этой неделе у него на {percent}% больше здоровья. Если понадобятся все попытки, значение снова снизится.","Loncan bu bossu denemeleri artarken yendi, bu yüzden bu hafta %{percent} daha fazla canı var. Tüm denemeler gerekirse yeniden düşer."],
+  "Clearing weeks with attempts to spare raises this boss’s health, up to 75%. Needing every attempt lowers it again.": ["Победы с неизрасходованными попытками повышают здоровье этого босса не более чем на 75%. Если нужны все попытки, оно снова снижается.","Denemeler artarken kazanılan haftalar bu bossun canını en fazla %75 artırır. Tüm denemeler gerekirse yeniden düşer."],
   "Loading this week…": ["Загрузка недели…","Bu hafta yükleniyor…"],
   "Fight {name}": ["Сразиться: {name}","{name} ile savaş"],
   "{count} attempts left today": ["Осталось попыток сегодня: {count}","Bugün {count} deneme kaldı"],

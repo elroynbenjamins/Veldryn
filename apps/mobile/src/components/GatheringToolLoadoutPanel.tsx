@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {useMemo,useRef,useState} from 'react';
 import type {ComponentRef} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
@@ -86,7 +87,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  emptyHint:{fontSize:12,color:C.muted,textAlign:'center'},
 });}
 function copyLabel(language:Language,copy?:CraftedGatheringTool){
- return copy?copy.rarity+' · Q'+copy.quality+' · '+gatheringToolBonusLabel(copy):textB(language,'Legacy · Q50 · Base bonus only');
+ return copy?contentText(language,copy.rarity)+' · Q'+copy.quality+' · '+gatheringToolBonusLabel(copy,source=>contentText(language,source)):textB(language,'Legacy · Q50 · Base bonus only');
 }
 /** Inventory copies are explicit receipts. No simulated bonuses are attached to
  * untracked legacy stacks. A generic stack may be consumed one at a time. */
@@ -249,8 +250,8 @@ function GatheringToolInspector({state,skillId,onCommand,onInventory,onWithdrawT
      </View>:null}
     {tab==='bonuses'?<View>
       <View style={s.row}><Text style={s.rowLabel}>{gt('SPEED')}</Text><Text style={s.rowValue}>{activeContribution&&active?'−'+gatheringToolPercent(activeContribution.adjustedBasePercent)+'%':'−'+Math.round((1-selected.actionTimeMultiplier)*100)+'%'}</Text></View>
-      <View style={s.row}><Text style={s.rowLabel}>{gt('Rarity and Quality')}</Text><Text style={s.rowValue}>{activeCopy?activeCopy.rarity+' · Q'+activeCopy.quality:active?textB(language,'Legacy · Q50'):'—'}</Text></View>
-      <View style={s.row}><Text style={s.rowLabel}>{gt('Random bonus roll')}</Text><Text style={s.rowValue}>{activeCopy?gatheringToolBonusLabel(activeCopy):'—'}</Text></View>
+      <View style={s.row}><Text style={s.rowLabel}>{gt('Rarity and Quality')}</Text><Text style={s.rowValue}>{activeCopy?contentText(language,activeCopy.rarity)+' · Q'+activeCopy.quality:active?textB(language,'Legacy · Q50'):'—'}</Text></View>
+      <View style={s.row}><Text style={s.rowLabel}>{gt('Random bonus roll')}</Text><Text style={s.rowValue}>{activeCopy?gatheringToolBonusLabel(activeCopy,source=>contentText(language,source)):'—'}</Text></View>
       <View style={[s.row,s.rowLast]}><Text style={s.rowLabel}>{gt('Requires')}</Text><Text style={[s.rowValue,{color:canEquip?C.good:C.warning}]}>{requirementText}</Text></View>
      </View>:null}
     {tab==='recipe'?<ToolRecipeInlinePanel state={state} tool={selected} key={selected.id} blueprintDestination={blueprintDestination}

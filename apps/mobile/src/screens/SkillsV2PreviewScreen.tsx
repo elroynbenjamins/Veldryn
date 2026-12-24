@@ -6,6 +6,7 @@
  * deliberate edit saves only to that build. Hydration and tab switches never
  * issue mutations. A live character without a repository is read-only.
  */
+import {gameErrorText} from '../i18n/game-error-text';
 import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {ClassId,GameState} from '../core/types';
@@ -130,7 +131,7 @@ export function SkillsV2PreviewScreen({
    if(epochRef.current!==gen)return;
    setServerRead({owner:loadoutRepository,view:v});setStaged(null);
    if(!landedRef.current){landedRef.current=true;setLoadoutIndex(initialSlot??v.activeSlot??0);}
-  }catch(e){if(epochRef.current===gen)setRepoError(e instanceof Error?e.message:'Could not load your builds.');}
+  }catch(e){if(epochRef.current===gen)setRepoError(gameErrorText(language,e,'Could not load your builds.'));}
   finally{if(epochRef.current===gen){pendingRef.current=false;setRepoBusy(false);}}
  },[loadoutRepository,initialSlot]);
  useEffect(()=>{
@@ -167,7 +168,7 @@ export function SkillsV2PreviewScreen({
    if(epochRef.current!==gen)return;
    // Read/recover under the existing lock, not via a helper that refuses to
    // run while pendingRef is true. Do not retry a rejected mutation.
-   const message=e instanceof Error?e.message:'Skills were not saved.';
+   const message=gameErrorText(language,e,'Skills were not saved.');
    setStaged(null);setNotice('');
    try{const v=await loadoutRepository.refresh();if(epochRef.current===gen)setServerRead({owner:loadoutRepository,view:v});}catch{/* manual refresh remains available */}
    if(epochRef.current===gen)setRepoError(message);

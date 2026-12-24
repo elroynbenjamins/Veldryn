@@ -6,7 +6,7 @@ let snapshot={balance:2400,cards:[{id:'guild_pet_01',status:'eligible'}]},readFa
 const services={loadOnlineGuildTokenShop:async()=>{if(readFails)throw Error('sync unavailable');return snapshot},purchaseOnlineGuildTokenReward:async()=>{purchaseCalls++;return purchase.promise},claimOnlineGuildWeeklyTokens:async()=>{weeklyCalls++;return 50},claimOnlineGuildEventBonus:async()=>100};
 const code=ts.transpileModule(fs.readFileSync(path.join(__dirname,'../src/components/OnlineGuildTokenShopPanel.tsx'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
 const readable={exports:{},Error};vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname,'../src/core/readable-error.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,readable);
-const sandbox={exports:{},Error,require:name=>name==='../core/readable-error'?readable.exports:name==='react'?React:name==='react/jsx-runtime'?require(name):name==='./GuildTokenShopView'?{GuildTokenShopView:props=>React.createElement('ShopView',props)}:name==='../online/guild-token-shop'?services:name==='../i18n/guild-token-shop-ui'?{useGuildTokenShopUiText:()=>key=>key}:{}};
+const sandbox={exports:{},Error,require:name=>name==='../core/readable-error'?readable.exports:name==='react'?React:name==='react/jsx-runtime'?require(name):name==='./GuildTokenShopView'?{GuildTokenShopView:props=>React.createElement('ShopView',props)}:name==='../online/guild-token-shop'?services:name==='../i18n/guild-token-shop-ui'?{useGuildTokenShopUiText:()=>key=>key}:name==='../i18n/GameLanguageProvider'?{useGameLanguage:()=>'en'}:name==='../i18n/game-error-text'?{gameErrorText:(_,error,fallback)=>fallback}:{}};
 vm.runInNewContext(code,sandbox);
 const Panel=sandbox.exports.OnlineGuildTokenShopPanel;
 (async()=>{
@@ -30,7 +30,7 @@ const Panel=sandbox.exports.OnlineGuildTokenShopPanel;
  purchase=deferred();
  await act(async()=>{buying=view().onBuy('guild_pet_02')});
  await act(async()=>{purchase.reject(Error('request unavailable'));await buying});
- assert.match(view().error,/request unavailable/);assert.equal(view().snapshot.balance,400,'failed request does not invent a debit');
+ assert.match(view().error,/Unable to confirm Guild reward/,'the raw server text never reaches the player');assert.equal(view().snapshot.balance,400,'failed request does not invent a debit');
  await act(async()=>{await view().onRefresh();await view().onWeekly('attendance')});assert.equal(weeklyCalls,1,'refresh recovers a rejected request');
  const staleView=view();
  await act(async()=>renderer.unmount());

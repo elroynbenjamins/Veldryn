@@ -1,3 +1,5 @@
+import {contentText} from '../i18n/content-text';
+import {gameErrorText} from '../i18n/game-error-text';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {AppState,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
@@ -44,7 +46,7 @@ export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,pre
  preview?:{state:GuildFocusState;shop:GuildTokenShopSnapshot|null;skills:GuildSkillsSnapshot|null}}){
  const st=useSocialText(),language=useGameLanguage(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]),{height}=useWindowDimensions();
  const failure=(reason:unknown,fallback:string)=>{const raw=reason instanceof Error?reason.message:String(reason??'');
-  return raw.includes('guild_focus_officer_required')?st('Only leaders and officers can change the guild focus.'):raw.includes('guild_focus_target_unknown')?st('That upgrade is no longer available. Refresh and try again.'):raw&&!/^[A-Za-z0-9_]+$/.test(raw)?raw:st(fallback);};
+  return raw.includes('guild_focus_officer_required')?st('Only leaders and officers can change the guild focus.'):raw.includes('guild_focus_target_unknown')?st('That upgrade is no longer available. Refresh and try again.'):gameErrorText(language,reason,fallback);};
  const [focusState,setFocusState]=useState<GuildFocusState|null>(preview?.state??null);
  const [shop,setShop]=useState<GuildTokenShopSnapshot|null>(preview?.shop??null),[skills,setSkills]=useState<GuildSkillsSnapshot|null>(preview?.skills??null);
  const [expanded,setExpanded]=useState(()=>height>=720),[donateOpen,setDonateOpen]=useState(false),[pickerOpen,setPickerOpen]=useState(false);
@@ -147,7 +149,7 @@ export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,pre
     <View style={s.flex}>
      <Text style={s.eyebrow}>{kindLabel(focus.kind)}</Text>
      <View style={s.headTitle}>
-      <Text style={s.title} numberOfLines={1}>{progress?progress.title:st('Loading…')}</Text>
+      <Text style={s.title} numberOfLines={1}>{progress?contentText(language,progress.title):st('Loading…')}</Text>
       {progress&&rankText(progress)?<Text style={s.rank}>{rankText(progress)}</Text>:null}
      </View>
     </View>
@@ -158,7 +160,7 @@ export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,pre
     <View style={[s.chevron,expanded&&s.chevronOpen]}><View style={[s.chevronMark,{borderColor:C.muted}]}/></View>
    </Pressable>
    {expanded&&progress?<View style={s.body}>
-    {progress.benefit?<Text style={s.benefit}>{progress.benefit}</Text>:null}
+    {progress.benefit?<Text style={s.benefit}>{contentText(language,progress.benefit)}</Text>:null}
     <View style={s.metaRow}>
      {focus.setByName?<Text style={s.meta}>{st('Pinned by {name}',{name:focus.setByName})}</Text>:null}
      {focus.setByName&&totalCount>0?<View style={s.metaDot}/>:null}

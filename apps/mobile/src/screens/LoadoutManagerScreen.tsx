@@ -1,3 +1,6 @@
+import {contentText} from '../i18n/content-text';
+import {localizedItemName} from '../i18n/starter-item-names';
+import {gameErrorText} from '../i18n/game-error-text';
 import React,{useMemo,useState,useCallback,useEffect,useRef} from 'react';
 import {Image,Pressable,ScrollView,StyleSheet,Text,View,Modal,TextInput,useWindowDimensions,type ImageSourcePropType} from 'react-native';
 import type {GameState,ActivityLoadoutCategory,ClassId} from '../core/types';
@@ -122,7 +125,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
    else await onChange(local());
    return true;
   }catch(error){
-   setRepoError(error instanceof Error?error.message:tx('That loadout change was not saved.'));
+   setRepoError(gameErrorText(language,error,'That loadout change was not saved.'));
    return false;
   }
  },[onCommand,onChange,tx]);
@@ -174,8 +177,8 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
   const option=repoView?.skillOptions?.skills.find(s=>s.id===entry.skillId);
   const authored=option?content.skills.find(s=>s.name===option.label):undefined;
   const variantLabel=option?.variants.find(v=>v.id===entry.variantId)?.label;
-  return {id:entry.skillId,name:option?.label??entry.skillId,variant:variantLabel,
-   description:authored?.description,known:!!authored};
+  return {id:entry.skillId,name:contentText(language,option?.label??entry.skillId),variant:variantLabel&&contentText(language,variantLabel),
+   description:authored&&contentText(language,authored.description),known:!!authored};
  });
  const activeSlotTotal=repoView?.skillOptions?.activeSlots??loadoutSkills.length;
  const talentPoints=Object.values(repoSlotView?.skills?.talentRanks??{}).reduce((sum,v)=>sum+v,0);
@@ -273,7 +276,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
    const id=faithSelections?.[group.id as keyof typeof faithSelections];
    const blessing=id?FAITH_BLESSINGS.find(b=>b.id===id):undefined;
    return {key:'faith:'+group.id,kind:'faith' as const,group:group.id,label:tx('{group} blessing',{group:tx(group.label)}),
-    name:blessing?.name??tx('None'),info:blessing?gl(faithBlessingEffectLabel(blessing)):undefined};
+    name:contentText(language,blessing?.name)||tx('None'),info:blessing?gl(faithBlessingEffectLabel(blessing)):undefined};
   }),
  ];
 
@@ -294,7 +297,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
   if(picker.kind==='pet')
    return [{id:null,name:tx('None')},...pets.filter(p=>p.owned).map(p=>({id:p.id as string|null,name:p.name,info:'+'+(p.activeBps/100).toFixed(1)+'% '+companionLabel(language,COLLECTIBLE_TARGET_LABELS[p.target]),art:petArtSource(p.id)}))];
   return [{id:null,name:tx('None')},...FAITH_BLESSINGS.filter(b=>faithBlessingGroup(b)===picker.group).map(b=>
-   ({id:b.id as string|null,name:b.name,
+   ({id:b.id as string|null,name:contentText(language,b.name),
      info:gl(faithBlessingEffectLabel(b))+(b.level>level?' · '+tx('Faith Lv {level}',{level:b.level}):''),
      locked:b.level>level}))];
  },[picker,pets,level,state.account,language,tx,gl]);
@@ -308,7 +311,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
     {type:'loadout_selection',args:{id:selected.id,kind:'pet',value}});
    else if(picker.group)await runLoadout(()=>setCharacterLoadoutFaith(state,selected.id,picker.group!,value),
     {type:'loadout_selection',args:{id:selected.id,kind:'faith',group:picker.group,value}});
-  }catch(e){setRepoError(e instanceof Error?e.message:tx('Could not save that selection.'));}
+  }catch(e){setRepoError(gameErrorText(language,e,'Could not save that selection.'));}
   setPicker(null);
  },[selected,picker,state,runLoadout,tx]);
 
@@ -355,13 +358,13 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
     const report=applyCharacterLoadoutFullWithReport(state,selected.id);
     if(!await runLoadout(()=>report.state,{type:'loadout_apply',args:{id:selected.id}}))return;
     if(report.skipped.length)setRepoError(tx('Not available, so left as it is: {items}',
-     {items:report.skipped.map(id=>{try{return itemDef(id).name}catch{return id}}).join(', ')}));
+     {items:report.skipped.map(id=>{try{return localizedItemName(language,itemDef(id).id)}catch{return id}}).join(', ')}));
    }
    if(loadoutRepository&&repoView&&repoSlot!==undefined){
     const v=await loadoutRepository.execute({action:'activate',slot:repoSlot,expectedRevision:repoView.revision});
     if(repoEpoch.current===gen)setRepoView(v);
    }
-  }catch(e){if(repoEpoch.current===gen)setRepoError(e instanceof Error?e.message:tx('Could not equip this build.'));}
+  }catch(e){if(repoEpoch.current===gen)setRepoError(gameErrorText(language,e,'Could not equip this build.'));}
   finally{if(repoEpoch.current===gen)setRepoBusy(false);}
  },[loadoutRepository,repoView,repoSlot,repoBusy,selected,state,runLoadout,tx]);
  const toggleMode=useCallback(async(category:ActivityLoadoutCategory)=>{

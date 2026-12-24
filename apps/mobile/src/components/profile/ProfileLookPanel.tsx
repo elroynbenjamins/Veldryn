@@ -1,3 +1,4 @@
+import {contentText} from '../../i18n/content-text';
 import {reviewGrantAllowsFullSet,type ReviewGrantSnapshot} from '../../core/ultra-luxe-review-integration';
 import {ULTRA_LUXE_FULL_SET_DEFINITIONS,verifiedUltraLuxeFullSetPlan,validLuxeEquipReceipt,type LuxeUndoToken} from '../../core/ultra-luxe-full-set-command';
 import {usePlayerBadges} from '../../online/PlayerBadgeProvider';
@@ -354,7 +355,7 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
      </View>
      {live.title===row.name?<Text style={s.equippedMark}>{profileT(language,"EQUIPPED")}</Text>
       :row.unlocked?<Text style={s.useMark}>{profileT(language,"PREVIEW")}</Text>
-      :<Text style={s.sourceMark}>{row.lockTag} ›</Text>}
+      :<Text style={s.sourceMark}>{contentText(language,row.lockTag)} ›</Text>}
     </Pressable>)}
    </View>:<View style={s.wardrobeSections} onLayout={({nativeEvent:{layout}})=>setGridWidth(previous=>previous===layout.width?previous:layout.width)}>
     {sections.standard.length>0?<>
@@ -403,17 +404,17 @@ const WardrobeTile=memo(function WardrobeTile({row,width,equipped,tryingOn,onPre
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const collection=wardrobeCollectionLabel(row);
  const status=equipped?profileT(language,"Equipped"):tryingOn?profileT(language,"Trying on"):row.unlocked?profileT(language,"Available"):profileT(language,"Locked");
- return <Pressable accessibilityRole="button" accessibilityLabel={(collection?.fullName??row.name)+', '+status} accessibilityState={{selected:equipped||tryingOn}} onPress={onPress}
+ return <Pressable accessibilityRole="button" accessibilityLabel={contentText(language,collection?.fullName??row.name)+', '+status} accessibilityState={{selected:equipped||tryingOn}} onPress={onPress}
    style={({pressed})=>[s.tile,{width},equipped&&s.tileOn,tryingOn&&s.tileTry,pressed&&s.pressed]}>
   <View style={s.tileArt}>
    <View style={[s.artLayer,!row.unlocked&&s.dim]}>{children}</View>
    {equipped?<View style={s.tick}><Text style={s.tickMark}>✓</Text></View>:null}
-   {!row.unlocked&&row.lockTag?<View style={s.source}><Text numberOfLines={1} style={s.sourceText}>{row.lockTag}</Text></View>:null}
+   {!row.unlocked&&row.lockTag?<View style={s.source}><Text numberOfLines={1} style={s.sourceText}>{contentText(language,row.lockTag)}</Text></View>:null}
   </View>
   {collection?<View style={s.tileName}>
    <Text numberOfLines={1} style={s.tileCollection}>{collection.short}</Text>
    <Text numberOfLines={1} style={[s.tilePiece,!row.unlocked&&s.lockedText]}>{collection.item}</Text>
-  </View>:<Text numberOfLines={2} style={[s.tileName,!row.unlocked&&s.lockedText]}>{row.name}</Text>}
+  </View>:<Text numberOfLines={2} style={[s.tileName,!row.unlocked&&s.lockedText]}>{contentText(language,row.name)}</Text>}
   {equipped||tryingOn||!row.unlocked?<Text numberOfLines={1} style={s.tileMeta}>{status}</Text>:null}
  </Pressable>;
 },(previous,next)=>previous.row===next.row&&previous.width===next.width&&previous.equipped===next.equipped&&previous.tryingOn===next.tryingOn&&previous.children===next.children);

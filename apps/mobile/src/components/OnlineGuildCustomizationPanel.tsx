@@ -1,3 +1,6 @@
+import {contentText} from '../i18n/content-text';
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {gameErrorText} from '../i18n/game-error-text';
 import {gameAlert} from '../core/game-alerts';
 import {SectionHeadingV2} from './GameUiV2';
 import {useSocialText} from '../i18n/social';
@@ -20,6 +23,7 @@ import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 
 export function OnlineGuildCustomizationPanel(){
+ const language=useGameLanguage();
  const st=useSocialText();
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const [guild,setGuild]=useState<OnlineGuild|null>(null),[role,setRole]=useState<'leader'|'officer'|'member'|null>(null),[backgroundId,setBackgroundId]=useState<GuildBackgroundId>('plain'),[bannerId,setBannerId]=useState<GuildBannerId>('world_tree_green'),[frameId,setFrameId]=useState<GuildFrameId>('classic'),[nameColorId,setNameColorId]=useState<GuildNameColorId>('name_ivory'),[nameplateId,setNameplateId]=useState<GuildNameplateId>('classic'),[motto,setMotto]=useState('Stronger together.'),[tag,setTag]=useState(''),[tagColorId,setTagColorId]=useState<GuildTagColorId>('tag_silver'),[entitlements,setEntitlements]=useState<GuildAppearanceEntitlements>({guildLevel:1,bannerGalleryTier:0,pveAchievementIds:[],eventCosmeticIds:[]}),[busy,setBusy]=useState(false),[loaded,setLoaded]=useState(false);
@@ -29,14 +33,14 @@ export function OnlineGuildCustomizationPanel(){
  const load=async()=>{setBusy(true);try{const membership=await myGuild();setRole(membership?.role??null);if(membership){const [details,unlocks,shop]=await Promise.all([guildDetails(membership.guild_id),guildAppearanceEntitlements(),loadOnlineGuildTokenShop().catch(()=>null)]);apply(details);setEntitlements(unlocks);
  const hallColorGateReleased=!!shop?.constructionTemplates.some(template=>template.id==='construction_hall_1'&&template.enabled);
  const hallColorEarned=!!shop?.construction.some(project=>project.templateId==='construction_hall_1'&&project.completed);
- setColorEditingAllowed(!hallColorGateReleased||hallColorEarned);}else setGuild(null);setLoaded(true);}catch(error){gameAlert.alert(st("Guild customization"),error instanceof Error?error.message:st("Unable to load guild customization."))}finally{setBusy(false)}};
+ setColorEditingAllowed(!hallColorGateReleased||hallColorEarned);}else setGuild(null);setLoaded(true);}catch(error){gameAlert.alert(st("Guild customization"),gameErrorText(language,error,"Unable to load guild customization."))}finally{setBusy(false)}};
  useEffect(()=>{void load()},[]);
  const save=async()=>{if(!editable||busy)return;
  if(!colorEditingAllowed&&(nameColorId!==normalizeGuildNameColorId(guild?.name_color_id)||tagColorId!==(guild?.tag_color_id??'tag_silver'))){
-  gameAlert.alert('Guild Hall locked','Complete Guild Hall I to change the name or tag color. Only previously unlocked colors can be selected.');return;
+  gameAlert.alert(contentText(language,'Guild Hall locked'),contentText(language,'Complete Guild Hall I to change the name or tag color. Only previously unlocked colors can be selected.'));return;
  }
- setBusy(true);try{const cleanMotto=normalizeGuildMotto(motto);const result=await updateGuildAppearance({backgroundId,bannerId,borderId:frameId,nameColorId,tagColorId,nameplateId,motto:cleanMotto});if(result&&guild)apply({...guild,background_id:result.background_id,banner_id:result.banner_id,profile_frame_id:result.border_id,name_color_id:result.name_color_id,tag_color_id:result.tag_color_id,nameplate_id:result.nameplate_id,motto:result.motto});gameAlert.alert(st("Guild updated"),st("Your entitlement-validated guild visuals are now visible across social surfaces."));}catch(error){gameAlert.alert(st("Guild customization"),error instanceof Error?error.message:st("Unable to save guild customization."))}finally{setBusy(false)}};
- const saveTag=async()=>{if(!editable||busy||normalizeGuildTag(tag)===guild?.tag)return;gameAlert.alert(st("Change guild tag?"),st("The old tag is permanently retired and can never be claimed again."),[{text:st("Cancel"),style:'cancel'},{text:st("Change tag"),style:'destructive',onPress:async()=>{setBusy(true);try{const result=await updateOnlineGuildTag(tag);if(result&&guild)apply({...guild,tag:result.tag});gameAlert.alert(st("Guild tag updated"),`[${result?.tag??normalizeGuildTag(tag)}] is now active.`)}catch(error){gameAlert.alert(st("Guild tag"),error instanceof Error?error.message:st("Unable to change the guild tag."))}finally{setBusy(false)}}}])};
+ setBusy(true);try{const cleanMotto=normalizeGuildMotto(motto);const result=await updateGuildAppearance({backgroundId,bannerId,borderId:frameId,nameColorId,tagColorId,nameplateId,motto:cleanMotto});if(result&&guild)apply({...guild,background_id:result.background_id,banner_id:result.banner_id,profile_frame_id:result.border_id,name_color_id:result.name_color_id,tag_color_id:result.tag_color_id,nameplate_id:result.nameplate_id,motto:result.motto});gameAlert.alert(st("Guild updated"),st("Your entitlement-validated guild visuals are now visible across social surfaces."));}catch(error){gameAlert.alert(st("Guild customization"),gameErrorText(language,error,"Unable to save guild customization."))}finally{setBusy(false)}};
+ const saveTag=async()=>{if(!editable||busy||normalizeGuildTag(tag)===guild?.tag)return;gameAlert.alert(st("Change guild tag?"),st("The old tag is permanently retired and can never be claimed again."),[{text:st("Cancel"),style:'cancel'},{text:st("Change tag"),style:'destructive',onPress:async()=>{setBusy(true);try{const result=await updateOnlineGuildTag(tag);if(result&&guild)apply({...guild,tag:result.tag});gameAlert.alert(st("Guild tag updated"),contentText(language,'[{tag}] is now active.',{tag:result?.tag??normalizeGuildTag(tag)??''}))}catch(error){gameAlert.alert(st("Guild tag"),gameErrorText(language,error,"Unable to change the guild tag."))}finally{setBusy(false)}}}])};
  if(!loaded)return <Panel><SectionHeadingV2 domain="social">{st("Guild customization")}</SectionHeadingV2>{busy?<LoadingState compact/>:<GameButton title={st('Retry')} tone="secondary" onPress={load}/>}</Panel>;
  if(!guild)return <Panel><SectionHeadingV2 domain="social">{st("Guild customization")}</SectionHeadingV2><Text style={s.help}>{st("Join or create a guild before choosing guild visuals.")}</Text></Panel>;
  const appearanceDirty=backgroundId!==normalizeGuildBackgroundId(guild.background_id)||bannerId!==normalizeGuildBannerId(guild.banner_id)||frameId!==normalizeGuildFrameId(guild.profile_frame_id)||nameColorId!==normalizeGuildNameColorId(guild.name_color_id)||nameplateId!==normalizeGuildNameplateId(guild.nameplate_id)||tagColorId!==(guild.tag_color_id??'tag_silver')||normalizeGuildMotto(motto)!==normalizeGuildMotto(guild.motto);
@@ -76,6 +80,7 @@ export function OnlineGuildCustomizationPanel(){
  * tap re-rendered all of them, which is what made this screen feel slow.
  */
 const BannerGrid=memo(function BannerGrid({selected,onSelect,entitlements,disabled}:{selected:GuildBannerId;onSelect:(id:GuildBannerId)=>void;entitlements:GuildAppearanceEntitlements;disabled:boolean}){
+ const language=useGameLanguage();
  const st=useSocialText(),C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  return <View style={s.grid}>{GUILD_BANNERS.filter(entry=>guildCosmeticVisible(entry.id,entitlements)).map(entry=>{
   const unlocked=isGuildCosmeticUnlocked(entry.unlock,entitlements);
@@ -86,14 +91,15 @@ const BannerGrid=memo(function BannerGrid({selected,onSelect,entitlements,disabl
    onPress={()=>onSelect(entry.id)}
    style={[s.bannerCard,entry.id===selected&&s.selected,!selectable&&s.locked]}>
    <View style={s.bannerArt}><GuildBannerArtwork height={88} bannerId={entry.id}/></View>
-   <Text style={s.cardName}>{entry.name}</Text>
-   {isFrostfallGuildCosmetic(entry.id)?<Text style={s.meta}>{guildCosmeticUnlockLabel(entry.unlock)} · {unlocked?st('Available'):st('Locked')}</Text>
-    :entry.unlock.type==='construction'?<Text style={s.meta}>{!artworkReady?st('Artwork pending'):unlocked?st('Built by your Guild'):guildCosmeticUnlockLabel(entry.unlock)}</Text>:null}
+   <Text style={s.cardName}>{contentText(language,entry.name)}</Text>
+   {isFrostfallGuildCosmetic(entry.id)?<Text style={s.meta}>{contentText(language,guildCosmeticUnlockLabel(entry.unlock))} · {unlocked?st('Available'):st('Locked')}</Text>
+    :entry.unlock.type==='construction'?<Text style={s.meta}>{!artworkReady?st('Artwork pending'):unlocked?st('Built by your Guild'):contentText(language,guildCosmeticUnlockLabel(entry.unlock))}</Text>:null}
   </Pressable>;
  })}</View>;
 });
 
 const FrameRow=memo(function FrameRow({selected,onSelect,entitlements,disabled}:{selected:GuildFrameId;onSelect:(id:GuildFrameId)=>void;entitlements:GuildAppearanceEntitlements;disabled:boolean}){
+ const language=useGameLanguage();
  const st=useSocialText(),C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  return <View style={s.row}>{GUILD_FRAMES.filter(entry=>guildCosmeticVisible(entry.id,entitlements)).map(entry=>{
   const unlocked=isGuildCosmeticUnlocked(entry.unlock,entitlements);
@@ -103,13 +109,14 @@ const FrameRow=memo(function FrameRow({selected,onSelect,entitlements,disabled}:
    accessibilityRole="button" accessibilityState={{selected:entry.id===selected,disabled:!selectable}}
    onPress={()=>onSelect(entry.id)}
    style={[s.option,entry.id===selected&&{borderColor:entry.accent,backgroundColor:C.selection},!selectable&&s.locked]}>
-   <GuildFrameSwatch frameId={entry.id}/><Text style={s.optionText}>{entry.name}</Text>
-   <Text style={s.meta}>{!artworkReady?st('Artwork pending'):unlocked?st("Available")+(isFrostfallGuildCosmetic(entry.id)?' · Frostfall 2026':''):guildCosmeticUnlockLabel(entry.unlock)}</Text>
+   <GuildFrameSwatch frameId={entry.id}/><Text style={s.optionText}>{contentText(language,entry.name)}</Text>
+   <Text style={s.meta}>{!artworkReady?st('Artwork pending'):unlocked?st("Available")+(isFrostfallGuildCosmetic(entry.id)?' · Frostfall 2026':''):contentText(language,guildCosmeticUnlockLabel(entry.unlock))}</Text>
   </Pressable>;
  })}</View>;
 });
 
 const TagColorRow=memo(function TagColorRow({selected,onSelect,entitlements,disabled,colorLocked}:{selected:GuildTagColorId;onSelect:(id:GuildTagColorId)=>void;entitlements:GuildAppearanceEntitlements;disabled:boolean;colorLocked:boolean}){
+ const language=useGameLanguage();
  const st=useSocialText(),C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  return <View style={s.row}>{GUILD_TAG_COLORS.map(entry=>{
   const unlocked=entry.minimumGuildLevel?entitlements.guildLevel>=entry.minimumGuildLevel
@@ -118,7 +125,7 @@ const TagColorRow=memo(function TagColorRow({selected,onSelect,entitlements,disa
   return <Pressable key={entry.id} accessibilityRole="button" accessibilityState={{selected:entry.id===selected,disabled:disabled||!selectable}}
    disabled={disabled||!selectable} onPress={()=>onSelect(entry.id)}
    style={[s.option,entry.id===selected&&s.selected,!selectable&&s.locked]}>
-   <View style={[s.colorDot,{backgroundColor:entry.color}]}/><Text style={s.optionText}>{entry.name}</Text>
+   <View style={[s.colorDot,{backgroundColor:entry.color}]}/><Text style={s.optionText}>{contentText(language,entry.name)}</Text>
    <Text style={[s.meta,!selectable&&{color:C.warning}]}>{!unlocked?(entry.minimumGuildLevel?st('Guild Level {level}',{level:entry.minimumGuildLevel}):st("Guild achievement required"))
     :colorLocked?st("Guild Hall I required"):st("Available")}</Text>
   </Pressable>;
@@ -126,6 +133,7 @@ const TagColorRow=memo(function TagColorRow({selected,onSelect,entitlements,disa
 });
 
 const NameColorRow=memo(function NameColorRow({selected,onSelect,entitlements,disabled,colorLocked}:{selected:GuildNameColorId;onSelect:(id:GuildNameColorId)=>void;entitlements:GuildAppearanceEntitlements;disabled:boolean;colorLocked:boolean}){
+ const language=useGameLanguage();
  const st=useSocialText(),C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  return <View style={s.row}>{visibleGuildNameColors(entitlements).map(entry=>{
   const unlocked=isGuildCosmeticUnlocked(entry.unlock,entitlements);
@@ -133,8 +141,8 @@ const NameColorRow=memo(function NameColorRow({selected,onSelect,entitlements,di
   return <Pressable key={entry.id} accessibilityRole="button" accessibilityState={{selected:entry.id===selected,disabled:disabled||!selectable}}
    disabled={disabled||!selectable} onPress={()=>onSelect(entry.id)}
    style={[s.option,entry.id===selected&&s.selected,!selectable&&s.locked]}>
-   <View style={[s.colorDot,{backgroundColor:entry.color}]}/><Text style={s.optionText}>{entry.name}</Text>
-   <Text style={[s.meta,!selectable&&{color:C.warning}]}>{!unlocked?guildCosmeticUnlockLabel(entry.unlock):colorLocked?st("Guild Hall I required"):st("Available")}</Text>
+   <View style={[s.colorDot,{backgroundColor:entry.color}]}/><Text style={s.optionText}>{contentText(language,entry.name)}</Text>
+   <Text style={[s.meta,!selectable&&{color:C.warning}]}>{!unlocked?contentText(language,guildCosmeticUnlockLabel(entry.unlock)):colorLocked?st("Guild Hall I required"):st("Available")}</Text>
   </Pressable>;
  })}</View>;
 });

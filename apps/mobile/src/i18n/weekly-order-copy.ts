@@ -1,3 +1,4 @@
+import {gapText} from './gap-fill';
 import {idText} from './indonesian';
 import {portuguese} from './pt-br';
 import type {Language} from './languages';
@@ -386,7 +387,7 @@ export function weeklyOrderText(language:Language,key:string,params:TranslationP
  const col=SUPPORTED_LANGUAGES.indexOf(language)-1;
  const row=Object.prototype.hasOwnProperty.call(weeklyOrderCopyRows,key)
   ?weeklyOrderCopyRows[key as keyof typeof weeklyOrderCopyRows]:undefined;
- return interpolateTranslation(row&&col>=0?row[col]:key,params);
+ return interpolateTranslation((row&&col>=0?row[col]:undefined)??gapText(language,key)??key,params);
 }
 export function weeklyOrderTitle(language:Language,order:WeeklyOrder):string{
  if(order.kind==='hunt'&&order.targetId==='FALLEN_KNIGHT'&&order.title===`Oathglass Bounty: ${order.source.label}`)

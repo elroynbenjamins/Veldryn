@@ -1,3 +1,5 @@
+import {localizedPercent} from '../i18n/gap-patterns';
+import {contentText} from '../i18n/content-text';
 import {textD} from '../i18n/screen-copy-d';
 import {localizedItemName} from '../i18n/starter-item-names';
 import {useMemo,useState} from 'react';
@@ -33,9 +35,8 @@ type Props={
 export function GuildSpecializationPaths({guildLevel,skillPoints,metrics,nodeCosts,canUpgrade=false,isReleased,onSpend,onViewBank}:Props){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]),quest=gameplayAccentV2(C,'quests'),social=gameplayAccentV2(C,'social');
  const {gl,language}=useGameplayText();
- const de=(value:string)=>language==='de'?gl(value):textD(language,value);
+ const de=(value:string)=>contentText(language,value);
  const t=(source:string,params?:Record<string,string|number>)=>textD(language,source,params);
- const other=language!=='de'&&language!=='en';
  const {width:windowWidth,fontScale}=useWindowDimensions();
  const narrow=windowWidth<350||fontScale>=1.25;
  const [branch,setBranch]=useState<typeof GUILD_MAJOR_BRANCHES[number]>('Professions');
@@ -57,14 +58,11 @@ export function GuildSpecializationPaths({guildLevel,skillPoints,metrics,nodeCos
  const affordable=known&&costsKnown&&Object.entries(cost).length>0&&Object.entries(cost).every(([id,n])=>(metrics?.[`guild_bank_${id}`]??0)>=n);
  const ready=known&&released&&canUpgrade&&!!onSpend&&(skillPoints??0)>0&&level<3&&affordable;
  const reviewable=known&&costsKnown&&released&&canUpgrade&&!!onSpend&&(skillPoints??0)>0&&level<3;
- const bonus=(n:GuildSkillNode,r:number,compact=false)=>other&&n.id==='fellowship_projects'
+ const bonus=(n:GuildSkillNode,r:number,compact=false)=>n.id==='fellowship_projects'
   ? (r===0?t('0% saved'):t('-{percent}% materials',{percent:r*5})+(r===3&&!compact?t(' · +10% completion Tokens'):''))
-  :other&&n.id==='fellowship_quests'?t('+{percent}% Tokens',{percent:r*10})
-  :other&&n.id==='fellowship_membership'?t('+{count} members',{count:r*n.perTier})
-  :n.id==='fellowship_projects'
-  ? (r===0?(language==='de'?'0 % gespart':'0% saved'):`-${r*5}${language==='de'?' % Material':'% materials'}${r===3&&!compact?(language==='de'?' · +10 % Abschlussmarken':' · +10% completion Tokens'):''}`)
-  :n.id==='fellowship_quests'?`+${r*10}${language==='de'?' % Gildenmarken':'% Tokens'}`
-  :`+${r*n.perTier}${n.id==='fellowship_membership'?(language==='de'?' Mitglieder':' members'):'%'}`;
+  :n.id==='fellowship_quests'?t('+{percent}% Tokens',{percent:r*10})
+  :n.id==='fellowship_membership'?t('+{count} members',{count:r*n.perTier})
+  :'+'+localizedPercent(language,String(r*n.perTier));
  const active=known?GUILD_SKILL_NODES.filter(n=>rank(n.id)>0):[];
  const changeBranch=(value:typeof GUILD_MAJOR_BRANCHES[number])=>{
   setBranch(value);setSelected(GUILD_SKILL_NODES.find(n=>n.major===value)?.id??selected);setReview(false);
@@ -78,7 +76,7 @@ export function GuildSpecializationPaths({guildLevel,skillPoints,metrics,nodeCos
  const resources=Object.entries(cost);
  const materialRow=(id:string,needed:number,modal=false)=>{
   const owned=Math.max(0,metrics?.[`guild_bank_${id}`]??0),missing=Math.max(0,needed-owned),remaining=owned-needed;
-  const name=other?(id==='gold'?t('Gold'):localizedItemName(language,id)):id==='gold'?'Gold':de(itemDef(id).name);
+  const name=id==='gold'?t('Gold'):localizedItemName(language,id);
   return <View key={id} style={s.material}>
    <ItemIdentityV2 name={name} artwork={<ResourceIcon resourceId={id} size={30}/>} details={[modal?`${de('Bank')} ${owned.toLocaleString()} · ${de('Cost')} ${needed.toLocaleString()}`:`${de('Bank')}: ${owned.toLocaleString()}`]}/>
    {modal

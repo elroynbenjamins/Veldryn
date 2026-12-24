@@ -50,7 +50,7 @@ for(const callsite of [
  'de(n.label)','label:de(id)','de(n.name)','de(node.scope)','de(node.name)',
  'de(node.summary)',"de('Guild Skill branches')","de('Confirm upgrade')",
  "de('Dismiss upgrade confirmation')","de('Bank materials & Gold · 1 Skill Point')",
- "language==='de'?' Mitglieder':' members'",
+ "t('+{count} members',{count:r*n.perTier})",
  "de('Missing')+' '+missing.toLocaleString()"
 ])assert.ok(tree.includes(callsite),'Missing localized tree callsite: '+callsite);
 for(const unchanged of [

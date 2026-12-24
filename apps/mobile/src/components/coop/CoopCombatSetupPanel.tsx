@@ -1,3 +1,5 @@
+import {contentText} from '../../i18n/content-text';
+import {gameErrorText} from '../../i18n/game-error-text';
 import {useMemo,useState,type ReactNode} from 'react';
 import {Image,Modal,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import {GameModalSurface} from '../GameModalSurface';
@@ -54,7 +56,7 @@ export function CoopCombatSetupPanel({state,compact=false,companionMatchup,onCho
   if(!onSelectHealingPotion||healingBusy)return;
   setHealingBusy(true);setHealingError('');
   try{await onSelectHealingPotion(id);setHealingPickerVisible(false);}
-  catch(error){setHealingError(error instanceof Error?error.message:String(error));}
+  catch(error){setHealingError(gameErrorText(language,error));}
   finally{setHealingBusy(false);}
  };
  const art=setup.companion?companionArtSource(setup.companion.id):undefined;
@@ -65,7 +67,7 @@ export function CoopCombatSetupPanel({state,compact=false,companionMatchup,onCho
    <Text style={s.caption}>{st('Current selection')}</Text>
   </View>
   <View style={s.twoColumns}>
-   <Pressable accessibilityRole="button" accessibilityLabel={st('Companion')+': '+(setup.companion?.name??st('None equipped'))}
+   <Pressable accessibilityRole="button" accessibilityLabel={st('Companion')+': '+(contentText(language,setup.companion?.name)||st('None equipped'))}
     accessibilityState={{expanded:!onChooseCompanion&&expanded==='companion',disabled:Boolean(onChooseCompanion&&companionDisabled)}} accessibilityHint={onChooseCompanion?st('Choose dungeon companion'):st('Tap to view companion')}
     disabled={Boolean(onChooseCompanion&&companionDisabled)}
     onPress={onChooseCompanion??(()=>toggle('companion'))} style={({pressed})=>[s.tile,compact&&s.compactTile,pressed&&s.pressed]}>
@@ -75,7 +77,7 @@ export function CoopCombatSetupPanel({state,compact=false,companionMatchup,onCho
      </View>
      <View style={s.itemContent}>
       <Text style={s.tileLabel}>{st('Companion')}</Text>
-      <Text style={s.itemName} numberOfLines={2}>{setup.companion?.name??st('None equipped')}</Text>
+      <Text style={s.itemName} numberOfLines={2}>{contentText(language,setup.companion?.name)||st('None equipped')}</Text>
      </View>
     </View>
     <View style={s.tileFooter}>
@@ -83,14 +85,14 @@ export function CoopCombatSetupPanel({state,compact=false,companionMatchup,onCho
      {onChooseCompanion?<Text style={s.change}>{st('Change companion')} ›</Text>:null}
     </View>
    </Pressable>
-   <Pressable accessibilityRole="button" accessibilityLabel={st('Healing potion')+': '+(setup.healing?.name??st('None selected'))}
+   <Pressable accessibilityRole="button" accessibilityLabel={st('Healing potion')+': '+(contentText(language,setup.healing?.name)||st('None selected'))}
     accessibilityState={{expanded:Boolean(onSelectHealingPotion?healingPickerVisible:expanded==='healing'),disabled:healingBusy}} accessibilityHint={st('Choose the healing potion type to use in this dungeon.')}
     onPress={onSelectHealingPotion?()=>{setHealingError('');setHealingPickerVisible(true)}:()=>toggle('healing')} style={({pressed})=>[s.tile,compact&&s.compactTile,pressed&&s.pressed]}>
     <View style={s.itemTop}>
      <View style={s.artFrame}>{setup.healing?<ItemArtwork itemId={setup.healing.id} size={30}/>:<UiIcon name="inventory" size={30}/>}</View>
      <View style={s.itemContent}>
       <Text style={s.tileLabel}>{st('Healing potion')}</Text>
-      <Text style={s.itemName} numberOfLines={2}>{setup.healing?.name??st('None selected')}</Text>
+      <Text style={s.itemName} numberOfLines={2}>{contentText(language,setup.healing?.name)||st('None selected')}</Text>
      </View>
     </View>
     <Text style={[s.status,setup.healing&&setup.healing.carried>0?s.positive:setup.healing?s.warning:s.muted]} numberOfLines={1}>
@@ -131,12 +133,12 @@ export function CoopCombatSetupPanel({state,compact=false,companionMatchup,onCho
     <ScrollView style={s.tonicScroll} contentContainerStyle={s.tonicList} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
      {tonics.map(option=>{
       const selected=tonicPreference?.potionId===option.id,disabled=option.owned<=0;
-      return <Pressable key={option.id} accessibilityRole="radio" accessibilityLabel={textC(language,'{name}, {count} carried',{name:option.name,count:option.owned})} accessibilityState={{selected,disabled}}
+      return <Pressable key={option.id} accessibilityRole="radio" accessibilityLabel={textC(language,'{name}, {count} carried',{name:contentText(language,option.name),count:option.owned})} accessibilityState={{selected,disabled}}
        disabled={disabled} onPress={()=>chooseTonic(option.id)}
        style={({pressed})=>[s.option,selected&&s.optionSelected,disabled&&s.optionUnavailable,pressed&&s.pressed]}>
        <ItemArtwork itemId={option.id} size={34}/>
        <View style={s.tonicText}>
-        <Text style={s.optionTitle}>{option.name} · T{option.tier}</Text>
+        <Text style={s.optionTitle}>{contentText(language,option.name)} · T{option.tier}</Text>
         <Text style={s.caption}>{option.effect}</Text>
        </View>
        <Text style={[s.optionCount,disabled?s.muted:s.positive]}>{option.owned}× {selected?'✓':''}</Text>
@@ -162,12 +164,12 @@ export function CoopCombatSetupPanel({state,compact=false,companionMatchup,onCho
     <ScrollView style={s.tonicScroll} contentContainerStyle={s.tonicList} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
      {healingPotions.map(option=>{
       const selected=state.character?.equippedHealingPotionId===option.id,disabled=healingBusy||option.owned<=0;
-      return <Pressable key={option.id} accessibilityRole="radio" accessibilityLabel={textC(language,'{name}, {count} carried',{name:option.name,count:option.owned})} accessibilityState={{selected,disabled}}
+      return <Pressable key={option.id} accessibilityRole="radio" accessibilityLabel={textC(language,'{name}, {count} carried',{name:contentText(language,option.name),count:option.owned})} accessibilityState={{selected,disabled}}
        disabled={disabled} onPress={()=>void chooseHealing(option.id)}
        style={({pressed})=>[s.option,selected&&s.optionSelected,disabled&&s.optionUnavailable,pressed&&s.pressed]}>
        <ItemArtwork itemId={option.id} size={34}/>
        <View style={s.tonicText}>
-        <Text style={s.optionTitle}>{option.name} · T{option.tier}</Text>
+        <Text style={s.optionTitle}>{contentText(language,option.name)} · T{option.tier}</Text>
         <Text style={s.caption}>{st('Restores {percent}% maximum HP',{percent:option.percent})}</Text>
        </View>
        <Text style={[s.optionCount,option.owned>0?s.positive:s.muted]}>{option.owned}× {selected?'✓':''}</Text>

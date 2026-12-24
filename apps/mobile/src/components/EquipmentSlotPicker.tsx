@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {useEffect,useMemo,useRef,useState,type ComponentRef} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {GameState,GearSlot} from '../core/types';
@@ -83,7 +84,6 @@ export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipP
   return (sort==='quality'?quality(b)-quality(a):sort==='rarity'?rarity(b)-rarity(a):0)||b.powerDelta-a.powerDelta||a.key.localeCompare(b.key);
  }),[choices,sort]);
  const ui=(label:string)=>equipmentPouchText(language,label);
- const contentText=(label:string)=>itemDetailContent(language,label,gl);
  const changeView=(next:boolean)=>{setChoosing(next);scrollRef.current?.scrollTo({y:0,animated:false});};
  function itemPanel(snapshot:GameState,item:ReturnType<typeof itemDef>|undefined,instanceId:string|undefined,label:string,power:number,rarityId?:ReturnType<typeof itemRarity>){
   if(!item)return <View style={s.itemPanel}><Text style={s.kicker}>{label}</Text><Text style={s.note}>{gl('Empty slot')}</Text></View>;
@@ -96,25 +96,25 @@ export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipP
   const gemLine=(id:string,roll:number|undefined,effect:boolean)=>{
    const meta=canonicalGemMetaV1(id);
    const detail=effect?(meta?percent(gemRolledValueV1(meta.familyId,meta.grade,roll))+' · ':'')+gemEffectDescription(id,roll):meta?formatGemValueV1(meta.familyId,meta.grade,roll):percent(legacyGemBonusValue(id,roll))+' '+gl(itemDef(id).gemStat??'Stat');
-   return localizedItemName(language,id)+' · '+contentText(detail);
+   return localizedItemName(language,id)+' · '+contentText(language,detail);
   };
   return <View style={[s.itemPanel,{borderColor:rarity.color}]}>
    <Text style={s.kicker}>{label}</Text>
    <EquipmentArtwork item={item} rarity={rarity.id} size={42} framed={false}/>
    <Text style={[s.currentName,{color:rarityNameColor(rarity.id,C.dark,C.text)}]}>{localizedItemName(language,item.id)}{rank?' +'+rank:''}</Text>
-   <Text style={s.meta}>{contentText(rarity.label)}{copy?' · Q'+craftedGearDisplayQuality(copy):''}{set?' · '+set.tier:''}</Text>
+   <Text style={s.meta}>{contentText(language,rarity.label)}{copy?' · Q'+craftedGearDisplayQuality(copy):''}{set?' · '+contentText(language,set.tier):''}</Text>
    <Text style={s.itemValue}>{ui('Character power')} (CP) {power.toLocaleString(language)}</Text>
    {copy?<View accessibilityLabel={'Q'+craftedGearDisplayQuality(copy)} style={s.qualityTrack}><View style={[s.qualityFill,{width:`${craftedGearDisplayQuality(copy)}%`,backgroundColor:rarity.color}]}/></View>:null}
    <Text style={s.groupHeading}>{gl('BASE STATS')}</Text>
    {([[gl('Attack'),stats.attack],[gl('Defense'),stats.defense],[gl('Max health'),stats.hp]] as const).map(([name,value])=><View key={name} style={s.itemStat}><Text style={s.itemLabel}>{name}</Text><Text style={s.itemValue}>{displayStat(value)}</Text></View>)}
    <Text style={s.groupHeading}>{ui('INNATE TRAIT')}</Text>
-   <Text style={item.passive?s.innate:s.note}>{item.passive?contentText(item.passive):'—'}</Text>
+   <Text style={item.passive?s.innate:s.note}>{item.passive?contentText(language,item.passive):'—'}</Text>
    <Text style={s.groupHeading}>{ui('RANDOM BONUS ROLLS')}</Text>
    {rolls.length?rolls.map(roll=><View key={roll.stat} style={s.itemStat}><Text style={s.itemLabel}>{weaponBonusStatText(language,roll.stat)}</Text><Text style={[s.itemValue,{color:rarityNameColor(rarity.id,C.dark,C.good)}]}>+{(roll.basisPoints/100).toFixed(1)}%</Text></View>):<Text style={s.note}>—</Text>}
    <Text style={s.groupHeading}>{gl('Enhancement')} · +{rank}</Text>
    <Text style={s.itemLabel}>{gl('Stat gem')}: {gems.statGemId?gemLine(gems.statGemId,gems.statGemRollPercent,false):gl('Empty')}</Text>
    <Text style={s.itemLabel}>{gl('Effect gem')}: {gems.effectGemId?gemLine(gems.effectGemId,gems.effectGemRollPercent,true):gl('Empty')}</Text>
-   {set&&snapshot.character?<><Text style={s.groupHeading}>{gl('Set progress')}</Text><Text style={s.itemValue}>{set.name} · {equippedSetPieceCount(snapshot.character.equipment,set)}/{set.itemIds.length||10}</Text><Text style={s.note}>{set.path} · {displaySetFocus(set.buildFocus)}</Text></>:null}
+   {set&&snapshot.character?<><Text style={s.groupHeading}>{gl('Set progress')}</Text><Text style={s.itemValue}>{contentText(language,set.name)} · {equippedSetPieceCount(snapshot.character.equipment,set)}/{set.itemIds.length||10}</Text><Text style={s.note}>{contentText(language,set.path)} · {contentText(language,displaySetFocus(set.buildFocus))}</Text></>:null}
   </View>;
  }
   const currentRecord=oldInstance?instances.get(oldInstance):undefined;
@@ -155,17 +155,17 @@ export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipP
     const candidateSet=equipmentSetDef(choice.item.equipmentSetId);
     const active=choice.key===(selected?.key);
     return <Pressable key={choice.key} accessibilityRole="button" accessibilityState={{selected:active,disabled:busy}}
-     accessibilityLabel={localizedItemName(language,choice.item.id)+' · '+rarity.label+(choice.instance?' · Q'+craftedGearDisplayQuality(choice.instance):'')+' · '+profileText(language,'Combat Power')+' '+signedCombatPower(choice.powerDelta,language)}
+     accessibilityLabel={localizedItemName(language,choice.item.id)+' · '+contentText(language,rarity.label)+(choice.instance?' · Q'+craftedGearDisplayQuality(choice.instance):'')+' · '+profileText(language,'Combat Power')+' '+signedCombatPower(choice.powerDelta,language)}
      disabled={busy} onPress={()=>{setSelectedKey(choice.key);setDetails(true);setError('');changeView(false);}}
      style={({pressed})=>[s.choice,active&&s.choiceActive,pressed&&!busy&&s.choicePressed]}>
       <EquipmentArtwork item={choice.item} rarity={rarity.id} size={44} framed={false}/>
       <View style={s.flex}>
        <Text numberOfLines={1} style={[s.choiceName,{color:rarityNameColor(rarity.id,C.dark,C.text)}]}>{localizedItemName(language,choice.item.id)}{rank?' +'+rank:''}</Text>
-       <Text numberOfLines={1} style={s.meta}>{contentText(rarity.label)}{choice.instance?' · Q'+craftedGearDisplayQuality(choice.instance):''}{' · '+(choice.source==='equipment_pouch'?gl('Equipment Pouch'):gl('Inventory'))}</Text>
+       <Text numberOfLines={1} style={s.meta}>{contentText(language,rarity.label)}{choice.instance?' · Q'+craftedGearDisplayQuality(choice.instance):''}{' · '+(choice.source==='equipment_pouch'?gl('Equipment Pouch'):gl('Inventory'))}</Text>
        {choice.instance?<View style={s.qualityTrack}><View style={[s.qualityFill,{width:`${craftedGearDisplayQuality(choice.instance)}%`,backgroundColor:rarity.color}]}/></View>:null}
        {[...(choice.instance?.weaponBonuses??[]),...(choice.instance?.equipmentBonuses??[])].map(roll=><Text key={roll.stat} style={s.innate}>{weaponBonusStatText(language,roll.stat)} +{(roll.basisPoints/100).toFixed(1)}%</Text>)}
-       {choice.item.passive?<Text style={s.note}>{contentText(choice.item.passive)}</Text>:null}
-       {candidateSet?<Text numberOfLines={1} style={s.meta}>{candidateSet.path+' · '+displaySetFocus(candidateSet.buildFocus)}</Text>:null}
+       {choice.item.passive?<Text style={s.note}>{contentText(language,choice.item.passive)}</Text>:null}
+       {candidateSet?<Text numberOfLines={1} style={s.meta}>{contentText(language,candidateSet.path)+' · '+contentText(language,displaySetFocus(candidateSet.buildFocus))}</Text>:null}
       </View>
       <View style={s.choiceEnd}><Text style={[s.choiceDelta,{color:changeColor(C,choice.powerDelta)}]}>{signedCombatPower(choice.powerDelta,language)}</Text><Text style={s.powerLabel}>CP</Text></View>
       <SelectMark state={active?'on':'off'} size={16} color={equipmentTheme(C).goldSoft}/>
@@ -181,8 +181,8 @@ export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipP
      {rollChanges.map(row=><View key={row.stat} style={s.detailRow}><Text style={s.detailLabel}>{weaponBonusStatText(language,row.stat)}</Text><Text style={s.detailValue}>{(row.before/100).toFixed(1)}% → {(row.after/100).toFixed(1)}%</Text><Text style={[s.detailChange,{color:row.after>row.before?C.good:C.bad}]}>{row.after>row.before?'+':''}{((row.after-row.before)/100).toFixed(1)} pp</Text></View>)}
     </View>:null}
     <View style={s.chips}>{changes.map(stat=><View key={stat.label} style={s.chip}><Text style={s.chipLabel}>{stat.label}</Text><Text style={[s.chipValue,{color:changeColor(C,stat.value)}]}>{delta(stat.value)}</Text></View>)}</View>
-    {sets.length?<Text style={s.warning}>{gl('Set progress')}: {sets.map(set=>set.name+' '+set.before+' → '+set.after+'/'+set.total+set.milestones.map(m=>' · '+(m.status==='pending'?gl('6-piece trigger not active'):m.threshold+'pc '+(m.direction==='gained'?gl('bonus active'):gl('bonus lost')))).join('')).join(' · ')}</Text>:null}
-    {oldSockets?.effectGemId!==socket?.effectGemId?<Text style={s.warning}>{gl('Effect gem')}: {oldSockets?.effectGemId?itemDef(oldSockets.effectGemId).name:gl('Empty')} → {socket?.effectGemId?itemDef(socket.effectGemId).name:gl('Empty')}</Text>:null}
+    {sets.length?<Text style={s.warning}>{gl('Set progress')}: {sets.map(set=>contentText(language,set.name)+' '+set.before+' → '+set.after+'/'+set.total+set.milestones.map(m=>' · '+(m.status==='pending'?gl('6-piece trigger not active'):contentText(language,'{count} pieces',{count:m.threshold})+' '+(m.direction==='gained'?gl('bonus active'):gl('bonus lost')))).join('')).join(' · ')}</Text>:null}
+    {oldSockets?.effectGemId!==socket?.effectGemId?<Text style={s.warning}>{gl('Effect gem')}: {oldSockets?.effectGemId?localizedItemName(language,oldSockets.effectGemId):gl('Empty')} → {socket?.effectGemId?localizedItemName(language,socket.effectGemId):gl('Empty')}</Text>:null}
     <Pressable accessibilityRole="button" accessibilityState={{expanded:details}} onPress={()=>setDetails(v=>!v)} style={s.more}>
      <Text style={s.moreText}>{gl('Full stats, gems & set bonuses')}</Text><Text style={s.moreIcon}>{details?'−':'+'}</Text>
     </Pressable>
@@ -193,7 +193,7 @@ export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipP
       [gl('Max health'),before.hp,selected.after.hp],
      ] as Array<[string,number,number]>).map(([label,current,next])=><View key={label} style={s.detailRow}><Text style={s.detailLabel}>{label}</Text><Text style={s.detailValue}>{displayStat(current)} → {displayStat(next)}</Text><Text style={[s.detailChange,{color:changeColor(C,next-current)}]}>{delta(next-current)}</Text></View>)}
      <View style={s.detailRow}><Text style={s.detailLabel}>{profileText(language,'Combat Power')}</Text><Text style={s.detailValue}>{beforeCP.toLocaleString(language)} → {selected.afterCP.toLocaleString(language)}</Text><Text style={[s.detailChange,{color:changeColor(C,selected.powerDelta)}]}>{signedCombatPower(selected.powerDelta,language)}</Text></View>
-     {sets.map(set=><Text key={set.id} style={s.note}>{set.name} · {set.before} → {set.after}/10</Text>)}
+     {sets.map(set=><Text key={set.id} style={s.note}>{contentText(language,set.name)} · {set.before} → {set.after}/10</Text>)}
      {[...(comparison?.secondary??[]),...(comparison?.effects??[])].map(row=><View key={row.key} style={s.detailRow}><Text style={s.detailLabel}>{gl(row.label)}</Text><Text style={s.detailValue}>{percent(row.before)} → {percent(row.after)}</Text><Text style={[s.detailChange,{color:row.after>row.before?C.good:C.bad}]}>{row.after>row.before?'+':''}{Number(((row.after-row.before)*100).toFixed(3))} pp</Text></View>)}
     </View>:null}
    </View>:null}

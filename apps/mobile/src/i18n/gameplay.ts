@@ -1,4 +1,4 @@
-import {gapText} from './gap-fill';
+import {gapRow,gapText} from './gap-fill';
 import {idText} from './indonesian';
 import {portuguese} from './pt-br';
 import {SUPPORTED_LANGUAGES,type Language} from './languages';
@@ -42,7 +42,7 @@ const common={
  "Queue may pause":["Queue may pause","Warteschlange kann pausieren","La cola puede pausarse","Wachtrij kan pauzeren","La coda può fermarsi","La file peut se mettre en pause"],
  "Emotes":["Emotes","Emotes","Gestos","Emotes","Emote","Emotes"],
  "Titles":["Titles","Titel","Títulos","Titels","Titoli","Titres"],
- "Pets & Companions":["Pets & Companions","Haustiere & Begleiter","Mascotas y compañeros","Huisdieren en metgezellen","Animali e compagni","Familiers et compagnons"],
+ "Pets & Companions":["Pets & Companions","Haustiere & Gefährten","Mascotas y compañeros","Huisdieren en metgezellen","Animali e compagni","Familiers et compagnons"],
  "Cosmetics":["Cosmetics","Kosmetik","Cosméticos","Cosmetica","Cosmetici","Cosmétiques"],
  "Resources & Materials":["Resources & Materials","Rohstoffe & Materialien","Recursos y materiales","Grondstoffen en materialen","Risorse e materiali","Ressources et matériaux"],
  "Consumables":["Consumables","Verbrauchsgegenstände","Consumibles","Verbruiksartikelen","Consumabili","Consommables"],
@@ -1377,7 +1377,7 @@ const crafting={
 "Refine unrefined gems":["Refine unrefined gems","Rohe Edelsteine veredeln","Refinar gemas sin refinar","Ruwe edelstenen verfijnen","Raffina gemme grezze","Raffiner les gemmes brutes"],
 "Gem drops preserve their family and grade, but cannot be socketed until refined. Refinement uses Enchanting, Gold and regional reagents.":["Gem drops preserve their family and grade, but cannot be socketed until refined. Refinement uses Enchanting, Gold and regional reagents.","Edelsteinbeute behält Familie und Grad, muss aber vor dem Einsetzen veredelt werden. Dies benötigt Verzaubern, Gold und regionale Reagenzien.","Las gemas obtenidas conservan su familia y grado, pero no pueden engarzarse hasta refinarlas. El refinado requiere encantamiento, oro y reactivos regionales.","Edelstenen behouden familie en graad, maar moeten voor het inzetten worden verfijnd. Dit vereist Betoveren, goud en regionale reagentia.","Le gemme mantengono famiglia e grado, ma vanno raffinate prima di incastonarle. Servono Incantamento, oro e reagenti regionali.","Les gemmes gardent famille et grade, mais doivent être raffinées avant sertissage. Cela utilise Enchantement, or et réactifs régionaux."],
 "No unrefined gems owned":["No unrefined gems owned","Keine rohen Edelsteine vorhanden","Sin gemas sin refinar","Geen ruwe edelstenen in bezit","Nessuna gemma grezza posseduta","Aucune gemme brute possédée"],
-"Regional enemies, elites, bosses and co-op dungeons can drop unrefined gems. Their family and grade are already fixed when they drop.":["Regional enemies, elites, bosses and co-op dungeons can drop unrefined gems. Their family and grade are already fixed when they drop.","Regionale Gegner, Elitegegner, Bosse und Koop-Verliese können rohe Edelsteine fallen lassen. Familie und Grad stehen beim Fund fest.","Los enemigos regionales, las élites, los jefes y las mazmorras cooperativas pueden otorgar gemas sin refinar como botín. Su familia y grado se determinan al obtenerlas.","Regionale vijanden, elites, bazen en coöpkerkers geven ruwe edelstenen. Familie en graad staan bij de vondst vast.","Nemici regionali, élite, boss e spedizioni cooperative rilasciano gemme grezze. Famiglia e grado sono già fissati.","Ennemis régionaux, élites, boss et donjons coopératifs donnent des gemmes brutes. Famille et grade sont fixés à l’obtention."],
+"Regional enemies, elites, bosses and co-op dungeons can drop unrefined gems. Their family and grade are already fixed when they drop.":["Regional enemies, elites, bosses and co-op dungeons can drop unrefined gems. Their family and grade are already fixed when they drop.","Regionale Gegner, Elitegegner, Bosse und Koop-Dungeons können rohe Edelsteine fallen lassen. Familie und Grad stehen beim Fund fest.","Los enemigos regionales, las élites, los jefes y las mazmorras cooperativas pueden otorgar gemas sin refinar como botín. Su familia y grado se determinan al obtenerlas.","Regionale vijanden, elites, bazen en coöpkerkers geven ruwe edelstenen. Familie en graad staan bij de vondst vast.","Nemici regionali, élite, boss e spedizioni cooperative rilasciano gemme grezze. Famiglia e grado sono già fissati.","Ennemis régionaux, élites, boss et donjons coopératifs donnent des gemmes brutes. Famille et grade sont fixés à l’obtention."],
 "Missing reagents":["Missing reagents","Reagenzien fehlen","Faltan reactivos","Reagentia ontbreken","Reagenti mancanti","Réactifs manquants"],
 "No extra reagent":["No extra reagent","Kein weiteres Reagenz","Sin reactivo adicional","Geen extra reagens","Nessun reagente aggiuntivo","Aucun réactif supplémentaire"],
 "Refine":["Refine","Veredeln","Refinar","Verfijnen","Raffina","Raffiner"],
@@ -1461,7 +1461,7 @@ const crafting={
 "Socket Effect":["Socket Effect","Effektedelstein einsetzen","Engarzar efecto","Effectedelsteen inzetten","Incastona effetto","Sertir un effet"],
 "No Stat Gems owned.":["No Stat Gems owned.","Keine Werteedelsteine vorhanden.","No tienes gemas de estadística.","Geen statedelstenen in bezit.","Nessuna gemma statistica posseduta.","Aucune gemme de statistique possédée."],
 "RECOMMENDED EFFECT GEMS":["RECOMMENDED EFFECT GEMS","EMPFOHLENE EFFEKTEDELSTEINE","GEMAS DE EFECTO RECOMENDADAS","AANBEVOLEN EFFECTEDELSTENEN","GEMME EFFETTO CONSIGLIATE","GEMMES D’EFFET CONSEILLÉES"],
-"No Effect Gems owned yet. Dungeons, bosses and weekly co-op caches are primary sources.":["No Effect Gems owned yet. Dungeons, bosses and weekly co-op caches are primary sources.","Noch keine Effektedelsteine vorhanden. Verliese, Bosse und wöchentliche Koop-Truhen sind die Hauptquellen.","Aún no tienes gemas de efecto. Sus fuentes principales son mazmorras, jefes y cofres cooperativos semanales.","Nog geen effectedelstenen. Kerkers, bazen en wekelijkse coöpkisten zijn de hoofdbronnen.","Nessuna gemma effetto. Le fonti principali sono spedizioni, boss e casse cooperative settimanali.","Aucune gemme d’effet. Donjons, boss et caches coopératives hebdomadaires en sont les principales sources."],
+"No Effect Gems owned yet. Dungeons, bosses and weekly co-op caches are primary sources.":["No Effect Gems owned yet. Dungeons, bosses and weekly co-op caches are primary sources.","Noch keine Effektedelsteine vorhanden. Dungeons, Bosse und wöchentliche Koop-Truhen sind die Hauptquellen.","Aún no tienes gemas de efecto. Sus fuentes principales son mazmorras, jefes y cofres cooperativos semanales.","Nog geen effectedelstenen. Kerkers, bazen en wekelijkse coöpkisten zijn de hoofdbronnen.","Nessuna gemma effetto. Le fonti principali sono spedizioni, boss e casse cooperative settimanali.","Aucune gemme d’effet. Donjons, boss et caches coopératives hebdomadaires en sont les principales sources."],
 "Close equipment comparison":["Close equipment comparison","Ausrüstungsvergleich schließen","Cerrar comparación de equipo","Uitrustingsvergelijking sluiten","Chiudi confronto equipaggiamento","Fermer la comparaison"],
 "No gem sockets":["No gem sockets","Keine Edelsteinsockel","Sin engarces","Geen edelsteenvoeten","Nessun castone","Aucune châsse"],
 "REPLACES":["REPLACES","ERSETZT","REEMPLAZA","VERVANGT","SOSTITUISCE","REMPLACE"],
@@ -1763,7 +1763,7 @@ const details={
 "ACTIONS":["ACTIONS","AKTIONEN","ACCIONES","ACTIES","AZIONI","ACTIONS"],
 "Close item quick inspect":["Close item quick inspect","Gegenstandsinformation schließen","Cerrar inspección rápida","Snelle inspectie sluiten","Chiudi ispezione rapida","Fermer l’inspection rapide"],
 "Monster Drop":["Monster Drop","Monsterbeute","Botín de monstruo","Monsterbuit","Bottino mostri","Butin de monstre"],
-"Dungeon":["Dungeon","Verlies","Mazmorra","Kerker","Spedizione","Donjon"],
+"Dungeon":["Dungeon","Dungeon","Mazmorra","Kerker","Dungeon","Donjon"],
 "Guild boss":["Guild boss","Gildenboss","Jefe de hermandad","Gildebaas","Boss di gilda","Boss de guilde"],
 "Region boss":["Region boss","Regionsboss","Jefe de región","Regiobaas","Boss regionale","Boss de région"],
 "World Bosses":["World Bosses","Weltbosse","Jefes mundiales","Wereldbazen","Boss mondiali","Boss mondiaux"],
@@ -2367,12 +2367,17 @@ const templates=(Object.keys(rows) as GameplayKey[]).filter(key=>key.includes('{
 });
 
 // Only call this for authored game presentation, never player-entered text or names.
+/** Templates that only ever name a screen, skill or topic of the game, so the name is translated too. Player names never reach them. */
+const PLACE_TEMPLATES:ReadonlySet<string>=new Set(['Open {name}','{name} Mastery','View {name} Mastery','Unlock {name}']);
 function localizeGameplayBase(language:Language,value:string|undefined):string{
   if(!value)return value??'';
   const equipmentMetadata=equipmentMaterialMetadataText(language,value);
   if(equipmentMetadata!==undefined)return equipmentMetadata;
   if(Object.prototype.hasOwnProperty.call(rows,value))return gameplayTranslate(language,value as GameplayKey);
   const key=plainKeysByLowercase.get(value.toLowerCase());
+  // "Action queue" must not borrow the capitals of the heading "ACTION QUEUE" when it has a row of its own,
+  // and "kills" after a number may need another form than the label "Kills".
+  if(key&&key!==value&&(value===value.toLowerCase()||key===key.toUpperCase()&&value!==value.toUpperCase())){const own=gapRow(language,value);if(own!==undefined)return own;}
   if(key){const translated=gameplayTranslate(language,key);return value===value.toUpperCase()?translated.toLocaleUpperCase(language):translated;}
   // German source labels take priority over generic interpolated templates.
   if(language==='de'){const translated=germanCoverageText(value);if(translated!==undefined)return translated;}
@@ -2382,7 +2387,7 @@ function localizeGameplayBase(language:Language,value:string|undefined):string{
   const gap=gapText(language,value);if(gap!==undefined)return gap;
   for(const template of templates){
     const match=template.pattern.exec(value);
-    if(match){const params:Record<string,string>={};template.names.forEach((name,index)=>{params[name]=name==='skill'?localizeGameplay(language,match[index+1]):match[index+1];});return gameplayTranslate(language,template.key,params);}
+    if(match){const params:Record<string,string>={};template.names.forEach((name,index)=>{params[name]=name==='skill'||PLACE_TEMPLATES.has(template.key)?localizeGameplay(language,match[index+1]):match[index+1];});return gameplayTranslate(language,template.key,params);}
   }
   return battleText(language,value);
 }

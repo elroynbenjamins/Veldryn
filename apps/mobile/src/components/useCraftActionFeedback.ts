@@ -1,3 +1,5 @@
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {gameErrorText} from '../i18n/game-error-text';
 import {useCallback,useEffect,useRef,useState} from 'react';
 
 /** Crafting confirmations live in the existing button, not a toast or modal. */
@@ -12,6 +14,7 @@ export type CraftActionFeedback={
 }|null;
 
 export function useCraftActionFeedback(){
+  const language=useGameLanguage();
   const [feedback,setFeedback]=useState<CraftActionFeedback>(null);
   const inFlight=useRef(false);
   const resetTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
@@ -31,7 +34,7 @@ export function useCraftActionFeedback(){
         resetTimer.current=null;
       },1200);
     }catch(error){
-      setFeedback({recipeId,quantity,phase:'error',error:error instanceof Error?error.message:'Crafting failed. Please retry.'});
+      setFeedback({recipeId,quantity,phase:'error',error:gameErrorText(language,error,'Crafting failed. Please retry.')});
     }finally{
       inFlight.current=false;
     }

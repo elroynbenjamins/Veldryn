@@ -1,3 +1,7 @@
+import {formatLocalizedNumber} from '../i18n/translator';
+import {contentText} from '../i18n/content-text';
+import {localizedItemName} from '../i18n/starter-item-names';
+import {gameErrorText} from '../i18n/game-error-text';
 import {localizeGameplay,useGameplayText} from '../i18n/gameplay';
 import type {Language} from '../i18n/languages';
 import {socketGemBonus,socketGemBonusRange,socketGemTitle} from '../i18n/socketed-gem-text';
@@ -51,7 +55,7 @@ function UpgradeResultMoment({feedback,itemId,state,reduceMotion}:{feedback:Enha
   const before=enhancedGearStatsAtRank(state,itemId,feedback.previousRank),after=enhancedGearStatsAtRank(state,itemId,feedback.rank),deltas=[['ATK',after.attack-before.attack],['DEF',after.defense-before.defense],['HP',after.hp-before.hp]].filter(([,value])=>(value as number)>0);
   const color=success?C.good:C.warning,surface=success?C.goodSurface:C.warningSurface;
   return <Animated.View accessibilityLiveRegion="polite" style={[s.resultMoment,{borderColor:color,backgroundColor:surface,transform:[{translateX:shake},{scale}]}]}>
-    <View style={s.resultTop}><Text style={[s.resultTitle,{color}]}>{success?gt("UPGRADE SUCCESS"):gt("TEMPERING FAILED")}</Text><Text style={[s.resultRank,{color}]}>{success?`+${feedback.previousRank} → +${feedback.rank}`:`+${feedback.rank} PROTECTED`}</Text></View>
+    <View style={s.resultTop}><Text style={[s.resultTitle,{color}]}>{success?gt("UPGRADE SUCCESS"):gt("TEMPERING FAILED")}</Text><Text style={[s.resultRank,{color}]}>{success?`+${feedback.previousRank} → +${feedback.rank}`:`+${feedback.rank} ${contentText(language,'PROTECTED')}`}</Text></View>
     {success?<Text style={s.resultCopy}>{deltas.length?deltas.map(([label,value])=>`${label} +${formatGearStat(value as number)}`).join(' · '):gt("Rank increased successfully.")}</Text>:<Text style={s.resultCopy}>{gt("Rank protected")} · +{Math.max(0,feedback.pityAfterPct-feedback.pityBeforePct)}% {gt("next attempt")}</Text>}
   </Animated.View>;
 }
@@ -66,7 +70,7 @@ function gemResultDetail(language:Language,state:GameState,gemId:string,previewI
   const rank=meta?previewItemId?Math.min(3,effectFamilyCopiesV1(state,meta.familyId,previewItemId)+1):resonanceForFamilyV1(state,meta.familyId).resonance:0;
   const summary=socketedGemSummary(gemId);
   const activeTier=summary.resonanceTiers?.filter(t=>rank>=t.rank).pop();
-  return bonus+' · '+description+(meta?` · Resonance ${rank}/III`:'')+(activeTier?' · '+activeTier.description:'');
+  return bonus+' · '+description+(meta?' · '+contentText(language,'Resonance')+` ${rank}/III`:'')+(activeTier?' · '+contentText(language,activeTier.description):'');
 }
 function GemRollQuality({percent}:{percent?:number}){
  const {language}=useGameplayText();const gp=(label:string)=>gemPouchText(language,label);
@@ -83,15 +87,15 @@ function GemSocketResultMoment({feedback,state,itemId,reduceMotion}:{feedback:En
  const {gt,gl,language}=useGameplayText();const gp=(label:string)=>gemPouchText(language,label);
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),scale=useRef(new Animated.Value(1)).current,change=feedback.socketChange;
   useEffect(()=>{scale.stopAnimation();scale.setValue(1);if(!change||reduceMotion)return;Animated.sequence([Animated.spring(scale,{toValue:1.035,damping:10,stiffness:230,mass:.6,useNativeDriver:true}),Animated.spring(scale,{toValue:1,damping:17,stiffness:200,mass:.75,useNativeDriver:true})]).start();return()=>scale.stopAnimation()},[feedback,change,reduceMotion,scale]);
-  if(!change)return <ActionFeedback message={feedback.message} tone={feedback.tone} reduceMotion={reduceMotion}/>;
+  if(!change)return <ActionFeedback message={contentText(language,feedback.message)} tone={feedback.tone} reduceMotion={reduceMotion}/>;
   const current=change.gemId?itemDef(change.gemId):undefined,previous=change.previousGemId?itemDef(change.previousGemId):undefined;
   const color=change.socketKind==='effect'?C.special:C.info,title=change.action==='socketed'?gt("GEM SOCKETED"):change.action==='replaced'?gt("GEM REPLACED"):change.action==='improved'?gp('GEM IMPROVED'):gt("GEM EXTRACTED");
   const headline=change.action==='replaced'?`${previous?socketGemTitle(language,previous.id):gt("Previous gem")} → ${current?socketGemTitle(language,current.id):gt("New gem")}`:change.action==='extracted'?(previous?socketGemTitle(language,previous.id):gt("Gem")):(current?socketGemTitle(language,current.id):gt("Gem"));
   const detail=change.action==='extracted'?gt('Gem extraction is no longer available.'):change.action==='improved'&&current
     ?socketGemBonus(language,current.id,change.previousRollPercent)+' → '+socketGemBonus(language,current.id,change.rollPercent)
-    :current?gemResultDetail(language,state,current.id,itemId,true):feedback.message;
+    :current?gemResultDetail(language,state,current.id,itemId,true):contentText(language,feedback.message);
   return <Animated.View accessibilityLiveRegion="polite" style={[s.gemResult,{borderColor:color,transform:[{scale}]}]}>
-    <View style={s.resultTop}><Text style={[s.resultTitle,{color}]}>{title}</Text><Text style={[s.gemSlotLabel,{color}]}>{change.socketKind==='stat'?'STAT':'EFFECT'}</Text></View>
+    <View style={s.resultTop}><Text style={[s.resultTitle,{color}]}>{title}</Text><Text style={[s.gemSlotLabel,{color}]}>{change.socketKind==='stat'?contentText(language,'STAT'):contentText(language,'EFFECT')}</Text></View>
     <View style={s.gemResultBody}>{(current?.id??previous?.id)?<GemArtwork itemId={(current?.id??previous!.id)} size={48} framed={false}/>:null}<View style={s.flex}><Text style={s.gemResultName}>{headline}</Text><Text style={s.resultCopy}>{detail}{change.action==='replaced'?' · '+textA(language,'Previous gem destroyed.'):''}</Text></View></View>
   </Animated.View>;
 }
@@ -117,7 +121,8 @@ export function EquipmentEnhancementModal({visible,state,itemId,onClose,onUpgrad
   const missingMaterial=quote.materials.find(material=>combinedQuantity(state,material.itemId)<material.quantity);
   const canUpgrade=!quote.maxed&&gold>=quote.gold&&dust>=quote.dust&&cores>=quote.cores&&!missingMaterial;
   const totalChancePct=Math.round(quote.successChance*100),pityPct=enhancementPityBonusPct(enhancement.failures),baseChancePct=Math.max(0,totalChancePct-pityPct);
-  const unavailable=quote.maxed?gt("All regional improvements are complete"):gold<quote.gold?`Missing ${(quote.gold-gold).toLocaleString()} gold`:dust<quote.dust?`Missing ${quote.dust-dust} Tempering Dust`:cores<quote.cores?`Missing ${quote.cores-cores} Tempering Cores`:missingMaterial?`Missing ${missingMaterial.quantity-combinedQuantity(state,missingMaterial.itemId)} ${itemDef(missingMaterial.itemId).name}`:'';
+  const missingText=(name:string,count:number)=>contentText(language,'Missing {count} {item}',{count:formatLocalizedNumber(language,count),item:contentText(language,name)});
+  const unavailable=quote.maxed?gt("All regional improvements are complete"):gold<quote.gold?missingText('Gold',quote.gold-gold):dust<quote.dust?missingText('Tempering Dust',quote.dust-dust):cores<quote.cores?missingText('Tempering Cores',quote.cores-cores):missingMaterial?missingText(localizedItemName(language,missingMaterial.itemId),missingMaterial.quantity-combinedQuantity(state,missingMaterial.itemId)):'';
   const ownedGems=useMemo(()=>ITEMS.filter(entry=>entry.type==='gem'&&gemSocketAvailable(entry.id)&&combinedQuantity(state,entry.id)>0).sort((a,b)=>(b.gemTier??0)-(a.gemTier??0)||a.name.localeCompare(b.name)),[state]);
   const recommendations=useMemo(()=>recommendedEffectFamiliesV1(state,state.character!.classId),[state]),recommendationRank=new Map(recommendations.map((row,index)=>[row.family.familyId,index]));
   const statGems=ownedGems.filter(gem=>gemSocketKind(gem.id)==='stat');
@@ -126,7 +131,7 @@ export function EquipmentEnhancementModal({visible,state,itemId,onClose,onUpgrad
     return af-bf||(b.gemTier??0)-(a.gemTier??0)||a.name.localeCompare(b.name);
   });
   useEffect(()=>{setConfirmRisk(false);setRiskApprovedTarget(null);setPendingGemAction(null);setGemPickerOpen(false);setSelectedGemId(null)},[itemId,enhancement.rank,tab,visible]);
-  const run=async(action:Action)=>{if(busy)return;setBusy(true);setFeedback(null);setActionError(null);try{await action()}catch(error){setActionError(error instanceof Error?error.message:gt("The action could not be completed."))}finally{setBusy(false)}};
+  const run=async(action:Action)=>{if(busy)return;setBusy(true);setFeedback(null);setActionError(null);try{await action()}catch(error){setActionError(gameErrorText(language,error,"The action could not be completed."))}finally{setBusy(false)}};
   const attempt=()=>{if(quote.targetRank>=4&&riskApprovedTarget!==quote.targetRank){if(!confirmRisk){setConfirmRisk(true);return;}setRiskApprovedTarget(quote.targetRank);}setConfirmRisk(false);void run(onUpgrade)};
   const close=()=>{if(busy)return;if(pendingGemAction){setPendingGemAction(null);return;}if(confirmRisk){setConfirmRisk(false);return;}if(gemPickerOpen){setGemPickerOpen(false);setSelectedGemId(null);return;}onClose();};
   const leading=hasEquipmentArtwork(item)?<EquipmentArtwork item={item} compact/>:<View style={[s.artFallback,{borderColor:rarity.color}]}><SocketMark kind="stat" size={30} color={rarity.color}/></View>;
@@ -153,7 +158,7 @@ export function EquipmentEnhancementModal({visible,state,itemId,onClose,onUpgrad
     void run(async()=>{await onSocket(selectedGem.id);setGemPickerOpen(false);setSelectedGemId(null)});
   };
   return <GameModalSurface visible={visible} reduceMotion={state.settings.reduceMotion} onClose={close} backdropLabel={gt("Close equipment enhancement")} surfaceStyle={[s.card,{borderColor:rarity.color}]}>
-    <GameModalHeader domain="crafting" eyebrow={rarity.label+' · '+item.slot} title={item.name} onClose={close} closeDisabled={busy} leading={leading} trailing={tab==='gems'?<View style={s.headerGlyphs}><GameButton compact style={s.headerGlyph} title={gt("Gem Codex")} icon={<EquipmentActionGlyph name="codex" color={C.secondaryButtonText}/>} tone="secondary" disabled={busy||!!pendingGemAction} onPress={onOpenCodex}/>{!gemPickerOpen?<GameButton compact style={s.headerGlyph} title={showGemHelp?gt("Hide gem rules"):gt("How gems work")} icon={<EquipmentActionGlyph name="help" color={C.secondaryButtonText}/>} tone="secondary" selected={showGemHelp} disabled={busy} onPress={()=>setShowGemHelp(value=>!value)}/>:null}</View>:undefined}/>
+    <GameModalHeader domain="crafting" eyebrow={contentText(language,rarity.label)+' · '+contentText(language,item.slot)} title={localizedItemName(language,item.id)} onClose={close} closeDisabled={busy} leading={leading} trailing={tab==='gems'?<View style={s.headerGlyphs}><GameButton compact style={s.headerGlyph} title={gt("Gem Codex")} icon={<EquipmentActionGlyph name="codex" color={C.secondaryButtonText}/>} tone="secondary" disabled={busy||!!pendingGemAction} onPress={onOpenCodex}/>{!gemPickerOpen?<GameButton compact style={s.headerGlyph} title={showGemHelp?gt("Hide gem rules"):gt("How gems work")} icon={<EquipmentActionGlyph name="help" color={C.secondaryButtonText}/>} tone="secondary" selected={showGemHelp} disabled={busy} onPress={()=>setShowGemHelp(value=>!value)}/>:null}</View>:undefined}/>
     <View style={s.compactContext}>
       <Text style={s.compactContextText}>{gt("Equipment enhancement")}</Text>
       <Text style={s.compactRankBadge}>{'+'+enhancement.rank+' / '+MAX_UPGRADE_RANK}</Text>
@@ -192,7 +197,7 @@ export function EquipmentEnhancementModal({visible,state,itemId,onClose,onUpgrad
             <View style={s.chanceHead}><Text style={s.section}>{gt("Success chance")}</Text><Text style={s.chanceValue}>{totalChancePct+'%'}</Text></View>
             <View style={s.track}><View style={[s.trackBase,{width:baseChancePct+'%'}]}/>{pityPct>0?<View style={[s.trackPity,{left:baseChancePct+'%',width:pityPct+'%'}]}/>:null}</View>
             <Text style={s.rule}>{gt("A failed tempering consumes its cost but never lowers your rank. Each miss improves the next chance, up to +10%.")}</Text>
-            {decision.set?<Text style={s.rule}>{decision.set.tier+' · '+decision.set.name+' · '+decision.set.equippedPieces+'/'+decision.set.totalPieces+' '+gt("equipped")}</Text>:null}
+            {decision.set?<Text style={s.rule}>{contentText(language,decision.set.tier)+' · '+decision.set.name+' · '+decision.set.equippedPieces+'/'+decision.set.totalPieces+' '+gt("equipped")}</Text>:null}
           </View>:null}
           {confirmRisk?<View style={s.risk}><Text style={s.riskTitle}>{gt("FINAL IMPROVEMENT")}</Text><Text style={s.riskText}>{gt("Confirm spending these materials at {percent}% success.",{percent:totalChancePct})}</Text></View>:null}
         </>}

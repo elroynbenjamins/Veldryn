@@ -1,3 +1,5 @@
+import {levelLabel} from '../../i18n/unit-labels';
+import {contentText} from '../../i18n/content-text';
 import {useMemo,useState} from 'react';
 import {Image,Pressable,StyleSheet,Text,TextInput,View} from 'react-native';
 import {useCoopStyles} from '../../theme/useCoopStyles';
@@ -132,20 +134,20 @@ export function CoopSocialEchoPicker({
     const disabled=!!why;
     const reasonLabel=disabled?disabledReason(why):'';
     return <Pressable key={candidate.characterId} accessibilityRole="checkbox"
-     accessibilityLabel={candidate.name+', '+displayClass(candidate.classId)+', '+candidate.role}
+     accessibilityLabel={candidate.name+', '+displayClass(candidate.classId)+', '+t(candidate.role)}
      accessibilityState={{checked:chosen,disabled}} accessibilityHint={disabled?reasonLabel:undefined}
      disabled={disabled} onPress={()=>toggle(candidate)}
      style={({pressed})=>[s.person,chosen&&s.personChosen,disabled&&s.personDisabled,pressed&&s.pressed]}>
       <IdentityArtwork name={candidate.name} className={candidate.classId} size={34}/>
       <View style={s.personInfo}>
        <Text style={s.personName} numberOfLines={1}>{candidate.name}</Text>
-       <Text style={s.personSub} numberOfLines={1}>{displayClass(candidate.classId)}  ·  Lv {candidate.level}</Text>
+       <Text style={s.personSub} numberOfLines={1}>{displayClass(candidate.classId)}  ·  {levelLabel(language,candidate.level)}</Text>
        <View style={s.personMeta}>
         <Text style={s.personPower}>CP {displayCombatPower(candidate.combatPower)}</Text>
         <Text style={[s.relationship,disabled&&s.reason]} numberOfLines={2}>{disabled?reasonLabel:candidate.relationship==='both'?t('both'):candidate.relationship==='friend'?t('friend'):t('guildMember')}</Text>
        </View>
       </View>
-      <View style={s.rolePill}><Image accessible={false} source={coopUiAssets[candidate.role==='damage'?'role_damage':candidate.role==='support'?'role_support':'role_tank']} style={s.roleIcon} resizeMode="contain"/><Text style={s.rolePillText}>{candidate.role==='damage'?'DMG':candidate.role==='support'?'SUP':'TANK'}</Text></View>
+      <View style={s.rolePill}><Image accessible={false} source={coopUiAssets[candidate.role==='damage'?'role_damage':candidate.role==='support'?'role_support':'role_tank']} style={s.roleIcon} resizeMode="contain"/><Text style={s.rolePillText}>{candidate.role==='damage'?contentText(language,'DMG'):candidate.role==='support'?contentText(language,'SUP'):contentText(language,'TANK')}</Text></View>
       <View style={[s.selectIcon,chosen&&s.selectIconChosen]}>
        <Text style={[s.selectIconText,chosen&&s.selectIconTextChosen]}>{chosen?'✓':disabled?'–':'+'}</Text>
       </View>

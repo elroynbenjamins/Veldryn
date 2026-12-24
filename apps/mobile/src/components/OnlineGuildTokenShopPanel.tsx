@@ -1,11 +1,13 @@
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {gameErrorText} from '../i18n/game-error-text';
 import {useEffect,useRef,useState} from 'react';
 import {useGuildTokenShopUiText} from '../i18n/guild-token-shop-ui';
 import {GuildTokenShopView} from './GuildTokenShopView';
 import {claimOnlineGuildEventBonus,claimOnlineGuildWeeklyTokens,purchaseOnlineGuildTokenReward,loadOnlineGuildTokenShop,type GuildTokenShopSnapshot} from '../online/guild-token-shop';
-import {readableError} from '../core/readable-error';
 
 /** Claims, purchases and refreshes are serialized; only the server settles spending. */
 export function OnlineGuildTokenShopPanel({onRewardsChanged,onOpenConstruction}:{onRewardsChanged?:()=>void|Promise<unknown>;onOpenConstruction?:()=>void}){
+ const language=useGameLanguage();
  const ui=useGuildTokenShopUiText();
  const [snapshot,setSnapshot]=useState<GuildTokenShopSnapshot|null>(null),[loading,setLoading]=useState(true);
  const [pending,setPending]=useState<string|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState('');
@@ -14,7 +16,7 @@ export function OnlineGuildTokenShopPanel({onRewardsChanged,onOpenConstruction}:
   if(!mounted.current||inFlight.current)return;
   inFlight.current=true;setLoading(true);setError('');
   try{const [next]=await Promise.all([loadOnlineGuildTokenShop(),syncRequired.current?Promise.resolve().then(()=>{if(mounted.current)return onRewardsChanged?.()}):undefined]);syncRequired.current=false;if(mounted.current)setSnapshot(next)}
-  catch(reason){if(mounted.current)setError(readableError(reason,ui('Unable to load the Guild Token Shop.')))}
+  catch(reason){if(mounted.current)setError(gameErrorText(language,reason,'Unable to load the Guild Token Shop.'))}
   finally{inFlight.current=false;if(mounted.current)setLoading(false)}
  };
  useEffect(()=>{mounted.current=true;void refresh();return()=>{mounted.current=false}},[]);
@@ -30,7 +32,7 @@ export function OnlineGuildTokenShopPanel({onRewardsChanged,onOpenConstruction}:
    if(!mounted.current)return;
    if(results[0].status==='fulfilled')setSnapshot(results[0].value);
    if(results.some(result=>result.status==='rejected')){syncRequired.current=true;setError(ui('Reward confirmed. Refresh to sync your balance and collection before continuing.'))}
-  }catch(reason){syncRequired.current=true;if(mounted.current)setError(readableError(reason,ui('Unable to confirm Guild reward. Refresh before trying again.')))}
+  }catch(reason){syncRequired.current=true;if(mounted.current)setError(gameErrorText(language,reason,'Unable to confirm Guild reward. Refresh before trying again.'))}
   finally{inFlight.current=false;if(mounted.current)setPending(null)}
  };
  return <GuildTokenShopView snapshot={snapshot} loading={loading} pending={pending} error={error} notice={notice} onRefresh={refresh} onRewardsChanged={onRewardsChanged}

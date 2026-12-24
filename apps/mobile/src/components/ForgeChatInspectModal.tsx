@@ -1,3 +1,5 @@
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {contentText} from '../i18n/content-text';
 import {useMemo} from 'react';
 import {ScrollView,StyleSheet,Text,View} from 'react-native';
 import {useSocialText} from '../i18n/social';
@@ -18,6 +20,7 @@ function forgeGear(itemId:string|null):ItemDef|undefined{
 }
 
 export function ForgeChatInspectModal({row,onClose,reduceMotion=false}:{row:LiveForgeChatRow;onClose:()=>void;reduceMotion?:boolean}){
+ const language=useGameLanguage();
  const st=useSocialText(),C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const single=row.items.length===1;
  const singleGear=single?forgeGear(row.items[0].itemId):undefined;
@@ -37,7 +40,7 @@ export function ForgeChatInspectModal({row,onClose,reduceMotion=false}:{row:Live
       {gear&&<EquipmentArtwork item={gear} rarity={entry.forge.rarity} size={48} framed/>}
       <View style={s.itemCopy}>
        {!single&&<Text style={[s.name,{color}]}>{entry.forge.equipmentName}</Text>}
-       <Text style={[s.meta,{color,fontWeight:'700'}]}>{rarityMeta(entry.forge.rarity).label}</Text>
+       <Text style={[s.meta,{color,fontWeight:'700'}]}>{contentText(language,rarityMeta(entry.forge.rarity).label)}</Text>
        <Text style={s.meta}>{st('Quality')} {entry.forge.quality}/100</Text>
       </View>
       {stats.length>0&&<View style={s.stats}>
@@ -52,7 +55,7 @@ export function ForgeChatInspectModal({row,onClose,reduceMotion=false}:{row:Live
        const grade=forgeChatRollQuality(entry.itemId,entry.forge.rarity,bonus);
        const rollColor=grade?rarityNameColor(grade.quality,C.dark,C.text):C.text;
        return <View key={bonus.stat+':'+index} style={s.bonus}>
-        <View style={s.bonusLine} accessible accessibilityLabel={st(bonus.label)+': '+bonus.value+(grade?', '+rarityMeta(grade.quality).label:'')}>
+        <View style={s.bonusLine} accessible accessibilityLabel={st(bonus.label)+': '+bonus.value+(grade?', '+contentText(language,rarityMeta(grade.quality).label):'')}>
          <Text style={s.bonusLabel}>{st(bonus.label)}</Text><Text style={[s.bonusValue,{color:rollColor}]}>{bonus.value}</Text>
         </View>
         {grade&&<View style={s.rollTrack} accessible={false}><View style={[s.rollFill,{width:`${grade.percent}%`,backgroundColor:rarityMeta(grade.quality).color}]}/></View>}

@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {accountText,accountDuration} from '../i18n/account';
 import type {Language} from '../i18n/languages';
@@ -34,7 +35,7 @@ export function PersonalRecordsPanel({state}:{state:GameState}){
    <SectionHeadingV2 domain="quests" summary={earned+'/'+PERSONAL_RECORDS_V43.length}>{a("Best Performances")}</SectionHeadingV2>
    <Text style={s.copy}>{a("Trusted best-performance records. Lifetime totals remain in Achievements and statistics.")}</Text>
    <View style={s.filterRow}><View style={s.flex}><GameButton title={a('Category: {category} ▾',{category:a(title(filter))})} tone={filter==='all'?'secondary':'primary'} onPress={()=>setOpen(true)}/></View></View>
-   {rows.map(def=>{const record=records[def.id];return <View key={def.id} style={[s.row,!record&&s.locked]}><View style={s.flex}><Text style={s.name}>{a(def.label)}</Text><Text style={s.meta}>{a(title(def.category))} · {a(def.description)}</Text>{record?.contextLabel?<Text style={s.context}>{record.contextLabel}</Text>:null}</View><View style={s.valueCol}><Text style={record?s.value:s.empty}>{record?formatValue(def,record.value,language):'—'}</Text>{record?<Text style={s.date}>{new Date(record.achievedAtMs).toLocaleDateString(language)}</Text>:null}</View></View>})}
+   {rows.map(def=>{const record=records[def.id];return <View key={def.id} style={[s.row,!record&&s.locked]}><View style={s.flex}><Text style={s.name}>{a(def.label)}</Text><Text style={s.meta}>{a(title(def.category))} · {a(def.description)}</Text>{record?.contextLabel?<Text style={s.context}>{contentText(language,record.contextLabel)}</Text>:null}</View><View style={s.valueCol}><Text style={record?s.value:s.empty}>{record?formatValue(def,record.value,language):'—'}</Text>{record?<Text style={s.date}>{new Date(record.achievedAtMs).toLocaleDateString(language)}</Text>:null}</View></View>})}
  </Panel>
  <GameModalSurface visible={open} onClose={()=>setOpen(false)} presentation="sheet"><View style={s.sheetBody}><Text style={s.title}>{a("Record Category")}</Text><Text style={s.copy}>{a("Choose which records to show.")}</Text>{categories.map(value=><Pressable key={value} onPress={()=>{setFilter(value);setOpen(false)}} style={[s.option,filter===value&&s.optionActive]}><Text style={[s.optionText,filter===value&&s.optionTextActive]}>{filter===value?'✓ ':''}{a(title(value))}</Text><Text style={s.optionCount}>{PERSONAL_RECORDS_V43.filter(row=>value==='all'||row.category===value).length}</Text></Pressable>)}<GameButton title={a("Close")} tone="secondary" onPress={()=>setOpen(false)}/></View></GameModalSurface></>;
 }

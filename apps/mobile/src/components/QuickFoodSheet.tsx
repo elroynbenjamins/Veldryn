@@ -1,3 +1,7 @@
+import {unitLabel} from '../i18n/unit-labels';
+import {contentText} from '../i18n/content-text';
+import {localizedItemName} from '../i18n/starter-item-names';
+import {gameErrorText} from '../i18n/game-error-text';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import type {ActiveActivity,GameState} from '../core/types';
@@ -44,7 +48,7 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
  const availableFood=foods.filter(stack=>stack.itemId!==equippedFoodId&&!queuedFoodIds.includes(stack.itemId));
  const queuedFoodTotal=(equippedFoodId?[equippedFoodId,...queuedFoodIds]:[]).reduce((sum,id)=>sum+(state.inventory.stacks.find(stack=>stack.itemId===id)?.quantity??0),0);
  const s=useMemo(()=>makeStyles(C),[C]);
- async function run(command:GameCommand,close=false){if(inFlight.current)return false;inFlight.current=true;setBusy(true);setError('');try{await onCommand(command);if(close)onClose();return true;}catch(e){setError(e instanceof Error?e.message:gt('Action failed. Please try again.'));return false;}finally{inFlight.current=false;setBusy(false);}}
+ async function run(command:GameCommand,close=false){if(inFlight.current)return false;inFlight.current=true;setBusy(true);setError('');try{await onCommand(command);if(close)onClose();return true;}catch(e){setError(gameErrorText(language,e,'Action failed. Please try again.'));return false;}finally{inFlight.current=false;setBusy(false);}}
  const updateSettings=(patch:Partial<GameState["settings"]>)=>void run({type:'settings_patch',args:{patch}});
  const updateQueue=(ids:string[])=>void run({type:'food_queue',args:{ids}});
  function chooseTonic(id:string|null){
@@ -59,7 +63,7 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
   const phase=hasBackup?'threshold':hasPrimary?'backup':'primary';
   const phaseNumber=phase==='primary'?1:phase==='backup'?2:3;
   const copy=(key:string)=>creationText(language,key),target='starter-food-action',reduceMotion=tutorial.reduceMotion;
-  const itemName=(id:string)=>itemDef(id).name;
+  const itemName=(id:string)=>localizedItemName(language,id);
   const count=(id:string)=>foods.find(stack=>stack.itemId===id)?.quantity??0;
   const selectPrimary=async()=>{if(await run({type:'food',args:{id:primaryId}}))tutorial.onPrimary();};
   const addBackup=async()=>{await run({type:'food_queue',args:{ids:[backupId,...queuedFoodIds.filter(id=>id!==backupId)].slice(0,MAX_FOOD_BACKUPS)}});};
@@ -75,8 +79,8 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
    <ScrollView style={s.foodScroll} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.foodList} keyboardShouldPersistTaps="handled">
     <View style={s.queueCard}>
      <View style={s.cardHeading}><Text style={s.queueTitle}>{gt('FOOD ROTATION')}</Text><Text style={s.queueCount}>{hasBackup?'1':'0'}/{MAX_FOOD_BACKUPS} {gt('BACKUP')}</Text></View>
-     {hasPrimary?<View style={[s.rotationRow,s.primaryRow]}><ItemArtwork itemId={primaryId} size={34}/><View style={s.foodCopy}><Text style={s.queueEyebrow}>{gt('PRIMARY')} · ✓</Text><Text style={s.foodName}>{itemName(primaryId)}</Text><Text style={s.foodHeal}>×{count(primaryId)} · +{displayHealHp(foodHealingAmount(state,primaryId))} HP</Text></View></View>:<Text style={s.empty}>{gt('Set primary')}</Text>}
-     {hasBackup?<View style={s.rotationRow}><ItemArtwork itemId={backupId} size={32}/><View style={s.foodCopy}><Text style={s.queueEyebrow}>{gt('BACKUP')} 1 · ✓</Text><Text style={s.foodName}>{itemName(backupId)}</Text><Text style={s.foodHeal}>×{count(backupId)} · +{displayHealHp(foodHealingAmount(state,backupId))} HP</Text></View></View>:null}
+     {hasPrimary?<View style={[s.rotationRow,s.primaryRow]}><ItemArtwork itemId={primaryId} size={34}/><View style={s.foodCopy}><Text style={s.queueEyebrow}>{gt('PRIMARY')} · ✓</Text><Text style={s.foodName}>{itemName(primaryId)}</Text><Text style={s.foodHeal}>×{count(primaryId)} · +{displayHealHp(foodHealingAmount(state,primaryId))} {unitLabel(language,'HP')}</Text></View></View>:<Text style={s.empty}>{gt('Set primary')}</Text>}
+     {hasBackup?<View style={s.rotationRow}><ItemArtwork itemId={backupId} size={32}/><View style={s.foodCopy}><Text style={s.queueEyebrow}>{gt('BACKUP')} 1 · ✓</Text><Text style={s.foodName}>{itemName(backupId)}</Text><Text style={s.foodHeal}>×{count(backupId)} · +{displayHealHp(foodHealingAmount(state,backupId))} {unitLabel(language,'HP')}</Text></View></View>:null}
      {phase!=='threshold'?<Text style={s.queueHint}>{gt('Uses the selected food first, then each backup in order when it runs out. Only food carried in Inventory is used.')}</Text>:null}
     </View>
     {phase!=='threshold'?<View style={s.queueCard}>
@@ -84,7 +88,7 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
      {([primaryId,backupId] as const).filter(id=>id!==primaryId||!hasPrimary).map(id=>{
       const active=phase==='primary'?id===primaryId:id===backupId;
       return <View key={id} style={[s.rotationRow,!active&&{opacity:.42}]}>
-       <ItemArtwork itemId={id} size={32}/><View style={s.foodCopy}><Text style={s.foodName}>{itemName(id)}</Text><Text style={s.foodHeal}>×{count(id)} · +{displayHealHp(foodHealingAmount(state,id))} HP</Text></View>
+       <ItemArtwork itemId={id} size={32}/><View style={s.foodCopy}><Text style={s.foodName}>{itemName(id)}</Text><Text style={s.foodHeal}>×{count(id)} · +{displayHealHp(foodHealingAmount(state,id))} {unitLabel(language,'HP')}</Text></View>
        <TutorialHighlightProvider active={active?target:null}><TutorialBeacon id={target} disabled={busy} reduceMotion={reduceMotion}>
         {phase==='primary'?<GameButton compact title={gt('Set primary')} disabled={busy||!active||count(id)<1} onPress={selectPrimary} style={s.primaryChoice}/>:<Pressable accessibilityRole="button" accessibilityLabel={gt('Add as backup')} accessibilityState={{disabled:busy||!active||count(id)<1}} disabled={busy||!active||count(id)<1} onPress={()=>void addBackup()} style={[s.addAction,(busy||!active||count(id)<1)&&s.iconDisabled]}><EquipmentActionGlyph name="add" color={C.good}/></Pressable>}
        </TutorialBeacon></TutorialHighlightProvider>
@@ -105,7 +109,7 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
   <View style={s.healthCard}>
    <View style={s.healthHead}><View><Text style={s.healthLabel}>{accountText(language,'HEALTH')}</Text><Text style={s.healthValue}>{displayStat(Math.floor(hp))}<Text style={s.healthMax}> / {displayStat(Math.floor(maxHp))}</Text></Text></View><Text style={[s.percentText,{color:hpPct<=25?C.bad:hpPct<=50?C.warning:C.good}]}>{hpPct}%</Text></View>
    <View style={s.track}><View style={[s.fill,{width:hpPct+'%',backgroundColor:hpPct<=25?C.bad:hpPct<=50?C.warning:C.good}]}/></View>
-   {section==='food'?(equippedFood?<View style={s.healthHead}><Text style={s.healthHint}>{equippedFood.name} · ×{equippedStack?.quantity??0}</Text><Text style={[s.healthHint,queuedFoodTotal<=2&&{color:C.warning}]}>{queuedFoodTotal<=2?gt('Food running low'):gt('Restores up to {hp} HP',{hp:equippedHealLabel})}</Text></View>:<Text style={[s.healthHint,{color:C.warning}]}>{gt('No food selected for auto-eat')}</Text>):null}
+   {section==='food'?(equippedFood?<View style={s.healthHead}><Text style={s.healthHint}>{localizedItemName(language,equippedFood.id)} · ×{equippedStack?.quantity??0}</Text><Text style={[s.healthHint,queuedFoodTotal<=2&&{color:C.warning}]}>{queuedFoodTotal<=2?gt('Food running low'):gt('Restores up to {hp} HP',{hp:equippedHealLabel})}</Text></View>:<Text style={[s.healthHint,{color:C.warning}]}>{gt('No food selected for auto-eat')}</Text>):null}
   </View>
   <View accessibilityRole="tablist" style={s.tabBar}>
    <Pressable accessibilityRole="tab" accessibilityState={{selected:section==='food'}} onPress={()=>setSection('food')} style={[s.tab,section==='food'&&s.tabActive]}>
@@ -135,7 +139,7 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
      {showQueueHelp?<Text style={s.queueHint}>{gt('Uses the selected food first, then each backup in order when it runs out. Only food carried in Inventory is used.')}</Text>:null}
      {equippedFoodId&&equippedFood?<View style={[s.rotationRow,s.primaryRow]}>
       <ItemArtwork itemId={equippedFoodId} size={34}/>
-      <View style={s.foodCopy}><Text style={s.queueEyebrow}>{gt('PRIMARY')}</Text><Text style={s.foodName} numberOfLines={1}>{equippedFood.name}</Text><Text style={s.foodHeal}>×{equippedStack?.quantity??0} · +{equippedHealLabel} HP</Text></View>
+      <View style={s.foodCopy}><Text style={s.queueEyebrow}>{gt('PRIMARY')}</Text><Text style={s.foodName} numberOfLines={1}>{localizedItemName(language,equippedFood.id)}</Text><Text style={s.foodHeal}>×{equippedStack?.quantity??0} · +{equippedHealLabel} {unitLabel(language,'HP')}</Text></View>
       <GameButton compact tone="secondary" title={gt('Eat 1')} accessibilityLabel={hp>=maxHp?gt('Health is full'):gt('Eat {name} · restore up to {hp} HP',{name:equippedFood.name,hp:equippedHealLabel})} disabled={busy||equippedHeal<=0||(equippedStack?.quantity??0)<1} onPress={()=>run({type:'eat',args:{id:equippedFoodId}})} style={s.primaryEat}/>
      </View>:<Text style={s.empty}>{gt('No food selected for auto-eat')}</Text>}
      {queuedFoodIds.map((id,index)=>{
@@ -143,8 +147,8 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
       return <View key={id} style={s.foodBlock}>
        <View style={s.rotationRow}>
         <ItemArtwork itemId={id} size={32}/>
-        <Pressable accessibilityRole="button" accessibilityLabel={gt('Food actions')+': '+food.name} accessibilityState={{expanded,disabled:busy}} disabled={busy} onPress={()=>setExpandedFoodId(expanded?null:id)} style={({pressed})=>[s.expandFood,pressed&&s.pressed]}>
-         <Text style={s.queueEyebrow}>{gt('BACKUP')} {index+1} {expanded?'▴':'▾'}</Text><Text style={s.foodName} numberOfLines={1}>{food.name}</Text><Text style={s.foodHeal}>×{quantity} · +{displayHealHp(foodHealingAmount(state,id))} HP</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={gt('Food actions')+': '+localizedItemName(language,food.id)} accessibilityState={{expanded,disabled:busy}} disabled={busy} onPress={()=>setExpandedFoodId(expanded?null:id)} style={({pressed})=>[s.expandFood,pressed&&s.pressed]}>
+         <Text style={s.queueEyebrow}>{gt('BACKUP')} {index+1} {expanded?'▴':'▾'}</Text><Text style={s.foodName} numberOfLines={1}>{localizedItemName(language,food.id)}</Text><Text style={s.foodHeal}>×{quantity} · +{displayHealHp(foodHealingAmount(state,id))} {unitLabel(language,'HP')}</Text>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={gt('Up')} accessibilityState={{disabled:busy||index===0}} disabled={busy||index===0} onPress={()=>{const ids=[...queuedFoodIds];[ids[index-1],ids[index]]=[ids[index],ids[index-1]];updateQueue(ids);}} style={[s.iconAction,(busy||index===0)&&s.iconDisabled]}><EquipmentActionGlyph name="up" color={C.text}/></Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={gt('Down')} accessibilityState={{disabled:busy||index===queuedFoodIds.length-1}} disabled={busy||index===queuedFoodIds.length-1} onPress={()=>{const ids=[...queuedFoodIds];[ids[index],ids[index+1]]=[ids[index+1],ids[index]];updateQueue(ids);}} style={[s.iconAction,(busy||index===queuedFoodIds.length-1)&&s.iconDisabled]}><EquipmentActionGlyph name="down" color={C.text}/></Pressable>
@@ -164,7 +168,7 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
       return <View key={food.id} style={s.foodBlock}>
        <View style={s.rotationRow}>
         <ItemArtwork itemId={food.id} size={32}/>
-        <View style={s.foodCopy}><Text style={s.foodName} numberOfLines={1}>{food.name}</Text><Text style={s.foodHeal}>×{stack.quantity} · +{displayHealHp(foodHealingAmount(state,food.id))} HP</Text></View>
+        <View style={s.foodCopy}><Text style={s.foodName} numberOfLines={1}>{localizedItemName(language,food.id)}</Text><Text style={s.foodHeal}>×{stack.quantity} · +{displayHealHp(foodHealingAmount(state,food.id))} {unitLabel(language,'HP')}</Text></View>
         {!equippedFoodId?<GameButton compact title={gt('Set primary')} disabled={busy} onPress={()=>run({type:'food',args:{id:food.id}})} style={s.primaryChoice}/>:<Pressable accessibilityRole="button" accessibilityLabel={gt('Add as backup')} accessibilityState={{disabled:busy||queuedFoodIds.length>=MAX_FOOD_BACKUPS}} disabled={busy||queuedFoodIds.length>=MAX_FOOD_BACKUPS} onPress={()=>{setExpandedFoodId(null);updateQueue([...queuedFoodIds,food.id]);}} style={[s.addAction,(busy||queuedFoodIds.length>=MAX_FOOD_BACKUPS)&&s.iconDisabled]}><EquipmentActionGlyph name="add" color={C.good}/></Pressable>}
         <Pressable accessibilityRole="button" accessibilityLabel={gt('Food actions')} accessibilityState={{expanded,disabled:busy}} disabled={busy} onPress={()=>setExpandedFoodId(expanded?null:food.id)} style={[s.iconAction,busy&&s.iconDisabled]}><Text style={s.iconActionText}>{expanded?'▴':'⋯'}</Text></Pressable>
        </View>
@@ -183,14 +187,14 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
      <Text style={s.queueHint}>{gt('Boss fights allow no food or healing potions. Dungeon runs use your selected Alchemy healing potion with their own limited charges.')}</Text>
      {selectedPotion&&!healingPotions.some(stack=>stack.itemId===selectedPotion.id)?<View style={[s.rotationRow,s.primaryRow]}>
       <ItemArtwork itemId={selectedPotion.id} size={34}/>
-      <View style={s.foodCopy}><Text style={s.queueEyebrow}>{gt('SELECTED')}</Text><Text style={s.foodName} numberOfLines={1}>{selectedPotion.name}</Text><Text style={s.foodHeal}>×0 {gt('carried')}</Text></View>
+      <View style={s.foodCopy}><Text style={s.queueEyebrow}>{gt('SELECTED')}</Text><Text style={s.foodName} numberOfLines={1}>{contentText(language,selectedPotion.name)}</Text><Text style={s.foodHeal}>×0 {gt('carried')}</Text></View>
       <Pressable accessibilityRole="button" accessibilityLabel={gt('Clear dungeon potion choice')} accessibilityState={{disabled:busy}} disabled={busy} onPress={()=>run({type:'select_healing_potion',args:{id:'none'}})} style={[s.iconAction,busy&&s.iconDisabled]}><EquipmentActionGlyph name="remove" color={C.bad}/></Pressable>
      </View>:null}
      {healingPotions.map(stack=>{
       const potion=potionDef(stack.itemId)!,selected=potion.id===selectedPotionId;
       return <View key={potion.id} style={[s.rotationRow,selected&&s.primaryRow]}>
        <ItemArtwork itemId={potion.id} size={34}/>
-       <View style={s.foodCopy}>{selected?<Text style={s.queueEyebrow}>{gt('SELECTED')}</Text>:null}<Text style={s.foodName} numberOfLines={1}>{potion.name}</Text><Text style={s.foodHeal}>×{stack.quantity} · {potion.effect.kind==='healing'?Math.round(potion.effect.maxHpFraction*100):0}% {gt('max HP per charge')}</Text></View>
+       <View style={s.foodCopy}>{selected?<Text style={s.queueEyebrow}>{gt('SELECTED')}</Text>:null}<Text style={s.foodName} numberOfLines={1}>{contentText(language,potion.name)}</Text><Text style={s.foodHeal}>×{stack.quantity} · {potion.effect.kind==='healing'?Math.round(potion.effect.maxHpFraction*100):0}% {gt('max HP per charge')}</Text></View>
        {selected?<Pressable accessibilityRole="button" accessibilityLabel={gt('Clear dungeon potion choice')} accessibilityState={{disabled:busy}} disabled={busy} onPress={()=>run({type:'select_healing_potion',args:{id:'none'}})} style={[s.iconAction,busy&&s.iconDisabled]}><EquipmentActionGlyph name="remove" color={C.bad}/></Pressable>:<GameButton compact title={gt('Select for dungeons')} disabled={busy} onPress={()=>run({type:'select_healing_potion',args:{id:potion.id}})} style={s.potionSelect}/>}
       </View>;
      })}
@@ -201,14 +205,14 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
      <Text style={s.queueHint}>{gt('Choose one buff tonic for your next dungeon run or boss attempt. Selection is free; one is consumed per run or attempt, even on failure. Tonics do not affect hunts.')}</Text>
      {selectedTonic&&tonicCount(selectedTonic.id)===0?<View style={[s.rotationRow,s.primaryRow]}>
       <ItemArtwork itemId={selectedTonic.id} size={34}/>
-      <View style={s.foodCopy}><Text style={s.queueEyebrow}>{gt('SELECTED')}</Text><Text style={s.foodName} numberOfLines={1}>{selectedTonic.name}</Text><Text style={s.foodHeal}>{gt('Out of stock · brew or withdraw from Bank')}</Text></View>
+      <View style={s.foodCopy}><Text style={s.queueEyebrow}>{gt('SELECTED')}</Text><Text style={s.foodName} numberOfLines={1}>{contentText(language,selectedTonic.name)}</Text><Text style={s.foodHeal}>{gt('Out of stock · brew or withdraw from Bank')}</Text></View>
       <Pressable accessibilityRole="button" accessibilityLabel={gt('Clear dungeon tonic choice')} accessibilityState={{disabled:!tonicLoaded||busy}} disabled={!tonicLoaded||busy} onPress={()=>chooseTonic(null)} style={[s.iconAction,(!tonicLoaded||busy)&&s.iconDisabled]}><EquipmentActionGlyph name="remove" color={C.bad}/></Pressable>
      </View>:null}
      {tonics.filter(tonic=>tonicCount(tonic.id)>0).map(tonic=>{
       const quantity=tonicCount(tonic.id),selected=tonic.id===tonicPreference.potionId;
       return <View key={tonic.id} style={[s.rotationRow,selected&&s.primaryRow]}>
        <ItemArtwork itemId={tonic.id} size={34}/>
-       <View style={s.foodCopy}>{selected?<Text style={s.queueEyebrow}>{gt('SELECTED')}</Text>:null}<Text style={s.foodName} numberOfLines={1}>{tonic.name} · T{tonic.tier}</Text><Text style={s.foodHeal} numberOfLines={2}>×{quantity} · {tonic.description}</Text></View>
+       <View style={s.foodCopy}>{selected?<Text style={s.queueEyebrow}>{gt('SELECTED')}</Text>:null}<Text style={s.foodName} numberOfLines={1}>{contentText(language,tonic.name)} · T{tonic.tier}</Text><Text style={s.foodHeal} numberOfLines={2}>×{quantity} · {contentText(language,tonic.description)}</Text></View>
        {selected?<Pressable accessibilityRole="button" accessibilityLabel={gt('Clear dungeon tonic choice')} accessibilityState={{disabled:!tonicLoaded||busy}} disabled={!tonicLoaded||busy} onPress={()=>chooseTonic(null)} style={[s.iconAction,(!tonicLoaded||busy)&&s.iconDisabled]}><EquipmentActionGlyph name="remove" color={C.bad}/></Pressable>:<GameButton compact title={gt('Select for dungeon')} disabled={!tonicLoaded||busy} onPress={()=>chooseTonic(tonic.id)} style={s.potionSelect}/>}
       </View>;
      })}

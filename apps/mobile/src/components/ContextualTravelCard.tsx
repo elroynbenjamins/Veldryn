@@ -1,3 +1,4 @@
+import {levelLabel} from '../i18n/unit-labels';
 import {useMemo} from 'react';
 import {Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {GameState} from '../core/types';
@@ -24,7 +25,7 @@ export function ContextualTravelCard({state,destination,busy,onTravel,onStart,on
    <View style={s.row}>
      {node?<ResourceArtwork itemId={node.itemId} size={44}/>:monster?<MonsterPortraitFrame monster={monster} size={44} framed={false} reduceMotion={state.settings.reduceMotion}/>:<View style={s.art}><ZoneSceneArtwork regionId={region.id}/></View>}
      <View style={s.flex}><Text style={s.title}>{gl(title)}</Text>
-      <Text style={s.meta}>{node?localizedItemName(language,node.itemId)+' · '+gl(node.skillId)+' Lv '+node.unlockLevel:monster?gl(monster.name)+' · Lv '+monster.unlockLevel:gl(destination.detail)}</Text>
+      <Text style={s.meta}>{node?localizedItemName(language,node.itemId)+' · '+gl(node.skillId)+' '+levelLabel(language,node.unlockLevel):monster?gl(monster.name)+' · '+levelLabel(language,monster.unlockLevel):gl(destination.detail)}</Text>
       <Text style={s.location}>{[chapter?.name,region.name].filter((name,i,all)=>!!name&&all.indexOf(name)===i).map(name=>gl(name)).join(' · ')}</Text>
      </View>
    </View>

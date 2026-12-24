@@ -1,3 +1,5 @@
+import {CODEX_TEMPLATES,CODEX_USE_TEMPLATES} from './content-templates';
+import {templateText} from './gap-fill';
 import {createSourceTranslator,type TranslationRow} from './source-catalog';
 import type {Language} from './languages';
 import {worldBossRollLineText} from './world-boss-live';
@@ -103,11 +105,31 @@ export function itemDetailContent(language:Language,value:string,localize:(value
  return localize(value);
 }
 
+/** One gap row per composed Codex sentence; a list of resource uses is translated part by part. */
+function codexTemplateContent(language:Language,value:string,localize:(value:string)=>string):string{
+ const exact=itemDetailContent(language,value,localize);
+ if(exact!==value)return exact;
+ // Codex sources name crafts and materials in lower case ("Only warrior characters …").
+ const name=(source:string):string=>{
+  const parts=source.split(' · ');
+  if(parts.length>1)return parts.map(name).join(' · ');
+  const direct=itemDetailContent(language,source,localize);
+  if(direct!==source)return direct;
+  const title=source.replace(/\b\w/g,letter=>letter.toUpperCase());
+  const titled=title===source?source:itemDetailContent(language,title,localize);
+  return titled===title?source:titled;
+ };
+ const whole=templateText(language,CODEX_TEMPLATES,value,name);
+ if(whole!==undefined)return whole;
+ const parts=value.split(' · ').map(part=>{const translated=name(part);return translated!==part?translated:templateText(language,CODEX_USE_TEMPLATES,part,name);});
+ return parts.every(part=>part!==undefined)?parts.join(' · '):value;
+}
 // The Codex assembles these descriptions from authoritative source metadata.
-// Keep this German-only adapter scoped to authored Codex copy; do not apply
-// these patterns to player text or change source identifiers/availability.
+// These patterns apply to authored Codex copy only, never to player text or source identifiers.
+// German keeps its reviewed wording; every other language follows the shared templates.
 export function codexDetailContent(language:Language,value:string,localize:(value:string)=>string):string{
- if(language!=='de')return value;
+ if(language==='en')return value;
+ if(language!=='de')return codexTemplateContent(language,value,localize);
  const exact=localize(value);
  if(exact!==value)return exact;
  const name=(source:string)=>localize(source);

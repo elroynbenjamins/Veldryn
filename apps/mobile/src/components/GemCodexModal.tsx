@@ -6,6 +6,8 @@
  * calls the 1.x handlers with the underlying legacy family id that
  * gem-codex-v2 folds into each 2.0 family.
  */
+import {contentText} from '../i18n/content-text';
+import {gameErrorText} from '../i18n/game-error-text';
 import {useGameplayText} from '../i18n/gameplay';
 import {professionActionPace} from '../core/profession-action-pace';
 import React,{useEffect,useMemo,useState} from 'react';
@@ -39,7 +41,7 @@ const CATEGORY_LABEL:Readonly<Record<GemFamilyV2['category'],string>>={stat:'STA
 const duration=(seconds:number)=>{const total=Math.ceil(seconds),h=Math.floor(total/3600),m=Math.floor(total%3600/60),s=total%60;return h?`${h}h${m?' '+m+'m':''}`:m?`${m}m${s?' '+s+'s':''}`:`${s}s`;};
 const trimNumber=(value:number)=>String(Number(value.toFixed(3)));
 function formatGemValueV2(language:Language,family:GemFamilyV2,grade:GemGradeV2){
- if(family.kind==='stat')return nativeGemStatDisplayV2(family.familyId,grade).map(row=>'+'+trimNumber(row.value*100)+(row.unit==='percentage_point'?' pp ':'% ')+row.label).join(' · ');
+ if(family.kind==='stat')return nativeGemStatDisplayV2(family.familyId,grade).map(row=>'+'+trimNumber(row.value*100)+(row.unit==='percentage_point'?' pp ':'% ')+contentText(language,row.label)).join(' · ');
  const value=trimNumber(family.values[grade]*100);
  if(family.unit==='percentage_point')return '+'+value+' pp';
  return textC(language,'{value}% effect value',{value});
@@ -70,10 +72,10 @@ export function GemCodexModal({visible,state,onClose,onRefine,onCombine,onDisman
  const filtered=rows.filter(row=>(showAllFamilies||row.collected)&&(filter==='all'||row.family.kind===filter));
  useEffect(()=>{if(!visible){setShowProgress(false);setExpandedFamily(null);setActionError(null);setConfirmCombine('');return;}if(cache.ready&&!cache.claimed)setShowProgress(true)},[visible,cache.ready,cache.claimed]);
  const pityRows=PITY_SOURCES_V1.map(source=>{const misses=Math.max(0,Math.min(source.pityAt-1,Math.floor(state.account.gemPityBySource?.[source.id]??0))),anticipation=pityAnticipation(misses,source.pityAt);return {...source,misses,remaining:anticipation.remaining,anticipation};}).filter(row=>row.misses>0);
- const run=async(familyId:string,grade:1|2|3|4)=>{const key=familyId+':'+grade;if(busy)return;setBusy(key);setActionError(null);try{await onCombine(familyId,grade)}catch(error){setActionError(error instanceof Error?error.message:gt('Could not combine gems.'))}finally{setBusy('');setConfirmCombine('')}};
- const refine=async(familyId:string,grade:MobileGemGradeV1)=>{const key='refine:'+familyId+':'+grade;if(busy)return;setBusy(key);setActionError(null);try{await onRefine(familyId,grade)}catch(error){setActionError(error instanceof Error?error.message:gt('Could not refine gem.'))}finally{setBusy('')}};
- const dismantle=async(gemId:string,grade:MobileGemGradeV1)=>{const key='dismantle:'+gemId;if(busy)return;if(grade>=4&&confirmDismantle!==key){setConfirmDismantle(key);return;}setConfirmDismantle('');setBusy(key);setActionError(null);try{await onDismantle(gemId,1)}catch(error){setActionError(error instanceof Error?error.message:gt('Could not dismantle gem.'))}finally{setBusy('')}};
- const claimCache=async(familyId:string)=>{const key='cache:'+familyId;if(busy)return;setBusy(key);setActionError(null);try{await onClaimCache(familyId)}catch(error){setActionError(error instanceof Error?error.message:gt('Could not claim reward.'))}finally{setBusy('')}};
+ const run=async(familyId:string,grade:1|2|3|4)=>{const key=familyId+':'+grade;if(busy)return;setBusy(key);setActionError(null);try{await onCombine(familyId,grade)}catch(error){setActionError(gameErrorText(language,error,'Could not combine gems.'))}finally{setBusy('');setConfirmCombine('')}};
+ const refine=async(familyId:string,grade:MobileGemGradeV1)=>{const key='refine:'+familyId+':'+grade;if(busy)return;setBusy(key);setActionError(null);try{await onRefine(familyId,grade)}catch(error){setActionError(gameErrorText(language,error,'Could not refine gem.'))}finally{setBusy('')}};
+ const dismantle=async(gemId:string,grade:MobileGemGradeV1)=>{const key='dismantle:'+gemId;if(busy)return;if(grade>=4&&confirmDismantle!==key){setConfirmDismantle(key);return;}setConfirmDismantle('');setBusy(key);setActionError(null);try{await onDismantle(gemId,1)}catch(error){setActionError(gameErrorText(language,error,'Could not dismantle gem.'))}finally{setBusy('')}};
+ const claimCache=async(familyId:string)=>{const key='cache:'+familyId;if(busy)return;setBusy(key);setActionError(null);try{await onClaimCache(familyId)}catch(error){setActionError(gameErrorText(language,error,'Could not claim reward.'))}finally{setBusy('')}};
  const close=()=>{if(busy)return;if(confirmCombine){setConfirmCombine('');return;}if(confirmDismantle){setConfirmDismantle('');return;}onClose();};
 
  return <GameModalSurface visible={visible} reduceMotion={state.settings.reduceMotion} onClose={close} backdropLabel={gt("Close Gem Codex")} surfaceStyle={s.surface}>
@@ -113,7 +115,7 @@ export function GemCodexModal({visible,state,onClose,onRefine,onCombine,onDisman
         const familyId=gemFamilyIdV2For(legacyFamilyId),family=familyId?gemFamilyV2(familyId):undefined;
         return <View key={legacyFamilyId} style={s.row}>
          <GemArtwork itemId={gemCodexArtIdV2(familyId??legacyFamilyId,3,true)} size={44} framed={false}/>
-         <View style={s.flex}><GameButton compact tone="secondary" title={(family?.name??legacyFamilyId)+' · '+GEM_GRADE_LABEL_V2[3]} disabled={Boolean(busy)} loading={busy==='cache:'+legacyFamilyId} onPress={()=>claimCache(legacyFamilyId)}/></View>
+         <View style={s.flex}><GameButton compact tone="secondary" title={contentText(language,family?.name??legacyFamilyId)+' · '+GEM_GRADE_LABEL_V2[3]} disabled={Boolean(busy)} loading={busy==='cache:'+legacyFamilyId} onPress={()=>claimCache(legacyFamilyId)}/></View>
         </View>;
        })}
       </>:null}
@@ -145,27 +147,27 @@ export function GemCodexModal({visible,state,onClose,onRefine,onCombine,onDisman
          {row.recommended?<Text style={s.recommended}>★ {gt("RECOMMENDED")}</Text>:null}
          {family.mergedFrom?<Text style={s.mergedTag}>{gt("MERGED")}</Text>:null}
         </View>
-        <Text style={[s.name,!row.collected&&{color:C.muted}]}>{family.name}</Text>
+        <Text style={[s.name,!row.collected&&{color:C.muted}]}>{contentText(language,family.name)}</Text>
        </View>
        {row.equipped?<Text style={s.socketed}>{row.equipped}×{gt("socketed")}</Text>:null}
        {family.kind==='effect'&&row.resonance>0?<Text style={s.resonance}>R{row.resonance}/III</Text>:null}
        <Text accessible={false} style={s.expandMark}>{expanded?'−':'+'}</Text>
       </Pressable>
-      <Text numberOfLines={expanded?undefined:2} style={[s.description,!row.collected&&{color:C.muted}]}>{family.description}</Text>
+      <Text numberOfLines={expanded?undefined:2} style={[s.description,!row.collected&&{color:C.muted}]}>{contentText(language,family.description)}</Text>
       <GradeLadder row={row} s={s} C={C}/>
       {expanded?<View style={s.details}>
        {row.highestOwned?<Text style={s.value}>{GEM_GRADE_LABEL_V2[row.highestOwned]} · {formatGemValueV2(language,family,row.highestOwned)}</Text>
         :<Text style={s.caption}>{gt("Not collected yet.")} · {GEM_GRADE_LABEL_V2[1]} {formatGemValueV2(language,family,1)}</Text>}
-       {family.secondaryDescription?<Text style={s.caption}>{family.secondaryDescription}</Text>:null}
-       {family.kind==='effect'&&family.resonance2?<Text style={s.caption}>{gt("Resonance II")}: {family.resonance2}</Text>:null}
-       {family.kind==='effect'&&family.resonance3?<Text style={s.caption}>{gt("Resonance III")}: {family.resonance3}</Text>:null}
-       <Text style={s.source}>{gt("Source")} · {family.sources.join(' · ')}</Text>
+       {family.secondaryDescription?<Text style={s.caption}>{contentText(language,family.secondaryDescription)}</Text>:null}
+       {family.kind==='effect'&&family.resonance2?<Text style={s.caption}>{gt("Resonance II")}: {contentText(language,family.resonance2)}</Text>:null}
+       {family.kind==='effect'&&family.resonance3?<Text style={s.caption}>{gt("Resonance III")}: {contentText(language,family.resonance3)}</Text>:null}
+       <Text style={s.source}>{gt("Source")} · {family.sources.map(source=>contentText(language,source)).join(' · ')}</Text>
        {family.kind==='effect'?<Text style={[s.recipe,row.recipeUnlocked?{color:C.good}:s.muted]}>{row.recipeUnlocked?gt("Recipe unlocked"):gt("Recipe not discovered")}</Text>:null}
        {row.variants.filter(variant=>variant.highestOwned).map(variant=>{
         const grade=variant.highestOwned!,gemId='gem:'+variant.familyId+':g'+grade,key='dismantle:'+gemId;
         return <View key={variant.familyId} style={s.variantRow}>
          <View style={s.flex}>
-          <Text style={s.variantName}>{variant.name} · {GEM_GRADE_LABEL_V1[grade]}</Text>
+          <Text style={s.variantName}>{contentText(language,variant.name)} · {GEM_GRADE_LABEL_V1[grade]}</Text>
           <Text style={s.caption}>{gt("Dismantle value")} · {textC(language,'{count} Gem Dust',{count:({1:1,2:3,3:8,4:22,5:60} as const)[grade]})}</Text>
          </View>
          <GameButton compact tone="secondary" title={confirmDismantle===key?gt("Confirm dismantle"):gt("Dismantle ×1")} disabled={Boolean(busy)} loading={busy===key} onPress={()=>dismantle(gemId,grade)}/>
@@ -192,7 +194,7 @@ export function GemCodexModal({visible,state,onClose,onRefine,onCombine,onDisman
        <View style={[s.artWell,{borderColor:rarityMeta(GEM_GRADE_RARITY_V2[grade]).color}]}><GemArtwork itemId={familyId?gemCodexArtIdV2(familyId,grade):recipe.output.itemId} size={44} framed={false}/></View>
        <View style={s.flex}>
         <Text style={[s.eyebrow,{color:accent}]}>{GEM_GRADE_LABEL_V2[grade].toLocaleUpperCase(language)} · {gt("ENCHANTING LV")} {recipe.level}</Text>
-        <Text style={s.name}>{GEM_GRADE_LABEL_V2[grade]} {family?.name??recipe.name} {gt("Gem")}</Text>
+        <Text style={s.name}>{GEM_GRADE_LABEL_V2[grade]} {contentText(language,family?.name??recipe.name)} {gt("Gem")}</Text>
        </View>
        <StatusDotV2 label={row.ready?gt("Ready"):gt("Blocked")} color={row.ready?C.good:C.muted}/>
       </View>
@@ -215,7 +217,7 @@ export function GemCodexModal({visible,state,onClose,onRefine,onCombine,onDisman
         <View style={[s.artWell,{borderColor:rarityMeta(GEM_GRADE_RARITY_V2[toGrade]).color}]}><GemArtwork itemId={familyId?gemCodexArtIdV2(familyId,toGrade):recipe.output.itemId} size={44} framed={false}/></View>
         <View style={s.flex}>
          <Text style={[s.eyebrow,{color:accent}]}>{GEM_GRADE_LABEL_V2[fromGrade].toLocaleUpperCase(language)} → {GEM_GRADE_LABEL_V2[toGrade].toLocaleUpperCase(language)} · {gt("ENCHANTING LV")} {recipe.level}</Text>
-         <Text style={s.name}>{GEM_GRADE_LABEL_V2[toGrade]} {family?.name??recipe.name} {gt("Gem")}</Text>
+         <Text style={s.name}>{GEM_GRADE_LABEL_V2[toGrade]} {contentText(language,family?.name??recipe.name)} {gt("Gem")}</Text>
         </View>
         <StatusDotV2 label={row.ready?gt("Ready"):gt("Blocked")} color={row.ready?C.good:C.muted}/>
        </View>

@@ -1285,4 +1285,6 @@ export const TR_GAP_ROWS:Readonly<Record<string,string>>={
  "Waiting · set a stop goal to enable handoff":"Bekliyor · geçişi açmak için bir durma hedefi belirle",
  "Open the queue to review your active goal.":"Etkin hedefini görmek için sırayı aç.",
  "Collect & stop?":"Topla ve durdur?",
+ "+{percent}% {boost}":"+%{percent} {boost}",
+ "+{percent}% {currency}":"+%{percent} {currency}",
 };

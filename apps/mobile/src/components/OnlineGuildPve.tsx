@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {AppState,Pressable,Text,View} from 'react-native';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
@@ -60,7 +61,7 @@ function ScopedGuildPve({state,numberMode='abbreviated',authoritative=false,init
  <Text accessibilityRole="header" style={{color:C.text,fontSize:17,fontWeight:'800'}}>{st('Previous weekly rewards')}</Text>
  <Text style={{color:C.muted,lineHeight:20}}>{st('This boss has rotated out. You can still claim earned milestones until the claim deadline.')}</Text>
  {expiredWeeklyRewards.map(row=><View key={row.id} style={{gap:8}}>
-  <Text style={{color:C.text,fontWeight:'700'}}>{row.name} · {st('Claim by {date}',{date:new Date(row.claimEndsAt).toLocaleDateString(language)})}</Text>
+  <Text style={{color:C.text,fontWeight:'700'}}>{contentText(language,row.name)} · {st('Claim by {date}',{date:new Date(row.claimEndsAt).toLocaleDateString(language)})}</Text>
   {guildPveView(row,clockNow).milestones.filter(m=>m.ready).map(m=><View key={m.percent} style={{flexDirection:'row',alignItems:'center',gap:8,justifyContent:'space-between'}}>
    <Text style={{color:C.muted,flex:1}}>{st('{percent}% milestone unlocked',{percent:m.percent})}</Text>
    <GameButton compact title={st('Claim')} loading={busy} disabled={busy} onPress={()=>void claim(row.id,m.percent)}/>
@@ -70,7 +71,7 @@ function ScopedGuildPve({state,numberMode='abbreviated',authoritative=false,init
  <Text accessibilityRole="header" style={{color:C.text,fontSize:17,fontWeight:'800'}}>{st('Unclaimed event rewards')}</Text>
  <Text style={{color:C.muted,lineHeight:20}}>{st('The event boss has ended. Earned rewards remain claimable until the deadline.')}</Text>
  {expiredEventRewards.map(row=><View key={row.id} style={{gap:8}}>
-  <Text style={{color:C.text,fontWeight:'700'}}>{row.name} · {st('Claim by {date}',{date:new Date(row.claimEndsAt).toLocaleDateString(language)})}</Text>
+  <Text style={{color:C.text,fontWeight:'700'}}>{contentText(language,row.name)} · {st('Claim by {date}',{date:new Date(row.claimEndsAt).toLocaleDateString(language)})}</Text>
   {guildPveView(row,clockNow).milestones.filter(m=>m.ready).map(m=><View key={m.percent} style={{flexDirection:'row',alignItems:'center',gap:8,justifyContent:'space-between'}}>
    <Text style={{color:C.muted,flex:1}}>{st('{percent}% milestone unlocked',{percent:m.percent})}</Text>
    <GameButton compact title={st('Claim')} loading={busy} disabled={busy} onPress={()=>void claim(row.id,m.percent)}/>

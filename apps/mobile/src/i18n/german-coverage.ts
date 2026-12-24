@@ -284,7 +284,7 @@ export const germanGameplayCoverage: Readonly<Record<string,string>>={
   "Observatory Elite": "Observatorium-Elite",
   "The Sand Tyrant": "Der Sandtyrann",
   "A representative Sunscar patrol encounter using your verified current loadout.": "Eine typische Sunscar-Patrouille mit deiner aktuell geprüften Ausrüstung.",
-  "Hunt the Sunspine Scorpion elite. Eligible clears advance the ZONE_007 Gem pity track.": "Jage den Elite-Sunspine-Skorpion. Gewertete Siege erhöhen den garantierten Edelsteinfortschritt für ZONE_007.",
+  "Hunt the Sunspine Scorpion elite. Eligible clears advance the Scorchwind Flats Gem pity track.": "Jage den Elite-Sunspine-Skorpion. Gewertete Siege erhöhen den garantierten Edelsteinfortschritt für Scorchwind Flats.",
   "Challenge the Shimmer Wraith elite and its arcane pressure.": "Fordere den Elite-Schimmergeist und seine arkane Macht heraus.",
   "Face the Void Lens elite beneath the Buried Observatory.": "Stelle dich der Elite-Leerlinse unter dem Verschütteten Observatorium.",
   "Sunscar regional boss. Verified victories can award Grade III Effect Gems, recipes and Regional Catalysts.": "Regionalboss von Sunscar. Gewertete Siege können Effektedelsteine des Grades III, Rezepte und regionale Katalysatoren gewähren.",
@@ -982,7 +982,7 @@ export function germanCoverageText(source:string):string|undefined{
  if(source.endsWith(' Blueprint')){
   const toolName=source.slice(0,-' Blueprint'.length);
   const localizedTool=germanGameplayCoverage[toolName];
-  if(localizedTool)return localizedTool+'-Bauplan';
+  if(localizedTool)return 'Bauplan: '+localizedTool;
  }
  const exact=germanGameplayCoverage[source];
  if(exact!==undefined)return exact;

@@ -17,7 +17,7 @@ export const APP_SHELL_MESSAGES={
  'Account Bonuses':['Kontoboni','Bonificaciones de cuenta','Accountbonussen','Bonus account','Bonus de compte'],
  'Mastery Hall':['Meisterhalle','Sala de maestría','Meesterschapshal','Sala della maestria','Hall de maîtrise'],
  'Companions':['Gefährten','Compañeros','Metgezellen','Compagni','Compagnons'],
- 'Dungeon':['Verlies','Mazmorra','Kerker','Spedizione sotterranea','Donjon'],
+ 'Dungeon':['Dungeon','Mazmorra','Kerker','Dungeon','Donjon'],
  'Empty':['Leer','Vacío','Leeg','Vuoto','Vide'],
  'Combat':['Kampf','Combate','Gevecht','Combattimento','Combat'],
  'Social':['Soziales','Social','Sociaal','Sociale','Communauté'],

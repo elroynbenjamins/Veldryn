@@ -1,3 +1,4 @@
+import {gameErrorText} from '../i18n/game-error-text';
 import {gameAlert} from '../core/game-alerts';
 import {useChatViewportStyle} from './ChatViewport';
 import {useSocialText} from '../i18n/social';
@@ -22,7 +23,6 @@ import {useChatFeed} from '../online/useChatFeed';
 import {CHAT_MAX_EMOTES_PER_MESSAGE,chatEmoteCount,chatUnavailableEmoteIds} from '../core/chat-emotes';
 import {guildChatCommandKey,guildChatState,guildRoster,markSocialChatRead,sendGuildChat,type GuildChatMessage,type GuildChatState} from '../online/social';
 import {chatMentionQueryAtEnd} from '../core/chat-mentions';
-import {readableError} from '../core/readable-error';
 
 export function GuildChat({playerState,language,currentPlayerName,unlockedEmoteIds=[],trayIds=[],bodyPresentation='male',onTrayChange,onManageEmotes,firstUnreadMessageId,onRead,reduceMotion=false,active=true,embedded=false,onTitleChange}:{playerState?:GameState;language:Language;currentPlayerName?:string;unlockedEmoteIds?:readonly string[];trayIds?:readonly string[];bodyPresentation?:'male'|'female';onTrayChange?:(ids:string[])=>void|Promise<void>;onManageEmotes?:()=>void;firstUnreadMessageId?:string;onRead?:()=>void;reduceMotion?:boolean;active?:boolean;embedded?:boolean;onTitleChange?:(title:string)=>void}){
  const st=useSocialText(),viewportStyle=useChatViewportStyle();
@@ -73,7 +73,7 @@ export function GuildChat({playerState,language,currentPlayerName,unlockedEmoteI
   const request=pending.current;
   sending.current=true;setBusy(true);setError('');
   try{await sendGuildChat(clean,request.key);if(currentScope.current!==scope||pending.current!==request)return;setBody(previous=>previous.trim()===clean?'':previous);pending.current=null;await load();}
-  catch(reason){if(currentScope.current===scope&&pending.current===request)setError(readableError(reason,st("Message failed. Try again.")))}
+  catch(reason){if(currentScope.current===scope&&pending.current===request)setError(gameErrorText(language,reason,"Message failed. Try again."))}
   finally{sending.current=false;setBusy(false)}
  };
 

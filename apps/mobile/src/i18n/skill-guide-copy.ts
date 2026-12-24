@@ -193,18 +193,18 @@ const COPY:Record<Language,Record<SkillGuideId,readonly [string,string,string,st
       "Charakterstufe und Klassenfertigkeiten sind getrennte Systeme."
     ],
     "companion-mastery": [
-      "Begleitermeisterschaft",
-      "Kontoweiter Fortschritt für alle Begleiter.",
+      "Gefährtenmeisterschaft",
+      "Kontoweiter Fortschritt für alle Gefährten.",
       "Hole Belohnungen aus abgeschlossenen Erkundungsmissionen und vom Trainingsplatz ab.",
-      "Verbessere Begleiterwerte, erhaltene EP und Hilfseffekte.",
+      "Verbessere Gefährtenwerte, erhaltene EP und Hilfseffekte.",
       "Die Meisterschaft gilt für alle Charaktere; Gebäudeausbau ist separat."
     ],
     "companion": [
-      "Begleitertraining",
+      "Gefährtentraining",
       "Eine Zufluchtsanlage, keine Charakterfertigkeit.",
       "Verbessere den Trainingsplatz und hole angesammelte Trainingstage ab.",
-      "Gib untätigen Begleitern EP, ohne sie kämpfen zu lassen.",
-      "Beschäftigte Begleiter trainieren nicht; die Anlage hat drei Stufen."
+      "Gib untätigen Gefährten EP, ohne sie kämpfen zu lassen.",
+      "Beschäftigte Gefährten trainieren nicht; die Anlage hat drei Stufen."
     ]
   },
   "es": {

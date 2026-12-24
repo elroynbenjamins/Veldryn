@@ -1,3 +1,4 @@
+import {gameErrorText} from '../i18n/game-error-text';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {accountText,accountError,accountDuration} from '../i18n/account';
 import {characterRosterText} from '../i18n/character-roster';
@@ -90,7 +91,7 @@ export function ActivityOverviewScreen({state,now,accountId,onSwitch,onCreate,on
   switchLock.current=id;setSwitchingId(id);setSwitchError('');
   Keyboard.dismiss();close();
   try{await onSwitch(id);}
-  catch(e){if(!serverGameplayEnabled)setSwitchError(e instanceof Error?e.message:'Character switch was not confirmed.');}
+  catch(e){if(!serverGameplayEnabled)setSwitchError(gameErrorText(language,e,'Character switch was not confirmed.'));}
   finally{switchLock.current=null;setSwitchingId(null);}
  };
  const remove=async(recreate:boolean)=>{
@@ -100,7 +101,7 @@ export function ActivityOverviewScreen({state,now,accountId,onSwitch,onCreate,on
    await onDelete(target.character.id,confirmation);
    setManagingId(undefined);setConfirmation('');setShowDeleteOptions(false);setShowDeleteDetails(false);
    if(recreate)onCreate?.();
-  }catch(e){setError(e instanceof Error?e.message:"Character could not be deleted.");}
+  }catch(e){setError(gameErrorText(language,e,"Character could not be deleted."));}
   finally{setBusy(false);}
  };
  return <>

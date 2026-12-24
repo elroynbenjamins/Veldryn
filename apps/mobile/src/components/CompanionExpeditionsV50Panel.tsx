@@ -1,5 +1,6 @@
+import {gameErrorText} from '../i18n/game-error-text';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
-import {companionContent,companionMessage,companionTranslator,companionLabel,companionError} from '../i18n/companions';
+import {companionContent,companionTranslator,companionLabel,companionError} from '../i18n/companions';
 import {companionMissionDisplayName,companionMissionMaterialName} from '../i18n/companion-missions-de';
 import {localizedItemName} from '../i18n/starter-item-names';
 import {formatLocalizedNumber} from '../i18n/translator';
@@ -112,7 +113,7 @@ export function CompanionExpeditionsV50Panel({state,now,onCommand}:{state:GameSt
    if(actionLock.current)return false;
    actionLock.current=true;setBusy(true);setMessage('');
    try{await onCommand(command);return true;}
-   catch(error){setMessage(error instanceof Error?error.message:t('Unable to complete action.'));return false;}
+   catch(error){setMessage(gameErrorText(language,error,'Unable to complete action.'));return false;}
    finally{actionLock.current=false;setBusy(false);}
  };
  const claim=async(id:string)=>{pendingClaim.current=id;const ok=await execute({type:'companion_assignment_claim',args:{id}});if(!ok)pendingClaim.current=null;};
@@ -212,7 +213,7 @@ export function CompanionExpeditionsV50Panel({state,now,onCommand}:{state:GameSt
     <Text style={s.meta}>{t('Recommended Power {value0}',{value0:fmt(mission.recommendedPower)})}</Text>
    </View></CompanionDisclosure>
   </>:null}
-  {message?<Text accessibilityLiveRegion="polite" style={[s.message,message===t('Expedition started')?s.good:s.warning]}>{companionMessage(language,message)}</Text>:null}
+  {message?<Text accessibilityLiveRegion="polite" style={[s.message,message===t('Expedition started')?s.good:s.warning]}>{message}</Text>:null}
   <GameModalSurface visible={teamPickerOpen} onClose={()=>setTeamPickerOpen(false)} reduceMotion={state.settings.reduceMotion} surfaceStyle={{maxHeight:windowHeight*.88}}>
    <GameModalHeader domain="companions" title={t('Choose Team')} onClose={()=>setTeamPickerOpen(false)}/>
    <View style={s.modalContent}><View style={s.between}><Text style={s.meta}>{safeTeam.length}/{mission.maxCompanions} {t('selected')} · {t('minimum')} {mission.minCompanions}</Text><Text style={s.itemTitle}>{t('Power')} {fmt(power)}</Text></View><ScrollView style={{flexShrink:1}} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.modalScroll}>
@@ -238,7 +239,7 @@ export function CompanionExpeditionsV50Panel({state,now,onCommand}:{state:GameSt
   <GameModalSurface visible={confirmOpen} presentation="dialog" dismissOnBackdrop={!busy} onClose={()=>!busy&&setConfirmOpen(false)} reduceMotion={state.settings.reduceMotion}>
    <GameModalHeader domain="companions" title={t('Confirm Expedition')} onClose={()=>!busy&&setConfirmOpen(false)} closeDisabled={busy}/>
    <View style={s.modalContent}><Text style={s.itemTitle}>{missionName(mission.id,mission.name)}</Text><Text style={s.meta}>{duration(mission.durationMs)} · {safeTeam.length} {t('companions')} · {requiredStamina} {t('Stamina')}</Text>
-    {rewards(mission)}<View style={s.divider}/><View style={s.between}><Text style={s.eyebrow}>{t('COST')}</Text>{cost(mission)}</View>{message?<Text accessibilityLiveRegion="polite" style={s.warning}>{companionMessage(language,message)}</Text>:null}<View style={s.modalActions}><GameButton tone="secondary" title={t('Cancel')} disabled={busy} onPress={()=>setConfirmOpen(false)}/><GameButton title={t('Start Expedition')} loading={busy} disabled={!canSend} onPress={start}/></View>
+    {rewards(mission)}<View style={s.divider}/><View style={s.between}><Text style={s.eyebrow}>{t('COST')}</Text>{cost(mission)}</View>{message?<Text accessibilityLiveRegion="polite" style={s.warning}>{message}</Text>:null}<View style={s.modalActions}><GameButton tone="secondary" title={t('Cancel')} disabled={busy} onPress={()=>setConfirmOpen(false)}/><GameButton title={t('Start Expedition')} loading={busy} disabled={!canSend} onPress={start}/></View>
    </View>
   </GameModalSurface>
   <GameModalSurface visible={!!claimedReward} presentation="dialog" onClose={()=>setClaimedReward(null)} reduceMotion={state.settings.reduceMotion}>

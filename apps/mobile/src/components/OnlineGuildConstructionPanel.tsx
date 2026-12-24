@@ -1,3 +1,7 @@
+import {contentText} from '../i18n/content-text';
+import type {Language} from '../i18n/languages';
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {gameErrorText} from '../i18n/game-error-text';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {useGuildConstructionUiText} from '../i18n/guild-construction-ui';
 import {Image,Pressable,StyleSheet,Text,TextInput,View,useWindowDimensions} from 'react-native';
@@ -26,9 +30,10 @@ const BUILDINGS=[
  {id:'war_room',title:'War Room',art:'raid_memorial' as const},
  {id:'expedition',title:'Lodge',art:'expedition_board' as const},
 ] as const;
-function resourceName(key:string){
- if(key==='gold')return 'Gold';
- return guildUpgradeComponentName(key)??key.toLowerCase().split('_').map(word=>word.charAt(0).toUpperCase()+word.slice(1)).join(' ');
+function resourceNameIn(language:Language,key:string){
+ if(key==='gold')return contentText(language,'Gold');
+ const component=guildUpgradeComponentName(key);
+ return component!==undefined?contentText(language,component):contentText(language,key.toLowerCase().split('_').map(word=>word.charAt(0).toUpperCase()+word.slice(1)).join(' '));
 }
 
 /** Server-owned gold/items are deducted only inside the atomic donation RPC.
@@ -44,6 +49,7 @@ export function OnlineGuildConstructionPanel({
  initialSelection?:{templateId:string;resourceId:string};
  onOpenBank?:(resourceId:string,building:string,selection:{templateId:string;resourceId:string})=>void;
 }){
+ const language=useGameLanguage(),resourceName=(key:string)=>resourceNameIn(language,key);
  const ui=useGuildConstructionUiText(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]),{width,fontScale}=useWindowDimensions(),quest=gameplayAccentV2(C,'quests');
  const compactLayout=width<390||fontScale>=1.25;
  const [selected,setSelected]=useState<{templateId:string;resourceId:string}|null>(initialSelection??null);
@@ -68,7 +74,7 @@ export function OnlineGuildConstructionPanel({
  useEffect(()=>{
   let active=true;
   void pendingGuildConstructionDonation().then(value=>{if(active)setPending(value);})
-   .catch(reason=>{if(active)setError(reason instanceof Error?reason.message:ui('Could not restore pending donation.'));});
+   .catch(reason=>{if(active)setError(gameErrorText(language,reason,'Could not restore pending donation.'));});
   return()=>{active=false;};
  },[]);
  const donate=async(input:{templateId:string;resourceId:string;amount:number})=>{
@@ -84,7 +90,7 @@ export function OnlineGuildConstructionPanel({
    if(mounted.current&&sync.some(result=>result.status==='rejected'))setError(ui('Current Guild Construction prices are unavailable. Refresh before funding.'));
   }catch(reason){
    if(!mounted.current)return;
-   setError(reason instanceof Error?reason.message:ui('Donation could not be confirmed. Retry your saved request.'));
+   setError(gameErrorText(language,reason,'Donation could not be confirmed. Retry your saved request.'));
    try{const saved=await pendingGuildConstructionDonation();if(mounted.current)setPending(saved);}catch{/* Retain existing receipt state. */}
   }finally{writeLock.current=false;if(mounted.current)setBusy(false);}
  };
@@ -97,7 +103,7 @@ export function OnlineGuildConstructionPanel({
   ui('Discard pending donation?'),
   ui('Only discard after checking Guild Construction and your balances. If the earlier request succeeded, a new request could spend resources again.'),
   [{text:ui('Keep request'),style:'cancel'},
-   {text:ui('Discard local retry'),style:'destructive',onPress:()=>{if(mounted.current&&!writeLock.current)void discardPendingGuildConstructionDonation().then(()=>{if(mounted.current)setPending(null)}).catch(reason=>{if(mounted.current)setError(String(reason))})}}],
+   {text:ui('Discard local retry'),style:'destructive',onPress:()=>{if(mounted.current&&!writeLock.current)void discardPendingGuildConstructionDonation().then(()=>{if(mounted.current)setPending(null)}).catch(reason=>{if(mounted.current)setError(gameErrorText(language,reason,'Action failed. Please try again.'))})}}],
  );
  return <View style={s.root}>
   <SectionHeadingV2 domain="social">{ui('Build something together')}</SectionHeadingV2>
@@ -173,7 +179,7 @@ export function OnlineGuildConstructionPanel({
    </View>;
   })}
   <View style={s.roadmap}><SectionHeadingV2 domain="social">{ui('Upgrade roadmap')}</SectionHeadingV2></View>
-  {GUILD_CONSTRUCTION_BLUEPRINTS.filter(plan=>plan.id.startsWith('construction_'+selectedBuilding+'_')&&!snapshot.constructionTemplates.some(template=>template.id===plan.id&&template.enabled)).map(plan=><View key={plan.id} style={s.lockedTier}><View style={[s.head,compactLayout&&s.compactHead]}><Text style={s.projectName}>{plan.name}</Text><Text style={[s.levelTag,{color:quest}]}>{ui('Guild Lv {level}',{level:plan.requiredGuildLevel})}</Text></View><Text style={s.planBenefit}>{plan.benefit}</Text><View style={s.rewardRow}><View style={[s.dot,{backgroundColor:C.muted}]}/><Text style={s.projectMeta}>{ui('Coming soon')}</Text></View></View>)}
+  {GUILD_CONSTRUCTION_BLUEPRINTS.filter(plan=>plan.id.startsWith('construction_'+selectedBuilding+'_')&&!snapshot.constructionTemplates.some(template=>template.id===plan.id&&template.enabled)).map(plan=><View key={plan.id} style={s.lockedTier}><View style={[s.head,compactLayout&&s.compactHead]}><Text style={s.projectName}>{contentText(language,plan.name)}</Text><Text style={[s.levelTag,{color:quest}]}>{ui('Guild Lv {level}',{level:plan.requiredGuildLevel})}</Text></View><Text style={s.planBenefit}>{contentText(language,plan.benefit)}</Text><View style={s.rewardRow}><View style={[s.dot,{backgroundColor:C.muted}]}/><Text style={s.projectMeta}>{ui('Coming soon')}</Text></View></View>)}
  </View>;
 }
 function styles(C:ThemeColors){return StyleSheet.create({

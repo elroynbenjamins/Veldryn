@@ -92,7 +92,7 @@ export const progressionTranslationRows = {
   "Weekly challenges · progress counts automatically": ["Wochenaufgaben · Fortschritt zählt automatisch","Desafíos semanales · el progreso cuenta automáticamente","Weekuitdagingen · voortgang telt automatisch","Sfide settimanali · i progressi contano automaticamente","Défis hebdomadaires · progression comptée automatiquement"],
   "Daily contracts": ["Tägliche Aufträge","Contratos diarios","Dagelijkse contracten","Contratti giornalieri","Contrats quotidiens"],
   "FEATURED REWARD": ["BESONDERE BELOHNUNG","RECOMPENSA DESTACADA","UITGELICHTE BELONING","RICOMPENSA IN EVIDENZA","RÉCOMPENSE À LA UNE"],
-  "Permanent companion": ["Dauerhafter Begleiter","Compañero permanente","Permanente metgezel","Compagno permanente","Compagnon permanent"],
+  "Permanent companion": ["Dauerhafter Gefährte","Compañero permanente","Permanente metgezel","Compagno permanente","Compagnon permanent"],
   "View reward track": ["Belohnungspfad ansehen","Ver ruta de recompensas","Beloningspad bekijken","Vedi percorso ricompense","Voir le parcours de récompenses"],
   "Available in the event shop": ["Im Eventladen erhältlich","Disponible en la tienda del evento","Verkrijgbaar in de evenementwinkel","Disponibile nel negozio evento","Disponible dans la boutique de l’événement"],
   "Event collection reward": ["Event-Sammelbelohnung","Recompensa de colección del evento","Evenementverzamelbeloning","Ricompensa collezione evento","Récompense de collection de l’événement"],
@@ -102,12 +102,12 @@ export const progressionTranslationRows = {
   "Your location controls which enemies and gathering activities are available.": ["Dein Standort bestimmt die verfügbaren Gegner und Sammelaktivitäten.","Tu ubicación determina los enemigos y las actividades de recolección disponibles.","Je locatie bepaalt welke vijanden en verzamelactiviteiten beschikbaar zijn.","La tua posizione determina i nemici e le attività di raccolta disponibili.","Votre position détermine les ennemis et les activités de récolte disponibles."],
   "Current Region": ["Aktuelle Region","Región actual","Huidige regio","Regione attuale","Région actuelle"],
   "CURRENT REGION": ["AKTUELLE REGION","REGIÓN ACTUAL","HUIDIGE REGIO","REGIONE ATTUALE","RÉGION ACTUELLE"],
-  "Dungeon": ["Verlies","Mazmorra","Kerker","Spedizione","Donjon"],
-  "DUNGEONS": ["VERLIESE","MAZMORRAS","KERKERS","SPEDIZIONI","DONJONS"],
+  "Dungeon": ["Dungeon","Mazmorra","Kerker","Dungeon","Donjon"],
+  "DUNGEONS": ["DUNGEONS","MAZMORRAS","KERKERS","DUNGEON","DONJONS"],
   "Expedition staging": ["Expeditionsvorbereitung","Preparación de expedición","Expeditievoorbereiding","Preparazione spedizione","Préparation d'expédition"],
   "Build a party with Echoes and run online Q-Mode expeditions from the current region.": ["Bilde eine Gruppe mit Echoes und starte Online-Expeditionen im Q-Mode aus der aktuellen Region.","Forma un grupo con Ecos y emprende expediciones en línea en Q-Mode desde la región actual.","Vorm een groep met Echoes en begin online Q-Mode-expedities vanuit de huidige regio.","Forma un gruppo con Echoes e avvia spedizioni online Q-Mode dalla regione attuale.","Formez un groupe avec Echoes et lancez des expéditions en ligne Q-Mode depuis la région actuelle."],
-  "Open Dungeons": ["Verliese öffnen","Abrir mazmorras","Kerkers openen","Apri spedizioni","Ouvrir les donjons"],
-  "Dungeons are available when online play is configured.": ["Verliese sind verfügbar, sobald das Online-Spiel eingerichtet ist.","Las mazmorras están disponibles al configurar el juego en línea.","Kerkers zijn beschikbaar zodra online spelen is ingesteld.","Le spedizioni sono disponibili quando il gioco online è configurato.","Les donjons sont disponibles une fois le jeu en ligne configuré."],
+  "Open Dungeons": ["Dungeons öffnen","Abrir mazmorras","Kerkers openen","Apri i dungeon","Ouvrir les donjons"],
+  "Dungeons are available when online play is configured.": ["Dungeons sind verfügbar, sobald das Online-Spiel eingerichtet ist.","Las mazmorras están disponibles al configurar el juego en línea.","Kerkers zijn beschikbaar zodra online spelen is ingesteld.","Le spedizioni sono disponibili quando il gioco online è configurato.","Les donjons sont disponibles une fois le jeu en ligne configuré."],
   "OBJECTIVE ROUTE": ["ZIELROUTE","RUTA DEL OBJETIVO","DOELROUTE","PERCORSO OBIETTIVO","ITINÉRAIRE DE L'OBJECTIF"],
   "TRAVEL ELSEWHERE": ["ANDERSWOHIN REISEN","VIAJAR A OTRO LUGAR","ELDERS HEEN REIZEN","VIAGGIA ALTROVE","VOYAGER AILLEURS"],
   "NEXT REGION UNLOCK": ["NÄCHSTE REGIONSFREISCHALTUNG","PRÓXIMA REGIÓN","VOLGENDE REGIO","PROSSIMA REGIONE","PROCHAINE RÉGION"],
@@ -331,7 +331,7 @@ export const progressionTranslationRows = {
   "Opening day": ["Eröffnungstag","Día inaugural","Openingsdag","Giorno di apertura","Jour d'ouverture"],
   "Choose a project · claim gift": ["Projekt wählen · Geschenk abholen","Elige proyecto · reclama regalo","Kies project · haal geschenk op","Scegli progetto · ritira dono","Choisir un projet · récupérer un cadeau"],
   "Festival finale": ["Festivalfinale","Final del festival","Festivalfinale","Finale del festival","Finale du festival"],
-  "Final companion": ["Finaler Begleiter","Compañero final","Laatste metgezel","Compagno finale","Compagnon final"],
+  "Final companion": ["Finaler Gefährte","Compañero final","Laatste metgezel","Compagno finale","Compagnon final"],
   "Meter milestone": ["Fortschrittsmeilenstein","Hito de progreso","Voortgangsmijlpaal","Traguardo progresso","Jalon de progression"],
   "Activity reward": ["Aktivitätsbelohnung","Recompensa de actividad","Activiteitsbeloning","Ricompensa attività","Récompense d'activité"],
   "Boss window": ["Bosszeitfenster","Ventana del jefe","Baasvenster","Finestra boss","Créneau du boss"],
@@ -373,7 +373,7 @@ export const progressionTranslationRows = {
   "Personal event momentum": ["Persönlicher Eventfortschritt","Progreso personal del evento","Persoonlijke evenementvoortgang","Progresso personale evento","Progression personnelle de l'événement"],
   "COMMUNITY MOMENTUM": ["GEMEINSCHAFTSFORTSCHRITT","IMPULSO COMUNITARIO","GEMEENSCHAPSVOORTGANG","PROGRESSO COMUNITÀ","PROGRESSION COMMUNAUTAIRE"],
   "Community event momentum": ["Gemeinschaftlicher Eventfortschritt","Progreso comunitario del evento","Gemeenschappelijke evenementvoortgang","Progresso comunitario evento","Progression communautaire de l'événement"],
-  "Give to equipped companion": ["Ausgerüstetem Begleiter geben","Dar al compañero equipado","Aan uitgeruste metgezel geven","Dai al compagno equipaggiato","Donner au compagnon équipé"],
+  "Give to equipped companion": ["Ausgerüstetem Gefährten geben","Dar al compañero equipado","Aan uitgeruste metgezel geven","Dai al compagno equipaggiato","Donner au compagnon équipé"],
   "Duration full": ["Maximale Dauer","Duración máxima","Maximale duur","Durata massima","Durée maximale"],
   "FINAL CLAIM CHECKLIST": ["LETZTE ABHOLLISTE","LISTA FINAL DE RECOMPENSAS","LAATSTE OPHAALLIJST","ELENCO FINALE RISCOSSIONI","LISTE FINALE DE RÉCUPÉRATION"],
   "Finish before the event archives": ["Vor der Archivierung abschließen","Termina antes de archivar el evento","Voltooi vóór archivering","Termina prima dell'archiviazione","Terminer avant l'archivage"],
@@ -391,7 +391,7 @@ export const progressionTranslationRows = {
   "LIVE": ["LIVE","EN VIVO","LIVE","LIVE","EN DIRECT"],
   "OFFLINE": ["OFFLINE","SIN CONEXIÓN","OFFLINE","OFFLINE","HORS LIGNE"],
   "CLOSED": ["GESCHLOSSEN","CERRADO","GESLOTEN","CHIUSO","FERMÉ"],
-  "DUNGEON": ["VERLIES","MAZMORRA","KERKER","SPEDIZIONE","DONJON"],
+  "DUNGEON": ["DUNGEON","MAZMORRA","KERKER","DUNGEON","DONJON"],
   "Event details": ["Eventdetails","Detalles del evento","Evenementdetails","Dettagli evento","Détails de l'événement"],
   "SEASONAL EXPEDITION": ["SAISONALE EXPEDITION","EXPEDICIÓN DE TEMPORADA","SEIZOENSEXPEDITIE","SPEDIZIONE STAGIONALE","EXPÉDITION SAISONNIÈRE"],
   "SEASONAL CO-OP EXPEDITION": ["SAISONALE KOOP-EXPEDITION","EXPEDICIÓN COOPERATIVA DE TEMPORADA","COÖPERATIEVE SEIZOENSEXPEDITIE","SPEDIZIONE COOPERATIVA STAGIONALE","EXPÉDITION COOPÉRATIVE SAISONNIÈRE"],
@@ -808,7 +808,7 @@ export const progressionTranslationRows = {
   "Contribute at least 100 to qualify for shared reward claims. Personal rewards never depend on community progress.": ["Trage mindestens 100 bei, um gemeinsame Belohnungen abzuholen. Persönliche Belohnungen hängen nie vom Gemeinschaftsfortschritt ab.","Contribuye al menos 100 para reclamar recompensas compartidas. Las personales nunca dependen del progreso comunitario.","Draag minstens 100 bij voor gedeelde beloningen. Persoonlijke beloningen hangen nooit af van gemeenschapsvoortgang.","Contribuisci almeno 100 per le ricompense comuni. Le ricompense personali non dipendono mai dal progresso comune.","Contribuez au moins 100 pour récupérer les récompenses communes. Les récompenses personnelles ne dépendent jamais de la progression commune."],
   "EVENT CANDY · THREE UTILITY TRACKS": ["EVENTSÜSSIGKEITEN · DREI NUTZENSPFADE","DULCES DEL EVENTO · TRES VÍAS DE UTILIDAD","EVENEMENTSNOEP · DRIE NUTSPADEN","DOLCI EVENTO · TRE PERCORSI UTILITÀ","BONBONS D'ÉVÉNEMENT · TROIS VOIES UTILITAIRES"],
   "Each event reuses the same balanced candy set with a different seasonal name and visual. Combat candy affects ordinary regional PvE only.": ["Jedes Event verwendet dieselben ausgewogenen Süßigkeiten mit anderem Saisonnamen und Aussehen. Kampfsüßigkeiten wirken nur im normalen regionalen PvE.","Cada evento reutiliza dulces equilibrados con distinto nombre y aspecto. Los dulces de combate solo afectan al PvE regional normal.","Elk evenement gebruikt dezelfde gebalanceerde snoepjes met een andere naam en uiterlijk. Gevechtssnoep werkt alleen in normaal regionaal PvE.","Ogni evento riusa gli stessi dolci bilanciati con nomi e aspetti diversi. I dolci da combattimento valgono solo nel PvE regionale normale.","Chaque événement réutilise les mêmes bonbons équilibrés avec des noms et visuels différents. Les bonbons de combat affectent uniquement le PvE régional normal."],
-  "Seasonal dungeon earning is closed during claim grace; only already-earned rewards and settlement remain available.": ["Saisonverliese gewähren in der Nachfrist keine neuen Belohnungen; nur bereits verdiente Belohnungen und Abrechnung bleiben verfügbar.","Las mazmorras no generan recompensas durante la prórroga; solo quedan las ya obtenidas y su liquidación.","Seizoenskerkers geven tijdens de ophaaltermijn geen nieuwe beloningen; alleen verdiende beloningen en afrekening blijven beschikbaar.","Le spedizioni non danno nuove ricompense nella proroga; restano solo quelle già ottenute e il conteggio.","Les donjons saisonniers ne donnent plus de gains pendant le délai ; seules les récompenses acquises et leur décompte restent disponibles."],
+  "Seasonal dungeon earning is closed during claim grace; only already-earned rewards and settlement remain available.": ["Saisondungeons gewähren in der Nachfrist keine neuen Belohnungen; nur bereits verdiente Belohnungen und Abrechnung bleiben verfügbar.","Las mazmorras no generan recompensas durante la prórroga; solo quedan las ya obtenidas y su liquidación.","Seizoenskerkers geven tijdens de ophaaltermijn geen nieuwe beloningen; alleen verdiende beloningen en afrekening blijven beschikbaar.","Le spedizioni non danno nuove ricompense nella proroga; restano solo quelle già ottenute e il conteggio.","Les donjons saisonniers ne donnent plus de gains pendant le délai ; seules les récompenses acquises et leur décompte restent disponibles."],
   "Route choices, reconnect state, and settlement are stored online after each decision.": ["Routenwahl, Wiederverbindungsstatus und Abrechnung werden nach jeder Entscheidung online gespeichert.","Las rutas, el estado de reconexión y la liquidación se guardan en línea tras cada decisión.","Routekeuzes, herverbindingsstatus en afrekening worden na elke beslissing online opgeslagen.","Percorsi, stato di riconnessione e conteggio vengono salvati online dopo ogni scelta.","Les choix de route, l'état de reconnexion et le décompte sont enregistrés en ligne après chaque décision."],
   "Online co-op transport is unavailable on this build or connection. Normal event activities, contracts, progression and rewards remain available.": ["Online-Koop ist in dieser Version oder Verbindung nicht verfügbar. Normale Eventaktivitäten, Aufträge, Fortschritt und Belohnungen bleiben verfügbar.","El cooperativo en línea no está disponible en esta versión o conexión. Las actividades, contratos, progreso y recompensas normales siguen disponibles.","Online coöp is niet beschikbaar in deze versie of verbinding. Normale activiteiten, opdrachten, voortgang en beloningen blijven beschikbaar.","La cooperativa online non è disponibile in questa versione o connessione. Attività, contratti, progressi e ricompense normali restano disponibili.","La coopération en ligne est indisponible sur cette version ou connexion. Activités, contrats, progression et récompenses normaux restent disponibles."],
   "Return each event day for a free gift. The seven-day reward cycle repeats, and missed days do not break a streak.": ["Kehre an jedem Eventtag für ein kostenloses Geschenk zurück. Der siebentägige Zyklus wiederholt sich; verpasste Tage unterbrechen keine Serie.","Vuelve cada día del evento para un regalo gratis. El ciclo de siete días se repite y faltar no rompe ninguna racha.","Kom elke evenementdag terug voor een gratis geschenk. De zevendaagse cyclus herhaalt zich en gemiste dagen verbreken geen reeks.","Torna ogni giorno per un dono gratuito. Il ciclo di sette giorni si ripete e i giorni saltati non interrompono serie.","Revenez chaque jour pour un cadeau gratuit. Le cycle de sept jours se répète et les jours manqués ne brisent aucune série."],
@@ -904,7 +904,7 @@ export const progressionTranslationRows = {
   "Mythic": ["Mythisch","Mítico","Mythisch","Mitico","Mythique"],
   "Legendary": ["Legendär","Legendario","Legendarisch","Leggendario","Légendaire"],
   "Pet": ["Haustier","Mascota","Huisdier","Animale","Familier"],
-  "Companion": ["Begleiter","Compañero","Metgezel","Compagno","Compagnon"],
+  "Companion": ["Gefährten","Compañero","Metgezel","Compagno","Compagnon"],
   "Title": ["Titel","Título","Titel","Titolo","Titre"],
   "Emote": ["Emote","Gesto","Emote","Emote","Émote"],
   "Background": ["Hintergrund","Fondo","Achtergrond","Sfondo","Arrière-plan"],
@@ -991,7 +991,7 @@ export function progressionTravelReason(language:Language,reason:string):string{
   match=/^Complete (.+) scouting to discover the route to (.+)$/.exec(reason);
   if(match)return progressionT(language,"Complete {source} scouting to discover the route to {region}",{source:match[1],region:match[2]});
   match=/^(.+) is still in development$/.exec(reason);
-  return match?progressionT(language,"{region} is still in development",{region:match[1]}):reason;
+  return match?progressionT(language,"{region} is still in development",{region:match[1]}):progressionText(language,reason);
 }
 
 /** Authored environment labels/effects only; named seasons and Bloomwind stay English. */

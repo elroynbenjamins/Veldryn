@@ -1,3 +1,4 @@
+import {unitLabel} from '../i18n/unit-labels';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {progressionT,progressionText,type ProgressionKey} from '../i18n/progression';
 import {StyleSheet,Text,View} from 'react-native';
@@ -18,7 +19,7 @@ export function QuestReward({gold,xp,itemId,quantity=1,essence=0,bondstones=0,ti
 
   return <View style={[s.root,rarityColor?{borderColor:rarityColor,borderLeftWidth:3}:undefined]}>
     <Text style={s.label}>{p(label)}</Text>
-    <View style={s.currencies}><View style={s.currency}><View accessible={false} importantForAccessibility="no-hide-descendants"><GoldIcon size={20}/></View><Text style={s.gold}>{gold} {t("Gold")}</Text></View>{xp!==undefined&&<Text style={s.xp}>{xp} XP</Text>}</View>
+    <View style={s.currencies}><View style={s.currency}><View accessible={false} importantForAccessibility="no-hide-descendants"><GoldIcon size={20}/></View><Text style={s.gold}>{gold} {t("Gold")}</Text></View>{xp!==undefined&&<Text style={s.xp}>{xp} {unitLabel(language,'XP')}</Text>}</View>
     {itemId&&<View style={s.item}><View accessible={false} importantForAccessibility="no-hide-descendants"><ItemArtwork itemId={itemId} size={40}/></View><Text style={s.name}>{quantity}× {localizedItemName(language,itemId)}</Text></View>}
     {titleName?<Text style={s.xp}>{p('Permanent title')}: {titleName}</Text>:null}
     {essence>0&&<View style={s.item}><ResourceIcon resourceId="essence" size={32}/><Text style={s.name}>{essence}× {p('Companion Essence')}</Text></View>}

@@ -11,5 +11,6 @@ function run(file,args=[],cwd=root){
 }
 run(path.join(app,'node_modules/typescript/lib/tsc.js'),['--noEmit'],app);
 // Every localization test and catalogue check, found by its name.
+run(path.join(root,'tools/validate-localization-coverage.mjs'));
 run(path.join(root,'tools/run-mobile-core-tests.mjs'),['--match','localiz','--match','turkish-coverage']);
 console.log('PASS: mobile localization checks');

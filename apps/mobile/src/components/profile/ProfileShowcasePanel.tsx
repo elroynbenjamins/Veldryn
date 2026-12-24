@@ -1,3 +1,4 @@
+import {contentText} from '../../i18n/content-text';
 import {profileT,profileText} from '../../i18n/profile';
 import {useGameLanguage} from '../../i18n/GameLanguageProvider';
 import {socialIdentityT} from '../../i18n/social-identity';
@@ -57,10 +58,10 @@ export function ProfileShowcasePanel({state,draft}:{state:GameState;draft:Profil
  const skills=focusedSkills.map(row=>({id:row.skillId,label:profileText(language,row.skillId)}));
  const companions=(state.account.unlockedCombatCompanionIds??[]).map(id=>({id,label:COMBAT_COMPANIONS.find(row=>row.id===id)?.name??id.replace(/_/g,' ')}));
  const achievements=Object.keys(state.account.journalState?.unlockedAchievements??{}).map(id=>{const def=JOURNAL_ACHIEVEMENTS_V42.find(row=>row.id===id);
-  return {id,label:def?.title??id.replace(/_/g,' '),category:def?.category,tier:def?.tier}});
+  return {id,label:contentText(language,def?.title)||id.replace(/_/g,' '),category:def?.category,tier:def?.tier}});
  const records=Object.keys(state.account.journalState?.records??{}).map(id=>{const def=personalRecordDefinition(id);
   return {id,label:profileText(language,def?.label??id.replace(/_/g,' ')),category:def?.category}});
- const masteries=professionMasteryMasteredRecords(state).map(row=>({id:row.actionId,label:row.name,skillId:row.skillId,
+ const masteries=professionMasteryMasteredRecords(state).map(row=>({id:row.actionId,label:contentText(language,row.name),skillId:row.skillId,
   meta:profileText(language,skillIdentity(row.skillId).label)+' · R50'}));
  const collections=useMemo(()=>{
   const refs:ProfileCollectionRefV43[]=[];
@@ -106,7 +107,7 @@ export function ProfileShowcasePanel({state,draft}:{state:GameState;draft:Profil
  const achievementSlots:Slot[]=value.achievementShowcaseIds.map(id=>({key:'ach:'+id,label:achievements.find(row=>row.id===id)?.label??id.replace(/_/g,' ')}));
  const recordSlots:Slot[]=value.recordShowcaseIds.map(id=>({key:'rec:'+id,label:records.find(row=>row.id===id)?.label??id.replace(/_/g,' ')}));
  const masterySlots:Slot[]=value.masteryShowcaseActionIds.map(id=>{const row=masteries.find(item=>item.id===id);return {key:'mas:'+id,label:row?.label??id.replace(/_/g,' '),meta:row?.meta}});
- const collectionSlots:Slot[]=value.collectionShowcase.map(ref=>({key:refKey(ref),label:profileCollectionLabel(ref),meta:profileText(language,ref.kind).toUpperCase(),art:refArt(ref),
+ const collectionSlots:Slot[]=value.collectionShowcase.map(ref=>({key:refKey(ref),label:contentText(language,profileCollectionLabel(ref)),meta:profileText(language,ref.kind).toUpperCase(),art:refArt(ref),
   icon:ref.kind==='profile_icon'&&character?<ProfileIcon id={ref.id} classId={character.classId} size={34}/>:undefined}));
 
  const pickerTitle=picker==='character'?socialIdentityT(language,'Edit character showcase'):picker==='skill'?'Favorite skill':picker==='companion'?'Favorite companion'
@@ -209,7 +210,7 @@ export function ProfileShowcasePanel({state,draft}:{state:GameState;draft:Profil
    </OptionGrid>:null}
    {picker==='collections'?<OptionGrid>
     {collections.map(ref=>{const selected=value.collectionShowcase.some(row=>refKey(row)===refKey(ref)),tone=collectionRefTone(ref,C.dark);
-     return <OptionTile key={refKey(ref)} label={profileCollectionLabel(ref)} art={refArt(ref)} fallback="◆"
+     return <OptionTile key={refKey(ref)} label={contentText(language,profileCollectionLabel(ref))} art={refArt(ref)} fallback="◆"
       icon={ref.kind==='profile_icon'&&character?<ProfileIcon id={ref.id} classId={character.classId} size={50}/>:undefined}
       meta={tone?profileText(language,tone.label).toUpperCase():profileText(language,ref.kind).toUpperCase()}
       tone={tone?.color} selected={selected} disabled={pickerMaxed&&!selected}

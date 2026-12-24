@@ -1,3 +1,4 @@
+import {unitLabel} from '../i18n/unit-labels';
 import {accountExplorationProgress,explorationSkillView} from '../core/account-exploration-progress';
 import {SCOUT_ACTION_COPY} from '../i18n/scouting-actions-review';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
@@ -111,7 +112,7 @@ function ExplorationHeader({level,progress,ratio,gatheringPercent,scoutPercent,d
    </View>
    <View style={s.xpTrack}><View style={[s.xpFill,{width:`${Math.max(3,ratio*100)}%`}]}/></View>
    <View style={s.xpMeta}>
-    <Text style={s.xpText}>{formatNum(progress.current)} / {formatNum(progress.need)} XP</Text>
+    <Text style={s.xpText}>{formatNum(progress.current)} / {formatNum(progress.need)} {unitLabel(language,'XP')}</Text>
     <Text style={s.xpText}>{level>=100?p('Mastered'):`${Math.floor(ratio*100)}%`}</Text>
    </View>
    {nextPerkLevel?<Text style={s.perkHint}>{p('Next Trailcraft upgrade at Exploration Lv')} {nextPerkLevel}</Text>:null}

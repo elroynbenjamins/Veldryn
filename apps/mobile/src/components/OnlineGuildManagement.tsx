@@ -1,3 +1,4 @@
+import {gameErrorText} from '../i18n/game-error-text';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {textD} from '../i18n/screen-copy-d';
 import type {Language} from '../i18n/languages';
@@ -88,17 +89,17 @@ export function OnlineGuildManagement({onApplicationsChanged,initialView='Member
     setGuild(details);setMembers(roster);setApplications(apps);
    }else{setGuild(null);setMembers([]);setApplications([]);setLeadership(null);}
    setLoaded(true);
-  }catch(error){if(current())setLoadError(error instanceof Error?error.message:st("Unable to load your online guild."))}
+  }catch(error){if(current())setLoadError(gameErrorText(language,error,"Unable to load your online guild."))}
   finally{if(current())setBusy(false)}
  };
  useEffect(()=>{void load()},[]);
  if(!onlineConfigured)return null;
  if(!loaded)return loadError?<Panel><ActionFeedback tone="error" message={loadError}/><GameButton title={st('Retry')} onPress={load}/></Panel>:<LoadingState compact/>;
- const respondInvite=async(id:string,accept:boolean)=>{if(!startMutation())return;try{await respondGuildInvitation(id,accept);await load();notifyChanged()}catch(error){gameAlert.alert(st("Guild invitation"),error instanceof Error?error.message:st("Unable to respond to this Guild invitation."))}finally{finishMutation()}};
+ const respondInvite=async(id:string,accept:boolean)=>{if(!startMutation())return;try{await respondGuildInvitation(id,accept);await load();notifyChanged()}catch(error){gameAlert.alert(st("Guild invitation"),gameErrorText(language,error,"Unable to respond to this Guild invitation."))}finally{finishMutation()}};
  const invitePanel=invitations.length?<Panel><View style={s.sectionHead}><Text style={s.section}>{st("GUILD INVITATIONS")}</Text><Text style={s.sectionMeta}>{t('{count} pending',{count:invitations.length})}</Text></View>{invitations.map(invite=>{const expiry=recruitmentTimeLabel(Date.parse(invite.expiresAt),Date.now());return <SocialInvitationCard key={invite.id} name={invite.guildName} guildTag={invite.guildTag} guild status={st("GUILD INVITE")} statusTone="info" detail={t('Invited by {name} · {count}/{cap} members · Min Lv. {level}',{name:invite.inviterName,count:invite.memberCount,cap:invite.memberCap,level:invite.minimumLevel})} expiry={expiry.text} warning={role?'You are already in a Guild. Leave it before accepting another Guild invitation.':undefined} actions={<><GameButton compact title={role?st("Already joined"):invite.memberCount>=invite.memberCap?st("Full"):st("Accept")} disabled={busy||!!role||invite.memberCount>=invite.memberCap} onPress={()=>respondInvite(invite.id,true)}/><GameButton compact title={st("Decline")} tone="secondary" disabled={busy} onPress={()=>respondInvite(invite.id,false)}/></>}/>})}</Panel>:null;
  if(!role||!guild)return <View style={s.stack}>{invitePanel}<Panel><SectionHeadingV2 domain="social">{st("My guild · online")}</SectionHeadingV2><Text style={s.sub}>{st("You have not joined an online guild yet.")}</Text><GameButton title={st("Refresh my guild")} tone="secondary" disabled={busy} onPress={()=>load()}/></Panel></View>;
- const review=async(id:string,accept:boolean)=>{if(busy||(accept&&members.length>=guild.member_cap)||!startMutation())return;try{await reviewGuildApplication(id,accept);await load();notifyChanged()}catch(error){gameAlert.alert(st("Guild application"),error instanceof Error?error.message:st("Unable to review application."))}finally{finishMutation()}};
- const cancelInvite=async(id:string)=>{if(!startMutation())return;try{await cancelGuildInvitation(id);await load()}catch(error){gameAlert.alert(st("Guild invitation"),error instanceof Error?error.message:st("Unable to cancel invitation."))}finally{finishMutation()}};
+ const review=async(id:string,accept:boolean)=>{if(busy||(accept&&members.length>=guild.member_cap)||!startMutation())return;try{await reviewGuildApplication(id,accept);await load();notifyChanged()}catch(error){gameAlert.alert(st("Guild application"),gameErrorText(language,error,"Unable to review application."))}finally{finishMutation()}};
+ const cancelInvite=async(id:string)=>{if(!startMutation())return;try{await cancelGuildInvitation(id);await load()}catch(error){gameAlert.alert(st("Guild invitation"),gameErrorText(language,error,"Unable to cancel invitation."))}finally{finishMutation()}};
  const manageMember=async(member:GuildMember,action:GuildMemberAction):Promise<boolean>=>{
   if(!role||busy)return false;
   const permissions=guildMemberManagement(role,member.role,member.account_id===ownAccountId);
@@ -111,18 +112,18 @@ export function OnlineGuildManagement({onApplicationsChanged,initialView='Member
    if(action==='transfer')await transferGuildLeadership(member.account_id);
    await load();notifyChanged();
    return true;
-  }catch(error){gameAlert.alert(st("Guild member"),error instanceof Error?error.message:t("Unable to update Guild member."));return false;}
+  }catch(error){gameAlert.alert(st("Guild member"),gameErrorText(language,error,"Unable to update Guild member."));return false;}
   finally{finishMutation()}
  };
  const leaveCurrentGuild=()=>gameAlert.alert(st("Leave Guild?"),st("You will lose access to Guild projects, chat and member benefits until you join another Guild."),[
   {text:st("Cancel"),style:'cancel'},
-  {text:st("Leave Guild"),style:'destructive',onPress:()=>void (async()=>{if(!startMutation())return;try{await leaveGuild();await load();notifyChanged()}catch(error){gameAlert.alert(st("Leave Guild"),error instanceof Error?error.message:st("Unable to leave Guild."))}finally{finishMutation()}})()}
+  {text:st("Leave Guild"),style:'destructive',onPress:()=>void (async()=>{if(!startMutation())return;try{await leaveGuild();await load();notifyChanged()}catch(error){gameAlert.alert(st("Leave Guild"),gameErrorText(language,error,"Unable to leave Guild."))}finally{finishMutation()}})()}
  ]);
  const disbandCurrentGuild=()=>gameAlert.alert(st("Disband Guild?"),st("This permanently closes the Guild for every member and removes its shared Guild progress."),[
   {text:st("Cancel"),style:'cancel'},
   {text:t('Continue'),style:'destructive',onPress:()=>gameAlert.alert(st("Confirm disband"),t('Disband {name} permanently?',{name:guild?.name??t('this Guild')}),[
    {text:st("Cancel"),style:'cancel'},
-   {text:st("Disband"),style:'destructive',onPress:()=>void (async()=>{if(!startMutation())return;try{await disbandGuild();await load();notifyChanged()}catch(error){gameAlert.alert(st("Disband Guild"),error instanceof Error?error.message:st("Unable to disband Guild."))}finally{finishMutation()}})()}
+   {text:st("Disband"),style:'destructive',onPress:()=>void (async()=>{if(!startMutation())return;try{await disbandGuild();await load();notifyChanged()}catch(error){gameAlert.alert(st("Disband Guild"),gameErrorText(language,error,"Unable to disband Guild."))}finally{finishMutation()}})()}
   ])}
  ]);
  const openMember=(member:GuildMember)=>setSelected({account_id:member.account_id,sender_name:member.display_name,guild_tag:member.guild_tag,guild_tag_color_id:member.guild_tag_color_id,player_badges:member.player_badges});

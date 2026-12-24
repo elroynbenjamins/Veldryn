@@ -1,3 +1,4 @@
+import {gapText} from './gap-fill';
 import {idText} from './indonesian';
 import {portuguese} from './pt-br';
 import type {Language} from './languages';
@@ -297,7 +298,7 @@ export function questUnlockText(language:Language,key:string,params:TranslationP
  const index=SUPPORTED_LANGUAGES.indexOf(language)-1;
  const row=Object.prototype.hasOwnProperty.call(questUnlockCopyRows,key)
   ?questUnlockCopyRows[key as keyof typeof questUnlockCopyRows]:undefined;
- return interpolateTranslation(row&&index>=0?row[index]:key,params);
+ return interpolateTranslation((row&&index>=0?row[index]:undefined)??gapText(language,key)??key,params);
 }
 export function localizedQuestLockHint(language:Language,state:Pick<GameState,'character'|'quests'>,def:QuestDef):string{
  const source=questLockHint(state,def);

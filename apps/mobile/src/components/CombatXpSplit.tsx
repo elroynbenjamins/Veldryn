@@ -1,3 +1,4 @@
+import {gameErrorText} from '../i18n/game-error-text';
 import {useGameplayText} from '../i18n/gameplay';
 import {useMemo,useRef,useState} from 'react';
 import {Image,Pressable,StyleSheet,Text,View} from 'react-native';
@@ -27,7 +28,7 @@ export function CombatXpSplit({state,onCommand}:{state:GameState;onCommand:(comm
     if(lock.current||next===focus)return;
     lock.current=true;setBusy(true);setError('');
     try{await onCommand({type:'class_focus',args:{focus:next}});}
-    catch(error){setError(error instanceof Error?error.message:'Could not save the XP split. Try again.');}
+    catch(error){setError(gameErrorText(language,error,'Could not save the XP split. Try again.'));}
     finally{lock.current=false;setBusy(false);}
   }
   return <View style={s.panel}>

@@ -1,3 +1,4 @@
+import {gameErrorText} from '../i18n/game-error-text';
 import {accountText,accountError} from '../i18n/account';
 import type {Language} from '../i18n/languages';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
@@ -16,8 +17,8 @@ export function SaveTransferPanel({language:languageOverride,onExport,onImport,r
 
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
   const [visible,setVisible]=useState(false),[raw,setRaw]=useState(''),[busy,setBusy]=useState(false),[exportBusy,setExportBusy]=useState(false),[error,setError]=useState('');
-  const exportSave=async()=>{if(exportBusy)return;setExportBusy(true);try{setError('');await onExport()}catch(value){setError(value instanceof Error?value.message:'The save could not be exported.')}finally{setExportBusy(false)}};
-  const importSave=async()=>{if(busy)return;setBusy(true);setError('');try{await onImport(raw);setRaw('');setVisible(false)}catch(value){setError(value instanceof Error?value.message:"The save could not be imported.")}finally{setBusy(false)}};
+  const exportSave=async()=>{if(exportBusy)return;setExportBusy(true);try{setError('');await onExport()}catch(value){setError(gameErrorText(language,value,'The save could not be exported.'))}finally{setExportBusy(false)}};
+  const importSave=async()=>{if(busy)return;setBusy(true);setError('');try{await onImport(raw);setRaw('');setVisible(false)}catch(value){setError(gameErrorText(language,value,"The save could not be imported."))}finally{setBusy(false)}};
   const close=()=>{if(!busy)setVisible(false)};
   return <Panel flat>
     <Text style={s.title}>{a("Save backup")}</Text>

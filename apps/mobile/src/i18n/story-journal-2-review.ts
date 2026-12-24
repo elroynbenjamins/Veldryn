@@ -1,5 +1,6 @@
 let idText:(key:string)=>string=k=>k;try{const m=await import('./indonesian');idText=m.idText;}catch{}
 let portuguese:(key:string)=>string=k=>k;try{const m=await import('./pt-br');portuguese=m.portuguese;}catch{}
+import {gapText} from './gap-fill';
 import type {Language} from './languages';
 /** Hidden V2 UI labels only; authored quest narrative is a separate translation pass. */
 const locales=['de','es','nl','it','fr','ru','tr'] as const;
@@ -485,5 +486,5 @@ export const storyJournal2Rows={
 export function storyJournal2Text(language:Language,key:string,fallback:(key:string)=>string=(key=>key)):string{
  const index=locales.findIndex(l=>l===language);if(language==='en')return key;if(language==='pt')return portuguese(key);
  if(language==='id')return idText(key);
- const row=storyJournal2Rows[key as keyof typeof storyJournal2Rows];return index>=0&&row?row[index]??fallback(key):fallback(key);
+ const row=storyJournal2Rows[key as keyof typeof storyJournal2Rows];return index>=0&&row?row[index]??fallback(key):fallback(gapText(language,key)??key);
 }

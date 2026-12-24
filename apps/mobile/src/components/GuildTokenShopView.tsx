@@ -1,4 +1,6 @@
 import {useState,type ReactNode} from 'react';
+import {contentText} from '../i18n/content-text';
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useGuildTokenShopUiText} from '../i18n/guild-token-shop-ui';
 import {ActivityIndicator,Image,Pressable,StyleSheet,Text,View} from 'react-native';
 import type {GuildTokenShopCard,GuildTokenShopSnapshot,GuildWeeklyRewardKind} from '../online/guild-token-shop';
@@ -54,7 +56,7 @@ export interface GuildTokenShopViewProps{
 }
 /** Presentation-only. The authenticated server settles every claim and purchase. */
 export function GuildTokenShopView({snapshot,loading,pending,error,notice,onRefresh,onBuy,onWeekly,onEvent,onOpenConstruction}:GuildTokenShopViewProps){
- const ui=useGuildTokenShopUiText(),C=useGameTheme(),social=gameplayAccentV2(C,'social'),quest=gameplayAccentV2(C,'quests'),[section,setSection]=useState<Section>('Browse'),[category,setCategory]=useState<Category>('all');
+ const language=useGameLanguage(),ui=useGuildTokenShopUiText(),C=useGameTheme(),social=gameplayAccentV2(C,'social'),quest=gameplayAccentV2(C,'quests'),[section,setSection]=useState<Section>('Browse'),[category,setCategory]=useState<Category>('all');
  const translatedDescription=(source:string)=>{const match=reviewedDescriptions.find(text=>text===source);return match?ui(match):source;};
  const translatedKind=(kind:string|undefined)=>{
   if(!kind)return '';
@@ -102,7 +104,7 @@ export function GuildTokenShopView({snapshot,loading,pending,error,notice,onRefr
    <View accessibilityLabel={ui("Guild reward categories")} style={s.chips}>{CATEGORIES.map(item=><FilterChipV2 key={item.id} domain="quests" label={ui(item.label)} selected={category===item.id} onPress={()=>{setCategory(item.id);setSelected(null)}}/>)}</View>
    <View style={s.toolbar}><Text accessibilityLiveRegion="polite" style={[s.meta,muted]}>{ui('{count} rewards',{count:visible.length})}</Text><View style={s.toggles}>{([{label:'Can afford',value:affordable,toggle:()=>setAffordable(!affordable)},{label:'Hide owned',value:hideOwned,toggle:()=>setHideOwned(!hideOwned)}] as const).map(toggle=><Pressable key={toggle.label} accessibilityRole="checkbox" aria-checked={toggle.value} accessibilityState={{checked:toggle.value}} onPress={()=>{toggle.toggle();setSelected(null)}} style={[s.toggle,{borderColor:toggle.value?social:'transparent',backgroundColor:toggle.value?C.panelRaised:C.panel2}]}><View style={[s.check,{borderColor:toggle.value?social:C.lineStrong,backgroundColor:toggle.value?social:'transparent'}]}>{toggle.value?<Text style={[s.checkMark,{color:C.bg}]}>✓</Text>:null}</View><Text style={[s.toggleText,{color:toggle.value?social:C.muted}]}>{ui(toggle.label)}</Text></Pressable>)}</View></View>
    {groups.map(group=><View key={group.key} style={s.stack}><ShopSectionHeading title={ui(group.key)} count={group.items.length}/>{group.items.map(card=>{
-    const reward=details(card),art=guildTokenShopOfferArt(card.id),expanded=selected===card.id,owned=card.status==='owned',shortfall=Math.max(0,card.price-snapshot.balance);
+    const source=details(card),reward={...source,name:contentText(language,source.name)},art=guildTokenShopOfferArt(card.id),expanded=selected===card.id,owned=card.status==='owned',shortfall=Math.max(0,card.price-snapshot.balance);
     const lock=owned?ui('Owned'):!card.released?ui('Coming soon'):card.status==='guild_level_locked'?ui('Guild Level {level} required',{level:card.requiredGuildLevel}):card.status==='guild_shop_quality_locked'?ui('Unlock {quality} offers through Guild Hall',{quality:qualityLabel(card)}):shortfall?ui('Need {amount} more Guild Tokens',{amount:shortfall.toLocaleString()}):null;
     const lockColor=owned?C.good:!card.released?C.muted:C.warning;
     return <View key={card.id} style={[s.offer,{backgroundColor:expanded?C.panelRaised:C.panel,borderColor:expanded?quest:'transparent'}]}>

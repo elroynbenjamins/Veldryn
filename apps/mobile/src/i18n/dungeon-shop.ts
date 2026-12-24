@@ -1,3 +1,7 @@
+import {ITEMS} from '../content/items';
+import {SHOP_TEMPLATES} from './content-templates';
+import {gapText,templateText} from './gap-fill';
+import {localizedItemName} from './starter-item-names';
 import {withIndonesian} from './indonesian';
 import type {Language} from './languages';
 import {accountText} from './account';
@@ -50,7 +54,7 @@ export const germanDungeonShopCopy:Readonly<Record<string,string>>={
  'Weekly supplies reset Monday 00:00 UTC. Permanent collectibles do not rotate.':'Wöchentliche Vorräte werden montags um 00:00 UTC zurückgesetzt. Dauerhafte Sammlerstücke wechseln nicht.',
  'Supplies':'Vorräte',
  'Resources & Materials':'Rohstoffe und Materialien',
- 'Companion Materials':'Begleitermaterialien',
+ 'Companion Materials':'Gefährtenmaterialien',
  'Pets':'Haustiere',
  'Cosmetics':'Kosmetik',
  'material':'Material',
@@ -93,7 +97,7 @@ export const germanDungeonShopCopy:Readonly<Record<string,string>>={
  'Rare':'Selten',
  'Epic':'Episch',
  'supply':'Vorrat',
- 'companion':'Begleiter',
+ 'companion':'Gefährten',
  'icon':'Profilsymbol',
  'border':'Rahmen',
  'background':'Hintergrund',
@@ -118,7 +122,7 @@ export const germanDungeonShopOfferNames:Readonly<Record<string,readonly [string
  dshop_dunewood_100:['Dunewood ×100','Dünenholz ×100'],
  dshop_sunscale_100:['Sunscale ×100','Sonnenschuppe ×100'],
  dshop_sunstone_ingot_100:['Sunstone Ingot ×100','Sonnensteinbarren ×100'],
- dshop_companion_essence:['Companion Essence Cache','Begleiteressenz-Vorrat'],
+ dshop_companion_essence:['Companion Essence Cache','Gefährtenessenz-Vorrat'],
  dshop_bondstone:['Bondstone','Bindungsstein'],
  dshop_asterfall_icon:['Thornwarden','Dornenwächter'],
  dshop_asterfall_border:['Briarbound Frame','Dornengebundener Rahmen'],
@@ -141,15 +145,16 @@ export const germanDungeonShopOfferNames:Readonly<Record<string,readonly [string
  dshop_candy_gathering_speed:['Delver Gathering Candy','Erkunder-Sammelbonbon'],
 };
 
-/** Friendly text for the purchase rejections the shop RPCs raise; other messages pass through. */
-export function dungeonShopErrorText(language:Language,message:string):string{
+/** Friendly text for the purchase rejections the shop RPCs raise; undefined for anything else, which the shared error helper words. */
+export function dungeonShopErrorText(language:Language,error:unknown):string|undefined{
+ const message=error instanceof Error?error.message:String(error??'');
  const known=message.includes('dungeon_candy_already_active')?'Another Dungeon Candy is still active. Wait until it runs out.'
   :message.includes('dungeon_shop_weekly_limit')?'Weekly limit reached. Resets Monday 00:00 UTC.'
   :message.includes('insufficient_expedition_marks')?'Not enough Expedition Marks.'
   :message.includes('dungeon_shop_region_locked')?'Clear a dungeon in this region first.'
   :/dungeon_shop_(offer_)?unreleased|unknown_dungeon_shop_offer/.test(message)?'This offer is not available right now.'
   :'';
- return known?dungeonShopText(language,known):message;
+ return known?dungeonShopText(language,known):undefined;
 }
 
 function dungeonShopTextBase(language:Language,source:string,params:Record<string,string|number>={}):string{
@@ -169,8 +174,8 @@ export function dungeonShopOfferName(language:Language,id:string,source:string):
  const known=germanDungeonShopOfferNames[id];
  const legacy=LEGACY_DUNGEON_PROFILE_ICON_NAMES[id];
  if(known&&legacy&&(source===legacy||source===known[0]))
-  return language==='de'?known[1]:known[0];
- return language==='de'&&known?.[0]===source?known[1]:source;
+  return language==='de'?known[1]:gapText(language,known[0])??known[0];
+ return language==='de'&&known?.[0]===source?known[1]:gapText(language,source)??source;
 }
 
 const materialNames:Readonly<Record<string,string>>={
@@ -246,7 +251,7 @@ export function dungeonShopOfferSummary(language:Language,source:string):string{
    const stat=candy[2]==='combat xp'?'Kampf-EP':candy[2]==='skill xp'?'Fertigkeits-EP':'Sammelgeschwindigkeit';
    return '+'+candy[1]+'% '+stat+' · '+candy[3]+' Std.';
   }
-  return source;
+  return templateText(language,SHOP_TEMPLATES,source,name=>name)??source;
  }
  if(language==='de'){
   const bundle=/^100 × (MOSS FIBER|GREENWOOD LOG|WOLF PELT|IRONWOOD LOG|DUNEWOOD|SUNSCALE|SUNSTONE INGOT) · Shared Bank$/.exec(source);
@@ -254,14 +259,26 @@ export function dungeonShopOfferSummary(language:Language,source:string):string{
   const material=/^(\d+) × (TEMPERING DUST|GEM DUST|TEMPERING CORE)$/.exec(source);
   if(material)return material[1]+' × '+materialNames[material[2]];
   const essence=/^(\d+) (Bondstones|Companion Essence)$/.exec(source);
-  if(essence)return essence[1]+' '+(essence[2]==='Bondstones'?(essence[1]==='1'?'Bindungsstein':'Bindungssteine'):'Begleiteressenz');
+  if(essence)return essence[1]+' '+(essence[2]==='Bondstones'?(essence[1]==='1'?'Bindungsstein':'Bindungssteine'):'Gefährtenessenz');
+ }
+ else{
+  const counted=/^(\d+)( ×)? (.+?)( · Shared Bank)?$/.exec(source);
+  if(counted&&language!=='en'){
+   const title=counted[3].toLowerCase().replace(/\b\w/g,letter=>letter.toUpperCase()),material=shopMaterialName(language,title);
+   if(material!==title)return counted[4]?templateText(language,SHOP_TEMPLATES,counted[1]+' × '+title+' · Shared Bank',()=>material)??source:counted[1]+(counted[2]??'')+' '+material;
+  }
  }
  return dungeonShopText(language,source);
 }
+/** Dust, cores, logs and essences by their item name; the server writes them in capitals. */
+function shopMaterialName(language:Language,title:string):string{
+ const item=ITEMS.find(row=>row.name.toLowerCase()===title.toLowerCase());
+ return item?localizedItemName(language,item.id):dungeonShopText(language,title);
+}
 
-/** Preserve unknown server lock reasons verbatim. */
+/** Unknown server lock reasons stay as sent. */
 export function dungeonShopLockReason(language:Language,source:string):string{
- if(language!=='de')return source;
+ if(language!=='de')return templateText(language,SHOP_TEMPLATES,source,name=>name)??dungeonShopText(language,source);
  const region=/^Clear a (Asterfall|Sunscar|Frostmarch) dungeon first\.$/.exec(source);
  return region?'Schließe zuerst einen Dungeon in '+region[1]+' ab.':dungeonShopText(language,source);
 }

@@ -1,3 +1,4 @@
+import {gameErrorText} from '../../i18n/game-error-text';
 import {useRef,useState} from 'react';
 import {Image,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {useGameTheme} from '../../theme/ThemeContext';
@@ -104,7 +105,7 @@ export function DungeonMarksShopView({snapshot,onPurchase,onRefresh,onRewardsCha
    try{await onRefresh?.()}
    catch{setError(t('Purchase confirmed, but refresh failed. Reopen the shop to synchronize your account.'));}
   }catch(cause){
-   setError(cause instanceof Error?dungeonShopErrorText(language,cause.message):t('Unable to confirm purchase. Refresh before retrying.'));
+   setError(dungeonShopErrorText(language,cause)??gameErrorText(language,cause,'Unable to confirm purchase. Refresh before retrying.'));
    // Earlier purchases in this batch are real: report them and reload the balance.
    if(purchased){
     setChestRefresh(value=>value+1);setNotice(confirmedText());

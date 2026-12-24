@@ -393,7 +393,7 @@ export const AUTHORED_GUILD_PROJECT_COPY={
     ],
     "nl": [
       "Expeditielodge bevoorraden",
-      "Permanent bevoorradingsproject voor de expeditievoorzieningen van de gilde."
+      "Permanent bevoorradingsproject voor de expeditievoorzieningen van het gilde."
     ],
     "it": [
       "Rifornire il Rifugio delle Spedizioni",

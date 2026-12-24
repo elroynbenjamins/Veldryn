@@ -1,3 +1,5 @@
+import {contentText} from '../i18n/content-text';
+import {gameErrorText} from '../i18n/game-error-text';
 import {useEffect,useMemo,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {GameState} from '../core/types';
@@ -47,7 +49,7 @@ export function DailySuppliesScreen({state,nowMs=Date.now(),onCommand}:{state:Ga
   if(busy)return;
   setBusy(true);setFeedback(null);
   try{await onCommand(command);setFeedback({message:success,tone:'success'})}
-  catch(error){setFeedback({message:error instanceof Error?error.message:'Daily Supplies action failed.',tone:'error'})}
+  catch(error){setFeedback({message:gameErrorText(language,error,'Daily Supplies action failed.'),tone:'error'})}
   finally{setBusy(false)}
  }
  const resetToday=()=>{setWeek(Math.ceil(claimDay/7));setSelectedDay(claimDay);setTab('path')};
@@ -71,7 +73,7 @@ export function DailySuppliesScreen({state,nowMs=Date.now(),onCommand}:{state:Ga
     <View style={s.between}><Text style={s.title}>{a('Chapter {chapter}',{chapter:week})}</Text><Text style={s.meta}>{(week-1)*7+1}–{week*7} / 28</Text></View>
     <View style={[s.days,stackTrack&&s.trackWrap]}>{Array.from({length:7},(_,index)=>(week-1)*7+index+1).map(day=>{
      const claimed=day<=completed,ready=status.canClaim&&day===status.dayInTrack&&displayCycle===status.cycle,chosen=selectedDay===day,gem=!!DAILY_SUPPLY_MILESTONES[day];
-     return <Pressable key={day} accessibilityRole="button" accessibilityState={{selected:chosen}} accessibilityLabel={a('Day {day}',{day})+(claimed?', claimed':ready?', ready':'')+(gem?', milestone':'')} onPress={()=>selectDay(day)} style={[s.day,stackTrack&&s.dayWide,claimed&&s.dayClaimed,ready&&s.dayReady,gem&&s.dayMilestone,chosen&&s.daySelected]}><Text style={[s.dayNumber,claimed&&s.dayDone]}>{day}</Text><ProgressMark shape={claimed?'check':gem?'core':ready?'diamond':'outline'} size={16} color={claimed?C.good:ready?C.accent:C.muted}/></Pressable>;
+     return <Pressable key={day} accessibilityRole="button" accessibilityState={{selected:chosen}} accessibilityLabel={a('Day {day}',{day})+(claimed?', '+contentText(language,'claimed'):ready?', '+contentText(language,'ready'):'')+(gem?', '+contentText(language,'milestone'):'')} onPress={()=>selectDay(day)} style={[s.day,stackTrack&&s.dayWide,claimed&&s.dayClaimed,ready&&s.dayReady,gem&&s.dayMilestone,chosen&&s.daySelected]}><Text style={[s.dayNumber,claimed&&s.dayDone]}>{day}</Text><ProgressMark shape={claimed?'check':gem?'core':ready?'diamond':'outline'} size={16} color={claimed?C.good:ready?C.accent:C.muted}/></Pressable>;
     })}</View>
     <Text style={s.meta}>{a('Select a day to inspect its reward. Milestone days are marked with a diamond.')}</Text>
    </Panel>

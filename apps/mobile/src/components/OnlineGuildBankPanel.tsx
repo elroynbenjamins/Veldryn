@@ -1,3 +1,4 @@
+import {gameErrorText} from '../i18n/game-error-text';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {guildBankResourceName,guildBankResourceShortName,useGuildBankUiText} from '../i18n/guild-bank-ui';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
@@ -17,7 +18,6 @@ import {radii,type ThemeColors} from '../theme/theme';
 import type {GuildTokenShopSnapshot} from '../online/guild-token-shop';
 import {loadOnlineGuildSkills,type GuildSkillsSnapshot} from '../online/guild-skills';
 import {depositOnlineGuildBank,pendingGuildBankDeposit,discardPendingGuildBankDeposit,type PendingGuildBankDeposit} from '../online/guild-bank';
-import {readableError} from '../core/readable-error';
 
 type Need={current:number;upcoming:number;skills:number};
 type BankSection='inventory'|'needed'|'activity';
@@ -84,7 +84,7 @@ export function OnlineGuildBankPanel({snapshot,playerState,onReload,focusResourc
  const mounted=useRef(true),writeLock=useRef(false);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState('');
- useEffect(()=>{let active=true;void pendingGuildBankDeposit().then(value=>{if(active)setPending(value)}).catch(reason=>{if(active)setError(String(reason))});return()=>{active=false}},[]);
+ useEffect(()=>{let active=true;void pendingGuildBankDeposit().then(value=>{if(active)setPending(value)}).catch(reason=>{if(active)setError(gameErrorText(language,reason,'Action failed. Please try again.'))});return()=>{active=false}},[]);
  const needs=useMemo(()=>projectNeeds(snapshot,skillSnapshot),[snapshot,skillSnapshot]);
  const stored=new Map((snapshot.bank?.balances??[]).map(row=>[row.resourceId,row.amount]));
  const balance=(id:string)=>stored.get(id)??0;
@@ -152,7 +152,7 @@ export function OnlineGuildBankPanel({snapshot,playerState,onReload,focusResourc
   }catch(reason){
    if(!mounted.current)return;
    setConfirming(false);setSelection(null);
-   setError(readableError(reason,ui('Unable to confirm Guild Bank deposit.')));
+   setError(gameErrorText(language,reason,'Unable to confirm Guild Bank deposit.'));
    try{const saved=await pendingGuildBankDeposit();if(mounted.current)setPending(saved)}catch{/* Keep original error. */}
   }finally{writeLock.current=false;if(mounted.current)setBusy(false)}
  };
@@ -163,7 +163,7 @@ export function OnlineGuildBankPanel({snapshot,playerState,onReload,focusResourc
  const discard=()=>gameAlert.alert(ui('Discard saved deposit?'),
   ui('Only discard after checking the Guild Bank. If the original request was completed, donating again spends resources again.'),
   [{text:ui('Keep receipt'),style:'cancel'},{text:ui('Discard local retry'),style:'destructive',
-   onPress:()=>{if(mounted.current&&!writeLock.current)void discardPendingGuildBankDeposit().then(()=>{if(mounted.current)setPending(null)}).catch(reason=>{if(mounted.current)setError(String(reason))})}}]);
+   onPress:()=>{if(mounted.current&&!writeLock.current)void discardPendingGuildBankDeposit().then(()=>{if(mounted.current)setPending(null)}).catch(reason=>{if(mounted.current)setError(gameErrorText(language,reason,'Action failed. Please try again.'))})}}]);
  const choose=(id:string)=>{
   if(busy||pending||snapshot.bank===null)return;
   setConfirming(false);setSelection(id);setQuantity(String(Math.max(1,Math.min(10,maxDeposit(id)))));

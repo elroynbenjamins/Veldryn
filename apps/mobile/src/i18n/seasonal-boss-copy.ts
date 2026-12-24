@@ -1,3 +1,4 @@
+import {gapText} from './gap-fill';
 import {idText} from './indonesian';
 import type {Language} from './languages';
 
@@ -567,12 +568,12 @@ export function seasonalBossDisplayName(language:Language,english:string):string
  const direct=lookup(language,english,SEASONAL_BOSS_LABEL_ROWS)??lookup(language,english,SEASONAL_BOSS_MOVE_ROWS);
  if(direct!==undefined)return direct;
  const numbered=/^(.+) ([1-3])$/.exec(english);
- if(!numbered)return english;
+ if(!numbered)return gapText(language,english)??english;
  const stem=lookup(language,numbered[1],SEASONAL_BOSS_NUMBERED_ROWS);
- return stem?stem+' '+numbered[2]:english;
+ return stem?stem+' '+numbered[2]:gapText(language,english)??english;
 }
 export function seasonalBossDisplaySummary(language:Language,english:string):string{
  if(language==='en')return english;
  if(language==='id')return idText(english);
- return lookup(language,english,SEASONAL_BOSS_SUMMARY_ROWS)??dynamicSeasonalBossSummary(language,english)??english;
+ return lookup(language,english,SEASONAL_BOSS_SUMMARY_ROWS)??dynamicSeasonalBossSummary(language,english)??gapText(language,english)??english;
 }

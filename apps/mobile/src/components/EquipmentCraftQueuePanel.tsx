@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {useGameplayText} from '../i18n/gameplay';
 import {useEffect,useMemo,useState} from 'react';
 import {AppState,Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
@@ -30,7 +31,7 @@ export function EquipmentCraftQueuePanel({state,onClaim,onClaimAll,onCancel,onMo
   const C=useGameTheme(),E=equipmentTheme(C),s=useMemo(()=>makeStyles(C),[C]);
   const [now,setNow]=useState(Date.now),[projectionVersion,setProjectionVersion]=useState(0),[showUnlocks,setShowUnlocks]=useState(false),[showAutoSell,setShowAutoSell]=useState(false);
    const {width,fontScale}=useWindowDimensions(),narrow=width<380||(language==='de'&&(width<=400||Math.max(fontScale,state.settings.textScale)>=1.2));
-   const jobName=(job:{name:string;outputItemId?:string;forgeKind:string})=>language==='de'&&job.outputItemId&&job.forgeKind!=='gem'?localizedItemName(language,job.outputItemId):language==='de'?gl(job.name):job.name;
+   const jobName=(job:{name:string;outputItemId?:string;forgeKind:string})=>job.outputItemId&&job.forgeKind!=='gem'?localizedItemName(language,job.outputItemId):contentText(language,job.name);
    const timeLabel=(seconds:number)=>localizedCompactDuration(language,duration(seconds));
    const copy=(source:string,params?:Record<string,string|number>)=>textA(language,source,params);
   const model=useMemo(()=>equipmentCraftQueueModel(state,Date.now()),[state,projectionVersion]);

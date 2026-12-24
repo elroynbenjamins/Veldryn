@@ -1,3 +1,4 @@
+import {gameErrorText} from '../i18n/game-error-text';
 import {useMemo,useRef,useState} from 'react';
 import {companionMission} from '../../../../backend/src/server/companions/content';
 import {SCOUT_ACTION_COPY} from '../i18n/scouting-actions-review';
@@ -42,7 +43,7 @@ export function ExplorationScoutingOnlineReview({state,accountId=state.account.l
  };
  if(loadStatus==='loading'&&!snapshot)return <View style={s.root}><Text style={{color:C.muted}}>{SCOUT_ACTION_COPY[language].loadingExploration}</Text></View>;
  if(!snapshot)return <View style={s.root}><View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={[s.title,{color:C.text}]}>{scoutingReviewText(language,'Exploration')}</Text><Text style={{color:C.warning}}>{SCOUT_ACTION_COPY[language].unavailableExploration}</Text>{canRefresh?<Pressable accessibilityRole="button" onPress={reload} style={[s.button,{borderColor:C.line}]}><Text style={{color:C.text}}>{SCOUT_ACTION_COPY[language].refresh}</Text></Pressable>:null}</View></View>;
- let view;try{view=scoutingOnlineView(snapshot,characterId)}catch(e){return <View style={s.root}><Text style={{color:C.warning}}>{e instanceof Error?e.message:textB(language,'Invalid Exploration snapshot.')}</Text></View>;}
+ let view;try{view=scoutingOnlineView(snapshot,characterId)}catch(e){return <View style={s.root}><Text style={{color:C.warning}}>{gameErrorText(language,e,'Invalid Exploration snapshot.')}</Text></View>;}
  const xpProgress=accountExplorationProgressWithinLevel(view.account.xp,view.account.level);
  const xpPercent=view.account.level>=100?100:Math.max(0,Math.min(100,xpProgress.need>0?xpProgress.current/xpProgress.need*100:0));
  const gatherBonus=Math.round(explorationGatheringSpeedBonus(view.account.level)*100);

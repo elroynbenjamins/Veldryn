@@ -87,7 +87,7 @@ export const guildGuideTr:GuildGuideLocaleTable = {
     [
       [
         "Günlük puanlar ve Ralli İşaretleri",
-        "İlk doğrulanmış günlük yoklama 5 puan verir. Onaylanmış savaş, beceri, Lonca Projesi ve Lonca Patronu katkıları ek puan kazandırabilir. UTC gününde 25 puana ulaşarak loncana bir Ralli İşareti kazandırırsın. Günlük puan sınırı 100'dür."
+        "İlk doğrulanmış günlük yoklama 5 puan verir. Onaylanmış savaş, beceri, Lonca Projesi ve Lonca Bossu katkıları ek puan kazandırabilir. UTC gününde 25 puana ulaşarak loncana bir Ralli İşareti kazandırırsın. Günlük puan sınırı 100'dür."
       ],
       [
         "Haftan ve Lonca Rallisi",
@@ -117,19 +117,19 @@ export const guildGuideTr:GuildGuideLocaleTable = {
     ]
   ],
   "PvE": [
-    "Lonca patronlarına eşzamansız katıl ve hak ettiğin aşama ödüllerini al.",
+    "Lonca bosslarına eşzamansız katıl ve hak ettiğin aşama ödüllerini al.",
     [
       [
-        "Patron denemeleri nasıl çalışır?",
-        "Etkin Haftalık Patron veya Etkinlik Patronunu seç ve savaş ekibini kontrol et. Bir deneme üç dakika sürer ve sunucuda hesaplanır. Diğer üyelerin çevrimiçi olması gerekmez. Kartta kalan denemeler, patron canı, katkın ve bitiş tarihi bulunur."
+        "Boss denemeleri nasıl çalışır?",
+        "Etkin Haftalık Boss veya Etkinlik Bossunu seç ve savaş ekibini kontrol et. Bir deneme üç dakika sürer ve sunucuda hesaplanır. Diğer üyelerin çevrimiçi olması gerekmez. Kartta kalan denemeler, boss canı, katkın ve bitiş tarihi bulunur."
       ],
       [
-        "Roller ve değişen patronlar",
-        "Bazı patronlar belirli rollere ağırlık verir. Role odaklı bir karşılaşmada katkının %65'i genel savaş, %35'i role özel başarı olabilir. Tank, Hasar ve Destek farklı açılardan önemlidir. Güncel karşılaşma kartında kesin mekanikler vardır. Kadro her karşılaşma için sabittir; yeni üyeler sonraki karşılaşmaya katılır."
+        "Roller ve değişen bosslar",
+        "Bazı bosslar belirli rollere ağırlık verir. Role odaklı bir karşılaşmada katkının %65'i genel savaş, %35'i role özel başarı olabilir. Tank, Hasar ve Destek farklı açılardan önemlidir. Güncel karşılaşma kartında kesin mekanikler vardır. Kadro her karşılaşma için sabittir; yeni üyeler sonraki karşılaşmaya katılır."
       ],
       [
         "Aşamalar ve ödül alma",
-        "Lonca aşama hedeflerine ulaştığında ortak altın, malzeme ve lonca XP ödülleri Bankaya bir kez eklenir. Uygun katkı verenler kişisel veya etkinlik ödülleri de alabilir. Katkı koşulunu ve Al düğmelerini incele. Patron yenilmiş olsa bile karşılaşma açıkken ödüle hak kazanabilirsin. Son tarihten önce al."
+        "Lonca aşama hedeflerine ulaştığında ortak altın, malzeme ve lonca XP ödülleri Bankaya bir kez eklenir. Uygun katkı verenler kişisel veya etkinlik ödülleri de alabilir. Katkı koşulunu ve Al düğmelerini incele. Boss yenilmiş olsa bile karşılaşma açıkken ödüle hak kazanabilirsin. Son tarihten önce al."
       ]
     ]
   ],
@@ -138,7 +138,7 @@ export const guildGuideTr:GuildGuideLocaleTable = {
     [
       [
         "Lonca Jetonu kazanma",
-        "Günlük katılım ve etkinlik ödülleri Lonca Ana Sayfasından alınır. Haftalık ek ödüller yoklama, projeler ve patronlardan gelebilir. Normal jeton kazancı bakiyenin yanındaki haftalık sınıra tabidir. Bazı etkinlik aşamaları bu sınırın dışındadır."
+        "Günlük katılım ve etkinlik ödülleri Lonca Ana Sayfasından alınır. Haftalık ek ödüller yoklama, projeler ve bosslardan gelebilir. Normal jeton kazancı bakiyenin yanındaki haftalık sınıra tabidir. Bazı etkinlik aşamaları bu sınırın dışındadır."
       ],
       [
         "Seviyeler, kalite ve sahiplik",
@@ -176,7 +176,7 @@ export const guildGuideTr:GuildGuideLocaleTable = {
       ],
       [
         "Bonuslar ve uzmanlaşma",
-        "Yetenek dalları meslekleri, lonca görevlerini veya patron karşılaşmalarını güçlendirir. Puan harcamadan önce mevcut ve sonraki bonusu karşılaştır."
+        "Yetenek dalları meslekleri, lonca görevlerini veya boss karşılaşmalarını güçlendirir. Puan harcamadan önce mevcut ve sonraki bonusu karşılaştır."
       ],
       [
         "Maliyetler ve yetkiler",

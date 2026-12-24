@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {StyleSheet,Text,View} from 'react-native';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {eventRewardText,type EventRewardMessage} from '../i18n/event-rewards';
@@ -41,7 +42,7 @@ export function EventAdditionalRewards({state,now,busy=false,pendingId,onClaimDi
   </View>:null}
   {community.length?<View style={s.section}>
    <Text style={[s.kicker,{color:C.accent}]}>{recentScreenText(language,'Community rewards')}</Text>
-   {community.map(({milestone,ready,eligible,claimed})=>{const pending=pendingId===`community:${milestone.percent}`,claimable=ready&&eligible&&!claimed;return <View key={milestone.percent} style={[s.rewardRow,{borderColor:claimable?C.accent:C.line,backgroundColor:claimable?C.accentSurface:C.panel2}]}><View style={s.communityIcon}><Text style={[s.communityPercent,{color:C.special}]}>{milestone.percent}%</Text></View><View style={s.copy}><Text style={[s.rewardName,{color:C.text}]}>{milestone.reward?.name??`${milestone.rewardCurrency} ${definition.currencyName}`}</Text><Text style={[s.body,{color:C.muted}]}>{claimed?t('Reward claimed'):claimable?t('Ready to claim'):ready?t('Community target reached.'):t('Community target {percent}% not reached yet.',{percent:milestone.percent})}</Text>
+   {community.map(({milestone,ready,eligible,claimed})=>{const pending=pendingId===`community:${milestone.percent}`,claimable=ready&&eligible&&!claimed;return <View key={milestone.percent} style={[s.rewardRow,{borderColor:claimable?C.accent:C.line,backgroundColor:claimable?C.accentSurface:C.panel2}]}><View style={s.communityIcon}><Text style={[s.communityPercent,{color:C.special}]}>{milestone.percent}%</Text></View><View style={s.copy}><Text style={[s.rewardName,{color:C.text}]}>{contentText(language,milestone.reward?.name??`${milestone.rewardCurrency} ${definition.currencyName}`)}</Text><Text style={[s.body,{color:C.muted}]}>{claimed?t('Reward claimed'):claimable?t('Ready to claim'):ready?t('Community target reached.'):t('Community target {percent}% not reached yet.',{percent:milestone.percent})}</Text>
     {!claimed&&!eligible?<Text style={[s.body,{color:C.warning}]}>{t('Your contribution: {current}/{required} {currency}',{current:Math.min(personalContribution,EVENT_COMMUNITY_MIN_CONTRIBUTION),required:EVENT_COMMUNITY_MIN_CONTRIBUTION,currency:gl(definition.currencyName)})}{!earningOpen?' · '+t('Not earned · event ended'):''}</Text>:null}</View><View style={s.action}><GameButton compact title={claimed?t('Claimed'):claimable?t('Claim'):t('Locked')} loading={pending} disabled={busy||!claimable} tone={claimable?'primary':'secondary'} onPress={()=>onClaimCommunity(milestone.percent)}/></View></View>})}
   </View>:null}
  </Panel>;

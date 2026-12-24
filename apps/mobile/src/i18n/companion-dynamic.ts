@@ -203,7 +203,7 @@ export const companionDynamicRows={
     "Bağ {level} ödülünü al"
   ],
   "Companion portrait · {name}": [
-    "Begleiterporträt · {name}",
+    "Gefährtenporträt · {name}",
     "Retrato de compañero · {name}",
     "Metgezelportret · {name}",
     "Ritratto compagno · {name}",
@@ -212,7 +212,7 @@ export const companionDynamicRows={
     "Yoldaş portresi · {name}"
   ],
   "Companion title · {name}": [
-    "Begleitertitel · {name}",
+    "Gefährtentitel · {name}",
     "Título de compañero · {name}",
     "Metgezeltitel · {name}",
     "Titolo compagno · {name}",
@@ -257,7 +257,7 @@ export const companionDynamicRows={
     "Unvan · {name}"
   ],
   "Companion Essence milestone": [
-    "Meilenstein für Begleiteressenz",
+    "Meilenstein für Gefährtenessenz",
     "Hito de esencia de compañero",
     "Mijlpaal voor metgezelessentie",
     "Traguardo Essenza compagno",
@@ -338,7 +338,7 @@ export const companionDynamicRows={
     "3 Prestij savaş yoldaşına sahip ol."
   ],
   "Own 5 annual Event Companions.": [
-    "Besitze 5 jährliche Event-Begleiter.",
+    "Besitze 5 jährliche Event-Gefährten.",
     "Posee 5 compañeros de eventos anuales.",
     "Bezit 5 jaarlijkse evenementmetgezellen.",
     "Possiedi 5 compagni degli eventi annuali.",
@@ -347,7 +347,7 @@ export const companionDynamicRows={
     "5 yıllık etkinlik yoldaşına sahip ol."
   ],
   "Own 3 companions earned from special Companion challenges.": [
-    "Besitze 3 Begleiter aus besonderen Begleiterherausforderungen.",
+    "Besitze 3 Gefährten aus besonderen Gefährtenherausforderungen.",
     "Posee 3 compañeros obtenidos en desafíos especiales.",
     "Bezit 3 metgezellen uit speciale metgezeluitdagingen.",
     "Possiedi 3 compagni ottenuti da sfide speciali.",

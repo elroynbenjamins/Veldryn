@@ -1,0 +1,434 @@
+// Every text a player can see must have a translation in all nine languages.
+// The check asks the app's own lookup functions, so it accepts exactly what the app would show.
+//   node tools/validate-localization-coverage.mjs                 fails with the rows to add
+//   node tools/validate-localization-coverage.mjs --todo <dir>    also writes todo-<language>.json work lists
+import fs from 'node:fs';
+import path from 'node:path';
+import Module,{createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';
+import {ALLOWED_TEXTS,CONTENT_FIELDS_NOT_SHOWN,MODULES_NOT_SHOWN,keptEnglishNames} from './localization-coverage-allowlist.mjs';
+
+const require=createRequire(import.meta.url),root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),app=path.join(root,'apps/mobile'),SRC=path.join(app,'src');
+const ts=require(path.join(app,'node_modules/typescript'));
+const LANGS=['de','es','nl','it','fr','ru','tr','id','pt'];
+const todoDir=process.argv.includes('--todo')?path.resolve(process.argv[process.argv.indexOf('--todo')+1]):undefined;
+
+// ── load the real modules: TypeScript is transpiled on demand, native packages are stubs ──
+let current='en';
+const stub=()=>new Proxy(function(){},{get:(target,key)=>key==='__esModule'?true:key===Symbol.toPrimitive?()=>'':key==='then'?undefined:key==='OS'?'android':key==='select'?options=>options.android??options.default:key==='create'?styles=>styles:key==='prototype'?target.prototype:stub(),apply:()=>stub(),construct:()=>({})});
+const react={createContext:value=>({Provider:stub(),value}),useContext:()=>current,useCallback:fn=>fn,useMemo:fn=>fn(),useState:value=>[typeof value==='function'?value():value,()=>{}],useRef:value=>({current:value}),useEffect(){},memo:component=>component,Component:class{},forwardRef:component=>component,createElement:()=>null};
+react.default=react;react.__esModule=true;
+globalThis.__DEV__=false;process.env.EXPO_PUBLIC_SUPABASE_URL='';
+const options={target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true};
+const compile=(module,file)=>module._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{fileName:file,compilerOptions:options}).outputText,file);
+Module._extensions['.ts']=compile;Module._extensions['.tsx']=compile;
+const inRepo=file=>file.startsWith(root)&&!file.includes('node_modules');
+/** Relative specifiers may name the emitted ".js" of a TypeScript source. */
+function sourceOf(spec,from){
+ const base=path.resolve(path.dirname(from),spec);
+ for(const file of [base,base.replace(/\.m?js$/,'.ts'),base+'.ts',base+'.tsx',base+'.js',base+'.mjs',base+'.json',path.join(base,'index.ts'),path.join(base,'index.tsx')])if(fs.existsSync(file)&&fs.statSync(file).isFile())return file;
+}
+const load=Module._load;
+Module._load=function(request,parent,main){
+ if(/\.(png|jpe?g|webp|gif|mp3|wav|ogg|ttf|m4a)$/i.test(request))return 1;
+ if(parent?.filename&&inRepo(parent.filename)){
+  if(request==='react')return react;
+  if(request.startsWith('.')){const file=sourceOf(request,parent.filename);if(file)return load.call(this,file,parent,main);}
+  else if(!path.isAbsolute(request)&&!Module.builtinModules.includes(request.replace('node:',''))){try{if(request.startsWith('@noble/'))return load.call(this,request,parent,main);}catch{}return stub();}
+ }
+ return load.call(this,request,parent,main);
+};
+const src=file=>require(path.join(SRC,file));
+const {knownText}=src('i18n/content-text.ts'),{numeralTemplate,patternRowKeys}=src('i18n/gap-patterns.ts'),{composedText,joinedParts}=src('i18n/gap-fill.ts');
+const templates=src('i18n/content-templates.ts'),{GAME_ERROR_CODES,playerSentence}=src('i18n/game-error-text.ts');
+const SENTENCES=templates.SENTENCE_TEMPLATES;
+const problems=[];
+const relative=file=>path.relative(root,file);
+
+// ── 1. the rows themselves: no empty text, the same placeholders as the English key ──
+const placeholders=text=>[...new Set(text.match(/\{[a-zA-Z]\w*\}/g)??[])].sort().join(' ');
+const rows={};
+for(const language of LANGS){
+ rows[language]={};
+ for(const suffix of ['','-2'])for(const table of Object.values(src(`i18n/gap-rows/${language}${suffix}.ts`)))for(const [english,text] of Object.entries(table)){
+  const file=`apps/mobile/src/i18n/gap-rows/${language}${suffix}.ts`;
+  if(typeof text!=='string'||!text.trim())problems.push(`${file}: the row ${quote(english)} is empty.`);
+  else if(placeholders(text)!==placeholders(english))problems.push(`${file}: the row ${quote(english)} must use exactly ${placeholders(english)||'no placeholders'}, but the ${language} text has ${placeholders(text)||'none'}.`);
+  if(english in rows[language])problems.push(`${file}: the row ${quote(english)} exists twice for ${language}; keep one.`);
+  rows[language][english]=text;
+ }
+}
+function quote(text){return "'"+text.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\n/g,'\\n')+"'";}
+
+// ── 2. texts a catalog deliberately keeps in English count as translated ──
+const kept=new Set(),keep=(language,english)=>kept.add(language+'\0'+english);
+const ORDER={9:[0,LANGS],10:[1,LANGS],5:[0,LANGS.slice(0,5)],6:[1,LANGS.slice(0,5)],7:[0,LANGS.slice(0,7)],8:[1,LANGS.slice(0,7)],2:[0,['ru','tr']]};
+const FILE_LANGUAGE=[[/russian|-ru\.ts/,'ru'],[/turkish|-tr\.ts/,'tr'],[/indonesian|-id\.ts/,'id'],[/pt-br|portuguese|-pt\.ts/,'pt'],[/spanish|-es\.ts/,'es'],[/german|-de\.ts/,'de'],[/-nl\.ts/,'nl'],[/-it\.ts/,'it'],[/-fr\.ts/,'fr']];
+const bare=node=>{while(node&&(ts.isAsExpression(node)||ts.isParenthesizedExpression(node)||ts.isSatisfiesExpression(node)||ts.isNonNullExpression(node)))node=node.expression;return node;};
+const literal=node=>{node=bare(node);return node&&(ts.isStringLiteral(node)||ts.isNoSubstitutionTemplateLiteral(node))?node.text:undefined;};
+const nameOf=node=>node&&(ts.isIdentifier(node)||ts.isStringLiteral(node)||ts.isNumericLiteral(node))?node.text:undefined;
+const parse=file=>ts.createSourceFile(file,fs.readFileSync(file,'utf8'),ts.ScriptTarget.Latest,true,file.endsWith('x')?ts.ScriptKind.TSX:ts.ScriptKind.TS);
+const list=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(entry=>entry.isDirectory()?list(path.join(dir,entry.name)):/\.tsx?$/.test(entry.name)?[path.join(dir,entry.name)]:[]);
+for(const file of list(path.join(SRC,'i18n'))){
+ const own=FILE_LANGUAGE.find(([pattern])=>pattern.test(path.basename(file)))?.[1],nested=[];
+ const visit=node=>{
+  if(ts.isPropertyAssignment(node)){
+   const key=nameOf(node.name),value=bare(node.initializer);
+   if(key!==undefined&&ts.isArrayLiteralExpression(value)){
+    const cells=value.elements.map(literal),order=ORDER[cells.length];
+    if(order&&cells.every(cell=>cell!==undefined)){const english=order[0]?cells[0]:key;cells.slice(order[0]).forEach((cell,index)=>{if(cell===english)keep(order[1][index],english);});}
+   }
+   const text=literal(value);
+   if(key!==undefined&&text!==undefined){
+    if(own&&text===key)keep(own,key);
+    const outer=node.parent.parent,outerName=ts.isPropertyAssignment(outer)?nameOf(outer.name):undefined;
+    if(outerName==='en'||LANGS.includes(outerName))nested.push([outerName,key,text]);
+    if(key==='en'||LANGS.includes(key))nested.push([key,'@'+node.parent.pos,text]);
+   }
+  }
+  ts.forEachChild(node,visit);
+ };
+ visit(parse(file));
+ const english=Object.fromEntries(nested.filter(([language])=>language==='en').map(([,key,text])=>[key,text]));
+ for(const [language,key,text] of nested)if(language!=='en'&&(english[key]??key)===text)keep(language,text);
+}
+
+// ── 3. what counts as a missing translation ──
+const names=keptEnglishNames(src);
+const ABBREVIATION=/^(XP|HP|ATK|DEF|CP|VIP|LV|Lv|VS|PvE|PvP|PVE|BP|RAW|MAX|OK|AoE|DPS|DR|CC|CD|NPC|AI|FX|UI|ID|UTC|LFG|LFM|Q|T\d+|R\d+|G\d+|I{1,3}|IV|V|VI|h|m|s|x|k|pp)$/;
+/** Ids, keys and colours. */
+const notText=text=>/^[a-z0-9_:.-]+$|^[a-z]+(?:[A-Z][a-z0-9]*)+$|^#[0-9A-Fa-f]{3,8}$|^[A-Z0-9]+(?:_[A-Z0-9]+)+$/.test(text);
+const wordy=text=>(text.replace(/\{[^}]*\}/g,' ').replace(/https?:\S+/g,' ').match(/\p{L}+/gu)??[]).some(word=>word.length>1&&!ABBREVIATION.test(word));
+const allowed=text=>!wordy(text)||notText(text)||names.has(text)||names.has(text.trim())||ALLOWED_TEXTS.has(text.trim())||composedOfNames(text);
+/** "Moss Rat · Greenfields": nothing but kept names and numbers. */
+function composedOfNames(text){return text.includes(' · ')&&text.split(' · ').every(part=>!wordy(part)||names.has(part)||ALLOWED_TEXTS.has(part));}
+const settled=(language,english)=>english in rows[language]||kept.has(language+'\0'+english);
+const missing=new Map(),compositions=[];
+function report(english,languages,where){
+ if(!languages.length)return;
+ const row=missing.get(english)??{languages:new Set(),where:new Set()};
+ languages.forEach(language=>row.languages.add(language));row.where.add(where);missing.set(english,row);
+}
+/** A short template such as "Work {name}" fits half of all labels, so it only counts around a name that stays English. */
+const sentenceOf=english=>{const match=templates.templateNames(SENTENCES,english);return match&&(!match.names.length||match.names.every(name=>names.has(name))||match.template.replace(/\{[a-z]+\}/g,'').trim().length>11)?match:undefined;};
+/** English function words. One of them left in a translation means that a pattern such as "Open {name}" caught a whole
+ * sentence and translated only its first word: "Open Requests to review applications" became "Ouvrir Requests to review…". */
+const ENGLISH_WORDS=/(?<![\p{L}'’-])(?:the|and|for|with|your|you|this|that|from|of|are|they|their|when|while|cannot|before|after|will|every|to|by|is|not|only|required|next|my)(?![\p{L}'’-])/gu;
+/** Words of the list that are also words of the language. */
+const SAME_WORD={nl:['of','is'],tr:['not']};
+/** Titles and event names that stay English inside a sentence. Quest names do not: the Journal shows them translated. */
+const KEPT_IN_SENTENCES=['the Veilbreaker'];
+const mixed=new Map();
+function rejectMixed(language,english,text,where){
+ if(!text||text===english)return;
+ let rest=text.replace(/\{[^}]*\}/g,' ');for(const name of KEPT_IN_SENTENCES)if(rest.includes(name))rest=rest.split(name).join(' ');
+ const words=rest.match(ENGLISH_WORDS)?.filter(word=>!SAME_WORD[language]?.includes(word)&&new RegExp('\\b'+word+'\\b').test(english));
+ if(!words?.length||[...names].some(name=>name.length>4&&words.some(word=>name.includes(word))&&text.includes(name)))return;
+ const row=mixed.get(english)??{where,texts:new Map()};row.texts.set(language,text);mixed.set(english,row);
+}
+const known=new Map();
+/** The rows still needed before the languages show this text without English words: the text itself, or the parts it is composed of. */
+function gaps(english,depth=0){
+ let result=known.get(english);
+ if(result)return result;
+ known.set(english,result=[]);
+ if(allowed(english)||depth>4)return result;
+ const joined=joinedParts(english),lines=joined&&(joined.length>1||/×/.test(english)||(knownText('ru',joined[0])??knownText('de',joined[0]))!==undefined)?joined:undefined,sentence=sentenceOf(english),rowKeys=patternRowKeys(english);
+ for(const language of LANGS){
+  if(settled(language,english))continue;
+  const text=knownText(language,english),composed=composedText(language,english);
+  if(text!==undefined&&text!==english&&text!==composed&&!(sentence&&templates.WHOLE_SENTENCES.includes(sentence.template)))continue;
+  const parts=sentence?[sentence.template,...sentence.names]:rowKeys.length||composed===undefined&&!lines?undefined:lines;
+  if(parts&&parts.length)for(const part of parts){
+   if(part===english){result.push([english,language]);continue;}
+   const capital=/^[a-z]/.test(part)?part.charAt(0).toUpperCase()+part.slice(1):part;
+   if(part===sentence?.template){if(!settled(language,part))result.push([part,language]);}
+   else if(capital===part||(knownText(language,part)??part)===part)for(const [row,missingIn] of gaps(capital,depth+1))if(missingIn===language)result.push([row,language]);
+  }
+  else if(text===undefined||text===english)result.push([english,language]);
+ }
+ return result;
+}
+/** Judges what a screen really shows: English is a gap, and a composed text is only as complete as its parts. */
+function verdict(english,shown,where,done=()=>false){
+ for(const language of LANGS)rejectMixed(language,english,shown(language),where);
+ const open=LANGS.filter(language=>!settled(language,english)&&!done(language)),byRow=new Map();
+ for(const language of open){
+  const text=shown(language)??english;
+  if(text!==english&&text!==composedText(language,english))continue;
+  const rows=gaps(english).filter(([,missingIn])=>missingIn===language).map(([row])=>row);
+  for(const row of rows.length?rows:text===english?[english]:[])byRow.set(row,[...(byRow.get(row)??[]),language]);
+ }
+ for(const [row,languages] of byRow)report(row,languages,where);
+}
+const check=(english,where)=>{if(!allowed(english))for(const language of LANGS)rejectMixed(language,english,knownText(language,english),where);const byRow=new Map();for(const [row,language] of gaps(english))byRow.set(row,[...(byRow.get(row)??[]),language]);for(const [row,languages] of byRow)report(row,languages,where);};
+
+// ── 4. the modules a release build can reach ──
+const reached=new Set();
+(function reach(file){
+ if(reached.has(file)||!inRepo(file)||!/\.tsx?$/.test(file)||MODULES_NOT_SHOWN.some(({pattern})=>pattern.test(relative(file))))return;
+ reached.add(file);
+ for(const match of fs.readFileSync(file,'utf8').matchAll(/^(?:import|export)(?!\s+type\b)[^;]*?from\s*['"](\.[^'"]+)['"]|(?:import|require)\(\s*['"](\.[^'"]+)['"]\s*\)|^import\s*['"](\.[^'"]+)['"]/gm)){
+  const target=sourceOf(match[1]??match[2]??match[3],file);if(target)reach(target);
+ }
+})(path.join(app,'App.tsx'));
+const isUi=file=>file===path.join(app,'App.tsx')||/src\/(screens|components)\//.test(file),isI18n=file=>file.includes('/src/i18n/');
+
+// ── 5. screens and components: literals must go through a lookup, and that lookup must know them ──
+const TEXT_PROPS=/^(title|label|message|description|placeholder|accessibilityLabel|accessibilityHint|accessibilityRoleDescription|emptyText|confirmLabel|cancelLabel|eyebrow|helper|note|subtitle|summary|detail|body|text|hint|caption|kicker|heading|actionLabel|backLabel|badge|emptyTitle|emptyMessage|trailingLabel|backdropLabel|suffix|prefix|unit|reason|error|notice|copy|empty|loadingLabel|closeLabel|intro|cta|lockedReason|requirement|progressLabel|valueLabel|stateLabel)$/;
+const CONTENT_FIELD=/^(name|title|label|description|summary|tagline|detail|effect|benefit|story|objective|lore|subtitle|hint|note|reason|requirement|unlock|unlockHint|source|theme|capstone|capstoneDescription|secondaryDescription|resonance2|resonance3|buildFocus|shortName|currencyName|prestigeCurrencyName|outputName|passive|buff|message|button|sourceTitle|stateLabel|body|copy|text|blurb|flavor|perks|highlights)$/;
+const ICONS=/^(UiIcon|ThemedIcon|LineworkIcon|ThemedNavigationIcon|StatIcon|SkillIconV2|CombatGlyph)$/;
+const ALERTS=/^(showAlert|gameAlert\.alert|Alert\.alert)$/,SETTERS=/^set\w*(Notice|Error|Message|Feedback|Hint|Warning|Toast)$/;
+const TRANSLATOR=/^(t|tr|gt|gl|at|st|pt|ct|it|tx|w|copy|translate|\w*Text|\w*T)$/;
+const PLUMBING=/^(toUpperCase|toLowerCase|toLocaleUpperCase|toLocaleLowerCase|trim|replace|replaceAll|slice|join|filter|concat)$/;
+const inLanguage=(language,run)=>{current=language;try{return run();}catch{return undefined;}finally{current='en';}};
+const settingsFor=language=>new Proxy({},{get:(_,key)=>key==='settings'?{language}:key==='current'?language:undefined});
+const EVERY=['en',...LANGS];
+/** Optional arguments of a lookup: no parameters. */
+const FILL=[undefined];
+/** Runs a local helper such as `const a=(text)=>accountText(language,text)` with the real lookups in scope. */
+function evaluate(text,environments){
+ let code;try{code=ts.transpileModule('module.exports=('+text+');',{compilerOptions:options}).outputText;}catch{return undefined;}
+ const values=EVERY.map(language=>inLanguage(language,()=>{
+  const env={language,lang:language,locale:language,state:settingsFor(language),languageRef:{current:language},...react,...environments[language]},module={exports:undefined};
+  new Function('module','exports','require',...Object.keys(env),code)(module,{},undefined,...Object.values(env));
+  return module.exports;
+ }));
+ return values.every(value=>typeof value==='function'||(value&&typeof value==='object'))?Object.fromEntries(EVERY.map((language,index)=>[language,values[index]])):undefined;
+}
+/** The literals an expression can evaluate to, and the calls that produce the rest. */
+function leaves(node,visitLiteral){
+ node=bare(node);if(!node)return;
+ if(ts.isStringLiteral(node)||ts.isNoSubstitutionTemplateLiteral(node))visitLiteral(node.text,node);
+ else if(ts.isTemplateExpression(node)){visitLiteral([node.head.text,...node.templateSpans.map(span=>'{…}'+span.literal.text)].join(''),node);node.templateSpans.forEach(span=>leaves(span.expression,visitLiteral));}
+ else if(ts.isConditionalExpression(node)){leaves(node.whenTrue,visitLiteral);leaves(node.whenFalse,visitLiteral);}
+ else if(ts.isBinaryExpression(node)){
+  const operator=node.operatorToken.kind;
+  if([ts.SyntaxKind.PlusToken,ts.SyntaxKind.BarBarToken,ts.SyntaxKind.QuestionQuestionToken].includes(operator)){leaves(node.left,visitLiteral);leaves(node.right,visitLiteral);}
+  else if(operator===ts.SyntaxKind.AmpersandAmpersandToken)leaves(node.right,visitLiteral);
+ }
+ else if(ts.isArrayLiteralExpression(node))node.elements.forEach(element=>leaves(element,visitLiteral));
+ else if(ts.isJsxExpression(node)&&node.expression)leaves(node.expression,visitLiteral);
+ else if(ts.isCallExpression(node)&&ts.isPropertyAccessExpression(node.expression)&&PLUMBING.test(node.expression.name.text))leaves(node.expression.expression,visitLiteral);
+}
+const at=(source,node)=>relative(source.fileName)+':'+(source.getLineAndCharacterOfPosition(node.getStart(source)).line+1);
+
+for(const file of reached){
+ if(!isUi(file))continue;
+ const source=parse(file),environments=Object.fromEntries(EVERY.map(language=>[language,{}])),locals=[];
+ const define=(name,perLanguage,node)=>{for(const language of EVERY)environments[language][name]=perLanguage[language];let scope=node.parent;while(scope&&!ts.isBlock(scope)&&!ts.isSourceFile(scope)&&!ts.isFunctionLike(scope))scope=scope.parent;locals.push({name,perLanguage,scope});};
+ const imported=new Set();
+ for(const statement of source.statements)if(ts.isImportDeclaration(statement)&&statement.importClause?.namedBindings&&ts.isNamedImports(statement.importClause.namedBindings)&&literal(statement.moduleSpecifier)?.startsWith('.')){
+  const target=sourceOf(statement.moduleSpecifier.text,file);if(!target||!isI18n(target))continue;
+  let module;try{module=require(target);}catch{continue;}
+  for(const element of statement.importClause.namedBindings.elements){const value=module[(element.propertyName??element.name).text];if(value!==undefined){imported.add(element.name.text);define(element.name.text,Object.fromEntries(EVERY.map(language=>[language,value])),element);}}
+ }
+ const helpers=node=>{
+  if(ts.isFunctionDeclaration(node)&&node.name&&node.getWidth(source)<900&&usesLookup(node.getText(source))){const value=evaluate(node.getText(source).replace(/^export\s+(default\s+)?/,''),environments);if(value)define(node.name.text,value,node);}
+  if(ts.isVariableDeclaration(node)&&node.initializer){
+   const initializer=bare(node.initializer),text=initializer.getText(source);
+   if(text.length<900&&usesLookup(text)&&(ts.isArrowFunction(initializer)||ts.isFunctionExpression(initializer)||(ts.isCallExpression(initializer)&&/^(use[A-Z]\w*|React\.useCallback|\w*[tT]ranslator)$/.test(initializer.expression.getText(source))))){
+    const value=evaluate(text,environments);
+    if(value&&ts.isIdentifier(node.name))define(node.name.text,value,node);
+    else if(value&&ts.isObjectBindingPattern(node.name))for(const element of node.name.elements){const key=(element.propertyName??element.name).getText(source),perLanguage=Object.fromEntries(EVERY.map(language=>[language,value[language]?.[key]]));if(typeof perLanguage.en==='function')define(element.name.getText(source),perLanguage,node);}
+   }
+  }
+  ts.forEachChild(node,helpers);
+ };
+ function usesLookup(text){return locals.some(({name})=>text.includes(name+'(')||text.includes(name+',')||text.includes(name+')'));}
+ helpers(source);
+ const resolve=(name,node)=>{let best;for(const local of locals)if(local.name===name&&local.scope.pos<=node.pos&&local.scope.end>=node.end&&(!best||local.scope.pos>=best.scope.pos))best=local;return best;};
+ const languageBranch=node=>{for(let child=node,parent=node.parent;parent&&!ts.isSourceFile(parent);child=parent,parent=parent.parent){const condition=ts.isConditionalExpression(parent)&&child!==parent.condition?parent.condition:ts.isIfStatement(parent)&&child!==parent.expression?parent.expression:undefined;if(condition&&/\b(?:language|lang)\b\s*(===|!==)\s*'\w\w'/.test(condition.getText(source)))return true;}return false;};
+ const raw=(text,node)=>{
+  if(!wordy(text.replace(/\{…\}/g,' '))||allowed(text)||allowed(text.replace(/\s*\{…\}\s*/g,' ').trim())||languageBranch(node)&&/^(St|Std|Min|Teile|Rezept|Ressource)/.test(text.trim()))return;
+  problems.push(`${at(source,node)}: ${quote(text)} is shown without a translation lookup. Use contentText(language,…) from src/i18n/content-text, with {placeholders} for names and numbers.`);
+ };
+ const lookup=call=>{
+  const callee=bare(call.expression),name=callee.getText(source),local=ts.isIdentifier(callee)?resolve(name,call):undefined;
+  if(!local&&!TRANSLATOR.test(name))return;
+  let args=[...call.arguments];const direct=args[0]&&/(^|\.)(language|lang|locale)\b|^languageRef\.current$|^'\w\w'$/.test(args[0].getText(source));
+  if(direct)args=args.slice(1);
+  if(!args[0])return;
+  leaves(args[0],(key,node)=>{
+   if(key.includes('{…}')||ts.isBinaryExpression(node.parent)&&node.parent.operatorToken.kind===ts.SyntaxKind.PlusToken)return;// built at run time from names the content check knows
+   const where=at(source,node);
+   let english,texts;
+   if(local){
+    const call=language=>inLanguage(language,()=>{const fn=local.perLanguage[language];const answer=direct?fn(language,key,...FILL):fn(key,...FILL);return typeof answer==='string'?answer:undefined;});
+    english=call('en');texts=LANGS.map(call);
+   }
+   if(english===undefined||texts.some(text=>text===undefined)){if(playerSentence(key)||/^[A-Z][a-z]+$/.test(key))check(key,where);return;}
+   if(allowed(english)||allowed(key))return;
+   verdict(english,language=>texts[LANGS.indexOf(language)],where,language=>settled(language,key));
+  });
+ };
+ /** A component of the same file that translates this prop itself: title:GameplayKey … gt(title). */
+ const translatedInside=(tag,prop)=>{const start=source.text.search(new RegExp('function '+tag+'\\b'));return start>=0&&new RegExp('\\b\\w*[tTaexl]\\w*\\((?:language,)?'+prop+'[,)]').test(source.text.slice(start,source.text.indexOf('\n}',start)));};
+ /** Arguments and markup are judged by the call or element they belong to. */
+ const inCall=node=>{for(let child=node,parent=node.parent;parent;child=parent,parent=parent.parent){if((ts.isCallExpression(parent)||ts.isNewExpression(parent))&&parent.arguments?.includes(child)||ts.isJsxAttribute(parent)||ts.isJsxExpression(parent)||ts.isImportDeclaration(parent)||ts.isLiteralTypeNode(parent)||ts.isThrowStatement(parent)||ts.isBinaryExpression(parent)&&/^[!=]=/.test(parent.operatorToken.getText(source)))return true;if(ts.isStatement(parent)||ts.isFunctionLike(parent))return false;}return false;};
+ const visit=node=>{
+  if(ts.isJsxText(node)&&!node.containsOnlyTriviaWhiteSpaces)raw(node.text.replace(/\s+/g,' ').trim(),node);
+  else if(ts.isJsxExpression(node)&&node.expression&&(ts.isJsxElement(node.parent)||ts.isJsxFragment(node.parent)))leaves(node.expression,raw);
+  else if(ts.isJsxAttribute(node)&&TEXT_PROPS.test(node.name.getText(source))&&node.initializer&&!ICONS.test(node.parent.parent.tagName.getText(source)))leaves(node.initializer,translatedInside(node.parent.parent.tagName.getText(source),node.name.getText(source))?(text,literalNode)=>check(text,at(source,literalNode)):raw);
+  else if(ts.isCallExpression(node)){
+   const name=node.expression.getText(source);
+   if(name==='gameAlert.alert'||name==='Alert.alert'){
+    node.arguments.slice(0,2).forEach(argument=>leaves(argument,raw));
+    const buttons=bare(node.arguments[2]);
+    if(buttons&&ts.isArrayLiteralExpression(buttons))for(const button of buttons.elements)if(ts.isObjectLiteralExpression(bare(button)))for(const property of bare(button).properties)if(ts.isPropertyAssignment(property)&&nameOf(property.name)==='text')leaves(property.initializer,raw);
+   }
+   else if(name==='showAlert')node.arguments.slice(0,2).forEach(argument=>leaves(argument,(text,literalNode)=>{if(!text.includes('{…}'))check(text,at(source,literalNode));}));
+   else if(SETTERS.test(name)&&node.arguments[0])leaves(node.arguments[0],(text,literalNode)=>{if(!text.includes('{…}')&&playerSentence(text))check(text,at(source,literalNode));});
+   else lookup(node);
+  }
+  // tables and variables that a lookup reads later: {id:'open',label:'Open'}, const reason=full?'Guild Full':…
+  if((ts.isStringLiteral(node)||ts.isNoSubstitutionTemplateLiteral(node))&&!inCall(node)&&(ts.isPropertyAssignment(node.parent)&&node.parent.initializer===node?CONTENT_FIELD.test(nameOf(node.parent.name)??'')&&/^\p{Lu}/u.test(node.text):playerSentence(node.text)))check(node.text,at(source,node));
+  ts.forEachChild(node,visit);
+ };
+ visit(source);
+}
+
+/** Plausible texts of a composed literal: numbers where the code counts, a name elsewhere, both endings of a plural. */
+const COUNTS=/count|level|quantity|length|target|amount|need|owned|percent|chance|total|rank|tier|grade|seconds|gold|xp|yield|remaining|stacks|units|limit|bought|duration|cap|number|index|hours|expected|bonus|dust|dropped|pieces|produced|slots|max|quality|ready|rewards|attention|carried|missing|required|floor|points|cost\.|Math\.|toFixed|\+1|\*/i;
+function samplesOf(node){
+ node=bare(node);
+ if(!node)return ['Zed'];
+ if(ts.isStringLiteral(node)||ts.isNoSubstitutionTemplateLiteral(node))return [node.text];
+ if(ts.isConditionalExpression(node))return [...new Set([...samplesOf(node.whenTrue),...samplesOf(node.whenFalse)])];
+ if(ts.isBinaryExpression(node)&&node.operatorToken.kind===ts.SyntaxKind.PlusToken&&concatenated(node)!=='{…}{…}')return samplesOf(node.left).flatMap(left=>samplesOf(node.right).map(right=>left+right)).slice(0,16);
+ if(ts.isTemplateExpression(node))return node.templateSpans.reduce((texts,span)=>samplesOf(span.expression).flatMap(value=>texts.map(text=>text+value+span.literal.text)),[node.head.text]).slice(0,16);
+ const code=node.getText();
+ if(/timing$/i.test(code))return ['',' · 5m'];
+ if(/yieldText$/.test(code))return ['7/action'];
+ if(/\.(message|description)$/.test(code))return ['Zed done.'];
+ return [/(?:pct|percent\w*|chance\w*)\(/i.test(code)?'7%':/name|label\(|pretty\(/i.test(code)||!COUNTS.test(code)?'Zed':'7'];
+}
+
+/** The literals of game content. "Requires "+name+"." is one composed sentence, not two fragments. */
+function contentLeaves(node,visitLiteral){
+ node=bare(node);if(!node)return;
+ if(ts.isBinaryExpression(node)&&node.operatorToken.kind===ts.SyntaxKind.PlusToken)visitLiteral(concatenated(node),node);
+ else if(ts.isTemplateExpression(node))visitLiteral([node.head.text,...node.templateSpans.map(span=>'{…}'+span.literal.text)].join(''),node);
+ else if(ts.isConditionalExpression(node)){contentLeaves(node.whenTrue,visitLiteral);contentLeaves(node.whenFalse,visitLiteral);}
+ else if(ts.isBinaryExpression(node)&&[ts.SyntaxKind.BarBarToken,ts.SyntaxKind.QuestionQuestionToken].includes(node.operatorToken.kind)){contentLeaves(node.left,visitLiteral);contentLeaves(node.right,visitLiteral);}
+ else if(ts.isArrayLiteralExpression(node))node.elements.forEach(element=>contentLeaves(element,visitLiteral));
+ else leaves(node,visitLiteral);
+}
+const concatenated=node=>{node=bare(node);return ts.isBinaryExpression(node)&&node.operatorToken.kind===ts.SyntaxKind.PlusToken?concatenated(node.left)+concatenated(node.right):literal(node)??'{…}';};
+
+// ── 6. game content and refusals from the shared core ──
+for(const file of reached){
+ if(isUi(file)||isI18n(file))continue;
+ const source=parse(file),name=relative(file),skip=CONTENT_FIELDS_NOT_SHOWN.filter(rule=>rule.pattern.test(name));
+ const text=(value,node,sentencesOnly)=>{
+  if(value.includes('{…}')){if(!sentencesOnly&&playerSentence(value.replace(/\{…\}/g,'7')))composed(value,node);return;}
+  if(notText(value)||sentencesOnly&&!playerSentence(value))return;
+  if(skip.some(rule=>rule.text?.test(value)))return;
+  check(value,at(source,node));
+ };
+ const composed=(value,node)=>{
+  if(skip.some(rule=>rule.text?.test(value)))return;
+  for(const sample of samplesOf(node))for(const part of sentenceOf(sample)||!sample.includes(' · ')?[sample]:sample.split(' · ')){
+   if(LANGS.every(language=>{const text=knownText(language,sample);return text!==undefined&&text!==sample&&text!==composedText(language,sample);}))break;
+   const where=at(source,node),match=templates.templateNames(SENTENCES,part);
+   if(!wordy(part.replace(/Zed/g,'')))continue;
+   if(match){report(match.template,LANGS.filter(language=>!settled(language,match.template)),where);continue;}
+   if(patternRowKeys(part).length){for(const key of patternRowKeys(part))if(key.includes('{'))report(key,LANGS.filter(language=>!settled(language,key)),where);continue;}
+   if(!part.includes('Zed')){const template=numeralTemplate(part)?.template;if(template)report(template,LANGS.filter(language=>!settled(language,template)&&(knownText(language,part)??part)===part),where);else check(part,where);continue;}
+   if(!LANGS.every(language=>{const text=knownText(language,part);return text!==undefined&&text!==part;}))compositions.push([part.replace(/Zed/g,'{…}').replace(/\b7\b/g,'{…}'),where]);
+  }
+ };
+ const visit=node=>{
+  if(ts.isPropertyAssignment(node)&&LANGS.includes(nameOf(node.name)))return;// {de:'…',es:'…'}: translations written next to the English text
+  if(ts.isPropertyAssignment(node)&&CONTENT_FIELD.test(nameOf(node.name)??'')&&!skip.some(rule=>!rule.text&&(!rule.fields||rule.fields.test(nameOf(node.name)))))contentLeaves(node.initializer,(value,literalNode)=>text(value,literalNode,false));
+  else if(ts.isThrowStatement(node)&&node.expression&&ts.isNewExpression(node.expression)&&node.expression.arguments?.[0])contentLeaves(node.expression.arguments[0],(value,literalNode)=>text(value,literalNode,true));
+  else if(ts.isReturnStatement(node)&&node.expression&&!skip.some(rule=>!rule.text&&!rule.fields))contentLeaves(node.expression,(value,literalNode)=>text(value,literalNode,true));
+  ts.forEachChild(node,visit);
+ };
+ visit(source);
+}
+
+// ── 7. texts that only exist at run time, asked through the function the screens use ──
+const ask=(english,where,translate)=>{if(english&&!allowed(english))verdict(english,language=>{const text=inLanguage(language,()=>translate(language));return text===undefined||text===english?knownText(language,english):text;},where);};
+const {ITEMS}=src('content/items.ts'),{localizedItemName}=src('i18n/starter-item-names.ts');
+for(const item of ITEMS)ask(item.name,`item ${item.id}`,language=>localizedItemName(language,item.id));
+const {localizedRecipeName}=src('i18n/crafting-recipe-names.ts');
+for(const recipe of Object.values(src('content/skills.ts')).filter(Array.isArray).flat())if(recipe?.id&&recipe.name)ask(recipe.name,`recipe ${recipe.id}`,language=>localizedRecipeName(language,recipe));
+const {localizedQuestStoryText}=src('i18n/quest-story-copy.ts');
+for(const quest of Object.values(src('content/quests.ts').QUESTS))for(const field of ['name','description','story'])ask(quest[field],`quest ${quest.id} ${field}`,language=>localizedQuestStoryText(language,quest,field));
+for(const set of Object.values(src('content/equipment-sets.ts').EQUIPMENT_SETS))for(const field of ['twoPiece','fourPiece','sixPiece','eightPiece','tenPiece'])ask(set[field],`equipment set ${set.name} ${field}`,()=>undefined);
+/** Guides that carry their own translations: whatever they still answer in English needs a row. */
+const {guildHallSectionGuide}=src('core/guild-hall-guide.ts'),{GUILD_DETAILED_GUIDES}=src('core/guild-detailed-guides.ts'),{localizedGuildDetailedGuide}=src('i18n/guild-detailed-guide-locales.ts');
+const guide=(where,localized)=>{const texts=language=>[localized(language)].flatMap(row=>row?[row.title,row.body,row.detail,...(row.topics??[]).flatMap(topic=>[topic.title,topic.body])]:[]);texts('en').forEach((english,index)=>ask(english,where,language=>texts(language)[index]));};
+for(const section of ['Overview','Construction','Bank','Skills','Legacy','Shop','Facilities','Trophies'])guide(`guild guide ${section}`,language=>guildHallSectionGuide(language,section));
+for(const section of Object.keys(GUILD_DETAILED_GUIDES))guide(`guild guide ${section} details`,language=>localizedGuildDetailedGuide(language,section));
+/** Companion abilities and Trial phases: the server sends the names, their screens translate them by id. */
+/** Only what the screen's own lookup returns counts: these functions once kept English for every language without a table. */
+const askScreen=(english,where,translate)=>allowed(english)||verdict(english,language=>inLanguage(language,()=>translate(language)),where,language=>inLanguage(language,()=>translate(language))!==english);
+const companionNames=src('i18n/companion-combat-names-de.ts');
+for(const [id,{active,bond}] of Object.entries(companionNames.germanCompanionCombatNames)){
+ askScreen(active[0],`companion ${id} ability`,language=>companionNames.companionCombatAbilityName(language,id,active[0]));
+ askScreen(bond[0],`companion ${id} bond trait`,language=>companionNames.companionCombatBondName(language,id,bond[0]));
+}
+for(const name of Object.keys(companionNames.germanCompanionTechniqueNames))askScreen(name,'companion technique',language=>companionNames.companionTechniqueName(language,'UNIT_013_EXECUTIONER',name));
+for(const name of Object.keys(companionNames.germanCompanionTrialAbilities))askScreen(name,'companion trial ability',language=>companionNames.companionTrialAbilityName(language,name));
+const guildBank=src('i18n/guild-bank-ui.ts'),dungeonShop=src('i18n/dungeon-shop.ts');
+for(const [id,{source}] of Object.entries(guildBank.germanGuildBankResources)){
+ askScreen(source,`guild bank resource ${id}`,language=>guildBank.guildBankResourceName(language,id,source));
+ askScreen(guildBank.guildBankResourceShortName('en',id,source),`guild bank resource ${id} short`,language=>guildBank.guildBankResourceShortName(language,id,guildBank.guildBankResourceName(language,id,source)));
+}
+for(const [id,[source]] of Object.entries(dungeonShop.germanDungeonShopOfferNames))askScreen(source,`dungeon shop offer ${id}`,language=>dungeonShop.dungeonShopOfferName(language,id,source));
+const {STORY_DISCOVERIES,storyDiscoveryText}=src('core/story-chronicle.ts');
+for(const {questId,text} of STORY_DISCOVERIES)ask(text[0],`quest ${questId} discovery`,language=>storyDiscoveryText(language,questId));
+{
+ const skills=src('content/skills-v2-preview.ts'),seen=new Set();
+ const walk=(value,classId,depth)=>{if(!value||typeof value!=='object'||depth>8)return;for(const [field,entry] of Object.entries(value)){if(typeof entry!=='string')walk(entry,classId,depth+1);else if(CONTENT_FIELD.test(field)&&!seen.has(entry)&&!/^[a-z0-9_:.-]+$/.test(entry)){seen.add(entry);ask(entry,`class skills ${classId} ${field}`,()=>undefined);}}};
+ for(const classId of Object.keys(skills.SKILLS_V2_CLASS_NAMES))walk(skills.skillsV2PreviewFor(classId),classId,0);
+}
+for(const [code,english] of Object.entries(GAME_ERROR_CODES))check(english,`refusal ${code}`);
+for(const template of SENTENCES)report(template,LANGS.filter(language=>!settled(language,template)),'sentence template in apps/mobile/src/i18n/content-templates.ts');
+for(const [text,where] of compositions)problems.push(`${where}: ${quote(text)} is composed in code and matches no sentence template. Add it to COMPOSED_TEMPLATES in src/i18n/content-templates.ts, or translate it on screen with {placeholders}.`);
+
+// ── 8. one row can cover many texts: number templates, gem families and sentences around a name ──
+const byNumber=new Map();
+for(const english of missing.keys()){const template=numeralTemplate(english)?.template;if(template)byNumber.set(template,[...(byNumber.get(template)??[]),english]);}
+const needed=new Map();
+for(const [english,row] of missing){
+ const keys=patternRowKeys(english).filter(key=>key),shared=numeralTemplate(english)?.template;
+ const targets=keys.length?keys:shared&&byNumber.get(shared).length>1?[shared]:[english];
+ for(const text of targets){
+  const languages=[...row.languages].filter(language=>!settled(language,text));if(!languages.length)continue;
+  const entry=needed.get(text)??{languages:new Set(),where:new Set(),examples:new Set()};
+  languages.forEach(language=>entry.languages.add(language));row.where.forEach(where=>entry.where.add(where));if(text!==english)entry.examples.add(english);
+  needed.set(text,entry);
+ }
+}
+const area=where=>/^(item|recipe|quest|equipment set|class skills|guild guide|refusal|sentence template)/.exec(where)?.[0]??where.replace(/:\d+$/,'');
+/** Work lists start with what players meet every day and end with events of later seasons. */
+const urgency=where=>/^(sentence template|refusal)/.test(where)?0:/apps\/mobile\/(App\.tsx|src\/(screens|components)\/)/.test(where)?1:/annual-events-v[34]\.ts/.test(where)?3:2;
+const work=[...needed].map(([text,{languages,where,examples}])=>({text,languages:LANGS.filter(language=>languages.has(language)),where:[...where],examples:[...examples]}))
+ .sort((a,b)=>urgency(a.where[0])-urgency(b.where[0])||area(a.where[0]).localeCompare(area(b.where[0]))||Number(/:(\d+)$/.exec(a.where[0])?.[1]??0)-Number(/:(\d+)$/.exec(b.where[0])?.[1]??0)||a.text.localeCompare(b.text));
+if(todoDir){
+ fs.mkdirSync(todoDir,{recursive:true});
+ for(const language of LANGS){
+  const entries=work.filter(row=>row.languages.includes(language)).map(row=>{
+   const elsewhere=knownText(language,row.text),notes=[];
+   if(row.examples.length)notes.push('Covers '+row.examples.length+(row.examples.length===1?' text':' texts')+', for example: '+row.examples.slice(0,2).join(' | '));
+   if(placeholders(row.text))notes.push('Keep '+placeholders(row.text)+' exactly');
+   if(elsewhere&&elsewhere!==row.text)notes.push('Another catalog already says: '+elsewhere);
+   return {text:row.text,where:row.where.slice(0,3).join(', '),note:notes.join('. ')};
+  });
+  fs.writeFileSync(path.join(todoDir,`todo-${language}.json`),JSON.stringify(entries,null,1)+'\n');
+ }
+}
+const counts=LANGS.map(language=>language+' '+work.filter(row=>row.languages.includes(language)).length).join(', ');
+for(const [english,{where,texts}] of mixed)problems.push(`${where}: ${quote(english)} is only partly translated: ${[...texts].map(([language,text])=>language+' '+quote(text)).join(', ')}. Add a row for the whole sentence to apps/mobile/src/i18n/gap-rows/<language>-2.ts.`);
+if(problems.length)console.error(`\n${problems.length} texts or rows need a code change:\n`+problems.join('\n'));
+if(work.length){
+ const shown=process.argv.includes('--all')?work:work.slice(0,40);
+ console.error(`\n${work.length} texts have no translation (${counts}).\nAdd these rows to apps/mobile/src/i18n/gap-rows/<language>-2.ts. Repeat the English text as the value when a language keeps it on purpose.`);
+ for(const row of shown)console.error(`  ${quote(row.text)}:'…',   // ${row.languages.length===9?'all languages':row.languages.join(' ')} · ${row.where[0]}`);
+ if(shown.length<work.length)console.error(`  … and ${work.length-shown.length} more. Run with --all, or with --todo <dir> for one work list per language.`);
+}
+if(problems.length||work.length)process.exitCode=1;
+else console.log(`PASS localization coverage: ${reached.size} modules, every player-visible text is translated in ${LANGS.length} languages.`);

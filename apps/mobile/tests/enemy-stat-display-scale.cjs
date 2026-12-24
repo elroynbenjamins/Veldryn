@@ -13,7 +13,7 @@ const regional=src('components/RegionalCombatPanel.tsx');
 // The x10 is strictly a presentation convention, NOT an enemy-difficulty buff.
 assert.match(stat,/DISPLAY_STAT_MULTIPLIER=10/, 'canonical cosmetic stat scale is x10');
 assert.doesNotMatch(monsters,/DISPLAY_STAT_MULTIPLIER/, 'monster combat stats remain raw');
-assert.match(cards,/HP \{displayStat\(monster\.hp\)\} · ATK \{displayStat\(monster\.attack\)\} · DEF \{displayStat\(monster\.defense\)\}/,
+assert.match(cards,/'HP'\)\} \{displayStat\(monster\.hp\)\} · \{unitLabel\(language,'ATK'\)\} \{displayStat\(monster\.attack\)\} · \{unitLabel\(language,'DEF'\)\} \{displayStat\(monster\.defense\)\}/,
   'enemy cards, including compact inspections, show cosmetic-scaled HP ATK DEF');
 assert.doesNotMatch(cards,/WELL PREPARED|readiness.recommendedPower/, 'the drop table no longer carries a readiness box');
 assert.match(intro,/hp:formatCompact\(displayStat\(monster\.hp\)\)/,'chapter-boss intro shows scaled boss HP');

@@ -1,3 +1,4 @@
+import {gameErrorText} from '../i18n/game-error-text';
 import {useSocialText} from '../i18n/social';
 import {SectionHeadingV2} from './GameUiV2';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
@@ -23,7 +24,6 @@ import {type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import {guildProjectArtwork} from '../theme/guild-remaster-art';
 import {GuildProjectContributionsPanel} from './GuildProjectContributionsPanel';
-import {readableError} from '../core/readable-error';
 
 function progressPercent(project:OnlineGuildProjectSummary){
  if(project.kind==='development'){
@@ -59,7 +59,7 @@ export function OnlineGuildProjectsPanel({onRewardsChanged,onNavigateActivity}:{
    try{
     const next=await loadOnlineGuildProjectsV18(force);
     if(mounted.current){setSnapshot(next);setError('');}
-   }catch(reason){if(mounted.current)setError(readableError(reason,st('Unable to load Guild Projects.')));}
+   }catch(reason){if(mounted.current)setError(gameErrorText(language,reason,'Unable to load Guild Projects.'));}
    finally{if(mounted.current)setLoading(false);}
   })();
   readFlight.current=request;
@@ -73,7 +73,7 @@ export function OnlineGuildProjectsPanel({onRewardsChanged,onNavigateActivity}:{
    if(kind==='vote')await voteOnlineGuildProjectCandidate(id);
    else{await claimOnlineGuildProjectReward(id);await onRewardsChanged?.();}
    await load(true);
-  }catch(reason){if(mounted.current)setError(readableError(reason,st('Guild Project action failed.')));}
+  }catch(reason){if(mounted.current)setError(gameErrorText(language,reason,'Guild Project action failed.'));}
   finally{if(mounted.current)setBusy('');}
  };
  const donate=async(input:{projectId:string;itemId:string;quantity:number})=>{
@@ -84,7 +84,7 @@ export function OnlineGuildProjectsPanel({onRewardsChanged,onNavigateActivity}:{
    setPendingDonation(null);
    await load(true);
   }catch(reason){
-   if(mounted.current)setError(readableError(reason,st('Guild Project action failed.')));
+   if(mounted.current)setError(gameErrorText(language,reason,'Guild Project action failed.'));
    try{const pending=await pendingGuildProjectSupplyDonation();if(mounted.current)setPendingDonation(pending)}catch{}
   }finally{if(mounted.current)setBusy('');}
  };
@@ -92,11 +92,11 @@ export function OnlineGuildProjectsPanel({onRewardsChanged,onNavigateActivity}:{
   ui('Discard only after checking the project. A new donation may consume additional items.'),
   [{text:ui('Keep receipt'),style:'cancel'},
    {text:ui('Discard retry'),style:'destructive',onPress:()=>void discardPendingGuildProjectSupplyDonation()
-    .then(()=>setPendingDonation(null)).catch(reason=>setError(String(reason)))}]);
+    .then(()=>setPendingDonation(null)).catch(reason=>setError(gameErrorText(language,reason,'Action failed. Please try again.')))}]);
  useEffect(()=>{
   mounted.current=true;
   void pendingGuildProjectSupplyDonation().then(value=>{if(mounted.current)setPendingDonation(value)})
-   .catch(reason=>{if(mounted.current)setError(String(reason))});
+   .catch(reason=>{if(mounted.current)setError(gameErrorText(language,reason,'Action failed. Please try again.'))});
   if(AppState.currentState!=='background')void load();
   const listener=AppState.addEventListener('change',next=>{if(next==='active')void load();});
   const timer=setInterval(()=>{if(AppState.currentState==='active')void load();},60_000);

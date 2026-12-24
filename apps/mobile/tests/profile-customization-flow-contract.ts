@@ -96,7 +96,7 @@ ok(preview.includes('effectId:character.profileEffectId??null'),'Audience previe
 
 // The Character screen keeps its own inline editor, so its contract still holds.
 ok(appearance.includes("['All','Starter','Class','Combat','Event']")&&!appearance.includes("['All','Starter','Class','Companion','Combat','Event']"),'Profile icon filters must not expose the retired Companion tab');
-ok(appearance.includes("const borderName=(id:string)=>profileRewardSource(state,'border',id).name")&&appearance.includes('name={borderName(key)}'),'Border cards must use their player-facing reward names');
+ok(appearance.includes("const borderName=(id:string)=>profileText(language,profileRewardSource(state,'border',id).name)")&&appearance.includes('name={borderName(key)}'),'Border cards must use their player-facing reward names');
 ok(appearance.includes('style={s.petImage}')&&appearance.includes('petImage:{width:\'100%\',height:\'100%\'}'),'Pet cards must size visible art explicitly inside the gallery');
 
 // Identity and Showcase are two tabs over one stored row.

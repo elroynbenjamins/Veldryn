@@ -1,3 +1,4 @@
+import {gameErrorText} from '../i18n/game-error-text';
 import {canEquipEmptySlot,previewEquipment} from '../core/equipment-preview';
 import {bestPouchEquipPlan} from '../core/equip-best';
 import {useMemo,useRef,useState} from 'react';
@@ -123,7 +124,7 @@ export function EquipmentPouchPanel({state,busy=false,onAction,onNavigate}:{stat
     done++;
    }
    setEquipBestNote({text:p('Equipped {count} upgrades · +{power} CP',{count:done,power:plan.gain.toLocaleString(language)}),tone:'good'});
-  }catch(cause){setEquipBestNote({text:(done?p('Equipped {count} upgrades',{count:done})+' · ':'')+p(cause instanceof Error?cause.message:'Equipment was not equipped. Please try again.'),tone:'bad'});}
+  }catch(cause){setEquipBestNote({text:(done?p('Equipped {count} upgrades',{count:done})+' · ':'')+p(gameErrorText(language,cause,'Equipment was not equipped. Please try again.')),tone:'bad'});}
   finally{directEquipInFlight.current=false;setEquipBestBusy(false);}
  };
  const startSale=(ids:string[],protectedCount=0)=>{if(!ids.length||busy||disposalBusy||!onAction)return;setDisposalError('');setSelectedIndex(null);setPendingSale({ids,protectedCount})};
@@ -196,7 +197,7 @@ export function EquipmentPouchPanel({state,busy=false,onAction,onNavigate}:{stat
       :{type:'equipment_pouch_move',args:{itemId:selected.itemId,quantity:1,from:'equipment_pouch',to}});
     if(result===false)throw new Error('Equipment transfer failed. Check Bank space and try again.');
     setSelectedIndex(null);
-  }catch(cause){setTransferError(cause instanceof Error?cause.message:'Equipment transfer failed.');}
+  }catch(cause){setTransferError(gameErrorText(language,cause,'Equipment transfer failed.'));}
  };
  return <View style={s.root}>
   <View style={s.heading}>
@@ -303,9 +304,9 @@ export function EquipmentPouchPanel({state,busy=false,onAction,onNavigate}:{stat
    onSell={previewSale?()=>{setPreviewStack(null);startSale([previewSale.id])}:undefined}
    onSalvage={previewSalvage?()=>{setPreviewStack(null);startSalvage([previewSalvage.id])}:undefined}
    onEquip={async()=>{
-    if(!previewStack||!onAction)throw new Error(p('Equipment Pouch equip is unavailable'));
+    if(!previewStack||!onAction)throw new Error('Equipment Pouch equip is unavailable');
     const result=await onAction(previewStack.instanceId?{type:'gear_equip',args:{instanceId:previewStack.instanceId}}:{type:'equipment_pouch_equip',args:{itemId:previewStack.itemId}});
-    if(result===false)throw new Error(p('Equipment was not equipped. Please try again.'));
+    if(result===false)throw new Error('Equipment was not equipped. Please try again.');
     setPreviewStack(null);
    }}/>
   <ItemQuickInspect state={state} itemId={selected?.itemId??null} instanceId={selected?.instanceId} source="equipment_pouch"
@@ -324,7 +325,7 @@ export function EquipmentPouchPanel({state,busy=false,onAction,onNavigate}:{stat
       if(!onAction||busy||directEquipInFlight.current||!canDirectEquip)return;
       directEquipInFlight.current=true;setDirectEquipBusy(true);setTransferError('');
       try{const result=await onAction(selected.instanceId?{type:'gear_equip',args:{instanceId:selected.instanceId}}:{type:'equipment_pouch_equip',args:{itemId:selected.itemId}});if(result===false)throw new Error('Equipment was not equipped. Please try again.');setSelectedIndex(null);}
-      catch(cause){setTransferError(cause instanceof Error?cause.message:'Equipment was not equipped. Please try again.');}
+      catch(cause){setTransferError(gameErrorText(language,cause,'Equipment was not equipped. Please try again.'));}
       finally{directEquipInFlight.current=false;setDirectEquipBusy(false);}
      }}/>
     </View>

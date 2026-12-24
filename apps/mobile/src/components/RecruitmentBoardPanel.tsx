@@ -1,3 +1,5 @@
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {contentText} from '../i18n/content-text';
 import {useMemo,useState} from 'react';
 import {ActivityIndicator,Pressable,StyleSheet,Text,View} from 'react-native';
 import {GameButton} from './GameButton';
@@ -20,6 +22,7 @@ export function RecruitmentBoardPanel({area,onAreaChange,cards,own,filters,onFil
  onRefresh:(id:string)=>void;onClose:(id:string)=>void;onOpenParty:()=>void;onOpenGuild:()=>void;onInviteFriends?:()=>void;
  matches?:RecruitmentCardView[];onDismissMatches?:()=>void;loading?:boolean;
 }){
+ const language=useGameLanguage();
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]),st=useSocialText();
  const [kind,setKind]=useState<Kind>('groups'),[view,setView]=useState<'browse'|'posts'>('browse'),[showCreate,setShowCreate]=useState(false),[showMatches,setShowMatches]=useState(false);
  const types:RecruitmentPostType[]=area==='party'?(kind==='groups'?['party_recruiting']:['looking_for_party']):(kind==='groups'?['guild_recruiting']:['looking_for_guild']);
@@ -46,7 +49,7 @@ export function RecruitmentBoardPanel({area,onAreaChange,cards,own,filters,onFil
   {matches.length&&area==='party'?<View style={s.matchCard}><View style={s.between}><View style={s.flex}><Text style={s.eyebrow}>{st('MATCHES FOUND')}</Text><Text style={s.copy}>{st('{count} compatible recruitment adverts',{count:matches.length})}</Text></View><GameButton compact tone="secondary" title={showMatches?st('Hide'):st('View')} onPress={()=>setShowMatches(v=>!v)}/></View>{showMatches?matches.slice(0,5).map(card=><RecruitmentListing key={card.id} card={card} nowMs={nowMs} onPress={()=>onOpen(card)}/>):null}{showMatches&&onDismissMatches?<GameButton compact tone="secondary" title={st('Dismiss matches')} onPress={onDismissMatches}/>:null}</View>:null}
   {view==='browse'?<>
     {expiredPartyPost?<View style={s.renewalNotice}><View style={s.flex}><Text style={s.renewalTitle}>{st('Your Party recruitment post expired')}</Text><Text style={s.copy}>{st('Your Party is hidden from recruitment until the post is renewed.')}</Text></View><GameButton compact title={st('Renew post')} disabled={busy} onPress={()=>onRefresh(expiredPartyPost.id)}/></View>:null}
-   <View style={s.hero}><View style={s.between}><View style={s.flex}><Text style={s.eyebrow}>{area==='party'?st('PARTY RECRUITMENT'):st('GUILD RECRUITMENT')}</Text><Text style={s.heading}>{area==='party'?st('Find the right teammates'):st('Find your Guild connection')}</Text></View><Text style={s.pill}>{area==='party'?'LFG / LFM':'GUILDS'}</Text></View>
+   <View style={s.hero}><View style={s.between}><View style={s.flex}><Text style={s.eyebrow}>{area==='party'?st('PARTY RECRUITMENT'):st('GUILD RECRUITMENT')}</Text><Text style={s.heading}>{area==='party'?st('Find the right teammates'):st('Find your Guild connection')}</Text></View><Text style={s.pill}>{area==='party'?'LFG / LFM':contentText(language,'GUILDS')}</Text></View>
     <Text style={s.copy}>{area==='party'?st('Find a Party or teammates.'):st('Find a Guild or recruit players.')}</Text>
     <GameButton title={area==='party'?st('+ Post for Party'):st('+ Create advert')} disabled={busy} onPress={createAdvert}/>
     {area==='party'&&inParty&&partyLeader&&partyOpenSpots>0&&onInviteFriends?<GameButton compact tone="secondary" title={st('Invite friends privately')} disabled={busy} onPress={onInviteFriends}/>:null}

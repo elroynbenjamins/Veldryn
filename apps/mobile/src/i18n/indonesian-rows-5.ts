@@ -528,7 +528,7 @@ export const ID_ROWS_5:Readonly<Record<string,string>>={
   "One of the selected achievements is not unlocked. Remove it and retry.": "Salah satu pencapaian terpilih belum terbuka. Hapus lalu coba lagi.",
   "One of the selected personal records is unavailable. Remove it and retry.": "Salah satu rekor pribadi terpilih tidak tersedia. Hapus lalu coba lagi.",
   "One of the selected collectibles is not owned. Remove it and retry.": "Salah satu koleksi terpilih belum dimiliki. Hapus lalu coba lagi.",
-  "Complete Beyond the Green and break the Fallen Knight’s oath.": "Selesaikan Beyond the Green dan patahkan sumpah Fallen Knight.",
+  "Complete Beyond the Green and break the Fallen Knight’s oath.": "Selesaikan “Di Balik Negeri Hijau” dan patahkan sumpah Fallen Knight.",
   "Equipment details unavailable": "Detail perlengkapan tidak tersedia",
   "BASE ITEM STATS": "STAT DASAR ITEM",
   "Rarity, quality, enhancements and gems can improve these stats.": "Rarity, kualitas, penguatan, dan gem bisa meningkatkan stat ini.",

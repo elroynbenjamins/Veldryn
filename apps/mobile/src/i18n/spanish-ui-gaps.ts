@@ -194,7 +194,7 @@ export const SPANISH_UI_GAPS = {
   "Could not complete the upgrade. Try again.": "No se pudo completar la mejora. Inténtalo de nuevo.",
   "Could not confirm this Guild upgrade. Refresh Guild Skills before retrying.": "No se pudo confirmar la mejora del gremio. Actualiza las habilidades del gremio antes de volver a intentarlo.",
   "A representative Sunscar patrol encounter using your verified current loadout.": "Un encuentro de patrulla representativo de Sunscar que usa tu configuración de equipo actual verificada.",
-  "Hunt the Sunspine Scorpion elite. Eligible clears advance the ZONE_007 Gem pity track.": "Caza al élite Sunspine Scorpion. Las victorias válidas aumentan el contador de compensación de gemas de ZONE_007.",
+  "Hunt the Sunspine Scorpion elite. Eligible clears advance the Scorchwind Flats Gem pity track.": "Caza al élite Sunspine Scorpion. Las victorias válidas aumentan el contador de compensación de gemas de Scorchwind Flats.",
   "Challenge the Shimmer Wraith elite and its arcane pressure.": "Desafía al élite Shimmer Wraith y resiste su presión arcana.",
   "Face the Void Lens elite beneath the Buried Observatory.": "Enfréntate al élite Void Lens bajo el Buried Observatory.",
   "Sunscar regional boss. Verified victories can award Grade III Effect Gems, recipes and Regional Catalysts.": "Jefe regional de Sunscar. Las victorias verificadas pueden otorgar gemas de efecto de grado III, recetas y catalizadores regionales.",

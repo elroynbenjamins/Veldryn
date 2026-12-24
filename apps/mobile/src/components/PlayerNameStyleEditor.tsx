@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {profileT,profileText,profileError} from '../i18n/profile';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useEffect,useMemo,useRef,useState} from 'react';
@@ -50,7 +51,7 @@ export function PlayerNameStyleEditor({state,previewName,draft,onDraftChange,onS
  const inputDirty=JSON.stringify(fields)!==fieldKey;
  useEffect(()=>{onInputDirtyChange?.(inputDirty);},[inputDirty,onInputDirtyChange]);
  useEffect(()=>()=>onInputDirtyChange?.(false),[onInputDirtyChange]);
- const playerName=previewName?.trim()||state.character?.name||'Adventurer';
+ const playerName=previewName?.trim()||state.character?.name||contentText(language,'Adventurer');
  const canApply=draft.mode==='default'||draft.mode==='solid'&&entitlements.canUseSolidRgb||draft.mode==='gradient'&&entitlements.canUseAdvanced;
  const editField=(key:keyof ColorFields,value:string)=>{setFields(current=>({...current,[key]:value}));setMessage('');};
  const previewStyle=(style:PlayerNameStylePreference)=>{const normalized=normalizePlayerNameStyle(style);setFields(colorFields(normalized,state.account.vipPlusNameColor));onDraftChange(normalized);setMessage('');};
@@ -81,7 +82,7 @@ export function PlayerNameStyleEditor({state,previewName,draft,onDraftChange,onS
   <View style={s.section}>
    <Text style={s.sectionTitle}>{profileT(language,"SUPPORTER · ADVANCED STYLES")}</Text>
    <Text style={s.meta}>{entitlements.supporter?profileT(language,"Subscription active · gradients and motion are available."):profileT(language,"Requires active Supporter. Your saved gradient remains stored and VIP+ falls back to its permanent solid color.")}</Text>
-   <View style={s.presets}>{SUPPORTER_NAME_PRESETS.map(preset=><Pressable key={preset.id} accessibilityRole="button" accessibilityState={{disabled:!entitlements.canUseAdvanced||saving}} disabled={!entitlements.canUseAdvanced||saving} onPress={()=>choosePreset(preset)} style={({pressed})=>[s.preset,pressed&&s.pressed,(!entitlements.canUseAdvanced||saving)&&s.disabled]}><PlayerStyledName name={preset.name} nameStyle={{mode:'gradient',gradientColors:[...preset.colors],animation:preset.animation}} reduceMotion={state.settings.reduceMotion||!active} style={s.presetName}/><Text style={s.presetMeta}>{preset.id==='prismatic'?profileT(language,"Spectrum flow"):preset.colors.join(' → ')}</Text></Pressable>)}</View>
+   <View style={s.presets}>{SUPPORTER_NAME_PRESETS.map(preset=><Pressable key={preset.id} accessibilityRole="button" accessibilityState={{disabled:!entitlements.canUseAdvanced||saving}} disabled={!entitlements.canUseAdvanced||saving} onPress={()=>choosePreset(preset)} style={({pressed})=>[s.preset,pressed&&s.pressed,(!entitlements.canUseAdvanced||saving)&&s.disabled]}><PlayerStyledName name={contentText(language,preset.name)} nameStyle={{mode:'gradient',gradientColors:[...preset.colors],animation:preset.animation}} reduceMotion={state.settings.reduceMotion||!active} style={s.presetName}/><Text style={s.presetMeta}>{preset.id==='prismatic'?profileT(language,"Spectrum flow"):preset.colors.join(' → ')}</Text></Pressable>)}</View>
    <Text style={s.customTitle}>{profileT(language,"CUSTOM 3-COLOR GRADIENT")}</Text>
    <View style={s.stops}>{(['a','b','c'] as const).map((key,index)=><Pressable key={key} accessibilityRole="tab" accessibilityState={{selected:stop===key}} accessibilityLabel={profileT(language,'Gradient color {index}',{index:index+1})} disabled={!entitlements.canUseAdvanced||saving} onPress={()=>setStop(key)} style={({pressed})=>[s.stop,stop===key&&s.stopOn,pressed&&s.pressed,(!entitlements.canUseAdvanced||saving)&&s.disabled]}><View style={[s.stopSwatch,{backgroundColor:isHexColor(fields[key])?normalizeHexColor(fields[key]):C.panel2}]}/><Text style={[s.stopText,stop===key&&s.stopTextOn]}>{profileT(language,'Color {index}',{index:index+1})}</Text></Pressable>)}</View>
    <NameColorPicker label={profileT(language,'Color {index}',{index:stop==='a'?1:stop==='b'?2:3})} value={fields[stop]} disabled={!entitlements.canUseAdvanced||saving} onChangeText={value=>editField(stop,value)} onPick={pickStop}/>

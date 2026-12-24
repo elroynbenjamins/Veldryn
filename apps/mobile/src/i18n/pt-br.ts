@@ -1,3 +1,5 @@
+import {gapText} from './gap-fill';
+
 /** Brazilian Portuguese, keyed by English source text. Unknown text falls back to English. */
 export const PT_BR_ROWS:Readonly<Record<string,string>>={
   "bond": "vínculo",
@@ -254,7 +256,7 @@ export const PT_BR_ROWS:Readonly<Record<string,string>>={
   "Mirage Basin Elite": "Elite da Bacia da Miragem",
   "Observatory Elite": "Elite do Observatório",
   "A representative Sunscar patrol encounter using your verified current loadout.": "Um encontro representativo com uma patrulha de Sunscar usando sua predefinição atual verificada.",
-  "Hunt the Sunspine Scorpion elite. Eligible clears advance the ZONE_007 Gem pity track.": "Cace o Escorpião Sunspine de elite. Vitórias válidas avançam a trilha de garantia de gema de ZONE_007.",
+  "Hunt the Sunspine Scorpion elite. Eligible clears advance the Scorchwind Flats Gem pity track.": "Cace o Escorpião Sunspine de elite. Vitórias válidas avançam a trilha de garantia de gema de Scorchwind Flats.",
   "Challenge the Shimmer Wraith elite and its arcane pressure.": "Desafie o elite Shimmer Wraith e sua pressão arcana.",
   "Face the Void Lens elite beneath the Buried Observatory.": "Enfrente o elite Void Lens sob o Observatório Soterrado.",
   "Sunscar regional boss. Verified victories can award Grade III Effect Gems, recipes and Regional Catalysts.": "Chefe regional de Sunscar. Vitórias verificadas podem render Gemas de efeito de Grau III, receitas e Catalisadores regionais.",
@@ -1389,8 +1391,8 @@ export const PT_BR_ROWS:Readonly<Record<string,string>>={
   "Full-content, crafting and dungeon test profile": "Perfil de teste com conteúdo completo, criação e masmorras",
   "FULL-CONTENT, CRAFTING AND DUNGEON TEST PROFILE": "PERFIL DE TESTE COM CONTEÚDO COMPLETO, CRIAÇÃO E MASMORRAS",
   "Complete Into Ironwood (Level 10).": "Conclua Into Ironwood (Nível 10).",
-  "Complete Into Ironwood": "Conclua Into Ironwood",
-  "Complete First Blood, First Skill": "Conclua First Blood, First Skill",
+  "Complete Into Ironwood": "Conclua “Rumo a Ironwood”",
+  "Complete First Blood, First Skill": "Conclua “Primeiro sangue, primeira habilidade”",
   "Reach Level 10 and complete Into Ironwood": "Chegue ao Nível 10 e conclua Into Ironwood",
   "COMPLETE INTO IRONWOOD (LEVEL 10).": "CONCLUA INTO IRONWOOD (NÍVEL 10).",
   "Social updates": "Novidades sociais",
@@ -3366,7 +3368,7 @@ export const PT_BR_ROWS:Readonly<Record<string,string>>={
   "Choose {name}, {role}": "Escolher {name}, {role}",
   "Recruiting…": "Recrutando…",
   "Choose companion": "Escolher companheiro",
-  "Complete Into Ironwood and choose your starter companion.": "Complete Into Ironwood e escolha seu companheiro inicial.",
+  "Complete Into Ironwood and choose your starter companion.": "Complete “Rumo a Ironwood” e escolha seu companheiro inicial.",
   "Reach Fishing 8 and fish both early Silverbrook pools.": "Alcance Pesca 8 e pesque nos dois primeiros pontos de Silverbrook.",
   "All three starter roles recruited.": "As três funções iniciais foram recrutadas.",
   "Silverbrook fishing spots": "Pontos de pesca de Silverbrook",
@@ -12705,5 +12707,5 @@ export const PT_BR_ROWS:Readonly<Record<string,string>>={
 };
 
 export function portuguese(source:string):string{
- return Object.prototype.hasOwnProperty.call(PT_BR_ROWS,source)?PT_BR_ROWS[source]!:source;
+ return Object.prototype.hasOwnProperty.call(PT_BR_ROWS,source)?PT_BR_ROWS[source]!:gapText('pt',source)??source;
 }

@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {PGlite} from '@electric-sql/pglite';
-const schema=readFileSync(new URL('../supabase/release-candidates/world_boss_runtime_v110.sql',import.meta.url),'utf8');
+const schema=readFileSync(new URL('../supabase/migrations/20261224170100_world_boss_runtime_v110.sql',import.meta.url),'utf8');
 const script=readFileSync(new URL('../../docs/operations/account-deletion-manual-procedure.sql',import.meta.url),'utf8');
 const block=script.slice(script.indexOf('-- world-boss:begin'),script.indexOf('-- world-boss:end'));
 assert.ok(block.includes('do $world_boss$')&&block.includes('$world_boss$;'),'the deletion script has its World Boss block');

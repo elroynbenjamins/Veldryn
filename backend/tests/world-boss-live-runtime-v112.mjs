@@ -20,7 +20,7 @@ const built='../dist/online/backend/';
 const {createWorldBossLiveRuntimeV112,applyWorldBossGrantV112,worldBossSuggestedWorldHpV112}=require(built+'online/world-boss-runtime-live-v112.js');
 const {wbAccountState}=require(built+'online/tests/world-boss-fixtures-v112.js');
 const {openWorldBossChestV108}=require(built+'src/server/combat/v2/world-boss-chest-opening-v108.js');
-const migration=readFileSync(new URL('../supabase/release-candidates/world_boss_runtime_v110.sql',import.meta.url),'utf8');
+const migration=readFileSync(new URL('../supabase/migrations/20261224170100_world_boss_runtime_v110.sql',import.meta.url),'utf8');
 
 const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222',C='33333333-3333-4333-8333-333333333333';
 const HOUR=3_600_000,START=1_800_000_000_000,END=START+72*HOUR,E='EVT_HOLLOW_1';
@@ -43,7 +43,7 @@ try{
  await db.exec('create role anon;create role authenticated;create role service_role;'+
   'create table public.characters(id uuid primary key,account_id uuid not null);'+
   'create table public.character_wallets(character_id uuid primary key,gold bigint not null default 0 check(gold>=0),updated_at timestamptz not null default now());'+
-  'create table public.expedition_runs(id uuid primary key,status text not null default \'active\');create table public.expedition_run_members(run_id uuid not null,character_id uuid not null,account_id uuid not null,echo_profile_version bigint,member_kind text,primary key(run_id,character_id));create table public.coop_account_reservations(account_id uuid primary key,run_id uuid,reservation_kind text not null);create table public.online_game_states(account_id uuid primary key,character_id uuid,revision bigint not null,state jsonb not null,updated_at timestamptz not null default now());');
+  'create table public.expedition_runs(id uuid primary key,status text not null default \'active\');create table public.expedition_run_members(run_id uuid not null,character_id uuid not null,account_id uuid not null,echo_profile_version bigint,member_kind text,primary key(run_id,character_id));create table public.coop_account_reservations(account_id uuid primary key,run_id uuid,reservation_kind text not null);create table public.scouting_assignments_v1(account_id uuid not null,assignment_id text not null,companion_ids text[] not null,status text not null,primary key(account_id,assignment_id));create table public.online_game_states(account_id uuid primary key,character_id uuid,revision bigint not null,state jsonb not null,updated_at timestamptz not null default now());');
  await db.exec(migration);
 
  // Account A: four characters, three of them with a companion, two tonics and War Supplies in the bank.
@@ -252,6 +252,79 @@ try{
   const got=option.kind==='item'?(out.bank.stacks.find(x=>x.itemId===option.itemId)?.quantity??0)-(fresh.bank?.stacks?.find(x=>x.itemId===option.itemId)?.quantity??0)
    :option.kind==='bondstones'?(out.account.bondstones??0)-(fresh.account.bondstones??0):(out.account.companionEssence??0)-(fresh.account.companionEssence??0);
   assert.equal(got,option.quantity,item.itemId+'/'+option.optionId+' delivers its full quantity');
+ }
+ // 10. Companions on a hosted scouting trip and saved builds that cannot be used are named, and the fight goes on without them.
+ {
+  const at=(await ok(A,{action:'overview'})).preparation.party;
+  assert.deepEqual(at.map(m=>[m.companionAway,m.buildProblem]),[[null,null],[null,null],[null,null]]);
+  await db.query("insert into public.scouting_assignments_v1 values($1,'trip-1',array['UNIT_002'],'active'),($1,'trip-0',array['UNIT_003'],'claimed')",[A]);
+  const away=(await ok(A,{action:'overview'})).preparation.party;
+  assert.deepEqual(away.map(m=>[m.companionId,m.companionAway]),[['UNIT_001',null],[null,'UNIT_002'],['UNIT_003',null]]);
+  // A finished trip still holds the companion until it is collected, as it does in the rest of the game.
+  await db.query("update public.scouting_assignments_v1 set status='completed' where assignment_id='trip-1'");
+  assert.equal((await ok(A,{action:'overview'})).preparation.party[1].companionAway,'UNIT_002');
+  await db.query("update public.scouting_assignments_v1 set status='claimed' where assignment_id='trip-1'");
+  assert.equal((await ok(A,{action:'overview'})).preparation.party[1].companionId,'UNIT_002');
+ }
+
+ // 11. The event is over and nothing is running: what is left stays within reach, for as long as it takes.
+ {
+  // B fought once and never looked again. One fight of B lost its worker right before the event ended, with a tonic paid.
+  const pending='request-b-pending',row=await one('select doc from world_boss_v110.accounts where event_id=$1 and account_id=$2::uuid',[E,B]);
+  assert.ok(row.doc);
+  const fightless=createWorldBossLiveRuntimeV112({pg,chestSecret:new Uint8Array(32).fill(7),nowMs:()=>clock.now,seed:()=>'LIVE_SERVER_SEED_LOST'});
+  const {attackWorldBossV109}=require(built+'src/server/combat/v2/world-boss-service-v109.js');
+  void attackWorldBossV109({...fightless.ports,fight:()=>new Promise(()=>undefined)},{accountId:B,eventId:E,requestId:pending,
+   characterIds:[b.character.id,b.otherCharacters[0].character.id]});
+  for(let n=0;n<200&&!(await ok(B,{action:'overview'})).pendingRequestId;n++)await new Promise(resolve=>setTimeout(resolve,10));
+  // The realm wins after B's last visit: the community chest is owed although B never opened the screen again.
+  clock.now=END-1000;
+  await db.query('update world_boss_v110.events set remaining_hp=0,revision=revision+1 where event_id=$1',[E]);
+  clock.now=END+60*24*HOUR;
+  const rest=await ok(B,{action:'overview'});
+  assert.equal(rest.eventId,null);assert.equal(rest.waitingRewards,0);
+  assert.deepEqual(rest.earlier.map(e=>[e.eventId,e.bossId,e.pendingRequestId]),[[E,'hollowroot',pending]]);
+  assert.ok(rest.earlier[0].chests.length>=1&&rest.earlier[0].chests.every(c=>!c.opened),'the chest earned while away is there two months later');
+  assert.ok(rest.walletBalance>0,'Sigils are shown between events');
+  // The pending attempt is finished under its own event and counts there.
+  const late=await ok(B,{action:'attack',eventId:E,requestId:pending});
+  assert.equal(late.receipt.ordinal,2);assert.equal(late.view.eventId,null);assert.ok(late.replay.party.length===2);
+  assert.equal(late.view.earlier[0].pendingRequestId,null);
+  // A new attempt in the finished event is still refused, and every chest opens in one request.
+  assert.deepEqual(await call(B,{action:'attack',eventId:E,requestId:'request-b-late'}),{ok:false,code:'world_boss_v109_event_closed'});
+  const keys=late.view.earlier[0].chests.map(c=>c.sourceKey);
+  const chests=await ok(B,{action:'open_chest',eventId:E,sourceKeys:keys});
+  assert.equal(chests.receipts.length,keys.length);assert.equal(chests.delivered,true);
+  assert.deepEqual(chests.view.earlier,[]);
+  assert.equal((await ok(B,{action:'open_chest',eventId:E,sourceKeys:keys})).repeated,true);
+  assert.deepEqual((await ok(B,{action:'overview'})).earlier,[]);
+  for(const bad of [[],[keys[0],keys[0]],'all',Array.from({length:7},(_,n)=>'k'+n)])
+   assert.deepEqual(await call(B,{action:'open_chest',eventId:E,sourceKeys:bad}),{ok:false,code:'world_boss_v110_invalid_request'});
+  // A reward that waits is delivered by the next visit although no event is running.
+  const held0=held((await saveOf(B)).state,'GREATER_VIGOR_TONIC');
+  await db.query('insert into world_boss_v110.grants(grant_key,account_id,event_id,grant_doc) values($1,$2::uuid,$4,$3::jsonb)',['refund:late-1',B,JSON.stringify({kind:'refund',itemId:'GREATER_VIGOR_TONIC',quantity:1}),E]);
+  const arrived=await ok(B,{action:'overview'});
+  assert.equal(arrived.waitingRewards,0);assert.equal(arrived.deliveredRewards,1,'the app learns that the save changed');
+  assert.equal((await ok(B,{action:'overview'})).deliveredRewards,0);
+  assert.equal(held((await saveOf(B)).state,'GREATER_VIGOR_TONIC'),held0+1);
+  // One that cannot be delivered is counted, so the screen can say that it is on its way; the overview still answers.
+  await db.query('insert into world_boss_v110.grants(grant_key,account_id,event_id,grant_doc) values($1,$2::uuid,$4,$3::jsonb)',['refund:late-2',B,JSON.stringify({kind:'refund',itemId:'NO_SUCH_ITEM',quantity:1}),E]);
+  const quiet=console.error;console.error=()=>undefined;
+  assert.equal((await ok(B,{action:'overview'})).waitingRewards,1);
+  console.error=quiet;
+  await db.query("delete from world_boss_v110.grants where grant_key='refund:late-2'");
+  assert.deepEqual(await call(B,{action:'donate',requestId:'request-b-give',track:'siegecraft'}),{ok:false,code:'world_boss_v110_no_event'});
+ }
+
+ // 12. A rule of the game's own save triggers is an answer the player can act on, not an outage.
+ {
+  const {writeWorldBossSaveV112,loadWorldBossSaveV112}=require(built+'online/world-boss-live-v112.js');
+  await db.exec("create function public.refuse_save() returns trigger language plpgsql as $$begin raise exception 'SCOUTING_COMPANION_RESERVED';end$$;"+
+   'create trigger refuse_save before update on public.online_game_states for each row execute function public.refuse_save();');
+  const quiet=console.error;console.error=()=>undefined;
+  await pg.transaction(async tx=>{const loaded=await loadWorldBossSaveV112(tx,A);await assert.rejects(()=>writeWorldBossSaveV112(tx,A,loaded,loaded.state,{eventId:E,what:'reward'}),/world_boss_v112_save_refused/);throw Error('undo');}).catch(error=>assert.equal(error.message,'undo'));
+  console.error=quiet;
+  await db.exec('drop trigger refuse_save on public.online_game_states;drop function public.refuse_save();');
  }
  console.log('world-boss-live-runtime-v112: PASS (party of 4 with companions, one tonic, supplies, chests, shop, rankings on PGlite)');
 }finally{await db.close();}

@@ -20,6 +20,8 @@ export const worldBossShopNameRows:Readonly<Record<string,readonly string[]>>={
  "Basic Supply Crate":["Einfache Vorratskiste","Caja de suministros básica","Basisvoorraadkist","Cassa di rifornimenti base","Caisse de ravitaillement de base","Простой ящик припасов","Temel İkmal Sandığı","Peti Persediaan Dasar","Caixa de Suprimentos Básica"],
  "Advanced Resource Crate":["Erweiterte Ressourcenkiste","Caja de recursos avanzada","Geavanceerde grondstoffenkist","Cassa di risorse avanzata","Caisse de ressources avancée","Улучшенный ящик ресурсов","Gelişmiş Kaynak Sandığı","Peti Sumber Daya Lanjutan","Caixa de Recursos Avançada"],
  "Companion Essence Cache":["Gefährtenessenz-Vorrat","Reserva de esencia de compañero","Voorraad metgezel-essentie","Scorta di essenza del compagno","Réserve d'essence de compagnon","Запас эссенции спутника","Yoldaş Özü Zulası","Simpanan Esensi Companion","Reserva de Essência de Companheiro"],
+ "Companion Essence":["Gefährtenessenz","Esencia de compañero","Metgezelessentie","Essenza del compagno","Essence de compagnon","Эссенция спутника","Yoldaş Özü","Esensi Rekan","Essência de companheiro"],
+ "Gold":["Gold","Oro","Goud","Oro","Or","Золото","Altın","Gold","Ouro"],
  "Bondstone":["Bindungsstein","Piedra de vínculo","Bandsteen","Pietra del legame","Pierre de lien","Камень связи","Bağ Taşı","Bondstone","Pedra de vínculo"],
 };
 /** The stat part of a bonus such as "+2% Herbalism Speed"; the number is kept as sent. */

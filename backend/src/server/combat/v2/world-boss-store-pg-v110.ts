@@ -1,7 +1,7 @@
 /**
  * Hidden World Boss V110 — the Postgres implementation of the V109 storage
  * port, on the schema in
- * backend/supabase/release-candidates/world_boss_runtime_v110.sql.
+ * backend/supabase/migrations/20261224170100_world_boss_runtime_v110.sql.
  *
  * Locking: every command locks its own account row first. The shared event
  * row is read without a lock; the world pool is written with a revision check
@@ -12,7 +12,7 @@
  * The executor must be a private server connection with the service role.
  * Nothing constructs this store in production code; it is not mounted.
  */
-import {createWorldBossEventV108,type WorldBossEventV108,type WorldBossIdV108} from './world-boss-season-v108';
+import {WORLD_BOSS_KEPT_ATTEMPTS_V108,createWorldBossEventV108,type WorldBossEventV108,type WorldBossIdV108} from './world-boss-season-v108';
 import {WORLD_BOSS_SEASON_EVENTS_V108,type WorldBossRankingRowV108} from './world-boss-rankings-v108';
 import type {WorldSigilWalletV108} from './world-boss-sigil-shop-v108';
 import type {WorldBossAccountRowV109,WorldBossCampLevelsV109,WorldBossCampTrackV109,WorldBossEventRowV109,WorldBossGrantV109,
@@ -40,9 +40,11 @@ export interface WorldBossPgV110 extends WorldBossSqlV110{
 export type WorldBossSuppliesPortV110=(input:{sql:WorldBossSqlV110;eventId:string;accountId:string;
  track:WorldBossCampTrackV109})=>Promise<WorldBossCampLevelsV109>;
 /** Takes one tonic from the account save inside the reserve transaction; throws when the account holds none. */
-export type WorldBossTonicPortV112=(input:{sql:WorldBossSqlV110;accountId:string;itemId:string})=>Promise<void>;
+export type WorldBossTonicPortV112=(input:{sql:WorldBossSqlV110;eventId:string;accountId:string;itemId:string})=>Promise<void>;
 /** Puts one reward into the account save, inside the transaction that marks it delivered. */
 export type WorldBossDeliveryPortV112=(input:{sql:WorldBossSqlV110;accountId:string;eventId:string;key:string;grant:WorldBossGrantV109})=>Promise<void>;
+/** The first statement of every transaction of an account; throws when the account may not act any more. */
+export type WorldBossEnterPortV112=(input:{sql:WorldBossSqlV110;accountId:string})=>Promise<void>;
 export interface WorldBossPendingGrantV110{readonly key:string;readonly accountId:string;readonly eventId:string;readonly grant:WorldBossGrantV109;}
 export interface WorldBossStorePgV110 extends WorldBossStoreV109{
  readonly rosters:WorldBossPartyStoreV112;
@@ -58,6 +60,15 @@ export interface WorldBossStorePgV110 extends WorldBossStoreV109{
  pruneRosters(nowMs:number):Promise<number>;
  /** The event whose shop window contains `nowMs` (the open event, or the last one until the next begins). */
  currentEventId(nowMs:number):Promise<string|null>;
+ /**
+  * Earlier events in which this account still has something: an unopened chest, an unfinished attempt, or a standing
+  * not yet settled against the event's final health pool. Newest first; `exceptEventId` is the event on screen.
+  */
+ earlierEventIds(accountId:string,exceptEventId:string|null,nowMs:number):Promise<readonly string[]>;
+ /** Sigils the account holds, also when no event is running. */
+ walletBalance(accountId:string):Promise<number>;
+ /** Rewards of this account that are still waiting to reach its save. */
+ waitingGrants(accountId:string):Promise<number>;
  /** Rewards waiting for the reward ledger, oldest first. */
  pendingGrants(limit:number):Promise<readonly WorldBossPendingGrantV110[]>;
  /** Mark one reward delivered. Returns false when it already was. */
@@ -95,11 +106,12 @@ const check=(eventId:string,accountId:string)=>{if(!EVENT.test(eventId)||!UUID.t
 interface EventDbRow{event_id:string;boss_id:WorldBossIdV108;starts_at_ms:string;ends_at_ms:string;shop_closes_at_ms:string;
  world_max_hp:string;remaining_hp:string;revision:string;camp_levels:unknown}
 
-export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?:WorldBossSuppliesPortV110;spendTonic?:WorldBossTonicPortV112;maxRetries?:number}={}):WorldBossStorePgV110{
+export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?:WorldBossSuppliesPortV110;spendTonic?:WorldBossTonicPortV112;enter?:WorldBossEnterPortV112;maxRetries?:number}={}):WorldBossStorePgV110{
  if(!pg||typeof pg.query!=='function'||typeof pg.transaction!=='function')fail('private_pg_required');
  const retries=options.maxRetries??8;
  const run=<T>(scope:{eventId:string;accountId:string},work:(tx:WorldBossTxV109)=>Promise<T>)=>pg.transaction(async sql=>{
   const {eventId,accountId}=scope;
+  await options.enter?.({sql,accountId});
   let readRevision:number|null=null;
   const tx:WorldBossTxV109={
    async account(){
@@ -110,8 +122,10 @@ export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?
     return r.rows.length&&r.rows[0].doc!==null?json<WorldBossAccountRowV109>(r.rows[0].doc):null;
    },
    async event(lock=false){
+    // "no key": settling attempts queue behind each other, but not behind (or against) the foreign-key check of an account
+    // that is new to the event. With a plain "for update" two of them could each hold that check and wait for the other.
     const r=await sql.query<EventDbRow>('select event_id,boss_id,starts_at_ms::text,ends_at_ms::text,shop_closes_at_ms::text,'+
-     'world_max_hp::text,remaining_hp::text,revision::text,camp_levels from '+S+'events where event_id=$1'+(lock?' for update':''),[eventId]);
+     'world_max_hp::text,remaining_hp::text,revision::text,camp_levels from '+S+'events where event_id=$1'+(lock?' for no key update':''),[eventId]);
     if(!r.rows.length)return null;
     const e=r.rows[0];
     readRevision=whole(e.revision,'corrupt_event');
@@ -156,6 +170,8 @@ export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?
    async putReplay(ordinal,replay){
     await sql.query('insert into '+S+'replays(event_id,account_id,ordinal,replay) values($1,$2::uuid,$3,$4::text::jsonb) '+
      'on conflict(event_id,account_id,ordinal) do update set replay=excluded.replay',[eventId,accountId,ordinal,JSON.stringify(replay)]);
+    if(ordinal>WORLD_BOSS_KEPT_ATTEMPTS_V108)await sql.query('delete from '+S+'replays where event_id=$1 and account_id=$2::uuid and ordinal<=$3',
+     [eventId,accountId,ordinal-WORLD_BOSS_KEPT_ATTEMPTS_V108]);
    },
    async enqueueGrant(key,grant){
     await sql.query('insert into '+S+'grants(grant_key,account_id,event_id,grant_doc) values($1,$2::uuid,$3,$4::text::jsonb) on conflict do nothing',
@@ -167,7 +183,7 @@ export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?
    },
    async spendTonic(itemId){
     if(!options.spendTonic)return fail('tonic_unavailable');
-    await options.spendTonic({sql,accountId,itemId});
+    await options.spendTonic({sql,eventId,accountId,itemId});
    },
    async ownedGatheringSlots(bossId){
     // Every gathering piece this account ever received came out of one of its own chests.
@@ -286,6 +302,24 @@ export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?
     'order by starts_at_ms desc limit 1',[nowMs]);
    return r.rows.length?r.rows[0].event_id:null;
   },
+  async earlierEventIds(accountId,exceptEventId,nowMs){
+   if(!UUID.test(accountId)||!Number.isSafeInteger(nowMs))return fail('invalid_scope');
+   const r=await pg.query<{event_id:string}>('select a.event_id from '+S+'accounts a join '+S+'events e on e.event_id=a.event_id '+
+    "where a.account_id=$1::uuid and a.doc is not null and a.event_id<>$2 and e.ends_at_ms<=$3 and (jsonb_typeof(a.doc->'reservation')='object' or "+
+    "(a.doc->>'closedRevision') is distinct from e.revision::text or jsonb_path_exists(a.doc,'$.account.chests[*] ? (@.opened == false)')) "+
+    'order by e.starts_at_ms desc limit 20',[accountId,exceptEventId??'',nowMs]);
+   return r.rows.map(row=>row.event_id);
+  },
+  async walletBalance(accountId){
+   if(!UUID.test(accountId))return fail('invalid_scope');
+   const r=await pg.query<{balance:string}>('select balance::text from '+S+'wallets where account_id=$1::uuid',[accountId]);
+   return r.rows.length?whole(r.rows[0].balance,'corrupt_wallet'):0;
+  },
+  async waitingGrants(accountId){
+   if(!UUID.test(accountId))return fail('invalid_scope');
+   const r=await pg.query<{n:string}>('select count(*)::text as n from '+S+'grants where account_id=$1::uuid and delivered_at is null',[accountId]);
+   return Number(r.rows[0]?.n??0);
+  },
   async pendingGrants(limit){
    const r=await pg.query<{grant_key:string;account_id:string;event_id:string;grant_doc:unknown}>('select grant_key,account_id::text,event_id,grant_doc '+
     'from '+S+'grants where delivered_at is null order by created_at,grant_key limit $1',[Math.max(1,Math.min(500,Math.trunc(limit)||1))]);
@@ -303,6 +337,7 @@ export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?
    for(let i=0;i<Math.max(1,Math.min(200,Math.trunc(limit)||1));i++){
     let current:string|null=null;
     const done=await pg.transaction(async sql=>{
+     await options.enter?.({sql,accountId});
      // SKIP LOCKED: a second request of the same account never waits on, or repeats, a reward in flight.
      const r=await sql.query<{grant_key:string;event_id:string;grant_doc:unknown}>('select grant_key,event_id,grant_doc from '+S+'grants '+
       'where account_id=$1::uuid and delivered_at is null and not (grant_key = any($2::text[])) order by created_at,grant_key limit 1 for update skip locked',[accountId,failed]);

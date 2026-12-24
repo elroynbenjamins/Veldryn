@@ -3,11 +3,12 @@
  *
  *   account save  ->  one fighter per owned character  ->  frozen party  ->  fight
  *
- * Every character of the account fights. Each is compiled by the SAME loadout
- * deriver a dungeon run uses (`deriveOnlineCoopLoadout`): class kit, level,
+ * Each fighter is compiled by `deriveOnlineCoopLoadout`: class kit, level,
  * worn Equipment 2.0 with its rolls, set bonuses, gems, and the assist of the
  * companion that character has equipped. World Boss does not synchronise
- * levels, so what the player built is what fights.
+ * levels. The saved Stat Tree, chosen skills and keystones do NOT count here:
+ * a dungeon adds them with `deriveOnlineCoopSavedLoadout`, this mode does not.
+ * Counting them raises party damage, so it is decided together with boss health.
  *
  * One tonic may be brought per attempt. It is taken from the account (a
  * character's bag first, then the bank) and applies to the whole party.
@@ -17,7 +18,7 @@
  */
 import {itemDef} from '../../apps/mobile/src/content/items';
 import {projectCharacter} from '../../apps/mobile/src/core/account-roster';
-import {activityBuildStateV1,type ActivityBuildV1} from './activity-build-v1';
+import {activityBuildStateV1,type ActivityBuildProblemV1,type ActivityBuildV1} from './activity-build-v1';
 import {assertCompanionIdle,companionOwned} from '../../apps/mobile/src/core/companion-runtime';
 import type {GameState,ItemStack} from '../../apps/mobile/src/core/types';
 import {combatantFromVerifiedSnapshot} from '../src/server/combat/snapshot-adapter';
@@ -55,12 +56,12 @@ export function worldBossPartyIdsV112(state:GameState,wanted?:unknown):string[]{
 
 /**
  * The companion a character brings, or null. A companion that is away on an
- * expedition, is not owned, or already stands beside an earlier character of
- * this party stays home: the character still fights, without it.
+ * expedition or a scouting trip (`away`), is not owned, or already stands beside
+ * an earlier character of this party is left out: the character still fights.
  */
-function availableCompanion(state:GameState,taken:ReadonlySet<string>):string|null{
+function availableCompanion(state:GameState,taken:ReadonlySet<string>,away:ReadonlySet<string>):string|null{
  const character=state.character!,companionId=character.equippedCombatCompanionId;
- if(!companionId||taken.has(companionId))return null;
+ if(!companionId||taken.has(companionId)||away.has(companionId))return null;
  const policy=validateCompanionLoadout({classId:character.classId,companionId,ownedCompanionIds:state.account.unlockedCombatCompanionIds??[],combatMode:'world_boss'});
  if(!policy.ok||!companionOwned(state)[companionId])return null;
  try{assertCompanionIdle(state,companionId,{allowActiveTrial:true});}catch{return null;}
@@ -68,9 +69,10 @@ function availableCompanion(state:GameState,taken:ReadonlySet<string>):string|nu
 }
 
 /** One saved character as a fighter. `state.character` must be that character (see `projectCharacter`). */
-export function worldBossFighterFromStateV112(accountId:string,state:GameState,version:number,takenCompanions:ReadonlySet<string>=new Set()):WorldBossFighterV112{
+export function worldBossFighterFromStateV112(accountId:string,state:GameState,version:number,takenCompanions:ReadonlySet<string>=new Set(),
+ away:ReadonlySet<string>=new Set()):WorldBossFighterV112{
  if(!state?.character)return fail('character_required');
- const companionId=availableCompanion(state,takenCompanions);
+ const companionId=availableCompanion(state,takenCompanions,away);
  // The deriver reads the equipped companion from the character; hand it the one that is actually coming.
  const fighting:GameState=companionId===(state.character.equippedCombatCompanionId??null)?state
   :{...state,character:{...state.character,equippedCombatCompanionId:companionId??undefined}};
@@ -93,8 +95,11 @@ export function worldBossFighterFromStateV112(accountId:string,state:GameState,v
  */
 export function worldBossBuildStateV112(state:GameState):ActivityBuildV1{return activityBuildStateV1(state,'world_boss');}
 
+/** What the player should know about one fighter: the build it fights in, why its build could not be used, and a companion that is away. */
+export interface WorldBossFighterNoteV112{readonly build:string|null;readonly buildProblem:ActivityBuildProblemV1|null;readonly companionAway:string|null;}
 /** The whole party for these character IDs, in the given order. Each companion stands beside one character only. */
-export function worldBossPartyFromStateV112(accountId:string,state:GameState,version:number,characterIds:readonly string[]):WorldBossFighterV112[]{
+export function worldBossPartyFromStateV112(accountId:string,state:GameState,version:number,characterIds:readonly string[],
+ away:ReadonlySet<string>=new Set(),notes?:Map<string,WorldBossFighterNoteV112>):WorldBossFighterV112[]{
  const owned=worldBossCharacterIdsV112(state);
  if(!Array.isArray(characterIds)||characterIds.length<1||characterIds.length>WORLD_BOSS_MAX_ROSTER_V108||
   new Set(characterIds).size!==characterIds.length||characterIds.some(id=>!owned.includes(id)))return fail('character_not_owned');
@@ -103,8 +108,11 @@ export function worldBossPartyFromStateV112(accountId:string,state:GameState,ver
  // the shared bank by one character is no longer there for the next.
  let working=state;
  for(const id of characterIds){
-  working=worldBossBuildStateV112(projectCharacter(working,id)).state;
-  const fighter=worldBossFighterFromStateV112(accountId,working,version,taken);
+  const dressed=worldBossBuildStateV112(projectCharacter(working,id));
+  working=dressed.state;
+  const fighter=worldBossFighterFromStateV112(accountId,working,version,taken,away);
+  const wanted=working.character?.equippedCombatCompanionId;
+  notes?.set(id,{build:dressed.name,buildProblem:dressed.problem??null,companionAway:wanted&&away.has(wanted)?wanted:null});
   if(fighter.characterId!==id)return fail('character_not_owned');
   if(fighter.companionId)taken.add(fighter.companionId);
   fighters.push(fighter);
@@ -145,32 +153,53 @@ export async function loadWorldBossSaveV112(sql:WorldBossSqlV110,accountId:strin
  if(!Number.isSafeInteger(revision)||revision<1||!state||typeof state!=='object'||!state.character)return fail('character_required');
  return {state,revision};
 }
-/** Write a save changed inside this transaction. The row must have been loaded with `lock`. */
-export async function writeWorldBossSaveV112(sql:WorldBossSqlV110,accountId:string,loaded:WorldBossLoadedSaveV112,state:GameState):Promise<void>{
+const TEST_LEDGER='private.live_mode_test_record_save_v1(text,text,uuid,text,jsonb,jsonb)';
+/**
+ * Write a save changed inside this transaction. The row must have been loaded with `lock`.
+ * While the mode is only open to testers whose test is refundable, the difference is also written to the shared test
+ * ledger, in the same transaction, so the test can be undone. The database decides that from the gate row; for everyone
+ * else, and once the mode is released, the ledger function does nothing.
+ */
+export async function writeWorldBossSaveV112(sql:WorldBossSqlV110,accountId:string,loaded:WorldBossLoadedSaveV112,state:GameState,
+ change:{eventId:string;what:'tonic'|'supplies'|'reward'}):Promise<void>{
  const r=await sql.query<{revision:string}>('update public.online_game_states set state=$2::text::jsonb,revision=revision+1,updated_at=clock_timestamp() '+
-  'where account_id=$1::uuid and revision=$3 returning revision::text as revision',[accountId,JSON.stringify(state),loaded.revision]);
+  'where account_id=$1::uuid and revision=$3 returning revision::text as revision',[accountId,JSON.stringify(state),loaded.revision]).catch((error:unknown)=>{
+   // A rule of the game's own save triggers (SCOUTING_COMPANION_RESERVED, ...) is an answer, not an outage.
+   if(error instanceof Error&&/^[A-Z][A-Z0-9_]{5,80}$/.test(error.message)){console.error('world_boss_save_refused',error.message);return fail('save_refused');}
+   throw error;
+  });
  if(r.rows.length!==1)fail('save_moved');
+ const ledger=await sql.query<{installed:boolean}>('select to_regprocedure($1) is not null as installed',[TEST_LEDGER]);
+ if(!ledger.rows[0]?.installed)return;
+ // Gold is kept in the wallet table and mirrored in the save, which may lag behind: the caller has put the old wallet value into `loaded`.
+ // The revision makes the receipt: one save write, one entry.
+ await sql.query("select private.live_mode_test_record_save_v1('world_boss',$1::text,$2::uuid,$3::text,$4::text::jsonb,$5::text::jsonb)",
+  [change.eventId,accountId,change.what+':r'+loaded.revision,JSON.stringify(loaded.state),JSON.stringify(state)]).catch((error:unknown)=>{
+   if(error instanceof Error&&/^LIVE_MODE_TEST_[A-Z_]{4,60}$/.test(error.message)){console.error('world_boss_test_ledger_refused',error.message);return fail('save_refused');}
+   throw error;
+  });
 }
 
-export const spendWorldBossTonicPortV112:WorldBossTonicPortV112=async({sql,accountId,itemId})=>{
+export const spendWorldBossTonicPortV112:WorldBossTonicPortV112=async({sql,eventId,accountId,itemId})=>{
  const loaded=await loadWorldBossSaveV112(sql,accountId,true);
- await writeWorldBossSaveV112(sql,accountId,loaded,spendWorldBossTonicV112(loaded.state,itemId));
+ await writeWorldBossSaveV112(sql,accountId,loaded,spendWorldBossTonicV112(loaded.state,itemId),{eventId,what:'tonic'});
 };
 
 /** What the World Boss screen shows before an attempt. */
 export interface WorldBossPreparationV112{
- readonly party:readonly {characterId:string;name:string;classId:string;role:string;level:number;combatPower:number;companionId:string|null}[];
+ readonly party:readonly {characterId:string;name:string;classId:string;role:string;level:number;combatPower:number;companionId:string|null;
+  build:string|null;buildProblem:ActivityBuildProblemV1|null;companionAway:string|null}[];
  readonly tonics:readonly {itemId:string;name:string;quantity:number}[];
  /** Every character of the account, when there are more than fit in a party; absent otherwise. For choosing who fights. */
  readonly roster?:readonly {characterId:string;name:string;classId:string;level:number}[];
 }
-export function worldBossPreparationV112(accountId:string,loaded:WorldBossLoadedSaveV112,wanted?:unknown):WorldBossPreparationV112{
- const party=worldBossPartyFromStateV112(accountId,loaded.state,loaded.revision,worldBossPartyIdsV112(loaded.state,wanted));
+export function worldBossPreparationV112(accountId:string,loaded:WorldBossLoadedSaveV112,wanted?:unknown,away:ReadonlySet<string>=new Set()):WorldBossPreparationV112{
+ const notes=new Map<string,WorldBossFighterNoteV112>();
+ const party=worldBossPartyFromStateV112(accountId,loaded.state,loaded.revision,worldBossPartyIdsV112(loaded.state,wanted),away,notes);
  const everyone=[loaded.state.character!,...(loaded.state.otherCharacters??[]).map(entry=>entry.character)].filter(c=>!!c?.id).slice(0,WORLD_BOSS_MAX_ROSTER_V108);
  const roster=everyone.length>WORLD_BOSS_PARTY_LIMIT_V108?everyone.map(c=>({characterId:c.id,name:(c.name||c.classId).trim().slice(0,24)||c.classId,classId:c.classId,level:c.level})):undefined;
  // The saved build each character brings, by name, so the screen shows what will fight; null when it fights as it stands.
- const build=(id:string)=>{try{return worldBossBuildStateV112(projectCharacter(loaded.state,id)).name;}catch{return null;}};
- return {party:party.map(f=>({characterId:f.characterId,name:f.name,classId:f.classId,role:f.role,level:f.level,combatPower:f.combatPower,companionId:f.companionId,build:build(f.characterId)})),
+ return {party:party.map(f=>({characterId:f.characterId,name:f.name,classId:f.classId,role:f.role,level:f.level,combatPower:f.combatPower,companionId:f.companionId,...notes.get(f.characterId)!})),
   tonics:worldBossTonicStockV112(loaded.state),...(roster?{roster}:{})};
 }
 
@@ -190,6 +219,16 @@ export async function worldBossBusyCharacterIdsV112(sql:WorldBossSqlV110,account
   'join public.coop_account_reservations v on v.account_id=m.account_id and v.run_id=r.id and v.reservation_kind=\'run\' '+
   'where m.account_id=$1::uuid and coalesce(m.member_kind,case when m.echo_profile_version is null then \'human\' else \'echo\' end)=\'human\'',[accountId]);
  return new Set(r.rows.map(row=>String(row.id).toLowerCase()));
+}
+
+/**
+ * Companions of this account that are away on a hosted scouting trip or training. The save does not know about these:
+ * they live in their own table, and the same two states reserve a companion everywhere else (`scouting_reserved_ids_v1`).
+ * A finished trip counts until it is collected, as it does there.
+ */
+export async function worldBossScoutingCompanionIdsV112(sql:WorldBossSqlV110,accountId:string):Promise<ReadonlySet<string>>{
+ const r=await sql.query<{id:string}>("select distinct unnest(companion_ids) as id from public.scouting_assignments_v1 where account_id=$1::uuid and status in ('active','completed')",[accountId]);
+ return new Set(r.rows.map(row=>String(row.id)));
 }
 
 /** The roster source for saved characters: verify and freeze on reserve, thaw for the fight. */
@@ -212,7 +251,8 @@ export function createWorldBossLiveRosterSourceV112(deps:{sql:WorldBossSqlV110;p
    const busy=await worldBossBusyCharacterIdsV112(deps.sql,accountId);
    if(characterIds.some(id=>busy.has(id.toLowerCase())))return fail('character_busy');
    if(tonicItemId!==null&&!worldBossTonicStockV112(loaded.state).some(row=>row.itemId===tonicItemId))return fail('tonic_not_carried');
-   const party:WorldBossFrozenPartyV112={fighters:worldBossPartyFromStateV112(accountId,loaded.state,loaded.revision,characterIds),tonicItemId};
+   const away=await worldBossScoutingCompanionIdsV112(deps.sql,accountId);
+   const party:WorldBossFrozenPartyV112={fighters:worldBossPartyFromStateV112(accountId,loaded.state,loaded.revision,characterIds,away),tonicItemId};
    const digest=worldBossPartyDigestV112(accountId,party);
    await deps.parties.put({accountId,eventId,digest,party});
    return {digest,party};

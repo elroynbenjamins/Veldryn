@@ -14,7 +14,8 @@
  * whoever reached the score first, then to the lower account ID, so the order
  * is total and reproducible. Rankings are prestige only: they pay nothing.
  */
-import type {WorldBossIdV108} from './world-boss-season-v108';
+import {WORLD_BOSS_IMPACT_CAP_V108} from './world-boss-balance-v108';
+import {WORLD_BOSS_TEST_ATTEMPTS_MAX_V108,type WorldBossIdV108} from './world-boss-season-v108';
 
 export const WORLD_BOSS_RANKINGS_V108_LIVE=false as const;
 export const WORLD_BOSS_RANKINGS_PAY_REWARDS_V108=false as const;
@@ -41,8 +42,8 @@ function validate(rows:readonly WorldBossRankingRowV108[],events:number){
  const seen=new Set<string>();
  for(const r of rows){
   if(!r||!ID.test(r.accountId)||seen.has(r.accountId)||typeof r.displayName!=='string'||r.displayName.length<1||r.displayName.length>24||
-   !Number.isSafeInteger(r.attempts)||r.attempts<0||r.attempts>3*events||!Number.isSafeInteger(r.creditedDamage)||r.creditedDamage<0||
-   !Number.isFinite(r.impact)||r.impact<0||r.impact>4.2*events+1e-9||!Number.isSafeInteger(r.bestAttemptDamage)||r.bestAttemptDamage<0||
+   !Number.isSafeInteger(r.attempts)||r.attempts<0||r.attempts>WORLD_BOSS_TEST_ATTEMPTS_MAX_V108*events||!Number.isSafeInteger(r.creditedDamage)||r.creditedDamage<0||
+   !Number.isFinite(r.impact)||r.impact<0||r.impact>WORLD_BOSS_IMPACT_CAP_V108*r.attempts+1e-9||!Number.isSafeInteger(r.bestAttemptDamage)||r.bestAttemptDamage<0||
    r.bestAttemptDamage>r.creditedDamage||!Number.isSafeInteger(r.reachedAtMs)||r.reachedAtMs<0||
    (r.party!==undefined&&(!Array.isArray(r.party)||r.party.length>5||r.party.some(f=>!f||!/^[A-Z][A-Z0-9_]{1,31}$/.test(f.classId)||
     !Number.isSafeInteger(f.level)||f.level<1||f.level>999))))fail('invalid_row');

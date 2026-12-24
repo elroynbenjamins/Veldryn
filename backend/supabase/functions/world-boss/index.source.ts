@@ -8,6 +8,7 @@
  *   - environment `VELDRYN_WORLD_BOSS_ENABLED` — anything but "false";
  *   - `public.ops_remote_config` row `feature.world_boss.live`, server_only json:
  *       {"mode":"all"}  or  {"mode":"accounts","accounts":["<uuid>",...]}
+ *     A tester list may carry "testing":{"unlimitedAttempts":true}: no limit of three attempts until the release.
  * Without the row the function answers 404 `feature_disabled` to everyone.
  * Secret `WORLD_BOSS_CHEST_SECRET` (64 hex characters) decides chest rolls and
  * must never change while an event is open.
@@ -15,7 +16,7 @@
 import postgres from 'npm:postgres@3.4.3';
 import type {WorldBossPgV110,WorldBossSqlV110} from '../../../src/server/combat/v2/world-boss-store-pg-v110';
 import {createWorldBossLiveRuntimeV112} from '../../../online/world-boss-runtime-live-v112';
-import {LIVE_MODE_GATE_KEYS_V1,TESTER_GATE_SQL_V1,parseTesterGateV1,testerGateAllowsV1,type TesterGateV1} from '../../../online/tester-gate-v1';
+import {LIVE_MODE_GATE_KEYS_V1,TESTER_GATE_SQL_V1,parseTesterGateV1,testerGateAllowsV1,testerGateTestingV1,type TesterGateV1} from '../../../online/tester-gate-v1';
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[89ab0-9a-f]{12}$/i;
 
@@ -24,7 +25,7 @@ const url=deno.env.get('SUPABASE_URL')??'',dbUrl=deno.env.get('SUPABASE_DB_URL')
 const secretHex=deno.env.get('WORLD_BOSS_CHEST_SECRET')??'';
 const flag=()=>deno.env.get('VELDRYN_WORLD_BOSS_ENABLED')!=='false';
 const chestSecret=/^[0-9a-f]{64}$/i.test(secretHex)?Uint8Array.from(secretHex.match(/../g)!,byte=>parseInt(byte,16)):null;
-const client=url&&dbUrl&&anonKey&&chestSecret?postgres(dbUrl,{prepare:false,max:3,connect_timeout:5,idle_timeout:15}):null;
+const client=url&&dbUrl&&anonKey&&chestSecret?postgres(dbUrl,{prepare:false,max:2,connect_timeout:5,idle_timeout:5,max_lifetime:300}):null;
 const reply=(status:number,body:unknown)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 const reject=(status:number,error:string)=>reply(status,{ok:false,error});
 
@@ -48,8 +49,10 @@ const pg:WorldBossPgV110|null=client?{...sqlOn(client as unknown as Conn),
 const runtime=pg&&chestSecret?createWorldBossLiveRuntimeV112({pg,chestSecret}):null;
 
 deno.serve(async(req)=>{
- if(!client||!runtime||!flag())return reject(404,'feature_disabled');
+ if(!flag())return reject(404,'feature_disabled');
  if(req.method!=='POST')return reject(405,'method_not_allowed');
+ // A missing or malformed WORLD_BOSS_CHEST_SECRET is a mistake of the setup, not a closed mode.
+ if(!client||!runtime){console.error('world_boss_not_configured');return reject(503,'world_boss_not_configured');}
  const authorization=req.headers.get('authorization')??'';
  if(authorization.length>8192||!/^Bearer [^\s]+$/.test(authorization))return reject(401,'auth_required');
  let gate:TesterGateV1|null;
@@ -74,9 +77,9 @@ deno.serve(async(req)=>{
   body=JSON.parse(text);
  }catch{return reject(400,'invalid_json');}
  try{
-  const result=await runtime.handle({accountId},body);
+  const result=await runtime.handle({accountId,unlimitedAttempts:testerGateTestingV1(gate,accountId).unlimitedAttempts===true},body);
   // A rule violation is an answer the screen shows, not a failure of the service.
-  return result.ok?reply(200,{ok:true,data:result.data}):reply(409,{ok:false,error:result.code});
+  return result.ok?reply(200,{ok:true,data:result.data}):reply(result.code==='feature_disabled'?404:409,{ok:false,error:result.code});
  }catch(error){
   console.error('world_boss_command_failed',error instanceof Error?error.message:'unknown');
   return reject(503,'world_boss_unavailable');

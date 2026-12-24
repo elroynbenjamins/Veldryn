@@ -5,7 +5,7 @@
  * names the reply shapes and turns a recorded fight into the fight screen's
  * input. Nothing here decides an outcome.
  */
-import type {WorldBossAttemptReceiptV108,WorldBossChestKindV108} from '../../../../backend/src/server/combat/v2/world-boss-season-v108';
+import {WORLD_BOSS_PHASE_THRESHOLDS_BPS_V108,type WorldBossAttemptReceiptV108,type WorldBossChestKindV108} from '../../../../backend/src/server/combat/v2/world-boss-season-v108';
 import type {WorldBossBoardViewV108} from '../../../../backend/src/server/combat/v2/world-boss-rankings-v108';
 import type {worldSigilShopViewV108,WorldSigilReceiptV108} from '../../../../backend/src/server/combat/v2/world-boss-sigil-shop-v108';
 import {ALL_COMBAT_COMPANIONS} from '../content/combat-companions';
@@ -24,7 +24,12 @@ export function worldBossLoadoutOffered(state:{otherCharacters?:readonly unknown
  return WORLD_BOSS_CLIENT_ENABLED&&releasedToAccount&&(state?.otherCharacters?.length??0)>=1;
 }
 
+/** Where the boss becomes Exposed and Enraged, in percent of its health: the server's own rule. */
+export const WORLD_BOSS_PHASE_MARKS={exposed:WORLD_BOSS_PHASE_THRESHOLDS_BPS_V108[0]/100,enraged:WORLD_BOSS_PHASE_THRESHOLDS_BPS_V108[1]/100} as const;
 export type WorldBossLiveBossId='hollowroot'|'sunscar'|'frostmarch';
+/** What is left in an event that is over: unopened chests and an attempt the server still holds. Chests never expire. */
+export interface WorldBossLiveEarlier{eventId:string;bossId:WorldBossLiveBossId;endsAtMs:number;pendingRequestId:string|null;
+ chests:{sourceKey:string;kind:WorldBossChestKindV108;opened:boolean}[]}
 export type WorldBossLiveTrack='fortifications'|'fieldProvisions'|'siegecraft';
 export type WorldBossLiveReceipt=WorldBossAttemptReceiptV108;
 export type WorldBossLiveBoard=WorldBossBoardViewV108;
@@ -34,7 +39,11 @@ export interface WorldBossLivePartyMember{characterId:string;name:string;classId
  /** Name of the saved build assigned to World Bosses that this character fights in; null or absent when it fights as it stands. */
  build?:string|null;
  /** True while this character is in a live dungeon run: the party cannot attack until it is out. */
- busy?:boolean}
+ busy?:boolean;
+ /** Its companion is away on a scouting trip or training, so it fights without one. */
+ companionAway?:string|null;
+ /** Why the assigned build is not used, or only in part. */
+ buildProblem?:'missing'|'unusable'|'incomplete'|null}
 export interface WorldBossLiveTonic{itemId:string;name:string;quantity:number}
 export interface WorldBossLiveSupplyBundle{track:WorldBossLiveTrack;materials:{itemId:string;name:string;quantity:number;held:number}[];affordable:boolean}
 /** One of the account's characters, as offered for the party when the account has more than fit. */
@@ -45,10 +54,18 @@ export interface WorldBossLiveOverview{
  eventId:string;bossId:WorldBossLiveBossId;startsAtMs:number;endsAtMs:number;open:boolean;
  phase:'armored'|'exposed'|'enraged';remainingBps:number;defeated:boolean;worldMaxHp:number;remainingHp:number;
  campLevels:Record<WorldBossLiveTrack,0|1|2>;attemptsLeft:number;donationsLeft:number;
+ /** Attempts fought so far; `attempts` lists the latest ones only. `unlimitedAttempts`: a tester without the limit of three. */
+ attemptsUsed?:number;unlimitedAttempts?:boolean;
  sigilsThisEvent:number;sigilCap:number;impactTotal:number;creditedTotal:number;pendingRequestId:string|null;
  attempts:WorldBossLiveReceipt[];chests:{sourceKey:string;kind:WorldBossChestKindV108;opened:boolean}[];
  walletBalance:number;shop:WorldBossLiveShop;preparation:WorldBossLivePreparation|null;
+ earlier:WorldBossLiveEarlier[];waitingRewards:number;
+ /** Rewards that reached the save while the server answered: the app reads the save again. */
+ deliveredRewards:number;
 }
+/** The screen between events. */
+export interface WorldBossLiveRest{eventId:null;walletBalance:number;earlier:WorldBossLiveEarlier[];waitingRewards:number;deliveredRewards:number}
+export type WorldBossLiveView=WorldBossLiveOverview|WorldBossLiveRest;
 export interface WorldBossLiveChestReceipt{sourceKey:string;kind:WorldBossChestKindV108;
  resources:{itemId:string;name:string;quantity:number}[];
  gear:null|{instanceId:string;itemId:string;name:string;rarity:string;quality:number;skill:string;slot:string;gatheringSpeedBasisPoints:number;
@@ -88,10 +105,16 @@ export function worldBossLiveBattleInput(replay:WorldBossLiveReplay,receipt:Pick
 export function newWorldBossRequestId(kind:'attack'|'donate'|'buy',random:()=>number=Math.random,nowMs=Date.now()):string{
  return `wb-${kind}-${nowMs.toString(36)}-${Math.floor(random()*0xffffffff).toString(36).padStart(7,'0')}`;
 }
-export type WorldBossLiveErrorKind='hidden'|'no_event'|'no_attempts'|'closed'|'released'|'tonic'|'supplies'|'sigils'|'busy'|'in_dungeon'|'offline'|'other';
+export type WorldBossLiveErrorKind='hidden'|'no_event'|'no_attempts'|'closed'|'released'|'tonic'|'supplies'|'sigils'|'busy'|'crowded'|'pending'|'two_characters'|'character'|'save'|'changed'|
+ 'in_dungeon'|'offline'|'other';
 /** What a refusal means to the player. `hidden` = not released for this account: show nothing. */
 export function worldBossLiveErrorKind(code:string):WorldBossLiveErrorKind{
  if(code==='feature_disabled')return 'hidden';
+ if(/v110_busy$/.test(code))return 'crowded';
+ if(/attempt_in_progress/.test(code))return 'pending';
+ if(/two_characters_required/.test(code))return 'two_characters';
+ if(/character_required/.test(code))return 'character';
+ if(/save_refused/.test(code))return 'save';
  if(/no_event|unknown_event/.test(code))return 'no_event';
  if(/no_attempts_left/.test(code))return 'no_attempts';
  // The server gave up on an attempt whose fight kept failing: the attempt and its tonic are back with the player.
@@ -105,6 +128,24 @@ export function worldBossLiveErrorKind(code:string):WorldBossLiveErrorKind{
  if(code==='world_boss_unavailable'||code==='network')return 'offline';
  return 'other';
 }
+/**
+ * What a failed command means for its request ID and the screen. The ID stays only while the outcome is unknown (no
+ * answer, a server fault): the retry then finds what the first try did. Every refusal is an outcome, so its ID is
+ * finished, and a 409 also means the screen is out of date.
+ */
+export function worldBossAfterFailure(status:number,code:string):{keepId:boolean;reload:boolean}{
+ const answered=status>=400&&status<500&&status!==408&&status!==429&&status!==401&&code!=='network';
+ return {keepId:!answered,reload:status===409};
+}
+/** Hands out numbers for overlapping reads: only an answer that is newer than everything shown may be shown. */
+export function worldBossOrder(){
+ let issued=0,shown=0;
+ return {next:():number=>++issued,
+  /** True when this answer is the newest so far. */
+  accept:(ticket:number):boolean=>{if(ticket<=shown)return false;shown=ticket;return true;}};
+}
+/** Time without a tap after which the changed party is sent. */
+export const WORLD_BOSS_PARTY_DEBOUNCE_MS=400;
 
 export const WORLD_BOSS_PARTY_SIZE=3;
 /**

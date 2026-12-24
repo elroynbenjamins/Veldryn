@@ -16,7 +16,7 @@ import {openWorldBossChestV108,worldBossDamageChestRollV108} from '../../src/ser
 import {WORLD_BOSS_TONIC_IDS_V112,fightWorldBossV112,playWorldBossAttemptV112,worldBossCombatPortsV112,worldBossPartyDigestV112,
  type WorldBossFighterV112,type WorldBossFrozenPartyV112,type WorldBossReplayV112} from '../../src/server/combat/v2/world-boss-fight-v112';
 import {createWorldBossEventV108} from '../../src/server/combat/v2/world-boss-season-v108';
-import {WORLD_BOSS_STUCK_ATTEMPT_MS_V109,attackWorldBossV109,buyWorldSigilItemV109,donateWorldBossSuppliesV109,openWorldBossChestV109,worldBossOverviewV109,
+import {WORLD_BOSS_DEAD_WORKER_MS_V109,WORLD_BOSS_STUCK_ATTEMPT_MS_V109,attackWorldBossV109,buyWorldSigilItemV109,donateWorldBossSuppliesV109,openWorldBossChestV109,worldBossOverviewV109,
  worldBossRankingsV109,worldBossReplayV109,WORLD_BOSS_SERVICE_V109_LIVE,type WorldBossFightRequestV109,
  type WorldBossPortsV109} from '../../src/server/combat/v2/world-boss-service-v109';
 import type {WorldBossPartyStoreV112,WorldBossSqlV110} from '../../src/server/combat/v2/world-boss-store-pg-v110';
@@ -50,7 +50,9 @@ function world(worldMaxHp=WORLD_HP){
  store.addEvent({event:made.event,world:made.world,campLevels:{fortifications:0,fieldProvisions:0,siegecraft:0},shopClosesAtMs:START+14*24*HOUR});
  const state={now:START+HOUR,seeds:0,fights:0,failFights:0,frozen:0,
   /** A tonic the save still shows although it is gone (another session spent it after the save was read). */
-  staleTonic:null as null|{accountId:string;itemId:string}};
+  staleTonic:null as null|{accountId:string;itemId:string},
+  /** Companions on a hosted scouting trip, and fights that never come back (a killed worker reports nothing). */
+  scouting:[] as string[],killFights:0};
  const saves=new Map<string,GameState>(Object.entries(MEMBERS).map(([accountId,members])=>[accountId,wbAccountState('hollowroot',members)]));
  const ids=(accountId:string)=>worldBossCharacterIdsV112(saves.get(accountId)!);
  // The account save as the server reads it. Tonics the account holds are the store's (`data.tonics`), shown in the active character's bag.
@@ -68,6 +70,7 @@ function world(worldMaxHp=WORLD_HP){
    return {rows:(known?[{revision:String(SAVE_REVISION),state:savedState(accountId)}]:[]) as unknown as T[]};
   if(statement.includes('from public.expedition_run_members'))return {rows:[] as T[]};
   if(statement.includes('from public.characters'))return {rows:(known?ids(accountId).map(id=>({id})):[]) as unknown as T[]};
+  if(statement.includes('from public.scouting_assignments_v1'))return {rows:(accountId===A?state.scouting.map(id=>({id})):[]) as unknown as T[]};
   throw Error('qa_unexpected_sql');
  }};
  const frozen=new Map<string,unknown>();
@@ -82,6 +85,7 @@ function world(worldMaxHp=WORLD_HP){
   freezeRoster:combat.freezeRoster,
   fight:async(request:WorldBossFightRequestV109)=>{
    state.fights++;
+   if(state.killFights>0){state.killFights--;return new Promise<never>(()=>undefined);}
    if(state.failFights>0){state.failFights--;throw Error('qa_worker_crashed');}
    return combat.fight(request);
   },
@@ -321,7 +325,9 @@ async function main(){
  await rejects(()=>attackWorldBossV109(ports,{accountId:A,eventId:E,requestId:'short',characterIds:[A_dps,A_tank]}),'world_boss_v109_invalid_request');
  await rejects(()=>attackWorldBossV109(ports,{accountId:A,eventId:E,requestId:'req-x-attack-2',characterIds:[A_dps,A_tank],tonicItemId:'greater vigor tonic'}),'world_boss_v109_invalid_tonic');
  await rejects(()=>worldBossRankingsV109(ports,{accountId:A,eventId:E,board:'gold' as never}),'world_boss_v109_invalid_board');
- await rejects(()=>worldBossReplayV109(ports,{accountId:A,eventId:E,ordinal:4}),'world_boss_v109_invalid_ordinal');
+ // A fourth attempt exists for testers only: for everybody else there is no recording of it. Beyond the test limit no attempt can exist.
+ assert.equal(await worldBossReplayV109(ports,{accountId:A,eventId:E,ordinal:4}),null);
+ for(const ordinal of [0,5001,1.5])await rejects(()=>worldBossReplayV109(ports,{accountId:A,eventId:E,ordinal}),'world_boss_v109_invalid_ordinal');
  assert.equal(store.transactions,tx);
 
  const tonicSummary=await tonicScenarios();
@@ -476,6 +482,39 @@ async function tonicScenarios(){
  // The account is free again: the next attack is its first attempt.
  state.failFights=0;state.now=stuckAt;
  assert.equal((await attack(C,'req-c-stuck-03',w.ids(C))).receipt.ordinal,1);
+ // h. A worker killed in the middle of a fight reports nothing. Its start was saved before the fight, so an attempt that
+ // keeps losing its worker is given back as well — but never while the latest worker could still be fighting.
+ store.data.tonics[C]={[VIGOR]:1};
+ const settle=()=>new Promise(resolve=>setTimeout(resolve,20));
+ const killed=async(tonic?:string)=>{state.killFights=1;void attack(C,'req-c-dead-01',w.ids(C),tonic);while(state.killFights)await settle();};
+ const deadAt=state.now;
+ await killed(VIGOR);
+ assert.equal(w.row(C).reservation!.starts,1);assert.equal(w.tonics(C,VIGOR),0);
+ await killed();await killed();
+ assert.equal(w.row(C).reservation!.starts,3);assert.equal(w.row(C).reservation!.failures,undefined);
+ // Three dead workers, but the last one began a moment ago: the attempt is fought again rather than released.
+ state.now=deadAt+WORLD_BOSS_DEAD_WORKER_MS_V109-1;
+ await killed();
+ assert.equal(w.row(C).reservation!.starts,4);
+ state.now+=WORLD_BOSS_DEAD_WORKER_MS_V109;
+ const fightsBeforeRelease=state.fights;
+ await rejects(()=>attack(C,'req-c-dead-01',w.ids(C)),'world_boss_v109_attempt_released');
+ assert.equal(state.fights,fightsBeforeRelease,'a released attempt is not fought');
+ assert.equal(w.row(C).reservation,null);assert.equal(w.row(C).account.attempts.length,1,'the earlier attempt still counts, the lost one does not');
+ assert.deepEqual(store.data.grants['refund:'+E+':'+C+':req-c-dead-01:'+deadAt],{kind:'refund',itemId:VIGOR,quantity:1});
+ // A fight that reported its failure is not a dead worker: starts and failures cancel out (section c still holds).
+ state.failFights=4;
+ for(let n=0;n<4;n++)await rejects(()=>attack(C,'req-c-dead-02',w.ids(C)),'qa_worker_crashed');
+ state.now+=WORLD_BOSS_DEAD_WORKER_MS_V109;
+ assert.equal((await attack(C,'req-c-dead-02',w.ids(C))).receipt.ordinal,2);
+
+ // i. A companion on a scouting trip never fights: its character goes alone, and the companion is not lent to anyone else.
+ const together=w.fighters(A,trio);
+ assert.ok(together.some(f=>f.companionId==='UNIT_001'));
+ const scoutFight=world();scoutFight.state.scouting=['UNIT_001'];
+ await attackWorldBossV109(scoutFight.ports,{accountId:A,eventId:E,requestId:'req-a-scout-01',characterIds:scoutFight.ids(A).slice(0,3)});
+ const sent=await replayOf(scoutFight.ports,A,1);
+ assert.ok(sent.party.every(p=>p.companionId!=='UNIT_001'));assert.ok(sent.party.some(p=>p.companionId==='UNIT_002'),'a companion at home still comes along');
  // A closed event takes no tonic either.
  state.now=END+1;
  await rejects(()=>attack(C,'req-c-tonic-02',w.ids(C),VIGOR),'world_boss_v109_event_closed');

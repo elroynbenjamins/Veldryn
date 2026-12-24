@@ -47,10 +47,6 @@
     "backend/online/tests/frostmarch-dungeon-calibration.ts": {
       "expect": "guards; failing: T2.",
       "reason": "Frostmarch Tier II is cleared in 99% of 200 calibration runs; the intended band is 55 to 95%. It rose when two-handed weapons were removed. Retune the tier or accept a new band."
-    },
-    "backend/online/tests/world-boss-balance-v112.ts": {
-      "expect": "it is not for: sunscar party of 4.",
-      "reason": "In the Sunscar World Boss a party of four is as safe in the Enraged phase as in the Armored one. Retune the phase or accept it."
     }
   },
   "slowSeconds": {

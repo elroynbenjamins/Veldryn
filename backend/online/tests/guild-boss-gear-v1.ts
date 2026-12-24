@@ -68,13 +68,14 @@ function character(classId:ClassId,level:number,equipment:Record<string,string>=
    assert.ok(got.gearBps>10_500,classId+': a rare quality-80 set is clearly above the plain one, got '+got.gearBps);
   }
  }
- // 3. Two-handed weapons are gone, so every class is measured with an offhand and leaving it out costs something.
+ // 3. Every class has an offhand of its own in the catalogue now (a Wayfinder carries a quiver), so an empty offhand is
+ // a missing piece for everybody: a little below the reference, never below the minimum. This section used to expect
+ // the full 100% for a Wayfinder without one, from the time when that class had no offhand at all.
  for(const classId of CLASSES){
-  const reference=guildBossReferenceGearV1(classId,30) as Record<string,string>;
-  assert.ok(reference.offhand,classId+' has an offhand in its reference set');
-  const noOffhand=Object.fromEntries(Object.entries(reference).filter(([slot])=>slot!=='offhand')) as Record<string,string>;
-  const gearBps=guildBossGearV1(character(classId,30,noOffhand)).gearBps;
-  assert.ok(gearBps>8_000&&gearBps<10_000,classId+' without an offhand: '+gearBps);
+  const full=guildBossReferenceGearV1(classId,30) as Record<string,string>;
+  assert.ok(full.offhand,classId+' has an offhand');
+  const without=guildBossGearV1(character(classId,30,Object.fromEntries(Object.entries(full).filter(([slot])=>slot!=='offhand')))).gearBps;
+  assert.ok(without<10_000&&without>9_000,classId+' without an offhand: '+without);
  }
  // 4. Level 1 has no catalogue gear to fall short of.
  assert.equal(guildBossGearV1(character('IRONWARDEN',1)).gearBps,Object.keys(guildBossReferenceGearV1('IRONWARDEN',1)).length?8_000:10_000);
@@ -101,7 +102,7 @@ function character(classId:ClassId,level:number,equipment:Record<string,string>=
   // 6. The route: account from the session, factor and companion from the server's read of the save, nothing from the body.
   const calls:{name:string;args:Record<string,unknown>}[]=[];
   let refuse='';
-  const handler=guildBossAttemptHandlerV1({authenticate:async token=>token==='good'?'11111111-1111-4111-8111-111111111111':null,
+  const handler=guildBossAttemptHandlerV1({enabled:true,authenticate:async token=>token==='good'?'11111111-1111-4111-8111-111111111111':null,
    rpc:async<T>(name:string,args:Record<string,unknown>)=>{
     calls.push({name,args});
     if(name==='load_online_game_server_v1')return {state} as T;
@@ -117,7 +118,7 @@ function character(classId:ClassId,level:number,equipment:Record<string,string>=
   assert.deepEqual(calls[1],{name:'attempt_guild_pve_gear_server_v1',args:{p_account_id:'11111111-1111-4111-8111-111111111111',p_encounter:E,
    p_request_id:'guild-boss-1-abcdef',p_gear_bps:10_000,p_companion_id:'UNIT_001'}});
   // The screen's read gives the same factor and build, and needs a session.
-  const read=guildBossGearReadHandlerV1({authenticate:async token=>token==='good'?'11111111-1111-4111-8111-111111111111':null,
+  const read=guildBossGearReadHandlerV1({enabled:true,authenticate:async token=>token==='good'?'11111111-1111-4111-8111-111111111111':null,
    rpc:async<T>()=>({state}) as T});
   const shown=await read(new Request('https://x/gameplay?view=guild-boss',{headers:{authorization:'Bearer good'}}));
   assert.equal(shown.status,200);assert.deepEqual(await shown.json(),{gearBps:10_000,buildName:'Raid'});
@@ -135,6 +136,15 @@ function character(classId:ClassId,level:number,equipment:Record<string,string>=
   refuse='connection reset by peer';
   const down=await post({encounterId:E,requestKey:'guild-boss-3-abcdef'});
   assert.equal(down.status,503);assert.deepEqual(await down.json(),{error:'guild_boss_unavailable'});
+ }
+ // 7. Switched off, which is the default: neutral for everybody, and neither route reaches the save or the database.
+ {
+  const untouched={enabled:false,authenticate:async()=>{throw Error('qa_no_session_check');},rpc:async()=>{throw Error('qa_no_rpc');}};
+  const shown=await guildBossGearReadHandlerV1(untouched)(new Request('https://x/gameplay?view=guild-boss',{headers:{authorization:'Bearer good'}}));
+  assert.equal(shown.status,200);assert.deepEqual(await shown.json(),{enabled:false});
+  const attempt=await guildBossAttemptHandlerV1(untouched)(new Request('https://x/gameplay?view=guild-boss&action=attempt',{method:'POST',
+   headers:{authorization:'Bearer good'},body:JSON.stringify({encounterId:'22222222-2222-4222-8222-222222222222',requestKey:'guild-boss-1-abcdef'})}));
+  assert.equal(attempt.status,404);assert.deepEqual(await attempt.json(),{error:'feature_disabled'});
  }
  assert.equal(GUILD_BOSS_GEAR_MAX_BPS_V1,12_500);
  console.log('guild-boss-gear-v1: ok');

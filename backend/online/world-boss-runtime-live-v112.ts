@@ -20,11 +20,11 @@ import type {GameState,ItemStack} from '../../apps/mobile/src/core/types';
 import {grantWorldBossGearInstance,type WorldBossChestGearReceipt} from '../../apps/mobile/src/core/world-boss-gathering-gear';
 import {WORLD_BOSS_ROLE_BENCHMARKS_V108} from '../src/server/combat/v2/world-boss-balance-v108';
 import {WORLD_SIGIL_EMOTE_IDS_V108} from '../src/server/combat/v2/world-boss-sigil-shop-v108';
-import {createWorldBossRuntimeV110,type WorldBossRuntimeV110} from '../src/server/combat/v2/world-boss-runtime-v110';
+import {WORLD_BOSS_TEST_OVER_V112,createWorldBossRuntimeV110,type WorldBossRuntimeV110} from '../src/server/combat/v2/world-boss-runtime-v110';
 import type {WorldBossCampLevelsV109,WorldBossCampTrackV109,WorldBossGrantV109} from '../src/server/combat/v2/world-boss-service-v109';
-import type {WorldBossDeliveryPortV112,WorldBossPgV110,WorldBossSqlV110,WorldBossSuppliesPortV110} from '../src/server/combat/v2/world-boss-store-pg-v110';
+import type {WorldBossDeliveryPortV112,WorldBossEnterPortV112,WorldBossPgV110,WorldBossSqlV110,WorldBossSuppliesPortV110} from '../src/server/combat/v2/world-boss-store-pg-v110';
 import {createWorldBossLiveRosterSourceV112,loadWorldBossSaveV112,spendWorldBossTonicPortV112,worldBossPartyIdsV112,
- worldBossBusyCharacterIdsV112,worldBossPreparationV112,writeWorldBossSaveV112} from './world-boss-live-v112';
+ worldBossBusyCharacterIdsV112,worldBossPreparationV112,worldBossScoutingCompanionIdsV112,writeWorldBossSaveV112} from './world-boss-live-v112';
 import {WORLD_BOSS_V27_RECIPES} from './world-boss-war-camp-service-v27';
 
 const fail=(code:string):never=>{throw Error('world_boss_v112_'+code);};
@@ -73,7 +73,7 @@ export const worldBossSuppliesPortV112:WorldBossSuppliesPortV110=async({sql,even
  const ev=await sql.query<{boss_id:BossId}>('select boss_id from world_boss_v110.events where event_id=$1',[eventId]);
  if(ev.rows.length!==1)return fail('no_event');
  const loaded=await loadWorldBossSaveV112(sql,accountId,true);
- await writeWorldBossSaveV112(sql,accountId,loaded,spendWorldBossSuppliesV112(loaded.state,ev.rows[0].boss_id,track));
+ await writeWorldBossSaveV112(sql,accountId,loaded,spendWorldBossSuppliesV112(loaded.state,ev.rows[0].boss_id,track),{eventId,what:'supplies'});
  // The row stays locked from this update to the end of the transaction, so the tier is computed on a stable count.
  const counted=await sql.query<{camp_bundles:unknown;camp_goals:unknown}>('update world_boss_v110.events set camp_bundles=jsonb_set(camp_bundles,array[$2::text],'+
   'to_jsonb(coalesce((camp_bundles->>$2)::int,0)+1)) where event_id=$1 returning camp_bundles,camp_goals',[eventId,track]);
@@ -134,17 +134,26 @@ export function applyWorldBossGrantV112(state:GameState,grant:WorldBossGrantV109
  }
  return {state:next,gold};
 }
-export const deliverWorldBossGrantPortV112:WorldBossDeliveryPortV112=async({sql,accountId,grant})=>{
- const loaded=await loadWorldBossSaveV112(sql,accountId,true);
+export const deliverWorldBossGrantPortV112:WorldBossDeliveryPortV112=async({sql,accountId,eventId,grant})=>{
+ let loaded=await loadWorldBossSaveV112(sql,accountId,true);
  const applied=applyWorldBossGrantV112(loaded.state,grant);
  if(applied.gold>0){
   const wallet=await sql.query<{gold:string|number}>('insert into public.character_wallets(character_id,gold) select character_id,$2::bigint from public.online_game_states '+
    'where account_id=$1::uuid and character_id is not null on conflict(character_id) do update set gold=public.character_wallets.gold+excluded.gold,updated_at=clock_timestamp() returning gold::text as gold',
    [accountId,applied.gold]);
   if(wallet.rows.length!==1)return fail('character_required');
-  applied.state.character!.gold=Number(wallet.rows[0].gold);
+  const gold=Number(wallet.rows[0].gold);
+  applied.state.character!.gold=gold;
+  loaded={...loaded,state:{...loaded.state,character:{...loaded.state.character!,gold:gold-applied.gold}}};
  }
- await writeWorldBossSaveV112(sql,accountId,loaded,applied.state);
+ await writeWorldBossSaveV112(sql,accountId,loaded,applied.state,{eventId,what:'reward'});
+};
+
+/** private.world_boss_enter_v1: while the mode is hidden, a command and the refund of a test never overlap. */
+export const enterWorldBossPortV112:WorldBossEnterPortV112=async({sql,accountId})=>{
+ await sql.query('select private.world_boss_enter_v1($1::uuid)',[accountId]).catch((error:unknown)=>{
+  throw error instanceof Error&&error.message==='LIVE_MODE_TEST_CLOSED'?Error(WORLD_BOSS_TEST_OVER_V112):error;
+ });
 };
 
 // ---------- Events ----------
@@ -171,13 +180,13 @@ export function createWorldBossLiveRuntimeV112(deps:{pg:WorldBossPgV110;chestSec
   preparation:async(accountId,eventId,wanted)=>{
    const loaded=await loadWorldBossSaveV112(pg,accountId);
    const ev=await pg.query<{boss_id:BossId;camp_bundles:unknown;camp_goals:unknown}>('select boss_id,camp_bundles,camp_goals from world_boss_v110.events where event_id=$1',[eventId]);
-   const prepared=worldBossPreparationV112(accountId,loaded,wanted),busy=await worldBossBusyCharacterIdsV112(pg,accountId);
+   const prepared=worldBossPreparationV112(accountId,loaded,wanted,await worldBossScoutingCompanionIdsV112(pg,accountId)),busy=await worldBossBusyCharacterIdsV112(pg,accountId);
    // `busy` marks a party member that is in a live dungeon run: the attack is refused until it is out.
    return {...prepared,party:prepared.party.map(member=>({...member,busy:busy.has(member.characterId.toLowerCase())})),saveRevision:loaded.revision,
     supplies:ev.rows.length===1?worldBossSupplyBundlesV112(loaded.state,ev.rows[0].boss_id):[],
     campBundles:ev.rows[0]?.camp_bundles??null,campGoals:ev.rows[0]?.camp_goals??null};
   },
-  supplies:worldBossSuppliesPortV112,spendTonic:spendWorldBossTonicPortV112,deliver:deliverWorldBossGrantPortV112,
+  supplies:worldBossSuppliesPortV112,spendTonic:spendWorldBossTonicPortV112,deliver:deliverWorldBossGrantPortV112,enter:enterWorldBossPortV112,
   displayName:async accountId=>{
    const name=(await loadWorldBossSaveV112(pg,accountId)).state.character?.name;
    return (typeof name==='string'&&name.trim()?name.trim():'Adventurer').slice(0,24);

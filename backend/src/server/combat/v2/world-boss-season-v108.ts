@@ -12,7 +12,7 @@
  * the hidden developer preview and a future server transaction run the very
  * same rules. Nothing here is live: no route, table or grant uses it yet.
  */
-import {WORLD_BOSS_MAX_ROSTER_V108,worldBossCreditedDamageV108,worldBossImpactV108,worldBossRosterBenchmarkV108,
+import {WORLD_BOSS_IMPACT_CAP_V108,WORLD_BOSS_MAX_ROSTER_V108,worldBossCreditedDamageV108,worldBossImpactV108,worldBossRosterBenchmarkV108,
  type WorldBossRoleV108} from './world-boss-balance-v108';
 
 export const WORLD_BOSS_SEASON_V108_LIVE=false as const;
@@ -21,6 +21,15 @@ export type WorldBossIdV108='hollowroot'|'sunscar'|'frostmarch';
 export type WorldBossPhaseV108='armored'|'exposed'|'enraged';
 export const WORLD_BOSS_ROTATION_V108:readonly WorldBossIdV108[]=['hollowroot','sunscar','frostmarch'];
 export const WORLD_BOSS_ATTEMPTS_PER_EVENT_V108=3 as const;
+/**
+ * Testers may fight without the limit of three (`unlimitedAttempts`, decided by the server from the mode's gate row).
+ * Their extra attempts count towards damage, Impact and the world's health, but pay nothing a normal account cannot
+ * earn in one event: attack Sigils for the first three attempts, damage-chest rolls up to the Impact three attempts
+ * can reach. The stored document keeps the latest attempts one by one and the older ones as totals.
+ */
+export const WORLD_BOSS_KEPT_ATTEMPTS_V108=20 as const;
+/** "Unlimited" still ends somewhere, so that no stored total can overflow. */
+export const WORLD_BOSS_TEST_ATTEMPTS_MAX_V108=5000 as const;
 /** Worldwide HP thresholds in basis points: Armored above 70%, Exposed above 30%, Enraged below. */
 export const WORLD_BOSS_PHASE_THRESHOLDS_BPS_V108=[7000,3000] as const;
 
@@ -71,9 +80,13 @@ export interface WorldBossChestRecordV108{
  readonly sourceKey:string;readonly kind:WorldBossChestKindV108;readonly earnedAtMs:number;readonly opened:boolean;
 }
 export interface WorldBossDamageRollV108{readonly ordinal:number;readonly roll:number;readonly hit:boolean;}
+/** Totals of attempts that are no longer listed one by one. Only testers without an attempt limit get this far. */
+export interface WorldBossOlderAttemptsV108{readonly count:number;readonly creditedDamage:number;readonly impact:number;readonly bestAttemptDamage:number;}
 export interface WorldBossAccountEventV108{
  readonly accountId:string;readonly eventId:string;
+ /** The latest attempts, oldest first; with `older` in front of them they are all attempts. */
  readonly attempts:readonly WorldBossAttemptRecordV108[];
+ readonly older?:WorldBossOlderAttemptsV108;
  readonly donations:number;
  readonly sigils:readonly WorldBossSigilEntryV108[];
  readonly chests:readonly WorldBossChestRecordV108[];
@@ -120,10 +133,28 @@ export function worldBossPhaseV108(event:WorldBossEventV108,world:WorldBossWorld
  return bps>WORLD_BOSS_PHASE_THRESHOLDS_BPS_V108[0]?'armored':bps>WORLD_BOSS_PHASE_THRESHOLDS_BPS_V108[1]?'exposed':'enraged';
 }
 export const worldBossSigilsEarnedV108=(account:WorldBossAccountEventV108)=>account.sigils.reduce((n,e)=>n+e.sigils,0);
+/** Attempts fought in this event, listed or not. */
+export const worldBossAttemptsUsedV108=(account:WorldBossAccountEventV108)=>(account.older?.count??0)+account.attempts.length;
+const roundCents=(n:number)=>Math.round(n*100)/100;
 export const worldBossImpactTotalV108=(account:WorldBossAccountEventV108)=>
- Math.round(account.attempts.reduce((n,a)=>n+a.impact,0)*100)/100;
-export const worldBossCreditedTotalV108=(account:WorldBossAccountEventV108)=>account.attempts.reduce((n,a)=>n+a.creditedDamage,0);
-export const worldBossAttemptsLeftV108=(account:WorldBossAccountEventV108)=>WORLD_BOSS_ATTEMPTS_PER_EVENT_V108-account.attempts.length;
+ roundCents(account.attempts.reduce((n,a)=>n+a.impact,account.older?.impact??0));
+export const worldBossCreditedTotalV108=(account:WorldBossAccountEventV108)=>account.attempts.reduce((n,a)=>n+a.creditedDamage,account.older?.creditedDamage??0);
+export const worldBossBestAttemptV108=(account:WorldBossAccountEventV108)=>Math.max(account.older?.bestAttemptDamage??0,...account.attempts.map(a=>a.creditedDamage));
+/** Attempts left; without a limit there is always one more. Never negative: a tester may have used more than three when the limit returns. */
+export const worldBossAttemptsLeftV108=(account:WorldBossAccountEventV108,unlimited=false)=>{
+ const used=worldBossAttemptsUsedV108(account);
+ return unlimited?Math.min(Math.max(1,WORLD_BOSS_ATTEMPTS_PER_EVENT_V108-used),WORLD_BOSS_TEST_ATTEMPTS_MAX_V108-used):Math.max(0,WORLD_BOSS_ATTEMPTS_PER_EVENT_V108-used);
+};
+/** Moves attempts beyond the kept ones into the totals. */
+function boundAttempts(account:WorldBossAccountEventV108):WorldBossAccountEventV108{
+ const over=account.attempts.length-WORLD_BOSS_KEPT_ATTEMPTS_V108;
+ if(over<=0)return account;
+ const folded={...account,attempts:account.attempts.slice(0,over)};
+ return {...account,attempts:account.attempts.slice(over),older:{count:worldBossAttemptsUsedV108(folded),creditedDamage:worldBossCreditedTotalV108(folded),
+  impact:worldBossImpactTotalV108(folded),bestAttemptDamage:worldBossBestAttemptV108(folded)}};
+}
+/** Damage-chest rolls three attempts at the Impact cap can earn; nobody rolls more often in one event. */
+const MAX_DAMAGE_ROLLS=Math.floor(Math.round(WORLD_BOSS_IMPACT_CAP_V108*WORLD_BOSS_ATTEMPTS_PER_EVENT_V108*100)/Math.round(WORLD_BOSS_CHESTS_V108.impactPerRoll*100));
 
 function check(event:WorldBossEventV108,world:WorldBossWorldV108,account:WorldBossAccountEventV108,camp:WorldBossCampV108,nowMs:number){
  if(!event||!world||!account||world.eventId!==event.eventId||account.eventId!==event.eventId||
@@ -148,17 +179,17 @@ function applyStanding(event:WorldBossEventV108,world:WorldBossWorldV108,account
   if(granted<=0)return;
   sigils.push({key,sigils:granted,atMs:nowMs});room-=granted;
  };
- const impact=Math.round(account.attempts.reduce((n,a)=>n+a.impact,0)*100)/100;
+ const impact=worldBossImpactTotalV108(account);
  for(const m of WORLD_BOSS_SIGILS_V108.impactMilestones)if(impact>=m.impact)pay('impact_'+m.impact,m.sigils);
  // Global milestones and the community chest need at least one completed attempt of your own.
- const qualified=account.attempts.length>=1,bps=worldBossRemainingBpsV108(event,world);
+ const used=worldBossAttemptsUsedV108(account),qualified=used>=1,bps=worldBossRemainingBpsV108(event,world);
  if(qualified)for(const m of WORLD_BOSS_SIGILS_V108.globalMilestones)if(bps<=m.remainingBps)pay('global_'+m.remainingBps,m.sigils);
  const earn=(kind:WorldBossChestKindV108,suffix:string)=>{
   const sourceKey=chestKey(account,suffix);
   if(!chests.some(c=>c.sourceKey===sourceKey))chests.push({sourceKey,kind,earnedAtMs:nowMs,opened:false});
  };
  if(account.donations>=1&&camp.tracksAtLeastTier1>=WORLD_BOSS_CHESTS_V108.campTracksForDonationChest)earn('donations_goal','donations_goal');
- if(account.attempts.length===WORLD_BOSS_ATTEMPTS_PER_EVENT_V108)earn('three_attempts','three_attempts');
+ if(used>=WORLD_BOSS_ATTEMPTS_PER_EVENT_V108)earn('three_attempts','three_attempts');
  if(qualified&&bps<=WORLD_BOSS_PHASE_THRESHOLDS_BPS_V108[1])earn('community_damage_goal','community_damage_goal');
  return {...account,sigils,chests};
 }
@@ -185,16 +216,18 @@ export interface WorldBossAttemptReceiptV108{
  */
 export function settleWorldBossAttemptV108(input:{event:WorldBossEventV108;world:WorldBossWorldV108;
  account:WorldBossAccountEventV108;camp:WorldBossCampV108;nowMs:number;result:WorldBossFightResultV108;
- chestRoll:WorldBossChestRollV108}):{world:WorldBossWorldV108;account:WorldBossAccountEventV108;receipt:WorldBossAttemptReceiptV108}{
- const {event,world,account,camp,nowMs,result}=input;
+ chestRoll:WorldBossChestRollV108;
+ /** Server-side only: this account tests the mode and has no attempt limit. */
+ unlimitedAttempts?:boolean}):{world:WorldBossWorldV108;account:WorldBossAccountEventV108;receipt:WorldBossAttemptReceiptV108}{
+ const {event,world,account,camp,nowMs,result}=input,unlimited=input.unlimitedAttempts===true;
  check(event,world,account,camp,nowMs);
  if(nowMs<event.startsAtMs||nowMs>=event.endsAtMs)fail('event_closed');
- if(account.attempts.length>=WORLD_BOSS_ATTEMPTS_PER_EVENT_V108)fail('no_attempts_left');
+ if(worldBossAttemptsLeftV108(account,unlimited)<=0)fail('no_attempts_left');
  if(!result||!['armored','exposed','enraged'].includes(result.phase)||!Array.isArray(result.roles)||
   result.roles.length<1||result.roles.length>WORLD_BOSS_MAX_ROSTER_V108||
   !whole(result.survivors,WORLD_BOSS_MAX_ROSTER_V108)||result.survivors>result.roles.length||
   typeof input.chestRoll!=='function')fail('invalid_result');
- const ordinal=account.attempts.length+1;
+ const ordinal=worldBossAttemptsUsedV108(account)+1;
  const creditedDamage=worldBossCreditedDamageV108(result.localBossHpLoss,result.matchedSubsetMaximum);
  const impact=worldBossImpactV108(creditedDamage,worldBossRosterBenchmarkV108(event.bossId,result.phase,result.roles));
  const worldHpDamage=Math.min(creditedDamage,world.remainingHp);
@@ -206,10 +239,10 @@ export function settleWorldBossAttemptV108(input:{event:WorldBossEventV108;world
  const attackSigils=victory?WORLD_BOSS_SIGILS_V108.attackVictory:WORLD_BOSS_SIGILS_V108.attackDefeat;
  const room=WORLD_BOSS_SIGILS_V108.eventCap-worldBossSigilsEarnedV108(account);
  const sigils=[...account.sigils];
- if(room>0)sigils.push({key:'attack_'+ordinal,sigils:Math.min(attackSigils,room),atMs:nowMs});
+ if(room>0&&ordinal<=WORLD_BOSS_ATTEMPTS_PER_EVENT_V108)sigils.push({key:'attack_'+ordinal,sigils:Math.min(attackSigils,room),atMs:nowMs});
  // Damage chests: one 10% roll per fixed slice of World Impact, at most three chests.
- const impactCents=Math.round((account.attempts.reduce((n,a)=>n+a.impact,0)+impact)*100);
- const crossed=Math.floor(impactCents/Math.round(WORLD_BOSS_CHESTS_V108.impactPerRoll*100));
+ const impactCents=Math.round((worldBossImpactTotalV108(account)+impact)*100);
+ const crossed=Math.min(MAX_DAMAGE_ROLLS,Math.floor(impactCents/Math.round(WORLD_BOSS_CHESTS_V108.impactPerRoll*100)));
  const damageRolls=[...account.damageRolls],chests=[...account.chests];
  let wins=damageRolls.filter(r=>r.hit).length;
  for(let n=damageRolls.length+1;n<=crossed&&wins<WORLD_BOSS_CHESTS_V108.maxDamageChests;n++){
@@ -219,7 +252,7 @@ export function settleWorldBossAttemptV108(input:{event:WorldBossEventV108;world
   damageRolls.push({ordinal:n,roll,hit});
   if(hit){wins++;chests.push({sourceKey,kind:'personal_damage',earnedAtMs:nowMs,opened:false});}
  }
- const next=applyStanding(event,after,{...account,attempts:[...account.attempts,attempt],sigils,chests,damageRolls},camp,nowMs);
+ const next=applyStanding(event,after,boundAttempts({...account,attempts:[...account.attempts,attempt],sigils,chests,damageRolls}),camp,nowMs);
  const oldKeys=new Set(account.sigils.map(e=>e.key)),oldChests=new Set(account.chests.map(c=>c.sourceKey));
  return {world:after,account:next,receipt:{ordinal,phaseBefore:worldBossPhaseV108(event,world),phaseAfter:worldBossPhaseV108(event,after),
   creditedDamage,worldHpDamage,worldHpBefore:world.remainingHp,worldHpAfter:after.remainingHp,
@@ -227,7 +260,7 @@ export function settleWorldBossAttemptV108(input:{event:WorldBossEventV108;world
   impact,impactTotal:worldBossImpactTotalV108(next),survived,victory,
   sigilsEarned:next.sigils.filter(e=>!oldKeys.has(e.key)),sigilsTotal:worldBossSigilsEarnedV108(next),
   chestsEarned:next.chests.filter(c=>!oldChests.has(c.sourceKey)),
-  damageRolls:damageRolls.slice(account.damageRolls.length),attemptsLeft:worldBossAttemptsLeftV108(next)}};
+  damageRolls:damageRolls.slice(account.damageRolls.length),attemptsLeft:worldBossAttemptsLeftV108(next,unlimited)}};
 }
 /** Other accounts' committed damage moves the shared pool between your own attempts. */
 export function applyWorldBossCommunityDamageV108(event:WorldBossEventV108,world:WorldBossWorldV108,damage:number):WorldBossWorldV108{

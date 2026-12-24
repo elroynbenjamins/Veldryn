@@ -20,7 +20,8 @@
 import {WORLD_BOSS_PARTY_LIMIT_V108,type WorldBossRoleV108} from './world-boss-balance-v108';
 import {donateWorldBossSuppliesV108,markWorldBossChestOpenedV108,newWorldBossAccountEventV108,settleWorldBossAttemptV108,
  syncWorldBossAccountV108,worldBossAttemptsLeftV108,worldBossCreditedTotalV108,worldBossImpactTotalV108,worldBossPhaseV108,
- worldBossRemainingBpsV108,worldBossSigilsEarnedV108,WORLD_BOSS_ATTEMPTS_PER_EVENT_V108,WORLD_BOSS_SIGILS_V108,
+ worldBossRemainingBpsV108,worldBossSigilsEarnedV108,
+ worldBossAttemptsUsedV108,worldBossBestAttemptV108,WORLD_BOSS_ATTEMPTS_PER_EVENT_V108,WORLD_BOSS_KEPT_ATTEMPTS_V108,WORLD_BOSS_TEST_ATTEMPTS_MAX_V108,WORLD_BOSS_SIGILS_V108,
  type WorldBossAccountEventV108,type WorldBossAttemptReceiptV108,type WorldBossCampV108,type WorldBossChestKindV108,
  type WorldBossChestRollV108,type WorldBossEventV108,type WorldBossFightResultV108,type WorldBossIdV108,
  type WorldBossPhaseV108,type WorldBossWorldV108} from './world-boss-season-v108';
@@ -50,6 +51,8 @@ export interface WorldBossReservationV109{
  readonly roster:WorldBossFrozenRosterV109;readonly campLevels:WorldBossCampLevelsV109;readonly reservedAtMs:number;
  /** Times the fight of this reservation failed. Absent until the first failure. */
  readonly failures?:number;
+ /** Times a worker began this fight, and when the latest one did. Saved BEFORE the fight, so a worker that is killed still counts. */
+ readonly starts?:number;readonly startedAtMs?:number;
 }
 export interface WorldBossChestLootV109{
  readonly resources:readonly {readonly itemId:string;readonly name:string;readonly quantity:number}[];
@@ -66,9 +69,12 @@ export interface WorldBossEventRowV109{
 export interface WorldBossAccountRowV109{
  readonly account:WorldBossAccountEventV108;
  readonly reservation:WorldBossReservationV109|null;
+ /** Requests that were settled, with their receipts: the latest ones, as many as attempts are kept. */
  readonly attacks:readonly {readonly requestId:string;readonly rosterKey:string;readonly receipt:WorldBossAttemptReceiptV108}[];
  readonly donationRequests:readonly string[];
  readonly chestReceipts:readonly WorldBossChestReceiptV109[];
+ /** Set once the event is over: the world revision up to which this account has been paid what it was owed. */
+ readonly closedRevision?:number;
 }
 /** One reward the game's reward ledger must deliver exactly once per key. */
 export type WorldBossGrantV109=
@@ -91,6 +97,7 @@ export interface WorldBossTxV109{
  putAccount(row:WorldBossAccountRowV109):Promise<void>;
  putWallet(wallet:WorldSigilWalletV108):Promise<void>;
  putRanking(row:WorldBossRankingRowV108):Promise<void>;
+ /** Stores the fight of this attempt and drops the ones older than the attempts that are kept one by one. */
  putReplay(ordinal:number,replay:unknown):Promise<void>;
  /** Queue a reward in the same transaction. A key that is already queued is ignored. */
  enqueueGrant(key:string,grant:WorldBossGrantV109):Promise<void>;
@@ -158,9 +165,9 @@ function creditLedger(wallet:WorldSigilWalletV108,account:WorldBossAccountEventV
 }
 const rankingRow=(account:WorldBossAccountEventV108,displayName:string,party:readonly WorldBossRankingFighterV108[]|undefined):WorldBossRankingRowV108=>({
  ...(party?{party:party.map(f=>({classId:f.classId,level:f.level}))}:{}),
- accountId:account.accountId,displayName,attempts:account.attempts.length,
+ accountId:account.accountId,displayName,attempts:worldBossAttemptsUsedV108(account),
  creditedDamage:worldBossCreditedTotalV108(account),impact:worldBossImpactTotalV108(account),
- bestAttemptDamage:Math.max(0,...account.attempts.map(a=>a.creditedDamage)),
+ bestAttemptDamage:worldBossBestAttemptV108(account),
  reachedAtMs:account.attempts.length?account.attempts[account.attempts.length-1].settledAtMs:0});
 
 export const WORLD_BOSS_MIN_ROSTER_V109=2 as const;
@@ -172,6 +179,8 @@ export interface WorldBossAttackCommandV109{
  readonly characterIds:readonly string[];
  /** One tonic for the whole party, or null. */
  readonly tonicItemId?:string|null;
+ /** This account tests the mode without the attempt limit. From the gate row, never from the request. */
+ readonly unlimitedAttempts?:boolean;
 }
 export interface WorldBossAttackResultV109{
  readonly receipt:WorldBossAttemptReceiptV108;
@@ -181,6 +190,19 @@ export interface WorldBossAttackResultV109{
 /** A pending attempt is released once its fight has failed this many times and it is at least this old. */
 export const WORLD_BOSS_STUCK_ATTEMPT_FAILURES_V109=3 as const;
 export const WORLD_BOSS_STUCK_ATTEMPT_MS_V109=10*60_000;
+/**
+ * A worker killed mid-fight (limit, deploy) reports nothing, so its failure is never counted. Starts are: a pending
+ * attempt that was begun this many times without an ending, the latest one longer ago than any worker can still be
+ * fighting, is released as well.
+ */
+export const WORLD_BOSS_DEAD_WORKER_STARTS_V109=3 as const;
+export const WORLD_BOSS_DEAD_WORKER_MS_V109=90_000;
+/** Give a pending attempt back: the slot is free again and its tonic is queued for return. Nothing was fought, so nothing was earned. */
+async function releaseAttempt(tx:WorldBossTxV109,scope:{eventId:string;accountId:string},row:WorldBossAccountRowV109,held:WorldBossReservationV109):Promise<void>{
+ const tonic=held.roster.tonicItemId;
+ if(tonic!==null)await tx.enqueueGrant('refund:'+scope.eventId+':'+scope.accountId+':'+held.requestId+':'+held.reservedAtMs,{kind:'refund',itemId:tonic,quantity:1});
+ await tx.putAccount({...row,reservation:null});
+}
 /**
  * Spend one attempt. Safe to call again with the same request ID at any point:
  * before the fight it resumes the reservation, afterwards it returns the receipt.
@@ -194,7 +216,7 @@ export async function attackWorldBossV109(ports:WorldBossPortsV109,cmd:WorldBoss
  if(tonicItemId!==null&&(typeof tonicItemId!=='string'||!/^[A-Z][A-Z0-9_]{2,63}$/.test(tonicItemId)))fail('invalid_tonic');
  const keyOf=(characterIds:readonly string[],tonic:string|null)=>[...characterIds].sort().join(',')+(tonic?'|'+tonic:'');
  type Frozen=NonNullable<Awaited<ReturnType<WorldBossPortsV109['freezeRoster']>>>;
- type Reserved={done:WorldBossAttemptReceiptV108}|{done:null;reservation:WorldBossReservationV109;bossId:WorldBossIdV108}|{done:null;freeze:true};
+ type Reserved={done:WorldBossAttemptReceiptV108}|{done:null;reservation:WorldBossReservationV109;bossId:WorldBossIdV108}|{done:null;freeze:true}|{done:null;released:true};
  // The party is frozen between two passes, never inside the transaction: freezing reads the save through the
  // connection pool, and a transaction that waits on the pool while holding one of its connections can starve it.
  let frozen:Frozen|null=null;
@@ -210,25 +232,32 @@ export async function attackWorldBossV109(ports:WorldBossPortsV109,cmd:WorldBoss
   if(current.reservation){
    // One fight at a time. The pending attempt is finished by repeating ITS request.
    if(current.reservation.requestId!==requestId)fail('attempt_in_progress');
-   return {done:null,reservation:current.reservation,bossId:ev.event.bossId};
+   const held=current.reservation,startedAtMs=ports.nowMs(),starts=held.starts??0;
+   if(starts-(held.failures??0)>=WORLD_BOSS_DEAD_WORKER_STARTS_V109&&startedAtMs-(held.startedAtMs??held.reservedAtMs)>=WORLD_BOSS_DEAD_WORKER_MS_V109){
+    await releaseAttempt(tx,scope,current,held);
+    return {done:null,released:true};
+   }
+   const reservation:WorldBossReservationV109={...held,starts:starts+1,startedAtMs};
+   await tx.putAccount({...current,reservation});
+   return {done:null,reservation,bossId:ev.event.bossId};
   }
   // A World Boss is fought by a party: an account needs at least two of its own characters. Checked for a new
   // attempt only, so a pending one can still be finished after a character was deleted.
   if(ids.length<WORLD_BOSS_MIN_ROSTER_V109)fail('two_characters_required');
   const nowMs=ports.nowMs();
   if(nowMs<ev.event.startsAtMs||nowMs>=ev.event.endsAtMs)fail('event_closed');
-  if(current.account.attempts.length>=WORLD_BOSS_ATTEMPTS_PER_EVENT_V108)fail('no_attempts_left');
+  if(worldBossAttemptsLeftV108(current.account,cmd.unlimitedAttempts===true)<=0)fail('no_attempts_left');
   if(!frozen)return {done:null,freeze:true};
   const roster=frozen;
   if(roster.characterIds.join(',')!==ids.join(',')||roster.roles.length!==ids.length||roster.tonicItemId!==tonicItemId||
    roster.roles.some(r=>r!=='tank'&&r!=='damage'&&r!=='support')||!/^[a-f0-9]{64}$/.test(roster.digest))fail('invalid_frozen_roster');
   const seed=ports.seed();
   if(typeof seed!=='string'||seed.length<16||seed.length>128)fail('invalid_seed');
-  const reservation:WorldBossReservationV109={requestId,ordinal:current.account.attempts.length+1,
+  const reservation:WorldBossReservationV109={requestId,ordinal:worldBossAttemptsUsedV108(current.account)+1,
    phase:worldBossPhaseV108(ev.event,ev.world),seed,
    roster:{characterIds:[...roster.characterIds],roles:[...roster.roles],digest:roster.digest,tonicItemId,
     ...(roster.party?{party:roster.party.map(f=>({classId:f.classId,level:f.level}))}:{})},
-   campLevels:{...ev.campLevels},reservedAtMs:nowMs};
+   campLevels:{...ev.campLevels},reservedAtMs:nowMs,starts:1,startedAtMs:nowMs};
   // Paid in the same transaction as the reservation: no reservation, no tonic spent, and never twice.
   if(tonicItemId!==null)await tx.spendTonic(tonicItemId);
   await tx.putAccount({...current,reservation});
@@ -240,6 +269,7 @@ export async function attackWorldBossV109(ports:WorldBossPortsV109,cmd:WorldBoss
   reserved=await reserve();
  }
  if(reserved.done)return {receipt:reserved.done,repeated:true};
+ if('released' in reserved)return fail('attempt_released');
  if('freeze' in reserved)return fail('reservation_lost');
  const {reservation,bossId}=reserved;
  // Recorded with the attempt: what actually fought, not what a repeat of the request happened to send.
@@ -254,17 +284,17 @@ export async function attackWorldBossV109(ports:WorldBossPortsV109,cmd:WorldBoss
   // The fight is decided by the reservation alone, so one that fails keeps failing, and while it is pending the
   // account can start nothing else. Count the failure; once it has failed often enough and long enough, give the
   // attempt and its tonic back. Nothing was fought, so nothing was earned: the account ends where it started.
+  // Without its frozen party (cleaned up by a refund or by age) it can never be fought: that one goes back at once.
+  const lost=error instanceof Error&&error.message==='world_boss_v112_unknown_roster_snapshot';
   const released=await ports.store.transaction(scope,async tx=>{
    const row=await tx.account();
    if(!row?.reservation||row.reservation.requestId!==requestId||row.reservation.seed!==reservation.seed)return false;
    const failures=(row.reservation.failures??0)+1;
-   if(failures<WORLD_BOSS_STUCK_ATTEMPT_FAILURES_V109||ports.nowMs()-row.reservation.reservedAtMs<WORLD_BOSS_STUCK_ATTEMPT_MS_V109){
+   if(!lost&&(failures<WORLD_BOSS_STUCK_ATTEMPT_FAILURES_V109||ports.nowMs()-row.reservation.reservedAtMs<WORLD_BOSS_STUCK_ATTEMPT_MS_V109)){
     await tx.putAccount({...row,reservation:{...row.reservation,failures}});
     return false;
    }
-   const tonic=row.reservation.roster.tonicItemId;
-   if(tonic!==null)await tx.enqueueGrant('refund:'+scope.eventId+':'+scope.accountId+':'+requestId+':'+row.reservation.reservedAtMs,{kind:'refund',itemId:tonic,quantity:1});
-   await tx.putAccount({...row,reservation:null});
+   await releaseAttempt(tx,scope,row,row.reservation);
    return true;
   });
   if(released)return fail('attempt_released');
@@ -282,10 +312,12 @@ export async function attackWorldBossV109(ports:WorldBossPortsV109,cmd:WorldBoss
   // An attempt reserved before the event ended is honoured: it settles inside the event window.
   const nowMs=Math.min(ports.nowMs(),ev.event.endsAtMs-1);
   const settled=settleWorldBossAttemptV108({event:ev.event,world:ev.world,account:row.account,camp:campOf(ev.campLevels),nowMs,
-   result:fought.result,chestRoll:ports.chestRoll});
+   result:fought.result,chestRoll:ports.chestRoll,
+   // An attempt beyond the third was reserved without a limit; it is finished even when the limit has returned since.
+   unlimitedAttempts:cmd.unlimitedAttempts===true||reservation.ordinal>WORLD_BOSS_ATTEMPTS_PER_EVENT_V108});
   await tx.putWorld(settled.world);
   await tx.putAccount({...row,account:settled.account,reservation:null,
-   attacks:[...row.attacks,{requestId,rosterKey,receipt:settled.receipt}]});
+   attacks:[...row.attacks,{requestId,rosterKey,receipt:settled.receipt}].slice(-WORLD_BOSS_KEPT_ATTEMPTS_V108)});
   await tx.putWallet(creditLedger(await tx.wallet()??newWorldSigilWalletV108(scope.accountId),settled.account));
   await tx.putRanking(rankingRow(settled.account,displayName,reservation.roster.party));
   await tx.putReplay(settled.receipt.ordinal,fought.replay);
@@ -371,6 +403,10 @@ export interface WorldBossOverviewV109{
  readonly worldMaxHp:number;readonly remainingHp:number;
  readonly campLevels:WorldBossCampLevelsV109;
  readonly attemptsLeft:number;readonly donationsLeft:number;
+ /** Attempts fought so far; `attempts` lists the latest ones only. */
+ readonly attemptsUsed:number;
+ /** The account tests the mode without the limit of three. */
+ readonly unlimitedAttempts:boolean;
  readonly sigilsThisEvent:number;readonly sigilCap:number;readonly impactTotal:number;readonly creditedTotal:number;
  /** An attempt that was reserved but not settled. Repeat this request ID to finish it. */
  readonly pendingRequestId:string|null;
@@ -383,7 +419,7 @@ export interface WorldBossOverviewV109{
  * The World Boss screen for one account. Reading it also pays anything newly
  * owed because other players moved the world (milestone Sigils and chests).
  */
-export async function worldBossOverviewV109(ports:WorldBossPortsV109,cmd:{accountId:string;eventId:string}):Promise<WorldBossOverviewV109>{
+export async function worldBossOverviewV109(ports:WorldBossPortsV109,cmd:{accountId:string;eventId:string;unlimitedAttempts?:boolean}):Promise<WorldBossOverviewV109>{
  const scope=scopeOf(cmd);
  return ports.store.transaction(scope,async tx=>{
   const row=await tx.account(),ev=await tx.event();
@@ -400,7 +436,8 @@ export async function worldBossOverviewV109(ports:WorldBossPortsV109,cmd:{accoun
   const e=ev.event;
   return {eventId:e.eventId,bossId:e.bossId,startsAtMs:e.startsAtMs,endsAtMs:e.endsAtMs,open:nowMs>=e.startsAtMs&&nowMs<e.endsAtMs,
    phase:worldBossPhaseV108(e,ev.world),remainingBps:worldBossRemainingBpsV108(e,ev.world),defeated:ev.world.remainingHp===0,worldMaxHp:e.worldMaxHp,remainingHp:ev.world.remainingHp,
-   campLevels:ev.campLevels,attemptsLeft:worldBossAttemptsLeftV108(account),
+   campLevels:ev.campLevels,attemptsLeft:worldBossAttemptsLeftV108(account,cmd.unlimitedAttempts===true),
+   attemptsUsed:worldBossAttemptsUsedV108(account),unlimitedAttempts:cmd.unlimitedAttempts===true,
    donationsLeft:WORLD_BOSS_SIGILS_V108.donationsPerEvent-account.donations,
    sigilsThisEvent:worldBossSigilsEarnedV108(account),sigilCap:WORLD_BOSS_SIGILS_V108.eventCap,
    impactTotal:worldBossImpactTotalV108(account),creditedTotal:worldBossCreditedTotalV108(account),
@@ -408,6 +445,33 @@ export async function worldBossOverviewV109(ports:WorldBossPortsV109,cmd:{accoun
    attempts:current.attacks.map(a=>a.receipt),
    chests:account.chests.map(c=>({sourceKey:c.sourceKey,kind:c.kind,opened:c.opened})),
    walletBalance:wallet.balance,shop:worldSigilShopViewV108(wallet,shopWindow(ev),nowMs)};
+ });
+}
+
+/** What an account still has to collect or finish in an event that is over. Chests never expire. */
+export interface WorldBossEarlierEventV109{
+ readonly eventId:string;readonly bossId:WorldBossIdV108;readonly endsAtMs:number;
+ readonly pendingRequestId:string|null;
+ /** Unopened chests only. */
+ readonly chests:readonly {readonly sourceKey:string;readonly kind:WorldBossChestKindV108;readonly opened:false}[];
+}
+/**
+ * Settle an account's standing in an event that is no longer the current one: milestones the realm reached after the
+ * account's last visit are paid, then what is left to do is returned, or null when nothing is.
+ */
+export async function worldBossEarlierEventV109(ports:WorldBossPortsV109,cmd:{accountId:string;eventId:string}):Promise<WorldBossEarlierEventV109|null>{
+ const scope=scopeOf(cmd);
+ return ports.store.transaction(scope,async tx=>{
+  const row=await tx.account(),ev=await tx.event();
+  if(!ev||!row)return null;
+  const nowMs=ports.nowMs(),account=syncWorldBossAccountV108({event:ev.event,world:ev.world,account:row.account,camp:campOf(ev.campLevels),nowMs});
+  if(nowMs>=ev.event.endsAtMs&&row.closedRevision!==ev.world.revision){
+   await tx.putAccount({...row,account,closedRevision:ev.world.revision});
+   await tx.putWallet(creditLedger(await tx.wallet()??newWorldSigilWalletV108(scope.accountId),account));
+  }
+  const chests=account.chests.filter(c=>!c.opened).map(c=>({sourceKey:c.sourceKey,kind:c.kind,opened:false as const}));
+  if(!chests.length&&!row.reservation)return null;
+  return {eventId:ev.event.eventId,bossId:ev.event.bossId,endsAtMs:ev.event.endsAtMs,pendingRequestId:row.reservation?.requestId??null,chests};
  });
 }
 
@@ -421,9 +485,9 @@ export async function worldBossRankingsV109(ports:WorldBossPortsV109,cmd:{accoun
  if(ports.store.boardPage)return ports.store.boardPage({eventId:scope.eventId,board:cmd.board,viewerAccountId:scope.accountId,pageSize});
  return worldBossBoardViewV108(cmd.board==='season'?await ports.store.seasonRankings(scope.eventId):await ports.store.rankings(scope.eventId),cmd.board,scope.accountId,pageSize);
 }
-/** The recorded fight of one of the account's own attempts. */
+/** The recorded fight of one of the account's own attempts; null when there is none or it is older than the kept ones. */
 export async function worldBossReplayV109(ports:WorldBossPortsV109,cmd:{accountId:string;eventId:string;ordinal:number}):Promise<unknown|null>{
  const scope=scopeOf(cmd);
- if(!Number.isSafeInteger(cmd.ordinal)||cmd.ordinal<1||cmd.ordinal>WORLD_BOSS_ATTEMPTS_PER_EVENT_V108)fail('invalid_ordinal');
+ if(!Number.isSafeInteger(cmd.ordinal)||cmd.ordinal<1||cmd.ordinal>WORLD_BOSS_TEST_ATTEMPTS_MAX_V108)fail('invalid_ordinal');
  return ports.store.replay({...scope,ordinal:cmd.ordinal});
 }

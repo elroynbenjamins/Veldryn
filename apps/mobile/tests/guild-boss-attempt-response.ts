@@ -20,3 +20,13 @@ assert.deepEqual(gear({gearBps:10000,buildName:'   '}),{percent:100,buildName:nu
 assert.deepEqual(gear({attemptsUsed:1,attemptCap:3,resolvesAt:'2026-12-23T12:00:00Z',gearBps:12500,buildName:'x'.repeat(60)}),{percent:125,buildName:'x'.repeat(24)});
 for(const bad of [null,'x',[],{},{gearBps:7999},{gearBps:12501},{gearBps:'10000'},{gearBps:10000.5}])assert.equal(gear(bad),null);
 console.log('guild-boss-gear-view: ok');
+
+// The gear rule is off unless the server shows a factor: no strip, no gear route, and no repeated question.
+import {GUILD_BOSS_GEAR_RECHECK_MS as wait,guildBossGearAsk as ask,guildBossGearRuleFrom as rule} from '../src/core/guild-boss-attempt';
+assert.equal(gear({enabled:false}),null);
+assert.deepEqual(rule({enabled:false},1000),{on:false,atMs:1000});
+assert.deepEqual(rule({gearBps:10000,buildName:null},1000),{on:true,atMs:1000});
+for(const bad of [null,'x',{},{enabled:true},{gearBps:1}])assert.equal(rule(bad,1000),null);
+assert.equal(ask(null,5),true);assert.equal(ask({on:true,atMs:1000},1001),true);
+assert.equal(ask({on:false,atMs:1000},1000+wait-1),false);assert.equal(ask({on:false,atMs:1000},1000+wait),true);
+console.log('guild-boss-gear-rule: ok');

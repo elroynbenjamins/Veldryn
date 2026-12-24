@@ -20,7 +20,16 @@ on:
       - 'docs/operations/account-deletion-manual-procedure.sql'
       - 'backend/supabase/ops/world-boss-sizing-*.sql'
       - 'backend/tsconfig.world-boss-shared.json'
-      - 'backend/supabase/release-candidates/world_boss_runtime_v110*.sql'
+      - 'backend/tests/world-boss-chat-emotes-v112.mjs'
+      - 'backend/tests/world-boss-tester-evening-v112.mjs'
+      - 'backend/tests/world-boss-tester-refund-v112.mjs'
+      - 'backend/supabase/ops/world-boss-test-event.sql'
+      - 'backend/supabase/migrations/20261224165000_live_mode_testers_v1.sql'
+      - 'backend/online/tester-gate-v1.ts'
+      - 'backend/online/activity-build-v1.ts'
+      - 'backend/supabase/functions/world-boss/index.source.ts'
+      - 'backend/supabase/migrations/*world_boss*.sql'
+      - 'backend/supabase/release-candidates/world_boss_*.sql'
       - 'backend/src/server/combat/v2/equipment-trait-exact-copy-adapter.ts'
       - 'backend/src/server/combat/v2/choice-progression-class-curve.ts'
       - 'backend/src/server/equipment/equipment-crafting-v2-rolls.ts'
@@ -84,14 +93,30 @@ jobs:
       - name: Run the two read-only sizing queries on a disposable database
         working-directory: backend
         run: node tests/world-boss-sizing-sql-v112.mjs
-      - name: Confirm the World Boss schema is not in the deployed migrations
+      - name: World Boss chat emotes can only be sent by accounts that own them
+        working-directory: backend
+        run: node tests/world-boss-chat-emotes-v112.mjs
+      - name: Testers without an attempt limit earn no more than anybody else
+        working-directory: backend
+        run: node dist/online/backend/online/tests/world-boss-unlimited-attempts-v112.js
+      - name: One tester evening, from the event file to the refund
+        working-directory: backend
+        run: node tests/world-boss-tester-evening-v112.mjs
+      - name: Refund a tester after three events with ordinary play in between, and refuse requests that arrive after the end
+        working-directory: backend
+        run: node tests/world-boss-tester-refund-v112.mjs
+      # The schema is a migration now. What keeps the mode closed is the server-only gate row, so that is what is checked:
+      # exactly one migration creates the storage, no client role gets it, and no migration ever writes the gate row. Reading
+      # the row is fine (the refund cleanup does); the tester evening test also checks that no row exists after the migrations.
+      - name: Confirm the World Boss migration opens nothing
         shell: bash
         run: |
           set -euo pipefail
-          if grep -R -l 'world_boss_v110' backend/supabase/migrations; then
-            echo 'World Boss V110 storage must stay a release candidate until release is approved'
-            exit 1
-          fi
+          files=$(grep -R -l -E 'create schema (if not exists )?world_boss_v110' backend/supabase/migrations)
+          if [ "$files" != 'backend/supabase/migrations/20261224170100_world_boss_runtime_v110.sql' ]; then echo "$files"; echo 'The World Boss schema must be created by exactly one migration'; exit 1; fi
+          if grep -R -n -F 'feature.world_boss.live' backend/supabase/migrations --include='*.sql' | grep -v -E '^[^:]+:[0-9]+:[[:space:]]*--' | grep -i -E 'insert|values|update|merge'; then echo 'Opening World Boss is an operator step, never a migration'; exit 1; fi
+          if grep -R -n -i -E '^[[:space:]]*grant .*world_boss_v110.* to .*(anon|authenticated|public)' backend/supabase/migrations; then echo 'World Boss storage granted to a client role'; exit 1; fi
+          test -f backend/supabase/release-candidates/world_boss_runtime_v110.rollback.sql
       - name: Confirm World Boss is reachable only through its gated function
         shell: bash
         run: |
@@ -106,7 +131,8 @@ jobs:
           if [ -n "$live" ]; then echo "$live" | cut -c1-300; echo 'World Boss runtime referenced outside its gated function'; exit 1; fi
           # 3. That function answers nothing until the server-only gate row says so, and reads the gate before the request body.
           src=backend/supabase/functions/world-boss/index.source.ts
-          grep -q "WORLD_BOSS_GATE_KEY_V112='feature.world_boss.live'" "$src" || { echo 'World Boss gate key missing'; exit 1; }
+          grep -q "LIVE_MODE_GATE_KEYS_V1.world_boss" "$src" || { echo 'World Boss gate key missing'; exit 1; }
+          grep -q "world_boss:'feature.world_boss.live'" backend/online/tester-gate-v1.ts || { echo 'World Boss gate key renamed'; exit 1; }
           grep -q "if(!gate)return reject(404,'feature_disabled');" "$src" || { echo 'World Boss gate refusal missing'; exit 1; }
           gate_line=$(grep -n "if(!gate)return reject(404,'feature_disabled');" "$src" | head -1 | cut -d: -f1)
           body_line=$(grep -n 'await req.text()' "$src" | head -1 | cut -d: -f1)

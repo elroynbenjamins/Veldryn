@@ -1,7 +1,7 @@
 /**
  * World Boss V112 on a REAL PostgreSQL with several connections: what the embedded single-connection suites
  * cannot prove. Many accounts attack, donate, open chests and buy at the same moment through the save-backed
- * runtime, on a connection pool wired exactly as the Edge function wires it (three connections, a reserved
+ * runtime, on a connection pool wired exactly as the Edge function wires it (two connections, a reserved
  * connection per transaction, a four-second lock timeout).
  *
  * Not part of CI: it needs a disposable database server and the `postgres` driver, neither of which the
@@ -28,7 +28,7 @@ const {WORLD_BOSS_STUCK_ATTEMPT_MS_V109}=load('src/server/combat/v2/world-boss-s
 const {measureWorldBossStrengthV112,readWorldBossSaveSampleV112}=load('online/world-boss-measure-strength-v112.js');
 const {proposeWorldBossEventSizeV112}=load('online/world-boss-size-event-v112.js');
 const ops=name=>readFileSync(new URL('../supabase/ops/'+name,import.meta.url),'utf8');
-const migration=readFileSync(new URL('../supabase/release-candidates/world_boss_runtime_v110.sql',import.meta.url),'utf8');
+const migration=readFileSync(new URL('../supabase/migrations/20261224170100_world_boss_runtime_v110.sql',import.meta.url),'utf8');
 
 const url=new URL(process.env.WB_PG_URL||'');
 if(!['127.0.0.1','localhost','[::1]'].includes(url.hostname))throw Error('WB_PG_URL must point at a local disposable server');
@@ -49,7 +49,7 @@ const target=new URL(url.href);target.pathname='/'+DB;
 let fault=null;
 /** The pool and the transaction wrapper of `supabase/functions/world-boss/index.source.ts`, statement for statement. */
 function connect(max){
- const client=postgres(target.href,{prepare:false,max,connect_timeout:5,idle_timeout:15,...quiet});
+ const client=postgres(target.href,{prepare:false,max,connect_timeout:5,idle_timeout:5,max_lifetime:300,...quiet});
  const sqlOn=conn=>({query:async(statement,parameters=[])=>{
   if(fault)fault(statement,parameters);
   return {rows:await conn.unsafe(statement,[...parameters])};
@@ -74,7 +74,7 @@ const setup=postgres(target.href,{max:1,...quiet});
 const one=async(sql,params=[])=>(await setup.unsafe(sql,params))[0];
 await setup.unsafe('create table public.characters(id uuid primary key,account_id uuid not null);'+
  'create table public.character_wallets(character_id uuid primary key,gold bigint not null default 0 check(gold>=0),updated_at timestamptz not null default now());'+
- 'create table public.expedition_runs(id uuid primary key,status text not null default \'active\');create table public.expedition_run_members(run_id uuid not null,character_id uuid not null,account_id uuid not null,echo_profile_version bigint,member_kind text,primary key(run_id,character_id));create table public.coop_account_reservations(account_id uuid primary key,run_id uuid,reservation_kind text not null);create table public.online_game_states(account_id uuid primary key,character_id uuid,revision bigint not null,state jsonb not null,updated_at timestamptz not null default now());');
+ 'create table public.expedition_runs(id uuid primary key,status text not null default \'active\');create table public.expedition_run_members(run_id uuid not null,character_id uuid not null,account_id uuid not null,echo_profile_version bigint,member_kind text,primary key(run_id,character_id));create table public.coop_account_reservations(account_id uuid primary key,run_id uuid,reservation_kind text not null);create table public.scouting_assignments_v1(account_id uuid not null,assignment_id text not null,companion_ids text[] not null,status text not null,primary key(account_id,assignment_id));create table public.online_game_states(account_id uuid primary key,character_id uuid,revision bigint not null,state jsonb not null,updated_at timestamptz not null default now());');
 await setup.unsafe(migration);
 
 const HOUR=3_600_000,START=1_800_000_000_000,END=START+72*HOUR,VIGOR='GREATER_VIGOR_TONIC';
@@ -183,7 +183,7 @@ try{
 
  // 1. Everyone attacks at the same moment, on the three connections the function has.
  await reset('EVT_BARRAGE',poolFor(400));
- await run('24 simultaneous first attacks',3,async({ok})=>{
+ await run('24 simultaneous first attacks',2,async({ok})=>{
   const receipts=await Promise.all(accounts.map((id,i)=>ok(id,{action:'attack',requestId:'barrage-1-'+i,tonicItemId:i%2?VIGOR:null})));
   assert.equal(receipts.filter(r=>r.repeated).length,0);
   assert.ok(receipts.every(r=>r.receipt.ordinal===1&&r.receipt.creditedDamage>0));
@@ -198,7 +198,7 @@ try{
  await invariants('one connection','EVT_BARRAGE',{attempts:2*ACCOUNTS});
 
  // 3. Duplicates and rivals: every account sends its third attack five times at once, plus a different request.
- await run('duplicate and competing requests',3,async({call})=>{
+ await run('duplicate and competing requests',2,async({call})=>{
   const replies=await Promise.all(accounts.flatMap((id,i)=>[
    ...[1,2,3,4,5].map(()=>call(id,{action:'attack',requestId:'barrage-3-'+i,tonicItemId:i%2?VIGOR:null})),
    call(id,{action:'attack',requestId:'barrage-3-rival-'+i})]));
@@ -220,7 +220,7 @@ try{
  }
 
  // 4. Everything else at once: donations (same request three times), chest openings twice, purchases, reads.
- await run('donations, chests, shop and boards together',3,async({ok,call})=>{
+ await run('donations, chests, shop and boards together',2,async({ok,call})=>{
   const views=await Promise.all(accounts.map(id=>ok(id,{action:'overview'})));
   const work=[];
   accounts.forEach((id,i)=>{
@@ -254,7 +254,7 @@ try{
 
  // 5. A pool that dies in the middle of the barrage: it stops at zero, and the rest fight the Residual Echo.
  await reset('EVT_KILL',poolFor(10));
- await run('the boss dies mid-barrage',3,async({ok})=>{
+ await run('the boss dies mid-barrage',2,async({ok})=>{
   const receipts=await Promise.all(accounts.map((id,i)=>ok(id,{action:'attack',requestId:'kill-1-'+i})));
   assert.ok(receipts.some(r=>r.receipt.worldHpDamage===0&&r.receipt.creditedDamage>0),'late attempts are credited but remove nothing');
   assert.ok(receipts.every(r=>r.receipt.worldHpAfter>=0));
@@ -265,7 +265,7 @@ try{
  // 6. Every remaining command and reward kind through the real driver.
  // Even-numbered accounts still hold both tonics.
  const first=accounts[0],second=accounts[2],third=accounts[4];
- await run('replay, season board, every reward kind, released attempt',3,async({ok,runtime})=>{
+ await run('replay, season board, every reward kind, released attempt',2,async({ok,runtime})=>{
   const replay=await ok(first,{action:'replay',ordinal:1});
   assert.ok(Array.isArray(replay.party)&&replay.party.length>=2,'a recorded fight comes back as data');
   for(const board of ['damage','season']){

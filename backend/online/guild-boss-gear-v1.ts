@@ -23,6 +23,10 @@
  *
  * The companion that helps is the one the build brings. Nothing is written to the save.
  *
+ * SWITCH: off by default (`GUILD_BOSS_GEAR_V1=true` turns it on). While it is off gear changes nothing for anybody:
+ * the read says so, the attempt route answers "not here" without touching the database, and the app starts the raid
+ * through `attempt_guild_pve_v3` as before. Turn it on only after `guild_boss_gear_v1.sql` is applied.
+ *
  * IMPORTANT: the save must have been read by the server. The factor is never taken from a request.
  */
 import {EQ2_GEAR_ITEMS} from '../../apps/mobile/src/content/equipment-v2-items';
@@ -93,6 +97,8 @@ export function guildBossGearV1(state:GameState):GuildBossGearV1{
 export interface GuildBossAttemptServicesV1{
  authenticate(token:string):Promise<string|null>;
  rpc<T>(name:string,args:Record<string,unknown>):Promise<T>;
+ /** The server switch of the gear rule. */
+ readonly enabled:boolean;
 }
 export interface GuildBossAttemptReceiptV1{attemptsUsed:number;attemptCap:number;resolvesAt:string;}
 const headers={'Content-Type':'application/json','Cache-Control':'no-store'};
@@ -109,6 +115,7 @@ const RULE=/^[A-Z][A-Z0-9_]{2,63}$/;
 export function guildBossGearReadHandlerV1(services:GuildBossAttemptServicesV1){
  return async(request:Request):Promise<Response>=>{
   if(request.method!=='GET')return json({error:'method_not_allowed'},405);
+  if(!services.enabled)return json({enabled:false});
   const token=request.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1];
   if(!token)return json({error:'auth_required'},401);
   const accountId=await services.authenticate(token);
@@ -134,6 +141,7 @@ export function guildBossGearReadHandlerV1(services:GuildBossAttemptServicesV1){
 export function guildBossAttemptHandlerV1(services:GuildBossAttemptServicesV1){
  return async(request:Request):Promise<Response>=>{
   if(request.method!=='POST')return json({error:'method_not_allowed'},405);
+  if(!services.enabled)return json({error:'feature_disabled'},404);
   const token=request.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1];
   if(!token)return json({error:'auth_required'},401);
   const accountId=await services.authenticate(token);

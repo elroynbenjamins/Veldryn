@@ -1,5 +1,6 @@
 import {createSourceTranslator,type TranslationRow} from './source-catalog';
 import type {Language} from './languages';
+import {worldBossRollLineText} from './world-boss-live';
 
 export const itemDetailRows={
  'gear':['Ausrüstung','Equipo','Uitrusting','Equipaggiamento','Équipement'],
@@ -90,6 +91,8 @@ export function itemDetailContent(language:Language,value:string,localize:(value
  if(Object.prototype.hasOwnProperty.call(itemDetailRows,value))return itemDetailText(language,value);
  const label=Object.keys(itemDetailRows).find(key=>!key.includes('{')&&key.toLowerCase()===value.toLowerCase());
  if(label)return itemDetailText(language,label);
+ const roll=worldBossRollLineText(language,value);
+ if(roll)return roll;
  for(const [pattern,key,names] of patterns){
   const match=pattern.exec(value);
   if(!match)continue;

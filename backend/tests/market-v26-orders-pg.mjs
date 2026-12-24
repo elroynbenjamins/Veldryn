@@ -23,8 +23,9 @@ try{
   const s=await m.sell(ann,ORE,500,12,3600);assert.deepEqual([s.sold,s.listed],[300,200]);const l=(await m.call(ann.id,'market_my_offers_v18',{p_history:false,p_offset:0})).entries;assert.deepEqual([l.length,l[0].quantity,l[0].unitPrice],[1,200,12]);
   assert.deepEqual(await book(ann),[]);assert.deepEqual((await mine(bob)).map(x=>[x.status,x.remaining]),[['filled',0]]);
   ok('what no order takes becomes one listing at the lowest price of the seller, and a changed book is refused');}
- {const o=await m.order(bob,ORE,260,13);assert.deepEqual([o.bought,o.goldSpent,o.ordered,o.goldReserved],[200,2400,60,780],'the listing is bought at its own lower price');await m.cancelOrder(bob,o.orderId);
-  assert.equal((await m.cancelOrder(bob,o.orderId)).goldReturned,0,'a second tap gives nothing');assert.equal(await m.goldOf(bob.id),96400-2400);
+ {await m.refused(m.order(bob,ORE,260,13,{p_total_gold:3179}),'market_fill_price_changed');assert.deepEqual(await mine(bob).then(x=>x.filter(y=>y.status==='open')),[],'more than what was shown: nothing is bought or ordered');
+  const o=await m.order(bob,ORE,260,13,{p_total_gold:3180});assert.deepEqual([o.bought,o.goldSpent,o.ordered,o.goldReserved],[200,2400,60,780],'the listing is bought at its own lower price');await m.cancelOrder(bob,o.orderId);
+  assert.equal((await m.cancelOrder(bob,o.orderId)).goldReturned,780,'a second tap gets the same answer');assert.equal(await m.goldOf(bob.id),96400-2400);
   const all=await m.order(bob,ORE,20,12);await m.sell(ann,ORE,20,12);await m.refused(m.cancelOrder(bob,all.orderId),'market_order_filled');await m.refused(m.cancelOrder(cid,all.orderId),'market_order_not_found');ok('an order buys what is on sale first; cancelling returns the rest once');}
  {await m.order(bob,ORE,30,12);await m.sell(bob,ORE,30,12,0,{p_location:'bank',p_holder:null}).then(r=>assert.deepEqual([r.sold,r.listed],[0,30],'nobody sells to themselves'),()=>assert.fail());
   await m.cancel(bob,(await m.call(bob.id,'market_my_offers_v18',{p_history:false,p_offset:0})).entries[0].id);const before=[await m.goldOf(bob.id),await mine(bob)];
@@ -52,5 +53,26 @@ try{
   const start=await m.quantity(ann.id,ORE);await m.order(bob,ORE,30,13);const key='sell-again-0001',first=await m.sell(ann,ORE,30,13,390,{p_request_key:key});assert.deepEqual(await m.sell(ann,ORE,30,13,390,{p_request_key:key}),first);assert.equal(await m.quantity(ann.id,ORE),start-30);
   await m.refused(m.sell(ann,ORE,31,13,390,{p_request_key:key}),'market_idempotency_conflict');
   await m.order(bob,ORE,30,13);await m.sql.unsafe('select private.market_erase_account_v24($1)',[bob.id]);assert.equal(await m.value('select count(*)::int from private.market_buy_orders_v26 where buyer_account_id=$1',[bob.id]),0);ok('a repeated sale counts once, and a removed account leaves no order');}
+
+ // ---- open for everybody, with the limits of the day: 1,500,000 Gold per account, six trades between the same two
+ const offers=async who=>(await m.call(who.id,'market_material_v19',{p_item_id:ORE})).offers,tradesOf=()=>m.value('select count(*)::int from private.market_completed_sale_history_v13');
+ await m.gate({mode:'all'});const rich=()=>m.account({gold:9000000});
+ {const s=await seller(90000),b=await rich(),o=await m.order(b,ORE,50000,36);assert.equal(o.goldReserved,1800000);
+  assert.deepEqual(await book(s),[{units:41666,unitGold:36,mine:false}],'an order above the limit of the day is served up to the limit');
+  const r=await m.sell(s,ORE,1000,36,36000);assert.deepEqual([r.sold,r.listed],[1000,0]);assert.deepEqual((await book(s)).map(x=>x.units),[40666]);
+  const b2=await rich();await m.order(b2,ORE,25000,36);const t=await seller(90000),seen=await book(t);assert.deepEqual(seen.map(x=>x.units),[40666,1000],'the Gold of the seller counts over all buyers');
+  const all=seen.reduce((sum,x)=>sum+x.units*x.unitGold,0),u=await m.sell(t,ORE,50000,36,all);assert.deepEqual([u.sold,u.listed],[41666,8334],'and the sale goes exactly as far');await m.cancel(t,u.offerId);
+  for(const x of [b,b2])for(const y of (await mine(x)).filter(z=>z.status==='open'))await m.cancelOrder(x,y.id);assert.equal(await m.goldOf(b.id),9000000-41666*36);ok('large orders are served over several days, and no sale stops half way at a limit');}
+ {const s=await seller(),b=await rich();for(let i=0;i<8;i++)await m.order(b,ORE,10,30);assert.equal((await book(s)).length,6);const r=await m.sell(s,ORE,80,30,1800);assert.deepEqual([r.sold,r.listed],[60,20]);await m.cancel(s,r.offerId);
+  assert.deepEqual(await book(s),[]);const o=(await mine(b)).filter(x=>x.status==='open');assert.equal(o.length,2);for(const x of o)await m.cancelOrder(b,x.id);ok('six trades a day between the same two: the seventh order is not offered');}
+ {const s=await seller(),buyers=[];for(let i=0;i<12;i++){const b=await rich();buyers.push(b);await m.order(b,ORE,50,14);}const start=await m.quantity(s.id,ORE);
+  const r=await m.sell(s,ORE,600,12,7000);assert.deepEqual([r.sold,r.listed,r.kept,r.offerId],[500,0,100,null],'the last two orders are not undercut by a listing');assert.equal(await m.quantity(s.id,ORE),start-500);
+  const q=await m.sell(s,ORE,100,12,1400);assert.deepEqual([q.sold,q.listed,q.kept],[100,0,0]);ok('one sale serves ten orders; when more wait, the rest stays with the seller');}
+ {const sellers=[];for(let i=0;i<12;i++){const s=await seller();sellers.push(s);await m.list(s,ORE,10,10);}const b=await rich(),o=await m.order(b,ORE,120,10,{p_total_gold:1000});
+  assert.deepEqual([o.bought,o.ordered,o.goldReserved,o.orderId],[100,0,0,null],'nothing waits while more is on sale');const q=await m.order(b,ORE,120,10);assert.deepEqual([q.bought,q.ordered],[20,100]);await m.cancelOrder(b,q.orderId);ok('no order while more is on sale at that price');}
+ {const s=await seller(),other=await seller(),b=await rich();for(let i=0;i<8;i++)await m.list(s,ORE,10,10);await m.list(other,ORE,10,11);
+  assert.deepEqual((await offers(b)).map(x=>[x.unitGold,x.closed===true]),[...Array(6).fill([10,false]),[10,true],[10,true],[11,false]]);assert.equal((await offers(s)).filter(x=>x.mine&&!x.closed).length,8);
+  const o=await m.order(b,ORE,100,12);assert.deepEqual([o.bought,o.goldSpent,o.ordered],[70,710,30],'two listings this buyer may not buy today hold up nothing');await m.cancelOrder(b,o.orderId);
+  await m.refused(m.buy(b,ORE,10,100),'market_limit_reached');const before=await tradesOf();const w=await m.order(b,ORE,10,10);assert.deepEqual([w.bought,w.ordered],[0,10]);assert.equal(await tradesOf(),before);ok('a listing out of reach for today does not stop an order');}
 }finally{await m.close();}
 console.log('PASS: Player Market V26 buy orders on a real PostgreSQL');

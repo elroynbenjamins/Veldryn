@@ -90,7 +90,7 @@ export async function market({db,live=false,open=true,max=12}){
  const buy=(who,itemId,qty,total,extra={})=>call(who.id,'market_buy_units_v21',{p_item_id:itemId,p_quantity:qty,p_total_gold:total,p_max_unit_price:null,p_request_key:key('buy'),...extra});
  const cancel=(who,offerId)=>call(who.id,'market_cancel_offer_v18',{p_offer_id:offerId,p_request_key:key('cancel')});
  const claim=(who,deliveryId,destination='inventory',character=null)=>call(who.id,'market_claim_v24',{p_delivery_id:deliveryId,p_destination:destination,p_character_id:character});
- const order=(who,itemId,qty,unit,extra={})=>call(who.id,'market_order_v26',{p_item_id:itemId,p_quantity:qty,p_unit_price:unit,p_request_key:key('order'),...extra});
+ const order=(who,itemId,qty,unit,extra={})=>call(who.id,'market_order_v26',{p_item_id:itemId,p_quantity:qty,p_unit_price:unit,p_total_gold:qty*unit,p_request_key:key('order'),...extra});
  const sell=(who,itemId,qty,unit,now=0,extra={})=>call(who.id,'market_sell_v26',{p_location:'inventory',p_holder:who.character,p_index:0,p_item_id:itemId,p_quantity:qty,p_unit_price:unit,p_now_gold:now,p_request_key:key('sell'),...extra});
  const cancelOrder=(who,orderId)=>call(who.id,'market_cancel_order_v26',{p_order_id:orderId,p_request_key:key('cancel')});
  const inbox=who=>call(who.id,'market_inbox_state_v4',{p_history:false,p_offset:0});

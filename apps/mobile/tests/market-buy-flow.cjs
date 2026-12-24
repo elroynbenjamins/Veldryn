@@ -34,11 +34,11 @@ const book=(itemId,...offers)=>({itemId,approved:true,minimumLot:10,minUnitPrice
  offers:offers.map(([units,unitGold])=>({units,unitGold,mine:false,seller:'x'}))});
 const state={character:{id:'c',gold:100000,name:'c'},inventory:{stacks:[{itemId:'A',quantity:50},{itemId:'B',quantity:50}]},bank:{stacks:[]},settings:{language:'en',lockedItemIds:[],favoriteItemIds:[]},account:{},otherCharacters:[]};
 const ok=data=>Promise.resolve({data,error:null}),no=message=>Promise.resolve({data:null,error:{message}});
-async function open(answers,extra={}){
+async function open(answers,extra={},props={}){
  const now={...status,...extra};
  calls.length=0;server=(name,args)=>name==='market_status_v18'?ok(now):name==='market_my_offers_v18'?ok({entries:[],activeCount:0,total:0})
   :name==='market_depth_v19'?ok({entries:['A','B'].map(itemId=>({itemId,units:1,listings:1,bestUnitGold:5,highUnitGold:6,mineUnits:0,mineListings:0})),total:2,offset:0,limit:60,hasMore:false}):answers(name,args);
- let view;await act(async()=>{view=create(h(MarketScreen,{state,online:true,initialStatus:now,onBack(){},onRefresh:async()=>{}}));});
+ let view;await act(async()=>{view=create(h(MarketScreen,{state,online:true,initialStatus:now,onBack(){},onRefresh:async()=>{},...props}));});
  const find=(type,match)=>view.root.findAll(node=>node.type===type&&match(node.props));
  const text=node=>node.findAll(x=>x.type==='Text').map(x=>[x.props.children].flat(9).join('')).join('|');
  return {find,popup:()=>find('Popup',()=>true)[0],text,
@@ -112,7 +112,7 @@ test('what is not on sale at the highest price is ordered, with one button and t
  const s=await withOrders(name=>name==='market_material_v19'?ok(wants('A',[[40,6]],[30,7],[100,9])):ok({bought:30,goldSpent:210,ordered:70,goldReserved:560}));
  await s.row('A');await s.type('100');assert.equal(s.buyLabel(),'Buy 100 for 840 Gold','without a highest price nothing is ordered');
  await s.tab('advanced');await field(s,'Highest price for one','8');assert.equal(s.buyLabel(),'Buy 30 and order 70');assert.match(s.text(s.popup()),/Total\|770\|/);
- await press(s,/^Buy 30/);assert.deepEqual(sent('market_order_v26').map(({p_request_key:_key,...x})=>x),[{p_item_id:'A',p_quantity:100,p_unit_price:8}]);assert.equal(purchases().length,0);assert.equal(s.popup(),undefined);await s.end();
+ await press(s,/^Buy 30/);assert.deepEqual(sent('market_order_v26').map(({p_request_key:_key,...x})=>x),[{p_item_id:'A',p_quantity:100,p_unit_price:8,p_total_gold:770}]);assert.equal(purchases().length,0);assert.equal(s.popup(),undefined);await s.end();
 });
 test('nothing on sale: the popup opens where an order can be placed; a price outside the range or too little Gold cannot',async()=>{
  const s=await withOrders(()=>ok(wants('A',[])));await s.row('A');await s.type('20');const label=()=>s.find('Button',p=>/^(Buy|Order)/.test(p.label))[0].props;
@@ -140,4 +140,57 @@ test('My trades shows orders and listings, and cancelling an order gives the Gol
  await act(async()=>{s.find('Tabs',p=>p.options.some(o=>o.id==='mine'))[0].props.onChange('mine');});
  const cancels=s.find('Button',p=>p.label==='Cancel');assert.equal(cancels.length,1,'a filled order cannot be cancelled');await act(async()=>cancels[0].props.onPress());
  assert.deepEqual(sent('market_cancel_order_v26').map(x=>x.p_order_id),['o1']);await s.end();
+});
+
+const tabTo=(s,id)=>act(async()=>{s.find('Tabs',p=>p.options.some(o=>o.id===id))[0].props.onChange(id);});
+test('a sale without an answer is repeated as it was, even when the popup was reopened and the book changed',async()=>{
+ let sold=false,lost=true,refreshed=0;
+ const s=await open(name=>name==='market_material_v19'?ok(sold?wants('A',[]):wants('A',[[50,14]])):lost?(sold=true,lost=false,Promise.reject(new TypeError('Network request failed'))):ok({sold:40,goldReceived:515,listed:0}),
+  {ordersEnabled:true},{onRefresh:async()=>{refreshed++;}});
+ await tabTo(s,'sell');await s.row('A');await field(s,'Amount','40');await field(s,'Price for one','12');await press(s,/^Sell now/);
+ assert.match(s.popup().props.error,/did not answer/);assert.equal(refreshed,1,'the goods and Gold on screen are the real ones again');
+ await s.close();await s.row('A');await field(s,'Amount','40');await field(s,'Price for one','12');await press(s,/^List it/);
+ const [first,again]=sent('market_sell_v26');assert.deepEqual(again,first,'the same key and the same shown Gold');await s.end();
+});
+test('an order without an answer is forgotten once the player cancelled an order: the next one is a new order',async()=>{
+ let lost=true;const s=await withOrders(name=>name==='market_material_v19'?ok(wants('A',[])):name==='market_cancel_order_v26'?ok({goldReturned:240}):lost?(lost=false,Promise.reject(new TypeError('Network request failed'))):ok({bought:0,goldSpent:0,ordered:20,goldReserved:240}));
+ const base=server;server=(name,args)=>name==='market_my_offers_v18'?ok({entries:[],activeCount:0,total:0,orders:[{id:'o1',itemId:'A',unitGold:12,quantity:20,remaining:20,status:'open'}]}):base(name,args);
+ const order=async()=>{await tabTo(s,'buy');await s.row('A');await s.type('20');await field(s,'Highest price for one','12');await press(s,/^Order 20/);};
+ await order();await s.close();await tabTo(s,'mine');await press(s,/^Cancel/);await order();
+ const [first,next]=sent('market_order_v26');assert.notEqual(next.p_request_key,first.p_request_key);await s.end();
+});
+test('an order below the smallest amount says so, and + counts what cheap listings leave Gold for',async()=>{
+ const s=await withOrders(()=>ok(wants('A',[])));await s.row('A');assert.equal(s.find('TextInput',p=>p.accessibilityLabel==='How many do you want to buy?')[0].props.value,'10','starts at the smallest order');
+ await field(s,'Highest price for one','12');await s.type('5');assert.match(s.text(s.popup()),/At least 10\./);await s.end();
+ const {mostMarketOrder}=load('market-book'),row=(units,unitGold)=>({units,unitGold,mine:false,seller:'x'});
+ assert.deepEqual([mostMarketOrder([row(50,10)],1000,20),mostMarketOrder([row(200,10)],1000,20),mostMarketOrder([],1000,20),mostMarketOrder(Array.from({length:11},()=>row(1,10)),1000,20)],[75,100,50,10]);
+});
+test('My trades: a refused cancel shows the list as it is now; the last order of a closed Market disappears',async()=>{
+ let filled=false;const row=status=>({id:'o1',itemId:'A',unitGold:8,quantity:100,remaining:status==='filled'?0:70,status});
+ let s=await withOrders(()=>(filled=true,no('market_order_filled')));let base=server;
+ server=(name,args)=>name==='market_my_offers_v18'?ok({entries:[],activeCount:0,total:0,orders:[row(filled?'filled':'open')]}):base(name,args);
+ await tabTo(s,'mine');await press(s,/^Cancel/);assert.equal(s.find('Button',p=>p.label==='Cancel').length,0);
+ assert.ok(s.find('Text',p=>/already sold to this order/.test(String(p.children))).length,'and the reason stays');await s.end();
+ let left=1;const closed=()=>({...status,enabled:false,openOrders:left});
+ calls.length=0;server=name=>name==='market_status_v18'?ok(closed()):name==='market_my_offers_v18'?left?ok({entries:[],activeCount:0,total:0,orders:[row('open')]}):no('market_disabled'):name==='market_cancel_order_v26'?(left=0,ok({goldReturned:560})):no('market_disabled');
+ let view;await act(async()=>{view=create(h(MarketScreen,{state,online:true,initialStatus:closed(),onBack(){},onRefresh:async()=>{}}));});
+ const cancels=()=>view.root.findAll(x=>x.type==='Button'&&x.props.label==='Cancel');assert.equal(cancels().length,1);await act(async()=>cancels()[0].props.onPress());
+ assert.equal(cancels().length,0);const shown=view.root.findAll(x=>x.type==='Text').map(x=>[x.props.children].flat(9).join('')).join('|');
+ assert.match(shown,/560 Gold is back/);assert.equal(shown.split('The Market is closed').length,2,'closed is said once, not again as an error');await act(async()=>view.unmount());
+});
+test('while the list loads, or when it could not, nothing is called not for sale',async()=>{
+ const s=await withOrders(()=>ok(null));assert.ok(s.find('Pressable',()=>true).length>0);await s.end();
+ calls.length=0;server=name=>name==='market_status_v18'?ok({...status,ordersEnabled:true}):no('market_busy');
+ let view;await act(async()=>{view=create(h(MarketScreen,{state,online:true,initialStatus:{...status,ordersEnabled:true},onBack(){},onRefresh:async()=>{}}));});
+ assert.ok(!JSON.stringify(view.toJSON()).includes('Not for sale'));await act(async()=>view.unmount());
+});
+test('more than ten waiting orders: the sale serves ten, the rest stays and is not listed below the others',async()=>{
+ const s=await withOrders(name=>name==='market_material_v19'?ok(wants('A',Array.from({length:12},()=>[4,14]))):ok({sold:40,goldReceived:510,listed:0,kept:8}));
+ await tabTo(s,'sell');await s.row('A');await field(s,'Amount','48');await field(s,'Price for one','12');const shown=s.text(s.popup());
+ assert.match(shown,/40 sell at once for 560 Gold/);assert.match(shown,/8 stay with you/);assert.ok(!shown.includes('are listed at'));
+ await press(s,/^Sell 40$/);assert.deepEqual(sent('market_sell_v26').map(x=>[x.p_quantity,x.p_now_gold]),[[48,560]]);await s.end();
+});
+test('a listing closed for this player today is shown, but not counted, bought or tapped',async()=>{
+ const s=await withOrders(()=>{const x=wants('A',[],[10,5],[20,6]);x.offers[0].closed=true;return ok(x);});await s.row('A');assert.equal(s.buyLabel(),'Buy 1 for 6 Gold');
+ await s.tab('listings');const row=s.find('Pressable',p=>/sold by x/.test(p.accessibilityLabel??''));assert.deepEqual(row.map(x=>!!x.props.disabled),[true,false]);assert.match(s.text(s.popup()),/daily limit reached/);await s.end();
 });

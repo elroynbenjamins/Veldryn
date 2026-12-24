@@ -140,8 +140,9 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
 
  // Whoever still has listings after the Market closed can take them back here.
  const mayManage=status.enabled||!!status.openListings||!!status.openOrders;
- const loadSell=useCallback(async()=>{
-  if(preview||!mayManage)return;
+ const loadSell=useCallback(async(known?:MarketStatus)=>{
+  if(preview)return;
+  if(known?!known.enabled&&!known.openListings&&!known.openOrders:!mayManage){setOffers({...EMPTY_OFFERS});return;}
   try{setOffers(await loadMyMarketOffers(false,0));setError('');}
   catch(e){setError(marketErrorMessage(e));}
  },[mayManage,preview]);
@@ -183,13 +184,17 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
   if(running.current)return;
   running.current=true;setBusy(true);setError('');setNotice('');
   try{await action();}
-  catch(e){setError(marketErrorMessage(e));}
+  catch(e){
+   // It may have gone through all the same: show the Gold and goods there are now.
+   if(!marketRefused(e))await Promise.resolve(onRefresh()).catch(()=>undefined);
+   setError(marketErrorMessage(e));
+  }
   finally{running.current=false;setBusy(false);}
  };
 
  const term=search.trim().toLocaleLowerCase(language);
  // With buy orders everything that may be traded can be asked for: first what is on sale, then what others want, then the rest.
- const board=status.ordersEnabled?[...depth.entries].sort((x,y)=>Number(!x.listings)-Number(!y.listings)).concat(tradable.filter(id=>!depth.entries.some(row=>row.itemId===id))
+ const board=status.ordersEnabled&&depth!==EMPTY_DEPTH?[...depth.entries].sort((x,y)=>Number(!x.listings)-Number(!y.listings)).concat(tradable.filter(id=>!depth.entries.some(row=>row.itemId===id))
   .map(itemId=>({itemId,units:0,listings:0,bestUnitGold:null,highUnitGold:null,mineUnits:0,mineListings:0}))):depth.entries;
  const found=term?board.filter(row=>name(row.itemId).toLocaleLowerCase(language).includes(term)):board;
  const orders=offers.orders??[];
@@ -197,7 +202,7 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
  const unitGold=Number(price.replace(/[^0-9]/g,''))||0;
  const quantity=Number(amount)||0,lot=guide?.minimumLot??1,feeRate=guide?.feeBasisPoints??status.feeBasisPoints;
  // Waiting orders at this price or more take their part at once; the rest is listed.
- const sale=planMarketSale(status.ordersEnabled?guide?.orders??[]:[],quantity,unitGold,feeRate),rest=quantity-sale.units;
+ const sale=planMarketSale(status.ordersEnabled?guide?.orders??[]:[],quantity,unitGold,feeRate),kept=sale.more?quantity-sale.units:0,rest=quantity-sale.units-kept;
  const gross=unitGold*rest;
  const fee=marketFeeGold(gross,feeRate);
  const priceInRange=!!guide?.approved&&!!guide.minUnitPrice&&!!guide.maxUnitPrice
@@ -208,13 +213,14 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
  const submitListing=()=>guard(async()=>{
   if(!selected||!canList)return;
   const input={location:selected.location,characterId:state.character?.id??null,stackIndex:selected.stackIndex,itemId:selected.itemId,quantity,unitGold};
-  let done={sold:0,goldReceived:0,listed:quantity};
+  let done:{sold:number;goldReceived:number;listed:number;kept?:number}={sold:0,goldReceived:0,listed:quantity};
   // Buyers who left meanwhile: show the new book and let the player decide again.
   try{if(status.ordersEnabled)done=await sellMarketResource({...input,nowGold:sale.gold});else await listMarketResource(input);}
   catch(e){if(status.ordersEnabled&&marketRefused(e))await loadMarketMaterial(selected.itemId).then(setGuide,()=>undefined);throw e;}
   await onRefresh();await refreshStatus();await choose(null);
   setNotice([done.sold?a('Sold {units} for {gold} Gold.',{units:n(done.sold),gold:n(done.goldReceived)}):'',
-   done.listed?a('Listed. It stays up for {days} days, or until it sells.',{days:status.listingDays}):''].filter(Boolean).join(' '));
+   done.listed?a('Listed. It stays up for {days} days, or until it sells.',{days:status.listingDays}):'',
+   done.kept?a('{units} stay with you. Sell again for the next buyers.',{units:n(done.kept)}):''].filter(Boolean).join(' '));
  });
 
  /** Buys what the popup showed. A listing bought out from under the player is
@@ -232,24 +238,27 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
  });
 
  /** Buys what is on sale at this price and orders the rest. */
- const placeOrder=(units:number,unit:number)=>guard(async()=>{
+ const placeOrder=(units:number,unit:number,totalGold:number)=>guard(async()=>{
   if(!buyingId)return;
   let placed;
-  try{placed=await placeMarketOrder({itemId:buyingId,units,unitGold:unit});}
+  try{placed=await placeMarketOrder({itemId:buyingId,units,unitGold:unit,totalGold});}
   catch(e){if(marketRefused(e))await loadMarketMaterial(buyingId).then(setMaterial,()=>undefined);throw e;}
   await onRefresh();await openMaterial(null);await refreshStatus();await loadDepth();
   setNotice([placed.bought?a('Bought {units} for {gold} Gold. Collect it in Deliveries.',{units:n(placed.bought),gold:n(placed.goldSpent)}):'',
    placed.ordered?a('Ordered {units}. You find the order in My trades.',{units:n(placed.ordered)}):''].filter(Boolean).join(' '));
  });
  const cancelOrder=(orderId:string)=>guard(async()=>{
-  const ended=await cancelMarketOrder(orderId);
-  await onRefresh();await refreshStatus();await loadSell();
+  let ended;
+  // Somebody sold to it meanwhile: show the list as it is now, next to the reason.
+  try{ended=await cancelMarketOrder(orderId);}
+  catch(e){if(marketRefused(e))await loadSell(await refreshStatus());throw e;}
+  await onRefresh();await loadSell(await refreshStatus());
   setNotice(a('Order cancelled. {gold} Gold is back.',{gold:n(ended.goldReturned)}));
  });
 
  const cancel=(offerId:string)=>guard(async()=>{
   await cancelMarketOffer(offerId);
-  await refreshStatus();await loadSell();
+  await loadSell(await refreshStatus());
   setNotice(a('Listing cancelled. Collect the items in Deliveries.'));
  });
 
@@ -317,7 +326,7 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
     <ResourceIcon resourceId={row.itemId} size={34}/>
     <View style={s.flex}>
      <Text numberOfLines={2} style={s.rowTitle}>{name(row.itemId)}</Text>
-     <Text style={s.rowMeta}>{!row.listings?row.wantedUnits?a('Not for sale · {units} wanted for up to {gold} Gold',{units:n(row.wantedUnits),gold:n(row.wantedUnitGold??0)}):a('Not for sale right now')
+     <Text style={s.rowMeta}>{!row.listings?row.wantedUnits?a('Not for sale · {units} wanted for up to {gold} Gold each',{units:n(row.wantedUnits),gold:n(row.wantedUnitGold??0)}):a('Not for sale right now')
       :row.mineListings
       ?a('{units} for sale · {mine} of them yours',{units:n(row.units),mine:n(row.mineUnits)})
       :row.listings===1
@@ -341,7 +350,7 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
    inspector={<ItemQuickInspect state={state} itemId={inspecting?buyingId:null} onClose={()=>setInspecting(false)}/>}/>:null}
 
   {tab==='mine'?<View style={s.block}>{listings}
-   {!orders.length&&!offers.entries.length&&!error?<Text style={s.empty}>{a('What you put up for sale or order shows up here.')}</Text>:null}</View>:null}
+   {offers===EMPTY_OFFERS&&!preview&&!error?<LoadingState compact label={a('Loading the Market…')}/>:!orders.length&&!offers.entries.length&&!error?<Text style={s.empty}>{a('What you put up for sale or order shows up here.')}</Text>:null}</View>:null}
 
   {tab==='sell'?<View style={s.block}>
    <Text style={s.muted}>{a('{used} of {cap} listings used · {days} days each',
@@ -361,7 +370,7 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
      {a('None of your materials can be listed yet. Gather or craft tradable materials first.')}</Text>:null}
    {selected?<MarketPopup title={name(selected.itemId)} eyebrow={a('Sell')} icon={<ResourceIcon resourceId={selected.itemId} size={40}/>}
      error={error?a(error):''} busy={busy} reduceMotion={state.settings.reduceMotion} onClose={()=>void choose(null)}
-     footer={guide?.approved?<SocialActionButton primary label={sale.units?rest?a('Sell {now}, list {rest}',{now:n(sale.units),rest:n(rest)}):a('Sell now'):a('List it')} busy={busy}
+     footer={guide?.approved?<SocialActionButton primary label={sale.units?rest?a('Sell {now}, list {rest}',{now:n(sale.units),rest:n(rest)}):kept?a('Sell {now}',{now:n(sale.units)}):a('Sell now'):a('List it')} busy={busy}
       disabled={!canList||busy} onPress={submitListing}/>:undefined}>
     <Text style={quantity>selected.quantity?s.error:s.muted}>{a('{count} available',{count:n(selected.quantity)})}</Text>
     {!guide&&!error?<LoadingState compact label={a('Checking the price range…')}/>:null}
@@ -379,11 +388,12 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
      </View>
      <Text style={priceInRange||!unitGold?s.muted:s.error}>
       {a('Allowed: {min}–{max} Gold each',{min:n(guide.minUnitPrice??0),max:n(guide.maxUnitPrice??0)})}</Text>
-     {status.ordersEnabled?<MarketOrderBook most={4} orders={guide.orders??[]} offers={guide.offers??[]} disabled={busy} format={n}
+     {status.ordersEnabled?<MarketOrderBook most={3} orders={guide.orders??[]} offers={(guide.offers??[]).filter(offer=>!offer.closed)} disabled={busy} format={n}
       labels={{buyers:a('Buyers'),sellers:a('Sellers'),nobody:a('Nobody right now'),level:(units,gold)=>a('{units} at {gold} Gold each',{units,gold})}}
       onBuyPrice={unit=>setPrice(String(unit))} onSellPrice={unit=>setPrice(String(unit))}/>:null}
      <View style={s.summary}>
       {sale.units?<><Text style={s.summaryLine}>{a('{units} sell at once for {gold} Gold',{units:n(sale.units),gold:n(sale.gold)})}</Text>
+       {kept?<Text style={s.summaryLine}>{a('One sale serves ten buyers at most. {units} stay with you: sell again for the next.',{units:n(kept)})}</Text>:null}
        {rest?<Text style={s.summaryLine}>{a('{units} are listed at {gold} Gold each',{units:n(rest),gold:n(unitGold)})}</Text>:null}</>
        :<Text style={s.summaryLine}>{a('Buyer pays {gross} Gold',{gross:n(gross)})}</Text>}
       <Text style={s.summaryLine}>{a('Fee {fee} Gold',{fee:n(sale.gold-sale.net+fee)})}</Text>

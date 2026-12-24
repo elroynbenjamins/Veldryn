@@ -2,11 +2,11 @@ import {useMemo} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import {marketLevels,type MarketBookOrder} from '../core/market-book';
 import {useGameTheme} from '../theme/ThemeContext';
-import {spacing,typography,type ThemeColors} from '../theme/theme';
+import {spacing,typography,touchTargetMin,type ThemeColors} from '../theme/theme';
 import {GoldIcon} from './GoldIcon';
 
 /** Both sides of the market of one material: who buys at which price, and who sells. Tapping a price hands it over. */
-export function MarketOrderBook({orders,offers,most=6,disabled=false,onBuyPrice,onSellPrice,format,labels}:{
+export function MarketOrderBook({orders,offers,most=5,disabled=false,onBuyPrice,onSellPrice,format,labels}:{
  orders:readonly MarketBookOrder[];offers:readonly MarketBookOrder[];most?:number;disabled?:boolean;
  onBuyPrice:(unitGold:number)=>void;onSellPrice:(unitGold:number)=>void;format:(value:number)=>string;
  labels:{buyers:string;sellers:string;nobody:string;level:(units:string,gold:string)=>string};
@@ -27,7 +27,7 @@ function styles(C:ThemeColors){return StyleSheet.create({
  book:{flexDirection:'row',gap:spacing.sm,padding:spacing.sm,borderRadius:8,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},
  side:{flex:1,minWidth:0},middle:{width:1,backgroundColor:C.line},
  title:{...typography.caption,fontWeight:'700'},
- row:{flexDirection:'row',alignItems:'center',gap:4,minHeight:36},
+ row:{flexDirection:'row',alignItems:'center',gap:4,minHeight:touchTargetMin},
  price:{...typography.bodyStrong,fontVariant:['tabular-nums']},
  units:{...typography.caption,color:C.muted,flex:1,minWidth:0,textAlign:'right',fontVariant:['tabular-nums']},
  nobody:{...typography.caption,color:C.muted,paddingVertical:spacing.sm},pressed:{opacity:.6},

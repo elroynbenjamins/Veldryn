@@ -50,7 +50,7 @@ test('the buy popup has three depths and one plan, and asks the server nothing w
  assert.ok(!/supabase|\brpc\(|load\w*\(/.test(popup),'the listings came with the material');
  // The button states the exact total that will be charged, and that total is what is sent back to the server.
  assert.match(popup,/Buy \{units\} for \{gold\} Gold/);
- assert.match(popup,/onPress=\{\(\)=>rest\?onOrder\?\.\(wanted,limit\):onBuy\(plan,limit\)\}/);
+ assert.match(popup,/onPress=\{\(\)=>rest\?onOrder\?\.\(wanted,limit,totalGold\):onBuy\(plan,limit\)\}/);
  assert.match(screen,/units:plan\.units,totalGold:plan\.totalGold,maxUnitGold/);
  assert.match(popup,/disabled=\{!plan\.units&&!rest\|\|tooPoor\|\|busy\|\|!online\}/);
  // A refused purchase shows what is left. After a lost answer the total must stay: another total is a second purchase.
@@ -75,7 +75,7 @@ test('a player is never offered their own stock',()=>{
  // The plan skips the caller's own listings; the row says so rather than hiding the material.
  assert.match(screen,/\{units\} for sale · \{mine\} of them yours/);
  assert.match(popup,/Only your own listings are up for this material\./);
- assert.match(popup,/disabled=\{offer\.mine\|\|busy\}/);
+ assert.match(popup,/disabled=\{offer\.mine\|\|offer\.closed\|\|busy\}/);
 });
 
 test('the sell form states amount, price range and the fee before listing',()=>{

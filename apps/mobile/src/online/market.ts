@@ -139,13 +139,17 @@ async function rpc<T>(name:string,args:Record<string,unknown>):Promise<T>{
 const REFUSED=/^(market_(?!fill_in_progress)|invalid_market|auth_required|LIVE_MODE_TEST_|permission denied|use_authoritative)/;
 /** False when the answer was lost. The same action must then be sent again unchanged, not with new amounts or prices. */
 export const marketRefused=(error:unknown)=>error instanceof Error&&REFUSED.test(error.message);
-const unanswered=new Map<string,string>();
+const unanswered=new Map<string,{key:string;args:Record<string,unknown>;at:number}>();
+const REMEMBER_MS=10*60_000;
 /** Sends an action with one key for as long as its answer is unknown. The server keeps one receipt per key, so tapping
- * Buy again after a lost connection brings the first answer instead of buying twice. */
-async function act<T>(prefix:string,name:string,args:Record<string,unknown>,requestKey?:string):Promise<T>{
- const ask=name+JSON.stringify(args),key=requestKey??unanswered.get(ask)??marketRequestKey(prefix);
- unanswered.set(ask,key);
- try{const result=await rpc<T>(name,{...args,p_request_key:key});unanswered.delete(ask);return result;}
+ * Buy again after a lost connection brings the first answer instead of buying twice. `shown` holds the Gold the player
+ * was shown: it can differ after the first try already went through, so it does not make the action another one, and the
+ * first try is repeated exactly as it was. */
+async function act<T>(prefix:string,name:string,args:Record<string,unknown>,requestKey?:string,shown:Record<string,unknown>={}):Promise<T>{
+ const ask=name+JSON.stringify(args),known=unanswered.get(ask);
+ const first=known&&!requestKey&&Date.now()-known.at<REMEMBER_MS?known:{key:requestKey??marketRequestKey(prefix),args:{...args,...shown},at:Date.now()};
+ unanswered.set(ask,first);
+ try{const result=await rpc<T>(name,{...first.args,p_request_key:first.key});unanswered.delete(ask);return result;}
  catch(error){if(marketRefused(error))unanswered.delete(ask);throw error;}
 }
 export function marketRequestKey(prefix:string):string{
@@ -192,15 +196,18 @@ export async function listMarketResource(input:{
 /** Sell to waiting buy orders at unitGold or more, best first, and list the rest at unitGold. nowGold is what the orders pay
  * together as the player was shown; when they pay less by now, the server does nothing. */
 export async function sellMarketResource(input:{location:'inventory'|'bank';characterId:string|null;stackIndex:number;itemId:string;
- quantity:number;unitGold:number;nowGold:number}):Promise<{sold:number;goldReceived:number;listed:number}>{
+ quantity:number;unitGold:number;nowGold:number}):Promise<{sold:number;goldReceived:number;listed:number;/** Neither sold nor listed: more than ten orders were waiting. */kept?:number}>{
  return act('sell','market_sell_v26',{p_location:input.location,p_holder:input.location==='bank'?null:input.characterId,p_index:input.stackIndex,
-  p_item_id:input.itemId,p_quantity:input.quantity,p_unit_price:input.unitGold,p_now_gold:input.nowGold});
+  p_item_id:input.itemId,p_quantity:input.quantity,p_unit_price:input.unitGold},undefined,{p_now_gold:input.nowGold});
 }
-/** Buy what is on sale at unitGold or less, and order the rest: that Gold is set aside until somebody sells. */
-export async function placeMarketOrder(input:{itemId:string;units:number;unitGold:number}):Promise<{bought:number;goldSpent:number;ordered:number;goldReserved:number}>{
- return act('order','market_order_v26',{p_item_id:input.itemId,p_quantity:input.units,p_unit_price:input.unitGold});
+/** Buy what is on sale at unitGold or less, and order the rest: that Gold is set aside until somebody sells. totalGold is what
+ * the player was shown for both together; when it would be more by now, the server does nothing. */
+export async function placeMarketOrder(input:{itemId:string;units:number;unitGold:number;totalGold:number}):Promise<{bought:number;goldSpent:number;ordered:number;goldReserved:number}>{
+ return act('order','market_order_v26',{p_item_id:input.itemId,p_quantity:input.units,p_unit_price:input.unitGold},undefined,{p_total_gold:input.totalGold});
 }
 export async function cancelMarketOrder(orderId:string):Promise<{goldReturned:number}>{
+ // The list with the order was on screen: whatever got no answer before is known by now.
+ for(const ask of unanswered.keys())if(ask.startsWith('market_order_v26'))unanswered.delete(ask);
  return act('cancel','market_cancel_order_v26',{p_order_id:orderId});
 }
 

@@ -10,6 +10,7 @@ import {MemoryQModeRunRepository,QModeService} from '../../src/server/coop/qmode
 import {EXPEDITIONS} from '../../src/server/expeditions/content/launch-content';
 import {calibratedRegularDungeon,publishedRegularDungeon,regularDungeonTierRequiredLevel,regularDungeonTierCalibrationPower} from '../../src/server/coop/dungeon-entry-policy';
 import {REGIONAL_DUNGEON_BALANCE_VERSION} from '../../src/server/coop/regional-power-balance';
+import {spreadOverThreads} from './support/spread-over-threads';
 
 /** Every legal party composition must be able to clear every calibrated dungeon.
  *
@@ -119,11 +120,9 @@ assert.ok(dungeonIds.length>0,'At least one calibrated regular dungeon must exis
 // When UNRELEASED_DUNGEONS is non-empty this guard also covers those held-back dungeons,
 // ensuring a legal party can always clear them before they ship.
 
-const impossible:{dungeon:string;composition:string[];clears:number;samples:number;terminals:Record<string,number>}[]=[];
-for(const dungeon of dungeonIds)
- for(const tank of TANKS)
-  for(const support of SUPPORTS)
-   for(const damage of DAMAGE_PAIRS){
+type Outcome={dungeon:string;composition:string[];clears:number;samples:number;terminals:Record<string,number>};
+const cases=dungeonIds.flatMap(dungeon=>TANKS.flatMap(tank=>SUPPORTS.flatMap(support=>DAMAGE_PAIRS.map(damage=>({dungeon,tank,support,damage})))));
+function simulate({dungeon,tank,support,damage}:typeof cases[number]):Outcome&{reachedBoss:number}{
     const composition=[tank,...damage,support];
     const party=composition.map((classId,index)=>frozen(dungeon,classId as ClassId,index));
     const tag=[dungeon,...composition].join('-');
@@ -132,13 +131,18 @@ for(const dungeon of dungeonIds)
     const terminals:Record<string,number>={};
     for(const row of results)terminals[row.terminal]=(terminals[row.terminal]??0)+1;
     const reachedBoss=results.filter(row=>row.terminal.endsWith(':boss')).length;
-    console.log('COMPOSITION '+JSON.stringify({dungeon,published:publishedRegularDungeon(EXPEDITIONS[dungeon]),
-     composition,clears,samples:SAMPLES,rate:+(clears/SAMPLES*100).toFixed(1),reachedBoss}));
-    if(clears===0)impossible.push({dungeon,composition,clears,samples:SAMPLES,terminals});
-   }
+    return {dungeon,composition,clears,samples:SAMPLES,terminals,reachedBoss};
+}
+async function main(){
+const outcomes=await spreadOverThreads(__filename,cases,simulate);
+for(const {dungeon,composition,clears,reachedBoss} of outcomes)console.log('COMPOSITION '+JSON.stringify({dungeon,published:publishedRegularDungeon(EXPEDITIONS[dungeon]),
+ composition,clears,samples:SAMPLES,rate:+(clears/SAMPLES*100).toFixed(1),reachedBoss}));
+const impossible=outcomes.filter(row=>row.clears===0);
 // Report every unwinnable composition at once: one broken class would otherwise hide
 // a second, and the terminal mix distinguishes "never reaches the boss" from
 // "reaches the boss and cannot beat it", which have different fixes.
 assert.deepEqual(impossible,[],
  'Party compositions that pass the level and Combat Power gates but cannot clear the dungeon at all: '+JSON.stringify(impossible,null,1));
 console.log('PASS: all '+TANKS.length*SUPPORTS.length*DAMAGE_PAIRS.length+' legal compositions can clear each of '+dungeonIds.join(', ')+' on live 2.0 gear');
+}
+void main().catch(error=>{console.error(error);process.exit(1);});

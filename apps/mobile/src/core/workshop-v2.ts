@@ -1,4 +1,4 @@
-import {sharedOffhandCandidateById} from '../content/equipment-v2-shared-offhand-contract';
+import {EQ2_GEAR_RECIPES} from '../content/equipment-v2-items';
 import {sharedOffhandBonusConfig,equipmentBonusRange,equipmentBonusConfig,equipmentBonusMintVersion} from './equipment-bonus-rolls';
 import {weaponBonusConfig,weaponBonusRange,WEAPON_BONUS_ROLL_VERSION,WEAPON_BONUS_LABELS,type WeaponBonusStat} from './weapon-bonus-rolls';
 import type {ClassId,GameState,GearSlot} from './types';
@@ -6,7 +6,7 @@ import type {LaunchProfessionV2} from '../content/equipment-v2-launch-preview-ty
 import {workshopProfileV2,workshopStatsV2} from './equipment-v2-base-stats';
 export {workshopProfileV2,workshopStatsV2} from './equipment-v2-base-stats';
 import {eq2SetByCatalogueId} from '../content/equipment-v2-sets';
-import {EQ2_RARE_SET_MATERIAL,eq2BlueprintKnowledgeId,eq2RareSetRecipe,eq2TierScaledRecipe,isEq2LivePiece,isEq2RareSet} from '../content/equipment-v2-ids';
+import {EQ2_RARE_SET_MATERIAL,eq2BlueprintKnowledgeId,eq2RareSetRecipe,isEq2LivePiece,isEq2RareSet} from '../content/equipment-v2-ids';
 import {
  EQUIPMENT_V2_RARITIES,
  type EquipmentV2Affix,type EquipmentV2BaseStats,type EquipmentV2Profile,
@@ -39,7 +39,9 @@ function catalogue(classId:ClassId|undefined,allClasses=false):Catalogue{
  const load=(acquisition:'craft'|'dungeon')=>launchPreviewItemsV2({...defaultLaunchPreviewFiltersV2,classScope:allClasses?'all':'compatible',acquisition},classId).filter(isEq2LivePiece).map(p=>{
   const rare=isEq2RareSet(p.setId);
   const recipe=rare&&p.recipe?eq2RareSetRecipe(p.tier,p.recipe):p.recipe;
-  return {...p,profile:workshopProfileV2(p),rare,recipe:recipe&&sharedOffhandCandidateById(p.id)?eq2TierScaledRecipe(p.tier,recipe):recipe};
+  // Show the inputs the craft actually charges (tier scale, reagent demand, starter discounts).
+  const charged=EQ2_GEAR_RECIPES.find(row=>row.output.itemId===p.id)?.inputs;
+  return {...p,profile:workshopProfileV2(p),rare,recipe:recipe&&charged?{...recipe,inputs:charged}:recipe};
  });
  const craft=load('craft'),drops=load('dungeon');
  const made:Catalogue={craft,drops,byId:new Map([...craft,...drops].map(p=>[p.id,p] as const)),codex:new Map()};

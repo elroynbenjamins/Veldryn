@@ -12,6 +12,7 @@ export interface AlchemyRecipe {
   id:string;name:string;skillId:'alchemy';level:number;seconds:number;xp:number;gold:number;
   inputs:ItemStack[];output:ItemStack;
 }
+export const POTION_SEAL_RESIN:Readonly<Record<PotionTier,string>>={1:'VERDANT_BINDING_RESIN',2:'IRONWOOD_BINDING_RESIN',3:'SUNSCAR_DUNE_BINDER'};
 // One start reserves a full AFK run, bounded by resources, Gold and the AFK cap.
 export const MAX_ALCHEMY_BATCHES=10_000;
 /** All dungeon/boss consumables (heals and preparation tonics) use the same premium crafting economy. */
@@ -67,9 +68,7 @@ export const ALCHEMY_RECIPES:readonly AlchemyRecipe[]=([
   recipe('GREATER_VIGOR_TONIC',25,132,770,42,[{itemId:'SUNSCALE',quantity:3},{itemId:'RIVER_MINT',quantity:3},{itemId:'GLOAM_DUST',quantity:1}],'_SUNSCAR'),
   recipe('OATH_VIGOR_TONIC',60,174,2380,130,[{itemId:'WINTERMINT',quantity:3},{itemId:'OATHBLOSSOM',quantity:3}],'_FROSTMARCH'),
   recipe('OATH_WARD_TONIC',60,190,3010,170,[{itemId:'ASHEN_MYRRH',quantity:3},{itemId:'FROSTBLOOM',quantity:3}],'_ASHLANDS'),
-  {id:'BREW_VERDANT_BINDING_RESIN',name:'Verdant Binding Resin',skillId:'alchemy',level:1,seconds:90,xp:95,gold:18,inputs:[{itemId:'DEWLEAF',quantity:5},{itemId:'MOSS_FIBER',quantity:12},{itemId:'WISP_DUST',quantity:3},{itemId:'ASTERFALL_BOTANICAL_ESSENCE',quantity:1}],output:{itemId:'VERDANT_BINDING_RESIN',quantity:1}},
-  // Five-resin optional batch: 20% less rare Essence, modestly more common supplies; no XP or time shortcut.
-  {id:'BREW_VERDANT_BINDING_RESIN_BULK',name:'Bulk Verdant Binding Resin',skillId:'alchemy',level:1,seconds:450,xp:475,gold:91,inputs:[{itemId:'DEWLEAF',quantity:35},{itemId:'MOSS_FIBER',quantity:60},{itemId:'WISP_DUST',quantity:20},{itemId:'ASTERFALL_BOTANICAL_ESSENCE',quantity:4}],output:{itemId:'VERDANT_BINDING_RESIN',quantity:5}},
+  {id:'BREW_VERDANT_BINDING_RESIN',name:'Verdant Binding Resin',skillId:'alchemy',level:1,seconds:90,xp:95,gold:18,inputs:[{itemId:'DEWLEAF',quantity:5},{itemId:'WISP_DUST',quantity:3},{itemId:'ASTERFALL_BOTANICAL_ESSENCE',quantity:1}],output:{itemId:'VERDANT_BINDING_RESIN',quantity:1}},
   // Available at the start of T2: all inputs come from Ironwood hunts or woodcutting, without backtracking to Greenfields.
   {id:'BREW_IRONWOOD_BINDING_RESIN',name:'Ironwood Binding Resin',skillId:'alchemy',level:8,seconds:115,xp:200,gold:35,inputs:[{itemId:'IRONWOOD_LOG',quantity:6},{itemId:'THORN_SAP',quantity:6},{itemId:'IRONWOOD_FANG',quantity:2}],output:{itemId:'IRONWOOD_BINDING_RESIN',quantity:1}},
   {id:'BREW_OATHGLASS_SOLVENT',name:'Oathglass Solvent',skillId:'alchemy',level:20,seconds:135,xp:420,gold:55,inputs:[{itemId:'IRONBLOOM',quantity:4},{itemId:'OATHGLASS_SHARD',quantity:4},{itemId:'ECHO_QUARTZ',quantity:2},{itemId:'GLOAM_DUST',quantity:3},{itemId:'ASTERFALL_BOTANICAL_ESSENCE',quantity:1}],output:{itemId:'OATHGLASS_SOLVENT',quantity:1}},
@@ -92,11 +91,13 @@ export const ALCHEMY_RECIPES:readonly AlchemyRecipe[]=([
 ] as AlchemyRecipe[]).map(recipe=>{
   const combatPotion=POTIONS.some(potion=>potion.id===recipe.output.itemId);
   const costMultiplier=combatPotion?COMBAT_POTION_CRAFT_COST_MULTIPLIER:1;
-  const isTonic=potionDefById(recipe.output.itemId)?.effect.kind==='preparation';
+  const potion=potionDefById(recipe.output.itemId),isTonic=potion?.effect.kind==='preparation';
   return {...recipe,
     xp:recipe.xp*(combatPotion?COMBAT_POTION_XP_MULTIPLIER:1),
     gold:increasedCraftingGoldCost(recipe.gold)*costMultiplier,
     inputs:[...recipe.inputs.map(input=>({...input,quantity:input.quantity*costMultiplier})),
+      // Every potion is sealed with one resin of its tier, outside the premium herb multiplier.
+      ...(potion?[{itemId:POTION_SEAL_RESIN[potion.tier],quantity:1}]:[]),
       ...(isTonic?[{itemId:'HOLY_WATER',quantity:3},{itemId:'TEMPERING_DUST',quantity:4}]:[])]};
 });
 /** Vendor value of a brewed consumable, by tier and kind.

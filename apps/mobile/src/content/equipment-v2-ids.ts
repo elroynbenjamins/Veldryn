@@ -84,9 +84,10 @@ export function eq2RareSetRecipe<T extends {gold:number;xp:number;inputs:readonl
  * crafting-XP shortcut. Earlier tiers keep the catalogue's authored quantities exactly.
  */
 export const EQ2_TIER_INPUT_SCALE:Readonly<Record<number,number>>={5:1.9};
+/** Extra demand for reagents that outpaced their recipes. Applied after the tier scale. */
+const EQ2_INPUT_USE_MULTIPLIER:Readonly<Record<string,number>>={EQ2_WISP_POLISH:2};
 /** A catalogue recipe rewritten with its tier's material multiplier (see EQ2_TIER_INPUT_SCALE). */
 export function eq2TierScaledRecipe<T extends {inputs:readonly {itemId:string;quantity:number}[]}>(tier:number,recipe:T):T{
- const scale=EQ2_TIER_INPUT_SCALE[tier];
- if(!scale||scale===1)return recipe;
- return {...recipe,inputs:recipe.inputs.map(i=>({itemId:i.itemId,quantity:Math.ceil(i.quantity*scale)}))};
+ const scale=EQ2_TIER_INPUT_SCALE[tier]??1;
+ return {...recipe,inputs:recipe.inputs.map(i=>({itemId:i.itemId,quantity:Math.ceil(i.quantity*scale)*(EQ2_INPUT_USE_MULTIPLIER[i.itemId]??1)}))};
 }

@@ -116,6 +116,18 @@ test('previous Riverheart draught ingredient reservations stay loadable and cann
   throws(()=>normalizeAlchemyBatch({...reserved,inputsPerBatch:[{itemId:'DEWLEAF',quantity:16},{itemId:'RIVER_MINT',quantity:15}]},recipe.id),'reject invented escrow amounts');
  }
 });
+test('potions and tonics cost one resin of their tier, and brews paid before the change still load',()=>{
+ for(const potion of POTIONS){
+  const recipe=alchemyRecipeDef(potion.id)!,seal={1:'VERDANT_BINDING_RESIN',2:'IRONWOOD_BINDING_RESIN',3:'SUNSCAR_DUNE_BINDER'}[potion.tier];
+  equal(recipe.inputs.find(input=>input.itemId===seal)?.quantity,1,potion.id+' resin cost');
+  const paid=recipe.inputs.filter(input=>input.itemId!==seal);
+  const reserved={version:1 as const,recipeId:recipe.id,totalBatches:2,remainingBatches:1,inputsPerBatch:paid,goldPerBatch:recipe.gold,outputPerBatch:{...recipe.output},cycleSeconds:recipe.seconds,xpPerBatch:recipe.xp};
+  equal(normalizeAlchemyBatch(reserved,recipe.id).inputsPerBatch,paid,'resin-free escrow is preserved');
+ }
+ const id='BREW_VERDANT_BINDING_RESIN',recipe=alchemyRecipeDef(id)!;
+ const paid=[{itemId:'DEWLEAF',quantity:5},{itemId:'MOSS_FIBER',quantity:12},{itemId:'WISP_DUST',quantity:3},{itemId:'ASTERFALL_BOTANICAL_ESSENCE',quantity:1}];
+ equal(normalizeAlchemyBatch({version:1,recipeId:id,totalBatches:1,remainingBatches:1,inputsPerBatch:paid,goldPerBatch:recipe.gold,outputPerBatch:{...recipe.output},cycleSeconds:90,xpPerBatch:95},id).inputsPerBatch,paid,'Moss Fiber escrow is preserved');
+});
 test('Ironwood Binding Resin resolves canonical and legacy item-ID aliases without unknown recipe errors',()=>{
  const id='BREW_IRONWOOD_BINDING_RESIN',recipe=alchemyRecipeDef(id)!;
  ok(!!recipe&&recipe.output.itemId==='IRONWOOD_BINDING_RESIN','Ironwood resin is an Alchemy recipe');

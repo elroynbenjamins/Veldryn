@@ -40,7 +40,7 @@ assert.ok(!scoutingReservedCompanionIds('a',foreign,[]).has('UNIT_002'));
 const finished={...authority,campAssignments:[{...camp,status:'claimed' as const}]};
 assert.ok(!scoutingReservedCompanionIds('a',finished,[]).has('UNIT_002'));
 
-import {adventureTeam,recommendAdventureTeam,recommendSingleCompanion,companionZoneFit,automaticAdventureFood,adventureBaseRewards} from '../src/core/scouting-adventure-setup';
+import {adventureDurationMs,adventureDurationLabel,adventureTeam,recommendAdventureTeam,recommendSingleCompanion,teamZoneSpeed,automaticAdventureFood,adventureBaseRewards} from '../src/core/scouting-adventure-setup';
 import {scoutingAdventureText} from '../src/i18n/scouting-adventure-copy';
 const recommended=recommendAdventureTeam('MISSION_SCOUT_2H',false,['UNIT_001','UNIT_002'],owned,1);
 assert.ok(recommended.length>0&&adventureTeam('MISSION_SCOUT_2H',false,['UNIT_001','UNIT_002'],owned,1,recommended));
@@ -51,12 +51,30 @@ assert.equal(adventureTeam('MISSION_SUNSCAR_4H',false,['UNIT_001','UNIT_002'],ow
 assert.equal(adventureTeam('MISSION_SCOUT_2H',false,['UNIT_001'],owned,1,['UNIT_002']),undefined);
 assert.equal(adventureTeam('MISSION_SCOUT_2H',false,['UNIT_001'],owned,1,['UNIT_001','UNIT_001']),undefined);
 assert.equal(recommendAdventureTeam('SCOUT_SPECIAL_GREENFIELDS',true,['UNIT_001','UNIT_002'],owned,1).length,1);
-// Suggestions follow zone typing/region fit, not raw power alone: the weaker companion wins when it fits the zone better.
+// Suggestions follow the real trip speed in the zone, not raw power alone: the weaker companion wins when its fit makes the trip faster.
 const mixedPower={UNIT_001:{...owned.UNIT_001,level:1},UNIT_002:{...owned.UNIT_002,level:20}};
-const fitOf=(id:string)=>companionZoneFit('GREENFIELDS',id,mixedPower);
-const expectedSingle=fitOf('UNIT_001')>fitOf('UNIT_002')?'UNIT_001':'UNIT_002';
+const expectedSingle='UNIT_001';
+assert.ok(teamZoneSpeed('GREENFIELDS',['UNIT_001'],mixedPower)>teamZoneSpeed('GREENFIELDS',['UNIT_002'],mixedPower));
 assert.deepEqual(recommendSingleCompanion('GREENFIELDS',['UNIT_001','UNIT_002'],mixedPower),[expectedSingle]);
 assert.deepEqual(recommendAdventureTeam('SCOUT_SPECIAL_GREENFIELDS',true,['UNIT_001','UNIT_002'],mixedPower,1,undefined,'GREENFIELDS'),[expectedSingle]);
+// But fit never outweighs level and bond when that would make the trip slower.
+const veteran={UNIT_001:{...owned.UNIT_001,level:50,bondLevel:8,ascensionTier:2 as const},UNIT_003:{...owned.UNIT_001,companionId:'UNIT_003',level:5}};
+const tripMs=(id:string)=>adventureDurationMs(8*3600000,'SILVERBROOK',[id],veteran,30);
+assert.ok(tripMs('UNIT_001')<tripMs('UNIT_003'));
+assert.deepEqual(recommendSingleCompanion('SILVERBROOK',['UNIT_003','UNIT_001'],veteran),['UNIT_001']);
+assert.deepEqual(recommendAdventureTeam('SCOUT_SPECIAL_SILVERBROOK',true,['UNIT_003','UNIT_001'],veteran,1,undefined,'SILVERBROOK'),['UNIT_001']);
+// Full teams: no other team of the same size and grade is faster than the suggested one.
+{
+ const levels=[50,5,20,1,35,12],ids=['UNIT_001','UNIT_002','UNIT_003','UNIT_004','UNIT_005','UNIT_006'],roster=Object.fromEntries(ids.map((id,i)=>[id,{...owned.UNIT_001,companionId:id,level:levels[i],bondLevel:1+i}]));
+ const teams=ids.flatMap((a,i)=>[[a],...ids.slice(i+1).flatMap((b,j)=>[[a,b],...ids.slice(i+j+2).map(c=>[a,b,c])])]);
+ let compared=0;
+ for(const zone of ['GREENFIELDS','SILVERBROOK','OLD_MINES','KINGS_ROAD'])for(const missionId of ['MISSION_SCOUT_2H','MISSION_ASH_12H']){
+  const pick=recommendAdventureTeam(missionId,false,ids,roster,1,undefined,zone);if(!pick.length)continue;
+  const grade=adventureTeam(missionId,false,ids,roster,1,pick)!.grade;
+  for(const team of teams)if(team.length===pick.length&&[...team].sort().join()!==[...pick].sort().join()&&adventureTeam(missionId,false,ids,roster,1,team)?.grade===grade){compared++;assert.ok(teamZoneSpeed(zone,pick,roster)>=teamZoneSpeed(zone,team,roster),`${missionId} ${zone}: ${team} is faster than ${pick}`);}
+ }
+ assert.ok(compared>=4,`only ${compared} alternatives compared`);
+}
 // Without a zone there is no typing to match, so the strongest companion is still the fallback.
 assert.deepEqual(recommendSingleCompanion(undefined,['UNIT_001','UNIT_002'],mixedPower),['UNIT_002']);
 assert.deepEqual(automaticAdventureFood([{id:'TRAVEL_RATION',heal:15,quantity:40}],500),[{itemId:'TRAVEL_RATION',quantity:34}]);
@@ -75,7 +93,6 @@ for(const language of ['en','nl','de','es','it','fr','ru','tr'] as const){
 }
 console.log('PASS recommended valid team, auto provision constraints and reduced companion XP preview');
 
-import {adventureDurationMs,adventureDurationLabel} from '../src/core/scouting-adventure-setup';
 import {SCOUT_ROUTES} from '../src/core/exploration-scouting-review';
 import {companionMission} from '../../../backend/src/server/companions/content';
 import {claimCompanionAssignment} from '../../../backend/src/server/companions/assignments';

@@ -8,9 +8,11 @@ export const COMPANION_ROLLOUT_SETTLEMENT=ROLLOUT_SETTLEMENT_ID;
 
 export function settleCompanionExpeditionsForRollout(state:GameState,nowMs:number):{state:GameState;settledIds:string[]}{
  if(!state.character||state.account.companionRolloutSettlement===COMPANION_ROLLOUT_SETTLEMENT)return {state,settledIds:[]};
- let current=state;
+ // A row that is not a record at all (null) holds nothing to pay and would break every later read of the list.
+ const stored=state.account.companionAssignments,assignments=(Array.isArray(stored)?stored:[]).filter(row=>!!row&&typeof row==='object');
+ let current=stored&&assignments.length!==stored.length?{...state,account:{...state.account,companionAssignments:assignments}}:state;
  const settledIds:string[]=[];
- for(const assignment of state.account.companionAssignments??[]){
+ for(const assignment of assignments){
   if(assignment.status==='claimed'||assignment.status==='cancelled')continue;
   const endsAtMs=Date.parse(assignment.endsAt),startedAtMs=Date.parse(assignment.startedAt);
   if(!Number.isFinite(endsAtMs)||!startedBeforeRollout(startedAtMs,nowMs))continue;

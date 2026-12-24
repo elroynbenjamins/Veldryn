@@ -340,6 +340,11 @@ console.log(`PASS companion integration: ${checks} checks`);
  const broken={...started,assignmentId:'CA_broken',missionId:'MISSION_GONE',companionIds:['UNIT_002']};
  const mixed=settleCompanionExpeditionsForRollout({...roll,account:{...roll.account,companionAssignments:[broken,...roll.account.companionAssignments!]}},now+1000);
  ok(mixed.settledIds.join()===started.assignmentId,'one broken record does not block the rest');
+ // A row that is not a record at all must not lock the account out, nor cost the good trip beside it its payout.
+ const withNull={...roll,account:{...roll.account,companionAssignments:[null as any,...roll.account.companionAssignments!]}};
+ const cleaned=settleCompanionExpeditionsForRollout(withNull,now+1000);
+ ok(cleaned.settledIds.join()===started.assignmentId&&!cleaned.state.account.companionAssignments!.includes(null as any),'a null row is dropped and the good trip is still paid');
+ ok(executeGameCommand({...roll,account:{...roll.account,companionAssignments:[null as any]}},{type:'stop'},now+1000).state.account.companionRolloutSettlement===COMPANION_ROLLOUT_SETTLEMENT,'a null row does not make commands fail');
  const far=ROLLOUT_STARTED_BEFORE_MS+1000,late={...started,startedAt:new Date(far).toISOString(),endsAt:new Date(far+7200000).toISOString()};
  ok(settleCompanionExpeditionsForRollout({...roll,account:{...roll.account,companionAssignments:[late]}},far+1000).settledIds.length===0,'trips started after the last deploy day are never settled');
  console.log('PASS 2.0.7 rollout: unfinished and ended expeditions settle once at full reward');

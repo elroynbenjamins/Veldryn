@@ -15,20 +15,19 @@ export function adventureTeam(missionId:string,special:boolean,available:readonl
  return check.ok?{power,grade:check.grade,valid:true as const}:undefined;
 }
 const rank={C:0,B:1,A:2,S:3};
-/** Typing and region fit a companion brings to a zone: the affinity and origin bonuses the scouting speed policy grants there. */
-export function companionZoneFit(zoneId:string|undefined,id:string,owned:Record<string,OwnedCompanionSnapshot>){
- if(!zoneId||!owned[id])return 0;
- const scout=scoutingTeamBreakdown({zoneId},[id],{owned}).scouts[0];
- return scout.affinityBonus+scout.originBonus;
+/** The scouting speed bonus a team really gets in a zone (affinity, origin, level and bond, capped), as trip lengths use it.
+ * Rounded so that equal teams tie whatever order their bonuses were added in. */
+export function teamZoneSpeed(zoneId:string|undefined,team:readonly string[],owned:Record<string,OwnedCompanionSnapshot>){
+ return zoneId?Math.round(scoutingTeamBreakdown({zoneId},team,{owned}).total*1e6)/1e6:0;
 }
-/** Zone fit first, then raw power: a companion that suits the zone is suggested over the strongest one that does not. */
-function byZoneFitThenPower(zoneId:string|undefined,ids:readonly string[],owned:Record<string,OwnedCompanionSnapshot>){
- const known=[...new Set(ids)].filter(id=>owned[id]&&companionServerDefinition(id)).map(id=>({id,fit:companionZoneFit(zoneId,id,owned),power:individualCompanionPower(owned[id])}));
- return known.sort((a,b)=>b.fit-a.fit||b.power-a.power||a.id.localeCompare(b.id)).map(row=>row.id);
+/** Fastest in the zone first, then raw power: zone fit counts, but never suggests a companion that makes the trip slower. */
+function byZoneSpeedThenPower(zoneId:string|undefined,ids:readonly string[],owned:Record<string,OwnedCompanionSnapshot>){
+ const known=[...new Set(ids)].filter(id=>owned[id]&&companionServerDefinition(id)).map(id=>({id,speed:teamZoneSpeed(zoneId,[id],owned),power:individualCompanionPower(owned[id])}));
+ return known.sort((a,b)=>b.speed-a.speed||b.power-a.power||a.id.localeCompare(b.id)).map(row=>row.id);
 }
 /** Single companion to suggest for a route or a special (no-requirement) mission. */
 export function recommendSingleCompanion(zoneId:string|undefined,available:readonly string[],owned:Record<string,OwnedCompanionSnapshot>):string[]{
- return byZoneFitThenPower(zoneId,available,owned).slice(0,1);
+ return byZoneSpeedThenPower(zoneId,available,owned).slice(0,1);
 }
 /** Roles a mission names in its requirements, so teams covering them win ties over equal-grade teams that do not. */
 function missionRoleNames(mission:CompanionMissionDefinition){
@@ -37,19 +36,18 @@ function missionRoleNames(mission:CompanionMissionDefinition){
  return roles;
 }
 export function recommendAdventureTeam(missionId:string,special:boolean,available:readonly string[],owned:Record<string,OwnedCompanionSnapshot>,pensLevel:number,definition?:CompanionMissionDefinition,zoneId?:string):string[]{
- const ids=byZoneFitThenPower(zoneId,available,owned);
+ const ids=byZoneSpeedThenPower(zoneId,available,owned);
  if(special)return ids.slice(0,1);
  const found=definition??companionMission(missionId);if(!found||found.id!==missionId)return [];
  const mission=companionMissionForRoster(found,owned),roles=missionRoleNames(mission);
- const fits=new Map(ids.map(id=>[id,companionZoneFit(zoneId,id,owned)])),zoneFit=(team:string[])=>team.reduce((sum,id)=>sum+fits.get(id)!,0);
  const roleFit=(team:string[])=>team.filter(id=>roles.has(companionServerDefinition(id)?.role??'')).length;
  let best:string[]=[],bestGrade=-1,bestPower=0,bestZone=0,bestRoles=0;
  const visit=(start:number,team:string[])=>{
   if(team.length>=mission.minCompanions){
    const valid=adventureTeam(missionId,false,ids,owned,pensLevel,team,mission);
    if(valid?.grade){
-    const g=rank[valid.grade],z=zoneFit(team),r=roleFit(team);
-    // Grade (and so reward) decides first; then team size; then zone typing, role coverage, and power last.
+    const g=rank[valid.grade],z=teamZoneSpeed(zoneId,team,owned),r=roleFit(team);
+    // Grade (and so reward) decides first; then team size; then speed in the zone, role coverage, and power last.
     const better=g>bestGrade||g===bestGrade&&(team.length<best.length||team.length===best.length&&(z>bestZone||z===bestZone&&(r>bestRoles||r===bestRoles&&valid.power>bestPower)));
     if(better){best=[...team];bestGrade=g;bestPower=valid.power;bestZone=z;bestRoles=r;}
    }

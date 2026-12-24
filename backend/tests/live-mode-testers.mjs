@@ -142,6 +142,11 @@ await testOnly();base=put(save(),'COPPER_ORE',3);next=gold(put(base,'BOAR_HIDE',
 state=gold(put(put(next,'BOAR_HIDE',-8),'COPPER_ORE',1),-5800);back=await reverse(state);
 assert.equal(back.state.character.gold,0);assert.deepEqual(back.lines.map(l=>[l.id,Number(l.change),Number(l.missing)]).sort(),[['BOAR_HIDE',-2,8],['gold',-100,800]]);
 assert.equal(back.state.bank.stacks.find(s=>s.itemId==='COPPER_ORE').quantity,4);assert.equal(back.state.otherCharacters[0].character.gold,300,'Gold of another character is not touched');
+// A tool copy leaves the belt; a companion that is out on a job stops the refund of that account until it is back.
+await testOnly();base=save();next=structuredClone(base);next.account.craftedGatheringToolInstances=[{id:'gtool:1',itemId:'TEST_PICK'}];next.bank.stacks.push({itemId:'TEST_PICK',quantity:1,instanceId:'gtool:1'});next.account.unlockedCombatCompanionIds=['AWAY'];await record(base,next,'tool');
+state=structuredClone(next);state.bank.stacks=base.bank.stacks;Object.assign(state.character,{equippedToolIds:{...state.character.equippedToolIds,MINING:'TEST_PICK'},equippedToolIdsByTier:{MINING:{1:'TEST_PICK'}},equippedToolInstanceIdsByTier:{MINING:{1:'gtool:1'}}});
+back=await reverse(state);assert.ok(!/gtool:1|TEST_PICK/.test(JSON.stringify(back.state)));
+state.account.companionAssignments=[{companionIds:['AWAY'],status:'active'}];await assert.rejects(reverse(state),/COMPANION_IS_AWAY/);
 // A full bank and bag: the stack waits in the reward inbox.
 await testOnly();base=put(save(),'COPPER_ORE',7);next=put(base,'COPPER_ORE',-7);await record(base,next,'spent');
 state=structuredClone(next);state.bank.stacks=Array.from({length:state.bank.capacity},(_,i)=>({itemId:'BANK_'+i,quantity:1}));state.inventory.stacks=Array.from({length:state.inventory.capacity},(_,i)=>({itemId:'BAG_'+i,quantity:1}));
@@ -152,6 +157,13 @@ const xp=structuredClone(base);xp.character.xp=(xp.character.xp??0)+5;await asse
 const skill=structuredClone(base);skill.skills[0].xp+=5;await assert.rejects(record(base,skill,'skill'),/XP_NOT_REFUNDABLE/);
 const region=structuredClone(base);region.currentRegionId='X';await assert.rejects(record(base,region,'region'),/UNTRACKED_CHANGE/);
 await assert.rejects(ledger.recordLiveModeTestSaveV1(db,{mode:'world_boss',runId:'e',accountId:uuid(2),receipt:'r',before:base,after:next}),/LIVE_MODE_TEST_CLOSED/,'not a tester');
+
+// The World Boss's own reward delivery writes nothing the refund cannot undo.
+const {applyWorldBossGrantV112}=require('../dist/online/backend/online/world-boss-runtime-live-v112.js');await testOnly();base=save();state=base;let delivered=0;
+for(const grant of [{kind:'refund',itemId:'COPPER_ORE',quantity:1},{kind:'chest',loot:{gear:null,resources:[{itemId:'gold',quantity:40},{itemId:'bondstones',quantity:2},{itemId:'companion_essence',quantity:3},{itemId:'BOAR_HIDE',quantity:5}]}},
+ {kind:'item',grant:{kind:'collectible',itemId:'WBS_HOLLOWROOT_EMOTE',quantity:1}},{kind:'item',grant:{kind:'collectible',itemId:'WBS_SUNSCAR_PET',quantity:1}},{kind:'item',grant:{kind:'bondstones',itemId:null,quantity:4}}]){
+ const {state:s,gold:earned}=applyWorldBossGrantV112(state,grant,1);s.character.gold+=earned;await record(state,s,'grant'+delivered++);state=s;}
+back=await reverse(state);assert.deepEqual(back.state.account.unlockedCosmeticPetIds??[],[]);assert.deepEqual(await holdings(back.state),await holdings(base));
 
 // Random play: ordinary actions and test actions mixed; afterwards only the ordinary ones remain.
 let seed=20261224;const random=n=>{seed=(Math.imul(seed,1103515245)+12345)>>>0;return Math.floor(seed/2**32*n);};
@@ -205,6 +217,13 @@ assert.equal(await one("select private.live_mode_allows_v1('world_boss',$1)",[uu
 await record(base,xp,'released');assert.equal(await one("select count(*)::int from private.live_mode_test_ledger_v1 where receipt='released'"),0,'after release nothing is written and XP is normal');
 await rows("select private.live_mode_open_for_testers_v1('player_market')");assert.equal(await one("select private.live_mode_allows_v1('player_market',$1)",[account]),true);
 await rows("select private.live_mode_close_v1('all')");assert.equal(await one("select private.live_mode_allows_v1('world_boss',$1)",[account]),false);
+// Gold gained by a character that is parked now comes off that character: save, wallet and character row.
+await rows("select private.live_mode_open_for_testers_v1('player_market')");base=switchAccountCharacter(save(),ids[1],5);next=gold(base,250);await record(base,next,'second','player_market');
+state=switchAccountCharacter(next,ids[0],6);await db.query('update public.online_game_states set state=$2::text::jsonb,character_id=$3 where account_id=$1',[account,JSON.stringify(state),ids[0]]);
+await db.query('update public.character_wallets set gold=case when character_id=$1 then 5000 else 550 end',[ids[0]]);await db.exec('update public.characters set gold=550');
+out=await rows("select * from private.live_mode_test_refund_v1('','','player_market')");assert.ok(!out.some(r=>r.what==='NOT DONE'),JSON.stringify(out));
+assert.deepEqual(await rows('select w.gold::int w,c.gold::int c from public.character_wallets w join public.characters c on c.id=w.character_id where c.account_id=$1 order by c.id',[account]),[{w:5000,c:5000},{w:300,c:300}]);
+assert.equal(await one("select (state#>>'{otherCharacters,0,character,gold}')::int from public.online_game_states where account_id=$1",[account]),300);
 // An account can always be deleted, open entries included.
 await rows("select private.live_mode_open_for_testers_v1('player_market')");await record(base,next,'open','player_market');
 await db.query('delete from public.online_game_states where account_id=$1',[account]);await db.query('delete from public.party_members where account_id=$1',[account]);await db.query('delete from auth.users where id=$1',[account]);

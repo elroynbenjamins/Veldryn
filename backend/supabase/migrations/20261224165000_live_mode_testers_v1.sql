@@ -952,7 +952,7 @@ begin
     select w.character_name into character_name from private.live_mode_who_v1(v_id) w;
     account_id:=v_id;
     if v_result->>'problem' is not null then
-      what:='NOT DONE';item:=null;change:=null;not_returned:=null;note:=v_result->>'problem'||case v_result->>'problem' when 'COMPANION_IS_AWAY' then ': a companion from the test is out on a job. Run this again when it is back' else '' end;return next;continue;
+      what:='NOT DONE';item:=null;change:=null;not_returned:=null;note:=v_result->>'problem'||case when v_result->>'problem' ~ '^(COMPANION_IS_AWAY|SCOUTING_COMPANION_)' then ': a companion from the test is out on a job. Run this again when it is back' else '' end;return next;continue;
     end if;
     if v_result->'lines'='[]' then what:='nothing to refund';item:=null;change:=null;not_returned:=null;note:=null;return next;continue;end if;
     return query select character_name,l->>'kind',l->>'id',(l->>'change')::numeric,nullif((l->>'missing')::numeric,0),nullif(l->>'note',''),v_id from jsonb_array_elements(v_result->'lines') l;

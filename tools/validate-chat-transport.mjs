@@ -114,14 +114,14 @@ const guildPveEncounters=load('apps/mobile/src/core/guild-pve-encounters.ts',{})
 const social=load('apps/mobile/src/online/social.ts',{'../core/guild-pve-encounters':guildPveEncounters,'./supabase':{supabase:client},'./social-identity-client-gate':socialNameGate,'../core/chat-sender-projection':senderProjection,'./chat-history':chatHistory,'./player-identity-cache':identityCache,'../core/social-list-projection':socialListProjection,'../core/player-badges':{normalizePlayerBadges:value=>value},'../core/identity-names':{},'../core/player-name-style-save':nameStyleSave,'../core/guild-customization':{isFrostfallGuildCosmetic:()=>false}});
 const party=load('apps/mobile/src/online/party-social.ts',{'./supabase':{supabase:client},'./chat-history':chatHistory,'./social':social,'../core/party-social':{},'../core/feature-unlocks':{PARTY_UNLOCK_LEVEL:10}});
 
-assert.equal(chatHistory.CHAT_RECENT_MESSAGE_LIMIT,25);
-const expectedIds=(first,count=25)=>Array.from({length:count},(_,index)=>String(first+index).padStart(3,'0'));
+assert.equal(chatHistory.CHAT_RECENT_MESSAGE_LIMIT,40);
+const expectedIds=(first,count=40)=>Array.from({length:count},(_,index)=>String(first+index).padStart(3,'0'));
 for(const channel of [
  {name:'World',rows,read:()=>social.worldMessages('world-1'),send:()=>social.postWorldMessage('world-1',' new message ','Client name','world-message-056')},
  {name:'Party',rows:partyRows,read:()=>party.partyChatMessages('party-a'),send:()=>party.sendPartyChat('party-a',' new message ','party-message-056')},
  {name:'Guild',rows:guildRows,read:async()=>(await social.guildChatState()).messages,send:()=>social.sendGuildChat(' new message ','guild-message-056')},
 ]){
- const pageSize=channel.name==='Guild'?50:25;
+ const pageSize=channel.name==='Guild'?50:40;
  const initial=await channel.read();
  assert.deepEqual(initial.map(row=>row.id),expectedIds(56-pageSize,pageSize),`${channel.name}: newest ${pageSize} of 55 messages appear chronologically`);
  assert.equal(await channel.send(),'056');
@@ -136,7 +136,7 @@ for(const channel of [
  identityFails=false;
 }
 for(const query of queries.filter(query=>query.table==='chat_messages')){
- assert.equal(query.limit,25,'World and Party must request at most 25 messages');
+ assert.equal(query.limit,40,'World and Party must request at most 40 messages');
  assert.deepEqual(query.orders,[['created_at',false],['id',false]],'Latest page must be selected before limiting, with a stable tie-breaker');
  const channelType=query.filters[0]?.[1];
  assert.ok(['world','party'].includes(channelType));
@@ -214,4 +214,4 @@ activeCharacter=null;
 assert.equal((await party.partySocialIdentity()).characterId,'fallback-character');
 assert.equal(characterReads,1);
 assert.ok(sessionReads>=3,'Authenticated social reads may reuse the local session while avoiding the remote Auth user endpoint');
-console.log('PASS: actual World/Party/Guild transports retain newest25 and stable ties, cosmetic failures and explicit limits; World v2 lost-ACK receipt/conflict/account payloads; scoped read-cursor confirmation and retryable errors; no redundant Auth/character reads');
+console.log('PASS: actual World/Party/Guild transports retain newest40 and stable ties, cosmetic failures and explicit limits; World v2 lost-ACK receipt/conflict/account payloads; scoped read-cursor confirmation and retryable errors; no redundant Auth/character reads');

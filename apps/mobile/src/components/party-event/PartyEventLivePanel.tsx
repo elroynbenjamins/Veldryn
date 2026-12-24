@@ -68,7 +68,7 @@ export interface PartyEventLivePanelProps{
 export function PartyEventLivePanel({onRewardsChanged,onStatus,ownedCount,partyRenown,api=partyEventsApi}:PartyEventLivePanelProps){
  const C=useGameTheme(),s=useMemo(()=>makePartyEventStyles(C),[C]),{gl,language}=usePartyEventText();
  const n=(value:number)=>formatLocalizedNumber(language,value);
- const mounted=useRef(true);
+ const mounted=useRef(true),working=useRef(false);
  const [status,setStatus]=useState<PartyEventStatus|null>(null),[tab,setTab]=useState<Tab>('event');
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [difficulty,setDifficulty]=useState<PartyEventDifficulty>('standard'),[story,setStory]=useState<PartyEventFamily>('broken_caravan');
@@ -95,16 +95,24 @@ export function PartyEventLivePanel({onRewardsChanged,onStatus,ownedCount,partyR
 
  /** Runs one server action, then reloads what it may have changed. */
  const act=async(work:()=>Promise<unknown>,done?:string,touchesSave=false)=>{
-  if(busy)return;
-  setBusy(true);setError('');setNotice('');
+  // The state is one render late: two taps in the same moment would both get through.
+  if(working.current)return;
+  working.current=true;setBusy(true);setError('');setNotice('');
   try{
    await work();
    if(touchesSave)await Promise.resolve(onRewardsChanged?.()).catch(()=>{});
    await load();
    if(tab==='shop')setShop(await api.shop());
    if(mounted.current&&done)setNotice(gl(done));
-  }catch(cause){fail(cause);}
-  finally{if(mounted.current)setBusy(false);}
+  }catch(cause){
+   fail(cause);
+   // An answer that got lost may still have been done, so show what the server has now and keep the message.
+   try{
+    const next=await api.status();if(mounted.current)setStatus(next);
+    if(touchesSave)await onRewardsChanged?.();
+    if(tab==='shop'){const now=await api.shop();if(mounted.current)setShop(now);}
+   }catch{/* still no connection: the next tap tries again */}
+  }finally{working.current=false;if(mounted.current)setBusy(false);}
  };
 
  // Until the server has answered once and says the feature is open, this panel does not exist:

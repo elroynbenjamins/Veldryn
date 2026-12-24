@@ -64,3 +64,4 @@ const social=fs.readFileSync(path.join(root,'src/screens/SocialScreen.tsx'),'utf
 assert.ok(social.includes("partyContractClaimableRewardIds(social.contracts)")&&social.includes("switchParty('Contracts')"),'Party Overview shows a direct claim-ready entry to Contracts');
 console.log('PASS: Party Weekly/Event/Contract translations and contribution/claim UI integration');
 require('./party-events-localization.cjs');
+require('./party-event-panel-taps.cjs');

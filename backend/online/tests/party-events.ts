@@ -22,7 +22,8 @@ import {PARTY_EVENT_PIECES,partyEventPieceById} from '../../../apps/mobile/src/c
 import {EQUIPMENT_V2_CLASS_WEAPONS} from '../../../apps/mobile/src/content/equipment-v2-catalog';
 import {RECIPES} from '../../../apps/mobile/src/content/skills';
 import {MONSTERS} from '../../../apps/mobile/src/content/monsters';
-import {PARTY_EVENT_COMPANION_IDS} from '../../../apps/mobile/src/content/party-event-companions-v1';
+import {companionMaterialUseLabels} from '../../../apps/mobile/src/core/resource-codex';
+import {PARTY_EVENT_COMBAT_COMPANIONS,PARTY_EVENT_COMPANION_IDS} from '../../../apps/mobile/src/content/party-event-companions-v1';
 import {PARTY_SIGIL_COMPANIONS_DISCOVERABLE,visibleCombatCompanions} from '../../../apps/mobile/src/content/combat-companions';
 import {PARTY_SIGIL_COLLECTIBLES_DISCOVERABLE} from '../../../apps/mobile/src/content/party-event-collectibles-v1';
 import {defaultLaunchPreviewFiltersV2,launchPreviewItemsV2} from '../../../apps/mobile/src/core/equipment-launch-preview-v2';
@@ -266,6 +267,8 @@ async function run(){
   for(const {classId} of EQUIPMENT_V2_CLASS_WEAPONS)for(const level of [1,12,26,40,56,60])
    assert.ok(!Object.values(guildBossReferenceGearV1(classId,level)).some(id=>partyEventPieceById(id!)),'it does not raise the Guild boss bar: '+classId+' '+level);
   const fresh={account:{unlockedCombatCompanionIds:[] as string[]}};
+  for(const def of PARTY_EVENT_COMBAT_COMPANIONS)for(const id of [def.ascensionMaterialId,...(def.ascensionMaterialCosts??[]).map(cost=>cost.itemId)])
+   assert.ok(!companionMaterialUseLabels(id!).some(use=>use.includes(def.name)),'the info on '+id+' does not name the companion');
   assert.ok(!visibleCombatCompanions(fresh.account as never).some(def=>PARTY_EVENT_COMPANION_IDS.has(def.id)),'the roster does not show the companion');
   assert.ok(PARTY_SIGIL_COLLECTIBLES_DISCOVERABLE===false&&PARTY_SIGIL_COMPANIONS_DISCOVERABLE===false,'pets, frames, scenes and the companion show only to their owner until the release');
   for(const [band,difficulty,only,expected] of [[1,'standard',false,60],[3,'heroic',false,135],[6,'heroic',false,216],[3,'heroic',true,30],[6,'veteran',true,41]] as const)

@@ -412,6 +412,18 @@ try{
   const ids=new Set(made.flatMap(row=>row.status==='fulfilled'?[row.value.eventId]:[]));assert.equal(ids.size,1,'four taps, one event');
   const mine=await event(eva);assert.equal(mine.isTest,false);assert.ok(mine.supplyOrders.some(row=>row.targetQuantity>=250),'the real supplies are the full ones');
   await refuses(()=>game.test(dirk,mine.eventId,'next_day'),'party_event_test_closed');
+  // Whoever changed party plays the week they are in: the other party gets a reason, not a crash.
+  await db.query('update public.party_members set party_id=$1 where account_id=$2',[party,eva]);
+  await refuses(()=>game.start(ada,'standard'),'PARTY_EVENT_MEMBER_IN_ANOTHER_EVENT');
+  await db.query('update public.party_members set party_id=$1 where account_id=$2',[others,eva]);
+  await db.query('update public.party_members set party_id=$1 where account_id=$2',[others,cleo]);
+  const joined=await game.start(ada,'standard');assert.ok(joined.eventId);
+  await db.query('update public.party_members set party_id=$1 where account_id=$2',[party,cleo]);
+  await db.query('update public.party_members set party_id=$1 where account_id=$2',[party,eva]);
+  await db.query('update private.party_weekly_event_instances_v2 set member_count=4,target_points=170 where id=$1',[joined.eventId]);
+  await refuses(()=>game.enroll(eva,joined.eventId),'PARTY_EVENT_IN_ANOTHER_EVENT');
+  assert.equal((await game.enroll(cleo,joined.eventId)).enrolled??true,true);
+  await db.query('update public.party_members set party_id=$1 where account_id=$2',[others,eva]);
   await refuses(()=>db.service('select public.party_event_test_action_server_v1($1,$2,$3) as value',[dirk,mine.eventId,'to_finale']),'PARTY_EVENT_TEST_CLOSED');
  }else await refuses(()=>game.start(dirk,'standard'),'party');
  console.log('PASS: release (open to everyone, nothing of testing is left)');

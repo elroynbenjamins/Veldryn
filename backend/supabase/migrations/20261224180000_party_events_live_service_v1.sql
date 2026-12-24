@@ -1314,9 +1314,11 @@ BEGIN
 
   -- Atomic enrollment: no partial party is created if a member is bound to
   -- another party event this cycle.
-  INSERT INTO private.party_weekly_event_members_v2(event_id,account_id,week_start)
-  SELECT v_existing.id,pm.account_id,v_cadence.event_start
-  FROM private.party_event_eligible_members_v1(p_party_id) pm;
+  BEGIN
+    INSERT INTO private.party_weekly_event_members_v2(event_id,account_id,week_start)
+    SELECT v_existing.id,pm.account_id,v_cadence.event_start
+    FROM private.party_event_eligible_members_v1(p_party_id) pm;
+  EXCEPTION WHEN unique_violation THEN RAISE EXCEPTION 'PARTY_EVENT_MEMBER_IN_ANOTHER_EVENT';END;
   RETURN jsonb_build_object(
     'alreadyCreated',false,'eventId',v_existing.id,'family',v_existing.family,
     'variation',v_variant,'difficulty',p_difficulty,
@@ -1342,6 +1344,7 @@ returns jsonb language plpgsql security definer set search_path='' as $$
 begin
   if not private.party_event_open_for_v1(p_account_id) then raise exception 'PARTY_WEEKLY_EVENTS_DISABLED';end if;
   return private.party_weekly_event_enroll_v2(p_event_id,p_account_id);
+exception when unique_violation then raise exception 'PARTY_EVENT_IN_ANOTHER_EVENT';
 end $$;
 -- Replaces 20261108184500: supplies come out of the bag first and then the Bank, a copy with its own
 -- identity is never spent, only the stage the party is in takes deliveries, and the event is

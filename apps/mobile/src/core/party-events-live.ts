@@ -173,6 +173,7 @@ export function partyEventCountdown(untilIso:string|null,nowIso:string):{days:nu
  if(!Number.isFinite(ms))return null;
  return {days:Math.floor(ms/86400000),hours:Math.floor(ms%86400000/3600000),minutes:Math.floor(ms%3600000/60000)};
 }
+const OFFLINE='No answer from the server. Check your connection and try again. Nothing is taken or paid twice.';
 /** Server error codes the player can act on, in plain words. Unknown codes pass through. */
 export function partyEventErrorText(code:string):string{
  const known:Record<string,string>={
@@ -215,6 +216,15 @@ export function partyEventErrorText(code:string):string{
   character_required:'Choose a character first.',
   party_event_supply_target_exceeded:'That order needs less than that. Refresh and try again.',
   party_event_supply_closed:'That supply order is closed.',
+  party_event_member_in_another_event:'Someone in your party already plays this week\'s event with another party.',
+  party_event_in_another_event:'You already play this week\'s event with another party.',
+  // What the connection itself can answer; those texts speak of dungeons.
+  'could not reach dungeons. check your connection and try again.':OFFLINE,
+  'dungeon request timed out. try again.':OFFLINE,
+  'could not confirm the co-op action. retry it.':OFFLINE,
+  'dungeons are temporarily unavailable. try again.':'Party Events are unavailable. Try again.',
+  'a co-op action is already being saved.':'Your last action is still being saved. Try again in a moment.',
+  'retry the pending co-op action before starting another one.':'A dungeon action is still waiting for its answer. Open Dungeons and retry it first.',
  };
  return known[code.toLowerCase()]??code;
 }

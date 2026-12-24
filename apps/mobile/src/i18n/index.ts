@@ -1,3 +1,4 @@
+import {withIndonesian} from './indonesian';
 import {Language} from './languages';
 import {earlyLocaleText} from './early-locales';
 export {LANGUAGE_NAMES,SUPPORTED_LANGUAGES,isSupportedLanguage} from './languages';
@@ -37,7 +38,7 @@ type Catalog=Record<MessageKey,string>;
 
 const earlyCatalog=(language:Language):Catalog=>Object.fromEntries(Object.entries(en).map(([key,value])=>[key,earlyLocaleText(language,value)??value])) as Catalog;
 
-const catalogs:Record<Language,Catalog>={
+const catalogs:Record<Language,Catalog>=withIndonesian({
   en,
   de:{
 "onboarding.whoEnters":"Wer betritt Asterfall?","onboarding.identityHelp":"Wähle einen Namen. Dein Klassenwappen ist dein erstes Profilsymbol.","onboarding.characterName":"CHARAKTERNAME","onboarding.nameIdeas":"NAMENSIDEEN","onboarding.bodyPresentation":"Charakteridentität",
@@ -129,7 +130,7 @@ const catalogs:Record<Language,Catalog>={
   },
   ru:earlyCatalog('ru'),
   tr:earlyCatalog('tr'),
-};
+});
 
 export function t(language:Language,key:MessageKey):string{
   return catalogs[language]?.[key]??en[key];

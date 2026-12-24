@@ -6,7 +6,7 @@ require.extensions['.ts']=(mod,file)=>mod._compile(ts.transpileModule(
 ).outputText,file);
 const {RECIPES}=require('../src/content/skills.ts');
 const {itemDef}=require('../src/content/items.ts');
-const {SUPPORTED_LANGUAGES}=require('../src/i18n/languages.ts');
+const {SUPPORTED_LANGUAGES:ALL_LANGUAGES}=require('../src/i18n/languages.ts'),SUPPORTED_LANGUAGES=ALL_LANGUAGES.filter(l=>l!=='id'); // dictionary locale: indonesian-localization.cjs
 const {localizedItemName}=require('../src/i18n/starter-item-names.ts');
 const {craftingActionRows,craftingActionRecipes,craftingExceptionRecipes,localizedRecipeName,recipeMatchesLocalizedSearch}=require('../src/i18n/crafting-recipe-names.ts');
 const languages=['en','de','es','nl','it','fr','ru','tr'];

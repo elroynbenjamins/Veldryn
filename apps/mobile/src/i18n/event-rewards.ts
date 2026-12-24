@@ -1,3 +1,4 @@
+import {idText} from './indonesian';
 import {SUPPORTED_LANGUAGES,type Language} from './languages';
 import {createTranslator} from './translator';
 
@@ -62,5 +63,5 @@ export const eventRewardRows={
  'Companion Essence':['Companion Essence','Gefährtenessenz','Esencia de compañero','Metgezelessentie','Essenza compagno','Essence de compagnon'],
 } as const satisfies Record<string,readonly [string,string,string,string,string,string]>;
 export type EventRewardMessage=keyof typeof eventRewardRows;
-export const eventRewardCatalogs=Object.fromEntries(SUPPORTED_LANGUAGES.map((language,index)=>[language,Object.fromEntries(Object.entries(eventRewardRows).map(([key,row])=>[key,row[index]??row[0]]))])) as Record<Language,Record<EventRewardMessage,string>>;
+export const eventRewardCatalogs=Object.fromEntries(SUPPORTED_LANGUAGES.map((language,index)=>[language,Object.fromEntries(Object.entries(eventRewardRows).map(([key,row])=>[key,language==='id'?idText(row[0]):row[index]??row[0]]))])) as Record<Language,Record<EventRewardMessage,string>>;
 export const eventRewardText=createTranslator(eventRewardCatalogs);

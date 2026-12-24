@@ -1,3 +1,4 @@
+import {idText} from './indonesian';
 import type {Language} from './languages';
 import type {PlaybackCombatStatus} from '../core/dungeon-combat-playback';
 import {seasonalBossDisplayName} from './seasonal-boss-copy';
@@ -147,10 +148,11 @@ export const DUNGEON_GEM_EFFECT_ROWS={
     "Fırsatçı İşareti"
   ]
 } as const satisfies Record<string,readonly [string,string,string,string,string,string,string,string]>;
-const LANG_COLUMN:Record<Language,number>={en:0,de:1,es:2,nl:3,it:4,fr:5,ru:6,tr:7};
+const LANG_COLUMN:Record<Language,number>={en:0,de:1,es:2,nl:3,it:4,fr:5,ru:6,tr:7,id:0};
 /** Unknown tags/labels and new server effects remain verbatim. */
 export function localizedDungeonEffectLabel(language:Language,status:Pick<PlaybackCombatStatus,'tag'|'label'|'source'>):string{
  if(language==='en')return status.label;
+ if(language==='id')return idText(status.label);
  if(status.source==='gem'){
   const row=Object.prototype.hasOwnProperty.call(DUNGEON_GEM_EFFECT_ROWS,status.tag)
    ?DUNGEON_GEM_EFFECT_ROWS[status.tag as keyof typeof DUNGEON_GEM_EFFECT_ROWS]:undefined;

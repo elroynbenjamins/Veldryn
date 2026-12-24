@@ -8,7 +8,7 @@
  * Supabase Auth users have signed session JWTs.
  */
 const allowedTargets:Record<string,string>={
- en:'EN-US',de:'DE',es:'ES',nl:'NL',it:'IT',fr:'FR',ru:'RU',tr:'TR',
+ en:'EN-US',de:'DE',es:'ES',nl:'NL',it:'IT',fr:'FR',ru:'RU',tr:'TR',id:'ID',
 };
 const headers={
  'Access-Control-Allow-Origin':'*',

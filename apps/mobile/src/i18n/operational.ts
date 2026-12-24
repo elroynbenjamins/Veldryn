@@ -1,3 +1,4 @@
+import {withIndonesian} from './indonesian';
 import {Language} from './languages';
 import {earlyLocaleText} from './early-locales';
 
@@ -13,7 +14,7 @@ type OperationalCatalog=Record<OperationalKey,string>;
 
 const earlyCatalog=(language:Language):OperationalCatalog=>Object.fromEntries(Object.entries(en).map(([key,value])=>[key,earlyLocaleText(language,value)??value])) as OperationalCatalog;
 
-const catalogs:Record<Language,OperationalCatalog>={en,
+const catalogs:Record<Language,OperationalCatalog>=withIndonesian({en,
   de:{
     'save.recoveryKicker':'SPIELSTAND RETTEN','save.recoveryTitle':'VELDRYN konnte den lokalen Spielstand nicht öffnen','save.recoveryBody':'Die vorhandenen Daten wurden nicht gelöscht. Versuche zuerst erneut zu laden, falls der Gerätespeicher vorübergehend nicht verfügbar war.','save.retry':'Erneut laden','save.startFresh':'Neu beginnen…',
     'craft.complete':'Herstellung abgeschlossen','craft.setComplete':'Anfängerset vollständig!','craft.cannot':'Herstellung nicht möglich','craft.screen':'Fertigkeiten & Herstellung','craft.gathering':'Sammeln','craft.crafting':'Herstellung','craft.novice':'Anfängerset','craft.path':'Herstellungsweg','combat.victory':'Sieg','combat.notReady':'Noch nicht bereit','combat.live':'LAUFENDER KAMPF','combat.damage':'Schaden',
@@ -46,7 +47,7 @@ const catalogs:Record<Language,OperationalCatalog>={en,
   },
   ru:earlyCatalog('ru'),
   tr:earlyCatalog('tr'),
-};
+});
 
 export function ot(language:Language,key:OperationalKey,values:Record<string,string|number>={}):string{
   return catalogs[language][key].replace(/\{(\w+)\}/g,(_match,name)=>String(values[name]??`{${name}}`));

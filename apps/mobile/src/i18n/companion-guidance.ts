@@ -1,3 +1,4 @@
+import {indonesianText} from './indonesian';
 import type {Language} from './languages';
 
 // Localized fixed Companion guidance and source-help labels. Names and gameplay IDs remain unchanged.
@@ -368,6 +369,7 @@ export const germanCollectionGuidance:Readonly<Record<string,string>>={
 const indexByLanguage:Partial<Record<Language,number>>={de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6};
 export function companionGuidanceText(language:Language,source:string):string|undefined{
  if(language==='de'&&Object.prototype.hasOwnProperty.call(germanCollectionGuidance,source))return germanCollectionGuidance[source];
+ if(language==='id')return indonesianText(source);
  const row=Object.prototype.hasOwnProperty.call(companionGuidanceRows,source)
   ? companionGuidanceRows[source as keyof typeof companionGuidanceRows]:undefined;
  if(!row)return undefined;

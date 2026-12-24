@@ -6,7 +6,8 @@ const mobile=path.resolve(__dirname,'..');
 const read=(file)=>fs.readFileSync(path.join(mobile,file),'utf8');
 const roster=read('src/screens/ActivityOverviewScreen.tsx');
 const rules=read('src/core/account-roster.ts');
-const copy=read('src/i18n/character-roster.ts');
+// Indonesian is added by a wrapper; these checks read the eight authored columns.
+const copy=read('src/i18n/character-roster.ts').replace(/withIndonesian\(/g,'').replace(/\}\)(?=[,;\r\n])/g,'}');
 
 test('compact roster clearly separates selected character and active work',()=>{
  assert.match(roster,/r\('Currently playing'\)/);

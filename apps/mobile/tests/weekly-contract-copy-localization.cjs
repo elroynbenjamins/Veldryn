@@ -5,7 +5,7 @@ const ts=require('../node_modules/typescript');
 require.extensions['.ts']=(mod,file)=>mod._compile(ts.transpileModule(
  fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}
 ).outputText,file);
-const {SUPPORTED_LANGUAGES}=require('../src/i18n/languages.ts');
+const {SUPPORTED_LANGUAGES:ALL_LANGUAGES}=require('../src/i18n/languages.ts'),SUPPORTED_LANGUAGES=ALL_LANGUAGES.filter(l=>l!=='id'); // dictionary locale: indonesian-localization.cjs
 const {WORLD_ZONES}=require('../src/content/world-map.ts');
 const {GATHERING}=require('../src/content/skills.ts');
 const {weeklyOrderDestination}=require('../src/core/weekly-order-integrations-v41.ts');

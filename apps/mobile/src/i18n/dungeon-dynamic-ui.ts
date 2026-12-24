@@ -1,3 +1,4 @@
+import {idText} from './indonesian';
 import {useMemo} from 'react';
 import type {Language} from './languages';
 import {useGameLanguage} from './GameLanguageProvider';
@@ -87,7 +88,7 @@ export const dungeonDynamicUiRows={
 export type DungeonDynamicUiKey=keyof typeof dungeonDynamicUiRows;
 const indexes:Partial<Record<Language,number>>={de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6};
 export function dungeonDynamicUiText(language:Language,key:DungeonDynamicUiKey,params:TranslationParams={}):string{
- const i=indexes[language];return interpolateTranslation(i===undefined?key:dungeonDynamicUiRows[key][i],params);
+ const i=indexes[language];return interpolateTranslation(language==='id'?idText(key):i===undefined?key:dungeonDynamicUiRows[key][i],params);
 }
 export function useDungeonDynamicUiText(){
  const language=useGameLanguage();

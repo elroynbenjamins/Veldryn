@@ -1,3 +1,4 @@
+import {idText} from './indonesian';
 import {SUPPORTED_LANGUAGES,type Language} from './languages';
 
 /** Compact guide navigation labels; content copy still uses the existing account localization pipeline. */
@@ -266,5 +267,5 @@ const labels={
 export type GuideHubLabel=keyof typeof labels;
 export function guideHubText(language:Language,label:GuideHubLabel):string{
  const index=SUPPORTED_LANGUAGES.indexOf(language);
- return labels[label][index]??labels[label][0];
+ return language==='id'?idText(labels[label][0]):labels[label][index]??labels[label][0];
 }

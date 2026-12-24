@@ -1,8 +1,10 @@
+import {withIndonesian} from './indonesian';
+import {idText} from './indonesian';
 import type {Language} from './languages';
 
 /** Exact-match UI copy for authoritative Guild Project definition snapshots; never player text. */
 export const AUTHORED_GUILD_PROJECT_COPY={
-  "guild_weekly_shared_effort": {
+  "guild_weekly_shared_effort": withIndonesian({
     "en": [
       "United for Veldryn",
       "Hunt or gather to build your Guild Hall. Every active minute earns 20 effort, up to 2,400 per earned UTC day. Completion awards 200 Hall progress and qualifying members can claim 500 Gold."
@@ -35,8 +37,8 @@ export const AUTHORED_GUILD_PROJECT_COPY={
       "Veldryn için Birlikte",
       "Lonca Salonu'nu geliştirmek için savaş veya kaynak topla. Her etkin dakika 20 çaba puanı kazandırır; geçerli UTC günü başına en fazla 2.400 puan. Tamamlanınca Salon 200 ilerleme kazanır ve uygun üyeler 500 Altın alabilir."
     ]
-  },
-  "guild_weekly_borderwatch": {
+  }),
+  "guild_weekly_borderwatch": withIndonesian({
     "en": [
       "Borderwatch Offensive",
       "Defeat hostile forces, elites and bosses through normal eligible combat."
@@ -69,8 +71,8 @@ export const AUTHORED_GUILD_PROJECT_COPY={
       "Sınır Muhafızları Taarruzu",
       "Normal ve uygun savaşlarda düşman birliklerini, seçkin düşmanları ve bossları yen."
     ]
-  },
-  "guild_weekly_warden_call": {
+  }),
+  "guild_weekly_warden_call": withIndonesian({
     "en": [
       "Warden's Call",
       "Push dangerous combat content. Challenge weighting rewards difficult encounters without requiring one exact enemy."
@@ -103,8 +105,8 @@ export const AUTHORED_GUILD_PROJECT_COPY={
       "Muhafızın Çağrısı",
       "Zorlu savaşlara gir. Güç karşılaşmalar daha çok ilerleme sağlar; belirli bir düşmanı yenmek gerekmez."
     ]
-  },
-  "guild_weekly_elite_suppression": {
+  }),
+  "guild_weekly_elite_suppression": withIndonesian({
     "en": [
       "Elite Suppression",
       "Support regional security through meaningful combat, with elites and bosses naturally scoring more effort."
@@ -137,8 +139,8 @@ export const AUTHORED_GUILD_PROJECT_COPY={
       "Seçkinleri Bastırma",
       "Anlamlı savaşlarla bölgenin güvenliğine destek ol; seçkin düşmanlar ve bosslar doğal olarak daha fazla katkı sağlar."
     ]
-  },
-  "guild_weekly_road_relief": {
+  }),
+  "guild_weekly_road_relief": withIndonesian({
     "en": [
       "King's Road Relief",
       "Gather, process and craft supplies across eligible skills. Slower/higher-tier actions earn proportional effort points."
@@ -171,8 +173,8 @@ export const AUTHORED_GUILD_PROJECT_COPY={
       "King's Road Yardımı",
       "Uygun becerilerle malzeme topla, işle ve üret. Daha yavaş veya yüksek seviyeli eylemler orantılı çaba puanı kazandırır."
     ]
-  },
-  "guild_weekly_makers_drive": {
+  }),
+  "guild_weekly_makers_drive": withIndonesian({
     "en": [
       "Makers' Supply Drive",
       "A broad skilling campaign for gathering, processing, crafting, fishing, hunting and alchemy."
@@ -205,8 +207,8 @@ export const AUTHORED_GUILD_PROJECT_COPY={
       "Zanaatkârların Tedarik Seferi",
       "Toplama, işleme, üretim, balıkçılık, avcılık ve simyayı kapsayan geniş bir beceri kampanyası."
     ]
-  },
-  "guild_weekly_reconstruction": {
+  }),
+  "guild_weekly_reconstruction": withIndonesian({
     "en": [
       "Asterfall Reconstruction",
       "Contribute productive effort to reconstruction without forcing every member into the same profession."
@@ -239,8 +241,8 @@ export const AUTHORED_GUILD_PROJECT_COPY={
       "Asterfall'ın Yeniden İnşası",
       "Herkesi aynı mesleğe zorlamadan üretken etkinliklerle yeniden inşaya katkıda bulun."
     ]
-  },
-  "guild_weekly_rift_containment": {
+  }),
+  "guild_weekly_rift_containment": withIndonesian({
     "en": [
       "Rift Containment",
       "Balance combat response with supply work. Combat and Skilling must each provide at least 30% of the target."
@@ -273,8 +275,8 @@ export const AUTHORED_GUILD_PROJECT_COPY={
       "Yarık Kontrolü",
       "Savaş ve tedarik işlerini dengele. Savaş ve Beceri etkinliklerinin her biri hedefin en az %30'unu sağlamalı."
     ]
-  },
-  "guild_weekly_frontier_relief": {
+  }),
+  "guild_weekly_frontier_relief": withIndonesian({
     "en": [
       "Frontier Relief",
       "Fight threats and support the region through a balanced mix of Combat and Skilling contribution."
@@ -307,8 +309,8 @@ export const AUTHORED_GUILD_PROJECT_COPY={
       "Sınır Bölgesi Yardımı",
       "Tehditlerle savaş ve savaş ile beceri etkinliklerini dengeli kullanarak bölgeye destek ol."
     ]
-  },
-  "guild_weekly_watchtower": {
+  }),
+  "guild_weekly_watchtower": withIndonesian({
     "en": [
       "Watchtower Renewal",
       "Protect the work crews while rebuilding the frontier. Neither Combat nor Skilling can carry the project alone."
@@ -341,8 +343,8 @@ export const AUTHORED_GUILD_PROJECT_COPY={
       "Gözetleme Kulesini Yenileme",
       "Sınır yeniden inşa edilirken işçileri koru. Savaş ya da beceri etkinlikleri tek başına projeyi tamamlayamaz."
     ]
-  },
-  "guild_dev_reinforce_hall": {
+  }),
+  "guild_dev_reinforce_hall": withIndonesian({
     "en": [
       "Reinforce the Guild Hall",
       "Permanent communal construction project for the next Guild Hall stage."
@@ -375,8 +377,8 @@ export const AUTHORED_GUILD_PROJECT_COPY={
       "Lonca Salonunu Güçlendirme",
       "Lonca Salonu'nun bir sonraki aşaması için kalıcı ortak inşaat projesi."
     ]
-  },
-  "guild_dev_stock_lodge": {
+  }),
+  "guild_dev_stock_lodge": withIndonesian({
     "en": [
       "Stock the Expedition Lodge",
       "Permanent supply project for guild expedition infrastructure."
@@ -409,8 +411,8 @@ export const AUTHORED_GUILD_PROJECT_COPY={
       "Sefer Karargâhını Donatma",
       "Loncanın sefer altyapısı için kalıcı tedarik projesi."
     ]
-  },
-  "guild_dev_runebound_research": {
+  }),
+  "guild_dev_runebound_research": withIndonesian({
     "en": [
       "Runebound Research",
       "Permanent research project that expands advanced decree/research options."
@@ -443,8 +445,8 @@ export const AUTHORED_GUILD_PROJECT_COPY={
       "Rün Bağlı Araştırma",
       "Gelişmiş kararname ve araştırma seçeneklerini genişleten kalıcı araştırma projesi."
     ]
-  },
-  "guild_dev_war_standards": {
+  }),
+  "guild_dev_war_standards": withIndonesian({
     "en": [
       "Forge the War Standards",
       "Permanent guild-war preparation project. Safe to leave disabled until Guild War is implemented."
@@ -477,10 +479,10 @@ export const AUTHORED_GUILD_PROJECT_COPY={
       "Savaş Sancaklarını Dövme",
       "Kalıcı lonca savaşı hazırlık projesi. Lonca Savaşları eklenene kadar devre dışı kalabilir."
     ]
-  }
+  })
 } as const satisfies Record<string,Record<Language,readonly [string,string]>>;
 
-const WEEKLY_BANK_REWARD_COPY={
+const WEEKLY_BANK_REWARD_COPY=withIndonesian({
   "en": [
     "United for Veldryn",
     "Fight, gather or craft together. Each qualifying member can claim 2,500 Gold for the Guild Bank after completion. Guild Hall earns 200 progress."
@@ -513,10 +515,15 @@ const WEEKLY_BANK_REWARD_COPY={
     "Veldryn için Birlikte",
     "Birlikte savaşın, kaynak toplayın veya eşya üretin. Uygun üyeler tamamlandıktan sonra Lonca Bankası için 2.500 Altın alabilir. Lonca Salonu 200 ilerleme kazanır."
   ]
-} as const satisfies Record<Language,readonly [string,string]>;
+} as const) satisfies Record<Language,readonly [string,string]>;
 
 /** Preserve unknown IDs, changed definition versions and unreviewed descriptions verbatim. */
 export function guildProjectAuthoredCopy(language:Language,templateId:string,name:string,description:string):{name:string;description:string}{
+ if(language==='id'){
+  if(templateId==='guild_weekly_shared_effort'&&name===WEEKLY_BANK_REWARD_COPY.en[0]&&description===WEEKLY_BANK_REWARD_COPY.en[1])return {name:idText(name),description:idText(description)};
+  const authored=Object.prototype.hasOwnProperty.call(AUTHORED_GUILD_PROJECT_COPY,templateId)?AUTHORED_GUILD_PROJECT_COPY[templateId as keyof typeof AUTHORED_GUILD_PROJECT_COPY]:undefined;
+  return authored&&authored.en[0]===name&&authored.en[1]===description?{name:idText(name),description:idText(description)}:{name,description};
+ }
  if(templateId==='guild_weekly_shared_effort'
   &&name===WEEKLY_BANK_REWARD_COPY.en[0]
   &&description===WEEKLY_BANK_REWARD_COPY.en[1]){

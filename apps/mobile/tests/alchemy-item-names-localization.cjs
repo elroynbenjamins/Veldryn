@@ -9,7 +9,7 @@ const {POTIONS,ALCHEMY_EQUIPMENT_INFUSIONS}=require('../src/content/alchemy.ts')
 const {itemDef}=require('../src/content/items.ts');
 const {alchemyItemNames}=require('../src/i18n/alchemy-item-names.ts');
 const {localizedItemName,allItemNames,seasonalItemNames}=require('../src/i18n/starter-item-names.ts');
-const languages=['en','de','es','nl','it','fr','ru','tr'];
+const languages=['en','de','es','nl','it','fr','ru','tr','id'];
 assert.deepEqual([...SUPPORTED_LANGUAGES],languages);
 const source=[...POTIONS,...ALCHEMY_EQUIPMENT_INFUSIONS];
 assert.equal(POTIONS.length,12,'twelve potions expected');

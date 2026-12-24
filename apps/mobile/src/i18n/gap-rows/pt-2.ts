@@ -3212,4 +3212,6 @@ export const PT_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Forged Rivets":"Rebites forjados",
  "Heraldic Dye":"Tinta heráldica",
  "Timber Bundle":"Fardo de madeira",
+ "Hinge Set":"Conjunto de dobradiças",
+ "Keystone":"Pedra angular",
 };

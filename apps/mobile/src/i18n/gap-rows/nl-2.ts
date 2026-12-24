@@ -3690,4 +3690,6 @@ export const NL_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Forged Rivets":"Gesmede klinknagels",
  "Heraldic Dye":"Heraldische verf",
  "Timber Bundle":"Bundel hout",
+ "Hinge Set":"Scharnierset",
+ "Keystone":"Sluitsteen",
 };

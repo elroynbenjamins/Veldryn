@@ -3220,4 +3220,6 @@ export const ID_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Forged Rivets":"Paku Keling Tempa",
  "Heraldic Dye":"Pewarna Heraldik",
  "Timber Bundle":"Bundel Kayu",
+ "Hinge Set":"Set Engsel",
+ "Keystone":"Batu Kunci",
 };

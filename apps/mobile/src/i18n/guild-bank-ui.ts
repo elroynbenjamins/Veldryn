@@ -1,5 +1,5 @@
 import {idText} from './indonesian';
-import {gapText} from './gap-fill';
+import {gapRow} from './gap-fill';
 import {portuguese} from './pt-br';
 import {useMemo} from 'react';
 import type {Language} from './languages';
@@ -155,13 +155,13 @@ const guildBankEnglishShort:Readonly<Record<string,string>>={
 };
 export function guildBankResourceName(language:Language,id:string,source:string):string{
  const row=germanGuildBankResources[id as keyof typeof germanGuildBankResources];
- return language==='de'&&row?.source===source?row.full:gapText(language,source)??source;
+ return language==='de'&&row?.source===source?row.full:gapRow(language,source)??source;
 }
 export function guildBankResourceShortName(language:Language,id:string,source:string):string{
  const row=germanGuildBankResources[id as keyof typeof germanGuildBankResources];
  if(language==='de'&&row&&source===row.full)return row.short;
- const english=Object.keys(guildBankEnglishShort).find(name=>source===name||source===gapText(language,name));
+ const english=Object.keys(guildBankEnglishShort).find(name=>source===name||source===gapRow(language,name));
  if(!english)return source;
- return gapText(language,guildBankEnglishShort[english])??guildBankEnglishShort[english];
+ return gapRow(language,guildBankEnglishShort[english])??guildBankEnglishShort[english];
 }
 export function guildBankUiText(language:Language,key:GuildBankUiKey,params:TranslationParams={}):string{return fillGap(language,key,guildBankUiTextBase(language,key,params),params);}

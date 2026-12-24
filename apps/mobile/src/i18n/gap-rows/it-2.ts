@@ -3681,4 +3681,6 @@ export const IT_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Forged Rivets":"Rivetti forgiati",
  "Heraldic Dye":"Tintura araldica",
  "Timber Bundle":"Fascio di legname",
+ "Hinge Set":"Set di cardini",
+ "Keystone":"Chiave di volta",
 };

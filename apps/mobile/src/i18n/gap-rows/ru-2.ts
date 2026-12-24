@@ -3561,4 +3561,6 @@ export const RU_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Forged Rivets":"Кованые заклёпки",
  "Heraldic Dye":"Геральдическая краска",
  "Timber Bundle":"Связка древесины",
+ "Hinge Set":"Набор петель",
+ "Keystone":"Замковый камень",
 };

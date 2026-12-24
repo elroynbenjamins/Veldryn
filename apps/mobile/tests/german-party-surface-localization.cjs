@@ -23,8 +23,8 @@ for(const source of ['Player-created Party $&','Custom contract name','Edited se
  assert.equal(germanPartySurfaceText('de',source),source,'unrecognized or player-authored source must be preserved');
 
 assert.equal(partyMinimumLevelLabel('de',25),'St. 25+');
-for(const other of ['en','es','nl','it','fr','ru','tr'])
- assert.equal(partyMinimumLevelLabel(other,25),'Lv. 25+');
+for(const [other,label] of Object.entries({en:'Lv. 25+',es:'Nv. 25+',nl:'Niv. 25+',it:'Liv. 25+',fr:'Niv. 25+',ru:'Ур. 25+',tr:'Sv. 25+',id:'Lv. 25+',pt:'Nv. 25+'}))
+ assert.equal(partyMinimumLevelLabel(other,25),label);
 
 const source=fs.readFileSync(path.join(__dirname,'../src/components/PartyHubPanel.tsx'),'utf8');
 const composer=fs.readFileSync(path.join(__dirname,'../src/components/PartyRecruitmentComposer.tsx'),'utf8');

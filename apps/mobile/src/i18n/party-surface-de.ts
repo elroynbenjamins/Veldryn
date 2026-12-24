@@ -1,3 +1,4 @@
+import {battleText} from './battle';
 import {fillGap} from './translator';
 import type {Language} from './languages';
 
@@ -24,6 +25,6 @@ function germanPartySurfaceTextBase(language:Language,source:string):string{
 }
 
 export function partyMinimumLevelLabel(language:Language,minimumLevel:number):string{
-  return (language==='de'?'St. ':'Lv. ')+minimumLevel+'+';
+  return battleText(language,'Lv. {level}',{level:minimumLevel})+'+';
 }
 export function germanPartySurfaceText(language:Language,source:string):string{return fillGap(language,source,germanPartySurfaceTextBase(language,source));}

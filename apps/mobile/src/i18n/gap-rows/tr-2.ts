@@ -3894,4 +3894,6 @@ export const TR_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Forged Rivets":"Dövme Perçinler",
  "Heraldic Dye":"Arma Boyası",
  "Timber Bundle":"Kereste Destesi",
+ "Hinge Set":"Menteşe Seti",
+ "Keystone":"Kilit Taşı",
 };

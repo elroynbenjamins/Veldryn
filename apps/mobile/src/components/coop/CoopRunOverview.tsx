@@ -12,6 +12,7 @@ import type {CoopRunView} from '../../core/coop-presentation';
 import {isCoopBattleResolving,isCoopCombatNodeKind,validateCoopRunView} from '../../core/coop-presentation';
 import {ct,t,type Language} from '../../i18n';
 import {accountText} from '../../i18n/account';
+import {battleText} from '../../i18n/battle';
 import {type CoopColors,coopSpacing,coopTypography} from '../../theme/coop-ui-theme';
 import {ExpeditionScreenShell,FantasyPanel,RoleBadge,StateChip} from './CoopVisualKit';
 import {DungeonRouteChoices} from './DungeonRouteChoices';
@@ -281,7 +282,7 @@ export function CoopRunOverview({language,run,combatMarks,myVotedNodeId,selfVote
     </FantasyPanel>:null}
     </DungeonDisclosure>:null}
     {!(run.phase==='resolving_node'||bossNext||run.lastCombat)?<DungeonDisclosure title={st('Party & formation')} initiallyOpen={false}>
-    <FantasyPanel variant="selected"><View style={s.summary}><View style={s.grow}><Text style={s.title}>{ct(language,'details.party')}</Text><Text style={s.copy}>{ct(language,'details.partyValue')}</Text></View><StateChip label={`Lv. ${run.syncedLevel}`} tone="success"/></View></FantasyPanel>
+    <FantasyPanel variant="selected"><View style={s.summary}><View style={s.grow}><Text style={s.title}>{ct(language,'details.party')}</Text><Text style={s.copy}>{ct(language,'details.partyValue')}</Text></View><StateChip label={battleText(language,'Lv. {level}',{level:run.syncedLevel})} tone="success"/></View></FantasyPanel>
     <View style={s.party}>{run.roleSlots.map((slot,index)=>{
       const avatar=dungeonCombatAvatar(slot.classId);
       return <FantasyPanel key={`${slot.role}-${index}`} variant={slot.ready===false?'danger':'default'} style={s.member} contentStyle={s.memberContent}>

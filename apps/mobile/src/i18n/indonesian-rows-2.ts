@@ -1387,7 +1387,7 @@ export const ID_ROWS_2:Readonly<Record<string,string>>={
   "Cross frozen chambers beneath Frostmarch and prepare for severe cold.": "Lintasi ruang beku di bawah Frostmarch dan bersiaplah menghadapi dingin yang ganas.",
   "Trace the frozen choir through resonant caverns beneath Frostmarch.": "Telusuri paduan suara beku melalui gua bergema di bawah Frostmarch.",
   "Navigate the dark Ashlands fen and its brittle glass growths.": "Arungi rawa gelap Ashlands dengan tumbuhan kacanya yang rapuh.",
-  "Descend into the Ashlands crucible at the edge of launch progression.": "Turun ke crucible Ashlands di ujung progres peluncuran.",
+  "Descend into the Ashlands crucible at the edge of launch progression.": "Turun ke Krusibel Ashlands di ujung progres peluncuran.",
   "Run time": "Lama run",
   "6–8 minutes": "6–8 menit",
   "3 enhanced charges · +1 every 8 hours · 12 each week · unlimited runs": "3 muatan ditingkatkan · +1 tiap 8 jam · 12 tiap minggu · run tanpa batas",

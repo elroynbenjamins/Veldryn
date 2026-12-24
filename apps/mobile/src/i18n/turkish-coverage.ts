@@ -4850,7 +4850,7 @@ export const TURKISH_COVERAGE = {
   "Open Character": "Karakteri aç",
   "GEAR CHECK": "EKİPMAN KONTROLÜ",
   "Equip before you travel": "Yola çıkmadan önce kuşan",
-  "Ironwood wolves hit harder than Moss Rats. Make sure you have at least a weapon and one armor piece equipped before heading out.": "Ironwood kurtları Yosun Sıçanlarından daha sert vurur. Yola çıkmadan önce en az bir silah ve bir zırh parçası kuşandığından emin ol.",
+  "Ironwood wolves hit harder than Moss Rats. Make sure you have at least a weapon and one armor piece equipped before heading out.": "Demirağaç Kurtları Yosun Farelerinden daha sert vurur. Yola çıkmadan önce en az bir silah ve bir zırh parçası kuşandığından emin ol.",
   "Open Inventory and equip any armor you crafted or found. Your starting weapon counts as one piece.": "Envanteri aç ve ürettiğin ya da bulduğun zırhı kuşan. Başlangıç silahın bir parça sayılır.",
   "Equip a second gear piece to improve your combat stats. Your starting weapon counts as one.": "Savaş değerlerini yükseltmek için ikinci bir ekipman parçası kuşan. Başlangıç silahın bunlardan biri sayılır.",
   "Follow the materials, crafting and equipment steps below. If you already own wearable gear, equip it from Inventory.": "Aşağıdaki malzeme, üretim ve ekipman adımlarını izle. Kuşanabileceğin bir ekipmanın zaten varsa envanterden kuşan.",

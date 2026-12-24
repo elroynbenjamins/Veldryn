@@ -318,7 +318,7 @@ export const expandedItemNamesA={
     "en": "Mirage Bloom",
     "de": "Trugbildblüte",
     "es": "Flor del espejismo",
-    "nl": "Luchtspiegelingsbloem",
+    "nl": "Drogbeeldbloem",
     "it": "Fiore del miraggio",
     "fr": "Fleur du mirage",
     "ru": "Цветок миража",

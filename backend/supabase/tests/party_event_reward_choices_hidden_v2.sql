@@ -30,7 +30,7 @@ BEGIN
 
   SELECT private.party_event_reward_bundle_v2('heroic',6::smallint,15::smallint,'companion')
     INTO v_bundle;
-  -- Since 20261221130000 a Party Event pays Gold and XP only; this choice is the gold-only cache.
+  -- Since 20261224180000 a Party Event pays Gold and XP only; this choice is the gold-only cache.
   IF (v_bundle->>'companionEssence')::integer<>0
     OR (v_bundle->>'bondstones')::integer<>0
     OR (v_bundle->>'gold')::integer<>8046

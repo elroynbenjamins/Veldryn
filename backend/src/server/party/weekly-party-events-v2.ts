@@ -328,7 +328,7 @@ export function buildWeeklyPartySupplyOrders(
 
 /** Units ONE member owes of a required order, by the resource's tier and the difficulty. A full
  * party of four therefore owes 500-1,000 of each resource; smaller parties owe proportionally less.
- * Keep aligned with private.party_event_create_with_supplies_v2 (migration 20261221130000). */
+ * Keep aligned with private.party_event_create_with_supplies_v2 (migration 20261224180000). */
 export const PARTY_EVENT_SUPPLY_PER_MEMBER: Readonly<Record<ResourceTier, Readonly<Record<WeeklyPartyDifficulty, number>>>> = {
   common: { standard: 175, veteran: 200, heroic: 250 },
   uncommon: { standard: 150, veteran: 175, heroic: 200 },

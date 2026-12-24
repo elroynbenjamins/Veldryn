@@ -3,7 +3,7 @@
  *
  * Every decision is made on trusted data: the caller is an authenticated account id, and the
  * event, roster, saved games, supplies and wallet are read from PostgreSQL through service-role
- * functions (migration 20261221130000). The client sends only intent: which difficulty, which
+ * functions (migration 20261224180000). The client sends only intent: which difficulty, which
  * order, which vote, which reward. Three database switches keep the feature off until launch.
  */
 import type {GameState,SkillId} from '../../apps/mobile/src/core/types';
@@ -25,6 +25,10 @@ type Row=Record<string,unknown>;
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const REQUEST=/^[A-Za-z0-9_-]{8,96}$/;
 const DIFFICULTIES:readonly WeeklyPartyDifficulty[]=['standard','veteran','heroic'];
+const FAMILIES:readonly WeeklyPartyFamily[]=['broken_caravan','nightfall_hunt','broken_wards','lost_reliquary'];
+/** What a tester may do to a test event; the database refuses all of it unless testing is on for them. */
+const TEST_ACTIONS=['next_day','finish_stage','to_finale','finale_again','encounter_again','reset'] as const;
+const savedWindow=(row:{savedFrom?:string;savedUntil?:string})=>row.savedFrom&&row.savedUntil?{fromMs:Date.parse(row.savedFrom),untilMs:Date.parse(row.savedUntil)}:undefined;
 const METRICS=['depth','damage','support','shielding','mechanics'] as const;
 const PROFESSION_XP_CAP=totalXpAtLevel(100);
 const count=(value:unknown,code:string)=>{if(!Number.isSafeInteger(value)||Number(value)<0)throw new GameplayError(code);return Number(value);};
@@ -32,8 +36,8 @@ const count=(value:unknown,code:string)=>{if(!Number.isSafeInteger(value)||Numbe
 /** Party Event failures are player-facing states, not outages: map them to 4xx with a stable code. */
 export function partyEventErrorStatus(message:string):number|null{
  const code=message.toLowerCase();
- if(/^(party_weekly_events_disabled|party_event_leaderboards_disabled|party_sigil_shop_unreleased|party_event_leader_required|party_event_member_not_in_party|party_event_member_not_enrolled|party_event_reward_not_eligible)/.test(code))return 403;
- if(code==='stale_state'||/^(party_event_already_started|party_weekly_vote_conflict|idempotency_)/.test(code))return 409;
+ if(/^(party_weekly_events_disabled|party_event_leaderboards_disabled|party_sigil_shop_unreleased|party_event_leader_required|party_event_member_not_in_party|party_event_member_not_enrolled|party_event_reward_not_eligible|party_event_test_closed)/.test(code))return 403;
+ if(code==='stale_state'||/^(party_event_already_started|party_event_test_run_|party_weekly_vote_conflict|idempotency_)/.test(code))return 409;
  if(/^(party_|invalid_party|insufficient_party_sigils|invalid_weekly|character_required|inventory_|profession_)/.test(code))return 400;
  return null;
 }
@@ -75,7 +79,8 @@ export function makePartyEventController(services:GameplayServices){
   const nowMs=Date.now();
   const snapshot=freezeTrustedPartyEventLoadoutV4({accountId,serverLoadedState:source.state,serverGameVersion:source.revision,
    expectedGameVersion:source.revision,characterId:source.characterId,
-   eventStartsAtMs:Date.parse(String(event.startsAt)),eventEndsAtMs:Date.parse(String(event.endsAt)),nowMs});
+   // Until when a character can be saved is the database's rule; it is checked again on save.
+   eventStartsAtMs:Math.min(nowMs,Date.parse(String(event.startsAt))),eventEndsAtMs:Math.max(nowMs+1,Date.parse(String(event.endsAt))),nowMs});
   if(snapshot.frozen.snapshotHash===source.savedHash)return false;
   await rpc('party_event_loadout_save_server_v1',{p_event_id:eventId,p_account_id:accountId,p_character_id:source.characterId,
    p_loadout_id:snapshot.frozen.loadoutId,p_revision:source.revision,p_snapshot_hash:snapshot.frozen.snapshotHash,p_snapshot:snapshot.frozen});
@@ -86,10 +91,10 @@ export function makePartyEventController(services:GameplayServices){
   * lock and the single result row make a second caller a no-op. */
  async function resolveFinale(eventId:string):Promise<void>{
   const locked=await rpc<{roster:FrozenPartyBossLoadout[];orders:VerifiedOrderProgress[];family:WeeklyPartyFamily;
-   difficulty:WeeklyPartyDifficulty;seed:number;startsAt:string;endsAt:string;serverNow:string;path?:string[]|null}>('party_event_finale_lock_server_v1',{p_event_id:eventId});
+   difficulty:WeeklyPartyDifficulty;seed:number;startsAt:string;endsAt:string;serverNow:string;path?:string[]|null;savedFrom?:string;savedUntil?:string}>('party_event_finale_lock_server_v1',{p_event_id:eventId});
   const resolution=resolvePartyEventDayEightBoss({eventId,family:locked.family,difficulty:locked.difficulty,seed:Number(locked.seed),
    eventStartsAtMs:Date.parse(locked.startsAt),eventEndsAtMs:Date.parse(locked.endsAt),nowMs:Date.parse(locked.serverNow),
-   frozen:locked.roster,orders:locked.orders,path:locked.path??[]});
+   savedWindow:savedWindow(locked),frozen:locked.roster,orders:locked.orders,path:locked.path??[]});
   await rpc('party_event_finale_record_server_v1',{p_event_id:eventId,p_result:resolution});
  }
 
@@ -97,14 +102,21 @@ export function makePartyEventController(services:GameplayServices){
   * twice: the fork takes one result. */
  async function resolveEncounter(eventId:string,day:number):Promise<void>{
   const source=await rpc<{pending:boolean;elite:boolean;roster:FrozenPartyBossLoadout[];family:WeeklyPartyFamily;
-   difficulty:WeeklyPartyDifficulty;seed:number;startsAt:string;endsAt:string}>('party_event_path_encounter_source_server_v1',{p_event_id:eventId,p_day:day});
+   difficulty:WeeklyPartyDifficulty;seed:number;startsAt:string;endsAt:string;savedFrom?:string;savedUntil?:string}>('party_event_path_encounter_source_server_v1',{p_event_id:eventId,p_day:day});
   if(!source.pending)return;
   const fight=resolvePartyEventPathEncounter({eventId,family:source.family,difficulty:source.difficulty,seed:Number(source.seed),day,elite:source.elite,
-   eventStartsAtMs:Date.parse(source.startsAt),eventEndsAtMs:Date.parse(source.endsAt),frozen:source.roster??[]});
+   eventStartsAtMs:Date.parse(source.startsAt),eventEndsAtMs:Date.parse(source.endsAt),savedWindow:savedWindow(source),frozen:source.roster??[]});
   await rpc('party_event_path_encounter_record_server_v1',{p_event_id:eventId,p_day:day,p_result:fight});
  }
 
- return {
+ /** Saves the current character of every member who can be read, so the finale never waits for someone
+  * who has not opened the event. Each may replace it until the week ends. */
+ async function saveAllLoadouts(event:Row,accountIds:readonly string[]):Promise<void>{
+  // One after another: each save locks the event for a moment, and a member who cannot be saved is skipped.
+  for(const accountId of accountIds)try{await saveLoadout(accountId,event);}catch{/* the member can still save their own */}
+ }
+
+ const controller={
   /** The whole Party Event screen for one player. Also does the two things that must not wait for
    * a button: saving a missing finale loadout, and resolving a finale that has come due. */
   async status(accountId:string):Promise<Row>{
@@ -114,7 +126,7 @@ export function makePartyEventController(services:GameplayServices){
    const notes:Row={};
    const endsAtMs=Date.parse(String(event.endsAt)),nowMs=Date.parse(String(status.serverNow));
    const self=(event.members as Row[]).find(member=>member.accountId===accountId);
-   if(event.status==='active'&&event.enrolled&&nowMs<endsAtMs&&self&&!self.loadoutSaved){
+   if(event.status==='active'&&event.enrolled&&nowMs<endsAtMs+28*86_400_000&&self&&!self.loadoutSaved){
     try{if(await saveLoadout(accountId,event))notes.loadoutSaved=true;}
     catch(error){notes.loadoutError=error instanceof Error?error.message:'party_event_loadout_unavailable';}
    }
@@ -133,13 +145,19 @@ export function makePartyEventController(services:GameplayServices){
   },
   /** The party leader starts this week's event at a difficulty. Supply orders are sized here from
    * the members' real gathering levels. */
-  async start(accountId:string,difficulty:unknown):Promise<Row>{
+  async start(accountId:string,difficulty:unknown,family?:unknown):Promise<Row>{
+   if(family!==undefined&&!FAMILIES.includes(family as WeeklyPartyFamily))throw new GameplayError('invalid_party_event_request');
    if(!DIFFICULTIES.includes(difficulty as WeeklyPartyDifficulty))throw new GameplayError('invalid_party_event_difficulty');
-   const plan=await rpc<{partyId:string;participants:TrustedPartyParticipant[]}>('party_event_planning_server_v1',{p_account_id:accountId});
+   const plan=await rpc<{partyId:string;test?:boolean;participants:TrustedPartyParticipant[]}>('party_event_planning_server_v1',{p_account_id:accountId});
    const seed=Math.floor(services.randomRoll()*2147483647);
+   // While testing is on for the caller this is a test event: the story they picked, from now on.
+   const testFamily=plan.test===true?(family as WeeklyPartyFamily|undefined)??FAMILIES[seed%FAMILIES.length]!:undefined;
+   if(family!==undefined&&!testFamily)throw new GameplayError('party_event_test_closed');
    const blueprint=planServerPartyEvent({partyId:plan.partyId,participants:plan.participants,difficulty:difficulty as WeeklyPartyDifficulty,
-    seed,atMs:Date.now(),gateEnabled:true});
-   const created=await rpc<Row>('party_event_start_server_v1',{p_account_id:accountId,p_difficulty:difficulty,p_seed:seed,p_orders:blueprint.orders});
+    seed,atMs:Date.now(),gateEnabled:true,...(testFamily?{testFamily}:{})});
+   const {memberIds,...created}=await rpc<Row>('party_event_start_server_v1',{p_account_id:accountId,p_difficulty:difficulty,p_seed:seed,p_orders:blueprint.orders,
+    p_family:testFamily??null});
+   if(created.alreadyCreated===false&&Array.isArray(memberIds))await saveAllLoadouts(created,memberIds as string[]);
    return created;
   },
   enroll:(accountId:string,eventId:unknown)=>rpc<Row>('party_event_enroll_server_v1',{p_account_id:accountId,p_event_id:uuid(eventId,'invalid_party_event_request')}),
@@ -165,11 +183,27 @@ export function makePartyEventController(services:GameplayServices){
    const id=uuid(eventId,'invalid_party_event_request');
    if(choice!==null&&choice!==undefined&&!['warrior','artisan','companion'].includes(choice as string))throw new GameplayError('invalid_party_event_reward_choice');
    if(professionSkill!==undefined&&typeof professionSkill!=='string')throw new GameplayError('profession_target_required');
-   const quote=await rpc<{status:string;bundle:PartyEventRewardBundle;sigils:number;state:GameState;revision:number}>(
+   const quote=await rpc<{status:string;pays?:boolean;bundle:PartyEventRewardBundle;sigils:number;state:GameState;revision:number}>(
     'party_event_reward_quote_server_v1',{p_account_id:accountId,p_event_id:id,p_choice:choice??null});
    if(quote.status==='granted')return {status:'already_claimed',bundle:quote.bundle,sigilsGranted:quote.sigils};
+   // A test run beyond the week's paid ones shows its reward and pays nothing; the save stays as it is.
+   if(quote.pays===false)return rpc<Row>('party_event_reward_close_unpaid_server_v1',{p_account_id:accountId,p_event_id:id});
    const next=applyPartyEventReward(quote.state,quote.bundle,professionSkill as SkillId|undefined);
    return rpc<Row>('party_event_reward_commit_server_v1',{p_account_id:accountId,p_event_id:id,p_expected_revision:quote.revision,p_state:next});
+  },
+  /** Testers only: moves their test event along, or fights a finale or a trail encounter again. */
+  async test(accountId:string,eventId:unknown,action:unknown,day:unknown):Promise<Row>{
+   const id=uuid(eventId,'invalid_party_event_request');
+   if(!TEST_ACTIONS.includes(action as typeof TEST_ACTIONS[number])||(action==='encounter_again')!==(day!==undefined)
+    ||(day!==undefined&&(!Number.isInteger(day)||Number(day)<1||Number(day)>6)))throw new GameplayError('invalid_party_event_request');
+   const before=(await rpc<Row>('party_event_status_server_v1',{p_account_id:accountId})).event as Row|null;
+   if(!before||before.eventId!==id||before.isTest!==true)throw new GameplayError('party_event_test_closed');
+   const members=(before.members as Row[]).map(member=>String(member.accountId));
+   if(action==='to_finale'||action==='encounter_again')await saveAllLoadouts(before,members);
+   await rpc('party_event_test_action_server_v1',{p_account_id:accountId,p_event_id:id,p_action:action,p_day:day??null});
+   // The next try uses the gear everyone wears now, not the gear of the last one.
+   if(action==='finale_again')await saveAllLoadouts(before,members);
+   return controller.status(accountId);
   },
   async rankings(accountId:string,params:URLSearchParams):Promise<Row>{
    const difficulty=params.get('difficulty')??'standard',metric=params.get('metric')??'depth',week=params.get('week'),size=params.get('partySize');
@@ -195,13 +229,14 @@ export function makePartyEventController(services:GameplayServices){
    return rpc<Row>('party_sigil_shop_purchase_server_v1',{p_account_id:accountId,p_offer_id:offerId,p_request_id:request,p_roll:services.randomRoll()});
   },
  };
+ return controller;
 }
 export type PartyEventController=ReturnType<typeof makePartyEventController>;
 
 /** HTTP surface under /coop/party-event. Returns null for a path it does not own. */
 export async function routePartyEvent(controller:PartyEventController,accountId:string,request:Request,path:string,
  json:(value:unknown,status?:number)=>Response):Promise<Response|null>{
- const match=path.match(/\/coop\/party-event(?:\/(start|enroll|donate|path|loadout|reward|rankings|shop))?$/);
+ const match=path.match(/\/coop\/party-event(?:\/(start|enroll|donate|path|loadout|reward|test|rankings|shop))?$/);
  if(!match)return null;
  const action=match[1];
  try{
@@ -220,7 +255,8 @@ export async function routePartyEvent(controller:PartyEventController,accountId:
   const input=body as Row;
   const only=(...keys:string[])=>{if(Object.keys(input).some(key=>!keys.includes(key)))throw new GameplayError('invalid_party_event_request');};
   switch(action){
-   case 'start':only('difficulty');return json(await controller.start(accountId,input.difficulty));
+   case 'start':only('difficulty','family');return json(await controller.start(accountId,input.difficulty,input.family));
+   case 'test':only('eventId','action','day');return json(await controller.test(accountId,input.eventId,input.action,input.day));
    case 'enroll':only('eventId');return json(await controller.enroll(accountId,input.eventId));
    case 'donate':only('orderId','quantity','requestId');return json(await controller.donate(accountId,input.orderId,input.quantity,input.requestId));
    case 'path':only('eventId','day','slot');return json(await controller.pathVote(accountId,input.eventId,input.day,input.slot));

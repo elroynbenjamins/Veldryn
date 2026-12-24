@@ -29,6 +29,8 @@ export interface TrustedPartyCreationInput {
   atMs: number;
   /** Must come from the private server-side gate, never from an app request. */
   gateEnabled: boolean;
+  /** Testers only, decided by the database: this story, starting now, outside the calendar. */
+  testFamily?: WeeklyPartyFamily;
 }
 export interface PartyEventBlueprint {
   partyId: string;
@@ -88,7 +90,9 @@ export function planServerPartyEvent(input: TrustedPartyCreationInput): PartyEve
       throw new Error('party_event_invalid_server_skill_snapshot');
     }
   }
-  const cadence = partyEventCadenceAt(input.atMs);
+  const cadence = input.testFamily
+    ? {active:true,eventStartsAtMs:input.atMs,eventEndsAtMs:input.atMs+7*86_400_000,family:input.testFamily}
+    : partyEventCadenceAt(input.atMs);
   if (!cadence.active) throw new Error('PARTY_EVENT_NOT_SCHEDULED');
 
   // A resource counts as available when at least one enrolled member can gather it: the party

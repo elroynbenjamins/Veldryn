@@ -21,7 +21,7 @@
     "test:companion-online": "node node_modules/typescript/lib/tsc.js -p tsconfig.online.json --outDir .companions-online-build && node .companions-online-build/backend/online/tests/companions.js",
     "build": "tsc",
     "typecheck:online": "tsc -p tsconfig.online.json --noEmit",
-    "test:party-events-live": "tsc -p tsconfig.online.json && node tests/party-events-live-service-disposable.mjs && node dist/online/backend/online/tests/party-events.js",
+    "test:party-events-live": "tsc -p tsconfig.online.json && node tests/party-events-live-service-disposable.mjs && node tests/party-events-testers.mjs && node dist/online/backend/online/tests/party-events.js",
     "build:online": "tsc -p tsconfig.online.json && node ../tools/build-online.mjs",
     "edge:build": "tsc -p tsconfig.online.json && node ../tools/build-online.mjs && node ../tools/build-choice-edge.mjs",
     "edge:verify": "node ../tools/verify-gameplay-edge.mjs && node ../tools/verify-choice-edge.mjs",

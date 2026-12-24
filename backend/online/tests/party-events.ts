@@ -2,7 +2,7 @@
  * Party Events controller: one event played through the real server code.
  *
  * The database is a small in-memory stand-in that answers the service functions of migration
- * 20261221130000 (its SQL is covered by tests/party-events-live-service-disposable.mjs).
+ * 20261224180000 (its SQL is covered by tests/party-events-live-service-disposable.mjs).
  * Everything else is the real thing: loadout freezing with custody checks, the planner, the
  * Day 8 finale resolver on the shared combat engine, and the reward application.
  */
@@ -226,7 +226,7 @@ async function run(){
   assert.equal((await call(0,'DELETE','/coop/party-event/shop')).status,405);
 
   // --- The database seed matches this build ---------------------------------------------------------
-  const sql=readFileSync(join(__dirname,'../../../../../supabase/migrations/20261221130000_party_events_live_service_v1.sql'),'utf8');
+  const sql=readFileSync(join(__dirname,'../../../../../supabase/migrations/20261224180000_party_events_live_service_v1.sql'),'utf8');
   for(const offer of PARTY_SIGIL_SHOP_CATALOG_V1){
    const row=sql.match(new RegExp("\\('"+offer.id+"','((?:[^']|'')+)',(\\d+),'(\\w+)',(null|'\\w+'),(null|'[^']+'),(null|\\d),(true|false),true\\)"));
    assert.ok(row,'seed row for '+offer.id);

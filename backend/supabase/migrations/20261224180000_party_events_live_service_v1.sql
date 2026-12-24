@@ -12,6 +12,199 @@
 --   public.party_sigil_shop_settings_v1. Every function below is service_role only, except the
 --   two name-style functions a signed-in player calls for their own account.
 begin;
+set local lock_timeout='5s';
+
+-- ---------------------------------------------------------------------------------------------
+-- 0. What must be true before anything changes
+-- ---------------------------------------------------------------------------------------------
+do $check$
+declare v_wrong text;
+begin
+  if to_regprocedure('private.party_event_reward_choose_v2(uuid,uuid,text)') is null
+    or to_regclass('private.party_event_boss_leaderboard_entries_v2') is null then
+    raise exception 'party_events_foundation_missing';end if;
+  if exists(select 1 from private.party_weekly_event_gate_v2 where enabled) then
+    raise exception 'party_events_must_be_closed_first';end if;
+  -- On the live project, the functions replaced below must still be the ones this file was written
+  -- against (read on 2026-12-24), or already ours. A change made there in the meantime stops the file.
+  if to_regclass('supabase_migrations.schema_migrations') is not null then
+    select string_agg(w.fn,', ') into v_wrong from (values
+      ('public.credit_party_weekly_effort_v1(uuid,jsonb,timestamptz)','53fa47d77f3d7eccbc1ea79ae8cfb835'),
+      ('public.guild_identities(uuid[])','3ca5f8128e91ef5d2baf416004978370'),
+      ('public.social_notification_snapshot_v1()','7fc653c0ea84f9059858bac9b5ca64da')) w(fn,hash)
+    left join pg_catalog.pg_proc p on p.oid=to_regprocedure(w.fn)
+    where p.oid is null or (md5(replace(p.prosrc,E'\r',''))<>w.hash and p.prosrc not like '%party_event%' and p.prosrc not like '%party_sigil%');
+    if v_wrong is not null then raise exception 'party_events_live_function_changed: %',v_wrong;end if;
+  end if;
+end $check$;
+
+-- ---------------------------------------------------------------------------------------------
+-- Who the event is open for.
+-- The gate (private.party_weekly_event_gate_v2) switches the machinery on. The audience decides who
+-- sees it: only the accounts in private.party_event_testers_v1 until 'everyone' is set. So turning
+-- the gate on opens Party Events to nobody but testers; release is
+--   update private.party_event_audience_v1 set everyone=true;
+-- For anyone outside the audience the status says "not released" (the app then shows nothing), and
+-- planning, starting and joining an event are refused. Nothing else can be reached without an event.
+-- ---------------------------------------------------------------------------------------------
+create table if not exists private.party_event_audience_v1(
+  id smallint primary key default 1 check(id=1),
+  everyone boolean not null default false,
+  updated_at timestamptz not null default now()
+);
+insert into private.party_event_audience_v1(id,everyone) values(1,false) on conflict(id) do nothing;
+create table if not exists private.party_event_testers_v1(
+  account_id uuid primary key references auth.users(id) on delete cascade,
+  note text,
+  added_at timestamptz not null default now()
+);
+alter table private.party_event_audience_v1 enable row level security;
+alter table private.party_event_testers_v1 enable row level security;
+revoke all on private.party_event_audience_v1,private.party_event_testers_v1 from public,anon,authenticated;
+
+-- ---------------------------------------------------------------------------------------------
+-- Test events. Testers can start an event in any week, run through it in an evening and fight the
+-- finale as often as they like. The database decides it, never the app: a test event needs the gate,
+-- the testing switch before its end date, a listed tester, and an audience that is NOT everyone.
+-- Opening Party Events to everyone therefore always ends testing. The switch is worked with the
+-- functions of 20261224180100.
+-- ---------------------------------------------------------------------------------------------
+create table if not exists private.party_event_testing_v1(
+  id smallint primary key default 1 check(id=1),
+  enabled boolean not null default false,
+  -- Testing always runs out by itself: fourteen days at most.
+  expires_at timestamptz,
+  goal_speed smallint not null default 60 check(goal_speed between 1 and 240),
+  paid_runs_per_week smallint not null default 2 check(paid_runs_per_week between 0 and 10),
+  updated_at timestamptz not null default now(),
+  check(not enabled or (expires_at is not null and expires_at<=updated_at+interval '14 days'))
+);
+insert into private.party_event_testing_v1(id) values(1) on conflict(id) do nothing;
+-- One row per account and test run whose reward was collected. Not tied to the event row, so
+-- clearing old test events never gives the paid runs of the week back.
+create table if not exists private.party_event_test_payouts_v1(
+  account_id uuid not null references auth.users(id) on delete cascade,
+  event_id uuid not null,
+  week_start date not null,
+  paid boolean not null,
+  created_at timestamptz not null default now(),
+  primary key(account_id,event_id)
+);
+create index if not exists party_event_test_payouts_week_v1 on private.party_event_test_payouts_v1(account_id,week_start) where paid;
+alter table private.party_event_testing_v1 enable row level security;
+alter table private.party_event_test_payouts_v1 enable row level security;
+revoke all on private.party_event_testing_v1,private.party_event_test_payouts_v1 from public,anon,authenticated;
+
+create or replace function private.party_event_open_for_v1(p_account_id uuid)
+returns boolean language sql stable security definer set search_path='' as $$
+  select exists(select 1 from private.party_weekly_event_gate_v2 where id=1 and enabled)
+    and (exists(select 1 from private.party_event_audience_v1 where id=1 and everyone)
+      -- Once testing has run past its end date the testers are outside again too, at that very moment.
+      or (exists(select 1 from private.party_event_testers_v1 where account_id=p_account_id)
+        and not exists(select 1 from private.party_event_testing_v1 where id=1 and enabled and expires_at<=now())));
+$$;
+revoke all on function private.party_event_open_for_v1(uuid) from public,anon,authenticated;
+grant execute on function private.party_event_open_for_v1(uuid) to service_role;
+create or replace function private.party_event_testing_on_v1()
+returns boolean language sql stable security definer set search_path='' as $$
+  select exists(select 1 from private.party_weekly_event_gate_v2 where id=1 and enabled)
+    and exists(select 1 from private.party_event_testing_v1 where id=1 and enabled and expires_at>now())
+    and not exists(select 1 from private.party_event_audience_v1 where id=1 and everyone);
+$$;
+create or replace function private.party_event_testing_for_v1(p_account_id uuid)
+returns boolean language sql stable security definer set search_path='' as $$
+  select private.party_event_testing_on_v1() and exists(select 1 from private.party_event_testers_v1 where account_id=p_account_id);
+$$;
+create or replace function private.party_event_test_week_v1()
+returns date language sql stable set search_path='' as $$ select date_trunc('week',now() at time zone 'UTC')::date $$;
+-- How many test runs of this week can still pay this account.
+create or replace function private.party_event_test_paid_left_v1(p_account_id uuid)
+returns integer language sql stable security definer set search_path='' as $$
+  select greatest(0,(select paid_runs_per_week from private.party_event_testing_v1 where id=1)-(select count(*)
+    from private.party_event_test_payouts_v1 where account_id=p_account_id and paid and week_start=private.party_event_test_week_v1()))::integer;
+$$;
+revoke all on function private.party_event_testing_on_v1(),private.party_event_testing_for_v1(uuid),
+  private.party_event_test_week_v1(),private.party_event_test_paid_left_v1(uuid) from public,anon,authenticated;
+
+alter table private.party_weekly_event_instances_v2
+  add column if not exists is_test boolean not null default false,
+  -- A test event counts play this many times faster and asks for this many times fewer supplies.
+  add column if not exists goal_speed smallint not null default 1,
+  -- How often the finale of a test event was fought again.
+  add column if not exists attempt integer not null default 0;
+alter table private.party_weekly_event_instances_v2 drop constraint if exists weekly_party_event_full_utc_week;
+alter table private.party_weekly_event_instances_v2 drop constraint if exists party_event_test_only_v1;
+alter table private.party_weekly_event_instances_v2
+  add constraint weekly_party_event_full_utc_week check(ends_at=starts_at+interval '7 days'
+    and (is_test or starts_at=(date_trunc('week',starts_at at time zone 'UTC') at time zone 'UTC'))),
+  add constraint party_event_test_only_v1 check(goal_speed between 1 and 240 and attempt>=0 and (is_test or (goal_speed=1 and attempt=0)));
+alter table private.party_event_boss_leaderboard_entries_v2 add column if not exists is_test boolean not null default false;
+
+-- A party or a character that is deleted must not be held back by an old event: the event and its
+-- ranking row stay, without the party; a deleted character's saved loadout goes with it.
+alter table private.party_weekly_event_instances_v2 alter column party_id drop not null;
+alter table private.party_event_boss_leaderboard_entries_v2 alter column party_id drop not null;
+alter table private.party_weekly_event_instances_v2 drop constraint if exists party_weekly_event_instances_v2_party_id_fkey;
+alter table private.party_weekly_event_instances_v2 add constraint party_weekly_event_instances_v2_party_id_fkey
+  foreign key(party_id) references public.parties(id) on delete set null;
+alter table private.party_event_boss_leaderboard_entries_v2 drop constraint if exists party_event_boss_leaderboard_entries_v2_party_id_fkey;
+alter table private.party_event_boss_leaderboard_entries_v2 add constraint party_event_boss_leaderboard_entries_v2_party_id_fkey
+  foreign key(party_id) references public.parties(id) on delete set null;
+alter table private.party_event_boss_loadouts_v2 drop constraint if exists party_event_boss_loadouts_v2_character_id_fkey;
+alter table private.party_event_boss_loadouts_v2 add constraint party_event_boss_loadouts_v2_character_id_fkey
+  foreign key(character_id) references public.characters(id) on delete cascade;
+
+-- The members of a party who can take part: everyone in it once the event is open to all, only the
+-- listed testers before that. The others are never enrolled, counted or waited for.
+create or replace function private.party_event_eligible_members_v1(p_party_id uuid)
+returns table(account_id uuid) language sql stable security definer set search_path='' as $$
+  select pm.account_id from public.party_members pm
+  where pm.party_id=p_party_id and pm.left_at is null and private.party_event_open_for_v1(pm.account_id);
+$$;
+revoke all on function private.party_event_eligible_members_v1(uuid) from public,anon,authenticated;
+
+-- Replaces 20261108203000: counts the members who can take part, lets a test event start at any
+-- moment, and lets go of a deleted party.
+create or replace function private.party_event_validate_creation_v2()
+returns trigger language plpgsql security definer set search_path='' as $guard$
+declare
+  v_cadence record;
+  v_count integer;
+begin
+  if tg_op='UPDATE' and new.party_id is null and new.starts_at=old.starts_at and new.ends_at=old.ends_at
+    and new.family=old.family and new.member_count=old.member_count then return new;end if;
+  if not exists(select 1 from private.party_weekly_event_gate_v2 where id=1 and enabled) then raise exception 'PARTY_WEEKLY_EVENTS_DISABLED';end if;
+  if new.is_test then
+    -- Moving a test event through its week changes its dates and nothing else.
+    if tg_op='UPDATE' and old.is_test and new.party_id is not distinct from old.party_id and new.family=old.family
+      and new.member_count=old.member_count and new.starts_at<=old.starts_at then return new;end if;
+    if tg_op<>'INSERT' or not private.party_event_testing_on_v1() or new.starts_at is distinct from now() then
+      raise exception 'PARTY_EVENT_TEST_CLOSED';end if;
+  else
+    select * into v_cadence from private.party_event_cadence_v2(new.starts_at);
+    if not v_cadence.active or new.starts_at is distinct from v_cadence.event_start
+      or new.ends_at is distinct from v_cadence.event_end or new.family is distinct from v_cadence.family
+    then raise exception 'PARTY_EVENT_OUTSIDE_ROTATION_WINDOW';end if;
+  end if;
+  if not exists(select 1 from public.parties where id=new.party_id and status='active') then raise exception 'PARTY_EVENT_PARTY_INACTIVE';end if;
+  select count(*) into v_count from private.party_event_eligible_members_v1(new.party_id);
+  if v_count<>new.member_count or v_count not between 2 and 4 then raise exception 'PARTY_EVENT_INVALID_ROSTER';end if;
+  return new;
+end $guard$;
+
+-- As in 20261108184500, except that moving a test event through its week does not ask again
+-- whether each member is still in the party.
+create or replace function private.party_weekly_event_member_guard_v2()
+returns trigger language plpgsql security definer set search_path='' as $guard$
+declare v_event private.party_weekly_event_instances_v2%rowtype;
+begin
+  select * into v_event from private.party_weekly_event_instances_v2 where id=new.event_id for share;
+  if not found or new.week_start is distinct from v_event.starts_at then raise exception 'PARTY_EVENT_INVALID_WEEK_BINDING';end if;
+  if tg_op='UPDATE' and v_event.is_test and new.event_id=old.event_id and new.account_id=old.account_id then return new;end if;
+  if not exists(select 1 from public.party_members where party_id=v_event.party_id and account_id=new.account_id and left_at is null)
+  then raise exception 'PARTY_EVENT_MEMBER_NOT_IN_PARTY';end if;
+  return new;
+end $guard$;
 
 -- ---------------------------------------------------------------------------------------------
 -- 1. Party Sigils
@@ -204,6 +397,7 @@ begin
   if p_account_id is null then raise exception 'invalid_account';end if;
   select balance,lifetime_earned into v_balance,v_lifetime from public.party_sigil_wallets_v1 where account_id=p_account_id;
   select enabled into v_enabled from public.party_sigil_shop_settings_v1 where singleton;
+  v_enabled:=coalesce(v_enabled,false) and private.party_event_open_for_v1(p_account_id);
   return jsonb_build_object(
     'sigils',coalesce(v_balance,0),'lifetimeSigils',coalesce(v_lifetime,0),'shopEnabled',coalesce(v_enabled,false),
     'highestCharacterLevel',coalesce((select private.party_sigil_highest_character_level_v1(g.state)
@@ -253,7 +447,7 @@ begin
       'sigils',v_rec.balance_after,'requestId',p_request_id);
   end if;
   select enabled into v_enabled from public.party_sigil_shop_settings_v1 where singleton;
-  if not coalesce(v_enabled,false) then raise exception 'party_sigil_shop_unreleased';end if;
+  if not coalesce(v_enabled,false) or not private.party_event_open_for_v1(p_account_id) then raise exception 'party_sigil_shop_unreleased';end if;
   select * into v_offer from public.party_sigil_shop_catalogue_v1 where offer_id=p_offer_id;
   if not found or not v_offer.enabled then raise exception 'party_sigil_offer_unavailable';end if;
   if v_offer.permanent and exists(select 1 from public.party_sigil_shop_receipts_v1
@@ -461,14 +655,20 @@ declare
   v_event private.party_weekly_event_instances_v2%rowtype;
   v_game public.online_game_states%rowtype;
   v_wallet bigint;
+  v_pays boolean:=true;
 begin
+  if not private.party_event_open_for_v1(p_account_id) then raise exception 'PARTY_WEEKLY_EVENTS_DISABLED';end if;
+  select * into v_event from private.party_weekly_event_instances_v2 where id=p_event_id;
+  if v_event.is_test then
+    if not private.party_event_testing_for_v1(p_account_id) then raise exception 'PARTY_EVENT_TEST_CLOSED';end if;
+    v_pays:=private.party_event_test_paid_left_v1(p_account_id)>0;
+  end if;
   v_chosen:=private.party_event_reward_choose_v2(p_event_id,p_account_id,p_choice);
   select * into v_reward from private.party_weekly_event_reward_entitlements_v2 where event_id=p_event_id and account_id=p_account_id;
-  select * into v_event from private.party_weekly_event_instances_v2 where id=p_event_id;
   select * into v_game from public.online_game_states where account_id=p_account_id;
   if not found or v_game.state is null or v_game.character_id is null then raise exception 'character_required';end if;
   select gold into v_wallet from public.character_wallets where character_id=v_game.character_id;
-  return jsonb_build_object('status',v_reward.status,'bundle',v_reward.reward_payload,'difficulty',v_event.difficulty,
+  return jsonb_build_object('status',v_reward.status,'bundle',v_reward.reward_payload,'difficulty',v_event.difficulty,'pays',v_pays,
     'sigils',coalesce(v_reward.sigils_granted,private.party_event_reward_sigils_v1(v_event.difficulty,v_reward.boss_reward_band,v_reward.participation_only)),
     'state',v_game.state,'revision',v_game.revision,'characterId',v_game.character_id,'walletGold',v_wallet);
 end $$;
@@ -509,6 +709,14 @@ begin
   if v_reward.reward_payload is null then raise exception 'PARTY_EVENT_REWARD_NOT_CHOSEN';end if;
   if v_game.revision<>p_expected_revision then raise exception 'stale_state';end if;
   select * into v_event from private.party_weekly_event_instances_v2 where id=p_event_id;
+  if v_event.status<>'completed' then raise exception 'PARTY_EVENT_REWARDS_NOT_FINALIZED';end if;
+  if v_event.is_test then
+    -- The saved game is locked above, so two claims of one account count the paid runs in turn.
+    if not private.party_event_testing_for_v1(p_account_id) then raise exception 'PARTY_EVENT_TEST_CLOSED';end if;
+    if private.party_event_test_paid_left_v1(p_account_id)<1 then raise exception 'PARTY_EVENT_TEST_RUN_UNPAID';end if;
+    insert into private.party_event_test_payouts_v1(account_id,event_id,week_start,paid)
+    values(p_account_id,p_event_id,private.party_event_test_week_v1(),true);
+  end if;
 
   if v_game.state#>>'{character,id}' is distinct from v_game.character_id::text
     or p_state#>>'{character,id}' is distinct from v_game.character_id::text
@@ -539,38 +747,176 @@ end $$;
 revoke all on function public.party_event_reward_commit_server_v1(uuid,uuid,bigint,jsonb) from public,anon,authenticated;
 grant execute on function public.party_event_reward_commit_server_v1(uuid,uuid,bigint,jsonb) to service_role;
 
+-- Closes the reward of a test run that pays nothing, because the account's paid test runs of the
+-- week are used up. Nothing is paid and the saved game is not touched.
+create or replace function public.party_event_reward_close_unpaid_server_v1(p_account_id uuid,p_event_id uuid)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare
+  v_reward private.party_weekly_event_reward_entitlements_v2%rowtype;
+  v_balance bigint;
+begin
+  if not private.party_event_testing_for_v1(p_account_id) then raise exception 'PARTY_EVENT_TEST_CLOSED';end if;
+  perform 1 from public.online_game_states where account_id=p_account_id for update;
+  select * into v_reward from private.party_weekly_event_reward_entitlements_v2
+  where event_id=p_event_id and account_id=p_account_id for update;
+  if not found or not exists(select 1 from private.party_weekly_event_instances_v2 where id=p_event_id and is_test and status='completed')
+  then raise exception 'PARTY_EVENT_REWARD_NOT_ELIGIBLE';end if;
+  select balance into v_balance from public.party_sigil_wallets_v1 where account_id=p_account_id;
+  if v_reward.status='granted' then return jsonb_build_object('status','already_claimed','bundle',v_reward.reward_payload,
+    'sigilsGranted',v_reward.sigils_granted,'sigils',coalesce(v_balance,0));end if;
+  if v_reward.reward_payload is null then raise exception 'PARTY_EVENT_REWARD_NOT_CHOSEN';end if;
+  if private.party_event_test_paid_left_v1(p_account_id)>0 then raise exception 'PARTY_EVENT_TEST_RUN_PAYS';end if;
+  insert into private.party_event_test_payouts_v1(account_id,event_id,week_start,paid)
+  values(p_account_id,p_event_id,private.party_event_test_week_v1(),false);
+  update private.party_weekly_event_reward_entitlements_v2 set status='granted',granted_at=now() where id=v_reward.id;
+  return jsonb_build_object('status','closed_unpaid','bundle',v_reward.reward_payload,'sigilsGranted',0,'sigils',coalesce(v_balance,0));
+end $$;
+revoke all on function public.party_event_reward_close_unpaid_server_v1(uuid,uuid) from public,anon,authenticated;
+grant execute on function public.party_event_reward_close_unpaid_server_v1(uuid,uuid) to service_role;
+
 -- ---------------------------------------------------------------------------------------------
 -- 3. Rankings and honours
 -- ---------------------------------------------------------------------------------------------
+-- Test runs have their own board, which only testers see while testing is on. They never appear
+-- in the real rankings and never earn a title.
+create or replace function private.party_event_boss_rankings_v3(
+  p_event_starts_at timestamptz,p_difficulty text,p_metric text,p_party_size smallint,p_limit integer,p_test boolean
+) returns table(
+  rank bigint,event_id uuid,party_id uuid,party_name text,family text,party_size smallint,tiers_cleared smallint,
+  boss_damage numeric,team_support numeric,team_absorbed numeric,team_interrupts integer,score numeric
+) language plpgsql stable security definer set search_path='' as $rankings$
+begin
+  if not exists(select 1 from private.party_event_leaderboard_gate_v2 where id=1 and enabled) then raise exception 'PARTY_EVENT_LEADERBOARDS_DISABLED';end if;
+  if p_event_starts_at is null or p_difficulty is null or p_difficulty not in ('standard','veteran','heroic')
+    or p_metric is null or p_metric not in ('damage','depth','support','shielding','mechanics')
+    or (p_party_size is not null and p_party_size not between 2 and 4) or p_limit is null or p_limit not between 1 and 100 or p_test is null
+  then raise exception 'PARTY_LEADERBOARD_INVALID_QUERY';end if;
+  return query with scored as (
+    select e.*,case p_metric when 'damage' then e.boss_damage when 'depth' then e.tiers_cleared::numeric
+      when 'support' then e.team_healing+e.team_shielding when 'shielding' then e.team_shielding+e.team_absorbed
+      else e.team_interrupts::numeric end as metric_score
+    from private.party_event_boss_leaderboard_entries_v2 e
+    where e.event_starts_at=p_event_starts_at and e.difficulty=p_difficulty and e.is_test=p_test
+      and (p_party_size is null or e.party_size=p_party_size)
+  ),ranked as (select s.*,rank() over(order by s.metric_score desc) as score_rank from scored s)
+  select r.score_rank,r.event_id,r.party_id,r.party_name,r.family,r.party_size,r.tiers_cleared,r.boss_damage,
+    r.team_healing+r.team_shielding,r.team_absorbed,r.team_interrupts,r.metric_score
+  from ranked r order by r.metric_score desc,r.tiers_cleared desc,r.boss_damage desc,r.recorded_at asc,r.event_id asc limit p_limit;
+end $rankings$;
+create or replace function private.party_event_boss_rankings_v2(
+  p_event_starts_at timestamptz,p_difficulty text,p_metric text,p_party_size smallint default null,p_limit integer default 50
+) returns table(
+  rank bigint,event_id uuid,party_id uuid,party_name text,family text,party_size smallint,tiers_cleared smallint,
+  boss_damage numeric,team_support numeric,team_absorbed numeric,team_interrupts integer,score numeric
+) language sql stable security definer set search_path='' as $$
+  select * from private.party_event_boss_rankings_v3(p_event_starts_at,p_difficulty,p_metric,p_party_size,p_limit,false);
+$$;
+revoke all on function private.party_event_boss_rankings_v3(timestamptz,text,text,smallint,integer,boolean) from public,anon,authenticated;
+grant execute on function private.party_event_boss_rankings_v3(timestamptz,text,text,smallint,integer,boolean) to service_role;
+
 create or replace function public.party_event_rankings_server_v1(
   p_account_id uuid,p_event_starts_at timestamptz,p_difficulty text,p_metric text,p_party_size smallint,p_limit integer
 ) returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare
   v_start timestamptz:=p_event_starts_at;
   v_party uuid;
+  v_test boolean:=private.party_event_testing_for_v1(p_account_id);
 begin
   if p_account_id is null then raise exception 'invalid_account';end if;
+  if not private.party_event_open_for_v1(p_account_id) then raise exception 'PARTY_EVENT_LEADERBOARDS_DISABLED';end if;
   -- No week given: the latest week that has any recorded finale.
   if v_start is null then
-    select max(event_starts_at) into v_start from private.party_event_boss_leaderboard_entries_v2;
+    select max(event_starts_at) into v_start from private.party_event_boss_leaderboard_entries_v2 where is_test=v_test;
   end if;
   if v_start is null then
-    return jsonb_build_object('eventStartsAt',null,'rows','[]'::jsonb,'ownPartyId',null,'weeks','[]'::jsonb);
+    return jsonb_build_object('test',v_test,'eventStartsAt',null,'rows','[]'::jsonb,'ownPartyId',null,'weeks','[]'::jsonb);
   end if;
   select i.party_id into v_party from private.party_weekly_event_members_v2 m
   join private.party_weekly_event_instances_v2 i on i.id=m.event_id
-  where m.account_id=p_account_id and m.week_start=v_start;
-  return jsonb_build_object('eventStartsAt',v_start,'ownPartyId',v_party,
+  where m.account_id=p_account_id and i.is_test=v_test and (v_test or m.week_start=v_start) order by m.joined_at desc limit 1;
+  return jsonb_build_object('test',v_test,'eventStartsAt',v_start,'ownPartyId',v_party,
     'weeks',(select coalesce(jsonb_agg(w.s order by w.s desc),'[]'::jsonb) from (
-      select distinct event_starts_at s from private.party_event_boss_leaderboard_entries_v2 order by 1 desc limit 12) w),
+      select distinct event_starts_at s from private.party_event_boss_leaderboard_entries_v2 where is_test=v_test order by 1 desc limit 12) w),
     'rows',(select coalesce(jsonb_agg(jsonb_build_object('rank',r.rank,'partyId',r.party_id,'partyName',r.party_name,
         'family',r.family,'partySize',r.party_size,'tiersCleared',r.tiers_cleared,'bossDamage',r.boss_damage,
         'teamSupport',r.team_support,'teamAbsorbed',r.team_absorbed,'teamInterrupts',r.team_interrupts,'score',r.score)
         order by r.rank,r.tiers_cleared desc,r.boss_damage desc),'[]'::jsonb)
-      from private.party_event_boss_rankings_v2(v_start,p_difficulty,p_metric,p_party_size,p_limit) r));
+      from private.party_event_boss_rankings_v3(v_start,p_difficulty,p_metric,p_party_size,p_limit,v_test) r));
 end $$;
 revoke all on function public.party_event_rankings_server_v1(uuid,timestamptz,text,text,smallint,integer) from public,anon,authenticated;
 grant execute on function public.party_event_rankings_server_v1(uuid,timestamptz,text,text,smallint,integer) to service_role;
+
+-- As in 20261108230000, plus: a test run goes on the testers' own board, under the calendar week.
+CREATE OR REPLACE FUNCTION private.party_event_boss_project_leaderboard_v2()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $project$
+DECLARE
+  v_event private.party_weekly_event_instances_v2%ROWTYPE;
+  v_leader_name text;
+  v_party_label text;
+  v_healing numeric(18,2);
+  v_shielding numeric(18,2);
+  v_absorbed numeric(18,2);
+  v_interrupts numeric(18,0);
+  v_invalid_count integer;
+BEGIN
+  SELECT * INTO v_event FROM private.party_weekly_event_instances_v2
+  WHERE id=NEW.event_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'PARTY_LEADERBOARD_EVENT_MISSING'; END IF;
+
+  SELECT c.name INTO v_leader_name
+  FROM public.parties p
+  LEFT JOIN public.characters c ON c.id=p.leader_character_id
+  WHERE p.id=v_event.party_id;
+  v_party_label:=CASE
+    WHEN nullif(btrim(v_leader_name),'') IS NOT NULL
+      THEN left(btrim(v_leader_name),46)||'''s Party'
+    ELSE 'Unnamed Party'
+  END;
+
+  IF jsonb_typeof(NEW.result_json->'contributions')<>'array'
+    OR jsonb_array_length(NEW.result_json->'contributions')<>NEW.frozen_roster_count
+  THEN RAISE EXCEPTION 'PARTY_LEADERBOARD_INVALID_CONTRIBUTIONS'; END IF;
+
+  SELECT
+    count(*) FILTER(WHERE
+      jsonb_typeof(x.value)<>'object'
+      OR jsonb_typeof(x.value->'damage')<>'number'
+      OR jsonb_typeof(x.value->'healing')<>'number'
+      OR jsonb_typeof(x.value->'shielding')<>'number'
+      OR jsonb_typeof(x.value->'absorbedDamage')<>'number'
+      OR jsonb_typeof(x.value->'interrupts')<>'number'
+    )
+  INTO v_invalid_count
+  FROM jsonb_array_elements(NEW.result_json->'contributions') x;
+  IF v_invalid_count>0 THEN
+    RAISE EXCEPTION 'PARTY_LEADERBOARD_INVALID_CONTRIBUTIONS';
+  END IF;
+
+  SELECT
+    coalesce(sum((x.value->>'healing')::numeric),0),
+    coalesce(sum((x.value->>'shielding')::numeric),0),
+    coalesce(sum((x.value->>'absorbedDamage')::numeric),0),
+    coalesce(sum((x.value->>'interrupts')::numeric),0)
+  INTO v_healing,v_shielding,v_absorbed,v_interrupts
+  FROM jsonb_array_elements(NEW.result_json->'contributions') x;
+
+  IF v_healing<0 OR v_shielding<0 OR v_absorbed<0 OR v_interrupts<0
+    OR v_interrupts<>trunc(v_interrupts)
+  THEN RAISE EXCEPTION 'PARTY_LEADERBOARD_INVALID_METRICS'; END IF;
+
+  INSERT INTO private.party_event_boss_leaderboard_entries_v2(
+    event_id,party_id,party_name,event_starts_at,difficulty,family,
+    party_size,tiers_cleared,highest_tier,boss_damage,
+    team_healing,team_shielding,team_absorbed,team_interrupts,recorded_at,is_test
+  ) VALUES(
+    NEW.event_id,v_event.party_id,v_party_label,
+    CASE WHEN v_event.is_test THEN date_trunc('week',now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' ELSE v_event.starts_at END,
+    v_event.difficulty,v_event.family,NEW.frozen_roster_count,
+    NEW.tiers_cleared,NEW.highest_tier,NEW.boss_damage,
+    v_healing,v_shielding,v_absorbed,v_interrupts,NEW.resolved_at,v_event.is_test
+  );
+  RETURN NEW;
+END $project$;
 
 -- Honours are decided once per event week and difficulty, two days after the week closes, by depth:
 -- most finale tiers cleared, then most boss damage. A party must clear at least one tier.
@@ -614,7 +960,7 @@ begin
       select e.event_id,e.difficulty,
         rank() over(partition by e.difficulty order by e.tiers_cleared desc,e.boss_damage desc,e.recorded_at asc,e.event_id asc) as party_rank
       from private.party_event_boss_leaderboard_entries_v2 e
-      where e.event_starts_at=p_event_starts_at and e.tiers_cleared>=1
+      where e.event_starts_at=p_event_starts_at and e.tiers_cleared>=1 and not e.is_test
     )
     select r.difficulty,r.party_rank::integer as party_rank,m.account_id
     from ranked r
@@ -667,12 +1013,15 @@ declare
   v_reward private.party_weekly_event_reward_entitlements_v2%rowtype;
   v_out jsonb;
   v_balance bigint;
+  v_testing boolean:=false;
+  v_paid boolean;
 begin
   if p_account_id is null then raise exception 'invalid_account';end if;
   -- Open for this account: the gate is on and the account is in the audience (testers, or everyone).
   v_enabled:=private.party_event_open_for_v1(p_account_id);
   select enabled into v_boards from private.party_event_leaderboard_gate_v2 where id=1;
   v_boards:=coalesce(v_boards,false) and v_enabled;
+  v_testing:=v_enabled and private.party_event_testing_for_v1(p_account_id);
   select * into v_cadence from private.party_event_cadence_v2(now());
   select balance into v_balance from public.party_sigil_wallets_v1 where account_id=p_account_id;
   select p.* into v_party from public.party_members pm join public.parties p on p.id=pm.party_id
@@ -683,26 +1032,41 @@ begin
       'nextEventStart',v_cadence.next_event_start,'family',v_cadence.family),
     'party',case when v_party.id is null then null else jsonb_build_object('partyId',v_party.id,
       'isLeader',v_party.leader_account_id=p_account_id,
-      'memberCount',(select count(*) from public.party_members where party_id=v_party.id and left_at is null)) end);
+      -- The members who can take part. Until the event is open to everyone, the others are not counted.
+      'memberCount',case when v_enabled then (select count(*) from private.party_event_eligible_members_v1(v_party.id))
+        else (select count(*) from public.party_members where party_id=v_party.id and left_at is null) end,
+      'partySize',(select count(*) from public.party_members where party_id=v_party.id and left_at is null)) end,
+    -- Only a listed tester sees this, and only while testing is on.
+    'test',case when v_testing then (select jsonb_build_object('until',s.expires_at,'goalSpeed',s.goal_speed,
+      'paidRunsPerWeek',s.paid_runs_per_week,'paidRunsLeft',private.party_event_test_paid_left_v1(p_account_id))
+      from private.party_event_testing_v1 s where s.id=1) end);
   if not coalesce(v_enabled,false) then return v_out||jsonb_build_object('event',null);end if;
 
   -- The event this account is bound to: this week's if there is one, else its latest (for the
-  -- finale result and an unclaimed reward during the rest weeks).
+  -- finale result and an unclaimed reward during the rest weeks). Test events exist only for a
+  -- tester, and only while testing is on.
   select i.* into v_event from private.party_weekly_event_members_v2 m
   join private.party_weekly_event_instances_v2 i on i.id=m.event_id
-  where m.account_id=p_account_id order by i.starts_at desc limit 1;
+  where m.account_id=p_account_id and i.status<>'cancelled' and (v_testing or not i.is_test)
+  order by m.joined_at desc,i.starts_at desc limit 1;
+  if v_testing and v_event.id is null and v_party.id is not null then
+    select * into v_event from private.party_weekly_event_instances_v2
+    where party_id=v_party.id and is_test and status='active' order by created_at desc limit 1;
+  end if;
   if v_cadence.active and v_party.id is not null
-    and (v_event.id is null or v_event.starts_at<>v_cadence.event_start) then
+    and (v_event.id is null or (not v_event.is_test and v_event.starts_at<>v_cadence.event_start)) then
     -- Not enrolled this week: show the party's event, when it has one, so a member can join it.
     -- Otherwise the last event stays on screen until its reward is collected.
     select * into v_current from private.party_weekly_event_instances_v2
-    where party_id=v_party.id and starts_at=v_cadence.event_start;
+    where party_id=v_party.id and starts_at=v_cadence.event_start and status<>'cancelled';
     if v_current.id is not null then v_event:=v_current;end if;
   end if;
   if v_event.id is null then return v_out||jsonb_build_object('event',null);end if;
   select * into v_result from private.party_event_boss_results_v2 where event_id=v_event.id;
   select * into v_reward from private.party_weekly_event_reward_entitlements_v2 where event_id=v_event.id and account_id=p_account_id;
+  select paid into v_paid from private.party_event_test_payouts_v1 where event_id=v_event.id and account_id=p_account_id;
   return v_out||jsonb_build_object('event',jsonb_build_object(
+    'isTest',v_event.is_test,'attempt',v_event.attempt,
     'eventId',v_event.id,'partyId',v_event.party_id,'startsAt',v_event.starts_at,'endsAt',v_event.ends_at,
     'family',v_event.family,'variation',v_event.variation,'difficulty',v_event.difficulty,'memberCount',v_event.member_count,
     'stage',v_event.stage,'eventPoints',v_event.event_points,'targetPoints',v_event.target_points,'status',v_event.status,
@@ -742,6 +1106,8 @@ begin
     'finaleDue',v_event.status='active' and v_result.event_id is null and now()>=v_event.ends_at+interval '1 hour',
     'reward',case when v_reward.id is null then null else jsonb_build_object('status',v_reward.status,
       'participationOnly',v_reward.participation_only,'choice',v_reward.choice,'bundle',v_reward.reward_payload,
+      -- False only for a test run beyond the week's paid ones: it pays nothing.
+      'pays',not v_event.is_test or coalesce(v_paid,private.party_event_test_paid_left_v1(p_account_id)>0),
       'rewardBand',v_reward.boss_reward_band,'personalPoints',v_reward.member_event_points,'sigilsGranted',v_reward.sigils_granted,
       'sigils',private.party_event_reward_sigils_v1(v_event.difficulty,v_reward.boss_reward_band,v_reward.participation_only)) end));
 end $$;
@@ -759,14 +1125,13 @@ begin
   where pm.account_id=p_account_id and pm.left_at is null and p.status='active' limit 1;
   if v_party.id is null then raise exception 'PARTY_EVENT_PARTY_REQUIRED';end if;
   if v_party.leader_account_id is distinct from p_account_id then raise exception 'PARTY_EVENT_LEADER_REQUIRED';end if;
-  return jsonb_build_object('partyId',v_party.id,'participants',(
+  return jsonb_build_object('partyId',v_party.id,'test',private.party_event_testing_for_v1(p_account_id),'participants',(
     select coalesce(jsonb_agg(jsonb_build_object('accountId',pm.account_id,'levels',jsonb_build_object(
       'woodcutting',coalesce((select (e->>'level')::integer from jsonb_array_elements(case when jsonb_typeof(s.state->'skills')='array' then s.state->'skills' else '[]'::jsonb end) e where e->>'skillId'='woodcutting' limit 1),1),
       'mining',coalesce((select (e->>'level')::integer from jsonb_array_elements(case when jsonb_typeof(s.state->'skills')='array' then s.state->'skills' else '[]'::jsonb end) e where e->>'skillId'='mining' limit 1),1),
       'herbalism',coalesce((select (e->>'level')::integer from jsonb_array_elements(case when jsonb_typeof(s.state->'skills')='array' then s.state->'skills' else '[]'::jsonb end) e where e->>'skillId'='herbalism' limit 1),1)
     )) order by pm.account_id),'[]'::jsonb)
-    from public.party_members pm left join public.online_game_states s on s.account_id=pm.account_id
-    where pm.party_id=v_party.id and pm.left_at is null));
+    from private.party_event_eligible_members_v1(v_party.id) pm left join public.online_game_states s on s.account_id=pm.account_id));
 end $$;
 revoke all on function public.party_event_planning_server_v1(uuid) from public,anon,authenticated;
 grant execute on function public.party_event_planning_server_v1(uuid) to service_role;
@@ -775,8 +1140,10 @@ grant execute on function public.party_event_planning_server_v1(uuid) to service
 -- 125-250 units per member each (500-1,000 for a full party), plus three optional preparations at
 -- half that. This replaces the 20261108203000 definition, whose only difference is the budget
 -- check. Must match buildPartyEventSupplyPlan in weekly-party-events-v2.ts.
-CREATE OR REPLACE FUNCTION private.party_event_create_with_supplies_v2(
-  p_party_id uuid, p_difficulty text, p_seed bigint, p_orders jsonb
+-- With p_test_family it makes a test event instead: any story, from this moment on, with the supply
+-- orders cut by the testing speed. A test event the party still had is given up.
+CREATE OR REPLACE FUNCTION private.party_event_create_v3(
+  p_party_id uuid, p_difficulty text, p_seed bigint, p_orders jsonb, p_test_family text
 ) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $create$
 DECLARE
   v_cadence record;
@@ -805,6 +1172,8 @@ DECLARE
   v_required_seconds numeric:=0;
   v_optional_seconds numeric:=0;
   v_stage_counts integer[]:=ARRAY[0,0,0];
+  v_test boolean:=p_test_family IS NOT NULL;
+  v_speed integer:=1;
 BEGIN
   IF NOT EXISTS(
     SELECT 1 FROM private.party_weekly_event_gate_v2 WHERE id=1 AND enabled
@@ -814,12 +1183,20 @@ BEGIN
     OR p_orders IS NULL OR jsonb_typeof(p_orders)<>'array'
     OR jsonb_array_length(p_orders) NOT BETWEEN 6 AND 8
   THEN RAISE EXCEPTION 'PARTY_EVENT_INVALID_CREATION_INPUT'; END IF;
-  SELECT * INTO v_cadence FROM private.party_event_cadence_v2(now());
-  IF NOT v_cadence.active THEN RAISE EXCEPTION 'PARTY_EVENT_NOT_SCHEDULED'; END IF;
+  IF v_test THEN
+    IF NOT private.party_event_testing_on_v1() THEN RAISE EXCEPTION 'PARTY_EVENT_TEST_CLOSED'; END IF;
+    IF p_test_family NOT IN ('broken_caravan','nightfall_hunt','broken_wards','lost_reliquary') THEN
+      RAISE EXCEPTION 'PARTY_EVENT_INVALID_CREATION_INPUT'; END IF;
+    SELECT true AS active,now() AS event_start,now()+interval '7 days' AS event_end,p_test_family AS family INTO v_cadence;
+    SELECT goal_speed INTO v_speed FROM private.party_event_testing_v1 WHERE id=1;
+  ELSE
+    SELECT * INTO v_cadence FROM private.party_event_cadence_v2(now());
+    IF NOT v_cadence.active THEN RAISE EXCEPTION 'PARTY_EVENT_NOT_SCHEDULED'; END IF;
+  END IF;
 
   -- Serialize creation with party mutations and against another creation call.
   PERFORM pg_advisory_xact_lock(hashtextextended(
-    'party-event-create:'||p_party_id::text||':'||v_cadence.event_start::text,0
+    'party-event-create:'||p_party_id::text||':'||CASE WHEN v_test THEN 'test' ELSE v_cadence.event_start::text END,0
   ));
   SELECT * INTO v_party FROM public.parties WHERE id=p_party_id FOR UPDATE;
   IF NOT FOUND OR v_party.status<>'active' THEN RAISE EXCEPTION 'PARTY_EVENT_PARTY_INACTIVE'; END IF;
@@ -833,8 +1210,7 @@ BEGIN
       'startsAt',v_existing.starts_at,'endsAt',v_existing.ends_at);
   END IF;
 
-  SELECT count(*) INTO v_members
-  FROM public.party_members pm WHERE pm.party_id=p_party_id AND pm.left_at IS NULL;
+  SELECT count(*) INTO v_members FROM private.party_event_eligible_members_v1(p_party_id);
   IF v_members NOT BETWEEN 2 AND 4 THEN RAISE EXCEPTION 'PARTY_EVENT_REQUIRES_TWO_TO_FOUR'; END IF;
   v_target:=CASE v_members WHEN 2 THEN 100 WHEN 3 THEN 135 ELSE 170 END;
   -- Per member: a Tier 3 order is the smallest a required order can be, a Tier 1 order the largest.
@@ -847,12 +1223,16 @@ BEGIN
     ELSE ARRAY['sunken_archive','vault_of_echoes','starlit_crypt'] END;
   v_variant:=v_variants[(p_seed%3+1)::integer];
 
+  IF v_test THEN
+    UPDATE private.party_weekly_event_instances_v2 SET status='cancelled'
+    WHERE party_id=p_party_id AND is_test AND status<>'cancelled';
+  END IF;
   INSERT INTO private.party_weekly_event_instances_v2(
     party_id,starts_at,ends_at,family,variation,difficulty,seed,
-    member_count,target_points
+    member_count,target_points,is_test,goal_speed
   ) VALUES (
     p_party_id,v_cadence.event_start,v_cadence.event_end,
-    v_cadence.family,v_variant,p_difficulty,p_seed,v_members,v_target
+    v_cadence.family,v_variant,p_difficulty,p_seed,v_members,v_target,v_test,v_speed
   ) RETURNING * INTO v_existing;
 
   FOR v_row IN SELECT value FROM jsonb_array_elements(p_orders) LOOP
@@ -889,7 +1269,8 @@ BEGIN
       event_id,stage,kind,preparation,item_id,category,tier,
       target_quantity,estimated_gather_seconds
     ) VALUES (v_existing.id,v_stage,v_kind,v_preparation,
-      v_item_id,v_category,v_tier,v_quantity,v_expected);
+      v_item_id,v_category,v_tier,ceil(v_quantity::numeric/v_speed)::integer,
+      ceil(v_quantity::numeric/v_speed)*v_item.expected_seconds_per_item);
     IF v_kind='required' THEN
       v_required_seconds:=v_required_seconds+v_expected;
       v_required_quantity:=v_required_quantity+v_quantity;
@@ -909,7 +1290,7 @@ BEGIN
   -- another party event this cycle.
   INSERT INTO private.party_weekly_event_members_v2(event_id,account_id,week_start)
   SELECT v_existing.id,pm.account_id,v_cadence.event_start
-  FROM public.party_members pm WHERE pm.party_id=p_party_id AND pm.left_at IS NULL;
+  FROM private.party_event_eligible_members_v1(p_party_id) pm;
   RETURN jsonb_build_object(
     'alreadyCreated',false,'eventId',v_existing.id,'family',v_existing.family,
     'variation',v_variant,'difficulty',p_difficulty,
@@ -918,26 +1299,17 @@ BEGIN
     'optionalSupplySeconds',v_optional_seconds
   );
 END $create$;
+CREATE OR REPLACE FUNCTION private.party_event_create_with_supplies_v2(
+  p_party_id uuid, p_difficulty text, p_seed bigint, p_orders jsonb
+) RETURNS jsonb LANGUAGE sql SECURITY DEFINER SET search_path='' AS $$
+  SELECT private.party_event_create_v3(p_party_id,p_difficulty,p_seed,p_orders,NULL);
+$$;
+REVOKE ALL ON FUNCTION private.party_event_create_v3(uuid,text,bigint,jsonb,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION private.party_event_create_v3(uuid,text,bigint,jsonb,text) TO service_role;
 REVOKE ALL ON FUNCTION private.party_event_create_with_supplies_v2(uuid,text,bigint,jsonb)
   FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION private.party_event_create_with_supplies_v2(uuid,text,bigint,jsonb)
   TO service_role;
-
-create or replace function public.party_event_start_server_v1(p_account_id uuid,p_difficulty text,p_seed bigint,p_orders jsonb)
-returns jsonb language plpgsql security definer set search_path='' as $$
-declare v_party public.parties%rowtype;v_created jsonb;
-begin
-  select p.* into v_party from public.party_members pm join public.parties p on p.id=pm.party_id
-  where pm.account_id=p_account_id and pm.left_at is null and p.status='active' limit 1;
-  if v_party.id is null then raise exception 'PARTY_EVENT_PARTY_REQUIRED';end if;
-  if v_party.leader_account_id is distinct from p_account_id then raise exception 'PARTY_EVENT_LEADER_REQUIRED';end if;
-  v_created:=private.party_event_create_with_supplies_v2(v_party.id,p_difficulty,p_seed,p_orders);
-  -- The event's party contracts are written with it. (The minute tick also does this, as a backstop.)
-  if v_created->>'eventId' is not null then perform private.party_event_contracts_ensure_v1((v_created->>'eventId')::uuid);end if;
-  return v_created;
-end $$;
-revoke all on function public.party_event_start_server_v1(uuid,text,bigint,jsonb) from public,anon,authenticated;
-grant execute on function public.party_event_start_server_v1(uuid,text,bigint,jsonb) to service_role;
 
 create or replace function public.party_event_enroll_server_v1(p_account_id uuid,p_event_id uuid)
 returns jsonb language plpgsql security definer set search_path='' as $$
@@ -945,6 +1317,78 @@ begin
   if not private.party_event_open_for_v1(p_account_id) then raise exception 'PARTY_WEEKLY_EVENTS_DISABLED';end if;
   return private.party_weekly_event_enroll_v2(p_event_id,p_account_id);
 end $$;
+-- Replaces 20261108184500: supplies come out of the bag first and then the Bank, a copy with its own
+-- identity is never spent, only the stage the party is in takes deliveries, and the event is
+-- locked before its order, like everywhere else. A request is still paid for exactly once.
+create or replace function private.party_weekly_event_supply_donate_v2(p_account_id uuid,p_order_id uuid,p_quantity integer,p_request_key text)
+returns jsonb language plpgsql security definer set search_path='' as $donate$
+declare
+  v_order private.party_weekly_event_supply_orders_v2%rowtype;
+  v_event private.party_weekly_event_instances_v2%rowtype;
+  v_receipt private.party_weekly_event_supply_receipts_v2%rowtype;
+  v_game public.online_game_states%rowtype;
+  v_stacks jsonb;
+  v_new jsonb;
+  v_stack jsonb;
+  v_locked jsonb;
+  v_place text;
+  v_left integer:=p_quantity;
+  v_have integer;
+  v_take integer;
+begin
+  if not private.party_event_open_for_v1(p_account_id) then raise exception 'PARTY_WEEKLY_EVENTS_DISABLED';end if;
+  if p_account_id is null or p_order_id is null or p_quantity is null or p_quantity<1 or p_quantity>20000
+    or p_request_key is null or p_request_key !~ '^[A-Za-z0-9_-]{8,96}$' then raise exception 'INVALID_PARTY_EVENT_DONATION';end if;
+  perform pg_advisory_xact_lock(hashtextextended('party-weekly-supply:'||p_account_id::text,0));
+  select * into v_receipt from private.party_weekly_event_supply_receipts_v2 where account_id=p_account_id and request_key=p_request_key;
+  if found then
+    if v_receipt.order_id<>p_order_id or v_receipt.quantity<>p_quantity then raise exception 'PARTY_EVENT_DONATION_REQUEST_CONFLICT';end if;
+    return jsonb_build_object('alreadyProcessed',true,'orderId',p_order_id,'quantity',p_quantity);
+  end if;
+  select i.* into v_event from private.party_weekly_event_instances_v2 i
+  where i.id=(select o.event_id from private.party_weekly_event_supply_orders_v2 o where o.id=p_order_id) for update;
+  if not found then raise exception 'PARTY_EVENT_SUPPLY_NOT_FOUND';end if;
+  select * into v_order from private.party_weekly_event_supply_orders_v2 where id=p_order_id for update;
+  if not found then raise exception 'PARTY_EVENT_SUPPLY_NOT_FOUND';end if;
+  if v_event.status<>'active' or now()<v_event.starts_at or now()>=v_event.ends_at then raise exception 'PARTY_EVENT_SUPPLY_CLOSED';end if;
+  if v_order.stage>v_event.stage then raise exception 'PARTY_EVENT_SUPPLY_STAGE_LOCKED';end if;
+  if not exists(select 1 from private.party_weekly_event_members_v2 where event_id=v_event.id and account_id=p_account_id)
+    or not exists(select 1 from public.party_members where party_id=v_event.party_id and account_id=p_account_id and left_at is null)
+  then raise exception 'PARTY_EVENT_MEMBERSHIP_REQUIRED';end if;
+  if v_order.donated_quantity+p_quantity>v_order.target_quantity then raise exception 'PARTY_EVENT_SUPPLY_TARGET_EXCEEDED';end if;
+
+  select * into v_game from public.online_game_states where account_id=p_account_id for update;
+  if not found or v_game.state is null or v_game.character_id is null then raise exception 'PARTY_EVENT_CHARACTER_REQUIRED';end if;
+  v_locked:=coalesce(v_game.state#>'{settings,lockedItemIds}','[]'::jsonb);
+  if jsonb_typeof(v_locked)<>'array' then raise exception 'PARTY_EVENT_INVALID_INVENTORY';end if;
+  if v_locked ? v_order.item_id then raise exception 'PARTY_EVENT_ITEM_LOCKED';end if;
+  foreach v_place in array array['inventory','bank'] loop
+    exit when v_left=0;
+    v_stacks:=v_game.state#>array[v_place,'stacks'];
+    continue when v_stacks is null or jsonb_typeof(v_stacks)='null';
+    if jsonb_typeof(v_stacks)<>'array' then raise exception 'PARTY_EVENT_INVALID_INVENTORY';end if;
+    v_new:='[]'::jsonb;
+    for v_stack in select value from jsonb_array_elements(v_stacks) loop
+      if v_left>0 and v_stack->>'itemId'=v_order.item_id and coalesce((v_stack->>'locked')::boolean,false)=false
+        and coalesce(v_stack->>'instanceId','')='' and jsonb_typeof(v_stack->'quantity')='number' then
+        v_have:=greatest(0,floor((v_stack->>'quantity')::numeric))::integer;
+        v_take:=least(v_have,v_left);
+        v_left:=v_left-v_take;
+        if v_have>v_take then v_new:=v_new||jsonb_build_array(jsonb_set(v_stack,'{quantity}',to_jsonb(v_have-v_take)));end if;
+      else
+        v_new:=v_new||jsonb_build_array(v_stack);
+      end if;
+    end loop;
+    v_game.state:=jsonb_set(v_game.state,array[v_place,'stacks'],v_new);
+  end loop;
+  if v_left>0 then raise exception 'PARTY_EVENT_INSUFFICIENT_ITEMS';end if;
+  update public.online_game_states set state=v_game.state,revision=revision+1,updated_at=now() where account_id=p_account_id;
+  insert into private.party_weekly_event_supply_receipts_v2(event_id,order_id,account_id,request_key,item_id,quantity)
+  values(v_event.id,p_order_id,p_account_id,p_request_key,v_order.item_id,p_quantity);
+  update private.party_weekly_event_supply_orders_v2 set donated_quantity=donated_quantity+p_quantity where id=p_order_id;
+  return jsonb_build_object('alreadyProcessed',false,'orderId',p_order_id,'itemId',v_order.item_id,'quantity',p_quantity,
+    'remaining',v_order.target_quantity-v_order.donated_quantity-p_quantity);
+end $donate$;
 create or replace function public.party_event_donate_server_v1(p_account_id uuid,p_order_id uuid,p_quantity integer,p_request_key text)
 returns jsonb language sql security definer set search_path='' as $$
   select private.party_weekly_event_supply_donate_v2(p_account_id,p_order_id,p_quantity,p_request_key);
@@ -994,13 +1438,52 @@ declare v_game public.online_game_states%rowtype;
 begin
   if not exists(select 1 from private.party_weekly_event_members_v2 m
     join private.party_weekly_event_instances_v2 i on i.id=m.event_id
-    where m.event_id=p_event_id and m.account_id=p_account_id and i.status='active')
+    where m.event_id=p_event_id and m.account_id=p_account_id and i.status='active') or not private.party_event_open_for_v1(p_account_id)
   then raise exception 'PARTY_EVENT_MEMBER_NOT_ENROLLED';end if;
   select * into v_game from public.online_game_states where account_id=p_account_id;
   if not found or v_game.state is null or v_game.character_id is null then raise exception 'character_required';end if;
   return jsonb_build_object('state',v_game.state,'revision',v_game.revision,'characterId',v_game.character_id,
     'savedHash',(select l.snapshot_hash from private.party_event_boss_loadouts_v2 l where l.event_id=p_event_id and l.account_id=p_account_id));
 end $$;
+-- Replaces 20261108221500: the character may be changed until the week ends, as before. A member who
+-- has none saved by then may still save one until the finale is fought, so a party is never left
+-- without its finale; a test event's characters may be saved again for the next try.
+create or replace function private.party_event_boss_save_loadout_v2(
+  p_event_id uuid,p_account_id uuid,p_character_id uuid,p_loadout_id text,p_revision integer,p_snapshot_hash text,p_snapshot jsonb
+) returns jsonb language plpgsql security definer set search_path='' as $save$
+declare
+  v_event private.party_weekly_event_instances_v2%rowtype;
+  v_saved private.party_event_boss_loadouts_v2%rowtype;
+begin
+  if not exists(select 1 from private.party_weekly_event_gate_v2 where id=1 and enabled) then raise exception 'PARTY_WEEKLY_EVENTS_DISABLED';end if;
+  if p_event_id is null or p_account_id is null or p_character_id is null
+    or p_loadout_id is null or length(p_loadout_id) not between 1 and 120 or p_revision is null or p_revision<0
+    or p_snapshot_hash is null or p_snapshot_hash !~ '^[a-f0-9]{64}$'
+    or p_snapshot is null or jsonb_typeof(p_snapshot)<>'object' or octet_length(p_snapshot::text) not between 128 and 131072
+  then raise exception 'PARTY_EVENT_INVALID_LOADOUT';end if;
+  select * into v_event from private.party_weekly_event_instances_v2 where id=p_event_id for update;
+  if not found or v_event.status<>'active' or now()<v_event.starts_at then raise exception 'PARTY_EVENT_LOADOUT_SAVE_CLOSED';end if;
+  select * into v_saved from private.party_event_boss_loadouts_v2 where event_id=p_event_id and account_id=p_account_id for update;
+  if v_saved.frozen_at is not null then raise exception 'PARTY_EVENT_LOADOUT_FROZEN';end if;
+  if now()>=v_event.ends_at and v_saved.event_id is not null and not v_event.is_test then raise exception 'PARTY_EVENT_LOADOUT_SAVE_CLOSED';end if;
+  if not exists(select 1 from private.party_weekly_event_members_v2 m where m.event_id=p_event_id and m.account_id=p_account_id)
+    or not exists(select 1 from public.characters c where c.id=p_character_id and c.account_id=p_account_id)
+  then raise exception 'PARTY_EVENT_LOADOUT_NOT_OWNED';end if;
+  -- Shape checks only: the trusted service has already verified the character it froze.
+  if p_snapshot->>'accountId' is distinct from p_account_id::text or p_snapshot->>'characterId' is distinct from p_character_id::text
+    or p_snapshot->>'loadoutId' is distinct from p_loadout_id or p_snapshot->>'snapshotHash' is distinct from p_snapshot_hash
+    or p_snapshot->>'revision' is distinct from p_revision::text or p_snapshot#>>'{actor,id}' is distinct from p_character_id::text
+    or p_snapshot#>>'{actor,team}' is distinct from 'players' or coalesce(p_snapshot#>>'{actor,role}','') not in ('tank','support','damage')
+    or jsonb_typeof(p_snapshot#>'{actor,stats}') is distinct from 'object' or jsonb_typeof(p_snapshot#>'{actor,abilities}') is distinct from 'array'
+    or jsonb_typeof(p_snapshot->'savedAtMs') is distinct from 'number'
+  then raise exception 'PARTY_EVENT_INVALID_FROZEN_SNAPSHOT';end if;
+  if abs((p_snapshot->>'savedAtMs')::numeric-extract(epoch from now())*1000)>120000 then raise exception 'PARTY_EVENT_LOADOUT_TIMESTAMP_INVALID';end if;
+  insert into private.party_event_boss_loadouts_v2(event_id,account_id,character_id,loadout_id,revision,snapshot_hash,snapshot_json)
+  values(p_event_id,p_account_id,p_character_id,p_loadout_id,p_revision,p_snapshot_hash,p_snapshot)
+  on conflict(event_id,account_id) do update set character_id=excluded.character_id,loadout_id=excluded.loadout_id,
+    revision=excluded.revision,snapshot_hash=excluded.snapshot_hash,snapshot_json=excluded.snapshot_json,saved_at=now();
+  return jsonb_build_object('eventId',p_event_id,'accountId',p_account_id,'saved',true,'snapshotHash',p_snapshot_hash);
+end $save$;
 create or replace function public.party_event_loadout_save_server_v1(
   p_event_id uuid,p_account_id uuid,p_character_id uuid,p_loadout_id text,p_revision integer,p_snapshot_hash text,p_snapshot jsonb
 ) returns jsonb language sql security definer set search_path='' as $$
@@ -1116,6 +1599,7 @@ declare
   v_activity text;
   v_combat boolean;
   v_elite boolean;
+  v_elite_seconds numeric;
   v_crafting boolean;
   v_gathering boolean;
   v_points integer;
@@ -1147,6 +1631,9 @@ begin
   v_activity:=coalesce(v_source.event_json->>'activityKind','');
   v_combat:=v_source.event_json#>>'{profile,category}'='combat';
   v_elite:=v_combat and coalesce(v_source.event_json#>>'{profile,challenge}','') in ('elite','boss');
+  -- A hunt of ordinary monsters counts for an elite goal with the time spent on its champions.
+  v_elite_seconds:=case when v_elite then v_total when v_combat and jsonb_typeof(v_source.event_json->'eliteSeconds')='number'
+    then least(v_total,greatest(0,(v_source.event_json->>'eliteSeconds')::numeric)) else 0 end;
   v_crafting:=not v_combat and v_activity in ('crafting','processing','alchemy');
   v_gathering:=not v_combat and v_activity in ('gathering','fishing','hunting');
 
@@ -1154,10 +1641,10 @@ begin
   for v_contract in
     select * from private.party_event_contracts_v1 c
     where c.event_id=p_event_id and (c.stage=v_event.stage or c.slot>3) and c.completed_at is null
-      and ((c.kind='combat' and v_combat) or (c.kind='elite' and v_elite) or (c.kind='crafting' and v_crafting) or (c.kind='gathering' and v_gathering))
+      and ((c.kind='combat' and v_combat) or (c.kind='elite' and v_elite_seconds>0) or (c.kind='crafting' and v_crafting) or (c.kind='gathering' and v_gathering))
     order by c.slot for update
   loop
-    v_add:=least(v_total,v_contract.target_seconds-v_contract.progress_seconds);
+    v_add:=least(case when v_contract.kind='elite' then v_elite_seconds else v_total end,v_contract.target_seconds-v_contract.progress_seconds);
     continue when v_add<=0;
     insert into private.party_event_contract_shares_v1(event_id,stage,slot,account_id,seconds)
     values(p_event_id,v_contract.stage,v_contract.slot,v_source.account_id,v_add)
@@ -1189,7 +1676,7 @@ begin
   return jsonb_build_object('alreadyProcessed',false,'completed',v_completed);
 end $$;
 
-create or replace function private.party_event_contracts_process_v1(p_limit integer default 100)
+create or replace function private.party_event_contracts_process_v1(p_limit integer default 100,p_since interval default interval '8 days')
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare
   v_source record;
@@ -1205,7 +1692,7 @@ begin
     join private.party_weekly_event_instances_v2 e on e.party_id=o.party_id_at_settlement
       and o.created_at>=e.starts_at and o.created_at<e.ends_at
     join private.party_weekly_event_members_v2 m on m.event_id=e.id and m.account_id=o.account_id and o.created_at>=m.joined_at
-    where e.status='active' and o.created_at>=now()-interval '8 days' and o.status in ('processed','processing','pending')
+    where e.status='active' and o.created_at>=now()-p_since and o.status in ('processed','processing','pending')
       and not exists(select 1 from private.party_event_contract_receipts_v1 r
         where r.event_id=e.id and r.account_id=o.account_id and r.source_event_id=o.source_event_id)
     order by o.created_at,o.source_event_id limit p_limit
@@ -1224,10 +1711,210 @@ begin
 end $$;
 revoke all on function private.party_event_contract_kinds_v1(text,smallint),private.party_event_contract_target_v1(text,text,integer,smallint),
   private.party_event_contracts_ensure_v1(uuid),private.party_event_contract_record_v1(uuid,text),
-  private.party_event_contracts_process_v1(integer) from public,anon,authenticated;
+  private.party_event_contracts_process_v1(integer,interval) from public,anon,authenticated;
 grant execute on function private.party_event_contract_kinds_v1(text,smallint),private.party_event_contract_target_v1(text,text,integer,smallint),
   private.party_event_contracts_ensure_v1(uuid),private.party_event_contract_record_v1(uuid,text),
-  private.party_event_contracts_process_v1(integer) to service_role;
+  private.party_event_contracts_process_v1(integer,interval) to service_role;
+
+-- ---------------------------------------------------------------------------------------------
+-- Where the play comes from. Until now nothing wrote the verified play records that Event Points
+-- and event goals read, so an event could never move. Two writers do now:
+--   * every saved hunt, gathering trip and craft, from the settlement that already credits the
+--     Party's weekly ladder (public.credit_party_weekly_effort_v1, at the end of this section);
+--   * every completed co-op dungeon, collected by the minute tick.
+-- Records are written as 'processed': the event reads them, no other job has anything to do.
+-- ---------------------------------------------------------------------------------------------
+-- The time already counted for a member, so the same minute never counts twice.
+create table if not exists private.party_event_play_coverage_v1(
+  event_id uuid not null references private.party_weekly_event_instances_v2(id) on delete cascade,
+  account_id uuid not null references auth.users(id) on delete cascade,
+  covered tstzmultirange not null default '{}'::tstzmultirange,
+  primary key(event_id,account_id)
+);
+alter table private.party_event_play_coverage_v1 enable row level security;
+revoke all on private.party_event_play_coverage_v1 from public,anon,authenticated;
+grant all on private.party_event_play_coverage_v1 to service_role;
+
+create or replace function private.party_event_play_record_v1(
+  p_source text,p_account_id uuid,p_party_id uuid,p_kind text,p_seconds numeric,p_speed integer,p_occurred_at timestamptz,p_elite_seconds numeric
+) returns void language sql security definer set search_path='' as $$
+  insert into public.social_contribution_outbox(source_event_id,account_id,party_id_at_settlement,event_json,targets_json,status,processed_at)
+  select p_source,p_account_id,p_party_id,jsonb_build_object('sourceEventId',p_source,'accountId',p_account_id,'partyIdAtSettlement',p_party_id,
+      'occurredAtMs',floor(extract(epoch from p_occurred_at)*1000),'units',u.units,'activityKind',p_kind,
+      'eliteSeconds',least(u.units,floor(greatest(0,coalesce(p_elite_seconds,0))*p_speed)),
+      'profile',jsonb_build_object('id','party_event_play_v1','category',case when p_kind in ('combat','dungeon') then 'combat' else 'skilling' end,
+        'expectedSecondsPerUnit',1,'challenge',case when p_kind='dungeon' or p_elite_seconds>=p_seconds then 'boss' else 'routine' end)),
+    '[]'::jsonb,'processed',now()
+  from (select least(100000,floor(p_seconds*p_speed))::integer as units) u where u.units>=1
+  on conflict(source_event_id) do nothing;
+$$;
+-- Writes the play of one settled save. The intervals are the server's own simulation, never the
+-- app's; only the time inside the event, the enrolment and the party membership counts.
+create or replace function private.party_event_capture_play_v1(p_account_id uuid,p_party_id uuid,p_party_joined_at timestamptz,p_intervals jsonb,p_now timestamptz)
+returns void language plpgsql security definer set search_path='' as $$
+declare
+  v_event record;
+  v_row jsonb;
+  v_kind text;
+  v_from timestamptz;
+  v_to timestamptz;
+  v_covered tstzmultirange;
+  v_new tstzmultirange;
+  v_seconds numeric;
+begin
+  if p_intervals is null or jsonb_typeof(p_intervals)<>'array' or jsonb_array_length(p_intervals)=0 then return;end if;
+  select i.id,i.goal_speed,least(p_now,i.ends_at) as until,greatest(i.starts_at,m.joined_at,p_party_joined_at) as since into v_event
+  from private.party_weekly_event_members_v2 m join private.party_weekly_event_instances_v2 i on i.id=m.event_id
+  where m.account_id=p_account_id and i.party_id=p_party_id and i.status='active' and p_now>=i.starts_at and p_now<i.ends_at
+  order by m.joined_at desc limit 1;
+  if not found or not private.party_event_open_for_v1(p_account_id) then return;end if;
+  insert into private.party_event_play_coverage_v1(event_id,account_id) values(v_event.id,p_account_id) on conflict do nothing;
+  select covered into v_covered from private.party_event_play_coverage_v1 where event_id=v_event.id and account_id=p_account_id for update;
+  for v_row in select value from jsonb_array_elements(p_intervals) loop
+    v_kind:=case v_row->>'kind' when 'combat' then 'combat' when 'skilling' then 'gathering' when 'crafting' then 'crafting' end;
+    continue when v_kind is null;
+    if v_kind='crafting' and jsonb_typeof(v_row->'units')='number' then
+      -- An instant craft counts fifteen seconds, as it does for the Guild project.
+      perform private.party_event_play_record_v1('party-event-play:'||gen_random_uuid()::text,p_account_id,p_party_id,v_kind,
+        15*least(100,greatest(0,floor((v_row->>'units')::numeric))),v_event.goal_speed,p_now,0);
+      continue;
+    end if;
+    continue when jsonb_typeof(v_row->'startsAtMs') is distinct from 'number' or jsonb_typeof(v_row->'endsAtMs') is distinct from 'number';
+    v_from:=greatest(to_timestamp((v_row->>'startsAtMs')::numeric/1000),v_event.since);
+    v_to:=least(to_timestamp((v_row->>'endsAtMs')::numeric/1000),v_event.until);
+    continue when v_to<=v_from;
+    v_new:=tstzmultirange(tstzrange(v_from,v_to,'[)'))-v_covered;
+    select coalesce(sum(extract(epoch from upper(r)-lower(r))),0) into v_seconds from unnest(v_new) r;
+    continue when v_seconds<1;
+    v_covered:=v_covered+v_new;
+    perform private.party_event_play_record_v1('party-event-play:'||gen_random_uuid()::text,p_account_id,p_party_id,v_kind,v_seconds,v_event.goal_speed,
+      least(v_to,p_now),case when jsonb_typeof(v_row->'eliteSeconds')='number' then (v_row->>'eliteSeconds')::numeric else 0 end);
+  end loop;
+  update private.party_event_play_coverage_v1 set covered=v_covered where event_id=v_event.id and account_id=p_account_id;
+end $$;
+-- A completed co-op dungeon counts as ten minutes against a boss for every participant whose party
+-- is in an event. A run takes about two minutes on screen, so its clock says too little about it.
+create or replace function private.party_event_capture_dungeons_v1(p_since interval default interval '3 hours')
+returns integer language plpgsql security definer set search_path='' as $$
+declare v_row record;v_count integer:=0;
+begin
+  for v_row in
+    select r.id,m.account_id,i.party_id,i.goal_speed,r.completed_at from public.expedition_runs r
+    join public.coop_reward_entitlements e on e.run_id=r.id and e.entitlement_kind='participant' and e.reward_stage='final'
+    join private.party_weekly_event_members_v2 m on m.account_id=e.recipient_account_id
+    join private.party_weekly_event_instances_v2 i on i.id=m.event_id
+    join public.party_members pm on pm.party_id=i.party_id and pm.account_id=m.account_id and pm.left_at is null
+    where r.status='completed' and r.completed_at>=now()-p_since and r.completed_at<=now()
+      and i.status='active' and r.completed_at>=greatest(i.starts_at,m.joined_at,pm.joined_at) and now()<i.ends_at
+      and not exists(select 1 from public.social_contribution_outbox o where o.source_event_id='party-event-run:'||r.id||':'||m.account_id)
+    order by r.completed_at limit 500
+  loop
+    perform private.party_event_play_record_v1('party-event-run:'||v_row.id||':'||v_row.account_id,v_row.account_id,v_row.party_id,'dungeon',600,v_row.goal_speed,v_row.completed_at,600);
+    v_count:=v_count+1;
+  end loop;
+  return v_count;
+end $$;
+-- Event Points for verified play: as private.party_event_process_verified_outbox_v2, but a pass can
+-- look at the recent records only, so the minute tick does not re-read a whole week of them.
+create or replace function private.party_event_activity_process_v1(p_limit integer,p_since interval)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare
+  v_source record;
+  v_response jsonb;
+  v_processed integer:=0;
+  v_rejected integer:=0;
+begin
+  if p_limit is null or p_limit not between 1 and 2000 or p_since is null then raise exception 'PARTY_EVENT_INVALID_BATCH_LIMIT';end if;
+  for v_source in
+    select o.source_event_id,e.id as event_id from private.party_weekly_event_instances_v2 e
+    join public.social_contribution_outbox o on o.party_id_at_settlement=e.party_id and o.created_at>=e.starts_at and o.created_at<e.ends_at
+    join private.party_weekly_event_members_v2 m on m.event_id=e.id and m.account_id=o.account_id and o.created_at>=m.joined_at
+    where e.status='active' and o.created_at>=now()-p_since and o.status in ('processed','processing','pending')
+      and not exists(select 1 from private.party_weekly_event_activity_receipts_v2 r
+        where r.event_id=e.id and r.account_id=o.account_id and r.source_event_id=o.source_event_id)
+      and not exists(select 1 from private.party_event_outbox_rejections_v2 bad
+        where bad.event_id=e.id and bad.source_event_id=o.source_event_id and bad.attempts>=3)
+    order by o.created_at,o.source_event_id limit p_limit
+  loop
+    begin
+      v_response:=private.party_weekly_event_record_activity_v2(v_source.event_id,v_source.source_event_id);
+      v_processed:=v_processed+1;
+    exception when others then
+      insert into private.party_event_outbox_rejections_v2(event_id,source_event_id,failure_reason)
+      values(v_source.event_id,v_source.source_event_id,left(sqlerrm,200))
+      on conflict(event_id,source_event_id) do update set attempts=least(10000,private.party_event_outbox_rejections_v2.attempts+1),
+        failure_reason=excluded.failure_reason,last_attempt_at=now();
+      v_rejected:=v_rejected+1;
+    end;
+  end loop;
+  return jsonb_build_object('processed',v_processed,'rejected',v_rejected);
+end $$;
+revoke all on function private.party_event_play_record_v1(text,uuid,uuid,text,numeric,integer,timestamptz,numeric),
+  private.party_event_capture_play_v1(uuid,uuid,timestamptz,jsonb,timestamptz),private.party_event_capture_dungeons_v1(interval),
+  private.party_event_activity_process_v1(integer,interval) from public,anon,authenticated;
+grant execute on function private.party_event_play_record_v1(text,uuid,uuid,text,numeric,integer,timestamptz,numeric),
+  private.party_event_capture_play_v1(uuid,uuid,timestamptz,jsonb,timestamptz),private.party_event_capture_dungeons_v1(interval),
+  private.party_event_activity_process_v1(integer,interval) to service_role;
+
+-- The live body (read on 2026-12-24) with one block added: while Party Events are on, the same
+-- verified intervals go to the event. While they are off this is one extra one-row read, and a
+-- failure in the event can never fail or change a player's save.
+create or replace function public.credit_party_weekly_effort_v1(p_account uuid,p_intervals jsonb,p_now timestamptz default now())
+returns void language plpgsql security definer set search_path='' as $credit$
+
+declare m record;a jsonb;v_start timestamptz;v_end timestamptz;v_week timestamptz;v_next timestamptz;
+ v_covered tstzmultirange;v_new tstzmultirange;v_seconds numeric;v_instance uuid;v_total integer;
+begin
+ perform pg_advisory_xact_lock(hashtextextended('party-account:'||p_account,0));
+ select pm.party_id,pm.joined_at into m from public.party_members pm join public.parties p on p.id=pm.party_id
+ where pm.account_id=p_account and pm.left_at is null and p.status<>'disbanded';
+ if not found then return;end if;
+ if jsonb_typeof(p_intervals) is distinct from 'array' then raise exception 'invalid_effort_intervals';end if;
+ if exists(select 1 from private.party_weekly_event_gate_v2 where id=1 and enabled) then
+  begin perform private.party_event_capture_play_v1(p_account,m.party_id,m.joined_at,p_intervals,p_now);
+  exception when others then raise warning 'party_event_capture_play_v1 failed: %',sqlstate;end;
+ end if;
+ for a in select * from jsonb_array_elements(p_intervals) loop
+  if coalesce(a->>'kind','') not in ('combat','skilling') or jsonb_typeof(a->'startsAtMs') is distinct from 'number'
+   or jsonb_typeof(a->'endsAtMs') is distinct from 'number' then continue;end if;
+  -- Only this membership's time, never future time. Offline credit has a seven-day grace window.
+  v_start:=greatest(to_timestamp((a->>'startsAtMs')::numeric/1000),m.joined_at,p_now-interval '7 days');
+  v_end:=least(to_timestamp((a->>'endsAtMs')::numeric/1000),p_now);
+  while v_start<v_end loop
+   v_week:=date_trunc('week',v_start at time zone 'UTC') at time zone 'UTC';
+   v_next:=least(v_end,v_week+interval '7 days');
+   insert into public.party_weekly_effort_coverage_v1(account_id,week_start) values(p_account,v_week) on conflict do nothing;
+   select covered into v_covered from public.party_weekly_effort_coverage_v1 where account_id=p_account and week_start=v_week for update;
+   v_new:=tstzmultirange(tstzrange(v_start,v_next,'[)'))-v_covered;
+   select coalesce(sum(extract(epoch from upper(r)-lower(r))),0) into v_seconds from unnest(v_new) r;
+   if v_seconds>0 then
+    v_instance:=public.create_party_contract_instance_v16('weekly:'||m.party_id||':party_weekly_ladder_v1:'||to_char(v_week at time zone 'UTC','YYYY-MM-DD'),m.party_id,
+     'party_weekly_ladder_v1',1,to_char(v_week at time zone 'UTC','YYYY-MM-DD'),v_week,v_week+interval '7 days');
+    perform 1 from public.party_contract_instances_v16 where id=v_instance for update;
+    update public.party_weekly_effort_coverage_v1 set covered=covered+v_new where account_id=p_account and week_start=v_week;
+    insert into public.party_contract_member_progress_v16(instance_id,account_id,effort_seconds,normalized_points)
+     values(v_instance,p_account,v_seconds,floor(v_seconds/3.6)::integer)
+     on conflict(instance_id,account_id) do update set effort_seconds=public.party_contract_member_progress_v16.effort_seconds+excluded.effort_seconds,
+      normalized_points=floor((public.party_contract_member_progress_v16.effort_seconds+excluded.effort_seconds)/3.6)::integer,updated_at=now();
+    insert into public.party_contract_progress_v16(instance_id,objective_id,units,normalized_points)
+     values(v_instance,'shared_effort',v_seconds,floor(v_seconds/3.6)::integer)
+     on conflict(instance_id,objective_id) do update set units=public.party_contract_progress_v16.units+excluded.units,
+      normalized_points=floor((public.party_contract_progress_v16.units+excluded.units)/3.6)::integer,updated_at=now();
+    select normalized_points into v_total from public.party_contract_progress_v16 where instance_id=v_instance and objective_id='shared_effort';
+    -- Re-evaluate every member at each settlement. Late qualifiers remain eligible after Platinum.
+    insert into public.party_contract_reward_entitlements_v16(instance_id,account_id,reward_key,reward_json)
+     select v_instance,mp.account_id,'tier:'||t.tier,jsonb_build_object('gold',t.gold,'tier',t.tier)
+     from public.party_contract_member_progress_v16 mp cross join private.party_weekly_tiers_for_week_v1(v_week) t
+     where mp.instance_id=v_instance and v_total>=t.target_points and mp.normalized_points>=t.personal_points
+     on conflict(instance_id,account_id,reward_key) do nothing;
+   end if;
+   v_start:=v_next;
+  end loop;
+ end loop;
+end $credit$;
+revoke all on function public.credit_party_weekly_effort_v1(uuid,jsonb,timestamptz) from public,anon,authenticated;
+grant execute on function public.credit_party_weekly_effort_v1(uuid,jsonb,timestamptz) to service_role;
+
 
 -- ---------------------------------------------------------------------------------------------
 -- Party path: once a day the party votes on one of three hidden ways forward.
@@ -1312,7 +1999,13 @@ begin
   select p_event_id,v_day,(row_number() over(order by t.roll,t.sign))::smallint,t.sign,
     private.party_event_path_node_v1(t.sign,private.party_event_path_roll_v1(v_event.seed||':'||v_day||':'||v_path||':'||t.sign||':node')%100)
   from (select s.sign,private.party_event_path_roll_v1(v_event.seed||':'||v_day||':'||v_path||':'||s.sign) as roll
-    from unnest(array['contract','cache','camp','danger','unknown']) as s(sign) order by 2,1 limit 3) t;
+    from unnest(array['contract','cache','camp','danger','unknown']) as s(sign)
+    order by (v_event.is_test and s.sign='danger') desc,2,1 limit 3) t;
+  -- A test event always offers a fight: an encounter on odd days, an elite on even ones.
+  if v_event.is_test then
+    update private.party_event_path_options_v1 set node=case when v_day%2=1 then 'encounter' else 'elite' end
+    where event_id=p_event_id and day=v_day and sign='danger';
+  end if;
   return v_day;
 end $$;
 
@@ -1399,7 +2092,7 @@ create or replace function public.party_event_path_vote_server_v1(p_account_id u
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare v_event private.party_weekly_event_instances_v2%rowtype;
 begin
-  if not exists(select 1 from private.party_weekly_event_gate_v2 where id=1 and enabled) then raise exception 'PARTY_WEEKLY_EVENTS_DISABLED';end if;
+  if not private.party_event_open_for_v1(p_account_id) then raise exception 'PARTY_WEEKLY_EVENTS_DISABLED';end if;
   if p_day is null or p_day not between 1 and 6 or p_slot is null or p_slot not between 1 and 3 then raise exception 'PARTY_EVENT_PATH_INVALID';end if;
   select * into v_event from private.party_weekly_event_instances_v2 where id=p_event_id for update;
   if not found or v_event.status<>'active' then raise exception 'PARTY_EVENT_NOT_ACTIVE';end if;
@@ -1423,7 +2116,8 @@ begin
   if v_event.id is null or v_fork.event_id is null or v_fork.status<>'resolved' or v_fork.node not in ('encounter','elite')
     or coalesce(v_fork.outcome->>'pending','')<>'true' then return jsonb_build_object('pending',false);end if;
   return jsonb_build_object('pending',true,'day',v_fork.day,'elite',v_fork.node='elite','family',v_event.family,
-    'difficulty',v_event.difficulty,'seed',v_event.seed,'startsAt',v_event.starts_at,'endsAt',v_event.ends_at,
+    'difficulty',v_event.difficulty,'seed',v_event.seed+coalesce((v_fork.outcome->>'attempt')::integer,0),
+    'startsAt',v_event.starts_at,'endsAt',v_event.ends_at,'savedFrom',v_event.starts_at,'savedUntil',now()+interval '2 minutes',
     'roster',(select coalesce(jsonb_agg(l.snapshot_json order by l.account_id),'[]'::jsonb)
       from private.party_event_boss_loadouts_v2 l where l.event_id=p_event_id));
 end $$;
@@ -1449,12 +2143,14 @@ begin
   v_fought:=(p_result->>'fought')::boolean;
   v_won:=v_fought and (p_result->>'won')::boolean;
   if (p_result->>'won')::boolean and (p_result->>'bossLeft')::numeric>0 then raise exception 'PARTY_EVENT_PATH_INVALID_RESULT';end if;
-  if v_won and v_event.status='active' then
+  -- In a test event a fight can be repeated; its Event Points are paid once.
+  if v_won and v_event.status='active' and coalesce(v_fork.outcome->>'pointsPaid','')<>'true' then
     v_points:=case when v_fork.node='elite' then 5 else 3 end;
     update private.party_weekly_event_instances_v2 set event_points=least(target_points,event_points+v_points) where id=p_event_id;
   end if;
   update private.party_event_path_forks_v1 set outcome=jsonb_strip_nulls(jsonb_build_object('tier',(v_fork.outcome->>'tier')::integer,
     'fought',v_fought,'won',v_won,'points',nullif(v_points,0),'bossLeft',(p_result->>'bossLeft')::integer,
+    'attempt',v_fork.outcome->'attempt','pointsPaid',case when v_event.is_test and (v_points>0 or v_fork.outcome->>'pointsPaid'='true') then true end,
     'durationMs',p_result->'durationMs','replay',case when v_fought then p_result->'replay' end))
   where event_id=p_event_id and day=p_day;
   return jsonb_build_object('alreadyRecorded',false,'won',v_won,'points',v_points);
@@ -1472,23 +2168,28 @@ grant execute on function private.party_event_path_roll_v1(text),private.party_e
 
 -- With the path in place the event start also opens the first fork, and the finale lock decides
 -- any fork still open and hands the walked nodes to the resolver.
-create or replace function public.party_event_start_server_v1(p_account_id uuid,p_difficulty text,p_seed bigint,p_orders jsonb)
+-- While testing is on, a tester always starts a test event and names its story in p_family.
+create or replace function public.party_event_start_server_v1(p_account_id uuid,p_difficulty text,p_seed bigint,p_orders jsonb,p_family text default null)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare v_party public.parties%rowtype;v_created jsonb;
 begin
   if not private.party_event_open_for_v1(p_account_id) then raise exception 'PARTY_WEEKLY_EVENTS_DISABLED';end if;
+  if private.party_event_testing_for_v1(p_account_id) is distinct from (p_family is not null) then raise exception 'PARTY_EVENT_TEST_CLOSED';end if;
   select p.* into v_party from public.party_members pm join public.parties p on p.id=pm.party_id
   where pm.account_id=p_account_id and pm.left_at is null and p.status='active' limit 1;
   if v_party.id is null then raise exception 'PARTY_EVENT_PARTY_REQUIRED';end if;
   if v_party.leader_account_id is distinct from p_account_id then raise exception 'PARTY_EVENT_LEADER_REQUIRED';end if;
-  v_created:=private.party_event_create_with_supplies_v2(v_party.id,p_difficulty,p_seed,p_orders);
+  v_created:=private.party_event_create_v3(v_party.id,p_difficulty,p_seed,p_orders,p_family);
   -- The event's party contracts and its first fork are written with it. (The minute tick also does this, as a backstop.)
   if v_created->>'eventId' is not null then
     perform private.party_event_contracts_ensure_v1((v_created->>'eventId')::uuid);
     perform private.party_event_path_open_v1((v_created->>'eventId')::uuid);
   end if;
-  return v_created;
+  return v_created||jsonb_build_object('memberIds',(select jsonb_agg(m.account_id order by m.account_id)
+    from private.party_weekly_event_members_v2 m where m.event_id=(v_created->>'eventId')::uuid));
 end $$;
+revoke all on function public.party_event_start_server_v1(uuid,text,bigint,jsonb,text) from public,anon,authenticated;
+grant execute on function public.party_event_start_server_v1(uuid,text,bigint,jsonb,text) to service_role;
 create or replace function public.party_event_finale_lock_server_v1(p_event_id uuid)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare
@@ -1499,8 +2200,10 @@ begin
   perform private.party_event_path_resolve_v1(p_event_id,f.day,true)
   from private.party_event_path_forks_v1 f where f.event_id=p_event_id and f.status='open';
   select * into v_event from private.party_weekly_event_instances_v2 where id=p_event_id;
-  return v_locked||jsonb_build_object('family',v_event.family,'difficulty',v_event.difficulty,'seed',v_event.seed,
+  return v_locked||jsonb_build_object('family',v_event.family,'difficulty',v_event.difficulty,'seed',v_event.seed+v_event.attempt,
     'startsAt',v_event.starts_at,'endsAt',v_event.ends_at,'serverNow',now(),
+    -- The database decides who may save when; the resolver only refuses a character from outside this event.
+    'savedFrom',v_event.starts_at,'savedUntil',now()+interval '2 minutes',
     -- A fought encounter goes in as won or lost; one never fought changes nothing.
     'path',(select coalesce(jsonb_agg(case when f.node in ('encounter','elite') and (f.outcome->>'fought')='true'
         then f.node||case when (f.outcome->>'won')='true' then '_won' else '_lost' end else f.node end order by f.day),'[]'::jsonb)
@@ -1519,47 +2222,73 @@ returns jsonb language plpgsql security definer set search_path='' as $$
 declare
   v_week timestamptz;
   v_live record;
-  v_options text[];
   v_credit jsonb;
   v_contracts jsonb;
+  v_dungeons integer:=0;
   v_expired integer;
+  v_failed integer:=0;
   v_honoured integer:=0;
+  -- Every minute the last hour is read; twice an hour the whole week, for anything left behind.
+  v_since interval:=case when extract(minute from now())::integer%30=0 then interval '8 days' else interval '1 hour' end;
 begin
   if not exists(select 1 from private.party_weekly_event_gate_v2 where id=1 and enabled) then return jsonb_build_object('skipped',true);end if;
-  -- Verified hunts, gathering and crafting become Event Points.
-  v_credit:=private.party_event_process_verified_outbox_v2(100);
+  -- Testing that ran out closes everything it had opened; an event opened to everyone ends every test event.
+  if not private.party_event_testing_on_v1() then
+    update private.party_weekly_event_instances_v2 set status='cancelled' where is_test and status='active';
+    if exists(select 1 from private.party_event_testing_v1 where id=1 and enabled)
+      and not exists(select 1 from private.party_event_audience_v1 where id=1 and everyone) then
+      update private.party_event_testing_v1 set enabled=false,updated_at=now() where id=1;
+      update private.party_weekly_event_gate_v2 set enabled=false,updated_at=now() where id=1;
+      update private.party_event_leaderboard_gate_v2 set enabled=false,updated_at=now() where id=1;
+      update public.party_sigil_shop_settings_v1 set enabled=false,updated_at=now() where singleton;
+      return jsonb_build_object('skipped',true,'testingEnded',true);
+    end if;
+  end if;
+  -- Completed dungeons, verified hunts, gathering and crafting become Event Points.
+  begin
+    v_dungeons:=private.party_event_capture_dungeons_v1(least(v_since,interval '1 day'));
+  exception when others then raise warning 'party_event_capture_dungeons_v1 failed: %',sqlstate;end;
+  v_credit:=private.party_event_activity_process_v1(500,v_since);
   -- The same play fills the party contracts of the stage each event is in.
   perform private.party_event_contracts_ensure_v1(i.id) from private.party_weekly_event_instances_v2 i
   where i.status='active' and now()>=i.starts_at and now()<i.ends_at
     and not exists(select 1 from private.party_event_contracts_v1 c where c.event_id=i.id);
-  v_contracts:=private.party_event_contracts_process_v1(100);
+  v_contracts:=private.party_event_contracts_process_v1(500,v_since);
   -- Keep every running event moving: decide and open the forks of the party path, then advance any
-  -- stage whose points and supplies are in.
+  -- stage whose points and supplies are in. One event that fails does not hold up the others.
   for v_live in
-    select i.id,i.family,i.stage,
-      (select count(*) from private.party_weekly_event_members_v2 m where m.event_id=i.id) as members
-    from private.party_weekly_event_instances_v2 i
-    where i.status='active' and now()>=i.starts_at and now()<i.ends_at
+    select i.id from private.party_weekly_event_instances_v2 i
+    where i.status='active' and now()>=i.starts_at and now()<i.ends_at order by i.id
   loop
-    -- The party path: decide a fork everyone voted on or whose day is over, then open today's.
-    perform private.party_event_path_resolve_v1(v_live.id,f.day)
-    from private.party_event_path_forks_v1 f where f.event_id=v_live.id and f.status='open';
-    perform private.party_event_path_open_v1(v_live.id);
-    perform private.party_weekly_event_maybe_advance_v2(v_live.id);
+    begin
+      perform private.party_event_path_resolve_v1(v_live.id,f.day)
+      from private.party_event_path_forks_v1 f where f.event_id=v_live.id and f.status='open';
+      perform private.party_event_path_open_v1(v_live.id);
+      perform private.party_weekly_event_maybe_advance_v2(v_live.id);
+    exception when others then
+      v_failed:=v_failed+1;raise warning 'party_event_tick_v1 event step failed: %',sqlstate;
+    end;
   end loop;
-  -- A finale nobody could resolve (fewer than two saved loadouts) closes without a result.
+  -- The finale is fought when a member opens the event. One without two saved characters closes
+  -- after three days; one that is ready waits four weeks for its party.
   update private.party_weekly_event_instances_v2 i set status='expired'
   where i.status='active' and now()>=i.ends_at+interval '3 days'
-    and not exists(select 1 from private.party_event_boss_results_v2 r where r.event_id=i.id);
+    and not exists(select 1 from private.party_event_boss_results_v2 r where r.event_id=i.id)
+    and (now()>=i.ends_at+interval '28 days' or (select count(*) from private.party_event_boss_loadouts_v2 l where l.event_id=i.id)<2);
   get diagnostics v_expired=row_count;
   for v_week in
     select distinct e.event_starts_at from private.party_event_boss_leaderboard_entries_v2 e
-    where now()>=e.event_starts_at+interval '9 days'
+    where not e.is_test and now()>=e.event_starts_at+interval '9 days'
       and not exists(select 1 from private.party_event_honour_runs_v1 h where h.event_starts_at=e.event_starts_at)
   loop
     v_honoured:=v_honoured+private.party_event_award_honours_v1(v_week);
   end loop;
-  return jsonb_build_object('skipped',false,'credit',v_credit,'contracts',v_contracts,'expired',v_expired,'honoured',v_honoured);
+  -- Play records older than an event can still use are cleared, once an hour.
+  if extract(minute from now())::integer=43 then
+    delete from public.social_contribution_outbox where status='processed' and created_at<now()-interval '15 days'
+      and (source_event_id like 'party-event-play:%' or source_event_id like 'party-event-run:%');
+  end if;
+  return jsonb_build_object('skipped',false,'dungeons',v_dungeons,'credit',v_credit,'contracts',v_contracts,'failed',v_failed,'expired',v_expired,'honoured',v_honoured);
 end $$;
 revoke all on function private.party_event_tick_v1() from public,anon,authenticated;
 grant execute on function private.party_event_tick_v1() to service_role;
@@ -1574,38 +2303,6 @@ begin
   end if;
 end $$;
 
-
--- ---------------------------------------------------------------------------------------------
--- Who the event is open for.
--- The gate (private.party_weekly_event_gate_v2) switches the machinery on. The audience decides who
--- sees it: only the accounts in private.party_event_testers_v1 until 'everyone' is set. So turning
--- the gate on opens Party Events to nobody but testers; release is
---   update private.party_event_audience_v1 set everyone=true;
--- For anyone outside the audience the status says "not released" (the app then shows nothing), and
--- planning, starting and joining an event are refused. Nothing else can be reached without an event.
--- ---------------------------------------------------------------------------------------------
-create table if not exists private.party_event_audience_v1(
-  id smallint primary key default 1 check(id=1),
-  everyone boolean not null default false,
-  updated_at timestamptz not null default now()
-);
-insert into private.party_event_audience_v1(id,everyone) values(1,false) on conflict(id) do nothing;
-create table if not exists private.party_event_testers_v1(
-  account_id uuid primary key references auth.users(id) on delete cascade,
-  note text,
-  added_at timestamptz not null default now()
-);
-alter table private.party_event_audience_v1 enable row level security;
-alter table private.party_event_testers_v1 enable row level security;
-revoke all on private.party_event_audience_v1,private.party_event_testers_v1 from public,anon,authenticated;
-
-create or replace function private.party_event_open_for_v1(p_account_id uuid)
-returns boolean language sql stable security definer set search_path='' as $$
-  select exists(select 1 from private.party_weekly_event_gate_v2 where id=1 and enabled)
-    and (exists(select 1 from private.party_event_audience_v1 where id=1 and everyone)
-      or exists(select 1 from private.party_event_testers_v1 where account_id=p_account_id));
-$$;
-revoke all on function private.party_event_open_for_v1(uuid) from public,anon,authenticated;
 
 -- ---------------------------------------------------------------------------------------------
 -- The event's flag in the social answer.
@@ -1628,11 +2325,15 @@ begin
   -- The same event the status shows: the latest one this account is enrolled in.
   select i.* into v_event from private.party_weekly_event_members_v2 m
   join private.party_weekly_event_instances_v2 i on i.id=m.event_id
-  where m.account_id=v_uid order by i.starts_at desc limit 1;
+  where m.account_id=v_uid and i.status<>'cancelled' and (not i.is_test or private.party_event_testing_for_v1(v_uid))
+  order by m.joined_at desc,i.starts_at desc limit 1;
   if v_event.id is null then return jsonb_build_object('released',true,'attention',false);end if;
   return jsonb_build_object('released',true,'attention',
     exists(select 1 from private.party_weekly_event_reward_entitlements_v2 r
       where r.event_id=v_event.id and r.account_id=v_uid and r.status<>'granted')
+    -- The finale is fought when a member opens the event, so a due one asks for a visit.
+    or (v_event.status='active' and now()>=v_event.ends_at+interval '1 hour'
+      and (select count(*) from private.party_event_boss_loadouts_v2 l where l.event_id=v_event.id)>=2)
     or (v_event.status='active' and now()>=v_event.starts_at and now()<v_event.ends_at
       and exists(select 1 from private.party_event_path_forks_v1 f
         where f.event_id=v_event.id and f.status='open'

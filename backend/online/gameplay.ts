@@ -19,7 +19,7 @@ import {compileGameplayCompactSkillsV2,encounterTreeAuthorityActiveV2,readGamepl
 import type {SoloHuntTreeContextV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 import {WINTER_HEARTH_GUILD_RELEASED} from '../../apps/mobile/src/core/release-flags';
 import {validateWinterHearthBonusWindows,validateFrostfallRedeemWindow} from '../../apps/mobile/src/core/winter-hearth-bonus-windows';
-import type {GameState} from '../../apps/mobile/src/core/types';
+import type {GameState,RewardBundle} from '../../apps/mobile/src/core/types';
 import type {SoloTalentRuntimeFactoryV2} from '../../apps/mobile/src/core/game';
 import {rebaseCombatGameState} from '../../apps/mobile/src/core/progression';
 import {ensurePersonalSeasonalState} from '../../apps/mobile/src/core/personal-seasonal-state';
@@ -95,6 +95,14 @@ const hash=async(value:string)=>Array.from(new Uint8Array(await crypto.subtle.di
 function canonical(value:unknown):string{if(value===null||typeof value!=='object')return JSON.stringify(value);if(Array.isArray(value))return '['+value.map(canonical).join(',')+']';return '{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+canonical((value as Record<string,unknown>)[key])).join(',')+'}';}
 
 /** The same eligibility predicate protects both the GET hint and claim read. */
+/** Seconds of one settled hunt spent on a boss, or on its champions. Read by Party Events only. */
+function partyEventEliteSeconds(activity:{targetId?:string},earned:RewardBundle):number{
+ const effort=earned.combatEffort;
+ if(!effort)return 0;
+ const seconds=Math.max(0,(effort.endsAtMs-effort.startsAtMs)/1000);
+ if(MONSTERS.find(row=>row.id===activity.targetId)?.boss)return Math.floor(seconds);
+ return Math.floor(seconds*Math.min(1,(earned.championEncounters?.count??0)/Math.max(1,earned.kills)));
+}
 function canRefreshSoloStatTreeV2(services:GameplayServices,state:GameState,nowMs:number,adminQa:boolean){
  const a=state.activity;
  return !adminQa&&services.soloStatTreeLiveRefresh===true&&encounterTreeAuthorityActiveV2({statTreeAuthorityFromMs:services.soloStatTreeAuthorityFromMs},nowMs)&&a?.kind==='combat'&&!a.guardCheckpointReviewV2&&a.startedAtMs>=services.soloStatTreeAuthorityFromMs!&&MONSTERS.some(m=>m.id===a.targetId&&!m.boss);
@@ -396,7 +404,8 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   // Every verified weekly path contributes to the SAME 20-effort/minute pool and daily cap.
   // Crafting is counted only from server-verified contribution events, never client-provided units.
   const guildProjectEffort=adminQa?[]:[
-   ...projectSegments.flatMap(({activity,reward:earned})=>earned.combatEffort?[{kind:'combat',...earned.combatEffort}]:['mining','woodcutting','fishing','herbalism'].includes(activity.kind)&&earned.elapsedSeconds>0?[{kind:'skilling',activity:'gathering',startsAtMs:activity.lastClaimAtMs,endsAtMs:activity.lastClaimAtMs+earned.elapsedSeconds*1000}]:['alchemy','processing'].includes(activity.kind)&&earned.elapsedSeconds>0?[{kind:'crafting',startsAtMs:activity.lastClaimAtMs,endsAtMs:activity.lastClaimAtMs+earned.elapsedSeconds*1000}]:[]),
+   // eliteSeconds: the part of a hunt spent on a boss or on champions, for the Party Event's elite goals.
+   ...projectSegments.flatMap(({activity,reward:earned})=>earned.combatEffort?[{kind:'combat',...earned.combatEffort,eliteSeconds:partyEventEliteSeconds(activity,earned)}]:['mining','woodcutting','fishing','herbalism'].includes(activity.kind)&&earned.elapsedSeconds>0?[{kind:'skilling',activity:'gathering',startsAtMs:activity.lastClaimAtMs,endsAtMs:activity.lastClaimAtMs+earned.elapsedSeconds*1000}]:['alchemy','processing'].includes(activity.kind)&&earned.elapsedSeconds>0?[{kind:'crafting',startsAtMs:activity.lastClaimAtMs,endsAtMs:activity.lastClaimAtMs+earned.elapsedSeconds*1000}]:[]),
    // Count verified instant crafts only when no timed crafting lane was settled.
    ...(projectSegments.some(({activity})=>activity.kind==='alchemy'||activity.kind==='processing')?[]:contributions.filter(event=>event.kind==='crafting'&&event.units>0).map(event=>({kind:'crafting',units:Math.min(100,event.units)}))),
   ];

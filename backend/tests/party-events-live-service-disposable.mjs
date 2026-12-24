@@ -1,21 +1,17 @@
 /**
- * Party Events live service: disposable-Postgres check of 20261221130000.
+ * Party Events live service: disposable-Postgres check of 20261224180000.
  *
  * Loads the real private v2 foundation migrations and the service migration into an in-memory
  * database (never a Supabase project), then plays one finished event through to the end:
  * finale result -> ranking -> reward quote and payout -> Sigil shop -> honours.
  */
 import {strict as assert} from 'node:assert';
-import {readFileSync,readdirSync} from 'node:fs';
-import {fileURLToPath} from 'node:url';
-import path from 'node:path';
 import {PGlite} from '@electric-sql/pglite';
 import {createRequire} from 'node:module';
+import {PARTY_EVENT_TEST_SCHEMA,partyEventMigrations} from './party-events-fixture.mjs';
 // The real planner, compiled by the step before this one (see test:party-events-live).
 const {planServerPartyEvent}=createRequire(import.meta.url)('../dist/online/backend/src/server/party/weekly-party-event-planner-v2.js');
 
-const here=path.dirname(fileURLToPath(import.meta.url));
-const migrations=path.join(here,'../supabase/migrations');
 const db=new PGlite();
 const uuid=n=>`${String(n).padStart(8,'0')}-1111-4111-8111-111111111111`;
 const accounts=[1,2,3].map(uuid),characters=[11,12,13].map(uuid),party=uuid(20),rival=uuid(21),rivalAccounts=[4,5].map(uuid),rivalCharacters=[14,15].map(uuid);
@@ -30,40 +26,10 @@ const state=(characterId,gold)=>({character:{id:characterId,gold,level:30},accou
  inventory:{capacity:2,stacks:[{itemId:'GREENWOOD_LOG',quantity:5}]},bank:{capacity:1,stacks:[]},
  skills:[{skillId:'woodcutting',level:12,xp:100},{skillId:'mining',level:3,xp:10}]});
 try{
- await db.exec(`
- create role anon; create role authenticated; create role service_role bypassrls;
- create schema auth; create schema private;
- create function auth.uid() returns uuid language sql stable as
-  'select nullif(current_setting(''app.test_uid'',true),'''')::uuid';
- create table auth.users(id uuid primary key);
- create table public.characters(id uuid primary key,account_id uuid not null,name text not null,gold bigint not null default 0,updated_at timestamptz default now());
- create table public.character_wallets(character_id uuid primary key,gold bigint not null,updated_at timestamptz default now());
- create table public.parties(id uuid primary key,status text not null default 'active',leader_account_id uuid not null,leader_character_id uuid);
- create table public.party_members(party_id uuid not null,account_id uuid not null,left_at timestamptz,joined_at timestamptz default now());
- create table public.online_game_states(account_id uuid primary key,character_id uuid,state jsonb,revision bigint not null default 1,updated_at timestamptz default now());
- create table public.social_contribution_outbox(id uuid primary key default gen_random_uuid(),source_event_id text not null unique,account_id uuid not null,
-  party_id_at_settlement uuid,party_name_at_settlement text,event_json jsonb not null,targets_json jsonb not null,status text not null default 'pending',
-  attempts integer not null default 0,last_error text,available_at timestamptz not null default now(),locked_at timestamptz,processed_at timestamptz,
-  result_json jsonb,created_at timestamptz not null default now());
- create table public.guilds(id uuid primary key,tag text,tag_color_id text);
- create table public.guild_members(guild_id uuid,account_id uuid primary key);
- create table public.player_name_styles_v1(account_id uuid primary key,mode text not null default 'default',solid_color text,vip_fallback_color text,
-  gradient_colors text[] not null default '{}',animation text not null default 'none',updated_at timestamptz default now());
- create table private.account_commerce_entitlements_v1(account_id uuid primary key,vip boolean default false,vip_plus boolean default false,
-  supporter_active boolean default false,supporter_expires_at timestamptz);
- -- The Ultra Luxe name layer that is live in production (20261129171006): it outranks every other style.
- create table private.test_ultra_luxe_names(account_id uuid primary key,style jsonb not null);
- create function private.ultra_luxe_name_style_v1(p_account_id uuid) returns jsonb language sql stable as
-  $$ select style from private.test_ultra_luxe_names where account_id=p_account_id $$;
- create function private.commerce_entitlements_v1(p_account_id uuid) returns table(vip boolean,vip_plus boolean,supporter boolean)
- language sql stable as $$ select coalesce(e.vip,false),coalesce(e.vip_plus,false),coalesce(e.supporter_active,false)
-  from (select 1) seed left join private.account_commerce_entitlements_v1 e on e.account_id=p_account_id $$;
- create table private.player_collectible_badges_v1(account_id uuid not null,badge_id text not null,awarded_at timestamptz default now(),primary key(account_id,badge_id));
- `);
- const foundation=readdirSync(migrations).filter(name=>/^20261108\d+_party_/.test(name)).sort();
- assert.equal(foundation.length,9,'the nine private v2 foundation migrations');
- for(const name of [...foundation,'20261221130000_party_events_live_service_v1.sql'])
-  await db.exec(readFileSync(path.join(migrations,name),'utf8')).catch(error=>{throw Error(name+': '+error.message);});
+ await db.exec(PARTY_EVENT_TEST_SCHEMA);
+ const migrations=partyEventMigrations();
+ assert.equal(migrations.length,11,'the nine private v2 foundation migrations, the live service and the tester controls');
+ for(const {name,sql} of migrations)await db.exec(sql).catch(error=>{throw Error(name+': '+error.message);});
 
  // --- Everything is off by default -------------------------------------------------------------
  for(const [i,account] of [...accounts,...rivalAccounts].entries()){

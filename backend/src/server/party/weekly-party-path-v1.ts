@@ -8,7 +8,7 @@ import type { PartyFinaleApproachEdge, WeeklyPartyFamily } from './weekly-party-
  * fork offers depends on every earlier choice, so two parties rarely walk the same trail.
  *
  * The forks, the rolls and the immediate effects (a bonus contract, supplies lifted or added)
- * live in SQL (migration 20261221130000, "Party path"). This module holds what the two sides
+ * live in SQL (migration 20261224180000, "Party path"). This module holds what the two sides
  * must agree on: which node a sign can hide, and what each node is worth in the finale.
  */
 /** Six forks, one a day. The seventh day of the event has none: it is the day of the finale. */

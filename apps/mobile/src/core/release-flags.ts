@@ -10,8 +10,8 @@ export const EVENT_COMMUNITY_ENABLED=false;
 /** Arena is authored and testable, but stays out of the release build until its authenticated service ships. */
 export const ARENA_RELEASED=false;
 
-/** Prestige boards are paused while guild progression is being completed. */
-export const RANKINGS_RELEASED=false;
+/** Leaderboards. Boards are served read-only by the co-op function's /rankings route. */
+export const RANKINGS_RELEASED=true;
 
 /** Internal inventory audit only; no market UI, listings or transfers are released. */
 export const PLAYER_MARKET_RELEASED=false;

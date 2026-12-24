@@ -1,6 +1,6 @@
 # Veldryn — Rankings, event results and archives (draft v1, 15 November 2026)
 
-> **Hidden feature specification only.** Do not enable `RANKINGS_RELEASED`, merge this draft as a release decision, deploy proposed scoring SQL, open a public route or distribute ranking rewards from this document.
+> **Specification for later rankings work.** The read-only Leaderboards are being released separately (see `leaderboards-server-plan.md`). This document still authorizes no event archives and no ranking rewards.
 
 ## Existing baseline (do not regress)
 - The 19 standard read-only boards in `leaderboards-v1-foundation.md` remain the foundation: Profession Total, earned Achievement Score, twelve individual professions, Arena Rating/Wins, Dungeon Highest Tier/Clears and Guild Prestige.

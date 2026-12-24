@@ -1,6 +1,8 @@
 -- Veldryn 2.0.7: UNPUBLISHED release-note data draft, not a schema migration.
 -- Manual release-manager application after checking the final signed build and
 -- production feature scope against docs/operations/2.0.7-rollout.md. Never publish by running this file.
+-- The "Coming next" lines (one highlight, one under Content & Events) announce the World Boss, Party Event and
+-- Player Market tests on the owner's request. Remove them when no test is planned close to the release.
 -- No app_release_policy, grants, RLS or gameplay changes.
 BEGIN;
 LOCK TABLE public.app_release_notes IN SHARE ROW EXCLUSIVE MODE;
@@ -16,11 +18,11 @@ SELECT platform,'2.0.7','Frostmarch & Leaderboards',
  $notes$[
  "Frostmarch: the third dungeon is open. Fight the Bellbeast and the Cantor across three tiers. You need character level 45 and a victory over the Sand Tyrant.",
  "Leaderboards open at character level 10: 26 boards for your account, professions, dungeons and guilds, with a top three and the players around you.",
- "Every text in the game is now translated in nine languages. Indonesian, Brazilian Portuguese and Simplified Chinese are new.",
- "Gems: your equipment shows the bonus each gem rolled. Spend a second gem of the same kind to reroll and keep the better result.",
- "Companion missions now ask for a role or an affinity, and Home tells you when a scouting report is waiting.",
- "Chat has French, Indonesian and World channels next to English and Spanish. Choose your default channel in Settings.",
- "Dungeons start in one step. Tap a role slot to see only allies who can fill it, then launch.",
+ "Coming next: World Bosses, Party Events and a Player Market. A small group of players is testing them first. More news soon!",
+ "Companions out Scouting can now be equipped and help you right away. Collecting a scouting report shows everything it brought back.",
+ "New Class Codex under Account: see what drives each class's damage, its skills and gear, and suggested builds.",
+ "The Forge now crafts all equipment. Filter by gear slot and see at once what your character can't wear yet. Reroll gems and keep the better result.",
+ "New languages: Indonesian, Brazilian Portuguese and Simplified Chinese. Chat adds French, Indonesian and World channels.",
  "Economy: surplus materials drop less often, while enhancement and potions cost more. Potions and tonics now also work from your bank.",
  {
   "kind": "detailed-patch-notes-v1",
@@ -47,6 +49,7 @@ SELECT platform,'2.0.7','Frostmarch & Leaderboards',
    {
     "category": "Combat & Skills",
     "entries": [
+     "Hunt forecasts compare every monster fairly: enemies that die in one hit now show the same kills per hour when they are equally fast to find.",
      "The Frost Wyrm is balanced around gear you can craft in the Forge.",
      "Heals from talents, gems and lifesteal show under their own name in the story boss log.",
      "Fixed a wrong value that gave one Shadowblade specialization far too much evasion."
@@ -55,6 +58,9 @@ SELECT platform,'2.0.7','Frostmarch & Leaderboards',
    {
     "category": "Crafting & Gathering",
     "entries": [
+     "All equipment is crafted in the Forge. Smithing keeps components and tools, Tailoring keeps components, and both link to the Forge.",
+     "The Forge has a slot filter: pick a gear slot to see its craftable pieces and its dungeon drops together.",
+     "The Forge marks gear your character can't wear yet and weapons of another class. Dungeon drops show their stats and where to find them.",
      "Potions and tonics need about 50% more herbs and give about 40% more Alchemy XP.",
      "Every potion and tonic now also needs one resin of its tier: Verdant Binding Resin, Ironwood Binding Resin or Dune Binding Resin.",
      "Tonics need 4 Tempering Dust instead of 2. Tier 2 tonics also need Gloam Dust.",
@@ -71,9 +77,14 @@ SELECT platform,'2.0.7','Frostmarch & Leaderboards',
      "Gems show their name, grade and rolled bonus. A reroll uses one identical gem and keeps the higher roll, up to 120%.",
      "New Gem Merge section in the Enchanting Refinery: choose an amount and see the cost and chance of success first.",
      "Effect gems explain in plain words what wearing two or three of them unlocks.",
+     "A companion that is out Scouting can be equipped and assists you right away.",
+     "The suggested companion or team for a trip is now the fastest one you own for that zone.",
      "Companion missions and contracts can require a role or an affinity. Longer missions ask for more; the short starter mission stays open to everyone.",
+     "Companion trips that were running at the update ended early, once, with their full rewards.",
+     "Every weapon is one-handed now, so all classes can use an off-hand, and dungeons can drop off-hands for every class.",
      "Workshop weapon previews show the stats you really get.",
-     "Potions and tonics work straight from your bank when your bag has none."
+     "Potions and tonics work straight from your bank when your bag has none.",
+     "Owners of a Premium set can wear its name color without VIP+ or Supporter."
     ]
    },
    {
@@ -82,14 +93,17 @@ SELECT platform,'2.0.7','Frostmarch & Leaderboards',
      "Frostmarch opens at character level 45 after you defeat the Sand Tyrant, the chapter boss of Sunscar. Tier I is tuned so every combination of classes can clear it.",
      "The Sand Tyrant fight has its own sandstorm replay.",
      "Leaderboards: 8 account boards, 12 profession boards, 3 dungeon boards and 3 guild boards. Dungeon boards let you choose the dungeon and tier.",
-     "The leader of a guild can be replaced after 10 days without activity instead of 21."
+     "The leader of a guild can be replaced after 10 days without activity instead of 21.",
+     "Coming next: World Bosses, Party Events and a Player Market. We test them with a small group of players first and open them for everyone once they are ready."
     ]
    },
    {
     "category": "UI & Quality of Life",
     "entries": [
      "All texts are translated in German, Spanish, Dutch, Italian, French, Russian, Turkish, Indonesian and Brazilian Portuguese. Simplified Chinese was added.",
+     "New Class Codex under Account: base stats, what drives each class's damage, specializations, skills, weapons and suggested builds for all nine classes.",
      "Home shows a reminder when a scouting report is ready to collect.",
+     "Collecting a scouting report opens an overview with every item, currency and XP you received.",
      "The Prepare step before a dungeon is gone. Role slots filter your allies by Tank, Damage or Support.",
      "The scouting guide names the place your companion explores, and the World screen tells you when a new route is within reach.",
      "Chat: French, Indonesian and World channels, and 25 → 40 recent messages in world and party chat.",
@@ -115,6 +129,7 @@ SELECT platform,'2.0.7','Frostmarch & Leaderboards',
      "Fixed players being signed out because the clock of their device was wrong.",
      "Fixed saved hunts that blocked collecting, stopping, crafting and equipping.",
      "Fixed dungeon runs that got stuck after a healing potion.",
+     "Fixed a dungeon start that kept failing when a chosen ally was no longer available: the list now refreshes and that ally is removed.",
      "Fixed completed Weekly Orders that stopped every new activity.",
      "Fixed a scouting trip of one character blocking your other characters.",
      "Fixed the Guild screen closing with an error, and a Donate button in the guild bank that stayed disabled.",
@@ -122,7 +137,8 @@ SELECT platform,'2.0.7','Frostmarch & Leaderboards',
      "Fixed Collect all in events when only repeat rewards were left.",
      "Fixed the quest board following the clock of your device instead of the game's.",
      "Fixed Google Play purchases that could not be confirmed at once: the game now tries again by itself.",
-     "Fixed equipment from regional chests that could not be used as crafted gear, and effect gems missing from chests."
+     "Fixed equipment from regional chests that could not be used as crafted gear, and effect gems missing from chests.",
+     "Fixed 25 off-hands without a picture."
     ]
    }
   ]

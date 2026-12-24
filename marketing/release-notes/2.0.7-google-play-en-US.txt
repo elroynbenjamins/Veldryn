@@ -1,0 +1,10 @@
+Frostmarch is open! Fight the Bellbeast and the Cantor in the third dungeon.
+
+• 26 Leaderboards for accounts, professions, dungeons and guilds
+• New Class Codex with builds for all nine classes
+• Companions out Scouting can be equipped
+• All equipment is crafted in the Forge, with a slot filter
+• New languages: Indonesian, Portuguese (Brazil), Simplified Chinese
+• Many fixes for hunts, dungeons and scouting
+
+Coming next: World Bosses, Party Events and a Player Market, now in testing!

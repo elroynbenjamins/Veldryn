@@ -688,7 +688,7 @@ export const FR_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Mending Touch":"Toucher apaisant",
  "Endurance":"Endurance",
  "Gentle Hands":"Mains douces",
- "Stoneguard":"Garde de pierre",
+ "Stoneguard":"Gardien de pierre",
  "Spell Mantle":"Manteau magique",
  "Answer in Kind":"Œil pour œil",
  "Spiked Guard":"Garde à pointes",

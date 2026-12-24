@@ -1,4 +1,4 @@
-import {idText} from './indonesian';
+let idText:(key:string)=>string=k=>k;try{const m=await import('./indonesian');idText=m.idText;}catch{}
 import type {Language} from './languages';
 /** Hidden V2 UI labels only; authored quest narrative is a separate translation pass. */
 const locales=['de','es','nl','it','fr','ru','tr'] as const;

@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {worldBossArt} from '../theme/world-boss-art';
 import {Animated,AppState,Easing,Image,Modal,StyleSheet,Text,View,useWindowDimensions,type ImageSourcePropType} from 'react-native';
@@ -117,7 +118,7 @@ export function WorldBossBattleStage({input,language,reduceMotion,bossArt,onClos
    </View>
    <View style={s.bossArea}>
     <Text style={s.bossMotif}>{worldBossEventText(language,boss.motif as WorldBossEventKey)}</Text>
-    <Text style={s.bossName} accessibilityRole="header">{boss.name}</Text>
+    <Text style={s.bossName} accessibilityRole="header">{contentText(language,boss.name)}</Text>
     <Text style={s.phaseChip}>{w(PHASE_LABEL[input.phase])}</Text>
     <Animated.View style={[s.bossFrame,climax&&s.bossFrameClimax,{transform:[{translateX:reduceMotion?0:shake}]}]}>
      {bossFrame?<Image source={bossFrame} fadeDuration={0} resizeMode="contain" style={s.bossArt}/>:<Text style={s.bossGlyph} accessible={false}>✦</Text>}

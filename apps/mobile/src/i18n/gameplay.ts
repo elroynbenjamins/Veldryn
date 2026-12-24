@@ -1,4 +1,4 @@
-import {gapRow,gapText} from './gap-fill';
+import {gapRow,gapText,properName} from './gap-fill';
 import {idText} from './indonesian';
 import {portuguese} from './pt-br';
 import {SUPPORTED_LANGUAGES,type Language} from './languages';
@@ -2369,6 +2369,8 @@ const templates=(Object.keys(rows) as GameplayKey[]).filter(key=>key.includes('{
 // Only call this for authored game presentation, never player-entered text or names.
 /** Templates that only ever name a screen, skill or topic of the game, so the name is translated too. Player names never reach them. */
 const PLACE_TEMPLATES:ReadonlySet<string>=new Set(['Open {name}','{name} Mastery','View {name} Mastery','Unlock {name}']);
+/** Templates whose {name} is a character or a saved loadout: what a player typed stays as it is. */
+const CHARACTER_TEMPLATES:ReadonlySet<string>=new Set(['{name} is currently gathering','{name} is in {region}','{name} saved.','{name} applied.']);
 function localizeGameplayBase(language:Language,value:string|undefined):string{
   if(!value)return value??'';
   const equipmentMetadata=equipmentMaterialMetadataText(language,value);
@@ -2387,7 +2389,7 @@ function localizeGameplayBase(language:Language,value:string|undefined):string{
   const gap=gapText(language,value);if(gap!==undefined)return gap;
   for(const template of templates){
     const match=template.pattern.exec(value);
-    if(match){const params:Record<string,string>={};template.names.forEach((name,index)=>{params[name]=name==='skill'||PLACE_TEMPLATES.has(template.key)?localizeGameplay(language,match[index+1]):match[index+1];});return gameplayTranslate(language,template.key,params);}
+    if(match){const params:Record<string,string>={};template.names.forEach((name,index)=>{params[name]=name==='skill'||PLACE_TEMPLATES.has(template.key)?localizeGameplay(language,match[index+1]):CHARACTER_TEMPLATES.has(template.key)?match[index+1]:properName(language,match[index+1]);});return gameplayTranslate(language,template.key,params);}
   }
   return battleText(language,value);
 }

@@ -1,3 +1,4 @@
+import {profileTitleText} from '../i18n/profile-title-text';
 import {StandardSetAmbience} from './profile/StandardSetAmbience';
 import {standardSetAmbienceKey} from '../core/standard-set-ambience';
 import {StandardSetBanner} from './profile/StandardSetBanner';
@@ -99,13 +100,13 @@ export function PublicProfileScene({profile,height=205,reduceMotion=false,showGu
    portrait={<CharacterPortraitSelection classId={classId} body={profile.character.bodyPresentation} profileIconId={profile.character.profileIconId} compact style={{width:'100%',height:'100%'}}/>}
    identity={<>
     <GuildTaggedPlayerName accountId={profile.accountId} badges={profile.playerBadges} name={profile.character.name||profile.displayName} nameStyle={profile.nameStyle??undefined} reduceMotion={!active||reduceMotion} style={s.bannerName} badgeSize={11}/>
-    <Text numberOfLines={1} maxFontSizeMultiplier={1} style={[s.bannerTitle,{color:verifiedUltraLuxeTitleColor(profile.title,profile.ultraLuxeTitleId,true)??banner.accent}]}>{profile.title}</Text>
+    <Text numberOfLines={1} maxFontSizeMultiplier={1} style={[s.bannerTitle,{color:verifiedUltraLuxeTitleColor(profile.title,profile.ultraLuxeTitleId,true)??banner.accent}]}>{profileTitleText(language,profile.title)}</Text>
     <Text numberOfLines={1} maxFontSizeMultiplier={1} style={s.bannerMeta}>{profileT(language,'Lv. {level}',{level:profile.character.level})} · {className}</Text>
    </>}
    guild={showGuild&&guild?<ProfileGuildAffiliation guild={guild} showcase/>:undefined}/>:<>
   <View style={[s.identityPlate,s.identityStack,{top:identityTop}]}>
    <GuildTaggedPlayerName hideBadges accountId={profile.accountId} badges={profile.playerBadges} name={profile.character.name||profile.displayName} nameStyle={profile.nameStyle??undefined} reduceMotion={!active||reduceMotion} style={s.name}/>
-   <Text numberOfLines={1} style={[s.title,{color:verifiedUltraLuxeTitleColor(profile.title,profile.ultraLuxeTitleId,C.dark)??(C.dark?C.accentSoft:C.text)}]}>{profile.title}</Text>
+   <Text numberOfLines={1} style={[s.title,{color:verifiedUltraLuxeTitleColor(profile.title,profile.ultraLuxeTitleId,C.dark)??(C.dark?C.accentSoft:C.text)}]}>{profileTitleText(language,profile.title)}</Text>
    <View style={s.metaRow}>
     <Text numberOfLines={1} style={[s.meta,s.metaInRow]}>{profileT(language,'Lv. {level}',{level:profile.character.level})} · {className}</Text>
     {profile.combatPower!==undefined?<Text numberOfLines={1} style={s.power}>{accountText(language,'Combat power')} {profile.combatPower.toLocaleString()}</Text>:null}
@@ -128,7 +129,7 @@ export function PublicProfileScene({profile,height=205,reduceMotion=false,showGu
   portrait={<CharacterPortraitSelection classId={classId} body={profile.character.bodyPresentation} profileIconId={profile.character.profileIconId} compact style={{width:'100%',height:'100%'}}/>}
   identity={<View style={s.luxeIdentity}>
    <GuildTaggedPlayerName hideBadges accountId={profile.accountId} badges={profile.playerBadges} name={profile.character.name||profile.displayName} nameStyle={profile.nameStyle??undefined} reduceMotion={!active||reduceMotion} style={s.luxeName} badgeSize={11}/>
-   <UltraLuxeTitleText title={profile.title} verified={!!candidateTitle} color={candidateTitle?.accent??'#EDEBFF'} style={s.luxeTitle}/>
+   <UltraLuxeTitleText title={profileTitleText(language,profile.title)} verified={!!candidateTitle} color={candidateTitle?.accent??'#EDEBFF'} style={s.luxeTitle}/>
    <Text numberOfLines={1} style={s.luxeMeta}>{profileT(language,'Lv. {level}',{level:profile.character.level})} · {className}</Text>
   </View>} badges={<PlayerBadgeShowcase identity={profile.playerBadges} includeNameBadges size={12} variant="bare"/>} guild={showGuild&&guild?<ProfileGuildAffiliation guild={guild} showcase/>:undefined}/>;
  return standard;

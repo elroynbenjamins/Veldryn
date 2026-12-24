@@ -67,9 +67,9 @@ export function CompanionSanctuaryV2({state,now,busy,onAct,onClaim,onOpenChallen
   {ownedIds.length?<View style={s.card}>
    <ScrollView horizontal showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} contentContainerStyle={s.picker}>
     {ownedIds.map(id=>{const def=combatCompanionDef(id)!,art=companionArtSource(id),active=id===selected,level=companionHousingTier(id,clean.account.companionHousingTiers);
-     return <Pressable key={id} accessibilityRole="button" accessibilityState={{selected:active}} accessibilityLabel={def.name+' · '+t('Housing Tier {value0}',{value0:level})} onPress={()=>setSelected(id)} style={({pressed})=>[s.pick,{borderColor:active?accent:C.line},active&&s.pickActive,pressed&&s.pressed]}>
+     return <Pressable key={id} accessibilityRole="button" accessibilityState={{selected:active}} accessibilityLabel={contentText(language,def.name)+' · '+t('Housing Tier {value0}',{value0:level})} onPress={()=>setSelected(id)} style={({pressed})=>[s.pick,{borderColor:active?accent:C.line},active&&s.pickActive,pressed&&s.pressed]}>
       {art?<Image source={art} resizeMode="contain" style={s.pickArt}/>:null}
-      <Text style={s.pickName} numberOfLines={1}>{def.name}</Text>
+      <Text style={s.pickName} numberOfLines={1}>{contentText(language,def.name)}</Text>
       <View style={s.pips}>{[1,2,3].map(pip=><View key={pip} style={[s.pip,{backgroundColor:pip<=level?COMPANION_HOUSING_VISUALS[level].borderColor:C.line}]}/>)}</View>
      </Pressable>;})}
    </ScrollView>
@@ -137,12 +137,12 @@ export function CompanionCodexV2({state,now,busy,onAct,onOpenCompanion}:Shared&{
   {tab==='progress'?<>
    {unlocks.length?<><Text accessibilityRole="header" style={s.section}>{t('Closest permanent unlocks')}</Text><View style={s.group}>{unlocks.map(({def,progress})=>{const guidance=companionUnlockGuidance(state,def),art=companionArtSource(def.id);return <Pressable key={def.id} accessibilityRole="button" onPress={()=>onOpenCompanion(def.id)} style={({pressed})=>[s.row,pressed&&s.pressed]}>
     <View style={[s.thumb,{borderColor:companionRarityBorder(def.rarity,C.dark)}]}>{art?<Image source={art} resizeMode="contain" style={[s.thumbArt,!guidance.ready&&s.locked]}/>:null}</View>
-    <View style={[s.flex,s.gapXs]}><Text style={s.strong}>{def.name}</Text><View style={s.bar}><View style={[s.barFill,{width:Math.round(progress.ratio*100)+'%'}]}/></View><Text style={s.muted} numberOfLines={2}>{guidance.ready?h('Ready to recruit'):companionContent(language,guidance.label)}</Text></View>
+    <View style={[s.flex,s.gapXs]}><Text style={s.strong}>{contentText(language,def.name)}</Text><View style={s.bar}><View style={[s.barFill,{width:Math.round(progress.ratio*100)+'%'}]}/></View><Text style={s.muted} numberOfLines={2}>{guidance.ready?h('Ready to recruit'):companionContent(language,guidance.label)}</Text></View>
     <Text style={s.chevron}>›</Text>
    </Pressable>;})}</View></>:null}
    {mastery.length?<><Text accessibilityRole="header" style={s.section}>{t('Closest mastery targets')}</Text><View style={s.group}>{mastery.map(target=><Pressable key={target.def.id} accessibilityRole="button" onPress={()=>onOpenCompanion(target.def.id)} style={({pressed})=>[s.row,pressed&&s.pressed]}>
     <View style={[s.thumb,{borderColor:companionRarityBorder(target.def.rarity,C.dark)}]}>{companionArtSource(target.def.id)?<Image source={companionArtSource(target.def.id)} resizeMode="contain" style={s.thumbArt}/>:null}</View>
-    <View style={[s.flex,s.gapXs]}><Text style={s.strong}>{target.def.name}</Text><Text style={s.muted}>{t('Lv. {value0}/{value1} · Bond {value2}/10 · Ascension {value3}/{value4}',{value0:target.progress.level,value1:target.maxLevel,value2:target.progress.bondLevel,value3:target.progress.ascensionTier,value4:target.requiredAscension})}</Text><Text style={s.muted}>{t('Next: {value0}',{value0:companionContent(language,target.nextStep)})}</Text></View>
+    <View style={[s.flex,s.gapXs]}><Text style={s.strong}>{contentText(language,target.def.name)}</Text><Text style={s.muted}>{t('Lv. {value0}/{value1} · Bond {value2}/10 · Ascension {value3}/{value4}',{value0:target.progress.level,value1:target.maxLevel,value2:target.progress.bondLevel,value3:target.progress.ascensionTier,value4:target.requiredAscension})}</Text><Text style={s.muted}>{t('Next: {value0}',{value0:companionContent(language,target.nextStep)})}</Text></View>
     <Text style={s.chevron}>›</Text>
    </Pressable>)}</View></>:null}
    {unknown||discovered.length?<><Text accessibilityRole="header" style={s.section}>{t('Discoveries')}</Text><View style={s.card}>
@@ -156,7 +156,7 @@ export function CompanionCodexV2({state,now,busy,onAct,onOpenCompanion}:Shared&{
    <View style={s.group}>{ownedIds.map(id=>{const def=combatCompanionDef(id);if(!def)return null;const inShowcase=showcase.includes(id),isFavorite=favorite===id,full=!inShowcase&&showcase.length>=slots;
     return <View key={id} style={s.row}>
      <View style={[s.thumb,{borderColor:companionRarityBorder(def.rarity,C.dark)}]}>{companionArtSource(id)?<Image source={companionArtSource(id)} resizeMode="contain" style={s.thumbArt}/>:null}</View>
-     <View style={s.flex}><Text style={s.strong} numberOfLines={1}>{def.name}</Text>{isFavorite?<Text style={[s.muted,{color:accent}]}>★ {t('Favorite')}</Text>:null}</View>
+     <View style={s.flex}><Text style={s.strong} numberOfLines={1}>{contentText(language,def.name)}</Text>{isFavorite?<Text style={[s.muted,{color:accent}]}>★ {t('Favorite')}</Text>:null}</View>
      <Pressable accessibilityRole="button" accessibilityLabel={isFavorite?t('Favorite'):t('Make favorite')} accessibilityState={{selected:isFavorite,disabled:busy||isFavorite}} disabled={busy||isFavorite} onPress={()=>onAct({type:'companion_showcase',args:{id,ids:showcase}})} style={({pressed})=>[s.toggle,isFavorite&&{borderColor:accent},pressed&&s.pressed]}><Text style={[s.toggleText,{color:isFavorite?accent:C.muted}]}>★</Text></Pressable>
      <Pressable accessibilityRole="button" accessibilityLabel={inShowcase?t('Remove from showcase'):t('Add to showcase')} accessibilityState={{selected:inShowcase,disabled:busy||full}} disabled={busy||full} onPress={()=>onAct({type:'companion_showcase',args:{id:favorite,ids:inShowcase?showcase.filter(x=>x!==id):[...showcase,id]}})} style={({pressed})=>[s.toggleWide,inShowcase&&{borderColor:accent,backgroundColor:C.panel2},full&&s.dim,pressed&&s.pressed]}><Text style={[s.toggleText,{color:inShowcase?accent:C.muted}]}>{inShowcase?'✓ '+t('Showcase'):'+ '+t('Showcase')}</Text></Pressable>
     </View>;})}</View>

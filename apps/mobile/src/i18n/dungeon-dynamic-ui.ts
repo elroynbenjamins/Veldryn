@@ -1,3 +1,4 @@
+import {gapText} from './gap-fill';
 import {idText} from './indonesian';
 import {portuguese} from './pt-br';
 import {useMemo} from 'react';
@@ -98,12 +99,13 @@ export function useDungeonDynamicUiText(){
 }
 const render=(language:Language,key:DungeonDynamicUiKey,params:TranslationParams={})=>dungeonDynamicUiText(language,key,params);
 /** The English live combat label remains byte-for-byte identical to the original formatter.
- * For other languages, only fixed verbs/suffixes change. All cue state and data remain untouched.
+ * For other languages, the fixed verbs/suffixes and the names of enemies change; names of players never do. All cue state and data remain untouched.
  */
-export function localizedDungeonPlaybackCue(language:Language,cue:CoopCombatReplayCueView):string{
+export function localizedDungeonPlaybackCue(language:Language,cue:CoopCombatReplayCueView,isEnemy:(id:string|undefined)=>boolean=()=>false):string{
  if(language==='en')return playbackCueLabel(cue);
- const actor=cue.actorName?dungeonEnemyDisplayName(cue.actorName.trim()):undefined;
- const target=cue.targetName?dungeonEnemyDisplayName(cue.targetName.trim()):undefined;
+ const who=(name:string|undefined,id:string|undefined)=>{const shown=name?dungeonEnemyDisplayName(name.trim()):undefined;return shown&&isEnemy(id)?gapText(language,shown)??shown:shown;};
+ const actor=who(cue.actorName,cue.actorId);
+ const target=who(cue.targetName,cue.targetId);
  const ability=cue.abilityName?seasonalBossDisplayName(language,dungeonEnemyAbilityDisplayName(cue.abilityName.trim())):undefined;
  const amount=cue.amount===undefined?'':' · '+Math.round(cue.amount);
  const suffix=cue.outcome==='critical'?' · '+render(language,'CRIT'):'';

@@ -85,7 +85,7 @@ export function GuildPveEncounterCard({row,state,guildRewards=[],numberMode='abb
    <Image accessible={false} source={guildRaidBossArtwork[presentation.visualKey]} fadeDuration={0} resizeMode="contain" style={[s.bossArt,compact&&s.bossArtCompact]}/>
    <View style={s.heroCopy}>
     <Text style={s.bossTitle}>{contentText(language,presentation.bossTitle)}</Text>
-    <Text accessibilityRole="header" style={s.bossName}>{presentation.bossName}</Text>
+    <Text accessibilityRole="header" style={s.bossName}>{contentText(language,presentation.bossName)}</Text>
     <View accessibilityRole="progressbar" accessibilityLabel={st('Boss health')} accessibilityValue={{min:0,max:100,now:Math.round(hpLeft),text:`${n(view.remaining)} / ${n(row.maxHp)} ${unitLabel(language,'HP')}`}} style={s.hpStripes}>{Array.from({length:20},(_,index)=><View key={index} accessible={false} style={[s.hpStripe,{backgroundColor:index<hpStripes?accent:'rgba(255,255,255,.14)'}]}/>)}</View>
     <View style={[s.row,compact&&s.stack]}><Text style={s.heroMeta}><Text style={s.heroMetaStrong}>{st('{percent}% HP left',{percent:Math.round(hpLeft)})}</Text> · {n(view.remaining)} / {n(row.maxHp)} {unitLabel(language,'HP')}</Text><Text style={s.heroMeta}>{st('{count} contributors',{count:n(row.contributors)})}</Text></View>
    </View>
@@ -118,7 +118,7 @@ export function GuildPveEncounterCard({row,state,guildRewards=[],numberMode='abb
    </Pressable>:null}
    <View style={[s.partySection,{borderColor:C.line}]}>
     <Text accessibilityRole="header" style={[s.sectionTitle,{color:C.text}]}>{st('Your battle party')}</Text>
-    <View style={s.party}><View style={[s.portrait,{backgroundColor:C.panel2}]}>{state?.character?<Image accessible={false} source={classIconArtwork[state.character.classId]} style={s.portraitArt}/>:<UiIcon name="character" size={34}/>}</View><View style={[s.portrait,{backgroundColor:C.panel2}]}>{companionArt?<Image accessible={false} source={companionArt} resizeMode="contain" style={s.portraitArt}/>:<UiIcon name="companions" size={30} muted/>}</View><View style={s.flex}><Text style={[s.partyName,{color:C.text}]}>{state?.character?.name??st('Your character')}</Text><Text style={[s.meta,{color:C.muted}]}>{companion?.name??st('No companion equipped')}</Text></View></View>
+    <View style={s.party}><View style={[s.portrait,{backgroundColor:C.panel2}]}>{state?.character?<Image accessible={false} source={classIconArtwork[state.character.classId]} style={s.portraitArt}/>:<UiIcon name="character" size={34}/>}</View><View style={[s.portrait,{backgroundColor:C.panel2}]}>{companionArt?<Image accessible={false} source={companionArt} resizeMode="contain" style={s.portraitArt}/>:<UiIcon name="companions" size={30} muted/>}</View><View style={s.flex}><Text style={[s.partyName,{color:C.text}]}>{state?.character?.name??st('Your character')}</Text><Text style={[s.meta,{color:C.muted}]}>{contentText(language,companion?.name)||st('No companion equipped')}</Text></View></View>
    </View>
    {!onAttempt&&view.canContribute&&onCombat?<GameButton tone="secondary" title={st('Go hunting')} onPress={onCombat}/>:null}
    {!row.eligible?<Text style={[s.detail,{color:C.warning}]}>{row.kind==='event'?st('Join a guild to participate in the active festival boss.'):st('This encounter has a fixed roster. New members join the next encounter.')}</Text>:row.damage>=row.maxHp&&view.open&&row.personalDamage<1000?<Text style={[s.detail,{color:accent}]}>{st('Boss defeated! You can still contribute before the battle deadline to qualify for rewards.')}</Text>:null}

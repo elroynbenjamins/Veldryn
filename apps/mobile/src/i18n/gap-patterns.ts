@@ -114,16 +114,20 @@ function eventBonus(language:Target,english:string,row:RowReader):string|undefin
 }
 
 /** Authored sentences around one name. The row is keyed by the template itself, so translators see and own the wording.
- * `name` is looked up as a row and otherwise kept: monsters, regions, pets and equipment stay English on purpose. */
+ * The caller translates `name`; regions, classes and people stay English on purpose. */
 export const NAME_TEMPLATES=[
  '{name} Blueprint','Drop from {name}','Epic drop from {name}','A permanent {name} pet collectible.','A permanent {name} Dungeon Marks collectible.',
- 'Dungeon Marks Shop · {name}','World Sigil Shop · {name}','{name} name color','{name} name style',
+ 'Dungeon Marks Shop · {name}','World Sigil Shop · {name}','{name} name color','{name} name style','{name} Echo',
 ] as const;
 const NAME_PATTERNS=NAME_TEMPLATES.map(template=>({template,pattern:new RegExp('^'+template.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace('{name}','(.+?)')+'$')}));
-function namedSentence(english:string,row:RowReader):string|undefined{
+function namedSentence(english:string,row:RowReader,translateName:(name:string)=>string):string|undefined{
  for(const {template,pattern} of NAME_PATTERNS){
   const match=pattern.exec(english),translated=match?row(template):undefined;
-  if(match&&translated!==undefined)return fill(translated,{name:row(match[1])??match[1]});
+  if(!match||translated===undefined)continue;
+  const name=translateName(match[1]);
+  // The echo of a dungeon enemy: "Road Reaver Echo". Around a word that is no name, "Echo" is something else.
+  if(template==='{name} Echo'&&name===match[1])continue;
+  return fill(translated,{name});
  }
  return undefined;
 }
@@ -143,10 +147,10 @@ function numeralSentence(language:Target,english:string,row:RowReader):string|un
 }
 
 /** The translation of a composed text, or undefined when no pattern or template row covers it. */
-export function patternText(language:Language,english:string,row:RowReader):string|undefined{
+export function patternText(language:Language,english:string,row:RowReader,translateName=(name:string)=>row(name)??name):string|undefined{
  if(language==='en')return undefined;
  return setBonus(language,english)??raises(language,english)??gemName(language,english,row)??eventBonus(language,english,row)
-  ??numeralSentence(language,english,row)??namedSentence(english,row);
+  ??numeralSentence(language,english,row)??namedSentence(english,row,translateName);
 }
 
 /** The rows a composed text is built from, for the coverage check: adding exactly these translates it. */

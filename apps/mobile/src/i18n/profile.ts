@@ -1,3 +1,4 @@
+import {properName} from './gap-fill';
 import {idText} from './indonesian';
 import {portuguese} from './pt-br';
 import {rewardSourceLabel} from '../core/activity-target-label';
@@ -1049,7 +1050,7 @@ export function profileError(language:Language,error:unknown,fallback:ProfileKey
   const message=error instanceof Error?error.message:'';
   if(Object.prototype.hasOwnProperty.call(profileTranslationRows,message))return profileText(language,message);
   const missing=/^Missing (.+) in Inventory or Bank$/.exec(message);
-  return missing?profileT(language,'Missing {name} in Inventory or Bank',{name:missing[1]}):profileT(language,fallback);
+  return missing?profileT(language,'Missing {name} in Inventory or Bank',{name:properName(language,missing[1])}):profileT(language,fallback);
 }
 /** Adapts only generated unlock-source and set-description fields, never a profile bio/title. */
 export function profileSourceText(language:Language,source:string):string{

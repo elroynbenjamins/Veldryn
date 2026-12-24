@@ -99,7 +99,7 @@ export function ProfileAudiencePreviewModal({visible,state,identityDraft,onClose
       <View style={s.card}>
        <Text style={s.section}>{profileT(language,"PROFILE HIGHLIGHTS")}</Text>
        <PreviewRow stack={stackLayout} label={profileT(language,"Favorite skill")} value={profileText(language,words(profile.favoriteSkillId))}/>
-       <PreviewRow stack={stackLayout} label={profileT(language,"Favorite companion")} value={companion??profileText(language,"Not selected")}/>
+       <PreviewRow stack={stackLayout} label={profileT(language,"Favorite companion")} value={contentText(language,companion)||profileText(language,"Not selected")}/>
        <PreviewRow stack={stackLayout} label={profileT(language,"Achievements")} value={achievements.length?achievements.join(' · '):profileText(language,"No featured achievements")}/>
        <PreviewRow stack={stackLayout} label={profileT(language,"Personal records")} value={records.length?records.join(' · '):profileText(language,"No featured records")}/>
        <PreviewRow stack={stackLayout} label={profileT(language,"Collection")} value={collections.length?collections.join(' · '):profileText(language,"No featured collectibles")}/>

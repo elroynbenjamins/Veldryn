@@ -319,11 +319,11 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
     {undoToken&&fullSetPort?.undo?<Pressable accessibilityRole="button" disabled={fullSetBusy||badges.busy} onPress={undoSet} style={[s.quickChoice,s.tileOn]}><Text style={s.rowName}>{profileText(language,'Undo last Luxe equip')}</Text></Pressable>:null}
     {pendingLuxe.map(set=><View key={set.id} style={[s.quickRow,{borderColor:set.accent}]}><Text style={s.rowName}>{set.name}</Text><Text style={s.rowMeta}>{profileText(language,'Ownership verified. Equip unavailable until the server appearance is synchronized.')}</Text></View>)}
     {quickSets.map(set=><View key={set.id} style={[s.quickRow,{borderColor:set.accent}]}>
-     <Text style={s.rowName}>{set.name}</Text>
+     <Text style={s.rowName}>{contentText(language,set.name)}</Text>
      <View style={s.quickChoices}>
       {set.choices.map(choice=>{
        const equipped=fullSetPort&&choice.namePresetId?(ultraLuxeFullSetEquipped(selection,choice.patch,set.id,fullSetPort.names,{accountId,characterId:character.id})&&badges.accountId===accountId&&badges.equippedBadgeId===luxeFullSetBadge(set.id)):quickSetEquipped(selection,choice);
-       return <Pressable key={choice.id} accessibilityRole="button" accessibilityLabel={set.name+', '+choice.name+', '+profileT(language,equipped?"Equipped":"Equip set")}
+       return <Pressable key={choice.id} accessibilityRole="button" accessibilityLabel={contentText(language,set.name)+', '+choice.name+', '+profileT(language,equipped?"Equipped":"Equip set")}
         accessibilityState={{selected:equipped,disabled:equipped||fullSetBusy}} disabled={equipped||fullSetBusy} onPress={()=>equipSet(set.id,choice.id,set.name)}
         style={({pressed})=>[s.quickChoice,equipped&&s.tileOn,pressed&&s.pressed]}>
         {set.choices.length>1?<Text style={s.quickChoiceName}>{choice.name}</Text>:null}
@@ -350,7 +350,7 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
       accessibilityHint={row.unlocked?profileT(language,"Try it on"):profileT(language,"Open the unlock source")} onPress={()=>selectRow(row)}
       style={({pressed})=>[s.titleRow,(live.title===row.name||picked?.id===row.id)&&s.titleRowOn,pressed&&s.pressed]}>
      <View style={s.flex}>
-      <Text style={[s.rowName,!row.unlocked&&s.lockedText,row.unlocked&&ownedUltraLuxeTitleColor(state,row.name,C.dark)?{color:ownedUltraLuxeTitleColor(state,row.name,C.dark)}:undefined]}>{row.name}</Text>
+      <Text style={[s.rowName,!row.unlocked&&s.lockedText,row.unlocked&&ownedUltraLuxeTitleColor(state,row.name,C.dark)?{color:ownedUltraLuxeTitleColor(state,row.name,C.dark)}:undefined]}>{contentText(language,row.name)}</Text>
       <Text numberOfLines={2} style={s.rowMeta}>{row.unlocked?profileText(language,row.group):profileSourceText(language,row.sourceLabel??'')+' · '+profileSourceText(language,row.sourceDetail??'')}</Text>
      </View>
      {live.title===row.name?<Text style={s.equippedMark}>{profileT(language,"EQUIPPED")}</Text>
@@ -412,8 +412,8 @@ const WardrobeTile=memo(function WardrobeTile({row,width,equipped,tryingOn,onPre
    {!row.unlocked&&row.lockTag?<View style={s.source}><Text numberOfLines={1} style={s.sourceText}>{contentText(language,row.lockTag)}</Text></View>:null}
   </View>
   {collection?<View style={s.tileName}>
-   <Text numberOfLines={1} style={s.tileCollection}>{collection.short}</Text>
-   <Text numberOfLines={1} style={[s.tilePiece,!row.unlocked&&s.lockedText]}>{collection.item}</Text>
+   <Text numberOfLines={1} style={s.tileCollection}>{contentText(language,collection.short)}</Text>
+   <Text numberOfLines={1} style={[s.tilePiece,!row.unlocked&&s.lockedText]}>{contentText(language,collection.item)}</Text>
   </View>:<Text numberOfLines={2} style={[s.tileName,!row.unlocked&&s.lockedText]}>{contentText(language,row.name)}</Text>}
   {equipped||tryingOn||!row.unlocked?<Text numberOfLines={1} style={s.tileMeta}>{status}</Text>:null}
  </Pressable>;

@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {useMemo,useState} from 'react';
 import {Image,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import {UiIcon} from '../components/UiIcon';
@@ -41,7 +42,7 @@ export function NewUnlocksScreen({language,entries,onCustomize}:{language:Langua
        const content=<>
          <View style={s.mark}>{art?<Image accessible={false} source={art} fadeDuration={0} resizeMode={row.kind==='background'?'cover':'contain'} style={[s.art,row.kind==='background'&&s.backgroundArt]}/>:<UiIcon name={icons[row.kind]} size={27}/>}</View>
          <View style={s.flex}>{row.kind!=='pet'?<Text style={s.kind}>{row.kind==='emote'||row.kind==='guild_cosmetic'?t(labels[row.kind]):profileText(language,labels[row.kind])}</Text>:null}
-           <Text style={s.name} numberOfLines={canExpand&&!isExpanded?2:undefined}>{unlockInboxDisplayName(row)}</Text>
+           <Text style={s.name} numberOfLines={canExpand&&!isExpanded?2:undefined}>{contentText(language,unlockInboxDisplayName(row))}</Text>
            {isExpanded?<Text style={s.detail}>{detail}</Text>:null}
          </View><View style={s.end}><Text style={s.date}>{new Date(row.unlockedAtMs).toLocaleDateString(language)}</Text>{canExpand?<Text style={s.chevron}>{isExpanded?'⌃':'⌄'}</Text>:null}</View>
        </>;

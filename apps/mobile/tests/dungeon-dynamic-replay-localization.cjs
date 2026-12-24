@@ -76,7 +76,7 @@ const combat=fs.readFileSync(path.join(root,'DungeonCombatStage.tsx'),'utf8');
 const routes=fs.readFileSync(path.join(root,'DungeonRouteChoices.tsx'),'utf8');
 const run=fs.readFileSync(path.join(root,'CoopRunOverview.tsx'),'utf8');
 for(const marker of [
- 'localizedDungeonPlaybackCue(language,currentCue)', 'localizedDungeonPlaybackCue(language,cue)',
+ 'localizedDungeonPlaybackCue(language,currentCue,isEnemy)', 'localizedDungeonPlaybackCue(language,cue,isEnemy)',
  'localizedDungeonCueType(language,currentCue?.type??(pending?undefined:replay.reason))',
  "dungeonDynamicUiText(language,'{count} combat events'",
  "dungeonDynamicUiText(language,'{count} recent'",

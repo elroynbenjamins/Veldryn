@@ -1,5 +1,14 @@
 # Localization status
 
+## Names: what is translated and what stays English
+
+Translated: gear, equipment sets, monsters and bosses, enemy attacks, events, cosmetics, titles, pets and companions. English in every language: zones and regions, the nine class names, people, brands and the game's name. What players type (their own names, own titles, Guild names) is never translated.
+
+- **Gear** is composed from two halves in `src/i18n/gear-names/<language>.ts`: `TYPES` (`'Tower Shield':'Turmschild'`), `THEMES` with `{type}` exactly once (`'Last Gate':'{type} des Letzten Tores'`) and `FULL` for complete names that the pattern reads badly. If either half is missing the whole name stays English. A new item type also goes into `GEAR_TYPES` in `src/i18n/gear-names.ts`.
+- **Every other name** is a row in `src/i18n/gap-rows/<language>-names.ts`, keyed by the exact English name. A row that repeats the English text keeps the name on purpose.
+- Screens show a name through `contentText(language,name)`, `localizedItemName(language,itemId)` or `profileTitleText`. Saves, requests, artwork keys and comparisons keep the English name. Name searches use `matchesName`, which accepts the shown and the English name.
+- `node tools/validate-localization-coverage.mjs --todo <dir>` lists missing rows, missing gear halves and translated sentences that still use the English form of a name. `tests/gear-names.cjs` checks every gear name in every language.
+
 ## November 14, 2026: Russian authored Companion combat skills and Trial names
 
 - Localized **38 Combat Companion active ability names, 38 Bond traits, 58 authored technique names, 22 Trial attack/phase names, and 16 authored combat descriptions** that previously used English in Russian display paths.

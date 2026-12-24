@@ -1,3 +1,4 @@
+import {profileTitleText} from '../i18n/profile-title-text';
 import {contentText} from '../i18n/content-text';
 import {useMemo} from 'react';
 import {StyleSheet,Text,View} from 'react-native';
@@ -30,7 +31,7 @@ export function CompactPlayerIdentity({
   <View style={s.copy}>
    <View style={s.nameRow}><View style={s.nameWrap}><GuildTaggedPlayerName name={name} badges={guild?undefined:badges} accountId={guild?undefined:accountId} guildTag={guildTag} tagColorId={guildTagColorId} style={s.name}/></View>{rolePresentation?<View style={[s.rolePill,roleStyle]}><Text style={[s.roleText,rolePresentation.tone==='gold'&&s.roleTextGold,rolePresentation.tone==='info'&&s.roleTextInfo]}>{contentText(language,rolePresentation.label).toUpperCase()}</Text></View>:null}</View>
    {(characterName||className||level)?<Text numberOfLines={1} style={s.character}>{compactCharacterSummary(characterName??name,className,level,(source,params)=>contentText(language,source,params))}</Text>:null}
-   {profileTitle?<Text numberOfLines={1} style={s.title}>“{profileTitle}”</Text>:null}
+   {profileTitle?<Text numberOfLines={1} style={s.title}>“{profileTitleText(language,profileTitle)}”</Text>:null}
    {(status||hint)?<View style={s.metaRow}>{status?<View style={s.statusRow}><View accessible={false} style={[s.statusDot,{backgroundColor:statusColor}]}/><Text numberOfLines={1} style={[s.status,statusStyle]}>{sentence(status)}</Text></View>:null}{hint?<Text numberOfLines={1} style={s.hint}>{sentence(hint)}</Text>:null}</View>:null}
   </View>
  </View>;

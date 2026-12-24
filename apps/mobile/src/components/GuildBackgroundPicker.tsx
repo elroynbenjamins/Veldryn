@@ -16,7 +16,7 @@ export const GuildBackgroundPicker=memo(function GuildBackgroundPicker({selected
   return <Pressable key={row.id} accessibilityRole="button" accessibilityLabel={st(row.name)} accessibilityState={{selected:selected===row.id,disabled:locked}} disabled={locked} onPress={()=>onSelect(row.id)} style={[s.choice,{backgroundColor:C.panel2,borderColor:selected===row.id?C.accent:C.line},!unlocked&&{opacity:.55}]}>
    <View style={[s.art,{backgroundColor:C.stage}]}>{sources?<CardBackground sources={sources}/>:null}</View>
    <Text style={[s.name,{color:C.text}]}>{st(row.name)}</Text>
-   <Text style={[s.meta,{color:C.muted}]}>{unlocked?st('Available')+(isFrostfallGuildCosmetic(row.id)?' · Frostfall 2026':''):contentText(language,guildCosmeticUnlockLabel(row.unlock))}</Text>
+   <Text style={[s.meta,{color:C.muted}]}>{unlocked?st('Available')+(isFrostfallGuildCosmetic(row.id)?' · '+contentText(language,'Frostfall 2026'):''):contentText(language,guildCosmeticUnlockLabel(row.unlock))}</Text>
   </Pressable>;
  })}</View>;
 });

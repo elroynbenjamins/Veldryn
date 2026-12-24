@@ -261,7 +261,7 @@ export function CoopDungeonDetails({language,dungeon,currentLevel,currentPower=0
     </View>:null}
     {dungeon.bossVariants.length?<Text style={s.copy}>{a('Each eligible successful boss clear rolls these rewards separately. The recipe unlocks automatically when claimed.')}</Text>:null}
     {dungeon.bossVariants.map(boss=><View key={boss.bossId} style={s.bossPool}>
-     <View style={s.modeHead}><Text style={[s.levels,s.flex]}>{boss.name}</Text><StateChip label={boss.chancePercent+'% '+a('boss chance')}/></View>
+     <View style={s.modeHead}><Text style={[s.levels,s.flex]}>{contentText(language,boss.name)}</Text><StateChip label={boss.chancePercent+'% '+a('boss chance')}/></View>
      <Text style={s.lootDetail}>{a('Possible Grade III gem families')}</Text>
      <View style={s.gemFamilyGrid}>{boss.gemFamilies.map(family=><View key={family} style={s.gemFamilyChip}><GemArtwork itemId={`gem:${family}:g3`} size={28} framed={false}/><Text style={s.gemFamilyLabel}>{contentText(language,mobileGemFamilyV1(family)?.name??family.replace(/^(effect_|stat_)/,'').replace(/_/g,' '))}</Text></View>)}</View>
     </View>)}

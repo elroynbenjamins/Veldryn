@@ -141,13 +141,15 @@ export function masteryBrowserRegions(rows:readonly MasteryBrowserRow[]){
 }
 export type MasteryBrowserStatus='all'|'progress'|'mastered'|'untrained';
 export type MasteryBrowserSort='rank'|'next'|'name';
-export interface MasteryBrowserQuery{query?:string;groupId?:string;regionId?:string;status?:MasteryBrowserStatus;sort?:MasteryBrowserSort}
+export interface MasteryBrowserQuery{query?:string;groupId?:string;regionId?:string;status?:MasteryBrowserStatus;sort?:MasteryBrowserSort;
+ /** The text as the player reads it. Search matches it and still the English one; sorting by name follows it. */
+ shown?:(text:string)=>string}
 export function masteryBrowserFiltered(rows:readonly MasteryBrowserRow[],options:MasteryBrowserQuery={}):MasteryBrowserRow[]{
- const {query='',groupId,regionId,status='all',sort='rank'}=options,needle=query.trim().toLowerCase();
+ const {query='',groupId,regionId,status='all',sort='rank',shown=text=>text}=options,needle=query.trim().toLowerCase();
  const filtered=rows.filter(row=>
   (!groupId||row.groupId===groupId)&&(!regionId||row.regionId===regionId)
   &&(status==='all'||(status==='mastered'?row.mastered:status==='progress'?row.trained&&!row.mastered:!row.trained))
-  &&(!needle||(row.name+' '+row.group+' '+(row.region??'')).toLowerCase().includes(needle)));
+  &&(!needle||[row.name,row.group,row.region??''].some(text=>text.toLowerCase().includes(needle)||shown(text).toLowerCase().includes(needle))));
  const remaining=(row:MasteryBrowserRow)=>row.mastered?Number.MAX_SAFE_INTEGER:row.pointsToNextRank;
- return filtered.sort((a,b)=>sort==='name'?a.name.localeCompare(b.name):sort==='next'?remaining(a)-remaining(b)||b.rank-a.rank:b.rank-a.rank||b.points-a.points||a.name.localeCompare(b.name));
+ return filtered.sort((a,b)=>sort==='name'?shown(a.name).localeCompare(shown(b.name)):sort==='next'?remaining(a)-remaining(b)||b.rank-a.rank:b.rank-a.rank||b.points-a.points||a.name.localeCompare(b.name));
 }

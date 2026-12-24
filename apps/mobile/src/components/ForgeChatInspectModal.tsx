@@ -25,7 +25,7 @@ export function ForgeChatInspectModal({row,onClose,reduceMotion=false}:{row:Live
  const single=row.items.length===1;
  const singleGear=single?forgeGear(row.items[0].itemId):undefined;
  return <GameModalSurface visible onClose={onClose} reduceMotion={reduceMotion} presentation="dialog" surfaceStyle={s.surface}>
-  <GameModalHeader title={single?row.forge.equipmentName:st('Crafted equipment ({count})',{count:row.items.length})} titleColor={single?rarityNameColor(row.forge.rarity,C.dark,C.text):C.text} onClose={onClose}/>
+  <GameModalHeader title={single?contentText(language,row.forge.equipmentName):st('Crafted equipment ({count})',{count:row.items.length})} titleColor={single?rarityNameColor(row.forge.rarity,C.dark,C.text):C.text} onClose={onClose}/>
   <Text style={s.meta}>{st('Crafted by {name}',{name:row.forge.characterName})}</Text>
   <ScrollView style={s.scroll} contentContainerStyle={s.content} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
    {row.items.map(entry=>{
@@ -39,7 +39,7 @@ export function ForgeChatInspectModal({row,onClose,reduceMotion=false}:{row:Live
      <View style={s.itemHeading}>
       {gear&&<EquipmentArtwork item={gear} rarity={entry.forge.rarity} size={48} framed/>}
       <View style={s.itemCopy}>
-       {!single&&<Text style={[s.name,{color}]}>{entry.forge.equipmentName}</Text>}
+       {!single&&<Text style={[s.name,{color}]}>{contentText(language,entry.forge.equipmentName)}</Text>}
        <Text style={[s.meta,{color,fontWeight:'700'}]}>{contentText(language,rarityMeta(entry.forge.rarity).label)}</Text>
        <Text style={s.meta}>{st('Quality')} {entry.forge.quality}/100</Text>
       </View>

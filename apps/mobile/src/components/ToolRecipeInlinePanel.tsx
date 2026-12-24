@@ -45,7 +45,7 @@ export function ToolRecipeInlinePanel({state,tool,blueprintDestination,onNavigat
     </View>
     {!learned&&tool.blueprint&&!blueprintHeld?<View style={s.sourcePanel}>
       <View style={s.grow}>
-        <Text style={s.itemName}>{monster?monster.name:gt("Blueprint source unavailable")}</Text>
+        <Text style={s.itemName}>{monster?contentText(language,monster.name):gt("Blueprint source unavailable")}</Text>
         {monster?<Text style={s.muted}>{monster.zone}{drop?" · "+(drop.chance*100).toFixed(drop.chance<.01?2:1)+"%":""}</Text>:null}
       </View>
       {blueprintDestination&&onNavigate?<GameButton compact tone="secondary" title={gt("Hunt source")} onPress={()=>onNavigate(blueprintDestination)}/>:null}

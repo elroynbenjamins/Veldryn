@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {visualText} from '../i18n/visuals';
 import {useMemo} from 'react';
@@ -24,7 +25,7 @@ export function MonsterPortraitFrame({monster,size=96,active=false,framed=true,r
   const scale=useMemo(()=>pulse.interpolate({inputRange:[0,.5,1],outputRange:[1,1.035,1]}),[pulse]);
   const glow=useMemo(()=>pulse.interpolate({inputRange:[0,.5,1],outputRange:[.08,.28,.08]}),[pulse]);
   const shade=silhouette?{tintColor:'#04080C'}:undefined;
-  return <Animated.View accessibilityLabel={tr('{name} pixel portrait',{name:monster.name})} style={[s.frame,!framed&&s.unframed,{width:size,height:size,borderColor:active?C.accent:accent},active&&framed&&s.active,{transform:[{scale}]}]}>
+  return <Animated.View accessibilityLabel={tr('{name} pixel portrait',{name:contentText(language,monster.name)})} style={[s.frame,!framed&&s.unframed,{width:size,height:size,borderColor:active?C.accent:accent},active&&framed&&s.active,{transform:[{scale}]}]}>
     {portrait?<Image source={portrait} resizeMode="contain" fadeDuration={0} style={[{width:size-10,height:size-10},shade]}/>:activeCell?<View style={{width:size-10,height:size-10,overflow:'hidden'}}><Image source={activeAtlas} resizeMode="stretch" fadeDuration={0} style={[{position:'absolute',width:(size-10)/activeCellSize*activeSheetSize,height:(size-10)/activeCellSize*activeSheetSize,left:-activeCell.column*(size-10),top:-activeCell.row*(size-10)},shade]}/></View>:<View style={[s.fallback,{width:size-10,height:size-10,borderColor:accent}]}><Text style={[s.fallbackMark,{color:accent}]}>{monster.name.slice(0,1).toUpperCase()}</Text></View>}
     {motion&&<Animated.View pointerEvents="none" style={[s.activeGlow,{opacity:glow}]}/>}
     {framed&&<View style={[s.level,{backgroundColor:accent}]}><Text style={s.levelText}>{monster.boss?tr('BOSS'):tr('LV {level}',{level:monster.level})}</Text></View>}

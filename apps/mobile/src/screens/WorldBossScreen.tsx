@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 /**
  * World Boss — the live event screen.
  *
@@ -267,7 +268,7 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
  const finishEarlier=(event:WorldBossLiveEarlier)=>run('earlier:'+event.eventId,async()=>{
   const settled=await once('earlier:'+event.eventId,'attack',requestId=>api.attack(event.eventId,requestId,null,pick.current),event.pendingRequestId);
   await settle(settled.view,false);
-  if(alive.current)setNotice(n(settled.receipt.creditedDamage)+' '+t('damage dealt to {boss}',{boss:WORLD_BOSS_PRESENTATION[event.bossId].name}));
+  if(alive.current)setNotice(n(settled.receipt.creditedDamage)+' '+t('damage dealt to {boss}',{boss:contentText(language,WORLD_BOSS_PRESENTATION[event.bossId].name)}));
  });
  const donate=(source:WorldBossLiveOverview,track:WorldBossLiveTrack)=>run('donate:'+track,async()=>{
   const given=await once('donate:'+track,'donate',requestId=>api.donate(source.eventId,requestId,track,pick.current));
@@ -340,7 +341,7 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
    const main=mainAction&&at===0?'cta' as const:'secondary' as const;
    const cache='WB64_'+CACHE_PREFIX[event.bossId]+'_CACHE',keys=event.chests.map(chest=>chest.sourceKey);
    return <View key={event.eventId} style={s.panel}>
-    <View style={s.row}><ItemArtwork itemId={cache} size={40}/><View style={s.flex}><Text style={s.value}>{WORLD_BOSS_PRESENTATION[event.bossId].name}</Text>
+    <View style={s.row}><ItemArtwork itemId={cache} size={40}/><View style={s.flex}><Text style={s.value}>{contentText(language,WORLD_BOSS_PRESENTATION[event.bossId].name)}</Text>
      <Text style={s.small}>{keys.length?event.chests.map(chest=>t(CHEST[chest.kind])).join(', '):live('One attack is not finished yet.')}</Text></View></View>
     {event.pendingRequestId?<>{keys.length?<Text style={s.small}>{live('One attack is not finished yet.')}</Text>:null}{button(t('Finish your attack'),()=>void finishEarlier(event),keys.length?'secondary':main,busy==='earlier:'+event.eventId)}</>:null}
     {keys.length?button(keys.length>1?t('Open {count} chests',{count:keys.length}):t('Open chest'),()=>void openChests(event.eventId,keys),main,busy==='chests:'+event.eventId||busy==='chest:'+keys[0]):null}
@@ -380,7 +381,7 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
  const canAttack=pending||(overview.open&&overview.attemptsLeft>0&&party.length>=2&&inDungeon.length===0);
  const hoursLeft=Math.max(0,Math.ceil((overview.endsAtMs-Date.now())/3_600_000));
  const cacheId='WB64_'+CACHE_PREFIX[overview.bossId]+'_CACHE';
- const attackLabel=overview.pendingRequestId?t('Finish your attack'):t('Attack {boss}',{boss:boss.name});
+ const attackLabel=overview.pendingRequestId?t('Finish your attack'):t('Attack {boss}',{boss:contentText(language,boss.name)});
  const unlimited=overview.unlimitedAttempts===true;
  const pips=unlimited?null:<View style={s.pips} accessible accessibilityLabel={t('Attempt {ordinal} of 3',{ordinal:Math.min(3,used+1)})}>
   {[0,1,2].map(i=><View key={i} style={[s.pip,i<used?s.pipUsed:s.pipLeft]}/>)}</View>;
@@ -394,7 +395,7 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
    <ScrollView contentContainerStyle={s.resultBody} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     <Text style={[s.kicker,s.centerText,{color:receipt.victory?C.good:C.bad}]}>{t(receipt.victory?'ATTEMPT {ordinal} · VICTORY':'ATTEMPT {ordinal} · DEFEAT',{ordinal:receipt.ordinal})}{receipt.survived?'':' · '+t('PARTY FELL')}</Text>
     <Text style={s.hugeNumber} accessibilityRole="header">{n(receipt.creditedDamage)}</Text>
-    <Text style={[s.small,s.centerText]}>{t('damage dealt to {boss}',{boss:boss.name})}</Text>
+    <Text style={[s.small,s.centerText]}>{t('damage dealt to {boss}',{boss:contentText(language,boss.name)})}</Text>
     <View style={s.tiles}>
      <View style={s.tile}><View style={s.inline}><WorldSigilIcon size={18}/><Text style={s.tileValue}>+{n(sigils)}</Text></View>
       <Text style={s.tileLabel}>{overview.sigilsThisEvent} / {overview.sigilCap}</Text></View>
@@ -455,7 +456,7 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
     {Array.from({length:PARTY_SLOTS},(_,i)=>{
      const member=party[i];
      if(!member)return null;
-     const companion=worldBossCompanionName(member.companionId),emblem=classEmblemIconArtwork[member.classId as ClassId];
+     const companion=contentText(language,worldBossCompanionName(member.companionId)??undefined),emblem=classEmblemIconArtwork[member.classId as ClassId];
      const role=member.role==='tank'?C.info:member.role==='support'?C.good:C.bad;
      return <View key={member.characterId} style={[s.slot,{borderTopColor:member.busy?C.line:role}]} accessible
       accessibilityLabel={[member.name,t('Level {level}',{level:member.level}),ROLE[member.role]?t(ROLE[member.role]):member.role,companion?t('Companion: {name}',{name:companion}):t('No companion'),member.build?t('Loadout: {name}',{name:member.build}):null,member.busy?t('In dungeon'):null].filter(Boolean).join(', ')}>
@@ -477,7 +478,7 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
       <Text style={[s.pickName,!on&&s.pickOff]} numberOfLines={1}>{row.name}</Text><Text style={s.slotMeta}>{row.level}</Text>
      </Pressable>;})}</View>
    </View>:null}
-   {party.map(member=>member.companionAway?<Text key={'away:'+member.characterId} style={s.warn}>{live('{name} is on a trip and will not fight.',{name:worldBossCompanionName(member.companionAway)??t('No companion')})}</Text>:null)}
+   {party.map(member=>member.companionAway?<Text key={'away:'+member.characterId} style={s.warn}>{live('{name} is on a trip and will not fight.',{name:contentText(language,worldBossCompanionName(member.companionAway)??undefined)||t('No companion')})}</Text>:null)}
    {party.map(member=>member.buildProblem?<Text key={'build:'+member.characterId} style={s.warn}>{live(BUILD_PROBLEM[member.buildProblem],{name:member.name})}</Text>:null)}
    {alone.length?<Text style={s.warn}>{t('{name} has no companion.',{name:alone.map(member=>member.name).join(', ')})}</Text>:null}
 
@@ -600,7 +601,7 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
    </View>;
   };
   return <>
-   <View style={s.row}><Text style={[s.sectionTitle,s.flex]}>{t('{boss} collection',{boss:boss.name})}</Text>
+   <View style={s.row}><Text style={[s.sectionTitle,s.flex]}>{t('{boss} collection',{boss:contentText(language,boss.name)})}</Text>
     <Text style={s.warn}>{t('Leaves in {days} d',{days:Math.ceil(view.rotatesInMs/86_400_000)})}</Text></View>
    <View style={s.cards}>{view.featured.map(card)}</View>
    <Text style={s.sectionTitle}>{title(t('ALWAYS AVAILABLE').toLocaleLowerCase())}</Text>
@@ -687,7 +688,7 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
     {art?<Image source={art.phase[overview.phase]??art.master} resizeMode="contain" style={s.heroArt} accessibilityIgnoresInvertColors/>:null}
     <View style={s.heroText}>
      <Text style={s.kicker} numberOfLines={1} adjustsFontSizeToFit>{t(boss.motif)} · {worldBossRegionName(language,boss.region).toLocaleUpperCase(language)}</Text>
-     <Text accessibilityRole="header" style={s.heroName}>{boss.name}</Text>
+     <Text accessibilityRole="header" style={s.heroName}>{contentText(language,boss.name)}</Text>
      <View style={s.rowGap}>
       <Text style={[s.pill,s.pillAccent]}>{overview.defeated?t('Residual Echo'):phaseName}</Text>
       {overview.open?<Text style={s.pill}>{t('Ends in {hours} h',{hours:hoursLeft})}</Text>:null}

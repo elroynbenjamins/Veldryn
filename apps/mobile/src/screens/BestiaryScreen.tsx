@@ -1,3 +1,5 @@
+import {matchesName} from '../i18n/name-search';
+import {contentText} from '../i18n/content-text';
 import {useMemo,useState} from 'react';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
@@ -51,7 +53,7 @@ export function BestiaryScreen({state}:{state:GameState}){
   if(filter==='known'&&!defeated)return false;
   if(filter==='unknown'&&known)return false;
   if(filter==='mastered'&&rank<30)return false;
-  return !trimmed||((known?row.monster.name+' '+(enemyFamilyForMonster(row.monster.id)?.name??''):'')+' '+zone.name+' '+region.name).toLocaleLowerCase(language).includes(trimmed);
+  return !trimmed||matchesName(language,known?[row.monster.name,enemyFamilyForMonster(row.monster.id)?.name,zone.name,region.name]:[zone.name,region.name],trimmed);
  })})).filter(zone=>zone.monsters.length>0)})).filter(region=>!autoExpand||region.zones.length>0),[regions,filter,trimmed,state,language]);
  const selected=allRows.find(row=>row.monster.id===detailId);
  const selectedKnown=!!selected&&(selected.entry.status!=='unknown'||selected.entry.masteryPoints>0);
@@ -103,7 +105,7 @@ export function BestiaryScreen({state}:{state:GameState}){
         const known=row.entry.status!=='unknown'||row.entry.masteryPoints>0;
         const defeated=row.entry.status==='defeated'||row.entry.masteryPoints>0;
         const rank=known&&!row.monster.boss?monsterMasteryGuidance(state,row.monster.id).rank:0;
-        return <Pressable key={row.monster.id} accessibilityRole="button" accessibilityLabel={known?row.monster.name:t('Unknown Creature')} accessibilityHint={t('Open creature details')} onPress={()=>setDetailId(row.monster.id)} style={({pressed})=>[s.monsterRow,pressed&&s.pressed]}>
+        return <Pressable key={row.monster.id} accessibilityRole="button" accessibilityLabel={known?contentText(language,row.monster.name):t('Unknown Creature')} accessibilityHint={t('Open creature details')} onPress={()=>setDetailId(row.monster.id)} style={({pressed})=>[s.monsterRow,pressed&&s.pressed]}>
          <View style={s.portrait}>{known?<MonsterPortraitFrame monster={row.monster} size={compact?43:48} framed={false} reduceMotion={state.settings.reduceMotion}/>:<Text style={s.unknownMark}>?</Text>}</View>
          <View style={s.flex}><Text numberOfLines={1} style={s.monsterName}>{known?translated(row.monster.name):t('Unknown Creature')}</Text><Text numberOfLines={1} style={s.meta}>{known?(row.monster.boss?t('Boss'):t('Lv {value0}',{value0:row.monster.level}))+' · '+(defeated?t('Defeated'):t('Discovered')):t('Not discovered')}</Text></View>
          <View style={s.monsterRight}><View style={s.rankColumn}><Text style={[s.rank,rank===30&&s.complete]}>{row.monster.boss?t('BOSS'):known?'R'+rank+'/30':'—'}</Text>{known&&!row.monster.boss?<Text style={s.killsValue}>{number(row.entry.masteryPoints)}/{number(MONSTER_MASTERY_MAX_KILLS)}</Text>:null}</View><Text style={s.chevron}>›</Text></View>

@@ -1,3 +1,4 @@
+import {unitLabel} from '../i18n/unit-labels';
 import {textD} from '../i18n/screen-copy-d';
 import {localizedItemName} from '../i18n/starter-item-names';
 import {useGameplayText} from '../i18n/gameplay';
@@ -68,7 +69,7 @@ export function ActivityCard({title,kind,activity,cycleSeconds,capHours,preview,
     {preview.championEncounters?.count?<View style={s.champion}><Text style={s.championLabel}>{gt("CHAMPION ENCOUNTER")}</Text><Text style={s.championText}>{t(preview.championEncounters.count===1?'{count} champion defeated · +{xp} XP · +{gold} gold':'{count} champions defeated · +{xp} XP · +{gold} gold',{count:preview.championEncounters.count,xp:formatGameNumber(preview.championEncounters.bonusXp,numberMode,language),gold:formatGameNumber(preview.championEncounters.bonusGold,numberMode,language)})}</Text></View>:null}
     <View style={s.rewardRow}>
       <View><Text style={s.rewardNumber}>{formatGameNumber(readyCount,numberMode,language)}</Text><Text style={s.rewardLabel}>{t(rewardLabel[kind])}</Text></View>
-      <View style={s.totals}><Text style={s.xp}>+{formatGameNumber(preview.xp,numberMode,language)} XP</Text>{preview.gold>0&&<Text style={s.gold}>{t('+{gold} gold',{gold:formatGameNumber(preview.gold,numberMode,language)})}</Text>}</View>
+      <View style={s.totals}><Text style={s.xp}>+{formatGameNumber(preview.xp,numberMode,language)} {unitLabel(language,'XP')}</Text>{preview.gold>0&&<Text style={s.gold}>{t('+{gold} gold',{gold:formatGameNumber(preview.gold,numberMode,language)})}</Text>}</View>
     </View>
     {!loot&&!hasRewards&&<Text style={s.emptyLoot}>{gt("Keep this activity running to earn your first reward.")}</Text>}
     {capped&&!preview.stoppedReason&&<View style={s.stopNotice}><Text style={s.noticeLabel}>{gt("STORAGE FULL")}</Text><Text style={s.capNotice}>{gt("Offline storage is full. Collect now to resume earning.")}</Text></View>}

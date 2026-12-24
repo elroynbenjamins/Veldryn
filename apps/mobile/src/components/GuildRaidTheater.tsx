@@ -1,3 +1,4 @@
+import {unitLabel} from '../i18n/unit-labels';
 import {memo,useEffect,useRef,useState} from 'react';
 import {useMusicOverride} from '../storage/audio';
 import {AccessibilityInfo,ActivityIndicator,Animated,AppState,Easing,Image,ImageBackground,StyleSheet,Text,View,useWindowDimensions,type ImageSourcePropType} from 'react-native';
@@ -114,8 +115,8 @@ export function GuildRaidTheater({row,state,language,numberMode,stageArt,bossArt
    <View style={s.flex}><Text style={[s.meta,{color:C.muted,textAlign:'right'}]}>{st('This attempt')}</Text><Text style={[s.attemptTotal,{color:accent}]} numberOfLines={1}>{pending?'—':row.lastAttemptDamage!=null?`${n(row.lastAttemptDamage)}`:'—'}</Text></View>
   </View>}>
   <View style={s.content}>
-   <View style={s.sectionHead}><Text style={[s.section,{color:C.muted}]}>{st('ENEMIES')}</Text><Text style={[s.meta,{color:C.text,fontWeight:'700'}]}>{n(view.remaining)} / {n(row.maxHp)} HP</Text></View>
-   <View accessibilityRole="progressbar" accessibilityLabel={st('Boss health')} accessibilityValue={{min:0,max:100,now:Math.round(hpLeft),text:`${n(view.remaining)} / ${n(row.maxHp)} HP`}} style={[s.hpTrack,{backgroundColor:C.panel2}]}>
+   <View style={s.sectionHead}><Text style={[s.section,{color:C.muted}]}>{st('ENEMIES')}</Text><Text style={[s.meta,{color:C.text,fontWeight:'700'}]}>{n(view.remaining)} / {n(row.maxHp)} {unitLabel(language,'HP')}</Text></View>
+   <View accessibilityRole="progressbar" accessibilityLabel={st('Boss health')} accessibilityValue={{min:0,max:100,now:Math.round(hpLeft),text:`${n(view.remaining)} / ${n(row.maxHp)} ${unitLabel(language,'HP')}`}} style={[s.hpTrack,{backgroundColor:C.panel2}]}>
     <View style={{height:'100%',width:`${hpLeft}%` as `${number}%`,backgroundColor:C.bad}}/>
    </View>
    <ImageBackground source={stageArt} fadeDuration={0} resizeMode="cover" style={[s.arena,{height:arenaHeight,borderColor:arenaTint}]} imageStyle={s.arenaArt}>

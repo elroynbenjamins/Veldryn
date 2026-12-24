@@ -1,3 +1,4 @@
+import {wordFitSize} from '../theme/word-fit';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {useGameplayText} from '../i18n/gameplay';
 import {accountDuration} from '../i18n/account';
@@ -204,7 +205,7 @@ export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onCh
     </View>
     <View style={navigationStyles.categoryGrid}>
       {sections.map(value=><Pressable key={value} accessibilityRole="button" accessibilityLabel={sectionLabel(value)} accessibilityHint={sectionDescription(value)} accessibilityState={{selected:section===value}} onPress={()=>setSection(value)} style={({pressed})=>[navigationStyles.categoryTile,germanSettingsWide&&navigationStyles.categoryTileWide,section===value&&navigationStyles.categorySelected,pressed&&s.pressed]}>
-        <Text numberOfLines={language==='de'||germanSettingsWide?undefined:1} style={[navigationStyles.categoryTileText,section===value&&navigationStyles.categorySelectedText]}>{sectionLabel(value)}</Text>
+        <Text numberOfLines={language!=='en'||germanSettingsWide?undefined:1} style={[navigationStyles.categoryTileText,{fontSize:wordFitSize(sectionLabel(value),12,14)},section===value&&navigationStyles.categorySelectedText]}>{sectionLabel(value)}</Text>
       </Pressable>)}
     </View>
     </View>

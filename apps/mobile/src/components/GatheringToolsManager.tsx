@@ -62,7 +62,7 @@ export function GatheringToolSwitchBar({state,skillId,onCommand,onManage}:{
    <GatheringToolArtwork itemId={(best??tools[0]).id} size={38}/>
    <View style={s.barCopy}>
     <Text style={s.eyebrow}>{gt('Tools').toLocaleUpperCase()}</Text>
-    <Text numberOfLines={2} style={[s.barSummary,{color:effects.count?C.good:C.warning}]}>
+    <Text numberOfLines={3} style={[s.barSummary,{color:effects.count?C.good:C.warning}]}>
      {effects.count
       ?gt('{count} active · {percent}% shorter action time',{count:effects.count,percent:gatheringToolPercent(totals.effectivePercent)})
       :gt('No tool equipped')+' · '+gt('Slower without tools')}
@@ -140,8 +140,8 @@ export function GatheringToolsModal({visible,state,initialSkillId,onClose,onComm
 
 function makeStyles(C:ThemeColors){return StyleSheet.create({
  bar:{gap:6,paddingHorizontal:8,paddingVertical:6,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},
- barRow:{flexDirection:'row',alignItems:'center',gap:8},
- barCopy:{flex:1,minWidth:0,gap:2},
+ barRow:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:8},
+ barCopy:{flex:1,minWidth:132,gap:2},
  eyebrow:{fontSize:10,lineHeight:14,fontWeight:'900',letterSpacing:.7,color:C.muted},
  barSummary:{fontSize:12,lineHeight:17,fontWeight:'800'},
  switchRow:{flexDirection:'row',alignItems:'stretch',gap:6},

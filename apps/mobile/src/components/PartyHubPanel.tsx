@@ -22,6 +22,7 @@ import {
   partyActivityLabel,
   PARTY_LANGUAGES,
   type PartyContractView,
+  type PartyFocus,
   type PersistentPartySummary,
   type RecruitmentCardView,
   type RecruitmentClientFilters,
@@ -80,6 +81,9 @@ export function PartyLockedNotice({level=PARTY_UNLOCK_LEVEL}:{level?:number}){
    <Text style={s.muted}>{st('Reach Level {level} to create or join a Party.',{level})}</Text>
  </View>;
 }
+
+/** Titles for a Party without its own name; word order differs per language, so each is one text. */
+const UNNAMED_PARTY:Record<ReturnType<typeof partyActivityLabel>|PartyFocus,string>={Casual:'Casual Party',Active:'Active Party',Tryhard:'Tryhard Party',combat:'Combat Party',skilling:'Skilling Party',mixed:'Mixed Party'};
 
 export function PartyHubPanel(props: PartyHubPanelProps){
  const st=useSocialText(),pt=usePartyProgressUiText(),language=useGameLanguage(),C=useGameTheme(),s=React.useMemo(()=>makeStyles(C),[C]);
@@ -142,8 +146,8 @@ export function PartyHubPanel(props: PartyHubPanelProps){
      {title:'Find or create a Party',body:'Create or find a Party.',detail:'Create a Party or post in Recruitment.'}} header={inParty&&!props.dedicated?<View accessibilityRole="tablist" style={s.browseTabs}><BrowseChip label={st('My Party')} selected={section==='party'} onPress={()=>setSection('party')}/><BrowseChip label={st('Recruitment')} selected={section==='find'} onPress={()=>setSection('find')}/></View>:undefined} showReplay={false}/>
   {inParty&&section==='party'?<>
    {(!props.dedicated||props.activeView!=='Contracts')?<View style={s.summaryCard}>
-    <View style={s.between}><View style={s.flex}><Text style={s.eyebrow}>{st('ACTIVE PARTY')}</Text><Text style={s.sectionTitle}>{namedParty??(socialLabel(language,partyActivityLabel(preferences.activityLevel))+' '+st('Party'))}</Text>{!namedParty&&canManageParty?<Text style={s.muted}>{st('Choose a unique Party name in Party options.')}</Text>:null}</View>
-      <Text style={[s.statusPill,openSpots===0?s.fullPill:s.openPill]}>{openSpots>0?st('{count} open spots',{count:openSpots}):st('Full')}</Text></View>
+    <View style={s.between}><View style={s.flex}><Text style={s.eyebrow}>{st('ACTIVE PARTY')}</Text><Text style={s.sectionTitle}>{namedParty??socialLabel(language,UNNAMED_PARTY[partyActivityLabel(preferences.activityLevel)])}</Text>{!namedParty&&canManageParty?<Text style={s.muted}>{st('Choose a unique Party name in Party options.')}</Text>:null}</View>
+      <Text style={[s.statusPill,openSpots===0?s.fullPill:s.openPill]}>{openSpots===1?st('{count} open slot',{count:openSpots}):openSpots>0?st('{count} open slots',{count:openSpots}):st('Full')}</Text></View>
     <View style={[s.actions,narrow&&s.actionsStack]}>{canManageParty&&openSpots>0?<View style={[s.actionFlex,narrow&&s.actionFlexNarrow]}><GameButton compact title={st('Find members')} onPress={()=>props.dedicated?props.onOpenRecruitment?.():(setBrowseMode('players'),setSection('find'))}/></View>:null}
       <View style={[s.actionFlex,narrow&&s.actionFlexNarrow]}><GameButton compact tone="secondary" title={props.invitationCount?st('Party options · {count}',{count:props.invitationCount}):st('Party options')} onPress={()=>setShowSettings(true)}/></View></View>
    </View>:null}
@@ -201,7 +205,7 @@ export function PartyHubPanel(props: PartyHubPanelProps){
   <GameModalSurface visible={showSettings&&inParty} presentation="sheet" onClose={()=>setShowSettings(false)} surfaceStyle={{maxHeight:windowHeight*.90}}>
    <GameModalHeader domain="social" eyebrow={st('ACTIVE PARTY')} title={st('Party options')} onClose={()=>setShowSettings(false)}/>
    <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.modalBody}>
-    <View style={s.optionSummary}><Text style={s.sectionTitle}>{namedParty??(socialLabel(language,props.party?.focus??'mixed')+' '+st('Party'))}</Text><Text style={s.muted}>{props.party?.members.length??0}/4 {st('Members')} · {openSpots} {st('open spots')}</Text><Text style={s.muted}>{socialLabel(language,partyActivityLabel(preferences.activityLevel))} · {languageLabel}{preferences.minimumLevel?' · '+partyMinimumLevelLabel(language,preferences.minimumLevel):''}</Text></View>
+    <View style={s.optionSummary}><Text style={s.sectionTitle}>{namedParty??socialLabel(language,UNNAMED_PARTY[props.party?.focus??'mixed'])}</Text><Text style={s.muted}>{props.party?.members.length??0}/4 {st('Members')} · {openSpots} {st('open spots')}</Text><Text style={s.muted}>{socialLabel(language,partyActivityLabel(preferences.activityLevel))} · {languageLabel}{preferences.minimumLevel?' · '+partyMinimumLevelLabel(language,preferences.minimumLevel):''}</Text></View>
     {(props.invitationCount??0)>0?props.partyInvitations:<Text style={s.muted}>{st('No pending invitations.')}</Text>}
     {canManageParty&&openSpots>0?<GameButton compact tone="secondary" title={st('Find members')} onPress={()=>{setShowSettings(false);if(props.dedicated)props.onOpenRecruitment?.();else{setBrowseMode('players');setSection('find');}}}/>:null}
 

@@ -1,3 +1,4 @@
+import {levelLabel} from '../i18n/unit-labels';
 import {contentText} from '../i18n/content-text';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {gameErrorText} from '../i18n/game-error-text';
@@ -125,8 +126,8 @@ export function GuildHallView({projection,loading=false,error='',onRefresh,activ
  ];
  // Hall level as tier stripes: one per level, the next level marked in quest gold.
  const renderHallProgress=()=> <View style={s.hero}>
-  <View style={s.between}><View style={s.flex}><Text style={s.heroTitle}>{stage}</Text><Text style={s.note}>{ui('{count} completed Guild Projects',{count:state.lifetimeProjectsCompleted})}</Text></View><View style={s.levelBadge}><Text style={s.level}>Lv {level}</Text><Text style={s.note}>/ 10</Text></View></View>
-  <View accessible accessibilityLabel={ui("Hall Progress")+' · Lv '+level+' / 10'} style={s.levelStripes}>{Array.from({length:10},(_,index)=><View key={index} style={[s.levelStripe,{backgroundColor:index<level?social:index===level?quest:C.panel2}]}/>)}</View>
+  <View style={s.between}><View style={s.flex}><Text style={s.heroTitle}>{stage}</Text><Text style={s.note}>{ui('{count} completed Guild Projects',{count:state.lifetimeProjectsCompleted})}</Text></View><View style={s.levelBadge}><Text style={s.level}>{levelLabel(language,level)}</Text><Text style={s.note}>/ 10</Text></View></View>
+  <View accessible accessibilityLabel={ui("Hall Progress")+' · '+levelLabel(language,level)+' / 10'} style={s.levelStripes}>{Array.from({length:10},(_,index)=><View key={index} style={[s.levelStripe,{backgroundColor:index<level?social:index===level?quest:C.panel2}]}/>)}</View>
   <StatBar rounded label={ui("Hall Progress")} current={level>=10?1:Math.max(0,state.hallProgress-previous)} max={level>=10?1:Math.max(1,next-previous)}/>
   <Text style={s.note}>{level>=10?ui('Launch Hall level cap reached.'):ui('{count} Hall Progress to Level {level}',{count:hallRemaining.toLocaleString(),level:level+1})}</Text>
  </View>;

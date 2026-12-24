@@ -1,3 +1,4 @@
+import {unitLabel} from '../i18n/unit-labels';
 import {recentScreenText} from '../i18n/recent-screens';
 import {useGameplayText} from '../i18n/gameplay';
 import {localizedItemName} from '../i18n/starter-item-names';
@@ -113,7 +114,7 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
       <View style={s.copy}>
        <View style={s.topLine}>
         <Text numberOfLines={2} style={s.name}>{activityName}</Text>
-        <Text style={s.xp}>{`+${formatGameNumber(Math.round(activity.xp),state.settings.numberMode,state.settings.language)} XP`}</Text>
+        <Text style={s.xp}>{`+${formatGameNumber(Math.round(activity.xp),state.settings.numberMode,state.settings.language)} ${unitLabel(language,'XP')}`}</Text>
        </View>
        <View style={s.metaLine}>
         <Text style={[s.statusTag,(active||readyHere)&&s.statusReady,travelReady&&s.statusTravel,locked&&s.statusLocked]}>{statusLabel}</Text>

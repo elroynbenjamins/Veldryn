@@ -1,3 +1,4 @@
+import {unitLabel} from '../i18n/unit-labels';
 import {contentText} from '../i18n/content-text';
 import {localizedItemName} from '../i18n/starter-item-names';
 import {useEffect,useRef,useState} from 'react';
@@ -85,8 +86,8 @@ export function GuildPveEncounterCard({row,state,guildRewards=[],numberMode='abb
    <View style={s.heroCopy}>
     <Text style={s.bossTitle}>{contentText(language,presentation.bossTitle)}</Text>
     <Text accessibilityRole="header" style={s.bossName}>{presentation.bossName}</Text>
-    <View accessibilityRole="progressbar" accessibilityLabel={st('Boss health')} accessibilityValue={{min:0,max:100,now:Math.round(hpLeft),text:`${n(view.remaining)} / ${n(row.maxHp)} HP`}} style={s.hpStripes}>{Array.from({length:20},(_,index)=><View key={index} accessible={false} style={[s.hpStripe,{backgroundColor:index<hpStripes?accent:'rgba(255,255,255,.14)'}]}/>)}</View>
-    <View style={[s.row,compact&&s.stack]}><Text style={s.heroMeta}><Text style={s.heroMetaStrong}>{st('{percent}% HP left',{percent:Math.round(hpLeft)})}</Text> · {n(view.remaining)} / {n(row.maxHp)} HP</Text><Text style={s.heroMeta}>{st('{count} contributors',{count:n(row.contributors)})}</Text></View>
+    <View accessibilityRole="progressbar" accessibilityLabel={st('Boss health')} accessibilityValue={{min:0,max:100,now:Math.round(hpLeft),text:`${n(view.remaining)} / ${n(row.maxHp)} ${unitLabel(language,'HP')}`}} style={s.hpStripes}>{Array.from({length:20},(_,index)=><View key={index} accessible={false} style={[s.hpStripe,{backgroundColor:index<hpStripes?accent:'rgba(255,255,255,.14)'}]}/>)}</View>
+    <View style={[s.row,compact&&s.stack]}><Text style={s.heroMeta}><Text style={s.heroMetaStrong}>{st('{percent}% HP left',{percent:Math.round(hpLeft)})}</Text> · {n(view.remaining)} / {n(row.maxHp)} {unitLabel(language,'HP')}</Text><Text style={s.heroMeta}>{st('{count} contributors',{count:n(row.contributors)})}</Text></View>
    </View>
   </ImageBackground>
   <View style={s.body}>

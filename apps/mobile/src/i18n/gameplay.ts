@@ -42,7 +42,7 @@ const common={
  "Queue may pause":["Queue may pause","Warteschlange kann pausieren","La cola puede pausarse","Wachtrij kan pauzeren","La coda può fermarsi","La file peut se mettre en pause"],
  "Emotes":["Emotes","Emotes","Gestos","Emotes","Emote","Emotes"],
  "Titles":["Titles","Titel","Títulos","Titels","Titoli","Titres"],
- "Pets & Companions":["Pets & Companions","Haustiere & Begleiter","Mascotas y compañeros","Huisdieren en metgezellen","Animali e compagni","Familiers et compagnons"],
+ "Pets & Companions":["Pets & Companions","Haustiere & Gefährten","Mascotas y compañeros","Huisdieren en metgezellen","Animali e compagni","Familiers et compagnons"],
  "Cosmetics":["Cosmetics","Kosmetik","Cosméticos","Cosmetica","Cosmetici","Cosmétiques"],
  "Resources & Materials":["Resources & Materials","Rohstoffe & Materialien","Recursos y materiales","Grondstoffen en materialen","Risorse e materiali","Ressources et matériaux"],
  "Consumables":["Consumables","Verbrauchsgegenstände","Consumibles","Verbruiksartikelen","Consumabili","Consommables"],
@@ -2375,8 +2375,9 @@ function localizeGameplayBase(language:Language,value:string|undefined):string{
   if(equipmentMetadata!==undefined)return equipmentMetadata;
   if(Object.prototype.hasOwnProperty.call(rows,value))return gameplayTranslate(language,value as GameplayKey);
   const key=plainKeysByLowercase.get(value.toLowerCase());
-  // "Action queue" must not borrow the capitals of the heading "ACTION QUEUE" when it has a row of its own.
-  if(key&&key===key.toUpperCase()&&value!==value.toUpperCase()){const own=gapRow(language,value);if(own!==undefined)return own;}
+  // "Action queue" must not borrow the capitals of the heading "ACTION QUEUE" when it has a row of its own,
+  // and "kills" after a number may need another form than the label "Kills".
+  if(key&&key!==value&&(value===value.toLowerCase()||key===key.toUpperCase()&&value!==value.toUpperCase())){const own=gapRow(language,value);if(own!==undefined)return own;}
   if(key){const translated=gameplayTranslate(language,key);return value===value.toUpperCase()?translated.toLocaleUpperCase(language):translated;}
   // German source labels take priority over generic interpolated templates.
   if(language==='de'){const translated=germanCoverageText(value);if(translated!==undefined)return translated;}

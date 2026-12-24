@@ -1,3 +1,4 @@
+import {unitLabel} from '../i18n/unit-labels';
 import {contentText} from '../i18n/content-text';
 import {accountText} from '../i18n/account';
 import {equipmentSetBonusText} from '../i18n/equipment-set-bonus-text';
@@ -113,7 +114,7 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
   const toolHelpEntries:StatHelpEntry[]=[
     {id:'gatheringSpeed',label:gt('Gathering Speed')},
     ...(detailToolCopies.some(copy=>copy.bonus.stat==='rarity')?[{id:'gatheringRarity' as const,label:gt('Gathering Rarity Chance')}]:[]),
-    ...(detailToolCopies.some(copy=>copy.bonus.stat==='xp')?[{id:'gatheringXp' as const,label:gl(toolDef?.skillId??'Skill')+' XP'}]:[]),
+    ...(detailToolCopies.some(copy=>copy.bonus.stat==='xp')?[{id:'gatheringXp' as const,label:gl(toolDef?.skillId??'Skill')+' '+unitLabel(language,'XP')}]:[]),
     ...(detailToolCopies.length?[{id:'toolQuality' as const,label:'Q0–100'}]:[]),
   ];
   const traitLine=item.type==='gear'?item.passive?.trim():undefined;
@@ -228,7 +229,7 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
                 {detailToolCopies.length>1?<Text style={s.bodyStrong}>{gt('Tool {number}',{number:index+1})} · {copy?contentText(language,rarityMeta(copy.rarity).label)+' · Q'+copy.quality:gt('Legacy tool')}</Text>:null}
                 <Text style={s.bodyStrong}>{gt('Tier gathering speed')} · +{gatheringToolPercent(breakdown.adjustedBasePercent)}%</Text>
                 <Text style={s.note}>{gt('Tier base {base}% · Rarity {rarity} pp · Quality {quality} pp',{base:gatheringToolPercent(breakdown.basePercent),rarity:rarityChange,quality:qualityChange})}</Text>
-                {copy?<Text style={s.note}>{gt('Bonus stat roll')} · +{gatheringToolPercent(gatheringToolBonusBasisPoints(copy)/100)}% {copy.bonus.stat==='xp'?gl(toolDef.skillId)+' XP':gt(copy.bonus.stat==='speed'?'Gathering Speed':'Gathering Rarity Chance')}</Text>:<Text style={s.note}>{gt('Legacy tool · No bonus stat roll')}</Text>}
+                {copy?<Text style={s.note}>{gt('Bonus stat roll')} · +{gatheringToolPercent(gatheringToolBonusBasisPoints(copy)/100)}% {copy.bonus.stat==='xp'?gl(toolDef.skillId)+' '+unitLabel(language,'XP'):gt(copy.bonus.stat==='speed'?'Gathering Speed':'Gathering Rarity Chance')}</Text>:<Text style={s.note}>{gt('Legacy tool · No bonus stat roll')}</Text>}
               </View>;
             })}
             {instanceId&&detailToolCopies.length===0?<Text style={s.note}>{gt('Tool roll record unavailable · no bonus is assumed.')}</Text>:null}

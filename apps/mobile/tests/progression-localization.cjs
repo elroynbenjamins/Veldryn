@@ -89,6 +89,7 @@ function renderComponent(name, language, props) {
     if (id === 'react-native') return native;
     if (id.endsWith('/GameLanguageProvider')) return {useGameLanguage:()=>language};
     if (id.endsWith('/progression')) return progression;
+    if (id.endsWith('/unit-labels')) return {unitLabel:(_language,unit)=>unit};
     if (id.endsWith('/shared-world-v19')) return {formatCompact:value=>String(value)};
     if (id.endsWith('/items')) return {itemDef:()=>({name:'Clear'})};
     if (id.endsWith('/starter-item-names')) return {localizedItemName:(_lang,itemId)=>itemId==='unchanged_item_id'?'Clear':itemId};

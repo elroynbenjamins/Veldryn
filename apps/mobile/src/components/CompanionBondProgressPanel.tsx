@@ -1,3 +1,4 @@
+import {unitLabel} from '../i18n/unit-labels';
 import {useMemo} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import {COMPANION_BOND_CONFIG,COMPANION_BOND_ESSENCE_REWARDS} from '../content/combat-companions';
@@ -80,7 +81,7 @@ export function CompanionBondProgressPanel({progress,companionId,claims,traitNam
   <Text style={s.section}>{t('How to earn Bond XP')}</Text>
   <View style={s.sources}>
    {([['Battle',sourceXp.battle],['Boss',sourceXp.boss],['Dungeon',sourceXp.dungeon],['Objective',sourceXp.companion_objective]] as const).map(([name,xp])=><View key={name} style={s.source}>
-    <Text style={s.sourceTitle}>{t(name)}</Text><Text style={s.sourceValue}>+{xp} XP</Text>
+    <Text style={s.sourceTitle}>{t(name)}</Text><Text style={s.sourceValue}>+{xp} {unitLabel(language,'XP')}</Text>
    </View>)}
   </View>
   {hallBonus?<Text style={s.hint}>{t('Bond Hall bonus')}: +{hallBonus}% {t('Bond XP')}</Text>:<Text style={s.hint}>{t('Upgrade the Sanctuary Bond Hall to earn up to 15% more Bond XP.')}</Text>}

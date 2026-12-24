@@ -1,3 +1,4 @@
+import {levelLabel} from '../../i18n/unit-labels';
 import {contentText} from '../../i18n/content-text';
 import {useMemo,useState} from 'react';
 import {Image,Pressable,StyleSheet,Text,TextInput,View} from 'react-native';
@@ -140,7 +141,7 @@ export function CoopSocialEchoPicker({
       <IdentityArtwork name={candidate.name} className={candidate.classId} size={34}/>
       <View style={s.personInfo}>
        <Text style={s.personName} numberOfLines={1}>{candidate.name}</Text>
-       <Text style={s.personSub} numberOfLines={1}>{displayClass(candidate.classId)}  ·  Lv {candidate.level}</Text>
+       <Text style={s.personSub} numberOfLines={1}>{displayClass(candidate.classId)}  ·  {levelLabel(language,candidate.level)}</Text>
        <View style={s.personMeta}>
         <Text style={s.personPower}>CP {displayCombatPower(candidate.combatPower)}</Text>
         <Text style={[s.relationship,disabled&&s.reason]} numberOfLines={2}>{disabled?reasonLabel:candidate.relationship==='both'?t('both'):candidate.relationship==='friend'?t('friend'):t('guildMember')}</Text>

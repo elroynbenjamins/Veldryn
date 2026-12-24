@@ -1,3 +1,4 @@
+import {levelLabel} from '../i18n/unit-labels';
 import {contentText} from '../i18n/content-text';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Image,Keyboard,KeyboardAvoidingView,Platform,Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions,type ScrollViewInstance} from 'react-native';
@@ -237,7 +238,7 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
        <View style={s.flex}>
         <Text style={s.abilityName}>{contentText(language,currentBuild.name)}</Text>
         <Text style={s.abilityDescription}>{contentText(language,currentBuild.theme)}</Text>
-        <Text style={s.detailHint}>Lv 50 {creationText(language,'capstone')} · {contentText(language,currentBuild.capstone)}</Text>
+        <Text style={s.detailHint}>{levelLabel(language,50)} {creationText(language,'capstone')} · {contentText(language,currentBuild.capstone)}</Text>
        </View>
       </View>
       <Text style={s.detailHint}>{creationText(language,'Explore later through progression. No build is locked in here.')}</Text>

@@ -1,3 +1,4 @@
+import {unitLabel} from '../i18n/unit-labels';
 import {gameErrorText} from '../i18n/game-error-text';
 import {useMemo,useRef,useState,type ReactNode,type RefObject} from 'react';
 import {Keyboard,Pressable,StyleSheet,Text,TextInput,View} from 'react-native';
@@ -58,7 +59,7 @@ export function QueueActivitySheet({state,entry,onClose,onCommand,onSubmit,onCom
  const canSave=!!(onSubmit||onCommand)&&valid&&!busy&&!disabled&&!full&&ready.ready&&!currentIssue&&(!needsHandoff||waiting||!!currentGoal);
  const f=(n:number)=>formatGameNumber(Math.max(0,Math.floor(n)),state.settings.numberMode,language);
  const h=count;
- const preview=valid&&!shared?(tier&&!allFaith?[`~${formatBalanceDuration(count*tier.seconds/mealSpeedFactor(state.character,'noncombat'))}`,`${f(count*tier.water)} ${gl('Holy Water')}`]:recipe&&craftPace?[`${f(count*recipe.output.quantity)} ${localizedItemName(language,recipe.output.itemId)}`,`~${formatBalanceDuration(count*craftPace.cycleSeconds)}`,`${f(count*recipe.gold)} ${gt('Gold')}`,`~${f(count*craftPace.xpPerAction)} XP`]:gathering&&node?[`~${f(h*gathering.runtimeItemsPerHour)} ${localizedItemName(language,node.itemId)}`,`~${f(h*gathering.xpPerHour)} XP`]:hunt?[`~${f(h*hunt.killsPerHour)} ${gt('Enemies defeated')}`,`~${f(h*hunt.xpPerHour)} XP`,`~${f(h*hunt.goldPerHour)} ${gt('Gold')}`]:[]):[];
+ const preview=valid&&!shared?(tier&&!allFaith?[`~${formatBalanceDuration(count*tier.seconds/mealSpeedFactor(state.character,'noncombat'))}`,`${f(count*tier.water)} ${gl('Holy Water')}`]:recipe&&craftPace?[`${f(count*recipe.output.quantity)} ${localizedItemName(language,recipe.output.itemId)}`,`~${formatBalanceDuration(count*craftPace.cycleSeconds)}`,`${f(count*recipe.gold)} ${gt('Gold')}`,`~${f(count*craftPace.xpPerAction)} ${unitLabel(language,'XP')}`]:gathering&&node?[`~${f(h*gathering.runtimeItemsPerHour)} ${localizedItemName(language,node.itemId)}`,`~${f(h*gathering.xpPerHour)} ${unitLabel(language,'XP')}`]:hunt?[`~${f(h*hunt.killsPerHour)} ${gt('Enemies defeated')}`,`~${f(h*hunt.xpPerHour)} ${unitLabel(language,'XP')}`,`~${f(h*hunt.goldPerHour)} ${gt('Gold')}`]:[]):[];
  const save=async()=>{
   if(!canSave||actionLock.current)return;actionLock.current=true;setBusy(true);onBusyChange?.(true);setError('');
   try{
@@ -84,7 +85,7 @@ export function QueueActivitySheet({state,entry,onClose,onCommand,onSubmit,onCom
  return <View style={s.body} testID={'queue-inline-'+entry.targetId}>
   <Text style={s.label}>{craft?gt('Batches to craft'):faith?gl('Practices to reserve'):gt('Duration')}</Text>
   <View style={s.chips}>{(craft?CRAFT_QUEUE_PRESETS:faith?[100,500]:[2,4,8]).map(n=>chip(String(n),craft||faith?String(n):n+'h',!custom&&!allFaith&&count===n,()=>{Keyboard.dismiss();setCustom(false);setAllFaith(false);setAmount(String(n))},n>max))}{faith?chip('all',gl('Use all resources'),allFaith,()=>{setCustom(false);setAllFaith(true)}):null}<TextInput accessibilityLabel={craft?gt('Batches to craft'):faith?gl('Practices to reserve'):gt('Custom duration (hours)')} keyboardType={craft||faith?'number-pad':'decimal-pad'} placeholder={craft||faith?gt('Custom'):gt('Custom')+' h'} placeholderTextColor={C.muted} value={custom?amount:''} onFocus={()=>{if(!custom){setCustom(true);setAllFaith(false);setAmount('')}}} onChangeText={value=>{setCustom(true);setAllFaith(false);setAmount(craft||faith?value:value.replace(',','.'))}} editable={!busy} style={[s.chip,s.input,custom&&s.selected,custom&&s.selectedText]}/></View>
-  {preview.length?<View style={s.previewBox}><Text style={[s.preview,s.flex]}>{preview.filter(part=>!part.endsWith(' XP')).join(' · ')}</Text>{preview.some(part=>part.endsWith(' XP'))?<Text style={s.preview}>{preview.find(part=>part.endsWith(' XP'))}</Text>:null}</View>:null}
+  {preview.length?<View style={s.previewBox}><Text style={[s.preview,s.flex]}>{preview.filter(part=>!part.endsWith(' '+unitLabel(language,'XP'))).join(' · ')}</Text>{preview.some(part=>part.endsWith(' '+unitLabel(language,'XP')))?<Text style={s.preview}>{preview.find(part=>part.endsWith(' '+unitLabel(language,'XP')))}</Text>:null}</View>:null}
   {valid&&recipe?<Text style={s.meta}>{recipe.inputs.map(input=>f(input.quantity*count)+' '+localizedItemName(language,input.itemId)).join(' · ')}</Text>:null}
   {waiting?<Text style={s.warning}>{gt('The queue waits until the current activity stops.')}</Text>:null}
   {faith&&allFaith&&!runtime.ready&&ready.ready?<Text style={s.warning}>{gl(runtime.blocker)}</Text>:null}

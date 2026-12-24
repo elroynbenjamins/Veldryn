@@ -1,12 +1,14 @@
 # StoreKit product mapping and release hold
 
-App Store Connect screenshot supplied 1 December 2026 confirms draft non-consumables `vip` and `vipplus`. App Store Connect subscription screenshot supplied 2 December 2026 confirms reference name Supporter, exact case-sensitive product ID `Supporter`, duration 1 month, level 1, status Prepare for Submission. This is a subscription, not a non-consumable. The screenshot confirms the SKU and duration, not review approval or sandbox availability.
+App Store Connect screenshot supplied 1 December 2026 confirms draft non-consumables `vip` and `vipplus`. App Store Connect subscription screenshot supplied 2 December 2026 confirms reference name Supporter, exact case-sensitive product ID `Supporter`, duration 1 month, level 1, status Prepare for Submission. This is a subscription, not a non-consumable. The screenshot confirms the SKU and duration, not review approval or sandbox availability. Quarterly and semi-annual subscription SKUs added 24 December 2026.
 
-| Account benefit | Apple product ID | Google Play product ID | Apple type |
-| --- | --- | --- | --- |
-| VIP | vip | vip | Non-Consumable |
-| VIP+ | vipplus | vip_plus | Non-Consumable |
-| Supporter | Supporter | supporter_monthly | Auto-Renewable Subscription |
+| Account benefit | Apple product ID | Google Play product ID | Apple type | Duration |
+| --- | --- | --- | --- | --- |
+| VIP | vip | vip | Non-Consumable | — |
+| VIP+ | vipplus | vip_plus | Non-Consumable | — |
+| Supporter (monthly) | Supporter | supporter_monthly | Auto-Renewable Subscription | 1 month |
+| Supporter (quarterly) | SupporterQuarterly | supporter_monthly (base plan `3-months`) | Auto-Renewable Subscription | 3 months |
+| Supporter (semi-annual) | SupporterSemiAnnual | supporter_monthly (base plan `6-months`) | Auto-Renewable Subscription | 6 months |
 
 Do not rename the canonical account entitlement IDs or Google products. Do not silently accept Android IDs from Apple. Keep all existing Android purchase logic unchanged. No checkout or restore is enabled by these definitions.
 

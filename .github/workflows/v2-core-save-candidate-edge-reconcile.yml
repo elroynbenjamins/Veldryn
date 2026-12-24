@@ -10,7 +10,7 @@ on:
       - 'apps/mobile/tests/starter-experience-pacing.ts'
       - 'apps/mobile/tests/starter-progression-rehearsal-review.ts'
       - 'apps/mobile/tests/set-bonuses.ts'
-      - 'tools/mobile-core-tests.json'
+      - 'tools/test-discovery.json'
       - 'backend/online/**'
       - 'backend/src/**'
       - 'backend/package.json'

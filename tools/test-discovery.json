@@ -7,6 +7,7 @@
     "apps/mobile/tests/test-assert.ts": "Helper module imported by other tests; it runs no checks itself.",
     "backend/online/tests/world-boss-fixtures-v112.ts": "Helper module imported by other tests; it runs no checks itself.",
     "backend/online/tests/representative-party.ts": "Helper module imported by other tests; it runs no checks itself.",
+    "backend/online/tests/save-corpus-author.ts": "Writes new files for the save corpus when a developer starts it with a release name; save-corpus.ts reads them.",
     "apps/mobile/tests/run-rankings-standalone.mjs": "Alternative loader for rankings.ts, which already runs from the core build.",
     "apps/mobile/tests/story-boss-calibration-diagnostics.ts": "Prints calibration tables and asserts nothing; the limits live in the fallen-knight, sand-tyrant and frost-wyrm gear balance tests.",
     "backend/online/tests/dungeon-eq2-gear-probe.ts": "Prints a gear report and asserts nothing; the limits live in coop-published-balance.ts and coop-composition-coverage.ts.",

@@ -2,9 +2,20 @@
 
 ## Mobile gameplay regressions
 
-The canonical mobile core manifest is `tools/mobile-core-tests.json`. Every entry
-runs in its own process, and the default runner still performs a fresh TypeScript
-compile and **all** checks. Do not delete regression cases solely to make CI pass.
+Tests are discovered, not registered. Every file in `apps/mobile/tests` and every
+`validate-*`, `test-*` and `*.test.mjs` script in `tools` runs because it exists.
+`tools/run-backend-online-tests.mjs` does the same for `backend/online/tests`,
+`backend/tests` and the tests under `backend/src`. Each file runs in its own process
+after a fresh TypeScript compile.
+
+`tools/test-discovery.json` holds the only exceptions, and a stale entry fails the run:
+
+- `excluded`: helpers and scripts that need a service, each with its reason.
+- `ownerDecision`: a test whose failure waits for a decision by the owner. It still runs.
+  Only the recorded failure is tolerated; any other failure fails the run, and so does
+  passing while the entry is still there.
+- `slowSeconds`: how long a slow test takes, so that shards stay even. Unknown tests count
+  one second.
 
 From the repository root:
 
@@ -22,12 +33,16 @@ node tools/run-mobile-core-tests.mjs --match dungeon --match gem
 pnpm --dir apps/mobile test:core
 ```
 
-`--match` is a case-insensitive substring of the manifest path and may be
-repeated. Multiple filters are combined with OR. Unknown options and zero
-matches fail rather than silently passing. Every actual run compiles fresh;
-there is deliberately no stale-build shortcut. Execution remains sequential
-to preserve existing test isolation. The runner now reports total duration,
-compile duration and the five slowest selected checks.
+`--match` is a case-insensitive part of the file path and may be repeated (OR).
+Unknown options and zero matches fail. `--shard 1/3` runs one of three even parts,
+`--jobs n` sets the number of parallel processes (default: all CPUs) and
+`--timeout-minutes n` the limit per test (default 15). `--reuse-build` skips the compile
+while you iterate locally; it is refused in CI.
+
+After a recipe change run `node tools/released-recipes.mjs`: brews and meals started under
+the old ingredients must still load. When a stored shape changes, add a case to
+`backend/online/tests/save-corpus-author.ts` and run it with the release name. Recorded
+saves and released ingredient lists are only ever added.
 
 ## CI ownership and duplication
 
@@ -37,7 +52,7 @@ compile duration and the five slowest selected checks.
   app typechecking and all distinct release-safety checks.
 - `gem-dungeon-runtime-validation.yml` still exercises its backend dungeon
   suite, but the mobile job selects gem-related core regressions instead of
-  rerunning the whole 429-entry manifest.
+  rerunning the whole suite.
 - `v1-0-9-merge-validation.yml` retains the historical badge/profile/weapon
   regressions (including PGlite badge tenure) without rerunning unrelated
   mobile tests on the same PR. Full suite coverage remains in the canonical gate.
@@ -52,8 +67,8 @@ compile duration and the five slowest selected checks.
    checks have a named owner in an active workflow.
 4. Keep staging, migrations, combat, dungeon settlement, inventory custody,
    auth and production deployment checks independent of cosmetic/UI changes.
-5. Do not parallelize stateful, file-writing or database integration tests
-   without an isolation audit and repeatable runs.
+5. Tests run in parallel. A new test must not write outside a temporary folder of its
+   own or share a port or database with another test.
 
 **Release rule:** do not treat a targeted green check as equivalent to the
 full release gate. This optimization neither deploys nor changes gameplay.

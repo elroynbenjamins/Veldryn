@@ -148,19 +148,19 @@ export const WORLD_BOSS_ROLE_BENCHMARKS_V108:Readonly<Record<WorldBossReviewId,R
  readonly WorldBossRoleBenchmarkV108[]>>>>={
  // BENCHMARKS:BEGIN
  hollowroot:{
-  armored:[{tank:30327,damage:142921,support:48238},{tank:33918,damage:194079,support:55139},{tank:39717,damage:184701,support:54514},{tank:43539,damage:192979,support:59108},{tank:43157,damage:190629,support:55566}],
-  exposed:[{tank:41641,damage:154556,support:60102},{tank:44612,damage:220496,support:63658},{tank:46077,damage:219818,support:62794},{tank:49945,damage:222028,support:68298},{tank:50173,damage:220995,support:65531}],
-  enraged:[{tank:43778,damage:108168,support:63758},{tank:46832,damage:213020,support:66805},{tank:49193,damage:230407,support:66043},{tank:52604,damage:236822,support:72160},{tank:53222,damage:234869,support:68838}],
+  armored:[{tank:30327,damage:119244,support:41501},{tank:33305,damage:161057,support:48153},{tank:38619,damage:154028,support:47246},{tank:43078,damage:160659,support:52203},{tank:41803,damage:159821,support:51186}],
+  exposed:[{tank:41641,damage:130386,support:52798},{tank:44295,damage:186075,support:55723},{tank:46082,damage:184384,support:55646},{tank:50134,damage:186688,support:60573},{tank:49641,damage:186913,support:60885}],
+  enraged:[{tank:43778,damage:91034,support:56031},{tank:46638,damage:103402,support:59184},{tank:48917,damage:194089,support:58033},{tank:45709,damage:182024,support:63902},{tank:52624,damage:198468,support:64069}],
  },
  sunscar:{
-  armored:[{tank:104736,damage:524218,support:172151},{tank:117957,damage:697099,support:200228},{tank:136716,damage:674996,support:193101},{tank:151883,damage:705157,support:210844},{tank:141944,damage:673107,support:201208}],
-  exposed:[{tank:141405,damage:555563,support:214229},{tank:151484,damage:811118,support:230467},{tank:161937,damage:777559,support:227022},{tank:169609,damage:814730,support:247636},{tank:171427,damage:809057,support:236076}],
-  enraged:[{tank:148610,damage:370035,support:230367},{tank:158644,damage:788506,support:243121},{tank:168583,damage:836413,support:243194},{tank:179923,damage:861544,support:262035},{tank:169646,damage:825896,support:243078}],
+  armored:[{tank:104736,damage:429401,support:145584},{tank:115705,damage:567773,support:174695},{tank:134246,damage:552247,support:164896},{tank:149433,damage:575400,support:183389},{tank:144920,damage:568352,support:184520}],
+  exposed:[{tank:141405,damage:460618,support:185997},{tank:150049,damage:672397,support:202364},{tank:153918,damage:632560,support:197610},{tank:167861,damage:675592,support:216030},{tank:168636,damage:671404,support:217094}],
+  enraged:[{tank:148610,damage:305965,support:200016},{tank:157297,damage:566610,support:213083},{tank:161602,damage:681394,support:208347},{tank:159720,damage:656126,support:218249},{tank:169084,damage:682709,support:224996}],
  },
  frostmarch:{
-  armored:[{tank:160206,damage:876422,support:298972},{tank:190473,damage:1222742,support:341585},{tank:223637,damage:1159406,support:333354},{tank:247886,damage:1211901,support:364986},{tank:242908,damage:1178982,support:350669}],
-  exposed:[{tank:230753,damage:940707,support:380280},{tank:251921,damage:1405362,support:405150},{tank:268196,damage:1361449,support:386429},{tank:290079,damage:1401370,support:425751},{tank:284184,damage:1376836,support:406915}],
-  enraged:[{tank:239425,damage:699825,support:398282},{tank:261446,damage:1360768,support:425371},{tank:276228,damage:1207617,support:418431},{tank:272155,damage:1441728,support:457508},{tank:284476,damage:1317938,support:427618}],
+  armored:[{tank:160206,damage:715667,support:253085},{tank:183501,damage:995008,support:298370},{tank:217303,damage:942067,support:285455},{tank:245803,damage:988540,support:316900},{tank:236977,damage:961057,support:320516}],
+  exposed:[{tank:230753,damage:777931,support:331224},{tank:247729,damage:1165592,support:349260},{tank:265974,damage:1123095,support:345823},{tank:284670,damage:1160063,support:371072},{tank:284303,damage:1136657,support:377216}],
+  enraged:[{tank:239425,damage:577953,support:346833},{tank:257805,damage:1078015,support:368321},{tank:276154,damage:700819,support:365429},{tank:261116,damage:1166382,support:396302},{tank:268283,damage:1043895,support:390939}],
  },
  // BENCHMARKS:END
 };

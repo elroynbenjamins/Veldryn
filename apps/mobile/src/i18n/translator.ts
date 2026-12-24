@@ -1,6 +1,6 @@
 import type {Language} from './languages';
 import {earlyLocaleText} from './early-locales';
-import {gapText} from './gap-fill';
+import {gapText,sentenceText} from './gap-fill';
 
 export type TranslationParams=Record<string,string|number>;
 
@@ -25,10 +25,12 @@ export function createTranslator<K extends string>(catalogs:Partial<Record<Langu
  };
 }
 
-/** For translators keyed by English text: use the gap rows when `result` is still that English text. */
+/** For translators keyed by English text: use the gap rows when `result` is still that English text,
+ * and the whole-sentence row when a word pattern translated only the beginning of a sentence. */
 export function fillGap(language:Language,source:string,result:string,params:TranslationParams={}):string{
- const gap=language==='en'?undefined:gapText(language,source);
- return gap!==undefined&&result===interpolateTranslation(source,params)?interpolateTranslation(gap,params):result;
+ if(language==='en')return result;
+ const gap=result===interpolateTranslation(source,params)?gapText(language,source):sentenceText(language,source);
+ return gap!==undefined?interpolateTranslation(gap,params):result;
 }
 
 export const LANGUAGE_LOCALES:Record<Language,string>={

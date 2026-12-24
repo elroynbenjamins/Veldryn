@@ -1,3 +1,4 @@
+import {gapText} from './gap-fill';
 import {idText,indonesianText} from './indonesian';
 import type {Language} from './languages';
 import {russianCompanionCombatNames,russianCompanionTechniqueNames,russianCompanionTrialAbilities,russianCompanionCombatDescriptions} from './companion-combat-names-ru';
@@ -116,27 +117,27 @@ export const germanCompanionLegacySignatures:Readonly<Record<string,string>>={
 
 export function companionCombatAbilityName(language:Language,companionId:string,source:string):string{
  if(language==='id')return idText(source);
- if(language!=='de'&&language!=='ru')return source;
+ if(language!=='de'&&language!=='ru')return gapText(language,source)??source;
  const names=language==='ru'?russianCompanionCombatNames:germanCompanionCombatNames;
  const entry=names[companionId]?.active;
  if(entry?.[0]===source)return entry[1];
  const signature=germanCompanionLegacySignatures[companionId];
- return signature&&source===signature+' Signature'?(language==='ru'?'Особый приём: ':'Spezialfähigkeit: ')+signature:source;
+ return signature&&source===signature+' Signature'?(language==='ru'?'Особый приём: ':'Spezialfähigkeit: ')+signature:gapText(language,source)??source;
 }
 
 export function companionCombatBondName(language:Language,companionId:string,source:string):string{
  if(language==='id')return idText(source);
  const entry=(language==='ru'?russianCompanionCombatNames:language==='de'?germanCompanionCombatNames:undefined)?.[companionId]?.bond;
- return entry?.[0]===source?entry[1]:source;
+ return entry?.[0]===source?entry[1]:gapText(language,source)??source;
 }
 
 export function companionTechniqueName(language:Language,techniqueId:string,source:string):string{
  if(language==='id')return idText(source);
  // IDs are authored per companion and never accepted from player input.
  if((language!=='de'&&language!=='ru')||!/^(?:UNIT_\d{3}|GUILD_UNIT_\d{3}|EVT_UNIT_\d{3})_(?:FORTIFIED|REFLECTIVE|EXECUTIONER|RELENTLESS|DEEP_RESTORATION|RAPID_AID)$/.test(techniqueId))
-  return source;
+  return gapText(language,source)??source;
  const names=language==='ru'?russianCompanionTechniqueNames:germanCompanionTechniqueNames;
- return Object.prototype.hasOwnProperty.call(names,source)?names[source]:source;
+ return Object.prototype.hasOwnProperty.call(names,source)?names[source]:gapText(language,source)??source;
 }
 
 

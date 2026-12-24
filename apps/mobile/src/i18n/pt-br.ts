@@ -1,3 +1,5 @@
+import {gapText} from './gap-fill';
+
 /** Brazilian Portuguese, keyed by English source text. Unknown text falls back to English. */
 export const PT_BR_ROWS:Readonly<Record<string,string>>={
   "bond": "vínculo",
@@ -12704,5 +12706,5 @@ export const PT_BR_ROWS:Readonly<Record<string,string>>={
 };
 
 export function portuguese(source:string):string{
- return Object.prototype.hasOwnProperty.call(PT_BR_ROWS,source)?PT_BR_ROWS[source]!:source;
+ return Object.prototype.hasOwnProperty.call(PT_BR_ROWS,source)?PT_BR_ROWS[source]!:gapText('pt',source)??source;
 }

@@ -1,6 +1,9 @@
 /** English source text to translation, used when a screen's own catalog has none. See ../gap-fill.ts.
  * Machine-drafted; not reviewed by a native speaker. */
 export const DE_GAP_ROWS:Readonly<Record<string,string>>={
+ "Guaranteed in ≤{count} eligible victory":"Garantiert nach spätestens {count} gewerteten Sieg",
+ "Guaranteed in ≤{count} eligible victories":"Garantiert nach spätestens {count} gewerteten Siegen",
+ "1 resource":"1 Ressource",
  "Supply Journey":"Vorratsreise",
  "Rewards Inbox":"Belohnungseingang",
  "World Milestones":"Weltmeilensteine",

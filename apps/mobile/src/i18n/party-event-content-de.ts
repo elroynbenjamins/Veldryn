@@ -1,3 +1,4 @@
+import {gapText} from './gap-fill';
 import type {Language} from './languages';
 import type {LiveOpsActivityKind} from '../core/party-social';
 
@@ -37,7 +38,7 @@ export const germanPartyEventTemplates:Readonly<Record<string,readonly [string,s
 export function partyEventDisplayCopy(language:Language,name:string,description:string):{name:string;shortDescription:string}{
  const row=germanPartyEventTemplates[name];
  return language==='de'&&row?.[0]===description
-  ?{name:row[1],shortDescription:row[2]}:{name,shortDescription:description};
+  ?{name:row[1],shortDescription:row[2]}:{name:gapText(language,name)??name,shortDescription:gapText(language,description)??description};
 }
 
 export const germanPartyEventTags:Readonly<Record<string,string>>={
@@ -53,7 +54,7 @@ export const germanPartyEventTags:Readonly<Record<string,string>>={
 };
 
 export function partyEventTagText(language:Language,name:string,description:string,tag:string):string{
- const fallback=tag.replace(/_/g,' ');
+ const english=tag.replace(/_/g,' '),fallback=gapText(language,english)??english;
  if(language!=='de'||germanPartyEventTemplates[name]?.[0]!==description)return fallback;
  return Object.prototype.hasOwnProperty.call(germanPartyEventTags,tag)?germanPartyEventTags[tag]:fallback;
 }
@@ -69,7 +70,7 @@ export const germanPartyEventRankReasons:Readonly<Record<string,string>>={
 };
 
 export function partyEventRankReasonText(language:Language,reason:string):string{
- const fallback=reason.replace(/_/g,' ');
+ const english=reason.replace(/_/g,' '),fallback=gapText(language,english)??english;
  return language==='de'&&Object.prototype.hasOwnProperty.call(germanPartyEventRankReasons,reason)
   ?germanPartyEventRankReasons[reason]:fallback;
 }
@@ -91,5 +92,5 @@ export const germanPartyEventActivityNames:Readonly<Record<LiveOpsActivityKind,r
 
 export function partyEventActivityText(language:Language,activity:LiveOpsActivityKind):string{
  const names=germanPartyEventActivityNames[activity];
- return language==='de'?names[1]:names[0];
+ return language==='de'?names[1]:gapText(language,names[0])??names[0];
 }

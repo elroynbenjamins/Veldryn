@@ -1,3 +1,4 @@
+import {gapText} from './gap-fill';
 import {idText} from './indonesian';
 import type {Language} from './languages';
 import type {CoopRunMechanicView,CoopRunObjectiveView} from '../core/coop-presentation';
@@ -453,7 +454,7 @@ export function localizedSeasonalDungeonMechanic(language:Language,view:CoopRunM
  if(language==='en')return view;
  if(language==='id')return {...view,label:idText(view.label),description:idText(view.description)};
  const row=rowFor(SEASONAL_MECHANIC_ROWS,view.label,view.description);
- if(!row)return view;
+ if(!row)return {...view,label:gapText(language,view.label)??view.label,description:gapText(language,view.description)??view.description};
  const index=LANGUAGE_COLUMN[language],label=row.labels[index];
  let effect:string|undefined;
  if(view.status==='critical'){
@@ -477,7 +478,7 @@ export function localizedSeasonalDungeonObjective(language:Language,view:CoopRun
  if(language==='en')return view;
  if(language==='id')return {...view,label:idText(view.label),description:idText(view.description)};
  const row=rowFor(SEASONAL_OBJECTIVE_ROWS,view.label,view.description);
- if(!row)return view;
+ if(!row)return {...view,label:gapText(language,view.label)??view.label,description:gapText(language,view.description)??view.description};
  const index=LANGUAGE_COLUMN[language],label=row.labels[index].toLocaleLowerCase(language);
  let values:Record<string,string|number>={count:view.count,max:view.maxCount,label};
  const effect=row.effect;
@@ -506,7 +507,7 @@ export function localizedSeasonalDungeonPreviewCopy<T extends {label:string;desc
  if(language==='en')return view;
  if(language==='id')return {...view,label:idText(view.label),description:idText(view.description)};
  const row=rowFor(SEASONAL_MECHANIC_ROWS,view.label,view.description)??rowFor(SEASONAL_OBJECTIVE_ROWS,view.label,view.description);
- if(!row)return view;
+ if(!row)return {...view,label:gapText(language,view.label)??view.label,description:gapText(language,view.description)??view.description};
  const index=LANGUAGE_COLUMN[language];
  return {...view,label:row.labels[index],description:row.descriptions[index]};
 }

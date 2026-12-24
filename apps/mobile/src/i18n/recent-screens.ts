@@ -943,7 +943,7 @@ const journalAchievementBases=new Set(['Combatant','Well-Rounded','Artisan','Mas
 const journalAchievementTiers=new Set(['Novice','Adventurer','Veteran','Master','Grandmaster']);
 export function journalAchievementDisplayTitle(language:Language,source:string):string{
  const parts=source.split(' — ');
- if(parts.length!==2||!journalAchievementBases.has(parts[0])||!journalAchievementTiers.has(parts[1]))return source;
+ if(parts.length!==2||!journalAchievementBases.has(parts[0])||!journalAchievementTiers.has(parts[1]))return recentScreenText(language,source);
  return recentScreenText(language,parts[0])+' — '+recentScreenText(language,parts[1]);
 }
 export function recentScreenText(language:Language,source:string,params:TranslationParams={}):string{return fillGap(language,source,recentScreenTextBase(language,source,params),params);}

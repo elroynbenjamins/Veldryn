@@ -991,7 +991,7 @@ export function progressionTravelReason(language:Language,reason:string):string{
   match=/^Complete (.+) scouting to discover the route to (.+)$/.exec(reason);
   if(match)return progressionT(language,"Complete {source} scouting to discover the route to {region}",{source:match[1],region:match[2]});
   match=/^(.+) is still in development$/.exec(reason);
-  return match?progressionT(language,"{region} is still in development",{region:match[1]}):reason;
+  return match?progressionT(language,"{region} is still in development",{region:match[1]}):progressionText(language,reason);
 }
 
 /** Authored environment labels/effects only; named seasons and Bloomwind stay English. */

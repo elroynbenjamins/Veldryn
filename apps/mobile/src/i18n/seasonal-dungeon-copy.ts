@@ -1,3 +1,4 @@
+import {gapText} from './gap-fill';
 import {idText} from './indonesian';
 import type {Language} from './languages';
 
@@ -570,5 +571,5 @@ export function seasonalDungeonRoomTitle(language:Language,englishTitle:string):
  if(language==='id')return idText(englishTitle);
  const translations=Object.prototype.hasOwnProperty.call(SEASONAL_ROOM_TITLE_ROWS,englishTitle)
   ?SEASONAL_ROOM_TITLE_ROWS[englishTitle as keyof typeof SEASONAL_ROOM_TITLE_ROWS]:undefined;
- return translations?.[LANGUAGE_COLUMN[language]]??englishTitle;
+ return translations?.[LANGUAGE_COLUMN[language]]??gapText(language,englishTitle)??englishTitle;
 }

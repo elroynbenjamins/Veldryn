@@ -492,10 +492,13 @@ export function recipePreparationRoute(state:GameState,recipe:Recipe,batches=1):
   };
 }
 
-export function recipePreparationRouteLabel(route:RecipePreparationRoute){
-  const stepLabel=`${route.steps.length} step${route.steps.length===1?'':'s'}`;
-  const prepLabel=route.preparationEtaSeconds!==undefined?`prep ~${formatBalanceDuration(route.preparationEtaSeconds)}`:route.knownPreparationEtaSeconds>0?'prep time needs attention':'prep time unavailable';
-  const bottleneck=route.bottleneck?` · bottleneck ${route.bottleneck.label}${route.bottleneck.etaSeconds!==undefined&&route.bottleneck.state!=='locked'&&route.bottleneck.state!=='info'?` ~${formatBalanceDuration(route.bottleneck.etaSeconds)}`:route.bottleneck.state==='locked'||route.bottleneck.state==='info'?` (${route.bottleneck.stateLabel.toLowerCase()})`:''}`:'';
+type RouteCopy=(source:string,params?:Record<string,string|number>)=>string;
+const plainCopy:RouteCopy=(source,params={})=>source.replace(/\{(\w+)\}/g,(placeholder,key:string)=>params[key]===undefined?placeholder:String(params[key]));
+export function recipePreparationRouteLabel(route:RecipePreparationRoute,copy:RouteCopy=plainCopy){
+  const stepLabel=copy(route.steps.length===1?'{count} step':'{count} steps',{count:route.steps.length});
+  const prepLabel=route.preparationEtaSeconds!==undefined?copy('prep ~{time}',{time:formatBalanceDuration(route.preparationEtaSeconds)}):copy(route.knownPreparationEtaSeconds>0?'prep time needs attention':'prep time unavailable');
+  const slow=route.bottleneck,stuck=slow?.state==='locked'||slow?.state==='info';
+  const bottleneck=slow?' · '+copy('bottleneck {name}',{name:copy(slow.label)})+(stuck?` (${copy(slow.stateLabel).toLowerCase()})`:slow.etaSeconds!==undefined?` ~${formatBalanceDuration(slow.etaSeconds)}`:''):'';
   return `${stepLabel} · ${prepLabel}${bottleneck}`;
 }
 

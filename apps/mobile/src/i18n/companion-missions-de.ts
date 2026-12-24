@@ -1,3 +1,4 @@
+import {gapText} from './gap-fill';
 import {idText,indonesianText} from './indonesian';
 import type {Language} from './languages';
 import {localizedItemName} from './starter-item-names';
@@ -32,7 +33,7 @@ export function companionMissionDisplayName(language:Language,missionId:string,s
  if(language==='id')return idText(source);
  const names=language==='de'?germanCompanionMissionNames:language==='ru'?russianCompanionMissionNames:undefined;
  const entry=names?.[missionId];
- return entry?.[0]===source?entry[1]:source;
+ return entry?.[0]===source?entry[1]:gapText(language,source)??source;
 }
 
 /** Two mission-only backend resource IDs are not part of the item-name registry. */
@@ -48,5 +49,6 @@ export function companionMissionMaterialName(language:Language,itemId:string):st
   return russianMissionOnlyMaterials[itemId];
  if(language==='de'&&Object.prototype.hasOwnProperty.call(germanMissionOnlyMaterials,itemId))
   return germanMissionOnlyMaterials[itemId];
- return localizedItemName(language,itemId);
+ const missionOnly=language!=='en'&&Object.prototype.hasOwnProperty.call(germanMissionOnlyMaterials,itemId)?gapText(language,itemId==='SUPPLIES'?'Supplies':'Companion Sanctuary material'):undefined;
+ return missionOnly??localizedItemName(language,itemId);
 }

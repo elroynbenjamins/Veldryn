@@ -154,8 +154,9 @@ export function mintGatheringTool(itemId:string,characterId:string,receiptKey:st
   sourceReceiptKey:receiptKey,createdAtMs,
  };
 }
-export function gatheringToolBonusLabel(copy:CraftedGatheringTool){
+/** `translate` receives the bare stat name, so the number stays in front in every language. */
+export function gatheringToolBonusLabel(copy:CraftedGatheringTool,translate:(source:string)=>string=source=>source){
  const label=copy.bonus.stat==='speed'?'Gathering Speed':copy.bonus.stat==='rarity'?'Gathering Rarity Chance':
   (({mining:'Mining',woodcutting:'Woodcutting',fishing:'Fishing'} as const)[gatheringToolDef(copy.itemId)?.skillId as 'mining'|'woodcutting'|'fishing']??'Skill')+' XP';
- return '+'+(gatheringToolBonusBasisPoints(copy)/100).toFixed(1)+'% '+label;
+ return '+'+(gatheringToolBonusBasisPoints(copy)/100).toFixed(1)+'% '+translate(label);
 }

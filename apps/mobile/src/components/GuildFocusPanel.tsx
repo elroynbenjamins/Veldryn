@@ -11,6 +11,7 @@ import {GameButton} from './GameButton';
 import {GameModalHeader,GameModalSurface} from './GameModalSurface';
 import {ResourceArtwork} from './ResourceArtwork';
 import {GoldIcon} from './GoldIcon';
+import {progressRingRotations} from '../core/progress-ring';
 import {guildFocusProgress,guildFocusTargets,type GuildFocusState,type GuildFocusTarget} from '../core/guild-focus';
 import {clearGuildFocus,loadGuildFocus,setGuildFocus} from '../online/guild-focus';
 import {loadOnlineGuildTokenShop,type GuildTokenShopSnapshot} from '../online/guild-token-shop';
@@ -21,15 +22,13 @@ import type {GameState} from '../core/types';
 const LIVE_REFRESH_MS=20_000;
 
 function ProgressRing({percent,size=36,strokeWidth=3,color,trackColor}:{percent:number;size?:number;strokeWidth?:number;color:string;trackColor:string}){
- const half=size/2,clampedPercent=Math.min(100,Math.max(0,percent));
- const rightDeg=clampedPercent<=50?clampedPercent/50*180:180;
- const leftDeg=clampedPercent>50?(clampedPercent-50)/50*180:0;
+ const half=size/2,{rightDeg,leftDeg,showRight,showLeft}=progressRingRotations(percent);
  return <View style={{width:size,height:size}}>
   <View style={{position:'absolute',width:size,height:size,borderRadius:half,borderWidth:strokeWidth,borderColor:trackColor}}/>
-  <View style={{position:'absolute',width:half,height:size,left:half,overflow:'hidden'}}>
+  {showRight&&<View style={{position:'absolute',width:half,height:size,left:half,overflow:'hidden'}}>
    <View style={{width:size,height:size,left:-half,borderRadius:half,borderWidth:strokeWidth,borderColor:color,borderLeftColor:'transparent',borderBottomColor:'transparent',transform:[{rotate:`${rightDeg}deg`}]}}/>
-  </View>
-  {clampedPercent>50&&<View style={{position:'absolute',width:half,height:size,overflow:'hidden'}}>
+  </View>}
+  {showLeft&&<View style={{position:'absolute',width:half,height:size,overflow:'hidden'}}>
    <View style={{width:size,height:size,borderRadius:half,borderWidth:strokeWidth,borderColor:color,borderRightColor:'transparent',borderTopColor:'transparent',transform:[{rotate:`${leftDeg}deg`}]}}/>
   </View>}
  </View>;
@@ -246,14 +245,14 @@ function styles(C:ThemeColors){return StyleSheet.create({
  metaRow:{flexDirection:'row',alignItems:'center',gap:6},
  metaDot:{width:3,height:3,borderRadius:1.5,backgroundColor:C.muted},
  resourceGrid:{flexDirection:'row',flexWrap:'wrap',gap:6},
- resCell:{flexDirection:'row',alignItems:'center',gap:6,flexBasis:'47%',flexGrow:1,padding:6,borderRadius:radii.sm+2,borderWidth:1,borderColor:'transparent',backgroundColor:'rgba(0,0,0,0.2)',minHeight:36},
+ resCell:{flexDirection:'row',alignItems:'center',gap:6,flexBasis:'47%',flexGrow:1,padding:6,borderRadius:radii.sm+2,borderWidth:1,borderColor:'transparent',backgroundColor:C.panel2,minHeight:36},
  resCellDone:{borderColor:`${C.good}22`,backgroundColor:`${C.good}08`},
  resCellNeeded:{borderColor:`${C.accent}33`},
  resCellFull:{flexBasis:'100%'},
  resIcon:{width:22,height:22,alignItems:'center',justifyContent:'center',flexShrink:0},
  resCellInfo:{flex:1,minWidth:0,gap:3},
  resName:{fontSize:11,lineHeight:15,fontWeight:'700',color:C.text},
- resBar:{height:3,borderRadius:1.5,backgroundColor:C.panel2,overflow:'hidden'},
+ resBar:{height:3,borderRadius:1.5,backgroundColor:C.line,overflow:'hidden'},
  resCount:{fontSize:10,fontWeight:'800',color:C.muted,fontVariant:['tabular-nums'],flexShrink:0},
  fill:{height:'100%'},
  manage:{flexDirection:'row',gap:8},

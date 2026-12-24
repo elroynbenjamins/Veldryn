@@ -269,7 +269,7 @@ function AndroidGooglePlayCommercePanel({state,onChange,online=false,onRefreshCo
       const confirmedIssue=purchaseEligibilityError(id,prepared.entitlements);
       if(confirmedIssue)throw new Error(confirmedIssue);
       if(definition.playProductType==='subs'){
-        const selectedOffer=offerForPlan(sub,plan??'monthly')??recurringOffer(sub);
+        const selectedOffer=offerForPlan(sub,plan??'monthly');
         if(!selectedOffer?.offerTokenAndroid)throw new Error('This Supporter plan is not available for this Google Play account.');
         await requestPurchase({type:'subs',request:{google:{
           skus:[definition.playProductId],

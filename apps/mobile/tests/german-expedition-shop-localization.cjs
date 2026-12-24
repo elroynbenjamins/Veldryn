@@ -134,6 +134,7 @@ const expectedCopy=[
  "Dungeon Candy",
  "Buy 1 · {marks}",
  "Buy All ({count}) · {marks}",
+ "Buy {count} · {marks}",
  "{count} purchases confirmed. Refresh to view your balance and rewards.",
 ];
 const placeholders=source=>[...source.matchAll(/\{(\w+)\}/g)].map(match=>match[1]).sort();

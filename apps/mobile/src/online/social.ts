@@ -65,10 +65,13 @@ export async function profileGuildByTag(tag:string):Promise<ProfileGuildIdentity
  return data?{id:data.id,name:data.name,tag:data.tag,tagColorId:data.tag_color_id,nameColorId:data.name_color_id,bannerId:data.banner_id}:null;
 }
 export interface SocialProfileIcon {profile_icon_id?:string|null;class_id?:string|null;}
+const ACCOUNT_ID=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const pendingIdentityQueries=new Map<string,Promise<void>>();
 /** Shared, viewer-scoped batch cache: no per-message or per-icon RPC polling. */
 export async function guildIdentities(accountIds:readonly string[]):Promise<Map<string,SocialProfileIcon&{guild_tag?:string|null;guild_tag_color_id?:string|null;player_name_style?:PlayerNameStylePreference|null;player_badges?:PlayerBadgeIdentity}>>{
- const unique=[...new Set(accountIds.filter(Boolean))];
+ // One malformed id fails the whole batch on the server, and local previews use
+ // placeholder ids, so only real account ids are ever sent.
+ const unique=[...new Set(accountIds.filter(id=>ACCOUNT_ID.test(id)))];
  if(!unique.length)return new Map();
  const client=requireClient();
  const {data:{session}}=await client.auth.getSession();

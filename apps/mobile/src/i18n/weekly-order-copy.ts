@@ -121,9 +121,9 @@ export const weeklyOrderCopyRows={
     "{region} bölgesinde savaşmak ve toplamak bu bölgesel sorunu ilerletir."
   ],
   "Defeat the Fallen Knight once this UTC week to complete the Oathglass Bounty. Up to three rewarded rematches are available; only the first is required for this Contract.": [
-    "Besiege den Fallen Knight einmal in dieser UTC-Woche für das Oathglass-Kopfgeld. Bis zu drei belohnte Rückkämpfe sind möglich; für diesen Auftrag reicht der erste.",
-    "Derrota al Fallen Knight una vez esta semana UTC para completar la recompensa Oathglass. Hay hasta tres revanchas con premio, pero solo se requiere la primera.",
-    "Versla de Fallen Knight eenmaal deze UTC-week voor de Oathglass-premie. Er zijn maximaal drie beloonde herkansingen; alleen de eerste telt voor dit contract.",
+    "Besiege den Gefallenen Ritter einmal in dieser UTC-Woche für das Eidglas-Kopfgeld. Bis zu drei belohnte Rückkämpfe sind möglich; für diesen Auftrag reicht der erste.",
+    "Derrota al Caballero Caído una vez esta semana UTC para completar la recompensa de cristal jurado. Hay hasta tres revanchas con premio, pero solo se requiere la primera.",
+    "Versla de Gevallen Ridder eenmaal deze UTC-week voor de Eedglas-premie. Er zijn maximaal drie beloonde herkansingen; alleen de eerste telt voor dit contract.",
     "Sconfiggi il Cavaliere Caduto una volta questa settimana UTC per la taglia di vetro del giuramento. Puoi ottenere fino a tre rivincite premiate, ma ne serve solo una per il contratto.",
     "Vainquez le Chevalier déchu une fois cette semaine UTC pour obtenir la prime de verre du serment. Trois revanches récompensées sont possibles ; une seule est nécessaire pour ce contrat.",
     "Победите Падшего рыцаря один раз за эту неделю UTC, чтобы выполнить заказ на клятвостекло. Доступно до трёх повторных боёв с наградами, но для контракта нужен только первый.",

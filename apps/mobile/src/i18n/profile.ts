@@ -251,7 +251,7 @@ export const profileTranslationRows = {
   "Ability Damage": ["Fähigkeitsschaden","Daño de habilidad","Vaardigheidsschade","Danni delle abilità","Dégâts des compétences"],
   "Healing Power": ["Heilkraft","Poder de curación","Genezingskracht","Potere curativo","Puissance de soin"],
   "ADDITIONAL": ["ZUSÄTZLICH","ADICIONALES","AANVULLEND","AGGIUNTIVE","SUPPLÉMENTAIRES"],
-  "Fallen Knight readiness": ["Bereitschaft für Fallen Knight","Preparación para Fallen Knight","Gereedheid voor Fallen Knight","Preparazione per il Cavaliere Caduto","Préparation au Chevalier déchu"],
+  "Fallen Knight readiness": ["Bereitschaft für den Gefallenen Ritter","Preparación para el Caballero Caído","Gereedheid voor de Gevallen Ridder","Preparazione per il Cavaliere Caduto","Préparation au Chevalier déchu"],
   "Equipped slots": ["Belegte Plätze","Ranuras equipadas","Uitgeruste plaatsen","Spazi equipaggiati","Emplacements équipés"],
   "BUILD GUIDES · {count}": ["BUILD-LEITFÄDEN · {count}","GUÍAS DE EQUIPO · {count}","UITRUSTINGSGIDSEN · {count}","GUIDE EQUIPAGGIAMENTO · {count}","GUIDES D'ÉQUIPEMENT · {count}"],
   "Recommended {name} loadouts": ["Empfohlene Ausrüstung für {name}","Equipos recomendados para {name}","Aanbevolen uitrusting voor {name}","Equipaggiamenti consigliati per {name}","Équipements conseillés pour {name}"],

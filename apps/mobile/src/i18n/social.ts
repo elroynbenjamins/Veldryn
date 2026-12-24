@@ -1392,9 +1392,9 @@ export const socialTranslationRows = {
     "Quitter la guilde"
   ],
   "Join The Bloomwardens": [
-    "The Bloomwardens beitreten",
-    "Unirse a The Bloomwardens",
-    "Lid worden van The Bloomwardens",
+    "Den Blütenwächtern beitreten",
+    "Unirse a los Guardianes florales",
+    "Lid worden van de Bloesemwachters",
     "Unisciti ai Custodi della fioritura",
     "Rejoindre les Gardiens de la floraison"
   ],

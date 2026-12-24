@@ -205,9 +205,9 @@ export const companionObjectiveRows={
     "Nadir veya daha düşük nadirlikte savaş yoldaşıyla boss yen."
   ],
   "Defeat the Fallen Knight 10 times.": [
-    "Besiege den Fallen Knight 10-mal.",
-    "Derrota al Fallen Knight 10 veces.",
-    "Versla de Fallen Knight 10 keer.",
+    "Besiege den Gefallenen Ritter 10-mal.",
+    "Derrota al Caballero Caído 10 veces.",
+    "Versla de Gevallen Ridder 10 keer.",
     "Sconfiggi il Cavaliere Caduto 10 volte.",
     "Battez le Chevalier déchu 10 fois.",
     "Победите Падшего рыцаря 10 раз.",

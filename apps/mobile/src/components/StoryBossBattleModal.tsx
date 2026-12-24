@@ -1,3 +1,4 @@
+import {contextText} from '../i18n/context-text';
 import {timeUnits} from '../i18n/duration-format';
 import {useGameplayText,type GameplayKey} from '../i18n/gameplay';
 import {textA} from '../i18n/screen-copy-a';
@@ -216,7 +217,7 @@ function StoryBossResult({battle,message,onClose}:{battle:FallenKnightBattleResu
       </View>
       <View style={s.outcomeDetails}>
         <Text style={s.outcomeDetail}>{battle.mode==='story'?gt("STORY CLEAR"):gt("WEEKLY REMATCH")}</Text>
-        {rewards.weeklyClear?<Text style={s.outcomeDetail}>{gt("CLEAR")} {rewards.weeklyClear}</Text>:null}
+        {rewards.weeklyClear?<Text style={s.outcomeDetail}>{contextText(language,'bossCleared',gt("CLEAR"))} {rewards.weeklyClear}</Text>:null}
         <Text style={s.outcomeDetail}>{timeUnits(language,seconds+'s')}</Text>
       </View>
     </View>

@@ -13,7 +13,7 @@ function load(relative){
 }
 const {SEASONAL_ROOM_TITLE_ROWS,seasonalDungeonRoomTitle}=load('src/i18n/seasonal-dungeon-copy.ts');
 const {SEASONAL_BOSS_LABEL_ROWS,SEASONAL_BOSS_MOVE_ROWS,SEASONAL_BOSS_NUMBERED_ROWS,SEASONAL_BOSS_SUMMARY_ROWS,seasonalBossDisplayName,seasonalBossDisplaySummary}=load('src/i18n/seasonal-boss-copy.ts');
-const locales=['en','de','es','nl','it','fr','ru','tr','pt'];
+const locales=['en','de','es','nl','it','fr','ru','tr','pt','zh'];
 const source=fs.readFileSync(path.join(root,'backend/src/server/expeditions/content/event-expeditions.ts'),'utf8');
 const specials=[...source.matchAll(/special\(\d+,\d+,'[^']+','([^']+)',(["'])(.*?)\2,/g)].map(match=>({id:match[1],title:match[3]}));
 assert.equal(specials.length,62,'Review the translated seasonal title set whenever server event routes change');

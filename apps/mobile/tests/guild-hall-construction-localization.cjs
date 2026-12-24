@@ -12,7 +12,7 @@ const {guildHallUiRows,guildHallUiText}=require('../src/i18n/guild-hall-ui.ts');
 const {guildConstructionUiRows,guildConstructionUiText}=require('../src/i18n/guild-construction-ui.ts');
 const {guildConstructionProgress}=require('../src/core/guild-construction-progress.ts');
 const locales=['de','es','nl','it','fr','ru','tr'];
-assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'),['en',...locales]);
+assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'&&l!=='zh'),['en',...locales]);
 const placeholders=value=>[...value.matchAll(/\{(\w+)\}/g)].map(m=>m[1]).sort();
 for(const [catalog,translate,expected] of [[guildHallUiRows,guildHallUiText,76],[guildConstructionUiRows,guildConstructionUiText,52]]){
  assert.equal(Object.keys(catalog).length,expected,'review translation catalog when labels change');

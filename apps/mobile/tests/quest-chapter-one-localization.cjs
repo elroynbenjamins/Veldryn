@@ -12,7 +12,7 @@ const {
  localizedQuestStoryText,localizedQuestActText,questMatchesLocalizedSearch,
 }=require('../src/i18n/quest-story-copy.ts');
 const locales=['en','de','es','nl','it','fr','ru','tr'];
-assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'),locales,'all selectable UI languages');
+assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'&&l!=='zh'),locales,'all selectable UI languages');
 const act=QUEST_ACTS[1];
 const fields=['name','description','story'];
 const firstAct=QUESTS.filter(q=>q.act===1);

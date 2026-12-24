@@ -128,7 +128,7 @@ const setBonusCases=[
 for(const [source,german] of setBonusCases){
  assert.equal(equipmentSetBonusText('de',source,value=>value),german);
  assert.equal(equipmentSetBonusText('en',source,value=>value),source);
- for(const language of ['es','nl','it','fr','ru','tr','id','pt'])(german===source?assert.equal:assert.notEqual)(equipmentSetBonusText(language,source,value=>value),source,language+': '+source);
+ for(const language of ['es','nl','it','fr','ru','tr','id','pt','zh'])(german===source?assert.equal:assert.notEqual)(equipmentSetBonusText(language,source,value=>value),source,language+': '+source);
 }
 assert.equal(equipmentSetBonusText('de','Unknown conditional hook',()=> 'Existing translation'),'Existing translation');
 const noviceSource=fs.readFileSync(path.join(root,'src/content/novice-sets.ts'),'utf8');
@@ -205,7 +205,7 @@ for(const [source,german] of codexCases){
  assert.equal(codexDetailContent('de',source,value=>value),german,source);
  assert.equal(codexDetailContent('en',source,()=>{throw Error('English must not be localized');}),source);
  // Every other language uses the shared templates: numbers and proper names survive, and no placeholder leaks.
- for(const language of ['es','nl','it','fr','ru','tr','id','pt']){
+ for(const language of ['es','nl','it','fr','ru','tr','id','pt','zh']){
   const shown=codexDetailContent(language,source,value=>value),digits=text=>text.replace(/\D/g,'').split('').sort().join('');
   assert.equal(digits(shown),digits(source),language+': '+shown);assert.ok(!/\{\w+\}/.test(shown),shown);
   for(const name of ['Copper Vein','Cave Bat','Aurora Hollow','Sunscar','Ironwood Wolf','Route A'])assert.equal(shown.includes(name),source.includes(name),language+': '+shown);

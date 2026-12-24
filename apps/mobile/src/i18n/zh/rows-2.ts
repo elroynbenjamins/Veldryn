@@ -2682,7 +2682,7 @@ export const ZH_ROWS_2:Readonly<Record<string,string>>={
  "Recipe locked":"配方未解锁",
  "No owned lower-grade gems are currently eligible for combining.":"你目前没有可用于合并的低品级宝石。",
  "FIRST CRAFTED UPGRADE":"首件制作的升级装备",
- "Front":"前排",
+ "Front":"前路",
  "Back":"返回",
  "MALE":"男性",
  "FEMALE":"女性",

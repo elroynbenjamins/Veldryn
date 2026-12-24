@@ -7,8 +7,8 @@ const {createTranslator,fillGap}=require('../src/i18n/translator.ts');
 const placeholders=text=>[...text.matchAll(/\{\w+\}/g)].map(match=>match[0]).sort().join();
 let rows=0;
 for(const language of SUPPORTED_LANGUAGES.filter(code=>code!=='en')){
- const file=path.join(__dirname,'../src/i18n/gap-rows',language+'.ts');
- const catalog=require(file)[language.toUpperCase()+'_GAP_ROWS'];
+ // Chinese keeps its whole pack in one place: src/i18n/zh.ts.
+ const catalog=language==='zh'?require('../src/i18n/zh.ts').ZH_ROWS:require(path.join(__dirname,'../src/i18n/gap-rows',language+'.ts'))[language.toUpperCase()+'_GAP_ROWS'];
  for(const [source,translated] of Object.entries(catalog)){
   rows++;
   assert.ok(translated.trim(),language+' is empty: '+source);

@@ -32,7 +32,8 @@ ok(guildSource.includes("onlineSection==='Hall'?guildHallSectionGuide(language,h
 for(const language of SUPPORTED_LANGUAGES){
  for(const section of ['Facilities','Skills','Trophies','Shop'] as const){
   const guide=guildHallSectionGuide(language,section);
-  ok(guide.title.length>5&&guide.body.length>20&&guide.detail.length>25,language+' '+section+' guide content must be localized');
+  const least=language==='zh'?[2,10,12]:[5,20,25]; // the same sentence takes about half the characters in Chinese
+  ok(guide.title.length>least[0]&&guide.body.length>least[1]&&guide.detail.length>least[2],language+' '+section+' guide content must be localized');
  }
  const facilities=guildHallSectionGuide(language,'Facilities');
  ok(!/donate to any|donate unlimited|grants free cosmetics/i.test(facilities.detail),'Guild help must not promise unrestricted donations or free cosmetics');

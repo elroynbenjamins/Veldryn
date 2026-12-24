@@ -13,7 +13,7 @@ const {SUPPORTED_LANGUAGES:ALL_LANGUAGES}=require('../src/i18n/languages.ts'),SU
 const {guildBankUiRows,guildBankUiText}=require('../src/i18n/guild-bank-ui.ts');
 const {guildTokenShopUiRows,guildTokenShopUiText}=require('../src/i18n/guild-token-shop-ui.ts');
 const locales=['de','es','nl','it','fr','ru','tr'];
-assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'),['en',...locales]);
+assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'&&l!=='zh'),['en',...locales]);
 const placeholders=value=>[...value.matchAll(/\{([a-zA-Z]\w*)\}/g)].map(m=>m[1]).sort();
 for(const [name,rows,translate,expected] of [
  ['Guild Bank',guildBankUiRows,guildBankUiText,112],
@@ -78,7 +78,7 @@ assert.ok(shop.includes('name:card.title'),'Unknown server offer names must rema
 const {germanGuildBankResources,guildBankResourceName,guildBankResourceShortName}=require('../src/i18n/guild-bank-ui.ts');
 assert.equal(Object.keys(germanGuildBankResources).length,8,'all released Guild crafting material IDs must be covered');
 /** The language's own row, read straight from its files; never English and never the German name. */
-const ownRow=(language,english)=>{for(const file of [language+'-2',language])for(const rows of Object.values(require('../src/i18n/gap-rows/'+file+'.ts')))if(rows&&typeof rows==='object'&&typeof rows[english]==='string')return rows[english];assert.fail('No '+language+' row for '+english);};
+const ownRow=(language,english)=>{for(const file of language==='zh'?['gap-rows/zh-names','zh']:['gap-rows/'+language+'-2','gap-rows/'+language])for(const rows of Object.values(require('../src/i18n/'+file+'.ts')))if(rows&&typeof rows==='object'&&typeof rows[english]==='string')return rows[english];assert.fail('No '+language+' row for '+english);};
 for(const [id,row] of Object.entries(germanGuildBankResources)){
  assert.ok(row.full&&row.short&&row.source,'review complete copy for '+id);
  assert.equal(guildBankResourceName('de',id,row.source),row.full);

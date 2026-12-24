@@ -501,7 +501,7 @@ export const ZH_ROWS_5:Readonly<Record<string,string>>={
  "READY TO QUEUE":"可加入队列",
  "QUEUED":"已排队",
  "QUEUE FULL":"队列已满",
- "BLOCKED":"受阻",
+ "BLOCKED":"已屏蔽",
  "MANUAL":"手动",
  "FOCUS GOAL · RECOMMENDED":"重点目标 · 推荐",
  "RUNNING":"进行中",

@@ -1376,7 +1376,7 @@ export const ZH_ROWS_1:Readonly<Record<string,string>>={
  "SESSION OVERVIEW":"本次概览",
  "No immediate claims":"暂无可立即领取的奖励",
  "NO IMMEDIATE CLAIMS":"暂无可立即领取的奖励",
- "Clear":"无待办",
+ "Clear":"清除",
  "CLEAR":"无待办",
  "Goals":"目标",
  "GOALS":"目标",

@@ -40,7 +40,7 @@ assert.match(panel,/import\s*\{[^}]*\bcompanionMissionDisplayName\b[^}]*\}\s*fro
 for(const marker of [
  "const missionName=(id:string,name:string)=>companionMissionDisplayName(language,id,name)",
  "def?missionName(def.id,def.name):row.missionId",
- "missionName(row.id,row.name)+' · '+duration(row.durationMs)",
+ "missionName(row.id,row.name)+' · '+timeUnits(language,duration(row.durationMs))",
  "{missionName(row.id,row.name)}</Text>",
  "{missionName(mission.id,mission.name)}</Text>",
  "missionName(claimedReward.missionId,claimedReward.name)",

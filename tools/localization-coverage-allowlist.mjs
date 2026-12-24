@@ -26,7 +26,7 @@ export const CONTENT_FIELDS_NOT_SHOWN=[
 /** Texts that are the same in every language. */
 export const ALLOWED_TEXTS=new Set([
  'VELDRYN','Veldryn','Discord','Google Play','App Store','Google','Apple',// brands
- 'English','Nederlands','Deutsch','Français','Español','Italiano','Русский','Türkçe','Bahasa Indonesia','Português (Brasil)','Português',// a language names itself
+ 'English','Nederlands','Deutsch','Français','Español','Italiano','Русский','Türkçe','Bahasa Indonesia','Português (Brasil)','Português','简体中文',// a language names itself
  'SUPPORTER',// the membership
  'Brann','Elowen','Mira','Sera','Tovan',// people
  'ABC','FROST','Aa','you@example.com','[TAG]',// example input

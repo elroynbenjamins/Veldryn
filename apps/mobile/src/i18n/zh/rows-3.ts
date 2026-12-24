@@ -2876,7 +2876,7 @@ export const ZH_ROWS_3:Readonly<Record<string,string>>={
  "Open a target in Progress to see its requirements. Use Showcase for profile favorites and Rewards to claim completed milestones.":"在“进度”中打开一个目标以查看要求。使用“展示”设置个人资料收藏，使用“奖励”领取已完成的里程碑。",
  "Gather and collect rewards":"采集并收取奖励",
  "Equip an owned piece; withdraw it from Bank first if needed":"装备一件已拥有的部件；如有需要，请先从仓库取出",
- "Open the Workshop and claim the finished item":"打开工坊并领取完成的物品",
+ "Open the Forge and claim the finished item":"打开锻炉并领取完成的物品",
  "Hunt and collect rewards to earn Gold":"狩猎并收取奖励以获得金币",
  "Equip food for automatic healing":"装备食物以自动治疗",
  "Equip Travel Ration or cooked food":"装备旅行口粮或熟食",

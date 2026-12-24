@@ -37,7 +37,7 @@ export const GAME_GUIDE_STEPS:Record<GameGuideId,readonly string[]>={
  seasons_weather:['Open World and check the current weather.','Choose a region and review its available activities.'],
  chat_social:['Open Recruitment from Account to browse Parties, players and Guilds.','Select Party or Guild, then switch Groups or Players to find the right advert.','Party Chat appears only when you join a Party. Open player profiles from recruitment listings or member rosters.'],
  parties:['Open Party from Account. Create your team or use the separate Recruitment screen to find one.','Use Overview for members, Contracts for shared rewards, and Party Options for invitations and membership actions.','Use Recruitment to find players; Chat appears only when you are in an active Party.'],
- gathering_crafting:['Choose Mining, Woodcutting or Fishing in Skills.','Start gathering, then collect rewards on Home to gain skill XP.','Process resources into components for Smithing and Tailoring, then use the crafting recipes for upgrades.','Check recipe tier requirements before gathering large batches of materials.'],
+ gathering_crafting:['Choose Mining, Woodcutting or Fishing in Skills.','Start gathering, then collect rewards on Home to gain skill XP.','Process resources into components in Smithing and Tailoring, then craft equipment upgrades in the Forge.','Check recipe tier requirements before gathering large batches of materials.'],
  faith_blessings:['Choose Faith in Skills and review the Holy Water cost.',"Train Faith, then select one unlocked blessing per category. Changing a blessing replaces only that category's choice."],
  gems_enhancements:['Open your Gem Pouch to review owned gems and their grades.','Refine unrefined gems before socketing. Review the matching socket and roll range before installing a gem.','Combine gems of the required grade to try for a higher grade. The success chance decreases for higher tiers.','Gem merging can fail. Review the displayed odds, reserved materials and Gold before starting; claim the finished job to resolve it.'],
  monster_mastery:['Fight monsters in Combat to build progress toward each species mastery.','Defeating monsters also improves their broader enemy type mastery, with longer-term milestones.','Review mastery rewards while planning hunts; mastery is progress earned through combat, not a separate action you need to start.'],
@@ -55,13 +55,13 @@ export const GAME_GUIDE_STEPS:Record<GameGuideId,readonly string[]>={
 /** Read-only navigation actions for individual guide steps. Never start, buy, equip or claim. */
 export type GameGuideCompanionSection='Collection'|'Training'|'Sanctuary'|'Trials'|'Expeditions'|'Codex';
 export type GameGuideGuildSection='Home'|'Activities/Quests'|'Progress/Projects'|'Hall'|'PvE';
-export type GameGuideAction={destination:GameGuideDestination;inventorySection?:'gem_pouch';guildSection?:GameGuideGuildSection;companionSection?:GameGuideCompanionSection;skillId?:'faith'|'smithing'|'enchanting'|'exploration'};
+export type GameGuideAction={destination:GameGuideDestination;inventorySection?:'gem_pouch';guildSection?:GameGuideGuildSection;companionSection?:GameGuideCompanionSection;skillId?:'faith'|'forge'|'smithing'|'enchanting'|'exploration'};
 const GUIDE_ACTIONS:Partial<Record<GameGuideId,readonly (GameGuideAction|undefined)[]>>={
  guilds:[{destination:'Guild',guildSection:'Home'},{destination:'Guild',guildSection:'Activities/Quests'},{destination:'Guild',guildSection:'Hall'},{destination:'Guild',guildSection:'PvE'}],
  coop_dungeons:[{destination:'Coop'}],
  dungeon_shop:[undefined,{destination:'Coop'}],
  equipment_inventory:[{destination:'Character'},{destination:'Inventory'}],
- gathering_crafting:[{destination:'Skills'},{destination:'Home'},{destination:'Skills',skillId:'smithing'}],
+ gathering_crafting:[{destination:'Skills'},{destination:'Home'},{destination:'Skills',skillId:'forge'}],
  combat_companions:[{destination:'Companions',companionSection:'Collection'},undefined,{destination:'Companions',companionSection:'Training'},{destination:'Skills',skillId:'exploration'}],
  companion_trials:[{destination:'Companions',companionSection:'Collection'}],
  stats_combat_power:[{destination:'Character'}],

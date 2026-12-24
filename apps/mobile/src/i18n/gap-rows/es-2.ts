@@ -3472,7 +3472,7 @@ export const ES_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Favorite and locked equipment stays protected":"El equipo favorito y bloqueado sigue protegido",
  "Earn weekly rewards from regular battles, bosses and dungeons.":"Gana recompensas semanales en combates normales, jefes y mazmorras.",
  "Gather and collect rewards":"Recolecta y recoge recompensas",
- "Open the Workshop and claim the finished item":"Abre el Taller y reclama el objeto terminado",
+ "Open the Forge and claim the finished item":"Abre la Forja y reclama el objeto terminado",
  "Open Inventory, tap Travel Ration or a cooked dish, and choose Use for auto-eat.":"Abre el inventario, toca Ración de viaje o un plato cocinado y elige «Usar como comida automática».",
  "Gather resources and collect rewards from 3 gathering actions in any gathering skill.":"Recolecta recursos y recoge las recompensas de 3 acciones con cualquier habilidad de recolección.",
  "Open Inventory and equip any armor you crafted or found. Your starting weapon counts as one piece.":"Abre el inventario y equipa cualquier armadura que hayas fabricado o encontrado. Tu arma inicial cuenta como una pieza.",

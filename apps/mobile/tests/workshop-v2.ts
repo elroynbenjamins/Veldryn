@@ -3,7 +3,7 @@ import type {GameState} from '../src/core/types';
 import {EQUIPMENT_V2_PROFILES,equipmentV2PreviewBaseStats} from '../src/core/equipment-crafting-v2-foundation';
 import {
  workshopBonusStatsV2,workshopCodexV2,workshopOddsV2,workshopPieceV2,workshopPlayerV2,workshopQualityChanceV2,
- workshopRecipeV2,workshopSetV2,workshopStatsV2,workshopTiersV2,
+ workshopRecipeV2,workshopSetV2,workshopStatsV2,workshopTiersV2,workshopWearBlockV2,workshopSlotCodexV2,workshopSlotPiecesV2,
 } from '../src/core/workshop-v2';
 import {defaultLaunchPreviewFiltersV2,launchPreviewItemsV2} from '../src/core/equipment-launch-preview-v2';
 import {EQ2_RARE_SET_MATERIAL} from '../src/content/equipment-v2-ids';
@@ -77,6 +77,32 @@ assert.ok(workshopRecipeV2(bp,player({smithing:99,tailoring:99}))!.blockers.some
 // Ownership counts bag, bank and equipped gear.
 assert.ok(player({equipment:{helmet:piece.id}}).owns(piece.id));
 assert.ok(player({stacks:[{itemId:piece.id,quantity:1}]}).owns(piece.id));
+
+// Wear blocks: set gear is open to every class and gated by level only; other classes' weapons are class-locked.
+for(const {tier} of tiers){
+ const all=workshopCodexV2(tier,'all',cls,true);
+ for(const set of [...all.sets,...all.rare])assert.ok(set.pieces.every(p=>p.wearLevel===set.wearLevel&&workshopWearBlockV2(p,player({level:99}))===null),'set '+set.id+' shares one wear level and no class lock');
+ assert.ok(all.weapons.some(p=>workshopWearBlockV2(p,player({level:99}))==='class'),'other classes\' weapons are flagged');
+}
+assert.equal(workshopWearBlockV2(piece,player({level:1})),'level');
+
+// Slot filter: only sets holding the slot, and only loose gear of it.
+const t1=workshopCodexV2(1,'all',cls),rings=workshopSlotCodexV2(t1,'ring');
+assert.ok(rings.sets.length>0&&rings.sets.length<t1.sets.length&&rings.sets.every(s=>s.pieces.some(p=>p.slot==='ring')));
+assert.equal(rings.weapons.length,0);
+const blades=workshopSlotCodexV2(t1,'weapon');
+assert.ok(blades.sets.length===0&&blades.weapons.length>0&&blades.weapons.every(p=>p.slot==='weapon'));
+assert.strictEqual(workshopSlotCodexV2(t1,undefined),t1);
+
+const ringPieces=workshopSlotPiecesV2(rings,'ring');
+assert.ok(ringPieces.length===rings.sets.length+rings.rare.length&&ringPieces.every(p=>p.slot==='ring'&&p.recipe),'one ring to craft per set that has one');
+assert.equal(workshopSlotPiecesV2(blades,'weapon').length,blades.weapons.length);
+
+// Dungeon drops of the slot close the list, after everything that can be crafted.
+const t2=workshopCodexV2(2,'all','IRONWARDEN'),helms=workshopSlotPiecesV2(t2,'helmet'),dropped=t2.drops.filter(p=>p.slot==='helmet');
+assert.ok(dropped.length>0&&helms.length>dropped.length);
+assert.deepEqual(helms.slice(-dropped.length),dropped);
+assert.ok(helms.slice(0,-dropped.length).every(p=>p.recipe)&&dropped.every(p=>!p.recipe));
 
 // Bonus stats come from the piece's role pool with Common ranges.
 for(const b of workshopBonusStatsV2(piece))assert.match(b.range,/^\+\d+(\.\d)?–\d+(\.\d)?%$/);

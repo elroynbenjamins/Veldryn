@@ -3715,7 +3715,7 @@ export const TR_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Gather materials and collect their rewards, or craft eligible recipes, to increase skill XP.":"Beceri XP'si kazanmak için malzeme toplayıp ödüllerini al veya uygun tarifleri üret.",
  "Gather and collect rewards":"Topla ve ödülleri al",
  "Equip an owned piece; withdraw it from Bank first if needed":"Sahip olduğun bir parçayı kuşan; gerekirse önce Bankadan çek",
- "Open the Workshop and claim the finished item":"Atölyeyi aç ve biten eşyayı al",
+ "Open the Forge and claim the finished item":"Demirhaneyi aç ve biten eşyayı al",
  "Hunt and collect rewards to earn Gold":"Altın kazanmak için avlan ve ödülleri al",
  "Equip food for automatic healing":"Otomatik iyileşme için yiyecek kuşan",
  "Equip Travel Ration or cooked food":"Yol Azığı veya pişmiş yiyecek kuşan",
@@ -4060,4 +4060,5 @@ export const TR_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Stat gains":"Özellik artışı",
  "Stat losses":"Özellik kaybı",
  "No direct stat change":"Özellikler değişmiyor",
+ "No equipment or tools are being crafted. Craft equipment in the Forge Workshop, or tools in Smithing.":"Şu anda ekipman veya alet üretilmiyor. Ekipmanı Demirhanedeki Atölyede, aletleri Demircilikte üret.",
 };

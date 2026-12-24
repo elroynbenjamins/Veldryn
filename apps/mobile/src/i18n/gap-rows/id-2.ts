@@ -3039,7 +3039,7 @@ export const ID_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Open a target in Progress to see its requirements. Use Showcase for profile favorites and Rewards to claim completed milestones.":"Buka target di Progres untuk melihat syaratnya. Pakai Etalase untuk favorit profil dan Hadiah untuk mengklaim tonggak yang selesai.",
  "Gather and collect rewards":"Kumpulkan dan ambil hadiah",
  "Equip an owned piece; withdraw it from Bank first if needed":"Pakai perlengkapan milikmu; tarik dari Bank dulu bila perlu",
- "Open the Workshop and claim the finished item":"Buka Bengkel dan ambil item yang selesai",
+ "Open the Forge and claim the finished item":"Buka Tempa dan ambil item yang selesai",
  "Hunt and collect rewards to earn Gold":"Berburu dan ambil hadiah untuk mendapat Gold",
  "Equip food for automatic healing":"Pakai makanan untuk pemulihan otomatis",
  "Equip Travel Ration or cooked food":"Pakai Ransum Perjalanan atau makanan matang",

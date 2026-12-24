@@ -3022,7 +3022,7 @@ export const PT_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Open a target in Progress to see its requirements. Use Showcase for profile favorites and Rewards to claim completed milestones.":"Abra um objetivo em Progresso para ver os requisitos. Use a Vitrine para os favoritos do perfil e Recompensas para resgatar marcos concluídos.",
  "Gather and collect rewards":"Colete e pegue as recompensas",
  "Equip an owned piece; withdraw it from Bank first if needed":"Equipe uma peça sua; retire-a do Banco primeiro se precisar",
- "Open the Workshop and claim the finished item":"Abra a Oficina e pegue o item pronto",
+ "Open the Forge and claim the finished item":"Abra a Forja e pegue o item pronto",
  "Hunt and collect rewards to earn Gold":"Cace e pegue as recompensas para ganhar Ouro",
  "Equip food for automatic healing":"Equipe comida para se curar automaticamente",
  "Equip Travel Ration or cooked food":"Equipe Ração de viagem ou comida pronta",

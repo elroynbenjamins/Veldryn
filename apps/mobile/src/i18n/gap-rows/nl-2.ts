@@ -3479,7 +3479,7 @@ export const NL_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Favorite and locked equipment stays protected":"Favoriete en vergrendelde uitrusting blijft beschermd",
  "Earn weekly rewards from regular battles, bosses and dungeons.":"Verdien weekbeloningen met gewone gevechten, bazen en kerkers.",
  "Gather and collect rewards":"Verzamel en haal beloningen op",
- "Open the Workshop and claim the finished item":"Open de Werkplaats en haal het voltooide item op",
+ "Open the Forge and claim the finished item":"Open de Smederij en haal het voltooide item op",
  "Open Inventory, tap Travel Ration or a cooked dish, and choose Use for auto-eat.":"Open Inventaris, tik op Reisrantsoen of een bereid gerecht en kies ‘Als automatisch voedsel gebruiken’.",
  "Gather resources and collect rewards from 3 gathering actions in any gathering skill.":"Verzamel grondstoffen en haal de beloningen van 3 verzamelacties op met een verzamelvaardigheid naar keuze.",
  "Open Inventory and equip any armor you crafted or found. Your starting weapon counts as one piece.":"Open Inventaris en rust een gemaakt of gevonden pantserstuk uit. Je startwapen telt als één stuk.",

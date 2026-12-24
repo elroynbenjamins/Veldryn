@@ -882,4 +882,12 @@ export const ZH_NAME_ROWS:Readonly<Record<string,string>>={
  'Scenes':'场景',
  'Frames':'边框',
  'Full values from level {level}. They are lower before that.':'{level}级起达到完整数值，在此之前较低。',
+ "Craft equipment in the Forge":"在锻炉中制作装备",
+ "No equipment or tools are being crafted. Craft equipment in the Forge Workshop, or tools in Smithing.":"当前没有正在制作的装备或工具。请在锻炉工坊制作装备，或在锻造中制作工具。",
+ "Dungeon chest drop":"地下城宝箱掉落",
+ "This gear belongs to another class. Your character can't equip it.":"此装备属于其他职业，你的角色无法装备。",
+ "Can't equip yet \u00b7 Wear Lv {level}":"暂不可装备 · 需{level}级",
+ "Your character can't equip this yet. Wear from Lv {level} (you are Lv {current}).":"你的角色还不能装备此物品。需{level}级（当前{current}级）。",
+ "Filter by slot: {slot}":"按部位筛选：{slot}",
+ "Found in Regional Chests from Tier {tier} dungeons. It can't be crafted.":"出自{tier}阶地下城的区域宝箱，无法制作。",
 };

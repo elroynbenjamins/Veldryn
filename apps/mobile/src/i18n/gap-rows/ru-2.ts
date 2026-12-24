@@ -3409,7 +3409,7 @@ export const RU_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Favorite and locked equipment stays protected":"Избранное и заблокированное снаряжение защищено",
  "Earn weekly rewards from regular battles, bosses and dungeons.":"Получайте еженедельные награды за обычные бои, боссов и подземелья.",
  "Gather and collect rewards":"Собирайте и забирайте награды",
- "Open the Workshop and claim the finished item":"Откройте мастерскую и заберите готовый предмет",
+ "Open the Forge and claim the finished item":"Откройте Кузню и заберите готовый предмет",
  "Open Inventory, tap Travel Ration or a cooked dish, and choose Use for auto-eat.":"Откройте инвентарь, нажмите на дорожный паёк или готовое блюдо и выберите «Выбрать для автоеды».",
  "Gather resources and collect rewards from 3 gathering actions in any gathering skill.":"Собирайте ресурсы и заберите награды за 3 действия любого навыка сбора.",
  "Open Inventory and equip any armor you crafted or found. Your starting weapon counts as one piece.":"Откройте инвентарь и наденьте созданный или найденный доспех. Начальное оружие считается за одну вещь.",

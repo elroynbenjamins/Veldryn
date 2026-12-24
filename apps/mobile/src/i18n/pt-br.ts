@@ -6057,7 +6057,7 @@ export const PT_BR_ROWS:Readonly<Record<string,string>>={
   "Materials & sources": "Materiais e fontes",
   "Crafting time": "Tempo de criação",
   "Tool bonus revealed on claim": "Bônus da ferramenta revelado ao resgatar",
-  "No equipment or tools are being crafted. Start a gear or tool recipe in Smithing or Tailoring.": "Nada de equipamento ou ferramenta em criação. Inicie uma receita em Ferraria ou Alfaiataria.",
+  "No equipment or tools are being crafted. Craft equipment in the Forge Workshop, or tools in Smithing.": "Nada de equipamento ou ferramenta em criação. Crie equipamento na Oficina da Forja, ou ferramentas em Ferraria.",
   "Added to queue": "Adicionado à fila",
   "Add to forge": "Adicionar à forja",
   "Crafting failed. Please retry.": "A criação falhou. Tente de novo.",

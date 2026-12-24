@@ -111,6 +111,21 @@ function report(english,languages,where){
 }
 /** A short template such as "Work {name}" fits half of all labels, so it only counts around a name that stays English. */
 const sentenceOf=english=>{const match=templates.templateNames(SENTENCES,english);return match&&(!match.names.length||match.names.every(name=>names.has(name))||match.template.replace(/\{[a-z]+\}/g,'').trim().length>11)?match:undefined;};
+/** English function words. One of them left in a translation means that a pattern such as "Open {name}" caught a whole
+ * sentence and translated only its first word: "Open Requests to review applications" became "Ouvrir Requests to review…". */
+const ENGLISH_WORDS=/(?<![\p{L}'’-])(?:the|and|for|with|your|you|this|that|from|of|are|they|their|when|while|cannot|before|after|will|every|to|by|is|not|only|required|next|my)(?![\p{L}'’-])/gu;
+/** Words of the list that are also words of the language. */
+const SAME_WORD={nl:['of','is'],tr:['not']};
+/** Titles and event names that stay English inside a sentence. Quest names do not: the Journal shows them translated. */
+const KEPT_IN_SENTENCES=['the Veilbreaker'];
+const mixed=new Map();
+function rejectMixed(language,english,text,where){
+ if(!text||text===english)return;
+ let rest=text.replace(/\{[^}]*\}/g,' ');for(const name of KEPT_IN_SENTENCES)if(rest.includes(name))rest=rest.split(name).join(' ');
+ const words=rest.match(ENGLISH_WORDS)?.filter(word=>!SAME_WORD[language]?.includes(word)&&new RegExp('\\b'+word+'\\b').test(english));
+ if(!words?.length||[...names].some(name=>name.length>4&&words.some(word=>name.includes(word))&&text.includes(name)))return;
+ const row=mixed.get(english)??{where,texts:new Map()};row.texts.set(language,text);mixed.set(english,row);
+}
 const known=new Map();
 /** The rows still needed before the languages show this text without English words: the text itself, or the parts it is composed of. */
 function gaps(english,depth=0){
@@ -136,6 +151,7 @@ function gaps(english,depth=0){
 }
 /** Judges what a screen really shows: English is a gap, and a composed text is only as complete as its parts. */
 function verdict(english,shown,where,done=()=>false){
+ for(const language of LANGS)rejectMixed(language,english,shown(language),where);
  const open=LANGS.filter(language=>!settled(language,english)&&!done(language)),byRow=new Map();
  for(const language of open){
   const text=shown(language)??english;
@@ -145,7 +161,7 @@ function verdict(english,shown,where,done=()=>false){
  }
  for(const [row,languages] of byRow)report(row,languages,where);
 }
-const check=(english,where)=>{const byRow=new Map();for(const [row,language] of gaps(english))byRow.set(row,[...(byRow.get(row)??[]),language]);for(const [row,languages] of byRow)report(row,languages,where);};
+const check=(english,where)=>{if(!allowed(english))for(const language of LANGS)rejectMixed(language,english,knownText(language,english),where);const byRow=new Map();for(const [row,language] of gaps(english))byRow.set(row,[...(byRow.get(row)??[]),language]);for(const [row,languages] of byRow)report(row,languages,where);};
 
 // ── 4. the modules a release build can reach ──
 const reached=new Set();
@@ -390,6 +406,7 @@ if(todoDir){
  }
 }
 const counts=LANGS.map(language=>language+' '+work.filter(row=>row.languages.includes(language)).length).join(', ');
+for(const [english,{where,texts}] of mixed)problems.push(`${where}: ${quote(english)} is only partly translated: ${[...texts].map(([language,text])=>language+' '+quote(text)).join(', ')}. Add a row for the whole sentence to apps/mobile/src/i18n/gap-rows/<language>-2.ts.`);
 if(problems.length)console.error(`\n${problems.length} texts or rows need a code change:\n`+problems.join('\n'));
 if(work.length){
  const shown=process.argv.includes('--all')?work:work.slice(0,40);

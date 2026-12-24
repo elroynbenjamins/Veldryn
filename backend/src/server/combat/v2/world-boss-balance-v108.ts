@@ -128,19 +128,19 @@ export type WorldBossRoleBenchmarkV108=Readonly<Record<WorldBossRoleV108,number>
 export const WORLD_BOSS_ROLE_BENCHMARKS_V108:Readonly<Record<WorldBossReviewId,Readonly<Record<WorldBossReviewPhase,
  readonly [WorldBossRoleBenchmarkV108,WorldBossRoleBenchmarkV108,WorldBossRoleBenchmarkV108]>>>>={
  hollowroot:{
-  armored:[{tank:730,damage:4970,support:920},{tank:880,damage:6220,support:1160},{tank:870,damage:6070,support:1050}],
-  exposed:[{tank:880,damage:4460,support:1090},{tank:940,damage:6390,support:1230},{tank:910,damage:6740,support:1240}],
-  enraged:[{tank:990,damage:3470,support:1120},{tank:700,damage:4120,support:1270},{tank:590,damage:4190,support:900}],
+  armored:[{tank:730,damage:4080,support:680},{tank:890,damage:5060,support:870},{tank:840,damage:4970,support:790}],
+  exposed:[{tank:880,damage:3720,support:830},{tank:920,damage:5380,support:960},{tank:910,damage:5620,support:960}],
+  enraged:[{tank:990,damage:2890,support:860},{tank:700,damage:3380,support:970},{tank:590,damage:3470,support:620}],
  },
  sunscar:{
-  armored:[{tank:1080,damage:8800,support:1550},{tank:1390,damage:10580,support:1820},{tank:1350,damage:9970,support:1700}],
-  exposed:[{tank:1340,damage:7860,support:1880},{tank:1530,damage:10900,support:1980},{tank:1490,damage:11780,support:2010}],
-  enraged:[{tank:1480,damage:5870,support:2040},{tank:1060,damage:6800,support:2140},{tank:990,damage:8480,support:1660}],
+  armored:[{tank:1080,damage:6860,support:1050},{tank:1350,damage:8320,support:1330},{tank:1300,damage:7730,support:1220}],
+  exposed:[{tank:1340,damage:6450,support:1340},{tank:1500,damage:8710,support:1420},{tank:1490,damage:9440,support:1480}],
+  enraged:[{tank:1480,damage:4640,support:1420},{tank:1080,damage:5360,support:1530},{tank:990,damage:6640,support:1310}],
  },
  frostmarch:{
-  armored:[{tank:750,damage:10080,support:990},{tank:1120,damage:13480,support:1460},{tank:1070,damage:17350,support:1460}],
-  exposed:[{tank:980,damage:11230,support:1300},{tank:1140,damage:14270,support:1640},{tank:1260,damage:18810,support:1760}],
-  enraged:[{tank:1150,damage:7800,support:1450},{tank:910,damage:8400,support:1610},{tank:820,damage:11460,support:1530}],
+  armored:[{tank:750,damage:8420,support:440},{tank:1090,damage:11470,support:910},{tank:1070,damage:14320,support:860}],
+  exposed:[{tank:980,damage:9670,support:720},{tank:1140,damage:12130,support:990},{tank:1230,damage:16020,support:1040}],
+  enraged:[{tank:1150,damage:6650,support:800},{tank:910,damage:7140,support:890},{tank:750,damage:9820,support:840}],
  },
 };
 /** Impact benchmark of a roster: the sum of its members' role references at that party size. */

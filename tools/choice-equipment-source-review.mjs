@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 const roles={IRONWARDEN:'tank',BASTION:'tank',DREADGUARD:'tank',WAYFINDER:'damage',RAVAGER:'damage',HEXWEAVER:'damage',KNIFE_DANCER:'damage',DAWNKEEPER:'support',STONECALLER:'support'};
 const slots=['helmet','chest','gloves','legs','boots','cape','weapon','offhand','amulet','ring'];
-const oneHand=new Set(['IRONWARDEN','BASTION','HEXWEAVER','DAWNKEEPER']);
+// All classes are now one-handed.
 const profile=new Set(['attack','defense','health','attack_defense','attack_health','defense_health']);
 export function auditChoiceEquipmentSourcesV2(s){
  assert.equal(s.schema,'choice-equipment-source-review-v1');
@@ -35,13 +35,13 @@ export function auditChoiceEquipmentSourcesV2(s){
  assert.equal(thresholds,195);
  for(const r of recipes.values())assert.ok(forge.has(r.pieceId)&&items.get(r.pieceId).recipeIds.includes(r.id));
  const coverage=[];for(let tier=1;tier<=5;tier++)for(const [classId,role] of Object.entries(roles)){
-  const required=slots.filter(slot=>slot!=='offhand'||oneHand.has(classId));
+  const required=[...slots];
   const candidates=required.map(slot=>{
    const original=[...forge.values()].filter(x=>x.tier===tier&&x.slot===slot&&x.role===role&&(!x.classRestriction||x.classRestriction===classId));
    const review=[...items.values()].filter(x=>x.tier===tier&&x.slot===slot&&(slot==='weapon'||slot==='offhand'?x.classId===classId:x.role===role));
    return {slot,original:original.map(x=>x.id).sort(),reviewOnly:review.filter(x=>!forge.has(x.id)).map(x=>x.id).sort()};
   });
-  const weapon=candidates.find(x=>x.slot==='weapon');if(tier<=4){assert.equal(weapon.original.length,1);const w=forge.get(weapon.original[0]);assert.equal(w.hands==='one',oneHand.has(classId));if(classId==='KNIFE_DANCER')assert.equal(w.hands,'dual');}
+  const weapon=candidates.find(x=>x.slot==='weapon');if(tier<=4){assert.equal(weapon.original.length,1);const w=forge.get(weapon.original[0]);assert.equal(w.hands,'one');}
   coverage.push({tier,classId,role,requiredSlots:required.length,sourceBackedSlots:candidates.filter(x=>x.original.length).length,missingOriginal:candidates.filter(x=>!x.original.length).map(x=>x.slot),missingRoleTaggedReview:candidates.filter(x=>!x.original.length&&!x.reviewOnly.length).map(x=>x.slot),candidates});
  }
  const byTier=[1,2,3,4,5].map(tier=>({tier,review:[...items.values()].filter(x=>x.tier===tier).length,original:[...forge.values()].filter(x=>x.tier===tier).length,fullOriginalClassLoadouts:coverage.filter(x=>x.tier===tier&&x.requiredSlots===x.sourceBackedSlots).length}));

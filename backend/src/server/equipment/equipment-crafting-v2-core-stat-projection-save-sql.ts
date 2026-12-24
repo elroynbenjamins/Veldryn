@@ -52,7 +52,7 @@ function configuration(items:readonly Evidence[],classId:ClassIdV2,level:number)
   if(!slots.includes(v.slot)||seen.has(v.slot)||level<v.wearLevel||(v.classRestriction!==null&&v.classRestriction!==classId)||(v.role!=='all'&&v.role!==CLASS_ROLES_V2[classId]))return fail('ineligible_loadout');
   seen.add(v.slot);
  }
- if(seen.has('offhand')&&items.find(e=>e.view.slot==='weapon')?.view.hands!=='one')return fail('incompatible_hands');
+ // All weapons are one-handed; offhands are always compatible.
 }
 function compile(base:CombatantDefinition,p:StarterPrincipal,classId:ClassIdV2,level:number,items:readonly Evidence[],catalogue:CoreCatalogue,policy:ServerAffixPolicyV2,setRules:readonly ApprovedSetStatEffectV2[]=[],setCeilings?:ApprovedSetPolicyV2['ceilings'],simplifiedSetRules:readonly SimplifiedSetBonusQA[]=[],simplified=false){
  configuration(items,classId,level);

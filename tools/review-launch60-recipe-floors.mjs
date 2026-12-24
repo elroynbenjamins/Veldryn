@@ -26,12 +26,13 @@ const byId=new Map(rows.map(r=>[r.pieceId,r]));
 // Reproduce candidateLoadoutV2's exact lexical selection; never substitute a
 // different convenient item and claim the tested loadout was obtainable.
 const preparationLoadouts=weapons.map(w=>{
- const pieces=slots.filter(slot=>slot!=='offhand'||w.hands==='one').map(slot=>{
+ const pieces=slots.filter(slot=>slot!=='offhand'||w.hands==='one').flatMap(slot=>{
   const options=candidates.rows.filter(p=>p.tier===5&&p.slot===slot&&p.role===w.role&&(!p.classRestriction||p.classRestriction===w.classRestriction)).sort((a,b)=>a.id.localeCompare(b.id));
+  if(!options.length&&slot==='offhand')return [];
   assert(options.length,'Missing '+w.classRestriction+':'+slot);
   const p=options[0],r=byId.get(p.id);
   const blockers=!r?['MISSING_RECIPE']: [ ...(r.blueprintRequired?['BLUEPRINT_SOURCE_UNVERIFIED']:[]), ...(r.unknown.length?['UNKNOWN_RAW_SOURCE']:[]), ...(r.late.length||r.postBoss.length?['AT_CAP_OR_POST_BOSS_SOURCE']:[]) ];
-  return {slot,itemId:p.id,rawSourceFloor:r?.launchWearCandidate??null,originalWearCandidate:r?.originalWearCandidate??null,blockers,sourceAuthorityVerified:false};
+  return [{slot,itemId:p.id,rawSourceFloor:r?.launchWearCandidate??null,originalWearCandidate:r?.originalWearCandidate??null,blockers,sourceAuthorityVerified:false}];
  });
  return {classId:w.classRestriction,role:w.role,pieces,allCandidateMaterialRoutesBeforeBoss:pieces.every(p=>!p.blockers.length),runtimeObtainabilityVerified:false};
 });

@@ -15,7 +15,7 @@ export interface V2ExactEquipmentTemplate {
  pieceId:string;name:string;tier:V2Tier;slot:V2Slot;
  profile:V2ServerPiece['profile'];role:V2ServerPiece['role'];
  material:string;setId?:string;classRestriction?:string;
- hands?:'one'|'two'|'dual';
+ hands?:'one';
  rarity:V2DraftRollOutcome['rarity'];quality:number;
  baseStats:V2ExactBaseStats;
  affixes:readonly {stat:V2Affix;percent:number;grade:number}[];
@@ -36,9 +36,7 @@ export function v2ServerWeightedBaseBudget(stats:V2ExactBaseStats){
 export function v2ServerBaseStatProjection(piece:V2ServerPiece,baseMultiplier:number):V2ExactBaseStats{
  if(!piece||!Number.isFinite(baseMultiplier)||baseMultiplier<0.5||baseMultiplier>3)
   throw new Error('invalid_v2_server_base_multiplier');
- const weaponPoints=piece.slot==='weapon'&&piece.hands!=='one'
-  ?V2_SERVER_SLOT_BUDGET.weapon+V2_SERVER_SLOT_BUDGET.offhand
-  :V2_SERVER_SLOT_BUDGET[piece.slot];
+ const weaponPoints=V2_SERVER_SLOT_BUDGET[piece.slot];
  if(!Number.isFinite(weaponPoints))throw new Error('unknown_v2_slot');
  const budget=weaponPoints*piece.tier*FACTOR*baseMultiplier;
  const profile=piece.profile;
@@ -156,8 +154,7 @@ export function v2ServerEquipPreview(input:V2EquipIntent){
  const replace=new Set<string>();
  for(const worn of equipped){
   if(worn.item.slot===newItem.slot)replace.add(worn.instanceId);
-  if(newItem.slot==='weapon'&&newItem.hands!=='one'&&worn.item.slot==='offhand')replace.add(worn.instanceId);
-  if(newItem.slot==='offhand'&&worn.item.slot==='weapon'&&worn.item.hands!=='one')replace.add(worn.instanceId);
+  // All weapons are one-handed; no hand conflict with offhand.
  }
  return {allowed:true,reason:'ok',replace:[...replace]};
 }

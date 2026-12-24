@@ -2,6 +2,7 @@ import {wardrobeAnimatedSetPiece,type WardrobeRow} from '../../core/profile-ward
 import {PROFILE_COSMETIC_PORTRAITS} from '../../core/profile-cosmetic-icons';
 import {PROFILE_COSMETIC_STORE_COLLECTIONS} from '../../content/profile-cosmetic-store';
 import {WAVE2_SETS} from '../../core/profile-cosmetic-wave2';
+import {STANDARD_REWORK_REPLACEMENTS} from '../../core/profile-standard-replacement-catalogue';
 import {isNewUltraLuxeWardrobePiece,NEW_ULTRA_LUXE_WARDROBE} from '../../core/ultra-luxe-owned-wardrobe';
 import {STANDARD_REWORK_PROFILE_PORTRAITS} from '../../core/profile-icons';
 import {ULTRA_LUXE_PORTRAITS_BY_COLLECTION} from '../../core/ultra-luxe-grants';
@@ -43,7 +44,10 @@ export function wardrobeCollectionName(row:Pick<WardrobeRow,'kind'|'id'|'clear'>
  for(const set of WAVE2_SETS){
   if((row.kind==='frame'&&row.id===set.borderId)||(row.kind==='effect'&&row.id===set.effectId)||(row.kind==='icon'&&set.iconIds.some(id=>id===row.id)))return set.name;
  }
- const candidate=NEW_ULTRA_LUXE_WARDROBE.find(c=>row.kind==='frame'&&row.id===c.ids.border||row.kind==='scene'&&row.id===c.ids.background||row.kind==='title'&&row.id===c.titleId);
+ // Nightreaver, Amethyst Sanctum and Sunforged Crown live in their own catalogue.
+ const rework=STANDARD_REWORK_REPLACEMENTS.find(set=>row.kind==='frame'&&row.id===set.borderId||row.kind==='effect'&&row.id===set.effectId);
+ if(rework)return rework.setName;
+ const candidate=NEW_ULTRA_LUXE_WARDROBE.find(c=>row.kind==='effect'&&row.id===c.effectId||row.kind==='frame'&&row.id===c.ids.border||row.kind==='scene'&&row.id===c.ids.background||row.kind==='title'&&row.id===c.titleId);
  return candidate?.name;
 }
 export function wardrobeCollectionLabel(row:SetLabelRow){

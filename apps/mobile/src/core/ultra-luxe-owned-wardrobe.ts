@@ -9,7 +9,7 @@ import {NEXT_PREMIUM_SETS} from './next-premium-set-review';
 
 export const NEW_ULTRA_LUXE_WARDROBE=[...NEXT_PREMIUM_SETS.map(set=>({
  id:set.id,name:set.name,accent:set.colors[0],ids:{background:set.background,border:set.border,badge:set.badge},
- backgroundName:set.backgroundName,borderName:set.borderName,titleId:set.title,titleName:set.titleName,
+ effectId:set.showcase,effectName:set.showcaseName,backgroundName:set.backgroundName,borderName:set.borderName,titleId:set.title,titleName:set.titleName,
 }))] as const;
 /** Public RPC v2 sanitizes the Luxe sets. A legacy boolean alone never authorizes
  * a collection; neither marker exposes an account's grant list. */
@@ -28,6 +28,23 @@ export function ownedNewUltraLuxeCollections(state:GameState,scope:ReviewScope,p
  if(!Array.isArray(projection?.collectionIds))return [];
  return NEW_ULTRA_LUXE_WARDROBE.filter(c=>reviewGrantAllowsFullSet(projection,scope,c.id)&&a.unlockedProfileBackgroundIds?.includes(c.ids.background)&&a.unlockedProfileBorderIds?.includes(c.ids.border));
 }
+/** The signature effect is implicit while its own scene and frame are worn together. */
+export function luxeSignatureEffect(scene:string|null|undefined,frame:string|null|undefined){
+ return NEW_ULTRA_LUXE_WARDROBE.find(c=>c.ids.background===scene&&c.ids.border===frame)?.effectId;
+}
+/** What the wardrobe shows as worn: the picked effect, else the pair's implicit one. */
+export function wornProfileEffect(equipped:Pick<WardrobeEquipped,'scene'|'frame'|'effect'>){
+ return equipped.effect||luxeSignatureEffect(equipped.scene,equipped.frame)||'';
+}
+/** Store one form only. The full-set command and its readback use an empty effect for the
+ * complete pair, so picking the pair's own effect must save exactly that. */
+export function canonicalLuxeEffect(equipped:WardrobeEquipped):WardrobeEquipped{
+ return equipped.effect&&equipped.effect===luxeSignatureEffect(equipped.scene,equipped.frame)?{...equipped,effect:''}:equipped;
+}
+/** A signature effect worn away from its own pair, only for a verified collection. */
+export function standaloneLuxeEffect(effect:string|null|undefined,allowed:readonly string[]){
+ return effect?NEW_ULTRA_LUXE_WARDROBE.find(c=>c.effectId===effect&&allowed.includes(c.id))?.id:undefined;
+}
 /** Existing live categories remain unchanged unless the new set is verified and complete.
  * No locked tiles or total-count inflation for non-owners. */
 export function appendOwnedUltraLuxeWardrobe(categories:WardrobeCategory[],state:GameState,scope:ReviewScope,projection:ReviewGrantSnapshot|undefined):WardrobeCategory[]{
@@ -36,6 +53,7 @@ export function appendOwnedUltraLuxeWardrobe(categories:WardrobeCategory[],state
  const additions:WardrobeRow[]=owned.flatMap<WardrobeRow>(row=>[
   {kind:'scene',id:row.ids.background,name:row.backgroundName,group:'Ascendant',unlocked:true,equipped:c.profileBackgroundId===row.ids.background},
   {kind:'frame',id:row.ids.border,name:row.borderName,group:'Ascendant',unlocked:true,equipped:c.profileBorderId===row.ids.border},
+  ...(state.account.unlockedProfileEffectIds?.includes(row.effectId)?[{kind:'effect' as const,id:row.effectId,name:row.effectName,group:'Ascendant',unlocked:true,equipped:wornProfileEffect({scene:c.profileBackgroundId??'',frame:c.profileBorderId??'',effect:c.profileEffectId??''})===row.effectId}]:[]),
   ...(state.account.unlockedTitleIds?.includes(row.titleId)?[{kind:'title' as const,id:row.titleId,name:row.titleName,group:'Ascendant',unlocked:true,equipped:c.profileTitle===row.titleName}]:[]),
  ]);
  return categories.map(category=>{
@@ -51,13 +69,15 @@ export function newUltraLuxeQuickSelection(state:GameState,scope:ReviewScope,pro
  return choice?{...current,...choice.patch}:null;
 }
 export function isNewUltraLuxeWardrobePiece(row:Pick<WardrobeRow,'kind'|'id'>){
- return NEW_ULTRA_LUXE_WARDROBE.some(c=>row.kind==='scene'&&row.id===c.ids.background||row.kind==='frame'&&row.id===c.ids.border||row.kind==='title'&&row.id===c.titleId);
+ return NEW_ULTRA_LUXE_WARDROBE.some(c=>row.kind==='effect'&&row.id===c.effectId||row.kind==='scene'&&row.id===c.ids.background||row.kind==='frame'&&row.id===c.ids.border||row.kind==='title'&&row.id===c.titleId);
 }
 /** Recheck candidate pieces at the queued write boundary. Server commit remains authority. */
 export function newUltraLuxePatchAllowed(state:GameState,scope:ReviewScope,projection:ReviewGrantSnapshot|undefined,patch:Partial<WardrobeEquipped>){
- // The two newest icon designs and implicit signature effects are not equipable pieces.
- if(NEXT_PREMIUM_SETS.some(set=>patch.icon===set.icon||patch.effect===set.showcase))return false;
+ // The two newest icon designs are not equipable pieces.
+ if(NEXT_PREMIUM_SETS.some(set=>patch.icon===set.icon))return false;
  const owned=ownedNewUltraLuxeCollections(state,scope,projection);
+ const effectSet=NEW_ULTRA_LUXE_WARDROBE.find(c=>c.effectId===patch.effect);
+ if(effectSet&&(!owned.some(row=>row.id===effectSet.id)||!state.account.unlockedProfileEffectIds?.includes(effectSet.effectId)))return false;
  const portraitGrant=Object.entries(ULTRA_LUXE_PORTRAITS_BY_COLLECTION).find(([,ids])=>!!patch.icon&&ids.includes(patch.icon));
  if(portraitGrant&&(!state.account.unlockedProfileIconIds?.includes(patch.icon!)||!reviewGrantAllowsFullSet(projection,scope,portraitGrant[0])||state.character?.id!==scope.characterId))return false;
  if(isRetiredDeluxePet(patch.pet))return false;
@@ -77,20 +97,15 @@ export function candidateAppearanceIds(selection:NewLuxeAppearance,allowed:reado
  };
  return {...selection,background:resolve('background',selection.background),border:resolve('border',selection.border),pet:isRetiredDeluxePet(selection.pet)?undefined:selection.pet};
 }
-export function candidateAppearanceHint(selection:Pick<NewLuxeAppearance,'background'|'border'|'pet'>){
- return NEW_ULTRA_LUXE_WARDROBE.some(c=>c.ids.background===selection.background||c.ids.border===selection.border);
+export function candidateAppearanceHint(selection:Pick<NewLuxeAppearance,'background'|'border'|'pet'|'effect'>){
+ return NEW_ULTRA_LUXE_WARDROBE.some(c=>c.ids.background===selection.background||c.ids.border===selection.border||c.effectId===selection.effect);
 }
 export function candidateShowcase(selection:NewLuxeAppearance,allowed:readonly string[]){
  const row=NEW_ULTRA_LUXE_WARDROBE.find(c=>allowed.includes(c.id)&&c.ids.background===selection.background&&c.ids.border===selection.border);
  if(!row)return undefined;
- const effect=ULTRA_LUXE_EFFECTS[row.id];
- if(selection.effect&&selection.effect!==effect)return undefined;
+ if(selection.effect&&selection.effect!==row.effectId)return undefined;
  return {id:row.id,fullSet:true};
 }
-const ULTRA_LUXE_EFFECTS={
- 'ascendant-sakura-enchantment':'ascendant-sakura-petal-waltz',
- 'ascendant-stormforged-sovereign':'ascendant-stormforged-thunder-pulse',
-} as const;
 export function candidateVerifiedTitle(title:string|undefined|null,id:unknown,allowed:readonly string[]){
  return NEW_ULTRA_LUXE_WARDROBE.find(c=>allowed.includes(c.id)&&c.titleId===id&&c.titleName===title);
 }

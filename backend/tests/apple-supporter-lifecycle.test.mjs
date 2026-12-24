@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {reconcileAppleSupporter,appleSupporterProjection} from '../supabase/functions/_shared/apple-supporter-lifecycle.mjs';
+import {APPLE_PRODUCTS,isAppleSupporterProduct} from '../supabase/functions/_shared/apple-commerce-policy.mjs';
 import {effectiveMemberships} from '../supabase/functions/_shared/apple-commerce-ledger.mjs';
 const a='11111111-2222-4333-8444-555555555555',b='aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',token='99999999-2222-4333-8444-555555555555';
 const now=1796140801000;
@@ -46,4 +47,16 @@ test('Apple expiry and refund leave Google and promotional Supporter intact',()=
  const google={vip:true,vipPlus:false,supporter:true,supporterExpiresAt:now+5000};
  const promo={vip:false,vipPlus:true,supporter:true,supporterExpiresAt:null};
  assert.deepEqual(effectiveMemberships([apple,google,promo],now),{vip:true,vipPlus:true,supporter:true,supporterExpiresAt:null});
+});
+const plans=['Supporter','SupporterQuarterly','SupporterSemiAnnual'];
+test('every plan length grants Supporter until its own expiry',()=>{
+ assert.deepEqual(Object.keys(APPLE_PRODUCTS).filter(isAppleSupporterProduct),plans);
+ for(const id of ['vip','vipplus','toString',undefined,null])assert.equal(isAppleSupporterProduct(id),false);
+ for(const id of plans)assert.equal(projection(reconcile(fact({productId:id},{productId:id,autoRenewProductId:id})).snapshot).supporterExpiresAt,now+1000);
+});
+test('a scheduled plan change is accepted; mismatched or foreign products are not',()=>{
+ assert.equal(reconcile(fact({},{autoRenewProductId:'SupporterSemiAnnual'})).changed,true);
+ assert.throws(()=>reconcile(fact({},{productId:'SupporterQuarterly'})),/renewal_binding/);
+ assert.throws(()=>reconcile(fact({},{autoRenewProductId:'vip'})),/renewal_binding/);
+ assert.throws(()=>reconcile(fact({productId:'vip'})),/transaction_binding/);
 });

@@ -22,6 +22,8 @@ grant usage on schema world_boss_v110 to service_role;
 create table world_boss_v110.events (
   event_id          text primary key check (event_id ~ '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$'),
   boss_id           text not null check (boss_id in ('hollowroot','sunscar','frostmarch')),
+  -- One rotation of the three bosses. Season damage adds up the events that share it; null = the event alone.
+  season_id         text check (season_id is null or season_id ~ '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$'),
   starts_at_ms      bigint not null,
   ends_at_ms        bigint not null check (ends_at_ms > starts_at_ms),
   shop_closes_at_ms bigint not null check (shop_closes_at_ms >= ends_at_ms),
@@ -29,9 +31,13 @@ create table world_boss_v110.events (
   remaining_hp      bigint not null check (remaining_hp >= 0 and remaining_hp <= world_max_hp),
   revision          bigint not null default 1 check (revision >= 1),
   camp_levels       jsonb  not null default '{"fortifications":0,"fieldProvisions":0,"siegecraft":0}',
+  -- War Supplies bundles given per track, and how many raise a track to tier I and II.
+  camp_bundles      jsonb  not null default '{"fortifications":0,"fieldProvisions":0,"siegecraft":0}',
+  camp_goals        jsonb  not null default '{"tier1At":25,"tier2At":75}',
   created_at        timestamptz not null default now()
 );
 create index events_window_idx on world_boss_v110.events (starts_at_ms desc);
+create index events_season_idx on world_boss_v110.events (season_id) where season_id is not null;
 
 -- One row per account and event: WorldBossAccountRowV109 as a document
 -- (attempts, Sigil ledger, chests, pending reservation, request receipts).
@@ -60,6 +66,8 @@ create table world_boss_v110.rankings (
   account_id          uuid not null,
   display_name        text not null check (char_length(display_name) between 1 and 64),
   attempts            smallint not null check (attempts between 1 and 3),
+  -- Class and level of each fighter of the account's latest attempt, shown when a row is opened.
+  party               jsonb not null default '[]',
   credited_damage     bigint not null check (credited_damage >= 0),
   impact              numeric(8,4) not null check (impact >= 0),
   best_attempt_damage bigint not null check (best_attempt_damage >= 0),

@@ -1,4 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
+import {worldBossArt} from '../theme/world-boss-art';
 import {Animated,AppState,Easing,Image,Modal,StyleSheet,Text,View,useWindowDimensions,type ImageSourcePropType} from 'react-native';
 import type {ClassId} from '../core/types';
 import type {Language} from '../i18n/languages';
@@ -35,6 +36,7 @@ const PHASE_LABEL:Record<WorldBossReplayInput['phase'],WorldBossBattleKey>={armo
 export function WorldBossBattleStage({input,language,reduceMotion,bossArt,onClose}:{
  input:WorldBossBattleInput;language:Language;reduceMotion:boolean;bossArt?:ImageSourcePropType;onClose:()=>void;
 }){
+ const art=worldBossArt(input.bossId);
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const {fontScale}=useWindowDimensions();
  const w=(key:WorldBossBattleKey,params?:Record<string,string|number>)=>worldBossBattleText(language,key,params);
@@ -93,6 +95,8 @@ export function WorldBossBattleStage({input,language,reduceMotion,bossArt,onClos
   }
  },[index]); // eslint-disable-line react-hooks/exhaustive-deps
 
+ // The boss shows its phase; a telegraphed ability shows its wind-up, and a special its impact, on the same canvas.
+ const bossFrame=(beat.kind==='telegraph'?art?.windup[beat.abilityId]:beat.kind==='boss_attack'&&beat.special?art?.impact[beat.abilityId]:undefined)??art?.phase[input.phase]??bossArt??art?.master;
  const banner=bannerFor(beat,w);
  const impact=impactFor(beat);
  const climax='act' in beat&&beat.act==='climax';
@@ -115,7 +119,7 @@ export function WorldBossBattleStage({input,language,reduceMotion,bossArt,onClos
     <Text style={s.bossName} accessibilityRole="header">{boss.name}</Text>
     <Text style={s.phaseChip}>{w(PHASE_LABEL[input.phase])}</Text>
     <Animated.View style={[s.bossFrame,climax&&s.bossFrameClimax,{transform:[{translateX:reduceMotion?0:shake}]}]}>
-     {bossArt?<Image source={bossArt} resizeMode="contain" style={s.bossArt}/>:<Text style={s.bossGlyph} accessible={false}>✦</Text>}
+     {bossFrame?<Image source={bossFrame} fadeDuration={0} resizeMode="contain" style={s.bossArt}/>:<Text style={s.bossGlyph} accessible={false}>✦</Text>}
      {impact&&impact.at==='boss'?<CombatImpactBurst eventId={'b'+index} kind={impact.kind} reduceMotion={reduceMotion} size={120}/>:null}
     </Animated.View>
    </View>

@@ -14,10 +14,11 @@ import {GameButton} from './GameButton';
 import {Panel} from './Panel';
 import {equipmentColors,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
+import {worldBossLoadoutOffered} from '../core/world-boss-live';
 import {gameplayAccentV2,identityTintV2} from '../theme/gameplay-identity-v2';
 
-const ACTIVITY_CATEGORIES:ActivityLoadoutCategory[]=['combat','dungeon','region_boss','guild_boss','mining','woodcutting','fishing','herbalism'];
-const CATEGORY_LABELS={combat:'Combat',dungeon:'Dungeon',region_boss:'Region boss',guild_boss:'Guild boss',
+const ACTIVITY_CATEGORIES:ActivityLoadoutCategory[]=['combat','dungeon','region_boss','guild_boss','world_boss','mining','woodcutting','fishing','herbalism'];
+const CATEGORY_LABELS={combat:'Combat',dungeon:'Dungeon',region_boss:'Region boss',guild_boss:'Guild boss',world_boss:'World Bosses',
  mining:'Mining',woodcutting:'Woodcutting',fishing:'Fishing',herbalism:'Herbalism'} as const;
 
 export function SavedLoadoutsPanel({state,onChange,onCommand,quickSwitch=false}:{state:GameState;onChange:(next:GameState)=>void|Promise<void>;onCommand?:(command:GameCommand)=>void|Promise<void>;quickSwitch?:boolean}){
@@ -53,7 +54,7 @@ export function SavedLoadoutsPanel({state,onChange,onCommand,quickSwitch=false}:
      <Text style={[typography.bodyStrong,{color:C.text,flex:1}]}>{gt("Auto-switch")}</Text>
      <Switch value={autoSwitch} onValueChange={v=>run(()=>({...state,character:{...character,activityLoadoutAutoSwitch:v||undefined}}),{type:'loadout_auto_switch',args:{enabled:v}},v?gt("Auto-switch enabled."):gt("Auto-switch disabled."))} trackColor={{false:C.line,true:equipmentColors.selectedLine}} thumbColor={autoSwitch?equipmentColors.selected:'#ccc'}/>
     </View>
-    {selected?<View style={s.bindingActions}>{ACTIVITY_CATEGORIES.map(cat=>{
+    {selected?<View style={s.bindingActions}>{ACTIVITY_CATEGORIES.filter(cat=>cat!=='world_boss'||worldBossLoadoutOffered(state)).map(cat=>{
      const bound=bindings.find(b=>b.category===cat),active=bound?.presetId===selected.id;
      return <Pressable key={cat} accessibilityRole="checkbox" accessibilityLabel={gt(CATEGORY_LABELS[cat])} accessibilityState={{checked:active,disabled:busy}} disabled={busy}
       onPress={()=>run(

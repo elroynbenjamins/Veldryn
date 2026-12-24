@@ -9,7 +9,7 @@ export type ClassId = 'IRONWARDEN' | 'BASTION' | 'DREADGUARD' | 'DAWNKEEPER' | '
 export type BodyPresentation = 'male' | 'female';
 export type GearSlot = 'weapon' | 'offhand' | 'helmet' | 'chest' | 'legs' | 'boots' | 'gloves' | 'cape' | 'amulet' | 'ring';
 export interface CharacterLoadoutPreset{id:string;slotIndex:number;name:string;classId:ClassId;equipment:Partial<Record<GearSlot,string>>;equipmentInstanceIds?:Partial<Record<GearSlot,string>>;foodId?:string;companionId?:string;petId?:string|null;faithSelections?:Partial<Record<Exclude<import('../content/faith').FaithBlessingGroup,'events'>,string>>;createdAtMs:number;updatedAtMs:number;}
-export type ActivityLoadoutCategory='combat'|'dungeon'|'region_boss'|'guild_boss'|'mining'|'woodcutting'|'fishing'|'herbalism';
+export type ActivityLoadoutCategory='combat'|'dungeon'|'region_boss'|'guild_boss'|'world_boss'|'mining'|'woodcutting'|'fishing'|'herbalism';
 export interface ActivityLoadoutBindingEntry{category:ActivityLoadoutCategory;presetId:string;slotIndex:number;}
 export type GemStat = 'attack'|'defense'|'hp';
 export type GemSocketKind='stat'|'effect';
@@ -127,7 +127,7 @@ export interface CraftedGearInstance{
   quality?:number;
   /** Individual per-copy disposal protection. */
   locked?:boolean;
-  acquireSource:'craft';
+  acquireSource:'craft'|'world_boss_chest';
   sourceReceiptKey:string;
   createdAtMs:number;
   enhancement:GearEnhancementState;
@@ -140,6 +140,8 @@ export interface CraftedGearInstance{
   /** T2+ non-weapon per-copy secondary rolls; never inferred for legacy gear. */
   equipmentBonuses?:import('./equipment-bonus-rolls').EquipmentBonusRoll[];
   equipmentBonusRollVersion?:import('./equipment-bonus-rolls').EquipmentBonusRollVersion;
+  /** World Boss gathering equipment only: the immutable V96 chest roll. Absent on every Forge copy. */
+  gatheringRoll?:import('./world-boss-gathering-gear').WorldBossGatheringRoll;
 }
 export interface ItemStack { itemId:string; quantity:number; /** Unique physical gear receipt; missing for legacy stacks. */ instanceId?:string; }
 export interface InventoryState { stacks:ItemStack[]; capacity:number; }

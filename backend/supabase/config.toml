@@ -437,6 +437,12 @@ enabled = true
 verify_jwt = false
 entrypoint = "./functions/gameplay/index.ts"
 
+[functions.world-boss]
+enabled = true
+# The handler verifies every bearer token with Supabase Auth and checks the server-only release gate itself.
+verify_jwt = false
+entrypoint = "./functions/world-boss/index.ts"
+
 [functions.coop]
 enabled = true
 # Every request is authenticated against Supabase Auth inside the handler.

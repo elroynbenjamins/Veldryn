@@ -19,6 +19,7 @@ import {classCombatStyle} from './class-combat';
 import {environmentEffectForActivity} from './world-weather';
 import {gatheringPacing} from './gathering-tools';
 import {clampGatheringActionSeconds} from './gathering-tool-rolls';
+import {worldBossGatheringGearEffects} from './world-boss-gathering-gear';
 import {companionCombatContribution} from './combat-companions';
 import {combatReadiness,encounterDifficulty} from './combat-presentation';
 import {monsterMastery} from './monster-mastery';
@@ -123,7 +124,7 @@ export function activityCycleSeconds(state:GameState,nowMs=Date.now()){
   if(faith)return faith.seconds/mealSpeedFactor(state.character,'noncombat');
   const modifiers=characterPermanentMultipliers(state,nowMs);
   const environmentMultiplier=state.activity?environmentEffectForActivity(state.activity).effect.actionTimeMultiplier:1;
-  if(!monster){const specialty=gathering?.skillId==='fishing'?modifiers.fishingSpeedMultiplier:gathering?.skillId==='herbalism'?modifiers.herbalismSpeedMultiplier:1,herbLevel=state.skills.find(row=>row.skillId==='herbalism')?.level??1,method=gathering?.skillId==='herbalism'?herbalismMethod(state.activity?.herbalismMethodId??state.character?.herbalismMethodId,herbLevel):undefined;return clampGatheringActionSeconds(((gathering?.seconds??1)*GATHER_TIME_SCALE*(gathering?activeEarlyActionTimeScale(state.activity?.targetId===gathering.id?state.activity?.earlyPaceTimeScale:undefined,state.skills,gathering.skillId):1)*(gathering?gatheringPacing(state,gathering).timeMultiplier:1)*environmentMultiplier*(method?.actionTimeMultiplier??1))/(modifiers.gatheringSpeedMultiplier*specialty));}
+  if(!monster){const specialty=gathering?.skillId==='fishing'?modifiers.fishingSpeedMultiplier:gathering?.skillId==='herbalism'?modifiers.herbalismSpeedMultiplier:1,herbLevel=state.skills.find(row=>row.skillId==='herbalism')?.level??1,method=gathering?.skillId==='herbalism'?herbalismMethod(state.activity?.herbalismMethodId??state.character?.herbalismMethodId,herbLevel):undefined;return clampGatheringActionSeconds(((gathering?.seconds??1)*GATHER_TIME_SCALE*(gathering?activeEarlyActionTimeScale(state.activity?.targetId===gathering.id?state.activity?.earlyPaceTimeScale:undefined,state.skills,gathering.skillId):1)*(gathering?gatheringPacing(state,gathering).timeMultiplier:1)*environmentMultiplier*(method?.actionTimeMultiplier??1))/(modifiers.gatheringSpeedMultiplier*specialty*(gathering?worldBossGatheringGearEffects(state,gathering.skillId).rateMultiplier:1)));}
   // Damage-driven hunts use their real seeded strike plan rather than an
   // authored timer in every released region.
   if(state.activity?.kind==='combat'&&!monster.boss){

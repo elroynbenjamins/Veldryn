@@ -3,6 +3,7 @@ import {createCharacter,newGame} from '../../../apps/mobile/src/core/game';
 import {combatPowerRating} from '../../../apps/mobile/src/core/combat-power';
 import {characterTotalXpAtLevel} from '../../../apps/mobile/src/core/progression';
 import {EQ2_GEAR_ITEMS} from '../../../apps/mobile/src/content/equipment-v2-items';
+import {equipmentClassCompatible} from '../../../apps/mobile/src/core/equipment-class-compatibility';
 import type {ClassId,GearSlot} from '../../../apps/mobile/src/core/types';
 import {deriveOnlineCoopLoadout} from '../coop-loadout';
 import {resolveAndFreezeLoadout} from '../../src/server/coop/loadout-snapshots';
@@ -46,7 +47,9 @@ const score=(role:string,item:{attack:number;defense:number;hp:number})=>role===
 export function representativeGear(classId:ClassId,level:number):Partial<Record<GearSlot,string>>{
  const role=roleOfClass(classId),equipment:Partial<Record<GearSlot,string>>={};
  for(const slot of GEAR_SLOTS){
-  const options=EQ2_GEAR_ITEMS.filter(item=>item.slot===slot&&item.requiredLevel<=level&&(!item.classRestriction||item.classRestriction===classId));
+  // The game's own rule for who may wear a piece. Reading only `classRestriction` let a shared-list piece
+  // (`classRestrictions`) through, so four classes were measured in an offhand the game refuses to equip.
+  const options=EQ2_GEAR_ITEMS.filter(item=>item.slot===slot&&item.requiredLevel<=level&&equipmentClassCompatible(item,classId));
   if(!options.length)continue;
   options.sort((a,b)=>score(role,b)-score(role,a)||a.id.localeCompare(b.id));
   equipment[slot]=options[0].id;

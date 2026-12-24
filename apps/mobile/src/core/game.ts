@@ -64,6 +64,7 @@ import {isGemPouchItemId,tryStoreGemInPouch,gemPouch} from './gem-pouch';
 import {isEquipmentPouchItemId,tryStoreEquipmentInPouch,equipmentPouch} from './equipment-pouch';
 import {auditCraftedGearOwnership} from './crafted-gear-ownership';
 import {equippedGatheringTools,reservedGatheringTool,gatheringPacing,gatheringToolRarityChanceMultiplier,gatheringToolSkillXpMultiplier} from './gathering-tools';
+import {worldBossGatheringGearEffects} from './world-boss-gathering-gear';
 import {mintGatheringTool,validateGatheringToolRoll} from './gathering-tool-rolls';
 import {gatheringToolDef} from '../content/gathering-tools';
 import {MIN_GATHERING_ACTION_SECONDS} from './gathering-tool-rolls';
@@ -1647,7 +1648,8 @@ function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number,
     const pacing=gatheringPacing(state,g),mastery=professionMasteryMultipliers(g.id,state.account.professionMasteryByAction?.[g.id]),affinity=activeSkillAffinity(state,g.skillId);
     const herbLevel=state.skills.find(row=>row.skillId==='herbalism')?.level??1,method=g.skillId==='herbalism'?herbalismMethod(state.activity.herbalismMethodId??state.character.herbalismMethodId,herbLevel):undefined;
     const specialtySpeed=g.skillId==='fishing'?multipliers.fishingSpeedMultiplier:g.skillId==='herbalism'?multipliers.herbalismSpeedMultiplier:1;
-    const gear=rateReview?rateReview(state):{rateMultiplier:1,xpMultiplier:1,rareChanceMultiplier:1,toolEffects:undefined};
+    // Worn World Boss gathering equipment applies by default; a frozen server review, when supplied, replaces it.
+    const gear=rateReview?rateReview(state):{...worldBossGatheringGearEffects(state,g.skillId),toolEffects:undefined};
     const validGearMultiplier=(value:number,max:number)=>Number.isFinite(value)&&value>=1&&value<=max+1e-9;
     if(!gear||!validGearMultiplier(gear.rateMultiplier,6.75)||!validGearMultiplier(gear.xpMultiplier,1.48)||!validGearMultiplier(gear.rareChanceMultiplier,1.925))throw Error('gathering_review_invalid_multiplier');
     if(g.skillId==='herbalism'&&(gear.rateMultiplier!==1||gear.xpMultiplier!==1||gear.rareChanceMultiplier!==1))throw Error('gathering_review_herbalism_not_authored');

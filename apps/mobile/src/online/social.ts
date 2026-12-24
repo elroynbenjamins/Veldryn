@@ -1,6 +1,8 @@
 import {parseGuildPveBoard,parseGuildPveTreasury} from '../core/guild-pve-encounters';
 import {isFrostfallGuildCosmetic} from '../core/guild-customization';
-import {supabase} from './supabase';
+import {supabase,supabasePublicEndpoint,supabasePublicKey,edgeFunctionRegionHeaders} from './supabase';
+import {versionedFetch} from './versioned-fetch';
+import {readGuildBossAttemptResponse,type GuildBossAttemptOutcome,type GuildBossAttemptReceipt} from '../core/guild-boss-attempt';
 import {ACCOUNT_SOCIAL_IDENTITY_RELEASED} from './social-identity-client-gate';
 import {projectChatSenderNames,type CurrentChatSenderName} from '../core/chat-sender-projection';
 import {currentPlayerIdentityViewer,ensurePlayerIdentityViewer,peekPlayerIdentity,playerIdentityDetailsNeedRefresh,playerIdentityNeedsRefresh,storePlayerIdentities,playerIdentityIconWriteVersion,type CachedPlayerIdentity} from './player-identity-cache';
@@ -413,4 +415,25 @@ export async function guildPveBoard(){const {data,error}=await requireClient().r
 export async function guildPveTreasury(){const {data,error}=await requireClient().rpc('guild_pve_treasury_summary_v1');if(error)throw error;return parseGuildPveTreasury(data);}
 export async function claimGuildPve(encounterId:string,milestone:number){const {data,error}=await requireClient().rpc('claim_guild_pve_v1',{p_encounter:encounterId,p_milestone:milestone});if(error)throw error;return data as {alreadyClaimed:boolean;gold?:number;guildTokens?:number};}
 export function guildPveAttemptKey(){return `guild-boss-${Date.now()}-${Math.random().toString(36).slice(2,14)}`;}
-export async function attemptGuildPve(encounterId:string,idempotencyKey:string){const {data,error}=await requireClient().rpc('attempt_guild_pve_v3',{p_encounter:encounterId,p_request_id:idempotencyKey});if(error)throw error;return data as {attemptsUsed:number;attemptCap:number;resolvesAt:string};}
+/** Starts a Guild boss raid. The gameplay server is asked first: it counts the gear of the build assigned to Guild
+ * boss. If that route is missing or unwell the raid starts as it did before the gear rule, under the same key. */
+export async function attemptGuildPve(encounterId:string,idempotencyKey:string):Promise<GuildBossAttemptReceipt>{
+ const outcome=await attemptGuildBossWithGear(encounterId,idempotencyKey);
+ if(outcome.kind==='receipt')return outcome.receipt;
+ if(outcome.kind==='rule')throw Object.assign(new Error(outcome.code),{code:'P0001'});
+ const {data,error}=await requireClient().rpc('attempt_guild_pve_v3',{p_encounter:encounterId,p_request_id:idempotencyKey});if(error)throw error;return data as GuildBossAttemptReceipt;
+}
+async function attemptGuildBossWithGear(encounterId:string,requestKey:string):Promise<GuildBossAttemptOutcome>{
+ try{
+  if(!supabase||!supabasePublicEndpoint||!supabasePublicKey)return {kind:'fallback'};
+  const {data:{session}}=await supabase.auth.getSession();
+  if(!session)return {kind:'fallback'};
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+  try{
+   const response=await versionedFetch(`${supabasePublicEndpoint}/functions/v1/gameplay?view=guild-boss&action=attempt`,{method:'POST',signal:controller.signal,
+    headers:{...edgeFunctionRegionHeaders,Authorization:`Bearer ${session.access_token}`,apikey:supabasePublicKey,'Content-Type':'application/json'},
+    body:JSON.stringify({encounterId,requestKey})});
+   return readGuildBossAttemptResponse(response.status,await response.json().catch(()=>null));
+  }finally{clearTimeout(timeout);}
+ }catch{return {kind:'fallback'};}
+}

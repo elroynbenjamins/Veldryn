@@ -50,6 +50,7 @@ What it does, in order:
 3. For finished co-op runs the account started with other players, moves "started by" to another member
    so those players keep the run and their reward records.
 4. Explicitly removes the target account's guild membership, account/device settings and profile showcase records (these may lack Auth foreign keys), event dungeon completions and Apple purchase records (bindings, transactions, subscription snapshots, stored notifications).
+4a. Removes the account's World Boss records where that schema exists (Sigil wallet, ranking rows, replays, frozen parties, undelivered rewards, per-event record). They have no link to the sign-in record, so nothing else would remove them; the residual scan of step 6 covers that schema too. Checked on an embedded database on 2026-12-23 (`backend/tests/world-boss-account-deletion-v110.mjs`), not yet on staging.
 5. Deletes the Auth user; declared foreign keys remove or detach dependent rows according to their constraints. Do not assume that all other data cascades.
 6. Verifies Auth/session/identity absence and scans direct Auth foreign keys, conventionally named account UUID columns and storage ownership for residuals. Any match rolls back the transaction for developer review. This scan does not prove absence from arbitrary JSON/text, indirect identifiers, external services or backups; review those separately. Never silently waive shared, market, security or financial retention cases.
 

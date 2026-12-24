@@ -2,10 +2,13 @@
  * Hidden World Boss V108 — per-event rankings shown inside the World Boss
  * screen. Independent of the global Rankings feature.
  *
- * Two boards per event:
- *  - `damage`: total credited damage of the account's attempts.
- *  - `impact`: total World Impact, which is normalised by party size and role,
- *    so a one-character account competes fairly with a three-character one.
+ * Two boards:
+ *  - `damage`: total credited damage of the account's attempts on this boss.
+ *  - `season`: the same total added up over one rotation of the three bosses.
+ *    It starts again with every new rotation. The store hands in rows that
+ *    are already summed per account.
+ * Every account brings at least two characters, so there is no board that
+ * evens out party size. Each row carries the party of its latest attempt.
  *
  * Ranks are standard competition ranks over settled attempts only. Ties go to
  * whoever reached the score first, then to the lower account ID, so the order
@@ -16,7 +19,10 @@ import type {WorldBossIdV108} from './world-boss-season-v108';
 export const WORLD_BOSS_RANKINGS_V108_LIVE=false as const;
 export const WORLD_BOSS_RANKINGS_PAY_REWARDS_V108=false as const;
 export const WORLD_BOSS_RANKINGS_PAGE_V108=50 as const;
-export type WorldBossBoardV108='damage'|'impact';
+export type WorldBossBoardV108='damage'|'season';
+export const WORLD_BOSS_SEASON_EVENTS_V108=3 as const;
+/** One character of the party an account last attacked with, shown when a row is opened. */
+export interface WorldBossRankingFighterV108{readonly classId:string;readonly level:number;}
 export interface WorldBossRankingRowV108{
  readonly accountId:string;readonly displayName:string;
  readonly attempts:number;
@@ -24,31 +30,34 @@ export interface WorldBossRankingRowV108{
  readonly bestAttemptDamage:number;
  /** When the account's current score was reached (its last settled attempt). */
  readonly reachedAtMs:number;
+ readonly party?:readonly WorldBossRankingFighterV108[];
 }
 export interface WorldBossRankedRowV108 extends WorldBossRankingRowV108{readonly rank:number;readonly isViewer:boolean;}
 const ID=/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 const fail=(code:string):never=>{throw Error('world_boss_rankings_v108_'+code);};
-const score=(row:WorldBossRankingRowV108,board:WorldBossBoardV108)=>board==='damage'?row.creditedDamage:Math.round(row.impact*100);
-function validate(rows:readonly WorldBossRankingRowV108[]){
+const score=(row:WorldBossRankingRowV108)=>row.creditedDamage;
+function validate(rows:readonly WorldBossRankingRowV108[],events:number){
  if(!Array.isArray(rows)||rows.length>1_000_000)fail('invalid_rows');
  const seen=new Set<string>();
  for(const r of rows){
   if(!r||!ID.test(r.accountId)||seen.has(r.accountId)||typeof r.displayName!=='string'||r.displayName.length<1||r.displayName.length>24||
-   !Number.isSafeInteger(r.attempts)||r.attempts<0||r.attempts>3||!Number.isSafeInteger(r.creditedDamage)||r.creditedDamage<0||
-   !Number.isFinite(r.impact)||r.impact<0||r.impact>4.2+1e-9||!Number.isSafeInteger(r.bestAttemptDamage)||r.bestAttemptDamage<0||
-   r.bestAttemptDamage>r.creditedDamage||!Number.isSafeInteger(r.reachedAtMs)||r.reachedAtMs<0)fail('invalid_row');
+   !Number.isSafeInteger(r.attempts)||r.attempts<0||r.attempts>3*events||!Number.isSafeInteger(r.creditedDamage)||r.creditedDamage<0||
+   !Number.isFinite(r.impact)||r.impact<0||r.impact>4.2*events+1e-9||!Number.isSafeInteger(r.bestAttemptDamage)||r.bestAttemptDamage<0||
+   r.bestAttemptDamage>r.creditedDamage||!Number.isSafeInteger(r.reachedAtMs)||r.reachedAtMs<0||
+   (r.party!==undefined&&(!Array.isArray(r.party)||r.party.length>5||r.party.some(f=>!f||!/^[A-Z][A-Z0-9_]{1,31}$/.test(f.classId)||
+    !Number.isSafeInteger(f.level)||f.level<1||f.level>999))))fail('invalid_row');
   seen.add(r.accountId);
  }
 }
 /** Ordered board. Accounts without a settled attempt are not ranked. */
 export function rankWorldBossBoardV108(rows:readonly WorldBossRankingRowV108[],board:WorldBossBoardV108,viewerAccountId:string|null=null):WorldBossRankedRowV108[]{
- validate(rows);
- if(board!=='damage'&&board!=='impact')fail('invalid_board');
- const ordered=rows.filter(r=>r.attempts>=1).sort((a,b)=>score(b,board)-score(a,board)||a.reachedAtMs-b.reachedAtMs||
+ if(board!=='damage'&&board!=='season')fail('invalid_board');
+ validate(rows,board==='season'?WORLD_BOSS_SEASON_EVENTS_V108:1);
+ const ordered=rows.filter(r=>r.attempts>=1).sort((a,b)=>score(b)-score(a)||a.reachedAtMs-b.reachedAtMs||
   (a.accountId<b.accountId?-1:a.accountId>b.accountId?1:0));
  let rank=0,last=-1;
  return ordered.map((row,i)=>{
-  const s=score(row,board);
+  const s=score(row);
   if(s!==last){rank=i+1;last=s;}
   return {...row,rank,isViewer:row.accountId===viewerAccountId};
  });
@@ -76,15 +85,14 @@ export function worldBossBoardViewV108(rows:readonly WorldBossRankingRowV108[],b
 export interface WorldBossPastEventV108{
  readonly eventId:string;readonly bossId:WorldBossIdV108;readonly endedAtMs:number;readonly defeated:boolean;
  readonly participants:number;readonly communityDamage:number;
- readonly podium:Readonly<Record<WorldBossBoardV108,readonly WorldBossRankedRowV108[]>>;
- readonly viewer:Readonly<Record<WorldBossBoardV108,WorldBossRankedRowV108|null>>;
+ readonly podium:{readonly damage:readonly WorldBossRankedRowV108[]};
+ readonly viewer:{readonly damage:WorldBossRankedRowV108|null};
 }
 export function archiveWorldBossEventV108(input:{eventId:string;bossId:WorldBossIdV108;endedAtMs:number;defeated:boolean;
  rows:readonly WorldBossRankingRowV108[];viewerAccountId:string|null}):WorldBossPastEventV108{
  const damage=worldBossBoardViewV108(input.rows,'damage',input.viewerAccountId,3);
- const impact=worldBossBoardViewV108(input.rows,'impact',input.viewerAccountId,3);
  if(!ID.test(input.eventId)||!Number.isSafeInteger(input.endedAtMs)||input.endedAtMs<0)fail('invalid_event');
  return {eventId:input.eventId,bossId:input.bossId,endedAtMs:input.endedAtMs,defeated:input.defeated===true,
   participants:damage.totalRanked,communityDamage:input.rows.reduce((n,r)=>n+r.creditedDamage,0),
-  podium:{damage:damage.top,impact:impact.top},viewer:{damage:damage.viewer,impact:impact.viewer}};
+  podium:{damage:damage.top},viewer:{damage:damage.viewer}};
 }

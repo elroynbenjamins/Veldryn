@@ -39,12 +39,13 @@ import {textB} from '../i18n/screen-copy-b';
 import {useGameplayText} from '../i18n/gameplay';
 import {battleText} from '../i18n/battle';
 import {companionLabel} from '../i18n/companions';
+import {worldBossLoadoutOffered} from '../core/world-boss-live';
 
 const MODE_LABELS:Record<ActivityLoadoutCategory,string>={combat:'Combat',dungeon:'Dungeons',region_boss:'Region boss',
- guild_boss:'Guild boss',mining:'Mining',woodcutting:'Woodcutting',fishing:'Fishing',herbalism:'Herbalism'};
-/** Combat first, then the three set-piece fights that want a build of their own,
+ guild_boss:'Guild boss',world_boss:'World Bosses',mining:'Mining',woodcutting:'Woodcutting',fishing:'Fishing',herbalism:'Herbalism'};
+/** Combat first, then the set-piece fights that want a build of their own,
  * then the gathering skills. */
-const MODE_ORDER:ActivityLoadoutCategory[]=['combat','dungeon','region_boss','guild_boss','mining','woodcutting','fishing','herbalism'];
+const MODE_ORDER:ActivityLoadoutCategory[]=['combat','dungeon','region_boss','guild_boss','world_boss','mining','woodcutting','fishing','herbalism'];
 const CLASS_LABELS:Record<ClassId,string>={
  IRONWARDEN:'Ironwarden',BASTION:'Bastion',DREADGUARD:'Dreadguard',WAYFINDER:'Wayfinder',
  RAVAGER:'Ravager',HEXWEAVER:'Hexweaver',KNIFE_DANCER:'Knife Dancer',DAWNKEEPER:'Dawnkeeper',
@@ -104,6 +105,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
   * and are never printed here as though they were. */
  const unsavedSlot=!selected;
  const bindings=character.activityLoadoutBindings??[];
+ const modes=MODE_ORDER.filter(cat=>cat!=='world_boss'||worldBossLoadoutOffered(state));
 
  // Equipment, food and faith live on the character's saved slots; the stat tree
  // and skills live on the server build slots. Show a tab per available build.
@@ -566,7 +568,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
    {selected?<View style={s.section}>
     {sectionHead(tx('Used for'),<LineworkIcon name="events" size={16} tint={gameplayAccentV2(C,'quests')}/>,undefined,tx('Multiple allowed'))}
     <Panel style={s.flatPanel}>
-     {MODE_ORDER.map(cat=>{
+     {modes.map(cat=>{
       const bound=bindings.find(b=>b.category===cat);
       const on=bound?.slotIndex===selectedIndex;
       const boundName=bound?presets[bound.slotIndex]?.name??loadoutLabel(bound.slotIndex):undefined;
@@ -637,7 +639,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
    <View style={s.overlay}><View style={s.dialog}>
     <Text style={s.dialogTitle}>{tx('Activity mapping')}</Text>
     <Text style={s.dialogSub}>{tx('The equipped build is used for combat activities. Viewing another build does not equip it.')}</Text>
-    {MODE_ORDER.map(cat=>{
+    {modes.map(cat=>{
      const bound=bindings.find(b=>b.category===cat);
      return <View key={cat} style={s.statLine}>
       <Text style={s.assignLabel}>{tx(MODE_LABELS[cat])}</Text>

@@ -18,6 +18,9 @@ export const profileBorderSourceById=new Map<string,ImageSourcePropType>([
   ['dungeon:asterfall:briarbound-frame',require('../../assets/profile-borders/dungeon-asterfall-briarbound-frame.webp')],
   ['dungeon:sunscar:amberglass-loop',require('../../assets/profile-borders/dungeon-sunscar-amberglass-loop.webp')],
   ['dungeon:frostmarch:frostbound-chime',require('../../assets/profile-borders/dungeon-frostmarch-frostbound-chime.webp')],
+  ['WBS_HOLLOWROOT_BORDER',require('../../assets/profile-borders/world-boss-hollowroot-living-roots.webp')],
+  ['WBS_SUNSCAR_BORDER',require('../../assets/profile-borders/world-boss-sunscar-bronze-and-ember.webp')],
+  ['WBS_FROSTMARCH_BORDER',require('../../assets/profile-borders/world-boss-frostmarch-ice-rune.webp')],
   ...EVENT_DECORATIONS.map(({borderId,border}):[string,ImageSourcePropType]=>[borderId,border]),
 ]);
 

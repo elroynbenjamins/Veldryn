@@ -20,7 +20,7 @@ export const CHARACTER_LOADOUT_SLOT_COUNT=2;
 export const MAX_CHARACTER_LOADOUT_SLOTS=5;
 /** Every activity a loadout can be bound to, in one place, so a command's
  * allowlist cannot drift behind the type and the screen. */
-export const ACTIVITY_LOADOUT_CATEGORIES=['combat','dungeon','region_boss','guild_boss','mining','woodcutting','fishing','herbalism'] as const satisfies readonly ActivityLoadoutCategory[];
+export const ACTIVITY_LOADOUT_CATEGORIES=['combat','dungeon','region_boss','guild_boss','world_boss','mining','woodcutting','fishing','herbalism'] as const satisfies readonly ActivityLoadoutCategory[];
 export function characterLoadoutSlotCount(_state?:GameState){return CHARACTER_LOADOUT_SLOT_COUNT;}
 const slots:GearSlot[]=['weapon','offhand','helmet','chest','legs','boots','gloves','cape','amulet','ring'];
 const cleanName=(value:unknown,fallback:string)=>typeof value==='string'&&value.trim()?value.trim().slice(0,28):fallback;

@@ -74717,7 +74717,7 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
         if (!Array.isArray(reserved) || reserved.some((id2) => typeof id2 !== "string")) throw new GameplayError("scouting_custody_unavailable", 503);
         scoutingReserved = reserved;
         if (reserved.length) {
-          const safe = ["companion_unequip", "companion_assignment_claim", "companion_trial_abandon", "companion_essence"];
+          const safe = ["companion_equip", "companion_unequip", "companion_assignment_claim", "companion_trial_abandon", "companion_essence"];
           const args = command.args ?? {};
           if (!safe.includes(command.type)) {
             const trial = command.type === "companion_trial_fight" || command.type === "companion_trial_floor";

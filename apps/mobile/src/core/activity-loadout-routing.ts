@@ -3,7 +3,7 @@
  * own settlement, equipment application and entitlement checks. */
 export type ActivityLoadoutCategory='combat'|'dungeon'|'region_boss'|'guild_boss'|'world_boss'|'mining'|'woodcutting'|'fishing'|'herbalism';
 export type ActivityLoadoutBinding={readonly slotIndex:number;readonly presetId:string;readonly category:ActivityLoadoutCategory};
-const categories:readonly ActivityLoadoutCategory[]=['combat','dungeon','region_boss','guild_boss','world_boss','mining','woodcutting','fishing','herbalism'];
+export const ACTIVITY_LOADOUT_ROUTE_CATEGORIES:readonly ActivityLoadoutCategory[]=['combat','dungeon','region_boss','guild_boss','world_boss','mining','woodcutting','fishing','herbalism'];
 export function resolveActivityLoadoutRoute(input:{
  readonly slotCount:number;readonly autoSwitch:boolean;readonly activity:string;
  readonly bindings:readonly ActivityLoadoutBinding[];
@@ -11,7 +11,7 @@ export function resolveActivityLoadoutRoute(input:{
 }){
  if(!input||!Number.isInteger(input.slotCount)||input.slotCount<1||input.slotCount>5||
  typeof input.autoSwitch!=='boolean'||typeof input.activity!=='string'||
- !Array.isArray(input.bindings)||input.bindings.length>categories.length||
+ !Array.isArray(input.bindings)||input.bindings.length>ACTIVITY_LOADOUT_ROUTE_CATEGORIES.length||
  !Array.isArray(input.availablePresets)||input.availablePresets.length>5)
   throw Error('activity_loadout_invalid_context');
  const seenCategories=new Set<string>(),seenIds=new Set<string>();
@@ -24,7 +24,7 @@ export function resolveActivityLoadoutRoute(input:{
   validPresets.set(preset.slotIndex,preset.id);seenIds.add(preset.id);
  }
  for(const binding of input.bindings){
-  if(!binding||!categories.includes(binding.category)||!Number.isInteger(binding.slotIndex)||
+  if(!binding||!ACTIVITY_LOADOUT_ROUTE_CATEGORIES.includes(binding.category)||!Number.isInteger(binding.slotIndex)||
    binding.slotIndex<0||binding.slotIndex>=5||typeof binding.presetId!=='string'||!binding.presetId||binding.presetId.length>180||
    seenCategories.has(binding.category))
    throw Error('activity_loadout_invalid_binding');
@@ -32,7 +32,7 @@ export function resolveActivityLoadoutRoute(input:{
  }
  const result=(decision:'manual'|'unassigned'|'locked'|'missing'|'candidate',presetId:string|null=null)=>({
   decision,presetId,mayEquip:false as const,releaseReady:false as const});
- if(!input.autoSwitch||!categories.includes(input.activity as ActivityLoadoutCategory))return result('manual');
+ if(!input.autoSwitch||!ACTIVITY_LOADOUT_ROUTE_CATEGORIES.includes(input.activity as ActivityLoadoutCategory))return result('manual');
  const binding=input.bindings.find(b=>b.category===input.activity);
  if(!binding)return result('unassigned');
  if(binding.slotIndex>=input.slotCount)return result('locked');

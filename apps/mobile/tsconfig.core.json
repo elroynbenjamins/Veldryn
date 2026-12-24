@@ -23,9 +23,5 @@
     "src/content/**/*.ts",
     "src/dev/**/*.ts",
     "tests/**/*.ts"
-  ],
-  "exclude": [
-    "tests/world-boss-real-loadout-v12.ts",
-    "tests/world-boss-guard-role-v13.ts"
   ]
 }

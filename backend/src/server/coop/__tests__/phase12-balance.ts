@@ -6,6 +6,8 @@ function overParty(role:'tank'|'damage'|'support'){const party=normalRest.map(pl
 const overTank=overParty('tank'),overDamage=overParty('damage'),overSupport=overParty('support');const scenarios:Scenario[]=[{id:'restoration_baseline',party:normalRest},{id:'utility_baseline',party:normalUtility},{id:'overgear_tank',party:overTank},{id:'overgear_damage',party:overDamage},{id:'overgear_support',party:overSupport},{id:'solo_tank',party:[overTank.find(player=>player.role==='tank')!]},{id:'solo_damage',party:[overDamage.find(player=>player.role==='damage')!]},{id:'solo_support',party:[overSupport.find(player=>player.role==='support')!]}];
 function wilson(successes:number,n:number){if(!n)return[0,0];const z=1.96,p=successes/n,den=1+z*z/n,mid=(p+z*z/(2*n))/den,margin=z*Math.sqrt((p*(1-p)+z*z/(4*n))/n)/den;return[Number((mid-margin).toFixed(4)),Number((mid+margin).toFixed(4))];}
 const report:{engine:'full_combat';samplesPerScenario:number;scenarios:Array<Record<string,unknown>>}={engine:'full_combat',samplesPerScenario:1_000,scenarios:[]};
+// Reported together at the end, so one baseline outside the band does not hide the checks after it.
+const outsideBand:string[]=[];
 for(const scenario of scenarios){const byLength:Record<string,Aggregate>={5:{samples:0,clears:0,deaths:0,durationMs:0,marks:0}};let clears=0,totalDeaths=0,totalDuration=0,totalMarks=0;
  for(let seed=0;seed<1_000;seed++){const runId=`balance-${scenario.id}-${seed}`,secret='balance-v1';const graph=generateCoopRouteGraph(secret,'EXP_001',runId,'content-v1','balance-v1');let state=initialPersistentRunState(scenario.party),current=graph.entryNodeId,success=true,reachedBoss=false,duration=0;
   for(let depth=1;depth<=graph.preBossNodeCount;depth++){const node=graph.nodes.find(item=>item.nodeId===current)!;const choices=node.nextNodeIds.map(id=>graph.nodes.find(item=>item.nodeId===id)!);const selected=choices.find(item=>item.kind==='camp')??choices[0];const result=resolveCoopNode({runId,serverSecret:secret,node:selected,players:scenario.party,state});state=result.state;duration+=Number(result.summary.durationMs??0);current=selected.nodeId;if(!result.success){success=false;break;}}
@@ -15,11 +17,11 @@ for(const scenario of scenarios){const byLength:Record<string,Aggregate>={5:{sam
  assert.equal(byLength['5'].samples,1_000,`${scenario.id} must use the fixed five-room route`);
  const rate=clears/1_000;
  if(scenario.id.endsWith('_baseline')){
-  // Class skills deal 20-35% of the damage since 2.0, so the old 97% ceiling is gone; Tier I may be welcoming, never hard.
-  assert.ok(rate>=.90,`${scenario.id} is outside the Tier I reference band`);
+  if(!(rate>=.90&&rate<=.97))outsideBand.push(`${scenario.id} ${(rate*100).toFixed(1)}%`);
  }
  if(scenario.id.startsWith('solo_'))assert.equal(clears,0,`${scenario.id} must not routinely solo-clear`);
  report.scenarios.push({id:scenario.id,samples:1_000,clearRate:Number(rate.toFixed(4)),clearRate95:wilson(clears,1_000),deathsPerRun:Number((totalDeaths/1_000).toFixed(3)),avgDurationSeconds:Number((totalDuration/1_000/1_000).toFixed(2)),avgMarks:Number((totalMarks/1_000).toFixed(2)),preBossNodeCount:5,byLength:Object.fromEntries(Object.entries(byLength).map(([length,value])=>[length,{samples:value.samples,clearRate:Number((value.clears/value.samples).toFixed(4)),clearRate95:wilson(value.clears,value.samples),avgDurationSeconds:Number((value.durationMs/value.samples/1_000).toFixed(2)),avgMarks:Number((value.marks/value.samples).toFixed(2))}]))});
 }
 const shareRun='damage-share';const boss=generateCoopRouteGraph('share','EXP_001',shareRun,'v1','b1').nodes.find(node=>node.kind==='boss')!;const shareResult=resolveCoopNode({runId:shareRun,serverSecret:'share',node:boss,players:normalRest,state:initialPersistentRunState(normalRest)});const damage=shareResult.summary.damage as Record<string,number>,total=Object.values(damage).reduce((sum,value)=>sum+value,0),maxDamageShare=Math.max(...normalRest.filter(player=>player.role==='damage').map(player=>damage[player.id]/total));assert.ok(maxDamageShare>.35,'ordinary Damage output above 35% must remain observable');
 assert.equal(report.scenarios.length,8);console.log(JSON.stringify({...report,maxObservedDamageShare:Number(maxDamageShare.toFixed(4))}));
+assert.deepEqual(outsideBand,[],'Tier I reference band is 90% to 97%; outside it: '+outsideBand.join(', ')+'.');

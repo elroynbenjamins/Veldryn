@@ -33,6 +33,10 @@
     "backend/src/server/combat/v2/__tests__/equipment-universal-forge-affix-preview.ts": "Frozen review of an unreleased pre-launch Forge proposal against the old 169-piece catalogue; no app or server route uses the reviewed module."
   },
   "ownerDecision": {
+    "backend/src/server/coop/__tests__/phase12-balance.ts": {
+      "expect": "outside it: restoration_baseline 97.7%, utility_baseline 99.7%.",
+      "reason": "Co-op Tier I is cleared in 97.7% and 99.7% of 1000 runs by the two reference parties; the intended band is 90 to 97%. It rose with the class skills of 2.0. Retune the tier or accept a new band."
+    },
     "backend/online/tests/frostmarch-dungeon-calibration.ts": {
       "expect": "guards; failing: T2.",
       "reason": "Frostmarch Tier II is cleared in 99% of 200 calibration runs; the intended band is 55 to 95%. It rose when two-handed weapons were removed. Retune the tier or accept a new band."

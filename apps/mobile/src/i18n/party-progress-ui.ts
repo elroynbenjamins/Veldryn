@@ -1,3 +1,4 @@
+import {portuguese} from './pt-br';
 import {useMemo} from 'react';
 import type {Language} from './languages';
 import {useGameLanguage} from './GameLanguageProvider';
@@ -74,6 +75,7 @@ export const partyProgressUiRows={
 export type PartyProgressUiKey=keyof typeof partyProgressUiRows;
 const languageIndex:Partial<Record<Language,number>>={de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6};
 export function partyProgressUiText(language:Language,key:PartyProgressUiKey,params:TranslationParams={}):string{
+ if(language==='pt')return interpolateTranslation(portuguese(key),params);
  const index=languageIndex[language];
  return interpolateTranslation(index===undefined?key:partyProgressUiRows[key][index],params);
 }

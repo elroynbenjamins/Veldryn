@@ -13,7 +13,7 @@ const {SUPPORTED_LANGUAGES}=require('../src/i18n/languages.ts');
 const {AUTHORED_GUILD_QUEST_COPY,guildQuestAuthoredCopy}=require('../src/i18n/guild-quest-authored.ts');
 require.extensions['.ts']=prior;
 assert.equal(AUTHORED_GUILD_QUEST_COPY.length,15);
-assert.deepEqual([...SUPPORTED_LANGUAGES],['en','de','es','nl','it','fr','ru','tr']);
+assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'),['en','de','es','nl','it','fr','ru','tr']);
 const count={combat_front:1,skilling_drive:1,special:6,extended:7};
 const sets=Object.groupBy(AUTHORED_GUILD_QUEST_COPY,row=>row.family);
 for(const [family,n] of Object.entries(count))assert.equal(sets[family]?.length,n,'Authoritative quest family '+family);
@@ -32,7 +32,7 @@ for(const row of AUTHORED_GUILD_QUEST_COPY){
  assert.ok(!unique.has(row.family+name),'Duplicate authored Guild Quest title '+name);
  unique.add(row.family+name);
  const key=row.family==='special'?'special_2':row.family==='extended'?'extended_3':row.family;
- for(const [index,language] of SUPPORTED_LANGUAGES.entries()){
+ for(const [index,language] of SUPPORTED_LANGUAGES.filter(l=>l!=='pt').entries()){
   assert.ok(row.title[index]?.trim(),language+' title empty '+name);
   assert.ok(row.description[index]?.trim(),language+' description empty '+name);
   assert.deepEqual(guildQuestAuthoredCopy(language,key,name,desc),

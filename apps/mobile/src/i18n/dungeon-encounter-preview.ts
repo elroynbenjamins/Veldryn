@@ -1,3 +1,4 @@
+import {portuguese} from './pt-br';
 import type {Language} from './languages';
 import type {CoopEncounterPreviewView} from '../core/coop-presentation';
 
@@ -329,7 +330,7 @@ export const DUNGEON_MECHANIC_COPY={
     ]
   }
 } as const;
-const column:Record<Language,number>={en:0,de:1,es:2,nl:3,it:4,fr:5,ru:6,tr:7};
+const column:Record<Language,number>={en:0,de:1,es:2,nl:3,it:4,fr:5,ru:6,tr:7,pt:0};
 
 /**
  * Only translate if every identifier, label, explanation and summary matches the
@@ -343,14 +344,14 @@ export function localizedDungeonEncounterPreview(language:Language,preview:CoopE
   const row=Object.prototype.hasOwnProperty.call(DUNGEON_ARCHETYPE_COPY,item.id)
    ?DUNGEON_ARCHETYPE_COPY[item.id as keyof typeof DUNGEON_ARCHETYPE_COPY]:undefined;
   if(!row||row[0]!==item.label)return preview;
-  archetypes.push({...item,label:row[column[language]]});
+  archetypes.push({...item,label:language==='pt'?portuguese(row[0]):row[column[language]]});
   labels.push(item.label);
  }
  for(const item of preview.mechanics){
   const row=Object.prototype.hasOwnProperty.call(DUNGEON_MECHANIC_COPY,item.id)
    ?DUNGEON_MECHANIC_COPY[item.id as keyof typeof DUNGEON_MECHANIC_COPY]:undefined;
   if(!row||row.label[0]!==item.label||row.description[0]!==item.description)return preview;
-  mechanics.push({...item,label:row.label[column[language]],description:row.description[column[language]]});
+  mechanics.push({...item,label:language==='pt'?portuguese(row.label[0]):row.label[column[language]],description:language==='pt'?portuguese(row.description[0]):row.description[column[language]]});
  }
  const sourceSummary=[...labels,...preview.mechanics.slice(0,2).map(item=>item.label)].join(' · ');
  if(preview.summary!==sourceSummary)return preview;

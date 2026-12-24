@@ -9,7 +9,7 @@ function load(file){
  const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
  const mod=new Module(file,module);mod.filename=file;mod.paths=Module._nodeModulePaths(path.dirname(file));
  const nativeRequire=mod.require.bind(mod);
- mod.require=(request)=>request==='./seasonal-boss-copy'?load(path.join(app,'src/i18n/seasonal-boss-copy.ts')):nativeRequire(request);
+ mod.require=(request)=>request==='./seasonal-boss-copy'||request==='./pt-br'?load(path.join(app,'src/i18n',request.slice(2)+'.ts')):nativeRequire(request);
  mod._compile(compiled,file);
  return mod.exports;
 }
@@ -31,7 +31,7 @@ assert.equal(Object.keys(SEASONAL_OBJECTIVE_ROWS).length,8);
 assert.equal(Object.keys(SEASONAL_BOSS_DYNAMIC_ROWS).length,8);
 for(const [id,row] of Object.entries(SEASONAL_MECHANIC_ROWS)){
  assert.ok(definitionSource.includes("mechanic:{id:'"+id+"',label:'"+row.label+"',description:'"+row.description+"'"),'Backend mechanic definition drift: '+id);
- assert.equal(row.labels.length,7);assert.equal(row.descriptions.length,7);
+ assert.equal(row.labels.length,8);assert.equal(row.descriptions.length,8);
  for(const status of ['critical','steady','strong']){
   const bossEffect=status==='critical'?'Boss attack +12% while '+row.label.toLowerCase()+' is critical.':status==='strong'?'Boss attack -8% · +7 event currency on clear.':'Reach 80+ for a boss advantage and +7 event currency.';
   const view={label:row.label,description:row.description,value:60,maxValue:100,status,bossEffect};
@@ -51,7 +51,7 @@ for(const [id,row] of Object.entries(SEASONAL_MECHANIC_ROWS)){
 }
 for(const [id,row] of Object.entries(SEASONAL_OBJECTIVE_ROWS)){
  assert.ok(definitionSource.includes("objective:{id:'"+id+"',label:'"+row.label+"',description:'"+row.description+"'"),'Backend objective definition drift: '+id);
- assert.equal(row.labels.length,7);assert.equal(row.descriptions.length,7);
+ assert.equal(row.labels.length,8);assert.equal(row.descriptions.length,8);
  const lower=row.label.toLowerCase(),count=2,maxCount=3;
  const effectText=row.effect==='boss_attack_down'?'Boss attack -8% from 2/3 '+lower+'.'
   :row.effect==='boss_hp_down'?'Boss maximum health -10% from 2/3 '+lower+'.'
@@ -73,8 +73,8 @@ for(const [id,row] of Object.entries(SEASONAL_OBJECTIVE_ROWS)){
  const mismatched={...view,count:1};
  if(row.effect!=='preboss_heal')assert.equal(localizedSeasonalDungeonObjective('fr',mismatched),mismatched,'Changed counters must remain original');
 }
-for(const [key,templates] of Object.entries(SEASONAL_BOSS_EFFECT_TEMPLATES))assert.equal(templates.length,7,key);
-for(const [key,templates] of Object.entries(SEASONAL_OBJECTIVE_EFFECT_TEMPLATES))assert.equal(templates.length,7,key);
+for(const [key,templates] of Object.entries(SEASONAL_BOSS_EFFECT_TEMPLATES))assert.equal(templates.length,8,key);
+for(const [key,templates] of Object.entries(SEASONAL_OBJECTIVE_EFFECT_TEMPLATES))assert.equal(templates.length,8,key);
 const eventIds=[
  'EVENT_TURNING_CHRONICLE_VAULT','EVENT_HEARTBOND_VOW_GARDEN','EVENT_BLOOMWAKE_THORNHEART_GROVE',
  'EVENT_SUNCREST_SHATTERED_ISLES','EVENT_STARFALL_ASTRAL_RIFT','EVENT_VEILBREAK_GLOAM_BREACH',

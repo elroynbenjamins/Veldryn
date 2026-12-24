@@ -13,7 +13,7 @@ export const SEASONAL_MECHANIC_ROWS={
       "Favore del campione",
       "Faveur du champion",
       "Благосклонность чемпиона",
-      "Şampiyonun Takdiri"
+      "Şampiyonun Takdiri","Favor do Campeão"
     ],
     "descriptions": [
       "Bestehe schwere Prüfungen und ehre die Inselriten, um vor dem Kampf gegen den Ersten Champion Gunst zu gewinnen.",
@@ -22,7 +22,7 @@ export const SEASONAL_MECHANIC_ROWS={
       "Supera prove difficili e onora i riti dell'isola per ottenere favore prima di affrontare il Primo Campione.",
       "Réussissez des épreuves difficiles et honorez les rites de l'île pour gagner des faveurs avant d'affronter le Premier Champion.",
       "Пройдите сложные испытания и почтите островные обряды, чтобы заслужить расположение перед боем с Первым чемпионом.",
-      "İlk Şampiyon'la yüzleşmeden önce zorlu sınavları geçip ada törenlerine saygı göstererek takdir kazanın."
+      "İlk Şampiyon'la yüzleşmeden önce zorlu sınavları geçip ada törenlerine saygı göstererek takdir kazanın.","Vença provas difíceis e honre os ritos da ilha para ganhar favor antes de enfrentar o Primeiro Campeão."
     ]
   },
   "rift_stability": {
@@ -35,7 +35,7 @@ export const SEASONAL_MECHANIC_ROWS={
       "Stabilità del varco",
       "Stabilité de la faille",
       "Стабильность разлома",
-      "Yarık Dengesi"
+      "Yarık Dengesi","Estabilidade da Fenda"
     ],
     "descriptions": [
       "Verankere instabile Risse auf deinem Weg. Ein stabiler Riss schwächt den Sternbildverschlinger, ein einstürzender stärkt ihn.",
@@ -44,7 +44,7 @@ export const SEASONAL_MECHANIC_ROWS={
       "Stabilizza i varchi instabili lungo il percorso. Un varco stabile indebolisce il Divoratore di Costellazioni; uno che crolla lo potenzia.",
       "Stabilisez les failles sur votre route. Une faille stable affaiblit le Dévoreur de constellations ; son effondrement le renforce.",
       "Закрепляйте нестабильные разломы по пути. Устойчивый разлом ослабляет Пожирателя созвездий, а разрушающийся усиливает его.",
-      "İlerlerken kararsız yarıkları sabitleyin. Sabit bir yarık Takımyıldız Yiyen'i zayıflatır; çöken bir yarık onu güçlendirir."
+      "İlerlerken kararsız yarıkları sabitleyin. Sabit bir yarık Takımyıldız Yiyen'i zayıflatır; çöken bir yarık onu güçlendirir.","Ancore fissuras instáveis enquanto avança. Uma fenda estável enfraquece o Devorador de Constelações; uma em colapso o fortalece."
     ]
   },
   "lantern_light": {
@@ -57,7 +57,7 @@ export const SEASONAL_MECHANIC_ROWS={
       "Luce delle lanterne",
       "Lumière des lanternes",
       "Свет фонарей",
-      "Fener Işığı"
+      "Fener Işığı","Luz das Lanternas"
     ],
     "descriptions": [
       "Entzünde die Schutzlaternen erneut, um die Dämmerung zurückzudrängen. Wenig Licht stärkt den Hohlen Regenten am Ende der Bresche.",
@@ -66,7 +66,7 @@ export const SEASONAL_MECHANIC_ROWS={
       "Riaccendi le lanterne protettive per respingere il Crepuscolo. Poca luce rafforza il Reggente Cavo alla fine della breccia.",
       "Rallumez les lanternes protectrices pour repousser les ténèbres. Une faible lumière renforce le Régent creux au bout de la brèche.",
       "Снова зажигайте защитные фонари, чтобы сдерживать Мрак. Недостаток света усиливает Полого регента в конце прорыва.",
-      "Kasveti geri püskürtmek için koruma fenerlerini yeniden yakın. Az ışık, yarığın sonunda Boş Naip'i güçlendirir."
+      "Kasveti geri püskürtmek için koruma fenerlerini yeniden yakın. Az ışık, yarığın sonunda Boş Naip'i güçlendirir.","Reacenda as lanternas de proteção para conter a Penumbra. Pouca luz fortalece o Regente Oco no fim da ruptura."
     ]
   },
   "caravan_integrity": {
@@ -79,7 +79,7 @@ export const SEASONAL_MECHANIC_ROWS={
       "Integrità della carovana",
       "État de la caravane",
       "Состояние каравана",
-      "Kervanın Durumu"
+      "Kervanın Durumu","Integridade da Caravana"
     ],
     "descriptions": [
       "Schütze und repariere die Gildenkarawane. Eine beschädigte Karawane erschwert den Endkampf; ein unversehrter Konvoi bringt einen Lieferbonus.",
@@ -88,7 +88,7 @@ export const SEASONAL_MECHANIC_ROWS={
       "Proteggi e ripara la carovana della gilda. Una carovana danneggiata rende più difficile l'assalto finale; un convoglio intatto dà un bonus di consegna.",
       "Protégez et réparez la caravane de guilde. Une caravane endommagée complique l'assaut final ; un convoi intact accorde un bonus de livraison.",
       "Защищайте и чините караван гильдии. Повреждённый караван усложняет финальный бой, а невредимый даёт бонус к доставке.",
-      "Lonca kervanını koruyup onarın. Hasarlı bir kervan son saldırıyı zorlaştırır; sağlam bir konvoy teslimat bonusu sağlar."
+      "Lonca kervanını koruyup onarın. Hasarlı bir kervan son saldırıyı zorlaştırır; sağlam bir konvoy teslimat bonusu sağlar.","Proteja e conserte a caravana da guilda. Uma caravana avariada dificulta o ataque final; um comboio intacto rende um bônus de entrega."
     ]
   },
   "warmth": {
@@ -101,7 +101,7 @@ export const SEASONAL_MECHANIC_ROWS={
       "Calore",
       "Chaleur",
       "Тепло",
-      "Sıcaklık"
+      "Sıcaklık","Calor"
     ],
     "descriptions": [
       "Halte die Gruppe mit Feuerstellen, Unterschlupf und Festmagie warm. Tiefe Kälte stärkt den Reifglocken-Koloss.",
@@ -110,7 +110,7 @@ export const SEASONAL_MECHANIC_ROWS={
       "Mantieni caldo il gruppo con focolari, ripari e magia festiva. Il gelo intenso potenzia il Colosso della Campana Gelata.",
       "Gardez votre groupe au chaud grâce aux foyers, aux abris et à la magie des fêtes. Le froid intense renforce le Colosse du Givre.",
       "Поддерживайте тепло отряда с помощью очагов, укрытий и праздничной магии. Сильный холод усиливает Колосса инеевого колокола.",
-      "Ocaklar, sığınaklar ve festival büyüsüyle grubunuzu sıcak tutun. Şiddetli soğuk Kırağı Çanı Devi'ni güçlendirir."
+      "Ocaklar, sığınaklar ve festival büyüsüyle grubunuzu sıcak tutun. Şiddetli soğuk Kırağı Çanı Devi'ni güçlendirir.","Mantenha o grupo aquecido com lareiras, abrigo e magia do festival. O frio intenso fortalece o Colosso do Sino de Geada."
     ]
   },
   "chronicle_stability": {
@@ -123,7 +123,7 @@ export const SEASONAL_MECHANIC_ROWS={
       "Stabilità della cronaca",
       "Stabilité des chroniques",
       "Стабильность хроники",
-      "Kronik Dengesi"
+      "Kronik Dengesi","Estabilidade da Crônica"
     ],
     "descriptions": [
       "Repariere zerrissene Aufzeichnungen und stabilisiere die Zeitlinie. Instabile Geschichte macht Die Letzte Stunde gefährlicher.",
@@ -132,7 +132,7 @@ export const SEASONAL_MECHANIC_ROWS={
       "Ripara i documenti infranti e stabilizza la linea temporale. Una storia instabile rende più pericolosa L'Ultima Ora.",
       "Réparez les archives brisées et stabilisez la chronologie. Une histoire instable rend La Dernière Heure plus dangereuse.",
       "Восстанавливайте повреждённые записи и закрепляйте временную линию. Нестабильная история делает Последний Час опаснее.",
-      "Parçalanmış kayıtları onarın ve zaman çizelgesini sabitleyin. Dengesiz tarih Son Saat'i daha tehlikeli kılar."
+      "Parçalanmış kayıtları onarın ve zaman çizelgesini sabitleyin. Dengesiz tarih Son Saat'i daha tehlikeli kılar.","Restaure registros fraturados e ancore a linha do tempo. Uma história instável torna A Última Hora mais perigosa."
     ]
   },
   "vow_harmony": {
@@ -145,7 +145,7 @@ export const SEASONAL_MECHANIC_ROWS={
       "Armonia dei voti",
       "Harmonie des vœux",
       "Гармония клятв",
-      "Yemin Uyumu"
+      "Yemin Uyumu","Harmonia dos Votos"
     ],
     "descriptions": [
       "Heile gebrochene Schwüre und erneuere die Festbande. Starke Harmonie schwächt den Gebrochenen Schwur und erhöht die Abschlussbelohnung.",
@@ -154,7 +154,7 @@ export const SEASONAL_MECHANIC_ROWS={
       "Ripara i voti infranti e i legami della festa. Una forte armonia indebolisce il Voto Spezzato e migliora la ricompensa finale.",
       "Réparez les serments brisés et les liens de la fête. Une forte harmonie affaiblit le Serment Brisé et améliore la récompense finale.",
       "Восстанавливайте нарушенные клятвы и праздничные узы. Сильная гармония ослабляет Разорванную клятву и повышает награду за прохождение.",
-      "Bozulmuş yeminleri ve festival bağlarını onarın. Güçlü uyum Kopmuş Yemin'i zayıflatır ve tamamlama ödülünü artırır."
+      "Bozulmuş yeminleri ve festival bağlarını onarın. Güçlü uyum Kopmuş Yemin'i zayıflatır ve tamamlama ödülünü artırır.","Repare votos quebrados e restaure os laços do festival. Uma harmonia forte enfraquece o Voto Rompido e melhora a recompensa da conclusão."
     ]
   },
   "grove_balance": {
@@ -167,7 +167,7 @@ export const SEASONAL_MECHANIC_ROWS={
       "Equilibrio del bosco",
       "Équilibre du bosquet",
       "Равновесие рощи",
-      "Koru Dengesi"
+      "Koru Dengesi","Equilíbrio do Bosque"
     ],
     "descriptions": [
       "Stutze wildes Wachstum, ohne den heiligen Hain auszuhungern. Ausgewogene Frühlingsmagie schwächt den Dornherz-Uralten.",
@@ -176,7 +176,7 @@ export const SEASONAL_MECHANIC_ROWS={
       "Pota la crescita selvaggia senza impoverire il bosco sacro. La magia primaverile equilibrata indebolisce l'Antico Cuorspina.",
       "Taillez la végétation sauvage sans épuiser le bosquet sacré. Une magie printanière équilibrée affaiblit l'Ancien Cœur-d'Épines.",
       "Сдерживайте дикие заросли, не истощая священную рощу. Равновесие весенней магии ослабляет Древнего Терносердца.",
-      "Kutsal koruyu tüketmeden yabani büyümeyi budayın. Dengeli bahar büyüsü Dikenyürek Kadim'i zayıflatır."
+      "Kutsal koruyu tüketmeden yabani büyümeyi budayın. Dengeli bahar büyüsü Dikenyürek Kadim'i zayıflatır.","Pode o crescimento selvagem sem definhar o bosque sagrado. A magia equilibrada da primavera enfraquece o Ancião Coração-de-Espinho."
     ]
   }
 } as const;
@@ -192,7 +192,7 @@ export const SEASONAL_OBJECTIVE_ROWS={
       "Allori del campione",
       "Lauriers du champion",
       "Лавры чемпиона",
-      "Şampiyon Defneleri"
+      "Şampiyon Defneleri","Louros do Campeão"
     ],
     "descriptions": [
       "Verdiene Lorbeer bei angesehenen Prüfungen. Jeder Lorbeer bringt zusätzliche Eventwährung, wenn Aureon fällt.",
@@ -201,7 +201,7 @@ export const SEASONAL_OBJECTIVE_ROWS={
       "Ottieni allori dalle prove prestigiose. Ogni alloro aggiunge valuta evento quando Aureon cade.",
       "Gagnez des lauriers lors d'épreuves prestigieuses. Chaque laurier ajoute de la monnaie d'événement lorsque Aureon tombe.",
       "Зарабатывайте лавры в престижных испытаниях. Каждый лавр даёт дополнительную валюту события после победы над Авреоном.",
-      "Seçkin sınavlardan defne kazanın. Aureon yenildiğinde her defne ek etkinlik parası sağlar."
+      "Seçkin sınavlardan defne kazanın. Aureon yenildiğinde her defne ek etkinlik parası sağlar.","Conquiste louros em provas prestigiadas. Cada louro adiciona moedas de evento extras quando Aureon cai."
     ]
   },
   "rift_anchors": {
@@ -215,7 +215,7 @@ export const SEASONAL_OBJECTIVE_ROWS={
       "Ancore del varco",
       "Ancres de faille",
       "Якоря разлома",
-      "Yarık Çapaları"
+      "Yarık Çapaları","Âncoras da Fenda"
     ],
     "descriptions": [
       "Versiegle bis zu drei große Risse. Jeder aktive Anker senkt den Angriff des Sternbildverschlingers um 4 %.",
@@ -224,7 +224,7 @@ export const SEASONAL_OBJECTIVE_ROWS={
       "Sigilla fino a tre grandi varchi. Ogni ancora attiva riduce del 4% l'attacco del Divoratore di Costellazioni.",
       "Scellez jusqu'à trois grandes failles. Chaque ancre active réduit de 4 % l'attaque du Dévoreur de constellations.",
       "Запечатайте до трёх крупных разломов. Каждый активный якорь снижает атаку Пожирателя созвездий на 4%.",
-      "En fazla üç büyük yarığı mühürleyin. Her etkin çapa, Takımyıldız Yiyen'in saldırısını %4 azaltır."
+      "En fazla üç büyük yarığı mühürleyin. Her etkin çapa, Takımyıldız Yiyen'in saldırısını %4 azaltır.","Sele até três grandes fissuras. Cada âncora ativa reduz o ataque do Devorador de Constelações em 4%."
     ]
   },
   "ward_lanterns": {
@@ -238,7 +238,7 @@ export const SEASONAL_OBJECTIVE_ROWS={
       "Lanterne protettive",
       "Lanternes protectrices",
       "Защитные фонари",
-      "Koruma Fenerleri"
+      "Koruma Fenerleri","Lanternas de Proteção"
     ],
     "descriptions": [
       "Stelle drei wichtige Schutzlaternen wieder her. Jede brennende Laterne entblößt den Hohlen Regenten und verringert seine maximalen Lebenspunkte um 5 %.",
@@ -247,7 +247,7 @@ export const SEASONAL_OBJECTIVE_ROWS={
       "Ripristina tre lanterne protettive. Ogni lanterna accesa espone il Reggente Cavo e riduce del 5% la sua salute massima.",
       "Restaurez trois lanternes protectrices. Chaque lanterne allumée expose le Régent creux et réduit sa santé maximale de 5 %.",
       "Восстановите три ключевых защитных фонаря. Каждый зажжённый фонарь раскрывает Полого регента и снижает его максимальное здоровье на 5%.",
-      "Üç önemli koruma fenerini onarın. Yanan her fener Boş Naip'i savunmasız bırakır ve azami sağlığını %5 azaltır."
+      "Üç önemli koruma fenerini onarın. Yanan her fener Boş Naip'i savunmasız bırakır ve azami sağlığını %5 azaltır.","Restaure três lanternas de proteção essenciais. Cada lanterna acesa expõe o Regente Oco e remove 5% da vida máxima dele."
     ]
   },
   "cargo_crates": {
@@ -261,7 +261,7 @@ export const SEASONAL_OBJECTIVE_ROWS={
       "Carico protetto",
       "Cargaison protégée",
       "Защищённый груз",
-      "Korunan Yük"
+      "Korunan Yük","Carga Protegida"
     ],
     "descriptions": [
       "Die Karawane startet mit drei wertvollen Frachtposten. Auf gefährlichen Routen können sie verloren gehen; jeder gelieferte Posten bringt 3 Eventwährung.",
@@ -270,7 +270,7 @@ export const SEASONAL_OBJECTIVE_ROWS={
       "La carovana parte con tre lotti di carico preziosi. I percorsi pericolosi possono farli perdere; ogni lotto consegnato aggiunge 3 valuta evento.",
       "La caravane commence avec trois cargaisons précieuses. Les routes dangereuses peuvent les faire perdre ; chaque livraison ajoute 3 unités de monnaie d'événement.",
       "Караван начинает путь с тремя ценными партиями груза. На опасных маршрутах их можно потерять; каждая доставленная партия даёт 3 валюты события.",
-      "Kervan üç değerli yük partisiyle başlar. Tehlikeli rotalarda bunlar kaybedilebilir; teslim edilen her parti 3 etkinlik parası sağlar."
+      "Kervan üç değerli yük partisiyle başlar. Tehlikeli rotalarda bunlar kaybedilebilir; teslim edilen her parti 3 etkinlik parası sağlar.","A caravana começa com três lotes de carga valiosa. Rotas perigosas podem perdê-los; cada lote entregue adiciona 3 moedas de evento."
     ]
   },
   "lit_hearths": {
@@ -284,7 +284,7 @@ export const SEASONAL_OBJECTIVE_ROWS={
       "Focolari festivi",
       "Foyers du festival",
       "Праздничные очаги",
-      "Festival Ocakları"
+      "Festival Ocakları","Lareiras do Festival"
     ],
     "descriptions": [
       "Entzünde bis zu drei Festherde. Jeder Herd stellt vor dem Endboss 8 % der maximalen Lebenspunkte überlebender Gruppenmitglieder wieder her.",
@@ -293,7 +293,7 @@ export const SEASONAL_OBJECTIVE_ROWS={
       "Accendi fino a tre focolari festivi. Ognuno ripristina l'8% della salute massima dei membri sopravvissuti prima del boss finale.",
       "Allumez jusqu'à trois foyers du festival. Chacun rend 8 % de leur santé maximale aux survivants du groupe avant le boss final.",
       "Зажгите до трёх праздничных очагов. Каждый очаг восстанавливает выжившим членам отряда 8% максимального здоровья перед финальным боссом.",
-      "En fazla üç festival ocağı yakın. Her ocak, son boss öncesinde hayatta kalan grup üyelerinin azami sağlığının %8'ini yeniler."
+      "En fazla üç festival ocağı yakın. Her ocak, son boss öncesinde hayatta kalan grup üyelerinin azami sağlığının %8'ini yeniler.","Acenda até três lareiras do festival. Cada lareira restaura 8% da vida máxima dos sobreviventes do grupo antes do chefe final."
     ]
   },
   "chronicle_seals": {
@@ -307,7 +307,7 @@ export const SEASONAL_OBJECTIVE_ROWS={
       "Sigilli della cronaca",
       "Sceaux des chroniques",
       "Печати хроники",
-      "Kronik Mühürleri"
+      "Kronik Mühürleri","Selos da Crônica"
     ],
     "descriptions": [
       "Berge drei intakte Siegel aus dem zerstörten Archiv. Jedes Siegel senkt die Verteidigung der Letzten Stunde um 4 %.",
@@ -316,7 +316,7 @@ export const SEASONAL_OBJECTIVE_ROWS={
       "Recupera tre sigilli integri dall'archivio infranto. Ogni sigillo riduce del 4% la difesa dell'Ultima Ora.",
       "Récupérez trois sceaux intacts dans les archives brisées. Chaque sceau réduit de 4 % la défense de La Dernière Heure.",
       "Найдите три целые печати в разрушенном архиве. Каждая снижает защиту Последнего Часа на 4%.",
-      "Parçalanmış arşivden üç sağlam mühür alın. Her mühür Son Saat'in savunmasını %4 azaltır."
+      "Parçalanmış arşivden üç sağlam mühür alın. Her mühür Son Saat'in savunmasını %4 azaltır.","Recupere três selos intactos do arquivo fraturado. Cada selo reduz a defesa de A Última Hora em 4%."
     ]
   },
   "restored_vows": {
@@ -330,7 +330,7 @@ export const SEASONAL_OBJECTIVE_ROWS={
       "Voti ripristinati",
       "Serments restaurés",
       "Восстановленные клятвы",
-      "Yenilenen Yeminler"
+      "Yenilenen Yeminler","Votos Restaurados"
     ],
     "descriptions": [
       "Erneuere drei zeremonielle Schwüre. Jeder erneuerte Schwur heilt überlebende Gruppenmitglieder vor dem Endkampf um 8 % ihrer maximalen Lebenspunkte.",
@@ -339,7 +339,7 @@ export const SEASONAL_OBJECTIVE_ROWS={
       "Ripristina tre voti cerimoniali. Ogni voto cura i membri sopravvissuti dell'8% della loro salute massima prima dello scontro finale.",
       "Restaurez trois serments cérémoniels. Chaque serment soigne les survivants du groupe de 8 % de leur santé maximale avant le combat final.",
       "Восстановите три церемониальные клятвы. Каждая исцеляет выживших членов отряда на 8% максимального здоровья перед финальным боем.",
-      "Üç törensel yemini yenileyin. Her yemin, son çatışmadan önce hayatta kalan grup üyelerinin azami sağlığının %8'ini iyileştirir."
+      "Üç törensel yemini yenileyin. Her yemin, son çatışmadan önce hayatta kalan grup üyelerinin azami sağlığının %8'ini iyileştirir.","Restaure três votos cerimoniais. Cada voto concluído cura 8% da vida máxima dos sobreviventes do grupo antes do confronto final."
     ]
   },
   "heartroot_bonds": {
@@ -353,7 +353,7 @@ export const SEASONAL_OBJECTIVE_ROWS={
       "Legami della radice del cuore",
       "Liens de racine-cœur",
       "Связи сердечного корня",
-      "Kalp Kökü Bağları"
+      "Kalp Kökü Bağları","Laços da Raiz do Coração"
     ],
     "descriptions": [
       "Binde drei instabile Herzwurzelknoten. Jede Bindung verringert die maximalen Lebenspunkte des Dornherz-Uralten um 5 %.",
@@ -362,7 +362,7 @@ export const SEASONAL_OBJECTIVE_ROWS={
       "Lega tre nodi instabili della radice del cuore. Ogni legame riduce del 5% la salute massima dell'Antico Cuorspina.",
       "Liez trois nœuds instables de racine-cœur. Chaque lien réduit de 5 % la santé maximale de l'Ancien Cœur-d'Épines.",
       "Свяжите три нестабильных узла сердечного корня. Каждый снижает максимальное здоровье Древнего Терносердца на 5%.",
-      "Üç dengesiz Kalp Kökü düğümünü bağlayın. Her bağ Dikenyürek Kadim'in azami sağlığını %5 azaltır."
+      "Üç dengesiz Kalp Kökü düğümünü bağlayın. Her bağ Dikenyürek Kadim'in azami sağlığını %5 azaltır.","Prenda três nós instáveis da Raiz do Coração. Cada laço remove 5% da vida máxima do Ancião Coração-de-Espinho."
     ]
   }
 } as const;
@@ -374,7 +374,7 @@ export const SEASONAL_BOSS_EFFECT_TEMPLATES={
     "Attacco del boss +{pct}% finché {label} è in stato critico.",
     "Attaque du boss +{pct} % tant que {label} est critique.",
     "Атака босса +{pct}%, пока показатель «{label}» критический.",
-    "Boss saldırısı +%{pct}; {label} kritik düzeydeyken."
+    "Boss saldırısı +%{pct}; {label} kritik düzeydeyken.","Ataque do chefe +{pct}% enquanto {label} estiver em estado crítico."
   ],
   "strong": [
     "Bossangriff −{pct}% · +{bonus} Eventwährung beim Sieg.",
@@ -383,7 +383,7 @@ export const SEASONAL_BOSS_EFFECT_TEMPLATES={
     "Attacco del boss −{pct}% · +{bonus} valuta evento alla vittoria.",
     "Attaque du boss −{pct} % · +{bonus} monnaie d'événement à la victoire.",
     "Атака босса −{pct}% · +{bonus} валюты события за победу.",
-    "Boss saldırısı −%{pct} · zaferde +{bonus} etkinlik parası."
+    "Boss saldırısı −%{pct} · zaferde +{bonus} etkinlik parası.","Ataque do chefe −{pct}% · +{bonus} moedas de evento ao vencer."
   ],
   "steady": [
     "Erreiche {threshold}+ für einen Bossvorteil und +{bonus} Eventwährung.",
@@ -392,7 +392,7 @@ export const SEASONAL_BOSS_EFFECT_TEMPLATES={
     "Raggiungi {threshold}+ per un vantaggio contro il boss e +{bonus} valuta evento.",
     "Atteignez {threshold}+ pour un avantage contre le boss et +{bonus} monnaie d'événement.",
     "Достигните {threshold}+, чтобы ослабить босса и получить +{bonus} валюты события.",
-    "Boss avantajı ve +{bonus} etkinlik parası için {threshold}+ seviyesine ulaşın."
+    "Boss avantajı ve +{bonus} etkinlik parası için {threshold}+ seviyesine ulaşın.","Alcance {threshold}+ para ter vantagem contra o chefe e +{bonus} moedas de evento."
   ]
 } as const;
 export const SEASONAL_OBJECTIVE_EFFECT_TEMPLATES={
@@ -403,7 +403,7 @@ export const SEASONAL_OBJECTIVE_EFFECT_TEMPLATES={
     "Attacco del boss −{pct}% grazie a {count}/{max} {label}.",
     "Attaque du boss −{pct} % grâce à {count}/{max} {label}.",
     "Атака босса −{pct}% благодаря {count}/{max} «{label}».",
-    "Boss saldırısı −%{pct}; {count}/{max} {label} sayesinde."
+    "Boss saldırısı −%{pct}; {count}/{max} {label} sayesinde.","Ataque do chefe −{pct}% por {count}/{max} {label}."
   ],
   "boss_hp_down": [
     "Maximale Boss-LP −{pct}% durch {count}/{max} {label}.",
@@ -412,7 +412,7 @@ export const SEASONAL_OBJECTIVE_EFFECT_TEMPLATES={
     "Salute massima del boss −{pct}% grazie a {count}/{max} {label}.",
     "Santé maximale du boss −{pct} % grâce à {count}/{max} {label}.",
     "Максимальное здоровье босса −{pct}% благодаря {count}/{max} «{label}».",
-    "Boss azami sağlığı −%{pct}; {count}/{max} {label} sayesinde."
+    "Boss azami sağlığı −%{pct}; {count}/{max} {label} sayesinde.","Vida máxima do chefe −{pct}% por {count}/{max} {label}."
   ],
   "boss_defense_down": [
     "Bossverteidigung −{pct}% durch {count}/{max} {label}.",
@@ -421,7 +421,7 @@ export const SEASONAL_OBJECTIVE_EFFECT_TEMPLATES={
     "Difesa del boss −{pct}% grazie a {count}/{max} {label}.",
     "Défense du boss −{pct} % grâce à {count}/{max} {label}.",
     "Защита босса −{pct}% благодаря {count}/{max} «{label}».",
-    "Boss savunması −%{pct}; {count}/{max} {label} sayesinde."
+    "Boss savunması −%{pct}; {count}/{max} {label} sayesinde.","Defesa do chefe −{pct}% por {count}/{max} {label}."
   ],
   "reward_bonus": [
     "+{bonus} Eventwährung beim Sieg mit {count}/{max} {label}.",
@@ -430,7 +430,7 @@ export const SEASONAL_OBJECTIVE_EFFECT_TEMPLATES={
     "+{bonus} valuta evento alla vittoria con {count}/{max} {label}.",
     "+{bonus} monnaie d'événement à la victoire avec {count}/{max} {label}.",
     "+{bonus} валюты события за победу при {count}/{max} «{label}».",
-    "+{bonus} etkinlik parası; {count}/{max} {label} ile kazanılırsa."
+    "+{bonus} etkinlik parası; {count}/{max} {label} ile kazanılırsa.","+{bonus} moedas de evento ao vencer com {count}/{max} {label}."
   ],
   "preboss_heal": [
     "Überlebende Gruppenmitglieder erhalten vor dem Endboss {pct}% ihrer maximalen LP zurück.",
@@ -439,10 +439,10 @@ export const SEASONAL_OBJECTIVE_EFFECT_TEMPLATES={
     "I membri sopravvissuti recuperano il {pct}% della salute massima prima del boss finale.",
     "Les survivants du groupe récupèrent {pct} % de leur santé maximale avant le boss final.",
     "Выжившие члены отряда восстанавливают {pct}% максимального здоровья перед финальным боссом.",
-    "Hayatta kalan grup üyeleri son boss öncesi azami sağlıklarının %{pct}'ini yeniler."
+    "Hayatta kalan grup üyeleri son boss öncesi azami sağlıklarının %{pct}'ini yeniler.","Os sobreviventes do grupo recuperam {pct}% da vida máxima antes do chefe final."
   ]
 } as const;
-const LANGUAGE_COLUMN:Record<Language,number>={en:-1,de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6};
+const LANGUAGE_COLUMN:Record<Language,number>={en:-1,de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6,pt:7};
 const interpolate=(template:string,values:Record<string,string|number>)=>template.replace(/\{(\w+)\}/g,(_match,key:string)=>String(values[key]??'{'+key+'}'));
 const rowFor=<T extends {label:string;description:string}>(rows:Record<string,T>,label:string,description:string):T|undefined=>
  Object.values(rows).find(row=>row.label===label&&row.description===description);
@@ -507,7 +507,7 @@ export function localizedSeasonalDungeonPreviewCopy<T extends {label:string;desc
  return {...view,label:row.labels[index],description:row.descriptions[index]};
 }
 
-const ROUTE_RISK_LABELS:Record<Language,string>={en:'Risk',de:'Risiko',es:'Riesgo',nl:'Risico',it:'Rischio',fr:'Risque',ru:'Риск',tr:'Risk'};
+const ROUTE_RISK_LABELS:Record<Language,string>={en:'Risk',de:'Risiko',es:'Riesgo',nl:'Risico',it:'Rischio',fr:'Risque',ru:'Риск',tr:'Risk',pt:'Risco'};
 /** Keep risk values server-authored. Translate only the exact generated numeric risk format. */
 export function localizedSeasonalDungeonRouteRisk(language:Language,risk:string):string{
  const match=/^Risk (\d+(?:\.\d+)?)$/.exec(risk);

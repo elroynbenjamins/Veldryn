@@ -1,3 +1,4 @@
+import {portuguese} from './pt-br';
 import type {Language} from './languages';
 import {SUPPORTED_LANGUAGES} from './languages';
 import type {Recipe} from '../content/skills';
@@ -218,12 +219,12 @@ export function localizedRecipeName(language:Language,recipe:Pick<Recipe,'id'|'n
   const label=`${action.verb} {item}` as keyof typeof craftingActionRows;
   const localizedItem=localizedItemName(language,action.itemId);
   const row=craftingActionRows[label];
-  return interpolateTranslation(col>=0?row[col]:label,{item:localizedItem});
+  return interpolateTranslation(language==='pt'?portuguese(label):col>=0?row[col]:label,{item:localizedItem});
  }
  const special=craftingExceptionRecipes[recipe.id as keyof typeof craftingExceptionRecipes];
  if(special&&recipe.name===special){
   const row=craftingActionRows[special];
-  return col>=0?row[col]:special;
+  return language==='pt'?portuguese(special):col>=0?row[col]:special;
  }
  // Potion, infusion and crafted-food recipes whose name equals their output
  // use the already reviewed ID-based name without creating duplicate translations.

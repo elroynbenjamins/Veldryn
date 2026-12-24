@@ -1,3 +1,4 @@
+import {portuguese} from './pt-br';
 import type {Language} from './languages';
 import {COMPANION_TOUR_STEPS} from '../core/companion-tutorial';
 
@@ -168,6 +169,7 @@ const currentGuideRows:Record<string,readonly string[]>={
   ]
 };
 export function companionTutorialText(language:Language,source:string){
+ if(language==='pt')return portuguese(source);
  const currentIndex=['de','es','nl','it','fr','ru','tr'].indexOf(language);
  const current=currentGuideRows[source]?.[currentIndex];
  if(current)return current;

@@ -9,7 +9,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Prova del campione",
     "Épreuve du champion",
     "Испытание чемпиона",
-    "Şampiyonun Sınavı"
+    "Şampiyonun Sınavı","Provação do Campeão"
   ],
   "Honor the Sun Shrine": [
     "Ehre den Sonnenschrein",
@@ -18,7 +18,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Onora il santuario solare",
     "Honorer le sanctuaire solaire",
     "Почтить святилище Солнца",
-    "Güneş Tapınağı'nı Onurlandır"
+    "Güneş Tapınağı'nı Onurlandır","Honrar o santuário solar"
   ],
   "Take the Crowd Challenge": [
     "Nimm die Herausforderung der Menge an",
@@ -27,7 +27,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Accetta la sfida della folla",
     "Relever le défi de la foule",
     "Принять вызов толпы",
-    "Kalabalığın Meydan Okumasını Kabul Et"
+    "Kalabalığın Meydan Okumasını Kabul Et","Aceitar o desafio do público"
   ],
   "Take the Daring Sea Route": [
     "Wähle die gewagte Seeroute",
@@ -36,7 +36,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Prendi l'audace rotta marina",
     "Prendre la route maritime risquée",
     "Выбрать опасный морской путь",
-    "Tehlikeli Deniz Rotasına Gir"
+    "Tehlikeli Deniz Rotasına Gir","Pegar a rota marítima ousada"
   ],
   "Recover the Champion Laurels": [
     "Hole die Lorbeeren des Champions zurück",
@@ -45,7 +45,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Recupera gli allori del campione",
     "Récupérer les lauriers du champion",
     "Вернуть лавры чемпиона",
-    "Şampiyonun Defne Çelengini Geri Al"
+    "Şampiyonun Defne Çelengini Geri Al","Recuperar os Louros do Campeão"
   ],
   "Defeat the Shoreline Colossus": [
     "Besiege den Küstenkoloss",
@@ -54,7 +54,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Sconfiggi il colosso costiero",
     "Vaincre le colosse du rivage",
     "Победить прибрежного колосса",
-    "Kıyı Devi'ni Yen"
+    "Kıyı Devi'ni Yen","Derrotar o Colosso do litoral"
   ],
   "Anchor the Meteor Tear": [
     "Verankere den Meteorriss",
@@ -63,7 +63,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Ancora lo squarcio meteoritico",
     "Ancrer la déchirure météorique",
     "Закрепить метеоритный разлом",
-    "Meteor Yırtığını Sabitle"
+    "Meteor Yırtığını Sabitle","Ancorar a Fenda do Meteoro"
   ],
   "Cross the Meteor Surge": [
     "Durchquere den Meteorstrom",
@@ -72,7 +72,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Attraversa l'ondata meteoritica",
     "Traverser la vague météorique",
     "Пересечь метеоритный поток",
-    "Meteor Dalgasını Aş"
+    "Meteor Dalgasını Aş","Cruzar a onda de meteoros"
   ],
   "Align the Star Shrine": [
     "Richte den Sternenschrein aus",
@@ -81,7 +81,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Allinea il santuario stellare",
     "Aligner le sanctuaire stellaire",
     "Настроить звёздное святилище",
-    "Yıldız Tapınağı'nı Hizala"
+    "Yıldız Tapınağı'nı Hizala","Alinhar o santuário estelar"
   ],
   "Break the Riftbound Herald": [
     "Besiege den rissgebundenen Herold",
@@ -90,7 +90,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Sconfiggi l'araldo del varco",
     "Vaincre le héraut lié à la faille",
     "Победить вестника разлома",
-    "Yarığa Bağlı Habercinin Direncini Kır"
+    "Yarığa Bağlı Habercinin Direncini Kır","Derrotar o Arauto da Fenda"
   ],
   "Seal a Minor Rift": [
     "Versiegle einen kleinen Riss",
@@ -99,7 +99,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Sigilla un varco minore",
     "Sceller une faille mineure",
     "Запечатать малый разлом",
-    "Küçük Bir Yarığı Mühürle"
+    "Küçük Bir Yarığı Mühürle","Selar uma fenda menor"
   ],
   "Cross the Void Bridge": [
     "Überquere die Brücke der Leere",
@@ -108,7 +108,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Attraversa il ponte del vuoto",
     "Traverser le pont du Néant",
     "Пересечь мост Пустоты",
-    "Boşluk Köprüsü'nü Aş"
+    "Boşluk Köprüsü'nü Aş","Cruzar a ponte do vazio"
   ],
   "Rest at the Observatory": [
     "Raste am Observatorium",
@@ -117,7 +117,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Riposa all'osservatorio",
     "Se reposer à l'observatoire",
     "Отдохнуть в обсерватории",
-    "Gözlemevinde Dinlen"
+    "Gözlemevinde Dinlen","Descansar no observatório"
   ],
   "Destroy the Meteoric Sentinel": [
     "Vernichte den Meteorwächter",
@@ -126,7 +126,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Distruggi la sentinella meteoritica",
     "Détruire la sentinelle météorique",
     "Уничтожить метеоритного стража",
-    "Meteor Nöbetçisini Yok Et"
+    "Meteor Nöbetçisini Yok Et","Destruir a Sentinela Meteórica"
   ],
   "Stabilize the Rift Gate": [
     "Stabilisiere das Risstor",
@@ -135,7 +135,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Stabilizza il portale del varco",
     "Stabiliser la porte de la faille",
     "Стабилизировать врата разлома",
-    "Yarık Kapısını Sabitle"
+    "Yarık Kapısını Sabitle","Estabilizar o portão da fenda"
   ],
   "Rush the Rift Nexus": [
     "Stürme zum Rissnexus",
@@ -144,7 +144,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Corri verso il nodo del varco",
     "Foncer vers le nexus de la faille",
     "Устремиться к узлу разлома",
-    "Yarık Merkezi'ne Atıl"
+    "Yarık Merkezi'ne Atıl","Correr até o nexo da fenda"
   ],
   "Relight the Lantern Ward": [
     "Entzünde die Schutzlaterne erneut",
@@ -153,7 +153,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Riaccendi la lanterna protettiva",
     "Rallumer la lanterne protectrice",
     "Вновь зажечь защитный фонарь",
-    "Koruma Fenerini Yeniden Yak"
+    "Koruma Fenerini Yeniden Yak","Reacender a lanterna protetora"
   ],
   "Take the Gloam Shortcut": [
     "Nimm die Gloam-Abkürzung",
@@ -162,7 +162,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Prendi la scorciatoia del Crepuscolo",
     "Prendre le raccourci du Crépuscule",
     "Воспользоваться тропой Мрака",
-    "Kasvet Kestirmesine Gir"
+    "Kasvet Kestirmesine Gir","Pegar o atalho sombrio"
   ],
   "Consecrate the Hollow Chapel": [
     "Weihe die leere Kapelle",
@@ -171,7 +171,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Consacra la cappella cava",
     "Consacrer la chapelle creuse",
     "Освятить Пустую часовню",
-    "Issız Şapeli Kutsallaştır"
+    "Issız Şapeli Kutsallaştır","Consagrar a capela oca"
   ],
   "Clear the Lantern-Eater Nest": [
     "Säubere das Nest der Laternenfresser",
@@ -180,7 +180,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Ripulisci il nido dei mangialanterne",
     "Nettoyer le nid des dévoreurs de lanternes",
     "Зачистить гнездо пожирателей фонарей",
-    "Fener Yiyenlerin Yuvasını Temizle"
+    "Fener Yiyenlerin Yuvasını Temizle","Limpar o ninho dos devora-lanternas"
   ],
   "Restore the Street Lantern Chain": [
     "Setze die Straßenlaternen wieder instand",
@@ -189,7 +189,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Ripristina la catena di lanterne stradali",
     "Rétablir la chaîne de lanternes",
     "Восстановить цепь уличных фонарей",
-    "Sokak Fenerleri Zincirini Onar"
+    "Sokak Fenerleri Zincirini Onar","Restaurar os lampiões da rua"
   ],
   "Cross Blackout Alley": [
     "Durchquere die finstere Gasse",
@@ -198,7 +198,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Attraversa il vicolo buio",
     "Traverser l'allée plongée dans le noir",
     "Пересечь Тёмный переулок",
-    "Karanlık Sokağı Aş"
+    "Karanlık Sokağı Aş","Cruzar o beco do apagão"
   ],
   "Rest at the Keeper's Refuge": [
     "Raste in der Zuflucht des Hüters",
@@ -207,7 +207,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Riposa al rifugio del custode",
     "Se reposer au refuge du gardien",
     "Отдохнуть в убежище хранителя",
-    "Muhafızın Sığınağında Dinlen"
+    "Muhafızın Sığınağında Dinlen","Descansar no refúgio do guardião"
   ],
   "Break the Hollow Warden Patrol": [
     "Zerschlage die Patrouille der Leerenwächter",
@@ -216,7 +216,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Sconfiggi la pattuglia dei guardiani cavi",
     "Briser la patrouille des gardiens creux",
     "Разгромить патруль Пустых стражей",
-    "Issız Muhafız Devriyesini Dağıt"
+    "Issız Muhafız Devriyesini Dağıt","Romper a patrulha do Guardião Oco"
   ],
   "Repair the Damaged Wagons": [
     "Repariere die beschädigten Wagen",
@@ -225,7 +225,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Ripara i carri danneggiati",
     "Réparer les chariots endommagés",
     "Починить повреждённые повозки",
-    "Hasarlı Arabaları Onar"
+    "Hasarlı Arabaları Onar","Consertar as carroças danificadas"
   ],
   "Stop at the Guild Supply Wagon": [
     "Halte am Gildenversorgungswagen",
@@ -234,7 +234,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Fermati al carro rifornimenti della gilda",
     "Faire halte au chariot de ravitaillement de guilde",
     "Остановиться у обозной повозки гильдии",
-    "Lonca İkmal Arabasında Dur"
+    "Lonca İkmal Arabasında Dur","Parar na carroça de suprimentos da guilda"
   ],
   "Form a Caravan Escort": [
     "Stelle eine Eskorte für die Karawane zusammen",
@@ -243,7 +243,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Forma una scorta per la carovana",
     "Former une escorte de caravane",
     "Собрать охрану каравана",
-    "Kervan Eskortu Oluştur"
+    "Kervan Eskortu Oluştur","Formar uma escolta de caravana"
   ],
   "Take the Unsafe Toll Road": [
     "Nimm die gefährliche Mautstraße",
@@ -252,7 +252,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Prendi la strada a pedaggio pericolosa",
     "Emprunter la route à péage dangereuse",
     "Выбрать опасную платную дорогу",
-    "Tehlikeli Ücretli Yola Gir"
+    "Tehlikeli Ücretli Yola Gir","Pegar a estrada de pedágio perigosa"
   ],
   "Fortify the Guard Camp": [
     "Verstärke das Wachlager",
@@ -261,7 +261,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Fortifica l'accampamento delle guardie",
     "Fortifier le camp des gardes",
     "Укрепить сторожевой лагерь",
-    "Muhafız Kampını Güçlendir"
+    "Muhafız Kampını Güçlendir","Fortificar o acampamento da guarda"
   ],
   "Break the Iron Tollkeeper Ambush": [
     "Vereitle den Hinterhalt des Eisenzöllners",
@@ -270,7 +270,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Sventa l'imboscata dell'esattore di ferro",
     "Déjouer l'embuscade du percepteur de fer",
     "Сорвать засаду Железного сборщика пошлин",
-    "Demir Geçiş Görevlisinin Pusunu Boz"
+    "Demir Geçiş Görevlisinin Pusunu Boz","Romper a emboscada do Cobrador de Ferro"
   ],
   "Resupply at the Guild Quarter": [
     "Versorge dich im Gildenviertel",
@@ -279,7 +279,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Rifornisciti nel quartiere della gilda",
     "Se ravitailler au quartier de guilde",
     "Пополнить припасы в квартале гильдии",
-    "Lonca Mahallesinde İkmal Yap"
+    "Lonca Mahallesinde İkmal Yap","Reabastecer no bairro da guilda"
   ],
   "Secure the Final Tollgate": [
     "Sichere die letzte Zollstation",
@@ -288,7 +288,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Metti in sicurezza l'ultimo casello",
     "Sécuriser le dernier péage",
     "Обезопасить последнюю заставу",
-    "Son Geçiş Kapısını Güvenceye Al"
+    "Son Geçiş Kapısını Güvenceye Al","Proteger o último portão de pedágio"
   ],
   "Restore the Festival Hearth": [
     "Entzünde den Festherd erneut",
@@ -297,7 +297,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Ripristina il focolare della festa",
     "Rallumer le foyer du festival",
     "Восстановить праздничный очаг",
-    "Festival Ocağını Onar"
+    "Festival Ocağını Onar","Restaurar a Lareira do Festival"
   ],
   "Cross the Frozen Shortcut": [
     "Durchquere die eisige Abkürzung",
@@ -306,7 +306,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Attraversa la scorciatoia gelata",
     "Traverser le raccourci gelé",
     "Пересечь ледяной короткий путь",
-    "Donmuş Kestirmeyi Aş"
+    "Donmuş Kestirmeyi Aş","Cruzar o atalho congelado"
   ],
   "Build a Snowbreak Shelter": [
     "Baue einen Schutz vor dem Schneesturm",
@@ -315,7 +315,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Costruisci un riparo dalla neve",
     "Construire un abri contre la neige",
     "Построить снежное укрытие",
-    "Kar Sığınağı İnşa Et"
+    "Kar Sığınağı İnşa Et","Construir um abrigo contra a neve"
   ],
   "Drive Off the Bellfrost Spirits": [
     "Vertreibe die Glockenfrost-Geister",
@@ -324,7 +324,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Scaccia gli spiriti del gelo",
     "Chasser les esprits du givre",
     "Прогнать духов морозных колоколов",
-    "Çan Ayazı Ruhlarını Kov"
+    "Çan Ayazı Ruhlarını Kov","Expulsar os espíritos da geada"
   ],
   "Kindle the Aurora Brazier": [
     "Entzünde das Aurora-Feuerbecken",
@@ -333,7 +333,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Accendi il braciere dell'aurora",
     "Allumer le brasero de l'aurore",
     "Зажечь жаровню полярного сияния",
-    "Kutup Işığı Mangalını Yak"
+    "Kutup Işığı Mangalını Yak","Acender o braseiro da aurora"
   ],
   "Push Through the Whiteout": [
     "Dringe durch das Schneegestöber",
@@ -342,7 +342,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Attraversa la bufera bianca",
     "Traverser la tempête blanche",
     "Прорваться сквозь снежную мглу",
-    "Tipiyi Aş"
+    "Tipiyi Aş","Atravessar a nevasca cega"
   ],
   "Prepare a Festival Hot Meal": [
     "Bereite ein warmes Festmahl zu",
@@ -351,7 +351,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Prepara un pasto caldo festivo",
     "Préparer un repas chaud de fête",
     "Приготовить горячую праздничную еду",
-    "Sıcak Festival Yemeği Hazırla"
+    "Sıcak Festival Yemeği Hazırla","Preparar uma refeição quente de festa"
   ],
   "Ring the Warming Bells": [
     "Läute die Wärmeglocken",
@@ -360,7 +360,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Suona le campane del calore",
     "Faire sonner les cloches de chaleur",
     "Зазвонить в согревающие колокола",
-    "Isınma Çanlarını Çal"
+    "Isınma Çanlarını Çal","Tocar os sinos do aquecimento"
   ],
   "Repair the Chronicle Seal": [
     "Repariere das Chroniksiegel",
@@ -369,7 +369,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Ripara il sigillo della cronaca",
     "Réparer le sceau des chroniques",
     "Восстановить печать хроники",
-    "Kronik Mührünü Onar"
+    "Kronik Mührünü Onar","Reparar o selo da crônica"
   ],
   "Cross a Broken Hour": [
     "Durchquere eine zerbrochene Stunde",
@@ -378,7 +378,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Attraversa un'ora spezzata",
     "Traverser une heure brisée",
     "Пересечь расколотый час",
-    "Kırık Bir Saati Aş"
+    "Kırık Bir Saati Aş","Cruzar uma hora partida"
   ],
   "Anchor a First Dawn Memory": [
     "Verankere eine Erinnerung an den ersten Morgen",
@@ -387,7 +387,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Ancora un ricordo della prima alba",
     "Ancrer un souvenir de la première aube",
     "Закрепить память о Первом рассвете",
-    "İlk Şafak Anısını Sabitle"
+    "İlk Şafak Anısını Sabitle","Ancorar uma memória da Primeira Alvorada"
   ],
   "Resolve the Closing-Age Echo": [
     "Bändige das Echo des endenden Zeitalters",
@@ -396,7 +396,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Risolvi l'eco della fine dell'era",
     "Apaiser l'écho de l'âge finissant",
     "Успокоить эхо уходящей эпохи",
-    "Biten Çağın Yankısını Gider"
+    "Biten Çağın Yankısını Gider","Resolver o eco da era final"
   ],
   "Restore the Shattered Archive": [
     "Stelle das zerbrochene Archiv wieder her",
@@ -405,7 +405,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Ripristina l'archivio infranto",
     "Restaurer les archives brisées",
     "Восстановить разрушенный архив",
-    "Parçalanmış Arşivi Onar"
+    "Parçalanmış Arşivi Onar","Restaurar o arquivo estilhaçado"
   ],
   "Force a Time Skip": [
     "Erzwinge einen Zeitsprung",
@@ -414,7 +414,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Forza un salto temporale",
     "Forcer un saut dans le temps",
     "Совершить принудительный скачок во времени",
-    "Zaman Atlamasını Zorla"
+    "Zaman Atlamasını Zorla","Forçar um salto no tempo"
   ],
   "Rest at the First Dawn Observatory": [
     "Raste am Observatorium der ersten Morgenröte",
@@ -423,7 +423,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Riposa all'osservatorio della prima alba",
     "Se reposer à l'observatoire de la première aube",
     "Отдохнуть в обсерватории Первого рассвета",
-    "İlk Şafak Gözlemevinde Dinlen"
+    "İlk Şafak Gözlemevinde Dinlen","Descansar no Observatório da Primeira Alvorada"
   ],
   "Defeat the Dawnless Warden": [
     "Besiege den dämmerungslosen Wächter",
@@ -432,7 +432,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Sconfiggi il guardiano senza alba",
     "Vaincre le gardien sans aube",
     "Победить стража без рассвета",
-    "Şafaksız Muhafızı Yen"
+    "Şafaksız Muhafızı Yen","Derrotar o Guardião Sem Alvorada"
   ],
   "Mend the Vow Shrine": [
     "Repariere den Schwurschrein",
@@ -441,7 +441,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Ripara il santuario dei voti",
     "Réparer le sanctuaire des vœux",
     "Восстановить святилище клятв",
-    "Yemin Tapınağı'nı Onar"
+    "Yemin Tapınağı'nı Onar","Reparar o santuário dos votos"
   ],
   "Cross the Severed Bridge": [
     "Überquere die zerrissene Brücke",
@@ -450,7 +450,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Attraversa il ponte spezzato",
     "Traverser le pont brisé",
     "Пересечь разрушенный мост",
-    "Kopmuş Köprüyü Aş"
+    "Kopmuş Köprüyü Aş","Cruzar a ponte partida"
   ],
   "Renew the Rose Oath": [
     "Erneuere den Rosenschwur",
@@ -459,7 +459,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Rinnova il giuramento della rosa",
     "Renouveler le serment de la rose",
     "Возобновить розовую клятву",
-    "Gül Yeminini Yenile"
+    "Gül Yeminini Yenile","Renovar o juramento da rosa"
   ],
   "Defeat the Sorrowbound Shade": [
     "Besiege den trauergebundenen Schatten",
@@ -468,7 +468,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Sconfiggi l'ombra del dolore",
     "Vaincre l'ombre liée au chagrin",
     "Победить тень скорби",
-    "Kedere Bağlı Gölgeyi Yen"
+    "Kedere Bağlı Gölgeyi Yen","Derrotar a Sombra da Mágoa"
   ],
   "Relight the Bond Lanterns": [
     "Entzünde die Bindungslaternen erneut",
@@ -477,7 +477,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Riaccendi le lanterne del legame",
     "Rallumer les lanternes du lien",
     "Вновь зажечь фонари уз",
-    "Bağ Fenerlerini Yeniden Yak"
+    "Bağ Fenerlerini Yeniden Yak","Reacender as lanternas do laço"
   ],
   "Rest at the Lantern Promenade": [
     "Raste an der Laternenpromenade",
@@ -486,7 +486,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Riposa sulla passeggiata delle lanterne",
     "Se reposer sur la promenade des lanternes",
     "Отдохнуть на Фонарной аллее",
-    "Fener Gezinti Yolunda Dinlen"
+    "Fener Gezinti Yolunda Dinlen","Descansar no passeio das lanternas"
   ],
   "Prune the Feral Growth": [
     "Beschneide den wilden Wuchs",
@@ -495,7 +495,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Pota la crescita selvaggia",
     "Tailler la végétation sauvage",
     "Подрезать дикую поросль",
-    "Azgın Büyümeyi Budama"
+    "Azgın Büyümeyi Budama","Podar o crescimento selvagem"
   ],
   "Rush Through Pollen Hollow": [
     "Eile durch die Pollenmulde",
@@ -504,7 +504,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Corri attraverso la conca del polline",
     "Foncer à travers le creux du pollen",
     "Пронестись через Пыльцевую лощину",
-    "Polen Çukurundan Hızla Geç"
+    "Polen Çukurundan Hızla Geç","Correr pelo Vale do Pólen"
   ],
   "Awaken the Old Grove Shrine": [
     "Erwecke den alten Hainschrein",
@@ -513,7 +513,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Risveglia il santuario dell'antico bosco",
     "Éveiller le sanctuaire du vieux bosquet",
     "Пробудить святилище старой рощи",
-    "Eski Koru Tapınağı'nı Uyandır"
+    "Eski Koru Tapınağı'nı Uyandır","Despertar o santuário do bosque antigo"
   ],
   "Calm the Rootbound Stag": [
     "Beruhige den wurzelgebundenen Hirsch",
@@ -522,7 +522,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Calma il cervo legato alle radici",
     "Apaiser le cerf lié aux racines",
     "Усмирить оленя корней",
-    "Köke Bağlı Geyiği Sakinleştir"
+    "Köke Bağlı Geyiği Sakinleştir","Acalmar o Cervo das Raízes"
   ],
   "Bind the Heartroot": [
     "Binde die Herzwurzel",
@@ -531,7 +531,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Lega la radice del cuore",
     "Lier la racine-cœur",
     "Связать сердечный корень",
-    "Kalp Kökünü Bağla"
+    "Kalp Kökünü Bağla","Prender a Raiz do Coração"
   ],
   "Cut Through the Thorn Tunnel": [
     "Schlage dich durch den Dornentunnel",
@@ -540,7 +540,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Apriti la strada nel tunnel di spine",
     "Se frayer un chemin dans le tunnel d'épines",
     "Прорубиться через терновый тоннель",
-    "Diken Tünelinden Geç"
+    "Diken Tünelinden Geç","Abrir caminho pelo túnel de espinhos"
   ],
   "Rescue the Sacred Seed Cache": [
     "Rette den Vorrat heiliger Samen",
@@ -549,7 +549,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Salva la scorta di semi sacri",
     "Sauver la réserve de graines sacrées",
     "Спасти тайник священных семян",
-    "Kutsal Tohum Zulasını Kurtar"
+    "Kutsal Tohum Zulasını Kurtar","Resgatar o esconderijo de sementes sagradas"
   ],
   "Perform the Balance Rite": [
     "Vollziehe das Gleichgewichtsritual",
@@ -558,11 +558,11 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Esegui il rito dell'equilibrio",
     "Accomplir le rite d'équilibre",
     "Провести ритуал равновесия",
-    "Denge Ayinini Gerçekleştir"
+    "Denge Ayinini Gerçekleştir","Realizar o rito do equilíbrio"
   ]
-} as const satisfies Record<string,readonly [string,string,string,string,string,string,string]>;
+} as const satisfies Record<string,readonly [string,string,string,string,string,string,string,string]>;
 
-const LANGUAGE_COLUMN:Record<Language,number>={en:-1,de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6};
+const LANGUAGE_COLUMN:Record<Language,number>={en:-1,de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6,pt:7};
 /** Known English titles only; all user or future server-provided names pass through verbatim. */
 export function seasonalDungeonRoomTitle(language:Language,englishTitle:string):string{
  if(language==='en')return englishTitle;

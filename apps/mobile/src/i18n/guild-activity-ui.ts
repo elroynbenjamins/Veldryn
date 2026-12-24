@@ -1,3 +1,4 @@
+import {portuguese} from './pt-br';
 import {useMemo} from 'react';
 import type {Language} from './languages';
 import {useGameLanguage} from './GameLanguageProvider';
@@ -286,6 +287,7 @@ export const guildActivityUiRows={
 export type GuildActivityUiKey=keyof typeof guildActivityUiRows;
 const localeIndex:Partial<Record<Language,number>>={de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6};
 export function guildActivityUiText(language:Language,key:GuildActivityUiKey,params:TranslationParams={}):string{
+ if(language==='pt')return interpolateTranslation(portuguese(key),params);
  const index=localeIndex[language];
  return interpolateTranslation(index===undefined?key:guildActivityUiRows[key][index],params);
 }

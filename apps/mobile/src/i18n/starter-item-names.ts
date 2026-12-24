@@ -17,7 +17,7 @@ export const starterItemNames={
     "it": "Acqua santa",
     "fr": "Eau bénite",
     "ru": "Святая вода",
-    "tr": "Kutsal Su"
+    "tr": "Kutsal Su",pt:'Água benta'
   },
   "GEM_DUST": {
     "en": "Gem Dust",
@@ -27,7 +27,7 @@ export const starterItemNames={
     "it": "Polvere di gemma",
     "fr": "Poussière de gemme",
     "ru": "Самоцветная пыль",
-    "tr": "Mücevher Tozu"
+    "tr": "Mücevher Tozu",pt:'Pó de gema'
   },
   "REGIONAL_CATALYST": {
     "en": "Regional Catalyst",
@@ -37,7 +37,7 @@ export const starterItemNames={
     "it": "Catalizzatore regionale",
     "fr": "Catalyseur régional",
     "ru": "Региональный катализатор",
-    "tr": "Bölgesel Katalizör"
+    "tr": "Bölgesel Katalizör",pt:'Catalisador regional'
   },
   "RADIANT_CATALYST": {
     "en": "Radiant Catalyst",
@@ -47,7 +47,7 @@ export const starterItemNames={
     "it": "Catalizzatore radioso",
     "fr": "Catalyseur radieux",
     "ru": "Сияющий катализатор",
-    "tr": "Işıltılı Katalizör"
+    "tr": "Işıltılı Katalizör",pt:'Catalisador radiante'
   },
   "TEMPERING_DUST": {
     "en": "Tempering Dust",
@@ -57,7 +57,7 @@ export const starterItemNames={
     "it": "Polvere di tempra",
     "fr": "Poussière de trempe",
     "ru": "Закалочная пыль",
-    "tr": "Sertleştirme Tozu"
+    "tr": "Sertleştirme Tozu",pt:'Pó de Têmpera'
   },
   "ASTERFALL_MINERAL_ESSENCE": {
     "en": "Asterfall Mineral Essence",
@@ -67,7 +67,7 @@ export const starterItemNames={
     "it": "Essenza minerale di Asterfall",
     "fr": "Essence minérale d'Asterfall",
     "ru": "Минеральная эссенция Asterfall",
-    "tr": "Asterfall Maden Özü"
+    "tr": "Asterfall Maden Özü",pt:'Essência mineral de Asterfall'
   },
   "TEMPERING_CORE": {
     "en": "Tempering Core",
@@ -77,7 +77,7 @@ export const starterItemNames={
     "it": "Nucleo di tempra",
     "fr": "Noyau de trempe",
     "ru": "Закалочное ядро",
-    "tr": "Sertleştirme Çekirdeği"
+    "tr": "Sertleştirme Çekirdeği",pt:'Núcleo de têmpera'
   },
   "EMBER_SHARD": {
     "en": "Ember Shard",
@@ -87,7 +87,7 @@ export const starterItemNames={
     "it": "Scheggia di brace",
     "fr": "Éclat de braise",
     "ru": "Осколок угля",
-    "tr": "Kor Parçası"
+    "tr": "Kor Parçası",pt:'Fragmento de brasa'
   },
   "EMBERHEART_GEM": {
     "en": "Emberheart Gem",
@@ -97,7 +97,7 @@ export const starterItemNames={
     "it": "Gemma cuore di brace",
     "fr": "Gemme cœur de braise",
     "ru": "Самоцвет пылающего сердца",
-    "tr": "Kor Yüreği Taşı"
+    "tr": "Kor Yüreği Taşı",pt:'Gema Coração de Brasa'
   },
   "WARD_SHARD": {
     "en": "Ward Shard",
@@ -107,7 +107,7 @@ export const starterItemNames={
     "it": "Scheggia protettiva",
     "fr": "Éclat protecteur",
     "ru": "Защитный осколок",
-    "tr": "Koruma Parçası"
+    "tr": "Koruma Parçası",pt:'Fragmento protetor'
   },
   "WARDHEART_GEM": {
     "en": "Wardheart Gem",
@@ -117,7 +117,7 @@ export const starterItemNames={
     "it": "Gemma cuore protettivo",
     "fr": "Gemme cœur protecteur",
     "ru": "Самоцвет сердца защиты",
-    "tr": "Koruyucu Yürek Taşı"
+    "tr": "Koruyucu Yürek Taşı",pt:'Gema Coração Protetor'
   },
   "VITALITY_SHARD": {
     "en": "Vitality Shard",
@@ -127,7 +127,7 @@ export const starterItemNames={
     "it": "Scheggia di vitalità",
     "fr": "Éclat de vitalité",
     "ru": "Осколок жизненной силы",
-    "tr": "Canlılık Parçası"
+    "tr": "Canlılık Parçası",pt:'Fragmento de vitalidade'
   },
   "VITALITY_HEART_GEM": {
     "en": "Vitality Heart Gem",
@@ -137,7 +137,7 @@ export const starterItemNames={
     "it": "Gemma cuore vitale",
     "fr": "Gemme cœur de vitalité",
     "ru": "Самоцвет жизненного сердца",
-    "tr": "Canlılık Yüreği Taşı"
+    "tr": "Canlılık Yüreği Taşı",pt:'Gema Coração Vital'
   },
   "SWIFT_SIGIL": {
     "en": "Swift Sigil",
@@ -147,7 +147,7 @@ export const starterItemNames={
     "it": "Sigillo della rapidità",
     "fr": "Sceau de rapidité",
     "ru": "Печать быстроты",
-    "tr": "Hız Mührü"
+    "tr": "Hız Mührü",pt:'Sigilo da Rapidez'
   },
   "BOSSBANE_SIGIL": {
     "en": "Bossbane Sigil",
@@ -157,7 +157,7 @@ export const starterItemNames={
     "it": "Sigillo flagello dei boss",
     "fr": "Sceau fléau des boss",
     "ru": "Печать убийцы боссов",
-    "tr": "Boss Avcısı Mührü"
+    "tr": "Boss Avcısı Mührü",pt:'Sigilo Mata-Chefes'
   },
   "BULWARK_SIGIL": {
     "en": "Bulwark Sigil",
@@ -167,7 +167,7 @@ export const starterItemNames={
     "it": "Sigillo del baluardo",
     "fr": "Sceau du rempart",
     "ru": "Печать бастиона",
-    "tr": "Siper Mührü"
+    "tr": "Siper Mührü",pt:'Sigilo do Baluarte'
   },
   "RENEWAL_SIGIL": {
     "en": "Renewal Sigil",
@@ -177,7 +177,7 @@ export const starterItemNames={
     "it": "Sigillo del rinnovamento",
     "fr": "Sceau du renouveau",
     "ru": "Печать обновления",
-    "tr": "Yenilenme Mührü"
+    "tr": "Yenilenme Mührü",pt:'Sigilo da Renovação'
   },
   "TRAVEL_RATION": {
     "en": "Travel Ration",
@@ -187,7 +187,7 @@ export const starterItemNames={
     "it": "Razione da viaggio",
     "fr": "Ration de voyage",
     "ru": "Дорожный паёк",
-    "tr": "Yol Azığı"
+    "tr": "Yol Azığı",pt:'Ração de viagem'
   },
   "COOKED_MEADOW_PERCH": {
     "en": "Cooked Meadow Perch",
@@ -197,7 +197,7 @@ export const starterItemNames={
     "it": "Persico di prato cotto",
     "fr": "Perche des prés cuite",
     "ru": "Приготовленный луговой окунь",
-    "tr": "Pişmiş Çayır Levreği"
+    "tr": "Pişmiş Çayır Levreği",pt:'Perca do prado cozida'
   },
   "COOKED_SILVERFIN": {
     "en": "Cooked Silverfin",
@@ -207,7 +207,7 @@ export const starterItemNames={
     "it": "Pinna argentata cotta",
     "fr": "Nageoire argentée cuite",
     "ru": "Приготовленная серебропёрка",
-    "tr": "Pişmiş Gümüşyüzgeç"
+    "tr": "Pişmiş Gümüşyüzgeç",pt:'Barbatana-prata cozida'
   },
   "SEARED_RIVER_EEL": {
     "en": "Seared River Eel",
@@ -217,7 +217,7 @@ export const starterItemNames={
     "it": "Anguilla di fiume scottata",
     "fr": "Anguille de rivière saisie",
     "ru": "Обжаренный речной угорь",
-    "tr": "Mühürlenmiş Nehir Yılan Balığı"
+    "tr": "Mühürlenmiş Nehir Yılan Balığı",pt:'Enguia de rio selada'
   },
   "COPPER_ORE": {
     "en": "Copper Ore",
@@ -227,7 +227,7 @@ export const starterItemNames={
     "it": "Minerale di rame",
     "fr": "Minerai de cuivre",
     "ru": "Медная руда",
-    "tr": "Bakır Cevheri"
+    "tr": "Bakır Cevheri",pt:'Minério de cobre'
   },
   "COPPER_INGOT": {
     "en": "Copper Ingot",
@@ -237,7 +237,7 @@ export const starterItemNames={
     "it": "Lingotto di rame",
     "fr": "Lingot de cuivre",
     "ru": "Медный слиток",
-    "tr": "Bakır Külçesi"
+    "tr": "Bakır Külçesi",pt:'Lingote de cobre'
   },
   "GREENWOOD_LOG": {
     "en": "Greenwood Log",
@@ -247,7 +247,7 @@ export const starterItemNames={
     "it": "Tronco di legno verde",
     "fr": "Bûche de bois vert",
     "ru": "Бревно зелёного дерева",
-    "tr": "Yeşil Odun Kütüğü"
+    "tr": "Yeşil Odun Kütüğü",pt:'Tora de madeira verde'
   },
   "IRONWOOD_LOG": {
     "en": "Ironwood Log",
@@ -257,7 +257,7 @@ export const starterItemNames={
     "it": "Tronco di legnoferro",
     "fr": "Bûche de bois de fer",
     "ru": "Бревно железного дерева",
-    "tr": "Demirağaç Kütüğü"
+    "tr": "Demirağaç Kütüğü",pt:'Tora de pau-ferro'
   },
   "MEADOW_PERCH": {
     "en": "Meadow Perch",
@@ -267,7 +267,7 @@ export const starterItemNames={
     "it": "Persico di prato",
     "fr": "Perche des prés",
     "ru": "Луговой окунь",
-    "tr": "Çayır Levreği"
+    "tr": "Çayır Levreği",pt:'Perca do prado'
   },
   "ROOTSTREAM_TROUT": {
     "en": "Rootstream Trout",
@@ -277,7 +277,7 @@ export const starterItemNames={
     "it": "Trota del ruscello radicato",
     "fr": "Truite du ruisseau des racines",
     "ru": "Форель корневого ручья",
-    "tr": "Kökdere Alabalığı"
+    "tr": "Kökdere Alabalığı",pt:'Truta do córrego das raízes'
   },
   "SILVERFIN": {
     "en": "Silverfin",
@@ -287,7 +287,7 @@ export const starterItemNames={
     "it": "Pinna argentata",
     "fr": "Nageoire argentée",
     "ru": "Серебропёрка",
-    "tr": "Gümüşyüzgeç"
+    "tr": "Gümüşyüzgeç",pt:'Barbatana-prata'
   },
   "RIVER_EEL": {
     "en": "River Eel",
@@ -297,7 +297,7 @@ export const starterItemNames={
     "it": "Anguilla di fiume",
     "fr": "Anguille de rivière",
     "ru": "Речной угорь",
-    "tr": "Nehir Yılan Balığı"
+    "tr": "Nehir Yılan Balığı",pt:'Enguia de rio'
   },
   "MOSS_FIBER": {
     "en": "Moss Fiber",
@@ -307,7 +307,7 @@ export const starterItemNames={
     "it": "Fibra di muschio",
     "fr": "Fibre de mousse",
     "ru": "Моховое волокно",
-    "tr": "Yosun Lifi"
+    "tr": "Yosun Lifi",pt:'Fibra de musgo'
   },
   "WISP_DUST": {
     "en": "Wisp Dust",
@@ -317,7 +317,7 @@ export const starterItemNames={
     "it": "Polvere di fuoco fatuo",
     "fr": "Poussière de feu follet",
     "ru": "Пыль блуждающего огонька",
-    "tr": "Peri Işığı Tozu"
+    "tr": "Peri Işığı Tozu",pt:'Pó de fogo-fátuo'
   },
   "BOAR_HIDE": {
     "en": "Boar Hide",
@@ -327,7 +327,7 @@ export const starterItemNames={
     "it": "Pelle di cinghiale",
     "fr": "Peau de sanglier",
     "ru": "Шкура кабана",
-    "tr": "Yaban Domuzu Derisi"
+    "tr": "Yaban Domuzu Derisi",pt:'Couro de javali'
   },
   "WOLF_PELT": {
     "en": "Wolf Pelt",
@@ -337,7 +337,7 @@ export const starterItemNames={
     "it": "Pelliccia di lupo",
     "fr": "Fourrure de loup",
     "ru": "Волчья шкура",
-    "tr": "Kurt Postu"
+    "tr": "Kurt Postu",pt:'Pele de lobo'
   },
   "IRONWOOD_FANG": {
     "en": "Ironwood Fang",
@@ -347,7 +347,7 @@ export const starterItemNames={
     "it": "Zanna di Ironwood",
     "fr": "Croc d'Ironwood",
     "ru": "Клык Железного леса",
-    "tr": "Demirağaç Dişi"
+    "tr": "Demirağaç Dişi",pt:'Presa de Ironwood'
   },
   "THORN_SAP": {
     "en": "Thorn Sap",
@@ -357,7 +357,7 @@ export const starterItemNames={
     "it": "Linfa di rovo",
     "fr": "Sève d'épine",
     "ru": "Терновый сок",
-    "tr": "Diken Özsuyu"
+    "tr": "Diken Özsuyu",pt:'Seiva de espinho'
   },
   "TROLL_HIDE": {
     "en": "Troll Hide",
@@ -367,7 +367,7 @@ export const starterItemNames={
     "it": "Pelle di troll",
     "fr": "Peau de troll",
     "ru": "Шкура тролля",
-    "tr": "Trol Derisi"
+    "tr": "Trol Derisi",pt:'Couro de troll'
   },
   "OATHGLASS_SHARD": {
     "en": "Oathglass Shard",
@@ -377,7 +377,7 @@ export const starterItemNames={
     "it": "Scheggia di vetro del giuramento",
     "fr": "Éclat de verre du serment",
     "ru": "Осколок клятвостекла",
-    "tr": "Yemin Camı Parçası"
+    "tr": "Yemin Camı Parçası",pt:'Fragmento de vidrojura'
   },
   "ECHO_TOUCHED_PELT": {
     "en": "Echo-Touched Pelt",
@@ -387,7 +387,7 @@ export const starterItemNames={
     "it": "Pelliccia toccata dall'eco",
     "fr": "Fourrure marquée par l'écho",
     "ru": "Шкура, тронутая эхом",
-    "tr": "Yankı Dokunmuş Post"
+    "tr": "Yankı Dokunmuş Post",pt:'Pele tocada pelo Eco'
   },
   "TORN_OATHCLOTH": {
     "en": "Torn Oathcloth",
@@ -397,7 +397,7 @@ export const starterItemNames={
     "it": "Tessuto del giuramento lacerato",
     "fr": "Étoffe du serment déchirée",
     "ru": "Разорванная ткань клятвы",
-    "tr": "Yırtık Yemin Kumaşı"
+    "tr": "Yırtık Yemin Kumaşı",pt:'Pano de juramento rasgado'
   },
   "LANTERNSTEEL_SHARD": {
     "en": "Lanternsteel Shard",
@@ -407,7 +407,7 @@ export const starterItemNames={
     "it": "Scheggia di acciaio-lanterna",
     "fr": "Éclat d'acier-lanterne",
     "ru": "Осколок фонарной стали",
-    "tr": "Fener Çeliği Parçası"
+    "tr": "Fener Çeliği Parçası",pt:'Fragmento de aço-lanterna'
   },
   "FALLEN_KNIGHT_SIGIL": {
     "en": "Fallen Knight Sigil",
@@ -417,12 +417,12 @@ export const starterItemNames={
     "it": "Sigillo del Cavaliere Caduto",
     "fr": "Sceau du Chevalier Déchu",
     "ru": "Печать Павшего Рыцаря",
-    "tr": "Düşmüş Şövalye Mührü"
+    "tr": "Düşmüş Şövalye Mührü",pt:'Sigilo do Cavaleiro Caído'
   }
 } as const satisfies Record<string,Record<Language,string>>;
 
 /** Consolidated presentation registry; the original 41-row export is retained for compatibility. */
-export const seasonalItemNames={FROSTFALL_CHRISTMAS_LIGHTS_2026:{en:'Christmas Lights',de:'Weihnachtslichter',es:'Luces navideñas',nl:'Kerstverlichting',it:'Luci di Natale',fr:'Guirlandes lumineuses de Noël',ru:'Рождественские огни',tr:'Noel Işıkları'}} as const satisfies Record<string,Record<Language,string>>;
+export const seasonalItemNames={FROSTFALL_CHRISTMAS_LIGHTS_2026:{en:'Christmas Lights',de:'Weihnachtslichter',es:'Luces navideñas',nl:'Kerstverlichting',it:'Luci di Natale',fr:'Guirlandes lumineuses de Noël',ru:'Рождественские огни',tr:'Noel Işıkları',pt:'Luzes de Natal'}} as const satisfies Record<string,Record<Language,string>>;
 export const allItemNames={...starterItemNames,...expandedItemNamesA,...expandedItemNamesB,...alchemyItemNames,...equipmentV2MaterialNames,...seasonalItemNames} as const;
 
 export function localizedItemName(language:Language,itemId:string):string{

@@ -12,7 +12,7 @@ function load(relative){
 }
 const {SEASONAL_ROOM_TITLE_ROWS,seasonalDungeonRoomTitle}=load('src/i18n/seasonal-dungeon-copy.ts');
 const {SEASONAL_BOSS_LABEL_ROWS,SEASONAL_BOSS_MOVE_ROWS,SEASONAL_BOSS_NUMBERED_ROWS,SEASONAL_BOSS_SUMMARY_ROWS,seasonalBossDisplayName,seasonalBossDisplaySummary}=load('src/i18n/seasonal-boss-copy.ts');
-const locales=['en','de','es','nl','it','fr','ru','tr'];
+const locales=['en','de','es','nl','it','fr','ru','tr','pt'];
 const source=fs.readFileSync(path.join(root,'backend/src/server/expeditions/content/event-expeditions.ts'),'utf8');
 const specials=[...source.matchAll(/special\(\d+,\d+,'[^']+','([^']+)',(["'])(.*?)\2,/g)].map(match=>({id:match[1],title:match[3]}));
 assert.equal(specials.length,62,'Review the translated seasonal title set whenever server event routes change');
@@ -21,7 +21,7 @@ assert.equal(new Set(specials.map(item=>item.title)).size,62,'Each seasonal rout
 assert.deepEqual(Object.keys(SEASONAL_ROOM_TITLE_ROWS).sort(),specials.map(item=>item.title).sort(),'Exact match to all 62 authoritative titles');
 for(const item of specials){
  const rows=SEASONAL_ROOM_TITLE_ROWS[item.title];
- assert.equal(rows.length,7,'Missing room languages for '+item.id);
+ assert.equal(rows.length,8,'Missing room languages for '+item.id);
  assert.equal(seasonalDungeonRoomTitle('en',item.title),item.title);
  for(const [index,language] of locales.slice(1).entries()){
   assert.ok(rows[index].trim(),language+' missing route translation: '+item.title);
@@ -37,7 +37,7 @@ for(const [group,rows] of Object.entries({label:SEASONAL_BOSS_LABEL_ROWS,numbere
   // The static combat-limit notice is reviewed presentation copy, not a dynamic boss mechanic.
   if(!(group==='summary'&&english==='"3:00 combat limit. Defeat the boss before time expires; surviving alone is not enough."'))
    assert.ok(bossSource.includes(english),'Reviewed seasonal boss '+group+' removed from backend: '+english);
-  assert.equal(values.length,7,'Missing boss locales: '+english);
+  assert.equal(values.length,8,'Missing boss locales: '+english);
   for(const [index,language] of locales.slice(1).entries()){
    assert.ok(values[index].trim(),'Blank '+language+' boss '+group+' translation '+english);
    if(group==='label'||group==='move')assert.equal(seasonalBossDisplayName(language,english),values[index]);

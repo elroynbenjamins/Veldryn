@@ -8,11 +8,12 @@ import {guildGuideIt} from './guild-guide-content-it';
 import {guildGuideFr} from './guild-guide-content-fr';
 import {guildGuideRu} from './guild-guide-content-ru';
 import {guildGuideTr} from './guild-guide-content-tr';
+import {guildGuidePt} from './guild-guide-content-pt';
 
 export type GuildGuideTranslation=readonly [summary:string,topics:readonly (readonly [title:string,body:string])[]];
 export type GuildGuideLocaleTable=Readonly<Record<string,GuildGuideTranslation>>;
 const TABLES:Partial<Record<Language,GuildGuideLocaleTable>>={
- de:guildGuideDe,es:guildGuideEs,nl:guildGuideNl,it:guildGuideIt,fr:guildGuideFr,ru:guildGuideRu,tr:guildGuideTr,
+ de:guildGuideDe,es:guildGuideEs,nl:guildGuideNl,it:guildGuideIt,fr:guildGuideFr,ru:guildGuideRu,tr:guildGuideTr,pt:guildGuidePt,
 };
 
 /** One canonical English guide determines gameplay semantics and stable topic IDs.
@@ -41,7 +42,7 @@ export function guildDetailedGuideLocaleCoverage(language:Language):{sections:nu
 /** Short close confirmation for embedded Guild Chat help. */
 export function guildGuideDoneText(language:Language):string{
  const labels:Partial<Record<Language,string>>={
-  de:'Verstanden',es:'Entendido',nl:'Begrepen',it:'Capito',fr:'Compris',ru:'Понятно',tr:'Anladım',
+  de:'Verstanden',es:'Entendido',nl:'Begrepen',it:'Capito',fr:'Compris',ru:'Понятно',tr:'Anladım',pt:'Entendi',
  };
  return labels[language]??'Got it';
 }

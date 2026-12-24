@@ -1,7 +1,7 @@
 import {idText} from './indonesian';
 import {portuguese} from './pt-br';
 import type {Language} from './languages';
-import {createTranslator,interpolateTranslation} from './translator';
+import {fillGap,createTranslator,interpolateTranslation} from './translator';
 import {spanishUiGap} from './spanish-ui-gaps';
 import {upgradeGuideText} from './upgrade-guide';
 import {dungeonGuideText} from './dungeon-home-guide';
@@ -1791,7 +1791,7 @@ const templates=(Object.keys(accountTranslationRows) as AccountKey[]).filter(key
 });
 
 /** Only call for application-owned presentation strings, never player-authored text. */
-export function accountText(language:Language,text:string,params?:Record<string,string|number>):string{
+function accountTextBase(language:Language,text:string,params?:Record<string,string|number>):string{
   if(Object.prototype.hasOwnProperty.call(accountTranslationRows,text))return accountT(language,text as AccountKey,params);
   if(language==='en')return interpolateTranslation(text,params);
   // Share the reviewed Solo advisory copy with the Settings guide list and search.
@@ -1830,3 +1830,4 @@ export function accountDuration(language:Language,seconds:number):string{
   const second={en:'s',de:'Sek.',es:'s',nl:'s',it:'s',fr:'s',ru:'с',tr:'sn',id:'dtk',pt:'s'}[language];
   return hours?`${hours} ${hour} ${minutes} ${minute}`:minutes?`${minutes} ${minute} ${rest} ${second}`:`${rest} ${second}`;
 }
+export function accountText(language:Language,text:string,params?:Record<string,string|number>):string{return fillGap(language,text,accountTextBase(language,text,params),params);}

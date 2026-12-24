@@ -21,7 +21,8 @@ const onlineSocial=read('src/online/social.ts');
 const placeholders=(source:string)=>(source.match(/\{[a-zA-Z][a-zA-Z0-9_]*\}/g)??[]).sort().join('|');
 for(const [source,translated] of Object.entries(germanGuildDiscoveryRows)){
  ok(translated.trim().length>0&&placeholders(source)===placeholders(translated),'German discovery placeholder parity: '+source);
- for(const language of ['en','es','nl','it','fr','ru','tr'] as const)ok(guildDiscoveryText(language,source)===source,'Non-German discovery parity: '+language+' '+source);
+ ok(guildDiscoveryText('en',source)===source,'English discovery source: '+source);
+ for(const language of ['es','nl','it','fr','ru','tr','id','pt'] as const)ok(placeholders(guildDiscoveryText(language,source))===placeholders(source),'Discovery placeholder parity: '+language+' '+source);
 }
 ok(guildDiscoveryText('de','Find a Guild')==='Gilde finden','German welcome copy');
 ok(guildDiscoveryText('de','View {name} Guild details',{name:'{count} [ABC]'})==='Gildendetails zu {count} [ABC] ansehen','Guild identity must be interpolated literally');

@@ -1,3 +1,4 @@
+import {fillGap} from './translator';
 import {withIndonesian} from './indonesian';
 import type {Language} from './languages';
 
@@ -953,6 +954,7 @@ const MASTERY_MODAL_COPY:Record<Language,readonly [string,string,string,string,s
     "Eğitim 24 saatte bir, en fazla yedi gün birikir. Yalnızca uygun ve boşta olan yoldaşlar eğitim alır."
   ],"pt":["Habilidade da conta","Fortaleça seus companheiros com missões de Exploração e recompensas do Campo de Treino. O progresso vale para todos os personagens.","Nível de maestria","Bônus","Atual","No nível 100","HP","Ataque","Defesa","XP de companheiro","Assistência de companheiro","Resgate missões de Exploração concluídas.","Colete recompensas do Campo de Treino.","Os bônus melhoram atributos e eficácia dos companheiros, não os atributos base do personagem.","O treino acumula a cada 24 horas, por até sete dias. Só companheiros ociosos e aptos treinam."]
 });
-export function companionMasteryModalText(language:Language,key:MasteryModalKey):string{
+function companionMasteryModalTextBase(language:Language,key:MasteryModalKey):string{
  return MASTERY_MODAL_COPY[language][MASTERY_MODAL_KEYS.indexOf(key)];
 }
+export function companionMasteryModalText(language:Language,key:MasteryModalKey):string{return fillGap(language,companionMasteryModalTextBase('en',key),companionMasteryModalTextBase(language,key));}

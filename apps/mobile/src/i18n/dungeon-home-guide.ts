@@ -1,3 +1,4 @@
+import {fillGap} from './translator';
 import {idText} from './indonesian';
 import type {Language} from './languages';
 
@@ -126,4 +127,5 @@ const rows:Record<string,Partial<Record<Language,string>>>={
  'Step {current} of {total}':{de:'Schritt {current} von {total}',es:'Paso {current} de {total}',nl:'Stap {current} van {total}',it:'Passo {current} di {total}',fr:'Étape {current} sur {total}',ru:'Шаг {current} из {total}',tr:'Adım {current} / {total}',pt:'Passo {current} de {total}'},
  'Open dungeon guide':{de:'Dungeon-Hilfe öffnen',es:'Abrir guía de mazmorras',nl:'Kerkergids openen',it:'Apri guida ai dungeon',fr:'Ouvrir le guide des donjons',ru:'Открыть руководство по подземельям',tr:'Zindan rehberini aç',pt:'Abrir guia de masmorras'},
 };
-export function dungeonGuideText(language:Language,value:string):string{return language==='id'?idText(value):rows[value]?.[language]??value;}
+function dungeonGuideTextBase(language:Language,value:string):string{return language==='id'?idText(value):rows[value]?.[language]??value;}
+export function dungeonGuideText(language:Language,value:string):string{return fillGap(language,value,dungeonGuideTextBase(language,value));}

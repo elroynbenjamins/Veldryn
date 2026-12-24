@@ -1,5 +1,5 @@
 import type {Language} from './languages';
-import {interpolateTranslation} from './translator';
+import {fillGap,interpolateTranslation} from './translator';
 
 export const germanGuildDiscoveryRows:Readonly<Record<string,string>>={
   "INVITATIONS": "EINLADUNGEN",
@@ -124,7 +124,7 @@ export const germanGuildDiscoveryRows:Readonly<Record<string,string>>={
   "That name is not allowed.": "Dieser Name ist nicht zulässig.",
   "Use Latin letters, single spaces, apostrophes, or hyphens for Guild names.": "Verwende lateinische Buchstaben, einzelne Leerzeichen, Apostrophe oder Bindestriche für Gildennamen."
 };
-export function guildDiscoveryText(language:Language,source:string,params:Record<string,string|number>={}):string{
+function guildDiscoveryTextBase(language:Language,source:string,params:Record<string,string|number>={}):string{
  const copy=language==='de'&&Object.prototype.hasOwnProperty.call(germanGuildDiscoveryRows,source)?germanGuildDiscoveryRows[source]:source;
  return interpolateTranslation(copy,params);
 }
@@ -142,3 +142,4 @@ export function germanGuildDiscoveryMessage(language:Language,source:string):str
  if((m=source.match(/^Use no more than (\d+) characters\.$/)))return 'Verwende höchstens '+m[1]+' Zeichen.';
  return Object.prototype.hasOwnProperty.call(germanGuildDiscoveryRows,source)?germanGuildDiscoveryRows[source]:source;
 }
+export function guildDiscoveryText(language:Language,source:string,params:Record<string,string|number>={}):string{return fillGap(language,source,guildDiscoveryTextBase(language,source,params),params);}

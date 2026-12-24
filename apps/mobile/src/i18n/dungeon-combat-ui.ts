@@ -3,7 +3,7 @@ import {portuguese} from './pt-br';
 import {useMemo} from 'react';
 import type {Language} from './languages';
 import {useGameLanguage} from './GameLanguageProvider';
-import {interpolateTranslation,type TranslationParams} from './translator';
+import {fillGap,interpolateTranslation,type TranslationParams} from './translator';
 
 /** Combat card and screen-reader labels; no changes to replay state, damage or effect codes. */
 export const dungeonCombatUiRows={
@@ -23,7 +23,7 @@ export const dungeonCombatUiRows={
 } as const satisfies Record<string,readonly [string,string,string,string,string,string,string]>;
 export type DungeonCombatUiKey=keyof typeof dungeonCombatUiRows;
 const index:Partial<Record<Language,number>>={de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6};
-export function dungeonCombatUiText(language:Language,key:DungeonCombatUiKey,params:TranslationParams={}):string{
+function dungeonCombatUiTextBase(language:Language,key:DungeonCombatUiKey,params:TranslationParams={}):string{
  if(language==='pt')return interpolateTranslation(portuguese(key),params);
  const i=index[language];
  return interpolateTranslation(language==='id'?idText(key):i===undefined?key:dungeonCombatUiRows[key][i],params);
@@ -32,3 +32,4 @@ export function useDungeonCombatUiText(){
  const language=useGameLanguage();
  return useMemo(()=>(key:DungeonCombatUiKey,params?:TranslationParams)=>dungeonCombatUiText(language,key,params),[language]);
 }
+export function dungeonCombatUiText(language:Language,key:DungeonCombatUiKey,params:TranslationParams={}):string{return fillGap(language,key,dungeonCombatUiTextBase(language,key,params),params);}

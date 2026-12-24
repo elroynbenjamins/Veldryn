@@ -1,7 +1,7 @@
 import {idText} from './indonesian';
 import {portuguese} from './pt-br';
 import type {Language} from './languages';
-import {createTranslator} from './translator';
+import {fillGap,createTranslator} from './translator';
 import {companionObjectiveText} from './companion-objectives';
 import {companionGuidanceText} from './companion-guidance';
 import {companionDynamicText} from './companion-dynamic';
@@ -1323,7 +1323,7 @@ export const companionTranslator=(language:Language)=>(key:CompanionMessageKey,p
 
 const labelKeys=new Map(Object.keys(companionTranslationRows).map(key=>[key.toLowerCase(),key as CompanionMessageKey]));
 /** Only pass authored UI labels here, never proper names or player content. */
-export function companionLabel(language:Language,value:string):string{
+function companionLabelBase(language:Language,value:string):string{
  const key=labelKeys.get(value.toLowerCase());
  if(!key)return language==='de'?(companionGuidanceText(language,value)??value):value;
  const result=translateCompanion(language,key);
@@ -1431,7 +1431,7 @@ export function companionUnlockRequirement(language:Language,requirement:string)
  return companionContent(language,requirement);
 }
 
-export function companionContent(language:Language,value:string):string{
+function companionContentBase(language:Language,value:string):string{
  const objective=companionObjectiveText(language,value);
  if(objective!==undefined)return objective;
  if(Object.prototype.hasOwnProperty.call(companionTranslationRows,value))return translateCompanion(language,value as CompanionMessageKey);
@@ -1463,3 +1463,5 @@ export function bestiaryHeadingText(language:Language,key:keyof typeof bestiaryH
  const index=(['de','es','nl','it','fr','ru','tr'] as readonly string[]).indexOf(language);
  return language==='id'?idText(key):index<0?key:bestiaryHeadingRows[key][index]??key;
 }
+export function companionContent(language:Language,value:string):string{return fillGap(language,value,companionContentBase(language,value));}
+export function companionLabel(language:Language,value:string):string{return fillGap(language,value,companionLabelBase(language,value));}

@@ -12,6 +12,7 @@ require.extensions['.ts']=function(mod,file){
 const {
  germanSocialManagementCopy,germanSocialManagementText,germanSocialManagementFormat
 }=require('../src/i18n/social-management-de.ts');
+const {gapText}=require('../src/i18n/gap-fill.ts');
 const keys=Object.keys(germanSocialManagementCopy);
 assert.equal(keys.length,40,'German Guild action and recruitment review coverage changed');
 const placeholders=value=>[...value.matchAll(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g)].map(x=>x[1]).sort();
@@ -21,7 +22,7 @@ for(const english of keys){
  assert.deepEqual(placeholders(german),placeholders(english),'placeholder drift for '+english);
  assert.equal(germanSocialManagementText('de',english),german,'German runtime mismatch '+english);
  for(const language of ['en','es','nl','it','fr','ru','tr'])
-  assert.equal(germanSocialManagementText(language,english),english,'German leaked into '+language+': '+english);
+  assert.equal(germanSocialManagementText(language,english),gapText(language,english)??english,'German leaked into '+language+': '+english);
 }
 assert.equal(germanSocialManagementText('de','Custom player text $&'),'Custom player text $&');
 assert.equal(germanSocialManagementFormat('de','Remove {name}?',{name:'Semux $&'}),'Semux $& entfernen?');

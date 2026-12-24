@@ -3,7 +3,7 @@ import {portuguese} from './pt-br';
 import {useMemo} from 'react';
 import type {Language} from './languages';
 import {useGameLanguage} from './GameLanguageProvider';
-import {interpolateTranslation,type TranslationParams} from './translator';
+import {fillGap,interpolateTranslation,type TranslationParams} from './translator';
 
 /** Active Guild Construction and safe donation confirmation copy, DE/ES/NL/IT/FR/RU/TR. */
 export const guildConstructionUiRows={
@@ -63,7 +63,7 @@ export const guildConstructionUiRows={
 } as const satisfies Record<string,readonly [string,string,string,string,string,string,string]>;
 export type GuildConstructionUiKey=keyof typeof guildConstructionUiRows;
 const index:Partial<Record<Language,number>>={de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6};
-export function guildConstructionUiText(language:Language,key:GuildConstructionUiKey,params:TranslationParams={}):string{
+function guildConstructionUiTextBase(language:Language,key:GuildConstructionUiKey,params:TranslationParams={}):string{
  if(language==='pt')return interpolateTranslation(portuguese(key),params);
  const i=index[language];
  if(language==='id')return interpolateTranslation(idText(key),params);
@@ -73,3 +73,4 @@ export function useGuildConstructionUiText(){
  const language=useGameLanguage();
  return useMemo(()=>(key:GuildConstructionUiKey,params?:TranslationParams)=>guildConstructionUiText(language,key,params),[language]);
 }
+export function guildConstructionUiText(language:Language,key:GuildConstructionUiKey,params:TranslationParams={}):string{return fillGap(language,key,guildConstructionUiTextBase(language,key,params),params);}

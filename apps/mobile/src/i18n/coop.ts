@@ -1,3 +1,4 @@
+import {fillGap} from './translator';
 import {withIndonesian} from './indonesian';
 import type {Language} from './languages';
 import {coopEarlyCatalog} from './coop-early-locales';
@@ -75,9 +76,11 @@ const policyCopy={
  },
 };
 export type CoopPolicyCopyKey=keyof (typeof policyCopy)['en'];
-export function coopPolicyText(language:Language,key:CoopPolicyCopyKey):string{return policyCopy[language][key];}
-export function ct(language:Language,key:CoopMessageKey,values:Record<string,string|number>={}):string{
+function coopPolicyTextBase(language:Language,key:CoopPolicyCopyKey):string{return policyCopy[language][key];}
+function ctBase(language:Language,key:CoopMessageKey,values:Record<string,string|number>={}):string{
   return catalogs[language][key].replace(/\{(\w+)\}/g,(_match,name)=>String(values[name]??`{${name}}`));
 }
 export const COOP_MESSAGE_COUNT=Object.keys(en).length;
 export function translatedCoopMessageCount(language:Language):number{return Object.keys(catalogs[language]).length;}
+export function ct(language:Language,key:CoopMessageKey,values:Record<string,string|number>={}):string{return fillGap(language,ctBase('en',key),ctBase(language,key,values),values);}
+export function coopPolicyText(language:Language,key:CoopPolicyCopyKey):string{return fillGap(language,coopPolicyTextBase('en',key),coopPolicyTextBase(language,key));}

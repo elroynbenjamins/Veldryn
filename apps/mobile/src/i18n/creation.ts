@@ -1,6 +1,6 @@
 import {portuguese} from './pt-br';
 import {SUPPORTED_LANGUAGES,type Language} from './languages';
-import {createTranslator,interpolateTranslation,type TranslationParams} from './translator';
+import {fillGap,createTranslator,interpolateTranslation,type TranslationParams} from './translator';
 
 // English source keys are limited to authored UI copy, never player-authored text.
 // Each row contains de, es, nl, it and fr, in SUPPORTED_LANGUAGES order after en.
@@ -318,7 +318,8 @@ export const creationCatalogs = Object.fromEntries(SUPPORTED_LANGUAGES.map((lang
 export const creationT = createTranslator(creationCatalogs);
 
 /** Only use with authored content fields; proper names and unknown content pass through. */
-export function creationText(language:Language,source:string,params:TranslationParams={}):string{
+function creationTextBase(language:Language,source:string,params:TranslationParams={}):string{
   return Object.prototype.hasOwnProperty.call(creationTranslationRows,source)
     ? creationT(language,source as CreationKey,params) : interpolateTranslation(source,params);
 }
+export function creationText(language:Language,source:string,params:TranslationParams={}):string{return fillGap(language,source,creationTextBase(language,source,params),params);}

@@ -27,7 +27,7 @@ export const GATE='feature.player_market.live';
 /** live: start from the five layers production really has. open: also apply the two activation files. */
 export async function market({db,live=false,open=true,max=12}){
  const admin=postgres(url.href,{max:1,...quiet});
- await admin.unsafe('drop database if exists '+db+' with (force)');await admin.unsafe('create database '+db);
+ await admin.unsafe('drop database if exists '+db+' with (force)');await admin.unsafe('create database '+db+" template template0 encoding 'UTF8' locale 'C.UTF-8'");
  for(const role of ['anon','authenticated','service_role'])await admin.unsafe('do $$ begin create role '+role+' nologin; exception when duplicate_object then null; end $$');
  await admin.end();
  const target=new URL(url.href);target.pathname='/'+db;

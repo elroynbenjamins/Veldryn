@@ -56,6 +56,17 @@ begin
   perform private.live_mode_test_record_save_v1('player_market','market',p_account_id,p_receipt,p_before,v_after);
 end;
 $market_after_24$;
+-- Goods that came into the Market before the test was refundable are nobody's test gain: what was paid or handed in for
+-- them stands nowhere in the ledger.
+create or replace function private.market_test_paid_v24(p_account_id uuid,p_delivery_id uuid)
+returns boolean language sql stable security invoker set search_path='' as $market_paid_24$
+  select exists(select 1 from (
+      select 'gold' as kind,'gold' as item from private.market_purchase_deliveries_v3 where delivery_id=p_delivery_id
+      union all select 'gold','gold' from private.market_equipment_purchase_deliveries_v9 where delivery_id=p_delivery_id
+      union all select 'item',item_id from private.market_return_deliveries_v2 where delivery_id=p_delivery_id
+      union all select 'equipment',exact_instance_id from private.market_equipment_return_deliveries_v8 where delivery_id=p_delivery_id) d
+    join private.live_mode_test_ledger_v1 l on l.account_id=p_account_id and l.mode='player_market' and l.settlement_id is null and l.kind=d.kind and l.item_id=d.item and l.quantity<0);
+$market_paid_24$;
 
 -- Goods of one account that are inside the Market right now.
 create or replace function private.market_open_goods_v24(p_account_id uuid)
@@ -1621,7 +1632,7 @@ begin
   -- paused: the emergency stop. Nothing moves, nothing is lost. test: everything traded now is undone after the test.
   return v_answer||v_goods||pg_catalog.jsonb_build_object('paused',not v_open
     and (v_access or (v_goods->>'openListings')::bigint+(v_goods->>'pendingDeliveries')::bigint>0),
-    'test',v_access and private.live_mode_testing_v1('player_market',v_actor)->'refundable'='true'::jsonb);
+    'test',v_access and coalesce(private.live_mode_testing_v1('player_market',v_actor)->'refundable'='true'::jsonb,false));
 end;
 $market_status_24$;
 
@@ -1726,6 +1737,11 @@ begin
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('party-account:'||v_actor::text,0));
   select * into v_game from public.online_game_states where account_id=v_actor for update;
   if not found or v_game.state is null then raise exception 'market_state_missing';end if;
+  -- A refund of the seller may be clearing this very delivery and wait for this save next, so do not wait for it.
+  begin
+    perform 1 from private.market_purchase_deliveries_v3 where delivery_id=p_delivery_id and buyer_account_id=v_actor for update nowait;
+    perform 1 from private.market_equipment_purchase_deliveries_v9 where delivery_id=p_delivery_id and buyer_account_id=v_actor for update nowait;
+  exception when lock_not_available then raise exception 'market_busy';end;
   select * into v_delivery from (
     select 'return' as kind,item_id,quantity::bigint as quantity,status,destination_location,destination_character_id,null::text as owner_id
       from private.market_return_deliveries_v2 where delivery_id=p_delivery_id and recipient_account_id=v_actor
@@ -1746,6 +1762,7 @@ begin
   -- Cleared by a refund while this request waited for the save.
   if v_delivery.kind is null then raise exception 'market_delivery_not_owned';end if;
   v_before:=private.market_test_before_v24(v_actor);
+  if not private.market_test_paid_v24(v_actor,p_delivery_id) then v_before:=null;end if;
   v_key:='claim-'||pg_catalog.replace(p_delivery_id::text,'-','');
   v_hash:=public.market_request_hash_v18(pg_catalog.jsonb_build_object('op','claim24','deliveryId',p_delivery_id));
   if v_delivery.kind='gear_purchase' then
@@ -2028,6 +2045,8 @@ begin
         union all select 'equipment',exact_instance_id,1 from private.market_equipment_return_deliveries_v8 where recipient_account_id=v_account and status='pending') u group by u.kind,u.item) g
       where coalesce((select -sum(l.quantity) from private.live_mode_test_ledger_v1 l where l.account_id=v_account and l.mode='player_market' and l.settlement_id is null
         and l.kind=g.kind and l.item_id=g.item and l.quantity<0),0)<g.quantity limit 1;
+    if not found then select d.item_id into v_item from (select delivery_id,item_id from private.market_purchase_deliveries_v3 where buyer_account_id=v_account and status='pending'
+      union all select delivery_id,item_id from private.market_equipment_purchase_deliveries_v9 where buyer_account_id=v_account and status='pending') d where not private.market_test_paid_v24(v_account,d.delivery_id) limit 1;end if;
     if found then raise exception 'MARKET_GOODS_FROM_BEFORE_THE_TEST: %. The player has to cancel and claim them first',v_item;end if;
     v_result:=v_result||private.market_erase_records_v24(v_account);
   end loop;
@@ -2048,6 +2067,7 @@ begin
   for v_row in select 'stack' as kind,delivery_id,buyer_account_id from private.market_purchase_deliveries_v3 where seller_account_id=p_account_id and status='pending'
       union all select 'gear',delivery_id,buyer_account_id from private.market_equipment_purchase_deliveries_v9 where seller_account_id=p_account_id and status='pending' order by 3,2 loop
     v_before:=private.market_test_before_v24(v_row.buyer_account_id);v_ok:=false;
+    if not private.market_test_paid_v24(v_row.buyer_account_id,v_row.delivery_id) then v_before:=null;end if;
     v_key:='erase-'||pg_catalog.replace(v_row.delivery_id::text,'-','');v_hash:=public.market_request_hash_v18(pg_catalog.jsonb_build_object('op','erase24','deliveryId',v_row.delivery_id));
     foreach v_place in array array['bank','inventory'] loop
       select revision,state#>>'{character,id}' into v_revision,v_character from public.online_game_states where account_id=v_row.buyer_account_id for update;
@@ -2055,7 +2075,7 @@ begin
         if v_row.kind='gear' then perform private.market_claim_equipment_purchase_v9(v_row.buyer_account_id,v_row.delivery_id,v_revision,v_place,v_character,v_key,v_hash);
         else perform private.market_claim_purchase_delivery_v4(v_row.buyer_account_id,v_row.delivery_id,v_revision,v_place,case when v_place='bank' then null else v_character end,v_key,v_hash);end if;
         v_ok:=true;exit;
-      exception when raise_exception then if sqlerrm<>'market_destination_full' then raise;end if;
+      exception when raise_exception then if sqlerrm not in ('market_destination_full','market_equipment_destination_full') then raise;end if;
       end;
     end loop;
     if not v_ok then raise exception 'MARKET_BUYER_STORAGE_FULL';end if;
@@ -2077,7 +2097,7 @@ end
 $market_cron_24$;
 
 -- ---------------------------------------------------------------- rights
-revoke all on function private.market_access_v24(uuid),private.market_test_before_v24(uuid),private.market_test_after_v24(uuid,text,jsonb),private.market_open_goods_v24(uuid),private.market_require_access_v24(boolean,boolean),
+revoke all on function private.market_access_v24(uuid),private.market_test_before_v24(uuid),private.market_test_after_v24(uuid,text,jsonb),private.market_test_paid_v24(uuid,uuid),private.market_open_goods_v24(uuid),private.market_require_access_v24(boolean,boolean),
   private.market_used_slots_v24(jsonb),private.market_storage_slots_v24(jsonb,text,bigint),private.market_storage_add_v24(jsonb,text,bigint,bigint,bigint),
   private.market_settlement_role_v24(boolean),private.market_lock_accounts_v24(uuid[]),private.market_expire_due_v24(integer),private.market_worker_v24(),
   private.market_erase_records_v24(uuid),private.market_erase_account_v24(uuid),private.live_mode_test_wipe_player_market_v1(uuid[])

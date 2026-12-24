@@ -152,6 +152,19 @@ end
 $world_boss$;
 -- world-boss:end
 
+-- Player Market records of this account (present once the Market is hosted). What other players bought from it and have
+-- not claimed yet is put into their storage first, because they paid for it. The account's own listings, unclaimed goods
+-- and trade history are removed. It stops with MARKET_BUYER_STORAGE_FULL when a buyer has no free slot at all, and with
+-- market_disabled while the Market's emergency stop is on and a buyer is still waiting for goods.
+-- player-market:begin
+do $player_market$
+begin
+ if to_regprocedure('private.market_erase_account_v24(uuid)') is null then return; end if;
+ perform private.market_erase_account_v24((select id from deletion_target));
+end
+$player_market$;
+-- player-market:end
+
 -- The account itself. Everything else that belongs to it is removed by the database
 -- (cascade), including its sessions, sign-in identities and the deletion request.
 delete from auth.users where id=(select id from deletion_target);

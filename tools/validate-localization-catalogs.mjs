@@ -90,6 +90,9 @@ function collectRecentKeys(node){
  ts.forEachChild(node,collectRecentKeys);
 }
 collectRecentKeys(recentSource);
+// The Market looks in its own catalog first; apps/mobile/tests/market-text.cjs checks all nine columns of it.
+const marketKeys=new Set([...fs.readFileSync(path.join(root,'market-text.ts'),'utf8').matchAll(/^ ("(?:[^"\\]|\\.)*"):\["/gm)].map(match=>JSON.parse(match[1])));
+if(marketKeys.size<150)errors.push('market-text.ts: missing parseable source catalog');
 const checkedScreens=[
  'ResourceCodexScreen','MarketInboxPanel','MoreScreen','SettingsScreen',
  'CommunityRoadmapScreen','HomeScreen','RewardsInboxScreen','StoreScreen',
@@ -102,7 +105,7 @@ for(const screen of checkedScreens){
   if(ts.isCallExpression(node)&&ts.isIdentifier(node.expression)){
    const name=node.expression.text,index=name==='a'?0:name==='accountText'?1:-1;
    const key=index>=0?node.arguments[index]:undefined;
-   if(key&&(ts.isStringLiteral(key)||ts.isNoSubstitutionTemplateLiteral(key))&&!accountKeys.has(key.text)&&!Object.prototype.hasOwnProperty.call(spanishGaps,key.text))
+   if(key&&(ts.isStringLiteral(key)||ts.isNoSubstitutionTemplateLiteral(key))&&!accountKeys.has(key.text)&&!(screen==='MarketInboxPanel'&&marketKeys.has(key.text))&&!Object.prototype.hasOwnProperty.call(spanishGaps,key.text))
     errors.push(screen+': missing Spanish UI string '+JSON.stringify(key.text));
   }
   ts.forEachChild(node,check);

@@ -3,6 +3,7 @@
 -- custody. Trial teams and legacy assignments still may not overlap a
 -- reservation, and dispatch still refuses a companion that is already equipped.
 -- Deploy the gameplay function after this, so the gateway and the database agree.
+-- rebased-on: 20261209210919
 create or replace function private.scouting_saved_busy_ids_v1(s jsonb)
 returns text[] language sql immutable security invoker set search_path=pg_catalog,public,pg_temp as $$
  select coalesce(array_agg(distinct id) filter(where id is not null),'{}'::text[]) from (

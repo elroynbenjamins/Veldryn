@@ -146,7 +146,7 @@ try{
 
  // 2. No event yet; then an event with a full pool. The screen now opens between events as well, so the overview is an
  // answer (nothing running, what is left over) and no longer a refusal; every other action is still refused.
- assert.deepEqual(await ok(A,{action:'overview'}),{eventId:null,walletBalance:0,earlier:[],waitingRewards:0});
+ assert.deepEqual(await ok(A,{action:'overview'}),{eventId:null,walletBalance:0,earlier:[],waitingRewards:0,deliveredRewards:0});
  await refused(A,{action:'attack',requestId:'request-a-none'},'world_boss_v110_no_event');
  await runtime.store.addEvent({eventId:E,bossId:'hollowroot',startsAtMs:START,endsAtMs:END,worldMaxHp:WORLD_HP,shopClosesAtMs:START+14*24*HOUR});
  // Event setup is guarded: no second event inside another one's window (start to shop close), a season is each boss once.

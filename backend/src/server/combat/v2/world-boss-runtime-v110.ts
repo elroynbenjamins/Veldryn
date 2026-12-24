@@ -40,8 +40,8 @@ export interface WorldBossRuntimeConfigV110{
  /** Name shown on the rankings. */
  readonly displayName?:(accountId:string)=>Promise<string>;
 }
-/** Part of every screen reply: what is left from earlier events, and rewards that have not reached the save yet. */
-export interface WorldBossLeftoversV112{readonly earlier:readonly WorldBossEarlierEventV109[];readonly waitingRewards:number;}
+/** Part of every screen reply: what is left from earlier events, rewards that have not reached the save yet, and how many did while answering. */
+export interface WorldBossLeftoversV112{readonly earlier:readonly WorldBossEarlierEventV109[];readonly waitingRewards:number;readonly deliveredRewards:number;}
 /** The World Boss screen: the running event, or `eventId:null` between events. */
 export type WorldBossViewV112=(WorldBossOverviewV109&WorldBossLeftoversV112&{readonly preparation:unknown})|(WorldBossLeftoversV112&{readonly eventId:null;readonly walletBalance:number});
 /** Chests opened by one request at most: everything one event can hold. */
@@ -84,7 +84,7 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
  };
  /** Everything the screen shows. Waiting rewards are handed over first, so they arrive whether or not an event is running. */
  const view=async(accountId:string,wanted:unknown,shown?:string):Promise<WorldBossViewV112>=>{
-  await deliver(accountId);
+  const deliveredRewards=await deliver(accountId);
   const eventId=shown||await store.currentEventId(nowMs());
   const overview=eventId?await worldBossOverviewV109(ports,{accountId,eventId}):null;
   const earlier:WorldBossEarlierEventV109[]=[];
@@ -92,7 +92,7 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
    const left=await worldBossEarlierEventV109(ports,{accountId,eventId:id});
    if(left)earlier.push(left);
   }
-  const leftovers={earlier,waitingRewards:await store.waitingGrants(accountId)};
+  const leftovers={earlier,waitingRewards:await store.waitingGrants(accountId),deliveredRewards};
   if(!overview)return {eventId:null,walletBalance:await store.walletBalance(accountId),...leftovers};
   return {...overview,...leftovers,preparation:config.preparation?await config.preparation(accountId,overview.eventId,wanted):null};
  };

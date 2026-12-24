@@ -303,7 +303,9 @@ try{
   // A reward that waits is delivered by the next visit although no event is running.
   const held0=held((await saveOf(B)).state,'GREATER_VIGOR_TONIC');
   await db.query('insert into world_boss_v110.grants(grant_key,account_id,event_id,grant_doc) values($1,$2::uuid,$4,$3::jsonb)',['refund:late-1',B,JSON.stringify({kind:'refund',itemId:'GREATER_VIGOR_TONIC',quantity:1}),E]);
-  assert.equal((await ok(B,{action:'overview'})).waitingRewards,0);
+  const arrived=await ok(B,{action:'overview'});
+  assert.equal(arrived.waitingRewards,0);assert.equal(arrived.deliveredRewards,1,'the app learns that the save changed');
+  assert.equal((await ok(B,{action:'overview'})).deliveredRewards,0);
   assert.equal(held((await saveOf(B)).state,'GREATER_VIGOR_TONIC'),held0+1);
   // One that cannot be delivered is counted, so the screen can say that it is on its way; the overview still answers.
   await db.query('insert into world_boss_v110.grants(grant_key,account_id,event_id,grant_doc) values($1,$2::uuid,$4,$3::jsonb)',['refund:late-2',B,JSON.stringify({kind:'refund',itemId:'NO_SUCH_ITEM',quantity:1}),E]);

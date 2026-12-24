@@ -199,7 +199,7 @@ const ownership:CraftedGearOwnershipAudit={linked:[
  {instanceId:'bank',itemId:'gear',place:'bank'},
  {instanceId:'worn',itemId:'gear',place:'equipped',holderCharacterId:'hero'},
  {instanceId:'different',itemId:'other-gear',place:'inventory',holderCharacterId:'hero'},
-],unlocatedInstanceIds:['legacy'],unmarkedPhysicalCopies:1,problems:[],consistent:true};
+],unlocatedInstanceIds:['legacy'],unmarkedPhysicalCopies:1,problems:[],unknownItemCopies:[],consistent:true};
 const ownershipBefore=JSON.stringify(ownership);
 ok(inventoryInspectedGearLocations(ownership,'gear','inventory','hero').map(row=>row.instanceId).join(',')==='own','Inspection returns only the active character\'s verified carried copy');
 ok(inventoryInspectedGearLocations(ownership,'gear','bank','hero').map(row=>row.instanceId).join(',')==='bank','Shared bank inspection is independent of active character');

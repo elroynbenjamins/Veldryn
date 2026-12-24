@@ -9,6 +9,7 @@ import type {DungeonMarksShopSnapshot} from '../core/dungeon-marks-shop-types';
 import {buyExpeditionShopOffer,loadExpeditionShop} from '../online/expedition-shop';
 import {DUNGEON_SHOP_CATALOG_V1} from '../../../../backend/src/server/expeditions/dungeon-shop-catalog-v1';
 import type {GameCommand} from '../core/game-commands';
+import {readableError} from '../core/readable-error';
 
 export const expeditionShopApi={load:loadExpeditionShop,buy:buyExpeditionShopOffer};
 
@@ -33,7 +34,7 @@ export function ExpeditionShopPanel({onRewardsChanged,onCommand,api=expeditionSh
    const next=await api.load();
    if(mounted.current)setSnapshot(next);
   }catch(cause){
-   if(mounted.current)setError(cause instanceof Error?cause.message:t('The Expedition Shop is temporarily unavailable.'));
+   if(mounted.current)setError(readableError(cause,t('The Expedition Shop is temporarily unavailable.')));
   }finally{if(mounted.current)setLoading(false);}
  };
  useEffect(()=>{mounted.current=true;void refresh();return()=>{mounted.current=false};},[]);

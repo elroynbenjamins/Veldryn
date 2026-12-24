@@ -240,8 +240,11 @@ export function companionAvailability(state:GameState,id:string):{status:Compani
   const assignment=(state.account.companionAssignments??[]).find(row=>row.status!=='claimed'&&row.status!=='cancelled'&&row.companionIds.includes(id));
   if(assignment)return {status:'expedition',label:assignment.status==='completed'?'Expedition complete':'On Expedition'};
   if(state.character?.equippedCombatCompanionId===id)return {status:'equipped',label:'Equipped'};
+  if(companionOnScoutingTrip(state,id))return {status:'scouting',label:'On scouting trip'};
   return {status:'available',label:'Available'};
 }
+/** The server refuses to equip a companion until its scouting report is collected. */
+export function companionOnScoutingTrip(state:Pick<GameState,'scoutingCustody'>,id:string){return state.scoutingCustody?.reservedCompanionIds.includes(id)===true;}
 export function recommendedCompanionTrialTeam(state:GameState,now=Date.now()){
   const owned=companionOwned(state),roles:CombatCompanionRole[]=['tank','damage','support'];
   const candidates=Object.keys(owned).filter(id=>{const status=companionAvailability(state,id).status;return status==='available'||status==='equipped';});
@@ -319,11 +322,12 @@ export function claimCompanionTraining(input:GameState,now:number):GameState{
 function stringArg(a:Record<string,unknown>,key:string){const v=a[key];if(typeof v!=='string'||!v||v.length>120)throw new Error(`Invalid ${key}.`);return v;}
 function idsArg(a:Record<string,unknown>){const v=a.ids;if(!Array.isArray(v)||v.length>3||v.some(x=>typeof x!=='string'||x.length>80)||new Set(v).size!==v.length)throw new Error('Choose unique companions.');return v as string[];}
 /** Dungeon assists may overlap Companion Trials, but never Sanctuary Expeditions.
- * All existing callers without this explicit exception retain the original reservation rule. */
+ * All existing callers without this explicit exception retain the original reservation rule.
+ * A scouting trip counts wherever the caller knows about it; the save itself does not list trips. */
 export function assertCompanionIdle(state:GameState,id:string,options:{allowActiveTrial?:boolean}={}){
   const onExpedition=busyCompanionIds(state.account.companionAssignments??[]).has(id);
   const inTrial=state.account.companionTrialProgress?.season.activeRun?.teamCompanionIds.includes(id)===true;
-  if(onExpedition||(inTrial&&!options.allowActiveTrial))throw new Error('Companion is busy. Finish or abandon its activity first.');
+  if(onExpedition||companionOnScoutingTrip(state,id)||(inTrial&&!options.allowActiveTrial))throw new Error('Companion is busy. Finish or abandon its activity first.');
 }
 /** Synchronous domain entry point called only inside the existing trusted game transaction online. */
 export function executeCompanionActivity(input:GameState,type:string,a:Record<string,unknown>,now:number):GameState {

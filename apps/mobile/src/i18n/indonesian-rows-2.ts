@@ -82,6 +82,7 @@ export const ID_ROWS_2:Readonly<Record<string,string>>={
   "Companion Essence milestone": "Pencapaian Esensi Rekan",
   "In Trial": "Sedang Ujian",
   "Expedition complete": "Ekspedisi selesai",
+  "On scouting trip": "Sedang Mengintai",
   "On Expedition": "Sedang Ekspedisi",
   "Own 5 Combat Companions.": "Miliki 5 Rekan Tempur.",
   "Own 15 Combat Companions.": "Miliki 15 Rekan Tempur.",

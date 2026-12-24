@@ -21,6 +21,7 @@ import {type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import type {GameState} from '../core/types';
+import {readableError} from '../core/readable-error';
 
 type Projection=Awaited<ReturnType<typeof loadOnlineGuildHallV44>>;
 // 'Skills' remains valid only for migration of older Hall navigation histories.
@@ -44,7 +45,7 @@ export function OnlineGuildHallPanel(navigation:HallNavigation){
   const current=()=>hallMounted.current&&hallRevision.current===revision;
   setLoading(true);setError('');
   try{const next=await loadOnlineGuildHallV44(force);if(current())setProjection(next)}
-  catch(reason){if(current())setError(reason instanceof Error?reason.message:ui('Unable to load Guild Hall.'))}
+  catch(reason){if(current())setError(readableError(reason,ui('Unable to load Guild Hall.')))}
   finally{if(current())setLoading(false)}
  },[ui]);
  useEffect(()=>{void load()},[load]);
@@ -91,7 +92,7 @@ export function GuildHallView({projection,loading=false,error='',onRefresh,activ
   setShopLoading(true);setShopError('');
   const flight=(async()=>{
    try{const next=await loadOnlineGuildTokenShop();if(mounted.current)setShop(next)}
-   catch(reason){if(mounted.current)setShopError(reason instanceof Error?reason.message:ui('Could not load guild construction and bank balances.'))}
+   catch(reason){if(mounted.current)setShopError(readableError(reason,ui('Could not load guild construction and bank balances.')))}
    finally{if(mounted.current)setShopLoading(false)}
   })().finally(()=>{if(shopFlight.current===flight)shopFlight.current=null;});
   shopFlight.current=flight;return flight;

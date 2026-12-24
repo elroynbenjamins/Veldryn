@@ -283,6 +283,15 @@ export const companionDynamicRows={
     "Экспедиция завершена",
     "Sefer tamamlandı"
   ],
+  "On scouting trip": [
+    "Auf Erkundung",
+    "De exploración",
+    "Op verkenning",
+    "In esplorazione",
+    "En exploration",
+    "В разведке",
+    "Keşifte"
+  ],
   "On Expedition": [
     "Auf Expedition",
     "En expedición",

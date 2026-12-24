@@ -12,6 +12,7 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {useSocialText} from '../i18n/social';
 import {textB} from '../i18n/screen-copy-b';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {readableError} from '../core/readable-error';
 
 type ClaimRow={id:string;title:string;tokens:number;run:()=>Promise<number>};
 
@@ -80,7 +81,7 @@ export function GuildHallSummary({onOpenMuster,onOpenShop,onRewardsChanged,compa
    try{await onRewardsChanged?.();}catch{/* credited reward must remain successful */}
    await load();
   }catch(reason){
-   setNoticeError(true);setNotice(reason instanceof Error?reason.message:tx('Could not claim right now.'));
+   setNoticeError(true);setNotice(readableError(reason,tx('Could not claim right now.')));
    await load();
   }finally{claimPending.current=false;if(mounted.current)setBusy('');}
  };
@@ -108,7 +109,7 @@ export function GuildHallSummary({onOpenMuster,onOpenShop,onRewardsChanged,compa
    try{await onRewardsChanged?.();}catch{/* credited reward must remain successful */}
   }catch(reason){
    setNoticeError(true);
-   setNotice(reason instanceof Error?reason.message:tx('Could not claim Guild Tokens. Refresh and try again.'));
+   setNotice(readableError(reason,tx('Could not claim Guild Tokens. Refresh and try again.')));
   }finally{
    await load();
    claimPending.current=false;

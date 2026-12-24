@@ -14,6 +14,10 @@ export async function publicProfileCombatPower(services:Pick<GameplayServices,'r
  if(selected&&selected!==state.character!.id){
   const stored=state.otherCharacters?.find(row=>row.character.id===selected);
   if(!stored)return null;
+  // Swap the two, as a character switch does. With the featured character in
+  // both places, every worn copy would count twice in the ownership audit.
+  const previous={character:state.character!,inventory:state.inventory,overflow:state.overflow,activity:state.activity,skills:state.skills,quests:state.quests,currentRegionId:state.currentRegionId};
+  state.otherCharacters=[...state.otherCharacters!.filter(row=>row!==stored),previous];
   state.character=stored.character;state.inventory=stored.inventory;state.overflow=stored.overflow;state.activity=stored.activity;state.skills=stored.skills;
  }
  return {combatPower:combatPowerRating(state).total};

@@ -89,6 +89,17 @@ export function normalizeCraftedGearInstances(raw:unknown):CraftedGearInstance[]
 }
 
 export function craftedGearInstances(state:GameState){return normalizeCraftedGearInstances(state.account.craftedGearInstances);}
+const catalogued=(itemId:string)=>{try{itemDef(itemId);return true}catch{return false}};
+/** Raw records of items this bundle does not know yet, for example a new chest
+ * item read by an older function. They cannot be used here, only kept. */
+export function unknownItemCopyRecords<T extends {id:string;itemId:string;ownerCharacterId:string}=CraftedGearInstance>(raw:unknown):T[]{
+  if(!Array.isArray(raw))return [];
+  return raw.filter((row:any)=>row&&typeof row==='object'&&typeof row.id==='string'&&!!row.id&&typeof row.itemId==='string'&&!!row.itemId&&typeof row.ownerCharacterId==='string'&&!catalogued(row.itemId));
+}
+/** Writes the usable records back and carries over the ones this bundle cannot read. */
+export function withCraftedGearInstances(state:GameState,records:CraftedGearInstance[]):GameState{
+  return {...state,account:{...state.account,craftedGearInstances:[...records,...unknownItemCopyRecords(state.account.craftedGearInstances)]}};
+}
 export function craftedInstancesForItem(state:GameState,itemId:string,ownerCharacterId=state.character?.id){return craftedGearInstances(state).filter(row=>row.itemId===itemId&&(!ownerCharacterId||row.ownerCharacterId===ownerCharacterId));}
 /** Read-only capacity projection until inventory/bank/equipped items select instance IDs for safe disposal. */
 export function craftedGearCopyCapacity(state:GameState,itemId:string){
@@ -175,10 +186,10 @@ export function draftCraftedGearInstance(args:{itemId:string;ownerCharacterId:st
 }
 export function createCraftedGearInstance(state:GameState,args:{itemId:string;ownerCharacterId:string;jobId:string;createdAtMs:number;roll:number;forgeRarityBonusPercent?:number}){
   const previous=craftedGearInstances(state);
-  if(previous.some(row=>row.sourceReceiptKey===args.jobId))throw new Error('Crafting receipt has already been claimed');
+  if([...previous,...unknownItemCopyRecords(state.account.craftedGearInstances)].some(row=>row.sourceReceiptKey===args.jobId))throw new Error('Crafting receipt has already been claimed');
   if(previous.length>=MAX_CRAFTED_GEAR_INSTANCES)throw new Error('Crafted equipment storage is full; existing equipment was not removed');
   const instance=draftCraftedGearInstance(args);
-  return {state:{...state,account:{...state.account,craftedGearInstances:[...previous,instance]}},instance};
+  return {state:withCraftedGearInstances(state,[...previous,instance]),instance};
 }
 
 export function craftClaimSubRoll(trustedRoll:number,jobId:string){

@@ -32,8 +32,18 @@ export function deleteCharacterLoadout(state:GameState,id:string):GameState{retu
  * All operations are computed against a private immutable candidate. If one
  * move fails, the caller receives an exception and commits no partial swap.
  */
-/** `skipped` names the item ids a build asked for that no copy could supply. */
-export interface LoadoutApplyReport{state:GameState;skipped:string[]}
+/** `skipped` names the item ids a build asked for that no copy could supply,
+ * `skippedCompanionId` a companion that is away on a trip. */
+export interface LoadoutApplyReport{state:GameState;skipped:string[];skippedCompanionId?:string}
+/** A companion on a scouting trip or expedition cannot be equipped, so the current one stays and the rest of the build applies. */
+function applyLoadoutCompanion(state:GameState,companionId:string|undefined):{state:GameState;skippedCompanionId?:string}{
+  if(!companionId)return {state:unequipCombatCompanion(state)};
+  const custody=state.scoutingCustody,away=custody?.reservedCompanionIds.includes(companionId)
+    ||(state.account.companionAssignments??[]).some(row=>row.status!=='claimed'&&row.status!=='cancelled'&&row.companionIds?.includes(companionId));
+  if(away&&companionId!==state.character?.equippedCombatCompanionId)
+    return {state:custody?{...state,scoutingCustody:{...custody,skippedCompanionId:companionId}}:state,skippedCompanionId:companionId};
+  return {state:equipCombatCompanion(state,companionId)};
+}
 function applyExactCharacterLoadout(state:GameState,preset:CharacterLoadoutPreset):LoadoutApplyReport{
   if(!state.character)throw new Error('No active character');
   const audit=auditCraftedGearOwnership(state);
@@ -73,9 +83,19 @@ function applyExactCharacterLoadout(state:GameState,preset:CharacterLoadoutPrese
   }
   if(preset.foodId&&!next.inventory.stacks.some(entry=>entry.itemId===preset.foodId&&entry.quantity>0))skipped.push(preset.foodId);
   else next={...next,character:{...next.character!,equippedFoodId:preset.foodId,foodQueueIds:(next.character!.foodQueueIds??[]).filter(id=>id!==preset.foodId)}};
-  next=preset.companionId?equipCombatCompanion(next,preset.companionId):unequipCombatCompanion(next);
+  const companion=applyLoadoutCompanion(next,preset.companionId);next=companion.state;
   next.character!.currentHp=Math.min(next.character!.currentHp,effectiveStats(next).hp);
-  return {state:next,skipped};
+  return {state:next,skipped,skippedCompanionId:companion.skippedCompanionId};
+}
+/** Companions the bound builds of this command could put on. Lets the server ask for scouting
+ * reservations only when an answer can matter, before it simulates anything. */
+export function loadoutCompanionCandidates(state:GameState,command:{type:string;args?:Record<string,unknown>}):string[]{
+  const character=state.character;if(!character)return [];
+  const presets=normalizeCharacterLoadouts(character.savedLoadouts,character.classId,characterLoadoutSlotCount(state));
+  const startsActivity=command.type==='start'||command.type==='boss'||command.type.startsWith('queue_')||Boolean(character.activityQueue?.length);
+  const used=command.type==='loadout_apply'?presets.filter(row=>row.id===command.args?.id)
+    :character.activityLoadoutAutoSwitch&&startsActivity?presets.filter(row=>character.activityLoadoutBindings?.some(bound=>bound.presetId===row.id)):[];
+  return [...new Set(used.flatMap(row=>row.companionId&&row.companionId!==character.equippedCombatCompanionId?[row.companionId]:[]))];
 }
 export function applyCharacterLoadout(state:GameState,id:string):GameState{return applyCharacterLoadoutWithReport(state,id).state;}
 /**
@@ -84,7 +104,7 @@ export function applyCharacterLoadout(state:GameState,id:string):GameState{retur
  * reported rather than refused: that slot keeps what is on it and the rest of the
  * build is still applied.
  */
-export function applyCharacterLoadoutWithReport(state:GameState,id:string):LoadoutApplyReport{if(!state.character)throw new Error('Create a character first.');if(state.activity?.kind==='combat')throw new Error('Stop combat before changing loadouts.');const preset=normalizeCharacterLoadouts(state.character.savedLoadouts,state.character.classId,characterLoadoutSlotCount(state)).find(entry=>entry.id===id);if(!preset)throw new Error('Loadout not found.');const affected=new Set([...Object.values(state.character.equipment),...Object.values(preset.equipment)].filter((id):id is string=>!!id));if(Object.keys(state.character.equipmentInstanceIds??{}).length||Object.keys(preset.equipmentInstanceIds??{}).length||[...state.inventory.stacks,...state.bank.stacks,...(state.character.equipmentPouch?.stacks??[])].some(row=>row.instanceId&&affected.has(row.itemId)))return applyExactCharacterLoadout(state,preset);for(const slot of slots){const wanted=preset.equipment[slot];if(!wanted)continue;const def=itemDef(wanted);if(def.type!=='gear'||!isReleasedEquipmentItemId(wanted)||def.slot!==slot||!equipmentClassCompatible(def,state.character.classId))throw new Error(`${def.name} is not valid for this loadout.`);}let planned;try{planned=planLoadoutStorage({inventory:state.inventory.stacks,bank:state.bank.stacks,inventoryCapacity:entitlementStorageCapacity(state,'inventory'),bankCapacity:entitlementStorageCapacity(state,'bank'),currentEquipment:state.character.equipment,desiredEquipment:preset.equipment});}catch(error){if(error instanceof Error&&error.message==='STORAGE_FULL')throw new Error('Inventory and Bank are both full, so nothing can be taken off.');throw error;}const skipped=[...planned.skipped];const foodCarried=!preset.foodId||planned.inventory.some(entry=>entry.itemId===preset.foodId&&entry.quantity>0);if(preset.foodId&&!foodCarried)skipped.push(preset.foodId);let next={...state,inventory:{...state.inventory,stacks:planned.inventory},bank:{...state.bank,stacks:planned.bank},character:{...state.character,equipment:planned.equipment,equippedFoodId:foodCarried?preset.foodId:state.character.equippedFoodId,...(foodCarried&&preset.foodId?{foodQueueIds:(state.character.foodQueueIds??[]).filter(id=>id!==preset.foodId)}:{})}} as GameState;next=preset.companionId?equipCombatCompanion(next,preset.companionId):unequipCombatCompanion(next);next.character!.currentHp=Math.min(next.character!.currentHp,effectiveStats(next).hp);return {state:next,skipped};}
+export function applyCharacterLoadoutWithReport(state:GameState,id:string):LoadoutApplyReport{if(!state.character)throw new Error('Create a character first.');if(state.activity?.kind==='combat')throw new Error('Stop combat before changing loadouts.');const preset=normalizeCharacterLoadouts(state.character.savedLoadouts,state.character.classId,characterLoadoutSlotCount(state)).find(entry=>entry.id===id);if(!preset)throw new Error('Loadout not found.');const affected=new Set([...Object.values(state.character.equipment),...Object.values(preset.equipment)].filter((id):id is string=>!!id));if(Object.keys(state.character.equipmentInstanceIds??{}).length||Object.keys(preset.equipmentInstanceIds??{}).length||[...state.inventory.stacks,...state.bank.stacks,...(state.character.equipmentPouch?.stacks??[])].some(row=>row.instanceId&&affected.has(row.itemId)))return applyExactCharacterLoadout(state,preset);for(const slot of slots){const wanted=preset.equipment[slot];if(!wanted)continue;const def=itemDef(wanted);if(def.type!=='gear'||!isReleasedEquipmentItemId(wanted)||def.slot!==slot||!equipmentClassCompatible(def,state.character.classId))throw new Error(`${def.name} is not valid for this loadout.`);}let planned;try{planned=planLoadoutStorage({inventory:state.inventory.stacks,bank:state.bank.stacks,inventoryCapacity:entitlementStorageCapacity(state,'inventory'),bankCapacity:entitlementStorageCapacity(state,'bank'),currentEquipment:state.character.equipment,desiredEquipment:preset.equipment});}catch(error){if(error instanceof Error&&error.message==='STORAGE_FULL')throw new Error('Inventory and Bank are both full, so nothing can be taken off.');throw error;}const skipped=[...planned.skipped];const foodCarried=!preset.foodId||planned.inventory.some(entry=>entry.itemId===preset.foodId&&entry.quantity>0);if(preset.foodId&&!foodCarried)skipped.push(preset.foodId);let next={...state,inventory:{...state.inventory,stacks:planned.inventory},bank:{...state.bank,stacks:planned.bank},character:{...state.character,equipment:planned.equipment,equippedFoodId:foodCarried?preset.foodId:state.character.equippedFoodId,...(foodCarried&&preset.foodId?{foodQueueIds:(state.character.foodQueueIds??[]).filter(id=>id!==preset.foodId)}:{})}} as GameState;const companion=applyLoadoutCompanion(next,preset.companionId);next=companion.state;next.character!.currentHp=Math.min(next.character!.currentHp,effectiveStats(next).hp);return {state:next,skipped,skippedCompanionId:companion.skippedCompanionId};}
 
 const VALID_CATEGORIES:readonly ActivityLoadoutCategory[]=ACTIVITY_LOADOUT_CATEGORIES;
 export function normalizeActivityLoadoutBindings(raw:unknown):ActivityLoadoutBindingEntry[]|undefined{
@@ -157,7 +177,7 @@ export function applyCharacterLoadoutFullWithReport(state:GameState,id:string):L
   result={...result,character:{...result.character!,faith:{...faith,selectedBlessingIds:{...preset.faithSelections},selectedBlessingId:Object.values(preset.faithSelections)[0]}}};
  }
  result.character!.currentHp=Math.min(result.character!.currentHp,effectiveStats(result).hp);
- return {state:result,skipped:report.skipped};
+ return {...report,state:result};
 }
 
 /** Display-only projection of a saved build onto the character, for reading a

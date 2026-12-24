@@ -57,6 +57,9 @@ try{
  await db.exec(sql('migrations/20261224165000_live_mode_testers_v1.sql'));
  await db.exec(sql('migrations/20261224170100_world_boss_runtime_v110.sql'));
 
+ for(const role of ['anon','authenticated','service_role'])for(const fn of ['world_boss_enter_v1(uuid)','live_mode_test_wipe_world_boss_v1(uuid[])'])
+  assert.equal((await one('select has_function_privilege($1,$2,\'execute\') as may',[role,'private.'+fn])).may,false,role+' may not call '+fn);
+
  // One save for both; only the ids of account and characters differ.
  const base=wbAccountState('hollowroot',[{classId:'IRONWARDEN',companionId:'UNIT_001'},{classId:'WAYFINDER'},{classId:'STONECALLER'}]);
  base.character.gold=5_000;base.character.level=60;base.bank.capacity=400;
@@ -138,6 +141,14 @@ try{
  clock.now+=60_000;
  const again=await ok({action:'attack',requestId:'refund-attack-again',tonicItemId:'GREATER_VIGOR_TONIC'});
  assert.equal(again.receipt.ordinal,1);assert.ok(again.view.walletBalance<=100);
+
+ // A refund that lands between choosing the party and reserving the attempt takes the frozen party with it. That attempt can
+ // never be fought, so it is given back at once instead of blocking the account.
+ let step=0;beforeWork=async()=>{if(++step===2)await refund();};
+ assert.deepEqual(await runtime.handle(tester,{action:'attack',requestId:'refund-attack-orphan',tonicItemId:'GREATER_VIGOR_TONIC'}),{ok:false,code:'world_boss_v109_attempt_released'});
+ beforeWork=null;
+ assert.equal((await ok({action:'overview'})).pendingRequestId,null);await same('the tonic of an attempt that was given back is back');
+ assert.equal((await ok({action:'attack',requestId:'refund-attack-after-orphan'})).receipt.ordinal,1);
 
  // The test ends. A request that passed the gate a moment earlier arrives now, and one is caught between its fight and its result.
  let ended=false;

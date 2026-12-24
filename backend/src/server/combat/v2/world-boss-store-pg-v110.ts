@@ -122,8 +122,10 @@ export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?
     return r.rows.length&&r.rows[0].doc!==null?json<WorldBossAccountRowV109>(r.rows[0].doc):null;
    },
    async event(lock=false){
+    // "no key": settling attempts queue behind each other, but not behind (or against) the foreign-key check of an account
+    // that is new to the event. With a plain "for update" two of them could each hold that check and wait for the other.
     const r=await sql.query<EventDbRow>('select event_id,boss_id,starts_at_ms::text,ends_at_ms::text,shop_closes_at_ms::text,'+
-     'world_max_hp::text,remaining_hp::text,revision::text,camp_levels from '+S+'events where event_id=$1'+(lock?' for update':''),[eventId]);
+     'world_max_hp::text,remaining_hp::text,revision::text,camp_levels from '+S+'events where event_id=$1'+(lock?' for no key update':''),[eventId]);
     if(!r.rows.length)return null;
     const e=r.rows[0];
     readRevision=whole(e.revision,'corrupt_event');

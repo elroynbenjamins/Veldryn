@@ -284,11 +284,13 @@ export async function attackWorldBossV109(ports:WorldBossPortsV109,cmd:WorldBoss
   // The fight is decided by the reservation alone, so one that fails keeps failing, and while it is pending the
   // account can start nothing else. Count the failure; once it has failed often enough and long enough, give the
   // attempt and its tonic back. Nothing was fought, so nothing was earned: the account ends where it started.
+  // Without its frozen party (cleaned up by a refund or by age) it can never be fought: that one goes back at once.
+  const lost=error instanceof Error&&error.message==='world_boss_v112_unknown_roster_snapshot';
   const released=await ports.store.transaction(scope,async tx=>{
    const row=await tx.account();
    if(!row?.reservation||row.reservation.requestId!==requestId||row.reservation.seed!==reservation.seed)return false;
    const failures=(row.reservation.failures??0)+1;
-   if(failures<WORLD_BOSS_STUCK_ATTEMPT_FAILURES_V109||ports.nowMs()-row.reservation.reservedAtMs<WORLD_BOSS_STUCK_ATTEMPT_MS_V109){
+   if(!lost&&(failures<WORLD_BOSS_STUCK_ATTEMPT_FAILURES_V109||ports.nowMs()-row.reservation.reservedAtMs<WORLD_BOSS_STUCK_ATTEMPT_MS_V109)){
     await tx.putAccount({...row,reservation:{...row.reservation,failures}});
     return false;
    }

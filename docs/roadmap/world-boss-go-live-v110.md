@@ -15,7 +15,7 @@ V109 left one port open for real characters. V110 implements it.
 ### 2. Database (`20261224170100_world_boss_runtime_v110.sql`, `world-boss-store-pg-v110.ts`)
 - The schema is a normal migration in `backend/supabase/migrations/`; its rollback is `backend/supabase/release-candidates/world_boss_runtime_v110.rollback.sql`. It creates empty tables that only the function reads, and it does not open the mode: without the gate row every request is refused. CI checks that no migration writes that row.
 - Seven tables in a private schema `world_boss_v110`: events, accounts, wallets, rankings, replays, rosters, grants. Row-level security is on with no policy, and no client role has any privilege.
-- The store implements the V109 port. Each command locks its own account row. The shared event row is never locked for reading: the world pool is written with a revision check, and a command that lost the race is repeated. The slow fight never holds a lock.
+- The store implements the V109 port. Each command first calls `private.world_boss_enter_v1`: while the mode is hidden it takes the save row, as a refund does, and refuses once the test of the account has ended. Then it locks its own account row. The shared event row is never locked for reading: the world pool is written with a revision check, and a command that lost the race is repeated. The slow fight never holds a lock.
 - Rewards (chest loot, shop purchases) go to an outbox table in the same transaction that earned them; `pendingGrants` / `markGrantDelivered` hand each one over once.
 
 ### 3. Runtime (`world-boss-runtime-v110.ts`)
@@ -27,6 +27,8 @@ One function assembles store, roster source, fight and chests, and one handler a
 | `backend/.../__tests__/world-boss-roster-live-v110.ts` | Snapshot equivalence with the balance fixture, freeze / thaw, gear change, tampering, missing policy, shared copies, bare characters |
 | `backend/online/tests/world-boss-unlimited-attempts-v112.ts` | Testers without an attempt limit: 60 attempts, bounded document, reward limits, resume, switching it off, who gets it |
 | `backend/tests/world-boss-tester-evening-v112.mjs` | The evening below with real fights: event file, all phases, kill, all chests, shop, test ledger, cleanup, and the shared refund when its migration is in the tree |
+| `backend/tests/world-boss-tester-refund-v112.mjs` | Three events with ordinary play in between, every shop item, chest gear of every boss, worn and used; the refunded save equals a twin that never tested; requests that arrive after the end leave nothing |
+| `backend/tests/world-boss-refund-race-pg.mjs` (by hand, real PostgreSQL) | Commands, refunds, ordinary saves and random faults at the same time; no lock cycle, nothing gained or lost |
 | `backend/tests/world-boss-postgres-v110.mjs` | The schema file applied, rolled back and re-applied on an embedded Postgres; privileges; the whole runtime with real fights: attack, repeat, crash and resume, foreign character, write conflict and retry, rankings, chest, shop, outbox, donation, closed policy, two accounts at once |
 
 They run in the World Boss CI workflow. The embedded database is a single connection: it proves the SQL, the schema and the retry path, **not** real multi-connection locking.
@@ -72,7 +74,7 @@ Nothing here opens the mode by itself except step 6. Run every step on staging f
 
 **End the test and give everything back:** `select * from private.live_mode_test_finish_v1('world_boss');` It closes the mode for the testers, restores what they gained and spent in their saves (tonics, War Supplies, chest loot, shop purchases) and removes their Sigils, attempts, chests and rankings. `private.live_mode_test_refund_preview_v1` shows it first.
 
-**Open to everyone:** finish the test as above, wait a minute, then `select private.live_mode_open_for_everyone_v1('world_boss');`. Size the event for the real turnout first. From then on the limit of three attempts holds for everybody, testers included.
+**Open to everyone:** finish the test as above. End the test event with the statement at the top of `world-boss-test-event.sql`: until its shop closes it is still the current event, and every player would see it. Create the public event, wait a minute, then `select private.live_mode_open_for_everyone_v1('world_boss');`. Size the event for the real turnout first. From then on the limit of three attempts holds for everybody, testers included.
 
 **Roll back the code:** close the gate, then redeploy the previous `world-boss`, `choice-loadouts` and `coop`. **Never redeploy a `gameplay` older than this build once anybody owns a World Boss item**: older versions do not know the item and would reject or drop it. Repair `gameplay` forward instead.
 

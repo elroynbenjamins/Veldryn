@@ -52,7 +52,7 @@ export async function migrateCanonicalScoutingReview(sql:StarterSqlTransaction,a
   // Install only the read-only account mirror; legacy skills and other save data stay untouched.
   const projected={...saved.state,account:{...saved.state.account,longTermAccountScopeId:accountId,explorationProgress:{version:1,accountId,xp:a.xp,retainedSlots:a.retainedSlots}}};
   one((await sql.query('update public.online_game_states set state=$3::jsonb,revision=revision+1,updated_at=$4 where account_id=$1 and revision=$2 returning revision',[accountId,int(saved.revision),JSON.stringify(projected),date])).rows);
-  return {accountId,alreadyMigrated:false,xp:a.xp,level:a.level,retainedSlots:a.retainedSlots,characters:preview.characters.length};
+  return {accountId,alreadyMigrated:false,xp:a.xp,level:a.level,retainedSlots:a.retainedSlots,characters:preview.characters.length,gameplayRevisionChanged:true};
  }
  const a=existing[0];
  const progress=saved.state.account.explorationProgress;
@@ -72,7 +72,7 @@ export async function migrateCanonicalScoutingReview(sql:StarterSqlTransaction,a
   }))return fail('projection_access_drift');
   const projected={...saved.state,account:{...saved.state.account,longTermAccountScopeId:accountId,explorationProgress:{version:1,accountId,xp:int(a.xp),retainedSlots:a.retained_slots}}};
   one((await sql.query('update public.online_game_states set state=$3::jsonb,revision=revision+1,updated_at=$4 where account_id=$1 and revision=$2 returning revision',[accountId,int(saved.revision),JSON.stringify(projected),date])).rows);
-  return {accountId,alreadyMigrated:true,xp:int(a.xp),level:a.level,retainedSlots:a.retained_slots,characters:ids.length};
+  return {accountId,alreadyMigrated:true,xp:int(a.xp),level:a.level,retainedSlots:a.retained_slots,characters:ids.length,gameplayRevisionChanged:true};
  }
  if(!progress||saved.state.account.longTermAccountScopeId!==accountId||progress.version!==1||progress.accountId!==accountId||progress.xp!==int(a.xp)||progress.retainedSlots!==a.retained_slots)return fail('projection_reconciliation_required');
  // A deleted character's historical migration evidence remains; never silently
@@ -118,7 +118,7 @@ export async function migrateCanonicalScoutingReview(sql:StarterSqlTransaction,a
   }
   const projected={...saved.state,account:{...saved.state.account,explorationProgress:{version:1,accountId,xp,retainedSlots:slots}}};
   one((await sql.query('update public.online_game_states set state=$3::jsonb,revision=revision+1,updated_at=$4 where account_id=$1 and revision=$2 returning revision',[accountId,int(saved.revision),JSON.stringify(projected),date])).rows);
-  return {accountId,alreadyMigrated:true,xp,level,retainedSlots:slots,characters:ids.length};
+  return {accountId,alreadyMigrated:true,xp,level,retainedSlots:slots,characters:ids.length,gameplayRevisionChanged:true};
  }
  for(const row of roster){
   const id=row.character.id;
@@ -128,5 +128,5 @@ export async function migrateCanonicalScoutingReview(sql:StarterSqlTransaction,a
   added++;
  }
  if(added)one((await sql.query('update public.online_game_states set revision=revision+1,updated_at=$3 where account_id=$1 and revision=$2 returning revision',[accountId,int(saved.revision),date])).rows);
- return {accountId,alreadyMigrated:true,xp:int(a.xp),level:a.level,retainedSlots:a.retained_slots,characters:ids.length};
+ return {accountId,alreadyMigrated:true,xp:int(a.xp),level:a.level,retainedSlots:a.retained_slots,characters:ids.length,...(added?{gameplayRevisionChanged:true as const}:{})};
 }

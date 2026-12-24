@@ -40,6 +40,17 @@ async function run(){
  assert.equal(loader.accept(b,snapshot({...b,accountId:'other'})),false);
  assert.deepEqual(last(),{status:'ready',scope:b,snapshot:committed});
 
+ // A read that moved the gameplay save asks for exactly one gameplay refresh,
+ // also when a newer read overtook it. Older servers never send the flag.
+ const reads:((s:ScoutingSnapshotProjection)=>void)[]=[];let refreshes=0;
+ const linked=createScoutRecoveryLoader(()=>new Promise(resolve=>reads.push(resolve)),()=>{},()=>{refreshes++;});
+ const plain=linked.refresh(b);reads[0]!(snapshot(b));await plain;assert.equal(refreshes,0);
+ const moved=linked.refresh(b);reads[1]!({...snapshot(b),gameplayRevisionChanged:true});await moved;assert.equal(refreshes,1);
+ const overtaken=linked.refresh(b),newer=linked.refresh(b);
+ reads[3]!(snapshot(b));await newer;reads[2]!({...snapshot(b),gameplayRevisionChanged:true});await overtaken;assert.equal(refreshes,2);
+ const other=linked.refresh(b);reads[4]!({...snapshot({...b,accountId:'other'}),gameplayRevisionChanged:true});await other;assert.equal(refreshes,2);
+ linked.accept(b,{...snapshot(b),gameplayRevisionChanged:true});assert.equal(refreshes,2,'a confirmed action already refreshes gameplay itself');
+
  console.log('PASS Scouting recovery snapshot scope, stale responses, retry, offline and unmount');
 }
 void run().catch(e=>{console.error(e);process.exitCode=1;});

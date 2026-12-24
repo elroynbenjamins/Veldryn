@@ -69,13 +69,16 @@ export class OnlineGameRepository implements GameRepository{
    // Only a definitive stale rejection may create a new receipt. Never
    // retry a different activity/training session or an ambiguous write.
    const latest=this.snapshot,prior=original.state,next=latest?.state;
-   if(!returnClaim||previous||command.type!=='claim'||!(error instanceof OnlineCommandError)||
+   // Choosing the first companion spends nothing and the server grants it once,
+   // so it may follow a save that only an account read moved. Nothing else may.
+   const starter=command.type==='companion_starter'&&!prior.account.starterCombatCompanionId&&!next?.account.starterCombatCompanionId;
+   if(!starter&&(!returnClaim||command.type!=='claim')||previous||!(error instanceof OnlineCommandError)||
       !error.definitive||error.message!=='stale_state'||!latest||!next||
       latest.accountId!==original.accountId||latest.version<=original.version||
       !prior.character?.id||next.character?.id!==prior.character.id||
-      (!prior.activity&&!prior.character.classTraining)||
+      !starter&&(!prior.activity&&!prior.character.classTraining||
       JSON.stringify(prior.activity)!==JSON.stringify(next.activity)||
-      JSON.stringify(prior.character.classTraining)!==JSON.stringify(next.character.classTraining)||
+      JSON.stringify(prior.character.classTraining)!==JSON.stringify(next.character.classTraining))||
       await this.pending.read())throw error;
    // A concurrent refresh can change the snapshot while storage is read.
    if(this.snapshot!==latest)throw error;

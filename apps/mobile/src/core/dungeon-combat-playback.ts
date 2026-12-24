@@ -161,7 +161,7 @@ const GEM_STATUS_PRESENTATION:Readonly<Record<string,{label:string;kind:'buff'|'
   'gem:damage_reduction':{label:'Guard',kind:'buff'},
   'gem:shared_resolve':{label:'Shared Resolve',kind:'buff'},
   'gem:benediction_charge':{label:'Benediction',kind:'buff'},
-  'gem:haste_bonus':{label:'Haste',kind:'buff'},
+  'gem:haste_bonus':{label:'Speed',kind:'buff'},
   'gem:opportunist_ready':{label:'Opportunist Mark',kind:'debuff'},
 });
 

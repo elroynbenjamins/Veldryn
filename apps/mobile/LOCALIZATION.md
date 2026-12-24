@@ -66,7 +66,9 @@
 - Audited all added keys against the 10 authored source catalogs: no missing keys, blank values, starter overlaps, or placeholder mismatches. Full app CI, native-language review and narrow-screen testing remain pending.
 
 
-Selectable languages: English (`en`), German (`de`), Spanish (`es`), Dutch (`nl`), Italian (`it`), French (`fr`), Russian (`ru`), and Turkish (`tr`).
+Selectable languages: English (`en`), German (`de`), Spanish (`es`), Dutch (`nl`), Italian (`it`), French (`fr`), Russian (`ru`), Turkish (`tr`), and Indonesian (`id`).
+
+Indonesian is a dictionary locale: `src/i18n/indonesian-rows-*.ts` maps exact English source text to Indonesian, with English fallback. It is machine-drafted and still needs native-speaker and small-screen review. New English copy needs a matching row.
 
 Russian and Turkish have expanded but still incomplete coverage. English remains the fallback for all untranslated copy. Existing DE/ES/NL/IT/FR catalog rows are preserved.
 

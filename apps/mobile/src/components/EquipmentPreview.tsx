@@ -9,7 +9,7 @@ import {previewEquipment} from '../core/equipment-preview';
 import {equipmentComparison} from '../core/equipment-comparison';
 import {equipmentTradeOff} from '../core/equipment-trade-off';
 import {craftedGearDisplayQuality,craftedGearInstances,equippedCraftedGearRarity} from '../core/crafted-gear-instances';
-import {WEAPON_BONUS_LABELS,weaponBonusCompactLine,weaponBonusConfig,weaponBonusRange,type WeaponBonusStat} from '../core/weapon-bonus-rolls';
+import {weaponBonusCompactLine,weaponBonusConfig,weaponBonusRange,type WeaponBonusStat} from '../core/weapon-bonus-rolls';
 import {equipmentBonusCompactLine,equipmentBonusConfig,equipmentBonusRange,type EquipmentBonusStat} from '../core/equipment-bonus-rolls';
 import {weaponBonusComparisonRows,weaponBonusDisplayPercent,weaponBonusDisplayDelta} from '../core/weapon-bonus-display';
 import {bonusRollQualityRarity} from '../core/bonus-roll-quality';
@@ -111,10 +111,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
  const newRolls=slot==='weapon'
    ?instance?.weaponBonuses?.map(bonus=>({...bonus,short:weaponBonusCompactLine(bonus)}))??[]
    :instance?.equipmentBonuses?.map(bonus=>({...bonus,short:equipmentBonusCompactLine(bonus)}))??[];
- const bonusChanges=Array.from(new Set([...currentRolls,...newRolls].map(roll=>roll.stat))).map(stat=>({
-   stat,before:currentRolls.find(roll=>roll.stat===stat)?.basisPoints??0,
-   after:newRolls.find(roll=>roll.stat===stat)?.basisPoints??0,
- }));
+ const bonusChanges=weaponBonusComparisonRows(currentRolls,newRolls).map(row=>({stat:row.stat,before:row.beforeBps,after:row.afterBps}));
  const oldRank=oldId?gearEnhancement(state,oldId).rank:0;
  const oldSockets=oldId?gemSocketState(state,oldId):undefined;
  const alreadyEquipped=oldId===itemId&&(instanceId?instanceId===oldInstanceId:!oldInstanceId);
@@ -154,14 +151,9 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
  // Slot ids are lowercase content keys; the sheet shows them as a label.
  const slotTitle=(value:string)=>{const text=gl(value);return text.charAt(0).toLocaleUpperCase(language)+text.slice(1)};
  const verdictColor=trade.grade==='improvement'?C.good:trade.grade==='downgrade'?C.bad:trade.grade==='tradeoff'?C.warning:C.muted;
- const STAT_ICONS={attack:'attack',defense:'defense',health:'health',combatPower:'power',critChance:'critChance',critMultiplier:'critDamage',accuracy:'accuracy',evasion:'evasion',haste:'haste',armor:'armor',ward:'ward',tenacity:'tenacity',potency:'potency',penetration:'penetration',combat_speed:'haste',boss_power:'power',damage_reduction:'resistance'} as const;
+ const STAT_ICONS={attack:'attack',defense:'defense',health:'health',combatPower:'power',critChance:'critChance',critMultiplier:'critDamage',accuracy:'accuracy',evasion:'evasion',haste:'haste',armor:'armor',ward:'ward',tenacity:'tenacity',abilityDamage:'potency',potency:'currentHealth',penetration:'penetration',combat_speed:'haste',boss_power:'power',damage_reduction:'resistance'} as const;
  const iconFor=(key:string):StatIconKind=>STAT_ICONS[key as keyof typeof STAT_ICONS]??'power';
  const signedPercent=(value:number)=>formatBonus((value>0?'+':value<0?'-':'')+percent(Math.abs(value)));
- const SECONDARY_STATS=[
-  {key:'critChance',label:'Crit chance'},{key:'critMultiplier',label:'Crit damage multiplier'},{key:'accuracy',label:'Accuracy'},
-  {key:'evasion',label:'Evasion'},{key:'haste',label:'Haste'},{key:'armor',label:'Armor bonus'},{key:'ward',label:'Ward'},
-  {key:'tenacity',label:'Tenacity'},{key:'potency',label:'Potency'},{key:'penetration',label:'Penetration'},
- ] as const;
  const changedSecondary=new Set(comparison.secondary.map(row=>row.key));
  // One comparison language for every stat: the base loadout, the derived
  // percentage stats and the equipped effect-gem bonuses all become signed
@@ -174,9 +166,9 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
   // Percentage stats the player keeps are worth seeing too, so the unchanged
   // list can say what survived the swap; equipmentComparison stays the only
   // authority on which of them actually moved.
-  ...SECONDARY_STATS.filter(row=>changedSecondary.has(row.key)||Math.abs(before[row.key])>1e-9)
-   .map(row=>({key:row.key,label:gl(row.label),icon:iconFor(row.key),before:before[row.key],after:after[row.key],
-    delta:after[row.key]-before[row.key],changed:changedSecondary.has(row.key),
+  ...comparison.stats
+   .map(row=>({key:row.key,label:gl(row.label),icon:iconFor(row.key),before:row.before,after:row.after,
+    delta:row.after-row.before,changed:changedSecondary.has(row.key),
     format:(value:number)=>formatBonus(percent(value)),formatDelta:signedPercent})),
   ...comparison.effects.map(row=>({key:row.key,label:gl(row.label),icon:iconFor(row.key),before:row.before,after:row.after,
    delta:row.after-row.before,changed:Math.abs(row.after-row.before)>1e-9,
@@ -203,9 +195,9 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
   const config=equipmentBonusConfig(id,record.rarity,version);
   return config&&equipmentBonusRange(config.tier,stat,config.slot,record.rarity,version);
  };
- const weaponRollRange=(record:GearReceipt|undefined,id:string|undefined,stat:WeaponBonusStat)=>{
+ const weaponRollRange=(record:GearReceipt|undefined,id:string|undefined,stat:WeaponBonusStat|undefined)=>{
   const version=record?.weaponBonusRollVersion;
-  if(!record||!id||version===undefined)return undefined;
+  if(!record||!id||!stat||version===undefined)return undefined;
   const config=weaponBonusConfig(id,record.rarity,version);
   return config&&weaponBonusRange(config.tier,stat,version,record.rarity);
  };
@@ -304,7 +296,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
    </View>
 
    <View style={s.statPanel}>
-    <StatHelpDisclosure key={itemId+':'+instanceId+':'+source} label={gl('LOADOUT CHANGE')} entries={[...stats.filter(row=>row.id!=='combatPower').map(row=>({id:row.id as StatHelpId,label:row.label})),...([{id:'armor',stat:'armor'},{id:'critChance',stat:'critRate'},{id:'critDamage',stat:'critDamage'},{id:'accuracy',stat:'accuracy'},{id:'evasion',stat:'evasion'},{id:'haste',stat:'haste'}] as const).map(row=>({id:row.id,label:weaponBonusStatText(language,row.stat)}))]}/>
+    <StatHelpDisclosure key={itemId+':'+instanceId+':'+source} label={gl('LOADOUT CHANGE')} entries={[...stats.filter(row=>row.id!=='combatPower').map(row=>({id:row.id as StatHelpId,label:row.label})),...([{id:'armor',stat:'armor'},{id:'critChance',stat:'critRate'},{id:'critDamage',stat:'critDamage'},{id:'accuracy',stat:'accuracy'},{id:'speed',stat:'haste'}] as const).map(row=>({id:row.id,label:weaponBonusStatText(language,row.stat)}))]}/>
     {changedRows.map(row=><View key={row.key} style={s.deltaRow}>
      <View style={s.deltaHead}>
       <StatIcon kind={row.icon} size={17}/>
@@ -341,8 +333,8 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
     {weaponChanges.map(change=>{
      // A roll the new copy does not have is still worth grading: the meter then
      // shows what the equipped piece is giving up, and says so.
-     const shown=change.afterBps>0?{basisPoints:change.afterBps,range:weaponRollRange(instance,itemId,change.stat),side:undefined}
-      :{basisPoints:change.beforeBps,range:weaponRollRange(oldRecord,oldId,change.stat),side:weaponBonusUiText(language,'current')};
+     const shown=change.afterBps>0?{basisPoints:change.afterBps,range:weaponRollRange(instance,itemId,change.afterStat),side:undefined}
+      :{basisPoints:change.beforeBps,range:weaponRollRange(oldRecord,oldId,change.beforeStat),side:weaponBonusUiText(language,'current')};
      return <View key={change.stat} accessible
       accessibilityLabel={weaponBonusStatText(language,change.stat)+': '+weaponBonusUiText(language,'current')+' '+formatBonus(weaponBonusDisplayPercent(change.beforeBps))+', '+weaponBonusUiText(language,'candidate')+' '+formatBonus(weaponBonusDisplayPercent(change.afterBps))+', '+formatBonus(weaponBonusDisplayDelta(change.deltaBps))+rollQualitySuffix(shown.basisPoints,shown.range)}
       style={[s.rollCompareRow,s.rollCompareRowStack]}>
@@ -379,7 +371,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
      </View>
     </View>
     {bonusChanges.filter(change=>change.before!==change.after).map(change=><View key={change.stat} style={[s.rollCompareRow,compactBonusRows&&s.rollCompareRowStack]}>
-      <Text numberOfLines={language==='de'?undefined:2} style={s.rollStatName}>{language==='de'?weaponBonusStatText(language,change.stat):gl(WEAPON_BONUS_LABELS[change.stat])}</Text>
+      <Text numberOfLines={language==='de'?undefined:2} style={s.rollStatName}>{weaponBonusStatText(language,change.stat)}</Text>
       <View style={s.rollNumbers}>
        <Text style={s.rollBefore}>{formatBonus(bonusPercent(change.before))}</Text>
        <Text style={s.rollArrow}>→</Text>

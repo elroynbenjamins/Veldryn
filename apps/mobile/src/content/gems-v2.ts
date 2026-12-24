@@ -170,9 +170,9 @@ export const GEM_FAMILIES_V2:readonly GemFamilyV2[]=[
 
  {familyId:'effect2_cadence',name:'Cadence',kind:'effect',category:'hybrid',
   values:vals(.004,.005,.006,.0075,.009),unit:'effect',
-  description:'Using varied abilities builds temporary Speed. Alternating offense and defense empowers the next opposite ability.',
-  resonance2:'More temporary Speed stacks and longer alternation window.',
-  resonance3:'Stacks decay one at a time. Alternation grants bonus temporary Speed.',
+  description:'Using different abilities in a row builds temporary Speed stacks. Alternating between offense and defense/support empowers your next opposite ability.',
+  resonance2:'Maximum Speed stacks becomes 4. Alternation window is longer.',
+  resonance3:'Speed stacks fade one at a time instead of all at once. Successful alternation grants a burst of bonus Speed.',
   recommendedClasses:['IRONWARDEN','DAWNKEEPER','HEXWEAVER','KNIFE_DANCER'],
   mergedFrom:['effect_battle_rhythm','effect_flow'],
   sources:['Choir Caverns','Buried Observatory','Party Contracts','Dungeon Marks Shop (Grade I)']},

@@ -29,13 +29,13 @@ export interface GearEvidenceUiV2 {
  readonly affixSources:readonly GearAffixRowV2[];
 }
 const STAT_LABELS:Readonly<Record<string,string>>={
- attackPower:'Attack',healingPower:'Healing',maxHp:'Maximum HP',
- defense:'Defense',accuracy:'Accuracy',evasion:'Evasion',
- haste:'Haste',critChance:'Critical Rate',critMultiplier:'Critical Damage',
+ attackPower:'Attack',healingPower:'Ability Power',maxHp:'Maximum HP',
+ defense:'Defense',accuracy:'Accuracy',evasion:'Dodge chance',
+ haste:'Speed',critChance:'Critical Rate',critMultiplier:'Critical Damage',
  attack_pct:'Attack',defense_pct:'Defense',max_hp_pct:'Maximum HP',
- haste_pp:'Haste',crit_rate_pp:'Critical Rate',crit_damage_pct:'Critical Damage',
+ haste_pp:'Speed',crit_rate_pp:'Critical Rate',crit_damage_pct:'Critical Damage',
  class_healing_pct:'Healing',
- accuracy_pp:'Accuracy',evasion_pp:'Evasion',
+ accuracy_pp:'Accuracy',evasion_pp:'Dodge chance',
  penetration_pp:'Armor Penetration',ward_pp:'Elemental Ward',
  shield_strength_pct:'Shield Strength',hex_potency_pct:'Hex DoT Power',
 };
@@ -74,7 +74,7 @@ export function EquipmentPowerBreakdownV2({
    {affixes.some(a=>['accuracy_pp','evasion_pp','penetration_pp','ward_pp',
      'shield_strength_pct','hex_potency_pct'].includes(a.id))?
      <Text style={[typography.caption,{color:C.muted}]}>
-       Advanced rolls alter hit chance, evasion, armor mitigation, elemental damage,
+       Advanced rolls alter hit chance, dodge, armor mitigation, elemental damage,
        shields or magical damage-over-time. pp means percentage points.
      </Text>:null}
    {evidence.baseSources.length===0?

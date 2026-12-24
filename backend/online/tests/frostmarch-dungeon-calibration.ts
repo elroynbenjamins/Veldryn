@@ -146,7 +146,7 @@ for(const tier of [1,2,3] as const){try{
  assert.ok(Object.values(bossResults).every(row=>row.attempts>=10),'Both bosses need representative coverage in the batch');
  // The same deliberately wide synthetic bands the published regions are guarded by:
  // Tier I welcoming, Tier II accessible, Tier III meaningfully hard but not a dead end.
- const [lower,upper]=tier===1?[.75,1]:tier===2?[.40,.95]:[.15,.8];
+ const [lower,upper]=tier===1?[.75,1]:tier===2?[.55,.95]:[.25,.8];
  const rate=clears/SAMPLES;
  assert.ok(rate>=lower&&rate<=upper,
   `Frostmarch Tier ${tier} clear rate ${clears}/${SAMPLES} (${(rate*100).toFixed(1)}%) fell outside the intended synthetic band ${lower*100}-${upper*100}%`);

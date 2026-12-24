@@ -19,6 +19,19 @@ import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/region
 import type {GameState} from '../src/core/types';
 import {shouldObserveLiveStatTreeV2,type OnlineSnapshot} from '../src/core/online-game-repository';
 
+{
+  const day=86_400_000,now=Date.now(),plain=createCharacter(newGame(0),'IRONWARDEN','Adjusted'),id=plain.character!.id,before=combatPowerRating(plain),cut=100;
+  const adjusted:GameState={...plain,combatPowerAdjustment:{characterId:id,reduction:cut,startsAtMs:now-day,endsAtMs:now+day}},after=combatPowerRating(adjusted);
+  equal(after.total,before.total-cut,'an active adjustment lowers only the rating');
+  equal(after.unadjustedTotal,before.total,'combat scaling keeps the real rating');
+  equal(after.player+after.companion,after.total,'adjusted shares must reconcile');
+  equal(after.rows.reduce((sum,row)=>sum+row.value,0),after.total,'adjusted breakdown must reconcile');
+  equal(JSON.stringify(effectiveStats(adjusted)),JSON.stringify(effectiveStats(plain)),'an adjustment must never change real stats');
+  equal(combatPowerRating({...plain,combatPowerAdjustment:{characterId:id,reduction:cut,startsAtMs:now-2*day,endsAtMs:now-day}}).total,before.total,'an adjustment expires by itself');
+  equal(combatPowerRating({...plain,combatPowerAdjustment:{characterId:'other',reduction:cut,startsAtMs:now-day,endsAtMs:now+day}}).total,before.total,'an adjustment only touches its own character');
+  equal(combatPowerRating({...plain,combatPowerAdjustment:{characterId:id,reduction:9_999_999,startsAtMs:now-day,endsAtMs:now+day}}).total,0,'the rating never goes negative');
+}
+
 const oldSplit=redistributeCompanionCombatPower(7500,2500);
 equal(oldSplit.total,10000,'reweighting must never change total Combat Power');
 equal(oldSplit.player,8200,'a 25% companion share redistributes 7% to personal power');

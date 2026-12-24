@@ -416,11 +416,11 @@ const partyStoryGuides={
  },
  hunt:{
   actions:['Follow the Trail','Flush the Pack','Lay a Scent Decoy','Ready the Alpha Hunt'],
-  preparations:[['Reinforced','Howl Shelters','Defense +2.5%'],['Provisions','Scent Poultices','Haste +1.5%'],['Specialist','Tracking Insight','Accuracy +4%']],
+  preparations:[['Reinforced','Howl Shelters','Defense +2.5%'],['Provisions','Scent Poultices','Speed +1.5%'],['Specialist','Tracking Insight','Accuracy +4%']],
  },
  wards:{
   actions:['Read the Rune Fractures','Silence a Runestone','Ground a Failing Sigil','Ready the Ward Circle'],
-  preparations:[['Reinforced','Grounded Runestone Plates','Defense +4%'],['Provisions','Arcane Recovery Salves','Healing +3%'],['Specialist','Rune Timing Charts','Haste +1.8%']],
+  preparations:[['Reinforced','Grounded Runestone Plates','Defense +4%'],['Provisions','Arcane Recovery Salves','Healing +3%'],['Specialist','Rune Timing Charts','Speed +1.8%']],
  },
  reliquary:{
   actions:['Decipher the Vault Glyphs','Navigate the Mirror Hall','Stabilize the Inner Seal','Ready the Reliquary Entry'],

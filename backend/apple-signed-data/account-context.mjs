@@ -3,6 +3,7 @@
 // verifySession MUST verify JWT signature, issuer, audience, expiry and actual
 // server-owned account recovery status (not user_metadata).
 import {appleDeploymentKnown} from '../supabase/functions/_shared/apple-deployment.mjs';
+import {APPLE_PRODUCTS} from '../supabase/functions/_shared/apple-commerce-policy.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const validUuid=x=>typeof x==='string'&&UUID.test(x);
 const tokenOk=x=>typeof x==='string'&&/^[A-Za-z0-9_.-]{1,16384}$/.test(x);
@@ -61,7 +62,7 @@ export function createAppleBillingAccountPort({config,db,verifySession,now=Date.
  async function readContext(owner,productId){
   if(!validUuid(owner?.accountId)||!validUuid(owner?.sessionId)||!validUuid(owner?.expectedAppAccountToken)||
    owner.live!==true||owner.writeFenced!==false||owner.recoverable!==true||
-   (productId!==undefined&&!['vip','vipplus','Supporter'].includes(productId)))fail();
+   (productId!==undefined&&!Object.hasOwn(APPLE_PRODUCTS,productId)))fail();
   const row=await context(owner.accountId,owner.sessionId);
   if(row.app_account_token!==owner.expectedAppAccountToken)fail();
   // No checkout or restore until all three release attestations are present.

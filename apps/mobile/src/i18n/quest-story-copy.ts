@@ -1,3 +1,5 @@
+import {idText} from './indonesian';
+import {portuguese} from './pt-br';
 import type {Language} from './languages';
 import type {QuestActDef,QuestDef} from '../content/quests';
 import {rebasedCombatLevelFromLegacyLevel as rebaseLevel} from '../core/progression';
@@ -12,7 +14,7 @@ import {withRebasedLevels} from './quest-level-copy';
 type EightLanguages=readonly [string,string,string,string,string,string,string,string];
 type StoryField='name'|'description'|'story';
 const intoIronwoodLevel=rebaseLevel(10);
-const languageColumn:Record<Language,number>={en:0,de:1,es:2,nl:3,it:4,fr:5,ru:6,tr:7};
+const languageColumn:Record<Language,number>={en:0,de:1,es:2,nl:3,it:4,fr:5,ru:6,tr:7,id:0,pt:0};
 export const chapterOneActCopy={
   1:{
   "name": [
@@ -205,20 +207,22 @@ const localizedActCopy={1:chapterOneActCopy[1],2:chapterTwoActCopy[2],3:chapterT
 const localizedQuestCopy:Record<string,Record<StoryField,EightLanguages>>={...chapterOneQuestCopy,...chapterTwoQuestCopy,...chapterThreeQuestCopy};
 
 export function localizedQuestActText(language:Language,act:QuestActDef,field:'name'|'subtitle'):string{
+  if(language==='id')return idText(act[field]);
   if(!Object.prototype.hasOwnProperty.call(localizedActCopy,act.act))return act[field];
   const row=localizedActCopy[act.act as keyof typeof localizedActCopy][field];
-  return row[0]===act[field]?row[languageColumn[language]]:act[field];
+  return row[0]===act[field]?(language==='pt'?portuguese(row[0]):row[languageColumn[language]]):act[field];
 }
 const firstScoutCopy:Partial<Record<StoryField,EightLanguages>>={
  description:["Send a companion to Greenfields and collect their first exploration report.","Schicke einen Begleiter nach Greenfields und hole seinen ersten Erkundungsbericht ab.","Envía un compañero a Greenfields y recoge su primer informe de exploración.","Stuur een metgezel naar Greenfields en haal het eerste verkenningsrapport op.","Invia un compagno a Greenfields e ritira il suo primo rapporto di esplorazione.","Envoyez un compagnon à Greenfields et récupérez son premier rapport d'exploration.","Отправьте спутника в Greenfields и заберите его первый отчёт о разведке.","Bir yoldaşı Greenfields'e gönder ve ilk keşif raporunu al."],
  story:["An idle companion can discover new routes and encounters while you hunt, gather or craft. Collect the first report to complete this quest. Silverbrook and Ironwood are later discoveries, with separate access requirements.","Ein freier Begleiter kann neue Routen und Begegnungen entdecken, während du jagst, sammelst oder herstellst. Hole den ersten Bericht ab, um diese Aufgabe abzuschließen. Silverbrook und Ironwood sind spätere Entdeckungen mit eigenen Zugangsvoraussetzungen.","Un compañero libre puede descubrir rutas y encuentros mientras cazas, recolectas o fabricas. Recoge el primer informe para completar la misión. Silverbrook e Ironwood tienen sus propios requisitos de acceso.","Een beschikbare metgezel kan nieuwe routes en ontmoetingen ontdekken terwijl je jaagt, verzamelt of voorwerpen maakt. Haal het eerste rapport op om deze missie te voltooien. Silverbrook en Ironwood ontdek je later; ze hebben eigen toegangsvereisten.","Un compagno libero può scoprire percorsi e incontri mentre cacci, raccogli o crei oggetti. Ritira il primo rapporto per completare la missione. Silverbrook e Ironwood hanno requisiti di accesso separati.","Un compagnon disponible peut découvrir des routes et des rencontres pendant que vous chassez, récoltez ou fabriquez. Récupérez le premier rapport pour terminer cette quête. Silverbrook et Ironwood seront découverts plus tard, avec leurs propres conditions d'accès.","Свободный спутник может открывать новые маршруты и встречи, пока вы охотитесь, собираете ресурсы или создаёте предметы. Заберите первый отчёт, чтобы завершить задание. Silverbrook и Ironwood имеют отдельные требования доступа.","Boştaki bir yoldaş sen avlanırken, kaynak toplarken veya eşya üretirken yeni rotalar ve karşılaşmalar keşfedebilir. Görevi bitirmek için ilk raporu al. Silverbrook ve Ironwood daha sonra kendi erişim koşullarıyla açılır."],
 };
 export function localizedQuestStoryText(language:Language,quest:Pick<QuestDef,'id'|StoryField>,field:StoryField):string{
+  if(language==='id')return idText(quest[field]);
   if(!Object.prototype.hasOwnProperty.call(localizedQuestCopy,quest.id))return quest[field];
   const variant=quest.id==='QST_003'?firstScoutCopy[field]:undefined;
-  if(variant?.[0]===quest[field])return variant[languageColumn[language]];
+  if(variant?.[0]===quest[field])return language==='pt'?portuguese(variant[0]):variant[languageColumn[language]];
   const row=localizedQuestCopy[quest.id][field];
-  return row[0]===quest[field]?row[languageColumn[language]]:quest[field];
+  return row[0]===quest[field]?(language==='pt'?portuguese(row[0]):row[languageColumn[language]]):quest[field];
 }
 /** Search both the existing English catalog and reviewed localized chapter prose.
  * Never translate names passed to the search or change Journal status filtering.

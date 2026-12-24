@@ -38,7 +38,7 @@ test('one app-scoped provider owns native listeners, real localized prices and e
  const native=read('online/apple-native-purchase.ts');
  assert.match(native,/sync:async\(\)=>syncIOS\(\)/);
  assert.match(native,/getPendingTransactionsIOS\(\)/);
- assert.match(native,/fetchProducts\(\{skus:\['Supporter'\],type:'subs'\}\)/);
+ assert.match(native,/fetchProducts\(\{skus:\[\.\.\.APPLE_SUBSCRIPTION_PRODUCT_IDS\],type:'subs'\}\)/);
  assert.match(native,/p.displayPrice/);
  assert.match(read('components/AppleCommercePanel.tsx'),/useApplePurchaseRuntime\(\)/);
 });

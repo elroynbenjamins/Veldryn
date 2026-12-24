@@ -2,6 +2,7 @@
 // The status is from an authenticated, server-initiated Apple API response;
 // transaction and renewal are independently verified signed payloads.
 import {appleDeploymentKnown,appleEnvironmentKnown} from './apple-deployment.mjs';
+import {isAppleSupporterProduct} from './apple-commerce-policy.mjs';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const tid=x=>typeof x==='string'&&/^[0-9]{1,32}$/.test(x);
 const ms=x=>Number.isSafeInteger(x)&&x>0;
@@ -15,8 +16,8 @@ export function reconcileAppleSupporter(previous,input,context){
  const {accountId,appAccountToken,originalTransactionId,now}=context;
  const {transaction:t,renewal:r,status,requestSequence,observedAt}=input??{};
  if(typeof accountId!=='string'||!uuid.test(accountId)||typeof appAccountToken!=='string'||!uuid.test(appAccountToken)||!tid(originalTransactionId)||!ms(now)||!ms(requestSequence)||!ms(observedAt)||observedAt>now||now-observedAt>300000)fail('invalid_context');
- if(!t||t.store!=='apple'||!appleEnvironmentKnown(t.environment)||t.productId!=='Supporter'||t.canonicalId!=='supporter_monthly'||t.originalTransactionId!==originalTransactionId||t.appAccountToken!==appAccountToken.toLowerCase()||!tid(t.transactionId)||!ms(t.purchaseDate)||!ms(t.expiresDate)||t.expiresDate<=t.purchaseDate||!ms(t.signedDate)||t.signedDate<t.purchaseDate||t.signedDate>now+60000||t.purchaseDate>now|| (t.revocationDate!==null&&(!ms(t.revocationDate)||t.revocationDate<t.purchaseDate||t.revocationDate>t.signedDate)))fail('transaction_binding');
- if(!r||r.environment!==t.environment||r.originalTransactionId!==originalTransactionId||r.productId!=='Supporter'||r.autoRenewProductId!=='Supporter'||![0,1].includes(r.autoRenewStatus)||!ms(r.signedDate)||r.signedDate>now+60000||(r.appAccountToken!==undefined&&(typeof r.appAccountToken!=='string'||r.appAccountToken.toLowerCase()!==appAccountToken.toLowerCase())))fail('renewal_binding');
+ if(!t||t.store!=='apple'||!appleEnvironmentKnown(t.environment)||!isAppleSupporterProduct(t.productId)||t.canonicalId!=='supporter_monthly'||t.originalTransactionId!==originalTransactionId||t.appAccountToken!==appAccountToken.toLowerCase()||!tid(t.transactionId)||!ms(t.purchaseDate)||!ms(t.expiresDate)||t.expiresDate<=t.purchaseDate||!ms(t.signedDate)||t.signedDate<t.purchaseDate||t.signedDate>now+60000||t.purchaseDate>now|| (t.revocationDate!==null&&(!ms(t.revocationDate)||t.revocationDate<t.purchaseDate||t.revocationDate>t.signedDate)))fail('transaction_binding');
+ if(!r||r.environment!==t.environment||r.originalTransactionId!==originalTransactionId||r.productId!==t.productId||!isAppleSupporterProduct(r.autoRenewProductId)||![0,1].includes(r.autoRenewStatus)||!ms(r.signedDate)||r.signedDate>now+60000||(r.appAccountToken!==undefined&&(typeof r.appAccountToken!=='string'||r.appAccountToken.toLowerCase()!==appAccountToken.toLowerCase())))fail('renewal_binding');
  if(!Object.values(APPLE_SUBSCRIPTION_STATUS).includes(status))fail('unknown_status');
  if(status===5&&t.revocationDate===null)fail('inconsistent_revocation');
  if(status!==5&&t.revocationDate!==null)fail('inconsistent_revocation');

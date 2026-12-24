@@ -364,8 +364,8 @@ var EVENT_IDENTITY_COPY = {
   EVT_UNIT_007: { activeName: "Veil Rend", activeDescription: "A shadow strike with strong finishing pressure against weakened enemies.", activeKind: "damage", activeValue: 1.08, passiveKind: "execute", passiveValue: 0.07, passiveDescription: "Veil Hunter: dangerous against low-health targets.", bondName: "Deep Gloom", bondKind: "execute", bondValue: 0.03, bondDescription: "Bond 10 sharpens Veil Hound finishers." },
   EVT_UNIT_008: { activeName: "Hollow Ward", activeDescription: "Raises a heavy ward that reduces incoming pressure and protects the front line.", activeKind: "damage_reduction", activeValue: 0.07, passiveKind: "damage_reduction", passiveValue: 0.04, passiveDescription: "Hollow Armor: steadier mitigation during prolonged fights.", bondName: "Unbroken Ward", bondKind: "damage_reduction", bondValue: 0.03, bondDescription: "Bond 10 strengthens Hollow Knightling mitigation." },
   EVT_UNIT_011: { activeName: "Lantern Grace", activeDescription: "Restores the weakest ally and briefly accelerates recovery cadence.", activeKind: "utility", activeValue: 0.05, passiveKind: "haste", passiveValue: 0.025, passiveDescription: "Wardlight: slightly faster support cadence.", bondName: "Last Lantern", bondKind: "utility", bondValue: 0.04, bondDescription: "Bond 10 strengthens Lantern Keeper restorative support." },
-  EVT_UNIT_009: { activeName: "Frostbell Cycle", activeDescription: "Heals the lowest-HP ally below 80% HP and reduces damage taken by 2.5% for 4s.", activeKind: "heal", activeValue: 0.05, passiveKind: "cooldown_reduction", passiveValue: 0.12, passiveDescription: "Winter Cadence: 12% shorter base cooldown; +1% companion haste in standalone combat.", bondName: "Grand Bell", bondKind: "heal", bondValue: 0.04, bondDescription: "Grand Bell: +4% Frostbell Cycle healing." },
-  EVT_UNIT_012: { activeName: "Rimeshard Mark", activeDescription: "Claw strike; the target takes 2.5% more damage for 5s.", activeKind: "damage", activeValue: 1.06, passiveKind: "haste", passiveValue: 0.01, passiveDescription: "Aurora Pursuit: +1% companion haste in standalone combat.", bondName: "Shattering Trail", bondKind: "damage", bondValue: 0.03, bondDescription: "Shattering Trail: +3% Rimeshard Mark damage." },
+  EVT_UNIT_009: { activeName: "Frostbell Cycle", activeDescription: "Heals the lowest-HP ally below 80% HP and reduces damage taken by 2.5% for 4s.", activeKind: "heal", activeValue: 0.05, passiveKind: "cooldown_reduction", passiveValue: 0.12, passiveDescription: "Winter Cadence: 12% shorter base cooldown; +1% companion Speed in standalone combat.", bondName: "Grand Bell", bondKind: "heal", bondValue: 0.04, bondDescription: "Grand Bell: +4% Frostbell Cycle healing." },
+  EVT_UNIT_012: { activeName: "Rimeshard Mark", activeDescription: "Claw strike; the target takes 2.5% more damage for 5s.", activeKind: "damage", activeValue: 1.06, passiveKind: "haste", passiveValue: 0.01, passiveDescription: "Aurora Pursuit: +1% companion Speed in standalone combat.", bondName: "Shattering Trail", bondKind: "damage", bondValue: 0.03, bondDescription: "Shattering Trail: +3% Rimeshard Mark damage." },
   EVT_UNIT_013: { activeName: "Hearthguard Aegis", activeDescription: "Shields the owner (self in standalone combat) and reflects 10% of absorbed damage.", activeKind: "shield", activeValue: 0.052, passiveKind: "damage_reduction", passiveValue: 0.01, passiveDescription: "Woolen Bulwark: +1% companion defense in standalone combat.", bondName: "Hearthbound Vow", bondKind: "shield", bondValue: 0.04, bondDescription: "Hearthbound Vow: +4% shield strength and +5 percentage points of absorbed-damage reflection." },
   EVT_UNIT_010: { activeName: "Caravan Formation", activeDescription: "A flexible restorative support pulse with modest defensive and tempo advantages.", activeKind: "utility", activeValue: 0.05, passiveKind: "haste", passiveValue: 0.02, passiveDescription: "Roadwise: slightly faster support cadence.", bondName: "Long Road", bondKind: "cooldown_reduction", bondValue: 0.04, bondDescription: "Bond 10 shortens Caravan Sentinel support cycles." }
 };
@@ -548,7 +548,7 @@ var ASTERFALL_COMPANIONS = [
   { id: "UNIT_002", name: "Runebound Sentry", description: "Smooths solo and boss damage spikes.", archetype: "Guardian", role: "tank", rarity: "standard", origin: ASTER, unlockRequirements: [req("achievement", "Defeat 100 Old Mines enemies", "OLD_MINES_KILLS", 100)], baseStats: { hp: 260, power: 14, defense: 24, attackSpeed: 2.6 }, activeAbility: ability("UABL_002", "Rune Brace", "Shields the owner and briefly reduces damage taken; part of the shield reflects hits.", 24, "Owner", "shield", 0.06, 1e-3), passiveAbility: passive("damage_reduction", 0.02, "Runic Guard: Rune Brace adds short-duration damage protection."), bondTrait: trait("BOND_002", "Carved Shelter", "shield", 0.04, "Bond 10 strengthens Rune Brace and its shield reflection."), ascensionMaterialId: "RUNEBOUND_CORE" },
   { id: "UNIT_003", name: "Silverbrook Sprite", description: "Small restorative and tempo support.", archetype: "Support", role: "support", rarity: "standard", origin: ASTER, unlockRequirements: [req("skill_level", "Reach Fishing 8", "fishing", 8), req("collection", "Fish at both early Silverbrook pools", "SILVERBROOK_NODES", 2)], baseStats: { hp: 150, power: 12, defense: 10, attackSpeed: 2.2 }, activeAbility: ability("UABL_003", "Silver Current", "Restores the weakest ally and adds a short regeneration effect.", 24, "Lowest-HP ally", "heal", 0.04, 1e-3), passiveAbility: passive("heal", 5e-3, "Flowing Current: healing continues briefly after the initial pulse."), bondTrait: trait("BOND_003", "Deep Current", "heal", 0.05, "Bond 10 strengthens Silver Current healing."), ascensionMaterialId: "WISP_DUST" },
   { id: "UNIT_004", name: "Briarhorn Cub", description: "Durable-target pressure through mild defense shred.", archetype: "Bruiser", role: "damage", rarity: "rare", origin: ASTER, unlockRequirements: [req("monster_mastery", "Reach Forest Troll Mastery 20", "FOREST_TROLL", 20)], baseStats: { hp: 230, power: 25, defense: 18, attackSpeed: 2.4 }, activeAbility: ability("UABL_004", "Briar Charge", "Strikes and briefly exposes the enemy to additional incoming damage.", 20, "Priority target", "damage", 1.2, 6e-3, { secondaryValue: 0.035, durationSeconds: 5 }), passiveAbility: passive("defense_shred", 0.035, "Barkbreaker: Briar Charge makes a struck enemy more vulnerable for 5 seconds."), bondTrait: trait("BOND_004", "Rootbreaker", "damage", 0.04, "Bond 10 further increases Briar Charge damage."), ascensionMaterialId: "THORN_SAP" },
-  { id: "UNIT_005", name: "Lantern Wisp", description: "Interrupt-focused co-op helper.", archetype: "Disruptor", role: "support", rarity: "rare", origin: ASTER, unlockRequirements: [req("monster_mastery", "Reach Lantern Wretch Mastery 20", "LANTERN_WRETCH", 20)], baseStats: { hp: 145, power: 18, defense: 11, attackSpeed: 2 }, activeAbility: ability("UABL_005", "Lantern Snuff", "Interrupts an interruptible enemy cast; deals damage in companion-only combat.", 24, "Casting enemy", "interrupt", 0.55, 4e-3), passiveAbility: passive("haste", 0.015, "Flicker Sense: a small owner Haste bonus remains useful even when enemies cannot be interrupted."), bondTrait: trait("BOND_005", "Afterglow", "cooldown_reduction", 0.06, "Bond 10 shortens the Lantern Snuff cooldown."), ascensionMaterialId: "LANTERNSTEEL_SHARD" },
+  { id: "UNIT_005", name: "Lantern Wisp", description: "Interrupt-focused co-op helper.", archetype: "Disruptor", role: "support", rarity: "rare", origin: ASTER, unlockRequirements: [req("monster_mastery", "Reach Lantern Wretch Mastery 20", "LANTERN_WRETCH", 20)], baseStats: { hp: 145, power: 18, defense: 11, attackSpeed: 2 }, activeAbility: ability("UABL_005", "Lantern Snuff", "Interrupts an interruptible enemy cast; deals damage in companion-only combat.", 24, "Casting enemy", "interrupt", 0.55, 4e-3), passiveAbility: passive("haste", 0.015, "Flicker Sense: a small owner Speed bonus remains useful even when enemies cannot be interrupted."), bondTrait: trait("BOND_005", "Afterglow", "cooldown_reduction", 0.06, "Bond 10 shortens the Lantern Snuff cooldown."), ascensionMaterialId: "LANTERNSTEEL_SHARD" },
   { id: "UNIT_006", name: "Oathbound Page", description: "Boss-progression defensive companion.", archetype: "Guardian", role: "tank", rarity: "rare", origin: ASTER, unlockRequirements: [req("boss_kills", "Defeat The Fallen Knight once", "FALLEN_KNIGHT", 1)], baseStats: { hp: 290, power: 16, defense: 25, attackSpeed: 2.8 }, activeAbility: ability("UABL_006", "Page's Vow", "Creates a protective barrier and briefly reduces incoming damage.", 24, "Owner", "shield", 0.05, 1e-3), passiveAbility: passive("damage_reduction", 0.03, "Oathkeeper: the active vow briefly reinforces the owner after shielding."), bondTrait: trait("BOND_006", "Renewed Vow", "shield", 0.05, "Bond 10 improves the strength of every Vow shield."), ascensionMaterialId: "OATHGLASS_SHARD" },
   { id: "UNIT_007", name: "Gloamknife Shade", description: "Fast rare-target cleanup and execute pressure.", archetype: "Assassin", role: "damage", rarity: "elite", origin: ASTER, unlockRequirements: [req("monster_mastery", "Reach Gloam Mite Mastery 20", "GLOAM_MITE", 20)], baseStats: { hp: 155, power: 29, defense: 10, attackSpeed: 1.7 }, activeAbility: ability("UABL_007", "Gloamstep", "A decisive strike with bonus damage below 30% enemy HP.", 20, "Priority target", "damage", 1.45, 5e-3, { secondaryValue: 0.1 }), passiveAbility: passive("execute", 0.1, "Veiled Edge: Gloamstep is particularly effective against wounded targets.", "target_hp_below_30"), bondTrait: trait("BOND_007", "Final Shadow", "execute", 0.05, "Bond 10 adds another finishing bonus to Gloamstep."), ascensionMaterialId: "GLOAM_DUST" },
   { id: "UNIT_008", name: "Dawnwing", description: "Long-form group sustain.", archetype: "Support", role: "support", rarity: "elite", origin: ASTER, unlockRequirements: [req("skill_level", "Reach Faith 30", "faith", 30)], baseStats: { hp: 180, power: 14, defense: 14, attackSpeed: 2.3 }, activeAbility: ability("UABL_008", "Dawn Pinion", "Protects a low-HP ally and removes damaging periodic effects.", 24, "Lowest-HP ally", "shield", 0.04, 1e-3), passiveAbility: passive("cleanse", 1, "Warm Light: Dawn Pinion can remove damage-over-time effects from its protected ally."), bondTrait: trait("BOND_008", "Second Dawn", "shield", 0.06, "Bond 10 strengthens Dawn Pinion shielding."), ascensionMaterialId: "OATHGLASS_FRAGMENT" },
@@ -786,8 +786,8 @@ var MOBILE_GEM_FAMILIES_V1 = [
   { familyId: "effect_renewal", name: "Renewal", kind: "effect", category: "support", values: vals(0.01, 0.0125, 0.015, 0.0175, 0.02), unit: "effect", description: "Direct healing leaves a small heal-over-time effect.", resonance2: "Renewal lasts longer and heals more.", resonance3: "Two Renewals may coexist on a target.", recommendedClasses: ["DAWNKEEPER"], sources: ["Choir Caverns"] },
   { familyId: "effect_shared_resolve", name: "Shared Resolve", kind: "effect", category: "support", values: vals(25e-4, 3e-3, 35e-4, 4e-3, 5e-3), unit: "effect", description: "Buffing or shielding another player grants temporary healing and shielding strength.", resonance2: "Shared Resolve lasts longer.", resonance3: "Maximum stacks becomes 3.", recommendedClasses: ["DAWNKEEPER", "STONECALLER"], sources: ["Choir Caverns"] },
   { familyId: "effect_sustenance", name: "Sustenance", kind: "effect", category: "hybrid", values: vals(15e-4, 2e-3, 25e-4, 3e-3, 35e-4), unit: "effect", description: "Defeating enemies restores a small amount of Max HP.", resonance2: "Elite and Champion kills restore triple.", resonance3: "Excess healing becomes a small barrier.", recommendedClasses: ["DREADGUARD"], sources: ["Saffron Gate", "Whitepine Hunt"] },
-  { familyId: "effect_battle_rhythm", name: "Battle Rhythm", kind: "effect", category: "hybrid", values: vals(5e-3, 65e-4, 8e-3, 95e-4, 0.011), unit: "effect", description: "Alternating offensive and defensive/support abilities empowers the next opposite category.", resonance2: "The alternation window becomes longer.", resonance3: "Successful alternation briefly grants temporary Speed.", recommendedClasses: ["IRONWARDEN", "DAWNKEEPER"], sources: ["Choir Caverns"] },
-  { familyId: "effect_flow", name: "Flow", kind: "effect", category: "hybrid", values: vals(1e-3, 15e-4, 2e-3, 25e-4, 3e-3), unit: "effect", description: "Using different abilities consecutively builds temporary Speed.", resonance2: "Maximum Flow stacks becomes 4.", resonance3: "Flow decays one stack at a time.", recommendedClasses: ["HEXWEAVER", "KNIFE_DANCER", "DAWNKEEPER"], legacyEffect: "combat_speed", sources: ["Buried Observatory", "Party Contracts"] },
+  { familyId: "effect_battle_rhythm", name: "Battle Rhythm", kind: "effect", category: "hybrid", values: vals(5e-3, 65e-4, 8e-3, 95e-4, 0.011), unit: "effect", description: "Alternating between offense and defense/support empowers your next opposite ability.", resonance2: "Alternation window is longer.", resonance3: "Successful alternation grants a burst of bonus Speed.", recommendedClasses: ["IRONWARDEN", "DAWNKEEPER"], sources: ["Choir Caverns"] },
+  { familyId: "effect_flow", name: "Flow", kind: "effect", category: "hybrid", values: vals(1e-3, 15e-4, 2e-3, 25e-4, 3e-3), unit: "effect", description: "Using different abilities in a row builds temporary Speed stacks.", resonance2: "Maximum Speed stacks becomes 4.", resonance3: "Speed stacks fade one at a time instead of all at once.", recommendedClasses: ["HEXWEAVER", "KNIFE_DANCER", "DAWNKEEPER"], legacyEffect: "combat_speed", sources: ["Buried Observatory", "Party Contracts"] },
   { familyId: "effect_opportunist", name: "Opportunist", kind: "effect", category: "hybrid", values: vals(7e-3, 9e-3, 0.011, 0.013, 0.015), unit: "effect", description: "Applying a new Mark/debuff/control effect empowers the next direct hit.", resonance2: "Per-target cooldown becomes shorter.", resonance3: "A critical empowered hit extends the triggering effect once.", recommendedClasses: ["HEXWEAVER", "WAYFINDER"], sources: ["Mirage Basin", "Mirage Well", "Party Contracts"] }
 ];
 var RAW_GEM_ITEMS_V1 = MOBILE_GEM_FAMILIES_V1.flatMap((family) => [1, 2, 3, 4, 5].map((grade) => ({
@@ -1089,9 +1089,9 @@ var GEM_FAMILIES_V2 = [
     category: "hybrid",
     values: vals2(4e-3, 5e-3, 6e-3, 75e-4, 9e-3),
     unit: "effect",
-    description: "Using varied abilities builds temporary Speed. Alternating offense and defense empowers the next opposite ability.",
-    resonance2: "More temporary Speed stacks and longer alternation window.",
-    resonance3: "Stacks decay one at a time. Alternation grants bonus temporary Speed.",
+    description: "Using different abilities in a row builds temporary Speed stacks. Alternating between offense and defense/support empowers your next opposite ability.",
+    resonance2: "Maximum Speed stacks becomes 4. Alternation window is longer.",
+    resonance3: "Speed stacks fade one at a time instead of all at once. Successful alternation grants a burst of bonus Speed.",
     recommendedClasses: ["IRONWARDEN", "DAWNKEEPER", "HEXWEAVER", "KNIFE_DANCER"],
     mergedFrom: ["effect_battle_rhythm", "effect_flow"],
     sources: ["Choir Caverns", "Buried Observatory", "Party Contracts", "Dungeon Marks Shop (Grade I)"]
@@ -44090,6 +44090,9 @@ function equipmentV2QualityMultiplier(quality) {
   if (!Number.isInteger(quality) || quality < 0 || quality > 100) throw new Error("Quality must be an integer 0..100");
   return 0.75 + quality * 5e-3;
 }
+function equipmentV2StatBudget(stats6) {
+  return stats6.attack + stats6.defense + stats6.hp / EQUIPMENT_V2_HP_PER_BUDGET_POINT;
+}
 
 // ../apps/mobile/src/content/equipment-v2-shared-offhand-contract.ts
 var EQ2_SHARED_OFFHAND_TIERS = [1, 2, 3, 4, 5];
@@ -44130,6 +44133,15 @@ function sharedOffhandBaseStats(tier, profile, quality = 50, rarityMultiplier = 
   const budget = sharedOffhandBudget(tier) * equipmentV2QualityMultiplier(quality) * rarityMultiplier;
   const [attack, defense, health] = profile === "attack" ? [1, 0, 0] : profile === "attack_defense" ? [0.6, 0.4, 0] : profile === "attack_health" ? [0.6, 0, 0.4] : profile === "defense_health" ? [0, 2 / 3, 1 / 3] : profile === "health" ? [0, 0, 1] : [0, 1, 0];
   return { attack: budget * attack, defense: budget * defense, hp: budget * health * EQUIPMENT_V2_HP_PER_BUDGET_POINT };
+}
+function sharedOffhandWeaponBudget(tier) {
+  return EQUIPMENT_V2_T1_SLOT_BUDGET.weapon * tier * EQUIPMENT_V2_TIER_BUDGET_FACTOR;
+}
+function sharedOffhandCutoverWeaponStats(tier, profile, sourcePremium = 1) {
+  if (!EQ2_SHARED_OFFHAND_TIERS.includes(tier) || !Number.isFinite(sourcePremium) || sourcePremium < 1) throw new Error("invalid_weapon_cutover_parameters");
+  const budget = sharedOffhandWeaponBudget(tier) * sourcePremium;
+  const [attack, defense, health] = profile === "attack" ? [1, 0, 0] : profile === "attack_defense" ? [0.6, 0.4, 0] : profile === "attack_health" ? [0.6, 0, 0.4] : profile === "defense_health" ? [0, 2 / 3, 1 / 3] : profile === "health" ? [0, 0, 1] : [0, 1, 0];
+  return { attack: Math.round(budget * attack), defense: Math.round(budget * defense), hp: Math.round(budget * health * EQUIPMENT_V2_HP_PER_BUDGET_POINT) };
 }
 var sharedOffhandById = new Map(EQ2_SHARED_OFFHAND_CANDIDATES.map((p) => [p.id, p]));
 function sharedOffhandCandidateById(id2) {
@@ -44679,21 +44691,21 @@ var EQUIPMENT_V2_CLASS_WEAPONS = [
     "name": "Chained Scourge",
     "weaponKind": "chain",
     "profile": "attack_health",
-    "hands": "one"
+    "hands": "two"
   },
   {
     "classId": "WAYFINDER",
     "name": "Wayfinder Bow",
     "weaponKind": "bow",
     "profile": "attack",
-    "hands": "one"
+    "hands": "two"
   },
   {
     "classId": "RAVAGER",
     "name": "Ravager Greatblade",
     "weaponKind": "greatblade",
     "profile": "attack",
-    "hands": "one"
+    "hands": "two"
   },
   {
     "classId": "HEXWEAVER",
@@ -44707,7 +44719,7 @@ var EQUIPMENT_V2_CLASS_WEAPONS = [
     "name": "Knife Dancer Blades",
     "weaponKind": "blades",
     "profile": "attack",
-    "hands": "one"
+    "hands": "dual"
   },
   {
     "classId": "DAWNKEEPER",
@@ -44721,7 +44733,7 @@ var EQUIPMENT_V2_CLASS_WEAPONS = [
     "name": "Stonecaller Staff",
     "weaponKind": "staff",
     "profile": "attack_health",
-    "hands": "one"
+    "hands": "two"
   }
 ];
 var EQUIPMENT_V2_CLASS_ALT_WEAPONS = [
@@ -44786,7 +44798,7 @@ var ROLE_BY_CLASS = {
   DAWNKEEPER: "support",
   STONECALLER: "support"
 };
-var ONE_HANDED = new Set(EQUIPMENT_V2_CLASS_WEAPONS.map((w) => w.classId));
+var ONE_HANDED = new Set(EQUIPMENT_V2_CLASS_WEAPONS.filter((w) => w.hands === "one").map((w) => w.classId));
 var EQ2_DUNGEON_WEAPON_PIECES_V2 = DUNGEONS.flatMap((d) => EQUIPMENT_V2_CLASS_WEAPONS.flatMap((archetype) => {
   const classId = archetype.classId, names = NAMES[d.key][classId], role2 = ROLE_BY_CLASS[classId];
   const rows3 = [[
@@ -44821,7 +44833,7 @@ function eq2DungeonWeaponArchetype(itemId) {
   const match = /^EQ2_DUNGEON_[A-Z0-9_]*?_T[1-5]_WEAPON_([A-Z_]+)$/.exec(itemId);
   if (!match) return void 0;
   const archetype = EQUIPMENT_V2_CLASS_WEAPONS.find((w) => w.classId === match[1]);
-  return archetype ? { profile: archetype.profile, hands: "one" } : void 0;
+  return archetype ? { profile: archetype.profile, hands: archetype.hands } : void 0;
 }
 
 // ../apps/mobile/src/content/equipment-v2-dungeon-armour.ts
@@ -44930,6 +44942,16 @@ var catalogueProfiles = new Map([
     p.profile
   ]))
 ]);
+var catalogueWeaponHands = new Map([
+  ...EQUIPMENT_V2_CLASS_WEAPONS.flatMap((p) => [1, 2, 3, 4, 5].map((tier) => [
+    "EQ2_WEAPON_T" + tier + "_" + p.classId,
+    p.hands
+  ])),
+  ...EQUIPMENT_V2_CLASS_ALT_WEAPONS.flatMap((p) => [1, 2, 3, 4, 5].map((tier) => [
+    "EQ2_ALT_WEAPON_T" + tier + "_" + p.classId,
+    p.hands
+  ]))
+]);
 function workshopProfileV2(piece) {
   const shared = sharedOffhandCandidateById(piece.id);
   if (shared) return shared.profile;
@@ -44942,7 +44964,9 @@ function workshopProfileV2(piece) {
 function workshopStatsV2(piece, quality) {
   const shared = sharedOffhandCandidateById(piece.id);
   if (shared) return sharedOffhandBaseStats(shared.tier, shared.profile, quality);
-  const total = EQUIPMENT_V2_T1_SLOT_BUDGET[piece.slot] * piece.tier * EQUIPMENT_V2_TIER_BUDGET_FACTOR * equipmentV2QualityMultiplier(quality) * (piece.rare ? EQ2_RARE_SET_STAT_MULTIPLIER : 1) * (piece.dungeon ? EQ2_DUNGEON_SET_STAT_MULTIPLIER : 1);
+  const hands = piece.slot === "weapon" ? catalogueWeaponHands.get(piece.id) ?? eq2DungeonWeaponArchetype(piece.id)?.hands : void 0;
+  const handBudget = hands && hands !== "one" ? (EQUIPMENT_V2_T1_SLOT_BUDGET.weapon + EQUIPMENT_V2_T1_SLOT_BUDGET.offhand) / EQUIPMENT_V2_T1_SLOT_BUDGET.weapon : 1;
+  const total = EQUIPMENT_V2_T1_SLOT_BUDGET[piece.slot] * piece.tier * EQUIPMENT_V2_TIER_BUDGET_FACTOR * equipmentV2QualityMultiplier(quality) * (piece.rare ? EQ2_RARE_SET_STAT_MULTIPLIER : 1) * (piece.dungeon ? EQ2_DUNGEON_SET_STAT_MULTIPLIER : 1) * handBudget;
   const p = piece.profile, split = p === "attack" ? [1, 0, 0] : p === "defense" ? [0, 1, 0] : p === "health" ? [0, 0, 1] : p === "attack_defense" ? [0.6, 0.4, 0] : p === "attack_health" ? [0.6, 0, 0.4] : [0, 2 / 3, 1 / 3];
   return { attack: total * split[0], defense: total * split[1], hp: total * split[2] * EQUIPMENT_V2_HP_PER_BUDGET_POINT };
 }
@@ -45751,6 +45775,24 @@ function companionCombatContribution(state) {
 }
 var COMBAT_COMPANION_IDS = COMBAT_COMPANIONS.map((entry2) => entry2.id);
 
+// ../apps/mobile/src/core/combat-power-adjustment.ts
+function parseCombatPowerAdjustment(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return void 0;
+  const { characterId, reduction, startsAtMs, endsAtMs } = value;
+  if (typeof characterId !== "string" || !characterId || !Number.isSafeInteger(reduction) || reduction <= 0 || !Number.isFinite(startsAtMs) || !Number.isFinite(endsAtMs) || endsAtMs <= startsAtMs) return void 0;
+  return { characterId, reduction, startsAtMs, endsAtMs };
+}
+function activeCombatPowerReduction(state, nowMs = Date.now()) {
+  const adjustment = parseCombatPowerAdjustment(state.combatPowerAdjustment);
+  return adjustment && adjustment.characterId === state.character?.id && nowMs >= adjustment.startsAtMs && nowMs < adjustment.endsAtMs ? adjustment.reduction : 0;
+}
+
+// ../apps/mobile/src/core/equipment-class-compatibility.ts
+function equipmentClassCompatible(item, classId) {
+  if (item.classRestriction && item.classRestriction !== classId) return false;
+  return item.classRestrictions == null || classId !== void 0 && item.classRestrictions.some((allowed2) => allowed2 === classId);
+}
+
 // ../apps/mobile/src/core/account-exploration-progress.ts
 init_progression();
 function normalizeAccountExplorationProgress(value) {
@@ -46102,16 +46144,16 @@ var WEAPON_BONUS_LABELS = {
   maxHp: "Max HP",
   armor: "Armor",
   ward: "Ward",
-  tenacity: "Tenacity",
+  tenacity: "Armor",
   critRate: "Crit Rate",
   haste: "Speed",
   penetration: "Penetration",
   accuracy: "Accuracy",
-  potency: "Potency",
+  potency: "Ability Power",
   evasion: "Speed",
   critDamage: "Crit Damage",
   abilityDamage: "Ability Power",
-  healingPower: "Healing Power"
+  healingPower: "Ability Power"
 };
 var LEGACY_ROLE_POOL = {
   Tank: ["armor", "maxHp", "ward", "tenacity"],
@@ -47633,7 +47675,7 @@ function damageAfterMitigation(attackPowerValue, abilityCoeff, mitigation, varia
   return crit ? normal * critMultiplier : normal;
 }
 
-// node_modules/@noble/hashes/esm/utils.js
+// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
 function isBytes(a) {
   return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array";
 }
@@ -47714,7 +47756,7 @@ function createHasher(hashCons) {
   return hashC;
 }
 
-// node_modules/@noble/hashes/esm/hmac.js
+// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/hmac.js
 var HMAC = class extends Hash {
   constructor(hash, _key) {
     super();
@@ -47782,7 +47824,7 @@ var HMAC = class extends Hash {
 var hmac = (hash, key, message) => new HMAC(hash, key).update(message).digest();
 hmac.create = (hash, key) => new HMAC(hash, key);
 
-// node_modules/@noble/hashes/esm/_md.js
+// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
 function setBigUint64(view, byteOffset, value, isLE) {
   if (typeof view.setBigUint64 === "function")
     return view.setBigUint64(byteOffset, value, isLE);
@@ -47902,7 +47944,7 @@ var SHA256_IV = /* @__PURE__ */ Uint32Array.from([
   1541459225
 ]);
 
-// node_modules/@noble/hashes/esm/sha2.js
+// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
 var SHA256_K = /* @__PURE__ */ Uint32Array.from([
   1116352408,
   1899447441,
@@ -48042,7 +48084,7 @@ var SHA256 = class extends HashMD {
 };
 var sha256 = /* @__PURE__ */ createHasher(() => new SHA256());
 
-// node_modules/@noble/hashes/esm/sha256.js
+// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
 var sha2562 = sha256;
 
 // src/server/combat/deterministic-rng.ts
@@ -51594,7 +51636,7 @@ var CLASS_SKILLS = {
   WAYFINDER: [skill("marksmanship", "Marksmanship", "Ranged power"), skill("tracking", "Tracking", "Hunting precision")],
   RAVAGER: [skill("might", "Might", "Weapon power"), skill("breaking", "Breaking", "Armor pressure")],
   HEXWEAVER: [skill("spellcraft", "Spellcraft", "Magical power"), skill("hexcraft", "Hexcraft", "Hex potency")],
-  KNIFE_DANCER: [skill("blade_rhythm", "Blade Rhythm", "Attack rhythm"), skill("precision", "Precision", "Accuracy and evasion")],
+  KNIFE_DANCER: [skill("blade_rhythm", "Blade Rhythm", "Attack rhythm"), skill("precision", "Precision", "Accuracy and dodge")],
   STONECALLER: [skill("resonance", "Resonance", "Support and recovery"), skill("geomancy", "Geomancy", "Protection and resilience")]
 };
 var classSkillsFor = (id2) => CLASS_SKILLS[id2];
@@ -51762,11 +51804,22 @@ var DEFAULT_QUICK_NAV_DESTINATIONS = ["Guild", "Quests", "ResourceCodex", "Party
 var allowed = new Set(QUICK_NAV_DESTINATIONS);
 
 // ../apps/mobile/src/core/shared-offhand-weapon-budget.ts
-function pairedSharedOffhandWeaponBase(_state, _itemId) {
-  return void 0;
+var combinedWeapons = new Map([
+  ...EQUIPMENT_V2_CLASS_WEAPONS.filter((w) => w.hands !== "one").flatMap((w) => [1, 2, 3, 4, 5].map((t) => ["EQ2_WEAPON_T" + t + "_" + w.classId, { tier: t, weapon: w }])),
+  ...EQUIPMENT_V2_CLASS_ALT_WEAPONS.filter((w) => w.hands !== "one").flatMap((w) => [1, 2, 3, 4, 5].map((t) => ["EQ2_ALT_WEAPON_T" + t + "_" + w.classId, { tier: t, weapon: w }]))
+]);
+function pairedSharedOffhandWeaponBase(state, itemId) {
+  const character = state.character;
+  if (!character || character.equipment.weapon !== itemId) return void 0;
+  const row = combinedWeapons.get(itemId), offhand = sharedOffhandCandidateById(character.equipment.offhand);
+  if (!row || !offhand || row.weapon.classId !== character.classId || !equipmentClassCompatible({ classRestrictions: offhand.classes }, character.classId)) return void 0;
+  return sharedOffhandCutoverWeaponStats(row.tier, row.weapon.profile);
 }
-function transferSharedOffhandBudget(legacy, _normalized, _accessory) {
-  return legacy;
+function transferSharedOffhandBudget(legacy, normalized, accessory) {
+  const bundled = equipmentV2StatBudget(legacy) - equipmentV2StatBudget(normalized);
+  if (bundled <= 0) return legacy;
+  const fraction = Math.max(0, Math.min(1, equipmentV2StatBudget(accessory) / bundled));
+  return { attack: legacy.attack + (normalized.attack - legacy.attack) * fraction, defense: legacy.defense + (normalized.defense - legacy.defense) * fraction, hp: legacy.hp + (normalized.hp - legacy.hp) * fraction };
 }
 
 // ../apps/mobile/src/core/equipment-enhancement.ts
@@ -52161,7 +52214,15 @@ function addRolledBonus(stats6, stat, value) {
     stats6.evasion = (stats6.evasion ?? 0) + value * SPEED_DODGE_SHARE;
     return;
   }
+  if (stat === "abilityDamage" || stat === "healingPower" || stat === "potency") {
+    addAbilityPower(stats6, value);
+    return;
+  }
   stats6[stat] = (stats6[stat] ?? 0) + value;
+}
+function addAbilityPower(stats6, value) {
+  stats6.abilityDamage = (stats6.abilityDamage ?? 0) + value;
+  stats6.healingPower = (stats6.healingPower ?? 0) + value;
 }
 function equippedEquipmentBonusStats(state) {
   const character = state.character;
@@ -52174,23 +52235,16 @@ function equippedEquipmentBonusStats(state) {
     const raw2 = state.account.craftedGearInstances?.find((row) => row?.id === instanceId && row?.itemId === itemId);
     const copy = raw2 ? normalizeCraftedGearInstances([raw2])[0] : void 0;
     if (!copy?.equipmentBonuses?.length) continue;
-    for (const bonus of copy.equipmentBonuses) {
-      const value = bonus.basisPoints / 1e4;
-      addRolledBonus(stats6, bonus.stat, value);
-      if (copy.equipmentBonusRollVersion === 8 && bonus.stat === "abilityDamage") stats6.healingPower = (stats6.healingPower ?? 0) + value;
-    }
+    for (const bonus of copy.equipmentBonuses) addRolledBonus(stats6, bonus.stat, bonus.basisPoints / 1e4);
   }
   return stats6;
 }
 function parseEquipmentSetStaticBonus(text4) {
   const result = {};
   for (const match of String(text4 ?? "").matchAll(STATIC_BONUS_RE)) {
-    if (match[2].toLowerCase() === "ability power") {
+    if (/^(?:ability power|potency)$/i.test(match[2])) {
       const value2 = Number(match[1]) / 100;
-      if (Number.isFinite(value2)) {
-        result.abilityDamage = (result.abilityDamage ?? 0) + value2;
-        result.healingPower = (result.healingPower ?? 0) + value2;
-      }
+      if (Number.isFinite(value2)) addAbilityPower(result, value2);
       continue;
     }
     if (match[2].toLowerCase() === "speed") {
@@ -52663,7 +52717,7 @@ var statScore = (stats6, level, classId) => Math.max(0, Math.round(
 ));
 function combatPowerRating(state, confirmedTree, nativeGemPreview) {
   const character = state.character;
-  if (!character) return { total: 0, player: 0, companion: 0, rows: [] };
+  if (!character) return { total: 0, unadjustedTotal: 0, player: 0, companion: 0, rows: [] };
   const powerLevel = Number.isSafeInteger(character.xp) && character.xp >= 0 ? characterLevelFromXp(character.xp) : Math.max(1, character.level);
   const stats6 = effectiveStats(state, confirmedTree, void 0, nativeGemPreview), player2 = statScore(stats6, powerLevel, character.classId);
   const beforeTree = confirmedTree ? statScore(effectiveStats(state, void 0, void 0, nativeGemPreview), powerLevel, character.classId) : player2;
@@ -52697,7 +52751,10 @@ function combatPowerRating(state, confirmedTree, nativeGemPreview) {
   if (confirmedTree && Object.values(confirmedTree).some((value) => value !== 0)) rows3.push({ id: "stat_tree", label: "Stat Tree", value: player2 - beforeTree, detail: "Confirmed active-build stat contribution; conditional combat effects not rated separately" });
   if (rating.reallocated > 0) rows3.push({ id: "allocation", label: "Personal power weighting", value: rating.reallocated, detail: "Combat Power shifted from the companion rating; actual stats and effects are unchanged" });
   rows3.push({ id: "companion", label: "Combat companion", value: rating.companion, detail: def && progress ? `${def.name} \xB7 Lv. ${progress.level} \xB7 Bond ${progress.bondLevel}` : "No combat companion equipped" });
-  return { total: rating.total, player: rating.player, companion: rating.companion, rows: rows3 };
+  const reduction = Math.min(rating.total, activeCombatPowerReduction(state)), total = rating.total - reduction;
+  if (reduction > 0) rows3.push({ id: "adjustment", label: "Temporary adjustment", value: -reduction, detail: "Temporary Combat Power change; actual stats and effects are unchanged" });
+  const companion = Math.min(rating.companion, total);
+  return { total, unadjustedTotal: rating.total, player: total - companion, companion, rows: rows3 };
 }
 
 // src/server/expeditions/content/event-expeditions.ts
@@ -54936,6 +54993,7 @@ function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selec
   if (companionId) assertCompanionIdle(state, companionId, { allowActiveTrial: true });
   const combatCompanion = companionId ? companionOwned(state)[companionId] : void 0;
   if (companionId && !combatCompanion) throw new Error("missing_companion_progress");
+  const rating = combatPowerRating(state, treeEffects);
   const record3 = {
     accountId,
     characterId: character.id,
@@ -54943,7 +55001,8 @@ function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selec
     loadoutId: "current",
     revision: version,
     characterLevel: character.level,
-    combatPower: combatPowerRating(state, treeEffects).total,
+    combatPower: rating.total,
+    ...rating.unadjustedTotal !== rating.total ? { unadjustedCombatPower: rating.unadjustedTotal } : {},
     combatScalingLevel,
     dungeonUnlocked: true,
     legalEquipment,
@@ -55657,9 +55716,9 @@ var EXPEDITION_ENCOUNTERS = Object.freeze({ ...ASTERFALL_ENCOUNTERS, ...SUNSCAR_
 var counters = [
   { id: "spellbreak", companionIds: ["UNIT_005"], description: "Lantern Wisp preserves its interrupt for dangerous enemy casts.", applies: (t) => t.has("interruptible_cast") },
   { id: "armor_break", companionIds: ["UNIT_004", "UNIT_010", "UNIT_011", "UNIT_021", "GUILD_UNIT_002"], description: "Armor breaker: +3.5% owner Attack and +6% companion strike against guardians or barriers.", applies: (t) => t.has("guardian") || t.has("barrier") },
-  { id: "swarm_hunt", companionIds: ["UNIT_009", "UNIT_017", "UNIT_023"], description: "Swarm hunter: +2.5 percentage points owner Haste and +6% companion strike against swarms.", applies: (t) => t.has("swarm") },
+  { id: "swarm_hunt", companionIds: ["UNIT_009", "UNIT_017", "UNIT_023"], description: "Swarm hunter: +2.5 percentage points owner Speed and +6% companion strike against swarms.", applies: (t) => t.has("swarm") },
   { id: "bulwark", companionIds: ["UNIT_002", "UNIT_006", "UNIT_015", "UNIT_019", "UNIT_022"], description: "Bulwark: +4% owner Defense and +6% companion shielding against heavy pressure.", applies: (t) => t.has("heavy_hit") || t.has("focus") || t.has("execute") },
-  { id: "recovery", companionIds: ["UNIT_003", "UNIT_008", "UNIT_014", "UNIT_018", "UNIT_024"], description: "Recovery: +4% owner Healing Power and +6% companion heals against sustained pressure.", applies: (t) => t.has("dot") || t.has("healing_reduction") },
+  { id: "recovery", companionIds: ["UNIT_003", "UNIT_008", "UNIT_014", "UNIT_018", "UNIT_024"], description: "Recovery: +4% owner Ability Power and +6% companion heals against sustained pressure.", applies: (t) => t.has("dot") || t.has("healing_reduction") },
   { id: "finisher", companionIds: ["UNIT_001", "UNIT_007", "UNIT_013", "UNIT_020"], description: "Finisher: +3% owner Attack and +6% companion strike against self-healing enemies.", applies: (t) => t.has("sustain") }
 ];
 function dungeonCompanionCounterOptions(enemies) {
@@ -57441,6 +57500,7 @@ function resolveAndFreezeLoadout(input) {
     readiness,
     dungeonPower: dungeonPowerIndex({ normalized, companion: record3.stats.combatCompanion }),
     ...Number.isFinite(record3.combatPower) ? { combatPower: record3.combatPower } : {},
+    ...Number.isFinite(record3.unadjustedCombatPower) ? { unadjustedCombatPower: record3.unadjustedCombatPower } : {},
     characterLevel: record3.characterLevel,
     // Omitted when the build grants none, so no existing snapshot hash moves.
     ...record3.statTreeEffectFamilies?.length ? { statTreeEffectFamilies: [...record3.statTreeEffectFamilies].sort() } : {}
@@ -57524,11 +57584,14 @@ var REGIONAL_DUNGEON_BALANCE = Object.freeze({
     hp: [2.47, 2.665, 2.7945],
     defense: [2.85, 3.034, 3.036]
   },
+  // Tier I is set so every party, Dawnkeeper ones included, clears the published 85% floor
+  // (coop-published-balance.ts). Tiers II and III track Asterfall and Sunscar clear rates
+  // across all 24 parties. HP and defense matter far more here than attack: long fights lose.
   EXP_005: {
     enemyLevel: 45,
-    attack: [1.45, 1.465, 1.48],
-    hp: [3.15, 3.18, 3.22],
-    defense: [3.3, 3.34, 3.38]
+    attack: [1.34, 1.39, 1.45],
+    hp: [2.72, 2.9, 3.1],
+    defense: [2.9, 3.05, 3.25]
   }
 });
 var LEGACY_ROOTBOUND_ATTACK_MULTIPLIER = 2.9;
@@ -57548,8 +57611,7 @@ function regionalPowerMultipliers(expeditionId, tier, enabled, encounterId, root
     // and ease the Cantor so the 50/50 roll is a change of fight, not of difficulty.
     // The correction multiplies attack, HP and defense together, so the fights are very
     // sensitive to it: a 9% gap between the two bosses swung the Tier III split by 85
-    // points and simply inverted the lottery. Keep the gap near 2%. Measured over 300
-    // seeds the split is now 3.1 points at Tier I, 7.0 at Tier II and 0.8 at Tier III.
+    // points and simply inverted the lottery. Keep the gap near 2%.
     expeditionId === "EXP_005" && encounterId === "BOSS_EXP_BELLBEAST" ? tier === 3 ? 1.024 : tier === 2 ? 1.02 : 1.009 : expeditionId === "EXP_005" && encounterId === "BOSS_EXP_CANTOR" ? tier === 3 ? 0.99 : tier === 2 ? 0.994 : 0.996 : 1
   );
   const bossTierThree = tier === 3 && encounterId?.startsWith("BOSS_");
@@ -57703,9 +57765,10 @@ var MemoryQModeRunRepository = class {
 function combatant(snapshot) {
   return combatantFromVerifiedSnapshot(snapshot.normalized.snapshot, snapshot.normalized.abilities);
 }
+var strengthPower = (snapshot) => snapshot.unadjustedCombatPower ?? snapshot.combatPower;
 function regionalCombatant(snapshot, expeditionId, balanceVersion) {
   const base = combatant(snapshot);
-  const boost = regionalCombatPowerBoost(expeditionId, snapshot.combatPower, balanceVersion === REGIONAL_DUNGEON_BALANCE_VERSION);
+  const boost = regionalCombatPowerBoost(expeditionId, strengthPower(snapshot), balanceVersion === REGIONAL_DUNGEON_BALANCE_VERSION);
   if (boost === 1) return base;
   const survival = 1 + (boost - 1) * 0.7;
   return { ...base, stats: {
@@ -57737,12 +57800,12 @@ var QModeService = class {
     const player2 = regionalCombatant(input.controllerSnapshot, input.expeditionId, input.balanceVersion);
     const preferred = new Set(input.preferredProfileIds ?? []);
     const regionalEnabled = input.balanceVersion === REGIONAL_DUNGEON_BALANCE_VERSION;
-    const hostBoost = regionalCombatPowerBoost(input.expeditionId, input.controllerSnapshot.combatPower, regionalEnabled);
+    const hostBoost = regionalCombatPowerBoost(input.expeditionId, strengthPower(input.controllerSnapshot), regionalEnabled);
     const players = [player2, ...allies.map((ally) => {
       const base = regionalCombatant(ally.snapshot, input.expeditionId, input.balanceVersion);
       if (input.controllerSnapshot.normalized.normalizationVersion === COOP_HOST_LEVEL_NORMALIZATION_VERSION || !ally.echo || !preferred.has(ally.echo.profileId)) return base;
-      const donorBoost = regionalCombatPowerBoost(input.expeditionId, ally.snapshot.combatPower, regionalEnabled);
-      return scaleSocialEchoToHost(base, input.controllerSnapshot.combatPower, ally.snapshot.combatPower, hostBoost, donorBoost);
+      const donorBoost = regionalCombatPowerBoost(input.expeditionId, strengthPower(ally.snapshot), regionalEnabled);
+      return scaleSocialEchoToHost(base, strengthPower(input.controllerSnapshot), strengthPower(ally.snapshot), hostBoost, donorBoost);
     })];
     return this.createRun({ requestId: input.requestId, runId: input.runId, controllerAccountId: input.controllerAccountId, expeditionId: input.expeditionId, tier: input.tier, contentVersion: input.contentVersion, balanceVersion: input.balanceVersion, players, statTreeGrants: keystoneGrantsFromSnapshots([input.controllerSnapshot, ...allies.map((ally) => ally.snapshot)]), qmodePressureVersion: 1, echoSourceAccountIds: allies.filter((ally) => ally.kind === "echo").map((ally) => ally.snapshot.accountId), npcCharacterIds: allies.filter((ally) => ally.kind === "npc").map((ally) => ally.snapshot.characterId) });
   }

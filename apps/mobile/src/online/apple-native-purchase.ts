@@ -12,7 +12,7 @@ type Purchase=any;
 import {supabasePublicEndpoint} from './supabase';
 import {createApplePurchaseBridge,type AppleBridgeDeps,type NativeApplePurchase} from './apple-purchase-bridge';
 export const APPLE_NATIVE_PURCHASES_RELEASED=true;
-import type {AppleProductId} from '../content/apple-commerce-products';
+import {APPLE_SUBSCRIPTION_PRODUCT_IDS,isAppleSupporterProduct,type AppleProductId} from '../content/apple-commerce-products';
 export const appleNativeRuntimeEnabled=()=>APPLE_NATIVE_PURCHASES_RELEASED&&Platform.OS==='ios';
 // Staging-only test aid: Apple Sandbox refunds can only be started from the app's refund sheet.
 // Never available on the production channel; production refunds go through Apple directly.
@@ -27,7 +27,7 @@ export function createNativeApplePurchaseBridge(server:ServerPort){
  return createApplePurchaseBridge<StorePurchase>({
   ...server,
   enabled:appleNativeRuntimeEnabled,
-  request:async(sku,appAccountToken)=>requestPurchase({type:sku==='Supporter'?'subs':'in-app',request:{apple:{sku,appAccountToken,andDangerouslyFinishTransactionAutomatically:false}}}),
+  request:async(sku,appAccountToken)=>requestPurchase({type:isAppleSupporterProduct(sku)?'subs':'in-app',request:{apple:{sku,appAccountToken,andDangerouslyFinishTransactionAutomatically:false}}}),
   sync:async()=>syncIOS(),
   available:async()=>{
    const pending=await getPendingTransactionsIOS();
@@ -60,10 +60,10 @@ export async function startNativeApplePurchaseRuntime(server:ServerPort,onResult
   return {bridge,stop,invalidate:()=>bridge.invalidate(),prices:async()=>{
    if(stopped||!appleNativeRuntimeEnabled())throw Error('APPLE_BILLING_DISABLED');
    const permanent=await fetchProducts({skus:['vip','vipplus'],type:'in-app'});
-   const subscriptions=await fetchProducts({skus:['Supporter'],type:'subs'});
+   const subscriptions=await fetchProducts({skus:[...APPLE_SUBSCRIPTION_PRODUCT_IDS],type:'subs'});
    const prices:Partial<Record<AppleProductId,string>>={};
    for(const p of [...(permanent??[]),...(subscriptions??[])]){
-    if(p.platform==='ios'&&(p.id==='vip'||p.id==='vipplus'||p.id==='Supporter')&&typeof p.displayPrice==='string'&&p.displayPrice.trim())prices[p.id as AppleProductId]=p.displayPrice;
+    if(p.platform==='ios'&&(p.id==='vip'||p.id==='vipplus'||isAppleSupporterProduct(p.id))&&typeof p.displayPrice==='string'&&p.displayPrice.trim())prices[p.id as AppleProductId]=p.displayPrice;
    }
    return prices;
   }};

@@ -369,7 +369,7 @@ export const germanGameplayCoverage: Readonly<Record<string,string>>={
   'Blade Rhythm':'Klingenrhythmus',
   'Attack rhythm':'Angriffsrhythmus',
   'Precision':'Präzision',
-  'Accuracy and evasion':'Treffsicherheit und Ausweichen',
+  'Accuracy and dodge':'Treffsicherheit und Ausweichen',
   'Resonance':'Resonanz',
   'Support and recovery':'Unterstützung und Regeneration',
   'Geomancy':'Geomantie',

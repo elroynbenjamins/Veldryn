@@ -76,7 +76,7 @@ const catalogSource=fs.readFileSync('src/components/CommerceCatalog.tsx','utf8')
 ok(rowSource.includes('onDetails')&&rowSource.includes('accessibilityRole="button"'),'Membership cards open accessible product details instead of launching purchases');
 ok(!rowSource.includes('onBuy(')&&catalogSource.includes('<GameModalSurface visible={selected!==null}'),'All benefit disclosures live in the dedicated product detail sheet');
 ok(catalogSource.includes('COMMERCE_PRODUCT_BONUSES[selected]')&&catalogSource.includes('bonuses.items.map('),'Every product retains its full authored benefit list in the detail sheet');
-ok(catalogSource.includes('!current.confirmed||current.owned||!available(current.id)')&&catalogSource.includes('onBuy(id)'),'Only confirmed, eligible and available purchases reach Google Play');
+ok(catalogSource.includes('!current.confirmed||current.owned||!available(current.id)')&&catalogSource.includes('onBuy(id,plan)'),'Only confirmed, eligible and available purchases reach Google Play');
 ok(catalogSource.includes('<GameModalHeader')&&catalogSource.includes('onClose={()=>setSelected(null)}'),'Details can be dismissed without a purchase');
 ok(COMMERCE_GUARDRAILS.pricesManagedByPlayConsole&&!COMMERCE_GUARDRAILS.ads,'Play Console pricing should be authoritative and ads disabled');
 

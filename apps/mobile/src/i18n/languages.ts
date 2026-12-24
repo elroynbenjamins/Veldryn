@@ -1,4 +1,4 @@
-export const SUPPORTED_LANGUAGES=['en','de','es','nl','it','fr','ru','tr'] as const;
+export const SUPPORTED_LANGUAGES=['en','de','es','nl','it','fr','ru','tr','id','pt'] as const;
 
 export type Language=typeof SUPPORTED_LANGUAGES[number];
 
@@ -11,6 +11,8 @@ export const LANGUAGE_NAMES:Record<Language,string>={
   fr:'Français',
   ru:'Русский',
   tr:'Türkçe',
+  id:'Bahasa Indonesia',
+  pt:'Português (Brasil)',
 };
 
 export function isSupportedLanguage(value:unknown):value is Language{

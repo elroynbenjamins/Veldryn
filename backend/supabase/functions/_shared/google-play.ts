@@ -328,6 +328,17 @@ export async function googlePlayObfuscatedAccountId(accountId:string){
   return Array.from(digest,byte=>byte.toString(16).padStart(2,'0')).join('');
 }
 
+// The app and Google notifications can both deliver the same purchase. They must
+// share one idempotency key so the set is granted only once.
+export function cosmeticSetGrantArgs(accountId:string,purchase:VerifiedGooglePlayPurchase){
+  return {
+    p_account_id:accountId,
+    p_sku:purchase.productId,
+    p_idempotency_key:'play:'+purchase.purchaseToken.slice(0,120),
+    p_source:'verified_google_play',
+  };
+}
+
 /** Resolve only Google-verified identifiers against server-owned account links. */
 export async function resolveGooglePlayPurchaseOwner(
   purchase:VerifiedGooglePlayPurchase,

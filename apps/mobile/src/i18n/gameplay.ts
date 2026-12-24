@@ -1,3 +1,5 @@
+import {idText} from './indonesian';
+import {portuguese} from './pt-br';
 import {SUPPORTED_LANGUAGES,type Language} from './languages';
 import {createTranslator} from './translator';
 import {useGameLanguage} from './GameLanguageProvider';
@@ -522,6 +524,7 @@ const common={
  "Evasion":["Evasion","Ausweichen","Evasión","Ontwijking","Schivata","Esquive"],
  "Haste":["Haste","Tempo","Celeridad","Snelheid","Rapidità","Célérité"],
  "Speed":["Speed","Tempo","Velocidad","Snelheid","Velocità","Vitesse"],
+ "Ability Power":["Ability Power","Fähigkeitskraft","Poder de habilidad","Vaardigheidskracht","Potere delle abilità","Puissance des compétences"],
  "Dodge chance":["Dodge chance","Ausweichchance","Probabilidad de esquivar","Ontwijkkans","Probabilità di schivata","Chance d'esquive"],
  "Armor bonus":["Armor bonus","Rüstungsbonus","Bono de armadura","Pantserbonus","Bonus armatura","Bonus d'armure"],
  "Ward":["Ward","Schutz","Protección","Bescherming","Protezione","Protection"],
@@ -1348,7 +1351,7 @@ function catalogsFor<const R extends Record<string,TranslationRow>>(rows:R):Reco
   const result={} as Record<Language,Record<keyof R,string>>;
   SUPPORTED_LANGUAGES.forEach((language,index)=>{
     const catalog={} as Record<keyof R,string>;
-    for(const key of Object.keys(rows) as Array<keyof R>)catalog[key]=rows[key][index]??rows[key][0];
+    for(const key of Object.keys(rows) as Array<keyof R>)catalog[key]=language==='id'?idText(rows[key][0]):language==='pt'?portuguese(rows[key][0]):rows[key][index]??rows[key][0];
     result[language]=catalog;
   });
   return result;

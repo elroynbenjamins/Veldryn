@@ -9,10 +9,10 @@ export function classSkillBonuses(character:CharacterState,skillId:string){
  const effects=(xp:number)=>characterClassEffects({...character,classSkills:skills.map(row=>({...row,xp:row.skillId===skillId?xp:0}))});
  const current=effects(selected.xp),maximum=effects(MAX_CLASS_SKILL_XP);
  // Multiplier stats have baseline 1; secondary rating bonuses use baseline 0.
- // Accuracy and Evasion are displayed as percentage-point increases.
+ // Accuracy and dodge are displayed as percentage-point increases.
  const stats=[
   ['attack','Attack',1],['hp','Max HP',1],['defense','Defense',1],
-  ['accuracy','Accuracy',0],['evasion','Evasion',0],['haste','Haste',0],
+  ['accuracy','Accuracy',0],['evasion','Dodge chance',0],['haste','Speed',0],
   ['ward','Damage Warding',0],['penetration','Armor Penetration',0],
   ['potency','Hex Potency',0],['classHealing','Class Healing',1],
  ] as const;

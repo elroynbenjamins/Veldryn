@@ -3,6 +3,7 @@ import {isCosmeticSetSku,orderCommercePurchases,purchaseEligibilityError} from '
 import {
   GooglePlayApiError,
   acknowledgeGooglePlayPurchase,
+  cosmeticSetGrantArgs,
   assertGooglePlayBillingReady,
   expectedGooglePlayType,
   googlePlayBillingConfigured,
@@ -160,12 +161,7 @@ async function verifyAndRecord(
 }
 
 async function grantCosmeticSet(admin:SupabaseClient,accountId:string,verified:VerifiedGooglePlayPurchase){
-  const {error}=await admin.rpc('profile_cosmetic_grant_server_v1',{
-    p_account_id:accountId,
-    p_sku:verified.productId,
-    p_idempotency_key:`play:${verified.purchaseToken.slice(0,120)}`,
-    p_source:'verified_google_play',
-  });
+  const {error}=await admin.rpc('profile_cosmetic_grant_server_v1',cosmeticSetGrantArgs(accountId,verified));
   if(error)throw error;
 }
 

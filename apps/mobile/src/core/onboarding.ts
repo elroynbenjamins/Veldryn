@@ -48,7 +48,7 @@ export const GAME_GUIDE_STEPS:Record<GameGuideId,readonly string[]>={
  companion_trials:['Weekly objectives reward companion materials from your regular gameplay: combat, bosses and dungeons all count.','Check your weekly progress in the Companion hub. Objectives reset each Monday.','Claim completed weekly milestones for Essence, Bondstones and upgrade materials.'],
  live_events:['Overview shows your journey, daily gift and event progress.','Activities shows what to do; Rewards shows unlocks and collection progress.','Use Shop to spend event currency before the event ends.'],
  additional_characters:['Open Characters from Account and review your account skill total and available slots.','New accounts may create up to three characters. Each character must fill a different role: Tank, Damage or Support.','The second and third slots unlock through account skill milestones. Equipment and personal progression stay character-specific; eligible cosmetics and other account bonuses are shared.'],
- stats_combat_power:['Open Character to see your equipped gear, base stats and Combat Power total.','Combat Power combines Attack, Defense, HP, Haste and bonuses from gems, food, blessings and companions.','Improving any contributing stat raises your Combat Power. Focus on the weakest area for the biggest gains.','Dungeons and live group content use Combat Power as a readiness check. Solo content shows it as a suggestion.'],
+ stats_combat_power:['Open Character to see your equipped gear, base stats and Combat Power total.','Combat Power combines Attack, Defense, HP, Speed and bonuses from gems, food, blessings and companions.','Improving any contributing stat raises your Combat Power. Focus on the weakest area for the biggest gains.','Dungeons and live group content use Combat Power as a readiness check. Solo content shows it as a suggestion.'],
  loadout:['Open Character and review your equipped weapon, armor and accessories.','Compare gear in Inventory before equipping. Stats, bonus rolls and innate effects all matter.','Save a loadout so you can switch between combat and gathering setups without re-equipping each piece.','Food, blessings and companion choices complement your loadout. Review them together before harder content.'],
  exploration:['Open Skills and choose Exploration to see available zones and routes.','Assign an idle companion to scout a route. Your character continues other activities while scouting runs.','Collect completed reports in Assignments to earn Exploration XP and discover new encounters.','Practice mapped routes for extra XP. Longer surveys can reveal rare discoveries once your roster is ready.','Discoveries do not bypass separate travel, profession or combat access requirements.'],
 };
@@ -90,7 +90,13 @@ const REGION_TRANSITION_ROUTES=EXPLORATION_ROUTES
  .sort((a,b)=>a.requiredLevel-b.requiredLevel);
 
 /** Contextual nudges: surface a guide topic the player may have missed. */
-export type ContextualNudge={guideId:GameGuideId;message:string};
+/** `message` is the English text; `source` and `params` let the UI translate it. */
+export type ContextualNudge={guideId:GameGuideId;message:string;source?:string;params?:Record<string,string|number>};
+export const REGION_TRAIN_NUDGE='Train Exploration to level {level} to scout {zone}. Practice mapped routes for quick XP.';
+export const REGION_READY_NUDGE='{zone} is ready to scout. Send a companion to {route} in Exploration to discover what awaits.';
+function regionNudge(source:string,params:Record<string,string|number>):ContextualNudge{
+ return {guideId:'exploration',source,params,message:source.replace(/\{(\w+)\}/g,(_,key:string)=>String(params[key]))};
+}
 export interface ContextualNudgeHost extends OnboardingGuideHost{
  gemPouchSize?:number;faithLevel?:number;companionCount?:number;dungeonClears?:number;
  lastLoginDaysAgo?:number;
@@ -119,9 +125,9 @@ export function contextualNudges(state:ContextualNudgeHost):ContextualNudge[]{
   if(lv<route.requiredLevel)break;
   if(discovered.has(route.id))continue;
   if(expLv<route.requiredExplorationLevel){
-   nudges.push({guideId:'exploration',message:'Train Exploration to level '+route.requiredExplorationLevel+' to scout '+route.zoneName+'. Practice mapped routes for quick XP.'});
+   nudges.push(regionNudge(REGION_TRAIN_NUDGE,{level:route.requiredExplorationLevel,zone:route.zoneName}));
   }else{
-   nudges.push({guideId:'exploration',message:route.zoneName+' is ready to scout. Send a companion to '+route.routeName+' in Exploration to discover what awaits.'});
+   nudges.push(regionNudge(REGION_READY_NUDGE,{zone:route.zoneName,route:route.routeName}));
   }
   break;
  }

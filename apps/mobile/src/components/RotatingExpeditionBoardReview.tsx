@@ -1,3 +1,4 @@
+import {withIndonesian} from '../i18n/indonesian';
 import {useMemo,useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import type {ScoutingDispatchCommand,ScoutingSnapshotProjection,ScoutingExpeditionBoardProjection} from '../../../../backend/src/server/exploration/scouting-types';
@@ -16,7 +17,7 @@ import {ResourceIcon} from './ResourceIcon';
 import {LineworkIcon} from './LineworkIcon';
 import {ScoutingCampActionsReview} from './ScoutingCampActionsReview';
 type Copy={title:string;refreshIn:string;refreshing:string;started:string;mapFirst:string;easy:string;normal:string;advanced:string;elite:string;legendary:string};
-const copy:Record<Language,Copy>={
+const copy:Record<Language,Copy>=withIndonesian({
  en:{title:'Companion expeditions',refreshIn:'New offers in',refreshing:'New offers available — refresh',started:'Dispatched',mapFirst:'Discover this route with this character',easy:'Easy',normal:'Normal',advanced:'Advanced',elite:'Elite',legendary:'Legendary'},
  nl:{title:'Metgezel-expedities',refreshIn:'Nieuwe missies over',refreshing:'Nieuwe missies beschikbaar — vernieuw',started:'Verstuurd',mapFirst:'Ontdek deze route met dit personage',easy:'Makkelijk',normal:'Normaal',advanced:'Gevorderd',elite:'Elite',legendary:'Legendarisch'},
  de:{title:'Begleiterexpeditionen',refreshIn:'Neue Aufträge in',refreshing:'Neue Aufträge verfügbar — aktualisieren',started:'Entsendet',mapFirst:'Entdecke diese Route mit diesem Charakter',easy:'Einfach',normal:'Normal',advanced:'Fortgeschritten',elite:'Elite',legendary:'Legendär'},
@@ -24,8 +25,8 @@ const copy:Record<Language,Copy>={
  it:{title:'Spedizioni dei compagni',refreshIn:'Nuove missioni tra',refreshing:'Nuove missioni — aggiorna',started:'Inviata',mapFirst:'Scopri questa rotta con questo personaggio',easy:'Facile',normal:'Normale',advanced:'Avanzata',elite:'Élite',legendary:'Leggendaria'},
  fr:{title:'Expéditions de compagnons',refreshIn:'Nouvelles missions dans',refreshing:'Nouvelles missions — actualiser',started:'Envoyée',mapFirst:'Découvre cette route avec ce personnage',easy:'Facile',normal:'Normale',advanced:'Avancée',elite:'Élite',legendary:'Légendaire'},
  ru:{title:'Экспедиции спутников',refreshIn:'Новые задания через',refreshing:'Новые задания — обновите список',started:'Отправлена',mapFirst:'Откройте маршрут этим персонажем',easy:'Лёгкая',normal:'Обычная',advanced:'Сложная',elite:'Элитная',legendary:'Легендарная'},
- tr:{title:'Yoldaş seferleri',refreshIn:'Yeni görevler için',refreshing:'Yeni görevler — yenile',started:'Gönderildi',mapFirst:'Bu rotayı bu karakterle keşfet',easy:'Kolay',normal:'Normal',advanced:'Gelişmiş',elite:'Elit',legendary:'Efsanevi'},
-};
+ tr:{title:'Yoldaş seferleri',refreshIn:'Yeni görevler için',refreshing:'Yeni görevler — yenile',started:'Gönderildi',mapFirst:'Bu rotayı bu karakterle keşfet',easy:'Kolay',normal:'Normal',advanced:'Gelişmiş',elite:'Elit',legendary:'Efsanevi'},pt:{title:'Expedições de companheiros',refreshIn:'Novas ofertas em',refreshing:'Novas ofertas — atualize',started:'Enviada',mapFirst:'Descubra esta rota com este personagem',easy:'Fácil',normal:'Normal',advanced:'Avançada',elite:'Elite',legendary:'Lendária'},
+});
 type Props={board:ScoutingExpeditionBoardProjection;snapshot:ScoutingSnapshotProjection;state:GameState;owned:Record<string,OwnedCompanionSnapshot>;available:string[];nowMs:number;busy:boolean;trainingBusy:boolean;onSend:(command:ScoutingDispatchCommand)=>void;onRefresh:()=>void;onReleaseCompanion?:()=>void};
 export function RotatingExpeditionBoardReview({board,snapshot,state,owned,available,nowMs,busy,trainingBusy,onSend,onRefresh,onReleaseCompanion}:Props){
  const C=useGameTheme(),language=useGameLanguage(),labels=copy[language],t=(k:Parameters<typeof scoutingAdventureText>[1])=>scoutingAdventureText(language,k);

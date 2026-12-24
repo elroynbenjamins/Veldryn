@@ -16,9 +16,12 @@ export const REGIONAL_DUNGEON_BALANCE=Object.freeze({
   enemyLevel:25,
   attack:[1.045,1.066,1.0695],hp:[2.47,2.665,2.7945],defense:[2.85,3.034,3.036],
  },
+ // Tier I is set so every party, Dawnkeeper ones included, clears the published 85% floor
+ // (coop-published-balance.ts). Tiers II and III track Asterfall and Sunscar clear rates
+ // across all 24 parties. HP and defense matter far more here than attack: long fights lose.
  EXP_005:{
   enemyLevel:45,
-  attack:[1.45,1.465,1.48],hp:[3.15,3.18,3.22],defense:[3.3,3.34,3.38],
+  attack:[1.34,1.39,1.45],hp:[2.72,2.9,3.1],defense:[2.9,3.05,3.25],
  },
 } as const);
 const LEGACY_ROOTBOUND_ATTACK_MULTIPLIER=2.9;
@@ -56,8 +59,7 @@ export function regionalPowerMultipliers(expeditionId:string,tier:number,enabled
   // and ease the Cantor so the 50/50 roll is a change of fight, not of difficulty.
   // The correction multiplies attack, HP and defense together, so the fights are very
   // sensitive to it: a 9% gap between the two bosses swung the Tier III split by 85
-  // points and simply inverted the lottery. Keep the gap near 2%. Measured over 300
-  // seeds the split is now 3.1 points at Tier I, 7.0 at Tier II and 0.8 at Tier III.
+  // points and simply inverted the lottery. Keep the gap near 2%.
   expeditionId==='EXP_005'&&encounterId==='BOSS_EXP_BELLBEAST'?(tier===3?1.024:tier===2?1.02:1.009):
   expeditionId==='EXP_005'&&encounterId==='BOSS_EXP_CANTOR'?(tier===3?.99:tier===2?.994:.996):1;
  // When utility rooms stop stacking bonus boons, final-boss durability needs

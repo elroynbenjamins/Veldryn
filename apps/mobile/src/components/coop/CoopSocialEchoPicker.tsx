@@ -114,7 +114,7 @@ export function CoopSocialEchoPicker({
      <Text style={[s.filterText,filter===option&&s.filterTextSelected]}>{option==='all'?t('all'):option==='friend'?t('friends'):t('guild')}</Text>
     </Pressable>)}
    </View>
-   {focusRole?<Pressable accessibilityRole="button" accessibilityLabel={t('clearRoleFilter')} onPress={()=>setFocusRole(null)} style={({pressed})=>[s.roleFilter,pressed&&s.pressed]}><Text style={s.roleFilterText}>{t(focusRole)} only</Text><Text style={s.roleFilterClear}>×</Text></Pressable>:null}
+   {focusRole?<Pressable accessibilityRole="button" accessibilityLabel={t('clearRoleFilter')} onPress={()=>setFocusRole(null)} style={({pressed})=>[s.roleFilter,pressed&&s.pressed]}><Text style={s.roleFilterText}>{t('onlyRole').replace('{role}',t(focusRole))}</Text><Text style={s.roleFilterClear}>×</Text></Pressable>:null}
    {candidates.length>6?<TextInput accessibilityLabel={t('searchHint')}
     style={s.search} placeholder={t('search')}
     placeholderTextColor={C.textMuted} value={search} onChangeText={setSearch}

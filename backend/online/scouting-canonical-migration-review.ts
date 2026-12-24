@@ -81,19 +81,17 @@ export async function migrateCanonicalScoutingReview(sql:StarterSqlTransaction,a
  let added=0;
  const roster=[{character:saved.state.character,skills:saved.state.skills,exploredRouteIds:saved.state.exploredRouteIds,currentRegionId:saved.state.currentRegionId,activity:saved.state.activity},...(saved.state.otherCharacters??[])];
  const missing=roster.filter(row=>!known.has(row.character.id));
- const legacyXp=roster.reduce((sum,row)=>sum+int(row.skills.find(s=>s.skillId==='exploration')?.xp??0),0);
- // New characters can earn legacy tutorial/skill XP before their first board
- // visit. Their server-recorded creation time proves they were not present at
- // cutover; initialize starter access only, never migrate their XP again.
+ // A character created after the account's migration is not a historical
+ // character. Its exploration XP and progress are legitimate post-migration
+ // gameplay and must not block snapshots or inflate the legacy XP fence.
  const migrationTime=Date.parse(a.migrated_at);
- const postMigrationStarter=(row:typeof roster[number])=>{
-  const created=createdAt.get(row.character.id)??NaN;
+ const postMigrationCharacter=(id:string)=>{
+  const created=createdAt.get(id)??NaN;
   return Number.isFinite(created)&&Number.isFinite(migrationTime)&&created>migrationTime&&
-   !a.source_character_ids.includes(row.character.id)&&row.currentRegionId==='GREENFIELDS'&&
-   !(row.exploredRouteIds??[]).length&&row.activity?.kind!=='exploration'&&
-   !(row.character.activityQueue??[]).some(x=>x.kind==='exploration');
+   !a.source_character_ids.includes(id);
  };
- const historicalMissing=missing.filter(row=>!postMigrationStarter(row));
+ const legacyXp=roster.filter(row=>!postMigrationCharacter(row.character.id)).reduce((sum,row)=>sum+int(row.skills.find(s=>s.skillId==='exploration')?.xp??0),0);
+ const historicalMissing=missing.filter(row=>!postMigrationCharacter(row.character.id));
  // A verified, already migrated account owns its canonical XP. Historical
  // per-character skill rows can retain a higher sum (including projected
  // account XP from older clients); never add it again or block snapshots.
@@ -125,7 +123,7 @@ export async function migrateCanonicalScoutingReview(sql:StarterSqlTransaction,a
  for(const row of roster){
   const id=row.character.id;
   if(known.has(id))continue;
-  if(!postMigrationStarter(row)&&(a.source_character_ids.includes(id)||row.character.level!==1||(row.exploredRouteIds??[]).length||row.skills.some(s=>s.skillId==='exploration'&&s.xp!==0)||row.activity?.kind==='exploration'||(row.character.activityQueue??[]).some(x=>x.kind==='exploration')))return fail('historical_character_reconciliation_required');
+  if(!postMigrationCharacter(id)&&(a.source_character_ids.includes(id)||row.character.level!==1||(row.exploredRouteIds??[]).length||row.skills.some(s=>s.skillId==='exploration'&&s.xp!==0)||row.activity?.kind==='exploration'||(row.character.activityQueue??[]).some(x=>x.kind==='exploration')))return fail('historical_character_reconciliation_required');
   one((await sql.query("insert into public.character_scouting_access_v1(account_id,character_id,retained_region_ids,migrated_at,updated_at) values($1,$2,array['GREENFIELDS'],$3,$3) returning character_id",[accountId,id,date])).rows);
   added++;
  }

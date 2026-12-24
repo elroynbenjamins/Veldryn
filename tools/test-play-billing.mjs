@@ -17,7 +17,14 @@ const env={SUPABASE_URL:'https://test.invalid',SUPABASE_ANON_KEY:'public-test',S
   GOOGLE_PLAY_SERVICE_ACCOUNT_JSON:JSON.stringify({client_email:'test@example.invalid',private_key:privateKey.export({type:'pkcs8',format:'pem'})})};
 const purchases=new Map(),googleResponses=new Map(),historicalOwners=new Map(),accountLinks=new Map(),processedMessages=new Set();
 let handler,anonymous=false,authValid=true;
-let rtdnLookupFailure=null;
+let rtdnLookupFailure=null,cosmeticGrantFailure=null;
+const cosmeticGrants=new Map();
+// Read the allowlist from the migration, so a product that is on sale but
+// missing from the purchase ledger fails here instead of after payment.
+const ledgerSql=readFileSync(path.join(root,'backend/supabase/migrations/20261223200000_google_play_cosmetic_products_v1.sql'),'utf8');
+const quotedIds=(text,quote)=>[...text.matchAll(new RegExp(quote+'([a-z0-9_]+)'+quote,'g'))].map(match=>match[1]).sort();
+const ledgerProducts=new Set(quotedIds(ledgerSql.match(/check\(product_id in\(([\s\S]*?)\)\);/)[1],"'"));
+const recordProducts=quotedIds(ledgerSql.match(/added constant text:=([^;]*);/)[1],"''");
 const runtimeLogs=[];
 const captureLog=level=>(...args)=>runtimeLogs.push({level,args});
 const runtimeConsole={...console,log:captureLog('log'),warn:captureLog('warn'),error:captureLog('error')};
@@ -47,12 +54,20 @@ const client={
     if(name==='commerce_entitlements_self_v1')return {data:entitlements(),error:null};
     if(name==='google_play_tokens_for_account_v1')return {data:[...purchases.values()].filter(row=>row.p_account_id===args.p_account_id).map(row=>({purchase_token:row.p_purchase_token,product_id:row.p_product_id,product_type:row.p_product_type})),error:null};
     if(name==='google_play_record_purchase_v1'){
-      assert.ok(['vip','vip_plus','supporter_monthly'].includes(args.p_product_id),'Database only accepts the active catalog');
+      if(!ledgerProducts.has(args.p_product_id))return {error:{message:'UNKNOWN_GOOGLE_PLAY_PRODUCT'}};
       const previous=purchases.get(args.p_purchase_token);
       if(previous&&previous.p_account_id!==args.p_account_id)return {error:{message:'GOOGLE_PLAY_PURCHASE_ALREADY_BOUND'}};
       if(args.p_obfuscated_account_id&&accountLinks.get(args.p_obfuscated_account_id)!==args.p_account_id)return {error:{message:'GOOGLE_PLAY_ACCOUNT_MISMATCH'}};
       recordCalls++;
       purchases.set(args.p_purchase_token,args);return {error:null};
+    }
+    if(name==='profile_cosmetic_grant_server_v1'){
+      if(cosmeticGrantFailure)return {data:null,error:{message:cosmeticGrantFailure}};
+      assert.ok(purchases.get(args.p_idempotency_key.slice('play:'.length))?.p_entitlement_active,'Grant only after recording active access');
+      assert.equal(args.p_source,'verified_google_play');
+      const key=args.p_account_id+'|'+args.p_idempotency_key,replayed=cosmeticGrants.has(key);
+      if(!replayed)cosmeticGrants.set(key,args);
+      return {data:{applied:!replayed,replayed},error:null};
     }
     throw new Error('Unexpected RPC '+name);
   },
@@ -88,6 +103,8 @@ function load(file){
   return module.exports;
 }
 const google=load(path.join(root,'backend/supabase/functions/_shared/google-play.ts'));
+assert.deepEqual([...ledgerProducts].sort(),Object.keys(google.GOOGLE_PLAY_PRODUCTS).sort(),'Every product on sale is accepted by the purchase table');
+assert.deepEqual(recordProducts,[...ledgerProducts].filter(id=>id.startsWith('profile_cosmetic_')),'Every cosmetic set is accepted by the record function');
 load(path.join(root,'backend/supabase/functions/play-billing/index.ts'));
 const billingHandler=handler;
 function oneTime(token,productId,state='PURCHASED',owner=obfuscated){
@@ -365,4 +382,52 @@ assert.equal((await rtdn(pendingResubscribe.purchaseToken)).status,204);
 assert.equal(purchases.get(pendingResubscribe.purchaseToken).p_entitlement_active,false,'Resolving a known owner never grants pending access');
 assert.equal(acknowledgements,beforePendingAck,'Pending re-subscriptions remain unacknowledged');
 
-console.log('PASS: real billing and RTDN handlers + Google parser, mocked transports: allowlisted auth diagnostics and static test acceptance, default/explicit RTDN audiences, server-origin validation, signed OIDC rejection and routing-header isolation, credential readiness, independent tiers, retired products, pending/acknowledgement, refunds/outages, 9 subscription states, authenticated Play Store re-subscription, ownership persistence after acknowledgement, conflicting owner rejection and unknown-owner retries');
+// A notification alone must deliver a paid cosmetic set, even if the app closed
+// before checkout finished, and must never deliver it twice.
+async function rtdnOneTimeResponse(token,sku,messageId='isolated-one-time-'+(++nextMessage)){
+  const data=Buffer.from(JSON.stringify({packageName:'com.elroybenjamins.veldryn',oneTimeProductNotification:{notificationType:1,purchaseToken:token,sku}})).toString('base64');
+  return rtdnHandler(new Request('https://test.invalid/play-billing-rtdn',{method:'POST',headers:{authorization:'Bearer '+oidcToken,'content-type':'application/json'},body:JSON.stringify({message:{data,messageId}})}));
+}
+const rtdnOneTime=async(...args)=>(await rtdnOneTimeResponse(...args)).status;
+const cosmeticSkus=[...ledgerProducts].filter(id=>id.startsWith('profile_cosmetic_'));
+assert.equal(cosmeticSkus.length,10);
+for(const sku of cosmeticSkus){
+  const token='rtdn-'+sku,purchase=oneTime(token,sku),grantsBefore=cosmeticGrants.size;
+  assert.equal(await rtdnOneTime(token,sku),204,sku+' notification accepted');
+  assert.equal(purchases.get(token).p_acknowledgement_state,'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED',sku+' acknowledged');
+  assert.equal(cosmeticGrants.get(accountId+'|play:'+token)?.p_sku,sku,sku+' granted from the notification');
+  assert.equal(await rtdnOneTime(token,sku),204);
+  assert.equal((await call({action:'verify',purchase})).status,200,'The app may verify the same purchase afterwards');
+  assert.equal(cosmeticGrants.size,grantsBefore+1,sku+' is granted once across notification and app');
+}
+const sakura='profile_cosmetic_sakura_luxe_set_v1';
+oneTime('unlinked-set',sakura,'PURCHASED','e'.repeat(64));
+const beforeUnlinkedLogs=runtimeLogs.length,beforeUnlinkedRecords=recordCalls;
+const unlinkedResponse=await rtdnOneTimeResponse('unlinked-set',sakura);
+assert.equal(unlinkedResponse.status,503,'A buyer without a linked account stays retryable');
+assert.equal(unlinkedResponse.headers.get('retry-after'),'60');
+assert.equal(recordCalls,beforeUnlinkedRecords);
+assert.deepEqual(runtimeLogs.slice(beforeUnlinkedLogs),[{level:'warn',args:['[play-billing-rtdn] Owner not resolved for in-app purchase ('+sakura+')']}],'The warning names only the product, never the token or account');
+const settledGrants=cosmeticGrants.size;
+oneTime('pending-set',sakura,'PENDING');
+assert.equal(await rtdnOneTime('pending-set',sakura),204);
+assert.equal(cosmeticGrants.size,settledGrants,'Pending payment never grants a set');
+oneTime('plain-vip','vip');
+assert.equal(await rtdnOneTime('plain-vip','vip'),204);
+assert.equal(cosmeticGrants.size,settledGrants,'Other products never reach the cosmetic grant');
+oneTime('retry-set',sakura);
+cosmeticGrantFailure='temporary database failure';
+assert.equal(await rtdnOneTime('retry-set',sakura,'retry-message'),500,'A failed grant stays retryable');
+assert.ok(!processedMessages.has('retry-message'));
+cosmeticGrantFailure=null;
+assert.equal(await rtdnOneTime('retry-set',sakura,'retry-message'),204);
+assert.ok(cosmeticGrants.has(accountId+'|play:retry-set'),'The retry delivers an already acknowledged purchase');
+oneTime('no-game-set',sakura);
+cosmeticGrantFailure='game_not_loaded';
+assert.equal(await rtdnOneTime('no-game-set',sakura,'no-game-message'),204,'An account without a game does not cause endless retries');
+assert.ok(processedMessages.has('no-game-message')&&!cosmeticGrants.has(accountId+'|play:no-game-set'));
+cosmeticGrantFailure=null;
+assert.equal((await call({action:'status'})).status,200);
+assert.ok(cosmeticGrants.has(accountId+'|play:no-game-set'),'The next account refresh delivers the deferred set');
+
+console.log('PASS: cosmetic set delivery from notifications; real billing and RTDN handlers + Google parser, mocked transports: allowlisted auth diagnostics and static test acceptance, default/explicit RTDN audiences, server-origin validation, signed OIDC rejection and routing-header isolation, credential readiness, independent tiers, retired products, pending/acknowledgement, refunds/outages, 9 subscription states, authenticated Play Store re-subscription, ownership persistence after acknowledgement, conflicting owner rejection and unknown-owner retries');

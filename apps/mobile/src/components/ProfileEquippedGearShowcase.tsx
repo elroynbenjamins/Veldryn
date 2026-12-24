@@ -4,7 +4,7 @@ import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {profileT,profileText} from '../i18n/profile';
 import {localizedItemName} from '../i18n/starter-item-names';
 import {ITEMS,type ItemDef} from '../content/items';
-import {displayStatPrecise} from '../core/stat-display';
+import {displaySetBonusText,displayStatPrecise} from '../core/stat-display';
 import {useGameplayText} from '../i18n/gameplay';
 import {itemDetailContent,itemDetailText} from '../i18n/item-details';
 import {gemDisplayIdentityV2} from '../theme/gem-assets-v2';
@@ -169,7 +169,7 @@ export function ProfileEquippedGearShowcase({gear,reduceMotion=false}:{gear:Prof
       const active=row.pieces<=setCount&&!pending;
       return <View key={row.pieces} style={s.setBonusRow}>
        <Text style={[s.bonusLabel,{color:active?C.good:pending?C.warning:C.muted}]}>{row.pieces}pc · {profileText(language,row.pieces>setCount?'Locked':pending?'Not active yet':active?'Active':'Locked')}</Text>
-       <Text style={s.detailSlot}>{profileText(language,row.text)}</Text>
+       <Text style={s.detailSlot}>{profileText(language,displaySetBonusText(row.text))}</Text>
       </View>;
      }):null}
     </View>:null}

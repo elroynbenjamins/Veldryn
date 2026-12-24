@@ -105,6 +105,12 @@ assert.notEqual(localizeGameplay('de','Only Guild Officers and Leaders may alloc
 const {itemDetailRows,itemDetailText,itemDetailContent}=load(path.join(root,'src/i18n/item-details.ts'));
 
 const {equipmentSetBonusText}=load(path.join(root,'src/i18n/equipment-set-bonus-text.ts'));
+// Older set text is reworded on screen only, and German still translates the result.
+const {displaySetBonusText,displaySetFocus}=load(path.join(root,'src/core/stat-display.ts'));
+assert.equal(displaySetBonusText('+4% Haste and +2% Power'),'+4% Speed and +2% Power');
+assert.equal(displaySetBonusText('+1% Potency, +2% Tenacity, +3% Evasion'),'+1% Ability Power, +2% Armor, +3% Dodge chance');
+assert.equal(displaySetFocus('Evasion / haste tempo'),'Speed tempo');
+assert.equal(equipmentSetBonusText('de',displaySetBonusText('+4% Evasion'),value=>value),'+4 % Ausweichchance');
 const setBonusCases=[
  ['+2% Max HP','+2 % Max. LP'],
  ['+2.50% Crit Rate, +3% Crit Damage','+2,50 % Krit.-Chance · +3 % Krit. Schaden'],
@@ -131,7 +137,7 @@ for(const [,identity,material] of noviceThemes)for(const source of [identity,mat
  assert.equal(localizeGameplay('en',source),source);
 }
 const inspectorUI=fs.readFileSync(path.join(root,'src/components/ItemQuickInspect.tsx'),'utf8');
-assert.ok(inspectorUI.includes('equipmentSetBonusText(language,row.bonus,gl)')&&inspectorUI.includes('equipmentSetBonusText(language,gearDecision.set.next.bonus,gl)'));
+assert.ok(inspectorUI.includes('equipmentSetBonusText(language,displaySetBonusText(row.bonus),gl)')&&inspectorUI.includes('equipmentSetBonusText(language,displaySetBonusText(gearDecision.set.next.bonus),gl)'));
 
 
 const {localizedCompactDuration,localizedXpUnit}=load(path.join(root,'src/i18n/duration-format.ts'));

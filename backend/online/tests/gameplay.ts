@@ -38,6 +38,10 @@ async function latencyReadOverlap(){
  const stale={startsAt:new Date(0).toISOString(),endsAt:new Date(72*3600000).toISOString()};
  state.frostfallRedeemWindow=stale;
  let promoProjection:unknown=promo;
+ // Same rule for the temporary Combat Power rating: only the live row counts.
+ const powerRow={characterId:state.character!.id,reduction:50,startsAtMs:0,endsAtMs:9e12};
+ state.combatPowerAdjustment={...powerRow,reduction:9999};
+ let powerProjection:unknown=powerRow;
  const requestHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('{"args":{},"type":"claim"}')))).map(b=>b.toString(16).padStart(2,'0')).join('');
  let analyticsActive=false,readActive=false,overlaps=0,analyticsCalls=0,authoritativeCalls=0;
  const services:GameplayServices={
@@ -56,7 +60,7 @@ async function latencyReadOverlap(){
     authoritativeCalls++;readActive=true;
     if(analyticsActive)overlaps++;
     await nextTurn();readActive=false;
-    return (name==='read_online_game_receipt_server_v1'?{requestHash,response:saved}:{state:structuredClone(state),version:7,serverNow:1000,characterId:state.character!.id,walletGold:state.character!.gold,guildMember:false,communityProgress:{},frostfallRedeemWindow:promoProjection}) as T;
+    return (name==='read_online_game_receipt_server_v1'?{requestHash,response:saved}:{state:structuredClone(state),version:7,serverNow:1000,characterId:state.character!.id,walletGold:state.character!.gold,guildMember:false,communityProgress:{},frostfallRedeemWindow:promoProjection,combatPowerAdjustment:powerProjection}) as T;
    }
    if(name==='record_online_command_outcome_server_v1')return null as T;
    throw new Error('unexpected mutation: '+name);
@@ -77,10 +81,17 @@ async function latencyReadOverlap(){
  assert.equal(overlaps,2,'POST analytics and receipt read must overlap');
  assert.equal(authoritativeCalls,2,'Replay avoids a second full game read');
  assert.equal(analyticsCalls,2);
- promoProjection=null;
+ assert.deepEqual(snapshot.state.combatPowerAdjustment,powerRow,'The server row replaces a stale saved adjustment');
+ promoProjection=null;powerProjection=null;
  const noClaim=await handle(new Request('https://example.invalid/gameplay',{headers}));
  assert.equal(noClaim.status,200);
- assert.equal((await noClaim.json()).state.frostfallRedeemWindow,undefined,'Unclaimed account cannot inherit a stored promotional interval');
+ const cleared=(await noClaim.json()).state;
+ assert.equal(cleared.frostfallRedeemWindow,undefined,'Unclaimed account cannot inherit a stored promotional interval');
+ assert.equal('combatPowerAdjustment' in cleared,false,'Removing the row ends the adjustment on the next load');
+ powerProjection={characterId:7};
+ const malformed=await handle(new Request('https://example.invalid/gameplay',{headers}));
+ assert.equal(malformed.status,200,'A malformed adjustment never blocks a save');
+ assert.equal('combatPowerAdjustment' in (await malformed.json()).state,false);
  promoProjection={...promo,endsAt:new Date(1000+73*3600000).toISOString()};
  const invalidClaim=await handle(new Request('https://example.invalid/gameplay',{headers}));
  assert.equal(invalidClaim.status,503,'Malformed authoritative interval requires retry instead of losing earned rewards');

@@ -10,6 +10,7 @@ on:
     paths:
       - 'backend/src/server/combat/**'
       - 'backend/src/server/coop/qmode.ts'
+      - 'backend/src/server/coop/regional-power-balance.ts'
       - 'backend/src/server/coop/__tests__/phase6-qmode.ts'
       - 'backend/src/server/expeditions/node-resolution.ts'
       - 'backend/online/tests/qmode-hit-variance.ts'

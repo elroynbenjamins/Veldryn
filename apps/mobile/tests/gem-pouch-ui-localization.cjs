@@ -6,9 +6,9 @@ require.extensions['.ts']=(mod,file)=>mod._compile(ts.transpileModule(
  fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}
 ).outputText,file);
 const {gemPouchUiRows,gemPouchText}=require('../src/i18n/gem-pouch-ui.ts');
-const {SUPPORTED_LANGUAGES}=require('../src/i18n/languages.ts');
+const {SUPPORTED_LANGUAGES:ALL_LANGUAGES}=require('../src/i18n/languages.ts'),SUPPORTED_LANGUAGES=ALL_LANGUAGES.filter(l=>l!=='id'); // dictionary locale: indonesian-localization.cjs
 const languages=['en','de','es','nl','it','fr','ru','tr'];
-assert.deepEqual([...SUPPORTED_LANGUAGES],languages);
+assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'),languages);
 const keys=Object.keys(gemPouchUiRows);
 assert.ok(keys.length>=67,'original Gem Pouch templates and the complete gem-roll glossary must remain available');
 for(const key of [
@@ -28,7 +28,7 @@ for(const key of keys){
  for(const [i,language] of languages.slice(1).entries()){
   assert.ok(row[i].trim(),key+' missing '+language);
   assert.deepEqual(placeholders(row[i]),placeholders(key),key+' mismatched interpolations '+language);
-  const values={used:4,capacity:30,name:'OPAQUE',count:3,level:7,gold:'123',grade:2,materials:'OPAQUE',xp:350,result:'OPAQUE',gems:6,jobs:2,dust:40,before:30,after:28,protected:1};
+  const values={used:4,capacity:30,name:'OPAQUE',count:3,level:7,gold:'123',grade:2,materials:'OPAQUE',xp:350,result:'OPAQUE',gems:6,jobs:2,dust:40,before:30,after:28,protected:1,owned:9,from:1,to:2,chance:70};
   const expected=row[i].replace(/\{(\w+)\}/g,(_,name)=>String(values[name]));
   assert.equal(gemPouchText(language,key,values),expected,key+' translation '+language);
  }

@@ -52,7 +52,8 @@ for(const collection of PROFILE_COSMETIC_WARDROBE_COLLECTIONS){
   ok(profileText('de',source)!==source,'Missing German cosmetic description: '+collection.id);
   equal(profileText('en',source),source,'English cosmetic copy unchanged');
  }
- equal(profileText('de',collection.name),collection.name,'Canonical collection name unchanged');
+ ok(profileText('de',collection.name)!==collection.name,'Missing German collection name: '+collection.name);
+ equal(profileText('en',collection.name),collection.name,'English collection name unchanged');
 }
 for(const [source,german] of Object.entries(germanCosmeticStoreCopy)){
  equal(profileText('de',source),german,'German cosmetic UI exact source');

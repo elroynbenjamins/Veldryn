@@ -31,7 +31,7 @@ ok(feedback.includes('Animated.sequence'),'exceptional Forge results need a brie
 ok(feedback.includes('reduceMotion'),'Forge celebration must respect reduced motion');
 ok(feedback.includes('4500'),'ordinary Forge feedback should dismiss automatically instead of blocking play');
 ok(feedback.includes('forgeClaimBannerMessage'),'ordinary Forge claims need compact local feedback');
-ok(feedback.includes('accentColor={meta?.color}')&&feedback.includes('accentSurface={meta?.surface}')&&feedback.includes('highlightText={meta?.label}')&&feedback.includes('meta.lightTextColor'),
+ok(feedback.includes('accentColor={meta?.color}')&&feedback.includes('accentSurface={meta?.surface}')&&feedback.includes('highlightText={meta?textA(language,meta.label):undefined}')&&feedback.includes('meta.lightTextColor'),
   'Compact Forge feedback must highlight only the true rarity label with light-theme contrast');
 ok(read('src/components/ActionFeedback.tsx').includes('message.lastIndexOf(highlightText)')&&read('src/components/ActionFeedback.tsx').includes('highlightTextColor'),
   'Shared feedback must highlight the exact rarity text, while the rest of the message remains readable');

@@ -8,16 +8,18 @@ import {useGameTheme} from '../theme/ThemeContext';
 import type {PlayerNameStylePreference} from '../core/player-name-style';
 import type {PlayerBadgeIdentity} from '../core/player-badges';
 import {useSocialText} from '../i18n/social';
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {textB} from '../i18n/screen-copy-b';
 
 export function ChatMessageRow({accountId,name,body,createdAt,guildTag,tagColorId,nameStyle,badges,role,mentionName,onPress,reduceMotion=false,avatar=true,compact=false,messageId}:{accountId?:string;name:string;body:string;createdAt?:string;guildTag?:string|null;tagColorId?:string|null;nameStyle?:PlayerNameStylePreference|null;badges?:PlayerBadgeIdentity;role?:'leader'|'officer'|'member'|null;mentionName?:string;onPress?:()=>void;reduceMotion?:boolean;avatar?:boolean;compact?:boolean;messageId?:string}){
- const st=useSocialText(),C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
+ const st=useSocialText(),language=useGameLanguage(),C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const roleLabel=role?st(role==='leader'?'Guild Leader':role==='officer'?'Officer':'Member'):'';
  const translation=useManualChatTranslation(messageId,body);
  return <View style={[s.row,compact&&s.compactRow]}>
   {avatar?<IdentityArtwork name={name} accountId={accountId} size={compact?32:36}/>:null}
   <View style={s.content}>
    <View style={[s.head,compact&&s.compactHead]}>
-    <Pressable accessibilityRole="button" accessibilityLabel={`Open ${name}'s player profile`} onPress={onPress} disabled={!onPress} hitSlop={8} style={[s.nameButton,compact&&s.compactNameButton]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={textB(language,"Open {name}'s player profile",{name})} onPress={onPress} disabled={!onPress} hitSlop={8} style={[s.nameButton,compact&&s.compactNameButton]}>
      <GuildTaggedPlayerName numberOfLines={1} style={s.name} name={name} accountId={accountId} badges={badges} guildTag={guildTag} tagColorId={tagColorId} nameStyle={nameStyle??undefined} reduceMotion={reduceMotion}/>
      {onPress&&!compact?<Text style={s.profileMark}>›</Text>:null}
     </Pressable>

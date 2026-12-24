@@ -10,6 +10,8 @@
  * chosen here is saved to the character or sent to the server unless a server
  * tree is injected; the local board is a draft kept while the app is open.
  */
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {textD} from '../i18n/screen-copy-d';
 import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {ScrollView,StyleSheet,Text,View} from 'react-native';
 import type {ClassId,GameState} from '../core/types';
@@ -36,10 +38,11 @@ export function seedStatTreePicksForReview(characterId:string|undefined,classId:
 /** Subscribe only this small notice to the shared foreground hunt cursor.
  * Never issue a gameplay write or re-render the tree board on each hit tick. */
 function PendingStatTreeNotice({state,styles}:{state:GameState;styles:ReturnType<typeof makeStyles>}){
+ const language=useGameLanguage();
  const {fight,failure}=useLiveHuntProjection(state,true);
  const applied=!!fight&&!fight.cursor.projected.activity?.pendingSoloHuntTreeV2;
  const message=failure?'Saved. Live combat preview is unavailable; refresh or settle the activity to confirm when your updated stats apply.':fight?.stoppedReason?'Saved. Your next hunt uses your updated stats.':applied?'Your updated stats are now active in this hunt.':'Saved. Changes apply automatically after defeating the current enemy.';
- return <Panel style={styles.notice}><Text accessibilityLiveRegion="polite" style={styles.noticeText}>{message}</Text></Panel>;
+ return <Panel style={styles.notice}><Text accessibilityLiveRegion="polite" style={styles.noticeText}>{textD(language,message)}</Text></Panel>;
 }
 
 export function StatTreeScreen({
@@ -48,6 +51,7 @@ export function StatTreeScreen({
  const [loadoutIndex,setLoadoutIndex]=useState<number>(initialSlot??0);
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const data=skillsV2PreviewFor(classId);
+ const language=useGameLanguage(),t=(source:string,params?:Record<string,string|number>)=>textD(language,source,params);
 
  // Self-loading: when a loadoutRepository is available but no passiveTree
  // was injected, load the tree from the repository directly.
@@ -74,10 +78,10 @@ export function StatTreeScreen({
  // slots 0 and 1; anything else falls back to the active slot.
  const repoSlot:LoadoutSlotV2=(loadoutIndex===1?1:0) as LoadoutSlotV2;
  const repoTabSlots:LoadoutTabSlot[]=selfLoad&&repoView?repoView.slots.map(x=>({
-  name:x.name??`Loadout ${x.slot+1}`,
-  meta:!x.allowed?'Locked':repoView.activeSlot===x.slot?'● Active':x.tree?x.tree.nodes.filter(n=>n.allocated).length+' nodes':'Empty',
+  name:x.name??t('Loadout {number}',{number:x.slot+1}),
+  meta:!x.allowed?t('Locked'):repoView.activeSlot===x.slot?t('● Active'):x.tree?t('{count} nodes',{count:x.tree.nodes.filter(n=>n.allocated).length}):t('Empty'),
   locked:!x.allowed,
- })):Array.from({length:CHOICE_LOADOUT_SLOT_COUNT},(_,i)=>({name:`Loadout ${i+1}`}));
+ })):Array.from({length:CHOICE_LOADOUT_SLOT_COUNT},(_,i)=>({name:t('Loadout {number}',{number:i+1})}));
  // Never leave the editor pointed at a slot this account cannot use.
  useEffect(()=>{
   if(repoTabSlots?.[loadoutIndex]?.locked)setLoadoutIndex(repoView?.activeSlot??0);
@@ -104,7 +108,7 @@ export function StatTreeScreen({
  const editingInactive=!!repoView&&repoView.activeSlot!==repoSlot;
  const activationBlocker=repoView?loadoutActivationBlockerV2(repoView,repoSlot):null;
  const activeLoadoutName=repoView&&repoView.activeSlot!==null
-  ?(repoView.slots.find(x=>x.slot===repoView.activeSlot)?.name??`Loadout ${repoView.activeSlot+1}`):null;
+  ?(repoView.slots.find(x=>x.slot===repoView.activeSlot)?.name??t('Loadout {number}',{number:repoView.activeSlot+1})):null;
  const repoExecute=useCallback(async(request:LoadoutActionV2)=>{
   if(!loadoutRepository||pendingRef.current)return;
   const gen=epochRef.current;pendingRef.current=true;setRepoBusy(true);setRepoError('');
@@ -174,35 +178,35 @@ export function StatTreeScreen({
  const activityBlocked=!!scopedTree?.busy||(!scopedTree&&!!repoView?.busy&&repoView.busyReason!=='combat');
 
  // When repo is loading, show loading state.
- if(selfLoad&&!repoView&&!repoError)return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><View style={s.topRow}><View style={s.flex}><Text accessibilityRole="header" style={s.title}>Stats</Text><Text style={s.subtitle}>Loading…</Text></View></View></ScrollView>;
+ if(selfLoad&&!repoView&&!repoError)return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><View style={s.topRow}><View style={s.flex}><Text accessibilityRole="header" style={s.title}>{t('Stats')}</Text><Text style={s.subtitle}>{t('Loading…')}</Text></View></View></ScrollView>;
 
  return <><ScrollView showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.root}
   showsVerticalScrollIndicator={false}>
   <View style={s.topRow}>
-   <View style={s.flex}><Text accessibilityRole="header" style={s.title}>Stats</Text>
-    <Text style={s.subtitle}>{characterLabel&&characterLabel!==data.name?characterLabel+' · ':''}{data.name} · {data.role} · Lv {level}</Text></View>
-   {onClose?<GameButton title="Close" tone="secondary" compact onPress={onClose}/>:null}
+   <View style={s.flex}><Text accessibilityRole="header" style={s.title}>{t('Stats')}</Text>
+    <Text style={s.subtitle}>{characterLabel&&characterLabel!==data.name?characterLabel+' · ':''}{data.name} · {t(data.role)} · {t('Lv {level}',{level})}</Text></View>
+   {onClose?<GameButton title={t('Close')} tone="secondary" compact onPress={onClose}/>:null}
   </View>
   <LoadoutTabStrip state={state} slots={repoTabSlots} selectedIndex={loadoutIndex} onSelect={setLoadoutIndex}/>
   {/* A server that has the build feature switched off is not an error the
       player can act on: fall back to the local board without a warning. */}
-  {repoError&&repoError!=='feature_disabled'?<Text style={[s.previewText,{color:C.warning}]}>{repoError}</Text>:null}
+  {repoError&&repoError!=='feature_disabled'?<Text style={[s.previewText,{color:C.warning}]}>{t(repoError)}</Text>:null}
   {activityBlocked?<Panel style={s.notice}>
-    <Text accessibilityRole="alert" style={s.noticeText}>{statTreeActivityMessageV2(scopedTree?.busyReason??repoView?.busyReason)}</Text>
-    {selfLoad?<GameButton title="Refresh Stat Tree" tone="secondary" compact loading={repoBusy} onPress={()=>{void repoRefresh();}}/>:null}
+    <Text accessibilityRole="alert" style={s.noticeText}>{t(statTreeActivityMessageV2(scopedTree?.busyReason??repoView?.busyReason))}</Text>
+    {selfLoad?<GameButton title={t('Refresh Stat Tree')} tone="secondary" compact loading={repoBusy} onPress={()=>{void repoRefresh();}}/>:null}
    </Panel>:null}
-  {(!scopedTree||inlineBoard)&&!draftOnly&&!activityBlocked?<Text accessibilityRole="alert" style={s.previewText}>Tap a node to assign a stat point. Reset is available above.</Text>:null}
+  {(!scopedTree||inlineBoard)&&!draftOnly&&!activityBlocked?<Text accessibilityRole="alert" style={s.previewText}>{t('Tap a node to assign a stat point. Reset is available above.')}</Text>:null}
   {draftOnly?<Panel style={s.notice}>
     <Text accessibilityRole="alert" style={s.noticeText}>
-     This loadout could not be loaded, so the board below is a preview only: points you spend here are not saved and do not change your character stats.</Text>
-    <GameButton title="Try again" tone="secondary" compact loading={repoBusy} onPress={()=>{void repoRefresh();}}/>
+     {t('This loadout could not be loaded, so the board below is a preview only: points you spend here are not saved and do not change your character stats.')}</Text>
+    <GameButton title={t('Try again')} tone="secondary" compact loading={repoBusy} onPress={()=>{void repoRefresh();}}/>
    </Panel>:null}
   {scopedTree&&!editingInactive&&state?.activity?.kind==='combat'&&state.activity.pendingSoloHuntTreeV2?<PendingStatTreeNotice state={state} styles={s}/>:null}
   {scopedTree&&editingInactive
    ?<Panel style={s.notice}>
      <Text accessibilityRole="alert" style={s.noticeText}>
-      Not your equipped loadout{activeLoadoutName?' — '+activeLoadoutName+' is equipped':''}. Points spent here do not change your character stats until this loadout is equipped.{activationBlocker?' '+activationBlocker:''}</Text>
-     {activationBlocker?null:<GameButton title="Equip this loadout" tone="secondary" compact loading={repoBusy}
+      {activeLoadoutName?t('Not your equipped loadout — {name} is equipped. Points spent here do not change your character stats until this loadout is equipped.',{name:activeLoadoutName}):t('Not your equipped loadout. Points spent here do not change your character stats until this loadout is equipped.')}{activationBlocker?' '+t(activationBlocker):''}</Text>
+     {activationBlocker?null:<GameButton title={t('Equip this loadout')} tone="secondary" compact loading={repoBusy}
        onPress={()=>{if(repoView)void repoExecute({action:'activate',slot:repoSlot,expectedRevision:repoView.revision});}}/>}
     </Panel>
    :null}
@@ -215,10 +219,10 @@ export function StatTreeScreen({
         not match the one shipped here. Show what the character actually has
         and say plainly why it cannot be edited, rather than offering a board
         that would describe a different tree. */}
-    <View style={s.between}><Text style={s.sectionLabel}>STAT TREE</Text><Text style={s.pointCount}>{scopedTree.pointsAvailable} available / {scopedTree.pointsTotal} earned</Text></View>
-    {scopedTree.effects.length?confirmedTreeDisplayTotalsV2(scopedTree.effects).map(effect=><View key={effect.stat} style={s.between}><Text style={s.mutedSmall}>{effect.label}</Text><Text style={s.statValue}>{effect.value}</Text></View>)
-      :<Text style={s.mutedSmall}>No stat nodes allocated yet.</Text>}
-    <Text accessibilityRole="alert" style={s.helper}>Your saved stat tree uses a newer layout than this version of the game can show. Your bonuses above are active. Update the app to spend points here.</Text>
+    <View style={s.between}><Text style={s.sectionLabel}>{t('STAT TREE')}</Text><Text style={s.pointCount}>{t('{available} available / {earned} earned',{available:scopedTree.pointsAvailable,earned:scopedTree.pointsTotal})}</Text></View>
+    {scopedTree.effects.length?confirmedTreeDisplayTotalsV2(scopedTree.effects).map(effect=><View key={effect.stat} style={s.between}><Text style={s.mutedSmall}>{t(effect.label)}</Text><Text style={s.statValue}>{effect.value}</Text></View>)
+      :<Text style={s.mutedSmall}>{t('No stat nodes allocated yet.')}</Text>}
+    <Text accessibilityRole="alert" style={s.helper}>{t('Your saved stat tree uses a newer layout than this version of the game can show. Your bonuses above are active. Update the app to spend points here.')}</Text>
    </Panel>:matching&&selfLoad?<StatTreeBoardV2 classId={classId} level={level} taken={repoPicked} blocked={repoBusy||!!repoError||activityBlocked} confirmedTotals={confirmedTotals} onChange={changeConstellation}/>
    :<StatTreeBoardV2 classId={classId} level={level} taken={statTaken} blocked={activityBlocked} onChange={changeStats}/>}
   </View>

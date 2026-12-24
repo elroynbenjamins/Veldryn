@@ -71,6 +71,7 @@ const {SkillsV2PreviewScreen}=load('screens/SkillsV2PreviewScreen.tsx',{
  '../theme/ThemeContext':{useGameTheme:()=>colors},
  '../theme/gameplay-identity-v2':{gameplayAccentV2:()=> '#888888'},
  '../theme/theme':{radii:numbers,spacing:numbers,typography:{}},
+ '../i18n/GameLanguageProvider':{useGameLanguage:()=>'en'},'../i18n/screen-copy-c':{textC:(_,x,p)=>x.replace(/\{(\w+)\}/g,(m,k)=>p?.[k]??m)},
  '../components/SkillIconV2':{SkillIconV2:'SkillIconV2'}
 });
 const fixtureView=(id='char-a',busy=false)=>({characterId:id,classId:'WAYFINDER',version:'test',revision:7,level:20,busy,activeSlot:1,skillOptions:options,slots:[

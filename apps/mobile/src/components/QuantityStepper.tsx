@@ -3,22 +3,24 @@ import {Pressable,StyleSheet,Text,View} from 'react-native';
 import {spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import {playSound} from '../storage/audio';
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {textC} from '../i18n/screen-copy-c';
 
 export function QuantityStepper({value,min=1,max,onChange,disabled=false}:{value:number;min?:number;max:number;onChange:(next:number)=>void;disabled?:boolean}){
-  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
+  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]),language=useGameLanguage();
   const clamp=(n:number)=>Math.max(min,Math.min(max,n));
   const step=(delta:number)=>{playSound('ui_tap');onChange(clamp(value+delta));};
   const atMin=value<=min,atMax=value>=max;
   return <View style={s.row}>
-    <Pressable accessibilityRole="button" accessibilityLabel="Decrease quantity" disabled={disabled||atMin} onPress={()=>step(-1)} style={[s.btn,s.btnLeft,(disabled||atMin)&&s.btnDisabled]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={textC(language,'Decrease quantity')} disabled={disabled||atMin} onPress={()=>step(-1)} style={[s.btn,s.btnLeft,(disabled||atMin)&&s.btnDisabled]}>
       <Text style={[s.btnText,(disabled||atMin)&&s.btnTextDisabled]}>−</Text>
     </Pressable>
     <View style={s.display}><Text style={[s.value,disabled&&s.valueDisabled]}>{value}</Text></View>
-    <Pressable accessibilityRole="button" accessibilityLabel="Increase quantity" disabled={disabled||atMax} onPress={()=>step(1)} style={[s.btn,s.btnRight,(disabled||atMax)&&s.btnDisabled]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={textC(language,'Increase quantity')} disabled={disabled||atMax} onPress={()=>step(1)} style={[s.btn,s.btnRight,(disabled||atMax)&&s.btnDisabled]}>
       <Text style={[s.btnText,(disabled||atMax)&&s.btnTextDisabled]}>+</Text>
     </Pressable>
-    {max>2?<Pressable accessibilityRole="button" accessibilityLabel="Set maximum quantity" disabled={disabled||atMax} onPress={()=>{playSound('ui_tap');onChange(max)}} style={[s.maxBtn,(disabled||atMax)&&s.btnDisabled]}>
-      <Text style={[s.maxText,(disabled||atMax)&&s.btnTextDisabled]}>Max</Text>
+    {max>2?<Pressable accessibilityRole="button" accessibilityLabel={textC(language,'Set maximum quantity')} disabled={disabled||atMax} onPress={()=>{playSound('ui_tap');onChange(max)}} style={[s.maxBtn,(disabled||atMax)&&s.btnDisabled]}>
+      <Text style={[s.maxText,(disabled||atMax)&&s.btnTextDisabled]}>{textC(language,'Max')}</Text>
     </Pressable>:null}
   </View>;
 }

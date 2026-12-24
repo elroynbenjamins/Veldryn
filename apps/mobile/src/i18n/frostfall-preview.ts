@@ -1,3 +1,4 @@
+import {withIndonesian} from './indonesian';
 import type {Language} from './languages';
 import {createTranslator} from './translator';
 
@@ -39,7 +40,7 @@ const EN = {
   "detailMystery": "A rare winter visitor remains a secret until launch."
 } as const;
 export type FrostfallPreviewCopyKey = keyof typeof EN;
-export const FROSTFALL_PREVIEW_COPY:Record<Language,Record<FrostfallPreviewCopyKey,string>> = {
+export const FROSTFALL_PREVIEW_COPY:Record<Language,Record<FrostfallPreviewCopyKey,string>> = withIndonesian({
  en:EN,
  nl:{
   "kicker": "WINTERFESTIVAL · BINNENKORT",
@@ -293,5 +294,5 @@ export const FROSTFALL_PREVIEW_COPY:Record<Language,Record<FrostfallPreviewCopyK
   "detailShop": "Başlangıçtan sonra Frostbell Tokens ve Aurora Chimes ile sezonluk koleksiyon eşyaları al.",
   "detailMystery": "Nadir bir kış konuğu başlangıca kadar gizli kalacak."
 },pt:{"kicker":'FESTIVAL DE INVERNO · EM BREVE',"tagline":'Sinos de inverno soam por Asterfall.',"begins":'O FESTIVAL COMEÇA EM',"beginsAccessibility":'Frostfall começa em {time}',"firstKicker":'UM PRIMEIRO VISLUMBRE',"secondKicker":'SEGUNDA REVELAÇÃO',"firstTitle":'Algo se agita sob a neve…',"secondTitle":'A geada revela seus segredos',"firstCopy":'Uma celebração de inverno está chegando. Mais segredos uma semana antes do lançamento.',"secondCopy":'Snowbell Pup e a Loja Frostfall foram revelados. Resta um mistério até o lançamento.',"awaits":'O que te espera?',"revealed":'{count} de 4 revelados',"activity":'Atividades de inverno',"activitySub":'Desafios da temporada',"pet":'Snowbell Pup',"hiddenReward":'Recompensa oculta',"milestone":'Marco de reputação',"unlockIn":'Desbloqueia em {time}',"shop":'Loja Frostfall',"hiddenFeature":'Recurso oculto',"collectibles":'Colecionáveis da temporada',"mystery":'Mistério de inverno',"launchReveal":'Revelado no lançamento',"featured":'COLECIONÁVEL DE INVERNO EM DESTAQUE',"visitor":'Um visitante de inverno',"petShort":'Ganhe o Snowbell Pup com o progresso do evento após o lançamento.',"visitorShort":'Um pouco de magia de inverno está a caminho.',"previewOnly":'Só prévia · Recompensas, compras e atividades ficam bloqueadas até o lançamento.',"closeDetail":'Fechar detalhes',"locked":'Bloqueado.',"detailActivity":'Enfrente ameaças do inverno, colete provisões e crie presentes quando Frostfall começar.',"detailPet":'O Snowbell Pup fica na trilha de reputação de Frostfall após o lançamento.',"detailShop":'Gaste Frostbell Tokens e Aurora Chimes em colecionáveis da temporada após o lançamento.',"detailMystery":'Um raro visitante de inverno segue em segredo até o lançamento.'},
-};
+});
 export const frostfallPreviewText=createTranslator<FrostfallPreviewCopyKey>(FROSTFALL_PREVIEW_COPY);

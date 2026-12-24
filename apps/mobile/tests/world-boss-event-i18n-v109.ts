@@ -11,7 +11,7 @@ const keys=Object.keys(worldBossEventRows) as WorldBossEventKey[];
 assert.ok(keys.length>=80);
 for(const key of keys){
  const row=worldBossEventRows[key] as readonly string[];
- assert.equal(row.length,SUPPORTED_LANGUAGES.length-2,'one column per translated language: '+key);
+ assert.equal(row.length,SUPPORTED_LANGUAGES.length-3,'one column per translated language: '+key);
  row.forEach((text,i)=>{
   assert.ok(text.trim().length>0,`empty ${SUPPORTED_LANGUAGES[i+1]} text for "${key}"`);
   assert.equal(placeholders(text),placeholders(key),`placeholders differ in ${SUPPORTED_LANGUAGES[i+1]} for "${key}"`);

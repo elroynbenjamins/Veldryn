@@ -1,3 +1,4 @@
+import {idText} from './indonesian';
 import {portuguese} from './pt-br';
 import type {Language} from './languages';
 import {SUPPORTED_LANGUAGES} from './languages';
@@ -380,6 +381,7 @@ export const weeklyOrderCopyRows={
   "Local routes through {region} need adventurers to keep normal activity moving.": ["Auf den Wegen durch {region} werden Abenteurer gebraucht, damit die normalen Arbeiten weitergehen.","Las rutas de {region} necesitan aventureros para mantener las actividades habituales.","De routes door {region} hebben avonturiers nodig om het gewone werk gaande te houden.","Le vie di {region} hanno bisogno di avventurieri per mantenere le attività normali.","Les routes de {region} ont besoin d'aventuriers pour maintenir les activités habituelles.","На дорогах {region} нужны искатели приключений, чтобы обычная жизнь продолжалась.","{region} yollarında günlük faaliyetlerin sürmesi için maceracılara ihtiyaç var."],
 } as const satisfies Record<string,SevenLanguages>;
 export function weeklyOrderText(language:Language,key:string,params:TranslationParams={}):string{
+ if(language==='id')return interpolateTranslation(idText(key),params);
  if(language==='pt')return interpolateTranslation(portuguese(key),params);
  const col=SUPPORTED_LANGUAGES.indexOf(language)-1;
  const row=Object.prototype.hasOwnProperty.call(weeklyOrderCopyRows,key)

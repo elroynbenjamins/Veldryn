@@ -1,3 +1,4 @@
+import {idText,idCopy} from './indonesian';
 import {portuguese} from './pt-br';
 import type {Language} from './languages';
 import type {CoopEncounterPreviewView} from '../core/coop-presentation';
@@ -330,7 +331,7 @@ export const DUNGEON_MECHANIC_COPY={
     ]
   }
 } as const;
-const column:Record<Language,number>={en:0,de:1,es:2,nl:3,it:4,fr:5,ru:6,tr:7,pt:0};
+const column:Record<Language,number>={en:0,de:1,es:2,nl:3,it:4,fr:5,ru:6,tr:7,id:0,pt:0};
 
 /**
  * Only translate if every identifier, label, explanation and summary matches the
@@ -339,6 +340,7 @@ const column:Record<Language,number>={en:0,de:1,es:2,nl:3,it:4,fr:5,ru:6,tr:7,pt
  */
 export function localizedDungeonEncounterPreview(language:Language,preview:CoopEncounterPreviewView):CoopEncounterPreviewView{
  if(language==='en')return preview;
+ if(language==='id')return {...preview,summary:preview.summary.split(' · ').map(idText).join(' · '),archetypes:preview.archetypes.map(item=>({...item,label:idText(item.label)})),mechanics:preview.mechanics.map(item=>({...item,label:idText(item.label),description:idText(item.description)}))};
  const labels:string[]=[],archetypes:CoopEncounterPreviewView['archetypes']=[],mechanics:CoopEncounterPreviewView['mechanics']=[];
  for(const item of preview.archetypes){
   const row=Object.prototype.hasOwnProperty.call(DUNGEON_ARCHETYPE_COPY,item.id)

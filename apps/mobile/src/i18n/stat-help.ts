@@ -1,3 +1,4 @@
+import {idText} from './indonesian';
 import {portuguese} from './pt-br';
 import type {Language} from './languages';
 
@@ -25,5 +26,5 @@ export const STAT_HELP={
  gatheringXp:["Increases XP for this tool's gathering skill. XP rolls from distinct equipped tiers add together, up to a 60% tool XP bonus.","Erhöht die EP für die Sammelfertigkeit dieses Werkzeugs. EP-Boni verschiedener angelegter Stufen addieren sich bis zu 60 %.","Aumenta la EXP de la habilidad de recolección correspondiente a la herramienta. Las bonificaciones de EXP de herramientas equipadas de distintas categorías se suman, hasta un máximo del 60 %.","Verhoogt XP voor de verzamelvaardigheid van dit gereedschap. XP-rollen van verschillende uitgeruste tiers tellen op, tot maximaal 60% gereedschapsbonus.","Aumenta i PE dell’abilità di raccolta dello strumento. I bonus PE di livelli equipaggiati diversi si sommano fino al 60%.","Augmente l’XP de la compétence de récolte de cet outil. Les bonus des différents paliers équipés s’additionnent jusqu’à 60 % d’XP d’outil.","Увеличивает опыт навыка сбора этого инструмента. Бонусы опыта разных экипированных уровней суммируются до 60%.","Bu aletin toplama becerisi XP’sini artırır. Farklı kuşanılmış kademelerin XP bonusları %60 alet XP bonusuna kadar toplanır."],
 } satisfies Record<string,Copy>;
 export type StatHelpId=keyof typeof STAT_HELP;
-const INDEX:Record<Language,number>={en:0,de:1,es:2,nl:3,it:4,fr:5,ru:6,tr:7,pt:0};
-export function statHelpText(language:Language,id:StatHelpId){if(language==='pt')return portuguese(STAT_HELP[id][0]);return STAT_HELP[id][INDEX[language]]??STAT_HELP[id][0]}
+const INDEX:Record<Language,number>={en:0,de:1,es:2,nl:3,it:4,fr:5,ru:6,tr:7,id:0,pt:0};
+export function statHelpText(language:Language,id:StatHelpId){if(language==='pt')return portuguese(STAT_HELP[id][0]);return language==='id'?idText(STAT_HELP[id][0]):STAT_HELP[id][INDEX[language]]??STAT_HELP[id][0]}

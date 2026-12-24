@@ -1,8 +1,9 @@
+import {withIndonesian} from './indonesian';
 import type {Language} from './languages';
 import type {ReturningTourTopic} from '../core/returning-tour-review';
 type Pair=readonly [title:string,body:string];
 type Copy={title:string;previous:string;next:string;close:string;topics:Record<ReturningTourTopic,Pair>};
-export const RETURNING_TOUR_COPY:Record<Language,Copy>={
+export const RETURNING_TOUR_COPY:Record<Language,Copy>=withIndonesian({
  en:{title:'What changed in 2.0?',previous:'Previous',next:'Next',close:'Close',topics:{
  progression:['Your progression','Character Level, Combat Level and the combined Class Mastery are distinct. Professions have their own levels.'],
  combat:['Combat and abilities','Review your class abilities, enemy mechanics and food setup before starting a hunt.'],
@@ -59,4 +60,4 @@ export const RETURNING_TOUR_COPY:Record<Language,Copy>={
  professions:['Toplama ve üretim','Başlamadan önce meslek seviyeni, erişilebilir kaynakları ve tarif gereksinimlerini kontrol et.'],
  scouting:['Keşif ve izcilik','Keşif bölümündeki kullanılabilir rotaları ve görevleri incele. İzcilik raporları ile seyahat şartları ayrıdır.'],
  objectives:['Sonraki hedefin','Güncel hedeflerin için günlüğü aç. İstediğin zaman Yardım ve rehber bölümündeki açıklamalara dönebilirsin.']}},pt:{title:'O que mudou na 2.0?',previous:'Anterior',next:'Próximo',close:'Fechar',topics:{progression:['Seu progresso','Nível de personagem, Nível de combate e a Maestria de classe combinada são coisas diferentes. As profissões têm níveis próprios.'],combat:['Combate e habilidades','Revise as habilidades da classe, as mecânicas dos inimigos e a comida antes de começar uma caçada.'],equipment:['Equipamento','Compare seu equipamento e os atributos antes de melhorar. Confira os requisitos de equipamentos novos.'],professions:['Coleta e criação','Confira seu nível de profissão, as fontes disponíveis e os requisitos da receita antes de começar.'],scouting:['Exploração e reconhecimento','Veja as rotas e tarefas disponíveis em Exploração. Relatórios de reconhecimento e requisitos de viagem são separados.'],objectives:['Sua próxima meta','Abra o Diário para ver os objetivos atuais. Reveja as orientações em Ajuda e guia quando precisar.']}},
-};
+});

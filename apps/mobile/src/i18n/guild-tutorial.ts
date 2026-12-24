@@ -1,3 +1,4 @@
+import {idText} from './indonesian';
 import {portuguese} from './pt-br';
 import type {Language} from './languages';
 import {GUILD_TUTORIAL_STEPS} from '../core/guild-tutorial';
@@ -85,6 +86,7 @@ const rows:Record<string,readonly string[]>={
 export function guildTutorialText(language:Language,source:string){
  if(language==='pt')return portuguese(source);
  if(language==='ru'||language==='tr')return guildTutorialEarlyText(language,source)??source;
+ if(language==='id')return idText(source);
  const index=['de','es','nl','it','fr'].indexOf(language);if(index<0)return source;
  if(rows[source])return rows[source][index];
  for(let i=0;i<GUILD_TUTORIAL_STEPS.length;i++){

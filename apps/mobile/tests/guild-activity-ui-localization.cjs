@@ -9,7 +9,7 @@ function compile(mod,filename){
 }
 require.extensions['.ts']=compile;
 require.extensions['.tsx']=compile;
-const {SUPPORTED_LANGUAGES}=require('../src/i18n/languages.ts');
+const {SUPPORTED_LANGUAGES:ALL_LANGUAGES}=require('../src/i18n/languages.ts'),SUPPORTED_LANGUAGES=ALL_LANGUAGES.filter(l=>l!=='id'); // dictionary locale: indonesian-localization.cjs
 const {guildActivityUiRows,guildActivityUiText,guildMilestoneText}=require('../src/i18n/guild-activity-ui.ts');
 const {socialTranslationRows}=require('../src/i18n/social.ts');
 const {EARLY_LOCALE_ROWS}=require('../src/i18n/early-locales.ts');

@@ -5,7 +5,7 @@ const ts=require('../node_modules/typescript');
 require.extensions['.ts']=(module,filename)=>module._compile(ts.transpileModule(
  fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}
 ).outputText,filename);
-const {SUPPORTED_LANGUAGES}=require('../src/i18n/languages.ts');
+const {SUPPORTED_LANGUAGES:ALL_LANGUAGES}=require('../src/i18n/languages.ts'),SUPPORTED_LANGUAGES=ALL_LANGUAGES.filter(l=>l!=='id'); // dictionary locale: indonesian-localization.cjs
 const {progressionTranslationRows,progressionText}=require('../src/i18n/progression.ts');
 const {questJournalUiRows,questJournalText}=require('../src/i18n/quest-journal-ui.ts');
 const languages=['en','de','es','nl','it','fr','ru','tr'];

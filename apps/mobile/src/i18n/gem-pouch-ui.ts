@@ -1,3 +1,4 @@
+import {idText} from './indonesian';
 import {portuguese} from './pt-br';
 import type {Language} from './languages';
 import {SUPPORTED_LANGUAGES} from './languages';
@@ -524,6 +525,7 @@ export const gemPouchUiRows={
   "{count} selected stacks · {protected} protected": ["{count} ausgewählte Stapel · {protected} geschützt","{count} montones seleccionados · {protected} protegidos","{count} geselecteerde stapels · {protected} beschermd","{count} pile selezionate · {protected} protette","{count} piles sélectionnées · {protected} protégées","Выбрано стопок: {count} · защищено: {protected}","{count} seçili yığın · {protected} korumalı"],
 } as const satisfies Record<string,SevenLanguages>;
 export function gemPouchText(language:Language,source:string,params:TranslationParams={}):string{
+ if(language==='id')return interpolateTranslation(idText(source),params);
  if(language==='pt')return interpolateTranslation(portuguese(source),params);
  const index=SUPPORTED_LANGUAGES.indexOf(language)-1;
  const row=Object.prototype.hasOwnProperty.call(gemPouchUiRows,source)?gemPouchUiRows[source as keyof typeof gemPouchUiRows]:undefined;

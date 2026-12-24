@@ -1,3 +1,4 @@
+import {idText} from './indonesian';
 import type {Language} from './languages';
 
 /** Only exact reviewed server-owned boss mechanics and combat names. */
@@ -555,13 +556,14 @@ function dynamicSeasonalBossSummary(language:Language,english:string):string|und
  return undefined;
 }
 
-const column:Record<Language,number>={en:-1,de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6,pt:7};
+const column:Record<Language,number>={en:-1,de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6,id:-1,pt:7};
 function lookup(language:Language,source:string,rows:Readonly<Record<string,readonly string[]>>):string|undefined{
  return Object.prototype.hasOwnProperty.call(rows,source)?rows[source]?.[column[language]]:undefined;
 }
 /** Presentation only: no changes to boss state, identifiers, cast timings or consequences. */
 export function seasonalBossDisplayName(language:Language,english:string):string{
  if(language==='en')return english;
+ if(language==='id'){const stem=/^(.+) ([1-3])$/.exec(english);return stem?idText(stem[1])+' '+stem[2]:idText(english);}
  const direct=lookup(language,english,SEASONAL_BOSS_LABEL_ROWS)??lookup(language,english,SEASONAL_BOSS_MOVE_ROWS);
  if(direct!==undefined)return direct;
  const numbered=/^(.+) ([1-3])$/.exec(english);
@@ -571,5 +573,6 @@ export function seasonalBossDisplayName(language:Language,english:string):string
 }
 export function seasonalBossDisplaySummary(language:Language,english:string):string{
  if(language==='en')return english;
+ if(language==='id')return idText(english);
  return lookup(language,english,SEASONAL_BOSS_SUMMARY_ROWS)??dynamicSeasonalBossSummary(language,english)??english;
 }

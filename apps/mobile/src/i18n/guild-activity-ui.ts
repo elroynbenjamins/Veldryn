@@ -1,3 +1,4 @@
+import {idText} from './indonesian';
 import {portuguese} from './pt-br';
 import {useMemo} from 'react';
 import type {Language} from './languages';
@@ -289,7 +290,7 @@ const localeIndex:Partial<Record<Language,number>>={de:0,es:1,nl:2,it:3,fr:4,ru:
 export function guildActivityUiText(language:Language,key:GuildActivityUiKey,params:TranslationParams={}):string{
  if(language==='pt')return interpolateTranslation(portuguese(key),params);
  const index=localeIndex[language];
- return interpolateTranslation(index===undefined?key:guildActivityUiRows[key][index],params);
+ return interpolateTranslation(language==='id'?idText(key):index===undefined?key:guildActivityUiRows[key][index],params);
 }
 /** Existing milestone copy is already translated in Social and the early RU/TR dictionary. */
 export function guildMilestoneText(language:Language,source:string):string{

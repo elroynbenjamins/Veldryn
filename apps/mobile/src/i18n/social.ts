@@ -1,3 +1,4 @@
+import {idText} from './indonesian';
 import {portuguese} from './pt-br';
 import {useMemo} from 'react';
 import type {Language} from './languages';
@@ -7682,7 +7683,7 @@ export const socialTranslationRows = {
 } as const satisfies Record<string,readonly [string,string,string,string,string]>;
 export type SocialMessageKey=keyof typeof socialTranslationRows;
 export const socialCatalogs=Object.fromEntries(SUPPORTED_LANGUAGES.map((language,index)=>[
- language,Object.fromEntries(Object.entries(socialTranslationRows).map(([key,values])=>[key,language==='ru'||language==='tr'?socialEarlyText(language,key)??key:language==='pt'?portuguese(key):index===0?key:values[index-1]??key])),
+ language,Object.fromEntries(Object.entries(socialTranslationRows).map(([key,values])=>[key,language==='id'?idText(key):language==='ru'||language==='tr'?socialEarlyText(language,key)??key:language==='pt'?portuguese(key):index===0?key:values[index-1]??key])),
 ])) as Record<Language,Record<SocialMessageKey,string>>;
 export const socialText=createTranslator(socialCatalogs);
 export function useSocialText(preferredLanguage?:Language){

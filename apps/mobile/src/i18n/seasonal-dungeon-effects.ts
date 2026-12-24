@@ -1,3 +1,4 @@
+import {idText} from './indonesian';
 import type {Language} from './languages';
 import type {CoopRunMechanicView,CoopRunObjectiveView} from '../core/coop-presentation';
 
@@ -442,7 +443,7 @@ export const SEASONAL_OBJECTIVE_EFFECT_TEMPLATES={
     "Hayatta kalan grup üyeleri son boss öncesi azami sağlıklarının %{pct}'ini yeniler.","Os sobreviventes do grupo recuperam {pct}% da vida máxima antes do chefe final."
   ]
 } as const;
-const LANGUAGE_COLUMN:Record<Language,number>={en:-1,de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6,pt:7};
+const LANGUAGE_COLUMN:Record<Language,number>={en:-1,de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6,id:-1,pt:7};
 const interpolate=(template:string,values:Record<string,string|number>)=>template.replace(/\{(\w+)\}/g,(_match,key:string)=>String(values[key]??'{'+key+'}'));
 const rowFor=<T extends {label:string;description:string}>(rows:Record<string,T>,label:string,description:string):T|undefined=>
  Object.values(rows).find(row=>row.label===label&&row.description===description);
@@ -450,6 +451,7 @@ const rowFor=<T extends {label:string;description:string}>(rows:Record<string,T>
 /** Do not reinterpret unrecognized warnings or a changed backend copy contract. */
 export function localizedSeasonalDungeonMechanic(language:Language,view:CoopRunMechanicView):CoopRunMechanicView{
  if(language==='en')return view;
+ if(language==='id')return {...view,label:idText(view.label),description:idText(view.description)};
  const row=rowFor(SEASONAL_MECHANIC_ROWS,view.label,view.description);
  if(!row)return view;
  const index=LANGUAGE_COLUMN[language],label=row.labels[index];
@@ -473,6 +475,7 @@ export function localizedSeasonalDungeonMechanic(language:Language,view:CoopRunM
 /** Numeric boss consequences, counters and server rule outcomes remain authoritative. */
 export function localizedSeasonalDungeonObjective(language:Language,view:CoopRunObjectiveView):CoopRunObjectiveView{
  if(language==='en')return view;
+ if(language==='id')return {...view,label:idText(view.label),description:idText(view.description)};
  const row=rowFor(SEASONAL_OBJECTIVE_ROWS,view.label,view.description);
  if(!row)return view;
  const index=LANGUAGE_COLUMN[language],label=row.labels[index].toLocaleLowerCase(language);
@@ -501,13 +504,14 @@ export function localizedSeasonalDungeonObjective(language:Language,view:CoopRun
  */
 export function localizedSeasonalDungeonPreviewCopy<T extends {label:string;description:string}>(language:Language,view:T):T{
  if(language==='en')return view;
+ if(language==='id')return {...view,label:idText(view.label),description:idText(view.description)};
  const row=rowFor(SEASONAL_MECHANIC_ROWS,view.label,view.description)??rowFor(SEASONAL_OBJECTIVE_ROWS,view.label,view.description);
  if(!row)return view;
  const index=LANGUAGE_COLUMN[language];
  return {...view,label:row.labels[index],description:row.descriptions[index]};
 }
 
-const ROUTE_RISK_LABELS:Record<Language,string>={en:'Risk',de:'Risiko',es:'Riesgo',nl:'Risico',it:'Rischio',fr:'Risque',ru:'Риск',tr:'Risk',pt:'Risco'};
+const ROUTE_RISK_LABELS:Record<Language,string>={en:'Risk',de:'Risiko',es:'Riesgo',nl:'Risico',it:'Rischio',fr:'Risque',ru:'Риск',tr:'Risk',id:'Risiko',pt:'Risco'};
 /** Keep risk values server-authored. Translate only the exact generated numeric risk format. */
 export function localizedSeasonalDungeonRouteRisk(language:Language,risk:string):string{
  const match=/^Risk (\d+(?:\.\d+)?)$/.exec(risk);
@@ -518,6 +522,7 @@ export function localizedSeasonalDungeonRouteRisk(language:Language,risk:string)
  */
 export function localizedSeasonalDungeonRouteReward(language:Language,reward:string):string{
  if(language==='en')return reward;
+ if(language==='id')return reward.split(' · ').map(fragment=>{const m=/^(.+) ([+-]\d+)$/.exec(fragment);return m?idText(m[1])+' '+m[2]:fragment;}).join(' · ');
  return reward.split(' · ').map(fragment=>{
   const match=/^(.+) ([+-]\d+)$/.exec(fragment);
   if(!match)return fragment;

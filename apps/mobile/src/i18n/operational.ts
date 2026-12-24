@@ -1,3 +1,4 @@
+import {withIndonesian} from './indonesian';
 import {Language} from './languages';
 import {earlyLocaleText} from './early-locales';
 
@@ -13,7 +14,7 @@ type OperationalCatalog=Record<OperationalKey,string>;
 
 const earlyCatalog=(language:Language):OperationalCatalog=>Object.fromEntries(Object.entries(en).map(([key,value])=>[key,earlyLocaleText(language,value)??value])) as OperationalCatalog;
 
-const catalogs:Record<Language,OperationalCatalog>={en,
+const catalogs:Record<Language,OperationalCatalog>=withIndonesian({en,
   de:{
     'save.recoveryKicker':'SPIELSTAND RETTEN','save.recoveryTitle':'VELDRYN konnte den lokalen Spielstand nicht öffnen','save.recoveryBody':'Die vorhandenen Daten wurden nicht gelöscht. Versuche zuerst erneut zu laden, falls der Gerätespeicher vorübergehend nicht verfügbar war.','save.retry':'Erneut laden','save.startFresh':'Neu beginnen…',
     'craft.complete':'Herstellung abgeschlossen','craft.setComplete':'Anfängerset vollständig!','craft.cannot':'Herstellung nicht möglich','craft.screen':'Fertigkeiten & Herstellung','craft.gathering':'Sammeln','craft.crafting':'Herstellung','craft.novice':'Anfängerset','craft.path':'Herstellungsweg','combat.victory':'Sieg','combat.notReady':'Noch nicht bereit','combat.live':'LAUFENDER KAMPF','combat.damage':'Schaden',
@@ -46,7 +47,7 @@ const catalogs:Record<Language,OperationalCatalog>={en,
   },
   ru:earlyCatalog('ru'),
   tr:earlyCatalog('tr'),pt:{'save.recoveryKicker':'RECUPERAÇÃO DE SAVE','save.recoveryTitle':'VELDRYN não conseguiu abrir o salvamento local','save.recoveryBody':'Os dados existentes não foram apagados. Tente de novo caso o armazenamento do aparelho estivesse indisponível.','save.retry':'Tentar carregar de novo','save.startFresh':'Começar do zero…','craft.complete':'Criação concluída','craft.setComplete':'Conjunto de novato completo!','craft.cannot':'Não é possível criar','craft.screen':'Habilidades e Criação','craft.gathering':'Coleta','craft.crafting':'Criação','craft.novice':'Conjunto de novato','craft.path':'Caminho de criação','combat.victory':'Vitória','combat.notReady':'Não está pronto','combat.live':'ENCONTRO AO VIVO','combat.damage':'dano','overflow.title':'Baú de excedentes','overflow.body':'O armazenamento normal estava cheio. Libere espaço no Banco para recuperar estes itens.','overflow.move':'Mover {count} itens para o Banco','overflow.remain':'Ainda sobrariam {count} itens; libere mais espaço no Banco.','chat.world':'Chat mundial','chat.closed':'O chat está fechado para reduzir custos do serviço.','chat.open':'Abrir chat mundial','chat.tap':'Toque no nome de um jogador para ver o perfil.','chat.placeholder':'Mensagem para este mundo…','chat.send':'Enviar','chat.close':'Fechar chat','chat.guild':'Chat da Guilda','chat.preview':'Prévia local · o chat em tempo real será conectado aos serviços online.','chat.none':'Ainda não há mensagens.','chat.refresh':'Atualizar'},
-};
+});
 
 export function ot(language:Language,key:OperationalKey,values:Record<string,string|number>={}):string{
   return catalogs[language][key].replace(/\{(\w+)\}/g,(_match,name)=>String(values[name]??`{${name}}`));

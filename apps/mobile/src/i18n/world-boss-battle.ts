@@ -1,3 +1,4 @@
+import {idText} from './indonesian';
 import {portuguese} from './pt-br';
 import type {Language} from './languages';
 import {SUPPORTED_LANGUAGES} from './languages';
@@ -37,6 +38,7 @@ export const worldBossBattleRows={
 export type WorldBossBattleKey=keyof typeof worldBossBattleRows;
 
 export function worldBossBattleText(language:Language,key:WorldBossBattleKey,params:TranslationParams={}):string{
+ if(language==='id')return interpolateTranslation(idText(key),params);
  if(language==='pt')return interpolateTranslation(portuguese(key),params);
  const index=SUPPORTED_LANGUAGES.indexOf(language)-1;
  const row=worldBossBattleRows[key] as readonly string[];

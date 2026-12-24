@@ -7,7 +7,7 @@ require.extensions['.ts']=function(mod,filename){
  mod._compile(code,filename);
 };
 require.extensions['.tsx']=require.extensions['.ts'];
-const {SUPPORTED_LANGUAGES}=require('../src/i18n/languages.ts');
+const {SUPPORTED_LANGUAGES:ALL_LANGUAGES}=require('../src/i18n/languages.ts'),SUPPORTED_LANGUAGES=ALL_LANGUAGES.filter(l=>l!=='id'); // dictionary locale: indonesian-localization.cjs
 const {guildHallUiRows,guildHallUiText}=require('../src/i18n/guild-hall-ui.ts');
 const {guildConstructionUiRows,guildConstructionUiText}=require('../src/i18n/guild-construction-ui.ts');
 const {guildConstructionProgress}=require('../src/core/guild-construction-progress.ts');

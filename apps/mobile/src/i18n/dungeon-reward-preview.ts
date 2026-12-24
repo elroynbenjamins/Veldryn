@@ -1,3 +1,4 @@
+import {idText} from './indonesian';
 import {portuguese} from './pt-br';
 import type {Language} from './languages';
 const order=['de','es','nl','it','fr','ru','tr'] as const;
@@ -87,5 +88,5 @@ const copy:Readonly<Record<string,readonly string[]>>={
 export function dungeonRewardPreviewText(language:Language,source:keyof typeof copy):string{
  if(language==='pt')return portuguese(source);
  const index=order.indexOf(language as typeof order[number]);
- return index<0?source:copy[source]?.[index]??source;
+ return language==='id'?idText(source):index<0?source:copy[source]?.[index]??source;
 }

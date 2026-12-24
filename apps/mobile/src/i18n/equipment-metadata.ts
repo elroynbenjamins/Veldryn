@@ -1,7 +1,8 @@
+import {withIndonesian} from './indonesian';
 import type {Language} from './languages';
 
 /** Narrow, authored crafting metadata; never treat player-provided text as a template. */
-export const equipmentMaterialMetadataRows={
+export const equipmentMaterialMetadataRows=withIndonesian({
  en:'{tiers} crafting material',
  de:'{tiers}-Handwerksmaterial',
  es:'Material de fabricación {tiers}',
@@ -11,7 +12,7 @@ export const equipmentMaterialMetadataRows={
  ru:'Материал для изготовления {tiers}',
  tr:'{tiers} üretim malzemesi',
  pt:'Material de criação {tiers}',
-} as const satisfies Record<Language,string>;
+} as const) satisfies Record<Language,string>;
 
 export function equipmentMaterialMetadataText(language:Language,source:string):string|undefined{
  // Accept the retired authored metadata as well as current copy without displaying the version.

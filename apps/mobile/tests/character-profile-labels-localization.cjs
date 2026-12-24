@@ -81,7 +81,7 @@ const helpLists=[...character.matchAll(/const [A-Z_]+_HELP=\[([^\]]*)\] as const
 const surfacesHelp=id=>character.includes('helpId="'+id+'"')||helpLists.some(list=>list.includes("'"+id+"'"));
 assert.deepEqual(Object.keys(STAT_HELP).sort(),[...expectedHelp,...extraHelp].sort());
 for(const id of [...expectedHelp,...extraHelp]){
- assert.equal(STAT_HELP[id].length,SUPPORTED_LANGUAGES.filter(l=>l!=='pt').length);
+ assert.equal(STAT_HELP[id].length,SUPPORTED_LANGUAGES.filter(l=>l!=='pt').length-1); // Indonesian comes from the dictionary
  for(const language of SUPPORTED_LANGUAGES){
   assert.ok(statHelpText(language,id).trim());
   if(language!=='en')assert.notEqual(statHelpText(language,id),statHelpText('en',id));

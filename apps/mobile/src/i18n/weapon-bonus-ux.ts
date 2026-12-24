@@ -1,3 +1,4 @@
+import {idText} from './indonesian';
 import {portuguese} from './pt-br';
 import {SUPPORTED_LANGUAGES,type Language} from './languages';
 import type {WeaponBonusStat} from '../core/weapon-bonus-rolls';
@@ -37,7 +38,7 @@ const ROWS={
 export type WeaponBonusUiKey=keyof typeof ROWS;
 export function weaponBonusUiText(language:Language,key:WeaponBonusUiKey):string{
   const index=SUPPORTED_LANGUAGES.indexOf(language);
-  return language==='pt'?portuguese(ROWS[key][0]):ROWS[key][index>=0?index:0];
+  return language==='id'?idText(ROWS[key][0]):language==='pt'?portuguese(ROWS[key][0]):ROWS[key][index>=0?index:0];
 }
 export function weaponBonusStatText(language:Language,stat:WeaponBonusStat):string{
   return weaponBonusUiText(language,stat);

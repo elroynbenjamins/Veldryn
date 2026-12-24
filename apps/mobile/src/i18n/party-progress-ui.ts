@@ -1,3 +1,4 @@
+import {idText} from './indonesian';
 import {portuguese} from './pt-br';
 import {useMemo} from 'react';
 import type {Language} from './languages';
@@ -77,6 +78,7 @@ const languageIndex:Partial<Record<Language,number>>={de:0,es:1,nl:2,it:3,fr:4,r
 export function partyProgressUiText(language:Language,key:PartyProgressUiKey,params:TranslationParams={}):string{
  if(language==='pt')return interpolateTranslation(portuguese(key),params);
  const index=languageIndex[language];
+ if(language==='id')return interpolateTranslation(idText(key),params);
  return interpolateTranslation(index===undefined?key:partyProgressUiRows[key][index],params);
 }
 export function usePartyProgressUiText(){

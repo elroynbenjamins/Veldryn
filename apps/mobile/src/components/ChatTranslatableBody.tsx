@@ -1,3 +1,4 @@
+import {withIndonesian} from '../i18n/indonesian';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {ActivityIndicator,Pressable,StyleSheet,Text,View,type StyleProp,type TextStyle} from 'react-native';
 import {useAuthSession} from '../online/AuthSessionProvider';
@@ -9,7 +10,7 @@ import {useGameTheme} from '../theme/ThemeContext';
 import type {ThemeColors} from '../theme/theme';
 import {ChatMessageText} from './ChatMessageText';
 
-const COPY:Record<Language,{translate:string;original:string;loading:string;translated:string;error:string;limit:string;missing:string}>={
+const COPY:Record<Language,{translate:string;original:string;loading:string;translated:string;error:string;limit:string;missing:string}>=withIndonesian({
  en:{translate:'Translate',original:'Show original',loading:'Translating…',translated:'Translated',error:'Translation unavailable. Tap again to retry.',limit:'Translation limit reached. Try again later.',missing:'Message no longer available.'},
  de:{translate:'Übersetzen',original:'Original anzeigen',loading:'Wird übersetzt…',translated:'Übersetzt',error:'Übersetzung nicht verfügbar. Erneut tippen.',limit:'Übersetzungslimit erreicht. Später erneut versuchen.',missing:'Nachricht nicht mehr verfügbar.'},
  es:{translate:'Traducir',original:'Ver original',loading:'Traduciendo…',translated:'Traducido',error:'Traducción no disponible. Vuelve a tocar.',limit:'Límite de traducciones alcanzado. Inténtalo más tarde.',missing:'El mensaje ya no está disponible.'},
@@ -18,7 +19,7 @@ const COPY:Record<Language,{translate:string;original:string;loading:string;tran
  fr:{translate:'Traduire',original:"Voir l'original",loading:'Traduction…',translated:'Traduit',error:'Traduction indisponible. Réessayez.',limit:'Limite de traduction atteinte. Réessayez plus tard.',missing:'Message indisponible.'},
  ru:{translate:'Перевести',original:'Показать оригинал',loading:'Перевод…',translated:'Переведено',error:'Перевод недоступен. Нажмите ещё раз.',limit:'Лимит переводов исчерпан. Попробуйте позже.',missing:'Сообщение больше недоступно.'},
  tr:{translate:'Çevir',original:'Orijinali göster',loading:'Çevriliyor…',translated:'Çevrildi',error:'Çeviri kullanılamıyor. Tekrar dokunun.',limit:'Çeviri sınırına ulaşıldı. Daha sonra deneyin.',missing:'Mesaj artık mevcut değil.'},pt:{translate:'Traduzir',original:'Ver original',loading:'Traduzindo…',translated:'Traduzido',error:'Tradução indisponível. Toque para tentar de novo.',limit:'Limite de traduções atingido. Tente mais tarde.',missing:'A mensagem não está mais disponível.'},
-};
+});
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const memo=new Map<string,string>();

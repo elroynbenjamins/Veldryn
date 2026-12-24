@@ -1,3 +1,4 @@
+import {idText} from './indonesian';
 import {portuguese} from './pt-br';
 import {useMemo} from 'react';
 import type {Language} from './languages';
@@ -60,6 +61,7 @@ const index:Partial<Record<Language,number>>={de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6
 export function guildFlowUiText(language:Language,key:GuildFlowUiKey,params:TranslationParams={}):string{
  if(language==='pt')return interpolateTranslation(portuguese(key),params);
  const i=index[language];
+ if(language==='id')return interpolateTranslation(idText(key),params);
  return interpolateTranslation(i===undefined?key:guildFlowUiRows[key][i],params);
 }
 export function useGuildFlowUiText(){

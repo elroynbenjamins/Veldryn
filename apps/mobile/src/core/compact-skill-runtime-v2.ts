@@ -401,6 +401,10 @@ export function compactTimedSupportStateV2(profile:CompactSkillProfileV2,raw:Com
  const initialResource=compactHuntResourceV2(profile,'support');
  if(raw===undefined)return {shields:[],hots:[],...(initialResource?{resource:initialResource}:{})};
  if(!raw||!Array.isArray(raw.shields)||!Array.isArray(raw.hots)||raw.shields.length>3||raw.hots.length>24)throw Error('invalid_compact_timed_support_state');
+ // A capped absence, or an enemy that fell before its last support tick, saves
+ // clocks the settlement has since moved past. Those ticks were never replayed:
+ // drop them (no late heal) instead of refusing the hunt on every later command.
+ raw={...raw,hots:raw.hots.filter(e=>!(Number.isFinite(e?.nextAtMs)&&e.nextAtMs<atMs-1)),...(raw.pendingCast&&raw.pendingCast.completesAtMs<atMs-1?{pendingCast:undefined}:{})};
  const ids=new Set<string>(),keys=new Set<string>();
  for(const s of raw.shields){
   const skill=profile.support?.find(x=>x.id===s.id),direct=compactGuardSupportTimelineV2(profile)?profile.direct.find(x=>x.id===s.id&&x.selfShieldCoeff):undefined;

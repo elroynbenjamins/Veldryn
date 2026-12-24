@@ -1099,7 +1099,7 @@ export const ID_ROWS_4:Readonly<Record<string,string>>={
   "Mirage Basin Elite": "Elite Cekungan Mirage",
   "Observatory Elite": "Elite Observatorium",
   "A representative Sunscar patrol encounter using your verified current loadout.": "Pertemuan patroli Sunscar representatif dengan loadout terverifikasimu saat ini.",
-  "Hunt the Sunspine Scorpion elite. Eligible clears advance the ZONE_007 Gem pity track.": "Buru elite Sunspine Scorpion. Clear yang memenuhi syarat memajukan jalur pity Gem ZONE_007.",
+  "Hunt the Sunspine Scorpion elite. Eligible clears advance the Scorchwind Flats Gem pity track.": "Buru elite Sunspine Scorpion. Clear yang memenuhi syarat memajukan jalur pity Gem Scorchwind Flats.",
   "Challenge the Shimmer Wraith elite and its arcane pressure.": "Tantang elite Shimmer Wraith dan tekanan arkananya.",
   "Face the Void Lens elite beneath the Buried Observatory.": "Hadapi elite Void Lens di bawah Observatorium Terkubur.",
   "Sunscar regional boss. Verified victories can award Grade III Effect Gems, recipes and Regional Catalysts.": "Boss regional Sunscar. Kemenangan terverifikasi bisa memberi Effect Gem Grade III, resep, dan Katalis Regional.",

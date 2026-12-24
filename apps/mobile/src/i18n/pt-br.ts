@@ -256,7 +256,7 @@ export const PT_BR_ROWS:Readonly<Record<string,string>>={
   "Mirage Basin Elite": "Elite da Bacia da Miragem",
   "Observatory Elite": "Elite do Observatório",
   "A representative Sunscar patrol encounter using your verified current loadout.": "Um encontro representativo com uma patrulha de Sunscar usando sua predefinição atual verificada.",
-  "Hunt the Sunspine Scorpion elite. Eligible clears advance the ZONE_007 Gem pity track.": "Cace o Escorpião Sunspine de elite. Vitórias válidas avançam a trilha de garantia de gema de ZONE_007.",
+  "Hunt the Sunspine Scorpion elite. Eligible clears advance the Scorchwind Flats Gem pity track.": "Cace o Escorpião Sunspine de elite. Vitórias válidas avançam a trilha de garantia de gema de Scorchwind Flats.",
   "Challenge the Shimmer Wraith elite and its arcane pressure.": "Desafie o elite Shimmer Wraith e sua pressão arcana.",
   "Face the Void Lens elite beneath the Buried Observatory.": "Enfrente o elite Void Lens sob o Observatório Soterrado.",
   "Sunscar regional boss. Verified victories can award Grade III Effect Gems, recipes and Regional Catalysts.": "Chefe regional de Sunscar. Vitórias verificadas podem render Gemas de efeito de Grau III, receitas e Catalisadores regionais.",

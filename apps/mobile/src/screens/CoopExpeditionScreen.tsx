@@ -39,7 +39,8 @@ import {ExpeditionShopPanel} from '../components/ExpeditionShopPanel';
 import {DungeonMarksShopView,type DungeonMarksShopSnapshot} from '../components/coop/DungeonMarksShopView';
 import {DungeonWeeklyQuestPanel} from '../components/coop/DungeonWeeklyQuestPanel';
 import {DUNGEON_SHOP_CATALOG_V1} from '../../../../backend/src/server/expeditions/dungeon-shop-catalog-v1';
-import {validateSocialEchoCandidates,type SocialEchoCandidate} from '../core/coop-social-echoes';
+import {droppedSocialEchoNames,validateSocialEchoCandidates,type SocialEchoCandidate} from '../core/coop-social-echoes';
+import {dungeonEchoPickerText} from '../i18n/dungeon-social-echo-copy';
 import {validateDungeonWeeklyQuestSnapshot,type DungeonWeeklyQuestSnapshot} from '../core/dungeon-weekly-quests';
 // Preview is development-only and requires explicit opt-in; server purchases remain off.
 declare const process:{env:Record<string,string|undefined>};
@@ -108,7 +109,8 @@ export function CoopExpeditionScreen({onClose,onOpenChat,language,state,entrySou
    setSocialEchoLoading(true);setSocialEchoError('');
    try{
     const candidates=validateSocialEchoCandidates(await coopClient.socialEchoes(minimum));
-    if(requestId===socialEchoRequestId.current)setSocialEchoes(candidates);
+    if(requestId!==socialEchoRequestId.current)return;
+    setSocialEchoes(candidates);return candidates;
    }catch(error){
     if(requestId===socialEchoRequestId.current){
      setSocialEchoes([]);
@@ -116,6 +118,15 @@ export function CoopExpeditionScreen({onClose,onOpenChat,language,state,entrySou
     }
    }finally{if(requestId===socialEchoRequestId.current)setSocialEchoLoading(false);}
   },[entrySource.kind]);
+  // A chosen ally can switch character or leave after the list loaded. Reload it,
+  // which also drops them from the picker, so the next start is not rejected too.
+  const rejectStaleEchoStart=async(reason:unknown,selectedIds:readonly string[],minimum:number):Promise<never>=>{
+   if(!(reason instanceof Error)||reason.message!=='social_echo_unavailable'||!selectedIds.length)throw reason;
+   const latest=await refreshSocialEchoes(minimum);
+   const names=latest?droppedSocialEchoNames(selectedIds,socialEchoes,latest):[];
+   if(!names.length)throw reason;
+   throw new Error(dungeonEchoPickerText(language,'droppedOut').replace('{name}',()=>names.join(', ')));
+  };
   const [busy,setBusy]=useState(false),[pending,setPending]=useState(false);
   useEffect(()=>{
    // Ignore a previous dungeon's candidates if its network response arrives
@@ -415,7 +426,9 @@ export function CoopExpeditionScreen({onClose,onOpenChat,language,state,entrySou
       await coopClient.joinLive({requestId:coopRequestId(),dungeonId:intent.dungeonId,tier:intent.tier,characterId:intent.characterId,loadoutId:intent.loadoutId,loadoutRevision:intent.loadoutRevision});
       setShowLive(true);return;
     }
-    const started=await realCoopQModeSource.start(intent,coopRequestId());setRun(started.run);
+    const started=await realCoopQModeSource.start(intent,coopRequestId())
+      .catch(reason=>rejectStaleEchoStart(reason,intent.preferredEchoCharacterIds??[],selected!.tierMinLevels[intent.tier]));
+    setRun(started.run);
   });
   const continueDungeon=(resolvedTier:CoopTier)=>{
     if(!entry&&entrySource.kind==='real'){
@@ -570,7 +583,8 @@ export function CoopExpeditionScreen({onClose,onOpenChat,language,state,entrySou
     if(entrySource.kind!=='real'){setNotice(clt(language,'intentOnly'));return;}
     const loadout=entry?.loadouts.find(item=>item.id==='current'&&item.status==='verified'&&item.ready)??entry?.loadouts.find(item=>item.status==='verified'&&item.ready);
     if(!loadout)throw new Error(st("No verified expedition-ready loadout is available. Refresh your co-op loadout first."));
-    const started=await coopClient.startEvent({requestId:coopRequestId(),eventExpeditionId:selectedEvent.id,tier:selectedTier,characterId:loadout.characterId,loadoutId:loadout.id,loadoutRevision:loadout.revision,...(preferredEchoCharacterIds?.length?{preferredEchoCharacterIds}:{}),...(selectedEvent.prelaunchPractice?{prelaunchPractice:true as const}:{})});
+    const started=await coopClient.startEvent({requestId:coopRequestId(),eventExpeditionId:selectedEvent.id,tier:selectedTier,characterId:loadout.characterId,loadoutId:loadout.id,loadoutRevision:loadout.revision,...(preferredEchoCharacterIds?.length?{preferredEchoCharacterIds}:{}),...(selectedEvent.prelaunchPractice?{prelaunchPractice:true as const}:{})})
+      .catch(reason=>rejectStaleEchoStart(reason,preferredEchoCharacterIds??[],selectedEvent.tierMinLevels?.[0]??selectedEvent.minLevel));
     setSelectedEvent(undefined);acceptEventRun(started);
   })}/>;
   if(selected&&showLoadouts&&tier&&state.character)return <View style={{flex:1}}>{retry}<CoopLoadoutSelection state={state} language={language} dungeonId={selected.id} dungeonName={selected.name} tier={tier} mode={mode} loadouts={entry?.loadouts??[]} notice={notice} refreshing={loading||busy} onBack={()=>{setShowLoadouts(false);setNotice('')}} onRefresh={()=>load(true)} onIntent={startWithLoadout} possibleCounterIds={selected.companionCounterIds} onEquipCompanion={entrySource.kind==='real'&&onCommand?selectDungeonCompanion:undefined} tonicPreference={tonicPreference} onTonicPreferenceChange={tonicPreference?updateTonicPreference:undefined} onSelectHealingPotion={entrySource.kind==='real'&&onCommand?selectDungeonHealingPotion:undefined} socialEchoes={socialEchoes} socialEchoLoading={socialEchoLoading} socialEchoError={socialEchoError} onRefreshSocialEchoes={()=>selected&&tier&&void refreshSocialEchoes(selected.tierMinLevels[tier])}/></View>;

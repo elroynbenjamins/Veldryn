@@ -45,6 +45,8 @@ test('every answer of the server reads as a sentence',()=>{
  assert.equal(say('market_gold_conservation_failed'),copy.market_refused);
  assert.equal(say('Failed to fetch'),copy.market_unavailable);
  for(const text of Object.values(copy))assert.doesNotMatch(text,/market_|_v\d/);
+ // Live saves hold gear whose first owner has left the account, and gear without a quality: the player is told it is this copy.
+ for(const code of ['market_equipment_original_owner_missing','market_equipment_receipt_unverified','market_equipment_reserved'])assert.notEqual(say(code),copy.market_refused,code);
 });
 test('the board is one request, and its search never reaches the server',async()=>{
  answer=()=>({data:{entries:[{itemId:'COPPER_ORE'}],total:1,offset:0,limit:60,hasMore:false},error:null});

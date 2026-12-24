@@ -30,6 +30,7 @@ module.exports=[
  'migrations/20261110112000_market_completed_sale_history_v13.sql',
  'migrations/20261205120000_market_acquisition_level_policy_private_v16.sql',
  'migrations/20261206120000_market_abuse_controls_private_v17.sql',
+ 'migrations/20261224165000_live_mode_testers_v1.sql',
  'migrations/20261224191000_market_authenticated_surface_v18.sql',
  'migrations/20261224191500_market_material_depth_and_fill_v19.sql',
  'migrations/20261224192000_market_vendor_floor_guard_v20.sql',
@@ -44,8 +45,8 @@ module.exports=[
 /** Installs all of it into a disposable database that holds only the CI bootstrap. gear:false leaves gear trading out,
  * the way it is between the two activation files. */
 module.exports.install=async(db,{gear=true}={})=>{
- const operations=readFileSync(join(SUPABASE,'migrations/20260914002800_operations_safety_foundation_v17_2.sql'),'utf8').replace(/\r\n/g,'\n');
- await db.exec(operations.match(/create table if not exists public\.ops_remote_config \([\s\S]*?\n\);/)[0]);
+ // The rest of production the shared tester list writes to.
+ await db.exec(readFileSync(join(SUPABASE,'tests/player_market_v24_production_fixture.sql'),'utf8'));
  for(const file of gear?module.exports:module.exports.slice(0,-1))await db.exec(readFileSync(join(SUPABASE,file),'utf8'));
- await db.exec("update public.ops_remote_config set current_value='{\"mode\":\"all\"}',enabled=true where config_key='feature.player_market.live'");
+ await db.exec("insert into public.ops_remote_config(config_key,label,category,value_type,default_value,current_value,enabled,risk_tier) values('feature.player_market.live','Player Market','Features','json','{}','{\"mode\":\"all\"}',true,'critical') on conflict(config_key) do update set current_value=excluded.current_value,enabled=true");
 };

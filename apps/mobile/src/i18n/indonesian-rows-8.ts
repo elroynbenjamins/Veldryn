@@ -447,7 +447,7 @@ export const ID_ROWS_8:Readonly<Record<string,string>>={
   "Chronicle Stability": "Stabilitas Kronik",
   "Repair fractured records and anchor the timeline. Unstable history makes The Last Hour more dangerous.": "Perbaiki catatan yang retak dan jangkar garis waktu. Sejarah yang tidak stabil membuat Jam Terakhir lebih berbahaya.",
   "Vow Harmony": "Keselarasan Ikrar",
-  "Mend broken vows and restore festival bonds. Strong harmony weakens the Severed Vow and improves the clear payout.": "Pulihkan ikrar yang patah dan ikatan festival. Keselarasan kuat melemahkan Severed Vow dan meningkatkan hadiah penyelesaian.",
+  "Mend broken vows and restore festival bonds. Strong harmony weakens the Severed Vow and improves the clear payout.": "Pulihkan ikrar yang patah dan ikatan festival. Keselarasan kuat melemahkan Ikrar yang Terputus dan meningkatkan hadiah penyelesaian.",
   "Grove Balance": "Keseimbangan Belukar",
   "Prune feral growth without starving the sacred grove. Balanced spring magic weakens the Thornheart Ancient.": "Pangkas pertumbuhan liar tanpa membuat belukar suci kelaparan. Sihir musim semi yang seimbang melemahkan Thornheart Ancient.",
   "Champion Laurels": "Daun Salam Juara",

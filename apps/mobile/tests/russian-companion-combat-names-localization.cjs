@@ -22,7 +22,7 @@ const {
 }=require('../src/i18n/companion-combat-names-de.ts');
 const {companionContent}=require('../src/i18n/companions.ts');
 
-assert.equal(Object.keys(russianCompanionCombatNames).length,40,'Both new Frostfall companion abilities and bond traits require Russian names');
+assert.equal(Object.keys(russianCompanionCombatNames).length,41,'The Frostfall and Party Sigil companion abilities and bond traits require Russian names');
 // New Frostfall combat descriptions have real player-facing copy in each
 // supported language rather than silently showing the English fallback.
 const frostfallDescriptions=[
@@ -71,7 +71,7 @@ for(const [id,name] of Object.entries(germanCompanionLegacySignatures)){
 }
 assert.equal(Object.keys(germanCompanionLegacySignatures).length,12);
 
-assert.equal(Object.keys(russianCompanionTechniqueNames).length,46,'One signature technique per companion plus six defaults');
+assert.equal(Object.keys(russianCompanionTechniqueNames).length,47,'One signature technique per companion plus six defaults');
 assert.deepEqual(Object.keys(russianCompanionTechniqueNames).sort(),Object.keys(germanCompanionTechniqueNames).sort());
 for(const [english,russian] of Object.entries(russianCompanionTechniqueNames)){
  assert.ok(russian!==english&&/[А-Яа-яЁё]/u.test(russian),'Missing Russian technique: '+english);
@@ -113,4 +113,4 @@ const panels=[
 for(const marker of ['companionCombatAbilityName(language','companionCombatBondName(language',
  'companionTechniqueName(language','companionTrialAbilityName(language'])
  assert.ok(panels.includes(marker),'Companion display wiring missing '+marker);
-console.log('PASS: 40 Russian companion ability/Bond pairs, 46 techniques, 12 safe legacy Signatures, 22 Trial abilities, 11 descriptions and shared UI wiring');
+console.log('PASS: 41 Russian companion ability/Bond pairs, 47 techniques, 12 safe legacy Signatures, 22 Trial abilities, 11 descriptions and shared UI wiring');

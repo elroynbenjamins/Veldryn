@@ -254,7 +254,7 @@ const ROWS:Record<string,readonly string[]>={
 "Heroic":["Heroisch","Heroico","Heroïsch","Eroica","Héroïque","Героическая","Kahramanca","Heroik","Heroico"],
 "For well-geared parties. The toughest finale.":["Für gut ausgerüstete Gruppen. Das schwerste Finale.","Para grupos bien equipados. La final más dura.","Voor goed uitgeruste groepen. De zwaarste finale.","Per gruppi ben equipaggiati. La finale più dura.","Pour les groupes bien équipés. La finale la plus rude.","Для хорошо снаряжённых групп. Самый трудный финал.","İyi donanmış gruplar için. En zorlu final.","Untuk party berperlengkapan bagus. Final terberat.","Para grupos bem equipados. A final mais difícil."],
 "Gather":["Sammeln","Reunir","Verzamelen","Raccolta","Rassembler","Сбор","Topla","Kumpulkan","Reunir"],
-"Decide":["Entscheiden","Decidir","Beslissen","Scelta","Décider","Решение","Karar ver","Putuskan","Decidir"],
+"Decide":["Wählen","Decidir","Beslissen","Scelta","Décider","Решение","Karar ver","Putuskan","Decidir"],
 "Prepare":["Vorbereiten","Preparar","Klaarmaken","Preparativi","Préparer","Сборы","Hazırlan","Siapkan","Preparar"],
 "Salvage":["Bergen","Rescatar","Bergen","Recupero","Récupérer","Груз","Kurtar","Selamatkan","Resgatar"],
 "Route":["Route","Ruta","Route","Percorso","Itinéraire","Маршрут","Rota","Rute","Rota"],

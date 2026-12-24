@@ -33,6 +33,8 @@ create table if not exists private.market_buy_orders_v26(
   closed_at timestamptz,
   -- Expiry that could not be settled is tried again later, so it cannot hold up the others.
   last_error text,next_try_at timestamptz,
+  -- The Gold set aside is in the ledger of a refundable test, so giving it back is a gain of that test.
+  test_deposit boolean not null default false,
   check((status='filled')=(remaining=0)),check((status='open')=(closed_at is null)));
 create index if not exists market_buy_orders_v26_book on private.market_buy_orders_v26(item_id,unit_price desc,created_at) where status='open';
 create index if not exists market_buy_orders_v26_buyer on private.market_buy_orders_v26(buyer_account_id,created_at desc);
@@ -73,30 +75,37 @@ end;
 $market_room_26$;
 
 -- The listings one player can buy, cheapest first, and how much of each. What cannot be sold to them today (six trades a
--- day between the same two, or the seller reached a limit) has no units and holds up nobody. The trades before it on the
--- list are counted as done, so a purchase that follows the list never meets a limit of a seller half way. Limits of the
--- buyer are not in it: those refuse the purchase and say so. The own listings of the player are left out.
+-- day between the same two, or the seller or the player reached a limit) has no units and holds up nobody. The trades
+-- before it on the list are counted as done, so a purchase that follows the list never meets a limit half way. The own
+-- listings of the player are left out. Closed listings do not count towards the 200, so they cannot hide open ones; the
+-- 4000 only bounds the work.
 create or replace function private.market_offers_for_v26(p_item_id text,p_actor uuid,p_most bigint default null)
 returns table(place bigint,offer_id uuid,seller_account_id uuid,units bigint,quantity bigint,unit_price bigint)
 language plpgsql stable security invoker set search_path='' as $market_offers_26$
-declare v_row record;v_room jsonb;v_rooms jsonb:='{}'::jsonb;v_pair integer;v_gold numeric;
+declare v_row record;v_room jsonb;v_rooms jsonb:='{}'::jsonb;v_pair numeric;v_gold numeric;v_trades numeric;v_purse numeric;v_open integer:=0;
 begin
   place:=0;
   for v_row in select e.offer_id,e.seller_account_id,e.quantity,e.unit_price from private.market_eligible_resource_offers_v19 e
       where e.item_id=p_item_id and (p_actor is null or e.seller_account_id<>p_actor) and (p_most is null or e.unit_price<=p_most)
-      order by e.unit_price,e.created_at,e.offer_id limit 200 loop
+      order by e.unit_price,e.created_at,e.offer_id limit 4000 loop
+    exit when v_open>=200;
     place:=place+1;offer_id:=v_row.offer_id;seller_account_id:=v_row.seller_account_id;quantity:=v_row.quantity;unit_price:=v_row.unit_price;units:=v_row.quantity;
     if p_actor is not null then
       if not v_rooms ? v_row.seller_account_id::text then
         v_rooms:=v_rooms||pg_catalog.jsonb_build_object(v_row.seller_account_id::text,private.market_trade_room_v26(p_actor,v_row.seller_account_id));end if;
       v_room:=nullif(v_rooms->v_row.seller_account_id::text,'null'::jsonb);
       if v_room is not null then
-        v_pair:=least((v_room->>'pairTrades')::numeric,(v_room->>'sellerTrades')::numeric,1000000);v_gold:=(v_room->>'sellerGold')::numeric;
-        units:=case when v_pair<1 then 0 else least(v_row.quantity,pg_catalog.floor(v_gold/v_row.unit_price)) end;
-        if units>0 then v_rooms:=pg_catalog.jsonb_set(v_rooms,array[v_row.seller_account_id::text],v_room||pg_catalog.jsonb_build_object(
-          'pairTrades',(v_room->>'pairTrades')::numeric-1,'sellerTrades',(v_room->>'sellerTrades')::numeric-1,'sellerGold',v_gold-units*v_row.unit_price));end if;
+        -- The first seller with limits brings those of the player along; they count over all sellers.
+        v_trades:=coalesce(v_trades,(v_room->>'buyerTrades')::numeric);v_purse:=coalesce(v_purse,(v_room->>'buyerGold')::numeric);
+        v_pair:=least((v_room->>'pairTrades')::numeric,(v_room->>'sellerTrades')::numeric,v_trades);v_gold:=(v_room->>'sellerGold')::numeric;
+        units:=case when v_pair<1 then 0 else least(v_row.quantity,pg_catalog.floor(least(v_gold,v_purse)/v_row.unit_price)) end;
+        if units>0 then
+          v_trades:=v_trades-1;v_purse:=v_purse-units*v_row.unit_price;
+          v_rooms:=pg_catalog.jsonb_set(v_rooms,array[v_row.seller_account_id::text],v_room||pg_catalog.jsonb_build_object(
+            'pairTrades',(v_room->>'pairTrades')::numeric-1,'sellerTrades',(v_room->>'sellerTrades')::numeric-1,'sellerGold',v_gold-units*v_row.unit_price));end if;
       end if;
     end if;
+    if units>0 then v_open:=v_open+1;end if;
     return next;
   end loop;
 end;
@@ -134,7 +143,8 @@ $market_fill21_26$;
 -- The orders one player can sell to, best price first, and how much of each. Left out: orders that could not be settled
 -- with this player now (the buyer plays a character below the level of the item, or a daily limit is reached). A large
 -- order is served up to the limit of the day and goes on the next. The orders before one count as served.
--- It walks the book from the top, reads one save per buyer and stops as soon as it has enough.
+-- It walks the book from the top, reads one save per buyer and stops as soon as it has enough. Orders that are left out
+-- do not count, so a row of them cannot hide the others; the 4000 only bounds the work.
 create or replace function private.market_orders_for_v26(p_item_id text,p_actor uuid,p_least bigint,p_limit integer)
 returns table(place bigint,order_id uuid,buyer_account_id uuid,units bigint,unit_price bigint)
 language plpgsql stable security invoker set search_path='' as $market_orders_26$
@@ -143,7 +153,7 @@ declare v_row record;v_need integer:=private.market_acquisition_requirement_v16(
 begin
   place:=0;
   for v_row in select e.order_id,e.buyer_account_id,e.remaining,e.unit_price from private.market_eligible_orders_v26 e
-      where e.item_id=p_item_id and e.buyer_account_id<>p_actor and e.unit_price>=p_least order by e.unit_price desc,e.created_at,e.order_id limit 200 loop
+      where e.item_id=p_item_id and e.buyer_account_id<>p_actor and e.unit_price>=p_least order by e.unit_price desc,e.created_at,e.order_id limit 4000 loop
     if not v_rooms ? v_row.buyer_account_id::text then
       select g.state,g.character_id into v_state,v_character from public.online_game_states g
         join public.character_wallets w on w.character_id=g.character_id
@@ -216,7 +226,7 @@ begin
   if v_order.status is distinct from 'open' then return 0;end if;
   v_before:=private.market_test_before_v24(v_order.buyer_account_id);
   -- Gold set aside before the test was refundable is no gain of it.
-  if not exists(select 1 from private.live_mode_test_ledger_v1 where account_id=v_order.buyer_account_id and mode='player_market' and settlement_id is null and kind='gold' and quantity<0)
+  if not v_order.test_deposit or not exists(select 1 from private.live_mode_test_ledger_v1 where account_id=v_order.buyer_account_id and mode='player_market' and settlement_id is null and kind='gold' and quantity<0)
   then v_before:=null;end if;
   v_gold:=v_order.unit_price*v_order.remaining;
   perform private.market_order_gold_v26(v_order.buyer_account_id,v_gold);
@@ -266,6 +276,8 @@ begin
     perform private.market_order_gold_v26(v_actor,-(v_rest*p_unit_price));
     insert into private.market_buy_orders_v26(buyer_account_id,item_id,unit_price,quantity,remaining) values(v_actor,p_item_id,p_unit_price,v_rest,v_rest) returning order_id into v_order;
     perform private.market_test_after_v24(v_actor,'order:'||p_request_key,v_before);
+    update private.market_buy_orders_v26 set test_deposit=true where order_id=v_order and exists(select 1 from private.live_mode_test_ledger_v1
+      where account_id=v_actor and mode='player_market' and receipt='order:'||p_request_key and kind='gold');
   end if;
   v_answer:=pg_catalog.jsonb_build_object('itemId',p_item_id,'bought',v_now,'goldSpent',coalesce((v_bought->>'goldSpent')::bigint,0),
     'ordered',v_rest,'goldReserved',v_rest*p_unit_price,'orderId',v_order);
@@ -475,7 +487,7 @@ end;
 $market_depth_26$;
 
 -- One material brings its orders along: the 30 best this player can sell to, and their own. The listings say how much of
--- each this player can buy now; closed: nothing, because of a limit of the day with that seller.
+-- each this player can buy now; closed: nothing, because of a limit of the day. The 30 best open ones, and up to five closed.
 alter function private.market_material_v19(text) rename to market_material_v25;
 create function private.market_material_v19(p_item_id text)
 returns jsonb language plpgsql stable security definer set search_path='' as $market_material_26$
@@ -486,7 +498,8 @@ begin
   return v_material||pg_catalog.jsonb_build_object('offers',(select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('units',case when b.units>0 then b.units else b.quantity end,
         'unitGold',b.unit_price,'mine',b.mine,'seller',coalesce(nullif(pg_catalog.btrim(p.social_name),''),nullif(pg_catalog.btrim(p.display_name),''),'Adventurer'))||case when b.units=0 then '{"closed":true}'::jsonb else '{}'::jsonb end
       order by b.unit_price,b.mine,b.place),'[]'::jsonb) from (
-    select o.place,o.seller_account_id,o.units,o.quantity,o.unit_price,false as mine from private.market_offers_for_v26(p_item_id,v_actor) o where o.place<=30
+    select o.place,o.seller_account_id,o.units,o.quantity,o.unit_price,false as mine from (
+      select f.*,row_number() over(partition by f.units>0 order by f.place) as rank from private.market_offers_for_v26(p_item_id,v_actor) f) o where o.rank<=case when o.units>0 then 30 else 5 end
     union all select 0,e.seller_account_id,e.quantity,e.quantity,e.unit_price,true from private.market_eligible_resource_offers_v19 e where e.item_id=p_item_id and e.seller_account_id=v_actor) b
     left join public.player_profiles p on p.account_id=b.seller_account_id),'orders',(select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('units',b.units,'unitGold',b.unit_price,'mine',b.mine)
       order by b.unit_price desc,b.mine,b.place),'[]'::jsonb) from (
@@ -556,7 +569,8 @@ alter function private.live_mode_test_wipe_player_market_v1(uuid[]) rename to li
 create function private.live_mode_test_wipe_player_market_v1(p_accounts uuid[])
 returns jsonb language plpgsql security invoker set search_path='' as $market_wipe_26$
 begin
-  if exists(select 1 from (select buyer_account_id,sum(unit_price::numeric*remaining) as gold from private.market_buy_orders_v26 where status='open' and buyer_account_id=any(p_accounts) group by 1) o
+  if exists(select 1 from private.market_buy_orders_v26 where status='open' and buyer_account_id=any(p_accounts) and not test_deposit)
+    or exists(select 1 from (select buyer_account_id,sum(unit_price::numeric*remaining) as gold from private.market_buy_orders_v26 where status='open' and buyer_account_id=any(p_accounts) group by 1) o
     where o.gold>coalesce((select -sum(l.quantity) from private.live_mode_test_ledger_v1 l where l.account_id=o.buyer_account_id and l.mode='player_market' and l.settlement_id is null and l.kind='gold' and l.quantity<0),0))
   then raise exception 'MARKET_GOODS_FROM_BEFORE_THE_TEST: Gold in a buy order. The player has to cancel it first';end if;
   return private.live_mode_test_wipe_market_trades_v24(p_accounts);

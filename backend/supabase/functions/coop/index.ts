@@ -46830,7 +46830,7 @@ init_faith2();
 // ../apps/mobile/src/core/feature-unlocks.ts
 var GUILD_UNLOCK_LEVEL = 7;
 var PARTY_UNLOCK_LEVEL = 10;
-var RANKINGS_UNLOCK_LEVEL = 15;
+var RANKINGS_UNLOCK_LEVEL = 10;
 var EARLY_FEATURE_UNLOCKS = {
   dailySupplies: { questId: "QST_002", title: "Daily Supplies", requirement: "Complete First Blood, First Skill", description: "The daily reward track appears after the player understands basic skilling." },
   events: { questId: "", title: "Events", requirement: "Available from the start", description: "All players can enter live events and earn their general rewards from level 1. Individual event activities may have their own requirements." },

@@ -34,67 +34,76 @@ is. That is correct, and it is expensive:
   measured at **491 ms** (`EXPLAIN ANALYZE`, 23,714 shared blocks hit). Almost
   all of it is detoasting the JSONB, not row count.
 - The account-breadth tiebreak makes a profession board **two** such passes.
-- Guild Standing calls the metric function six times: roughly **3 s**.
+- Guild Combat Power and Guild Profession Levels reuse a player metric, so once
+  scores are precomputed they are a sum over members, not another scan.
 
 That is per request, with no cache, at 1,581 players. At ten thousand it is
 linear in both directions: more saves, and more people opening the board.
 
-## The shape that fixes it
+## The score table
 
-A precomputed score table, refreshed on a schedule. Not a materialized view:
-this project has none, refresh takes a lock, and we want per-account updates.
-It already runs thirteen `pg_cron` jobs, including one every minute, so a
-scheduled refresh is the pattern the codebase already uses.
+Built in `20261224100000_leaderboard_scores_v1.sql`. Deployed to
+production on 2026-12-24. The first run scored 1,928 accounts in 2.1 s.
 
-```
-private.ranking_scores(
-  board      text    not null,
-  scope      text    not null default '',   -- 'EXP_ASHFELL:3' for Fastest Clear
-  account_id uuid    not null,
-  value      bigint  not null,
-  secondary  numeric not null default 0,
-  tertiary   numeric not null default 0,    -- account breadth
-  primary key (board, scope, account_id)
-);
-create index on private.ranking_scores (board, scope, value desc, secondary desc);
-```
+- `private.ranking_scores` holds one row per board, scope and account.
+- `private.ranking_refresh_v1()` runs every hour, at seven minutes past, and rescores only the
+  accounts whose save changed. It runs in full once a day at 04:37 UTC, which
+  also repairs drift that is not a save write, such as a deleted character.
+- `public.rankings_board_server_v3` reads the table. Privacy, blocks, the Level
+  10 floor and guild membership are applied when a board is read, so hiding a
+  profile takes effect at once.
+- The time a board shows is when its scores were computed. Before the first
+  refresh it fails with `RANKINGS_NOT_READY` rather than showing an empty board.
 
-Only accounts past the Level 15 floor get rows, so the floor stops being a join
-and becomes the table's contents.
+Changed from the original plan:
 
-Three things follow:
+- **No index on `updated_at`.** Every save rewrites its row and would have to
+  write that index too. Finding changed saves without opening them took 1 ms in
+  production, so the index would cost more than it saves.
+- **Staff and test accounts are never scored**: anyone with a server-set `*_qa`
+  flag or `admin_qa` role, and anyone `is_staff_account_v1` recognises. Mark a new
+  test account in `app_metadata` and it drops out at the next refresh.
+- **Revisions, not a watermark.** Each account remembers the save revision it
+  was scored from. There is no time window that a late commit can fall out of.
+- **Accounts below Level 10 are scored too**, because they count toward their
+  guild's totals. They are left out when a player board is read.
+- **Dungeon boards read `expedition_runs`**, not the 67 MB of private run state.
+  The two agreed on status and tier for all 2,795 settled entitlements.
 
-**Reads become index scans.** A page is a `LIMIT`/`OFFSET` over an ordered
-index. A viewer's own rank is `count(*) where value > mine`, a range count on
-the same index. Sub-millisecond at any size we will see.
+Measured on generated data, 20,000 accounts on a small test machine (production
+has about 1,900 saves, 40 of them with a main character at Level 15, the floor at
+the time; it is now Level 10):
 
-**Scan once, score many.** Twenty of the boards derive from the same saved
-state. Scoring them in one pass costs about what one board costs today (~0.5 s)
-instead of twenty times that. The current function re-reads every save per
-board, which is the real waste.
+| | time |
+| --- | --- |
+| first run, everyone | 10.7 s |
+| run with nothing changed | 1.0 s |
+| run with 100 saves changed | 1.0 s |
+| open a player board | 0.12 s |
+| open a guild board | 0.02 s |
 
-**Refresh incrementally.** `online_game_states.updated_at` exists. In the last
-15 minutes 32 saves changed; in 24 hours, 448 — against 1,581 total. Rescoring
-only what moved is roughly 50× less work than a full rebuild, and it scales
-with how active the game is rather than how many accounts have ever existed.
+The unchanged second is the dungeon and Combat Power boards, which are
+recomputed whole each run. That is the first thing to make incremental if it
+ever matters. To see how it is doing: `select * from private.ranking_refresh_state`.
 
-There is **no index on `updated_at`** today. Add one; it is what makes the
-incremental path an index scan instead of the full scan it is meant to replace.
+## Which boards exist
 
-Boards fall into three families by what invalidates them, and each needs its own
-watermark:
+26 a player can see, plus Arena's two while Arena is unreleased:
 
-| family | source | watermark |
-| --- | --- | --- |
-| professions, gold, levels, kills, power | `online_game_states` | `updated_at` |
-| dungeon boards | `expedition_runs` | `completed_at` |
-| guild boards | guild tables | full rebuild; 8 guilds |
+| group | boards |
+| --- | --- |
+| Account | 8 |
+| Professions | 12 |
+| Dungeons | 3 |
+| Guilds | 3: Guild Level, Guild Combat Power, Guild Profession Levels |
 
-A full rebuild stays available for deploys and for repairing drift.
+There is no Events group. If Party Events or World Bosses get standings, they
+go inside those features, and nothing here scores them. Guild Standing and
+Guild Contribution are out for now. The board once named Guild Prestige always
+ranked guild level, then guild XP, so it is now called Guild Level.
 
-Staleness is the trade. A board that lags a minute or two is normal and players
-expect it; the snapshot can carry its own `computed_at` so the screen can say
-so if we ever want it to.
+Combat Power stays, but main carries temporary rating-only reductions, so
+expect it to move until that tuning settles.
 
 ## Getting there in three merges
 
@@ -104,10 +113,8 @@ plumbing, art, i18n in eight languages, and the tests. `RANKINGS_RELEASED` is
 and the server contract is unchanged. This is already green and can go to main
 on its own.
 
-**2 — the server.** The score table, the one-pass scorer, the refresh function,
-the `updated_at` index and the cron entry, as numbered migrations. The board
-function reads the table. Deploy, let it populate, watch the timings before
-anything is switched on.
+**2 — the server.** Done. The table fills itself; watch
+`private.ranking_refresh_state` for a while before switching anything on.
 
 **3 — the switch.** `v3Enabled`, then `RANKINGS_RELEASED` once the UI is signed
 off. Two flags, two separate decisions.

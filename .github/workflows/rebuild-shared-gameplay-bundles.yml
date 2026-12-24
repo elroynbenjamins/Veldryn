@@ -1,54 +1,37 @@
 name: Rebuild shared gameplay Edge bundles
 
-# Rebuild the canonical server game engines whenever anything they are built from changes.
+# By hand only: rebuild the generated game bundles (gameplay, co-op, choice-loadouts, World Boss) on the branch chosen in the
+# 'Run workflow' menu and commit them there. It used to run after every push to main and
+# push the result to main, past every check. merge-gate now refuses a pull request with
+# stale bundles, so main cannot fall behind any more.
 #
-# The bundles compile about 380 source files from the folders below. This trigger used
-# to be a hand-kept list of about 60 of them, so a merge that touched any other input
-# (for example the bonus-roll rules) left the committed bundles stale until someone
-# rebuilt them by hand. Folder globs cannot fall behind the import graph; a merge that
-# does not change the built output ends in the 'already in sync' branch below.
+# GitHub starts no checks for a commit made by this workflow. Push once more to the pull
+# request, or run 'Merge gate' by hand on the branch, before merging.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/rebuild-shared-gameplay-bundles.yml'
-      - 'apps/mobile/src/core/**'
-      - 'apps/mobile/src/content/**'
-      - 'backend/online/**'
-      - 'backend/src/**'
-      - 'backend/data/**'
-      - 'packages/guild-shop/src/**'
-      - 'backend/package.json'
-      - 'backend/pnpm-lock.yaml'
-      - 'tools/build-online.mjs'
-      - 'tools/combat-v2-live-edge-isolation.mjs'
-      # Regression suites this workflow runs before it rebuilds.
-      - 'apps/mobile/tests/equipment-crafting-source-v33.ts'
-      - 'apps/mobile/tests/gathering-tools.ts'
-      - 'apps/mobile/tests/monster-drop-balance.ts'
-      - 'apps/mobile/tests/material-retirement-offline.ts'
-      - 'apps/mobile/tests/material-purpose-audit.ts'
-      - 'apps/mobile/tests/equipment-salvage-recovery.ts'
-      - 'apps/mobile/tests/faith.ts'
-      - 'apps/mobile/tests/exploration-balance.ts'
-      - 'apps/mobile/tests/gem-progression-v1.ts'
 
 permissions:
   contents: write
 
 concurrency:
-  group: rebuild-shared-gameplay-bundles-main
+  group: rebuild-shared-gameplay-bundles-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
   rebuild:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      BRANCH: ${{ github.ref_name }}
     steps:
+      - name: Refuse main and tags
+        run: |
+          if [ "$GITHUB_REF" = refs/heads/main ] || [ "$GITHUB_REF_TYPE" != branch ]; then
+            echo '::error::Choose a branch. main changes only through a pull request.'
+            exit 1
+          fi
       - uses: actions/checkout@v4
         with:
-          ref: main
           fetch-depth: 0
       - uses: pnpm/action-setup@v4
         with:
@@ -68,29 +51,31 @@ jobs:
         run: |
           pnpm --dir backend exec esbuild src/server/equipment/equipment-v33-recipe-materials.test.ts --bundle --platform=node --format=esm --outfile=/tmp/equipment-v33-retirement-test.mjs
           node /tmp/equipment-v33-retirement-test.mjs
-      - name: Rebuild canonical generated bundles and commit them on top of current main
+      - name: Rebuild canonical generated bundles and commit them on top of the branch
         shell: bash
         run: |
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           for attempt in 1 2 3; do
-            git fetch origin main
+            git fetch origin "$BRANCH"
             # This checkout is a disposable CI workspace; never rewrite remote history.
-            git reset --hard origin/main
+            git reset --hard FETCH_HEAD
             pnpm --dir backend build:online
+            node tools/build-choice-edge.mjs
+            node tools/build-world-boss-edge.mjs
             node tools/verify-gameplay-edge.mjs
-            git add backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts
+            git add backend/supabase/functions/{gameplay,coop,choice-loadouts,world-boss}/index.ts
             if git diff --cached --quiet; then
-              echo 'Gameplay and co-op generated bundles are already in sync.'
+              echo 'All generated bundles are already in sync.'
               exit 0
             fi
-            git commit -m 'build(edge): sync canonical gameplay and co-op bundles'
-            if git push origin HEAD:main; then
-              echo 'Generated Edge bundles committed to main.'
+            git commit -m 'build(edge): sync generated Edge bundles'
+            if git push origin "HEAD:refs/heads/$BRANCH"; then
+              echo "Generated Edge bundles committed to $BRANCH."
               exit 0
             fi
-            echo "Main advanced during generated bundle push; rebuilding against latest main (attempt $attempt)."
+            echo "The branch advanced during the push; rebuilding against its latest commit (attempt $attempt)."
           done
-          echo 'Unable to push generated bundles without racing a new main commit.' >&2
+          echo 'Unable to push generated bundles without racing a new commit.' >&2
           exit 1

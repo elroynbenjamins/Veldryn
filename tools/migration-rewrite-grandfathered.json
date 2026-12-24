@@ -1,0 +1,28 @@
+{
+ "note": [
+  "Rewrites that existed before tools/check-migration-rewrites.mjs. Do not add new migrations.",
+  "20261220130000 lost the 4.5% / 32 co-op gem rate (restored by 20261224130614) and the native gem ids of 20261217105337; see backend/supabase/release-candidates/coop_gem_native_ids_restore_v1.sql.",
+  "20261221100000 lost the EffectGem chest; 20261222201100 restored it.",
+  "appliedInProduction: files that production already ran, so their version may be older than the newest migration on main."
+ ],
+ "accepted": [
+  "20261104000015_guild_weekly_activity_paths.sql public.credit_guild_project_effort_v2",
+  "20261106091500_guild_weekly_midweek_bank_gold_v3.sql public.ensure_guild_weekly_project_v2",
+  "20261106091500_guild_weekly_midweek_bank_gold_v3.sql public.credit_guild_project_effort_v2",
+  "20261108003430_guild_three_role_weekly_bosses.sql public.attempt_guild_pve_v3",
+  "20261116232600_fellowship_quest_tokens_project_supply_v1.sql public.guild_quest_reward_units_server_v1",
+  "20261126135034_profile_wave2_public_projection_v1.sql public.profile_public_v43",
+  "20261203100000_social_name_consistency_v1.sql public.online_player_roster_v1",
+  "20261212163000_gameplay_tree_selected_slot_read_v2.sql public.read_gameplay_tree_server_v2",
+  "20261219170000_guild_boss_contributors_bank_names_v1.sql public.guild_pve_board_v1",
+  "20261220130000_frostmarch_boss_loot_settlement.sql public.settle_coop_gem_reward_v1",
+  "20261220190554_remembrance_dungeon_candidates_by_run_v1.sql private.remembrance_dungeon_candidates_2026",
+  "20261221100000_regional_chest_dungeon_equipment_v1.sql public.regional_chest_reward_table_v2",
+  "20261221100000_regional_chest_dungeon_equipment_v1.sql public.regional_chest_open_server_v2"
+ ],
+ "appliedInProduction": [
+  "20261224103738_guild_leadership_inactivity_threshold_10d.sql",
+  "20261224121551_coop_potion_hp_precision_v1.sql",
+  "20261224125000_sand_tyrant_victory_progress_v1.sql"
+ ]
+}

@@ -29,6 +29,7 @@
     "test:localization": "node ../../tools/run-mobile-localization-tests.mjs",
     "test:pets": "node -e \"require('fs').rmSync('.pet-test-build',{recursive:true,force:true})\" && tsc -p tsconfig.pet-tests.json && node .pet-test-build/apps/mobile/tests/core-pets.js && node .pet-test-build/apps/mobile/tests/core-pet-drops.js && node ../../tools/validate-master-roster-assets.mjs && node ../../tools/validate-companion-art-coverage.mjs && node tests/frostfall-companion-art.cjs",
     "test:pre-codex": "node -e \"require('fs').rmSync('.core-build',{recursive:true,force:true})\" && tsc -p tsconfig.core.json --outDir .core-build && node .core-build/apps/mobile/tests/offline-smoke.js && node .core-build/apps/mobile/tests/equipment-screen.js && node .core-build/apps/mobile/tests/quick-navigation.js && node .core-build/apps/mobile/tests/pre-codex-smoke.js",
+    "lint": "eslint --quiet src App.tsx",
     "typecheck": "tsc --noEmit",
     "test:companions": "node tests/companion-stage-picks.cjs && node tests/companion-index-ui.cjs && node ../../tools/run-mobile-tests.mjs companion-integration companion-acquisition-audit companion-index-availability frostfall-companion-rework class-skills monster-mastery",
     "test:companion-stage-picks": "node tests/companion-stage-picks.cjs",
@@ -88,6 +89,9 @@
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/react": "~19.3.0",
+    "@typescript-eslint/parser": "^8.77.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "react-test-renderer": "19.3.0",
     "typescript": "~6.0.3"
   }

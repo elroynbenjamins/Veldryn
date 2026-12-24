@@ -11811,7 +11811,7 @@ export const PT_BR_ROWS:Readonly<Record<string,string>>={
   "{count}× gems": "{count}× gemas",
   "Refined owned ×{owned} · G{from} → G{to} · {chance}% success · +{xp} XP": "Refinadas possuídas ×{owned} · G{from} → G{to} · {chance}% de sucesso · +{xp} XP",
   "+{count} more mergeable gem stacks available.": "Mais {count} pilhas de gemas podem ser combinadas.",
-  "{role} only": "Somente {role}",
+  "{role} only": "Apenas {role}",
   "Companion scouting discovers routes and encounters while you train other skills.": "Seus companheiros descobrem rotas e encontros enquanto você treina outras habilidades.",
   "Train Exploration to level {level} to scout {zone}. Practice mapped routes for quick XP.": "Treine Exploração até o nível {level} para explorar {zone}. Repita rotas mapeadas para ganhar XP rápido.",
   "{zone} is ready to scout. Send a companion to {route} in Exploration to discover what awaits.": "{zone} já pode ser explorada. Envie um companheiro para {route} em Exploração e descubra o que espera por você.",

@@ -17,6 +17,11 @@ on:
       - 'apps/mobile/src/core/equipment-enhancement.ts'
       - 'apps/mobile/src/core/types.ts'
       - 'tools/generate-live-mode-upgrade-costs-v1.mjs'
+      - 'tools/release-207-*.mjs'
+      - 'backend/tests/release-207-*'
+      - 'backend/supabase/migrations/20261224*.sql'
+      - 'backend/supabase/release-candidates/market_*activation*.sql'
+      - '.github/workflows/release-207-database.yml'
       - '.github/workflows/live-mode-testers.yml'
   workflow_dispatch:
 
@@ -39,3 +44,6 @@ jobs:
       - run: pnpm --dir apps/mobile install --frozen-lockfile
       - name: Names, rights, ledger, refund and races
         run: PG_BIN="$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)" pnpm --dir backend test:live-mode-testers
+      - name: The installer of the 2.0.7 database files
+        if: ${{ !cancelled() }}
+        run: PG_BIN="$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)" pnpm --dir backend test:release-207

@@ -22,7 +22,7 @@ const knownPath=path.join(root,'tools/replay-known-unreplayable.json');
 const pglite=path.join(root,'backend/node_modules/@electric-sql/pglite/dist');
 
 // The parts of a hosted Supabase project that migrations rely on but do not create.
-const bootstrap=`
+export const bootstrap=`
 create role anon nologin;create role authenticated nologin;create role service_role nologin bypassrls;create role supabase_admin nologin;create role authenticator nologin;create role supabase_auth_admin nologin;create role dashboard_user nologin;
 create schema extensions;create schema auth;create schema storage;create schema cron;create schema realtime;create schema net;create schema vault;
 create table auth.users(id uuid primary key default gen_random_uuid(),email text,is_anonymous boolean default false,created_at timestamptz default now(),raw_app_meta_data jsonb default '{}',raw_user_meta_data jsonb default '{}',email_confirmed_at timestamptz,last_sign_in_at timestamptz,updated_at timestamptz,deleted_at timestamptz,banned_until timestamptz,aud text,role text,phone text);

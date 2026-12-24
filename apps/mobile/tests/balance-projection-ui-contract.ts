@@ -10,7 +10,7 @@ ok(gathering.includes('onPress={start}')&&gathering.includes('onGather(activity.
 
 const activity=read('src/components/ActivityCard.tsx');
 ok(activity.includes('levelPace?:LevelPaceProjection'),'Active activity card must accept a progression pace projection');
-ok(activity.includes("accessibilityLabel={levelPace.label+' level progress'}"),'Active level-progress bar must be accessible');
+ok(activity.includes("accessibilityLabel={t('{skill} level progress',{skill:gl(levelPace.label)})}"),'Active level-progress bar must be accessible');
 ok(activity.includes('XP remaining · ')&&activity.includes('XP/hr'),'Active level feedback must include remaining XP and current XP/hour');
 
 const home=read('src/screens/HomeScreen.tsx');

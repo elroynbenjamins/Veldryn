@@ -3,6 +3,7 @@
 // No public handler, credentials, migration or native purchase activation.
 import {reconcileAppleSupporter} from '../supabase/functions/_shared/apple-supporter-lifecycle.mjs';
 import {appleDeploymentKnown} from '../supabase/functions/_shared/apple-deployment.mjs';
+import {isAppleSupporterProduct} from '../supabase/functions/_shared/apple-commerce-policy.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TX=/^[0-9]{1,32}$/;
 const HEX=/^[0-9a-f]{64}$/;
@@ -23,8 +24,8 @@ function check(task,owner,snapshot,now,config){
   snapshot.accountId!==task.accountId||
   snapshot.originalTransactionId!==task.originalTransactionId||
   snapshot.eventTransactionId!==task.transactionId||
-  snapshot.productId!=='Supporter'||snapshot.canonicalId!=='supporter_monthly'||
-  snapshot.currentTransaction?.productId!=='Supporter'||
+  !isAppleSupporterProduct(snapshot.productId)||snapshot.canonicalId!=='supporter_monthly'||
+  snapshot.currentTransaction?.productId!==snapshot.productId||
   snapshot.currentTransaction?.canonicalId!=='supporter_monthly'||
   !HEX.test(snapshot.evidenceDigest??'')||
   !Number.isSafeInteger(now)||now<=0)fail();

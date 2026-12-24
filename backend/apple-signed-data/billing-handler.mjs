@@ -2,6 +2,7 @@
 // live-session lookup, provider secrets and committed database adapters required.
 import {settleApplePurchase} from './purchase-settlement.mjs';
 import {appleDeploymentKnown} from '../supabase/functions/_shared/apple-deployment.mjs';
+import {isAppleSupporterProduct} from '../supabase/functions/_shared/apple-commerce-policy.mjs';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const validOwner=o=>o&&uuid.test(o.accountId??'')&&uuid.test(o.sessionId??'')&&uuid.test(o.expectedAppAccountToken??'')&&o.live===true&&o.writeFenced===false&&o.recoverable===true;
 const same=(a,b)=>validOwner(b)&&['accountId','sessionId','expectedAppAccountToken'].every(k=>a[k]===b[k]);
@@ -27,7 +28,7 @@ export async function handleAppleBilling(request,deps){
    const supporterAvailable=deps.config.supporterConfirmed===true&&context.supporterAvailable===true;
    return response(200,{accountId:owner.accountId,sessionId:owner.sessionId,appAccountToken:owner.expectedAppAccountToken,
     vip:context.vip,vipPlus:context.vipPlus,supporter:context.supporter,supporterAvailable,
-    checkoutAvailable:context.checkoutAvailable&&(body.productId!=='Supporter'||supporterAvailable),restoreAvailable:context.restoreAvailable});
+    checkoutAvailable:context.checkoutAvailable&&(!isAppleSupporterProduct(body.productId)||supporterAvailable),restoreAvailable:context.restoreAvailable});
   }
   if(body.action==='settle'&&keys.length===2&&keys.includes('signedTransaction')&&typeof body.signedTransaction==='string'){
    // Prevent identity change between handler entry and every coordinator read.

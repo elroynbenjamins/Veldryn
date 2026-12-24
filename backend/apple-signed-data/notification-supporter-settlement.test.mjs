@@ -165,3 +165,12 @@ test('settlement requires the exact writer role AND login before any mutation',a
   assert.deepEqual(x.calls.at(-1),['release',true]);
  }
 });
+test('multi-month Supporter renewals commit through the same Supporter ledger row',async()=>{
+ for(const productId of ['SupporterQuarterly','SupporterSemiAnnual']){
+  const x=fixture(),p=x.state.proof;
+  p.productId=productId;p.currentTransaction.productId=productId;p.renewal.productId=productId;p.renewal.autoRenewProductId=productId;
+  assert.equal((await x.create()(task,owner)).kind,'durably_committed');
+  p.currentTransaction.productId='Supporter';
+  await assert.rejects(x.create()(task,owner));
+ }
+});

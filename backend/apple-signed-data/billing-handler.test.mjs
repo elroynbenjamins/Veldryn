@@ -22,3 +22,11 @@ test('account changes and raw adapter failures never leak secrets',async()=>{
  d.sessions.resolve=async()=>owner;d.readContext=async()=>{throw Error('SECRET_RAW_PROVIDER_TOKEN')};
  const r=await handleAppleBilling(req({action:'context'}),d);assert.equal(r.status,503);assert.ok(!(await r.text()).includes('SECRET'));
 });
+test('every Supporter plan length needs the Supporter release gate',async()=>{
+ for(const productId of ['Supporter','SupporterQuarterly','SupporterSemiAnnual']){
+  const d=deps();let r=await handleAppleBilling(req({action:'context',productId}),d);
+  assert.equal((await r.json()).checkoutAvailable,false,productId);
+  d.config.supporterConfirmed=true;r=await handleAppleBilling(req({action:'context',productId}),d);
+  assert.equal((await r.json()).checkoutAvailable,true,productId);
+ }
+});

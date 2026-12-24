@@ -476,5 +476,7 @@
   ".core-build/apps/mobile/tests/novice-sets.js",
   ".core-build/apps/mobile/tests/set-bonuses.js",
   ".core-build/apps/mobile/tests/starter-experience-pacing.js",
-  ".core-build/apps/mobile/tests/starter-progression-rehearsal-review.js"
+  ".core-build/apps/mobile/tests/starter-progression-rehearsal-review.js",
+  ".core-build/apps/mobile/tests/stop-time-search.js",
+  ".core-build/apps/mobile/tests/client-status-and-ring.js"
 ]

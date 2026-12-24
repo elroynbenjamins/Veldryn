@@ -3,6 +3,8 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {useSocialText} from '../i18n/social';
 import {ThemedIcon} from './ThemedNavigationIcon';
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {textC} from '../i18n/screen-copy-c';
 
 export type GuildPrimarySection='Home'|'PvE'|'Activities'|'Hall'|'Progress';
 const destinations=[
@@ -15,11 +17,12 @@ const destinations=[
 
 /** 2.0 guild tabs: one social accent, a 3px underline on the open tab and no box. */
 export function GuildNavigation({value,onChange,voteReminder=false}:{value:string;onChange:(next:GuildPrimarySection)=>void;voteReminder?:boolean}){
+ const language=useGameLanguage();
  const C=useGameTheme(),st=useSocialText(),accent=gameplayAccentV2(C,'social');
  // Roster, member management and other secondary pages are not Home.
  // Leave the primary tabs unselected rather than misleading the player.
  const active=destinations.some(item=>item.id===value)?value:null;
- return <View accessibilityRole="tablist" accessibilityLabel="Guild sections" style={[s.tabs,{backgroundColor:C.panel,borderBottomColor:C.line}]}>
+ return <View accessibilityRole="tablist" accessibilityLabel={textC(language,'Guild sections')} style={[s.tabs,{backgroundColor:C.panel,borderBottomColor:C.line}]}>
   {destinations.map(item=>{const selected=active===item.id,tint=selected?accent:C.muted;return <Pressable
    key={item.id}
    accessibilityRole="tab"

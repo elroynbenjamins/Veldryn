@@ -18,6 +18,7 @@ import type {GameState} from '../core/types';
 import type {WorkingTowardDestination} from '../core/working-toward';
 import {useGameTheme} from '../theme/ThemeContext';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
+import {textC} from '../i18n/screen-copy-c';
 
 const resourceIds=new Set(resourceCodexEntries().map(entry=>entry.id));
 const keyOf=(entry:RecipeCodexEntry)=>entry.id;
@@ -27,7 +28,7 @@ const recipeName=(language:Language,entry:RecipeCodexEntry)=>language==='de'?loc
 const outputName=(language:Language,entry:RecipeCodexEntry)=>language==='de'?localizedItemName(language,entry.outputId):entry.outputName;
 const RecipeTile=memo(function RecipeTile({entry,width,artSize,C,s,onOpen,language,titleLines,tileHeight}:{titleLines:number;tileHeight:number;language:Language;entry:RecipeCodexEntry;width:number;artSize:number;C:ThemeColors;s:ReturnType<typeof makeStyles>;onOpen:(id:string)=>void}){
  const rarity=rarityMeta(entry.rarity);
- return <Pressable accessibilityRole="button" accessibilityLabel={recipeName(language,entry)+', '+codexText(language,label(entry.skillId))+(language==='de'?' Stufe ':' level ')+entry.level} accessibilityHint={codexText(language,'View ingredients and crafting requirements')} onPress={()=>onOpen(entry.id)} style={({pressed})=>[s.tile,{width,height:tileHeight},pressed&&s.pressed]}>
+ return <Pressable accessibilityRole="button" accessibilityLabel={textC(language,'{name}, {skill} level {level}',{name:recipeName(language,entry),skill:codexText(language,label(entry.skillId)),level:entry.level})} accessibilityHint={codexText(language,'View ingredients and crafting requirements')} onPress={()=>onOpen(entry.id)} style={({pressed})=>[s.tile,{width,height:tileHeight},pressed&&s.pressed]}>
   <Text style={s.tileName} numberOfLines={titleLines}>{outputName(language,entry)}</Text>
   <View style={[s.artFrame,{borderColor:rarity.color}]}><ItemArtwork itemId={entry.outputId} size={artSize}/></View>
   <Text style={[s.tileMeta,language==='de'&&{textAlign:'center'}]} numberOfLines={language==='de'?2:1}>{codexText(language,label(entry.skillId))} · {entry.level}</Text>
@@ -76,10 +77,10 @@ export function RecipeCodexPanel({state,onNavigateSource,onOpenResource,ingredie
    <ScrollView showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.detail}>
     <View style={s.hero}><View style={[s.heroArt,{borderColor:rarityMeta(selected.rarity).color}]}><ItemArtwork itemId={selected.outputId} size={64}/></View><View style={s.heroCopy}><Text style={s.outputName}>{outputName(language,selected)}</Text><Text style={s.body}>{a('Makes')} ×{language==='de'?selected.quantity.toLocaleString('de-DE'):selected.quantity}</Text><Text style={[s.rarityText,{color:rarityNameColor(selected.rarity,C.dark,C.text)}]}>{codexText(language,rarityMeta(selected.rarity).label)}</Text></View></View>
     <View style={s.metaRow}><Text style={s.meta}>{codexText(language,label(selected.skillId))} {language==='de'?'St.':'Lv'} {selected.level}</Text><Text style={s.meta}>{selected.recipe.gold.toLocaleString(language)} {a('Gold')}</Text><Text style={s.meta}>+{selected.recipe.xp.toLocaleString(language)} {language==='de'?'EP':'XP'}</Text></View>
-    {selected.recipe.characterLevel?<Text style={s.hint}>{language==='de'?'Benötigt Charakterstufe '+selected.recipe.characterLevel:a('Character level')+' '+selected.recipe.characterLevel+' '+a('required')}</Text>:null}
+    {selected.recipe.characterLevel?<Text style={s.hint}>{textC(language,'Character level {level} required',{level:selected.recipe.characterLevel})}</Text>:null}
     {selected.recipe.v33EquipmentTier?<Text style={s.hint}>{selected.recipe.v33EquipmentTier} {selected.recipe.v33Region?' · '+selected.recipe.v33Region:''}</Text>:null}
     <Text style={s.sectionTitle}>{a('Ingredients')}</Text>
-    {ingredients.length?ingredients.map(row=><Pressable key={row.itemId} accessibilityRole="button" accessibilityState={{disabled:!resourceIds.has(row.itemId)}} disabled={!resourceIds.has(row.itemId)} accessibilityLabel={language==='de'?(row.knownItem?localizedItemName(language,row.itemId):row.name)+', '+row.owned.toLocaleString('de-DE')+' von '+row.needed.toLocaleString('de-DE')+' im Besitz':row.name+', '+row.owned+' of '+row.needed+' owned'} onPress={()=>{closeRecipe();onOpenResource(row.itemId);}} style={s.ingredient}>
+    {ingredients.length?ingredients.map(row=><Pressable key={row.itemId} accessibilityRole="button" accessibilityState={{disabled:!resourceIds.has(row.itemId)}} disabled={!resourceIds.has(row.itemId)} accessibilityLabel={language==='de'?(row.knownItem?localizedItemName(language,row.itemId):row.name)+', '+row.owned.toLocaleString('de-DE')+' von '+row.needed.toLocaleString('de-DE')+' im Besitz':textC(language,'{name}, {owned} of {needed} owned',{name:row.name,owned:row.owned,needed:row.needed})} onPress={()=>{closeRecipe();onOpenResource(row.itemId);}} style={s.ingredient}>
       {row.knownItem?<ItemArtwork itemId={row.itemId} size={31}/>:<UiIcon name="inventory" size={31}/>}
       <View style={s.flex}><Text style={s.ingredientName}>{language==='de'&&row.knownItem?localizedItemName(language,row.itemId):row.name}</Text><Text style={s.hint}>{a('Inventory + Bank')}</Text></View>
       <Text style={[s.ingredientAmount,{color:row.sufficient?C.good:C.warning}]}>{row.owned.toLocaleString(language)} / {row.needed.toLocaleString(language)}</Text>{resourceIds.has(row.itemId)?<UiIcon name="next" size={16}/>:null}

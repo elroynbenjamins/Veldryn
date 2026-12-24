@@ -19,6 +19,7 @@ import {LineworkIcon} from '../components/LineworkIcon';
 import {earlyFeatureUnlocked} from '../core/feature-unlocks';
 import {spacing,typography,radii,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
+import {textC} from '../i18n/screen-copy-c';
 
 export type ExplorationTab='Routes'|'Missions'|'Reports'|'Collection';
 
@@ -88,12 +89,12 @@ export function ExplorationScreen({state,now=Date.now(),onCommand,onBack}:{state
 }
 
 function ExplorationHeader({level,progress,ratio,gatheringPercent,scoutPercent,discoveredCount,totalRoutes,formatNum,s,C,t,p,onBack}:{level:number;progress:{current:number;need:number};ratio:number;gatheringPercent:number;scoutPercent:number;discoveredCount:number;totalRoutes:number;formatNum:(n:number)=>string;s:ReturnType<typeof makeStyles>;C:ThemeColors;t:Function;p:Function;onBack?:()=>void}){
- const [collapsed,setCollapsed]=useState(false);
+ const [collapsed,setCollapsed]=useState(false),language=useGameLanguage();
  const nextPerkLevel=level>=100?undefined:Math.min(100,(Math.floor(level/10)+1)*10);
- return <Pressable accessibilityRole="button" accessibilityHint={collapsed?'Expand exploration summary':'Collapse exploration summary'} onPress={()=>setCollapsed(v=>!v)} style={s.header}>
+ return <Pressable accessibilityRole="button" accessibilityHint={textC(language,collapsed?'Expand exploration summary':'Collapse exploration summary')} onPress={()=>setCollapsed(v=>!v)} style={s.header}>
   <View style={s.headerTop}>
    <View style={s.headerLeft}>
-    {onBack?<Pressable accessibilityRole="button" accessibilityLabel="Back to Skills" onPress={onBack} hitSlop={{top:8,bottom:8,left:8,right:8}} style={s.headerBack}><Text style={s.headerBackText}>‹ {p('Skills')}</Text></Pressable>:null}
+    {onBack?<Pressable accessibilityRole="button" accessibilityLabel={textC(language,'Back to Skills')} onPress={onBack} hitSlop={{top:8,bottom:8,left:8,right:8}} style={s.headerBack}><Text style={s.headerBackText}>‹ {p('Skills')}</Text></Pressable>:null}
     <Text style={s.headerEyebrow}>{p('ACCOUNT EXPLORATION')}</Text>
     <Text style={s.headerLevel}>{p('Level')} {level}</Text>
    </View>

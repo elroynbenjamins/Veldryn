@@ -19,6 +19,8 @@ import {localizedItemName} from '../i18n/starter-item-names';
 import {GatheringToolArtwork} from './GatheringToolArtwork';
 import {GameButton} from './GameButton';
 import {ToolRecipeInlinePanel} from './ToolRecipeInlinePanel';
+import {textB} from '../i18n/screen-copy-b';
+import type {Language} from '../i18n/languages';
 
 type Tab='saved'|'bonuses'|'recipe';
 type Tier=GatheringToolDef['tier'];
@@ -83,8 +85,8 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  note:{fontSize:11,lineHeight:17,color:C.muted},
  emptyHint:{fontSize:12,color:C.muted,textAlign:'center'},
 });}
-function copyLabel(copy?:CraftedGatheringTool){
- return copy?copy.rarity+' · Q'+copy.quality+' · '+gatheringToolBonusLabel(copy):'Legacy · Q50 · Base bonus only';
+function copyLabel(language:Language,copy?:CraftedGatheringTool){
+ return copy?copy.rarity+' · Q'+copy.quality+' · '+gatheringToolBonusLabel(copy):textB(language,'Legacy · Q50 · Base bonus only');
 }
 /** Inventory copies are explicit receipts. No simulated bonuses are attached to
  * untracked legacy stacks. A generic stack may be consumed one at a time. */
@@ -218,14 +220,14 @@ function GatheringToolInspector({state,skillId,onCommand,onInventory,onWithdrawT
       <View style={s.slotRow}>
        <View style={s.slotCopy}>
         <Text style={s.slotLabel}>{gt('ACTIVE')}</Text>
-        <Text numberOfLines={2} style={active?s.slotValueGood:s.slotValueEmpty}>{active?copyLabel(activeCopy):gt('Empty')}</Text>
+        <Text numberOfLines={2} style={active?s.slotValueGood:s.slotValueEmpty}>{active?copyLabel(language,activeCopy):gt('Empty')}</Text>
        </View>
        {active?<View style={s.slotAction}><GameButton compact title={gt('Unequip')} tone="secondary" onPress={()=>dispatch('unequip_tool',{id:active.id})}/></View>:null}
       </View>
       <View style={s.slotRow}>
        <View style={s.slotCopy}>
         <Text style={s.slotLabel}>{gt('RESERVE')}</Text>
-        <Text numberOfLines={2} style={saved?s.slotValue:s.slotValueEmpty}>{saved?copyLabel(saved.copy):gt('Empty')}</Text>
+        <Text numberOfLines={2} style={saved?s.slotValue:s.slotValueEmpty}>{saved?copyLabel(language,saved.copy):gt('Empty')}</Text>
        </View>
        {saved?<View style={s.slotActions}>
         <View style={s.slotAction}><GameButton compact title={gt('Activate')} tone="primary" disabled={!canEquip} onPress={()=>dispatch('tool_vault_activate',{skillId,tier:selected.tier})}/></View>
@@ -235,7 +237,7 @@ function GatheringToolInspector({state,skillId,onCommand,onInventory,onWithdrawT
       {(!active||!saved)&&held.map(({stack,copy},index)=><View key={stack.instanceId??'legacy-'+index} style={s.slotRow}>
        <View style={s.slotCopy}>
         <Text style={s.slotLabel}>{gt('Inventory')}{stack.quantity>1?' ×'+stack.quantity:''}</Text>
-        <Text numberOfLines={2} style={s.slotValue}>{copyLabel(copy)}</Text>
+        <Text numberOfLines={2} style={s.slotValue}>{copyLabel(language,copy)}</Text>
        </View>
        <View style={s.slotAction}><GameButton compact title={!active?gt('Equip'):gt('Save')} tone={!active?'primary':'secondary'} disabled={!active&&!canEquip} onPress={()=>dispatch(active?'tool_vault_save':'equip_tool',{id:selected.id,...(stack.instanceId?{instanceId:stack.instanceId}:{})})}/></View>
       </View>)}
@@ -247,7 +249,7 @@ function GatheringToolInspector({state,skillId,onCommand,onInventory,onWithdrawT
      </View>:null}
     {tab==='bonuses'?<View>
       <View style={s.row}><Text style={s.rowLabel}>{gt('SPEED')}</Text><Text style={s.rowValue}>{activeContribution&&active?'−'+gatheringToolPercent(activeContribution.adjustedBasePercent)+'%':'−'+Math.round((1-selected.actionTimeMultiplier)*100)+'%'}</Text></View>
-      <View style={s.row}><Text style={s.rowLabel}>{gt('Rarity and Quality')}</Text><Text style={s.rowValue}>{activeCopy?activeCopy.rarity+' · Q'+activeCopy.quality:active?'Legacy · Q50':'—'}</Text></View>
+      <View style={s.row}><Text style={s.rowLabel}>{gt('Rarity and Quality')}</Text><Text style={s.rowValue}>{activeCopy?activeCopy.rarity+' · Q'+activeCopy.quality:active?textB(language,'Legacy · Q50'):'—'}</Text></View>
       <View style={s.row}><Text style={s.rowLabel}>{gt('Random bonus roll')}</Text><Text style={s.rowValue}>{activeCopy?gatheringToolBonusLabel(activeCopy):'—'}</Text></View>
       <View style={[s.row,s.rowLast]}><Text style={s.rowLabel}>{gt('Requires')}</Text><Text style={[s.rowValue,{color:canEquip?C.good:C.warning}]}>{requirementText}</Text></View>
      </View>:null}

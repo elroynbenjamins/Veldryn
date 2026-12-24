@@ -25,6 +25,8 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {SkillIconV2} from '../components/SkillIconV2';
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {textC} from '../i18n/screen-copy-c';
 
 /** 'overview' is kept for older callers; it opens the Skills tab. */
 type Tab='skills'|'talents';
@@ -81,6 +83,7 @@ function Chip({title,active,disabled=false,hint,onPress,C}:ChipProps){
 export function SkillsV2PreviewScreen({
  classId,level:previewLevel,characterLabel,characterId,masteryEvidence,masteryReader,onClose,loadoutRepository,initialTab:initialTabProp,initialSlot,state,
 }:{classId:ClassId;level:number;characterLabel?:string;characterId?:string;masteryEvidence?:CombinedClassMasteryEvidenceV2;masteryReader?:CombinedMasteryReadV2;onClose?:()=>void;loadoutRepository?:ChoiceLoadoutRepositoryV2;initialTab?:SkillsV2Tab;initialSlot?:LoadoutSlotV2;state?:GameState}){
+ const language=useGameLanguage(),tx=(source:string,params?:Record<string,string|number>)=>textC(language,source,params);
  const [loadoutIndex,setLoadoutIndex]=useState<number>(initialSlot??0);
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const {width,fontScale}=useWindowDimensions();
@@ -115,10 +118,10 @@ export function SkillsV2PreviewScreen({
  const skillOptions=repoView?.skillOptions;
  const repoSkills=repoView?.slots.find(x=>x.slot===repoSlot)?.skills??null;
  const repoTabSlots=repoView?repoView.slots.map(x=>({
-  name:x.name??`Loadout ${x.slot+1}`,
-  meta:!x.allowed?'Locked':repoView.activeSlot===x.slot?'● Active':x.skillCount?x.skillCount+' skills':'Empty',
+  name:x.name??tx('Loadout {number}',{number:x.slot+1}),
+  meta:!x.allowed?tx('Locked'):repoView.activeSlot===x.slot?tx('● Active'):x.skillCount?tx('{count} skills',{count:x.skillCount}):tx('Empty'),
   locked:!x.allowed||repoBusy,
- })):Array.from({length:CHOICE_LOADOUT_SLOT_COUNT},(_,i)=>({name:`Loadout ${i+1}`,locked:requiresServer}));
+ })):Array.from({length:CHOICE_LOADOUT_SLOT_COUNT},(_,i)=>({name:tx('Loadout {number}',{number:i+1}),locked:requiresServer}));
  const repoRefresh=useCallback(async()=>{
   if(!loadoutRepository||pendingRef.current)return;
   const gen=epochRef.current;pendingRef.current=true;setRepoBusy(true);setRepoError('');setNotice('');
@@ -176,7 +179,7 @@ export function SkillsV2PreviewScreen({
   const next=transform(draft),selected=skillsDraftToServerV2(next,data,skillOptions);
   if(!selected){setNotice('This selection is not available on the server.');return;}
   const issues=skillDraftIssuesV2(selected,skillOptions);
-  if(issues.length){setNotice(issues.join(' '));return;}
+  if(issues.length){setNotice(issues.map(issue=>{const count=/^Choose (\d+) active skills\.$/.exec(issue)?.[1];return count?tx('Choose {count} active skills.',{count}):tx(issue);}).join(' '));return;}
   if(skillsSelectionSignatureV2(selected)===skillsSelectionSignatureV2(repoSkills)){
    setStaged({owner:loadoutRepository,slot:repoSlot,revision:repoView.revision,draft:next});
    setNotice(JSON.stringify(next.variants)!==JSON.stringify(draft.variants)?'Variant staged. Equip this skill to save its variant.':'');return;
@@ -202,10 +205,10 @@ export function SkillsV2PreviewScreen({
  const omitted=frozenSkills&&Array.isArray(huntTree?.omittedEffects)?huntTree!.omittedEffects!:[];
  const omissionLabels=omitted.map(raw=>{
   const split=raw.indexOf(':'),kind=raw.slice(0,split),id=raw.slice(split+1);
-  if(kind==='passive')return skillOptions?.talents.find(x=>x.id===id)?.label??'A talent effect';
-  if(kind==='capstone')return skillOptions?.specializations.find(x=>x.capstoneId===id)?.capstoneLabel??'A capstone effect';
+  if(kind==='passive')return skillOptions?.talents.find(x=>x.id===id)?.label??tx('A talent effect');
+  if(kind==='capstone')return skillOptions?.specializations.find(x=>x.capstoneId===id)?.capstoneLabel??tx('A capstone effect');
   const ability=[...(frozenSkills?.direct??[]),...(frozenSkills?.support??[])].find(x=>x.id===id);
-  return ability?ability.name+' ('+kind.replace(/_/g,' ')+')':kind==='resource'||kind==='guard_timeline'||kind==='evade_timeline'?'Class resource timing':'A skill mechanic';
+  return ability?ability.name+' ('+kind.replace(/_/g,' ')+')':kind==='resource'||kind==='guard_timeline'||kind==='evade_timeline'?tx('Class resource timing'):tx('A skill mechanic');
  });
  const assign=(index:number)=>{
   if(level<UNLOCK_SKILL[index])return;
@@ -257,56 +260,56 @@ export function SkillsV2PreviewScreen({
  };
  const skillTag=(index:number)=>{
   const at=draft.equipped.indexOf(index);
-  if(at!==-1)return {label:'SLOT '+(at+1),fg:C.good,bg:C.goodSurface};
-  if(level>=UNLOCK_SKILL[index])return {label:'READY',fg:C.text,bg:C.panel2};
-  return {label:'LV '+UNLOCK_SKILL[index],fg:C.muted,bg:'transparent'};
+  if(at!==-1)return {label:tx('SLOT {slot}',{slot:at+1}),fg:C.good,bg:C.goodSurface};
+  if(level>=UNLOCK_SKILL[index])return {label:tx('READY'),fg:C.text,bg:C.panel2};
+  return {label:tx('LV {level}',{level:UNLOCK_SKILL[index]}),fg:C.muted,bg:'transparent'};
  };
 
  // Skills tab ---------------------------------------------------------------
  const renderActionBar=()=>{
   const cells=Array.from({length:3},(_,i)=>i);
-  return <SectionV2 title="Action bar" domain="combat" summary={'Tap a slot, then a skill'}>
+  return <SectionV2 title={tx('Action bar')} domain="combat" summary={tx('Tap a slot, then a skill')}>
    <View style={s.bar}>
     {cells.map(i=>{
      const open=i<capacity,index=open?draft.equipped[i]:null,skill=index===null||index===undefined?null:data.skills[index];
      const variant=skill?skill.variants[draft.variants[index!]??0]:undefined,selected=open&&selectedSlot===i;
      return <Pressable key={i} accessibilityRole="button" accessibilityState={{selected,disabled:!open}} disabled={!open}
-      accessibilityLabel={open?'Slot '+(i+1)+', '+(skill?skill.name+', '+variant:'empty')+', select slot':'Slot '+(i+1)+', unlocks at level 10'}
+      accessibilityLabel={!open?tx('Slot {slot}, unlocks at level 10',{slot:i+1}):skill?tx('Slot {slot}, {skill}, {variant}, select slot',{slot:i+1,skill:skill.name,variant:String(variant)}):tx('Slot {slot}, empty, select slot',{slot:i+1})}
       onPress={()=>{setSelectedSlot(i);if(index!==null&&index!==undefined)setExpanded(index);}}
       style={({pressed})=>[s.barCell,{borderColor:selected?gameplayAccentV2(C,'combat'):C.line,backgroundColor:selected?C.selection:open?C.panel2:'transparent'},pressed&&{opacity:.74}]}>
       {skill?<SkillIconV2 classId={classId} name={skill.name} variant={variant} size={44}/>:<View style={[s.barEmpty,{borderColor:open?C.lineStrong:C.line}]}><Text style={[typography.title,{color:open?C.muted:C.disabled}]}>{open?'+':'—'}</Text></View>}
-      <Text numberOfLines={2} style={[s.barName,{color:skill?C.text:C.muted}]}>{skill?skill.name:open?'Empty':'Lv 10'}</Text>
-      <Text style={[s.barSlot,{color:selected?gameplayAccentV2(C,'combat'):C.muted}]}>SLOT {i+1}</Text>
+      <Text numberOfLines={2} style={[s.barName,{color:skill?C.text:C.muted}]}>{skill?skill.name:open?tx('Empty'):'Lv 10'}</Text>
+      <Text style={[s.barSlot,{color:selected?gameplayAccentV2(C,'combat'):C.muted}]}>{tx('SLOT {slot}',{slot:i+1})}</Text>
      </Pressable>;
     })}
    </View>
    <View style={s.resource}>
     <ClassResourceMeterV2 value={{label:data.resource,current:0,max:data.cap}} preview/>
-    <Text style={s.mutedSmall}>Early spender: {data.coreSpender} · up to 1 stack</Text>
-    <DisclosureV2 title="How the resource works" expanded={resourceOpen} onToggle={()=>setResourceOpen(v=>!v)}>
-     <Text style={s.helper}>Gain stacks: {resourceHelp[classId].gain}</Text>
-     <Text style={s.helper}>Advanced spenders: {resourceHelp[classId].spend}</Text>
-     <Text style={s.mutedSmall}>Base cooldowns and provisional skill modifiers are shown. Final values come from server combat balance.</Text>
+    <Text style={s.mutedSmall}>{tx('Early spender: {spender} · up to 1 stack',{spender:data.coreSpender})}</Text>
+    <DisclosureV2 title={tx('How the resource works')} expanded={resourceOpen} onToggle={()=>setResourceOpen(v=>!v)}>
+     <Text style={s.helper}>{tx('Gain stacks: {gain}',{gain:tx(resourceHelp[classId].gain)})}</Text>
+     <Text style={s.helper}>{tx('Advanced spenders: {spend}',{spend:tx(resourceHelp[classId].spend)})}</Text>
+     <Text style={s.mutedSmall}>{tx('Base cooldowns and provisional skill modifiers are shown. Final values come from server combat balance.')}</Text>
     </DisclosureV2>
    </View>
   </SectionV2>;
  };
- const renderSpecialization=()=><SectionV2 title="Specialization" domain="magic" summary={level>=10?undefined:'Unlocks at Lv 10'}>
+ const renderSpecialization=()=><SectionV2 title={tx('Specialization')} domain="magic" summary={level>=10?undefined:tx('Unlocks at Lv 10')}>
   <View style={[s.specRow,compact&&s.specStack]}>
    {data.specializations.map((spec,i)=>{
     const active=draft.specialization===i,locked=level<10||editBlocked;
     return <Pressable key={spec.name} accessibilityRole="radio" accessibilityState={{selected:active,disabled:locked}} disabled={locked}
-     accessibilityLabel={spec.name+', '+spec.theme+', capstone '+spec.capstone}
+     accessibilityLabel={tx('{name}, {theme}, capstone {capstone}',{name:spec.name,theme:spec.theme,capstone:spec.capstone})}
      onPress={()=>editDraft(current=>({...current,specialization:i}))}
      style={({pressed})=>[s.specCard,{borderColor:active&&!locked?gameplayAccentV2(C,'magic'):C.line,backgroundColor:active&&!locked?C.selection:C.panel2,opacity:locked?.6:pressed?.74:1}]}>
      <View style={s.specIdentity}><SkillIconV2 classId={classId} name={spec.capstone} capstone size={36} locked={level<50}/>
-      <View style={s.flex}><Text style={[s.skillName,active&&!locked&&{color:gameplayAccentV2(C,'magic')}]}>{spec.name}</Text><Text style={s.mutedSmall}>Lv 50 capstone: {spec.capstone}</Text></View></View>
+      <View style={s.flex}><Text style={[s.skillName,active&&!locked&&{color:gameplayAccentV2(C,'magic')}]}>{spec.name}</Text><Text style={s.mutedSmall}>{tx('Lv 50 capstone: {capstone}',{capstone:spec.capstone})}</Text></View></View>
      <Text style={s.helper}>{spec.theme}</Text>
-     <Text style={s.mutedSmall}>Core skill change (provisional): {spec.earlyStyle}</Text>
+     <Text style={s.mutedSmall}>{tx('Core skill change (provisional): {style}',{style:spec.earlyStyle})}</Text>
     </Pressable>;
    })}
   </View>
-  {capstoneAvailable&&specialization?<GameButton compact tone="secondary" title={draft.capstoneEquipped?'Capstone equipped: '+specialization.capstone:'Equip capstone: '+specialization.capstone} disabled={editBlocked}
+  {capstoneAvailable&&specialization?<GameButton compact tone="secondary" title={tx(draft.capstoneEquipped?'Capstone equipped: {capstone}':'Equip capstone: {capstone}',{capstone:specialization.capstone})} disabled={editBlocked}
     onPress={()=>editDraft(current=>({...current,capstoneEquipped:!current.capstoneEquipped}))}/>:null}
  </SectionV2>;
  const skillRow=(index:number)=>{
@@ -315,23 +318,23 @@ export function SkillsV2PreviewScreen({
   const variantIndex=draft.variants[index]??0,tag=skillTag(index);
   return <View key={index} style={[s.skillCard,{borderColor:open?gameplayAccentV2(C,'combat'):C.line,opacity:unlocked?1:.6}]}>
    <Pressable accessibilityRole="button" accessibilityState={{expanded:open,disabled:!unlocked}} disabled={!unlocked}
-    accessibilityLabel={skill.name+', '+(equipped?'equipped':unlocked?'not equipped':'unlocks at level '+UNLOCK_SKILL[index])+', base cooldown '+skill.cooldownSeconds+' seconds'}
+    accessibilityLabel={tx('{name}, {status}, base cooldown {seconds} seconds',{name:skill.name,status:equipped?tx('equipped'):unlocked?tx('not equipped'):tx('unlocks at level {level}',{level:UNLOCK_SKILL[index]}),seconds:skill.cooldownSeconds})}
     onPress={()=>setExpanded(open?null:index)}
     style={({pressed})=>[s.skillHeading,pressed&&{opacity:.74}]}>
     <SkillIconV2 classId={classId} name={skill.name} variant={skill.variants[variantIndex]} size={48} locked={!unlocked}/>
     <View style={s.flex}>
      <Text style={s.skillName}>{skill.name}</Text>
-     <Text style={s.mutedSmall}>Base {skill.cooldownSeconds}s cooldown{unlocked?' · '+skill.variants[variantIndex]:''}</Text>
+     <Text style={s.mutedSmall}>{tx('Base {seconds}s cooldown',{seconds:skill.cooldownSeconds})}{unlocked?' · '+skill.variants[variantIndex]:''}</Text>
     </View>
     <View style={[s.tag,{backgroundColor:tag.bg,borderColor:tag.bg==='transparent'?C.line:tag.bg}]}><Text style={[s.tagText,{color:tag.fg}]}>{tag.label}</Text></View>
    </Pressable>
    {open?<View style={s.detail}>
     <Text style={s.helper}>{skill.description}</Text>
-    <Text style={s.fieldLabel}>VARIANT{level<20?' · more unlock at Lv 20':''}</Text>
+    <Text style={s.fieldLabel}>{tx(level<20?'VARIANT · more unlock at Lv 20':'VARIANT')}</Text>
     {skill.variants.map((variant,k)=>{
      const active=variantIndex===k,locked=editBlocked||(level<20&&k>0);
      return <Pressable key={variant} accessibilityRole="radio" accessibilityState={{selected:active,disabled:locked}} disabled={locked}
-      accessibilityLabel={variant+', '+skill.variantEffects[k]+(locked?', unlocks at level 20':'')}
+      accessibilityLabel={locked?tx('{variant}, {effect}, unlocks at level 20',{variant,effect:skill.variantEffects[k]}):variant+', '+skill.variantEffects[k]}
       onPress={()=>chooseVariant(index,k)}
       style={({pressed})=>[s.variant,{borderColor:active?gameplayAccentV2(C,'magic'):C.line,backgroundColor:active?C.selection:C.panel,opacity:locked?.5:pressed?.74:1}]}>
       <SkillIconV2 classId={classId} name={skill.name} variant={variant} size={30} locked={locked}/>
@@ -339,16 +342,16 @@ export function SkillsV2PreviewScreen({
        <Text style={s.mutedSmall}>{skill.variantEffects[k]}</Text></View>
      </Pressable>;
     })}
-    <GameButton title={equipped?'Equipped in slot '+(draft.equipped.indexOf(index)+1):'Equip to slot '+(Math.min(selectedSlot,capacity-1)+1)}
+    <GameButton title={equipped?tx('Equipped in slot {slot}',{slot:draft.equipped.indexOf(index)+1}):tx('Equip to slot {slot}',{slot:Math.min(selectedSlot,capacity-1)+1})}
       disabled={equipped||editBlocked} onPress={()=>assign(index)}/>
-    <Text style={s.mutedSmall}>Final effects are validated by the server.</Text>
+    <Text style={s.mutedSmall}>{tx('Final effects are validated by the server.')}</Text>
    </View>:null}
   </View>;
  };
  const renderSkills=()=><View style={s.section}>
   {renderActionBar()}
   {renderSpecialization()}
-  <SectionV2 title="Skills" domain="combat" summary={data.skills.filter((_,i)=>level>=UNLOCK_SKILL[i]).length+' of '+data.skills.length+' unlocked'}>
+  <SectionV2 title={tx('Skills')} domain="combat" summary={tx('{count} of {total} unlocked',{count:data.skills.filter((_,i)=>level>=UNLOCK_SKILL[i]).length,total:data.skills.length})}>
    <View style={s.skillList}>{data.skills.map((_,i)=>skillRow(i))}</View>
   </SectionV2>
   {masteryEvidence||masteryReader?<CombinedClassMasteryV2 classId={classId} characterId={characterId} evidence={masteryEvidence} reader={masteryReader}/>:null}
@@ -357,14 +360,14 @@ export function SkillsV2PreviewScreen({
  // Skill tree tab -----------------------------------------------------------
  const renderTalents=()=><View style={s.section}>
   <Panel style={s.panel}>
-   <View style={s.between}><Text style={s.sectionLabel}>TALENT POINTS</Text>
-    <Text style={s.pointCount}>{available} available / {points} earned</Text></View>
-   <Text style={s.helper}>One point every 5 levels from Lv 10–50, up to 3 ranks per node. From Lv 30 you can slot two invested talents as signatures ({level<30?'Lv 30':draft.signatureIds.length+'/2'}). A signature does not grant a second copy of the invested talent effect.</Text>
-   <GameButton title="Reset talents" tone="secondary" compact disabled={used===0||editBlocked}
+   <View style={s.between}><Text style={s.sectionLabel}>{tx('TALENT POINTS')}</Text>
+    <Text style={s.pointCount}>{tx('{available} available / {earned} earned',{available,earned:points})}</Text></View>
+   <Text style={s.helper}>{tx('One point every 5 levels from Lv 10–50, up to 3 ranks per node. From Lv 30 you can slot two invested talents as signatures ({status}). A signature does not grant a second copy of the invested talent effect.',{status:level<30?'Lv 30':draft.signatureIds.length+'/2'})}</Text>
+   <GameButton title={tx('Reset talents')} tone="secondary" compact disabled={used===0||editBlocked}
      onPress={()=>editDraft(old=>({...old,talentRanks:{},signatureIds:[]}))}/>
   </Panel>
   <Panel style={s.panel}>
-   <View style={s.treeCrown}><Text style={s.treeCrownText}>{level>=10?specialization?.name??'Class':data.name}</Text></View>
+   <View style={s.treeCrown}><Text style={s.treeCrownText}>{level>=10?specialization?.name??tx('Class'):data.name}</Text></View>
    <View style={s.treeLink}/>
    <View style={s.treeBar}/>
    <View style={s.treeColumns}>
@@ -377,7 +380,7 @@ export function SkillsV2PreviewScreen({
       const unlocked=level>=UNLOCK_NODE[index]&&before>=requirement,selected=talentFocus===key;
       return <View key={key} style={s.treeStep}>
        {index>0?<View style={[s.treeLink,before>=requirement&&{backgroundColor:gameplayAccentV2(C,'magic')}]}/>:null}
-       <Pressable accessibilityRole="button" accessibilityLabel={node+', rank '+rank+' of 3'+(unlocked?'':', locked')} accessibilityState={{selected}}
+       <Pressable accessibilityRole="button" accessibilityLabel={tx(unlocked?'{name}, rank {rank} of 3':'{name}, rank {rank} of 3, locked',{name:node,rank})} accessibilityState={{selected}}
          onPress={()=>setTalentFocus(key)}
          style={({pressed})=>[s.treeNode,{borderColor:selected?C.accent:rank>0?gameplayAccentV2(C,'magic'):unlocked?C.good:C.line,backgroundColor:rank>0?C.selection:C.panel2},pressed&&{opacity:.72}]}>
         <Text style={[s.treeRank,{color:rank>0?C.text:unlocked?C.good:C.muted}]}>{level<UNLOCK_NODE[index]?'Lv '+UNLOCK_NODE[index]:rank+'/3'}</Text>
@@ -399,27 +402,27 @@ export function SkillsV2PreviewScreen({
    return <Panel style={[s.panel,{borderColor:gameplayAccentV2(C,'magic')}]}>
     <Text style={s.branchName}>{branch.name} · {node}</Text>
     <Text style={s.helper}>{branch.nodeDescriptions[index]}</Text>
-    <Text style={s.mutedSmall}>Rank {rank}/3 · Lv {UNLOCK_NODE[index]}{prereq?'':' · Needs '+(index===2?'2 ranks':'1 rank')+' in '+branch.nodes[index-1]}</Text>
+    <Text style={s.mutedSmall}>{tx('Rank {rank}/3 · Lv {level}',{rank,level:UNLOCK_NODE[index]})}{prereq?'':' · '+tx(index===2?'Needs 2 ranks in {name}':'Needs 1 rank in {name}',{name:branch.nodes[index-1]})}</Text>
     <View style={[s.talentRow,compact&&s.talentStack]}>
-     <View style={s.flex}><Chip title={draft.signatureIds.includes(key)?'Signature ✓':'Make signature'}
-       hint={level<30?'Unlocks at Lv 30':rank===0?'Invest first':undefined}
+     <View style={s.flex}><Chip title={tx(draft.signatureIds.includes(key)?'Signature ✓':'Make signature')}
+       hint={level<30?tx('Unlocks at Lv 30'):rank===0?tx('Invest first'):undefined}
        disabled={editBlocked||level<30||rank===0||(!draft.signatureIds.includes(key)&&draft.signatureIds.length>=2)}
        active={draft.signatureIds.includes(key)} onPress={()=>toggleSignature(key)} C={C}/></View>
-     <Chip title="−" hint={'Refund '+node} disabled={editBlocked||!canSubtract(branchIndex,index)} onPress={()=>changeTalent(branchIndex,index,-1)} C={C}/>
-     <Chip title="+" hint={'Add '+node} disabled={editBlocked||!unlocked||rank>=3||available<=0} onPress={()=>changeTalent(branchIndex,index,1)} C={C}/>
+     <Chip title="−" hint={tx('Refund {name}',{name:node})} disabled={editBlocked||!canSubtract(branchIndex,index)} onPress={()=>changeTalent(branchIndex,index,-1)} C={C}/>
+     <Chip title="+" hint={tx('Add {name}',{name:node})} disabled={editBlocked||!unlocked||rank>=3||available<=0} onPress={()=>changeTalent(branchIndex,index,1)} C={C}/>
     </View>
    </Panel>;
   })()}
  </View>;
 
- const tabOptions=(['skills','talents'] as const).map(id=>({id,label:TAB_LABELS[id],
+ const tabOptions=(['skills','talents'] as const).map(id=>({id,label:tx(TAB_LABELS[id]),
   badge:id==='talents'&&available>0?String(available):undefined}));
  return <><ScrollView showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.root}
   showsVerticalScrollIndicator={false}>
   <View style={s.topRow}>
-   <View style={s.flex}><Text accessibilityRole="header" style={s.title}>Combat build</Text>
+   <View style={s.flex}><Text accessibilityRole="header" style={s.title}>{tx('Combat build')}</Text>
     <Text style={s.subtitle}>{characterLabel&&characterLabel!==data.name?characterLabel+' · ':''}{data.name} · {data.role} · Lv {level}</Text></View>
-   {onClose?<GameButton title="Close" tone="secondary" compact onPress={onClose}/>:null}
+   {onClose?<GameButton title={tx('Close')} tone="secondary" compact onPress={onClose}/>:null}
   </View>
   {/* The build slot comes first: it decides what Skills and Talents are editing,
       so reading it after the tabs put the question after the answer. */}
@@ -427,12 +430,12 @@ export function SkillsV2PreviewScreen({
   <TabsV2<Tab> options={tabOptions} active={tab} domain="magic" maxColumns={2} onChange={id=>{setTab(id);setNotice('');}}/>
   {requiresServer&&(!repoView||!repoSkills||!confirmedDraft||repoBusy||repoError||repoView.busy)
     ?<View accessibilityLiveRegion="polite" style={s.message}>
-      <Text style={[s.messageText,{color:repoError?C.warning:C.text}]}>{repoBusy?'Waiting for server confirmation…':repoError?'Could not confirm changes: '+repoError:!loadoutRepository?'Your saved build is unavailable. Reopen this screen after connecting.':!repoView?'Your saved build is not loaded.':!repoSkills?'No saved build in this slot. Set it up in Loadout Manager.':!confirmedDraft?'This saved build is incompatible with the current skill catalogue. Refresh or update the game.':deferredSkillEdit?'Changes are saved for your next hunt. Your current hunt keeps its existing skills and talents.':'Finish or stop your current encounter, then refresh to edit skills and talents.'}</Text>
-      {loadoutRepository?<GameButton compact title="Refresh saved build" tone="secondary" loading={repoBusy} onPress={()=>void repoRefresh()}/>:null}
+      <Text style={[s.messageText,{color:repoError?C.warning:C.text}]}>{repoBusy?tx('Waiting for server confirmation…'):repoError?tx('Could not confirm changes: {error}',{error:tx(repoError)}):tx(!loadoutRepository?'Your saved build is unavailable. Reopen this screen after connecting.':!repoView?'Your saved build is not loaded.':!repoSkills?'No saved build in this slot. Set it up in Loadout Manager.':!confirmedDraft?'This saved build is incompatible with the current skill catalogue. Refresh or update the game.':deferredSkillEdit?'Changes are saved for your next hunt. Your current hunt keeps its existing skills and talents.':'Finish or stop your current encounter, then refresh to edit skills and talents.')}</Text>
+      {loadoutRepository?<GameButton compact title={tx('Refresh saved build')} tone="secondary" loading={repoBusy} onPress={()=>void repoRefresh()}/>:null}
      </View>:null}
-  {!!notice?<View accessibilityLiveRegion="polite" style={s.message}><Text style={s.messageText}>{notice}</Text></View>:null}
+  {!!notice?<View accessibilityLiveRegion="polite" style={s.message}><Text style={s.messageText}>{tx(notice)}</Text></View>:null}
   {currentHunt?<View style={s.message} accessibilityLiveRegion="polite">
-   <Text style={[s.messageText,{color:!frozenSkills||omitted.length?C.warning:C.text}]}>{!frozenSkills?'Current hunt: no confirmed Skills 2.0 profile. Saved skills may take effect in a new supported hunt.':omitted.length?'Current hunt: '+omitted.length+' skill or talent mechanics are not applied by this combat mode.':'Current hunt: compiled Skills 2.0 profile is loaded.'}</Text>
+   <Text style={[s.messageText,{color:!frozenSkills||omitted.length?C.warning:C.text}]}>{!frozenSkills?tx('Current hunt: no confirmed Skills 2.0 profile. Saved skills may take effect in a new supported hunt.'):omitted.length?tx('Current hunt: {count} skill or talent mechanics are not applied by this combat mode.',{count:omitted.length}):tx('Current hunt: compiled Skills 2.0 profile is loaded.')}</Text>
    {omitted.length>0?<Text style={s.mutedSmall}>{[...new Set(omissionLabels)].join(' · ')}</Text>:null}
   </View>:null}
   {(!requiresServer||!!confirmedDraft)&&(tab==='skills'?renderSkills():renderTalents())}

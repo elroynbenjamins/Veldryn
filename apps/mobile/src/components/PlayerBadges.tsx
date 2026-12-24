@@ -6,6 +6,7 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {recentScreenText} from '../i18n/recent-screens';
 import {PLAYER_BADGE_ARTWORK,PLAYER_BADGE_FALLBACK_GLYPHS} from './player-badge-artwork';
+import {textB} from '../i18n/screen-copy-b';
 
 /**
  * The compact badge stays the same size in every name row. Its optional press target
@@ -37,7 +38,7 @@ export function PlayerBadge({id,size=20,showLabel=false,interactive=false}:{id:P
    hitSlop={6} onPress={event=>{event.stopPropagation();open(event.nativeEvent.pageX,event.nativeEvent.pageY);}} style={({pressed})=>[s.badge,pressed&&s.pressed]}>{content}</Pressable>
   {anchor?<Modal visible transparent statusBarTranslucent animationType="fade" onRequestClose={()=>setAnchor(null)}>
    <View style={s.infoLayer}>
-    <Pressable accessible={false} accessibilityLabel="Close badge information" style={StyleSheet.absoluteFill} onPress={()=>setAnchor(null)}/>
+    <Pressable accessible={false} accessibilityLabel={textB(language,'Close badge information')} style={StyleSheet.absoluteFill} onPress={()=>setAnchor(null)}/>
     <View accessibilityViewIsModal style={[s.infoBubble,{left:anchor.left,top:anchor.top,width:Math.min(248,Math.max(180,screenWidth-24)),backgroundColor:C.panel,borderColor:C.lineStrong}]}>
      <View style={[s.infoIcon,{backgroundColor:C.bg}]}>{art(34)}</View>
      <View style={s.infoCopy}>

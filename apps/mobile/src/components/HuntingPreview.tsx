@@ -26,6 +26,7 @@ import {PixelFx,SpriteFrames} from './anim/SpriteFrames';
 import {useLoopProgress,useMotionEnabled} from './anim/motion';
 import {SceneWeather} from './SceneWeather';
 import {gatheringSceneBiome} from '../core/gathering-scene';
+import {textC} from '../i18n/screen-copy-c';
 
 const BOLT_SHEET={frameWidth:COMBAT_FX.bolt.frameSize,frameHeight:COMBAT_FX.bolt.frameSize,frames:COMBAT_FX.bolt.frames,durationsMs:[1,1,1,1]};
 
@@ -118,7 +119,7 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=fa
  const critical=lastHit?.actor==='player'&&lastHit.critical;
  const accent=strike.accent==='gold'?C.warning:strike.accent==='cyan'?C.info:strike.accent==='danger'?C.bad:strike.accent==='violet'?C.special:C.good;
  const flight=Math.max(0,arenaWidth*.5-24);
- if(failure)return <View style={{padding:12,borderWidth:1,borderColor:C.line,borderRadius:16,backgroundColor:C.panel}}><Text style={{color:C.text}}>Combat preview unavailable. Refresh or settle the activity.</Text></View>;
+ if(failure)return <View style={{padding:12,borderWidth:1,borderColor:C.line,borderRadius:16,backgroundColor:C.panel}}><Text style={{color:C.text}}>{textC(state.settings.language,'Combat preview unavailable. Refresh or settle the activity.')}</Text></View>;
  return <View style={{borderWidth:1,borderColor:C.line,borderRadius:16,overflow:'hidden',backgroundColor:C.panel}}>
   <View style={{height:196,justifyContent:'flex-end'}}>
    {regionId==='IRONWOOD'?<Image source={require('../../assets/combat-scenes/ironwood-clearing-v1.jpg')} resizeMode="cover" style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>:<RegionArtwork regionId={regionId}/>}
@@ -187,8 +188,8 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=fa
    </View>:null}
   </View>:null}
   {!sceneOnly&&!monster.boss&&!hideRewards?<View accessibilityLabel={progressionT(state.settings.language,sustain?'ESTIMATED REWARDS':'BASELINE REWARDS')} style={{margin:8,marginTop:0,padding:11,gap:8,borderWidth:1,borderColor:C.lineStrong,borderRadius:8,backgroundColor:C.panel}}>
-   <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',gap:6}}>{[[pace.killsPerHour,'kills/hr'],[pace.xpPerHour,'XP/hr'],[pace.goldPerHour,'Gold/hr']].map(([value,label],index)=><Text key={label} style={{fontFamily:font,color:C.text,fontWeight:'600',fontSize:13}}>{index?'·  ':''}~{number(Math.floor(value as number))} {label}</Text>)}</View>
-   <Text style={{fontFamily:font,color:C.muted,fontSize:11,lineHeight:15,textAlign:'center'}}>{sustain?.foodId?`${itemDef(sustain.foodId).name} · ~${sustain.foodPerHour.toFixed(1)} food/hr`:progressionT(state.settings.language,'Equip cooked food for sustained hunts.')}</Text>
+   <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',gap:6}}>{[[pace.killsPerHour,'kills/hr'],[pace.xpPerHour,'XP/hr'],[pace.goldPerHour,'Gold/hr']].map(([value,label],index)=><Text key={label} style={{fontFamily:font,color:C.text,fontWeight:'600',fontSize:13}}>{index?'·  ':''}~{number(Math.floor(value as number))} {textC(state.settings.language,label as string)}</Text>)}</View>
+   <Text style={{fontFamily:font,color:C.muted,fontSize:11,lineHeight:15,textAlign:'center'}}>{sustain?.foodId?textC(state.settings.language,'{name} · ~{rate} food/hr',{name:itemDef(sustain.foodId).name,rate:sustain.foodPerHour.toFixed(1)}):progressionT(state.settings.language,'Equip cooked food for sustained hunts.')}</Text>
   </View>:null}
  </View>;
 }

@@ -28,7 +28,7 @@ const home=fs.readFileSync('src/components/GuildHallSummary.tsx','utf8');
 const shop=fs.readFileSync('src/components/GuildTokenShopView.tsx','utf8');
 ok(home.includes("const readyDaily=dailyRewards.filter(row=>row.status==='ready')")&&home.includes('return <View style={[s.homeTodo,stackHome&&s.homeActionStack]}>')&&home.includes('claimAll(true)'),
  'Compact Guild Home only shows ready rewards, with one combined claim action');
-ok(home.includes('Open Guild Token Shop" onPress={onOpenShop}/>')&&home.includes('{dailyActions}'),
+ok(home.includes("title={tx('Open Guild Token Shop')} onPress={onOpenShop}/>")&&home.includes('{dailyActions}'),
  'Expanded Guild Hall retains Token Shop navigation and daily claim tiles');
 ok(home.includes("disabled={!enabled}")&&home.includes("C.goodSurface")&&home.includes("C.badSurface"),
  'Ready / not-earned / disabled claim states must use theme colors and real disabled controls');

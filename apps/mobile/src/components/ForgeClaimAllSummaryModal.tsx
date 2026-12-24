@@ -15,6 +15,7 @@ import {EquipmentArtwork} from './EquipmentArtwork';
 import {ItemArtwork} from './ItemArtwork';
 import {GameButton} from './GameButton';
 import {GameModalHeader,GameModalSurface} from './GameModalSurface';
+import {textB} from '../i18n/screen-copy-b';
 
 const RARITIES:ItemRarity[]=['common','uncommon','rare','epic','legendary','mythic'];
 const byBestRoll=(a:ForgeCraftResult,b:ForgeCraftResult)=>
@@ -32,7 +33,7 @@ export function forgeClaimAllSummaryGroups(results:readonly ForgeCraftResult[]){
 }
 
 function ForgeResultRow({result,sold=false}:{result:ForgeCraftResult;sold?:boolean}){
-  const {gt}=useGameplayText();
+  const {gt,language}=useGameplayText();
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
   // A newer server catalog must never crash an older client merely because
   // its claimed item is not yet present in this build's catalog.
@@ -55,8 +56,8 @@ function ForgeResultRow({result,sold=false}:{result:ForgeCraftResult;sold?:boole
         {result.quality!==undefined?<Text style={s.metaChip}>Q{result.quality}/100</Text>:null}
       </View>
       {bonusLines.map((bonus,index)=><Text key={index} numberOfLines={1} style={s.rollNote}>{bonus}</Text>)}
-      {sold?<Text style={s.saleNote}>{gt('Auto-sold new gear')} · +{result.saleGold.toLocaleString()} Gold</Text>
-        :result.autoSold==='existing'?<Text style={s.saleNote}>{gt('Weaker copy sold')} · +{result.saleGold.toLocaleString()} Gold</Text>:null}
+      {sold?<Text style={s.saleNote}>{gt('Auto-sold new gear')} · {'+'}{textB(language,'{amount} Gold',{amount:result.saleGold.toLocaleString()})}</Text>
+        :result.autoSold==='existing'?<Text style={s.saleNote}>{gt('Weaker copy sold')} · {'+'}{textB(language,'{amount} Gold',{amount:result.saleGold.toLocaleString()})}</Text>:null}
     </View>
   </View>;
 }
@@ -64,7 +65,7 @@ function ForgeResultRow({result,sold=false}:{result:ForgeCraftResult;sold?:boole
 /** One compact, scrollable receipt for Claim All; unlike the exceptional reveal
  * it lists every successful equipment result, not only Legendary/Mythic rolls. */
 export function ForgeClaimAllSummaryModal({results,remainingCount=0,reduceMotion,onClose,onInventory}:{results:readonly ForgeCraftResult[];remainingCount?:number;reduceMotion:boolean;onClose:()=>void;onInventory:()=>void}){
-  const {gt}=useGameplayText();
+  const {gt,language}=useGameplayText();
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{width,height,fontScale}=useWindowDimensions();
   const groups=useMemo(()=>forgeClaimAllSummaryGroups(results),[results]);
   const stackActions=width<360||fontScale>=1.25;
@@ -79,8 +80,8 @@ export function ForgeClaimAllSummaryModal({results,remainingCount=0,reduceMotion
     <View style={s.overview}>
       <Text style={s.overviewCount}>{gt('Equipment collected: {count}',{count:kept.length})}</Text>
       {kept.length>0?<Text style={s.overviewDetail}>{gt('Equipment Pouch first · Inventory or Bank if full')}</Text>:null}
-      {sold.length>0?<Text style={s.soldCount}>{gt('Auto-sold incoming: {count}',{count:sold.length})} · +{incomingGold.toLocaleString()} Gold</Text>:null}
-      {replaced.length>0?<Text style={s.soldCount}>{gt('Weaker copies sold: {count}',{count:replaced.length})} · +{replacedGold.toLocaleString()} Gold</Text>:null}
+      {sold.length>0?<Text style={s.soldCount}>{gt('Auto-sold incoming: {count}',{count:sold.length})} · {'+'}{textB(language,'{amount} Gold',{amount:incomingGold.toLocaleString()})}</Text>:null}
+      {replaced.length>0?<Text style={s.soldCount}>{gt('Weaker copies sold: {count}',{count:replaced.length})} · {'+'}{textB(language,'{amount} Gold',{amount:replacedGold.toLocaleString()})}</Text>:null}
     </View>
     {remainingCount>0?<Text accessibilityRole="alert" style={s.pendingNote}>{gt('Forge jobs still waiting: {count}',{count:remainingCount})}</Text>:null}
     <ScrollView style={{maxHeight:Math.max(128,height*0.48)}} contentContainerStyle={s.results} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>

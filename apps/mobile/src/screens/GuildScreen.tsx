@@ -1,3 +1,4 @@
+import {textD} from '../i18n/screen-copy-d';
 import {GuildErrorBoundary} from '../components/GuildErrorBoundary';
 import {gameAlert} from '../core/game-alerts';
 import {SectionHeadingV2,ScreenTitleV2} from '../components/GameUiV2';
@@ -170,7 +171,7 @@ export function GuildScreen({state,onChange,onlineManagement,onlineBoard,onlineP
   // Keep the hook order invariant even when online availability changes.
   const [memberRoles,setMemberRoles]=useState<Record<string,LocalGuildMember['role']>>({}),[selectedMember,setSelectedMember]=useState<LocalGuildMember|null>(null);
   if(online&&guildMembership==='loading')return <Panel><SectionHeadingV2 domain="social">{gl('Guild')}</SectionHeadingV2><ActivityIndicator color={C.accent}/></Panel>;
-  if(online&&guildMembership==='error')return <Panel><SectionHeadingV2 domain="social">{gl('Unable to open Guilds')}</SectionHeadingV2><Text style={s.sub}>{guildLoadError}</Text><GameButton title={gl('Retry')} onPress={reloadGuildMembership}/></Panel>;
+  if(online&&guildMembership==='error')return <Panel><SectionHeadingV2 domain="social">{gl('Unable to open Guilds')}</SectionHeadingV2><Text style={s.sub}>{textD(language,guildLoadError)}</Text><GameButton title={gl('Retry')} onPress={reloadGuildMembership}/></Panel>;
   if(online&&guildMembership==='none')return <GuildDiscoveryFlow onJoined={()=>{setGuildTourJustJoined(true);setOnlineSection('Home');reloadGuildMembership()}}/>;
   const tutorialDestination:GuildTutorialDestination|null=onlineSection==='Home'?'Home'
    :onlineSection==='Activities'&&activityView==='Muster'?'Muster'

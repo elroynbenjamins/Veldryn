@@ -8,6 +8,7 @@ import {GameModalSurface} from './GameModalSurface';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import {useMemo} from 'react';
+import {textC} from '../i18n/screen-copy-c';
 
 /** A deliberately short launch card: detail belongs on the event hub, not in the interruption. */
 export function EventStartPopup({runtime,reduceMotion,onOpen,onClose}:{runtime:LiveEventRuntime|null;reduceMotion:boolean;onOpen:()=>void;onClose:()=>void}){
@@ -23,15 +24,15 @@ export function EventStartPopup({runtime,reduceMotion,onOpen,onClose}:{runtime:L
   <ImageBackground source={visuals.heroBackground} imageStyle={s.heroImage} style={s.hero}>
    <View style={s.heroShade}/><View style={[s.heroGlow,{backgroundColor:accent}]}/>
    <View style={s.heroTop}><Text style={[s.eventTag,{color:accent}]}>{gt('SEASONAL EVENT')}</Text><View style={s.livePill}><View style={[s.liveDot,{backgroundColor:accent}]}/><Text style={s.liveText}>{gt('LIVE')}</Text></View></View>
-   {visuals.badgeIcon?<View style={[s.badgeShell,{borderColor:accent}]}><Image source={visuals.badgeIcon} resizeMode="contain" accessibilityLabel="Event badge" style={s.badge}/></View>:null}
-   <View style={s.heroCopy}><Text accessibilityRole="header" style={s.eventName}>{definition?.name??runtime.eventId}</Text><Text style={s.heroTitle}>{definition?.signature.title??'A new chapter is here'}</Text></View>
+   {visuals.badgeIcon?<View style={[s.badgeShell,{borderColor:accent}]}><Image source={visuals.badgeIcon} resizeMode="contain" accessibilityLabel={textC(language,'Event badge')} style={s.badge}/></View>:null}
+   <View style={s.heroCopy}><Text accessibilityRole="header" style={s.eventName}>{definition?.name??runtime.eventId}</Text><Text style={s.heroTitle}>{definition?.signature.title??textC(language,'A new chapter is here')}</Text></View>
    <View style={s.heroStats}><View style={s.heroStat}><Text style={s.heroStatLabel}>{gt('ENDS')}</Text><Text style={s.heroStatValue}>{ends}</Text></View><View style={s.heroStat}><Text style={s.heroStatLabel}>{gt('WAYS TO HELP')}</Text><Text style={s.heroStatValue}>{gt('{count} activities',{count:activityCount})}</Text></View></View>
   </ImageBackground>
   <View style={s.content}>
    <Text style={[s.eyebrow,{color:accent}]}>{gt('YOUR NEXT MOVE')}</Text>
    <View style={[s.objectiveCard,{borderColor:accent}]}>
     <View style={[s.objectiveMark,{backgroundColor:accent}]}><Text style={s.objectiveMarkText}>✦</Text></View>
-    <View style={s.flex}><Text style={s.objectiveTitle}>{nextObjective?.name??'Join the ward effort'}</Text><Text style={s.objectiveCopy}>{nextObjective?.description??'Keep playing to build event progress and uncover seasonal rewards.'}</Text></View>
+    <View style={s.flex}><Text style={s.objectiveTitle}>{nextObjective?.name??textC(language,'Join the ward effort')}</Text><Text style={s.objectiveCopy}>{nextObjective?.description??textC(language,'Keep playing to build event progress and uncover seasonal rewards.')}</Text></View>
    </View>
    <View style={s.rewardRow}>{visuals.commonCurrencyIcon?<Image source={visuals.commonCurrencyIcon} style={s.currencyIcon}/>:null}<View style={s.flex}><Text style={s.rewardTitle}>{gl(definition?.currencyName??'Event currency')}</Text><Text style={s.rewardCopy}>{gt('Earned automatically from eligible play')}</Text></View>{visuals.prestigeCurrencyIcon?<Image source={visuals.prestigeCurrencyIcon} style={s.currencyIcon}/>:null}</View>
   </View>

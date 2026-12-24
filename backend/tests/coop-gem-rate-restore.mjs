@@ -1,0 +1,21 @@
+// The co-op Grade III rate stays 4.5% with a guarantee at 32 clears after every migration that rewrites the function.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {PGlite} from '@electric-sql/pglite';
+const migration=name=>readFileSync(new URL('../supabase/migrations/'+name,import.meta.url),'utf8');
+const source=migration('20261220130000_frostmarch_boss_loot_settlement.sql'),fix=migration('20261224130614_restore_coop_gem_rate_quarter_v1.sql');
+const start=source.indexOf('create or replace function public.settle_coop_gem_reward_v1'),tail=source.slice(start),quote=/as (\$\w*\$)/i.exec(tail);
+const end=tail.indexOf(quote[1],quote.index+quote[0].length)+quote[1].length,body=tail.slice(0,tail.indexOf(';',end)+1);
+const db=new PGlite();
+await db.exec('create role service_role;set check_function_bodies=off;'+body+'revoke all on function public.settle_coop_gem_reward_v1() from public;grant execute on function public.settle_coop_gem_reward_v1() to service_role;');
+const read=async()=>(await db.query("select prosrc,prosecdef,proconfig::text as config,proacl::text as acl from pg_proc where proname='settle_coop_gem_reward_v1'")).rows[0];
+const before=await read();
+await db.exec(fix);const after=await read();
+assert.match(after.prosrc,/v_hit:=\(v_pity\+1>=32\) or public\.veldryn_hash_roll_v1\(new\.id::text\|\|':gem-drop'\)<0\.045;/);
+const old=before.prosrc.split('\n'),now=after.prosrc.split('\n');
+assert.equal(now.length,old.length);assert.equal(now.filter((line,index)=>line!==old[index]).length,3,'the rate line and two comments, nothing else');
+assert.deepEqual([after.prosecdef,after.config,after.acl],[before.prosecdef,before.config,before.acl],'rights stay the same');
+await db.exec(fix);assert.equal((await read()).prosrc,after.prosrc,'running it twice changes nothing');
+await db.exec('create or replace function public.settle_coop_gem_reward_v1() returns trigger language plpgsql as $$begin return new;end$$');
+await assert.rejects(db.exec(fix),/refusing migration/);
+await db.close();console.log('coop-gem-rate-restore: ok');

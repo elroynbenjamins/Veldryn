@@ -1,0 +1,45 @@
+name: Production drift
+
+# Read-only and not required: reports database code that was changed in production but
+# never recorded in the repository. Needs the secret VELDRYN_READONLY_DATABASE_URL, the
+# connection string of a role that may only read. Without it the run ends green and says so.
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  production-drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      VELDRYN_READONLY_DATABASE_URL: ${{ secrets.VELDRYN_READONLY_DATABASE_URL }}
+    steps:
+      - name: Look for the read-only connection
+        id: secret
+        run: |
+          if [ -n "$VELDRYN_READONLY_DATABASE_URL" ]; then
+            echo 'present=true' >> "$GITHUB_OUTPUT"
+          else
+            echo '::notice::Skipped: the secret VELDRYN_READONLY_DATABASE_URL is not set.'
+          fi
+      - uses: actions/checkout@v4
+        if: ${{ steps.secret.outputs.present == 'true' }}
+      - uses: pnpm/action-setup@v4
+        if: ${{ steps.secret.outputs.present == 'true' }}
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        if: ${{ steps.secret.outputs.present == 'true' }}
+        with:
+          node-version: 22
+      # Package installation never sees the connection string.
+      - run: pnpm --dir backend install --frozen-lockfile
+        if: ${{ steps.secret.outputs.present == 'true' }}
+        env:
+          VELDRYN_READONLY_DATABASE_URL: ''
+      - run: node tools/check-production-drift.mjs
+        if: ${{ steps.secret.outputs.present == 'true' }}

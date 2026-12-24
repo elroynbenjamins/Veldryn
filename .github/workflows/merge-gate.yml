@@ -1,0 +1,171 @@
+name: Merge gate
+
+# The one check a pull request needs before it may enter main. It has no paths filter
+# on purpose: a required check that does not start blocks the pull request for ever.
+# What each part prevents: docs/operations/release-guards.md
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # For a release branch without a pull request; supabase-deploy.yml asks for this check.
+  workflow_dispatch:
+
+# Cancel superseded PR checks; never cancel a check of main or a manual one.
+concurrency:
+  group: merge-gate-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  static-guards:
+    name: Static guards
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/install-workspaces
+      - name: Every guard still catches the mistake it was made for
+        run: |
+          node tools/check-edge-functions-bundle.mjs --self-test
+          node tools/check-migration-rewrites.mjs --self-test
+          node tools/replay-migrations-pglite.mjs --self-test
+          node tools/check-rpc-exists.mjs --self-test
+          node tools/check-production-drift.mjs --self-test
+      - name: Every Edge Function bundles
+        if: ${{ !cancelled() }}
+        run: node tools/check-edge-functions-bundle.mjs
+      - name: Migration versions and rewrites
+        if: ${{ !cancelled() }}
+        run: |
+          node tools/validate-recent-migration-versions.mjs
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            node tools/check-migration-rewrites.mjs
+          else
+            git fetch --no-tags --depth=1 origin main:refs/remotes/origin/main
+            node tools/check-migration-rewrites.mjs --base origin/main
+          fi
+      - name: Every migration applies, and every database function that code calls exists
+        if: ${{ !cancelled() }}
+        run: |
+          node tools/replay-migrations-pglite.mjs --schema-out "$RUNNER_TEMP/schema.json"
+          node tools/check-rpc-exists.mjs --schema "$RUNNER_TEMP/schema.json"
+
+  bundle-parity:
+    name: Committed Edge bundles match their source
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/install-workspaces
+      - name: Gameplay and co-op
+        run: node tools/verify-gameplay-edge.mjs
+      - name: Choice loadouts
+        if: ${{ !cancelled() }}
+        run: node tools/verify-choice-edge.mjs
+      - name: World Boss
+        if: ${{ !cancelled() }}
+        run: node tools/build-world-boss-edge.mjs --check
+
+  typecheck:
+    name: Typecheck ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: mobile
+            command: pnpm --dir apps/mobile typecheck
+          - part: backend
+            command: pnpm --dir backend typecheck:online
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/install-workspaces
+      - run: ${{ matrix.command }}
+
+  mobile-core-tests:
+    name: Mobile core tests ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['1/3', '2/3', '3/3']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/install-workspaces
+      - run: node tools/run-mobile-core-tests.mjs --shard ${{ matrix.shard }}
+
+  backend-online-tests:
+    name: Backend online tests ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['1/2', '2/2']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/install-workspaces
+      - run: node tools/run-backend-online-tests.mjs --shard ${{ matrix.shard }}
+
+  localization:
+    name: Localization
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/install-workspaces
+      - run: pnpm --dir apps/mobile test:localization
+
+  hidden-features:
+    name: Hidden features stay closed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/validate-hidden-feature-release-fences.mjs
+      - if: ${{ !cancelled() }}
+        run: node tools/validate-hidden-feature-release-fences.mjs --self-test
+
+  lint:
+    name: React hooks lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/install-workspaces
+      - run: pnpm --dir apps/mobile lint
+
+  # GitHub counts a skipped required check as passed, so this job always runs and
+  # accepts nothing but success. A new job above must be added to `needs`.
+  merge-gate:
+    name: merge-gate
+    if: ${{ always() }}
+    needs:
+      - static-guards
+      - bundle-parity
+      - typecheck
+      - mobile-core-tests
+      - backend-online-tests
+      - localization
+      - hidden-features
+      - lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require success of every job
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.value.result)\t\(.key)"' | tee "$RUNNER_TEMP/results"
+          test -s "$RUNNER_TEMP/results"
+          if grep -v '^success' "$RUNNER_TEMP/results"; then
+            echo '::error::The jobs above did not succeed.'
+            exit 1
+          fi

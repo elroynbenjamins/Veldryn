@@ -1,0 +1,20 @@
+name: Install backend and mobile packages
+description: Node 22, pnpm 10 and the locked packages of backend and apps/mobile.
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v4
+      with:
+        version: 10
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: pnpm
+        cache-dependency-path: |
+          backend/pnpm-lock.yaml
+          apps/mobile/pnpm-lock.yaml
+    - name: Install locked packages
+      shell: bash
+      run: |
+        pnpm --dir backend install --frozen-lockfile --prefer-offline
+        pnpm --dir apps/mobile install --frozen-lockfile --prefer-offline

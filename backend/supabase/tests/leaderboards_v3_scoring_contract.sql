@@ -33,7 +33,7 @@ BEGIN
    'herbalism','alchemy','hunting','exploration','tailoring','enchanting',
    'faith','achievement_score','dungeon_tier','dungeon_clears',
    'character_level_total','character_level_best','gold','monster_kills',
-   'boss_kills','guild_contribution','combat_power'
+   'boss_kills','combat_power'
  ] LOOP
    SELECT public.rankings_board_server_v3(v_account,v_board,51,0) INTO v_out;
    IF v_out->>'board'<>v_board OR jsonb_typeof(v_out->'entries')<>'array'
@@ -63,7 +63,7 @@ BEGIN
    END LOOP;
  END LOOP;
 
- FOREACH v_board IN ARRAY ARRAY['guild_standing'] LOOP
+ FOREACH v_board IN ARRAY ARRAY['guild','guild_combat_power','guild_profession_levels'] LOOP
    SELECT public.rankings_board_server_v3(v_account,v_board,51,0) INTO v_out;
    IF v_out->>'board'<>v_board OR jsonb_typeof(v_out->'entries')<>'array'
      OR jsonb_typeof(v_out->'self')<>'object'
@@ -72,17 +72,17 @@ BEGIN
    THEN RAISE EXCEPTION 'V3_GUILD_ENTITY_BOARD_INVALID: %',v_board; END IF;
  END LOOP;
 
- FOREACH v_board IN ARRAY ARRAY['arena_rating','arena_wins','guild'] LOOP
+ FOREACH v_board IN ARRAY ARRAY['arena_rating','arena_wins'] LOOP
    SELECT public.rankings_board_server_v3(v_account,v_board,51,0) INTO v_out;
    IF v_out->>'board'<>v_board OR jsonb_typeof(v_out->'entries')<>'array'
      OR (v_out->>'prestigeOnly')::boolean IS NOT TRUE
    THEN RAISE EXCEPTION 'V3_BREAKS_EXISTING_DELEGATED_BOARD: %',v_board; END IF;
  END LOOP;
- -- Event and World Boss scores are Guild Standing pillars, never boards here.
+ -- Cut boards. Event and World Boss standings belong inside those features.
  FOREACH v_board IN ARRAY ARRAY['event_points','events_joined',
-   'world_boss_impact','world_boss_takedowns','guild_character_levels',
-   'guild_profession_levels','guild_event_points','guild_world_boss_impact',
-   'guild_combat_power'] LOOP
+   'world_boss_impact','world_boss_takedowns','guild_standing',
+   'guild_contribution','guild_character_levels','guild_event_points',
+   'guild_world_boss_impact'] LOOP
    BEGIN
      PERFORM public.rankings_board_server_v3(v_account,v_board,51,0);
      RAISE EXCEPTION 'V3_ACCEPTED_CUT_BOARD';
@@ -217,7 +217,7 @@ DECLARE
   definition text := pg_get_functiondef(
     'public.rankings_board_server_v3(uuid,text,integer,integer,text)'::regprocedure);
 BEGIN
-  -- Two projections (accounts, Guild Standing) each return the
+  -- Two projections (accounts, guilds) each return the
   -- population and the window; a board that returned only entries would leave
   -- its surface unable to show a rank in context.
   IF (length(definition)-length(replace(definition,

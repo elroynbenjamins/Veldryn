@@ -34,7 +34,8 @@ is. That is correct, and it is expensive:
   measured at **491 ms** (`EXPLAIN ANALYZE`, 23,714 shared blocks hit). Almost
   all of it is detoasting the JSONB, not row count.
 - The account-breadth tiebreak makes a profession board **two** such passes.
-- Guild Standing calls the metric function six times: roughly **3 s**.
+- Guild Combat Power and Guild Profession Levels reuse a player metric, so once
+  scores are precomputed they are a sum over members, not another scan.
 
 That is per request, with no cache, at 1,581 players. At ten thousand it is
 linear in both directions: more saves, and more people opening the board.
@@ -105,13 +106,12 @@ so if we ever want it to.
 | Account | 8 |
 | Professions | 12 |
 | Dungeons | 3 |
-| Guilds | 3: Guild Standing, Guild Prestige, Guild Contribution |
+| Guilds | 3: Guild Level, Guild Combat Power, Guild Profession Levels |
 
 There is no Events group. If Party Events or World Bosses get standings, they
-go inside those features. Event Points and World Boss Impact are still scored,
-but only as two of Guild Standing's six pillars; the public function refuses
-them as boards. The five per-pillar guild boards are gone because Guild
-Standing already prints each pillar on its rows.
+go inside those features, and nothing here scores them. Guild Standing and
+Guild Contribution are out for now. The board once named Guild Prestige always
+ranked guild level, then guild XP, so it is now called Guild Level.
 
 Combat Power stays, but main carries temporary rating-only reductions, so
 expect it to move until that tuning settles.

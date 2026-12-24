@@ -55,11 +55,6 @@ assert.ok(standingParts.includes('pedestalSecond:{height:48,borderColor:SILVER}'
 assert.ok(standingParts.includes('podiumAvatarSecond:{borderColor:SILVER}')&&standingParts.includes('podiumAvatarThird:{borderColor:BRONZE}'),'the podium frames must match their pedestals');
 assert.ok(standingParts.includes("accessibilityRole=\"button\" accessibilityLabel={label}"),'an expandable divider must be a real button');
 assert.ok(standingParts.includes('if(!onPress)return <View style={s.gapRow}>{inner}</View>;'),'a divider with nothing to reveal must stay plain text');
-// The pillar boards were cut because Guild Standing prints every pillar, so the
-// breakdown must reach the podium too, in both of its layouts.
-includes("detailLabel={board==='guild_standing'?entry=>entry.detail:undefined}",'the top three guilds must show their pillars');
-includes("entry.detail&&(!top||board==='guild_standing')",'the stacked podium must show the pillars as well');
-assert.ok(standingParts.includes('{detailLabel?.(entry)?'),'the podium must draw the detail it is given');
 // A scoped board asks for its subject before it asks the server for rows.
 includes('if(scopedBoard&&!boardScope)','a board with no dungeon chosen must request nothing');
 includes('rankingReadKey(accountId,board,page,boardScope)','two dungeons must not share one cache entry');

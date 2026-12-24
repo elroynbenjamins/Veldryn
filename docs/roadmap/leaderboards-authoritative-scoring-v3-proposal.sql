@@ -258,32 +258,6 @@ BEGIN
     LEFT JOIN bank_gold bg ON bg.account_id=r.account_id
     LEFT JOIN lifetime_kills k ON k.account_id=r.account_id
     LEFT JOIN boss_defeats bd ON bd.account_id=r.account_id;
-  ELSIF p_board='event_points' THEN
-    -- A Guild Standing pillar, not a board: the public function refuses it.
-    -- Only finalized instances count, because the live board inside a running
-    -- event owns that event's reward ladder and can still change.
-    RETURN QUERY
-    SELECT a.account_id,SUM(a.personal_points)::bigint AS value,
-      COUNT(*)::numeric AS secondary_value
-    FROM public.liveops_event_account_progress a
-    JOIN public.liveops_event_instances i ON i.id=a.event_instance_id
-    WHERE i.status IN ('finalized','archived')
-      AND i.finalized_at IS NOT NULL
-      AND a.personal_points>0
-    GROUP BY a.account_id;
-  ELSIF p_board='world_boss_impact' THEN
-    -- A Guild Standing pillar, not a board: the public function refuses it.
-    -- Settled World Boss credit only: finalized per-boss ranks the server
-    -- wrote, never a live encounter's running Impact.
-    RETURN QUERY
-    SELECT f.account_id,SUM(f.raid_impact)::bigint AS value,
-      COUNT(*) FILTER (WHERE b.state='defeated' OR b.defeated_at IS NOT NULL)::numeric
-        AS secondary_value
-    FROM public.shared_world_world_boss_final_ranks f
-    JOIN public.shared_world_world_bosses b ON b.id=f.boss_id
-    WHERE b.state IN ('defeated','finalized')
-      AND f.raid_impact>=0
-    GROUP BY f.account_id;
   ELSIF p_board='combat_power' THEN
     -- Combat Power is a large derived rating (gear, sets, gems, class scaling,
     -- Stat Tree, companion). It is NOT recomputed here: re-deriving it in SQL
@@ -309,19 +283,6 @@ BEGIN
     SELECT a.account_id,floor(SUM(a.rating))::bigint AS value,
       COUNT(*)::numeric AS secondary_value
     FROM per_account a GROUP BY a.account_id;
-  ELSIF p_board='guild_contribution' THEN
-    -- Server-written guild XP contribution. An account may hold rows in more
-    -- than one guild (PK is guild_id,account_id), so take its single best
-    -- membership instead of adding unrelated guilds together.
-    RETURN QUERY
-    SELECT gm.account_id,
-      MAX(gm.contribution_xp)::bigint AS value,
-      (array_agg(coalesce(g.level,0) ORDER BY gm.contribution_xp DESC,g.id))[1]::numeric
-        AS secondary_value
-    FROM public.guild_members gm
-    LEFT JOIN public.guilds g ON g.id=gm.guild_id
-    WHERE gm.contribution_xp>0
-    GROUP BY gm.account_id;
   ELSIF p_board='dungeon_speed' THEN
     -- Fastest Clear ranks ONE dungeon at ONE tier. A clear time means nothing
     -- across dungeons or tiers, so a scope is required and re-validated here;
@@ -415,113 +376,73 @@ BEGIN
     OR p_offset NOT BETWEEN 0 AND 10000
   THEN RAISE EXCEPTION 'INVALID_RANKING_REQUEST'; END IF;
 
-  -- event_points and world_boss_impact are scored as Guild Standing pillars but
-  -- are not boards, so they are absent here and v2 refuses them by name.
-  -- Arena/Guild continue to delegate to v2; Journal achievements use
+  -- Arena continues to delegate to v2, which also refuses any board it does
+  -- not know by name; Journal achievements use
   -- earned V42 milestone unlocks with provisional tier-weighted points.
   IF p_board NOT IN ('profession_total','mining','woodcutting','fishing',
     'smithing','cooking','herbalism','alchemy','hunting','exploration',
     'tailoring','enchanting','faith','dungeon_tier','dungeon_clears','dungeon_speed',
     'achievement_score','character_level_total','character_level_best',
     'gold','monster_kills','boss_kills','combat_power',
-    'guild_contribution','guild_standing')
+    'guild','guild_combat_power','guild_profession_levels')
   THEN
     RETURN public.rankings_board_server_v2(
       p_requester,p_board,p_limit,p_offset);
   END IF;
 
-  -- Game-wide guild standing: one board that answers "which guild is doing
-  -- best overall", instead of asking players to read five boards and guess.
-  -- It ranks guilds, not players: no player name is shown or produced.
-  -- Each pillar is scored out of 1000 against the game's current best guild
-  -- in that pillar, so no pillar needs a hand-tuned weight and no pillar's
-  -- unit (XP, levels, Impact) can dominate another simply by being a bigger
-  -- number. Six pillars, so 6000 is a perfect standing. Every input is an
-  -- already-verified score: guild XP the server wrote, and member metrics
-  -- from the same scorer the player boards use.
-  IF p_board='guild_standing' THEN
-    WITH character_levels AS (
+  -- Guild-entity boards rank guilds, not players, so they take their own
+  -- projection: no player names are shown and no player row is produced.
+  -- Member scores come from the same verified account scorer as the player
+  -- boards, which is why a guild total can never contain an unverified value.
+  -- Guild Level reads the guild's own server-written level and XP instead.
+  IF p_board IN ('guild','guild_combat_power','guild_profession_levels') THEN
+    WITH member_metrics AS (
       SELECT m.account_id,m.value
-      FROM private.rankings_verified_metrics_v3('character_level_total') m
-    ), professions AS (
-      SELECT m.account_id,m.value
-      FROM private.rankings_verified_metrics_v3('profession_total') m
-    ), event_points AS (
-      SELECT m.account_id,m.value
-      FROM private.rankings_verified_metrics_v3('event_points') m
-    ), boss_impact AS (
-      SELECT m.account_id,m.value
-      FROM private.rankings_verified_metrics_v3('world_boss_impact') m
-    ), combat_power AS (
-      SELECT m.account_id,m.value
-      FROM private.rankings_verified_metrics_v3('combat_power') m
-    ), guild_raw AS (
+      FROM private.rankings_verified_metrics_v3(
+        CASE p_board
+          WHEN 'guild_profession_levels' THEN 'profession_total'
+          WHEN 'guild_combat_power' THEN 'combat_power'
+          -- No silent default: an unmapped board reaches the scorer as NULL
+          -- and is rejected there rather than scored as something else.
+          ELSE NULL END) m
+      WHERE p_board<>'guild'
+    ), guild_scores AS (
       SELECT g.id,g.name,g.tag,g.tag_color_id,
-        g.xp::numeric AS prestige,
-        COUNT(gm.account_id)::numeric AS members,
-        coalesce(SUM(cl.value),0)::numeric AS character_levels,
-        coalesce(SUM(pr.value),0)::numeric AS profession_levels,
-        coalesce(SUM(ep.value),0)::numeric AS event_points,
-        coalesce(SUM(bi.value),0)::numeric AS boss_impact,
-        coalesce(SUM(cp.value),0)::numeric AS combat_power
+        g.level::bigint AS value,g.xp::numeric AS secondary_value
+      FROM public.guilds g WHERE p_board='guild'
+      UNION ALL
+      -- Every member counts toward their guild's own total, including members
+      -- who keep their profile private: the row names the guild, never them.
+      SELECT g.id,g.name,g.tag,g.tag_color_id,
+        SUM(mm.value)::bigint AS value,
+        COUNT(*)::numeric AS secondary_value
       FROM public.guilds g
-      LEFT JOIN public.guild_members gm ON gm.guild_id=g.id
-      LEFT JOIN character_levels cl ON cl.account_id=gm.account_id
-      LEFT JOIN professions pr ON pr.account_id=gm.account_id
-      LEFT JOIN event_points ep ON ep.account_id=gm.account_id
-      LEFT JOIN boss_impact bi ON bi.account_id=gm.account_id
-      LEFT JOIN combat_power cp ON cp.account_id=gm.account_id
-      GROUP BY g.id,g.name,g.tag,g.tag_color_id,g.xp
-    ), peaks AS (
-      SELECT MAX(r.prestige) AS prestige,MAX(r.character_levels) AS character_levels,
-        MAX(r.profession_levels) AS profession_levels,
-        MAX(r.event_points) AS event_points,MAX(r.boss_impact) AS boss_impact,
-        MAX(r.combat_power) AS combat_power
-      FROM guild_raw r
-    ), scored AS (
-      SELECT r.id,r.name,r.tag,r.tag_color_id,r.members,
-        floor(1000*r.prestige/nullif(k.prestige,0))::bigint AS p_prestige,
-        floor(1000*r.character_levels/nullif(k.character_levels,0))::bigint AS p_characters,
-        floor(1000*r.profession_levels/nullif(k.profession_levels,0))::bigint AS p_professions,
-        floor(1000*r.event_points/nullif(k.event_points,0))::bigint AS p_events,
-        floor(1000*r.boss_impact/nullif(k.boss_impact,0))::bigint AS p_bosses,
-        floor(1000*r.combat_power/nullif(k.combat_power,0))::bigint AS p_power
-      FROM guild_raw r CROSS JOIN peaks k
-    ), standings AS (
-      SELECT s.*,
-        (coalesce(s.p_prestige,0)+coalesce(s.p_characters,0)
-          +coalesce(s.p_professions,0)+coalesce(s.p_power,0)
-          +coalesce(s.p_events,0)+coalesce(s.p_bosses,0))::bigint AS value
-      FROM scored s
+      JOIN public.guild_members gm ON gm.guild_id=g.id
+      JOIN member_metrics mm ON mm.account_id=gm.account_id
+      GROUP BY g.id,g.name,g.tag,g.tag_color_id
     ), ranked AS (
-      SELECT s.*,rank() OVER (ORDER BY s.value DESC,s.members DESC) AS rank_position
-      FROM standings s
+      SELECT s.*,rank() OVER (
+        ORDER BY s.value DESC,s.secondary_value DESC
+      ) AS rank_position
+      FROM guild_scores s
     ), page AS (
       SELECT r.* FROM ranked r
-      ORDER BY r.value DESC,r.members DESC,r.name,r.id
+      ORDER BY r.value DESC,r.secondary_value DESC,r.name,r.id
       LIMIT p_limit OFFSET p_offset
     )
     SELECT coalesce((
       SELECT jsonb_agg(jsonb_build_object(
         'rank',pg.rank_position,'entityType','guild','displayName',pg.name,
         'guildTag',pg.tag,'guildTagColorId',pg.tag_color_id,
-        'value',pg.value,'secondaryValue',pg.members,
-        -- Digits only, in the order the board description names, so the
-        -- breakdown reads the same in every supported language.
-        'detail',concat_ws(' · ',coalesce(pg.p_prestige,0),coalesce(pg.p_characters,0),
-          coalesce(pg.p_professions,0),coalesce(pg.p_power,0),
-          coalesce(pg.p_events,0),coalesce(pg.p_bosses,0)),
+        'value',pg.value,'secondaryValue',pg.secondary_value,
         'isSelf',EXISTS(SELECT 1 FROM public.guild_members gm
           WHERE gm.guild_id=pg.id AND gm.account_id=p_requester)
-      ) ORDER BY pg.value DESC,pg.members DESC,pg.name,pg.id)
+      ) ORDER BY pg.value DESC,pg.secondary_value DESC,pg.name,pg.id)
       FROM page pg
     ),'[]'::jsonb),
     coalesce((
       SELECT jsonb_build_object('listed',true,'rank',r.rank_position,
-        'value',r.value,'secondaryValue',r.members,
-        'detail',concat_ws(' · ',coalesce(r.p_prestige,0),coalesce(r.p_characters,0),
-          coalesce(r.p_professions,0),coalesce(r.p_power,0),
-          coalesce(r.p_events,0),coalesce(r.p_bosses,0)))
+        'value',r.value,'secondaryValue',r.secondary_value)
       FROM public.guild_members gm
       JOIN ranked r ON r.id=gm.guild_id
       WHERE gm.account_id=p_requester
@@ -535,10 +456,7 @@ BEGIN
       SELECT jsonb_agg(jsonb_build_object(
         'rank',n.rank_position,'entityType','guild','displayName',n.name,
         'guildTag',n.tag,'guildTagColorId',n.tag_color_id,
-        'value',n.value,'secondaryValue',n.members,
-        'detail',concat_ws(' · ',coalesce(n.p_prestige,0),coalesce(n.p_characters,0),
-          coalesce(n.p_professions,0),coalesce(n.p_power,0),
-          coalesce(n.p_events,0),coalesce(n.p_bosses,0)),
+        'value',n.value,'secondaryValue',n.secondary_value,
         'isSelf',EXISTS(SELECT 1 FROM public.guild_members gm
           WHERE gm.guild_id=n.id AND gm.account_id=p_requester)
       ) ORDER BY n.rank_position,n.name,n.id)
@@ -552,10 +470,22 @@ BEGIN
     ),'[]'::jsonb)
     INTO v_rows,v_self,v_total,v_nearby;
 
-    RETURN jsonb_build_object('board',p_board,'title','Guild Standing',
-      'description','Six pillars, each scored out of 1,000 against the best '
-        ||'guild: Prestige, Characters, Professions, Power, Events, Bosses.',
-      'unit','points','prestigeOnly',true,'generatedAtMs',
+    RETURN jsonb_build_object('board',p_board,
+      'title',CASE p_board
+        WHEN 'guild' THEN 'Guild Level'
+        WHEN 'guild_combat_power' THEN 'Guild Combat Power'
+        ELSE 'Guild Profession Levels' END,
+      'description',CASE p_board
+        WHEN 'guild' THEN 'Guild level, then Guild XP.'
+        WHEN 'guild_combat_power'
+          THEN 'Members'' published Combat Power, then members counted.'
+        ELSE 'Combined profession levels of every member, then members counted.'
+      END,
+      'unit',CASE p_board
+        WHEN 'guild' THEN 'level'
+        WHEN 'guild_combat_power' THEN 'power'
+        ELSE 'levels' END,
+      'prestigeOnly',true,'generatedAtMs',
       floor(extract(epoch from clock_timestamp())*1000)::bigint,
       'entries',v_rows,'totalRanked',v_total,'nearby',v_nearby,
       'self',CASE WHEN (v_self->>'rank') IS NULL OR v_total=0 THEN v_self
@@ -574,7 +504,6 @@ BEGIN
     WHEN p_board='gold' THEN 'Gold'
     WHEN p_board='monster_kills' THEN 'Monsters Defeated'
     WHEN p_board='boss_kills' THEN 'Bosses Defeated'
-    WHEN p_board='guild_contribution' THEN 'Guild Contribution'
     WHEN p_board='combat_power' THEN 'Combat Power'
     ELSE initcap(replace(p_board,'_',' ')) END;
   v_unit := CASE WHEN p_board='profession_total' THEN 'levels'
@@ -586,7 +515,6 @@ BEGIN
     WHEN p_board='gold' THEN 'gold'
     WHEN p_board='monster_kills' THEN 'kills'
     WHEN p_board='boss_kills' THEN 'bosses'
-    WHEN p_board='guild_contribution' THEN 'contribution'
     WHEN p_board='combat_power' THEN 'power'
     ELSE 'level' END;
   v_description := CASE WHEN p_board='profession_total'
@@ -609,8 +537,6 @@ BEGIN
       THEN 'Lifetime enemies defeated across the account, from trusted online saves.'
     WHEN p_board='boss_kills'
       THEN 'Distinct bosses defeated by account characters.'
-    WHEN p_board='guild_contribution'
-      THEN 'Guild XP contributed to your guild, then that guild''s level.'
     WHEN p_board='combat_power'
       THEN 'Combat Power of every character with a published co-op profile.'
     ELSE 'Highest profession level on one character, then its XP, then the '

@@ -23,19 +23,16 @@ assert(rankingGapToNext({listed:true,rank:4,value:600} as never,[{rank:3,value:7
 assert(rankingBoardDefinition('combat_power').group==='Account','Combat Power is ranked per account');
 assert(rankingValueLabel('combat_power',128400)==='128,400 power','combat power label');
 assert(rankingBoardDefinition('combat_power').description.includes('published'),'Combat Power copy must say the rating comes from a published profile');
-// Guilds is three boards. Guild Standing prints every pillar on its own rows, so
-// a pillar is not offered again as a board of its own.
-assert(RANKING_BOARDS.filter(board=>board.group==='Guilds').map(board=>board.id).join()==='guild_standing,guild,guild_contribution','Guilds offers Standing, Prestige and Contribution only');
+// Guilds is three boards: the guild's own level, and two totals from its members.
+assert(RANKING_BOARDS.filter(board=>board.group==='Guilds').map(board=>board.id).join()==='guild,guild_combat_power,guild_profession_levels','Guilds offers Level, Combat Power and Profession Levels only');
+assert(!RANKING_BOARDS.some(board=>board.group==='Guilds'&&/prestige/i.test(board.name+board.description)),'Guild Level is not called prestige');
 // Event and World Boss standings belong inside those features, never here.
-for(const cut of ['event_points','events_joined','world_boss_impact','world_boss_takedowns','guild_character_levels','guild_profession_levels','guild_event_points','guild_world_boss_impact','guild_combat_power'])assert(!RANKING_BOARDS.some(board=>board.id===(cut as string)),'not a Leaderboards board: '+cut);
+for(const cut of ['event_points','events_joined','world_boss_impact','world_boss_takedowns','guild_standing','guild_contribution','guild_character_levels','guild_event_points','guild_world_boss_impact'])assert(!RANKING_BOARDS.some(board=>board.id===(cut as string)),'not a Leaderboards board: '+cut);
 assert(!(RANKING_GROUPS as readonly string[]).includes('Events'),'Leaderboards has no Events group');
-assert(RANKING_BOARDS.filter(board=>board.group==='Guilds')[0].id==='guild_standing','the game-wide guild board opens the Guilds group');
-assert(rankingValueLabel('guild_standing',4120)==='4,120 points','guild standing is a point total');
-const standingCopy=rankingBoardDefinition('guild_standing').description;
-assert(standingCopy.includes('1,000')&&['Prestige','Characters','Professions','Power','Events','Bosses'].every(pillar=>standingCopy.includes(pillar)),'standing copy names the pillar scale and every pillar');
-assert(standingCopy.startsWith('Six pillars'),'the pillar count in the copy must match the pillars actually scored, because each row shows one number per pillar');
+assert(RANKING_BOARDS.filter(board=>board.group==='Guilds')[0].id==='guild','Guild Level opens the Guilds group');
 assert(RANKING_GUILD_BOARDS.every(id=>rankingBoardDefinition(id).group==='Guilds'),'guild boards join the Guilds group');
-assert(rankingBoardDefinition('guild_contribution').unit==='contribution','player guild contribution is its own unit');
+assert(rankingValueLabel('guild',12)==='Level 12','guild level reads as a level');
+assert(rankingValueLabel('guild_profession_levels',4820)==='4,820 levels','guild totals are level sums');
 assert(RANKING_BOARDS.every(board=>RANKING_GROUPS.includes(board.group)),'every board belongs to a listed group');
 assert(RANKING_ACCOUNT_STAT_BOARDS.every(id=>rankingBoardDefinition(id).group==='Account'),'account stat boards belong to the one Rankings system, in the Account group');
 assert(new Set(RANKING_BOARDS.map(board=>board.id)).size===RANKING_BOARDS.length,'board ids are unique');

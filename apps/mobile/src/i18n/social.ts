@@ -2478,12 +2478,47 @@ export const socialTranslationRows = {
     "Dungeon completati",
     "Donjons terminés"
   ],
-  "Guild Prestige": [
-    "Gildenprestige",
-    "Prestigio del gremio",
-    "Gildeprestige",
-    "Prestigio di gilda",
-    "Prestige de guilde"
+  "Guild Level": [
+    "Gildenstufe",
+    "Nivel del gremio",
+    "Gildeniveau",
+    "Livello della gilda",
+    "Niveau de guilde"
+  ],
+  "Guild level, then Guild XP.": [
+    "Gildenstufe, dann Gilden-XP.",
+    "Nivel del gremio y después XP del gremio.",
+    "Gildeniveau, daarna gilde-XP.",
+    "Livello della gilda, poi XP della gilda.",
+    "Niveau de guilde, puis XP de guilde."
+  ],
+  "Guild Combat Power": [
+    "Kampfkraft der Gilde",
+    "Poder de combate del gremio",
+    "Gevechtskracht van de gilde",
+    "Potenza di combattimento della gilda",
+    "Puissance de combat de la guilde"
+  ],
+  "Members' published Combat Power, then members counted.": [
+    "Veröffentlichte Kampfkraft der Mitglieder, dann die Zahl der gewerteten Mitglieder.",
+    "Poder de combate publicado de los miembros y después los miembros contados.",
+    "Gepubliceerde gevechtskracht van leden, daarna het aantal getelde leden.",
+    "Potenza di combattimento pubblicata dei membri, poi i membri conteggiati.",
+    "Puissance de combat publiée des membres, puis les membres comptés."
+  ],
+  "Guild Profession Levels": [
+    "Berufsstufen der Gilde",
+    "Niveles de profesión del gremio",
+    "Beroepsniveaus van de gilde",
+    "Livelli di professione della gilda",
+    "Niveaux de métiers de la guilde"
+  ],
+  "Combined profession levels of every member, then members counted.": [
+    "Kombinierte Berufsstufen aller Mitglieder, dann die Zahl der gewerteten Mitglieder.",
+    "Niveles de profesión sumados de todos los miembros y después los miembros contados.",
+    "Gecombineerde beroepsniveaus van alle leden, daarna het aantal getelde leden.",
+    "Livelli di professione combinati di tutti i membri, poi i membri conteggiati.",
+    "Niveaux de métiers cumulés de tous les membres, puis les membres comptés."
   ],
   "Combined server-tracked profession levels across all account characters.": [
     "Kombinierte, servererfasste Berufsstufen aller Charaktere des Kontos.",
@@ -2618,41 +2653,6 @@ export const socialTranslationRows = {
     "{value} boss",
     "{value} boss"
   ],
-  "Guild Contribution": [
-    "Gildenbeitrag",
-    "Contribución al gremio",
-    "Gildebijdrage",
-    "Contributo alla gilda",
-    "Contribution de guilde"
-  ],
-  "Guild XP contributed to your guild, then that guild's level.": [
-    "Deiner Gilde beigesteuerte Gilden-EP, dann die Stufe dieser Gilde.",
-    "EXP de gremio que has aportado a tu gremio y después el nivel de ese gremio.",
-    "Gilde-XP die je aan je gilde hebt bijgedragen, daarna het niveau van die gilde.",
-    "PE di gilda che hai dato alla tua gilda, poi il livello di quella gilda.",
-    "EXP de guilde apportée à votre guilde, puis le niveau de cette guilde."
-  ],
-  "{value} contribution": [
-    "{value} Beitrag",
-    "{value} de contribución",
-    "{value} bijdrage",
-    "{value} contributo",
-    "{value} de contribution"
-  ],
-  "Guild Standing": [
-    "Gildenwertung",
-    "Clasificación de gremios",
-    "Gildeklassement",
-    "Classifica delle gilde",
-    "Classement des guildes"
-  ],
-  "Six pillars, each scored out of 1,000 against the best guild: Prestige, Characters, Professions, Power, Events, Bosses.": [
-    "Sechs Säulen, jede mit bis zu 1.000 Punkten im Vergleich zur besten Gilde: Prestige, Charaktere, Berufe, Kampfkraft, Events, Bosse.",
-    "Seis pilares, cada uno puntuado sobre 1.000 frente al mejor gremio: prestigio, personajes, profesiones, poder, eventos y jefes.",
-    "Zes pijlers, elk gescoord op 1.000 ten opzichte van de beste gilde: prestige, personages, beroepen, kracht, events, bazen.",
-    "Sei pilastri, ciascuno su 1.000 rispetto alla gilda migliore: prestigio, personaggi, professioni, potenza, eventi, boss.",
-    "Six piliers, chacun noté sur 1 000 face à la meilleure guilde : prestige, personnages, métiers, puissance, événements, boss."
-  ],
   "Combat Power": [
     "Kampfkraft",
     "Poder de combate",
@@ -2673,13 +2673,6 @@ export const socialTranslationRows = {
     "{value} kracht",
     "{value} potenza",
     "{value} de puissance"
-  ],
-  "Guild level, then Guild XP. Prestige-only.": [
-    "Gildenstufe, dann Gilden-EP. Nur Prestige.",
-    "Primero se ordena por nivel de gremio y después por EXP de gremio. Solo cuenta para el prestigio.",
-    "Gildeniveau, daarna gilde-XP. Alleen prestige.",
-    "Livello di gilda, poi PE di gilda. Solo prestigio.",
-    "Niveau de guilde, puis EXP de guilde. Prestige uniquement."
   ],
   "{value} levels": [
     "{value} Stufen",

@@ -53,22 +53,19 @@ contains("LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=''",'SQL func
 contains('REVOKE ALL ON FUNCTION public.rankings_board_server_v3','public RPC must revoke default execute');
 contains('REVOKE ALL ON FUNCTION private.rankings_verified_metrics_v3','private scorer must revoke default execute');
 contains('TO service_role;','only service role may execute new functions');
-contains('RETURN public.rankings_board_server_v2','Arena and Guild boards still use vetted v2 metrics');
+contains('RETURN public.rankings_board_server_v2','Arena boards still use vetted v2 metrics');
 contains('SELECT DISTINCT s.account_id,x.key AS milestone_id','Journal unlocks must not multiply between characters');
 contains('SELECT DISTINCT ON (sr.account_id,sr.character_id,sr.skill_id)','profession snapshots must deduplicate character/skill');
 contains('SELECT DISTINCT ON (v.account_id,v.character_id)','account stat boards must deduplicate repeated character saves');
-for(const board of ['character_level_total','character_level_best','gold','monster_kills','boss_kills','event_points','world_boss_impact','guild_contribution','combat_power'])contains("p_board='"+board+"'",'metric '+board+' must be scored by the one v3 pipeline');
-// Event and World Boss scores exist only as Guild Standing pillars. The public
-// function must not accept them, or any cut board, as a board of its own.
+for(const board of ['character_level_total','character_level_best','gold','monster_kills','boss_kills','combat_power'])contains("p_board='"+board+"'",'metric '+board+' must be scored by the one v3 pipeline');
+// The public function must not accept a cut board. Event and World Boss
+// standings belong inside those features, so nothing here may score them.
 const accepted=proposal.match(/IF p_board NOT IN \(('profession_total'[^)]*)\)/)?.[1];
-assert.ok(accepted?.includes("'guild_standing'"),'the public board list must be readable by this verifier');
-for(const cut of ['event_points','events_joined','world_boss_impact','world_boss_takedowns','guild_character_levels','guild_profession_levels','guild_event_points','guild_world_boss_impact','guild_combat_power'])assert.ok(!accepted.includes("'"+cut+"'"),'not a Leaderboards board: '+cut);
-contains("i.status IN ('finalized','archived')",'Party Event standings may only score settled event instances');
-contains("b.state IN ('defeated','finalized')",'World Boss standings may only score settled encounters');
+assert.ok(accepted?.includes("'guild_combat_power'"),'the public board list must be readable by this verifier');
+for(const cut of ['event_points','events_joined','world_boss_impact','world_boss_takedowns','guild_standing','guild_contribution','guild_character_levels','guild_event_points','guild_world_boss_impact'])assert.ok(!accepted.includes("'"+cut+"'"),'not a Leaderboards board: '+cut);
+assert.ok(!/liveops_event|world_boss/.test(proposal),'Leaderboards must not read event or World Boss tables');
 contains("(e.loadout_snapshot->>'combatPower')::numeric",'Combat Power must come from the service-written Echo snapshot');
 assert.ok(!/combatPowerRating|classScaledRating|COMBAT_POWER_LEVEL_WEIGHT/.test(proposal),'the Combat Power formula must never be re-derived in SQL');
-for(const pillar of ['prestige','character_levels','profession_levels','combat_power','event_points','boss_impact'])contains('floor(1000*r.'+pillar+'/nullif(k.'+pillar+',0))','Guild Standing pillar '+pillar+' must be normalised against the best guild');
-assert.ok((proposal.match(/coalesce\(s\.p_[a-z]+,0\)/g)??[]).length===6,'every normalised pillar must be added into the standing total');
 // Standing context. The viewer-visible count and the window around the viewer
 // must be cut from the SAME block-filtered set the page comes from, or a
 // hidden or blocked player could reappear beside the viewer, or inflate the
@@ -80,9 +77,9 @@ contains('n.rank_position BETWEEN me.rank_position-2 AND me.rank_position+2','th
 assert.ok((proposal.match(/'totalRanked',v_total,'nearby',v_nearby/g)??[]).length===2,'every board shape must return the same standing context');
 assert.ok((proposal.match(/greatest\(1,least\(100,ceil\(100\.0\*\(v_self->>'rank'\)::numeric\/v_total\)\)\)::integer/g)??[]).length===2,'the percentile is computed the same way on every board');
 contains("WHEN (v_self->>'rank') IS NULL OR v_total=0 THEN v_self",'an unranked viewer gets no percentile rather than a misleading one');
-contains('Six pillars, each scored out of 1,000',' standing copy must state the pillar count actually scored');
-contains('floor(1000*r.prestige/nullif(k.prestige,0))','guild standing must normalise each pillar against the best guild, not weight raw units');
 contains("'entityType','guild','displayName',pg.name",'guild-entity boards must publish guild names, never member names');
+for(const [board,metric] of [['guild_combat_power','combat_power'],['guild_profession_levels','profession_total']])contains("WHEN '"+board+"' THEN '"+metric+"'",'guild total '+board+' must reuse the verified metric '+metric);
+contains('ELSE NULL END) m','an unmapped guild board must fail closed instead of defaulting to another metric');
 contains('LEFT JOIN LATERAL (','guild metadata must not multiply scoreboard accounts');
 contains('LIMIT 1','guild metadata must use a single deterministic row');
 // The guild-entity projection appears first and has no viewer-specific
@@ -92,7 +89,7 @@ const ranked=playerProjection.indexOf('), ranked AS (');
 const filtered=playerProjection.indexOf('), viewable AS (');
 const paged=playerProjection.indexOf('), page AS (');
 assert.ok(ranked>0&&ranked<filtered&&filtered<paged,'global rank then privacy filter then pagination');
-const guildProjection=proposal.slice(proposal.indexOf('WITH character_levels AS ('),proposal.indexOf('WITH scores AS ('));
+const guildProjection=proposal.slice(proposal.indexOf('WITH member_metrics AS ('),proposal.indexOf('WITH scores AS ('));
 assert.ok(guildProjection.indexOf('), ranked AS (')>0&&guildProjection.indexOf('), ranked AS (')<guildProjection.indexOf('), page AS ('),'guilds are ranked globally before pagination');
 assert.ok(!guildProjection.includes('player_profiles')&&!guildProjection.includes('display_name'),'guild-entity rows must not carry player identity');
 assert.ok(adapter.includes('private readonly v3Enabled=false'),'v2 remains the default server path');

@@ -36,7 +36,7 @@ import {rankingTopPercent,rankingGapToNext,rankingContextRows,RANKING_HEAD_ROWS}
 export function RankingsScreen({lockedGroups={}}:{lockedGroups?:Partial<Record<RankingGroup,string>>}={}){
  const st=useSocialText();
  const language=useGameLanguage();
- const rankingValueLabel=(id:RankingBoardId,value:number)=>{const unit=RANKING_BOARDS.find(row=>row.id===id)!.unit;const number=formatLocalizedNumber(language,Math.max(0,Math.floor(value)));if(unit==="seconds")return rankingDurationLabel(value);return socialText(language,id==="dungeon_tier"?"Tier {value}":unit==="level"?"Level {value}":unit==="levels"?"{value} levels":unit==="points"?"{value} points":unit==="rating"?"{value} rating":unit==="wins"?"{value} wins":unit==="clears"?"{value} clears":unit==="gold"?"{value} gold":unit==="kills"?"{value} kills":unit==="bosses"?"{value} bosses":unit==="contribution"?"{value} contribution":unit==="power"?"{value} power":"{value} level",{value:number});};
+ const rankingValueLabel=(id:RankingBoardId,value:number)=>{const unit=RANKING_BOARDS.find(row=>row.id===id)!.unit;const number=formatLocalizedNumber(language,Math.max(0,Math.floor(value)));if(unit==="seconds")return rankingDurationLabel(value);return socialText(language,id==="dungeon_tier"?"Tier {value}":unit==="level"?"Level {value}":unit==="levels"?"{value} levels":unit==="points"?"{value} points":unit==="rating"?"{value} rating":unit==="wins"?"{value} wins":unit==="clears"?"{value} clears":unit==="gold"?"{value} gold":unit==="kills"?"{value} kills":unit==="bosses"?"{value} bosses":unit==="power"?"{value} power":"{value} level",{value:number});};
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{width,fontScale}=useWindowDimensions(),stackRows=width<360||fontScale>=1.25;const[group,setGroup]=useState<RankingGroup>('Account'),[board,setBoard]=useState<RankingBoardId>('profession_total'),[snapshot,setSnapshot]=useState<RankingBoardSnapshot|null>(null),[loading,setLoading]=useState(false),[error,setError]=useState(''),[boardPickerOpen,setBoardPickerOpen]=useState(false),[page,setPage]=useState(0),[loadedPage,setLoadedPage]=useState(0),[hasNext,setHasNext]=useState(false),[boardScope,setBoardScope]=useState<string|undefined>(undefined),[openPlayer,setOpenPlayer]=useState<ChatPlayerIdentity|null>(null);
   // Read once per mount: the Dungeon browser fills this cache, and a board that
   // opened before the player ever browsed must say so rather than guess.
@@ -178,7 +178,7 @@ export function RankingsScreen({lockedGroups={}}:{lockedGroups?:Partial<Record<R
        <PlayerTarget entry={entry} onPressPlayer={openProfile} style={s.flex}>
          <CompactPlayerIdentity badges={entry.playerBadges} name={entry.displayName} guildTag={entry.guildTag} guildTagColorId={entry.guildTagColorId} guild={entry.entityType==='guild'} avatarSize={top?36:32} status={entry.isSelf?st("YOU"):undefined} statusTone={entry.isSelf?'good':'muted'}/>
          {entry.subtitle?<Text style={s.rankMeta} numberOfLines={top?1:2}>{entry.subtitle}</Text>:null}
-         {entry.detail&&(!top||board==='guild_standing')?<Text style={s.detail}>{entry.detail}</Text>:null}
+         {entry.detail&&!top?<Text style={s.detail}>{entry.detail}</Text>:null}
        </PlayerTarget>
        <View style={[s.scoreWrap,stackRows&&s.scoreWrapStack]}>
          <Text numberOfLines={top?2:1} style={[s.scoreValue,stackRows&&s.scoreValueStack,top&&s.podiumValue]}>{rankingValueLabel(board,entry.value)}</Text>
@@ -251,7 +251,7 @@ export function RankingsScreen({lockedGroups={}}:{lockedGroups?:Partial<Record<R
   {podium.length?<View style={s.sectionGroup}><Text style={s.filterLabel}>{st("TOP THREE")}</Text>
     {stackRows
       ?<View style={[s.podiumGrid,s.podiumGridStack]}>{podium.map((entry,index)=>rankRow(entry,true,index))}</View>
-      :<RankingPodium entries={podium} valueLabel={entry=>rankingValueLabel(board,entry.value)} detailLabel={board==='guild_standing'?entry=>entry.detail:undefined} onPressPlayer={openProfile}/>}
+      :<RankingPodium entries={podium} valueLabel={entry=>rankingValueLabel(board,entry.value)} onPressPlayer={openProfile}/>}
   </View>:null}
   {standingRows.length?<View style={s.sectionGroup}><Text style={s.filterLabel}>{st("RANKED PLAYERS")}</Text><View style={s.rankList}>
     {standingRows.map((row,index)=>row.kind==='gap'

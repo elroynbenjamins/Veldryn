@@ -29,11 +29,8 @@ const BRONZE='#B77844';
  * Only genuine server ranks 1-3 are ever passed here: privacy filtering can
  * leave a podium with two entries, or none, and that must render as-is rather
  * than promoting fourth place into a pedestal. */
-export function RankingPodium({entries,valueLabel,detailLabel,onPressPlayer}:{
+export function RankingPodium({entries,valueLabel,onPressPlayer}:{
   entries:readonly RankingEntry[];valueLabel:(entry:RankingEntry)=>string;
-  /** A second line under the score, for a board whose score has parts the leaders
-   * would otherwise be the only ones not to show. */
-  detailLabel?:(entry:RankingEntry)=>string|undefined;
   /** Opens that player's showcase. Omitted, or given a row the server sent no
    * account for, the name is plain text rather than a control that does nothing. */
   onPressPlayer?:(entry:RankingEntry)=>void;
@@ -50,7 +47,6 @@ export function RankingPodium({entries,valueLabel,detailLabel,onPressPlayer}:{
             guildTagColorId={entry.guildTagColorId} guild={entry.entityType==='guild'} avatarSize={entry.rank===1?44:36}/>
         </PlayerTarget>
         <Text numberOfLines={1} style={[s.podiumValue,entry.rank===1&&s.podiumValueLeader]}>{valueLabel(entry)}</Text>
-        {detailLabel?.(entry)?<Text style={s.podiumDetail}>{detailLabel(entry)}</Text>:null}
       </View>
       <View style={[s.pedestal,entry.rank===1?s.pedestalFirst:entry.rank===2?s.pedestalSecond:s.pedestalThird,entry.isSelf&&s.pedestalSelf]}>
         <Text style={[s.pedestalRank,entry.rank===1&&s.pedestalRankLeader,entry.rank===2&&s.pedestalRankSecond,entry.rank===3&&s.pedestalRankThird]}>{formatLocalizedNumber(language,entry.rank)}</Text>
@@ -133,7 +129,6 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  podiumAvatarSecond:{borderColor:SILVER},
  podiumAvatarThird:{borderColor:BRONZE},
  podiumAvatarSelf:{borderColor:C.good},
- podiumDetail:{...typography.caption,fontSize:10,color:C.muted,textAlign:'center'},
  podiumValue:{...typography.caption,color:C.muted,textAlign:'center'},
  podiumValueLeader:{color:C.warning,fontWeight:'700'},
  pedestal:{alignSelf:'stretch',alignItems:'center',justifyContent:'center',marginTop:6,borderWidth:1,borderColor:C.line,borderTopLeftRadius:radii.sm,borderTopRightRadius:radii.sm,backgroundColor:C.panel},

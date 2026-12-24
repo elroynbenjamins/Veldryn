@@ -3,8 +3,8 @@ export type RankingProfessionBoard=typeof RANKING_PROFESSION_BOARDS[number];
 /** Account-wide save-derived boards served by the same ranking pipeline. */
 export const RANKING_ACCOUNT_STAT_BOARDS=['character_level_total','character_level_best','gold','monster_kills','boss_kills','combat_power'] as const;
 export type RankingAccountStatBoard=typeof RANKING_ACCOUNT_STAT_BOARDS[number];
-/** Game-wide guild standing plus player contribution. There are no event boards: those standings belong inside Party Events and World Bosses. */
-export const RANKING_GUILD_BOARDS=['guild_standing','guild_contribution'] as const;
+/** Guild totals summed from member scores; Guild Level is the 'guild' board. There are no event boards: those standings belong inside Party Events and World Bosses. */
+export const RANKING_GUILD_BOARDS=['guild_combat_power','guild_profession_levels'] as const;
 export type RankingGuildBoard=typeof RANKING_GUILD_BOARDS[number];
 export type RankingBoardId='profession_total'|RankingProfessionBoard|RankingAccountStatBoard|RankingGuildBoard|'arena_rating'|'arena_wins'|'dungeon_tier'|'dungeon_clears'|'dungeon_speed'|'achievement_score'|'guild';
 export type RankingEntityType='account'|'guild';

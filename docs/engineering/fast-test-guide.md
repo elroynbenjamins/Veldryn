@@ -36,7 +36,7 @@ pnpm --dir apps/mobile test:core
 `--match` is a case-insensitive part of the file path and may be repeated (OR).
 Unknown options and zero matches fail. `--shard 1/3` runs one of three even parts,
 `--jobs n` sets the number of parallel processes (default: all CPUs) and
-`--timeout-minutes n` the limit per test (default 15). `--reuse-build` skips the compile
+`--timeout-minutes n` the limit per test (default 20). `--reuse-build` skips the compile
 while you iterate locally; it is refused in CI.
 
 After a recipe change run `node tools/released-recipes.mjs`: brews and meals started under

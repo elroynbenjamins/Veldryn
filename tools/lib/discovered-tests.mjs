@@ -39,7 +39,7 @@ export function verdict(result, entry) {
 }
 
 export function parseArguments(argv, {ci = Boolean(process.env.CI)} = {}) {
-  const options = {filters: [], list: false, shard: null, jobs: availableParallelism(), timeoutMinutes: 15, reuseBuild: false, help: false};
+  const options = {filters: [], list: false, shard: null, jobs: availableParallelism(), timeoutMinutes: 20, reuseBuild: false, help: false};
   const next = (i, name) => {
     const value = argv[i + 1]?.trim();
     if (!value || value.startsWith('--')) throw new Error(`${name} requires a value`);

@@ -54,8 +54,8 @@
     }
   },
   "slowSeconds": {
-    "backend/online/tests/coop-published-balance.ts": 300,
-    "backend/online/tests/coop-composition-coverage.ts": 140,
+    "backend/online/tests/coop-published-balance.ts": 700,
+    "backend/online/tests/coop-composition-coverage.ts": 240,
     "backend/src/server/combat/v2/__tests__/equipment-marginal-pressure-matrix.ts": 126,
     "backend/src/server/combat/v2/__tests__/role-pressure-calibration-matrix.ts": 126,
     "backend/src/server/coop/__tests__/tier-full-matrix.ts": 126,

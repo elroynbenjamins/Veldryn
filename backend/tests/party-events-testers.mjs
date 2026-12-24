@@ -144,6 +144,54 @@ try{
  assert.ok(live.contracts.reduce((sum,row)=>sum+row.progressSeconds,0)>before,'and moved the goals');
  console.log('PASS: play (hunts, gathering and dungeons count once, only for the event\'s members)');
 
+ // --- A busy moment never costs a player their play -------------------------------------------------------
+ // Another transaction holding the event ends a step with a lock timeout or a deadlock. That says nothing
+ // about the play: it has to stay in line, not be written off as something that cannot be counted.
+ const record=(source,account,group,ago=0)=>db.query(`select private.party_event_play_record_v1($1,$2,$3,'combat',60,60,now()-$4*interval '1 second',0)`,['party-event-play:'+source,account,group,ago]);
+ await record('busy',ada,party);
+ await db.exec(`create function private.test_busy() returns trigger language plpgsql as $$ begin if new.source_event_id='party-event-play:busy' and coalesce((to_jsonb(new)->>'counted')::boolean,true) then
+   raise exception 'canceling statement due to lock timeout' using errcode=tg_argv[0];end if;return new;end $$;
+  create trigger busy before insert on private.party_event_contract_receipts_v1 for each row execute function private.test_busy('55P03');
+  create trigger busy before insert on private.party_weekly_event_activity_receipts_v2 for each row execute function private.test_busy('40P01');`);
+ for(let i=0;i<4;i++)assert.equal((await value('select private.party_event_tick_v1()')).failed,0);
+ assert.equal(Number(await value(`select count(*) from private.party_event_contract_receipts_v1 where source_event_id='party-event-play:busy'`)),0,'the goals still have to take it');
+ assert.equal(Number(await value(`select count(*) from private.party_event_outbox_rejections_v2 where source_event_id='party-event-play:busy'`)),0,'and a busy moment is not a failed attempt');
+ await db.exec('drop function private.test_busy() cascade');
+ assert.equal((await value('select private.party_event_tick_v1()')).contracts.processed,1);
+ assert.equal(await value(`select counted from private.party_event_contract_receipts_v1 where source_event_id='party-event-play:busy'`),true);
+ assert.equal(Number(await value(`select count(*) from private.party_weekly_event_activity_receipts_v2 where source_event_id='party-event-play:busy'`)),1,'it counts as soon as the event is free');
+ if(db.real){
+  // The minute tick and a tester's button both read the play of every event. They take turns.
+  // A second party's event, written directly: only a party of testers could start one.
+  const other=uuid(80);
+  await db.exec(`set session_replication_role=replica;
+   insert into private.party_weekly_event_instances_v2(id,party_id,starts_at,ends_at,family,variation,difficulty,seed,member_count,target_points,is_test,goal_speed)
+   select '${other}','${others}',starts_at,ends_at,family,variation,difficulty,seed,2,target_points,true,60 from private.party_weekly_event_instances_v2 where id='${live.eventId}';
+   insert into private.party_weekly_event_members_v2(event_id,account_id,week_start,joined_at)
+   select '${other}',a,starts_at,starts_at from private.party_weekly_event_instances_v2,unnest(array['${dirk}','${eva}']::uuid[]) a where id='${live.eventId}';reset session_replication_role`);
+  const locks=async()=>{await db.query('select pg_stat_force_next_flush()');return Number(await value('select deadlocks from pg_stat_database where datname=current_database()'));},was=await locks();
+  // What the button fills is put back afterwards: the rest of this file plays the event by hand.
+  await db.exec(`create table private.test_kept as select i.stage,i.event_points,(select jsonb_object_agg(o.id,o.donated_quantity) from private.party_weekly_event_supply_orders_v2 o where o.event_id=i.id) as gave,
+   (select jsonb_object_agg(m.account_id,m.activity_points) from private.party_weekly_event_members_v2 m where m.event_id=i.id) as points from private.party_weekly_event_instances_v2 i where i.id='${live.eventId}'`);
+  let written=0;
+  for(let round=0;round<12;round++){
+   await Promise.all(Array.from({length:40},(_,i)=>record(`turn-${round}-${i}`,[dirk,ada,eva,bram][i%4],[others,party][i%2])));written+=40;
+   await Promise.all([value('select private.party_event_tick_v1()'),game.test(ada,live.eventId,'finish_stage'),value('select private.party_event_tick_v1()'),game.test(bram,live.eventId,'finish_stage')]
+    .map(work=>work.catch(error=>{assert.match(String(error.message),/PARTY_EVENT_NOT_ACTIVE/i);})));
+  }
+  await db.query('select pg_sleep(1.2)');
+  assert.equal(await locks()-was,0,'nobody is thrown out by a deadlock');
+  await value('select private.party_event_tick_v1()');
+  assert.equal(Number(await value(`select count(*) from private.party_event_contract_receipts_v1 where counted and source_event_id like 'party-event-play:turn-%'`)),written,'every record is counted');
+  await db.exec(`delete from private.party_weekly_event_instances_v2 where id='${other}';set session_replication_role=replica;
+   update private.party_weekly_event_instances_v2 i set stage=k.stage,event_points=k.event_points from private.test_kept k where i.id='${live.eventId}';
+   update private.party_weekly_event_supply_orders_v2 o set donated_quantity=(k.gave->>o.id::text)::integer from private.test_kept k where o.event_id='${live.eventId}';
+   update private.party_weekly_event_members_v2 m set activity_points=(k.points->>m.account_id::text)::integer from private.test_kept k where m.event_id='${live.eventId}';
+   reset session_replication_role;drop table private.test_kept`);
+ }
+ live=await event(ada);
+ console.log('PASS: a busy moment (locks and deadlocks never cost play)');
+
  // --- Supplies from the bag, then the Bank ---------------------------------------------------------------
  const order=live.supplyOrders.find(row=>row.stage===live.stage&&row.kind==='required'&&row.donatedQuantity<row.targetQuantity);
  const left=order.targetQuantity-order.donatedQuantity,saved=(await db.query('select state from public.online_game_states where account_id=$1',[ada]))[0].state;

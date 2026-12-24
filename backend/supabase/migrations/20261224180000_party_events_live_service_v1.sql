@@ -1213,6 +1213,8 @@ BEGIN
       RAISE EXCEPTION 'PARTY_EVENT_INVALID_CREATION_INPUT'; END IF;
     SELECT true AS active,now() AS event_start,now()+interval '7 days' AS event_end,p_test_family AS family INTO v_cadence;
     SELECT goal_speed INTO v_speed FROM private.party_event_testing_v1 WHERE id=1;
+    -- The party's earlier test events are given up below.
+    PERFORM private.party_event_one_at_a_time_v1();
   ELSE
     SELECT * INTO v_cadence FROM private.party_event_cadence_v2(now());
     IF NOT v_cadence.active THEN RAISE EXCEPTION 'PARTY_EVENT_NOT_SCHEDULED'; END IF;
@@ -1704,6 +1706,12 @@ begin
   return jsonb_build_object('alreadyProcessed',false,'completed',v_completed);
 end $$;
 
+-- Whoever works through several events in one go waits here first, before it locks any of them. Two of
+-- those at once (the minute tick, a tester's button, the refund) would lock them in different orders and
+-- throw each other out. Saved games may already be locked: nobody waits for a save while holding this.
+create or replace function private.party_event_one_at_a_time_v1()
+returns void language sql security definer set search_path='' as $$ select pg_advisory_xact_lock(hashtextextended('party-event-pass',0)) $$;
+revoke all on function private.party_event_one_at_a_time_v1() from public,anon,authenticated;
 create or replace function private.party_event_contracts_process_v1(p_limit integer default 100,p_since interval default interval '8 days')
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare
@@ -1728,7 +1736,10 @@ begin
     begin
       v_response:=private.party_event_contract_record_v1(v_source.event_id,v_source.source_event_id);
       v_processed:=v_processed+1;v_completed:=v_completed+coalesce((v_response->>'completed')::integer,0);
-    exception when others then
+    exception when deadlock_detected or lock_not_available or serialization_failure then
+      -- Somebody else has the event right now. The rest stays in line for the next pass.
+      exit;
+    when others then
       -- A record that cannot be counted is marked so it is not tried every minute.
       insert into private.party_event_contract_receipts_v1(event_id,account_id,source_event_id,counted)
       values(v_source.event_id,v_source.account_id,v_source.source_event_id,false) on conflict do nothing;
@@ -1867,7 +1878,9 @@ begin
     begin
       v_response:=private.party_weekly_event_record_activity_v2(v_source.event_id,v_source.source_event_id);
       v_processed:=v_processed+1;
-    exception when others then
+    exception when deadlock_detected or lock_not_available or serialization_failure then
+      exit;  -- as above: a busy event is no failed attempt
+    when others then
       insert into private.party_event_outbox_rejections_v2(event_id,source_event_id,failure_reason)
       values(v_source.event_id,v_source.source_event_id,left(sqlerrm,200))
       on conflict(event_id,source_event_id) do update set attempts=least(10000,private.party_event_outbox_rejections_v2.attempts+1),
@@ -2256,13 +2269,27 @@ declare
   v_expired integer;
   v_failed integer:=0;
   v_honoured integer:=0;
+  v_titled boolean:=false;
   -- Every minute the last hour is read; twice an hour the whole week, for anything left behind.
   v_since interval:=case when extract(minute from now())::integer%30=0 then interval '8 days' else interval '1 hour' end;
 begin
   if not exists(select 1 from private.party_weekly_event_gate_v2 where id=1 and enabled) then return jsonb_build_object('skipped',true);end if;
-  -- Testing that ran out closes everything it had opened; an event opened to everyone ends every test event.
   -- Closed with private.live_mode_close_v1: everything waits as it is until it opens again.
   if private.party_event_access_v1()='closed' then return jsonb_build_object('skipped',true,'closed',true);end if;
+  -- Titles are written into saved games, so they get a pass of their own, with no event locked.
+  for v_week in
+    select distinct e.event_starts_at from private.party_event_boss_leaderboard_entries_v2 e
+    where not e.is_test and now()>=e.event_starts_at+interval '9 days'
+      and not exists(select 1 from private.party_event_honour_runs_v1 h where h.event_starts_at=e.event_starts_at)
+  loop
+    begin
+      v_honoured:=v_honoured+private.party_event_award_honours_v1(v_week);v_titled:=true;
+    exception when others then raise warning 'party_event_award_honours_v1 failed: %',sqlstate;end;
+  end loop;
+  if v_titled then return jsonb_build_object('skipped',false,'honoured',v_honoured);end if;
+  -- Another pass is busy: the next minute does this one's work as well.
+  if not pg_try_advisory_xact_lock(hashtextextended('party-event-pass',0)) then return jsonb_build_object('skipped',true,'busy',true);end if;
+  -- Testing that ran out closes everything it had opened; an event opened to everyone ends every test event.
   if not private.party_event_testing_on_v1() then
     update private.party_weekly_event_instances_v2 set status='cancelled' where is_test and status='active';
     if private.party_event_access_v1()='accounts' and exists(select 1 from private.party_event_testing_v1 where id=1 and enabled) then
@@ -2305,13 +2332,6 @@ begin
     and not exists(select 1 from private.party_event_boss_results_v2 r where r.event_id=i.id)
     and (now()>=i.ends_at+interval '28 days' or (select count(*) from private.party_event_boss_loadouts_v2 l where l.event_id=i.id)<2);
   get diagnostics v_expired=row_count;
-  for v_week in
-    select distinct e.event_starts_at from private.party_event_boss_leaderboard_entries_v2 e
-    where not e.is_test and now()>=e.event_starts_at+interval '9 days'
-      and not exists(select 1 from private.party_event_honour_runs_v1 h where h.event_starts_at=e.event_starts_at)
-  loop
-    v_honoured:=v_honoured+private.party_event_award_honours_v1(v_week);
-  end loop;
   -- Play records older than an event can still use are cleared, once an hour.
   if extract(minute from now())::integer=43 then
     delete from public.social_contribution_outbox where status='processed' and created_at<now()-interval '15 days'

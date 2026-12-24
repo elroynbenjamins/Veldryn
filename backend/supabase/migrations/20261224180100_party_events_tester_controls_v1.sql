@@ -52,6 +52,7 @@ end $$;
 create or replace function private.party_event_testing_stop_v1()
 returns jsonb language plpgsql security definer set search_path='' as $$
 begin
+  perform private.party_event_one_at_a_time_v1();
   update private.party_event_testing_v1 set enabled=false,updated_at=now() where id=1;
   update private.party_weekly_event_instances_v2 set status='cancelled' where is_test and status<>'cancelled';
   if private.party_event_access_v1()<>'all' then perform private.party_event_switches_v1(false);end if;
@@ -65,6 +66,7 @@ declare v_accounts uuid[];v_count integer;
 begin
   if btrim(coalesce(p_characters,'')||coalesce(p_parties,''))='' then raise exception 'NO_NAMES: give at least one character or party name';end if;
   v_accounts:=private.live_mode_test_pick_v1(p_characters,p_parties,array['party_events']);
+  perform private.party_event_one_at_a_time_v1();
   update private.party_weekly_event_instances_v2 i set status='cancelled' where i.is_test and i.status<>'cancelled'
     and exists(select 1 from private.party_weekly_event_members_v2 m where m.event_id=i.id and m.account_id=any(v_accounts));
   get diagnostics v_count=row_count;
@@ -121,6 +123,7 @@ returns jsonb language plpgsql security definer set search_path='' as $$
 declare v_ids uuid[];
 begin
   if private.party_event_testing_on_v1() then raise exception 'TURN_TESTING_OFF_FIRST';end if;
+  perform private.party_event_one_at_a_time_v1();
   select coalesce(array_agg(id),'{}') into v_ids from private.party_weekly_event_instances_v2 where is_test;
   perform private.party_event_delete_events_v1(v_ids);
   return jsonb_build_object('removed',cardinality(v_ids));
@@ -138,6 +141,7 @@ declare v_events uuid[];v_gone uuid[];v_styles integer:=0;v_rows integer;v_sigil
 begin
   if exists(select 1 from public.ops_remote_config where config_key=private.live_mode_key_v1('party_events')
     and private.live_mode_gate_value_v1(current_value)->>'mode'='all') then raise exception 'PARTY_EVENTS_ARE_RELEASED';end if;
+  perform private.party_event_one_at_a_time_v1();
   -- An event that is still running cannot go on without them: the others start a new one.
   select coalesce(array_agg(x.id),'{}') into v_events from (select i.id from private.party_weekly_event_instances_v2 i
     where exists(select 1 from private.party_weekly_event_members_v2 m where m.event_id=i.id and m.account_id=any(p_accounts)) order by i.id for update) x;
@@ -211,6 +215,7 @@ begin
   if not private.party_event_testing_for_v1(p_account_id) then raise exception 'PARTY_EVENT_TEST_CLOSED';end if;
   if p_action is null or p_action not in ('next_day','finish_stage','to_finale','finale_again','encounter_again','reset') then
     raise exception 'PARTY_EVENT_TEST_INVALID_ACTION';end if;
+  perform private.party_event_one_at_a_time_v1();
   select * into v_event from private.party_weekly_event_instances_v2 where id=p_event_id for update;
   if not found or not v_event.is_test or v_event.status='cancelled'
     or not exists(select 1 from private.party_weekly_event_members_v2 where event_id=p_event_id and account_id=p_account_id)

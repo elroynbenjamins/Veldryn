@@ -145,8 +145,9 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    const view=await buildRemembranceFestivalView({accountId,state,context:{...authority,serverNowMs:loaded.serverNow,liveEvent:loaded.liveEvent},chronicleRepository:services.remembranceChronicleRepository});
    return json({accountId,view});
   }
-  // Activity recording is best effort and independent of the authoritative read.
-  const recordActivity=(kind:string)=>services.rpc('record_player_activity_server_v1',{p_account_id:accountId,p_kind:kind}).catch(()=>undefined);
+  // Activity recording is best effort and independent of the authoritative read. It starts
+  // together with that read, and the reply does not wait for it when the host has a background hook.
+  const recordActivity=(kind:string)=>afterResponse(services.rpc('record_player_activity_server_v1',{p_account_id:accountId,p_kind:kind}).catch(()=>undefined));
   let body:Record<string,unknown>|undefined,command:ReturnType<typeof validateGameCommand>|undefined,requestHash:string|undefined;
   if(request.method==='POST'){
    const raw=await request.text();if(raw.length>16384)return json({error:'request_too_large'},413);
@@ -190,7 +191,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   failureStage='save_load';
   const [loaded,,liveModes]=await Promise.all([
    services.rpc<LoadedGame>(loadRpc,{p_account_id:accountId}),
-   request.method==='GET'?recordActivity('foreground'):Promise.resolve(),
+   request.method==='GET'?recordActivity('foreground'):undefined,
    request.method==='GET'&&services.liveModes?services.liveModes(accountId).catch(()=>[] as readonly string[]):Promise.resolve([] as readonly string[]),
   ]);
   // A stored legacy claim must be frozen using trusted server data BEFORE the

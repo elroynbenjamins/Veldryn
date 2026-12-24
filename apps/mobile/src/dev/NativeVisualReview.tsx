@@ -46,6 +46,7 @@ function fixture():GameState{
  state.skills=state.skills.map(s=>({...s,level:25,xp:4000}));
  state.settings.reduceMotion=true;
  const review=startCombat(state,'MOSS_RAT',now-600000);
+ if(process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN==='home')review.scoutingCustody={reservedCompanionIds:[],reports:[{characterId:review.character!.id,endsAtMs:now-60_000}]};
  if(!process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN||process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN==='home')review.character!.activityQueue=[{kind:'gathering',targetId:'GREENWOOD_TREE',goal:{kind:'duration_seconds',value:360}},{kind:'gathering',targetId:'MEADOW_PERCH_POOL',goal:{kind:'duration_seconds',value:480}}];
  // Forge 2.0 review: every 2.0 material on hand so the Workshop's Craft → queue → claim path can be exercised.
  if(['forge2','smithing','tailoring','forgeskill'].includes(process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN??''))return {...review,activity:null,character:{...review.character!,gold:250000},inventory:{...review.inventory,capacity:400,stacks:[...review.inventory.stacks,...ITEMS.filter(i=>i.type==='material'&&i.id.startsWith('EQ2_')).map(i=>({itemId:i.id,quantity:60})),{itemId:'COPPER_INGOT',quantity:60}]}};

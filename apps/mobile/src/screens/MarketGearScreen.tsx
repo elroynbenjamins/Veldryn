@@ -467,7 +467,7 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
       selling.instance.quality??50,selling.instance.enhancement?.rank??0)}</Text>
     </View>
     <SocialActionButton label={a('Back')} disabled={busy}
-     onPress={()=>void openCopy(null)}/>
+     onPress={()=>openCopy(null)}/>
    </View>
 
    {!guide&&!error?<LoadingState compact label={a('Checking the price range…')}/>:null}

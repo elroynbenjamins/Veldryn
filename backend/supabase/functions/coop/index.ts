@@ -52981,6 +52981,7 @@ var ROOTBOUND_COOP_BALANCE_V2 = Object.freeze({
 // src/server/coop/dungeon-entry-policy.ts
 var DUNGEON_UNLOCK_LEVEL = 10;
 var DUNGEON_CHAPTER_ONE_BOSS = "FALLEN_KNIGHT";
+var DUNGEON_CHAPTER_TWO_BOSS = "BOSS_002";
 var DUNGEON_REQUIREMENTS = Object.freeze({
   // 2.0 entry gates, set from the Combat Power of the weakest class wearing the neutral
   // roll (Common, quality 50, +0, no gems) of the best Equipment 2.0 gear for its level:
@@ -52988,11 +52989,10 @@ var DUNGEON_REQUIREMENTS = Object.freeze({
   //   Tier II  = Asterfall: T2 gear at level 12; Sunscar: T3 gear improved about 12% over neutral
   //   Tier III = Asterfall: T2 gear improved about 12% over neutral; Sunscar: T4 gear at level 40
   // Measured by backend/online/tests/dungeon-eq2-gear-probe.ts (EQ2_GEAR_FLOOR).
-  EXP_001: { minLevel: 10, powers: [2400, 3750, 4250], requiresChapterOne: false },
-  EXP_003: { minLevel: 25, powers: [5500, 6250, 7150], requiresChapterOne: true },
-  // Frostmarch. requiresChapterOne gates on the Asterfall chapter boss; a per-boss
-  // gate on the Sunscar chapter boss would be stricter but needs a requiresBossId field.
-  EXP_005: { minLevel: 45, powers: [7400, 8650, 9850], requiresChapterOne: true }
+  EXP_001: { minLevel: 10, powers: [2400, 3750, 4250] },
+  EXP_003: { minLevel: 25, powers: [5500, 6250, 7150], requiresBossId: DUNGEON_CHAPTER_ONE_BOSS },
+  // Each region's dungeon opens by beating the chapter boss of the region before it.
+  EXP_005: { minLevel: 45, powers: [7400, 8650, 9850], requiresBossId: DUNGEON_CHAPTER_TWO_BOSS }
 });
 var DUNGEON_CALIBRATION_POWERS = Object.freeze({
   EXP_001: [2500, 3750, 5e3],
@@ -53023,14 +53023,14 @@ function regularDungeonReadyTier(def, level, normalizedScore, combatPower = 0) {
   if (!Number.isFinite(normalizedScore) || normalizedScore < COOP_ROGUELITE_CONFIG.normalizedReadinessFloor) return void 0;
   return highestEligibleRegularDungeonTier(def, level, combatPower);
 }
-function defeatedDungeonChapterBoss(state) {
-  return Array.isArray(state?.defeatedBossIds) && state.defeatedBossIds.includes(DUNGEON_CHAPTER_ONE_BOSS);
+function defeatedDungeonChapterBoss(state, bossId = DUNGEON_CHAPTER_ONE_BOSS) {
+  return Array.isArray(state?.defeatedBossIds) && state.defeatedBossIds.includes(bossId);
 }
 function regularDungeonEntryError(def, state, characterLevel, combatPower = 0, tier = 1, mode = "live") {
   const rule = DUNGEON_REQUIREMENTS[def.id];
   if (!publishedRegularDungeon(def) || !rule) return "dungeon_unavailable";
   if (!Number.isInteger(characterLevel) || characterLevel < regularDungeonTierRequiredLevel(def, tier)) return "dungeon_level_requirement";
-  if (rule.requiresChapterOne && !defeatedDungeonChapterBoss(state)) return "chapter_one_required";
+  if (rule.requiresBossId && !defeatedDungeonChapterBoss(state, rule.requiresBossId)) return rule.requiresBossId === DUNGEON_CHAPTER_TWO_BOSS ? "sand_tyrant_required" : "chapter_one_required";
   if (mode === "live" && (combatPower < regularDungeonTierRequiredPower(def, tier) || !Number.isFinite(combatPower) && combatPower !== Number.POSITIVE_INFINITY)) return "dungeon_power_requirement";
   return void 0;
 }
@@ -53040,6 +53040,7 @@ function regularDungeonLockedReason(def, state, level, combatPower = 0, mode = "
   if (error === "dungeon_unavailable") return DEVELOPMENT_DUNGEONS.has(def.id) || UNRELEASED_DUNGEONS.has(def.id) || def.region === "Ashlands" ? "In Development" : "No longer available for new runs";
   if (error === "dungeon_level_requirement") return `Requires level ${regularDungeonTierRequiredLevel(def, 1)}`;
   if (error === "dungeon_power_requirement") return `Requires ${regularDungeonTierRequiredPower(def, 1).toLocaleString("en-US")} Combat Power`;
+  if (error === "sand_tyrant_required") return "Defeat the Sand Tyrant (Chapter II) to unlock Frostmarch dungeons.";
   return "Defeat the Fallen Knight (Chapter I) to unlock Sunscar dungeons.";
 }
 

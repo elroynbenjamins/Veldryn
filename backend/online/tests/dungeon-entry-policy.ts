@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {EXPEDITIONS} from '../../src/server/expeditions/content/launch-content';
 import {DUNGEON_UNLOCK_LEVEL,defeatedDungeonChapterBoss,listedRegularDungeon,publishedRegularDungeon,regularDungeonEntryError,regularDungeonLockedReason,regularDungeonTierRequiredLevel,regularDungeonTierRequiredPower,highestEligibleRegularDungeonTier,regularDungeonReadyTier} from '../../src/server/coop/dungeon-entry-policy';
 
-const before={defeatedBossIds:[]},cleared={defeatedBossIds:['FALLEN_KNIGHT']};
+const before={defeatedBossIds:[]},knight={defeatedBossIds:['FALLEN_KNIGHT']},cleared={defeatedBossIds:['FALLEN_KNIGHT','BOSS_002']};
 assert.equal(DUNGEON_UNLOCK_LEVEL,10);
 assert.equal(EXPEDITIONS.EXP_001.minLevel,10,'Asterfall catalogue matches level-10 gate');
 assert.equal(EXPEDITIONS.EXP_001.recommendedLevel,15,'Asterfall recommendation reflects early progression');
@@ -28,7 +28,10 @@ for(const [id,level,powers] of [['EXP_001',10,[2400,3750,4250]],['EXP_003',25,[5
 assert.equal(defeatedDungeonChapterBoss(before),false);
 assert.equal(regularDungeonEntryError(EXPEDITIONS.EXP_001,before,10,2400),undefined,'Asterfall is playable before the chapter boss');
 assert.equal(regularDungeonEntryError(EXPEDITIONS.EXP_003,before,25,5500),'chapter_one_required','Sunscar remains story-gated');
-assert.equal(regularDungeonEntryError(EXPEDITIONS.EXP_005,before,45,7400),'chapter_one_required','Frostmarch remains story-gated');
+assert.equal(regularDungeonEntryError(EXPEDITIONS.EXP_005,before,45,7400),'sand_tyrant_required','Frostmarch remains story-gated');
+assert.equal(regularDungeonEntryError(EXPEDITIONS.EXP_005,knight,45,7400,1,'qmode'),'sand_tyrant_required','the Fallen Knight alone does not open Frostmarch');
+assert.equal(regularDungeonEntryError(EXPEDITIONS.EXP_003,knight,25,5500),undefined);
+assert.equal(regularDungeonLockedReason(EXPEDITIONS.EXP_005,knight,45,7400),'Defeat the Sand Tyrant (Chapter II) to unlock Frostmarch dungeons.');
 assert.equal(regularDungeonLockedReason(EXPEDITIONS.EXP_001,before,10,2399),'Requires 2,400 Combat Power');
 assert.equal(regularDungeonLockedReason(EXPEDITIONS.EXP_001,before,10,0,'qmode'),undefined);
 assert.equal(regularDungeonLockedReason(EXPEDITIONS.EXP_003,before,25,5500),'Defeat the Fallen Knight (Chapter I) to unlock Sunscar dungeons.');

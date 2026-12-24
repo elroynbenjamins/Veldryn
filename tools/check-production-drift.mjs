@@ -15,6 +15,7 @@ import {spawnSync} from 'node:child_process';
 import {existsSync,readFileSync,readdirSync,writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {FILES as RELEASE_207} from './release-207-database.manifest.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const recordedPath=path.join(root,'tools/production-functions.json');
@@ -86,7 +87,8 @@ async function replayRepository(){
  return (await db.query(readFileSync(sqlPath,'utf8'))).rows[0].snapshot;
 }
 
-const files=()=>migrationDirs.filter(dir=>existsSync(path.join(root,dir))).flatMap(dir=>readdirSync(path.join(root,dir))).filter(name=>/^\d{14}_.+\.sql$/.test(name));
+// The Market activation files are not migrations but are recorded as such, see that manifest.
+const files=()=>[...RELEASE_207.map(file=>`${file.version}_${file.name}.sql`),...migrationDirs.filter(dir=>existsSync(path.join(root,dir))).flatMap(dir=>readdirSync(path.join(root,dir))).filter(name=>/^\d{14}_.+\.sql$/.test(name))];
 const sorted=object=>Object.fromEntries(Object.entries(object).sort(([a],[b])=>a<b?-1:1));
 
 function selfTest(){

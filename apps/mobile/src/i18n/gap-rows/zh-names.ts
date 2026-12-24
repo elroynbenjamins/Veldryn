@@ -873,4 +873,13 @@ export const ZH_NAME_ROWS:Readonly<Record<string,string>>={
  'Slip Away':'脱身',
  'Steady Hand':'稳健之手',
  'Wild Arrow & Marksman':'狂野之箭与神射手',
+ 'Luxe set equipped, including title, badge and animated name.':'Luxe套装已装备，包括称号、徽章和动态名字。',
+ 'Luxe equip undone.':'已撤销Luxe套装的装备。',
+ 'Undo recovered. Current look refreshed.':'已恢复撤销操作，当前外观已刷新。',
+ 'Undo could not be confirmed. Retry or refresh your look.':'无法确认撤销。请重试或刷新外观。',
+ 'Finish saving your current look first.':'请先完成当前外观的保存。',
+ 'Full set ownership could not be confirmed.':'无法确认你是否拥有整套外观。',
+ 'Scenes':'场景',
+ 'Frames':'边框',
+ 'Full values from level {level}. They are lower before that.':'{level}级起达到完整数值，在此之前较低。',
 };

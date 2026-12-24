@@ -35,11 +35,12 @@ for migration in \
   20261110110000_market_verified_browse_private_v12.sql \
   20261110112000_market_completed_sale_history_v13.sql \
   20261205120000_market_acquisition_level_policy_private_v16.sql \
-  20261206120000_market_abuse_controls_private_v17.sql
+  20261206120000_market_abuse_controls_private_v17.sql \
+  20261223150000_market_tempering_core_source_level_v16.sql
 do
   psql -X -v ON_ERROR_STOP=1 -q -f "$MIGRATIONS/$migration"
 done
-echo "PASS: all 26 dependency-ordered private Market migrations compile on clean PG17"
+echo "PASS: all 27 dependency-ordered private Market migrations compile on clean PG17"
 psql -X -v ON_ERROR_STOP=1 -q -f "$ROOT/backend/supabase/tests/player_market_v12_resource_tax_lifecycle.sql"
 psql -X -v ON_ERROR_STOP=1 -q -f "$ROOT/backend/supabase/tests/player_market_v12_equipment_tax_lifecycle.sql"
 psql -X -v ON_ERROR_STOP=1 -q -f "$ROOT/backend/supabase/tests/player_market_v16_acquisition_level_gate.sql"

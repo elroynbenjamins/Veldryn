@@ -1,3 +1,5 @@
+import {idText} from './indonesian';
+import {portuguese} from './pt-br';
 import {rewardSourceLabel} from '../core/activity-target-label';
 import type {EquipmentDecisionModel} from '../core/equipment-decision';
 import {itemDef} from '../content/items';
@@ -58,6 +60,8 @@ export const profileTranslationRows = {
   "Gear, sets & gems": ["Ausrüstung, Sets & Edelsteine","Equipo, conjuntos y gemas","Uitrusting, sets en edelstenen","Equipaggiamento, set e gemme","Équipement, ensembles et gemmes"],
   "Other character bonuses": ["Weitere Charakterboni","Otras bonificaciones de personaje","Overige personagebonussen","Altri bonus del personaggio","Autres bonus du personnage"],
   "Personal power weighting": ["Gewichtung persönlicher Kampfkraft","Ponderación del poder personal","Weging persoonlijke gevechtskracht","Ponderazione della potenza personale","Pondération de la puissance personnelle"],
+  "Temporary adjustment": ["Vorübergehende Anpassung","Ajuste temporal","Tijdelijke aanpassing","Modifica temporanea","Ajustement temporaire"],
+  "Temporary Combat Power change; actual stats and effects are unchanged": ["Vorübergehende Änderung der Kampfkraft; tatsächliche Werte und Effekte bleiben unverändert","Cambio temporal del poder de combate; las estadísticas y los efectos reales no cambian","Tijdelijke wijziging van je gevechtskracht; echte statistieken en effecten blijven gelijk","Modifica temporanea della potenza di combattimento; statistiche ed effetti reali restano invariati","Changement temporaire de la puissance de combat ; les stats et effets réels restent inchangés"],
   "Combat companion": ["Kampfgefährte","Compañero de combate","Gevechtsmetgezel","Compagno da combattimento","Compagnon de combat"],
   "Level {level} base stats": ["Basiswerte auf Stufe {level}","Estadísticas base de nivel {level}","Basiswaarden op niveau {level}","Statistiche base al livello {level}","Stats de base au niveau {level}"],
   "Equipped stat gains and build effects": ["Werte und Effekte durch angelegte Ausrüstung","Bonificaciones de estadísticas y efectos de la configuración equipada","Statbonussen en effecten van je uitrusting","Bonus alle statistiche ed effetti dell'equipaggiamento","Gains de stats et effets de l'équipement"],
@@ -113,6 +117,7 @@ export const profileTranslationRows = {
   "Filled": ["Belegt","Ocupado","Gevuld","Occupato","Occupé"],
   "Empty": ["Leer","Vacío","Leeg","Vuoto","Vide"],
   "Effect Gem": ["Effekt-Edelstein","Gema de efecto","Effect-edelsteen","Gemma effetto","Gemme d'effet"],
+  "Effect strength": ["Effektstärke","Potencia del efecto","Effectsterkte","Potenza dell’effetto","Puissance de l’effet"],
   "Gem Codex": ["Edelstein-Kodex","Códice de gemas","Edelstenencodex","Codice delle gemme","Codex des gemmes"],
   "Equipped sets": ["Ausgerüstete Sets","Conjuntos equipados","Uitgeruste sets","Set equipaggiati","Ensembles équipés"],
   "sets": ["Sets","conjuntos","sets","set","ensembles"],
@@ -621,9 +626,9 @@ export const profileTranslationRows = {
   "HP food · Ward potion": ["LP-Nahrung · Schutztrank","Comida de PV · poción de resguardo","HP-voedsel · afweerdrank","Cibo PV · pozione protezione","Nourriture PV · potion de protection"],
   "Armor food · Armor potion": ["Rüstungsnahrung · Rüstungstrank","Comida de armadura · poción de armadura","Pantservoedsel · pantserdrank","Cibo armatura · pozione armatura","Nourriture d'armure · potion d'armure"],
   "HP food · Regen potion": ["LP-Nahrung · Regenerationstrank","Comida de PV · poción de regeneración","HP-voedsel · regeneratiedrank","Cibo PV · pozione rigenerazione","Nourriture PV · potion de régénération"],
-  "Resource food · Haste potion": ["Ressourcennahrung · Tempotrank","Comida de recursos · poción de celeridad","Hulpbronvoedsel · haastdrank","Cibo risorse · pozione celerità","Nourriture de ressources · potion de hâte"],
+  "Resource food · Speed potion": ["Ressourcennahrung · Tempotrank","Comida de recursos · poción de velocidad","Hulpbronvoedsel · snelheidsdrank","Cibo risorse · pozione velocità","Nourriture de ressources · potion de vitesse"],
   "Accuracy food · Focus potion": ["Genauigkeitsnahrung · Fokustrank","Comida de precisión · poción de enfoque","Nauwkeurigheidsvoedsel · focusdrank","Cibo precisione · pozione concentrazione","Nourriture de précision · potion de concentration"],
-  "Accuracy food · Haste potion": ["Genauigkeitsnahrung · Tempotrank","Comida de precisión · poción de celeridad","Nauwkeurigheidsvoedsel · haastdrank","Cibo precisione · pozione celerità","Nourriture de précision · potion de hâte"],
+  "Accuracy food · Speed potion": ["Genauigkeitsnahrung · Tempotrank","Comida de precisión · poción de velocidad","Nauwkeurigheidsvoedsel · snelheidsdrank","Cibo precisione · pozione velocità","Nourriture de précision · potion de vitesse"],
   "A title earned through exceptional lifetime combat experience.": ["Ein Titel für außergewöhnliche lebenslange Kampferfahrung.","Título por experiencia de combate excepcional acumulada.","Titel voor uitzonderlijke totale gevechtservaring.","Titolo per eccezionale esperienza di combattimento complessiva.","Un titre obtenu grâce à une expérience de combat exceptionnelle."],
   "For accounts that grow across many skills and characters.": ["Für Konten, die sich über viele Fertigkeiten und Charaktere entwickeln.","Para cuentas que crecen con muchas habilidades y personajes.","Voor accounts die groeien in veel vaardigheden en personages.","Per account che crescono in molte abilità e personaggi.","Pour les comptes progressant dans de nombreuses compétences et personnages."],
   "A title for enduring mastery of Veldryn’s professions.": ["Ein Titel für beständige Meisterschaft in Veldryns Berufen.","Título por maestría duradera de las profesiones de Veldryn.","Titel voor blijvend meesterschap in de beroepen van Veldryn.","Titolo per maestria duratura nelle professioni di Veldryn.","Un titre pour une maîtrise durable des métiers de Veldryn."],
@@ -906,7 +911,7 @@ export const profileTranslationRows = {
 } as const satisfies Record<string,readonly [string,string,string,string,string]>;
 export type ProfileKey = keyof typeof profileTranslationRows;
 export const profileCatalogs = Object.fromEntries(SUPPORTED_LANGUAGES.map((language,index)=>[
-  language,Object.fromEntries(Object.entries(profileTranslationRows).map(([key,values])=>[key,index===0?key:values[index-1]??key])),
+  language,Object.fromEntries(Object.entries(profileTranslationRows).map(([key,values])=>[key,language==='id'?idText(key):language==='pt'?portuguese(key):index===0?key:values[index-1]??key])),
 ])) as Record<Language,Record<ProfileKey,string>>;
 export const profileT = createTranslator(profileCatalogs);
 

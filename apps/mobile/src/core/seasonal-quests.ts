@@ -33,7 +33,7 @@ export type QuestRarity='common'|'uncommon'|'rare'|'epic'|'legendary';
 export const QUEST_RARITIES:Record<QuestRarity,{label:string;color:string;multiplier:number;cache:string}>={
   common:{label:'Common',color:'#93a4ba',multiplier:1,cache:'Field cache'},uncommon:{label:'Uncommon',color:'#7fc59b',multiplier:1.3,cache:'Explorer cache'},rare:{label:'Rare',color:'#7bb7df',multiplier:1.7,cache:'Aster cache'},epic:{label:'Epic',color:'#c79cff',multiplier:2.25,cache:'Oathbound cache'},legendary:{label:'Legendary',color:'#f0a24b',multiplier:3,cache:'Crown cache'},
 };
-export interface SeasonalQuestReward {id:string;rewardItemId?:string;rewardItemQty?:number;rewardCompanionEssence?:number;rewardBondstones?:number;}
+export interface SeasonalQuestReward {id:string;rewardItemId?:string;rewardItemQty?:number;rewardCompanionEssence?:number;rewardBondstones?:number;rewardGoldBonus?:number;}
 export interface SeasonalQuest{ id:string;period:SeasonalPeriod;name:string;description:string;required:number;progress:number;rewardGold:number;rewardXp:number;rewardItemId?:string;rewardItemQty?:number;rewardCompanionEssence?:number;rewardOptions:SeasonalQuestReward[];className:string;tag:ContractTag;rarity:QuestRarity;}
 /** Only actions with authoritative settlement hooks can appear in rotating objectives. */
 type Template={name:string;tag:SeasonalActivity;daily:number;weekly:number;monthly:number};
@@ -113,15 +113,21 @@ function rarityFor(period:SeasonalPeriod,key:string,index:number):QuestRarity{
  * Rarity is selected before this table; claims use the same deterministic projection.
  * Reward amounts are deliberately modest because there are 3 daily, 4 weekly and 5 monthly challenges.
  */
-export function seasonalQuestCache(period:SeasonalPeriod,rarity:QuestRarity):Pick<SeasonalQuest,'rewardItemId'|'rewardItemQty'|'rewardCompanionEssence'>{
+/** Level-tiered component: gives a material the player can actually use at their progression stage. */
+function tieredComponent(level:number,baseQty:number):Pick<SeasonalQuest,'rewardItemId'|'rewardItemQty'>{
+ if(level>=25)return {rewardItemId:'OATHGLASS_FRAGMENT',rewardItemQty:Math.max(1,Math.round(baseQty/4))};
+ if(level>=16)return {rewardItemId:'ECHO_QUARTZ',rewardItemQty:Math.max(1,Math.round(baseQty/4))};
+ if(level>=10)return {rewardItemId:'GEM_DUST',rewardItemQty:baseQty};
+ return {rewardItemId:'WISP_DUST',rewardItemQty:Math.round(baseQty*1.5)};
+}
+export function seasonalQuestCache(period:SeasonalPeriod,rarity:QuestRarity,level=1):Pick<SeasonalQuest,'rewardItemId'|'rewardItemQty'|'rewardCompanionEssence'>{
  if(period==='daily'){
   if(rarity==='common')return {rewardCompanionEssence:5};
   if(rarity==='uncommon')return {rewardCompanionEssence:8};
-  // Rare daily challenges help with the first rank of equipment upgrading.
-  return {rewardItemId:'TEMPERING_DUST',rewardItemQty:8};
+  return tieredComponent(level,8);
  }
  if(period==='weekly'){
-  if(rarity==='epic'||rarity==='legendary')return {rewardItemId:'ASTERFALL_MINERAL_ESSENCE',rewardItemQty:1};
+  if(rarity==='epic'||rarity==='legendary')return tieredComponent(level,12);
   if(rarity==='rare')return {rewardItemId:'TEMPERING_CORE',rewardItemQty:1};
   return {rewardCompanionEssence:15};
  }
@@ -135,26 +141,27 @@ export function seasonalQuestCache(period:SeasonalPeriod,rarity:QuestRarity):Pic
  * Endgame catalysts and regional reagents remain gated; Trial-exclusive rewards stay in Trials.
  */
 export function seasonalQuestRewardOptions(state:GameState,period:SeasonalPeriod,rarity:QuestRarity):SeasonalQuestReward[]{
- const base=seasonalQuestCache(period,rarity),options:SeasonalQuestReward[]=[];
+ const base=seasonalQuestCache(period,rarity,state.character?.level??1),options:SeasonalQuestReward[]=[];
  const add=(reward:Omit<SeasonalQuestReward,'id'>)=>{
-  const id=reward.rewardItemId?'item:'+reward.rewardItemId:reward.rewardBondstones?'bondstones':'essence';
+  const id=reward.rewardItemId?'item:'+reward.rewardItemId:reward.rewardGoldBonus?'gold:'+reward.rewardGoldBonus:reward.rewardBondstones?'bondstones':'essence';
   if(!options.some(option=>option.id===id))options.push({id,...reward});
  };
  const item=(id:string,amount:number)=>add({rewardItemId:id,rewardItemQty:amount});
+ const gold=(amount:number)=>add({rewardGoldBonus:amount});
  add(base);
  const level=state.character?.level??1,enchanting=accountEnchantingLevel(state);
  if(period==='daily'){
   if(rarity==='rare'){item('GEM_DUST',5);add({rewardCompanionEssence:5});}
  }else if(period==='weekly'){
-  if(rarity==='uncommon'){item('GEM_DUST',6);item('ASTERFALL_BOTANICAL_ESSENCE',1);}
-  else if(rarity==='rare'){item('GEM_DUST',10);if(level>=16)item('ECHO_QUARTZ',2);else item('ASTERFALL_BOTANICAL_ESSENCE',1);}
-  else if(rarity==='epic'||rarity==='legendary'){item('ASTERFALL_BOTANICAL_ESSENCE',2);if(level>=20)item('OATHGLASS_FRAGMENT',2);else item('GEM_DUST',15);}
+  if(rarity==='uncommon'){item('GEM_DUST',6);gold(200);}
+  else if(rarity==='rare'){item('GEM_DUST',10);if(level>=16)item('ECHO_QUARTZ',2);else gold(250);}
+  else if(rarity==='epic'||rarity==='legendary'){gold(350);if(level>=20)item('TEMPERING_CORE',1);else item('GEM_DUST',15);}
  }else if(period==='monthly'){
-  if(rarity==='rare'){if(level>=16)item('ECHO_QUARTZ',3);else item('ASTERFALL_BOTANICAL_ESSENCE',2);if(level>=20)item('RUNEBOUND_CORE',3);else item('GEM_DUST',15);}
+  if(rarity==='rare'){if(level>=16)item('ECHO_QUARTZ',3);else gold(300);if(level>=20)item('RUNEBOUND_CORE',3);else item('GEM_DUST',15);}
   else if(rarity==='epic'){
    if(level>=20)item('OATHGLASS_FRAGMENT',3);else item('GEM_DUST',20);
    if(level>=40&&enchanting>=40)item('REGIONAL_CATALYST',1);
-   else item('ASTERFALL_BOTANICAL_ESSENCE',2);
+   else gold(500);
   }else if(rarity==='legendary'){
    add({rewardBondstones:1});
    const rid=state.currentRegionId;
@@ -181,7 +188,7 @@ export function seasonalQuestBoard(state:GameState,period:SeasonalPeriod,date=ne
   const template=TEMPLATES.find(row=>row.tag===tag)!;
   const required=template[period],rarity=rarityFor(period,key,index),meta=QUEST_RARITIES[rarity];
   const progress=Math.min(required,contractProgress(state,tag,period,key));
-  const reward=seasonalQuestCache(period,rarity),rewardOptions=seasonalQuestRewardOptions(state,period,rarity);
+  const reward=seasonalQuestCache(period,rarity,state.character?.level??1),rewardOptions=seasonalQuestRewardOptions(state,period,rarity);
   const baseGold=period==='daily'?Math.max(20,base*2):period==='weekly'?base*8:Math.max(300,base*20);
   const baseXp=period==='daily'?Math.max(40,base*4):period==='weekly'?base*15:Math.max(600,base*40);
   return {id:`${period.toUpperCase()}_${key}_${index}`,period,name:template.name,description:QUEST_DESCRIPTIONS[tag].replace('{n}',String(required)),required,progress,rewardGold:Math.round(baseGold*meta.multiplier*1.1),rewardXp:Math.round(baseXp*meta.multiplier*1.1),...reward,rewardOptions,className:'Adventurer',tag,rarity};

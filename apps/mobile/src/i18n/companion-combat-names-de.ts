@@ -1,3 +1,4 @@
+import {idText,indonesianText} from './indonesian';
 import type {Language} from './languages';
 import {russianCompanionCombatNames,russianCompanionTechniqueNames,russianCompanionTrialAbilities,russianCompanionCombatDescriptions} from './companion-combat-names-ru';
 
@@ -114,6 +115,7 @@ export const germanCompanionLegacySignatures:Readonly<Record<string,string>>={
 };
 
 export function companionCombatAbilityName(language:Language,companionId:string,source:string):string{
+ if(language==='id')return idText(source);
  if(language!=='de'&&language!=='ru')return source;
  const names=language==='ru'?russianCompanionCombatNames:germanCompanionCombatNames;
  const entry=names[companionId]?.active;
@@ -123,11 +125,13 @@ export function companionCombatAbilityName(language:Language,companionId:string,
 }
 
 export function companionCombatBondName(language:Language,companionId:string,source:string):string{
+ if(language==='id')return idText(source);
  const entry=(language==='ru'?russianCompanionCombatNames:language==='de'?germanCompanionCombatNames:undefined)?.[companionId]?.bond;
  return entry?.[0]===source?entry[1]:source;
 }
 
 export function companionTechniqueName(language:Language,techniqueId:string,source:string):string{
+ if(language==='id')return idText(source);
  // IDs are authored per companion and never accepted from player input.
  if((language!=='de'&&language!=='ru')||!/^(?:UNIT_\d{3}|GUILD_UNIT_\d{3}|EVT_UNIT_\d{3})_(?:FORTIFIED|REFLECTIVE|EXECUTIONER|RELENTLESS|DEEP_RESTORATION|RAPID_AID)$/.test(techniqueId))
   return source;
@@ -157,6 +161,7 @@ export const germanCompanionCombatDescriptions:Readonly<Record<string,string>>={
 };
 
 export function companionCombatDescriptionText(language:Language,source:string):string|undefined{
+ if(language==='id')return indonesianText(source);
  const names=language==='de'?germanCompanionCombatDescriptions:language==='ru'?russianCompanionCombatDescriptions:undefined;
  return names&&Object.prototype.hasOwnProperty.call(names,source)?names[source]:undefined;
 }
@@ -191,6 +196,7 @@ export const germanCompanionTrialAbilities:Readonly<Record<string,string>>={
 };
 
 export function companionTrialAbilityName(language:Language,source:string):string{
+ if(language==='id')return idText(source);
  const names=language==='de'?germanCompanionTrialAbilities:language==='ru'?russianCompanionTrialAbilities:undefined;
  return names&&Object.prototype.hasOwnProperty.call(names,source)?names[source]:source;
 }

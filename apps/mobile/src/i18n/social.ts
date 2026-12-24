@@ -1,3 +1,5 @@
+import {idText} from './indonesian';
+import {portuguese} from './pt-br';
 import {useMemo} from 'react';
 import type {Language} from './languages';
 import {SUPPORTED_LANGUAGES} from './languages';
@@ -11,6 +13,8 @@ export const socialTranslationRows = {
   "+{count} more Epic+ crafts": ["+{count} weitere epische Gegenstände","+{count} creaciones épicas más","+{count} extra epische creaties","+{count} altre creazioni epiche","+{count} créations épiques de plus"],
   "Show crafting announcements": ["Herstellungsmitteilungen anzeigen","Mostrar avisos de fabricación","Maakmeldingen tonen","Mostra annunci di creazione","Afficher les annonces de fabrication"],
   "Hide crafting announcements": ["Herstellungsmitteilungen ausblenden","Ocultar avisos de fabricación","Maakmeldingen verbergen","Nascondi annunci di creazione","Masquer les annonces de fabrication"],
+  "Show crafting": ["Herstellung anzeigen","Mostrar fabricación","Maken tonen","Mostra creazioni","Afficher fabrication"],
+  "Hide crafting": ["Herstellung ausblenden","Ocultar fabricación","Maken verbergen","Nascondi creazioni","Masquer fabrication"],
   "Inspect crafted equipment": ["Hergestellte Ausrüstung ansehen","Inspeccionar equipo fabricado","Gemaakte uitrusting bekijken","Esamina equipaggiamento creato","Examiner l’équipement fabriqué"],
   "System · Crafting": ["System · Herstellung","Sistema · Fabricación","Systeem · Maken","Sistema · Creazione","Système · Fabrication"],
   "Crafted equipment ({count})": ["Hergestellte Ausrüstung ({count})","Equipo fabricado ({count})","Gemaakte uitrusting ({count})","Equipaggiamento creato ({count})","Équipement fabriqué ({count})"],
@@ -113,8 +117,13 @@ export const socialTranslationRows = {
   "Try another search or filter.": ["Andere Suche oder Filter versuchen.","Prueba otra búsqueda o filtro.","Probeer een andere zoekterm of filter.","Prova un'altra ricerca o filtro.","Essayez une autre recherche ou un filtre."],
   "Players appear here when they are active in Veldryn.": ["Aktive Veldryn-Spieler erscheinen hier.","Los jugadores activos en Veldryn aparecerán aquí.","Actieve Veldryn-spelers verschijnen hier.","Qui compaiono i giocatori attivi in Veldryn.","Les joueurs actifs de Veldryn apparaissent ici."],
   "Showing the first {count} players.": ["Die ersten {count} Spieler werden angezeigt.","Mostrando los primeros {count} jugadores.","De eerste {count} spelers worden getoond.","Visualizzati i primi {count} giocatori.","Affichage des {count} premiers joueurs."],
-  // Hidden Rankings guided help.
+  // Hidden Leaderboards guided help.
   "Showing last verified standings. Retry to update.": ["Letzter bestätigter Stand wird angezeigt. Zum Aktualisieren erneut versuchen.","Se muestra la última clasificación verificada. Vuelve a intentarlo para actualizar.","Laatste geverifieerde stand wordt getoond. Probeer opnieuw om bij te werken.","Visualizzazione dell'ultima classifica verificata. Riprova per aggiornare.","Dernier classement vérifié affiché. Réessayez pour actualiser."],
+  "{count} more": ["{count} weitere","{count} más","{count} meer","altri {count}","{count} de plus"],
+  "Your rank {rank}": ["Dein Rang {rank}","Tu puesto {rank}","Jouw positie {rank}","La tua posizione {rank}","Votre rang {rank}"],
+  "Unranked": ["Ohne Rang","Sin clasificar","Geen positie","Non in classifica","Non classé"],
+  "top {percent}%": ["Top {percent} %","{percent}% superior","top {percent}%","top {percent}%","top {percent} %"],
+  "{amount} more passes {count} players": ["{amount} mehr überholt {count} Spieler","{amount} más adelanta a {count} jugadores","{amount} meer passeert {count} spelers","{amount} in più supera {count} giocatori","{amount} de plus dépasse {count} joueurs"],
   "Updated {time}": ["Aktualisiert {time}","Actualizado {time}","Bijgewerkt {time}","Aggiornato {time}","Mis à jour {time}"],
   "Privacy and tied ranks": ["Privatsphäre und Ranggleichheit","Privacidad y empates","Privacy en gedeelde posities","Privacy e pari merito","Confidentialité et égalités"],
   "Equal scores may share a rank. Hidden or blocked players never promote other players into a higher official rank.": ["Gleiche Werte können denselben Rang haben. Ausgeblendete oder blockierte Spieler erhöhen nie den offiziellen Rang anderer.","Las puntuaciones iguales pueden compartir puesto. Los perfiles ocultos o bloqueados no elevan el puesto oficial de otros.","Gelijke scores kunnen dezelfde positie delen. Verborgen of geblokkeerde spelers verhogen de officiële positie van anderen niet.","Punteggi uguali possono condividere il rango. I giocatori nascosti o bloccati non fanno salire altri nella classifica ufficiale.","Des scores égaux peuvent partager un rang. Les profils masqués ou bloqués ne font jamais monter les autres au classement officiel."],
@@ -125,7 +134,7 @@ export const socialTranslationRows = {
   "Verified score": ["Bestätigter Wert","Puntuación verificada","Geverifieerde score","Punteggio verificato","Score vérifié"],
   "RANKED PLAYERS": ["PLATZIERTE SPIELER","JUGADORES CLASIFICADOS","GERANGSCHIKTE SPELERS","GIOCATORI IN CLASSIFICA","JOUEURS CLASSÉS"],
   "Server-ranked · Privacy protected": ["Serverrangliste · Datenschutz","Clasificación del servidor · Privacidad protegida","Serverranglijst · Privacy beschermd","Classifica del server · Privacy protetta","Classement serveur · Vie privée protégée"],
-  "Rankings guide": ["Ranglistenhilfe","Guía de clasificaciones","Ranglijstgids","Guida alle classifiche","Guide des classements"],
+  "Leaderboards guide": ["Bestenlistenhilfe","Guía de clasificaciones","Ranglijstgids","Guida alle classifiche","Guide des classements"],
   // Read-only Rankings pagination.
   "No further ranked entries": ["Keine weiteren Ranglisteneinträge","No hay más entradas en la clasificación","Geen verdere ranglijstvermeldingen","Nessun'altra voce in classifica","Aucune autre entrée au classement"],
   "Return to the previous page to view ranked entries.": ["Kehre zur vorherigen Seite zurück, um Ranglisteneinträge anzusehen.","Vuelve a la página anterior para consultar la clasificación.","Ga terug naar de vorige pagina om de ranglijst te bekijken.","Torna alla pagina precedente per vedere la classifica.","Revenez à la page précédente pour consulter le classement."],
@@ -133,7 +142,7 @@ export const socialTranslationRows = {
   "Next": ["Weiter","Siguiente","Volgende","Successiva","Suivant"],
   "Page": ["Seite","Página","Pagina","Pagina","Page"],
   "Entries {first}–{last}": ["Einträge {first}–{last}","Entradas {first}–{last}","Posities {first}–{last}","Voci {first}–{last}","Entrées {first}–{last}"],
-  "Live rankings can change while players progress.": ["Live-Ranglisten können sich ändern, während Spieler Fortschritte machen.","Las clasificaciones en vivo pueden cambiar a medida que progresan los jugadores.","Live-ranglijsten kunnen veranderen terwijl spelers vooruitgang boeken.","Le classifiche in tempo reale possono cambiare mentre i giocatori avanzano.","Les classements en direct peuvent évoluer à mesure que les joueurs progressent."],
+  "Live leaderboards can change while players progress.": ["Live-Bestenlisten können sich ändern, während Spieler Fortschritte machen.","Las clasificaciones en vivo pueden cambiar a medida que progresan los jugadores.","Live-ranglijsten kunnen veranderen terwijl spelers vooruitgang boeken.","Le classifiche in tempo reale possono cambiare mentre i giocatori avanzano.","Les classements en direct peuvent évoluer à mesure que les joueurs progressent."],
   // Dungeon tonic / healing setup: explicit five-language translations.
   "Choose the healing potion type to use in this dungeon.": ["Wähle den Heiltranktyp für dieses Dungeon.","Elige la poción curativa para esta mazmorra.","Kies de genezingsdrank voor deze kerker.","Scegli la pozione curativa per questo dungeon.","Choisissez la potion de soin pour ce donjon."],
   "Tap to choose potion ›": ["Tippen, um einen Trank zu wählen ›","Toca para elegir una poción ›","Tik om een drankje te kiezen ›","Tocca per scegliere una pozione ›","Touchez pour choisir une potion ›"],
@@ -673,6 +682,12 @@ export const socialTranslationRows = {
   "Donation failed. Try again.": ["Spende fehlgeschlagen. Versuche es erneut.","La donación falló. Inténtalo de nuevo.","Donatie mislukt. Probeer opnieuw.","Donazione non riuscita. Riprova.","Le don a échoué. Réessayez."],
   "Could not set the guild focus.": ["Gildenfokus konnte nicht gesetzt werden.","No se pudo fijar el objetivo del gremio.","Gildefocus kon niet worden ingesteld.","Impossibile impostare l’obiettivo di gilda.","Impossible de définir l’objectif de guilde."],
   "Pins to the top of Guild Chat. Counters update as members donate to the Guild Bank.": ["Wird oben im Gildenchat angeheftet. Zähler aktualisieren sich, wenn Mitglieder an die Gildenbank spenden.","Se fija arriba del chat del gremio. Los contadores se actualizan con las donaciones al banco.","Wordt bovenaan de gildechat vastgezet. Tellers werken bij zodra leden aan de gildebank doneren.","Fissato in cima alla chat di gilda. I contatori si aggiornano con le donazioni alla banca.","Épinglé en haut du chat de guilde. Les compteurs suivent les dons à la banque de guilde."],
+  "{funded} of {total} funded": ["{funded} von {total} finanziert","{funded} de {total} financiados","{funded} van {total} gefinancierd","{funded} di {total} finanziati","{funded} sur {total} financés"],
+  "Guild Guide": ["Gildenbegleiter","Guía del gremio","Gildegids","Guida della gilda","Guide de guilde"],
+  "Guide": ["Begleiter","Guía","Gids","Guida","Guide"],
+  "Launch expedition": ["Expedition starten","Iniciar expedición","Expeditie starten","Avvia spedizione","Lancer l’expédition"],
+  "42 rooms · 6 boss exits": ["42 Räume · 6 Boss-Ausgänge","42 salas · 6 salidas de jefe","42 kamers · 6 baasuitgangen","42 stanze · 6 uscite boss","42 salles · 6 sorties de boss"],
+  "Resets 00:00 UTC · failed attempts are free": ["Zurücksetzung um 00:00 UTC · Fehlversuche sind kostenlos","Se reinicia a las 00:00 UTC · los intentos fallidos son gratis","Reset om 00:00 UTC · mislukte pogingen zijn gratis","Si azzera alle 00:00 UTC · i tentativi falliti sono gratuiti","Réinitialisation à 00:00 UTC · les tentatives échouées sont gratuites"],
   "Nothing to fund right now.": ["Derzeit gibt es nichts zu finanzieren.","Ahora no hay nada que financiar.","Er is nu niets te financieren.","Al momento non c’è nulla da finanziare.","Rien à financer pour le moment."],
   "Allowance remaining": ["Verbleibender Beitrag","Contribución restante","Resterende bijdrage","Contributo rimanente","Contribution restante"],
   "Collect combat rewards to damage both shared bosses. Contribute 1,000 damage to qualify for milestones.": ["Hole Kampfbelohnungen ab, um beiden gemeinsamen Bossen Schaden zuzufügen. Verursache 1.000 Schaden für Meilensteinbelohnungen.","Reclama recompensas de combate para infligir daño a ambos jefes compartidos. Inflige 1.000 puntos de daño para optar a las recompensas de los hitos.","Haal gevechtsbeloningen op om beide gezamenlijke bazen te beschadigen. Draag 1.000 schade bij voor mijlpaalbeloningen.","Raccogli ricompense di combattimento per danneggiare entrambi i boss condivisi. Infliggi 1.000 danni per accedere alle ricompense.","Récupérez les récompenses de combat pour blesser les deux boss communs. Infligez 1 000 dégâts pour obtenir les récompenses de palier."],
@@ -2180,15 +2195,16 @@ export const socialTranslationRows = {
     "Intensivo",
     "Intensif"
   ],
-  "RANKINGS": [
-    "RANGLISTEN",
+  "Leaderboards": ["Bestenlisten","Clasificaciones","Ranglijsten","Classifiche","Classements"],
+  "LEADERBOARDS": [
+    "BESTENLISTEN",
     "CLASIFICACIONES",
     "RANGLIJSTEN",
     "CLASSIFICHE",
     "CLASSEMENTS"
   ],
-  "VELDRYN Rankings": [
-    "VELDRYN-Ranglisten",
+  "VELDRYN Leaderboards": [
+    "VELDRYN-Bestenlisten",
     "Clasificaciones de VELDRYN",
     "VELDRYN-ranglijsten",
     "Classifiche VELDRYN",
@@ -2201,8 +2217,8 @@ export const socialTranslationRows = {
     "Prestigio, non potere",
     "Du prestige, pas de puissance"
   ],
-  "Rankings are read-only, server-calculated, and provide no exclusive combat power. Account boards respect Public Profile visibility and block relationships.": [
-    "Ranglisten sind schreibgeschützt, vom Server berechnet und verleihen keine exklusive Kampfkraft. Kontoranglisten beachten die Sichtbarkeit öffentlicher Profile und Blockierungen.",
+  "Leaderboards are read-only, server-calculated, and provide no exclusive combat power. Account boards respect Public Profile visibility and block relationships.": [
+    "Bestenlisten sind schreibgeschützt, vom Server berechnet und verleihen keine exklusive Kampfkraft. Kontobestenlisten beachten die Sichtbarkeit öffentlicher Profile und Blockierungen.",
     "Las clasificaciones son de solo lectura, calculadas por el servidor y no otorgan poder de combate exclusivo. Respetan la visibilidad del perfil público y los bloqueos.",
     "Ranglijsten zijn alleen-lezen, door de server berekend en geven geen exclusieve gevechtskracht. Accountranglijsten respecteren openbare profielzichtbaarheid en blokkeringen.",
     "Le classifiche sono in sola lettura, calcolate dal server e non danno potere di combattimento esclusivo. Rispettano la visibilità del profilo pubblico e i blocchi.",
@@ -2229,8 +2245,8 @@ export const socialTranslationRows = {
     "CLASSIFICA",
     "TABLEAU"
   ],
-  "Loading rankings": [
-    "Ranglisten werden geladen",
+  "Loading leaderboards": [
+    "Bestenlisten werden geladen",
     "Cargando clasificaciones",
     "Ranglijsten laden",
     "Caricamento classifiche",
@@ -2264,15 +2280,15 @@ export const socialTranslationRows = {
     "Questa classifica si popolerà quando saranno disponibili risultati pubblici idonei.",
     "Ce tableau se remplira lorsque des résultats publics éligibles seront disponibles."
   ],
-  "Rankings require the authenticated online server.": [
-    "Ranglisten benötigen den authentifizierten Onlineserver.",
+  "Leaderboards require the authenticated online server.": [
+    "Bestenlisten benötigen den authentifizierten Onlineserver.",
     "Las clasificaciones requieren el servidor en línea autenticado.",
     "Ranglijsten vereisen de geauthenticeerde online server.",
     "Le classifiche richiedono il server online autenticato.",
     "Les classements nécessitent le serveur en ligne authentifié."
   ],
-  "Could not load Rankings.": [
-    "Ranglisten konnten nicht geladen werden.",
+  "Could not load Leaderboards.": [
+    "Bestenlisten konnten nicht geladen werden.",
     "No se pudieron cargar las clasificaciones.",
     "Ranglijsten konden niet worden geladen.",
     "Impossibile caricare le classifiche.",
@@ -2446,6 +2462,15 @@ export const socialTranslationRows = {
     "Vittorie in arena",
     "Victoires en arène"
   ],
+  "Fastest Clear": ["Schnellster Abschluss","Finalización más rápida","Snelste voltooiing","Completamento più veloce","Achèvement le plus rapide"],
+  "Most Clears": ["Meiste Abschlüsse","Más completadas","Meeste voltooiingen","Più completamenti","Plus de donjons terminés"],
+  "Furthest Clear": ["Höchste Stufe","Nivel más alto superado","Hoogste voltooide niveau","Grado più alto completato","Palier le plus avancé"],
+  "Quickest completed run of one dungeon at one tier. Choose the dungeon and tier above.": ["Schnellster abgeschlossener Lauf eines Dungeons auf einer Stufe. Dungeon und Stufe oben wählen.","La partida completada más rápida de una mazmorra en una dificultad. Elige la mazmorra y la dificultad arriba.","De snelst voltooide tocht van één kerker op één niveau. Kies hierboven kerker en niveau.","Il completamento più veloce di un dungeon a un grado. Scegli dungeon e grado qui sopra.","Le parcours terminé le plus rapide d'un donjon à un palier. Choisissez le donjon et le palier ci-dessus."],
+  "TIER": ["STUFE","DIFICULTAD","NIVEAU","GRADO","PALIER"],
+  "Open Dungeons once to choose a dungeon and tier here.": ["Öffne einmal die Dungeons, um hier Dungeon und Stufe zu wählen.","Abre Mazmorras una vez para elegir aquí la mazmorra y la dificultad.","Open Kerkers één keer om hier kerker en niveau te kiezen.","Apri i Dungeon una volta per scegliere qui dungeon e grado.","Ouvrez les Donjons une fois pour choisir ici le donjon et le palier."],
+  "{amount} faster passes {count} players": ["{amount} schneller überholt {count} Spieler","{amount} más rápido adelanta a {count} jugadores","{amount} sneller passeert {count} spelers","{amount} più veloce supera {count} giocatori","{amount} de moins dépasse {count} joueurs"],
+  "Reach Level 15 to appear on the Leaderboards.": ["Erreiche Stufe 15, um in den Bestenlisten zu erscheinen.","Alcanza el nivel 15 para aparecer en las clasificaciones.","Bereik niveau 15 om in de ranglijsten te verschijnen.","Raggiungi il livello 15 per comparire nelle classifiche.","Atteignez le niveau 15 pour figurer dans les classements."],
+  "This account is not visible on the public ranking.": ["Dieses Konto ist in der öffentlichen Rangliste nicht sichtbar.","Esta cuenta no es visible en la clasificación pública.","Dit account is niet zichtbaar in de openbare ranglijst.","Questo account non è visibile nella classifica pubblica.","Ce compte n'apparaît pas dans le classement public."],
   "Dungeon Tier": [
     "Dungeonstufe",
     "Dificultad de mazmorra",
@@ -2516,6 +2541,293 @@ export const socialTranslationRows = {
     "Diritti di completamento totali come partecipante ai dungeon cooperativi.",
     "Total des droits de réussite comme participant aux donjons coopératifs."
   ],
+  "Total Character Level": [
+    "Gesamte Charakterstufe",
+    "Nivel de personaje total",
+    "Totaal personageniveau",
+    "Livello personaggi totale",
+    "Niveau de personnage total"
+  ],
+  "Highest Character Level": [
+    "Höchste Charakterstufe",
+    "Nivel de personaje más alto",
+    "Hoogste personageniveau",
+    "Livello personaggio più alto",
+    "Niveau de personnage le plus élevé"
+  ],
+  "Monsters Defeated": [
+    "Besiegte Monster",
+    "Monstruos derrotados",
+    "Verslagen monsters",
+    "Mostri sconfitti",
+    "Monstres vaincus"
+  ],
+  "Bosses Defeated": [
+    "Besiegte Bosse",
+    "Jefes derrotados",
+    "Verslagen bazen",
+    "Boss sconfitti",
+    "Boss vaincus"
+  ],
+  "Combined levels of every character on the account, then combined XP.": [
+    "Kombinierte Stufen aller Charaktere des Kontos, dann die gesamte EP.",
+    "Niveles sumados de todos los personajes de la cuenta y después la EXP total.",
+    "Gecombineerde niveaus van alle accountpersonages, daarna de totale XP.",
+    "Livelli combinati di tutti i personaggi dell’account, poi i PE totali.",
+    "Niveaux cumulés de tous les personnages du compte, puis l’EXP totale."
+  ],
+  "Highest level reached by one account character, then that character’s XP.": [
+    "Höchste Stufe eines einzelnen Kontocharakters, dann dessen EP.",
+    "Mayor nivel alcanzado por un personaje de la cuenta y después su EXP.",
+    "Hoogste niveau van één accountpersonage, daarna de XP van dat personage.",
+    "Livello più alto raggiunto da un personaggio dell’account, poi i suoi PE.",
+    "Niveau le plus élevé atteint par un personnage du compte, puis son EXP."
+  ],
+  "Gold carried by every account character plus the shared Bank.": [
+    "Gold aller Kontocharaktere samt gemeinsamer Bank.",
+    "Oro de todos los personajes de la cuenta más el banco compartido.",
+    "Goud van alle accountpersonages plus de gedeelde bank.",
+    "Oro di tutti i personaggi dell’account più la banca condivisa.",
+    "Or de tous les personnages du compte, plus la banque commune."
+  ],
+  "Lifetime enemies defeated across the account.": [
+    "Insgesamt besiegte Gegner des gesamten Kontos.",
+    "Enemigos derrotados en total por la cuenta.",
+    "Totaal aantal verslagen vijanden van het account.",
+    "Nemici sconfitti in totale dall’account.",
+    "Ennemis vaincus au total sur le compte."
+  ],
+  "Distinct bosses defeated by account characters.": [
+    "Verschiedene Bosse, die Kontocharaktere besiegt haben.",
+    "Jefes distintos derrotados por los personajes de la cuenta.",
+    "Verschillende bazen verslagen door accountpersonages.",
+    "Boss diversi sconfitti dai personaggi dell’account.",
+    "Boss distincts vaincus par les personnages du compte."
+  ],
+  "{value} gold": [
+    "{value} Gold",
+    "{value} de oro",
+    "{value} goud",
+    "{value} oro",
+    "{value} or"
+  ],
+  "{value} kills": [
+    "{value} besiegt",
+    "{value} derrotados",
+    "{value} verslagen",
+    "{value} sconfitti",
+    "{value} vaincus"
+  ],
+  "{value} bosses": [
+    "{value} Bosse",
+    "{value} jefes",
+    "{value} bazen",
+    "{value} boss",
+    "{value} boss"
+  ],
+  "Event Points": [
+    "Eventpunkte",
+    "Puntos de evento",
+    "Eventpunten",
+    "Punti evento",
+    "Points d’événement"
+  ],
+  "Events Joined": [
+    "Teilgenommene Events",
+    "Eventos participados",
+    "Deelgenomen events",
+    "Eventi partecipati",
+    "Événements rejoints"
+  ],
+  "World Boss Impact": [
+    "Weltboss-Wirkung",
+    "Impacto en jefes mundiales",
+    "Wereldbaas-impact",
+    "Impatto sui boss mondiali",
+    "Impact sur les boss mondiaux"
+  ],
+  "World Boss Takedowns": [
+    "Weltboss-Siege",
+    "Jefes mundiales abatidos",
+    "Verslagen wereldbazen",
+    "Boss mondiali abbattuti",
+    "Boss mondiaux abattus"
+  ],
+  "Personal points earned across finished Party Events.": [
+    "Persönliche Punkte aus abgeschlossenen Gruppenevents.",
+    "Puntos personales obtenidos en eventos de grupo finalizados.",
+    "Persoonlijke punten uit afgeronde groepsevents.",
+    "Punti personali ottenuti negli eventi di gruppo conclusi.",
+    "Points personnels obtenus lors d’événements de groupe terminés."
+  ],
+  "Finished Party Events with a personal contribution.": [
+    "Abgeschlossene Gruppenevents mit eigenem Beitrag.",
+    "Eventos de grupo finalizados con una contribución personal.",
+    "Afgeronde groepsevents met een eigen bijdrage.",
+    "Eventi di gruppo conclusi con un contributo personale.",
+    "Événements de groupe terminés avec une contribution personnelle."
+  ],
+  "Raid Impact credited across finished World Bosses.": [
+    "Raid-Wirkung aus abgeschlossenen Weltbossen.",
+    "Impacto de incursión acreditado en jefes mundiales finalizados.",
+    "Raid-impact uit afgeronde wereldbazen.",
+    "Impatto raid accreditato nei boss mondiali conclusi.",
+    "Impact de raid crédité sur les boss mondiaux terminés."
+  ],
+  "Finished World Bosses defeated with your help.": [
+    "Abgeschlossene Weltbosse, die mit deiner Hilfe besiegt wurden.",
+    "Jefes mundiales finalizados derrotados con tu ayuda.",
+    "Afgeronde wereldbazen die mede door jou zijn verslagen.",
+    "Boss mondiali conclusi sconfitti con il tuo aiuto.",
+    "Boss mondiaux terminés vaincus grâce à votre aide."
+  ],
+  "{value} events": [
+    "{value} Events",
+    "{value} eventos",
+    "{value} events",
+    "{value} eventi",
+    "{value} événements"
+  ],
+  "{value} impact": [
+    "{value} Wirkung",
+    "{value} de impacto",
+    "{value} impact",
+    "{value} impatto",
+    "{value} d’impact"
+  ],
+  "{value} takedowns": [
+    "{value} Siege",
+    "{value} abatidos",
+    "{value} verslagen",
+    "{value} abbattuti",
+    "{value} abattus"
+  ],
+  "Guild Contribution": [
+    "Gildenbeitrag",
+    "Contribución al gremio",
+    "Gildebijdrage",
+    "Contributo alla gilda",
+    "Contribution de guilde"
+  ],
+  "Guild Character Levels": [
+    "Charakterstufen der Gilde",
+    "Niveles de personaje del gremio",
+    "Personageniveaus van de gilde",
+    "Livelli personaggio della gilda",
+    "Niveaux de personnage de la guilde"
+  ],
+  "Guild Profession Levels": [
+    "Berufsstufen der Gilde",
+    "Niveles de profesión del gremio",
+    "Beroepsniveaus van de gilde",
+    "Livelli di professione della gilda",
+    "Niveaux de métiers de la guilde"
+  ],
+  "Guild XP contributed to your guild, then that guild's level.": [
+    "Deiner Gilde beigesteuerte Gilden-EP, dann die Stufe dieser Gilde.",
+    "EXP de gremio que has aportado a tu gremio y después el nivel de ese gremio.",
+    "Gilde-XP die je aan je gilde hebt bijgedragen, daarna het niveau van die gilde.",
+    "PE di gilda che hai dato alla tua gilda, poi il livello di quella gilda.",
+    "EXP de guilde apportée à votre guilde, puis le niveau de cette guilde."
+  ],
+  "Combined character levels of every member, then members counted.": [
+    "Kombinierte Charakterstufen aller Mitglieder, dann die Zahl der gewerteten Mitglieder.",
+    "Niveles de personaje sumados de todos los miembros y después los miembros contados.",
+    "Gecombineerde personageniveaus van alle leden, daarna het aantal getelde leden.",
+    "Livelli personaggio combinati di tutti i membri, poi i membri conteggiati.",
+    "Niveaux de personnage cumulés de tous les membres, puis les membres comptés."
+  ],
+  "Combined profession levels of every member, then members counted.": [
+    "Kombinierte Berufsstufen aller Mitglieder, dann die Zahl der gewerteten Mitglieder.",
+    "Niveles de profesión sumados de todos los miembros y después los miembros contados.",
+    "Gecombineerde beroepsniveaus van alle leden, daarna het aantal getelde leden.",
+    "Livelli di professione combinati di tutti i membri, poi i membri conteggiati.",
+    "Niveaux de métiers cumulés de tous les membres, puis les membres comptés."
+  ],
+  "{value} contribution": [
+    "{value} Beitrag",
+    "{value} de contribución",
+    "{value} bijdrage",
+    "{value} contributo",
+    "{value} de contribution"
+  ],
+  "Guild Standing": [
+    "Gildenwertung",
+    "Clasificación de gremios",
+    "Gildeklassement",
+    "Classifica delle gilde",
+    "Classement des guildes"
+  ],
+  "Six pillars, each scored out of 1,000 against the best guild: Prestige, Characters, Professions, Power, Events, Bosses.": [
+    "Sechs Säulen, jede mit bis zu 1.000 Punkten im Vergleich zur besten Gilde: Prestige, Charaktere, Berufe, Kampfkraft, Events, Bosse.",
+    "Seis pilares, cada uno puntuado sobre 1.000 frente al mejor gremio: prestigio, personajes, profesiones, poder, eventos y jefes.",
+    "Zes pijlers, elk gescoord op 1.000 ten opzichte van de beste gilde: prestige, personages, beroepen, kracht, events, bazen.",
+    "Sei pilastri, ciascuno su 1.000 rispetto alla gilda migliore: prestigio, personaggi, professioni, potenza, eventi, boss.",
+    "Six piliers, chacun noté sur 1 000 face à la meilleure guilde : prestige, personnages, métiers, puissance, événements, boss."
+  ],
+  "Guild Event Points": [
+    "Eventpunkte der Gilde",
+    "Puntos de evento del gremio",
+    "Eventpunten van de gilde",
+    "Punti evento della gilda",
+    "Points d’événement de la guilde"
+  ],
+  "Guild World Boss Impact": [
+    "Weltboss-Wirkung der Gilde",
+    "Impacto del gremio en jefes mundiales",
+    "Wereldbaas-impact van de gilde",
+    "Impatto della gilda sui boss mondiali",
+    "Impact de la guilde sur les boss mondiaux"
+  ],
+  "Members' points from finished Party Events, then members counted.": [
+    "Punkte der Mitglieder aus abgeschlossenen Gruppenevents, dann die Zahl der gewerteten Mitglieder.",
+    "Puntos de los miembros en eventos de grupo finalizados y después los miembros contados.",
+    "Punten van leden uit afgeronde groepsevents, daarna het aantal getelde leden.",
+    "Punti dei membri dagli eventi di gruppo conclusi, poi i membri conteggiati.",
+    "Points des membres lors d’événements de groupe terminés, puis les membres comptés."
+  ],
+  "Members' Impact from finished World Bosses, then members counted.": [
+    "Wirkung der Mitglieder aus abgeschlossenen Weltbossen, dann die Zahl der gewerteten Mitglieder.",
+    "Impacto de los miembros en jefes mundiales finalizados y después los miembros contados.",
+    "Impact van leden uit afgeronde wereldbazen, daarna het aantal getelde leden.",
+    "Impatto dei membri dai boss mondiali conclusi, poi i membri conteggiati.",
+    "Impact des membres sur les boss mondiaux terminés, puis les membres comptés."
+  ],
+  "Combat Power": [
+    "Kampfkraft",
+    "Poder de combate",
+    "Gevechtskracht",
+    "Potenza di combattimento",
+    "Puissance de combat"
+  ],
+  "Guild Combat Power": [
+    "Kampfkraft der Gilde",
+    "Poder de combate del gremio",
+    "Gevechtskracht van de gilde",
+    "Potenza di combattimento della gilda",
+    "Puissance de combat de la guilde"
+  ],
+  "Combat Power of every character with a published co-op profile.": [
+    "Kampfkraft aller Charaktere mit veröffentlichtem Koop-Profil.",
+    "Poder de combate de cada personaje con un perfil cooperativo publicado.",
+    "Gevechtskracht van elk personage met een gepubliceerd coöpprofiel.",
+    "Potenza di combattimento di ogni personaggio con un profilo cooperativo pubblicato.",
+    "Puissance de combat de chaque personnage ayant un profil coopératif publié."
+  ],
+  "Members' published Combat Power, then members counted.": [
+    "Veröffentlichte Kampfkraft der Mitglieder, dann die Zahl der gewerteten Mitglieder.",
+    "Poder de combate publicado de los miembros y después los miembros contados.",
+    "Gepubliceerde gevechtskracht van leden, daarna het aantal getelde leden.",
+    "Potenza di combattimento pubblicata dei membri, poi i membri conteggiati.",
+    "Puissance de combat publiée des membres, puis les membres comptés."
+  ],
+  "{value} power": [
+    "{value} Kampfkraft",
+    "{value} de poder",
+    "{value} kracht",
+    "{value} potenza",
+    "{value} de puissance"
+  ],
   "Guild level, then Guild XP. Prestige-only.": [
     "Gildenstufe, dann Gilden-EP. Nur Prestige.",
     "Primero se ordena por nivel de gremio y después por EXP de gremio. Solo cuenta para el prestigio.",
@@ -2565,6 +2877,7 @@ export const socialTranslationRows = {
     "{value} completamenti",
     "{value} réussites"
   ],
+  "Level {value}": ["Stufe {value}","Nivel {value}","Niveau {value}","Livello {value}","Niveau {value}"],
   "Tier {value}": [
     "Stufe {value}",
     "Nivel {value}",
@@ -7375,7 +7688,7 @@ export const socialTranslationRows = {
 } as const satisfies Record<string,readonly [string,string,string,string,string]>;
 export type SocialMessageKey=keyof typeof socialTranslationRows;
 export const socialCatalogs=Object.fromEntries(SUPPORTED_LANGUAGES.map((language,index)=>[
- language,Object.fromEntries(Object.entries(socialTranslationRows).map(([key,values])=>[key,language==='ru'||language==='tr'?socialEarlyText(language,key)??key:index===0?key:values[index-1]??key])),
+ language,Object.fromEntries(Object.entries(socialTranslationRows).map(([key,values])=>[key,language==='id'?idText(key):language==='ru'||language==='tr'?socialEarlyText(language,key)??key:language==='pt'?portuguese(key):index===0?key:values[index-1]??key])),
 ])) as Record<Language,Record<SocialMessageKey,string>>;
 export const socialText=createTranslator(socialCatalogs);
 export function useSocialText(preferredLanguage?:Language){

@@ -3,13 +3,14 @@ import {earlyLevelBaseStatScale} from './early-level-scaling';
 import {CLASSES} from '../content/classes';
 import {classScaledPower,classScaledRating} from './class-stat-identity';
 import {companionCombatContribution} from './combat-companions';
+import {activeCombatPowerReduction} from './combat-power-adjustment';
 import {effectiveStats} from './game';
 import type {NativeGemStatPreviewV2} from './native-gem-stat-preview-v2';
 import type {ConfirmedTreeEffectsV2} from './stat-tree-stat-projection-v2';
 import type {ClassId,GameState} from './types';
 import {characterLevelFromXp,legacyCharacterLevelFromXp} from './progression';
 
-export type CombatPowerBreakdownRow={id:'base'|'build'|'passives'|'stat_tree'|'allocation'|'companion';label:string;value:number;detail:string};
+export type CombatPowerBreakdownRow={id:'base'|'build'|'passives'|'stat_tree'|'allocation'|'companion'|'adjustment';label:string;value:number;detail:string};
 
 export const MAX_COMPANION_COMBAT_POWER_SHARE=.18;
 
@@ -45,7 +46,7 @@ const statScore=(stats:{hp:number;attack:number;defense:number;power?:number;cri
  * shows any companion rating redistribution, preserving the same total score. */
 export function combatPowerRating(state:GameState,confirmedTree?:ConfirmedTreeEffectsV2,nativeGemPreview?:NativeGemStatPreviewV2){
   const character=state.character;
-  if(!character)return {total:0,player:0,companion:0,rows:[] as CombatPowerBreakdownRow[]};
+  if(!character)return {total:0,unadjustedTotal:0,player:0,companion:0,rows:[] as CombatPowerBreakdownRow[]};
   // Combat Level follows the rebased curve here too; the weight and boost above keep the rating from dropping.
   const powerLevel=Number.isSafeInteger(character.xp)&&character.xp>=0?characterLevelFromXp(character.xp):Math.max(1,character.level);
   const stats=effectiveStats(state,confirmedTree,undefined,nativeGemPreview),player=statScore(stats,powerLevel,character.classId);
@@ -80,7 +81,12 @@ export function combatPowerRating(state:GameState,confirmedTree?:ConfirmedTreeEf
   if(confirmedTree&&Object.values(confirmedTree).some(value=>value!==0))rows.push({id:'stat_tree',label:'Stat Tree',value:player-beforeTree,detail:'Confirmed active-build stat contribution; conditional combat effects not rated separately'});
   if(rating.reallocated>0)rows.push({id:'allocation',label:'Personal power weighting',value:rating.reallocated,detail:'Combat Power shifted from the companion rating; actual stats and effects are unchanged'});
   rows.push({id:'companion',label:'Combat companion',value:rating.companion,detail:def&&progress?`${def.name} · Lv. ${progress.level} · Bond ${progress.bondLevel}`:'No combat companion equipped'});
-  return {total:rating.total,player:rating.player,companion:rating.companion,rows};
+  // Rating-only server adjustment. Real stats are untouched, and unadjustedTotal
+  // stays available for the few places that turn the rating into combat strength.
+  const reduction=Math.min(rating.total,activeCombatPowerReduction(state)),total=rating.total-reduction;
+  if(reduction>0)rows.push({id:'adjustment',label:'Temporary adjustment',value:-reduction,detail:'Temporary Combat Power change; actual stats and effects are unchanged'});
+  const companion=Math.min(rating.companion,total);
+  return {total,unadjustedTotal:rating.total,player:total-companion,companion,rows};
 }
 
 /** Combat Power is already an integer rating; never apply displayStat's legacy stat multiplier. */

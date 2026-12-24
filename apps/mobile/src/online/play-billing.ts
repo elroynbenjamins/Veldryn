@@ -1,5 +1,6 @@
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- avoid eager expo-iap load in Expo Go
 type Purchase=any;
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type {GameState} from '../core/types';
 import {withServerCommerceEntitlements,type ServerCommerceEntitlements} from '../core/account-entitlements';
 import {commerceProduct,cosmeticProduct,type CommerceProductId,type PlayBillingProductType} from '../content/commerce-products';
@@ -188,4 +189,59 @@ export async function refreshGooglePlayEntitlements(expectedAccountId?:string):P
 
 export function applyServerCommerceEntitlements(state:GameState,result:{entitlements:ServerCommerceEntitlements}){
   return withServerCommerceEntitlements(state,result.entitlements);
+}
+
+const PENDING_PURCHASES_KEY='veldryn.play_billing.pending_v1';
+
+interface PendingPurchase{
+  evidence:GooglePlayPurchaseEvidence;
+  accountId:string;
+  storedAt:number;
+}
+
+async function loadPendingPurchases():Promise<PendingPurchase[]>{
+  try{
+    const raw=await AsyncStorage.getItem(PENDING_PURCHASES_KEY);
+    if(!raw)return [];
+    const parsed=JSON.parse(raw) as unknown[];
+    if(!Array.isArray(parsed))return [];
+    const cutoff=Date.now()-7*24*60*60*1000;
+    return parsed.filter((row):row is PendingPurchase=>
+      !!row&&typeof row==='object'&&'evidence' in row&&'accountId' in row&&'storedAt' in row
+      &&typeof (row as PendingPurchase).accountId==='string'
+      &&typeof (row as PendingPurchase).storedAt==='number'
+      &&(row as PendingPurchase).storedAt>cutoff);
+  }catch{return []}
+}
+
+async function savePendingPurchases(pending:PendingPurchase[]){
+  try{
+    if(!pending.length)await AsyncStorage.removeItem(PENDING_PURCHASES_KEY);
+    else await AsyncStorage.setItem(PENDING_PURCHASES_KEY,JSON.stringify(pending));
+  }catch{}
+}
+
+export async function storePendingPurchase(evidence:GooglePlayPurchaseEvidence,accountId:string){
+  const pending=await loadPendingPurchases();
+  if(pending.some(row=>row.evidence.purchaseToken===evidence.purchaseToken))return;
+  pending.push({evidence,accountId,storedAt:Date.now()});
+  await savePendingPurchases(pending);
+}
+
+export async function clearPendingPurchase(purchaseToken:string){
+  const pending=await loadPendingPurchases();
+  const next=pending.filter(row=>row.evidence.purchaseToken!==purchaseToken);
+  if(next.length!==pending.length)await savePendingPurchases(next);
+}
+
+export async function retryPendingPurchases(accountId:string):Promise<GooglePlayVerificationResult|null>{
+  const pending=await loadPendingPurchases();
+  const mine=pending.filter(row=>row.accountId===accountId);
+  if(!mine.length)return null;
+  const evidence=mine.map(row=>row.evidence);
+  try{
+    const result=validatedVerification(await invokeBilling({action:'restore',purchases:evidence},accountId));
+    for(const row of mine)await clearPendingPurchase(row.evidence.purchaseToken);
+    return result;
+  }catch{return null}
 }

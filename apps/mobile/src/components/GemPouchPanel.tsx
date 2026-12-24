@@ -8,7 +8,7 @@ import {gemPouch,gemPouchUpgradePreview,gemStorageQuantity} from '../core/gem-po
 import {gemPouchBulkSummary} from '../core/gem-pouch-bulk';
 import {professionActionPace} from '../core/profession-action-pace';
 import {gemPouchBonusDisplayV1} from '../core/gem-pouch-bonus-display';
-import {availableGemCombinesV1,availableGemRefinementsV1,gemProgressionMeta,rawGemProgressionMeta,gemProgressionFamily,formatGemRollRangeV1,gemCombineRecipeIdV1,gemCombineRecipeV1} from '../core/gem-progression-v1';
+import {availableGemCombinesV1,availableGemRefinementsV1,gemProgressionMeta,rawGemProgressionMeta,gemProgressionFamily,formatGemRollRangeV1,gemCombineRecipeIdV1,gemCombineRecipeV1,resonanceForFamilyV1} from '../core/gem-progression-v1';
 import {GEM_GRADE_LABEL_V1,GEM_GRADE_RARITY_V1} from '../content/gems-v1';
 import {itemRarity,rarityMeta} from '../core/item-rarity';
 import type {GameCommand} from '../core/game-commands';
@@ -164,10 +164,9 @@ export function GemPouchPanel({state,busy=false,standalone=false,onUpgrade,onAct
           <Text style={s.itemName}>{p('What it does')}</Text>
           {selectedBonus?<Text style={[s.buffText,!selectedBonus.active&&{color:C.muted}]}>{selectedBonus.bonus}</Text>:null}
           {selectedBonus?.detail?<Text style={s.meta}>{selectedBonus.detail}</Text>:null}
-          {selectedMeta?.kind==='effect'&&family?<View style={s.resonanceInfo}>
+          {selectedBonus?.resonanceTiers?.length?<View style={s.resonanceInfo}>
             <Text style={s.itemName}>{p('Resonance bonuses')}</Text>
-            {family.resonance2?<Text style={s.meta}>{'2/3 · '+family.resonance2}</Text>:null}
-            {family.resonance3?<Text style={s.meta}>{'3/3 · '+family.resonance3}</Text>:null}
+            {selectedBonus.resonanceTiers.map(tier=>{const active=selectedMeta?resonanceForFamilyV1(state,selectedMeta.familyId).resonance>=tier.rank:false;return <Text key={tier.rank} style={[s.meta,active&&{color:C.good}]}>{(active?'✓ ':'○ ')+tier.label+' · '+tier.description}</Text>;})}
           </View>:null}
           {selectedRaw?<Text style={s.meta}>{p('Unrefined — refine before socketing.')}</Text>:null}
           {protectedGem?<Text style={[s.meta,{color:C.warning}]}>{p('★ Protected: remove Favorite and Lock before selling or dismantling.')}</Text>:null}

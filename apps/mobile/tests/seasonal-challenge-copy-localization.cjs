@@ -5,11 +5,11 @@ const ts=require('../node_modules/typescript');
 require.extensions['.ts']=(module,filename)=>module._compile(ts.transpileModule(
  fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}
 ).outputText,filename);
-const {SUPPORTED_LANGUAGES}=require('../src/i18n/languages.ts');
+const {SUPPORTED_LANGUAGES:ALL_LANGUAGES}=require('../src/i18n/languages.ts'),SUPPORTED_LANGUAGES=ALL_LANGUAGES.filter(l=>l!=='id'); // dictionary locale: indonesian-localization.cjs
 const {seasonalChallengeRows,seasonalChallengeText,seasonalChallengeName,seasonalChallengeDescription}=require('../src/i18n/seasonal-challenge-copy.ts');
 const {QUEST_RARITIES}=require('../src/core/seasonal-quests.ts');
 const lang=['en','de','es','nl','it','fr','ru','tr'];
-assert.deepEqual([...SUPPORTED_LANGUAGES],lang,'eight existing selectable languages');
+assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'),lang,'eight existing selectable languages');
 const archivedNames=['Hold the Line','Iron Ration','Marching Vigil','Roadwarden Survey','Light the Way','Mercy in Motion','Dawn Patrol','Safe Passage','Predator’s Circuit','Edge of Mastery','The Long Hunt','Forward Scout','Steel Discipline','Unbroken Wall','Chain of Command','Sunlamp Offering','Cartographer’s Eye','Break Their Line','Runic Survey','Steps Unseen','Stone and Storm'];
 const names=['Field Patrol','Gathering Run','Crafting Orders','Trail Survey','Faith Practice','Kitchen Duties','Alchemist Orders','Forge Work','Tailoring Commission','Enchanter Practice','Boss Hunt','Festival Service'];
 const templates=['Defeat {n} monsters this period.','Complete {n} gathering actions this period.','Complete {n} crafts this period.','Complete {n} exploration route actions this period.','Complete {n} Faith practices this period.','Complete {n} Cooking recipes this period.','Complete {n} Alchemy recipes this period.','Complete {n} Smithing recipes this period.','Complete {n} Tailoring recipes this period.','Complete {n} Enchanting recipes this period.','Defeat {n} bosses this period.','Claim {n} completed event objective this period.'];

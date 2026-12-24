@@ -385,8 +385,8 @@ var EVENT_IDENTITY_COPY = {
   EVT_UNIT_007: { activeName: "Veil Rend", activeDescription: "A shadow strike with strong finishing pressure against weakened enemies.", activeKind: "damage", activeValue: 1.08, passiveKind: "execute", passiveValue: 0.07, passiveDescription: "Veil Hunter: dangerous against low-health targets.", bondName: "Deep Gloom", bondKind: "execute", bondValue: 0.03, bondDescription: "Bond 10 sharpens Veil Hound finishers." },
   EVT_UNIT_008: { activeName: "Hollow Ward", activeDescription: "Raises a heavy ward that reduces incoming pressure and protects the front line.", activeKind: "damage_reduction", activeValue: 0.07, passiveKind: "damage_reduction", passiveValue: 0.04, passiveDescription: "Hollow Armor: steadier mitigation during prolonged fights.", bondName: "Unbroken Ward", bondKind: "damage_reduction", bondValue: 0.03, bondDescription: "Bond 10 strengthens Hollow Knightling mitigation." },
   EVT_UNIT_011: { activeName: "Lantern Grace", activeDescription: "Restores the weakest ally and briefly accelerates recovery cadence.", activeKind: "utility", activeValue: 0.05, passiveKind: "haste", passiveValue: 0.025, passiveDescription: "Wardlight: slightly faster support cadence.", bondName: "Last Lantern", bondKind: "utility", bondValue: 0.04, bondDescription: "Bond 10 strengthens Lantern Keeper restorative support." },
-  EVT_UNIT_009: { activeName: "Frostbell Cycle", activeDescription: "Heals the lowest-HP ally below 80% HP and reduces damage taken by 2.5% for 4s.", activeKind: "heal", activeValue: 0.05, passiveKind: "cooldown_reduction", passiveValue: 0.12, passiveDescription: "Winter Cadence: 12% shorter base cooldown; +1% companion haste in standalone combat.", bondName: "Grand Bell", bondKind: "heal", bondValue: 0.04, bondDescription: "Grand Bell: +4% Frostbell Cycle healing." },
-  EVT_UNIT_012: { activeName: "Rimeshard Mark", activeDescription: "Claw strike; the target takes 2.5% more damage for 5s.", activeKind: "damage", activeValue: 1.06, passiveKind: "haste", passiveValue: 0.01, passiveDescription: "Aurora Pursuit: +1% companion haste in standalone combat.", bondName: "Shattering Trail", bondKind: "damage", bondValue: 0.03, bondDescription: "Shattering Trail: +3% Rimeshard Mark damage." },
+  EVT_UNIT_009: { activeName: "Frostbell Cycle", activeDescription: "Heals the lowest-HP ally below 80% HP and reduces damage taken by 2.5% for 4s.", activeKind: "heal", activeValue: 0.05, passiveKind: "cooldown_reduction", passiveValue: 0.12, passiveDescription: "Winter Cadence: 12% shorter base cooldown; +1% companion Speed in standalone combat.", bondName: "Grand Bell", bondKind: "heal", bondValue: 0.04, bondDescription: "Grand Bell: +4% Frostbell Cycle healing." },
+  EVT_UNIT_012: { activeName: "Rimeshard Mark", activeDescription: "Claw strike; the target takes 2.5% more damage for 5s.", activeKind: "damage", activeValue: 1.06, passiveKind: "haste", passiveValue: 0.01, passiveDescription: "Aurora Pursuit: +1% companion Speed in standalone combat.", bondName: "Shattering Trail", bondKind: "damage", bondValue: 0.03, bondDescription: "Shattering Trail: +3% Rimeshard Mark damage." },
   EVT_UNIT_013: { activeName: "Hearthguard Aegis", activeDescription: "Shields the owner (self in standalone combat) and reflects 10% of absorbed damage.", activeKind: "shield", activeValue: 0.052, passiveKind: "damage_reduction", passiveValue: 0.01, passiveDescription: "Woolen Bulwark: +1% companion defense in standalone combat.", bondName: "Hearthbound Vow", bondKind: "shield", bondValue: 0.04, bondDescription: "Hearthbound Vow: +4% shield strength and +5 percentage points of absorbed-damage reflection." },
   EVT_UNIT_010: { activeName: "Caravan Formation", activeDescription: "A flexible restorative support pulse with modest defensive and tempo advantages.", activeKind: "utility", activeValue: 0.05, passiveKind: "haste", passiveValue: 0.02, passiveDescription: "Roadwise: slightly faster support cadence.", bondName: "Long Road", bondKind: "cooldown_reduction", bondValue: 0.04, bondDescription: "Bond 10 shortens Caravan Sentinel support cycles." }
 };
@@ -569,7 +569,7 @@ var ASTERFALL_COMPANIONS = [
   { id: "UNIT_002", name: "Runebound Sentry", description: "Smooths solo and boss damage spikes.", archetype: "Guardian", role: "tank", rarity: "standard", origin: ASTER, unlockRequirements: [req("achievement", "Defeat 100 Old Mines enemies", "OLD_MINES_KILLS", 100)], baseStats: { hp: 260, power: 14, defense: 24, attackSpeed: 2.6 }, activeAbility: ability("UABL_002", "Rune Brace", "Shields the owner and briefly reduces damage taken; part of the shield reflects hits.", 24, "Owner", "shield", 0.06, 1e-3), passiveAbility: passive("damage_reduction", 0.02, "Runic Guard: Rune Brace adds short-duration damage protection."), bondTrait: trait("BOND_002", "Carved Shelter", "shield", 0.04, "Bond 10 strengthens Rune Brace and its shield reflection."), ascensionMaterialId: "RUNEBOUND_CORE" },
   { id: "UNIT_003", name: "Silverbrook Sprite", description: "Small restorative and tempo support.", archetype: "Support", role: "support", rarity: "standard", origin: ASTER, unlockRequirements: [req("skill_level", "Reach Fishing 8", "fishing", 8), req("collection", "Fish at both early Silverbrook pools", "SILVERBROOK_NODES", 2)], baseStats: { hp: 150, power: 12, defense: 10, attackSpeed: 2.2 }, activeAbility: ability("UABL_003", "Silver Current", "Restores the weakest ally and adds a short regeneration effect.", 24, "Lowest-HP ally", "heal", 0.04, 1e-3), passiveAbility: passive("heal", 5e-3, "Flowing Current: healing continues briefly after the initial pulse."), bondTrait: trait("BOND_003", "Deep Current", "heal", 0.05, "Bond 10 strengthens Silver Current healing."), ascensionMaterialId: "WISP_DUST" },
   { id: "UNIT_004", name: "Briarhorn Cub", description: "Durable-target pressure through mild defense shred.", archetype: "Bruiser", role: "damage", rarity: "rare", origin: ASTER, unlockRequirements: [req("monster_mastery", "Reach Forest Troll Mastery 20", "FOREST_TROLL", 20)], baseStats: { hp: 230, power: 25, defense: 18, attackSpeed: 2.4 }, activeAbility: ability("UABL_004", "Briar Charge", "Strikes and briefly exposes the enemy to additional incoming damage.", 20, "Priority target", "damage", 1.2, 6e-3, { secondaryValue: 0.035, durationSeconds: 5 }), passiveAbility: passive("defense_shred", 0.035, "Barkbreaker: Briar Charge makes a struck enemy more vulnerable for 5 seconds."), bondTrait: trait("BOND_004", "Rootbreaker", "damage", 0.04, "Bond 10 further increases Briar Charge damage."), ascensionMaterialId: "THORN_SAP" },
-  { id: "UNIT_005", name: "Lantern Wisp", description: "Interrupt-focused co-op helper.", archetype: "Disruptor", role: "support", rarity: "rare", origin: ASTER, unlockRequirements: [req("monster_mastery", "Reach Lantern Wretch Mastery 20", "LANTERN_WRETCH", 20)], baseStats: { hp: 145, power: 18, defense: 11, attackSpeed: 2 }, activeAbility: ability("UABL_005", "Lantern Snuff", "Interrupts an interruptible enemy cast; deals damage in companion-only combat.", 24, "Casting enemy", "interrupt", 0.55, 4e-3), passiveAbility: passive("haste", 0.015, "Flicker Sense: a small owner Haste bonus remains useful even when enemies cannot be interrupted."), bondTrait: trait("BOND_005", "Afterglow", "cooldown_reduction", 0.06, "Bond 10 shortens the Lantern Snuff cooldown."), ascensionMaterialId: "LANTERNSTEEL_SHARD" },
+  { id: "UNIT_005", name: "Lantern Wisp", description: "Interrupt-focused co-op helper.", archetype: "Disruptor", role: "support", rarity: "rare", origin: ASTER, unlockRequirements: [req("monster_mastery", "Reach Lantern Wretch Mastery 20", "LANTERN_WRETCH", 20)], baseStats: { hp: 145, power: 18, defense: 11, attackSpeed: 2 }, activeAbility: ability("UABL_005", "Lantern Snuff", "Interrupts an interruptible enemy cast; deals damage in companion-only combat.", 24, "Casting enemy", "interrupt", 0.55, 4e-3), passiveAbility: passive("haste", 0.015, "Flicker Sense: a small owner Speed bonus remains useful even when enemies cannot be interrupted."), bondTrait: trait("BOND_005", "Afterglow", "cooldown_reduction", 0.06, "Bond 10 shortens the Lantern Snuff cooldown."), ascensionMaterialId: "LANTERNSTEEL_SHARD" },
   { id: "UNIT_006", name: "Oathbound Page", description: "Boss-progression defensive companion.", archetype: "Guardian", role: "tank", rarity: "rare", origin: ASTER, unlockRequirements: [req("boss_kills", "Defeat The Fallen Knight once", "FALLEN_KNIGHT", 1)], baseStats: { hp: 290, power: 16, defense: 25, attackSpeed: 2.8 }, activeAbility: ability("UABL_006", "Page's Vow", "Creates a protective barrier and briefly reduces incoming damage.", 24, "Owner", "shield", 0.05, 1e-3), passiveAbility: passive("damage_reduction", 0.03, "Oathkeeper: the active vow briefly reinforces the owner after shielding."), bondTrait: trait("BOND_006", "Renewed Vow", "shield", 0.05, "Bond 10 improves the strength of every Vow shield."), ascensionMaterialId: "OATHGLASS_SHARD" },
   { id: "UNIT_007", name: "Gloamknife Shade", description: "Fast rare-target cleanup and execute pressure.", archetype: "Assassin", role: "damage", rarity: "elite", origin: ASTER, unlockRequirements: [req("monster_mastery", "Reach Gloam Mite Mastery 20", "GLOAM_MITE", 20)], baseStats: { hp: 155, power: 29, defense: 10, attackSpeed: 1.7 }, activeAbility: ability("UABL_007", "Gloamstep", "A decisive strike with bonus damage below 30% enemy HP.", 20, "Priority target", "damage", 1.45, 5e-3, { secondaryValue: 0.1 }), passiveAbility: passive("execute", 0.1, "Veiled Edge: Gloamstep is particularly effective against wounded targets.", "target_hp_below_30"), bondTrait: trait("BOND_007", "Final Shadow", "execute", 0.05, "Bond 10 adds another finishing bonus to Gloamstep."), ascensionMaterialId: "GLOAM_DUST" },
   { id: "UNIT_008", name: "Dawnwing", description: "Long-form group sustain.", archetype: "Support", role: "support", rarity: "elite", origin: ASTER, unlockRequirements: [req("skill_level", "Reach Faith 30", "faith", 30)], baseStats: { hp: 180, power: 14, defense: 14, attackSpeed: 2.3 }, activeAbility: ability("UABL_008", "Dawn Pinion", "Protects a low-HP ally and removes damaging periodic effects.", 24, "Lowest-HP ally", "shield", 0.04, 1e-3), passiveAbility: passive("cleanse", 1, "Warm Light: Dawn Pinion can remove damage-over-time effects from its protected ally."), bondTrait: trait("BOND_008", "Second Dawn", "shield", 0.06, "Bond 10 strengthens Dawn Pinion shielding."), ascensionMaterialId: "OATHGLASS_FRAGMENT" },
@@ -807,8 +807,8 @@ var MOBILE_GEM_FAMILIES_V1 = [
   { familyId: "effect_renewal", name: "Renewal", kind: "effect", category: "support", values: vals(0.01, 0.0125, 0.015, 0.0175, 0.02), unit: "effect", description: "Direct healing leaves a small heal-over-time effect.", resonance2: "Renewal lasts longer and heals more.", resonance3: "Two Renewals may coexist on a target.", recommendedClasses: ["DAWNKEEPER"], sources: ["Choir Caverns"] },
   { familyId: "effect_shared_resolve", name: "Shared Resolve", kind: "effect", category: "support", values: vals(25e-4, 3e-3, 35e-4, 4e-3, 5e-3), unit: "effect", description: "Buffing or shielding another player grants temporary healing and shielding strength.", resonance2: "Shared Resolve lasts longer.", resonance3: "Maximum stacks becomes 3.", recommendedClasses: ["DAWNKEEPER", "STONECALLER"], sources: ["Choir Caverns"] },
   { familyId: "effect_sustenance", name: "Sustenance", kind: "effect", category: "hybrid", values: vals(15e-4, 2e-3, 25e-4, 3e-3, 35e-4), unit: "effect", description: "Defeating enemies restores a small amount of Max HP.", resonance2: "Elite and Champion kills restore triple.", resonance3: "Excess healing becomes a small barrier.", recommendedClasses: ["DREADGUARD"], sources: ["Saffron Gate", "Whitepine Hunt"] },
-  { familyId: "effect_battle_rhythm", name: "Battle Rhythm", kind: "effect", category: "hybrid", values: vals(5e-3, 65e-4, 8e-3, 95e-4, 0.011), unit: "effect", description: "Alternating offensive and defensive/support abilities empowers the next opposite category.", resonance2: "The alternation window becomes longer.", resonance3: "Successful alternation briefly grants temporary Speed.", recommendedClasses: ["IRONWARDEN", "DAWNKEEPER"], sources: ["Choir Caverns"] },
-  { familyId: "effect_flow", name: "Flow", kind: "effect", category: "hybrid", values: vals(1e-3, 15e-4, 2e-3, 25e-4, 3e-3), unit: "effect", description: "Using different abilities consecutively builds temporary Speed.", resonance2: "Maximum Flow stacks becomes 4.", resonance3: "Flow decays one stack at a time.", recommendedClasses: ["HEXWEAVER", "KNIFE_DANCER", "DAWNKEEPER"], legacyEffect: "combat_speed", sources: ["Buried Observatory", "Party Contracts"] },
+  { familyId: "effect_battle_rhythm", name: "Battle Rhythm", kind: "effect", category: "hybrid", values: vals(5e-3, 65e-4, 8e-3, 95e-4, 0.011), unit: "effect", description: "Alternating between offense and defense/support empowers your next opposite ability.", resonance2: "Alternation window is longer.", resonance3: "Successful alternation grants a burst of bonus Speed.", recommendedClasses: ["IRONWARDEN", "DAWNKEEPER"], sources: ["Choir Caverns"] },
+  { familyId: "effect_flow", name: "Flow", kind: "effect", category: "hybrid", values: vals(1e-3, 15e-4, 2e-3, 25e-4, 3e-3), unit: "effect", description: "Using different abilities in a row builds temporary Speed stacks.", resonance2: "Maximum Speed stacks becomes 4.", resonance3: "Speed stacks fade one at a time instead of all at once.", recommendedClasses: ["HEXWEAVER", "KNIFE_DANCER", "DAWNKEEPER"], legacyEffect: "combat_speed", sources: ["Buried Observatory", "Party Contracts"] },
   { familyId: "effect_opportunist", name: "Opportunist", kind: "effect", category: "hybrid", values: vals(7e-3, 9e-3, 0.011, 0.013, 0.015), unit: "effect", description: "Applying a new Mark/debuff/control effect empowers the next direct hit.", resonance2: "Per-target cooldown becomes shorter.", resonance3: "A critical empowered hit extends the triggering effect once.", recommendedClasses: ["HEXWEAVER", "WAYFINDER"], sources: ["Mirage Basin", "Mirage Well", "Party Contracts"] }
 ];
 var RAW_GEM_ITEMS_V1 = MOBILE_GEM_FAMILIES_V1.flatMap((family) => [1, 2, 3, 4, 5].map((grade) => ({
@@ -1110,9 +1110,9 @@ var GEM_FAMILIES_V2 = [
     category: "hybrid",
     values: vals2(4e-3, 5e-3, 6e-3, 75e-4, 9e-3),
     unit: "effect",
-    description: "Using varied abilities builds temporary Speed. Alternating offense and defense empowers the next opposite ability.",
-    resonance2: "More temporary Speed stacks and longer alternation window.",
-    resonance3: "Stacks decay one at a time. Alternation grants bonus temporary Speed.",
+    description: "Using different abilities in a row builds temporary Speed stacks. Alternating between offense and defense/support empowers your next opposite ability.",
+    resonance2: "Maximum Speed stacks becomes 4. Alternation window is longer.",
+    resonance3: "Speed stacks fade one at a time instead of all at once. Successful alternation grants a burst of bonus Speed.",
     recommendedClasses: ["IRONWARDEN", "DAWNKEEPER", "HEXWEAVER", "KNIFE_DANCER"],
     mergedFrom: ["effect_battle_rhythm", "effect_flow"],
     sources: ["Choir Caverns", "Buried Observatory", "Party Contracts", "Dungeon Marks Shop (Grade I)"]
@@ -43069,7 +43069,7 @@ var GUILD_COMPONENT_CRAFTING_RELEASED = true;
 var GUILD_COMPONENT_RECIPES = [
   { id: "GUILD_FORGE_TIMBER", name: "Prepare Reinforced Timber", skillId: "smithing", level: 4, xp: 220, gold: 150, seconds: 75, repeatableTraining: true, inputs: [{ itemId: "COPPER_INGOT", quantity: 15 }, { itemId: "GREENWOOD_LOG", quantity: 10 }], output: { itemId: "GUILD_REINFORCED_TIMBER", quantity: 1 } },
   { id: "GUILD_FORGE_KEYSTONE", name: "Forge Mason's Keystone", skillId: "smithing", level: 18, xp: 560, gold: 475, seconds: 140, repeatableTraining: true, inputs: [{ itemId: "ASTER_IRON_INGOT", quantity: 10 }, { itemId: "IRONWOOD_LOG", quantity: 15 }], output: { itemId: "GUILD_MASONS_KEYSTONE", quantity: 1 } },
-  { id: "GUILD_FORGE_RIVETS", name: "Forge Rivet Crate", skillId: "smithing", level: 35, xp: 1120, gold: 1450, seconds: 260, repeatableTraining: true, inputs: [{ itemId: "OATHSTONE_INGOT", quantity: 10 }, { itemId: "OATHGLASS_SHARD", quantity: 5 }, { itemId: "FALLEN_RIVET", quantity: 3 }, { itemId: "LANTERNSTEEL_SHARD", quantity: 2 }], output: { itemId: "GUILD_FORGED_RIVETS", quantity: 1 } },
+  { id: "GUILD_FORGE_RIVETS", name: "Forge Rivet Crate", skillId: "smithing", level: 35, xp: 1120, gold: 1450, seconds: 260, repeatableTraining: true, inputs: [{ itemId: "OATHSTONE_INGOT", quantity: 10 }, { itemId: "OATHGLASS_SHARD", quantity: 5 }, { itemId: "FALLEN_RIVET", quantity: 3 }, { itemId: "LANTERNSTEEL_SHARD", quantity: 2 }, { itemId: "GLOAM_DUST", quantity: 3 }, { itemId: "OATHGLASS_FRAGMENT", quantity: 1 }], output: { itemId: "GUILD_FORGED_RIVETS", quantity: 1 } },
   { id: "GUILD_FORGE_HINGES", name: "Forge Fortification Hinges", skillId: "smithing", level: 60, xp: 2900, gold: 5e3, seconds: 570, repeatableTraining: true, inputs: [{ itemId: "FROSTIRON_INGOT", quantity: 10 }, { itemId: "WHITEPINE_LOG", quantity: 10 }], output: { itemId: "GUILD_FORTIFICATION_HINGES", quantity: 1 } },
   { id: "GUILD_TAILOR_BANNERWEAVE", name: "Weave Bannerweave Cloth", skillId: "tailoring", level: 4, xp: 200, gold: 125, seconds: 75, repeatableTraining: true, inputs: [{ itemId: "MOSS_FIBER", quantity: 25 }, { itemId: "BOAR_HIDE", quantity: 10 }], output: { itemId: "GUILD_BANNERWEAVE", quantity: 1 } },
   { id: "GUILD_TAILOR_DYE", name: "Prepare Heraldic Dye", skillId: "tailoring", level: 18, xp: 550, gold: 450, seconds: 140, repeatableTraining: true, inputs: [{ itemId: "WOLF_PELT", quantity: 15 }, { itemId: "THORN_SAP", quantity: 5 }], output: { itemId: "GUILD_HERALDIC_DYE", quantity: 1 } },
@@ -43782,12 +43782,12 @@ var EQ2_MONSTER_DROPS = {
   MOSS_RAT: [{ itemId: "EQ2_MOSS_RAT_PELT", chance: 0.45, min: 1, max: 1 }],
   ROADSIDE_BOAR: [{ itemId: "EQ2_MOSS_RAT_PELT", chance: 0.2, min: 1, max: 1 }],
   VENOM_WEAVER: [{ itemId: "EQ2_THORN_FIBRE", chance: 0.3, min: 1, max: 2 }],
-  SUNSCAR_SCORPION: [{ itemId: "EQ2_SUNSCAR_SCALE", chance: 0.4, min: 1, max: 1 }, { itemId: "EQ2_SUNSCAR_HIDE", chance: 0.3, min: 1, max: 1 }],
+  SUNSCAR_SCORPION: [{ itemId: "EQ2_SUNSCAR_SCALE", chance: 0.22, min: 1, max: 1 }, { itemId: "EQ2_SUNSCAR_HIDE", chance: 0.3, min: 1, max: 1 }],
   SAFFRON_MARAUDER: [{ itemId: "EQ2_ASH_FEATHER", chance: 0.35, min: 1, max: 1 }, { itemId: "EQ2_SUNSCAR_HIDE", chance: 0.3, min: 1, max: 1 }],
   DUSTVEIL_RUNNER: [{ itemId: "EQ2_ASH_FEATHER", chance: 0.35, min: 1, max: 1 }, { itemId: "EQ2_SUNSCAR_HIDE", chance: 0.4, min: 1, max: 1 }],
   DUNE_ORACLE: [{ itemId: "EQ2_MIRAGE_ESSENCE", chance: 0.2, min: 1, max: 1 }],
-  GLASS_DUNE_STRIDER: [{ itemId: "EQ2_SUNSCAR_SCALE", chance: 0.4, min: 1, max: 1 }],
-  SANDPLATE_JUGGERNAUT: [{ itemId: "EQ2_SUNSCAR_SCALE", chance: 0.45, min: 1, max: 2 }],
+  GLASS_DUNE_STRIDER: [{ itemId: "EQ2_SUNSCAR_SCALE", chance: 0.22, min: 1, max: 1 }],
+  SANDPLATE_JUGGERNAUT: [{ itemId: "EQ2_SUNSCAR_SCALE", chance: 0.24, min: 1, max: 1 }],
   MIRAGE_SHADE: [{ itemId: "EQ2_MIRAGE_ESSENCE", chance: 0.35, min: 1, max: 1 }],
   PRISM_HEXER: [{ itemId: "EQ2_MIRAGE_ESSENCE", chance: 0.35, min: 1, max: 1 }],
   GLASSBOUND_SENTINEL: [{ itemId: "EQ2_GLASSBOUND_PLATE", chance: 0.35, min: 1, max: 1 }],
@@ -43884,37 +43884,41 @@ var recipe = (potionId, level, seconds, xp, gold, inputs, suffix = "") => ({
   output: { itemId: potionId, quantity: 1 }
 });
 var ALCHEMY_RECIPES = [
-  recipe("DEWLEAF_DRAUGHT", 1, 60, 60, 4, [{ itemId: "DEWLEAF", quantity: 2 }]),
-  recipe("VIGOR_TONIC", 1, 75, 115, 8, [{ itemId: "DEWLEAF", quantity: 4 }]),
-  recipe("WARD_TONIC", 1, 90, 195, 12, [{ itemId: "DEWLEAF", quantity: 5 }]),
-  recipe("HARMONY_TONIC", 1, 100, 220, 14, [{ itemId: "DEWLEAF", quantity: 6 }]),
-  recipe("RIVERHEART_DRAUGHT", 25, 105, 315, 18, [{ itemId: "RIVER_MINT", quantity: 5 }]),
-  recipe("GREATER_VIGOR_TONIC", 25, 120, 475, 28, [{ itemId: "RIVER_MINT", quantity: 3 }, { itemId: "IRONBLOOM", quantity: 2 }]),
-  recipe("GREATER_WARD_TONIC", 25, 135, 700, 40, [{ itemId: "IRONBLOOM", quantity: 3 }, { itemId: "RIVER_MINT", quantity: 3 }]),
-  recipe("GREATER_HARMONY_TONIC", 25, 145, 760, 46, [{ itemId: "RIVER_MINT", quantity: 3 }, { itemId: "IRONBLOOM", quantity: 4 }]),
-  recipe("OATHBLOOM_DRAUGHT", 60, 150, 1075, 60, [{ itemId: "DEWLEAF", quantity: 4 }, { itemId: "OATHBLOSSOM", quantity: 2 }]),
-  recipe("OATH_VIGOR_TONIC", 60, 165, 1550, 90, [{ itemId: "CAVELICHEN", quantity: 3 }, { itemId: "OATHBLOSSOM", quantity: 3 }]),
-  recipe("OATH_WARD_TONIC", 60, 180, 2e3, 120, [{ itemId: "CROWN_SAGE", quantity: 3 }, { itemId: "OATHBLOSSOM", quantity: 3 }]),
-  recipe("OATH_HARMONY_TONIC", 60, 190, 2150, 135, [{ itemId: "CROWN_SAGE", quantity: 4 }, { itemId: "OATHBLOSSOM", quantity: 3 }]),
-  recipe("GREATER_VIGOR_TONIC", 25, 132, 550, 32, [{ itemId: "SUNSCALE", quantity: 2 }, { itemId: "RIVER_MINT", quantity: 2 }], "_SUNSCAR"),
-  recipe("OATH_VIGOR_TONIC", 60, 174, 1700, 98, [{ itemId: "WINTERMINT", quantity: 2 }, { itemId: "OATHBLOSSOM", quantity: 2 }], "_FROSTMARCH"),
-  recipe("OATH_WARD_TONIC", 60, 190, 2150, 128, [{ itemId: "ASHEN_MYRRH", quantity: 2 }, { itemId: "FROSTBLOOM", quantity: 2 }], "_ASHLANDS"),
+  recipe("DEWLEAF_DRAUGHT", 1, 60, 85, 5, [{ itemId: "DEWLEAF", quantity: 3 }]),
+  recipe("VIGOR_TONIC", 1, 75, 160, 11, [{ itemId: "DEWLEAF", quantity: 6 }]),
+  recipe("WARD_TONIC", 1, 90, 275, 16, [{ itemId: "DEWLEAF", quantity: 7 }]),
+  recipe("HARMONY_TONIC", 1, 100, 310, 19, [{ itemId: "DEWLEAF", quantity: 9 }]),
+  recipe("RIVERHEART_DRAUGHT", 25, 105, 440, 24, [{ itemId: "RIVER_MINT", quantity: 7 }]),
+  recipe("GREATER_VIGOR_TONIC", 25, 120, 665, 38, [{ itemId: "RIVER_MINT", quantity: 5 }, { itemId: "IRONBLOOM", quantity: 3 }, { itemId: "GLOAM_DUST", quantity: 1 }]),
+  recipe("GREATER_WARD_TONIC", 25, 135, 980, 54, [{ itemId: "IRONBLOOM", quantity: 5 }, { itemId: "RIVER_MINT", quantity: 4 }, { itemId: "GLOAM_DUST", quantity: 1 }]),
+  recipe("GREATER_HARMONY_TONIC", 25, 145, 1065, 62, [{ itemId: "RIVER_MINT", quantity: 4 }, { itemId: "IRONBLOOM", quantity: 6 }, { itemId: "GLOAM_DUST", quantity: 1 }]),
+  recipe("OATHBLOOM_DRAUGHT", 60, 150, 1500, 80, [{ itemId: "DEWLEAF", quantity: 6 }, { itemId: "OATHBLOSSOM", quantity: 3 }]),
+  recipe("OATH_VIGOR_TONIC", 60, 165, 2170, 120, [{ itemId: "CAVELICHEN", quantity: 5 }, { itemId: "OATHBLOSSOM", quantity: 4 }]),
+  recipe("OATH_WARD_TONIC", 60, 180, 2800, 160, [{ itemId: "CROWN_SAGE", quantity: 4 }, { itemId: "OATHBLOSSOM", quantity: 5 }]),
+  recipe("OATH_HARMONY_TONIC", 60, 190, 3010, 180, [{ itemId: "CROWN_SAGE", quantity: 6 }, { itemId: "OATHBLOSSOM", quantity: 4 }]),
+  recipe("GREATER_VIGOR_TONIC", 25, 132, 770, 42, [{ itemId: "SUNSCALE", quantity: 3 }, { itemId: "RIVER_MINT", quantity: 3 }, { itemId: "GLOAM_DUST", quantity: 1 }], "_SUNSCAR"),
+  recipe("OATH_VIGOR_TONIC", 60, 174, 2380, 130, [{ itemId: "WINTERMINT", quantity: 3 }, { itemId: "OATHBLOSSOM", quantity: 3 }], "_FROSTMARCH"),
+  recipe("OATH_WARD_TONIC", 60, 190, 3010, 170, [{ itemId: "ASHEN_MYRRH", quantity: 3 }, { itemId: "FROSTBLOOM", quantity: 3 }], "_ASHLANDS"),
   { id: "BREW_VERDANT_BINDING_RESIN", name: "Verdant Binding Resin", skillId: "alchemy", level: 1, seconds: 90, xp: 95, gold: 18, inputs: [{ itemId: "DEWLEAF", quantity: 5 }, { itemId: "MOSS_FIBER", quantity: 12 }, { itemId: "WISP_DUST", quantity: 3 }, { itemId: "ASTERFALL_BOTANICAL_ESSENCE", quantity: 1 }], output: { itemId: "VERDANT_BINDING_RESIN", quantity: 1 } },
   // Five-resin optional batch: 20% less rare Essence, modestly more common supplies; no XP or time shortcut.
   { id: "BREW_VERDANT_BINDING_RESIN_BULK", name: "Bulk Verdant Binding Resin", skillId: "alchemy", level: 1, seconds: 450, xp: 475, gold: 91, inputs: [{ itemId: "DEWLEAF", quantity: 35 }, { itemId: "MOSS_FIBER", quantity: 60 }, { itemId: "WISP_DUST", quantity: 20 }, { itemId: "ASTERFALL_BOTANICAL_ESSENCE", quantity: 4 }], output: { itemId: "VERDANT_BINDING_RESIN", quantity: 5 } },
   // Available at the start of T2: all inputs come from Ironwood hunts or woodcutting, without backtracking to Greenfields.
   { id: "BREW_IRONWOOD_BINDING_RESIN", name: "Ironwood Binding Resin", skillId: "alchemy", level: 8, seconds: 115, xp: 200, gold: 35, inputs: [{ itemId: "IRONWOOD_LOG", quantity: 6 }, { itemId: "THORN_SAP", quantity: 6 }, { itemId: "IRONWOOD_FANG", quantity: 2 }], output: { itemId: "IRONWOOD_BINDING_RESIN", quantity: 1 } },
-  { id: "BREW_OATHGLASS_SOLVENT", name: "Oathglass Solvent", skillId: "alchemy", level: 20, seconds: 135, xp: 420, gold: 55, inputs: [{ itemId: "IRONBLOOM", quantity: 4 }, { itemId: "OATHGLASS_SHARD", quantity: 4 }, { itemId: "ECHO_QUARTZ", quantity: 2 }, { itemId: "ASTERFALL_BOTANICAL_ESSENCE", quantity: 1 }], output: { itemId: "OATHGLASS_SOLVENT", quantity: 1 } },
+  { id: "BREW_OATHGLASS_SOLVENT", name: "Oathglass Solvent", skillId: "alchemy", level: 20, seconds: 135, xp: 420, gold: 55, inputs: [{ itemId: "IRONBLOOM", quantity: 4 }, { itemId: "OATHGLASS_SHARD", quantity: 4 }, { itemId: "ECHO_QUARTZ", quantity: 2 }, { itemId: "GLOAM_DUST", quantity: 3 }, { itemId: "ASTERFALL_BOTANICAL_ESSENCE", quantity: 1 }], output: { itemId: "OATHGLASS_SOLVENT", quantity: 1 } },
   // T3 can be assembled entirely from the first Sunscar monster and local gathering.
   { id: "BREW_SUNSCAR_DUNE_BINDER", name: "Dune Binding Resin", skillId: "alchemy", level: 20, seconds: 135, xp: 360, gold: 60, inputs: [{ itemId: "DUNEWOOD", quantity: 4 }, { itemId: "SUNSCALE", quantity: 2 }, { itemId: "SUNSTONE_ORE", quantity: 3 }], output: { itemId: "SUNSCAR_DUNE_BINDER", quantity: 1 } },
   // T4 needs the level-40 Glassbound Sentinel; no King's Road trophies are mandatory.
-  { id: "BREW_GLASSBOUND_BINDER", name: "Glassbound Binding Resin", skillId: "alchemy", level: 34, seconds: 160, xp: 700, gold: 95, inputs: [{ itemId: "SUNSTONE_ORE", quantity: 4 }, { itemId: "ASTRAL_SCRIPT", quantity: 1 }, { itemId: "GLASSBOUND_CORE", quantity: 1 }], output: { itemId: "GLASSBOUND_BINDER", quantity: 1 } },
+  { id: "BREW_GLASSBOUND_BINDER", name: "Glassbound Binding Resin", skillId: "alchemy", level: 34, seconds: 160, xp: 700, gold: 95, inputs: [{ itemId: "SUNSTONE_ORE", quantity: 4 }, { itemId: "ASTRAL_SCRIPT", quantity: 1 }, { itemId: "GLASSBOUND_CORE", quantity: 1 }, { itemId: "OATHGLASS_FRAGMENT", quantity: 1 }], output: { itemId: "GLASSBOUND_BINDER", quantity: 1 } },
   // Legacy Oathglass Solvent remains valuable without being mandatory for T3 or T4.
-  { id: "REFINE_OATHGLASS_TO_DUNE_BINDER", name: "Refine Oathglass into Dune Binder", skillId: "alchemy", level: 20, seconds: 140, xp: 360, gold: 60, inputs: [{ itemId: "OATHGLASS_SOLVENT", quantity: 1 }, { itemId: "DUNEWOOD", quantity: 3 }, { itemId: "AMBERGLASS", quantity: 1 }], output: { itemId: "SUNSCAR_DUNE_BINDER", quantity: 1 } },
-  { id: "REFINE_OATHGLASS_TO_GLASSBOUND_BINDER", name: "Refine Oathglass into Glassbound Binder", skillId: "alchemy", level: 34, seconds: 160, xp: 700, gold: 95, inputs: [{ itemId: "OATHGLASS_SOLVENT", quantity: 1 }, { itemId: "SUNSTONE_ORE", quantity: 4 }, { itemId: "GLASSBOUND_CORE", quantity: 1 }], output: { itemId: "GLASSBOUND_BINDER", quantity: 1 } },
+  { id: "REFINE_OATHGLASS_TO_DUNE_BINDER", name: "Refine Oathglass into Dune Binder", skillId: "alchemy", level: 20, seconds: 140, xp: 360, gold: 60, inputs: [{ itemId: "OATHGLASS_SOLVENT", quantity: 1 }, { itemId: "DUNEWOOD", quantity: 3 }, { itemId: "AMBERGLASS", quantity: 1 }, { itemId: "GLOAM_DUST", quantity: 2 }], output: { itemId: "SUNSCAR_DUNE_BINDER", quantity: 1 } },
+  { id: "REFINE_OATHGLASS_TO_GLASSBOUND_BINDER", name: "Refine Oathglass into Glassbound Binder", skillId: "alchemy", level: 34, seconds: 160, xp: 700, gold: 95, inputs: [{ itemId: "OATHGLASS_SOLVENT", quantity: 1 }, { itemId: "SUNSTONE_ORE", quantity: 4 }, { itemId: "GLASSBOUND_CORE", quantity: 1 }, { itemId: "OATHGLASS_FRAGMENT", quantity: 1 }], output: { itemId: "GLASSBOUND_BINDER", quantity: 1 } },
   { id: "BREW_SUNFUSED_FIXATIVE", name: "Sunfused Fixative", skillId: "alchemy", level: 49, seconds: 165, xp: 950, gold: 110, inputs: [{ itemId: "SUNSCALE", quantity: 3 }, { itemId: "AMBERGLASS", quantity: 2 }, { itemId: "SCORPION_VENOM", quantity: 2 }], output: { itemId: "SUNFUSED_FIXATIVE", quantity: 1 } },
   { id: "BREW_RIMEWARD_DISTILLATE", name: "Rimeward Distillate", skillId: "alchemy", level: 76, seconds: 195, xp: 1750, gold: 220, inputs: [{ itemId: "WINTERMINT", quantity: 3 }, { itemId: "RIMEGLASS", quantity: 2 }, { itemId: "RIME_RESIN", quantity: 3 }], output: { itemId: "RIMEWARD_DISTILLATE", quantity: 1 } },
   { id: "BREW_CINDERHEART_ELIXIR", name: "Cinderheart Elixir", skillId: "alchemy", level: 96, seconds: 225, xp: 3e3, gold: 420, inputs: [{ itemId: "ASHEN_MYRRH", quantity: 4 }, { itemId: "BLACKGLASS_CORE", quantity: 2 }, { itemId: "CINDER_HEART", quantity: 1 }], output: { itemId: "CINDERHEART_ELIXIR", quantity: 1 } },
+  // Late-game sinks for Asterfall essences that accumulate once early equipment demand is met.
+  { id: "CONCENTRATE_BOTANICAL_ESSENCE", name: "Concentrated Botanical Essence", skillId: "alchemy", level: 25, seconds: 120, xp: 280, gold: 40, inputs: [{ itemId: "ASTERFALL_BOTANICAL_ESSENCE", quantity: 5 }], output: { itemId: "SUNSCAR_BOTANICAL_ESSENCE", quantity: 1 } },
+  { id: "REFINE_MINERAL_ESSENCE", name: "Refined Mineral Core", skillId: "alchemy", level: 25, seconds: 130, xp: 320, gold: 50, inputs: [{ itemId: "ASTERFALL_MINERAL_ESSENCE", quantity: 5 }], output: { itemId: "TEMPERING_CORE", quantity: 1 } },
+  { id: "DISTILL_ASTERFALL_ESSENCES", name: "Asterfall Essence Distillation", skillId: "alchemy", level: 10, seconds: 90, xp: 150, gold: 25, inputs: [{ itemId: "ASTERFALL_BOTANICAL_ESSENCE", quantity: 3 }, { itemId: "ASTERFALL_MINERAL_ESSENCE", quantity: 3 }], output: { itemId: "GEM_DUST", quantity: 4 } },
   // Equipment 2.0 alchemical components (Wisp Polish, Dune Resin, Winter Oil, Venom-Treated Grip).
   ...EQ2_ALCHEMY_RECIPES
 ].map((recipe2) => {
@@ -43927,7 +43931,7 @@ var ALCHEMY_RECIPES = [
     gold: increasedCraftingGoldCost(recipe2.gold) * costMultiplier,
     inputs: [
       ...recipe2.inputs.map((input) => ({ ...input, quantity: input.quantity * costMultiplier })),
-      ...isTonic ? [{ itemId: "HOLY_WATER", quantity: 3 }, { itemId: "TEMPERING_DUST", quantity: 2 }] : []
+      ...isTonic ? [{ itemId: "HOLY_WATER", quantity: 3 }, { itemId: "TEMPERING_DUST", quantity: 4 }] : []
     ]
   };
 });
@@ -44265,7 +44269,7 @@ var EQUIPMENT_V2_SETS = [
     "bonuses": [
       {
         "pieces": 2,
-        "affix": "potency",
+        "affix": "abilityDamage",
         "percent": 1
       }
     ]
@@ -44368,7 +44372,7 @@ var EQUIPMENT_V2_SETS = [
     "bonuses": [
       {
         "pieces": 2,
-        "affix": "potency",
+        "affix": "abilityDamage",
         "percent": 1.5
       },
       {
@@ -44409,7 +44413,7 @@ var EQUIPMENT_V2_SETS = [
       },
       {
         "pieces": 3,
-        "affix": "tenacity",
+        "affix": "armor",
         "percent": 1.5
       }
     ]
@@ -44481,7 +44485,7 @@ var EQUIPMENT_V2_SETS = [
       },
       {
         "pieces": 3,
-        "affix": "potency",
+        "affix": "abilityDamage",
         "percent": 2
       }
     ]
@@ -44548,7 +44552,7 @@ var EQUIPMENT_V2_SETS = [
     "bonuses": [
       {
         "pieces": 2,
-        "affix": "tenacity",
+        "affix": "armor",
         "percent": 1.5
       }
     ]
@@ -44651,12 +44655,12 @@ var EQUIPMENT_V2_SETS = [
     "bonuses": [
       {
         "pieces": 2,
-        "affix": "potency",
+        "affix": "abilityDamage",
         "percent": 2.5
       },
       {
         "pieces": 4,
-        "affix": "healingPower",
+        "affix": "abilityDamage",
         "percent": 2
       }
     ]
@@ -45223,7 +45227,7 @@ var BASE_ITEMS = [
   { id: "SUNSTONE_ORE", name: "Sunstone Ore", type: "material", value: 65 },
   { id: "AMBERGLASS", name: "Amberglass", type: "material", value: 180, rarity: "uncommon" },
   { id: "ASTRAL_SCRIPT", name: "Astral Script", type: "material", value: 420, rarity: "rare" },
-  { id: "GLASSBOUND_CORE", name: "Glassbound Core", type: "material", value: 540, rarity: "rare", passive: "A crystalline heart recovered from late-Sunscar Glassbound Sentinels." },
+  { id: "GLASSBOUND_CORE", name: "Glassbound Core", type: "material", value: 360, rarity: "rare", passive: "A crystalline heart recovered from late-Sunscar Glassbound Sentinels." },
   { id: "FROSTIRON", name: "Frostiron", type: "material", value: 150 },
   { id: "BLACKGLASS_ORE", name: "Blackglass Ore", type: "material", value: 240, rarity: "rare" },
   { id: "RIMEGLASS", name: "Rimeglass", type: "material", value: 430, rarity: "rare" },
@@ -45270,7 +45274,7 @@ var BASE_ITEMS = [
   { id: "IRONWOOD_FANG", name: "Ironwood Fang", type: "material", value: 28 },
   { id: "THORN_SAP", name: "Thorn Sap", type: "material", value: 20 },
   { id: "TROLL_HIDE", name: "Troll Hide", type: "material", value: 42 },
-  { id: "OATHGLASS_SHARD", name: "Oathglass Shard", type: "material", value: 85 },
+  { id: "OATHGLASS_SHARD", name: "Oathglass Shard", type: "material", value: 55 },
   { id: "ECHO_TOUCHED_PELT", name: "Echo-Touched Pelt", type: "material", value: 50 },
   { id: "TORN_OATHCLOTH", name: "Torn Oathcloth", type: "material", value: 30 },
   { id: "LANTERNSTEEL_SHARD", name: "Lanternsteel Shard", type: "material", value: 50 },
@@ -45280,7 +45284,7 @@ var BASE_ITEMS = [
   { id: "REGENT_SIGIL", name: "Regent Sigil", type: "material", value: 850, rarity: "legendary" },
   { id: "FALLEN_RIVET", name: "Fallen Rivet", type: "material", value: 35 },
   { id: "ECHO_QUARTZ", name: "Echo Quartz", type: "material", value: 85 },
-  { id: "OATHGLASS_FRAGMENT", name: "Oathglass Fragment", type: "material", value: 50 },
+  { id: "OATHGLASS_FRAGMENT", name: "Oathglass Fragment", type: "material", value: 30 },
   { id: "GLOAM_DUST", name: "Gloam Dust", type: "material", value: 35 },
   { id: "EVENT_BONDBLOOM", name: "Event Bondbloom", type: "material", value: 175 },
   { id: "RUNEBOUND_CORE", name: "Runebound Core", type: "material", value: 150 },
@@ -45344,32 +45348,32 @@ var MONSTERS_RAW = [
   { id: "FIELD_WISP", name: "Field Wisp", level: 2, hp: 36, attack: 6, defense: 2, xp: 18, gold: 1, secondsPerKill: 8, unlockLevel: 2, zone: "Greenfields", drops: [{ itemId: "WISP_DUST", chance: 0.36, min: 1, max: 1 }] },
   { id: "ROADSIDE_BOAR", name: "Roadside Boar", level: 4, hp: 58, attack: 8, defense: 4, xp: 29, gold: 2, secondsPerKill: 10, unlockLevel: 4, zone: "Greenfields", drops: [{ itemId: "BOAR_HIDE", chance: 0.5, min: 1, max: 2 }] },
   { id: "SILVERFIN_SWARM", name: "Silverfin Swarm", level: 5, hp: 66, attack: 9, defense: 4, xp: 34, gold: 2, secondsPerKill: 10, unlockLevel: 5, zone: "Silverbrook", drops: [{ itemId: "SILVERFIN", chance: 0.6, min: 1, max: 2 }, { itemId: "WISP_DUST", chance: 0.12, min: 1, max: 1 }] },
-  { id: "IRONWOOD_WOLF", name: "Ironwood Wolf", level: 7, hp: 96, attack: 12, defense: 7, xp: 48, gold: 3, secondsPerKill: 12, unlockLevel: 7, zone: "Ironwood Forest", drops: [{ itemId: "WOLF_PELT", chance: 0.48, min: 1, max: 1 }, { itemId: "IRONWOOD_FANG", chance: 0.14, min: 1, max: 1 }, { itemId: "BOAR_HIDE", chance: 0.2, min: 1, max: 1 }] },
-  { id: "VENOM_WEAVER", name: "Venom Weaver", level: 8, hp: 108, attack: 14, defense: 6, xp: 55, gold: 4, secondsPerKill: 13, unlockLevel: 8, zone: "Ironwood Forest", drops: [{ itemId: "THORN_SAP", chance: 0.3, min: 1, max: 1 }, { itemId: "MOSS_FIBER", chance: 0.28, min: 1, max: 2 }] },
-  { id: "THORNLING", name: "Thornling", level: 10, hp: 138, attack: 16, defense: 9, xp: 72, gold: 4, secondsPerKill: 15, unlockLevel: 10, zone: "Ironwood Forest", drops: [{ itemId: "THORN_SAP", chance: 0.42, min: 1, max: 2 }, { itemId: "BP_ASTER_IRON_HATCHET", chance: 0.016, min: 1, max: 1 }] },
-  { id: "BRIAR_HUSK", name: "Briar Husk", level: 11, hp: 154, attack: 18, defense: 10, xp: 82, gold: 5, secondsPerKill: 16, unlockLevel: 11, zone: "Ironwood Forest", drops: [{ itemId: "THORN_SAP", chance: 0.38, min: 1, max: 2 }, { itemId: "GREENWOOD_LOG", chance: 0.24, min: 1, max: 2 }] },
+  { id: "IRONWOOD_WOLF", name: "Ironwood Wolf", level: 7, hp: 96, attack: 12, defense: 7, xp: 48, gold: 3, secondsPerKill: 12, unlockLevel: 7, zone: "Ironwood Forest", drops: [{ itemId: "WOLF_PELT", chance: 0.48, min: 1, max: 1 }, { itemId: "IRONWOOD_FANG", chance: 0.07, min: 1, max: 1 }, { itemId: "BOAR_HIDE", chance: 0.2, min: 1, max: 1 }] },
+  { id: "VENOM_WEAVER", name: "Venom Weaver", level: 8, hp: 108, attack: 14, defense: 6, xp: 55, gold: 4, secondsPerKill: 13, unlockLevel: 8, zone: "Ironwood Forest", drops: [{ itemId: "THORN_SAP", chance: 0.18, min: 1, max: 1 }, { itemId: "MOSS_FIBER", chance: 0.28, min: 1, max: 2 }] },
+  { id: "THORNLING", name: "Thornling", level: 10, hp: 138, attack: 16, defense: 9, xp: 72, gold: 4, secondsPerKill: 15, unlockLevel: 10, zone: "Ironwood Forest", drops: [{ itemId: "THORN_SAP", chance: 0.26, min: 1, max: 2 }, { itemId: "BP_ASTER_IRON_HATCHET", chance: 0.016, min: 1, max: 1 }] },
+  { id: "BRIAR_HUSK", name: "Briar Husk", level: 11, hp: 154, attack: 18, defense: 10, xp: 82, gold: 5, secondsPerKill: 16, unlockLevel: 11, zone: "Ironwood Forest", drops: [{ itemId: "THORN_SAP", chance: 0.22, min: 1, max: 2 }, { itemId: "GREENWOOD_LOG", chance: 0.24, min: 1, max: 2 }] },
   { id: "MIRE_HERON", name: "Mire Heron", level: 12, hp: 166, attack: 19, defense: 9, xp: 91, gold: 5, secondsPerKill: 16, unlockLevel: 12, zone: "Silverbrook", drops: [{ itemId: "RIVER_EEL", chance: 0.35, min: 1, max: 1 }, { itemId: "WISP_DUST", chance: 0.22, min: 1, max: 1 }, { itemId: "BP_IRONWOOD_ROD", chance: 0.015, min: 1, max: 1 }] },
-  { id: "FOREST_TROLL", name: "Forest Troll", level: 14, hp: 215, attack: 23, defense: 13, xp: 118, gold: 7, secondsPerKill: 19, unlockLevel: 14, zone: "Ironwood Forest", drops: [{ itemId: "TROLL_HIDE", chance: 0.32, min: 1, max: 1 }, { itemId: "WOLF_PELT", chance: 0.24, min: 1, max: 1 }, { itemId: "IRONWOOD_FANG", chance: 0.12, min: 1, max: 1 }] },
-  { id: "ANCIENT_TREANT", name: "Ancient Treant", level: 15, hp: 242, attack: 24, defense: 15, xp: 132, gold: 8, secondsPerKill: 20, unlockLevel: 15, zone: "Ironwood Forest", drops: [{ itemId: "IRONWOOD_LOG", chance: 0.52, min: 1, max: 2 }, { itemId: "THORN_SAP", chance: 0.3, min: 1, max: 1 }] },
+  { id: "FOREST_TROLL", name: "Forest Troll", level: 14, hp: 215, attack: 23, defense: 13, xp: 118, gold: 7, secondsPerKill: 19, unlockLevel: 14, zone: "Ironwood Forest", drops: [{ itemId: "TROLL_HIDE", chance: 0.32, min: 1, max: 1 }, { itemId: "WOLF_PELT", chance: 0.24, min: 1, max: 1 }, { itemId: "IRONWOOD_FANG", chance: 0.06, min: 1, max: 1 }] },
+  { id: "ANCIENT_TREANT", name: "Ancient Treant", level: 15, hp: 242, attack: 24, defense: 15, xp: 132, gold: 8, secondsPerKill: 20, unlockLevel: 15, zone: "Ironwood Forest", drops: [{ itemId: "IRONWOOD_LOG", chance: 0.52, min: 1, max: 2 }, { itemId: "THORN_SAP", chance: 0.18, min: 1, max: 1 }] },
   { id: "CAVE_SKITTER", name: "Cave Skitter", level: 16, hp: 255, attack: 26, defense: 14, xp: 145, gold: 8, secondsPerKill: 20, unlockLevel: 16, zone: "Old Mines", drops: [{ itemId: "ASTER_IRON_ORE", chance: 0.16, min: 1, max: 1 }, { itemId: "BP_ASTER_IRON_PICKAXE", chance: 0.017, min: 1, max: 1 }] },
   { id: "IRONBACK_MOLE", name: "Ironback Mole", level: 17, hp: 280, attack: 27, defense: 18, xp: 158, gold: 9, secondsPerKill: 21, unlockLevel: 17, zone: "Old Mines", drops: [{ itemId: "ASTER_IRON_ORE", chance: 0.4, min: 1, max: 2 }, { itemId: "COPPER_ORE", chance: 0.3, min: 1, max: 2 }] },
-  { id: "ECHO_BAT", name: "Echo Bat", level: 18, hp: 290, attack: 29, defense: 14, xp: 170, gold: 10, secondsPerKill: 21, unlockLevel: 18, zone: "Old Mines", drops: [{ itemId: "WISP_DUST", chance: 0.35, min: 1, max: 2 }, { itemId: "OATHGLASS_SHARD", chance: 0.05, min: 1, max: 1 }] },
-  { id: "RUNEBOUND_MINER", name: "Runebound Miner", level: 19, hp: 320, attack: 31, defense: 18, xp: 185, gold: 11, secondsPerKill: 22, unlockLevel: 19, zone: "Old Mines", drops: [{ itemId: "ASTER_IRON_ORE", chance: 0.42, min: 1, max: 2 }, { itemId: "OATHGLASS_SHARD", chance: 0.08, min: 1, max: 1 }, { itemId: "ECHO_QUARTZ", chance: 0.12, min: 1, max: 1 }, { itemId: "RUNEBOUND_CORE", chance: 0.08, min: 1, max: 1 }] },
-  { id: "GLOAM_MITE", name: "Gloam Mite", level: 20, hp: 335, attack: 33, defense: 18, xp: 198, gold: 12, secondsPerKill: 23, unlockLevel: 20, zone: "Greenfields", drops: [{ itemId: "WISP_DUST", chance: 0.32, min: 1, max: 2 }, { itemId: "MOSS_FIBER", chance: 0.28, min: 1, max: 2 }, { itemId: "GLOAM_DUST", chance: 0.24, min: 1, max: 1 }] },
-  { id: "LANTERN_WRETCH", name: "Lantern Wretch", level: 21, hp: 365, attack: 35, defense: 19, xp: 216, gold: 13, secondsPerKill: 24, unlockLevel: 20, zone: "King's Road", drops: [{ itemId: "WISP_DUST", chance: 0.4, min: 1, max: 2 }, { itemId: "OATHGLASS_SHARD", chance: 0.1, min: 1, max: 1 }, { itemId: "LANTERNSTEEL_SHARD", chance: 0.18, min: 1, max: 1 }] },
-  { id: "DROWNED_PILGRIM", name: "Drowned Pilgrim", level: 22, hp: 390, attack: 36, defense: 21, xp: 232, gold: 14, secondsPerKill: 25, unlockLevel: 22, zone: "Silverbrook", drops: [{ itemId: "RIVER_EEL", chance: 0.28, min: 1, max: 1 }, { itemId: "OATHGLASS_SHARD", chance: 0.12, min: 1, max: 1 }, { itemId: "BP_OATHSCALE_ROD", chance: 0.01, min: 1, max: 1 }] },
-  { id: "OATHBOUND_SQUIRE", name: "Oathbound Squire", level: 22, hp: 405, attack: 37, defense: 22, xp: 240, gold: 14, secondsPerKill: 25, unlockLevel: 22, zone: "King's Road", drops: [{ itemId: "OATHGLASS_SHARD", chance: 0.18, min: 1, max: 1 }, { itemId: "TORN_OATHCLOTH", chance: 0.2, min: 1, max: 1 }, { itemId: "FALLEN_RIVET", chance: 0.2, min: 1, max: 1 }, { itemId: "TROLL_HIDE", chance: 0.18, min: 1, max: 1 }, { itemId: "IRONWOOD_FANG", chance: 0.18, min: 1, max: 1 }] },
-  { id: "BANNER_SHADE", name: "Banner Shade", level: 23, hp: 435, attack: 39, defense: 22, xp: 258, gold: 15, secondsPerKill: 26, unlockLevel: 23, zone: "King's Road", drops: [{ itemId: "OATHGLASS_SHARD", chance: 0.22, min: 1, max: 1 }, { itemId: "TORN_OATHCLOTH", chance: 0.28, min: 1, max: 1 }, { itemId: "BANNER_ASH", chance: 0.28, min: 1, max: 2 }, { itemId: "LANTERNSTEEL_SHARD", chance: 0.1, min: 1, max: 1 }, { itemId: "GLOAM_DUST", chance: 0.18, min: 1, max: 1 }, { itemId: "WOLF_PELT", chance: 0.28, min: 1, max: 1 }, { itemId: "THORN_SAP", chance: 0.24, min: 1, max: 1 }] },
-  { id: "FALLEN_SENTINEL", name: "Fallen Sentinel", level: 24, hp: 475, attack: 42, defense: 25, xp: 282, gold: 17, secondsPerKill: 28, unlockLevel: 24, zone: "King's Road", drops: [{ itemId: "OATHGLASS_SHARD", chance: 0.28, min: 1, max: 1 }, { itemId: "ECHO_TOUCHED_PELT", chance: 0.12, min: 1, max: 1 }, { itemId: "TORN_OATHCLOTH", chance: 0.32, min: 1, max: 2 }, { itemId: "LANTERNSTEEL_SHARD", chance: 0.18, min: 1, max: 1 }, { itemId: "FALLEN_RIVET", chance: 0.28, min: 1, max: 2 }, { itemId: "RUNEBOUND_CORE", chance: 0.12, min: 1, max: 1 }, { itemId: "TROLL_HIDE", chance: 0.2, min: 1, max: 1 }, { itemId: "BP_OATHSTONE_PICKAXE", chance: 0.013, min: 1, max: 1 }] },
-  { id: "OATHGLASS_REVENANT", name: "Oathglass Revenant", level: 25, hp: 540, attack: 45, defense: 28, xp: 315, gold: 18, secondsPerKill: 30, unlockLevel: 25, zone: "King's Road", drops: [{ itemId: "OATHGLASS_SHARD", chance: 0.34, min: 1, max: 2 }, { itemId: "OATHGLASS_FRAGMENT", chance: 0.2, min: 1, max: 1 }, { itemId: "ECHO_QUARTZ", chance: 0.15, min: 1, max: 1 }, { itemId: "ECHO_TOUCHED_PELT", chance: 0.18, min: 1, max: 1 }, { itemId: "TORN_OATHCLOTH", chance: 0.35, min: 1, max: 2 }, { itemId: "WOLF_PELT", chance: 0.25, min: 1, max: 1 }, { itemId: "IRONWOOD_FANG", chance: 0.16, min: 1, max: 1 }, { itemId: "BP_OATHSTONE_HATCHET", chance: 0.012, min: 1, max: 1 }] },
-  { id: "SUNSCAR_SCORPION", name: "Sunscar Scorpion", level: 28, hp: 610, attack: 52, defense: 31, xp: 350, gold: 21, secondsPerKill: 31, unlockLevel: 26, zone: "Saffron Gate", drops: [{ itemId: "SUNSTONE_ORE", chance: 0.34, min: 1, max: 2 }, { itemId: "DUNEWOOD", chance: 0.38, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.24, min: 1, max: 1 }, { itemId: "SCORPION_VENOM", chance: 0.14, min: 1, max: 1 }, { itemId: "AMBERGLASS", chance: 0.09, min: 1, max: 1 }] },
-  { id: "DUNE_ORACLE", name: "Dune Oracle", level: 33, hp: 760, attack: 61, defense: 36, xp: 438, gold: 27, secondsPerKill: 35, unlockLevel: 31, zone: "Scorchwind Flats", drops: [{ itemId: "AMBERGLASS", chance: 0.48, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.37, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.1, min: 1, max: 1 }, { itemId: "DUNEWOOD", chance: 0.1, min: 1, max: 2 }, { itemId: "SWIFT_SIGIL", chance: 3e-3, min: 1, max: 1 }] },
-  { id: "GLASSBOUND_SENTINEL", name: "Glassbound Sentinel", level: 40, hp: 980, attack: 74, defense: 45, xp: 560, gold: 35, secondsPerKill: 40, unlockLevel: 38, zone: "Mirage Basin", drops: [{ itemId: "SUNSTONE_ORE", chance: 0.48, min: 1, max: 2 }, { itemId: "GLASSBOUND_CORE", chance: 0.49, min: 1, max: 1 }, { itemId: "AMBERGLASS", chance: 0.2, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.12, min: 1, max: 1 }] },
-  { id: "SAFFRON_MARAUDER", name: "Saffron Marauder", level: 30, hp: 670, attack: 56, defense: 33, xp: 388, gold: 23, secondsPerKill: 33, unlockLevel: 29, zone: "Saffron Gate", drops: [{ itemId: "DUNEWOOD", chance: 0.52, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.13, min: 1, max: 1 }] },
-  { id: "GLASS_DUNE_STRIDER", name: "Glass Dune Strider", level: 35, hp: 815, attack: 66, defense: 38, xp: 474, gold: 29, secondsPerKill: 36, unlockLevel: 34, zone: "Scorchwind Flats", drops: [{ itemId: "SUNSTONE_ORE", chance: 0.51, min: 1, max: 2 }, { itemId: "AMBERGLASS", chance: 0.12, min: 1, max: 1 }, { itemId: "SCORPION_VENOM", chance: 0.04, min: 1, max: 1 }] },
-  { id: "MIRAGE_SHADE", name: "Mirage Shade", level: 38, hp: 905, attack: 72, defense: 41, xp: 521, gold: 32, secondsPerKill: 39, unlockLevel: 36, zone: "Mirage Basin", drops: [{ itemId: "AMBERGLASS", chance: 0.38, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.21, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.06, min: 1, max: 1 }] },
+  { id: "ECHO_BAT", name: "Echo Bat", level: 18, hp: 290, attack: 29, defense: 14, xp: 170, gold: 10, secondsPerKill: 21, unlockLevel: 18, zone: "Old Mines", drops: [{ itemId: "WISP_DUST", chance: 0.18, min: 1, max: 1 }, { itemId: "OATHGLASS_SHARD", chance: 0.02, min: 1, max: 1 }] },
+  { id: "RUNEBOUND_MINER", name: "Runebound Miner", level: 19, hp: 320, attack: 31, defense: 18, xp: 185, gold: 11, secondsPerKill: 22, unlockLevel: 19, zone: "Old Mines", drops: [{ itemId: "ASTER_IRON_ORE", chance: 0.42, min: 1, max: 2 }, { itemId: "OATHGLASS_SHARD", chance: 0.04, min: 1, max: 1 }, { itemId: "ECHO_QUARTZ", chance: 0.12, min: 1, max: 1 }, { itemId: "RUNEBOUND_CORE", chance: 0.08, min: 1, max: 1 }] },
+  { id: "GLOAM_MITE", name: "Gloam Mite", level: 20, hp: 335, attack: 33, defense: 18, xp: 198, gold: 12, secondsPerKill: 23, unlockLevel: 20, zone: "Greenfields", drops: [{ itemId: "WISP_DUST", chance: 0.16, min: 1, max: 1 }, { itemId: "MOSS_FIBER", chance: 0.28, min: 1, max: 2 }, { itemId: "GLOAM_DUST", chance: 0.12, min: 1, max: 1 }] },
+  { id: "LANTERN_WRETCH", name: "Lantern Wretch", level: 21, hp: 365, attack: 35, defense: 19, xp: 216, gold: 13, secondsPerKill: 24, unlockLevel: 20, zone: "King's Road", drops: [{ itemId: "WISP_DUST", chance: 0.2, min: 1, max: 1 }, { itemId: "OATHGLASS_SHARD", chance: 0.05, min: 1, max: 1 }, { itemId: "LANTERNSTEEL_SHARD", chance: 0.18, min: 1, max: 1 }] },
+  { id: "DROWNED_PILGRIM", name: "Drowned Pilgrim", level: 22, hp: 390, attack: 36, defense: 21, xp: 232, gold: 14, secondsPerKill: 25, unlockLevel: 22, zone: "Silverbrook", drops: [{ itemId: "RIVER_EEL", chance: 0.28, min: 1, max: 1 }, { itemId: "OATHGLASS_SHARD", chance: 0.06, min: 1, max: 1 }, { itemId: "BP_OATHSCALE_ROD", chance: 0.01, min: 1, max: 1 }] },
+  { id: "OATHBOUND_SQUIRE", name: "Oathbound Squire", level: 22, hp: 405, attack: 37, defense: 22, xp: 240, gold: 14, secondsPerKill: 25, unlockLevel: 22, zone: "King's Road", drops: [{ itemId: "OATHGLASS_SHARD", chance: 0.09, min: 1, max: 1 }, { itemId: "TORN_OATHCLOTH", chance: 0.2, min: 1, max: 1 }, { itemId: "FALLEN_RIVET", chance: 0.2, min: 1, max: 1 }, { itemId: "TROLL_HIDE", chance: 0.18, min: 1, max: 1 }, { itemId: "IRONWOOD_FANG", chance: 0.09, min: 1, max: 1 }] },
+  { id: "BANNER_SHADE", name: "Banner Shade", level: 23, hp: 435, attack: 39, defense: 22, xp: 258, gold: 15, secondsPerKill: 26, unlockLevel: 23, zone: "King's Road", drops: [{ itemId: "OATHGLASS_SHARD", chance: 0.11, min: 1, max: 1 }, { itemId: "TORN_OATHCLOTH", chance: 0.28, min: 1, max: 1 }, { itemId: "BANNER_ASH", chance: 0.28, min: 1, max: 2 }, { itemId: "LANTERNSTEEL_SHARD", chance: 0.1, min: 1, max: 1 }, { itemId: "GLOAM_DUST", chance: 0.09, min: 1, max: 1 }, { itemId: "WOLF_PELT", chance: 0.28, min: 1, max: 1 }, { itemId: "THORN_SAP", chance: 0.14, min: 1, max: 1 }] },
+  { id: "FALLEN_SENTINEL", name: "Fallen Sentinel", level: 24, hp: 475, attack: 42, defense: 25, xp: 282, gold: 17, secondsPerKill: 28, unlockLevel: 24, zone: "King's Road", drops: [{ itemId: "OATHGLASS_SHARD", chance: 0.14, min: 1, max: 1 }, { itemId: "ECHO_TOUCHED_PELT", chance: 0.12, min: 1, max: 1 }, { itemId: "TORN_OATHCLOTH", chance: 0.32, min: 1, max: 2 }, { itemId: "LANTERNSTEEL_SHARD", chance: 0.18, min: 1, max: 1 }, { itemId: "FALLEN_RIVET", chance: 0.28, min: 1, max: 2 }, { itemId: "RUNEBOUND_CORE", chance: 0.12, min: 1, max: 1 }, { itemId: "TROLL_HIDE", chance: 0.2, min: 1, max: 1 }, { itemId: "BP_OATHSTONE_PICKAXE", chance: 0.013, min: 1, max: 1 }] },
+  { id: "OATHGLASS_REVENANT", name: "Oathglass Revenant", level: 25, hp: 540, attack: 45, defense: 28, xp: 315, gold: 18, secondsPerKill: 30, unlockLevel: 25, zone: "King's Road", drops: [{ itemId: "OATHGLASS_SHARD", chance: 0.17, min: 1, max: 1 }, { itemId: "OATHGLASS_FRAGMENT", chance: 0.1, min: 1, max: 1 }, { itemId: "ECHO_QUARTZ", chance: 0.15, min: 1, max: 1 }, { itemId: "ECHO_TOUCHED_PELT", chance: 0.18, min: 1, max: 1 }, { itemId: "TORN_OATHCLOTH", chance: 0.35, min: 1, max: 2 }, { itemId: "WOLF_PELT", chance: 0.25, min: 1, max: 1 }, { itemId: "IRONWOOD_FANG", chance: 0.08, min: 1, max: 1 }, { itemId: "BP_OATHSTONE_HATCHET", chance: 0.012, min: 1, max: 1 }] },
+  { id: "SUNSCAR_SCORPION", name: "Sunscar Scorpion", level: 28, hp: 610, attack: 52, defense: 31, xp: 350, gold: 21, secondsPerKill: 31, unlockLevel: 26, zone: "Saffron Gate", drops: [{ itemId: "SUNSTONE_ORE", chance: 0.34, min: 1, max: 2 }, { itemId: "DUNEWOOD", chance: 0.38, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.14, min: 1, max: 1 }, { itemId: "SCORPION_VENOM", chance: 0.08, min: 1, max: 1 }, { itemId: "AMBERGLASS", chance: 0.09, min: 1, max: 1 }] },
+  { id: "DUNE_ORACLE", name: "Dune Oracle", level: 33, hp: 760, attack: 61, defense: 36, xp: 438, gold: 27, secondsPerKill: 35, unlockLevel: 31, zone: "Scorchwind Flats", drops: [{ itemId: "AMBERGLASS", chance: 0.48, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.22, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.1, min: 1, max: 1 }, { itemId: "DUNEWOOD", chance: 0.1, min: 1, max: 2 }, { itemId: "SWIFT_SIGIL", chance: 3e-3, min: 1, max: 1 }] },
+  { id: "GLASSBOUND_SENTINEL", name: "Glassbound Sentinel", level: 40, hp: 980, attack: 74, defense: 45, xp: 560, gold: 35, secondsPerKill: 40, unlockLevel: 38, zone: "Mirage Basin", drops: [{ itemId: "SUNSTONE_ORE", chance: 0.48, min: 1, max: 2 }, { itemId: "GLASSBOUND_CORE", chance: 0.26, min: 1, max: 1 }, { itemId: "AMBERGLASS", chance: 0.2, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.12, min: 1, max: 1 }] },
+  { id: "SAFFRON_MARAUDER", name: "Saffron Marauder", level: 30, hp: 670, attack: 56, defense: 33, xp: 388, gold: 23, secondsPerKill: 33, unlockLevel: 29, zone: "Saffron Gate", drops: [{ itemId: "DUNEWOOD", chance: 0.52, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.08, min: 1, max: 1 }] },
+  { id: "GLASS_DUNE_STRIDER", name: "Glass Dune Strider", level: 35, hp: 815, attack: 66, defense: 38, xp: 474, gold: 29, secondsPerKill: 36, unlockLevel: 34, zone: "Scorchwind Flats", drops: [{ itemId: "SUNSTONE_ORE", chance: 0.51, min: 1, max: 2 }, { itemId: "AMBERGLASS", chance: 0.12, min: 1, max: 1 }, { itemId: "SCORPION_VENOM", chance: 0.02, min: 1, max: 1 }] },
+  { id: "MIRAGE_SHADE", name: "Mirage Shade", level: 38, hp: 905, attack: 72, defense: 41, xp: 521, gold: 32, secondsPerKill: 39, unlockLevel: 36, zone: "Mirage Basin", drops: [{ itemId: "AMBERGLASS", chance: 0.38, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.12, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.06, min: 1, max: 1 }] },
   { id: "OBSERVATORY_KEEPER", name: "Observatory Keeper", level: 42, hp: 1090, attack: 79, defense: 50, xp: 622, gold: 38, secondsPerKill: 43, unlockLevel: 41, zone: "Tyrant's Crown", drops: [{ itemId: "ASTRAL_SCRIPT", chance: 0.43, min: 1, max: 1 }, { itemId: "AMBERGLASS", chance: 0.3, min: 1, max: 1 }] },
-  { id: "ROYAL_SANDGUARD", name: "Royal Sandguard", level: 45, hp: 1240, attack: 87, defense: 58, xp: 705, gold: 43, secondsPerKill: 47, unlockLevel: 44, zone: "Tyrant's Crown", drops: [{ itemId: "SUNSTONE_ORE", chance: 0.51, min: 1, max: 2 }, { itemId: "GLASSBOUND_CORE", chance: 0.25, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.08, min: 1, max: 1 }] },
+  { id: "ROYAL_SANDGUARD", name: "Royal Sandguard", level: 45, hp: 1240, attack: 87, defense: 58, xp: 705, gold: 43, secondsPerKill: 47, unlockLevel: 44, zone: "Tyrant's Crown", drops: [{ itemId: "SUNSTONE_ORE", chance: 0.51, min: 1, max: 2 }, { itemId: "GLASSBOUND_CORE", chance: 0.12, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.08, min: 1, max: 1 }] },
   { id: "FROSTWOLF", name: "Frostwolf", level: 48, hp: 1220, attack: 88, defense: 55, xp: 710, gold: 43, secondsPerKill: 44, unlockLevel: 46, zone: "Thawgate", drops: [{ itemId: "FROSTIRON", chance: 0.42, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.08, min: 1, max: 1 }, { itemId: "RIME_RESIN", chance: 0.06, min: 1, max: 1 }, { itemId: "BP_FROSTIRON_HATCHET", chance: 8e-3, min: 1, max: 1 }] },
   { id: "BELLWRAITH", name: "Bellwraith", level: 56, hp: 1580, attack: 106, defense: 68, xp: 920, gold: 55, secondsPerKill: 50, unlockLevel: 53, zone: "Whitepine Reach", drops: [{ itemId: "RIMEGLASS", chance: 0.36, min: 1, max: 2 }, { itemId: "CHOIR_BLOOM", chance: 0.1, min: 1, max: 1 }, { itemId: "BP_FROSTIRON_PICKAXE", chance: 9e-3, min: 1, max: 1 }] },
   { id: "CHOIR_HUNTER", name: "Choir Hunter", level: 66, hp: 2050, attack: 132, defense: 82, xp: 1180, gold: 70, secondsPerKill: 58, unlockLevel: 63, zone: "Wyrmspine", drops: [{ itemId: "BP_DAWNFORGED_ROD", chance: 8e-3, min: 1, max: 1 }, { itemId: "FROSTIRON", chance: 0.5, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.28, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.12, min: 1, max: 1 }, { itemId: "BULWARK_SIGIL", chance: 3e-3, min: 1, max: 1 }] },
@@ -45381,10 +45385,10 @@ var MONSTERS_RAW = [
   { id: "BLACKGLASS_MIRELING", name: "Blackglass Mireling", level: 72, hp: 2480, attack: 154, defense: 96, xp: 1450, gold: 86, secondsPerKill: 63, unlockLevel: 71, zone: "Ashlands", drops: [{ itemId: "BANNER_ASH", chance: 0.42, min: 1, max: 2 }, { itemId: "BLACKGLASS_CORE", chance: 0.08, min: 1, max: 1 }, { itemId: "RIMEGLASS", chance: 0.12, min: 1, max: 1 }] },
   { id: "CINDER_TITAN", name: "Cinder Titan", level: 80, hp: 3200, attack: 185, defense: 118, xp: 1840, gold: 108, secondsPerKill: 72, unlockLevel: 78, zone: "Ashlands", drops: [{ itemId: "SUNSTONE_ORE", chance: 0.34, min: 1, max: 2 }, { itemId: "CINDER_HEART", chance: 0.08, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.2, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.16, min: 1, max: 1 }, { itemId: "BOSSBANE_SIGIL", chance: 25e-4, min: 1, max: 1 }] },
   { id: "ASHEN_REVENANT", name: "Ashen Revenant", level: 88, hp: 4100, attack: 224, defense: 142, xp: 2320, gold: 136, secondsPerKill: 82, unlockLevel: 86, zone: "Ashlands", drops: [{ itemId: "BANNER_ASH", chance: 0.55, min: 1, max: 2 }, { itemId: "CINDER_HEART", chance: 0.1, min: 1, max: 1 }, { itemId: "REGENT_SIGIL", chance: 0.04, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.28, min: 1, max: 1 }, { itemId: "RIMEGLASS", chance: 0.22, min: 1, max: 1 }] },
-  { id: "DUSTVEIL_RUNNER", name: "Dustveil Runner", level: 32, hp: 750, attack: 67, defense: 33, xp: 450, gold: 28, secondsPerKill: 34, unlockLevel: 31, zone: "Saffron Gate", drops: [{ itemId: "DUNEWOOD", chance: 0.3, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.48, min: 1, max: 1 }] },
-  { id: "SANDPLATE_JUGGERNAUT", name: "Sandplate Juggernaut", level: 39, hp: 1060, attack: 77, defense: 63, xp: 630, gold: 39, secondsPerKill: 42, unlockLevel: 38, zone: "Scorchwind Flats", drops: [{ itemId: "SUNSTONE_ORE", chance: 0.56, min: 1, max: 2 }, { itemId: "GLASSBOUND_CORE", chance: 0.23, min: 1, max: 1 }] },
-  { id: "PRISM_HEXER", name: "Prism Hexer", level: 45, hp: 1190, attack: 99, defense: 51, xp: 780, gold: 46, secondsPerKill: 44, unlockLevel: 44, zone: "Mirage Basin", drops: [{ itemId: "AMBERGLASS", chance: 0.46, min: 1, max: 2 }, { itemId: "ASTRAL_SCRIPT", chance: 0.09, min: 1, max: 1 }, { itemId: "SUNSCALE", chance: 0.09, min: 1, max: 1 }] },
-  { id: "CROWN_EXECUTIONER", name: "Crown Executioner", level: 50, hp: 1590, attack: 114, defense: 77, xp: 1010, gold: 59, secondsPerKill: 51, unlockLevel: 49, zone: "Tyrant's Crown", drops: [{ itemId: "GLASSBOUND_CORE", chance: 0.43, min: 1, max: 1 }, { itemId: "AMBERGLASS", chance: 0.25, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.2, min: 1, max: 1 }] },
+  { id: "DUSTVEIL_RUNNER", name: "Dustveil Runner", level: 32, hp: 750, attack: 67, defense: 33, xp: 450, gold: 28, secondsPerKill: 34, unlockLevel: 31, zone: "Saffron Gate", drops: [{ itemId: "DUNEWOOD", chance: 0.3, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.28, min: 1, max: 1 }] },
+  { id: "SANDPLATE_JUGGERNAUT", name: "Sandplate Juggernaut", level: 39, hp: 1060, attack: 77, defense: 63, xp: 630, gold: 39, secondsPerKill: 42, unlockLevel: 38, zone: "Scorchwind Flats", drops: [{ itemId: "SUNSTONE_ORE", chance: 0.56, min: 1, max: 2 }, { itemId: "GLASSBOUND_CORE", chance: 0.11, min: 1, max: 1 }] },
+  { id: "PRISM_HEXER", name: "Prism Hexer", level: 45, hp: 1190, attack: 99, defense: 51, xp: 780, gold: 46, secondsPerKill: 44, unlockLevel: 44, zone: "Mirage Basin", drops: [{ itemId: "AMBERGLASS", chance: 0.46, min: 1, max: 2 }, { itemId: "ASTRAL_SCRIPT", chance: 0.09, min: 1, max: 1 }, { itemId: "SUNSCALE", chance: 0.05, min: 1, max: 1 }] },
+  { id: "CROWN_EXECUTIONER", name: "Crown Executioner", level: 50, hp: 1590, attack: 114, defense: 77, xp: 1010, gold: 59, secondsPerKill: 51, unlockLevel: 49, zone: "Tyrant's Crown", drops: [{ itemId: "GLASSBOUND_CORE", chance: 0.22, min: 1, max: 1 }, { itemId: "AMBERGLASS", chance: 0.25, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.2, min: 1, max: 1 }] },
   { id: "RIME_BERSERKER", name: "Rime Berserker", level: 57, hp: 1700, attack: 120, defense: 66, xp: 1160, gold: 63, secondsPerKill: 49, unlockLevel: 56, zone: "Thawgate", drops: [{ itemId: "FROSTIRON", chance: 0.48, min: 1, max: 2 }, { itemId: "RIME_RESIN", chance: 0.18, min: 1, max: 1 }, { itemId: "RIMEGLASS", chance: 0.1, min: 1, max: 1 }] },
   { id: "FROSTNEEDLE_BROOD", name: "Frostneedle Brood", level: 64, hp: 2080, attack: 135, defense: 81, xp: 1510, gold: 80, secondsPerKill: 52, unlockLevel: 63, zone: "Whitepine Reach", drops: [{ itemId: "WHITEPINE_LOG", chance: 0.35, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.3, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.12, min: 1, max: 1 }] },
   { id: "CHOIR_DEFILER", name: "Choir Defiler", level: 70, hp: 2530, attack: 160, defense: 96, xp: 1910, gold: 99, secondsPerKill: 60, unlockLevel: 69, zone: "Shiverlake", drops: [{ itemId: "RIMEGLASS", chance: 0.35, min: 1, max: 2 }, { itemId: "CHOIR_BLOOM", chance: 0.19, min: 1, max: 1 }, { itemId: "RIME_RESIN", chance: 0.13, min: 1, max: 1 }] },
@@ -45394,9 +45398,9 @@ var MONSTERS_RAW = [
 var toolBlueprintItemIds = new Set(TOOL_BLUEPRINT_ITEMS.map((blueprint2) => blueprint2.id));
 var SURPLUS_MATERIAL_DROP_SCALE = {
   TORN_OATHCLOTH: 0.75,
-  GLOAM_DUST: 0.85,
+  GLOAM_DUST: 0.6,
   ECHO_TOUCHED_PELT: 0.8,
-  OATHGLASS_FRAGMENT: 0.85,
+  OATHGLASS_FRAGMENT: 0.62,
   FALLEN_RIVET: 0.8,
   LANTERNSTEEL_SHARD: 0.8,
   BANNER_ASH: 0.8
@@ -45412,11 +45416,11 @@ function asterfallRawGemDrop(monster) {
   return { itemId: mobileRawGemItemIdV1(familyId, 1), chance, min: 1, max: 1 };
 }
 var enhancementDrops = (monster) => {
-  if (monster.boss) return [{ itemId: "TEMPERING_DUST", chance: 1, min: 8, max: 14 }, { itemId: "TEMPERING_CORE", chance: 1, min: 1, max: 2 }, { itemId: "EMBERHEART_GEM", chance: 1e-3, min: 1, max: 1 }, { itemId: "WARDHEART_GEM", chance: 1e-3, min: 1, max: 1 }, { itemId: "VITALITY_HEART_GEM", chance: 1e-3, min: 1, max: 1 }];
+  if (monster.boss) return [{ itemId: "TEMPERING_DUST", chance: 1, min: 3, max: 6 }, { itemId: "TEMPERING_CORE", chance: 1, min: 1, max: 2 }, { itemId: "EMBERHEART_GEM", chance: 1e-3, min: 1, max: 1 }, { itemId: "WARDHEART_GEM", chance: 1e-3, min: 1, max: 1 }, { itemId: "VITALITY_HEART_GEM", chance: 1e-3, min: 1, max: 1 }];
   const raw2 = asterfallRawGemDrop(monster), gem2 = raw2 ? [raw2] : [];
-  if (monster.level >= 20) return [{ itemId: "TEMPERING_DUST", chance: 0.18, min: 1, max: 2 }, { itemId: monster.attack >= monster.defense * 1.7 ? "EMBER_SHARD" : monster.defense >= monster.attack * 0.65 ? "WARD_SHARD" : "VITALITY_SHARD", chance: 1e-3, min: 1, max: 1 }, ...gem2];
-  if (monster.level >= 10) return [{ itemId: "TEMPERING_DUST", chance: 0.1, min: 1, max: 1 }, ...gem2];
-  return monster.level >= 4 ? [{ itemId: "TEMPERING_DUST", chance: 0.05, min: 1, max: 1 }, ...gem2] : gem2;
+  if (monster.level >= 20) return [{ itemId: "TEMPERING_DUST", chance: 0.12, min: 1, max: 1 }, { itemId: monster.attack >= monster.defense * 1.7 ? "EMBER_SHARD" : monster.defense >= monster.attack * 0.65 ? "WARD_SHARD" : "VITALITY_SHARD", chance: 1e-3, min: 1, max: 1 }, ...gem2];
+  if (monster.level >= 10) return [{ itemId: "TEMPERING_DUST", chance: 0.06, min: 1, max: 1 }, ...gem2];
+  return monster.level >= 4 ? [{ itemId: "TEMPERING_DUST", chance: 0.03, min: 1, max: 1 }, ...gem2] : gem2;
 };
 var REGIONAL_25_LEVEL_REBALANCE = {
   SUNSCAR_SCORPION: { level: 26, hp: 625, attack: 51, defense: 32, xp: 360, gold: 22, secondsPerKill: 32, unlockLevel: 26 },
@@ -45809,6 +45813,18 @@ function companionCombatContribution(state) {
 }
 var COMBAT_COMPANION_IDS = COMBAT_COMPANIONS.map((entry2) => entry2.id);
 
+// ../apps/mobile/src/core/combat-power-adjustment.ts
+function parseCombatPowerAdjustment(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return void 0;
+  const { characterId, reduction, startsAtMs, endsAtMs } = value;
+  if (typeof characterId !== "string" || !characterId || !Number.isSafeInteger(reduction) || reduction <= 0 || !Number.isFinite(startsAtMs) || !Number.isFinite(endsAtMs) || endsAtMs <= startsAtMs) return void 0;
+  return { characterId, reduction, startsAtMs, endsAtMs };
+}
+function activeCombatPowerReduction(state, nowMs = Date.now()) {
+  const adjustment = parseCombatPowerAdjustment(state.combatPowerAdjustment);
+  return adjustment && adjustment.characterId === state.character?.id && nowMs >= adjustment.startsAtMs && nowMs < adjustment.endsAtMs ? adjustment.reduction : 0;
+}
+
 // ../apps/mobile/src/core/equipment-class-compatibility.ts
 function equipmentClassCompatible(item, classId) {
   if (item.classRestriction && item.classRestriction !== classId) return false;
@@ -45953,8 +45969,8 @@ var RECIPES = [
     { id: "SMELT_SUNSTONE_INGOT", name: "Smelt Sunstone Ingot", skillId: "smithing", level: 26, xp: 520, gold: 280, seconds: 180, repeatableTraining: true, inputs: [{ itemId: "SUNSTONE_ORE", quantity: 6 }, { itemId: "DUNEWOOD", quantity: 4 }], output: { itemId: "SUNSTONE_INGOT", quantity: 3 } },
     { id: "SMELT_FROSTIRON_INGOT", name: "Smelt Frostiron Ingot", skillId: "smithing", level: 46, xp: 980, gold: 720, seconds: 420, repeatableTraining: true, inputs: [{ itemId: "FROSTIRON", quantity: 6 }, { itemId: "WHITEPINE_LOG", quantity: 4 }], output: { itemId: "FROSTIRON_INGOT", quantity: 3 } },
     { id: "SMELT_BLACKGLASS_INGOT", name: "Smelt Blackglass Ingot", skillId: "smithing", level: 68, xp: 1850, gold: 1800, seconds: 900, repeatableTraining: true, inputs: [{ itemId: "BLACKGLASS_ORE", quantity: 6 }, { itemId: "CINDERWOOD_LOG", quantity: 4 }], output: { itemId: "BLACKGLASS_INGOT", quantity: 3 } },
-    { id: "ENCHANT_REGIONAL_CATALYST", name: "Synthesize Regional Catalyst", skillId: "enchanting", level: 70, xp: 2400, gold: 12e3, seconds: 1800, repeatableTraining: true, inputs: [{ itemId: "GEM_DUST", quantity: 25 }, { itemId: "FROSTMARCH_BOTANICAL_ESSENCE", quantity: 2 }], output: { itemId: "REGIONAL_CATALYST", quantity: 1 } },
-    { id: "ENCHANT_RADIANT_CATALYST", name: "Synthesize Radiant Catalyst", skillId: "enchanting", level: 90, xp: 5600, gold: 5e4, seconds: 5400, repeatableTraining: true, inputs: [{ itemId: "REGIONAL_CATALYST", quantity: 3 }, { itemId: "GEM_DUST", quantity: 80 }, { itemId: "ASHLANDS_BOTANICAL_ESSENCE", quantity: 2 }], output: { itemId: "RADIANT_CATALYST", quantity: 1 } },
+    { id: "ENCHANT_REGIONAL_CATALYST", name: "Synthesize Regional Catalyst", skillId: "enchanting", level: 70, xp: 2400, gold: 12e3, seconds: 1800, repeatableTraining: true, inputs: [{ itemId: "GEM_DUST", quantity: 40 }, { itemId: "FROSTMARCH_BOTANICAL_ESSENCE", quantity: 2 }], output: { itemId: "REGIONAL_CATALYST", quantity: 1 } },
+    { id: "ENCHANT_RADIANT_CATALYST", name: "Synthesize Radiant Catalyst", skillId: "enchanting", level: 90, xp: 5600, gold: 5e4, seconds: 5400, repeatableTraining: true, inputs: [{ itemId: "REGIONAL_CATALYST", quantity: 3 }, { itemId: "GEM_DUST", quantity: 120 }, { itemId: "ASHLANDS_BOTANICAL_ESSENCE", quantity: 2 }], output: { itemId: "RADIANT_CATALYST", quantity: 1 } },
     { id: "COOK_MEADOW_PERCH", name: "Cook Meadow Perch", skillId: "cooking", level: 1, xp: 80, gold: 35, seconds: 34, repeatableTraining: true, inputs: [{ itemId: "MEADOW_PERCH", quantity: 5 }, { itemId: "GREENWOOD_LOG", quantity: 1 }], output: { itemId: "COOKED_MEADOW_PERCH", quantity: 5 } },
     { id: "COOK_SILVERFIN", name: "Cook Silverfin", skillId: "cooking", level: 1, xp: 100, gold: 50, seconds: 36, repeatableTraining: true, inputs: [{ itemId: "SILVERFIN", quantity: 5 }, { itemId: "GREENWOOD_LOG", quantity: 1 }], output: { itemId: "COOKED_SILVERFIN", quantity: 5 } },
     { id: "COOK_ROOTSTREAM_TROUT", name: "Roast Rootstream Trout", skillId: "cooking", level: 7, xp: 150, gold: 65, seconds: 42, repeatableTraining: true, inputs: [{ itemId: "ROOTSTREAM_TROUT", quantity: 4 }, { itemId: "IRONWOOD_LOG", quantity: 1 }], output: { itemId: "ROASTED_ROOTSTREAM_TROUT", quantity: 4 } },
@@ -46330,21 +46346,21 @@ function rarityAdjustedBonusRange(base, rarity) {
 }
 
 // ../apps/mobile/src/core/weapon-bonus-rolls.ts
-var WEAPON_BONUS_ROLL_VERSION = 10;
+var WEAPON_BONUS_ROLL_VERSION = 11;
 var WEAPON_BONUS_LABELS = {
   maxHp: "Max HP",
   armor: "Armor",
   ward: "Ward",
-  tenacity: "Tenacity",
+  tenacity: "Armor",
   critRate: "Crit Rate",
   haste: "Speed",
   penetration: "Penetration",
   accuracy: "Accuracy",
-  potency: "Potency",
+  potency: "Ability Power",
   evasion: "Speed",
   critDamage: "Crit Damage",
-  abilityDamage: "Ability Damage",
-  healingPower: "Healing Power"
+  abilityDamage: "Ability Power",
+  healingPower: "Ability Power"
 };
 var LEGACY_ROLE_POOL = {
   Tank: ["armor", "maxHp", "ward", "tenacity"],
@@ -46369,7 +46385,8 @@ var ROLE_POOL = {
 var LAUNCH_SAFE_BONUS_STATS = ["maxHp", "armor", "critRate", "critDamage", "accuracy", "evasion", "haste"];
 var ABILITY_POWER_BONUS_STATS = [...LAUNCH_SAFE_BONUS_STATS, "abilityDamage", "healingPower"];
 var WEAPON_BONUS_V9_POOL = [...ABILITY_POWER_BONUS_STATS, "ward", "penetration"];
-var WEAPON_BONUS_CURRENT_POOL = WEAPON_BONUS_V9_POOL.filter((stat) => stat !== "evasion");
+var WEAPON_BONUS_V10_POOL = WEAPON_BONUS_V9_POOL.filter((stat) => stat !== "evasion");
+var WEAPON_BONUS_CURRENT_POOL = WEAPON_BONUS_V10_POOL.filter((stat) => stat !== "healingPower");
 var ABILITY_POWER_BPS_BY_BAND = {
   2: [120, 330],
   3: [240, 600],
@@ -46453,6 +46470,7 @@ var V1_RANGE_BY_BAND = {
   9: [400, 600]
 };
 function weaponBonusRange(tier, stat, version = WEAPON_BONUS_ROLL_VERSION, rarity = "uncommon") {
+  if (version === 11) return weaponBonusRange(tier, stat, 10, rarity);
   if (version === 10) return weaponBonusRange(tier, stat, 9, rarity);
   if (version === 9 && stat !== "ward" && stat !== "penetration") return weaponBonusRange(tier, stat, 8, rarity);
   const band = tier === 1 && (version === 6 || version === 7 || version === 8 || version === 9) ? 2 : tier === 9 ? 9 : tier >= 7 && tier <= 8 ? 7 : tier >= 5 && tier <= 6 ? 5 : tier >= 3 && tier <= 4 ? 3 : tier === 2 ? 2 : void 0;
@@ -46485,9 +46503,9 @@ function weaponBonusConfig(itemId, rarity, version = WEAPON_BONUS_ROLL_VERSION) 
   }
   const tier = Number(/^T([1-9])_/.exec(item.equipmentSetId ?? "")?.[1] ?? item.equipmentTier ?? 0);
   const role2 = CLASSES.find((c) => c.id === item.classRestriction)?.role;
-  if (item.type !== "gear" || item.slot !== "weapon" || tier < 1 || tier > 9 || tier === 1 && version !== 6 && version !== 7 && version !== 8 && version !== 9 && version !== 10 || version !== 7 && version !== 8 && version !== 9 && version !== 10 && !role2) return void 0;
-  const count = tier >= 5 || (version === 7 || version === 8 || version === 9 || version === 10 || tier >= 3) && HIGH_RARITIES.includes(rarity) ? 2 : 1;
-  const pool2 = version === 10 ? WEAPON_BONUS_CURRENT_POOL : version === 9 ? WEAPON_BONUS_V9_POOL : version === 8 ? ABILITY_POWER_BONUS_STATS : version === 7 ? LAUNCH_SAFE_BONUS_STATS : version === 6 ? LAUNCH_SAFE_ROLE_POOL[role2] : version === 5 ? ROLE_POOL[role2] : version === 4 ? V4_ROLE_POOL[role2] : version === 3 ? V3_ROLE_POOL[role2] : LEGACY_ROLE_POOL[role2];
+  if (item.type !== "gear" || item.slot !== "weapon" || tier < 1 || tier > 9 || tier === 1 && version !== 6 && version !== 7 && version !== 8 && version !== 9 && version !== 10 && version !== 11 || version !== 7 && version !== 8 && version !== 9 && version !== 10 && version !== 11 && !role2) return void 0;
+  const count = tier >= 5 || (version === 7 || version === 8 || version === 9 || version === 10 || version === 11 || tier >= 3) && HIGH_RARITIES.includes(rarity) ? 2 : 1;
+  const pool2 = version === 11 ? WEAPON_BONUS_CURRENT_POOL : version === 10 ? WEAPON_BONUS_V10_POOL : version === 9 ? WEAPON_BONUS_V9_POOL : version === 8 ? ABILITY_POWER_BONUS_STATS : version === 7 ? LAUNCH_SAFE_BONUS_STATS : version === 6 ? LAUNCH_SAFE_ROLE_POOL[role2] : version === 5 ? ROLE_POOL[role2] : version === 4 ? V4_ROLE_POOL[role2] : version === 3 ? V3_ROLE_POOL[role2] : LEGACY_ROLE_POOL[role2];
   return { tier, role: role2, count, pool: pool2 };
 }
 function normalizeWeaponBonuses(itemId, rarity, raw2, version = WEAPON_BONUS_ROLL_VERSION) {
@@ -46506,8 +46524,8 @@ function normalizeWeaponBonuses(itemId, rarity, raw2, version = WEAPON_BONUS_ROL
 }
 
 // ../apps/mobile/src/core/equipment-bonus-rolls.ts
-var EQUIPMENT_BONUS_ROLL_VERSION = 10;
-var TIER_ONE_BONUS_ROLL_VERSIONS = [5, 6, 7, 9, 10];
+var EQUIPMENT_BONUS_ROLL_VERSION = 11;
+var TIER_ONE_BONUS_ROLL_VERSIONS = [5, 6, 7, 9, 10, 11];
 var SHARED_OFFHAND_BONUS_ROLL_VERSION = 8;
 var sharedCandidates = new Map(EQ2_SHARED_OFFHAND_CANDIDATES.map((p) => [p.id, p]));
 function equipmentBonusMintVersion(itemId) {
@@ -46567,12 +46585,13 @@ function equipmentBonusConfig(itemId, rarity, version = equipmentBonusMintVersio
   if (sharedCandidates.has(itemId)) return void 0;
   const tier = Number(/^T([1-9])_/.exec(item.equipmentSetId ?? "")?.[1] ?? item.equipmentTier ?? 0);
   const role2 = CLASSES.find((c) => c.id === item.classRestriction)?.role;
-  if (item.type !== "gear" || !item.slot || !ELIGIBLE_SLOTS.has(item.slot) || tier < 1 || tier > 9 || tier === 1 && !TIER_ONE_BONUS_ROLL_VERSIONS.includes(version) || version !== 6 && version !== 7 && version !== 9 && version !== 10 && !role2) return void 0;
-  const count = tier >= 5 || (version === 6 || version === 7 || version === 9 || version === 10 || tier >= 3) && HIGH_RARITIES2.includes(rarity) ? 2 : 1;
-  const pool2 = version === 10 ? WEAPON_BONUS_CURRENT_POOL : version === 9 ? WEAPON_BONUS_V9_POOL : version === 7 ? ABILITY_POWER_BONUS_STATS : version === 6 ? LAUNCH_SAFE_BONUS_STATS : version === 1 ? LEGACY_ROLE_POOL2[role2] : version === 2 ? V2_ROLE_POOL[role2] : version === 3 ? V3_ROLE_POOL2[role2] : version === 4 ? ROLE_POOL2[role2] : LAUNCH_SAFE_ROLE_POOL[role2];
+  if (item.type !== "gear" || !item.slot || !ELIGIBLE_SLOTS.has(item.slot) || tier < 1 || tier > 9 || tier === 1 && !TIER_ONE_BONUS_ROLL_VERSIONS.includes(version) || version !== 6 && version !== 7 && version !== 9 && version !== 10 && version !== 11 && !role2) return void 0;
+  const count = tier >= 5 || (version === 6 || version === 7 || version === 9 || version === 10 || version === 11 || tier >= 3) && HIGH_RARITIES2.includes(rarity) ? 2 : 1;
+  const pool2 = version === 11 ? WEAPON_BONUS_CURRENT_POOL : version === 10 ? WEAPON_BONUS_V10_POOL : version === 9 ? WEAPON_BONUS_V9_POOL : version === 7 ? ABILITY_POWER_BONUS_STATS : version === 6 ? LAUNCH_SAFE_BONUS_STATS : version === 1 ? LEGACY_ROLE_POOL2[role2] : version === 2 ? V2_ROLE_POOL[role2] : version === 3 ? V3_ROLE_POOL2[role2] : version === 4 ? ROLE_POOL2[role2] : LAUNCH_SAFE_ROLE_POOL[role2];
   return { tier, role: role2, slot: item.slot, count, pool: pool2 };
 }
 function equipmentBonusRange(tier, stat, slot, rarity = "uncommon", version = EQUIPMENT_BONUS_ROLL_VERSION) {
+  if (version === 11) return equipmentBonusRange(tier, stat, slot, rarity, 10);
   if (version === 10) return equipmentBonusRange(tier, stat, slot, rarity, 9);
   if (version === 9) {
     if (stat !== "ward" && stat !== "penetration") return equipmentBonusRange(tier, stat, slot, rarity, 7);
@@ -46610,7 +46629,7 @@ function equipmentBonusRange(tier, stat, slot, rarity = "uncommon", version = EQ
   return version === 1 ? [min, max2] : rarityAdjustedBonusRange([min, max2], rarity);
 }
 function normalizeEquipmentBonuses(itemId, rarity, raw2, version) {
-  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 8 && version !== 9 && version !== 10) return void 0;
+  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 8 && version !== 9 && version !== 10 && version !== 11) return void 0;
   const cfg = equipmentBonusConfig(itemId, rarity, version);
   if (!cfg || !Array.isArray(raw2) || raw2.length !== cfg.count) return void 0;
   if (version === 8 && raw2[0]?.stat !== sharedOffhandBonusConfig(itemId, rarity)?.preferred) return void 0;
@@ -46744,7 +46763,7 @@ function normalizeCraftedGearInstances(raw2) {
       if (item.type !== "gear") return [];
       const rarity = ["common", "uncommon", "rare", "epic", "legendary", "mythic"].includes(row.rarity) ? row.rarity : itemRarity(item);
       const enhancement = row.enhancement && typeof row.enhancement === "object" ? row.enhancement : {};
-      const version = row.weaponBonusRollVersion === 1 || row.weaponBonusRollVersion === 2 || row.weaponBonusRollVersion === 3 || row.weaponBonusRollVersion === 4 || row.weaponBonusRollVersion === 5 || row.weaponBonusRollVersion === 6 || row.weaponBonusRollVersion === 7 || row.weaponBonusRollVersion === 8 || row.weaponBonusRollVersion === 9 || row.weaponBonusRollVersion === 10 ? row.weaponBonusRollVersion : row.weaponBonusRollVersion === void 0 && Array.isArray(row.weaponBonuses) ? 1 : void 0;
+      const version = row.weaponBonusRollVersion === 1 || row.weaponBonusRollVersion === 2 || row.weaponBonusRollVersion === 3 || row.weaponBonusRollVersion === 4 || row.weaponBonusRollVersion === 5 || row.weaponBonusRollVersion === 6 || row.weaponBonusRollVersion === 7 || row.weaponBonusRollVersion === 8 || row.weaponBonusRollVersion === 9 || row.weaponBonusRollVersion === 10 || row.weaponBonusRollVersion === 11 ? row.weaponBonusRollVersion : row.weaponBonusRollVersion === void 0 && Array.isArray(row.weaponBonuses) ? 1 : void 0;
       const quality = isValidCraftedGearQuality(row.quality) ? row.quality : void 0;
       const gatheringRoll = normalizeWorldBossGatheringRoll(item.id, rarity, quality, row.gatheringRoll);
       return [{
@@ -46759,7 +46778,7 @@ function normalizeCraftedGearInstances(raw2) {
         weaponBonuses: version ? normalizeWeaponBonuses(item.id, rarity, row.weaponBonuses, version) : void 0,
         weaponBonusRollVersion: version,
         equipmentBonuses: normalizeEquipmentBonuses(item.id, rarity, row.equipmentBonuses, row.equipmentBonusRollVersion),
-        equipmentBonusRollVersion: row.equipmentBonusRollVersion === 1 || row.equipmentBonusRollVersion === 2 || row.equipmentBonusRollVersion === 3 || row.equipmentBonusRollVersion === 4 || row.equipmentBonusRollVersion === 5 || row.equipmentBonusRollVersion === 6 || row.equipmentBonusRollVersion === 7 || row.equipmentBonusRollVersion === 8 || row.equipmentBonusRollVersion === 9 || row.equipmentBonusRollVersion === 10 ? row.equipmentBonusRollVersion : void 0,
+        equipmentBonusRollVersion: row.equipmentBonusRollVersion === 1 || row.equipmentBonusRollVersion === 2 || row.equipmentBonusRollVersion === 3 || row.equipmentBonusRollVersion === 4 || row.equipmentBonusRollVersion === 5 || row.equipmentBonusRollVersion === 6 || row.equipmentBonusRollVersion === 7 || row.equipmentBonusRollVersion === 8 || row.equipmentBonusRollVersion === 9 || row.equipmentBonusRollVersion === 10 || row.equipmentBonusRollVersion === 11 ? row.equipmentBonusRollVersion : void 0,
         acquireSource: row.acquireSource === "world_boss_chest" && isWorldBossGatheringItemId(item.id) ? "world_boss_chest" : "craft",
         ...gatheringRoll ? { gatheringRoll } : {},
         sourceReceiptKey: String(row.sourceReceiptKey ?? row.id).slice(0, 200),
@@ -47198,9 +47217,9 @@ var PERMANENT_BOOSTS_BASE = {
 init_faith2();
 
 // ../apps/mobile/src/core/feature-unlocks.ts
-init_progression();
 var GUILD_UNLOCK_LEVEL = 7;
 var PARTY_UNLOCK_LEVEL = 10;
+var RANKINGS_UNLOCK_LEVEL = 15;
 var EARLY_FEATURE_UNLOCKS = {
   dailySupplies: { questId: "QST_002", title: "Daily Supplies", requirement: "Complete First Blood, First Skill", description: "The daily reward track appears after the player understands basic skilling." },
   events: { questId: "", title: "Events", requirement: "Available from the start", description: "All players can enter live events and earn their general rewards from level 1. Individual event activities may have their own requirements." },
@@ -47213,7 +47232,7 @@ var EARLY_FEATURE_UNLOCKS = {
   masteryHall: { questId: "QST_005", title: "Mastery Hall", requirement: "Complete Into Ironwood", description: "Long-term profession mastery records appear once the player has enough skill actions to make the system meaningful." },
   guild: { questId: "QST_005", title: "Guilds", requirement: `Reach Level ${GUILD_UNLOCK_LEVEL}`, description: `Guilds unlock at Level ${GUILD_UNLOCK_LEVEL}, so you can find, join or create a Guild before deeper regional progression.` },
   party: { questId: "", title: "Parties", requirement: `Reach Level ${PARTY_UNLOCK_LEVEL}`, description: `Persistent parties unlock at Level ${PARTY_UNLOCK_LEVEL}, after the player has had time to learn the solo loop and pick a role.` },
-  rankings: { questId: "QST_011", title: "Rankings", requirement: `Reach Level ${rebasedCombatLevelFromLegacyLevel(20)} and complete Place Among Guilds`, description: `Prestige rankings unlock later at Level ${rebasedCombatLevelFromLegacyLevel(20)}, after the player has had time to establish their character and social identity.` }
+  rankings: { questId: "QST_011", title: "Leaderboards", requirement: `Reach Level ${RANKINGS_UNLOCK_LEVEL}`, description: `Leaderboards unlock at Level ${RANKINGS_UNLOCK_LEVEL}, once a character has enough levels, profession progress and gold for the boards to say something. Accounts that already claimed Place Among Guilds keep the unlock.` }
 };
 function accountQuestClaimed(state, questId) {
   if (state.quests?.some((row) => row.questId === questId && row.status === "claimed")) return true;
@@ -47237,6 +47256,10 @@ function earlyFeatureUnlocked(state, id2) {
   }
   if (id2 === "party") {
     return accountReachedLevel(state, PARTY_UNLOCK_LEVEL);
+  }
+  if (id2 === "rankings") {
+    if (accountReachedLevel(state, RANKINGS_UNLOCK_LEVEL)) return true;
+    return accountQuestClaimed(state, rule.questId);
   }
   return accountQuestClaimed(state, rule.questId);
 }
@@ -51373,9 +51396,9 @@ function promotedEventCurrency(eventId, quantity, earnedAtMs) {
 init_progression();
 var GEM_COMBINE_COSTS_V1 = {
   1: { to: 2, copies: 3, dust: 0, gold: 500, seconds: 5 * 60, level: 8, xp: 140 },
-  2: { to: 3, copies: 3, dust: 5, gold: 1500, seconds: 15 * 60, level: 20, xp: 420 },
-  3: { to: 4, copies: 3, dust: 15, gold: 5e3, seconds: 45 * 60, level: 40, xp: 1200, catalystId: "REGIONAL_CATALYST" },
-  4: { to: 5, copies: 3, dust: 40, gold: 15e3, seconds: 2 * 60 * 60, level: 60, xp: 3200, catalystId: "RADIANT_CATALYST" }
+  2: { to: 3, copies: 3, dust: 8, gold: 1500, seconds: 15 * 60, level: 20, xp: 420 },
+  3: { to: 4, copies: 3, dust: 24, gold: 5e3, seconds: 45 * 60, level: 40, xp: 1200, catalystId: "REGIONAL_CATALYST" },
+  4: { to: 5, copies: 3, dust: 60, gold: 15e3, seconds: 2 * 60 * 60, level: 60, xp: 3200, catalystId: "RADIANT_CATALYST" }
 };
 function canonicalGemMetaV1(itemId) {
   let item;
@@ -51723,7 +51746,8 @@ function displayStat(value) {
 // ../apps/mobile/src/core/stat-tree-concept-v2.ts
 var CONSTELLATION_POLICY_VERSION_V2 = "stat-constellation-v2-20261209";
 var KEYSTONE_EFFECT_GRADE_V2 = 3;
-var STAT_TREE_CAPS_V2 = Object.freeze({ "physicalDamageBps": 1800, "critChanceBps": 1200, "accuracyFlat": 101, "accuracyBps": 720, "evasionFlat": 252, "evasionBps": 1800, "hasteBps": 1200, "defenseBps": 1920, "maxHpBps": 2160, "healingPowerBps": 2160, "shieldStrengthBps": 1800, "wardBps": 720, "fireDamageBps": 1800, "fireResistanceBps": 1440, "iceDamageBps": 1800, "iceResistanceBps": 1440, "shadowDamageBps": 1800, "shadowResistanceBps": 1440, "arcaneDamageBps": 1800, "arcaneResistanceBps": 1440, "natureDamageBps": 1800, "natureResistanceBps": 1440, "attackFlat": 120, "defenseFlat": 240, "maxHpFlat": 600, "healingPowerFlat": 120, "damageReductionBps": 960, "retaliationBps": 1440, "critDamageBps": 3600, "penetrationBps": 2400 });
+var STAT_TREE_CAPS_V2 = Object.freeze({ "physicalDamageBps": 1800, "critChanceBps": 1200, "accuracyFlat": 101, "accuracyBps": 720, "hasteBps": 4e3, "defenseBps": 1920, "maxHpBps": 2160, "healingPowerBps": 2160, "shieldStrengthBps": 1800, "wardBps": 720, "fireDamageBps": 1800, "fireResistanceBps": 1440, "iceDamageBps": 1800, "iceResistanceBps": 1440, "shadowDamageBps": 1800, "shadowResistanceBps": 1440, "arcaneDamageBps": 1800, "arcaneResistanceBps": 1440, "natureDamageBps": 1800, "natureResistanceBps": 1440, "attackFlat": 120, "defenseFlat": 240, "maxHpFlat": 600, "healingPowerFlat": 120, "damageReductionBps": 960, "retaliationBps": 1440, "critDamageBps": 3600, "penetrationBps": 2400 });
+var slotStat = (slot) => slot === "lightSpeed" ? "hasteBps" : slot;
 var P = (name, theme, trade, effect2) => ({ name, theme, trade, effect: effect2 });
 var TREES = {
   IRONWARDEN: { name: "Iron Bastion", paths: [
@@ -51742,25 +51766,25 @@ var TREES = {
     P("Reprisal", ["retaliationBps", "damageReductionBps", "attackFlat", "defenseFlat", "shadowDamageBps", "maxHpBps"], "healingPowerFlat", "effect2_ruin")
   ] },
   WAYFINDER: { name: "Hunter's Web", paths: [
-    // Trades Defense, not Evasion: Evasion now reads as Speed, which this path grants.
+    // Trades Defense, not Speed, which this path grants.
     P("Marksman", ["accuracyBps", "critChanceBps", "attackFlat", "physicalDamageBps", "hasteBps", "natureDamageBps"], "defenseFlat", "effect2_opportunist"),
-    P("Skirmisher", ["evasionBps", "hasteBps", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "physicalDamageBps", "effect2_cadence"),
-    P("Wild Arrow", ["natureDamageBps", "attackFlat", "hasteBps", "accuracyBps", "critChanceBps", "evasionBps"], "defenseFlat", "effect2_momentum")
+    P("Skirmisher", ["lightSpeed", "hasteBps", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "physicalDamageBps", "effect2_cadence"),
+    P("Wild Arrow", ["natureDamageBps", "attackFlat", "hasteBps", "accuracyBps", "critChanceBps", "lightSpeed"], "defenseFlat", "effect2_momentum")
   ] },
   RAVAGER: { name: "Warpath", paths: [
     P("Crushing Force", ["attackFlat", "physicalDamageBps", "critChanceBps", "accuracyBps", "retaliationBps", "maxHpFlat"], "hasteBps", "effect2_execution"),
-    P("Fury", ["hasteBps", "attackFlat", "critChanceBps", "fireDamageBps", "evasionBps", "physicalDamageBps"], "defenseFlat", "effect2_momentum"),
-    P("Survivor", ["maxHpFlat", "defenseFlat", "damageReductionBps", "evasionBps", "healingPowerFlat", "maxHpBps"], "attackFlat", "effect2_last_stand")
+    P("Fury", ["hasteBps", "attackFlat", "critChanceBps", "fireDamageBps", "lightSpeed", "physicalDamageBps"], "defenseFlat", "effect2_momentum"),
+    P("Survivor", ["maxHpFlat", "defenseFlat", "damageReductionBps", "lightSpeed", "healingPowerFlat", "maxHpBps"], "attackFlat", "effect2_last_stand")
   ] },
   HEXWEAVER: { name: "Runic Constellation", paths: [
     P("Arcane Force", ["arcaneDamageBps", "attackFlat", "critChanceBps", "accuracyBps", "hasteBps", "shadowDamageBps"], "maxHpFlat", "effect2_ruin"),
     P("Hexes", ["shadowDamageBps", "hasteBps", "accuracyBps", "attackFlat", "critChanceBps", "arcaneDamageBps"], "defenseFlat", "effect2_predator"),
-    P("Spellguard", ["wardBps", "maxHpFlat", "evasionBps", "arcaneResistanceBps", "damageReductionBps", "shieldStrengthBps"], "attackFlat", "effect2_aegis")
+    P("Spellguard", ["wardBps", "maxHpFlat", "lightSpeed", "arcaneResistanceBps", "damageReductionBps", "shieldStrengthBps"], "attackFlat", "effect2_aegis")
   ] },
   KNIFE_DANCER: { name: "Blade Spiral", paths: [
     P("Precision", ["critChanceBps", "accuracyBps", "attackFlat", "physicalDamageBps", "hasteBps", "shadowDamageBps"], "maxHpFlat", "effect2_opportunist"),
-    P("Tempo", ["hasteBps", "attackFlat", "evasionBps", "critChanceBps", "accuracyBps", "damageReductionBps"], "defenseFlat", "effect2_cadence"),
-    P("Shadowstep", ["evasionBps", "shadowDamageBps", "maxHpFlat", "hasteBps", "critChanceBps", "damageReductionBps"], "accuracyBps", "effect2_predator")
+    P("Tempo", ["hasteBps", "attackFlat", "lightSpeed", "critChanceBps", "accuracyBps", "damageReductionBps"], "defenseFlat", "effect2_cadence"),
+    P("Shadowstep", ["lightSpeed", "shadowDamageBps", "maxHpFlat", "hasteBps", "critChanceBps", "damageReductionBps"], "accuracyBps", "effect2_predator")
   ] },
   DAWNKEEPER: { name: "Solar Halo", paths: [
     P("Radiance", ["fireDamageBps", "attackFlat", "accuracyBps", "critChanceBps", "hasteBps", "healingPowerFlat"], "defenseFlat", "effect2_momentum"),
@@ -51774,9 +51798,8 @@ var TREES = {
   ] }
 };
 var STAT_LABELS = {
-  // Equipment 2.0 retired the Haste and Evasion names: both feed Speed, as the combat engine's
-  // own projection does (speed = hasteBps/10000 + evasionBps/10000). Two sources of one stat
-  // share a label here, the same way maxHpFlat and maxHpBps both read "Max HP".
+  // Speed is awarded as hasteBps only. evasionBps keeps its label for hunts and receipts
+  // frozen before the two were merged.
   attackFlat: "Attack",
   defenseFlat: "Armor",
   maxHpFlat: "Max HP",
@@ -51806,7 +51829,7 @@ var MAJOR_NAMES = {
   healingPowerFlat: ["Mending Touch", "Gentle Hands", "Warm Light"],
   healingPowerBps: ["Wellspring", "Overflowing Grace", "Second Dawn"],
   accuracyBps: ["Keen Eye", "True Aim", "Steady Hand"],
-  evasionBps: ["Light Feet", "Slip Away", "Blur"],
+  lightSpeed: ["Light Feet", "Slip Away", "Blur"],
   hasteBps: ["Quickening", "Flow", "Swift Hands"],
   critChanceBps: ["Weak Spots", "Precise Cuts", "Lethal Focus"],
   damageReductionBps: ["Unbroken", "Hold the Line", "Bastion Stance"],
@@ -51820,7 +51843,7 @@ var MAJOR_NAMES = {
   natureDamageBps: ["Wild Growth", "Storm Call", "Thornroot"],
   arcaneResistanceBps: ["Null Shell", "Spell Ward", "Anti-Magic"]
 };
-var SMALL = { attackFlat: 1, defenseFlat: 1, maxHpFlat: 5, healingPowerFlat: 1, accuracyBps: 50, evasionBps: 50, critChanceBps: 25, damageReductionBps: 50 };
+var SMALL = { attackFlat: 1, defenseFlat: 1, maxHpFlat: 5, healingPowerFlat: 1, accuracyBps: 50, lightSpeed: 50, critChanceBps: 25, damageReductionBps: 50 };
 var smallAmount = (stat) => SMALL[stat] ?? 100;
 function statTreeLabelV2(stat) {
   return STAT_LABELS[stat] ?? stat;
@@ -51848,10 +51871,16 @@ function build(classId) {
   const majorName = (stat) => {
     const n = used.get(stat) ?? 0;
     used.set(stat, n + 1);
-    return MAJOR_NAMES[stat]?.[n % 3] ?? "Greater " + statTreeLabelV2(stat);
+    return MAJOR_NAMES[stat]?.[n % 3] ?? "Greater " + statTreeLabelV2(slotStat(stat));
   };
-  const place = (path, local, kind, effects, name, radius, angle, bridge = false, effect2) => {
+  const place = (path, local, kind, slots2, name, radius, angle, bridge = false, effect2) => {
     const axis = -90 + path * 120;
+    const effects = [];
+    for (const slot of slots2) {
+      const stat = slotStat(slot.stat), same = effects.findIndex((effect3) => effect3.stat === stat);
+      if (same < 0) effects.push({ stat, amount: slot.amount });
+      else effects[same] = { stat, amount: effects[same].amount + slot.amount };
+    }
     const node = {
       id: classId + ":" + path + ":" + local,
       path,
@@ -51879,7 +51908,7 @@ function build(classId) {
     const theme = pathDef.theme, ends = [];
     const trunk = [];
     for (let step = 1; step <= TRUNK; step += 1) {
-      const stat = theme[(step - 1) % 2], node = place(path, "t" + step, "small", minor(stat), statTreeLabelV2(stat), step, 0);
+      const stat = theme[(step - 1) % 2], node = place(path, "t" + step, "small", minor(stat), statTreeLabelV2(slotStat(stat)), step, 0);
       if (step === 1) node.root = true;
       else link(trunk[trunk.length - 1], node);
       trunk.push(node);
@@ -51891,11 +51920,11 @@ function build(classId) {
     ], pathDef.name + " Keystone", TRUNK + 1.1, 0, false, pathDef.effect));
     BRANCHES.forEach((branch, index) => {
       const stat = theme[index], other = theme[index + 2], at = (step) => branch.side * branch.fan[step];
-      const a = place(path, "b" + index + "a", "small", minor(stat), statTreeLabelV2(stat), branch.from + 0.55, at(0));
-      const b = place(path, "b" + index + "b", "small", minor(other), statTreeLabelV2(other), branch.from + 1.1, at(1));
-      const c = place(path, "b" + index + "c", "small", minor(stat), statTreeLabelV2(stat), branch.from + 1.65, at(2));
+      const a = place(path, "b" + index + "a", "small", minor(stat), statTreeLabelV2(slotStat(stat)), branch.from + 0.55, at(0));
+      const b = place(path, "b" + index + "b", "small", minor(other), statTreeLabelV2(slotStat(other)), branch.from + 1.1, at(1));
+      const c = place(path, "b" + index + "c", "small", minor(stat), statTreeLabelV2(slotStat(stat)), branch.from + 1.65, at(2));
       const big = place(path, "b" + index + "n", "notable", major(stat, other), majorName(stat), branch.from + 2.3, at(2) * 1.04);
-      const fork = place(path, "b" + index + "f", "small", minor(other), statTreeLabelV2(other), branch.from + 1.45, at(2) + branch.side * (branch.from < 3 ? 14 : 9));
+      const fork = place(path, "b" + index + "f", "small", minor(other), statTreeLabelV2(slotStat(other)), branch.from + 1.45, at(2) + branch.side * (branch.from < 3 ? 14 : 9));
       const side = place(path, "b" + index + "m", "notable", major(other, stat), majorName(other), branch.from + 2.05, at(2) + branch.side * (branch.from < 3 ? 19 : 12));
       link(trunk[branch.from - 1], a);
       link(a, b);
@@ -51909,7 +51938,7 @@ function build(classId) {
   });
   def.paths.forEach((pathDef, path) => {
     const next = (path + 1) % 3, a = pathDef.theme[0], b = def.paths[next].theme[0];
-    const chain = BRIDGE.map((spot, i) => i === 2 ? place(path, "x" + i, "notable", [{ stat: a, amount: smallAmount(a) * 2 }, { stat: b, amount: smallAmount(b) * 2 }], pathDef.name + " & " + def.paths[next].name, spot.radius, spot.angle, true) : place(path, "x" + i, "small", minor(i < 2 ? a : b), statTreeLabelV2(i < 2 ? a : b), spot.radius, spot.angle, true));
+    const chain = BRIDGE.map((spot, i) => i === 2 ? place(path, "x" + i, "notable", [{ stat: a, amount: smallAmount(a) * 2 }, { stat: b, amount: smallAmount(b) * 2 }], pathDef.name + " & " + def.paths[next].name, spot.radius, spot.angle, true) : place(path, "x" + i, "small", minor(i < 2 ? a : b), statTreeLabelV2(slotStat(i < 2 ? a : b)), spot.radius, spot.angle, true));
     link(outerMajors[path][2], chain[0]);
     for (let i = 1; i < chain.length; i += 1) link(chain[i - 1], chain[i]);
     link(chain[chain.length - 1], outerMajors[next][3]);
@@ -52043,7 +52072,7 @@ var CLASS_SKILLS = {
   WAYFINDER: [skill("marksmanship", "Marksmanship", "Ranged power"), skill("tracking", "Tracking", "Hunting precision")],
   RAVAGER: [skill("might", "Might", "Weapon power"), skill("breaking", "Breaking", "Armor pressure")],
   HEXWEAVER: [skill("spellcraft", "Spellcraft", "Magical power"), skill("hexcraft", "Hexcraft", "Hex potency")],
-  KNIFE_DANCER: [skill("blade_rhythm", "Blade Rhythm", "Attack rhythm"), skill("precision", "Precision", "Accuracy and evasion")],
+  KNIFE_DANCER: [skill("blade_rhythm", "Blade Rhythm", "Attack rhythm"), skill("precision", "Precision", "Accuracy and dodge")],
   STONECALLER: [skill("resonance", "Resonance", "Support and recovery"), skill("geomancy", "Geomancy", "Protection and resilience")]
 };
 var classSkillsFor = (id2) => CLASS_SKILLS[id2];
@@ -52861,7 +52890,15 @@ function addRolledBonus(stats6, stat, value) {
     stats6.evasion = (stats6.evasion ?? 0) + value * SPEED_DODGE_SHARE;
     return;
   }
+  if (stat === "abilityDamage" || stat === "healingPower" || stat === "potency") {
+    addAbilityPower(stats6, value);
+    return;
+  }
   stats6[stat] = (stats6[stat] ?? 0) + value;
+}
+function addAbilityPower(stats6, value) {
+  stats6.abilityDamage = (stats6.abilityDamage ?? 0) + value;
+  stats6.healingPower = (stats6.healingPower ?? 0) + value;
 }
 function equippedEquipmentBonusStats(state) {
   const character = state.character;
@@ -52874,23 +52911,16 @@ function equippedEquipmentBonusStats(state) {
     const raw2 = state.account.craftedGearInstances?.find((row) => row?.id === instanceId && row?.itemId === itemId);
     const copy = raw2 ? normalizeCraftedGearInstances([raw2])[0] : void 0;
     if (!copy?.equipmentBonuses?.length) continue;
-    for (const bonus of copy.equipmentBonuses) {
-      const value = bonus.basisPoints / 1e4;
-      addRolledBonus(stats6, bonus.stat, value);
-      if (copy.equipmentBonusRollVersion === 8 && bonus.stat === "abilityDamage") stats6.healingPower = (stats6.healingPower ?? 0) + value;
-    }
+    for (const bonus of copy.equipmentBonuses) addRolledBonus(stats6, bonus.stat, bonus.basisPoints / 1e4);
   }
   return stats6;
 }
 function parseEquipmentSetStaticBonus(text4) {
   const result = {};
   for (const match of String(text4 ?? "").matchAll(STATIC_BONUS_RE)) {
-    if (match[2].toLowerCase() === "ability power") {
+    if (/^(?:ability power|potency)$/i.test(match[2])) {
       const value2 = Number(match[1]) / 100;
-      if (Number.isFinite(value2)) {
-        result.abilityDamage = (result.abilityDamage ?? 0) + value2;
-        result.healingPower = (result.healingPower ?? 0) + value2;
-      }
+      if (Number.isFinite(value2)) addAbilityPower(result, value2);
       continue;
     }
     if (match[2].toLowerCase() === "speed") {
@@ -53656,7 +53686,7 @@ var statScore = (stats6, level, classId) => Math.max(0, Math.round(
 ));
 function combatPowerRating(state, confirmedTree, nativeGemPreview) {
   const character = state.character;
-  if (!character) return { total: 0, player: 0, companion: 0, rows: [] };
+  if (!character) return { total: 0, unadjustedTotal: 0, player: 0, companion: 0, rows: [] };
   const powerLevel = Number.isSafeInteger(character.xp) && character.xp >= 0 ? characterLevelFromXp(character.xp) : Math.max(1, character.level);
   const stats6 = effectiveStats(state, confirmedTree, void 0, nativeGemPreview), player2 = statScore(stats6, powerLevel, character.classId);
   const beforeTree = confirmedTree ? statScore(effectiveStats(state, void 0, void 0, nativeGemPreview), powerLevel, character.classId) : player2;
@@ -53690,7 +53720,10 @@ function combatPowerRating(state, confirmedTree, nativeGemPreview) {
   if (confirmedTree && Object.values(confirmedTree).some((value) => value !== 0)) rows3.push({ id: "stat_tree", label: "Stat Tree", value: player2 - beforeTree, detail: "Confirmed active-build stat contribution; conditional combat effects not rated separately" });
   if (rating.reallocated > 0) rows3.push({ id: "allocation", label: "Personal power weighting", value: rating.reallocated, detail: "Combat Power shifted from the companion rating; actual stats and effects are unchanged" });
   rows3.push({ id: "companion", label: "Combat companion", value: rating.companion, detail: def && progress ? `${def.name} \xB7 Lv. ${progress.level} \xB7 Bond ${progress.bondLevel}` : "No combat companion equipped" });
-  return { total: rating.total, player: rating.player, companion: rating.companion, rows: rows3 };
+  const reduction = Math.min(rating.total, activeCombatPowerReduction(state)), total = rating.total - reduction;
+  if (reduction > 0) rows3.push({ id: "adjustment", label: "Temporary adjustment", value: -reduction, detail: "Temporary Combat Power change; actual stats and effects are unchanged" });
+  const companion = Math.min(rating.companion, total);
+  return { total, unadjustedTotal: rating.total, player: total - companion, companion, rows: rows3 };
 }
 
 // src/server/expeditions/content/event-expeditions.ts
@@ -53967,11 +54000,8 @@ var DUNGEON_REQUIREMENTS = Object.freeze({
   // Measured by backend/online/tests/dungeon-eq2-gear-probe.ts (EQ2_GEAR_FLOOR).
   EXP_001: { minLevel: 10, powers: [2400, 3750, 4250], requiresChapterOne: false },
   EXP_003: { minLevel: 25, powers: [5500, 6250, 7150], requiresChapterOne: true },
-  // Frostmarch. Held out of publishedRegularDungeon by UNRELEASED_DUNGEONS below, so
-  // these values gate nothing for players yet; they are what the harnesses calibrate on.
-  // NOTE: the original gated this on clearing the Sunscar chapter boss (requiresBossId),
-  // which this table has no field for. requiresChapterOne is the nearest shape and is a
-  // WEAKER gate. Restore the per-boss requirement before EXP_005 ships.
+  // Frostmarch. requiresChapterOne gates on the Asterfall chapter boss; a per-boss
+  // gate on the Sunscar chapter boss would be stricter but needs a requiresBossId field.
   EXP_005: { minLevel: 45, powers: [7400, 8650, 9850], requiresChapterOne: true }
 });
 var DUNGEON_CALIBRATION_POWERS = Object.freeze({
@@ -53980,7 +54010,7 @@ var DUNGEON_CALIBRATION_POWERS = Object.freeze({
   EXP_005: [8e3, 9500, 11e3]
 });
 var DEVELOPMENT_DUNGEONS = /* @__PURE__ */ new Set(["EXP_007"]);
-var UNRELEASED_DUNGEONS = /* @__PURE__ */ new Set(["EXP_005"]);
+var UNRELEASED_DUNGEONS = /* @__PURE__ */ new Set([]);
 function publishedRegularDungeon(def) {
   return def.coopImplemented && Boolean(DUNGEON_REQUIREMENTS[def.id]) && !UNRELEASED_DUNGEONS.has(def.id);
 }
@@ -54308,597 +54338,6 @@ function publishedDungeonBossVariants(expeditionId) {
 
 // online/coop-loadout.ts
 import { createHash } from "node:crypto";
-
-// online/equipped-copy-custody.ts
-function assertEquippedCopyCustody(state) {
-  const character = state.character;
-  if (!character) return;
-  const markers = Object.entries(character.equipmentInstanceIds ?? {});
-  if (markers.length === 0) return;
-  const audit = auditCraftedGearOwnership(state);
-  if (audit.problems.length) throw Error("equipped_copy_custody_conflict");
-  for (const [slot, instanceId] of markers) {
-    const itemId = character.equipment[slot];
-    const matches = audit.linked.filter((row) => row.instanceId === instanceId);
-    if (matches.length !== 1 || matches[0].place !== "equipped" || matches[0].holderCharacterId !== character.id || matches[0].slot !== slot || matches[0].itemId !== itemId)
-      throw Error("equipped_copy_custody_conflict");
-  }
-}
-
-// src/server/equipment/gems/gem-catalog-v1.ts
-var vals4 = (a, b, c, d, e) => ({ 1: a, 2: b, 3: c, 4: d, 5: e });
-var STAT_GEMS_V1 = [
-  { familyId: "stat_might", name: "Might", stat: "attack", unit: "percent", values: vals4(0.01, 0.015, 0.02, 0.0275, 0.035) },
-  { familyId: "stat_vitality", name: "Vitality", stat: "maxHp", unit: "percent", values: vals4(0.015, 0.02, 0.0275, 0.0375, 0.05) },
-  { familyId: "stat_iron", name: "Iron", stat: "armor", unit: "percent", values: vals4(0.01, 0.015, 0.02, 0.0275, 0.035) },
-  { familyId: "stat_ward", name: "Ward", stat: "ward", unit: "percent", values: vals4(5e-3, 75e-4, 0.01, 0.0125, 0.015) },
-  { familyId: "stat_precision", name: "Precision", stat: "accuracy", unit: "percentage_point", values: vals4(4e-3, 55e-4, 7e-3, 9e-3, 0.011) },
-  { familyId: "stat_keen", name: "Keen", stat: "critRate", unit: "percentage_point", values: vals4(25e-4, 35e-4, 45e-4, 6e-3, 8e-3) },
-  { familyId: "stat_savage", name: "Savage", stat: "critDamage", unit: "percent", values: vals4(0.015, 0.02, 0.025, 0.035, 0.05) },
-  { familyId: "stat_piercing", name: "Piercing", stat: "penetration", unit: "percentage_point", values: vals4(3e-3, 45e-4, 6e-3, 8e-3, 0.01) },
-  { familyId: "stat_swift", name: "Swift", stat: "haste", unit: "percent", values: vals4(5e-3, 7e-3, 9e-3, 0.012, 0.015) },
-  { familyId: "stat_potent", name: "Potent", stat: "potency", unit: "percent", values: vals4(7e-3, 0.01, 0.013, 0.0165, 0.02) },
-  { familyId: "stat_elusive", name: "Elusive", stat: "evasion", unit: "percentage_point", values: vals4(2e-3, 3e-3, 4e-3, 55e-4, 7e-3) },
-  { familyId: "stat_resolute", name: "Resolute", stat: "tenacity", unit: "percent", values: vals4(6e-3, 8e-3, 0.01, 0.013, 0.016) }
-];
-var EFFECT_GEMS_V1 = [
-  { familyId: "effect_momentum", name: "Momentum", category: "damage", values: vals4(18e-4, 22e-4, 26e-4, 31e-4, 36e-4), maxEquippedCopies: 3, baseDescription: "Successful direct attacks build stacking damage for 4s; max 5.", resonance2: "Maximum stacks becomes 6.", resonance3: "Stacks decay one at a time after expiry.", triggerCooldownMs: 500, durationMs: 4e3 },
-  { familyId: "effect_execution", name: "Execution", category: "damage", values: vals4(8e-3, 0.01, 0.012, 0.015, 0.018), maxEquippedCopies: 3, baseDescription: "Increases direct and periodic damage to targets below 30% HP.", resonance2: "Activation threshold becomes 35% HP.", resonance3: "Total Execution bonus is 25% stronger below 15% HP." },
-  { familyId: "effect_opening_strike", name: "Opening Strike", category: "damage", values: vals4(7e-3, 9e-3, 0.011, 0.013, 0.015), maxEquippedCopies: 3, baseDescription: "Increases damage for the first 8s of combat.", resonance2: "Duration becomes 10s.", resonance3: "Refreshes once on a flagged boss phase change.", durationMs: 8e3 },
-  { familyId: "effect_predator", name: "Predator", category: "damage", values: vals4(8e-3, 0.01, 0.012, 0.014, 0.016), maxEquippedCopies: 3, baseDescription: "Increases damage against Elite and Boss enemies.", resonance2: "Also affects minibosses and Champions.", resonance3: "First hit grants +25% Predator effectiveness for 8s." },
-  { familyId: "effect_critical_surge", name: "Critical Surge", category: "damage", values: vals4(2e-3, 25e-4, 3e-3, 35e-4, 4e-3), maxEquippedCopies: 3, baseDescription: "Critical direct hits grant stacking Haste for 5s; max 3.", resonance2: "Maximum stacks becomes 4.", resonance3: "At max stacks, critical hits refresh the oldest stack.", triggerCooldownMs: 750, durationMs: 5e3 },
-  { familyId: "effect_ruin", name: "Ruin", category: "damage", values: vals4(25e-4, 3e-3, 35e-4, 4e-3, 5e-3), maxEquippedCopies: 3, baseDescription: "Increases damage per different qualifying negative effect; max 2.", resonance2: "Counts up to 3 effects.", resonance3: "A fresh player Mark counts as two effects for 4s." },
-  { familyId: "effect_bulwark", name: "Bulwark", category: "defense", values: vals4(6e-3, 75e-4, 9e-3, 0.0105, 0.012), maxEquippedCopies: 3, baseDescription: "Block or qualifying defensive ability grants damage reduction for 4s.", resonance2: "Duration becomes 5s.", resonance3: "Successful blocks refresh duration.", durationMs: 4e3 },
-  { familyId: "effect_aegis", name: "Aegis", category: "defense", values: vals4(0.01, 0.0125, 0.015, 0.0175, 0.02), maxEquippedCopies: 3, baseDescription: "Increases barriers generated by the player.", resonance2: "Naturally expired barriers heal 5% of unused value.", resonance3: "Maximum barrier cap increases by 5%." },
-  { familyId: "effect_last_stand", name: "Last Stand", category: "defense", values: vals4(0.015, 0.019, 0.023, 0.027, 0.032), maxEquippedCopies: 3, baseDescription: "Once per combat, dropping below 30% HP grants DR for 6s.", resonance2: "Threshold becomes 35% HP.", resonance3: "Duration becomes 8s.", durationMs: 6e3 },
-  { familyId: "effect_retaliation", name: "Retaliation", category: "defense", values: vals4(0.015, 0.019, 0.023, 0.027, 0.032), maxEquippedCopies: 3, baseDescription: "A hit of at least 12% Max HP empowers the next damaging ability.", resonance2: "Trigger threshold becomes 10% Max HP.", resonance3: "Consuming Retaliation restores 1% Max HP.", triggerCooldownMs: 8e3 },
-  { familyId: "effect_unyielding", name: "Unyielding", category: "defense", values: vals4(15e-4, 2e-3, 25e-4, 3e-3, 35e-4), maxEquippedCopies: 3, baseDescription: "Taking damage grants stacking Armor and Ward for 5s; max 4.", resonance2: "Maximum stacks becomes 5.", resonance3: "Stacks last 7s.", triggerCooldownMs: 750, durationMs: 5e3 },
-  { familyId: "effect_mercy", name: "Mercy", category: "support", values: vals4(0.04, 0.05, 0.06, 0.07, 0.08), maxEquippedCopies: 3, baseDescription: "A percentage of effective overhealing becomes an 8s barrier; cap 3% target Max HP.", resonance2: "Barrier cap becomes 4% Max HP.", resonance3: "Barrier duration becomes 10s.", durationMs: 8e3 },
-  { familyId: "effect_benediction", name: "Benediction", category: "support", values: vals4(8e-3, 0.01, 0.012, 0.014, 0.016), maxEquippedCopies: 3, baseDescription: "Support abilities grant a 10s charge empowering the next direct heal or barrier.", resonance2: "May hold 2 charges.", resonance3: "Consuming a charge grants 2% Haste for 4s.", durationMs: 1e4 },
-  { familyId: "effect_guardians_gift", name: "Guardian's Gift", category: "support", values: vals4(25e-4, 35e-4, 45e-4, 55e-4, 65e-4), maxEquippedCopies: 3, baseDescription: "Barrier applied to another player grants them DR for 4s.", resonance2: "Duration becomes 6s.", resonance3: "Caster receives 50% of the DR.", durationMs: 4e3 },
-  { familyId: "effect_renewal", name: "Renewal", category: "support", values: vals4(0.01, 0.0125, 0.015, 0.0175, 0.02), maxEquippedCopies: 3, baseDescription: "Direct healing leaves additional healing over 4s.", resonance2: "Duration becomes 6s and total Renewal healing +20%.", resonance3: "Up to 2 Renewals may coexist per target.", durationMs: 4e3 },
-  { familyId: "effect_shared_resolve", name: "Shared Resolve", category: "support", values: vals4(25e-4, 3e-3, 35e-4, 4e-3, 5e-3), maxEquippedCopies: 3, baseDescription: "Buffing or shielding another player grants Potency for 6s; max 2.", resonance2: "Duration becomes 8s.", resonance3: "Maximum stacks becomes 3.", durationMs: 6e3 },
-  { familyId: "effect_sustenance", name: "Sustenance", category: "hybrid", values: vals4(15e-4, 2e-3, 25e-4, 3e-3, 35e-4), maxEquippedCopies: 3, baseDescription: "Defeating an enemy restores Max HP.", resonance2: "Elite/Champion kills restore 3x.", resonance3: "25% of overheal becomes a barrier capped at 2% Max HP.", triggerCooldownMs: 3e3 },
-  { familyId: "effect_battle_rhythm", name: "Battle Rhythm", category: "hybrid", values: vals4(5e-3, 65e-4, 8e-3, 95e-4, 0.011), maxEquippedCopies: 3, baseDescription: "Alternating offensive and defensive/support abilities empowers the next opposite-category ability.", resonance2: "Alternation window becomes 12s.", resonance3: "Successful alternation grants 2% Haste for 4s.", triggerCooldownMs: 6e3 },
-  { familyId: "effect_flow", name: "Flow", category: "hybrid", values: vals4(1e-3, 15e-4, 2e-3, 25e-4, 3e-3), maxEquippedCopies: 3, baseDescription: "Different consecutive abilities build Haste for 6s; max 3.", resonance2: "Maximum stacks becomes 4.", resonance3: "Stacks decay one at a time after expiry.", durationMs: 6e3 },
-  { familyId: "effect_opportunist", name: "Opportunist", category: "hybrid", values: vals4(7e-3, 9e-3, 0.011, 0.013, 0.015), maxEquippedCopies: 3, baseDescription: "Applying a new Mark/debuff/exposed/control state empowers the next direct hit within 4s.", resonance2: "Per-target cooldown becomes 3s.", resonance3: "A critical empowered hit extends the triggering effect by 1s once.", triggerCooldownMs: 4e3 }
-];
-function findStatGem(familyId) {
-  return STAT_GEMS_V1.find((v) => v.familyId === familyId);
-}
-function findEffectGem(familyId) {
-  return EFFECT_GEMS_V1.find((v) => v.familyId === familyId);
-}
-
-// src/server/equipment/gems/gem-runtime-v1.ts
-function effectiveRollPercent(value) {
-  return typeof value === "number" && Number.isInteger(value) && value >= 80 && value <= 120 && (value - 80) % 5 === 0 ? value : 100;
-}
-function summarizeGemLoadoutV1(entries) {
-  const statPercent = {}, statPercentagePoints = {}, groups = /* @__PURE__ */ new Map();
-  for (const entry2 of entries) {
-    if (entry2.sockets.stat) {
-      const d = findStatGem(entry2.sockets.stat.familyId);
-      if (!d) throw new Error("unknown_stat_gem");
-      const target2 = d.unit === "percent" ? statPercent : statPercentagePoints;
-      target2[d.stat] = (target2[d.stat] ?? 0) + d.values[entry2.sockets.stat.grade] * effectiveRollPercent(entry2.sockets.stat.rollPercent) / 100;
-    }
-    if (entry2.sockets.effect) {
-      const g = entry2.sockets.effect;
-      const d = findEffectGem(g.familyId);
-      if (!d) throw new Error("unknown_effect_gem");
-      const grades = groups.get(g.familyId) ?? [];
-      if (grades.length >= d.maxEquippedCopies) throw new Error("effect_gem_resonance_cap");
-      grades.push(g);
-      groups.set(g.familyId, grades);
-    }
-  }
-  const effects = [...groups.entries()].map(([familyId, grades]) => {
-    const d = findEffectGem(familyId);
-    return { familyId, copies: grades.length, resonance: Math.min(3, grades.length), totalValue: Number(grades.reduce((s2, g) => s2 + d.values[g.grade] * effectiveRollPercent(g.rollPercent) / 100, 0).toFixed(6)), grades: grades.map((g) => g.grade).sort() };
-  });
-  return { statPercent, statPercentagePoints, effects };
-}
-
-// src/server/equipment/gems/gem-effect-runtime-v2.ts
-function parse(source) {
-  const m = /^gem:(effect2?_[a-z_]+):g([1-5])$/.exec(source.gemId);
-  if (!m) throw Error("invalid_effect_socket_identity");
-  const grade = Number(m[2]), roll = source.rollPercent ?? 100;
-  if (!Number.isInteger(roll) || roll < 80 || roll > 120 || (roll - 80) % 5 !== 0) throw Error("invalid_effect_socket_roll");
-  const native = findEffectGemV2(m[1]), legacy = findEffectGem(m[1]);
-  if (!native && !legacy) throw Error("unknown_effect_socket_family");
-  const successor = native?.familyId ?? V1_TO_V2_GEM_CONVERSION2[m[1]];
-  if (!successor || !findEffectGemV2(successor)) throw Error("unknown_effect_successor");
-  return { familyId: m[1], successor, native: !!native, grade, roll, value: (native ?? legacy).values[grade] * roll / 100 };
-}
-var round3 = (n) => Math.round(n * 1e9) / 1e9;
-function summarizeMixedEffectSocketsV2(sockets) {
-  const seen = /* @__PURE__ */ new Set(), groups = /* @__PURE__ */ new Map();
-  const successorCopies = {};
-  for (const socket of sockets) {
-    if (typeof socket.instanceId !== "string" || !socket.instanceId || seen.has(socket.instanceId)) throw Error("duplicate_or_invalid_effect_socket");
-    seen.add(socket.instanceId);
-    const effect2 = parse(socket);
-    successorCopies[effect2.successor] = (successorCopies[effect2.successor] ?? 0) + 1;
-    const group = groups.get(effect2.familyId) ?? { familyId: effect2.familyId, native: effect2.native, successor: effect2.successor, copies: 0, totalValue: 0, grades: [] };
-    group.copies++;
-    group.totalValue += effect2.value;
-    group.grades.push(effect2.grade);
-    if (group.copies > 3) throw Error("effect_gem_resonance_cap");
-    groups.set(effect2.familyId, group);
-  }
-  return { groups: [...groups.values()].map((g) => ({ ...g, totalValue: round3(g.totalValue), resonance: g.copies })), successorCopies };
-}
-function validateMixedEffectWornSetV2(sockets) {
-  const result = summarizeMixedEffectSocketsV2(sockets);
-  for (const group of result.groups) {
-    if (group.native && (result.successorCopies[group.successor] ?? 0) > 3)
-      throw Error("mixed_effect_successor_cap");
-  }
-  return result;
-}
-
-// src/server/equipment/gems/native-effect-channel-math-v2.ts
-var channels2 = Object.freeze({
-  effect2_momentum: ["effect_momentum", "effect_critical_surge"],
-  effect2_execution: ["effect_execution"],
-  effect2_predator: ["effect_predator", "effect_opening_strike"],
-  effect2_ruin: ["effect_ruin"],
-  effect2_bulwark: ["effect_bulwark", "effect_unyielding"],
-  effect2_aegis: ["effect_aegis"],
-  effect2_last_stand: ["effect_last_stand"],
-  effect2_retaliation: ["effect_retaliation"],
-  effect2_mercy: ["effect_mercy", "effect_renewal"],
-  effect2_benediction: ["effect_benediction", "effect_shared_resolve"],
-  effect2_guardians_gift: ["effect_guardians_gift"],
-  effect2_sustenance: ["effect_sustenance"],
-  effect2_cadence: ["effect_battle_rhythm", "effect_flow"],
-  effect2_opportunist: ["effect_opportunist"]
-});
-var round4 = (n) => Math.round(n * 1e9) / 1e9;
-function calculateNativeEffectChannelsV2(copies, wornIds) {
-  if (!Array.isArray(copies) || !Array.isArray(wornIds) || wornIds.length > 10 || new Set(wornIds).size !== wornIds.length || wornIds.some((id2) => typeof id2 !== "string" || !id2) || copies.length > wornIds.length) throw Error("native_effect_scope");
-  const worn = new Set(wornIds), seen = /* @__PURE__ */ new Set(), groups = /* @__PURE__ */ new Map();
-  for (const copy of copies) {
-    if (!copy || !worn.has(copy.instanceId) || seen.has(copy.instanceId) || !Number.isInteger(copy.rollPercent) || copy.rollPercent < 80 || copy.rollPercent > 120 || copy.rollPercent % 5 !== 0)
-      throw Error("native_effect_invalid_copy");
-    const m = /^gem:(effect2_[a-z_]+):g([1-5])$/.exec(copy.gemId);
-    if (!m || !findEffectGemV2(m[1]) || !channels2[m[1]]) throw Error("native_effect_unknown_family");
-    const rows3 = groups.get(m[1]) ?? [];
-    rows3.push({ ...copy, grade: Number(m[2]) });
-    if (rows3.length > 3) throw Error("native_effect_family_cap");
-    groups.set(m[1], rows3);
-    seen.add(copy.instanceId);
-  }
-  const result = [];
-  for (const [familyId, rows3] of [...groups.entries()].sort(([a], [b]) => a.localeCompare(b))) {
-    const def = findEffectGemV2(familyId), keys2 = channels2[familyId], primary = findEffectGem(keys2[0]);
-    const resonance = rows3.length;
-    const ordered = [...rows3].sort((a, b) => a.instanceId.localeCompare(b.instanceId));
-    for (const [index, key] of keys2.entries()) {
-      const legacy = findEffectGem(key);
-      const totalValue = round4(ordered.reduce((sum, row) => {
-        const base = def.values[row.grade];
-        const value = index === 0 ? base : legacy.values[row.grade] * Math.min(1, base / primary.values[row.grade]);
-        return sum + round4(value * row.rollPercent / 100);
-      }, 0));
-      result.push({ familyId: key, nativeFamilyId: familyId, copies: resonance, resonance, totalValue, runtimeEnabled: false });
-    }
-  }
-  return { groups: result, copyCount: copies.length };
-}
-function calculateMixedEffectChannelsV2(copies, wornIds) {
-  if (!Array.isArray(copies) || !Array.isArray(wornIds) || wornIds.length > 10 || new Set(wornIds).size !== wornIds.length || wornIds.some((id2) => typeof id2 !== "string" || !id2) || copies.length > wornIds.length) throw Error("mixed_effect_scope");
-  const worn = new Set(wornIds);
-  if (copies.some((c) => !c || !worn.has(c.instanceId) || !Number.isInteger(c.rollPercent) || c.rollPercent < 80 || c.rollPercent > 120 || c.rollPercent % 5 !== 0))
-    throw Error("mixed_effect_invalid_copy");
-  const ordered = [...copies].sort((a, b) => a.instanceId.localeCompare(b.instanceId));
-  const summary = validateMixedEffectWornSetV2(ordered);
-  const native = ordered.filter((c) => c.gemId.startsWith("gem:effect2_"));
-  const projected = calculateNativeEffectChannelsV2(native, wornIds);
-  const groups = new Map(projected.groups.map((g) => [g.familyId, g]));
-  const contributions = /* @__PURE__ */ new Map();
-  for (const g of projected.groups) contributions.set(g.familyId, { legacyCopies: 0, nativeCopies: g.copies, legacyValue: 0, nativeValue: g.totalValue });
-  for (const legacy of summary.groups.filter((g) => !g.native)) {
-    const current = groups.get(legacy.familyId);
-    const rank = Math.max(current?.resonance ?? 0, legacy.resonance);
-    const totalValue = round4((current?.totalValue ?? 0) + legacy.totalValue);
-    groups.set(legacy.familyId, {
-      familyId: legacy.familyId,
-      copies: rank,
-      resonance: rank,
-      totalValue,
-      runtimeEnabled: false,
-      ...current?.nativeFamilyId ? { nativeFamilyId: current.nativeFamilyId } : {}
-    });
-    contributions.set(legacy.familyId, { legacyCopies: legacy.copies, nativeCopies: current?.copies ?? 0, legacyValue: legacy.totalValue, nativeValue: current?.totalValue ?? 0 });
-  }
-  const result = [...groups.values()].sort((a, b) => a.familyId.localeCompare(b.familyId));
-  return {
-    groups: result,
-    contributions: result.map((g) => ({ familyId: g.familyId, ...contributions.get(g.familyId) })),
-    copyCount: copies.length,
-    nativeCopyCount: native.length
-  };
-}
-
-// online/native-effect-coop-candidate-v2.ts
-function projectNativeCoopEffectGemsV2(state, legacy) {
-  const copies = projectWornEffectGemCopiesV2(state);
-  if (!copies.some((c) => nativeEffectGemItemV2(c.gemId))) return legacy;
-  const channels3 = calculateMixedEffectChannelsV2(copies, copies.map((c) => c.instanceId));
-  return channels3.groups.map((row) => {
-    if (!row.nativeFamilyId) return legacy.find((g) => g.familyId === row.familyId) ?? { familyId: row.familyId, copies: row.copies, resonance: row.resonance, totalValue: row.totalValue };
-    return { familyId: row.familyId, copies: row.copies, resonance: row.resonance, totalValue: row.totalValue };
-  });
-}
-
-// online/activity-build-v1.ts
-function activityBuildStateV1(state, activity) {
-  const character = state?.character;
-  const worn = { state, presetId: null, name: null };
-  if (!character?.activityLoadoutAutoSwitch || !character.activityLoadoutBindings?.length) return worn;
-  try {
-    const slotCount = characterLoadoutSlotCount(state);
-    const presets = normalizeCharacterLoadouts(character.savedLoadouts, character.classId, slotCount);
-    const route = resolveActivityLoadoutRoute({
-      slotCount,
-      autoSwitch: true,
-      activity,
-      bindings: character.activityLoadoutBindings,
-      availablePresets: presets.map((preset) => ({ id: preset.id, slotIndex: preset.slotIndex }))
-    });
-    if (route.decision !== "candidate" || !route.presetId) return worn;
-    const dressed = applyCharacterLoadoutFull({ ...structuredClone(state), activity: null }, route.presetId);
-    return {
-      state: { ...dressed, activity: state.activity },
-      presetId: route.presetId,
-      name: (presets.find((preset) => preset.id === route.presetId)?.name ?? "").trim().slice(0, 24) || null
-    };
-  } catch {
-    return worn;
-  }
-}
-
-// online/coop-loadout.ts
-init_progression();
-
-// src/server/combat/content/launch-combat.ts
-var stats2 = (maxHp, attackPower, healingPower, defense, accuracy, evasion, critChance = 0.08, haste = 0.05) => ({ maxHp, attackPower, healingPower, defense, accuracy, evasion, critChance, critMultiplier: 1.5, haste });
-var dmg = (id2, name, coeff, cooldownMs, priority, extra = {}) => ({ id: id2, name, cooldownMs, castTimeMs: 0, target: "current_target", priority, effects: [{ kind: "damage", coeff, damageType: "physical" }], ...extra });
-var LAUNCH_SKILL_SHARE_TUNING = {
-  Ironwarden: { skill: 0.526, basic: 1.29 },
-  Bastion: { skill: 0.625, basic: 1.176 },
-  Dreadguard: { skill: 0.55, basic: 1.3 },
-  Wayfinder: { skill: 0.516, basic: 1.861 },
-  Ravager: { skill: 0.469, basic: 1.944 },
-  Hexweaver: { skill: 0.636, basic: 1.444 },
-  "Knife Dancer": { skill: 0.53, basic: 1.912 },
-  Dawnkeeper: { skill: 0.909, basic: 1.045 },
-  Stonecaller: { skill: 0.778, basic: 1.125 }
-};
-var GAME_CLASS_LAUNCH_NAMES = {
-  IRONWARDEN: "Ironwarden",
-  BASTION: "Bastion",
-  DREADGUARD: "Dreadguard",
-  WAYFINDER: "Wayfinder",
-  RAVAGER: "Ravager",
-  HEXWEAVER: "Hexweaver",
-  KNIFE_DANCER: "Knife Dancer",
-  DAWNKEEPER: "Dawnkeeper",
-  STONECALLER: "Stonecaller"
-};
-function launchSkillShareTuning(classId) {
-  return LAUNCH_SKILL_SHARE_TUNING[GAME_CLASS_LAUNCH_NAMES[classId] ?? classId];
-}
-function tuneSkillShare(classId, abilities) {
-  const k = launchSkillShareTuning(classId)?.skill ?? 1;
-  return abilities.map((ability3) => ({ ...ability3, effects: ability3.effects.map((effect2) => effect2.kind === "damage" || effect2.kind === "dot" ? { ...effect2, coeff: effect2.coeff === void 0 ? effect2.coeff : effect2.coeff * k, ...effect2.kind === "damage" && effect2.threatMultiplier !== void 0 ? { threatMultiplier: effect2.threatMultiplier / k } : {} } : effect2) }));
-}
-function withLaunchSkillShare(definition) {
-  const tuning = launchSkillShareTuning(definition.classId ?? "");
-  if (!tuning) return definition;
-  return { ...definition, basicAttackCoeff: definition.basicAttackCoeff * tuning.basic, abilities: tuneSkillShare(definition.classId, definition.abilities) };
-}
-function launchPlayer(classId, level = 25) {
-  const scale = level / 25;
-  const common = { team: "players", level, basicAttackMs: 2400, basicAttackCoeff: 0.7 };
-  const make = (name, role2, s2, abilities) => ({ id: `P_${classId}`, classId, name, ...common, role: role2, stats: s2, abilities });
-  switch (classId) {
-    case "Ironwarden":
-      return make("Ironwarden", "tank", stats2(5200 * scale, 420 * scale, 180 * scale, 1500 * scale, 680, 180, 0.05, 0.03), [
-        { id: "IW_TAUNT", name: "Rune Challenge", cooldownMs: 9e3, castTimeMs: 0, target: "current_target", priority: 95, effects: [{ kind: "taunt", value: 500 }, { kind: "damage", coeff: 0.55, threatMultiplier: 4 }] },
-        { id: "IW_WARD", name: "Oathwall", cooldownMs: 12e3, castTimeMs: 0, target: "self", priority: 90, aiCondition: "self_below_50", effects: [{ kind: "shield", coeff: 2.4 }] },
-        dmg("IW_BASH", "Rune Bash", 1.05, 6500, 70, { target: "interruptible_casting_enemy", effects: [{ kind: "damage", coeff: 1.05, threatMultiplier: 2.2 }, { kind: "interrupt" }], aiCondition: "target_casting" })
-      ]);
-    // Newer solo tanks retain their relative base HP/ATK/DEF budgets against
-    // Ironwarden (164/155,14/15,20/19 and 150/155,17/15,17/19).
-    case "Bastion":
-      return make("Bastion", "tank", stats2(5200 * 164 / 155 * scale, 420 * 14 / 15 * scale, 180 * scale, 1500 * 20 / 19 * scale, 680, 180, 0.05, 0.03), [
-        { id: "BT_CHALLENGE", name: "Bastion Challenge", cooldownMs: 9e3, castTimeMs: 0, target: "current_target", priority: 95, effects: [{ kind: "taunt", value: 500 }, { kind: "damage", coeff: 0.45, threatMultiplier: 4 }] },
-        { id: "BT_FORTRESS", name: "Layered Fortress", cooldownMs: 12e3, castTimeMs: 0, target: "self", priority: 90, aiCondition: "self_below_50", effects: [{ kind: "shield", coeff: 2.7 }] },
-        dmg("BT_REBUFF", "Fortress Rebuff", 0.8, 7500, 70, { target: "interruptible_casting_enemy", effects: [{ kind: "damage", coeff: 0.8, threatMultiplier: 2.2 }, { kind: "interrupt" }], aiCondition: "target_casting" })
-      ]);
-    case "Dreadguard":
-      return make("Dreadguard", "tank", stats2(5200 * 150 / 155 * scale, 420 * 17 / 15 * scale, 180 * scale, 1500 * 17 / 19 * scale, 680, 180, 0.05, 0.03), [
-        { id: "DG_CHALLENGE", name: "Dread Challenge", cooldownMs: 9e3, castTimeMs: 0, target: "current_target", priority: 95, effects: [{ kind: "taunt", value: 500 }, { kind: "damage", coeff: 0.75, threatMultiplier: 4 }] },
-        { id: "DG_SUSTAIN", name: "Grim Resolve", cooldownMs: 6500, castTimeMs: 0, target: "self", priority: 90, aiCondition: "self_below_50", effects: [{ kind: "heal", coeff: 3 }] },
-        dmg("DG_BIND", "Binding Chain", 0.95, 6500, 70, { target: "interruptible_casting_enemy", effects: [{ kind: "damage", coeff: 0.95, threatMultiplier: 2.2 }, { kind: "interrupt" }], aiCondition: "target_casting" })
-      ]);
-    case "Dawnkeeper":
-      return make("Dawnkeeper", "support", stats2(3600 * scale, 300 * scale, 720 * scale, 820 * scale, 720, 230, 0.07, 0.08), [
-        { id: "DK_HEAL", name: "Dawn Mend", cooldownMs: 4200, castTimeMs: 500, target: "lowest_hp_ally", priority: 100, aiCondition: "ally_below_50", effects: [{ kind: "heal", coeff: 1.25 }] },
-        { id: "DK_HOT", name: "Sunthread", cooldownMs: 8e3, castTimeMs: 0, target: "threatened_ally", priority: 80, aiCondition: "ally_below_80_or_targeted", effects: [{ kind: "hot", coeff: 0.34, durationMs: 6e3, tickMs: 2e3 }] },
-        dmg("DK_SMITE", "Sun Smite", 0.75, 5500, 40)
-      ]);
-    case "Stonecaller":
-      return make("Stonecaller", "support", stats2(4100 * scale, 340 * scale, 570 * scale, 1050 * scale, 690, 190, 0.06, 0.04), [
-        { id: "SC_SHIELD", name: "Resonant Armor", cooldownMs: 7e3, castTimeMs: 0, target: "threatened_ally", priority: 90, aiCondition: "ally_below_80_or_targeted", effects: [{ kind: "shield", coeff: 1.1 }] },
-        { id: "SC_HEAL", name: "River Stone", cooldownMs: 6500, castTimeMs: 0, target: "lowest_hp_ally", priority: 85, aiCondition: "ally_below_50", effects: [{ kind: "heal", coeff: 0.8 }] },
-        dmg("SC_THUNDER", "Thunder Totem", 0.95, 6e3, 55, { effects: [{ kind: "damage", coeff: 0.95, damageType: "nature" }, { kind: "debuff", tag: "damage_taken", value: 0.05, durationMs: 4e3 }] })
-      ]);
-    case "Wayfinder":
-      return make("Wayfinder", "damage", stats2(3300 * scale, 610 * scale, 100, 700 * scale, 810, 270, 0.15, 0.1), [dmg("WF_QUARRY", "Perfect Quarry", 1.75, 7e3, 90), dmg("WF_SHOT", "Windshot", 1.1, 4500, 70)]);
-    case "Ravager":
-      return make("Ravager", "damage", stats2(4e3 * scale, 650 * scale, 80, 900 * scale, 700, 160, 0.12, 0.05), [dmg("RV_CRUSH", "Crush Guard", 1.6, 6500, 85, { effects: [{ kind: "damage", coeff: 1.6 }, { kind: "debuff", tag: "damage_taken", value: 0.08, durationMs: 5e3 }] }), dmg("RV_SWING", "Titan Swing", 1.15, 4200, 65)]);
-    case "Hexweaver":
-      return make("Hexweaver", "damage", stats2(3e3 * scale, 620 * scale, 120, 620 * scale, 790, 250, 0.13, 0.09), [
-        { id: "HX_CURSE", name: "Black Thread", cooldownMs: 6500, castTimeMs: 600, target: "current_target", priority: 90, effects: [{ kind: "damage", coeff: 0.65, damageType: "shadow" }, { kind: "dot", coeff: 0.3, damageType: "shadow", durationMs: 6e3, tickMs: 2e3 }] },
-        dmg("HX_NULL", "Null Script", 1.25, 7e3, 80, { target: "interruptible_casting_enemy", effects: [{ kind: "damage", coeff: 1.25, damageType: "arcane" }, { kind: "interrupt" }], aiCondition: "target_casting" })
-      ]);
-    case "Knife Dancer":
-      return make("Knife Dancer", "damage", stats2(3150 * scale, 640 * scale, 70, 660 * scale, 800, 330, 0.18, 0.14), [dmg("KD_LOOP", "Scarlet Loop", 1.35, 5e3, 85), dmg("KD_FEINT", "Feintstep", 1, 3800, 75)]);
-    default:
-      throw new Error(`unknown_class:${classId}`);
-  }
-}
-function rootboundHeartBoss(level = 25) {
-  return { id: "BOSS_EXP_ROOT", name: "Rootbound Heart", team: "enemies", role: "enemy", level, boss: true, basicAttackMs: 2700, basicAttackCoeff: 0.82, stats: stats2(42e3, 520, 0, 1e3, 720, 120, 0.05, 0.02), abilities: [
-    { id: "ROOT_SLAM", name: "Root Slam", cooldownMs: 8e3, castTimeMs: 1e3, target: "current_target", priority: 80, interruptible: false, effects: [{ kind: "damage", coeff: 1.5, damageType: "nature" }] },
-    { id: "BRIAR_PULSE", name: "Briar Pulse", cooldownMs: 11e3, castTimeMs: 1400, target: "all_enemies", priority: 90, interruptible: true, effects: [{ kind: "damage", coeff: 0.78, damageType: "nature" }, { kind: "dot", coeff: 0.16, damageType: "nature", durationMs: 6e3, tickMs: 2e3 }] },
-    { id: "THORN_RAGE", name: "Thorn Rage", cooldownMs: 18e3, castTimeMs: 0, target: "self", priority: 70, effects: [{ kind: "buff", tag: "damage_done", value: 0.12, durationMs: 7e3 }] }
-  ], phases: [
-    { id: "ROOT_PHASE_60", hpPct: 0.6, target: "all_enemies", effects: [{ kind: "damage", coeff: 0.38, damageType: "nature" }, { kind: "dot", coeff: 0.1, damageType: "nature", durationMs: 6e3, tickMs: 2e3 }] },
-    { id: "ROOT_PHASE_30", hpPct: 0.3, target: "self", effects: [{ kind: "buff", tag: "damage_done", value: 0.2, durationMs: 3e4 }] }
-  ] };
-}
-function bellWardenBoss(level = 25) {
-  return { id: "BOSS_EXP_BELL", name: "Bell-Warden", team: "enemies", role: "enemy", level, boss: true, basicAttackMs: 2500, basicAttackCoeff: 0.78, stats: stats2(39e3, 500, 0, 960, 740, 150, 0.06, 0.03), abilities: [
-    { id: "BELL_TOLL", name: "Funeral Toll", cooldownMs: 9500, castTimeMs: 1600, target: "all_enemies", priority: 95, interruptible: true, effects: [{ kind: "damage", coeff: 0.88, damageType: "shadow" }] },
-    { id: "WARDEN_STRIKE", name: "Warden Strike", cooldownMs: 6500, castTimeMs: 500, target: "current_target", priority: 75, effects: [{ kind: "damage", coeff: 1.42, damageType: "physical" }] }
-  ], phases: [
-    { id: "BELL_PHASE_50", hpPct: 0.5, target: "all_enemies", effects: [{ kind: "damage", coeff: 0.52, damageType: "shadow" }, { kind: "debuff", tag: "damage_taken", value: 0.08, durationMs: 8e3 }] }
-  ] };
-}
-
-// src/server/coop/role-readiness.ts
-var CLASS_ROLES = Object.freeze({
-  IRONWARDEN: "tank",
-  BASTION: "tank",
-  DREADGUARD: "tank",
-  DAWNKEEPER: "support",
-  STONECALLER: "support",
-  WAYFINDER: "damage",
-  RAVAGER: "damage",
-  HEXWEAVER: "damage",
-  KNIFE_DANCER: "damage"
-});
-function deriveRole(classId) {
-  const role2 = CLASS_ROLES[classId.trim().replace(/\s+/g, "_").toUpperCase()];
-  if (!role2) throw new Error(`unknown_class:${classId}`);
-  return role2;
-}
-function evaluateRoleReadiness(classId, normalizedScore, capabilities, floor = 0.8) {
-  const role2 = deriveRole(classId);
-  const available = new Set(capabilities);
-  const failures = [];
-  if (!Number.isFinite(normalizedScore) || normalizedScore < 0 || !Number.isFinite(floor) || floor <= 0 || normalizedScore < floor) failures.push("below_role_readiness_floor");
-  if (role2 === "tank" && (!available.has("threat") || !available.has("defense"))) failures.push("missing_tank_capability");
-  if (role2 === "support" && !(available.has("restore") || available.has("mitigate") && available.has("utility"))) failures.push("missing_support_capability");
-  if (role2 === "damage" && !available.has("damage")) failures.push("missing_damage_capability");
-  return { ready: failures.length === 0, role: role2, normalizedScore, failures };
-}
-
-// src/server/coop/normalization.ts
-var COOP_NORMALIZATION_V1 = Object.freeze({
-  version: "coop-normalization-v1",
-  softThreshold: 1.15,
-  primaryRetention: 0.35,
-  secondaryRetention: 0.5,
-  hpRetention: 0.6,
-  primaryHardRatio: 1.25,
-  secondaryHardRatio: 1.25,
-  hpHardRatio: 1.35,
-  flatEffectHardRatio: 0.35,
-  coefficientHardCap: 3
-});
-var COOP_HOST_LEVEL_NORMALIZATION_VERSION = "coop-host-level-v1";
-var ROOTBOUND_ROLE_REFERENCES = Object.freeze({
-  tank: { level: 25, maxHp: 5200, attackPower: 420, healingPower: 180, defense: 1500, accuracy: 680, evasion: 180 },
-  damage: { level: 25, maxHp: 3400, attackPower: 625, healingPower: 120, defense: 750, accuracy: 780, evasion: 250 },
-  support: { level: 25, maxHp: 3800, attackPower: 330, healingPower: 650, defense: 900, accuracy: 700, evasion: 210 }
-});
-function compress(value, reference, retention, hardRatio, softThreshold, retainGearTail = false) {
-  const safe = Math.max(0, value);
-  const soft = softThreshold * reference;
-  if (safe <= soft) return safe;
-  const compressed = soft + (safe - soft) * retention;
-  const cap = hardRatio * reference;
-  if (!retainGearTail || compressed <= cap || reference <= 0) return Math.min(cap, compressed);
-  const excess = compressed - cap;
-  return cap + reference * 0.5 * (excess / (reference + excess));
-}
-function normalizeCombatInput(source, abilities, syncLevel, reference, config = COOP_NORMALIZATION_V1, visibleLevel) {
-  if (!Number.isInteger(source.level) || source.level < 1 || source.level > 100 || !Number.isInteger(syncLevel) || syncLevel < 1 || syncLevel > 100) throw new Error("invalid_snapshot_level");
-  const sourceStats = [source.maxHp, source.attackPower, source.healingPower, source.defense, source.accuracy, source.evasion, source.critChance, source.haste];
-  if (sourceStats.some((value) => !Number.isFinite(value)) || source.maxHp <= 0 || [source.attackPower, source.healingPower, source.defense, source.accuracy, source.evasion].some((value) => value < 0)) throw new Error("invalid_snapshot_stats");
-  if (visibleLevel !== void 0 && (!Number.isInteger(visibleLevel) || visibleLevel < 1 || visibleLevel > 100)) throw new Error("invalid_snapshot_level");
-  const effectiveLevel = Math.min(visibleLevel ?? source.level, syncLevel);
-  const levelRatio = visibleLevel !== void 0 ? effectiveLevel / source.level : source.level > effectiveLevel ? effectiveLevel / source.level : 1;
-  const retainGearTail = visibleLevel !== void 0;
-  const refScale = effectiveLevel / reference.level;
-  const ref = {
-    maxHp: reference.maxHp * refScale,
-    attackPower: reference.attackPower * refScale,
-    healingPower: reference.healingPower * refScale,
-    defense: reference.defense * refScale,
-    accuracy: reference.accuracy * refScale,
-    evasion: reference.evasion * refScale
-  };
-  const scaled = {
-    maxHp: source.maxHp * levelRatio,
-    attackPower: source.attackPower * levelRatio,
-    healingPower: source.healingPower * levelRatio,
-    defense: source.defense * levelRatio,
-    accuracy: source.accuracy * levelRatio,
-    evasion: source.evasion * levelRatio
-  };
-  const snapshot = {
-    ...source,
-    level: effectiveLevel,
-    maxHp: compress(scaled.maxHp, ref.maxHp, config.hpRetention, config.hpHardRatio, config.softThreshold, retainGearTail),
-    attackPower: compress(scaled.attackPower, ref.attackPower, config.primaryRetention, config.primaryHardRatio, config.softThreshold, retainGearTail),
-    healingPower: compress(scaled.healingPower, ref.healingPower, config.primaryRetention, config.primaryHardRatio, config.softThreshold, retainGearTail),
-    defense: compress(scaled.defense, ref.defense, config.secondaryRetention, config.secondaryHardRatio, config.softThreshold, retainGearTail),
-    accuracy: compress(scaled.accuracy, ref.accuracy, config.secondaryRetention, config.secondaryHardRatio, config.softThreshold, retainGearTail),
-    evasion: compress(scaled.evasion, ref.evasion, config.secondaryRetention, config.secondaryHardRatio, config.softThreshold, retainGearTail)
-  };
-  const flatCap = Math.max(ref.attackPower, ref.healingPower, ref.maxHp) * config.flatEffectHardRatio;
-  const normalizedAbilities = abilities.map((ability3) => ({
-    ...ability3,
-    effects: ability3.effects.map((effect2) => ({
-      ...effect2,
-      ...effect2.flat === void 0 ? {} : { flat: Math.min(Math.max(0, effect2.flat * levelRatio), flatCap) },
-      ...effect2.coeff === void 0 ? {} : { coeff: Math.min(Math.max(0, effect2.coeff), config.coefficientHardCap) },
-      ...effect2.value === void 0 ? {} : { value: effect2.kind === "taunt" ? Math.min(Math.max(0, effect2.value * levelRatio), flatCap) : Math.min(Math.max(-1, effect2.value), 1) }
-    }))
-  }));
-  return {
-    snapshot,
-    abilities: normalizedAbilities,
-    effectiveLevel,
-    normalizationVersion: retainGearTail ? COOP_HOST_LEVEL_NORMALIZATION_VERSION : config.version,
-    before: { level: source.level, maxHp: source.maxHp, attackPower: source.attackPower, healingPower: source.healingPower, defense: source.defense }
-  };
-}
-
-// live-edge-v2-disabled:legacy-blocked-skill-compiler
-function compileServerSkillBuildV2() {
-  throw Error("combat_v2_not_available_in_live_edge_bundle");
-}
-
-// src/server/combat/skill-selection-contract.ts
-var record = (v) => !!v && typeof v === "object" && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
-var id = (v) => typeof v === "string" && /^[A-Za-z0-9_:-]{1,128}$/.test(v) && !["constructor", "prototype", "__proto__"].includes(v);
-var exact = (v, keys2) => Object.keys(v).length === keys2.length && keys2.every((k) => Object.hasOwn(v, k));
-function parseLoadoutSkillsV2(v) {
-  if (!record(v) || !exact(v, ["specializationId", "activeSkills", "talentRanks", "signaturePassiveIds", "capstoneId"]) || !(v.specializationId === null || id(v.specializationId)) || !(v.capstoneId === null || id(v.capstoneId)) || !Array.isArray(v.activeSkills) || v.activeSkills.length > 3 || !record(v.talentRanks) || Object.keys(v.talentRanks).length > 9 || !Array.isArray(v.signaturePassiveIds) || v.signaturePassiveIds.length > 2) return null;
-  const activeSkills = [];
-  for (const a of v.activeSkills) {
-    if (!record(a) || !exact(a, ["skillId", "variantId"]) || !id(a.skillId) || !id(a.variantId)) return null;
-    activeSkills.push({ skillId: a.skillId, variantId: a.variantId });
-  }
-  const talentRanks = {};
-  for (const [k, n] of Object.entries(v.talentRanks)) {
-    if (!id(k) || typeof n !== "number" || !Number.isSafeInteger(n) || n < 1 || n > 3) return null;
-    talentRanks[k] = n;
-  }
-  if (!v.signaturePassiveIds.every(id)) return null;
-  return { specializationId: v.specializationId, capstoneId: v.capstoneId, activeSkills, talentRanks, signaturePassiveIds: [...v.signaturePassiveIds] };
-}
-
-// online/gameplay-tree-authority-v2.ts
-init_progression();
-
-// live-edge-v2-disabled:legacy-blocked-skill-validation
-function validateBuildV2() {
-  throw Error("combat_v2_not_available_in_live_edge_bundle");
-}
-function completeUnlockedSkillSlotsV2() {
-  throw Error("combat_v2_not_available_in_live_edge_bundle");
-}
-
-// live-edge-v2-disabled:legacy-blocked-skill-catalog
-var CLASS_NAMES_V2 = Object.freeze({});
-function serverBuildCatalogV2() {
-  throw Error("combat_v2_not_available_in_live_edge_bundle");
-}
-
-// online/gameplay-tree-authority-v2.ts
-var GAMEPLAY_TREE_CAPS_V2 = STAT_TREE_CAPS_V2;
-var fail = (reason) => {
-  throw Error("choice_stats_" + reason);
-};
-var record2 = (x) => !!x && typeof x === "object" && !Array.isArray(x);
-function compileGameplayTreeV2(classId, level, nodes) {
-  if (!CLASSES.some((c) => c.id === classId) || !Number.isSafeInteger(level) || level < 1 || level > 60 || !Array.isArray(nodes) || nodes.length > statTreePointsV2(level)) return fail("budget_or_class");
-  const tree = statTreeV2(classId);
-  if (new Set(nodes).size !== nodes.length || nodes.some((id2) => typeof id2 !== "string" || !tree.byId.has(id2))) return fail("node_identity");
-  if (statTreeSanitizeV2(tree, nodes, level).length !== nodes.length) return fail("disconnected_nodes");
-  const result = /* @__PURE__ */ Object.create(null);
-  for (const { stat, amount } of statTreeTotalsV2(tree, nodes)) {
-    if (!Object.hasOwn(GAMEPLAY_TREE_CAPS_V2, stat) || !Number.isSafeInteger(amount)) return fail("invalid_stat");
-    result[stat] = Math.min(GAMEPLAY_TREE_CAPS_V2[stat], amount);
-  }
-  projectConfirmedTreeEffectsV2(result);
-  return Object.freeze(result);
-}
-function compileGameplayTreeFamiliesV2(classId, level, nodes) {
-  compileGameplayTreeV2(classId, level, nodes);
-  const selected2 = new Set(nodes);
-  return Object.freeze(statTreeV2(classId).nodes.filter((n) => n.kind === "keystone" && n.effect && selected2.has(n.id)).map((n) => n.effect).sort());
-}
-function skillUnlockLevelV2(level) {
-  if (!Number.isSafeInteger(level) || level < 1 || level > 100) return fail("skill_selection");
-  return Math.min(level, COMBAT_LEVEL_CAP_V2);
-}
-function compileGameplaySkillSelectionV2(classId, level, raw2) {
-  level = skillUnlockLevelV2(level);
-  const selected2 = parseLoadoutSkillsV2(raw2);
-  if (!selected2 || !CLASSES.some((c) => c.id === classId)) return fail("skill_selection");
-  const validation = validateBuildV2({ classId, level, ownedInstanceIds: /* @__PURE__ */ new Set() }, { ...selected2, equipment: {} }, serverBuildCatalogV2({}, {}));
-  if (!validation.valid) return fail("skill_selection_" + validation.issues.map((x) => x.code).join(","));
-  return selected2;
-}
-async function readGameplayTreeV2(rpc, accountId, state, version, includeSkills = false, reviewAllocation) {
-  const c = state.character;
-  if (!c) return void 0;
-  if (!Number.isSafeInteger(version) || version < 1 || state.account.longTermAccountScopeId !== accountId) return fail("scope");
-  const row = await rpc("read_gameplay_tree_server_v2", { p_account_id: accountId, p_character_id: c.id, p_expected_version: version });
-  if (!record2(row) || row.accountId !== accountId || row.characterId !== c.id || row.gameRevision !== version) return fail("read_scope");
-  if (row.buildRevision === null && row.nodes === null && row.policyVersion === null) return void 0;
-  if (!Number.isSafeInteger(row.buildRevision) || Number(row.buildRevision) < 1 || row.classId !== c.classId || row.policyVersion !== CONSTELLATION_POLICY_VERSION_V2) return fail("read_build");
-  if (row.nodes === null && row.slotEmpty === true) return void 0;
-  if (row.nodes === false) return void 0;
-  if (!Array.isArray(row.nodes) || row.slotEmpty === true) return fail("read_build");
-  let skills;
-  if (includeSkills) {
-    if (!Object.hasOwn(row, "skills") || !Number.isSafeInteger(row.characterLevel) || row.characterLevel !== c.level) return fail("skill_read_scope");
-    if (!Number.isSafeInteger(c.xp) || c.xp < 0 || characterLevelFromXp(c.xp) !== c.level) return fail("skill_character_level_mismatch");
-    if (row.skills !== null) {
-      const saved = parseLoadoutSkillsV2(row.skills);
-      if (!saved) return fail("skill_selection");
-      const completed = completeUnlockedSkillSlotsV2(saved, { classId: c.classId, level: skillUnlockLevelV2(c.level), ownedInstanceIds: /* @__PURE__ */ new Set() }, serverBuildCatalogV2({}, {}), true);
-      skills = compileGameplaySkillSelectionV2(c.classId, c.level, completed);
-    }
-  }
-  const treeLevel = combinedClassCombatSkillProgress(c).level;
-  const effects = compileGameplayTreeV2(c.classId, treeLevel, row.nodes), effectFamilies = compileGameplayTreeFamiliesV2(c.classId, treeLevel, row.nodes);
-  reviewAllocation?.(Object.freeze({ classId: c.classId, level: treeLevel, revision: Number(row.buildRevision), selectedNodeIds: Object.freeze([...row.nodes]) }));
-  const talentAllocation = { classId: c.classId, level: treeLevel, policyVersion: CONSTELLATION_POLICY_VERSION_V2, selectedNodeIds: Object.freeze([...row.nodes].sort()) };
-  return { accountId, characterId: c.id, gameRevision: version, buildRevision: Number(row.buildRevision), effects, effectFamilies, talentAllocation, ...skills ? { skills } : {} };
-}
-function encounterTreeAuthorityActiveV2(services, serverNow = Date.now()) {
-  const from = services.statTreeAuthorityFromMs;
-  return Number.isSafeInteger(from) && from > 0 && Number.isFinite(serverNow) && serverNow >= from;
-}
-async function readEncounterTreeV2(services, accountId, state, version, serverNow = Date.now(), includeSkills = false) {
-  if (!encounterTreeAuthorityActiveV2(services, serverNow)) return void 0;
-  if (state.account.longTermAccountScopeId && state.account.longTermAccountScopeId !== accountId) return fail("scope");
-  const scoped = { ...state, account: { ...state.account, longTermAccountScopeId: accountId } };
-  return readGameplayTreeV2(services.rpc, accountId, scoped, version, includeSkills);
-}
 
 // ../apps/mobile/src/core/frostfall-light-gold.ts
 var FROSTFALL_LIGHT_GOLD_START_MS = Date.parse("2026-12-29T00:00:00Z");
@@ -55921,6 +55360,231 @@ var CHRONICLE_SNAPSHOT_KEYS = ["charactersOwned", "highestCombatLevel", "petsOwn
 var metricKeys = /* @__PURE__ */ new Set(["monstersDefeated", "foodEaten", "oreMined", "woodCollected", "fishCaught", "herbsGathered", "itemsCrafted", "professionActions", "estimatedOnlineSeconds", "activitySeconds", "activeDays", "recordedActiveDays", "longestActiveStreak", "charactersCreated", "craftingActions", "scoutingClaims", "explorationRoutesCompleted", "explorationSurveysCompleted", "companionMissionsCompleted", "companionTrainingCompleted", "dungeonCompletions", ...CHRONICLE_DURATION_KEYS, ...CHRONICLE_SNAPSHOT_KEYS]);
 var snapshotKeys = new Set(CHRONICLE_SNAPSHOT_KEYS);
 
+// src/server/combat/skill-selection-contract.ts
+var record = (v) => !!v && typeof v === "object" && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
+var id = (v) => typeof v === "string" && /^[A-Za-z0-9_:-]{1,128}$/.test(v) && !["constructor", "prototype", "__proto__"].includes(v);
+var exact = (v, keys2) => Object.keys(v).length === keys2.length && keys2.every((k) => Object.hasOwn(v, k));
+function parseLoadoutSkillsV2(v) {
+  if (!record(v) || !exact(v, ["specializationId", "activeSkills", "talentRanks", "signaturePassiveIds", "capstoneId"]) || !(v.specializationId === null || id(v.specializationId)) || !(v.capstoneId === null || id(v.capstoneId)) || !Array.isArray(v.activeSkills) || v.activeSkills.length > 3 || !record(v.talentRanks) || Object.keys(v.talentRanks).length > 9 || !Array.isArray(v.signaturePassiveIds) || v.signaturePassiveIds.length > 2) return null;
+  const activeSkills = [];
+  for (const a of v.activeSkills) {
+    if (!record(a) || !exact(a, ["skillId", "variantId"]) || !id(a.skillId) || !id(a.variantId)) return null;
+    activeSkills.push({ skillId: a.skillId, variantId: a.variantId });
+  }
+  const talentRanks = {};
+  for (const [k, n] of Object.entries(v.talentRanks)) {
+    if (!id(k) || typeof n !== "number" || !Number.isSafeInteger(n) || n < 1 || n > 3) return null;
+    talentRanks[k] = n;
+  }
+  if (!v.signaturePassiveIds.every(id)) return null;
+  return { specializationId: v.specializationId, capstoneId: v.capstoneId, activeSkills, talentRanks, signaturePassiveIds: [...v.signaturePassiveIds] };
+}
+
+// online/gameplay-tree-authority-v2.ts
+init_progression();
+
+// live-edge-v2-disabled:legacy-blocked-skill-validation
+function validateBuildV2() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+function completeUnlockedSkillSlotsV2() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+
+// live-edge-v2-disabled:legacy-blocked-skill-catalog
+var CLASS_NAMES_V2 = Object.freeze({});
+function serverBuildCatalogV2() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+
+// src/server/combat/content/launch-combat.ts
+var stats2 = (maxHp, attackPower, healingPower, defense, accuracy, evasion, critChance = 0.08, haste = 0.05) => ({ maxHp, attackPower, healingPower, defense, accuracy, evasion, critChance, critMultiplier: 1.5, haste });
+var dmg = (id2, name, coeff, cooldownMs, priority, extra = {}) => ({ id: id2, name, cooldownMs, castTimeMs: 0, target: "current_target", priority, effects: [{ kind: "damage", coeff, damageType: "physical" }], ...extra });
+var LAUNCH_SKILL_SHARE_TUNING = {
+  Ironwarden: { skill: 0.526, basic: 1.29 },
+  Bastion: { skill: 0.625, basic: 1.176 },
+  Dreadguard: { skill: 0.55, basic: 1.3 },
+  Wayfinder: { skill: 0.516, basic: 1.861 },
+  Ravager: { skill: 0.469, basic: 1.944 },
+  Hexweaver: { skill: 0.636, basic: 1.444 },
+  "Knife Dancer": { skill: 0.53, basic: 1.912 },
+  Dawnkeeper: { skill: 0.909, basic: 1.045 },
+  Stonecaller: { skill: 0.778, basic: 1.125 }
+};
+var GAME_CLASS_LAUNCH_NAMES = {
+  IRONWARDEN: "Ironwarden",
+  BASTION: "Bastion",
+  DREADGUARD: "Dreadguard",
+  WAYFINDER: "Wayfinder",
+  RAVAGER: "Ravager",
+  HEXWEAVER: "Hexweaver",
+  KNIFE_DANCER: "Knife Dancer",
+  DAWNKEEPER: "Dawnkeeper",
+  STONECALLER: "Stonecaller"
+};
+function launchSkillShareTuning(classId) {
+  return LAUNCH_SKILL_SHARE_TUNING[GAME_CLASS_LAUNCH_NAMES[classId] ?? classId];
+}
+function tuneSkillShare(classId, abilities) {
+  const k = launchSkillShareTuning(classId)?.skill ?? 1;
+  return abilities.map((ability3) => ({ ...ability3, effects: ability3.effects.map((effect2) => effect2.kind === "damage" || effect2.kind === "dot" ? { ...effect2, coeff: effect2.coeff === void 0 ? effect2.coeff : effect2.coeff * k, ...effect2.kind === "damage" && effect2.threatMultiplier !== void 0 ? { threatMultiplier: effect2.threatMultiplier / k } : {} } : effect2) }));
+}
+function withLaunchSkillShare(definition) {
+  const tuning = launchSkillShareTuning(definition.classId ?? "");
+  if (!tuning) return definition;
+  return { ...definition, basicAttackCoeff: definition.basicAttackCoeff * tuning.basic, abilities: tuneSkillShare(definition.classId, definition.abilities) };
+}
+function launchPlayer(classId, level = 25) {
+  const scale = level / 25;
+  const common = { team: "players", level, basicAttackMs: 2400, basicAttackCoeff: 0.7 };
+  const make = (name, role2, s2, abilities) => ({ id: `P_${classId}`, classId, name, ...common, role: role2, stats: s2, abilities });
+  switch (classId) {
+    case "Ironwarden":
+      return make("Ironwarden", "tank", stats2(5200 * scale, 420 * scale, 180 * scale, 1500 * scale, 680, 180, 0.05, 0.03), [
+        { id: "IW_TAUNT", name: "Rune Challenge", cooldownMs: 9e3, castTimeMs: 0, target: "current_target", priority: 95, effects: [{ kind: "taunt", value: 500 }, { kind: "damage", coeff: 0.55, threatMultiplier: 4 }] },
+        { id: "IW_WARD", name: "Oathwall", cooldownMs: 12e3, castTimeMs: 0, target: "self", priority: 90, aiCondition: "self_below_50", effects: [{ kind: "shield", coeff: 2.4 }] },
+        dmg("IW_BASH", "Rune Bash", 1.05, 6500, 70, { target: "interruptible_casting_enemy", effects: [{ kind: "damage", coeff: 1.05, threatMultiplier: 2.2 }, { kind: "interrupt" }], aiCondition: "target_casting" })
+      ]);
+    // Newer solo tanks retain their relative base HP/ATK/DEF budgets against
+    // Ironwarden (164/155,14/15,20/19 and 150/155,17/15,17/19).
+    case "Bastion":
+      return make("Bastion", "tank", stats2(5200 * 164 / 155 * scale, 420 * 14 / 15 * scale, 180 * scale, 1500 * 20 / 19 * scale, 680, 180, 0.05, 0.03), [
+        { id: "BT_CHALLENGE", name: "Bastion Challenge", cooldownMs: 9e3, castTimeMs: 0, target: "current_target", priority: 95, effects: [{ kind: "taunt", value: 500 }, { kind: "damage", coeff: 0.45, threatMultiplier: 4 }] },
+        { id: "BT_FORTRESS", name: "Layered Fortress", cooldownMs: 12e3, castTimeMs: 0, target: "self", priority: 90, aiCondition: "self_below_50", effects: [{ kind: "shield", coeff: 2.7 }] },
+        dmg("BT_REBUFF", "Fortress Rebuff", 0.8, 7500, 70, { target: "interruptible_casting_enemy", effects: [{ kind: "damage", coeff: 0.8, threatMultiplier: 2.2 }, { kind: "interrupt" }], aiCondition: "target_casting" })
+      ]);
+    case "Dreadguard":
+      return make("Dreadguard", "tank", stats2(5200 * 150 / 155 * scale, 420 * 17 / 15 * scale, 180 * scale, 1500 * 17 / 19 * scale, 680, 180, 0.05, 0.03), [
+        { id: "DG_CHALLENGE", name: "Dread Challenge", cooldownMs: 9e3, castTimeMs: 0, target: "current_target", priority: 95, effects: [{ kind: "taunt", value: 500 }, { kind: "damage", coeff: 0.75, threatMultiplier: 4 }] },
+        { id: "DG_SUSTAIN", name: "Grim Resolve", cooldownMs: 6500, castTimeMs: 0, target: "self", priority: 90, aiCondition: "self_below_50", effects: [{ kind: "heal", coeff: 3 }] },
+        dmg("DG_BIND", "Binding Chain", 0.95, 6500, 70, { target: "interruptible_casting_enemy", effects: [{ kind: "damage", coeff: 0.95, threatMultiplier: 2.2 }, { kind: "interrupt" }], aiCondition: "target_casting" })
+      ]);
+    case "Dawnkeeper":
+      return make("Dawnkeeper", "support", stats2(3600 * scale, 300 * scale, 720 * scale, 820 * scale, 720, 230, 0.07, 0.08), [
+        { id: "DK_HEAL", name: "Dawn Mend", cooldownMs: 4200, castTimeMs: 500, target: "lowest_hp_ally", priority: 100, aiCondition: "ally_below_50", effects: [{ kind: "heal", coeff: 1.25 }] },
+        { id: "DK_HOT", name: "Sunthread", cooldownMs: 8e3, castTimeMs: 0, target: "threatened_ally", priority: 80, aiCondition: "ally_below_80_or_targeted", effects: [{ kind: "hot", coeff: 0.34, durationMs: 6e3, tickMs: 2e3 }] },
+        dmg("DK_SMITE", "Sun Smite", 0.75, 5500, 40)
+      ]);
+    case "Stonecaller":
+      return make("Stonecaller", "support", stats2(4100 * scale, 340 * scale, 570 * scale, 1050 * scale, 690, 190, 0.06, 0.04), [
+        { id: "SC_SHIELD", name: "Resonant Armor", cooldownMs: 7e3, castTimeMs: 0, target: "threatened_ally", priority: 90, aiCondition: "ally_below_80_or_targeted", effects: [{ kind: "shield", coeff: 1.1 }] },
+        { id: "SC_HEAL", name: "River Stone", cooldownMs: 6500, castTimeMs: 0, target: "lowest_hp_ally", priority: 85, aiCondition: "ally_below_50", effects: [{ kind: "heal", coeff: 0.8 }] },
+        dmg("SC_THUNDER", "Thunder Totem", 0.95, 6e3, 55, { effects: [{ kind: "damage", coeff: 0.95, damageType: "nature" }, { kind: "debuff", tag: "damage_taken", value: 0.05, durationMs: 4e3 }] })
+      ]);
+    case "Wayfinder":
+      return make("Wayfinder", "damage", stats2(3300 * scale, 610 * scale, 100, 700 * scale, 810, 270, 0.15, 0.1), [dmg("WF_QUARRY", "Perfect Quarry", 1.75, 7e3, 90), dmg("WF_SHOT", "Windshot", 1.1, 4500, 70)]);
+    case "Ravager":
+      return make("Ravager", "damage", stats2(4e3 * scale, 650 * scale, 80, 900 * scale, 700, 160, 0.12, 0.05), [dmg("RV_CRUSH", "Crush Guard", 1.6, 6500, 85, { effects: [{ kind: "damage", coeff: 1.6 }, { kind: "debuff", tag: "damage_taken", value: 0.08, durationMs: 5e3 }] }), dmg("RV_SWING", "Titan Swing", 1.15, 4200, 65)]);
+    case "Hexweaver":
+      return make("Hexweaver", "damage", stats2(3e3 * scale, 650 * scale, 120, 620 * scale, 790, 250, 0.13, 0.09), [
+        { id: "HX_CURSE", name: "Black Thread", cooldownMs: 6500, castTimeMs: 0, target: "current_target", priority: 90, effects: [{ kind: "damage", coeff: 0.7, damageType: "shadow" }, { kind: "dot", coeff: 0.3, damageType: "shadow", durationMs: 6e3, tickMs: 2e3 }, { kind: "debuff", tag: "damage_taken", value: 0.04, durationMs: 6e3 }] },
+        { id: "HX_NEEDLE", name: "Arcane Needle", cooldownMs: 4500, castTimeMs: 0, target: "current_target", priority: 75, effects: [{ kind: "damage", coeff: 1.25, damageType: "arcane" }] }
+      ]);
+    case "Knife Dancer":
+      return make("Knife Dancer", "damage", stats2(3150 * scale, 640 * scale, 70, 660 * scale, 800, 330, 0.18, 0.14), [dmg("KD_LOOP", "Scarlet Loop", 1.35, 5e3, 85), dmg("KD_FEINT", "Feintstep", 1, 3800, 75)]);
+    default:
+      throw new Error(`unknown_class:${classId}`);
+  }
+}
+function rootboundHeartBoss(level = 25) {
+  return { id: "BOSS_EXP_ROOT", name: "Rootbound Heart", team: "enemies", role: "enemy", level, boss: true, basicAttackMs: 2700, basicAttackCoeff: 0.82, stats: stats2(42e3, 520, 0, 1e3, 720, 120, 0.05, 0.02), abilities: [
+    { id: "ROOT_SLAM", name: "Root Slam", cooldownMs: 8e3, castTimeMs: 1e3, target: "current_target", priority: 80, interruptible: false, effects: [{ kind: "damage", coeff: 1.5, damageType: "nature" }] },
+    { id: "BRIAR_PULSE", name: "Briar Pulse", cooldownMs: 11e3, castTimeMs: 1400, target: "all_enemies", priority: 90, interruptible: true, effects: [{ kind: "damage", coeff: 0.78, damageType: "nature" }, { kind: "dot", coeff: 0.16, damageType: "nature", durationMs: 6e3, tickMs: 2e3 }] },
+    { id: "THORN_RAGE", name: "Thorn Rage", cooldownMs: 18e3, castTimeMs: 0, target: "self", priority: 70, effects: [{ kind: "buff", tag: "damage_done", value: 0.12, durationMs: 7e3 }] }
+  ], phases: [
+    { id: "ROOT_PHASE_60", hpPct: 0.6, target: "all_enemies", effects: [{ kind: "damage", coeff: 0.38, damageType: "nature" }, { kind: "dot", coeff: 0.1, damageType: "nature", durationMs: 6e3, tickMs: 2e3 }] },
+    { id: "ROOT_PHASE_30", hpPct: 0.3, target: "self", effects: [{ kind: "buff", tag: "damage_done", value: 0.2, durationMs: 3e4 }] }
+  ] };
+}
+function bellWardenBoss(level = 25) {
+  return { id: "BOSS_EXP_BELL", name: "Bell-Warden", team: "enemies", role: "enemy", level, boss: true, basicAttackMs: 2500, basicAttackCoeff: 0.78, stats: stats2(39e3, 500, 0, 960, 740, 150, 0.06, 0.03), abilities: [
+    { id: "BELL_TOLL", name: "Funeral Toll", cooldownMs: 9500, castTimeMs: 1600, target: "all_enemies", priority: 95, interruptible: true, effects: [{ kind: "damage", coeff: 0.88, damageType: "shadow" }] },
+    { id: "WARDEN_STRIKE", name: "Warden Strike", cooldownMs: 6500, castTimeMs: 500, target: "current_target", priority: 75, effects: [{ kind: "damage", coeff: 1.42, damageType: "physical" }] }
+  ], phases: [
+    { id: "BELL_PHASE_50", hpPct: 0.5, target: "all_enemies", effects: [{ kind: "damage", coeff: 0.52, damageType: "shadow" }, { kind: "debuff", tag: "damage_taken", value: 0.08, durationMs: 8e3 }] }
+  ] };
+}
+
+// live-edge-v2-disabled:legacy-blocked-skill-compiler
+function compileServerSkillBuildV2() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+
+// online/gameplay-tree-authority-v2.ts
+var GAMEPLAY_TREE_CAPS_V2 = STAT_TREE_CAPS_V2;
+var fail = (reason) => {
+  throw Error("choice_stats_" + reason);
+};
+var record2 = (x) => !!x && typeof x === "object" && !Array.isArray(x);
+function compileGameplayTreeV2(classId, level, nodes) {
+  if (!CLASSES.some((c) => c.id === classId) || !Number.isSafeInteger(level) || level < 1 || level > 60 || !Array.isArray(nodes) || nodes.length > statTreePointsV2(level)) return fail("budget_or_class");
+  const tree = statTreeV2(classId);
+  if (new Set(nodes).size !== nodes.length || nodes.some((id2) => typeof id2 !== "string" || !tree.byId.has(id2))) return fail("node_identity");
+  if (statTreeSanitizeV2(tree, nodes, level).length !== nodes.length) return fail("disconnected_nodes");
+  const result = /* @__PURE__ */ Object.create(null);
+  for (const { stat, amount } of statTreeTotalsV2(tree, nodes)) {
+    if (!Object.hasOwn(GAMEPLAY_TREE_CAPS_V2, stat) || !Number.isSafeInteger(amount)) return fail("invalid_stat");
+    result[stat] = Math.min(GAMEPLAY_TREE_CAPS_V2[stat], amount);
+  }
+  projectConfirmedTreeEffectsV2(result);
+  return Object.freeze(result);
+}
+function compileGameplayTreeFamiliesV2(classId, level, nodes) {
+  compileGameplayTreeV2(classId, level, nodes);
+  const selected2 = new Set(nodes);
+  return Object.freeze(statTreeV2(classId).nodes.filter((n) => n.kind === "keystone" && n.effect && selected2.has(n.id)).map((n) => n.effect).sort());
+}
+function skillUnlockLevelV2(level) {
+  if (!Number.isSafeInteger(level) || level < 1 || level > 100) return fail("skill_selection");
+  return Math.min(level, COMBAT_LEVEL_CAP_V2);
+}
+function compileGameplaySkillSelectionV2(classId, level, raw2) {
+  level = skillUnlockLevelV2(level);
+  const selected2 = parseLoadoutSkillsV2(raw2);
+  if (!selected2 || !CLASSES.some((c) => c.id === classId)) return fail("skill_selection");
+  const validation = validateBuildV2({ classId, level, ownedInstanceIds: /* @__PURE__ */ new Set() }, { ...selected2, equipment: {} }, serverBuildCatalogV2({}, {}));
+  if (!validation.valid) return fail("skill_selection_" + validation.issues.map((x) => x.code).join(","));
+  return selected2;
+}
+async function readGameplayTreeV2(rpc, accountId, state, version, includeSkills = false, reviewAllocation) {
+  const c = state.character;
+  if (!c) return void 0;
+  if (!Number.isSafeInteger(version) || version < 1 || state.account.longTermAccountScopeId !== accountId) return fail("scope");
+  const row = await rpc("read_gameplay_tree_server_v2", { p_account_id: accountId, p_character_id: c.id, p_expected_version: version });
+  if (!record2(row) || row.accountId !== accountId || row.characterId !== c.id || row.gameRevision !== version) return fail("read_scope");
+  if (row.buildRevision === null && row.nodes === null && row.policyVersion === null) return void 0;
+  if (!Number.isSafeInteger(row.buildRevision) || Number(row.buildRevision) < 1 || row.classId !== c.classId || row.policyVersion !== CONSTELLATION_POLICY_VERSION_V2) return fail("read_build");
+  if (row.nodes === null && row.slotEmpty === true) return void 0;
+  if (row.nodes === false) return void 0;
+  if (!Array.isArray(row.nodes) || row.slotEmpty === true) return fail("read_build");
+  let skills;
+  if (includeSkills) {
+    if (!Object.hasOwn(row, "skills") || !Number.isSafeInteger(row.characterLevel) || row.characterLevel !== c.level) return fail("skill_read_scope");
+    if (!Number.isSafeInteger(c.xp) || c.xp < 0 || characterLevelFromXp(c.xp) !== c.level) return fail("skill_character_level_mismatch");
+    if (row.skills !== null) {
+      const saved = parseLoadoutSkillsV2(row.skills);
+      if (!saved) return fail("skill_selection");
+      const completed = completeUnlockedSkillSlotsV2(saved, { classId: c.classId, level: skillUnlockLevelV2(c.level), ownedInstanceIds: /* @__PURE__ */ new Set() }, serverBuildCatalogV2({}, {}), true);
+      skills = compileGameplaySkillSelectionV2(c.classId, c.level, completed);
+    }
+  }
+  const treeLevel = combinedClassCombatSkillProgress(c).level;
+  const effects = compileGameplayTreeV2(c.classId, treeLevel, row.nodes), effectFamilies = compileGameplayTreeFamiliesV2(c.classId, treeLevel, row.nodes);
+  reviewAllocation?.(Object.freeze({ classId: c.classId, level: treeLevel, revision: Number(row.buildRevision), selectedNodeIds: Object.freeze([...row.nodes]) }));
+  const talentAllocation = { classId: c.classId, level: treeLevel, policyVersion: CONSTELLATION_POLICY_VERSION_V2, selectedNodeIds: Object.freeze([...row.nodes].sort()) };
+  return { accountId, characterId: c.id, gameRevision: version, buildRevision: Number(row.buildRevision), effects, effectFamilies, talentAllocation, ...skills ? { skills } : {} };
+}
+function encounterTreeAuthorityActiveV2(services, serverNow = Date.now()) {
+  const from = services.statTreeAuthorityFromMs;
+  return Number.isSafeInteger(from) && from > 0 && Number.isFinite(serverNow) && serverNow >= from;
+}
+async function readEncounterTreeV2(services, accountId, state, version, serverNow = Date.now(), includeSkills = false) {
+  if (!encounterTreeAuthorityActiveV2(services, serverNow)) return void 0;
+  if (state.account.longTermAccountScopeId && state.account.longTermAccountScopeId !== accountId) return fail("scope");
+  const scoped = { ...state, account: { ...state.account, longTermAccountScopeId: accountId } };
+  return readGameplayTreeV2(services.rpc, accountId, scoped, version, includeSkills);
+}
+
 // online/gameplay.ts
 init_progression();
 var GameplayError = class extends Error {
@@ -55930,6 +55594,372 @@ var GameplayError = class extends Error {
   }
   status;
 };
+
+// online/equipped-copy-custody.ts
+function assertEquippedCopyCustody(state) {
+  const character = state.character;
+  if (!character) return;
+  const markers = Object.entries(character.equipmentInstanceIds ?? {});
+  if (markers.length === 0) return;
+  const audit = auditCraftedGearOwnership(state);
+  if (audit.problems.length) throw new GameplayError("equipped_copy_custody_conflict");
+  for (const [slot, instanceId] of markers) {
+    const itemId = character.equipment[slot];
+    const matches = audit.linked.filter((row) => row.instanceId === instanceId);
+    if (matches.length !== 1 || matches[0].place !== "equipped" || matches[0].holderCharacterId !== character.id || matches[0].slot !== slot || matches[0].itemId !== itemId)
+      throw new GameplayError("equipped_copy_custody_conflict");
+  }
+}
+
+// src/server/equipment/gems/gem-catalog-v1.ts
+var vals4 = (a, b, c, d, e) => ({ 1: a, 2: b, 3: c, 4: d, 5: e });
+var STAT_GEMS_V1 = [
+  { familyId: "stat_might", name: "Might", stat: "attack", unit: "percent", values: vals4(0.01, 0.015, 0.02, 0.0275, 0.035) },
+  { familyId: "stat_vitality", name: "Vitality", stat: "maxHp", unit: "percent", values: vals4(0.015, 0.02, 0.0275, 0.0375, 0.05) },
+  { familyId: "stat_iron", name: "Iron", stat: "armor", unit: "percent", values: vals4(0.01, 0.015, 0.02, 0.0275, 0.035) },
+  { familyId: "stat_ward", name: "Ward", stat: "ward", unit: "percent", values: vals4(5e-3, 75e-4, 0.01, 0.0125, 0.015) },
+  { familyId: "stat_precision", name: "Precision", stat: "accuracy", unit: "percentage_point", values: vals4(4e-3, 55e-4, 7e-3, 9e-3, 0.011) },
+  { familyId: "stat_keen", name: "Keen", stat: "critRate", unit: "percentage_point", values: vals4(25e-4, 35e-4, 45e-4, 6e-3, 8e-3) },
+  { familyId: "stat_savage", name: "Savage", stat: "critDamage", unit: "percent", values: vals4(0.015, 0.02, 0.025, 0.035, 0.05) },
+  { familyId: "stat_piercing", name: "Piercing", stat: "penetration", unit: "percentage_point", values: vals4(3e-3, 45e-4, 6e-3, 8e-3, 0.01) },
+  { familyId: "stat_swift", name: "Swift", stat: "haste", unit: "percent", values: vals4(5e-3, 7e-3, 9e-3, 0.012, 0.015) },
+  { familyId: "stat_potent", name: "Potent", stat: "potency", unit: "percent", values: vals4(7e-3, 0.01, 0.013, 0.0165, 0.02) },
+  { familyId: "stat_elusive", name: "Elusive", stat: "evasion", unit: "percentage_point", values: vals4(2e-3, 3e-3, 4e-3, 55e-4, 7e-3) },
+  { familyId: "stat_resolute", name: "Resolute", stat: "tenacity", unit: "percent", values: vals4(6e-3, 8e-3, 0.01, 0.013, 0.016) }
+];
+var EFFECT_GEMS_V1 = [
+  { familyId: "effect_momentum", name: "Momentum", category: "damage", values: vals4(18e-4, 22e-4, 26e-4, 31e-4, 36e-4), maxEquippedCopies: 3, baseDescription: "Successful direct attacks build stacking damage for 4s; max 5.", resonance2: "Maximum stacks becomes 6.", resonance3: "Stacks decay one at a time after expiry.", triggerCooldownMs: 500, durationMs: 4e3 },
+  { familyId: "effect_execution", name: "Execution", category: "damage", values: vals4(8e-3, 0.01, 0.012, 0.015, 0.018), maxEquippedCopies: 3, baseDescription: "Increases direct and periodic damage to targets below 30% HP.", resonance2: "Activation threshold becomes 35% HP.", resonance3: "Total Execution bonus is 25% stronger below 15% HP." },
+  { familyId: "effect_opening_strike", name: "Opening Strike", category: "damage", values: vals4(7e-3, 9e-3, 0.011, 0.013, 0.015), maxEquippedCopies: 3, baseDescription: "Increases damage for the first 8s of combat.", resonance2: "Duration becomes 10s.", resonance3: "Refreshes once on a flagged boss phase change.", durationMs: 8e3 },
+  { familyId: "effect_predator", name: "Predator", category: "damage", values: vals4(8e-3, 0.01, 0.012, 0.014, 0.016), maxEquippedCopies: 3, baseDescription: "Increases damage against Elite and Boss enemies.", resonance2: "Also affects minibosses and Champions.", resonance3: "First hit grants +25% Predator effectiveness for 8s." },
+  { familyId: "effect_critical_surge", name: "Critical Surge", category: "damage", values: vals4(2e-3, 25e-4, 3e-3, 35e-4, 4e-3), maxEquippedCopies: 3, baseDescription: "Critical direct hits grant stacking Haste for 5s; max 3.", resonance2: "Maximum stacks becomes 4.", resonance3: "At max stacks, critical hits refresh the oldest stack.", triggerCooldownMs: 750, durationMs: 5e3 },
+  { familyId: "effect_ruin", name: "Ruin", category: "damage", values: vals4(25e-4, 3e-3, 35e-4, 4e-3, 5e-3), maxEquippedCopies: 3, baseDescription: "Increases damage per different qualifying negative effect; max 2.", resonance2: "Counts up to 3 effects.", resonance3: "A fresh player Mark counts as two effects for 4s." },
+  { familyId: "effect_bulwark", name: "Bulwark", category: "defense", values: vals4(6e-3, 75e-4, 9e-3, 0.0105, 0.012), maxEquippedCopies: 3, baseDescription: "Block or qualifying defensive ability grants damage reduction for 4s.", resonance2: "Duration becomes 5s.", resonance3: "Successful blocks refresh duration.", durationMs: 4e3 },
+  { familyId: "effect_aegis", name: "Aegis", category: "defense", values: vals4(0.01, 0.0125, 0.015, 0.0175, 0.02), maxEquippedCopies: 3, baseDescription: "Increases barriers generated by the player.", resonance2: "Naturally expired barriers heal 5% of unused value.", resonance3: "Maximum barrier cap increases by 5%." },
+  { familyId: "effect_last_stand", name: "Last Stand", category: "defense", values: vals4(0.015, 0.019, 0.023, 0.027, 0.032), maxEquippedCopies: 3, baseDescription: "Once per combat, dropping below 30% HP grants DR for 6s.", resonance2: "Threshold becomes 35% HP.", resonance3: "Duration becomes 8s.", durationMs: 6e3 },
+  { familyId: "effect_retaliation", name: "Retaliation", category: "defense", values: vals4(0.015, 0.019, 0.023, 0.027, 0.032), maxEquippedCopies: 3, baseDescription: "A hit of at least 12% Max HP empowers the next damaging ability.", resonance2: "Trigger threshold becomes 10% Max HP.", resonance3: "Consuming Retaliation restores 1% Max HP.", triggerCooldownMs: 8e3 },
+  { familyId: "effect_unyielding", name: "Unyielding", category: "defense", values: vals4(15e-4, 2e-3, 25e-4, 3e-3, 35e-4), maxEquippedCopies: 3, baseDescription: "Taking damage grants stacking Armor and Ward for 5s; max 4.", resonance2: "Maximum stacks becomes 5.", resonance3: "Stacks last 7s.", triggerCooldownMs: 750, durationMs: 5e3 },
+  { familyId: "effect_mercy", name: "Mercy", category: "support", values: vals4(0.04, 0.05, 0.06, 0.07, 0.08), maxEquippedCopies: 3, baseDescription: "A percentage of effective overhealing becomes an 8s barrier; cap 3% target Max HP.", resonance2: "Barrier cap becomes 4% Max HP.", resonance3: "Barrier duration becomes 10s.", durationMs: 8e3 },
+  { familyId: "effect_benediction", name: "Benediction", category: "support", values: vals4(8e-3, 0.01, 0.012, 0.014, 0.016), maxEquippedCopies: 3, baseDescription: "Support abilities grant a 10s charge empowering the next direct heal or barrier.", resonance2: "May hold 2 charges.", resonance3: "Consuming a charge grants 2% Haste for 4s.", durationMs: 1e4 },
+  { familyId: "effect_guardians_gift", name: "Guardian's Gift", category: "support", values: vals4(25e-4, 35e-4, 45e-4, 55e-4, 65e-4), maxEquippedCopies: 3, baseDescription: "Barrier applied to another player grants them DR for 4s.", resonance2: "Duration becomes 6s.", resonance3: "Caster receives 50% of the DR.", durationMs: 4e3 },
+  { familyId: "effect_renewal", name: "Renewal", category: "support", values: vals4(0.01, 0.0125, 0.015, 0.0175, 0.02), maxEquippedCopies: 3, baseDescription: "Direct healing leaves additional healing over 4s.", resonance2: "Duration becomes 6s and total Renewal healing +20%.", resonance3: "Up to 2 Renewals may coexist per target.", durationMs: 4e3 },
+  { familyId: "effect_shared_resolve", name: "Shared Resolve", category: "support", values: vals4(25e-4, 3e-3, 35e-4, 4e-3, 5e-3), maxEquippedCopies: 3, baseDescription: "Buffing or shielding another player grants Potency for 6s; max 2.", resonance2: "Duration becomes 8s.", resonance3: "Maximum stacks becomes 3.", durationMs: 6e3 },
+  { familyId: "effect_sustenance", name: "Sustenance", category: "hybrid", values: vals4(15e-4, 2e-3, 25e-4, 3e-3, 35e-4), maxEquippedCopies: 3, baseDescription: "Defeating an enemy restores Max HP.", resonance2: "Elite/Champion kills restore 3x.", resonance3: "25% of overheal becomes a barrier capped at 2% Max HP.", triggerCooldownMs: 3e3 },
+  { familyId: "effect_battle_rhythm", name: "Battle Rhythm", category: "hybrid", values: vals4(5e-3, 65e-4, 8e-3, 95e-4, 0.011), maxEquippedCopies: 3, baseDescription: "Alternating offensive and defensive/support abilities empowers the next opposite-category ability.", resonance2: "Alternation window becomes 12s.", resonance3: "Successful alternation grants 2% Haste for 4s.", triggerCooldownMs: 6e3 },
+  { familyId: "effect_flow", name: "Flow", category: "hybrid", values: vals4(1e-3, 15e-4, 2e-3, 25e-4, 3e-3), maxEquippedCopies: 3, baseDescription: "Different consecutive abilities build Haste for 6s; max 3.", resonance2: "Maximum stacks becomes 4.", resonance3: "Stacks decay one at a time after expiry.", durationMs: 6e3 },
+  { familyId: "effect_opportunist", name: "Opportunist", category: "hybrid", values: vals4(7e-3, 9e-3, 0.011, 0.013, 0.015), maxEquippedCopies: 3, baseDescription: "Applying a new Mark/debuff/exposed/control state empowers the next direct hit within 4s.", resonance2: "Per-target cooldown becomes 3s.", resonance3: "A critical empowered hit extends the triggering effect by 1s once.", triggerCooldownMs: 4e3 }
+];
+function findStatGem(familyId) {
+  return STAT_GEMS_V1.find((v) => v.familyId === familyId);
+}
+function findEffectGem(familyId) {
+  return EFFECT_GEMS_V1.find((v) => v.familyId === familyId);
+}
+
+// src/server/equipment/gems/gem-runtime-v1.ts
+function effectiveRollPercent(value) {
+  return typeof value === "number" && Number.isInteger(value) && value >= 80 && value <= 120 && (value - 80) % 5 === 0 ? value : 100;
+}
+function summarizeGemLoadoutV1(entries) {
+  const statPercent = {}, statPercentagePoints = {}, groups = /* @__PURE__ */ new Map();
+  for (const entry2 of entries) {
+    if (entry2.sockets.stat) {
+      const d = findStatGem(entry2.sockets.stat.familyId);
+      if (!d) throw new Error("unknown_stat_gem");
+      const target2 = d.unit === "percent" ? statPercent : statPercentagePoints;
+      target2[d.stat] = (target2[d.stat] ?? 0) + d.values[entry2.sockets.stat.grade] * effectiveRollPercent(entry2.sockets.stat.rollPercent) / 100;
+    }
+    if (entry2.sockets.effect) {
+      const g = entry2.sockets.effect;
+      const d = findEffectGem(g.familyId);
+      if (!d) throw new Error("unknown_effect_gem");
+      const grades = groups.get(g.familyId) ?? [];
+      if (grades.length >= d.maxEquippedCopies) throw new Error("effect_gem_resonance_cap");
+      grades.push(g);
+      groups.set(g.familyId, grades);
+    }
+  }
+  const effects = [...groups.entries()].map(([familyId, grades]) => {
+    const d = findEffectGem(familyId);
+    return { familyId, copies: grades.length, resonance: Math.min(3, grades.length), totalValue: Number(grades.reduce((s2, g) => s2 + d.values[g.grade] * effectiveRollPercent(g.rollPercent) / 100, 0).toFixed(6)), grades: grades.map((g) => g.grade).sort() };
+  });
+  return { statPercent, statPercentagePoints, effects };
+}
+
+// src/server/equipment/gems/gem-effect-runtime-v2.ts
+function parse(source) {
+  const m = /^gem:(effect2?_[a-z_]+):g([1-5])$/.exec(source.gemId);
+  if (!m) throw Error("invalid_effect_socket_identity");
+  const grade = Number(m[2]), roll = source.rollPercent ?? 100;
+  if (!Number.isInteger(roll) || roll < 80 || roll > 120 || (roll - 80) % 5 !== 0) throw Error("invalid_effect_socket_roll");
+  const native = findEffectGemV2(m[1]), legacy = findEffectGem(m[1]);
+  if (!native && !legacy) throw Error("unknown_effect_socket_family");
+  const successor = native?.familyId ?? V1_TO_V2_GEM_CONVERSION2[m[1]];
+  if (!successor || !findEffectGemV2(successor)) throw Error("unknown_effect_successor");
+  return { familyId: m[1], successor, native: !!native, grade, roll, value: (native ?? legacy).values[grade] * roll / 100 };
+}
+var round3 = (n) => Math.round(n * 1e9) / 1e9;
+function summarizeMixedEffectSocketsV2(sockets) {
+  const seen = /* @__PURE__ */ new Set(), groups = /* @__PURE__ */ new Map();
+  const successorCopies = {};
+  for (const socket of sockets) {
+    if (typeof socket.instanceId !== "string" || !socket.instanceId || seen.has(socket.instanceId)) throw Error("duplicate_or_invalid_effect_socket");
+    seen.add(socket.instanceId);
+    const effect2 = parse(socket);
+    successorCopies[effect2.successor] = (successorCopies[effect2.successor] ?? 0) + 1;
+    const group = groups.get(effect2.familyId) ?? { familyId: effect2.familyId, native: effect2.native, successor: effect2.successor, copies: 0, totalValue: 0, grades: [] };
+    group.copies++;
+    group.totalValue += effect2.value;
+    group.grades.push(effect2.grade);
+    if (group.copies > 3) throw Error("effect_gem_resonance_cap");
+    groups.set(effect2.familyId, group);
+  }
+  return { groups: [...groups.values()].map((g) => ({ ...g, totalValue: round3(g.totalValue), resonance: g.copies })), successorCopies };
+}
+function validateMixedEffectWornSetV2(sockets) {
+  const result = summarizeMixedEffectSocketsV2(sockets);
+  for (const group of result.groups) {
+    if (group.native && (result.successorCopies[group.successor] ?? 0) > 3)
+      throw Error("mixed_effect_successor_cap");
+  }
+  return result;
+}
+
+// src/server/equipment/gems/native-effect-channel-math-v2.ts
+var channels2 = Object.freeze({
+  effect2_momentum: ["effect_momentum", "effect_critical_surge"],
+  effect2_execution: ["effect_execution"],
+  effect2_predator: ["effect_predator", "effect_opening_strike"],
+  effect2_ruin: ["effect_ruin"],
+  effect2_bulwark: ["effect_bulwark", "effect_unyielding"],
+  effect2_aegis: ["effect_aegis"],
+  effect2_last_stand: ["effect_last_stand"],
+  effect2_retaliation: ["effect_retaliation"],
+  effect2_mercy: ["effect_mercy", "effect_renewal"],
+  effect2_benediction: ["effect_benediction", "effect_shared_resolve"],
+  effect2_guardians_gift: ["effect_guardians_gift"],
+  effect2_sustenance: ["effect_sustenance"],
+  effect2_cadence: ["effect_battle_rhythm", "effect_flow"],
+  effect2_opportunist: ["effect_opportunist"]
+});
+var round4 = (n) => Math.round(n * 1e9) / 1e9;
+function calculateNativeEffectChannelsV2(copies, wornIds) {
+  if (!Array.isArray(copies) || !Array.isArray(wornIds) || wornIds.length > 10 || new Set(wornIds).size !== wornIds.length || wornIds.some((id2) => typeof id2 !== "string" || !id2) || copies.length > wornIds.length) throw Error("native_effect_scope");
+  const worn = new Set(wornIds), seen = /* @__PURE__ */ new Set(), groups = /* @__PURE__ */ new Map();
+  for (const copy of copies) {
+    if (!copy || !worn.has(copy.instanceId) || seen.has(copy.instanceId) || !Number.isInteger(copy.rollPercent) || copy.rollPercent < 80 || copy.rollPercent > 120 || copy.rollPercent % 5 !== 0)
+      throw Error("native_effect_invalid_copy");
+    const m = /^gem:(effect2_[a-z_]+):g([1-5])$/.exec(copy.gemId);
+    if (!m || !findEffectGemV2(m[1]) || !channels2[m[1]]) throw Error("native_effect_unknown_family");
+    const rows3 = groups.get(m[1]) ?? [];
+    rows3.push({ ...copy, grade: Number(m[2]) });
+    if (rows3.length > 3) throw Error("native_effect_family_cap");
+    groups.set(m[1], rows3);
+    seen.add(copy.instanceId);
+  }
+  const result = [];
+  for (const [familyId, rows3] of [...groups.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+    const def = findEffectGemV2(familyId), keys2 = channels2[familyId], primary = findEffectGem(keys2[0]);
+    const resonance = rows3.length;
+    const ordered = [...rows3].sort((a, b) => a.instanceId.localeCompare(b.instanceId));
+    for (const [index, key] of keys2.entries()) {
+      const legacy = findEffectGem(key);
+      const totalValue = round4(ordered.reduce((sum, row) => {
+        const base = def.values[row.grade];
+        const value = index === 0 ? base : legacy.values[row.grade] * Math.min(1, base / primary.values[row.grade]);
+        return sum + round4(value * row.rollPercent / 100);
+      }, 0));
+      result.push({ familyId: key, nativeFamilyId: familyId, copies: resonance, resonance, totalValue, runtimeEnabled: false });
+    }
+  }
+  return { groups: result, copyCount: copies.length };
+}
+function calculateMixedEffectChannelsV2(copies, wornIds) {
+  if (!Array.isArray(copies) || !Array.isArray(wornIds) || wornIds.length > 10 || new Set(wornIds).size !== wornIds.length || wornIds.some((id2) => typeof id2 !== "string" || !id2) || copies.length > wornIds.length) throw Error("mixed_effect_scope");
+  const worn = new Set(wornIds);
+  if (copies.some((c) => !c || !worn.has(c.instanceId) || !Number.isInteger(c.rollPercent) || c.rollPercent < 80 || c.rollPercent > 120 || c.rollPercent % 5 !== 0))
+    throw Error("mixed_effect_invalid_copy");
+  const ordered = [...copies].sort((a, b) => a.instanceId.localeCompare(b.instanceId));
+  const summary = validateMixedEffectWornSetV2(ordered);
+  const native = ordered.filter((c) => c.gemId.startsWith("gem:effect2_"));
+  const projected = calculateNativeEffectChannelsV2(native, wornIds);
+  const groups = new Map(projected.groups.map((g) => [g.familyId, g]));
+  const contributions = /* @__PURE__ */ new Map();
+  for (const g of projected.groups) contributions.set(g.familyId, { legacyCopies: 0, nativeCopies: g.copies, legacyValue: 0, nativeValue: g.totalValue });
+  for (const legacy of summary.groups.filter((g) => !g.native)) {
+    const current = groups.get(legacy.familyId);
+    const rank = Math.max(current?.resonance ?? 0, legacy.resonance);
+    const totalValue = round4((current?.totalValue ?? 0) + legacy.totalValue);
+    groups.set(legacy.familyId, {
+      familyId: legacy.familyId,
+      copies: rank,
+      resonance: rank,
+      totalValue,
+      runtimeEnabled: false,
+      ...current?.nativeFamilyId ? { nativeFamilyId: current.nativeFamilyId } : {}
+    });
+    contributions.set(legacy.familyId, { legacyCopies: legacy.copies, nativeCopies: current?.copies ?? 0, legacyValue: legacy.totalValue, nativeValue: current?.totalValue ?? 0 });
+  }
+  const result = [...groups.values()].sort((a, b) => a.familyId.localeCompare(b.familyId));
+  return {
+    groups: result,
+    contributions: result.map((g) => ({ familyId: g.familyId, ...contributions.get(g.familyId) })),
+    copyCount: copies.length,
+    nativeCopyCount: native.length
+  };
+}
+
+// online/native-effect-coop-candidate-v2.ts
+function projectNativeCoopEffectGemsV2(state, legacy) {
+  const copies = projectWornEffectGemCopiesV2(state);
+  if (!copies.some((c) => nativeEffectGemItemV2(c.gemId))) return legacy;
+  const channels3 = calculateMixedEffectChannelsV2(copies, copies.map((c) => c.instanceId));
+  return channels3.groups.map((row) => {
+    if (!row.nativeFamilyId) return legacy.find((g) => g.familyId === row.familyId) ?? { familyId: row.familyId, copies: row.copies, resonance: row.resonance, totalValue: row.totalValue };
+    return { familyId: row.familyId, copies: row.copies, resonance: row.resonance, totalValue: row.totalValue };
+  });
+}
+
+// online/activity-build-v1.ts
+function activityBuildStateV1(state, activity) {
+  const character = state?.character;
+  const worn = { state, presetId: null, name: null };
+  if (!character?.activityLoadoutAutoSwitch || !character.activityLoadoutBindings?.length) return worn;
+  try {
+    const slotCount = characterLoadoutSlotCount(state);
+    const presets = normalizeCharacterLoadouts(character.savedLoadouts, character.classId, slotCount);
+    const route = resolveActivityLoadoutRoute({
+      slotCount,
+      autoSwitch: true,
+      activity,
+      bindings: character.activityLoadoutBindings,
+      availablePresets: presets.map((preset) => ({ id: preset.id, slotIndex: preset.slotIndex }))
+    });
+    if (route.decision !== "candidate" || !route.presetId) return worn;
+    const dressed = applyCharacterLoadoutFull({ ...structuredClone(state), activity: null }, route.presetId);
+    return {
+      state: { ...dressed, activity: state.activity },
+      presetId: route.presetId,
+      name: (presets.find((preset) => preset.id === route.presetId)?.name ?? "").trim().slice(0, 24) || null
+    };
+  } catch {
+    return worn;
+  }
+}
+
+// online/coop-loadout.ts
+init_progression();
+
+// src/server/coop/role-readiness.ts
+var CLASS_ROLES = Object.freeze({
+  IRONWARDEN: "tank",
+  BASTION: "tank",
+  DREADGUARD: "tank",
+  DAWNKEEPER: "support",
+  STONECALLER: "support",
+  WAYFINDER: "damage",
+  RAVAGER: "damage",
+  HEXWEAVER: "damage",
+  KNIFE_DANCER: "damage"
+});
+function deriveRole(classId) {
+  const role2 = CLASS_ROLES[classId.trim().replace(/\s+/g, "_").toUpperCase()];
+  if (!role2) throw new Error(`unknown_class:${classId}`);
+  return role2;
+}
+function evaluateRoleReadiness(classId, normalizedScore, capabilities, floor = 0.8) {
+  const role2 = deriveRole(classId);
+  const available = new Set(capabilities);
+  const failures = [];
+  if (!Number.isFinite(normalizedScore) || normalizedScore < 0 || !Number.isFinite(floor) || floor <= 0 || normalizedScore < floor) failures.push("below_role_readiness_floor");
+  if (role2 === "tank" && (!available.has("threat") || !available.has("defense"))) failures.push("missing_tank_capability");
+  if (role2 === "support" && !(available.has("restore") || available.has("mitigate") && available.has("utility"))) failures.push("missing_support_capability");
+  if (role2 === "damage" && !available.has("damage")) failures.push("missing_damage_capability");
+  return { ready: failures.length === 0, role: role2, normalizedScore, failures };
+}
+
+// src/server/coop/normalization.ts
+var COOP_NORMALIZATION_V1 = Object.freeze({
+  version: "coop-normalization-v1",
+  softThreshold: 1.15,
+  primaryRetention: 0.35,
+  secondaryRetention: 0.5,
+  hpRetention: 0.6,
+  primaryHardRatio: 1.25,
+  secondaryHardRatio: 1.25,
+  hpHardRatio: 1.35,
+  flatEffectHardRatio: 0.35,
+  coefficientHardCap: 3
+});
+var COOP_HOST_LEVEL_NORMALIZATION_VERSION = "coop-host-level-v1";
+var ROOTBOUND_ROLE_REFERENCES = Object.freeze({
+  tank: { level: 25, maxHp: 5200, attackPower: 420, healingPower: 180, defense: 1500, accuracy: 680, evasion: 180 },
+  damage: { level: 25, maxHp: 3400, attackPower: 625, healingPower: 120, defense: 750, accuracy: 780, evasion: 250 },
+  support: { level: 25, maxHp: 3800, attackPower: 330, healingPower: 650, defense: 900, accuracy: 700, evasion: 210 }
+});
+function compress(value, reference, retention, hardRatio, softThreshold, retainGearTail = false) {
+  const safe = Math.max(0, value);
+  const soft = softThreshold * reference;
+  if (safe <= soft) return safe;
+  const compressed = soft + (safe - soft) * retention;
+  const cap = hardRatio * reference;
+  if (!retainGearTail || compressed <= cap || reference <= 0) return Math.min(cap, compressed);
+  const excess = compressed - cap;
+  return cap + reference * 0.5 * (excess / (reference + excess));
+}
+function normalizeCombatInput(source, abilities, syncLevel, reference, config = COOP_NORMALIZATION_V1, visibleLevel) {
+  if (!Number.isInteger(source.level) || source.level < 1 || source.level > 100 || !Number.isInteger(syncLevel) || syncLevel < 1 || syncLevel > 100) throw new Error("invalid_snapshot_level");
+  const sourceStats = [source.maxHp, source.attackPower, source.healingPower, source.defense, source.accuracy, source.evasion, source.critChance, source.haste];
+  if (sourceStats.some((value) => !Number.isFinite(value)) || source.maxHp <= 0 || [source.attackPower, source.healingPower, source.defense, source.accuracy, source.evasion].some((value) => value < 0)) throw new Error("invalid_snapshot_stats");
+  if (visibleLevel !== void 0 && (!Number.isInteger(visibleLevel) || visibleLevel < 1 || visibleLevel > 100)) throw new Error("invalid_snapshot_level");
+  const effectiveLevel = Math.min(visibleLevel ?? source.level, syncLevel);
+  const levelRatio = visibleLevel !== void 0 ? effectiveLevel / source.level : source.level > effectiveLevel ? effectiveLevel / source.level : 1;
+  const retainGearTail = visibleLevel !== void 0;
+  const refScale = effectiveLevel / reference.level;
+  const ref = {
+    maxHp: reference.maxHp * refScale,
+    attackPower: reference.attackPower * refScale,
+    healingPower: reference.healingPower * refScale,
+    defense: reference.defense * refScale,
+    accuracy: reference.accuracy * refScale,
+    evasion: reference.evasion * refScale
+  };
+  const scaled = {
+    maxHp: source.maxHp * levelRatio,
+    attackPower: source.attackPower * levelRatio,
+    healingPower: source.healingPower * levelRatio,
+    defense: source.defense * levelRatio,
+    accuracy: source.accuracy * levelRatio,
+    evasion: source.evasion * levelRatio
+  };
+  const snapshot = {
+    ...source,
+    level: effectiveLevel,
+    maxHp: compress(scaled.maxHp, ref.maxHp, config.hpRetention, config.hpHardRatio, config.softThreshold, retainGearTail),
+    attackPower: compress(scaled.attackPower, ref.attackPower, config.primaryRetention, config.primaryHardRatio, config.softThreshold, retainGearTail),
+    healingPower: compress(scaled.healingPower, ref.healingPower, config.primaryRetention, config.primaryHardRatio, config.softThreshold, retainGearTail),
+    defense: compress(scaled.defense, ref.defense, config.secondaryRetention, config.secondaryHardRatio, config.softThreshold, retainGearTail),
+    accuracy: compress(scaled.accuracy, ref.accuracy, config.secondaryRetention, config.secondaryHardRatio, config.softThreshold, retainGearTail),
+    evasion: compress(scaled.evasion, ref.evasion, config.secondaryRetention, config.secondaryHardRatio, config.softThreshold, retainGearTail)
+  };
+  const flatCap = Math.max(ref.attackPower, ref.healingPower, ref.maxHp) * config.flatEffectHardRatio;
+  const normalizedAbilities = abilities.map((ability3) => ({
+    ...ability3,
+    effects: ability3.effects.map((effect2) => ({
+      ...effect2,
+      ...effect2.flat === void 0 ? {} : { flat: Math.min(Math.max(0, effect2.flat * levelRatio), flatCap) },
+      ...effect2.coeff === void 0 ? {} : { coeff: Math.min(Math.max(0, effect2.coeff), config.coefficientHardCap) },
+      ...effect2.value === void 0 ? {} : { value: effect2.kind === "taunt" ? Math.min(Math.max(0, effect2.value * levelRatio), flatCap) : Math.min(Math.max(-1, effect2.value), 1) }
+    }))
+  }));
+  return {
+    snapshot,
+    abilities: normalizedAbilities,
+    effectiveLevel,
+    normalizationVersion: retainGearTail ? COOP_HOST_LEVEL_NORMALIZATION_VERSION : config.version,
+    before: { level: source.level, maxHp: source.maxHp, attackPower: source.attackPower, healingPower: source.healingPower, defense: source.defense }
+  };
+}
 
 // online/coop-loadout.ts
 var ONLINE_COOP_BALANCE_VERSION = "online-coop-loadout-v1";
@@ -55980,6 +56010,7 @@ function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selec
   if (companionId) assertCompanionIdle(state, companionId, { allowActiveTrial: true });
   const combatCompanion = companionId ? companionOwned(state)[companionId] : void 0;
   if (companionId && !combatCompanion) throw new Error("missing_companion_progress");
+  const rating = combatPowerRating(state, treeEffects);
   const record3 = {
     accountId,
     characterId: character.id,
@@ -55987,7 +56018,8 @@ function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selec
     loadoutId: "current",
     revision: version,
     characterLevel: character.level,
-    combatPower: combatPowerRating(state, treeEffects).total,
+    combatPower: rating.total,
+    ...rating.unadjustedTotal !== rating.total ? { unadjustedCombatPower: rating.unadjustedTotal } : {},
     combatScalingLevel,
     dungeonUnlocked: true,
     legalEquipment,
@@ -56702,9 +56734,9 @@ var EXPEDITION_ENCOUNTERS = Object.freeze({ ...ASTERFALL_ENCOUNTERS, ...SUNSCAR_
 var counters = [
   { id: "spellbreak", companionIds: ["UNIT_005"], description: "Lantern Wisp preserves its interrupt for dangerous enemy casts.", applies: (t) => t.has("interruptible_cast") },
   { id: "armor_break", companionIds: ["UNIT_004", "UNIT_010", "UNIT_011", "UNIT_021", "GUILD_UNIT_002"], description: "Armor breaker: +3.5% owner Attack and +6% companion strike against guardians or barriers.", applies: (t) => t.has("guardian") || t.has("barrier") },
-  { id: "swarm_hunt", companionIds: ["UNIT_009", "UNIT_017", "UNIT_023"], description: "Swarm hunter: +2.5 percentage points owner Haste and +6% companion strike against swarms.", applies: (t) => t.has("swarm") },
+  { id: "swarm_hunt", companionIds: ["UNIT_009", "UNIT_017", "UNIT_023"], description: "Swarm hunter: +2.5 percentage points owner Speed and +6% companion strike against swarms.", applies: (t) => t.has("swarm") },
   { id: "bulwark", companionIds: ["UNIT_002", "UNIT_006", "UNIT_015", "UNIT_019", "UNIT_022"], description: "Bulwark: +4% owner Defense and +6% companion shielding against heavy pressure.", applies: (t) => t.has("heavy_hit") || t.has("focus") || t.has("execute") },
-  { id: "recovery", companionIds: ["UNIT_003", "UNIT_008", "UNIT_014", "UNIT_018", "UNIT_024"], description: "Recovery: +4% owner Healing Power and +6% companion heals against sustained pressure.", applies: (t) => t.has("dot") || t.has("healing_reduction") },
+  { id: "recovery", companionIds: ["UNIT_003", "UNIT_008", "UNIT_014", "UNIT_018", "UNIT_024"], description: "Recovery: +4% owner Ability Power and +6% companion heals against sustained pressure.", applies: (t) => t.has("dot") || t.has("healing_reduction") },
   { id: "finisher", companionIds: ["UNIT_001", "UNIT_007", "UNIT_013", "UNIT_020"], description: "Finisher: +3% owner Attack and +6% companion strike against self-healing enemies.", applies: (t) => t.has("sustain") }
 ];
 function dungeonCompanionCounterOptions(enemies) {
@@ -57095,6 +57127,13 @@ var account = (id2, min, max2, weight) => ({ kind: "account_resource", id: id2, 
 var equipPool = (poolId, weight) => ({ kind: "dungeon_equipment", id: poolId, min: 1, max: 1, weight });
 var weaponPool = (poolId, weight) => ({ kind: "dungeon_weapon", id: poolId, min: 1, max: 1, weight });
 var pool = (id2, marks, rows3) => Object.freeze({ id: id2, marks, rows: Object.freeze(rows3.map(Object.freeze)) });
+var WEAPON_CLASSES = Object.freeze(["BASTION", "DAWNKEEPER", "DREADGUARD", "HEXWEAVER", "IRONWARDEN", "KNIFE_DANCER", "RAVAGER", "STONECALLER", "WAYFINDER"]);
+function weaponClassFromId(id2) {
+  for (const cls of WEAPON_CLASSES) {
+    if (id2.endsWith("_" + cls)) return cls;
+  }
+  return null;
+}
 var DUNGEON_EQUIPMENT_POOLS = Object.freeze({
   Asterfall: Object.freeze({
     equipment: Object.freeze([
@@ -57260,9 +57299,13 @@ function sample(rng, max2) {
   if (!Number.isSafeInteger(x) || x < 0 || x >= max2) throw Error("invalid trusted RNG output");
   return x;
 }
-function rollRegionalChest(region, rng) {
+function rollRegionalChest(region, rng, accountClasses) {
   const { rows: rows3 } = get(region);
   const pools = DUNGEON_EQUIPMENT_POOLS[region];
+  const filteredWeapons = pools && Array.isArray(accountClasses) && accountClasses.length > 0 ? pools.weapon.filter((id2) => {
+    const cls = weaponClassFromId(id2);
+    return !cls || accountClasses.includes(cls);
+  }) : pools?.weapon;
   return Array.from({ length: region === "EffectGem" ? 1 : ROLLS_PER_CHEST }, () => {
     let ticket = sample(rng, rows3.reduce((sum, row2) => sum + row2.weight, 0));
     let row;
@@ -57277,6 +57320,9 @@ function rollRegionalChest(region, rng) {
     const quantity = row.min + (row.max === row.min ? 0 : sample(rng, row.max - row.min + 1));
     if (row.kind === "dungeon_equipment" && pools) {
       return { kind: "dungeon_equipment", id: pools.equipment[sample(rng, pools.equipment.length)], quantity: 1 };
+    }
+    if (row.kind === "dungeon_weapon" && pools && filteredWeapons && filteredWeapons.length > 0) {
+      return { kind: "dungeon_weapon", id: filteredWeapons[sample(rng, filteredWeapons.length)], quantity: 1 };
     }
     if (row.kind === "dungeon_weapon" && pools) {
       return { kind: "dungeon_weapon", id: pools.weapon[sample(rng, pools.weapon.length)], quantity: 1 };
@@ -57300,6 +57346,13 @@ function chestAllowance(region, earned, purchased) {
 // online/regional-chests.ts
 var REGIONS = ["Asterfall", "Sunscar", "Frostmarch", "EffectGem"];
 var chestPool = (region) => region === "EffectGem" ? EFFECT_GEM_CHEST : CHESTS[region];
+async function fetchAccountClasses(services, accountId) {
+  const result = await services.rpc(
+    "regional_chest_account_classes_v1",
+    { p_account_id: accountId }
+  );
+  return Array.isArray(result.classes) ? result.classes : [];
+}
 function sanitizeSnapshot(raw2) {
   if (!raw2 || typeof raw2 !== "object" || Array.isArray(raw2)) throw new GameplayError("invalid_chest_snapshot");
   const s2 = raw2;
@@ -57393,7 +57446,8 @@ function makeRegionalChestController(services) {
         } while (bytes[0] >= limit);
         return bytes[0] % max2;
       };
-      const rolls = rollRegionalChest(region, rng);
+      const accountClasses = await fetchAccountClasses(services, accountId);
+      const rolls = rollRegionalChest(region, rng, accountClasses);
       const result = await services.rpc(
         "regional_chest_open_server_v2",
         { p_account_id: accountId, p_region: region, p_rolls: rolls, p_request_id: requestId }
@@ -58465,6 +58519,7 @@ function resolveAndFreezeLoadout(input) {
     readiness,
     dungeonPower: dungeonPowerIndex({ normalized, companion: record3.stats.combatCompanion }),
     ...Number.isFinite(record3.combatPower) ? { combatPower: record3.combatPower } : {},
+    ...Number.isFinite(record3.unadjustedCombatPower) ? { unadjustedCombatPower: record3.unadjustedCombatPower } : {},
     characterLevel: record3.characterLevel,
     // Omitted when the build grants none, so no existing snapshot hash moves.
     ...record3.statTreeEffectFamilies?.length ? { statTreeEffectFamilies: [...record3.statTreeEffectFamilies].sort() } : {}
@@ -58548,11 +58603,14 @@ var REGIONAL_DUNGEON_BALANCE = Object.freeze({
     hp: [2.47, 2.665, 2.7945],
     defense: [2.85, 3.034, 3.036]
   },
+  // Tier I is set so every party, Dawnkeeper ones included, clears the published 85% floor
+  // (coop-published-balance.ts). Tiers II and III track Asterfall and Sunscar clear rates
+  // across all 24 parties. HP and defense matter far more here than attack: long fights lose.
   EXP_005: {
     enemyLevel: 45,
-    attack: [1.45, 1.465, 1.48],
-    hp: [3.15, 3.18, 3.22],
-    defense: [3.3, 3.34, 3.38]
+    attack: [1.34, 1.39, 1.45],
+    hp: [2.72, 2.9, 3.1],
+    defense: [2.9, 3.05, 3.25]
   }
 });
 var LEGACY_ROOTBOUND_ATTACK_MULTIPLIER = 2.9;
@@ -58572,8 +58630,7 @@ function regionalPowerMultipliers(expeditionId, tier, enabled, encounterId, root
     // and ease the Cantor so the 50/50 roll is a change of fight, not of difficulty.
     // The correction multiplies attack, HP and defense together, so the fights are very
     // sensitive to it: a 9% gap between the two bosses swung the Tier III split by 85
-    // points and simply inverted the lottery. Keep the gap near 2%. Measured over 300
-    // seeds the split is now 3.1 points at Tier I, 7.0 at Tier II and 0.8 at Tier III.
+    // points and simply inverted the lottery. Keep the gap near 2%.
     expeditionId === "EXP_005" && encounterId === "BOSS_EXP_BELLBEAST" ? tier === 3 ? 1.024 : tier === 2 ? 1.02 : 1.009 : expeditionId === "EXP_005" && encounterId === "BOSS_EXP_CANTOR" ? tier === 3 ? 0.99 : tier === 2 ? 0.994 : 0.996 : 1
   );
   const bossTierThree = tier === 3 && encounterId?.startsWith("BOSS_");
@@ -58727,9 +58784,10 @@ var MemoryQModeRunRepository = class {
 function combatant(snapshot) {
   return combatantFromVerifiedSnapshot(snapshot.normalized.snapshot, snapshot.normalized.abilities);
 }
+var strengthPower = (snapshot) => snapshot.unadjustedCombatPower ?? snapshot.combatPower;
 function regionalCombatant(snapshot, expeditionId, balanceVersion) {
   const base = combatant(snapshot);
-  const boost = regionalCombatPowerBoost(expeditionId, snapshot.combatPower, balanceVersion === REGIONAL_DUNGEON_BALANCE_VERSION);
+  const boost = regionalCombatPowerBoost(expeditionId, strengthPower(snapshot), balanceVersion === REGIONAL_DUNGEON_BALANCE_VERSION);
   if (boost === 1) return base;
   const survival = 1 + (boost - 1) * 0.7;
   return { ...base, stats: {
@@ -58761,12 +58819,12 @@ var QModeService = class {
     const player2 = regionalCombatant(input.controllerSnapshot, input.expeditionId, input.balanceVersion);
     const preferred = new Set(input.preferredProfileIds ?? []);
     const regionalEnabled = input.balanceVersion === REGIONAL_DUNGEON_BALANCE_VERSION;
-    const hostBoost = regionalCombatPowerBoost(input.expeditionId, input.controllerSnapshot.combatPower, regionalEnabled);
+    const hostBoost = regionalCombatPowerBoost(input.expeditionId, strengthPower(input.controllerSnapshot), regionalEnabled);
     const players = [player2, ...allies.map((ally) => {
       const base = regionalCombatant(ally.snapshot, input.expeditionId, input.balanceVersion);
       if (input.controllerSnapshot.normalized.normalizationVersion === COOP_HOST_LEVEL_NORMALIZATION_VERSION || !ally.echo || !preferred.has(ally.echo.profileId)) return base;
-      const donorBoost = regionalCombatPowerBoost(input.expeditionId, ally.snapshot.combatPower, regionalEnabled);
-      return scaleSocialEchoToHost(base, input.controllerSnapshot.combatPower, ally.snapshot.combatPower, hostBoost, donorBoost);
+      const donorBoost = regionalCombatPowerBoost(input.expeditionId, strengthPower(ally.snapshot), regionalEnabled);
+      return scaleSocialEchoToHost(base, strengthPower(input.controllerSnapshot), strengthPower(ally.snapshot), hostBoost, donorBoost);
     })];
     return this.createRun({ requestId: input.requestId, runId: input.runId, controllerAccountId: input.controllerAccountId, expeditionId: input.expeditionId, tier: input.tier, contentVersion: input.contentVersion, balanceVersion: input.balanceVersion, players, statTreeGrants: keystoneGrantsFromSnapshots([input.controllerSnapshot, ...allies.map((ally) => ally.snapshot)]), qmodePressureVersion: 1, echoSourceAccountIds: allies.filter((ally) => ally.kind === "echo").map((ally) => ally.snapshot.accountId), npcCharacterIds: allies.filter((ally) => ally.kind === "npc").map((ally) => ally.snapshot.characterId) });
   }

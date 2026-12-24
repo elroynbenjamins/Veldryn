@@ -132,6 +132,10 @@ const expectedCopy=[
  "chest",
  "candy",
  "Dungeon Candy",
+ "Buy 1 · {marks}",
+ "Buy All ({count}) · {marks}",
+ "Buy {count} · {marks}",
+ "{count} purchases confirmed. Refresh to view your balance and rewards.",
 ];
 const placeholders=source=>[...source.matchAll(/\{(\w+)\}/g)].map(match=>match[1]).sort();
 assert.deepEqual(Object.keys(germanDungeonShopCopy).sort(),expectedCopy.sort(),'German shop UI keys changed without review');

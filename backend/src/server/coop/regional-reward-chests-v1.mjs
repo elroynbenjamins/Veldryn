@@ -15,6 +15,9 @@ const equipPool=(poolId,weight)=>({kind:'dungeon_equipment',id:poolId,min:1,max:
 const weaponPool=(poolId,weight)=>({kind:'dungeon_weapon',id:poolId,min:1,max:1,weight});
 const pool=(id,marks,rows)=>Object.freeze({id,marks,rows:Object.freeze(rows.map(Object.freeze))});
 
+const WEAPON_CLASSES=Object.freeze(['BASTION','DAWNKEEPER','DREADGUARD','HEXWEAVER','IRONWARDEN','KNIFE_DANCER','RAVAGER','STONECALLER','WAYFINDER']);
+function weaponClassFromId(id){for(const cls of WEAPON_CLASSES){if(id.endsWith('_'+cls))return cls;}return null;}
+
 /** Dungeon equipment pools by region. Each entry is an item id; the roll picks one at random. */
 export const DUNGEON_EQUIPMENT_POOLS=Object.freeze({
  Asterfall:Object.freeze({
@@ -121,9 +124,12 @@ function sample(rng,max){const x=rng(max);if(!Number.isSafeInteger(x)||x<0||x>=m
  * both independent rolls; settlement may aggregate duplicate grants. Persist
  * the resulting receipt atomically with consumption, and replay on retries.
  */
-export function rollRegionalChest(region,rng){
+export function rollRegionalChest(region,rng,accountClasses){
  const {rows}=get(region);
  const pools=DUNGEON_EQUIPMENT_POOLS[region];
+ const filteredWeapons=pools&&Array.isArray(accountClasses)&&accountClasses.length>0
+  ?pools.weapon.filter(id=>{const cls=weaponClassFromId(id);return !cls||accountClasses.includes(cls);})
+  :pools?.weapon;
  return Array.from({length:region==='EffectGem'?1:ROLLS_PER_CHEST},()=>{
   let ticket=sample(rng,rows.reduce((sum,row)=>sum+row.weight,0));let row;
   for(const candidate of rows){if(ticket<candidate.weight){row=candidate;break;}ticket-=candidate.weight;}
@@ -131,6 +137,9 @@ export function rollRegionalChest(region,rng){
   const quantity=row.min+(row.max===row.min?0:sample(rng,row.max-row.min+1));
   if(row.kind==='dungeon_equipment'&&pools){
    return {kind:'dungeon_equipment',id:pools.equipment[sample(rng,pools.equipment.length)],quantity:1};
+  }
+  if(row.kind==='dungeon_weapon'&&pools&&filteredWeapons&&filteredWeapons.length>0){
+   return {kind:'dungeon_weapon',id:filteredWeapons[sample(rng,filteredWeapons.length)],quantity:1};
   }
   if(row.kind==='dungeon_weapon'&&pools){
    return {kind:'dungeon_weapon',id:pools.weapon[sample(rng,pools.weapon.length)],quantity:1};

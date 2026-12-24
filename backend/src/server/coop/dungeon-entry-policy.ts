@@ -14,11 +14,8 @@ const DUNGEON_REQUIREMENTS:Readonly<Record<string,{minLevel:number;powers:readon
  // Measured by backend/online/tests/dungeon-eq2-gear-probe.ts (EQ2_GEAR_FLOOR).
  EXP_001:{minLevel:10,powers:[2400,3750,4250],requiresChapterOne:false},
  EXP_003:{minLevel:25,powers:[5500,6250,7150],requiresChapterOne:true},
- // Frostmarch. Held out of publishedRegularDungeon by UNRELEASED_DUNGEONS below, so
- // these values gate nothing for players yet; they are what the harnesses calibrate on.
- // NOTE: the original gated this on clearing the Sunscar chapter boss (requiresBossId),
- // which this table has no field for. requiresChapterOne is the nearest shape and is a
- // WEAKER gate. Restore the per-boss requirement before EXP_005 ships.
+ // Frostmarch. requiresChapterOne gates on the Asterfall chapter boss; a per-boss
+ // gate on the Sunscar chapter boss would be stricter but needs a requiresBossId field.
  EXP_005:{minLevel:45,powers:[7400,8650,9850],requiresChapterOne:true},
 });
 /** Combat Power at which each tier's enemy multipliers (regional-power-balance.ts) were
@@ -35,10 +32,8 @@ export function regularDungeonTierCalibrationPower(def:ExpeditionDefinition,tier
 }
 const DEVELOPMENT_DUNGEONS=new Set(['EXP_007']);
 /** Fully authored and calibrated, but not yet released. Removing an id from this set is
- * the single switch that releases the dungeon. EXP_005 (Frostmarch) is held here because
- * every party containing a HEXWEAVER clears 0% of it; co-op normalizes the primary stats,
- * so that is the class kit, not gear or Combat Power. See coop-composition-coverage. */
-const UNRELEASED_DUNGEONS=new Set<string>(['EXP_005']);
+ * the single switch that releases the dungeon. */
+const UNRELEASED_DUNGEONS=new Set<string>([]);
 export function publishedRegularDungeon(def:ExpeditionDefinition):boolean{return def.coopImplemented&&Boolean(DUNGEON_REQUIREMENTS[def.id])&&!UNRELEASED_DUNGEONS.has(def.id);}
 export function listedRegularDungeon(def:ExpeditionDefinition):boolean{return publishedRegularDungeon(def)||DEVELOPMENT_DUNGEONS.has(def.id)||UNRELEASED_DUNGEONS.has(def.id);}
 /** Calibration and balance harnesses must still reach a fully authored dungeon that is

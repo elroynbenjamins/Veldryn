@@ -46,7 +46,9 @@ const report:Record<string,unknown>={};
 for(const cls of CLASSES){
  const plain=build(cls.id,false,'mythic'),stacked=build(cls.id,true,'mythic');
  const ad=activeEquipmentBuildStats(stacked).abilityDamage;
- assert.equal(activeEquipmentBuildStats(plain).abilityDamage,0,'Plain build has no Ability Damage: '+cls.id);
+ // An old set can author some Ability Power (as Potency, 11% at most here) before any roll; measure what rolls add on top.
+ const plainAd=activeEquipmentBuildStats(plain).abilityDamage,gain=(1+ad)/(1+plainAd)-1;
+ assert.ok(plainAd<=.12,`Set Ability Power alone stays small, got ${plainAd}: ${cls.id}`);
  assert.ok(ad>0&&ad<=.5,`Max Ability Damage stack must be positive and capped at 50%, got ${ad}: ${cls.id}`);
  // Fights end on boss death in phase-gated steps, so compare per landed hit over all
  // seeds: skill strikes gain at most the stack, plain strikes nothing. Total output
@@ -71,7 +73,7 @@ for(const cls of CLASSES){
  }
  const skillGain=(t.ratioB/t.nB)/(t.ratioA/t.nA)-1;
  const share=t.skillA/(t.skillA+t.hitA);
- assert.ok(skillGain>ad-.03&&skillGain<=ad+.02,`Skill strikes gain at most the capped stack: ${skillGain.toFixed(3)} vs ${ad.toFixed(3)}: ${cls.id}`);
+ assert.ok(skillGain>gain-.03&&skillGain<=gain+.02,`Skill strikes gain at most the capped stack: ${skillGain.toFixed(3)} vs ${gain.toFixed(3)}: ${cls.id}`);
  assert.ok(share*.5<=.22,`Even a 50% stack is worth at most 22% of boss output (skill share ${share.toFixed(3)}): ${cls.id}`);
  assert.ok(t.stackedWins>=t.plainWins&&t.stackedMs<=t.plainMs*1.03,'Ability Damage never makes the boss harder: '+cls.id);
  report[cls.id]={abilityDamage:+ad.toFixed(3),skillShare:+share.toFixed(3),worthOfStack:+(share*ad).toFixed(3),plainWins:t.plainWins,stackedWins:t.stackedWins,secPlain:Math.round(t.plainMs/seeds.length/1000),secStacked:Math.round(t.stackedMs/seeds.length/1000)};

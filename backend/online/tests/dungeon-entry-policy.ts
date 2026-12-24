@@ -6,10 +6,10 @@ const before={defeatedBossIds:[]},cleared={defeatedBossIds:['FALLEN_KNIGHT']};
 assert.equal(DUNGEON_UNLOCK_LEVEL,10);
 assert.equal(EXPEDITIONS.EXP_001.minLevel,10,'Asterfall catalogue matches level-10 gate');
 assert.equal(EXPEDITIONS.EXP_001.recommendedLevel,15,'Asterfall recommendation reflects early progression');
-assert.deepEqual(Object.values(EXPEDITIONS).filter(publishedRegularDungeon).map(def=>def.id),['EXP_001','EXP_003']);
+assert.deepEqual(Object.values(EXPEDITIONS).filter(publishedRegularDungeon).map(def=>def.id),['EXP_001','EXP_003','EXP_005']);
 assert.deepEqual(Object.values(EXPEDITIONS).filter(listedRegularDungeon).map(def=>def.id),['EXP_001','EXP_003','EXP_005','EXP_007']);
-for(const id of ['EXP_002','EXP_004','EXP_005','EXP_006','EXP_007','EXP_008'])assert.equal(regularDungeonEntryError(EXPEDITIONS[id],cleared,100,100_000),'dungeon_unavailable');
-for(const [id,level,powers] of [['EXP_001',10,[2400,3750,4250]],['EXP_003',25,[5500,6250,7150]]] as const){
+for(const id of ['EXP_002','EXP_004','EXP_006','EXP_007','EXP_008'])assert.equal(regularDungeonEntryError(EXPEDITIONS[id],cleared,100,100_000),'dungeon_unavailable');
+for(const [id,level,powers] of [['EXP_001',10,[2400,3750,4250]],['EXP_003',25,[5500,6250,7150]],['EXP_005',45,[7400,8650,9850]]] as const){
  const def=EXPEDITIONS[id];
  assert.deepEqual(([1,2,3] as const).map(tier=>regularDungeonTierRequiredLevel(def,tier)),[level,level,level]);
  assert.deepEqual(([1,2,3] as const).map(tier=>regularDungeonTierRequiredPower(def,tier)),powers);
@@ -28,9 +28,10 @@ for(const [id,level,powers] of [['EXP_001',10,[2400,3750,4250]],['EXP_003',25,[5
 assert.equal(defeatedDungeonChapterBoss(before),false);
 assert.equal(regularDungeonEntryError(EXPEDITIONS.EXP_001,before,10,2400),undefined,'Asterfall is playable before the chapter boss');
 assert.equal(regularDungeonEntryError(EXPEDITIONS.EXP_003,before,25,5500),'chapter_one_required','Sunscar remains story-gated');
+assert.equal(regularDungeonEntryError(EXPEDITIONS.EXP_005,before,45,7400),'chapter_one_required','Frostmarch remains story-gated');
 assert.equal(regularDungeonLockedReason(EXPEDITIONS.EXP_001,before,10,2399),'Requires 2,400 Combat Power');
 assert.equal(regularDungeonLockedReason(EXPEDITIONS.EXP_001,before,10,0,'qmode'),undefined);
 assert.equal(regularDungeonLockedReason(EXPEDITIONS.EXP_003,before,25,5500),'Defeat the Fallen Knight (Chapter I) to unlock Sunscar dungeons.');
-assert.equal(regularDungeonLockedReason(EXPEDITIONS.EXP_005,cleared,100,100_000),'In Development');
+assert.equal(regularDungeonLockedReason(EXPEDITIONS.EXP_005,cleared,100,100_000),undefined);
 assert.equal(regularDungeonLockedReason(EXPEDITIONS.EXP_007,cleared,100,100_000),'In Development');
 console.log('PASS: regional Combat Power gates, tier boundaries, early Asterfall and chapter-locked Sunscar');

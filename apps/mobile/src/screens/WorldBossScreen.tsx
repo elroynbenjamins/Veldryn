@@ -560,7 +560,7 @@ export function WorldBossScreen({onClose,onSaveChanged,reduceMotion=false,api=LI
     {(['damage','season'] as const).map(id=><Pressable key={id} accessibilityRole="tab" accessibilityState={{selected:board===id}} onPress={()=>{setBoard(id);setOpenRow(null);}} style={[s.tab,board===id&&s.tabActive]}>
      <Text style={[s.tabText,board===id&&s.tabTextActive]}>{id==='damage'?t('Boss damage'):t('Season damage')}</Text></Pressable>)}
    </View>
-   <Text style={s.small}>{board==='damage'?t('Total damage credited across your attempts.'):t('Damage added up over one rotation of the three bosses. It starts again with each rotation.')} {t('Rankings are for prestige; they pay no rewards.')}</Text>
+   <Text style={s.small}>{board==='damage'?t('Total damage credited across your attempts.'):t('Damage added up over one rotation of the three bosses. It starts again with each rotation.')} {t('Leaderboards are for prestige; they pay no rewards.')}</Text>
    {view?<>
     {podium.length?<View style={s.podium}>
      {order.map(r=>{

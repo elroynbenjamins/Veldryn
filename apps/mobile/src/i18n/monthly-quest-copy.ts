@@ -1,3 +1,5 @@
+import {idText} from './indonesian';
+import {portuguese} from './pt-br';
 import type {Language} from './languages';
 import {SUPPORTED_LANGUAGES} from './languages';
 import {interpolateTranslation,type TranslationParams} from './translator';
@@ -35,6 +37,8 @@ const rows={
 } as const satisfies Record<string,SevenLocales>;
 
 export function monthlyQuestText(language:Language,source:keyof typeof rows,params:TranslationParams={}):string{
+ if(language==='id')return interpolateTranslation(idText(source),params);
+ if(language==='pt')return interpolateTranslation(portuguese(source),params);
  const index=SUPPORTED_LANGUAGES.indexOf(language)-1;
  const translated=index>=0?rows[source][index]:source;
  return interpolateTranslation(translated??source,params);

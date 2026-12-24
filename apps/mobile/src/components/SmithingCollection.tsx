@@ -7,7 +7,7 @@ import {RECIPES} from '../content/skills';
 import {itemDef} from '../content/items';
 import {equipmentCraftAvailability,equipmentCraftDurationSeconds,equipmentCraftQueueModel} from '../core/equipment-crafting-queue';
 import {formatQueueTimeV31} from '../core/equipment-crafting-v31';
-import {displayStat} from '../core/stat-display';
+import {displaySetBonusText,displaySetFocus,displayStat} from '../core/stat-display';
 import {useGameTheme} from '../theme/ThemeContext';
 import {useGameplayText} from '../i18n/gameplay';
 import {profileSourceText} from '../i18n/profile';
@@ -125,7 +125,7 @@ export function SmithingCollection(props:Props){
     <View style={s.center}>
      <Text style={[s.caption,muted]}>{gt('Set {number} / {total}',{number:setIndex+1,total:tierSets.length})}</Text>
      <Text style={[s.setName,text]}>{set.name}</Text>
-     <Text style={[s.caption,text,{textAlign:'center'}]}>{profileSourceText(language,set.buildFocus)}</Text>
+     <Text style={[s.caption,text,{textAlign:'center'}]}>{language==='en'?displaySetFocus(set.buildFocus):profileSourceText(language,set.buildFocus)}</Text>
      <Text style={[s.caption,muted]}>{pieces.filter(id=>owned.has(id)).length} / {pieces.length} {gl('pieces owned')}</Text>
     </View>
     {button('›',()=>chooseSet(tierSets[(setIndex+1)%tierSets.length].id),undefined,gt('Next set'))}
@@ -142,7 +142,7 @@ export function SmithingCollection(props:Props){
     <RecipeCard key={recipe.id} state={state} recipe={recipe} status={status} onCraft={onCraft} onNavigate={props.onNavigate} onCraftPrerequisites={props.onCraftPrerequisites} onTrackPreparation={props.onTrackPreparation} detailsOnly externalQuantity={craftCount}/>
    </View>
    <Pressable accessibilityRole="button" accessibilityState={{expanded:bonusesOpen}} onPress={()=>setBonusesOpen(!bonusesOpen)} style={[s.disclosure,panel]}><Text style={[s.body,text]}>{gl('Set bonuses')}</Text><Text style={muted}>{bonusesOpen?'⌃':'⌄'}</Text></Pressable>
-   {bonusesOpen?<View style={[s.detail,panel]}>{[set.twoPiece,set.fourPiece,set.sixPiece,set.eightPiece,set.tenPiece].map((bonus,i)=><Text key={i} style={[s.body,muted]}>{(i+1)*2} · {gl(bonus)}</Text>)}</View>:null}
+   {bonusesOpen?<View style={[s.detail,panel]}>{[set.twoPiece,set.fourPiece,set.sixPiece,set.eightPiece,set.tenPiece].map((bonus,i)=><Text key={i} style={[s.body,muted]}>{(i+1)*2} · {gl(displaySetBonusText(bonus))}</Text>)}</View>:null}
   </>:tab==='equipment'?<Text style={[s.body,muted]}>{gl('No recipes available.')}</Text>:<CraftingRecipeBrowser key={tab} {...props} skillId={skillId} category={tab} initialQuery={preferred&&!preferred.v33SetId?props.initialQuery:''}/>}
   </>}
  </View>;

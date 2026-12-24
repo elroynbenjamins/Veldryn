@@ -1,3 +1,5 @@
+import {idText} from './indonesian';
+import {portuguese} from './pt-br';
 import {SUPPORTED_LANGUAGES,type Language} from './languages';
 import type {WeaponBonusStat} from '../core/weapon-bonus-rolls';
 
@@ -18,16 +20,17 @@ const ROWS={
   points:['Changes shown in percentage points (pp).','Änderungen in Prozentpunkten (pp).','Cambios en puntos porcentuales (pp).','Verschillen in procentpunten (pp).','Variazioni in punti percentuali (pp).','Variations en points de pourcentage (pp).','Изменения в процентных пунктах (pp).','Değişimler yüzde puanı (pp) cinsindendir.'],
   maxHp:['Max HP','Max. LP','PV máx.','Max. HP','PS max','PV max','Макс. ОЗ','Maks. HP'],
   armor:['Armor','Rüstung','Armadura','Pantser','Armatura','Armure','Броня','Zırh'],
-  tenacity:['Tenacity','Zähigkeit','Tenacidad','Vasthoudendheid','Tenacia','Ténacité','Стойкость','Direnç'],
+  tenacity:['Armor','Rüstung','Armadura','Pantser','Armatura','Armure','Броня','Zırh'],
   critRate:['Crit Rate','Krit.-Chance','Prob. de crítico','Kritkans','Prob. critico','Taux critique','Шанс крита','Kritik şansı'],
-  // Haste and Evasion rolls are the one Speed stat; both keys carry the same label.
+  // Retired roll keys carry the label of the stat they merged into: Haste and Evasion are
+  // Speed, Potency and Healing Power are Ability Power, Tenacity is Armor.
   haste:['Speed','Tempo','Velocidad','Snelheid','Velocità','Vitesse','Скорость','Hız'],
   accuracy:['Accuracy','Trefferchance','Precisión','Nauwkeurigheid','Precisione','Précision','Точность','İsabet'],
-  potency:['Potency','Wirksamkeit','Potencia','Potentie','Potenza','Puissance','Мощность','Etki gücü'],
+  potency:['Ability Power','Fähigkeitskraft','Poder de habilidad','Vaardigheidskracht','Potere delle abilità','Puissance des compétences','Сила умений','Yetenek gücü'],
   evasion:['Speed','Tempo','Velocidad','Snelheid','Velocità','Vitesse','Скорость','Hız'],
   critDamage:['Crit Damage','Krit. Schaden','Daño crítico','Kritieke schade','Danno critico','Dégâts critiques','Крит. урон','Kritik hasarı'],
-  abilityDamage:['Ability Damage','Fähigkeitsschaden','Daño de habilidades','Vaardigheidsschade','Danno abilità','Dégâts des capacités','Урон умений','Yetenek hasarı'],
-  healingPower:['Healing Power','Heilkraft','Potencia curativa','Genezingskracht','Potere curativo','Puissance de soins','Сила исцеления','İyileştirme gücü'],
+  abilityDamage:['Ability Power','Fähigkeitskraft','Poder de habilidad','Vaardigheidskracht','Potere delle abilità','Puissance des compétences','Сила умений','Yetenek gücü'],
+  healingPower:['Ability Power','Fähigkeitskraft','Poder de habilidad','Vaardigheidskracht','Potere delle abilità','Puissance des compétences','Сила умений','Yetenek gücü'],
   ward:['Ward','Schutz','Protección','Bescherming','Protezione','Protection','Защита','Koruma'],
   penetration:['Penetration','Durchdringung','Penetración','Penetratie','Penetrazione','Pénétration','Пробивание','Delme'],
 } as const satisfies Record<string,readonly [string,string,string,string,string,string,string,string]>;
@@ -35,7 +38,7 @@ const ROWS={
 export type WeaponBonusUiKey=keyof typeof ROWS;
 export function weaponBonusUiText(language:Language,key:WeaponBonusUiKey):string{
   const index=SUPPORTED_LANGUAGES.indexOf(language);
-  return ROWS[key][index>=0?index:0];
+  return language==='id'?idText(ROWS[key][0]):language==='pt'?portuguese(ROWS[key][0]):ROWS[key][index>=0?index:0];
 }
 export function weaponBonusStatText(language:Language,stat:WeaponBonusStat):string{
   return weaponBonusUiText(language,stat);

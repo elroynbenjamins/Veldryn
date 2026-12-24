@@ -23,7 +23,7 @@ export const APP_SHELL_MESSAGES={
  'Social':['Soziales','Social','Sociaal','Sociale','Communauté'],
  'Party':['Gruppe','Grupo','Groep','Gruppo','Groupe'],
  'Arena':['Arena','Arena','Arena','Arena','Arène'],
- 'Rankings':['Ranglisten','Clasificaciones','Ranglijsten','Classifiche','Classements'],
+ 'Leaderboards':['Bestenlisten','Clasificaciones','Ranglijsten','Classifiche','Classements'],
  'Collections':['Sammlungen','Colecciones','Verzamelingen','Collezioni','Collections'],
  'Profile':['Profil','Perfil','Profiel','Profilo','Profil'],
  'Customize Profile':['Profil anpassen','Personalizar perfil','Profiel aanpassen','Personalizza profilo','Personnaliser le profil'],

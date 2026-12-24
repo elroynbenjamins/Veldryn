@@ -18,21 +18,27 @@ import type {GameState} from '../core/types';
 import {commerceEntitlementsMatchState,currentCommerceEntitlements,purchaseEligibilityError,type CommerceEntitlementSnapshot} from '../core/commerce-presentation';
 import {
   COMMERCE_PRODUCTS,
+  SUPPORTER_PLANS,
   GOOGLE_PLAY_ONE_TIME_PRODUCT_IDS,
   GOOGLE_PLAY_SUBSCRIPTION_PRODUCT_IDS,
   GOOGLE_PLAY_COSMETIC_PRODUCT_IDS,
   PLAY_BILLING_PACKAGE_NAME,
   type CommerceProductId,
+  type SupporterPlanId,
 } from '../content/commerce-products';
 import {PROFILE_COSMETIC_COMMERCE_RELEASED} from '../core/release-flags';
 import {
   applyServerCommerceEntitlements,
+  clearPendingPurchase,
   googlePlayBillingErrorMessage,
+  googlePlayPurchaseEvidence,
   loadAccountCommerceEntitlements,
   loadGooglePlayBillingContext,
   prepareGooglePlayPurchase,
   refreshGooglePlayEntitlements,
   restoreGooglePlayPurchases,
+  retryPendingPurchases,
+  storePendingPurchase,
   verifyGooglePlayPurchase,
   type GooglePlayBillingContext,
 } from '../online/play-billing';
@@ -44,11 +50,17 @@ import {spacing,typography} from '../theme/theme';
 export type CosmeticCommerce={buy:(sku:string)=>void;priceOf:(sku:string)=>string|undefined;buying:boolean};
 type Props={state:GameState;onChange:(next:GameState)=>void;online?:boolean;onRefreshCommerce?:(expectedAccountId:string)=>Promise<void>;onCosmeticCommerceReady?:(api:CosmeticCommerce|null)=>void};
 
-function recurringOffer(product:ProductSubscription|undefined){
+function recurringOffer(product:ProductSubscription|undefined,basePlanId='monthly'){
   if(!product||product.platform!=='android')return undefined;
   const offers=product.subscriptionOffers??[];
-  return offers.find((offer:any)=>offer.basePlanIdAndroid==='monthly'&&offer.id==='monthly')
-    ??offers.find((offer:any)=>offer.basePlanIdAndroid==='monthly');
+  return offers.find((offer:any)=>offer.basePlanIdAndroid===basePlanId&&offer.id===basePlanId)
+    ??offers.find((offer:any)=>offer.basePlanIdAndroid===basePlanId);
+}
+
+function offerForPlan(product:ProductSubscription|undefined,plan:SupporterPlanId){
+  const planDef=SUPPORTER_PLANS.find(p=>p.id===plan);
+  if(!planDef)return undefined;
+  return recurringOffer(product,planDef.basePlanId);
 }
 
 function productPrice(product:Product|undefined){return product?.displayPrice||'Loading Play price…'}
@@ -150,8 +162,12 @@ function AndroidGooglePlayCommercePanel({state,onChange,online=false,onRefreshCo
     if(token)verifyingTokens.current.add(token);
     const revision=++purchaseRevision.current;
     busyRef.current=true;setBusy(true);setError('');setNotice('');
+    let evidence:ReturnType<typeof googlePlayPurchaseEvidence>|undefined;
+    try{evidence=googlePlayPurchaseEvidence(purchase);}catch{}
+    if(evidence)await storePendingPurchase(evidence,owner);
     try{
       const result=await verifyGooglePlayPurchase(purchase,owner);
+      if(evidence)await clearPendingPurchase(evidence.purchaseToken);
       if(viewerRef.current!==owner||purchaseRevision.current!==revision)return;
       await apply(result,owner);
       if(viewerRef.current!==owner||purchaseRevision.current!==revision)return;
@@ -200,6 +216,11 @@ function AndroidGooglePlayCommercePanel({state,onChange,online=false,onRefreshCo
         const ownedPurchases=purchases.filter((row:any)=>row.store==='google'&&'obfuscatedAccountIdAndroid' in row&&row.obfuscatedAccountIdAndroid===next.obfuscatedAccountId&&row.purchaseState==='purchased');
         if(ownedPurchases.length){const restored=await restoreGooglePlayPurchases(ownedPurchases,owner);if(current())await apply(restored,owner);}
       }
+      // Retry purchases whose verification failed on a previous session.
+      if(current()){
+        const retried=await retryPendingPurchases(owner);
+        if(retried&&current())await apply(retried,owner);
+      }
     }catch(e){if(current())setError(googlePlayBillingErrorMessage(e))}
     finally{await ownershipRead;refreshingRef.current=false;if(viewerRef.current===owner)setRefreshing(false);}
   },[apply,connected,refreshOwnership]);
@@ -227,7 +248,7 @@ function AndroidGooglePlayCommercePanel({state,onChange,online=false,onRefreshCo
   const offer=recurringOffer(sub);
   const signedIn=Boolean(auth.session&&!auth.session.user.is_anonymous);
 
-  const buy=async(id:CommerceProductId)=>{
+  const buy=async(id:CommerceProductId,plan?:SupporterPlanId)=>{
     if(busyRef.current||refreshingRef.current)return;
     if(!signedIn){setError('Secure or sign in to your VELDRYN account before purchasing.');return}
     if(!context||context.checkoutAvailable===false){setError('Google Play purchases are temporarily unavailable. Your active benefits are unchanged.');return}
@@ -248,11 +269,11 @@ function AndroidGooglePlayCommercePanel({state,onChange,online=false,onRefreshCo
       const confirmedIssue=purchaseEligibilityError(id,prepared.entitlements);
       if(confirmedIssue)throw new Error(confirmedIssue);
       if(definition.playProductType==='subs'){
-        const selected=recurringOffer(sub);
-        if(!selected?.offerTokenAndroid)throw new Error('The monthly Supporter plan is not available for this Google Play account.');
+        const selectedOffer=offerForPlan(sub,plan??'monthly');
+        if(!selectedOffer?.offerTokenAndroid)throw new Error('This Supporter plan is not available for this Google Play account.');
         await requestPurchase({type:'subs',request:{google:{
           skus:[definition.playProductId],
-          subscriptionOffers:[{sku:definition.playProductId,offerToken:selected.offerTokenAndroid}],
+          subscriptionOffers:[{sku:definition.playProductId,offerToken:selectedOffer.offerTokenAndroid}],
           obfuscatedAccountId:prepared.obfuscatedAccountId,
         }}});
       }else{
@@ -313,8 +334,10 @@ function AndroidGooglePlayCommercePanel({state,onChange,online=false,onRefreshCo
     <CommerceCatalog language={language} owned={benefits} checking={ownershipChecking} signedIn={signedIn} reduceMotion={state.settings.reduceMotion}
       ready={!busy&&!refreshing&&!ownershipChecking&&signedIn&&!!context&&context.checkoutAvailable!==false&&connected}
       price={id=>id==='supporter_monthly'?subscriptionPrice(sub,offer):productPrice(byId(id))}
+      supporterPlanPrice={plan=>{const o=offerForPlan(sub,plan);return o?.displayPrice||subscriptionPrice(sub,o);}}
+      supporterPlanAvailable={plan=>!!offerForPlan(sub,plan)?.offerTokenAndroid}
       available={id=>id==='supporter_monthly'?!!offer?.offerTokenAndroid:!!byId(id)}
-      onBuy={id=>buy(id)}/>
+      onBuy={(id,plan)=>buy(id,plan)}/>
     <View style={[s.management,{backgroundColor:C.panel,borderColor:C.line}]}>
       <View style={s.managementTitle}>
         <View style={s.managementCopy}><Text style={s.managementHeading}>{a("Google Play purchases")}</Text><Text style={s.muted}>{a("Owned and active benefits include redeemed codes.")}</Text></View>

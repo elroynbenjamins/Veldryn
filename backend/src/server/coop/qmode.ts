@@ -35,9 +35,11 @@ export class MemoryQModeRunRepository implements QModeRunRepository{
 }
 
 function combatant(snapshot:FrozenLoadoutSnapshot):CombatantDefinition{return combatantFromVerifiedSnapshot(snapshot.normalized.snapshot,snapshot.normalized.abilities);}
+/** A rating-only adjustment must not weaken the character inside the run. */
+const strengthPower=(snapshot:FrozenLoadoutSnapshot)=>snapshot.unadjustedCombatPower??snapshot.combatPower;
 function regionalCombatant(snapshot:FrozenLoadoutSnapshot,expeditionId:string,balanceVersion:string):CombatantDefinition{
  const base=combatant(snapshot);
- const boost=regionalCombatPowerBoost(expeditionId,snapshot.combatPower,balanceVersion===REGIONAL_DUNGEON_BALANCE_VERSION);
+ const boost=regionalCombatPowerBoost(expeditionId,strengthPower(snapshot),balanceVersion===REGIONAL_DUNGEON_BALANCE_VERSION);
  if(boost===1)return base;
  // Role-defining attack/heal receives the clearest gear benefit. Mitigation
  // and durability grow more gently; no PvP, world combat or legacy run changes.
@@ -60,13 +62,13 @@ export class QModeService{
   const player=regionalCombatant(input.controllerSnapshot,input.expeditionId,input.balanceVersion);
   const preferred=new Set(input.preferredProfileIds??[]);
   const regionalEnabled=input.balanceVersion===REGIONAL_DUNGEON_BALANCE_VERSION;
-  const hostBoost=regionalCombatPowerBoost(input.expeditionId,input.controllerSnapshot.combatPower,regionalEnabled);
+  const hostBoost=regionalCombatPowerBoost(input.expeditionId,strengthPower(input.controllerSnapshot),regionalEnabled);
   const players=[player,...allies.map(ally=>{
    const base=regionalCombatant(ally.snapshot,input.expeditionId,input.balanceVersion);
    // Host-level normalization already bounds the donor. Do not flatten gear by host CP.
    if(input.controllerSnapshot.normalized.normalizationVersion===COOP_HOST_LEVEL_NORMALIZATION_VERSION||!ally.echo||!preferred.has(ally.echo.profileId))return base;
-   const donorBoost=regionalCombatPowerBoost(input.expeditionId,ally.snapshot.combatPower,regionalEnabled);
-   return scaleSocialEchoToHost(base,input.controllerSnapshot.combatPower,ally.snapshot.combatPower,hostBoost,donorBoost);
+   const donorBoost=regionalCombatPowerBoost(input.expeditionId,strengthPower(ally.snapshot),regionalEnabled);
+   return scaleSocialEchoToHost(base,strengthPower(input.controllerSnapshot),strengthPower(ally.snapshot),hostBoost,donorBoost);
   })];
   return this.createRun({requestId:input.requestId,runId:input.runId,controllerAccountId:input.controllerAccountId,expeditionId:input.expeditionId,tier:input.tier,contentVersion:input.contentVersion,balanceVersion:input.balanceVersion,players,statTreeGrants:keystoneGrantsFromSnapshots([input.controllerSnapshot,...allies.map(ally=>ally.snapshot)]),qmodePressureVersion:1,echoSourceAccountIds:allies.filter(ally=>ally.kind==='echo').map(ally=>ally.snapshot.accountId),npcCharacterIds:allies.filter(ally=>ally.kind==='npc').map(ally=>ally.snapshot.characterId)});
  }

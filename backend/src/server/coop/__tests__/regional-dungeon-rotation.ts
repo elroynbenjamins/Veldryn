@@ -12,7 +12,7 @@ const regions=[
  {canonical:'EXP_007',retired:'EXP_008',prefix:'ASH_CRUCIBLE_',region:'Ashlands'},
 ] as const;
 
-assert.deepEqual(Object.values(EXPEDITIONS).filter(publishedRegularDungeon).map(d=>d.id),['EXP_001','EXP_003']);
+assert.deepEqual(Object.values(EXPEDITIONS).filter(publishedRegularDungeon).map(d=>d.id),['EXP_001','EXP_003','EXP_005']);
 assert.deepEqual(Object.values(EXPEDITIONS).filter(listedRegularDungeon).map(d=>d.id),['EXP_001','EXP_003','EXP_005','EXP_007']);
 assert.deepEqual(([1,2,3] as const).map(t=>regularDungeonTierRequiredLevel(EXPEDITIONS.EXP_001,t)),[10,10,10]);
 
@@ -30,7 +30,6 @@ for(const {canonical,retired,prefix,region} of regions){
  assert.ok(COOP_ROUTE_CONTENT[canonical].elite.some(id=>id.startsWith(prefix)),'Retired elite encounters merge into canonical regular dungeon');
 
  // Ashlands remains explicitly unimplemented and cannot generate new routes.
- // Frostmarch is still development-only; generating routes here is a content test, not an unlock.
  if(!EXPEDITIONS[canonical].coopImplemented){
   assert.equal(canonical,'EXP_007');
   continue;

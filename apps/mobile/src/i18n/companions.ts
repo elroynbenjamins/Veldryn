@@ -1,3 +1,5 @@
+import {idText} from './indonesian';
+import {portuguese} from './pt-br';
 import type {Language} from './languages';
 import {createTranslator} from './translator';
 import {companionObjectiveText} from './companion-objectives';
@@ -8,10 +10,10 @@ import {companionCombatDescriptionText} from './companion-combat-names-de';
 // Each row supplies German, Spanish, Dutch, Italian and French; its key is English.
 export const companionTranslationRows={
  "Heals the lowest-HP ally below 80% HP and reduces damage taken by 2.5% for 4s.": ["Heilt den Verbündeten mit den wenigsten LP, sofern dieser unter 80 % seiner maximalen LP liegt, und verringert seinen erlittenen Schaden 4 s lang um 2,5 %.","Cura al aliado con menos PV que esté por debajo del 80 % de sus PV máximos y reduce el daño que recibe un 2,5 % durante 4 s.","Geneest de bondgenoot met de laagste HP onder 80% HP en vermindert ontvangen schade 4 s lang met 2,5%.","Cura l’alleato con meno PS sotto l’80% e riduce i danni subiti del 2,5% per 4 s.","Soigne l’allié ayant le moins de PV sous 80% et réduit les dégâts subis de 2,5% pendant 4 s."],
- "Winter Cadence: 12% shorter base cooldown; +1% companion haste in standalone combat.": ["Wintertakt: 12 % kürzere Grundabklingzeit; +1 % Gefährtentempo im eigenständigen Kampf.","Cadencia invernal: tiempo de reutilización base reducido un 12 %; +1 % de celeridad del compañero en combate independiente.","Wintercadans: 12% kortere basisafkoeltijd; +1% metgezelhaast in zelfstandig gevecht.","Cadenza invernale: ricarica base ridotta del 12%; +1% rapidità del compagno in combattimento autonomo.","Cadence hivernale : recharge de base réduite de 12% ; +1% de hâte du compagnon en combat autonome."],
+ "Winter Cadence: 12% shorter base cooldown; +1% companion Speed in standalone combat.": ["Wintertakt: 12 % kürzere Grundabklingzeit; +1 % Gefährtentempo im eigenständigen Kampf.","Cadencia invernal: tiempo de reutilización base reducido un 12 %; +1 % de celeridad del compañero en combate independiente.","Wintercadans: 12% kortere basisafkoeltijd; +1% metgezelhaast in zelfstandig gevecht.","Cadenza invernale: ricarica base ridotta del 12%; +1% rapidità del compagno in combattimento autonomo.","Cadence hivernale : recharge de base réduite de 12% ; +1% de hâte du compagnon en combat autonome."],
  "Grand Bell: +4% Frostbell Cycle healing.": ["Große Glocke: +4% Heilung durch Frostglockenklang.","Gran campana: +4% de curación de Ciclo de Escarcha.","Grote bel: +4% genezing door Frostbell Cycle.","Grande campana: +4% guarigione di Frostbell Cycle.","Grande cloche : +4% de soins de Frostbell Cycle."],
  "Claw strike; the target takes 2.5% more damage for 5s.": ["Klauenhieb; das Ziel erleidet 5 s lang 2,5% mehr Schaden.","Zarpazo; el objetivo recibe un 2,5% más de daño durante 5 s.","Klauwaanval; het doelwit ontvangt 5 s lang 2,5% meer schade.","Colpo di artigli; il bersaglio subisce il 2,5% di danni in più per 5 s.","Coup de griffe ; la cible subit 2,5% de dégâts supplémentaires pendant 5 s."],
- "Aurora Pursuit: +1% companion haste in standalone combat.": ["Auroraverfolgung: +1 % Gefährtentempo im eigenständigen Kampf.","Persecución auroral: +1 % de celeridad del compañero en combate independiente.","Aurorajacht: +1% metgezelhaast in zelfstandig gevecht.","Inseguimento aurorale: +1% rapidità del compagno in combattimento autonomo.","Poursuite aurorale : +1% de hâte du compagnon en combat autonome."],
+ "Aurora Pursuit: +1% companion Speed in standalone combat.": ["Auroraverfolgung: +1 % Gefährtentempo im eigenständigen Kampf.","Persecución auroral: +1 % de celeridad del compañero en combate independiente.","Aurorajacht: +1% metgezelhaast in zelfstandig gevecht.","Inseguimento aurorale: +1% rapidità del compagno in combattimento autonomo.","Poursuite aurorale : +1% de hâte du compagnon en combat autonome."],
  "Shattering Trail: +3% Rimeshard Mark damage.": ["Splitterspur: +3% Schaden durch Reifsplitter-Mal.","Rastro quebradizo: +3% de daño de Marca de Escarcha.","Splitterspoor: +3% schade door Rimeshard Mark.","Scia frantumante: +3% danni di Rimeshard Mark.","Trace éclatante : +3% de dégâts de Rimeshard Mark."],
  "Shields the owner (self in standalone combat) and reflects 10% of absorbed damage.": ["Gewährt dem Besitzer einen Schild (im eigenständigen Kampf sich selbst) und reflektiert 10 % des absorbierten Schadens.","Protege al dueño (a sí mismo en combate independiente) y refleja el 10% del daño absorbido.","Beschermt de eigenaar (zichzelf in zelfstandig gevecht) en weerkaatst 10% van geabsorbeerde schade.","Protegge il proprietario (sé stesso in combattimento autonomo) e riflette il 10% dei danni assorbiti.","Protège son propriétaire (lui-même en combat autonome) et renvoie 10% des dégâts absorbés."],
  "Woolen Bulwark: +1% companion defense in standalone combat.": ["Wollbollwerk: +1 % Gefährtenverteidigung im eigenständigen Kampf.","Baluarte de lana: +1 % de defensa del compañero en combate independiente.","Wollen bolwerk: +1% metgezelverdediging in zelfstandig gevecht.","Baluardo di lana: +1% difesa del compagno in combattimento autonomo.","Rempart de laine : +1% de défense du compagnon en combat autonome."],
@@ -1212,24 +1214,27 @@ export const companionCatalogs:Record<Language,Record<CompanionMessageKey,string
  en:{} as Record<CompanionMessageKey,string>,de:{} as Record<CompanionMessageKey,string>,
  es:{} as Record<CompanionMessageKey,string>,nl:{} as Record<CompanionMessageKey,string>,
  it:{} as Record<CompanionMessageKey,string>,fr:{} as Record<CompanionMessageKey,string>,
- ru:{} as Record<CompanionMessageKey,string>,tr:{} as Record<CompanionMessageKey,string>,
+ ru:{} as Record<CompanionMessageKey,string>,tr:{} as Record<CompanionMessageKey,string>,pt:{} as Record<CompanionMessageKey,string>,
+ id:{} as Record<CompanionMessageKey,string>,
 };
 for(const key of Object.keys(companionTranslationRows) as CompanionMessageKey[]){
  companionCatalogs.en[key]=key;
  (['de','es','nl','it','fr'] as const).forEach((language,index)=>{companionCatalogs[language][key]=companionTranslationRows[key][index];});
  companionCatalogs.ru[key]=key;
  companionCatalogs.tr[key]=key;
+ companionCatalogs.id[key]=idText(key);
+ companionCatalogs.pt[key]=portuguese(key);
 }
 companionCatalogs.ru["Heals the lowest-HP ally below 80% HP and reduces damage taken by 2.5% for 4s."]="Лечит союзника с наименьшим ОЗ ниже 80% и снижает получаемый урон на 2,5% на 4 с.";
 companionCatalogs.tr["Heals the lowest-HP ally below 80% HP and reduces damage taken by 2.5% for 4s."]="Canı %80'in altında olan en düşük canlı müttefiki iyileştirir ve alınan hasarı 4 sn boyunca %2,5 azaltır.";
-companionCatalogs.ru["Winter Cadence: 12% shorter base cooldown; +1% companion haste in standalone combat."]="Зимний ритм: базовая перезарядка короче на 12%; +1% скорости спутника в самостоятельном бою.";
-companionCatalogs.tr["Winter Cadence: 12% shorter base cooldown; +1% companion haste in standalone combat."]="Kış Ritmi: temel bekleme süresi %12 daha kısa; bağımsız savaşta yoldaşa +%1 hız.";
+companionCatalogs.ru["Winter Cadence: 12% shorter base cooldown; +1% companion Speed in standalone combat."]="Зимний ритм: базовая перезарядка короче на 12%; +1% скорости спутника в самостоятельном бою.";
+companionCatalogs.tr["Winter Cadence: 12% shorter base cooldown; +1% companion Speed in standalone combat."]="Kış Ritmi: temel bekleme süresi %12 daha kısa; bağımsız savaşta yoldaşa +%1 hız.";
 companionCatalogs.ru["Grand Bell: +4% Frostbell Cycle healing."]="Большой колокол: +4% к лечению «Цикла морозного колокола».";
 companionCatalogs.tr["Grand Bell: +4% Frostbell Cycle healing."]="Büyük Çan: Frostbell Cycle iyileştirmesine +%4.";
 companionCatalogs.ru["Claw strike; the target takes 2.5% more damage for 5s."]="Удар когтями; цель получает на 2,5% больше урона в течение 5 с.";
 companionCatalogs.tr["Claw strike; the target takes 2.5% more damage for 5s."]="Pençe darbesi; hedef 5 sn boyunca %2,5 daha fazla hasar alır.";
-companionCatalogs.ru["Aurora Pursuit: +1% companion haste in standalone combat."]="Преследование сияния: +1% скорости спутника в самостоятельном бою.";
-companionCatalogs.tr["Aurora Pursuit: +1% companion haste in standalone combat."]="Kutup Işığı Takibi: bağımsız savaşta yoldaşa +%1 hız.";
+companionCatalogs.ru["Aurora Pursuit: +1% companion Speed in standalone combat."]="Преследование сияния: +1% скорости спутника в самостоятельном бою.";
+companionCatalogs.tr["Aurora Pursuit: +1% companion Speed in standalone combat."]="Kutup Işığı Takibi: bağımsız savaşta yoldaşa +%1 hız.";
 companionCatalogs.ru["Shattering Trail: +3% Rimeshard Mark damage."]="Осколочный след: +3% к урону «Метки ледяного осколка».";
 companionCatalogs.tr["Shattering Trail: +3% Rimeshard Mark damage."]="Parçalanan İz: Rimeshard Mark hasarına +%3.";
 companionCatalogs.ru["Shields the owner (self in standalone combat) and reflects 10% of absorbed damage."]="Защищает владельца (себя в самостоятельном бою) и отражает 10% поглощённого урона.";
@@ -1454,6 +1459,7 @@ const bestiaryHeadingRows={
  'Known drops':['Bekannte Beute','Botín conocido','Bekende buit','Bottino noto','Butin connu','Известная добыча','Bilinen ganimetler'],
 } as const;
 export function bestiaryHeadingText(language:Language,key:keyof typeof bestiaryHeadingRows):string{
+ if(language==='pt')return portuguese(key);
  const index=(['de','es','nl','it','fr','ru','tr'] as readonly string[]).indexOf(language);
- return index<0?key:bestiaryHeadingRows[key][index]??key;
+ return language==='id'?idText(key):index<0?key:bestiaryHeadingRows[key][index]??key;
 }

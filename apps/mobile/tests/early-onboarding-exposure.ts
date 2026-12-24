@@ -1,6 +1,7 @@
 import {assert} from './test-assert';
 import {createCharacter,newGame} from '../src/core/game';
-import {EARLY_FEATURE_DESTINATION_ORDER,EARLY_FEATURE_UNLOCKS,earlyFeatureLockReason,earlyFeatureUnlocked,earlyFeatureUnlockProgress,PARTY_UNLOCK_LEVEL,playerFacingGameplayError} from '../src/core/feature-unlocks';
+import {DUNGEON_UNLOCK_LEVEL,EARLY_FEATURE_DESTINATION_ORDER,EARLY_FEATURE_UNLOCKS,earlyFeatureLockReason,earlyFeatureUnlocked,earlyFeatureUnlockProgress,GUILD_UNLOCK_LEVEL,lockedRankingGroups,PARTY_UNLOCK_LEVEL,playerFacingGameplayError,RANKINGS_UNLOCK_LEVEL} from '../src/core/feature-unlocks';
+import {RANKING_BOARDS,visibleRankingGroups} from '../src/core/rankings';
 import {homeSessionSummary} from '../src/core/dashboard';
 import {executeGameCommand} from '../src/core/game-commands';
 import {eventDailyGift} from '../src/core/live-events';
@@ -88,6 +89,37 @@ const learnedAccount={...freshAlt,otherCharacters:[{character:levelTen.character
 for(const id of ['dailySupplies','events','pets','accountBonuses','friends','companions','social','contracts','masteryHall','guild'] as const)assert.equal(earlyFeatureUnlocked(learnedAccount,id),true,id+' should stay unlocked on a fresh alt once another character earned it');
 assert.equal(earlyFeatureUnlocked(learnedAccount,'party'),true,'Party unlock persists across character switching');
 assert.equal(earlyFeatureUnlocked(learnedAccount,'rankings'),false,'Fresh alt should not invent an account milestone that no character has earned');
+
+// Leaderboards open on account level, not on the old Place Among Guilds claim.
+assert.equal(RANKINGS_UNLOCK_LEVEL,15);
+const rankingsBelow={...state,character:{...state.character!,level:RANKINGS_UNLOCK_LEVEL-1}};
+assert.equal(earlyFeatureUnlocked(rankingsBelow,'rankings'),false,'Leaderboards stay locked one level short');
+assert.equal(earlyFeatureLockReason(rankingsBelow,'Rankings'),'Reach Level 15.');
+assert.equal(earlyFeatureUnlockProgress(rankingsBelow,'rankings').status,'locked','An unclaimed QST_011 must not leave a level-gated feature mid-quest');
+const rankingsAt={...state,character:{...state.character!,level:RANKINGS_UNLOCK_LEVEL}};
+assert.equal(earlyFeatureUnlocked(rankingsAt,'rankings'),true,'Leaderboards open at Level 15 with no quest claimed');
+assert.equal(earlyFeatureLockReason(rankingsAt,'Rankings'),'');
+assert.equal(earlyFeatureUnlockProgress(rankingsAt,'rankings').status,'claimed');
+// Sticky across characters: a fresh alt must not hide boards the account earned.
+const altAfterRankings={...freshAlt,otherCharacters:[{character:rankingsAt.character!,inventory:state.inventory,overflow:state.overflow,activity:null,skills:state.skills,quests:[],currentRegionId:state.currentRegionId}]};
+assert.equal(earlyFeatureUnlocked(altAfterRankings,'rankings'),true,'A Level 1 alt keeps Leaderboards the account already earned');
+// Legacy accounts keep an unlock the old quest already granted, below the level.
+const legacyClaim=claimQuest({...state,character:{...state.character!,level:3}},'QST_011',20);
+assert.equal(earlyFeatureUnlocked(legacyClaim,'rankings'),true,'Place Among Guilds keeps its unlock below Level 15');
+
+// Group locking is presentation only and states each feature's own requirement.
+const atFifteen=lockedRankingGroups(rankingsAt);
+for(const open of ['Account','Professions','Events'] as const)assert.equal(atFifteen[open],undefined,open+' boards must never be locked');
+assert.equal(atFifteen.Dungeons,`Reach Level ${DUNGEON_UNLOCK_LEVEL}.`,'Dungeon boards wait for the Dungeon unlock');
+assert.equal(atFifteen.Guilds,undefined,'A Level 15 account has already passed the Guild unlock');
+assert.equal(lockedRankingGroups(freshAlt).Guilds,`Reach Level ${GUILD_UNLOCK_LEVEL}.`,'An account with no Guild unlock sees the Guild requirement, not an empty board');
+assert.equal(lockedRankingGroups({...state,character:{...state.character!,level:DUNGEON_UNLOCK_LEVEL}}).Dungeons,undefined,'Dungeon boards open at the Dungeon level');
+// Arena is unreleased, so it is hidden rather than locked: no tab, no mention.
+assert.equal(atFifteen.Competitive,undefined,'An unreleased Arena must not appear as a locked group');
+assert.ok(!visibleRankingGroups(false).includes('Competitive'),'An unreleased Arena must not be offered as a group');
+assert.ok(visibleRankingGroups(true).includes('Competitive'),'A released Arena takes its place among the groups');
+assert.deepEqual([...visibleRankingGroups(false)],['Account','Professions','Dungeons','Events','Guilds']);
+assert.ok(RANKING_BOARDS.some(row=>row.group==='Competitive'),'Arena boards stay in the catalogue so the scorer keeps its coverage');
 
 state=claimQuest(state,'QST_011',20);
 assert.equal(earlyFeatureUnlocked(state,'rankings'),true,'Rankings should unlock at QST_011');

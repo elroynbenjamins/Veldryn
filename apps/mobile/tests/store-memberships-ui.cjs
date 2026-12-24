@@ -30,7 +30,7 @@ assert.ok(['frostbound','amberglass','briarbound'].every(id=>cosmeticCatalog.inc
 assert.ok(catalog.includes('premiumProductRows(owned,checking)')&&catalog.includes('visible={selected!==null}'),'Product details use actual account entitlements');
 assert.ok(catalog.includes('!current.confirmed||current.owned')&&catalog.includes('!available(current.id)'),'Unverified, already owned and unavailable products remain non-purchasable');
 assert.ok(catalog.includes('rowPrice(current)')&&catalog.includes('price(row.id)')&&!catalog.includes('€4.99'),'Product price always comes from Google Play data');
-assert.ok(catalog.includes('onBuy(id)')&&catalog.includes('setSelected(null)'),'Only confirmed detail actions reach the existing purchase callback');
+assert.ok(catalog.includes('onBuy(id,plan)')&&catalog.includes('setSelected(null)'),'Only confirmed detail actions reach the existing purchase callback');
 assert.ok(catalog.includes('showsVerticalScrollIndicator={false}')&&catalog.includes('showsHorizontalScrollIndicator={false}'),'Product detail scroll adheres to mobile UI policy');
 assert.ok(catalog.includes("width>=(language==='de'?440:390)&&fontScale<(language==='de'?1.2:1.35)"),'Card layout adapts to text scale and screen width');
 assert.ok(billing.includes('verifyGooglePlayPurchase(')&&billing.includes('prepareGooglePlayPurchase(')&&billing.includes('restoreGooglePlayPurchases('),'Google Play verify, prepare and restore flow remains unchanged');

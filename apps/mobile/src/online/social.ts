@@ -19,13 +19,13 @@ import type {ProfileGuildIdentity} from '../core/profile-guild';
 export const WORLD_CHANNELS=[
   {id:'world-1',name:'English',language:'English'},
   {id:'world-2',name:'Spanish',language:'Spanish'},
-  {id:'world-3',name:'Global 1',language:'Global'},
-  {id:'world-4',name:'Global 2',language:'Global'},
+  {id:'world-3',name:'French',language:'French'},
+  {id:'world-4',name:'World',language:'Global'},
 ] as const;
-/** Only English and Spanish are exposed by the client for now.
+/** English, Spanish, French and World are exposed by the client.
  * Keep the original WORLD_CHANNELS registry and existing database IDs intact.
  */
-export const VISIBLE_WORLD_CHANNELS=WORLD_CHANNELS.slice(0,2);
+export const VISIBLE_WORLD_CHANNELS=WORLD_CHANNELS.slice(0,4);
 export type WorldMessage={id:string;sender_name:string;body:string;created_at:string;account_id:string;guild_tag?:string|null;guild_tag_color_id?:string|null;player_name_style?:PlayerNameStylePreference|null;player_badges?:PlayerBadgeIdentity};
 export type OnlineGuild={background_id?:GuildBackgroundId;member_count?:number;id:string;name:string;tag:string|null;tag_color_id:GuildTagColorId;level:number;member_cap:number;minimum_level:number;join_policy:'open'|'apply'|'invite';banner_id:GuildBannerId;profile_frame_id:GuildFrameId;name_color_id:GuildNameColorId;nameplate_id:GuildNameplateId;motto:string};
 export type GuildMember={account_id:string;display_name:string;role:'leader'|'officer'|'member';joined_at:string;last_active_at?:string|null;guild_tag?:string|null;guild_tag_color_id?:string|null;player_name_style?:PlayerNameStylePreference|null;player_badges?:PlayerBadgeIdentity};
@@ -67,10 +67,13 @@ export async function profileGuildByTag(tag:string):Promise<ProfileGuildIdentity
  return data?{id:data.id,name:data.name,tag:data.tag,tagColorId:data.tag_color_id,nameColorId:data.name_color_id,bannerId:data.banner_id}:null;
 }
 export interface SocialProfileIcon {profile_icon_id?:string|null;class_id?:string|null;}
+const ACCOUNT_ID=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const pendingIdentityQueries=new Map<string,Promise<void>>();
 /** Shared, viewer-scoped batch cache: no per-message or per-icon RPC polling. */
 export async function guildIdentities(accountIds:readonly string[]):Promise<Map<string,SocialProfileIcon&{guild_tag?:string|null;guild_tag_color_id?:string|null;player_name_style?:PlayerNameStylePreference|null;player_badges?:PlayerBadgeIdentity}>>{
- const unique=[...new Set(accountIds.filter(Boolean))];
+ // One malformed id fails the whole batch on the server, and local previews use
+ // placeholder ids, so only real account ids are ever sent.
+ const unique=[...new Set(accountIds.filter(id=>ACCOUNT_ID.test(id)))];
  if(!unique.length)return new Map();
  const client=requireClient();
  const {data:{session}}=await client.auth.getSession();

@@ -64,7 +64,7 @@ export function normalizeCraftedGearInstances(raw:unknown):CraftedGearInstance[]
         const rarity=(['common','uncommon','rare','epic','legendary','mythic'].includes(row.rarity)?row.rarity:itemRarity(item)) as ItemRarity;
         const enhancement=row.enhancement&&typeof row.enhancement==='object'?row.enhancement:{};
         // Draft v1 receipts may predate a version marker. Unknown explicit versions fail closed.
-        const version:WeaponBonusRollVersion|undefined=row.weaponBonusRollVersion===1||row.weaponBonusRollVersion===2||row.weaponBonusRollVersion===3||row.weaponBonusRollVersion===4||row.weaponBonusRollVersion===5||row.weaponBonusRollVersion===6||row.weaponBonusRollVersion===7||row.weaponBonusRollVersion===8||row.weaponBonusRollVersion===9||row.weaponBonusRollVersion===10
+        const version:WeaponBonusRollVersion|undefined=row.weaponBonusRollVersion===1||row.weaponBonusRollVersion===2||row.weaponBonusRollVersion===3||row.weaponBonusRollVersion===4||row.weaponBonusRollVersion===5||row.weaponBonusRollVersion===6||row.weaponBonusRollVersion===7||row.weaponBonusRollVersion===8||row.weaponBonusRollVersion===9||row.weaponBonusRollVersion===10||row.weaponBonusRollVersion===11
           ?row.weaponBonusRollVersion:row.weaponBonusRollVersion===undefined&&Array.isArray(row.weaponBonuses)?1:undefined;
         // A World Boss piece keeps its source and roll; a record whose roll does not validate stays owned but inert.
         const quality=isValidCraftedGearQuality(row.quality)?row.quality:undefined;
@@ -78,7 +78,7 @@ export function normalizeCraftedGearInstances(raw:unknown):CraftedGearInstance[]
           weaponBonuses:version?normalizeWeaponBonuses(item.id,rarity,row.weaponBonuses,version):undefined,
           weaponBonusRollVersion:version,
           equipmentBonuses:normalizeEquipmentBonuses(item.id,rarity,row.equipmentBonuses,row.equipmentBonusRollVersion),
-          equipmentBonusRollVersion:row.equipmentBonusRollVersion===1||row.equipmentBonusRollVersion===2||row.equipmentBonusRollVersion===3||row.equipmentBonusRollVersion===4||row.equipmentBonusRollVersion===5||row.equipmentBonusRollVersion===6||row.equipmentBonusRollVersion===7||row.equipmentBonusRollVersion===8||row.equipmentBonusRollVersion===9||row.equipmentBonusRollVersion===10?row.equipmentBonusRollVersion:undefined,
+          equipmentBonusRollVersion:row.equipmentBonusRollVersion===1||row.equipmentBonusRollVersion===2||row.equipmentBonusRollVersion===3||row.equipmentBonusRollVersion===4||row.equipmentBonusRollVersion===5||row.equipmentBonusRollVersion===6||row.equipmentBonusRollVersion===7||row.equipmentBonusRollVersion===8||row.equipmentBonusRollVersion===9||row.equipmentBonusRollVersion===10||row.equipmentBonusRollVersion===11?row.equipmentBonusRollVersion:undefined,
           acquireSource:row.acquireSource==='world_boss_chest'&&isWorldBossGatheringItemId(item.id)?'world_boss_chest' as const:'craft' as const,
           ...(gatheringRoll?{gatheringRoll}:{}),sourceReceiptKey:String(row.sourceReceiptKey??row.id).slice(0,200),
           createdAtMs:Math.max(0,Math.floor(Number(row.createdAtMs)||0)),

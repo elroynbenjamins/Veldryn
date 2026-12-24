@@ -1,3 +1,5 @@
+import {idText} from './indonesian';
+import {portuguese} from './pt-br';
 import type {Language} from './languages';
 import {SUPPORTED_LANGUAGES} from './languages';
 import {interpolateTranslation,type TranslationParams} from './translator';
@@ -124,7 +126,7 @@ export const worldBossEventRows={
   "Dégâts mesurés face à un groupe de même taille et de mêmes rôles, pour que chaque taille de groupe concoure équitablement.",
   "Урон сравнивается с отрядом того же размера и ролей, поэтому отряды любого размера соревнуются на равных.",
   "Hasar, aynı büyüklük ve rollere sahip bir gruba göre ölçülür; böylece her grup büyüklüğü adil yarışır."],
- "Rankings are for prestige; they pay no rewards.":["Ranglisten dienen dem Ansehen; sie geben keine Belohnungen.","Las clasificaciones son por prestigio; no dan recompensas.","Ranglijsten zijn voor prestige; ze geven geen beloningen.","Le classifiche sono per prestigio; non danno ricompense.","Les classements sont honorifiques ; ils ne donnent aucune récompense.","Рейтинги — ради престижа; наград за них нет.","Sıralamalar prestij içindir; ödül vermez."],
+ "Leaderboards are for prestige; they pay no rewards.":["Bestenlisten dienen dem Ansehen; sie geben keine Belohnungen.","Las clasificaciones son por prestigio; no dan recompensas.","Ranglijsten zijn voor prestige; ze geven geen beloningen.","Le classifiche sono per prestigio; non danno ricompense.","Les classements sont honorifiques ; ils ne donnent aucune récompense.","Таблицы лидеров — ради престижа; наград за них нет.","Sıralamalar prestij içindir; ödül vermez."],
  "Your rank: {rank} of {total} · top {percent}%":["Dein Rang: {rank} von {total} · beste {percent} %","Tu puesto: {rank} de {total} · mejor {percent} %","Jouw rang: {rank} van {total} · top {percent}%","Il tuo posto: {rank} su {total} · miglior {percent}%","Votre rang : {rank} sur {total} · top {percent} %","Ваше место: {rank} из {total} · лучшие {percent}%","Sıran: {total} içinde {rank} · ilk %{percent}"],
  "Boss damage":["Boss-Schaden","Daño al jefe","Baasschade","Danno al boss","Dégâts au boss","Урон по боссу","Boss hasarı"],
  "Season damage":["Saisonschaden","Daño de temporada","Seizoensschade","Danno stagionale","Dégâts de saison","Урон за сезон","Sezon hasarı"],
@@ -219,6 +221,8 @@ export const worldBossEventRows={
 export type WorldBossEventKey=keyof typeof worldBossEventRows;
 
 export function worldBossEventText(language:Language,key:WorldBossEventKey,params:TranslationParams={}):string{
+ if(language==='id')return interpolateTranslation(idText(key),params);
+ if(language==='pt')return interpolateTranslation(portuguese(key),params);
  const index=SUPPORTED_LANGUAGES.indexOf(language)-1;
  const row=worldBossEventRows[key] as readonly string[];
  return interpolateTranslation(index>=0&&row[index]?row[index]:key,params);

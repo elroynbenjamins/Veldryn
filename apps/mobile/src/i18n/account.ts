@@ -1,3 +1,5 @@
+import {idText} from './indonesian';
+import {portuguese} from './pt-br';
 import type {Language} from './languages';
 import {createTranslator,interpolateTranslation} from './translator';
 import {spanishUiGap} from './spanish-ui-gaps';
@@ -344,6 +346,8 @@ export const accountTranslationRows = {
 "Reach Level 20":["Reach Level 20","Erreiche Stufe 20","Alcanza el nivel 20","Bereik niveau 20","Raggiungi il livello 20","Atteignez le niveau 20"],
 "Find a Guild, use its Chat, and follow Quests and Projects under Activities.":["Find a Guild, use its Chat, and follow Quests and Projects under Activities.","Finde eine Gilde. Chat, Quests und Projekte findest du unter Aktivitäten.","Encuentra un gremio y usa el chat, las misiones y los proyectos en Actividades.","Zoek een gilde, gebruik de chat en volg Quests en Projecten onder Activiteiten.","Trova una gilda, usa la chat e segui missioni e progetti in Attività.","Trouvez une guilde, utilisez son chat et suivez quêtes et projets dans Activités."],
 "Reach Level 7":["Reach Level 7","Erreiche Stufe 7","Alcanza el nivel 7","Bereik niveau 7","Raggiungi il livello 7","Atteignez le niveau 7"],
+"Reach Level {level}.":["Reach Level {level}.","Erreiche Stufe {level}.","Alcanza el nivel {level}.","Bereik niveau {level}.","Raggiungi il livello {level}.","Atteignez le niveau {level}."],
+"Arena has not been released yet.":["Arena has not been released yet.","Die Arena ist noch nicht veröffentlicht.","La Arena aún no está disponible.","De Arena is nog niet uitgebracht.","L'Arena non è ancora disponibile.","L'Arène n'est pas encore disponible."],
 "Open Social. Party and Guild are separate tabs; a locked Party shows only its unlock requirement.":["Open Social. Party and Guild are separate tabs; a locked Party shows only its unlock requirement.","Öffne Soziales. Gruppe und Gilde sind eigene Tabs. Gesperrte Gruppen zeigen nur ihre Voraussetzung.","Abre Social. Grupo y Gremio tienen pestañas separadas. Un grupo bloqueado solo muestra el requisito.","Open Sociaal. Party en Gilde hebben aparte tabs. Een vergrendelde Party toont alleen de ontgrendelvoorwaarde.","Apri Social. Gruppo e Gilda hanno schede separate. Un gruppo bloccato mostra solo il requisito.","Ouvrez Social. Groupe et Guilde ont des onglets séparés. Un groupe verrouillé affiche sa condition."],
 "Open the Guild tab to enter your Guild or browse recruiting guilds. Guild Chat is inside your Guild.":["Open the Guild tab to enter your Guild or browse recruiting guilds. Guild Chat is inside your Guild.","Im Gilden-Tab findest du deine Gilde oder andere Gilden. Der Gildenchat ist dort verfügbar.","En Gremio puedes acceder al tuyo o buscar otros. El chat está dentro de tu gremio.","Via de Gilde-tab bezoek je je gilde of zoek je een andere. Gildechat zit in je gilde.","Nella scheda Gilda entri nella tua gilda o ne cerchi altre. La chat è nella gilda.","Dans Guilde, accédez à votre guilde ou cherchez-en une. Le chat se trouve dans votre guilde."],
 "Party Chat appears only when you join a Party. Tap a player in a roster or advert to view their profile.":["Party Chat appears only when you join a Party. Tap a player in a roster or advert to view their profile.","Gruppenchat erscheint nach dem Beitritt. Tippe in Listen oder Anzeigen auf Spieler, um ihre Profile zu sehen.","El chat de grupo aparece al unirte. Toca jugadores en listas o anuncios para ver sus perfiles.","Partychat verschijnt na deelname. Tik op spelers in ledenlijsten of advertenties voor hun profiel.","La chat di gruppo appare dopo l’ingresso. Tocca un giocatore nella lista o negli annunci per il profilo.","Le chat de groupe apparaît après adhésion. Touchez un joueur dans une liste ou annonce pour son profil."],
@@ -1759,13 +1763,13 @@ export const accountTranslationRows = {
 } as const satisfies Record<string,readonly [string,string,string,string,string,string]>;
 
 export type AccountKey=keyof typeof accountTranslationRows;
-const languages:readonly Language[]=['en','de','es','nl','it','fr','ru','tr'];
+const languages:readonly Language[]=['en','de','es','nl','it','fr','ru','tr','pt'];
 // Newly introduced module labels support all eight UI languages without altering the six-column legacy contract.
 const accountModuleExtraLocales:Partial<Record<AccountKey,readonly [string,string]>>={
   'Show more':['Показать ещё','Daha fazla göster'],
   'Show less':['Показать меньше','Daha az göster'],
   'Open the Veldryn Store':['Открыть магазин Veldryn','Veldryn Mağazasını aç'],
-  'Dismiss':['Закрыть','Kapat'],
+  'Dismiss':['Закрыть','Kapat'],
   'Adventure':['Приключения','Macera'],
   'Social':['Общение','Sosyal'],
   'Rewards & bonuses':['Награды и бонусы','Ödüller ve bonuslar'],
@@ -1773,7 +1777,7 @@ const accountModuleExtraLocales:Partial<Record<AccountKey,readonly [string,strin
   'Knowledge & account':['Знания и аккаунт','Bilgi ve hesap'],
 };
 export const accountCatalogs=Object.fromEntries(languages.map((language,index)=>[
-  language,Object.fromEntries(Object.entries(accountTranslationRows).map(([key,row])=>[key,row[index]??accountModuleExtraLocales[key as AccountKey]?.[index-6]??row[0]])),
+  language,Object.fromEntries(Object.entries(accountTranslationRows).map(([key,row])=>[key,language==='id'?idText(key):language==='pt'?portuguese(row[0]):row[index]??accountModuleExtraLocales[key as AccountKey]?.[index-6]??row[0]])),
 ])) as Record<Language,Record<AccountKey,string>>;
 export const accountT=createTranslator<AccountKey>(accountCatalogs);
 
@@ -1821,8 +1825,8 @@ export function accountError(language:Language,error:unknown,fallback:AccountKey
 
 export function accountDuration(language:Language,seconds:number):string{
   const total=Math.max(0,Math.floor(seconds)),hours=Math.floor(total/3600),minutes=Math.floor(total%3600/60),rest=total%60;
-  const hour={en:'h',de:'Std.',es:'h',nl:'u',it:'h',fr:'h',ru:'ч',tr:'sa'}[language];
-  const minute={en:'m',de:'Min.',es:'min',nl:'min',it:'min',fr:'min',ru:'мин',tr:'dk'}[language];
-  const second={en:'s',de:'Sek.',es:'s',nl:'s',it:'s',fr:'s',ru:'с',tr:'sn'}[language];
+  const hour={en:'h',de:'Std.',es:'h',nl:'u',it:'h',fr:'h',ru:'ч',tr:'sa',id:'j',pt:'h'}[language];
+  const minute={en:'m',de:'Min.',es:'min',nl:'min',it:'min',fr:'min',ru:'мин',tr:'dk',id:'mnt',pt:'min'}[language];
+  const second={en:'s',de:'Sek.',es:'s',nl:'s',it:'s',fr:'s',ru:'с',tr:'sn',id:'dtk',pt:'s'}[language];
   return hours?`${hours} ${hour} ${minutes} ${minute}`:minutes?`${minutes} ${minute} ${rest} ${second}`:`${rest} ${second}`;
 }

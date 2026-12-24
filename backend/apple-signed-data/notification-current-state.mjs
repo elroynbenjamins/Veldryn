@@ -3,7 +3,7 @@
 // handler, and never returns "durably_committed" or "verified_no_effect".
 // It is not a replacement for the existing atomic settlement coordinator.
 import {createHash} from 'node:crypto';
-import {APPLE_BUNDLE_ID} from '../supabase/functions/_shared/apple-commerce-policy.mjs';
+import {APPLE_BUNDLE_ID,isAppleSupporterProduct} from '../supabase/functions/_shared/apple-commerce-policy.mjs';
 import {appleDeploymentKnown,appleEnvironmentKnown} from '../supabase/functions/_shared/apple-deployment.mjs';
 
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -18,11 +18,11 @@ function checkTransaction(tx,owner,original,now){
  if(tx?.store!=='apple'||!appleEnvironmentKnown(tx.environment)||!uuid(tx.appAccountToken)||
   tx.appAccountToken.toLowerCase()!==owner.expectedAppAccountToken.toLowerCase()||
   tx.originalTransactionId!==original||
-  !['vip','vipplus','Supporter'].includes(tx.productId)||
+  !['vip','vipplus','Supporter','SupporterQuarterly','SupporterSemiAnnual'].includes(tx.productId)||
   !tid(tx.transactionId)||!goodTime(tx.purchaseDate,now)||
   !goodTime(tx.signedDate,now)||tx.signedDate<tx.purchaseDate||
   !(tx.revocationDate===null||goodTime(tx.revocationDate,now)))fail();
- if((tx.productId==='Supporter'&&tx.canonicalId!=='supporter_monthly')||
+ if(((tx.productId==='Supporter'||tx.productId==='SupporterQuarterly'||tx.productId==='SupporterSemiAnnual')&&tx.canonicalId!=='supporter_monthly')||
   (tx.productId==='vip'&&tx.canonicalId!=='vip')||
   (tx.productId==='vipplus'&&tx.canonicalId!=='vip_plus'))fail();
 }
@@ -51,7 +51,7 @@ export function createAppleNotificationCurrentStateProbe({config,provider,verifi
    try{event=await verifier.transaction(signedEvent,expectedOwner)}catch{fail()}
    checkTransaction(event,expectedOwner,task.originalTransactionId,now());
    if(event.transactionId!==task.transactionId)fail();
-   const subscribed=event.productId==='Supporter';
+   const subscribed=event.productId==='Supporter'||event.productId==='SupporterQuarterly'||event.productId==='SupporterSemiAnnual';
    if((task.action==='reconcile_subscription')!==subscribed)fail();
    let current=event,renewal=null,status=null,signedSnapshot=signedEvent;
    if(subscribed){
@@ -77,10 +77,10 @@ export function createAppleNotificationCurrentStateProbe({config,provider,verifi
      renewal=await verifier.renewal(selected.signedRenewalInfo);
     }catch{fail()}
     checkTransaction(current,expectedOwner,task.originalTransactionId,now());
-    if(current.productId!=='Supporter'||current.canonicalId!=='supporter_monthly'||
+    if(!isAppleSupporterProduct(current.productId)||current.canonicalId!=='supporter_monthly'||
       !goodTime(renewal?.signedDate,now())||renewal.environment!==current.environment||current.environment!==event.environment||
       renewal.originalTransactionId!==task.originalTransactionId||
-      renewal.productId!=='Supporter'||
+      renewal.productId!==current.productId||
       (renewal.appAccountToken!==undefined&&
        (typeof renewal.appAccountToken!=='string'||
         renewal.appAccountToken.toLowerCase()!==expectedOwner.expectedAppAccountToken)))fail();

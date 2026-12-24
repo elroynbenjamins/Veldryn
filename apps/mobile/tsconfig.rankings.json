@@ -6,6 +6,7 @@
   "include": [
     "src/core/rankings.ts",
     "src/core/ranking-pagination.ts",
+    "src/core/ranking-standing.ts",
     "tests/rankings.ts"
   ],
   "exclude": []

@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 const ranking=read('src/screens/RankingsScreen.tsx'),roster=read('src/online/online-player-roster.ts'),ach=read('src/online/achievements-client.ts'),dashboard=read('src/components/GuildDashboardCard.tsx'),shop=read('src/online/guild-token-shop.ts'),handler=read('../../backend/online/guild-shop-read.ts');
 assert.ok(ranking.includes('new ShortLivedReadCache<RankingBoardSnapshot>(RANKING_PAGE_TTL_MS,6)'));
-assert.ok(ranking.includes('rankingReadKey(accountId,board,page)')&&ranking.includes('},force)'));
+assert.ok(ranking.includes('rankingReadKey(accountId,board,page,boardScope)')&&ranking.includes('},force)'));
 assert.ok(ranking.includes('pageReads.clear();request.current++')&&ranking.includes('setSnapshotAccount(undefined)'));
 assert.ok(ranking.includes('void load(true)')&&ranking.includes('timer=setInterval(()=>void load(true),60000)'));
 assert.ok(roster.includes('reusableOnlineCount(countStamp.current,accountId,Date.now(),scope.current.details,force)'));

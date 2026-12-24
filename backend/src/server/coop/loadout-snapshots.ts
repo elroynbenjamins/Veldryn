@@ -18,6 +18,9 @@ export interface AuthoritativeLoadoutRecord {
   combatScalingLevel?: number;
   /** Trusted server-derived character-sheet Combat Power. */
   combatPower?:number;
+  /** Present only under a temporary rating adjustment: the rating used for combat
+   * strength, while combatPower stays the one used for display and entry gates. */
+  unadjustedCombatPower?:number;
   dungeonUnlocked: boolean;
   legalEquipment: boolean;
   stats: Omit<VerifiedCombatSnapshot, 'role'>;
@@ -45,6 +48,9 @@ export interface FrozenLoadoutSnapshot {
   /** Canonical score used for co-op matching; calculated from server data only. */
   dungeonPower?: number;
   combatPower?:number;
+  /** Present only under a temporary rating adjustment: the rating used for combat
+   * strength, while combatPower stays the one used for display and entry gates. */
+  unadjustedCombatPower?:number;
   characterLevel?:number;
   /** Carried from the record and covered by snapshotHash, so a member's
    * keystones are attested by the same hash that attests its stats. */
@@ -115,7 +121,7 @@ export function resolveAndFreezeLoadout(input: {
   if (!readiness.ready) throw new Error(`role_not_ready:${readiness.failures.join(',')}`);
   const frozen = { accountId: record.accountId, characterId: record.characterId, classId: record.classId, loadoutId: record.loadoutId, revision: record.revision, normalized, readiness,
     dungeonPower: dungeonPowerIndex({ normalized, companion: record.stats.combatCompanion }),
-    ...(Number.isFinite(record.combatPower)?{combatPower:record.combatPower}:{}),characterLevel:record.characterLevel,
+    ...(Number.isFinite(record.combatPower)?{combatPower:record.combatPower}:{}),...(Number.isFinite(record.unadjustedCombatPower)?{unadjustedCombatPower:record.unadjustedCombatPower}:{}),characterLevel:record.characterLevel,
     // Omitted when the build grants none, so no existing snapshot hash moves.
     ...(record.statTreeEffectFamilies?.length?{statTreeEffectFamilies:[...record.statTreeEffectFamilies].sort()}:{}) };
   return { ...frozen, snapshotHash: createHash('sha256').update(canonical(frozen)).digest().toString('hex') };

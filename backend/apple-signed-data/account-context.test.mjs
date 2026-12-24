@@ -37,6 +37,7 @@ test('verified live linked session provisions stable server-owned token with par
  assert.deepEqual(f.state.calls.map(x=>x.args),[[accountId,sessionId],[accountId,sessionId]]);
  assert.ok(f.state.calls.every(x=>x.sql.includes('private.apple_current_context_candidate($1::uuid,$2::uuid)')));
  const context=await p.readContext(owner,'Supporter');
+ for(const plan of ['SupporterQuarterly','SupporterSemiAnnual'])assert.deepEqual(await p.readContext(owner,plan),context);
  assert.deepEqual(context,{vip:true,vipPlus:false,supporter:true,
   checkoutAvailable:true,restoreAvailable:true,supporterAvailable:true});
 });

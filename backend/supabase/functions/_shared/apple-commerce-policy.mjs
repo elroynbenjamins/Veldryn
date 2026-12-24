@@ -5,7 +5,11 @@ export const APPLE_PRODUCTS=Object.freeze({
  vip:Object.freeze({canonicalId:'vip',type:'Non-Consumable'}),
  vipplus:Object.freeze({canonicalId:'vip_plus',type:'Non-Consumable'}),
  Supporter:Object.freeze({canonicalId:'supporter_monthly',type:'Auto-Renewable Subscription'}),
+ SupporterQuarterly:Object.freeze({canonicalId:'supporter_monthly',type:'Auto-Renewable Subscription'}),
+ SupporterSemiAnnual:Object.freeze({canonicalId:'supporter_monthly',type:'Auto-Renewable Subscription'}),
 });
+/** Every Supporter plan length grants the same entitlement; only the period differs. */
+export const isAppleSupporterProduct=id=>typeof id==='string'&&Object.hasOwn(APPLE_PRODUCTS,id)&&APPLE_PRODUCTS[id].canonicalId==='supporter_monthly';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const transactionId=x=>typeof x==='string'&&/^[0-9]{1,32}$/.test(x);
 const time=x=>Number.isSafeInteger(x)&&x>0;

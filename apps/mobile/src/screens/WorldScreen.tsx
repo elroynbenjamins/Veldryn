@@ -2,6 +2,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,type ScrollViewInstance} from 'react-native';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {progressionText} from '../i18n/progression';
+import {worldNudgeText} from '../i18n/world-nudge';
 import type {GameState} from '../core/types';
 import {currentRegionId} from '../core/combat-region';
 import {SUNSCAR_CHAPTER_IDS,FROSTMARCH_CHAPTER_IDS} from '../content/world-chapters';
@@ -10,6 +11,8 @@ import type {WorkingTowardDestination} from '../core/working-toward';
 import {WorldChapterNavigator} from '../components/WorldChapterNavigator';
 import {RegionalCombatPanel} from '../components/RegionalCombatPanel';
 import {RegionalJournalPanel} from '../components/RegionalJournalPanel';
+import {contextualNudges,type ContextualNudgeHost} from '../core/onboarding';
+import {accountExplorationLevelFromXp} from '../core/progression';
 import {RegionalStoryLeadsPanel} from '../components/RegionalStoryLeadsPanel';
 import {frostmarchProgressFromState,type RegionProgressV21} from '../core/region-content-v21';
 import {loadActiveFrostmarchContentVersionV21,loadFrostmarchProgressV21} from '../online/regional-content-v21';
@@ -57,6 +60,10 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDung
     return ()=>{mounted=false;};
   },[frostmarch]);
   const frostmarchProgress=serverFrostmarchProgress??frostmarchProgressFromState(state);
+  const regionNudge=useMemo(()=>{
+    const host:ContextualNudgeHost={character:state.character,account:state.account,quests:state.quests,otherCharacters:state.otherCharacters,discoveredRouteIds:state.exploredRouteIds,explorationLevel:state.account.explorationProgress?accountExplorationLevelFromXp(state.account.explorationProgress.xp):0};
+    return contextualNudges(host).find(n=>n.guideId==='exploration');
+  },[state]);
   const extraContent=!!storyRegion||(OPTIONAL_REGIONAL_ENCOUNTERS_VISIBLE&&sunscar&&!!onRegionalRewardsChanged)||frostmarch;
 
   // Region activities stay here; the chapter header links to the existing dungeon hub.
@@ -66,6 +73,7 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDung
         state={state} currentRegionId={currentId} goalRegionId={goalRegionId}
         onTravel={onTravel} onOpenCombat={onOpenCombat} onOpenSkills={onOpenSkills} onOpenDungeon={onOpenDungeon}
       >
+      {regionNudge?<View style={s.nudgeBanner}><Text style={s.nudgeBannerText}>{worldNudgeText(language,regionNudge)}</Text></View>:null}
       {extraContent?<View style={[s.extraWrap,{borderColor:storyAccent}]}>
         <Pressable accessibilityRole="button" accessibilityState={{expanded:expandedProgress}}
           onPress={()=>setExpandedProgress(open=>!open)} style={({pressed})=>[s.extraToggle,pressed&&s.pressed]}>
@@ -96,5 +104,7 @@ function makeStyles(C:ThemeColors){
     extraChevron:{fontSize:20,color:C.muted},
     extraContent:{gap:9,padding:spacing.sm,borderTopWidth:1,borderTopColor:C.line},
     pressed:{opacity:.7},
+    nudgeBanner:{backgroundColor:C.infoSurface,borderWidth:1,borderColor:C.info,borderRadius:radii.md,padding:spacing.sm},
+    nudgeBannerText:{fontSize:12,lineHeight:17,color:C.text},
   });
 }

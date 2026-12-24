@@ -31,8 +31,8 @@ if([...daily,...a,...m].some(q=>{
 }))throw new Error('Contracts must award exactly one valid progression reward (Essence or equipment material)');
 for(const q of [...daily,...a,...m])if(q.rewardItemId&&itemDef(q.rewardItemId).type!=='material')throw new Error('Contract reward must be an existing crafting or upgrade material');
 const expectedCaches=[
- ['daily','common',5,undefined,undefined],['daily','uncommon',8,undefined,undefined],['daily','rare',undefined,'TEMPERING_DUST',8],
- ['weekly','uncommon',15,undefined,undefined],['weekly','rare',undefined,'TEMPERING_CORE',1],['weekly','epic',undefined,'ASTERFALL_MINERAL_ESSENCE',1],
+ ['daily','common',5,undefined,undefined],['daily','uncommon',8,undefined,undefined],['daily','rare',undefined,'WISP_DUST',12],
+ ['weekly','uncommon',15,undefined,undefined],['weekly','rare',undefined,'TEMPERING_CORE',1],['weekly','epic',undefined,'WISP_DUST',18],
  ['monthly','rare',35,undefined,undefined],['monthly','epic',undefined,'TEMPERING_CORE',2],['monthly','legendary',undefined,'TEMPERING_CORE',4],
 ] as const;
 for(const [period,rarity,essence,itemId,qty] of expectedCaches){
@@ -185,7 +185,7 @@ for(const cadence of ['daily','weekly','monthly'] as const)for(const rarity of [
  const offers=seasonalQuestRewardOptions(state,cadence,rarity);
  check(offers.length>=1&&offers.length<=3,'Reward menu must stay compact for '+cadence+' '+rarity);
  check(new Set(offers.map(option=>option.id)).size===offers.length,'No duplicate reward choice IDs');
- check(offers.every(option=>Number(option.rewardItemQty??option.rewardCompanionEssence??option.rewardBondstones)>0),'Every published reward must be nonempty');
+ check(offers.every(option=>Number(option.rewardItemQty??option.rewardGoldBonus??option.rewardCompanionEssence??option.rewardBondstones)>0),'Every published reward must be nonempty');
 }
 const accepted=validateGameCommand({type:'seasonal',args:{period:'daily',id:'SAMPLE',choiceId:'item:GEM_DUST'}});
 check(accepted.args?.choiceId==='item:GEM_DUST','Strict online seasonal command validator must allow a reward choice ID');
@@ -193,14 +193,14 @@ let rejectedUnknownField=false;
 try{validateGameCommand({type:'seasonal',args:{period:'daily',id:'SAMPLE',choiceId:'item:GEM_DUST',rewardItemQty:999}});}catch{rejectedUnknownField=true}
 check(rejectedUnknownField,'Seasonal command validation must reject client-supplied reward quantities');
 const dailyAlternatives=seasonalQuestRewardOptions(state,'daily','rare');
-check(dailyAlternatives[0].id==='item:TEMPERING_DUST','Existing rare daily reward must remain the default');
+check(dailyAlternatives[0].id==='item:WISP_DUST','Tiered rare daily reward must be the default for early characters');
 check(dailyAlternatives.some(choice=>choice.id==='item:GEM_DUST'&&choice.rewardItemQty===5),'Gem Dust choice must be available on rare daily challenges');
 check(dailyAlternatives.some(choice=>choice.id==='essence'&&choice.rewardCompanionEssence===5),'Companion Essence remains a selectable early-game reward');
 const midState:GameState={...state,character:{...state.character!,level:25}};
 check(!seasonalQuestRewardOptions(state,'weekly','epic').some(choice=>choice.id==='item:OATHGLASS_FRAGMENT'),'Early characters cannot skip regional progression via fragments');
 const weeklyAlternatives=seasonalQuestRewardOptions(midState,'weekly','epic');
-check(weeklyAlternatives.some(choice=>choice.id==='item:ASTERFALL_BOTANICAL_ESSENCE'&&choice.rewardItemQty===2),'Weekly Epic needs a rare botanical reward');
-check(weeklyAlternatives.some(choice=>choice.id==='item:OATHGLASS_FRAGMENT'&&choice.rewardItemQty===2),'Weekly Epic needs a companion/gem fragment reward');
+check(weeklyAlternatives.some(choice=>choice.id==='gold:350'&&choice.rewardGoldBonus===350),'Weekly Epic needs a Gold bonus choice');
+check(weeklyAlternatives.some(choice=>choice.id==='item:TEMPERING_CORE'&&choice.rewardItemQty===1),'Weekly Epic needs a Tempering Core choice');
 const monthlyAlternatives=seasonalQuestRewardOptions(midState,'monthly','rare');
 check(monthlyAlternatives.some(choice=>choice.id==='item:RUNEBOUND_CORE'&&choice.rewardItemQty===3),'Monthly Rare needs a Sanctuary material');
 check(monthlyAlternatives.some(choice=>choice.id==='item:ECHO_QUARTZ'&&choice.rewardItemQty===3),'Monthly Rare needs an Echo Quartz material');

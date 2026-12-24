@@ -46,7 +46,7 @@ import {commitMealActivityTime,mealSpeedFactor,retimeReservedMealCraft} from './
 import {activeDungeonCandyBonus,tickDungeonCandy} from './dungeon-candy';
 import {autoEatFoodOrder,advanceAutoEatFoodSelection,queuedFoodQuantity} from './food-queue';
 export {setAutoEatFoodQueue} from './food-queue';
-import {characterLevelFromXp,legacyCharacterLevelFromXp,rebasedCombatLevelFromLegacyLevel,levelFromXp,gatheringLevelFromXp,totalXpAtLevel,gatheringTotalXpAtLevel,classCombatSkillLevelFromXp} from './progression';
+import {characterLevelFromXp,characterTotalXpAtLevel,legacyCharacterLevelFromXp,rebasedCombatLevelFromLegacyLevel,levelFromXp,gatheringLevelFromXp,totalXpAtLevel,gatheringTotalXpAtLevel,classCombatSkillLevelFromXp} from './progression';
 import {random01} from './rng';
 import {characterNameError,normalizeCharacterName} from './character-creation';
 import {noviceItemId,noviceSetFor} from '../content/novice-sets';
@@ -94,6 +94,7 @@ import {applyTrustedLongTermProgression,reconcileWeeklyOrderRollover} from './lo
 import {newJournalState} from './adventurers-journal-v42';
 import {applyLocalBalanceSnapshot} from './balance-telemetry';
 import {applyCorePetActivityDrops,applyCorePetCombatDrops} from './core-pet-drops';
+import {findFirstStop,type StopProbe} from './stop-time-search';
 import {evaluateIdleRuleSet,type IdleEvaluationContext,type IdleRuleSet} from './idle-rules-v40';
 import {combatTactic,normalizeCombatTactic} from './combat-tactics';
 import {huntGoalSnapshot,huntMomentumBonus,normalizeHuntGoalId,type HuntGoalId} from './hunt-goals';
@@ -924,7 +925,7 @@ function simulateGuardHuntSessionReviewV2(state:GameState,nowMs:number,previous?
  }
  const elapsed=(end-activity.lastClaimAtMs)/1000;
  const foodConsumedById=Object.entries(s.foodSpent).map(([itemId,quantity])=>({itemId,quantity}));
- const sim:ReturnType<typeof simulateCombat>={kills:s.completed.length,completed:s.completed,championKills:s.completed.filter(x=>x.champion).length,foodConsumed:foodConsumedById.reduce((n,x)=>n+x.quantity,0),foodConsumedById,endHp:s.hp,enemyHp:s.enemyHp,stoppedReason:s.stoppedReason,qualifyingActivitySeconds:(s.wallMs-activity.lastClaimAtMs)/1000,nextProgressFraction:0,preparationEncounters:s.preparationEncounters,retaliationHistory:undefined,nativeDefenseCheckpoint:undefined,nativeSustenanceCheckpoint:undefined,nativeSupportCheckpoint:undefined,supportReady:undefined,timedSupport:undefined,lastHit:undefined,lastSkillEffect:undefined,lastSkillEffects:[]};
+ const sim:ReturnType<typeof simulateCombat>={kills:s.completed.length,completed:s.completed,mealsAtMs:[],championKills:s.completed.filter(x=>x.champion).length,foodConsumed:foodConsumedById.reduce((n,x)=>n+x.quantity,0),foodConsumedById,endHp:s.hp,enemyHp:s.enemyHp,stoppedReason:s.stoppedReason,qualifyingActivitySeconds:(s.wallMs-activity.lastClaimAtMs)/1000,nextProgressFraction:0,preparationEncounters:s.preparationEncounters,retaliationHistory:undefined,nativeDefenseCheckpoint:undefined,nativeSustenanceCheckpoint:undefined,nativeSupportCheckpoint:undefined,supportReady:undefined,timedSupport:undefined,lastHit:undefined,lastSkillEffect:undefined,lastSkillEffects:[]};
  // Intentionally cumulative preview only. Never hand this review result to
  // claimActivity: it lacks a durable server cursor and inventory CAS.
  return {receipt:s,events,sim,elapsed:Math.floor(elapsed),monster:m};
@@ -1158,7 +1159,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
  const foodOrder=autoEatFoodOrder(c).map(id=>({id,heal:itemDef(id).heal??0})),threshold=Math.max(10,Math.min(90,state.settings.autoEatThresholdPct))/100;
  const foodLeft=new Map<string,number>(foodOrder.map(row=>[row.id,stackQty(state.inventory.stacks,row.id)] as const)),foodSpent=new Map<string,number>();
  let foodConsumed=0,hp=Math.min(c.currentHp??prepared.stats.hp,prepared.stats.hp),championKills=0,stoppedReason='',preparationEncounters=0,qualifyingActivitySeconds=elapsed;
- const completed:Array<{atMs:number;candy:boolean;champion:boolean}>=[];
+ const completed:Array<{atMs:number;candy:boolean;champion:boolean}>=[],mealsAtMs:number[]=[];
  let activeEncounterIndex=0,enemyHp:number|undefined=activity?.combatEnemyHp;
  const observationEncounter=()=> (activity.sessionKills??0)+activeEncounterIndex;
  let observationAction=observationActionOffset;
@@ -1237,7 +1238,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
    enemyHp=huntEnemyHpAt(prepared.m.hp,hitsFor(firstPrepared?prepared:plain,0,champion,undefined,firstPrepared),activity?.progressFraction??0);
  }
  enemyHp=Math.max(0,Math.min(prepared.m.hp,enemyHp));
- if(hp<=1)return {kills:0,completed,championKills:0,foodConsumed:0,foodConsumedById:[] as ItemStack[],endHp:1,enemyHp,stoppedReason:'Too injured',qualifyingActivitySeconds:0,nextProgressFraction:0,preparationEncounters:0,retaliationHistory:retaliationEnabled?[]:undefined,nativeDefenseCheckpoint:nativeDefense?defenseGems.checkpoint():undefined,nativeSustenanceCheckpoint:nativeSustenance?sustainGem.checkpoint():undefined,nativeSupportCheckpoint:nativeSupport?supportGem.checkpoint():undefined,supportReady,timedSupport,lastHit,lastSkillEffect,lastSkillEffects};
+ if(hp<=1)return {kills:0,completed,mealsAtMs,championKills:0,foodConsumed:0,foodConsumedById:[] as ItemStack[],endHp:1,enemyHp,stoppedReason:'Too injured',qualifyingActivitySeconds:0,nextProgressFraction:0,preparationEncounters:0,retaliationHistory:retaliationEnabled?[]:undefined,nativeDefenseCheckpoint:nativeDefense?defenseGems.checkpoint():undefined,nativeSustenanceCheckpoint:nativeSustenance?sustainGem.checkpoint():undefined,nativeSupportCheckpoint:nativeSupport?supportGem.checkpoint():undefined,supportReady,timedSupport,lastHit,lastSkillEffect,lastSkillEffects};
  for(const segment of timeline.segments){
    const authored=runtimeFor(segment.encounterIndex,segment.prepared);
    const runtime={...authored,killCycleSeconds:segment.cycleSeconds};
@@ -1420,7 +1421,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
          hp=Math.min(runtime.stats.hp,hp+Math.max(1,Math.ceil(nextFood.heal*runtime.modifiers.healingEffectivenessMultiplier)));
          foodLeft.set(nextFood.id,(foodLeft.get(nextFood.id)??0)-1);
          foodSpent.set(nextFood.id,(foodSpent.get(nextFood.id)??0)+1);
-         foodConsumed++;
+         foodConsumed++;mealsAtMs.push(hitAtMs);
        }
      }
      if(hit.actor!=='fatigue')lastHit={atMs:hitAtMs,actor:hit.actor,damage:hit.damage+appliedTalentDamage,critical:hit.critical,...(hit.missed?{missed:true}:{})};
@@ -1461,7 +1462,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
      }
    }
  }
- return {kills:completed.length,completed,championKills,foodConsumed,foodConsumedById:[...foodSpent].map(([itemId,quantity])=>({itemId,quantity})),endHp:hp,enemyHp,stoppedReason,qualifyingActivitySeconds,nextProgressFraction:stoppedReason?0:timeline.nextProgressFraction,preparationEncounters,retaliationHistory:retaliationEnabled||(hasRefresh&&completed.length>0)?retaliationHistory:undefined,nativeDefenseCheckpoint:nativeDefense?defenseGems.checkpoint():undefined,nativeSustenanceCheckpoint:nativeSustenance?sustainGem.checkpoint():undefined,nativeSupportCheckpoint:nativeSupport?supportGem.checkpoint():undefined,supportReady,timedSupport,lastHit,lastSkillEffect,lastSkillEffects};
+ return {kills:completed.length,completed,mealsAtMs,championKills,foodConsumed,foodConsumedById:[...foodSpent].map(([itemId,quantity])=>({itemId,quantity})),endHp:hp,enemyHp,stoppedReason,qualifyingActivitySeconds,nextProgressFraction:stoppedReason?0:timeline.nextProgressFraction,preparationEncounters,retaliationHistory:retaliationEnabled||(hasRefresh&&completed.length>0)?retaliationHistory:undefined,nativeDefenseCheckpoint:nativeDefense?defenseGems.checkpoint():undefined,nativeSustenanceCheckpoint:nativeSustenance?sustainGem.checkpoint():undefined,nativeSupportCheckpoint:nativeSupport?supportGem.checkpoint():undefined,supportReady,timedSupport,lastHit,lastSkillEffect,lastSkillEffects};
 }
 
 /** Shared non-awarding replay projection. Both the HUD and private talent
@@ -1623,7 +1624,9 @@ function activeGuardHuntHitProjectionV2(state:GameState,nowMs:number,previous?:A
 
 /** Nonpersisted gathering rate review; ordinary callers omit it. */
 export type GatheringRateReview=(state:GameState)=>{rateMultiplier:number;xpMultiplier:number;rareChanceMultiplier:number;toolEffects?:{timeMultiplier:number;skillXpMultiplier:number;rarityChanceMultiplier:number}};
-function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number,rateReview?:GatheringRateReview,talents?:SoloTalentRuntimeFactoryV2):RewardBundle{
+/** When things happened in one replay. Search hints only, never saved or paid out. */
+interface ActivityReplayEvents{actionsAtMs:number[];mealsAtMs:number[];stoppedAtMs?:number}
+function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number,rateReview?:GatheringRateReview,talents?:SoloTalentRuntimeFactoryV2,events?:ActivityReplayEvents):RewardBundle{
   if(!state.activity||!state.character)return {xp:0,gold:0,items:[],kills:0,elapsedSeconds:0};
   const elapsed=Math.min(offlineCapSeconds(state),Math.max(0,Math.floor((effectiveNowMs-state.activity.lastClaimAtMs)/1000)));
   const multipliers=characterPermanentMultipliers(state);
@@ -1664,6 +1667,7 @@ function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number,
         progressFraction:state.activity.progressFraction??0,preparationEncounters:0,
         cycleSeconds:effectiveActionSeconds,preparedCycleSeconds:effectiveActionSeconds,minCycleSeconds:MIN_GATHERING_ACTION_SECONDS,
         candy:eventCandyWindow(state,'skill'),candySpeedFactor:1+.1/supplyGatherSpeed});
+    if(events)events.actionsAtMs=timeline.encounters.map(row=>row.atMs);
     const actions=timeline.encounters.length,seasonalXpMultiplier=seasonalActionXpAverage(state,timeline.encounters,'skill');
     const seed=`${state.character.id}:${state.activity.lastClaimAtMs}:${g.id}:yield`;
     let baseQuantity=0;
@@ -1710,6 +1714,11 @@ function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number,
   const sim=talentRuntime
     ?simulateCombat(state,m.id,combatElapsed,effectiveNowMs,talentRuntime.observe,talentRuntime.beforeIncoming,talentRuntime.recovery,0,talentRuntime.outgoing)
     :simulateCombat(state,m.id,combatElapsed,effectiveNowMs);
+  if(events){
+    events.actionsAtMs=sim.completed.map(row=>row.atMs);
+    events.mealsAtMs=sim.mealsAtMs;
+    if(sim.stoppedReason)events.stoppedAtMs=state.activity.lastClaimAtMs+sim.qualifyingActivitySeconds*1000;
+  }
   const reward=combatRewardFromSimulationV2(state,m,sim,elapsed);
   return talentRuntime?{...reward,nextSoloTalentCheckpointV2:talentRuntime.checkpointAt(effectiveNowMs,(state.activity.sessionKills??0)+sim.kills)}:reward;
 }
@@ -1749,8 +1758,8 @@ function combatRewardFromSimulationV2(state:GameState,m:typeof MONSTERS[number],
   const reward:RewardBundle={supplyXpBase,nextRewardRemainders:{...(state.rewardRemainders??{}),[explorationRemainderKey]:explorationRemainder,[xpFractionKey]:nextXpFraction,[goldFractionKey]:nextGoldFraction},combatEffort:{startsAtMs:state.activity.lastClaimAtMs,endsAtMs:state.activity.lastClaimAtMs+sim.qualifyingActivitySeconds*1000},classSkillXp:classGain.awards,nextCombatClassSkillRemainders:classGain.character.classSkillRemainders,explorationXp,xp:earnedBaseXp+momentumXp+champion.xp,gold:earnedBaseGold+momentumGold+champion.gold,items:rewardItems,kills:sim.kills,elapsedSeconds:elapsed,qualifyingActivitySeconds:sim.qualifyingActivitySeconds,preparationEncounters:sim.preparationEncounters,foodConsumed:sim.foodConsumed,foodConsumedById:sim.foodConsumedById,endHp:sim.endHp,nextCombatEnemyHp:sim.enemyHp,nextNativeSustenanceCheckpointV2:sim.nativeSustenanceCheckpoint,nextNativeSoloSupportCheckpointV2:sim.nativeSupportCheckpoint,...(sim.nativeDefenseCheckpoint?{nextNativeSoloDefenseCheckpointV2:sim.nativeDefenseCheckpoint}:{}),...(sim.retaliationHistory!==undefined?{nextSoloHuntRetaliationV2:sim.retaliationHistory}:{}),...(sim.supportReady?{nextCompactSupportCooldownsV2:sim.supportReady}:{}),...(sim.timedSupport?{nextCompactTimedSupportV2:sim.timedSupport}:{}),stoppedReason:sim.stoppedReason,nextProgressFraction:sim.nextProgressFraction,...(sim.championKills>0?{championEncounters:{count:sim.championKills,bonusXp:champion.xp,bonusGold:champion.gold}}:{})};
   return {...reward,masteryMaterialRemainders:materialRemainders,...timedEventRewards(state,'combat',sim.completed.map(row=>row.atMs),m.level)};
 }
-function previewStandardActivityRewardWithSupplies(state:GameState,effectiveNowMs:number,rateReview?:GatheringRateReview,talents?:SoloTalentRuntimeFactoryV2){
-  const base=previewStandardActivityRewardRaw(state,effectiveNowMs,rateReview,talents),mode=dailySupplyActivityMode(state.activity);
+function previewStandardActivityRewardWithSupplies(state:GameState,effectiveNowMs:number,rateReview?:GatheringRateReview,talents?:SoloTalentRuntimeFactoryV2,events?:ActivityReplayEvents){
+  const base=previewStandardActivityRewardRaw(state,effectiveNowMs,rateReview,talents,events),mode=dailySupplyActivityMode(state.activity);
   return mode?previewDailySupplyTimedReward(state,base,mode):{reward:base,consumedSeconds:0,nextRemainders:{}};
 }
 
@@ -1802,8 +1811,8 @@ function projectedIdleContext(state:GameState,reward:RewardBundle,settleAtMs:num
 }
 function idleRuleSettlementWindow(state:GameState,nowMs:number,rateReview?:GatheringRateReview,previewOverride?:(time:number)=>ReturnType<typeof previewStandardActivityRewardWithSupplies>,talents?:SoloTalentRuntimeFactoryV2){
   // Every candidate clock below gets its own runtime through the factory, so
-  // the discarded halves of the binary search leave no talent state behind.
-  const preview=previewOverride??((time:number)=>previewStandardActivityRewardWithSupplies(state,time,rateReview,talents));
+  // the discarded candidates of the search leave no talent state behind.
+  const preview=(time:number,events?:ActivityReplayEvents)=>previewOverride?previewOverride(time):previewStandardActivityRewardWithSupplies(state,time,rateReview,talents,events);
   const rule=activeIdleRuleForState(state),activity=state.activity;
   if(!activity||!state.character)return {supply:preview(nowMs),settleAtMs:nowMs,shouldStop:false as const,safety:false,combatRecovery:false};
   const node=[...GATHERING,...HERB_NODES].find(row=>row.id===activity.targetId),queueGoal=activity.queueGoal;
@@ -1812,23 +1821,32 @@ function idleRuleSettlementWindow(state:GameState,nowMs:number,rateReview?:Gathe
   if(!rule&&!goalRule&&!activity.queueManaged&&!state.character.activityQueue?.length)return {supply:preview(nowMs),settleAtMs:nowMs,shouldStop:false as const,safety:false,combatRecovery:false};
   const capAtMs=activity.lastClaimAtMs+offlineCapSeconds(state)*1000,upper=Math.max(activity.lastClaimAtMs,Math.min(nowMs,capAtMs));
   const evaluateAt=(time:number)=>{
-    const supply=preview(time);
+    const events:ActivityReplayEvents={actionsAtMs:[],mealsAtMs:[]};
+    const supply=preview(time,events);
     const reward=supply.reward,ctx=projectedIdleContext(state,reward,time),saved=rule?evaluateIdleRuleSet(rule,ctx):{shouldStop:false,safety:false},goal=goalRule?evaluateIdleRuleSet(goalRule,ctx):{shouldStop:false,safety:false};
     const evaluation=reward.stoppedReason?{shouldStop:true,safety:true,reason:reward.stoppedReason}:saved.safety?saved:goal.shouldStop?{...goal,reason:queueGoal?'Queue goal reached.':`Hunt goal reached: ${activity.huntGoal?.label??'target'}.`}:saved;
     const combatRecovery=activity.kind==='combat'&&(!!reward.stoppedReason?.toLowerCase().includes('injured')||saved.safety&&(saved.reason==='Food reserve is empty.'||rule?.conditions.some(row=>row.id===saved.conditionId&&row.kind==='food_below')===true));
-    return {supply,evaluation,combatRecovery};
+    const progress:StopProbe['progress']=condition?.kind==='item_quantity'?{value:ctx.itemQuantities[condition.targetId??'']??0,target:condition.value}
+      :activity.kind==='combat'&&condition?.targetId==='__character_level'?{value:(state.character?.xp??0)+reward.xp,target:characterTotalXpAtLevel(condition.value)}:undefined;
+    return {supply,evaluation,combatRecovery,stops:evaluation.shouldStop,events,foodRemaining:ctx.foodRemaining,eventTimesMs:[...events.actionsAtMs,...events.mealsAtMs],progress};
+  };
+  // Timers, kill counts and meals say exactly where to look first; see findFirstStop.
+  const hintFor=(row:IdleRuleSet['conditions'][number],replay:ActivityReplayEvents,foodAtStart:number)=>{
+    if(!row.enabled)return undefined;
+    if(row.kind==='duration_seconds')return (activity.queueGoalStartedAtMs??activity.startedAtMs)+row.value*1000;
+    if(row.kind==='food_below')return replay.mealsAtMs[foodAtStart-row.value-1];
+    const already=row.kind==='session_kills'?(queueGoal?.kind==='next_cycle'?0:Math.max(0,(activity.sessionKills??0)-(activity.queueGoalKillsAtStart??0)))
+      :row.kind==='monster_kills'&&row.targetId===activity.targetId?state.account.monsterMasteryPoints?.[activity.targetId]??0:undefined;
+    return already===undefined?undefined:replay.actionsAtMs[row.value-already-1];
   };
   const upperResult=evaluateAt(upper);
   if(!upperResult.evaluation.shouldStop)return {supply:upperResult.supply,settleAtMs:upper,shouldStop:false as const,safety:false,combatRecovery:false};
   const atStart=upper===activity.lastClaimAtMs?upperResult:evaluateAt(activity.lastClaimAtMs);
   if(atStart.evaluation.shouldStop)return {supply:atStart.supply,settleAtMs:activity.lastClaimAtMs,shouldStop:true as const,safety:atStart.evaluation.safety,combatRecovery:atStart.combatRecovery,reason:atStart.evaluation.reason??'Idle Rule target already reached.'};
-  let low=activity.lastClaimAtMs,high=upper;
-  let final=upperResult,below=atStart;
-  while(high-low>1){
-    const mid=low+Math.floor((high-low)/2),candidate=evaluateAt(mid);
-    if(candidate.evaluation.shouldStop){high=mid;final=candidate;}
-    else{low=mid;below=candidate;}
-  }
+  const replay=upperResult.events,foodAtStart=atStart.foodRemaining;
+  const hintsMs=[...(rule?.conditions??[]),...(goalRule?.conditions??[])].map(row=>hintFor(row,replay,foodAtStart))
+    .concat(rule?.stopIfOutOfFood?replay.mealsAtMs[foodAtStart-1]:undefined,replay.stoppedAtMs).filter((atMs):atMs is number=>atMs!==undefined);
+  const {stopAtMs:high,final,beforeMs:low,before:below}=findFirstStop({low:{atMs:activity.lastClaimAtMs,probe:atStart},high:{atMs:upper,probe:upperResult},evaluate:evaluateAt,hintsMs});
   let settleAtMs=high,supply=final.supply;
   if(final.evaluation.safety&&final.evaluation.reason==='Storage cannot safely accept the next reward.'&&settleAtMs>activity.lastClaimAtMs){
     settleAtMs=Math.max(activity.lastClaimAtMs,settleAtMs-1);
@@ -1956,7 +1974,7 @@ export function claimSeasonalContract(state:GameState,period:SeasonalPeriod,cont
   // receipt even after dozens of daily claims; never evict it by insertion order.
   const activeIds=new Set((['daily','weekly','monthly'] as const).flatMap(cadence=>seasonalQuestBoard(state,cadence,new Date(nowMs)).map(entry=>entry.id)));
   const updatedLedger=Object.fromEntries([...Object.entries(ledger).filter(([id])=>activeIds.has(id)),[contract.id,[...previousClaimants,state.character.id]]]);
-  const withRewards={...state,...routed,character:{...state.character,...(routed.character??{}),xp,level,gold:state.character.gold+contract.rewardGold},account:{...state.account,...(routed.account??{}),personalSeasonalClaimLedger:updatedLedger,seasonalContractClaimIds:claimed,seasonalContractRewardChoices:recordedChoices}} as GameState;
+  const withRewards={...state,...routed,character:{...state.character,...(routed.character??{}),xp,level,gold:state.character.gold+contract.rewardGold+(chosen.rewardGoldBonus??0)},account:{...state.account,...(routed.account??{}),personalSeasonalClaimLedger:updatedLedger,seasonalContractClaimIds:claimed,seasonalContractRewardChoices:recordedChoices}} as GameState;
   const withEssence=grantCompanionEssence(withRewards,chosen.rewardCompanionEssence??0);
   const withCharacterQuestReceipt=updatePersonalSeasonalState(grantBondstones(withEssence,chosen.rewardBondstones??0),{claimIds:claimed,rewardChoices:recordedChoices});
   // Keep per-character objective claims independent, but aggregate verified character/quest receipts account-wide.
@@ -2438,7 +2456,7 @@ export function selectHealingPotion(state:GameState,itemId:string):GameState{
  if(itemId==='none')return {...state,character:{...state.character,equippedHealingPotionId:undefined}};
  const potion=potionDef(itemId);
  if(!potion||potion.effect.kind!=='healing')throw new Error('Select an Alchemy healing potion.');
- if(stackQty(state.inventory.stacks,itemId)<1)throw new Error('Carry a healing potion to select it.');
+ if(combinedQty(state,itemId)<1)throw new Error('Carry a healing potion to select it.');
  return {...state,character:{...state.character,equippedHealingPotionId:itemId}};
 }
 export function usePotion(state:GameState,itemId:string):GameState{
@@ -2931,7 +2949,7 @@ export function fallenKnightTonic(state:GameState,tonicId?:string):PotionDefinit
   if(tonicId===undefined)return undefined;
   const tonic=potionDef(tonicId);
   if(!tonic||tonic.effect.kind!=='preparation')throw new Error('Only a buff tonic can be used in boss fights.');
-  if(stackQty(state.inventory.stacks,tonic.id)<1)throw new Error(`No ${tonic.name} carried. Brew one in Alchemy or withdraw it from the Bank.`);
+  if(combinedQty(state,tonic.id)<1)throw new Error(`No ${tonic.name} available. Brew one in Alchemy.`);
   return tonic;
 }
 /** The optional tree projection is supplied by the server's frozen-build adapter,
@@ -3038,12 +3056,12 @@ function settleFallenKnightRematch(state:GameState,nowMs:number,tonicId:string|u
   if(weekly.remaining<=0)throw new Error('Fallen Knight weekly rematches are complete. Rewards reset with the next UTC week.');
   const tonic=fallenKnightTonic(state,tonicId),battle=previewFallenKnightBattle(state,nowMs,'rematch',tonicId,confirmedTree,compactSkills),stats=effectiveStats(state,confirmedTree,compactSkills);
   // Boss attempts never spend healing potions or food; the brought tonic is spent win or lose.
-  const inventory=tonic?consume(state.inventory.stacks,tonic.id,1):state.inventory.stacks;
+  const consumed=tonic?consumeInventoryThenBank(state,tonic.id,1):undefined;
   // One prepared enhancement lasts one boss attempt, not unlimited weekly rematches.
   const postFightCharacter={...state.character,preparation:undefined,currentHp:Math.max(1,Math.min(stats.hp,battle.finalPlayerHp||1))};
   const attemptMetrics={...(state.account.longTermMetrics??{})};
   attemptMetrics['companions.fallen_knight_rematch_attempts']=(attemptMetrics['companions.fallen_knight_rematch_attempts']??0)+1;
-  let next={...state,inventory:{...state.inventory,stacks:inventory},character:postFightCharacter,activity:null,outOfCombatSinceMs:nowMs,outOfCombatRegenRemainder:undefined,account:{...state.account,longTermMetrics:attemptMetrics}} as GameState;
+  let next={...state,inventory:{...state.inventory,stacks:consumed?.inventory??state.inventory.stacks},bank:{...state.bank,stacks:consumed?.bank??state.bank.stacks},character:postFightCharacter,activity:null,outOfCombatSinceMs:nowMs,outOfCombatRegenRemainder:undefined,account:{...state.account,longTermMetrics:attemptMetrics}} as GameState;
   if(!battle.won){
     next.account.companionLastBattle={title:'Fallen Knight rematch',won:false,durationMs:battle.durationMs,gold:0,essence:0,bondstones:0,atMs:nowMs};
     return {state:next,won:false,battle,message:`Fallen Knight rematch lost after ${Math.max(1,Math.round(battle.durationMs/1000))}s. No weekly clear was consumed.`};
@@ -3083,17 +3101,18 @@ function settleFallenKnightStory(state:GameState,nowMs:number,tonicId:string|und
   const q14=state.quests.find(q=>q.questId==='QST_014');if(q14 && q14.status==='locked')return {state,won:false,message:'Advance the Asterfall questline before challenging the Fallen Knight.'};
   const tonic=fallenKnightTonic(state,tonicId),battle=previewFallenKnightBattle(state,nowMs,'story',tonicId,confirmedTree,compactSkills);
   // Boss attempts never spend healing potions or food; the brought tonic is spent win or lose.
-  const inventory=tonic?consume(state.inventory.stacks,tonic.id,1):state.inventory.stacks;
+  const consumed=tonic?consumeInventoryThenBank(state,tonic.id,1):undefined;
+  const postTonicState=consumed?{...state,inventory:{...state.inventory,stacks:consumed.inventory},bank:{...state.bank,stacks:consumed.bank}}:state;
   // One prepared enhancement lasts one boss attempt, not unlimited weekly rematches.
   const postFightCharacter={...state.character,preparation:undefined,currentHp:Math.max(1,Math.min(effectiveStats(state,confirmedTree,compactSkills).hp,battle.finalPlayerHp||1))};
   if(!battle.won){
-    const next={...state,inventory:{...state.inventory,stacks:inventory},character:postFightCharacter,activity:null,outOfCombatSinceMs:nowMs,outOfCombatRegenRemainder:undefined} as GameState;
+    const next={...postTonicState,character:postFightCharacter,activity:null,outOfCombatSinceMs:nowMs,outOfCombatRegenRemainder:undefined} as GameState;
     return {state:next,won:false,battle,message:`Fallen Knight repelled you after ${Math.max(1,Math.round(battle.durationMs/1000))}s. Upgrade gear, improve class progression and bring a buff tonic before the next attempt.`};
   }
   const xp=state.character.xp+3000;
   const storyDrops=fallenKnightDropRoll(state,`${state.character.id}:FALLEN_KNIGHT_STORY_DROP:${nowMs}`);
-  const rewardRouted=routeRewards({...state,inventory:{...state.inventory,stacks:inventory}} as GameState,storyDrops,nowMs);
-  let next={...state,...rewardRouted,defeatedBossIds:[...state.defeatedBossIds,'FALLEN_KNIGHT'],character:{...postFightCharacter,...(rewardRouted.character??{}),gold:state.character.gold+900,xp,level:characterLevelFromXp(xp)},activity:null,outOfCombatSinceMs:nowMs,outOfCombatRegenRemainder:undefined} as GameState;
+  const rewardRouted=routeRewards({...postTonicState} as GameState,storyDrops,nowMs);
+  let next={...postTonicState,...rewardRouted,defeatedBossIds:[...state.defeatedBossIds,'FALLEN_KNIGHT'],character:{...postFightCharacter,...(rewardRouted.character??{}),gold:state.character.gold+900,xp,level:characterLevelFromXp(xp)},activity:null,outOfCombatSinceMs:nowMs,outOfCombatRegenRemainder:undefined} as GameState;
   next.character=awardClassSkillXp(next.character!,3000*characterPermanentMultipliers(state).skillXpMultiplier).character;
   next=recordCompanionActivity(grantBondstones(grantCompanionEssence(refreshQuests(grantEventActivity(next,'boss',nowMs)),40),1),'boss','FALLEN_KNIGHT',1,nowMs);
   next=applyTrustedLongTermProgression(next,[{kind:'boss',contentId:'FALLEN_KNIGHT',units:1,weeklyEligible:false}],undefined,nowMs,{accountId:longTermAccountScope(next),eventId:`boss-story:${state.character.id}:FALLEN_KNIGHT`}).state;

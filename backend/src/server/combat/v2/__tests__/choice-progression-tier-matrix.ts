@@ -23,7 +23,7 @@ import {equipmentQualityMultiplierV2} from '../equipment-scaling-policy';
 import {candidateEnemyElementsV2} from '../choice-enemy-elements';
 import {CHOICE_ELEMENTAL_VARIANTS_V2} from '../choice-elemental-variants';
 import {chooseReviewPath,reviewTreeLevel,PATHS,type PathKind} from './choice-progression-paths-review';
-import {extraAbilityDefinitionV2} from '../extra-active-skills';
+import {playerBaseAbilityV2} from '../extra-active-skills';
 
 import {loadHistoricalCandidateEquipmentV2} from './choice-equipment-budget-matrix';
 import {candidateLoadoutV2} from './choice-equipment-budget-review';
@@ -243,7 +243,7 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
       if(element){
        const picks:{skillId:string;variantId:string}[]=[];
        for(const skill of unlocked){
-        const baseAbility=actor.abilities.find(a=>a.name===skill.name)??extraAbilityDefinitionV2(skill.name,classId);
+        const baseAbility=playerBaseAbilityV2(skill.name,classId,actor.abilities);
         const conversion=CHOICE_ELEMENTAL_VARIANTS_V2.find(r=>r.classId===classId&&r.skill===skill.name&&r.channel===element&&(level>=20||skill.variants[0].id===variantIdV2(r.classId,r.skill,r.variant)));
         if(baseAbility?.effects.some(e=>(e.kind==='damage'||e.kind==='dot')&&e.damageType===element))picks.push({skillId:skill.id,variantId:skill.variants[0].id});
         else if(conversion)picks.push({skillId:skill.id,variantId:variantIdV2(conversion.classId,conversion.skill,conversion.variant)});

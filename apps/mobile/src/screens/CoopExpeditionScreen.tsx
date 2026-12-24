@@ -13,7 +13,7 @@ import {mobileGemFamilyV1} from '../content/gems-v1';
 import {CoopLiveRematchPanel} from '../components/coop/CoopLiveRematchPanel';
 import {CoopLiveLobby} from '../components/coop/CoopLiveLobby';
 import {CoopLiveRecruitmentBoard} from '../components/coop/CoopLiveRecruitmentBoard';
-import {presentCoopDungeon,validateCoopDungeonView,type CoopDungeonView,type CoopTier,type CoopDungeonProjection} from '../core/coop-dungeon-browsing';
+import {presentCoopDungeon,validateCoopDungeonView,type CoopDungeonView,type CoopTier,type CoopDungeonProjection} from '../core/coop-dungeon-browsing';import {rememberDungeonScopes} from '../core/dungeon-scope-options';
 import {rememberedCoopTier,rememberCoopTier} from '../core/coop-dungeon-tier-memory';
 import type {CoopMode,CoopRunView} from '../core/coop-presentation';
 import type {DungeonCombatMarks} from '../core/dungeon-reward-display';
@@ -390,6 +390,10 @@ export function CoopExpeditionScreen({onClose,onOpenChat,language,state,entrySou
   const dungeonCombatPower=typeof entry?.characterCombatPower==='number'&&Number.isFinite(entry.characterCombatPower)?entry.characterCombatPower:combatPowerRating(state).total;
   const cachedDungeons=cachedBrowse&&cachedBrowse.characterId===characterId?cachedBrowse.dungeons:undefined;
   const dungeons=useMemo(()=>(entry?.dungeons??cachedDungeons??[]).map(presentCoopDungeon),[entry,cachedDungeons]);
+  // Dungeon names belong to this catalogue, so the scoped Leaderboards take
+  // their options from whatever the player last browsed here rather than
+  // inventing names or asking the server for the list a second time.
+  useEffect(()=>{rememberDungeonScopes(dungeons);},[dungeons]);
   useEffect(()=>{
     if(!entry)return;
     // A cached detail card must reflect the fresh server catalog once loaded.

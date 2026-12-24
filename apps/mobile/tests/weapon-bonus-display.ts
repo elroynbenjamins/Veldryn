@@ -26,8 +26,22 @@ const legacy=weaponBonusComparisonRows([{stat:'ward',basisPoints:100},{stat:'pen
 check(legacy.length===3&&legacy.some(row=>row.stat==='ward'&&row.deltaBps===-100)
   &&legacy.some(row=>row.stat==='penetration'&&row.deltaBps===-150),
   'Old Ward and Penetration roll values must remain visible in equipment comparisons');
+check(introduced[0].stat==='abilityDamage'&&introduced[0].afterStat==='potency',
+  'A retired roll reports the stat it merged into but keeps its own key for range grading');
+// The same stat minted under two keys is one row, not a loss next to a gain.
+const speed=weaponBonusComparisonRows([{stat:'evasion',basisPoints:120}],[{stat:'haste',basisPoints:170}]);
+check(speed.length===1&&speed[0].stat==='haste'&&speed[0].deltaBps===50&&speed[0].beforeStat==='evasion',
+  'Old Evasion and Haste rolls must compare as one Speed row');
+const both=weaponBonusComparisonRows([{stat:'evasion',basisPoints:100},{stat:'haste',basisPoints:150}],[]);
+check(both.length===1&&both[0].beforeBps===250&&both[0].beforeStat===undefined,'Two merged rolls add up and have no single range');
+for(const language of SUPPORTED_LANGUAGES){
+  check(weaponBonusStatText(language,'evasion')===weaponBonusStatText(language,'haste'),language+' evasion must read Speed');
+  for(const stat of ['healingPower','potency'] as const)
+    check(weaponBonusStatText(language,stat)===weaponBonusStatText(language,'abilityDamage'),language+' '+stat+' must read Ability Power');
+}
+check(weaponBonusStatText('en','abilityDamage')==='Ability Power','Ability Power name');
 check(weaponBonusComparisonRows([],[]).length===0,'Unrolled copies should have no bonus table');
-check(new Set(WEAPON_BONUS_CURRENT_POOL).size===10,'Ten class-neutral live roll types expected (v10 drops Evasion: Haste carries the merged Speed stat)');
+check(new Set(WEAPON_BONUS_CURRENT_POOL).size===9,'Nine class-neutral live roll types expected (v11 also drops healingPower: abilityDamage carries Ability Power)');
 const nonWeapon=V33_EQUIPMENT_RECIPES.find(row=>row.v33EquipmentTier==='T1'&&itemDef(row.output.itemId).slot==='chest');
 check(nonWeapon&&!weaponBonusConfig(nonWeapon.output.itemId,'common'),
   'Forge must not promise weapon-specific affixes on armor or other gear slots');
@@ -44,7 +58,7 @@ for(const tier of ['T1','T2','T3','T4','T5','T6','T7','T8','T9']){
   check(recipe,`Missing ${tier} forged weapon recipe`);
   const config=weaponBonusConfig(recipe!.output.itemId,'common');
   check(config?.tier===Number(tier.slice(1)),'Forge disclosure must match selected recipe tier');
-  check(config?.pool.length===10,'Forge disclosure must include exactly ten live stats');
+  check(config?.pool.length===9,'Forge disclosure must include exactly nine live stats');
   check(config?.count===(Number(tier.slice(1))>=5?2:1),'Per-tier bonus count must match Forge eligibility');
   for(const stat of WEAPON_BONUS_CURRENT_POOL){
     const range=weaponBonusRange(config!.tier,stat);

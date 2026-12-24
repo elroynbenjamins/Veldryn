@@ -55,7 +55,7 @@ const sourceAdditions=[
   "This expedition has ended. Review any available rewards before returning."
 ];
 assert.ok(Object.keys(socialEarlyRows).length>=248,'RU/TR preserves existing 241+ labels plus seven Rankings pagination labels');
-for(const key of ['No further ranked entries','Return to the previous page to view ranked entries.','Previous','Next','Page','Entries {first}–{last}','Live rankings can change while players progress.']){
+for(const key of ['No further ranked entries','Return to the previous page to view ranked entries.','Previous','Next','Page','Entries {first}–{last}','Live leaderboards can change while players progress.']){
  assert.ok(Object.hasOwn(socialTranslationRows,key),'Rankings missing DE/ES/NL/IT/FR: '+key);
  assert.ok(Object.hasOwn(socialEarlyRows,key),'Rankings missing RU/TR: '+key);
  for(const lang of SUPPORTED_LANGUAGES)assert.ok(socialText(lang,key).trim(),'empty ranking pagination translation '+lang+' '+key);
@@ -165,7 +165,7 @@ assert.equal(socialText('ru','{current} OF {goal}',{current:1,goal:4}),'1 ИЗ 4
 assert.equal(socialText('tr','Earn 1 Rally Mark at {count} points today.',{count:25}),'Bugün 25 puanda 1 Ralli İşareti kazan.');
 assert.equal(socialLabel('de','Gathering Momentum'),'Sammel-Schwung');
 assert.equal(socialLabel('nl','+5% crafting and processing speed.'),'+5% maak- en verwerkingssnelheid.');
-const bossNames={en:'Rootbound Colossus',de:'Wurzelkoloss',es:'Coloso arraigado',nl:'Wortelkolos',it:'Colosso radicato',fr:'Colosse enraciné',ru:'Rootbound Colossus',tr:'Rootbound Colossus'};
+const bossNames={id:'Rootbound Colossus',id:'Rootbound Colossus',en:'Rootbound Colossus',de:'Wurzelkoloss',es:'Coloso arraigado',nl:'Wortelkolos',it:'Colosso radicato',fr:'Colosse enraciné',ru:'Rootbound Colossus',tr:'Rootbound Colossus',pt:'Colosso Enraizado'};
 for(const language of SUPPORTED_LANGUAGES){
  assert.deepEqual(Object.keys(socialCatalogs[language]).sort(),keys);
  for(const key of keys){

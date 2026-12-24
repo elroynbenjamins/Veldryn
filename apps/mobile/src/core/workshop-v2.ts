@@ -27,7 +27,7 @@ export type WorkshopSetV2={id:string;name:string;shortName:string;tier:number;ro
 
 export const WORKSHOP_QUALITY_PRESETS_V2=[{quality:42,label:'Typical'},{quality:75,label:'Good'},{quality:100,label:'Max'}] as const;
 export const WORKSHOP_SLOT_LABELS_V2:Readonly<Record<GearSlot,string>>={helmet:'Helmet',chest:'Chest',gloves:'Gloves',legs:'Legs',boots:'Boots',weapon:'Weapon',offhand:'Off-hand',cape:'Cape',amulet:'Amulet',ring:'Ring'};
-export const WORKSHOP_AFFIX_LABELS_V2:Readonly<Record<EquipmentV2Affix,string>>={armor:'Armor',maxHp:'Max HP',ward:'Ward',tenacity:'Tenacity',critRate:'Crit Rate',critDamage:'Crit Damage',haste:'Haste',penetration:'Penetration',accuracy:'Accuracy',potency:'Potency',abilityDamage:'Ability Damage',healingPower:'Healing Power'};
+export const WORKSHOP_AFFIX_LABELS_V2:Readonly<Record<EquipmentV2Affix,string>>={armor:'Armor',maxHp:'Max HP',ward:'Ward',critRate:'Crit Rate',critDamage:'Crit Damage',haste:'Speed',penetration:'Penetration',accuracy:'Accuracy',abilityDamage:'Ability Power'};
 const REGION_RE=/^(\S+)\s/;
 
 

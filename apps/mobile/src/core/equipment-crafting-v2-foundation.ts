@@ -7,7 +7,7 @@ import type {ItemRarity} from './item-rarity';
  */
 export type EquipmentV2Tier=1|2|3|4;
 export type EquipmentV2Profile='attack'|'defense'|'health'|'attack_defense'|'attack_health'|'defense_health';
-export type EquipmentV2Affix='armor'|'maxHp'|'ward'|'tenacity'|'critRate'|'critDamage'|'haste'|'penetration'|'accuracy'|'potency'|'abilityDamage'|'healingPower';
+export type EquipmentV2Affix='armor'|'maxHp'|'ward'|'critRate'|'critDamage'|'haste'|'penetration'|'accuracy'|'abilityDamage';
 export interface EquipmentV2BaseStats {attack:number;defense:number;hp:number}
 export interface EquipmentV2RarityOutcome {rarity:ItemRarity;chance:number;affixes:number;rollBand:[number,number]}
 
@@ -73,15 +73,12 @@ export const EQUIPMENT_V2_AFFIX_RANGES:Readonly<Record<EquipmentV2Affix,readonly
  armor:[[.6,1.2],[1,2],[1.5,3],[1.5,3]],
  maxHp:[[.8,1.6],[1.2,2.5],[2,4],[2,4]],
  ward:[[.2,.7],[.3,1],[.5,1.5],[.5,1.5]],
- tenacity:[[.8,1.6],[1.2,2.6],[2,4],[2,4]],
  critRate:[[.2,.7],[.3,1],[.5,1.5],[.5,1.5]],
  critDamage:[[1,2.5],[1.5,3.5],[2.5,5.5],[2.5,5.5]],
  haste:[[.3,.9],[.5,1.3],[.8,2],[.8,2]],
  penetration:[[.4,1.1],[.7,1.7],[1,2.5],[1,2.5]],
  accuracy:[[.2,.7],[.3,1],[.5,1.5],[.5,1.5]],
- potency:[[.6,1.5],[1,2.3],[1.5,3.5],[1.5,3.5]],
  abilityDamage:[[.8,1.8],[1.2,2.8],[2,4.5],[2,4.5]],
- healingPower:[[.8,1.8],[1.2,2.8],[2,4.5],[2,4.5]],
 };
 export function equipmentV2AffixBounds(tier:EquipmentV2Tier,rarity:ItemRarity,affix:EquipmentV2Affix){
  const range=EQUIPMENT_V2_AFFIX_RANGES[affix][tier-1];

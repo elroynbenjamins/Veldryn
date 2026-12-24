@@ -8,7 +8,7 @@ import {combatPowerRating,signedCombatPower} from '../core/combat-power';
 import {equipmentTradeOff} from '../core/equipment-trade-off';
 import {craftedGearDisplayQuality,craftedGearInstances,equippedCraftedGearRarity} from '../core/crafted-gear-instances';
 import {enhancedGearStats,gearEnhancement,gemSocketState,legacyGemBonusValue,gemEffectDescription} from '../core/equipment-enhancement';
-import {displayPercent,displayStat} from '../core/stat-display';
+import {displayPercent,displaySetFocus,displayStat} from '../core/stat-display';
 import {EQUIPMENT_SLOT_LABELS} from '../core/equipment-screen';
 import {profileError,profileText} from '../i18n/profile';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
@@ -22,6 +22,7 @@ import {SelectMark} from './StateMark';
 import {itemDef} from '../content/items';
 import {itemRarity,rarityMeta,rarityNameColor,GEAR_RARITIES} from '../core/item-rarity';
 import {equipmentComparison} from '../core/equipment-comparison';
+import {weaponBonusComparisonRows} from '../core/weapon-bonus-display';
 import {equipmentSetDef,equippedSetPieceCount} from '../content/equipment-sets';
 import {localizedItemName} from '../i18n/starter-item-names';
 import {equipmentPouchText} from '../i18n/equipment-pouch-ui';
@@ -113,15 +114,14 @@ export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipP
    <Text style={s.groupHeading}>{gl('Enhancement')} · +{rank}</Text>
    <Text style={s.itemLabel}>{gl('Stat gem')}: {gems.statGemId?gemLine(gems.statGemId,gems.statGemRollPercent,false):gl('Empty')}</Text>
    <Text style={s.itemLabel}>{gl('Effect gem')}: {gems.effectGemId?gemLine(gems.effectGemId,gems.effectGemRollPercent,true):gl('Empty')}</Text>
-   {set&&snapshot.character?<><Text style={s.groupHeading}>{gl('Set progress')}</Text><Text style={s.itemValue}>{set.name} · {equippedSetPieceCount(snapshot.character.equipment,set)}/{set.itemIds.length||10}</Text><Text style={s.note}>{set.path} · {set.buildFocus}</Text></>:null}
+   {set&&snapshot.character?<><Text style={s.groupHeading}>{gl('Set progress')}</Text><Text style={s.itemValue}>{set.name} · {equippedSetPieceCount(snapshot.character.equipment,set)}/{set.itemIds.length||10}</Text><Text style={s.note}>{set.path} · {displaySetFocus(set.buildFocus)}</Text></>:null}
   </View>;
  }
   const currentRecord=oldInstance?instances.get(oldInstance):undefined;
  const currentCopy=currentRecord&&currentRecord.itemId===oldId&&currentRecord.ownerCharacterId===state.character?.id?currentRecord:undefined;
  const currentRolls=[...(currentCopy?.weaponBonuses??[]),...(currentCopy?.equipmentBonuses??[])];
  const nextRolls=[...(selected?.instance?.weaponBonuses??[]),...(selected?.instance?.equipmentBonuses??[])];
- const rollKeys=[...new Set([...currentRolls,...nextRolls].map(roll=>roll.stat))];
- const rollChanges=rollKeys.map(stat=>({stat,before:currentRolls.find(roll=>roll.stat===stat)?.basisPoints??0,after:nextRolls.find(roll=>roll.stat===stat)?.basisPoints??0})).filter(row=>row.before!==row.after);
+ const rollChanges=weaponBonusComparisonRows(currentRolls,nextRolls).map(row=>({stat:row.stat,before:row.beforeBps,after:row.afterBps})).filter(row=>row.before!==row.after);
  const close=()=>{if(!pending.current)onClose()};
  async function equip(){
   if(!selected||same||pending.current||choosing)return;
@@ -165,7 +165,7 @@ export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipP
        {choice.instance?<View style={s.qualityTrack}><View style={[s.qualityFill,{width:`${craftedGearDisplayQuality(choice.instance)}%`,backgroundColor:rarity.color}]}/></View>:null}
        {[...(choice.instance?.weaponBonuses??[]),...(choice.instance?.equipmentBonuses??[])].map(roll=><Text key={roll.stat} style={s.innate}>{weaponBonusStatText(language,roll.stat)} +{(roll.basisPoints/100).toFixed(1)}%</Text>)}
        {choice.item.passive?<Text style={s.note}>{contentText(choice.item.passive)}</Text>:null}
-       {candidateSet?<Text numberOfLines={1} style={s.meta}>{candidateSet.path+' · '+candidateSet.buildFocus}</Text>:null}
+       {candidateSet?<Text numberOfLines={1} style={s.meta}>{candidateSet.path+' · '+displaySetFocus(candidateSet.buildFocus)}</Text>:null}
       </View>
       <View style={s.choiceEnd}><Text style={[s.choiceDelta,{color:changeColor(C,choice.powerDelta)}]}>{signedCombatPower(choice.powerDelta,language)}</Text><Text style={s.powerLabel}>CP</Text></View>
       <SelectMark state={active?'on':'off'} size={16} color={equipmentTheme(C).goldSoft}/>

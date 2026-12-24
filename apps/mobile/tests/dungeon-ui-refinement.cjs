@@ -10,7 +10,7 @@ function loadTypeScript(relative){
  const source=read(relative);
  const output=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
  const exports={};
- vm.runInNewContext(output,{exports,require}, {filename:relative});
+ vm.runInNewContext(output,{exports,require:id=>id==='./indonesian'?{withIndonesian:record=>({...record,id:record.en}),idText:source=>source}:require(id)}, {filename:relative});
  return exports;
 }
 test('weekly quest snapshot validates actual objective targets, not a hard-coded one',()=>{

@@ -1,3 +1,4 @@
+import {withIndonesian} from './indonesian';
 import type {Language} from './languages';
 
 type Key=
@@ -18,7 +19,7 @@ const en:Record<Key,string>={
  open:'Choose friends and guild dungeon allies',searchHint:'Search available dungeon allies',disabled:'This party slot is unavailable',
  tapPick:'Tap to pick an ally',tapChange:'Tap to change',clearRoleFilter:'Clear role filter',onlyRole:'{role} only',
 };
-const copy:Record<Language,Record<Key,string>>={
+const copy:Record<Language,Record<Key,string>>=withIndonesian({
  en,
  de:{
  title:'Dungeon-Verbündete',subtitle:'Freunde und Gildenhelden rekrutieren',chosen:'{count} gewählt · Rest automatisch',
@@ -103,8 +104,8 @@ const copy:Record<Language,Record<Key,string>>={
  onePlayer:'Her oyuncudan tek karakter seç.',uniqueDamage:'Hasar sınıfları farklı olmalı.',slotFull:'Bu rol zaten dolu.',
  open:'Zindan müttefiklerini seç',searchHint:'Uygun müttefikleri ara',disabled:'Bu yer kullanılamıyor',
  tapPick:'Müttefik seçmek için dokun',tapChange:'Değiştirmek için dokun',clearRoleFilter:'Rol filtresini kaldır',onlyRole:'Yalnızca {role}',
- },
-};
+ },pt:{title:'Aliados de masmorra',subtitle:'Recrute amigos e heróis da guilda',chosen:'{count} escolhidos · resto automático',explain:'Escolha até três aliados. Os efeitos de classe e equipamento permanecem; o poder se ajusta ao seu. Vagas livres usam Ecos ou PNJs.',all:'Todos',friends:'Amigos',guild:'Guilda',search:'Buscar personagem ou classe…',checking:'Verificando aliados disponíveis…',emptyTitle:'Nenhum aliado elegível',emptyCopy:'Amigos e membros da guilda prontos para masmorras aparecem automaticamente. PNJs podem completar a equipe.',privacy:'Disponível automaticamente para amigos e guilda. Bloquear um jogador ou romper todos os laços revoga o acesso.',retry:'Tentar de novo',friend:'Amigo',both:'Amigo · Guilda',guildMember:'Membro da guilda',you:'VOCÊ',auto:'AUTO',tank:'TANQUE',damage:'DANO',support:'SUPORTE',onePlayer:'Escolha um personagem por jogador.',uniqueDamage:'Heróis de dano precisam ser de classes diferentes.',slotFull:'Essa função já foi preenchida.',open:'Escolher amigos e aliados da guilda para a masmorra',searchHint:'Buscar aliados de masmorra disponíveis',disabled:'Esta vaga do grupo está indisponível',tapPick:'Toque para escolher um aliado',tapChange:'Toque para trocar',clearRoleFilter:'Limpar filtro de função'},
+});
 export function dungeonEchoPickerText(language:Language,key:Key,count?:number):string{
  const value=copy[language]?.[key]??en[key];
  return count===undefined?value:value.replace('{count}',String(count));

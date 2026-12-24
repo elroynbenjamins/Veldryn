@@ -1,3 +1,4 @@
+import {idText,indonesianText} from './indonesian';
 import type {Language} from './languages';
 import {localizedItemName} from './starter-item-names';
 import {russianCompanionMissionNames,russianMissionOnlyMaterials} from './companion-missions-ru';
@@ -28,6 +29,7 @@ export const germanCompanionMissionNames:Readonly<Record<string,readonly [string
 };
 
 export function companionMissionDisplayName(language:Language,missionId:string,source:string):string{
+ if(language==='id')return idText(source);
  const names=language==='de'?germanCompanionMissionNames:language==='ru'?russianCompanionMissionNames:undefined;
  const entry=names?.[missionId];
  return entry?.[0]===source?entry[1]:source;
@@ -40,6 +42,8 @@ const germanMissionOnlyMaterials:Readonly<Record<string,string>>={
 };
 
 export function companionMissionMaterialName(language:Language,itemId:string):string{
+ if(language==='id'&&Object.prototype.hasOwnProperty.call(germanMissionOnlyMaterials,itemId))
+  return indonesianText(itemId==='SUPPLIES'?'Supplies':'Companion Sanctuary material')??localizedItemName(language,itemId);
  if(language==='ru'&&Object.prototype.hasOwnProperty.call(russianMissionOnlyMaterials,itemId))
   return russianMissionOnlyMaterials[itemId];
  if(language==='de'&&Object.prototype.hasOwnProperty.call(germanMissionOnlyMaterials,itemId))

@@ -1,3 +1,4 @@
+import {idText} from './indonesian';
 import {accountText} from './account';
 import {earlyLocaleText} from './early-locales';
 import {dungeonPreparationEarlyText} from './dungeon-preparation-early-locales';
@@ -52,6 +53,7 @@ const rows:Record<string,readonly [string,string,string,string,string]>={
 };
 export function dungeonText(language:Language,text:string){
  const index=['de','es','nl','it','fr'].indexOf(language);
+ if(language==='id')return idText(text);
  // The five legacy columns are complete. Starter RU/TR must look up their
  // own dictionary rather than silently routing through Account's fallback.
  return (index>=0?rows[text]?.[index]:dungeonPreparationEarlyText(language,text)??earlyLocaleText(language,text))??accountText(language,text);

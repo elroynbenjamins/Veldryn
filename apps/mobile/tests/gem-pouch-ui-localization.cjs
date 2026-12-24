@@ -6,9 +6,9 @@ require.extensions['.ts']=(mod,file)=>mod._compile(ts.transpileModule(
  fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}
 ).outputText,file);
 const {gemPouchUiRows,gemPouchText}=require('../src/i18n/gem-pouch-ui.ts');
-const {SUPPORTED_LANGUAGES}=require('../src/i18n/languages.ts');
+const {SUPPORTED_LANGUAGES:ALL_LANGUAGES}=require('../src/i18n/languages.ts'),SUPPORTED_LANGUAGES=ALL_LANGUAGES.filter(l=>l!=='id'); // dictionary locale: indonesian-localization.cjs
 const languages=['en','de','es','nl','it','fr','ru','tr'];
-assert.deepEqual([...SUPPORTED_LANGUAGES],languages);
+assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'),languages);
 const keys=Object.keys(gemPouchUiRows);
 assert.ok(keys.length>=67,'original Gem Pouch templates and the complete gem-roll glossary must remain available');
 for(const key of [

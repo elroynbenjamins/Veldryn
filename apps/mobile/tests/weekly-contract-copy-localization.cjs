@@ -5,13 +5,13 @@ const ts=require('../node_modules/typescript');
 require.extensions['.ts']=(mod,file)=>mod._compile(ts.transpileModule(
  fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}
 ).outputText,file);
-const {SUPPORTED_LANGUAGES}=require('../src/i18n/languages.ts');
+const {SUPPORTED_LANGUAGES:ALL_LANGUAGES}=require('../src/i18n/languages.ts'),SUPPORTED_LANGUAGES=ALL_LANGUAGES.filter(l=>l!=='id'); // dictionary locale: indonesian-localization.cjs
 const {WORLD_ZONES}=require('../src/content/world-map.ts');
 const {GATHERING}=require('../src/content/skills.ts');
 const {weeklyOrderDestination}=require('../src/core/weekly-order-integrations-v41.ts');
 const {weeklyOrderCopyRows,weeklyOrderText,weeklyOrderTitle,weeklyOrderBrief,weeklyOrderReward,weeklyOrderDestinationLabel}=require('../src/i18n/weekly-order-copy.ts');
 const languages=['en','de','es','nl','it','fr','ru','tr'];
-assert.deepEqual([...SUPPORTED_LANGUAGES],languages);
+assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'),languages);
 const keys=Object.keys(weeklyOrderCopyRows);
 assert.equal(keys.length,56,'complete weekly contract authorship: 16 regional stories, generated titles and safe fallbacks');
 const tokens=s=>[...s.matchAll(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g)].map(x=>x[1]).sort();

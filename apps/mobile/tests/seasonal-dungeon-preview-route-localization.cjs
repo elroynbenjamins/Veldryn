@@ -3,6 +3,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const Module=require('node:module');
 const ts=require('../node_modules/typescript');
+require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(require('node:fs').readFileSync(f,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,f);
 const app=path.resolve(__dirname,'..');
 const root=path.resolve(app,'../..');
 const sourceFile=path.join(app,'src/i18n/seasonal-dungeon-effects.ts');

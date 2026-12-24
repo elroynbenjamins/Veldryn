@@ -1,3 +1,5 @@
+import {withIndonesian} from './indonesian';
+import {idText} from './indonesian';
 import type {Language} from './languages';
 import {itemDef} from '../content/items';
 import {germanCoverageText} from './german-coverage';
@@ -9,7 +11,7 @@ import {alchemyItemNames} from './alchemy-item-names';
 /** Source-guarded, ID-based names. These are UI-only, never item identities.
  * Unknown IDs and revised canonical English names retain their source wording. */
 export const starterItemNames={
-  "HOLY_WATER": {
+  "HOLY_WATER": withIndonesian({
     "en": "Holy Water",
     "de": "Heiliges Wasser",
     "es": "Agua bendita",
@@ -17,9 +19,9 @@ export const starterItemNames={
     "it": "Acqua santa",
     "fr": "Eau bénite",
     "ru": "Святая вода",
-    "tr": "Kutsal Su"
-  },
-  "GEM_DUST": {
+    "tr": "Kutsal Su",pt:'Água benta'
+  }),
+  "GEM_DUST": withIndonesian({
     "en": "Gem Dust",
     "de": "Edelsteinstaub",
     "es": "Polvo de gema",
@@ -27,9 +29,9 @@ export const starterItemNames={
     "it": "Polvere di gemma",
     "fr": "Poussière de gemme",
     "ru": "Самоцветная пыль",
-    "tr": "Mücevher Tozu"
-  },
-  "REGIONAL_CATALYST": {
+    "tr": "Mücevher Tozu",pt:'Pó de gema'
+  }),
+  "REGIONAL_CATALYST": withIndonesian({
     "en": "Regional Catalyst",
     "de": "Regionaler Katalysator",
     "es": "Catalizador regional",
@@ -37,9 +39,9 @@ export const starterItemNames={
     "it": "Catalizzatore regionale",
     "fr": "Catalyseur régional",
     "ru": "Региональный катализатор",
-    "tr": "Bölgesel Katalizör"
-  },
-  "RADIANT_CATALYST": {
+    "tr": "Bölgesel Katalizör",pt:'Catalisador regional'
+  }),
+  "RADIANT_CATALYST": withIndonesian({
     "en": "Radiant Catalyst",
     "de": "Strahlender Katalysator",
     "es": "Catalizador radiante",
@@ -47,9 +49,9 @@ export const starterItemNames={
     "it": "Catalizzatore radioso",
     "fr": "Catalyseur radieux",
     "ru": "Сияющий катализатор",
-    "tr": "Işıltılı Katalizör"
-  },
-  "TEMPERING_DUST": {
+    "tr": "Işıltılı Katalizör",pt:'Catalisador radiante'
+  }),
+  "TEMPERING_DUST": withIndonesian({
     "en": "Tempering Dust",
     "de": "Härtungsstaub",
     "es": "Polvo de templado",
@@ -57,9 +59,9 @@ export const starterItemNames={
     "it": "Polvere di tempra",
     "fr": "Poussière de trempe",
     "ru": "Закалочная пыль",
-    "tr": "Sertleştirme Tozu"
-  },
-  "ASTERFALL_MINERAL_ESSENCE": {
+    "tr": "Sertleştirme Tozu",pt:'Pó de Têmpera'
+  }),
+  "ASTERFALL_MINERAL_ESSENCE": withIndonesian({
     "en": "Asterfall Mineral Essence",
     "de": "Asterfall-Mineralessenz",
     "es": "Esencia mineral de Asterfall",
@@ -67,9 +69,9 @@ export const starterItemNames={
     "it": "Essenza minerale di Asterfall",
     "fr": "Essence minérale d'Asterfall",
     "ru": "Минеральная эссенция Asterfall",
-    "tr": "Asterfall Maden Özü"
-  },
-  "TEMPERING_CORE": {
+    "tr": "Asterfall Maden Özü",pt:'Essência mineral de Asterfall'
+  }),
+  "TEMPERING_CORE": withIndonesian({
     "en": "Tempering Core",
     "de": "Härtungskern",
     "es": "Núcleo de templado",
@@ -77,9 +79,9 @@ export const starterItemNames={
     "it": "Nucleo di tempra",
     "fr": "Noyau de trempe",
     "ru": "Закалочное ядро",
-    "tr": "Sertleştirme Çekirdeği"
-  },
-  "EMBER_SHARD": {
+    "tr": "Sertleştirme Çekirdeği",pt:'Núcleo de têmpera'
+  }),
+  "EMBER_SHARD": withIndonesian({
     "en": "Ember Shard",
     "de": "Glutsplitter",
     "es": "Fragmento de brasa",
@@ -87,9 +89,9 @@ export const starterItemNames={
     "it": "Scheggia di brace",
     "fr": "Éclat de braise",
     "ru": "Осколок угля",
-    "tr": "Kor Parçası"
-  },
-  "EMBERHEART_GEM": {
+    "tr": "Kor Parçası",pt:'Fragmento de brasa'
+  }),
+  "EMBERHEART_GEM": withIndonesian({
     "en": "Emberheart Gem",
     "de": "Glutherz-Edelstein",
     "es": "Gema corazón de brasa",
@@ -97,9 +99,9 @@ export const starterItemNames={
     "it": "Gemma cuore di brace",
     "fr": "Gemme cœur de braise",
     "ru": "Самоцвет пылающего сердца",
-    "tr": "Kor Yüreği Taşı"
-  },
-  "WARD_SHARD": {
+    "tr": "Kor Yüreği Taşı",pt:'Gema Coração de Brasa'
+  }),
+  "WARD_SHARD": withIndonesian({
     "en": "Ward Shard",
     "de": "Schutzsplitter",
     "es": "Fragmento protector",
@@ -107,9 +109,9 @@ export const starterItemNames={
     "it": "Scheggia protettiva",
     "fr": "Éclat protecteur",
     "ru": "Защитный осколок",
-    "tr": "Koruma Parçası"
-  },
-  "WARDHEART_GEM": {
+    "tr": "Koruma Parçası",pt:'Fragmento protetor'
+  }),
+  "WARDHEART_GEM": withIndonesian({
     "en": "Wardheart Gem",
     "de": "Schutzherz-Edelstein",
     "es": "Gema corazón protector",
@@ -117,9 +119,9 @@ export const starterItemNames={
     "it": "Gemma cuore protettivo",
     "fr": "Gemme cœur protecteur",
     "ru": "Самоцвет сердца защиты",
-    "tr": "Koruyucu Yürek Taşı"
-  },
-  "VITALITY_SHARD": {
+    "tr": "Koruyucu Yürek Taşı",pt:'Gema Coração Protetor'
+  }),
+  "VITALITY_SHARD": withIndonesian({
     "en": "Vitality Shard",
     "de": "Vitalitätssplitter",
     "es": "Fragmento de vitalidad",
@@ -127,9 +129,9 @@ export const starterItemNames={
     "it": "Scheggia di vitalità",
     "fr": "Éclat de vitalité",
     "ru": "Осколок жизненной силы",
-    "tr": "Canlılık Parçası"
-  },
-  "VITALITY_HEART_GEM": {
+    "tr": "Canlılık Parçası",pt:'Fragmento de vitalidade'
+  }),
+  "VITALITY_HEART_GEM": withIndonesian({
     "en": "Vitality Heart Gem",
     "de": "Vitalitätsherz-Edelstein",
     "es": "Gema corazón vital",
@@ -137,9 +139,9 @@ export const starterItemNames={
     "it": "Gemma cuore vitale",
     "fr": "Gemme cœur de vitalité",
     "ru": "Самоцвет жизненного сердца",
-    "tr": "Canlılık Yüreği Taşı"
-  },
-  "SWIFT_SIGIL": {
+    "tr": "Canlılık Yüreği Taşı",pt:'Gema Coração Vital'
+  }),
+  "SWIFT_SIGIL": withIndonesian({
     "en": "Swift Sigil",
     "de": "Schnelligkeitssiegel",
     "es": "Sello de rapidez",
@@ -147,9 +149,9 @@ export const starterItemNames={
     "it": "Sigillo della rapidità",
     "fr": "Sceau de rapidité",
     "ru": "Печать быстроты",
-    "tr": "Hız Mührü"
-  },
-  "BOSSBANE_SIGIL": {
+    "tr": "Hız Mührü",pt:'Sigilo da Rapidez'
+  }),
+  "BOSSBANE_SIGIL": withIndonesian({
     "en": "Bossbane Sigil",
     "de": "Bossbann-Siegel",
     "es": "Sello matador de jefes",
@@ -157,9 +159,9 @@ export const starterItemNames={
     "it": "Sigillo flagello dei boss",
     "fr": "Sceau fléau des boss",
     "ru": "Печать убийцы боссов",
-    "tr": "Boss Avcısı Mührü"
-  },
-  "BULWARK_SIGIL": {
+    "tr": "Boss Avcısı Mührü",pt:'Sigilo Mata-Chefes'
+  }),
+  "BULWARK_SIGIL": withIndonesian({
     "en": "Bulwark Sigil",
     "de": "Bollwerksiegel",
     "es": "Sello de baluarte",
@@ -167,9 +169,9 @@ export const starterItemNames={
     "it": "Sigillo del baluardo",
     "fr": "Sceau du rempart",
     "ru": "Печать бастиона",
-    "tr": "Siper Mührü"
-  },
-  "RENEWAL_SIGIL": {
+    "tr": "Siper Mührü",pt:'Sigilo do Baluarte'
+  }),
+  "RENEWAL_SIGIL": withIndonesian({
     "en": "Renewal Sigil",
     "de": "Erneuerungssiegel",
     "es": "Sello de renovación",
@@ -177,9 +179,9 @@ export const starterItemNames={
     "it": "Sigillo del rinnovamento",
     "fr": "Sceau du renouveau",
     "ru": "Печать обновления",
-    "tr": "Yenilenme Mührü"
-  },
-  "TRAVEL_RATION": {
+    "tr": "Yenilenme Mührü",pt:'Sigilo da Renovação'
+  }),
+  "TRAVEL_RATION": withIndonesian({
     "en": "Travel Ration",
     "de": "Reiseration",
     "es": "Ración de viaje",
@@ -187,9 +189,9 @@ export const starterItemNames={
     "it": "Razione da viaggio",
     "fr": "Ration de voyage",
     "ru": "Дорожный паёк",
-    "tr": "Yol Azığı"
-  },
-  "COOKED_MEADOW_PERCH": {
+    "tr": "Yol Azığı",pt:'Ração de viagem'
+  }),
+  "COOKED_MEADOW_PERCH": withIndonesian({
     "en": "Cooked Meadow Perch",
     "de": "Gegarter Wiesenbarsch",
     "es": "Perca de pradera cocinada",
@@ -197,9 +199,9 @@ export const starterItemNames={
     "it": "Persico di prato cotto",
     "fr": "Perche des prés cuite",
     "ru": "Приготовленный луговой окунь",
-    "tr": "Pişmiş Çayır Levreği"
-  },
-  "COOKED_SILVERFIN": {
+    "tr": "Pişmiş Çayır Levreği",pt:'Perca do prado cozida'
+  }),
+  "COOKED_SILVERFIN": withIndonesian({
     "en": "Cooked Silverfin",
     "de": "Gegarte Silberflosse",
     "es": "Aleta plateada cocinada",
@@ -207,9 +209,9 @@ export const starterItemNames={
     "it": "Pinna argentata cotta",
     "fr": "Nageoire argentée cuite",
     "ru": "Приготовленная серебропёрка",
-    "tr": "Pişmiş Gümüşyüzgeç"
-  },
-  "SEARED_RIVER_EEL": {
+    "tr": "Pişmiş Gümüşyüzgeç",pt:'Barbatana-prata cozida'
+  }),
+  "SEARED_RIVER_EEL": withIndonesian({
     "en": "Seared River Eel",
     "de": "Gebratener Flussaal",
     "es": "Anguila de río sellada",
@@ -217,9 +219,9 @@ export const starterItemNames={
     "it": "Anguilla di fiume scottata",
     "fr": "Anguille de rivière saisie",
     "ru": "Обжаренный речной угорь",
-    "tr": "Mühürlenmiş Nehir Yılan Balığı"
-  },
-  "COPPER_ORE": {
+    "tr": "Mühürlenmiş Nehir Yılan Balığı",pt:'Enguia de rio selada'
+  }),
+  "COPPER_ORE": withIndonesian({
     "en": "Copper Ore",
     "de": "Kupfererz",
     "es": "Mineral de cobre",
@@ -227,9 +229,9 @@ export const starterItemNames={
     "it": "Minerale di rame",
     "fr": "Minerai de cuivre",
     "ru": "Медная руда",
-    "tr": "Bakır Cevheri"
-  },
-  "COPPER_INGOT": {
+    "tr": "Bakır Cevheri",pt:'Minério de cobre'
+  }),
+  "COPPER_INGOT": withIndonesian({
     "en": "Copper Ingot",
     "de": "Kupferbarren",
     "es": "Lingote de cobre",
@@ -237,9 +239,9 @@ export const starterItemNames={
     "it": "Lingotto di rame",
     "fr": "Lingot de cuivre",
     "ru": "Медный слиток",
-    "tr": "Bakır Külçesi"
-  },
-  "GREENWOOD_LOG": {
+    "tr": "Bakır Külçesi",pt:'Lingote de cobre'
+  }),
+  "GREENWOOD_LOG": withIndonesian({
     "en": "Greenwood Log",
     "de": "Grünholzscheit",
     "es": "Tronco de madera verde",
@@ -247,9 +249,9 @@ export const starterItemNames={
     "it": "Tronco di legno verde",
     "fr": "Bûche de bois vert",
     "ru": "Бревно зелёного дерева",
-    "tr": "Yeşil Odun Kütüğü"
-  },
-  "IRONWOOD_LOG": {
+    "tr": "Yeşil Odun Kütüğü",pt:'Tora de madeira verde'
+  }),
+  "IRONWOOD_LOG": withIndonesian({
     "en": "Ironwood Log",
     "de": "Eisenholzscheit",
     "es": "Tronco de madera férrea",
@@ -257,9 +259,9 @@ export const starterItemNames={
     "it": "Tronco di legnoferro",
     "fr": "Bûche de bois de fer",
     "ru": "Бревно железного дерева",
-    "tr": "Demirağaç Kütüğü"
-  },
-  "MEADOW_PERCH": {
+    "tr": "Demirağaç Kütüğü",pt:'Tora de pau-ferro'
+  }),
+  "MEADOW_PERCH": withIndonesian({
     "en": "Meadow Perch",
     "de": "Wiesenbarsch",
     "es": "Perca de pradera",
@@ -267,9 +269,9 @@ export const starterItemNames={
     "it": "Persico di prato",
     "fr": "Perche des prés",
     "ru": "Луговой окунь",
-    "tr": "Çayır Levreği"
-  },
-  "ROOTSTREAM_TROUT": {
+    "tr": "Çayır Levreği",pt:'Perca do prado'
+  }),
+  "ROOTSTREAM_TROUT": withIndonesian({
     "en": "Rootstream Trout",
     "de": "Wurzelbachforelle",
     "es": "Trucha del arroyo de raíces",
@@ -277,9 +279,9 @@ export const starterItemNames={
     "it": "Trota del ruscello radicato",
     "fr": "Truite du ruisseau des racines",
     "ru": "Форель корневого ручья",
-    "tr": "Kökdere Alabalığı"
-  },
-  "SILVERFIN": {
+    "tr": "Kökdere Alabalığı",pt:'Truta do córrego das raízes'
+  }),
+  "SILVERFIN": withIndonesian({
     "en": "Silverfin",
     "de": "Silberflosse",
     "es": "Aleta plateada",
@@ -287,9 +289,9 @@ export const starterItemNames={
     "it": "Pinna argentata",
     "fr": "Nageoire argentée",
     "ru": "Серебропёрка",
-    "tr": "Gümüşyüzgeç"
-  },
-  "RIVER_EEL": {
+    "tr": "Gümüşyüzgeç",pt:'Barbatana-prata'
+  }),
+  "RIVER_EEL": withIndonesian({
     "en": "River Eel",
     "de": "Flussaal",
     "es": "Anguila de río",
@@ -297,9 +299,9 @@ export const starterItemNames={
     "it": "Anguilla di fiume",
     "fr": "Anguille de rivière",
     "ru": "Речной угорь",
-    "tr": "Nehir Yılan Balığı"
-  },
-  "MOSS_FIBER": {
+    "tr": "Nehir Yılan Balığı",pt:'Enguia de rio'
+  }),
+  "MOSS_FIBER": withIndonesian({
     "en": "Moss Fiber",
     "de": "Moosfaser",
     "es": "Fibra de musgo",
@@ -307,9 +309,9 @@ export const starterItemNames={
     "it": "Fibra di muschio",
     "fr": "Fibre de mousse",
     "ru": "Моховое волокно",
-    "tr": "Yosun Lifi"
-  },
-  "WISP_DUST": {
+    "tr": "Yosun Lifi",pt:'Fibra de musgo'
+  }),
+  "WISP_DUST": withIndonesian({
     "en": "Wisp Dust",
     "de": "Irrlichtstaub",
     "es": "Polvo de fuego fatuo",
@@ -317,9 +319,9 @@ export const starterItemNames={
     "it": "Polvere di fuoco fatuo",
     "fr": "Poussière de feu follet",
     "ru": "Пыль блуждающего огонька",
-    "tr": "Peri Işığı Tozu"
-  },
-  "BOAR_HIDE": {
+    "tr": "Peri Işığı Tozu",pt:'Pó de fogo-fátuo'
+  }),
+  "BOAR_HIDE": withIndonesian({
     "en": "Boar Hide",
     "de": "Eberhaut",
     "es": "Piel de jabalí",
@@ -327,9 +329,9 @@ export const starterItemNames={
     "it": "Pelle di cinghiale",
     "fr": "Peau de sanglier",
     "ru": "Шкура кабана",
-    "tr": "Yaban Domuzu Derisi"
-  },
-  "WOLF_PELT": {
+    "tr": "Yaban Domuzu Derisi",pt:'Couro de javali'
+  }),
+  "WOLF_PELT": withIndonesian({
     "en": "Wolf Pelt",
     "de": "Wolfspelz",
     "es": "Piel de lobo",
@@ -337,9 +339,9 @@ export const starterItemNames={
     "it": "Pelliccia di lupo",
     "fr": "Fourrure de loup",
     "ru": "Волчья шкура",
-    "tr": "Kurt Postu"
-  },
-  "IRONWOOD_FANG": {
+    "tr": "Kurt Postu",pt:'Pele de lobo'
+  }),
+  "IRONWOOD_FANG": withIndonesian({
     "en": "Ironwood Fang",
     "de": "Eisenholzfangzahn",
     "es": "Colmillo de Ironwood",
@@ -347,9 +349,9 @@ export const starterItemNames={
     "it": "Zanna di Ironwood",
     "fr": "Croc d'Ironwood",
     "ru": "Клык Железного леса",
-    "tr": "Demirağaç Dişi"
-  },
-  "THORN_SAP": {
+    "tr": "Demirağaç Dişi",pt:'Presa de Ironwood'
+  }),
+  "THORN_SAP": withIndonesian({
     "en": "Thorn Sap",
     "de": "Dornensaft",
     "es": "Savia de espina",
@@ -357,9 +359,9 @@ export const starterItemNames={
     "it": "Linfa di rovo",
     "fr": "Sève d'épine",
     "ru": "Терновый сок",
-    "tr": "Diken Özsuyu"
-  },
-  "TROLL_HIDE": {
+    "tr": "Diken Özsuyu",pt:'Seiva de espinho'
+  }),
+  "TROLL_HIDE": withIndonesian({
     "en": "Troll Hide",
     "de": "Trollhaut",
     "es": "Piel de trol",
@@ -367,9 +369,9 @@ export const starterItemNames={
     "it": "Pelle di troll",
     "fr": "Peau de troll",
     "ru": "Шкура тролля",
-    "tr": "Trol Derisi"
-  },
-  "OATHGLASS_SHARD": {
+    "tr": "Trol Derisi",pt:'Couro de troll'
+  }),
+  "OATHGLASS_SHARD": withIndonesian({
     "en": "Oathglass Shard",
     "de": "Eidglassplitter",
     "es": "Fragmento de cristal jurado",
@@ -377,9 +379,9 @@ export const starterItemNames={
     "it": "Scheggia di vetro del giuramento",
     "fr": "Éclat de verre du serment",
     "ru": "Осколок клятвостекла",
-    "tr": "Yemin Camı Parçası"
-  },
-  "ECHO_TOUCHED_PELT": {
+    "tr": "Yemin Camı Parçası",pt:'Fragmento de vidrojura'
+  }),
+  "ECHO_TOUCHED_PELT": withIndonesian({
     "en": "Echo-Touched Pelt",
     "de": "Echoberührter Pelz",
     "es": "Piel tocada por el eco",
@@ -387,9 +389,9 @@ export const starterItemNames={
     "it": "Pelliccia toccata dall'eco",
     "fr": "Fourrure marquée par l'écho",
     "ru": "Шкура, тронутая эхом",
-    "tr": "Yankı Dokunmuş Post"
-  },
-  "TORN_OATHCLOTH": {
+    "tr": "Yankı Dokunmuş Post",pt:'Pele tocada pelo Eco'
+  }),
+  "TORN_OATHCLOTH": withIndonesian({
     "en": "Torn Oathcloth",
     "de": "Zerrissenes Eidtuch",
     "es": "Tela de juramento rasgada",
@@ -397,9 +399,9 @@ export const starterItemNames={
     "it": "Tessuto del giuramento lacerato",
     "fr": "Étoffe du serment déchirée",
     "ru": "Разорванная ткань клятвы",
-    "tr": "Yırtık Yemin Kumaşı"
-  },
-  "LANTERNSTEEL_SHARD": {
+    "tr": "Yırtık Yemin Kumaşı",pt:'Pano de juramento rasgado'
+  }),
+  "LANTERNSTEEL_SHARD": withIndonesian({
     "en": "Lanternsteel Shard",
     "de": "Laternenstahlsplitter",
     "es": "Fragmento de acero de farol",
@@ -407,9 +409,9 @@ export const starterItemNames={
     "it": "Scheggia di acciaio-lanterna",
     "fr": "Éclat d'acier-lanterne",
     "ru": "Осколок фонарной стали",
-    "tr": "Fener Çeliği Parçası"
-  },
-  "FALLEN_KNIGHT_SIGIL": {
+    "tr": "Fener Çeliği Parçası",pt:'Fragmento de aço-lanterna'
+  }),
+  "FALLEN_KNIGHT_SIGIL": withIndonesian({
     "en": "Fallen Knight Sigil",
     "de": "Siegel des Gefallenen Ritters",
     "es": "Sello del Caballero Caído",
@@ -417,12 +419,12 @@ export const starterItemNames={
     "it": "Sigillo del Cavaliere Caduto",
     "fr": "Sceau du Chevalier Déchu",
     "ru": "Печать Павшего Рыцаря",
-    "tr": "Düşmüş Şövalye Mührü"
-  }
+    "tr": "Düşmüş Şövalye Mührü",pt:'Sigilo do Cavaleiro Caído'
+  })
 } as const satisfies Record<string,Record<Language,string>>;
 
 /** Consolidated presentation registry; the original 41-row export is retained for compatibility. */
-export const seasonalItemNames={FROSTFALL_CHRISTMAS_LIGHTS_2026:{en:'Christmas Lights',de:'Weihnachtslichter',es:'Luces navideñas',nl:'Kerstverlichting',it:'Luci di Natale',fr:'Guirlandes lumineuses de Noël',ru:'Рождественские огни',tr:'Noel Işıkları'}} as const satisfies Record<string,Record<Language,string>>;
+export const seasonalItemNames={FROSTFALL_CHRISTMAS_LIGHTS_2026:withIndonesian({en:'Christmas Lights',de:'Weihnachtslichter',es:'Luces navideñas',nl:'Kerstverlichting',it:'Luci di Natale',fr:'Guirlandes lumineuses de Noël',ru:'Рождественские огни',tr:'Noel Işıkları',pt:'Luzes de Natal'})} as const satisfies Record<string,Record<Language,string>>;
 export const allItemNames={...starterItemNames,...expandedItemNamesA,...expandedItemNamesB,...alchemyItemNames,...equipmentV2MaterialNames,...seasonalItemNames} as const;
 
 export function localizedItemName(language:Language,itemId:string):string{
@@ -431,5 +433,6 @@ export function localizedItemName(language:Language,itemId:string):string{
  let item:ReturnType<typeof itemDef>;
  try{item=itemDef(itemId)}catch{return itemId.replace(/_/g,' ');}
  const row=Object.prototype.hasOwnProperty.call(allItemNames,itemId)?allItemNames[itemId as keyof typeof allItemNames]:undefined;
+ if(language==='id')return idText(item.name);
  return row&&row.en===item.name?row[language]??item.name:language==='de'?(germanCoverageText(item.name)??item.name):item.name;
 }

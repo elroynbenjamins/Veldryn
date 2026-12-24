@@ -44,10 +44,13 @@ function rewardText(result:RegionalCombatResultV1,text:(source:string)=>string){
  return parts.length?parts.join(' · '):text('Victory recorded. Gem pity progress updated.');
 }
 
-export function RegionalCombatPanel({state,onRewardsChanged}:{state:GameState;onRewardsChanged?:()=>Promise<void>|void}){
+/** `bossOnly` keeps the Sand Tyrant reachable (it gates Frostmarch dungeons) while
+ * the optional encounters stay hidden. */
+export function RegionalCombatPanel({state,onRewardsChanged,bossOnly=false}:{state:GameState;onRewardsChanged?:()=>Promise<void>|void;bossOnly?:boolean}){
  const {gt,gl,language}=useGameplayText();
  const C=useGameTheme(),E=equipmentTheme(C),s=useMemo(()=>styles(C),[C]);
- const [expanded,setExpanded]=useState(false);
+ const [expanded,setExpanded]=useState(bossOnly);
+ const encounters=bossOnly?SUNSCAR_REGIONAL_ENCOUNTERS_V1.filter(row=>row.kind==='regional_boss'):SUNSCAR_REGIONAL_ENCOUNTERS_V1;
  const [busy,setBusy]=useState(''),[notice,setNotice]=useState(''),[last,setLast]=useState<{encounterId:string;result:RegionalCombatResultV1}|null>(null);
  const [cadence,setCadence]=useState<{projection:RegionalCombatCadenceProjectionV1;receivedAtMs:number}|null>(null),[tick,setTick]=useState(Date.now());
  const level=state.character?.level??0;
@@ -70,11 +73,11 @@ export function RegionalCombatPanel({state,onRewardsChanged}:{state:GameState;on
  };
  return <Panel accentSurface={E.panel}>
   <Pressable accessibilityRole="button" accessibilityState={{expanded}} onPress={()=>setExpanded(value=>!value)} style={s.head}>
-    <View style={s.flex}><Text style={s.eyebrow}>{gl('SUNSCAR · OPTIONAL')}</Text><Text style={s.title}>{gl('Special encounters')}</Text></View>
+    <View style={s.flex}><Text style={s.eyebrow}>{bossOnly?gt("REGIONAL BOSS"):gl('SUNSCAR · OPTIONAL')}</Text><Text style={s.title}>{gl(bossOnly?'The Sand Tyrant':'Special encounters')}</Text></View>
     <Text style={s.level}>{gl(expanded?'HIDE':'SHOW')}</Text>
   </Pressable>
-  {expanded&&<><Text style={s.copy}>{gl('Optional battles for rare gems and materials, separate from idle hunts.')}</Text>
-  <View style={s.list}>{SUNSCAR_REGIONAL_ENCOUNTERS_V1.map(encounter=>{
+  {expanded&&<><Text style={s.copy}>{gl(bossOnly?'Defeat the Sand Tyrant to unlock Frostmarch dungeons.':'Optional battles for rare gems and materials, separate from idle hunts.')}</Text>
+  <View style={s.list}>{encounters.map(encounter=>{
    const locked=level<encounter.level,active=busy===encounter.id,recent=last?.encounterId===encounter.id,intel=regionalGemIntelV1(encounter,state.account.gemPityBySource);
    const projectedNow=cadence?cadence.projection.serverNow+(tick-cadence.receivedAtMs):tick,cadenceRow=cadence?.projection.encounters.find(row=>row.encounterId===encounter.id),availability=regionalCombatAvailabilityV1(encounter,cadenceRow,projectedNow),cadenceLocked=availability.coolingDown||availability.dailyCapped;
    const statusText=locked?gl('LV')+' '+encounter.level:availability.dailyCapped?gt("DAILY CAP"):availability.coolingDown?gl('READY IN')+' '+compactDuration(availability.readyInMs,language):gt("Ready").toLocaleUpperCase(language);

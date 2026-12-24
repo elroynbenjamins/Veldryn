@@ -7,6 +7,8 @@ import {
 } from '../src/core/party-events-live';
 import {PARTY_SIGIL_OFFER_COPY,PARTY_SIGIL_SHOP_SECTIONS,PARTY_EVENT_FAMILY_COPY} from '../src/content/party-event-content';
 import {PARTY_SIGIL_SHOP_CATALOG_V1} from '../../../backend/src/server/party/party-sigil-shop-v1';
+/** The command journal Party Events lean on after a lost answer; it runs with this file. */
+import './coop-boss-reentry-journal';
 import {WEEKLY_PARTY_EVENT_FAMILIES} from '../../../backend/src/server/party/weekly-party-events-v2';
 
 const week='2026-12-21T00:00:00.000Z',end='2026-12-28T00:00:00.000Z',next='2027-01-11T00:00:00.000Z';

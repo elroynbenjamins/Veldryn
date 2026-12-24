@@ -1,6 +1,6 @@
 import {captureSkillAffinity,affinityXpRemainderKey} from './class-skill-affinities';
 import {professionActionPace} from './profession-action-pace';
-import {alchemyRecipeDef,COMBAT_POTION_CRAFT_COST_MULTIPLIER,MAX_ALCHEMY_BATCHES,potionDef} from '../content/alchemy';
+import {alchemyRecipeDef,COMBAT_POTION_CRAFT_COST_MULTIPLIER,MAX_ALCHEMY_BATCHES,potionDef,POTION_SEAL_RESIN} from '../content/alchemy';
 import type {GameState,ItemStack,RewardBundle} from './types';
 import type {ActivePreparation,AlchemyBatchState} from './alchemy-types';
 import {characterPermanentMultipliers} from './permanent-boosts';
@@ -143,6 +143,18 @@ function preRebalanceInputs(recipeId:string,isTonic:boolean):readonly (readonly 
   ...PREVIOUS_TONIC_TEMPERING_DUST.map(quantity=>[...paid,{itemId:'HOLY_WATER',quantity:3},{itemId:'TEMPERING_DUST',quantity}])];
 }
 function permittedReservationInputs(recipeId:string,current:readonly ItemStack[],saved:readonly ItemStack[]):boolean{
+ // Brews paid before the Verdant Resin changes keep the material mix they reserved.
+ if(recipeId==='BREW_VERDANT_BINDING_RESIN'&&sameInputs(PRE_MOSSLESS_RESIN_INPUTS,saved))return true;
+ const tier=potionDef(alchemyRecipeDef(recipeId)?.output.itemId)?.tier;
+ return permittedRevisionInputs(recipeId,current,saved)
+  ||!!tier&&permittedRevisionInputs(recipeId,current.filter(row=>row.itemId!==POTION_SEAL_RESIN[tier]),saved);
+}
+function sameInputs(inputs:readonly ItemStack[],saved:readonly ItemStack[]):boolean{
+ return inputs.length===saved.length&&inputs.every(input=>
+  saved.filter(row=>row.itemId===input.itemId&&row.quantity===input.quantity).length===1);
+}
+const PRE_MOSSLESS_RESIN_INPUTS:readonly ItemStack[]=[{itemId:'DEWLEAF',quantity:5},{itemId:'MOSS_FIBER',quantity:12},{itemId:'WISP_DUST',quantity:3},{itemId:'ASTERFALL_BOTANICAL_ESSENCE',quantity:1}];
+function permittedRevisionInputs(recipeId:string,current:readonly ItemStack[],saved:readonly ItemStack[]):boolean{
  // Preserve paid brewing escrow across all tonic recipe revisions.
  // The new 3 Holy Water and 2 Tempering Dust are added after ×5 herb scaling.
  const recipe=alchemyRecipeDef(recipeId),isTonic=recipe&&potionDef(recipe.output.itemId)?.effect.kind==='preparation';
@@ -151,8 +163,7 @@ function permittedReservationInputs(recipeId:string,current:readonly ItemStack[]
   ?priorInputs.map(row=>({...row,quantity:row.quantity/COMBAT_POTION_CRAFT_COST_MULTIPLIER})):undefined;
  const allowed=[current,priorInputs,priorTonicInputs,PREVIOUS_TONIC_INPUTS[recipeId],FIRST_BREW_INPUTS[recipeId],...preRebalanceInputs(recipeId,!!isTonic),
   ...(recipeId==='BREW_RIVERHEART_DRAUGHT'?PREVIOUS_RIVERHEART_INPUTS:[])].filter((rows):rows is readonly ItemStack[]=>!!rows);
- return allowed.some(inputs=>inputs.length===saved.length&&inputs.every(input=>
-  saved.filter(row=>row.itemId===input.itemId&&row.quantity===input.quantity).length===1));
+ return allowed.some(inputs=>sameInputs(inputs,saved));
 }
 /** Reject unreadable escrow, rather than silently deleting paid ingredients on load. */
 export function normalizeAlchemyBatch(value:unknown,targetId:string):AlchemyBatchState {

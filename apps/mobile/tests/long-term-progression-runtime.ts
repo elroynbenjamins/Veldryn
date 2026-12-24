@@ -88,7 +88,7 @@ ok(gatherMasterReward.xp>gatherBaseReward.xp,'Rank 10 gathering XP bonus increas
 ok(quantity(gatherMasterReward,'GREENWOOD_LOG')>quantity(gatherBaseReward,'GREENWOOD_LOG'),'Rank 20/40 gathering yield bonus increases material output');
 
 let alchemyBase=createCharacter(newGame(masteryStart),'IRONWARDEN','MasteryAlchemy','male');
-alchemyBase={...alchemyBase,character:{...alchemyBase.character!,level:100,gold:100000},skills:alchemyBase.skills.map(row=>row.skillId==='alchemy'?{...row,level:100}:row),inventory:{...alchemyBase.inventory,stacks:[{itemId:'DEWLEAF',quantity:500}]}};
+alchemyBase={...alchemyBase,character:{...alchemyBase.character!,level:100,gold:100000},skills:alchemyBase.skills.map(row=>row.skillId==='alchemy'?{...row,level:100}:row),inventory:{...alchemyBase.inventory,stacks:[{itemId:'DEWLEAF',quantity:500},{itemId:'VERDANT_BINDING_RESIN',quantity:100}]}};
 const brewId='BREW_DEWLEAF_DRAUGHT';
 const alchemyMaster={...alchemyBase,account:{...alchemyBase.account,professionMasteryByAction:{[brewId]:{actionId:brewId,points:masteryPointsForRank(50),updatedAtMs:masteryStart}}}};
 const masteredBrew=legacyCraftingReservation(alchemyMaster,'alchemy',brewId,20,masteryStart);

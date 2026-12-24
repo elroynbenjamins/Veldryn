@@ -68,19 +68,9 @@ for(const recipe of [reclaimed,recycled]){
  ok(marketCatalogCandidate(recipe.output.itemId),'Recycled output must be market eligible');
 }
 
-// Bulk route saves rare botanical essence without multiplying XP or eliminating common-resource costs.
+// Bulk brewing was removed: one Verdant recipe, without Moss Fiber.
 const single=ALCHEMY_RECIPES.find(row=>row.id==='BREW_VERDANT_BINDING_RESIN')!;
-const bulk=ALCHEMY_RECIPES.find(row=>row.id==='BREW_VERDANT_BINDING_RESIN_BULK')!;
-ok(!!single&&!!bulk,'Single and optional bulk Verdant recipes must remain available');
-equal(bulk.output.itemId,single.output.itemId,'Bulk and single resin outputs match');
-equal(bulk.output.quantity,5,'Bulk Verdant makes five resins');
-equal(input(bulk,'ASTERFALL_BOTANICAL_ESSENCE'),4,'Bulk Verdant saves one rare essence per five resins');
-equal(input(bulk,'DEWLEAF'),35,'Bulk Verdant uses more common herbs');
-equal(input(bulk,'MOSS_FIBER'),60,'Bulk Verdant preserves fiber demand');
-equal(input(bulk,'WISP_DUST'),20,'Bulk Verdant uses more Wisp Dust');
-equal(bulk.gold,110,'Bulk Verdant final Gold includes the standard 20% surcharge');
-equal(bulk.xp,475,'Bulk Verdant XP equals five single batches');
-equal(bulk.seconds,450,'Bulk Verdant base time equals five single batches');
-equal(bulk.output.quantity*2,10,'Two bulk batches produce a full T1 ten-piece set');
-equal(input(bulk,'ASTERFALL_BOTANICAL_ESSENCE')*2,8,'Full T1 set via bulk requires eight Essence');
-console.log('PASS: moderate T1–T4 balance totals, alternative recycling routes, Smithing level progression and bulk resin XP');
+ok(!!single&&!ALCHEMY_RECIPES.some(row=>row.id.endsWith('_BULK')),'Only the single Verdant recipe remains');
+equal(input(single,'MOSS_FIBER'),0,'Verdant Resin costs no Moss Fiber');
+
+console.log('PASS: moderate T1–T4 balance totals, alternative recycling routes and Smithing level progression');

@@ -1,7 +1,7 @@
 /**
  * Hidden game modes the server has opened for the signed-in account (testers first, later everyone).
  * The answer arrives with the normal game load, so an ordinary player's app never asks for it separately.
- * Party Events are not listed: they live on the Party screen and their own database list decides who sees them.
+ * Party Events are not listed: they live on the Party screen, whose own status answer follows the same list.
  * It only decides whether a menu entry is shown; every mode's own server function checks access again.
  */
 export type LiveMode='world_boss'|'player_market';

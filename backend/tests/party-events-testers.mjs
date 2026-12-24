@@ -61,22 +61,24 @@ try{
   await db.query('insert into public.online_game_states(account_id,character_id,state,revision) values($1,$2,$3,1)',[account,heroes[i],save]);
  }
  await db.query(`insert into public.parties(id,leader_account_id,leader_character_id) values($1,$2,$3),($4,$5,$6)`,[party,ada,heroes[0],others,dirk,heroes[3]]);
- for(const [group,account] of [[party,ada],[party,bram],[party,cleo],[others,dirk],[others,eva]])
-  await db.query(`insert into public.party_members(party_id,account_id,joined_at) values($1,$2,now()-interval '30 days')`,[group,account]);
+ for(const [group,account,hero] of [[party,ada,0],[party,bram,1],[party,cleo,2],[others,dirk,3],[others,eva,4]])
+  await db.query(`insert into public.party_members(party_id,account_id,character_id,joined_at) values($1,$2,$3,now()-interval '30 days')`,[group,account,heroes[hero]]);
 
  // --- Closed, and what the owner's switches refuse ------------------------------------------------
  assert.equal((await game.status(ada)).released,false,'closed for everyone at first');
  assert.deepEqual(await db.player(ada)('select public.social_notification_snapshot_v1() as value'),
   {incoming:1,invites:[],chat:{},partyEvent:{released:false,attention:false}},'the social answer keeps its shape while closed');
  await refuses(()=>db.exec('select private.party_event_testing_start_v1(5)'),'ADD_A_TESTER_FIRST');
- await refuses(()=>db.exec(`select private.party_event_tester_add_v1('Nobody Here')`),'TESTER_NOT_FOUND');
- assert.equal((await value(`select private.party_event_tester_add_v1('tester a','owner')`)).testers,1,'by character name');
- assert.equal((await value('select private.party_event_tester_add_v1($1)',[bram])).testers,2,'or by account id');
- for(const bad of ['0','15','5,0','5,241','5,60,11'])await refuses(()=>db.exec(`select private.party_event_testing_start_v1(${bad})`),'_');
+ // Who tests is the one list all hidden modes share, by character name or account id.
+ assert.match((await db.query(`select * from private.live_mode_testers_add_v1('Nobody Here','','party_events')`))[0].result,/NOT FOUND/);
+ assert.match((await db.query(`select * from private.live_mode_testers_add_v1('tester a','','party_events')`))[0].result,/party_events: ADDED/);
+ await db.query(`select * from private.live_mode_testers_add_v1($1,'','party_events')`,[bram]);
+ assert.equal((await value('select private.party_event_testing_overview_v1()')).testers,2);
+ for(const bad of ['0','15','5,0','5,241','5,60,51'])await refuses(()=>db.exec(`select private.party_event_testing_start_v1(${bad})`),'_');
  assert.equal((await game.status(ada)).released,false,'being listed opens nothing by itself');
  await refuses(()=>db.service('select private.party_event_testing_start_v1(5) as value'),'permission denied');
  await refuses(()=>db.player(ada)('select public.party_event_test_action_server_v1($1,$2,$3) as value',[ada,party,'reset']),'permission denied');
- const on=await value('select private.party_event_testing_start_v1(5)');
+ const on=await value('select private.party_event_testing_start_v1(5,60,2)');
  assert.equal(on.testingOn,true);assert.equal(on.openToEveryone,false);assert.equal(on.testers,2);
  console.log('PASS: the owner switches (closed at first, limits, names, nobody else can use them)');
 
@@ -92,7 +94,7 @@ try{
  }
  const ready=await game.status(ada);
  assert.equal(ready.released,true);assert.equal(ready.party.memberCount,2,'the member who is no tester does not count');assert.equal(ready.party.partySize,3);
- assert.equal(ready.test.paidRunsLeft,2);assert.equal(ready.test.goalSpeed,60);
+ assert.equal(ready.test.paidRunsLeft,2);assert.equal(ready.test.goalSpeed,60);assert.equal(ready.test.refundable,true);
  console.log('PASS: audience (testers only, a mixed party plays with its testers)');
 
  // --- Start any story in any week -----------------------------------------------------------------
@@ -216,6 +218,7 @@ try{
  await refuses(()=>game.test(ada,running.eventId,'next_day'),'party_event');
  await game.start(ada,'standard','broken_caravan');
  assert.equal((await value(`select private.party_event_test_reset_v1('Tester B')`)).reset>=1,true,'the owner can give a party\'s test event up');
+ await refuses(()=>value(`select private.party_event_test_reset_v1('','')`),'NO_NAMES');
  console.log('PASS: restart and reset');
 
  // --- Turning it off ----------------------------------------------------------------------------------------------
@@ -226,7 +229,7 @@ try{
  assert.equal((await value('select private.party_event_tick_v1()')).testingEnded,true);
  assert.equal((await value('select private.party_event_testing_overview_v1()')).partyEventsOn,false,'and the tick closes the switches');
  assert.equal(await value('select status from private.party_weekly_event_instances_v2 where id=$1',[open.eventId]),'cancelled');
- await value('select private.party_event_testing_start_v1(3)');
+ await value('select private.party_event_testing_start_v1(3,60,2)');
  const last=await run('broken_caravan');
  const race=await Promise.allSettled([game.claim(bram,last.eventId,'warrior'),value('select private.party_event_testing_stop_v1()'),game.claim(bram,last.eventId,'warrior')]);
  assert.equal(race[1].status,'fulfilled');
@@ -238,7 +241,100 @@ try{
  for(const account of [ada,bram]){const seen=await game.status(account);assert.equal(seen.released,false);assert.equal(seen.test,null);}
  console.log('PASS: off (runs out by itself, closes every test event, never half a reward)');
 
+ // --- The refund: everything a test gave and took, and nothing else ----------------------------------------------------
+ const refund=(names='')=>db.query(`select * from private.live_mode_test_refund_v1($1,'','party_events')`,[names]);
+ const problems=rows=>assert.deepEqual(rows.filter(row=>row.what==='NOT DONE'),[]);
+ // What an account owns wherever it is kept, and the rest of its save.
+ const owns=async account=>{const row=(await db.query(`select (select jsonb_agg(jsonb_build_array(h.kind,h.item_id,h.quantity) order by h.kind,h.item_id,h.character_id) from private.live_mode_save_holdings_v1(state) h where h.quantity<>0) as things,
+  private.live_mode_save_rest_v1(state) as rest,(select gold from public.character_wallets w where w.character_id=g.character_id) as wallet,(select c.gold from public.characters c where c.id=g.character_id) as shown
+  from public.online_game_states g where account_id=$1`,[account]))[0];return {things:Object.fromEntries((row.things??[]).map(([kind,id,n])=>[kind+' '+id,Number(n)])),rest:row.rest,wallet:Number(row.wallet),shown:Number(row.shown)};};
+ // Ordinary play: a save of its own, with Gold in the save, the purse and on the character, items and XP.
+ const play1=(account,index,coins,item,n)=>db.query(`with s as (update public.online_game_states set revision=revision+1,state=jsonb_set(jsonb_set(jsonb_set(state,'{character,gold}',to_jsonb((state#>>'{character,gold}')::bigint+$2)),
+   '{character,xp}',to_jsonb((state#>>'{character,xp}')::bigint+1)),'{bank,stacks}',(select coalesce(jsonb_agg(x),'[]') from (select x from jsonb_array_elements(state#>'{bank,stacks}') x where x->>'itemId'<>$3 or x ? 'instanceId'
+     union all select jsonb_build_object('itemId',$3,'quantity',$4+coalesce((select sum((y->>'quantity')::int) from jsonb_array_elements(state#>'{bank,stacks}') y where y->>'itemId'=$3 and not y ? 'instanceId'),0))) z)) where account_id=$1 returning 1),
+  w as (update public.character_wallets set gold=gold+$2 where character_id=$5 returning 1) update public.characters set gold=gold+$2 where id=$5`,[account,coins,item,n,heroes[index]]);
+ problems(await refund());
+ for(const table of ['private.party_weekly_event_instances_v2','private.party_weekly_event_members_v2','private.party_event_test_payouts_v1','public.party_sigil_ledger_v1','public.party_sigil_wallets_v1'])
+  assert.equal(Number(await value('select count(*) from '+table)),0,'nothing of the first tests is left in '+table);
+ assert.equal((await refund()).filter(row=>Number(row.change)).length,0,'a second refund changes nothing');
+ await db.query(`insert into public.player_name_styles_v1(account_id,mode,gradient_colors,animation) values($1,'gradient',array['#111111','#222222'],'flow')`,[ada]);
+
+ await value('select private.party_event_testing_start_v1(3)');
+ let test=await game.start(ada,'heroic','broken_caravan'),orders=(await event(ada)).supplyOrders.filter(row=>row.stage===1);
+ // Both own the supplies from ordinary play; that is the state a refund has to bring back.
+ for(const [account,index] of [[ada,0],[bram,1]])for(const row of orders)await play1(account,index,0,row.itemId,500);
+ const start=[await owns(ada),await owns(bram)];
+ await game.donate(ada,orders[0].orderId,3,'refund-0001');await game.donate(bram,orders[0].orderId,2,'refund-0001');await game.donate(ada,orders[0].orderId,3,'refund-0001');
+ assert.equal((await owns(ada)).things['item '+orders[0].itemId],start[0].things['item '+orders[0].itemId]-3);
+ const finish=async made=>{await db.query('update private.party_weekly_event_members_v2 set activity_points=20 where event_id=$1',[made.eventId]);return (await game.test(ada,made.eventId,'to_finale')).event;};
+ await finish(test);
+ const xp=state=>[state.rest.character.xp,...state.rest.skills.map(skill=>skill.xp)];
+ assert.equal((await game.claim(ada,test.eventId,'artisan','mining')).status,'claimed');
+ let has=await owns(ada);
+ assert.deepEqual(xp(has),xp(start[0]),'a test that is refunded pays no XP');assert.ok(has.wallet>start[0].wallet);assert.ok(has.things['account_number partyRenown']>(start[0].things['account_number partyRenown']??0));
+ // The whole shop: a style, a border, a companion and a chest, with Sigils enough for all of them.
+ await db.query('update public.party_sigil_wallets_v1 set balance=100000 where account_id=$1',[ada]);
+ await db.exec('update public.party_sigil_shop_catalogue_v1 set enabled=true');
+ const offers=await db.query('select offer_id,grant_kind,gear_tier from public.party_sigil_shop_catalogue_v1 order by offer_id');
+ const picks=['name_style','profile_collectible','companion','gear_chest'].map(kind=>offers.find(row=>kind==='companion'?!['name_style','profile_collectible','gear_chest'].includes(row.grant_kind):row.grant_kind===kind&&(kind!=='gear_chest'||row.gear_tier===1))??offers.find(row=>row.grant_kind===kind));
+ for(const [index,offer] of picks.entries())assert.equal((await game.purchase(ada,offer.offer_id,'refund-shop-'+index)).status,'purchased',offer.offer_id);
+ assert.equal((await game.purchase(ada,picks[0].offer_id,'refund-shop-0')).status,'already_purchased','a retry is written down once');
+ const style=await value('select style_id from public.party_sigil_owned_name_styles_v1 where account_id=$1',[ada]);
+ await db.player(ada)('select public.party_sigil_name_style_apply_v1($1) as value',[style]);
+ assert.ok(!['#111111'].includes((await value('select gradient_colors from public.player_name_styles_v1 where account_id=$1',[ada]))[0]));
+ // Ordinary play goes on in between.
+ await play1(ada,0,333,'IRON_ORE',41);await play1(bram,1,77,'IRON_ORE',5);
+ has=await owns(ada);assert.ok(Object.keys(has.things).some(key=>key.startsWith('equipment ')&&!(key in start[0].things)),'the chest holds a piece of its own');
+ const revisionBefore=Number(await value('select revision from public.online_game_states where account_id=$1',[ada]));
+ const preview=await db.query(`select * from private.live_mode_test_refund_preview_v1('Tester A','','party_events')`);
+ assert.ok(preview.some(row=>row.item==='party_sigils'));assert.equal((await owns(ada)).wallet,has.wallet,'looking changes nothing');
+ problems(await refund('Tester A'));
+ const plus=(state,coins,item,n)=>({rest:{...state.rest,character:{...state.rest.character,xp:state.rest.character.xp+1}},wallet:state.wallet+coins,shown:state.shown+coins,
+  things:Object.fromEntries(Object.entries({...state.things,'gold gold':state.things['gold gold']+coins,['item '+item]:(state.things['item '+item]??0)+n}).filter(([,q])=>q!==0))});
+ assert.deepEqual(await owns(ada),plus(start[0],333,'IRON_ORE',41),'the account is as before the test, plus what ordinary play gave');
+ assert.ok(Number(await value('select revision from public.online_game_states where account_id=$1',[ada]))>revisionBefore,'an open app reloads');
+ assert.deepEqual(await value('select gradient_colors from public.player_name_styles_v1 where account_id=$1',[ada]),['#111111','#222222'],'the name looks as before');
+ assert.equal((await game.status(ada)).sigils,0);assert.equal((await game.status(ada)).event,null);
+ assert.equal((await event(bram)).reward.status,'pending','the refund of one tester leaves the reward of the other');
+ assert.equal((await game.claim(bram,test.eventId,'warrior')).status,'claimed');
+ // Ada starts again from nothing, and the refund of a running event gives it up for the party.
+ test=await game.start(ada,'standard','nightfall_hunt');problems(await refund('Tester B'));
+ assert.deepEqual(await owns(bram),plus(start[1],77,'IRON_ORE',5));
+ assert.equal((await game.status(ada)).event,null);
+
+ // Everything at once: both test as fast as they can, ordinary saves in between, and refunds over it.
+ const base=[await owns(ada),await owns(bram)],extra=[0,0];
+ const shrug=error=>assert.match(String(error.message),/stale_state|lock timeout|deadlock|live_mode_test_closed|party_event|party_weekly|party_sigil|insufficient|PARTY_/i);
+ for(let round=0;round<(db.real?6:2);round++){
+  const made=await game.start(ada,'standard',round%2?'lost_reliquary':'broken_wards').catch(shrug);if(!made)continue;
+  const list=((await event(ada))?.supplyOrders??[]).filter(row=>row.stage===1);
+  for(const [account,index] of [[ada,0],[bram,1]])for(const row of list){await play1(account,index,0,row.itemId,50);const key='item '+row.itemId;base[index].things[key]=(base[index].things[key]??0)+50;extra[index]++;}
+  await Promise.all([ada,bram].flatMap((account,index)=>[
+   ...list.flatMap((row,i)=>[1,2,3].map(n=>game.donate(account,row.orderId,1,`race-${round}-${i}-${n}`).catch(shrug))),
+   ...[1,2,3].map(()=>play1(account,index,10,'IRON_ORE',1).then(()=>{extra[index]++;base[index].wallet+=10;base[index].shown+=10;base[index].things['gold gold']+=10;base[index].things['item IRON_ORE']++;},error=>{throw error;})),
+   round%2?refund(index?'Tester B':'Tester A').then(rows=>rows.forEach(row=>row.what==='NOT DONE'&&assert.match(row.note,/busy/)),shrug):null]));
+  await finish(made).catch(shrug);
+  await db.query('insert into public.party_sigil_wallets_v1(account_id,balance) values($1,9000),($2,9000) on conflict(account_id) do update set balance=9000',[ada,bram]);
+  await Promise.all([ada,bram].flatMap(account=>[game.claim(account,made.eventId,'companion').catch(shrug),game.claim(account,made.eventId,'companion').catch(shrug),game.purchase(account,'psigil_caravan_border','race-shop-'+round).catch(shrug),game.purchase(account,'psigil_gear_chest_t1','race-chest-'+round).catch(shrug),
+   account===ada?refund('Tester A').then(rows=>rows.forEach(row=>row.what==='NOT DONE'&&assert.match(row.note,/busy/)),shrug):null]));
+ }
+ const finished=await db.query(`select * from private.live_mode_test_finish_v1('party_events')`);problems(finished);
+ for(const [index,account] of [ada,bram].entries()){
+  const end=await owns(account);end.rest.character.xp-=extra[index];
+  assert.deepEqual(end,base[index],'races leave the account exactly where ordinary play brought it');
+  assert.equal((await game.status(account)).released,false);
+  await refuses(()=>game.start(account,'standard','broken_wards'),'PARTY_WEEKLY_EVENTS_DISABLED');
+ }
+ assert.equal(Number(await value('select count(*) from private.party_weekly_event_members_v2')),0);assert.equal(Number(await value('select count(*) from public.party_sigil_owned_name_styles_v1')),0);
+ await value('select private.party_event_testing_stop_v1()');
+ console.log('PASS: refund (gains and costs undone, ordinary play kept, one tester or all, also in the middle of it)');
+
  // --- The real release ----------------------------------------------------------------------------------------------
+ await refuses(()=>value('select private.party_event_release_v1()'),'OPEN_THE_LIST_FIRST');
+ await refuses(()=>value(`select private.live_mode_open_for_everyone_v1('party_events')`),'WAIT_ONE_MINUTE');
+ await db.query(`update private.live_mode_testers_v1 set settled_at=settled_at-interval '2 minutes'`);
+ await value(`select private.live_mode_open_for_everyone_v1('party_events')`);
+ assert.equal((await game.status(ada)).released,false,'the list alone does not switch the machinery on');
  const released=await value('select private.party_event_release_v1()');
  assert.equal(released.openToEveryone,true);assert.equal(released.testingOn,false);
  const real=await game.status(ada);
@@ -247,12 +343,13 @@ try{
  await refuses(()=>db.exec('select private.party_event_testing_start_v1(5)'),'PARTY_EVENTS_ARE_OPEN_TO_EVERYONE');
  await refuses(()=>game.start(ada,'standard','broken_wards'),'party_event_test_closed');
  await refuses(()=>game.test(ada,last.eventId,'finale_again'),'party_event_test_closed');
+ assert.equal(Number(await value('select count(*) from private.live_mode_test_ledger_v1 where settlement_id is null')),0);
  await db.query(`update private.party_event_testing_v1 set enabled=true,updated_at=now(),expires_at=now()+interval '1 day' where id=1`);
  assert.equal((await game.status(ada)).test,null,'even a switch left on does nothing once the event is open to everyone');
  await refuses(()=>game.start(ada,'standard','broken_wards'),'party_event_test_closed');
  assert.equal((await game.rankings(ada,new URLSearchParams({difficulty:'heroic'}))).rows.length,0,'test results are not in the rankings');
- assert.equal((await value('select private.party_event_test_purge_v1()')).removed>=6,true);
- assert.equal(Number(await value('select count(*) from private.party_event_test_payouts_v1 where account_id=$1 and paid',[ada])),2,'what was paid stays on record');
+ assert.equal((await value('select private.party_event_test_purge_v1()')).removed,0,'the refund has already cleared every test event');
+ await refuses(()=>value('select private.live_mode_test_wipe_party_events_v1($1)',[[ada]]),'PARTY_EVENTS_ARE_RELEASED');
 
  // One real week, started on the calendar's own dates.
  if(real.cadence.active){
@@ -300,7 +397,7 @@ try{
   'public.guild_identities(uuid[])'::regprocedure,'public.social_notification_snapshot_v1()'::regprocedure)`),checked=partyEventMigrations().find(row=>row.name.startsWith('20261224180000')).sql;
  assert.equal(bodies.length,3);for(const body of bodies)assert.ok(checked.includes("'"+body.hash+"'"),body.name+' is not the live body');
  await db.exec(PARTY_EVENT_ROLLBACK());
- for(const row of partyEventMigrations().slice(9))await db.exec(row.sql).catch(error=>{throw Error('again '+row.name+': '+error.message);});
+ for(const row of partyEventMigrations().slice(10))await db.exec(row.sql).catch(error=>{throw Error('again '+row.name+': '+error.message);});
  assert.equal((await game.status(ada)).released,false,'and both files can be run again');
  console.log('PASS: rollback (closed, old functions back, runs twice, comes back)');
  console.log('PASS: party events for testers ('+(db.real?'PostgreSQL, many connections':'PGlite')+')');

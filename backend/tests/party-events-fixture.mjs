@@ -6,10 +6,10 @@ import {readFileSync,readdirSync} from 'node:fs';
 import {createRequire} from 'node:module';
 
 const folder=new URL('../supabase/migrations/',import.meta.url);
-/** The nine private foundation migrations, the live service and the tester controls, in order. */
+/** The nine private foundation migrations, the shared tester list with its refund, the live service and the tester controls, in order. */
 export function partyEventMigrations(){
  const foundation=readdirSync(folder).filter(name=>/^20261108\d+_party_/.test(name)).sort();
- return [...foundation,'20261224180000_party_events_live_service_v1.sql','20261224180100_party_events_tester_controls_v1.sql']
+ return [...foundation,'20261224165000_live_mode_testers_v1.sql','20261224180000_party_events_live_service_v1.sql','20261224180100_party_events_tester_controls_v1.sql']
   .map(name=>({name,sql:readFileSync(new URL(name,folder),'utf8')}));
 }
 export const PARTY_EVENT_ROLLBACK=()=>readFileSync(new URL('../supabase/release-candidates/party_events_live_service_v1.rollback.sql',import.meta.url),'utf8');
@@ -20,15 +20,24 @@ export const PARTY_EVENT_TEST_SCHEMA=`
  create function auth.uid() returns uuid language sql stable as
   'select nullif(current_setting(''app.test_uid'',true),'''')::uuid';
  create table auth.users(id uuid primary key);
- create table public.characters(id uuid primary key,account_id uuid not null,name text not null,gold bigint not null default 0,updated_at timestamptz default now());
+ create table public.characters(id uuid primary key,account_id uuid not null,name text not null,gold bigint not null default 0,
+  class_id text not null default 'BASTION',level integer not null default 1,xp bigint not null default 0,equipment jsonb not null default '{}',profile_title text,
+  profile_background_id text not null default 'asterfall-night',created_at timestamptz not null default now(),updated_at timestamptz default now());
+ create table public.player_profiles(account_id uuid primary key,profile_title text,profile_background_id text not null default 'asterfall-night',active_character_id uuid,social_name text,updated_at timestamptz default now());
  create table public.character_wallets(character_id uuid primary key,gold bigint not null,updated_at timestamptz default now());
- create table public.parties(id uuid primary key,status text not null default 'active',leader_account_id uuid not null,leader_character_id uuid);
- create table public.party_members(party_id uuid not null,account_id uuid not null,left_at timestamptz,joined_at timestamptz default now());
+ create table public.parties(id uuid primary key,status text not null default 'active',short_name text,leader_account_id uuid not null,leader_character_id uuid);
+ create table public.party_members(party_id uuid not null,account_id uuid not null,character_id uuid,left_at timestamptz,joined_at timestamptz default now());
  create table public.online_game_states(account_id uuid primary key,character_id uuid,state jsonb,revision bigint not null default 1,updated_at timestamptz default now());
  create table public.social_contribution_outbox(id uuid primary key default gen_random_uuid(),source_event_id text not null unique,account_id uuid not null,
   party_id_at_settlement uuid,party_name_at_settlement text,event_json jsonb not null,targets_json jsonb not null,status text not null default 'pending',
   attempts integer not null default 0,last_error text,available_at timestamptz not null default now(),locked_at timestamptz,processed_at timestamptz,
   result_json jsonb,created_at timestamptz not null default now());
+ -- What the shared list of testers reads and writes (20261224165000).
+ create table public.ops_remote_config(config_key text primary key,category text not null default 'general',label text not null,description text not null default '',
+  value_type text not null,default_value jsonb not null,current_value jsonb not null,enabled boolean not null default true,exposure text not null default 'server_only',risk_tier text not null default 'medium',
+  rollout_percent numeric(5,2) not null default 100,active_from timestamptz,active_until timestamptz,updated_at timestamptz not null default now());
+ create table private.reward_inbox_v1(id uuid primary key default gen_random_uuid(),account_id uuid not null,source_key text not null,source_kind text not null,source_id uuid not null,title text not null,
+  body text not null default '',attachments jsonb not null default '[]',created_at timestamptz not null default now(),claimed_at timestamptz,unique(account_id,source_key));
  create table public.guilds(id uuid primary key,tag text,tag_color_id text);
  create table public.guild_members(guild_id uuid,account_id uuid primary key);
  create table public.player_name_styles_v1(account_id uuid primary key,mode text not null default 'default',solid_color text,vip_fallback_color text,

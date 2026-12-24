@@ -36,7 +36,7 @@ const count=(value:unknown,code:string)=>{if(!Number.isSafeInteger(value)||Numbe
 /** Party Event failures are player-facing states, not outages: map them to 4xx with a stable code. */
 export function partyEventErrorStatus(message:string):number|null{
  const code=message.toLowerCase();
- if(/^(party_weekly_events_disabled|party_event_leaderboards_disabled|party_sigil_shop_unreleased|party_event_leader_required|party_event_member_not_in_party|party_event_member_not_enrolled|party_event_reward_not_eligible|party_event_test_closed)/.test(code))return 403;
+ if(/^(party_weekly_events_disabled|party_event_leaderboards_disabled|party_sigil_shop_unreleased|party_event_leader_required|party_event_member_not_in_party|party_event_member_not_enrolled|party_event_reward_not_eligible|party_event_test_closed|live_mode_test_closed)/.test(code))return 403;
  if(code==='stale_state'||/^(party_event_already_started|party_event_test_run_|party_weekly_vote_conflict|idempotency_)/.test(code))return 409;
  if(/^(party_|invalid_party|insufficient_party_sigils|invalid_weekly|character_required|inventory_|profession_)/.test(code))return 400;
  return null;
@@ -183,12 +183,14 @@ export function makePartyEventController(services:GameplayServices){
    const id=uuid(eventId,'invalid_party_event_request');
    if(choice!==null&&choice!==undefined&&!['warrior','artisan','companion'].includes(choice as string))throw new GameplayError('invalid_party_event_reward_choice');
    if(professionSkill!==undefined&&typeof professionSkill!=='string')throw new GameplayError('profession_target_required');
-   const quote=await rpc<{status:string;pays?:boolean;bundle:PartyEventRewardBundle;sigils:number;state:GameState;revision:number}>(
+   const quote=await rpc<{status:string;pays?:boolean;paysXp?:boolean;bundle:PartyEventRewardBundle;sigils:number;state:GameState;revision:number}>(
     'party_event_reward_quote_server_v1',{p_account_id:accountId,p_event_id:id,p_choice:choice??null});
    if(quote.status==='granted')return {status:'already_claimed',bundle:quote.bundle,sigilsGranted:quote.sigils};
    // A test run beyond the week's paid ones shows its reward and pays nothing; the save stays as it is.
    if(quote.pays===false)return rpc<Row>('party_event_reward_close_unpaid_server_v1',{p_account_id:accountId,p_event_id:id});
-   const next=applyPartyEventReward(quote.state,quote.bundle,professionSkill as SkillId|undefined);
+   // XP opens levels and content and cannot be taken back, so a test that is refunded afterwards pays the rest without it.
+   const next=quote.paysXp===false?applyPartyEventReward(quote.state,{...quote.bundle,combatXp:0,skillXp:0})
+    :applyPartyEventReward(quote.state,quote.bundle,professionSkill as SkillId|undefined);
    return rpc<Row>('party_event_reward_commit_server_v1',{p_account_id:accountId,p_event_id:id,p_expected_revision:quote.revision,p_state:next});
   },
   /** Testers only: moves their test event along, or fights a finale or a trail encounter again. */

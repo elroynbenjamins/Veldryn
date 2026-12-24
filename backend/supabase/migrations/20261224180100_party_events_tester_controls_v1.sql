@@ -1,13 +1,15 @@
 -- Party Events: the owner's switches for testing and release, and what a tester can do to a test event.
 --
 -- Everything stays closed after this file: it only adds functions. The owner's functions are private
--- and run from the SQL editor (see docs/operations/party-events-tester-runbook.md):
---   private.party_event_tester_add_v1(who, note)     who is a character name or an account id
---   private.party_event_tester_remove_v1(who)
+-- and run from the SQL editor (see docs/operations/party-events-tester-runbook.md).
+-- WHO tests is the shared list of all hidden modes, chosen by character or party name
+-- (private.live_mode_testers_add_v1 and its family, 20261224165000). Here is only what is special to
+-- Party Events:
 --   private.party_event_testing_start_v1(days, goal_speed, paid_runs)   and   private.party_event_testing_stop_v1()
---   private.party_event_test_reset_v1(who)           gives up the party's test event
---   private.party_event_testing_overview_v1()        what is on, for how long, for how many
+--   private.party_event_test_reset_v1(characters, parties)   gives up the test events of these players
+--   private.party_event_testing_overview_v1()                what is on, for how long, for how many
 --   private.party_event_release_v1() / private.party_event_close_v1()
+--   private.live_mode_test_wipe_party_events_v1(accounts)    called by the refund of the shared list, never by hand
 -- A tester starts and restarts the event in the app; the server sizes its supplies there.
 begin;
 set local lock_timeout='5s';
@@ -17,38 +19,11 @@ do $check$ begin
   then raise exception 'party_events_live_service_v1_missing';end if;
 end $check$;
 
--- An account, from its id or from the exact name of one of its characters.
-create or replace function private.party_event_find_account_v1(p_who text)
-returns uuid language plpgsql stable security definer set search_path='' as $$
-declare v_ids uuid[];
-begin
-  if p_who is null or btrim(p_who)='' then raise exception 'TESTER_NAME_REQUIRED';end if;
-  if btrim(p_who) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
-    select array_agg(u.id) into v_ids from auth.users u where u.id=btrim(p_who)::uuid;
-  else
-    select array_agg(distinct c.account_id) into v_ids from public.characters c where lower(c.name)=lower(btrim(p_who));
-  end if;
-  if v_ids is null then raise exception 'TESTER_NOT_FOUND: %',p_who;end if;
-  if cardinality(v_ids)>1 then raise exception 'TESTER_NAME_NOT_UNIQUE: use the account id instead of %',p_who;end if;
-  return v_ids[1];
-end $$;
-
-create or replace function private.party_event_tester_add_v1(p_who text,p_note text default null)
-returns jsonb language plpgsql security definer set search_path='' as $$
-declare v_account uuid:=private.party_event_find_account_v1(p_who);
-begin
-  insert into private.party_event_testers_v1(account_id,note) values(v_account,p_note)
-  on conflict(account_id) do update set note=coalesce(excluded.note,private.party_event_testers_v1.note);
-  return jsonb_build_object('added',v_account,'testers',(select count(*) from private.party_event_testers_v1));
-end $$;
-create or replace function private.party_event_tester_remove_v1(p_who text)
-returns jsonb language plpgsql security definer set search_path='' as $$
-declare v_account uuid:=private.party_event_find_account_v1(p_who);
-begin
-  delete from private.party_event_testers_v1 where account_id=v_account;
-  return jsonb_build_object('removed',v_account,'testers',(select count(*) from private.party_event_testers_v1));
-end $$;
-
+-- How many accounts the shared list opens Party Events to now.
+create or replace function private.party_event_testers_v1()
+returns integer language sql stable security definer set search_path='' as $$
+  select coalesce((select jsonb_array_length(g->'accounts') from private.live_mode_gate_v1('party_events') g where g->>'mode'='accounts'),0);
+$$;
 create or replace function private.party_event_switches_v1(p_open boolean)
 returns void language plpgsql security definer set search_path='' as $$
 begin
@@ -58,66 +33,87 @@ begin
 end $$;
 
 -- Opens Party Events to the listed testers, as test events. Runs out by itself after p_days.
-create or replace function private.party_event_testing_start_v1(p_days integer,p_goal_speed integer default 60,p_paid_runs_per_week integer default 2)
+create or replace function private.party_event_testing_start_v1(p_days integer,p_goal_speed integer default 60,p_paid_runs_per_week integer default 10)
 returns jsonb language plpgsql security definer set search_path='' as $$
 begin
   if p_days is null or p_days not between 1 and 14 then raise exception 'TESTING_LASTS_1_TO_14_DAYS';end if;
   if p_goal_speed is null or p_goal_speed not between 1 and 240 then raise exception 'GOAL_SPEED_IS_1_TO_240';end if;
-  if p_paid_runs_per_week is null or p_paid_runs_per_week not between 0 and 10 then raise exception 'PAID_RUNS_ARE_0_TO_10';end if;
-  if exists(select 1 from private.party_event_audience_v1 where id=1 and everyone) then raise exception 'PARTY_EVENTS_ARE_OPEN_TO_EVERYONE';end if;
-  if not exists(select 1 from private.party_event_testers_v1) then raise exception 'ADD_A_TESTER_FIRST';end if;
+  if p_paid_runs_per_week is null or p_paid_runs_per_week not between 0 and 50 then raise exception 'PAID_RUNS_ARE_0_TO_50';end if;
+  if private.party_event_access_v1()='all' then raise exception 'PARTY_EVENTS_ARE_OPEN_TO_EVERYONE';end if;
+  if private.party_event_testers_v1()=0 then raise exception 'ADD_A_TESTER_FIRST: select * from private.live_mode_testers_add_v1(''Character'','''',''party_events'');';end if;
   update private.party_event_testing_v1 set enabled=true,expires_at=now()+make_interval(days=>p_days),goal_speed=p_goal_speed,
     paid_runs_per_week=p_paid_runs_per_week,updated_at=now() where id=1;
   perform private.party_event_switches_v1(true);
   return private.party_event_testing_overview_v1();
 end $$;
--- Ends testing. Every test event is closed; what testers already collected stays theirs. Party
--- Events close again for everybody, unless they are already open to all.
+-- Ends testing. Every test event is closed. What testers gained and spent is undone by the refund of the
+-- shared list, which can run before or after this. Party Events close again for everybody, unless they
+-- are already open to all.
 create or replace function private.party_event_testing_stop_v1()
 returns jsonb language plpgsql security definer set search_path='' as $$
 begin
   update private.party_event_testing_v1 set enabled=false,updated_at=now() where id=1;
   update private.party_weekly_event_instances_v2 set status='cancelled' where is_test and status<>'cancelled';
-  if not exists(select 1 from private.party_event_audience_v1 where id=1 and everyone) then perform private.party_event_switches_v1(false);end if;
+  if private.party_event_access_v1()<>'all' then perform private.party_event_switches_v1(false);end if;
   return private.party_event_testing_overview_v1();
 end $$;
--- Gives up the test event of the party this tester is in. The next one starts clean, in the app.
-create or replace function private.party_event_test_reset_v1(p_who text)
+-- Gives up the test events these players are in, by character names and party names with commas, as in
+-- the shared list. The next one starts clean, in the app. It refunds nothing.
+create or replace function private.party_event_test_reset_v1(p_characters text,p_parties text default '')
 returns jsonb language plpgsql security definer set search_path='' as $$
-declare v_account uuid:=private.party_event_find_account_v1(p_who);v_count integer;
+declare v_accounts uuid[];v_count integer;
 begin
+  if btrim(coalesce(p_characters,'')||coalesce(p_parties,''))='' then raise exception 'NO_NAMES: give at least one character or party name';end if;
+  v_accounts:=private.live_mode_test_pick_v1(p_characters,p_parties,array['party_events']);
   update private.party_weekly_event_instances_v2 i set status='cancelled' where i.is_test and i.status<>'cancelled'
-    and exists(select 1 from private.party_weekly_event_members_v2 m where m.event_id=i.id and m.account_id=v_account);
+    and exists(select 1 from private.party_weekly_event_members_v2 m where m.event_id=i.id and m.account_id=any(v_accounts));
   get diagnostics v_count=row_count;
   return jsonb_build_object('reset',v_count);
 end $$;
 create or replace function private.party_event_testing_overview_v1()
 returns jsonb language sql stable security definer set search_path='' as $$
-  select jsonb_build_object('openToEveryone',(select everyone from private.party_event_audience_v1 where id=1),
+  select jsonb_build_object('openToEveryone',private.party_event_access_v1()='all','access',private.party_event_access_v1(),
     'partyEventsOn',(select enabled from private.party_weekly_event_gate_v2 where id=1),
     'rankingsOn',(select enabled from private.party_event_leaderboard_gate_v2 where id=1),
     'sigilShopOn',(select enabled from public.party_sigil_shop_settings_v1 where singleton),
     'testingOn',private.party_event_testing_on_v1(),'testingUntil',s.expires_at,'goalSpeed',s.goal_speed,'paidRunsPerWeek',s.paid_runs_per_week,
-    'testers',(select count(*) from private.party_event_testers_v1),
+    'testers',private.party_event_testers_v1(),
     'runningTestEvents',(select count(*) from private.party_weekly_event_instances_v2 where is_test and status='active'),
     'runningRealEvents',(select count(*) from private.party_weekly_event_instances_v2 where not is_test and status='active'))
   from private.party_event_testing_v1 s where s.id=1;
 $$;
--- The real release: testing ends first, then the event opens to all players.
+-- The real release. The shared list decides who is in, so it goes first: it refuses until the test is finished
+-- and refunded (private.live_mode_test_finish_v1, then private.live_mode_open_for_everyone_v1).
 create or replace function private.party_event_release_v1()
 returns jsonb language plpgsql security definer set search_path='' as $$
 begin
+  if private.party_event_access_v1()<>'all' then
+    raise exception 'OPEN_THE_LIST_FIRST: select private.live_mode_open_for_everyone_v1(''party_events'');';end if;
   perform private.party_event_testing_stop_v1();
-  update private.party_event_audience_v1 set everyone=true,updated_at=now() where id=1;
   perform private.party_event_switches_v1(true);
   return private.party_event_testing_overview_v1();
 end $$;
--- Closes everything for everyone. Events, rewards and Sigils are kept and continue when it reopens.
+-- Switches everything off for everyone, after the release too. Events, rewards and Sigils are kept and
+-- continue when it is opened again with the release or the testing function.
 create or replace function private.party_event_close_v1()
 returns jsonb language plpgsql security definer set search_path='' as $$
 begin
-  update private.party_event_audience_v1 set everyone=false,updated_at=now() where id=1;
-  return private.party_event_testing_stop_v1();
+  perform private.party_event_testing_stop_v1();
+  perform private.party_event_switches_v1(false);
+  return private.party_event_testing_overview_v1();
+end $$;
+
+-- Deletes events with everything that belongs to them.
+create or replace function private.party_event_delete_events_v1(p_ids uuid[])
+returns void language plpgsql security invoker set search_path='' as $$
+begin
+  delete from private.party_event_boss_leaderboard_entries_v2 where event_id=any(p_ids);
+  delete from private.party_weekly_event_reward_entitlements_v2 where event_id=any(p_ids);
+  delete from private.party_event_boss_results_v2 where event_id=any(p_ids);
+  delete from private.party_event_boss_loadouts_v2 where event_id=any(p_ids);
+  delete from private.party_weekly_event_activity_receipts_v2 where event_id=any(p_ids);
+  delete from private.party_weekly_event_supply_receipts_v2 where event_id=any(p_ids);
+  delete from private.party_weekly_event_instances_v2 where id=any(p_ids);
 end $$;
 -- Clears finished test events and their rankings. The list of paid test runs is kept.
 create or replace function private.party_event_test_purge_v1()
@@ -126,15 +122,65 @@ declare v_ids uuid[];
 begin
   if private.party_event_testing_on_v1() then raise exception 'TURN_TESTING_OFF_FIRST';end if;
   select coalesce(array_agg(id),'{}') into v_ids from private.party_weekly_event_instances_v2 where is_test;
-  delete from private.party_event_boss_leaderboard_entries_v2 where event_id=any(v_ids);
-  delete from private.party_weekly_event_reward_entitlements_v2 where event_id=any(v_ids);
-  delete from private.party_event_boss_results_v2 where event_id=any(v_ids);
-  delete from private.party_event_boss_loadouts_v2 where event_id=any(v_ids);
-  delete from private.party_weekly_event_activity_receipts_v2 where event_id=any(v_ids);
-  delete from private.party_weekly_event_supply_receipts_v2 where event_id=any(v_ids);
-  delete from private.party_weekly_event_instances_v2 where id=any(v_ids);
+  perform private.party_event_delete_events_v1(v_ids);
   return jsonb_build_object('removed',cardinality(v_ids));
 end $$;
+
+-- The cleanup the refund of a test calls, one account at a time, with that account's saved game locked
+-- (see 20261224165000). It removes everything these accounts have in Party Events, and gives back the name
+-- style they wore. It never touches a save, a purse or the test ledger: supplies a tester delivered and
+-- Sigil shop goods are in the ledger, and the refund itself takes care of them.
+-- Before the release every Party Event belongs to testers, so nothing of a player can be in here; once
+-- it is open to everyone this refuses, whatever the list says.
+create or replace function private.live_mode_test_wipe_party_events_v1(p_accounts uuid[])
+returns jsonb language plpgsql security invoker set search_path='' as $$
+declare v_events uuid[];v_gone uuid[];v_styles integer:=0;v_rows integer;v_sigils bigint;
+begin
+  if exists(select 1 from public.ops_remote_config where config_key=private.live_mode_key_v1('party_events')
+    and private.live_mode_gate_value_v1(current_value)->>'mode'='all') then raise exception 'PARTY_EVENTS_ARE_RELEASED';end if;
+  -- An event that is still running cannot go on without them: the others start a new one.
+  select coalesce(array_agg(x.id),'{}') into v_events from (select i.id from private.party_weekly_event_instances_v2 i
+    where exists(select 1 from private.party_weekly_event_members_v2 m where m.event_id=i.id and m.account_id=any(p_accounts)) order by i.id for update) x;
+  update private.party_weekly_event_instances_v2 set status='cancelled' where id=any(v_events) and status='active';
+  delete from private.party_weekly_event_reward_entitlements_v2 where account_id=any(p_accounts);
+  delete from private.party_event_boss_loadouts_v2 where account_id=any(p_accounts);
+  delete from private.party_weekly_event_activity_receipts_v2 where account_id=any(p_accounts);
+  delete from private.party_weekly_event_supply_receipts_v2 where account_id=any(p_accounts);
+  delete from private.party_weekly_event_ballots_v2 where account_id=any(p_accounts);
+  delete from private.party_event_contract_shares_v1 where account_id=any(p_accounts);
+  delete from private.party_event_contract_receipts_v1 where account_id=any(p_accounts);
+  delete from private.party_event_play_coverage_v1 where account_id=any(p_accounts);
+  delete from private.party_event_path_ballots_v1 where account_id=any(p_accounts);
+  delete from private.party_event_test_payouts_v1 where account_id=any(p_accounts);
+  delete from private.party_event_honours_v1 where account_id=any(p_accounts);
+  delete from private.party_weekly_event_members_v2 where account_id=any(p_accounts);
+  -- The last one out takes the event and its ranking along.
+  select coalesce(array_agg(e),'{}') into v_gone from unnest(v_events) e where not exists(select 1 from private.party_weekly_event_members_v2 m where m.event_id=e);
+  perform private.party_event_delete_events_v1(v_gone);
+
+  select coalesce(sum(balance),0) into v_sigils from public.party_sigil_wallets_v1 where account_id=any(p_accounts);
+  delete from public.party_sigil_ledger_v1 where account_id=any(p_accounts);
+  delete from public.party_sigil_shop_receipts_v1 where account_id=any(p_accounts);
+  delete from public.party_sigil_wallets_v1 where account_id=any(p_accounts);
+  -- Ownership goes first: a style being put on right now holds the owned row, and this waits for it.
+  delete from public.party_sigil_owned_name_styles_v1 where account_id=any(p_accounts);
+  -- A Sigil style that is still worn makes way for the one from before. A style chosen since stays.
+  update public.player_name_styles_v1 n set mode=b.style->>'mode',solid_color=b.style->>'solid_color',animation=b.style->>'animation',
+    gradient_colors=array(select jsonb_array_elements_text(b.style->'gradient_colors')),updated_at=now()
+  from private.party_sigil_name_style_before_v1 b where b.account_id=n.account_id and n.account_id=any(p_accounts) and b.style is not null
+    and private.party_sigil_wears_style_v1(n.mode,n.solid_color,n.gradient_colors);
+  get diagnostics v_rows=row_count;v_styles:=v_rows;
+  delete from public.player_name_styles_v1 n using private.party_sigil_name_style_before_v1 b where b.account_id=n.account_id and n.account_id=any(p_accounts)
+    and b.style is null and private.party_sigil_wears_style_v1(n.mode,n.solid_color,n.gradient_colors);
+  get diagnostics v_rows=row_count;v_styles:=v_styles+v_rows;
+  delete from private.party_sigil_name_style_before_v1 where account_id=any(p_accounts);
+  return jsonb_build_object('events',cardinality(v_events),'unspentSigils',v_sigils,'nameStyles',v_styles);
+end $$;
+-- Is this what one of the Sigil name styles looks like?
+create or replace function private.party_sigil_wears_style_v1(p_mode text,p_solid text,p_gradient text[])
+returns boolean language sql stable security invoker set search_path='' as $$
+  select exists(select 1 from public.party_sigil_name_styles_v1 s where s.mode=p_mode and s.colors=case when p_mode='solid' then array[p_solid] else p_gradient end);
+$$;
 
 -- Moves a running test event forward through its week by moving its dates back. Nothing else in the
 -- event knows about testing time: every rule still compares the same dates with the real clock.
@@ -174,6 +220,9 @@ begin
     update private.party_weekly_event_instances_v2 set status='cancelled' where id=p_event_id;
     return jsonb_build_object('action',p_action,'eventId',p_event_id);
   end if;
+  -- As often as wanted, for as long as the list says that attempts are unlimited.
+  if p_action in ('finale_again','encounter_again') and private.live_mode_testing_v1('party_events',p_account_id)->'unlimitedAttempts' is distinct from 'true'::jsonb
+  then raise exception 'PARTY_EVENT_TEST_CLOSED';end if;
   if p_action='finale_again' then
     if v_event.status<>'completed' then raise exception 'PARTY_EVENT_TEST_NO_FINALE';end if;
     delete from private.party_event_boss_leaderboard_entries_v2 where event_id=p_event_id;
@@ -217,9 +266,9 @@ begin
   return jsonb_build_object('action',p_action,'eventId',p_event_id);
 end $$;
 
-revoke all on function private.party_event_find_account_v1(text),private.party_event_tester_add_v1(text,text),private.party_event_tester_remove_v1(text),
-  private.party_event_switches_v1(boolean),private.party_event_testing_start_v1(integer,integer,integer),private.party_event_testing_stop_v1(),
-  private.party_event_test_reset_v1(text),private.party_event_testing_overview_v1(),private.party_event_release_v1(),private.party_event_close_v1(),
+revoke all on function private.party_event_testers_v1(),private.party_event_delete_events_v1(uuid[]),private.live_mode_test_wipe_party_events_v1(uuid[]),
+  private.party_sigil_wears_style_v1(text,text,text[]),private.party_event_switches_v1(boolean),private.party_event_testing_start_v1(integer,integer,integer),private.party_event_testing_stop_v1(),
+  private.party_event_test_reset_v1(text,text),private.party_event_testing_overview_v1(),private.party_event_release_v1(),private.party_event_close_v1(),
   private.party_event_test_purge_v1(),private.party_event_test_shift_v1(uuid,interval) from public,anon,authenticated,service_role;
 revoke all on function public.party_event_test_action_server_v1(uuid,uuid,text,integer) from public,anon,authenticated;
 grant execute on function public.party_event_test_action_server_v1(uuid,uuid,text,integer) to service_role;

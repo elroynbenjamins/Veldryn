@@ -1,0 +1,41 @@
+name: Testers and refunds of hidden modes
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+on:
+  pull_request:
+    paths:
+      - 'backend/online/tester-gate-v1.ts'
+      - 'backend/online/live-mode-test-ledger-v1.ts'
+      - 'backend/online/world-boss-runtime-live-v112.ts'
+      - 'backend/supabase/migrations/20261224165000_live_mode_testers_v1.sql'
+      - 'backend/supabase/release-candidates/live_mode_testers_v1.rollback.sql'
+      - 'backend/tests/live-mode-testers*'
+      - 'backend/tests/fixtures/live-mode-testers-schema.sql'
+      - 'apps/mobile/src/core/equipment-enhancement.ts'
+      - 'apps/mobile/src/core/types.ts'
+      - 'tools/generate-live-mode-upgrade-costs-v1.mjs'
+      - '.github/workflows/live-mode-testers.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm --dir backend install --frozen-lockfile
+      - run: pnpm --dir apps/mobile install --frozen-lockfile
+      - name: Names, rights, ledger, refund and races
+        run: PG_BIN="$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)" pnpm --dir backend test:live-mode-testers

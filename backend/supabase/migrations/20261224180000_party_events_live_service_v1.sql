@@ -7,7 +7,7 @@
 --   4. Service-role entry points for the co-op Edge function, and the minute tick.
 --
 -- Nothing here switches the feature on. Three independent switches stay FALSE, and with the gate
--- on the event is still open to testers only (private.party_event_audience_v1, further down):
+-- on the event is still open only to whom the shared list of hidden modes names (20261224165000):
 --   private.party_weekly_event_gate_v2, private.party_event_leaderboard_gate_v2 and
 --   public.party_sigil_shop_settings_v1. Every function below is service_role only, except the
 --   two name-style functions a signed-in player calls for their own account.
@@ -23,6 +23,8 @@ begin
   if to_regprocedure('private.party_event_reward_choose_v2(uuid,uuid,text)') is null
     or to_regclass('private.party_event_boss_leaderboard_entries_v2') is null then
     raise exception 'party_events_foundation_missing';end if;
+  if to_regprocedure('private.live_mode_test_record_save_v1(text,text,uuid,text,jsonb,jsonb)') is null
+  then raise exception 'party_events_need_live_mode_testers_v1';end if;
   if exists(select 1 from private.party_weekly_event_gate_v2 where enabled) then
     raise exception 'party_events_must_be_closed_first';end if;
   -- On the live project, the functions replaced below must still be the ones this file was written
@@ -40,34 +42,26 @@ end $check$;
 
 -- ---------------------------------------------------------------------------------------------
 -- Who the event is open for.
--- The gate (private.party_weekly_event_gate_v2) switches the machinery on. The audience decides who
--- sees it: only the accounts in private.party_event_testers_v1 until 'everyone' is set. So turning
--- the gate on opens Party Events to nobody but testers; release is
---   update private.party_event_audience_v1 set everyone=true;
--- For anyone outside the audience the status says "not released" (the app then shows nothing), and
--- planning, starting and joining an event are refused. Nothing else can be reached without an event.
+-- The gate (private.party_weekly_event_gate_v2) switches the machinery on. Who sees it is decided in
+-- one place for all hidden modes, the settings row feature.party_events_weekly.live, which the owner
+-- fills by character or party name (private.live_mode_testers_add_v1, migration 20261224165000).
+-- For anyone else the status says "not released" (the app then shows nothing), and planning,
+-- starting and joining an event are refused. Nothing else can be reached without an event.
 -- ---------------------------------------------------------------------------------------------
-create table if not exists private.party_event_audience_v1(
-  id smallint primary key default 1 check(id=1),
-  everyone boolean not null default false,
-  updated_at timestamptz not null default now()
-);
-insert into private.party_event_audience_v1(id,everyone) values(1,false) on conflict(id) do nothing;
-create table if not exists private.party_event_testers_v1(
-  account_id uuid primary key references auth.users(id) on delete cascade,
-  note text,
-  added_at timestamptz not null default now()
-);
-alter table private.party_event_audience_v1 enable row level security;
-alter table private.party_event_testers_v1 enable row level security;
-revoke all on private.party_event_audience_v1,private.party_event_testers_v1 from public,anon,authenticated;
+-- 'all' once released, 'accounts' while only the listed testers are in, 'closed' otherwise.
+create or replace function private.party_event_access_v1()
+returns text language sql stable security definer set search_path='' as $$
+  select coalesce((select g->>'mode' from private.live_mode_gate_v1('party_events') g),'closed');
+$$;
+revoke all on function private.party_event_access_v1() from public,anon,authenticated;
 
 -- ---------------------------------------------------------------------------------------------
 -- Test events. Testers can start an event in any week, run through it in an evening and fight the
 -- finale as often as they like. The database decides it, never the app: a test event needs the gate,
--- the testing switch before its end date, a listed tester, and an audience that is NOT everyone.
--- Opening Party Events to everyone therefore always ends testing. The switch is worked with the
--- functions of 20261224180100.
+-- the testing switch before its end date, and a listed tester. Opening Party Events to everyone
+-- therefore always ends testing. The switch is worked with the functions of 20261224180100.
+-- Whatever a test gives or takes is written to the test ledger in the same transaction, and undone
+-- by private.live_mode_test_refund_v1 (save) and private.live_mode_test_wipe_party_events_v1 (here).
 -- ---------------------------------------------------------------------------------------------
 create table if not exists private.party_event_testing_v1(
   id smallint primary key default 1 check(id=1),
@@ -75,7 +69,7 @@ create table if not exists private.party_event_testing_v1(
   -- Testing always runs out by itself: fourteen days at most.
   expires_at timestamptz,
   goal_speed smallint not null default 60 check(goal_speed between 1 and 240),
-  paid_runs_per_week smallint not null default 2 check(paid_runs_per_week between 0 and 10),
+  paid_runs_per_week smallint not null default 10 check(paid_runs_per_week between 0 and 50),
   updated_at timestamptz not null default now(),
   check(not enabled or (expires_at is not null and expires_at<=updated_at+interval '14 days'))
 );
@@ -95,13 +89,14 @@ alter table private.party_event_testing_v1 enable row level security;
 alter table private.party_event_test_payouts_v1 enable row level security;
 revoke all on private.party_event_testing_v1,private.party_event_test_payouts_v1 from public,anon,authenticated;
 
+-- The gate is looked at first: while it is off, no other row is read for anybody.
 create or replace function private.party_event_open_for_v1(p_account_id uuid)
 returns boolean language sql stable security definer set search_path='' as $$
-  select exists(select 1 from private.party_weekly_event_gate_v2 where id=1 and enabled)
-    and (exists(select 1 from private.party_event_audience_v1 where id=1 and everyone)
-      -- Once testing has run past its end date the testers are outside again too, at that very moment.
-      or (exists(select 1 from private.party_event_testers_v1 where account_id=p_account_id)
-        and not exists(select 1 from private.party_event_testing_v1 where id=1 and enabled and expires_at<=now())));
+  select case when not exists(select 1 from private.party_weekly_event_gate_v2 where id=1 and enabled) then false
+    when not private.live_mode_allows_v1('party_events',p_account_id) then false
+    -- Once testing has run past its end date the testers are outside again too, at that very moment.
+    when exists(select 1 from private.party_event_testing_v1 where id=1 and enabled and expires_at<=now()) then private.party_event_access_v1()='all'
+    else true end;
 $$;
 revoke all on function private.party_event_open_for_v1(uuid) from public,anon,authenticated;
 grant execute on function private.party_event_open_for_v1(uuid) to service_role;
@@ -109,12 +104,18 @@ create or replace function private.party_event_testing_on_v1()
 returns boolean language sql stable security definer set search_path='' as $$
   select exists(select 1 from private.party_weekly_event_gate_v2 where id=1 and enabled)
     and exists(select 1 from private.party_event_testing_v1 where id=1 and enabled and expires_at>now())
-    and not exists(select 1 from private.party_event_audience_v1 where id=1 and everyone);
+    and private.party_event_access_v1()='accounts';
 $$;
 create or replace function private.party_event_testing_for_v1(p_account_id uuid)
 returns boolean language sql stable security definer set search_path='' as $$
-  select private.party_event_testing_on_v1() and exists(select 1 from private.party_event_testers_v1 where account_id=p_account_id);
+  select private.party_event_testing_on_v1() and private.live_mode_allows_v1('party_events',p_account_id);
 $$;
+-- XP opens levels, points and content and cannot be taken back, so a test that is refunded pays none.
+create or replace function private.party_event_pays_xp_v1(p_account_id uuid)
+returns boolean language sql stable security definer set search_path='' as $$
+  select private.live_mode_testing_v1('party_events',p_account_id)->'refundable' is distinct from 'true'::jsonb;
+$$;
+revoke all on function private.party_event_pays_xp_v1(uuid) from public,anon,authenticated;
 create or replace function private.party_event_test_week_v1()
 returns date language sql stable set search_path='' as $$ select date_trunc('week',now() at time zone 'UTC')::date $$;
 -- How many test runs of this week can still pay this account.
@@ -257,6 +258,15 @@ create table if not exists public.party_sigil_owned_name_styles_v1(
   primary key(account_id,style_id)
 );
 
+-- What a tester wore before putting on their first Sigil name style, so that the end of the test can
+-- put it back. style is null when they had none. Empty after the release.
+create table if not exists private.party_sigil_name_style_before_v1(
+  account_id uuid primary key references auth.users(id) on delete cascade,
+  style jsonb,
+  noted_at timestamptz not null default now()
+);
+alter table private.party_sigil_name_style_before_v1 enable row level security;
+revoke all on private.party_sigil_name_style_before_v1 from public,anon,authenticated;
 create table if not exists public.party_sigil_shop_catalogue_v1(
   offer_id text primary key check(offer_id ~ '^psigil_[a-z0-9_]{1,80}$'),
   name text not null,
@@ -431,6 +441,7 @@ declare
   v_reward text;
   v_count integer;
   v_stored text:='account';
+  v_before jsonb;
 begin
   if p_account_id is null or p_offer_id is null or p_request_id is null
     or p_offer_id !~ '^psigil_[a-z0-9_]{1,80}$' or p_request_id !~ '^[a-zA-Z0-9_-]{8,128}$'
@@ -457,6 +468,7 @@ begin
   insert into public.party_sigil_wallets_v1(account_id) values(p_account_id) on conflict(account_id) do nothing;
   select balance into v_balance from public.party_sigil_wallets_v1 where account_id=p_account_id for update;
   if v_balance<v_offer.price then raise exception 'insufficient_party_sigils';end if;
+  v_before:=v_game.state;
 
   v_account:=coalesce(v_game.state->'account','{}'::jsonb);
   if jsonb_typeof(v_account)<>'object' then raise exception 'invalid_game_account';end if;
@@ -512,9 +524,11 @@ begin
       'obtainedAtMs',floor(extract(epoch from clock_timestamp())*1000)),true),true);
   end if;
 
-  update public.online_game_states
-  set state=jsonb_set(v_game.state,'{account}',v_account,true),revision=revision+1,updated_at=clock_timestamp()
-  where account_id=p_account_id;
+  v_game.state:=jsonb_set(v_game.state,'{account}',v_account,true);
+  update public.online_game_states set state=v_game.state,revision=revision+1,updated_at=clock_timestamp() where account_id=p_account_id;
+  -- For testers only; for everyone else these two do nothing.
+  perform private.live_mode_test_record_save_v1('party_events','sigil-shop',p_account_id,'shop:'||p_request_id,v_before,v_game.state);
+  perform private.live_mode_test_note_v1('party_events','sigil-shop',p_account_id,'shop:'||p_request_id,'party_sigils',-v_offer.price);
   v_balance:=v_balance-v_offer.price;
   update public.party_sigil_wallets_v1 set balance=v_balance,updated_at=clock_timestamp() where account_id=p_account_id;
   insert into public.party_sigil_ledger_v1(account_id,source_key,kind,amount,balance_after)
@@ -537,8 +551,12 @@ begin
   if v_uid is null then raise exception 'AUTH_REQUIRED';end if;
   select s.* into v_style from public.party_sigil_name_styles_v1 s
   join public.party_sigil_owned_name_styles_v1 o on o.style_id=s.style_id and o.account_id=v_uid
-  where s.style_id=p_style_id;
+  where s.style_id=p_style_id for share of o;
   if not found then raise exception 'NAME_STYLE_NOT_OWNED';end if;
+  if private.live_mode_testing_v1('party_events',v_uid)->'refundable'='true'::jsonb then
+    insert into private.party_sigil_name_style_before_v1(account_id,style)
+    values(v_uid,(select to_jsonb(n) from public.player_name_styles_v1 n where n.account_id=v_uid)) on conflict(account_id) do nothing;
+  end if;
   insert into public.player_name_styles_v1(account_id,mode,solid_color,gradient_colors,animation,updated_at)
   values(v_uid,v_style.mode,case when v_style.mode='solid' then v_style.colors[1] end,
     case when v_style.mode='gradient' then v_style.colors else '{}'::text[] end,
@@ -670,6 +688,7 @@ begin
   select gold into v_wallet from public.character_wallets where character_id=v_game.character_id;
   return jsonb_build_object('status',v_reward.status,'bundle',v_reward.reward_payload,'difficulty',v_event.difficulty,'pays',v_pays,
     'sigils',coalesce(v_reward.sigils_granted,private.party_event_reward_sigils_v1(v_event.difficulty,v_reward.boss_reward_band,v_reward.participation_only)),
+    'paysXp',private.party_event_pays_xp_v1(p_account_id),
     'state',v_game.state,'revision',v_game.revision,'characterId',v_game.character_id,'walletGold',v_wallet);
 end $$;
 revoke all on function public.party_event_reward_quote_server_v1(uuid,uuid,text) from public,anon,authenticated;
@@ -692,7 +711,7 @@ declare
   v_sigils integer;
   v_balance bigint;
 begin
-  if not exists(select 1 from private.party_weekly_event_gate_v2 where id=1 and enabled) then raise exception 'PARTY_WEEKLY_EVENTS_DISABLED';end if;
+  if not private.party_event_open_for_v1(p_account_id) then raise exception 'PARTY_WEEKLY_EVENTS_DISABLED';end if;
   if p_account_id is null or p_event_id is null or p_expected_revision is null
     or p_state is null or jsonb_typeof(p_state)<>'object' or octet_length(p_state::text)>8388608
   then raise exception 'PARTY_EVENT_INVALID_CLAIM';end if;
@@ -737,8 +756,11 @@ begin
     where id=v_game.character_id and account_id=p_account_id and gold=v_saved_gold;
     if not found then raise exception 'PARTY_EVENT_REWARD_CHARACTER_GOLD_MISMATCH';end if;
   end if;
+  -- For testers only. It refuses a reward with XP, which could not be taken back.
+  perform private.live_mode_test_record_save_v1('party_events',p_event_id::text,p_account_id,'reward:'||p_event_id::text,v_game.state,p_state);
   v_sigils:=private.party_event_reward_sigils_v1(v_event.difficulty,v_reward.boss_reward_band,v_reward.participation_only);
   v_balance:=private.party_sigil_credit_v1(p_account_id,'event:'||p_event_id::text,v_sigils);
+  perform private.live_mode_test_note_v1('party_events',p_event_id::text,p_account_id,'reward:'||p_event_id::text,'party_sigils',v_sigils);
   update private.party_weekly_event_reward_entitlements_v2
   set status='granted',granted_at=now(),sigils_granted=v_sigils where id=v_reward.id;
   return jsonb_build_object('status','claimed','bundle',v_reward.reward_payload,'sigilsGranted',v_sigils,
@@ -1017,7 +1039,7 @@ declare
   v_paid boolean;
 begin
   if p_account_id is null then raise exception 'invalid_account';end if;
-  -- Open for this account: the gate is on and the account is in the audience (testers, or everyone).
+  -- Open for this account: the gate is on and the shared list lets the account in (testers, or everyone).
   v_enabled:=private.party_event_open_for_v1(p_account_id);
   select enabled into v_boards from private.party_event_leaderboard_gate_v2 where id=1;
   v_boards:=coalesce(v_boards,false) and v_enabled;
@@ -1038,7 +1060,9 @@ begin
       'partySize',(select count(*) from public.party_members where party_id=v_party.id and left_at is null)) end,
     -- Only a listed tester sees this, and only while testing is on.
     'test',case when v_testing then (select jsonb_build_object('until',s.expires_at,'goalSpeed',s.goal_speed,
-      'paidRunsPerWeek',s.paid_runs_per_week,'paidRunsLeft',private.party_event_test_paid_left_v1(p_account_id))
+      'paidRunsPerWeek',s.paid_runs_per_week,'paidRunsLeft',private.party_event_test_paid_left_v1(p_account_id),
+      -- True: what the test gives and takes is undone afterwards, and it pays no XP.
+      'refundable',not private.party_event_pays_xp_v1(p_account_id))
       from private.party_event_testing_v1 s where s.id=1) end);
   if not coalesce(v_enabled,false) then return v_out||jsonb_build_object('event',null);end if;
 
@@ -1335,6 +1359,7 @@ declare
   v_left integer:=p_quantity;
   v_have integer;
   v_take integer;
+  v_before jsonb;
 begin
   if not private.party_event_open_for_v1(p_account_id) then raise exception 'PARTY_WEEKLY_EVENTS_DISABLED';end if;
   if p_account_id is null or p_order_id is null or p_quantity is null or p_quantity<1 or p_quantity>20000
@@ -1345,6 +1370,10 @@ begin
     if v_receipt.order_id<>p_order_id or v_receipt.quantity<>p_quantity then raise exception 'PARTY_EVENT_DONATION_REQUEST_CONFLICT';end if;
     return jsonb_build_object('alreadyProcessed',true,'orderId',p_order_id,'quantity',p_quantity);
   end if;
+  -- The saved game first, then the event and its order: the order every writer of a save keeps to, the refund of a test too.
+  select * into v_game from public.online_game_states where account_id=p_account_id for update;
+  if not found or v_game.state is null or v_game.character_id is null then raise exception 'PARTY_EVENT_CHARACTER_REQUIRED';end if;
+  v_before:=v_game.state;
   select i.* into v_event from private.party_weekly_event_instances_v2 i
   where i.id=(select o.event_id from private.party_weekly_event_supply_orders_v2 o where o.id=p_order_id) for update;
   if not found then raise exception 'PARTY_EVENT_SUPPLY_NOT_FOUND';end if;
@@ -1357,8 +1386,6 @@ begin
   then raise exception 'PARTY_EVENT_MEMBERSHIP_REQUIRED';end if;
   if v_order.donated_quantity+p_quantity>v_order.target_quantity then raise exception 'PARTY_EVENT_SUPPLY_TARGET_EXCEEDED';end if;
 
-  select * into v_game from public.online_game_states where account_id=p_account_id for update;
-  if not found or v_game.state is null or v_game.character_id is null then raise exception 'PARTY_EVENT_CHARACTER_REQUIRED';end if;
   v_locked:=coalesce(v_game.state#>'{settings,lockedItemIds}','[]'::jsonb);
   if jsonb_typeof(v_locked)<>'array' then raise exception 'PARTY_EVENT_INVALID_INVENTORY';end if;
   if v_locked ? v_order.item_id then raise exception 'PARTY_EVENT_ITEM_LOCKED';end if;
@@ -1383,6 +1410,7 @@ begin
   end loop;
   if v_left>0 then raise exception 'PARTY_EVENT_INSUFFICIENT_ITEMS';end if;
   update public.online_game_states set state=v_game.state,revision=revision+1,updated_at=now() where account_id=p_account_id;
+  perform private.live_mode_test_record_save_v1('party_events',v_event.id::text,p_account_id,'supply:'||p_request_key,v_before,v_game.state);
   insert into private.party_weekly_event_supply_receipts_v2(event_id,order_id,account_id,request_key,item_id,quantity)
   values(v_event.id,p_order_id,p_account_id,p_request_key,v_order.item_id,p_quantity);
   update private.party_weekly_event_supply_orders_v2 set donated_quantity=donated_quantity+p_quantity where id=p_order_id;
@@ -2233,10 +2261,11 @@ declare
 begin
   if not exists(select 1 from private.party_weekly_event_gate_v2 where id=1 and enabled) then return jsonb_build_object('skipped',true);end if;
   -- Testing that ran out closes everything it had opened; an event opened to everyone ends every test event.
+  -- Closed with private.live_mode_close_v1: everything waits as it is until it opens again.
+  if private.party_event_access_v1()='closed' then return jsonb_build_object('skipped',true,'closed',true);end if;
   if not private.party_event_testing_on_v1() then
     update private.party_weekly_event_instances_v2 set status='cancelled' where is_test and status='active';
-    if exists(select 1 from private.party_event_testing_v1 where id=1 and enabled)
-      and not exists(select 1 from private.party_event_audience_v1 where id=1 and everyone) then
+    if private.party_event_access_v1()='accounts' and exists(select 1 from private.party_event_testing_v1 where id=1 and enabled) then
       update private.party_event_testing_v1 set enabled=false,updated_at=now() where id=1;
       update private.party_weekly_event_gate_v2 set enabled=false,updated_at=now() where id=1;
       update private.party_event_leaderboard_gate_v2 set enabled=false,updated_at=now() where id=1;

@@ -32,6 +32,7 @@
     "test:live-pacing": "tsc -p tsconfig.online.json && node dist/online/backend/online/tests/live-pacing.js",
     "test:dungeon-variety": "tsc -p tsconfig.online.json && node dist/online/backend/online/tests/dungeon-variety.js",
     "test:event-expedition-online": "tsc -p tsconfig.online.json && node dist/online/backend/online/tests/event-expedition-runtime.js",
+    "test:live-mode-testers": "tsc -p tsconfig.online.json && node dist/online/backend/online/tests/tester-gate-v1.js && node ../tools/generate-live-mode-upgrade-costs-v1.mjs --check && node tests/live-mode-testers.mjs && bash tests/live-mode-testers-concurrency.sh",
     "test:world-boss": "tsc -p tsconfig.online.json && node dist/online/backend/online/tests/world-boss-gate-v112.js && node dist/online/backend/online/tests/world-boss-balance-v112.js && node dist/online/backend/online/tests/world-boss-service-v112.js && node dist/online/backend/online/tests/world-boss-season-v112.js && node tests/world-boss-postgres-v110.mjs && node tests/world-boss-live-runtime-v112.mjs && node tests/world-boss-account-deletion-v110.mjs && node tests/world-boss-create-event-v112.mjs && node dist/online/backend/online/tests/world-boss-loadout-v112.js && node dist/online/backend/online/tests/world-boss-sizing-v112.js && node tests/world-boss-sizing-sql-v112.mjs",
     "test:world-boss:shared": "tsc -p tsconfig.world-boss-shared.json && node .world-boss-shared-build/server/combat/v2/__tests__/world-boss-shared-engine-review.js",
     "smoke": "node dist/server/expeditions/__tests__/smoke.js",

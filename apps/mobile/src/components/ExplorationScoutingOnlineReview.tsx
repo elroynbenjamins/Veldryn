@@ -25,7 +25,7 @@ import {textB} from '../i18n/screen-copy-b';
 export function ExplorationScoutingOnlineReview({state,accountId=state.account.longTermAccountScopeId??'',nowMs=Date.now(),onGameplayRefresh,starterTutorial,productionReady=false}:{state:GameState;productionReady?:boolean;accountId?:string;nowMs?:number;onGameplayRefresh?:()=>void;starterTutorial?:{onCommand:(command:GameCommand)=>Promise<void>;onOpenCombat:()=>boolean}}){
  const C=useGameTheme(),language=useGameLanguage(),characterId=state.character?.id??'',s=useMemo(()=>styles(),[]);
  const scopeMatches=!!accountId&&state.account.longTermAccountScopeId===accountId&&!!characterId;
- const {snapshot:confirmedSnapshot,displaySnapshot,loadStatus,recovery,canRefresh,refresh,acceptSnapshot}=useScoutingStoryRecoveryReview({enabled:scopeMatches,accountId,characterId,quest:scopeMatches?{accountId,characterId,host:state}:undefined,nowMs});
+ const {snapshot:confirmedSnapshot,displaySnapshot,loadStatus,recovery,canRefresh,refresh,acceptSnapshot}=useScoutingStoryRecoveryReview({enabled:scopeMatches,accountId,characterId,quest:scopeMatches?{accountId,characterId,host:state}:undefined,nowMs,onGameplayRevisionChanged:onGameplayRefresh});
  const snapshot=confirmedSnapshot??displaySnapshot;
  const refreshing=loadStatus==='loading';
  const reload=()=>{if(canRefresh)refresh();};

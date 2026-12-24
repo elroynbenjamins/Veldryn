@@ -96,6 +96,8 @@ interface LoadedGame {combatPowerAdjustment?:unknown;frostfallRedeemWindow?:unkn
 const headers={'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info,x-app-version,x-app-platform,x-veldryn-snapshot-mode,x-veldryn-snapshot-token','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers});
 const hash=async(value:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))).map(b=>b.toString(16).padStart(2,'0')).join('');
+/** A fixed snake_case code is safe to log; every other message is not. */
+const rejectionCodeV2=(message:string)=>message.length<=96&&/^[a-z][a-z0-9]*(?:_[a-z0-9,]+)+$/.test(message)?message:undefined;
 function canonical(value:unknown):string{if(value===null||typeof value!=='object')return JSON.stringify(value);if(Array.isArray(value))return '['+value.map(canonical).join(',')+']';return '{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+canonical((value as Record<string,unknown>)[key])).join(',')+'}';}
 
 /** The same eligibility predicate protects both the GET hint and claim read. */
@@ -117,7 +119,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
  if(!['GET','POST'].includes(request.method))return json({error:'method_not_allowed'},405);
  const startedAt=Date.now();let telemetryCommandType:string|undefined;
- let failureStage='request_validation';
+ let failureStage='request_validation',rejectionCode:string|undefined,rejectionLogged=false;
  // Telemetry never decides the response. With a host hook it finishes after the reply is sent.
  const afterResponse=(work:Promise<unknown>):Promise<unknown>|undefined=>{if(!services.background)return work;services.background(work);return undefined;};
  const recordOutcome=(outcome:'committed'|'replayed'|'conflict'|'rejected'|'retryable_failure')=>{
@@ -348,14 +350,17 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
     // A semantic build error cannot authorize a new encounter. For an
     // automatic queue boundary defer it to the launch, which retains the
     // queued entry and previously earned rewards. Never swallow ownership,
-    // revision, database or unexpected runtime errors.
+    // revision, database or unexpected runtime errors. The compile stage reads
+    // nothing: whatever it refuses, the same retry would refuse again.
     const buildInvalid=/^choice_stats_(skill_selection(?:_|$)|budget_or_class$|node_identity$|disconnected_nodes$|invalid_stat$|skill_character_level_mismatch$)|^invalid_compact_(?:skill|support)_profile$/.test(reason);
-    if(!buildInvalid)throw error;
+    if(!buildInvalid&&failureStage!=='combat_tree_compile')throw error;
+    rejectionCode=rejectionCodeV2(reason);
     // These are deterministic, pre-commit semantic rejections, not a lost write.
     // A definitive 400 lets the existing mobile journal release this request;
     // the player can repair the saved build and issue a new command.
     if(explicitCombat)throw new GameplayError('Review Stats & Skills before starting combat.');
     if(!needsSolo)throw error;
+    console.warn('gameplay_combat_build_deferred',{command:command.type,reason:rejectionCode??'other:'+(await hash(reason)).slice(0,8)});rejectionCode=undefined;
     soloTree={activeFromMs:services.soloStatTreeAuthorityFromMs!,blockedReason:'Review Stats & Skills before starting queued combat.'};
    }
   }
@@ -389,7 +394,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    });
   }catch(e){
    const reason=soloHuntCheckpointReason(e);
-   if(reason)console.warn('gameplay_combat_checkpoint_rejected',{command:command.type,reason});
+   if(reason){console.warn('gameplay_combat_checkpoint_rejected',{command:command.type,reason});rejectionLogged=true;}
    throw new GameplayError(e instanceof Error?e.message:'invalid_command');
   }
   const skippedCompanionId=result.state.scoutingCustody?.skippedCompanionId;
@@ -440,5 +445,9 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   // Never emit raw RPC messages, command arguments, auth tokens or player data.
   const reason=/^(choice_stats_[a-z_]+|invalid_compact_(?:skill|support)_profile|unknown_recipe|unknown_gathering|unknown_monster|ultra_luxe_grant_projection_(?:missing|invalid))$/.test(message)?message:'unexpected';
   console.error('gameplay_retryable_failure',{command:telemetryCommandType??'read',stage:failureStage,reason});
+ }else if(status===400&&!rejectionLogged){
+  // One line per refused command. Only fixed codes are readable: any other
+  // message may name an item, a player or a balance, so it is logged as a hash.
+  console.warn('gameplay_command_rejected',{command:telemetryCommandType??'invalid',stage:failureStage,reason:rejectionCode??rejectionCodeV2(message)??'other:'+(await hash(message)).slice(0,8)});
  }await recordOutcome(conflict?'conflict':status===503?'retryable_failure':'rejected');return json({error:status===503?'Server temporarily unavailable. Retry the pending action.':message},status);}
 };}

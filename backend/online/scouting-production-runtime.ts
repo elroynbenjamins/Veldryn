@@ -33,7 +33,13 @@ export function createScoutingProductionRuntime(input:{pool:ScoutingPgPool;accou
   snapshot:async(a,c)=>{
    if(a!==input.accountId)throw Error('scouting_production_owner');
    let stage='migration';
-   try{await migrate(a);stage='snapshot';return await engine.snapshot(a,c);}
+   try{
+    const migrated=await migrate(a);stage='snapshot';
+    const projected=await engine.snapshot(a,c);
+    // The app still holds the gameplay save from before this read. Say so once,
+    // or its next command is refused as stale.
+    return migrated.gameplayRevisionChanged?{...projected,gameplayRevisionChanged:true}:projected;
+   }
    catch(error){
     const e=error as {message?:unknown;code?:unknown;name?:unknown};
     const message=typeof e?.message==='string'?e.message:'';

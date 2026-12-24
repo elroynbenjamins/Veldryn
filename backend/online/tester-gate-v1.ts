@@ -19,6 +19,11 @@ export const LIVE_MODE_GATE_KEYS_V1={
  party_events:'feature.party_events_weekly.live',
  player_market:'feature.player_market.live',
 } as const;
+/** Accounts that still have goods in the Player Market, kept by its worker (private.market_worker_v24). They go on seeing the
+ * entry after the Market was closed or they left the list, so that they can take their goods out. Same format, no access. */
+export const MARKET_GOODS_KEY_V1='feature.player_market.goods';
+/** Every row the menu needs; read together, once. */
+export const LIVE_MODE_ROW_KEYS_V1:readonly string[]=[...Object.values(LIVE_MODE_GATE_KEYS_V1),MARKET_GOODS_KEY_V1];
 export type LiveModeV1=keyof typeof LIVE_MODE_GATE_KEYS_V1;
 export const LIVE_MODES_V1=Object.keys(LIVE_MODE_GATE_KEYS_V1) as LiveModeV1[];
 /** unlimitedAttempts: no attempt or weekly limits. refundable: every gain and cost is written to the test ledger and undone afterwards. */
@@ -59,15 +64,16 @@ export function testerGateTestingV1(gate:TesterGateV1|null,accountId:string):Liv
 
 export interface TesterGateRowV1 {config_key:string;current_value:unknown;enabled:unknown;exposure:unknown;value_type:unknown;rollout_percent:unknown;active_from:string|null;active_until:string|null}
 /** The same conditions as TESTER_GATE_SQL_V1, for rows read through the service REST API. */
+function rowGateV1(rows:readonly TesterGateRowV1[],key:string,nowMs:number):TesterGateV1|null{
+ const matching=rows.filter(row=>row.config_key===key);
+ if(matching.length!==1)return null;
+ const row=matching[0],from=row.active_from===null?-Infinity:Date.parse(row.active_from),until=row.active_until===null?Infinity:Date.parse(row.active_until);
+ if(row.enabled!==true||row.exposure!=='server_only'||row.value_type!=='json'||Number(row.rollout_percent)!==100||!(from<=nowMs)||!(until>nowMs))return null;
+ return parseTesterGateV1([row]);
+}
 export function openTesterGatesV1(rows:readonly TesterGateRowV1[],nowMs:number):Partial<Record<LiveModeV1,TesterGateV1>>{
  const open:Partial<Record<LiveModeV1,TesterGateV1>>={};
- for(const mode of LIVE_MODES_V1){
-  const matching=rows.filter(row=>row.config_key===LIVE_MODE_GATE_KEYS_V1[mode]);
-  if(matching.length!==1)continue;
-  const row=matching[0],from=row.active_from===null?-Infinity:Date.parse(row.active_from),until=row.active_until===null?Infinity:Date.parse(row.active_until);
-  if(row.enabled!==true||row.exposure!=='server_only'||row.value_type!=='json'||Number(row.rollout_percent)!==100||!(from<=nowMs)||!(until>nowMs))continue;
-  const gate=parseTesterGateV1([row]);if(gate)open[mode]=gate;
- }
+ for(const mode of LIVE_MODES_V1){const gate=rowGateV1(rows,LIVE_MODE_GATE_KEYS_V1[mode],nowMs);if(gate)open[mode]=gate;}
  return open;
 }
 
@@ -86,7 +92,7 @@ export function liveModesLoaderV1(readRows:()=>Promise<readonly TesterGateRowV1[
  return async(accountId:string):Promise<LiveModeV1[]>=>{
   if(now()-triedAt>=ttlMs)await refresh();
   if(now()-readAt>staleMs)return [];
-  const gates=openTesterGatesV1(rows,now());
-  return LIVE_MODES_V1.filter(mode=>testerGateAllowsV1(gates[mode]??null,accountId));
+  const at=now(),gates=openTesterGatesV1(rows,at),goods=rowGateV1(rows,MARKET_GOODS_KEY_V1,at);
+  return LIVE_MODES_V1.filter(mode=>testerGateAllowsV1(gates[mode]??null,accountId)||(mode==='player_market'&&testerGateAllowsV1(goods,accountId)));
  };
 }

@@ -1,0 +1,136 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+
+const root=path.resolve(__dirname,'..');
+const read=relative=>fs.readFileSync(path.join(root,relative),'utf8');
+const screen=read('src/screens/MarketGearScreen.tsx');
+const client=read('src/online/market.ts');
+
+test('gear is bought as a copy, never collapsed into a depth row',()=>{
+ // The material screen's whole shape is wrong here: twenty listings of one
+ // ore are one row, but two copies of one chestpiece are two different
+ // things. A row keyed on the OFFER is what guarantees that.
+ assert.match(screen,/page\.entries\.map\(listing=><Pressable key=\{listing\.offerId\}/);
+ for(const banned of ['market_depth_v19','loadMarketDepth','ladder','cheapest-first',
+  'units for sale']){
+  assert.ok(!screen.includes(banned),'gear must not borrow the material model: '+banned);
+ }
+});
+
+test('it shows the rolled bonuses, which are what no corridor prices',()=>{
+ // A corridor bounds price by item, rarity, quality and rank. What actually
+ // separates two copies of the same piece is its rolled affixes, so those are
+ // the headline -- weapons roll one list and armour the other, and a board
+ // that carried only the weapon list showed nothing at all on armour.
+ for(const field of ['statRoll','weaponBonuses','equipmentBonuses','gems']){
+  assert.ok(screen.includes(field),'the listing must show '+field);
+  assert.ok(client.includes(field),'the client type must carry '+field);
+ }
+ assert.match(screen,/\[\.\.\.\(listing\.weaponBonuses\?\?\[\]\),\.\.\.\(listing\.equipmentBonuses\?\?\[\]\)\]/);
+ // Stat names come from the game's own label map, so the Market never invents
+ // a second name for a stat, and read as a percentage like everywhere else.
+ assert.match(screen,/weaponBonusStatText\(language,bonus\.stat\)/);
+ assert.match(screen,/\(basisPoints\/100\)\.toFixed\(1\)/);
+
+ // statRoll is a variance multiplier on a 0.85x-1.15x band, not a stat. The
+ // raw roll tells a buyer nothing, so it is shown as a percentage of standard
+ // through the game's own helper rather than printed as a roll.
+ assert.match(screen,/craftedInstanceStatVarianceMultiplier\(\{statRoll\}\)/);
+ assert.match(screen,/label=\{a\('Base stats'\)\}/);
+ assert.ok(!/Stat roll/.test(screen),
+  'the raw stat roll must not be shown: it is a multiplier, not a stat');
+
+ assert.match(screen,/Rolled bonuses, base stats and gems are not priced by the Market/);
+ assert.match(screen,/Forge quality/);
+});
+
+test('every judged number is a meter, graded on one scale',()=>{
+ // A number on its own says nothing: +2.9% is a poor roll on one stat and a
+ // strong one on another. Each meter shows where the value landed in the
+ // range it was actually minted from, so the bar carries the judgement.
+ assert.match(screen,/function Meter\(/);
+ for(const label of ['Forge quality','Base stats'])
+  assert.ok(screen.includes("label={a('"+label+"')}"),label+' must be a meter');
+ assert.match(screen,/bonusRollQualityRarity/);
+
+ // The grade and its colour come from the game's own helper, the one the
+ // Forge preview uses, so a Legendary roll is the same colour in both places
+ // and the Market never invents a second scale.
+ assert.match(screen,/import \{bonusRollQualityRarity\} from '\.\.\/core\/bonus-roll-quality'/);
+ assert.match(screen,/rarityMeta\(grade\)\.color/);
+ assert.ok(!/#[0-9a-fA-F]{3,8}/.test(screen),'meter colours must come from the theme');
+
+ // A range needs the version the roll was minted under. Without one the roll
+ // is listed plainly rather than graded against a range that is not its own.
+ for(const field of ['weaponBonusRollVersion','equipmentBonusRollVersion']){
+  assert.ok(screen.includes(field),'the range must be resolved with '+field);
+  assert.ok(client.includes(field),'the client type must carry '+field);
+ }
+ assert.match(screen,/if\(typeof version!=='number'\)return undefined;/);
+ assert.match(screen,/weaponBonusRange\(cfg\.tier,bonus\.stat,/);
+ assert.match(screen,/equipmentBonusRange\(cfg\.tier,bonus\.stat,cfg\.slot,/);
+});
+
+test('the screen is not flush against the edge of the phone',()=>{
+ // Values sit at the right of their row, so with no horizontal padding they
+ // ran into the bezel and read as cut off.
+ assert.match(screen,/root:\{gap:spacing\.md,paddingHorizontal:spacing\.lg/);
+});
+
+test('filters are a server query, not a sieve on the device',()=>{
+ assert.match(screen,/slotItemIds\(tradableGearIds,slot,classId\)/);
+ // status returns TWO id arrays and the resource one silently makes every
+ // slot filter match nothing, so the prop is named for what it must be.
+ assert.match(screen,/MarketGearScreen\(\{state,online,tradableGearIds,onRefresh,onBack,preview\}/);
+ assert.ok(!/\btradableItemIds\b(?![^\n]*\*\/)/.test(
+   screen.split('\n').filter(line=>!line.trim().startsWith('*')).join('\n')),
+  'the gear screen must read the GEAR id list, not the resource one');
+ assert.match(screen,/loadMarketGear\(\{itemIds:filterIds\.length\?filterIds:null/);
+ assert.match(client,/p_item_ids:input\.itemIds\?\.length\?\[\.\.\.input\.itemIds\]\.slice\(0,800\):null/);
+});
+
+test('the sell list offers only copies the server would accept',()=>{
+ // Listing a locked or equipped copy is refused by the escrow lane. Showing
+ // it and then failing would teach the player the Market is broken.
+ assert.match(screen,/if\(!instance\|\|instance\.locked\|\|equipped\.has\(instanceId\)\)return;/);
+ assert.match(screen,/protectedIds\.has\(stack\.itemId\)/);
+ assert.match(screen,/if\(!instanceId\|\|stack\.quantity!==1\)return;/);
+});
+
+test('the sell form quotes THIS copy and the equipment fee',()=>{
+ assert.match(screen,/loadGearPriceGuide\(copy\.itemId/);
+ assert.match(screen,/This range is for this copy, scaled by its rarity, quality and enhancement/);
+ assert.match(screen,/Sellers pay a \{percent\}% fee when it sells/);
+ // The fee comes from the server's own rate for the category, never a constant.
+ assert.match(screen,/feeBp=Number\(guide\?\.feeBasisPoints\?\?1000\)/);
+});
+
+test('a bought copy is not pretended to be in hand',()=>{
+ assert.match(screen,/Bought\. Collect it from Deliveries\./);
+ assert.match(screen,/Listing cancelled\. The piece returns to Deliveries\./);
+});
+
+test('it is 2.0 primitives and compact rows, like the material screen',()=>{
+ assert.match(screen,/TabsV2<GearTab>/);
+ assert.match(screen,/ScreenTitleV2 domain="social"/);
+ assert.match(screen,/FilterChipV2/);
+ assert.match(screen,/row:\{flexDirection:'row',alignItems:'center'/);
+ assert.match(screen,/minHeight:touchTargetMin/);
+ for(const banned of ['Chart','Sparkline','Graph','VictoryLine']){
+  assert.ok(!screen.includes(banned),'gear stays graph-free too: '+banned);
+ }
+});
+
+test('every gear error code the lane can raise has plain copy',()=>{
+ for(const code of ['market_equipment_disabled','market_equipment_socket_unverified',
+  'market_equipment_legacy_enhancement','market_equipment_saved_loadout',
+  'market_equipment_identity_ambiguous','market_equipment_protected',
+  'market_equipment_reserved','market_equipment_enhancement_unverified']){
+  assert.ok(client.includes(code+':'),'no player-facing copy for '+code);
+ }
+ // No raw server identifier may reach a player.
+ assert.ok(!/market_equipment_[a-z_]+'\s*:\s*'market_/.test(client),
+  'an error code was mapped to another error code');
+});

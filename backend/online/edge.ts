@@ -7,7 +7,7 @@ import {regionalCombatHandlerV1} from './regional-combat';
 import {guildShopReadHandler,guildShopDailyClaimHandler,guildShopPurchaseHandler,guildShopEventClaimHandler,guildConstructionDonationHandler,guildBankDepositHandler,guildShopWeeklyClaimHandler,type GuildShopReadServices} from './guild-shop-read';
 import {guildSkillsReadHandler,guildSkillsUpgradeHandler,type GuildSkillsServices} from './guild-skills-read';
 import {guildBossAttemptHandlerV1,guildBossGearReadHandlerV1} from './guild-boss-gear-v1';
-import {LIVE_MODE_GATE_KEYS_V1,liveModesLoaderV1,type TesterGateRowV1} from './tester-gate-v1';
+import {LIVE_MODE_ROW_KEYS_V1,liveModesLoaderV1,type TesterGateRowV1} from './tester-gate-v1';
 import {soloHuntTalentRuntimeFactoryV2} from './solo-hunt-talent-authority-v2';
 // Supabase Edge keeps the worker alive for promises passed here after the response is sent.
 declare const EdgeRuntime:{waitUntil?(work:Promise<unknown>):void}|undefined;
@@ -56,7 +56,7 @@ const soloTalentAuthority=soloTalentRequested&&Deno.env.get('SOLO_STAT_TREE_AUTH
 if(soloTalentRequested&&!soloTalentAuthority)console.warn('gameplay_solo_talent_authority_disabled_missing_prerequisite');
 // Menu visibility of the hidden modes travels with the game load every signed-in client already does.
 const liveModes=liveModesLoaderV1(async()=>{
- const response=await fetch(`${url}/rest/v1/ops_remote_config?select=config_key,current_value,enabled,exposure,value_type,rollout_percent,active_from,active_until&config_key=in.(${Object.values(LIVE_MODE_GATE_KEYS_V1).join(',')})`,
+ const response=await fetch(`${url}/rest/v1/ops_remote_config?select=config_key,current_value,enabled,exposure,value_type,rollout_percent,active_from,active_until&config_key=in.(${LIVE_MODE_ROW_KEYS_V1.join(',')})`,
   {headers:{apikey:serviceKey,Authorization:`Bearer ${serviceKey}`},signal:AbortSignal.timeout(1000)});
  if(!response.ok)throw Error('live_modes_unavailable');
  return await response.json() as TesterGateRowV1[];

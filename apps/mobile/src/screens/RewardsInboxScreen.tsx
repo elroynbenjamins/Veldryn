@@ -1,7 +1,6 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Image,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {GameState} from '../core/types';
-import {PLAYER_MARKET_RELEASED,MARKET_AUTHENTICATED_SERVICE_READY} from '../core/release-flags';
 import {MarketInboxPanel} from './MarketInboxPanel';
 import {eventInboxRewards} from '../core/live-events';
 import {liveEventDef} from '../content/live-events';
@@ -16,7 +15,7 @@ import {UiIcon} from '../components/UiIcon';
 import {LoadingState} from '../components/LoadingState';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 
-export function RewardsInboxScreen({state,online,onRefresh,onEventClaim,preview}:{state:GameState;online:boolean;onRefresh:()=>Promise<unknown>;onEventClaim:(id:string)=>Promise<unknown>;preview?:InboxSnapshot}){
+export function RewardsInboxScreen({state,online,onRefresh,onEventClaim,preview,marketOpen=false}:{state:GameState;online:boolean;onRefresh:()=>Promise<unknown>;onEventClaim:(id:string)=>Promise<unknown>;preview?:InboxSnapshot;/** The server opened the Player Market for this account; everybody else never sees the tab. */marketOpen?:boolean}){
  const language=state.settings.language;
  const a=(text:string,params?:Record<string,string|number>)=>recentScreenText(language,text,params);
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),[expandedId,setExpandedId]=useState<string|null>(null),[history,setHistory]=useState(false),[marketTab,setMarketTab]=useState(false),[snapshot,setSnapshot]=useState<InboxSnapshot>(preview??{entries:[],pendingCount:0,total:0}),[loading,setLoading]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[blockedClaims,setBlockedClaims]=useState<Record<string,string>>({});
@@ -54,14 +53,14 @@ export function RewardsInboxScreen({state,online,onRefresh,onEventClaim,preview}
     {[false,true].map(value=><Pressable key={String(value)} accessibilityRole="tab" accessibilityState={{selected:history===value&&!marketTab,disabled:busy}} disabled={busy} onPress={()=>{const changed=history!==value;if(!marketTab&&!changed)return;if(!preview&&changed)setSnapshot(previous=>({...previous,entries:[],total:0}));setMarketTab(false);setHistory(value);setNotice('');setExpandedId(null);setBlockedClaims({});if(marketTab&&!changed)void load();}} style={[s.tab,history===value&&!marketTab&&s.tabActive]}>
       <Text style={[s.tabText,history===value&&!marketTab&&s.tabTextActive]}>{value?a('Claimed history'):a('Inbox')+(pending?' · '+pending:'')}</Text>
     </Pressable>)}
-    {PLAYER_MARKET_RELEASED&&MARKET_AUTHENTICATED_SERVICE_READY?<Pressable accessibilityRole="tab" accessibilityLabel={a('Market')} accessibilityState={{selected:marketTab,disabled:busy}}
+    {marketOpen?<Pressable accessibilityRole="tab" accessibilityLabel={a('Market')} accessibilityState={{selected:marketTab,disabled:busy}}
       disabled={busy} onPress={()=>{setMarketTab(true);setNotice('');setExpandedId(null);}}
       style={[s.tab,marketTab&&s.tabActive]}>
       <Text style={[s.tabText,marketTab&&s.tabTextActive]}>{a('Market')}</Text>
     </Pressable>:null}
   </View>
   </View>
-  {marketTab?<MarketInboxPanel state={state} online={online} onRefresh={onRefresh}/>:<>
+  {marketOpen&&marketTab?<MarketInboxPanel state={state} online={online} onRefresh={onRefresh}/>:<>
   {!!error?<View accessibilityRole="alert" style={s.feedback}><Text style={s.warning}>{error}</Text><SocialActionButton label={a('Retry')} disabled={busy} onPress={()=>load()}/></View>:null}
   {!!notice?<Text accessibilityRole="alert" style={s.success}>{notice}</Text>:null}
   <View style={s.list}>

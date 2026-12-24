@@ -72,7 +72,7 @@ function readProduction(){
  // Through the environment, so that the password is on no command line and in no error text.
  const result=spawnSync('psql',['-X','-A','-t','-q','-v','ON_ERROR_STOP=1','-f',sqlPath],{encoding:'utf8',maxBuffer:64*1024*1024,env:{...process.env,VELDRYN_READONLY_DATABASE_URL:'',
   PGHOST:target.hostname,PGPORT:target.port||'5432',PGUSER:decodeURIComponent(target.username),PGPASSWORD:decodeURIComponent(target.password),PGDATABASE:target.pathname.slice(1)||'postgres',
-  PGSSLMODE:target.searchParams.get('sslmode')??'require',PGOPTIONS:'-c default_transaction_read_only=on -c statement_timeout=60000',PGCONNECT_TIMEOUT:'15'}});
+  PGSSLMODE:target.searchParams.get('sslmode')??'require',PGOPTIONS:'-c search_path=public,extensions -c default_transaction_read_only=on -c statement_timeout=60000',PGCONNECT_TIMEOUT:'15'}});
  if(result.error)throw Error(`psql could not start: ${result.error.code}`);
  if(result.status!==0)throw Error(`Reading production failed: ${result.stderr.trim().split('\n').at(-1)}`);
  return parseSnapshot(result.stdout);

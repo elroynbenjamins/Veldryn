@@ -33,7 +33,8 @@ const AFFIX_LABEL:Record<string,Eq2StatLabel>={armor:'Armor',maxHp:'Max HP',ward
 const RETIRED:Readonly<Record<string,Eq2StatLabel>>={power:'Ability Power',potency:'Ability Power',haste:'Speed',evasion:'Speed',tenacity:'Armor'};
 /** Rewrites retired stat names in a bonus text ("+3% Potency" → "+3% Ability Power"). */
 const simplifyStats=(text:string)=>text.replace(/(%\s+)(Power|Potency|Haste|Evasion|Tenacity)\b/gi,(_m,pre:string,stat:string)=>pre+RETIRED[stat.toLowerCase()]);
-const ROLE_STATS:Record<Eq2SetDef['role'],readonly [Eq2StatLabel,Eq2StatLabel,Eq2StatLabel]>={
+/** The stats an ordinary set of each role grants, smallest set size first. */
+export const EQUIPMENT_SET_ROLE_STATS:Record<Eq2SetDef['role'],readonly [Eq2StatLabel,Eq2StatLabel,Eq2StatLabel]>={
  tank:['Armor','Max HP','Ward'],
  damage:['Accuracy','Ability Power','Crit Damage'],
  support:['Ability Power','Max HP','Speed'],
@@ -84,7 +85,7 @@ function generatedTiers(tier:number,role:Eq2SetDef['role'],count:number,rare=fal
   /^eq2_t[1-4]_rootshield$|^eq2_t5_winterroot$/.test(setId)?['Armor','Ward','Ability Power']:
   /^eq2_t[1-4]_quickstep$|^eq2_t5_whitefang$/.test(setId)?['Speed','Armor','Crit Damage']:
   /^eq2_t[1-4]_blackscript$|^eq2_t5_nightglass$/.test(setId)?['Ability Power','Armor','Crit Damage']:
-  ROLE_STATS[role];
+  EQUIPMENT_SET_ROLE_STATS[role];
  return thresholds(count).map((pieces,i)=>({pieces,text:text(i===0?base:i===1?base:base*1.5,stats[Math.min(i,2)])}));
 }
 

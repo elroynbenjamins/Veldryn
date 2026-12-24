@@ -20,11 +20,22 @@ assert.equal(weaponArtIds.length,240);
 assert.deepEqual([...new Set(weaponRequires)].sort(),weaponAssets);
 
 const itemIds=[...weaponRegistry.matchAll(/^  (EQ2_[A-Z0-9_]+): "[A-Z0-9_]+",$/gm)].map(x=>x[1]);
-assert.equal(itemIds.length,211);
+assert.equal(itemIds.length,236);
 // The compiled catalogue also knows the alternate, dungeon and off-hand weapons.
 const {ITEMS}=createRequire(import.meta.url)('../apps/mobile/.core-build/apps/mobile/src/content/items.js');
 const catalogIds=new Set(ITEMS.map(item=>item.id));
 assert.deepEqual(itemIds.filter(id=>!catalogIds.has(id)),[]);
+// Five shared off-hands without art of their own borrow the same-tier picture of an off-hand their whole class can use.
+const itemById=new Map(ITEMS.map(item=>[item.id,item])),wears=item=>item.classRestrictions??[item.classRestriction];
+for(const [key,standIn] of Object.entries({BLOOD_TALISMAN:'WAR_CHARM',REINFORCED_QUIVER:'QUIVER',WARD_FOCUS:'ARCANE_FOCUS',SMOKE_BOMB:'THROWING_KNIVES',EARTH_TOTEM:'ARCANE_FOCUS'}))for(const tier of [1,2,3,4,5]){
+ const item=itemById.get(`EQ2_OFFHAND_T${tier}_${key}`),shown=itemById.get(`EQ2_OFFHAND_T${tier}_${standIn}`);
+ assert(item&&shown,`${key} and ${standIn} exist at tier ${tier}`);assert.equal(item.equipmentTier,shown.equipmentTier);
+ assert(wears(item).every(classId=>wears(shown).includes(classId)),`${key} borrows from its own class`);
+ assert(weaponRegistry.includes(`  ${item.id}: "${weaponAssets.includes(item.id+'.webp')?item.id:shown.id}",\n`),`${item.id} shows its own art or that of ${shown.id}`);
+}
+// Every shared off-hand has a picture, and every screen that shows gear asks the same renderer for it.
+for(const item of ITEMS)if(/^EQ2_OFFHAND_T\d_/.test(item.id))assert(itemIds.includes(item.id),`${item.id} has a picture`);
+for(const file of ['components/ItemCard','components/EquipmentSlot','components/ItemQuickInspect','components/ForgeChatInspectModal','screens/MarketGearScreen','screens/CharacterScreen'])assert.match(read(`apps/mobile/src/${file}.tsx`),/<EquipmentArtwork\b/,file);
 const starterIds=['basic_sword','basic_tower_shield','basic_chained_weapon','basic_bow','basic_two_handed_weapon','basic_wand','basic_main_hand_blade','basic_mace','basic_staff'];
 for(const id of starterIds)assert.match(weaponRegistry,new RegExp(`^  ${id}: "STARTER_[A-Z0-9_]+",$`,'m'));
 
@@ -46,4 +57,4 @@ for(const kind of ['single_target','multi_target','duration','execute','cleanse'
 const syncReference=read('apps/mobile/src/components/ClassSyncReferenceV2.tsx');
 assert.match(syncReference,/lifesteal_strength_pct:'life_steal'/);
 assert.match(syncReference,/execute_damage_pct:'execute'/);
-console.log('Chat icon wiring validated: 240 weapon identities, 239 unique assets, 220 item bindings, 12 combat glyphs.');
+console.log('Chat icon wiring validated: 240 weapon identities, 239 unique assets, 245 item bindings, 12 combat glyphs.');

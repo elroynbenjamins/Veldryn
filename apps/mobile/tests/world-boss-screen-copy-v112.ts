@@ -5,13 +5,14 @@ import {join} from 'node:path';
 import {SUPPORTED_LANGUAGES} from '../src/i18n/languages';
 import {indonesianText} from '../src/i18n/indonesian';
 import {PT_BR_ROWS} from '../src/i18n/pt-br';
-import {worldBossBattleRows,worldBossBattleText,type WorldBossBattleKey} from '../src/i18n/world-boss-battle';
+import {WORLD_BOSS_ABILITY_IDS_TRANSLATED,worldBossAbilityName,worldBossBattleRows,worldBossBattleText,type WorldBossBattleKey} from '../src/i18n/world-boss-battle';
 import {worldBossEventRows,worldBossEventText,type WorldBossEventKey} from '../src/i18n/world-boss-event';
 import {WORLD_BOSS_LIVE_ROWS,worldBossLiveText,worldBossRegionName,worldBossRollLineText,type WorldBossLiveKey} from '../src/i18n/world-boss-live';
 import {worldBossShopNameRows} from '../src/i18n/world-boss-names';
 import {itemDetailContent} from '../src/i18n/item-details';
 import {profileSourceText} from '../src/i18n/profile';
 import {worldBossGatheringRollLines} from '../src/core/world-boss-gathering-gear';
+import {WORLD_BOSS_PHASE_MARKS} from '../src/core/world-boss-live';
 import {WORLD_BOSS_PRESENTATION} from '../src/core/world-boss-presentation';
 
 const OTHERS=SUPPORTED_LANGUAGES.filter(language=>language!=='en');
@@ -71,4 +72,14 @@ for(const language of OTHERS){
 }
 assert.equal(worldBossRegionName('ru','Sunscar'),'Санскар');assert.equal(worldBossRegionName('de','Sunscar'),'Sunscar');
 assert.doesNotMatch(source,/accessibilityLabel=\{f\.classId/,'a class is spoken by its name');
+
+// 5. The bosses' moves during the fight, read from the fights themselves, and the phase marks at the server's own thresholds.
+const authored=readFileSync(join(process.cwd(),'../../backend/src/server/combat/v2/world-boss-authored-review.ts'),'utf8');
+const moves=[...new Set([...authored.matchAll(/cast\('([A-Z_]+)','([^']+)'/g)].map(m=>m[1]+'|'+m[2]))];
+assert.equal(moves.length,17);assert.equal(WORLD_BOSS_ABILITY_IDS_TRANSLATED.length,17);
+for(const move of moves){
+ const [id,name]=move.split('|');assert.equal(worldBossAbilityName('en',id),name);
+ for(const language of OTHERS){assert.ok(WORLD_BOSS_ABILITY_IDS_TRANSLATED.includes(id));if(language!=='nl')assert.notEqual(worldBossAbilityName(language,id),name,language+' '+id);}
+}
+assert.deepEqual(WORLD_BOSS_PHASE_MARKS,{exposed:70,enraged:30});assert.doesNotMatch(source,/60%/);
 console.log('world-boss-screen-copy-v112: ok ('+event.length+' event, '+battle.length+' battle and '+Object.keys(WORLD_BOSS_LIVE_ROWS).length+' live texts in '+SUPPORTED_LANGUAGES.length+' languages)');

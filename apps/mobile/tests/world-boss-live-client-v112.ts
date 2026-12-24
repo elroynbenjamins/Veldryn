@@ -40,4 +40,8 @@ assert.equal((source.match(/await load\(\)/g)??[]).length,2,'commands bring thei
 const body=source.slice(source.indexOf('export function WorldBossScreen('),source.indexOf('const styles='));
 const firstReturn=body.indexOf("if(status!=='ready'||!overview)return");
 assert.ok(firstReturn>0);assert.doesNotMatch(body.slice(firstReturn),/\buse(State|Effect|Ref|Memo|Callback)\(/);
+// A tester without an attempt limit: the server says so, the screen never works it out, and the count is not the length of the bounded list.
+assert.match(source,/const unlimited=overview\.unlimitedAttempts===true;/);assert.match(source,/overview\.attemptsUsed\?\?overview\.attempts\.length/);
+assert.match(source,/unlimited\?live\('Unlimited test attempts'\)/);assert.match(source,/overview\.attempts\.slice\(-3\)/);
+assert.doesNotMatch(source,/overview\.attempts\[used-1\]/);
 console.log('world-boss-live-client-v112: ok');

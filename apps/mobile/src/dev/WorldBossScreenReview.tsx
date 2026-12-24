@@ -4,7 +4,8 @@
  * or a save; the numbers are samples, not balance.
  * Add ?state=solo|spent|ended|defeated|busy|away|earlier|rest|left|error to the address to see that edge state:
  * away = a companion on a trip and loadouts that cannot be used, earlier = an old event still holds chests while one
- * runs, rest = nothing runs, left = nothing runs but chests and an attack are left, waiting = rewards on their way.
+ * runs, rest = nothing runs, left = nothing runs but chests and an attack are left, waiting = rewards on their way,
+ * tester = no attempt limit.
  */
 import {WORLD_BOSS_GATHERING_PIECES_V64} from '../content/world-boss-gathering-catalog-review';
 import {SUPPORTED_LANGUAGES,type Language} from '../i18n/languages';
@@ -30,7 +31,7 @@ function recordedFight():WorldBossLiveReplay{
    return {round,type,abilityId,...(actorId?{actorId}:{}),...(targetId?{targetId}:{}),...(amount?{amount}:{}),...(absorbed?{absorbed}:{}),...(detail?{detail}:{})};
   })};
 }
-type ReviewState='live'|'solo'|'spent'|'ended'|'defeated'|'rest'|'left'|'earlier'|'away'|'waiting'|'error'|'busy'|'pending';
+type ReviewState='live'|'solo'|'spent'|'ended'|'defeated'|'rest'|'left'|'earlier'|'away'|'waiting'|'error'|'busy'|'pending'|'tester';
 /** ?lang=de|es|nl|it|fr|ru|tr|id|pt shows the screen in that language. */
 const reviewLanguage=():Language=>{
  const raw=typeof window==='undefined'?null:new URLSearchParams(window.location?.search??'').get('lang');
@@ -47,7 +48,7 @@ function reviewGear(){
 const reviewTheme=()=>reviewParam('theme')==='ivory'?'ivory' as const:undefined;
 function reviewState():ReviewState{
  const raw=typeof location==='undefined'?null:new URLSearchParams(location.search).get('state');
- return (['solo','spent','ended','defeated','rest','left','earlier','away','waiting','error','busy','pending'] as const).find(id=>id===raw)??'live';
+ return (['solo','spent','ended','defeated','rest','left','earlier','away','waiting','error','busy','pending','tester'] as const).find(id=>id===raw)??'live';
 }
 function sampleApi():WorldBossScreenApi{
  const state=reviewState(),over=state==='ended'||state==='defeated';
@@ -66,8 +67,8 @@ function sampleApi():WorldBossScreenApi{
  const view=():WorldBossLiveView=>between?{eventId:null,walletBalance:balance,...leftNow()}:overview();
  const overview=():WorldBossLiveOverview=>({...leftNow(),
   eventId:'REVIEW',bossId:'hollowroot',startsAtMs:Date.now()-86_400_000,endsAtMs:Date.now()+(over?-3_600_000:41*3_600_000),open:!over,
-  phase:remaining>MAX*.6?'armored':remaining>MAX*.3?'exposed':'enraged',remainingBps:Math.round(remaining*10_000/MAX),defeated:state==='defeated',worldMaxHp:MAX,remainingHp:remaining,
-  campLevels:{fortifications:1,fieldProvisions:0,siegecraft:0},attemptsLeft:state==='spent'||over?0:3-attempts.length,donationsLeft:2-donations,
+  phase:remaining>MAX*.7?'armored':remaining>MAX*.3?'exposed':'enraged',remainingBps:Math.round(remaining*10_000/MAX),defeated:state==='defeated',worldMaxHp:MAX,remainingHp:remaining,
+  campLevels:{fortifications:1,fieldProvisions:0,siegecraft:0},attemptsLeft:state==='tester'?1:state==='spent'||over?0:3-attempts.length,attemptsUsed:attempts.length,unlimitedAttempts:state==='tester',donationsLeft:2-donations,
   sigilsThisEvent:sigils,sigilCap:100,impactTotal:attempts.reduce((sum,a)=>sum+a.impact,0),creditedTotal:attempts.reduce((sum,a)=>sum+a.creditedDamage,0),pendingRequestId:state==='pending'&&!attempts.length?'wb-attack-review':null,
   attempts:[...attempts],chests:chests.map(c=>({...c})),walletBalance:balance,shop:{...shop,balance,featured:shop.featured.map(priced),utility:shop.utility.map(priced)},
   preparation:{saveRevision:1,

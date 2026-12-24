@@ -5,7 +5,7 @@
  * names the reply shapes and turns a recorded fight into the fight screen's
  * input. Nothing here decides an outcome.
  */
-import type {WorldBossAttemptReceiptV108,WorldBossChestKindV108} from '../../../../backend/src/server/combat/v2/world-boss-season-v108';
+import {WORLD_BOSS_PHASE_THRESHOLDS_BPS_V108,type WorldBossAttemptReceiptV108,type WorldBossChestKindV108} from '../../../../backend/src/server/combat/v2/world-boss-season-v108';
 import type {WorldBossBoardViewV108} from '../../../../backend/src/server/combat/v2/world-boss-rankings-v108';
 import type {worldSigilShopViewV108,WorldSigilReceiptV108} from '../../../../backend/src/server/combat/v2/world-boss-sigil-shop-v108';
 import {ALL_COMBAT_COMPANIONS} from '../content/combat-companions';
@@ -24,6 +24,8 @@ export function worldBossLoadoutOffered(state:{otherCharacters?:readonly unknown
  return WORLD_BOSS_CLIENT_ENABLED&&releasedToAccount&&(state?.otherCharacters?.length??0)>=1;
 }
 
+/** Where the boss becomes Exposed and Enraged, in percent of its health: the server's own rule. */
+export const WORLD_BOSS_PHASE_MARKS={exposed:WORLD_BOSS_PHASE_THRESHOLDS_BPS_V108[0]/100,enraged:WORLD_BOSS_PHASE_THRESHOLDS_BPS_V108[1]/100} as const;
 export type WorldBossLiveBossId='hollowroot'|'sunscar'|'frostmarch';
 /** What is left in an event that is over: unopened chests and an attempt the server still holds. Chests never expire. */
 export interface WorldBossLiveEarlier{eventId:string;bossId:WorldBossLiveBossId;endsAtMs:number;pendingRequestId:string|null;
@@ -52,6 +54,8 @@ export interface WorldBossLiveOverview{
  eventId:string;bossId:WorldBossLiveBossId;startsAtMs:number;endsAtMs:number;open:boolean;
  phase:'armored'|'exposed'|'enraged';remainingBps:number;defeated:boolean;worldMaxHp:number;remainingHp:number;
  campLevels:Record<WorldBossLiveTrack,0|1|2>;attemptsLeft:number;donationsLeft:number;
+ /** Attempts fought so far; `attempts` lists the latest ones only. `unlimitedAttempts`: a tester without the limit of three. */
+ attemptsUsed?:number;unlimitedAttempts?:boolean;
  sigilsThisEvent:number;sigilCap:number;impactTotal:number;creditedTotal:number;pendingRequestId:string|null;
  attempts:WorldBossLiveReceipt[];chests:{sourceKey:string;kind:WorldBossChestKindV108;opened:boolean}[];
  walletBalance:number;shop:WorldBossLiveShop;preparation:WorldBossLivePreparation|null;

@@ -29,7 +29,7 @@ import {worldBossLiveText,worldBossRegionName,type WorldBossLiveKey} from '../i1
 import {worldBossBonusText,worldBossGearName,worldBossShopName} from '../i18n/world-boss-names';
 import {WORLD_BOSS_PRESENTATION} from '../core/world-boss-presentation';
 import {worldBossPreviewCampBonusesV108} from '../core/world-boss-season-preview-v108';
-import {newWorldBossRequestId,WORLD_BOSS_PARTY_DEBOUNCE_MS,worldBossAfterFailure,worldBossCompanionName,worldBossLiveBattleInput,worldBossLiveErrorKind,worldBossOrder,
+import {newWorldBossRequestId,WORLD_BOSS_PARTY_DEBOUNCE_MS,WORLD_BOSS_PHASE_MARKS,worldBossAfterFailure,worldBossCompanionName,worldBossLiveBattleInput,worldBossLiveErrorKind,worldBossOrder,
  worldBossPartyChoice,worldBossPartyToggle,type WorldBossLiveBoard,type WorldBossLiveChestReceipt,type WorldBossLiveEarlier,type WorldBossLiveErrorKind,type WorldBossLiveOverview,
  type WorldBossLiveReceipt,type WorldBossLiveReplay,type WorldBossLiveTrack,type WorldBossLiveView} from '../core/world-boss-live';
 import {WorldBossRequestError,worldBossAttack,worldBossBuy,worldBossDonate,worldBossOpenChests,worldBossOverview,worldBossRankings,
@@ -205,7 +205,7 @@ export function WorldBossScreen({onClose,onSaveChanged,reduceMotion=false,api=LI
  };
  // The result view shows the viewer's rank on the boss board, so that board is also loaded after a fight.
  const wanted:BoardId|null=status!=='ready'?null:section==='rankings'?board:resultOrdinal!==null?'damage':null;
- const eventId=overview?.eventId??null,used=overview?.attempts.length??0;
+ const eventId=overview?.eventId??null,used=overview?overview.attemptsUsed??overview.attempts.length:0;
  useEffect(()=>{
   if(!wanted||!eventId)return;
   const read=boardRead.current[wanted],of=eventId+':'+used;
@@ -381,7 +381,8 @@ export function WorldBossScreen({onClose,onSaveChanged,reduceMotion=false,api=LI
  const hoursLeft=Math.max(0,Math.ceil((overview.endsAtMs-Date.now())/3_600_000));
  const cacheId='WB64_'+CACHE_PREFIX[overview.bossId]+'_CACHE';
  const attackLabel=overview.pendingRequestId?t('Finish your attack'):t('Attack {boss}',{boss:boss.name});
- const pips=<View style={s.pips} accessible accessibilityLabel={t('Attempt {ordinal} of 3',{ordinal:Math.min(3,used+1)})}>
+ const unlimited=overview.unlimitedAttempts===true;
+ const pips=unlimited?null:<View style={s.pips} accessible accessibilityLabel={t('Attempt {ordinal} of 3',{ordinal:Math.min(3,used+1)})}>
   {[0,1,2].map(i=><View key={i} style={[s.pip,i<used?s.pipUsed:s.pipLeft]}/>)}</View>;
 
  // ── After the fight ─────────────────────────────────────────────────────────
@@ -434,7 +435,7 @@ export function WorldBossScreen({onClose,onSaveChanged,reduceMotion=false,api=LI
     {unopened.length?button(unopened.length>1?t('Open {count} chests',{count:unopened.length}):t('Open chest'),()=>{setResultOrdinal(null);setSection('chests');},'cta'):null}
     <View style={s.rowGap}>
      <View style={s.flex}>{button(t('Watch again'),()=>void run('watch',()=>watch(receipt.ordinal,overview)),'secondary',busy==='watch')}</View>
-     <View style={s.flex}>{button(canAttack?t('Attack again · {left} left',{left:overview.attemptsLeft}):t('Back'),()=>{setResultOrdinal(null);setSection('battle');},unopened.length?'secondary':'cta')}</View>
+     <View style={s.flex}>{button(canAttack?unlimited?live('Attack again'):t('Attack again · {left} left',{left:overview.attemptsLeft}):t('Back'),()=>{setResultOrdinal(null);setSection('battle');},unopened.length?'secondary':'cta')}</View>
     </View>
    </View>
   </View>;
@@ -446,7 +447,7 @@ export function WorldBossScreen({onClose,onSaveChanged,reduceMotion=false,api=LI
   const chosen=prep?.tonics.find(row=>row.itemId===tonic)??null;
   const has=(kind:ChestKind)=>overview.chests.filter(c=>c.kind===kind).length;
   const goals:{kind:ChestKind;now:number;of:number}[]=[
-   {kind:'three_attempts',now:used,of:3},{kind:'donations_goal',now:2-overview.donationsLeft,of:2},
+   {kind:'three_attempts',now:Math.min(3,used),of:3},{kind:'donations_goal',now:2-overview.donationsLeft,of:2},
    {kind:'community_damage_goal',now:has('community_damage_goal'),of:1},{kind:'personal_damage',now:has('personal_damage'),of:3}];
   return <>
    <View style={s.row}><Text style={[s.sectionTitle,s.flex]}>{t('Your party')}</Text><Text style={s.small}>{t('Power {power}',{power:n(power)})}</Text></View>
@@ -528,7 +529,7 @@ export function WorldBossScreen({onClose,onSaveChanged,reduceMotion=false,api=LI
      </View>;
     })}
    </View>
-   {used?<View style={s.rowGap}>{overview.attempts.map(a=><View key={a.ordinal} style={s.flex}>
+   {used?<View style={s.rowGap}>{overview.attempts.slice(-3).map(a=><View key={a.ordinal} style={s.flex}>
     {button(t('Watch attempt {ordinal}',{ordinal:a.ordinal}),()=>void run('watch',()=>watch(a.ordinal,overview)),'secondary')}</View>)}</View>:null}
   </>;
  };
@@ -698,11 +699,11 @@ export function WorldBossScreen({onClose,onSaveChanged,reduceMotion=false,api=LI
      <Text style={[s.small,s.flex]} numberOfLines={1}>{overview.defeated?t('Defeated by the realm'):t('{current} / {max} world HP',{current:n(overview.remainingHp),max:n(overview.worldMaxHp)})}</Text></View>
     <View style={s.track} accessibilityRole="progressbar" accessibilityLabel={t('World Boss health')} accessibilityValue={{min:0,max:100,now:Math.round(percent)}}>
      <View style={[s.fill,{width:`${percent}%`}]}/>
-     <View style={[s.mark,{left:'60%'}]}/><View style={[s.mark,{left:'30%'}]}/>
+     {([WORLD_BOSS_PHASE_MARKS.exposed,WORLD_BOSS_PHASE_MARKS.enraged] as const).map(at=><View key={at} style={[s.mark,{left:`${at}%`}]}/>)}
     </View>
     <View style={s.marks} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-     <Text style={[s.markLabel,{left:'30%'}]}>{worldBossBattleText(language,'Enraged')} 30%</Text>
-     <Text style={[s.markLabel,{left:'60%'}]}>{worldBossBattleText(language,'Exposed')} 60%</Text>
+     <Text style={[s.markLabel,{left:`${WORLD_BOSS_PHASE_MARKS.enraged}%`}]}>{worldBossBattleText(language,'Enraged')} {WORLD_BOSS_PHASE_MARKS.enraged}%</Text>
+     <Text style={[s.markLabel,{left:`${WORLD_BOSS_PHASE_MARKS.exposed}%`}]}>{worldBossBattleText(language,'Exposed')} {WORLD_BOSS_PHASE_MARKS.exposed}%</Text>
     </View>
     <View style={s.tabs} accessibilityRole="tablist">
      {SECTIONS.map(item=><Pressable key={item.id} accessibilityRole="tab" accessibilityState={{selected:section===item.id}} onPress={()=>{setSection(item.id);setNotice(null);}}
@@ -716,11 +717,11 @@ export function WorldBossScreen({onClose,onSaveChanged,reduceMotion=false,api=LI
   {section==='battle'?<View style={s.footer}>
    <View style={s.row}><Text style={[s.small,s.flex]}>{!overview.open?t('The event has ended. Chests and the Sigil Shop stay open.'):needsSecondCharacter?t('World Bosses are fought by a party. Create a second character to take part.')
     :inDungeon.length&&overview.attemptsLeft>0&&!pending?t('{name} is in a dungeon. Finish it to attack.',{name:inDungeon.map(member=>member.name).join(', ')})
-    :overview.attemptsLeft>0?t('Attempt {ordinal} of 3',{ordinal:Math.min(3,used+1)}):t('All three attempts are used.')}</Text>{needsSecondCharacter?null:pips}</View>
+    :unlimited?live('Unlimited test attempts'):overview.attemptsLeft>0?t('Attempt {ordinal} of 3',{ordinal:Math.min(3,used+1)}):t('All three attempts are used.')}</Text>{needsSecondCharacter?null:pips}</View>
    {canAttack?button(attackLabel,()=>void attack(overview),'cta',busy==='attack'):null}
   </View>:null}
   {section==='rankings'?rankFooter():null}
-  {replay?<WorldBossBattleStage input={replay} language={language} reduceMotion={reduceMotion} bossArt={art?.master} onClose={()=>{setReplay(null);setResultOrdinal(watching.current??(used?overview.attempts[used-1].ordinal:null));}}/>:null}
+  {replay?<WorldBossBattleStage input={replay} language={language} reduceMotion={reduceMotion} bossArt={art?.master} onClose={()=>{setReplay(null);setResultOrdinal(watching.current??(overview.attempts[overview.attempts.length-1]?.ordinal??null));}}/>:null}
  </View>;
 }
 

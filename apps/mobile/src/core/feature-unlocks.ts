@@ -7,8 +7,8 @@ export const GUILD_UNLOCK_LEVEL=7;
 export const GUILD_JOIN_LEVEL=GUILD_UNLOCK_LEVEL;
 /** Account-wide persistent Party unlock; once any character is Level 10 it stays available. */
 export const PARTY_UNLOCK_LEVEL=10;
-/** Account-wide persistent Leaderboards unlock; once any character is Level 15 it stays available. */
-export const RANKINGS_UNLOCK_LEVEL=15;
+/** Account-wide persistent Leaderboards unlock; once any character is Level 10 it stays available. */
+export const RANKINGS_UNLOCK_LEVEL=10;
 /** Independent of Parties: regular Dungeons start at Level 25. */
 export const DUNGEON_UNLOCK_LEVEL=25;
 export const EARLY_FEATURE_DESTINATION_ORDER=['DailySupplies','Events','AccountBonuses','Friends','Companions','Recruitment','MasteryHall','Guild','Rankings'] as const;

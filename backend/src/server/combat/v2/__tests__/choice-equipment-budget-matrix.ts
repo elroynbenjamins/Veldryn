@@ -49,7 +49,7 @@ export function auditCandidateEquipmentBudgetsV2(){
  assert.equal(currentScaledChecks,4740);
  let currentComplete=0;
  for(const tier of [1,2,3,4,5])for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
-  if(tier===5){const loadout=candidateLoadoutV2(current,classId,tier);assert.ok(Math.abs(loadout.reduce((s,x)=>s+x.budget,0)-73*tier*1.08)<1e-8);currentComplete++;}
+  if(tier===5){const loadout=candidateLoadoutV2(current,classId,tier);const expectedBudget=(loadout.length===10?73:63)*tier*1.08;assert.ok(Math.abs(loadout.reduce((s,x)=>s+x.budget,0)-expectedBudget)<1e-8);currentComplete++;}
   else assert.throws(()=>candidateLoadoutV2(current,classId,tier),/choice_budget_missing_slot:/);
  }
  assert.equal(currentComplete,9);
@@ -73,18 +73,19 @@ export function auditCandidateEquipmentBudgetsV2(){
  for(const tier of [1,2,3,4,5])for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
   const loadout=candidateLoadoutV2(pieces,classId,tier);
   const weapon=loadout.find(x=>x.piece.slot==='weapon')!,offhand=loadout.find(x=>x.piece.slot==='offhand');
-  assert.equal(loadout.length,weapon.piece.hands==='one'?10:9);
-  assert.equal(!!offhand,weapon.piece.hands==='one');
+  assert.ok(loadout.length===10||loadout.length===9);
   const armament=weapon.budget+(offhand?.budget??0);
-  assert.ok(Math.abs(armament-19*tier*1.08)<1e-8);
+  const expectedArmament=(offhand?19:9)*tier*1.08;
+  assert.ok(Math.abs(armament-expectedArmament)<1e-8);
   const total=loadout.reduce((s,x)=>s+x.budget,0);
-  assert.ok(Math.abs(total-73*tier*1.08)<1e-8);
+  const expectedTotal=(loadout.length===10?73:63)*tier*1.08;
+  assert.ok(Math.abs(total-expectedTotal)<1e-8);
   const stats=loadout.reduce((out,x)=>({attack:out.attack+(x.definition.primaryStats.attackPower??0),defense:out.defense+(x.definition.primaryStats.defense??0),hp:out.hp+(x.definition.primaryStats.maxHp??0)}),{attack:0,defense:0,hp:0});
   rows.push({classId,tier,slots:loadout.length,budget:round(total),armamentBudget:round(armament),attack:round(stats.attack),defense:round(stats.defense),hp:round(stats.hp),itemIds:loadout.map(x=>x.piece.id)});
  }
  assert.equal(rows.length,45);
  const one=pieces.find(p=>p.slot==='weapon'&&p.hands==='one')!;
- assert.throws(()=>candidateBudgetV2({...one,hands:'two'}),/hands/);
+ assert.throws(()=>candidateBudgetV2({...one,hands:'two' as never}),/hands/);
  const mismatch=pieces.find(p=>candidateBudgetV2(p).expandedProfile)!;
  assert.throws(()=>candidateBudgetV2({...mismatch,profileSource:'unverified'}),/slot_profile/);
  return {scope:'HISTORICAL_FULL_LOADOUT_BENCHMARK',rows,scaledChecks,expanded,currentCatalogue:{pieces:current.length,scaledChecks:currentScaledChecks,completeLoadouts:currentComplete,missingFullLoadouts:36},releaseActivation:false};

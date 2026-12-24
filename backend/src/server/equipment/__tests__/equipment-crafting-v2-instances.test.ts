@@ -58,11 +58,11 @@ assert.equal(v2ServerEquipPreview({newItem:wayfinder,characterClass:'IRONWARDEN'
 assert.equal(v2ServerEquipPreview({newItem:wayfinder,characterClass:'WAYFINDER',
  characterLevel:11,equipped:[]}).reason,'level_locked');
 assert.equal(v2ServerEquipPreview({newItem:wayfinder,characterClass:'WAYFINDER',
- characterLevel:30,equipped:[{instanceId:'old-offhand',item:ironShield}]}).replace[0],
- 'old-offhand','Equipping a two-handed bow requires explicit offhand removal');
+ characterLevel:30,equipped:[{instanceId:'old-offhand',item:ironShield}]}).replace.length,
+ 0,'All weapons are one-handed; offhand is kept');
 assert.equal(v2ServerEquipPreview({newItem:ironShield,characterClass:'IRONWARDEN',
- characterLevel:30,equipped:[{instanceId:'old-twohand',item:wayfinder}]}).replace[0],
- 'old-twohand','Equipping an offhand must not silently keep a two-handed weapon');
+ characterLevel:30,equipped:[{instanceId:'old-weapon',item:wayfinder}]}).replace.length,
+ 0,'All weapons are one-handed; offhand can always be equipped alongside');
 assert.ok(v2ServerEquipPreview({newItem:ironSword,characterClass:'IRONWARDEN',
  characterLevel:30,equipped:[{instanceId:'old-shield',item:ironShield}]}).replace.length===0,
  'A one-handed weapon may coexist with an offhand');
@@ -82,7 +82,7 @@ const invalid=[
  {...ironSword,classRestriction:'ANY_CLASS'},
  {...ironSword,affixes:[ironSword.affixes[0],ironSword.affixes[0]]},
  {...ironSword,manifestVersion:'old'},
- {...ironSword,hands:'two'},
+ {...ironSword,hands:'two' as never},
  {...ironSword,enhancementRank:1},
  {...ironSword,gemSlots:[{socketId:'stat',gemInstanceId:'forged-gem',gemId:'FREE_POWER'}]},
 ];

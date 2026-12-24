@@ -72,6 +72,16 @@ assert.equal(keyed('tr','Weekly rewards ready to claim: {count}',{count:3}),
 assert.equal(keyed('en','Weekly rewards ready to claim: {count}',{count:3}),
  'Weekly rewards ready to claim: 3');
 
+const {TURKISH_GAP_ROWS}=require('../src/i18n/turkish-gap-rows.ts');
+for(const [english,turkish] of Object.entries(TURKISH_GAP_ROWS)){
+ assert.ok(english.trim()&&turkish.trim(),'Empty Turkish gap translation: '+english);
+ assert.deepEqual(placeholders(turkish),placeholders(english),'Gap placeholder mismatch: '+english);
+}
+const {companionTutorialText}=require('../src/i18n/companion-tutorial.ts');
+const {guildTutorialText}=require('../src/i18n/guild-tutorial.ts');
+assert.equal(companionTutorialText('tr','Previous tip'),TURKISH_GAP_ROWS['Previous tip']);
+assert.equal(guildTutorialText('tr','Guild Quests'),TURKISH_GAP_ROWS['Guild Quests']);
+
 const remaining=[...sourceKeys].filter(key=>!Object.hasOwn(TURKISH_COVERAGE,key)
  &&!Object.hasOwn(EARLY_LOCALE_ROWS,key)&&!Object.hasOwn(socialEarlyRows,key)).length;
 assert.equal(earlyLocaleText('tr','PROFILE HIGHLIGHTS'),'PROFİLDE ÖNE ÇIKANLAR');

@@ -11,6 +11,8 @@ import {onlineConfigured} from '../online/supabase';
 import {worldMilestoneFeedV43,type WorldMilestoneFeedRow} from '../online/world-milestones-v43';
 import {navigationText} from '../i18n/navigation';
 import {progressionText} from '../i18n/progression';
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {textA} from '../i18n/screen-copy-a';
 import type {Language} from '../i18n/languages';
 
 export function SystemNoticeLog({state,now:providedNow,active=true,expanded=false}:{state:GameState;now?:number;active?:boolean;expanded?:boolean}){
@@ -46,10 +48,10 @@ function worldNotice(row:WorldMilestoneFeedRow,language:Language):SystemNotice{
 }
 function kindLabel(kind:string){return kind.replace(/_/g,' ').replace(/\b\w/g,char=>char.toUpperCase());}
 function NoticeRow({item}:{item:SystemNotice}){
- const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),forge=item.forge;
+ const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),forge=item.forge,language=useGameLanguage();
  const color=forge?rarityMeta(forge.rarity).color:item.tone==='warning'?C.warning:item.tone==='good'?C.good:C.info;
  return <View style={[s.row,{borderColor:color}]}><View style={[s.dot,{backgroundColor:color}]}/><View style={s.copy}>
-  {forge?<Text style={s.body}><Text style={s.forgeCrafter}>{item.title}: </Text>Crafted <Text style={[s.forgeItem,{color:rarityNameColor(forge.rarity,C.dark,C.text)}]}>{item.body}</Text><Text style={s.forgeMeta}> · {rarityMeta(forge.rarity).label} · Quality {forge.quality}/100</Text></Text>
+  {forge?<Text style={s.body}><Text style={s.forgeCrafter}>{item.title}: </Text>{textA(language,'Crafted')} <Text style={[s.forgeItem,{color:rarityNameColor(forge.rarity,C.dark,C.text)}]}>{item.body}</Text><Text style={s.forgeMeta}> · {textA(language,rarityMeta(forge.rarity).label)} · {textA(language,'Quality {quality}/100',{quality:forge.quality})}</Text></Text>
     :<><Text style={s.title}>{item.title}</Text><Text style={s.body}>{item.body}</Text></>}
  </View></View>;
 }

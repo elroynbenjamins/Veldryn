@@ -11,31 +11,34 @@ import {UiIcon} from '../UiIcon';
 import {useSocialText} from '../../i18n/social';
 import {useCoopStyles} from '../../theme/useCoopStyles';
 import type {CoopColors} from '../../theme/coop-ui-theme';
+import {useGameLanguage} from '../../i18n/GameLanguageProvider';
+import {textC} from '../../i18n/screen-copy-c';
+import type {Language} from '../../i18n/languages';
 
 /** The tonic picker saves only a preference. Consumption remains server-owned. */
-function tonicEffect(potion:(typeof POTIONS)[number]):string{
+function tonicEffect(language:Language,potion:(typeof POTIONS)[number]):string{
  const effect=potion.effect;
  if(effect.kind!=='preparation')return '';
  const parts:string[]=[];
- if(effect.damageDealtFraction)parts.push('+'+Math.round(effect.damageDealtFraction*100)+'% damage');
- if(effect.damageReductionFraction)parts.push('−'+Math.round(effect.damageReductionFraction*100)+'% damage taken');
- if(effect.healingStrengthFraction)parts.push('+'+Math.round(effect.healingStrengthFraction*100)+'% healing/shields');
- if(effect.abilityPowerFraction)parts.push('+'+Math.round(effect.abilityPowerFraction*100)+'% ability power');
+ if(effect.damageDealtFraction)parts.push(textC(language,'+{value}% damage',{value:Math.round(effect.damageDealtFraction*100)}));
+ if(effect.damageReductionFraction)parts.push(textC(language,'−{value}% damage taken',{value:Math.round(effect.damageReductionFraction*100)}));
+ if(effect.healingStrengthFraction)parts.push(textC(language,'+{value}% healing/shields',{value:Math.round(effect.healingStrengthFraction*100)}));
+ if(effect.abilityPowerFraction)parts.push(textC(language,'+{value}% ability power',{value:Math.round(effect.abilityPowerFraction*100)}));
  return parts.join(' · ');
 }
 type SetupProps={state:GameState;compact?:boolean;companionMatchup?:ReactNode;onChooseCompanion?:()=>void;companionDisabled?:boolean;tonicPreference?:DungeonTonicPreference;onTonicPreferenceChange?:(next:DungeonTonicPreference)=>void;onSelectHealingPotion?:(id:string)=>Promise<void>};
 export function CoopCombatSetupPanel({state,compact=false,companionMatchup,onChooseCompanion,companionDisabled=false,tonicPreference,onTonicPreferenceChange,onSelectHealingPotion}:SetupProps){
  const {colors:C,styles:s}=useCoopStyles(makeStyles);
- const st=useSocialText();
+ const st=useSocialText(),language=useGameLanguage();
  const setup=useMemo(()=>coopCombatSetup(state),[state]);
  const [expanded,setExpanded]=useState<'companion'|'healing'|null>(null);
  const [tonicPickerVisible,setTonicPickerVisible]=useState(false);
  const [healingPickerVisible,setHealingPickerVisible]=useState(false);
  const [healingBusy,setHealingBusy]=useState(false),[healingError,setHealingError]=useState('');
  const tonics=useMemo(()=>POTIONS.filter(p=>p.effect.kind==='preparation').map(p=>({
-  id:p.id,name:p.name,tier:p.tier,effect:tonicEffect(p),
+  id:p.id,name:p.name,tier:p.tier,effect:tonicEffect(language,p),
   owned:state.inventory.stacks.filter(stack=>stack.itemId===p.id&&Number.isFinite(stack.quantity)&&stack.quantity>0).reduce((sum,stack)=>sum+Math.floor(stack.quantity),0),
- })).sort((a,b)=>a.tier-b.tier||a.name.localeCompare(b.name)),[state.inventory.stacks]);
+ })).sort((a,b)=>a.tier-b.tier||a.name.localeCompare(b.name)),[state.inventory.stacks,language]);
  const healingPotions=useMemo(()=>POTIONS.filter(p=>p.effect.kind==='healing').map(p=>({
   id:p.id,name:p.name,tier:p.tier,percent:p.effect.kind==='healing'?Math.round(p.effect.maxHpFraction*100):0,
   owned:state.inventory.stacks.filter(stack=>stack.itemId===p.id&&Number.isFinite(stack.quantity)&&stack.quantity>0).reduce((sum,stack)=>sum+Math.floor(stack.quantity),0),
@@ -128,7 +131,7 @@ export function CoopCombatSetupPanel({state,compact=false,companionMatchup,onCho
     <ScrollView style={s.tonicScroll} contentContainerStyle={s.tonicList} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
      {tonics.map(option=>{
       const selected=tonicPreference?.potionId===option.id,disabled=option.owned<=0;
-      return <Pressable key={option.id} accessibilityRole="radio" accessibilityLabel={option.name+', '+option.owned+' carried'} accessibilityState={{selected,disabled}}
+      return <Pressable key={option.id} accessibilityRole="radio" accessibilityLabel={textC(language,'{name}, {count} carried',{name:option.name,count:option.owned})} accessibilityState={{selected,disabled}}
        disabled={disabled} onPress={()=>chooseTonic(option.id)}
        style={({pressed})=>[s.option,selected&&s.optionSelected,disabled&&s.optionUnavailable,pressed&&s.pressed]}>
        <ItemArtwork itemId={option.id} size={34}/>
@@ -159,7 +162,7 @@ export function CoopCombatSetupPanel({state,compact=false,companionMatchup,onCho
     <ScrollView style={s.tonicScroll} contentContainerStyle={s.tonicList} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
      {healingPotions.map(option=>{
       const selected=state.character?.equippedHealingPotionId===option.id,disabled=healingBusy||option.owned<=0;
-      return <Pressable key={option.id} accessibilityRole="radio" accessibilityLabel={option.name+', '+option.owned+' carried'} accessibilityState={{selected,disabled}}
+      return <Pressable key={option.id} accessibilityRole="radio" accessibilityLabel={textC(language,'{name}, {count} carried',{name:option.name,count:option.owned})} accessibilityState={{selected,disabled}}
        disabled={disabled} onPress={()=>void chooseHealing(option.id)}
        style={({pressed})=>[s.option,selected&&s.optionSelected,disabled&&s.optionUnavailable,pressed&&s.pressed]}>
        <ItemArtwork itemId={option.id} size={34}/>

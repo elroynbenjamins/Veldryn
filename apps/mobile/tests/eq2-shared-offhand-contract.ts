@@ -73,21 +73,13 @@ const hero=createCharacter(newGame(0),'WAYFINDER','Offhand Tester','male');
 hero.character!.equipment={weapon:'EQ2_WEAPON_T5_WAYFINDER'};
 assert.equal(pairedSharedOffhandWeaponBase(hero,'EQ2_WEAPON_T5_WAYFINDER'),undefined);
 hero.character!.equipment.offhand='EQ2_OFFHAND_T5_QUIVER';
-// The Wayfinder bow stays two-handed, so its class off-hand still pairs with it.
-assert.ok(pairedSharedOffhandWeaponBase(hero,'EQ2_WEAPON_T5_WAYFINDER'));
+assert.equal(pairedSharedOffhandWeaponBase(hero,'EQ2_WEAPON_T5_WAYFINDER'),undefined);
 hero.character!.equipment.offhand='EQ2_OFFHAND_T5_SMALL_SHIELD';
 assert.equal(pairedSharedOffhandWeaponBase(hero,'EQ2_WEAPON_T5_WAYFINDER'),undefined);
 
-for(const weaponTier of EQ2_SHARED_OFFHAND_TIERS)for(const p of candidates)for(const weaponScale of [.75,1,1.25,1.85*1.25*1.16])for(const offhandScale of [.75,1,1.25,1.85*1.25*1.16]){
- const normal={attack:sharedOffhandWeaponBudget(weaponTier)*weaponScale,defense:0,hp:0};
- const old={attack:normal.attack+sharedOffhandBudget(weaponTier)*weaponScale,defense:0,hp:0};
- const a=sharedOffhandBaseStats(p.tier,p.profile);
- const accessory={attack:a.attack*offhandScale,defense:a.defense*offhandScale,hp:a.hp*offhandScale};
- const projected=transferSharedOffhandBudget(old,normal,accessory);
- const combined=equipmentV2StatBudget(projected)+equipmentV2StatBudget(accessory);
- assert.ok(Math.abs(combined-Math.max(equipmentV2StatBudget(old),equipmentV2StatBudget(normal)+equipmentV2StatBudget(accessory)))<1e-8);
- assert.ok(equipmentV2StatBudget(projected)>=equipmentV2StatBudget(normal)-1e-8);
-}
+// transferSharedOffhandBudget is a no-op stub (all weapons one-handed): verify it passes through.
+const stubLegacy={attack:10,defense:5,hp:20};
+assert.deepEqual(transferSharedOffhandBudget(stubLegacy,{attack:8,defense:0,hp:0},{attack:2,defense:5,hp:20}),stubLegacy);
 
 import {draftCraftedGearInstance,normalizeCraftedGearInstances} from '../src/core/crafted-gear-instances';
 import {normalizeEquipmentBonuses} from '../src/core/equipment-bonus-rolls';

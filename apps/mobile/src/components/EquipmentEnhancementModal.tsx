@@ -23,6 +23,7 @@ import {enhancementFeedback,enhancementPityBonusPct,type EnhancementFeedbackResu
 import {canonicalGemMetaV1,effectFamilyCopiesV1,gemProgressionMeta,recommendedEffectFamiliesV1,resonanceForFamilyV1} from '../core/gem-progression-v1';
 import {GEM_ROLL_MIN_PERCENT_V1,GEM_ROLL_MAX_PERCENT_V1,GEM_ROLL_STEP_PERCENT_V1} from '../content/gems-v1';
 import {gemPouchText} from '../i18n/gem-pouch-ui';
+import {textA} from '../i18n/screen-copy-a';
 import {GemArtwork} from './GemArtwork';
 import {GoldIcon} from './GoldIcon';
 import {SelectMark,SocketMark} from './StateMark';
@@ -91,7 +92,7 @@ function GemSocketResultMoment({feedback,state,itemId,reduceMotion}:{feedback:En
     :current?gemResultDetail(language,state,current.id,itemId,true):feedback.message;
   return <Animated.View accessibilityLiveRegion="polite" style={[s.gemResult,{borderColor:color,transform:[{scale}]}]}>
     <View style={s.resultTop}><Text style={[s.resultTitle,{color}]}>{title}</Text><Text style={[s.gemSlotLabel,{color}]}>{change.socketKind==='stat'?'STAT':'EFFECT'}</Text></View>
-    <View style={s.gemResultBody}>{(current?.id??previous?.id)?<GemArtwork itemId={(current?.id??previous!.id)} size={48} framed={false}/>:null}<View style={s.flex}><Text style={s.gemResultName}>{headline}</Text><Text style={s.resultCopy}>{detail}{change.action==='replaced'?' · Previous gem destroyed.':''}</Text></View></View>
+    <View style={s.gemResultBody}>{(current?.id??previous?.id)?<GemArtwork itemId={(current?.id??previous!.id)} size={48} framed={false}/>:null}<View style={s.flex}><Text style={s.gemResultName}>{headline}</Text><Text style={s.resultCopy}>{detail}{change.action==='replaced'?' · '+textA(language,'Previous gem destroyed.'):''}</Text></View></View>
   </Animated.View>;
 }
 
@@ -169,7 +170,7 @@ export function EquipmentEnhancementModal({visible,state,itemId,onClose,onUpgrad
       {tab==='upgrade'?<>
         <View style={s.compactRankPanel}>
           <View style={s.compactRankRow}><Text style={s.compactRankText}>{'+'+enhancement.rank+'  →  '+(quote.maxed?'MAX':'+'+quote.targetRank)}</Text><Text style={s.compactRankAside}>{enhancement.rank+' / '+MAX_UPGRADE_RANK}</Text></View>
-          <View accessibilityLabel={'Enhancement rank '+enhancement.rank+' of '+MAX_UPGRADE_RANK} accessibilityRole="progressbar" style={s.rankSteps}>{Array.from({length:MAX_UPGRADE_RANK},(_,index)=>{const rank=index+1;return <View key={rank} style={[s.rankStep,rank<=enhancement.rank&&s.rankStepFilled,rank===quote.targetRank&&!quote.maxed&&s.rankStepNext]}/>})}</View>
+          <View accessibilityLabel={textA(language,'Enhancement rank {rank} of {max}',{rank:enhancement.rank,max:MAX_UPGRADE_RANK})} accessibilityRole="progressbar" style={s.rankSteps}>{Array.from({length:MAX_UPGRADE_RANK},(_,index)=>{const rank=index+1;return <View key={rank} style={[s.rankStep,rank<=enhancement.rank&&s.rankStepFilled,rank===quote.targetRank&&!quote.maxed&&s.rankStepNext]}/>})}</View>
         </View>
         {feedback&&<UpgradeResultMoment feedback={feedback} itemId={itemId} state={state} reduceMotion={state.settings.reduceMotion}/>}
         {quote.maxed?<View style={s.completedPanel}><Text style={s.completedTitle}>{gt("Fully enhanced")}</Text></View>:<>

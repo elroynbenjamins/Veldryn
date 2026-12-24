@@ -70,6 +70,8 @@ export interface RegionalCombatReplayCueV1{
   targetName?:string;
   abilityName?:string;
   amount?:number;
+  playerHp?:number;
+  bossHp?:number;
   critical?:boolean;
   absorbed?:number;
 }

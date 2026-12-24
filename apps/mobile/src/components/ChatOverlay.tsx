@@ -23,6 +23,8 @@ import {useOnlinePlayerRoster} from '../online/online-player-roster';
 import {ONLINE_PLAYER_ROSTER_RELEASED} from '../core/release-flags';
 import {ChatOnlinePlayersPanel} from './ChatOnlinePlayersPanel';
 import {useLiveForgeChat} from '../online/useLiveForgeChat';
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {textC} from '../i18n/screen-copy-c';
 
 type Channel='world'|'guild'|'party'|'system';
 type ChatOverlayProps={state:GameState;initialChannel?:'world'|'guild'|'party';visible:boolean;hideDock?:boolean;allowPartyChatWhenWorldDisabled?:boolean;partyOnly?:boolean;onOpen:()=>void;onClose:()=>void;onEmoteTrayChange?:(ids:string[])=>void|Promise<void>;onManageEmotes?:()=>void;guildUnread?:number;guildMentions?:number;guildFirstUnreadMessageId?:string;partyUnread?:number;partyMentions?:number;partyFirstUnreadMessageId?:string;onChatRead?:()=>void};
@@ -204,8 +206,9 @@ const chevronStyles=StyleSheet.create({mark:{width:8,height:8,borderRightWidth:2
 function ChatTab({channel,label,selected,disabled=false,unread=0,mentions=0,onPress,compact=false}:{channel:Channel;label:string;selected:boolean;disabled?:boolean;unread?:number;mentions?:number;onPress:()=>void;compact?:boolean}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const attention=mentions>0?'@'+(mentions>9?'9+':mentions):unread>0?(unread>99?'99+':String(unread)):undefined;
- const detail=(mentions?', '+mentions+' mentions':'')+(unread?', '+unread+' unread':'');
- return <Pressable accessibilityRole="tab" accessibilityLabel={label+detail} accessibilityHint={disabled?'Join a Guild to chat':undefined} accessibilityState={{selected,disabled}} disabled={disabled} onPress={onPress} style={({pressed})=>[s.tab,selected&&s.tabSelected,disabled&&s.tabDisabled,pressed&&s.pressed]}>
+ const language=useGameLanguage();
+ const detail=(mentions?textC(language,', {count} mentions',{count:mentions}):'')+(unread?textC(language,', {count} unread',{count:unread}):'');
+ return <Pressable accessibilityRole="tab" accessibilityLabel={label+detail} accessibilityHint={disabled?textC(language,'Join a Guild to chat'):undefined} accessibilityState={{selected,disabled}} disabled={disabled} onPress={onPress} style={({pressed})=>[s.tab,selected&&s.tabSelected,disabled&&s.tabDisabled,pressed&&s.pressed]}>
   <Text numberOfLines={1} style={[s.tabLabel,compact&&s.tabLabelCompact,selected&&s.tabLabelSelected]}>{label}</Text>
   {attention&&<View style={[s.tabBadge,{backgroundColor:mentions>0?C.warning:C.notification}]}><Text style={s.tabBadgeText}>{attention}</Text></View>}
  </Pressable>;

@@ -1,3 +1,5 @@
+import {textD} from '../i18n/screen-copy-d';
+import {localizedItemName} from '../i18n/starter-item-names';
 import {useMemo,useState} from 'react';
 import {useGameplayText} from '../i18n/gameplay';
 import {Image,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
@@ -31,7 +33,9 @@ type Props={
 export function GuildSpecializationPaths({guildLevel,skillPoints,metrics,nodeCosts,canUpgrade=false,isReleased,onSpend,onViewBank}:Props){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]),quest=gameplayAccentV2(C,'quests'),social=gameplayAccentV2(C,'social');
  const {gl,language}=useGameplayText();
- const de=(value:string)=>language==='de'?gl(value):value;
+ const de=(value:string)=>language==='de'?gl(value):textD(language,value);
+ const t=(source:string,params?:Record<string,string|number>)=>textD(language,source,params);
+ const other=language!=='de'&&language!=='en';
  const {width:windowWidth,fontScale}=useWindowDimensions();
  const narrow=windowWidth<350||fontScale>=1.25;
  const [branch,setBranch]=useState<typeof GUILD_MAJOR_BRANCHES[number]>('Professions');
@@ -53,7 +57,11 @@ export function GuildSpecializationPaths({guildLevel,skillPoints,metrics,nodeCos
  const affordable=known&&costsKnown&&Object.entries(cost).length>0&&Object.entries(cost).every(([id,n])=>(metrics?.[`guild_bank_${id}`]??0)>=n);
  const ready=known&&released&&canUpgrade&&!!onSpend&&(skillPoints??0)>0&&level<3&&affordable;
  const reviewable=known&&costsKnown&&released&&canUpgrade&&!!onSpend&&(skillPoints??0)>0&&level<3;
- const bonus=(n:GuildSkillNode,r:number,compact=false)=>n.id==='fellowship_projects'
+ const bonus=(n:GuildSkillNode,r:number,compact=false)=>other&&n.id==='fellowship_projects'
+  ? (r===0?t('0% saved'):t('-{percent}% materials',{percent:r*5})+(r===3&&!compact?t(' · +10% completion Tokens'):''))
+  :other&&n.id==='fellowship_quests'?t('+{percent}% Tokens',{percent:r*10})
+  :other&&n.id==='fellowship_membership'?t('+{count} members',{count:r*n.perTier})
+  :n.id==='fellowship_projects'
   ? (r===0?(language==='de'?'0 % gespart':'0% saved'):`-${r*5}${language==='de'?' % Material':'% materials'}${r===3&&!compact?(language==='de'?' · +10 % Abschlussmarken':' · +10% completion Tokens'):''}`)
   :n.id==='fellowship_quests'?`+${r*10}${language==='de'?' % Gildenmarken':'% Tokens'}`
   :`+${r*n.perTier}${n.id==='fellowship_membership'?(language==='de'?' Mitglieder':' members'):'%'}`;
@@ -70,17 +78,17 @@ export function GuildSpecializationPaths({guildLevel,skillPoints,metrics,nodeCos
  const resources=Object.entries(cost);
  const materialRow=(id:string,needed:number,modal=false)=>{
   const owned=Math.max(0,metrics?.[`guild_bank_${id}`]??0),missing=Math.max(0,needed-owned),remaining=owned-needed;
-  const name=id==='gold'?'Gold':de(itemDef(id).name);
+  const name=other?(id==='gold'?t('Gold'):localizedItemName(language,id)):id==='gold'?'Gold':de(itemDef(id).name);
   return <View key={id} style={s.material}>
    <ItemIdentityV2 name={name} artwork={<ResourceIcon resourceId={id} size={30}/>} details={[modal?`${de('Bank')} ${owned.toLocaleString()} · ${de('Cost')} ${needed.toLocaleString()}`:`${de('Bank')}: ${owned.toLocaleString()}`]}/>
    {modal
-    ?<Text style={[s.materialAmount,{color:remaining>=0?C.good:C.warning}]}>{language==='de'?(remaining>=0?`${remaining.toLocaleString()} übrig`:`${Math.abs(remaining).toLocaleString()} fehlen`):(remaining>=0?`${remaining.toLocaleString()} left`:`${Math.abs(remaining).toLocaleString()} short`)}</Text>
+    ?<Text style={[s.materialAmount,{color:remaining>=0?C.good:C.warning}]}>{t(remaining>=0?'{count} left':'{count} short',{count:Math.abs(remaining).toLocaleString(language)})}</Text>
     :<View style={s.materialRight}><Text style={[s.materialAmount,{color:quest}]}>{needed.toLocaleString()}</Text><Text style={[s.materialStatus,{color:missing?C.warning:C.good}]}>{missing?de('Missing')+' '+missing.toLocaleString():de('Ready')}</Text></View>}
   </View>;
  };
 
  return <View style={s.root}>
-  <ScreenTitleV2 title={de('Guild Skills')} domain="social" summary={guildLevel===undefined?de('Shared guild progression'):language==='de'?`Gildenstufe ${guildLevel} · +2 pro Aufstieg`:`Guild Level ${guildLevel} · +2 per level-up`}/>
+  <ScreenTitleV2 title={de('Guild Skills')} domain="social" summary={guildLevel===undefined?de('Shared guild progression'):t('Guild Level {level} · +2 per level-up',{level:guildLevel})}/>
   <StatStripV2 domain="quests" items={[
    {label:de('Skill points'),value:skillPoints===undefined?'—':skillPoints.toLocaleString()},
    {label:de('Active skills'),value:known?`${active.length} / ${GUILD_SKILL_NODES.length}`:'—'},
@@ -93,7 +101,7 @@ export function GuildSpecializationPaths({guildLevel,skillPoints,metrics,nodeCos
   <TabsV2 domain="social" options={GUILD_MAJOR_BRANCHES.map(id=>({id,label:de(id)}))} active={branch} onChange={changeBranch}/>
   <View accessibilityLabel={de('Guild Skill branches')} style={[s.tiles,narrow&&s.tilesNarrow]}>
    {nodes.map(n=>{const current=rank(n.id),chosen=n.id===node.id,live=isReleased?.(n.id)??true;return <Pressable key={n.id}
-     accessibilityRole="button" accessibilityLabel={language==='de'?`${de(n.name)}, Rang ${current} von 3${live?'':', nicht freigeschaltet'}. Fertigkeit ansehen.`:`${n.name}, rank ${current} of 3${live?'':', not released'}. View skill.`}
+     accessibilityRole="button" accessibilityLabel={t(live?'{name}, rank {rank} of 3. View skill.':'{name}, rank {rank} of 3, not released. View skill.',{name:de(n.name),rank:current})}
      accessibilityState={{selected:chosen}} onPress={()=>{setSelected(n.id);setReview(false)}}
      style={({pressed})=>[s.tile,narrow&&s.tileNarrow,{borderColor:chosen?quest:'transparent',backgroundColor:chosen?C.panelRaised:C.panel},pressed&&s.pressed]}>
     <Image source={guildSkillArtwork(n.id)} resizeMode="contain" style={s.tileIcon} accessible={false}/>
@@ -107,7 +115,7 @@ export function GuildSpecializationPaths({guildLevel,skillPoints,metrics,nodeCos
   <View style={s.detail}>
    <View style={s.header}>
     <Image source={guildSkillArtwork(node.id)} resizeMode="contain" style={s.detailIcon} accessible={false}/>
-    <View style={s.flex}><Text style={[s.scope,{color:social}]}>{de(node.scope)}</Text><Text accessibilityRole="header" style={s.detailTitle}>{de(node.name)}</Text><Text style={s.copy}>{language==='de'?`Rang ${known?level:'—'} / 3`:`Rank ${known?level:'—'} / 3`}</Text></View>
+    <View style={s.flex}><Text style={[s.scope,{color:social}]}>{de(node.scope)}</Text><Text accessibilityRole="header" style={s.detailTitle}>{de(node.name)}</Text><Text style={s.copy}>{t('Rank {rank} / 3',{rank:known?level:'—'})}</Text></View>
     <View accessible={false} style={s.detailPips}>{[1,2,3].map(k=><View key={k} style={[s.detailPip,{backgroundColor:known&&level>=k?quest:C.panel2}]}/>)}</View>
    </View>
    <Text style={s.body}>{de(node.summary)}{node.major==='Vanguard'?' '+de('Bonuses apply only in Guild encounters.'):''}</Text>
@@ -129,7 +137,7 @@ export function GuildSpecializationPaths({guildLevel,skillPoints,metrics,nodeCos
      <ScrollView style={s.modalScroll} contentContainerStyle={s.modalBody} bounces={false} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
       <SectionHeadingV2 domain="quests">{de('Confirm guild upgrade')}</SectionHeadingV2>
       <View style={s.header}><Image source={guildSkillArtwork(node.id)} style={s.detailIcon} resizeMode="contain" accessible={false}/>
-       <View style={s.flex}><Text style={s.modalTitle}>{de(node.name)}</Text><Text style={s.copy}>{language==='de'?`Rang ${level} → Rang ${level+1} von 3`:`Rank ${level} → Rank ${level+1} of 3`}</Text></View>
+       <View style={s.flex}><Text style={s.modalTitle}>{de(node.name)}</Text><Text style={s.copy}>{t('Rank {from} → Rank {to} of 3',{from:level,to:level+1})}</Text></View>
       </View>
       <View style={s.compare}>
        <View style={s.compareCell}><Text style={s.compareLabel}>{de('Before')}</Text><Text style={s.compareValue}>{bonus(node,level)}</Text></View>

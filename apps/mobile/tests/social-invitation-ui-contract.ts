@@ -44,7 +44,7 @@ ok(guild.includes('status={st("GUILD INVITE SENT")}'),'Outgoing Guild invitation
 ok(guild.includes('respondGuildInvitation(id,accept)'),'Guild invitation response behavior must remain wired');
 ok(guild.includes('reviewGuildApplication(id,accept)'),'Guild application review behavior must remain wired');
 ok(guild.includes('cancelGuildInvitation(id)'),'Outgoing Guild invitation cancellation must remain wired');
-ok(guild.includes('publicPlayerProfileV43(app.account_id)')&&guild.includes("name={applicantNames[app.account_id]||'Applicant '")&&guild.includes('Applicant identity is unavailable or private.'),'Guild applicant names must come from a verified public profile with an anonymous fallback');
+ok(guild.includes('publicPlayerProfileV43(app.account_id)')&&guild.includes("name={applicantNames[app.account_id]||t('Applicant {id}',{id:app.account_id.slice(0,8)})}")&&guild.includes('Applicant identity is unavailable or private.'),'Guild applicant names must come from a verified public profile with an anonymous fallback');
 ok(guild.includes('Min Lv. '),'Incoming Guild invite requirements must remain visible');
 
 ok(friendPicker.includes("friends,sendPartyInvitation,socialInviteCapabilities")&&socialApi.includes("client.rpc('send_party_invitation_v1'"),'Invite friends must use the authenticated Party invitation RPC, not chat messages');

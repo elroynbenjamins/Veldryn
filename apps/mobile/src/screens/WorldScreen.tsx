@@ -74,6 +74,7 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDung
         onTravel={onTravel} onOpenCombat={onOpenCombat} onOpenSkills={onOpenSkills} onOpenDungeon={onOpenDungeon}
       >
       {regionNudge?<View style={s.nudgeBanner}><Text style={s.nudgeBannerText}>{worldNudgeText(language,regionNudge)}</Text></View>:null}
+      {!OPTIONAL_REGIONAL_ENCOUNTERS_VISIBLE&&sunscar&&onRegionalRewardsChanged?<RegionalCombatPanel bossOnly state={state} onRewardsChanged={onRegionalRewardsChanged}/>:null}
       {extraContent?<View style={[s.extraWrap,{borderColor:storyAccent}]}>
         <Pressable accessibilityRole="button" accessibilityState={{expanded:expandedProgress}}
           onPress={()=>setExpandedProgress(open=>!open)} style={({pressed})=>[s.extraToggle,pressed&&s.pressed]}>

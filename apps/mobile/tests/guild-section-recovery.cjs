@@ -5,7 +5,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT=true;
 const source=fs.readFileSync(path.join(__dirname,'../src/components/GuildErrorBoundary.tsx'),'utf8');
 const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}}).outputText;
 const native={Pressable:'Pressable',ScrollView:'ScrollView',Text:'Text',View:'View',StyleSheet:{create:x=>x}};
-const sandbox={exports:{},__DEV__:false,require:name=>name==='react'?React:name==='react-native'?native:require(name)};
+const sandbox={exports:{},__DEV__:false,require:name=>name==='react'?React:name==='react-native'?native:name==='../i18n/GameLanguageProvider'?{useGameLanguage:()=>'en'}:name==='../i18n/screen-copy-b'?{textB:(_language,source)=>source}:require(name)};
 vm.runInNewContext(code,sandbox);
 const Boundary=sandbox.exports.GuildErrorBoundary;
 (async()=>{

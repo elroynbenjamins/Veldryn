@@ -47,14 +47,9 @@ const traitStatusTags:Readonly<Record<Boss['id'],readonly string[]>>={
 type GearScope='three-slot'|'full-slot';
 const baselineSlots=['helmet','chest','weapon'] as const satisfies readonly GearSlotV2[];
 // Snapshot from equipment-crafting-v2-armament-manifest.ts, blob 800cd8cf98f6641892650b10419f8d0f784c88c6.
-// Same grip for each class at T1–T4. T5 is a provisional QA assumption only.
-const grip:Readonly<Record<ClassIdV2,'one'|'two'|'dual'>>={
- IRONWARDEN:'one',BASTION:'one',DREADGUARD:'two',WAYFINDER:'two',
- RAVAGER:'two',HEXWEAVER:'one',KNIFE_DANCER:'dual',DAWNKEEPER:'one',STONECALLER:'two',
-};
-function slotsFor(classId:ClassIdV2,scope:GearScope):readonly GearSlotV2[]{
+function slotsFor(_classId:ClassIdV2,scope:GearScope):readonly GearSlotV2[]{
  if(scope==='three-slot')return baselineSlots;
- return GEAR_SLOTS_V2.filter(slot=>slot!=='offhand'||grip[classId]==='one');
+ return [...GEAR_SLOTS_V2];
 }
 // Synthetic extra base values only; intentionally retain the original three-slot
 // inputs and two-piece bonus so the incremental slot effect is measurable.
@@ -123,8 +118,8 @@ function verifiedSyntheticGear(
  }>={};
  const slots=slotsFor(classId,scope);
  assert.equal(new Set(slots).size,slots.length);
- assert.equal(slots.length,scope==='three-slot'?3:grip[classId]==='one'?10:9);
- assert.equal(slots.includes('offhand'),scope==='full-slot'&&grip[classId]==='one');
+ assert.equal(slots.length,scope==='three-slot'?3:10);
+ assert.equal(slots.includes('offhand'),scope==='full-slot');
  for(const slot of slots){
   const instanceId='QA_BOSS_'+classId+'_'+b.tier+'_'+profile+'_'+slot;
   const itemId='QA_BOSS_ITEM_'+b.tier+'_'+slot;
@@ -371,9 +366,9 @@ return report;
 }
 const baseline=runMatrix('three-slot');
 const full=runMatrix('full-slot');
-assert.equal(full.filter(x=>x.slotCount===10).length,96);
-assert.equal(full.filter(x=>x.slotCount===9).length,120);
-assert.equal(full.reduce((n,x)=>n+x.slotCount,0),2040);
+assert.equal(full.filter(x=>x.slotCount===10).length,216);
+assert.equal(full.filter(x=>x.slotCount===9).length,0);
+assert.equal(full.reduce((n,x)=>n+x.slotCount,0),2160);
 const key=(r:Measurement)=>[r.bossId,r.classId,r.specId,r.profile].join('|');
 const byKey=new Map(baseline.map(r=>[key(r),r]));
 assert.equal(byKey.size,216);

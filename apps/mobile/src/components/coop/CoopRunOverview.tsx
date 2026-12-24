@@ -40,6 +40,7 @@ import {GemArtwork} from '../GemArtwork';
 import {skillIcons} from '../../theme/skill-assets';
 import {dungeonRewardDisplayAmount,dungeonRunMarksBreakdown,type DungeonRewardPreviewBudget,type DungeonCombatMarks} from '../../core/dungeon-reward-display';
 import type {CoopChatMessage} from '../../online/coop-client';
+import {textC} from '../../i18n/screen-copy-c';
 
 function TerminalRunMoment({language,phase,reason,rewardsReady,rewardsSecured,reduceMotion,runCaption}:{language:Language;runCaption?:string;phase:CoopRunView['phase'];reason?:NonNullable<CoopRunView['lastCombat']>['reason'];rewardsReady:boolean;rewardsSecured:boolean;reduceMotion:boolean}){
  const {styles:s}=useCoopStyles(makeStyles);
@@ -292,7 +293,7 @@ export function CoopRunOverview({language,run,combatMarks,myVotedNodeId,selfVote
         </View>
        </View>
        <View style={s.memberMeta}>
-        <StateChip label={slot.npc?st('NPC'):slot.echo?'Echo':modeLabel} tone={slot.echo||slot.npc?'selected':'neutral'} style={s.memberChip} compact/>
+        <StateChip label={slot.npc?st('NPC'):slot.echo?textC(language,'Echo'):modeLabel} tone={slot.echo||slot.npc?'selected':'neutral'} style={s.memberChip} compact/>
         {slot.ready!==undefined?<StateChip label={slot.ready?t(language,'coopUi.ready'):t(language,'coopUi.searching')} tone={slot.ready?'success':'warning'} style={s.memberChip} compact/>:<View style={s.memberChipPlaceholder}/>}
        </View>
        <View style={s.memberCompanion}>

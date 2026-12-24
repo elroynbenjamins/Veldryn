@@ -1,6 +1,7 @@
 import {idText} from './indonesian';
 import {portuguese} from './pt-br';
 import type {Language} from './languages';
+import {earlyLocaleText} from './early-locales';
 import {COMPANION_TOUR_STEPS} from '../core/companion-tutorial';
 
 const steps:Partial<Record<Language,readonly (readonly [string,string,string,string])[]>>={
@@ -178,9 +179,11 @@ export function companionTutorialText(language:Language,source:string){
  if(language==='ru'||language==='tr'){
   const translated=liveGuideLocales[source];
   if(translated)return translated[language==='ru'?0:1];
+  const gap=earlyLocaleText(language,source);
+  if(gap)return gap;
  }
  const languageIndex=['de','es','nl','it','fr'].indexOf(language);
- if(languageIndex<0)return source;
+ if(languageIndex<0)return earlyLocaleText(language,source)??source;
  if(ui[source])return ui[source][languageIndex];
  for(let i=0;i<COMPANION_TOUR_STEPS.length;i++){
   const step=COMPANION_TOUR_STEPS[i],field=[step.title,step.body,step.hint,step.action].indexOf(source);

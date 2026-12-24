@@ -1,6 +1,6 @@
 import {ITEMS} from '../content/items';
 import {SHOP_TEMPLATES} from './content-templates';
-import {templateText} from './gap-fill';
+import {gapText,templateText} from './gap-fill';
 import {localizedItemName} from './starter-item-names';
 import {withIndonesian} from './indonesian';
 import type {Language} from './languages';
@@ -174,8 +174,8 @@ export function dungeonShopOfferName(language:Language,id:string,source:string):
  const known=germanDungeonShopOfferNames[id];
  const legacy=LEGACY_DUNGEON_PROFILE_ICON_NAMES[id];
  if(known&&legacy&&(source===legacy||source===known[0]))
-  return language==='de'?known[1]:known[0];
- return language==='de'&&known?.[0]===source?known[1]:source;
+  return language==='de'?known[1]:gapText(language,known[0])??known[0];
+ return language==='de'&&known?.[0]===source?known[1]:gapText(language,source)??source;
 }
 
 const materialNames:Readonly<Record<string,string>>={

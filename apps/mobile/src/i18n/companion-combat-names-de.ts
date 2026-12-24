@@ -199,5 +199,5 @@ export const germanCompanionTrialAbilities:Readonly<Record<string,string>>={
 export function companionTrialAbilityName(language:Language,source:string):string{
  if(language==='id')return idText(source);
  const names=language==='de'?germanCompanionTrialAbilities:language==='ru'?russianCompanionTrialAbilities:undefined;
- return names&&Object.prototype.hasOwnProperty.call(names,source)?names[source]:source;
+ return names&&Object.prototype.hasOwnProperty.call(names,source)?names[source]:gapText(language,source)??source;
 }

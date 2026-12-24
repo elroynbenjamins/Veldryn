@@ -41,5 +41,6 @@ export function keptEnglishNames(src){
  for(const region of ['sunscar-region-v20','frostmarch-region-v21'])for(const table of Object.values(src(`../../../backend/src/server/content/${region}.ts`)))if(table&&typeof table==='object')for(const row of Array.isArray(table)?table:Object.values(table).filter(Array.isArray).flat())add(row?.name);
  for(const row of src('../../../backend/src/server/companions/content.ts').COMPANION_SERVER_DEFINITIONS??[])add(row.name);
  for(const row of src('content/collectibles.ts').COLLECTIBLES)add(row.name);
+ for(const [id,[name]] of Object.entries(src('i18n/dungeon-shop.ts').germanDungeonShopOfferNames))if(/_(icon|border|background|pet)$/.test(id))add(name);
  return names;
 }

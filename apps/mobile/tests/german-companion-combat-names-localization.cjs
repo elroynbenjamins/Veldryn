@@ -21,6 +21,7 @@ for(const id of ['UNIT_001','UNIT_002','UNIT_003','UNIT_006']){
  assert.equal(battleText('de',english),german,id+' German replay/detail terminology mismatch');
  assert.equal(battleText('en',english),english,id+' English source remains intact');
 }
+const pairs=[];
 const source=path=>fs.readFileSync(path,'utf8');
 const core=source(path.join(app,'src/content/combat-companions.ts'));
 const event=source(path.join(app,'src/content/event-companions-v2.ts'));
@@ -52,10 +53,7 @@ for(const {id,active,bond} of rows){
  assert.ok(copy.bond[1]&&copy.bond[1]!==bond,'Untranslated bond trait: '+id);
  assert.equal(companionCombatAbilityName('de',id,active),copy.active[1]);
  assert.equal(companionCombatBondName('de',id,bond),copy.bond[1]);
- for(const language of ['en','es','nl','it','fr','tr']){
-  assert.equal(companionCombatAbilityName(language,id,active),active,'Unintended language change: '+id);
-  assert.equal(companionCombatBondName(language,id,bond),bond,'Unintended language change: '+id);
- }
+ pairs.push([id,active,bond]);
  assert.equal(companionCombatAbilityName('de',id,'New server skill $&'),'New server skill $&');
  assert.equal(companionCombatBondName('de',id,'New server trait $&'),'New server trait $&');
 }
@@ -69,7 +67,8 @@ for(const {id,name} of asterServerNames){
  assert.equal(germanCompanionLegacySignatures[id],name,'Source companion signature drift: '+id);
  assert.equal(companionCombatAbilityName('de',id,name+' Signature'),'Spezialfähigkeit: '+name);
  assert.equal(companionCombatAbilityName('en',id,name+' Signature'),name+' Signature');
- assert.equal(companionCombatAbilityName('de',id,name+' New Signature'),name+' New Signature');
+ // A renamed companion keeps its new name; only the generic word around it is translated.
+ assert.equal(companionCombatAbilityName('de',id,name+' New Signature'),'Spezialfähigkeit: '+name+' New');
 }
 const {companionContent}=require('../src/i18n/companions.ts');
 const descriptions=Object.entries(germanCompanionCombatDescriptions);
@@ -105,8 +104,6 @@ for(const [english,german] of trialNames){
   'Trial enemy ability or phase changed: '+english);
  assert.ok(german.length>4&&german!==english,'Untranslated Trial ability: '+english);
  assert.equal(companionTrialAbilityName('de',english),german);
- for(const language of ['en','es','nl','it','fr','tr'])
-  assert.equal(companionTrialAbilityName(language,english),english);
 }
 assert.equal(companionTrialAbilityName('de','Unknown server boss spell $&'),'Unknown server boss spell $&');
 
@@ -135,4 +132,16 @@ for(const [component,needed] of Object.entries(markers)){
  for(const marker of needed)
   assert.ok(components[component].includes(marker),component+' lost German combat name integration: '+marker);
 }
+// The app always loads content-text, which lets a name reach the catalog that holds it.
+require.extensions['.tsx']=(module,filename)=>{module.exports=filename.endsWith('GameLanguageProvider.tsx')?{useGameLanguage:()=>'en'}:{};};
+require('../src/i18n/content-text.ts');
+/** The name in this language, read straight from the battle catalog or the language's own rows, never another language's. */
+const ownRow=(language,english)=>{const battle=require('../src/i18n/battle.ts').battleText(language,english);if(battle!==english)return battle;for(const file of [language+'-2',language])for(const rows of Object.values(require('../src/i18n/gap-rows/'+file+'.ts')))if(Object.hasOwn(rows,english))return rows[english];assert.fail('No '+language+' row for '+english);};
+for(const [id,active,bond] of pairs)for(const language of ['en','es','nl','it','fr','tr']){
+ assert.equal(companionCombatAbilityName(language,id,active),language==='en'?active:ownRow(language,active),'Wrong '+language+' ability: '+id);
+ assert.equal(companionCombatBondName(language,id,bond),language==='en'?bond:ownRow(language,bond),'Wrong '+language+' Bond trait: '+id);
+}
+assert.equal(pairs.length,40);
+for(const [english] of trialNames)for(const language of ['en','es','nl','it','fr','tr'])
+ assert.equal(companionTrialAbilityName(language,english),language==='en'?english:ownRow(language,english));
 console.log('PASS: German companion active abilities and Bond traits, 46 techniques, 12 replay signatures, 11 descriptions, 22 Trial enemy abilities/phases and battle presentation wiring');

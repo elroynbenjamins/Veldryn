@@ -41,10 +41,11 @@ for (const language of languages) {
   assert.ok(progressionTravelReason(language, 'Reach Level 45 to travel to Frostmarch').includes('45'));
   assert.ok(progressionTravelReason(language, 'Reach Level 45 to travel to Frostmarch').includes('Frostmarch'));
   assert.ok(progressionTravelReason(language, 'Complete Kings Road scouting to discover the route to Sunscar').includes('Kings Road'));
-  assert.equal(progressionEnvironmentText(language, 'Bloomtide'), 'Bloomtide');
 }
 assert.equal(progressionEnvironmentText('de', '+8% combat XP · −5% combat speed'), '+8% Kampf-EP · −5% Kampftempo');
 assert.equal(progressionEnvironmentText('fr', 'Clear Skies'), 'Ciel dégagé');
+// Bloomtide is the name of a kind of weather like Clear Skies, so it is translated as well.
+assert.deepEqual(languages.map(language => progressionEnvironmentText(language, 'Bloomtide')), ['Bloomtide', 'Blütenflut', 'Marea de flores', 'Bloeitij', 'Marea di fiori', 'Marée florale']);
 assert.equal(progressionEnvironmentText('nl', '+8% herbalism speed · +10% rare botanical chance'), '+8% kruidenkundesnelheid · +10% kans op zeldzame planten');
 for (const language of languages.filter(language=>language!=='en')) {
   assert.notEqual(progressionEnvironmentText(language, 'Renewal speeds up every gathering discipline.'), 'Renewal speeds up every gathering discipline.');

@@ -362,6 +362,22 @@ const {guildHallSectionGuide}=src('core/guild-hall-guide.ts'),{GUILD_DETAILED_GU
 const guide=(where,localized)=>{const texts=language=>[localized(language)].flatMap(row=>row?[row.title,row.body,row.detail,...(row.topics??[]).flatMap(topic=>[topic.title,topic.body])]:[]);texts('en').forEach((english,index)=>ask(english,where,language=>texts(language)[index]));};
 for(const section of ['Overview','Construction','Bank','Skills','Legacy','Shop','Facilities','Trophies'])guide(`guild guide ${section}`,language=>guildHallSectionGuide(language,section));
 for(const section of Object.keys(GUILD_DETAILED_GUIDES))guide(`guild guide ${section} details`,language=>localizedGuildDetailedGuide(language,section));
+/** Companion abilities and Trial phases: the server sends the names, their screens translate them by id. */
+/** Only what the screen's own lookup returns counts: these functions once kept English for every language without a table. */
+const askScreen=(english,where,translate)=>allowed(english)||verdict(english,language=>inLanguage(language,()=>translate(language)),where,language=>inLanguage(language,()=>translate(language))!==english);
+const companionNames=src('i18n/companion-combat-names-de.ts');
+for(const [id,{active,bond}] of Object.entries(companionNames.germanCompanionCombatNames)){
+ askScreen(active[0],`companion ${id} ability`,language=>companionNames.companionCombatAbilityName(language,id,active[0]));
+ askScreen(bond[0],`companion ${id} bond trait`,language=>companionNames.companionCombatBondName(language,id,bond[0]));
+}
+for(const name of Object.keys(companionNames.germanCompanionTechniqueNames))askScreen(name,'companion technique',language=>companionNames.companionTechniqueName(language,'UNIT_013_EXECUTIONER',name));
+for(const name of Object.keys(companionNames.germanCompanionTrialAbilities))askScreen(name,'companion trial ability',language=>companionNames.companionTrialAbilityName(language,name));
+const guildBank=src('i18n/guild-bank-ui.ts'),dungeonShop=src('i18n/dungeon-shop.ts');
+for(const [id,{source}] of Object.entries(guildBank.germanGuildBankResources)){
+ askScreen(source,`guild bank resource ${id}`,language=>guildBank.guildBankResourceName(language,id,source));
+ askScreen(guildBank.guildBankResourceShortName('en',id,source),`guild bank resource ${id} short`,language=>guildBank.guildBankResourceShortName(language,id,guildBank.guildBankResourceName(language,id,source)));
+}
+for(const [id,[source]] of Object.entries(dungeonShop.germanDungeonShopOfferNames))askScreen(source,`dungeon shop offer ${id}`,language=>dungeonShop.dungeonShopOfferName(language,id,source));
 const {STORY_DISCOVERIES,storyDiscoveryText}=src('core/story-chronicle.ts');
 for(const {questId,text} of STORY_DISCOVERIES)ask(text[0],`quest ${questId} discovery`,language=>storyDiscoveryText(language,questId));
 {

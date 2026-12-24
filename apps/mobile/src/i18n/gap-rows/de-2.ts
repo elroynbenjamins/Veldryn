@@ -575,7 +575,7 @@ export const DE_GAP_ROWS_2:Readonly<Record<string,string>>={
  "A woolly winter guardian with a bell-forged reflecting shield.":"Ein wolliger Winterwächter mit einem glockengeschmiedeten Spiegelschild.",
  "{name} Bond":"Bindung: {name}",
  "{name} reinforces its event identity.":"{name} stärkt die Eigenart dieses Event-Gefährten.",
- "{name} Signature":"Spezialität: {name}",
+ "{name} Signature":"Spezialfähigkeit: {name}",
  "Scout the Greenfields":"Greenfields auskundschaften",
  "Map Silverbrook":"Silverbrook kartieren",
  "Trace Ironwood paths":"Den Pfaden von Ironwood folgen",

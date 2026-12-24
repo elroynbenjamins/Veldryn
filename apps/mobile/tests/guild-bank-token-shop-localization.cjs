@@ -77,12 +77,14 @@ assert.ok(shop.includes('name:card.title'),'Unknown server offer names must rema
 // German construction material names are guarded by stable IDs and exact source copy.
 const {germanGuildBankResources,guildBankResourceName,guildBankResourceShortName}=require('../src/i18n/guild-bank-ui.ts');
 assert.equal(Object.keys(germanGuildBankResources).length,8,'all released Guild crafting material IDs must be covered');
+/** The language's own row, read straight from its files; never English and never the German name. */
+const ownRow=(language,english)=>{for(const file of [language+'-2',language])for(const rows of Object.values(require('../src/i18n/gap-rows/'+file+'.ts')))if(rows&&typeof rows==='object'&&typeof rows[english]==='string')return rows[english];assert.fail('No '+language+' row for '+english);};
 for(const [id,row] of Object.entries(germanGuildBankResources)){
  assert.ok(row.full&&row.short&&row.source,'review complete copy for '+id);
  assert.equal(guildBankResourceName('de',id,row.source),row.full);
  assert.equal(guildBankResourceShortName('de',id,row.full),row.short);
  for(const locale of SUPPORTED_LANGUAGES.filter(language=>language!=='de'))
-  assert.equal(guildBankResourceName(locale,id,row.source),row.source,'do not change other-language names');
+  assert.equal(guildBankResourceName(locale,id,row.source),locale==='en'?row.source:ownRow(locale,row.source),locale+' shows its own name for '+id);
  assert.equal(guildBankResourceName('de',id,'Server-renamed '+row.source),'Server-renamed '+row.source,'unverified source must pass through');
 }
 assert.equal(guildBankResourceName('de','user_authored','Custom timber $&'),'Custom timber $&');

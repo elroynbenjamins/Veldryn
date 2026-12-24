@@ -74161,7 +74161,7 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
         const reserved = await services2.rpc(services2.scoutingHostedCustodyAuthority === true ? "scouting_reserved_ids_server_v1" : "scouting_reserved_ids_review_v1", { p_account_id: accountId });
         if (!Array.isArray(reserved) || reserved.some((id2) => typeof id2 !== "string")) throw new GameplayError("scouting_custody_unavailable", 503);
         if (reserved.length) {
-          const safe = ["companion_unequip", "companion_assignment_claim", "companion_trial_abandon", "companion_essence"];
+          const safe = ["companion_equip", "companion_unequip", "companion_assignment_claim", "companion_trial_abandon", "companion_essence"];
           const args = command.args ?? {};
           if (!safe.includes(command.type)) {
             const selected2 = [...typeof args.id === "string" ? [args.id] : [], ...Array.isArray(args.ids) ? args.ids : []];

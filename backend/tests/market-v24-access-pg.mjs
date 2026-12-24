@@ -27,7 +27,6 @@ const answers=async(m,who)=>{const out={};for(const [name,args] of surface(who))
   await m.refused(m.list(who,ORE,10,6),/^market_(disabled|not_enabled|item_not_verified)$/);assert.equal(await m.quantity(who.id,ORE),50);
   assert.equal((await m.worker()).paused,true,'the worker is idle while the Market is not open');
   await m.refused(m.activate(['market_equipment_activation_v23.sql']),'market_equipment_activation_needs_resources_first');
-  await m.refused(m.activate(['market_test_pair_limit_v24.sql']),'market_pair_limit_needs_activation_first');
   ok('from the state production has: all files install, a listed account still finds the Market closed, activation refuses the wrong order');
  }finally{await m.close();}
 }
@@ -40,6 +39,8 @@ try{
   `{"mode":"accounts","accounts":["${sample.toLowerCase()}","${sample}"],"note":1}`,`{"mode":"accounts","accounts":["${sample}","oops"]}`,`{"mode":"accounts","accounts":["${sample}",null]}`,`{"mode":"accounts","accounts":[["${sample}"]]}`,
   `{"mode":"accounts","accounts":["${sample} "]}`,`{"accounts":["${sample}"]}`,'null','[]','true','"text"','7','{}',JSON.stringify(JSON.stringify({mode:'all'})),JSON.stringify(JSON.stringify({mode:'accounts',accounts:[sample]})),
   JSON.stringify({mode:'accounts',accounts:[...Array(499).fill(sample),sample]}),JSON.stringify({mode:'accounts',accounts:Array(501).fill(sample)}),`{"mode":["all"]}`,'{"mode":"accounts","accounts":["aaaaaaaa-1111-4111-c111-00000000000a"]}',`{"mode":"accounts","accounts":["00000000-0000-0000-0000-000000000000"]}`];
+ // The shared list refuses to store an unreadable value for an open mode; the readers must survive one all the same.
+ await m.refused(m.gate('{"mode":"ALL"}'),/SETTINGS_VALUE_NOT_READABLE/);await m.sql.unsafe('alter table public.ops_remote_config disable trigger live_mode_gate_guard_v1');
  for(const value of values){
   await m.gate(value);
   const rows=[...await m.sql.unsafe('select current_value from public.ops_remote_config where config_key=$1',[GATE])];
@@ -51,6 +52,7 @@ try{
   assert.equal(await m.value('select private.market_access_v24(gen_random_uuid())'),false,column+' closes the Market');
   await m.sql.unsafe(`update public.ops_remote_config set ${column}=$1 where config_key=$2`,[good,GATE]);
  }
+ await m.sql.unsafe('alter table public.ops_remote_config enable trigger live_mode_gate_guard_v1');
  ok(values.length+' setting values mean the same in SQL and in TypeScript, and every other column closes');
 
  // ---- an account that is not listed gets the answer of a closed Market, word for word
@@ -115,7 +117,7 @@ try{
  const paused=await m.list(ann,ORE,50,10);
  await m.sql.unsafe('update private.market_runtime_guard_v1 set trading_enabled=false');
  const stop=await m.call(ann.id,'market_status_v18');assert.deepEqual([stop.enabled,stop.paused,stop.openListings],[false,true,1]);
- for(const attempt of [m.cancel(ann,paused.offerId),m.buy(bob,ORE,10,100),m.list(ann,ORE,10,10)])await m.refused(attempt,'market_disabled');
+ for(const attempt of [()=>m.cancel(ann,paused.offerId),()=>m.buy(bob,ORE,10,100),()=>m.list(ann,ORE,10,10)])await m.refused(attempt(),'market_disabled');
  await m.sql.unsafe('update private.market_runtime_guard_v1 set trading_enabled=true');
  await m.cancel(ann,paused.offerId);for(const entry of (await m.inbox(ann)).entries)await m.claim(ann,entry.deliveryId);
  assert.equal(await m.quantity(ann.id,ORE),199700);
@@ -212,8 +214,10 @@ try{
  for(let i=0;i<9;i++)await m.list(x,ORE,10,10);
  for(let i=0;i<6;i++)await m.buy(y,ORE,10,100);
  const yGold=await m.goldOf(y.id);await m.refused(m.buy(y,ORE,10,100),'market_limit_reached');assert.equal(await m.goldOf(y.id),yGold,'a refused purchase takes nothing');
- await m.activate(['market_test_pair_limit_v24.sql']);await m.buy(y,ORE,30,300);
- await m.gate({mode:'all'});await m.refused(m.activate(['market_test_pair_limit_v24.sql']),'market_pair_limit_is_for_testers_only');
- ok('six trades a day between two accounts, two hundred after the test file, and that file refuses a public Market');
+ const trial={mode:'accounts',accounts:[x.id,y.id],testing:{unlimitedAttempts:true}};
+ await m.gate({...trial,testing:{unlimitedAttempts:'yes'}});await m.refused(m.buy(y,ORE,10,100),'market_limit_reached');
+ await m.gate(trial);await m.buy(y,ORE,30,300);
+ await m.list(x,ORE,10,10);await m.gate({mode:'all',testing:{unlimitedAttempts:true}});await m.refused(m.buy(y,ORE,10,100),'market_limit_reached');
+ ok('six trades a day between two accounts, no such limit between two listed testers, and the limit is back once the Market is open for everyone');
 }finally{await m.close();}
 console.log('PASS: Player Market V24 access, way out and traps on a real PostgreSQL');

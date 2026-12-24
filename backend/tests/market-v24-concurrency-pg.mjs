@@ -129,8 +129,9 @@ try{
   // The tester list changes in the middle of everything.
   return ['list of testers',m.testers(rnd()<.5?listed:listed.filter(()=>rnd()<.8))];
  };
- // Refusals an account outside the list meets are fine here, because the list moves.
- for(const code of ['market_disabled','market_equipment_disabled'])EXPECTED.add(code);
+ // Refusals an account outside the list meets are fine here, because the list moves; so is
+ // a listing that expireNow() above sets to expired between the plan and the settlement of a purchase.
+ for(const code of ['market_disabled','market_equipment_disabled','market_hold_expired'])EXPECTED.add(code);
  for(let done=0;done<steps;){
   const lanes=await all([...Array(12)].map(async()=>{const next=await step();if(!next)return;const r=(await all([next[1]]))[0];count(next[0],r);if(r.error)assert.ok(EXPECTED.has(r.error),next[0]+': '+r.error);}));
   for(const lane of lanes)if(lane.error)assert.ok(EXPECTED.has(lane.error),lane.error);

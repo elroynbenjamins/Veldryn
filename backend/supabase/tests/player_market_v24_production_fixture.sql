@@ -70,3 +70,14 @@ begin
  return new;
 end $function$;
 create trigger scouting_account_projection_guard_v1 before insert or update of state on public.online_game_states for each row execute function private.fixture_scouting_guard();
+
+-- What the shared tester list and its refund read besides the save (migration 20261224165000).
+alter table public.characters add column level integer not null default 1,add column xp bigint not null default 0,add column equipment jsonb not null default '{}',add column profile_title text,
+ add column profile_background_id text not null default 'asterfall-night',add column created_at timestamptz not null default now();
+create table public.player_profiles(account_id uuid primary key references auth.users(id) on delete cascade,display_name text,profile_title text,profile_background_id text not null default 'asterfall-night',
+ updated_at timestamptz not null default now(),active_character_id uuid references public.characters(id) on delete set null,social_name text);
+create table public.parties(id uuid primary key default gen_random_uuid(),leader_character_id uuid,leader_account_id uuid,status text not null default 'forming',short_name text);
+create table public.party_members(party_id uuid not null references public.parties(id) on delete cascade,character_id uuid not null references public.characters(id),account_id uuid not null references auth.users(id) on delete cascade,
+ role text not null default 'damage',joined_at timestamptz not null default now(),left_at timestamptz,primary key(party_id,character_id));
+create table private.reward_inbox_v1(id uuid primary key default gen_random_uuid(),account_id uuid not null references auth.users(id) on delete cascade,source_key text not null,source_kind text not null,source_id uuid not null,
+ title text not null,body text not null default '',attachments jsonb not null default '[]',created_at timestamptz not null default now(),claimed_at timestamptz,unique(account_id,source_key));

@@ -36,6 +36,7 @@ export async function market({db,live=false,open=true,max=12}){
  await files(async sql=>{
  await sql.unsafe(read('tests/player_market_concurrency_bootstrap_ci_v6.sql').replace(/^create role .*$/gm,''));
  await sql.unsafe(read('tests/player_market_v24_production_fixture.sql'));
+ await sql.unsafe(read('migrations/20261224165000_live_mode_testers_v1.sql'));
  for(const name of [...(live?LAYERS.slice(0,5):LAYERS),...LATER])await sql.unsafe(read('migrations/'+name));
  });
  const sql=postgres(target.href,{max,...quiet});
@@ -55,7 +56,7 @@ export async function market({db,live=false,open=true,max=12}){
  const call=(account,name,args)=>callOn(sql,account,name,args);
  const refused=async(promise,code)=>{let failure;try{await promise;}catch(e){failure=e;}assert.ok(failure,'expected '+code);
   if(code instanceof RegExp)assert.match(failure.message,code);else assert.equal(failure.message,code);return failure;};
- const gate=async(current,enabled=true)=>{await sql.unsafe('update public.ops_remote_config set current_value=$1::text::jsonb,enabled=$2 where config_key=$3',[typeof current==='string'?current:JSON.stringify(current),enabled,GATE]);};
+ const gate=async(current,enabled=true)=>{await sql.unsafe("insert into public.ops_remote_config(config_key,label,category,value_type,default_value,current_value,enabled,risk_tier) values($3,'Player Market','Features','json','{}',$1::text::jsonb,$2,'critical') on conflict(config_key) do update set current_value=excluded.current_value,enabled=excluded.enabled",[typeof current==='string'?current:JSON.stringify(current),enabled,GATE]);};
  const testers=accounts=>gate({mode:'accounts',accounts});
 
  let count=0;

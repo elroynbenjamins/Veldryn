@@ -1,50 +1,61 @@
 -- Player Market V24: who may use it, and every way out for goods already in it.
 --
--- 1. ACCESS. The Market answers only accounts named by the server-only setting feature.player_market.live (the same
---    format as the other hidden modes: {"mode":"accounts","accounts":["<uuid>",...]} or {"mode":"all"}). Anything
---    missing, disabled or malformed closes it for everybody. An account that is not named gets exactly the answer of a
---    closed Market, and both sides of a trade must be named, so nobody else's save is ever read for or written by it.
+-- 1. ACCESS. The Market answers only accounts the shared tester list allows (private.live_mode_allows_v1, migration
+--    20261224165000; the owner fills it by character or party name). Anything missing, disabled or malformed closes it for
+--    everybody. An account that is not listed gets exactly the answer of a closed Market, and both sides of a trade must
+--    be listed, so nobody else's save is ever read for or written by it.
 -- 2. WAY OUT. Closing the Market or removing a tester never traps anything: whoever still has a listing or a delivery
 --    can cancel and claim it, expired listings go back by themselves, and one damaged row cannot hold up the others.
 -- 3. TRAPS FIXED. Claims follow the game's storage rule; accounts without a gear ledger can receive gear; a copy can be
 --    listed again after it came back; a repeated request returns the first answer; gear returns can be claimed at all.
 --
+-- 4. REFUND. While the test is refundable, every change of a tester's save is written to the shared test ledger in the
+--    same transaction, and private.live_mode_test_wipe_player_market_v1 clears the Market's own records of a tester.
+--
 -- This file opens nothing. The runtime guard, the equipment guard and every unapproved policy row stay as they are.
 begin;
 
 -- ---------------------------------------------------------------- access
--- Same rules as backend/online/tester-gate-v1.ts; backend/tests/market-v24-access-pg.mjs compares the two.
-create or replace function private.market_gate_v24(p_key text default 'feature.player_market.live')
-returns jsonb language plpgsql stable security invoker set search_path='' as $market_gate_24$
-declare v jsonb;v_accounts jsonb;
-begin
-  select c.current_value into v from public.ops_remote_config c
-    where c.config_key=p_key and c.enabled and c.exposure='server_only' and c.value_type='json' and c.rollout_percent=100
-      and (c.active_from is null or c.active_from<=statement_timestamp())
-      and (c.active_until is null or c.active_until>statement_timestamp());
-  if v is null then return null;end if;
-  if pg_catalog.jsonb_typeof(v)='string' then
-    begin v:=(v#>>'{}')::jsonb;exception when others then return null;end;
-  end if;
-  if pg_catalog.jsonb_typeof(v) is distinct from 'object' then return null;end if;
-  if v->'mode'='"all"'::jsonb then return '{"mode":"all"}'::jsonb;end if;
-  v_accounts:=v->'accounts';
-  if v->'mode' is distinct from '"accounts"'::jsonb or pg_catalog.jsonb_typeof(v_accounts) is distinct from 'array'
-    or pg_catalog.jsonb_array_length(v_accounts)>500 then return null;end if;
-  -- One entry that is not an account ID closes the Market; a mistake never widens the list.
-  if exists(select 1 from pg_catalog.jsonb_array_elements(v_accounts) a(value) where pg_catalog.jsonb_typeof(a.value)<>'string'
-      or a.value#>>'{}' !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')
-  then return null;end if;
-  return pg_catalog.jsonb_build_object('mode','accounts','accounts',
-    (select coalesce(pg_catalog.jsonb_agg(distinct lower(a.value#>>'{}')),'[]'::jsonb) from pg_catalog.jsonb_array_elements(v_accounts) a(value)));
-end;
-$market_gate_24$;
+do $market_shared_gate_24$ begin
+  if to_regprocedure('private.live_mode_allows_v1(text,uuid)') is null or to_regprocedure('private.live_mode_test_record_save_v1(text,text,uuid,text,jsonb,jsonb)') is null
+  then raise exception 'MARKET_V24_NEEDS_THE_TESTER_LIST: apply 20261224165000_live_mode_testers_v1.sql first';end if;
+end $market_shared_gate_24$;
 
 create or replace function private.market_access_v24(p_account_id uuid)
 returns boolean language sql stable security invoker set search_path='' as $market_access_24$
-  select coalesce((select g.gate->>'mode'='all' or g.gate->'accounts' ? p_account_id::text
-    from (select private.market_gate_v24() as gate) g),false);
+  select private.live_mode_allows_v1('player_market',p_account_id);
 $market_access_24$;
+
+-- ---------------------------------------------------------------- the test ledger
+-- Around every change of a save: the save before it, locked, or null when the Market is open for everybody and nothing
+-- has to be written down. The caller holds the account's advisory lock already.
+create or replace function private.market_test_before_v24(p_account_id uuid)
+returns jsonb language plpgsql security invoker set search_path='' as $market_before_24$
+declare v_state jsonb;
+begin
+  if private.live_mode_gate_value_v1((select current_value from public.ops_remote_config where config_key='feature.player_market.live'))->>'mode'='all' then return null;end if;
+  select state into v_state from public.online_game_states where account_id=p_account_id for update;
+  return v_state;
+end;
+$market_before_24$;
+-- Writes down what changed since. A closed Market still lets a tester take goods out, and that is written down as well.
+create or replace function private.market_test_after_v24(p_account_id uuid,p_receipt text,p_before jsonb)
+returns void language plpgsql security invoker set search_path='' as $market_after_24$
+declare v_after jsonb;v_accounts jsonb;
+begin
+  if p_before is null then return;end if;
+  select state into v_after from public.online_game_states where account_id=p_account_id;
+  if v_after=p_before then return;end if;
+  v_accounts:=private.live_mode_gate_value_v1((select current_value from public.ops_remote_config where config_key='feature.player_market.live'))->'accounts';
+  if not coalesce(v_accounts ? p_account_id::text,false) then
+    -- Taken off the list by hand. With entries still open the refund owes the goods, so handing them out here would pay twice.
+    if exists(select 1 from private.live_mode_test_ledger_v1 where mode='player_market' and account_id=p_account_id and settlement_id is null)
+    then raise exception 'market_test_ended';end if;
+    return;
+  end if;
+  perform private.live_mode_test_record_save_v1('player_market','market',p_account_id,p_receipt,p_before,v_after);
+end;
+$market_after_24$;
 
 -- Goods of one account that are inside the Market right now.
 create or replace function private.market_open_goods_v24(p_account_id uuid)
@@ -1341,6 +1352,9 @@ begin
   -- an account the Market is closed for, whichever way the settlement was reached.
   if not private.market_access_v24(p_buyer_account_id) or not private.market_access_v24(p_seller_account_id)
   then raise exception 'market_offer_not_available';end if;
+  -- Two or three testers reach the daily limits in minutes. Listed testers trade without them until the release.
+  if private.live_mode_testing_v1('player_market',p_buyer_account_id)->'unlimitedAttempts'='true'::jsonb
+    and private.live_mode_testing_v1('player_market',p_seller_account_id)->'unlimitedAttempts'='true'::jsonb then return;end if;
   v_usage:=private.market_abuse_usage_v17(p_buyer_account_id,p_seller_account_id);
   if v_usage is null then raise exception 'market_limit_reached';end if;
   for v_field,v_contribution in
@@ -1547,8 +1561,8 @@ create or replace view private.market_eligible_resource_offers_v19 as
      JOIN private.market_custody_assets_v1 a ON a.asset_id = h.asset_id AND a.owner_account_id = o.seller_account_id
      JOIN private.market_item_policy_v1 policy ON policy.item_id = a.item_id AND policy.asset_kind = a.asset_kind AND policy.tradable AND policy.binding_policy = 'unbound'::text
   WHERE o.status = 'active'::text AND h.status = 'held'::text AND h.expires_at > now() AND h.held_quantity = o.quantity AND a.held_quantity = o.quantity AND a.quantity = o.quantity AND a.verification_state = 'verified'::text AND NOT a.source_bound AND a.asset_kind = 'resource'::text AND private.market_offer_price_valid_v10(a.item_id, a.asset_kind, a.immutable_attributes, o.unit_price) AND (o.unit_price::numeric * o.quantity::numeric) <= '1000000000000000'::bigint::numeric
-   AND ((select private.market_gate_v24())->>'mode'='all'
-     OR (select private.market_gate_v24())->'accounts' ? o.seller_account_id::text);
+   AND ((select private.live_mode_gate_v1('player_market'))->>'mode'='all'
+     OR (select private.live_mode_gate_v1('player_market'))->'accounts' ? o.seller_account_id::text);
 
 create or replace view private.market_eligible_equipment_offers_v23 as
  SELECT o.offer_id,
@@ -1566,8 +1580,8 @@ create or replace view private.market_eligible_equipment_offers_v23 as
      JOIN private.market_equipment_escrows_v8 g ON g.source_hold_id = o.source_hold_id AND g.owner_account_id = o.seller_account_id
      JOIN private.market_item_policy_v1 policy ON policy.item_id = a.item_id AND policy.asset_kind = a.asset_kind AND policy.tradable AND policy.binding_policy = 'unbound'::text
   WHERE o.status = 'active'::text AND h.status = 'held'::text AND h.expires_at > now() AND o.quantity = 1 AND h.held_quantity = 1 AND a.quantity = 1 AND a.held_quantity = 1 AND a.verification_state = 'verified'::text AND NOT a.source_bound AND a.asset_kind = 'equipment'::text AND private.market_offer_price_valid_v10(a.item_id, a.asset_kind, a.immutable_attributes, o.unit_price)
-   AND ((select private.market_gate_v24())->>'mode'='all'
-     OR (select private.market_gate_v24())->'accounts' ? o.seller_account_id::text);
+   AND ((select private.live_mode_gate_v1('player_market'))->>'mode'='all'
+     OR (select private.live_mode_gate_v1('player_market'))->'accounts' ? o.seller_account_id::text);
 
 revoke all on private.market_eligible_resource_offers_v19,private.market_eligible_equipment_offers_v23 from public,anon,authenticated,service_role;
 
@@ -1604,9 +1618,10 @@ begin
       'feeBasisPoints',coalesce((v_fees->>'resources')::integer,800),'feeBasisPointsByCategory',coalesce(v_fees,'{}'::jsonb),
       'maxActiveOffers',20,'listingDays',7,'activeOffers',0,'tradableItemIds','[]'::jsonb,'tradableEquipmentIds','[]'::jsonb);
   end if;
-  -- paused: the emergency stop. Nothing moves, nothing is lost.
+  -- paused: the emergency stop. Nothing moves, nothing is lost. test: everything traded now is undone after the test.
   return v_answer||v_goods||pg_catalog.jsonb_build_object('paused',not v_open
-    and (v_access or (v_goods->>'openListings')::bigint+(v_goods->>'pendingDeliveries')::bigint>0));
+    and (v_access or (v_goods->>'openListings')::bigint+(v_goods->>'pendingDeliveries')::bigint>0),
+    'test',v_access and private.live_mode_testing_v1('player_market',v_actor)->'refundable'='true'::jsonb);
 end;
 $market_status_24$;
 
@@ -1636,13 +1651,23 @@ begin perform private.market_require_access_v24(false,true);return private.marke
 $market_gear_guide_24$;
 create function public.market_list_resource_v18(p_location text,p_holder text,p_index integer,p_item_id text,p_quantity integer,p_unit_price bigint,p_request_key text)
 returns jsonb language plpgsql security definer set search_path='' as $market_list_24$
-begin perform private.market_require_access_v24();
-  return private.market_list_resource_v18(p_location,p_holder,p_index,p_item_id,p_quantity,p_unit_price,p_request_key);end;
+declare v_actor uuid:=private.market_require_access_v24();v_before jsonb;v_result jsonb;
+begin
+  perform private.market_lock_accounts_v24(array[v_actor]);v_before:=private.market_test_before_v24(v_actor);
+  v_result:=private.market_list_resource_v18(p_location,p_holder,p_index,p_item_id,p_quantity,p_unit_price,p_request_key);
+  perform private.market_test_after_v24(v_actor,'list:'||p_request_key,v_before);
+  return v_result;
+end;
 $market_list_24$;
 create function public.market_list_equipment_v23(p_location text,p_holder text,p_index integer,p_item_id text,p_instance_id text,p_unit_price bigint,p_request_key text)
 returns jsonb language plpgsql security definer set search_path='' as $market_list_gear_24$
-begin perform private.market_require_access_v24(false,true);
-  return private.market_list_equipment_v23(p_location,p_holder,p_index,p_item_id,p_instance_id,p_unit_price,p_request_key);end;
+declare v_actor uuid:=private.market_require_access_v24(false,true);v_before jsonb;v_result jsonb;
+begin
+  perform private.market_lock_accounts_v24(array[v_actor]);v_before:=private.market_test_before_v24(v_actor);
+  v_result:=private.market_list_equipment_v23(p_location,p_holder,p_index,p_item_id,p_instance_id,p_unit_price,p_request_key);
+  perform private.market_test_after_v24(v_actor,'list-gear:'||p_request_key,v_before);
+  return v_result;
+end;
 $market_list_gear_24$;
 
 -- An account that still has goods in the Market keeps these three, whatever the list says.
@@ -1668,6 +1693,9 @@ begin
   if v_kind is null then perform private.market_require_access_v24();end if;
   if p_offer_id is null or p_request_key is null or p_request_key !~ '^[A-Za-z0-9_-]{8,128}$' then raise exception 'invalid_market_request';end if;
   if v_kind is null then raise exception 'market_offer_not_owned';end if;
+  -- The refund holds the save and then clears the Market's rows; the same order here, so neither waits for the other.
+  perform private.market_lock_accounts_v24(array[v_actor]);
+  perform 1 from public.online_game_states where account_id=v_actor for no key update;
   v_key:='cancel-offer-'||pg_catalog.replace(p_offer_id::text,'-','');
   v_hash:=public.market_request_hash_v18(pg_catalog.jsonb_build_object('op','cancel','offerId',p_offer_id));
   if v_kind='equipment' then return private.market_cancel_equipment_offer_v9(v_actor,p_offer_id,v_key,v_hash);end if;
@@ -1681,7 +1709,7 @@ $market_cancel_24$;
 create function public.market_claim_v24(p_delivery_id uuid,p_destination text,p_character_id text default null)
 returns jsonb language plpgsql security definer set search_path='' as $market_claim_24$
 declare
-  v_actor uuid:=public.market_actor_v18();v_game public.online_game_states%rowtype;v_delivery record;v_character text;v_key text;v_hash text;v_result jsonb;
+  v_actor uuid:=public.market_actor_v18();v_game public.online_game_states%rowtype;v_delivery record;v_character text;v_key text;v_hash text;v_result jsonb;v_before jsonb;
 begin
   if v_actor is null then raise exception 'auth_required';end if;
   if not exists(select 1 from private.market_return_deliveries_v2 where delivery_id=p_delivery_id and recipient_account_id=v_actor)
@@ -1715,6 +1743,9 @@ begin
   if p_destination='equipment_pouch' and v_delivery.kind not in ('gear_return','gear_purchase') then raise exception 'invalid_market_request';end if;
   v_character:=coalesce(v_delivery.owner_id,p_character_id,v_game.state#>>'{character,id}');
   if v_character is null and (p_destination<>'bank' or v_delivery.kind='gear_purchase') then raise exception 'market_character_required';end if;
+  -- Cleared by a refund while this request waited for the save.
+  if v_delivery.kind is null then raise exception 'market_delivery_not_owned';end if;
+  v_before:=private.market_test_before_v24(v_actor);
   v_key:='claim-'||pg_catalog.replace(p_delivery_id::text,'-','');
   v_hash:=public.market_request_hash_v18(pg_catalog.jsonb_build_object('op','claim24','deliveryId',p_delivery_id));
   if v_delivery.kind='gear_purchase' then
@@ -1729,6 +1760,7 @@ begin
     v_result:=private.market_claim_return_delivery_v3(v_actor,p_delivery_id,v_game.revision,p_destination,
       case when p_destination='bank' then null else v_character end,v_key,v_hash);
   end if;
+  perform private.market_test_after_v24(v_actor,'claim:'||p_delivery_id::text,v_before);
   return pg_catalog.jsonb_build_object('claimed',true,'replayed',false,'deliveryId',p_delivery_id,'itemId',v_delivery.item_id,'quantity',v_delivery.quantity,
     'destination',p_destination,'characterId',case when p_destination='bank' and v_delivery.kind<>'gear_purchase' then null else v_character end);
 end;
@@ -1763,7 +1795,7 @@ returns jsonb language plpgsql security definer set search_path='' as $market_fi
 declare
   v_actor uuid:=private.market_require_access_v24();
   v_plan jsonb;v_offer jsonb;v_hash text;v_leg_hash text;v_index integer:=0;v_spent bigint:=0;v_deliveries jsonb:='[]'::jsonb;v_result jsonb;v_answer jsonb;
-  v_prior private.market_fill_receipts_v21%rowtype;v_claimed integer;v_target uuid;v_seller uuid;v_locked uuid[];v_revision bigint;v_seller_revision bigint;
+  v_prior private.market_fill_receipts_v21%rowtype;v_claimed integer;v_target uuid;v_seller uuid;v_locked uuid[];v_revision bigint;v_seller_revision bigint;v_saves jsonb:='{}'::jsonb;v_account uuid;
 begin
   if p_item_id is null or pg_catalog.length(p_item_id) not between 1 and 180 or p_item_id !~ '^[A-Za-z0-9_:-]+$'
     or p_quantity is null or p_quantity not between 1 and 2147483647
@@ -1789,6 +1821,9 @@ begin
     where o.offer_id in (select (e.value->>'offerId')::uuid from pg_catalog.jsonb_array_elements(private.market_resource_fill_plan_v21(p_item_id,p_quantity,p_max_unit_price,v_actor,10)->'offers') e(value));
   v_locked:=coalesce(v_locked,'{}'::uuid[])||v_actor;
   perform private.market_lock_accounts_v24(v_locked);
+  -- Every save as well, in the same order, before any offer: a refund takes a save first and the offers after it.
+  for v_account in select g.account_id from public.online_game_states g where g.account_id=any(v_locked) order by g.account_id for update loop
+    v_saves:=v_saves||pg_catalog.jsonb_build_object(v_account::text,private.market_test_before_v24(v_account));end loop;
   -- Planned again under the locks: none of these offers can change any more.
   v_plan:=private.market_resource_fill_plan_v21(p_item_id,p_quantity,p_max_unit_price,v_actor,10);
   if (v_plan->>'units')::bigint<>p_quantity then raise exception 'market_fill_not_available';end if;
@@ -1804,7 +1839,9 @@ begin
     -- A seller who listed since the first plan is not locked yet. Waiting here could deadlock, so ask instead.
     if not v_seller=any(v_locked) then
       if not pg_catalog.pg_try_advisory_xact_lock(pg_catalog.hashtextextended('party-account:'||v_seller::text,0)) then raise exception 'market_busy';end if;
-      v_locked:=v_locked||v_seller;
+      begin perform 1 from public.online_game_states where account_id=v_seller for update nowait;
+      exception when lock_not_available then raise exception 'market_busy';end;
+      v_locked:=v_locked||v_seller;v_saves:=v_saves||pg_catalog.jsonb_build_object(v_seller::text,private.market_test_before_v24(v_seller));
     end if;
     select revision into v_revision from public.online_game_states where account_id=v_actor for update;
     select revision into v_seller_revision from public.online_game_states where account_id=v_seller for update;
@@ -1820,6 +1857,8 @@ begin
   end loop;
   perform private.market_settlement_role_v24(false);
   if v_spent<>(v_plan->>'totalGold')::bigint then raise exception 'market_fill_price_changed';end if;
+  for v_account in select distinct a from pg_catalog.unnest(v_locked) a order by a loop
+    perform private.market_test_after_v24(v_account,case when v_account=v_actor then 'buy:' else 'sale:'||v_actor::text||':' end||p_request_key,nullif(v_saves->v_account::text,'null'::jsonb));end loop;
 
   v_answer:=pg_catalog.jsonb_build_object('itemId',p_item_id,'units',(v_plan->>'units')::bigint,'listings',v_index,'goldSpent',v_spent,'deliveries',v_deliveries,'itemStatus','pending_delivery');
   update private.market_fill_receipts_v21 set result=v_answer where buyer_account_id=v_actor and request_key=p_request_key;
@@ -1829,7 +1868,7 @@ $market_fill_24$;
 
 create or replace function public.market_buy_equipment_v23(p_offer_id uuid,p_expected_unit_gold bigint,p_request_key text)
 returns jsonb language plpgsql security definer set search_path='' as $market_buy_gear_24$
-declare v_actor uuid:=private.market_require_access_v24(false,true);v_seller uuid;v_revision bigint;v_seller_revision bigint;v_hash text;v_prior private.market_purchase_receipts_v3%rowtype;v_result jsonb;
+declare v_actor uuid:=private.market_require_access_v24(false,true);v_seller uuid;v_revision bigint;v_seller_revision bigint;v_hash text;v_prior private.market_purchase_receipts_v3%rowtype;v_result jsonb;v_before jsonb;v_seller_before jsonb;
 begin
   if p_offer_id is null or p_expected_unit_gold is null or p_expected_unit_gold not between 1 and 1000000000000
     or p_request_key is null or p_request_key !~ '^[A-Za-z0-9_-]{8,120}$' then raise exception 'invalid_market_request';end if;
@@ -1845,12 +1884,16 @@ begin
     if v_seller is null then raise exception 'market_offer_not_found';end if;
     if v_seller=v_actor then raise exception 'market_self_trade_denied';end if;
     perform private.market_lock_accounts_v24(array[v_actor,v_seller]);
+    perform 1 from public.online_game_states where account_id in (v_actor,v_seller) order by account_id for update;
+    v_before:=private.market_test_before_v24(v_actor);v_seller_before:=private.market_test_before_v24(v_seller);
     select revision into v_revision from public.online_game_states where account_id=v_actor for update;
     select revision into v_seller_revision from public.online_game_states where account_id=v_seller for update;
     if v_revision is null or v_seller_revision is null then raise exception 'market_account_state_missing';end if;
     perform private.market_settlement_role_v24(true);
     v_result:=private.market_purchase_equipment_offer_v9(v_actor,p_offer_id,p_expected_unit_gold,1,v_revision,v_seller_revision,p_request_key,v_hash);
     perform private.market_settlement_role_v24(false);
+    perform private.market_test_after_v24(v_actor,'buy-gear:'||p_request_key,v_before);
+    perform private.market_test_after_v24(v_seller,'sale-gear:'||v_actor::text||':'||p_request_key,v_seller_before);
   end if;
   return v_result-'sellerAccountId'-'buyerAccountId'-'sellerRevision'-'sellerGoldReceived';
 end;
@@ -1881,6 +1924,8 @@ begin
       order by h.expires_at,h.hold_id limit p_limit
   loop
     if not pg_catalog.pg_try_advisory_xact_lock(pg_catalog.hashtextextended('party-account:'||v_hold.owner_account_id::text,0)) then continue;end if;
+    perform 1 from public.online_game_states where account_id=v_hold.owner_account_id for no key update skip locked;
+    if not found then continue;end if;
     -- Read again under the lock: the owner may have cancelled a moment ago.
     if not exists(select 1 from private.market_custody_holds_v1 where hold_id=v_hold.hold_id and status='held') then continue;end if;
     v_key:='expire_'||pg_catalog.replace(v_hold.hold_id::text,'-','');
@@ -1924,10 +1969,102 @@ begin
 end;
 $market_worker_24$;
 
+-- feature.player_market.live itself is created by the first private.live_mode_testers_add_v1.
 insert into public.ops_remote_config(config_key,label,description,category,value_type,current_value,default_value,constraints_json,risk_tier,live_change_safe,enabled,rollout_percent,exposure,notes) values
- ('feature.player_market.live','Player Market access','Who can use the Player Market: a list of account IDs, or everyone.','Features','json','{"mode":"accounts","accounts":[]}','{"mode":"accounts","accounts":[]}','{}','critical',true,false,100,'server_only','docs/operations/player-market-tester-runbook.md'),
  ('feature.player_market.goods','Player Market goods holders','Written by the Market worker: accounts that still have a listing or a delivery. Do not edit.','Features','json','{"mode":"accounts","accounts":[]}','{"mode":"accounts","accounts":[]}','{}','medium',true,true,100,'server_only','Only decides whether the Market entry is shown; it gives no access.')
 on conflict(config_key) do nothing;
+
+-- ---------------------------------------------------------------- removing one account
+-- The history of sales refuses every change. Only the two functions below may delete from it, inside their own call.
+create or replace function private.market_reject_history_edit_v13()
+returns trigger language plpgsql set search_path='' as $market_history_24$
+begin
+  if tg_op='DELETE' and pg_catalog.current_setting('veldryn.market_erase',true)=pg_catalog.pg_current_xact_id()::text then return old;end if;
+  raise exception 'market_sale_history_immutable';
+end;
+$market_history_24$;
+
+-- Every Market record that names the account, as seller or as buyer. Changes no save and no wallet.
+create or replace function private.market_erase_records_v24(p_account_id uuid)
+returns jsonb language plpgsql security invoker set search_path='' as $market_erase_24$
+declare v_holds uuid[];v_offers uuid[];v_open integer;v_waiting integer;v_sales integer;
+begin
+  select coalesce(pg_catalog.array_agg(hold_id),'{}'),count(*) filter(where status='held') into v_holds,v_open from private.market_custody_holds_v1 where owner_account_id=p_account_id;
+  select coalesce(pg_catalog.array_agg(offer_id),'{}') into v_offers from private.market_sale_offers_v3 where source_hold_id=any(v_holds);
+  v_waiting:=(private.market_open_goods_v24(p_account_id)->>'pendingDeliveries')::integer;
+  perform pg_catalog.set_config('veldryn.market_erase',pg_catalog.pg_current_xact_id()::text,true);
+  delete from private.market_completed_sale_history_v13 where buyer_account_id=p_account_id or seller_account_id=p_account_id or offer_id=any(v_offers);
+  get diagnostics v_sales=row_count;
+  perform pg_catalog.set_config('veldryn.market_erase','',true);
+  delete from private.market_fill_receipts_v21 where buyer_account_id=p_account_id;
+  delete from private.market_purchase_receipts_v3 where buyer_account_id=p_account_id or offer_id=any(v_offers);
+  delete from private.market_gold_intents_v2 where buyer_account_id=p_account_id or source_hold_id=any(v_holds);
+  delete from private.market_equipment_purchase_deliveries_v9 where buyer_account_id=p_account_id or source_hold_id=any(v_holds);
+  delete from private.market_purchase_deliveries_v3 where buyer_account_id=p_account_id or source_hold_id=any(v_holds);
+  delete from private.market_equipment_return_deliveries_v8 where source_hold_id=any(v_holds);
+  delete from private.market_return_deliveries_v2 where source_hold_id=any(v_holds);
+  delete from private.market_sale_offers_v3 where source_hold_id=any(v_holds);
+  delete from private.market_equipment_escrows_v8 where source_hold_id=any(v_holds);
+  delete from private.market_custody_holds_v1 where hold_id=any(v_holds);
+  delete from private.market_custody_assets_v1 where owner_account_id=p_account_id;
+  delete from private.market_action_receipts_v2 where owner_account_id=p_account_id;
+  return pg_catalog.jsonb_build_object('openListings',v_open,'waitingDeliveries',v_waiting,'sales',v_sales);
+end;
+$market_erase_24$;
+
+-- Called by the refund, with the save locked, for one tester at a time. Goods in custody were written to the ledger as
+-- spent when they left the save, so the refund brings them back. Goods that never were written down stop it: they came in
+-- before the test was refundable, and their owner has to take them out first.
+create or replace function private.live_mode_test_wipe_player_market_v1(p_accounts uuid[])
+returns jsonb language plpgsql security invoker set search_path='' as $market_wipe_24$
+declare v_account uuid;v_item text;v_result jsonb:='[]'::jsonb;
+begin
+  foreach v_account in array coalesce(p_accounts,'{}'::uuid[]) loop
+    select g.item into v_item from (select u.kind,u.item,sum(u.quantity) as quantity from (
+        select 'item' as kind,a.item_id as item,sum(h.held_quantity) as quantity from private.market_custody_holds_v1 h join private.market_custody_assets_v1 a on a.asset_id=h.asset_id
+          where h.owner_account_id=v_account and h.status='held' and a.asset_kind<>'equipment' group by a.item_id
+        union all select 'item',item_id,sum(quantity) from private.market_return_deliveries_v2 where recipient_account_id=v_account and status='pending' group by item_id
+        union all select 'equipment',exact_instance_id,1 from private.market_equipment_escrows_v8 where owner_account_id=v_account and status='held'
+        union all select 'equipment',exact_instance_id,1 from private.market_equipment_return_deliveries_v8 where recipient_account_id=v_account and status='pending') u group by u.kind,u.item) g
+      where coalesce((select -sum(l.quantity) from private.live_mode_test_ledger_v1 l where l.account_id=v_account and l.mode='player_market' and l.settlement_id is null
+        and l.kind=g.kind and l.item_id=g.item and l.quantity<0),0)<g.quantity limit 1;
+    if found then raise exception 'MARKET_GOODS_FROM_BEFORE_THE_TEST: %. The player has to cancel and claim them first',v_item;end if;
+    v_result:=v_result||private.market_erase_records_v24(v_account);
+  end loop;
+  return case when pg_catalog.jsonb_array_length(v_result)=1 then v_result->0 else v_result end;
+end;
+$market_wipe_24$;
+
+-- For docs/operations/account-deletion-manual-procedure.sql. What other players bought from this account and have not
+-- claimed goes to their storage first; then every record that names the account is removed. Its own goods go with it.
+create or replace function private.market_erase_account_v24(p_account_id uuid)
+returns jsonb language plpgsql security invoker set search_path='' as $market_erase_account_24$
+declare v_row record;v_before jsonb;v_revision bigint;v_character text;v_place text;v_done integer:=0;v_ok boolean;v_key text;v_hash text;
+begin
+  perform private.market_lock_accounts_v24((select pg_catalog.array_agg(a) from (select p_account_id as a
+    union select buyer_account_id from private.market_purchase_deliveries_v3 where seller_account_id=p_account_id and status='pending'
+    union select buyer_account_id from private.market_equipment_purchase_deliveries_v9 where seller_account_id=p_account_id and status='pending') x));
+  -- While the Market is paused this stops with market_disabled and changes nothing.
+  for v_row in select 'stack' as kind,delivery_id,buyer_account_id from private.market_purchase_deliveries_v3 where seller_account_id=p_account_id and status='pending'
+      union all select 'gear',delivery_id,buyer_account_id from private.market_equipment_purchase_deliveries_v9 where seller_account_id=p_account_id and status='pending' order by 3,2 loop
+    v_before:=private.market_test_before_v24(v_row.buyer_account_id);v_ok:=false;
+    v_key:='erase-'||pg_catalog.replace(v_row.delivery_id::text,'-','');v_hash:=public.market_request_hash_v18(pg_catalog.jsonb_build_object('op','erase24','deliveryId',v_row.delivery_id));
+    foreach v_place in array array['bank','inventory'] loop
+      select revision,state#>>'{character,id}' into v_revision,v_character from public.online_game_states where account_id=v_row.buyer_account_id for update;
+      begin
+        if v_row.kind='gear' then perform private.market_claim_equipment_purchase_v9(v_row.buyer_account_id,v_row.delivery_id,v_revision,v_place,v_character,v_key,v_hash);
+        else perform private.market_claim_purchase_delivery_v4(v_row.buyer_account_id,v_row.delivery_id,v_revision,v_place,case when v_place='bank' then null else v_character end,v_key,v_hash);end if;
+        v_ok:=true;exit;
+      exception when raise_exception then if sqlerrm<>'market_destination_full' then raise;end if;
+      end;
+    end loop;
+    if not v_ok then raise exception 'MARKET_BUYER_STORAGE_FULL';end if;
+    perform private.market_test_after_v24(v_row.buyer_account_id,'claim:'||v_row.delivery_id::text,v_before);
+    v_done:=v_done+1;
+  end loop;
+  return private.market_erase_records_v24(p_account_id)||pg_catalog.jsonb_build_object('handedOver',v_done);
+end;
+$market_erase_account_24$;
 
 do $market_cron_24$
 begin
@@ -1940,9 +2077,10 @@ end
 $market_cron_24$;
 
 -- ---------------------------------------------------------------- rights
-revoke all on function private.market_gate_v24(text),private.market_access_v24(uuid),private.market_open_goods_v24(uuid),private.market_require_access_v24(boolean,boolean),
+revoke all on function private.market_access_v24(uuid),private.market_test_before_v24(uuid),private.market_test_after_v24(uuid,text,jsonb),private.market_open_goods_v24(uuid),private.market_require_access_v24(boolean,boolean),
   private.market_used_slots_v24(jsonb),private.market_storage_slots_v24(jsonb,text,bigint),private.market_storage_add_v24(jsonb,text,bigint,bigint,bigint),
-  private.market_settlement_role_v24(boolean),private.market_lock_accounts_v24(uuid[]),private.market_expire_due_v24(integer),private.market_worker_v24()
+  private.market_settlement_role_v24(boolean),private.market_lock_accounts_v24(uuid[]),private.market_expire_due_v24(integer),private.market_worker_v24(),
+  private.market_erase_records_v24(uuid),private.market_erase_account_v24(uuid),private.live_mode_test_wipe_player_market_v1(uuid[])
   from public,anon,authenticated,service_role;
 -- Every public Market function loses every right first, including the ones Supabase hands out by default, and only the
 -- names below get theirs back. Left out on purpose, and never called by a released app: the V18 and V19 purchases,

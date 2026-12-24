@@ -438,7 +438,7 @@ export const ES_GAP_ROWS:Readonly<Record<string,string>>={
  "Member details":"Detalles del miembro",
  "GUILD ROLE":"ROL EN EL GREMIO",
  "JOINED GUILD":"SE UNIÓ AL GREMIO",
- "Remove {name}?":"¿Eliminar a {name}?",
+ "Remove {name}?":"¿Quitar a {name}?",
  "Give leadership to {name}?":"¿Ceder el liderazgo a {name}?",
  "They will lose access to Guild chat, projects and benefits until they join another Guild.":"Perderá el acceso al chat, los proyectos y las ventajas del gremio hasta que se una a otro gremio.",
  "This member will become Guild Leader. You will become an Officer. This changes who can manage the Guild.":"Este miembro pasará a ser líder del gremio. Tú pasarás a ser oficial. Esto cambia quién puede gestionar el gremio.",

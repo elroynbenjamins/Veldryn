@@ -30,7 +30,7 @@ export const companionGuidanceRows={
     "Sconfiggi i boss delle Prove compagni",
     "Battre les boss des Épreuves de compagnon",
     "Побеждайте боссов Испытаний спутников",
-    "Yoldaş Denemesi patronlarını yen"
+    "Yoldaş Denemesi bosslarını yen"
   ],
   "First-clear Trial boss rewards": [
     "Erstbelohnungen für Prüfungsbosse",
@@ -39,7 +39,7 @@ export const companionGuidanceRows={
     "Ricompense per la prima vittoria sui boss delle Prove",
     "Récompenses de première victoire contre les boss d'Épreuve",
     "Награды за первую победу над боссами Испытаний",
-    "Deneme patronlarının ilk zafer ödülleri"
+    "Deneme bosslarının ilk zafer ödülleri"
   ],
   "Open the active event": [
     "Aktives Event öffnen",

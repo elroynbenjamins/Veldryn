@@ -122,7 +122,7 @@ export const germanDungeonShopOfferNames:Readonly<Record<string,readonly [string
  dshop_dunewood_100:['Dunewood ×100','Dünenholz ×100'],
  dshop_sunscale_100:['Sunscale ×100','Sonnenschuppe ×100'],
  dshop_sunstone_ingot_100:['Sunstone Ingot ×100','Sonnensteinbarren ×100'],
- dshop_companion_essence:['Companion Essence Cache','Begleiteressenz-Vorrat'],
+ dshop_companion_essence:['Companion Essence Cache','Gefährtenessenz-Vorrat'],
  dshop_bondstone:['Bondstone','Bindungsstein'],
  dshop_asterfall_icon:['Thornwarden','Dornenwächter'],
  dshop_asterfall_border:['Briarbound Frame','Dornengebundener Rahmen'],

@@ -456,7 +456,7 @@ export const RU_GAP_ROWS:Readonly<Record<string,string>>={
  "Member details":"Сведения об участнике",
  "GUILD ROLE":"РОЛЬ В ГИЛЬДИИ",
  "JOINED GUILD":"В ГИЛЬДИИ С",
- "Remove {name}?":"Исключить {name}?",
+ "Remove {name}?":"Удалить {name}?",
  "Give leadership to {name}?":"Передать лидерство {name}?",
  "They will lose access to Guild chat, projects and benefits until they join another Guild.":"Участник потеряет доступ к чату, проектам и бонусам гильдии, пока не вступит в другую гильдию.",
  "This member will become Guild Leader. You will become an Officer. This changes who can manage the Guild.":"Этот участник станет лидером гильдии, а вы — офицером. Это меняет, кто может управлять гильдией.",

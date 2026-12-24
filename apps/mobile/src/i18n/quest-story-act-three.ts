@@ -60,7 +60,7 @@ const authoredChapterThreeQuestCopy={
       "De gildes zien je niet langer als zomaar een rondtrekkende zwaardvechter. Berichten van King's Road noemen nu je naam, en ervaren avonturiers spreken openlijk over het eedgebonden leger dat zich achter de mist verzamelt.",
       "Le gilde non ti trattano più come una lama di passaggio. I rapporti dalla King's Road riportano ormai il tuo nome e gli avventurieri esperti parlano apertamente dell'esercito vincolato al giuramento che si raduna oltre la nebbia.",
       "Les guildes ne vous voient plus comme une simple épée de passage. Les rapports de King's Road portent désormais votre nom, et les anciens aventuriers parlent ouvertement de l'armée liée au serment qui se rassemble au-delà du brouillard.",
-      "Гильдии больше не считают тебя случайным наёмником. Весточки с King's Road уже содержат твоё имя, а опытные искатели приключений открыто говорят о связанном клятвой воинстве, собирающемся за туманом.",
+      "Гильдии больше не считают вас случайным наёмником. Вести с King’s Road уже содержат ваше имя, а опытные искатели приключений открыто говорят о связанном клятвой воинстве, что собирается за туманом.",
       "Loncalar seni artık gelip geçici bir kılıç olarak görmüyor. King's Road'dan gelen raporlarda adın geçiyor ve deneyimli maceracılar sisin ardında toplanan, yemine bağlı ordudan açıkça söz ediyor."
     ]
   },
@@ -92,7 +92,7 @@ const authoredChapterThreeQuestCopy={
       "Gepantserde doden marcheren in formatie naar Asterfall en gehoorzamen nog altijd een bevel van generaties geleden. Door hun stoet te breken ontdek je misschien wie, of wat, de oude soldaten opnieuw heeft opgeroepen.",
       "Morti in armatura marciano in formazione verso Asterfall, obbedendo ancora a un ordine impartito generazioni fa. Spezzare la processione potrebbe rivelare chi, o cosa, ha richiamato i vecchi soldati.",
       "Des morts en armure marchent en formation vers Asterfall, obéissant toujours à un ordre vieux de plusieurs générations. Briser leur procession pourrait révéler qui, ou quoi, a rappelé ces anciens soldats.",
-      "Закованные в броню мертвецы строем идут к Asterfall, всё ещё подчиняясь приказу, отданному многие поколения назад. Остановив шествие, ты можешь узнать, кто — или что — вновь призвал этих солдат.",
+      "Закованные в броню мертвецы строем идут к Asterfall, всё ещё подчиняясь приказу, отданному многие поколения назад. Остановив шествие, вы можете узнать, кто — или что — вновь призвал этих солдат.",
       "Zırhlı ölüler, nesiller önce verilmiş bir emre hâlâ uyarak Asterfall'a doğru düzenli saflar hâlinde yürüyor. Alayı durdurmak, eski askerleri kimin ya da neyin geri çağırdığını ortaya çıkarabilir."
     ]
   },

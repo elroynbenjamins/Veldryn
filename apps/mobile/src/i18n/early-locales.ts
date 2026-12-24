@@ -211,7 +211,7 @@ export const EARLY_LOCALE_ROWS={
   "Class training, Faith, preparation and permanent boosts": ["Тренировка класса, Вера, подготовка и постоянные бонусы","Sınıf eğitimi, İnanç, hazırlık ve kalıcı güçlendirmeler"],
   "No combat companion equipped": ["Боевой спутник не назначен","Savaş yoldaşı kuşanılmamış"],
   "{name} · Lv. {level} · Bond {bond}": ["{name} · Ур. {level} · Связь {bond}","{name} · Sv. {level} · Bağ {bond}"],
-  "Combat Power is a comparison score from your live stats and equipped build. Encounter mechanics, target traits, and temporary effects can still change actual results.": ["Боевая мощь — сравнительная оценка ваших текущих характеристик и снаряжения. Механики боя, свойства врага и временные эффекты могут изменить реальный результат.","Savaş gücü, mevcut özellikleriniz ve ekipmanınıza dayalı karşılaştırmalı bir puandır. Karşılaşma mekanikleri, hedef özellikleri ve geçici etkiler gerçek sonucu değiştirebilir."],
+  "Combat Power is a comparison score from your live stats and equipped build. Encounter mechanics, target traits, and temporary effects can still change actual results.": ["Боевая мощь — сравнительная оценка ваших текущих характеристик и снаряжения. Механики боя, свойства врага и временные эффекты могут изменить реальный результат.","Savaş gücü, mevcut özelliklerin ve ekipmanına dayalı karşılaştırmalı bir puandır. Karşılaşma mekanikleri, hedef özellikleri ve geçici etkiler gerçek sonucu değiştirebilir."],
   "Compare & Swap": ["Сравнить и заменить","Karşılaştır ve değiştir"],
   "crafted": ["создано","üretildi"],
   "Choose an equipped slot to compare its rarity and stats with gear you own.": ["Выберите ячейку с экипировкой, чтобы сравнить редкость и характеристики с другими предметами.","Kuşanılmış bir yuvayı seçerek nadirliğini ve özelliklerini sahip olduğunuz ekipmanlarla karşılaştırın."],
@@ -776,7 +776,7 @@ export const EARLY_LOCALE_ROWS={
   ],
   "The game will continue normally after the supported version is installed.": [
     "После установки поддерживаемой версии игра продолжится как обычно.",
-    "Desteklenen sürüm yüklendiğinde oyuna normal şekilde devam edebilirsiniz."
+    "Desteklenen sürüm yüklendikten sonra oyun normal şekilde devam eder."
   ],
   "Try again after maintenance has finished.": [
     "Повторите попытку после завершения обслуживания.",

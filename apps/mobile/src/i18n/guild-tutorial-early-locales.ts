@@ -81,10 +81,10 @@ export const guildTutorialEarlySteps=[
       "Показать боссов гильдии"
     ],
     [
-      "Lonca patronlarına katıl",
-      "PvE bölümünde Haftalık Patron veya Etkinlik Patronunu seç. Katılım uygunluğunu ve ödül süresini kontrol et.",
+      "Lonca bosslarına katıl",
+      "PvE bölümünde Haftalık Boss veya Etkinlik Bossunu seç. Katılım uygunluğunu ve ödül süresini kontrol et.",
       "Yeni üyeler mevcut sabit kadroda olmayabilir. Sonraki karşılaşmaya katıl. Uygun ödülleri süresi dolmadan al.",
-      "Lonca patronlarını göster"
+      "Lonca bosslarını göster"
     ]
   ],
   [
@@ -194,7 +194,7 @@ export const guildTutorialEarlyRows={
   ],
   "Joined recently? If the current boss excludes you, wait for the next encounter. No claim is required now.": [
     "Недавно вступили? Если вы не включены в текущего босса, дождитесь следующего. Сейчас награду забирать не нужно.",
-    "Yeni mi katıldın? Mevcut patronda yer alamıyorsan sonraki karşılaşmayı bekle. Şimdi ödül alman gerekmiyor."
+    "Yeni mi katıldın? Mevcut bossda yer alamıyorsan sonraki karşılaşmayı bekle. Şimdi ödül alman gerekmiyor."
   ],
   "You benefit from unlocked facilities without managing them. Guild Token purchases can wait until you earn enough.": [
     "Открытые здания дают бонусы без управления ими. Покупки за жетоны гильдии могут подождать.",

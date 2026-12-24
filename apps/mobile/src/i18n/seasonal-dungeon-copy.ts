@@ -232,7 +232,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
   "Stop at the Guild Supply Wagon": [
     "Halte am Gildenversorgungswagen",
     "Detente en el carro de suministros del gremio",
-    "Stop bij de bevoorradingswagen van de gilde",
+    "Stop bij de bevoorradingswagen van het gilde",
     "Fermati al carro rifornimenti della gilda",
     "Faire halte au chariot de ravitaillement de guilde",
     "Остановиться у обозной повозки гильдии",

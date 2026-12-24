@@ -982,7 +982,7 @@ export function germanCoverageText(source:string):string|undefined{
  if(source.endsWith(' Blueprint')){
   const toolName=source.slice(0,-' Blueprint'.length);
   const localizedTool=germanGameplayCoverage[toolName];
-  if(localizedTool)return localizedTool+'-Bauplan';
+  if(localizedTool)return 'Bauplan: '+localizedTool;
  }
  const exact=germanGameplayCoverage[source];
  if(exact!==undefined)return exact;

@@ -315,7 +315,7 @@ export const expandedItemNamesB={
   }),
   "EVENT_BONDBLOOM": withIndonesian({
     "en": "Event Bondbloom",
-    "de": "Ereignis-Bindeblüte",
+    "de": "Event-Bindeblüte",
     "es": "Flor del vínculo de evento",
     "nl": "Evenementenbindingsbloem",
     "it": "Fiore del legame evento",

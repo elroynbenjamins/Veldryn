@@ -96,7 +96,7 @@ export const coopEarlyRows={
   ],
   "event.finalBoss": [
     "Финальный босс",
-    "Son patron"
+    "Son boss"
   ],
   "event.suncrest": [
     "Игры Suncrest",
@@ -156,7 +156,7 @@ export const coopEarlyRows={
   ],
   "details.roomsValue": [
     "5 комнат без босса · затем финальный босс",
-    "5 patronsuz oda · ardından son patron"
+    "5 bosssuz oda · ardından son boss"
   ],
   "details.difficulty": [
     "Сложность",
@@ -276,7 +276,7 @@ export const coopEarlyRows={
   ],
   "room.boss": [
     "Босс",
-    "Patron"
+    "Boss"
   ],
   "fixture.rootbound": [
     "Спуститесь под Asterfall через живые корни и охраняемые подземные залы.",

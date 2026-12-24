@@ -68,7 +68,7 @@ const authoredChapterOneQuestCopy={
       "In het plaatselijke register staan meer vermisten dan levenden. Een paar ratten uitroeien is niet bepaald heldhaftig, maar het is je eerste kans om te bewijzen dat je van de weg kunt terugkeren.",
       "Nel registro locale ci sono più nomi di dispersi che di vivi. Eliminare qualche ratto non è certo eroico, ma è la prima occasione per dimostrare che sai tornare dalla strada.",
       "Le registre local compte plus de disparus que de vivants. Éliminer quelques rats n'a rien d'héroïque, mais c'est une première occasion de prouver que vous pouvez revenir de la route.",
-      "В местной книге пропавших имён больше, чем живых людей. Истребление крыс — не подвиг, но это первый шанс доказать, что ты способен вернуться с дороги.",
+      "В местной книге пропавших имён больше, чем живых людей. Истребление крыс — не подвиг, но это первый шанс доказать, что вы способны вернуться с дороги.",
       "Yerel kayıt defterinde yaşayanlardan çok kayıpların adı var. Birkaç fareyi temizlemek kahramanlık sayılmaz ama yoldan sağ dönüp dönemeyeceğini kanıtlamak için ilk fırsatın."
     ]
   },
@@ -132,7 +132,7 @@ const authoredChapterOneQuestCopy={
       "De wachters vonden wolvensporen aan de rand van Ironwood, maar geen betrouwbare route naar de roedel. Reis eerst naar het bos en verken de oude paden om het jachtgebied te vinden en de weg voor toekomstige expedities vrij te maken.",
       "I guardiani hanno trovato tracce di lupi ai margini di Ironwood, ma nessun sentiero sicuro verso il branco. Raggiungi la foresta e segui gli antichi percorsi per trovare la zona di caccia e aprire la strada alle future spedizioni.",
       "Les gardiens ont repéré des traces de loups à la lisière d'Ironwood, mais aucune piste fiable vers la meute. Gagnez la forêt, puis suivez ses anciens sentiers pour découvrir où chassent les loups et ouvrir la voie aux prochaines expéditions.",
-      "Стражи нашли волчьи следы на окраине Ironwood, но надёжного пути к стае нет. Сначала отправься в лес, затем исследуй старые тропы, найди охотничьи угодья волков и открой дорогу будущим экспедициям.",
+      "Стражи нашли волчьи следы на окраине Ironwood, но надёжного пути к стае нет. Сначала отправьтесь в лес, затем исследуйте старые тропы, найдите охотничьи угодья волков и откройте дорогу будущим экспедициям.",
       "Muhafızlar Ironwood kıyısında kurt izleri buldu ama sürüye giden güvenli bir yol yok. Önce ormana git, sonra eski patikaları izleyerek kurtların avlandığı yeri bul ve gelecek seferler için yolu aç."
     ]
   },
@@ -164,7 +164,7 @@ const authoredChapterOneQuestCopy={
       "De smid lacht om de staat van je uitrusting en weigert geluk een vechtstijl te noemen. Als je verder wilt trekken, heb je spullen nodig die tegen meer bestand zijn dan ongedierte op het veld.",
       "Il fabbro ride delle condizioni del tuo equipaggiamento e si rifiuta di chiamare la fortuna uno stile di combattimento. Per spingerti oltre, ti servirà qualcosa di più adatto ai parassiti dei campi.",
       "Le forgeron rit de l'état de votre équipement et refuse de considérer la chance comme une technique de combat. Pour aller plus loin, il vous faudra du matériel capable d'affronter autre chose que les nuisibles des champs.",
-      "Кузнец смеётся над твоим снаряжением и отказывается считать удачу боевым стилем. Чтобы продвинуться дальше, понадобится экипировка, пригодная для сражений не только с полевыми вредителями.",
+      "Кузнец смеётся над вашим снаряжением и отказывается считать удачу боевым стилем. Чтобы продвинуться дальше, понадобится экипировка, пригодная для сражений не только с полевыми вредителями.",
       "Demirci ekipmanının hâline gülüyor ve şansın bir dövüş tarzı sayılamayacağını söylüyor. Daha derine ilerlemek istiyorsan tarla haşerelerinden fazlasına dayanabilecek donanıma ihtiyacın var."
     ]
   },

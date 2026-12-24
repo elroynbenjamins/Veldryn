@@ -148,7 +148,7 @@ export const companionObjectiveRows={
     "Sconfiggi un boss delle Prove con almeno due compagni della stessa origine.",
     "Battez un boss d'Épreuve avec deux compagnons de même origine au minimum.",
     "Победите босса Испытаний с хотя бы двумя спутниками из одного региона.",
-    "Bir Deneme patronunu aynı kökenden en az iki yoldaşla yen."
+    "Bir Deneme bossunu aynı kökenden en az iki yoldaşla yen."
   ],
   "Clear a Companion Trial floor below its recommended Companion Team Power.": [
     "Bestehe eine Prüfungsebene mit weniger Teamstärke als empfohlen.",
@@ -166,7 +166,7 @@ export const companionObjectiveRows={
     "Sconfiggi un boss con almeno un compagno standard.",
     "Battez un boss avec au moins un compagnon standard.",
     "Победите босса с хотя бы одним обычным спутником.",
-    "Bir patronu en az bir Standart yoldaşla yen."
+    "Bir bossu en az bir Standart yoldaşla yen."
   ],
   "Complete 25 battles using a Standard Companion.": [
     "Bestreite 25 Kämpfe mit einem Standard-Begleiter.",
@@ -202,7 +202,7 @@ export const companionObjectiveRows={
     "Sconfiggi un boss con un compagno da combattimento raro o inferiore.",
     "Battez un boss avec un compagnon de combat rare ou inférieur.",
     "Победите босса с боевым спутником редкой редкости или ниже.",
-    "Nadir veya daha düşük nadirlikte savaş yoldaşıyla patron yen."
+    "Nadir veya daha düşük nadirlikte savaş yoldaşıyla boss yen."
   ],
   "Defeat the Fallen Knight 10 times.": [
     "Besiege den Fallen Knight 10-mal.",
@@ -220,7 +220,7 @@ export const companionObjectiveRows={
     "Sconfiggi il boss regionale di Sunscar 15 volte.",
     "Battez le boss régional de Sunscar 15 fois.",
     "Победите регионального босса Sunscar 15 раз.",
-    "Sunscar bölge patronunu 15 kez yen."
+    "Sunscar bölge bossunu 15 kez yen."
   ],
   "Fully Master 3 Combat Companions.": [
     "Meistere 3 Kampfgefährten vollständig.",

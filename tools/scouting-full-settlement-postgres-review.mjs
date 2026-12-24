@@ -411,3 +411,30 @@ assert.equal((await saved()).wallet,postRotating.wallet+paidRotating[0].reward.c
 assert.equal((await read('select assignment_id from public.scouting_claims_v1 where account_id=$1 and assignment_id=$2',[A,rotatingId])).length,1);
 assert.equal((await readHistory()).ledger.camps.find(r=>r.requestId===rotatingId).status,'claimed');
 console.log('PASS real disposable PostgreSQL rotating board: concurrent snapshot, durable consumption, exact debit, rollback, private rare settlement and paused claim replay');
+
+// 2.0.7 rollout: a camp that is still running is paid at once, one time, by the first request after the update.
+const rollout=()=>new ScoutingSettlementTransactionReview(createScoutingSqlStoreReview(db),true,()=>rotatingSeed,true,false,{rolloutSettlement:true});
+// This fixture settled everything above by hand, so an untouched read must not write anything.
+const quiet=await saved(),quietHistory=await readHistory();
+await rollout().snapshot(A,C);
+assert.deepEqual(await saved(),quiet);assert.deepEqual(await readHistory(),quietHistory);
+const running={...camp.command,requestId:'rollout_camp_001',earnExplorationXp:false};
+const topUp=(await saved()).state;topUp.bank.stacks=topUp.bank.stacks.filter(x=>x.itemId!=='TRAVEL_RATION').concat({itemId:'TRAVEL_RATION',quantity:200});
+await read('update public.online_game_states set state=$2::jsonb where account_id=$1 returning revision',[A,JSON.stringify(topUp)]);
+await paused.dispatch(A,C,running);
+const beforeRollout=await saved();
+failSave=true;
+try{assert.equal((await rollout().snapshot(A,C)).assignments.find(a=>a.assignmentId===running.requestId).status,'active','a payout that cannot be saved must not block the account');}finally{failSave=false;}
+assert.deepEqual(await saved(),beforeRollout);
+const devices=await Promise.all([rollout().snapshot(A,C),rollout().snapshot(A,C)]);
+assert.equal(devices.filter(x=>x.gameplayRevisionChanged).length,1,'two devices pay one time');
+assert.ok(devices.every(x=>x.assignments.find(a=>a.assignmentId===running.requestId).status==='claimed'));
+const afterRollout=await saved();
+assert.equal(Number(afterRollout.revision),Number(beforeRollout.revision)+1);
+assert.equal(afterRollout.wallet,beforeRollout.wallet+devices[0].rolloutSettlement.gold);
+assert.equal((await read('select assignment_id from public.scouting_claims_v1 where account_id=$1 and assignment_id=$2',[A,running.requestId])).length,1);
+assert.equal((await rollout().claim(A,C,{requestId:'rollout_late_001',assignmentId:running.requestId})).idempotentReplay,true);
+assert.equal((await saved()).wallet,afterRollout.wallet);
+await rollout().dispatch(A,C,{...running,requestId:'rollout_camp_002'});
+assert.equal((await rollout().snapshot(A,C)).assignments.find(a=>a.assignmentId==='rollout_camp_002').status,'active','a trip started after the update runs its full time');
+console.log('PASS real disposable PostgreSQL 2.0.7 rollout: one payout for two devices, save failure does not block, late claim replays, new trips run on');

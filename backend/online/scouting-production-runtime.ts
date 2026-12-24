@@ -27,9 +27,9 @@ export async function logScoutingFailure<T>(operation:'dispatch'|'claim'|'resolv
   throw error;
  }
 }
-export function createScoutingProductionRuntime(input:{pool:ScoutingPgPool;accountId:string;rotatingExpeditions?:boolean;authenticate:(authorization:string)=>Promise<{accountId:string}|null>}){
+export function createScoutingProductionRuntime(input:{pool:ScoutingPgPool;accountId:string;rotatingExpeditions?:boolean;/** False for an app that does not know the rolled requirements. */expeditionRequirements?:boolean;authenticate:(authorization:string)=>Promise<{accountId:string}|null>}){
  const db=createScoutingHostedDatabaseCandidate(input.pool,'production');
- const engine=new ScoutingSettlementTransactionReview(createScoutingSqlStoreProduction(db),true,undefined,true,input.rotatingExpeditions===true);
+ const engine=new ScoutingSettlementTransactionReview(createScoutingSqlStoreProduction(db),true,undefined,true,input.rotatingExpeditions===true,{rolloutSettlement:true,ignoreRolledRequirements:input.expeditionRequirements===false});
  // The server-authenticated identity binds every SQL transaction. No client
  // account selector, service-role credentials or staging role may enter it.
  const migrate=async(accountId:string)=>{

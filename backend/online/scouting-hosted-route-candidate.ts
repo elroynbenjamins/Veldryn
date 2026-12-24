@@ -22,6 +22,13 @@ export function supportsRotatingExpeditionClient(request:Request):boolean{
  return /^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(version)&&compareVersions(version,'2.0.4')>=0;
 }
 
+/** An app before 2.0.7 does not show the rolled role and affinity slots of an expedition. It may start
+ * one without them instead of being refused for a reason it cannot explain. */
+export function supportsExpeditionRequirementsClient(request:Request):boolean{
+ const version=request.headers.get('x-app-version')??'';
+ return /^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(version)&&compareVersions(version,'2.0.7')>=0;
+}
+
 /** Reject other project hosts, owner roles and SSL-overriding query options.
  * Direct and session-pooler connections have different username formats. */
 export function assertScoutingQaDatabaseUrl(value:string):void{

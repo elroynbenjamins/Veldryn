@@ -18,6 +18,8 @@ export function normalizeCompanionRuntimeSave(raw:any):CompanionAccountState {
   out.companionTrialsRetiredV2=a.companionTrialsRetiredV2===true;
   out.companionHousingTiers=normalizeCompanionHousingTiers(a.companionHousingTiers);
   out.companionHousingMigratedV1=a.companionHousingMigratedV1===true;
+  if(typeof a.companionRolloutSettlement==='string')out.companionRolloutSettlement=a.companionRolloutSettlement;
+  if(Array.isArray(a.companionRolloutSettledIds))out.companionRolloutSettledIds=a.companionRolloutSettledIds.filter((x:unknown)=>typeof x==='string').slice(0,200);
   out.companionAssignments=Array.isArray(a.companionAssignments)?a.companionAssignments.filter((x:any)=>x&&typeof x.assignmentId==='string'&&companionMission(x.missionId)&&iso(x.startedAt)&&iso(x.endsAt)&&Array.isArray(x.companionIds)&&x.companionIds.length<=3&&x.companionIds.every((id:string)=>!!combatCompanionDef(id))&&['active','completed','claimed','cancelled'].includes(x.status)&&typeof x.seed==='string').slice(-12).map((x:any)=>({...x,companionIds:list(x.companionIds,3)})):[];
   // Retain only a legal Tank / Damage / Support formation across backup import.
   // Reject corrupt or duplicate IDs instead of restoring an invalid trial lineup.

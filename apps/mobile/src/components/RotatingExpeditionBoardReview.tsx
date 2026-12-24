@@ -16,6 +16,8 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {ZoneSceneArtwork} from './ZoneSceneArtwork';
 import {ResourceIcon} from './ResourceIcon';
 import {LineworkIcon} from './LineworkIcon';
+import {ExpeditionSlotChips} from './ExpeditionSlotChips';
+import {expeditionSlots,slotFilledBy} from '../core/expedition-slots';
 import {ScoutingCampActionsReview} from './ScoutingCampActionsReview';
 type Copy={title:string;refreshIn:string;refreshing:string;started:string;mapFirst:string;easy:string;normal:string;advanced:string;elite:string;legendary:string};
 const copy:Record<Language,Copy>=withIndonesian({
@@ -71,6 +73,7 @@ export function RotatingExpeditionBoardReview({board,snapshot,state,owned,availa
       {Object.entries(m.rewards.materials).map(([id,q])=><View key={id} style={s.inline}><ResourceIcon resourceId={id} size={16}/><Text style={[s.meta,{color:C.muted}]}>×{q}</Text></View>)}
      </View>
      <Text style={[s.meta,{color:C.info}]}>{t('rareFinds')}: {(o.rareDiscoveryBps/100).toLocaleString(language,{maximumFractionDigits:2})}%</Text>
+     <ExpeditionSlotChips slots={expeditionSlots(rotatingExpeditionDefinition(m),owned)} filled={slot=>!!o.startedAssignmentId||available.some(id=>!!owned[id]&&owned[id].level>=m.minimumCompanionLevel&&slotFilledBy(slot,[id],owned))}/>
      {reason?<Text style={[s.meta,{color:o.startedAssignmentId?C.good:C.warning}]}>{reason}</Text>:null}
     </View>
     {!locked?<Text style={{color:C.info,fontSize:20}}>›</Text>:null}

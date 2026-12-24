@@ -12,7 +12,7 @@ import type {GameState} from '../core/types';
 import {COMBAT_COMPANIONS} from '../content/combat-companions';
 import {assertCompanionIdle,companionView,recommendedCompanionMissionTeam} from '../core/companion-runtime';
 import {COMPANION_EXPEDITION_BOND_RATE,COMPANION_MISSIONS,companionServerDefinition} from '../../../../backend/src/server/companions/content';
-import {activeCompanionMissions,companionExpeditionPenCapacity,companionMissionRequirementSatisfied,validateCompanionMissionTeam} from '../../../../backend/src/server/companions/assignments';
+import {activeCompanionMissions,companionExpeditionPenCapacity,companionMissionForRoster,companionMissionRequirementSatisfied,validateCompanionMissionTeam} from '../../../../backend/src/server/companions/assignments';
 import type {CompanionMissionDefinition,CompanionMissionRequirement} from '../../../../backend/src/server/companions/domain';
 import {companionTeamPower,individualCompanionPower} from '../../../../backend/src/server/companions/team';
 import {GameButton} from './GameButton';
@@ -33,6 +33,7 @@ function remaining(end:string,now:number){const sec=Math.max(0,Math.ceil((Date.p
 
 type ExpeditionFilter='all'|'short'|'long';
 type ClaimedReward={missionId:string;name:string;grade?:string;reward:{companionEssence:number;gold:number;companionXp:number;bondXp:number;bondstones:number;materials:Record<string,number>;bonusRewardGranted?:boolean}};
+const isSlot=(req:CompanionMissionRequirement)=>req.type==='role_count'||req.type==='affinity_count';
 function missionRequirements(req:CompanionMissionRequirement,t:ReturnType<typeof companionTranslator>,label:(value:string)=>string,fmt:(value:number)=>string){
  if(req.type==='role_count')return (req.count??1)+'× '+label(String(req.role));
  if(req.type==='affinity_count')return (req.count??1)+'× '+label(String(req.affinity))+' '+label('Affinity');
@@ -56,7 +57,7 @@ export function CompanionExpeditionsV50Panel({state,now,onCommand}:{state:GameSt
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const {height:windowHeight}=useWindowDimensions();
  const view=companionView(state,now);
- const rotation=activeCompanionMissions(now),missions=rotation.definitions;
+ const rotation=activeCompanionMissions(now),missions=rotation.definitions.map(row=>companionMissionForRoster(row,view.owned));
  const [missionId,setMissionId]=useState(missions[0]?.id??COMPANION_MISSIONS[0]?.id??'');
  const [filter,setFilter]=useState<ExpeditionFilter>('all');
  const [teamPickerOpen,setTeamPickerOpen]=useState(false),[foodOpen,setFoodOpen]=useState(false),[confirmOpen,setConfirmOpen]=useState(false);
@@ -175,7 +176,7 @@ export function CompanionExpeditionsV50Panel({state,now,onCommand}:{state:GameSt
    return <Pressable key={row.id} accessibilityRole="button" accessibilityState={{selected,disabled:busy}} accessibilityLabel={missionName(row.id,row.name)+' · '+duration(row.durationMs)} disabled={busy} onPress={()=>selectMission(row.id)} style={({pressed})=>[s.missionRow,selected&&s.selectedMission,pressed&&s.pressed]}>
     <View style={s.between}><Text style={[s.itemTitle,s.flex]} numberOfLines={2}>{selected?'◉  ':'○  '}{missionName(row.id,row.name)}</Text><Text style={s.duration}>{duration(row.durationMs)}</Text></View>
     <View style={s.between}><Text style={s.meta}>{row.minCompanions}–{row.maxCompanions} {t('companions')} · {t('Power')} {fmt(row.recommendedPower)}</Text><Text style={[s.rewardHint,locked&&s.warning]}>{locked?t('Locked'):fmt(row.baseRewards.companionEssence)+' '+t('Essence')}</Text></View>
-    <View style={s.missionRequirementsRow}>{(row.requirements??[]).slice(0,3).map((req,index)=><Text key={index} numberOfLines={1} style={s.missionRequirementChip}>{missionRequirements(req,t,label,fmt)}</Text>)}</View>
+    <View style={s.missionRequirementsRow}>{[...(row.requirements??[]).slice(0,3),...(row.requirements??[]).slice(3).filter(isSlot)].map((req,index)=><Text key={index} numberOfLines={1} style={s.missionRequirementChip}>{missionRequirements(req,t,label,fmt)}</Text>)}</View>
     <View style={s.between}>{cost(row)}{locked?<Text style={s.warning}>{t('Pens Lv {value0}',{value0:row.minimumPenLevel??1})}</Text>:null}</View>
    </Pressable>;
   })}</View>

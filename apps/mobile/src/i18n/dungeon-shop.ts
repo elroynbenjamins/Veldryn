@@ -185,15 +185,15 @@ const materialNames:Readonly<Record<string,string>>={
  'TEMPERING CORE':'Härtekern',
 };
 const bonusNames:Readonly<Record<string,Readonly<Record<Language,string>>>>={
- craftingSpeed:withIndonesian({en:'Crafting speed',de:'Herstellungsgeschwindigkeit',es:'Velocidad de fabricación',nl:'Productiesnelheid',it:'Velocità di creazione',fr:'Vitesse de fabrication',ru:'Скорость изготовления',tr:'Üretim hızı'}),
- skillXp:withIndonesian({en:'Skill XP',de:'Fertigkeits-EP',es:'Experiencia de habilidades',nl:'Vaardigheids-XP',it:'PE abilità',fr:'XP de compétence',ru:'Опыт навыков',tr:'Beceri XP'}),
- dropChance:withIndonesian({en:'Drop chance',de:'Beutechance',es:'Probabilidad de botín',nl:'Dropkans',it:'Probabilità di bottino',fr:'Chances de butin',ru:'Шанс добычи',tr:'Düşürme şansı'}),
- gatheringYield:withIndonesian({en:'Gathering yield',de:'Sammelertrag',es:'Rendimiento de recolección',nl:'Verzamelopbrengst',it:'Resa di raccolta',fr:'Rendement de récolte',ru:'Объём сбора',tr:'Toplama verimi'}),
- hp:withIndonesian({en:'Health',de:'Lebenspunkte',es:'Salud',nl:'Levenspunten',it:'Salute',fr:'Points de vie',ru:'Здоровье',tr:'Can'}),
- healingEffectiveness:withIndonesian({en:'Healing effectiveness',de:'Heilwirkung',es:'Eficacia de curación',nl:'Genezingseffectiviteit',it:'Efficacia delle cure',fr:'Efficacité des soins',ru:'Эффективность лечения',tr:'İyileştirme etkisi'}),
- fishingSpeed:withIndonesian({en:'Fishing speed',de:'Angelgeschwindigkeit',es:'Velocidad de pesca',nl:'Vissnelheid',it:'Velocità di pesca',fr:'Vitesse de pêche',ru:'Скорость рыбалки',tr:'Balık tutma hızı'}),
- defense:withIndonesian({en:'Defense',de:'Verteidigung',es:'Defensa',nl:'Verdediging',it:'Difesa',fr:'Défense',ru:'Защита',tr:'Savunma'}),
-  actionSpeed:withIndonesian({en:"Combat & Gathering Speed",de:"Kampf- & Sammelgeschwindigkeit",es:"Velocidad de combate y recolección",nl:"Gevechts- en verzamelsnelheid",it:"Velocità di combattimento e raccolta",fr:"Vitesse de combat et de récolte",ru:"Скорость боя и сбора",tr:"Savaş ve toplama hızı"}),
+ craftingSpeed:withIndonesian({en:'Crafting speed',de:'Herstellungsgeschwindigkeit',es:'Velocidad de fabricación',nl:'Productiesnelheid',it:'Velocità di creazione',fr:'Vitesse de fabrication',ru:'Скорость изготовления',tr:'Üretim hızı',pt:'Velocidade de criação'}),
+ skillXp:withIndonesian({en:'Skill XP',de:'Fertigkeits-EP',es:'Experiencia de habilidades',nl:'Vaardigheids-XP',it:'PE abilità',fr:'XP de compétence',ru:'Опыт навыков',tr:'Beceri XP',pt:'XP de habilidade'}),
+ dropChance:withIndonesian({en:'Drop chance',de:'Beutechance',es:'Probabilidad de botín',nl:'Dropkans',it:'Probabilità di bottino',fr:'Chances de butin',ru:'Шанс добычи',tr:'Düşürme şansı',pt:'Chance de drop'}),
+ gatheringYield:withIndonesian({en:'Gathering yield',de:'Sammelertrag',es:'Rendimiento de recolección',nl:'Verzamelopbrengst',it:'Resa di raccolta',fr:'Rendement de récolte',ru:'Объём сбора',tr:'Toplama verimi',pt:'Rendimento de coleta'}),
+ hp:withIndonesian({en:'Health',de:'Lebenspunkte',es:'Salud',nl:'Levenspunten',it:'Salute',fr:'Points de vie',ru:'Здоровье',tr:'Can',pt:'Vida'}),
+ healingEffectiveness:withIndonesian({en:'Healing effectiveness',de:'Heilwirkung',es:'Eficacia de curación',nl:'Genezingseffectiviteit',it:'Efficacia delle cure',fr:'Efficacité des soins',ru:'Эффективность лечения',tr:'İyileştirme etkisi',pt:'Eficácia de cura'}),
+ fishingSpeed:withIndonesian({en:'Fishing speed',de:'Angelgeschwindigkeit',es:'Velocidad de pesca',nl:'Vissnelheid',it:'Velocità di pesca',fr:'Vitesse de pêche',ru:'Скорость рыбалки',tr:'Balık tutma hızı',pt:'Velocidade de pesca'}),
+ defense:withIndonesian({en:'Defense',de:'Verteidigung',es:'Defensa',nl:'Verdediging',it:'Difesa',fr:'Défense',ru:'Защита',tr:'Savunma',pt:'Defesa'}),
+  actionSpeed:withIndonesian({en:"Combat & Gathering Speed",de:"Kampf- & Sammelgeschwindigkeit",es:"Velocidad de combate y recolección",nl:"Gevechts- en verzamelsnelheid",it:"Velocità di combattimento e raccolta",fr:"Vitesse de combat et de récolte",ru:"Скорость боя и сбора",tr:"Savaş ve toplama hızı",pt:'Velocidade de combate e coleta'}),
 };
 const bonusContext:Readonly<Record<Language,Readonly<{equipped:string;owned:string}>>>=withIndonesian({
  en:{equipped:'when equipped',owned:'while owned'},
@@ -203,7 +203,7 @@ const bonusContext:Readonly<Record<Language,Readonly<{equipped:string;owned:stri
  it:{equipped:'quando equipaggiato',owned:'quando posseduto'},
  fr:{equipped:'si équipé',owned:'si possédé'},
  ru:{equipped:'при экипировке',owned:'при владении'},
- tr:{equipped:'kuşanıldığında',owned:'sahip olunduğunda'},
+ tr:{equipped:'kuşanıldığında',owned:'sahip olunduğunda'},pt:{equipped:'ao equipar',owned:'ao possuir'},
 });
 const bonusSummaryPattern=/^\+ ([0-9]+(?:\.[0-9]{1,2})?)% (craftingSpeed|skillXp|dropChance|gatheringYield|hp|healingEffectiveness|fishingSpeed|defense|actionSpeed) equipped; \+([0-9]+(?:\.[0-9]{1,2})?)% owned$/;
 
@@ -215,7 +215,7 @@ const bonusTileLabels:Readonly<Record<Language,Readonly<{equipped:string;owned:s
  it:{equipped:'Se equipaggiato',owned:'Permanente se posseduto',preview:'Prezzo di anteprima'},
  fr:{equipped:'Si équipé',owned:'Permanent si possédé',preview:'Prix indicatif'},
  ru:{equipped:'При экипировке',owned:'Навсегда при владении',preview:'Предварительная цена'},
- tr:{equipped:'Kuşanıldığında',owned:'Sahipken kalıcı',preview:'Önizleme fiyatı'},
+ tr:{equipped:'Kuşanıldığında',owned:'Sahipken kalıcı',preview:'Önizleme fiyatı'},pt:{equipped:'Enquanto equipado',owned:'Permanente ao possuir',preview:'Preço de prévia'},
 });
 export function dungeonShopBonusLabel(language:Language,kind:'equipped'|'owned'|'preview'):string{return bonusTileLabels[language][kind];}
 

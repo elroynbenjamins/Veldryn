@@ -10,6 +10,7 @@ export function consumableDurationLabel(seconds:number,language='en'):string{
   fr:['heure','heures','minute','minutes','seconde','secondes'],
   tr:['saat','saat','dakika','dakika','saniye','saniye'],
   id:['jam','jam','menit','menit','detik','detik'],
+  pt:['hora','horas','minuto','minutos','segundo','segundos'],
  };
  const parts=[Math.floor(seconds/3600),Math.floor(seconds%3600/60),seconds%60];
  const units=words[language]??words.en;

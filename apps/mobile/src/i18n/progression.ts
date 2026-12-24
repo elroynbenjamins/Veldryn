@@ -1,4 +1,5 @@
 import {idText} from './indonesian';
+import {portuguese} from './pt-br';
 import {SUPPORTED_LANGUAGES,type Language} from './languages';
 import {createTranslator} from './translator';
 
@@ -979,7 +980,7 @@ export type ProgressionCatalog = Record<ProgressionKey,string>;
 
 // Every row supplies all five translations; English comes from the source key.
 export const progressionCatalogs = Object.fromEntries(SUPPORTED_LANGUAGES.map((language,index)=>[
-  language,Object.fromEntries(Object.entries(progressionTranslationRows).map(([key,row])=>[key,language==='id'?idText(key):index===0?key:row[index-1]??key])),
+  language,Object.fromEntries(Object.entries(progressionTranslationRows).map(([key,row])=>[key,language==='id'?idText(key):language==='pt'?portuguese(key):index===0?key:row[index-1]??key])),
 ])) as Record<Language,ProgressionCatalog>;
 export const progressionT = createTranslator<ProgressionKey>(progressionCatalogs);
 

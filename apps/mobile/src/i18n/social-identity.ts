@@ -1,4 +1,5 @@
 import {idText} from './indonesian';
+import {portuguese} from './pt-br';
 import {SUPPORTED_LANGUAGES,type Language} from './languages';
 
 /** Localized account identity / hero-showcase copy in en,de,es,nl,it,fr,ru,tr order. */
@@ -155,7 +156,7 @@ export type SocialIdentityCopyKey=keyof typeof COPY;
 /** Translate only authored UI copy, never player-supplied names. */
 export function socialIdentityT(language:Language,key:SocialIdentityCopyKey,params?:Record<string,string|number>):string{
  const index=SUPPORTED_LANGUAGES.indexOf(language);
- const template:string=language==='id'?idText(COPY[key][0]):COPY[key][index>=0?index:0]??COPY[key][0];
+ const template:string=language==='id'?idText(COPY[key][0]):language==='pt'?portuguese(COPY[key][0]):COPY[key][index>=0?index:0]??COPY[key][0];
  return template.replace(/\{([a-z]+)\}/gi,(literal,name)=>
   params&&Object.prototype.hasOwnProperty.call(params,name)?String(params[name]):literal);
 }

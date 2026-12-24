@@ -1,4 +1,5 @@
 import {idText} from './indonesian';
+import {portuguese} from './pt-br';
 import type {Language} from './languages';
 import {SUPPORTED_LANGUAGES} from './languages';
 import {equipmentPouchText} from './equipment-pouch-ui';
@@ -26,6 +27,7 @@ export const disposalPreviewUiRows={
 
 export function disposalPreviewText(language:Language,source:string,params:TranslationParams={}):string{
  if(language==='id')return interpolateTranslation(idText(source),params);
+ if(language==='pt')return interpolateTranslation(portuguese(source),params);
  const index=SUPPORTED_LANGUAGES.indexOf(language)-1;
  const entry=Object.prototype.hasOwnProperty.call(disposalPreviewUiRows,source)
   ?disposalPreviewUiRows[source as keyof typeof disposalPreviewUiRows]:undefined;

@@ -11,7 +11,7 @@ export const expandedItemNamesB={
     "it": "Lingotto di vetro nero",
     "fr": "Lingot de verre noir",
     "ru": "Слиток чёрного стекла",
-    "tr": "Kara Cam Külçesi"
+    "tr": "Kara Cam Külçesi",pt:'Lingote de vidro negro'
   }),
   "SUNSTONE_INGOT": withIndonesian({
     "en": "Sunstone Ingot",
@@ -21,7 +21,7 @@ export const expandedItemNamesB={
     "it": "Lingotto di pietra solare",
     "fr": "Lingot de pierre solaire",
     "ru": "Слиток солнечного камня",
-    "tr": "Güneştaşı Külçesi"
+    "tr": "Güneştaşı Külçesi",pt:'Lingote de pedra solar'
   }),
   "FROSTIRON_INGOT": withIndonesian({
     "en": "Frostiron Ingot",
@@ -31,7 +31,7 @@ export const expandedItemNamesB={
     "it": "Lingotto di ferro gelido",
     "fr": "Lingot de fer de givre",
     "ru": "Слиток морозного железа",
-    "tr": "Ayaz Demiri Külçesi"
+    "tr": "Ayaz Demiri Külçesi",pt:'Lingote de ferro-gelo'
   }),
   "GRILLED_OASIS_CARP": withIndonesian({
     "en": "Grilled Oasis Carp",
@@ -41,7 +41,7 @@ export const expandedItemNamesB={
     "it": "Carpa dell'oasi alla griglia",
     "fr": "Carpe de l'oasis grillée",
     "ru": "Жареный карп оазиса",
-    "tr": "Izgara Vaha Sazanı"
+    "tr": "Izgara Vaha Sazanı",pt:'Carpa de oásis grelhada'
   }),
   "GLASSFIN_FEAST": withIndonesian({
     "en": "Amberglass Glassfin Feast",
@@ -51,7 +51,7 @@ export const expandedItemNamesB={
     "it": "Banchetto del pesce di vetro ambrato",
     "fr": "Festin de nageoire de verre ambré",
     "ru": "Пир из янтарно-стеклянной рыбы",
-    "tr": "Kehribar Camlı Camyüzgeç Ziyafeti"
+    "tr": "Kehribar Camlı Camyüzgeç Ziyafeti",pt:'Banquete de Glassfin âmbar'
   }),
   "FROSTED_ICEFIN": withIndonesian({
     "en": "Frosted Icefin",
@@ -61,7 +61,7 @@ export const expandedItemNamesB={
     "it": "Pinna di ghiaccio brinata",
     "fr": "Nageoire de glace givrée",
     "ru": "Заснеженная ледопёрка",
-    "tr": "Ayazlı Buz Yüzgeci"
+    "tr": "Ayazlı Buz Yüzgeci",pt:'Peixe-gelo congelado'
   }),
   "CHARRED_EMBERFIN": withIndonesian({
     "en": "Charred Emberfin",
@@ -71,7 +71,7 @@ export const expandedItemNamesB={
     "it": "Pinna di brace carbonizzata",
     "fr": "Nageoire de braise grillée",
     "ru": "Обугленная пеплопёрка",
-    "tr": "Közlenmiş Kor Yüzgeci"
+    "tr": "Közlenmiş Kor Yüzgeci",pt:'Peixe-brasa tostado'
   }),
   "ASHLANDS_EMBER_STEW": withIndonesian({
     "en": "Ashlands Ember Stew",
@@ -81,7 +81,7 @@ export const expandedItemNamesB={
     "it": "Stufato di brace di Ashlands",
     "fr": "Ragoût de braises d'Ashlands",
     "ru": "Угольно-пепельная похлёбка Ashlands",
-    "tr": "Ashlands Kor Yahnisi"
+    "tr": "Ashlands Kor Yahnisi",pt:'Ensopado de brasas de Ashlands'
   }),
   "OASIS_CARP": withIndonesian({
     "en": "Oasis Carp",
@@ -91,7 +91,7 @@ export const expandedItemNamesB={
     "it": "Carpa dell'oasi",
     "fr": "Carpe de l'oasis",
     "ru": "Карп оазиса",
-    "tr": "Vaha Sazanı"
+    "tr": "Vaha Sazanı",pt:'Carpa de oásis'
   }),
   "GLASSFIN": withIndonesian({
     "en": "Glassfin",
@@ -101,7 +101,7 @@ export const expandedItemNamesB={
     "it": "Pinna di vetro",
     "fr": "Nageoire de verre",
     "ru": "Стеклопёрка",
-    "tr": "Cam Yüzgeci"
+    "tr": "Cam Yüzgeci",pt:'Peixe-vidro'
   }),
   "SCORPION_VENOM": withIndonesian({
     "en": "Scorpion Venom",
@@ -111,7 +111,7 @@ export const expandedItemNamesB={
     "it": "Veleno di scorpione",
     "fr": "Venin de scorpion",
     "ru": "Яд скорпиона",
-    "tr": "Akrep Zehri"
+    "tr": "Akrep Zehri",pt:'Veneno de escorpião'
   }),
   "ROYAL_CHITIN": withIndonesian({
     "en": "Royal Chitin",
@@ -121,7 +121,7 @@ export const expandedItemNamesB={
     "it": "Chitina reale",
     "fr": "Chitine royale",
     "ru": "Королевский хитин",
-    "tr": "Kraliyet Kitini"
+    "tr": "Kraliyet Kitini",pt:'Quitina real'
   }),
   "TYRANT_SEAL": withIndonesian({
     "en": "Tyrant Seal",
@@ -131,7 +131,7 @@ export const expandedItemNamesB={
     "it": "Sigillo del tiranno",
     "fr": "Sceau du tyran",
     "ru": "Печать тирана",
-    "tr": "Tiran Mührü"
+    "tr": "Tiran Mührü",pt:'Selo do Tirano'
   }),
   "WHITEPINE_LOG": withIndonesian({
     "en": "Whitepine Log",
@@ -141,7 +141,7 @@ export const expandedItemNamesB={
     "it": "Tronco di pino bianco",
     "fr": "Bûche de pin blanc",
     "ru": "Бревно белой сосны",
-    "tr": "Akçam Kütüğü"
+    "tr": "Akçam Kütüğü",pt:'Tora de pinho branco'
   }),
   "RIME_RESIN": withIndonesian({
     "en": "Rime Resin",
@@ -151,7 +151,7 @@ export const expandedItemNamesB={
     "it": "Resina brinata",
     "fr": "Résine givrée",
     "ru": "Инистая смола",
-    "tr": "Kırağı Reçinesi"
+    "tr": "Kırağı Reçinesi",pt:'Resina de geada'
   }),
   "WINTERMINT": withIndonesian({
     "en": "Wintermint",
@@ -161,7 +161,7 @@ export const expandedItemNamesB={
     "it": "Menta invernale",
     "fr": "Menthe d'hiver",
     "ru": "Зимняя мята",
-    "tr": "Kış Nanesi"
+    "tr": "Kış Nanesi",pt:'Menta de inverno'
   }),
   "ICEFIN": withIndonesian({
     "en": "Icefin",
@@ -171,7 +171,7 @@ export const expandedItemNamesB={
     "it": "Pinna di ghiaccio",
     "fr": "Nageoire de glace",
     "ru": "Ледопёрка",
-    "tr": "Buz Yüzgeci"
+    "tr": "Buz Yüzgeci",pt:'Peixe-gelo'
   }),
   "BELLFIN_SCALE": withIndonesian({
     "en": "Bellfin Scale",
@@ -181,7 +181,7 @@ export const expandedItemNamesB={
     "it": "Squama di pinna campana",
     "fr": "Écaille de nageoire-cloche",
     "ru": "Чешуя колокольного плавника",
-    "tr": "Çan Yüzgeci Pulu"
+    "tr": "Çan Yüzgeci Pulu",pt:'Escama de peixe-sino'
   }),
   "WYRMSCALE": withIndonesian({
     "en": "Wyrm Scale",
@@ -191,7 +191,7 @@ export const expandedItemNamesB={
     "it": "Squama di dragone",
     "fr": "Écaille de vouivre",
     "ru": "Чешуя змеедракона",
-    "tr": "Ejder Pulu"
+    "tr": "Ejder Pulu",pt:'Escama de serpe'
   }),
   "FROZEN_HEART": withIndonesian({
     "en": "Frozen Heart",
@@ -201,7 +201,7 @@ export const expandedItemNamesB={
     "it": "Cuore gelato",
     "fr": "Cœur gelé",
     "ru": "Замёрзшее сердце",
-    "tr": "Donmuş Kalp"
+    "tr": "Donmuş Kalp",pt:'Coração congelado'
   }),
   "CAVE_LOACH": withIndonesian({
     "en": "Cave Loach",
@@ -211,7 +211,7 @@ export const expandedItemNamesB={
     "it": "Cobite di grotta",
     "fr": "Loche des cavernes",
     "ru": "Пещерный вьюн",
-    "tr": "Mağara Çöpçü Balığı"
+    "tr": "Mağara Çöpçü Balığı",pt:'Locha de caverna'
   }),
   "CROWN_CARP": withIndonesian({
     "en": "Crown Carp",
@@ -221,7 +221,7 @@ export const expandedItemNamesB={
     "it": "Carpa della corona",
     "fr": "Carpe couronnée",
     "ru": "Коронный карп",
-    "tr": "Taç Sazanı"
+    "tr": "Taç Sazanı",pt:'Carpa-coroa'
   }),
   "EMBERFIN": withIndonesian({
     "en": "Emberfin",
@@ -231,7 +231,7 @@ export const expandedItemNamesB={
     "it": "Pinna di brace",
     "fr": "Nageoire de braise",
     "ru": "Пеплопёрка",
-    "tr": "Kor Yüzgeci"
+    "tr": "Kor Yüzgeci",pt:'Peixe-brasa'
   }),
   "BANNER_ASH": withIndonesian({
     "en": "Banner Ash",
@@ -241,7 +241,7 @@ export const expandedItemNamesB={
     "it": "Cenere dello stendardo",
     "fr": "Cendre de bannière",
     "ru": "Пепел знамени",
-    "tr": "Sancak Külü"
+    "tr": "Sancak Külü",pt:'Cinza de estandarte'
   }),
   "BLACKGLASS_CORE": withIndonesian({
     "en": "Blackglass Core",
@@ -251,7 +251,7 @@ export const expandedItemNamesB={
     "it": "Nucleo di vetro nero",
     "fr": "Noyau de verre noir",
     "ru": "Ядро чёрного стекла",
-    "tr": "Kara Cam Çekirdeği"
+    "tr": "Kara Cam Çekirdeği",pt:'Núcleo de vidro negro'
   }),
   "CINDER_HEART": withIndonesian({
     "en": "Cinder Heart",
@@ -261,7 +261,7 @@ export const expandedItemNamesB={
     "it": "Cuore di brace",
     "fr": "Cœur de braise",
     "ru": "Пепельное сердце",
-    "tr": "Köz Kalbi"
+    "tr": "Köz Kalbi",pt:'Coração de cinzas'
   }),
   "REGENT_SIGIL": withIndonesian({
     "en": "Regent Sigil",
@@ -271,7 +271,7 @@ export const expandedItemNamesB={
     "it": "Sigillo del reggente",
     "fr": "Sceau du régent",
     "ru": "Печать регента",
-    "tr": "Naip Mührü"
+    "tr": "Naip Mührü",pt:'Sigilo do Regente'
   }),
   "FALLEN_RIVET": withIndonesian({
     "en": "Fallen Rivet",
@@ -281,7 +281,7 @@ export const expandedItemNamesB={
     "it": "Rivetto caduto",
     "fr": "Rivet déchu",
     "ru": "Заклёпка павшего",
-    "tr": "Düşmüş Perçin"
+    "tr": "Düşmüş Perçin",pt:'Rebite caído'
   }),
   "ECHO_QUARTZ": withIndonesian({
     "en": "Echo Quartz",
@@ -291,7 +291,7 @@ export const expandedItemNamesB={
     "it": "Quarzo dell'eco",
     "fr": "Quartz de l'écho",
     "ru": "Эхо-кварц",
-    "tr": "Yankı Kuvarsı"
+    "tr": "Yankı Kuvarsı",pt:'Quartzo do eco'
   }),
   "OATHGLASS_FRAGMENT": withIndonesian({
     "en": "Oathglass Fragment",
@@ -301,7 +301,7 @@ export const expandedItemNamesB={
     "it": "Frammento di vetro del giuramento",
     "fr": "Fragment de verre du serment",
     "ru": "Фрагмент клятвостекла",
-    "tr": "Yemin Camı Kırıntısı"
+    "tr": "Yemin Camı Kırıntısı",pt:'Fragmento de vidro jurado'
   }),
   "GLOAM_DUST": withIndonesian({
     "en": "Gloam Dust",
@@ -311,7 +311,7 @@ export const expandedItemNamesB={
     "it": "Polvere del crepuscolo",
     "fr": "Poussière du crépuscule",
     "ru": "Сумеречная пыль",
-    "tr": "Alacakaranlık Tozu"
+    "tr": "Alacakaranlık Tozu",pt:'Pó do crepúsculo'
   }),
   "EVENT_BONDBLOOM": withIndonesian({
     "en": "Event Bondbloom",
@@ -321,7 +321,7 @@ export const expandedItemNamesB={
     "it": "Fiore del legame evento",
     "fr": "Fleur de lien d'événement",
     "ru": "Цветок связи события",
-    "tr": "Etkinlik Bağ Çiçeği"
+    "tr": "Etkinlik Bağ Çiçeği",pt:'Flor de vínculo de evento'
   }),
   "RUNEBOUND_CORE": withIndonesian({
     "en": "Runebound Core",
@@ -331,7 +331,7 @@ export const expandedItemNamesB={
     "it": "Nucleo legato alle rune",
     "fr": "Noyau lié aux runes",
     "ru": "Рунное ядро",
-    "tr": "Rün Bağlı Çekirdek"
+    "tr": "Rün Bağlı Çekirdek",pt:'Núcleo rúnico'
   }),
   "ECHO_BAT_WING": withIndonesian({
     "en": "Echo Bat Wing",
@@ -341,7 +341,7 @@ export const expandedItemNamesB={
     "it": "Ala di pipistrello dell'eco",
     "fr": "Aile de chauve-souris de l'écho",
     "ru": "Крыло эхо-летучей мыши",
-    "tr": "Yankı Yarasa Kanadı"
+    "tr": "Yankı Yarasa Kanadı",pt:'Asa de morcego-eco'
   }),
   "OATHGLASS_CAPE": withIndonesian({
     "en": "Oathglass Cape",
@@ -351,6 +351,6 @@ export const expandedItemNamesB={
     "it": "Mantello di vetro del giuramento",
     "fr": "Cape de verre du serment",
     "ru": "Плащ из клятвостекла",
-    "tr": "Yemin Camı Pelerini"
+    "tr": "Yemin Camı Pelerini",pt:'Capa de vidro jurado'
   })
 } as const satisfies Record<string,Record<Language,string>>;

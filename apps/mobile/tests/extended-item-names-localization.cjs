@@ -12,7 +12,7 @@ const {NOVICE_ITEMS}=require('../src/content/novice-sets.ts');
 const {starterItemNames,allItemNames,localizedItemName,seasonalItemNames}=require('../src/i18n/starter-item-names.ts');
 const {expandedItemNamesA}=require('../src/i18n/expanded-item-names-a.ts');
 const {expandedItemNamesB}=require('../src/i18n/expanded-item-names-b.ts');
-const langs=['en','de','es','nl','it','fr','ru','tr','id'];
+const langs=['en','de','es','nl','it','fr','ru','tr','id','pt'];
 assert.deepEqual([...SUPPORTED_LANGUAGES],langs,'eight supported UI languages');
 const initial=Object.keys(starterItemNames),a=Object.keys(expandedItemNamesA),b=Object.keys(expandedItemNamesB);
 assert.equal(initial.length,41,'original starter item names intact');

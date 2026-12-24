@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
-import {findFirstStop,type StopProbe} from '../src/core/stop-time-search';
+import * as stopTimeSearch from '../src/core/stop-time-search';
+import type {StopProbe} from '../src/core/stop-time-search';
 import {createCharacter,newGame} from '../src/core/game';
 import {executeGameCommand} from '../src/core/game-commands';
 import {enqueueActivity} from '../src/core/activity-queue';
+import {offlineCapSeconds} from '../src/core/offline-cap';
+const {findFirstStop}=stopTimeSearch;
 
 // The answer must be the one plain millisecond bisection gives, whatever the hints say.
 function bisect(low:number,high:number,stops:(at:number)=>boolean){while(high-low>1){const mid=low+Math.floor((high-low)/2);if(stops(mid))high=mid;else low=mid;}return high;}
@@ -37,4 +40,26 @@ assert.equal(timed.activityResults?.[0]?.goalReached,true);
 assert.equal(timed.activityResults?.[0]?.reward.elapsedSeconds,14400);
 const kills=claim(queued({kind:'session_kills',value:250}),t0+20*3600_000).reward!;
 assert.equal(kills.activityResults?.[0]?.reward.kills,250);
+
+// The largest settlement a player can ask for, a goal hunt after 30 hours away, has a
+// fixed replay budget. Every replay simulates the whole hunt, and searching by plain
+// bisection (27 replays) used up the CPU time of the server and killed the request.
+{
+ const long:typeof state={...state,quests:state.quests.map(q=>({...q,status:'claimed' as const})),defeatedBossIds:['FALLEN_KNIGHT'],
+  account:{...state.account,guildMember:true,unlockedCharacterSlots:3,earnedAfkRegionIds:['SUNSCAR','FROSTMARCH','ASHLANDS'],entitlements:{vip:true,vip_plus:true,supporter:true}}} as typeof state;
+ const hunt=(goal:{kind:'duration_seconds'|'session_kills'|'character_level';value:number})=>executeGameCommand(enqueueActivity(long,{kind:'combat',targetId:'ROADSIDE_BOAR',huntGoalId:'open',goal}),{type:'queue_start'},t0,{characterId:'c'}).state;
+ const module_=stopTimeSearch as {findFirstStop:typeof findFirstStop};
+ let probes=0,searches=0;
+ module_.findFirstStop=input=>{searches++;return findFirstStop({...input,evaluate:at=>{probes++;return input.evaluate(at);}});};
+ try{
+  // Two replays before the search (now and the start), then the search itself.
+  for(const [goal,budget] of [[{kind:'duration_seconds',value:27*3600},3],[{kind:'session_kills',value:6000},4],[{kind:'character_level',value:9},10]] as const){
+   probes=0;searches=0;
+   const started=hunt(goal);assert.ok(offlineCapSeconds(started)>=28*3600,'fixture has every released offline bonus');
+   claim(started,t0+30*3600_000);
+   assert.ok(searches>0,`${goal.kind}: the goal ends the hunt inside the absence`);
+   assert.ok(probes<=budget,`${goal.kind}: ${probes} replays, budget ${budget}`);
+  }
+ }finally{module_.findFirstStop=findFirstStop;}
+}
 console.log('Stop time search checks passed');

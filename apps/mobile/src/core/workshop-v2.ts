@@ -107,11 +107,11 @@ export function workshopSlotCodexV2(codex:ReturnType<typeof workshopCodexV2>,slo
  return {sets:codex.sets.filter(has),rare:codex.rare.filter(has),weapons:codex.weapons.filter(is),drops:codex.drops.filter(is)};
 }
 
-/** With a slot picked the Codex lists the things to craft themselves: that slot's set pieces and loose gear,
- * blueprint pieces last. */
+/** With a slot picked the Codex lists the pieces themselves: that slot's set pieces and loose gear to craft,
+ * blueprint pieces last, then the slot's dungeon drops. */
 export function workshopSlotPiecesV2(codex:ReturnType<typeof workshopCodexV2>,slot:GearSlot){
  const pieces=[...[...codex.sets,...codex.rare].flatMap(set=>set.pieces),...codex.weapons].filter(p=>p.slot===slot);
- return pieces.sort((a,b)=>Number(!!a.recipe?.blueprintId)-Number(!!b.recipe?.blueprintId)||a.name.localeCompare(b.name));
+ return [...pieces.sort((a,b)=>Number(!!a.recipe?.blueprintId)-Number(!!b.recipe?.blueprintId)||a.name.localeCompare(b.name)),...codex.drops.filter(p=>p.slot===slot)];
 }
 
 /** Display name of the rare hunt drop a rare set of this tier needs, if the tier has rare sets. */

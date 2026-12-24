@@ -98,6 +98,12 @@ const ringPieces=workshopSlotPiecesV2(rings,'ring');
 assert.ok(ringPieces.length===rings.sets.length+rings.rare.length&&ringPieces.every(p=>p.slot==='ring'&&p.recipe),'one ring to craft per set that has one');
 assert.equal(workshopSlotPiecesV2(blades,'weapon').length,blades.weapons.length);
 
+// Dungeon drops of the slot close the list, after everything that can be crafted.
+const t2=workshopCodexV2(2,'all','IRONWARDEN'),helms=workshopSlotPiecesV2(t2,'helmet'),dropped=t2.drops.filter(p=>p.slot==='helmet');
+assert.ok(dropped.length>0&&helms.length>dropped.length);
+assert.deepEqual(helms.slice(-dropped.length),dropped);
+assert.ok(helms.slice(0,-dropped.length).every(p=>p.recipe)&&dropped.every(p=>!p.recipe));
+
 // Bonus stats come from the piece's role pool with Common ranges.
 for(const b of workshopBonusStatsV2(piece))assert.match(b.range,/^\+\d+(\.\d)?–\d+(\.\d)?%$/);
 console.log('workshop-v2 OK',{tiers:tiers.map(t=>t.region).join('/'),authoredBonusSets,drops});

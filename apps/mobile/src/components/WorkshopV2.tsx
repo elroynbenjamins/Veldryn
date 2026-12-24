@@ -192,7 +192,7 @@ function Codex({v,go,tiers,player,scope,xp,s,C,accent}:{v:View_;go:(p:Partial<Vi
  // A picked slot skips the sets: one list of the pieces to craft, weapons included.
  const slotPieces=v.slot?workshopSlotPiecesV2(codex,v.slot):null;
  // Never leave an empty tab open while another has matches.
- const counts={sets:slotPieces?slotPieces.length:allSets.length,weapons:slotPieces?0:codex.weapons.length,drops:codex.drops.length};
+ const counts={sets:slotPieces?slotPieces.length:allSets.length,weapons:slotPieces?0:codex.weapons.length,drops:slotPieces?0:codex.drops.length};
  const wanted=v.tab==='rare'?'sets':v.tab;
  const tab:WorkshopTabV2=counts[wanted]?wanted:(['sets','weapons','drops'] as const).find(id=>counts[id])??'sets';
  const list=tab==='sets'&&!slotPieces?allSets:[];
@@ -219,7 +219,7 @@ function Codex({v,go,tiers,player,scope,xp,s,C,accent}:{v:View_;go:(p:Partial<Vi
     </Pressable>;})}
    </View>}
   </View>
-  <View style={s.chips}><FilterChipV2 icon={v.slot?SLOT_ICONS[v.slot]:undefined} label={v.slot?'▾':w('All')+' ▾'} accessibilityLabel={w('Filter by slot: {slot}',{slot:w(v.slot?WORKSHOP_SLOT_LABELS_V2[v.slot]:'All')})} selected={!!v.slot||slotOpen} onPress={()=>setSlotOpen(open=>!open)} domain="crafting"/><FilterChipV2 label={w(v.equippable?'✓ Equippable':'All classes')} selected={v.equippable} onPress={()=>v.equippable?go({equippable:false}):go({equippable:true,screen:'codex',setId:undefined,pieceId:undefined,material:undefined})} domain="crafting"/><FilterChipV2 label={v.slot?w(WORKSHOP_SLOT_LABELS_V2[v.slot])+' · '+counts.sets:w('Sets · {count}',{count:allSets.length})} selected={tab==='sets'} onPress={()=>go({tab:'sets'})} domain="crafting"/>{v.slot?null:<FilterChipV2 label={w('Weapons · {count}',{count:codex.weapons.length})} selected={tab==='weapons'} onPress={()=>go({tab:'weapons'})} domain="crafting" disabled={!codex.weapons.length}/>}{codex.drops.length?<FilterChipV2 label={w('Drops · {count}',{count:codex.drops.length})} selected={tab==='drops'} onPress={()=>go({tab:'drops'})} domain="crafting"/>:null}</View>
+  <View style={s.chips}><FilterChipV2 icon={v.slot?SLOT_ICONS[v.slot]:undefined} label={v.slot?'▾':w('All')+' ▾'} accessibilityLabel={w('Filter by slot: {slot}',{slot:w(v.slot?WORKSHOP_SLOT_LABELS_V2[v.slot]:'All')})} selected={!!v.slot||slotOpen} onPress={()=>setSlotOpen(open=>!open)} domain="crafting"/><FilterChipV2 label={w(v.equippable?'✓ Equippable':'All classes')} selected={v.equippable} onPress={()=>v.equippable?go({equippable:false}):go({equippable:true,screen:'codex',setId:undefined,pieceId:undefined,material:undefined})} domain="crafting"/><FilterChipV2 label={v.slot?w(WORKSHOP_SLOT_LABELS_V2[v.slot])+' · '+counts.sets:w('Sets · {count}',{count:allSets.length})} selected={tab==='sets'} onPress={()=>go({tab:'sets'})} domain="crafting"/>{v.slot?null:<FilterChipV2 label={w('Weapons · {count}',{count:codex.weapons.length})} selected={tab==='weapons'} onPress={()=>go({tab:'weapons'})} domain="crafting" disabled={!codex.weapons.length}/>}{!v.slot&&codex.drops.length?<FilterChipV2 label={w('Drops · {count}',{count:codex.drops.length})} selected={tab==='drops'} onPress={()=>go({tab:'drops'})} domain="crafting"/>:null}</View>
   {slotOpen?<View testID="workshop-slot-picker" accessibilityRole="radiogroup" style={[s.card,s.slotGrid]}>
    {[undefined,...SLOT_ORDER].map(slot=>{const on=v.slot===slot,empty=!!slot&&!slotsHere.has(slot);return <Pressable key={slot??'all'} accessibilityRole="radio" accessibilityState={{checked:on,disabled:empty}} disabled={empty} onPress={()=>{go({slot});setSlotOpen(false);}}
     style={({pressed})=>[s.slotOption,{borderColor:on?C.selectionLine:C.line,backgroundColor:on?C.selection:C.panel2},empty&&s.slotEmpty,pressed&&s.pressed]}>
@@ -300,7 +300,7 @@ function PieceRow({piece,player,s,C,name,onPress}:{piece:WorkshopPieceV2;player:
   <View style={s.flex}>
    <View style={s.rowTight}><Text numberOfLines={1} style={[typography.bodyStrong,s.shrink,{color:C.text}]}>{name}</Text>{own?<Text style={[s.badge,{color:C.good,backgroundColor:C.goodSurface}]}>{w('OWNED')}</Text>:null}{blockLabel?<Text numberOfLines={1} style={[s.badge,s.noShrink,{color:C.warning,backgroundColor:C.panel2}]}>{blockLabel}</Text>:null}</View>
    <StatChips stats={workshopStatsV2(piece,50)} s={s} C={C}/>
-   <Text style={[s.tiny,{color:C.muted}]}>{r?r.gold.toLocaleString()+' g · '+workshopDurationV2(r.seconds)+' · '+w(r.inputs.length===1?'{count} material':'{count} materials',{count:r.inputs.length}):w(WORKSHOP_SLOT_LABELS_V2[piece.slot])+' · '+w('dungeon drop')+(piece.wearLevel?' · '+w('wear Lv {level}',{level:piece.wearLevel}):'')}</Text>
+   <Text style={[s.tiny,{color:C.muted}]}>{r?r.gold.toLocaleString()+' g · '+workshopDurationV2(r.seconds)+' · '+w(r.inputs.length===1?'{count} material':'{count} materials',{count:r.inputs.length}):w(WORKSHOP_SLOT_LABELS_V2[piece.slot])+' · '+w('Dungeon chest drop')+(piece.wearLevel?' · '+w('wear Lv {level}',{level:piece.wearLevel}):'')}</Text>
   </View>
   <Text style={[typography.title,{color:C.disabled}]}>›</Text>
  </Pressable>;
@@ -336,11 +336,11 @@ function PiecePage({piece,player,forge,state,onNavigate,openMaterial,s,C}:{piece
     <View style={s.rowBetween}><Text style={[typography.body,{color:C.muted}]}>{w(STAT_META[k].label)}</Text><Text style={[typography.bodyStrong,{color:C.text,fontVariant:['tabular-nums']}]}>{displayStat(stats[k])}</Text></View>
     <View style={[s.bar,{backgroundColor:C.panel2}]}><View style={{height:'100%',borderRadius:3,width:(stats[k]/peak*100)+'%' as `${number}%`,backgroundColor:statColor(k,C)}}/></View>
    </View>)}
-   <Text style={[typography.caption,{color:C.muted}]}>{w('The base roll every craft starts from. Quality (Q0–Q100) moves these ×0.75–×1.25 and higher rarity raises them further, up to ×1.85.')}</Text>
+   {recipe?<Text style={[typography.caption,{color:C.muted}]}>{w('The base roll every craft starts from. Quality (Q0–Q100) moves these ×0.75–×1.25 and higher rarity raises them further, up to ×1.85.')}</Text>:null}
   </View>
 
   {recipe?<RecipeCard recipe={recipe} player={player} state={state} onNavigate={onNavigate} openMaterial={openMaterial} s={s} C={C}/>
-   :<View style={[s.card,s.gapXs]}><Text style={[typography.bodyStrong,{color:C.text}]}>{w('How to get it')}</Text><Text style={[typography.body,{color:C.muted}]}>{w("Dungeon drop at Tier {tier}. It can't be crafted.",{tier:piece.tier})}</Text></View>}
+   :<View style={[s.card,s.gapXs]}><Text style={[typography.bodyStrong,{color:C.text}]}>{w('How to get it')}</Text><Text style={[typography.body,{color:C.muted}]}>{w("Found in Regional Chests from Tier {tier} dungeons. It can't be crafted.",{tier:piece.tier})}</Text></View>}
 
   <View style={[s.card,s.gap]}>
    <View style={s.rowBetween}><Text style={[typography.bodyStrong,{color:C.text}]}>{w('Bonus stats')}</Text><Text style={[typography.caption,{color:C.muted}]}>{w('1 random at Common')}</Text></View>

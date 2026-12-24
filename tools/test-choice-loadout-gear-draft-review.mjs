@@ -12,7 +12,7 @@ assert.equal(changeGearDraftV2(draft,opts,'ring','locked'),null);
 assert.equal(changeGearDraftV2(draft,opts,'helmet','missing'),null);
 assert.equal(changeGearDraftV2(draft,opts,'ring','shield'),null);
 assert.equal(changeGearDraftV2(draft,opts,'weapon','foreign'),null);
-assert.equal(gearDraftIssueV2({offhand:'shield'},opts),'Offhand requires a one-handed weapon.');
+assert.equal(gearDraftIssueV2({offhand:'shield'},opts),'Offhand requires a weapon.');
 assert.equal(gearDraftIssueV2({weapon:'one',ring:'one'},opts),'Review duplicate equipment.');
 assert.equal(sameGearDraftV2(draft,{offhand:'shield',weapon:'one'}),true);
 assert.equal(sameGearDraftV2(draft,{weapon:'one'}),false);

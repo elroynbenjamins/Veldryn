@@ -76,5 +76,5 @@ for(const [classId,role] of Object.entries(knownRoles)){
  }
  assert.equal(project(f).role,role,'canonical class role must survive the exact-copy bridge');
 }
-assert.equal(denied,30);
-console.log('PASS: Equipment/Crafting V2 frozen copies, all 9 classes and 30 negative guards; combat remains off');
+assert.equal(denied,29);
+console.log('PASS: Equipment/Crafting V2 frozen copies, all 9 classes and 29 negative guards; combat remains off');

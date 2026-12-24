@@ -47,7 +47,6 @@ const traitStatusTags:Readonly<Record<Boss['id'],readonly string[]>>={
 type GearScope='three-slot'|'full-slot';
 const baselineSlots=['helmet','chest','weapon'] as const satisfies readonly GearSlotV2[];
 // Snapshot from equipment-crafting-v2-armament-manifest.ts, blob 800cd8cf98f6641892650b10419f8d0f784c88c6.
-// Same grip for each class at T1–T4. T5 is a provisional QA assumption only.
 function slotsFor(_classId:ClassIdV2,scope:GearScope):readonly GearSlotV2[]{
  if(scope==='three-slot')return baselineSlots;
  return [...GEAR_SLOTS_V2];
@@ -119,8 +118,8 @@ function verifiedSyntheticGear(
  }>={};
  const slots=slotsFor(classId,scope);
  assert.equal(new Set(slots).size,slots.length);
- assert.equal(slots.length,scope==='three-slot'?3:grip[classId]==='one'?10:9);
- assert.equal(slots.includes('offhand'),scope==='full-slot'&&grip[classId]==='one');
+ assert.equal(slots.length,scope==='three-slot'?3:10);
+ assert.equal(slots.includes('offhand'),scope==='full-slot');
  for(const slot of slots){
   const instanceId='QA_BOSS_'+classId+'_'+b.tier+'_'+profile+'_'+slot;
   const itemId='QA_BOSS_ITEM_'+b.tier+'_'+slot;

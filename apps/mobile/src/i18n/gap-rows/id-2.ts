@@ -3143,7 +3143,7 @@ export const ID_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Harvest Bulwark":"Benteng Panen",
  "Raise Rime Wolf Pup Bond":"Naikkan Ikatan Rime Wolf Pup",
  "Raise Obsidian Drakelet Bond":"Naikkan Ikatan Obsidian Drakelet",
- "Complete Into Ironwood before choosing a companion.":"Selesaikan Into Ironwood sebelum memilih rekan.",
+ "Complete Into Ironwood before choosing a companion.":"Selesaikan “Masuk ke Ironwood” sebelum memilih rekan.",
  "+2h AFK extra · +10 Inventory · +30 Bank · +1 loadout · +1 action queue · +1 Forge · +5% drops · +10% Crafting speed · RGB names":"+2j AFK ekstra · +10 Inventaris · +30 Bank · +1 loadout · +1 antrean aksi · +1 Tempa · +5% drop · +10% kecepatan Crafting · Nama RGB",
  "Complete Guild Hall I to change the name or tag color. Only previously unlocked colors can be selected.":"Selesaikan Balai Guild I untuk mengubah warna nama atau tag. Hanya warna yang sudah terbuka yang bisa dipilih.",
  "Unlock next tier":"Buka tier berikutnya",

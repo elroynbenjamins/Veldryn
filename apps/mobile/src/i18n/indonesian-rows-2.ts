@@ -377,7 +377,7 @@ export const ID_ROWS_2:Readonly<Record<string,string>>={
   "Choose {name}, {role}": "Pilih {name}, {role}",
   "Recruiting…": "Merekrut…",
   "Choose companion": "Pilih rekan",
-  "Complete Into Ironwood and choose your starter companion.": "Selesaikan Into Ironwood dan pilih rekan awalmu.",
+  "Complete Into Ironwood and choose your starter companion.": "Selesaikan “Masuk ke Ironwood” dan pilih rekan awalmu.",
   "Reach Fishing 8 and fish both early Silverbrook pools.": "Capai Memancing 8 dan memancing di kedua kolam awal Silverbrook.",
   "All three starter roles recruited.": "Ketiga role awal sudah direkrut.",
   "Silverbrook fishing spots": "Tempat memancing Silverbrook",

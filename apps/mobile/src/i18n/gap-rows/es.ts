@@ -646,7 +646,7 @@ export const ES_GAP_ROWS:Readonly<Record<string,string>>={
  "About this Guild":"Acerca de este gremio",
  "This Guild has not written a motto yet.":"Este gremio aún no ha escrito un lema.",
  "This Guild is currently full. You can browse other recruiting Guilds.":"Este gremio está completo. Puedes explorar otros gremios que reclutan.",
- "Open recruitment: eligible players can join immediately.":"Reclutamiento abierto: los jugadores que cumplan los requisitos pueden unirse de inmediato.",
+ "Open recruitment: eligible players can join immediately.":"Reclutamiento abierto: los jugadores aptos pueden unirse al instante.",
  "Applications: a Guild officer decides whether to accept you.":"Solicitudes: un oficial del gremio decide si te acepta.",
  "This Guild currently accepts invitations only.":"Este gremio solo acepta invitaciones por ahora.",
  "Level {level} required":"Requiere nivel {level}",

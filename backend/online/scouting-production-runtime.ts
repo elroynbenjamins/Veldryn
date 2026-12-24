@@ -6,6 +6,7 @@ import {migrateCanonicalScoutingReview} from './scouting-canonical-migration-rev
 import {ScoutingApplicationService} from '../src/server/exploration/scouting-application';
 import {ScoutingHttpApplication} from '../src/server/exploration/scouting-http-application';
 import {createScoutingHttpHandlerReview} from '../src/server/exploration/scouting-http-handler-review';
+import {settleScoutingForRollout} from '../src/server/exploration/scouting-rollout-settle';
 import type {ScoutingRepository} from '../src/server/exploration/scouting-persistence';
 export async function scoutingProductionAvailable(pool:ScoutingPgPool):Promise<boolean>{
  const db=createScoutingHostedDatabaseCandidate(pool,'production');
@@ -49,5 +50,5 @@ export function createScoutingProductionRuntime(input:{pool:ScoutingPgPool;accou
   migrateAccount:i=>migrate(i.accountId)
  };
  // The transaction's real database gate is authoritative on EVERY call.
- return createScoutingHttpHandlerReview(new ScoutingHttpApplication(new ScoutingApplicationService(repository,()=>({phase:'scouting',releaseGatesPassed:true}))),input.authenticate,true);
+ return createScoutingHttpHandlerReview(new ScoutingHttpApplication(new ScoutingApplicationService(repository,()=>({phase:'scouting',releaseGatesPassed:true})),undefined,(a,c,n)=>settleScoutingForRollout(repository,a,c,n)),input.authenticate,true);
 }

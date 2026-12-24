@@ -5,6 +5,7 @@ import {ScoutingSettlementTransactionReview} from './scouting-settlement-transac
 import {ScoutingApplicationService} from '../src/server/exploration/scouting-application';
 import {ScoutingHttpApplication} from '../src/server/exploration/scouting-http-application';
 import {createScoutingHttpHandlerReview} from '../src/server/exploration/scouting-http-handler-review';
+import {settleScoutingForRollout} from '../src/server/exploration/scouting-rollout-settle';
 import type {ScoutingRepository} from '../src/server/exploration/scouting-persistence';
 import {migrateScoutingHostedCandidate} from './scouting-hosted-migration-candidate';
 import type {ScoutingCutoverEvidence} from '../src/server/exploration/scouting-command-cutover';
@@ -19,7 +20,7 @@ export function createScoutingHostedRuntimeCandidate(input:{pool:ScoutingPgPool;
   resolve:i=>engine.resolve(i.accountId,i.characterId,i.command),
   migrateAccount:i=>{if(!enabled)throw Error('SCOUTING_MIGRATION_CLOSED');return migrateScoutingHostedCandidate(db,i.accountId);}
  };
- return {repository,handler:createScoutingHttpHandlerReview(new ScoutingHttpApplication(new ScoutingApplicationService(repository,input.cutover)),input.authenticate,enabled)};
+ return {repository,handler:createScoutingHttpHandlerReview(new ScoutingHttpApplication(new ScoutingApplicationService(repository,input.cutover),undefined,(a,c,n)=>settleScoutingForRollout(repository,a,c,n)),input.authenticate,enabled)};
 }
 
 /** A read-only QA availability probe. Authentication must already have bound

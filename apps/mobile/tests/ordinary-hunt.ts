@@ -95,6 +95,17 @@ const restarted={...strong,activity:{...strong.activity!,startedAtMs:T+1000,last
 assert.equal(activeCombatRuntimeProjection(restarted)!.killsPerHour,strongRate.killsPerHour,'restarting an identical hunt does not reroll forecast');
 const progressed={...strong,activity:{...strong.activity!,sessionKills:37}};
 assert.equal(activeCombatRuntimeProjection(progressed)!.killsPerHour,strongRate.killsPerHour,'claiming kills does not reroll forecast');
+// Enemies of one zone share forecast rolls, so only real differences remain:
+// these one-swing kills rank by how often each enemy evades, never by luck.
+const zoneRate=(id:string)=>combatSustainProjection(strongBase,id,1,{nowMs:T})!.killCycleSeconds;
+assert.ok(zoneRate('ROADSIDE_BOAR')<=zoneRate('MOSS_RAT')&&zoneRate('MOSS_RAT')<=zoneRate('FIELD_WISP'),'forecast luck must not outrank enemy evasion');
+// Previewing another enemy keeps the running hunt's frozen talent build.
+const talented={...strong,activity:{...strong.activity!,soloHuntTreeV2:{accountId:strong.account.longTermAccountScopeId!,characterId:strong.character!.id,buildRevision:1,effects:{hasteBps:2000}}}};
+const talentedPreview=combatSustainProjection(talented,'FIELD_WISP',1,{nowMs:T})!;
+assert.ok(talentedPreview.killCycleSeconds<zoneRate('FIELD_WISP'),'a preview of another enemy must count the hunting talents');
+assert.ok(combatSustainProjection(talented,'MOSS_RAT',1,{nowMs:T,freshHunt:true})!.killCycleSeconds<zoneRate('MOSS_RAT'),'a queued hunt forecast must count the hunting talents too');
+const foreign={...talented,activity:{...talented.activity,soloHuntTreeV2:{...talented.activity.soloHuntTreeV2,characterId:'someone-else'}}};
+assert.ok(Math.abs(combatSustainProjection(foreign,'FIELD_WISP',1,{nowMs:T})!.killCycleSeconds-zoneRate('FIELD_WISP'))<.000001,'another character\'s build grants a preview nothing');
 const dashboard=activityRate(strong);
 assert.equal(dashboard.actionsPerHour,Math.floor(strongRate.killsPerHour),'home kill rate must agree with live combat');
 assert.equal(dashboard.xpPerHour,Math.floor(strongRate.xpPerHour),'home XP rate must agree with live combat');

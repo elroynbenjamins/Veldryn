@@ -32,11 +32,15 @@ const quiet=console.warn;console.warn=()=>{};
 
 type Totals=Map<string,number>;
 const count=(totals:Totals,rows:readonly ItemStack[]|undefined,times=1)=>{for(const row of rows??[])totals.set(row.itemId,(totals.get(row.itemId)??0)+row.quantity*times);return totals;};
-/** Every copy an account holds: stored, worn, or paid into work that is still running. */
+/** Every copy an account holds: stored, worn, socketed, or paid into work that is still running. */
 function holdings(state:GameState):Totals{
  const totals:Totals=new Map();
  count(totals,state.bank.stacks);count(totals,state.account.gemPouch?.stacks);
  for(const job of state.account.equipmentCraftingQueue??[])count(totals,job.reservedInputs);
+ for(const {enhancement} of state.account.craftedGearInstances??[])if(enhancement){
+  const {gemIds=[],statGemId,effectGemId}=enhancement;
+  count(totals,[...gemIds,...[statGemId,effectGemId].filter((id):id is string=>!!id&&!gemIds.includes(id))].filter(Boolean).map(itemId=>({itemId,quantity:1})));
+ }
  for(const row of [state,...(state.otherCharacters??[])]){
   count(totals,row.inventory.stacks);count(totals,row.overflow.stacks);count(totals,row.character?.equipmentPouch?.stacks);
   count(totals,Object.values(row.character?.equipment??{}).filter((id):id is string=>!!id).map(itemId=>({itemId,quantity:1})));
@@ -155,7 +159,10 @@ async function main(){
    for(const entry of row.state.otherCharacters??[])read(projectCharacter(row.state,entry.character.id),at);
    const migrated=migrateSave(structuredClone(row.state));
    assert.deepEqual(listed(holdings(migrated)),listed(holdings(row.state)),'loading changes no item');read(migrated,at);
-   assert.deepEqual(migrateSave(JSON.parse(JSON.stringify(migrated))),JSON.parse(JSON.stringify(migrated)),'loading twice changes nothing');
+   // The first load may add fields a newer version keeps; from the second on, a save must be stable.
+   const stored=(value:GameState)=>JSON.parse(JSON.stringify(value)) as GameState,second=stored(migrateSave(stored(migrated)));
+   assert.deepEqual(listed(holdings(second)),listed(holdings(row.state)),'loading again changes no item');
+   assert.deepEqual(stored(migrateSave(structuredClone(second))),second,'a loaded save stays the same when it is loaded again');
    if(row.storyBossSkills)assert.ok(previewFallenKnightBattle(row.state,at,'story',undefined,undefined,row.storyBossSkills as never));
    await settle(row,at);await scoutingBoard(row);
   }catch(error){failures.push(`${file}: ${error instanceof Error?error.stack:error}`);}

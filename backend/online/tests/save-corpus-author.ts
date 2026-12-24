@@ -51,7 +51,7 @@ function veteran(classId:ClassId,index=1,level=40):GameState{
  return state;
 }
 const wayfinderSkills=()=>compileGameplayCompactSkillsV2('WAYFINDER',40,{
- specializationId:'v2:spec:wayfinder:deadeye',capstoneId:'v2:capstone:wayfinder:perfect_aim',
+ specializationId:'v2:spec:wayfinder:deadeye',capstoneId:null,
  activeSkills:[{skillId:'v2:skill:wayfinder:perfect_quarry',variantId:'v2:skill:wayfinder:perfect_quarry:sniper'},
   {skillId:'v2:skill:wayfinder:windshot',variantId:'v2:skill:wayfinder:windshot:gale'},
   {skillId:'v2:skill:wayfinder:hunter_mark',variantId:'v2:skill:wayfinder:hunter_mark:weak_point'}],
@@ -76,11 +76,11 @@ function cases():SavedCase[]{
  state=run(state,'queue_add',{kind:'gathering',id:'GREENWOOD_TREE'});
  add('hunt-frozen-with-unsupported-effect','A frozen effect the current engine does not support, and a stat bonus outside its bounds (86c926181).',state);
 
- state=run(veteran('DAWNKEEPER'),'alchemy_start',{id:'BREW_DEWLEAF_DRAUGHT',batches:20});
+ state=run(veteran('DAWNKEEPER'),'alchemy_start',{id:'BREW_DEWLEAF_DRAUGHT',batches:20,batchMode:'selected'});
  state.activity!.brew!.inputsPerBatch=[{itemId:'DEWLEAF',quantity:10}];
  add('brew-paid-before-rebalance','A brew paid with the old amount could not be loaded after the recipe changed (7f7c482c3).',state);
 
- state=run(veteran('STONECALLER'),'processing_start',{id:'COOK_CAVE_LOACH',batches:30});
+ state=run(veteran('STONECALLER'),'processing_start',{id:'COOK_CAVE_LOACH',batches:30,batchMode:'selected'});
  state.activity!.processing!.inputsPerBatch=[{itemId:'CAVE_LOACH',quantity:3}];
  state=run(state,'queue_add',{kind:'gathering',id:'GREENWOOD_TREE'});
  add('meal-paid-before-firewood','Meals cooked before firewood was added reserved only fish.',state);

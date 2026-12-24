@@ -31,6 +31,8 @@ export function autoEatFoodOrder(character:Pick<CharacterState,'equippedFoodId'|
  }
  return [selected,...backups];
 }
+/** The backups a stored save keeps. Loading drops an unreadable entry instead of refusing the save. */
+export const storedFoodQueueIds=(character:Pick<CharacterState,'equippedFoodId'|'foodQueueIds'>):string[]=>autoEatFoodOrder(character).slice(1);
 export function queuedFoodQuantity(character:Pick<CharacterState,'equippedFoodId'|'foodQueueIds'>|null|undefined,stacks:ItemStack[],consumed:ItemStack[]=[]):number{
  const ids=new Set(autoEatFoodOrder(character));
  const spent=new Map<string,number>();

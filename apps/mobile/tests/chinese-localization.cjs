@@ -37,6 +37,7 @@ assert.equal(timeUnits('zh','5h 3m'),'5小时3分');assert.equal(timeUnits('zh',
 assert.equal(timeUnits('zh','—'),'—');assert.equal(timeUnits('nl','5h 3m'),'5h 3m');assert.equal(localizedCompactDuration('zh','45m 2s'),'45分2秒');
 assert.equal(interpolateTranslation('剩余{time}',{time:'5h 3m'}),'剩余5小时3分');
 assert.equal(interpolateTranslation('{name}已加入',{name:'12h'}),'12h已加入');
+assert.equal(interpolateTranslation('需要：{items}',{items:'3× 铁锭, 2× 皮革'}),'需要：3× 铁锭、2× 皮革');
 assert.equal(interpolateTranslation('Noch {time}',{time:'5h 3m'}),'Noch 5h 3m');
 assert.equal(src('core/timed-consumable-presentation.ts').consumableDurationLabel(5400,'zh'),'1小时30分钟');
 
@@ -46,6 +47,11 @@ assert.equal(contentText('zh','Clear'),'清除');assert.equal(contentText('zh','
 assert.equal(contextText('zh','bossCleared','无待办'),'通关');assert.equal(contextText('de','bossCleared','ABSCHLUSS'),'ABSCHLUSS');
 assert.equal(contentText('zh','Down'),'倒下');assert.equal(contextText('zh','moveDown','倒下'),'下移');
 assert.equal(placeText('zh','段位',3),'第3名');assert.equal(placeText('en','Rank',3),'Rank 3');
+
+// Capitals of XP and HP survive a label in sentence case, and long Chinese text wraps instead of shrinking to nothing.
+const {labelCaseV2}=src('ui/label-case.ts'),{wordFitSize}=src('theme/word-fit.ts');
+assert.equal(labelCaseV2('XP加成','zh'),'XP加成');
+assert.equal(wordFitSize('公会仓库',12,12),12);assert.ok(wordFitSize('选择一座建筑并资助已开放的升级',12,12)>=11);
 
 // Names can be searched in Chinese and still in English.
 const {matchesName}=src('i18n/name-search.ts'),ore=src('content/items.ts').ITEMS.find(item=>han.test(contentText('zh',item.name)));

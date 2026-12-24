@@ -80,7 +80,7 @@ function statusColor(status:Status,C:ThemeColors){
  return status==='ready'?C.good:status==='active'?gameplayAccentV2(C,'quests'):status==='processing'?C.warning:C.muted;
 }
 /** Single-word catalog labels (tags, periods, rarities) shown in sentence case; correct in every supported language. */
-function labelCase(text:string,language:Language){const lower=text.toLocaleLowerCase(language);return lower.charAt(0).toLocaleUpperCase(language)+lower.slice(1);}
+function labelCase(text:string,language:Language){if(language==='zh')return text;const lower=text.toLocaleLowerCase(language);return lower.charAt(0).toLocaleUpperCase(language)+lower.slice(1);}
 function statusText(status:Status,language:Language){
  const key=status==='ready'?'Reward ready':status==='active'?'Active':status==='locked'?'Locked':status==='claimed'?'Claimed':'Processing';
  return questJournalText(language,key);

@@ -11,12 +11,15 @@ const ENGLISH_SINGULAR:Readonly<Record<string,string>>={'open spots':'open spot'
 const SINGULAR_PATTERN=new RegExp('\\{count\\} ('+Object.keys(ENGLISH_SINGULAR).join('|')+')\\b','g');
 const singularize=(message:string,params:TranslationParams)=>Number(params.count)===1?message.replace(SINGULAR_PATTERN,(_match,noun:string)=>'{count} '+ENGLISH_SINGULAR[noun]):message;
 
+/** What a screen has put together for a sentence: "5h 3m" gets Chinese time units, and a list of Chinese words the list comma. */
+const chineseValue=(value:string)=>chineseDuration(value).replace(/([\u4e00-\u9fff）]), (?=[\d\u4e00-\u9fff])/g,'$1、');
+
 /** Replace only catalog placeholders; interpolated names are never translated. */
 export function interpolateTranslation(message:string,params:TranslationParams={}):string{
- // Only Chinese texts hold these characters: a time such as "5h 3m" gets its Chinese units there.
+ // Only Chinese texts hold these characters.
  const chinese=/[\u4e00-\u9fff]/.test(message);
  return singularize(message,params).replace(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g,(placeholder,key:string)=>
-  !Object.prototype.hasOwnProperty.call(params,key)?placeholder:chinese&&!/name|player/i.test(key)?chineseDuration(String(params[key])):String(params[key]));
+  !Object.prototype.hasOwnProperty.call(params,key)?placeholder:chinese&&!/name|player/i.test(key)?chineseValue(String(params[key])):String(params[key]));
 }
 
 export function createTranslator<K extends string>(catalogs:Partial<Record<Language,Partial<Record<K,string>>>>){

@@ -1,8 +1,9 @@
+import {withIndonesian} from './indonesian';
 import type {Language} from './languages';
 
 /** Names of the Equipment 2.0 materials that come from gathering nodes. All eight UI languages. */
 export const equipmentV2MaterialNames={
-  "EQ2_GLASSBOUND_DUST": {
+  "EQ2_GLASSBOUND_DUST": withIndonesian({
     "en": "Glassbound Dust",
     "de": "Glasgebundener Staub",
     "es": "Polvo vítreo",
@@ -11,8 +12,8 @@ export const equipmentV2MaterialNames={
     "fr": "Poussière vitrifiée",
     "ru": "Стеклянная пыль",
     "tr": "Cam Tozu"
-  },
-  "EQ2_FROSTSALT": {
+  }),
+  "EQ2_FROSTSALT": withIndonesian({
     "en": "Frostsalt",
     "de": "Frostsalz",
     "es": "Sal de escarcha",
@@ -21,8 +22,8 @@ export const equipmentV2MaterialNames={
     "fr": "Sel de givre",
     "ru": "Морозная соль",
     "tr": "Ayaz Tuzu"
-  },
-  "EQ2_THORN_FIBRE": {
+  }),
+  "EQ2_THORN_FIBRE": withIndonesian({
     "en": "Thorn Fibre",
     "de": "Dornfaser",
     "es": "Fibra de espino",
@@ -31,8 +32,8 @@ export const equipmentV2MaterialNames={
     "fr": "Fibre d'épine",
     "ru": "Шиповое волокно",
     "tr": "Diken Lifi"
-  },
-  "EQ2_DUNE_FIBRE": {
+  }),
+  "EQ2_DUNE_FIBRE": withIndonesian({
     "en": "Dune Fibre",
     "de": "Dünenfaser",
     "es": "Fibra de duna",
@@ -41,8 +42,8 @@ export const equipmentV2MaterialNames={
     "fr": "Fibre de dune",
     "ru": "Дюнное волокно",
     "tr": "Kumul Lifi"
-  },
-  "EQ2_SOUL_FIBRE": {
+  }),
+  "EQ2_SOUL_FIBRE": withIndonesian({
     "en": "Soul Fibre",
     "de": "Seelenfaser",
     "es": "Fibra de alma",
@@ -51,8 +52,8 @@ export const equipmentV2MaterialNames={
     "fr": "Fibre d'âme",
     "ru": "Волокно души",
     "tr": "Ruh Lifi"
-  },
-  "EQ2_FROSTFLAX": {
+  }),
+  "EQ2_FROSTFLAX": withIndonesian({
     "en": "Frostflax",
     "de": "Frostflachs",
     "es": "Lino de escarcha",
@@ -61,5 +62,5 @@ export const equipmentV2MaterialNames={
     "fr": "Lin de givre",
     "ru": "Морозный лён",
     "tr": "Ayaz Keteni"
-  }
+  })
 } as const satisfies Record<string,Record<Language,string>>;

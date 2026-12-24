@@ -3,8 +3,9 @@ const fs=require('node:fs');
 const path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
-const copy=read('src/i18n/skill-guide-copy.ts');
-const ui=read('src/i18n/skill-guide-ui.ts');
+// Indonesian is added by a wrapper; these checks read the eight authored columns.
+const copy=read('src/i18n/skill-guide-copy.ts').replace(/withIndonesian\(/g,'').replace(/\}\)(?=[,;\r\n])/g,'}');
+const ui=read('src/i18n/skill-guide-ui.ts').replace(/withIndonesian\(/g,'').replace(/\}\)(?=[,;\r\n])/g,'}');
 const screen=read('src/screens/SkillGuideScreen.tsx');
 const account=read('src/screens/MoreScreen.tsx');
 const app=read('App.tsx');

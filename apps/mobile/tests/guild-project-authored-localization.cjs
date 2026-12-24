@@ -3,13 +3,14 @@ const fs=require('node:fs');
 const path=require('node:path');
 const Module=require('node:module');
 const ts=require('../node_modules/typescript');
+require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(require('node:fs').readFileSync(f,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,f);
 const root=path.resolve(__dirname,'../../..');
 const projectFile=path.resolve(__dirname,'../src/i18n/guild-project-authored.ts');
 const source=fs.readFileSync(projectFile,'utf8');
 const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 const mod=new Module(projectFile,module);mod.filename=projectFile;mod.paths=Module._nodeModulePaths(path.dirname(projectFile));mod._compile(compiled,projectFile);
 const {AUTHORED_GUILD_PROJECT_COPY,guildProjectAuthoredCopy}=mod.exports;
-const languages=['en','de','es','nl','it','fr','ru','tr'];
+const languages=['en','de','es','nl','it','fr','ru','tr','id'];
 const dbSource=fs.readFileSync(path.join(root,'backend/src/server/guild/guild-projects.ts'),'utf8');
 const legacyDefinitions=[...dbSource.matchAll(/\bid:'([^']+)',version:1,name:(?:'([^']*)'|"([^"]*)"),description:'([^']*)'/g)]
  .map(match=>({id:match[1],name:match[2]??match[3],description:match[4]}));

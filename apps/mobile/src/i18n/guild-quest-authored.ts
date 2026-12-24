@@ -1,3 +1,4 @@
+import {idText} from './indonesian';
 import type {Language} from './languages';
 
 /**
@@ -355,7 +356,7 @@ export const AUTHORED_GUILD_QUEST_COPY=[
   }
 ] as const;
 type AuthoredQuestFamily=typeof AUTHORED_GUILD_QUEST_COPY[number]['family'];
-const LOCALE_COLUMN:Record<Language,number>={en:0,de:1,es:2,nl:3,it:4,fr:5,ru:6,tr:7};
+const LOCALE_COLUMN:Record<Language,number>={en:0,de:1,es:2,nl:3,it:4,fr:5,ru:6,tr:7,id:0};
 export function guildQuestAuthoredCopy(language:Language,questKey:string,title:string,description:string):{title:string;description:string}{
  const family:AuthoredQuestFamily|undefined=questKey==='combat_front'?'combat_front'
   :questKey==='skilling_drive'?'skilling_drive'
@@ -366,5 +367,5 @@ export function guildQuestAuthoredCopy(language:Language,questKey:string,title:s
  const match=AUTHORED_GUILD_QUEST_COPY.find(row=>row.family===family&&row.title[0]===title&&row.description[0]===description);
  if(!match)return {title,description};
  const index=LOCALE_COLUMN[language];
- return {title:match.title[index]??title,description:match.description[index]??description};
+ return language==='id'?{title:idText(title),description:idText(description)}:{title:match.title[index]??title,description:match.description[index]??description};
 }

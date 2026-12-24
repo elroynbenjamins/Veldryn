@@ -1,3 +1,4 @@
+import {withIndonesian} from './indonesian';
 import type {Language} from './languages';
 
 type Key=
@@ -18,7 +19,7 @@ const en:Record<Key,string>={
  open:'Choose friends and guild dungeon allies',searchHint:'Search available dungeon allies',disabled:'This party slot is unavailable',
  tapPick:'Tap to pick an ally',tapChange:'Tap to change',clearRoleFilter:'Clear role filter',
 };
-const copy:Record<Language,Record<Key,string>>={
+const copy:Record<Language,Record<Key,string>>=withIndonesian({
  en,
  de:{
  title:'Dungeon-Verbündete',subtitle:'Freunde und Gildenhelden rekrutieren',chosen:'{count} gewählt · Rest automatisch',
@@ -104,7 +105,7 @@ const copy:Record<Language,Record<Key,string>>={
  open:'Zindan müttefiklerini seç',searchHint:'Uygun müttefikleri ara',disabled:'Bu yer kullanılamıyor',
  tapPick:'Müttefik seçmek için dokun',tapChange:'Değiştirmek için dokun',clearRoleFilter:'Rol filtresini kaldır',
  },
-};
+});
 export function dungeonEchoPickerText(language:Language,key:Key,count?:number):string{
  const value=copy[language]?.[key]??en[key];
  return count===undefined?value:value.replace('{count}',String(count));

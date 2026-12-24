@@ -1,10 +1,11 @@
+import {withIndonesian} from './indonesian';
 import type {Language} from './languages';
 
 /** Complete, editor-reviewed Skill Guide copy for every supported locale. */
 export const SKILL_GUIDE_IDS=["mining","woodcutting","fishing","herbalism","smithing","cooking","alchemy","tailoring","enchanting","exploration","faith","combat","companion-mastery","companion"] as const;
 export type SkillGuideId=typeof SKILL_GUIDE_IDS[number];
 export type SkillGuideCopy={title:string;summary:string;training:string;usage:string;tip:string};
-const COPY:Record<Language,Record<SkillGuideId,readonly [string,string,string,string,string]>>={
+const COPY:Record<Language,Record<SkillGuideId,readonly [string,string,string,string,string]>>=withIndonesian({
   "en": {
     "mining": [
       "Mining",
@@ -805,7 +806,7 @@ const COPY:Record<Language,Record<SkillGuideId,readonly [string,string,string,st
       "Meşgul yoldaşlar eğitilemez; tesisin üç seviyesi vardır."
     ]
   }
-};
+});
 export function skillGuideCopy(language:Language,id:SkillGuideId):SkillGuideCopy{
  const [title,summary,training,usage,tip]=COPY[language][id];
  return {title,summary,training,usage,tip};
@@ -814,7 +815,7 @@ export function skillGuideCopy(language:Language,id:SkillGuideId):SkillGuideCopy
 // Current 2.0 Companion Mastery and Training Ground player-facing copy.
 const MASTERY_MODAL_KEYS=["eyebrow","intro","level","bonus","current","max","hp","attack","defense","xp","assist","missions","training","note","trainingEligibility"] as const;
 type MasteryModalKey=typeof MASTERY_MODAL_KEYS[number];
-const MASTERY_MODAL_COPY:Record<Language,readonly [string,string,string,string,string,string,string,string,string,string,string,string,string,string,string]>={
+const MASTERY_MODAL_COPY:Record<Language,readonly [string,string,string,string,string,string,string,string,string,string,string,string,string,string,string]>=withIndonesian({
   "en": [
     "Account-wide skill",
     "Strengthen your companions through Exploration missions and Training Ground rewards. Progress is shared across all characters.",
@@ -951,7 +952,7 @@ const MASTERY_MODAL_COPY:Record<Language,readonly [string,string,string,string,s
     "Bonuslar karakterinin temel özelliklerini değil, yoldaşların özelliklerini ve etkinliğini artırır.",
     "Eğitim 24 saatte bir, en fazla yedi gün birikir. Yalnızca uygun ve boşta olan yoldaşlar eğitim alır."
   ]
-};
+});
 export function companionMasteryModalText(language:Language,key:MasteryModalKey):string{
  return MASTERY_MODAL_COPY[language][MASTERY_MODAL_KEYS.indexOf(key)];
 }

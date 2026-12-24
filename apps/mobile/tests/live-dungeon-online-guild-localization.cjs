@@ -8,7 +8,7 @@ function compile(mod,filename){
 }
 require.extensions['.ts']=compile;
 require.extensions['.tsx']=compile;
-const {SUPPORTED_LANGUAGES}=require('../src/i18n/languages.ts');
+const {SUPPORTED_LANGUAGES:ALL_LANGUAGES}=require('../src/i18n/languages.ts'),SUPPORTED_LANGUAGES=ALL_LANGUAGES.filter(l=>l!=='id'); // dictionary locale: indonesian-localization.cjs
 const {liveDungeonUiRows,liveDungeonUiText,liveDungeonRoleText,liveDungeonRiskText}=require('../src/i18n/live-dungeon-ui.ts');
 const {onlineGuildProjectUiRows,onlineGuildProjectUiText}=require('../src/i18n/online-guild-project-ui.ts');
 const locales=['de','es','nl','it','fr','ru','tr'];

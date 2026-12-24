@@ -1,3 +1,4 @@
+import {withIndonesian} from './indonesian';
 import type {Language} from './languages';
 import {createTranslator} from './translator';
 
@@ -39,7 +40,7 @@ const EN = {
   "detailMystery": "A rare winter visitor remains a secret until launch."
 } as const;
 export type FrostfallPreviewCopyKey = keyof typeof EN;
-export const FROSTFALL_PREVIEW_COPY:Record<Language,Record<FrostfallPreviewCopyKey,string>> = {
+export const FROSTFALL_PREVIEW_COPY:Record<Language,Record<FrostfallPreviewCopyKey,string>> = withIndonesian({
  en:EN,
  nl:{
   "kicker": "WINTERFESTIVAL · BINNENKORT",
@@ -293,5 +294,5 @@ export const FROSTFALL_PREVIEW_COPY:Record<Language,Record<FrostfallPreviewCopyK
   "detailShop": "Başlangıçtan sonra Frostbell Tokens ve Aurora Chimes ile sezonluk koleksiyon eşyaları al.",
   "detailMystery": "Nadir bir kış konuğu başlangıca kadar gizli kalacak."
 },
-};
+});
 export const frostfallPreviewText=createTranslator<FrostfallPreviewCopyKey>(FROSTFALL_PREVIEW_COPY);

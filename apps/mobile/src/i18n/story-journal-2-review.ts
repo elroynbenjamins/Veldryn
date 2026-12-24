@@ -1,3 +1,4 @@
+import {idText} from './indonesian';
 import type {Language} from './languages';
 /** Hidden V2 UI labels only; authored quest narrative is a separate translation pass. */
 const locales=['de','es','nl','it','fr','ru','tr'] as const;
@@ -482,5 +483,6 @@ export const storyJournal2Rows={
 } as const;
 export function storyJournal2Text(language:Language,key:string,fallback:(key:string)=>string=(key=>key)):string{
  const index=locales.findIndex(l=>l===language);if(language==='en')return key;
+ if(language==='id')return idText(key);
  const row=storyJournal2Rows[key as keyof typeof storyJournal2Rows];return index>=0&&row?row[index]??fallback(key):fallback(key);
 }

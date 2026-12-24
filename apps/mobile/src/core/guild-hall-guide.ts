@@ -1,3 +1,4 @@
+import {withIndonesian} from '../i18n/indonesian';
 import type {Language} from '../i18n/languages';
 
 export type GuildHallGuideSection='Overview'|'Construction'|'Bank'|'Skills'|'Legacy'|'Shop'|'Facilities'|'Trophies';
@@ -7,7 +8,7 @@ type Guide={title:string;body:string;detail:string};
 /** Each Hall destination has its own first-visit tip, not a compulsory tour.
  * Construction is release-gated; do not suggest players can donate to unreleased tiers.
  */
-const guides:Record<Exclude<Language,'ru'|'tr'>,Record<LegacyGuideSection,Guide>>={
+const guides:Record<Exclude<Language,'ru'|'tr'>,Record<LegacyGuideSection,Guide>>=withIndonesian({
  en:{
   Facilities:{title:'Guild Hall & construction',body:'Review facility upgrades and the materials your Guild still needs.',detail:'Only released, active construction can receive donations in the Guild Bank. Completed tiers give shared benefits, not free cosmetics. Only already-unlocked name colors can be selected.'},
   Skills:{title:'Guild Skills',body:'Spend earned Guild skill points on shared progression branches.',detail:'Guilds earn 2 shared Skill Points per level gained after level 1. Guild Skills are separate from Hall construction; check the next cost before upgrading.'},
@@ -44,12 +45,12 @@ const guides:Record<Exclude<Language,'ru'|'tr'>,Record<LegacyGuideSection,Guide>
   Trophies:{title:'Trophées de guilde',body:'Consultez les succès et l’histoire de votre guilde.',detail:'Les futures archives de guilde ne donnent pas encore de récompenses à réclamer.'},
   Shop:{title:'Boutique des jetons de guilde',body:'Gagnez des jetons avec les activités éligibles et achetez des cosmétiques de compte.',detail:'Les niveaux du Hall ouvrent des offres de qualité supérieure, sans donner d’objets gratuits. Les conditions et les prix restent applicables.'},
  },
-};
+});
 export function guildHallSectionGuide(language:Language,section:GuildHallGuideSection):Guide{
  const oldSection:LegacyGuideSection=section==='Legacy'||section==='Trophies'?'Trophies':section==='Skills'||section==='Shop'?section:'Facilities';
  // Russian and Turkish are intentionally partial locales. Use the English
  // Guild Hall tour until these sections have their own translated copy.
- const guideLanguage=language==='ru'||language==='tr'?'en':language;
+ const guideLanguage=language==='ru'||language==='tr'||language==='id'?'en':language;
  const guide=guides[guideLanguage][oldSection];
  if(guideLanguage!=='en')return guide;
  if(section==='Overview')return {title:'Guild Headquarters',body:'Track Hall progression, construction priorities and active guild benefits in one place.',detail:'Hall facilities progress automatically through Projects. Construction and Guild Skills have separate upgrades.'};

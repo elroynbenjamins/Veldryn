@@ -153,8 +153,15 @@ export async function loadWorldBossSaveV112(sql:WorldBossSqlV110,accountId:strin
  if(!Number.isSafeInteger(revision)||revision<1||!state||typeof state!=='object'||!state.character)return fail('character_required');
  return {state,revision};
 }
-/** Write a save changed inside this transaction. The row must have been loaded with `lock`. */
-export async function writeWorldBossSaveV112(sql:WorldBossSqlV110,accountId:string,loaded:WorldBossLoadedSaveV112,state:GameState):Promise<void>{
+const TEST_LEDGER='private.live_mode_test_record_save_v1(text,text,uuid,text,jsonb,jsonb)';
+/**
+ * Write a save changed inside this transaction. The row must have been loaded with `lock`.
+ * While the mode is only open to testers whose test is refundable, the difference is also written to the shared test
+ * ledger, in the same transaction, so the test can be undone. The database decides that from the gate row; for everyone
+ * else, and once the mode is released, the ledger function does nothing.
+ */
+export async function writeWorldBossSaveV112(sql:WorldBossSqlV110,accountId:string,loaded:WorldBossLoadedSaveV112,state:GameState,
+ change:{eventId:string;what:'tonic'|'supplies'|'reward'}):Promise<void>{
  const r=await sql.query<{revision:string}>('update public.online_game_states set state=$2::text::jsonb,revision=revision+1,updated_at=clock_timestamp() '+
   'where account_id=$1::uuid and revision=$3 returning revision::text as revision',[accountId,JSON.stringify(state),loaded.revision]).catch((error:unknown)=>{
    // A rule of the game's own save triggers (SCOUTING_COMPANION_RESERVED, ...) is an answer, not an outage.
@@ -162,11 +169,20 @@ export async function writeWorldBossSaveV112(sql:WorldBossSqlV110,accountId:stri
    throw error;
   });
  if(r.rows.length!==1)fail('save_moved');
+ const ledger=await sql.query<{installed:boolean}>('select to_regprocedure($1) is not null as installed',[TEST_LEDGER]);
+ if(!ledger.rows[0]?.installed)return;
+ // Gold is kept in the wallet table and mirrored in the save, which may lag behind: the caller has put the old wallet value into `loaded`.
+ // The revision makes the receipt: one save write, one entry.
+ await sql.query("select private.live_mode_test_record_save_v1('world_boss',$1::text,$2::uuid,$3::text,$4::text::jsonb,$5::text::jsonb)",
+  [change.eventId,accountId,change.what+':r'+loaded.revision,JSON.stringify(loaded.state),JSON.stringify(state)]).catch((error:unknown)=>{
+   if(error instanceof Error&&/^LIVE_MODE_TEST_[A-Z_]{4,60}$/.test(error.message)){console.error('world_boss_test_ledger_refused',error.message);return fail('save_refused');}
+   throw error;
+  });
 }
 
-export const spendWorldBossTonicPortV112:WorldBossTonicPortV112=async({sql,accountId,itemId})=>{
+export const spendWorldBossTonicPortV112:WorldBossTonicPortV112=async({sql,eventId,accountId,itemId})=>{
  const loaded=await loadWorldBossSaveV112(sql,accountId,true);
- await writeWorldBossSaveV112(sql,accountId,loaded,spendWorldBossTonicV112(loaded.state,itemId));
+ await writeWorldBossSaveV112(sql,accountId,loaded,spendWorldBossTonicV112(loaded.state,itemId),{eventId,what:'tonic'});
 };
 
 /** What the World Boss screen shows before an attempt. */

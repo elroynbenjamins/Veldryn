@@ -325,7 +325,9 @@ async function main(){
  await rejects(()=>attackWorldBossV109(ports,{accountId:A,eventId:E,requestId:'short',characterIds:[A_dps,A_tank]}),'world_boss_v109_invalid_request');
  await rejects(()=>attackWorldBossV109(ports,{accountId:A,eventId:E,requestId:'req-x-attack-2',characterIds:[A_dps,A_tank],tonicItemId:'greater vigor tonic'}),'world_boss_v109_invalid_tonic');
  await rejects(()=>worldBossRankingsV109(ports,{accountId:A,eventId:E,board:'gold' as never}),'world_boss_v109_invalid_board');
- await rejects(()=>worldBossReplayV109(ports,{accountId:A,eventId:E,ordinal:4}),'world_boss_v109_invalid_ordinal');
+ // A fourth attempt exists for testers only: for everybody else there is no recording of it. Beyond the test limit no attempt can exist.
+ assert.equal(await worldBossReplayV109(ports,{accountId:A,eventId:E,ordinal:4}),null);
+ for(const ordinal of [0,5001,1.5])await rejects(()=>worldBossReplayV109(ports,{accountId:A,eventId:E,ordinal}),'world_boss_v109_invalid_ordinal');
  assert.equal(store.transactions,tx);
 
  const tonicSummary=await tonicScenarios();

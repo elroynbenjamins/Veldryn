@@ -5,6 +5,7 @@
  * which is the all-or-nothing behaviour the service relies on.
  */
 import type {WorldBossRankingRowV108} from '../world-boss-rankings-v108';
+import {WORLD_BOSS_KEPT_ATTEMPTS_V108} from '../world-boss-season-v108';
 import type {WorldSigilWalletV108} from '../world-boss-sigil-shop-v108';
 import type {WorldBossAccountRowV109,WorldBossCampLevelsV109,WorldBossCampTrackV109,WorldBossEventRowV109,WorldBossGrantV109,
  WorldBossStoreV109,WorldBossTxV109} from '../world-boss-service-v109';
@@ -43,7 +44,7 @@ export class WorldBossMemoryStoreV109 implements WorldBossStoreV109{
     putAccount:async row=>{copy.accounts[key]=structuredClone(row);},
     putWallet:async wallet=>{copy.wallets[scope.accountId]=structuredClone(wallet);},
     putRanking:async row=>{(copy.rankings[scope.eventId]??={})[row.accountId]=structuredClone(row);},
-    putReplay:async(ordinal,replay)=>{copy.replays[key+'|'+ordinal]=structuredClone(replay);},
+    putReplay:async(ordinal,replay)=>{copy.replays[key+'|'+ordinal]=structuredClone(replay);delete copy.replays[key+'|'+(ordinal-WORLD_BOSS_KEPT_ATTEMPTS_V108)];},
     enqueueGrant:async(grantKey,grant)=>{if(!(grantKey in copy.grants))copy.grants[grantKey]=structuredClone(grant);},
     contributeSupplies:async track=>{
      if((copy.supplies[scope.accountId]??0)<1)throw Error('qa_insufficient_supplies');

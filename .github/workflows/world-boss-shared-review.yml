@@ -21,6 +21,9 @@ on:
       - 'backend/supabase/ops/world-boss-sizing-*.sql'
       - 'backend/tsconfig.world-boss-shared.json'
       - 'backend/tests/world-boss-chat-emotes-v112.mjs'
+      - 'backend/tests/world-boss-tester-evening-v112.mjs'
+      - 'backend/supabase/ops/world-boss-test-event.sql'
+      - 'backend/supabase/migrations/20261224165000_live_mode_testers_v1.sql'
       - 'backend/online/tester-gate-v1.ts'
       - 'backend/online/activity-build-v1.ts'
       - 'backend/supabase/functions/world-boss/index.source.ts'
@@ -92,15 +95,22 @@ jobs:
       - name: World Boss chat emotes can only be sent by accounts that own them
         working-directory: backend
         run: node tests/world-boss-chat-emotes-v112.mjs
+      - name: Testers without an attempt limit earn no more than anybody else
+        working-directory: backend
+        run: node dist/online/backend/online/tests/world-boss-unlimited-attempts-v112.js
+      - name: One tester evening, from the event file to the refund
+        working-directory: backend
+        run: node tests/world-boss-tester-evening-v112.mjs
       # The schema is a migration now. What keeps the mode closed is the server-only gate row, so that is what is checked:
-      # exactly one migration creates the storage, no client role gets it, and no migration ever writes the gate row.
+      # exactly one migration creates the storage, no client role gets it, and no migration ever writes the gate row. Reading
+      # the row is fine (the refund cleanup does); the tester evening test also checks that no row exists after the migrations.
       - name: Confirm the World Boss migration opens nothing
         shell: bash
         run: |
           set -euo pipefail
           files=$(grep -R -l -E 'create schema (if not exists )?world_boss_v110' backend/supabase/migrations)
           if [ "$files" != 'backend/supabase/migrations/20261224170100_world_boss_runtime_v110.sql' ]; then echo "$files"; echo 'The World Boss schema must be created by exactly one migration'; exit 1; fi
-          if grep -R -n -F 'feature.world_boss.live' backend/supabase/migrations --include='*.sql' | grep -v -E '^[^:]+:[0-9]+:[[:space:]]*--'; then echo 'Opening World Boss is an operator step, never a migration'; exit 1; fi
+          if grep -R -n -F 'feature.world_boss.live' backend/supabase/migrations --include='*.sql' | grep -v -E '^[^:]+:[0-9]+:[[:space:]]*--' | grep -i -E 'insert|values|update|merge'; then echo 'Opening World Boss is an operator step, never a migration'; exit 1; fi
           if grep -R -n -i -E '^[[:space:]]*grant .*world_boss_v110.* to .*(anon|authenticated|public)' backend/supabase/migrations; then echo 'World Boss storage granted to a client role'; exit 1; fi
           test -f backend/supabase/release-candidates/world_boss_runtime_v110.rollback.sql
       - name: Confirm World Boss is reachable only through its gated function

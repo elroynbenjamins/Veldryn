@@ -322,7 +322,7 @@ try{
   await db.exec("create function public.refuse_save() returns trigger language plpgsql as $$begin raise exception 'SCOUTING_COMPANION_RESERVED';end$$;"+
    'create trigger refuse_save before update on public.online_game_states for each row execute function public.refuse_save();');
   const quiet=console.error;console.error=()=>undefined;
-  await pg.transaction(async tx=>{const loaded=await loadWorldBossSaveV112(tx,A);await assert.rejects(()=>writeWorldBossSaveV112(tx,A,loaded,loaded.state),/world_boss_v112_save_refused/);throw Error('undo');}).catch(error=>assert.equal(error.message,'undo'));
+  await pg.transaction(async tx=>{const loaded=await loadWorldBossSaveV112(tx,A);await assert.rejects(()=>writeWorldBossSaveV112(tx,A,loaded,loaded.state,{eventId:E,what:'reward'}),/world_boss_v112_save_refused/);throw Error('undo');}).catch(error=>assert.equal(error.message,'undo'));
   console.error=quiet;
   await db.exec('drop trigger refuse_save on public.online_game_states;drop function public.refuse_save();');
  }

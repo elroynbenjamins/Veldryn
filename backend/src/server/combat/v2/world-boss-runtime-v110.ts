@@ -47,11 +47,13 @@ export type WorldBossViewV112=(WorldBossOverviewV109&WorldBossLeftoversV112&{rea
 /** Chests opened by one request at most: everything one event can hold. */
 const MAX_CHESTS_PER_REQUEST=6;
 export type WorldBossReplyV110={readonly ok:true;readonly data:unknown}|{readonly ok:false;readonly code:string};
+/** Who asks, decided by the server: the verified account, and whether the gate lets it test without the attempt limit. */
+export interface WorldBossPrincipalV112{readonly accountId:string;readonly unlimitedAttempts?:boolean;}
 export interface WorldBossRuntimeV110{
  readonly store:WorldBossStorePgV110;
  readonly ports:WorldBossPortsV109;
  /** One request of one authenticated account. Rule violations come back as `{ok:false,code}`; anything else throws. */
- handle(principal:{accountId:string},body:unknown):Promise<WorldBossReplyV110>;
+ handle(principal:WorldBossPrincipalV112,body:unknown):Promise<WorldBossReplyV110>;
 }
 const fail=(code:string):never=>{throw Error('world_boss_v110_'+code);};
 const serverSeed=():string=>{
@@ -83,10 +85,10 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
   catch(error){console.error('world_boss_delivery_failed',error instanceof Error?error.message:String(error));return 0;}
  };
  /** Everything the screen shows. Waiting rewards are handed over first, so they arrive whether or not an event is running. */
- const view=async(accountId:string,wanted:unknown,shown?:string):Promise<WorldBossViewV112>=>{
+ const view=async({accountId,unlimitedAttempts}:WorldBossPrincipalV112,wanted:unknown,shown?:string):Promise<WorldBossViewV112>=>{
   const deliveredRewards=await deliver(accountId);
   const eventId=shown||await store.currentEventId(nowMs());
-  const overview=eventId?await worldBossOverviewV109(ports,{accountId,eventId}):null;
+  const overview=eventId?await worldBossOverviewV109(ports,{accountId,eventId,unlimitedAttempts}):null;
   const earlier:WorldBossEarlierEventV109[]=[];
   for(const id of await store.earlierEventIds(accountId,eventId,nowMs())){
    const left=await worldBossEarlierEventV109(ports,{accountId,eventId:id});
@@ -97,13 +99,14 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
   return {...overview,...leftovers,preparation:config.preparation?await config.preparation(accountId,overview.eventId,wanted):null};
  };
  /** The refreshed screen that travels with the answer to a command. The command is already saved: a failed read only means the app asks again. */
- const after=async(accountId:string,wanted:unknown):Promise<WorldBossViewV112|null>=>{
-  try{return await view(accountId,wanted);}
+ const after=async(who:WorldBossPrincipalV112,wanted:unknown):Promise<WorldBossViewV112|null>=>{
+  try{return await view(who,wanted);}
   catch(error){console.error('world_boss_view_failed',error instanceof Error?error.message:String(error));return null;}
  };
- const dispatch=async(accountId:string,body:Record<string,unknown>):Promise<unknown>=>{
+ const dispatch=async(who:WorldBossPrincipalV112,body:Record<string,unknown>):Promise<unknown>=>{
+  const {accountId}=who;
   const asked=text(body.eventId);
-  if(body.action==='overview')return view(accountId,body.partyIds,asked);
+  if(body.action==='overview')return view(who,body.partyIds,asked);
   const eventId=asked||await store.currentEventId(nowMs());
   if(!eventId){await deliver(accountId);return fail('no_event');}
   const scope={accountId,eventId};
@@ -114,15 +117,16 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
     // The account's own characters fight. A request may name which of them (`partyIds`) when the account has more
     // than a party holds; the roster source checks every one against the save and falls back to the default party.
     const characterIds=await config.characterIds(accountId,body.partyIds);
-    const settled=await attackWorldBossV109(ports,{...scope,requestId:text(body.requestId),characterIds:[...characterIds],tonicItemId:tonicItemId as string|null});
+    const settled=await attackWorldBossV109(ports,{...scope,requestId:text(body.requestId),characterIds:[...characterIds],tonicItemId:tonicItemId as string|null,
+     unlimitedAttempts:who.unlimitedAttempts});
     // The recorded fight and the new standing travel with the receipt, so one attack is one request.
-    const next=await after(accountId,body.partyIds);
+    const next=await after(who,body.partyIds);
     const replay=await worldBossReplayV109(ports,{...scope,ordinal:settled.receipt.ordinal}).catch(()=>null);
     return {...settled,replay,view:next};
    }
    case 'donate':{
     const given=await donateWorldBossSuppliesV109(ports,{...scope,requestId:text(body.requestId),track:body.track as WorldBossCampTrackV109});
-    return {...given,view:await after(accountId,body.partyIds)};
+    return {...given,view:await after(who,body.partyIds)};
    }
    case 'open_chest':{
     // `sourceKeys` opens several chests of one event; each is its own transaction, so a failure keeps what was opened before it.
@@ -136,13 +140,13 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
       console.error('world_boss_chest_batch_stopped',error instanceof Error?error.message:String(error));break;
      }
     }
-    const next=await after(accountId,body.partyIds);
+    const next=await after(who,body.partyIds);
     return {receipt:opened[0].receipt,repeated:opened[0].repeated,receipts:opened.map(row=>row.receipt),delivered:next!==null&&next.waitingRewards===0,view:next};
    }
    case 'buy':{
     const bought=await buyWorldSigilItemV109(ports,{...scope,requestId:text(body.requestId),itemId:text(body.itemId),
      optionId:typeof body.optionId==='string'?body.optionId:null});
-    const next=await after(accountId,body.partyIds);
+    const next=await after(who,body.partyIds);
     return {...bought,delivered:next!==null&&next.waitingRewards===0,view:next};
    }
    case 'rankings':return worldBossRankingsV109(ports,{...scope,board:body.board as 'damage'|'season',
@@ -155,7 +159,7 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
   async handle(principal,body){
    try{
     if(!principal||typeof principal.accountId!=='string'||!body||typeof body!=='object'||Array.isArray(body))fail('invalid_request');
-    return {ok:true,data:await dispatch(principal.accountId,body as Record<string,unknown>)};
+    return {ok:true,data:await dispatch({accountId:principal.accountId,unlimitedAttempts:principal.unlimitedAttempts===true},body as Record<string,unknown>)};
    }catch(error){
     // Rule violations are answers; storage and engine faults are not, and must surface to the caller's error handling.
     if(error instanceof Error&&/^(world_boss_(rankings_)?v10[89]|world_boss_v11[02]|world_sigil_shop_v108)_[a-z0-9_]+$/.test(error.message))return {ok:false,code:error.message};

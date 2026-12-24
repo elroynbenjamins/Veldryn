@@ -356,7 +356,11 @@ const rowOf=(p:Played,displayName:string):WorldBossRankingRowV108=>({accountId:p
  // Season damage ranks rows the store already summed over a rotation: up to nine attempts each.
  assert.equal(rankWorldBossBoardV108(rows,'season').length,5);
  assert.equal(rankWorldBossBoardV108([{...rows[0],attempts:9,party:[{classId:'WAYFINDER',level:25}]}],'season')[0].party![0].classId,'WAYFINDER');
- assert.throws(()=>rankWorldBossBoardV108([{...rows[0],attempts:9}],'damage'));
+ // Testers may attack more than three times, so nine attempts at one boss are a valid row now. What stays impossible is refused:
+// more attempts than the test limit, and more Impact than the attempts can have earned.
+assert.equal(rankWorldBossBoardV108([{...rows[0],attempts:9}],'damage')[0].attempts,9);
+assert.throws(()=>rankWorldBossBoardV108([{...rows[0],attempts:5001}],'damage'),/invalid_row/);
+assert.throws(()=>rankWorldBossBoardV108([{...rows[0],attempts:3,impact:4.3}],'damage'),/invalid_row/);
  assert.ok(damage.every((r,i)=>i===0||r.creditedDamage<=damage[i-1].creditedDamage));
  assert.equal(damage.find(r=>r.isViewer)!.accountId,'QA_SOLO');
  // Ties share a rank; whoever got there first is listed first, then the lower account ID.

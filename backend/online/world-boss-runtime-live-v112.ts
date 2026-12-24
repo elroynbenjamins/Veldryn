@@ -73,7 +73,7 @@ export const worldBossSuppliesPortV112:WorldBossSuppliesPortV110=async({sql,even
  const ev=await sql.query<{boss_id:BossId}>('select boss_id from world_boss_v110.events where event_id=$1',[eventId]);
  if(ev.rows.length!==1)return fail('no_event');
  const loaded=await loadWorldBossSaveV112(sql,accountId,true);
- await writeWorldBossSaveV112(sql,accountId,loaded,spendWorldBossSuppliesV112(loaded.state,ev.rows[0].boss_id,track));
+ await writeWorldBossSaveV112(sql,accountId,loaded,spendWorldBossSuppliesV112(loaded.state,ev.rows[0].boss_id,track),{eventId,what:'supplies'});
  // The row stays locked from this update to the end of the transaction, so the tier is computed on a stable count.
  const counted=await sql.query<{camp_bundles:unknown;camp_goals:unknown}>('update world_boss_v110.events set camp_bundles=jsonb_set(camp_bundles,array[$2::text],'+
   'to_jsonb(coalesce((camp_bundles->>$2)::int,0)+1)) where event_id=$1 returning camp_bundles,camp_goals',[eventId,track]);
@@ -134,17 +134,19 @@ export function applyWorldBossGrantV112(state:GameState,grant:WorldBossGrantV109
  }
  return {state:next,gold};
 }
-export const deliverWorldBossGrantPortV112:WorldBossDeliveryPortV112=async({sql,accountId,grant})=>{
- const loaded=await loadWorldBossSaveV112(sql,accountId,true);
+export const deliverWorldBossGrantPortV112:WorldBossDeliveryPortV112=async({sql,accountId,eventId,grant})=>{
+ let loaded=await loadWorldBossSaveV112(sql,accountId,true);
  const applied=applyWorldBossGrantV112(loaded.state,grant);
  if(applied.gold>0){
   const wallet=await sql.query<{gold:string|number}>('insert into public.character_wallets(character_id,gold) select character_id,$2::bigint from public.online_game_states '+
    'where account_id=$1::uuid and character_id is not null on conflict(character_id) do update set gold=public.character_wallets.gold+excluded.gold,updated_at=clock_timestamp() returning gold::text as gold',
    [accountId,applied.gold]);
   if(wallet.rows.length!==1)return fail('character_required');
-  applied.state.character!.gold=Number(wallet.rows[0].gold);
+  const gold=Number(wallet.rows[0].gold);
+  applied.state.character!.gold=gold;
+  loaded={...loaded,state:{...loaded.state,character:{...loaded.state.character!,gold:gold-applied.gold}}};
  }
- await writeWorldBossSaveV112(sql,accountId,loaded,applied.state);
+ await writeWorldBossSaveV112(sql,accountId,loaded,applied.state,{eventId,what:'reward'});
 };
 
 // ---------- Events ----------

@@ -12,7 +12,7 @@
  * The executor must be a private server connection with the service role.
  * Nothing constructs this store in production code; it is not mounted.
  */
-import {createWorldBossEventV108,type WorldBossEventV108,type WorldBossIdV108} from './world-boss-season-v108';
+import {WORLD_BOSS_KEPT_ATTEMPTS_V108,createWorldBossEventV108,type WorldBossEventV108,type WorldBossIdV108} from './world-boss-season-v108';
 import {WORLD_BOSS_SEASON_EVENTS_V108,type WorldBossRankingRowV108} from './world-boss-rankings-v108';
 import type {WorldSigilWalletV108} from './world-boss-sigil-shop-v108';
 import type {WorldBossAccountRowV109,WorldBossCampLevelsV109,WorldBossCampTrackV109,WorldBossEventRowV109,WorldBossGrantV109,
@@ -40,7 +40,7 @@ export interface WorldBossPgV110 extends WorldBossSqlV110{
 export type WorldBossSuppliesPortV110=(input:{sql:WorldBossSqlV110;eventId:string;accountId:string;
  track:WorldBossCampTrackV109})=>Promise<WorldBossCampLevelsV109>;
 /** Takes one tonic from the account save inside the reserve transaction; throws when the account holds none. */
-export type WorldBossTonicPortV112=(input:{sql:WorldBossSqlV110;accountId:string;itemId:string})=>Promise<void>;
+export type WorldBossTonicPortV112=(input:{sql:WorldBossSqlV110;eventId:string;accountId:string;itemId:string})=>Promise<void>;
 /** Puts one reward into the account save, inside the transaction that marks it delivered. */
 export type WorldBossDeliveryPortV112=(input:{sql:WorldBossSqlV110;accountId:string;eventId:string;key:string;grant:WorldBossGrantV109})=>Promise<void>;
 export interface WorldBossPendingGrantV110{readonly key:string;readonly accountId:string;readonly eventId:string;readonly grant:WorldBossGrantV109;}
@@ -165,6 +165,8 @@ export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?
    async putReplay(ordinal,replay){
     await sql.query('insert into '+S+'replays(event_id,account_id,ordinal,replay) values($1,$2::uuid,$3,$4::text::jsonb) '+
      'on conflict(event_id,account_id,ordinal) do update set replay=excluded.replay',[eventId,accountId,ordinal,JSON.stringify(replay)]);
+    if(ordinal>WORLD_BOSS_KEPT_ATTEMPTS_V108)await sql.query('delete from '+S+'replays where event_id=$1 and account_id=$2::uuid and ordinal<=$3',
+     [eventId,accountId,ordinal-WORLD_BOSS_KEPT_ATTEMPTS_V108]);
    },
    async enqueueGrant(key,grant){
     await sql.query('insert into '+S+'grants(grant_key,account_id,event_id,grant_doc) values($1,$2::uuid,$3,$4::text::jsonb) on conflict do nothing',
@@ -176,7 +178,7 @@ export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?
    },
    async spendTonic(itemId){
     if(!options.spendTonic)return fail('tonic_unavailable');
-    await options.spendTonic({sql,accountId,itemId});
+    await options.spendTonic({sql,eventId,accountId,itemId});
    },
    async ownedGatheringSlots(bossId){
     // Every gathering piece this account ever received came out of one of its own chests.

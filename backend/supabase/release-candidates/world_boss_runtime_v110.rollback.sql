@@ -3,5 +3,6 @@
 -- This deletes every World Boss V110 event, attempt, wallet, ranking, replay
 -- and UNDELIVERED reward. Deliver or export world_boss_v110.grants first.
 begin;
+drop function if exists private.live_mode_test_wipe_world_boss_v1(uuid[]);
 drop schema if exists world_boss_v110 cascade;
 commit;

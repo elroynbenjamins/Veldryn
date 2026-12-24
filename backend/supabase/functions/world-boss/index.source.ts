@@ -8,6 +8,7 @@
  *   - environment `VELDRYN_WORLD_BOSS_ENABLED` — anything but "false";
  *   - `public.ops_remote_config` row `feature.world_boss.live`, server_only json:
  *       {"mode":"all"}  or  {"mode":"accounts","accounts":["<uuid>",...]}
+ *     A tester list may carry "testing":{"unlimitedAttempts":true}: no limit of three attempts until the release.
  * Without the row the function answers 404 `feature_disabled` to everyone.
  * Secret `WORLD_BOSS_CHEST_SECRET` (64 hex characters) decides chest rolls and
  * must never change while an event is open.
@@ -15,7 +16,7 @@
 import postgres from 'npm:postgres@3.4.3';
 import type {WorldBossPgV110,WorldBossSqlV110} from '../../../src/server/combat/v2/world-boss-store-pg-v110';
 import {createWorldBossLiveRuntimeV112} from '../../../online/world-boss-runtime-live-v112';
-import {LIVE_MODE_GATE_KEYS_V1,TESTER_GATE_SQL_V1,parseTesterGateV1,testerGateAllowsV1,type TesterGateV1} from '../../../online/tester-gate-v1';
+import {LIVE_MODE_GATE_KEYS_V1,TESTER_GATE_SQL_V1,parseTesterGateV1,testerGateAllowsV1,testerGateTestingV1,type TesterGateV1} from '../../../online/tester-gate-v1';
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[89ab0-9a-f]{12}$/i;
 
@@ -74,7 +75,7 @@ deno.serve(async(req)=>{
   body=JSON.parse(text);
  }catch{return reject(400,'invalid_json');}
  try{
-  const result=await runtime.handle({accountId},body);
+  const result=await runtime.handle({accountId,unlimitedAttempts:testerGateTestingV1(gate,accountId).unlimitedAttempts===true},body);
   // A rule violation is an answer the screen shows, not a failure of the service.
   return result.ok?reply(200,{ok:true,data:result.data}):reply(409,{ok:false,error:result.code});
  }catch(error){

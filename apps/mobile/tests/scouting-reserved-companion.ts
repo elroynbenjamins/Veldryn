@@ -6,6 +6,7 @@ import {createCharacter,newGame} from '../src/core/game';
 import {companionCombatContribution,equipCombatCompanion,unlockCombatCompanion} from '../src/core/combat-companions';
 import {assertCompanionCanAssist,assertCompanionIdle,claimCompanionTraining,companionAvailability,companionCanBeEquipped,recommendedCompanionTrialTeam} from '../src/core/companion-runtime';
 import {applyCharacterLoadoutFullWithReport} from '../src/core/character-loadouts';
+import {scoutingCompanionAvailability} from '../src/core/scouting-reservations';
 import {ITEMS} from '../src/content/items';
 
 const now=Date.UTC(2026,11,24),helmet=ITEMS.find(i=>i.type==='gear'&&i.slot==='helmet'&&i.classRestriction==='IRONWARDEN'&&(i.requiredLevel??1)<=1)!;
@@ -55,6 +56,15 @@ assert.equal(JSON.stringify(recommendedCompanionTrialTeam(away(base,['UNIT_002']
 assert.equal(applyCharacterLoadoutFullWithReport(away(base,['UNIT_003']),'loadout-1').state.character!.equippedCombatCompanionId,'UNIT_002');
 assert.equal(applyCharacterLoadoutFullWithReport(away({...base,character:{...base.character!,savedLoadouts:[preset({companionId:undefined})]}},['UNIT_002']),'loadout-1').state.character!.equippedCombatCompanionId,undefined);
 
+// The scouting screen offers to take off the equipped companion only when that frees it for a trip.
+{
+ const home=equipCombatCompanion(base,'UNIT_001'),picker=(state:GameState,ids:string[])=>scoutingCompanionAvailability(state,[{companionIds:ids}]);
+ assert.equal(picker(home,['UNIT_002']).releasable,'UNIT_001');
+ assert.deepEqual([...picker(home,['UNIT_002']).busy].sort(),['UNIT_001','UNIT_002'],'an equipped companion still cannot be sent');
+ const out=equipCombatCompanion(base,'UNIT_002');
+ assert.equal(picker(out,['UNIT_002']).releasable,undefined,'taking off a companion that is already on a trip frees nobody');
+ assert.equal(picker(out,['UNIT_002']).busy.has('UNIT_001'),false);
+}
 // Daily Companion XP goes to the companions at home.
 {
  const ready=structuredClone(away(base,['UNIT_002']));ready.account.companionSanctuary={...ready.account.companionSanctuary!,trainingGroundLevel:1,lastTrainingClaimAtMs:now-86_400_000};

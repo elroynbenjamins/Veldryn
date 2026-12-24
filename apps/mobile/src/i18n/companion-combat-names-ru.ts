@@ -116,7 +116,7 @@ export const russianCompanionCombatNames:Readonly<Record<string,{
   "UNIT_012": {
     "active": [
       "Oathglass Reflection",
-      "Отражение Оатгласса"
+      "Отражение клятвостекла"
     ],
     "bond": [
       "True Reflection",

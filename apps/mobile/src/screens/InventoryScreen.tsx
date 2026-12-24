@@ -274,7 +274,7 @@ export function InventoryScreen({state,viewMemory,foodRequest=0,onEquip,onFood,o
       </Pressable>
       {!selectMode&&locked?<View pointerEvents="none" accessible={false} style={[s.itemStatusBadge,s.itemLockCorner]}><InventoryLockGlyph locked color={C.warning}/></View>:null}
        {!selectMode&&favorite?<View pointerEvents="none" accessible={false} style={[s.itemStatusBadge,s.itemFavoriteCorner]}><Text style={s.itemStarOn}>★</Text></View>:null}
-    </View><Text accessible={false} numberOfLines={2} style={s.itemName}>{localizedItemName(language,item.id)}</Text></View>;
+    </View><Text accessible={false} numberOfLines={5} android_hyphenationFrequency="normal" style={s.itemName}>{localizedItemName(language,item.id)}</Text></View>;
   };
   const foodWarning=pending?.item.id===state.character?.equippedFoodId?gt("This is your selected auto-eat food. Only food carried in Inventory can be consumed in combat."):'';
   const goalWarning=pending&&pending.kind!=='deposit'?goalProtection.get(pending.item.id):undefined;

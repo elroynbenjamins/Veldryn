@@ -77,13 +77,13 @@ const authoredChapterThreeQuestCopy={
     ],
     "description": [
       "Defeat 8 Oathbound Squires.",
-      "Besiege 8 Oathbound Squires.",
-      "Derrota a 8 Oathbound Squires.",
-      "Versla 8 Oathbound Squires.",
-      "Sconfiggi 8 Oathbound Squires.",
-      "Vainquez 8 Oathbound Squires.",
-      "Победите 8 Oathbound Squires.",
-      "8 Oathbound Squires yen."
+      "Besiege 8 Eidgebundene Knappen.",
+      "Derrota a 8 escuderos juramentados.",
+      "Versla 8 eedgebonden schildknapen.",
+      "Sconfiggi 8 scudieri giurati.",
+      "Vainquez 8 écuyers jurés.",
+      "Победите 8 оруженосцев клятвы.",
+      "8 Yeminli Silahtar yen."
     ],
     "story": [
       "Armoured dead march in formation toward Asterfall, still obeying an order issued generations ago. Breaking the procession may reveal who—or what—has called the old soldiers back to duty.",
@@ -99,33 +99,33 @@ const authoredChapterThreeQuestCopy={
   "QST_013": {
     "name": [
       "Oathglass Road",
-      "Die Straße von Oathglass",
-      "El camino de Oathglass",
-      "De weg van Oathglass",
-      "La strada di Oathglass",
-      "La route d'Oathglass",
-      "Дорога Oathglass",
-      "Oathglass Yolu"
+      "Die Eidglasstraße",
+      "El camino de cristal jurado",
+      "De Eedglasweg",
+      "La strada del vetro del giuramento",
+      "La route du verre du serment",
+      "Дорога клятвостекла",
+      "Yemin Camı Yolu"
     ],
     "description": [
       "Defeat 10 Fallen Sentinels.",
-      "Besiege 10 Fallen Sentinels.",
-      "Derrota a 10 Fallen Sentinels.",
-      "Versla 10 Fallen Sentinels.",
-      "Sconfiggi 10 Fallen Sentinels.",
-      "Vainquez 10 Fallen Sentinels.",
-      "Победите 10 Fallen Sentinels.",
-      "10 Fallen Sentinels yen."
+      "Besiege 10 Gefallene Schildwachen.",
+      "Derrota a 10 centinelas caídos.",
+      "Versla 10 gevallen schildwachten.",
+      "Sconfiggi 10 sentinelle cadute.",
+      "Vainquez 10 sentinelles déchues.",
+      "Победите 10 падших часовых.",
+      "10 Düşmüş Nöbetçi yen."
     ],
     "story": [
       "Fallen Sentinels guard the causeway in disciplined silence. Beyond them stands the shattered command post where the last royal defense made its final oath and where its commander never truly left.",
-      "Fallen Sentinels bewachen den Dammweg in diszipliniertem Schweigen. Dahinter liegt der zerstörte Kommandoposten, an dem die letzten königlichen Verteidiger ihren letzten Eid schworen – und den ihr Kommandant nie wirklich verlassen hat.",
-      "Los Fallen Sentinels custodian la calzada en riguroso silencio. Más allá se alzan las ruinas del puesto de mando donde los últimos defensores de la corona prestaron su juramento final y del que su comandante nunca se marchó realmente.",
-      "Fallen Sentinels bewaken de verhoogde weg in gedisciplineerde stilte. Daarachter ligt de verwoeste commandopost waar de laatste koninklijke verdedigers hun eed zwoeren en waar hun bevelhebber nooit echt vertrok.",
-      "I Fallen Sentinels sorvegliano la strada rialzata in disciplinato silenzio. Oltre di loro sorge il posto di comando distrutto, dove l'ultima difesa reale prestò il suo giuramento e dove il comandante non se ne andò mai davvero.",
-      "Les Fallen Sentinels gardent la chaussée dans un silence discipliné. Au-delà se trouve le poste de commandement en ruine où la dernière défense royale prêta serment et que son commandant ne quitta jamais vraiment.",
-      "Fallen Sentinels молча и дисциплинированно охраняют дамбу. За ней стоит разрушенный командный пункт, где последние защитники короны дали свою клятву, а их командир так и не ушёл по-настоящему.",
-      "Fallen Sentinels geçidi sessiz ve disiplinli biçimde koruyor. Ötede, son kraliyet savunmasının yemin ettiği ve komutanlarının aslında hiç ayrılmadığı yıkık karargâh bulunuyor."
+      "Gefallene Schildwachen bewachen den Dammweg in diszipliniertem Schweigen. Dahinter liegt der zerstörte Kommandoposten, an dem die letzten königlichen Verteidiger ihren letzten Eid schworen – und den ihr Kommandant nie wirklich verlassen hat.",
+      "Los centinelas caídos custodian la calzada en riguroso silencio. Más allá se alzan las ruinas del puesto de mando donde los últimos defensores de la corona prestaron su juramento final y del que su comandante nunca se marchó realmente.",
+      "Gevallen schildwachten bewaken de verhoogde weg in gedisciplineerde stilte. Daarachter ligt de verwoeste commandopost waar de laatste koninklijke verdedigers hun eed zwoeren en waar hun bevelhebber nooit echt vertrok.",
+      "Le sentinelle cadute sorvegliano la strada rialzata in disciplinato silenzio. Oltre sorge il posto di comando distrutto, dove l'ultima difesa reale prestò il suo giuramento e dove il comandante non se ne andò mai davvero.",
+      "Les sentinelles déchues gardent la chaussée dans un silence discipliné. Au-delà se trouve le poste de commandement en ruine où la dernière défense royale prêta serment et que son commandant ne quitta jamais vraiment.",
+      "Падшие часовые молча и дисциплинированно охраняют дамбу. За ней стоит разрушенный командный пункт, где последние защитники короны дали свою клятву, а их командир так и не ушёл по-настоящему.",
+      "Düşmüş Nöbetçiler geçidi sessiz ve disiplinli biçimde koruyor. Ötede, son kraliyet savunmasının yemin ettiği ve komutanlarının aslında hiç ayrılmadığı yıkık karargâh bulunuyor."
     ]
   },
   "QST_014": {
@@ -136,28 +136,28 @@ const authoredChapterThreeQuestCopy={
       "De gevallen ridder",
       "Il cavaliere caduto",
       "Le chevalier déchu",
-      "Павший рыцарь",
+      "Падший рыцарь",
       "Düşmüş Şövalye"
     ],
     "description": [
       "Defeat the Fallen Knight.",
-      "Besiege den Fallen Knight.",
-      "Derrota al Fallen Knight.",
-      "Versla de Fallen Knight.",
-      "Sconfiggi il Fallen Knight.",
-      "Vainquez le Fallen Knight.",
-      "Победите Fallen Knight.",
-      "Fallen Knight'ı yen."
+      "Besiege den Gefallenen Ritter.",
+      "Derrota al Caballero Caído.",
+      "Versla de Gevallen Ridder.",
+      "Sconfiggi il Cavaliere Caduto.",
+      "Vainquez le Chevalier déchu.",
+      "Победите Падшего рыцаря.",
+      "Düşmüş Şövalyeyi yen."
     ],
     "story": [
       "The echoes finally have a face. The Fallen Knight still holds the gate as though the kingdom behind him survives, bound to an oath that has outlived everyone it was meant to protect.",
-      "Die Echos haben endlich ein Gesicht. Der Fallen Knight hält das Tor, als bestünde das Königreich dahinter noch immer. Ihn bindet ein Eid, der all jene überdauert hat, die er einst schützen sollte.",
-      "Los ecos tienen por fin un rostro. El Fallen Knight aún custodia la puerta como si el reino a sus espaldas siguiera en pie, atado a un juramento que ha perdurado más que todos aquellos a quienes debía proteger.",
-      "De echo's hebben eindelijk een gezicht. De Fallen Knight houdt de poort nog steeds alsof het koninkrijk erachter bestaat, gebonden aan een eed die iedereen die hij moest beschermen heeft overleefd.",
-      "Gli echi hanno finalmente un volto. Il Fallen Knight presidia ancora il cancello come se il regno alle sue spalle esistesse tuttora, vincolato a un giuramento sopravvissuto a tutti coloro che doveva proteggere.",
-      "Les échos ont enfin un visage. Le Fallen Knight tient toujours la porte comme si le royaume derrière lui existait encore, lié à un serment qui a survécu à tous ceux qu'il devait protéger.",
-      "У эха наконец появилось лицо. Fallen Knight всё ещё держит ворота, словно королевство за ними существует, связанный клятвой, пережившей всех, кого она должна была защищать.",
-      "Yankıların sonunda bir yüzü var. Fallen Knight, ardındaki krallık hâlâ ayaktaymış gibi kapıyı tutuyor; koruması gereken herkesten uzun yaşamış bir yemine bağlı."
+      "Die Echos haben endlich ein Gesicht. Der Gefallene Ritter hält das Tor, als bestünde das Königreich dahinter noch immer. Ihn bindet ein Eid, der all jene überdauert hat, die er einst schützen sollte.",
+      "Los ecos tienen por fin un rostro. El Caballero Caído aún custodia la puerta como si el reino a sus espaldas siguiera en pie, atado a un juramento que ha perdurado más que todos aquellos a quienes debía proteger.",
+      "De echo's hebben eindelijk een gezicht. De Gevallen Ridder houdt de poort nog steeds alsof het koninkrijk erachter bestaat, gebonden aan een eed die iedereen die hij moest beschermen heeft overleefd.",
+      "Gli echi hanno finalmente un volto. Il Cavaliere Caduto presidia ancora il cancello come se il regno alle sue spalle esistesse tuttora, vincolato a un giuramento sopravvissuto a tutti coloro che doveva proteggere.",
+      "Les échos ont enfin un visage. Le Chevalier déchu tient toujours la porte comme si le royaume derrière lui existait encore, lié à un serment qui a survécu à tous ceux qu'il devait protéger.",
+      "У эха наконец появилось лицо. Падший рыцарь всё ещё держит ворота, словно королевство за ними существует, связанный клятвой, пережившей всех, кого она должна была защищать.",
+      "Yankıların sonunda bir yüzü var. Düşmüş Şövalye, ardındaki krallık hâlâ ayaktaymış gibi kapıyı tutuyor; koruması gereken herkesten uzun yaşamış bir yemine bağlı."
     ]
   },
   "QST_015": {
@@ -173,12 +173,12 @@ const authoredChapterThreeQuestCopy={
     ],
     "description": [
       `Claim victory over the Fallen Knight and reach level ${beyondTheGreenLevel}.`,
-      `Besiege den Fallen Knight und erreiche Stufe ${beyondTheGreenLevel}.`,
-      `Vence al Fallen Knight y alcanza el nivel ${beyondTheGreenLevel}.`,
-      `Versla de Fallen Knight en bereik niveau ${beyondTheGreenLevel}.`,
-      `Sconfiggi il Fallen Knight e raggiungi il livello ${beyondTheGreenLevel}.`,
-      `Triomphez du Fallen Knight et atteignez le niveau ${beyondTheGreenLevel}.`,
-      `Победите Fallen Knight и достигните уровня ${beyondTheGreenLevel}.`,
+      `Besiege den Gefallenen Ritter und erreiche Stufe ${beyondTheGreenLevel}.`,
+      `Vence al Caballero Caído y alcanza el nivel ${beyondTheGreenLevel}.`,
+      `Versla de Gevallen Ridder en bereik niveau ${beyondTheGreenLevel}.`,
+      `Sconfiggi il Cavaliere Caduto e raggiungi il livello ${beyondTheGreenLevel}.`,
+      `Triomphez du Chevalier déchu et atteignez le niveau ${beyondTheGreenLevel}.`,
+      `Победите Падшего рыцаря и достигните уровня ${beyondTheGreenLevel}.`,
       `Fallen Knight'ı yen ve ${beyondTheGreenLevel}. seviyeye ulaş.`
     ],
     "story": [

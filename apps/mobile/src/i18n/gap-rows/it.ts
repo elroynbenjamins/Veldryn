@@ -152,7 +152,7 @@ export const IT_GAP_ROWS:Readonly<Record<string,string>>={
  "Unrefined Grade III Gem":"Gemma grezza di grado III",
  "Random boss gem. Guaranteed after {clears} eligible clears without a drop.":"Gemma casuale del boss. Garantita dopo {clears} completamenti validi senza ottenerla.",
  "Effect Gem Recipe":"Ricetta gemma effetto",
- "Permanent Enchanting combine unlock; no gem included. Duplicates grant 25 Gem Dust.":"Sblocco permanente della combinazione in Incantesimi; nessuna gemma inclusa. I doppioni danno 25 Polvere di gemma.",
+ "Permanent Enchanting combine unlock; no gem included. Duplicates grant 25 Gem Dust.":"Sblocco permanente della combinazione in Incantesimi; nessuna gemma inclusa. I doppioni danno 25 Polvere di gemme.",
  "Regional Catalyst":"Catalizzatore regionale",
  "Advanced gem upgrades and crafting.":"Miglioramenti avanzati delle gemme e creazione.",
  "Each eligible successful boss clear rolls these rewards separately. The recipe unlocks automatically when claimed.":"Ogni vittoria valida contro il boss tira queste ricompense separatamente. La ricetta si sblocca automaticamente al riscatto.",

@@ -381,7 +381,7 @@ const COPY:Record<Language,Record<SkillGuideId,readonly [string,string,string,st
     "faith": [
       "Geloof",
       "Oefen toewijding en verkrijg zegeningen.",
-      "Gebruik Heilig Water voor beschikbare rituelen.",
+      "Gebruik Wijwater voor beschikbare rituelen.",
       "Kies zegeningen voor gevecht, verzamelen, productie of XP.",
       "Nieuwe zegeningen openen bij specifieke Geloofsniveaus."
     ],

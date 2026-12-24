@@ -491,7 +491,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
          :<Text style={s.gearEmptyMark}>—</Text>}
         {entry.tier?<Text style={s.tier}>T{entry.tier}</Text>:null}
        </View>
-       <Text numberOfLines={1} style={s.gearSlotName}>{profileText(language,entry.label)}</Text>
+       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={s.gearSlotName}>{profileText(language,entry.label)}</Text>
       </View>)}</View>
      <View style={s.gearFooter}>
       <Text numberOfLines={1} style={s.gearSet}>{tx(guidance.weapon)} · {guidance.stats.split(' · ').map(stat=>tx(stat)).join(' · ')}</Text>
@@ -499,7 +499,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
      </View>
      {unsavedSlot?<Text style={s.footnote}>{tx("No gear is saved here, so this build has no stats of its own. Equipping it keeps what you are wearing and applies only this build's Stat Tree and Skills.")}</Text>:null}
     </Panel>
-    <Text style={s.footnote}>{tx('Role-set families: {sets}. Suggestions, not mandatory builds. Actual gear eligibility and owned item instances are checked by the server. Existing items are never rerolled here.',{sets:guidance.sets})}</Text>
+    <Text style={s.footnote}>{tx('Role-set families: {sets}. Suggestions, not mandatory builds. Actual gear eligibility and owned item instances are checked by the server. Existing items are never rerolled here.',{sets:guidance.sets.split(' · ').map(name=>contentText(language,name)).join(' · ')})}</Text>
    </View>
 
    {/* Active skills */}

@@ -23,6 +23,8 @@ function load(filename){
   new Function('require','module','exports',output)(localRequire,module,module.exports);
   return module.exports;
 }
+// Item names inside sentences come from the catalogs that content-text.ts registers, so those rows are read with the app loader.
+const {src:appSource}=require('../../tools/lib/app-source.cjs');appSource('i18n/content-text.ts');
 const {gameplayCatalogs,gameplayDomains,gameplayTranslate,localizeGameplay,useGameplayText}=load(path.join(root,'src/i18n/gameplay.ts'));
 
 // Exact-source Winter Hearth text must reach the German gameplay presentation path.
@@ -153,7 +155,7 @@ for(const [width,fontScale,textScale,columns,wrapHeader] of [[290,1,1,2,true],[3
  assert.ok(layout.tileHeight>=133);
  for(const language of ['en','es','nl','it','fr','ru','tr']){
   const legacy=fontScale>=1.5||textScale>=1.5?2:width<300||fontScale>=1.2||textScale>=1.2?3:4;
-  assert.deepEqual(codexLayout(language,width,fontScale,textScale),{columns:legacy,titleLines:2,tileHeight:118,wrapHeader:false});
+  assert.deepEqual(codexLayout(language,width,fontScale,textScale),{columns:legacy,titleLines:language==='en'?2:3,tileHeight:language==='en'?118:Math.ceil(118+15*Math.max(fontScale,textScale)),wrapHeader:false},'translated names get a third title line');
  }
 }
 for(const screen of ['ResourceCodexScreen.tsx','RecipeCodexPanel.tsx']){
@@ -228,13 +230,14 @@ for(const language of languages){
    if(language!=='en'&&rows[key][languages.indexOf(language)-1]!==key)assert.notEqual(result,key,key);
   }
  }
- assert.ok(content('Salvage: 2× Tempering Dust').includes('2× Tempering Dust'));
  assert.ok(content('Mining Lv 10 · Asterfall').includes('Asterfall'));
  assert.ok(content('Asterfall · Lv 5 · 2.5% drop').includes('Asterfall'));
  assert.ok(content('Open Redwood Bow in Asterfall.').includes('Redwood Bow'));
  assert.ok(content('Stat Gem · +8% Attack when socketed').includes('8'));
  assert.equal(content('Uncatalogued passive {player}'),'Uncatalogued passive {player}');
- assert.ok(itemDetailText(language,'Next attempt · {gold} gold · {dust} × Tempering Dust',{gold:20,dust:3}).includes('3 × Tempering Dust'));
+ const dust={ru:'Закалочная пыль',tr:'Sertleştirme Tozu',de:'Härtungsstaub',es:'Polvo de templado',nl:'Hardingsstof',it:'Polvere da tempra',fr:'Poussière de trempe'}[language]??'Tempering Dust';
+ assert.ok(appSource('i18n/item-details.ts').itemDetailContent(language,'Salvage: 2× Tempering Dust',value=>value).includes('2× '+dust));
+ assert.ok(itemDetailText(language,'Next attempt · {gold} gold · {dust} × Tempering Dust',{gold:20,dust:3}).includes('3 × '+dust));
  assert.ok(craftingDetailText(language,'Craft {count}× {item}',{count:2,item:'Redwood Bow'}).includes('2× Redwood Bow'));
 }
 assert.equal(itemDetailContent('nl','Asterfall · Lv 5 · 2.5% drop',value=>localizeGameplay('nl',value)),'Asterfall · niv. 5 · 2.5% buitkans');

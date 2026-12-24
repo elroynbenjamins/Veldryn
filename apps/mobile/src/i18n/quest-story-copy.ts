@@ -53,13 +53,13 @@ const authoredChapterOneQuestCopy={
     ],
     "description": [
       "Defeat 5 Moss Rats.",
-      "Besiege 5 Moss Rats.",
-      "Derrota a 5 Moss Rats.",
-      "Versla 5 Moss Rats.",
-      "Sconfiggi 5 Moss Rats.",
-      "Vainquez 5 Moss Rats.",
-      "Победите 5 Moss Rats.",
-      "5 Moss Rats yen."
+      "Besiege 5 Moosratten.",
+      "Derrota a 5 ratas de musgo.",
+      "Versla 5 mosratten.",
+      "Sconfiggi 5 ratti del muschio.",
+      "Vainquez 5 rats des mousses.",
+      "Победите 5 моховых крыс.",
+      "5 Yosun Faresi yen."
     ],
     "story": [
       "The local ledger has more missing names than living ones. A simple rat cull is hardly heroic, but it is the first chance to prove you can return from the road.",
@@ -117,13 +117,13 @@ const authoredChapterOneQuestCopy={
     ],
     "description": [
       "Travel to Ironwood Forest, then trace its paths to discover the Ironwood Wolf encounter.",
-      "Reise nach Ironwood Forest und erkunde die Pfade, um die Begegnung mit Ironwood Wolf freizuschalten.",
-      "Viaja a Ironwood Forest y sigue sus senderos para descubrir el encuentro con Ironwood Wolf.",
-      "Reis naar Ironwood Forest en verken de paden om het gevecht met Ironwood Wolf te ontdekken.",
-      "Raggiungi Ironwood Forest e segui i sentieri per scoprire lo scontro con Ironwood Wolf.",
-      "Voyagez jusqu'à Ironwood Forest, puis explorez ses sentiers pour découvrir la rencontre avec Ironwood Wolf.",
-      "Отправьтесь в Ironwood Forest и исследуйте тропы, чтобы найти встречу с Ironwood Wolf.",
-      "Ironwood Forest bölgesine git, ardından Ironwood Wolf karşılaşmasını keşfetmek için patikaları araştır."
+      "Reise nach Ironwood Forest und erkunde die Pfade, um die Begegnung mit dem Eisenholzwolf freizuschalten.",
+      "Viaja a Ironwood Forest y sigue sus senderos para descubrir el encuentro con el lobo férreo.",
+      "Reis naar Ironwood Forest en verken de paden om het gevecht met de ijzerhoutwolf te ontdekken.",
+      "Raggiungi Ironwood Forest e segui i sentieri per scoprire lo scontro con il lupo di Ironwood.",
+      "Voyagez jusqu'à Ironwood Forest, puis explorez ses sentiers pour découvrir la rencontre avec le loup d’Ironwood.",
+      "Отправьтесь в Ironwood Forest и исследуйте тропы, чтобы найти встречу с волком Ironwood.",
+      "Ironwood Forest bölgesine git, ardından Demirağaç Kurdu karşılaşmasını keşfetmek için patikaları araştır."
     ],
     "story": [
       "The wardens have found wolf tracks along the Ironwood verge, but no reliable path to the pack. Travel to the forest first, then trace its old trails to reveal where the wolves are hunting and open the road for future expeditions.",

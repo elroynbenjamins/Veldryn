@@ -51,7 +51,7 @@ export const EARLY_LOCALE_ROWS={
   "Activities, festival gifts, weekly rewards and expedition clears award extra event currency until event earning ends. Stacks with your focus and daily blessing.": ["Активности, праздничные подарки, еженедельные награды и завершённые экспедиции приносят дополнительную валюту события до конца сбора. Суммируется с вашим направлением и ежедневным благословением.","Etkinlikler, festival hediyeleri, haftalık ödüller ve tamamlanan seferler, etkinlik kazancı bitene kadar ek etkinlik parası verir. Odağın ve günlük kutsaman ile birlikte çalışır."],
   "Dodge chance": ["Шанс уклонения","Kaçınma şansı"],
   "Reach character Level 8": ["Достигните 8-го уровня персонажа","Karakter Seviye 8'e ulaş"],
-  "The wardens open the Ironwood trail at character level 6. Hunt to reach it, and cook food along the way so the longer hunts keep paying.": ["Стражи открывают путь в Железный лес на 6-м уровне персонажа. Охотьтесь, чтобы достичь его, и готовьте еду по пути, чтобы долгие охоты продолжали приносить награды.","Muhafızlar Ironwood yolunu karakter seviyesi 6'da açar. Bu seviyeye ulaşmak için avlan ve uzun avların kazandırmaya devam etmesi için yol boyunca yemek pişir."],
+  "The wardens open the Ironwood trail at character level 6. Hunt to reach it, and cook food along the way so the longer hunts keep paying.": ["Стражи открывают путь в Ironwood Forest на 6-м уровне персонажа. Охотьтесь, чтобы достичь его, и готовьте еду по пути, чтобы долгие охоты продолжали приносить награды.","Muhafızlar Ironwood yolunu karakter seviyesi 6'da açar. Bu seviyeye ulaşmak için avlan ve uzun avların kazandırmaya devam etmesi için yol boyunca yemek pişir."],
   "Collect combat rewards to raise your character level. Gather logs and fish, then use Cooking to stock food for the trail.": ["Забирайте боевые награды, чтобы повышать уровень персонажа. Соберите древесину и рыбу, затем приготовьте еду в дорогу.","Karakter seviyeni yükseltmek için savaş ödüllerini topla. Odun ve balık topla, ardından yol için yiyecek stoklamak üzere Yemek Pişirme'yi kullan."],
   "Able to craft: {count}": ["Можно изготовить: {count}","Üretilebilir: {count}"],
   "Owned: {owned} - Bank: {bank}": ["В наличии: {owned} - Банк: {bank}","Sahip olunan: {owned} - Banka: {bank}"],
@@ -567,7 +567,7 @@ export const EARLY_LOCALE_ROWS={
     "Bir isim seç. Sınıf amblemin ilk profil simgen olacak."
   ],
   "Who enters Asterfall?": [
-    "Кто вступит в Астерфолл?",
+    "Кто вступит в Asterfall?",
     "Asterfall'a kim adım atıyor?"
   ],
   "CLASS": [
@@ -1067,7 +1067,7 @@ export const EARLY_LOCALE_ROWS={
     "ROL"
   ],
   "Choose your class, name your character, and begin your journey through Asterfall.": [
-    "Выберите класс и имя персонажа, чтобы начать путешествие по Астерфоллу.",
+    "Выберите класс и имя персонажа, чтобы начать путешествие по Asterfall.",
     "Sınıfını ve karakterinin adını seçerek Asterfall yolculuğuna başla."
   ],
   "Nine unique classes with different combat styles.": [
@@ -1099,7 +1099,7 @@ export const EARLY_LOCALE_ROWS={
     "{name} arayüz teması"
   ],
   "Review your choices before entering Asterfall.": [
-    "Проверьте выбор перед входом в Астерфолл.",
+    "Проверьте выбор перед входом в Asterfall.",
     "Asterfall'a girmeden önce seçimlerini gözden geçir."
   ],
   "Plan your next goal": [
@@ -1115,7 +1115,7 @@ export const EARLY_LOCALE_ROWS={
     "Hedef seç"
   ],
   "Open Asterfall Journal": [
-    "Открыть дневник Астерфолла",
+    "Открыть дневник Asterfall",
     "Asterfall Günlüğünü aç"
   ],
   "Already played VELDRYN? Sign in to your existing account": [
@@ -1151,7 +1151,7 @@ export const EARLY_LOCALE_ROWS={
     "Karakter kaydediliyor…"
   ],
   "Enter Asterfall": [
-    "Войти в Астерфолл",
+    "Войти в Asterfall",
     "Asterfall'a gir"
   ],
   "Create {name}?": [
@@ -2267,11 +2267,11 @@ export const EARLY_LOCALE_ROWS={
     "Yemin Taşı dönemi ekipmanları için kristal çözücü."
   ],
   "A heat-stable fixative for Sunscar equipment.": [
-    "Термостойкий закрепитель для снаряжения Санскара.",
+    "Термостойкий закрепитель для снаряжения Sunscar.",
     "Sunscar ekipmanları için ısıya dayanıklı sabitleyici."
   ],
   "A frostbound distillate for Frostmarch equipment.": [
-    "Морозный дистиллят для снаряжения Фростмарша.",
+    "Морозный дистиллят для снаряжения Frostmarch.",
     "Frostmarch ekipmanları için buzla güçlendirilmiş distilat."
   ],
   "A volatile Ashlands elixir for capstone equipment.": [
@@ -2419,8 +2419,8 @@ export const EARLY_LOCALE_ROWS={
     "Old Mines bölgesinde 250 düşman yen"
   ],
   "Defeat the Fallen Knight 3 times": [
-    "Победите Fallen Knight 3 раза",
-    "Fallen Knight'ı 3 kez yen"
+    "Победите Падшего рыцаря 3 раза",
+    "Düşmüş Şövalyeyi 3 kez yen"
   ],
   "Reach Faith 30": [
     "Достигните 30-го уровня Веры",
@@ -2610,7 +2610,7 @@ export const EARLY_LOCALE_ROWS={
   "{count} missing · {source}": ["Не хватает: {count} · {source}","{count} eksik · {source}"],
   "{owned}/{required} owned": ["В наличии: {owned}/{required}","Sahip olunan: {owned}/{required}"],
   "Current +{rank}": ["Текущий +{rank}","Mevcut +{rank}"],
-  "Next attempt · {gold} gold · {dust} × Tempering Dust": ["Следующая попытка · {gold} золота · {dust} × Tempering Dust","Sonraki deneme · {gold} altın · {dust} × Tempering Dust"],
+  "Next attempt · {gold} gold · {dust} × Tempering Dust": ["Следующая попытка · {gold} золота · {dust} × закалочная пыль","Sonraki deneme · {gold} altın · {dust} × Sertleştirme Tozu"],
   "Pity bonus active · failed attempts: {count}.": ["Бонус за неудачи активен · неудачных попыток: {count}.","Telafi bonusu etkin · başarısız deneme: {count}."],
   "{filled}/{capacity} filled · 1 Stat + 1 Effect": ["Заполнено {filled}/{capacity} · 1 характеристика + 1 эффект","{filled}/{capacity} dolu · 1 İstatistik + 1 Etki"],
   "Stat · {gem}": ["Характеристика · {gem}","İstatistik · {gem}"],
@@ -2667,8 +2667,8 @@ export const EARLY_LOCALE_ROWS={
   "Bestiary {count}/{total}": ["Бестиарий {count}/{total}","Yaratık rehberi {count}/{total}"],
   "AFK reserve · {hours}/{max} hours": ["Запас AFK · {hours}/{max} ч","AFK süresi · {hours}/{max} saat"],
   "Base {hours}h · {count}/{total} upgrades earned": ["База {hours} ч · улучшений {count}/{total}","Temel {hours} sa · {count}/{total} yükseltme kazanıldı"],
-  "Asterfall milestone complete.": ["Этап Астерфолла пройден.","Asterfall aşaması tamamlandı."],
-  "Reach level 25, prepare your gear, then challenge the Fallen Knight.": ["Достигните 25-го уровня, подготовьте снаряжение и сразитесь с Павшим рыцарем.","25. seviyeye ulaş, ekipmanını hazırla ve Düşmüş Şövalye'ye meydan oku."],
+  "Asterfall milestone complete.": ["Этап Asterfall пройден.","Asterfall aşaması tamamlandı."],
+  "Reach level 25, prepare your gear, then challenge the Fallen Knight.": ["Достигните 25-го уровня, подготовьте снаряжение и сразитесь с Падшим рыцарем.","25. seviyeye ulaş, ekipmanını hazırla ve Düşmüş Şövalye'ye meydan oku."],
   "Level {level} / 25": ["Уровень {level} / 25","Seviye {level} / 25"],
   "ROSTER": ["ПЕРСОНАЖИ","KADRO"],
   "ACTIVE": ["АКТИВНО","AKTİF"],
@@ -2736,10 +2736,10 @@ export const EARLY_LOCALE_ROWS={
   "PREPARE FOR THE TRAIL": ["ПОДГОТОВКА К ТРОПЕ","PATİKAYA HAZIRLAN"],
   "Make food for the road": ["Приготовьте еду в дорогу","Yol için yemek hazırla"],
   "Ironwood opens at character level 7. Before then, gather wood for fuel, catch fish, and cook it into food for longer combat hunts.": ["Железный лес открывается на 7-м уровне персонажа. До этого соберите дрова, поймайте рыбу и приготовьте еду для долгих сражений.","Ironwood, karakter seviyesi 7'de açılır. O zamana kadar yakacak odun topla, balık tut ve daha uzun avlar için yemek pişir."],
-  "Open Skills to gather logs and fish, then use Cooking. Combat rewards raise your character level for the Ironwood trail.": ["Откройте навыки, соберите древесину и рыбу, затем приготовьте еду. Боевые награды повышают уровень персонажа для пути в Железный лес.","Odun ve balık toplamak için Beceriler'i aç, ardından Yemek Pişirme'yi kullan. Savaş ödülleri Ironwood yolculuğu için karakter seviyeni yükseltir."],
+  "Open Skills to gather logs and fish, then use Cooking. Combat rewards raise your character level for the Ironwood trail.": ["Откройте навыки, соберите древесину и рыбу, затем приготовьте еду. Боевые награды повышают уровень персонажа для пути в Ironwood Forest.","Odun ve balık toplamak için Beceriler'i aç, ardından Yemek Pişirme'yi kullan. Savaş ödülleri Ironwood yolculuğu için karakter seviyeni yükseltir."],
   "FIND THE TRAIL": ["НАЙДИТЕ ТРОПУ","PATİKAYI BUL"],
-  "Travel to Ironwood Forest": ["Отправьтесь в Железный лес","Ironwood Ormanı'na git"],
-  "The wolf trail begins beyond Greenfields. Travel to Ironwood Forest before you can scout the route that reveals the pack.": ["Волчья тропа начинается за Зелёными полями. Отправьтесь в Железный лес, чтобы разведать путь и обнаружить стаю.","Kurt patikası Greenfields'ın ötesinde başlar. Sürüyü ortaya çıkaracak rotayı keşfetmeden önce Ironwood Ormanı'na git."],
+  "Travel to Ironwood Forest": ["Отправьтесь в Ironwood Forest","Ironwood Ormanı'na git"],
+  "The wolf trail begins beyond Greenfields. Travel to Ironwood Forest before you can scout the route that reveals the pack.": ["Волчья тропа начинается за Greenfields. Отправьтесь в Ironwood Forest, чтобы разведать путь и обнаружить стаю.","Kurt patikası Greenfields'ın ötesinde başlar. Sürüyü ortaya çıkaracak rotayı keşfetmeden önce Ironwood Ormanı'na git."],
   "Open World, choose Ironwood Forest, and travel there. Check the region requirements before travelling.": ["Откройте карту мира, выберите Железный лес и отправьтесь туда. Проверьте требования региона перед путешествием.","Dünya'yı aç, Ironwood Ormanı'nı seç ve oraya git. Yola çıkmadan önce bölge gereksinimlerini kontrol et."],
   "Scout before you hunt": ["Разведайте путь перед охотой","Avlanmadan önce keşfet"],
   "You have reached Ironwood Forest, but the Ironwood Wolf encounter has not been discovered yet. Trace the forest paths to reveal it.": ["Вы достигли Железного леса, но ещё не обнаружили железнолесных волков. Исследуйте лесные тропы, чтобы открыть встречу.","Ironwood Ormanı'na ulaştın ancak Ironwood Kurtları henüz keşfedilmedi. Karşılaşmayı açmak için orman patikalarını izle."],

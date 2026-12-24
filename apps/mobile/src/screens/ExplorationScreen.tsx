@@ -21,6 +21,7 @@ import {earlyFeatureUnlocked} from '../core/feature-unlocks';
 import {spacing,typography,radii,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import {textC} from '../i18n/screen-copy-c';
+import {contentText} from '../i18n/content-text';
 
 export type ExplorationTab='Routes'|'Missions'|'Reports'|'Collection';
 
@@ -60,7 +61,7 @@ export function ExplorationScreen({state,now=Date.now(),onCommand,onBack}:{state
   const prerequisite=unmetScoutingPrerequisite(route,explored);
   const ready=here&&zoneAvailable&&characterReady&&explorationReady&&!prerequisite;
   const statusLabel=discovered?t('MAPPED'):!zoneAvailable?t('In Development'):!characterReady?p('Char Lv')+' '+route.requiredLevel:!explorationReady?p('Exp Lv')+' '+route.requiredExplorationLevel:prerequisite?p('PRIOR SURVEY'):!here?t('TRAVEL'):t('READY');
-  return {id:route.id,name:route.name,zoneId:route.zoneId,requiredLevel:route.requiredLevel,requiredExplorationLevel:route.requiredExplorationLevel,unlockZoneId:route.unlockZoneId,unlockMonsterId:route.unlockMonsterId,seconds:route.seconds,xp:route.xp,discovered,available:zoneAvailable,ready,statusLabel,prerequisiteName:prerequisite?.name};
+  return {id:route.id,name:contentText(language,route.name),zoneId:route.zoneId,requiredLevel:route.requiredLevel,requiredExplorationLevel:route.requiredExplorationLevel,unlockZoneId:route.unlockZoneId,unlockMonsterId:route.unlockMonsterId,seconds:route.seconds,xp:route.xp,discovered,available:zoneAvailable,ready,statusLabel,prerequisiteName:prerequisite&&contentText(language,prerequisite.name)};
  });
 
  const totalRoutes=routes.filter(r=>r.available).length;

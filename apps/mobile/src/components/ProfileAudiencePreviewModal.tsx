@@ -81,7 +81,7 @@ export function ProfileAudiencePreviewModal({visible,state,identityDraft,onClose
  const achievements=profile.achievementShowcaseIds.map(profileAchievementLabel);
  const records=profile.recordShowcaseIds.map(id=>profileText(language,profileRecordLabel(id)));
  const collections=profile.collectionShowcase.map(profileCollectionLabel);
- const masteries=profile.masteryShowcaseActionIds.flatMap(id=>{const row=professionMasteryActionDefinition(id);return row?[row.name+' · '+profileText(language,skillIdentity(row.skillId).label)]:[]});
+ const masteries=profile.masteryShowcaseActionIds.flatMap(id=>{const row=professionMasteryActionDefinition(id);return row?[contentText(language,row.name)+' · '+profileText(language,skillIdentity(row.skillId).label)]:[]});
  const hiddenReason=visibility==='private'
   ?'Private profiles are visible only to you.'
   :visibility==='guild'&&audience==='public'

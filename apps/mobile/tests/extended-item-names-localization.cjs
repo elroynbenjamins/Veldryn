@@ -53,7 +53,9 @@ for(const [id,entry] of Object.entries(baseNames)){
 }
 const novice=NOVICE_ITEMS.find(x=>!Object.hasOwn(allItemNames,x.id));
 assert.ok(novice,'test needs non-cataloged equipment');
-assert.equal(localizedItemName('tr',novice.id),itemDef(novice.id).name,'untranslated unique gear retains original name');
+assert.equal(itemDef(novice.id).name,'Ironwarden Recruit Armor');
+assert.equal(localizedItemName('en',novice.id),itemDef(novice.id).name,'English gear name stays the source');
+assert.equal(localizedItemName('tr',novice.id),'Ironwarden Acemisi Zırhı','gear outside the item table is named by the gear name table');
 const adapter=fs.readFileSync(path.join(__dirname,'../src/i18n/starter-item-names.ts'),'utf8');
 assert.ok(adapter.includes('row.en===item.name'),'source mismatch fallback must prevent stale translations');
 assert.ok(adapter.includes('Object.prototype.hasOwnProperty.call(allItemNames,itemId)'),'item lookup must be ID based');

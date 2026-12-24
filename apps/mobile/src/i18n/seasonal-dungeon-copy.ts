@@ -158,9 +158,9 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Koruma Fenerini Yeniden Yak","Reacender a lanterna protetora"
   ],
   "Take the Gloam Shortcut": [
-    "Nimm die Gloam-Abkürzung",
-    "Toma el atajo del Ocaso",
-    "Neem de Gloam-kortere weg",
+    "Nimm die Dämmerabkürzung",
+    "Toma el atajo del Crepúsculo",
+    "Neem de Schemerafsteek",
     "Prendi la scorciatoia del Crepuscolo",
     "Prendre le raccourci du Crépuscule",
     "Воспользоваться тропой Мрака",

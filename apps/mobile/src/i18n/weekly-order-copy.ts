@@ -1,4 +1,4 @@
-import {gapText} from './gap-fill';
+import {gapText,properName} from './gap-fill';
 import {idText} from './indonesian';
 import {portuguese} from './pt-br';
 import type {Language} from './languages';
@@ -8,36 +8,36 @@ import {weeklyOrderDestination} from '../core/weekly-order-integrations-v41';
 import {WORLD_ZONES} from '../content/world-map';
 import {interpolateTranslation,type TranslationParams} from './translator';
 
-/** Only presentational weekly-order copy. Never translate a stored order, target ID,
- * item, monster or action name. Seven-language columns: DE/ES/NL/IT/FR/RU/TR. */
+/** Only presentational weekly-order copy. Never translate a stored order or target ID;
+ * item, monster and action names are translated for display only. Seven-language columns: DE/ES/NL/IT/FR/RU/TR. */
 type SevenLanguages=readonly [string,string,string,string,string,string,string];
 export const weeklyOrderCopyRows={
   "Defeat {name}": [
-    "Besiege {name}",
+    "Jagdziel: {name}",
     "Derrota a {name}",
     "Versla {name}",
     "Sconfiggi {name}",
     "Vainquez {name}",
-    "Победите {name}",
-    "{name} yen"
+    "Цель охоты: {name}",
+    "Av hedefi: {name}"
   ],
   "Oathglass Bounty: {name}": [
-    "Oathglass-Kopfgeld: {name}",
-    "Recompensa Oathglass: {name}",
-    "Oathglass-premie: {name}",
-    "Taglia Oathglass: {name}",
-    "Prime Oathglass : {name}",
-    "Награда Oathglass: {name}",
-    "Oathglass Ödülü: {name}"
+    "Eidglas-Kopfgeld: {name}",
+    "Recompensa de cristal jurado: {name}",
+    "Eedglas-premie: {name}",
+    "Taglia di vetro del giuramento: {name}",
+    "Prime de verre du serment : {name}",
+    "Награда за клятвостекло: {name}",
+    "Yemin Camı Ödülü: {name}"
   ],
   "Hunt {name}": [
-    "Jage {name}",
+    "Zur Jagd: {name}",
     "Cazar a {name}",
     "Jaag op {name}",
     "Caccia {name}",
     "Chasser {name}",
-    "Охотиться на {name}",
-    "{name} avla"
+    "К охоте: {name}",
+    "Ava git: {name}"
   ],
   "Open {name} in {zone}.": [
     "Öffne {name} in {zone}.",
@@ -121,13 +121,22 @@ export const weeklyOrderCopyRows={
     "{region} bölgesinde savaşmak ve toplamak bu bölgesel sorunu ilerletir."
   ],
   "Defeat the Fallen Knight once this UTC week to complete the Oathglass Bounty. Up to three rewarded rematches are available; only the first is required for this Contract.": [
-    "Besiege den Fallen Knight einmal in dieser UTC-Woche für das Oathglass-Kopfgeld. Bis zu drei belohnte Rückkämpfe sind möglich; für diesen Auftrag reicht der erste.",
-    "Derrota al Fallen Knight una vez esta semana UTC para completar la recompensa Oathglass. Hay hasta tres revanchas con premio, pero solo se requiere la primera.",
-    "Versla de Fallen Knight eenmaal deze UTC-week voor de Oathglass-premie. Er zijn maximaal drie beloonde herkansingen; alleen de eerste telt voor dit contract.",
-    "Sconfiggi il Fallen Knight una volta questa settimana UTC per la taglia Oathglass. Puoi ottenere fino a tre rivincite premiate, ma ne serve solo una per il contratto.",
-    "Vainquez le Fallen Knight une fois cette semaine UTC pour obtenir la prime Oathglass. Trois revanches récompensées sont possibles ; une seule est nécessaire pour ce contrat.",
-    "Победите Fallen Knight один раз за эту неделю UTC, чтобы выполнить заказ Oathglass. Доступно до трёх повторных боёв с наградами, но для контракта нужен только первый.",
-    "Oathglass ödülü için Fallen Knight'ı bu UTC haftasında bir kez yen. En fazla üç ödüllü tekrar maç var; sözleşme için yalnızca ilki gerekli."
+    "Besiege den Gefallenen Ritter einmal in dieser UTC-Woche für das Eidglas-Kopfgeld. Bis zu drei belohnte Rückkämpfe sind möglich; für diesen Auftrag reicht der erste.",
+    "Derrota al Caballero Caído una vez esta semana UTC para completar la recompensa de cristal jurado. Hay hasta tres revanchas con premio, pero solo se requiere la primera.",
+    "Versla de Gevallen Ridder eenmaal deze UTC-week voor de Eedglas-premie. Er zijn maximaal drie beloonde herkansingen; alleen de eerste telt voor dit contract.",
+    "Sconfiggi il Cavaliere Caduto una volta questa settimana UTC per la taglia di vetro del giuramento. Puoi ottenere fino a tre rivincite premiate, ma ne serve solo una per il contratto.",
+    "Vainquez le Chevalier déchu une fois cette semaine UTC pour obtenir la prime de verre du serment. Trois revanches récompensées sont possibles ; une seule est nécessaire pour ce contrat.",
+    "Победите Падшего рыцаря один раз за эту неделю UTC, чтобы выполнить заказ на клятвостекло. Доступно до трёх повторных боёв с наградами, но для контракта нужен только первый.",
+    "Yemin Camı ödülü için Düşmüş Şövalyeyi bu UTC haftasında bir kez yen. En fazla üç ödüllü tekrar maç var; sözleşme için yalnızca ilki gerekli."
+  ],
+  "Defeat the Fallen Knight once during the UTC week. A rewarded rematch counts; the one-time story clear does not.": [
+    "Besiege den Gefallenen Ritter einmal in der UTC-Woche. Ein belohnter Rückkampf zählt; der einmalige Sieg in der Geschichte zählt nicht.",
+    "Derrota al Caballero Caído una vez durante la semana UTC. Cuenta una revancha con recompensa; la victoria única de la historia no cuenta.",
+    "Versla de Gevallen Ridder één keer tijdens de UTC-week. Een beloonde herkansing telt; de eenmalige overwinning in het verhaal telt niet.",
+    "Sconfiggi il Cavaliere Caduto una volta durante la settimana UTC. Vale una rivincita premiata; la vittoria unica della storia non conta.",
+    "Vainquez le Chevalier déchu une fois pendant la semaine UTC. Une revanche récompensée compte ; la victoire unique de l’histoire ne compte pas.",
+    "Победите Падшего рыцаря один раз за неделю UTC. Засчитывается повторный бой с наградой; разовая победа по сюжету не засчитывается.",
+    "UTC haftasında Düşmüş Şövalye’yi bir kez yen. Ödüllü bir tekrar maçı sayılır; tek seferlik hikâye zaferi sayılmaz."
   ],
   "{region} Relief Cache": [
     "Hilfsvorrat von {region}",
@@ -139,13 +148,13 @@ export const weeklyOrderCopyRows={
     "{region} Yardım Zulası"
   ],
   "Oathglass Bounty Cache": [
-    "Oathglass-Kopfgeldvorrat",
-    "Alijo de recompensa Oathglass",
-    "Oathglass-premiekist",
-    "Scorta della taglia Oathglass",
-    "Cache de prime Oathglass",
-    "Тайник награды Oathglass",
-    "Oathglass Ödül Zulası"
+    "Eidglas-Kopfgeldvorrat",
+    "Alijo de recompensa de cristal jurado",
+    "Eedglas-premiekist",
+    "Cassa taglia di vetro del giuramento",
+    "Cache de la prime de verre du serment",
+    "Тайник награды за клятвостекло",
+    "Yemin Camı Ödül Zulası"
   ],
   "Hunt Order reward": [
     "Belohnung für Jagdauftrag",
@@ -184,7 +193,7 @@ export const weeklyOrderCopyRows={
     "Haftalık Görevleri Tamamlama Ödülü"
   ],
   "Resolve mounting trouble across {region} through normal regional activity.": ["Bekämpfe die wachsenden Probleme in {region} durch gewöhnliche Aktivitäten vor Ort.","Resuelve los problemas crecientes de {region} con actividades regionales normales.","Pak de toenemende problemen in {region} aan via gewone regionale activiteiten.","Affronta i crescenti problemi di {region} svolgendo le normali attività regionali.","Résolvez les troubles croissants de {region} grâce aux activités régionales habituelles.","Устраняйте растущие проблемы в {region} обычными действиями в регионе.","{region} bölgesindeki artan sorunları normal bölge etkinlikleriyle çöz."],
-  "Bring down {name} for the posted hunt.": ["Besiege {name} für den ausgeschriebenen Jagdauftrag.","Derrota a {name} para completar la cacería.","Versla {name} voor de geplaatste jachtopdracht.","Sconfiggi {name} per completare la caccia.","Vainquez {name} pour terminer la chasse.","Победите {name} для выполнения охотничьего заказа.","İlan edilen av için {name} yen."],
+  "Bring down {name} for the posted hunt.": ["Ziel des ausgeschriebenen Jagdauftrags: {name}.","Derrota a {name} para completar la cacería.","Versla {name} voor de geplaatste jachtopdracht.","Sconfiggi {name} per completare la caccia.","Vainquez {name} pour terminer la chasse.","Цель охотничьего заказа: {name}.","İlan edilen avın hedefi: {name}."],
   "Complete the posted work order: {name}.": ["Erledige den ausgeschriebenen Arbeitsauftrag: {name}.","Completa el encargo publicado: {name}.","Voltooi de geplaatste werkopdracht: {name}.","Completa l'incarico pubblicato: {name}.","Terminez l'ordre de travail affiché : {name}.","Выполните опубликованный рабочий заказ: {name}.","İlan edilen iş emrini tamamla: {name}."],
   "Broken Wardstones": [
     "Zerbrochene Schutzsteine",
@@ -391,12 +400,13 @@ export function weeklyOrderText(language:Language,key:string,params:TranslationP
 }
 export function weeklyOrderTitle(language:Language,order:WeeklyOrder):string{
  if(order.kind==='hunt'&&order.targetId==='FALLEN_KNIGHT'&&order.title===`Oathglass Bounty: ${order.source.label}`)
-  return weeklyOrderText(language,'Oathglass Bounty: {name}',{name:order.source.label});
+  return weeklyOrderText(language,'Oathglass Bounty: {name}',{name:properName(language,order.source.label)});
  if(order.kind==='hunt'&&order.title===`Defeat ${order.source.label}`)
-  return weeklyOrderText(language,'Defeat {name}',{name:order.source.label});
+  return weeklyOrderText(language,'Defeat {name}',{name:properName(language,order.source.label)});
  if(order.kind==='regional'&&order.title===`Trouble in ${order.source.label}`)
   return weeklyOrderText(language,'Trouble in {region}',{region:order.source.label});
- return weeklyOrderText(language,order.title);
+ const title=weeklyOrderText(language,order.title);
+ return title===order.title?properName(language,order.title):title;
 }
 export function weeklyOrderBrief(language:Language,order:WeeklyOrder):string|undefined{
  if(order.kind==='regional'&&order.brief===`Local routes through ${order.source.label} need adventurers to keep normal activity moving.`)
@@ -414,17 +424,17 @@ export function weeklyOrderDestinationLabel(language:Language,order:WeeklyOrder,
  const destination=weeklyOrderDestination(order);
  const original=destination[field];
  if(order.kind==='hunt'){
-  const name=order.source.label,zone=destination.kind==='combat'?destination.zoneName:'';
-  if(original===`Hunt ${name}`)return weeklyOrderText(language,'Hunt {name}',{name});
-  if(original===`Open ${name} in ${zone}.`)return weeklyOrderText(language,'Open {name} in {zone}.',{name,zone});
+  const source=order.source.label,name=properName(language,source),zone=destination.kind==='combat'?destination.zoneName:'';
+  if(original===`Hunt ${source}`)return weeklyOrderText(language,'Hunt {name}',{name});
+  if(original===`Open ${source} in ${zone}.`)return weeklyOrderText(language,'Open {name} in {zone}.',{name,zone});
  }else if(order.kind==='profession'){
-  const name=order.source.label;
+  const label=order.source.label,name=properName(language,label);
   const formats=[
-   ['Work {name}',`Work ${name}`],
-   ['Craft {name}',`Craft ${name}`],
-   ['Open the exact {name} activity for this Work Order.',`Open the exact ${name} activity for this Work Order.`],
-   ['Open the exact {name} recipe for this Work Order.',`Open the exact ${name} recipe for this Work Order.`],
-   ['Open Skills and continue {name}.',`Open Skills and continue ${name}.`],
+   ['Work {name}',`Work ${label}`],
+   ['Craft {name}',`Craft ${label}`],
+   ['Open the exact {name} activity for this Work Order.',`Open the exact ${label} activity for this Work Order.`],
+   ['Open the exact {name} recipe for this Work Order.',`Open the exact ${label} recipe for this Work Order.`],
+   ['Open Skills and continue {name}.',`Open Skills and continue ${label}.`],
   ] as const;
   for(const [template,source] of formats)if(original===source)return weeklyOrderText(language,template,{name});
  }else if(order.kind==='regional'){

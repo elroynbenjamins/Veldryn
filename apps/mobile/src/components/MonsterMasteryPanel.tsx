@@ -59,7 +59,7 @@ export function MonsterMasteryPanel({state}:{state:GameState}){
     const familyKnowledge=family?.dropKnowledge??false;
     const expanded=expandedSpeciesId===monster.id;
     return <View key={monster.id} style={styles.entry}>
-     <Pressable accessibilityRole="button" accessibilityLabel={monster.name+' '+localized('mastery details')}
+     <Pressable accessibilityRole="button" accessibilityLabel={localized(monster.name)+' '+localized('mastery details')}
       accessibilityState={{expanded}} hitSlop={4}
       onPress={()=>setExpandedSpeciesId(id=>id===monster.id?undefined:monster.id)}
       style={styles.head}>

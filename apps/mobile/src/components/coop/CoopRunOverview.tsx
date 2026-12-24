@@ -377,7 +377,7 @@ export function CoopRunOverview({language,run,combatMarks,myVotedNodeId,selfVote
        <Text style={s.recipeUnlockEyebrow}>{st('NEW EFFECT RECIPE UNLOCKED')}</Text>
        {recipeUnlocks.map(unlock=><View key={unlock.familyId} style={s.summary}>
         <View style={s.recipeUnlockArt}><GemArtwork itemId={`gem:${unlock.familyId}:g3`} size={42} framed={false}/><Image source={skillIcons.enchanting} resizeMode="contain" style={s.recipeUnlockBadge}/></View>
-        <View style={s.grow}><Text style={s.rewardRowTitle}>{unlock.name} · {st('Effect Gem Recipe')}</Text><Text style={s.copy}>{st('Permanently learned. Combine this Effect Gem family in Enchanting; this unlock is not a gem item.')}</Text></View>
+        <View style={s.grow}><Text style={s.rewardRowTitle}>{contentText(language,unlock.name)} · {st('Effect Gem Recipe')}</Text><Text style={s.copy}>{st('Permanently learned. Combine this Effect Gem family in Enchanting; this unlock is not a gem item.')}</Text></View>
        </View>)}
       </View>:null}
       {terminalAction?<View style={s.rewardRow}>{terminalAction.claimed?<View style={s.claimedReward}><StateChip label={practiceOnly?st("PRACTICE"):st("CLAIMED")} tone={practiceOnly?"neutral":"success"}/><Text style={s.copy}>{terminalAction.completeText??st("Seasonal reward collected.")}</Text></View>:<GameButton title={terminalAction.label} disabled={busy} onPress={terminalAction.onPress}/>}</View>:null}

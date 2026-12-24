@@ -51,7 +51,7 @@ export const expandedItemNamesB={
     "it": "Banchetto del pesce di vetro ambrato",
     "fr": "Festin de nageoire de verre ambré",
     "ru": "Пир из янтарно-стеклянной рыбы",
-    "tr": "Kehribar Camlı Camyüzgeç Ziyafeti",pt:'Banquete de Glassfin âmbar'
+    "tr": "Kehribar Camlı Camyüzgeç Ziyafeti",pt:'Banquete de peixe-vidro âmbar'
   }),
   "FROSTED_ICEFIN": withIndonesian({
     "en": "Frosted Icefin",
@@ -180,7 +180,7 @@ export const expandedItemNamesB={
     "nl": "Klokvinschub",
     "it": "Squama di pinna campana",
     "fr": "Écaille de nageoire-cloche",
-    "ru": "Чешуя колокольного плавника",
+    "ru": "Чешуя колоколопёрки",
     "tr": "Çan Yüzgeci Pulu",pt:'Escama de peixe-sino'
   }),
   "WYRMSCALE": withIndonesian({
@@ -188,9 +188,9 @@ export const expandedItemNamesB={
     "de": "Wyrmschuppe",
     "es": "Escama de sierpe",
     "nl": "Wyrmschub",
-    "it": "Squama di dragone",
-    "fr": "Écaille de vouivre",
-    "ru": "Чешуя змеедракона",
+    "it": "Squama di wyrm",
+    "fr": "Écaille de wyrm",
+    "ru": "Чешуя змея",
     "tr": "Ejder Pulu",pt:'Escama de serpe'
   }),
   "FROZEN_HEART": withIndonesian({

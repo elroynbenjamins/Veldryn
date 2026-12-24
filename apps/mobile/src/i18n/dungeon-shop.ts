@@ -134,7 +134,7 @@ export const germanDungeonShopOfferNames:Readonly<Record<string,readonly [string
  dshop_sunscar_pet:['Vaultscarab','Gewölbeskarabäus'],
  dshop_frostmarch_icon:['Rimebound','Reifgebundener'],
  dshop_frostmarch_border:['Frostbound Chime','Frostgebundenes Glockenspiel'],
- dshop_frostmarch_background:['Shiverlake Reflections','Spiegelungen des Zittersees'],
+ dshop_frostmarch_background:['Shiverlake Reflections','Spiegelungen von Shiverlake'],
  dshop_frostmarch_pet:['Choirbell Sprite','Chorglocken-Wicht'],
  dshop_asterfall_chest:['Asterfall Chest','Sternenfall-Truhe'],
  dshop_sunscar_chest:['Sunscar Chest','Sonnennarbe-Truhe'],

@@ -14,7 +14,7 @@ for(const p of ['App.tsx','src/screens/MoreScreen.tsx','src/screens/SettingsScre
  const tree=ts.createSourceFile(p,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
  assert.deepEqual(tree.parseDiagnostics.map(e=>ts.flattenDiagnosticMessageText(e.messageText,' ')),[],p+' parses');
 }
-assert(account.includes("'ResourceCodex','SkillGuide','Store']"),'Account retains Store in Knowledge & account');
+assert(account.includes("'ResourceCodex','ClassCodex','SkillGuide','Store']"),'Account retains Store in Knowledge & account');
 assert(account.includes("onPress={()=>onNavigate('Store')}")&&account.includes("onPress={()=>onNavigate('Settings')}"),'Account keeps direct Store and Settings shortcuts');
 assert(account.includes("id:'adventure'")&&account.includes("id:'account'")&&!account.includes('quickAccess.map'),'Module navigation replaces duplicate quick access');
 assert(account.includes("items:['Dungeon','Home','AdventurersJournal','Quests'"),'Dungeon has its own progression tile');

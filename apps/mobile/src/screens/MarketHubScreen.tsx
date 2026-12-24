@@ -150,8 +150,8 @@ export function MarketHubScreen({state,online,onRefresh,preview}:{
    <UiIcon name="rewards" size={22}/>
    <View style={s.flex}>
     <Text style={s.deliveriesTitle}>{a('Deliveries')}</Text>
-    <Text style={s.blurb}>{pending===1?a('One purchase is waiting for you.')
-     :a('{count} purchases are waiting for you.',{count:n(pending)})}</Text>
+    <Text style={s.blurb}>{pending===1?a('One delivery is waiting for you.')
+     :a('{count} deliveries are waiting for you.',{count:n(pending)})}</Text>
    </View>
    <UiIcon name="next" size={18}/>
   </Pressable>:null}
@@ -167,7 +167,7 @@ export function MarketHubScreen({state,online,onRefresh,preview}:{
     style={({pressed})=>[s.tile,!item.open&&s.tileShut,pressed&&item.open&&s.pressed]}>
     <UiIcon name={item.icon} size={26} muted={!item.open}/>
     <Text style={[s.tileLabel,!item.open&&s.tileLabelShut]}>{item.label}</Text>
-    <Text style={s.blurb} numberOfLines={2}>{item.blurb}</Text>
+    <Text style={s.blurb}>{item.blurb}</Text>
     <Text style={[s.tileFoot,!item.open&&s.tileFootShut]}>
      {item.open?a('{count} kinds',{count:n(item.kinds??0)}):item.shut}</Text>
    </Pressable>)}

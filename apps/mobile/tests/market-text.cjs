@@ -21,7 +21,8 @@ for(const screen of screens){
   for(;end<screen.length;end++){const c=screen[end];
    if(quote){if(c==='\\')end++;else if(c==="'")quote=false;continue;}
    if(c==="'")quote=true;else if('({['.includes(c))depth++;else if(')}]'.includes(c)&&--depth===0)break;else if(c===','&&depth===1)break;}
-  for(const found of screen.slice(at,end).matchAll(literal))used.add(clean(found[1]));
+  // A word after === is compared with, not shown.
+  for(const found of screen.slice(at,end).replace(/===\s*'[^']*'/g,'').matchAll(literal))used.add(clean(found[1]));
   const next=screen.slice(at+2).search(/\ba\(/);at=next<0?-1:at+2+next;
  }
  for(const label of screen.matchAll(/\b(?:label|shut|detail|note|reason|title):\s*'((?:[^'\\\n]|\\.)*)'/g))used.add(clean(label[1]));
@@ -34,7 +35,7 @@ for(const rarity of ['Common','Uncommon','Rare','Epic','Mythic','Legendary'])use
 
 test('every Market text and every server answer is translated',()=>{
  assert.ok(used.size>150,'the reader above still finds the texts: '+used.size);
- const words=[...used].filter(text=>/[A-Za-z]{3}/.test(text)&&/[A-Z{ ]/.test(text));
+ const words=[...used].filter(text=>/[A-Za-z]{3}/.test(text));
  assert.deepEqual(words.filter(text=>!Object.hasOwn(rows,text)&&!shared.includes(JSON.stringify(text)+':')&&!shared.includes("'"+text+"':")),[]);
 });
 test('each row has nine translations with the same values in them, and none is left in English',()=>{

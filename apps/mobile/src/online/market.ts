@@ -340,6 +340,8 @@ export const MARKET_ERROR_COPY:Readonly<Record<string,string>>={
  market_refused:'The Market could not do that. Nothing was changed. Reopen it and try again.',
  market_test_ended:'This test has ended or was reset. What you had in the Market comes back with the refund.',
  market_busy:'Someone else is trading this right now. Try again.',
+ market_fill_in_progress:'Someone else is trading this right now. Try again.',
+ market_hold_not_available:'That listing is gone.',
  market_hold_expired:'That listing is gone.',
  market_delivery_not_owned:'That delivery is no longer here.',
  market_purchase_delivery_not_owned:'That delivery is no longer here.',

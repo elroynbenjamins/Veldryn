@@ -135,7 +135,7 @@ export function MarketInboxPanel({state,online,onRefresh}:{
         :<View style={s.goldLine}>
           <GoldIcon size={15}/>
           <Text style={row.kind==='sold'?s.gold:s.goldOut}>
-            {row.kind==='sold'?'+':'−'}{formatNumber(Math.abs(row.goldChange))} {a('Gold')}</Text>
+            {row.kind==='sold'?'+':'−'}{a('{gold} Gold',{gold:formatNumber(Math.abs(row.goldChange))})}</Text>
           <Text style={s.muted}>{a(row.kind==='sold'?'credited':'paid')}</Text>
         </View>}
       {plan?<View style={s.holders}>
@@ -150,10 +150,10 @@ export function MarketInboxPanel({state,online,onRefresh}:{
               ?a('Lv. {level}',{level:formatNumber(target.level)})
               :target.expectation==='needs_level'&&target.requiredLevel!==null
                 ?a('Lv. {level} · needs {required}',{level:formatNumber(target.level),required:formatNumber(target.requiredLevel)})
-                :a('Lv. {level} · server decides',{level:formatNumber(target.level)})}</Text>
+                :a('Lv. {level}',{level:formatNumber(target.level)})}</Text>
           </Pressable>)}
         </View>
-        {plan.noneExpectedEligible?<Text style={s.muted}>
+        {plan.targets.length>0&&plan.targets.every(target=>target.expectation==='needs_level')?<Text style={s.muted}>
           {a('No character is high enough yet. Your item stays here safely until one is.')}</Text>
           :holder&&holder.requiredLevelIsMinimum?<Text style={s.muted}>
           {a('This gear needs at least Lv. {required}; its exact roll is confirmed when you claim.',

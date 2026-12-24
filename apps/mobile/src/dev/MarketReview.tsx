@@ -18,11 +18,16 @@ export default function MarketReview(){
  const language:Language=(SUPPORTED_LANGUAGES as readonly string[]).includes(raw??'')?raw as Language:'en';
  const state=useMemo(()=>{
   const base=buildAdminQaState(undefined,'IRONWARDEN'),stacks=marketFixture.status.tradableItemIds.slice(6,14);
+  // Two of the sample listings, as copies this player owns and could sell.
+  const copies=marketFixture.gear.entries.slice(5,7).map((row,index)=>({id:'review-'+index,itemId:row.itemId,rarity:row.rarity,
+   quality:row.quality,statRoll:row.statRoll,ownerCharacterId:base.character?.id,createdAtMs:0})) as never[];
   return {...base,settings:{...base.settings,language},
-   bank:{...base.bank,stacks:[...base.bank.stacks,...stacks.map((itemId,index)=>({itemId,quantity:40+index*137}))]}};
+   account:{...base.account,craftedGearInstances:[...(base.account?.craftedGearInstances??[]),...copies]},
+   bank:{...base.bank,stacks:[...base.bank.stacks,...stacks.map((itemId,index)=>({itemId,quantity:40+index*137})),
+    ...copies.map((copy:{id:string;itemId:string})=>({itemId:copy.itemId,quantity:1,instanceId:copy.id}))]}};
  },[language]);
  return <SafeAreaProvider><GameThemeProvider themeId="obsidian"><GameLanguageProvider language={language}>
-  <View style={{flex:1,backgroundColor:'#101724',padding:10,width:'100%',maxWidth:480,alignSelf:'center'}}>
+  <View style={{flex:1,backgroundColor:'#101724',width:'100%',maxWidth:480,alignSelf:'center'}}>
    <MarketHubScreen state={state} online onRefresh={async()=>{}}/>
   </View>
  </GameLanguageProvider></GameThemeProvider></SafeAreaProvider>;

@@ -274,11 +274,11 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
 
  if(!ready)return <View style={s.root}><LoadingState compact label={a('Opening the Market…')}/></View>;
  const listings=<>
-   {offers.entries.length?<Text style={s.label}>{a('Your listings')}</Text>:null}
+   {offers.entries.length&&status.enabled?<Text style={s.label}>{a('Your listings')}</Text>:null}
    {offers.entries.map(offer=><View key={offer.id} style={s.row}>
     {offer.assetKind==='equipment'?<ItemArtwork itemId={offer.itemId} size={34}/>:<ResourceIcon resourceId={offer.itemId} size={34}/>}
     <View style={s.flex}>
-     <Text numberOfLines={1} style={s.rowTitle}>{name(offer.itemId)}{offer.assetKind==='equipment'?'':' ×'+n(offer.quantity)}</Text>
+     <Text numberOfLines={2} style={s.rowTitle}>{name(offer.itemId)}{offer.assetKind==='equipment'?'':' ×'+n(offer.quantity)}</Text>
      <Text style={s.rowMeta}>{offer.displayStatus==='expired'
       ?a('Expired · on its way to Deliveries')
       :offer.assetKind==='equipment'?a('{gold} Gold',{gold:n(offer.unitPrice)})
@@ -322,7 +322,7 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
      disabled={busy||!online} onPress={()=>void openMaterial(row.itemId)} style={s.row}>
     <ResourceIcon resourceId={row.itemId} size={34}/>
     <View style={s.flex}>
-     <Text numberOfLines={1} style={s.rowTitle}>{name(row.itemId)}</Text>
+     <Text numberOfLines={2} style={s.rowTitle}>{name(row.itemId)}</Text>
      <Text style={s.rowMeta}>{row.mineListings
       ?a('{units} for sale · {mine} of them yours',{units:n(row.units),mine:n(row.mineUnits)})
       :row.listings===1
@@ -337,7 +337,8 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
     </View>
    </Pressable>)}
    {loading?<LoadingState compact label={a('Loading the Market…')}/>:null}
-   {!loading&&!found.length?<Text style={s.empty}>
+   {!loading&&!!error&&!depth.entries.length?<SocialActionButton label={a('Try again')} onPress={()=>void loadDepth()}/>:null}
+   {!loading&&!error&&!found.length?<Text style={s.empty}>
     {depth.entries.length
      ?a('No material matches that. Try another name.')
      :a('Nothing is listed yet. Be the first to sell.')}</Text>:null}
@@ -395,12 +396,13 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
    <Text style={s.muted}>{a('{used} of {cap} listings used · {days} days each',
     {used:n(status.activeOffers),cap:n(status.maxActiveOffers),days:n(status.listingDays)})}</Text>
    {!selected?<>
+    {listings}
     {stacks.length?<Text style={s.label}>{a('Choose what to sell')}</Text>:null}
     {stacks.map(stack=><Pressable key={stack.key} accessibilityRole="button"
       disabled={busy} onPress={()=>void choose(stack)} style={s.row}>
      <ResourceIcon resourceId={stack.itemId} size={34}/>
      <View style={s.flex}>
-      <Text numberOfLines={1} style={s.rowTitle}>{name(stack.itemId)}</Text>
+      <Text numberOfLines={2} style={s.rowTitle}>{name(stack.itemId)}</Text>
       <Text style={s.rowMeta}>{a('{count} in {where}',{count:n(stack.quantity),
        where:stack.location==='bank'?a('Bank'):a('Inventory')})}</Text>
      </View>
@@ -449,13 +451,12 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
       disabled={!canList||busy} onPress={submitListing}/>
     </>:null}
    </View>}
-   {listings}
   </View>:null}
  </ScrollView>;
 }
 
 function styles(C:ThemeColors){return StyleSheet.create({
- root:{gap:spacing.md,paddingBottom:spacing.xl},
+ root:{gap:spacing.md,paddingHorizontal:spacing.lg,paddingTop:spacing.md,paddingBottom:spacing.xl},
  block:{gap:spacing.sm},
  flex:{flex:1,minWidth:0},
  row:{flexDirection:'row',alignItems:'center',gap:spacing.sm,minHeight:touchTargetMin,

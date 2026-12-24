@@ -321,20 +321,21 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
   {!online?<Text style={s.muted}>{a('You are offline. The Market needs a connection.')}</Text>:null}
 
   {tab==='buy'&&!detail?<View style={s.block}>
-   <View style={s.chips}>
+   {/* One line each that scrolls sideways: wrapped, the filters pushed every listing off a phone screen. */}
+   <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.rail}>
     <FilterChipV2 domain="social" label={a('All slots')} selected={!slot}
      disabled={loading} onPress={()=>setSlot(null)}/>
     {SLOTS.map(value=><FilterChipV2 key={value} domain="social"
      label={a(SLOT_LABEL[value])} selected={slot===value}
      disabled={loading} onPress={()=>setSlot(value)}/>)}
-   </View>
-   <View style={s.chips}>
+   </ScrollView>
+   <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.rail}>
     <FilterChipV2 domain="social" label={a('My class only')} selected={mineOnly}
      disabled={loading} onPress={()=>setMineOnly(!mineOnly)}/>
     {SORTS.map(option=><FilterChipV2 key={option.id} domain="social"
      label={a(option.label)} selected={sort===option.id}
      disabled={loading} onPress={()=>setSort(option.id)}/>)}
-   </View>
+   </ScrollView>
 
    {page.entries.map(listing=><Pressable key={listing.offerId} style={s.row}
     accessibilityRole="button"
@@ -343,7 +344,7 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
     onPress={()=>setOpenOffer(listing)}>
     <GearThumb itemId={listing.itemId} rarity={listing.rarity}/>
     <View style={s.flex}>
-     <Text numberOfLines={1} style={[s.rowTitle,
+     <Text numberOfLines={2} style={[s.rowTitle,
       {color:rarityNameColor(listing.rarity,C.dark,C.text)}]}>{name(listing.itemId)}</Text>
      <Text style={s.rowMeta}>{copyLine(listing.rarity,listing.quality,
       listing.enhancementRank)}</Text>
@@ -358,7 +359,8 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
    </Pressable>)}
 
    {loading?<LoadingState compact label={a('Loading gear…')}/>:null}
-   {!loading&&!page.entries.length?<Text style={s.empty}>
+   {!loading&&!!error&&!page.entries.length?<SocialActionButton label={a('Try again')} onPress={()=>void load()}/>:null}
+   {!loading&&!error&&!page.entries.length?<Text style={s.empty}>
     {filterIsEmpty
      ?a('No tradable gear matches that filter yet.')
      :slot||mineOnly
@@ -405,9 +407,9 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
     {bonusesOf(detail).map(bonus=>{
      const range=bonusRange(detail,bonus);
      const value=percent(bonus.basisPoints);
-     // A roll with no known range is listed plainly rather than graded
-     // against a range that may not be the one it was minted under.
-     return range?<Meter key={bonus.stat+bonus.basisPoints} a={a} s={s} C={C}
+     // A roll with no known range, or outside it, is listed plainly rather than
+     // graded against a range that is not the one it was minted under.
+     return range&&bonus.basisPoints>=range[0]&&bonus.basisPoints<=range[1]?<Meter key={bonus.stat+bonus.basisPoints} a={a} s={s} C={C}
        label={weaponBonusStatText(language,bonus.stat)} value={value}
        at={bonus.basisPoints} range={range}
        grade={bonusRollQualityRarity(bonus.basisPoints,range)}
@@ -442,7 +444,7 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
     onPress={()=>void openCopy(copy)}>
     <GearThumb itemId={copy.itemId} rarity={copy.instance.rarity}/>
     <View style={s.flex}>
-     <Text numberOfLines={1} style={[s.rowTitle,
+     <Text numberOfLines={2} style={[s.rowTitle,
       {color:rarityNameColor(copy.instance.rarity,C.dark,C.text)}]}>{name(copy.itemId)}</Text>
      <Text style={s.rowMeta}>{copyLine(copy.instance.rarity,copy.instance.quality??50,
       copy.instance.enhancement?.rank??0)}</Text>
@@ -514,7 +516,7 @@ function Meter({a,s,C,label,value,at,range,grade,note}:{
    <View style={[s.meterFill,{width:Math.max(3,filled*100)+'%',backgroundColor:color}]}/>
   </View>
   {note||grade?<Text style={s.meterNote}>
-   {note?note+' · ':''}
+   {note}{note&&grade?' · ':''}
    {grade?<Text style={{color,fontWeight:'700'}}>{a(rarityMeta(grade).label)}</Text>:null}
   </Text>:null}
  </View>;
@@ -550,7 +552,7 @@ function styles(C:ThemeColors){return StyleSheet.create({
  price:{...typography.bodyStrong,color:C.text,fontVariant:['tabular-nums']},
  yours:{...typography.caption,color:C.muted},
  chevron:{...typography.title,color:C.muted},
- chips:{flexDirection:'row',flexWrap:'wrap',gap:spacing.xs},
+ rail:{gap:spacing.xs},
  label:{...typography.bodyStrong,color:C.text},
  facts:{gap:2,paddingVertical:spacing.xs},
  fact:{flexDirection:'row',justifyContent:'space-between',gap:spacing.sm,

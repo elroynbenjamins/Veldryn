@@ -67,7 +67,7 @@ test('an unclaimed purchase is visible without going looking for it',()=>{
  assert.match(hub,/loadMarketInbox\(\)\)\.pendingCount/);
  assert.match(hub,/\{pending\?<Pressable/);
  assert.match(hub,/accessibilityLabel=\{a\('Deliveries, \{count\} waiting'/);
- assert.match(hub,/One purchase is waiting for you/);
+ assert.match(hub,/One delivery is waiting for you/);
  // The count is re-read when a counter is left and after a claim, so it never
  // lingers as a card for deliveries that are already in hand.
  assert.match(hub,/const back=useCallback\(\(\)=>\{setCounter\(null\);void refresh\(\);\}/);

@@ -40,14 +40,17 @@ export function storageCapacityStatus(stacks:ItemStack[],capacity:number){
   const used=stacks.filter(stack=>stack.quantity>0).length,free=Math.max(0,capacity-used),ratio=capacity>0?Math.min(1,used/capacity):1;
   return {used,free,capacity,percent:Math.round(ratio*100),level:used>=capacity?'full' as const:ratio>=.9?'near' as const:'ok' as const};
 }
-export function visibleStacks(stacks:ItemStack[],query:string,filter:InventoryFilter,sort:InventorySort,favoriteItemIds:readonly string[]=[],newItemIds:readonly string[]=[]){
-  const term=query.trim().toLowerCase(),favorites=new Set(favoriteItemIds),newItems=new Set(newItemIds);
-  return stacks.filter(stack=>{const item=itemDef(stack.itemId),specialMatch=filter==='favorites'?favorites.has(item.id):filter==='new'?newItems.has(item.id):false;return stack.quantity>0&&(item.type!=='gear'||isReleasedEquipmentItemId(item.id))&&item.name.toLowerCase().includes(term)&&(filter==='all'||filter==='favorites'||filter==='new'?filter==='all'||specialMatch:item.type===filter)}).sort((a,b)=>{
+/** `shownName` gives the name as the player reads it: search matches it and still the English name, and it decides the order. */
+export function visibleStacks(stacks:ItemStack[],query:string,filter:InventoryFilter,sort:InventorySort,favoriteItemIds:readonly string[]=[],newItemIds:readonly string[]=[],shownName?:(itemId:string)=>string){
+  const term=query.trim().toLowerCase(),names=new Map<string,string>();
+  const shown=(itemId:string)=>{let name=names.get(itemId);if(name===undefined)names.set(itemId,name=shownName?.(itemId)??itemDef(itemId).name);return name;};
+  const favorites=new Set(favoriteItemIds),newItems=new Set(newItemIds);
+  return stacks.filter(stack=>{const item=itemDef(stack.itemId),specialMatch=filter==='favorites'?favorites.has(item.id):filter==='new'?newItems.has(item.id):false;return stack.quantity>0&&(item.type!=='gear'||isReleasedEquipmentItemId(item.id))&&(!term||item.name.toLowerCase().includes(term)||shown(item.id).toLowerCase().includes(term))&&(filter==='all'||filter==='favorites'||filter==='new'?filter==='all'||specialMatch:item.type===filter)}).sort((a,b)=>{
     const first=itemDef(a.itemId),second=itemDef(b.itemId);
     const newDifference=sort==='new'?Number(newItems.has(second.id))-Number(newItems.has(first.id)):0;
     const favoriteDifference=sort==='favorite'?Number(favorites.has(second.id))-Number(favorites.has(first.id)):0;
     const difference=sort==='quantity'?b.quantity-a.quantity:sort==='value'?second.value-first.value:0;
-    return newDifference||favoriteDifference||difference||first.name.localeCompare(second.name);
+    return newDifference||favoriteDifference||difference||shown(first.id).localeCompare(shown(second.id));
   });
 }
 /** Shelf order for the grouped Inventory and Bank view: what you equip and use first, then crafting stock. */

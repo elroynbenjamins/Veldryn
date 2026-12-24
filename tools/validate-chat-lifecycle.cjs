@@ -427,7 +427,7 @@ function uiMocks(h) {
   h.dimensions={width:420,height:844,fontScale:1,scale:1};
   h.mocks.set('react-native',{...h.mocks.get('react-native'),Alert:{alert(){}},ActivityIndicator:'ActivityIndicator',Image:'Image',Keyboard:{dismiss(){},addListener:()=>({remove(){}})},KeyboardAvoidingView:'KeyboardAvoidingView',Modal:'Modal',Platform:{OS:'android',select:options=>options.android??options.default},Pressable:'Pressable',ScrollView:'ScrollView',StyleSheet:{create:styles=>styles,flatten:flattenStyle,hairlineWidth:1,absoluteFill:{}},Text:'Text',TextInput:'TextInput',View:'View',useWindowDimensions:()=>h.dimensions});
   h.mocks.set('react-native-safe-area-context',{useSafeAreaInsets:()=>({top:0,bottom:0,left:0,right:0})});
-  h.mocks.set(path.join(app,'src/i18n/social'),{useSocialText:()=>tr});
+  h.mocks.set(path.join(app,'src/i18n/social'),{useSocialText:()=>tr,socialLabel:(_language,text)=>text});
   h.mocks.set(path.join(app,'src/i18n'),{ot:(_language,text)=>text});
   h.mocks.set(path.join(app,'src/theme/ThemeContext'),{useGameTheme:()=>theme});
   return()=>{global.requestAnimationFrame=originalRAF;};

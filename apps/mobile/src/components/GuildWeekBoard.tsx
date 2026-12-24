@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {useEffect,useMemo,useState,type ReactNode} from 'react';
 import {AppState,Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -105,20 +106,20 @@ export function GuildWeekGoals({week,onProjects,onQuests,onMuster,onPve}:{week:G
  const quest=gameplayAccentV2(C,'quests'),social=gameplayAccentV2(C,'social'),combat=gameplayAccentV2(C,'combat');
  const tiles:ReactNode[]=[];
  const {project,quests,muster,boss}=week;
- if(project){const pct=project.targetPoints>0?project.completionPoints/project.targetPoints*100:0;tiles.push(<GuildGoalTile key="project" heading={st('Guild Project')} title={project.name} meta={`${Math.min(100,Math.round(pct))}%`} percent={pct} accent={quest} onPress={onProjects}/>)}
+ if(project){const pct=project.targetPoints>0?project.completionPoints/project.targetPoints*100:0;tiles.push(<GuildGoalTile key="project" heading={st('Guild Project')} title={contentText(language,project.name)} meta={`${Math.min(100,Math.round(pct))}%`} percent={pct} accent={quest} onPress={onProjects}/>)}
  if(quests&&quests.length){const done=quests.filter(row=>row.target>0&&row.progress>=row.target).length,sum=quests.reduce((total,row)=>total+Math.min(1,row.target>0?row.progress/row.target:0),0);tiles.push(<GuildGoalTile key="quests" heading={st('Guild Quests')} title={st('{done} of {total} complete',{done,total:quests.length})} meta={st('Your contribution')} percent={sum/quests.length*100} accent={quest} onPress={onQuests}/>)}
  if(muster&&muster.rallyTarget>0)tiles.push(<GuildGoalTile key="rally" heading={st('Weekly Rally')} title={st('{marks} of {target} Rally Marks',{marks:muster.rallyMarks,target:muster.rallyTarget})} meta={st('{count} members today',{count:muster.qualifiedMembersToday.toLocaleString(language)})} percent={muster.rallyMarks/muster.rallyTarget*100} accent={social} onPress={onMuster}/>);
- if(boss){const view=guildPveView(boss);tiles.push(<GuildGoalTile key="boss" heading={st('Guild Boss')} title={guildPvePresentation(boss).bossName} meta={st('{percent}% HP left',{percent:Math.max(0,Math.round(100-view.percent))})} percent={100-view.percent} accent={combat} onPress={onPve}/>)}
+ if(boss){const view=guildPveView(boss);tiles.push(<GuildGoalTile key="boss" heading={st('Guild Boss')} title={contentText(language,guildPvePresentation(boss).bossName)} meta={st('{percent}% HP left',{percent:Math.max(0,Math.round(100-view.percent))})} percent={100-view.percent} accent={combat} onPress={onPve}/>)}
  if(!tiles.length)return week.loading?<Text style={s.quiet}>{st('Loading this week…')}</Text>:<Text style={s.quiet}>{st('Unavailable')}</Text>;
  return <View style={s.goalGrid}>{tiles}</View>;
 }
 
 /** Raid and Muster to-dos derived from live data; nothing renders when nothing is due. */
 export function GuildWeekTodos({week,onPve,onMuster}:{week:GuildWeekSnapshot;onPve:()=>void;onMuster:()=>void}){
- const st=useSocialText();
+ const st=useSocialText(),language=useGameLanguage();
  const rows:ReactNode[]=[];
  if(week.boss){const view=guildPveView(week.boss),name=guildPvePresentation(week.boss).bossName;
-  if(view.canContribute)rows.push(<GuildTodoRow key="raid" tone="combat" title={st('Fight {name}',{name})} detail={view.attemptCap>0?st('{count} attempts left today',{count:view.attemptsRemaining}):st('Guild progress: {percent}%',{percent:Math.round(view.percent)})} action={st('Fight')} onAction={onPve} onPress={onPve}/>);
+  if(view.canContribute)rows.push(<GuildTodoRow key="raid" tone="combat" title={st('Fight {name}',{name:contentText(language,name)})} detail={view.attemptCap>0?st('{count} attempts left today',{count:view.attemptsRemaining}):st('Guild progress: {percent}%',{percent:Math.round(view.percent)})} action={st('Fight')} onAction={onPve} onPress={onPve}/>);
  }
  const muster=week.muster;
  if(muster)rows.push(muster.rallyMarkEarned

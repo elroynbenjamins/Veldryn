@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {wordFitSize} from '../theme/word-fit';
 import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {Animated,Image,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions,type LayoutChangeEvent} from 'react-native';
@@ -167,7 +168,7 @@ export function CompanionHubV2({state,now,onCommand,onOpenScouting,onNavigateSou
   if(model&&progress){const canTrain=progress.level<model.levelCap&&affordable(economy,model.nextLevelCost);return {def,owned:true,power:power(def.id),level:progress.level,canTrain,ready:false,ratio:1};}
   const guidance=companionUnlockGuidance(state,def),recruitable=guidance.ready&&companionCanRecruitFromRequirements(def);
   return {def,owned:false,power:0,level:0,canTrain:false,ready:recruitable,ratio:def.unlockRequirements.length?guidance.progress.ratio:-1};
- }).sort((a,b)=>Number(b.owned)-Number(a.owned)||b.power-a.power||Number(b.ready)-Number(a.ready)||b.ratio-a.ratio||a.def.name.localeCompare(b.def.name)),[roster,models,equippedId,economy,state]);
+ }).sort((a,b)=>Number(b.owned)-Number(a.owned)||b.power-a.power||Number(b.ready)-Number(a.ready)||b.ratio-a.ratio||contentText(language,a.def.name).localeCompare(contentText(language,b.def.name),language)),[roster,models,equippedId,economy,state,language]);
  const visible=entries.filter(entry=>role==='all'||entry.def.role===role);
  const ownedCount=roster.filter(def=>models.get(def.id)?.owned).length;
  const columns=gridWidth>=560?4:3,cardWidth=gridWidth?Math.floor((gridWidth-spacing.sm*(columns-1))/columns):0;
@@ -218,11 +219,11 @@ export function CompanionHubV2({state,now,onCommand,onOpenScouting,onNavigateSou
   </Pressable>}
   {errorLine}
 
-  {equipped?.progress?<View style={s.assist}><Pressable accessibilityRole="button" accessibilityLabel={equipped.def.name+' · '+h('Assisting')} onPress={()=>openSheet(equipped.def.id)} style={({pressed})=>[s.assistMain,pressed&&s.pressed]}>
+  {equipped?.progress?<View style={s.assist}><Pressable accessibilityRole="button" accessibilityLabel={contentText(language,equipped.def.name)+' · '+h('Assisting')} onPress={()=>openSheet(equipped.def.id)} style={({pressed})=>[s.assistMain,pressed&&s.pressed]}>
    <View style={[s.assistArt,{borderColor:companionRarityBorder(equipped.def.rarity,C.dark)}]}>{companionArtSource(equipped.def.id)?<Image source={companionArtSource(equipped.def.id)} resizeMode="contain" style={s.assistImage}/>:null}</View>
    <View style={s.flex}>
     <Text style={s.assistKicker}>{h('Assisting')}</Text>
-    <Text style={s.assistName} numberOfLines={2}>{equipped.def.name}</Text>
+    <Text style={s.assistName} numberOfLines={2}>{contentText(language,equipped.def.name)}</Text>
     <Text style={s.muted} numberOfLines={2}>{h('Level')} {equipped.progress.level} · {h('Bond')} {equipped.progress.bondLevel} · {h('Power')} {amount(power(equipped.def.id))}</Text>
    </View>
    </Pressable>
@@ -251,7 +252,7 @@ export function CompanionHubV2({state,now,onCommand,onOpenScouting,onNavigateSou
    onCommand={(command,after)=>act(command,after)}/>
 
   <GameModalSurface visible={trainId!==null} onClose={()=>{if(!busy)setTrainId(null)}} reduceMotion={reduceMotion} surfaceStyle={s.trainSurface}>
-   <GameModalHeader domain="companions" title={trainId?combatCompanionDef(trainId)?.name??'':''} onClose={()=>setTrainId(null)}/>
+   <GameModalHeader domain="companions" title={trainId?contentText(language,combatCompanionDef(trainId)?.name)||'':''} onClose={()=>setTrainId(null)}/>
    {trainId?<ScrollView contentContainerStyle={s.trainBody} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     <CompanionTrainingV50Panel key={trainId} state={state} now={now} onCommand={onCommand} initialSelection={trainId} showPicker={false} onNavigateSource={source=>{setTrainId(null);if(source.kind==='companion'){if(source.section==='Sanctuary')setPage('Sanctuary');return;}onNavigateSource?.(source);}}/>
    </ScrollView>:null}
@@ -268,12 +269,12 @@ type Entry={def:CompanionDefinition;owned:boolean;power:number;level:number;canT
 function CompanionCard({entry,width,C,s,h,language,onPress}:{entry:Entry;width:number;C:ThemeColors;s:Styles;h:Hub;language:ReturnType<typeof useGameLanguage>;onPress:()=>void}){
  const {def,owned}=entry,art=companionArtSource(def.id),rarity=companionRarityBorder(def.rarity,C.dark),roleTone=companionRoleTone(def.role,C);
  const sub=owned?h('Level')+' '+entry.level:entry.ready?h('Ready to recruit'):entry.ratio>=0?h('{pct}% found',{pct:Math.round(entry.ratio*100)}):companionContent(language,def.origin.name);
- const a11y=[def.name,companionLabel(language,def.role),sub,entry.canTrain?h('Can train'):''].filter(Boolean).join(' · ');
+ const a11y=[contentText(language,def.name),companionLabel(language,def.role),sub,entry.canTrain?h('Can train'):''].filter(Boolean).join(' · ');
  return <Pressable accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress} style={({pressed})=>[s.card,{width},entry.ready&&{borderColor:C.special},pressed&&s.pressed]}>
   <Text style={[s.cardRole,{color:roleTone}]}>{ROLE_GLYPH[def.role as Role]??'•'}</Text>
   {entry.canTrain||entry.ready?<View style={[s.cardDot,{backgroundColor:entry.ready?C.special:C.good}]}/>:null}
   <View style={!owned&&!entry.ready?s.cardLocked:null}>{art?<Image source={art} resizeMode="contain" style={s.cardArt}/>:<View style={s.cardArt}/>}</View>
-  <Text style={s.cardName} numberOfLines={2}>{def.name}</Text>
+  <Text style={s.cardName} numberOfLines={2}>{contentText(language,def.name)}</Text>
   <Text style={[s.cardSub,entry.ready&&{color:C.special}]} numberOfLines={1}>{sub}</Text>
   <View style={[s.cardRarity,{backgroundColor:rarity}]}/>
  </Pressable>;
@@ -326,13 +327,13 @@ function CompanionSheet({id,state,models,power,busy,error,s,C,h,language,reduceM
   </>;
  })();
  return <GameModalSurface visible={!!model} onClose={onClose} reduceMotion={reduceMotion} surfaceStyle={{maxHeight:height*.9}}>
-  <GameModalHeader domain="companions" title={model?.def.name??''} onClose={onClose}/>
+  <GameModalHeader domain="companions" title={contentText(language,model?.def.name)||''} onClose={onClose}/>
   {body}
  </GameModalSurface>;
 }
 
 function AscensionMoment({moment,s,C,h,reduceMotion,onClose,onTrain}:{moment:Ascension|null;s:Styles;C:ThemeColors;h:Hub;reduceMotion:boolean;onClose:()=>void;onTrain:(id:string)=>void}){
- const scale=useRef(new Animated.Value(1)).current,def=moment?combatCompanionDef(moment.id):undefined,art=moment?companionArtSource(moment.id):undefined;
+ const language=useGameLanguage(),scale=useRef(new Animated.Value(1)).current,def=moment?combatCompanionDef(moment.id):undefined,art=moment?companionArtSource(moment.id):undefined;
  useEffect(()=>{
   if(!moment||reduceMotion){scale.setValue(1);return;}
   scale.setValue(.82);Animated.spring(scale,{toValue:1,friction:6,tension:70,useNativeDriver:true}).start();
@@ -346,7 +347,7 @@ function AscensionMoment({moment,s,C,h,reduceMotion,onClose,onTrain}:{moment:Asc
    <Text style={s.momentKicker}>{h('Ascension complete')}</Text>
    <Text accessibilityRole="header" style={s.momentTitle}>{h('Tier {tier}',{tier:moment.tier})}</Text>
    <Animated.View style={[s.momentArtWrap,{transform:[{scale}]}]}>{art?<Image source={art} resizeMode="contain" style={s.momentArt}/>:null}</Animated.View>
-   <Text style={s.momentName}>{def.name}</Text>
+   <Text style={s.momentName}>{contentText(language,def.name)}</Text>
    <View style={s.momentStats}>
     <View style={s.momentStat}><Text style={s.statLabel}>{h('Level cap')}</Text><Text style={s.statValue}>{moment.fromCap} → <Text style={{color:C.good}}>{moment.toCap}</Text></Text></View>
     <View style={s.momentStat}><Text style={s.statLabel}>{h('Tier')}</Text><Text style={s.statValue}>{moment.tier}/3</Text></View>

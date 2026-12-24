@@ -193,7 +193,7 @@ export function CoopRunOverview({language,run,combatMarks,myVotedNodeId,selfVote
   // Solo runs reveal their server-authored replay after node settlement.
   // Never play the previous room's lastCombat while the new fight is pending.
   const awaitingCombatPlayback=inCombat&&(run.mode==='qmode'?!!run.selectedNodeId&&run.lastCombat?.nodeId!==run.selectedNodeId:!run.pendingCombat?.cues.length);
-  const combatName=enteringCombat?(entryCombatKind==='boss'?st('FINAL BOSS'):st('DUNGEON COMBAT')):dungeonEnemyDisplayName(run.bossMechanic?.telegraph?.bossName??(run.pendingCombat??run.lastCombat)?.combatants?.find(member=>member.boss)?.name??st('DUNGEON COMBAT'));
+  const combatName=enteringCombat?(entryCombatKind==='boss'?st('FINAL BOSS'):st('DUNGEON COMBAT')):contentText(language,dungeonEnemyDisplayName(run.bossMechanic?.telegraph?.bossName??(run.pendingCombat??run.lastCombat)?.combatants?.find(member=>member.boss)?.name??st('DUNGEON COMBAT')));
   // Do not derive music from elapsed time, phases, or unrelated stale replay data.
   const pendingPresentation=enteringCombat||awaitingCombatPlayback;
   const activeBoss=pendingPresentation?undefined:(run.pendingCombat??run.lastCombat)?.combatants?.find(member=>member.boss);
@@ -310,7 +310,7 @@ export function CoopRunOverview({language,run,combatMarks,myVotedNodeId,selfVote
      <View style={s.companionDetailRow}>
       <View style={s.companionDetailPortrait}>{companionPortrait?<Image source={companionPortrait} resizeMode="contain" style={s.companionDetailArt}/>:<UiIcon name="companions" size={40}/>}</View>
       <View style={s.grow}>
-       <Text style={s.title}>{companionInfo.name}</Text>
+       <Text style={s.title}>{contentText(language,companionInfo.name)}</Text>
        <Text style={s.copy}>{companionSlot.echo?st('Frozen Echo companion'):st('Party companion')} · {t(language,('coopUi.'+companionInfo.role) as 'coopUi.tank'|'coopUi.damage'|'coopUi.support')}</Text>
        {companionSlot.echo?<Text style={s.companionDetailNote}>{st('Echo companions use the published snapshot.')}</Text>:null}
       </View>

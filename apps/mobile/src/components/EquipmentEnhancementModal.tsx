@@ -123,12 +123,12 @@ export function EquipmentEnhancementModal({visible,state,itemId,onClose,onUpgrad
   const totalChancePct=Math.round(quote.successChance*100),pityPct=enhancementPityBonusPct(enhancement.failures),baseChancePct=Math.max(0,totalChancePct-pityPct);
   const missingText=(name:string,count:number)=>contentText(language,'Missing {count} {item}',{count:formatLocalizedNumber(language,count),item:contentText(language,name)});
   const unavailable=quote.maxed?gt("All regional improvements are complete"):gold<quote.gold?missingText('Gold',quote.gold-gold):dust<quote.dust?missingText('Tempering Dust',quote.dust-dust):cores<quote.cores?missingText('Tempering Cores',quote.cores-cores):missingMaterial?missingText(localizedItemName(language,missingMaterial.itemId),missingMaterial.quantity-combinedQuantity(state,missingMaterial.itemId)):'';
-  const ownedGems=useMemo(()=>ITEMS.filter(entry=>entry.type==='gem'&&gemSocketAvailable(entry.id)&&combinedQuantity(state,entry.id)>0).sort((a,b)=>(b.gemTier??0)-(a.gemTier??0)||a.name.localeCompare(b.name)),[state]);
+  const ownedGems=useMemo(()=>ITEMS.filter(entry=>entry.type==='gem'&&gemSocketAvailable(entry.id)&&combinedQuantity(state,entry.id)>0).sort((a,b)=>(b.gemTier??0)-(a.gemTier??0)||contentText(language,a.name).localeCompare(contentText(language,b.name),language)),[state,language]);
   const recommendations=useMemo(()=>recommendedEffectFamiliesV1(state,state.character!.classId),[state]),recommendationRank=new Map(recommendations.map((row,index)=>[row.family.familyId,index]));
   const statGems=ownedGems.filter(gem=>gemSocketKind(gem.id)==='stat');
   const effectGems=ownedGems.filter(gem=>gemSocketKind(gem.id)==='effect').sort((a,b)=>{
     const af=a.gemFamilyId?recommendationRank.get(a.gemFamilyId)??999:999,bf=b.gemFamilyId?recommendationRank.get(b.gemFamilyId)??999:999;
-    return af-bf||(b.gemTier??0)-(a.gemTier??0)||a.name.localeCompare(b.name);
+    return af-bf||(b.gemTier??0)-(a.gemTier??0)||contentText(language,a.name).localeCompare(contentText(language,b.name),language);
   });
   useEffect(()=>{setConfirmRisk(false);setRiskApprovedTarget(null);setPendingGemAction(null);setGemPickerOpen(false);setSelectedGemId(null)},[itemId,enhancement.rank,tab,visible]);
   const run=async(action:Action)=>{if(busy)return;setBusy(true);setFeedback(null);setActionError(null);try{await action()}catch(error){setActionError(gameErrorText(language,error,"The action could not be completed."))}finally{setBusy(false)}};
@@ -190,14 +190,14 @@ export function EquipmentEnhancementModal({visible,state,itemId,onClose,onUpgrad
           <View style={s.compactSectionRow}><Text style={s.section}>{gt("Required materials")}</Text><Text style={[s.compactStatus,canUpgrade?s.ready:s.missing]}>{canUpgrade?gt("Ready"):gt("Missing materials")}</Text></View>
           <View style={s.compactCostGrid}>{materialCosts.map(cost=><View key={cost.id} style={[s.compactCostTile,cost.owned<cost.needed&&s.compactCostMissing]}>
             {cost.id==='gold'?<View style={s.compactGoldArt}><GoldIcon size={22}/></View>:<ItemArtwork itemId={cost.id} size={30}/>}
-            <View style={s.flex}><Text numberOfLines={1} style={s.compactCostName}>{cost.name}</Text><Text style={[s.compactCostCount,cost.owned<cost.needed&&s.missing]}>{cost.owned.toLocaleString()+' / '+cost.needed.toLocaleString()}</Text></View>
+            <View style={s.flex}><Text numberOfLines={1} style={s.compactCostName}>{contentText(language,cost.name)}</Text><Text style={[s.compactCostCount,cost.owned<cost.needed&&s.missing]}>{cost.owned.toLocaleString()+' / '+cost.needed.toLocaleString()}</Text></View>
           </View>)}</View>
           <Pressable accessibilityRole="button" accessibilityState={{expanded:showDetails}} onPress={()=>setShowDetails(value=>!value)} style={s.detailToggle}><Text style={s.detailToggleText}>{showDetails?gt("Hide details"):gt("Full cost & odds")}</Text><Text style={s.detailToggleMark}>{showDetails?'−':'+'}</Text></Pressable>
           {showDetails?<View style={s.compactDetails}>
             <View style={s.chanceHead}><Text style={s.section}>{gt("Success chance")}</Text><Text style={s.chanceValue}>{totalChancePct+'%'}</Text></View>
             <View style={s.track}><View style={[s.trackBase,{width:baseChancePct+'%'}]}/>{pityPct>0?<View style={[s.trackPity,{left:baseChancePct+'%',width:pityPct+'%'}]}/>:null}</View>
             <Text style={s.rule}>{gt("A failed tempering consumes its cost but never lowers your rank. Each miss improves the next chance, up to +10%.")}</Text>
-            {decision.set?<Text style={s.rule}>{contentText(language,decision.set.tier)+' · '+decision.set.name+' · '+decision.set.equippedPieces+'/'+decision.set.totalPieces+' '+gt("equipped")}</Text>:null}
+            {decision.set?<Text style={s.rule}>{contentText(language,decision.set.tier)+' · '+contentText(language,decision.set.name)+' · '+decision.set.equippedPieces+'/'+decision.set.totalPieces+' '+gt("equipped")}</Text>:null}
           </View>:null}
           {confirmRisk?<View style={s.risk}><Text style={s.riskTitle}>{gt("FINAL IMPROVEMENT")}</Text><Text style={s.riskText}>{gt("Confirm spending these materials at {percent}% success.",{percent:totalChancePct})}</Text></View>:null}
         </>}

@@ -1,4 +1,4 @@
-import {gapText} from './gap-fill';
+import {gapText,properName} from './gap-fill';
 import {idText} from './indonesian';
 import {portuguese} from './pt-br';
 import type {Language} from './languages';
@@ -1393,25 +1393,25 @@ export function companionAttentionText(language:Language,summary:{expeditionClai
 
 /** Canonical progress messages remain unchanged in state so language switches are immediate. */
 export function companionMessage(language:Language,message:string):string{
- const t=companionTranslator(language);
+ const t=companionTranslator(language),shown=(name:string)=>properName(language,name);
  const divider=message.indexOf(' · ');
  if(divider>=0&&['TRAINING COMPLETE','ASCENSION COMPLETE','PRESTIGE MASTERY COMPLETE','BOND REWARD CLAIMED','TECHNIQUE UPDATED','NEW COMPANION'].includes(message.slice(0,divider))){
   return companionLabel(language,message.slice(0,divider))+' · '+companionMessage(language,message.slice(divider+3));
  }
  let match=/^(.*) reached Level (\d+)\.$/.exec(message);
- if(match)return t('{name} reached Level {level}.',{name:match[1],level:match[2]});
+ if(match)return t('{name} reached Level {level}.',{name:shown(match[1]),level:match[2]});
  match=/^(.*) reached Tier (\d+)\.(?: Level cap (\d+) is now available\.)?$/.exec(message);
- if(match)return t('{name} reached Tier {tier}.',{name:match[1],tier:match[2]})+(match[3]?' '+t('Level cap {cap} is now available.',{cap:match[3]}):'');
+ if(match)return t('{name} reached Tier {tier}.',{name:shown(match[1]),tier:match[2]})+(match[3]?' '+t('Level cap {cap} is now available.',{cap:match[3]}):'');
  match=/^(.*) reached its final mastery milestone\.$/.exec(message);
- if(match)return t('{name} reached its final mastery milestone.',{name:match[1]});
+ if(match)return t('{name} reached its final mastery milestone.',{name:shown(match[1])});
  match=/^(.*?)(?:'s)? combat choice is ready\.$/.exec(message);
- if(match)return t("{name}'s combat choice is ready.",{name:match[1]});
+ if(match)return t("{name}'s combat choice is ready.",{name:shown(match[1])});
  match=/^(.*) · Bond (\d+) · (.*)\.$/.exec(message);
- if(match){const essence=/^(\d+) Essence$/.exec(match[3]);return t('{name} · Bond {level} · {reward}.',{name:match[1],level:match[2],reward:essence?essence[1]+' × '+t('Essence'):companionLabel(language,match[3])});}
+ if(match){const essence=/^(\d+) Essence$/.exec(match[3]);return t('{name} · Bond {level} · {reward}.',{name:shown(match[1]),level:match[2],reward:essence?essence[1]+' × '+t('Essence'):companionLabel(language,match[3])});}
  const recruited=/^(.*) joined your permanent roster\.$/.exec(message);
- if(recruited)return t('{value0} joined your permanent roster.',{value0:recruited[1]});
+ if(recruited)return t('{value0} joined your permanent roster.',{value0:shown(recruited[1])});
  const technique=/^TECHNIQUE READY · (.*)'s signature technique is active\.$/.exec(message);
- if(technique){const row=gapText(language,"TECHNIQUE READY · {name}'s signature technique is active.");if(row!==undefined)return row.replace('{name}',technique[1]);}
+ if(technique){const row=gapText(language,"TECHNIQUE READY · {name}'s signature technique is active.");if(row!==undefined)return row.replace('{name}',shown(technique[1]));}
  const content=companionContent(language,message);
  return content!==message||Object.prototype.hasOwnProperty.call(companionTranslationRows,message)?content:companionError(language,message);
 }
@@ -1446,7 +1446,7 @@ function companionContentBase(language:Language,value:string):string{
  if(combat!==undefined)return combat;
  for(const {key,names,pattern} of contentPatterns){
   const match=pattern.exec(value);
-  if(match)return translateCompanion(language,key,Object.fromEntries(names.map((name,index)=>[name,match[index+1]])));
+  if(match)return translateCompanion(language,key,Object.fromEntries(names.map((name,index)=>[name,properName(language,match[index+1])])));
  }
  return companionLabel(language,value);
 }

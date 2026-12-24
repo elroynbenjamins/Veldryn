@@ -42,6 +42,7 @@ import {normalizeActivityQueue,activityQueueCrossRegionAllowed,activityQueueCapa
 import {activateDailySupplyBoost,claimDailySupplies,DAILY_SUPPLY_BOOST_TYPES,dailySupplyBoostLabel} from './daily-supplies';
 import {bulkSalvageSelected,bulkSellSelected,bulkTransferSelected} from './inventory-bulk';
 import {applyBulkInventoryProtection} from './inventory-protection-bulk';
+import {isWorldChatPreference} from './world-chat-visibility';
 import {normalizeChatEmoteTrayIds,CHAT_EMOTE_TRAY_SIZE} from './chat-emotes';
 import {advanceForgeSupply,cancelEquipmentCraft,claimAllReadyEquipmentCrafts,claimEquipmentCraft,claimForgeJob,moveWaitingEquipmentCraft,startEquipmentCraft,startGemCombine,startGemRefinement,timedEquipmentRecipe} from './equipment-crafting-queue';
 import {migrateGemPouch,sellPouchGem,upgradeGemPouch} from './gem-pouch';
@@ -166,7 +167,7 @@ export function validateSettingsPatch(value:unknown):SettingsPatch{
    case 'reduceMotion':case 'stopCombatWhenOutOfFood':case 'autoTravelQueuedActivities':case 'autoJoinWorldChat':valid=typeof v==='boolean';break;
    case 'textScale':valid=[1,1.15,1.3,1.5].some(n=>n===v);break;
    case 'autoEatThresholdPct':valid=[20,40,60,80].some(n=>n===v);break;
-   case 'defaultWorldChat':valid=[1,2,3,4].some(n=>n===v);break;
+   case 'defaultWorldChat':valid=isWorldChatPreference(v);break;
    case 'chatDockLines':valid=[1,2,3].some(n=>n===v);break;
    case 'chatEmoteTrayIds':valid=Array.isArray(v)&&(v.length===0||v.length===CHAT_EMOTE_TRAY_SIZE)&&normalizeChatEmoteTrayIds(v).length===v.length;break;
    case 'quickNavDestinations':validateShortcutSelection(v);valid=true;break;
@@ -191,7 +192,7 @@ export function validateGameSettings(value:unknown):GameState['settings']{
  oneOf(result.language,SUPPORTED_LANGUAGES);oneOf(result.numberMode,['abbreviated','exact']);oneOf(result.uiTheme??'obsidian',['obsidian','onyx','ember','ivory']);
  if(![1,1.15,1.3,1.5].includes(result.textScale)||!Number.isFinite(result.autoEatThresholdPct)||result.autoEatThresholdPct<0||result.autoEatThresholdPct>100)throw new Error('invalid_settings');
  for(const key of ['reduceMotion','stopCombatWhenOutOfFood','autoTravelQueuedActivities','autoJoinWorldChat'] as const)if(typeof result[key]!=='boolean')throw new Error('invalid_settings');
- if(![1,2,3,4].includes(result.defaultWorldChat??0)||![1,2,3].includes(result.chatDockLines??0)||!Array.isArray(result.quickNavDestinations)||result.quickNavDestinations.length>8||result.quickNavDestinations.some(id=>!QUICK_NAV_DESTINATIONS.some(destination=>destination===id)&&!['Home','Character','Skills','World','Inventory','More','Account','Empty','ResourceCodex','Activity','Forge','Pets','Collections','Events'].includes(id)))throw new Error('invalid_settings');
+ if(!isWorldChatPreference(result.defaultWorldChat)||![1,2,3].includes(result.chatDockLines??0)||!Array.isArray(result.quickNavDestinations)||result.quickNavDestinations.length>8||result.quickNavDestinations.some(id=>!QUICK_NAV_DESTINATIONS.some(destination=>destination===id)&&!['Home','Character','Skills','World','Inventory','More','Account','Empty','ResourceCodex','Activity','Forge','Pets','Collections','Events'].includes(id)))throw new Error('invalid_settings');
  result.quickNavDestinations=normalizeQuickNavDestinations(result.quickNavDestinations);
  const favoriteItemIds=result.favoriteItemIds,lockedItemIds=result.lockedItemIds,seenItemIds=result.seenItemIds,chatEmoteTrayIds=result.chatEmoteTrayIds;
  if(!Array.isArray(chatEmoteTrayIds)||(chatEmoteTrayIds.length!==0&&chatEmoteTrayIds.length!==CHAT_EMOTE_TRAY_SIZE)||normalizeChatEmoteTrayIds(chatEmoteTrayIds).length!==chatEmoteTrayIds.length)throw new Error('invalid_settings');
@@ -218,7 +219,7 @@ export function settingsForOnlineCommand(value:GameState['settings']):GameState[
  if(![1,1.15,1.3,1.5].includes(projected.textScale))projected.textScale=defaults.textScale;
  if(!Number.isFinite(projected.autoEatThresholdPct)||projected.autoEatThresholdPct<0||projected.autoEatThresholdPct>100)projected.autoEatThresholdPct=defaults.autoEatThresholdPct;
  for(const key of ['reduceMotion','stopCombatWhenOutOfFood','autoTravelQueuedActivities','autoJoinWorldChat'] as const)if(typeof projected[key]!=='boolean')projected[key]=defaults[key]??false;
- if(![1,2,3,4].includes(projected.defaultWorldChat??0))projected.defaultWorldChat=defaults.defaultWorldChat;
+ if(!isWorldChatPreference(projected.defaultWorldChat))projected.defaultWorldChat=defaults.defaultWorldChat;
  if(![1,2,3].includes(projected.chatDockLines??0))projected.chatDockLines=defaults.chatDockLines;
  projected.quickNavDestinations=normalizeQuickNavDestinations(projected.quickNavDestinations);
  const cleanIds=(ids:unknown,max:number)=>Array.isArray(ids)?[...new Set(ids.filter((id):id is string=>typeof id==='string'&&id.length>0&&id.length<=120))].slice(-max):[];

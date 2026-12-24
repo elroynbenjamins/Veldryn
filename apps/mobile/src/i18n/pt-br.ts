@@ -7972,7 +7972,7 @@ export const PT_BR_ROWS:Readonly<Record<string,string>>={
   "Muster & Rally": "Convocação e Mobilização",
   "Track your daily effort and weekly Guild Rally progress.": "Acompanhe seu esforço diário e o progresso semanal da Mobilização da guilda.",
   "Qualifying activity earns daily points and Rally Marks. The full guide explains thresholds and milestones.": "Atividades válidas rendem pontos diários e Marcas de Mobilização. O guia completo explica requisitos e marcos.",
-  "English": "Português",
+  "English": "Inglês",
   "Team: 1 Tank · 2 Damage · 1 Support. Loadout locks at ready check.": "Equipe: 1 Tanque · 2 Dano · 1 Suporte. A predefinição trava na checagem de prontidão.",
   "READY CHECK · {seconds}s": "PRONTIDÃO · {seconds}s",
   "{ready}/4 ready": "{ready}/4 prontos",

@@ -38,7 +38,7 @@ export function EventStartPopup({runtime,reduceMotion,onOpen,onClose}:{runtime:L
    <View style={s.rewardRow}>{visuals.commonCurrencyIcon?<Image source={visuals.commonCurrencyIcon} style={s.currencyIcon}/>:null}<View style={s.flex}><Text style={s.rewardTitle}>{gl(definition?.currencyName??'Event currency')}</Text><Text style={s.rewardCopy}>{gt('Earned automatically from eligible play')}</Text></View>{visuals.prestigeCurrencyIcon?<Image source={visuals.prestigeCurrencyIcon} style={s.currencyIcon}/>:null}</View>
   </View>
   </ScrollView>
-  <View style={[s.actions,stackActions&&s.actionsStack]}><View style={stackActions?s.fullWidth:s.flex}><GameButton title={gt('Open {event}',{event:definition?.name??runtime.eventId})} onPress={onOpen}/></View><GameButton title={gt('Not now')} tone="secondary" onPress={onClose}/></View>
+  <View style={[s.actions,stackActions&&s.actionsStack]}><View style={stackActions?s.fullWidth:s.flex}><GameButton title={gt('Open {event}',{event:contentText(language,definition?.name??runtime.eventId)})} onPress={onOpen}/></View><GameButton title={gt('Not now')} tone="secondary" onPress={onClose}/></View>
  </GameModalSurface>;
 }
 

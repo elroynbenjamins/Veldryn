@@ -40,7 +40,7 @@ for(const needle of [
  "NEXT TO UNLOCK",
  "companionNextUnlockTargets",
  "hidden?'Unknown Prestige Companion':def.name",
- "hidden?'Unknown Prestige Companion':def.name).toLocaleLowerCase(language)",
+ "matchesName(language,hidden?'Unknown Prestige Companion':def.name,q)",
  "companionUnlockCompletion",
  "companionRarityBorder",
  "companionArtSource(def.id)",

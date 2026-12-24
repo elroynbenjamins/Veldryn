@@ -3,6 +3,8 @@ import {View,useWindowDimensions,type Animated,type ImageSourcePropType} from 'r
 import {useCosmeticMotionPolicy,useLoopProgress} from '../anim/motion';
 import {NEXT_PREMIUM_SETS,NEXT_PREMIUM_STAGE,nextPremiumStageSupported} from '../../core/next-premium-set-review';
 import {NextPremiumShowcaseReview,NextPremiumStandardBorderEffects} from './NextPremiumShowcaseReview';
+/** Callers pass only a collection id that already passed the verified-ownership selectors. */
+export {LuxeSignatureSceneEffect,LuxeEffectThumbnail} from './NextPremiumShowcaseReview';
 type Props={alternatePetSource?:ImageSourcePropType;petAccessibilityLabel?:string;portrait:ReactNode;identity:ReactNode;badges?:ReactNode;guild?:ReactNode;fallback:ReactNode;fullSet?:boolean;active?:boolean;reduceMotion?:boolean;collectionId:string;combatPower?:number;
  /** Review tooling only: an externally driven 0..1 scene clock. Never set by profile routes. */
  reviewClock?:Animated.Value};

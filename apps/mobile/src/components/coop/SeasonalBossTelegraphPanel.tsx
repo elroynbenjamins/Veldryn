@@ -1,3 +1,4 @@
+import {contentText} from '../../i18n/content-text';
 import {useEffect,useRef,useState} from 'react';
 import {Animated,Easing,Pressable,StyleSheet,Text,View} from 'react-native';
 import {useCoopStyles} from '../../theme/useCoopStyles';
@@ -32,7 +33,7 @@ export function SeasonalBossTelegraphPanel({mechanic,recap,showPlan}:{mechanic?:
    <View style={s.head}>
     <View style={s.grow}>
      <View style={s.kickerRow}><Animated.View style={[s.kickerDot,{opacity:kickerPulse}]}/><Text style={s.kicker}>{showPlan?st('FINAL BOSS'):st('BOSS OUTLOOK')}</Text></View>
-     <Text style={s.title} numberOfLines={1}>{showPlan&&telegraph?telegraph.bossName:seasonalBossDisplayName(language,mechanic.label)}</Text>
+     <Text style={s.title} numberOfLines={1}>{showPlan&&telegraph?contentText(language,telegraph.bossName):seasonalBossDisplayName(language,mechanic.label)}</Text>
     </View>
     {showPlan&&telegraph&&telegraph.phases.length>1?<Text style={s.phaseCount}>{telegraph.phases.length} {telegraph.phases.length===1?st('phase'):st('phases')}</Text>:null}
    </View>

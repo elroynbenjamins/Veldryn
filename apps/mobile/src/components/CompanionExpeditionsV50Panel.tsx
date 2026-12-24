@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {gameErrorText} from '../i18n/game-error-text';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {companionContent,companionTranslator,companionLabel,companionError} from '../i18n/companions';
@@ -163,7 +164,7 @@ export function CompanionExpeditionsV50Panel({state,now,onCommand}:{state:GameSt
     return <View key={row.assignmentId} style={[s.assignment,completed&&s.claimPanel]}>
      <View style={s.between}><View style={s.flex}><Text style={[s.eyebrow,completed&&s.good]}>{completed?t('EXPEDITION COMPLETE'):t('IN PROGRESS')}</Text><Text numberOfLines={2} style={s.itemTitle}>{def?missionName(def.id,def.name):row.missionId}</Text></View>
       {completed?<GameButton compact title={t('Claim')} loading={busy&&pendingClaim.current===row.assignmentId} disabled={busy} onPress={()=>claim(row.assignmentId)}/>:<Text style={s.timer}>{remaining(row.endsAt,now)}</Text>}</View>
-     {completed?<Text style={s.meta}>{t('Ready to claim')}</Text>:<><View style={s.progress}><View style={[s.progressFill,{width:(percentage+'%') as any}]}/></View><Text numberOfLines={1} style={s.meta}>{row.companionIds.map(id=>COMBAT_COMPANIONS.find(d=>d.id===id)?.name??id).join(' · ')}</Text></>}
+     {completed?<Text style={s.meta}>{t('Ready to claim')}</Text>:<><View style={s.progress}><View style={[s.progressFill,{width:(percentage+'%') as any}]}/></View><Text numberOfLines={1} style={s.meta}>{row.companionIds.map(id=>contentText(language,COMBAT_COMPANIONS.find(d=>d.id===id)?.name??id)).join(' · ')}</Text></>}
     </View>;
    })}
   </View>:<View style={s.quiet}><Text style={s.meta}>{t('No active expeditions.')}</Text></View>}
@@ -187,7 +188,7 @@ export function CompanionExpeditionsV50Panel({state,now,onCommand}:{state:GameSt
     <View style={s.between}><Text style={s.fieldTitle}>{t('Prepare Team')}</Text><GameButton compact tone="secondary" title={t('Choose Team')} disabled={busy} onPress={()=>setTeamPickerOpen(true)}/></View>
     <View style={s.portraitRow}>{Array.from({length:mission.maxCompanions},(_,index)=>{
       const id=safeTeam[index],def=id?COMBAT_COMPANIONS.find(item=>item.id===id):undefined;
-      return <Pressable key={id??'slot'+index} accessibilityRole="button" accessibilityLabel={def?def.name:t('Choose Team')} onPress={()=>setTeamPickerOpen(true)} style={[s.portraitBox,def&&{borderColor:companionRarityBorder(def.rarity,C.dark)}]}>
+      return <Pressable key={id??'slot'+index} accessibilityRole="button" accessibilityLabel={def?contentText(language,def.name):t('Choose Team')} onPress={()=>setTeamPickerOpen(true)} style={[s.portraitBox,def&&{borderColor:companionRarityBorder(def.rarity,C.dark)}]}>
         {id?<Image resizeMode="contain" source={companionArtSource(id)} style={s.portrait}/>:<Text style={s.emptyPortrait}>+</Text>}
       </Pressable>;
     })}<View style={s.flex}><Text style={s.meta}>{safeTeam.length}/{mission.maxCompanions} {t('selected')}</Text><Text style={[s.meta,check.ok?s.good:s.warning]} numberOfLines={2}>{check.ok?t('Team ready'):companionError(language,check.reason)}</Text></View></View>
@@ -219,9 +220,9 @@ export function CompanionExpeditionsV50Panel({state,now,onCommand}:{state:GameSt
    <View style={s.modalContent}><View style={s.between}><Text style={s.meta}>{safeTeam.length}/{mission.maxCompanions} {t('selected')} · {t('minimum')} {mission.minCompanions}</Text><Text style={s.itemTitle}>{t('Power')} {fmt(power)}</Text></View><ScrollView style={{flexShrink:1}} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.modalScroll}>
     {[...ownedIds].sort((a,b)=>Number(safeTeam.includes(b))-Number(safeTeam.includes(a))||Number(isIdle(b))-Number(isIdle(a))).map(id=>{
       const def=COMBAT_COMPANIONS.find(item=>item.id===id),selected=safeTeam.includes(id),available=isIdle(id);if(!def||!companionServerDefinition(id))return null;const affinity=COMPANION_AFFINITIES[companionAffinity(def)],memberPower=individualCompanionPower(view.owned[id]);
-      return <Pressable key={id} accessibilityRole="checkbox" accessibilityLabel={def.name+' · '+label(def.role)+' · '+t('Power')+' '+fmt(memberPower)} accessibilityState={{checked:selected,disabled:busy||(!available&&!selected)}} disabled={busy||(!available&&!selected)} onPress={()=>toggleCompanion(id)} style={({pressed})=>[s.companionRow,selected&&s.chosenCompanion,!available&&s.unavailable,pressed&&s.pressed]}>
+      return <Pressable key={id} accessibilityRole="checkbox" accessibilityLabel={contentText(language,def.name)+' · '+label(def.role)+' · '+t('Power')+' '+fmt(memberPower)} accessibilityState={{checked:selected,disabled:busy||(!available&&!selected)}} disabled={busy||(!available&&!selected)} onPress={()=>toggleCompanion(id)} style={({pressed})=>[s.companionRow,selected&&s.chosenCompanion,!available&&s.unavailable,pressed&&s.pressed]}>
        <CompanionPickerPortrait id={id} rarity={def.rarity}/>
-       <View style={s.flex}><Text style={s.itemTitle}>{def.name}</Text><Text style={s.meta}>{label(def.role)} · {affinity.glyph} {companionContent(language,affinity.label)} · {t('Lv {value0}',{value0:view.owned[id].level})}{!available?' · '+(id===equipped?t('Equipped'):t('Busy')):''}</Text></View><View style={{alignItems:'flex-end',flexShrink:0}}><Text style={s.itemTitle}>{fmt(memberPower)}</Text><Text style={selected?s.good:s.meta}>{selected?'✓':'+'}</Text></View>
+       <View style={s.flex}><Text style={s.itemTitle}>{contentText(language,def.name)}</Text><Text style={s.meta}>{label(def.role)} · {affinity.glyph} {companionContent(language,affinity.label)} · {t('Lv {value0}',{value0:view.owned[id].level})}{!available?' · '+(id===equipped?t('Equipped'):t('Busy')):''}</Text></View><View style={{alignItems:'flex-end',flexShrink:0}}><Text style={s.itemTitle}>{fmt(memberPower)}</Text><Text style={selected?s.good:s.meta}>{selected?'✓':'+'}</Text></View>
       </Pressable>;
     })}{!ownedIds.length?<Text style={s.meta}>{t('Unlock a companion to begin.')}</Text>:null}
    </ScrollView><Text style={[s.meta,check.ok?s.good:s.warning]}>{check.ok?t('Team ready'):companionError(language,check.reason)}</Text><View style={s.modalActions}><GameButton compact tone="secondary" title={t('Use suggested team')} disabled={busy||!suggestion?.ready} onPress={()=>suggestion?.ready&&setTeam(suggestion.ids)}/><GameButton title={t('Done')} disabled={busy} onPress={()=>setTeamPickerOpen(false)}/></View></View>

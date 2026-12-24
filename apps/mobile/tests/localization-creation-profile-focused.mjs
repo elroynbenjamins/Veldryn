@@ -104,7 +104,7 @@ assert.ok(source('components/ClassSkillAffinityNote.tsx').includes('language=lan
 assert.ok(source('online/useProfileExtensionDraft.ts').includes('setBioState(text.slice(0,160))'));
 assert.ok(source('components/ProfileEditor.tsx').includes("profileTitle:title.trim()||'New Adventurer'"));
 assert.ok(source('components/ProfileAudiencePreviewModal.tsx').includes('{profile.bio}'));
-assert.ok(source('components/PublicProfileScene.tsx').includes('{profile.title}'));
+assert.ok(source('components/PublicProfileScene.tsx').includes('{profileTitleText(language,profile.title)}'));
 assert.ok(source('components/ProfileShowcaseSection.tsx').includes("grid:{flexDirection:'row',flexWrap:'wrap'"));
 assert.ok(source('components/ProfileFavoriteHighlights.tsx').includes('card:{flex:1,minWidth:0,'),'Favorite skill and companion cards share one row on every screen width');
 console.log('PASS creation/profile localization: six legacy catalogs with RU/TR fallback, placeholders, class/tutorial descriptions, equipment fragments, name preservation and technical-prop boundaries');

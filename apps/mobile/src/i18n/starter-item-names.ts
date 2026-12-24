@@ -1,7 +1,8 @@
 import {withIndonesian} from './indonesian';
 import {idText} from './indonesian';
 import type {Language} from './languages';
-import {gapText} from './gap-fill';
+import {gapRow,gapText} from './gap-fill';
+import {gearName} from './gear-names';
 import {ITEMS,itemDef} from '../content/items';
 import {germanCoverageText} from './german-coverage';
 import {expandedItemNamesA} from './expanded-item-names-a';
@@ -442,6 +443,9 @@ export function localizedItemName(language:Language,itemId:string):string{
  if(language==='en')return item.name;
  const known=language==='id'?idText(item.name):row&&row.en===item.name?row[language]:language==='de'?germanCoverageText(item.name):undefined;
  if(known!==undefined&&known!==item.name)return known;
+ // A name with a row of its own keeps it; every other gear name is put together from its theme and item type.
+ const gear=item.type==='gear'?gapRow(language,item.name)??gearName(language,item.name):undefined;
+ if(gear!==undefined)return gear;
  const taught=blueprintItemIds.get(itemId),blueprint=taught?gapText(language,'{name} Blueprint'):undefined;
  return taught&&blueprint?blueprint.replace('{name}',localizedItemName(language,taught)):gapText(language,item.name)??item.name;
 }

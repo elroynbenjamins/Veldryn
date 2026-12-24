@@ -1,3 +1,4 @@
+import {properName} from './gap-fill';
 import {idText} from './indonesian';
 import {portuguese} from './pt-br';
 import type {Language} from './languages';
@@ -1790,6 +1791,10 @@ const templates=(Object.keys(accountTranslationRows) as AccountKey[]).filter(key
   return {key,names,pattern:new RegExp('^'+parts.join('')+'$')};
 });
 
+/** Templates whose {name} is a character: what a player typed stays as it is, even when it is also the name of a monster. */
+const CHARACTER_TEMPLATES:ReadonlySet<string>=new Set(['Character: {name} · {save}','Banked +2h {boost} on {name}.','{count} banked boost charges on {name}','{name} · monthly','{name} · permanent','Show {name} bonuses','Hide {name} bonuses',
+ '{name} · activate one banked boost at a time. Its timer runs only while matching activity is being completed, including eligible offline settlement.','{name} · Boost timers run only during matching activities, including eligible offline progress.']);
+
 /** Only call for application-owned presentation strings, never player-authored text. */
 function accountTextBase(language:Language,text:string,params?:Record<string,string|number>):string{
   if(Object.prototype.hasOwnProperty.call(accountTranslationRows,text))return accountT(language,text as AccountKey,params);
@@ -1805,8 +1810,8 @@ function accountTextBase(language:Language,text:string,params?:Record<string,str
     .replace(/^(Reach character level \d+ · 1) level remaining\./,'$1 levels remaining.');
   for(const {key,names,pattern} of templates){
     const match=pattern.exec(normalized);if(!match)continue;
-    const values=Object.fromEntries(names.map((name,index)=>[name,match[index+1]]));
-    // These core templates contain known UI labels; names and other captures stay verbatim.
+    const values=Object.fromEntries(names.map((name,index)=>[name,CHARACTER_TEMPLATES.has(key)?match[index+1]:properName(language,match[index+1])]));
+    // These core templates contain known UI labels; captures that are no name of the game stay verbatim.
     for(const name of ['boost','source'])if(values[name])values[name]=accountText(language,values[name]);
     if(key==='Collection · {target}')values.target=accountText(language,values.target);
     return accountT(language,key,values);

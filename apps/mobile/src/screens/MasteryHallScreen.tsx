@@ -55,7 +55,7 @@ export function MasteryHallScreen({state,onOpenSkill,onNavigate,onProfile}:{stat
  const summary=useMemo(()=>masteryBrowserSummary(rows),[rows]);
  const groups=useMemo(()=>track==='family'?[]:masteryBrowserGroups(rows),[rows,track]);
  const regions=useMemo(()=>masteryBrowserRegions(rows),[rows]);
- const visible=useMemo(()=>masteryBrowserFiltered(rows,{query,groupId:group,regionId:region,status,sort}),[rows,query,group,region,status,sort]);
+ const visible=useMemo(()=>masteryBrowserFiltered(rows,{query,groupId:group,regionId:region,status,sort,shown:text=>contentText(language,text)}),[rows,query,group,region,status,sort,language]);
  const recommended=useMemo(()=>masteryBrowserRecommendation(rows),[rows]);
  const filtered=!!group||!!region||status!=='all'||sort!=='rank';
 

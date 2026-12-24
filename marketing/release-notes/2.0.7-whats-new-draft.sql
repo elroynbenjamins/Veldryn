@@ -1,0 +1,150 @@
+-- Veldryn 2.0.7: UNPUBLISHED release-note data draft, not a schema migration.
+-- Manual release-manager application after checking the final signed build and
+-- production feature scope against docs/operations/2.0.7-rollout.md. Never publish by running this file.
+-- No app_release_policy, grants, RLS or gameplay changes.
+BEGIN;
+LOCK TABLE public.app_release_notes IN SHARE ROW EXCLUSIVE MODE;
+DO $guard$
+BEGIN
+ IF EXISTS (SELECT 1 FROM public.app_release_notes
+  WHERE platform IN ('android','ios') AND version='2.0.7' AND is_published=true)
+ THEN RAISE EXCEPTION 'Refusing to overwrite published 2.0.7 release notes'; END IF;
+END $guard$;
+INSERT INTO public.app_release_notes
+ (platform,version,title,highlights,published_at,is_published,updated_at)
+SELECT platform,'2.0.7','Frostmarch & Leaderboards',
+ $notes$[
+ "Frostmarch: the third dungeon is open. Fight the Bellbeast and the Cantor across three tiers. You need character level 45 and a victory over the Sand Tyrant.",
+ "Leaderboards open at character level 10: 26 boards for your account, professions, dungeons and guilds, with a top three and the players around you.",
+ "Every text in the game is now translated in nine languages. Indonesian, Brazilian Portuguese and Simplified Chinese are new.",
+ "Gems: your equipment shows the bonus each gem rolled. Spend a second gem of the same kind to reroll and keep the better result.",
+ "Companion missions now ask for a role or an affinity, and Home tells you when a scouting report is waiting.",
+ "Chat has French, Indonesian and World channels next to English and Spanish. Choose your default channel in Settings.",
+ "Dungeons start in one step. Tap a role slot to see only allies who can fill it, then launch.",
+ "Economy: surplus materials drop less often, while enhancement and potions cost more. Potions and tonics now also work from your bank.",
+ {
+  "kind": "detailed-patch-notes-v1",
+  "sections": [
+   {
+    "category": "Loot & Drop Rates",
+    "entries": [
+     "Oathglass Shard, Ironwood Fang and Glassbound Core drop about half as often. Thorn Sap, Sunscale Bloom and Scorpion Venom drop about 40-50% less often.",
+     "Gloam Dust and Oathglass Fragment drop about 65% less often. Both have new uses in Alchemy.",
+     "Wisp Dust from Echo Bats, Gloam Mites and Lantern Wretches: chance halved, and always 1 instead of 1-2.",
+     "Tempering Dust from bosses: 8-14 → 3-6. Ordinary monsters drop it about 40-55% less often.",
+     "Dungeon chests only give weapons that one of your characters can use."
+    ]
+   },
+   {
+    "category": "Economy & Gold",
+    "entries": [
+     "Enhancement now costs more materials before the rarity multiplier. Tempering Dust for ranks 1-4: 6/14/28/48 → 10/22/40/68. Tempering Cores: 0/1/2/4 → 0/2/3/6.",
+     "Gem Dust for merging gems: Polished to Refined 5 → 8, Refined to Flawless 15 → 24, Flawless to Radiant 40 → 60.",
+     "Sell prices: Glassbound Core 540 → 360 Gold, Oathglass Shard 85 → 55 Gold, Oathglass Fragment 50 → 30 Gold.",
+     "Supporter can now be bought for 3 months (about 17% off) or 6 months (about 33% off) as well as monthly."
+    ]
+   },
+   {
+    "category": "Combat & Skills",
+    "entries": [
+     "The Frost Wyrm is balanced around gear you can craft in the Forge.",
+     "Heals from talents, gems and lifesteal show under their own name in the story boss log.",
+     "Fixed a wrong value that gave one Shadowblade specialization far too much evasion."
+    ]
+   },
+   {
+    "category": "Crafting & Gathering",
+    "entries": [
+     "Potions and tonics need about 50% more herbs and give about 40% more Alchemy XP.",
+     "Every potion and tonic now also needs one resin of its tier: Verdant Binding Resin, Ironwood Binding Resin or Dune Binding Resin.",
+     "Tonics need 4 Tempering Dust instead of 2. Tier 2 tonics also need Gloam Dust.",
+     "Verdant Binding Resin no longer needs Moss Fiber. The bulk recipe is gone; a batch you already started still finishes.",
+     "Equipment recipes use twice as much Wisp Polish.",
+     "Three new Alchemy recipes turn spare Asterfall essences into Sunscar Botanical Essence, a Tempering Core or Gem Dust.",
+     "Crafting and gathering now earn Muster points for every activity you collect, so you can reach Rally Marks without combat."
+    ]
+   },
+   {
+    "category": "Equipment & Companions",
+    "entries": [
+     "You can see how a craft's stats rolled: every bonus shows how close it came to the best possible roll.",
+     "Gems show their name, grade and rolled bonus. A reroll uses one identical gem and keeps the higher roll, up to 120%.",
+     "New Gem Merge section in the Enchanting Refinery: choose an amount and see the cost and chance of success first.",
+     "Effect gems explain in plain words what wearing two or three of them unlocks.",
+     "Companion missions and contracts can require a role or an affinity. Longer missions ask for more; the short starter mission stays open to everyone.",
+     "Workshop weapon previews show the stats you really get.",
+     "Potions and tonics work straight from your bank when your bag has none."
+    ]
+   },
+   {
+    "category": "Content & Events",
+    "entries": [
+     "Frostmarch opens at character level 45 after you defeat the Sand Tyrant, the chapter boss of Sunscar. Tier I is tuned so every combination of classes can clear it.",
+     "The Sand Tyrant fight has its own sandstorm replay.",
+     "Leaderboards: 8 account boards, 12 profession boards, 3 dungeon boards and 3 guild boards. Dungeon boards let you choose the dungeon and tier.",
+     "The leader of a guild can be replaced after 10 days without activity instead of 21."
+    ]
+   },
+   {
+    "category": "UI & Quality of Life",
+    "entries": [
+     "All texts are translated in German, Spanish, Dutch, Italian, French, Russian, Turkish, Indonesian and Brazilian Portuguese. Simplified Chinese was added.",
+     "Home shows a reminder when a scouting report is ready to collect.",
+     "The Prepare step before a dungeon is gone. Role slots filter your allies by Tank, Damage or Support.",
+     "The scouting guide names the place your companion explores, and the World screen tells you when a new route is within reach.",
+     "Chat: French, Indonesian and World channels, and 25 → 40 recent messages in world and party chat.",
+     "The Raid leaderboard shows each member's share as a bar next to the damage.",
+     "Profile editor: Preview and Collapse sit together at the top.",
+     "Petal Waltz and Thunder Pulse from the Sakura and Stormforged Luxe sets can be chosen as effects on other scenes.",
+     "Gear on a profile shows its tier, quality, base stats and set bonuses.",
+     "Guild Focus has a progress ring, and guild discovery shows your invitations and applications first.",
+     "Dungeon chests can be bought one at a time or all at once.",
+     "Many screens fit small phones better, and guild names are readable in the light theme."
+    ]
+   },
+   {
+    "category": "Server & Performance",
+    "entries": [
+     "Less waiting for scouting, events and social badges, with fewer requests in the background.",
+     "Collecting a long hunt with a goal takes less work on the server."
+    ]
+   },
+   {
+    "category": "Bug Fixes",
+    "entries": [
+     "Fixed players being signed out because the clock of their device was wrong.",
+     "Fixed saved hunts that blocked collecting, stopping, crafting and equipping.",
+     "Fixed dungeon runs that got stuck after a healing potion.",
+     "Fixed completed Weekly Orders that stopped every new activity.",
+     "Fixed a scouting trip of one character blocking your other characters.",
+     "Fixed the Guild screen closing with an error, and a Donate button in the guild bank that stayed disabled.",
+     "Fixed Equip set for Luxe sets. Your current pet stays with you.",
+     "Fixed Collect all in events when only repeat rewards were left.",
+     "Fixed the quest board following the clock of your device instead of the game's.",
+     "Fixed Google Play purchases that could not be confirmed at once: the game now tries again by itself.",
+     "Fixed equipment from regional chests that could not be used as crafted gear, and effect gems missing from chests."
+    ]
+   }
+  ]
+ }
+]$notes$::jsonb,
+ '2099-01-01T00:00:00Z'::timestamptz,false,now()
+FROM (VALUES ('android'),('ios')) AS platforms(platform)
+ON CONFLICT(platform,version) DO UPDATE SET
+ title=excluded.title,highlights=excluded.highlights,
+ published_at=excluded.published_at,updated_at=now()
+WHERE public.app_release_notes.is_published=false;
+DO $verify$
+BEGIN
+ IF (SELECT count(*) FROM public.app_release_notes
+  WHERE platform IN ('android','ios') AND version='2.0.7'
+   AND is_published=false AND published_at='2099-01-01T00:00:00Z'::timestamptz
+   AND title='Frostmarch & Leaderboards'
+   AND jsonb_typeof(highlights)='array'
+   AND jsonb_array_length(highlights)=9
+   AND highlights->8->>'kind'='detailed-patch-notes-v1') <> 2
+ THEN RAISE EXCEPTION '2.0.7 unpublished release-note verification failed'; END IF;
+END $verify$;
+COMMIT;
+-- Publication is a separate, platform-specific action AFTER production QA
+-- and store availability. Both is_published and published_at must be set.

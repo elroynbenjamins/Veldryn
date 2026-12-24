@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {useMemo} from 'react';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {visualText} from '../i18n/visuals';
@@ -40,15 +41,15 @@ export function EquipmentArtwork({item,rarity,compact=false,framed=true,size:req
   const slotIndex=item.slot?slots.indexOf(item.slot as typeof slots[number]):-1;
   const frameStyle={width:size,height:size,borderColor:meta.color,borderWidth:framed?meta.borderWidth:0,backgroundColor:framed?meta.surface:'transparent'};
   const eq2Artwork=equipmentV2RuntimeArtworkSource(item.id)??worldBossItemArtworkSource(item.id)??equipmentStandInIconSource(item.id);
-  if(weaponArt)return <View accessibilityLabel={tr('{name} equipment artwork',{name:item.name})} style={[s.frame,frameStyle]}><Image source={weaponArt} resizeMode="contain" fadeDuration={0} style={profileWeaponFit?{width:size*profileWeaponArtworkScale(equipmentWeaponArtIdWithStandIn(item.id)),height:size*profileWeaponArtworkScale(equipmentWeaponArtIdWithStandIn(item.id)),flexShrink:0}:{width:'100%',height:'100%'}}/></View>;
-  if(eq2Artwork)return <View accessibilityLabel={tr('{name} equipment artwork',{name:item.name})} style={[s.frame,frameStyle]}><Image source={eq2Artwork} resizeMode="contain" fadeDuration={0} style={{width:'100%',height:'100%'}}/></View>;
+  if(weaponArt)return <View accessibilityLabel={tr('{name} equipment artwork',{name:contentText(language,item.name)})} style={[s.frame,frameStyle]}><Image source={weaponArt} resizeMode="contain" fadeDuration={0} style={profileWeaponFit?{width:size*profileWeaponArtworkScale(equipmentWeaponArtIdWithStandIn(item.id)),height:size*profileWeaponArtworkScale(equipmentWeaponArtIdWithStandIn(item.id)),flexShrink:0}:{width:'100%',height:'100%'}}/></View>;
+  if(eq2Artwork)return <View accessibilityLabel={tr('{name} equipment artwork',{name:contentText(language,item.name)})} style={[s.frame,frameStyle]}><Image source={eq2Artwork} resizeMode="contain" fadeDuration={0} style={{width:'100%',height:'100%'}}/></View>;
   const crop=sheet?equipmentArtworkLayout(slotIndex,size,equipmentSheetCellAspect(sheet),setId?equipmentArtworkScaleBySet[setId]:undefined):null;
   if(sheet&&crop){
     // Crop within each source cell rather than simply nudging the atlas. The
     // latter can reveal a neighbouring icon at the top/left edge of a tile.
-    return <View accessibilityLabel={tr('{name} equipment artwork',{name:item.name})} style={[s.frame,frameStyle]}><View style={{width:crop.artWidth,height:crop.artHeight,overflow:'hidden'}}><Image source={sheet} resizeMode="stretch" style={{position:'absolute',width:crop.sheetWidth,height:crop.sheetHeight,left:crop.left,top:crop.top}}/></View></View>;
+    return <View accessibilityLabel={tr('{name} equipment artwork',{name:contentText(language,item.name)})} style={[s.frame,frameStyle]}><View style={{width:crop.artWidth,height:crop.artHeight,overflow:'hidden'}}><Image source={sheet} resizeMode="stretch" style={{position:'absolute',width:crop.sheetWidth,height:crop.sheetHeight,left:crop.left,top:crop.top}}/></View></View>;
   }
-  return <View accessibilityLabel={tr('{name} equipment marker',{name:item.name})} style={[s.frame,frameStyle]}><Text style={[s.marker,{color:meta.color}]}>◇</Text></View>;
+  return <View accessibilityLabel={tr('{name} equipment marker',{name:contentText(language,item.name)})} style={[s.frame,frameStyle]}><Text style={[s.marker,{color:meta.color}]}>◇</Text></View>;
 }
 
 const makeStyles=(C:ThemeColors)=>StyleSheet.create({frame:{width:64,height:64,flexShrink:0,overflow:'hidden',alignItems:'center',justifyContent:'center',backgroundColor:C.bg,borderWidth:1,borderColor:C.line,borderRadius:radii.sm},marker:{fontSize:28,lineHeight:32,fontWeight:'700'}});

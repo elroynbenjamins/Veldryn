@@ -90,13 +90,13 @@ export function CoopDungeonCompanionSelector({state,visible,busy=false,possibleC
       const ability=companionServerDefinition(item.id)?.active;
       const assist=st(ability?.effectKind==='interrupt'?'Cast interrupt':ability?.effectKind==='shield'?'Shield assist':ability?.effectKind==='heal'?'Healing assist':ability?.effectKind==='mitigation'?'Damage mitigation':ability?.effectKind==='utility'?'Tactical boost':'Damage assist');
       return <Pressable key={item.id} accessibilityRole="button"
-       accessibilityLabel={item.def.name+', '+contentText(language,item.def.role)+', '+(ability?.name??item.def.activeAbility.name)+', '+status}
+       accessibilityLabel={contentText(language,item.def.name)+', '+contentText(language,item.def.role)+', '+(ability?.name??item.def.activeAbility.name)+', '+status}
        accessibilityState={{selected:item.selected,disabled}}
        disabled={disabled} onPress={()=>void choose(item.id)}
        style={({pressed})=>[s.item,item.selected&&s.equipped,disabled&&!item.selected&&s.disabled,pressed&&s.pressed]}>
        <View style={s.artFrame}>{art?<Image source={art} style={s.art} resizeMode="contain"/>:<UiIcon name="companions" size={28}/>}</View>
        <View style={s.grow}>
-        <Text numberOfLines={1} style={s.name}>{item.def.name}{item.selected?' ✓':''}</Text>
+        <Text numberOfLines={1} style={s.name}>{contentText(language,item.def.name)}{item.selected?' ✓':''}</Text>
         <Text style={s.meta}>{st('Level')} {item.progress.level} · {roleLabel} · {contentText(language,item.def.rarity)}</Text>
         <Text style={s.assist} numberOfLines={2}>{ability?.name??item.def.activeAbility.name} · {assist}</Text>
         {item.matchup&&!item.busy&&!item.forbidden?<Text style={s.matchup}>{dungeonCompanionCounterLabel(item.matchup,st)}</Text>:null}

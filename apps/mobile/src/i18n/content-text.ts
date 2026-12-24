@@ -8,6 +8,7 @@ import {craftingDetailContent} from './crafting-details';
 import {creationText} from './creation';
 import {composedText,gapRow,measuredText,registerCatalogs,sentenceText} from './gap-fill';
 import {localizeGameplay} from './gameplay';
+import {gearName} from './gear-names';
 import {itemDetailContent} from './item-details';
 import type {Language} from './languages';
 import {profileText} from './profile';
@@ -31,10 +32,12 @@ const contentName:Lookup=(language,source)=>{
  namedContent??=new Map([...RECIPES.map(recipe=>[recipe.name,(target:Language)=>localizedRecipeName(target,recipe)] as const),...ITEMS.map(item=>[item.name,(target:Language)=>localizedItemName(target,item.id)] as const)]);
  return namedContent.get(source)?.(language)??source;
 };
+/** Gear this version does not know yet: a newer server, a preview. */
+const gearContent:Lookup=(language,source)=>gearName(language,source)??source;
 /** Asked in this order. Companion copy is last because it also rewrites upper-case labels. */
 const LOOKUPS:readonly Lookup[]=[
  localizeGameplay,itemContent,(language,source)=>craftingDetailContent(language,source,value=>value??''),
- accountText,progressionText,profileText,recentScreenText,textA,textB,textC,textD,creationText,questJournalText,socialLabel,contentName,companionContent,
+ accountText,progressionText,profileText,recentScreenText,textA,textB,textC,textD,creationText,questJournalText,socialLabel,contentName,gearContent,companionContent,
 ];
 /** The translation of an authored English text from whichever catalog holds it, or undefined.
  * For content fields and error sentences that several screens share; a screen's own literals use its own catalog. */
@@ -44,7 +47,7 @@ export const knownText=registerCatalogs((language,source)=>{
  if(row!==undefined)return row;
  for(const lookup of LOOKUPS){const translated=lookup(language,source);if(translated&&translated!==source&&translated!==composedText(language,source))return translated;}
  return composedText(language,source);
-});
+},(language,name)=>{const shown=contentName(language,name);return shown===name?undefined:shown;});
 /** Authored content (names, descriptions, effects, requirements) in the player's language; unknown text stays English. */
 export function contentText(language:Language,source:string|undefined,params:TranslationParams={}):string{
  return source?interpolateTranslation(knownText(language,source)??source,params):'';

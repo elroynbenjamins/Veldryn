@@ -48,7 +48,7 @@ export function ProfileAudiencePreviewModal({visible,state,identityDraft,onClose
  const character=characters.find(row=>row.id===selectedId)??state.character;
  const accountId=useAuthSession().session?.user.id??'';
  const raw={background:character?.profileBackgroundId,border:character?.profileBorderId,pet:character?.selectedCosmeticPetId,displayedBadges:[]};
- const projection=useUltraLuxeCollectionProjection(visible&&candidateAppearanceHint(raw),sixLuxeNamesEnabled);
+ const projection=useUltraLuxeCollectionProjection(visible&&candidateAppearanceHint({...raw,effect:character?.profileEffectId}),sixLuxeNamesEnabled);
  const hasPrivateTitle=ownedUltraLuxeTitles(state).length>0||sixLuxeNamesEnabled&&!!state.account.unlockedTitleIds?.some(id=>id.startsWith('ascendant-'));
  const privateName=useUltraLuxeNameSelection(visible&&hasPrivateTitle).style;
  if(!character)return null;
@@ -99,7 +99,7 @@ export function ProfileAudiencePreviewModal({visible,state,identityDraft,onClose
       <View style={s.card}>
        <Text style={s.section}>{profileT(language,"PROFILE HIGHLIGHTS")}</Text>
        <PreviewRow stack={stackLayout} label={profileT(language,"Favorite skill")} value={profileText(language,words(profile.favoriteSkillId))}/>
-       <PreviewRow stack={stackLayout} label={profileT(language,"Favorite companion")} value={companion??profileText(language,"Not selected")}/>
+       <PreviewRow stack={stackLayout} label={profileT(language,"Favorite companion")} value={contentText(language,companion)||profileText(language,"Not selected")}/>
        <PreviewRow stack={stackLayout} label={profileT(language,"Achievements")} value={achievements.length?achievements.join(' · '):profileText(language,"No featured achievements")}/>
        <PreviewRow stack={stackLayout} label={profileT(language,"Personal records")} value={records.length?records.join(' · '):profileText(language,"No featured records")}/>
        <PreviewRow stack={stackLayout} label={profileT(language,"Collection")} value={collections.length?collections.join(' · '):profileText(language,"No featured collectibles")}/>

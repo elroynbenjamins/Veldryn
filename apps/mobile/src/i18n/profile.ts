@@ -1,3 +1,4 @@
+import {properName} from './gap-fill';
 import {idText} from './indonesian';
 import {portuguese} from './pt-br';
 import {rewardSourceLabel} from '../core/activity-target-label';
@@ -894,6 +895,7 @@ export const profileTranslationRows = {
   "Add to {label}": ["Zu {label} hinzufügen","Añadir a {label}","Toevoegen aan {label}","Aggiungi a {label}","Ajouter à {label}"],
   "Add": ["Hinzufügen","Añadir","Toevoegen","Aggiungi","Ajouter"],
   "Expand": ["Ausklappen","Ampliar","Uitklappen","Espandi","Déplier"],
+  "Collapse": ["Einklappen","Contraer","Inklappen","Comprimi","Replier"],
   "Expand the profile stage": ["Profilbühne ausklappen","Ampliar el escenario del perfil","Profielpodium uitklappen","Espandi il palco del profilo","Déplier la scène du profil"],
   "Collapse the profile stage": ["Profilbühne einklappen","Contraer el escenario del perfil","Profielpodium inklappen","Comprimi il palco del profilo","Replier la scène du profil"],
   "Close the unlock details": ["Freischaltdetails schließen","Cerrar los detalles de desbloqueo","Ontgrendeldetails sluiten","Chiudi i dettagli di sblocco","Fermer les détails de déverrouillage"],
@@ -1049,7 +1051,7 @@ export function profileError(language:Language,error:unknown,fallback:ProfileKey
   const message=error instanceof Error?error.message:'';
   if(Object.prototype.hasOwnProperty.call(profileTranslationRows,message))return profileText(language,message);
   const missing=/^Missing (.+) in Inventory or Bank$/.exec(message);
-  return missing?profileT(language,'Missing {name} in Inventory or Bank',{name:missing[1]}):profileT(language,fallback);
+  return missing?profileT(language,'Missing {name} in Inventory or Bank',{name:properName(language,missing[1])}):profileT(language,fallback);
 }
 /** Adapts only generated unlock-source and set-description fields, never a profile bio/title. */
 export function profileSourceText(language:Language,source:string):string{

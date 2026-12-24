@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 /** Unmounted review card. Navigation callbacks are user actions, not gameplay settlement. */
 import {Image,Pressable,StyleSheet,Text,View} from 'react-native';
 import type {GameCommand} from '../core/game-commands';
@@ -18,7 +19,7 @@ export function StarterCompanionHandoffReview(props:Parameters<typeof starterHan
  if(!companion)return null;
  return <View style={[s.card,{backgroundColor:C.panel2,borderColor:C.line}]}>
   <View style={s.row}><Image source={companionArtSource(companion.id)} resizeMode="contain" style={s.portrait}/><View style={s.copy}>
-   <Text accessibilityRole="header" style={[s.title,{color:C.text}]}>{companion.name}</Text>
+   <Text accessibilityRole="header" style={[s.title,{color:C.text}]}>{contentText(language,companion.name)}</Text>
    <Text style={{color:C.accent}}>{companionLabel(language,companion.role)} · {view.equipped?t.equipped:t.recruited}</Text>
    <Text style={{color:C.muted}}>{companionContent(language,companion.description)}</Text>
   </View></View>

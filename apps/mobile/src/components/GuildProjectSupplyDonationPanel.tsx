@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {useEffect,useMemo,useState} from 'react';
 import {Pressable,StyleSheet,Text,TextInput,View} from 'react-native';
 import {GameButton} from './GameButton';
@@ -86,7 +87,7 @@ export function GuildProjectSupplyDonationPanel({goals,inventory,busy,personalSh
      accessibilityState={{selected:item.itemId===selected?.itemId}}
      disabled={busy} onPress={()=>{setSelectedId(item.itemId);setQuantity('1');}}
      style={({pressed})=>[s.option,selected?.itemId===item.itemId&&s.chosen,pressed&&s.pressed]}>
-     <ItemIdentityV2 name={item.name} artwork={<ResourceArtwork itemId={item.itemId} size={34} framed={false}/>} details={[item.available.toLocaleString(language)+' × '+item.value.toLocaleString(language)+' '+ui('supply')]}/>
+     <ItemIdentityV2 name={contentText(language,item.name)} artwork={<ResourceArtwork itemId={item.itemId} size={34} framed={false}/>} details={[item.available.toLocaleString(language)+' × '+item.value.toLocaleString(language)+' '+ui('supply')]}/>
     </Pressable>)}
    </View>
    <View style={s.between}>

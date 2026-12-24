@@ -89,13 +89,22 @@ console.log('PASS legacy release-channel policies and unavailable online configu
 // because this isolated test loader knows only the previous two modules.
 const earlyLocaleSource=fs.readFileSync(path.join(root,'apps/mobile/src/i18n/early-locales.ts'),'utf8');
 const earlyLocaleImports=Object.fromEntries(
-  [...earlyLocaleSource.matchAll(/^import\s+\{[^}]+\}\s+from\s+['"]([.]\/(?:russian-[^'"]+|turkish-coverage))['"];?\s*$/gm)]
-    .map(([,specifier])=>[specifier,load('apps/mobile/src/i18n/'+specifier.slice(2)+'.ts',{})])
+  [...earlyLocaleSource.matchAll(/^import\s+\{[^}]+\}\s+from\s+['"]([.]\/(?:russian-[^'"]+|turkish-coverage|indonesian))['"];?\s*$/gm)]
+    .map(([,specifier])=>{
+      const file='apps/mobile/src/i18n/'+specifier.slice(2)+'.ts';
+      const src=fs.readFileSync(path.join(root,file),'utf8');
+      const subImports=Object.fromEntries(
+        [...src.matchAll(/^import\s+\{[^}]+\}\s+from\s+['"]([.][^'"]+)['"];?\s*$/gm)]
+          .map(([,s])=>[s,load('apps/mobile/src/i18n/'+s.slice(2)+'.ts',{})])
+      );
+      return [specifier,load(file,subImports)];
+    })
 );
 const earlyLocales=load('apps/mobile/src/i18n/early-locales.ts',earlyLocaleImports);
 const translator=load('apps/mobile/src/i18n/translator.ts',{'./early-locales':earlyLocales});
 const {SUPPORTED_LANGUAGES}=load('apps/mobile/src/i18n/languages.ts',{});
-const {appBuildCatalogs,appBuildText}=load('apps/mobile/src/i18n/app-build.ts',{'./translator':translator});
+const indonesianStub={withIndonesian(record){return {...record,id:{...record.en}};}};
+const {appBuildCatalogs,appBuildText}=load('apps/mobile/src/i18n/app-build.ts',{'./translator':translator,'./indonesian':indonesianStub});
 const fingerprint=build({}, {}, appConfig,{BUILD_SOURCE_COMMIT:'abcdef1234567890',BUILD_SOURCE_BUILD_ID:'eas-build-1'});
 assert.equal(fingerprint.sourceCommit,'abcdef1234567890');
 assert.equal(fingerprint.easBuildId,'eas-build-1');

@@ -48527,7 +48527,7 @@ init_faith2();
 // ../apps/mobile/src/core/feature-unlocks.ts
 var GUILD_UNLOCK_LEVEL = 7;
 var PARTY_UNLOCK_LEVEL = 10;
-var RANKINGS_UNLOCK_LEVEL = 15;
+var RANKINGS_UNLOCK_LEVEL = 10;
 var EARLY_FEATURE_UNLOCKS = {
   dailySupplies: { questId: "QST_002", title: "Daily Supplies", requirement: "Complete First Blood, First Skill", description: "The daily reward track appears after the player understands basic skilling." },
   events: { questId: "", title: "Events", requirement: "Available from the start", description: "All players can enter live events and earn their general rewards from level 1. Individual event activities may have their own requirements." },
@@ -75829,6 +75829,7 @@ function storyBossReplayCues(battle, playerName) {
   const important = [], actions = [];
   for (const event of battle.events) {
     const amount = event.amount === void 0 ? void 0 : Number(event.amount.toFixed(2));
+    const added = [important.length, actions.length];
     if (event.type === "phase") important.push({ atMs: event.atMs, type: "phase", actorName: battle.bossName, abilityName: event.label });
     else if (event.type === "telegraph") important.push({ atMs: event.atMs, type: "cast", actorName: battle.bossName, targetName: playerName, abilityName: event.label.replace(/ incoming$/, "") });
     else if (event.type === "interrupt") important.push({ atMs: event.atMs, type: "interrupt", actorName: playerName, targetName: battle.bossName, abilityName: event.label });
@@ -75837,9 +75838,16 @@ function storyBossReplayCues(battle, playerName) {
     else if (event.type === "boss_hit" && amount !== void 0) actions.push({ atMs: event.atMs, type: "damage", actorName: battle.bossName, targetName: playerName, abilityName: event.label, amount, ...event.critical ? { critical: true } : {} });
     else if (event.type === "player_hit" && amount !== void 0 && (event.critical || event.skillKind === "damage" || event.abilityId === "TREE_RETALIATION")) actions.push({ atMs: event.atMs, type: "damage", actorName: playerName, targetName: battle.bossName, abilityName: event.skillKind === "damage" || event.abilityId === "TREE_RETALIATION" ? event.label : "Basic Attack", amount, ...event.critical ? { critical: true } : {} });
     else if (event.type === "class_skill" && amount !== void 0) actions.push({ atMs: event.atMs, type: event.skillKind === "heal" ? "heal" : "shield", actorName: playerName, targetName: playerName, abilityName: event.label, amount });
+    const cue = important.length > added[0] ? important.at(-1) : actions.length > added[1] ? actions.at(-1) : void 0;
+    if (cue) {
+      cue.playerHp = Math.round(event.playerHp);
+      cue.bossHp = Math.round(event.bossHp);
+    }
   }
   const sampled = actions.length <= 14 ? actions : Array.from({ length: 14 }, (_, i) => actions[Math.min(actions.length - 1, Math.floor(i * actions.length / 14))]);
-  return [...important, ...sampled].sort((a, b) => a.atMs - b.atMs).slice(0, 24);
+  const essential = important.filter((cue) => cue.type === "phase" || cue.type === "victory" || cue.type === "wipe");
+  const rest = [...important.filter((cue) => !essential.includes(cue)), ...sampled].sort((a, b) => a.atMs - b.atMs).slice(0, 24 - essential.length);
+  return [...essential, ...rest].sort((a, b) => a.atMs - b.atMs);
 }
 function resolveStoryBossReservationV1(reservation, seed) {
   const reservedPlayer = reservation.player;

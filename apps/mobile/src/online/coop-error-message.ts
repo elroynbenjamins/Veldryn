@@ -7,6 +7,7 @@ const COOP_ERROR_LABELS:Record<string,string>={
  dungeon_level_requirement:'Your Combat level is too low for this dungeon. Review the entry requirements.',
  dungeon_power_requirement:'Your Combat Power is too low for this Live difficulty. Upgrade your combat gear or try Solo.',
  chapter_one_required:'Defeat the Fallen Knight to unlock Sunscar dungeons.',
+ sand_tyrant_required:'Defeat the Sand Tyrant to unlock Frostmarch dungeons.',
  dungeon_unavailable:'This dungeon is not currently available.',
  dungeon_difficulty_unavailable:'This dungeon difficulty is not currently available.',
  role_not_ready:'Your combat loadout does not meet the role requirements. Review your gear and skills in Prepare Loadout.',

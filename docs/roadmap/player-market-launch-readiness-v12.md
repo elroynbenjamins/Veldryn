@@ -1,6 +1,15 @@
 # Veldryn Player Market — V12 launch-readiness gate (2026-11-10)
 
-**Release status: BLOCKED / PRIVATE / NO PLAYER TRADES.** Do not set `PLAYER_MARKET_RELEASED`, `MARKET_EDGE_TRANSPORT_RELEASED`, `trading_enabled`, `snapshot_bridge_ready`, `equipment_transfers_enabled`, per-item `tradable`, or any price/lot `approved` flag to true merely because this backend passes synthetic tests.
+> **Superseded in part, 2026-12-21.** The gates this page lists as BLOCKED —
+> the protected gateway, the Marketplace UI, the initial price/lot approvals
+> and the abuse ceilings — were answered by the V18 pass. Read
+> [player-market-launch-v18.md](player-market-launch-v18.md) for the launch
+> economy, the authenticated surface, the client and the deployment order; the
+> sections below remain the record of the private backend and of what the
+> release model requires. The launch is **resources only**, so every equipment
+> statement below still holds.
+
+**Release status before V18: BLOCKED / PRIVATE / NO PLAYER TRADES.** Do not set `PLAYER_MARKET_RELEASED`, `MARKET_EDGE_TRANSPORT_RELEASED`, `trading_enabled`, `snapshot_bridge_ready`, `equipment_transfers_enabled`, per-item `tradable`, or any price/lot `approved` flag to true merely because this backend passes synthetic tests.
 
 ## What is real and verified
 

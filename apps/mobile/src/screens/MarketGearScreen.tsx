@@ -1,0 +1,573 @@
+import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
+import {Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
+import {localizedItemName} from '../i18n/starter-item-names';
+import {formatLocalizedNumber} from '../i18n/translator';
+import {recentScreenText} from '../i18n/recent-screens';
+import {EquipmentArtwork} from '../components/EquipmentArtwork';
+import {GoldIcon} from '../components/GoldIcon';
+import {SocialActionButton} from '../components/SocialActionButton';
+import {LoadingState} from '../components/LoadingState';
+import {FilterChipV2,ScreenHeadingV2,ScreenTitleV2,TabsV2} from '../components/GameUiV2';
+import {useGameTheme} from '../theme/ThemeContext';
+import {useGameplayText} from '../i18n/gameplay';
+import {WEAPON_BONUS_LABELS,weaponBonusConfig,weaponBonusRange,
+ type WeaponBonusRollVersion} from '../core/weapon-bonus-rolls';
+import {equipmentBonusConfig,equipmentBonusRange,
+ type EquipmentBonusRollVersion} from '../core/equipment-bonus-rolls';
+import {bonusRollQualityRarity} from '../core/bonus-roll-quality';
+import {craftedInstanceStatVarianceMultiplier} from '../core/crafted-gear-instances';
+import {spacing,typography,touchTargetMin,type ThemeColors} from '../theme/theme';
+import {itemDef} from '../content/items';
+import {rarityMeta,rarityNameColor,type ItemRarity} from '../core/item-rarity';
+
+/** Forge quality is authored 0..100, and the base-stat multiplier spans
+ *  0.85x to 1.15x. Both are graded on the same five-band scale as an affix so
+ *  one full bar means one thing across the whole panel. */
+const QUALITY_RANGE:readonly [number,number]=[0,100];
+const BASE_STAT_RANGE:readonly [number,number]=[85,115];
+import {
+ buyMarketGear,cancelMarketGear,listMarketGear,loadGearPriceGuide,loadMarketGear,
+ marketErrorMessage,
+ type MarketGearBonus,type MarketGearListing,type MarketGearPage,
+ type MarketGearSort,
+ type MarketPriceGuide,
+} from '../online/market';
+import type {CraftedGearInstance,GameState,GearSlot,ItemStack} from '../core/types';
+
+/**
+ * Player Market — Equipment.
+ *
+ * Gear is not materials with a quantity of one, and this screen is not the
+ * material screen with a different icon. A material row collapses twenty
+ * listings into "how many, from what price", because one unit of Copper Ore
+ * is any other unit. Two listings of the same chestpiece are not
+ * interchangeable: one is a Rare at Forge quality 83 with two enhancement
+ * ranks on it, the other a Common at quality 12, and they are worth very
+ * different Gold.
+ *
+ * So there is no depth row and no amount here. A buyer picks a COPY, and the
+ * screen's whole job is to show enough of each copy to choose between them.
+ *
+ * That includes the three things the server's price corridor cannot price:
+ * the per-copy stat roll, the weapon bonus rolls, and socketed gems. The
+ * corridor bounds the price by item, rarity, quality and enhancement rank and
+ * stops there -- deliberately, because a corridor exists to refuse a nonsense
+ * price, not to decide a fair one. Whatever it cannot judge, the buyer has to,
+ * which means this screen must not hide it.
+ *
+ * Filtering happens on the server. The slot and class chips travel as the
+ * list of item ids they mean, so the screen asks for its own corner of the
+ * Market instead of pulling every listing and sieving it on the device.
+ */
+type GearTab='buy'|'sell';
+const EMPTY_PAGE:MarketGearPage={entries:[],total:0,limit:30,offset:0};
+const SLOTS:readonly GearSlot[]=['weapon','offhand','helmet','chest','legs','boots',
+ 'gloves','cape','amulet','ring'];
+const SLOT_LABEL:Readonly<Record<GearSlot,string>>={weapon:'Weapon',offhand:'Off-hand',
+ helmet:'Helmet',chest:'Chest',legs:'Legs',boots:'Boots',gloves:'Gloves',cape:'Cape',
+ amulet:'Amulet',ring:'Ring'};
+const SORTS:readonly {id:MarketGearSort;label:string}[]=[
+ {id:'price_asc',label:'Cheapest'},{id:'price_desc',label:'Dearest'},{id:'newest',label:'Newest'}];
+
+/** One copy the player holds and could list. */
+interface SellableCopy{
+ key:string;
+ location:'inventory'|'bank'|'equipment_pouch';
+ stackIndex:number;
+ itemId:string;
+ instanceId:string;
+ instance:CraftedGearInstance;
+}
+
+/** Every Forge copy sitting in storage, matched to its receipt.
+ *
+ * A copy with no receipt is skipped rather than shown and then refused: the
+ * server verifies the receipt against the snapshot before custody takes the
+ * piece, so a stack the ledger does not know about can never be listed. */
+export function sellableCopies(state:GameState,tradable:ReadonlySet<string>):SellableCopy[]{
+ const receipts=new Map((state.account?.craftedGearInstances??[])
+  .map(instance=>[instance.id,instance] as const));
+ const protectedIds=new Set([...(state.settings.favoriteItemIds??[]),
+  ...(state.settings.lockedItemIds??[])]);
+ const equipped=new Set(Object.values(state.character?.equipmentInstanceIds??{}));
+ const rows:SellableCopy[]=[];
+ const collect=(stacks:readonly ItemStack[]|undefined,
+  location:'inventory'|'bank'|'equipment_pouch')=>{
+  (stacks??[]).forEach((stack,stackIndex)=>{
+   const instanceId=stack.instanceId;
+   if(!instanceId||stack.quantity!==1)return;
+   if(!tradable.has(stack.itemId)||protectedIds.has(stack.itemId))return;
+   const instance=receipts.get(instanceId);
+   // Locked and equipped copies are refused by the server too; skipping them
+   // here is what keeps the list honest rather than hopeful.
+   if(!instance||instance.locked||equipped.has(instanceId))return;
+   rows.push({key:location+':'+stackIndex,location,stackIndex,
+    itemId:stack.itemId,instanceId,instance});
+  });
+ };
+ collect(state.character?.equipmentPouch?.stacks,'equipment_pouch');
+ collect(state.inventory?.stacks,'inventory');
+ collect(state.bank?.stacks,'bank');
+ return rows;
+}
+
+/** The item ids a slot filter means. An empty answer means "no filter". */
+export function slotItemIds(tradable:readonly string[],slot:GearSlot|null,
+ classId:string|null):string[]{
+ if(!slot&&!classId)return [];
+ return tradable.filter(itemId=>{
+  let def;
+  try{def=itemDef(itemId);}catch{return false;}
+  if(def.type!=='gear')return false;
+  if(slot&&def.slot!==slot)return false;
+  if(classId){
+   const only=(def as {classRestriction?:string}).classRestriction;
+   const list=(def as {classRestrictions?:readonly string[]}).classRestrictions;
+   if(only&&only!==classId)return false;
+   if(list&&!list.includes(classId))return false;
+  }
+  return true;
+ });
+}
+
+export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,preview}:{
+ state:GameState;
+ online:boolean;
+ /** The server's own list of listable GEAR ids -- status.tradableEquipmentIds,
+  *  never tradableItemIds, which is resources and would match no slot. */
+ tradableGearIds:readonly string[];
+ onRefresh:()=>Promise<void>|void;
+ /** Set when the Market hub opened this counter, so it can go back to it. */
+ onBack?:()=>void;
+ /** Design-review fixture: renders this board instead of calling the server,
+  *  as RewardsInboxScreen does. Never set in the app. */
+ preview?:MarketGearPage;
+}){
+ const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
+ const {gl}=useGameplayText();
+ const language=state.settings.language;
+ const a=(text:string,params?:Record<string,string|number>)=>
+  recentScreenText(language,text,params);
+ const n=(value:number)=>formatLocalizedNumber(language,value);
+ const name=(itemId:string)=>localizedItemName(language,itemId);
+
+ const [tab,setTab]=useState<GearTab>('buy');
+ const [slot,setSlot]=useState<GearSlot|null>(null);
+ const [mineOnly,setMineOnly]=useState(false);
+ const [sort,setSort]=useState<MarketGearSort>('price_asc');
+ const [page,setPage]=useState<MarketGearPage>(preview??EMPTY_PAGE);
+ const [loading,setLoading]=useState(false);
+ const [openOffer,setOpenOffer]=useState<MarketGearListing|null>(null);
+ const [selling,setSelling]=useState<SellableCopy|null>(null);
+ const [guide,setGuide]=useState<MarketPriceGuide|null>(null);
+ const [price,setPrice]=useState('');
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState('');
+ const [notice,setNotice]=useState('');
+ const running=useRef(false);
+
+ const tradableSet=useMemo(()=>new Set(tradableGearIds),[tradableGearIds]);
+ const classId=mineOnly?(state.character?.classId??null):null;
+ const copies=useMemo(()=>sellableCopies(state,tradableSet),[state,tradableSet]);
+ const filterIds=useMemo(()=>slotItemIds(tradableGearIds,slot,classId),
+  [tradableGearIds,slot,classId]);
+
+ const load=useCallback(async()=>{
+  if(preview)return;
+  if(!online)return;
+  setLoading(true);
+  try{
+   setPage(await loadMarketGear({itemIds:filterIds.length?filterIds:null,sort,limit:30}));
+   setError('');
+  }catch(e){setError(marketErrorMessage(e));setPage(EMPTY_PAGE);}
+  finally{setLoading(false);}
+ },[online,filterIds,sort,preview]);
+ useEffect(()=>{void load();},[load]);
+
+ // A filter that matches nothing listable is worth saying out loud: it is not
+ // the same as a Market with nothing in it.
+ const filterIsEmpty=(!!slot||!!classId)&&!filterIds.length;
+
+ const openCopy=useCallback(async(copy:SellableCopy|null)=>{
+  setSelling(copy);setGuide(null);setPrice('');setError('');setNotice('');
+  if(!copy)return;
+  try{
+   setGuide(await loadGearPriceGuide(copy.itemId,{
+    rarity:copy.instance.rarity,
+    quality:copy.instance.quality??50,
+    enhancementRank:copy.instance.enhancement?.rank??0}));
+  }catch(e){setError(marketErrorMessage(e));}
+ },[]);
+
+ const unitGold=Number(price||'0');
+ const floor=Number(guide?.minUnitPrice??0),ceiling=Number(guide?.maxUnitPrice??0);
+ const inRange=unitGold>=floor&&unitGold<=ceiling;
+ const feeBp=Number(guide?.feeBasisPoints??1000);
+ const fee=unitGold?Math.ceil(unitGold*feeBp/10000):0;
+
+ const submitListing=async()=>{
+  if(!selling||running.current||!inRange)return;
+  running.current=true;setBusy(true);setError('');setNotice('');
+  try{
+   await listMarketGear({location:selling.location,
+    characterId:selling.location==='bank'?null:(state.character?.id??null),
+    stackIndex:selling.stackIndex,itemId:selling.itemId,
+    instanceId:selling.instanceId,unitGold});
+   setNotice(a('Listed for {gold} Gold.',{gold:n(unitGold)}));
+   await openCopy(null);
+   await onRefresh();
+   await load();
+  }catch(e){setError(marketErrorMessage(e));}
+  finally{running.current=false;setBusy(false);}
+ };
+
+ const buy=async(listing:MarketGearListing)=>{
+  if(running.current)return;
+  running.current=true;setBusy(true);setError('');setNotice('');
+  try{
+   await buyMarketGear({offerId:listing.offerId,unitGold:listing.unitGold});
+   setNotice(a('Bought. Collect it from Deliveries.'));
+   setOpenOffer(null);
+   await onRefresh();
+   await load();
+  }catch(e){setError(marketErrorMessage(e));}
+  finally{running.current=false;setBusy(false);}
+ };
+
+ const cancel=async(listing:MarketGearListing)=>{
+  if(running.current)return;
+  running.current=true;setBusy(true);setError('');setNotice('');
+  try{
+   await cancelMarketGear(listing.offerId);
+   setNotice(a('Listing cancelled. The piece returns to Deliveries.'));
+   setOpenOffer(null);
+   await onRefresh();
+   await load();
+  }catch(e){setError(marketErrorMessage(e));}
+  finally{running.current=false;setBusy(false);}
+ };
+
+ /** Rarity, quality and rank: what the corridor already knows about a copy. */
+ const copyLine=(rarity:ItemRarity,quality:number,rank:number)=>{
+  const parts=[rarityMeta(rarity).label,a('Quality {quality}',{quality:n(quality)})];
+  if(rank>0)parts.push('+'+n(rank));
+  return parts.join(' · ');
+ };
+
+ /** What no corridor prices. Shown because the buyer is what judges it. */
+ /** The rolled affixes a copy carries. Weapons roll one list and armour the
+  *  other; a piece has whichever its slot mints, so they concatenate rather
+  *  than compete. */
+ const bonusesOf=(listing:Pick<MarketGearListing,'weaponBonuses'|'equipmentBonuses'>)=>
+  [...(listing.weaponBonuses??[]),...(listing.equipmentBonuses??[])];
+ const bonusRange=(listing:MarketGearListing,bonus:MarketGearBonus)=>{
+  const weapon=listing.weaponBonuses?.some(b=>b===bonus);
+  const version=weapon?listing.weaponBonusRollVersion:listing.equipmentBonusRollVersion;
+  if(typeof version!=='number')return undefined;
+  if(weapon){
+   const cfg=weaponBonusConfig(listing.itemId,listing.rarity,
+    version as WeaponBonusRollVersion);
+   return cfg&&weaponBonusRange(cfg.tier,bonus.stat,
+    version as WeaponBonusRollVersion,listing.rarity);
+  }
+  const cfg=equipmentBonusConfig(listing.itemId,listing.rarity,
+   version as EquipmentBonusRollVersion);
+  return cfg&&equipmentBonusRange(cfg.tier,bonus.stat,cfg.slot,listing.rarity,
+   version as EquipmentBonusRollVersion);
+ };
+ const bonusText=(bonus:MarketGearBonus)=>
+  '+'+(bonus.basisPoints/100).toFixed(1)+'% '+gl(WEAPON_BONUS_LABELS[bonus.stat]);
+ /** The raw statRoll is a 0..1 roll on a 0.85x-1.15x band, which tells a
+  *  buyer nothing. What they can act on is where the piece landed, so it is
+  *  shown as a percentage of standard base stats. */
+ const baseStatPercent=(statRoll:number)=>
+  Math.round(craftedInstanceStatVarianceMultiplier({statRoll})*100);
+
+ // The row leads with what separates two copies of the same piece: its
+ // affixes. Gems and the base-stat line follow, and the full list is in the
+ // detail panel.
+ const extrasLine=(listing:Pick<MarketGearListing,'statRoll'|'weaponBonuses'
+  |'equipmentBonuses'|'gems'>)=>{
+  const parts:string[]=[];
+  for(const bonus of bonusesOf(listing).slice(0,2))parts.push(bonusText(bonus));
+  const more=bonusesOf(listing).length-2;
+  if(more>0)parts.push(a('+{count} more',{count:n(more)}));
+  if(!bonusesOf(listing).length)parts.push(a('No rolled bonuses'));
+  if(listing.gems?.length)parts.push(listing.gems.length===1?a('1 gem')
+   :a('{count} gems',{count:n(listing.gems.length)}));
+  return parts.join(' · ');
+ };
+
+ const detail=openOffer;
+
+ return <ScrollView contentContainerStyle={s.root} keyboardShouldPersistTaps="handled">
+  {onBack?<>
+   <ScreenHeadingV2 domain="social" title={a('Equipment')} onBack={onBack}
+    backLabel={a('Back to the Market')}/>
+   <Text style={s.muted}>{a('Every listing is one copy. Check it before you buy.')}</Text>
+  </>:<ScreenTitleV2 domain="social" title={a('Equipment')}
+   summary={a('Every listing is one copy. Check it before you buy.')}/>}
+  <TabsV2<GearTab> domain="social" active={tab} onChange={value=>{setTab(value);
+   setError('');setNotice('');setOpenOffer(null);void openCopy(null);}}
+   options={[{id:'buy',label:a('Buy')},
+    {id:'sell',label:a('Sell'),badge:copies.length?n(copies.length):undefined}]}/>
+
+  {error?<Text style={s.error}>{error}</Text>:null}
+  {notice?<Text style={s.success}>{notice}</Text>:null}
+  {!online?<Text style={s.muted}>{a('You are offline. The Market needs a connection.')}</Text>:null}
+
+  {tab==='buy'&&!detail?<View style={s.block}>
+   <View style={s.chips}>
+    <FilterChipV2 domain="social" label={a('All slots')} selected={!slot}
+     disabled={loading} onPress={()=>setSlot(null)}/>
+    {SLOTS.map(value=><FilterChipV2 key={value} domain="social"
+     label={a(SLOT_LABEL[value])} selected={slot===value}
+     disabled={loading} onPress={()=>setSlot(value)}/>)}
+   </View>
+   <View style={s.chips}>
+    <FilterChipV2 domain="social" label={a('My class only')} selected={mineOnly}
+     disabled={loading} onPress={()=>setMineOnly(!mineOnly)}/>
+    {SORTS.map(option=><FilterChipV2 key={option.id} domain="social"
+     label={a(option.label)} selected={sort===option.id}
+     disabled={loading} onPress={()=>setSort(option.id)}/>)}
+   </View>
+
+   {page.entries.map(listing=><Pressable key={listing.offerId} style={s.row}
+    accessibilityRole="button"
+    accessibilityLabel={name(listing.itemId)+', '+copyLine(listing.rarity,
+     listing.quality,listing.enhancementRank)+', '+a('{gold} Gold',{gold:n(listing.unitGold)})}
+    onPress={()=>setOpenOffer(listing)}>
+    <GearThumb itemId={listing.itemId} rarity={listing.rarity}/>
+    <View style={s.flex}>
+     <Text numberOfLines={1} style={[s.rowTitle,
+      {color:rarityNameColor(listing.rarity,C.dark,C.text)}]}>{name(listing.itemId)}</Text>
+     <Text style={s.rowMeta}>{copyLine(listing.rarity,listing.quality,
+      listing.enhancementRank)}</Text>
+     {extrasLine(listing)?<Text style={s.rowExtras}>{extrasLine(listing)}</Text>:null}
+    </View>
+    <View style={s.priceColumn}>
+     <View style={s.goldLine}><GoldIcon size={13}/>
+      <Text style={s.price}>{n(listing.unitGold)}</Text></View>
+     {listing.mine?<Text style={s.yours}>{a('yours')}</Text>:null}
+    </View>
+    <Text accessible={false} style={s.chevron}>›</Text>
+   </Pressable>)}
+
+   {loading?<LoadingState compact label={a('Loading gear…')}/>:null}
+   {!loading&&!page.entries.length?<Text style={s.empty}>
+    {filterIsEmpty
+     ?a('No tradable gear matches that filter yet.')
+     :slot||mineOnly
+      ?a('Nothing matching that is listed. Try another slot.')
+      :a('No gear is listed yet. Be the first to sell.')}</Text>:null}
+   {!loading&&page.entries.length<Number(page.total)?<Text style={s.muted}>
+    {a('Showing {shown} of {total}. Narrow by slot to see more.',
+     {shown:n(page.entries.length),total:n(Number(page.total))})}</Text>:null}
+  </View>:null}
+
+  {tab==='buy'&&detail?<View style={s.block}>
+   <View style={s.row}>
+    <GearThumb itemId={detail.itemId} rarity={detail.rarity} size={48}/>
+    <View style={s.flex}>
+     <Text style={[s.rowTitle,{color:rarityNameColor(detail.rarity,C.dark,C.text)}]}>
+      {name(detail.itemId)}</Text>
+     <Text style={s.rowMeta}>{copyLine(detail.rarity,detail.quality,
+      detail.enhancementRank)}</Text>
+    </View>
+    <SocialActionButton label={a('Back')} disabled={busy}
+     onPress={()=>setOpenOffer(null)}/>
+   </View>
+
+   <Text style={s.label}>{a('This copy')}</Text>
+   <View style={s.facts}>
+    <Fact s={s} label={a('Rarity')} value={rarityMeta(detail.rarity).label}/>
+    <Fact s={s} label={a('Enhancement')}
+     value={detail.enhancementRank>0?'+'+n(detail.enhancementRank):a('None')}/>
+    {/* Everything a buyer weighs is a number inside a known range, so each
+        one is a meter: where it landed, and the grade that position earns.
+        Quality and base stats use the same five-band scale as the affixes so
+        a full bar means the same thing wherever it appears. */}
+    <Meter s={s} C={C} label={a('Forge quality')}
+     value={n(detail.quality)+' / 100'} at={detail.quality} range={QUALITY_RANGE}
+     grade={bonusRollQualityRarity(detail.quality,QUALITY_RANGE)}/>
+    {typeof detail.statRoll==='number'?(()=>{
+     const percent=baseStatPercent(detail.statRoll);
+     return <Meter s={s} C={C} label={a('Base stats')} value={percent+'%'}
+      at={percent} range={BASE_STAT_RANGE}
+      grade={bonusRollQualityRarity(percent,BASE_STAT_RANGE)}
+      note={a('{min}–{max}% of standard',
+       {min:n(BASE_STAT_RANGE[0]),max:n(BASE_STAT_RANGE[1])})}/>;
+    })():null}
+    {bonusesOf(detail).map(bonus=>{
+     const range=bonusRange(detail,bonus);
+     const value='+'+(bonus.basisPoints/100).toFixed(1)+'%';
+     // A roll with no known range is listed plainly rather than graded
+     // against a range that may not be the one it was minted under.
+     return range?<Meter key={bonus.stat+bonus.basisPoints} s={s} C={C}
+       label={gl(WEAPON_BONUS_LABELS[bonus.stat])} value={value}
+       at={bonus.basisPoints} range={range}
+       grade={bonusRollQualityRarity(bonus.basisPoints,range)}
+       note={'+'+(range[0]/100).toFixed(1)+'% – +'+(range[1]/100).toFixed(1)+'%'}/>
+      :<Fact key={bonus.stat+bonus.basisPoints} s={s}
+       label={gl(WEAPON_BONUS_LABELS[bonus.stat])} value={value}/>;
+    })}
+    {!bonusesOf(detail).length
+     ?<Fact s={s} label={a('Rolled bonuses')} value={a('None')}/>:null}
+    {detail.gems?.length
+     ?<Fact s={s} label={a('Socketed gems')} value={n(detail.gems.length)}/>:null}
+   </View>
+   {/* The honest caveat, on the screen rather than in a design note: the
+       server's corridor does not price these last three, so the price is the
+       seller's opinion of them and the buyer's to accept. */}
+   <Text style={s.muted}>
+    {a('Rolled bonuses, base stats and gems are not priced by the Market. Judge them yourself.')}</Text>
+
+   <View style={s.summary}>
+    <View style={s.goldLine}><GoldIcon size={15}/>
+     <Text style={s.summaryTotal}>{a('{gold} Gold',{gold:n(detail.unitGold)})}</Text></View>
+   </View>
+   {detail.mine
+    ?<SocialActionButton label={a('Cancel listing')} busy={busy}
+      disabled={busy||!online} onPress={()=>void cancel(detail)}/>
+    :<SocialActionButton primary label={a('Buy for {gold} Gold',{gold:n(detail.unitGold)})}
+      busy={busy} disabled={busy||!online} onPress={()=>void buy(detail)}/>}
+  </View>:null}
+
+  {tab==='sell'&&!selling?<View style={s.block}>
+   {copies.map(copy=><Pressable key={copy.key} style={s.row} accessibilityRole="button"
+    onPress={()=>void openCopy(copy)}>
+    <GearThumb itemId={copy.itemId} rarity={copy.instance.rarity}/>
+    <View style={s.flex}>
+     <Text numberOfLines={1} style={[s.rowTitle,
+      {color:rarityNameColor(copy.instance.rarity,C.dark,C.text)}]}>{name(copy.itemId)}</Text>
+     <Text style={s.rowMeta}>{copyLine(copy.instance.rarity,copy.instance.quality??50,
+      copy.instance.enhancement?.rank??0)}</Text>
+     <Text style={s.rowExtras}>{copy.location==='bank'?a('Bank')
+      :copy.location==='inventory'?a('Inventory'):a('Gear pouch')}</Text>
+    </View>
+    <Text accessible={false} style={s.chevron}>›</Text>
+   </Pressable>)}
+   {!copies.length?<Text style={s.empty}>
+    {a('None of your gear can be listed. Unequip a copy, or unlock it, first.')}</Text>:null}
+  </View>:null}
+
+  {tab==='sell'&&selling?<View style={s.form}>
+   <View style={s.row}>
+    <GearThumb itemId={selling.itemId} rarity={selling.instance.rarity} size={48}/>
+    <View style={s.flex}>
+     <Text style={[s.rowTitle,{color:rarityNameColor(selling.instance.rarity,C.dark,C.text)}]}>
+      {name(selling.itemId)}</Text>
+     <Text style={s.rowMeta}>{copyLine(selling.instance.rarity,
+      selling.instance.quality??50,selling.instance.enhancement?.rank??0)}</Text>
+    </View>
+    <SocialActionButton label={a('Back')} disabled={busy}
+     onPress={()=>void openCopy(null)}/>
+   </View>
+
+   {!guide?<LoadingState compact label={a('Checking the price range…')}/>:null}
+   {guide&&!guide.approved?<Text style={s.muted}>
+    {a('This piece cannot be listed.')}</Text>:null}
+   {guide?.approved?<>
+    <Text style={s.muted}>
+     {a('Sellers pay a {percent}% fee when it sells.',{percent:n(feeBp/100)})}</Text>
+    <Text style={s.label}>{a('Price')}</Text>
+    <TextInput accessibilityLabel={a('Price')} keyboardType="number-pad"
+     value={price} onChangeText={text=>setPrice(text.replace(/[^0-9]/g,'').slice(0,9))}
+     placeholder={String(floor)} placeholderTextColor={C.muted} style={s.input}/>
+    <Text style={inRange||!unitGold?s.muted:s.error}>
+     {a('Allowed: {min}–{max} Gold',{min:n(floor),max:n(ceiling)})}</Text>
+    {/* The range is this copy's, not the item's: a Rare at quality 80 quotes
+        higher than a Common at quality 10 of the same piece. */}
+    <Text style={s.muted}>
+     {a('This range is for this copy, scaled by its rarity, quality and enhancement.')}</Text>
+    <View style={s.summary}>
+     <Text style={s.summaryLine}>{a('Buyer pays {gross} Gold',{gross:n(unitGold)})}</Text>
+     <Text style={s.summaryLine}>{a('Market fee {fee} Gold',{fee:n(fee)})}</Text>
+     <Text style={s.summaryTotal}>{a('You receive {net} Gold',{net:n(Math.max(0,unitGold-fee))})}</Text>
+    </View>
+    <SocialActionButton primary label={a('List it')} busy={busy}
+     disabled={busy||!online||!inRange} onPress={()=>void submitListing()}/>
+   </>:null}
+  </View>:null}
+ </ScrollView>;
+}
+
+function Meter({s,C,label,value,at,range,grade,note}:{
+ s:ReturnType<typeof styles>;C:ThemeColors;label:string;value:string;
+ at:number;range:readonly [number,number];grade:ItemRarity|undefined;note?:string;
+}){
+ const span=range[1]-range[0];
+ const filled=span<=0?1:Math.min(1,Math.max(0,(at-range[0])/span));
+ const color=grade?rarityMeta(grade).color:C.muted;
+ return <View style={s.meter} accessible
+  accessibilityLabel={label+' '+value+(grade?', '+rarityMeta(grade).label:'')
+   +(note?', '+note:'')}>
+  <View style={s.meterHead}>
+   <Text style={s.factLabel}>{label}</Text>
+   <Text style={[s.meterValue,{color}]}>{value}</Text>
+  </View>
+  <View style={s.meterTrack}>
+   <View style={[s.meterFill,{width:Math.max(3,filled*100)+'%',backgroundColor:color}]}/>
+  </View>
+  {note||grade?<Text style={s.meterNote}>
+   {note?note+' · ':''}
+   {grade?<Text style={{color,fontWeight:'700'}}>{rarityMeta(grade).label}</Text>:null}
+  </Text>:null}
+ </View>;
+}
+
+function Fact({s,label,value}:{s:ReturnType<typeof styles>;label:string;value:string}){
+ return <View style={s.fact}>
+  <Text style={s.factLabel}>{label}</Text>
+  <Text style={s.factValue}>{value}</Text>
+ </View>;
+}
+
+/** The real gear art, in its rarity frame. A listing the player cannot
+ *  recognise at a glance is a listing they will not buy. */
+function GearThumb({itemId,rarity,size=38}:{itemId:string;rarity:ItemRarity;size?:number}){
+ let def;
+ try{def=itemDef(itemId);}catch{return null;}
+ return <EquipmentArtwork item={def} rarity={rarity} size={size}/>;
+}
+
+function styles(C:ThemeColors){return StyleSheet.create({
+ root:{gap:spacing.md,paddingHorizontal:spacing.lg,paddingTop:spacing.md,
+  paddingBottom:spacing.xl},
+ block:{gap:spacing.sm},
+ flex:{flex:1,minWidth:0},
+ row:{flexDirection:'row',alignItems:'center',gap:spacing.sm,minHeight:touchTargetMin,
+  paddingVertical:spacing.xs,borderBottomWidth:1,borderBottomColor:C.line},
+ rowTitle:{...typography.bodyStrong,color:C.text},
+ rowMeta:{...typography.caption,color:C.muted,fontVariant:['tabular-nums']},
+ rowExtras:{...typography.caption,color:C.accent,fontVariant:['tabular-nums']},
+ priceColumn:{alignItems:'flex-end'},
+ goldLine:{flexDirection:'row',alignItems:'center',gap:4},
+ price:{...typography.bodyStrong,color:C.text,fontVariant:['tabular-nums']},
+ yours:{...typography.caption,color:C.muted},
+ chevron:{...typography.title,color:C.muted},
+ chips:{flexDirection:'row',flexWrap:'wrap',gap:spacing.xs},
+ label:{...typography.bodyStrong,color:C.text},
+ facts:{gap:2,paddingVertical:spacing.xs},
+ fact:{flexDirection:'row',justifyContent:'space-between',gap:spacing.sm,
+  paddingVertical:2},
+ factLabel:{...typography.caption,color:C.muted},
+ factValue:{...typography.caption,color:C.text,fontVariant:['tabular-nums']},
+ meter:{gap:3,paddingVertical:spacing.xs},
+ meterHead:{flexDirection:'row',justifyContent:'space-between',alignItems:'baseline',
+  gap:spacing.sm},
+ meterValue:{...typography.bodyStrong,fontVariant:['tabular-nums'],flexShrink:0},
+ meterTrack:{height:6,borderRadius:3,backgroundColor:C.line,overflow:'hidden'},
+ meterFill:{height:6,borderRadius:3},
+ meterNote:{...typography.caption,color:C.muted,fontVariant:['tabular-nums']},
+ input:{minHeight:touchTargetMin,borderWidth:1,borderColor:C.line,borderRadius:8,
+  paddingHorizontal:spacing.sm,color:C.text,backgroundColor:C.panel2},
+ form:{gap:spacing.sm},
+ summary:{gap:2,paddingVertical:spacing.xs},
+ summaryLine:{...typography.caption,color:C.muted,fontVariant:['tabular-nums']},
+ summaryTotal:{...typography.bodyStrong,color:C.good,fontVariant:['tabular-nums']},
+ muted:{...typography.caption,color:C.muted},
+ error:{...typography.caption,color:C.warning},
+ success:{...typography.caption,color:C.good},
+ empty:{...typography.body,color:C.muted,textAlign:'center',paddingVertical:spacing.lg},
+});}

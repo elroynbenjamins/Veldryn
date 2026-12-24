@@ -8,6 +8,7 @@ import {
   loadMarketInbox,claimMarketInboxDelivery,claimMarketInboxEquipmentDelivery,
   type MarketInboxEntry,type MarketInboxDestination,type MarketInboxSnapshot,
 } from '../online/market-inbox';
+import {GoldIcon} from '../components/GoldIcon';
 import {ResourceIcon} from '../components/ResourceIcon';
 import {ItemArtwork} from '../components/ItemArtwork';
 import {SocialActionButton} from '../components/SocialActionButton';
@@ -77,6 +78,46 @@ export function MarketInboxPanel({state,online,onRefresh}:{
     }catch(e){setError(e instanceof Error?e.message:a('Could not claim. Your rewards remain safe.'));}
     finally{running.current=false;setBusy(false);}
   };
+  /**
+   * Claim every waiting delivery that needs no decision from the player, one
+   * call at a time: each claim bumps the account revision that the next one
+   * fences on, so they cannot be sent together. A refusal stops the run and
+   * keeps what already landed — nothing is rolled back, and the rest stay
+   * waiting rather than being silently dropped.
+   *
+   * Gear is left out on purpose. It binds to one character, so choosing the
+   * holder is a decision this button must not make for the player.
+   */
+  const claimAllReady=async()=>{
+    if(running.current)return;
+    const queue=snapshot.entries.filter(row=>
+      row.status==='ready'&&!!row.deliveryId&&row.kind!=='sold'&&row.assetKind!=='equipment');
+    if(!queue.length)return;
+    running.current=true;setBusy(true);setError('');setNotice('');
+    let claimed=0,failure='';
+    try{
+      for(const row of queue){
+        const deliveryKind=row.kind==='purchased'?'purchased':'returned';
+        const result=await claimMarketInboxDelivery(deliveryKind,row.deliveryId!,'inventory');
+        if(result.blocked||!result.claimed){
+          failure=result.message||a('Make room in your inventory.');
+          break;
+        }
+        claimed++;
+      }
+      if(claimed)await onRefresh();
+      setNotice(claimed?a('Claimed {count} of {total}.',{count:claimed,total:queue.length}):'');
+      if(failure)setError(failure);
+      await load();
+    }catch(e){
+      if(claimed)await onRefresh();
+      setError(e instanceof Error?e.message:a('Could not claim. Your rewards remain safe.'));
+      await load();
+    }
+    finally{running.current=false;setBusy(false);}
+  };
+  const readyToClaimAll=snapshot.entries.filter(row=>
+    row.status==='ready'&&!!row.deliveryId&&row.kind!=='sold'&&row.assetKind!=='equipment').length;
   if(!PLAYER_MARKET_RELEASED||!MARKET_AUTHENTICATED_SERVICE_READY)return null;
   return <View style={s.root}>
     <Text style={s.subtitle}>{a('Purchases, sales and returned listings are kept here. Items stay safe until claimed.')}</Text>
@@ -90,6 +131,9 @@ export function MarketInboxPanel({state,online,onRefresh}:{
         </Text>
       </Pressable>)}
     </View>
+    {!history&&readyToClaimAll>1?<SocialActionButton primary busy={busy}
+      label={a('Claim all {count}',{count:formatNumber(readyToClaimAll)})}
+      disabled={busy||!online} onPress={()=>void claimAllReady()}/>:null}
     {!!error?<Text accessibilityRole="alert" style={s.error}>{error}</Text>:null}
     {!!notice?<Text accessibilityRole="alert" style={s.success}>{notice}</Text>:null}
     {snapshot.entries.map(row=>{
@@ -113,9 +157,13 @@ export function MarketInboxPanel({state,online,onRefresh}:{
         </View>
         <Text style={s.status}>{a(row.status==='ready'?'READY':row.status==='claimed'?'CLAIMED':'PAID')}</Text>
       </View>
-      {row.kind==='sold'?<Text style={s.gold}>+{formatNumber(row.goldChange)} {a('Gold credited')}</Text>
-        :row.kind==='purchased'?<Text style={s.muted}>{formatNumber(row.goldChange)} {a('Gold · Item waiting in Inbox')}</Text>
-        :<Text style={s.muted}>{a('Unsold items returned safely')}</Text>}
+      {row.kind==='returned'?<Text style={s.muted}>{a('Unsold items returned safely')}</Text>
+        :<View style={s.goldLine}>
+          <GoldIcon size={15}/>
+          <Text style={row.kind==='sold'?s.gold:s.goldOut}>
+            {row.kind==='sold'?'+':'−'}{formatNumber(Math.abs(row.goldChange))} {a('Gold')}</Text>
+          <Text style={s.muted}>{a(row.kind==='sold'?'credited':'paid')}</Text>
+        </View>}
       {plan?<View style={s.holders}>
         <Text style={s.holderHint}>{a('Choose who receives this item. Gear binds to that character, in the bank too.')}</Text>
         <View style={s.holderRow}>
@@ -173,7 +221,10 @@ function styles(C:ThemeColors){return StyleSheet.create({
   kind:{fontSize:10,fontWeight:'800',color:C.accent,textTransform:'uppercase'},
   itemName:{...typography.bodyStrong,color:C.text,marginTop:3},
   status:{fontSize:10,fontWeight:'900',color:C.accent},
-  muted:{...typography.caption,color:C.muted},gold:{...typography.bodyStrong,color:C.good},
+  muted:{...typography.caption,color:C.muted},gold:{...typography.bodyStrong,color:C.good,
+    fontVariant:['tabular-nums']},
+  goldLine:{flexDirection:'row',alignItems:'center',gap:5,flexWrap:'wrap'},
+  goldOut:{...typography.bodyStrong,color:C.text,fontVariant:['tabular-nums']},
   actions:{flexDirection:'row',flexWrap:'wrap',gap:8},
   holders:{gap:6},holderRow:{flexDirection:'row',flexWrap:'wrap',gap:6},
   holderHint:{...typography.caption,color:C.muted},

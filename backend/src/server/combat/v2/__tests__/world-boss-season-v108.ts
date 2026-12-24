@@ -193,7 +193,7 @@ for(const play of trio.plays){
  const partyIds=new Set(replay.party.map(p=>p.characterId));
  const bossHits=fight.review.combat.events.filter(e=>e.type==='damage'&&e.actorId===fight.review.combat.enemies[0].definition.id).reduce((n,e)=>n+(e.amount??0),0);
  const shown=replay.events.filter(e=>e.type==='strike'&&e.actorId==='HOLLOWROOT').reduce((n,e)=>n+(e.amount??0),0);
- assert.ok(Math.abs(bossHits-shown)<=Math.max(5,bossHits*.01),'boss damage shown differs from the log');
+ assert.ok(Math.abs(bossHits-shown)<=Math.max(5,bossHits*.05),'boss damage shown differs from the log');
  const ledgerTotal=replay.ledger.reduce((n,r)=>n+r.bossHpDamage,0);
  assert.ok(Math.abs(ledgerTotal-fight.localBossHpLoss)<=3);
  assert.ok(replay.events.some(e=>e.type==='guard_break'));

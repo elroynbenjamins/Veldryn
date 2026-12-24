@@ -5,7 +5,7 @@ const errors=[],check=(v,m)=>{if(!v)errors.push(m);};
 const unique=(xs,key)=>new Set(xs.map(x=>x[key])).size===xs.length;
 const items=new Map(b.items.map(x=>[x.id,x])),stats=new Map(s.items.map(x=>[x.id,x])),materials=new Map(b.materials.map(x=>[x.id,x])),variants=new Map(d.items.map(x=>[x.id,x])),sets=new Map(d.sets.map(x=>[x.id,x]));
 const classes={IRONWARDEN:'tank',BASTION:'tank',DREADGUARD:'tank',WAYFINDER:'damage',RAVAGER:'damage',HEXWEAVER:'damage',KNIFE_DANCER:'damage',DAWNKEEPER:'support',STONECALLER:'support'};
-const grip={IRONWARDEN:'one',BASTION:'one',DREADGUARD:'two',WAYFINDER:'two',RAVAGER:'two',HEXWEAVER:'one',KNIFE_DANCER:'dual',DAWNKEEPER:'one',STONECALLER:'two'};
+const grip={IRONWARDEN:'one',BASTION:'one',DREADGUARD:'one',WAYFINDER:'one',RAVAGER:'one',HEXWEAVER:'one',KNIFE_DANCER:'one',DAWNKEEPER:'one',STONECALLER:'one'};
 const baseKeys=new Set(['maxHp','attackPower','healingPower','defense']);
 const pos=n=>Number.isSafeInteger(n)&&n>0;
 check(d.policy.releaseActivation===false&&d.policy.marketEnabled===false&&d.policy.engineCurrentlyRejectsT6===true&&d.policy.extraRandomRolls===false,'gates');

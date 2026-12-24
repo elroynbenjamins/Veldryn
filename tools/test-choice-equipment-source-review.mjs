@@ -7,12 +7,12 @@ assert.deepEqual(report.byTier.map(t=>[t.review,t.original,t.fullOriginalClassLo
 assert.equal(report.coverage.length,45);
 // Do not pretend the old pinned Forge catalogue still supplies full loadouts.
  // Keep the gaps visible until the newer set catalogue has authoritative coverage.
- assert.deepEqual([1,2,3,4,5].map(t=>report.coverage.filter(c=>c.tier===t).reduce((n,c)=>n+c.missingOriginal.length,0)),[54,45,45,18,85]);
- assert.deepEqual([1,2,3,4,5].map(t=>report.coverage.filter(c=>c.tier===t).reduce((n,c)=>n+c.missingRoleTaggedReview.length,0)),[54,25,43,10,0]);
+ assert.deepEqual([1,2,3,4,5].map(t=>report.coverage.filter(c=>c.tier===t).reduce((n,c)=>n+c.missingOriginal.length,0)),[59,50,50,23,90]);
+ assert.deepEqual([1,2,3,4,5].map(t=>report.coverage.filter(c=>c.tier===t).reduce((n,c)=>n+c.missingRoleTaggedReview.length,0)),[59,30,48,15,5]);
  assert.equal(report.oldCombatCraftGates,188);
 assert.equal(report.bossOnly,79);assert.equal(report.missingBlueprint,6);assert.equal(report.t5MissingAlternate,10);
 for(const c of report.coverage){
- assert.ok(c.requiredSlots===9||c.requiredSlots===10);
+ assert.equal(c.requiredSlots,10);
  if(c.tier===5)assert.equal(c.sourceBackedSlots,0);
 }
 for(const alter of [

@@ -26,7 +26,7 @@ for(const recipe of V2_SERVER_RECIPES){
  if(recipe.pieceId.startsWith('EQ2_WEAPON_')||recipe.pieceId.startsWith('EQ2_OFFHAND_')){
   assert.ok(source.piece.classRestriction,'Server must enforce an explicit wearable class on V2 armaments');
   if(source.piece.slot==='weapon')
-   assert.ok(['one','two','dual'].includes(source.piece.hands??''),'Weapon must define its hand use');
+   assert.equal(source.piece.hands,'one','Weapon must be one-handed');
   else assert.equal(source.piece.hands,undefined,'Offhands are not weapons with hand-count metadata');
  }
 }

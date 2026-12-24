@@ -60,7 +60,7 @@ for(const set of [...inherited.sets,...t5.proposedRareSets]){
 for(const m of [...t5.armaments.weapons,...t5.armaments.offhands]){
  const old=candidates.get(m.itemId.replace('_T5_','_T4_'))?.template;
  assert(old&&old.slot===m.slot&&old.classRestriction===m.classId);
- assert(m.slot==='weapon'?['one','two','dual'].includes(old.hands):old.hands===undefined);
+ assert(m.slot==='weapon'?old.hands==='one':old.hands===undefined);
  const weights=m.directPhysicalStrikeSubtypeWeightsPct;
  if(weights!==null)assert.equal(Object.values(weights).reduce((a,b)=>a+b,0),100);
  add(m.itemId,{template:{...old,id:m.itemId,name:m.name,tier:5},source:'pinned_t5_armament_plus_exact_t4_class_slot',profileBasis:'existing_class_slot_profile_and_hand_usage',innate:[],setEffectSource:null,physicalWeights:weights});
@@ -84,8 +84,8 @@ const templates=[...candidates].map(([id,c])=>{
  else assert.equal(p.role,r.role);
  assert.equal(p.setId??null,r.setId??null);assert.equal(p.classRestriction??null,r.classRestriction??null);
  assert(p.name&&p.material&&splits[p.profile]);
- assert(p.slot==='weapon'?['one','two','dual'].includes(p.hands):p.hands===undefined);
- const points=(p.slot==='weapon'&&p.hands!=='one'?budget.weapon+budget.offhand:budget[p.slot])*p.tier*1.08;
+ assert(p.slot==='weapon'?p.hands==='one':p.hands===undefined);
+ const points=budget[p.slot]*p.tier*1.08;
  const [attack,defense,hp]=splits[p.profile];
  const baseStats={attack:round(points*attack),defense:round(points*defense),hp:round(points*hp*4)};
  assert(Object.values(baseStats).filter(n=>n>0).length>=1&&Object.values(baseStats).filter(n=>n>0).length<=2);

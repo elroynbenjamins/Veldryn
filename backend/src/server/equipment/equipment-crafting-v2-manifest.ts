@@ -15,7 +15,7 @@ export type V2ServerProfession='smithing'|'tailoring';
 export interface V2ServerPiece{
  id:string;tier:V2Tier;slot:V2Slot;role:V2Role;profile:V2ServerProfile;name:string;material:string;setId?:string;
  /** Wear eligibility only. Crafting any class's gear remains permitted. */
- classRestriction?:string;hands?:'one'|'two'|'dual';
+ classRestriction?:string;hands?:'one';
 }
 export interface V2ServerRecipe{
  id:string;pieceId:string;tier:V2Tier;profession:V2ServerProfession;route:'foundation'|'alternate';

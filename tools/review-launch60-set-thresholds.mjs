@@ -65,7 +65,7 @@ if(earlierPath){
  // Re-pin after the approved affix merge (#2740): seven set bonuses moved from
  // potency/healingPower to abilityDamage and from tenacity to armor. Percentages,
  // piece counts and members of the 15 historical sets are unchanged.
- assert.equal(createHash('sha1').update('blob '+historicalBytes.length+'\0').update(historicalBytes).digest('hex'),'0bd497e67cb90e230b320914b7c0107915b2848e');
+ assert.equal(createHash('sha1').update('blob '+historicalBytes.length+'\0').update(historicalBytes).digest('hex'),'bd72e0b1cf5f1fc754118eb05e0b3d75b8d12fae');
  const raw=historicalBytes.toString('utf8'),start=raw.indexOf('=[',raw.indexOf('export const EQUIPMENT_V2_SETS'))+1,end=raw.search(/;\r?\nexport const EQUIPMENT_V2_CLASS_WEAPONS/);assert(end>start,'historical set list end');
  const historical=JSON.parse(raw.slice(start,end));assert.equal(historical.length,15);
  for(const s of historical){

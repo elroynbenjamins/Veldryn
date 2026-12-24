@@ -23,7 +23,7 @@ export function ChoiceLoadoutGearV2({initial,options,busy,locked,needsRecovery,o
  const eligible=slot?options.filter(o=>o.slot===slot&&o.eligible&&o.display!==null):[];
  const filtered=eligible.filter(o=>o.display!.label.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
  const missing=slot?options.filter(o=>o.slot===slot&&o.eligible&&o.display===null).length:0;
- const gripConflict=slot==='weapon'&&!!draft.offhand&&chosen?.display?.hands!=='one'||slot==='offhand'&&find(draft.weapon)?.display?.hands!=='one';
+ const gripConflict=false;
  return <Modal visible presentationStyle="fullScreen" allowSwipeDismissal={false} onRequestClose={close}>
   <SafeAreaView style={s.safe} edges={['top','bottom','left','right']} accessibilityViewIsModal>
    <View style={s.row}><GameButton compact tone="secondary" title="Back" disabled={busy} onPress={close}/><Text accessibilityRole="header" style={[s.title,s.flex]}>{candidate!==null?'Compare equipment':slot?slotLabel(slot):'Equipment'}</Text></View>

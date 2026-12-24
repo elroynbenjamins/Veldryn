@@ -32,8 +32,9 @@ assert.deepEqual(party,['b','d']);
 
 // The screen: one request per action, and a render of the app never reloads it.
 const source=readFileSync(join(process.cwd(),'src/screens/WorldBossScreen.tsx'),'utf8');
-assert.match(source,/app\.current=\{onClose,onSaveChanged\}/);
-assert.doesNotMatch(source,/\[onClose/,'no effect or callback depends on the function the app passes');
+assert.match(source,/app\.current=\{onHidden,onSaveChanged\}/);
+assert.equal((source.match(/==='hidden'\)\{app\.current\.onHidden\(\);return;\}/g)??[]).length,2,'a mode closed by the server leaves through onHidden, from a read and from a command');
+assert.doesNotMatch(source,/\[on(Close|Hidden|SaveChanged)/,'no effect or callback depends on the function the app passes');
 for(const command of ['api.attack','api.donate','api.buy'])assert.ok(source.includes('requestId=>'+command+'('),command+' is sent under a kept request ID');
 assert.equal((source.match(/await load\(\)/g)??[]).length,2,'commands bring their own refreshed screen; reading again is for refusals and replies without one');
 // Hooks come before the first early return of the component.

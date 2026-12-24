@@ -14,11 +14,12 @@ INSERT INTO public.app_release_notes
  (platform,version,title,highlights,published_at,is_published,updated_at)
 SELECT platform,'2.0.7','Frostmarch, Leaderboards & Gem Rerolls',
  $notes$[
-  "Frostmarch Dungeon: the fifth expedition dungeon is live. Fight the Bellbeast and Cantor across three tiers, retuned so every party composition can clear Tier I.",
+  "Frostmarch Dungeon: the fifth dungeon is live. Fight the Bellbeast and Cantor across three tiers, retuned so every party composition can clear Tier I.",
   "Leaderboards: 37 ranking boards for accounts, professions, dungeons, events and guilds with podium display, neighborhood view, dungeon tier picker and scope filters.",
   "Gem Rerolls & Merge Panel: equipment screens show your rolled gem bonuses. Spend a duplicate gem to reroll and keep the higher result. The Enchanting Refinery has a dedicated Gem Merge section with batch controls and success odds.",
 "Supporter Subscriptions: quarterly (~17% off) and semi-annual (~33% off) billing options on Google Play and the App Store.",
-  "Expedition Screen: the Prepare step is gone. Pick a party and launch directly with tappable role slots that filter allies by Tank, Damage or Support.",
+  "Dungeon Screen: the Prepare step is gone. Pick a party and launch directly with tappable role slots that filter allies by Tank, Damage or Support.",
+  "Chat Channels: French and World channels added alongside English and Spanish. Pick your default in Settings.",
   "Skilling Rally Marks: pure skillers now earn meaningful muster points from crafting and gathering actions, making Rally Marks reachable without combat.",
   "Zone-Aware Scouting: tutorial steps name specific zones. Region transition nudges appear on the World screen when you're ready for a new route.",
   "Economy Rebalance: oversupplied material drops cut 40-50%, tempering dust boss drops cut ~60%, enhancement costs increased, potion costs up with matching XP gains. Healing potions consumable from the guild bank.",
@@ -46,7 +47,7 @@ SELECT platform,'2.0.7','Frostmarch, Leaderboards & Gem Rerolls',
           "Leaderboards: one ranking system serving 37 boards across accounts, professions, dungeons, events and guilds. Podium display with top-3, neighborhood view, dungeon tier and scope picker. Release-gated.",
           "Pure skillers now earn meaningful muster points from crafting and gathering actions (up to 35 per receipt), making Rally Marks reachable without combat.",
           "Event claim-all now falls back to repeat caches (aurora chimes) when all milestones are claimed.",
-          "Third chat channel renamed to French. Fourth channel exposed as a language-agnostic World channel.",
+          "French and World chat channels added alongside English and Spanish. Default channel selectable in Settings.",
           "Crafting announcement toggle moved from the chat panel to the System tab."
         ]
       },
@@ -73,7 +74,7 @@ SELECT platform,'2.0.7','Frostmarch, Leaderboards & Gem Rerolls',
       {
         "category": "UI & Quality of Life",
         "entries": [
-          "Expedition screen streamlined: the Prepare step removed, party picker and Launch shown directly. Tappable role slots filter the ally list by Tank, Damage and Support.",
+          "Dungeon screen streamlined: the Prepare step removed, party picker and Launch shown directly. Tappable role slots filter the ally list by Tank, Damage and Support.",
           "Zone-aware scouting guide: tutorial steps name specific zones. Region transition nudges appear on the World screen when you are ready to scout a new route.",
           "Favorite skill and companion cards now sit side by side on all screen widths.",
           "Guild guide shortcut moved into the guild identity card next to Members.",
@@ -124,8 +125,8 @@ BEGIN
    AND is_published=false AND published_at='2099-01-01T00:00:00Z'::timestamptz
    AND title='Frostmarch, Leaderboards & Gem Rerolls'
    AND jsonb_typeof(highlights)='array'
-   AND jsonb_array_length(highlights)=12
-   AND highlights->11->>'kind'='detailed-patch-notes-v1') <> 2
+   AND jsonb_array_length(highlights)=13
+   AND highlights->12->>'kind'='detailed-patch-notes-v1') <> 2
  THEN RAISE EXCEPTION '2.0.7 unpublished release-note verification failed'; END IF;
 END $verify$;
 COMMIT;

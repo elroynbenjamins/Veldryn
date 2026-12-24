@@ -1,4 +1,5 @@
 import {idText} from './indonesian';
+import {portuguese} from './pt-br';
 import type {Language} from './languages';
 import {SUPPORTED_LANGUAGES} from './languages';
 import {interpolateTranslation,type TranslationParams} from './translator';
@@ -537,6 +538,7 @@ export const questJournalUiRows={
 
 export function questJournalText(language:Language,source:string,params:TranslationParams={}):string{
  if(language==='id')return interpolateTranslation(idText(source),params);
+ if(language==='pt')return interpolateTranslation(Object.prototype.hasOwnProperty.call(questJournalUiRows,source)?portuguese(source):progressionText(language,source),params);
  const i=SUPPORTED_LANGUAGES.indexOf(language)-1;
  const translated=Object.prototype.hasOwnProperty.call(questJournalUiRows,source)&&i>=0
   ?questJournalUiRows[source as keyof typeof questJournalUiRows][i]

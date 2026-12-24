@@ -1,4 +1,5 @@
 import {idText} from './indonesian';
+import {portuguese} from './pt-br';
 import {useMemo} from 'react';
 import type {Language} from './languages';
 import {useGameLanguage} from './GameLanguageProvider';
@@ -63,6 +64,7 @@ export const guildConstructionUiRows={
 export type GuildConstructionUiKey=keyof typeof guildConstructionUiRows;
 const index:Partial<Record<Language,number>>={de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6};
 export function guildConstructionUiText(language:Language,key:GuildConstructionUiKey,params:TranslationParams={}):string{
+ if(language==='pt')return interpolateTranslation(portuguese(key),params);
  const i=index[language];
  if(language==='id')return interpolateTranslation(idText(key),params);
  return interpolateTranslation(i===undefined?key:guildConstructionUiRows[key][i],params);

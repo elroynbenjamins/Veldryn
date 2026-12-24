@@ -24,7 +24,7 @@ export function createTranslator<K extends string>(catalogs:Partial<Record<Langu
 }
 
 export const LANGUAGE_LOCALES:Record<Language,string>={
- en:'en-GB',de:'de-DE',es:'es-ES',nl:'nl-NL',it:'it-IT',fr:'fr-FR',ru:'ru-RU',tr:'tr-TR',id:'id-ID',
+ en:'en-GB',de:'de-DE',es:'es-ES',nl:'nl-NL',it:'it-IT',fr:'fr-FR',ru:'ru-RU',tr:'tr-TR',id:'id-ID',pt:'pt-BR',
 };
 
 export function formatLocalizedNumber(language:Language,value:number,options?:Intl.NumberFormatOptions):string{

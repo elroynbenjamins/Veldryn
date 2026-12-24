@@ -11,6 +11,7 @@ export const equipmentMaterialMetadataRows=withIndonesian({
  fr:'Matériau de fabrication {tiers}',
  ru:'Материал для изготовления {tiers}',
  tr:'{tiers} üretim malzemesi',
+ pt:'Material de criação {tiers}',
 } as const) satisfies Record<Language,string>;
 
 export function equipmentMaterialMetadataText(language:Language,source:string):string|undefined{

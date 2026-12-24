@@ -10,7 +10,7 @@ const source=fs.readFileSync(projectFile,'utf8');
 const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 const mod=new Module(projectFile,module);mod.filename=projectFile;mod.paths=Module._nodeModulePaths(path.dirname(projectFile));mod._compile(compiled,projectFile);
 const {AUTHORED_GUILD_PROJECT_COPY,guildProjectAuthoredCopy}=mod.exports;
-const languages=['en','de','es','nl','it','fr','ru','tr','id'];
+const languages=['en','de','es','nl','it','fr','ru','tr','id','pt'];
 const dbSource=fs.readFileSync(path.join(root,'backend/src/server/guild/guild-projects.ts'),'utf8');
 const legacyDefinitions=[...dbSource.matchAll(/\bid:'([^']+)',version:1,name:(?:'([^']*)'|"([^"]*)"),description:'([^']*)'/g)]
  .map(match=>({id:match[1],name:match[2]??match[3],description:match[4]}));

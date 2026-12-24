@@ -18,7 +18,7 @@ const COPY:Record<Language,{translate:string;original:string;loading:string;tran
  it:{translate:'Traduci',original:"Mostra l'originale",loading:'Traduzione…',translated:'Tradotto',error:'Traduzione non disponibile. Riprova.',limit:'Limite traduzioni raggiunto. Riprova più tardi.',missing:'Messaggio non più disponibile.'},
  fr:{translate:'Traduire',original:"Voir l'original",loading:'Traduction…',translated:'Traduit',error:'Traduction indisponible. Réessayez.',limit:'Limite de traduction atteinte. Réessayez plus tard.',missing:'Message indisponible.'},
  ru:{translate:'Перевести',original:'Показать оригинал',loading:'Перевод…',translated:'Переведено',error:'Перевод недоступен. Нажмите ещё раз.',limit:'Лимит переводов исчерпан. Попробуйте позже.',missing:'Сообщение больше недоступно.'},
- tr:{translate:'Çevir',original:'Orijinali göster',loading:'Çevriliyor…',translated:'Çevrildi',error:'Çeviri kullanılamıyor. Tekrar dokunun.',limit:'Çeviri sınırına ulaşıldı. Daha sonra deneyin.',missing:'Mesaj artık mevcut değil.'},
+ tr:{translate:'Çevir',original:'Orijinali göster',loading:'Çevriliyor…',translated:'Çevrildi',error:'Çeviri kullanılamıyor. Tekrar dokunun.',limit:'Çeviri sınırına ulaşıldı. Daha sonra deneyin.',missing:'Mesaj artık mevcut değil.'},pt:{translate:'Traduzir',original:'Ver original',loading:'Traduzindo…',translated:'Traduzido',error:'Tradução indisponível. Toque para tentar de novo.',limit:'Limite de traduções atingido. Tente mais tarde.',missing:'A mensagem não está mais disponível.'},
 });
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;

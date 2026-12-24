@@ -1,4 +1,5 @@
 import {idText} from './indonesian';
+import {portuguese} from './pt-br';
 import type {Language} from './languages';
 import {SUPPORTED_LANGUAGES} from './languages';
 import {interpolateTranslation,type TranslationParams} from './translator';
@@ -525,6 +526,7 @@ export const gemPouchUiRows={
 } as const satisfies Record<string,SevenLanguages>;
 export function gemPouchText(language:Language,source:string,params:TranslationParams={}):string{
  if(language==='id')return interpolateTranslation(idText(source),params);
+ if(language==='pt')return interpolateTranslation(portuguese(source),params);
  const index=SUPPORTED_LANGUAGES.indexOf(language)-1;
  const row=Object.prototype.hasOwnProperty.call(gemPouchUiRows,source)?gemPouchUiRows[source as keyof typeof gemPouchUiRows]:undefined;
  return interpolateTranslation(index>=0&&row?row[index]:source,params);

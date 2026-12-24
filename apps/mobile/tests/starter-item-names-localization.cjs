@@ -9,7 +9,7 @@ const {itemDef}=require('../src/content/items.ts');
 const {NOVICE_ITEMS}=require('../src/content/novice-sets.ts');
 const {starterItemNames,allItemNames,localizedItemName}=require('../src/i18n/starter-item-names.ts');
 const {SUPPORTED_LANGUAGES}=require('../src/i18n/languages.ts');
-const languages=['en','de','es','nl','it','fr','ru','tr','id'];
+const languages=['en','de','es','nl','it','fr','ru','tr','id','pt'];
 assert.deepEqual([...SUPPORTED_LANGUAGES],languages);
 const ids=Object.keys(starterItemNames);
 assert.equal(ids.length,41,'first pass covers 41 vetted source IDs');

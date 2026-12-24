@@ -8,7 +8,7 @@ require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f
 const {SUPPORTED_LANGUAGES}=require('../src/i18n/languages.ts');
 const {disposalPreviewUiRows,disposalPreviewText}=require('../src/i18n/disposal-preview-ui.ts');
 const languages=['en','de','es','nl','it','fr','ru','tr']; // authored columns; Indonesian: indonesian-localization.cjs
-assert.deepEqual([...SUPPORTED_LANGUAGES],[...languages,'id']);
+assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'),[...languages,'id']);
 const tokens=s=>[...s.matchAll(/\{([A-Za-z][A-Za-z0-9_]*)\}/g)].map(m=>m[1]).sort();
 for(const [key,row] of Object.entries(disposalPreviewUiRows)){
  assert.equal(row.length,7,'All seven non-English locales must be present: '+key);

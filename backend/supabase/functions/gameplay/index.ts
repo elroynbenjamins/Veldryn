@@ -67746,7 +67746,7 @@ function transitionActivity(state, nowMs, next, soloTree) {
 }
 
 // ../apps/mobile/src/i18n/languages.ts
-var SUPPORTED_LANGUAGES = ["en", "de", "es", "nl", "it", "fr", "ru", "tr", "id"];
+var SUPPORTED_LANGUAGES = ["en", "de", "es", "nl", "it", "fr", "ru", "tr", "id", "pt"];
 
 // ../apps/mobile/src/core/game-commands.ts
 init_faith2();

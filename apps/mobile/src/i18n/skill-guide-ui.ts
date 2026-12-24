@@ -364,7 +364,7 @@ const UI:Record<Language,readonly string[]>=withIndonesian({
     "Mevcut seviye",
     "Savaş seviyesi",
     "Stat ağacınız ve beceri ağacınız için tahsis puanı kazandırır."
-  ]
+  ],"pt":["Guia de habilidades","Veja habilidades, treino e desbloqueios.","Voltar para Conta","Filtrar habilidades","Buscar habilidades","Buscar habilidades…","Todos","Coleta","Criação","Aventura","Combate","Companheiros","entradas","Toque em uma habilidade para ver detalhes","Nível","Nv.","Instalação","Campo de treino","Nenhuma habilidade corresponde à busca.","Limpar filtros","Como treinar","Para que serve","Bom saber","Próximos desbloqueios","Outras condições também podem valer.","Abrir Combate","Abrir companheiros","Ver bônus de maestria","Abrir habilidade","Habilidades da sua classe","Ponto de coleta","Ferramenta","Receita","Método","Serviço","Prática","Bênção","Habilidade cruzada","Nenhum outro desbloqueio listado.","Níveis de profissão e progresso de companheiros são sistemas separados.","Nível atual","Nível de combate","Rende pontos para distribuir na árvore de atributos e na árvore de habilidades."]
 });
 export function skillGuideUi(language:Language,key:SkillGuideUiKey):string{
  const i=(SKILL_GUIDE_UI_KEYS as readonly string[]).indexOf(key);

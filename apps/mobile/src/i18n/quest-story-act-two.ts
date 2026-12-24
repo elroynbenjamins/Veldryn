@@ -45,9 +45,9 @@ const authoredChapterTwoQuestCopy={
       "Besiege 8 Thornlings.",
       "Derrota a 8 Thornlings.",
       "Versla 8 Thornlings.",
-      "Sconfiggi 8 Thornlings.",
-      "Vainquez 8 Thornlings.",
-      "Победите 8 Thornlings.",
+      "Sconfiggi 8 rovetti.",
+      "Vainquez 8 épineux.",
+      "Победите 8 шипунов.",
       "8 Thornlings yen."
     ],
     "story": [
@@ -55,9 +55,9 @@ const authoredChapterTwoQuestCopy={
       "Thornlings versammeln sich um Bäume, in die alte Eidrunen geritzt sind. Ihr Wachstum folgt einem unnatürlichen Muster – als erinnere sich der Wald an einen Befehl, den kein Lebender mehr vernehmen kann.",
       "Los Thornlings se congregan alrededor de árboles marcados con antiguas runas de juramento. Crecen con un propósito demasiado evidente para ser natural, como si el bosque recordara una orden que ningún ser vivo puede oír.",
       "Thornlings verzamelen zich rond bomen met oude eedrunen. Ze groeien te doelgericht om natuurlijk te zijn, alsof het bos zich een bevel herinnert dat niemand die nog leeft kan horen.",
-      "I Thornlings si radunano attorno ad alberi segnati da antiche rune del giuramento. La loro crescita è troppo ordinata per essere naturale, come se la foresta ricordasse un comando che nessun vivente può più udire.",
-      "Les Thornlings se rassemblent autour d'arbres marqués d'anciennes runes de serment. Leur croissance semble trop délibérée pour être naturelle, comme si la forêt se souvenait d'un ordre qu'aucun vivant n'entend plus.",
-      "Thornlings собираются вокруг деревьев с древними рунами клятвы. Их рост слишком упорядочен для обычной природы, словно лес помнит приказ, который уже никто из живых не слышит.",
+      "I rovetti si radunano attorno ad alberi segnati da antiche rune del giuramento. La loro crescita è troppo ordinata per essere naturale, come se la foresta ricordasse un comando che nessun vivente può più udire.",
+      "Les épineux se rassemblent autour d'arbres marqués d'anciennes runes de serment. Leur croissance semble trop délibérée pour être naturelle, comme si la forêt se souvenait d'un ordre qu'aucun vivant n'entend plus.",
+      "Шипуны собираются вокруг деревьев с древними рунами клятвы. Их рост слишком упорядочен для обычной природы, словно лес помнит приказ, который уже никто из живых не слышит.",
       "Thornlings, eski yemin rünleriyle işaretlenmiş ağaçların etrafında toplanıyor. Büyümeleri doğal olamayacak kadar düzenli; sanki orman, yaşayan hiç kimsenin duyamadığı bir emri hatırlıyor."
     ]
   },
@@ -109,9 +109,9 @@ const authoredChapterTwoQuestCopy={
       "Besiege 10 Cave Skitters.",
       "Derrota a 10 Cave Skitters.",
       "Versla 10 Cave Skitters.",
-      "Sconfiggi 10 Cave Skitters.",
-      "Vainquez 10 Cave Skitters.",
-      "Победите 10 Cave Skitters.",
+      "Sconfiggi 10 zampettatori di grotta.",
+      "Vainquez 10 trotteuses des cavernes.",
+      "Победите 10 пещерных бегунцов.",
       "10 Cave Skitters yen."
     ],
     "story": [
@@ -141,9 +141,9 @@ const authoredChapterTwoQuestCopy={
       "Besiege 6 Ancient Treants.",
       "Derrota a 6 Ancient Treants.",
       "Versla 6 Ancient Treants.",
-      "Sconfiggi 6 Ancient Treants.",
-      "Vainquez 6 Ancient Treants.",
-      "Победите 6 Ancient Treants.",
+      "Sconfiggi 6 treant antichi.",
+      "Vainquez 6 tréants anciens.",
+      "Победите 6 древних энтов.",
       "6 Ancient Treants yen."
     ],
     "story": [
@@ -173,9 +173,9 @@ const authoredChapterTwoQuestCopy={
       "Besiege 10 Lantern Wretches.",
       "Derrota a 10 Lantern Wretches.",
       "Versla 10 Lantern Wretches.",
-      "Sconfiggi 10 Lantern Wretches.",
-      "Vainquez 10 Lantern Wretches.",
-      "Победите 10 Lantern Wretches.",
+      "Sconfiggi 10 reietti della lanterna.",
+      "Vainquez 10 hères à la lanterne.",
+      "Победите 10 горемык с фонарями.",
       "10 Lantern Wretches yen."
     ],
     "story": [

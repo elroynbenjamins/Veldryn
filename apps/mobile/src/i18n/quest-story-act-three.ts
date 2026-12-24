@@ -80,9 +80,9 @@ const authoredChapterThreeQuestCopy={
       "Besiege 8 Oathbound Squires.",
       "Derrota a 8 Oathbound Squires.",
       "Versla 8 Oathbound Squires.",
-      "Sconfiggi 8 Oathbound Squires.",
-      "Vainquez 8 Oathbound Squires.",
-      "Победите 8 Oathbound Squires.",
+      "Sconfiggi 8 scudieri giurati.",
+      "Vainquez 8 écuyers jurés.",
+      "Победите 8 оруженосцев клятвы.",
       "8 Oathbound Squires yen."
     ],
     "story": [
@@ -112,9 +112,9 @@ const authoredChapterThreeQuestCopy={
       "Besiege 10 Fallen Sentinels.",
       "Derrota a 10 Fallen Sentinels.",
       "Versla 10 Fallen Sentinels.",
-      "Sconfiggi 10 Fallen Sentinels.",
-      "Vainquez 10 Fallen Sentinels.",
-      "Победите 10 Fallen Sentinels.",
+      "Sconfiggi 10 sentinelle cadute.",
+      "Vainquez 10 sentinelles déchues.",
+      "Победите 10 падших часовых.",
       "10 Fallen Sentinels yen."
     ],
     "story": [
@@ -122,9 +122,9 @@ const authoredChapterThreeQuestCopy={
       "Fallen Sentinels bewachen den Dammweg in diszipliniertem Schweigen. Dahinter liegt der zerstörte Kommandoposten, an dem die letzten königlichen Verteidiger ihren letzten Eid schworen – und den ihr Kommandant nie wirklich verlassen hat.",
       "Los Fallen Sentinels custodian la calzada en riguroso silencio. Más allá se alzan las ruinas del puesto de mando donde los últimos defensores de la corona prestaron su juramento final y del que su comandante nunca se marchó realmente.",
       "Fallen Sentinels bewaken de verhoogde weg in gedisciplineerde stilte. Daarachter ligt de verwoeste commandopost waar de laatste koninklijke verdedigers hun eed zwoeren en waar hun bevelhebber nooit echt vertrok.",
-      "I Fallen Sentinels sorvegliano la strada rialzata in disciplinato silenzio. Oltre di loro sorge il posto di comando distrutto, dove l'ultima difesa reale prestò il suo giuramento e dove il comandante non se ne andò mai davvero.",
-      "Les Fallen Sentinels gardent la chaussée dans un silence discipliné. Au-delà se trouve le poste de commandement en ruine où la dernière défense royale prêta serment et que son commandant ne quitta jamais vraiment.",
-      "Fallen Sentinels молча и дисциплинированно охраняют дамбу. За ней стоит разрушенный командный пункт, где последние защитники короны дали свою клятву, а их командир так и не ушёл по-настоящему.",
+      "Le sentinelle cadute sorvegliano la strada rialzata in disciplinato silenzio. Oltre sorge il posto di comando distrutto, dove l'ultima difesa reale prestò il suo giuramento e dove il comandante non se ne andò mai davvero.",
+      "Les sentinelles déchues gardent la chaussée dans un silence discipliné. Au-delà se trouve le poste de commandement en ruine où la dernière défense royale prêta serment et que son commandant ne quitta jamais vraiment.",
+      "Падшие часовые молча и дисциплинированно охраняют дамбу. За ней стоит разрушенный командный пункт, где последние защитники короны дали свою клятву, а их командир так и не ушёл по-настоящему.",
       "Fallen Sentinels geçidi sessiz ve disiplinli biçimde koruyor. Ötede, son kraliyet savunmasının yemin ettiği ve komutanlarının aslında hiç ayrılmadığı yıkık karargâh bulunuyor."
     ]
   },
@@ -144,9 +144,9 @@ const authoredChapterThreeQuestCopy={
       "Besiege den Fallen Knight.",
       "Derrota al Fallen Knight.",
       "Versla de Fallen Knight.",
-      "Sconfiggi il Fallen Knight.",
-      "Vainquez le Fallen Knight.",
-      "Победите Fallen Knight.",
+      "Sconfiggi il Cavaliere Caduto.",
+      "Vainquez le Chevalier déchu.",
+      "Победите Падшего рыцаря.",
       "Fallen Knight'ı yen."
     ],
     "story": [
@@ -154,9 +154,9 @@ const authoredChapterThreeQuestCopy={
       "Die Echos haben endlich ein Gesicht. Der Fallen Knight hält das Tor, als bestünde das Königreich dahinter noch immer. Ihn bindet ein Eid, der all jene überdauert hat, die er einst schützen sollte.",
       "Los ecos tienen por fin un rostro. El Fallen Knight aún custodia la puerta como si el reino a sus espaldas siguiera en pie, atado a un juramento que ha perdurado más que todos aquellos a quienes debía proteger.",
       "De echo's hebben eindelijk een gezicht. De Fallen Knight houdt de poort nog steeds alsof het koninkrijk erachter bestaat, gebonden aan een eed die iedereen die hij moest beschermen heeft overleefd.",
-      "Gli echi hanno finalmente un volto. Il Fallen Knight presidia ancora il cancello come se il regno alle sue spalle esistesse tuttora, vincolato a un giuramento sopravvissuto a tutti coloro che doveva proteggere.",
-      "Les échos ont enfin un visage. Le Fallen Knight tient toujours la porte comme si le royaume derrière lui existait encore, lié à un serment qui a survécu à tous ceux qu'il devait protéger.",
-      "У эха наконец появилось лицо. Fallen Knight всё ещё держит ворота, словно королевство за ними существует, связанный клятвой, пережившей всех, кого она должна была защищать.",
+      "Gli echi hanno finalmente un volto. Il Cavaliere Caduto presidia ancora il cancello come se il regno alle sue spalle esistesse tuttora, vincolato a un giuramento sopravvissuto a tutti coloro che doveva proteggere.",
+      "Les échos ont enfin un visage. Le Chevalier déchu tient toujours la porte comme si le royaume derrière lui existait encore, lié à un serment qui a survécu à tous ceux qu'il devait protéger.",
+      "У эха наконец появилось лицо. Падший рыцарь всё ещё держит ворота, словно королевство за ними существует, связанный клятвой, пережившей всех, кого она должна была защищать.",
       "Yankıların sonunda bir yüzü var. Fallen Knight, ardındaki krallık hâlâ ayaktaymış gibi kapıyı tutuyor; koruması gereken herkesten uzun yaşamış bir yemine bağlı."
     ]
   },

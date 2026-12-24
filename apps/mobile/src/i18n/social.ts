@@ -1395,8 +1395,8 @@ export const socialTranslationRows = {
     "The Bloomwardens beitreten",
     "Unirse a The Bloomwardens",
     "Lid worden van The Bloomwardens",
-    "Unisciti a The Bloomwardens",
-    "Rejoindre The Bloomwardens"
+    "Unisciti ai Custodi della fioritura",
+    "Rejoindre les Gardiens de la floraison"
   ],
   "Weekly PvE project": [
     "Wöchentliches PvE-Projekt",

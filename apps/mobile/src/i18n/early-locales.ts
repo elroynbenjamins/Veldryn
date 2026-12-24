@@ -2419,7 +2419,7 @@ export const EARLY_LOCALE_ROWS={
     "Old Mines bölgesinde 250 düşman yen"
   ],
   "Defeat the Fallen Knight 3 times": [
-    "Победите Fallen Knight 3 раза",
+    "Победите Падшего рыцаря 3 раза",
     "Fallen Knight'ı 3 kez yen"
   ],
   "Reach Faith 30": [

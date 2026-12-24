@@ -208,9 +208,9 @@ export const companionObjectiveRows={
     "Besiege den Fallen Knight 10-mal.",
     "Derrota al Fallen Knight 10 veces.",
     "Versla de Fallen Knight 10 keer.",
-    "Sconfiggi il Fallen Knight 10 volte.",
-    "Battez le Fallen Knight 10 fois.",
-    "Победите Fallen Knight 10 раз.",
+    "Sconfiggi il Cavaliere Caduto 10 volte.",
+    "Battez le Chevalier déchu 10 fois.",
+    "Победите Падшего рыцаря 10 раз.",
     "Fallen Knight'ı 10 kez yen."
   ],
   "Defeat the Sunscar regional boss 15 times.": [

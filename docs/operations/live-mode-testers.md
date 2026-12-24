@@ -71,7 +71,7 @@ nothing else is taken for it. Normal progress of that week is not touched.
        select private.live_mode_open_for_everyone_v1('world_boss');
 
 Step 3 refuses while something is not refunded, also when somebody edits the settings row by hand. So everybody starts equal.
-After the release `add` and `remove` refuse for that mode.
+After the release `add`, `remove` and `finish` refuse for that mode, also as part of `all`. Name the other modes then: `'party_events, player_market'`.
 
 ## Close in an emergency
 

@@ -30,11 +30,7 @@ const {join,resolve}=require('node:path');
 const {PGlite}=require('@electric-sql/pglite');
 
 const ROOT=resolve(__dirname,'..');
-const MIGRATIONS=join(ROOT,'supabase/migrations');
-const CHAIN=[...require('./market-migration-chain.cjs'),
- '20261223090000_market_vendor_floor_guard_v20.sql',
- '20261223120000_market_partial_fills_v21.sql',
- '20261223130000_market_category_fees_v22.sql'];
+const CHAIN=require('./market-migration-chain.cjs');
 
 const ALICE='41111111-1111-4111-8111-111111111111';
 const BRAM ='42222222-2222-4222-8222-222222222222';
@@ -63,7 +59,7 @@ async function main(){
   await db.exec(`create or replace function auth.uid() returns uuid
     language sql stable as $$
       select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;`);
-  for(const file of CHAIN)await db.exec(readFileSync(join(MIGRATIONS,file),'utf8'));
+  await CHAIN.install(db);
   console.log('ok: '+CHAIN.length+' market migrations install, V21 and V22 included');
 
   const act=async account=>{await db.query('select set_config($1,$2,false)',

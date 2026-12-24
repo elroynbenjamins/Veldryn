@@ -25,37 +25,7 @@ const {join,resolve}=require('node:path');
 const {PGlite}=require('@electric-sql/pglite');
 
 const ROOT=resolve(__dirname,'..');
-const MIGRATIONS=join(ROOT,'supabase/migrations');
-const CHAIN=[
- '20261108171500_player_market_private_custody_foundation_v1.sql',
- '20261108173000_market_atomic_stack_reservation_private_v2.sql',
- '20261108173100_market_safe_cancellation_private_v2.sql',
- '20261108174500_market_return_claims_private_v3.sql',
- '20261108175500_market_gold_purchase_private_v3.sql',
- '20261108181000_market_purchase_claims_private_v4.sql',
- '20261108181100_market_inbox_projection_private_v4.sql',
- '20261108183000_market_seller_offer_lifecycle_private_v5.sql',
- '20261108211500_market_exact_equipment_escrow_private_v8.sql',
- '20261108212500_market_equipment_returns_private_v8.sql',
- '20261108222500_market_equipment_buyer_ledger_private_v9.sql',
- '20261108223000_market_equipment_offer_private_v9.sql',
- '20261108223500_market_equipment_purchase_private_v9.sql',
- '20261108224000_market_equipment_buyer_claim_private_v9.sql',
- '20261108224500_market_equipment_offer_cancellation_private_v9.sql',
- '20261108225000_market_equipment_inbox_private_v9.sql',
- '20261110095000_market_private_price_bands_v10.sql',
- '20261110095500_market_private_offer_price_guard_v10.sql',
- '20261110103500_market_lot_tax_policy_foundation_v11.sql',
- '20261110104000_market_offer_minimum_lots_private_v11.sql',
- '20261110104500_market_completed_sale_gold_tax_private_v11.sql',
- '20261110105000_market_verified_sale_review_private_v11.sql',
- '20261110110000_market_verified_browse_private_v12.sql',
- '20261110112000_market_completed_sale_history_v13.sql',
- '20261205120000_market_acquisition_level_policy_private_v16.sql',
- '20261206120000_market_abuse_controls_private_v17.sql',
- '20261221150000_market_authenticated_surface_v18.sql',
- '20261221151000_market_release_activation_v18.sql',
-];
+const CHAIN=require('./market-migration-chain.cjs');
 const policy=require(join(ROOT,'dist/online/backend/online/market-release-policy-v18.js'));
 
 const SELLER='11111111-1111-4111-8111-111111111111';
@@ -84,7 +54,7 @@ async function main(){
   await db.exec(`create or replace function auth.uid() returns uuid
     language sql stable as $$
       select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;`);
-  for(const file of CHAIN)await db.exec(readFileSync(join(MIGRATIONS,file),'utf8'));
+  await CHAIN.install(db,{gear:false});
   console.log('ok: '+CHAIN.length+' market migrations install on an empty cluster');
 
   const act=async account=>{await db.query('select set_config($1,$2,false)',
@@ -123,12 +93,13 @@ async function main(){
      where n.nspname='private' and p.proname like 'market\\_%'`,[role]);
    assert.equal(exposed,false,role+' can execute a private market routine');
   }
-  for(const wrapper of ['market_status_v18()','market_browse_v18(text,text,integer,integer)',
-   'market_list_resource_v18(text,text,integer,text,integer,bigint,text)',
-   'market_buy_v18(uuid,bigint,integer,text)','market_inbox_claim_v4(text,uuid,text)']){
+  // V24 replaced the V18 browse, purchase and claim; no player reaches them any more, but they still settle correctly.
+  for(const [wrapper,open] of [['market_status_v18()',true],['market_browse_v18(text,text,integer,integer)',false],
+   ['market_list_resource_v18(text,text,integer,text,integer,bigint,text)',true],['market_buy_units_v21(text,bigint,bigint,bigint,text)',true],
+   ['market_claim_v24(uuid,text,text)',true],['market_buy_v18(uuid,bigint,integer,text)',false],['market_inbox_claim_v4(text,uuid,text)',false]]){
    assert.equal(await json(
     `select has_function_privilege('authenticated',$1::regprocedure,'EXECUTE')`,['public.'+wrapper]),
-    true,'authenticated cannot call public.'+wrapper);
+    open,'authenticated and public.'+wrapper);
    assert.equal(await json(
     `select has_function_privilege('anon',$1::regprocedure,'EXECUTE')`,['public.'+wrapper]),
     false,'anon can call public.'+wrapper);
@@ -139,11 +110,11 @@ async function main(){
   const status=await json('select public.market_status_v18()');
   assert.equal(status.enabled,true,'the activation migration did not open the Market');
   assert.equal(status.scope,'resources_only');
-  assert.equal(status.feeBasisPoints,500);
+  assert.equal(status.feeBasisPoints,policy.MARKET_RESOURCE_FEE_BASIS_POINTS_V22);
   assert.equal(status.maxActiveOffers,20);
   const guide=await json('select public.market_price_guide_v18($1)',['COPPER_ORE']);
   assert.equal(guide.approved,true);
-  assert.equal(Number(guide.minUnitPrice),COPPER.minUnitPrice);
+  assert.equal(Number(guide.minUnitPrice),policy.marketFeeAdjustedFloorV22(COPPER));
   assert.equal(Number(guide.maxUnitPrice),COPPER.maxUnitPrice);
   assert.equal(Number(guide.minimumLot),COPPER.minimumLot);
   const vendorFloor=Number(await json(
@@ -196,20 +167,19 @@ async function main(){
   assert.equal(browse.entries.length,1);
   assert.equal(browse.entries[0].mine,false);
   assert.equal(Number(browse.entries[0].unitGold),unitPrice);
-  assert.equal(Number(browse.entries[0].minimumGold),COPPER.minUnitPrice);
+  assert.equal(Number(browse.entries[0].minimumGold),policy.marketFeeAdjustedFloorV22(COPPER));
 
   const beforeBuyer=await goldOf(BUYER),beforeSeller=await goldOf(SELLER);
   const purchase=await json('select public.market_buy_v18($1,$2,$3,$4)',
    [listed.offerId,unitPrice,quantity,'v18-buy-copper']);
   assert.ok(purchase,'purchase returned nothing');
   const gross=unitPrice*quantity;
-  const fee=Math.ceil(gross*500/10000);
+  const fee=Math.ceil(gross*policy.MARKET_RESOURCE_FEE_BASIS_POINTS_V22/10000);
   assert.equal(await goldOf(BUYER),beforeBuyer-gross,'buyer was not debited the gross');
   assert.equal(await goldOf(SELLER),beforeSeller+gross-fee,'seller was not credited gross minus fee');
-  assert.equal(gross-fee,policy.marketSellerNetGoldV18(unitPrice,quantity));
   const burned=Number(await json(
    'select coalesce(sum(fee_gold),0)::bigint from private.market_completed_sale_history_v13'));
-  assert.equal(burned,fee,'the settlement ledger did not burn exactly the 5% fee');
+  assert.equal(burned,fee,'the settlement ledger did not burn exactly the 8% fee');
 
   // --- Claim ---------------------------------------------------------------
   const inbox=await json('select public.market_inbox_state_v4($1,$2)',[false,0]);
@@ -260,7 +230,7 @@ async function main(){
     'select min_unit_price::int as min,max_unit_price::int as max,approved'
     +' from private.market_price_bands_v10 where item_id=$1',[row.itemId]);
    assert.equal(band.approved,true,row.itemId+' is tradable but its corridor is unapproved');
-   assert.equal(band.min,row.minUnitPrice,row.itemId+' floor drifted from the policy');
+   assert.equal(band.min,policy.marketFeeAdjustedFloorV22(row),row.itemId+' floor drifted from the policy');
    assert.equal(band.max,row.maxUnitPrice,row.itemId+' ceiling drifted from the policy');
   }
 

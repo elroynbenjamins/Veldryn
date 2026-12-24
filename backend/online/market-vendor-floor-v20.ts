@@ -26,7 +26,7 @@ import {previewMarketPriceBandV10,
  * So the rule is enforced on the quoted price, not the stored one, and in both
  * places that can produce a quote: here, and in
  * `private.market_quote_price_band_v10` as rewritten by
- * 20261223090000_market_vendor_floor_guard_v20.sql. The table additionally
+ * 20261224192000_market_vendor_floor_guard_v20.sql. The table additionally
  * refuses to hold an approved corridor that does not declare the vendor price
  * it was checked against, so a future equipment corridor cannot be approved
  * without one.

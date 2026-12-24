@@ -34,10 +34,14 @@ alter table private.market_price_bands_v10
 
 -- The 27 approved launch materials, from the same source the V18 activation
 -- migration was generated from (backend/online/market-release-policy-v18.ts).
--- Each min_unit_price below is already ceil(vendor / 0.95); the constraint
--- added next re-proves that rather than trusting it.
+-- An activated band already sits at ceil(vendor / 0.95) and is left alone. The
+-- V10 drafts were written before vendor prices counted, so on a database that is
+-- not activated yet their floors are raised here; they stay unapproved. The
+-- constraint added next re-proves the result rather than trusting it.
 update private.market_price_bands_v10 as b
-   set vendor_unit_gold=seed.vendor_unit_gold
+   set vendor_unit_gold=seed.vendor_unit_gold,
+       min_unit_price=greatest(b.min_unit_price,(seed.vendor_unit_gold*10000+9499)/9500),
+       max_unit_price=greatest(b.max_unit_price,(seed.vendor_unit_gold*10000+9499)/9500)
   from (values
  ('AMBERGLASS',180::bigint),
  ('ASTER_IRON_INGOT',64),

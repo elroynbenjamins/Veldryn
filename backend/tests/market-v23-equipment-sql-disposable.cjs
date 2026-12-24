@@ -32,14 +32,7 @@ const {join,resolve}=require('node:path');
 const {PGlite}=require('@electric-sql/pglite');
 
 const ROOT=resolve(__dirname,'..');
-const MIGRATIONS=join(ROOT,'supabase/migrations');
-const CHAIN=[...require('./market-migration-chain.cjs'),
- '20261223090000_market_vendor_floor_guard_v20.sql',
- '20261223120000_market_partial_fills_v21.sql',
- '20261223130000_market_category_fees_v22.sql',
- '20261223135000_market_t5_purchase_floor_v23.sql',
- '20261223140000_market_equipment_catalogue_v23.sql',
- '20261223150000_market_equipment_surface_v23.sql'];
+const CHAIN=require('./market-migration-chain.cjs');
 
 const SMITH='51111111-1111-4111-8111-111111111111';
 const BUYER='52222222-2222-4222-8222-222222222222';
@@ -87,7 +80,7 @@ async function main(){
   await db.exec(`create or replace function auth.uid() returns uuid
     language sql stable as $$
       select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;`);
-  for(const file of CHAIN)await db.exec(readFileSync(join(MIGRATIONS,file),'utf8'));
+  await CHAIN.install(db);
   console.log('ok: '+CHAIN.length+' market migrations install, V23 equipment included');
 
   const act=async account=>{await db.query('select set_config($1,$2,false)',
@@ -125,7 +118,7 @@ async function main(){
         <vendor_unit_gold)::int as below_vendor
     from private.market_price_bands_v10 where asset_kind='equipment' and approved`,
    [EQUIPMENT_FEE_BP]);
-  assert.equal(corridors.rows,487,'expected 578 equipment corridors');
+  assert.equal(corridors.rows,487,'expected 487 equipment corridors');
   assert.equal(corridors.wrong_rate,0,'a corridor carries a rate that is not the equipment rate');
   assert.equal(corridors.no_vendor,0,'an approved corridor declares no vendor price');
   assert.equal(corridors.wrong_cap,0,'a ceiling is not six times its floor');
@@ -191,6 +184,8 @@ async function main(){
 
 
   // --- Inert until a reviewed activation says otherwise -------------------
+  // The equipment file opened it; this is the switch an operator closes it with.
+  await db.exec('update private.market_equipment_guard_v8 set equipment_transfers_enabled=false');
   await act(BUYER);
   for(const [sql,params] of [
    ['select public.market_equipment_browse_v23($1,$2,$3,$4)',[null,'price_asc',30,0]],
@@ -211,9 +206,7 @@ async function main(){
 
 
   // --- Open the gate the way the activation will ---------------------------
-  await db.exec(`alter table private.market_equipment_guard_v8
-      drop constraint market_equipment_guard_v8_equipment_transfers_enabled_check;
-    update private.market_equipment_guard_v8 set equipment_transfers_enabled=true;`);
+  await db.exec(`update private.market_equipment_guard_v8 set equipment_transfers_enabled=true;`);
 
   const open=await json('select public.market_status_v18()');
   assert.equal(open.equipmentEnabled,true,'status still says gear is closed');

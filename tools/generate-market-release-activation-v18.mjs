@@ -20,7 +20,7 @@ const here=dirname(fileURLToPath(import.meta.url));
 const root=resolve(here,'..');
 const require=createRequire(import.meta.url);
 export const MIGRATION=resolve(root,
-  'backend/supabase/migrations/20261221151000_market_release_activation_v18.sql');
+  'backend/supabase/release-candidates/market_release_activation_v18.sql');
 
 const policy=require(resolve(root,
   'backend/dist/online/backend/online/market-release-policy-v18.js'));
@@ -39,13 +39,17 @@ export function renderActivationSql(){
 
   const lines=[];
   const w=line=>lines.push(line);
-  w('-- Player Market V18 — RELEASE ACTIVATION.');
+  w('-- Player Market V18 — RELEASE ACTIVATION, with the V20 vendor guard and V22 fees.');
   w('--');
   w('-- GENERATED from backend/online/market-release-policy-v18.ts by');
   w('-- tools/generate-market-release-activation-v18.mjs. Do not hand-edit:');
   w('-- backend/tests/market-release-activation-v18-static.cjs regenerates it.');
   w('--');
-  w('-- This is the reviewed migration the V12 readiness gate reserves for');
+  w('-- RELEASE CANDIDATE: not a migration. Apply it only when the owner says yes,');
+  w('-- after every Market migration up to V24. It opens resource trading for the');
+  w('-- accounts the tester list names and for nobody else.');
+  w('--');
+  w('-- This is the reviewed file the V12 readiness gate reserves for');
   w('-- launch. It drops seven of the eight hard-false launch gates and sets');
   w('-- the owner-approved values behind them. It deliberately does NOT touch');
   w('-- market_equipment_guard_v8: every V33 set is character-bound, the V10');
@@ -56,9 +60,20 @@ export function renderActivationSql(){
   w('-- Kill switch after this runs: the runtime guard is an ordinary boolean');
   w('-- again, so');
   w('--   update private.market_runtime_guard_v1 set trading_enabled=false;');
-  w('-- closes the whole Market in one statement. Existing holds stay held and');
-  w('-- expire back to their owners; no listing, purchase or claim can run.');
+  w('-- stops the whole Market in one statement. Listings and deliveries stay where');
+  w('-- they are, and nothing moves until it is set back to true. To close the');
+  w('-- Market for players but let them take their goods out, empty or disable');
+  w('-- the tester list instead.');
   w('begin;');
+  w('');
+  w('-- 0. Every wrapper asks the tester list since V24. Without it this file would');
+  w('--    open the Market to everybody.');
+  w('do $market_v18_order$');
+  w('begin');
+  w("  if to_regprocedure('private.market_access_v24(uuid)') is null");
+  w("  then raise exception 'market_v18_activation_needs_v24';end if;");
+  w('end;');
+  w('$market_v18_order$;');
   w('');
   w('-- 1. Tradable catalog: '+catalog.length+' resources a player can actually obtain.');
   w('alter table private.market_item_policy_v1');
@@ -75,17 +90,18 @@ export function renderActivationSql(){
     w('-- acquisition policy, so every purchase of them would be refused.');
     w('');
   }
-  w('-- 2. Price corridors. The floor is the vendor price plus the 5% seller');
+  w('-- 2. Price corridors. The floor is the vendor price plus the 8% seller');
   w('--    fee, so a listing at the floor still pays better than vendoring and');
   w('--    a buyer can never resell a purchase to a vendor at a profit.');
   w('alter table private.market_price_bands_v10');
   w('  drop constraint if exists market_price_bands_v10_unapproved_check;');
-  w('insert into private.market_price_bands_v10(item_id,asset_kind,min_unit_price,max_unit_price,approved) values');
-  w(catalog.map((row,index)=>'  ('+sqlText(row.itemId)+",'resource',"+row.minUnitPrice+','
-    +row.maxUnitPrice+',true)'+(index===catalog.length-1?'':',')
+  w('insert into private.market_price_bands_v10(item_id,asset_kind,min_unit_price,max_unit_price,vendor_unit_gold,fee_basis_points,approved) values');
+  w(catalog.map((row,index)=>'  ('+sqlText(row.itemId)+",'resource',"+policy.marketFeeAdjustedFloorV22(row)+','
+    +row.maxUnitPrice+','+row.vendorUnitGold+','+policy.MARKET_RESOURCE_FEE_BASIS_POINTS_V22+',true)'+(index===catalog.length-1?'':',')
     +' -- vendor '+row.vendorUnitGold).join('\n'));
   w('on conflict(item_id) do update set asset_kind=excluded.asset_kind,');
   w('  min_unit_price=excluded.min_unit_price,max_unit_price=excluded.max_unit_price,');
+  w('  vendor_unit_gold=excluded.vendor_unit_gold,fee_basis_points=excluded.fee_basis_points,');
   w('  approved=excluded.approved,updated_at=now();');
   w('');
   w('-- 3. Minimum lots, unchanged from the curated V11 drafts, approved only');

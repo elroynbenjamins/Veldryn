@@ -1,10 +1,14 @@
--- Player Market V18 — RELEASE ACTIVATION.
+-- Player Market V18 — RELEASE ACTIVATION, with the V20 vendor guard and V22 fees.
 --
 -- GENERATED from backend/online/market-release-policy-v18.ts by
 -- tools/generate-market-release-activation-v18.mjs. Do not hand-edit:
 -- backend/tests/market-release-activation-v18-static.cjs regenerates it.
 --
--- This is the reviewed migration the V12 readiness gate reserves for
+-- RELEASE CANDIDATE: not a migration. Apply it only when the owner says yes,
+-- after every Market migration up to V24. It opens resource trading for the
+-- accounts the tester list names and for nobody else.
+--
+-- This is the reviewed file the V12 readiness gate reserves for
 -- launch. It drops seven of the eight hard-false launch gates and sets
 -- the owner-approved values behind them. It deliberately does NOT touch
 -- market_equipment_guard_v8: every V33 set is character-bound, the V10
@@ -15,9 +19,20 @@
 -- Kill switch after this runs: the runtime guard is an ordinary boolean
 -- again, so
 --   update private.market_runtime_guard_v1 set trading_enabled=false;
--- closes the whole Market in one statement. Existing holds stay held and
--- expire back to their owners; no listing, purchase or claim can run.
+-- stops the whole Market in one statement. Listings and deliveries stay where
+-- they are, and nothing moves until it is set back to true. To close the
+-- Market for players but let them take their goods out, empty or disable
+-- the tester list instead.
 begin;
+
+-- 0. Every wrapper asks the tester list since V24. Without it this file would
+--    open the Market to everybody.
+do $market_v18_order$
+begin
+  if to_regprocedure('private.market_access_v24(uuid)') is null
+  then raise exception 'market_v18_activation_needs_v24';end if;
+end;
+$market_v18_order$;
 
 -- 1. Tradable catalog: 27 resources a player can actually obtain.
 alter table private.market_item_policy_v1
@@ -57,41 +72,42 @@ on conflict(item_id) do update set asset_kind=excluded.asset_kind,
 -- These drafted corridors have no released source under the V16
 -- acquisition policy, so every purchase of them would be refused.
 
--- 2. Price corridors. The floor is the vendor price plus the 5% seller
+-- 2. Price corridors. The floor is the vendor price plus the 8% seller
 --    fee, so a listing at the floor still pays better than vendoring and
 --    a buyer can never resell a purchase to a vendor at a profit.
 alter table private.market_price_bands_v10
   drop constraint if exists market_price_bands_v10_unapproved_check;
-insert into private.market_price_bands_v10(item_id,asset_kind,min_unit_price,max_unit_price,approved) values
-  ('AMBERGLASS','resource',190,1140,true), -- vendor 180
-  ('ASTER_IRON_INGOT','resource',68,408,true), -- vendor 64
-  ('ASTER_IRON_ORE','resource',15,90,true), -- vendor 14
-  ('ASTERFALL_MINERAL_ESSENCE','resource',79,474,true), -- vendor 75
-  ('ASTRAL_SCRIPT','resource',443,2658,true), -- vendor 420
-  ('BOAR_HIDE','resource',9,54,true), -- vendor 8
-  ('CHOIR_BLOOM','resource',506,3036,true), -- vendor 480
-  ('COPPER_INGOT','resource',30,180,true), -- vendor 28
-  ('COPPER_ORE','resource',6,36,true), -- vendor 5
-  ('DUNEWOOD','resource',90,540,true), -- vendor 85
-  ('FROSTIRON','resource',158,948,true), -- vendor 150
-  ('FROSTIRON_INGOT','resource',506,3036,true), -- vendor 480
-  ('GLASSBOUND_CORE','resource',569,3414,true), -- vendor 540
-  ('GREENWOOD_LOG','resource',5,30,true), -- vendor 4
-  ('IRONWOOD_FANG','resource',30,180,true), -- vendor 28
-  ('IRONWOOD_LOG','resource',14,84,true), -- vendor 13
-  ('MEADOW_PERCH','resource',5,30,true), -- vendor 4
-  ('MOSS_FIBER','resource',4,24,true), -- vendor 3
-  ('RIMEGLASS','resource',453,2718,true), -- vendor 430
-  ('SUNSTONE_INGOT','resource',274,1644,true), -- vendor 260
-  ('SUNSTONE_ORE','resource',69,414,true), -- vendor 65
-  ('TEMPERING_CORE','resource',190,1140,true), -- vendor 180
-  ('TEMPERING_DUST','resource',24,144,true), -- vendor 22
-  ('THORN_SAP','resource',22,132,true), -- vendor 20
-  ('TROLL_HIDE','resource',45,270,true), -- vendor 42
-  ('WISP_DUST','resource',8,48,true), -- vendor 7
-  ('WOLF_PELT','resource',14,84,true) -- vendor 13
+insert into private.market_price_bands_v10(item_id,asset_kind,min_unit_price,max_unit_price,vendor_unit_gold,fee_basis_points,approved) values
+  ('AMBERGLASS','resource',196,1140,180,800,true), -- vendor 180
+  ('ASTER_IRON_INGOT','resource',70,408,64,800,true), -- vendor 64
+  ('ASTER_IRON_ORE','resource',16,90,14,800,true), -- vendor 14
+  ('ASTERFALL_MINERAL_ESSENCE','resource',82,474,75,800,true), -- vendor 75
+  ('ASTRAL_SCRIPT','resource',457,2658,420,800,true), -- vendor 420
+  ('BOAR_HIDE','resource',9,54,8,800,true), -- vendor 8
+  ('CHOIR_BLOOM','resource',522,3036,480,800,true), -- vendor 480
+  ('COPPER_INGOT','resource',31,180,28,800,true), -- vendor 28
+  ('COPPER_ORE','resource',6,36,5,800,true), -- vendor 5
+  ('DUNEWOOD','resource',93,540,85,800,true), -- vendor 85
+  ('FROSTIRON','resource',164,948,150,800,true), -- vendor 150
+  ('FROSTIRON_INGOT','resource',522,3036,480,800,true), -- vendor 480
+  ('GLASSBOUND_CORE','resource',392,2274,360,800,true), -- vendor 360
+  ('GREENWOOD_LOG','resource',5,30,4,800,true), -- vendor 4
+  ('IRONWOOD_FANG','resource',31,180,28,800,true), -- vendor 28
+  ('IRONWOOD_LOG','resource',15,84,13,800,true), -- vendor 13
+  ('MEADOW_PERCH','resource',5,30,4,800,true), -- vendor 4
+  ('MOSS_FIBER','resource',4,24,3,800,true), -- vendor 3
+  ('RIMEGLASS','resource',468,2718,430,800,true), -- vendor 430
+  ('SUNSTONE_INGOT','resource',283,1644,260,800,true), -- vendor 260
+  ('SUNSTONE_ORE','resource',71,414,65,800,true), -- vendor 65
+  ('TEMPERING_CORE','resource',196,1140,180,800,true), -- vendor 180
+  ('TEMPERING_DUST','resource',24,144,22,800,true), -- vendor 22
+  ('THORN_SAP','resource',22,132,20,800,true), -- vendor 20
+  ('TROLL_HIDE','resource',46,270,42,800,true), -- vendor 42
+  ('WISP_DUST','resource',8,48,7,800,true), -- vendor 7
+  ('WOLF_PELT','resource',15,84,13,800,true) -- vendor 13
 on conflict(item_id) do update set asset_kind=excluded.asset_kind,
   min_unit_price=excluded.min_unit_price,max_unit_price=excluded.max_unit_price,
+  vendor_unit_gold=excluded.vendor_unit_gold,fee_basis_points=excluded.fee_basis_points,
   approved=excluded.approved,updated_at=now();
 
 -- 3. Minimum lots, unchanged from the curated V11 drafts, approved only

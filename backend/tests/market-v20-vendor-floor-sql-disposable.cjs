@@ -36,9 +36,7 @@ const {tmpdir}=require('node:os');
 const {PGlite}=require('@electric-sql/pglite');
 
 const ROOT=join(__dirname,'..');
-const MIGRATIONS=join(ROOT,'supabase/migrations');
-const CHAIN=[...require('./market-migration-chain.cjs'),
- '20261223090000_market_vendor_floor_guard_v20.sql'];
+const CHAIN=require('./market-migration-chain.cjs');
 const policy=require(join(ROOT,'dist/online/backend/online/market-release-policy-v18.js'));
 const floor=require(join(ROOT,'dist/online/backend/online/market-vendor-floor-v20.js'));
 
@@ -51,7 +49,7 @@ async function main(){
   await db.exec(`create or replace function auth.uid() returns uuid
     language sql stable as $$
       select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;`);
-  for(const file of CHAIN)await db.exec(readFileSync(join(MIGRATIONS,file),'utf8'));
+  await CHAIN.install(db,{gear:false});
   console.log('ok: '+CHAIN.length+' market migrations install on an empty cluster, V20 included');
 
   const call=async(sql,params=[])=>(await db.query(sql,params)).rows[0];
@@ -76,11 +74,11 @@ async function main(){
    // V20 must not move a single material corridor.
    const quoted=await quote(band.itemId,'resource');
    assert.equal(quoted.approved,true,band.itemId+' lost its quote');
-   assert.equal(Number(quoted.minUnitPrice),band.minUnitPrice,
-    band.itemId+' floor moved; V18 already rebased every material');
+   assert.equal(Number(quoted.minUnitPrice),policy.marketFeeAdjustedFloorV22(band),
+    band.itemId+' floor moved; V22 already rebased every material for the 8% fee');
    assert.equal(Number(quoted.maxUnitPrice),band.maxUnitPrice,
     band.itemId+' cap moved');
-   assert.equal(Number(quoted.minUnitPrice),floor.marketVendorFloorV20(band.itemId),
+   assert.ok(Number(quoted.minUnitPrice)>=floor.marketVendorFloorV20(band.itemId),
     band.itemId+' SQL and policy disagree about the floor');
   }
 
@@ -88,13 +86,13 @@ async function main(){
   await refuses('market_price_band_clears_vendor_v20',
    `update private.market_price_bands_v10 set min_unit_price=vendor_unit_gold
       where item_id='AMBERGLASS'`);
-  // One Gold under the approved floor is already too low: 190 is exactly the
-  // lowest price that still nets AMBERGLASS's 180 Gold vendor value.
+  // The approved floor is 196, the lowest price that nets AMBERGLASS's 180 Gold
+  // vendor value after the 8% fee. 189 would not even net it at the old 5%.
   await refuses('market_price_band_clears_vendor_v20',
    `update private.market_price_bands_v10 set min_unit_price=189
       where item_id='AMBERGLASS'`);
   assert.equal(Number(await json(
-   `select min_unit_price from private.market_price_bands_v10 where item_id='AMBERGLASS'`)),190,
+   `select min_unit_price from private.market_price_bands_v10 where item_id='AMBERGLASS'`)),196,
    'a refused update must leave the corridor alone');
 
   // --- An approved corridor must declare a vendor price -------------------

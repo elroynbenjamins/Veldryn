@@ -14,7 +14,7 @@
  *    an off-ladder amount is refused rather than rounded;
  *  - buying a two-listing rung settles both offers in one transaction, debits
  *    the buyer exactly the quoted total, pays each seller their own net, burns
- *    exactly the 5% fee on each, and produces one delivery per listing;
+ *    exactly the 8% fee on each, and produces one delivery per listing;
  *  - a stale quote (total lower than the plan) is refused and moves no Gold;
  *  - a seller's own listings are excluded from their ladder, so the screen
  *    never offers a self-trade;
@@ -29,7 +29,6 @@ const {join,resolve}=require('node:path');
 const {PGlite}=require('@electric-sql/pglite');
 
 const ROOT=resolve(__dirname,'..');
-const MIGRATIONS=join(ROOT,'supabase/migrations');
 const CHAIN=require('./market-migration-chain.cjs');
 const policy=require(join(ROOT,'dist/online/backend/online/market-release-policy-v18.js'));
 
@@ -49,7 +48,7 @@ const state=(characterId,gold,stacks)=>JSON.stringify({
  bank:{capacity:50,stacks:[]},
  settings:{lockedItemIds:[],favoriteItemIds:[]},
 });
-const net=gross=>gross-Math.ceil(gross*500/10_000);
+const net=gross=>gross-Math.ceil(gross*policy.MARKET_RESOURCE_FEE_BASIS_POINTS_V22/10_000);
 
 async function main(){
  const dir=mkdtempSync(join(tmpdir(),'market-v19-'));
@@ -59,7 +58,7 @@ async function main(){
   await db.exec(`create or replace function auth.uid() returns uuid
     language sql stable as $$
       select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;`);
-  for(const file of CHAIN)await db.exec(readFileSync(join(MIGRATIONS,file),'utf8'));
+  await CHAIN.install(db);
   console.log('ok: '+CHAIN.length+' market migrations install on an empty cluster, V19 included');
 
   const act=async account=>{await db.query('select set_config($1,$2,false)',
@@ -89,11 +88,12 @@ async function main(){
    CHAI,CHAI_CHARACTER,state(CHAI_CHARACTER,5000,[])]);
 
   // --- Grants --------------------------------------------------------------
-  for(const wrapper of ['market_depth_v19(text,integer,integer)',
-   'market_material_v19(text)','market_buy_units_v19(text,bigint,bigint,text)']){
+  // The V19 purchase is not safe to repeat, so V24 took it away from players; V21 replaced it.
+  for(const [wrapper,open] of [['market_depth_v19(text,integer,integer)',true],
+   ['market_material_v19(text)',true],['market_buy_units_v19(text,bigint,bigint,text)',false]]){
    assert.equal(await json(
     `select has_function_privilege('authenticated',$1::regprocedure,'EXECUTE')`,['public.'+wrapper]),
-    true,'authenticated cannot call public.'+wrapper);
+    open,'authenticated and public.'+wrapper);
    assert.equal(await json(
     `select has_function_privilege('anon',$1::regprocedure,'EXECUTE')`,['public.'+wrapper]),
     false,'anon can call public.'+wrapper);
@@ -151,7 +151,7 @@ async function main(){
   // --- The ladder is exactly what can be bought ----------------------------
   const material=await json('select public.market_material_v19($1)',['COPPER_ORE']);
   assert.equal(material.approved,true);
-  assert.equal(Number(material.minUnitPrice),COPPER.minUnitPrice);
+  assert.equal(Number(material.minUnitPrice),policy.marketFeeAdjustedFloorV22(COPPER));
   assert.equal(Number(material.units),45);
   assert.deepEqual(material.ladder.map(rung=>[
    Number(rung.units),Number(rung.listings),Number(rung.totalGold),Number(rung.unitGoldHigh)]),
@@ -194,7 +194,7 @@ async function main(){
   const burned=Number(await json(
    'select coalesce(sum(fee_gold),0)::bigint from private.market_completed_sale_history_v13'));
   assert.equal(burned,(200-net(200))+(110-net(110)),
-   'the settlement ledger did not burn exactly the 5% fee on each listing');
+   'the settlement ledger did not burn exactly the 8% fee on each listing');
 
   const after=await json('select public.market_material_v19($1)',['COPPER_ORE']);
   assert.equal(Number(after.units),15,'the filled listings must leave the depth row');
@@ -242,7 +242,7 @@ async function main(){
 
   console.log('PASS: Player Market V19 collapses 3 listings into 1 material row, offers only '
    +'purchasable amounts, fills 30 units across 2 listings in one transaction with Gold '
-   +'conserved and the 5% fee burned on each, merges both deliveries into one claimed '
+   +'conserved and the 8% fee burned on each, merges both deliveries into one claimed '
    +'stack, and closes with the kill switch');
  }finally{
   await db.close();

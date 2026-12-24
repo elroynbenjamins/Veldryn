@@ -32,7 +32,7 @@ const here=dirname(fileURLToPath(import.meta.url));
 const root=resolve(here,'..');
 const require=createRequire(import.meta.url);
 export const MIGRATION=resolve(root,
- 'backend/supabase/migrations/20261223140000_market_equipment_catalogue_v23.sql');
+ 'backend/supabase/release-candidates/market_equipment_activation_v23.sql');
 
 /** The seller's fee on equipment, in basis points. Must match V22's rate for
  *  the 'equipment' category, or a floor would clear the vendor at the wrong
@@ -43,7 +43,7 @@ export const CEILING_MULTIPLE=6;
 /** The highest tier whose market purchase floor the owner has approved in
  *  private.market_equipment_tier_policy_v16. Raising this needs that approval
  *  first, not a change here: T5's floor is approved by
- *  20261223135000_market_t5_purchase_floor_v23.sql. */
+ *  20261224193500_market_t5_purchase_floor_v23.sql. */
 export const APPROVED_TIER_CEILING=5;
 /** Tier 1 does not trade.
  *
@@ -178,7 +178,7 @@ export function renderCorridorSql(gear=loadLiveGear()){
  const vendors=gear.map(p=>p.vendorGold);
  const bases=gear.map(recoveryBasis);
  const dropOnly=gear.filter(p=>!p.craftPriced).length;
- return `-- Player Market V23: the equipment catalogue.
+ return `-- Player Market V23: the equipment catalogue, and the switch that opens gear trading.
 --
 -- GENERATED from apps/mobile/src/content/equipment-v2-items.ts by
 -- tools/generate-market-equipment-corridors-v23.mjs. Do not hand-edit:
@@ -228,10 +228,20 @@ export function renderCorridorSql(gear=loadLiveGear()){
 -- Which is why the Equipment screens must show the whole copy, not a name and
 -- a number.
 --
--- NOTHING HERE OPENS EQUIPMENT TRADING. market_equipment_guard_v8 still
--- refuses every transfer, and its CHECK still makes 'on' impossible, so no
--- gear offer can be created. Opening it is a separate, reviewed activation.
+-- RELEASE CANDIDATE: not a migration. Apply it only when the owner says yes, after
+-- market_release_activation_v18.sql. It opens gear trading for the accounts the
+-- tester list names and for nobody else. To close gear trading again:
+--   update private.market_equipment_guard_v8 set equipment_transfers_enabled=false;
 begin;
+
+do $market_equipment_order$
+begin
+ if to_regprocedure('private.market_access_v24(uuid)') is null
+ then raise exception 'market_equipment_activation_needs_v24';end if;
+ if not exists(select 1 from private.market_runtime_guard_v1 where singleton and trading_enabled and snapshot_bridge_ready)
+ then raise exception 'market_equipment_activation_needs_resources_first';end if;
+end;
+$market_equipment_order$;
 
 -- 1. Price corridors, one per live piece.
 insert into private.market_price_bands_v10
@@ -273,6 +283,11 @@ delete from private.market_item_policy_v1 p
  where p.asset_kind='equipment' and p.item_id<>all(${idArray});
 delete from private.market_price_bands_v10 b
  where b.asset_kind='equipment' and b.item_id<>all(${idArray});
+
+-- 5. Open gear trading. Every wrapper still asks the tester list first.
+alter table private.market_equipment_guard_v8
+ drop constraint if exists market_equipment_guard_v8_equipment_transfers_enabled_check;
+update private.market_equipment_guard_v8 set equipment_transfers_enabled=true where singleton;
 
 commit;
 `;

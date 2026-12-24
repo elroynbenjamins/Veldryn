@@ -20,8 +20,8 @@ const {execFileSync}=require('node:child_process');
 
 const ROOT=path.resolve(__dirname,'../..');
 const MIGRATIONS=path.join(ROOT,'backend/supabase/migrations');
-const SURFACE=path.join(MIGRATIONS,'20261221150000_market_authenticated_surface_v18.sql');
-const ACTIVATION=path.join(MIGRATIONS,'20261221151000_market_release_activation_v18.sql');
+const SURFACE=path.join(MIGRATIONS,'20261224191000_market_authenticated_surface_v18.sql');
+const ACTIVATION=path.join(ROOT,'backend/supabase/release-candidates/market_release_activation_v18.sql');
 const surface=fs.readFileSync(SURFACE,'utf8');
 const activation=fs.readFileSync(ACTIVATION,'utf8');
 const policy=require(path.join(ROOT,'backend/dist/online/backend/online/market-release-policy-v18.js'));
@@ -96,7 +96,8 @@ assert.match(activation,/market_v18_equipment_must_stay_disabled/,
 // --- Activation values equal the approved policy ---------------------------
 const catalog=policy.marketLaunchCatalogV18();
 for(const row of catalog){
- assert.ok(activation.includes("('"+row.itemId+"','resource',"+row.minUnitPrice+','+row.maxUnitPrice+',true)'),
+ assert.ok(activation.includes("('"+row.itemId+"','resource',"+policy.marketFeeAdjustedFloorV22(row)+','+row.maxUnitPrice+','
+  +row.vendorUnitGold+','+policy.MARKET_RESOURCE_FEE_BASIS_POINTS_V22+',true)'),
   row.itemId+"'s corridor is missing or differs from the approved policy");
  assert.ok(activation.includes("('"+row.itemId+"','resource',true,'unbound')"),
   row.itemId+' is priced but not marked tradable');

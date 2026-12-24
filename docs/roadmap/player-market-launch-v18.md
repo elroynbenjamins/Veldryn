@@ -9,8 +9,8 @@ approved set of numbers for it to enforce. Both exist now.
 
 | Piece | Where |
 | --- | --- |
-| Authenticated client surface (9 RPCs) | `backend/supabase/migrations/20261221150000_market_authenticated_surface_v18.sql` |
-| Approved launch economy (generated) | `backend/supabase/migrations/20261221151000_market_release_activation_v18.sql` |
+| Authenticated client surface (9 RPCs) | `backend/supabase/migrations/20261224191000_market_authenticated_surface_v18.sql` |
+| Approved launch economy (generated) | `backend/supabase/release-candidates/market_release_activation_v18.sql` |
 | The policy those numbers come from | `backend/online/market-release-policy-v18.ts` |
 | Generator + drift guard | `tools/generate-market-release-activation-v18.mjs`, `backend/tests/market-v18-surface-static.cjs` |
 | End-to-end proof on disposable PG | `backend/tests/market-v18-launch-sql-disposable.cjs` |
@@ -131,7 +131,7 @@ owners, and nothing is lost.
 ## V19: material rows (approved 2026-12-22)
 
 The owner approved buying by MATERIAL rather than by listing, so
-`20261222160000_market_material_depth_and_fill_v19.sql` adds the read model and
+`20261224191500_market_material_depth_and_fill_v19.sql` adds the read model and
 the fill the screen needs. It activates nothing and grants nothing new to the
 private schema; it is a third step in the deployment order below.
 
@@ -200,7 +200,7 @@ margin being spent by accident later: lowering a tier anchor, flattening the
 quality curve, or approving a per-item gear corridor would each have let the
 rule quietly cease to hold with no test failing.
 
-`20261223090000_market_vendor_floor_guard_v20.sql` does three things, and
+`20261224192000_market_vendor_floor_guard_v20.sql` does three things, and
 activates nothing:
 
 - adds `vendor_unit_gold` to `private.market_price_bands_v10` and backfills the
@@ -236,19 +236,19 @@ disposable suite installs all 30 files on a clean cluster instead.
 
 ## Deployment order (production)
 
-1. Apply `20261221150000_market_authenticated_surface_v18.sql`. Nothing changes
+1. Apply `20261224191000_market_authenticated_surface_v18.sql`. Nothing changes
    for players: every wrapper still answers `market_disabled`.
-2. Apply `20261222160000_market_material_depth_and_fill_v19.sql`. Still nothing
+2. Apply `20261224191500_market_material_depth_and_fill_v19.sql`. Still nothing
    changes: the material rows and the fill answer `market_disabled` too.
-3. Apply `20261223090000_market_vendor_floor_guard_v20.sql`. Still inert: it
+3. Apply `20261224192000_market_vendor_floor_guard_v20.sql`. Still inert: it
    constrains corridors and clamps quotes, and every material corridor already
    satisfies it.
-4. Apply `20261223120000_market_partial_fills_v21.sql`. Still inert, and the
+4. Apply `20261224192500_market_partial_fills_v21.sql`. Still inert, and the
    largest of the inert steps: it re-creates the resource settlement routine
    (without the listing-time lot check, which must not judge a stack the
    market itself cut), redefines the eligible-offer view for the same reason,
    and adds the split, the fill plan, the quote and the buy wrapper.
-5. Apply `20261223130000_market_category_fees_v22.sql`. Still inert, but this
+5. Apply `20261224193000_market_category_fees_v22.sql`. Still inert, but this
    is the step that MOVES DATA: it raises 19 of the 27 resource floors to
    clear the vendor at 8%, and adds a `fee_basis_points` column to the price
    bands and to the completed-sale ledger. Rows written before it keep 500 and
@@ -256,9 +256,9 @@ disposable suite installs all 30 files on a clean cluster instead.
    the settlement routine and V22's copy is the later one.
 6. Apply `20261221151000_market_release_activation_v18.sql`. The Market opens.
    This is the only step a player can see, and the only one to undo.
-7. Apply `20261223135000_market_t5_purchase_floor_v23.sql`, then
-   `20261223140000_market_equipment_catalogue_v23.sql` and
-   `20261223150000_market_equipment_surface_v23.sql`, in that order. Still
+7. Apply `20261224193500_market_t5_purchase_floor_v23.sql`, then
+   `20261224194000_market_equipment_catalogue_v23.sql` and
+   `20261224194500_market_equipment_surface_v23.sql`, in that order. Still
    inert: the equipment guard is untouched, so every gear wrapper answers
    market_equipment_disabled. The catalogue file is authoritative -- it
    DELETES equipment rows it does not list, so a narrowed tier range really
@@ -279,7 +279,7 @@ price bands, no lot or tax policy, no browse read model, no acquisition or abuse
 policy, no public wrappers. The Market cutover is therefore **30 migrations**:
 the 22 private-chain files from
 `20261108181000_market_purchase_claims_private_v4.sql` through
-`20261221150000_market_authenticated_surface_v18.sql` in version order, then
+`20261224191000_market_authenticated_surface_v18.sql` in version order, then
 V19, then V20, then V21 and V22, then the three V23 equipment files,
 then activation. Opening gear trading is a further step again: it needs a
 reviewed migration dropping market_equipment_guard_v8's CHECK, which no file

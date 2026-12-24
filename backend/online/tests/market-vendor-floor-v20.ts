@@ -125,7 +125,7 @@ check(!marketListingClearsVendorV20('COPPER_ORE',0),'a zero price never clears')
 
 // --- The SQL enforces the same rule on the same side of the scaling -------
 const sql=readFileSync(
- 'supabase/migrations/20261223090000_market_vendor_floor_guard_v20.sql','utf8');
+ 'supabase/migrations/20261224192000_market_vendor_floor_guard_v20.sql','utf8');
 check(sql.includes('market_price_band_clears_vendor_v20'),'the stored floor is unchecked');
 check(sql.includes('market_approved_band_declares_vendor_v20'),
  'an approved corridor could still omit its vendor price');

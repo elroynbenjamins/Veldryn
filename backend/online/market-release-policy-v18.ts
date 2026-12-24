@@ -73,6 +73,14 @@ export function marketApprovedFloorV18(vendorUnitGold:number):number{
  return Math.ceil(vendorUnitGold*10_000/net);
 }
 
+/** The rate resources pay since V22 (20261224193000_market_category_fees_v22.sql). */
+export const MARKET_RESOURCE_FEE_BASIS_POINTS_V22=800 as const;
+/** V22 moved each floor to ceil(vendor / 0.92) together with the fee and left the ceilings alone. The activation file
+ * writes these final floors, because it is applied after V22. */
+export function marketFeeAdjustedFloorV22(row:Pick<MarketApprovedBandV18,'vendorUnitGold'|'minUnitPrice'>):number{
+ return Math.max(row.minUnitPrice,Math.ceil(row.vendorUnitGold*10_000/(10_000-MARKET_RESOURCE_FEE_BASIS_POINTS_V22)));
+}
+
 /** Gold a seller keeps on one unit sold at `unitPrice`, after the rounded-up
  * 5% fee on the whole lot. Used by the launch tests to prove the floor is
  * never worse than vendoring the same material. */

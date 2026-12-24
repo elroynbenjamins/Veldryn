@@ -14,7 +14,7 @@ const path=require('node:path');
 
 const ROOT=path.resolve(__dirname,'../..');
 const FILE=path.join(ROOT,
- 'backend/supabase/migrations/20261222160000_market_material_depth_and_fill_v19.sql');
+ 'backend/supabase/migrations/20261224191500_market_material_depth_and_fill_v19.sql');
 const sql=fs.readFileSync(FILE,'utf8');
 
 // --- Transaction shape -----------------------------------------------------

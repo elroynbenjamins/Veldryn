@@ -72,6 +72,7 @@ export const RUSSIAN_FINAL_COMPANION_ROWS = {
   "Featured achievements": "Избранные достижения",
   "Add to {label}": "Добавить в {label}",
   "Expand": "Развернуть",
+  "Collapse": "Свернуть",
   "Expand the profile stage": "Развернуть витрину профиля",
   "Collapse the profile stage": "Свернуть витрину профиля",
   "Close the unlock details": "Закрыть сведения об открытии",

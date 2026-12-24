@@ -11,7 +11,7 @@ function compile(mod,filename){
 }
 require.extensions['.ts']=compile;
 require.extensions['.tsx']=compile;
-const {SUPPORTED_LANGUAGES}=require('../src/i18n/languages.ts');
+const {SUPPORTED_LANGUAGES:ALL_LANGUAGES}=require('../src/i18n/languages.ts'),SUPPORTED_LANGUAGES=ALL_LANGUAGES.filter(l=>l!=='id'); // dictionary locale: indonesian-localization.cjs
 const {partyProgressUiRows,partyProgressUiText,partyWeeklyTierText,partyEventStatusText,partyProgressNumber}=require('../src/i18n/party-progress-ui.ts');
 const languages=['de','es','nl','it','fr','ru','tr'];
 assert.deepEqual(SUPPORTED_LANGUAGES,['en',...languages]);

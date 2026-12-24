@@ -9,7 +9,7 @@ require.extensions['.ts']=(module,filename)=>{
  const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
  module._compile(compiled,filename);
 };
-const {SUPPORTED_LANGUAGES}=require('../src/i18n/languages.ts');
+const {SUPPORTED_LANGUAGES:ALL_LANGUAGES}=require('../src/i18n/languages.ts'),SUPPORTED_LANGUAGES=ALL_LANGUAGES.filter(l=>l!=='id'); // dictionary locale: indonesian-localization.cjs
 const {AUTHORED_GUILD_QUEST_COPY,guildQuestAuthoredCopy}=require('../src/i18n/guild-quest-authored.ts');
 require.extensions['.ts']=prior;
 assert.equal(AUTHORED_GUILD_QUEST_COPY.length,15);

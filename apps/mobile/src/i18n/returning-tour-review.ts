@@ -1,8 +1,9 @@
+import {withIndonesian} from './indonesian';
 import type {Language} from './languages';
 import type {ReturningTourTopic} from '../core/returning-tour-review';
 type Pair=readonly [title:string,body:string];
 type Copy={title:string;previous:string;next:string;close:string;topics:Record<ReturningTourTopic,Pair>};
-export const RETURNING_TOUR_COPY:Record<Language,Copy>={
+export const RETURNING_TOUR_COPY:Record<Language,Copy>=withIndonesian({
  en:{title:'What changed in 2.0?',previous:'Previous',next:'Next',close:'Close',topics:{
  progression:['Your progression','Character Level, Combat Level and the combined Class Mastery are distinct. Professions have their own levels.'],
  combat:['Combat and abilities','Review your class abilities, enemy mechanics and food setup before starting a hunt.'],
@@ -59,4 +60,4 @@ export const RETURNING_TOUR_COPY:Record<Language,Copy>={
  professions:['Toplama ve üretim','Başlamadan önce meslek seviyeni, erişilebilir kaynakları ve tarif gereksinimlerini kontrol et.'],
  scouting:['Keşif ve izcilik','Keşif bölümündeki kullanılabilir rotaları ve görevleri incele. İzcilik raporları ile seyahat şartları ayrıdır.'],
  objectives:['Sonraki hedefin','Güncel hedeflerin için günlüğü aç. İstediğin zaman Yardım ve rehber bölümündeki açıklamalara dönebilirsin.']}},
-};
+});

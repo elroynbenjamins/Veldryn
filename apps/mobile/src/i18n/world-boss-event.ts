@@ -1,3 +1,4 @@
+import {idText} from './indonesian';
 import type {Language} from './languages';
 import {SUPPORTED_LANGUAGES} from './languages';
 import {interpolateTranslation,type TranslationParams} from './translator';
@@ -144,6 +145,7 @@ export const worldBossEventRows={
 export type WorldBossEventKey=keyof typeof worldBossEventRows;
 
 export function worldBossEventText(language:Language,key:WorldBossEventKey,params:TranslationParams={}):string{
+ if(language==='id')return interpolateTranslation(idText(key),params);
  const index=SUPPORTED_LANGUAGES.indexOf(language)-1;
  const row=worldBossEventRows[key] as readonly string[];
  return interpolateTranslation(index>=0&&row[index]?row[index]:key,params);

@@ -1,3 +1,4 @@
+import {idText} from './indonesian';
 import type {Language} from './languages';
 import {createTranslator,interpolateTranslation} from './translator';
 import {spanishUiGap} from './spanish-ui-gaps';
@@ -1775,7 +1776,7 @@ const accountModuleExtraLocales:Partial<Record<AccountKey,readonly [string,strin
   'Knowledge & account':['Знания и аккаунт','Bilgi ve hesap'],
 };
 export const accountCatalogs=Object.fromEntries(languages.map((language,index)=>[
-  language,Object.fromEntries(Object.entries(accountTranslationRows).map(([key,row])=>[key,row[index]??accountModuleExtraLocales[key as AccountKey]?.[index-6]??row[0]])),
+  language,Object.fromEntries(Object.entries(accountTranslationRows).map(([key,row])=>[key,language==='id'?idText(key):row[index]??accountModuleExtraLocales[key as AccountKey]?.[index-6]??row[0]])),
 ])) as Record<Language,Record<AccountKey,string>>;
 export const accountT=createTranslator<AccountKey>(accountCatalogs);
 
@@ -1823,8 +1824,8 @@ export function accountError(language:Language,error:unknown,fallback:AccountKey
 
 export function accountDuration(language:Language,seconds:number):string{
   const total=Math.max(0,Math.floor(seconds)),hours=Math.floor(total/3600),minutes=Math.floor(total%3600/60),rest=total%60;
-  const hour={en:'h',de:'Std.',es:'h',nl:'u',it:'h',fr:'h',ru:'ч',tr:'sa'}[language];
-  const minute={en:'m',de:'Min.',es:'min',nl:'min',it:'min',fr:'min',ru:'мин',tr:'dk'}[language];
-  const second={en:'s',de:'Sek.',es:'s',nl:'s',it:'s',fr:'s',ru:'с',tr:'sn'}[language];
+  const hour={en:'h',de:'Std.',es:'h',nl:'u',it:'h',fr:'h',ru:'ч',tr:'sa',id:'j'}[language];
+  const minute={en:'m',de:'Min.',es:'min',nl:'min',it:'min',fr:'min',ru:'мин',tr:'dk',id:'mnt'}[language];
+  const second={en:'s',de:'Sek.',es:'s',nl:'s',it:'s',fr:'s',ru:'с',tr:'sn',id:'dtk'}[language];
   return hours?`${hours} ${hour} ${minutes} ${minute}`:minutes?`${minutes} ${minute} ${rest} ${second}`:`${rest} ${second}`;
 }

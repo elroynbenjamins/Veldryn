@@ -4,7 +4,8 @@ const ts=require('../node_modules/typescript');
 const read=path=>fs.readFileSync(path,'utf8');
 const screen=read('src/screens/SkillsScreen.tsx');
 const core=read('src/core/skill-hub-navigator.ts');
-const copy=read('src/i18n/skill-navigator.ts');
+// Indonesian is added by a wrapper; these checks read the eight authored columns.
+const copy=read('src/i18n/skill-navigator.ts').replace(/withIndonesian\(/g,'').replace(/\}\)(?=[,;\r\n])/g,'}');
 
 const ast=ts.createSourceFile('SkillsScreen.tsx',screen,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
 assert.equal(ast.parseDiagnostics.length,0,'Skill Navigator JSX parses');

@@ -9,7 +9,7 @@ require.extensions['.ts']=function(mod,filename){
  mod._compile(output,filename);
 };
 require.extensions['.tsx']=require.extensions['.ts'];
-const {SUPPORTED_LANGUAGES}=require('../src/i18n/languages.ts');
+const {SUPPORTED_LANGUAGES:ALL_LANGUAGES}=require('../src/i18n/languages.ts'),SUPPORTED_LANGUAGES=ALL_LANGUAGES.filter(l=>l!=='id'); // dictionary locale: indonesian-localization.cjs
 const {guildBankUiRows,guildBankUiText}=require('../src/i18n/guild-bank-ui.ts');
 const {guildTokenShopUiRows,guildTokenShopUiText}=require('../src/i18n/guild-token-shop-ui.ts');
 const locales=['de','es','nl','it','fr','ru','tr'];

@@ -48234,7 +48234,7 @@ function damageAfterMitigation(attackPowerValue, abilityCoeff, mitigation, varia
   return crit ? normal * critMultiplier : normal;
 }
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
+// ../../../../../../../../home/user/Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
 function isBytes(a) {
   return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array";
 }
@@ -48315,7 +48315,7 @@ function createHasher(hashCons) {
   return hashC;
 }
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/hmac.js
+// ../../../../../../../../home/user/Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/hmac.js
 var HMAC = class extends Hash {
   constructor(hash, _key) {
     super();
@@ -48383,7 +48383,7 @@ var HMAC = class extends Hash {
 var hmac = (hash, key, message) => new HMAC(hash, key).update(message).digest();
 hmac.create = (hash, key) => new HMAC(hash, key);
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
+// ../../../../../../../../home/user/Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
 function setBigUint64(view, byteOffset, value, isLE) {
   if (typeof view.setBigUint64 === "function")
     return view.setBigUint64(byteOffset, value, isLE);
@@ -48503,7 +48503,7 @@ var SHA256_IV = /* @__PURE__ */ Uint32Array.from([
   1541459225
 ]);
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
+// ../../../../../../../../home/user/Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
 var SHA256_K = /* @__PURE__ */ Uint32Array.from([
   1116352408,
   1899447441,
@@ -48643,7 +48643,7 @@ var SHA256 = class extends HashMD {
 };
 var sha256 = /* @__PURE__ */ createHasher(() => new SHA256());
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
+// ../../../../../../../../home/user/Veldryn/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
 var sha2562 = sha256;
 
 // src/server/combat/deterministic-rng.ts
@@ -62423,20 +62423,20 @@ function makePartyEventController(services) {
   };
   return controller;
 }
-async function routePartyEvent(controller, accountId, request, path, json4) {
+async function routePartyEvent(controller, accountId, request, path, json5) {
   const match = path.match(/\/coop\/party-event(?:\/(start|enroll|donate|path|loadout|reward|test|rankings|shop))?$/);
   if (!match) return null;
   const action = match[1];
   try {
     if (request.method === "GET") {
-      if (!action) return json4(await controller.status(accountId));
-      if (action === "rankings") return json4(await controller.rankings(accountId, new URL(request.url).searchParams));
-      if (action === "shop") return json4(await controller.shop(accountId));
-      return json4({ error: "method_not_allowed" }, 405);
+      if (!action) return json5(await controller.status(accountId));
+      if (action === "rankings") return json5(await controller.rankings(accountId, new URL(request.url).searchParams));
+      if (action === "shop") return json5(await controller.shop(accountId));
+      return json5({ error: "method_not_allowed" }, 405);
     }
-    if (request.method !== "POST" || !action || action === "rankings") return json4({ error: "method_not_allowed" }, 405);
+    if (request.method !== "POST" || !action || action === "rankings") return json5({ error: "method_not_allowed" }, 405);
     const raw2 = await request.text();
-    if (raw2.length > 1024) return json4({ error: "request_too_large" }, 413);
+    if (raw2.length > 1024) return json5({ error: "request_too_large" }, 413);
     let body;
     try {
       body = raw2 ? JSON.parse(raw2) : {};
@@ -62451,45 +62451,158 @@ async function routePartyEvent(controller, accountId, request, path, json4) {
     switch (action) {
       case "start":
         only("difficulty", "family");
-        return json4(await controller.start(accountId, input.difficulty, input.family));
+        return json5(await controller.start(accountId, input.difficulty, input.family));
       case "test":
         only("eventId", "action", "day");
-        return json4(await controller.test(accountId, input.eventId, input.action, input.day));
+        return json5(await controller.test(accountId, input.eventId, input.action, input.day));
       case "enroll":
         only("eventId");
-        return json4(await controller.enroll(accountId, input.eventId));
+        return json5(await controller.enroll(accountId, input.eventId));
       case "donate":
         only("orderId", "quantity", "requestId");
-        return json4(await controller.donate(accountId, input.orderId, input.quantity, input.requestId));
+        return json5(await controller.donate(accountId, input.orderId, input.quantity, input.requestId));
       case "path":
         only("eventId", "day", "slot");
-        return json4(await controller.pathVote(accountId, input.eventId, input.day, input.slot));
+        return json5(await controller.pathVote(accountId, input.eventId, input.day, input.slot));
       case "loadout":
         only();
-        return json4(await controller.refreshLoadout(accountId));
+        return json5(await controller.refreshLoadout(accountId));
       case "reward":
         only("eventId", "choice", "professionSkill");
-        return json4(await controller.claim(accountId, input.eventId, input.choice, input.professionSkill));
+        return json5(await controller.claim(accountId, input.eventId, input.choice, input.professionSkill));
       default:
         only("offerId", "requestId");
-        return json4(await controller.purchase(accountId, input.offerId, input.requestId));
+        return json5(await controller.purchase(accountId, input.offerId, input.requestId));
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : "server_error", status = partyEventErrorStatus(message);
     if (status === null) throw error;
-    return json4({ error: message.toLowerCase() }, status);
+    return json5({ error: message.toLowerCase() }, status);
   }
 }
 
-// online/coop.ts
-var headers2 = { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization,apikey,content-type,x-client-info", "Access-Control-Allow-Methods": "GET,POST,OPTIONS" };
+// src/server/rankings/supabase-ranking-repository.ts
+var SupabaseRankingRepository = class {
+  /** Explicit opt-in for QA only. Default stays on the currently deployed v2 RPC. */
+  constructor(client, v3Enabled = false) {
+    this.client = client;
+    this.v3Enabled = v3Enabled;
+  }
+  client;
+  v3Enabled;
+  async board(accountId, board, limit, offset, _nowMs, scope) {
+    if (scope !== void 0 && !this.v3Enabled) throw new Error("rankings_scope_unsupported");
+    const result = await this.client.rpc(
+      this.v3Enabled ? "rankings_board_server_v3" : "rankings_board_server_v2",
+      scope === void 0 ? { p_requester: accountId, p_board: board, p_limit: limit, p_offset: offset } : { p_requester: accountId, p_board: board, p_limit: limit, p_offset: offset, p_scope: scope }
+    );
+    if (result.error) throw new Error(`rankings_persistence:${result.error.code ?? "unknown"}:${result.error.message}`);
+    if (!result.data) throw new Error("rankings_empty_response");
+    return structuredClone(result.data);
+  }
+};
+
+// src/server/rankings/ranking-application.ts
+var RankingApplicationService = class {
+  constructor(repo) {
+    this.repo = repo;
+  }
+  repo;
+  board(accountId, board, limit = 50, offset = 0, nowMs = Date.now(), scope) {
+    if (typeof accountId !== "string" || !accountId.trim()) throw new Error("AUTH_REQUIRED");
+    if (!Number.isSafeInteger(nowMs) || nowMs < 0) throw new Error("INVALID_TIME");
+    return this.repo.board(accountId.trim(), board, Math.max(1, Math.min(100, Math.floor(limit))), Math.max(0, Math.min(1e4, Math.floor(offset))), nowMs, scope);
+  }
+};
+
+// src/server/rankings/ranking-types.ts
+var RANKING_PROFESSION_BOARDS = ["mining", "woodcutting", "fishing", "smithing", "cooking", "herbalism", "alchemy", "hunting", "exploration", "tailoring", "enchanting", "faith"];
+var RANKING_ACCOUNT_STAT_BOARDS = ["character_level_total", "character_level_best", "gold", "monster_kills", "boss_kills", "combat_power"];
+var RANKING_GUILD_BOARDS = ["guild_combat_power", "guild_profession_levels"];
+
+// src/server/rankings/ranking-api-contracts.ts
+var BOARDS = /* @__PURE__ */ new Set(["profession_total", ...RANKING_PROFESSION_BOARDS, ...RANKING_ACCOUNT_STAT_BOARDS, ...RANKING_GUILD_BOARDS, "arena_rating", "arena_wins", "dungeon_tier", "dungeon_clears", "dungeon_speed", "achievement_score", "guild"]);
+var SCOPED_BOARDS = /* @__PURE__ */ new Set(["dungeon_speed"]);
+var SCOPE = /^[A-Z][A-Z0-9_]{2,31}:[1-5]$/;
+function parseRankingBoard(value) {
+  if (typeof value !== "string" || !BOARDS.has(value)) throw new Error("invalid_ranking_board");
+  return value;
+}
+function parseRankingLimit(value, defaultValue = 50) {
+  if (value === void 0 || value === null || value === "") return defaultValue;
+  const n = typeof value === "string" ? Number(value) : value;
+  if (typeof n !== "number" || !Number.isSafeInteger(n) || n < 1 || n > 100) throw new Error("invalid_ranking_limit");
+  return n;
+}
+function parseRankingScope(value, board) {
+  if (!SCOPED_BOARDS.has(board)) {
+    if (value !== void 0 && value !== null && value !== "") throw new Error("unexpected_ranking_scope");
+    return void 0;
+  }
+  if (typeof value !== "string" || !SCOPE.test(value)) throw new Error("invalid_ranking_scope");
+  return value;
+}
+function parseRankingOffset(value) {
+  if (value === void 0 || value === null || value === "") return 0;
+  const n = typeof value === "string" ? Number(value) : value;
+  if (typeof n !== "number" || !Number.isSafeInteger(n) || n < 0 || n > 1e4) throw new Error("invalid_ranking_offset");
+  return n;
+}
+
+// src/server/rankings/ranking-http-application.ts
+var RankingHttpApplication = class {
+  constructor(rankings) {
+    this.rankings = rankings;
+  }
+  rankings;
+  board(accountId, query, nowMs) {
+    const board = parseRankingBoard(query.board);
+    return this.rankings.board(accountId, board, parseRankingLimit(query.limit), parseRankingOffset(query.offset), nowMs, parseRankingScope(query.scope, board));
+  }
+};
+
+// online/rankings.ts
+var headers2 = { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization,apikey,content-type,x-client-info,x-veldryn-version", "Access-Control-Allow-Methods": "GET,OPTIONS" };
 var json2 = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: headers2 });
+function rankingsHandler(services) {
+  const client = { rpc: async (name, args) => {
+    try {
+      return { data: await services.rpc(name, args), error: null };
+    } catch (error) {
+      return { data: null, error: { message: error instanceof Error ? error.message : "unknown" } };
+    }
+  } };
+  const rankings = new RankingHttpApplication(new RankingApplicationService(new SupabaseRankingRepository(client, true)));
+  return async (request) => {
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: headers2 });
+    try {
+      const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
+      if (!token) return json2({ error: "auth_required" }, 401);
+      const accountId = await services.authenticate(token);
+      if (!accountId) return json2({ error: "invalid_session" }, 401);
+      if (request.method !== "GET") return json2({ error: "method_not_allowed" }, 405);
+      const query = new URL(request.url).searchParams;
+      return json2(await rankings.board(accountId, { board: query.get("board"), limit: query.get("limit"), offset: query.get("offset"), scope: query.get("scope") }, Date.now()));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "server_error";
+      if (/^invalid_ranking_|^unexpected_ranking_scope$/.test(message)) return json2({ error: message }, 400);
+      if (message.includes("RANKINGS_NOT_READY")) return json2({ error: "rankings_not_ready", message: "Leaderboards are being prepared. Try again later." }, 503);
+      if (!(error instanceof GameplayError)) console.error("rankings_unexpected_error", message);
+      return json2({ error: "rankings_unavailable", message: "Leaderboards are temporarily unavailable. Try again." }, 503);
+    }
+  };
+}
+
+// online/coop.ts
+var headers3 = { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization,apikey,content-type,x-client-info", "Access-Control-Allow-Methods": "GET,POST,OPTIONS" };
+var json3 = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: headers3 });
 var uuid = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
 function coopHandler(services) {
   const dungeonShop = makeDungeonShopController(services);
   const partyEvents = makePartyEventController(services);
   const weeklyDungeonQuest = makeDungeonWeeklyQuestController(services);
   const regionalChests = makeRegionalChestController(services);
+  const rankings = rankingsHandler(services);
   const entry2 = coopEntryHandler(services), runtime = new OnlineQModeRuntime(services), liveRuntime = new OnlineLiveRuntime(services), eventRuntime = new OnlineEventExpeditionRuntime(services), queue = new OnlineLiveQueue(services), lfg = new OnlineCoopLfg(services);
   const knownQModeRuns = /* @__PURE__ */ new Map();
   const rememberQMode = (key) => {
@@ -62501,16 +62614,17 @@ function coopHandler(services) {
     }
   };
   return async (request) => {
-    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: headers2 });
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: headers3 });
     const path = new URL(request.url).pathname;
     if (/\/coop\/entry$/.test(path)) return entry2(request);
+    if (/\/coop\/rankings$/.test(path)) return rankings(request);
     try {
       const bearer = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
-      if (!bearer) return json2({ error: "auth_required" }, 401);
+      if (!bearer) return json3({ error: "auth_required" }, 401);
       const accountId = await services.authenticate(bearer);
-      if (!accountId) return json2({ error: "invalid_session" }, 401);
+      if (!accountId) return json3({ error: "invalid_session" }, 401);
       if (path.endsWith("/coop/echo-allies")) {
-        if (request.method !== "GET") return json2({ error: "method_not_allowed" }, 405);
+        if (request.method !== "GET") return json3({ error: "method_not_allowed" }, 405);
         const params = new URL(request.url).searchParams;
         let invalidParams = params.getAll("minLevel").length !== 1;
         params.forEach((_value, key) => {
@@ -62520,13 +62634,13 @@ function coopHandler(services) {
         const minLevel = Number(params.get("minLevel"));
         if (!Number.isSafeInteger(minLevel) || minLevel < 1 || minLevel > 100) throw new GameplayError("invalid_echo_level");
         const sources = await prepareSocialEchoCandidates(services, accountId, minLevel);
-        return json2(validateSocialEchoCandidates(sources.map((source) => source.candidate)));
+        return json3(validateSocialEchoCandidates(sources.map((source) => source.candidate)));
       }
       if (path.endsWith("/coop/weekly-quest")) {
-        if (request.method === "GET") return json2(await weeklyDungeonQuest.snapshot(accountId));
-        if (request.method !== "POST") return json2({ error: "method_not_allowed" }, 405);
+        if (request.method === "GET") return json3(await weeklyDungeonQuest.snapshot(accountId));
+        if (request.method !== "POST") return json3({ error: "method_not_allowed" }, 405);
         const raw3 = await request.text();
-        if (raw3.length > 1024) return json2({ error: "request_too_large" }, 413);
+        if (raw3.length > 1024) return json3({ error: "request_too_large" }, 413);
         let body2;
         try {
           body2 = JSON.parse(raw3);
@@ -62536,15 +62650,15 @@ function coopHandler(services) {
         if (!body2 || typeof body2 !== "object" || Array.isArray(body2)) throw new GameplayError("invalid_dungeon_weekly_request");
         const row = body2;
         if (Object.keys(row).some((key) => !["weekKey", "requestId"].includes(key)) || typeof row.weekKey !== "string" || typeof row.requestId !== "string") throw new GameplayError("invalid_dungeon_weekly_request");
-        return json2(await weeklyDungeonQuest.claim(accountId, row.weekKey, row.requestId));
+        return json3(await weeklyDungeonQuest.claim(accountId, row.weekKey, row.requestId));
       }
-      const partyEventResponse = await routePartyEvent(partyEvents, accountId, request, path, json2);
+      const partyEventResponse = await routePartyEvent(partyEvents, accountId, request, path, json3);
       if (partyEventResponse) return partyEventResponse;
       if (path.endsWith("/coop/shop")) {
-        if (request.method === "GET") return json2(await dungeonShop.snapshot(accountId));
-        if (request.method !== "POST") return json2({ error: "method_not_allowed" }, 405);
+        if (request.method === "GET") return json3(await dungeonShop.snapshot(accountId));
+        if (request.method !== "POST") return json3({ error: "method_not_allowed" }, 405);
         const raw3 = await request.text();
-        if (raw3.length > 1024) return json2({ error: "request_too_large" }, 413);
+        if (raw3.length > 1024) return json3({ error: "request_too_large" }, 413);
         let payload;
         try {
           payload = JSON.parse(raw3);
@@ -62554,13 +62668,13 @@ function coopHandler(services) {
         if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new GameplayError("invalid_dungeon_shop_request");
         const input = payload;
         if (Object.keys(input).some((key) => key !== "requestId" && key !== "offerId") || typeof input.requestId !== "string" || typeof input.offerId !== "string") throw new GameplayError("invalid_dungeon_shop_request");
-        return json2(await dungeonShop.purchase(accountId, input.offerId, input.requestId));
+        return json3(await dungeonShop.purchase(accountId, input.offerId, input.requestId));
       }
       if (path.endsWith("/coop/chests")) {
-        if (request.method === "GET") return json2(await regionalChests.snapshot(accountId));
-        if (request.method !== "POST") return json2({ error: "method_not_allowed" }, 405);
+        if (request.method === "GET") return json3(await regionalChests.snapshot(accountId));
+        if (request.method !== "POST") return json3({ error: "method_not_allowed" }, 405);
         const raw3 = await request.text();
-        if (raw3.length > 2048) return json2({ error: "request_too_large" }, 413);
+        if (raw3.length > 2048) return json3({ error: "request_too_large" }, 413);
         let payload;
         try {
           payload = JSON.parse(raw3);
@@ -62571,25 +62685,25 @@ function coopHandler(services) {
         const input = payload;
         const action = input.action;
         if (typeof input.requestId !== "string" || typeof input.region !== "string") throw new GameplayError("invalid_chest_request");
-        if (action === "purchase") return json2(await regionalChests.purchaseChest(accountId, input.region, input.requestId));
-        if (action === "open") return json2(await regionalChests.openChest(accountId, input.region, input.requestId));
+        if (action === "purchase") return json3(await regionalChests.purchaseChest(accountId, input.region, input.requestId));
+        if (action === "open") return json3(await regionalChests.openChest(accountId, input.region, input.requestId));
         if (action === "open_bulk") {
           if (!Number.isSafeInteger(input.count) || input.count < 1 || input.count > 10) throw new GameplayError("invalid_bulk_count");
-          return json2(await regionalChests.openBulk(accountId, input.region, input.count));
+          return json3(await regionalChests.openBulk(accountId, input.region, input.count));
         }
         throw new GameplayError("invalid_chest_action");
       }
       const profilePower = path.match(new RegExp("/coop/profiles/(" + uuid + ")/power$"));
       if (profilePower) {
-        if (request.method !== "GET") return json2({ error: "method_not_allowed" }, 405);
-        return json2(await publicProfileCombatPower(services, accountId, profilePower[1]));
+        if (request.method !== "GET") return json3({ error: "method_not_allowed" }, 405);
+        return json3(await publicProfileCombatPower(services, accountId, profilePower[1]));
       }
       const lfgRoot = path.endsWith("/coop/lfg"), lfgClose = path.endsWith("/coop/lfg/close");
       if (lfgRoot || lfgClose) {
-        if (lfgRoot && request.method === "GET") return json2(await lfg.browse(accountId));
-        if (request.method !== "POST") return json2({ error: "method_not_allowed" }, 405);
+        if (lfgRoot && request.method === "GET") return json3(await lfg.browse(accountId));
+        if (request.method !== "POST") return json3({ error: "method_not_allowed" }, 405);
         const raw3 = await request.text();
-        if (raw3.length > 2048) return json2({ error: "request_too_large" }, 413);
+        if (raw3.length > 2048) return json3({ error: "request_too_large" }, 413);
         let body2;
         try {
           body2 = JSON.parse(raw3);
@@ -62600,10 +62714,10 @@ function coopHandler(services) {
         const row = body2;
         if (lfgClose) {
           if (Object.keys(row).some((key) => key !== "requestId") || typeof row.requestId !== "string") throw new GameplayError("invalid_request");
-          return json2(await lfg.close(accountId, { requestId: row.requestId }));
+          return json3(await lfg.close(accountId, { requestId: row.requestId }));
         }
         if (Object.keys(row).some((key) => !["requestId", "dungeonId", "note"].includes(key)) || typeof row.requestId !== "string" || typeof row.dungeonId !== "string" || row.note !== void 0 && typeof row.note !== "string") throw new GameplayError("invalid_request");
-        return json2(await lfg.publish(accountId, { requestId: row.requestId, dungeonId: row.dungeonId, note: row.note }));
+        return json3(await lfg.publish(accountId, { requestId: row.requestId, dungeonId: row.dungeonId, note: row.note }));
       }
       const ready = path.match(new RegExp("/coop/ready/(" + uuid + ")$"));
       if (ready) {
@@ -62611,11 +62725,11 @@ function coopHandler(services) {
         if (request.method === "GET") {
           const state2 = await service.load(accountId, ready[1]);
           if (state2.status === "committed" && !state2.runId) state2.runId = await liveRuntime.startFromReady(accountId, ready[1]);
-          return json2(state2);
+          return json3(state2);
         }
-        if (request.method !== "POST") return json2({ error: "method_not_allowed" }, 405);
+        if (request.method !== "POST") return json3({ error: "method_not_allowed" }, 405);
         const raw3 = await request.text();
-        if (raw3.length > 2048) return json2({ error: "request_too_large" }, 413);
+        if (raw3.length > 2048) return json3({ error: "request_too_large" }, 413);
         let body2;
         try {
           body2 = JSON.parse(raw3);
@@ -62627,14 +62741,14 @@ function coopHandler(services) {
         if (!/^[a-zA-Z0-9_-]{8,128}$/.test(command.requestId)) throw new GameplayError("invalid_request");
         const state = await service.respond(accountId, ready[1], command);
         if (state.status === "committed" && !state.runId) state.runId = await liveRuntime.startFromReady(accountId, ready[1]);
-        return json2(state);
+        return json3(state);
       }
       const queueRoot = path.endsWith("/coop/queue"), quickQueue = path.endsWith("/coop/quick-queue"), queueCommand = path.match(new RegExp("/coop/queue/(" + uuid + ")/(heartbeat|cancel)$"));
       if (queueRoot || quickQueue || queueCommand) {
-        if (queueRoot && request.method === "GET") return json2(await queue.state(accountId));
-        if (request.method !== "POST") return json2({ error: "method_not_allowed" }, 405);
+        if (queueRoot && request.method === "GET") return json3(await queue.state(accountId));
+        if (request.method !== "POST") return json3({ error: "method_not_allowed" }, 405);
         const raw3 = await request.text();
-        if (raw3.length > 4096) return json2({ error: "request_too_large" }, 413);
+        if (raw3.length > 4096) return json3({ error: "request_too_large" }, 413);
         let body2;
         try {
           body2 = JSON.parse(raw3);
@@ -62646,18 +62760,18 @@ function coopHandler(services) {
         if (Object.keys(row).some((key) => !allowed3.includes(key)) || typeof row.requestId !== "string" || !/^[a-zA-Z0-9_-]{8,128}$/.test(row.requestId)) throw new GameplayError("invalid_request");
         if (quickQueue) {
           if (typeof row.characterId !== "string" || typeof row.loadoutId !== "string" || typeof row.loadoutRevision !== "number" || !Number.isInteger(row.loadoutRevision)) throw new GameplayError("invalid_request");
-          return json2(await queue.quickJoin(accountId, { requestId: row.requestId, characterId: row.characterId, loadoutId: row.loadoutId, loadoutRevision: row.loadoutRevision }));
+          return json3(await queue.quickJoin(accountId, { requestId: row.requestId, characterId: row.characterId, loadoutId: row.loadoutId, loadoutRevision: row.loadoutRevision }));
         }
-        if (queueRoot) return json2(await queue.join(accountId, parseCoopRunRequest(body2, "live")));
-        return json2(await queue.command(accountId, queueCommand[1], queueCommand[2], row.requestId));
+        if (queueRoot) return json3(await queue.join(accountId, parseCoopRunRequest(body2, "live")));
+        return json3(await queue.command(accountId, queueCommand[1], queueCommand[2], row.requestId));
       }
       const eventStart = path.endsWith("/coop/event-expeditions"), eventRun = path.match(new RegExp("/coop/event-runs/(" + uuid + ")(?:/(choose|claim))?$"));
       if (eventStart || eventRun) {
         const mutation2 = eventStart || Boolean(eventRun?.[2]);
-        if (request.method !== (mutation2 ? "POST" : "GET")) return json2({ error: "method_not_allowed" }, 405);
-        if (!mutation2) return json2(await eventRuntime.load(accountId, eventRun[1]));
+        if (request.method !== (mutation2 ? "POST" : "GET")) return json3({ error: "method_not_allowed" }, 405);
+        if (!mutation2) return json3(await eventRuntime.load(accountId, eventRun[1]));
         const raw3 = await request.text();
-        if (raw3.length > 4096) return json2({ error: "request_too_large" }, 413);
+        if (raw3.length > 4096) return json3({ error: "request_too_large" }, 413);
         let body2;
         try {
           body2 = JSON.parse(raw3);
@@ -62673,18 +62787,18 @@ function coopHandler(services) {
           if (row.preferredEchoCharacterIds !== void 0 && (!Array.isArray(row.preferredEchoCharacterIds) || row.preferredEchoCharacterIds.length > 3 || row.preferredEchoCharacterIds.some((value) => typeof value !== "string"))) throw new GameplayError("invalid_request");
           if (row.tier !== void 0 && (!Number.isInteger(row.tier) || Number(row.tier) < 1 || Number(row.tier) > 5)) throw new GameplayError("invalid_event_tier");
           if (typeof row.eventExpeditionId !== "string" || typeof row.characterId !== "string" || typeof row.loadoutId !== "string" || typeof row.loadoutRevision !== "number" || !Number.isInteger(row.loadoutRevision)) throw new GameplayError("invalid_request");
-          return json2(await eventRuntime.start(accountId, row));
+          return json3(await eventRuntime.start(accountId, row));
         }
-        if (eventRun?.[2] === "choose") return json2(await eventRuntime.choose(accountId, eventRun[1], parseCoopDecisionCommand(body2)));
-        return json2(await eventRuntime.claim(accountId, eventRun[1], row.requestId));
+        if (eventRun?.[2] === "choose") return json3(await eventRuntime.choose(accountId, eventRun[1], parseCoopDecisionCommand(body2)));
+        return json3(await eventRuntime.claim(accountId, eventRun[1], row.requestId));
       }
       const rematch = path.match(new RegExp("/coop/runs/(" + uuid + ")/rematch$"));
       if (rematch) {
         const service = new OnlineLiveRematch(services);
-        if (request.method === "GET") return json2(await service.load(accountId, rematch[1]));
-        if (request.method !== "POST") return json2({ error: "method_not_allowed" }, 405);
+        if (request.method === "GET") return json3(await service.load(accountId, rematch[1]));
+        if (request.method !== "POST") return json3({ error: "method_not_allowed" }, 405);
         const raw3 = await request.text();
-        if (raw3.length > 1024) return json2({ error: "request_too_large" }, 413);
+        if (raw3.length > 1024) return json3({ error: "request_too_large" }, 413);
         let body2;
         try {
           body2 = JSON.parse(raw3);
@@ -62694,14 +62808,14 @@ function coopHandler(services) {
         if (!body2 || typeof body2 !== "object" || Array.isArray(body2)) throw new GameplayError("invalid_request");
         const row = body2;
         if (Object.keys(row).some((key) => !["requestId", "accept"].includes(key)) || typeof row.requestId !== "string" || typeof row.accept !== "boolean") throw new GameplayError("invalid_request");
-        return json2(await service.respond(accountId, rematch[1], { requestId: row.requestId, accept: row.accept }));
+        return json3(await service.respond(accountId, rematch[1], { requestId: row.requestId, accept: row.accept }));
       }
       const chat = path.match(new RegExp("/coop/runs/(" + uuid + ")/chat$"));
       if (chat) {
-        if (request.method === "GET") return json2(await liveRuntime.chat(accountId, chat[1], services.randomId()));
-        if (request.method !== "POST") return json2({ error: "method_not_allowed" }, 405);
+        if (request.method === "GET") return json3(await liveRuntime.chat(accountId, chat[1], services.randomId()));
+        if (request.method !== "POST") return json3({ error: "method_not_allowed" }, 405);
         const raw3 = await request.text();
-        if (raw3.length > 4096) return json2({ error: "request_too_large" }, 413);
+        if (raw3.length > 4096) return json3({ error: "request_too_large" }, 413);
         let body2;
         try {
           body2 = JSON.parse(raw3);
@@ -62711,30 +62825,30 @@ function coopHandler(services) {
         if (!body2 || typeof body2 !== "object" || Array.isArray(body2)) throw new GameplayError("invalid_request");
         const row = body2;
         if (Object.keys(row).some((key) => !["requestId", "text"].includes(key)) || typeof row.requestId !== "string" || !/^[a-zA-Z0-9_-]{8,128}$/.test(row.requestId) || typeof row.text !== "string") throw new GameplayError("invalid_request");
-        return json2(await liveRuntime.chat(accountId, chat[1], row.requestId, row.text));
+        return json3(await liveRuntime.chat(accountId, chat[1], row.requestId, row.text));
       }
       const start = path.endsWith("/coop/qmode"), run = path.match(new RegExp("/coop/runs/(" + uuid + ")(?:/(choose|vote|merchant|potion|tonic))?$"));
-      if (!start && !run) return json2({ error: "not_found" }, 404);
+      if (!start && !run) return json3({ error: "not_found" }, 404);
       const mutation = start || Boolean(run?.[2]);
-      if (request.method !== (mutation ? "POST" : "GET")) return json2({ error: "method_not_allowed" }, 405);
+      if (request.method !== (mutation ? "POST" : "GET")) return json3({ error: "method_not_allowed" }, 405);
       if (!mutation) {
         const runId = run[1], key = accountId + ":" + runId;
         if (knownQModeRuns.has(key)) {
           const projection3 = await runtime.load(accountId, runId);
           rememberQMode(key);
-          return json2(projection3);
+          return json3(projection3);
         }
         try {
-          return json2(await liveRuntime.load(accountId, runId));
+          return json3(await liveRuntime.load(accountId, runId));
         } catch (error) {
           if (!(error instanceof GameplayError) || error.message !== "not_live_run") throw error;
           const projection3 = await runtime.load(accountId, runId);
           rememberQMode(key);
-          return json2(projection3);
+          return json3(projection3);
         }
       }
       const raw2 = await request.text();
-      if (raw2.length > 4096) return json2({ error: "request_too_large" }, 413);
+      if (raw2.length > 4096) return json3({ error: "request_too_large" }, 413);
       let body;
       try {
         body = JSON.parse(raw2);
@@ -62744,12 +62858,12 @@ function coopHandler(services) {
       if (!body || typeof body !== "object" || Array.isArray(body)) throw new GameplayError("invalid_request");
       const allowed2 = start ? ["requestId", "dungeonId", "tier", "characterId", "loadoutId", "loadoutRevision", "preferredEchoCharacterIds"] : run?.[2] === "merchant" ? ["requestId", "expectedVersion", "offerId"] : run?.[2] === "potion" ? ["requestId"] : run?.[2] === "tonic" ? ["requestId", "potionId"] : run?.[2] === "choose" ? ["requestId", "decisionId", "decisionRevision", "optionId", "boonId"] : ["requestId", "decisionId", "decisionRevision", "optionId"];
       if (Object.keys(body).some((key) => !allowed2.includes(key))) throw new GameplayError("invalid_request");
-      if (start) return json2(await runtime.start(accountId, parseCoopRunRequest(body, "qmode")));
+      if (start) return json3(await runtime.start(accountId, parseCoopRunRequest(body, "qmode")));
       if (run?.[2] === "potion") {
         const row = body;
         if (typeof row.requestId !== "string" || !/^[a-zA-Z0-9_-]{8,128}$/.test(row.requestId)) throw new GameplayError("invalid_potion_request");
         const requestHash = createHash10("sha256").update(JSON.stringify({ runId: run[1], requestId: row.requestId })).digest("hex");
-        return json2(await services.rpc("consume_online_coop_healing_potion_server_v1", {
+        return json3(await services.rpc("consume_online_coop_healing_potion_server_v1", {
           p_account_id: accountId,
           p_run_id: run[1],
           p_request_id: row.requestId,
@@ -62760,7 +62874,7 @@ function coopHandler(services) {
         const row = body;
         if (typeof row.requestId !== "string" || !/^[a-zA-Z0-9_-]{8,128}$/.test(row.requestId) || typeof row.potionId !== "string" || !/^[A-Z_]{2,64}$/.test(row.potionId)) throw new GameplayError("invalid_tonic_request");
         const requestHash = createHash10("sha256").update(JSON.stringify({ runId: run[1], requestId: row.requestId, potionId: row.potionId })).digest("hex");
-        return json2(await services.rpc("consume_online_coop_preparation_tonic_server_v1", {
+        return json3(await services.rpc("consume_online_coop_preparation_tonic_server_v1", {
           p_account_id: accountId,
           p_run_id: run[1],
           p_request_id: row.requestId,
@@ -62771,19 +62885,19 @@ function coopHandler(services) {
       if (run?.[2] === "merchant") {
         const row = body;
         if (typeof row.requestId !== "string" || !/^[a-zA-Z0-9_-]{8,128}$/.test(row.requestId) || !Number.isSafeInteger(row.expectedVersion) || row.expectedVersion < 1 || typeof row.offerId !== "string" || !/^[A-Z0-9_]{1,100}:(boon|artifact|salve)$/.test(row.offerId)) throw new GameplayError("invalid_merchant_request");
-        return json2(await runtime.purchaseMerchant(accountId, run[1], { requestId: row.requestId, expectedVersion: row.expectedVersion, offerId: row.offerId }));
+        return json3(await runtime.purchaseMerchant(accountId, run[1], { requestId: row.requestId, expectedVersion: row.expectedVersion, offerId: row.offerId }));
       }
       try {
-        return json2(run?.[2] === "vote" ? await liveRuntime.vote(accountId, run[1], parseCoopDecisionCommand(body)) : await liveRuntime.choose(accountId, run[1], parseCoopDecisionCommand(body)));
+        return json3(run?.[2] === "vote" ? await liveRuntime.vote(accountId, run[1], parseCoopDecisionCommand(body)) : await liveRuntime.choose(accountId, run[1], parseCoopDecisionCommand(body)));
       } catch (error) {
-        if (error instanceof GameplayError && error.message === "not_live_run") return json2(await runtime.choose(accountId, run[1], parseCoopDecisionCommand(body)));
+        if (error instanceof GameplayError && error.message === "not_live_run") return json3(await runtime.choose(accountId, run[1], parseCoopDecisionCommand(body)));
         throw error;
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : "server_error", code = message.toLowerCase();
       const status = /^(stale_|idempotency_|social_echo_unavailable|node_resolving|potion_charges_exhausted|tonic_already_prepared|tonic_preparation_closed|insufficient_run_resources|merchant_offer_already_purchased|account_already_participating|rematch_closed|rematch_vote_locked|rematch_loadout_changed|echo_no_longer_eligible|ticket_not_queued|ready_check_closed|loadout_changed_since_queue|reservation_conflict|event_not_live|event_claim_closed|event_daily_clear_limit|dungeon_weekly_quest_expired|dungeon_weekly_quest_incomplete)/.test(code) ? 409 : /^(dungeon_shop_unreleased|not_participant|loadout_not_owned|ticket_not_owned|not_ready_member)/.test(code) ? 403 : /^(invalid_|duplicate_coop_account|duplicate_damage_class|healing_potion_not_selected|healing_potion_not_carried|tonic_not_carried|potion_cannot_revive|health_full|not_a_merchant_node|merchant_not_resolved|rematch_unavailable|rematch_roster_unavailable|unknown_expedition|unknown_event_expedition|dungeon_|character_|role_not_ready|illegal_equipment|echo_pool_unavailable|run_not_awaiting_choice|event_level_requirement|event_reward_not_ready|event_run_not_awaiting_choice|event_run_not_found)/.test(code) ? 400 : error instanceof GameplayError ? error.status : 503;
       if (status === 503) console.error("coop_unexpected_error", request.method, code);
-      return json2({ error: status === 503 ? request.method === "GET" ? "Dungeons are temporarily unavailable. Try again." : "Could not confirm the co-op action. Retry it." : code }, status);
+      return json3({ error: status === 503 ? request.method === "GET" ? "Dungeons are temporarily unavailable. Try again." : "Could not confirm the co-op action. Retry it." : code }, status);
     }
   };
 }
@@ -62810,11 +62924,11 @@ function appPolicyFromRow(data) {
 
 // online/release-gate.ts
 var cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization,apikey,content-type,x-client-info,x-app-version,x-app-platform,x-veldryn-snapshot-mode,x-veldryn-snapshot-token", "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Cache-Control": "no-store" };
-var json3 = (body, status) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+var json4 = (body, status) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 function withReleaseGate(handler, loadPolicies, now = Date.now) {
   return async (request) => {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
-    if (!request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)) return json3({ error: "auth_required" }, 401);
+    if (!request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)) return json4({ error: "auth_required" }, 401);
     try {
       const platform = request.headers.get("x-app-platform");
       const policies = await loadPolicies();
@@ -62823,16 +62937,16 @@ function withReleaseGate(handler, loadPolicies, now = Date.now) {
       const version = request.headers.get("x-app-version") ?? "0.1.0";
       for (const row of rows3) {
         const policy = appPolicyFromRow(row);
-        if (policy.maintenanceMode) return json3({ error: "app_maintenance", policy: row }, 503);
-        if (!/^\d+\.\d+\.\d+$/.test(version) || compareVersions(version, requiredAppVersion(policy, now())) < 0) return json3({ error: "app_update_required", policy: row }, 426);
+        if (policy.maintenanceMode) return json4({ error: "app_maintenance", policy: row }, 503);
+        if (!/^\d+\.\d+\.\d+$/.test(version) || compareVersions(version, requiredAppVersion(policy, now())) < 0) return json4({ error: "app_update_required", policy: row }, 426);
       }
     } catch {
-      return json3({ error: "release_policy_unavailable" }, 503);
+      return json4({ error: "release_policy_unavailable" }, 503);
     }
     const response = await handler(request);
-    const headers3 = new Headers(response.headers);
-    Object.entries(cors).forEach(([key, value]) => headers3.set(key, value));
-    return new Response(response.body, { status: response.status, headers: headers3 });
+    const headers4 = new Headers(response.headers);
+    Object.entries(cors).forEach(([key, value]) => headers4.set(key, value));
+    return new Response(response.body, { status: response.status, headers: headers4 });
   };
 }
 var RELEASE_POLICY_TTL_MS = 3e4;

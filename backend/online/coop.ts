@@ -16,6 +16,7 @@ import {validateSocialEchoCandidates} from '../../apps/mobile/src/core/coop-soci
 import {prepareSocialEchoCandidates} from './coop-social-echoes';
 import {parseCoopRunRequest,parseCoopDecisionCommand,parseCoopReadyCommand} from '../src/server/coop/api-contracts';
 import {makePartyEventController,routePartyEvent} from './party-events';
+import {rankingsHandler} from './rankings';
 
 const headers={'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
 const json=(value:unknown,status=200)=>new Response(JSON.stringify(value),{status,headers});
@@ -26,6 +27,7 @@ export function coopHandler(services:GameplayServices){
  const partyEvents=makePartyEventController(services);
   const weeklyDungeonQuest=makeDungeonWeeklyQuestController(services);
  const regionalChests=makeRegionalChestController(services);
+ const rankings=rankingsHandler(services);
  const entry=coopEntryHandler(services),runtime=new OnlineQModeRuntime(services),liveRuntime=new OnlineLiveRuntime(services),eventRuntime=new OnlineEventExpeditionRuntime(services),queue=new OnlineLiveQueue(services),lfg=new OnlineCoopLfg(services);
  // Routing hints only: never cache snapshots, permissions, or mutation results.
  // Q-mode's own SQL loader still checks the controller and active membership
@@ -39,6 +41,7 @@ export function coopHandler(services:GameplayServices){
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
   const path=new URL(request.url).pathname;
   if(/\/coop\/entry$/.test(path))return entry(request);
+  if(/\/coop\/rankings$/.test(path))return rankings(request);
   try{
    const bearer=request.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1];
    if(!bearer)return json({error:'auth_required'},401);

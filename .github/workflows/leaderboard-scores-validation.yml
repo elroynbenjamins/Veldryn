@@ -5,6 +5,8 @@ on:
     paths:
       - 'apps/mobile/src/core/feature-unlocks.ts'
       - 'backend/src/server/rankings/**'
+      - 'backend/online/rankings.ts'
+      - 'backend/online/tests/rankings.ts'
       - 'backend/supabase/migrations/*leaderboard*'
       - 'backend/supabase/tests/leaderboard_scores_v1.sql'
       - 'backend/tsconfig.rankings.json'
@@ -49,6 +51,8 @@ jobs:
         run: node backend/node_modules/typescript/lib/tsc.js -p backend/tsconfig.rankings.json
       - name: Adapter and route contracts
         run: node backend/.rankings-build/server/rankings/__tests__/ranking-application.js
+      - name: Co-op function serves the boards
+        run: pnpm --dir backend test:rankings-route
       - name: SQL and TypeScript agree
         run: node tools/verify-leaderboard-scores.mjs
       - name: Score, read and refresh on PostgreSQL

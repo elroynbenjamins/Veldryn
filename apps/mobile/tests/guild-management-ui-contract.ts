@@ -78,7 +78,7 @@ ok(discovery.includes('Create Guild')&&discovery.includes('guildTagAvailability'
 ok(discovery.includes('respondGuildInvitation')&&discovery.includes('Application sent'),'Invitations and pending applications must have clear states');
 ok(screen.includes('<GuildNavigation value={onlineSection}')&&navigation.includes("GuildPrimarySection='Home'|'PvE'|'Activities'|'Hall'|'Progress'")&&navigation.includes('destinations.map(item=>'),'Member navigation must expose five focused destinations in GuildNavigation');
 ok(screen.includes("root:{padding:spacing.md,gap:10"),'Online Guild shell must remain compact');
-ok(discovery.includes('<GuildBoardHero title={tr("Find your people")}')&&discovery.includes('<GuildBoardHero title={tr("Found a new Guild")}')&&discovery.includes('<GuildBoardHero title={selected.name}'),
+ok(discovery.includes('<GuildBoardHero title={tr("Find your people")}')&&discovery.includes('<GuildBoardHero title={tr("Found a new Guild")}')&&!discovery.includes('<GuildBoardHero title={selected.name}'),
  'Guild onboarding, previews and creation must use the existing Guild Plaza artwork rather than unrelated placeholder images');
 ok(discovery.includes("pendingGuildApplications()")&&discovery.includes("guildDetails(row.guild_id)"),'Guild applicants must see their real pending Guild names when re-opening the screen');
 ok(discovery.includes("setRequested(rows.map(row=>row.guild_id))")&&discovery.includes('Application pending'),

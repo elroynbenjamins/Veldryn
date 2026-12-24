@@ -119,7 +119,8 @@ assert.ok(unlocks.includes("if(accountReachedLevel(state,RANKINGS_UNLOCK_LEVEL))
 assert.ok(unlocks.includes("return accountQuestClaimed(state,rule.questId);"),'accounts unlocked by the older quest must keep the unlock');
 assert.ok(!/locked\.(Account|Professions)=/.test(unlocks),'Account and Profession boards must never be lockable');
 const flags=readFileSync(new URL('../src/core/release-flags.ts',import.meta.url),'utf8');
-assert.ok(flags.includes('export const RANKINGS_RELEASED=false;'),'Rankings must remain hidden from all player navigation');
+assert.ok(flags.includes('export const RANKINGS_RELEASED=true;'),'Leaderboards are released');
+for(const profile of ['development','preview','production','staging'])assert.equal(JSON.parse(readFileSync(new URL('../eas.json',import.meta.url),'utf8')).build[profile].env.EXPO_PUBLIC_RANKINGS_V1,'true','a released screen must have its server switch in '+profile);
 includes('setLoadedPage(page)','a response must be bound to its source page');
 includes('const inFlight=useRef<PendingRankingRead|null>(null)','Rankings must retain a request-ownership slot');
 includes("const scope=rankingReadKey(accountId,board,page,boardScope)",'request dedupe must be scoped to the selected board, page and dungeon');

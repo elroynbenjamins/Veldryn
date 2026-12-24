@@ -128,3 +128,16 @@ off. Two flags, two separate decisions.
   `party_event_boss_rankings_v2`. They are separate functions with their own
   shape. Folding them into one system is worth doing, but after this lands, not
   during it.
+
+## The switch, prepared (not yet deployed)
+
+The co-op function serves the boards at `/coop/rankings` and reads v3. The app
+has `RANKINGS_RELEASED=true` and `EXPO_PUBLIC_RANKINGS_V1=true` in every base
+EAS profile. In order:
+
+1. Deploy the `coop` function to staging, then production.
+2. Check `select * from private.ranking_refresh_state` and open a board.
+3. Only then build the app. A build made before step 1 shows an error on the screen.
+
+Staging also needs the four 2026-12-24 migrations; that has not been verified.
+

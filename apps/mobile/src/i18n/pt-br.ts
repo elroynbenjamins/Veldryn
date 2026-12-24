@@ -1,12 +1,5 @@
 /** Brazilian Portuguese, keyed by English source text. Unknown text falls back to English. */
 export const PT_BR_ROWS:Readonly<Record<string,string>>={
-  "Translate": "Traduzir",
-  "Show original": "Ver original",
-  "Translating…": "Traduzindo…",
-  "Translated": "Traduzido",
-  "Translation unavailable. Tap again to retry.": "Tradução indisponível. Toque para tentar de novo.",
-  "Translation limit reached. Try again later.": "Limite de traduções atingido. Tente mais tarde.",
-  "Message no longer available.": "A mensagem não está mais disponível.",
   "Companion expeditions": "Expedições de companheiros",
   "New offers in": "Novas ofertas em",
   "New offers available — refresh": "Novas ofertas — atualize",
@@ -2206,8 +2199,6 @@ export const PT_BR_ROWS:Readonly<Record<string,string>>={
   "Legacy roster preserved": "Lista antiga preservada",
   "Three role slots unlocked": "Três espaços de função desbloqueados",
   "Class and role cannot be changed on an existing character.": "Classe e função não podem ser mudadas em um personagem existente.",
-  "Manual chat translation": "Tradução manual do chat",
-  "Translation is optional. When you tap Translate, only the selected chat message is sent to DeepL for translation into your game language. Veldryn keeps the original message and does not save the translation on its servers. DeepL processes the text under its privacy terms.": "A tradução é opcional. Ao tocar em Traduzir, só a mensagem selecionada é enviada à DeepL para tradução no idioma do seu jogo. O Veldryn mantém a mensagem original e não salva a tradução em seus servidores. A DeepL processa o texto segundo os termos de privacidade dela.",
   "{skill} · level {level}": "{skill} · nível {level}",
   "Raise Monster Mastery to {amount}.": "Aumente a Maestria de Monstros para {amount}.",
   "Train {skill}": "Treinar {skill}",

@@ -2,7 +2,7 @@ import {useCoopStyles} from '../../theme/useCoopStyles';
 import {useSocialText} from '../../i18n/social';
 import {useRef,useState,type ElementRef} from 'react';
 import {ScrollView,StyleSheet,Text,View} from 'react-native';
-import {ChatTranslateAction,ChatTranslationMessage,useManualChatTranslation} from '../ChatTranslatableBody';
+import {ChatMessageText} from '../ChatMessageText';
 import {ChatComposer} from '../ChatComposer';
 import {type CoopColors,coopSpacing,coopTypography} from '../../theme/coop-ui-theme';
 import {FantasyPanel} from './CoopVisualKit';
@@ -34,13 +34,11 @@ export function CoopPartyChat({messages,busy,onSend}:{messages:CoopChatMessage[]
 
 function CoopPartyMessageRow({message}:{message:CoopChatMessage}){
  const {styles:s}=useCoopStyles(makeStyles);
- const translation=useManualChatTranslation(message.id,message.body);
  return <View>
   <View style={s.messageHeader}>
    <Text style={[s.message,s.sender]}>{message.senderName}:</Text>
-   <ChatTranslateAction controller={translation}/>
   </View>
-  <ChatTranslationMessage controller={translation} compact style={s.messageBody}/>
+  <ChatMessageText body={message.body} compact style={s.messageBody}/>
  </View>;
 }
 

@@ -478,8 +478,3 @@ enabled = true
 # Scheduler-only. The handler requires the x-veldryn-worker-secret header.
 verify_jwt = false
 entrypoint = "./functions/apple-notification-worker/index.ts"
-
-[functions.translate-chat-message]
-enabled = true
-verify_jwt = true
-entrypoint = "./functions/translate-chat-message/index.ts"

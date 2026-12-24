@@ -50,8 +50,6 @@ export const ID_ROWS_2:Readonly<Record<string,string>>={
   "Legacy roster preserved": "Daftar karakter lama dipertahankan",
   "Three role slots unlocked": "Tiga slot role terbuka",
   "Class and role cannot be changed on an existing character.": "Class dan role tidak bisa diubah pada karakter yang sudah ada.",
-  "Manual chat translation": "Terjemahan chat manual",
-  "Translation is optional. When you tap Translate, only the selected chat message is sent to DeepL for translation into your game language. Veldryn keeps the original message and does not save the translation on its servers. DeepL processes the text under its privacy terms.": "Terjemahan bersifat opsional. Saat kamu mengetuk Terjemahkan, hanya pesan chat yang dipilih yang dikirim ke DeepL untuk diterjemahkan ke bahasa game-mu. Veldryn menyimpan pesan asli dan tidak menyimpan terjemahannya di server. DeepL memproses teks sesuai ketentuan privasinya.",
   "active": "aktif",
   "bond": "ikatan",
   "Raise Monster Mastery to {amount}.": "Naikkan Penguasaan Monster ke {amount}.",

@@ -11,7 +11,7 @@ const known=new Map((emoteData as Array<{id:string;label:string}>).map(row=>[row
 export function ChatMessageText({body,mentionName,compact=false,numberOfLines,style}:{body:string;mentionName?:string;compact?:boolean;numberOfLines?:number;style?:StyleProp<TextStyle>}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const preview=numberOfLines!==undefined;
- // Reuse parsed mentions and image elements during feed updates and translation state changes.
+ // Reuse parsed mentions and image elements during feed updates.
  const {content,hasArtwork}=useMemo(()=>{
   let hasArtwork=false;
   const content=body.split(/(:[a-z0-9_]+:)/g).flatMap((part,index)=>{

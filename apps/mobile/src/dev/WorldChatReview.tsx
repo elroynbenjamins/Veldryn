@@ -32,7 +32,7 @@ export function WorldChatReview(){
  return <PlayerBadgeReviewProvider icons={icons}><View style={{padding:16,gap:12}}>
   <SectionHeadingV2 domain="social">World chat</SectionHeadingV2>
   <View style={{flexDirection:'row',gap:8}}>{[['Global','English',true],['Global','Español',false]].map(([name,language,active])=><View key={String(language)} style={{paddingHorizontal:14,paddingVertical:8,borderRadius:999,borderWidth:1,borderColor:active?C.selectionLine:C.line,backgroundColor:active?C.selection:C.panel}}><Text style={{color:active?C.text:C.muted,fontWeight:'700'}}>{name} <Text style={{fontWeight:'400',color:C.muted}}>{language}</Text></Text></View>)}</View>
-  <View style={{gap:4}}>{rows.map(row=><ChatMessageRow key={row.id} messageId={row.id} accountId={row.account_id} name={row.name} body={row.body} createdAt={row.createdAt} guildTag={row.tag} mentionName="Kaelith" reduceMotion/>)}</View>
+  <View style={{gap:4}}>{rows.map(row=><ChatMessageRow key={row.id} accountId={row.account_id} name={row.name} body={row.body} createdAt={row.createdAt} guildTag={row.tag} mentionName="Kaelith" reduceMotion/>)}</View>
   <ChatComposer accessibilityLabel="World chat message" value="" onChangeText={()=>{}} onSend={()=>{}} placeholder="Message world chat"/>
  </View></PlayerBadgeReviewProvider>;
 }

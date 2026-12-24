@@ -9,6 +9,8 @@ import {CODEX_SET_LABEL,codexBuilds,codexClassSkills,codexEquipment,codexHuntSpe
 import {SKILL_UNLOCK_LEVELS_V2,skillsV2PreviewFor} from '../content/skills-v2-preview';
 import {CLASS_COMBAT_TRAITS,CLASS_PLAYSTYLE,classSelectionDetails} from '../core/class-selection';
 import {CLASS_COMBAT_SCALING,CLASS_EQUIPMENT_ATTACK_SHARE} from '../core/class-stat-identity';
+import {EARLY_LEVEL_FULL_STRENGTH_LEVEL} from '../core/early-level-scaling';
+import {displayStat} from '../core/stat-display';
 import type {ClassId} from '../core/types';
 import {classCodexText,statTreePathText} from '../i18n/class-codex';
 import {creationT as ct,creationText} from '../i18n/creation';
@@ -58,7 +60,6 @@ export function ClassCodexScreen({currentClassId}:{currentClassId?:ClassId}){
  const scaling=([['Attack',attackShare],['Defense',defenseShare],['HP',hpShare]] as const);
  const gearShare=CLASS_EQUIPMENT_ATTACK_SHARE[classId];
  const converted=Math.round(Math.abs(2*gearShare-1)*100);
- const sectionLabel=(id:Section)=>id==='Overview'?creationText(language,id):t(id);
  const statColor=(stat:string)=>statIdentityColor(C,statIcon(stat));
  const heading=(icon:StatIconKind,title:string,trailing?:ReactNode)=><View style={s.headingRow}>
   <View style={[s.headingIcon,{backgroundColor:tint,borderColor:accent}]}><StatIcon kind={icon} size={15} color={C.text}/></View>
@@ -104,12 +105,13 @@ export function ClassCodexScreen({currentClassId}:{currentClassId?:ClassId}){
 
   <View accessibilityRole="tablist" style={[s.tabs,stacked&&{flexWrap:'wrap'}]}>{SECTIONS.map(id=>{const active=section===id;return <Pressable key={id} testID={'class-codex-tab-'+id} accessibilityRole="tab" accessibilityState={{selected:active}} onPress={()=>setSection(id)} style={[s.tab,stacked&&s.tabStacked,active&&{borderColor:accent,backgroundColor:tint}]}>
    <StatIcon kind={SECTION_ICON[id]} size={18} color={active?C.text:C.muted}/>
-   <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[s.tabText,width<350&&s.tabTextNarrow,active&&s.tabTextActive]}>{sectionLabel(id)}</Text>
+   <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[s.tabText,width<350&&s.tabTextNarrow,active&&s.tabTextActive]}>{t(id)}</Text>
   </Pressable>;})}</View>
 
   {section==='Overview'?<>
    <View style={s.panel}>{heading('health',t('Base stats'))}
-    {BASE_STATS.map(stat=>bar(stat.label,selected[stat.key]/stat.max*100,String(selected[stat.key])))}
+    {BASE_STATS.map(stat=>bar(stat.label,selected[stat.key]/stat.max*100,String(displayStat(selected[stat.key]))))}
+    <Text style={s.note}>{t('Full values from level {level}. They are lower before that.',{level:EARLY_LEVEL_FULL_STRENGTH_LEVEL})}</Text>
    </View>
    <View style={s.panel}>{heading('sets',t('Role ratings'))}
     {ROLES.map(role=>{const rating=selected.roleRatings[role.toLowerCase() as 'tank'|'damage'|'support'];
@@ -192,7 +194,7 @@ export function ClassCodexScreen({currentClassId}:{currentClassId?:ClassId}){
      </View>
     </View>
     <View style={s.chips}>{build.skills.map(name=><View key={name} style={s.skillChip}><SkillIconV2 classId={classId} name={name} size={28}/><Text style={s.chipText}>{t(name)}</Text></View>)}</View>
-    <Text style={s.note}><Text style={s.label}>{t(CODEX_SET_LABEL[build.sets])}</Text>{'  '+build.setStats.map(stat=>t(stat)).join('\u00a0· ')}</Text>
+    <Text style={s.note}><Text style={s.label}>{t(CODEX_SET_LABEL[build.sets])}</Text>{'  '+build.setStats.map(stat=>t(stat).replace(/ /g,'\u00a0')).join('\u00a0· ')}</Text>
     <View style={s.group}><Text style={s.label}>{t('Bonus rolls')}</Text>
      <View style={s.chips}>{build.bonusRolls.map(stat=><View key={stat} style={[s.chip,{borderColor:statColor(stat)}]}>
       <StatIcon kind={statIcon(stat)} size={14}/><Text style={s.chipText}>{t(stat)}</Text>
@@ -223,7 +225,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  ownMark:{position:'absolute',top:5,right:5,width:16,height:16,borderRadius:8,alignItems:'center',justifyContent:'center',backgroundColor:C.good},ownMarkText:{fontSize:11,lineHeight:14,fontWeight:'900',color:C.bg},
  hero:{gap:8,padding:10,borderWidth:1.5,borderRadius:radii.lg},heroArt:{width:64,height:64},heroName:{...typography.title,color:C.text},heroRole:{fontSize:13,lineHeight:18,fontWeight:'800'},own:{fontSize:12,lineHeight:18,fontWeight:'700',color:C.good},
  tabs:{flexDirection:'row',gap:4,padding:3,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel},
- tab:{flex:1,minWidth:0,minHeight:touchTargetPreferred,alignItems:'center',justifyContent:'center',gap:2,borderRadius:radii.sm,borderWidth:1,borderColor:'transparent',paddingHorizontal:1},tabStacked:{flexBasis:'45%'},
+ tab:{flexGrow:1,flexShrink:1,flexBasis:'auto',minWidth:touchTargetPreferred,minHeight:touchTargetPreferred,alignItems:'center',justifyContent:'center',gap:2,borderRadius:radii.sm,borderWidth:1,borderColor:'transparent',paddingHorizontal:3},tabStacked:{flexBasis:'45%'},
  tabText:{fontSize:12,lineHeight:16,fontWeight:'700',color:C.muted},tabTextNarrow:{fontSize:11},tabTextActive:{color:C.text},
  panel:{gap:9,padding:11,borderWidth:1,borderColor:C.line,borderRadius:radii.lg,backgroundColor:C.panel},playstyle:{borderLeftWidth:4},
  headingRow:{flexDirection:'row',alignItems:'center',gap:8},headingIcon:{width:26,height:26,borderRadius:radii.sm,borderWidth:1,alignItems:'center',justifyContent:'center'},

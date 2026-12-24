@@ -25,6 +25,7 @@ const {CLASSES}=src('content/classes.ts'),guide=src('content/class-codex-guide.t
 const {SKILL_UNLOCK_LEVELS_V2,skillsV2PreviewFor}=src('content/skills-v2-preview.ts'),{ITEMS}=src('content/items.ts');
 const {statTreeV2}=src('core/stat-tree-concept-v2.ts'),{gemFamilyV2}=src('content/gems-v2.ts'),{characterClassEffects,MAX_CLASS_SKILL_XP}=src('core/class-skills.ts'),{classSkillsFor}=src('content/class-skills.ts');
 const {CLASS_COMBAT_SCALING,CLASS_EQUIPMENT_ATTACK_SHARE}=src('core/class-stat-identity.ts'),{classCombatStyle}=src('core/class-combat.ts'),{equipmentV2WeaponArtworkSource}=src('theme/equipment-v2-weapon-art.generated.ts');
+const {displayStat}=src('core/stat-display.ts'),{EARLY_LEVEL_FULL_STRENGTH_LEVEL,earlyLevelBaseStatScale}=src('core/early-level-scaling.ts');
 const {isRetiredStandardOffhandId}=src('content/equipment-v2-shared-offhand-contract.ts');
 
 const SECTIONS=['Overview','Scaling','Abilities','Builds'];
@@ -63,7 +64,10 @@ const percent=value=>Math.round(value*100),shows=(page,text)=>assert(english[pag
 const buildNames=[];
 for(const {id,name,role,...base} of CLASSES){
  // Stats and scaling
- for(const stat of ['hp','attack','defense'])shows(id+' Overview',String(base[stat]));
+ // (in the units of the Character screen, which a character reaches in full at the level the note names)
+ for(const stat of ['hp','attack','defense'])shows(id+' Overview',String(displayStat(base[stat])));
+ assert.equal(earlyLevelBaseStatScale(EARLY_LEVEL_FULL_STRENGTH_LEVEL),1);assert(earlyLevelBaseStatScale(EARLY_LEVEL_FULL_STRENGTH_LEVEL-1)<1);
+ shows(id+' Overview',`Full values from level ${EARLY_LEVEL_FULL_STRENGTH_LEVEL}. They are lower before that.`);
  for(const [index,label] of ['Attack','Defense','HP'].entries())shows(id+' Scaling',`${label} ${percent(CLASS_COMBAT_SCALING[id].shares[index])}%`);
  const converted=percent(Math.abs(2*CLASS_EQUIPMENT_ATTACK_SHARE[id]-1));
  shows(id+' Scaling',converted?`${converted}% of the ${CLASS_EQUIPMENT_ATTACK_SHARE[id]>.5?'Defense':'Attack'} on your gear is turned into ${CLASS_EQUIPMENT_ATTACK_SHARE[id]>.5?'Attack':'Defense'}.`:'Your gear keeps its Attack and Defense as shown.');
@@ -110,6 +114,17 @@ for(const builds of Object.values(advice))for(const build of builds){
  assert.deepEqual(card.skills,[[...build.skills]],build.name+' skills on the website');assert.deepEqual(card.rolls,[[...build.bonusRolls]]);assert.deepEqual(card.sets,[[...build.setStats]]);
 }
 for(const {id} of CLASSES)for(const item of [...guide.codexEquipment(id).weapons,...guide.codexEquipment(id).offhands])assert(plain(page).includes(item.name),item.name+' on the website');
+// Its numbers, skills and specializations are the game's too.
+const guideOf=Object.fromEntries(page.split('<article class="class-card" id="').slice(1).map(part=>[part.slice(0,part.indexOf('"')).toUpperCase().replace('-','_'),plain(part.split('</article>')[0]).replace(/&amp;/g,'&').replace(/&lt;/g,'<')]));
+for(const row of CLASSES){
+ const text=guideOf[row.id],says=words=>assert(text.includes(words),`website ${row.id}: ${words}`),preview=skillsV2PreviewFor(row.id);
+ says(`Base Stats (from level ${EARLY_LEVEL_FULL_STRENGTH_LEVEL})`);
+ for(const [label,stat] of [['HP','hp'],['Attack','attack'],['Defense','defense']])says(`${label} ${displayStat(row[stat])} `);
+ for(const skill of preview.skills)says(`${skill.name} ${skill.description}`);
+ for(const spec of preview.specializations){says(`${spec.name} ${spec.theme}`);const [name,detail]=spec.capstoneDescription.split(' — ');says(`${name}: ${detail[0].toUpperCase()}${detail.slice(1)}`);}
+ says(classCombatStyle(row.id).name+' —');
+ const speed=guide.codexHuntSpeedPercent(row.id),told=/hunts (\d+)% faster/.exec(text);if(told)assert.equal(Number(told[1]),speed,row.id+' hunt speed on the website');
+}
 assert(!/\((?:1H|2H|dual wield)\)/.test(page),'every weapon is one-handed');
 
 // ── names, and a character that is not there yet ──

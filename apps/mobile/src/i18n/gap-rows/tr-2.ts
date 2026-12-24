@@ -674,7 +674,7 @@ export const TR_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Lifeblood":"Can Damarı",
  "Weak Spots":"Zayıf Noktalar",
  "Killing Intent":"Öldürme Niyeti",
- "Keen Eye":"Keskin Göz",
+ "Keen Eye":"Keskin Bakış",
  "Bone Breaker":"Kemik Kıran",
  "Precise Cuts":"Hassas Kesikler",
  "True Aim":"Şaşmaz Nişan",

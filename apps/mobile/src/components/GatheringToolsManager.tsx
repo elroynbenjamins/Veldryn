@@ -1,3 +1,6 @@
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import type {Language} from '../i18n/languages';
+import {contentText} from '../i18n/content-text';
 import {useEffect,useMemo,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import type {GameState,GatheringSkillId} from '../core/types';
@@ -22,7 +25,7 @@ export function gatheringSkillUsesTools(skillId:string):skillId is GatheringSkil
  return (TOOL_GATHERING_SKILLS as readonly string[]).includes(skillId);
 }
 
-function shortCopyLabel(copy?:CraftedGatheringTool){return copy?copy.rarity+' · Q'+copy.quality:'Legacy · Q50';}
+function shortCopyLabel(language:Language,copy?:CraftedGatheringTool){return copy?contentText(language,copy.rarity)+' · Q'+copy.quality:contentText(language,'Legacy · Q50');}
 function toolSummary(state:GameState,skillId:GatheringSkillId){
  const effects=gatheringToolEffects(state,skillId),totals=gatheringToolTotalBreakdown(effects);
  const equipped=equippedGatheringTools(state,skillId);
@@ -34,7 +37,7 @@ function toolSummary(state:GameState,skillId:GatheringSkillId){
 export function GatheringToolSwitchBar({state,skillId,onCommand,onManage}:{
  state:GameState;skillId:GatheringSkillId;onCommand:(command:GameCommand)=>Promise<void>;onManage:()=>void;
 }){
- const {gt}=useGameplayText();
+ const language=useGameLanguage(),{gt}=useGameplayText();
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const [swappingTier,setSwappingTier]=useState<number|null>(null);
  const tools=gatheringToolsFor(skillId);
@@ -69,16 +72,16 @@ export function GatheringToolSwitchBar({state,skillId,onCommand,onManage}:{
   </View>
   {switchable.map(({tool,canActivate,activeCopy,reserveCopy})=><View key={tool.id} accessibilityRole="radiogroup" style={s.switchRow}>
    <Text style={s.switchTier}>T{tool.tier}</Text>
-   <View accessibilityRole="radio" accessibilityState={{selected:true}} accessibilityLabel={'T'+tool.tier+' · '+gt('ACTIVE')+' · '+shortCopyLabel(activeCopy)} style={[s.choice,s.choiceActive]}>
+   <View accessibilityRole="radio" accessibilityState={{selected:true}} accessibilityLabel={'T'+tool.tier+' · '+gt('ACTIVE')+' · '+shortCopyLabel(language,activeCopy)} style={[s.choice,s.choiceActive]}>
     <Text style={s.choiceTag}>{gt('ACTIVE')}</Text>
-    <Text numberOfLines={1} style={s.choiceText}>{shortCopyLabel(activeCopy)}</Text>
+    <Text numberOfLines={1} style={s.choiceText}>{shortCopyLabel(language,activeCopy)}</Text>
    </View>
    <Pressable accessibilityRole="radio" accessibilityState={{selected:false,disabled:!canActivate||swappingTier!==null,busy:swappingTier===tool.tier}}
-    accessibilityLabel={'T'+tool.tier+' · '+gt('Switch to reserve')+' · '+shortCopyLabel(reserveCopy)}
+    accessibilityLabel={'T'+tool.tier+' · '+gt('Switch to reserve')+' · '+shortCopyLabel(language,reserveCopy)}
     disabled={!canActivate||swappingTier!==null} onPress={()=>{void swap(tool.tier);}}
     style={({pressed})=>[s.choice,(!canActivate||swappingTier!==null)&&s.choiceDisabled,pressed&&s.pressed]}>
     <Text style={[s.choiceTag,{color:C.info}]}>{gt('Switch to reserve')}</Text>
-    <Text numberOfLines={1} style={s.choiceText}>{shortCopyLabel(reserveCopy)}</Text>
+    <Text numberOfLines={1} style={s.choiceText}>{shortCopyLabel(language,reserveCopy)}</Text>
    </Pressable>
   </View>)}
  </View>;

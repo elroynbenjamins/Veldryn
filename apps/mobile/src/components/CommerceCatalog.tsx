@@ -55,7 +55,7 @@ export function CommerceCatalog({language:languageOverride,owned,checking=false,
    <View style={s.between}><View style={s.flex}><Text style={s.eyebrow}>{recentScreenText(language,'Your account benefits')}</Text><Text style={s.ownershipText}>{de(!signedIn?'Secure your account to buy':!owned?'Checking verified ownership…':active?'Your active and permanent upgrades':'Your adventure starts here')}</Text></View>
     <Text style={[s.count,{color:owned?C.good:C.muted}]}>{owned?`${active}/3`:'—'}</Text>
    </View>
-   <View style={s.chips}>{rows.map(row=><View key={row.id} style={[s.chip,{borderColor:row.owned?C.good:C.line,backgroundColor:row.owned?C.goodSurface:C.panel2}]}><Text style={[s.chipText,{color:row.owned?C.good:C.muted}]}>{!owned?'○':row.owned?'✓':'○'} {row.title}</Text></View>)}</View>
+   <View style={s.chips}>{rows.map(row=><View key={row.id} style={[s.chip,{borderColor:row.owned?C.good:C.line,backgroundColor:row.owned?C.goodSurface:C.panel2}]}><Text style={[s.chipText,{color:row.owned?C.good:C.muted}]}>{!owned?'○':row.owned?'✓':'○'} {contentText(language,row.title)}</Text></View>)}</View>
   </View>
   <View style={s.heading}><Text accessibilityRole="header" style={s.title}>{de('Permanent Upgrades')}</Text><Text style={s.copy}>{de('One-time purchases · VIP and VIP+ stack')}</Text></View>
   <View style={[s.permanent,twoColumns&&s.twoColumns]}>{permanent.map(row=><View key={row.id} style={twoColumns?s.column:undefined}>

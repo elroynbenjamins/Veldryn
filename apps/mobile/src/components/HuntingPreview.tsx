@@ -1,3 +1,4 @@
+import {localizedItemName} from '../i18n/starter-item-names';
 import {Animated,Easing,Image,Platform,StyleSheet,Text,View} from 'react-native';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import type {GameState} from '../core/types';
@@ -189,7 +190,7 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=fa
   </View>:null}
   {!sceneOnly&&!monster.boss&&!hideRewards?<View accessibilityLabel={progressionT(state.settings.language,sustain?'ESTIMATED REWARDS':'BASELINE REWARDS')} style={{margin:8,marginTop:0,padding:11,gap:8,borderWidth:1,borderColor:C.lineStrong,borderRadius:8,backgroundColor:C.panel}}>
    <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',gap:6}}>{[[pace.killsPerHour,'kills/hr'],[pace.xpPerHour,'XP/hr'],[pace.goldPerHour,'Gold/hr']].map(([value,label],index)=><Text key={label} style={{fontFamily:font,color:C.text,fontWeight:'600',fontSize:13}}>{index?'·  ':''}~{number(Math.floor(value as number))} {textC(state.settings.language,label as string)}</Text>)}</View>
-   <Text style={{fontFamily:font,color:C.muted,fontSize:11,lineHeight:15,textAlign:'center'}}>{sustain?.foodId?textC(state.settings.language,'{name} · ~{rate} food/hr',{name:itemDef(sustain.foodId).name,rate:sustain.foodPerHour.toFixed(1)}):progressionT(state.settings.language,'Equip cooked food for sustained hunts.')}</Text>
+   <Text style={{fontFamily:font,color:C.muted,fontSize:11,lineHeight:15,textAlign:'center'}}>{sustain?.foodId?textC(state.settings.language,'{name} · ~{rate} food/hr',{name:localizedItemName(state.settings.language,sustain.foodId),rate:sustain.foodPerHour.toFixed(1)}):progressionT(state.settings.language,'Equip cooked food for sustained hunts.')}</Text>
   </View>:null}
  </View>;
 }

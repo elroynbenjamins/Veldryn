@@ -147,7 +147,7 @@ export function CompanionCodexV2({state,now,busy,onAct,onOpenCompanion}:Shared&{
    </Pressable>)}</View></>:null}
    {unknown||discovered.length?<><Text accessibilityRole="header" style={s.section}>{t('Discoveries')}</Text><View style={s.card}>
     {unknown?<Text style={s.body}>{t('Unknown Prestige companion identities: {value0}.',{value0:unknown})}</Text>:null}
-    {discovered.map(entry=><Text key={entry.companionId} style={s.body}>✦ {entry.name}</Text>)}
+    {discovered.map(entry=><Text key={entry.companionId} style={s.body}>✦ {contentText(language,entry.name)}</Text>)}
    </View></>:null}
   </>:null}
 

@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {profileT,profileText,profileBadge,profileRecordValue} from '../i18n/profile';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
@@ -81,7 +82,7 @@ export function ProfileScreen({state,onNavigate}:{state:GameState;onNavigate?:(d
  const recordPrestige=profileRecordPrestige();
  const recordEntries=recordIds.map(id=>{const record=publicSelf?.recordEntries?.[id]??state.account.journalState?.records?.[id];return {key:id,label:profileText(language,profileRecordLabel(id)),value:record?profileRecordValue(language,id,record.value):'—',meta:record?.contextLabel,prestige:recordPrestige.tone,badge:profileBadge(language,recordPrestige.badge)}});
  const collectionEntries=collectionRefs.map(ref=>{const prestige=profileCollectionPrestige(ref);return {key:ref.kind+':'+ref.id,label:profileCollectionLabel(ref),meta:profileText(language,label(ref.kind)),art:profileShowcaseArt(ref),artMode:ref.kind==='background'?'cover' as const:'contain' as const,prestige:prestige.tone,badge:profileBadge(language,prestige.badge)}});
- const masteryPrestige=profileMasteryPrestige(),masteryEntries=masteryIds.flatMap(id=>{const row=professionMasteryActionDefinition(id);return row?[{key:id,label:row.name,value:'R50',meta:profileText(language,skillIdentity(row.skillId).label)+' · '+profileT(language,'Account mastery'),prestige:masteryPrestige.tone,badge:profileBadge(language,masteryPrestige.badge)}]:[]});
+ const masteryPrestige=profileMasteryPrestige(),masteryEntries=masteryIds.flatMap(id=>{const row=professionMasteryActionDefinition(id);return row?[{key:id,label:contentText(language,row.name),value:'R50',meta:profileText(language,skillIdentity(row.skillId).label)+' · '+profileT(language,'Account mastery'),prestige:masteryPrestige.tone,badge:profileBadge(language,masteryPrestige.badge)}]:[]});
  // Self-profile should reflect live equipment changes without waiting for a public
  // profile refetch. Only fall back to the server for a character not loaded locally.
  const selectedProfileCharacterId=publicSelf?.character.id??c.id;

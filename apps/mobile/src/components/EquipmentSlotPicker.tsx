@@ -114,7 +114,7 @@ export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipP
    <Text style={s.groupHeading}>{gl('Enhancement')} · +{rank}</Text>
    <Text style={s.itemLabel}>{gl('Stat gem')}: {gems.statGemId?gemLine(gems.statGemId,gems.statGemRollPercent,false):gl('Empty')}</Text>
    <Text style={s.itemLabel}>{gl('Effect gem')}: {gems.effectGemId?gemLine(gems.effectGemId,gems.effectGemRollPercent,true):gl('Empty')}</Text>
-   {set&&snapshot.character?<><Text style={s.groupHeading}>{gl('Set progress')}</Text><Text style={s.itemValue}>{contentText(language,set.name)} · {equippedSetPieceCount(snapshot.character.equipment,set)}/{set.itemIds.length||10}</Text><Text style={s.note}>{set.path} · {displaySetFocus(set.buildFocus)}</Text></>:null}
+   {set&&snapshot.character?<><Text style={s.groupHeading}>{gl('Set progress')}</Text><Text style={s.itemValue}>{contentText(language,set.name)} · {equippedSetPieceCount(snapshot.character.equipment,set)}/{set.itemIds.length||10}</Text><Text style={s.note}>{contentText(language,set.path)} · {contentText(language,displaySetFocus(set.buildFocus))}</Text></>:null}
   </View>;
  }
   const currentRecord=oldInstance?instances.get(oldInstance):undefined;
@@ -165,7 +165,7 @@ export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipP
        {choice.instance?<View style={s.qualityTrack}><View style={[s.qualityFill,{width:`${craftedGearDisplayQuality(choice.instance)}%`,backgroundColor:rarity.color}]}/></View>:null}
        {[...(choice.instance?.weaponBonuses??[]),...(choice.instance?.equipmentBonuses??[])].map(roll=><Text key={roll.stat} style={s.innate}>{weaponBonusStatText(language,roll.stat)} +{(roll.basisPoints/100).toFixed(1)}%</Text>)}
        {choice.item.passive?<Text style={s.note}>{contentText(language,choice.item.passive)}</Text>:null}
-       {candidateSet?<Text numberOfLines={1} style={s.meta}>{candidateSet.path+' · '+displaySetFocus(candidateSet.buildFocus)}</Text>:null}
+       {candidateSet?<Text numberOfLines={1} style={s.meta}>{contentText(language,candidateSet.path)+' · '+contentText(language,displaySetFocus(candidateSet.buildFocus))}</Text>:null}
       </View>
       <View style={s.choiceEnd}><Text style={[s.choiceDelta,{color:changeColor(C,choice.powerDelta)}]}>{signedCombatPower(choice.powerDelta,language)}</Text><Text style={s.powerLabel}>CP</Text></View>
       <SelectMark state={active?'on':'off'} size={16} color={equipmentTheme(C).goldSoft}/>
@@ -182,7 +182,7 @@ export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipP
     </View>:null}
     <View style={s.chips}>{changes.map(stat=><View key={stat.label} style={s.chip}><Text style={s.chipLabel}>{stat.label}</Text><Text style={[s.chipValue,{color:changeColor(C,stat.value)}]}>{delta(stat.value)}</Text></View>)}</View>
     {sets.length?<Text style={s.warning}>{gl('Set progress')}: {sets.map(set=>contentText(language,set.name)+' '+set.before+' → '+set.after+'/'+set.total+set.milestones.map(m=>' · '+(m.status==='pending'?gl('6-piece trigger not active'):contentText(language,'{count} pieces',{count:m.threshold})+' '+(m.direction==='gained'?gl('bonus active'):gl('bonus lost')))).join('')).join(' · ')}</Text>:null}
-    {oldSockets?.effectGemId!==socket?.effectGemId?<Text style={s.warning}>{gl('Effect gem')}: {oldSockets?.effectGemId?localizedItemName(language,oldSockets.effectGemId):gl('Empty')} → {socket?.effectGemId?itemDef(socket.effectGemId).name:gl('Empty')}</Text>:null}
+    {oldSockets?.effectGemId!==socket?.effectGemId?<Text style={s.warning}>{gl('Effect gem')}: {oldSockets?.effectGemId?localizedItemName(language,oldSockets.effectGemId):gl('Empty')} → {socket?.effectGemId?localizedItemName(language,socket.effectGemId):gl('Empty')}</Text>:null}
     <Pressable accessibilityRole="button" accessibilityState={{expanded:details}} onPress={()=>setDetails(v=>!v)} style={s.more}>
      <Text style={s.moreText}>{gl('Full stats, gems & set bonuses')}</Text><Text style={s.moreIcon}>{details?'−':'+'}</Text>
     </Pressable>

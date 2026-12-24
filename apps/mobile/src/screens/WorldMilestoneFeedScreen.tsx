@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {progressionT,progressionText,progressionError,type ProgressionKey} from '../i18n/progression';
 import {useEffect,useMemo,useRef,useState} from 'react';
@@ -43,9 +44,9 @@ export function WorldMilestoneFeedScreen(){
       {visibleRows.length?<View style={s.list}>{visibleRows.map(row=><Pressable key={row.feed_id} accessibilityRole="button" accessibilityState={{expanded:expanded===row.feed_id}} onPress={()=>setExpanded(old=>old===row.feed_id?null:row.feed_id)} style={({pressed})=>[s.card,pressed&&s.pressed]}>
          <View style={s.marker}><UiIcon name="rewards" size={24}/></View>
          <View style={s.flex}><View style={s.between}><Text style={s.name} numberOfLines={1}>{row.display_name}</Text><Text style={s.time}>{relativeTime(row.occurred_at,t)}</Text></View>
-         <Text style={s.subject} numberOfLines={expanded===row.feed_id?undefined:2}>{row.subject_name}</Text>
+         <Text style={s.subject} numberOfLines={expanded===row.feed_id?undefined:2}>{contentText(language,row.subject_name)}</Text>
          <Text style={s.kind}>{p(kindLabel(row.kind))}</Text>
-         {row.detail&&expanded===row.feed_id?<Text style={s.detail}>{row.detail}</Text>:null}
+         {row.detail&&expanded===row.feed_id?<Text style={s.detail}>{contentText(language,row.detail)}</Text>:null}
          </View><Text style={s.chevron}>{expanded===row.feed_id?'⌃':'⌄'}</Text>
       </Pressable>)}</View>:null}
       {!loading&&rows.length>0&&!visibleRows.length?<View style={s.empty}><Text style={s.title}>{t("No matching milestones")}</Text><GameButton compact title={t("All milestones")} tone="secondary" onPress={()=>setFilter('all')}/></View>:null}

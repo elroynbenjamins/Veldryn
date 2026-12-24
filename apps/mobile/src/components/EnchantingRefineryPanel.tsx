@@ -56,7 +56,7 @@ export function EnchantingRefineryPanel({state,onCommand}:{state:GameState;onCom
     const max=row.ready?gemBatchCapacity(state,r.id,'refine',Date.now()):0,qty=Math.max(1,Math.min(qtys[r.id]??1,max));
     return <View key={r.id} style={[s.row,row.ready&&s.readyRow]}>
       <GemArtwork itemId={r.output.itemId} size={46} framed={false}/>
-      <View style={s.flex}><View style={s.rowHead}><Text style={s.name}>{r.name}</Text>{row.ready?<Text style={s.ready}>{gt("Ready").toLocaleUpperCase(language)}</Text>:null}</View>
+      <View style={s.flex}><View style={s.rowHead}><Text style={s.name}>{contentText(language,r.name)}</Text>{row.ready?<Text style={s.ready}>{gt("Ready").toLocaleUpperCase(language)}</Text>:null}</View>
         <Text style={s.meta}>{t('Unrefined owned ×{count} · +{xp} Enchanting XP',{count:row.raw,xp:formatLocalizedNumber(language,Math.floor(pace.xpPerAction+1e-9))})} · {duration(pace.cycleSeconds)}</Text>
         <View style={s.costLine}>{reagents?<Text style={s.reagents}>{reagents}</Text>:null}<GoldIcon size={13}/><Text style={s.reagents}>{r.gold.toLocaleString()}</Text></View>
         {max>1?<View style={s.qtyRow}><QuantityStepper value={qty} max={max} onChange={val=>setQty(r.id,val)} disabled={!row.ready}/>
@@ -74,7 +74,7 @@ export function EnchantingRefineryPanel({state,onCommand}:{state:GameState;onCom
     const max=row.ready?gemBatchCapacity(state,r.id,'combine',Date.now()):0,qty=Math.max(1,Math.min(mergeQtys[r.id]??1,max));
     return <View key={r.id} style={[s.row,row.ready&&s.readyRow]}>
       <GemArtwork itemId={r.output.itemId} size={46} framed={false}/>
-      <View style={s.flex}><View style={s.rowHead}><Text style={s.name}>{r.name}</Text><Text style={row.ready?s.ready:s.blocked}>{row.ready?gt("Ready").toLocaleUpperCase(language):gt("Blocked").toLocaleUpperCase(language)}</Text></View>
+      <View style={s.flex}><View style={s.rowHead}><Text style={s.name}>{contentText(language,r.name)}</Text><Text style={row.ready?s.ready:s.blocked}>{row.ready?gt("Ready").toLocaleUpperCase(language):gt("Blocked").toLocaleUpperCase(language)}</Text></View>
         <Text style={s.meta}>{gp("Refined owned ×{owned} · G{from} → G{to} · {chance}% success · +{xp} XP",{owned,from:r.fromGrade,to:r.toGrade,chance:r.successChancePercent,xp:formatLocalizedNumber(language,Math.floor(pace.xpPerAction+1e-9))})} · {duration(pace.cycleSeconds)}</Text>
         <View style={s.costLine}><Text style={s.reagents}>{gp("{count}× gems",{count:3})}{reagents?' · '+reagents:''}</Text><GoldIcon size={13}/><Text style={s.reagents}>{r.gold.toLocaleString()}</Text></View>
         {max>1?<View style={s.qtyRow}><QuantityStepper value={qty} max={max} onChange={val=>setMergeQty(r.id,val)} disabled={!row.ready}/>

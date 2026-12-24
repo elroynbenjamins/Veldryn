@@ -158,16 +158,16 @@ export function GemCodexModal({visible,state,onClose,onRefine,onCombine,onDisman
       {expanded?<View style={s.details}>
        {row.highestOwned?<Text style={s.value}>{GEM_GRADE_LABEL_V2[row.highestOwned]} · {formatGemValueV2(language,family,row.highestOwned)}</Text>
         :<Text style={s.caption}>{gt("Not collected yet.")} · {GEM_GRADE_LABEL_V2[1]} {formatGemValueV2(language,family,1)}</Text>}
-       {family.secondaryDescription?<Text style={s.caption}>{family.secondaryDescription}</Text>:null}
-       {family.kind==='effect'&&family.resonance2?<Text style={s.caption}>{gt("Resonance II")}: {family.resonance2}</Text>:null}
-       {family.kind==='effect'&&family.resonance3?<Text style={s.caption}>{gt("Resonance III")}: {family.resonance3}</Text>:null}
-       <Text style={s.source}>{gt("Source")} · {family.sources.join(' · ')}</Text>
+       {family.secondaryDescription?<Text style={s.caption}>{contentText(language,family.secondaryDescription)}</Text>:null}
+       {family.kind==='effect'&&family.resonance2?<Text style={s.caption}>{gt("Resonance II")}: {contentText(language,family.resonance2)}</Text>:null}
+       {family.kind==='effect'&&family.resonance3?<Text style={s.caption}>{gt("Resonance III")}: {contentText(language,family.resonance3)}</Text>:null}
+       <Text style={s.source}>{gt("Source")} · {family.sources.map(source=>contentText(language,source)).join(' · ')}</Text>
        {family.kind==='effect'?<Text style={[s.recipe,row.recipeUnlocked?{color:C.good}:s.muted]}>{row.recipeUnlocked?gt("Recipe unlocked"):gt("Recipe not discovered")}</Text>:null}
        {row.variants.filter(variant=>variant.highestOwned).map(variant=>{
         const grade=variant.highestOwned!,gemId='gem:'+variant.familyId+':g'+grade,key='dismantle:'+gemId;
         return <View key={variant.familyId} style={s.variantRow}>
          <View style={s.flex}>
-          <Text style={s.variantName}>{variant.name} · {GEM_GRADE_LABEL_V1[grade]}</Text>
+          <Text style={s.variantName}>{contentText(language,variant.name)} · {GEM_GRADE_LABEL_V1[grade]}</Text>
           <Text style={s.caption}>{gt("Dismantle value")} · {textC(language,'{count} Gem Dust',{count:({1:1,2:3,3:8,4:22,5:60} as const)[grade]})}</Text>
          </View>
          <GameButton compact tone="secondary" title={confirmDismantle===key?gt("Confirm dismantle"):gt("Dismantle ×1")} disabled={Boolean(busy)} loading={busy===key} onPress={()=>dismantle(gemId,grade)}/>

@@ -222,7 +222,7 @@ export function StatTreeScreen({
         and say plainly why it cannot be edited, rather than offering a board
         that would describe a different tree. */}
     <View style={s.between}><Text style={s.sectionLabel}>{t('STAT TREE')}</Text><Text style={s.pointCount}>{t('{available} available / {earned} earned',{available:scopedTree.pointsAvailable,earned:scopedTree.pointsTotal})}</Text></View>
-    {scopedTree.effects.length?confirmedTreeDisplayTotalsV2(scopedTree.effects).map(effect=><View key={effect.stat} style={s.between}><Text style={s.mutedSmall}>{t(effect.label)}</Text><Text style={s.statValue}>{effect.value}</Text></View>)
+    {scopedTree.effects.length?confirmedTreeDisplayTotalsV2(scopedTree.effects).map(effect=><View key={effect.stat} style={s.between}><Text style={s.mutedSmall}>{t(effect.label)}</Text><Text style={s.statValue}>{contentText(language,effect.value)}</Text></View>)
       :<Text style={s.mutedSmall}>{t('No stat nodes allocated yet.')}</Text>}
     <Text accessibilityRole="alert" style={s.helper}>{t('Your saved stat tree uses a newer layout than this version of the game can show. Your bonuses above are active. Update the app to spend points here.')}</Text>
    </Panel>:matching&&selfLoad?<StatTreeBoardV2 classId={classId} level={level} taken={repoPicked} blocked={repoBusy||!!repoError||activityBlocked} confirmedTotals={confirmedTotals} onChange={changeConstellation}/>

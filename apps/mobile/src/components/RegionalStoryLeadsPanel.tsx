@@ -26,10 +26,10 @@ export function RegionalStoryLeadsPanel({state,regionId,onOpenCombat}:{state:Gam
     <Text style={s.progressValue}>{studied}/{leads.length}</Text>
   </View>
   {allStudied?<Text style={s.copy}>{p("All regional story leads studied.")}</Text>:<View style={[s.card,lead.status==='available'&&s.active,lead.status==='locked'&&s.locked]}>
-    <View style={s.head}><View style={s.flex}><Text style={s.chapter}>{contentText(language,"LEAD")} {lead.chapter} · {lead.location.toUpperCase()}</Text><Text style={s.name}>{lead.title}</Text></View><Text style={[s.status,lead.status==='available'?s.statusReady:s.statusLocked]}>{lead.status==='locked'?contentText(language,'LV {level}',{level:lead.minLevel}):t("AVAILABLE")}</Text></View>
-    <Text numberOfLines={2} style={s.story}>{lead.lore}</Text>
+    <View style={s.head}><View style={s.flex}><Text style={s.chapter}>{contentText(language,"LEAD")} {lead.chapter} · {contentText(language,lead.location).toUpperCase()}</Text><Text style={s.name}>{contentText(language,lead.title)}</Text></View><Text style={[s.status,lead.status==='available'?s.statusReady:s.statusLocked]}>{lead.status==='locked'?contentText(language,'LV {level}',{level:lead.minLevel}):t("AVAILABLE")}</Text></View>
+    <Text numberOfLines={2} style={s.story}>{contentText(language,lead.lore)}</Text>
     <Text style={s.objective}>{contentText(language,'HUNT')} · {lead.monsterName}</Text>
-    <Text numberOfLines={2} style={s.copy}>{lead.objective}</Text>
+    <Text numberOfLines={2} style={s.copy}>{contentText(language,lead.objective)}</Text>
     <View style={s.progress}><Text style={s.progressLabel}>{t("MASTERY")}</Text><Text style={s.progressValue}>{Math.min(lead.masteryRank,lead.requiredMasteryRank)} / {lead.requiredMasteryRank}</Text></View>
     <View accessibilityRole="progressbar" accessibilityLabel={t("MASTERY")} accessibilityValue={{min:0,max:lead.requiredMasteryRank,now:Math.min(lead.masteryRank,lead.requiredMasteryRank)}} style={s.track}><View style={[s.trackFill,{width:`${Math.min(100,lead.masteryRank/lead.requiredMasteryRank*100)}%` as `${number}%`}]}/></View>
     {lead.regionId==='SUNSCAR'?<Text style={s.milestone}>{t("Rank 5 unlocks +1% damage against this monster.")}</Text>:null}

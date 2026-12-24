@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {gameErrorText} from '../i18n/game-error-text';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -148,7 +149,7 @@ export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,pre
     <View style={s.flex}>
      <Text style={s.eyebrow}>{kindLabel(focus.kind)}</Text>
      <View style={s.headTitle}>
-      <Text style={s.title} numberOfLines={1}>{progress?progress.title:st('Loading…')}</Text>
+      <Text style={s.title} numberOfLines={1}>{progress?contentText(language,progress.title):st('Loading…')}</Text>
       {progress&&rankText(progress)?<Text style={s.rank}>{rankText(progress)}</Text>:null}
      </View>
     </View>
@@ -159,7 +160,7 @@ export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,pre
     <View style={[s.chevron,expanded&&s.chevronOpen]}><View style={[s.chevronMark,{borderColor:C.muted}]}/></View>
    </Pressable>
    {expanded&&progress?<View style={s.body}>
-    {progress.benefit?<Text style={s.benefit}>{progress.benefit}</Text>:null}
+    {progress.benefit?<Text style={s.benefit}>{contentText(language,progress.benefit)}</Text>:null}
     <View style={s.metaRow}>
      {focus.setByName?<Text style={s.meta}>{st('Pinned by {name}',{name:focus.setByName})}</Text>:null}
      {focus.setByName&&totalCount>0?<View style={s.metaDot}/>:null}

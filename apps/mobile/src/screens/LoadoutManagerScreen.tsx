@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {localizedItemName} from '../i18n/starter-item-names';
 import {gameErrorText} from '../i18n/game-error-text';
 import React,{useMemo,useState,useCallback,useEffect,useRef} from 'react';
@@ -176,8 +177,8 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
   const option=repoView?.skillOptions?.skills.find(s=>s.id===entry.skillId);
   const authored=option?content.skills.find(s=>s.name===option.label):undefined;
   const variantLabel=option?.variants.find(v=>v.id===entry.variantId)?.label;
-  return {id:entry.skillId,name:option?.label??entry.skillId,variant:variantLabel,
-   description:authored?.description,known:!!authored};
+  return {id:entry.skillId,name:contentText(language,option?.label??entry.skillId),variant:variantLabel&&contentText(language,variantLabel),
+   description:authored&&contentText(language,authored.description),known:!!authored};
  });
  const activeSlotTotal=repoView?.skillOptions?.activeSlots??loadoutSkills.length;
  const talentPoints=Object.values(repoSlotView?.skills?.talentRanks??{}).reduce((sum,v)=>sum+v,0);
@@ -275,7 +276,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
    const id=faithSelections?.[group.id as keyof typeof faithSelections];
    const blessing=id?FAITH_BLESSINGS.find(b=>b.id===id):undefined;
    return {key:'faith:'+group.id,kind:'faith' as const,group:group.id,label:tx('{group} blessing',{group:tx(group.label)}),
-    name:blessing?.name??tx('None'),info:blessing?gl(faithBlessingEffectLabel(blessing)):undefined};
+    name:contentText(language,blessing?.name)||tx('None'),info:blessing?gl(faithBlessingEffectLabel(blessing)):undefined};
   }),
  ];
 
@@ -296,7 +297,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
   if(picker.kind==='pet')
    return [{id:null,name:tx('None')},...pets.filter(p=>p.owned).map(p=>({id:p.id as string|null,name:p.name,info:'+'+(p.activeBps/100).toFixed(1)+'% '+companionLabel(language,COLLECTIBLE_TARGET_LABELS[p.target]),art:petArtSource(p.id)}))];
   return [{id:null,name:tx('None')},...FAITH_BLESSINGS.filter(b=>faithBlessingGroup(b)===picker.group).map(b=>
-   ({id:b.id as string|null,name:b.name,
+   ({id:b.id as string|null,name:contentText(language,b.name),
      info:gl(faithBlessingEffectLabel(b))+(b.level>level?' · '+tx('Faith Lv {level}',{level:b.level}):''),
      locked:b.level>level}))];
  },[picker,pets,level,state.account,language,tx,gl]);

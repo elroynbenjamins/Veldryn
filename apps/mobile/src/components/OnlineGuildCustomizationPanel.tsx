@@ -109,13 +109,14 @@ const FrameRow=memo(function FrameRow({selected,onSelect,entitlements,disabled}:
    accessibilityRole="button" accessibilityState={{selected:entry.id===selected,disabled:!selectable}}
    onPress={()=>onSelect(entry.id)}
    style={[s.option,entry.id===selected&&{borderColor:entry.accent,backgroundColor:C.selection},!selectable&&s.locked]}>
-   <GuildFrameSwatch frameId={entry.id}/><Text style={s.optionText}>{entry.name}</Text>
+   <GuildFrameSwatch frameId={entry.id}/><Text style={s.optionText}>{contentText(language,entry.name)}</Text>
    <Text style={s.meta}>{!artworkReady?st('Artwork pending'):unlocked?st("Available")+(isFrostfallGuildCosmetic(entry.id)?' · Frostfall 2026':''):contentText(language,guildCosmeticUnlockLabel(entry.unlock))}</Text>
   </Pressable>;
  })}</View>;
 });
 
 const TagColorRow=memo(function TagColorRow({selected,onSelect,entitlements,disabled,colorLocked}:{selected:GuildTagColorId;onSelect:(id:GuildTagColorId)=>void;entitlements:GuildAppearanceEntitlements;disabled:boolean;colorLocked:boolean}){
+ const language=useGameLanguage();
  const st=useSocialText(),C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  return <View style={s.row}>{GUILD_TAG_COLORS.map(entry=>{
   const unlocked=entry.minimumGuildLevel?entitlements.guildLevel>=entry.minimumGuildLevel
@@ -124,7 +125,7 @@ const TagColorRow=memo(function TagColorRow({selected,onSelect,entitlements,disa
   return <Pressable key={entry.id} accessibilityRole="button" accessibilityState={{selected:entry.id===selected,disabled:disabled||!selectable}}
    disabled={disabled||!selectable} onPress={()=>onSelect(entry.id)}
    style={[s.option,entry.id===selected&&s.selected,!selectable&&s.locked]}>
-   <View style={[s.colorDot,{backgroundColor:entry.color}]}/><Text style={s.optionText}>{entry.name}</Text>
+   <View style={[s.colorDot,{backgroundColor:entry.color}]}/><Text style={s.optionText}>{contentText(language,entry.name)}</Text>
    <Text style={[s.meta,!selectable&&{color:C.warning}]}>{!unlocked?(entry.minimumGuildLevel?st('Guild Level {level}',{level:entry.minimumGuildLevel}):st("Guild achievement required"))
     :colorLocked?st("Guild Hall I required"):st("Available")}</Text>
   </Pressable>;
@@ -140,7 +141,7 @@ const NameColorRow=memo(function NameColorRow({selected,onSelect,entitlements,di
   return <Pressable key={entry.id} accessibilityRole="button" accessibilityState={{selected:entry.id===selected,disabled:disabled||!selectable}}
    disabled={disabled||!selectable} onPress={()=>onSelect(entry.id)}
    style={[s.option,entry.id===selected&&s.selected,!selectable&&s.locked]}>
-   <View style={[s.colorDot,{backgroundColor:entry.color}]}/><Text style={s.optionText}>{entry.name}</Text>
+   <View style={[s.colorDot,{backgroundColor:entry.color}]}/><Text style={s.optionText}>{contentText(language,entry.name)}</Text>
    <Text style={[s.meta,!selectable&&{color:C.warning}]}>{!unlocked?contentText(language,guildCosmeticUnlockLabel(entry.unlock)):colorLocked?st("Guild Hall I required"):st("Available")}</Text>
   </Pressable>;
  })}</View>;

@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {gameErrorText} from '../i18n/game-error-text';
 import {useSocialText,socialLabel} from '../i18n/social';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
@@ -248,12 +249,12 @@ function ContractCard({contract,nowMs}:{contract:PartyContractView;nowMs:number}
  const deadline=contract.endsAtMs??(contract.expiresAt?Date.parse(contract.expiresAt):nowMs);
  const hours=Math.max(0,Math.ceil((deadline-nowMs)/3600000));
  return <View style={s.contractCard}>
-  <View style={s.between}><Text style={[s.itemTitle,s.flex]}>{contract.name}</Text><Text style={s.eyebrow}>{socialLabel(language,contract.category??contract.focus??'mixed').toLocaleUpperCase(language)}</Text></View>
+  <View style={s.between}><Text style={[s.itemTitle,s.flex]}>{contentText(language,contract.name)}</Text><Text style={s.eyebrow}>{socialLabel(language,contract.category??contract.focus??'mixed').toLocaleUpperCase(language)}</Text></View>
   <Text style={s.muted}>{contract.cadence==='weekly'?st('Weekly Contract'):st('Ranked Mini-Event')} · {st('{count}h left',{count:hours})}</Text>
   <View style={s.progressTrack}><View style={[s.progressFill,{width:Math.round(ratio*100)+'%'}]}/></View>
   <Text style={s.muted}>{contract.totalPoints.toLocaleString(language)} / {contract.targetPoints.toLocaleString(language)} {st('points')}</Text>
   <Text style={eligible?s.good:s.warning}>{st('Your contribution')}: {contract.personalPoints??0} / {contract.minimumPersonalPoints??0} {eligible?'✓':''}</Text>
-  {(contract.objectives??[]).map(objective=><Text key={objective.id} style={s.muted}>• {objective.label}: {objective.progressUnits}/{objective.targetUnits}</Text>)}
+  {(contract.objectives??[]).map(objective=><Text key={objective.id} style={s.muted}>• {contentText(language,objective.label)}: {objective.progressUnits}/{objective.targetUnits}</Text>)}
  </View>;
 }
 function makeStyles(C:ThemeColors){return StyleSheet.create({

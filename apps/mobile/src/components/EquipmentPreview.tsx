@@ -218,7 +218,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
  };
  // Only what actually moves between the two copies: an unenhanced replacement
  // and gems that drop out of their sockets are the surprises worth a warning.
- const gemName=(id:string|undefined)=>id?itemDef(id).name:gl('Empty');
+ const gemName=(id:string|undefined)=>id?localizedItemName(language,id):gl('Empty');
  const carryRows=[
   {key:'enhance',icon:'enhance' as const,label:gl('Enhancement'),value:'+'+oldRank+' → +'+enhancement.rank,warn:oldRank>enhancement.rank,show:oldRank>0||enhancement.rank>0},
   {key:'statGem',icon:'gems' as const,label:gl('Stat gem'),value:gemName(oldSockets?.statGemId)+' → '+gemName(sockets.statGemId),warn:!!oldSockets?.statGemId&&!sockets.statGemId,show:!!oldSockets?.statGemId||!!sockets.statGemId},

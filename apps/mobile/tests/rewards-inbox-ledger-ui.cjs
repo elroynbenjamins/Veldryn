@@ -20,10 +20,10 @@ test('Rewards Inbox shows a compact, actionable ledger instead of a tall bulk ba
 
 test('Reward details and claim controls have context and safe tap targets',()=>{
  assert.match(inbox,/accessibilityState=\{\{expanded\}\}/);
- assert.match(inbox,/accessibilityLabel=\{a\('Reward details'\)\+': '\+row\.title\}/);
- assert.match(inbox,/accessibilityLabel=\{a\('Claim reward'\)\+': '\+row\.title\}/);
+ assert.match(inbox,/accessibilityLabel=\{a\('Reward details'\)\+': '\+contentText\(language,row\.title\)\}/);
+ assert.match(inbox,/accessibilityLabel=\{a\('Claim reward'\)\+': '\+contentText\(language,row\.title\)\}/);
  assert.match(socialAction,/accessibilityLabel=\{accessibilityLabel\?\?label\}/);
- assert.match(inbox,/accessibilityLabel=\{attachment\.name\+' ×'\+attachment\.quantity\.toLocaleString\(language\)\}/);
+ assert.match(inbox,/accessibilityLabel=\{contentText\(language,attachment\.name\)\+' ×'\+attachment\.quantity\.toLocaleString\(language\)\}/);
  assert.match(inbox,/accessibilityRole="alert"/);
 });
 

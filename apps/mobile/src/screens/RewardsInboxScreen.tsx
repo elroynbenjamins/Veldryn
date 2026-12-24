@@ -32,7 +32,7 @@ export function RewardsInboxScreen({state,online,onRefresh,onEventClaim,preview}
  const run=async(id?:string)=>{if(running.current)return;running.current=true;setBusy(true);setError('');setNotice('');try{
   if(preview){setSnapshot(s=>{const entries=s.entries.map(row=>!id||row.id===id?{...row,claimedAt:new Date().toISOString()}:row);return {...s,entries,pendingCount:entries.filter(row=>!row.claimedAt).length}});setNotice(a('Preview reward claimed.'));return;}
   if(id?.startsWith('event:'))await onEventClaim(id.slice(6));
-  else if(id){const result=await claimInboxReward(id);const reason=result.blocked?result.message?.trim()||a('Make room in your inventory.'):null;
+  else if(id){const result=await claimInboxReward(id);const reason=result.blocked?contentText(language,result.message?.trim())||a('Make room in your inventory.'):null;
    setBlockedClaims(previous=>{const next={...previous};if(reason)next[id]=reason;else delete next[id];return next;});
    setNotice(reason??a('Reward claimed.'));}
   else{
@@ -77,7 +77,7 @@ export function RewardsInboxScreen({state,online,onRefresh,onEventClaim,preview}
         </View>
         <View style={[s.cardBody,stackActions&&s.cardBodyStack]}>
           <View style={s.preview}>
-            {available.map((attachment,index)=><View key={attachment.resourceId+':'+index} accessible accessibilityRole="text" accessibilityLabel={attachment.name+' ×'+attachment.quantity.toLocaleString(language)} style={s.previewItem}><InboxArtwork attachment={attachment} size={26}/><Text numberOfLines={1} style={s.previewQuantity}>×{attachment.quantity.toLocaleString(language)}</Text></View>)}
+            {available.map((attachment,index)=><View key={attachment.resourceId+':'+index} accessible accessibilityRole="text" accessibilityLabel={contentText(language,attachment.name)+' ×'+attachment.quantity.toLocaleString(language)} style={s.previewItem}><InboxArtwork attachment={attachment} size={26}/><Text numberOfLines={1} style={s.previewQuantity}>×{attachment.quantity.toLocaleString(language)}</Text></View>)}
             {remaining>0?<Text style={s.moreCount}>{a('+{count} more',{count:remaining})}</Text>:null}
             {!row.attachments.length?<Text style={s.sub}>{a('Reward details')}</Text>:null}
           </View>
@@ -90,7 +90,7 @@ export function RewardsInboxScreen({state,online,onRefresh,onEventClaim,preview}
         </View>
         {expanded?<View style={s.details}>
           {!!row.body?<Text style={s.body}>{contentText(language,row.body)}</Text>:null}
-          {row.attachments.map((attachment,index)=><View key={attachment.resourceId+':'+index} style={s.attachment}><InboxArtwork attachment={attachment}/><Text style={s.attachmentName}>{attachment.name}</Text><Text style={s.attachmentCount}>×{attachment.quantity.toLocaleString(language)}</Text></View>)}
+          {row.attachments.map((attachment,index)=><View key={attachment.resourceId+':'+index} style={s.attachment}><InboxArtwork attachment={attachment}/><Text style={s.attachmentName}>{contentText(language,attachment.name)}</Text><Text style={s.attachmentCount}>×{attachment.quantity.toLocaleString(language)}</Text></View>)}
         </View>:null}
         {blockedReason?<Text accessibilityRole="alert" style={s.warning}>{blockedReason}</Text>:null}
         {row.claimedAt?<Text style={s.claimedLabel}>✓ {a('Claimed')}{row.claimedAt!=='claimed'?' · '+new Date(row.claimedAt).toLocaleDateString(language):''}</Text>:null}

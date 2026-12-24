@@ -250,7 +250,7 @@ function GatheringToolInspector({state,skillId,onCommand,onInventory,onWithdrawT
      </View>:null}
     {tab==='bonuses'?<View>
       <View style={s.row}><Text style={s.rowLabel}>{gt('SPEED')}</Text><Text style={s.rowValue}>{activeContribution&&active?'−'+gatheringToolPercent(activeContribution.adjustedBasePercent)+'%':'−'+Math.round((1-selected.actionTimeMultiplier)*100)+'%'}</Text></View>
-      <View style={s.row}><Text style={s.rowLabel}>{gt('Rarity and Quality')}</Text><Text style={s.rowValue}>{activeCopy?activeCopy.rarity+' · Q'+activeCopy.quality:active?textB(language,'Legacy · Q50'):'—'}</Text></View>
+      <View style={s.row}><Text style={s.rowLabel}>{gt('Rarity and Quality')}</Text><Text style={s.rowValue}>{activeCopy?contentText(language,activeCopy.rarity)+' · Q'+activeCopy.quality:active?textB(language,'Legacy · Q50'):'—'}</Text></View>
       <View style={s.row}><Text style={s.rowLabel}>{gt('Random bonus roll')}</Text><Text style={s.rowValue}>{activeCopy?gatheringToolBonusLabel(activeCopy,source=>contentText(language,source)):'—'}</Text></View>
       <View style={[s.row,s.rowLast]}><Text style={s.rowLabel}>{gt('Requires')}</Text><Text style={[s.rowValue,{color:canEquip?C.good:C.warning}]}>{requirementText}</Text></View>
      </View>:null}

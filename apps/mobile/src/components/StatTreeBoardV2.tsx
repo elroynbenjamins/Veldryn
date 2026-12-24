@@ -105,7 +105,7 @@ export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,bloc
   const size=(all?MAP_SIZE:SIZE)[node.kind],hit=all?Math.max(size,22):Math.max(size,touchTargetMin-4);
   const tone=on?color:open?C.good:C.lineStrong,turn=node.kind==='notable'?[{rotate:'45deg'}]:undefined;
   const corner=(box:number)=>node.kind==='small'?box/2:node.kind==='notable'?Math.max(2,box*.16):Math.max(3,box*.24);
-  const label=node.name+', '+tx(STAT_TREE_KIND_LABEL_V2[node.kind])+', '+treeDisplayTotalsV2(node.effects).map(effect=>effect.value+' '+effect.label).join(', ')+', '+tx(on?'taken':state==='available'?'available':'locked');
+  const label=contentText(language,node.name)+', '+tx(STAT_TREE_KIND_LABEL_V2[node.kind])+', '+treeDisplayTotalsV2(node.effects).map(effect=>contentText(language,effect.value)+' '+contentText(language,effect.label)).join(', ')+', '+tx(on?'taken':state==='available'?'available':'locked');
   const halo=size+(all?6:12),core=node.kind==='small'?size*.42:size*.5;
   return <Pressable key={node.id} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{selected:isSelected}} testID={'stat-node-'+node.id}
    onPress={()=>{setSelectedId(node.id);if(all&&!node.bridge)setView(node.path);}}
@@ -161,18 +161,18 @@ export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,bloc
   <View style={s.card}>
    {selected?<>
     <View style={s.between}>
-     <Text numberOfLines={2} style={[typography.title,{flex:1,color:colorOf(selected)}]}>{selected.name}</Text>
+     <Text numberOfLines={2} style={[typography.title,{flex:1,color:colorOf(selected)}]}>{contentText(language,selected.name)}</Text>
      <View style={[s.badge,{borderColor:colorOf(selected)}]}><Text style={[typography.caption,{color:colorOf(selected),fontWeight:'700'}]}>{selected.bridge?tx('Bridge')+' · ':''}{tx(STAT_TREE_KIND_LABEL_V2[selected.kind])}</Text></View>
     </View>
     {treeDisplayTotalsV2(selected.effects).map(effect=>{
      const before=beforeTotals.find(row=>row.stat===effect.stat),after=afterTotals.find(row=>row.stat===effect.stat);
      return <View key={effect.stat} style={s.between}>
-      <View style={s.effect}><StatIcon kind={statTreeIconV2(effect.stat)} size={18}/><Text style={[typography.body,{color:C.text,flexShrink:1}]}>{effect.label} <Text style={{color:effect.tone==='negative'?C.bad:effect.tone==='mixed'?C.text:C.good,fontWeight:'700'}}>{effect.value}</Text></Text></View>
+      <View style={s.effect}><StatIcon kind={statTreeIconV2(effect.stat)} size={18}/><Text style={[typography.body,{color:C.text,flexShrink:1}]}>{contentText(language,effect.label)} <Text style={{color:effect.tone==='negative'?C.bad:effect.tone==='mixed'?C.text:C.good,fontWeight:'700'}}>{contentText(language,effect.value)}</Text></Text></View>
       <Text style={[typography.caption,{color:C.muted,fontVariant:['tabular-nums']}]}>{before?.value??'0'} → <Text style={{color:C.text,fontWeight:'700'}}>{after?.value??'0'}</Text></Text>
      </View>;
     })}
     {capNotices.map(notice=><Text key={'cap-'+notice.stat} testID={'stat-cap-'+notice.stat} style={[typography.caption,{color:C.warning}]}>
-     {tx(selectedTaken?'{label} from the stat tree stops at {cap}. Yours add up to {total}, so {over} is not counted.':'{label} from the stat tree stops at {cap}. This would bring yours to {total}, so {over} is not counted.',{label:notice.label,cap:notice.cap,total:notice.total,over:notice.over})}</Text>)}
+     {tx(selectedTaken?'{label} from the stat tree stops at {cap}. Yours add up to {total}, so {over} is not counted.':'{label} from the stat tree stops at {cap}. This would bring yours to {total}, so {over} is not counted.',{label:contentText(language,notice.label),cap:notice.cap,total:notice.total,over:notice.over})}</Text>)}
     {keystoneEffect?<View style={{gap:2}}>
      <View style={s.effect}><StatIcon kind={statTreeIconV2('critChanceBps')} size={18}/><Text style={[typography.body,{color:C.text,flexShrink:1,fontWeight:'700'}]}>{contentText(language,keystoneEffect.name)}</Text></View>
      <Text style={[typography.caption,{color:C.muted}]}>{contentText(language,keystoneEffect.description)}</Text>
@@ -180,7 +180,7 @@ export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,bloc
     {candidateTalent?<View style={{gap:spacing.xs}}>
      <Text style={[typography.caption,{color:talentTone,fontWeight:'700'}]}>{talentLabel}</Text>
      <Text style={[typography.bodyStrong,{color:C.text}]}>{contentText(language,candidateTalent.name)}</Text>
-     <Text style={[typography.caption,{color:C.muted}]}>{candidateTalent.description}</Text>
+     <Text style={[typography.caption,{color:C.muted}]}>{contentText(language,candidateTalent.description)}</Text>
      {candidateCooldown?<Text style={[typography.caption,{color:C.muted}]}>{candidateCooldown}</Text>:null}
     </View>:null}
     {selectedTaken
@@ -190,7 +190,7 @@ export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,bloc
   </View>
   <View style={s.bonusBlock}>
    <Text style={[typography.caption,{color:C.muted,fontWeight:'700',letterSpacing:.6}]}>{tx(confirmedTotals?'CONFIRMED STAT TREE BONUSES':'YOUR STAT TREE BONUSES')}</Text>
-   {totals.length?<View style={s.bonusGrid}>{totals.map(row=><View key={row.stat} style={[s.bonus,{borderLeftColor:row.tone==='negative'?C.bad:row.tone==='mixed'?C.muted:C.good}]}><View style={{flexDirection:'row',alignItems:'center',gap:6}}><StatIcon kind={statTreeIconV2(row.stat)} size={16}/><Text numberOfLines={1} style={[typography.caption,{flex:1,color:C.muted}]}>{row.label}</Text></View><Text style={[typography.bodyStrong,{color:row.tone==='negative'?C.bad:row.tone==='mixed'?C.muted:C.good,fontVariant:['tabular-nums']}]}>{row.value}</Text></View>)}</View>
+   {totals.length?<View style={s.bonusGrid}>{totals.map(row=><View key={row.stat} style={[s.bonus,{borderLeftColor:row.tone==='negative'?C.bad:row.tone==='mixed'?C.muted:C.good}]}><View style={{flexDirection:'row',alignItems:'center',gap:6}}><StatIcon kind={statTreeIconV2(row.stat)} size={16}/><Text numberOfLines={1} style={[typography.caption,{flex:1,color:C.muted}]}>{contentText(language,row.label)}</Text></View><Text style={[typography.bodyStrong,{color:row.tone==='negative'?C.bad:row.tone==='mixed'?C.muted:C.good,fontVariant:['tabular-nums']}]}>{contentText(language,row.value)}</Text></View>)}</View>
     :<Text style={[typography.body,{color:C.muted}]}>{tx('Nothing yet. Every path starts at the centre; open one and take its first node.')}</Text>}
   </View>
   {footer}

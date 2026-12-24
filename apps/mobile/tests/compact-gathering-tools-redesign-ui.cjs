@@ -27,7 +27,7 @@ assert.match(panel,/gt\('RESERVE'\)/);
 assert.doesNotMatch(panel,/TOOL TIERS · SELECT TO INSPECT/);
 assert.match(panel,/accessibilityState=\{\{expanded:totalsOpen\}\}/);
 assert.match(panel,/gatheringToolContribution\(selected,activeCopy\)/);
-assert.match(panel,/gatheringToolBonusLabel\(activeCopy\)/);
+assert.match(panel,/gatheringToolBonusLabel\(activeCopy,source=>contentText\(language,source\)\)/);
 for(const command of ['tool_vault_activate','tool_vault_withdraw','tool_vault_save','equip_tool','unequip_tool'])assert.ok(panel.includes(command),command);
 assert.match(panel,/instanceId:stack\.instanceId/);
 assert.match(panel,/validateGatheringToolRoll/);

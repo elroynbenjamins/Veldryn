@@ -72,6 +72,7 @@ test('roster keeps server-confirmed selection, shows pending switch and prevents
  const native={View:'View',Text:'Text',Pressable:'Pressable',ScrollView:'ScrollView',Keyboard:{dismiss(){},addListener:()=>({remove(){}})},Platform:{OS:'android'},StyleSheet:{create:s=>s},useWindowDimensions:()=>({width:420,fontScale:1})};
  const mocks={
   react:React,'react/jsx-runtime':require('react/jsx-runtime'),'react-native':native,
+ '../i18n/game-error-text':{gameErrorText:(_,error,fallback)=>(error instanceof Error?error.message:error)||fallback},
   '../i18n/account':{accountText:label,accountError:label,accountDuration:()=>''},
   '../i18n/character-roster':{characterRosterText:label},
   '../components/GameButton':{GameButton:'GameButton'},'../components/GameTextInput':{GameTextInput:'GameTextInput'},

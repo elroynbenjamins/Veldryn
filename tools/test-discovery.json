@@ -104,6 +104,7 @@
     "apps/mobile/tests/sand-tyrant-gear-balance.ts": 19,
     "backend/tests/eq2-saved-combat-reward-handoff-disposable.cjs": 19,
     "apps/mobile/tests/bot-player-journeys.ts": 19,
+    "tools/validate-account-entry.cjs": 20,
     "apps/mobile/tests/fallen-knight-gear-food.ts": 18,
     "backend/tests/eq2-combat-reward-handoff-disposable.cjs": 18,
     "backend/src/server/combat/v2/__tests__/world-boss-shared-engine-review.ts": 17,

@@ -17,8 +17,7 @@ SELECT platform,'2.0.7','Frostmarch, Leaderboards & Gem Rerolls',
   "Frostmarch Dungeon: the fifth expedition dungeon is live. Fight the Bellbeast and Cantor across three tiers, retuned so every party composition can clear Tier I.",
   "Leaderboards: 37 ranking boards for accounts, professions, dungeons, events and guilds with podium display, neighborhood view, dungeon tier picker and scope filters.",
   "Gem Rerolls & Merge Panel: equipment screens show your rolled gem bonuses. Spend a duplicate gem to reroll and keep the higher result. The Enchanting Refinery has a dedicated Gem Merge section with batch controls and success odds.",
-  "Speed & Ability Power: Haste and Evasion are now Speed (40% cap). Healing Power, Potency and Ability Damage are now Ability Power, one stat that boosts class-skill damage, healing and shields equally. Existing gear is unchanged.",
-  "Supporter Subscriptions: quarterly (~17% off) and semi-annual (~33% off) billing options on Google Play and the App Store.",
+"Supporter Subscriptions: quarterly (~17% off) and semi-annual (~33% off) billing options on Google Play and the App Store.",
   "Expedition Screen: the Prepare step is gone. Pick a party and launch directly with tappable role slots that filter allies by Tank, Damage or Support.",
   "Skilling Rally Marks: pure skillers now earn meaningful muster points from crafting and gathering actions, making Rally Marks reachable without combat.",
   "Zone-Aware Scouting: tutorial steps name specific zones. Region transition nudges appear on the World screen when you're ready for a new route.",
@@ -32,9 +31,6 @@ SELECT platform,'2.0.7','Frostmarch, Leaderboards & Gem Rerolls',
       {
         "category": "Combat & Stats",
         "entries": [
-          "Haste and Evasion merged into Speed, one stat with a 40% Stat Tree cap. Equipment and profile displays updated.",
-          "Healing Power, Potency and Ability Damage merged into Ability Power. Every AP roll now boosts class-skill damage, healing and shields by its full value.",
-          "Stat tree cards show the accurate capped Speed value instead of two hidden sub-stats.",
           "Temporary rating-only Combat Power reductions added for dungeon bracket placement; actual combat stats are unaffected.",
           "Frost Wyrm story boss retuned against crafted Forge gear. Talent, gem and lifesteal heals now log correctly.",
           "Shadowblade evasion spec modifier corrected (1000x typo fixed).",
@@ -60,8 +56,8 @@ SELECT platform,'2.0.7','Frostmarch, Leaderboards & Gem Rerolls',
           "Gem Merge section added to the Enchanting Refinery with batch controls, cost preview, success odds and confirmation modal.",
           "Equipment screens now show actual rolled gem bonuses (name, grade, bonus percentage). Rerolls enabled for current-generation gems: spend one duplicate, keep the higher roll, capped at 120%.",
           "Effect gem resonance tiers now show plain-language descriptions of what stacking unlocks, with active versus locked indicators.",
-          "Equipment V2 affixes merged from 12 to 9: tenacity, potency and healing power removed from the crafting pool (folded into armor and ability damage). Dungeon chest weapon drops now filter to account classes only.",
-          "Tempering Dust boss drops cut ~60%, Wisp Dust from high-level mobs cut ~50%, enhancement costs increased ~65-70%. New sink recipes convert excess Asterfall essences into late-game materials. Gem combine dust costs up ~60%.",
+          "Dungeon chest weapon drops now filter to your account's classes only.",
+"Tempering Dust boss drops cut ~60%, Wisp Dust from high-level mobs cut ~50%, enhancement costs increased ~65-70%. New sink recipes convert excess Asterfall essences into late-game materials. Gem combine dust costs up ~60%.",
           "Drop rates cut 40-50% for nine oversupplied materials (Oathglass, Gloam Dust and others). Potion and tonic costs up ~50%, XP up ~40%. Healing potions and tonics can be consumed directly from the guild bank.",
           "Dungeon shop rebalanced: cheaper chests, pricier cosmetics. Database prices synced with the catalog."
         ]
@@ -95,7 +91,7 @@ SELECT platform,'2.0.7','Frostmarch, Leaderboards & Gem Rerolls',
           "Game assets reduced from 203 MB to 146 MB via WebP conversion and oversized image resizing.",
           "Monthly activity rollup: pre-aggregated analytics, bounded daily pruning and 14-day presence retention replace unbounded table scans.",
           "Equipment custody conflicts in co-op entry now return 400 instead of 503.",
-          "Edge bundles regenerated from the shared combat engine after all stat merges."
+          "Edge bundles regenerated from the shared combat engine."
         ]
       },
       {
@@ -128,8 +124,8 @@ BEGIN
    AND is_published=false AND published_at='2099-01-01T00:00:00Z'::timestamptz
    AND title='Frostmarch, Leaderboards & Gem Rerolls'
    AND jsonb_typeof(highlights)='array'
-   AND jsonb_array_length(highlights)=13
-   AND highlights->12->>'kind'='detailed-patch-notes-v1') <> 2
+   AND jsonb_array_length(highlights)=12
+   AND highlights->11->>'kind'='detailed-patch-notes-v1') <> 2
  THEN RAISE EXCEPTION '2.0.7 unpublished release-note verification failed'; END IF;
 END $verify$;
 COMMIT;

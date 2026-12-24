@@ -976,9 +976,10 @@ function averagedRegionalHunt(state:GameState,monsterId:string,runtime:ReturnTyp
  const equippedGuardCompanion=runtime.companion.contributionPct>0
   ?COMBAT_COMPANIONS.find(unit=>unit.id===runtime.c.equippedCombatCompanionId):undefined;
  for(let index=0;index<count;index++){
-   // Forecast rolls are independent of session start, claims and kill count.
+   // Forecast rolls are independent of session start, claims and kill count,
+   // and shared by every enemy so rates differ only when the hunt itself does.
    // Actual settlement continues to use regionalHuntSeed unchanged.
-   const plan=regionalHuntPlan({...runtime.huntOptions,seed:`hunt-forecast-v1:${monsterId}:${index}`,quickFirstSearch:false,...(runtime.huntOptions.nativeSoloOffense?{nativeChampion:false}:{})});
+   const plan=regionalHuntPlan({...runtime.huntOptions,seed:`hunt-forecast-v2:${index}`,quickFirstSearch:false,...(runtime.huntOptions.nativeSoloOffense?{nativeChampion:false}:{})});
    const exchange=combatEncounterDamage({...runtime,killCycleSeconds:plan.cycleSeconds},false,plan.enemyAttackCount,plan.fightSeconds);
    // Forecast actual companion and class protection from the same original
    // session clock as settlement. Never adjust enemy HP, XP, Gold or fatigue.
@@ -1087,12 +1088,25 @@ function projectedCombatCycleSeconds(state:GameState,runtime:ReturnType<typeof c
  return seconds/(1+(eventCandyUtilityMultiplier(state,nowMs,'combat')-1)/dailySupplySpeedMultiplier(state,'combat_speed',0));
 }
 
+/** A forecast for another enemy keeps the build the running hunt already froze
+ * (its pending refresh first), so switching targets is compared like for like.
+ * Read-only; settlement still freezes its own snapshot when a hunt starts. */
+function forecastHuntTreeV2(state:GameState,monsterId:string){
+ const ordinary=(id:string)=>MONSTERS.some(m=>m.id===id&&!m.boss),a=state.activity;
+ if(a?.kind!=='combat'||!ordinary(a.targetId)||!ordinary(monsterId))return undefined;
+ try{
+  const tree=applyPendingSoloHuntTreeV2(state).activity?.soloHuntTreeV2;
+  return tree&&tree.accountId===state.account.longTermAccountScopeId&&tree.characterId===state.character?.id?tree:undefined;
+ }catch{return undefined;}
+}
+
 export function combatSustainProjection(state:GameState,monsterId:string,hours=1,options?:{tacticId?:CombatTacticId;nowMs?:number;freshHunt?:boolean}){
  const nowMs=options?.nowMs??Date.now();
  // Keep the actual hunt snapshot when active; otherwise forecast a new hunt
  // against this target, never borrowing weather or tactics from another activity.
  if(options?.freshHunt||state.activity?.kind!=='combat'||state.activity.targetId!==monsterId){
-   state={...state,activity:{kind:'combat',gemRewardVersion:newHuntGemRewardVersionV2(),targetId:monsterId,combatTacticId:normalizeCombatTactic(options?.tacticId??'balanced'),sessionKills:0,sessionChampions:0,startedAtMs:nowMs,lastClaimAtMs:nowMs,environment:captureActivityEnvironment(monsterId,nowMs)}};
+   const soloHuntTreeV2=forecastHuntTreeV2(state,monsterId);
+   state={...state,activity:{kind:'combat',gemRewardVersion:newHuntGemRewardVersionV2(),targetId:monsterId,combatTacticId:normalizeCombatTactic(options?.tacticId??'balanced'),sessionKills:0,sessionChampions:0,startedAtMs:nowMs,lastClaimAtMs:nowMs,environment:captureActivityEnvironment(monsterId,nowMs),...(soloHuntTreeV2?{soloHuntTreeV2}:{})}};
  }
  if(!state.character)return undefined;
  const guard=state.activity?.targetId===monsterId&&!!state.activity.guardCheckpointReviewV2;

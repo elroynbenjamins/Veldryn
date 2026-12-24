@@ -65239,7 +65239,7 @@ function averagedRegionalHunt(state, monsterId, runtime) {
   const forecastSupportReady = {};
   const equippedGuardCompanion = runtime.companion.contributionPct > 0 ? COMBAT_COMPANIONS.find((unit) => unit.id === runtime.c.equippedCombatCompanionId) : void 0;
   for (let index = 0; index < count; index++) {
-    const plan = regionalHuntPlan({ ...runtime.huntOptions, seed: `hunt-forecast-v1:${monsterId}:${index}`, quickFirstSearch: false, ...runtime.huntOptions.nativeSoloOffense ? { nativeChampion: false } : {} });
+    const plan = regionalHuntPlan({ ...runtime.huntOptions, seed: `hunt-forecast-v2:${index}`, quickFirstSearch: false, ...runtime.huntOptions.nativeSoloOffense ? { nativeChampion: false } : {} });
     const exchange = combatEncounterDamage({ ...runtime, killCycleSeconds: plan.cycleSeconds }, false, plan.enemyAttackCount, plan.fightSeconds);
     const timing = { combatStartedAtMs: sessionStart, encounterStartedAtMs: encounterStart, cycleSeconds: plan.cycleSeconds };
     const hits = regionalHuntHits(plan, {
@@ -65361,10 +65361,21 @@ function projectedCombatCycleSeconds(state, runtime, seconds, nowMs, guard2) {
   if (guard2 || !runtime.huntOptions) return seconds;
   return seconds / (1 + (eventCandyUtilityMultiplier(state, nowMs, "combat") - 1) / dailySupplySpeedMultiplier(state, "combat_speed", 0));
 }
+function forecastHuntTreeV2(state, monsterId) {
+  const ordinary = (id2) => MONSTERS.some((m) => m.id === id2 && !m.boss), a = state.activity;
+  if (a?.kind !== "combat" || !ordinary(a.targetId) || !ordinary(monsterId)) return void 0;
+  try {
+    const tree = applyPendingSoloHuntTreeV2(state).activity?.soloHuntTreeV2;
+    return tree && tree.accountId === state.account.longTermAccountScopeId && tree.characterId === state.character?.id ? tree : void 0;
+  } catch {
+    return void 0;
+  }
+}
 function combatSustainProjection(state, monsterId, hours = 1, options) {
   const nowMs = options?.nowMs ?? Date.now();
   if (options?.freshHunt || state.activity?.kind !== "combat" || state.activity.targetId !== monsterId) {
-    state = { ...state, activity: { kind: "combat", gemRewardVersion: newHuntGemRewardVersionV2(), targetId: monsterId, combatTacticId: normalizeCombatTactic(options?.tacticId ?? "balanced"), sessionKills: 0, sessionChampions: 0, startedAtMs: nowMs, lastClaimAtMs: nowMs, environment: captureActivityEnvironment(monsterId, nowMs) } };
+    const soloHuntTreeV2 = forecastHuntTreeV2(state, monsterId);
+    state = { ...state, activity: { kind: "combat", gemRewardVersion: newHuntGemRewardVersionV2(), targetId: monsterId, combatTacticId: normalizeCombatTactic(options?.tacticId ?? "balanced"), sessionKills: 0, sessionChampions: 0, startedAtMs: nowMs, lastClaimAtMs: nowMs, environment: captureActivityEnvironment(monsterId, nowMs), ...soloHuntTreeV2 ? { soloHuntTreeV2 } : {} } };
   }
   if (!state.character) return void 0;
   const guard2 = state.activity?.targetId === monsterId && !!state.activity.guardCheckpointReviewV2;

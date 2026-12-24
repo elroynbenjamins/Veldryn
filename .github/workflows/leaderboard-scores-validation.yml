@@ -1,0 +1,59 @@
+name: Leaderboard scores
+
+on:
+  pull_request:
+    paths:
+      - 'apps/mobile/src/core/feature-unlocks.ts'
+      - 'backend/src/server/rankings/**'
+      - 'backend/supabase/migrations/*leaderboard*'
+      - 'backend/supabase/tests/leaderboard_scores_v1.sql'
+      - 'backend/tsconfig.rankings.json'
+      - 'tools/leaderboard-scores-db-fixture.sql'
+      - 'tools/verify-leaderboard-scores.mjs'
+      - '.github/workflows/leaderboard-scores-validation.yml'
+permissions:
+  contents: read
+
+jobs:
+  scores:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: disposable
+          POSTGRES_DB: leaderboard_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d leaderboard_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGUSER: postgres
+      PGPASSWORD: disposable
+      PGDATABASE: leaderboard_ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: '10.34.9'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm --dir backend install --frozen-lockfile
+      - name: Compile the Rankings adapter and routes
+        run: node backend/node_modules/typescript/lib/tsc.js -p backend/tsconfig.rankings.json
+      - name: Adapter and route contracts
+        run: node backend/.rankings-build/server/rankings/__tests__/ranking-application.js
+      - name: SQL and TypeScript agree
+        run: node tools/verify-leaderboard-scores.mjs
+      - name: Score, read and refresh on PostgreSQL
+        run: >-
+          psql -X -q -v ON_ERROR_STOP=1
+          -f tools/leaderboard-scores-db-fixture.sql
+          -f backend/supabase/migrations/20261224100000_leaderboard_scores_v1.sql
+          -f backend/supabase/tests/leaderboard_scores_v1.sql

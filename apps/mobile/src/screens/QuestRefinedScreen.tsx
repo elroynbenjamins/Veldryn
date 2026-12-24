@@ -166,12 +166,12 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
  useEffect(()=>{setMoment(null);setMilestoneReceipt(null);},[mode]);
  useEffect(()=>{setJournalSection('chronicle');setFilter('current');setQuery('');setChronicleExpanded(false);},[state.character?.id]);
  const previous=useRef({characterId:state.character?.id,story:state.quests.filter(q=>q.status==='claimed').map(q=>q.questId),challenges:state.character?.personalSeasonal?.claimIds??state.account.seasonalContractClaimIds??[]});
- const daily=seasonalQuestBoard(state,'daily'),weekly=seasonalQuestBoard(state,'weekly'),monthly=seasonalQuestBoard(state,'monthly');
+ const boardDate=new Date(nowMs),daily=seasonalQuestBoard(state,'daily',boardDate),weekly=seasonalQuestBoard(state,'weekly',boardDate),monthly=seasonalQuestBoard(state,'monthly',boardDate);
  const allChallenges=[...daily,...weekly,...monthly];
  const challengeClaimed=new Set(state.character?.personalSeasonal?.claimIds??state.account.seasonalContractClaimIds??[]);
   const currentChallengeClaimedCount=allChallenges.filter(q=>challengeClaimed.has(q.id)).length;
  const challengeReady=allChallenges.filter(q=>q.progress>=q.required&&!challengeClaimed.has(q.id));
- const board=weeklyOrderBoardForState(state);
+ const board=weeklyOrderBoardForState(state,nowMs);
  const boardCompleted=board.orders.filter(q=>q.progress>=q.target).length;
  const nextOrder=board.orders.find(q=>q.id===focusedWeeklyOrderId)??board.orders.filter(q=>q.progress<q.target&&!weeklyOrderLockReason(state,q)).sort((a,b)=>Number(b.regionId===state.currentRegionId)-Number(a.regionId===state.currentRegionId)||b.progress/Math.max(1,b.target)-a.progress/Math.max(1,a.target))[0];
  const storyClaimed=QUESTS.filter(def=>state.quests.some(q=>q.questId===def.id&&q.status==='claimed')).length;
@@ -260,7 +260,7 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
  const unifiedCompleteCount=completeChallengeCount+(unifiedOrderCount?boardCompleted:0);
  const unifiedTotal=allChallenges.length+unifiedOrderCount;
  const nextReward=challengeReady.find(q=>!unifiedQuest||challengePeriod==='all'||q.period===challengePeriod);
- const fallenKnight=state.defeatedBossIds.includes('FALLEN_KNIGHT')?fallenKnightWeeklyStatus(state,Date.now()):undefined;
+ const fallenKnight=state.defeatedBossIds.includes('FALLEN_KNIGHT')?fallenKnightWeeklyStatus(state,nowMs):undefined;
  const selectedGoal=chosenStory?chosenStory.required:chosenOrder?chosenOrder.target:chosenChallenge?.required??1;
  const selectedValue=chosenStory?Math.min(selectedGoal,selectedProgress?.progress??0):chosenOrder?Math.min(selectedGoal,chosenOrder.progress):chosenChallenge?Math.min(selectedGoal,chosenChallenge.progress):0;
  const selectedTitle=chosenStory?localizedQuestStoryText(language,chosenStory,'name'):chosenChallenge?seasonalChallengeName(language,chosenChallenge):chosenOrder?weeklyOrderTitle(language,chosenOrder):'';

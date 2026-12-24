@@ -15,6 +15,7 @@ import {saveAndRefreshPlayerNameStyle} from '../core/player-name-style-save';
 import type {PlayerNameStylePreference} from '../core/player-name-style';
 import {updateOnlinePlayerNameStyle} from './social';
 import {rememberOnlineSnapshot} from '../core/online-snapshot-cache';
+import {serverClockAnchor,serverClockNow,type ServerClockAnchor} from '../core/server-clock';
 import {previewCombatEquipmentCommand} from '../core/combat-equipment-optimistic';
 declare const process:{env:Record<string,string|undefined>};
 // Closed until the unified server authority and generated Edge build are deployed.
@@ -131,6 +132,8 @@ export function useOnlineGame(){
   invalidatePlayerIdentity(repo.accountId);
   return next;
  };
+ const serverClock=useRef<ServerClockAnchor|null>(null);serverClock.current=repo?serverClockAnchor(serverClock.current,snapshot?.serverNow,Date.now()):null;
+ const serverTime=useCallback((deviceNow:number)=>serverClockNow(serverClock.current,deviceNow),[]);
  const refreshSnapshot=useCallback(async()=>{await refresh();},[refresh]);
  // External event/guild writes need a fresh read; only a confirmed choice receipt may trigger a combat claim.
  const refreshAfterExternalWrite=useCallback(async(receipt?:ConfirmedChoiceWriteV2)=>{
@@ -152,5 +155,5 @@ export function useOnlineGame(){
   catch(e){if(active.current===repo){setPending(await repo.hasPending());if(repo.snapshot)setSnapshot(repo.snapshot);setError(e instanceof Error?e.message:'Unable to refresh combat.');}throw e;}
   finally{if(commandSaving.current===repo)commandSaving.current=null;if(active.current===repo)setBusy(false);}
  },[repo,refresh]);
- return {snapshot:snapshot?.accountId===accountId? snapshot:null,loading,busy,error,pending,foregroundRevision,refresh:refreshSnapshot,refreshAfterExternalWrite,refreshCommerce,execute,saveNameStyle,equipUltraLuxeFullSet:fullSetReleased?equipUltraLuxeFullSet:undefined,undoUltraLuxeFullSet:fullSetReleased?undoUltraLuxeFullSet:undefined};
+ return {snapshot:snapshot?.accountId===accountId? snapshot:null,loading,busy,error,pending,foregroundRevision,serverTime,refresh:refreshSnapshot,refreshAfterExternalWrite,refreshCommerce,execute,saveNameStyle,equipUltraLuxeFullSet:fullSetReleased?equipUltraLuxeFullSet:undefined,undoUltraLuxeFullSet:fullSetReleased?undoUltraLuxeFullSet:undefined};
 }

@@ -13,7 +13,7 @@ assert.equal(syntax.filter(d=>d.category===ts.DiagnosticCategory.Error).length,0
 assert.ok(app.includes("QuestRefinedScreen as QuestScreen"),'App must mount the redesigned quests screen');
 assert.ok(screen.includes("journalEntries(state,filter,'').filter(({def})=>questMatchesLocalizedSearch(language,def,query))"),'story filtering must use real journal state and preserve English/localized search');
 assert.ok(screen.includes('seasonalQuestBoard(state'),'challenge cards must preserve class/period projections');
-assert.ok(screen.includes('weeklyOrderBoardForState(state)'),'contracts must use real current weekly board');
+assert.ok(screen.includes('weeklyOrderBoardForState(state,nowMs)'),'contracts must use the real weekly board of the current server time');
 assert.ok(!screen.includes('weeklyOrderPendingRewards')&&!screen.includes('contractAttention={boardPending.length}')&&!screen.includes('rewards pending processing'),
   'automatic Contract reward receipts must not create sticky attention badges or misleading pending copy');
 const legacy=fs.readFileSync(path.join(__dirname,'../src/screens/QuestScreen.tsx'),'utf8');

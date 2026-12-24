@@ -4,6 +4,7 @@ const fs=require('fs') as {readFileSync:(path:string,encoding:string)=>string};
 function ok(value:boolean,message:string){if(!value)throw new Error(message)}
 const read=(path:string)=>fs.readFileSync(path,'utf8');
 const character=read('src/screens/CharacterScreen.tsx');
+const sockets=read('src/components/GemSocketRows.tsx');
 const preview=read('src/components/EquipmentPreview.tsx');
 const comparison=read('src/core/equipment-comparison.ts');
 const setPanel=read('src/components/EquipmentSetProgressPanel.tsx');
@@ -55,8 +56,15 @@ ok(character.includes('selectedCopy?.equipmentBonusRollVersion')&&character.incl
 ok(character.includes('useState(false),[showRollRanges,setShowRollRanges]=useState(false)')&&character.includes('showRollRanges&&roll.range')&&character.includes('setShowRollRanges(false);setShowBaseHelp(false)'),'Roll ranges start collapsed, require a recorded range, and reset on item change');
 ok(character.includes('rollCountLabel')&&character.includes('expectedRollCount>=bonusRows.length'),'Displayed roll capacity must be based on recorded version configuration');
 ok(character.includes('s.innateStrip')&&character.includes('borderLeftColor:C.special')&&character.includes('rarityNameColor(roll.rollQuality,C.dark,C.muted)')&&character.includes('selected.item?.passive?.trim()'),'Innate traits and random bonus values must be visually distinct and conditional');
-ok(character.includes('stackSockets=gearWidth-18<270||effectiveTextScale>1.2')&&character.includes('s.socketGrid,stackSockets&&s.stackedActions')&&character.includes('stackSockets&&s.stackedAction'),'Sockets must share a row when space permits and stack on narrow or large-text layouts');
-ok(character.includes('minHeight:44')&&character.includes('accessibilityLabel={profileT(language,kind')&&character.includes('equippedGemLabel(id,kind)'),'Socket targets and full gem accessibility labels must be preserved');
+// The socket rows now live in the shared GemSocketRows, which the inspect sheet renders
+// too; the Character screen still decides when they stack.
+ok(character.includes('stackSockets=gearWidth-18<270||effectiveTextScale>1.2')&&character.includes('stacked={stackSockets}')
+  &&sockets.includes("socketGrid:{flexDirection:'row'")&&sockets.includes("stacked:{flexDirection:'column'}")
+  &&sockets.includes('stacked&&s.stacked')&&sockets.includes('stacked&&s.stackedRow'),
+  'Sockets must share a row when space permits and stack on narrow or large-text layouts');
+ok(character.includes('minHeight:44')&&character.includes("accessibilityLabel:name+': '+equippedGemLabel(id,kind)")
+  &&sockets.includes('minHeight:44')&&sockets.includes("accessibilityLabel={row.accessibilityLabel??row.name+': '+row.label}"),
+  'Socket targets and full gem accessibility labels must be preserved');
 ok(character.includes('<SetStripes count={setCount}')&&character.includes('activeMilestones.length')&&character.includes('showSelectedSet?selectedMilestones.map'),'The item always shows slim progress stripes while bonus descriptions remain expandable');
 const stripes=read('src/components/EquipmentSetStripes.tsx');
 const quickInspect=read('src/components/ItemQuickInspect.tsx');

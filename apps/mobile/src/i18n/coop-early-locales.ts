@@ -99,12 +99,12 @@ export const coopEarlyRows={
     "Son boss"
   ],
   "event.suncrest": [
-    "Игры Suncrest",
-    "Suncrest Oyunları"
+    "Игры Солнечного гребня",
+    "Güneş Doruğu Oyunları"
   ],
   "event.starfall": [
-    "Схождение Starfall",
-    "Starfall Buluşması"
+    "Схождение звездопада",
+    "Yıldız Yağmuru Buluşması"
   ],
   "event.shatteredDescription": [
     "Островные арены, пиратские лагеря и солнечные святилища образуют летний маршрут.",

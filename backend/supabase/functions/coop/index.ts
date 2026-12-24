@@ -46494,6 +46494,7 @@ function rarityAdjustedBonusRange(base, rarity) {
 
 // ../apps/mobile/src/core/weapon-bonus-rolls.ts
 var WEAPON_BONUS_ROLL_VERSION = 11;
+var isWeaponBonusRollVersion = (version) => typeof version === "number" && Number.isInteger(version) && version >= 1 && version <= WEAPON_BONUS_ROLL_VERSION;
 var WEAPON_BONUS_LABELS = {
   maxHp: "Max HP",
   armor: "Armor",
@@ -46672,6 +46673,7 @@ function normalizeWeaponBonuses(itemId, rarity, raw2, version = WEAPON_BONUS_ROL
 
 // ../apps/mobile/src/core/equipment-bonus-rolls.ts
 var EQUIPMENT_BONUS_ROLL_VERSION = 11;
+var isEquipmentBonusRollVersion = (version) => typeof version === "number" && Number.isInteger(version) && version >= 1 && version <= EQUIPMENT_BONUS_ROLL_VERSION;
 var TIER_ONE_BONUS_ROLL_VERSIONS = [5, 6, 7, 9, 10, 11];
 var SHARED_OFFHAND_BONUS_ROLL_VERSION = 8;
 var sharedCandidates = new Map(EQ2_SHARED_OFFHAND_CANDIDATES.map((p) => [p.id, p]));
@@ -46776,7 +46778,7 @@ function equipmentBonusRange(tier, stat, slot, rarity = "uncommon", version = EQ
   return version === 1 ? [min, max2] : rarityAdjustedBonusRange([min, max2], rarity);
 }
 function normalizeEquipmentBonuses(itemId, rarity, raw2, version) {
-  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 8 && version !== 9 && version !== 10 && version !== 11) return void 0;
+  if (!isEquipmentBonusRollVersion(version)) return void 0;
   const cfg = equipmentBonusConfig(itemId, rarity, version);
   if (!cfg || !Array.isArray(raw2) || raw2.length !== cfg.count) return void 0;
   if (version === 8 && raw2[0]?.stat !== sharedOffhandBonusConfig(itemId, rarity)?.preferred) return void 0;
@@ -46910,7 +46912,7 @@ function normalizeCraftedGearInstances(raw2) {
       if (item.type !== "gear") return [];
       const rarity = ["common", "uncommon", "rare", "epic", "legendary", "mythic"].includes(row.rarity) ? row.rarity : itemRarity(item);
       const enhancement = row.enhancement && typeof row.enhancement === "object" ? row.enhancement : {};
-      const version = row.weaponBonusRollVersion === 1 || row.weaponBonusRollVersion === 2 || row.weaponBonusRollVersion === 3 || row.weaponBonusRollVersion === 4 || row.weaponBonusRollVersion === 5 || row.weaponBonusRollVersion === 6 || row.weaponBonusRollVersion === 7 || row.weaponBonusRollVersion === 8 || row.weaponBonusRollVersion === 9 || row.weaponBonusRollVersion === 10 || row.weaponBonusRollVersion === 11 ? row.weaponBonusRollVersion : row.weaponBonusRollVersion === void 0 && Array.isArray(row.weaponBonuses) ? 1 : void 0;
+      const version = isWeaponBonusRollVersion(row.weaponBonusRollVersion) ? row.weaponBonusRollVersion : row.weaponBonusRollVersion === void 0 && Array.isArray(row.weaponBonuses) ? 1 : void 0;
       const quality = isValidCraftedGearQuality(row.quality) ? row.quality : void 0;
       const gatheringRoll = normalizeWorldBossGatheringRoll(item.id, rarity, quality, row.gatheringRoll);
       return [{
@@ -46925,7 +46927,7 @@ function normalizeCraftedGearInstances(raw2) {
         weaponBonuses: version ? normalizeWeaponBonuses(item.id, rarity, row.weaponBonuses, version) : void 0,
         weaponBonusRollVersion: version,
         equipmentBonuses: normalizeEquipmentBonuses(item.id, rarity, row.equipmentBonuses, row.equipmentBonusRollVersion),
-        equipmentBonusRollVersion: row.equipmentBonusRollVersion === 1 || row.equipmentBonusRollVersion === 2 || row.equipmentBonusRollVersion === 3 || row.equipmentBonusRollVersion === 4 || row.equipmentBonusRollVersion === 5 || row.equipmentBonusRollVersion === 6 || row.equipmentBonusRollVersion === 7 || row.equipmentBonusRollVersion === 8 || row.equipmentBonusRollVersion === 9 || row.equipmentBonusRollVersion === 10 || row.equipmentBonusRollVersion === 11 ? row.equipmentBonusRollVersion : void 0,
+        equipmentBonusRollVersion: isEquipmentBonusRollVersion(row.equipmentBonusRollVersion) ? row.equipmentBonusRollVersion : void 0,
         acquireSource: row.acquireSource === "world_boss_chest" && isWorldBossGatheringItemId(item.id) ? "world_boss_chest" : "craft",
         ...gatheringRoll ? { gatheringRoll } : {},
         sourceReceiptKey: String(row.sourceReceiptKey ?? row.id).slice(0, 200),
@@ -51097,6 +51099,7 @@ var COMPANION_AFFINITY_BY_ID = {
   EVT_UNIT_012: "arcane",
   EVT_UNIT_013: "primal"
 };
+var COMPANION_AFFINITY_IDS = ["wild", "arcane", "radiant", "umbral", "primal", "construct"];
 function companionAffinityById(id2) {
   return COMPANION_AFFINITY_BY_ID[id2] ?? "wild";
 }
@@ -51352,6 +51355,40 @@ var activeCompanionTechnique = (progress) => {
 };
 var COMPANION_RARITY_TARGET = { standard: 1, rare: 1.09, elite: 1.12, prestige: 1.155 };
 var COMPANION_RARITY_MAX_LEVEL = { standard: 20, rare: 25, elite: 30, prestige: 35 };
+var REQUIREMENT_ROLES = ["tank", "damage", "support"];
+function requirementRng(seed) {
+  let s2 = 2166136261 >>> 0;
+  for (const ch of seed) {
+    s2 ^= ch.charCodeAt(0);
+    s2 = Math.imul(s2, 16777619) >>> 0;
+  }
+  if (!s2) s2 = 1;
+  return () => {
+    s2 ^= s2 << 13;
+    s2 ^= s2 >>> 17;
+    s2 ^= s2 << 5;
+    s2 >>>= 0;
+    return s2 / 4294967296;
+  };
+}
+function generatedRoleAffinityRequirements(input) {
+  const hours = input.durationMs / 36e5;
+  const slots2 = Math.min(3, input.minCompanions, 1 + (hours >= 4 ? 1 : 0) + (hours >= 8 ? 1 : 0) + (input.elite ? 1 : 0));
+  if (slots2 <= 0) return [];
+  const next = requirementRng(input.seed);
+  const roles = REQUIREMENT_ROLES.filter((r) => !input.excludeRoles?.includes(r));
+  const affinities = [...COMPANION_AFFINITY_IDS];
+  const roleSlots = Math.min(roles.length, Math.floor(next() * (slots2 + 1)));
+  const out = [];
+  for (let i = 0; i < roleSlots; i++) out.push({ type: "role_count", role: roles.splice(Math.floor(next() * roles.length), 1)[0], count: 1 });
+  for (let i = roleSlots; i < slots2; i++) out.push({ type: "affinity_count", affinity: affinities.splice(Math.floor(next() * affinities.length), 1)[0], count: 1 });
+  return out;
+}
+function withGeneratedRequirements(m) {
+  if (m.id === "MISSION_SCOUT_2H" || (m.requirements ?? []).some((r) => r.type === "role_count" || r.type === "affinity_count")) return m;
+  const generated = generatedRoleAffinityRequirements({ seed: m.id, durationMs: m.durationMs, minCompanions: m.minCompanions, excludeRoles: Object.keys(m.requiredRoles ?? {}) });
+  return generated.length ? { ...m, generatedRequirements: generated } : m;
+}
 var COMPANION_MISSIONS = [
   { id: "MISSION_SCOUT_2H", name: "Asterfall Perimeter Patrol", originId: "REG_001", durationMs: 2 * 36e5, missionVersion: 2, minCompanions: 1, maxCompanions: 2, minimumPenLevel: 1, minimumLevel: 5, recommendedPower: 1050, requirements: [{ type: "min_level", value: 5 }], bonusRequirements: [{ type: "origin_count", originId: "REG_001", count: 1 }, { type: "affinity_count", affinity: "wild", count: 1 }], costs: { gold: 300 }, baseRewards: { companionEssence: 6, gold: 448, companionXp: 128, bondXp: 24, materials: { IRONWOOD_FANG: 2, COPPER_ORE: 20 } }, bonusRewards: { companionEssence: 4 }, bonusRewardChanceByGrade: { B: 0.08, A: 0.15, S: 0.2 } },
   { id: "MISSION_APPRENTICE_3H", name: "Apprentice Field Survey", originId: "REG_001", durationMs: 3 * 36e5, missionVersion: 1, minCompanions: 2, maxCompanions: 2, minimumPenLevel: 1, minimumLevel: 8, recommendedPower: 1650, requirements: [{ type: "max_rarity", rarity: "rare" }, { type: "min_level", value: 8 }], bonusRequirements: [{ type: "role_count", role: "support", count: 1 }, { type: "affinity_diversity", count: 2 }], specialtyBonus: { label: "Mentorship: +15% Companion XP with the bonus team.", companionXpMultiplier: 1.15 }, costs: { gold: 430 }, baseRewards: { companionEssence: 10, gold: 624, companionXp: 180, bondXp: 32, materials: { WISP_DUST: 2, GREENWOOD_LOG: 25 } }, bonusRewards: { companionEssence: 4 }, bonusRewardChanceByGrade: { B: 0.06, A: 0.12, S: 0.18 } },
@@ -51370,7 +51407,7 @@ var COMPANION_MISSIONS = [
   { id: "MISSION_ASHLANDS_SALVAGE_8H", name: "Blackglass Salvage Run", originId: "REG_ASHLANDS", durationMs: 8 * 36e5, missionVersion: 1, minCompanions: 2, maxCompanions: 3, minimumPenLevel: 2, minimumLevel: 20, recommendedPower: 3600, requirements: [{ type: "role_count", role: "damage", count: 1 }, { type: "min_ascension", tier: 1, count: 2 }, { type: "origin_count", originId: "REG_ASHLANDS", count: 1 }], bonusRequirements: [{ type: "origin_count", originId: "REG_ASHLANDS", count: 2 }, { type: "affinity_count", affinity: "construct", count: 1 }], specialtyBonus: { label: "Salvage expertise: +30% base material yield with the regional bonus team.", materialMultiplier: 1.3 }, costs: { gold: 1250 }, baseRewards: { companionEssence: 24, gold: 1680, companionXp: 465, bondXp: 72, materials: { BLACKGLASS_CORE: 2, BLACKGLASS_ORE: 7 } }, bonusRewards: { companionEssence: 14, materials: { BANNER_ASH: 2 } }, bonusRewardChanceByGrade: { A: 0.09, S: 0.2 } },
   { id: "MISSION_OLD_FRIENDS_8H", name: "Old Friends Patrol", originId: "REG_001", durationMs: 8 * 36e5, missionVersion: 1, minCompanions: 3, maxCompanions: 3, minimumPenLevel: 2, minimumBondLevel: 6, recommendedPower: 2850, requirements: [{ type: "max_rarity", rarity: "standard" }, { type: "min_bond", value: 6 }], bonusRequirements: [{ type: "origin_count", originId: "REG_001", count: 3 }, { type: "affinity_unique" }], specialtyBonus: { label: "Veteran bond: +35% Bond XP when the full Asterfall Standard trio qualifies.", bondXpMultiplier: 1.35 }, costs: { gold: 950 }, baseRewards: { companionEssence: 20, gold: 1312, companionXp: 420, bondXp: 76, materials: { WISP_DUST: 5, COPPER_ORE: 35, GREENWOOD_LOG: 35 } }, bonusRewards: { companionEssence: 16, materials: { TRIAL_SANCTUARY_MATERIAL: 1 } }, bonusRewardChanceByGrade: { A: 0.12, S: 0.2 } },
   { id: "MISSION_PRESTIGE_VIGIL_12H", name: "Sanctuary Prestige Vigil", durationMs: 12 * 36e5, missionVersion: 1, minCompanions: 3, maxCompanions: 3, minimumPenLevel: 3, minimumLevel: 20, recommendedPower: 4250, requirements: [{ type: "min_rarity", rarity: "elite", count: 2 }, { type: "min_ascension", tier: 2, count: 3 }, { type: "min_bond", value: 7, count: 3 }], bonusRequirements: [{ type: "min_rarity", rarity: "prestige", count: 1 }, { type: "affinity_diversity", count: 3 }], specialtyBonus: { label: "Prestige mentorship: +20% Companion XP and +10% Essence when a Prestige companion joins.", companionXpMultiplier: 1.2, essenceMultiplier: 1.1 }, costs: { gold: 1750 }, baseRewards: { companionEssence: 36, gold: 2320, companionXp: 630, bondXp: 96, materials: { TRIAL_SANCTUARY_MATERIAL: 2, SUNSTONE_ORE: 6, FROSTIRON: 5, BLACKGLASS_ORE: 4 } }, bonusRewards: { companionEssence: 24, materials: { TRIAL_SANCTUARY_MATERIAL: 1 } }, bonusRewardChanceByGrade: { A: 0.08, S: 0.18 }, bondstoneEligible: true }
-];
+].map(withGeneratedRequirements);
 var COMPANION_PROVING_GROUNDS = [
   { id: "PG_UNDERESTIMATED", name: "Underestimated", description: "Defeat a boss while using a Rare-or-lower Combat Companion.", eventTypes: ["boss_defeat"], targetCount: 1, condition: { maxRarity: "rare" }, rewards: { companionEssence: 100, gold: 2500, bondstones: 1 } },
   { id: "PG_TRUSTED_ALLY", name: "Trusted Ally", description: "Complete a Dungeon using a Companion with Bond Level 8+.", eventTypes: ["dungeon_complete"], targetCount: 1, condition: { minBondLevel: 8 }, rewards: { companionEssence: 80, gold: 2200, bondstones: 0, materials: { TRIAL_SANCTUARY_MATERIAL: 1 } } },
@@ -52893,7 +52930,7 @@ var AFFIX_LABEL = {
 };
 var RETIRED = { power: "Ability Power", potency: "Ability Power", haste: "Speed", evasion: "Speed", tenacity: "Armor" };
 var simplifyStats = (text4) => text4.replace(/(%\s+)(Power|Potency|Haste|Evasion|Tenacity)\b/gi, (_m, pre, stat) => pre + RETIRED[stat.toLowerCase()]);
-var ROLE_STATS = {
+var EQUIPMENT_SET_ROLE_STATS = {
   tank: ["Armor", "Max HP", "Ward"],
   damage: ["Accuracy", "Ability Power", "Crit Damage"],
   support: ["Ability Power", "Max HP", "Speed"],
@@ -52945,7 +52982,7 @@ function historicalTiers(classId, role2, count2) {
   return thresholds(count2).map((pieces2, i) => ({ pieces: pieces2, text: texts[Math.min(i, 2)] }));
 }
 function generatedTiers(tier, role2, count2, rare = false, setId = "", dungeon = false) {
-  const base = (TIER_PERCENT[tier] ?? 1) * (rare ? EQ2_RARE_SET_BONUS_MULTIPLIER : 1) * (dungeon ? EQ2_DUNGEON_SET_BONUS_MULTIPLIER : 1), stats6 = /^eq2_t[1-4]_rootshield$|^eq2_t5_winterroot$/.test(setId) ? ["Armor", "Ward", "Ability Power"] : /^eq2_t[1-4]_quickstep$|^eq2_t5_whitefang$/.test(setId) ? ["Speed", "Armor", "Crit Damage"] : /^eq2_t[1-4]_blackscript$|^eq2_t5_nightglass$/.test(setId) ? ["Ability Power", "Armor", "Crit Damage"] : ROLE_STATS[role2];
+  const base = (TIER_PERCENT[tier] ?? 1) * (rare ? EQ2_RARE_SET_BONUS_MULTIPLIER : 1) * (dungeon ? EQ2_DUNGEON_SET_BONUS_MULTIPLIER : 1), stats6 = /^eq2_t[1-4]_rootshield$|^eq2_t5_winterroot$/.test(setId) ? ["Armor", "Ward", "Ability Power"] : /^eq2_t[1-4]_quickstep$|^eq2_t5_whitefang$/.test(setId) ? ["Speed", "Armor", "Crit Damage"] : /^eq2_t[1-4]_blackscript$|^eq2_t5_nightglass$/.test(setId) ? ["Ability Power", "Armor", "Crit Damage"] : EQUIPMENT_SET_ROLE_STATS[role2];
   return thresholds(count2).map((pieces2, i) => ({ pieces: pieces2, text: text(i === 0 ? base : i === 1 ? base : base * 1.5, stats6[Math.min(i, 2)]) }));
 }
 var grouped = /* @__PURE__ */ new Map();
@@ -54592,6 +54629,10 @@ function publishedDungeonBossVariants(expeditionId) {
 
 // online/coop-loadout.ts
 import { createHash } from "node:crypto";
+
+// ../apps/mobile/src/core/rollout-settlement-policy.ts
+var ROLLOUT_STARTED_BEFORE_MS = Date.parse("2027-01-10T00:00:00Z");
+var ROLLOUT_NOTICE_MS = 14 * 864e5;
 
 // ../apps/mobile/src/core/frostfall-light-gold.ts
 var FROSTFALL_LIGHT_GOLD_START_MS = Date.parse("2026-12-29T00:00:00Z");

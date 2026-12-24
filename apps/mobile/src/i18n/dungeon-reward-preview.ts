@@ -1,6 +1,6 @@
 import {gapText} from './gap-fill';
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import type {Language} from './languages';
 const order=['de','es','nl','it','fr','ru','tr'] as const;
 const copy:Readonly<Record<string,readonly string[]>>={
@@ -87,7 +87,7 @@ const copy:Readonly<Record<string,readonly string[]>>={
   ]
 };
 export function dungeonRewardPreviewText(language:Language,source:keyof typeof copy):string{
- if(language==='pt')return portuguese(source);
+ if(isPackLanguage(language))return packText(language,source);
  const index=order.indexOf(language as typeof order[number]);
  return language==='id'?idText(source):index<0?source:copy[source]?.[index]??gapText(language,source)??source;
 }

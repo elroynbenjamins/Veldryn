@@ -107,7 +107,7 @@ export function BestiaryScreen({state}:{state:GameState}){
         const rank=known&&!row.monster.boss?monsterMasteryGuidance(state,row.monster.id).rank:0;
         return <Pressable key={row.monster.id} accessibilityRole="button" accessibilityLabel={known?contentText(language,row.monster.name):t('Unknown Creature')} accessibilityHint={t('Open creature details')} onPress={()=>setDetailId(row.monster.id)} style={({pressed})=>[s.monsterRow,pressed&&s.pressed]}>
          <View style={s.portrait}>{known?<MonsterPortraitFrame monster={row.monster} size={compact?43:48} framed={false} reduceMotion={state.settings.reduceMotion}/>:<Text style={s.unknownMark}>?</Text>}</View>
-         <View style={s.flex}><Text numberOfLines={1} style={s.monsterName}>{known?translated(row.monster.name):t('Unknown Creature')}</Text><Text numberOfLines={1} style={s.meta}>{known?(row.monster.boss?t('Boss'):t('Lv {value0}',{value0:row.monster.level}))+' · '+(defeated?t('Defeated'):t('Discovered')):t('Not discovered')}</Text></View>
+         <View style={s.flex}><Text numberOfLines={2} style={s.monsterName}>{known?translated(row.monster.name):t('Unknown Creature')}</Text><Text numberOfLines={1} style={s.meta}>{known?(row.monster.boss?t('Boss'):t('Lv {value0}',{value0:row.monster.level}))+' · '+(defeated?t('Defeated'):t('Discovered')):t('Not discovered')}</Text></View>
          <View style={s.monsterRight}><View style={s.rankColumn}><Text style={[s.rank,rank===30&&s.complete]}>{row.monster.boss?t('BOSS'):known?'R'+rank+'/30':'—'}</Text>{known&&!row.monster.boss?<Text style={s.killsValue}>{number(row.entry.masteryPoints)}/{number(MONSTER_MASTERY_MAX_KILLS)}</Text>:null}</View><Text style={s.chevron}>›</Text></View>
         </Pressable>;
        })}

@@ -1,6 +1,6 @@
 import {gapRow,gapText,properName} from './gap-fill';
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import {SUPPORTED_LANGUAGES,type Language} from './languages';
 import {fillGap,createTranslator} from './translator';
 import {useGameLanguage} from './GameLanguageProvider';
@@ -55,19 +55,19 @@ const common={
  "No unlocked Christmas Lights.":["No unlocked Christmas Lights.","Keine freien Weihnachtslichter.","No hay luces navideñas desbloqueadas.","Geen ontgrendelde kerstlichtjes.","Nessuna luce natalizia sbloccata.","Aucune lumière de Noël déverrouillée."],
  "At least 10 unlocked Christmas Lights are needed.":["At least 10 unlocked Christmas Lights are needed.","Mindestens 10 freie Weihnachtslichter nötig.","Se necesitan al menos 10 luces desbloqueadas.","Minstens 10 ontgrendelde kerstlichtjes nodig.","Servono almeno 10 luci natalizie sbloccate.","Il faut au moins 10 lumières de Noël déverrouillées."],
  "Christmas Lights":["Christmas Lights","Weihnachtslichter","Luces navideñas","Kerstlichtjes","Luci natalizie","Lumières de Noël"],
- "The gold exchange opens after Frostfall claims close.":["The gold exchange opens after Frostfall claims close.","Goldtausch erst nach der Frostfall-Abholphase.","El canje por oro se abre al cerrar las reclamaciones de Frostfall.","Goudruil opent na de Frostfall-claimperiode.","Lo scambio in oro apre dopo il riscatto Frostfall.","L’échange en or ouvre après les réclamations de Frostfall."],
+ "The gold exchange opens after Frostfall claims close.":["The gold exchange opens after Frostfall claims close.","Goldtausch erst nach der Frostfall-Abholphase.","El canje por oro se abre al cerrar las reclamaciones de Frostfall.","Goudruil opent na de Frostfall-claimperiode.","Lo scambio in oro apre dopo il periodo di riscatto di Calagelo.","L’échange en or ouvre après les réclamations de Tombegivre."],
  "Invalid inventory quantity.":["Invalid inventory quantity.","Ungültige Inventarmenge.","Cantidad de inventario no válida.","Ongeldig inventarisaantal.","Quantità inventario non valida.","Quantité d’inventaire invalide."],
  "Gold amount exceeds supported limit.":["Gold amount exceeds supported limit.","Goldmenge überschreitet das Limit.","El oro supera el límite admitido.","Goudbedrag overschrijdt de limiet.","L’oro supera il limite consentito.","Le montant d’or dépasse la limite."],
  "Winter Hearth Exchange":["Winter Hearth Exchange","Winterherd-Tausch","Intercambio del Hogar Invernal","Winterhaardruil","Scambio del Focolare d'Inverno","Échange du Foyer hivernal"],
  "Exchange surplus Christmas Lights after your guild completes Winter Hearth, or during the final claim window.":["Exchange surplus Christmas Lights after your guild completes Winter Hearth, or during the final claim window.","Tausche übrige Weihnachtslichter nach Abschluss des Winterherds durch deine Gilde oder während der letzten Abholphase.","Cambia las luces navideñas sobrantes cuando tu gremio complete el Hogar Invernal o durante el plazo final de reclamación.","Ruil overtollige kerstlichtjes nadat je gilde de Winterhaard voltooit of tijdens de laatste claimperiode.","Scambia le luci natalizie in eccesso quando la tua gilda completa il Focolare d'Inverno o durante il periodo finale di riscatto.","Échange les lumières de Noël restantes après la fin du Foyer hivernal par ta guilde ou pendant la période finale de récupération."],
  "10 Christmas Lights":["10 Christmas Lights","10 Weihnachtslichter","10 luces navideñas","10 kerstlichtjes","10 luci natalizie","10 lumières de Noël"],
- "5 Frostbell Tokens":["5 Frostbell Tokens","5 Frostglocken-Marken","5 fichas de Campana Helada","5 Frostbell-tokens","5 gettoni Frostbell","5 jetons Frostbell"],
+ "5 Frostbell Tokens":["5 Frostbell Tokens","5 Frostglocken-Marken","5 fichas de Campana Helada","5 Vorstklok-tokens","5 gettoni della campana gelida","5 jetons de la cloche de givre"],
  "available":["available","verfügbar","disponibles","beschikbaar","disponibili","disponibles"],
  "seasonal allowance remaining":["seasonal allowance remaining","verbleibendes Saisonlimit","restantes del límite de temporada","resterend seizoenslimiet","rimanenti del limite stagionale","restants du plafond saisonnier"],
  "1 Christmas Light":["1 Christmas Light","1 Weihnachtslicht","1 luz navideña","1 kerstlichtje","1 luce natalizia","1 lumière de Noël"],
  "1 Gold":["1 Gold","1 Gold","1 de oro","1 goud","1 oro","1 or"],
  "Exchange locked until eligible. After the claim window, leftover lights can be redeemed for Gold.":["Exchange locked until eligible. After the claim window, leftover lights can be redeemed for Gold.","Tausch erst bei Berechtigung möglich. Nach der Abholphase kannst du übrige Lichter gegen Gold tauschen.","Intercambio bloqueado hasta cumplir los requisitos. Tras el plazo de reclamación, puedes canjear las luces sobrantes por oro.","Ruilen is pas mogelijk als je aan de voorwaarden voldoet. Na de claimperiode kun je resterende lichtjes inwisselen voor goud.","Scambio bloccato fino al raggiungimento dei requisiti. Dopo il periodo di riscatto, puoi scambiare le luci rimaste con oro.","Échange verrouillé jusqu'à ce que les conditions soient remplies. Après la période de récupération, échange les lumières restantes contre de l'or."],
- "Frostbell Tokens":["Frostbell Tokens","Frostglocken-Marken","fichas de Campana Helada","Frostbell-tokens","gettoni Frostbell","jetons Frostbell"],
+ "Frostbell Tokens":["Frostbell Tokens","Frostglocken-Marken","fichas de Campana Helada","Vorstklok-tokens","gettoni della campana gelida","jetons de la cloche de givre"],
  "Retry saved exchange":["Retry saved exchange","Gespeicherten Tausch wiederholen","Reintentar intercambio guardado","Opgeslagen ruil opnieuw proberen","Riprova lo scambio salvato","Réessayer l’échange enregistré"],
  "Exchange":["Exchange","Tauschen","Intercambiar","Ruilen","Scambia","Échanger"],
  "Exchange confirmed.":["Exchange confirmed.","Tausch bestätigt.","Intercambio confirmado.","Ruil bevestigd.","Scambio confermato.","Échange confirmé."],
@@ -85,10 +85,10 @@ const common={
  "Exchange confirmation unavailable. Retry the saved exchange.":["Exchange confirmation unavailable. Retry the saved exchange.","Tauschbestätigung nicht verfügbar. Wiederhole den gespeicherten Tausch.","Confirmación no disponible. Reintenta el intercambio guardado.","Ruilbevestiging niet beschikbaar. Probeer de opgeslagen ruil opnieuw.","Conferma non disponibile. Riprova lo scambio salvato.","Confirmation indisponible. Réessaie l’échange enregistré."],
  "Christmas candy sale":["Christmas candy sale","Weihnachtsbonbon-Angebot","Oferta de caramelos navideños","Kerstsnoepaanbieding","Offerta caramelle natalizie","Offre de bonbons de Noël"],
  "Use max":["Use max","Maximum nutzen","Usar máximo","Max gebruiken","Usa il massimo","Utiliser max."],
- "Active Frostmint boosts":["Active Frostmint boosts","Aktive Frostmint-Boni","Bonificaciones Frostmint activas","Actieve Frostmint-bonussen","Bonus Frostmint attivi","Bonus Frostmint actifs"],
+ "Active Frostmint boosts":["Active Frostmint boosts","Aktive Frostminze-Boni","Bonificaciones de Menta helada activas","Actieve Vorstmunt-bonussen","Bonus Frostmint attivi","Bonus Frostmint actifs"],
  "Another seasonal boost is active.":["Another seasonal boost is active.","Ein anderer Saisonbonus ist aktiv.","Hay otra bonificación de temporada activa.","Er is een andere seizoensbonus actief.","È attivo un altro bonus stagionale.","Un autre bonus saisonnier est actif."],
- "Skill and Battle Frostmint last beyond Frostfall when activated during Christmas. Other candies follow normal expiry.":["Skill and Battle Frostmint last beyond Frostfall when activated during Christmas. Other candies follow normal expiry.","Zu Weihnachten aktiviertes Skill- und Kampf-Frostmint hält über Frostfall hinaus. Andere Bonbons verfallen wie gewohnt.","Frostmint de habilidad y combate activado en Navidad dura más allá de Frostfall. Los demás caramelos caducan como siempre.","Skill- en gevechts-Frostmint die je met kerst activeert, werkt ook na Frostfall. Ander snoep verloopt zoals gewoonlijk.","Il Frostmint di abilità e battaglia attivato a Natale dura oltre Frostfall. Le altre caramelle scadono normalmente.","Le Frostmint de compétence et de combat activé à Noël dure au-delà de Frostfall. Les autres bonbons expirent normalement."],
- "The event has ended. Eligible Christmas Frostmint, collectibles and other supplies remain available during the claim window.":["The event has ended. Eligible Christmas Frostmint, collectibles and other supplies remain available during the claim window.","Das Event ist beendet. Weihnachts-Frostmint, Sammlerstücke und Vorräte sind im Abholzeitraum weiter verfügbar.","El evento ha terminado. Frostmint navideño, coleccionables y suministros siguen disponibles durante el plazo de canje.","Het evenement is afgelopen. Kerst-Frostmint, verzamelobjecten en voorraden blijven beschikbaar tijdens de claimperiode.","L'evento è terminato. Frostmint natalizio, collezionabili e scorte restano disponibili nel periodo di riscossione.","L'événement est terminé. Frostmint de Noël, objets de collection et provisions restent disponibles durant la période de récupération."],
+ "Skill and Battle Frostmint last beyond Frostfall when activated during Christmas. Other candies follow normal expiry.":["Skill and Battle Frostmint last beyond Frostfall when activated during Christmas. Other candies follow normal expiry.","Zu Weihnachten aktivierte Fertigkeits- und Kampf-Frostminze hält über Frostfall hinaus. Andere Bonbons verfallen wie gewohnt.","La Menta helada de habilidad y combate activada en Navidad dura más allá de Frostfall. Los demás caramelos caducan como siempre.","Vaardigheids- en gevechtsvorstmunt die je met kerst activeert, werkt ook na Frostfall. Ander snoep verloopt zoals gewoonlijk.","Il Frostmint di abilità e battaglia attivato a Natale dura oltre Calagelo. Le altre caramelle scadono normalmente.","Le Frostmint de compétence et de combat activé à Noël dure au-delà de Tombegivre. Les autres bonbons expirent normalement."],
+ "The event has ended. Eligible Christmas Frostmint, collectibles and other supplies remain available during the claim window.":["The event has ended. Eligible Christmas Frostmint, collectibles and other supplies remain available during the claim window.","Das Event ist beendet. Weihnachts-Frostminze, Sammlerstücke und Vorräte sind im Abholzeitraum weiter verfügbar.","El evento ha terminado. La Menta helada navideña, coleccionables y suministros siguen disponibles durante el plazo de canje.","Het evenement is afgelopen. Kerst-Vorstmunt, verzamelobjecten en voorraden blijven beschikbaar tijdens de claimperiode.","L'evento è terminato. Frostmint natalizio, collezionabili e scorte restano disponibili nel periodo di riscossione.","L'événement est terminé. Frostmint de Noël, objets de collection et provisions restent disponibles durant la période de récupération."],
  "You are at the destination":["You are at the destination","Du bist am Ziel","Estás en el destino","Je bent op de bestemming","Sei a destinazione","Vous êtes à destination"],
  "Travel in progress":["Travel in progress","Reise läuft","Viaje en curso","Reis bezig","Viaggio in corso","Voyage en cours"],
  "Travel available":["Travel available","Reise verfügbar","Viaje disponible","Reizen beschikbaar","Viaggio disponibile","Voyage disponible"],
@@ -515,6 +515,10 @@ const common={
  "No potion charges left":["No potion charges left","Keine Trankladungen übrig","Sin cargas de poción","Geen drankjesladingen meer","Nessuna carica rimasta","Plus aucune charge de potion"],
 
  // Equipment comparison parity: live combat modifiers vs pending set hooks.
+ "Mixed stat trade-off":["Mixed stat trade-off","Gemischter Tausch","Cambio con pros y contras","Gemengde ruil","Scambio misto","Échange mitigé"],
+ "Stat gains":["Stat gains","Höhere Werte","Mejores atributos","Betere waarden","Statistiche migliori","Meilleures statistiques"],
+ "Stat losses":["Stat losses","Niedrigere Werte","Peores atributos","Lagere waarden","Statistiche peggiori","Statistiques en baisse"],
+ "No direct stat change":["No direct stat change","Werte unverändert","Sin cambio de atributos","Waarden ongewijzigd","Statistiche invariate","Statistiques inchangées"],
  "Other combat bonuses changed":["Other combat bonuses changed","Andere Kampfboni geändert","Cambian otros bonos de combate","Andere gevechtsbonussen gewijzigd","Altri bonus di combattimento cambiati","Autres bonus de combat modifiés"],
  "6-piece trigger not active":["6-piece trigger not active","6er-Seteffekt noch nicht aktiv","Efecto de 6 piezas aún inactivo","6-delig seteffect nog niet actief","Effetto da 6 pezzi non ancora attivo","Effet 6 pièces pas encore actif"],
  "bonus active":["bonus active","Bonus aktiv","bonificación activa","bonus actief","bonus attivo","bonus actif"],
@@ -572,7 +576,7 @@ const common={
  "PWR":["PWR","KRF","POD","KR","POT","PUIS"],
  "Open Inventory":["Open Inventory","Inventar öffnen","Abrir inventario","Inventaris openen","Apri inventario","Ouvrir l'inventaire"],
  "Preview the equipment swap before equipping":["Preview the equipment swap before equipping","Ausrüstungswechsel vor dem Anlegen ansehen","Previsualiza el cambio de equipo antes de equipar","Bekijk de uitrustingswissel voordat je uitrust","Visualizza il cambio prima di equipaggiare","Prévisualiser le remplacement avant d'équiper"],
- "Sources & crafting uses":["Sources & crafting uses","Fundorte & Herstellungsverwendung","Fuentes y usos de fabricación","Vindplaatsen en recepten","Fonti e impieghi nella creazione","Sources et utilisations en fabrication"],
+ "Item details":["Item details","Gegenstandsdetails","Detalles del objeto","Itemdetails","Dettagli oggetto","Détails de l’objet"],
 
  // Boss healing and recipe detail strings, en/de/es/nl/it/fr.
  "Food & potions":["Food & potions","Essen & Tränke","Comida y pociones","Eten en drankjes","Cibo e pozioni","Nourriture et potions"],
@@ -963,7 +967,7 @@ const combat={
 
 const queue={
  "Use all resources":["Use all resources","Alle Ressourcen nutzen","Usar todos los recursos","Alle grondstoffen gebruiken","Usa tutte le risorse","Utiliser toutes les ressources"],
- "Uses available Holy Water in Inventory and Bank when practice starts, until resources run out or Faith is mastered.":["Uses available Holy Water in Inventory and Bank when practice starts, until resources run out or Faith is mastered.","Verwendet beim Start verfügbares Weihwasser aus Inventar und Bank, bis es aufgebraucht oder Glaube gemeistert ist.","Usa el agua bendita disponible en el inventario y el banco al comenzar, hasta agotarla o dominar la Fe.","Gebruikt bij aanvang beschikbaar heilig water uit inventaris en bank, totdat het op is of Geloof is voltooid.","Usa l'acqua santa disponibile nell'inventario e nella banca all'avvio, fino a esaurirla o padroneggiare la Fede.","Utilise l'eau bénite disponible dans l'inventaire et la banque au début, jusqu'à épuisement ou maîtrise de la Foi."],
+ "Uses available Holy Water in Inventory and Bank when practice starts, until resources run out or Faith is mastered.":["Uses available Holy Water in Inventory and Bank when practice starts, until resources run out or Faith is mastered.","Verwendet beim Start verfügbares Weihwasser aus Inventar und Bank, bis es aufgebraucht oder Glaube gemeistert ist.","Usa el agua bendita disponible en el inventario y el banco al comenzar, hasta agotarla o dominar la Fe.","Gebruikt bij aanvang beschikbaar wijwater uit inventaris en bank, totdat het op is of Geloof is voltooid.","Usa l'acqua santa disponibile nell'inventario e nella banca all'avvio, fino a esaurirla o padroneggiare la Fede.","Utilise l'eau bénite disponible dans l'inventaire et la banque au début, jusqu'à épuisement ou maîtrise de la Foi."],
   'Resource quantity':['Resource quantity','Ressourcenmenge','Cantidad de recursos','Hoeveelheid grondstoffen','Quantità risorse','Quantité de ressources'],
   'Skill level':['Skill level','Fertigkeitsstufe','Nivel de habilidad','Vaardigheidsniveau','Livello abilità','Niveau de compétence'],
   'Duration':['Duration','Dauer','Duración','Duur','Durata','Durée'],
@@ -1060,7 +1064,7 @@ const queue={
   'Open Skills / Forge':['Open Skills / Forge','Fertigkeiten / Schmiede öffnen','Abrir Habilidades / Forja','Vaardigheden / Smederij openen','Apri Abilità / Forgia','Ouvrir Compétences / Forge'],
   // Subtitles are composed from narrow keys: a '{skill} · Level {level}' template would
   // swallow unrelated strings in the shared localizeGameplay template fallback.
-  '{count} Holy Water each':['{count} Holy Water each','je {count} Weihwasser','{count} de agua bendita cada una','{count} heilig water per stuk','{count} acqua santa ciascuna','{count} eau bénite chacune'],
+  '{count} Holy Water each':['{count} Holy Water each','je {count} Weihwasser','{count} de agua bendita cada una','{count} wijwater per stuk','{count} acqua santa ciascuna','{count} eau bénite chacune'],
 } as const satisfies Record<string,TranslationRow>;
 
 const skills={
@@ -1352,7 +1356,7 @@ function catalogsFor<const R extends Record<string,TranslationRow>>(rows:R):Reco
   const result={} as Record<Language,Record<keyof R,string>>;
   SUPPORTED_LANGUAGES.forEach((language,index)=>{
     const catalog={} as Record<keyof R,string>;
-    for(const key of Object.keys(rows) as Array<keyof R>)catalog[key]=language==='id'?idText(rows[key][0]):language==='pt'?portuguese(rows[key][0]):rows[key][index]??rows[key][0];
+    for(const key of Object.keys(rows) as Array<keyof R>)catalog[key]=language==='id'?idText(rows[key][0]):isPackLanguage(language)?packText(language,rows[key][0]):rows[key][index]??rows[key][0];
     result[language]=catalog;
   });
   return result;
@@ -1936,13 +1940,13 @@ const frostfallExchangeEarlyLocales={
  "Winter Hearth Exchange":["Обмен Зимнего очага","Kış Ocağı Takası"],
  "Exchange surplus Christmas Lights after your guild completes Winter Hearth, or during the final claim window.":["Обменяйте лишние гирлянды после завершения Зимнего очага гильдией или в последний период получения наград.","Loncan Kış Ocağı'nı tamamladığında veya son ödül alma döneminde fazla Noel ışıklarını takas et."],
  "10 Christmas Lights":["10 рождественских гирлянд","10 Noel ışığı"],
- "5 Frostbell Tokens":["5 жетонов Frostbell","5 Frostbell jetonu"],
+ "5 Frostbell Tokens":["5 жетонов морозного колокола","5 Buz Çanı Jetonu"],
  "available":["доступно","mevcut"],
  "seasonal allowance remaining":["осталось по сезонному лимиту","kalan sezon hakkı"],
  "1 Christmas Light":["1 рождественская гирлянда","1 Noel ışığı"],
  "1 Gold":["1 золото","1 altın"],
  "Exchange locked until eligible. After the claim window, leftover lights can be redeemed for Gold.":["Обмен пока закрыт. После завершения получения наград оставшиеся гирлянды можно обменять на золото.","Koşullar sağlanana kadar takas kapalı. Ödül dönemi bitince kalan ışıklar altına çevrilebilir."],
- "Frostbell Tokens":["Жетоны Frostbell","Frostbell jetonları"],
+ "Frostbell Tokens":["Жетоны морозного колокола","Buz Çanı Jetonları"],
  "Retry saved exchange":["Повторить сохранённый обмен","Kayıtlı takası yeniden dene"],
  "Exchange":["Обменять","Takas et"],
  "Exchange confirmed.":["Обмен подтверждён.","Takas onaylandı."],
@@ -1965,7 +1969,7 @@ const frostfallExchangeEarlyLocales={
  "No unlocked Christmas Lights.":["Нет незаблокированных гирлянд.","Kilitsiz Noel ışığı yok."],
  "At least 10 unlocked Christmas Lights are needed.":["Нужно не менее 10 незаблокированных гирлянд.","En az 10 kilitsiz Noel ışığı gerekiyor."],
  "Christmas Lights":["Рождественские гирлянды","Noel ışıkları"],
- "The gold exchange opens after Frostfall claims close.":["Обмен на золото откроется после завершения получения наград Frostfall.","Altın takası Frostfall ödül süresi bitince açılır."],
+ "The gold exchange opens after Frostfall claims close.":["Обмен на золото откроется после завершения получения наград Морозопада.","Altın takası Ayaz Festivali ödül süresi bitince açılır."],
  "Invalid inventory quantity.":["Недопустимое количество предметов.","Geçersiz envanter miktarı."],
  "Gold amount exceeds supported limit.":["Количество золота превышает предел.","Altın miktarı sınırı aşıyor."],
 } as const;
@@ -2269,7 +2273,7 @@ const activityShortcutLocales={
  "Use max":["Использовать максимум","Azami kullan"],
  "Active Frostmint boosts":["Активные бонусы Frostmint","Etkin Frostmint güçlendirmeleri"],
  "Another seasonal boost is active.":["Действует другой сезонный бонус.","Başka bir sezonluk güçlendirme etkin."],
- "Skill and Battle Frostmint last beyond Frostfall when activated during Christmas. Other candies follow normal expiry.":["Frostmint навыков и боя, активированный на Рождество, действует после Frostfall. Остальные конфеты истекают как обычно.","Noel'de etkinleştirilen beceri ve savaş Frostmint'i Frostfall sonrasında da sürer. Diğer şekerler normal şekilde sona erer."],
+ "Skill and Battle Frostmint last beyond Frostfall when activated during Christmas. Other candies follow normal expiry.":["Frostmint навыков и боя, активированный на Рождество, действует и после Морозопада. Остальные конфеты истекают как обычно.","Noel'de etkinleştirilen beceri ve savaş Ayaz Nanesi Ayaz Festivali sonrasında da sürer. Diğer şekerler normal şekilde sona erer."],
  "The event has ended. Eligible Christmas Frostmint, collectibles and other supplies remain available during the claim window.":["Событие завершилось. Рождественский Frostmint, коллекционные предметы и припасы доступны в период получения наград.","Etkinlik sona erdi. Noel Frostmint'i, koleksiyonlar ve diğer malzemeler ödül alma süresince kullanılabilir."],
  "Equipment swaps keep your hunt running. Health is not restored.":["Смена снаряжения не прерывает охоту и не восстанавливает здоровье.","Ekipman değiştirmek avı durdurmaz ve can yenilemez."],
  "CURRENT ACTIVITY":["ТЕКУЩЕЕ ЗАНЯТИЕ","MEVCUT ETKİNLİK"],

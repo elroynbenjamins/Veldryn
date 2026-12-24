@@ -41,4 +41,9 @@ assert(!sql.includes('grant execute on function public.coop_social_echo_sources_
 assert(!screen.includes('showEchoSharing')&&!browser.includes('echoTools')&&!client.includes('shareEcho:'),'All manual Echo controls and client mutation are retired');
 for(const lang of ['en','de','es','nl','it','fr','ru','tr'])assert(locale.includes(lang+':{')||locale.includes(' '+lang+','),'Every supported language needs copy: '+lang);
 assert(!entry.includes('p_share_echo:body.share')&&!entry.includes("const echo=path.endsWith('/coop/echo')"),'Dungeon browse is read-only and user sharing endpoints are retired');
+assert(screen.includes('.catch(reason=>rejectStaleEchoStart(reason,intent.preferredEchoCharacterIds??[]')&&screen.includes('.catch(reason=>rejectStaleEchoStart(reason,preferredEchoCharacterIds??[]')&&screen.includes('await refreshSocialEchoes(minimum)'),'A start rejected for an unavailable ally must reload the list, for dungeons and events');
+const ts=require('typescript'),compiled={exports:{}};
+new Function('module','exports',ts.transpileModule(contracts,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText)(compiled,compiled.exports);
+const row=(characterId,name)=>({characterId,name});
+assert.deepEqual(compiled.exports.droppedSocialEchoNames(['a','b'],[row('a','Ally A'),row('b','Ally B'),row('c','Ally C')],[row('b','Ally B'),row('d','Ally A alt')]),['Ally A'],'Only chosen allies missing from the fresh list are named');
 console.log('PASS four-slot party builder, filtering, automatic contact Echoes, role safety, SQL commit guard and removed sharing UI');

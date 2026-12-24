@@ -4,17 +4,19 @@ import type {Language} from './languages';
  * number or a name. One table per stat or one row per sentence replaces hundreds of nearly identical rows.
  * This module has no catalog imports: it is the last step of gapText and must never form an import cycle. */
 type Target=Exclude<Language,'en'>;
-/** One text per non-English language, in SUPPORTED_LANGUAGES order. */
+/** One text per language in COLUMN order. Chinese has no column: it reads its pack by the English text. */
 type Row=readonly [de:string,es:string,nl:string,it:string,fr:string,ru:string,tr:string,id:string,pt:string];
 /** Reads the rows of one language by exact English text. */
 export type RowReader=(english:string)=>string|undefined;
 
-const COLUMN:Readonly<Record<Target,number>>={de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6,id:7,pt:8};
+const COLUMN:Readonly<Record<Exclude<Target,'zh'>,number>>={de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6,id:7,pt:8};
+/** The text of a composed sentence: Chinese by its English wording, every other language from its column. */
+const cell=(language:Target,texts:Row,english:string,row:RowReader):string=>language==='zh'?row(english)??english:texts[COLUMN[language]];
 const fill=(template:string,values:Readonly<Record<string,string>>)=>template.replace(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g,(placeholder,key:string)=>values[key]??placeholder);
 
 /** "1,900" and "2.5" in the grouping and decimal style of the language. */
 export function localizedNumeral(language:Language,numeral:string):string{
- if(language==='en')return numeral;
+ if(language==='en'||language==='zh')return numeral;
  const [whole,fraction]=numeral.split('.'),group=language==='fr'||language==='ru'?'\u00a0':'.';
  return whole.replace(/,/g,group)+(fraction===undefined?'':','+fraction);
 }
@@ -47,16 +49,20 @@ const STATS:Readonly<Record<string,Row>>={
  'dodge chance':['Ausweichchance','Prob. de esquivar','Ontwijkkans','Prob. di schivata','Chance d’esquive','шанса уклонения','Kaçınma Şansı','Peluang Menghindar','Chance de esquiva'],
 };
 const STAT_NAMES=Object.keys(STATS).sort((a,b)=>b.length-a.length).join('|');
+export const isStatName=(english:string):boolean=>/^defense$/i.test(english)||Object.prototype.hasOwnProperty.call(STATS,english.toLowerCase());
 const STAT_TERM=String.raw`\+(\d+(?:\.\d+)?)%\s+(${STAT_NAMES})`;
 const STAT_LINE=new RegExp('^'+STAT_TERM+'(?:(?:\\s*(?:,|;|·|/|\\band\\b)\\s*|\\s+)'+STAT_TERM+')*(\\.?)$','i');
 const FULL_SET=new RegExp('^Full Set Mastery: '+STAT_TERM+' and '+STAT_TERM+'\\.$','i');
 const FULL_SET_ROW:Row=['Meisterschaft des kompletten Sets: {a} und {b}.','Maestría del conjunto completo: {a} y {b}.','Meesterschap van de volledige set: {a} en {b}.','Maestria del set completo: {a} e {b}.','Maîtrise de l’ensemble complet : {a} et {b}.','Мастерство полного комплекта: {a} и {b}.','Tam Set Ustalığı: {a} ve {b}.','Penguasaan Set Lengkap: {a} dan {b}.','Maestria do conjunto completo: {a} e {b}.'];
-function setBonus(language:Target,english:string):string|undefined{
- const term=(value:string,stat:string)=>localizedPercent(language,value,'+')+' '+STATS[stat.toLowerCase()]![COLUMN[language]];
+function setBonus(language:Target,english:string,row:RowReader):string|undefined{
+ const term=(value:string,stat:string)=>{
+  const name=cell(language,STATS[stat.toLowerCase()]!,stat.toLowerCase(),row),percent=localizedPercent(language,value,'+');
+  return language==='zh'?name+percent:percent+' '+name;
+ };
  const full=FULL_SET.exec(english);
- if(full)return fill(FULL_SET_ROW[COLUMN[language]],{a:term(full[1],full[2]),b:term(full[3],full[4])});
+ if(full)return fill(cell(language,FULL_SET_ROW,'Full Set Mastery: {a} and {b}.',row),{a:term(full[1],full[2]),b:term(full[3],full[4])});
  const line=STAT_LINE.exec(english);
- return line?[...english.matchAll(new RegExp(STAT_TERM,'gi'))].map(match=>term(match[1],match[2])).join(' · ')+(line[line.length-1]??''):undefined;
+ return line?[...english.matchAll(new RegExp(STAT_TERM,'gi'))].map(match=>term(match[1],match[2])).join(' · ')+(line[line.length-1]&&(language==='zh'?'。':'.')):undefined;
 }
 
 /** Stat names as the object of "increases": article and accusative where the language needs them. */
@@ -75,12 +81,13 @@ const RAISED:Readonly<Record<string,Row>>={
 const RAISE_ONE:Row=['Erhöht {a}.','Aumenta {a}.','Verhoogt {a}.','Aumenta {a}.','Augmente {a}.','Повышает {a}.','{a} artırır.','Meningkatkan {a}.','Aumenta {a}.'];
 const RAISE_TWO:Row=['Erhöht {a} und {b}.','Aumenta {a} y {b}.','Verhoogt {a} en {b}.','Aumenta {a} e {b}.','Augmente {a} et {b}.','Повышает {a} и {b}.','{a} ve {b} artırır.','Meningkatkan {a} dan {b}.','Aumenta {a} e {b}.'];
 const RAISE_ALSO:Row=['Erhöht auch {a}.','También aumenta {a}.','Verhoogt ook {a}.','Aumenta anche {a}.','Augmente aussi {a}.','Также повышает {a}.','Ayrıca {a} artırır.','Juga meningkatkan {a}.','Também aumenta {a}.'];
-function raises(language:Target,english:string):string|undefined{
+function raises(language:Target,english:string,read:RowReader):string|undefined{
  const match=/^(Also increases|Increases) (.+?)(?: and (.+?))?\.$/.exec(english);
  if(!match||!RAISED[match[2]]||(match[3]&&!RAISED[match[3]]))return undefined;
- const column=COLUMN[language],row=match[1]==='Increases'?match[3]?RAISE_TWO:RAISE_ONE:RAISE_ALSO;
- if(row===RAISE_ALSO&&match[3])return undefined;
- const text=fill(row[column],{a:RAISED[match[2]]![column],b:match[3]?RAISED[match[3]]![column]:''});
+ if(match[1]==='Also increases'&&match[3])return undefined;
+ const [row,template]=match[1]==='Increases'?match[3]?[RAISE_TWO,'Increases {a} and {b}.'] as const:[RAISE_ONE,'Increases {a}.'] as const:[RAISE_ALSO,'Also increases {a}.'] as const;
+ const stat=(name:string)=>cell(language,RAISED[name]!,name,read);
+ const text=fill(cell(language,row,template,read),{a:stat(match[2]),b:match[3]?stat(match[3]):''});
  return text.charAt(0).toLocaleUpperCase(language)+text.slice(1);
 }
 
@@ -97,7 +104,7 @@ const GEM_PLAIN:Row=['Edelstein „{family}“','Gema «{family}»','Edelsteen �
 function gemName(language:Target,english:string,row:RowReader):string|undefined{
  const match=/^(?:(Cut|Polished|Refined|Flawless|Radiant|Unrefined) )?(\S.*?) Gem( · G\d)?$/.exec(english);
  const family=match?row(match[2]):undefined;
- return match&&family!==undefined?fill((match[1]?GEM_GRADES[match[1]]!:GEM_PLAIN)[COLUMN[language]],{family})+(match[3]??''):undefined;
+ return match&&family!==undefined?fill(cell(language,match[1]?GEM_GRADES[match[1]]!:GEM_PLAIN,(match[1]?match[1]+' ':'')+'{family} Gem',row),{family})+(match[3]??''):undefined;
 }
 
 /** "+20% Veil Shards from combat": the currency name comes first where the language would otherwise have to decline it. */
@@ -110,7 +117,7 @@ const EVENT_BONUS:Readonly<Record<string,Row>>={
 function eventBonus(language:Target,english:string,row:RowReader):string|undefined{
  const match=/^\+20% (?:(boss) (.+)|(.+) from (combat|gathering|crafting))$/.exec(english);
  const currency=match?row(match[2]??match[3]):undefined;
- return match&&currency!==undefined?fill(EVENT_BONUS[match[1]??match[4]]![COLUMN[language]],{currency}):undefined;
+ return match&&currency!==undefined?fill(cell(language,EVENT_BONUS[match[1]??match[4]]!,match[1]?'+20% boss {currency}':'+20% {currency} from '+match[4],row),{currency}):undefined;
 }
 
 /** Authored sentences around one name. The row is keyed by the template itself, so translators see and own the wording.
@@ -149,7 +156,7 @@ function numeralSentence(language:Target,english:string,row:RowReader):string|un
 /** The translation of a composed text, or undefined when no pattern or template row covers it. */
 export function patternText(language:Language,english:string,row:RowReader,translateName=(name:string)=>row(name)??name):string|undefined{
  if(language==='en')return undefined;
- return setBonus(language,english)??raises(language,english)??gemName(language,english,row)??eventBonus(language,english,row)
+ return setBonus(language,english,row)??raises(language,english,row)??gemName(language,english,row)??eventBonus(language,english,row)
   ??numeralSentence(language,english,row)??namedSentence(english,row,translateName);
 }
 

@@ -47,7 +47,7 @@ assert(!screen.includes('gl(selected.summary)')&&!screen.includes('gl(row.detail
 assert(screen.includes('skillMilestoneOverview(state,selectedId)'),'Next unlocks use game data');
 assert(screen.includes('t(MILESTONE_LABEL[row.kind])'),'Milestone types must be localized');
 assert(screen.includes('accessibilityRole="button"')&&screen.includes('reduceMotion={state.settings.reduceMotion}'),'Accessible controls and motion setting');
-assert(account.includes("'ResourceCodex','SkillGuide','Store'"),'Skill Guide sits next to resource Codex in Account');
+assert(account.includes("'ResourceCodex','ClassCodex','SkillGuide','Store'"),'Skill Guide sits next to resource Codex in Account');
 assert(account.includes("skillGuideUi(language,'Skill Guide')"),'Account tile translates');
 assert(app.includes("tab==='SkillGuide'&&<SkillGuideScreen"),'Account route renders guide');
 assert(app.includes("case 'SkillGuide':return skillGuideUi(language,'Skill Guide')"),'Top bar translates guide title');

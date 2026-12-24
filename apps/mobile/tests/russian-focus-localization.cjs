@@ -106,7 +106,7 @@ for(const [key,expected] of Object.entries({
   'AUDIENCE PREVIEW':'ПРОСМОТР ДЛЯ ДРУГИХ',
   'Name style saved.':'Стиль имени сохранён.',
   'Profile hidden from this viewer':'Профиль скрыт от этого зрителя',
-  'Bond 10 improves the Djinnling’s restorative tempo.':'Связь 10 ускоряет лечение Djinnling.',
+  'Bond 10 improves the Djinnling’s restorative tempo.':'Связь 10 ускоряет лечение Джиннёнка.',
   'PAST FESTIVALS':'ПРОШЕДШИЕ ФЕСТИВАЛИ',
   'FINAL CLAIM CHECKLIST':'СПИСОК НАГРАД ПЕРЕД ЗАВЕРШЕНИЕМ',
   'CHARACTER DELETION CONFIRMATION':'ПОДТВЕРЖДЕНИЕ УДАЛЕНИЯ ПЕРСОНАЖА',

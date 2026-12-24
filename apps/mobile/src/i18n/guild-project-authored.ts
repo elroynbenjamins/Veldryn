@@ -234,7 +234,7 @@ export const AUTHORED_GUILD_PROJECT_COPY={
       "Contribuez à la reconstruction par votre travail sans imposer le même métier à tous les membres."
     ],
     "ru": [
-      "Восстановление Астерфолла",
+      "Восстановление Asterfall",
       "Помогайте восстановлению полезной работой, не заставляя всех участников выбирать одну профессию."
     ],
     "tr": [

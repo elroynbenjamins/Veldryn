@@ -5,6 +5,7 @@ import {DiscordButton} from '../components/DiscordButton';
 import {LineworkIcon} from '../components/LineworkIcon';
 import {navigationLinework} from '../components/NavigationLinework';
 import {accountText} from '../i18n/account';
+import {classCodexText} from '../i18n/class-codex';
 import {questJournalText} from '../i18n/quest-journal-ui';
 import {skillGuideUi} from '../i18n/skill-guide-ui';
 import {useMemo,useState} from 'react';
@@ -25,14 +26,14 @@ import {FEATURE_HUB_QA_ENABLED,type FeatureHubPreviewRoute} from '../core/featur
 import {liveModeText,type LiveModeTextKey} from '../i18n/live-modes';
 import type {LiveMode} from '../core/live-modes';
 
-export type MoreDestination='Dungeon'|'Home'|'Party'|'Recruitment'|'Activity'|'DailySupplies'|'AccountBonuses'|'RewardsInbox'|'NewUnlocks'|'Quests'|'Companions'|'Skills'|'Events'|'Friends'|'Guild'|'Settings'|'Arena'|'Rankings'|'Collections'|'ResourceCodex'|'SkillGuide'|'Profile'|'MasteryHall'|'AdventurersJournal'|'Bestiary'|'WorldMilestones'|'Store';
+export type MoreDestination='Dungeon'|'Home'|'Party'|'Recruitment'|'Activity'|'DailySupplies'|'AccountBonuses'|'RewardsInbox'|'NewUnlocks'|'Quests'|'Companions'|'Skills'|'Events'|'Friends'|'Guild'|'Settings'|'Arena'|'Rankings'|'Collections'|'ResourceCodex'|'SkillGuide'|'Profile'|'MasteryHall'|'AdventurersJournal'|'Bestiary'|'WorldMilestones'|'Store'|'ClassCodex';
 type AccountModuleId='adventure'|'social'|'rewards'|'collection'|'account';
 const sections:ReadonlyArray<{id:AccountModuleId;label:string;icon:MoreDestination;domain:GameplayDomainV2;items:readonly MoreDestination[]}>= [
   {id:'adventure',label:'Adventure',icon:'Dungeon',domain:'dungeons',items:['Dungeon','Home','AdventurersJournal','Quests','Events']},
   {id:'social',label:'Social',icon:'Guild',domain:'social',items:['Party','Recruitment','Friends','Guild','Rankings']},
   {id:'rewards',label:'Rewards & bonuses',icon:'DailySupplies',domain:'quests',items:['DailySupplies','RewardsInbox','AccountBonuses','NewUnlocks']},
   {id:'collection',label:'Character & collection',icon:'Profile',domain:'magic',items:['Activity','Profile','Companions','Collections','MasteryHall']},
-  {id:'account',label:'Knowledge & account',icon:'ResourceCodex',domain:'inventory',items:['Bestiary','ResourceCodex','SkillGuide','Store']},
+  {id:'account',label:'Knowledge & account',icon:'ResourceCodex',domain:'inventory',items:['Bestiary','ResourceCodex','ClassCodex','SkillGuide','Store']},
 ];
 // Device-session presentation only; never written to a character or server save.
 let rememberedModules:ReadonlySet<AccountModuleId>=new Set<AccountModuleId>(['adventure']);
@@ -40,7 +41,7 @@ let rememberedUnlocksOpen=false;
 
 function iconForDestination(id:MoreDestination):QuickNavDestination{
   if(id==='Dungeon')return 'Dungeon';
-  if(id==='Activity'||id==='Profile'||id==='NewUnlocks'||id==='AccountBonuses')return 'Character';
+  if(id==='Activity'||id==='ClassCodex'||id==='Profile'||id==='NewUnlocks'||id==='AccountBonuses')return 'Character';
   if(id==='DailySupplies'||id==='RewardsInbox'||id==='Rankings')return 'Events';
   if(id==='Arena')return 'Party';
   if(id==='Recruitment')return 'Social';
@@ -52,7 +53,7 @@ function iconForDestination(id:MoreDestination):QuickNavDestination{
   return id;
 }
 const customAccountIcons:Partial<Record<MoreDestination,keyof typeof navigationLinework>>={Activity:'roster',Profile:'identity',NewUnlocks:'unlocks',AccountBonuses:'bonuses',DailySupplies:'supplies',RewardsInbox:'inbox',Rankings:'trophy',Arena:'arena',Collections:'collection',ResourceCodex:'codex',MasteryHall:'mastery',Store:'store'};
-const accountDomains:Record<MoreDestination,GameplayDomainV2>={Dungeon:'dungeons',Home:'inventory',Party:'social',Recruitment:'social',Activity:'magic',DailySupplies:'quests',AccountBonuses:'magic',RewardsInbox:'quests',NewUnlocks:'events',Quests:'quests',Companions:'companions',Skills:'gathering',Events:'events',Friends:'social',Guild:'social',Settings:'inventory',Arena:'combat',Rankings:'combat',Collections:'events',ResourceCodex:'crafting',SkillGuide:'quests',Profile:'magic',MasteryHall:'gathering',AdventurersJournal:'quests',Bestiary:'combat',WorldMilestones:'quests',Store:'inventory'};
+const accountDomains:Record<MoreDestination,GameplayDomainV2>={Dungeon:'dungeons',Home:'inventory',Party:'social',Recruitment:'social',Activity:'magic',DailySupplies:'quests',AccountBonuses:'magic',RewardsInbox:'quests',NewUnlocks:'events',Quests:'quests',Companions:'companions',Skills:'gathering',Events:'events',Friends:'social',Guild:'social',Settings:'inventory',Arena:'combat',Rankings:'combat',Collections:'events',ResourceCodex:'crafting',SkillGuide:'quests',Profile:'magic',MasteryHall:'gathering',AdventurersJournal:'quests',Bestiary:'combat',WorldMilestones:'quests',Store:'inventory',ClassCodex:'magic'};
 function MoreIcon({id,size=28,muted=false,tintOverride}:{id:MoreDestination;size?:number;muted?:boolean;tintOverride?:string}){
  const C=useGameTheme(),tint=tintOverride??gameplayAccentV2(C,accountDomains[id]),custom=customAccountIcons[id];return custom?<LineworkIcon name={custom} size={size} muted={muted} tint={tint}/>:<ThemedNavigationIcon destination={iconForDestination(id)} size={size} muted={muted} tint={tint}/>;
 }
@@ -80,6 +81,7 @@ function itemMeta(language:GameState['settings']['language'],id:MoreDestination)
     case 'Rankings':return {title:a("Leaderboards"),description:a("Server-calculated prestige boards")};
     case 'Collections':return {title:a("Collections"),description:a("Collectibles and account bonuses")};
     case 'ResourceCodex':return {title:a('Codex'),description:a('Browse resources, companion materials and crafting recipes')};
+    case 'ClassCodex':return {title:classCodexText(language,'Class Codex'),description:classCodexText(language,'Roles, damage scaling and builds')};
     case 'SkillGuide':return {title:skillGuideUi(language,'Skill Guide'),description:skillGuideUi(language,'Browse skills, training and unlocks.')};
     case 'Profile':return {title:a("Profile"),description:a("Identity, showcase and customization")};
     case 'NewUnlocks':return {title:a('New Unlocks'),description:a('Titles, pets, emotes and profile cosmetics you earned.')};

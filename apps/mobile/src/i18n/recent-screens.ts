@@ -1,5 +1,5 @@
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import type {Language} from './languages';
 import {SUPPORTED_LANGUAGES} from './languages';
 import {fillGap,createTranslator,interpolateTranslation,type TranslationParams} from './translator';
@@ -78,8 +78,8 @@ export const recentScreenTranslationRows = {
   "Ascendant collection entitlement.": ["Berechtigung für die Ascendant-Sammlung.","Acceso a la colección Ascendant.","Recht op de Ascendant-collectie.","Diritto alla collezione Ascendant.","Droit à la collection Ascendant.","Право на коллекцию Ascendant.","Ascendant koleksiyonu hakkı."],
   "Sakura Blossom Crest": ["Sakura-Blütenwappen","Emblema de flor de sakura","Sakura-bloesemwapen","Stemma del fiore di sakura","Blason de fleur de sakura","Герб цветущей сакуры","Sakura Çiçeği Arması"],
   "Stormforged Wolf Crest": ["Sturmgeschmiedetes Wolfswappen","Emblema del lobo forjado en la tormenta","Stormgesmeed wolfswapen","Stemma del lupo forgiato nella tempesta","Blason du loup forgé par la tempête","Герб волка, выкованного бурей","Fırtınada Dövülmüş Kurt Arması"],
-  "Ascendant badge from the Sakura Enchantment collection.": ["Ascendant-Abzeichen aus der Sammlung Sakura Enchantment.","Insignia Ascendant de la colección Sakura Enchantment.","Ascendant-badge uit de Sakura Enchantment-collectie.","Distintivo Ascendant della collezione Sakura Enchantment.","Badge Ascendant de la collection Sakura Enchantment.","Значок Ascendant из коллекции Sakura Enchantment.","Sakura Enchantment koleksiyonundan Ascendant rozeti."],
-  "Ascendant badge from the Stormforged Sovereign collection.": ["Ascendant-Abzeichen aus der Sammlung Stormforged Sovereign.","Insignia Ascendant de la colección Stormforged Sovereign.","Ascendant-badge uit de Stormforged Sovereign-collectie.","Distintivo Ascendant della collezione Stormforged Sovereign.","Badge Ascendant de la collection Stormforged Sovereign.","Значок Ascendant из коллекции Stormforged Sovereign.","Stormforged Sovereign koleksiyonundan Ascendant rozeti."],
+  "Ascendant badge from the Sakura Enchantment collection.": ["Ascendant-Abzeichen aus der Sammlung „Sakura-Zauber“.","Insignia Ascendant de la colección «Encanto de sakura».","Ascendant-badge uit de collectie ‘Sakura-betovering’.","Distintivo Ascendant della collezione Incanto di Sakura.","Badge Ascendant de la collection Enchantement de Sakura.","Значок Ascendant из коллекции «Чары сакуры».","Sakura Büyüsü koleksiyonundan Ascendant rozeti."],
+  "Ascendant badge from the Stormforged Sovereign collection.": ["Ascendant-Abzeichen aus der Sammlung „Sturmgeschmiedeter Herrscher“.","Insignia Ascendant de la colección «Soberano forjado en la tormenta».","Ascendant-badge uit de collectie ‘Stormgesmede heerser’.","Distintivo Ascendant della collezione Sovrano della Tempesta.","Badge Ascendant de la collection Souverain de la Tempête.","Значок Ascendant из коллекции «Повелитель бури».","Fırtına Hükümdarı koleksiyonundan Ascendant rozeti."],
   // Saturday 10:00 local-time charge reminder.
   "Saturday dungeon reminder": ["Samstags-Erinnerung für Dungeons","Recordatorio de mazmorra del sábado","Kerkermelding op zaterdag","Promemoria dungeon del sabato","Rappel de donjon du samedi","Напоминание о подземелье в субботу","Cumartesi zindan hatırlatıcısı"],
   "Remind me at 10:00 AM local time on Saturday when dungeon charges and enhanced rewards remain.": ["Erinnere mich samstags um 10:00 Uhr Ortszeit, wenn noch Dungeon-Versuche oder verbesserte Belohnungen übrig sind.","Avísame los sábados a las 10:00, hora local, si aún me quedan intentos de mazmorra o recompensas mejoradas.","Herinner me zaterdag om 10.00 uur lokale tijd als ik nog kerkerpogingen of verbeterde beloningen heb.","Ricordamelo sabato alle 10:00 ora locale se restano cariche dungeon o ricompense migliorate.","Rappelle-moi le samedi à 10 h, heure locale, s’il me reste des charges de donjon ou des récompenses améliorées.","Напоминайте мне по субботам в 10:00 по местному времени, если остались попытки подземелья или улучшенные награды.","Cumartesi günü yerel saatle 10.00'da zindan hakkım veya geliştirilmiş ödüllerim kaldığında beni hatırlat."],
@@ -922,7 +922,7 @@ export const recentScreenTranslationRows = {
 
 export type RecentScreenKey=keyof typeof recentScreenTranslationRows;
 const catalogs=Object.fromEntries(SUPPORTED_LANGUAGES.map((language,index)=>[
- language,Object.fromEntries(Object.entries(recentScreenTranslationRows).map(([source,translations])=>[source,language==='id'?idText(source):language==='pt'?portuguese(source):index===0?source:translations[index-1]??source])),
+ language,Object.fromEntries(Object.entries(recentScreenTranslationRows).map(([source,translations])=>[source,language==='id'?idText(source):isPackLanguage(language)?packText(language,source):index===0?source:translations[index-1]??source])),
 ])) as Record<Language,Record<RecentScreenKey,string>>;
 const t=createTranslator<RecentScreenKey>(catalogs);
 

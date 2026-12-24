@@ -1,3 +1,4 @@
+import {timeUnits} from '../i18n/duration-format';
 import {contentText} from '../i18n/content-text';
 import {withIndonesian} from '../i18n/indonesian';
 import {useMemo,useState} from 'react';
@@ -51,7 +52,7 @@ export function RotatingExpeditionBoardReview({board,snapshot,state,owned,availa
   <View style={[s.header,{backgroundColor:C.panel,borderColor:C.line}]}>
    <View style={{flex:1,minWidth:0,gap:3}}>
     <Text accessibilityRole="header" style={[s.title,{color:C.text}]}>{labels.title} · {unstarted}/6</Text>
-    <Text accessibilityLiveRegion={expired?'polite':'none'} style={[s.meta,{color:expired?C.warning:C.info}]}>{expired?labels.refreshing:labels.refreshIn+' '+remaining}</Text>
+    <Text accessibilityLiveRegion={expired?'polite':'none'} style={[s.meta,{color:expired?C.warning:C.info}]}>{expired?labels.refreshing:labels.refreshIn+' '+timeUnits(language,remaining)}</Text>
    </View>
    <Pressable accessibilityRole="button" accessibilityLabel={SCOUT_ACTION_COPY[language].refresh} disabled={busy} onPress={onRefresh} style={s.refresh}><LineworkIcon name="calendar" size={20} tint={C.info}/><Text style={{color:C.info,fontSize:18}}>↻</Text></Pressable>
   </View>
@@ -65,7 +66,7 @@ export function RotatingExpeditionBoardReview({board,snapshot,state,owned,availa
     {route?<View style={[s.art,{backgroundColor:C.panel2}]}><ZoneSceneArtwork regionId={route.zoneId}/></View>:null}
     <View style={{flex:1,minWidth:0,gap:3}}>
      <Text style={[s.title,{color:C.text}]}>{contentText(language,m.name)}</Text>
-     <Text style={[s.meta,{color:C.muted}]}>{m.region} · {adventureDurationLabel(m.minutes*60000)}</Text>
+     <Text style={[s.meta,{color:C.muted}]}>{m.region} · {timeUnits(language,adventureDurationLabel(m.minutes*60000))}</Text>
      <Text style={[s.meta,{color:tint,fontWeight:'700'}]}>{labels[m.difficulty]} · {m.minimumCompanions===m.maximumCompanions?m.minimumCompanions:m.minimumCompanions+'–'+m.maximumCompanions} {t('teamSize').toLocaleLowerCase(language)} · Lv. {m.minimumCompanionLevel}+</Text>
      <View style={s.icons}>
       <ResourceIcon resourceId="gold" size={16}/><Text style={[s.meta,{color:C.accent}]}>{m.rewards.gold.toLocaleString(language)}</Text>

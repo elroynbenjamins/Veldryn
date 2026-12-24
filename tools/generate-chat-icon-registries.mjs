@@ -212,6 +212,12 @@ const weaponItemArt={
  EQ2_WEAPON_T5_WAYFINDER:'T5_WAYFINDER_FROSTMARCH_FARWIND_BOW',
 };
 
+// Stand-in icons: these shared offhands have no art of their own yet. Each
+// borrows the same-tier icon of an offhand its class can already use. Delete a
+// line here once the item's own EQ2_OFFHAND_T<n>_<KEY>.webp is added.
+const offhandStandIns={BLOOD_TALISMAN:'WAR_CHARM',REINFORCED_QUIVER:'QUIVER',WARD_FOCUS:'ARCANE_FOCUS',SMOKE_BOMB:'THROWING_KNIVES',EARTH_TOTEM:'ARCANE_FOCUS'};
+for(const tier of [1,2,3,4,5])for(const [key,standIn] of Object.entries(offhandStandIns))weaponItemArt[`EQ2_OFFHAND_T${tier}_${key}`]=`EQ2_OFFHAND_T${tier}_${standIn}`;
+
 const weaponFiles=fs.readdirSync(weaponDir).filter(x=>x.endsWith('.webp')).sort();
 const weaponAssetIds=weaponFiles.map(x=>path.basename(x,'.webp'));
 for(const id of weaponAssetIds.filter(id=>id.startsWith('EQ2_PARTY_WEAPON_')))weaponItemArt[id]=id;

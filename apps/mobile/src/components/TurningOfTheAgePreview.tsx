@@ -1,3 +1,4 @@
+import {timeUnits} from '../i18n/duration-format';
 import {useMemo} from 'react';
 import {Image, ImageBackground, StyleSheet, Text, View, useWindowDimensions} from 'react-native';
 import {turningPreviewCountdown,turningPreviewPhase,turningSecondRevealCountdown} from '../content/turning-of-the-age-preview';
@@ -27,7 +28,7 @@ function TurningPreviewContent({startsAtMs,nowMs}:{startsAtMs:number;nowMs:numbe
   const phase=turningPreviewPhase(startsAtMs,nowMs);
   if(!phase)return null;
   const revealed=phase==='reveal';
-  const revealIn=turningSecondRevealCountdown(startsAtMs,nowMs);
+  const revealIn=timeUnits(language,turningSecondRevealCountdown(startsAtMs,nowMs));
   const starts=formatLocalizedDate(language,startsAtMs,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'UTC'});
   const cards=[
     {id:'focus',symbol:'◷',title:t('focus'),detail:t('focusSub'),unlocked:true},
@@ -47,7 +48,7 @@ function TurningPreviewContent({startsAtMs,nowMs}:{startsAtMs:number;nowMs:numbe
     <View style={[s.countdown,narrow&&s.countdownNarrow,{backgroundColor:C.accentSurface,borderColor:C.lineStrong}]}>
       <View style={s.flex}>
         <Text style={[s.tiny,{color:C.muted}]}>{t('begins')}</Text>
-        <Text style={[s.time,{color:C.accent}]}>{turningPreviewCountdown(startsAtMs,nowMs)}</Text>
+        <Text style={[s.time,{color:C.accent}]}>{timeUnits(language,turningPreviewCountdown(startsAtMs,nowMs))}</Text>
       </View>
       <Text style={[s.date,narrow&&s.dateNarrow,{color:C.text}]}>{starts} UTC</Text>
     </View>

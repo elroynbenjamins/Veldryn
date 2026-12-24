@@ -6,6 +6,7 @@
  * calls the 1.x handlers with the underlying legacy family id that
  * gem-codex-v2 folds into each 2.0 family.
  */
+import {timeUnits} from '../i18n/duration-format';
 import {contentText} from '../i18n/content-text';
 import {gameErrorText} from '../i18n/game-error-text';
 import {useGameplayText} from '../i18n/gameplay';
@@ -199,7 +200,7 @@ export function GemCodexModal({visible,state,onClose,onRefine,onCombine,onDisman
        <StatusDotV2 label={row.ready?gt("Ready"):gt("Blocked")} color={row.ready?C.good:C.muted}/>
       </View>
       <Text style={s.description}>{gt("Unrefined")} ×{row.raw}{recipe.inputs.slice(1).length?' · '+recipe.inputs.slice(1).map(input=>input.quantity+'× '+input.itemId.replaceAll('_',' ')).join(' · '):''}</Text>
-      <Text style={s.source}>{textC(language,'{gold} gold',{gold:recipe.gold.toLocaleString(language)})} · {duration(pace.cycleSeconds)} · {textC(language,'+{xp} Enchanting XP',{xp:Math.floor(pace.xpPerAction+1e-9).toLocaleString(language)})}</Text>
+      <Text style={s.source}>{textC(language,'{gold} gold',{gold:recipe.gold.toLocaleString(language)})} · {timeUnits(language,duration(pace.cycleSeconds))} · {textC(language,'+{xp} Enchanting XP',{xp:Math.floor(pace.xpPerAction+1e-9).toLocaleString(language)})}</Text>
       <GameButton compact title={row.ready?gt("Start refinement"):!row.skillReady?gt("Enchanting Lv")+' '+recipe.level:gt("Missing requirements")} disabled={!row.ready||Boolean(busy)} loading={busy===key} onPress={()=>refine(recipe.familyId,recipe.grade)}/>
      </View>;
     })}
@@ -222,7 +223,7 @@ export function GemCodexModal({visible,state,onClose,onRefine,onCombine,onDisman
         <StatusDotV2 label={row.ready?gt("Ready"):gt("Blocked")} color={row.ready?C.good:C.muted}/>
        </View>
        <Text style={s.description}>{ingredientList}</Text>
-       <Text style={s.source}>{!row.recipeReady?gt("Recipe not discovered")+' · ':!row.skillReady?gt("Enchanting Lv")+' '+recipe.level+' · ':''}{textC(language,'{gold} gold',{gold:recipe.gold.toLocaleString(language)})} · {duration(pace.cycleSeconds)} · {textC(language,'+{xp} Enchanting XP',{xp:Math.floor(pace.xpPerAction+1e-9).toLocaleString(language)})}</Text>
+       <Text style={s.source}>{!row.recipeReady?gt("Recipe not discovered")+' · ':!row.skillReady?gt("Enchanting Lv")+' '+recipe.level+' · ':''}{textC(language,'{gold} gold',{gold:recipe.gold.toLocaleString(language)})} · {timeUnits(language,duration(pace.cycleSeconds))} · {textC(language,'+{xp} Enchanting XP',{xp:Math.floor(pace.xpPerAction+1e-9).toLocaleString(language)})}</Text>
        <View style={s.odds}>
         <View style={s.oddsHead}>
          <Text style={[s.oddsValue,{color:recipe.successChancePercent>=70?C.good:C.warning}]}>{recipe.successChancePercent}%</Text>

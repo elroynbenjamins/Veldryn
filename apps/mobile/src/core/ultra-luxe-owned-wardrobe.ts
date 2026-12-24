@@ -36,6 +36,12 @@ export function luxeSignatureEffect(scene:string|null|undefined,frame:string|nul
 export function wornProfileEffect(equipped:Pick<WardrobeEquipped,'scene'|'frame'|'effect'>){
  return equipped.effect||luxeSignatureEffect(equipped.scene,equipped.frame)||'';
 }
+/** "No effect" saves an empty effect, and that is how the complete pair stores its own effect.
+ * It cannot turn the effect off there, so it is not offered until the scene or frame changes. */
+export function wardrobeRowsOnOffer<T extends Pick<WardrobeRow,'kind'|'clear'>>(rows:readonly T[],equipped:Pick<WardrobeEquipped,'scene'|'frame'>):T[]{
+ const ownEffect=!!luxeSignatureEffect(equipped.scene,equipped.frame);
+ return rows.filter(row=>!(ownEffect&&row.kind==='effect'&&row.clear));
+}
 /** Store one form only. The full-set command and its readback use an empty effect for the
  * complete pair, so picking the pair's own effect must save exactly that. */
 export function canonicalLuxeEffect(equipped:WardrobeEquipped):WardrobeEquipped{

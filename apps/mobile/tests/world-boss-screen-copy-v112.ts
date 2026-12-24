@@ -1,10 +1,10 @@
-/** Every text the live World Boss screen can show exists in all ten languages, and the texts other screens show about World Boss rewards do too. */
+/** Every text the live World Boss screen can show exists in every language, and the texts other screens show about World Boss rewards do too. */
 import {strict as assert} from 'node:assert';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {SUPPORTED_LANGUAGES} from '../src/i18n/languages';
 import {indonesianText} from '../src/i18n/indonesian';
-import {PT_BR_ROWS} from '../src/i18n/pt-br';
+import {packRow} from '../src/i18n/keyed-pack';
 import {WORLD_BOSS_ABILITY_IDS_TRANSLATED,worldBossAbilityName,worldBossBattleRows,worldBossBattleText,type WorldBossBattleKey} from '../src/i18n/world-boss-battle';
 import {worldBossEventRows,worldBossEventText,type WorldBossEventKey} from '../src/i18n/world-boss-event';
 import {WORLD_BOSS_LIVE_ROWS,worldBossLiveText,worldBossRegionName,worldBossRollLineText,type WorldBossLiveKey} from '../src/i18n/world-boss-live';
@@ -16,12 +16,12 @@ import {WORLD_BOSS_PHASE_MARKS} from '../src/core/world-boss-live';
 import {WORLD_BOSS_PRESENTATION} from '../src/core/world-boss-presentation';
 
 const OTHERS=SUPPORTED_LANGUAGES.filter(language=>language!=='en');
-assert.equal(SUPPORTED_LANGUAGES.length,10);
+assert.equal(SUPPORTED_LANGUAGES.length,11);
 const placeholders=(text:string)=>(text.match(/\{[a-zA-Z][a-zA-Z0-9_]*\}/g)??[]).sort().join(',');
 const source=readFileSync(join(process.cwd(),'src/screens/WorldBossScreen.tsx'),'utf8');
 
 /** True when a text has an entry of its own for this language, even if it reads like the English one. */
-const hasOwnTranslation=(language:typeof OTHERS[number],key:string)=>language==='id'?indonesianText(key)!==undefined:language==='pt'?Object.prototype.hasOwnProperty.call(PT_BR_ROWS,key):key in worldBossEventRows||key in worldBossBattleRows;
+const hasOwnTranslation=(language:typeof OTHERS[number],key:string)=>language==='id'?indonesianText(key)!==undefined:language==='pt'||language==='zh'?packRow(language,key)!==undefined:key in worldBossEventRows||key in worldBossBattleRows;
 
 // 1. The keys: every literal handed to a text helper, and every literal of a lookup table that is a catalogue key.
 const literals=new Set([...source.matchAll(/'((?:[^'\\\n]|\\.)+)'/g)].map(m=>m[1].replace(/\\'/g,"'")));
@@ -70,7 +70,7 @@ for(const language of OTHERS){
  assert.notEqual(profileSourceText(language,'World Sigil Shop'),'World Sigil Shop',language);
  assert.ok(!profileSourceText(language,'Sunscar · Permanent World Sigils reward').includes('Permanent World Sigils'),language);
 }
-assert.equal(worldBossRegionName('ru','Sunscar'),'Санскар');assert.equal(worldBossRegionName('de','Sunscar'),'Sunscar');
+assert.equal(worldBossRegionName('ru','Sunscar'),'Sunscar','regions keep their name');assert.equal(worldBossRegionName('de','Sunscar'),'Sunscar');
 assert.doesNotMatch(source,/accessibilityLabel=\{f\.classId/,'a class is spoken by its name');
 
 // 5. The bosses' moves during the fight, read from the fights themselves, and the phase marks at the server's own thresholds.

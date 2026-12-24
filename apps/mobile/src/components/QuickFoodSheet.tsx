@@ -1,3 +1,4 @@
+import {contextText} from '../i18n/context-text';
 import {unitLabel} from '../i18n/unit-labels';
 import {contentText} from '../i18n/content-text';
 import {localizedItemName} from '../i18n/starter-item-names';
@@ -151,7 +152,7 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
          <Text style={s.queueEyebrow}>{gt('BACKUP')} {index+1} {expanded?'▴':'▾'}</Text><Text style={s.foodName} numberOfLines={1}>{localizedItemName(language,food.id)}</Text><Text style={s.foodHeal}>×{quantity} · +{displayHealHp(foodHealingAmount(state,id))} {unitLabel(language,'HP')}</Text>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={gt('Up')} accessibilityState={{disabled:busy||index===0}} disabled={busy||index===0} onPress={()=>{const ids=[...queuedFoodIds];[ids[index-1],ids[index]]=[ids[index],ids[index-1]];updateQueue(ids);}} style={[s.iconAction,(busy||index===0)&&s.iconDisabled]}><EquipmentActionGlyph name="up" color={C.text}/></Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={gt('Down')} accessibilityState={{disabled:busy||index===queuedFoodIds.length-1}} disabled={busy||index===queuedFoodIds.length-1} onPress={()=>{const ids=[...queuedFoodIds];[ids[index],ids[index+1]]=[ids[index+1],ids[index]];updateQueue(ids);}} style={[s.iconAction,(busy||index===queuedFoodIds.length-1)&&s.iconDisabled]}><EquipmentActionGlyph name="down" color={C.text}/></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={contextText(language,'moveDown',gt('Down'))} accessibilityState={{disabled:busy||index===queuedFoodIds.length-1}} disabled={busy||index===queuedFoodIds.length-1} onPress={()=>{const ids=[...queuedFoodIds];[ids[index],ids[index+1]]=[ids[index+1],ids[index]];updateQueue(ids);}} style={[s.iconAction,(busy||index===queuedFoodIds.length-1)&&s.iconDisabled]}><EquipmentActionGlyph name="down" color={C.text}/></Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={gt('Remove backup')} accessibilityState={{disabled:busy}} disabled={busy} onPress={()=>{setExpandedFoodId(null);updateQueue(queuedFoodIds.filter(entry=>entry!==id));}} style={[s.iconAction,busy&&s.iconDisabled]}><EquipmentActionGlyph name="remove" color={C.bad}/></Pressable>
        </View>
        {expanded?<View style={s.inlineActions}>

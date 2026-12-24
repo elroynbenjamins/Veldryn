@@ -1,6 +1,6 @@
 import {idText} from './indonesian';
 import {gapRow} from './gap-fill';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import {useMemo} from 'react';
 import type {Language} from './languages';
 import {useGameLanguage} from './GameLanguageProvider';
@@ -124,7 +124,7 @@ export const guildBankUiRows={
 export type GuildBankUiKey=keyof typeof guildBankUiRows;
 const idx:Partial<Record<Language,number>>={de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6};
 function guildBankUiTextBase(language:Language,key:GuildBankUiKey,params:TranslationParams={}):string{
- if(language==='pt')return interpolateTranslation(portuguese(key),params);
+ if(isPackLanguage(language))return interpolateTranslation(packText(language,key),params);
  const i=idx[language];return interpolateTranslation(language==='id'?idText(key):i===undefined?key:guildBankUiRows[key][i],params);
 }
 export function useGuildBankUiText(){const language=useGameLanguage();return useMemo(()=>(key:GuildBankUiKey,params?:TranslationParams)=>guildBankUiText(language,key,params),[language]);}

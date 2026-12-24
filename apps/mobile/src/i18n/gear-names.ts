@@ -8,6 +8,7 @@ import {TYPES as RU_TYPES,THEMES as RU_THEMES,FULL as RU_FULL} from './gear-name
 import {TYPES as TR_TYPES,THEMES as TR_THEMES,FULL as TR_FULL} from './gear-names/tr';
 import {TYPES as ID_TYPES,THEMES as ID_THEMES,FULL as ID_FULL} from './gear-names/id';
 import {TYPES as PT_TYPES,THEMES as PT_THEMES,FULL as PT_FULL} from './gear-names/pt';
+import {TYPES as ZH_TYPES,THEMES as ZH_THEMES,FULL as ZH_FULL} from './gear-names/zh';
 
 /** Gear names are "<theme> <item type>": "Last Gate Ring", "Fieldborn Tower Shield". Every language has three tables:
  * TYPES, the item type as a name starts with it; THEMES, a phrase around {type} that fits every type without agreement
@@ -24,6 +25,7 @@ export const GEAR_NAME_TABLES:Readonly<Partial<Record<Language,GearNameTables>>>
  tr:{TYPES:TR_TYPES,THEMES:TR_THEMES,FULL:TR_FULL},
  id:{TYPES:ID_TYPES,THEMES:ID_THEMES,FULL:ID_FULL},
  pt:{TYPES:PT_TYPES,THEMES:PT_THEMES,FULL:PT_FULL},
+ zh:{TYPES:ZH_TYPES,THEMES:ZH_THEMES,FULL:ZH_FULL},
 };
 
 /** Every English item type. Describing words that return with many themes belong to the type ("Reinforced Quiver"),

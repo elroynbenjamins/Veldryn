@@ -23,6 +23,7 @@ import {ResourceCodexDetailSheet} from '../screens/ResourceCodexScreen';
 import {equipmentPouch} from '../core/equipment-pouch';
 import {prioritizeItemSources,prioritizeItemUses} from '../core/item-source-display';
 import {rarityMeta,rarityNameColor} from '../core/item-rarity';
+import {rollLuckLabel,rollMultiplierLabel,rollOutcomeRibbon} from '../core/equipment-roll-outcome';
 import {craftedGearInstances} from '../core/crafted-gear-instances';
 import {equipmentBonusCompactLine,equipmentBonusConfig,equipmentBonusRange} from '../core/equipment-bonus-rolls';
 import {weaponBonusCompactLine,weaponBonusConfig,weaponBonusRange} from '../core/weapon-bonus-rolls';
@@ -45,6 +46,7 @@ import {ResourceArtwork} from './ResourceArtwork';
 import {hasResourceArtwork} from '../theme/resource-assets';
 import {GemArtwork} from './GemArtwork';
 import {ItemArtwork} from './ItemArtwork';
+import {GemSocketRows} from './GemSocketRows';
 import {InventoryItemHeaderControls} from './InventoryItemHeaderControls';
 import {hasGemArtworkV1,hasRawGemArtworkV1} from '../theme/gem-assets';
 import {hasGemArtworkV2} from '../theme/gem-assets-v2';
@@ -67,7 +69,7 @@ function InspectArt({itemId,model}:{itemId:string;model:ReturnType<typeof itemIn
 export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onClose,onNavigate,actions,quickActions,disposalActions,favorite=false,locked=false,onToggleFavorite,onToggleLock}:{state:GameState;itemId:string|null;instanceId?:string|null;source?:'inventory'|'bank'|'equipment_pouch';onClose:()=>void;onNavigate?:(destination:WorkingTowardDestination)=>void;actions?:ReactNode;quickActions?:ReactNode;disposalActions?:ReactNode;favorite?:boolean;locked?:boolean;onToggleFavorite?:()=>void|Promise<unknown>;onToggleLock?:()=>void|Promise<unknown>}){
  const {gt,gl,language}=useGameplayText();
  const it=(key:keyof typeof itemDetailRows,params?:Record<string,string|number>)=>itemDetailText(language,key,params);
- const ui=(label:string)=>equipmentPouchText(language,label);
+ const ui=(label:string,params?:Record<string,string|number>)=>equipmentPouchText(language,label,params);
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{width,height,fontScale}=useWindowDimensions(),effectiveTextScale=Math.max(fontScale,state.settings.textScale??1),compactHeader=width<390||effectiveTextScale>=1.25;
  const compactGermanTitle=language==='de'&&width<=380&&Math.max(fontScale,state.settings.textScale)<=1;
   // Very narrow screens stack the footer even at normal font scale. Keep
@@ -77,6 +79,17 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
   useEffect(()=>{setDetailsOpen(false);setDisposalOpen(false);setCodexOpen(false)},[itemId,instanceId,source]);
   const model=useMemo(()=>itemId?itemInspectModel(state,itemId,instanceId,source):undefined,[state,itemId,instanceId,source]);
   const craftPath=useMemo(()=>itemId&&model?.item.type==='gear'?equipmentCraftingPath(state,itemId):undefined,[state,itemId,model?.item.type]);
+  // Where this exact copy landed among every roll its recipe can produce. Only a forged
+  // copy with a recorded quality has a place there; see craftedCopyRoll for what has none.
+  // Declared before the `!model` early return below: a hook that runs only once the
+  // sheet has an item changes the hook count between renders and crashes React.
+  const rollRibbon=useMemo(()=>{
+    const roll=model?.copyRoll;
+    if(!model||!roll||roll.luck===undefined)return undefined;
+    const ribbon=rollOutcomeRibbon(model.item.id);
+    return {lanes:ribbon.lanes,rarity:roll.rarity,total:roll.multiplier,
+      pin:(ribbon.position(roll.multiplier)*100)+'%' as `${number}%`,luck:roll.luck};
+  },[model]);
   if(!itemId||!model)return null;
   const item=model.item,rarity=model.rarity,upgrade=model.upgrade,sockets=model.sockets,gearDecision=model.gearDecision,nameColor=rarityNameColor(model.rarityId,C.dark,C.text);
   // Never show a speculative loadout delta for a nonspecific forged copy.
@@ -100,6 +113,7 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
   // can determine a historical roll range. Never use a default/current version.
   const isBonusRoll=(line:string)=>line.startsWith('Equipment roll · ')||line.startsWith('Weapon roll · ');
   const selectedCopy=item.type==='gear'&&instanceId?craftedGearInstances(state).find(copy=>copy.id===instanceId&&copy.itemId===item.id):undefined;
+  const forgedCopy=!!selectedCopy;
   const equipmentVersion=selectedCopy?.equipmentBonusRollVersion,weaponVersion=selectedCopy?.weaponBonusRollVersion;
   const armorConfig=selectedCopy&&equipmentVersion!==undefined?equipmentBonusConfig(item.id,selectedCopy.rarity,equipmentVersion):undefined;
   const weaponConfig=selectedCopy&&weaponVersion!==undefined?weaponBonusConfig(item.id,selectedCopy.rarity,weaponVersion):undefined;
@@ -130,6 +144,11 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
   const gearQuality=item.type==='gear'&&model.selectedQuality!==undefined&&Number.isFinite(model.selectedQuality)?Math.max(0,Math.min(100,model.selectedQuality)):undefined;
   const qualityColor=gearQuality===undefined?C.muted:gearQuality>=75?C.good:gearQuality>=40?C.info:C.warning;
   const gearAccent=gameplayAccentV2(C,'inventory'),gemAccent=gameplayAccentV2(C,'magic'),craftAccent=gameplayAccentV2(C,'crafting');
+ const stackSockets=width<360||effectiveTextScale>1.2;
+ // contentText returns the rarity word lowercased, which reads as a typo beside the
+ // sheet's own "Rare · Q83". Capitalise the localised word rather than the key.
+ const rarityWord=(label:string)=>{const text=contentText(language,label);
+  return text?text.charAt(0).toLocaleUpperCase(language)+text.slice(1):text;};
   const gearTier=item.type==='gear'?Number(/^T([1-9])_/.exec(item.equipmentSetId??'')?.[1]??item.equipmentTier??0):0;
   const header=<View style={[s.hero,compactHeader&&s.heroCompact]}>
           <View style={[s.artBox,{borderColor:rarity.color,backgroundColor:rarity.surface},item.type==='gear'&&{width:64,height:64,borderWidth:rarity.borderWidth}]}><InspectArt itemId={itemId} model={model}/></View>
@@ -181,6 +200,30 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
               {model.stats.hp!==0?<Stat label="HP" value={model.stats.hp}/>:null}
             </View>
           </View>:null}
+          {rollRibbon?<View style={s.statGroup} accessibilityLabel={ui('WHERE THIS ROLL LANDED')}>
+            <Text style={s.statHeading}>{ui('WHERE THIS ROLL LANDED')}</Text>
+            <View style={s.ribbonPanel}>
+              {rollRibbon.lanes.map(lane=>{
+                const mine=lane.rarity===rollRibbon.rarity;
+                const laneTone=lane.rarity==='common'?C.muted:C.dark?lane.color:rarityMeta(lane.rarity).lightTextColor;
+                return <View key={lane.rarity} style={s.ribbonLane}>
+                  <View style={s.ribbonName}>
+                    <Text numberOfLines={1} style={[s.ribbonLabel,{color:laneTone,fontWeight:mine?'800':'600'}]}>{rarityWord(lane.label)}</Text>
+                    {mine?<Text style={[s.ribbonYours,{color:C.bg,backgroundColor:laneTone}]}>{ui('Yours').toLocaleUpperCase(language)}</Text>:null}
+                  </View>
+                  <View style={s.ribbonRail}>
+                    <View style={[s.ribbonBase,{backgroundColor:C.line}]}/>
+                    {/* Each lane is what that rarity can roll, Q0 to Q100, on one shared scale. */}
+                    <View style={[s.ribbonWindow,{left:(lane.start*100)+'%' as `${number}%`,width:(Math.max(.02,lane.end-lane.start)*100)+'%' as `${number}%`,
+                      backgroundColor:laneTone,opacity:mine?1:.42}]}/>
+                    {mine?<View style={[s.ribbonPin,{left:rollRibbon.pin,backgroundColor:C.text,borderColor:C.panel2}]}/>:null}
+                  </View>
+                </View>;
+              })}
+            </View>
+            <Text style={s.note}>{ui('{multiplier} of base',{multiplier:germanPercentSpacing(language,rollMultiplierLabel(rollRibbon.total))})} · {ui('Better than {percent} of {rarity} crafts',{percent:germanPercentSpacing(language,rollLuckLabel(rollRibbon.luck)),rarity:rarityWord(rarityMeta(rollRibbon.rarity).label)})}</Text>
+            <Text style={s.note}>{ui('Rarity picks the lane. Quality picks the place along it.')}</Text>
+          </View>:null}
           {traitLine?<View style={s.statGroup}>
             <Text style={s.statHeading}>{item.type==='gear'?ui('INNATE TRAIT'):gt("TRAIT")}</Text>
             <View style={s.traitPanel}><Text style={s.traitText}>{contentText(language,traitLine)}</Text></View>
@@ -207,17 +250,32 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
           {item.type==='gear'&&source==='bank'?<Text style={s.gearSummaryNote}>{ui('Withdraw to compare & equip.')}</Text>:item.type==='gear'&&model.craftedCopies>0&&!instanceId?<Text style={s.gearSummaryHint}>{gt('Choose a specific equipment copy to compare')}</Text>:null}
           {upgrade&&upgrade.rank>0?<View style={[s.setDecision,{backgroundColor:identityTintV2(C.panel2,craftAccent,.09),borderColor:identityTintV2(C.line,craftAccent,.4)}]}><View style={s.gearSummaryHead}><Text style={[s.statHeading,{color:craftAccent}]}>{gt("UPGRADE")}</Text><Text style={s.bodyStrong}>{it('Current +{rank}',{rank:upgrade.rank})}{upgrade.maxed?' · '+gt("MAXED"):''}</Text></View></View>:null}
 
-          {sockets&&sockets.capacity>0&&<Section title={gt("SOCKETS")} accent={gemAccent}><Text style={s.body}>{it('{filled}/{capacity} filled · 1 Stat + 1 Effect',{filled:sockets.filled,capacity:sockets.capacity})}</Text>{gearDecision?.gems.length?gearDecision.gems.map(gem=><Text key={gem.id} style={s.body}>{(gem.kind==='stat'?'S ◆ ':'FX ✦ ')+socketGemTitle(language,gem.id)+' · '+contentText(language,gem.detail)}</Text>):<><Text style={s.note}>{it('Stat · {gem}',{gem:contentText(language,sockets.statGemName)||gt("Empty")})}</Text><Text style={s.note}>{it('Effect · {gem}',{gem:contentText(language,sockets.effectGemName)||gt("Empty")})}</Text></>}</Section>}
+          {sockets&&sockets.capacity>0&&<Section title={gt("SOCKETS")} accent={gemAccent}>
+            <Text style={s.note}>{it('{filled}/{capacity} filled · 1 Stat + 1 Effect',{filled:sockets.filled,capacity:sockets.capacity})}</Text>
+            {/* The same rows the Character screen shows, so a socket reads the same
+                wherever the item was opened. Read-only here: this sheet cannot socket a gem. */}
+            <GemSocketRows accent={gemAccent} stacked={stackSockets}
+              rows={(['stat','effect'] as const).map(kind=>{
+                const gem=gearDecision?.gems.find(entry=>entry.kind===kind),fallbackName=kind==='stat'?sockets.statGemName:sockets.effectGemName;
+                return gem?{kind,gemId:gem.id,name:socketGemTitle(language,gem.id),label:contentText(language,gem.detail)}
+                  :{kind,name:ui(kind==='stat'?'Stat Gem':'Effect Gem'),label:contentText(language,fallbackName)||ui('Empty')};
+              })}/>
+          </Section>}
 
           <View style={s.footerRow}><Text style={s.sell}>{it('Sell value · {gold} gold each',{gold:formatGameNumber(itemVendorSellGold(item),state.settings.numberMode,language)})}</Text>{item.classRestriction&&<Text style={s.classText}>{contentText(language,item.classRestriction.replaceAll('_',' ').toLowerCase().replace(/\b\w/g,letter=>letter.toUpperCase()))}</Text>}</View>
           {item.type==='tool'&&actions?<View style={s.foodActions}>{actions}</View>:null}
+          {/* A forged copy has no collapsed details, so what only its lines say (gathering rolls, level, salvage) is shown here. */}
+          {forgedCopy&&otherEffectLines.length>0?<View>{otherEffectLines.map((line,index)=><Text key={index} style={s.note}>{'• '+contentText(language,line)}</Text>)}</View>:null}
           {/* A gem's whole point is its effect, so it is shown before the collapsed details. */}
           {gemEffectsUpFront?<Section title={gt("WHAT IT DOES")}>{otherEffectLines.map((line,index)=><Text key={index} style={s.body}>{'• '+contentText(language,line)}</Text>)}</Section>:null}
           {resourceCodexEntryById(item.id)?<><Pressable accessibilityRole="button" accessibilityLabel={accountText(language,'Resource Codex')} accessibilityState={{expanded:codexOpen}} onPress={()=>{setCodexOpen(value=>!value);setDetailsOpen(false);}} style={s.disclosure}><Text style={s.bodyStrong}>{accountText(language,'Resource Codex')} {codexOpen?'−':'›'}</Text></Pressable>{codexOpen?<ResourceCodexDetailSheet embedded key={item.id} state={state} itemId={item.id} onClose={()=>setCodexOpen(false)} onNavigateSource={onNavigate}/>:null}</>:null}
-          {(item.type!=='gear'||!!craftPath||sources.length>0||uses.length>0||otherEffectLines.length>0)?<Pressable accessibilityRole="button" accessibilityLabel={item.type==='gear'?gt("HOW TO GET"):ui('Details & sources')} accessibilityState={{expanded:detailsOpen}} onPress={()=>{setDetailsOpen(value=>!value);setCodexOpen(false);}} style={({pressed})=>[s.disclosure,pressed&&s.pressed]}>
+          {/* A forged copy drops the "How to get" disclosure: by the time a player is holding one,
+              where it came from is the one thing they already know. Gear without a copy record
+              (dungeon, starter) and every other item type keep it. */}
+          {!forgedCopy&&(item.type!=='gear'||!!craftPath||sources.length>0||uses.length>0||otherEffectLines.length>0)?<Pressable accessibilityRole="button" accessibilityLabel={item.type==='gear'?gt("HOW TO GET"):ui('Details & sources')} accessibilityState={{expanded:detailsOpen}} onPress={()=>{setDetailsOpen(value=>!value);setCodexOpen(false);}} style={({pressed})=>[s.disclosure,pressed&&s.pressed]}>
             <Text style={s.disclosureText}>{item.type==='gear'?gt("HOW TO GET"):ui('Details & sources')}</Text><Text style={s.disclosureMark}>{detailsOpen?'−':'+'}</Text>
           </Pressable>:null}
-          {detailsOpen&&<>
+          {detailsOpen&&!forgedCopy&&<>
           {((otherEffectLines.length>0&&!gemEffectsUpFront)||companionUses.length>0||(model.craftedCopies>1&&item.type==='gear'&&!gearDecision?.alreadyEquipped))&&<Section title={gt("WHAT IT DOES")}>{model.craftedCopies>1&&item.type==='gear'&&!gearDecision?.alreadyEquipped?<Text style={s.note}>{gt("Choose a specific equipment copy to compare")}</Text>:null}{gemEffectsUpFront?null:otherEffectLines.map((line,index)=><Text key={index} style={s.body}>{'• '+contentText(language,line)}</Text>)}{companionUses.map(use=><Text key={use} style={s.body}>{'• '+contentText(language,use)}</Text>)}</Section>}
           {toolDef?<Section title={gt('GATHERING TOOL DETAILS')}>
             <StatHelpDisclosure key={itemId+':'+instanceId+':tool'} label={gt('Gathering Speed')} entries={toolHelpEntries}/>
@@ -323,6 +381,15 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
    disclosureText:{...typography.bodyStrong,color:C.text,flex:1},disclosureMark:{fontSize:18,fontWeight:'900',color:C.accent},
    quickFooter:{padding:spacing.sm,borderTopWidth:1,borderTopColor:C.line,backgroundColor:C.panelRaised,flexShrink:0},
   statGroup:{gap:4},
+  ribbonPanel:{gap:3,paddingHorizontal:spacing.sm,paddingVertical:6,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2},
+  ribbonLane:{flexDirection:'row',alignItems:'center',gap:spacing.sm,minHeight:18},
+  ribbonName:{width:114,flexDirection:'row',alignItems:'center',gap:4},
+  ribbonLabel:{...typography.caption,flexShrink:1},
+  ribbonYours:{fontSize:8,lineHeight:12,fontWeight:'900',letterSpacing:.4,paddingHorizontal:3,borderRadius:2,overflow:'hidden'},
+  ribbonRail:{flex:1,height:14,justifyContent:'center'},
+  ribbonBase:{height:2,borderRadius:1},
+  ribbonWindow:{position:'absolute',height:7,borderRadius:4},
+  ribbonPin:{position:'absolute',width:3,height:14,marginLeft:-1.5,borderRadius:2,borderWidth:1},
   statHeading:{...typography.caption,color:C.accent,fontWeight:'900',letterSpacing:.7},
   baseIconStat:{flexDirection:'row',alignItems:'center',gap:4,flexShrink:1},basePanel:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:8,paddingHorizontal:spacing.sm,paddingVertical:6,minHeight:44,justifyContent:'space-between',borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2},
   bonusPanel:{gap:3,paddingHorizontal:spacing.sm,paddingVertical:6,minHeight:44,justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2},

@@ -4,6 +4,7 @@
  * Sigil shop -> rankings, all through the real V108 rules. Nothing is saved,
  * granted or sent; leaving the screen discards the run.
  */
+import {contextText} from '../i18n/context-text';
 import {useMemo,useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -198,7 +199,7 @@ function SeasonPreview({reduceMotion}:{reduceMotion:boolean}){
    return <>
     <View style={s.tabs} accessibilityRole="tablist">
      {(['damage','season'] as const).map(id=><Pressable key={id} accessibilityRole="tab" accessibilityState={{selected:board===id}} onPress={()=>setBoard(id)} style={[s.tab,board===id&&s.tabActive]}>
-      <Text style={[s.tabText,board===id&&s.tabTextActive]}>{id==='damage'?t('Damage'):t('Season damage')}</Text></Pressable>)}
+      <Text style={[s.tabText,board===id&&s.tabTextActive]}>{id==='damage'?contextText(language,'damageDealt',t('Damage')):t('Season damage')}</Text></Pressable>)}
     </View>
     <Text style={s.small}>{board==='damage'?t('Total damage credited across your attempts.'):t('Damage added up over one rotation of the three bosses. It starts again with each rotation.')} {t('Leaderboards are for prestige; they pay no rewards.')}</Text>
     {view.top.map(line)}

@@ -11,7 +11,7 @@ export const expandedItemNamesA={
     "nl": "Gekruide Sunscar-schotel",
     "it": "Piatto speziato di Sunscar",
     "fr": "Assiette épicée de Sunscar",
-    "ru": "Пряное блюдо Санскара",
+    "ru": "Пряное блюдо Sunscar",
     "tr": "Sunscar Baharatlı Tabağı",pt:'Travessa apimentada de Sunscar'
   }),
   "basic_sword": withIndonesian({
@@ -132,7 +132,7 @@ export const expandedItemNamesA={
     "it": "Minerale di pietra del giuramento",
     "fr": "Minerai de pierre du serment",
     "ru": "Руда камня клятвы",
-    "tr": "Yemintaşı Cevheri",pt:'Minério de Oathstone'
+    "tr": "Yemintaşı Cevheri",pt:'Minério de pedra jurada'
   }),
   "CROWNWOOD_LOG": withIndonesian({
     "en": "Crownwood Log",
@@ -172,7 +172,7 @@ export const expandedItemNamesA={
     "it": "Lingotto di pietra del giuramento",
     "fr": "Lingot de pierre du serment",
     "ru": "Слиток камня клятвы",
-    "tr": "Yemintaşı Külçesi",pt:'Lingote de Oathstone'
+    "tr": "Yemintaşı Külçesi",pt:'Lingote de pedra jurada'
   }),
   "REINFORCED_FITTING": withIndonesian({
     "en": "Reinforced Fitting",
@@ -239,8 +239,8 @@ export const expandedItemNamesA={
     "de": "Bernsteinglas",
     "es": "Cristal ámbar",
     "nl": "Amberglas",
-    "it": "Vetro ambrato",
-    "fr": "Verre ambré",
+    "it": "Vetro d’ambra",
+    "fr": "Verre d’ambre",
     "ru": "Янтарное стекло",
     "tr": "Kehribar Camı",pt:'Vidro-âmbar'
   }),
@@ -318,7 +318,7 @@ export const expandedItemNamesA={
     "en": "Mirage Bloom",
     "de": "Trugbildblüte",
     "es": "Flor del espejismo",
-    "nl": "Luchtspiegelingsbloem",
+    "nl": "Drogbeeldbloem",
     "it": "Fiore del miraggio",
     "fr": "Fleur du mirage",
     "ru": "Цветок миража",

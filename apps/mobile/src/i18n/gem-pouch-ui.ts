@@ -1,5 +1,5 @@
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import type {Language} from './languages';
 import {SUPPORTED_LANGUAGES} from './languages';
 import {fillGap,interpolateTranslation,type TranslationParams} from './translator';
@@ -424,10 +424,10 @@ export const gemPouchUiRows={
   ],
   "Convert 1× {name} into Gem Dust? This cannot be undone.": [
     "1× {name} in Edelsteinstaub umwandeln? Dies ist endgültig.",
-    "¿Convertir 1× {name} en polvo de gema? No se puede deshacer.",
+    "¿Convertir 1× {name} en polvo de gemas? No se puede deshacer.",
     "1× {name} omzetten in edelsteenstof? Dit is onomkeerbaar.",
-    "Convertire 1× {name} in polvere di gemma? Operazione irreversibile.",
-    "Convertir 1× {name} en poussière de gemme ? Action irréversible.",
+    "Convertire 1× {name} in polvere di gemme? Operazione irreversibile.",
+    "Convertir 1× {name} en poussière de gemmes ? Action irréversible.",
     "Превратить 1× {name} в самоцветную пыль? Отменить нельзя.",
     "1× {name} mücevher tozuna dönüştürülsün mü? Geri alınamaz."
   ],
@@ -496,7 +496,7 @@ export const gemPouchUiRows={
   "Dismantle ×{count}": ["Zerlegen ×{count}","Desmantelar ×{count}","Ontmantelen ×{count}","Smantella ×{count}","Démonter ×{count}","Разобрать ×{count}","Parçala ×{count}"],
   "Dismantle {count} gems?": ["{count} Edelsteine zerlegen?","¿Desmantelar {count} gemas?","{count} edelstenen ontmantelen?","Smantellare {count} gemme?","Démonter {count} gemmes ?","Разобрать самоцветы: {count}?","{count} taş parçalansın mı?"],
   "Dismantle {count}": ["{count} zerlegen","Desmantelar {count}","{count} ontmantelen","Smantella {count}","Démonter {count}","Разобрать {count}","{count} tane parçala"],
-  "Convert {count}× {name} into Gem Dust? This cannot be undone.": ["{count}× {name} in Edelsteinstaub umwandeln? Dies ist endgültig.","¿Convertir {count}× {name} en polvo de gema? No se puede deshacer.","{count}× {name} omzetten in edelsteenstof? Dit is onomkeerbaar.","Convertire {count}× {name} in polvere di gemma? Operazione irreversibile.","Convertir {count}× {name} en poussière de gemme ? Action irréversible.","Превратить {count}× {name} в самоцветную пыль? Отменить нельзя.","{count}× {name} mücevher tozuna dönüştürülsün mü? Geri alınamaz."],
+  "Convert {count}× {name} into Gem Dust? This cannot be undone.": ["{count}× {name} in Edelsteinstaub umwandeln? Dies ist endgültig.","¿Convertir {count}× {name} en polvo de gemas? No se puede deshacer.","{count}× {name} omzetten in edelsteenstof? Dit is onomkeerbaar.","Convertire {count}× {name} in polvere di gemme? Operazione irreversibile.","Convertir {count}× {name} en poussière de gemmes ? Action irréversible.","Превратить {count}× {name} в самоцветную пыль? Отменить нельзя.","{count}× {name} mücevher tozuna dönüştürülsün mü? Geri alınamaz."],
   "Unrefined — refine before socketing.": ["Unveredelt – vor dem Einsetzen veredeln.","Sin refinar: refínala antes de engastarla.","Onverfijnd – verfijn vóór het inzetten.","Grezza: raffinala prima di incastonarla.","Brute : raffinez-la avant de la sertir.","Не обработан — обработайте перед вставкой.","İşlenmemiş — yuvaya takmadan önce işle."],
   "Enchanting Lv {level} required": ["Verzaubern St. {level} erforderlich","Requiere Encantamiento niv. {level}","Betoveren niv. {level} vereist","Richiede Incantesimi liv. {level}","Enchantement niveau {level} requis","Нужно Зачарование ур. {level}","Büyüleme Sv. {level} gerekli"],
   "Unfavorite and unlock first.": ["Entferne zuerst Favorit und Sperre.","Quita primero Favorito y Bloqueo.","Verwijder eerst Favoriet en Vergrendeling.","Rimuovi prima Preferito e Blocco.","Retirez d'abord Favori et Verrou.","Сначала снимите отметки Избранное и Блокировка.","Önce Favori ve Kilit'i kaldır."],
@@ -510,7 +510,7 @@ export const gemPouchUiRows={
   "Convert {count} gems · Free · 100% success": ["{count} Edelsteine umwandeln · Kostenlos · 100 % Erfolg","Convertir {count} gemas · Gratis · 100 % de éxito","{count} edelstenen omzetten · Gratis · 100% succes","Converti {count} gemme · Gratis · 100% di successo","Convertir {count} gemmes · Gratuit · 100 % de réussite","Преобразовать самоцветы: {count} · Бесплатно · Успех 100%","{count} taşı dönüştür · Ücretsiz · %100 başarı"],
   "Converted gems use the usual gem storage. No gold or XP is exchanged.": ["Umgewandelte Edelsteine nutzen den üblichen Edelsteinspeicher. Es werden weder Gold noch EP getauscht.","Las gemas convertidas usan el almacenamiento habitual de gemas. No se intercambia oro ni EXP.","Omgezette edelstenen gebruiken de gewone edelsteenopslag. Er wordt geen goud of XP uitgewisseld.","Le gemme convertite usano il normale deposito delle gemme. Non vengono scambiati oro o XP.","Les gemmes converties utilisent le stockage habituel des gemmes. Aucun or ni XP n'est échangé.","Преобразованные самоцветы хранятся как обычно. Золото и опыт не меняются.","Dönüştürülen taşlar olağan taş deposunu kullanır. Altın veya XP alınıp verilmez."],
   "Dismantle eligible · {count}": ["Geeignete zerlegen · {count}","Desmantelar aptas · {count}","Geschikte ontmantelen · {count}","Smantella idonee · {count}","Démonter les éligibles · {count}","Разобрать подходящие · {count}","Uygunları parçala · {count}"],
-  "Dismantle {count} gem stacks into {dust} Gem Dust? Materials go to Inventory or Bank.": ["{count} Edelsteinstapel in {dust} Edelsteinstaub zerlegen? Materialien gehen ins Inventar oder in die Bank.","¿Desmantelar {count} montones de gemas en {dust} de polvo de gema? Los materiales van al inventario o al banco.","{count} edelsteenstapels ontmantelen tot {dust} edelsteenstof? Materialen gaan naar de inventaris of de bank.","Smantellare {count} pile di gemme in {dust} di polvere di gemma? I materiali vanno nell'inventario o in banca.","Démonter {count} piles de gemmes en {dust} de poussière de gemme ? Les matériaux vont dans l'inventaire ou la banque.","Разобрать стопки самоцветов ({count}) на самоцветную пыль ({dust})? Материалы попадут в инвентарь или банк.","{count} taş yığını {dust} mücevher tozuna parçalansın mı? Malzemeler Envanter'e veya Banka'ya gider."],
+  "Dismantle {count} gem stacks into {dust} Gem Dust? Materials go to Inventory or Bank.": ["{count} Edelsteinstapel in {dust} Edelsteinstaub zerlegen? Materialien gehen ins Inventar oder in die Bank.","¿Desmantelar {count} montones de gemas en {dust} de polvo de gemas? Los materiales van al inventario o al banco.","{count} edelsteenstapels ontmantelen tot {dust} edelsteenstof? Materialen gaan naar de inventaris of de bank.","Smantellare {count} pile di gemme in {dust} di polvere di gemme? I materiali vanno nell'inventario o in banca.","Démonter {count} piles de gemmes en {dust} de poussière de gemmes ? Les matériaux vont dans l'inventaire ou la banque.","Разобрать стопки самоцветов ({count}) на самоцветную пыль ({dust})? Материалы попадут в инвентарь или банк.","{count} taş yığını {dust} mücevher tozuna parçalansın mı? Malzemeler Envanter'e veya Banka'ya gider."],
   "Done selecting": ["Auswahl beenden","Terminar selección","Selectie afronden","Termina selezione","Terminer la sélection","Завершить выбор","Seçimi bitir"],
   "Free, 1:1 conversion. Grade and raw/refined status stay the same. Equipped gems are not converted. Conversion is permanent.": ["Kostenlose 1:1-Umwandlung. Grad und Status (unveredelt/veredelt) bleiben gleich. Ausgerüstete Edelsteine werden nicht umgewandelt. Die Umwandlung ist endgültig.","Conversión gratuita 1:1. El grado y el estado (sin refinar/refinada) no cambian. Las gemas equipadas no se convierten. La conversión es permanente.","Gratis 1:1-omzetting. Graad en status (onverfijnd/verfijnd) blijven gelijk. Uitgeruste edelstenen worden niet omgezet. De omzetting is definitief.","Conversione gratuita 1:1. Grado e stato (grezza/raffinata) restano invariati. Le gemme equipaggiate non vengono convertite. La conversione è permanente.","Conversion gratuite 1:1. Le grade et l'état (brute/raffinée) restent identiques. Les gemmes équipées ne sont pas converties. La conversion est définitive.","Бесплатное преобразование 1:1. Ранг и состояние (необработанный/обработанный) сохраняются. Надетые самоцветы не преобразуются. Отменить нельзя.","Ücretsiz, 1:1 dönüştürme. Derece ve işlenmiş/işlenmemiş durumu aynı kalır. Kuşanılan taşlar dönüştürülmez. Dönüştürme kalıcıdır."],
   "Pouch slots: {before} → {after}": ["Beutelplätze: {before} → {after}","Espacios de la bolsa: {before} → {after}","Buidelvakken: {before} → {after}","Slot della sacca: {before} → {after}","Emplacements de la bourse : {before} → {after}","Ячейки мешочка: {before} → {after}","Kese yuvaları: {before} → {after}"],
@@ -530,7 +530,7 @@ export const gemPouchUiRows={
 } as const satisfies Record<string,SevenLanguages>;
 function gemPouchTextBase(language:Language,source:string,params:TranslationParams={}):string{
  if(language==='id')return interpolateTranslation(idText(source),params);
- if(language==='pt')return interpolateTranslation(portuguese(source),params);
+ if(isPackLanguage(language))return interpolateTranslation(packText(language,source),params);
  const index=SUPPORTED_LANGUAGES.indexOf(language)-1;
  const row=Object.prototype.hasOwnProperty.call(gemPouchUiRows,source)?gemPouchUiRows[source as keyof typeof gemPouchUiRows]:undefined;
  return interpolateTranslation(index>=0&&row?row[index]:source,params);

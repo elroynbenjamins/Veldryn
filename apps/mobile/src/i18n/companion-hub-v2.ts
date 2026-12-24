@@ -1,6 +1,6 @@
 import {fillGap} from './translator';
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import type {Language} from './languages';
 
 /** Copy for the 2.0 companion hub. English is the key; each row lists
@@ -66,8 +66,8 @@ export type CompanionHubKey=keyof typeof rows;
 const order:readonly Exclude<Language,'en'>[]=['de','es','nl','it','fr','ru','tr'];
 
 function companionHubTextBase(language:Language,key:CompanionHubKey,values:Record<string,string|number>={}){
- const index=language==='en'||language==='pt'?-1:order.indexOf(language);
- const template:string=language==='id'?idText(key):language==='pt'?portuguese(key):index<0?key:rows[key][index]??key;
+ const index=language==='en'||isPackLanguage(language)?-1:order.indexOf(language);
+ const template:string=language==='id'?idText(key):isPackLanguage(language)?packText(language,key):index<0?key:rows[key][index]??key;
  return template.replace(/\{(\w+)\}/g,(match,name:string)=>values[name]===undefined?match:String(values[name]));
 }
 

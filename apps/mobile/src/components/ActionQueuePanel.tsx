@@ -1,3 +1,4 @@
+import {timeUnits} from '../i18n/duration-format';
 import {useGameplayText} from '../i18n/gameplay';
 import {useMemo,useState} from 'react';
 import {Keyboard,Pressable,StyleSheet,Text,TextInput,View,useWindowDimensions} from 'react-native';
@@ -19,7 +20,7 @@ export function ActionQueuePanel({state,onRemove,onMove,onClear,onStartNext,onAd
  const canResume=!!state.character?.activityQueueCombatRecovery&&state.activity?.kind!=='combat'&&state.activity?.queueGoalCompletedAtMs!==undefined&&queue[0]?.kind==='combat';
  const progress=currentQueueProgressLabel(state),estimate=estimateActivityQueue(state);
  const active=state.activity;
- const handoffOptions:Array<{label:string;goal:ActivityQueueGoal}>=[4,6,8].map(hours=>({label:hours+'h',goal:{kind:'duration_seconds',value:hours*3600}}));
+ const handoffOptions:Array<{label:string;goal:ActivityQueueGoal}>=[4,6,8].map(hours=>({label:timeUnits(language,hours+'h'),goal:{kind:'duration_seconds',value:hours*3600}}));
  // Custom stop: any duration the queue goal rules accept (0.01–30 hours); invalid input simply leaves Save disabled.
  const setCustomHandoff=(text:string)=>{const value=text.replace(',','.'),hours=Number(value),goal=value.trim()!==''&&Number.isFinite(hours)&&hours>=.01?normalizeActivityQueueGoal({kind:'duration_seconds',value:Math.round(hours*3600)}):undefined;setCustomHours(value);setSelectedHandoff(active&&goal?{targetId:active.targetId,goal}:null);};
  const handoffIssue=selectedHandoff?currentActivityHandoffGoalIssue(state,selectedHandoff.targetId,selectedHandoff.goal):undefined;
@@ -58,7 +59,7 @@ export function ActionQueuePanel({state,onRemove,onMove,onClear,onStartNext,onAd
   {queue.map((entry,index)=>{const readiness=queuedActivityReadiness(state,entry),label=gl(activityQueueLabel(entry)),region=activityQueueRegion(entry);return <View key={`${index}:${entry.kind}:${entry.targetId}`} style={[s.row,managing&&stackRows&&s.rowStack]}>
    <View style={s.rowInfo}><View style={s.index}><Text style={s.indexText}>{index+1}</Text></View>
     <View style={s.flex}><Text style={s.name}>{label}</Text>
-     <Text style={readiness.ready?s.readyMeta:s.blockedMeta}>{entry.kind==='combat'?gt("Hunt"):entry.kind==='gathering'?gt("Gathering"):gl(entry.kind)}{index===0?' · '+gt('next'):''}{region?' · '+region.name:''} · {readiness.ready?gt("Ready"):gl(readiness.blocker)||gt("Blocked")}</Text>{estimate.entrySeconds[index]!==undefined?<Text style={s.meta}>{gt('Work remaining')}: ~{formatBalanceDuration(estimate.entrySeconds[index])}</Text>:null}
+     <Text style={readiness.ready?s.readyMeta:s.blockedMeta}>{entry.kind==='combat'?gt("Hunt"):entry.kind==='gathering'?gt("Gathering"):gl(entry.kind)}{index===0?' · '+gt('next'):''}{region?' · '+region.name:''} · {readiness.ready?gt("Ready"):gl(readiness.blocker)||gt("Blocked")}</Text>{estimate.entrySeconds[index]!==undefined?<Text style={s.meta}>{gt('Work remaining')}: {timeUnits(language,'~'+formatBalanceDuration(estimate.entrySeconds[index]))}</Text>:null}
     </View>
    </View>
    {managing?<View style={[s.controls,stackRows&&s.controlsStack]}>
@@ -67,7 +68,7 @@ export function ActionQueuePanel({state,onRemove,onMove,onClear,onStartNext,onAd
     <View style={[s.remove,stackRows&&s.removeStack]}><GameButton compact style={{minWidth:44,minHeight:44,paddingHorizontal:4}} title={gt("Remove")} icon={<EquipmentActionGlyph name="remove" color={C.bad}/>} tone="secondary" onPress={()=>onRemove(index)}/></View>
    </View>:null}
   </View>})}
-  <View style={s.estimate}><View style={s.estimateRow}><Text style={[s.sub,s.flex]}>{gt('Estimated queue completion')}</Text><Text style={s.name}>{estimate.totalSeconds!==undefined?'~'+formatBalanceDuration(estimate.totalSeconds):gt(estimate.manualHandoff?'No automatic handoff':'Estimate unavailable')}</Text></View>{estimate.totalSeconds!==undefined&&estimate.conditional?<Text style={s.sub}>{gt('Estimate assumes goals are reachable and supplies remain available.')}</Text>:null}</View>
+  <View style={s.estimate}><View style={s.estimateRow}><Text style={[s.sub,s.flex]}>{gt('Estimated queue completion')}</Text><Text style={s.name}>{estimate.totalSeconds!==undefined?timeUnits(language,'~'+formatBalanceDuration(estimate.totalSeconds)):gt(estimate.manualHandoff?'No automatic handoff':'Estimate unavailable')}</Text></View>{estimate.totalSeconds!==undefined&&estimate.conditional?<Text style={s.sub}>{gt('Estimate assumes goals are reachable and supplies remain available.')}</Text>:null}</View>
   {!state.activity&&!handoff.nextReady&&handoff.nextBlocker?<View style={s.blocked}><Text style={s.blockedTitle}>{gt("NEXT ACTION BLOCKED")}</Text><Text style={s.blocker}>{gl(handoff.nextBlocker)}</Text></View>:null}
   {staleGoal?<Text style={s.blocker}>{gt('This goal was already reached. Remove it and add the activity again with a higher target or a time goal.')}</Text>:null}
   {onResolve&&nextStep&&!handoff.nextReady?<GameButton compact title={nextStep.label} tone="secondary" onPress={()=>onResolve(nextStep.destination)}/>:null}

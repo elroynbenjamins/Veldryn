@@ -1,6 +1,6 @@
 import {SUPPORTED_LANGUAGES,type Language} from './languages';
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import {interpolateTranslation} from './translator';
 import type {ContextualNudge} from '../core/onboarding';
 
@@ -35,7 +35,7 @@ export const worldNudgeRows:Readonly<Record<string,SevenLanguages>>={
 export function worldNudgeText(language:Language,nudge:ContextualNudge):string{
  const source=nudge.source??nudge.message,params=nudge.params??{};
  if(language==='id')return interpolateTranslation(idText(source),params);
- if(language==='pt')return interpolateTranslation(portuguese(source),params);
+ if(isPackLanguage(language))return interpolateTranslation(packText(language,source),params);
  const translated=worldNudgeRows[source]?.[SUPPORTED_LANGUAGES.indexOf(language)-1];
  return translated?interpolateTranslation(translated,params):nudge.message;
 }

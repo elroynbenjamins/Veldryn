@@ -89,7 +89,7 @@ export const RUSSIAN_ACCOUNT_ROWS = {
   "Story reward ready": "Сюжетная награда готова",
   "STORY REWARD READY": "СЮЖЕТНАЯ НАГРАДА ГОТОВА",
   "{count} story rewards ready": "Готово сюжетных наград: {count}",
-  "Claim completed Asterfall chapters to unlock the next story beat.": "Заберите награды за главы Астерфолла, чтобы открыть продолжение сюжета.",
+  "Claim completed Asterfall chapters to unlock the next story beat.": "Заберите награды за главы Asterfall, чтобы открыть продолжение сюжета.",
   "CLAIM COMPLETED ASTERFALL CHAPTERS TO UNLOCK THE NEXT STORY BEAT.": "ЗАБЕРИТЕ НАГРАДЫ ЗА ГЛАВЫ АСТЕРФОЛЛА, ЧТОБЫ ОТКРЫТЬ ПРОДОЛЖЕНИЕ СЮЖЕТА.",
   "Open Journal": "Открыть журнал",
   "OPEN JOURNAL": "ОТКРЫТЬ ЖУРНАЛ",

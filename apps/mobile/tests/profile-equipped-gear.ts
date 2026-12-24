@@ -2,7 +2,10 @@ import {hasGemArtworkV2,gemVisualIdentityV2} from '../src/theme/gem-assets-v2';
 import {profileGearArtworkSize,PROFILE_WEAPON_ARTWORK_SCALE,profileWeaponArtworkScale} from '../src/core/equipment-artwork-layout';
 import {enhancedGearStatsAtRank} from '../src/core/equipment-enhancement';
 import {createCharacter,newGame} from '../src/core/game';
-import {localProfileGear,normalizeProfileGear,PROFILE_GEAR_SLOTS,profileGearColumnCount,profileItemStats,profileItemSockets,profileBonusPercent} from '../src/core/profile-equipped-gear';
+import {craftedGearInstances,draftCraftedGearInstance} from '../src/core/crafted-gear-instances';
+import {isWeaponBonusRollVersion,WEAPON_BONUS_ROLL_VERSION} from '../src/core/weapon-bonus-rolls';
+import {EQUIPMENT_BONUS_ROLL_VERSION,isEquipmentBonusRollVersion} from '../src/core/equipment-bonus-rolls';
+import {localProfileGear,normalizeProfileGear,profileBonusRollDetails,PROFILE_GEAR_SLOTS,profileGearColumnCount,profileItemStats,profileItemSockets,profileBonusPercent} from '../src/core/profile-equipped-gear';
 
 function ok(value:unknown,message:string){if(!value)throw new Error(message)}
 function equal(actual:unknown,expected:unknown,message:string){
@@ -93,6 +96,28 @@ equal(otherGear.length,1,'selected inactive character gets own loadout');
 equal(otherGear[0].slot,'ring','selected inactive character does not leak active gear');
 equal(otherGear[0].rarity,undefined,'no other character instance rarity inherited');
 equal(localProfileGear(state,'unknown-character').length,0,'unknown selected character cannot fall back to active one');
+
+// A freshly forged copy must show its rolled bonuses on the own profile and on another player's.
+for(const [slot,itemId] of [['weapon','EQ2_WEAPON_T1_IRONWARDEN'],['weapon','EQ2_WEAPON_T3_IRONWARDEN'],['chest','EQ2_FIELDBORN_GUARD_CHEST']] as const)
+ for(const roll of [.5,.1,.004]){
+  const copy=draftCraftedGearInstance({itemId,ownerCharacterId:activeId,jobId:'profile-'+roll,createdAtMs:1,roll});
+  const minted=slot==='weapon'?copy.weaponBonuses:copy.equipmentBonuses;
+  ok(minted?.length,itemId+' must mint a rolled bonus for this check to mean anything');
+  const saved=craftedGearInstances({...state,account:{...state.account,craftedGearInstances:[copy]}})[0];
+  equal(JSON.stringify(slot==='weapon'?saved.weaponBonuses:saved.equipmentBonuses),JSON.stringify(minted),itemId+' rolls survive loading the save');
+  const local=localProfileGear({...state,character:{...state.character,equipment:{[slot]:itemId},equipmentInstanceIds:{[slot]:copy.id}},account:{...state.account,craftedGearInstances:[copy]}})[0];
+  const server=normalizeProfileGear([{slot,itemId,rarity:copy.rarity,quality:copy.quality,rank:0,inspectionKnown:true,
+   weaponBonuses:copy.weaponBonuses??null,weaponBonusRollVersion:copy.weaponBonusRollVersion??null,
+   equipmentBonuses:copy.equipmentBonuses??null,equipmentBonusRollVersion:copy.equipmentBonusRollVersion??null}])![0];
+  for(const [view,gear] of [['own profile',local],['other profile',server]] as const){
+   equal(JSON.stringify(gear?.bonuses),JSON.stringify(minted),itemId+' on the '+view+' shows exactly the minted bonuses');
+   ok(profileBonusRollDetails(gear).every(row=>row.range&&row.rollQuality),itemId+' on the '+view+' grades each bonus in its range');
+  }
+ }
+for(const [accepts,current] of [[isWeaponBonusRollVersion,WEAPON_BONUS_ROLL_VERSION],[isEquipmentBonusRollVersion,EQUIPMENT_BONUS_ROLL_VERSION]] as const){
+ for(let version=1;version<=current;version++)ok(accepts(version),'stored version '+version+' stays readable');
+ for(const bad of [0,-1,1.5,current+1,NaN,'11',null,undefined])ok(!accepts(bad),'unknown version '+String(bad)+' fails closed');
+}
 
 // Native gems do not expose legacy gemStat/gemPercent fields.
 const nativeSocket=(statGemId:string,statGemRollPercent?:number,effectGemId?:string,effectGemRollPercent?:number)=>

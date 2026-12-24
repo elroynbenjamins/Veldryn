@@ -1,15 +1,17 @@
 import {EQ2_GEAR_RECIPES} from '../content/equipment-v2-items';
 import {sharedOffhandBonusConfig,equipmentBonusRange,equipmentBonusConfig,equipmentBonusMintVersion} from './equipment-bonus-rolls';
+import {EQ2_RARITY_ROLLS,forgeOdds} from './crafted-gear-rarity';
 import {weaponBonusConfig,weaponBonusRange,WEAPON_BONUS_ROLL_VERSION,WEAPON_BONUS_LABELS,type WeaponBonusStat} from './weapon-bonus-rolls';
 import type {ClassId,GameState,GearSlot} from './types';
 import type {LaunchProfessionV2} from '../content/equipment-v2-launch-preview-types';
 import {workshopProfileV2,workshopStatsV2} from './equipment-v2-base-stats';
 export {workshopProfileV2,workshopStatsV2} from './equipment-v2-base-stats';
+import {itemDef} from '../content/items';
 import {eq2SetByCatalogueId} from '../content/equipment-v2-sets';
 import {EQ2_RARE_SET_MATERIAL,eq2BlueprintKnowledgeId,eq2RareSetRecipe,isEq2LivePiece,isEq2RareSet} from '../content/equipment-v2-ids';
 import {
  EQUIPMENT_V2_RARITIES,
- type EquipmentV2Affix,type EquipmentV2BaseStats,type EquipmentV2Profile,
+ equipmentV2QualityMultiplier,type EquipmentV2Affix,type EquipmentV2BaseStats,type EquipmentV2Profile,
 } from './equipment-crafting-v2-foundation';
 import {defaultLaunchPreviewFiltersV2,launchMaterialV2,launchPreviewItemsV2,type LaunchPreviewPieceV2} from './equipment-launch-preview-v2';
 
@@ -103,6 +105,15 @@ export function workshopPieceV2(pieceId:string,classId?:ClassId,allClasses=false
 
 /** Display name of the rare hunt drop a rare set of this tier needs, if the tier has rare sets. */
 export function workshopRareMaterialV2(tier:number){const m=EQ2_RARE_SET_MATERIAL[tier];return m?{...m,name:readable(m.itemId)}:null;}
+/** What a Common craft of this quality really carries: the live item's own base stats, which the
+ * catalogue rounds to whole numbers, times quality. The unrounded budget (workshopStatsV2) reads up
+ * to 12% off on low-tier pieces, so it only stands in for a piece without a live item. */
+export function workshopCraftStatsV2(piece:WorkshopPieceV2,quality:number):EquipmentV2BaseStats{
+ try{
+  const item=itemDef(piece.id),m=equipmentV2QualityMultiplier(quality);
+  return {attack:(item.attack??0)*m,defense:(item.defense??0)*m,hp:(item.hp??0)*m};
+ }catch{return workshopStatsV2(piece,quality);}
+}
 export function workshopSumStatsV2(list:readonly EquipmentV2BaseStats[]):EquipmentV2BaseStats{
  return list.reduce((a,b)=>({attack:a.attack+b.attack,defense:a.defense+b.defense,hp:a.hp+b.hp}),{attack:0,defense:0,hp:0});
 }
@@ -159,9 +170,12 @@ export function workshopBonusStatsV2(piece:WorkshopPieceV2){
 
 /** P(quality ≥ q) for Q = floor(u^1.25 × 101), capped at 100. */
 export function workshopQualityChanceV2(q:number){return q<=0?1:q>100?0:1-Math.pow(q/101,.8);}
-export function workshopOddsV2(){
- return {rarities:EQUIPMENT_V2_RARITIES.map(r=>({rarity:r.rarity,chance:r.chance})),
-  rareOrBetter:EQUIPMENT_V2_RARITIES.filter(r=>!['common','uncommon'].includes(r.rarity)).reduce((n,r)=>n+r.chance,0),
+/** Rarity chances of a Workshop craft at the crafter's Forge rarity bonus, from the table the Forge mints with. */
+export function workshopOddsV2(forgeRarityBonusPercent=0){
+ const odds=forgeOdds(forgeRarityBonusPercent,EQ2_RARITY_ROLLS);
+ const rarities=EQUIPMENT_V2_RARITIES.map(r=>({rarity:r.rarity,chance:odds.find(o=>o.rarity===r.rarity)!.chance}));
+ return {rarities,
+  rareOrBetter:rarities.filter(r=>!['common','uncommon'].includes(r.rarity)).reduce((n,r)=>n+r.chance,0),
   goodOrBetter:workshopQualityChanceV2(75)};
 }
 

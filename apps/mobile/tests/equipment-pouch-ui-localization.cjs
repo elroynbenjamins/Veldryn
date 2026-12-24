@@ -9,12 +9,13 @@ const {SUPPORTED_LANGUAGES:ALL_LANGUAGES}=require('../src/i18n/languages.ts'),SU
 const {equipmentPouchUiRows,equipmentPouchText}=require('../src/i18n/equipment-pouch-ui.ts');
 const {gemPouchUiRows,gemPouchText}=require('../src/i18n/gem-pouch-ui.ts');
 const languages=['en','de','es','nl','it','fr','ru','tr'];
-assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'),languages);
+assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'&&l!=='zh'),languages);
 const keys=Object.keys(equipmentPouchUiRows);
 // Original 104 labels, seven stat-first inspector labels, three compare/swap labels
-// and eight comparison-screen labels (header, carry-over heading, tallies, unchanged count, downgrade confirm).
-assert.equal(keys.length,128,'all Equipment Pouch and equipment-inspection labels, actions, selection metrics and eligibility reasons');
-const params={attack:120,defense:80,hp:500,power:'2,300',used:5,capacity:30,character:'PLAYER-NAME',count:7,gold:'15,000',quality:72,slot:'SLOT',name:'DUST'};
+// eight comparison-screen labels (header, carry-over heading, tallies, unchanged count, downgrade confirm)
+// and eight roll-ribbon and gem-socket labels on the inspect sheet.
+assert.equal(keys.length,136,'all Equipment Pouch and equipment-inspection labels, actions, selection metrics and eligibility reasons');
+const params={attack:120,defense:80,hp:500,power:'2,300',used:5,capacity:30,character:'PLAYER-NAME',count:7,gold:'15,000',quality:72,slot:'SLOT',name:'DUST',percent:'83%',multiplier:'×1.49',rarity:'RARITY'};
 const tokens=s=>[...s.matchAll(/\{([A-Za-z][A-Za-z0-9_]*)\}/g)].map(m=>m[1]).sort();
 for(const key of keys){
  assert.equal(equipmentPouchText('en',key),key,'canonical English text preserved '+key);

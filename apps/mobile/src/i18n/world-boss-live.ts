@@ -1,3 +1,4 @@
+import {packText} from './keyed-pack';
 import type {Language} from './languages';
 import {interpolateTranslation,type TranslationParams} from './translator';
 /**
@@ -32,22 +33,21 @@ const ROWS={
  // Where a profile reward comes from.
  'World Sigil Shop':{de:'Weltboss-Siegelladen',es:'Tienda de sellos del jefe mundial',nl:'Zegelwinkel van de wereldbaas',it:'Negozio dei sigilli del boss mondiale',fr:'Boutique des sceaux du boss mondial',ru:'Лавка печатей мирового босса',tr:'Dünya Patronu Mühür Dükkânı',id:'Toko Sigil World Boss',pt:'Loja de Sigilos do Chefe Mundial'},
  'Permanent World Sigils reward':{de:'Dauerhafte Belohnung für Siegel',es:'Recompensa permanente por sellos',nl:'Blijvende beloning voor zegels',it:'Ricompensa permanente per sigilli',fr:'Récompense permanente contre des sceaux',ru:'Постоянная награда за печати',tr:'Mühürlerle alınan kalıcı ödül',id:'Hadiah permanen dari Sigil',pt:'Recompensa permanente por Sigilos'},
-} as const satisfies Record<string,Record<Exclude<Language,'en'>,string>>;
+} as const satisfies Record<string,Record<Exclude<Language,'en'|'zh'>,string>>;
 export type WorldBossLiveKey=keyof typeof ROWS;
-export const WORLD_BOSS_LIVE_ROWS:Readonly<Record<WorldBossLiveKey,Readonly<Record<Exclude<Language,'en'>,string>>>>=ROWS;
+export const WORLD_BOSS_LIVE_ROWS:Readonly<Record<WorldBossLiveKey,Readonly<Record<Exclude<Language,'en'|'zh'>,string>>>>=ROWS;
 export function worldBossLiveText(language:Language,key:WorldBossLiveKey,params:TranslationParams={}):string{
- return interpolateTranslation(language==='en'?key:ROWS[key][language],params);
+ return interpolateTranslation(language==='en'?key:language==='zh'?packText(language,key):ROWS[key][language],params);
 }
-const REGION_RU:Readonly<Record<string,string>>={Asterfall:'Астерфолл',Sunscar:'Санскар',Frostmarch:'Фростмарш'};
-export const worldBossRegionName=(language:Language,region:string):string=>language==='ru'?REGION_RU[region]??region:region;
+export const worldBossRegionName=(_language:Language,region:string):string=>region;
 
 const ROLL:Readonly<Record<string,WorldBossLiveKey>>={speed:'Gathering speed +{percent}% ({skill})','rare find':'Rare find chance +{percent}% ({skill})',XP:'Skill XP +{percent}% ({skill})'};
 /** One line of `worldBossGatheringRollLines` in the player's language, or null when the text is not one of them. */
 export function worldBossRollLineText(language:Language,line:string):string|null{
  const match=/^(?:Gathering roll · )?(Woodcutting|Mining|Fishing) (speed|rare find|XP) \+([\d.]+)%$/.exec(line);
  if(!match)return null;
- // Every language but English writes a decimal comma.
- const percent=language==='en'?match[3]:match[3].replace('.',',');
+ // English and Chinese write a decimal point, every other language a comma.
+ const percent=language==='en'||language==='zh'?match[3]:match[3].replace('.',',');
  return worldBossLiveText(language,ROLL[match[2]],{percent,skill:worldBossLiveText(language,match[1] as WorldBossLiveKey)});
 }
 /** The two authored texts of a World Boss profile reward, or null when the text is something else. */

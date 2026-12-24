@@ -24,7 +24,7 @@ import {BASE_PROFILE_BACKGROUNDS} from '../../core/profile-cosmetics';
 import {petArtSource} from '../../theme/pet-art';
 import {useAuthSession} from '../../online/AuthSessionProvider';
 import {LuxeEffectThumbnail} from './VerifiedCandidateShowcase';
-import {canonicalLuxeEffect,wornProfileEffect,NEW_ULTRA_LUXE_WARDROBE,ownedNewUltraLuxeQuickSets,newUltraLuxeQuickSelection,newUltraLuxePatchAllowed} from '../../core/ultra-luxe-owned-wardrobe';
+import {canonicalLuxeEffect,luxeSignatureEffect,wardrobeRowsOnOffer,wornProfileEffect,NEW_ULTRA_LUXE_WARDROBE,ownedNewUltraLuxeQuickSets,newUltraLuxeQuickSelection,newUltraLuxePatchAllowed} from '../../core/ultra-luxe-owned-wardrobe';
 import {newLuxeBackground,newLuxeBorder} from '../../theme/ultra-luxe-candidate-art';
 
 import {radii,typography,type ThemeColors} from '../../theme/theme';
@@ -234,7 +234,7 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
     selectionRef.current=confirmed;setSelection(confirmed);setCustomTitle(confirmed.title);
     setUndoToken(validLuxeEquipReceipt(next.ultraLuxeUndoEquipRequestId)?{accountId:owner,characterId,equipRequestId:next.ultraLuxeUndoEquipRequestId}:null);
     void badges.refresh();
-    setFullSetStatus('Luxe set equipped, including badge and animated name.');
+    setFullSetStatus('Luxe set equipped, including title, badge and animated name.');
    }).catch(()=>{if(mounted.current&&accountRef.current===owner&&stateRef.current.character?.id===characterId)setFullSetStatus('Full set equip could not be confirmed.');}).finally(()=>{fullSetInFlight.current=false;if(mounted.current)setFullSetBusy(false);});
    return;
   }
@@ -289,7 +289,7 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
  },[pickedKey,pickedName,pickedUnlocked,pickedEquipped,onPreviewChoice]);
  useEffect(()=>()=>onPreviewChoice?.(null),[onPreviewChoice]);
  if(!character)return null;
- const visibleRows=(category?.rows??[]).filter(row=>showAll||row.unlocked).sort((a,b)=>Number(b.equipped)-Number(a.equipped)||Number(b.unlocked)-Number(a.unlocked));
+ const visibleRows=wardrobeRowsOnOffer(category?.rows??[],live).filter(row=>showAll||row.unlocked).sort((a,b)=>Number(b.equipped)-Number(a.equipped)||Number(b.unlocked)-Number(a.unlocked));
  const sections=wardrobeVisualSections(visibleRows);
  const selectRow=(row:WardrobeRow)=>{
   if(fullSetInFlight.current)return;
@@ -346,6 +346,7 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
     <Pressable accessibilityRole="button" accessibilityState={{selected:showAll}} onPress={()=>{setShowAll(true);setTryOn(null)}} style={[s.filter,showAll&&s.tileOn]}><Text style={s.rowMeta}>{profileT(language,"All")}</Text></Pressable>
    </View>
    {visibleRows.length===0?<Text style={s.rowMeta}>{profileT(language,"No entries unlocked for this showcase yet.")}</Text>:null}
+   {chip==='effect'&&luxeSignatureEffect(live.scene,live.frame)?<Text style={s.rowMeta}>{profileText(language,'A matching Luxe scene and frame bring their own effect. To show no effect, change the scene or the frame.')}</Text>:null}
    {chip==='icon'?<Text style={s.label}>{profileText(language,'Account-wide')}</Text>:null}
    {chip==='title'?<View style={s.titleList}>
     <View style={s.customTitle}>

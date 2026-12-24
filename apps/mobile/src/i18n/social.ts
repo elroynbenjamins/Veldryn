@@ -1,5 +1,5 @@
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import {useMemo} from 'react';
 import type {Language} from './languages';
 import {SUPPORTED_LANGUAGES} from './languages';
@@ -261,7 +261,7 @@ export const socialTranslationRows = {
  "{days}/{goal} Rally days · {points} weekly points": ["{days}/{goal} Rally-Tage · {points} Wochenpunkte","{days}/{goal} días · {points} puntos semanales","{days}/{goal} Rallydagen · {points} weekpunten","{days}/{goal} giorni · {points} punti settimanali","{days}/{goal} jours · {points} points hebdomadaires"],
  "Show all {count} members": ["Alle {count} Mitglieder anzeigen","Mostrar los {count} miembros","Toon alle {count} leden","Mostra tutti i {count} membri","Afficher les {count} membres"],
  "Show fewer members": ["Weniger Mitglieder zeigen","Mostrar menos miembros","Toon minder leden","Mostra meno membri","Afficher moins de membres"],
- "No points means no verified Muster contribution has been recorded today. Playing does not always mean a qualifying receipt was recorded. Refresh to check recent activity.": ["Keine Punkte bedeuten, dass heute kein bestätigter Muster-Beitrag erfasst wurde. Spielen zählt nicht immer. Aktualisiere für neue Aktivität.","Sin puntos no hay aportación verificada hoy. Jugar no siempre genera una contribución válida. Actualiza para consultar la actividad.","Geen punten betekent vandaag geen bevestigde Musterbijdrage. Spelen telt niet altijd mee. Vernieuw voor recente activiteit.","Nessun punto indica che oggi non è stato registrato un contributo valido. Giocare non conta sempre. Aggiorna l'attività.","Aucun point signifie qu'aucune contribution validée n'a été enregistrée aujourd'hui. Jouer ne suffit pas toujours. Actualisez."],
+ "No points means no verified Muster contribution has been recorded today. Playing does not always mean a qualifying receipt was recorded. Refresh to check recent activity.": ["Keine Punkte bedeuten, dass heute kein bestätigter Versammlungsbeitrag erfasst wurde. Spielen zählt nicht immer. Aktualisiere für neue Aktivität.","Sin puntos no hay aportación verificada hoy. Jugar no siempre genera una contribución válida. Actualiza para consultar la actividad.","Geen punten betekent vandaag geen bevestigde appèlbijdrage. Spelen telt niet altijd mee. Vernieuw voor recente activiteit.","Nessun punto indica che oggi non è stato registrato un contributo valido. Giocare non conta sempre. Aggiorna l'attività.","Aucun point signifie qu'aucune contribution validée n'a été enregistrée aujourd'hui. Jouer ne suffit pas toujours. Actualisez."],
  "Guild progress: {percent}%": ["Gildenfortschritt: {percent}%","Progreso del gremio: {percent}%","Gildevoortgang: {percent}%","Progresso gilda: {percent}%","Progression de guilde : {percent} %"],
  "{role} focus": ["Schwerpunkt: {role}","Enfoque: {role}","Focus: {role}","Focus: {role}","Spécialité : {role}"],
  "65% general / 35% focus": ["65 % allgemein / 35 % Schwerpunkt","65 % general / 35 % enfoque","65% algemeen / 35% focus","65% generale / 35% focus","65 % général / 35 % spécialité"],
@@ -1392,11 +1392,11 @@ export const socialTranslationRows = {
     "Quitter la guilde"
   ],
   "Join The Bloomwardens": [
-    "The Bloomwardens beitreten",
-    "Unirse a The Bloomwardens",
-    "Lid worden van The Bloomwardens",
-    "Unisciti a The Bloomwardens",
-    "Rejoindre The Bloomwardens"
+    "Den Blütenwächtern beitreten",
+    "Unirse a los Guardianes florales",
+    "Lid worden van de Bloesemwachters",
+    "Unisciti ai Custodi della fioritura",
+    "Rejoindre les Gardiens de la floraison"
   ],
   "Weekly PvE project": [
     "Wöchentliches PvE-Projekt",
@@ -7535,7 +7535,7 @@ export const socialTranslationRows = {
 } as const satisfies Record<string,readonly [string,string,string,string,string]>;
 export type SocialMessageKey=keyof typeof socialTranslationRows;
 export const socialCatalogs=Object.fromEntries(SUPPORTED_LANGUAGES.map((language,index)=>[
- language,Object.fromEntries(Object.entries(socialTranslationRows).map(([key,values])=>[key,language==='id'?idText(key):language==='ru'||language==='tr'?socialEarlyText(language,key)??key:language==='pt'?portuguese(key):index===0?key:values[index-1]??key])),
+ language,Object.fromEntries(Object.entries(socialTranslationRows).map(([key,values])=>[key,language==='id'?idText(key):language==='ru'||language==='tr'?socialEarlyText(language,key)??key:isPackLanguage(language)?packText(language,key):index===0?key:values[index-1]??key])),
 ])) as Record<Language,Record<SocialMessageKey,string>>;
 export const socialText=createTranslator(socialCatalogs);
 export function useSocialText(preferredLanguage?:Language){

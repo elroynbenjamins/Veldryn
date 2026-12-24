@@ -1,5 +1,5 @@
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import type {Language} from './languages';
 import {SUPPORTED_LANGUAGES} from './languages';
 import {fillGap,interpolateTranslation,type TranslationParams} from './translator';
@@ -88,11 +88,11 @@ export const questJournalUiRows={
   "Open Inventory": ["Inventar öffnen","Abrir Inventario","Inventaris openen","Apri Inventario","Ouvrir l’Inventaire","Открыть инвентарь","Envanteri aç"],
   "Open Sunscar": ["Sunscar öffnen","Abrir Sunscar","Sunscar openen","Apri Sunscar","Ouvrir Sunscar","Открыть Sunscar","Sunscar'ı aç"],
   "Regional story leads continue in the World.": ["Weitere Hinweise zur regionalen Geschichte findest du in der Welt.","Sigue las pistas de la historia regional en Mundo.","Regionale verhaalsporen gaan verder in de Wereld.","Gli indizi della storia regionale continuano nel Mondo.","Les pistes de l'histoire régionale se poursuivent dans le Monde.","Региональные сюжетные следы продолжаются в разделе «Мир».","Bölgesel hikâye ipuçları Dünya bölümünde devam ediyor."],
-  "Follow the oathglass signal into Sunscar.": ["Folge dem Oathglass-Signal nach Sunscar.","Sigue la señal del Oathglass hasta Sunscar.","Volg het Oathglass-signaal naar Sunscar.","Segui il segnale del Oathglass fino a Sunscar.","Suivez le signal du Oathglass jusqu’à Sunscar.","Следуйте сигналу Oathglass в Sunscar.","Oathglass sinyalini Sunscar'a kadar izle."],
+  "Follow the oathglass signal into Sunscar.": ["Folge dem Eidglas-Signal nach Sunscar.","Sigue la señal del cristal jurado hasta Sunscar.","Volg het Eedglas-signaal naar Sunscar.","Segui il segnale del vetro del giuramento fino a Sunscar.","Suivez le signal du verre du serment jusqu’à Sunscar.","Следуйте за сигналом клятвостекла в Sunscar.","Yemin Camı sinyalini Sunscar'a kadar izle."],
   "NEXT FRONTIER": ["NÄCHSTES GEBIET","SIGUIENTE FRONTERA","VOLGEND GRENSGEBIED","PROSSIMA FRONTIERA","PROCHAINE FRONTIÈRE","НОВЫЙ РУБЕЖ","SONRAKİ SINIR"],
   "ACT PROGRESS": ["AKTFORTSCHRITT","PROGRESO DEL ACTO","VOORTGANG AKTE","PROGRESSO ATTO","PROGRESSION DE L'ACTE","ПРОГРЕСС АКТА","PERDE İLERLEMESİ"],
   "STORY PROGRESS": ["STORYFORTSCHRITT","PROGRESO DE LA HISTORIA","VERHAALVOORTGANG","PROGRESSO STORIA","PROGRESSION DE L'HISTOIRE","ПРОГРЕСС ИСТОРИИ","HİKÂYE İLERLEMESİ"],
-  "The Asterfall chronicle is complete": ["Die Chronik von Asterfall ist abgeschlossen","Has completado la crónica de Asterfall","De kroniek van Asterfall is voltooid","La cronaca di Asterfall è completa","La chronique d’Asterfall est terminée","Хроника Астерфолла завершена","Asterfall Güncesi tamamlandı"],
+  "The Asterfall chronicle is complete": ["Die Chronik von Asterfall ist abgeschlossen","Has completado la crónica de Asterfall","De kroniek van Asterfall is voltooid","La cronaca di Asterfall è completa","La chronique d’Asterfall est terminée","Хроника Asterfall завершена","Asterfall Güncesi tamamlandı"],
   "The road leads onward to Sunscar.": ["Der Weg führt weiter nach Sunscar.","El camino continúa hacia Sunscar.","De weg leidt verder naar Sunscar.","La strada prosegue verso Sunscar.","La route mène désormais à Sunscar.","Дорога ведёт дальше, в Sunscar.","Yol Sunscar'a uzanıyor."],
   "THE CHRONICLE": ["DIE CHRONIK","LA CRÓNICA","DE KRONIEK","LA CRONACA","LA CHRONIQUE","ХРОНИКА","GÜNCE"],
   "Recovered clues": ["Entdeckte Hinweise","Pistas descubiertas","Gevonden aanwijzingen","Indizi recuperati","Indices retrouvés","Найденные улики","Bulunan ipuçları"],
@@ -337,13 +337,13 @@ export const questJournalUiRows={
     "Son Yemini Boz"
   ],
   "Up to three rewarded rematch victories per UTC week. Earn Oathglass and bonus boss materials.": [
-    "Bis zu drei Siege in Wiederholungskämpfen mit Belohnung pro UTC-Woche. Erhalte Oathglass und zusätzliche Bossmaterialien.",
-    "Hasta tres victorias de revancha con recompensa por semana (UTC). Consigue Oathglass y materiales adicionales del jefe.",
-    "Maximaal drie beloonde herkansingen per UTC-week. Verdien Oathglass en extra baasmaterialen.",
-    "Fino a tre rivincite premiate per settimana UTC. Ottieni Oathglass e materiali bonus del boss.",
-    "Jusqu'à trois victoires de revanche récompensées par semaine UTC. Gagnez de l'Oathglass et des matériaux de boss bonus.",
-    "До трёх повторных побед с наградами за неделю UTC. Получайте Oathglass и дополнительные материалы босса.",
-    "UTC haftası başına en fazla üç ödüllü tekrar zaferi. Oathglass ve ek boss malzemeleri kazan."
+    "Bis zu drei Siege in Wiederholungskämpfen mit Belohnung pro UTC-Woche. Erhalte Eidglas und zusätzliche Bossmaterialien.",
+    "Hasta tres victorias de revancha con recompensa por semana (UTC). Consigue cristal jurado y materiales adicionales del jefe.",
+    "Maximaal drie beloonde herkansingen per UTC-week. Verdien eedglas en extra baasmaterialen.",
+    "Fino a tre rivincite premiate per settimana UTC. Ottieni vetro del giuramento e materiali bonus del boss.",
+    "Jusqu'à trois victoires de revanche récompensées par semaine UTC. Gagnez du verre du serment et des matériaux de boss bonus.",
+    "До трёх повторных побед с наградами за неделю UTC. Получайте клятвостекло и дополнительные материалы босса.",
+    "UTC haftası başına en fazla üç ödüllü tekrar zaferi. Yemin Camı ve ek boss malzemeleri kazan."
   ],
   "CLASS OBJECTIVES": [
     "KLASSENZIELE",
@@ -538,7 +538,7 @@ export const questJournalUiRows={
 
 function questJournalTextBase(language:Language,source:string,params:TranslationParams={}):string{
  if(language==='id')return interpolateTranslation(idText(source),params);
- if(language==='pt')return interpolateTranslation(Object.prototype.hasOwnProperty.call(questJournalUiRows,source)?portuguese(source):progressionText(language,source),params);
+ if(isPackLanguage(language))return interpolateTranslation(Object.prototype.hasOwnProperty.call(questJournalUiRows,source)?packText(language,source):progressionText(language,source),params);
  const i=SUPPORTED_LANGUAGES.indexOf(language)-1;
  const translated=Object.prototype.hasOwnProperty.call(questJournalUiRows,source)&&i>=0
   ?questJournalUiRows[source as keyof typeof questJournalUiRows][i]

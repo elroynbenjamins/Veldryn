@@ -5,7 +5,8 @@ import {WORLD_BOSS_GEAR_NAME_PARTS,worldBossBonusStatRows,worldBossBonusText,wor
 import {WORLD_SIGIL_COLLECTIBLES_V108,WORLD_SIGIL_UTILITY_SHELF_V108} from '../../../backend/src/server/combat/v2/world-boss-sigil-shop-v108';
 import {WORLD_BOSS_GATHERING_PIECES_V64} from '../src/content/world-boss-gathering-catalog-review';
 
-const columns=SUPPORTED_LANGUAGES.length-1;
+// Chinese has no column: it reads its pack, which the checks below go through.
+const columns=SUPPORTED_LANGUAGES.length-2;
 for(const rows of [worldBossShopNameRows,worldBossBonusStatRows,WORLD_BOSS_GEAR_NAME_PARTS.owners,WORLD_BOSS_GEAR_NAME_PARTS.slots])
  for(const [key,row] of Object.entries(rows)){assert.equal(row.length,columns,key);assert.ok(row.every(text=>text.trim()),key);}
 // Every item the shop can show has a name row, and every bonus a stat row.

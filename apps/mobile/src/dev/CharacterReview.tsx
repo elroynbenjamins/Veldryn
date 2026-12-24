@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {Pressable,Text,View} from 'react-native';
 import {CharacterScreen} from '../screens/CharacterScreen';
 import {SavedLoadoutsPanel} from '../components/SavedLoadoutsPanel';
+import {reviewLanguage} from './review-language';
 import {ITEMS} from '../content/items';
 import {newGame,createCharacter,equipItem,unequipItem,equipNoviceSet,equipItemFromEquipmentPouch} from '../core/game';
 import {attemptEquipmentUpgrade,socketGem,replaceGem} from '../core/equipment-enhancement';
@@ -19,6 +20,7 @@ const PARTY_WORN=['EQ2_PARTY_WEAPON_T5_IRONWARDEN','EQ2_PARTY_T4_WAYFARERS_PACT_
 function fixture():GameState{
  const now=Date.now();
  let s=createCharacter(newGame(now),'IRONWARDEN','Aster Nightfall');
+ s.settings.language=reviewLanguage();
  s.character!.level=25;s.character!.gold=4500;s.character!.profileIconId='starter:armored-sentinel';
  s.inventory.capacity=120;
  if(partyGear()){

@@ -515,6 +515,10 @@ const common={
  "No potion charges left":["No potion charges left","Keine Trankladungen übrig","Sin cargas de poción","Geen drankjesladingen meer","Nessuna carica rimasta","Plus aucune charge de potion"],
 
  // Equipment comparison parity: live combat modifiers vs pending set hooks.
+ "Mixed stat trade-off":["Mixed stat trade-off","Gemischter Tausch","Cambio con pros y contras","Gemengde ruil","Scambio misto","Échange mitigé"],
+ "Stat gains":["Stat gains","Höhere Werte","Mejores atributos","Betere waarden","Statistiche migliori","Meilleures statistiques"],
+ "Stat losses":["Stat losses","Niedrigere Werte","Peores atributos","Lagere waarden","Statistiche peggiori","Statistiques en baisse"],
+ "No direct stat change":["No direct stat change","Werte unverändert","Sin cambio de atributos","Waarden ongewijzigd","Statistiche invariate","Statistiques inchangées"],
  "Other combat bonuses changed":["Other combat bonuses changed","Andere Kampfboni geändert","Cambian otros bonos de combate","Andere gevechtsbonussen gewijzigd","Altri bonus di combattimento cambiati","Autres bonus de combat modifiés"],
  "6-piece trigger not active":["6-piece trigger not active","6er-Seteffekt noch nicht aktiv","Efecto de 6 piezas aún inactivo","6-delig seteffect nog niet actief","Effetto da 6 pezzi non ancora attivo","Effet 6 pièces pas encore actif"],
  "bonus active":["bonus active","Bonus aktiv","bonificación activa","bonus actief","bonus attivo","bonus actif"],
@@ -572,7 +576,7 @@ const common={
  "PWR":["PWR","KRF","POD","KR","POT","PUIS"],
  "Open Inventory":["Open Inventory","Inventar öffnen","Abrir inventario","Inventaris openen","Apri inventario","Ouvrir l'inventaire"],
  "Preview the equipment swap before equipping":["Preview the equipment swap before equipping","Ausrüstungswechsel vor dem Anlegen ansehen","Previsualiza el cambio de equipo antes de equipar","Bekijk de uitrustingswissel voordat je uitrust","Visualizza il cambio prima di equipaggiare","Prévisualiser le remplacement avant d'équiper"],
- "Sources & crafting uses":["Sources & crafting uses","Fundorte & Herstellungsverwendung","Fuentes y usos de fabricación","Vindplaatsen en recepten","Fonti e impieghi nella creazione","Sources et utilisations en fabrication"],
+ "Item details":["Item details","Gegenstandsdetails","Detalles del objeto","Itemdetails","Dettagli oggetto","Détails de l’objet"],
 
  // Boss healing and recipe detail strings, en/de/es/nl/it/fr.
  "Food & potions":["Food & potions","Essen & Tränke","Comida y pociones","Eten en drankjes","Cibo e pozioni","Nourriture et potions"],

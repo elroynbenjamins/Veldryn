@@ -3697,4 +3697,8 @@ export const RU_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Awarded for a Party Event ranking.":"Выдаётся за место в рейтинге групповых событий.",
  "Sign-in is busy. Please try again shortly.":"Вход перегружен. Попробуйте ещё раз чуть позже.",
  "Hold the Wardling’s restoring ward open for longer.":"Дольше удерживайте целебную защиту Wardling.",
+ "Mixed stat trade-off":"Есть плюсы и минусы",
+ "Stat gains":"Рост характеристик",
+ "Stat losses":"Потеря характеристик",
+ "No direct stat change":"Характеристики без изменений",
 };

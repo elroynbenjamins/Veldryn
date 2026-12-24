@@ -16,16 +16,14 @@ import {weaponBonusConfig,weaponBonusRange,
 import {equipmentBonusConfig,equipmentBonusRange,
  type EquipmentBonusRollVersion} from '../core/equipment-bonus-rolls';
 import {bonusRollQualityRarity} from '../core/bonus-roll-quality';
-import {craftedInstanceStatVarianceMultiplier} from '../core/crafted-gear-instances';
+import {ROLL_QUALITY_CEILING,ROLL_QUALITY_FLOOR,isRollQuality,rollOutcomeMultiplier} from '../core/equipment-roll-outcome';
 import {spacing,typography,touchTargetMin,type ThemeColors} from '../theme/theme';
 import {itemDef} from '../content/items';
 import {rarityMeta,rarityNameColor,type ItemRarity} from '../core/item-rarity';
 
-/** Forge quality is authored 0..100, and the base-stat multiplier spans
- *  0.85x to 1.15x. Both are graded on the same five-band scale as an affix so
- *  one full bar means one thing across the whole panel. */
+/** Forge quality is authored 0..100 and graded on the same five-band scale as
+ *  an affix so one full bar means one thing across the whole panel. */
 const QUALITY_RANGE:readonly [number,number]=[0,100];
-const BASE_STAT_RANGE:readonly [number,number]=[85,115];
 import {
  buyMarketGear,cancelMarketOffer,listMarketGear,loadGearPriceGuide,loadMarketGear,
  marketErrorMessage,
@@ -286,16 +284,21 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
  const percent=(basisPoints:number)=>germanPercentSpacing(language,'+'+(basisPoints/100).toFixed(1)+'%');
  const bonusText=(bonus:MarketGearBonus)=>
   percent(bonus.basisPoints)+' '+weaponBonusStatText(language,bonus.stat);
- /** The raw statRoll is a 0..1 roll on a 0.85x-1.15x band, which tells a
-  *  buyer nothing. What they can act on is where the piece landed, so it is
-  *  shown as a percentage of standard base stats. */
- const baseStatPercent=(statRoll:number)=>
-  Math.round(craftedInstanceStatVarianceMultiplier({statRoll})*100);
+ /** What this copy's base stats really are, as a percentage of standard:
+  *  rarity times quality, the same multiplier the item sheet and combat use,
+  *  inside what its rarity can roll. The stored statRoll scales no stat, so a
+  *  buyer must never be shown it as if it did. */
+ const baseStatRoll=(listing:Pick<MarketGearListing,'itemId'|'rarity'|'quality'>)=>{
+  if(!isRollQuality(listing.quality))return undefined;
+  const at=(quality:number)=>Math.round(rollOutcomeMultiplier(listing.itemId,listing.rarity,quality)*100);
+  try{return {percent:at(listing.quality),range:[at(ROLL_QUALITY_FLOOR),at(ROLL_QUALITY_CEILING)] as const};}
+  catch{return undefined;} // An item this build does not know yet.
+ };
 
  // The row leads with what separates two copies of the same piece: its
- // affixes. Gems and the base-stat line follow, and the full list is in the
+ // affixes. Gems follow, and the full list is in the
  // detail panel.
- const extrasLine=(listing:Pick<MarketGearListing,'statRoll'|'weaponBonuses'
+ const extrasLine=(listing:Pick<MarketGearListing,'weaponBonuses'
   |'equipmentBonuses'|'gems'>)=>{
   const parts:string[]=[];
   for(const bonus of bonusesOf(listing).slice(0,2))parts.push(bonusText(bonus));
@@ -396,14 +399,15 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
     <Meter a={a} s={s} C={C} label={a('Forge quality')}
      value={n(detail.quality)+' / 100'} at={detail.quality} range={QUALITY_RANGE}
      grade={bonusRollQualityRarity(detail.quality,QUALITY_RANGE)}/>
-    {typeof detail.statRoll==='number'?(()=>{
-     const percent=baseStatPercent(detail.statRoll);
-     return <Meter a={a} s={s} C={C} label={a('Base stats')} value={percent+'%'}
-      at={percent} range={BASE_STAT_RANGE}
-      grade={bonusRollQualityRarity(percent,BASE_STAT_RANGE)}
+    {(()=>{
+     const base=baseStatRoll(detail);
+     return base?<Meter a={a} s={s} C={C} label={a('Base stats')}
+      value={germanPercentSpacing(language,base.percent+'%')}
+      at={base.percent} range={base.range}
+      grade={bonusRollQualityRarity(detail.quality,QUALITY_RANGE)}
       note={a('{min}–{max}% of standard',
-       {min:n(BASE_STAT_RANGE[0]),max:n(BASE_STAT_RANGE[1])})}/>;
-    })():null}
+       {min:n(base.range[0]),max:n(base.range[1])})}/>:null;
+    })()}
     {bonusesOf(detail).map(bonus=>{
      const range=bonusRange(detail,bonus);
      const value=percent(bonus.basisPoints);
@@ -423,10 +427,10 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
      ?<Fact s={s} label={a('Socketed gems')} value={n(detail.gems.length)}/>:null}
    </View>
    {/* The honest caveat, on the screen rather than in a design note: the
-       server's corridor does not price these last three, so the price is the
+       server's corridor does not price the rolled bonuses and gems, so the price is the
        seller's opinion of them and the buyer's to accept. */}
    <Text style={s.muted}>
-    {a('Rolled bonuses, base stats and gems are not priced by the Market. Judge them yourself.')}</Text>
+    {a('Rolled bonuses and gems are not priced by the Market. Judge them yourself.')}</Text>
 
    <View style={s.summary}>
     <View style={s.goldLine}><GoldIcon size={15}/>

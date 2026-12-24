@@ -3990,4 +3990,8 @@ export const TR_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Awarded for a Party Event ranking.":"Grup etkinliği sıralamasındaki bir derece için verilir.",
  "Sign-in is busy. Please try again shortly.":"Giriş şu anda yoğun. Lütfen birazdan tekrar dene.",
  "Hold the Wardling’s restoring ward open for longer.":"Wardling'in iyileştiren korumasını daha uzun süre açık tut.",
+ "Mixed stat trade-off":"Artıları ve eksileri var",
+ "Stat gains":"Özellik artışı",
+ "Stat losses":"Özellik kaybı",
+ "No direct stat change":"Özellikler değişmiyor",
 };

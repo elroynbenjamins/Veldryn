@@ -128,8 +128,8 @@ export function normalizeProfileGear(rows:unknown):ProfileEquippedGear[]|undefin
   const valid=validOptional(row.rank,cleanRank(row.rank))&&validOptional(row.quality,cleanQuality(row.quality))&&validOptional(row.rarity,rarity);
   const known=row.inspectionKnown===true&&valid;
   const legacyStatsKnown=row.inspectionKnown===undefined&&valid&&!!rarity&&cleanRank(row.rank)!==undefined;
-  const wbv=typeof row.weaponBonusRollVersion==='number'&&Number.isInteger(row.weaponBonusRollVersion)&&row.weaponBonusRollVersion>=1&&row.weaponBonusRollVersion<=10?row.weaponBonusRollVersion as WeaponBonusRollVersion:undefined;
-  const ebv=typeof row.equipmentBonusRollVersion==='number'&&Number.isInteger(row.equipmentBonusRollVersion)&&row.equipmentBonusRollVersion>=1&&row.equipmentBonusRollVersion<=10?row.equipmentBonusRollVersion as EquipmentBonusRollVersion:undefined;
+  const wbv=typeof row.weaponBonusRollVersion==='number'&&Number.isInteger(row.weaponBonusRollVersion)&&row.weaponBonusRollVersion>=1&&row.weaponBonusRollVersion<=11?row.weaponBonusRollVersion as WeaponBonusRollVersion:undefined;
+  const ebv=typeof row.equipmentBonusRollVersion==='number'&&Number.isInteger(row.equipmentBonusRollVersion)&&row.equipmentBonusRollVersion>=1&&row.equipmentBonusRollVersion<=11?row.equipmentBonusRollVersion as EquipmentBonusRollVersion:undefined;
   bySlot.set(row.slot as GearSlot,{
    slot:row.slot as GearSlot,itemId,rarity,
    quality:cleanQuality(row.quality),rank:cleanRank(row.rank),

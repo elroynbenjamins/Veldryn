@@ -26,6 +26,7 @@ import {equipmentTheme,radii,spacing,typography,type ThemeColors} from '../theme
 import {useGameTheme} from '../theme/ThemeContext';
 import {useGameplayText} from '../i18n/gameplay';
 import {equipmentPouchText} from '../i18n/equipment-pouch-ui';
+import {craftedCopyRoll,rollLuckLabel,rollMultiplierLabel,type CraftedCopyRoll} from '../core/equipment-roll-outcome';
 import {EquipmentArtwork} from './EquipmentArtwork';
 import {InventoryItemHeaderControls} from './InventoryItemHeaderControls';
 import {GameButton} from './GameButton';
@@ -54,7 +55,11 @@ function statColor(C:ThemeColors,delta:number){return delta>0?C.good:delta<0?C.b
 export function EquipmentPreview({state,itemId,instanceId,source='inventory',onClose,onEquip,onInspect,favorite,locked,onToggleFavorite,onToggleLock,onSell,onSalvage,canSell=false,canSalvage=false,sellBlockReason,salvageBlockReason,onStoreInGear,canStoreInGear=false,onMoveToBank,onMoveToInventory}:Props){
  const {gt,gl,language}=useGameplayText();
  const formatBonus=(value:string)=>germanPercentSpacing(language,value);
- const gearText=(source:string)=>equipmentPouchText(state.settings.language,source);
+ const gearText=(source:string,params?:Record<string,string|number>)=>equipmentPouchText(state.settings.language,source,params);
+ /** How a forged copy rolled, in the words the inspect sheet uses. The equip decision is
+  * made here, so the multiplier sits beside each copy's quality bar for a direct
+  * comparison; the percentile reads once, below, where there is room to name its rarity. */
+ const multiplierText=(roll:CraftedCopyRoll)=>gearText('{multiplier} of base',{multiplier:formatBonus(rollMultiplierLabel(roll.multiplier))});
  const C=useGameTheme(),E=equipmentTheme(C),s=useMemo(()=>makeStyles(C),[C]);
  const {height,width,fontScale}=useWindowDimensions();
  const compactGermanNames=language==='de'&&width<=380&&Math.max(fontScale,state.settings.textScale)<=1;
@@ -106,6 +111,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
  const oldInstanceId=state.character?.equipmentInstanceIds?.[slot];
  const oldRecord=oldInstanceId?craftedGearInstances(state).find(row=>row.id===oldInstanceId):undefined;
  const oldRarity=old?rarityMeta(equippedCraftedGearRarity(state,slot)??itemRarity(old)):undefined;
+ const newRoll=craftedCopyRoll(instance),oldRoll=craftedCopyRoll(oldRecord);
  const weaponChanges=slot==='weapon'?weaponBonusComparisonRows(oldRecord?.weaponBonuses,instance?.weaponBonuses):[];
  const currentRolls=slot==='weapon'
    ?oldRecord?.weaponBonuses?.map(bonus=>({...bonus,short:weaponBonusCompactLine(bonus)}))??[]
@@ -282,9 +288,10 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
      {oldRecord?<View style={s.qualityBlock}>
       <View style={s.qualityHead}><Text style={s.qualityLabel}>{gl('Quality')}</Text><Text style={[s.qualityValue,{color:C.accent}]}>{craftedGearDisplayQuality(oldRecord)}</Text></View>
       <View style={s.qualityTrack}><View style={[s.qualityFill,{width:Math.max(2,Math.min(100,craftedGearDisplayQuality(oldRecord)))+'%',backgroundColor:C.accent}]}/></View>
+      {oldRoll?<Text style={s.rollMultiplier}>{multiplierText(oldRoll)}</Text>:null}
      </View>:null}
     </View>
-    <View style={s.vsColumn}><Text style={s.vsMark}>{gl('vs')}</Text></View>
+    <View style={s.vsColumn}><Text style={s.vsMark}>VS</Text></View>
     <View style={[s.gearCard,s.newGearCard]}>
      <Text style={[s.kicker,{color:E.goldSoft}]}>{gl('NEW EQUIPMENT')}</Text>
      <EquipmentArtwork item={item} rarity={rarity.id} size={gearSize} framed={false}/>
@@ -293,9 +300,13 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
      {instance?<View style={s.qualityBlock}>
       <View style={s.qualityHead}><Text style={s.qualityLabel}>{gl('Quality')}</Text><Text style={[s.qualityValue,{color:E.goldSoft}]}>{craftedGearDisplayQuality(instance)}</Text></View>
       <View style={s.qualityTrack}><View style={[s.qualityFill,{width:Math.max(2,Math.min(100,craftedGearDisplayQuality(instance)))+'%',backgroundColor:E.goldSoft}]}/></View>
+      {newRoll?<Text style={[s.rollMultiplier,{color:E.goldSoft}]}>{multiplierText(newRoll)}</Text>:null}
      </View>:null}
     </View>
    </View>
+   {/* Once, full width: the percentile needs room to name the rarity it is measured
+       against, and saying it per card would claim it twice. */}
+   {newRoll?.luck!==undefined?<Text style={s.rollNote}>{gearText('Better than {percent} of {rarity} crafts',{percent:formatBonus(rollLuckLabel(newRoll.luck)),rarity:gl(rarity.label)})}</Text>:null}
 
    <View style={s.statPanel}>
     <StatHelpDisclosure key={itemId+':'+instanceId+':'+source} label={gl('LOADOUT CHANGE')} entries={[...stats.filter(row=>row.id!=='combatPower').map(row=>({id:row.id as StatHelpId,label:row.label})),...([{id:'armor',stat:'armor'},{id:'critChance',stat:'critRate'},{id:'critDamage',stat:'critDamage'},{id:'accuracy',stat:'accuracy'},{id:'speed',stat:'haste'}] as const).map(row=>({id:row.id,label:weaponBonusStatText(language,row.stat)}))]}/>
@@ -414,7 +425,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
 
    <View style={s.closingPanel}>
     <Text style={s.note}>{gl('Includes upgrades, socketed gems and set bonuses. Equip to apply.')}</Text>
-    {onInspect?<GameButton compact tone="secondary" title={gl('Sources & crafting uses')} onPress={onInspect}/>:null}
+    {onInspect?<GameButton compact tone="secondary" title={gl('Item details')} onPress={onInspect}/>:null}
    </View>
 
    {scrollWithActions?footer:null}
@@ -438,6 +449,8 @@ function makeStyles(C:ThemeColors){
   qualityHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:6},
   qualityLabel:{...typography.caption,fontSize:10,color:C.muted,letterSpacing:.3},
   qualityValue:{...typography.caption,fontSize:11,fontWeight:'900',fontVariant:['tabular-nums']},
+  rollMultiplier:{...typography.caption,fontSize:10,lineHeight:14,color:C.muted,fontWeight:'700',fontVariant:['tabular-nums'],textAlign:'center'},
+  rollNote:{...typography.caption,color:C.muted,textAlign:'center',marginTop:2},
   qualityTrack:{height:4,borderRadius:2,backgroundColor:C.line,overflow:'hidden'},
   qualityFill:{height:'100%',borderRadius:2},
   vsColumn:{width:26,alignItems:'center',justifyContent:'center'},

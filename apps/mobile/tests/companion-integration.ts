@@ -1,5 +1,6 @@
 import {createCharacter,newGame,claimActivity,claimQuest,startCombat,previewActivityReward} from '../src/core/game';
 import {executeGameCommand,validateGameCommand} from '../src/core/game-commands';
+import {COMPANION_ROLLOUT_SETTLEMENT,settleCompanionExpeditionsForRollout} from '../src/core/companion-rollout-settle';
 import {activeCompanionMissions} from '../../../backend/src/server/companions/assignments';
 import {accountExplorationProgress} from '../src/core/account-exploration-progress';
 import {COMPANION_MISSIONS} from '../../../backend/src/server/companions/content';
@@ -311,4 +312,21 @@ console.log(`PASS companion integration: ${checks} checks`);
  catch(error){closed=/legacy_exploration_dispatch_closed/.test(String(error));}
  ok(closed,'A mission off the current board stays closed');
  console.log('PASS rotating expedition board: migrated accounts dispatch from the live board only');
+}
+
+// 2.0.7 rollout: an unfinished expedition settles once at full reward; later claims are no-ops, never errors.
+{
+ let roll=fixture();roll.account.combatCompanionProgress!.UNIT_001.level=5;roll.account.companionSanctuary!.expeditionPensLevel=1;
+ roll=command(roll,'companion_assignment_start',{id:'MISSION_SCOUT_2H',ids:['UNIT_001']});
+ roll.account.companionRolloutSettlement=undefined;
+ const started=roll.account.companionAssignments![0];
+ const settled=settleCompanionExpeditionsForRollout(roll,now+1000);
+ const row=(state:typeof roll)=>state.account.companionAssignments!.find(a=>a.assignmentId===started.assignmentId)!;
+ ok(settled.settledIds.includes(started.assignmentId),'unfinished expedition settles at rollout');
+ ok(row(settled.state).status==='claimed'&&!!row(settled.state).rewardSnapshot,'unfinished expedition is claimed with a full reward snapshot');
+ ok(settled.state.account.companionRolloutSettlement===COMPANION_ROLLOUT_SETTLEMENT,'rollout flag is stored on the account');
+ ok(settleCompanionExpeditionsForRollout(settled.state,now+2000).settledIds.length===0,'rollout settles each account once');
+ const replay=executeGameCommand(settled.state,{type:'companion_assignment_claim',args:{id:started.assignmentId}},now+3000).state;
+ ok(row(replay).status==='claimed'&&JSON.stringify(row(replay).rewardSnapshot)===JSON.stringify(row(settled.state).rewardSnapshot),'claim after rollout is a no-op, not an error, and pays nothing twice');
+ console.log('PASS 2.0.7 rollout: unfinished and ended expeditions settle once at full reward');
 }

@@ -54294,6 +54294,7 @@ var COMPANION_AFFINITY_BY_ID = {
   EVT_UNIT_012: "arcane",
   EVT_UNIT_013: "primal"
 };
+var COMPANION_AFFINITY_IDS = ["wild", "arcane", "radiant", "umbral", "primal", "construct"];
 function companionAffinityById(id2) {
   return COMPANION_AFFINITY_BY_ID[id2] ?? "wild";
 }
@@ -54607,7 +54608,41 @@ var COMPANION_WEEKLY_CHALLENGES = [
   { id: "NO_CONSTRUCT_15", name: "Flesh and Spirit", description: "Clear Floor 15+ without a Construct companion.", minimumFloor: 15, restrictions: [{ type: "prohibit_affinity", affinity: "construct" }], rewards: { companionEssence: 130, bondstones: 0, gold: 2950, materials: { TRIAL_SANCTUARY_MATERIAL: 1 } } },
   { id: "PRIMAL_WILD_PAIR", name: "Untamed Company", description: "Clear Floor 10+ with at least one Primal and one Wild companion.", minimumFloor: 10, restrictions: [{ type: "require_affinity", affinity: "primal", count: 1 }, { type: "require_affinity", affinity: "wild", count: 1 }], rewards: { companionEssence: 135, bondstones: 0, gold: 2900 } }
 ];
-var COMPANION_MISSIONS = [
+var REQUIREMENT_ROLES = ["tank", "damage", "support"];
+function requirementRng(seed) {
+  let s = 2166136261 >>> 0;
+  for (const ch of seed) {
+    s ^= ch.charCodeAt(0);
+    s = Math.imul(s, 16777619) >>> 0;
+  }
+  if (!s) s = 1;
+  return () => {
+    s ^= s << 13;
+    s ^= s >>> 17;
+    s ^= s << 5;
+    s >>>= 0;
+    return s / 4294967296;
+  };
+}
+function generatedRoleAffinityRequirements(input) {
+  const hours = input.durationMs / 36e5;
+  const slots2 = Math.min(3, input.minCompanions, 1 + (hours >= 4 ? 1 : 0) + (hours >= 8 ? 1 : 0) + (input.elite ? 1 : 0));
+  if (slots2 <= 0) return [];
+  const next = requirementRng(input.seed);
+  const roles = REQUIREMENT_ROLES.filter((r) => !input.excludeRoles?.includes(r));
+  const affinities = [...COMPANION_AFFINITY_IDS];
+  const roleSlots = Math.min(roles.length, Math.floor(next() * (slots2 + 1)));
+  const out = [];
+  for (let i = 0; i < roleSlots; i++) out.push({ type: "role_count", role: roles.splice(Math.floor(next() * roles.length), 1)[0], count: 1 });
+  for (let i = roleSlots; i < slots2; i++) out.push({ type: "affinity_count", affinity: affinities.splice(Math.floor(next() * affinities.length), 1)[0], count: 1 });
+  return out;
+}
+function withGeneratedRequirements(m) {
+  if (m.id === "MISSION_SCOUT_2H" || (m.requirements ?? []).some((r) => r.type === "role_count" || r.type === "affinity_count")) return m;
+  const generated = generatedRoleAffinityRequirements({ seed: m.id, durationMs: m.durationMs, minCompanions: m.minCompanions });
+  return generated.length ? { ...m, requirements: [...m.requirements ?? [], ...generated] } : m;
+}
+var COMPANION_MISSIONS_AUTHORED = [
   { id: "MISSION_SCOUT_2H", name: "Asterfall Perimeter Patrol", originId: "REG_001", durationMs: 2 * 36e5, missionVersion: 2, minCompanions: 1, maxCompanions: 2, minimumPenLevel: 1, minimumLevel: 5, recommendedPower: 1050, requirements: [{ type: "min_level", value: 5 }], bonusRequirements: [{ type: "origin_count", originId: "REG_001", count: 1 }, { type: "affinity_count", affinity: "wild", count: 1 }], costs: { gold: 300 }, baseRewards: { companionEssence: 6, gold: 448, companionXp: 128, bondXp: 24, materials: { IRONWOOD_FANG: 2, COPPER_ORE: 20 } }, bonusRewards: { companionEssence: 4 }, bonusRewardChanceByGrade: { B: 0.08, A: 0.15, S: 0.2 } },
   { id: "MISSION_APPRENTICE_3H", name: "Apprentice Field Survey", originId: "REG_001", durationMs: 3 * 36e5, missionVersion: 1, minCompanions: 2, maxCompanions: 2, minimumPenLevel: 1, minimumLevel: 8, recommendedPower: 1650, requirements: [{ type: "max_rarity", rarity: "rare" }, { type: "min_level", value: 8 }], bonusRequirements: [{ type: "role_count", role: "support", count: 1 }, { type: "affinity_diversity", count: 2 }], specialtyBonus: { label: "Mentorship: +15% Companion XP with the bonus team.", companionXpMultiplier: 1.15 }, costs: { gold: 430 }, baseRewards: { companionEssence: 10, gold: 624, companionXp: 180, bondXp: 32, materials: { WISP_DUST: 2, GREENWOOD_LOG: 25 } }, bonusRewards: { companionEssence: 4 }, bonusRewardChanceByGrade: { B: 0.06, A: 0.12, S: 0.18 } },
   { id: "MISSION_SILVERBROOK_4H", name: "Silverbrook Relief Run", originId: "REG_001", durationMs: 4 * 36e5, missionVersion: 1, minCompanions: 2, maxCompanions: 3, minimumPenLevel: 1, minimumLevel: 10, recommendedPower: 2100, requirements: [{ type: "role_count", role: "support", count: 1 }, { type: "min_level", value: 10 }], bonusRequirements: [{ type: "origin_count", originId: "REG_001", count: 2 }, { type: "affinity_count", affinity: "arcane", count: 1 }], costs: { gold: 600 }, baseRewards: { companionEssence: 14, gold: 832, companionXp: 233, bondXp: 40, materials: { WISP_DUST: 3, SILVERFIN: 35 } }, bonusRewards: { companionEssence: 6, materials: { ECHO_QUARTZ: 1 } }, bonusRewardChanceByGrade: { B: 0.06, A: 0.14, S: 0.2 } },
@@ -54626,6 +54661,7 @@ var COMPANION_MISSIONS = [
   { id: "MISSION_OLD_FRIENDS_8H", name: "Old Friends Patrol", originId: "REG_001", durationMs: 8 * 36e5, missionVersion: 1, minCompanions: 3, maxCompanions: 3, minimumPenLevel: 2, minimumBondLevel: 6, recommendedPower: 2850, requirements: [{ type: "max_rarity", rarity: "standard" }, { type: "min_bond", value: 6 }], bonusRequirements: [{ type: "origin_count", originId: "REG_001", count: 3 }, { type: "affinity_unique" }], specialtyBonus: { label: "Veteran bond: +35% Bond XP when the full Asterfall Standard trio qualifies.", bondXpMultiplier: 1.35 }, costs: { gold: 950 }, baseRewards: { companionEssence: 20, gold: 1312, companionXp: 420, bondXp: 76, materials: { WISP_DUST: 5, COPPER_ORE: 35, GREENWOOD_LOG: 35 } }, bonusRewards: { companionEssence: 16, materials: { TRIAL_SANCTUARY_MATERIAL: 1 } }, bonusRewardChanceByGrade: { A: 0.12, S: 0.2 } },
   { id: "MISSION_PRESTIGE_VIGIL_12H", name: "Sanctuary Prestige Vigil", durationMs: 12 * 36e5, missionVersion: 1, minCompanions: 3, maxCompanions: 3, minimumPenLevel: 3, minimumLevel: 20, recommendedPower: 4250, requirements: [{ type: "min_rarity", rarity: "elite", count: 2 }, { type: "min_ascension", tier: 2, count: 3 }, { type: "min_bond", value: 7, count: 3 }], bonusRequirements: [{ type: "min_rarity", rarity: "prestige", count: 1 }, { type: "affinity_diversity", count: 3 }], specialtyBonus: { label: "Prestige mentorship: +20% Companion XP and +10% Essence when a Prestige companion joins.", companionXpMultiplier: 1.2, essenceMultiplier: 1.1 }, costs: { gold: 1750 }, baseRewards: { companionEssence: 36, gold: 2320, companionXp: 630, bondXp: 96, materials: { TRIAL_SANCTUARY_MATERIAL: 2, SUNSTONE_ORE: 6, FROSTIRON: 5, BLACKGLASS_ORE: 4 } }, bonusRewards: { companionEssence: 24, materials: { TRIAL_SANCTUARY_MATERIAL: 1 } }, bonusRewardChanceByGrade: { A: 0.08, S: 0.18 }, bondstoneEligible: true }
 ];
+var COMPANION_MISSIONS = COMPANION_MISSIONS_AUTHORED.map(withGeneratedRequirements);
 var companionMission = (id2) => COMPANION_MISSIONS.find((x) => x.id === id2);
 var COMPANION_PROVING_GROUNDS = [
   { id: "PG_UNDERESTIMATED", name: "Underestimated", description: "Defeat a boss while using a Rare-or-lower Combat Companion.", eventTypes: ["boss_defeat"], targetCount: 1, condition: { maxRarity: "rare" }, rewards: { companionEssence: 100, gold: 2500, bondstones: 1 } },
@@ -66789,6 +66825,23 @@ async function executeUltraLuxeUndoCommand(services2, accountId, raw2) {
   return { replayed: result.replayed, gameplay: { ...gameplay2, accountId }, nameSelection: names, badgeSelection: badge, undoEquipRequestId: null };
 }
 
+// ../apps/mobile/src/core/companion-rollout-settle.ts
+var COMPANION_ROLLOUT_SETTLEMENT = "2.0.7";
+function settleCompanionExpeditionsForRollout(state, nowMs) {
+  if (state.account.companionRolloutSettlement === COMPANION_ROLLOUT_SETTLEMENT) return { state, settledIds: [] };
+  let current = state;
+  const settledIds = [];
+  for (const assignment of state.account.companionAssignments ?? []) {
+    if (assignment.status === "claimed" || assignment.status === "cancelled") continue;
+    try {
+      current = executeCompanionActivity(current, "companion_assignment_claim", { id: assignment.assignmentId }, Math.max(nowMs, Date.parse(assignment.endsAt)));
+      settledIds.push(assignment.assignmentId);
+    } catch {
+    }
+  }
+  return { state: { ...current, account: { ...current.account, companionRolloutSettlement: COMPANION_ROLLOUT_SETTLEMENT, companionRolloutSettledIds: settledIds } }, settledIds };
+}
+
 // ../apps/mobile/src/core/legacy-gem-conversion-v2.ts
 var LEGACY_GEM_CONVERSION_MAX_ROWS = 100;
 var LEGACY_GEM_CONVERSION_MAX_QUANTITY = 1e5;
@@ -69823,6 +69876,9 @@ function executeGameCommand(previous, value, now, options = {}) {
   const command = validateGameCommand(value), a = command.args ?? {}, activity = previous.activity, contributions = [];
   let state = ensurePersonalSeasonalState(snapshotEarnedLegacySeasonalClaims(structuredClone(previous), now)), reward3, message, won, storyBossBattle, upgrade, forgeResults;
   if (!Number.isSafeInteger(now) || now < previous.createdAtMs) throw new Error("invalid_server_clock");
+  const rolloutSettle = settleCompanionExpeditionsForRollout(state, now);
+  state = rolloutSettle.state;
+  if (command.type === "companion_assignment_claim" && (state.account.companionRolloutSettledIds ?? []).includes(String(a.id))) return { state, activity, message: void 0, contributions: [] };
   if (options.accountId) state.account.longTermAccountScopeId = options.accountId;
   if (accountExplorationProgress(state) && (command.type === "explore" || command.type === "companion_assignment_start" && !companionBoardMissionAvailableV2(now, a.id) || command.type === "queue_add" && a.kind === "exploration")) throw Error("legacy_exploration_dispatch_closed");
   state = reconcileAccountProfileIcon(migrateRetiredStoryRewards(state, now));

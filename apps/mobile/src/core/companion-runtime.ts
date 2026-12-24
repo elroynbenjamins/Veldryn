@@ -106,6 +106,8 @@ export interface CompanionAccountState {
   companionSpecialClears?:string[];
   companionAssignmentBondstoneWeek?:string;
   companionAssignmentBondstones?:number;
+  companionRolloutSettlement?:string;
+  companionRolloutSettledIds?:string[];
   companionRematchBondstoneWeek?:string;
   companionRematchBondstones?:number;
   fallenKnightWeekly?:import('./weekly-boss').FallenKnightWeeklyState;

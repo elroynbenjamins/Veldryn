@@ -6,6 +6,7 @@ import {itemDef} from '../content/items';
 import {personalRecordDefinition} from '../core/personal-records-v43';
 import {SUPPORTED_LANGUAGES,type Language} from './languages';
 import {fillGap,createTranslator} from './translator';
+import {worldBossSourceText} from './world-boss-live';
 
 // English source keys are limited to authored UI copy, never player-authored text.
 // Each row contains de, es, nl, it and fr, in SUPPORTED_LANGUAGES order after en.
@@ -1053,6 +1054,8 @@ export function profileError(language:Language,error:unknown,fallback:ProfileKey
 /** Adapts only generated unlock-source and set-description fields, never a profile bio/title. */
 export function profileSourceText(language:Language,source:string):string{
   source=rewardSourceLabel(source);
+  const worldBoss=worldBossSourceText(language,source);
+  if(worldBoss)return worldBoss;
   if(language==='de'&&Object.prototype.hasOwnProperty.call(germanCosmeticStoreCopy,source))return germanCosmeticStoreCopy[source];
   const known=profileKeyByLowerCase.get(source.toLowerCase());
   if(known)return profileT(language,known);

@@ -6,7 +6,7 @@
  */
 import {versionedFetch as fetch} from './versioned-fetch';
 import {supabase,edgeFunctionRegionHeaders} from './supabase';
-import type {WorldBossLiveBoard,WorldBossLiveChestReceipt,WorldBossLiveOverview,WorldBossLiveReceipt,WorldBossLiveReplay,
+import type {WorldBossLiveBoard,WorldBossLiveChestReceipt,WorldBossLiveView,WorldBossLiveReceipt,WorldBossLiveReplay,
  WorldBossLiveShopReceipt,WorldBossLiveTrack} from '../core/world-boss-live';
 declare const process:{env:Record<string,string|undefined>};
 const url=process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -34,14 +34,19 @@ async function command<T>(body:Record<string,unknown>):Promise<T>{
  }finally{clearTimeout(timeout);}
 }
 /** `partyIds` is the player's choice of who fights, for accounts with more characters than a party holds; the server checks it. */
-export const worldBossOverview=(partyIds?:readonly string[]|null)=>command<WorldBossLiveOverview>({action:'overview',...(partyIds?{partyIds:[...partyIds]}:{})});
-/** The whole account attacks. `requestId` must be reused when retrying the same tap. */
-export const worldBossAttack=(requestId:string,tonicItemId:string|null,partyIds?:readonly string[]|null)=>
- command<{receipt:WorldBossLiveReceipt;repeated:boolean}>({action:'attack',requestId,...(tonicItemId?{tonicItemId}:{}),...(partyIds?{partyIds:[...partyIds]}:{})});
-export const worldBossReplay=(ordinal:number)=>command<WorldBossLiveReplay|null>({action:'replay',ordinal});
-export const worldBossDonate=(requestId:string,track:WorldBossLiveTrack)=>
- command<{campLevels:Record<WorldBossLiveTrack,0|1|2>;donations:number}>({action:'donate',requestId,track});
-export const worldBossOpenChest=(sourceKey:string)=>command<{receipt:WorldBossLiveChestReceipt;repeated:boolean;delivered:boolean}>({action:'open_chest',sourceKey});
-export const worldBossBuy=(requestId:string,itemId:string,optionId:string|null)=>
- command<{receipt:WorldBossLiveShopReceipt;balance:number;repeated:boolean;delivered:boolean}>({action:'buy',requestId,itemId,...(optionId?{optionId}:{})});
-export const worldBossRankings=(board:'damage'|'season')=>command<WorldBossLiveBoard>({action:'rankings',board,limit:50});
+export const worldBossOverview=(partyIds?:readonly string[]|null)=>command<WorldBossLiveView>({action:'overview',...(partyIds?{partyIds:[...partyIds]}:{})});
+/** The refreshed screen that comes with the answer to a command; null when the server could not read it. */
+type Refreshed={view:WorldBossLiveView|null};
+const party=(partyIds?:readonly string[]|null)=>partyIds?{partyIds:[...partyIds]}:{};
+/** The whole account attacks. `requestId` must be reused when retrying the same tap. The recorded fight comes with the answer. */
+export const worldBossAttack=(eventId:string,requestId:string,tonicItemId:string|null,partyIds?:readonly string[]|null)=>
+ command<{receipt:WorldBossLiveReceipt;repeated:boolean;replay:WorldBossLiveReplay|null}&Refreshed>({action:'attack',eventId,requestId,...(tonicItemId?{tonicItemId}:{}),...party(partyIds)});
+export const worldBossReplay=(eventId:string,ordinal:number)=>command<WorldBossLiveReplay|null>({action:'replay',eventId,ordinal});
+export const worldBossDonate=(eventId:string,requestId:string,track:WorldBossLiveTrack,partyIds?:readonly string[]|null)=>
+ command<{campLevels:Record<WorldBossLiveTrack,0|1|2>;donations:number}&Refreshed>({action:'donate',eventId,requestId,track,...party(partyIds)});
+/** Opens chests of one event, the current one or an earlier one. `receipts` holds the ones that were opened. */
+export const worldBossOpenChests=(eventId:string,sourceKeys:readonly string[],partyIds?:readonly string[]|null)=>
+ command<{receipts:WorldBossLiveChestReceipt[];delivered:boolean}&Refreshed>({action:'open_chest',eventId,sourceKeys:[...sourceKeys],...party(partyIds)});
+export const worldBossBuy=(eventId:string,requestId:string,itemId:string,optionId:string|null,partyIds?:readonly string[]|null)=>
+ command<{receipt:WorldBossLiveShopReceipt;balance:number;repeated:boolean;delivered:boolean}&Refreshed>({action:'buy',eventId,requestId,itemId,...(optionId?{optionId}:{}),...party(partyIds)});
+export const worldBossRankings=(eventId:string,board:'damage'|'season')=>command<WorldBossLiveBoard>({action:'rankings',eventId,board,limit:50});

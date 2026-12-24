@@ -1,10 +1,10 @@
-import {RANKING_ACCOUNT_STAT_BOARDS,RANKING_BOARDS,RANKING_EVENT_BOARDS,RANKING_GROUPS,RANKING_GUILD_BOARDS,rankingBoardDefinition,rankingScope,rankingValueLabel,type RankingEntry} from '../src/core/rankings';
+import {RANKING_ACCOUNT_STAT_BOARDS,RANKING_BOARDS,RANKING_GROUPS,RANKING_GUILD_BOARDS,rankingBoardDefinition,rankingScope,rankingValueLabel,type RankingEntry} from '../src/core/rankings';
 import {RANKING_PAGE_SIZE,rankingPageOffset,projectRankingPage,splitRankingDisplay,rankingCanStartRead} from '../src/core/ranking-pagination';
 import {dungeonScopeOptions,forgetDungeonScopes,rememberDungeonScopes} from '../src/core/dungeon-scope-options';
 import {rankingOpenableAccount,RANKING_ACCOUNT_ID_PATTERN} from '../src/core/ranking-pagination';
 import {rankingTopPercent,rankingGapToNext,rankingContextRows,RANKING_HEAD_ROWS} from '../src/core/ranking-standing';
 const assert=(condition:boolean,message:string)=>{if(!condition)throw new Error(message)};
-assert(RANKING_BOARDS.length===37,'expected all rankings');
+assert(RANKING_BOARDS.length===28,'expected all rankings');
 // Fastest Clear is the only board whose rows mean nothing on their own: a clear
 // time compares within one dungeon at one tier and nowhere else.
 assert(RANKING_BOARDS.filter(row=>row.scoped).length===1&&rankingBoardDefinition('dungeon_speed').scoped==='dungeon_tier_pair','only Fastest Clear is scoped');
@@ -20,16 +20,15 @@ for(const bad of [['exp_001',3],['EXP_001',0],['EXP_001',6],['EX',3]])
 const slower=rankingGapToNext({listed:true,rank:4,value:600} as never,[{rank:3,value:540,displayName:'A',isSelf:false} as never],true);
 assert(slower?.delta===60&&slower.players===1,'the gap on a time board is the time to shed');
 assert(rankingGapToNext({listed:true,rank:4,value:600} as never,[{rank:3,value:700,displayName:'A',isSelf:false} as never],true)===undefined,'a slower player above is a tie-break, not a gap');
-assert(rankingBoardDefinition('combat_power').group==='Account'&&rankingBoardDefinition('guild_combat_power').group==='Guilds','Combat Power is ranked per account and per guild');
+assert(rankingBoardDefinition('combat_power').group==='Account','Combat Power is ranked per account');
 assert(rankingValueLabel('combat_power',128400)==='128,400 power','combat power label');
 assert(rankingBoardDefinition('combat_power').description.includes('published'),'Combat Power copy must say the rating comes from a published profile');
-assert(rankingBoardDefinition('guild_event_points').unit==='points'&&rankingBoardDefinition('guild_world_boss_impact').unit==='impact','guild pillar boards keep their pillar units');
-// Guild Standing scores four pillars from member scores (plus guild XP).
-// Each must stay openable as its own board. guild_combat_power is a guild
-// total that is deliberately NOT a standing pillar; adding it to the
-// composite is a balance decision. Power is now the sixth pillar, so the
-// guild_combat_power board must stay openable alongside the other five.
-for(const pillar of ['guild_character_levels','guild_profession_levels','guild_combat_power','guild_event_points','guild_world_boss_impact'])assert(RANKING_GUILD_BOARDS.includes(pillar as typeof RANKING_GUILD_BOARDS[number]),'Guild Standing pillar needs its own board: '+pillar);
+// Guilds is three boards. Guild Standing prints every pillar on its own rows, so
+// a pillar is not offered again as a board of its own.
+assert(RANKING_BOARDS.filter(board=>board.group==='Guilds').map(board=>board.id).join()==='guild_standing,guild,guild_contribution','Guilds offers Standing, Prestige and Contribution only');
+// Event and World Boss standings belong inside those features, never here.
+for(const cut of ['event_points','events_joined','world_boss_impact','world_boss_takedowns','guild_character_levels','guild_profession_levels','guild_event_points','guild_world_boss_impact','guild_combat_power'])assert(!RANKING_BOARDS.some(board=>board.id===(cut as string)),'not a Leaderboards board: '+cut);
+assert(!(RANKING_GROUPS as readonly string[]).includes('Events'),'Leaderboards has no Events group');
 assert(RANKING_BOARDS.filter(board=>board.group==='Guilds')[0].id==='guild_standing','the game-wide guild board opens the Guilds group');
 assert(rankingValueLabel('guild_standing',4120)==='4,120 points','guild standing is a point total');
 const standingCopy=rankingBoardDefinition('guild_standing').description;
@@ -37,13 +36,7 @@ assert(standingCopy.includes('1,000')&&['Prestige','Characters','Professions','P
 assert(standingCopy.startsWith('Six pillars'),'the pillar count in the copy must match the pillars actually scored, because each row shows one number per pillar');
 assert(RANKING_GUILD_BOARDS.every(id=>rankingBoardDefinition(id).group==='Guilds'),'guild boards join the Guilds group');
 assert(rankingBoardDefinition('guild_contribution').unit==='contribution','player guild contribution is its own unit');
-assert(rankingValueLabel('guild_character_levels',4820)==='4,820 levels','guild totals are level sums');
-assert(rankingBoardDefinition('guild_profession_levels').description.includes('every member'),'guild totals are built from member scores');
-assert(RANKING_EVENT_BOARDS.every(id=>rankingBoardDefinition(id).group==='Events'),'Party Event and World Boss standings join the same Rankings system');
-assert(RANKING_GROUPS.includes('Events')&&RANKING_GROUPS.indexOf('Events')<RANKING_GROUPS.indexOf('Guilds'),'Events group is offered before Guilds');
 assert(RANKING_BOARDS.every(board=>RANKING_GROUPS.includes(board.group)),'every board belongs to a listed group');
-assert(rankingValueLabel('world_boss_impact',52000)==='52,000 impact'&&rankingBoardDefinition('events_joined').unit==='events','event board units');
-assert(rankingBoardDefinition('event_points').description.includes('finished')&&rankingBoardDefinition('world_boss_impact').description.includes('finished'),'event boards rank settled events only, never a live reward ladder');
 assert(RANKING_ACCOUNT_STAT_BOARDS.every(id=>rankingBoardDefinition(id).group==='Account'),'account stat boards belong to the one Rankings system, in the Account group');
 assert(new Set(RANKING_BOARDS.map(board=>board.id)).size===RANKING_BOARDS.length,'board ids are unique');
 assert(rankingValueLabel('gold',1234567)==='1,234,567 gold','gold label');

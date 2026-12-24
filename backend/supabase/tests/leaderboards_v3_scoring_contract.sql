@@ -14,15 +14,15 @@ DECLARE
  v_secondary numeric;
  v_row jsonb;
 BEGIN
- IF to_regprocedure('public.rankings_board_server_v3(uuid,text,integer,integer)') IS NULL
-    OR to_regprocedure('private.rankings_verified_metrics_v3(text)') IS NULL
+ IF to_regprocedure('public.rankings_board_server_v3(uuid,text,integer,integer,text)') IS NULL
+    OR to_regprocedure('private.rankings_verified_metrics_v3(text,text)') IS NULL
  THEN RAISE EXCEPTION 'V3_SCORING_FUNCTIONS_MISSING'; END IF;
 
- IF has_function_privilege('anon','public.rankings_board_server_v3(uuid,text,integer,integer)','EXECUTE')
-   OR has_function_privilege('authenticated','public.rankings_board_server_v3(uuid,text,integer,integer)','EXECUTE')
-   OR has_function_privilege('anon','private.rankings_verified_metrics_v3(text)','EXECUTE')
-   OR has_function_privilege('authenticated','private.rankings_verified_metrics_v3(text)','EXECUTE')
-   OR NOT has_function_privilege('service_role','public.rankings_board_server_v3(uuid,text,integer,integer)','EXECUTE')
+ IF has_function_privilege('anon','public.rankings_board_server_v3(uuid,text,integer,integer,text)','EXECUTE')
+   OR has_function_privilege('authenticated','public.rankings_board_server_v3(uuid,text,integer,integer,text)','EXECUTE')
+   OR has_function_privilege('anon','private.rankings_verified_metrics_v3(text,text)','EXECUTE')
+   OR has_function_privilege('authenticated','private.rankings_verified_metrics_v3(text,text)','EXECUTE')
+   OR NOT has_function_privilege('service_role','public.rankings_board_server_v3(uuid,text,integer,integer,text)','EXECUTE')
  THEN RAISE EXCEPTION 'V3_RANKINGS_CLIENT_EXPOSURE'; END IF;
 
  SELECT account_id INTO v_account FROM public.player_profiles
@@ -33,8 +33,7 @@ BEGIN
    'herbalism','alchemy','hunting','exploration','tailoring','enchanting',
    'faith','achievement_score','dungeon_tier','dungeon_clears',
    'character_level_total','character_level_best','gold','monster_kills',
-   'boss_kills','event_points','events_joined','world_boss_impact',
-   'world_boss_takedowns','guild_contribution','combat_power'
+   'boss_kills','guild_contribution','combat_power'
  ] LOOP
    SELECT public.rankings_board_server_v3(v_account,v_board,51,0) INTO v_out;
    IF v_out->>'board'<>v_board OR jsonb_typeof(v_out->'entries')<>'array'
@@ -64,8 +63,7 @@ BEGIN
    END LOOP;
  END LOOP;
 
- FOREACH v_board IN ARRAY ARRAY['guild_character_levels','guild_profession_levels','guild_standing',
-   'guild_event_points','guild_world_boss_impact','guild_combat_power'] LOOP
+ FOREACH v_board IN ARRAY ARRAY['guild_standing'] LOOP
    SELECT public.rankings_board_server_v3(v_account,v_board,51,0) INTO v_out;
    IF v_out->>'board'<>v_board OR jsonb_typeof(v_out->'entries')<>'array'
      OR jsonb_typeof(v_out->'self')<>'object'
@@ -79,6 +77,20 @@ BEGIN
    IF v_out->>'board'<>v_board OR jsonb_typeof(v_out->'entries')<>'array'
      OR (v_out->>'prestigeOnly')::boolean IS NOT TRUE
    THEN RAISE EXCEPTION 'V3_BREAKS_EXISTING_DELEGATED_BOARD: %',v_board; END IF;
+ END LOOP;
+ -- Event and World Boss scores are Guild Standing pillars, never boards here.
+ FOREACH v_board IN ARRAY ARRAY['event_points','events_joined',
+   'world_boss_impact','world_boss_takedowns','guild_character_levels',
+   'guild_profession_levels','guild_event_points','guild_world_boss_impact',
+   'guild_combat_power'] LOOP
+   BEGIN
+     PERFORM public.rankings_board_server_v3(v_account,v_board,51,0);
+     RAISE EXCEPTION 'V3_ACCEPTED_CUT_BOARD';
+   EXCEPTION WHEN OTHERS THEN
+     -- Only a refusal by name counts; any other failure proves nothing.
+     IF SQLERRM<>'INVALID_RANKING_BOARD'
+     THEN RAISE EXCEPTION 'V3_CUT_BOARD_NOT_REFUSED: % (%)',v_board,SQLERRM; END IF;
+   END;
  END LOOP;
  BEGIN
    PERFORM public.rankings_board_server_v3(v_account,'mining',101,0);
@@ -123,7 +135,7 @@ BEGIN
     OR combined_levels<>115 OR combined_xp<>410
   THEN RAISE EXCEPTION 'V3_PROFESSION_LEVEL_XP_PAIR_REGRESSION'; END IF;
   IF position('DISTINCT ON (sr.account_id,sr.character_id,sr.skill_id)' IN
-    pg_get_functiondef('private.rankings_verified_metrics_v3(text)'::regprocedure))=0
+    pg_get_functiondef('private.rankings_verified_metrics_v3(text,text)'::regprocedure))=0
   THEN RAISE EXCEPTION 'V3_PROFESSION_PAIR_IMPLEMENTATION_MISSING'; END IF;
   RAISE NOTICE 'V3 profession level/XP snapshot pairing contract passed';
 END $profession_pair$;
@@ -151,7 +163,7 @@ BEGIN
   IF projected_count<>2 THEN
     RAISE EXCEPTION 'DUPLICATE_GUILD_MEMBERSHIP_INFLATES_LEADERBOARD'; END IF;
   IF position('LEFT JOIN LATERAL' IN
-    pg_get_functiondef('public.rankings_board_server_v3(uuid,text,integer,integer)'::regprocedure))=0
+    pg_get_functiondef('public.rankings_board_server_v3(uuid,text,integer,integer,text)'::regprocedure))=0
   THEN RAISE EXCEPTION 'V3_GUILD_DEDUP_QUERY_MISSING'; END IF;
   RAISE NOTICE 'One-account-one-score guild membership projection passed';
 END $one_account_one_row$;
@@ -191,9 +203,9 @@ BEGIN
   THEN RAISE EXCEPTION 'V3_ACCOUNT_STAT_AGGREGATION_REGRESSION: % % % % % %',
     total_levels,total_xp,best_level,purse,bank,kills; END IF;
   IF position('DISTINCT ON (v.account_id,v.character_id)' IN
-    pg_get_functiondef('private.rankings_verified_metrics_v3(text)'::regprocedure))=0
+    pg_get_functiondef('private.rankings_verified_metrics_v3(text,text)'::regprocedure))=0
     OR position('combat.total_kills' IN
-    pg_get_functiondef('private.rankings_verified_metrics_v3(text)'::regprocedure))=0
+    pg_get_functiondef('private.rankings_verified_metrics_v3(text,text)'::regprocedure))=0
   THEN RAISE EXCEPTION 'V3_ACCOUNT_STAT_IMPLEMENTATION_MISSING'; END IF;
   RAISE NOTICE 'V3 account stat board aggregation contract passed';
 END $account_stats$;
@@ -203,14 +215,14 @@ END $account_stats$;
 DO $standing$
 DECLARE
   definition text := pg_get_functiondef(
-    'public.rankings_board_server_v3(uuid,text,integer,integer)'::regprocedure);
+    'public.rankings_board_server_v3(uuid,text,integer,integer,text)'::regprocedure);
 BEGIN
-  -- Three projections (accounts, guild totals, Guild Standing) each return the
+  -- Two projections (accounts, Guild Standing) each return the
   -- population and the window; a board that returned only entries would leave
   -- its surface unable to show a rank in context.
   IF (length(definition)-length(replace(definition,
     '''totalRanked'',v_total,''nearby'',v_nearby','')))
-    /length('''totalRanked'',v_total,''nearby'',v_nearby')<>3
+    /length('''totalRanked'',v_total,''nearby'',v_nearby')<>2
   THEN RAISE EXCEPTION 'V3_STANDING_CONTEXT_MISSING_ON_SOME_BOARD'; END IF;
   -- The window is cut from the block-filtered set. Cutting it from the ranked
   -- set would put a blocked player back beside the viewer.

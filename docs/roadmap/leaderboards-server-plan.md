@@ -96,6 +96,26 @@ Staleness is the trade. A board that lags a minute or two is normal and players
 expect it; the snapshot can carry its own `computed_at` so the screen can say
 so if we ever want it to.
 
+## Which boards exist
+
+26 a player can see, plus Arena's two while Arena is unreleased:
+
+| group | boards |
+| --- | --- |
+| Account | 8 |
+| Professions | 12 |
+| Dungeons | 3 |
+| Guilds | 3: Guild Standing, Guild Prestige, Guild Contribution |
+
+There is no Events group. If Party Events or World Bosses get standings, they
+go inside those features. Event Points and World Boss Impact are still scored,
+but only as two of Guild Standing's six pillars; the public function refuses
+them as boards. The five per-pillar guild boards are gone because Guild
+Standing already prints each pillar on its rows.
+
+Combat Power stays, but main carries temporary rating-only reductions, so
+expect it to move until that tuning settles.
+
 ## Getting there in three merges
 
 **1 — the client, now.** 17 commits, 43 files. Catalogue, screen, scope

@@ -109,7 +109,7 @@ assert.equal(earlyFeatureUnlocked(legacyClaim,'rankings'),true,'Place Among Guil
 
 // Group locking is presentation only and states each feature's own requirement.
 const atFifteen=lockedRankingGroups(rankingsAt);
-for(const open of ['Account','Professions','Events'] as const)assert.equal(atFifteen[open],undefined,open+' boards must never be locked');
+for(const open of ['Account','Professions'] as const)assert.equal(atFifteen[open],undefined,open+' boards must never be locked');
 assert.equal(atFifteen.Dungeons,`Reach Level ${DUNGEON_UNLOCK_LEVEL}.`,'Dungeon boards wait for the Dungeon unlock');
 assert.equal(atFifteen.Guilds,undefined,'A Level 15 account has already passed the Guild unlock');
 assert.equal(lockedRankingGroups(freshAlt).Guilds,`Reach Level ${GUILD_UNLOCK_LEVEL}.`,'An account with no Guild unlock sees the Guild requirement, not an empty board');
@@ -118,7 +118,7 @@ assert.equal(lockedRankingGroups({...state,character:{...state.character!,level:
 assert.equal(atFifteen.Competitive,undefined,'An unreleased Arena must not appear as a locked group');
 assert.ok(!visibleRankingGroups(false).includes('Competitive'),'An unreleased Arena must not be offered as a group');
 assert.ok(visibleRankingGroups(true).includes('Competitive'),'A released Arena takes its place among the groups');
-assert.deepEqual([...visibleRankingGroups(false)],['Account','Professions','Dungeons','Events','Guilds']);
+assert.deepEqual([...visibleRankingGroups(false)],['Account','Professions','Dungeons','Guilds']);
 assert.ok(RANKING_BOARDS.some(row=>row.group==='Competitive'),'Arena boards stay in the catalogue so the scorer keeps its coverage');
 
 state=claimQuest(state,'QST_011',20);

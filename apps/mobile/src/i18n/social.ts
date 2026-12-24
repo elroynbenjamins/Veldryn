@@ -2618,83 +2618,6 @@ export const socialTranslationRows = {
     "{value} boss",
     "{value} boss"
   ],
-  "Event Points": [
-    "Eventpunkte",
-    "Puntos de evento",
-    "Eventpunten",
-    "Punti evento",
-    "Points d’événement"
-  ],
-  "Events Joined": [
-    "Teilgenommene Events",
-    "Eventos participados",
-    "Deelgenomen events",
-    "Eventi partecipati",
-    "Événements rejoints"
-  ],
-  "World Boss Impact": [
-    "Weltboss-Wirkung",
-    "Impacto en jefes mundiales",
-    "Wereldbaas-impact",
-    "Impatto sui boss mondiali",
-    "Impact sur les boss mondiaux"
-  ],
-  "World Boss Takedowns": [
-    "Weltboss-Siege",
-    "Jefes mundiales abatidos",
-    "Verslagen wereldbazen",
-    "Boss mondiali abbattuti",
-    "Boss mondiaux abattus"
-  ],
-  "Personal points earned across finished Party Events.": [
-    "Persönliche Punkte aus abgeschlossenen Gruppenevents.",
-    "Puntos personales obtenidos en eventos de grupo finalizados.",
-    "Persoonlijke punten uit afgeronde groepsevents.",
-    "Punti personali ottenuti negli eventi di gruppo conclusi.",
-    "Points personnels obtenus lors d’événements de groupe terminés."
-  ],
-  "Finished Party Events with a personal contribution.": [
-    "Abgeschlossene Gruppenevents mit eigenem Beitrag.",
-    "Eventos de grupo finalizados con una contribución personal.",
-    "Afgeronde groepsevents met een eigen bijdrage.",
-    "Eventi di gruppo conclusi con un contributo personale.",
-    "Événements de groupe terminés avec une contribution personnelle."
-  ],
-  "Raid Impact credited across finished World Bosses.": [
-    "Raid-Wirkung aus abgeschlossenen Weltbossen.",
-    "Impacto de incursión acreditado en jefes mundiales finalizados.",
-    "Raid-impact uit afgeronde wereldbazen.",
-    "Impatto raid accreditato nei boss mondiali conclusi.",
-    "Impact de raid crédité sur les boss mondiaux terminés."
-  ],
-  "Finished World Bosses defeated with your help.": [
-    "Abgeschlossene Weltbosse, die mit deiner Hilfe besiegt wurden.",
-    "Jefes mundiales finalizados derrotados con tu ayuda.",
-    "Afgeronde wereldbazen die mede door jou zijn verslagen.",
-    "Boss mondiali conclusi sconfitti con il tuo aiuto.",
-    "Boss mondiaux terminés vaincus grâce à votre aide."
-  ],
-  "{value} events": [
-    "{value} Events",
-    "{value} eventos",
-    "{value} events",
-    "{value} eventi",
-    "{value} événements"
-  ],
-  "{value} impact": [
-    "{value} Wirkung",
-    "{value} de impacto",
-    "{value} impact",
-    "{value} impatto",
-    "{value} d’impact"
-  ],
-  "{value} takedowns": [
-    "{value} Siege",
-    "{value} abatidos",
-    "{value} verslagen",
-    "{value} abbattuti",
-    "{value} abattus"
-  ],
   "Guild Contribution": [
     "Gildenbeitrag",
     "Contribución al gremio",
@@ -2702,40 +2625,12 @@ export const socialTranslationRows = {
     "Contributo alla gilda",
     "Contribution de guilde"
   ],
-  "Guild Character Levels": [
-    "Charakterstufen der Gilde",
-    "Niveles de personaje del gremio",
-    "Personageniveaus van de gilde",
-    "Livelli personaggio della gilda",
-    "Niveaux de personnage de la guilde"
-  ],
-  "Guild Profession Levels": [
-    "Berufsstufen der Gilde",
-    "Niveles de profesión del gremio",
-    "Beroepsniveaus van de gilde",
-    "Livelli di professione della gilda",
-    "Niveaux de métiers de la guilde"
-  ],
   "Guild XP contributed to your guild, then that guild's level.": [
     "Deiner Gilde beigesteuerte Gilden-EP, dann die Stufe dieser Gilde.",
     "EXP de gremio que has aportado a tu gremio y después el nivel de ese gremio.",
     "Gilde-XP die je aan je gilde hebt bijgedragen, daarna het niveau van die gilde.",
     "PE di gilda che hai dato alla tua gilda, poi il livello di quella gilda.",
     "EXP de guilde apportée à votre guilde, puis le niveau de cette guilde."
-  ],
-  "Combined character levels of every member, then members counted.": [
-    "Kombinierte Charakterstufen aller Mitglieder, dann die Zahl der gewerteten Mitglieder.",
-    "Niveles de personaje sumados de todos los miembros y después los miembros contados.",
-    "Gecombineerde personageniveaus van alle leden, daarna het aantal getelde leden.",
-    "Livelli personaggio combinati di tutti i membri, poi i membri conteggiati.",
-    "Niveaux de personnage cumulés de tous les membres, puis les membres comptés."
-  ],
-  "Combined profession levels of every member, then members counted.": [
-    "Kombinierte Berufsstufen aller Mitglieder, dann die Zahl der gewerteten Mitglieder.",
-    "Niveles de profesión sumados de todos los miembros y después los miembros contados.",
-    "Gecombineerde beroepsniveaus van alle leden, daarna het aantal getelde leden.",
-    "Livelli di professione combinati di tutti i membri, poi i membri conteggiati.",
-    "Niveaux de métiers cumulés de tous les membres, puis les membres comptés."
   ],
   "{value} contribution": [
     "{value} Beitrag",
@@ -2758,34 +2653,6 @@ export const socialTranslationRows = {
     "Sei pilastri, ciascuno su 1.000 rispetto alla gilda migliore: prestigio, personaggi, professioni, potenza, eventi, boss.",
     "Six piliers, chacun noté sur 1 000 face à la meilleure guilde : prestige, personnages, métiers, puissance, événements, boss."
   ],
-  "Guild Event Points": [
-    "Eventpunkte der Gilde",
-    "Puntos de evento del gremio",
-    "Eventpunten van de gilde",
-    "Punti evento della gilda",
-    "Points d’événement de la guilde"
-  ],
-  "Guild World Boss Impact": [
-    "Weltboss-Wirkung der Gilde",
-    "Impacto del gremio en jefes mundiales",
-    "Wereldbaas-impact van de gilde",
-    "Impatto della gilda sui boss mondiali",
-    "Impact de la guilde sur les boss mondiaux"
-  ],
-  "Members' points from finished Party Events, then members counted.": [
-    "Punkte der Mitglieder aus abgeschlossenen Gruppenevents, dann die Zahl der gewerteten Mitglieder.",
-    "Puntos de los miembros en eventos de grupo finalizados y después los miembros contados.",
-    "Punten van leden uit afgeronde groepsevents, daarna het aantal getelde leden.",
-    "Punti dei membri dagli eventi di gruppo conclusi, poi i membri conteggiati.",
-    "Points des membres lors d’événements de groupe terminés, puis les membres comptés."
-  ],
-  "Members' Impact from finished World Bosses, then members counted.": [
-    "Wirkung der Mitglieder aus abgeschlossenen Weltbossen, dann die Zahl der gewerteten Mitglieder.",
-    "Impacto de los miembros en jefes mundiales finalizados y después los miembros contados.",
-    "Impact van leden uit afgeronde wereldbazen, daarna het aantal getelde leden.",
-    "Impatto dei membri dai boss mondiali conclusi, poi i membri conteggiati.",
-    "Impact des membres sur les boss mondiaux terminés, puis les membres comptés."
-  ],
   "Combat Power": [
     "Kampfkraft",
     "Poder de combate",
@@ -2793,26 +2660,12 @@ export const socialTranslationRows = {
     "Potenza di combattimento",
     "Puissance de combat"
   ],
-  "Guild Combat Power": [
-    "Kampfkraft der Gilde",
-    "Poder de combate del gremio",
-    "Gevechtskracht van de gilde",
-    "Potenza di combattimento della gilda",
-    "Puissance de combat de la guilde"
-  ],
   "Combat Power of every character with a published co-op profile.": [
     "Kampfkraft aller Charaktere mit veröffentlichtem Koop-Profil.",
     "Poder de combate de cada personaje con un perfil cooperativo publicado.",
     "Gevechtskracht van elk personage met een gepubliceerd coöpprofiel.",
     "Potenza di combattimento di ogni personaggio con un profilo cooperativo pubblicato.",
     "Puissance de combat de chaque personnage ayant un profil coopératif publié."
-  ],
-  "Members' published Combat Power, then members counted.": [
-    "Veröffentlichte Kampfkraft der Mitglieder, dann die Zahl der gewerteten Mitglieder.",
-    "Poder de combate publicado de los miembros y después los miembros contados.",
-    "Gepubliceerde gevechtskracht van leden, daarna het aantal getelde leden.",
-    "Potenza di combattimento pubblicata dei membri, poi i membri conteggiati.",
-    "Puissance de combat publiée des membres, puis les membres comptés."
   ],
   "{value} power": [
     "{value} Kampfkraft",

@@ -3697,7 +3697,4 @@ export const RU_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Awarded for a Party Event ranking.":"Выдаётся за место в рейтинге групповых событий.",
  "Sign-in is busy. Please try again shortly.":"Вход перегружен. Попробуйте ещё раз чуть позже.",
  "Hold the Wardling’s restoring ward open for longer.":"Дольше удерживайте целебную защиту Wardling.",
- "Scouting report ready":"Отчёт разведки готов",
- "Scouting reports ready":"Отчёты разведки готовы",
- "Collect your rewards in Exploration":"Заберите награды в разделе «Исследование»",
 };

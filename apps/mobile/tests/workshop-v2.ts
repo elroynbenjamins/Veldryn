@@ -97,7 +97,8 @@ for(const tier of [1,2,3,4]){
    assert.equal(r.gold,Math.round(raw.gold*1.5));
    assert.equal(r.inputs.length,raw.inputs.length+1);
    assert.ok(raw.inputs.every(i=>i.itemId!==material.itemId),'the rare drop is not an ordinary input of '+p.id);
-   assert.ok(raw.inputs.every((i,n)=>r.inputs[n].itemId===i.itemId&&r.inputs[n].quantity===Math.ceil(i.quantity*1.5)));
+   // The Workshop shows what the craft charges: Wisp Polish costs double everywhere.
+   assert.ok(raw.inputs.every((i,n)=>r.inputs[n].itemId===i.itemId&&r.inputs[n].quantity===Math.ceil(i.quantity*1.5)*(i.itemId==='EQ2_WISP_POLISH'?2:1)));
    assert.deepEqual(r.inputs[r.inputs.length-1],material);
    const mine=workshopStatsV2(p,50),ordinary=workshopStatsV2({...p,rare:false},50);
    for(const k of ['attack','defense','hp'] as const)assert.ok(Math.abs(mine[k]-ordinary[k]*1.06)<1e-9);

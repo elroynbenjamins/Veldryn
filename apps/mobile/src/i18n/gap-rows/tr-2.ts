@@ -3990,7 +3990,4 @@ export const TR_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Awarded for a Party Event ranking.":"Grup etkinliği sıralamasındaki bir derece için verilir.",
  "Sign-in is busy. Please try again shortly.":"Giriş şu anda yoğun. Lütfen birazdan tekrar dene.",
  "Hold the Wardling’s restoring ward open for longer.":"Wardling'in iyileştiren korumasını daha uzun süre açık tut.",
- "Scouting report ready":"Keşif raporu hazır",
- "Scouting reports ready":"Keşif raporları hazır",
- "Collect your rewards in Exploration":"Ödüllerini Keşif bölümünden al",
 };

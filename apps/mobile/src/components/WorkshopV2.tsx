@@ -1,3 +1,4 @@
+import {timeUnits} from '../i18n/duration-format';
 import {contentText} from '../i18n/content-text';
 import {gameErrorText} from '../i18n/game-error-text';
 import {accountText} from '../i18n/account';
@@ -281,7 +282,7 @@ function PieceRow({piece,player,s,C,name,onPress}:{piece:WorkshopPieceV2;player:
   <View style={s.flex}>
    <View style={s.rowTight}><Text numberOfLines={1} style={[typography.bodyStrong,s.shrink,{color:C.text}]}>{name}</Text>{own?<Text style={[s.badge,{color:C.good,backgroundColor:C.goodSurface}]}>{w('OWNED')}</Text>:null}</View>
    <StatChips stats={workshopStatsV2(piece,50)} s={s} C={C}/>
-   <Text style={[s.tiny,{color:C.muted}]}>{r?r.gold.toLocaleString()+' g · '+workshopDurationV2(r.seconds)+' · '+w(r.inputs.length===1?'{count} material':'{count} materials',{count:r.inputs.length}):w(WORKSHOP_SLOT_LABELS_V2[piece.slot])+' · '+w('dungeon drop')+(piece.wearLevel?' · '+w('wear Lv {level}',{level:piece.wearLevel}):'')}</Text>
+   <Text style={[s.tiny,{color:C.muted}]}>{r?r.gold.toLocaleString()+' g · '+timeUnits(language,workshopDurationV2(r.seconds))+' · '+w(r.inputs.length===1?'{count} material':'{count} materials',{count:r.inputs.length}):w(WORKSHOP_SLOT_LABELS_V2[piece.slot])+' · '+w('dungeon drop')+(piece.wearLevel?' · '+w('wear Lv {level}',{level:piece.wearLevel}):'')}</Text>
   </View>
   <Text style={[typography.title,{color:C.disabled}]}>›</Text>
  </Pressable>;
@@ -381,7 +382,7 @@ function CraftButton({forge,pieceId,gold,seconds,s,C}:{forge:Forge;pieceId:strin
   catch(cause){setError(gameErrorText(language,cause,'Could not start this craft.'));}
   finally{setBusy(false);}
  };
- const cost=gold.toLocaleString()+' g · '+workshopDurationV2(seconds);
+ const cost=gold.toLocaleString()+' g · '+timeUnits(language,workshopDurationV2(seconds));
  return <View style={s.gapXs}>
   {queued?<View testID="workshop-piece-jobs" accessibilityLiveRegion="polite" style={[s.pieceJobs,{borderColor:jobs[0].ready?C.good:C.lineStrong,backgroundColor:jobs[0].ready?C.goodSurface:C.panel2}]}>
    <Text style={[typography.caption,{color:jobs[0].ready?C.good:C.muted,fontWeight:'800'}]}>{w('IN THE FORGE · {count}',{count:jobs.length})}</Text>
@@ -413,7 +414,7 @@ function ForgeStrip({forge,s,C}:{forge:Forge;s:S;C:ThemeColors}){
  const model=equipmentCraftQueueModel(forge.state,now);
  if(!model.jobs.length)return null;
  const ready=model.jobs.filter(job=>job.ready),next=model.jobs.filter(job=>job.active).sort((a,b)=>a.completesAtMs-b.completesAtMs)[0];
- const summary=[model.ready?w('{count} ready',{count:model.ready}):'',model.active?w('{count} crafting',{count:model.active})+(next?' · '+workshopDurationV2(next.remainingSeconds):''):'',model.waiting?w('{count} waiting',{count:model.waiting}):''].filter(Boolean).join(' · ');
+ const summary=[model.ready?w('{count} ready',{count:model.ready}):'',model.active?w('{count} crafting',{count:model.active})+(next?' · '+timeUnits(language,workshopDurationV2(next.remainingSeconds)):''):'',model.waiting?w('{count} waiting',{count:model.waiting}):''].filter(Boolean).join(' · ');
  return <View testID="workshop-forge-strip" style={[s.forgeStrip,{borderColor:ready.length?C.good:C.line,backgroundColor:ready.length?C.goodSurface:C.panel}]}>
   <Pressable accessibilityRole="button" accessibilityLabel={w('Forge · {summary}',{summary})} disabled={!forge.onOpenForge} onPress={forge.onOpenForge} style={({pressed})=>[s.forgeStripMain,pressed&&s.pressed]}>
    <Text style={[typography.bodyStrong,{color:C.text}]}>{w('Forge')}</Text>
@@ -439,7 +440,7 @@ function ForgeQueue({forge,s,C}:{forge:Forge;s:S;C:ThemeColors}){
   {jobs.map(job=><View key={job.id} style={s.rowBetween}>
    <Text numberOfLines={1} style={[typography.body,s.flex,{color:C.text}]}>{contentText(language,job.name)}</Text>
    {job.ready?<Pressable accessibilityRole="button" accessibilityLabel={w('Claim {name}',{name:contentText(language,job.name)})} onPress={()=>forge.onClaimCraft(job.id)} style={({pressed})=>[s.claimChip,{borderColor:C.good},pressed&&s.pressed]}><Text style={[typography.bodyStrong,{color:C.good}]}>{w('Claim')}</Text></Pressable>
-    :<Text style={[typography.caption,{color:C.muted,fontVariant:['tabular-nums']}]}>{job.waiting?w('Starts in {time}',{time:workshopDurationV2(job.startInSeconds)}):workshopDurationV2(job.remainingSeconds)}</Text>}
+    :<Text style={[typography.caption,{color:C.muted,fontVariant:['tabular-nums']}]}>{job.waiting?w('Starts in {time}',{time:workshopDurationV2(job.startInSeconds)}):timeUnits(language,workshopDurationV2(job.remainingSeconds))}</Text>}
   </View>)}
   {model.ready>1?<Pressable accessibilityRole="button" onPress={forge.onClaimAllCrafts} style={({pressed})=>[s.craftButton,{backgroundColor:C.goodSurface},pressed&&s.pressed]}><Text style={[typography.bodyStrong,{color:C.good}]}>{w('Claim all {count}',{count:model.ready})}</Text></Pressable>:null}
  </View>;
@@ -454,7 +455,7 @@ function RecipeCard({recipe,player,state,onNavigate,openMaterial,s,C}:{recipe:Re
    <View style={s.rowBetween}><Text style={[typography.bodyStrong,{color:C.text}]}>{w('Recipe')}</Text><Text style={[typography.caption,{color:recipe.missing?C.warning:C.good}]}>{(n=>n?w(n===1?'{count} material short':'{count} materials short',{count:n}):w('All materials on hand'))(recipe.inputs.filter(i=>i.missing).length)}</Text></View>
    <View style={s.strip}>
     <Stat label={w('Gold')} value={recipe.gold.toLocaleString()} tone={player.gold<recipe.gold?C.bad:C.accent} s={s} C={C}/>
-    <Stat label={w('Time')} value={workshopDurationV2(recipe.seconds)} tone={C.text} s={s} C={C}/>
+    <Stat label={w('Time')} value={timeUnits(language,workshopDurationV2(recipe.seconds))} tone={C.text} s={s} C={C}/>
     <Stat label={w('{skill} XP',{skill:w(cap(recipe.profession))})} value={'+'+recipe.xp.toLocaleString()} tone={C.good} s={s} C={C}/>
    </View>
    {recipe.inputs.map(i=>{const open=openInput===i.itemId;return <View key={i.itemId} style={[s.inputWrap,{borderTopColor:C.line}]}>

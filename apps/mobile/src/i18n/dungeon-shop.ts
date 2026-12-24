@@ -230,7 +230,7 @@ export function dungeonShopOfferBonusDetails(language:Language,source:string):{s
  const match=bonusSummaryPattern.exec(source);
  const stat=match?bonusNames[match[2]]?.[language]:undefined;
  if(!match||!stat)return null;
- const percent=(value:string)=>'+'+(language==='en'?String(Number(value)):String(Number(value)).replace('.',','))+'%';
+ const percent=(value:string)=>'+'+(language==='en'||language==='zh'?String(Number(value)):String(Number(value)).replace('.',','))+'%';
  return {stat,equipped:percent(match[1]),owned:percent(match[3])};
 }
 
@@ -242,6 +242,7 @@ export function dungeonShopOfferSummary(language:Language,source:string):string{
   if(label){
    const percent=(value:string)=>language==='en'?value:value.replace('.',',');
    const context=bonusContext[language];
+   if(language==='zh')return label+'+'+bonus[1]+'%（'+context.equipped+'）；+'+bonus[3]+'%（'+context.owned+'）';
    return '+'+percent(bonus[1])+'% '+label+' ('+context.equipped+'); +'+percent(bonus[3])+'% ('+context.owned+')';
   }
  }

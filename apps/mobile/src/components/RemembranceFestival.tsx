@@ -1,3 +1,4 @@
+import {timeUnits} from '../i18n/duration-format';
 import {useEffect,useRef,useState} from 'react';
 import {AccessibilityInfo,AppState,Image,ImageBackground,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions,type ScrollViewInstance} from 'react-native';
 import {CHRONICLE_DURATION_KEYS} from '../content/remembrance-view';
@@ -43,7 +44,7 @@ export function RemembranceChroniclePanel({view,reduceMotion=true,storyRequested
  const closeStory=()=>{setStoryOpen(false);onStoryDismiss?.();};
  if(view.status==='sealed'){
   const minutes=Math.max(0,Math.ceil((view.revealsAtMs-view.serverNowMs)/60000));
-  const remaining=Math.floor(minutes/1440)+'d '+Math.floor(minutes%1440/60)+'h '+minutes%60+'m';
+  const remaining=timeUnits(language,Math.floor(minutes/1440)+'d '+Math.floor(minutes%1440/60)+'h '+minutes%60+'m');
   return <Panel accentColor={C.selectionLine} style={s.sealed}>
     {remembranceTickets.chronicle?<Image source={remembranceTickets.chronicle} style={s.sealedTicket} resizeMode="contain"/>:<Text accessible={false} style={[s.seal,{color:C.accent}]}>✦</Text>}
     <Text style={[s.heading,{color:C.text,textAlign:'center'}]}>{t('sealed')}</Text>

@@ -42,7 +42,10 @@ export function keptEnglishNames(src){
  return names;
 }
 /** Themes of gear names, of more than one word, that a language may leave in English. */
-export const KEPT_GEAR_THEMES=new Set([]);
+export const KEPT_GEAR_THEMES=new Set([
+ // A region and a class, which stay English in every language; Chinese puts nothing between them and the type.
+ 'Frostmarch Bastion','Frostmarch Dreadguard','Frostmarch Ironwarden','Frostmarch Knife Dancer',
+]);
 const COSMETIC_REWARDS={title:'title',border:'profile border',background:'profile background',pet:'pet',companion:'companion',emote:'cosmetic',profile_icon:'profile icon'};
 /** Every name of the content that is translated, with its kind and where a player meets it. Gear names have tables of their own
  * (src/i18n/gear-names), all others are rows keyed by the English name (src/i18n/gap-rows/<language>-names.ts). */

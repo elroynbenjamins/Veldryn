@@ -1,9 +1,10 @@
 import {useMemo} from 'react';
 import {useGameLanguage} from './GameLanguageProvider';
 import {localizeGameplay} from './gameplay';
+import {packRow} from './keyed-pack';
 import type {Language} from './languages';
 
-/** Party Event copy in the ten languages. English is the key; a text goes in with its {placeholders} and the values are
+/** Party Event copy. English is the key and Chinese comes from its pack; a text goes in with its {placeholders} and the values are
  * filled in afterwards. Names of players and parties are never passed in here. Titles such as Finale Champion keep the
  * English name the profile shows. */
 const LANGUAGES=['de','es','nl','it','fr','ru','tr','id','pt'] as const;
@@ -553,6 +554,7 @@ export const PARTY_EVENT_TRANSLATIONS:Readonly<Record<string,readonly string[]>>
 export const PARTY_EVENT_TRANSLATION_LANGUAGES=LANGUAGES;
 
 export function partyEventText(language:Language,value:string|undefined):string{
+ if(language==='zh'&&value)return packRow(language,value)??localizeGameplay(language,value);
  const row=value&&language!=='en'&&Object.prototype.hasOwnProperty.call(ROWS,value)?ROWS[value]:undefined;
  return row?.[LANGUAGES.indexOf(language as typeof LANGUAGES[number])]??localizeGameplay(language,value);
 }

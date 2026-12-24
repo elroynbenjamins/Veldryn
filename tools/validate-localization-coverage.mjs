@@ -1,4 +1,4 @@
-// Every text a player can see must have a translation in all nine languages.
+// Every text a player can see must have a translation in all ten languages.
 // The check asks the app's own lookup functions, so it accepts exactly what the app would show.
 //   node tools/validate-localization-coverage.mjs                 fails with the rows to add
 //   node tools/validate-localization-coverage.mjs --todo <dir>    also writes work lists: todo-<language>.json (texts), gear-<language>.json (halves of
@@ -22,10 +22,12 @@ const translations=[];
 // ── 1. the rows themselves: no empty text, the same placeholders as the English key ──
 const placeholders=text=>[...new Set(text.match(/\{[a-zA-Z]\w*\}/g)??[])].sort().join(' ');
 const rows={};
+/** Chinese has its whole pack in src/i18n/zh instead of the first two gap files. */
+const PACK_FILES=fs.readdirSync(path.join(SRC,'i18n/zh')).filter(file=>/^rows-\d+\.ts$/.test(file)).map(file=>'i18n/zh/'+file);
 for(const language of LANGS){
  rows[language]={};
- for(const suffix of ['','-2','-names'])for(const table of Object.values(src(`i18n/gap-rows/${language}${suffix}.ts`)))for(const [english,text] of Object.entries(table)){
-  const file=`apps/mobile/src/i18n/gap-rows/${language}${suffix}.ts`;
+ for(const from of [...(language==='zh'?PACK_FILES:['','-2'].map(suffix=>`i18n/gap-rows/${language}${suffix}.ts`)),`i18n/gap-rows/${language}-names.ts`])for(const table of Object.values(src(from)))for(const [english,text] of Object.entries(table)){
+  const file='apps/mobile/src/'+from;
   if(typeof text!=='string'||!text.trim())problems.push(`${file}: the row ${quote(english)} is empty.`);
   else if(placeholders(text)!==placeholders(english))problems.push(`${file}: the row ${quote(english)} must use exactly ${placeholders(english)||'no placeholders'}, but the ${language} text has ${placeholders(text)||'none'}.`);
   if(english in rows[language])problems.push(`${file}: the row ${quote(english)} exists twice for ${language}; keep one.`);
@@ -37,7 +39,9 @@ function quote(text){return "'"+text.replace(/\\/g,'\\\\').replace(/'/g,"\\'").r
 
 // ── 2. texts a catalog deliberately keeps in English count as translated ──
 const kept=new Set(),keep=(language,english)=>kept.add(language+'\0'+english);
-const ORDER={9:[0,LANGS],10:[1,LANGS],5:[0,LANGS.slice(0,5)],6:[1,LANGS.slice(0,5)],7:[0,LANGS.slice(0,7)],8:[1,LANGS.slice(0,7)],2:[0,['ru','tr']]};
+/** The languages with a cell in every nine-column table; Chinese is read from its pack. */
+const COLUMNS=LANGS.filter(language=>language!=='zh');
+const ORDER={9:[0,COLUMNS],10:[1,COLUMNS],5:[0,LANGS.slice(0,5)],6:[1,LANGS.slice(0,5)],7:[0,LANGS.slice(0,7)],8:[1,LANGS.slice(0,7)],2:[0,['ru','tr']]};
 const FILE_LANGUAGE=[[/russian|-ru\.ts/,'ru'],[/turkish|-tr\.ts/,'tr'],[/indonesian|-id\.ts/,'id'],[/pt-br|portuguese|-pt\.ts/,'pt'],[/spanish|-es\.ts/,'es'],[/german|-de\.ts/,'de'],[/-nl\.ts/,'nl'],[/-it\.ts/,'it'],[/-fr\.ts/,'fr']];
 const bare=node=>{while(node&&(ts.isAsExpression(node)||ts.isParenthesizedExpression(node)||ts.isSatisfiesExpression(node)||ts.isNonNullExpression(node)))node=node.expression;return node;};
 const literal=node=>{node=bare(node);return node&&(ts.isStringLiteral(node)||ts.isNoSubstitutionTemplateLiteral(node))?node.text:undefined;};
@@ -46,7 +50,7 @@ const parse=file=>ts.createSourceFile(file,fs.readFileSync(file,'utf8'),ts.Scrip
 const list=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(entry=>entry.isDirectory()?list(path.join(dir,entry.name)):/\.tsx?$/.test(entry.name)?[path.join(dir,entry.name)]:[]);
 for(const file of list(path.join(SRC,'i18n'))){
  const own=FILE_LANGUAGE.find(([pattern])=>pattern.test(path.basename(file)))?.[1],nested=[],name=path.relative(root,file);
- if(/i18n\/(gap-rows|gear-names)\//.test(file))continue;// read in sections 1 and 9
+ if(/i18n\/(gap-rows|gear-names|zh)\//.test(file))continue;// read in sections 1 and 9
  const translated=(language,key,english,text)=>translations.push({language,file:name,key,english:/\s/.test(english)||/^\p{Lu}/u.test(english)?english:undefined,text});
  const visit=node=>{
   if(ts.isPropertyAssignment(node)){
@@ -90,9 +94,10 @@ const OWN_TABLES=[
  {pattern:/party-event|PartyEvent/,rows:src('i18n/party-events.ts').PARTY_EVENT_TRANSLATIONS},
  {pattern:/\/screens\/Market\w*\.tsx/,rows:src('i18n/market-text.ts').MARKET_TEXT_ROWS},
 ];
-const inOwnTable=(english,where)=>OWN_TABLES.some(({pattern,rows:table})=>pattern.test(where)&&Object.prototype.hasOwnProperty.call(table,english)&&table[english].length===LANGS.length&&table[english].every(text=>text.trim()));
+const inOwnTable=(english,where)=>OWN_TABLES.some(({pattern,rows:table})=>pattern.test(where)&&Object.prototype.hasOwnProperty.call(table,english)&&table[english].length===COLUMNS.length&&table[english].every(text=>text.trim()));
 function report(english,languages,where){
- if(!languages.length||inOwnTable(english,where))return;
+ if(inOwnTable(english,where))languages=languages.filter(language=>!COLUMNS.includes(language));
+ if(!languages.length)return;
  const row=missing.get(english)??{languages:new Set(),where:new Set()};
  languages.forEach(language=>row.languages.add(language));row.where.add(where);missing.set(english,row);
 }
@@ -100,7 +105,7 @@ function report(english,languages,where){
 const sentenceOf=english=>{const match=templates.templateNames(SENTENCES,english);return match&&(!match.names.length||match.names.every(name=>names.has(name))||match.template.replace(/\{[a-z]+\}/g,'').trim().length>11)?match:undefined;};
 /** English function words. One of them left in a translation means that a pattern such as "Open {name}" caught a whole
  * sentence and translated only its first word: "Open Requests to review applications" became "Ouvrir Requests to review…". */
-const ENGLISH_WORDS=/(?<![\p{L}'’-])(?:the|and|for|with|your|you|this|that|from|of|are|they|their|when|while|cannot|before|after|will|every|to|by|is|not|only|required|next|my)(?![\p{L}'’-])/gu;
+const ENGLISH_WORDS=/(?<![\p{Script=Latin}'’-])(?:the|and|for|with|your|you|this|that|from|of|are|they|their|when|while|cannot|before|after|will|every|to|by|is|not|only|required|next|my)(?![\p{Script=Latin}'’-])/gu;
 /** Words of the list that are also words of the language. */
 const SAME_WORD={nl:['of','is'],tr:['not']};
 /** Titles and event names that stay English inside a sentence. Quest names do not: the Journal shows them translated. */
@@ -148,7 +153,7 @@ function verdict(english,shown,where,done=()=>false){
  }
  for(const [row,languages] of byRow)report(row,languages,where);
 }
-const check=(english,where)=>{if(inOwnTable(english,where))return;if(!allowed(english))for(const language of LANGS)rejectMixed(language,english,knownText(language,english),where);const byRow=new Map();for(const [row,language] of gaps(english))byRow.set(row,[...(byRow.get(row)??[]),language]);for(const [row,languages] of byRow)report(row,languages,where);};
+const check=(english,where)=>{const own=inOwnTable(english,where);if(!own&&!allowed(english))for(const language of LANGS)rejectMixed(language,english,knownText(language,english),where);const byRow=new Map();for(const [row,language] of gaps(english))byRow.set(row,[...(byRow.get(row)??[]),language]);for(const [row,languages] of byRow)report(row,own?languages.filter(language=>!COLUMNS.includes(language)):languages,where);};
 
 // ── 4. the modules a release build can reach ──
 const reached=new Set();
@@ -424,9 +429,11 @@ const sentenceWork=Object.fromEntries(LANGS.map(language=>[language,[]]));
   }
   return found;
  };
+ /** Chinese writes an English name without a space around it. */
+ const spaced=text=>text.replace(/(?<=\p{Script=Han})(?=[A-Za-z0-9])|(?<=[A-Za-z0-9])(?=\p{Script=Han})/gu,' ');
  const answers=new Map(),nameIn=(language,name)=>{const key=language+'\0'+name;if(!answers.has(key))answers.set(key,knownText(language,name)??name);return answers.get(key);};
  for(const {language,file,key,english,text} of translations){
-  const inText=namesIn(text);if(!inText.size)continue;
+  const inText=namesIn(language==='zh'?spaced(text):text);if(!inText.size)continue;
   const inEnglish=english===undefined?undefined:namesIn(english);
   for(const name of inText.keys()){
    if(names.has(name)||name===english||(inEnglish?!inEnglish.has(name):!/\s/.test(name)))continue;
@@ -478,7 +485,7 @@ if(problems.length)console.error(`\n${problems.length} texts or rows need a code
 if(work.length){
  const shown=process.argv.includes('--all')?work:work.slice(0,40);
  console.error(`\n${work.length} texts have no translation (${counts}).\nAdd names to apps/mobile/src/i18n/gap-rows/<language>-names.ts and everything else to <language>-2.ts. Repeat the English text as the value when a language keeps it on purpose.`);
- for(const row of shown)console.error(`  ${quote(row.text)}:'…',   // ${row.languages.length===9?'all languages':row.languages.join(' ')} · ${row.where[0]}`);
+ for(const row of shown)console.error(`  ${quote(row.text)}:'…',   // ${row.languages.length===LANGS.length?'all languages':row.languages.join(' ')} · ${row.where[0]}`);
  if(shown.length<work.length)console.error(`  … and ${work.length-shown.length} more. Run with --all, or with --todo <dir> for one work list per language.`);
 }
 const gearGaps=LANGS.filter(language=>Object.values(gearWork[language]).some(map=>map.size));

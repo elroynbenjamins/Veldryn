@@ -564,7 +564,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
   ]
 } as const satisfies Record<string,readonly [string,string,string,string,string,string,string,string]>;
 
-const LANGUAGE_COLUMN:Record<Language,number>={en:-1,de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6,id:-1,pt:7};
+const LANGUAGE_COLUMN:Record<Language,number>={en:-1,de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6,id:-1,pt:7,zh:-1};
 /** Known English titles only; all user or future server-provided names pass through verbatim. */
 export function seasonalDungeonRoomTitle(language:Language,englishTitle:string):string{
  if(language==='en')return englishTitle;

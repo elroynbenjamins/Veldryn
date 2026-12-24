@@ -5,6 +5,7 @@ import {recentScreenText} from './recent-screens';
 /** Texts of the Player Market. Several short words mean something else elsewhere in the game (Chest is the armour slot
  * here), so the Market looks here first and asks the shared catalogs for the rest.
  * Order: German, Spanish, Dutch, Italian, French, Russian, Turkish, Indonesian, Portuguese. */
+/** Chinese comes from its pack through recentScreenText. */
 const ORDER:readonly Language[]=['de','es','nl','it','fr','ru','tr','id','pt'];
 type Row=readonly [string,string,string,string,string,string,string,string,string];
 export const MARKET_TEXT_ROWS={
@@ -238,7 +239,7 @@ export const MARKET_TEXT_ROWS={
 } as const satisfies Record<string,Row>;
 
 export function marketText(language:Language,source:string,params:TranslationParams={}):string{
- if(!Object.prototype.hasOwnProperty.call(MARKET_TEXT_ROWS,source))return recentScreenText(language,source,params);
+ if(language==='zh'||!Object.prototype.hasOwnProperty.call(MARKET_TEXT_ROWS,source))return recentScreenText(language,source,params);
  const index=ORDER.indexOf(language);
  return interpolateTranslation(index<0?source:MARKET_TEXT_ROWS[source as keyof typeof MARKET_TEXT_ROWS][index],params);
 }

@@ -1,6 +1,6 @@
 import {withIndonesian} from './indonesian';
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import type {Language} from './languages';
 import {accountText} from './account';
 import {interpolateTranslation} from './translator';
@@ -29,5 +29,5 @@ const rows:Record<string,Partial<Record<Language,string>>>={
 
 export function characterRosterText(language:Language,text:string,params?:Record<string,string|number>):string{
  const row=rows[text];
- return row?interpolateTranslation((language==='id'?idText(row.en??text):language==='pt'?portuguese(row.en??text):row[language]??row.en??text),params):accountText(language,text,params);
+ return row?interpolateTranslation((language==='id'?idText(row.en??text):isPackLanguage(language)?packText(language,row.en??text):row[language]??row.en??text),params):accountText(language,text,params);
 }

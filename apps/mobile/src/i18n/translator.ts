@@ -1,6 +1,7 @@
 import type {Language} from './languages';
 import {earlyLocaleText} from './early-locales';
 import {gapText,sentenceText} from './gap-fill';
+import {chineseDuration} from './duration-format';
 
 export type TranslationParams=Record<string,string|number>;
 
@@ -12,8 +13,10 @@ const singularize=(message:string,params:TranslationParams)=>Number(params.count
 
 /** Replace only catalog placeholders; interpolated names are never translated. */
 export function interpolateTranslation(message:string,params:TranslationParams={}):string{
+ // Only Chinese texts hold these characters: a time such as "5h 3m" gets its Chinese units there.
+ const chinese=/[\u4e00-\u9fff]/.test(message);
  return singularize(message,params).replace(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g,(placeholder,key:string)=>
-  Object.prototype.hasOwnProperty.call(params,key)?String(params[key]):placeholder);
+  !Object.prototype.hasOwnProperty.call(params,key)?placeholder:chinese&&!/name|player/i.test(key)?chineseDuration(String(params[key])):String(params[key]));
 }
 
 export function createTranslator<K extends string>(catalogs:Partial<Record<Language,Partial<Record<K,string>>>>){
@@ -34,7 +37,7 @@ export function fillGap(language:Language,source:string,result:string,params:Tra
 }
 
 export const LANGUAGE_LOCALES:Record<Language,string>={
- en:'en-GB',de:'de-DE',es:'es-ES',nl:'nl-NL',it:'it-IT',fr:'fr-FR',ru:'ru-RU',tr:'tr-TR',id:'id-ID',pt:'pt-BR',
+ en:'en-GB',de:'de-DE',es:'es-ES',nl:'nl-NL',it:'it-IT',fr:'fr-FR',ru:'ru-RU',tr:'tr-TR',id:'id-ID',pt:'pt-BR',zh:'zh-CN',
 };
 
 export function formatLocalizedNumber(language:Language,value:number,options?:Intl.NumberFormatOptions):string{

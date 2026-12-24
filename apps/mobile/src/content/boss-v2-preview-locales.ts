@@ -1,3 +1,4 @@
+import {withIndonesian} from '../i18n/indonesian';
 /**
  * Unmounted Boss 2.0 presentation catalogue. Only translated, fixed IDs are
  * shown; never render client-authored casts, RNG, stat coefficients or rewards.
@@ -19,7 +20,7 @@ export const BOSS_V2_CAST_IDS=[
  'PE_V2_SHADOW_ECHO','PE_V2_MIRROR_VEIL',
 ] as const;
 export type BossV2CastId=typeof BOSS_V2_CAST_IDS[number];
-export type BossV2Locale='en'|'es'|'de'|'ru'|'tr';
+export type BossV2Locale='en'|'es'|'de'|'ru'|'tr'|'id'|'zh';
 type CounterType='shield'|'curse'|'interrupt';
 const COUNTER_TYPE:Readonly<Record<BossV2CastId,CounterType>>={
  ROOT_V2_LIVING_BARK:'shield',BELL_V2_SOUL_CURSE:'curse',
@@ -42,7 +43,7 @@ type Words={
  casts:Record<BossV2CastId,readonly [string,string]>;
  responses:Record<CounterType,readonly [string,string]>;
 };
-const LANG:Record<BossV2Locale,Words>={
+const LANG:Record<BossV2Locale,Words>=withIndonesian<Record<Exclude<BossV2Locale,'id'|'zh'>,Words>>({
  en:{
   idleCast:'No incoming cast',idleTiming:'Waiting for enemy action',title:'Boss mechanics',phase:'Phase',interruptible:'Interruptible',
   uninterruptible:'Cannot interrupt',upcoming:'Watch for',remaining:'Cast remaining',
@@ -210,10 +211,10 @@ const LANG:Record<BossV2Locale,Words>={
    interrupt:['Mümkünse yeteneği kes.','Kesemiyorsan savun, toparlan ve zamanında iyileş.'],
   },
  },
-};
+});
 export const bossV2Locale=(raw:string):BossV2Locale=>{
  const value=raw.toLowerCase().split(/[-_]/)[0];
- return (['en','es','de','ru','tr'] as string[]).includes(value)
+ return (['en','es','de','ru','tr','id','zh'] as string[]).includes(value)
   ?value as BossV2Locale:'en';
 };
 export function bossV2Words(locale:string){return LANG[bossV2Locale(locale)];}

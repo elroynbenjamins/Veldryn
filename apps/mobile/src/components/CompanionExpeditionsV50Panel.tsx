@@ -1,3 +1,4 @@
+import {timeUnits} from '../i18n/duration-format';
 import {contentText} from '../i18n/content-text';
 import {gameErrorText} from '../i18n/game-error-text';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
@@ -147,7 +148,7 @@ export function CompanionExpeditionsV50Panel({state,now,onCommand}:{state:GameSt
  </View>;
  return <View style={s.root}>
   <View style={s.headingRow}>
-   <View style={s.flex}><Text style={s.eyebrow}>{t('COMPANION SANCTUARY')}</Text><Text accessibilityRole="header" style={s.title}>{t('Expeditions')}</Text><Text style={s.meta}>{t('Send companions on missions.')}</Text><Text style={s.meta}>{t('Board refreshes in {time}',{time:remaining(new Date(rotation.expiresAt).toISOString(),now)})}</Text></View>
+   <View style={s.flex}><Text style={s.eyebrow}>{t('COMPANION SANCTUARY')}</Text><Text accessibilityRole="header" style={s.title}>{t('Expeditions')}</Text><Text style={s.meta}>{t('Send companions on missions.')}</Text><Text style={s.meta}>{t('Board refreshes in {time}',{time:timeUnits(language,remaining(new Date(rotation.expiresAt).toISOString(),now))})}</Text></View>
    <View style={s.headerIcon}><Text style={s.headerGlyph}>✦</Text></View>
   </View>
   <View style={s.stats}>
@@ -163,7 +164,7 @@ export function CompanionExpeditionsV50Panel({state,now,onCommand}:{state:GameSt
     const percentage=Number.isFinite(elapsed)&&Number.isFinite(total)?Math.max(0,Math.min(100,elapsed/total*100)):0;
     return <View key={row.assignmentId} style={[s.assignment,completed&&s.claimPanel]}>
      <View style={s.between}><View style={s.flex}><Text style={[s.eyebrow,completed&&s.good]}>{completed?t('EXPEDITION COMPLETE'):t('IN PROGRESS')}</Text><Text numberOfLines={2} style={s.itemTitle}>{def?missionName(def.id,def.name):row.missionId}</Text></View>
-      {completed?<GameButton compact title={t('Claim')} loading={busy&&pendingClaim.current===row.assignmentId} disabled={busy} onPress={()=>claim(row.assignmentId)}/>:<Text style={s.timer}>{remaining(row.endsAt,now)}</Text>}</View>
+      {completed?<GameButton compact title={t('Claim')} loading={busy&&pendingClaim.current===row.assignmentId} disabled={busy} onPress={()=>claim(row.assignmentId)}/>:<Text style={s.timer}>{timeUnits(language,remaining(row.endsAt,now))}</Text>}</View>
      {completed?<Text style={s.meta}>{t('Ready to claim')}</Text>:<><View style={s.progress}><View style={[s.progressFill,{width:(percentage+'%') as any}]}/></View><Text numberOfLines={1} style={s.meta}>{row.companionIds.map(id=>contentText(language,COMBAT_COMPANIONS.find(d=>d.id===id)?.name??id)).join(' · ')}</Text></>}
     </View>;
    })}
@@ -172,8 +173,8 @@ export function CompanionExpeditionsV50Panel({state,now,onCommand}:{state:GameSt
   <View style={s.filters}>{([{id:'all',title:t('All')},{id:'short',title:t('Short')+' · 2–4h'},{id:'long',title:t('Long')+' · 6h+'}] as const).map(option=><Pressable key={option.id} accessibilityRole="button" accessibilityState={{selected:filter===option.id}} onPress={()=>setFilter(option.id)} style={({pressed})=>[s.filter,filter===option.id&&s.filterSelected,pressed&&s.pressed]}><Text style={[s.filterText,filter===option.id&&s.filterTextSelected]}>{option.title}</Text></Pressable>)}</View>
   <View style={s.missionList}>{visible.map(row=>{
    const selected=row.id===mission?.id,locked=pens<(row.minimumPenLevel??1);
-   return <Pressable key={row.id} accessibilityRole="button" accessibilityState={{selected,disabled:busy}} accessibilityLabel={missionName(row.id,row.name)+' · '+duration(row.durationMs)} disabled={busy} onPress={()=>selectMission(row.id)} style={({pressed})=>[s.missionRow,selected&&s.selectedMission,pressed&&s.pressed]}>
-    <View style={s.between}><Text style={[s.itemTitle,s.flex]} numberOfLines={2}>{selected?'◉  ':'○  '}{missionName(row.id,row.name)}</Text><Text style={s.duration}>{duration(row.durationMs)}</Text></View>
+   return <Pressable key={row.id} accessibilityRole="button" accessibilityState={{selected,disabled:busy}} accessibilityLabel={missionName(row.id,row.name)+' · '+timeUnits(language,duration(row.durationMs))} disabled={busy} onPress={()=>selectMission(row.id)} style={({pressed})=>[s.missionRow,selected&&s.selectedMission,pressed&&s.pressed]}>
+    <View style={s.between}><Text style={[s.itemTitle,s.flex]} numberOfLines={2}>{selected?'◉  ':'○  '}{missionName(row.id,row.name)}</Text><Text style={s.duration}>{timeUnits(language,duration(row.durationMs))}</Text></View>
     <View style={s.between}><Text style={s.meta}>{row.minCompanions}–{row.maxCompanions} {t('companions')} · {t('Power')} {fmt(row.recommendedPower)}</Text><Text style={[s.rewardHint,locked&&s.warning]}>{locked?t('Locked'):fmt(row.baseRewards.companionEssence)+' '+t('Essence')}</Text></View>
     <View style={s.missionRequirementsRow}>{(row.requirements??[]).slice(0,3).map((req,index)=><Text key={index} numberOfLines={1} style={s.missionRequirementChip}>{missionRequirements(req,t,label,fmt)}</Text>)}</View>
     <View style={s.between}>{cost(row)}{locked?<Text style={s.warning}>{t('Pens Lv {value0}',{value0:row.minimumPenLevel??1})}</Text>:null}</View>
@@ -181,7 +182,7 @@ export function CompanionExpeditionsV50Panel({state,now,onCommand}:{state:GameSt
   })}</View>
   {mission?<><View style={s.headingRow}><Text style={s.sectionTitle}>{t('Prepare Expedition')}</Text><Text style={[s.status,check.ok?s.good:s.warning]}>{check.ok?'✓ '+t('Team ready'):t('Not ready')}</Text></View>
    <View style={s.prepareCard}>
-    <View style={s.between}><View style={s.flex}><Text style={s.itemTitle}>{missionName(mission.id,mission.name)}</Text><Text style={s.meta}>{duration(mission.durationMs)} · {mission.minCompanions}–{mission.maxCompanions} {t('companions')}</Text></View><Text style={s.duration}>{duration(mission.durationMs)}</Text></View>
+    <View style={s.between}><View style={s.flex}><Text style={s.itemTitle}>{missionName(mission.id,mission.name)}</Text><Text style={s.meta}>{timeUnits(language,duration(mission.durationMs))} · {mission.minCompanions}–{mission.maxCompanions} {t('companions')}</Text></View><Text style={s.duration}>{timeUnits(language,duration(mission.durationMs))}</Text></View>
     <View style={s.divider}/>
     <View style={s.between}><Text style={s.fieldTitle}>{t('Entry requirements')}</Text><Text style={[s.status,mandatory.every(req=>req.met)?s.good:s.warning]}>{t('{value0}/{value1} met',{value0:mandatory.filter(req=>req.met).length,value1:mandatory.length})}</Text></View>
     <View style={s.missionRequirementsRow}>{mandatory.map((req,index)=><Text key={index} style={[s.requirementChip,req.met?s.requirementMet:s.requirementMissing]}>{req.met?'✓ ':'○ '}{req.text}</Text>)}</View>
@@ -205,7 +206,7 @@ export function CompanionExpeditionsV50Panel({state,now,onCommand}:{state:GameSt
     {!foodReady?<GameButton compact tone="secondary" title={t('Auto Select Food')} disabled={busy} onPress={()=>setFoodSelection(companionAutoStaminaSelection(state,requiredStamina).selection)}/>:null}
    </View>
    <View style={s.prepareCard}><Text style={s.eyebrow}>{t('BASE REWARDS')}</Text>{rewards(mission)}<View style={s.materials}>{Object.entries(mission.baseRewards.materials??{}).map(([id,amount])=><View key={id} style={s.inline}><ResourceIcon resourceId={id} size={19}/><Text style={s.meta}>{amount} {companionMissionMaterialName(language,id)}</Text></View>)}</View><View style={s.divider}/><View style={s.between}><Text style={s.eyebrow}>{t('COST')}</Text>{cost(mission)}</View></View>
-   <GameButton title={busy?t('Sending…'):t('Start Expedition')+' · '+duration(mission.durationMs)} disabled={!canSend} loading={busy} onPress={()=>setConfirmOpen(true)}/>
+   <GameButton title={busy?t('Sending…'):t('Start Expedition')+' · '+timeUnits(language,duration(mission.durationMs))} disabled={!canSend} loading={busy} onPress={()=>setConfirmOpen(true)}/>
    {!hasCapacity?<Text style={s.warning}>{capacity===0?t('Build Expedition Pens to unlock missions.'):t('All expedition slots are occupied.')}</Text>:null}
    <CompanionDisclosure title={t('Mission Details')} summary={t('Requirements')+' · '+t('Bonus Team')} icon="inventory"><View style={s.details}>
     <Text style={s.eyebrow}>{t('Entry requirements')}</Text><View style={s.chips}>{mandatory.map((req,index)=><Text key={'req'+index} style={[s.chip,req.met?s.requirementMet:s.requirementMissing]}>{req.met?'✓ ':'○ '}{req.text}</Text>)}</View>
@@ -239,7 +240,7 @@ export function CompanionExpeditionsV50Panel({state,now,onCommand}:{state:GameSt
   </GameModalSurface>
   <GameModalSurface visible={confirmOpen} presentation="dialog" dismissOnBackdrop={!busy} onClose={()=>!busy&&setConfirmOpen(false)} reduceMotion={state.settings.reduceMotion}>
    <GameModalHeader domain="companions" title={t('Confirm Expedition')} onClose={()=>!busy&&setConfirmOpen(false)} closeDisabled={busy}/>
-   <View style={s.modalContent}><Text style={s.itemTitle}>{missionName(mission.id,mission.name)}</Text><Text style={s.meta}>{duration(mission.durationMs)} · {safeTeam.length} {t('companions')} · {requiredStamina} {t('Stamina')}</Text>
+   <View style={s.modalContent}><Text style={s.itemTitle}>{missionName(mission.id,mission.name)}</Text><Text style={s.meta}>{timeUnits(language,duration(mission.durationMs))} · {safeTeam.length} {t('companions')} · {requiredStamina} {t('Stamina')}</Text>
     {rewards(mission)}<View style={s.divider}/><View style={s.between}><Text style={s.eyebrow}>{t('COST')}</Text>{cost(mission)}</View>{message?<Text accessibilityLiveRegion="polite" style={s.warning}>{message}</Text>:null}<View style={s.modalActions}><GameButton tone="secondary" title={t('Cancel')} disabled={busy} onPress={()=>setConfirmOpen(false)}/><GameButton title={t('Start Expedition')} loading={busy} disabled={!canSend} onPress={start}/></View>
    </View>
   </GameModalSurface>

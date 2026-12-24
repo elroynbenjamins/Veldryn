@@ -1,6 +1,6 @@
 import {gapRow,gapText,properName} from './gap-fill';
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import {SUPPORTED_LANGUAGES,type Language} from './languages';
 import {fillGap,createTranslator} from './translator';
 import {useGameLanguage} from './GameLanguageProvider';
@@ -1352,7 +1352,7 @@ function catalogsFor<const R extends Record<string,TranslationRow>>(rows:R):Reco
   const result={} as Record<Language,Record<keyof R,string>>;
   SUPPORTED_LANGUAGES.forEach((language,index)=>{
     const catalog={} as Record<keyof R,string>;
-    for(const key of Object.keys(rows) as Array<keyof R>)catalog[key]=language==='id'?idText(rows[key][0]):language==='pt'?portuguese(rows[key][0]):rows[key][index]??rows[key][0];
+    for(const key of Object.keys(rows) as Array<keyof R>)catalog[key]=language==='id'?idText(rows[key][0]):isPackLanguage(language)?packText(language,rows[key][0]):rows[key][index]??rows[key][0];
     result[language]=catalog;
   });
   return result;

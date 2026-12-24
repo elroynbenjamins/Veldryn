@@ -17,6 +17,7 @@ import {RU_GAP_ROWS_2} from './gap-rows/ru-2';
 import {TR_GAP_ROWS_2} from './gap-rows/tr-2';
 import {ID_GAP_ROWS_2} from './gap-rows/id-2';
 import {PT_GAP_ROWS_2} from './gap-rows/pt-2';
+import {ZH_ROWS} from './zh';
 import {DE_NAME_ROWS} from './gap-rows/de-names';
 import {ES_NAME_ROWS} from './gap-rows/es-names';
 import {NL_NAME_ROWS} from './gap-rows/nl-names';
@@ -26,9 +27,10 @@ import {RU_NAME_ROWS} from './gap-rows/ru-names';
 import {TR_NAME_ROWS} from './gap-rows/tr-names';
 import {ID_NAME_ROWS} from './gap-rows/id-names';
 import {PT_NAME_ROWS} from './gap-rows/pt-names';
+import {ZH_NAME_ROWS} from './gap-rows/zh-names';
 import {gearName} from './gear-names';
 import {applyTemplate,SENTENCE_TEMPLATES,WHOLE_SENTENCES} from './content-templates';
-import {localizedNumeral,patternText,signedPercent} from './gap-patterns';
+import {isStatName,localizedNumeral,patternText,signedPercent} from './gap-patterns';
 
 const ROWS:Readonly<Partial<Record<Language,Readonly<Record<string,string>>>>>={
  de:{...DE_GAP_ROWS,...DE_GAP_ROWS_2,...DE_NAME_ROWS},
@@ -40,9 +42,10 @@ const ROWS:Readonly<Partial<Record<Language,Readonly<Record<string,string>>>>>={
  tr:{...TR_GAP_ROWS,...TR_GAP_ROWS_2,...TR_NAME_ROWS},
  id:{...ID_GAP_ROWS,...ID_GAP_ROWS_2,...ID_NAME_ROWS},
  pt:{...PT_GAP_ROWS,...PT_GAP_ROWS_2,...PT_NAME_ROWS},
+ zh:{...ZH_ROWS,...ZH_NAME_ROWS},
 };
 
-const NAME_ROWS:Readonly<Partial<Record<Language,Readonly<Record<string,string>>>>>={de:DE_NAME_ROWS,es:ES_NAME_ROWS,nl:NL_NAME_ROWS,it:IT_NAME_ROWS,fr:FR_NAME_ROWS,ru:RU_NAME_ROWS,tr:TR_NAME_ROWS,id:ID_NAME_ROWS,pt:PT_NAME_ROWS};
+const NAME_ROWS:Readonly<Partial<Record<Language,Readonly<Record<string,string>>>>>={de:DE_NAME_ROWS,es:ES_NAME_ROWS,nl:NL_NAME_ROWS,it:IT_NAME_ROWS,fr:FR_NAME_ROWS,ru:RU_NAME_ROWS,tr:TR_NAME_ROWS,id:ID_NAME_ROWS,pt:PT_NAME_ROWS,zh:ZH_NAME_ROWS};
 
 const reader=(language:Language)=>{const rows=ROWS[language]??{};return (key:string)=>Object.prototype.hasOwnProperty.call(rows,key)?rows[key]:undefined;};
 /** The shared row of exactly this English text, without composing anything. */
@@ -95,8 +98,13 @@ function joinedText(language:Language,english:string):string|undefined{
  if(!parts||!translated||translated.every((part,index)=>part===parts[index]))return undefined;
  if(parts.length>1)return translated.join(' · ');
  const batch=BATCH.exec(english);
- if(batch)return translated[0]+' ×'+localizedNumeral(language,batch[2]);
+ if(batch)return translated[0]+(language==='zh'?'×':' ×')+localizedNumeral(language,batch[2]);
  const [,sign,number,unit='']=VALUE.exec(english)!,numeral=number.split('–').map(part=>localizedNumeral(language,part)).join('–');
+ // Chinese writes a bonus behind its name ("攻击力+0.5%") and an amount without spaces ("3×铁锭").
+ if(language==='zh'){
+  if(unit===' pp'||unit==='%'||isStatName(parts[0]))return translated[0]+sign+numeral+(unit===' pp'?'个百分点':unit);
+  return sign+numeral+unit+(/^[A-Za-z]/.test(translated[0])&&unit!=='×'?' ':'')+translated[0];
+ }
  return (unit==='%'?signedPercent(language,numeral,sign):sign+numeral+unit)+' '+translated[0];
 }
 

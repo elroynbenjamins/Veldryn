@@ -31,4 +31,4 @@ Module._load=function(request,parent,main){
 };
 /** One module of apps/mobile/src, for example src('i18n/content-text.ts'). */
 const src=file=>require(path.join(SRC,file));
-module.exports={LANGS:['de','es','nl','it','fr','ru','tr','id','pt'],SRC,app,inRepo,options,react,root,shown,sourceOf,src,ts};
+module.exports={LANGS:['de','es','nl','it','fr','ru','tr','id','pt','zh'],SRC,app,inRepo,options,react,root,shown,sourceOf,src,ts};

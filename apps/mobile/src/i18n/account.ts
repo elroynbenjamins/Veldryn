@@ -1,6 +1,6 @@
 import {properName} from './gap-fill';
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import type {Language} from './languages';
 import {fillGap,createTranslator,interpolateTranslation} from './translator';
 import {spanishUiGap} from './spanish-ui-gaps';
@@ -1764,7 +1764,7 @@ export const accountTranslationRows = {
 } as const satisfies Record<string,readonly [string,string,string,string,string,string]>;
 
 export type AccountKey=keyof typeof accountTranslationRows;
-const languages:readonly Language[]=['en','de','es','nl','it','fr','ru','tr','pt'];
+const languages:readonly Language[]=['en','de','es','nl','it','fr','ru','tr','pt','zh'];
 // Newly introduced module labels support all eight UI languages without altering the six-column legacy contract.
 const accountModuleExtraLocales:Partial<Record<AccountKey,readonly [string,string]>>={
   'Show more':['Показать ещё','Daha fazla göster'],
@@ -1778,7 +1778,7 @@ const accountModuleExtraLocales:Partial<Record<AccountKey,readonly [string,strin
   'Knowledge & account':['Знания и аккаунт','Bilgi ve hesap'],
 };
 export const accountCatalogs=Object.fromEntries(languages.map((language,index)=>[
-  language,Object.fromEntries(Object.entries(accountTranslationRows).map(([key,row])=>[key,language==='id'?idText(key):language==='pt'?portuguese(row[0]):row[index]??accountModuleExtraLocales[key as AccountKey]?.[index-6]??row[0]])),
+  language,Object.fromEntries(Object.entries(accountTranslationRows).map(([key,row])=>[key,language==='id'?idText(key):isPackLanguage(language)?packText(language,row[0]):row[index]??accountModuleExtraLocales[key as AccountKey]?.[index-6]??row[0]])),
 ])) as Record<Language,Record<AccountKey,string>>;
 export const accountT=createTranslator<AccountKey>(accountCatalogs);
 
@@ -1830,6 +1830,7 @@ export function accountError(language:Language,error:unknown,fallback:AccountKey
 
 export function accountDuration(language:Language,seconds:number):string{
   const total=Math.max(0,Math.floor(seconds)),hours=Math.floor(total/3600),minutes=Math.floor(total%3600/60),rest=total%60;
+  if(language==='zh')return hours?`${hours}小时${minutes}分`:minutes?`${minutes}分${rest}秒`:`${rest}秒`;
   const hour={en:'h',de:'Std.',es:'h',nl:'u',it:'h',fr:'h',ru:'ч',tr:'sa',id:'j',pt:'h'}[language];
   const minute={en:'m',de:'Min.',es:'min',nl:'min',it:'min',fr:'min',ru:'мин',tr:'dk',id:'mnt',pt:'min'}[language];
   const second={en:'s',de:'Sek.',es:'s',nl:'s',it:'s',fr:'s',ru:'с',tr:'sn',id:'dtk',pt:'s'}[language];

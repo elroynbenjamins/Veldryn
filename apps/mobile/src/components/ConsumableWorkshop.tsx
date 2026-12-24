@@ -1,3 +1,4 @@
+import {timeUnits} from '../i18n/duration-format';
 import {unitLabel} from '../i18n/unit-labels';
 import {gameErrorText} from '../i18n/game-error-text';
 import {useMemo,useRef,useState} from 'react';
@@ -223,7 +224,7 @@ export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart,onQu
       <Text style={[s.name,{color:C.text}]} numberOfLines={mobile?undefined:2}>{itemName(recipe.output.itemId)}</Text>
       <Text style={[s.caption,{color:C.muted}]} numberOfLines={mobile?undefined:2}>{benefit(recipe)}</Text>
       {skillId==='cooking'?<Text style={[s.xp,{color:C.good}]}>{cookingXpLabel(recipe)}</Text>:null}
-      {meal?<Text style={[s.buff,{color:C.info}]} numberOfLines={mobile?undefined:2}>{cookingMealEffectText(language,meal)} · {meal.durationHours}h</Text>:null}
+      {meal?<Text style={[s.buff,{color:C.info}]} numberOfLines={mobile?undefined:2}>{cookingMealEffectText(language,meal)} · {timeUnits(language,meal.durationHours+'h')}</Text>:null}
       <Text style={[s.ready,{color:isActive||available?C.good:C.warning}]}>{isActive?'● '+gt('Active'):available?'▶ '+available+' '+gt(available===1?'batch':'batches'):skillId==='alchemy'?missingReason(recipe):recipe.level>skillLevel?gt('Locked'):gt('Needs materials')}</Text></View>
      </Pressable>
      {skillId==='alchemy'&&detailId===recipe.id?renderInlineDetails(recipe):null}
@@ -238,7 +239,7 @@ export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart,onQu
         <View style={s.line}><ItemArtwork itemId={detail.output.itemId} size={52}/><Text style={[s.caption,{color:C.good,flex:1}]}>{benefit(detail)}</Text></View>
         {detail.skillId==='cooking'?<Text style={[s.xp,{color:C.good}]}>{cookingXpLabel(detail)}</Text>:null}
         {detailXp?.usingReservedRate?<Text style={[s.caption,{color:C.muted}]}>{ct('Current cooking run uses the XP rate reserved when it started.')}</Text>:null}
-        {detailMeal?<><Text style={[s.buff,{color:C.info}]}>{cookingMealEffectText(language,detailMeal)} · {detailMeal.durationHours}h</Text><Text style={[s.caption,{color:C.muted}]}>{ct('Activate meal buffs from Inventory. Auto-eat only restores HP.')} {ct('Same meal extends duration up to {hours}h.',{hours:MAX_MEAL_BUFF_HOURS})}</Text></>:null}
+        {detailMeal?<><Text style={[s.buff,{color:C.info}]}>{cookingMealEffectText(language,detailMeal)} · {timeUnits(language,detailMeal.durationHours+'h')}</Text><Text style={[s.caption,{color:C.muted}]}>{ct('Activate meal buffs from Inventory. Auto-eat only restores HP.')} {ct('Same meal extends duration up to {hours}h.',{hours:MAX_MEAL_BUFF_HOURS})}</Text></>:null}
         <Text style={[s.caption,{color:C.muted}]}>{gt('Per batch')}: {detail.output.quantity} {gt('items')} · {detail.gold} {gt('Gold')} · {timeLabel(professionActionPace(state,detail,'batch').cycleSeconds)}</Text>
         {planningMax(detail)>0?<CraftQuantitySelector key={detail.id} value={chosen(detail)} max={planningMax(detail)} affordableMax={queueable(detail)?count(detail):undefined} presets={queueable(detail)?[1,25,50,100]:undefined} onChange={value=>setSelectedBatches(prev=>({...prev,[detail.id]:value}))} disabled={busy||queueBusy||(!queueable(detail)&&activeId===detail.id)} unit={gt('batches')} limitLabel={gt(queueable(detail)?'Maximum craftable quantity':'Maximum production')+': '+count(detail)}/>:null}
          {planningMax(detail)>0?<Text style={[s.caption,{color:C.text}]}>{gt('Selected')}: {chosen(detail)*detail.output.quantity} {gt('items')} · {chosen(detail)*detail.gold} {gt('Gold')} ·  +{formatGameNumber(Math.min(detailXp?.remainingToCap??0,Math.floor((detailXp?.rawXpPerBatch??0)*chosen(detail)+1e-9)),state.settings.numberMode,language)} {unitLabel(language,'XP')} · {timeLabel(chosen(detail)*professionActionPace(state,detail,'batch').cycleSeconds)}</Text>:<Text style={[s.caption,{color:C.warning}]}>{activity?gt('Stop the current activity to release reserved materials before starting another recipe.'):missingReason(detail)}</Text>}

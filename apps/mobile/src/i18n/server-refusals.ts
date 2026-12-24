@@ -1,6 +1,9 @@
+import {packText} from './keyed-pack';
 import type {Language} from './languages';
 import {isTechnicalError} from '../core/readable-error';
-type Row=Record<Language,string>;
+/** Chinese stands in its pack under the English text. */
+type Row=Record<Exclude<Language,'zh'>,string>;
+const read=(row:Row,language:Language)=>language==='zh'?packText(language,row.en):row[language];
 /** What a refusal of the game server means for the player, by its stable code. */
 const REFUSALS={
  scouting_companion_reserved:{en:'This companion is on a scouting trip. Collect its report first.',de:'Dieser Gefährte ist auf Erkundung. Hole zuerst seinen Bericht ab.',es:'Este compañero está de exploración. Recoge antes su informe.',nl:'Deze metgezel is op verkenning. Haal eerst zijn rapport op.',it:'Questo compagno è in esplorazione. Ritira prima il suo rapporto.',fr:'Ce compagnon est en exploration. Récupère d’abord son rapport.',ru:'Этот спутник в разведке. Сначала заберите его отчёт.',tr:'Bu yoldaş keşifte. Önce raporunu al.',id:'Rekan ini sedang dalam pengintaian. Ambil laporannya terlebih dahulu.',pt:'Este companheiro está em reconhecimento. Colete o relatório dele primeiro.'},
@@ -20,7 +23,7 @@ const own=(rows:object,key:string)=>Object.prototype.hasOwnProperty.call(rows,ke
 export function serverRefusalText(language:Language,message:string):string|undefined{
  const code=message.trim(),lower=code.toLowerCase();
  const key=own(REFUSALS,lower)?lower as RefusalKey:own(ALIASES,lower)?ALIASES[lower]:OFFLINE.test(code)?'offline':isTechnicalError(code)?'unknown':undefined;
- return key&&REFUSALS[key][language];
+ return key&&read(REFUSALS[key],language);
 }
 const SKIPPED:Row={en:'{name} is away, so your current companion stays. The rest of the loadout was applied.',de:'{name} ist unterwegs, deshalb bleibt dein aktueller Gefährte. Der Rest der Vorlage wurde angewendet.',es:'{name} está fuera, así que conservas a tu compañero actual. El resto de la configuración se ha aplicado.',nl:'{name} is op pad, dus je huidige metgezel blijft. De rest van de loadout is toegepast.',it:'{name} è in missione, quindi resta il tuo compagno attuale. Il resto della configurazione è stato applicato.',fr:'{name} est en mission, ton compagnon actuel reste donc en place. Le reste de la configuration a été appliqué.',ru:'{name} сейчас в пути, поэтому остаётся текущий спутник. Остальная часть комплекта применена.',tr:'{name} şu anda görevde, bu yüzden mevcut yoldaşın kalıyor. Dizilimin geri kalanı uygulandı.',id:'{name} sedang pergi, jadi rekanmu saat ini tetap dipakai. Sisa loadout sudah diterapkan.',pt:'{name} está fora, então seu companheiro atual continua. O resto da predefinição foi aplicado.'};
-export function skippedCompanionText(language:Language,name:string):string{return SKIPPED[language].replace('{name}',()=>name);}
+export function skippedCompanionText(language:Language,name:string):string{return read(SKIPPED,language).replace('{name}',()=>name);}

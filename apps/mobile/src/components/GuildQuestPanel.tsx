@@ -1,3 +1,4 @@
+import {timeUnits} from '../i18n/duration-format';
 import {contentText} from '../i18n/content-text';
 import {gameErrorText} from '../i18n/game-error-text';
 import {useSocialText} from '../i18n/social';
@@ -70,7 +71,7 @@ function Quest({quest:q}:{quest:OnlineGuildQuest}){
  // 2.0: the featured quest is the one raised card; the rest are flat rows on the page.
  const spotlight=q.featured&&!q.completed,quest=gameplayAccentV2(C,'quests');
  const content=<>
-  <View style={s.head}><View style={s.flex}><Text style={[s.category,spotlight&&{color:quest}]}>{q.featured?st('Featured')+' · ':''}{contentText(language,q.category)} · {contentText(language,rarity.label)} · ~{duration}</Text><Text accessibilityRole="header" style={[s.questTitle,!spotlight&&s.rowTitle,q.completed&&{color:C.muted}]}>{authored.title}</Text></View>{q.completed?<Text style={[s.complete,{color:C.good}]}>✓ {st('Complete')}</Text>:<ActivityArtwork id={q.category==='Combat'?'combat':q.category==='Crafting'?'smithing':q.category==='Skilling'?'herbalism':'exploration'} size={spotlight?42:34}/>}</View>
+  <View style={s.head}><View style={s.flex}><Text style={[s.category,spotlight&&{color:quest}]}>{q.featured?st('Featured')+' · ':''}{contentText(language,q.category)} · {contentText(language,rarity.label)} · ~{timeUnits(language,duration)}</Text><Text accessibilityRole="header" style={[s.questTitle,!spotlight&&s.rowTitle,q.completed&&{color:C.muted}]}>{authored.title}</Text></View>{q.completed?<Text style={[s.complete,{color:C.good}]}>✓ {st('Complete')}</Text>:<ActivityArtwork id={q.category==='Combat'?'combat':q.category==='Crafting'?'smithing':q.category==='Skilling'?'herbalism':'exploration'} size={spotlight?42:34}/>}</View>
   <StatBar rounded label={ui("Shared guild progress")} current={Math.min(q.progress,q.target)} max={q.target}/>
   <Text style={s.reward}>{ui(q.completed?'+{activity} Guild Activity secured':'+{activity} Guild Activity on completion',{activity:q.activityReward})}</Text>
   <Pressable accessibilityRole="button" aria-expanded={expanded} accessibilityState={{expanded}} accessibilityLabel={ui("Objective breakdown · {quest}",{quest:authored.title})} onPress={()=>setExpanded(value=>!value)} style={s.disclosure}>

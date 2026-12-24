@@ -1,3 +1,4 @@
+import {timeUnits} from '../i18n/duration-format';
 import {contentText} from '../i18n/content-text';
 import {useMemo,useState} from 'react';
 import {Image,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
@@ -53,7 +54,7 @@ export function CompanionSanctuaryV2({state,now,busy,onAct,onClaim,onOpenChallen
     <View style={s.rowIcon}><UiIcon name={row.icon} size={24}/></View>
     <View style={s.flex}><Text style={s.strong}>{row.title}</Text><Text style={s.muted}>{row.level?row.detail(row.level):row.unbuilt}</Text></View>
     {!row.level?<Text style={s.muted}>{t('Not built')}</Text>:due?<GameButton compact title={row.last===undefined?t('Start timer'):row.claim} disabled={busy} onPress={()=>onClaim(row.command)}/>
-     :<View style={s.wait}><Text style={s.strong}>{waitText(row.period-(now-(row.last??now)))}</Text><Text style={s.muted}>{t('Until claim')}</Text></View>}
+     :<View style={s.wait}><Text style={s.strong}>{timeUnits(language,waitText(row.period-(now-(row.last??now))))}</Text><Text style={s.muted}>{t('Until claim')}</Text></View>}
    </View>;})}
   </View>
 

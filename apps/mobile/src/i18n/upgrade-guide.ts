@@ -1,6 +1,6 @@
 import {fillGap} from './translator';
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import type {Language} from './languages';
 const languages=['de','es','nl','it','fr','ru','tr'] as const;
 const rows:Record<string,readonly string[]>={
@@ -22,5 +22,5 @@ const rows:Record<string,readonly string[]>={
 "Enchanting Lv. {level} · {ready} refinement recipes ready":["Verzauberung St. {level} · {ready} Veredelungsrezepte bereit","Encantamiento Nv. {level} · {ready} recetas de refinado listas","Betoveren niv. {level} · {ready} verfijningsrecepten beschikbaar","Incantamento Lv. {level} · {ready} ricette pronte","Enchantement niv. {level} · {ready} recettes prêtes","Зачарование ур. {level} · доступно рецептов обработки: {ready}","Büyüleme Sv. {level} · {ready} işleme tarifi hazır"],
 "Gem merging can fail. Review the displayed odds, reserved materials and Gold before starting; claim the finished job to resolve it.":["Edelsteinfusion kann scheitern. Prüfe Chancen, reservierte Materialien und Gold; hole den fertigen Auftrag ab.","La fusión puede fallar. Revisa probabilidades, materiales reservados y oro; reclama el trabajo terminado.","Samenvoegen kan mislukken. Controleer de kans, gereserveerde materialen en goud; claim de voltooide taak.","L’unione può fallire. Controlla probabilità, materiali riservati e oro; riscuoti il lavoro completato.","La fusion peut échouer. Vérifiez les chances, matériaux réservés et or ; récupérez le travail terminé.","Объединение может не удаться. Проверьте шанс, зарезервированные материалы и золото; получите завершённую работу.","Birleştirme başarısız olabilir. Olasılığı, ayrılan malzemeleri ve altını kontrol et; tamamlanan işi al."],
 };
-function upgradeGuideTextBase(language:Language,source:string,params:Record<string,string|number>={}){const index=(languages as readonly string[]).indexOf(language);return (language==='id'?idText(source):language==='pt'?portuguese(source):rows[source]?.[index]??source).replace(/\{(\w+)\}/g,(token,key)=>String(params[key]??token));}
+function upgradeGuideTextBase(language:Language,source:string,params:Record<string,string|number>={}){const index=(languages as readonly string[]).indexOf(language);return (language==='id'?idText(source):isPackLanguage(language)?packText(language,source):rows[source]?.[index]??source).replace(/\{(\w+)\}/g,(token,key)=>String(params[key]??token));}
 export function upgradeGuideText(language:Language,source:string,params:Record<string,string|number>={}):string{return fillGap(language,source,upgradeGuideTextBase(language,source,params),params);}

@@ -74,5 +74,30 @@ try{
   assert.deepEqual((await offers(b)).map(x=>[x.unitGold,x.closed===true]),[...Array(6).fill([10,false]),[10,true],[10,true],[11,false]]);assert.equal((await offers(s)).filter(x=>x.mine&&!x.closed).length,8);
   const o=await m.order(b,ORE,100,12);assert.deepEqual([o.bought,o.goldSpent,o.ordered],[70,710,30],'two listings this buyer may not buy today hold up nothing');await m.cancelOrder(b,o.orderId);
   await m.refused(m.buy(b,ORE,10,100),'market_limit_reached');const before=await tradesOf();const w=await m.order(b,ORE,10,10);assert.deepEqual([w.bought,w.ordered],[0,10]);assert.equal(await tradesOf(),before);ok('a listing out of reach for today does not stop an order');}
+ const clear=async()=>{for(const x of await m.sql.unsafe("select seller_account_id id,offer_id from private.market_sale_offers_v3 where status in ('draft','active')"))await m.cancel({id:x.id},x.offer_id);};
+ {// Closed listings and orders that cannot be served hide nothing: 30 open listings are shown whatever stands before them.
+  await clear();const b=await rich(),full=[];for(let i=0;i<2;i++){const s=await seller(5000);full.push(s);for(let k=0;k<20;k++)await m.list(s,ORE,100,10);}
+  for(const s of full)for(let k=0;k<6;k++)await m.buy(b,ORE,100,1000);
+  const c=await seller();await m.list(c,ORE,500,12);const seen=(await offers(b)).filter(x=>!x.mine);assert.equal(seen.filter(x=>x.closed).length,5,'only a few closed ones are shown');
+  assert.ok(seen.some(x=>x.unitGold===12&&x.units===500&&!x.closed),'the open listing behind them is there');assert.equal((await m.order(b,ORE,300,14)).bought,300);
+  ok('listings out of reach do not hide the ones a player can buy');}
+ {// The daily and hourly limits of the buyer are part of what is offered.
+  await clear();const b=await rich();for(let i=0;i<2;i++)await m.list(await seller(30000),ORE,30000,30);const seen=await offers(b);assert.deepEqual(seen.map(x=>x.units),[30000,20000],'1,500,000 Gold a day');
+  await m.refused(m.buy(b,ORE,60000,1800000),'market_limit_reached');const o=await m.order(b,ORE,60000,30);assert.deepEqual([o.bought,o.ordered],[50000,10000]);assert.ok((await offers(b)).every(x=>x.closed),'nothing more today');await m.cancelOrder(b,o.orderId);}
+ {await clear();const b=await rich(),sellers=[];for(let i=0;i<9;i++){const s=await seller();sellers.push(s);for(let k=0;k<6;k++)await m.list(s,ORE,10,9);}
+  const most=Number(await m.value("select max_value from private.market_abuse_limit_policy_v17 where limit_id='buyer_purchase_velocity'"));let bought=0;
+  for(;;){const units=(await offers(b)).filter(x=>!x.closed&&x.unitGold===9).slice(0,10).reduce((sum,x)=>sum+x.units,0);if(!units)break;await m.buy(b,ORE,units,units*9);bought+=units;}
+  assert.equal(bought,Math.min(54,most)*10,'what is offered can always be bought, up to the limit');ok('a purchase that is offered is never refused for a limit of the buyer');}
+ {const high='FROSTIRON',guide=await m.call((await rich()).id,'market_price_guide_v18',{p_item_id:high});
+  for(let i=0;i<11;i++){const x=await rich();for(let k=0;k<20;k++)await m.order(x,high,guide.minimumLot,guide.maxUnitPrice);await m.sql.unsafe("update public.online_game_states set state=jsonb_set(state,'{character,id}','\"someone\"') where account_id=$1",[x.id]);}
+  const honest=await rich();await m.order(honest,high,guide.minimumLot,guide.minUnitPrice);const s=await m.account({gold:0,inventory:[{itemId:high,quantity:500}]});
+  assert.deepEqual((await m.call(s.id,'market_material_v19',{p_item_id:high})).orders.map(x=>x.unitGold),[guide.minUnitPrice],'220 orders nobody can serve hide no other order');ok('orders that cannot be served do not push the others out of the book');}
+
+ // ---- an order from before the test: its Gold is the player's own
+ {const a=await m.account({gold:10000}),s=await seller(),list=[a.id,s.id];await m.gate({mode:'accounts',accounts:list,testing:{unlimitedAttempts:true}});const o=await m.order(a,ORE,100,30);
+  await m.gate({mode:'accounts',accounts:list,testing:{unlimitedAttempts:true,refundable:true}});await m.list(s,ORE,10,10);await m.buy(a,ORE,10,100);
+  await m.order(a,ORE,50,20);const finish=()=>m.sql.unsafe("select * from private.live_mode_test_finish_v1('player_market')");
+  assert.match(JSON.stringify(await finish()),/NOT DONE.*MARKET_GOODS_FROM_BEFORE_THE_TEST/,'the player cancels the old order first');await m.cancelOrder(a,o.orderId);assert.doesNotMatch(JSON.stringify(await finish()),/NOT DONE/);
+  assert.equal(await m.goldOf(a.id),10000,'exactly the Gold from before');assert.equal(await m.value('select count(*)::int from private.market_buy_orders_v26 where buyer_account_id=$1',[a.id]),0);ok('a refund keeps the Gold of an order that is older than the test');}
 }finally{await m.close();}
 console.log('PASS: Player Market V26 buy orders on a real PostgreSQL');

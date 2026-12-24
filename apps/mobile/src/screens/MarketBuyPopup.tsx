@@ -79,7 +79,7 @@ export function MarketBuyPopup({language,itemId,name,material,gold,error,busy,on
   </>}>
   {!material&&!error?<LoadingState compact label={a('Checking what is for sale…')}/>:null}
   {material&&!material.approved?<Text style={s.muted}>{a('This material cannot be traded.')}</Text>:null}
-  {material?.approved&&!buyable?<Text style={s.muted}>{offers.some(offer=>offer.closed)?a('You reached the daily limit with these sellers. Try again tomorrow.'):offers.length?a('Only your own listings are up for this material.'):a('Nothing is listed for this material right now.')}</Text>:null}
+  {material?.approved&&!buyable?<Text style={s.muted}>{offers.some(offer=>offer.closed)?a('You have reached a daily Market limit. Try again later.'):offers.length?a('Only your own listings are up for this material.'):a('Nothing is listed for this material right now.')}</Text>:null}
   {ready?<>
    <TabsV2<BuyTab> domain="social" maxColumns={4} active={tab} onChange={setTab} options={[
     {id:'simple',label:a('Simple')},{id:'advanced',label:a('Advanced')},{id:'listings',label:ordersEnabled?a('Order book'):a('Listings')}]}/>

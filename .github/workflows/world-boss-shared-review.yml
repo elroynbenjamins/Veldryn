@@ -22,6 +22,7 @@ on:
       - 'backend/tsconfig.world-boss-shared.json'
       - 'backend/tests/world-boss-chat-emotes-v112.mjs'
       - 'backend/tests/world-boss-tester-evening-v112.mjs'
+      - 'backend/tests/world-boss-tester-refund-v112.mjs'
       - 'backend/supabase/ops/world-boss-test-event.sql'
       - 'backend/supabase/migrations/20261224165000_live_mode_testers_v1.sql'
       - 'backend/online/tester-gate-v1.ts'
@@ -101,6 +102,9 @@ jobs:
       - name: One tester evening, from the event file to the refund
         working-directory: backend
         run: node tests/world-boss-tester-evening-v112.mjs
+      - name: Refund a tester after three events with ordinary play in between, and refuse requests that arrive after the end
+        working-directory: backend
+        run: node tests/world-boss-tester-refund-v112.mjs
       # The schema is a migration now. What keeps the mode closed is the server-only gate row, so that is what is checked:
       # exactly one migration creates the storage, no client role gets it, and no migration ever writes the gate row. Reading
       # the row is fine (the refund cleanup does); the tester evening test also checks that no row exists after the migrations.

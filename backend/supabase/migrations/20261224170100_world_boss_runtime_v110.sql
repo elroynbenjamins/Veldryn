@@ -143,8 +143,28 @@ begin
   return jsonb_build_object('events',v_events,'sigils',v_sigils,'undelivered_rewards',v_waiting);
 end $$;
 revoke all on function private.live_mode_test_wipe_world_boss_v1(uuid[]) from public;
+-- The first statement of every World Boss transaction. While the mode is hidden it takes the save row, the row a refund
+-- holds, and then asks whether the test of this account still runs. So a request that passed the gate just before the test
+-- ended waits for the refund and is refused with LIVE_MODE_TEST_CLOSED, instead of earning Sigils, a rank or a chest that
+-- would survive into the release; and a refund and a command always take their locks in the same order. Once the mode is
+-- open to everyone, or without the tester foundation, it does nothing.
+create function private.world_boss_enter_v1(p_account_id uuid) returns void
+language plpgsql security definer set search_path='' as $$
+begin
+  if to_regprocedure('private.live_mode_test_tracked_v1(text,uuid)') is null then return;end if;
+  if exists(select 1 from public.ops_remote_config c where c.config_key='feature.world_boss.live'
+    and private.live_mode_gate_value_v1(c.current_value)->>'mode'='all') then return;end if;
+  perform 1 from public.online_game_states where account_id=p_account_id for update;
+  if exists(select 1 from private.live_mode_testers_v1 where mode='world_boss' and account_id=p_account_id and settled_at is not null)
+  then raise exception 'LIVE_MODE_TEST_CLOSED';end if;
+  perform private.live_mode_test_tracked_v1('world_boss',p_account_id);
+end $$;
+revoke all on function private.world_boss_enter_v1(uuid) from public;
 do $$ declare r text;begin
-  foreach r in array array['anon','authenticated','service_role'] loop execute format('revoke all on function private.live_mode_test_wipe_world_boss_v1(uuid[]) from %I',r);end loop;
+  foreach r in array array['anon','authenticated','service_role'] loop
+    execute format('revoke all on function private.live_mode_test_wipe_world_boss_v1(uuid[]) from %I',r);
+    execute format('revoke all on function private.world_boss_enter_v1(uuid) from %I',r);
+  end loop;
 end $$;
 
 commit;

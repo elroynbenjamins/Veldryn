@@ -20,9 +20,9 @@ import type {GameState,ItemStack} from '../../apps/mobile/src/core/types';
 import {grantWorldBossGearInstance,type WorldBossChestGearReceipt} from '../../apps/mobile/src/core/world-boss-gathering-gear';
 import {WORLD_BOSS_ROLE_BENCHMARKS_V108} from '../src/server/combat/v2/world-boss-balance-v108';
 import {WORLD_SIGIL_EMOTE_IDS_V108} from '../src/server/combat/v2/world-boss-sigil-shop-v108';
-import {createWorldBossRuntimeV110,type WorldBossRuntimeV110} from '../src/server/combat/v2/world-boss-runtime-v110';
+import {WORLD_BOSS_TEST_OVER_V112,createWorldBossRuntimeV110,type WorldBossRuntimeV110} from '../src/server/combat/v2/world-boss-runtime-v110';
 import type {WorldBossCampLevelsV109,WorldBossCampTrackV109,WorldBossGrantV109} from '../src/server/combat/v2/world-boss-service-v109';
-import type {WorldBossDeliveryPortV112,WorldBossPgV110,WorldBossSqlV110,WorldBossSuppliesPortV110} from '../src/server/combat/v2/world-boss-store-pg-v110';
+import type {WorldBossDeliveryPortV112,WorldBossEnterPortV112,WorldBossPgV110,WorldBossSqlV110,WorldBossSuppliesPortV110} from '../src/server/combat/v2/world-boss-store-pg-v110';
 import {createWorldBossLiveRosterSourceV112,loadWorldBossSaveV112,spendWorldBossTonicPortV112,worldBossPartyIdsV112,
  worldBossBusyCharacterIdsV112,worldBossPreparationV112,worldBossScoutingCompanionIdsV112,writeWorldBossSaveV112} from './world-boss-live-v112';
 import {WORLD_BOSS_V27_RECIPES} from './world-boss-war-camp-service-v27';
@@ -149,6 +149,13 @@ export const deliverWorldBossGrantPortV112:WorldBossDeliveryPortV112=async({sql,
  await writeWorldBossSaveV112(sql,accountId,loaded,applied.state,{eventId,what:'reward'});
 };
 
+/** private.world_boss_enter_v1: while the mode is hidden, a command and the refund of a test never overlap. */
+export const enterWorldBossPortV112:WorldBossEnterPortV112=async({sql,accountId})=>{
+ await sql.query('select private.world_boss_enter_v1($1::uuid)',[accountId]).catch((error:unknown)=>{
+  throw error instanceof Error&&error.message==='LIVE_MODE_TEST_CLOSED'?Error(WORLD_BOSS_TEST_OVER_V112):error;
+ });
+};
+
 // ---------- Events ----------
 /**
  * A world pool sized for the expected turnout: every account's three attempts
@@ -179,7 +186,7 @@ export function createWorldBossLiveRuntimeV112(deps:{pg:WorldBossPgV110;chestSec
     supplies:ev.rows.length===1?worldBossSupplyBundlesV112(loaded.state,ev.rows[0].boss_id):[],
     campBundles:ev.rows[0]?.camp_bundles??null,campGoals:ev.rows[0]?.camp_goals??null};
   },
-  supplies:worldBossSuppliesPortV112,spendTonic:spendWorldBossTonicPortV112,deliver:deliverWorldBossGrantPortV112,
+  supplies:worldBossSuppliesPortV112,spendTonic:spendWorldBossTonicPortV112,deliver:deliverWorldBossGrantPortV112,enter:enterWorldBossPortV112,
   displayName:async accountId=>{
    const name=(await loadWorldBossSaveV112(pg,accountId)).state.character?.name;
    return (typeof name==='string'&&name.trim()?name.trim():'Adventurer').slice(0,24);

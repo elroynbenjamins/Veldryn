@@ -15,7 +15,7 @@ import {openWorldBossChestV108,worldBossDamageChestRollV108} from './world-boss-
 import {isWorldBossTonicV112,worldBossCombatPortsV112,type WorldBossRosterSourceV112} from './world-boss-fight-v112';
 import {attackWorldBossV109,buyWorldSigilItemV109,donateWorldBossSuppliesV109,openWorldBossChestV109,worldBossEarlierEventV109,worldBossOverviewV109,
  worldBossRankingsV109,worldBossReplayV109,type WorldBossEarlierEventV109,type WorldBossOverviewV109,type WorldBossCampTrackV109,type WorldBossPortsV109} from './world-boss-service-v109';
-import {createWorldBossStorePgV110,type WorldBossDeliveryPortV112,type WorldBossPartyStoreV112,type WorldBossPgV110,
+import {createWorldBossStorePgV110,type WorldBossDeliveryPortV112,type WorldBossEnterPortV112,type WorldBossPartyStoreV112,type WorldBossPgV110,
  type WorldBossStorePgV110,type WorldBossSuppliesPortV110,type WorldBossTonicPortV112} from './world-boss-store-pg-v110';
 
 export interface WorldBossRuntimeConfigV110{
@@ -35,6 +35,8 @@ export interface WorldBossRuntimeConfigV110{
  readonly preparation?:(accountId:string,eventId:string,wanted?:unknown)=>Promise<unknown>;
  readonly supplies?:WorldBossSuppliesPortV110;
  readonly spendTonic?:WorldBossTonicPortV112;
+ /** Asked at the start of every transaction, see `WorldBossEnterPortV112`. */
+ readonly enter?:WorldBossEnterPortV112;
  /** Puts chest loot and shop purchases into the account save. Without it rewards stay queued. */
  readonly deliver?:WorldBossDeliveryPortV112;
  /** Name shown on the rankings. */
@@ -55,6 +57,8 @@ export interface WorldBossRuntimeV110{
  /** One request of one authenticated account. Rule violations come back as `{ok:false,code}`; anything else throws. */
  handle(principal:WorldBossPrincipalV112,body:unknown):Promise<WorldBossReplyV110>;
 }
+/** What the `enter` port throws when the account may not act any more. */
+export const WORLD_BOSS_TEST_OVER_V112='world_boss_v112_test_over' as const;
 const fail=(code:string):never=>{throw Error('world_boss_v110_'+code);};
 const serverSeed=():string=>{
  const crypto=(globalThis as {crypto?:{getRandomValues(bytes:Uint8Array):Uint8Array}}).crypto;
@@ -68,7 +72,7 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
  if(!(config.chestSecret instanceof Uint8Array)||config.chestSecret.length!==32)fail('invalid_chest_secret');
  if(typeof config.roster!=='function'||typeof config.characterIds!=='function')fail('roster_required');
  const secret=config.chestSecret,nowMs=config.nowMs??(()=>Date.now());
- const store=createWorldBossStorePgV110(config.pg,{supplies:config.supplies,spendTonic:config.spendTonic});
+ const store=createWorldBossStorePgV110(config.pg,{supplies:config.supplies,spendTonic:config.spendTonic,enter:config.enter});
  const combat=worldBossCombatPortsV112(config.roster(store.rosters));
  const ports:WorldBossPortsV109={store,nowMs,seed:config.seed??serverSeed,freezeRoster:combat.freezeRoster,fight:combat.fight,
   chestRoll:worldBossDamageChestRollV108(secret),
@@ -161,6 +165,8 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
     if(!principal||typeof principal.accountId!=='string'||!body||typeof body!=='object'||Array.isArray(body))fail('invalid_request');
     return {ok:true,data:await dispatch({accountId:principal.accountId,unlimitedAttempts:principal.unlimitedAttempts===true},body as Record<string,unknown>)};
    }catch(error){
+    // The test of this account ended while the request was on its way: the same answer as a closed mode.
+    if(error instanceof Error&&error.message===WORLD_BOSS_TEST_OVER_V112)return {ok:false,code:'feature_disabled'};
     // Rule violations are answers; storage and engine faults are not, and must surface to the caller's error handling.
     if(error instanceof Error&&/^(world_boss_(rankings_)?v10[89]|world_boss_v11[02]|world_sigil_shop_v108)_[a-z0-9_]+$/.test(error.message))return {ok:false,code:error.message};
     throw error;

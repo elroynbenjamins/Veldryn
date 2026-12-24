@@ -43,6 +43,8 @@ export type WorldBossSuppliesPortV110=(input:{sql:WorldBossSqlV110;eventId:strin
 export type WorldBossTonicPortV112=(input:{sql:WorldBossSqlV110;eventId:string;accountId:string;itemId:string})=>Promise<void>;
 /** Puts one reward into the account save, inside the transaction that marks it delivered. */
 export type WorldBossDeliveryPortV112=(input:{sql:WorldBossSqlV110;accountId:string;eventId:string;key:string;grant:WorldBossGrantV109})=>Promise<void>;
+/** The first statement of every transaction of an account; throws when the account may not act any more. */
+export type WorldBossEnterPortV112=(input:{sql:WorldBossSqlV110;accountId:string})=>Promise<void>;
 export interface WorldBossPendingGrantV110{readonly key:string;readonly accountId:string;readonly eventId:string;readonly grant:WorldBossGrantV109;}
 export interface WorldBossStorePgV110 extends WorldBossStoreV109{
  readonly rosters:WorldBossPartyStoreV112;
@@ -104,11 +106,12 @@ const check=(eventId:string,accountId:string)=>{if(!EVENT.test(eventId)||!UUID.t
 interface EventDbRow{event_id:string;boss_id:WorldBossIdV108;starts_at_ms:string;ends_at_ms:string;shop_closes_at_ms:string;
  world_max_hp:string;remaining_hp:string;revision:string;camp_levels:unknown}
 
-export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?:WorldBossSuppliesPortV110;spendTonic?:WorldBossTonicPortV112;maxRetries?:number}={}):WorldBossStorePgV110{
+export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?:WorldBossSuppliesPortV110;spendTonic?:WorldBossTonicPortV112;enter?:WorldBossEnterPortV112;maxRetries?:number}={}):WorldBossStorePgV110{
  if(!pg||typeof pg.query!=='function'||typeof pg.transaction!=='function')fail('private_pg_required');
  const retries=options.maxRetries??8;
  const run=<T>(scope:{eventId:string;accountId:string},work:(tx:WorldBossTxV109)=>Promise<T>)=>pg.transaction(async sql=>{
   const {eventId,accountId}=scope;
+  await options.enter?.({sql,accountId});
   let readRevision:number|null=null;
   const tx:WorldBossTxV109={
    async account(){
@@ -332,6 +335,7 @@ export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?
    for(let i=0;i<Math.max(1,Math.min(200,Math.trunc(limit)||1));i++){
     let current:string|null=null;
     const done=await pg.transaction(async sql=>{
+     await options.enter?.({sql,accountId});
      // SKIP LOCKED: a second request of the same account never waits on, or repeats, a reward in flight.
      const r=await sql.query<{grant_key:string;event_id:string;grant_doc:unknown}>('select grant_key,event_id,grant_doc from '+S+'grants '+
       'where account_id=$1::uuid and delivered_at is null and not (grant_key = any($2::text[])) order by created_at,grant_key limit 1 for update skip locked',[accountId,failed]);

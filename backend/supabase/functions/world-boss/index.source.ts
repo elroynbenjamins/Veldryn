@@ -49,8 +49,10 @@ const pg:WorldBossPgV110|null=client?{...sqlOn(client as unknown as Conn),
 const runtime=pg&&chestSecret?createWorldBossLiveRuntimeV112({pg,chestSecret}):null;
 
 deno.serve(async(req)=>{
- if(!client||!runtime||!flag())return reject(404,'feature_disabled');
+ if(!flag())return reject(404,'feature_disabled');
  if(req.method!=='POST')return reject(405,'method_not_allowed');
+ // A missing or malformed WORLD_BOSS_CHEST_SECRET is a mistake of the setup, not a closed mode.
+ if(!client||!runtime){console.error('world_boss_not_configured');return reject(503,'world_boss_not_configured');}
  const authorization=req.headers.get('authorization')??'';
  if(authorization.length>8192||!/^Bearer [^\s]+$/.test(authorization))return reject(401,'auth_required');
  let gate:TesterGateV1|null;
@@ -77,7 +79,7 @@ deno.serve(async(req)=>{
  try{
   const result=await runtime.handle({accountId,unlimitedAttempts:testerGateTestingV1(gate,accountId).unlimitedAttempts===true},body);
   // A rule violation is an answer the screen shows, not a failure of the service.
-  return result.ok?reply(200,{ok:true,data:result.data}):reply(409,{ok:false,error:result.code});
+  return result.ok?reply(200,{ok:true,data:result.data}):reply(result.code==='feature_disabled'?404:409,{ok:false,error:result.code});
  }catch(error){
   console.error('world_boss_command_failed',error instanceof Error?error.message:'unknown');
   return reject(503,'world_boss_unavailable');

@@ -1,3 +1,4 @@
+import {settleCompanionExpeditionsForRollout} from './companion-rollout-settle';
 import {gatheringToolBonusLabel} from './gathering-tool-rolls';
 import {convertLegacyGemsV2,parseLegacyGemConversionRowsV2} from './legacy-gem-conversion-v2';
 import {NATIVE_EFFECT_GEMS_ENABLED_V2} from '../content/gem-transition-v2';
@@ -238,6 +239,10 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
  const command=validateGameCommand(value),a=command.args??{},activity=previous.activity,contributions:VerifiedActivity[]=[];
  let state=ensurePersonalSeasonalState(snapshotEarnedLegacySeasonalClaims(structuredClone(previous),now)),reward:RewardBundle|undefined,message:string|undefined,won:boolean|undefined,storyBossBattle:FallenKnightBattleResult|undefined,upgrade:GameCommandResult['upgrade'],forgeResults:ForgeCraftResult[]|undefined;
  if(!Number.isSafeInteger(now)||now<previous.createdAtMs)throw new Error('invalid_server_clock');
+ // 2.0.7 rollout: settle every unclaimed expedition once per account before the command runs.
+ const rolloutSettle=settleCompanionExpeditionsForRollout(state,now);state=rolloutSettle.state;
+ // A claim on an expedition the 2.0.7 rollout already paid out is a no-op, not an error. No reward is paid twice.
+ if(command.type==='companion_assignment_claim'&&(state.account.companionRolloutSettledIds??[]).includes(String(a.id)))return {state,activity,message:undefined,contributions:[]};
  // The trusted account ID must be present before converting legacy rewards or
  // granting account-bound titles, including on a quest-only command.
  if(options.accountId)state.account.longTermAccountScopeId=options.accountId;

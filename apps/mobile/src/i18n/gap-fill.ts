@@ -28,21 +28,22 @@ import {TR_NAME_ROWS} from './gap-rows/tr-names';
 import {ID_NAME_ROWS} from './gap-rows/id-names';
 import {PT_NAME_ROWS} from './gap-rows/pt-names';
 import {ZH_NAME_ROWS} from './gap-rows/zh-names';
+import {expeditionNameRows} from './expedition-names';
 import {gearName} from './gear-names';
 import {applyTemplate,SENTENCE_TEMPLATES,WHOLE_SENTENCES} from './content-templates';
 import {isStatName,localizedNumeral,patternText,signedPercent} from './gap-patterns';
 
 const ROWS:Readonly<Partial<Record<Language,Readonly<Record<string,string>>>>>={
- de:{...DE_GAP_ROWS,...DE_GAP_ROWS_2,...DE_NAME_ROWS},
- es:{...ES_GAP_ROWS,...ES_GAP_ROWS_2,...ES_NAME_ROWS},
- nl:{...NL_GAP_ROWS,...NL_GAP_ROWS_2,...NL_NAME_ROWS},
- it:{...IT_GAP_ROWS,...IT_GAP_ROWS_2,...IT_NAME_ROWS},
- fr:{...FR_GAP_ROWS,...FR_GAP_ROWS_2,...FR_NAME_ROWS},
- ru:{...RU_GAP_ROWS,...RU_GAP_ROWS_2,...RU_NAME_ROWS},
- tr:{...TR_GAP_ROWS,...TR_GAP_ROWS_2,...TR_NAME_ROWS},
- id:{...ID_GAP_ROWS,...ID_GAP_ROWS_2,...ID_NAME_ROWS},
- pt:{...PT_GAP_ROWS,...PT_GAP_ROWS_2,...PT_NAME_ROWS},
- zh:{...ZH_ROWS,...ZH_NAME_ROWS},
+ de:{...DE_GAP_ROWS,...DE_GAP_ROWS_2,...DE_NAME_ROWS,...expeditionNameRows('de')},
+ es:{...ES_GAP_ROWS,...ES_GAP_ROWS_2,...ES_NAME_ROWS,...expeditionNameRows('es')},
+ nl:{...NL_GAP_ROWS,...NL_GAP_ROWS_2,...NL_NAME_ROWS,...expeditionNameRows('nl')},
+ it:{...IT_GAP_ROWS,...IT_GAP_ROWS_2,...IT_NAME_ROWS,...expeditionNameRows('it')},
+ fr:{...FR_GAP_ROWS,...FR_GAP_ROWS_2,...FR_NAME_ROWS,...expeditionNameRows('fr')},
+ ru:{...RU_GAP_ROWS,...RU_GAP_ROWS_2,...RU_NAME_ROWS,...expeditionNameRows('ru')},
+ tr:{...TR_GAP_ROWS,...TR_GAP_ROWS_2,...TR_NAME_ROWS,...expeditionNameRows('tr')},
+ id:{...ID_GAP_ROWS,...ID_GAP_ROWS_2,...ID_NAME_ROWS,...expeditionNameRows('id')},
+ pt:{...PT_GAP_ROWS,...PT_GAP_ROWS_2,...PT_NAME_ROWS,...expeditionNameRows('pt')},
+ zh:{...ZH_ROWS,...ZH_NAME_ROWS,...expeditionNameRows('zh')},
 };
 
 const NAME_ROWS:Readonly<Partial<Record<Language,Readonly<Record<string,string>>>>>={de:DE_NAME_ROWS,es:ES_NAME_ROWS,nl:NL_NAME_ROWS,it:IT_NAME_ROWS,fr:FR_NAME_ROWS,ru:RU_NAME_ROWS,tr:TR_NAME_ROWS,id:ID_NAME_ROWS,pt:PT_NAME_ROWS,zh:ZH_NAME_ROWS};

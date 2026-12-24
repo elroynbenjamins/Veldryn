@@ -50,6 +50,8 @@ export interface WorldBossReservationV109{
  readonly roster:WorldBossFrozenRosterV109;readonly campLevels:WorldBossCampLevelsV109;readonly reservedAtMs:number;
  /** Times the fight of this reservation failed. Absent until the first failure. */
  readonly failures?:number;
+ /** Times a worker began this fight, and when the latest one did. Saved BEFORE the fight, so a worker that is killed still counts. */
+ readonly starts?:number;readonly startedAtMs?:number;
 }
 export interface WorldBossChestLootV109{
  readonly resources:readonly {readonly itemId:string;readonly name:string;readonly quantity:number}[];
@@ -69,6 +71,8 @@ export interface WorldBossAccountRowV109{
  readonly attacks:readonly {readonly requestId:string;readonly rosterKey:string;readonly receipt:WorldBossAttemptReceiptV108}[];
  readonly donationRequests:readonly string[];
  readonly chestReceipts:readonly WorldBossChestReceiptV109[];
+ /** Set once the event is over: the world revision up to which this account has been paid what it was owed. */
+ readonly closedRevision?:number;
 }
 /** One reward the game's reward ledger must deliver exactly once per key. */
 export type WorldBossGrantV109=
@@ -182,6 +186,19 @@ export interface WorldBossAttackResultV109{
 export const WORLD_BOSS_STUCK_ATTEMPT_FAILURES_V109=3 as const;
 export const WORLD_BOSS_STUCK_ATTEMPT_MS_V109=10*60_000;
 /**
+ * A worker killed mid-fight (limit, deploy) reports nothing, so its failure is never counted. Starts are: a pending
+ * attempt that was begun this many times without an ending, the latest one longer ago than any worker can still be
+ * fighting, is released as well.
+ */
+export const WORLD_BOSS_DEAD_WORKER_STARTS_V109=3 as const;
+export const WORLD_BOSS_DEAD_WORKER_MS_V109=90_000;
+/** Give a pending attempt back: the slot is free again and its tonic is queued for return. Nothing was fought, so nothing was earned. */
+async function releaseAttempt(tx:WorldBossTxV109,scope:{eventId:string;accountId:string},row:WorldBossAccountRowV109,held:WorldBossReservationV109):Promise<void>{
+ const tonic=held.roster.tonicItemId;
+ if(tonic!==null)await tx.enqueueGrant('refund:'+scope.eventId+':'+scope.accountId+':'+held.requestId+':'+held.reservedAtMs,{kind:'refund',itemId:tonic,quantity:1});
+ await tx.putAccount({...row,reservation:null});
+}
+/**
  * Spend one attempt. Safe to call again with the same request ID at any point:
  * before the fight it resumes the reservation, afterwards it returns the receipt.
  */
@@ -194,7 +211,7 @@ export async function attackWorldBossV109(ports:WorldBossPortsV109,cmd:WorldBoss
  if(tonicItemId!==null&&(typeof tonicItemId!=='string'||!/^[A-Z][A-Z0-9_]{2,63}$/.test(tonicItemId)))fail('invalid_tonic');
  const keyOf=(characterIds:readonly string[],tonic:string|null)=>[...characterIds].sort().join(',')+(tonic?'|'+tonic:'');
  type Frozen=NonNullable<Awaited<ReturnType<WorldBossPortsV109['freezeRoster']>>>;
- type Reserved={done:WorldBossAttemptReceiptV108}|{done:null;reservation:WorldBossReservationV109;bossId:WorldBossIdV108}|{done:null;freeze:true};
+ type Reserved={done:WorldBossAttemptReceiptV108}|{done:null;reservation:WorldBossReservationV109;bossId:WorldBossIdV108}|{done:null;freeze:true}|{done:null;released:true};
  // The party is frozen between two passes, never inside the transaction: freezing reads the save through the
  // connection pool, and a transaction that waits on the pool while holding one of its connections can starve it.
  let frozen:Frozen|null=null;
@@ -210,7 +227,14 @@ export async function attackWorldBossV109(ports:WorldBossPortsV109,cmd:WorldBoss
   if(current.reservation){
    // One fight at a time. The pending attempt is finished by repeating ITS request.
    if(current.reservation.requestId!==requestId)fail('attempt_in_progress');
-   return {done:null,reservation:current.reservation,bossId:ev.event.bossId};
+   const held=current.reservation,startedAtMs=ports.nowMs(),starts=held.starts??0;
+   if(starts-(held.failures??0)>=WORLD_BOSS_DEAD_WORKER_STARTS_V109&&startedAtMs-(held.startedAtMs??held.reservedAtMs)>=WORLD_BOSS_DEAD_WORKER_MS_V109){
+    await releaseAttempt(tx,scope,current,held);
+    return {done:null,released:true};
+   }
+   const reservation:WorldBossReservationV109={...held,starts:starts+1,startedAtMs};
+   await tx.putAccount({...current,reservation});
+   return {done:null,reservation,bossId:ev.event.bossId};
   }
   // A World Boss is fought by a party: an account needs at least two of its own characters. Checked for a new
   // attempt only, so a pending one can still be finished after a character was deleted.
@@ -228,7 +252,7 @@ export async function attackWorldBossV109(ports:WorldBossPortsV109,cmd:WorldBoss
    phase:worldBossPhaseV108(ev.event,ev.world),seed,
    roster:{characterIds:[...roster.characterIds],roles:[...roster.roles],digest:roster.digest,tonicItemId,
     ...(roster.party?{party:roster.party.map(f=>({classId:f.classId,level:f.level}))}:{})},
-   campLevels:{...ev.campLevels},reservedAtMs:nowMs};
+   campLevels:{...ev.campLevels},reservedAtMs:nowMs,starts:1,startedAtMs:nowMs};
   // Paid in the same transaction as the reservation: no reservation, no tonic spent, and never twice.
   if(tonicItemId!==null)await tx.spendTonic(tonicItemId);
   await tx.putAccount({...current,reservation});
@@ -240,6 +264,7 @@ export async function attackWorldBossV109(ports:WorldBossPortsV109,cmd:WorldBoss
   reserved=await reserve();
  }
  if(reserved.done)return {receipt:reserved.done,repeated:true};
+ if('released' in reserved)return fail('attempt_released');
  if('freeze' in reserved)return fail('reservation_lost');
  const {reservation,bossId}=reserved;
  // Recorded with the attempt: what actually fought, not what a repeat of the request happened to send.
@@ -262,9 +287,7 @@ export async function attackWorldBossV109(ports:WorldBossPortsV109,cmd:WorldBoss
     await tx.putAccount({...row,reservation:{...row.reservation,failures}});
     return false;
    }
-   const tonic=row.reservation.roster.tonicItemId;
-   if(tonic!==null)await tx.enqueueGrant('refund:'+scope.eventId+':'+scope.accountId+':'+requestId+':'+row.reservation.reservedAtMs,{kind:'refund',itemId:tonic,quantity:1});
-   await tx.putAccount({...row,reservation:null});
+   await releaseAttempt(tx,scope,row,row.reservation);
    return true;
   });
   if(released)return fail('attempt_released');
@@ -408,6 +431,33 @@ export async function worldBossOverviewV109(ports:WorldBossPortsV109,cmd:{accoun
    attempts:current.attacks.map(a=>a.receipt),
    chests:account.chests.map(c=>({sourceKey:c.sourceKey,kind:c.kind,opened:c.opened})),
    walletBalance:wallet.balance,shop:worldSigilShopViewV108(wallet,shopWindow(ev),nowMs)};
+ });
+}
+
+/** What an account still has to collect or finish in an event that is over. Chests never expire. */
+export interface WorldBossEarlierEventV109{
+ readonly eventId:string;readonly bossId:WorldBossIdV108;readonly endsAtMs:number;
+ readonly pendingRequestId:string|null;
+ /** Unopened chests only. */
+ readonly chests:readonly {readonly sourceKey:string;readonly kind:WorldBossChestKindV108;readonly opened:false}[];
+}
+/**
+ * Settle an account's standing in an event that is no longer the current one: milestones the realm reached after the
+ * account's last visit are paid, then what is left to do is returned, or null when nothing is.
+ */
+export async function worldBossEarlierEventV109(ports:WorldBossPortsV109,cmd:{accountId:string;eventId:string}):Promise<WorldBossEarlierEventV109|null>{
+ const scope=scopeOf(cmd);
+ return ports.store.transaction(scope,async tx=>{
+  const row=await tx.account(),ev=await tx.event();
+  if(!ev||!row)return null;
+  const nowMs=ports.nowMs(),account=syncWorldBossAccountV108({event:ev.event,world:ev.world,account:row.account,camp:campOf(ev.campLevels),nowMs});
+  if(nowMs>=ev.event.endsAtMs&&row.closedRevision!==ev.world.revision){
+   await tx.putAccount({...row,account,closedRevision:ev.world.revision});
+   await tx.putWallet(creditLedger(await tx.wallet()??newWorldSigilWalletV108(scope.accountId),account));
+  }
+  const chests=account.chests.filter(c=>!c.opened).map(c=>({sourceKey:c.sourceKey,kind:c.kind,opened:false as const}));
+  if(!chests.length&&!row.reservation)return null;
+  return {eventId:ev.event.eventId,bossId:ev.event.bossId,endsAtMs:ev.event.endsAtMs,pendingRequestId:row.reservation?.requestId??null,chests};
  });
 }
 

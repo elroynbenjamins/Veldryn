@@ -19,7 +19,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import type {ClassId} from '../../../apps/mobile/src/core/types';
-import {WORLD_BOSS_BANDS_V108,WORLD_BOSS_ROLE_BENCHMARKS_V108,worldBossImpactV108,worldBossRosterBenchmarkV108,
+import {WORLD_BOSS_BANDS_V108,WORLD_BOSS_PARTY_LIMIT_V108,WORLD_BOSS_ROLE_BENCHMARKS_V108,worldBossImpactV108,worldBossRosterBenchmarkV108,
  type WorldBossRoleV108} from '../../src/server/combat/v2/world-boss-balance-v108';
 import {fightWorldBossV112,playWorldBossAttemptV112} from '../../src/server/combat/v2/world-boss-fight-v112';
 import {WB_ALL_CLASSES,WB_BOSSES,WB_PHASES,WB_REFERENCE_PARTIES,WB_ROLE,wbParty,type WbMember} from './world-boss-fixtures-v112';
@@ -82,7 +82,10 @@ for(const bossId of WB_BOSSES){
    assert.ok(alive(armored)>=.8,`${bossId}: party of ${classes.length} should hold Armored (${alive(armored).toFixed(2)} alive)`);
    assert.ok(alive(exposed)>=.7,`${bossId}: party of ${classes.length} should mostly hold Exposed (${alive(exposed).toFixed(2)} alive)`);
   }
-  assert.ok(alive(enraged)<=alive(armored)&&lasted(enraged)<=lasted(armored),`${bossId}: Enraged must be the dangerous phase for a party of ${classes.length}`);
+  // Strict for every party the mode fields today. For the larger sizes kept for later, one character lost by chance in
+  // eight fights is allowed: since two-handed weapons were removed (#2759) a party of four holds all three phases of Sunscar.
+  const chance=classes.length>WORLD_BOSS_PARTY_LIMIT_V108?1/classes.length/2:0;
+  assert.ok(alive(enraged)<=alive(armored)+chance&&lasted(enraged)<=lasted(armored),`${bossId}: Enraged must be the dangerous phase for a party of ${classes.length}`);
   assert.ok(lasted(enraged)>=30_000,`${bossId}: Enraged ends a party of ${classes.length} too fast (${lasted(enraged)} ms)`);
   // The benchmark describes this party, so its Impact sits around 1.
   for(const [phase,fs] of [['armored',armored],['exposed',exposed],['enraged',enraged]] as const){

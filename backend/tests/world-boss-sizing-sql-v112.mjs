@@ -26,7 +26,7 @@ const db=await PGlite.create();
 await db.exec('create role anon;create role authenticated;create role service_role;'+
  'create table public.player_activity_daily(account_id uuid not null,activity_date date not null,primary key(account_id,activity_date));'+
  'create table public.online_game_states(account_id uuid primary key,revision bigint not null default 1,state jsonb);');
-await db.exec(sql('release-candidates/world_boss_runtime_v110.sql'));
+await db.exec(sql('migrations/20261224170100_world_boss_runtime_v110.sql'));
 
 const id=n=>'00000000-0000-4000-8000-'+n.toString(16).padStart(12,'0');
 const DAY=86_400_000,today=new Date(Date.UTC(new Date().getUTCFullYear(),new Date().getUTCMonth(),new Date().getUTCDate()));

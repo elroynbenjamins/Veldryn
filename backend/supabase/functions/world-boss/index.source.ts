@@ -24,7 +24,7 @@ const url=deno.env.get('SUPABASE_URL')??'',dbUrl=deno.env.get('SUPABASE_DB_URL')
 const secretHex=deno.env.get('WORLD_BOSS_CHEST_SECRET')??'';
 const flag=()=>deno.env.get('VELDRYN_WORLD_BOSS_ENABLED')!=='false';
 const chestSecret=/^[0-9a-f]{64}$/i.test(secretHex)?Uint8Array.from(secretHex.match(/../g)!,byte=>parseInt(byte,16)):null;
-const client=url&&dbUrl&&anonKey&&chestSecret?postgres(dbUrl,{prepare:false,max:3,connect_timeout:5,idle_timeout:15}):null;
+const client=url&&dbUrl&&anonKey&&chestSecret?postgres(dbUrl,{prepare:false,max:2,connect_timeout:5,idle_timeout:5,max_lifetime:300}):null;
 const reply=(status:number,body:unknown)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 const reject=(status:number,error:string)=>reply(status,{ok:false,error});
 

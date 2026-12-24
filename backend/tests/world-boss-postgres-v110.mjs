@@ -29,8 +29,8 @@ const {playWorldBossAttemptV112}=load('src/server/combat/v2/world-boss-fight-v11
 const {createWorldBossLiveRosterSourceV112,loadWorldBossSaveV112,spendWorldBossTonicPortV112,worldBossCharacterIdsV112,worldBossPartyIdsV112,
  worldBossPartyFromStateV112,worldBossPreparationV112}=load('online/world-boss-live-v112.js');
 const {wbAccountState}=load('online/tests/world-boss-fixtures-v112.js');
-const read=name=>readFileSync(new URL('../supabase/release-candidates/'+name,import.meta.url),'utf8');
-const migration=read('world_boss_runtime_v110.sql'),rollback=read('world_boss_runtime_v110.rollback.sql');
+const read=name=>readFileSync(new URL('../supabase/'+name,import.meta.url),'utf8');
+const migration=read('migrations/20261224170100_world_boss_runtime_v110.sql'),rollback=read('release-candidates/world_boss_runtime_v110.rollback.sql');
 
 const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222',NOBODY='99999999-9999-4999-8999-999999999999';
 const HOUR=3_600_000,START=1_800_000_000_000,END=START+72*HOUR,E='EVT_HOLLOW_1';
@@ -84,7 +84,7 @@ const everyCharacter=save=>[save.character,...(save.otherCharacters??[]).map(ent
 try{
  await db.exec('create role anon;create role authenticated;create role service_role;'+
   'create table public.characters(id uuid primary key,account_id uuid not null);'+
-  'create table public.expedition_runs(id uuid primary key,status text not null default \'active\');create table public.expedition_run_members(run_id uuid not null,character_id uuid not null,account_id uuid not null,echo_profile_version bigint,member_kind text,primary key(run_id,character_id));create table public.coop_account_reservations(account_id uuid primary key,run_id uuid,reservation_kind text not null);create table public.online_game_states(account_id uuid primary key,character_id uuid,revision bigint not null,state jsonb not null,'+
+  'create table public.expedition_runs(id uuid primary key,status text not null default \'active\');create table public.expedition_run_members(run_id uuid not null,character_id uuid not null,account_id uuid not null,echo_profile_version bigint,member_kind text,primary key(run_id,character_id));create table public.coop_account_reservations(account_id uuid primary key,run_id uuid,reservation_kind text not null);create table public.scouting_assignments_v1(account_id uuid not null,assignment_id text not null,companion_ids text[] not null,status text not null,primary key(account_id,assignment_id));create table public.online_game_states(account_id uuid primary key,character_id uuid,revision bigint not null,state jsonb not null,'+
   'updated_at timestamptz not null default now());');
  // Account A owns five characters (the largest party), two of them with a companion; two Vigor tonics lie in its bank.
  // Account B owns two characters and no tonic.
@@ -144,8 +144,10 @@ try{
  const ok=async(accountId,body)=>{const r=await call(accountId,body);assert.equal(r.ok,true,JSON.stringify(r));return r.data;};
  const refused=async(accountId,body,code)=>assert.deepEqual(await call(accountId,body),{ok:false,code});
 
- // 2. No event yet; then an event with a full pool.
- await refused(A,{action:'overview'},'world_boss_v110_no_event');
+ // 2. No event yet; then an event with a full pool. The screen now opens between events as well, so the overview is an
+ // answer (nothing running, what is left over) and no longer a refusal; every other action is still refused.
+ assert.deepEqual(await ok(A,{action:'overview'}),{eventId:null,walletBalance:0,earlier:[],waitingRewards:0});
+ await refused(A,{action:'attack',requestId:'request-a-none'},'world_boss_v110_no_event');
  await runtime.store.addEvent({eventId:E,bossId:'hollowroot',startsAtMs:START,endsAtMs:END,worldMaxHp:WORLD_HP,shopClosesAtMs:START+14*24*HOUR});
  // Event setup is guarded: no second event inside another one's window (start to shop close), a season is each boss once.
  {
@@ -288,7 +290,7 @@ try{
  intercept=null;
  assert.equal(injected,1);
  const after=await one('select remaining_hp::int as hp,revision::int as revision from world_boss_v110.events where event_id=$1',[E]);
- assert.equal(transactions-transactionsBefore,4,'reserve in two passes (the party is frozen between them), a refused settle, and the repeated settle');
+ assert.equal(transactions-transactionsBefore,5,'reserve in two passes (the party is frozen between them), a refused settle, the repeated settle, and the refreshed screen that now travels with the reply');
  assert.equal(after.hp,event.hp-raced.receipt.worldHpDamage,'the damage is counted exactly once');
  assert.equal(after.revision,event.revision+1);
  assert.equal(raced.receipt.worldHpBefore,event.hp);

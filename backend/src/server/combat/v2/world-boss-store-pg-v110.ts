@@ -1,7 +1,7 @@
 /**
  * Hidden World Boss V110 — the Postgres implementation of the V109 storage
  * port, on the schema in
- * backend/supabase/release-candidates/world_boss_runtime_v110.sql.
+ * backend/supabase/migrations/20261224170100_world_boss_runtime_v110.sql.
  *
  * Locking: every command locks its own account row first. The shared event
  * row is read without a lock; the world pool is written with a revision check
@@ -58,6 +58,15 @@ export interface WorldBossStorePgV110 extends WorldBossStoreV109{
  pruneRosters(nowMs:number):Promise<number>;
  /** The event whose shop window contains `nowMs` (the open event, or the last one until the next begins). */
  currentEventId(nowMs:number):Promise<string|null>;
+ /**
+  * Earlier events in which this account still has something: an unopened chest, an unfinished attempt, or a standing
+  * not yet settled against the event's final health pool. Newest first; `exceptEventId` is the event on screen.
+  */
+ earlierEventIds(accountId:string,exceptEventId:string|null,nowMs:number):Promise<readonly string[]>;
+ /** Sigils the account holds, also when no event is running. */
+ walletBalance(accountId:string):Promise<number>;
+ /** Rewards of this account that are still waiting to reach its save. */
+ waitingGrants(accountId:string):Promise<number>;
  /** Rewards waiting for the reward ledger, oldest first. */
  pendingGrants(limit:number):Promise<readonly WorldBossPendingGrantV110[]>;
  /** Mark one reward delivered. Returns false when it already was. */
@@ -285,6 +294,24 @@ export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?
    const r=await pg.query<{event_id:string}>('select event_id from '+S+'events where starts_at_ms<=$1 and shop_closes_at_ms>$1 '+
     'order by starts_at_ms desc limit 1',[nowMs]);
    return r.rows.length?r.rows[0].event_id:null;
+  },
+  async earlierEventIds(accountId,exceptEventId,nowMs){
+   if(!UUID.test(accountId)||!Number.isSafeInteger(nowMs))return fail('invalid_scope');
+   const r=await pg.query<{event_id:string}>('select a.event_id from '+S+'accounts a join '+S+'events e on e.event_id=a.event_id '+
+    "where a.account_id=$1::uuid and a.doc is not null and a.event_id<>$2 and e.ends_at_ms<=$3 and (jsonb_typeof(a.doc->'reservation')='object' or "+
+    "(a.doc->>'closedRevision') is distinct from e.revision::text or jsonb_path_exists(a.doc,'$.account.chests[*] ? (@.opened == false)')) "+
+    'order by e.starts_at_ms desc limit 20',[accountId,exceptEventId??'',nowMs]);
+   return r.rows.map(row=>row.event_id);
+  },
+  async walletBalance(accountId){
+   if(!UUID.test(accountId))return fail('invalid_scope');
+   const r=await pg.query<{balance:string}>('select balance::text from '+S+'wallets where account_id=$1::uuid',[accountId]);
+   return r.rows.length?whole(r.rows[0].balance,'corrupt_wallet'):0;
+  },
+  async waitingGrants(accountId){
+   if(!UUID.test(accountId))return fail('invalid_scope');
+   const r=await pg.query<{n:string}>('select count(*)::text as n from '+S+'grants where account_id=$1::uuid and delivered_at is null',[accountId]);
+   return Number(r.rows[0]?.n??0);
   },
   async pendingGrants(limit){
    const r=await pg.query<{grant_key:string;account_id:string;event_id:string;grant_doc:unknown}>('select grant_key,account_id::text,event_id,grant_doc '+

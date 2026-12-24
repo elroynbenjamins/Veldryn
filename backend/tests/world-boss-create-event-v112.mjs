@@ -9,7 +9,7 @@ import {PGlite} from '@electric-sql/pglite';
 const require=createRequire(import.meta.url),built='../dist/online/backend/';
 const {worldBossCreateEventSqlV112:sqlFor}=require(built+'online/world-boss-create-event-v112.js');
 const {createWorldBossStorePgV110}=require(built+'src/server/combat/v2/world-boss-store-pg-v110.js');
-const schema=readFileSync(new URL('../supabase/release-candidates/world_boss_runtime_v110.sql',import.meta.url),'utf8');
+const schema=readFileSync(new URL('../supabase/migrations/20261224170100_world_boss_runtime_v110.sql',import.meta.url),'utf8');
 const fresh=async()=>{const db=await PGlite.create();await db.exec('create role service_role;create role authenticated;create role anon;').catch(()=>{});await db.exec(schema);return db;};
 const viaStore=await fresh(),viaSql=await fresh();
 const pg={query:async(sql,params)=>({rows:(await viaStore.query(sql,params)).rows}),transaction:work=>work(pg)};

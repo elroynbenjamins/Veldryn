@@ -24,7 +24,7 @@ import {createWorldBossRuntimeV110,type WorldBossRuntimeV110} from '../src/serve
 import type {WorldBossCampLevelsV109,WorldBossCampTrackV109,WorldBossGrantV109} from '../src/server/combat/v2/world-boss-service-v109';
 import type {WorldBossDeliveryPortV112,WorldBossPgV110,WorldBossSqlV110,WorldBossSuppliesPortV110} from '../src/server/combat/v2/world-boss-store-pg-v110';
 import {createWorldBossLiveRosterSourceV112,loadWorldBossSaveV112,spendWorldBossTonicPortV112,worldBossPartyIdsV112,
- worldBossBusyCharacterIdsV112,worldBossPreparationV112,writeWorldBossSaveV112} from './world-boss-live-v112';
+ worldBossBusyCharacterIdsV112,worldBossPreparationV112,worldBossScoutingCompanionIdsV112,writeWorldBossSaveV112} from './world-boss-live-v112';
 import {WORLD_BOSS_V27_RECIPES} from './world-boss-war-camp-service-v27';
 
 const fail=(code:string):never=>{throw Error('world_boss_v112_'+code);};
@@ -171,7 +171,7 @@ export function createWorldBossLiveRuntimeV112(deps:{pg:WorldBossPgV110;chestSec
   preparation:async(accountId,eventId,wanted)=>{
    const loaded=await loadWorldBossSaveV112(pg,accountId);
    const ev=await pg.query<{boss_id:BossId;camp_bundles:unknown;camp_goals:unknown}>('select boss_id,camp_bundles,camp_goals from world_boss_v110.events where event_id=$1',[eventId]);
-   const prepared=worldBossPreparationV112(accountId,loaded,wanted),busy=await worldBossBusyCharacterIdsV112(pg,accountId);
+   const prepared=worldBossPreparationV112(accountId,loaded,wanted,await worldBossScoutingCompanionIdsV112(pg,accountId)),busy=await worldBossBusyCharacterIdsV112(pg,accountId);
    // `busy` marks a party member that is in a live dungeon run: the attack is refused until it is out.
    return {...prepared,party:prepared.party.map(member=>({...member,busy:busy.has(member.characterId.toLowerCase())})),saveRevision:loaded.revision,
     supplies:ev.rows.length===1?worldBossSupplyBundlesV112(loaded.state,ev.rows[0].boss_id):[],

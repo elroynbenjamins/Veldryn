@@ -1,8 +1,7 @@
 -- World Boss V110 — storage for the reserve / fight / settle service.
--- UNAPPLIED release candidate. It is deliberately NOT in supabase/migrations,
--- because `supabase db push` applies everything in that folder. To go live,
--- copy this file there under a new timestamp (see
--- docs/roadmap/world-boss-go-live-v110.md). Undo: world_boss_runtime_v110.rollback.sql.
+-- Applying this file opens nothing: the mode stays closed for everybody until the server-only row
+-- feature.world_boss.live exists in public.ops_remote_config (docs/roadmap/world-boss-go-live-v110.md).
+-- Undo: release-candidates/world_boss_runtime_v110.rollback.sql.
 --
 -- Used only by backend/src/server/combat/v2/world-boss-store-pg-v110.ts.
 --   * One transaction per command, scoped to (event_id, account_id).

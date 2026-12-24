@@ -23,6 +23,6 @@
  "appliedInProduction": [
   "20261224103738_guild_leadership_inactivity_threshold_10d.sql",
   "20261224121551_coop_potion_hp_precision_v1.sql",
-  "20261224125000_sand_tyrant_victory_progress_v1.sql"
+  "20261224130614_restore_coop_gem_rate_quarter_v1.sql"
  ]
 }

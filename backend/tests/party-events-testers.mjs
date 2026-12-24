@@ -32,7 +32,7 @@ async function openDatabase(){
  const admin=postgres(url.href,{max:1,...quiet});
  await admin.unsafe('drop database if exists party_events_test with (force)');
  for(const role of ['anon','authenticated','service_role'])await admin.unsafe('drop role if exists '+role);
- await admin.unsafe('create database party_events_test');await admin.end();
+ await admin.unsafe("create database party_events_test encoding 'UTF8' lc_collate 'C' lc_ctype 'C' template template0");await admin.end();
  url.pathname='/party_events_test';
  const owner=postgres(url.href,{max:6,...quiet}),script=postgres(url.href,{max:1,...quiet}),server=postgres(url.href,{max:12,...quiet,connection:{options:'-c role=service_role -c lock_timeout=4s'}});
  return {real:true,exec:sql=>script.unsafe(sql),query:(sql,params=[])=>owner.unsafe(sql,params),service:async(sql,params)=>(await server.unsafe(sql,params))[0]?.value,
@@ -249,10 +249,16 @@ try{
   private.live_mode_save_rest_v1(state) as rest,(select gold from public.character_wallets w where w.character_id=g.character_id) as wallet,(select c.gold from public.characters c where c.id=g.character_id) as shown
   from public.online_game_states g where account_id=$1`,[account]))[0];return {things:Object.fromEntries((row.things??[]).map(([kind,id,n])=>[kind+' '+id,Number(n)])),rest:row.rest,wallet:Number(row.wallet),shown:Number(row.shown)};};
  // Ordinary play: a save of its own, with Gold in the save, the purse and on the character, items and XP.
- const play1=(account,index,coins,item,n)=>db.query(`with s as (update public.online_game_states set revision=revision+1,state=jsonb_set(jsonb_set(jsonb_set(state,'{character,gold}',to_jsonb((state#>>'{character,gold}')::bigint+$2)),
-   '{character,xp}',to_jsonb((state#>>'{character,xp}')::bigint+1)),'{bank,stacks}',(select coalesce(jsonb_agg(x),'[]') from (select x from jsonb_array_elements(state#>'{bank,stacks}') x where x->>'itemId'<>$3 or x ? 'instanceId'
-     union all select jsonb_build_object('itemId',$3,'quantity',$4+coalesce((select sum((y->>'quantity')::int) from jsonb_array_elements(state#>'{bank,stacks}') y where y->>'itemId'=$3 and not y ? 'instanceId'),0))) z)) where account_id=$1 returning 1),
-  w as (update public.character_wallets set gold=gold+$2 where character_id=$5 returning 1) update public.characters set gold=gold+$2 where id=$5`,[account,coins,item,n,heroes[index]]);
+ // The save goes first, as with every writer of the game.
+ await db.exec(`create function private.test_play(p_account uuid,p_coins bigint,p_item text,p_n integer) returns void language plpgsql as $$
+  declare v_hero uuid;begin
+   update public.online_game_states set revision=revision+1,state=jsonb_set(jsonb_set(jsonb_set(state,'{character,gold}',to_jsonb((state#>>'{character,gold}')::bigint+p_coins)),
+    '{character,xp}',to_jsonb((state#>>'{character,xp}')::bigint+1)),'{bank,stacks}',(select coalesce(jsonb_agg(x),'[]') from (select x from jsonb_array_elements(state#>'{bank,stacks}') x where x->>'itemId'<>p_item or x ? 'instanceId'
+     union all select jsonb_build_object('itemId',p_item,'quantity',p_n+coalesce((select sum((y->>'quantity')::int) from jsonb_array_elements(state#>'{bank,stacks}') y where y->>'itemId'=p_item and not y ? 'instanceId'),0))) z))
+    where account_id=p_account returning character_id into v_hero;
+   update public.character_wallets set gold=gold+p_coins where character_id=v_hero;update public.characters set gold=gold+p_coins where id=v_hero;
+  end $$`);
+ const play1=(account,index,coins,item,n)=>db.query('select private.test_play($1,$2,$3,$4)',[account,coins,item,n]);
  problems(await refund());
  for(const table of ['private.party_weekly_event_instances_v2','private.party_weekly_event_members_v2','private.party_event_test_payouts_v1','public.party_sigil_ledger_v1','public.party_sigil_wallets_v1'])
   assert.equal(Number(await value('select count(*) from '+table)),0,'nothing of the first tests is left in '+table);

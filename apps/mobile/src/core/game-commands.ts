@@ -1,7 +1,7 @@
 import {gatheringToolBonusLabel} from './gathering-tool-rolls';
 import {convertLegacyGemsV2,parseLegacyGemConversionRowsV2} from './legacy-gem-conversion-v2';
 import {NATIVE_EFFECT_GEMS_ENABLED_V2} from '../content/gem-transition-v2';
-import {assertNativeEffectFinalWornSetV2} from './native-effect-worn-set-v2';
+import {assertNativeEffectCommandWornSetV2} from './native-effect-worn-set-v2';
 import {canUseProfileCosmetic} from './profile-cosmetics';
 import {accountExplorationProgress} from './account-exploration-progress';
 import type {BodyPresentation,ClassId,GameState,GearSlot,RewardBundle,GatheringToolTier} from './types';
@@ -712,7 +712,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
  // Re-evaluate milestones earned by this command (fishing, mastery, bosses,
  // crafting or quests), not just those completed before it started.
  state=reconcileAccountProfileIcon(recordAccountProgress(reconcileAccountCollections(refreshCompanions(migrateGemPouch(state),now))));
- if(NATIVE_EFFECT_GEMS_ENABLED_V2)assertNativeEffectFinalWornSetV2(state);
+ if(NATIVE_EFFECT_GEMS_ENABLED_V2)assertNativeEffectCommandWornSetV2(previous,state);
  if(state.character&&(!Number.isSafeInteger(state.character.gold)||state.character.gold<0))throw new Error('invalid_wallet');
  return {state,reward,activity,message,won,storyBossBattle,upgrade,forgeResults,contributions};
 }

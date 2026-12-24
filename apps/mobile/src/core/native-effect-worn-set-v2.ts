@@ -92,3 +92,24 @@ export function projectWornEffectGemCopiesV2(state:GameState):WornEffectGemCopyV
 export function assertNativeEffectFinalWornSetV2(state:GameState){
  projectWornEffectGemCopiesV2(state);
 }
+/** Everything about the uniquely identified gear that existed before a command. */
+function gearCustodyV2(state:GameState,known:ReadonlySet<string>){
+ const c=state.character,tagged=(rows:readonly {instanceId?:string}[]|undefined)=>(rows??[]).filter(row=>row.instanceId!==undefined&&known.has(row.instanceId));
+ return JSON.stringify([c?.id,c?.equipment,c?.equipmentInstanceIds,Object.values(c?.equipment??{}).map(id=>id&&c?.gearEnhancements?.[id]),(state.otherCharacters??[]).map(row=>[row.character.id,row.character.equipment,row.character.equipmentInstanceIds]),
+  (state.account.craftedGearInstances??[]).filter(row=>known.has(row.id)),tagged(state.inventory?.stacks),tagged(state.bank?.stacks),tagged(state.overflow?.stacks)]);
+}
+/** A command may not end in a worn set that breaks the native gem rules. A save
+ * that already broke them is not the command's doing: such gems grant nothing,
+ * and refusing every command would also refuse to end the hunt. It may go on as
+ * long as it leaves all of that gear exactly where and how it was. */
+export function assertNativeEffectCommandWornSetV2(before:GameState,after:GameState){
+ try{assertNativeEffectFinalWornSetV2(after);}
+ catch(error){
+  try{assertNativeEffectFinalWornSetV2(before);}
+  catch{
+   const known=new Set([...(before.account.craftedGearInstances??[]).map(row=>row.id),...[before.inventory,before.bank,before.overflow].flatMap(place=>(place?.stacks??[]).flatMap(row=>row.instanceId??[]))]);
+   if(gearCustodyV2(before,known)===gearCustodyV2(after,known))return;
+  }
+  throw error;
+ }
+}

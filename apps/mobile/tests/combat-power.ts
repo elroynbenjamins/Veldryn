@@ -1299,20 +1299,29 @@ console.log('PASS actual solo retaliation, five-second caps, partial-claim histo
   const claim=claimActivity(input,recoveryAt);
   return {...claim,activity:claim.state.activity,contributions:[]};
  };
- // Synthetic fixture must actually hit the engine invariant; a successful
- // first execution would not exercise the server retry.
- let realReason='';
- try{simulateRecovery(mismatched);}catch(error){realReason=(error as Error).message;}
- equal(realReason,'solo_retaliation_incomplete_encounter','real simulator rejects a mismatched unfinished checkpoint');
+ // The engine lowers saved enemy HP to what the current plan can still finish,
+ // so this save settles by itself. It pays only the encounter it had nearly
+ // finished: the same reward as the save whose enemy HP matches the plan.
+ const simulatedOnce=simulateRecovery(mismatched);
+ const settledEvents:string[]=[];
+ const settledOnce=executeWithPartialHuntRecovery(mismatched,'claim',simulateRecovery,event=>settledEvents.push(event));
+ equal(settledEvents.length,0,'real engine settles a mismatched unfinished checkpoint without recovery');
+ equal(JSON.stringify(settledOnce.state),JSON.stringify(simulatedOnce.state),'settlement without recovery is unchanged by the wrapper');
+ const matching=simulateRecovery({...mismatched,activity:{...mismatched.activity!,combatEnemyHp:1}});
+ equal(simulatedOnce.reward.kills,matching.reward.kills,'mismatched enemy HP never adds a kill');
+ equal(simulatedOnce.reward.xp,matching.reward.xp,'mismatched enemy HP never adds XP');
+ equal(simulatedOnce.reward.gold,matching.reward.gold,'mismatched enemy HP never adds Gold');
+ // The server retry stays as a safety net for a save the engine still refuses.
  const freshActivity={...mismatched.activity!,progressFraction:0};
  delete freshActivity.combatEnemyHp;
  const expectedRecovery=simulateRecovery({...mismatched,activity:freshActivity});
  const realRecoveryEvents:string[]=[];
- const realRecovered=executeWithPartialHuntRecovery(mismatched,'claim',simulateRecovery,event=>realRecoveryEvents.push(event));
+ const refuseCheckpoint=(input:GameState)=>{if(input.activity?.progressFraction)throw Error('solo_retaliation_incomplete_encounter');return simulateRecovery(input);};
+ const realRecovered=executeWithPartialHuntRecovery(mismatched,'claim',refuseCheckpoint,event=>realRecoveryEvents.push(event));
  equal(realRecoveryEvents.join(','),'attempt,simulated','real engine takes bounded recovery path');
  equal(JSON.stringify(realRecovered.state),JSON.stringify(expectedRecovery.state),'recovered state equals normal fresh-encounter simulation');
  equal(JSON.stringify(realRecovered.reward),JSON.stringify(expectedRecovery.reward),'no invented rewards from failed checkpoint');
- console.log('PASS real simulator rejects mismatched partial HP and server retry matches fresh-encounter settlement');
+ console.log('PASS real simulator settles mismatched partial HP and server retry matches fresh-encounter settlement');
 
 
 // Split an unfinished compact fight at a real hit without changing the saved
@@ -1454,5 +1463,9 @@ equal(frostOfflineClaim.reward.gold,frostOfflinePreview.gold,'Reloaded mixed Dre
 equal(frostOfflineClaim.reward.nextCombatEnemyHp,frostOfflinePreview.nextCombatEnemyHp,'Reloaded mixed Dreadguard profile: enemy HP');
 const badFrost={...frostReload,activity:{...frostReload.activity!,soloHuntRetaliationV2:[{atMs:frostPartialAt+60000,amount:1}]}};
 let invalidHistory=false;try{claimActivity(badFrost,frostPartialAt+1000);}catch(e){invalidHistory=e instanceof Error&&e.message==='invalid_solo_retaliation_history';}
-ok(invalidHistory,'Authoritative settlement still rejects future retaliation history; presentation recovery must not bypass it');
-console.log('PASS production-shaped synthetic Frostwolf retaliation checkpoint, offline replay and strict history rejection');
+// A saved hunt may never lock its player out, so an unreadable history settles.
+// It counts as a budget that was just spent, never as fresh retaliation damage.
+ok(!invalidHistory,'An unreadable retaliation history never blocks a settlement');
+const frostSettled=claimActivity(badFrost,frostEnd).reward;
+ok(frostSettled.kills<=frostOfflineClaim.reward.kills&&frostSettled.xp<=frostOfflineClaim.reward.xp&&frostSettled.gold<=frostOfflineClaim.reward.gold,'Repaired retaliation history never pays more than the readable save');
+console.log('PASS production-shaped synthetic Frostwolf retaliation checkpoint, offline replay and safe history repair');

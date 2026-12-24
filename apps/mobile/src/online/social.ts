@@ -2,6 +2,7 @@ import {parseGuildPveBoard,parseGuildPveTreasury} from '../core/guild-pve-encoun
 import {isFrostfallGuildCosmetic} from '../core/guild-customization';
 import {supabase,supabasePublicEndpoint,supabasePublicKey,edgeFunctionRegionHeaders} from './supabase';
 import {versionedFetch} from './versioned-fetch';
+import {guildBossGearCounts} from './guild-boss-gear';
 import {readGuildBossAttemptResponse,type GuildBossAttemptOutcome,type GuildBossAttemptReceipt} from '../core/guild-boss-attempt';
 import {ACCOUNT_SOCIAL_IDENTITY_RELEASED} from './social-identity-client-gate';
 import {projectChatSenderNames,type CurrentChatSenderName} from '../core/chat-sender-projection';
@@ -415,10 +416,10 @@ export async function guildPveBoard(){const {data,error}=await requireClient().r
 export async function guildPveTreasury(){const {data,error}=await requireClient().rpc('guild_pve_treasury_summary_v1');if(error)throw error;return parseGuildPveTreasury(data);}
 export async function claimGuildPve(encounterId:string,milestone:number){const {data,error}=await requireClient().rpc('claim_guild_pve_v1',{p_encounter:encounterId,p_milestone:milestone});if(error)throw error;return data as {alreadyClaimed:boolean;gold?:number;guildTokens?:number};}
 export function guildPveAttemptKey(){return `guild-boss-${Date.now()}-${Math.random().toString(36).slice(2,14)}`;}
-/** Starts a Guild boss raid. The gameplay server is asked first: it counts the gear of the build assigned to Guild
- * boss. If that route is missing or unwell the raid starts as it did before the gear rule, under the same key. */
+/** Starts a Guild boss raid. Only while the gear rule is on (the screen has shown a gear factor) is the gameplay server
+ * asked first. If that route is missing or unwell the raid starts the ordinary way, under the same key. */
 export async function attemptGuildPve(encounterId:string,idempotencyKey:string):Promise<GuildBossAttemptReceipt>{
- const outcome=await attemptGuildBossWithGear(encounterId,idempotencyKey);
+ const outcome:GuildBossAttemptOutcome=guildBossGearCounts()?await attemptGuildBossWithGear(encounterId,idempotencyKey):{kind:'fallback'};
  if(outcome.kind==='receipt')return outcome.receipt;
  if(outcome.kind==='rule')throw Object.assign(new Error(outcome.code),{code:'P0001'});
  const {data,error}=await requireClient().rpc('attempt_guild_pve_v3',{p_encounter:encounterId,p_request_id:idempotencyKey});if(error)throw error;return data as GuildBossAttemptReceipt;

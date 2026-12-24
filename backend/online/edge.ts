@@ -120,8 +120,9 @@ const guildShopWeeklyClaim=guildShopWeeklyClaimHandler(guildShopServices);
 const guildSkillsServices:GuildSkillsServices={authenticate:services.authenticate,rpc:services.rpc};
 const guildSkillsRead=guildSkillsReadHandler(guildSkillsServices);
 const guildSkillsUpgrade=guildSkillsUpgradeHandler(guildSkillsServices);
-const guildBossAttempt=guildBossAttemptHandlerV1({authenticate:services.authenticate,rpc:services.rpc});
-const guildBossGearRead=guildBossGearReadHandlerV1({authenticate:services.authenticate,rpc:services.rpc});
+const guildBossGearServices={authenticate:services.authenticate,rpc:services.rpc,enabled:Deno.env.get('GUILD_BOSS_GEAR_V1')==='true'};
+const guildBossAttempt=guildBossAttemptHandlerV1(guildBossGearServices);
+const guildBossGearRead=guildBossGearReadHandlerV1(guildBossGearServices);
 const supportStopAll=supportStopAllHandler(services,serviceKey,Deno.env.get('SUPPORT_ACTIVITY_RECOVERY_V1')==='true');
 const playerRoutes=withReleaseGate(async request=>{
  const route=new URL(request.url);

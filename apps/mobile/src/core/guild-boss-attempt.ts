@@ -28,6 +28,18 @@ export function readGuildBossAttemptResponse(status:number,body:unknown):GuildBo
  return {kind:'fallback'};
 }
 
+/**
+ * Whether the gear rule is on, as the server last said. Off or unknown means the raid starts the ordinary way and no
+ * gear line is shown. "Off" is kept for half an hour, so opening the Guild boss screen does not ask again each time.
+ */
+export const GUILD_BOSS_GEAR_RECHECK_MS=30*60_000;
+export interface GuildBossGearRule{readonly on:boolean;readonly atMs:number}
+export function guildBossGearRuleFrom(body:unknown,atMs:number):GuildBossGearRule|null{
+ if(readGuildBossGear(body))return {on:true,atMs};
+ return body&&typeof body==='object'&&(body as {enabled?:unknown}).enabled===false?{on:false,atMs}:null;
+}
+export const guildBossGearAsk=(rule:GuildBossGearRule|null,nowMs:number):boolean=>!rule||rule.on||nowMs-rule.atMs>=GUILD_BOSS_GEAR_RECHECK_MS||nowMs<rule.atMs;
+
 /** What the next attempt would use, as the Guild boss screen shows it. */
 export interface GuildBossGearView{
  /** Damage from gear in percent of the ordinary amount: 80 to 125. */

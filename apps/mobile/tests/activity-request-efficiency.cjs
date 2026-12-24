@@ -84,10 +84,13 @@ async function notificationBatchRegression(){
   socialChatAttention:async()=>{legacy++;return chat;},
  });
  const readBatch=()=>module.exports.socialNotificationSnapshot(()=>current);
- const first=await readBatch();assert.equal(first.incoming,3);assert.equal(first.invites,invites);assert.equal(first.chat,chat);
+ const first=await readBatch();assert.equal(first.partyEvent,null,'a server without the event flag is told apart');assert.equal(first.incoming,3);assert.equal(first.invites,invites);assert.equal(first.chat,chat);
  assert.equal(batch,1);assert.equal(legacy,0);
  result={data:{incoming:null,invites,chat:null}};
  const partial=await readBatch();assert.equal(partial.incoming,undefined);assert.equal(partial.chat,null);assert.equal(partial.invites,invites);
+ result={data:{incoming:3,invites,chat,partyEvent:{released:true,attention:true}}};{const open=await readBatch();assert.equal(open.partyEvent,true,'the event flag rides on the same request');assert.equal(open.partyEventReleased,true,'and says the feature is open');}
+ result={data:{incoming:3,invites,chat,partyEvent:{released:false,attention:false}}};assert.equal((await readBatch()).partyEvent,false);
+ result={data:{incoming:3,invites,chat,partyEvent:null}};assert.equal((await readBatch()).partyEvent,undefined,'a failed event read keeps the last answer');
  result={error:{code:'PGRST202'}};assert.equal((await readBatch()).incoming,4);assert.equal(legacy,3);
  result={error:{code:'57014'}};assert.equal((await readBatch()).incoming,undefined);assert.equal(legacy,3,'no fan-out on timeout');
  current=false;const before=batch;assert.equal((await readBatch()).incoming,undefined);assert.equal(batch,before,'retired account does not start another read');

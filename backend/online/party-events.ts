@@ -1,0 +1,236 @@
+/**
+ * Party Events: the co-op Edge controller.
+ *
+ * Every decision is made on trusted data: the caller is an authenticated account id, and the
+ * event, roster, saved games, supplies and wallet are read from PostgreSQL through service-role
+ * functions (migration 20261221130000). The client sends only intent: which difficulty, which
+ * order, which vote, which reward. Three database switches keep the feature off until launch.
+ */
+import type {GameState,SkillId} from '../../apps/mobile/src/core/types';
+import {awardClassSkillXp} from '../../apps/mobile/src/core/class-skills';
+import {levelFromXp,totalXpAtLevel} from '../../apps/mobile/src/core/progression';
+import {GameplayError,type GameplayServices} from './gameplay';
+import {freezeTrustedPartyEventLoadoutV4} from './party-event-loadout-v4';
+import {planServerPartyEvent,type TrustedPartyParticipant} from '../src/server/party/weekly-party-event-planner-v2';
+import {resolvePartyEventDayEightBoss,resolvePartyEventPathEncounter,type FrozenPartyBossLoadout,type VerifiedOrderProgress} from '../src/server/party/weekly-party-boss-v2';
+import type {WeeklyPartyDifficulty,WeeklyPartyFamily} from '../src/server/party/weekly-party-events-v2';
+import {PARTY_SIGIL_SHOP_CATALOG_V1,partySigilOfferV1} from '../src/server/party/party-sigil-shop-v1';
+
+export type PartyEventRewardChoice='warrior'|'artisan'|'companion';
+export interface PartyEventRewardBundle{
+ version:string;kind:PartyEventRewardChoice|'participation';performanceBand:number;personalPoints:number;
+ gold:number;combatXp:number;skillXp:number;companionEssence:number;bondstones:number;partyRenown:number;materials:Record<string,number>;
+}
+type Row=Record<string,unknown>;
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const REQUEST=/^[A-Za-z0-9_-]{8,96}$/;
+const DIFFICULTIES:readonly WeeklyPartyDifficulty[]=['standard','veteran','heroic'];
+const METRICS=['depth','damage','support','shielding','mechanics'] as const;
+const PROFESSION_XP_CAP=totalXpAtLevel(100);
+const count=(value:unknown,code:string)=>{if(!Number.isSafeInteger(value)||Number(value)<0)throw new GameplayError(code);return Number(value);};
+
+/** Party Event failures are player-facing states, not outages: map them to 4xx with a stable code. */
+export function partyEventErrorStatus(message:string):number|null{
+ const code=message.toLowerCase();
+ if(/^(party_weekly_events_disabled|party_event_leaderboards_disabled|party_sigil_shop_unreleased|party_event_leader_required|party_event_member_not_in_party|party_event_member_not_enrolled|party_event_reward_not_eligible)/.test(code))return 403;
+ if(code==='stale_state'||/^(party_event_already_started|party_weekly_vote_conflict|idempotency_)/.test(code))return 409;
+ if(/^(party_|invalid_party|insufficient_party_sigils|invalid_weekly|character_required|inventory_|profession_)/.test(code))return 400;
+ return null;
+}
+
+/** Applies one frozen Day 8 reward bundle to a saved game. Pure: returns the next save or throws.
+ * Gold and XP go through the same game rules as every other reward; nothing is clipped
+ * silently. The database re-checks the gold delta and writes the result at the same revision. */
+export function applyPartyEventReward(state:GameState,bundle:PartyEventRewardBundle,professionSkill?:SkillId):GameState{
+ const character=state.character;
+ if(!character)throw new GameplayError('character_required');
+ for(const key of ['gold','combatXp','skillXp','partyRenown'] as const)count(bundle[key],'party_event_reward_invalid');
+ // A Party Event pays Gold and XP only: a bundle holding an item or a companion currency is refused.
+ if(bundle.companionEssence!==0||bundle.bondstones!==0||Object.keys(bundle.materials).length>0)throw new GameplayError('party_event_reward_invalid');
+ let nextCharacter={...character,gold:count(character.gold,'party_event_reward_state_invalid')+bundle.gold};
+ if(bundle.combatXp>0)nextCharacter={...awardClassSkillXp(nextCharacter,bundle.combatXp).character,gold:nextCharacter.gold};
+ let skills=state.skills;
+ if(bundle.skillXp>0){
+  const target=skills.find(skill=>skill.skillId===professionSkill);
+  if(!professionSkill||!target)throw new GameplayError('profession_target_required');
+  // A capped profession takes what fits; the rest of the bundle is still paid.
+  const xp=Math.min(PROFESSION_XP_CAP,count(target.xp,'party_event_reward_state_invalid')+bundle.skillXp);
+  skills=skills.map(skill=>skill.skillId===professionSkill?{...skill,xp,level:levelFromXp(xp)}:skill);
+ }else if(professionSkill!==undefined)throw new GameplayError('profession_target_unexpected');
+ const account={...state.account,
+  partyRenown:((state.account as {partyRenown?:number}).partyRenown??0)+bundle.partyRenown} as GameState['account'];
+ return {...state,character:nextCharacter,account,skills};
+}
+
+export function makePartyEventController(services:GameplayServices){
+ const rpc=<T>(name:string,args:Row)=>services.rpc<T>(name,args);
+ const uuid=(value:unknown,code:string)=>{if(typeof value!=='string'||!UUID.test(value))throw new GameplayError(code);return value;};
+ const requestId=(value:unknown)=>{if(typeof value!=='string'||!REQUEST.test(value))throw new GameplayError('invalid_party_event_request');return value;};
+
+ /** Freezes the member's current character into their finale loadout. Returns whether it changed. */
+ async function saveLoadout(accountId:string,event:Row):Promise<boolean>{
+  const eventId=String(event.eventId);
+  const source=await rpc<{state:GameState;revision:number;characterId:string;savedHash:string|null}>(
+   'party_event_loadout_source_server_v1',{p_account_id:accountId,p_event_id:eventId});
+  const nowMs=Date.now();
+  const snapshot=freezeTrustedPartyEventLoadoutV4({accountId,serverLoadedState:source.state,serverGameVersion:source.revision,
+   expectedGameVersion:source.revision,characterId:source.characterId,
+   eventStartsAtMs:Date.parse(String(event.startsAt)),eventEndsAtMs:Date.parse(String(event.endsAt)),nowMs});
+  if(snapshot.frozen.snapshotHash===source.savedHash)return false;
+  await rpc('party_event_loadout_save_server_v1',{p_event_id:eventId,p_account_id:accountId,p_character_id:source.characterId,
+   p_loadout_id:snapshot.frozen.loadoutId,p_revision:source.revision,p_snapshot_hash:snapshot.frozen.snapshotHash,p_snapshot:snapshot.frozen});
+  return true;
+ }
+
+ /** Runs the Day 8 finale for an event whose week has closed. Safe to call twice: the roster
+  * lock and the single result row make a second caller a no-op. */
+ async function resolveFinale(eventId:string):Promise<void>{
+  const locked=await rpc<{roster:FrozenPartyBossLoadout[];orders:VerifiedOrderProgress[];family:WeeklyPartyFamily;
+   difficulty:WeeklyPartyDifficulty;seed:number;startsAt:string;endsAt:string;serverNow:string;path?:string[]|null}>('party_event_finale_lock_server_v1',{p_event_id:eventId});
+  const resolution=resolvePartyEventDayEightBoss({eventId,family:locked.family,difficulty:locked.difficulty,seed:Number(locked.seed),
+   eventStartsAtMs:Date.parse(locked.startsAt),eventEndsAtMs:Date.parse(locked.endsAt),nowMs:Date.parse(locked.serverNow),
+   frozen:locked.roster,orders:locked.orders,path:locked.path??[]});
+  await rpc('party_event_finale_record_server_v1',{p_event_id:eventId,p_result:resolution});
+ }
+
+ /** Fights an encounter the party path led into, with the members' saved characters. Safe to call
+  * twice: the fork takes one result. */
+ async function resolveEncounter(eventId:string,day:number):Promise<void>{
+  const source=await rpc<{pending:boolean;elite:boolean;roster:FrozenPartyBossLoadout[];family:WeeklyPartyFamily;
+   difficulty:WeeklyPartyDifficulty;seed:number;startsAt:string;endsAt:string}>('party_event_path_encounter_source_server_v1',{p_event_id:eventId,p_day:day});
+  if(!source.pending)return;
+  const fight=resolvePartyEventPathEncounter({eventId,family:source.family,difficulty:source.difficulty,seed:Number(source.seed),day,elite:source.elite,
+   eventStartsAtMs:Date.parse(source.startsAt),eventEndsAtMs:Date.parse(source.endsAt),frozen:source.roster??[]});
+  await rpc('party_event_path_encounter_record_server_v1',{p_event_id:eventId,p_day:day,p_result:fight});
+ }
+
+ return {
+  /** The whole Party Event screen for one player. Also does the two things that must not wait for
+   * a button: saving a missing finale loadout, and resolving a finale that has come due. */
+  async status(accountId:string):Promise<Row>{
+   let status=await rpc<Row>('party_event_status_server_v1',{p_account_id:accountId});
+   const event=status.event as Row|null;
+   if(!status.released||!event)return status;
+   const notes:Row={};
+   const endsAtMs=Date.parse(String(event.endsAt)),nowMs=Date.parse(String(status.serverNow));
+   const self=(event.members as Row[]).find(member=>member.accountId===accountId);
+   if(event.status==='active'&&event.enrolled&&nowMs<endsAtMs&&self&&!self.loadoutSaved){
+    try{if(await saveLoadout(accountId,event))notes.loadoutSaved=true;}
+    catch(error){notes.loadoutError=error instanceof Error?error.message:'party_event_loadout_unavailable';}
+   }
+   // Encounters on the party path are fought before anything that reads the path, the finale included.
+   const waiting=((event.path as {forks?:Row[]}|null)?.forks??[]).filter(fork=>(fork.outcome as Row|null)?.pending===true);
+   for(const fork of waiting){
+    try{await resolveEncounter(String(event.eventId),Number(fork.day));notes.encounterResolved=true;}
+    catch(error){notes.encounterError=error instanceof Error?error.message:'party_event_encounter_unavailable';}
+   }
+   if(event.finaleDue){
+    try{await resolveFinale(String(event.eventId));notes.finaleResolved=true;}
+    catch(error){notes.finaleError=error instanceof Error?error.message:'party_event_finale_unavailable';}
+   }
+   if(notes.loadoutSaved||notes.finaleResolved||notes.encounterResolved)status=await rpc<Row>('party_event_status_server_v1',{p_account_id:accountId});
+   return {...status,...notes};
+  },
+  /** The party leader starts this week's event at a difficulty. Supply orders are sized here from
+   * the members' real gathering levels. */
+  async start(accountId:string,difficulty:unknown):Promise<Row>{
+   if(!DIFFICULTIES.includes(difficulty as WeeklyPartyDifficulty))throw new GameplayError('invalid_party_event_difficulty');
+   const plan=await rpc<{partyId:string;participants:TrustedPartyParticipant[]}>('party_event_planning_server_v1',{p_account_id:accountId});
+   const seed=Math.floor(services.randomRoll()*2147483647);
+   const blueprint=planServerPartyEvent({partyId:plan.partyId,participants:plan.participants,difficulty:difficulty as WeeklyPartyDifficulty,
+    seed,atMs:Date.now(),gateEnabled:true});
+   const created=await rpc<Row>('party_event_start_server_v1',{p_account_id:accountId,p_difficulty:difficulty,p_seed:seed,p_orders:blueprint.orders});
+   return created;
+  },
+  enroll:(accountId:string,eventId:unknown)=>rpc<Row>('party_event_enroll_server_v1',{p_account_id:accountId,p_event_id:uuid(eventId,'invalid_party_event_request')}),
+  async donate(accountId:string,orderId:unknown,quantity:unknown,request:unknown):Promise<Row>{
+   if(!Number.isSafeInteger(quantity)||Number(quantity)<1||Number(quantity)>20000)throw new GameplayError('invalid_party_event_donation');
+   return rpc<Row>('party_event_donate_server_v1',{p_account_id:accountId,p_order_id:uuid(orderId,'invalid_party_event_donation'),
+    p_quantity:quantity,p_request_key:requestId(request)});
+  },
+  /** A member's vote on today's fork of the party path. The server decides what the path hides. */
+  async pathVote(accountId:string,eventId:unknown,day:unknown,slot:unknown):Promise<Row>{
+   if(!Number.isInteger(day)||Number(day)<1||Number(day)>6||!Number.isInteger(slot)||Number(slot)<1||Number(slot)>3)throw new GameplayError('invalid_party_event_path_vote');
+   return rpc<Row>('party_event_path_vote_server_v1',{p_account_id:accountId,p_event_id:uuid(eventId,'invalid_party_event_path_vote'),p_day:day,p_slot:slot});
+  },
+  /** Re-freezes the caller's finale loadout after they change gear, skills or companion. */
+  async refreshLoadout(accountId:string):Promise<Row>{
+   const status=await rpc<Row>('party_event_status_server_v1',{p_account_id:accountId});
+   const event=status.event as Row|null;
+   if(!event||event.status!=='active'||!event.enrolled)throw new GameplayError('party_event_member_not_enrolled');
+   return {changed:await saveLoadout(accountId,event)};
+  },
+  /** Chooses (once) and pays (once) the caller's Day 8 reward. */
+  async claim(accountId:string,eventId:unknown,choice:unknown,professionSkill:unknown):Promise<Row>{
+   const id=uuid(eventId,'invalid_party_event_request');
+   if(choice!==null&&choice!==undefined&&!['warrior','artisan','companion'].includes(choice as string))throw new GameplayError('invalid_party_event_reward_choice');
+   if(professionSkill!==undefined&&typeof professionSkill!=='string')throw new GameplayError('profession_target_required');
+   const quote=await rpc<{status:string;bundle:PartyEventRewardBundle;sigils:number;state:GameState;revision:number}>(
+    'party_event_reward_quote_server_v1',{p_account_id:accountId,p_event_id:id,p_choice:choice??null});
+   if(quote.status==='granted')return {status:'already_claimed',bundle:quote.bundle,sigilsGranted:quote.sigils};
+   const next=applyPartyEventReward(quote.state,quote.bundle,professionSkill as SkillId|undefined);
+   return rpc<Row>('party_event_reward_commit_server_v1',{p_account_id:accountId,p_event_id:id,p_expected_revision:quote.revision,p_state:next});
+  },
+  async rankings(accountId:string,params:URLSearchParams):Promise<Row>{
+   const difficulty=params.get('difficulty')??'standard',metric=params.get('metric')??'depth',week=params.get('week'),size=params.get('partySize');
+   if(!DIFFICULTIES.includes(difficulty as WeeklyPartyDifficulty)||!METRICS.includes(metric as typeof METRICS[number])
+    ||(week!==null&&!Number.isFinite(Date.parse(week)))||(size!==null&&!['2','3','4'].includes(size)))throw new GameplayError('invalid_party_event_rankings');
+   return rpc<Row>('party_event_rankings_server_v1',{p_account_id:accountId,p_event_starts_at:week,p_difficulty:difficulty,p_metric:metric,
+    p_party_size:size===null?null:Number(size),p_limit:50});
+  },
+  /** The Sigil shop: this build's catalogue with the database's live prices and ownership. */
+  async shop(accountId:string):Promise<Row>{
+   const snapshot=await rpc<{sigils:number;lifetimeSigils:number;shopEnabled:boolean;highestCharacterLevel:number;offers:{offerId:string;price:number;enabled:boolean}[];
+    ownedOfferIds:string[];ownedNameStyleIds:string[]}>('party_sigil_shop_snapshot_server_v1',{p_account_id:accountId});
+   const live=new Map(snapshot.offers.map(offer=>[offer.offerId,offer] as const));
+   return {sigils:count(snapshot.sigils,'invalid_party_sigil_snapshot'),lifetimeSigils:count(snapshot.lifetimeSigils,'invalid_party_sigil_snapshot'),
+    shopEnabled:snapshot.shopEnabled===true,highestCharacterLevel:count(snapshot.highestCharacterLevel,'invalid_party_sigil_snapshot'),ownedOfferIds:snapshot.ownedOfferIds,ownedNameStyleIds:snapshot.ownedNameStyleIds,
+    // An offer this build does not know is ignored; one the database has not released is shown locked.
+    offers:PARTY_SIGIL_SHOP_CATALOG_V1.map(offer=>({offerId:offer.id,price:live.get(offer.id)?.price??offer.sigils,
+     available:live.get(offer.id)?.enabled===true}))};
+  },
+  async purchase(accountId:string,offerId:unknown,request:unknown):Promise<Row>{
+   if(typeof offerId!=='string'||!partySigilOfferV1(offerId))throw new GameplayError('invalid_party_sigil_shop_request');
+   if(typeof request!=='string'||!/^[A-Za-z0-9_-]{8,128}$/.test(request))throw new GameplayError('invalid_party_sigil_shop_request');
+   return rpc<Row>('party_sigil_shop_purchase_server_v1',{p_account_id:accountId,p_offer_id:offerId,p_request_id:request,p_roll:services.randomRoll()});
+  },
+ };
+}
+export type PartyEventController=ReturnType<typeof makePartyEventController>;
+
+/** HTTP surface under /coop/party-event. Returns null for a path it does not own. */
+export async function routePartyEvent(controller:PartyEventController,accountId:string,request:Request,path:string,
+ json:(value:unknown,status?:number)=>Response):Promise<Response|null>{
+ const match=path.match(/\/coop\/party-event(?:\/(start|enroll|donate|path|loadout|reward|rankings|shop))?$/);
+ if(!match)return null;
+ const action=match[1];
+ try{
+  if(request.method==='GET'){
+   if(!action)return json(await controller.status(accountId));
+   if(action==='rankings')return json(await controller.rankings(accountId,new URL(request.url).searchParams));
+   if(action==='shop')return json(await controller.shop(accountId));
+   return json({error:'method_not_allowed'},405);
+  }
+  if(request.method!=='POST'||!action||action==='rankings')return json({error:'method_not_allowed'},405);
+  const raw=await request.text();
+  if(raw.length>1024)return json({error:'request_too_large'},413);
+  let body:unknown;
+  try{body=raw?JSON.parse(raw):{};}catch{throw new GameplayError('invalid_json');}
+  if(!body||typeof body!=='object'||Array.isArray(body))throw new GameplayError('invalid_party_event_request');
+  const input=body as Row;
+  const only=(...keys:string[])=>{if(Object.keys(input).some(key=>!keys.includes(key)))throw new GameplayError('invalid_party_event_request');};
+  switch(action){
+   case 'start':only('difficulty');return json(await controller.start(accountId,input.difficulty));
+   case 'enroll':only('eventId');return json(await controller.enroll(accountId,input.eventId));
+   case 'donate':only('orderId','quantity','requestId');return json(await controller.donate(accountId,input.orderId,input.quantity,input.requestId));
+   case 'path':only('eventId','day','slot');return json(await controller.pathVote(accountId,input.eventId,input.day,input.slot));
+   case 'loadout':only();return json(await controller.refreshLoadout(accountId));
+   case 'reward':only('eventId','choice','professionSkill');return json(await controller.claim(accountId,input.eventId,input.choice,input.professionSkill));
+   default:only('offerId','requestId');return json(await controller.purchase(accountId,input.offerId,input.requestId));
+  }
+ }catch(error){
+  const message=error instanceof Error?error.message:'server_error',status=partyEventErrorStatus(message);
+  if(status===null)throw error;
+  return json({error:message.toLowerCase()},status);
+ }
+}

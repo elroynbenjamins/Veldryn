@@ -1,0 +1,353 @@
+/**
+ * Party Events: the shapes the co-op server returns and the small rules the screen needs.
+ * Pure: no React, no network. The server is the authority; nothing here grants anything.
+ */
+export type PartyEventFamily='broken_caravan'|'nightfall_hunt'|'broken_wards'|'lost_reliquary';
+export type PartyEventDifficulty='standard'|'veteran'|'heroic';
+export type PartyEventRewardChoice='warrior'|'artisan'|'companion';
+export const PARTY_EVENT_DIFFICULTIES:readonly PartyEventDifficulty[]=['standard','veteran','heroic'];
+export const PARTY_EVENT_RANKING_METRICS=['depth','damage','support','shielding','mechanics'] as const;
+export type PartyEventRankingMetric=typeof PARTY_EVENT_RANKING_METRICS[number];
+/** Event Points a member needs for the full reward; below it they get the participation reward. */
+export const PARTY_EVENT_FULL_REWARD_POINTS=15;
+export const PARTY_EVENT_PARTICIPATION_POINTS=5;
+export const PARTY_EVENT_FINALE_TIERS=12;
+
+export interface PartyEventMember{accountId:string;name:string;activityPoints:number;specialPoints:number;loadoutSaved:boolean}
+export interface PartyEventSupplyOrder{orderId:string;stage:1|2|3;kind:'required'|'optional';preparation:string|null;itemId:string;
+ category:string;tier:string;targetQuantity:number;donatedQuantity:number}
+export interface PartyEventContribution{accountId:string;role:'tank'|'damage'|'support';damage:number;healing:number;shielding:number;
+ absorbedDamage:number;interrupts:number}
+export interface PartyEventRewardBundleView{kind:PartyEventRewardChoice|'participation';gold:number;combatXp:number;skillXp:number;
+ companionEssence:number;bondstones:number;partyRenown:number;materials:Record<string,number>}
+export interface PartyEventReward{status:string;participationOnly:boolean;choice:PartyEventRewardChoice|null;bundle:PartyEventRewardBundleView|null;
+ rewardBand:number;personalPoints:number;sigilsGranted:number;sigils:number}
+export interface PartyEventFinaleTier{tier:number;cleared:boolean;bossMaxHp:number;bossRemainingHp:number;partyDamage:number;durationMs:number;reason:'victory'|'wipe'|'timeout'}
+export type PartyFinaleReplayBeatKind='strike'|'boss_cast'|'boss_shield'|'phase'|'interrupt'|'down';
+/** One moment of a finale fight. Mirrors weekly-party-finale-replay-v1 on the server. */
+export interface PartyFinaleReplayBeat{/** Milliseconds into the tier. */t:number;k:PartyFinaleReplayBeatKind;/** Boss health left, in thousandths. */hp:number;
+ /** Ability or phase id. */a?:string;/** Account id of the member involved. */by?:string;/** boss_cast: the member it was aimed at; absent when it hits the whole party. */to?:string;/** Damage of a strike or size of a shield. */n?:number;
+ /** strike: the damage each member dealt in it, in the order of the tier's party. */s?:number[];
+ /** Each member's health after this beat, in thousandths, in the order of the tier's party. */p?:number[]}
+export interface PartyFinaleReplayMember{/** Account id. */by:string;/** Combat class. */c?:string;maxHp:number}
+export interface PartyFinaleReplayTier{tier:number;cleared:boolean;reason:'victory'|'wipe'|'timeout';durationMs:number;clockMs:number;bossMaxHp:number;party?:PartyFinaleReplayMember[];beats:PartyFinaleReplayBeat[]}
+export interface PartyEventInstance{
+ eventId:string;partyId:string;startsAt:string;endsAt:string;family:PartyEventFamily;variation:string;difficulty:PartyEventDifficulty;
+ memberCount:number;stage:1|2|3;eventPoints:number;targetPoints:number;status:'active'|'completed'|'expired';enrolled:boolean;
+ members:PartyEventMember[];supplyOrders:PartyEventSupplyOrder[];
+ /** Party contracts of all three stages. Absent on a server that predates them. */contracts?:PartyEventContract[]|null;
+ /** The party path. Absent on a server that predates it. */path?:PartyEventPath|null;
+ finale:{resolvedAt:string;tiersCleared:number;highestTier:number;rewardBand:number;bossDamage:number;contributions:PartyEventContribution[]|null;
+  /** Every tier fought, in order. */tiers?:PartyEventFinaleTier[]|null;/** The fights worth watching, as beats. */replay?:PartyFinaleReplayTier[]|null}|null;
+ finaleDue:boolean;reward:PartyEventReward|null;
+}
+export interface PartyEventStatus{
+ released:boolean;rankingsReleased:boolean;serverNow:string;sigils:number;
+ cadence:{active:boolean;eventStart:string|null;eventEnd:string|null;nextEventStart:string|null;family:PartyEventFamily|null};
+ party:{partyId:string;isLeader:boolean;memberCount:number}|null;
+ event:PartyEventInstance|null;
+ loadoutSaved?:boolean;loadoutError?:string;finaleResolved?:boolean;finaleError?:string;
+}
+export interface PartyEventRankingRow{rank:number;partyId:string;partyName:string;family:PartyEventFamily;partySize:number;tiersCleared:number;
+ bossDamage:number;teamSupport:number;teamAbsorbed:number;teamInterrupts:number;score:number}
+export interface PartyEventRankings{eventStartsAt:string|null;ownPartyId:string|null;weeks:string[];rows:PartyEventRankingRow[]}
+export interface PartySigilShopSnapshot{sigils:number;lifetimeSigils:number;shopEnabled:boolean;
+ /** The level of the account's highest character; a gear chest above what it can wear is locked. */
+ highestCharacterLevel:number;ownedOfferIds:string[];ownedNameStyleIds:string[];
+ offers:{offerId:string;price:number;available:boolean}[]}
+
+/** Event Points the party needs to finish each stage: 25%, then 75%, then all of the target.
+ * Mirrors private.party_weekly_event_maybe_advance_v2. */
+export function partyEventStageGoal(targetPoints:number,stage:1|2|3):number{
+ const first=Math.round(targetPoints*0.25);
+ return stage===1?first:stage===2?first+Math.round(targetPoints*0.5):targetPoints;
+}
+export type PartyEventPhase='none'|'resting'|'joinable'|'startable'|'needs_party'|'waiting_for_leader'|'running'|'finale_pending'|'reward_ready'|'finished';
+/** The single thing the screen should lead with. */
+export function partyEventPhase(status:PartyEventStatus):PartyEventPhase{
+ const event=status.event,nowMs=Date.parse(status.serverNow);
+ if(event){
+  if(!event.enrolled)return event.status==='active'&&nowMs<Date.parse(event.endsAt)?'joinable':'none';
+  if(event.reward&&event.reward.status!=='granted')return 'reward_ready';
+  if(event.status==='active')return nowMs<Date.parse(event.endsAt)?'running':'finale_pending';
+  // A finished event stays on screen until the next one can be started.
+  if(!status.cadence.active)return 'finished';
+ }
+ if(!status.cadence.active)return 'resting';
+ if(!status.party)return 'needs_party';
+ if(status.party.memberCount<2)return 'needs_party';
+ return status.party.isLeader?'startable':'waiting_for_leader';
+}
+export interface PartyEventStageView{stage:1|2|3;goal:number;points:number;pointsMet:boolean;requiredOpen:number;
+ blocker:'points'|'supplies'|'finale'}
+/** What still stands between the party and the next stage. */
+export function partyEventStageView(event:PartyEventInstance):PartyEventStageView{
+ const goal=partyEventStageGoal(event.targetPoints,event.stage),pointsMet=event.eventPoints>=goal;
+ const requiredOpen=event.supplyOrders.filter(order=>order.stage===event.stage&&order.kind==='required'&&order.donatedQuantity<order.targetQuantity).length;
+ const blocker=!pointsMet?'points':requiredOpen>0?'supplies':event.stage===3?'finale':'points';
+ return {stage:event.stage,goal,points:event.eventPoints,pointsMet,requiredOpen,blocker};
+}
+export function partyEventMemberPoints(member:PartyEventMember):number{return member.activityPoints+member.specialPoints;}
+
+/** A shared goal: time the whole party spends on one kind of activity during a stage. */
+export type PartyEventContractKind='combat'|'elite'|'gathering'|'crafting';
+export interface PartyEventContract{stage:number;slot:number;kind:PartyEventContractKind;targetSeconds:number;progressSeconds:number;completed:boolean;
+ /** What this player has put in, and the Event Points it earned them. */ownSeconds:number;ownPoints:number}
+/** Event Points a contract pays each member who did their part, and the most contracts can pay in a week. */
+export const PARTY_EVENT_CONTRACT_POINTS=2;
+export const PARTY_EVENT_CONTRACT_POINT_CAP=20;
+/** Doing your part means at least this share of an equal split of the contract. Percent. */
+export const PARTY_EVENT_CONTRACT_MIN_SHARE_PERCENT=25;
+const CONTRACT_KINDS:readonly string[]=['combat','elite','gathering','crafting'];
+/** The contracts of the stage the event is in, in the order the server lists them. */
+export function partyEventStageContracts(event:PartyEventInstance):PartyEventContract[]{
+ return (event.contracts??[]).filter(contract=>contract&&(contract.stage===event.stage||contract.slot>PARTY_EVENT_STAGE_CONTRACTS)&&CONTRACT_KINDS.includes(contract.kind)
+  &&Number.isFinite(contract.targetSeconds)&&contract.targetSeconds>0).sort((a,b)=>a.slot-b.slot);
+}
+/** A stage has this many contracts of its own; a higher slot is an extra one from the party path,
+ * which the party can fill in any stage. */
+export const PARTY_EVENT_STAGE_CONTRACTS=3;
+
+/** The party path: once a day the party votes on one of three hidden ways forward. */
+export type PartyEventPathSign='contract'|'cache'|'camp'|'danger'|'unknown';
+export type PartyEventPathNode='contract'|'cache'|'toll'|'camp'|'shrine'|'plunder'|'ambush'|'encounter'|'elite';
+export interface PartyEventPathOption{slot:number;sign:PartyEventPathSign;votes:number}
+export interface PartyEventPathFork{day:number;status:'open'|'resolved';closesAt:string;chosenSlot:number|null;
+ /** What the chosen path held. Null until the fork is decided. */node:PartyEventPathNode|null;
+ outcome:{kind?:PartyEventContractKind;targetSeconds?:number;itemId?:string;quantity?:number;points?:number;
+  /** Encounters: waiting for the fight, then whether it was fought and won, and the fight to watch. */
+  pending?:boolean;fought?:boolean;won?:boolean;tier?:number;bossLeft?:number;replay?:unknown}|null;
+ ownSlot:number|null;options:PartyEventPathOption[]}
+export interface PartyEventPath{day:number;forks:PartyEventPathFork[]}
+/** Six forks, one a day; the seventh day of the event is the finale's. */
+export const PARTY_EVENT_PATH_DAYS=6;
+/** Days an event runs. */
+export const PARTY_EVENT_DAYS=7;
+const PATH_SIGNS:readonly string[]=['contract','cache','camp','danger','unknown'];
+const PATH_NODES:readonly string[]=['contract','cache','toll','camp','shrine','plunder','ambush','encounter','elite'];
+export interface PartyEventTrailView{day:number;/** Decided forks, oldest first. */walked:PartyEventPathFork[];/** The fork waiting for votes. */open:PartyEventPathFork|null;
+ /** Days after today that have no fork yet. */daysAhead:number;
+ /** The last day of the week has no fork: it is the day of the finale. */finaleDay:boolean}
+/** The trail as the screen draws it. Null when the server sent no path; a malformed fork is left out. */
+export function partyEventTrail(event:PartyEventInstance):PartyEventTrailView|null{
+ const path=event.path;
+ if(!path||!Array.isArray(path.forks))return null;
+ const day=Math.min(PARTY_EVENT_DAYS,Math.max(1,Math.floor(Number(path.day)||1)));
+ const forks=path.forks.filter(fork=>fork&&Number.isInteger(fork.day)&&fork.day>=1&&fork.day<=PARTY_EVENT_PATH_DAYS&&Array.isArray(fork.options)
+  &&(fork.status==='resolved'
+   ?PATH_NODES.includes(String(fork.node))&&[1,2,3].includes(Number(fork.chosenSlot))
+   :fork.status==='open'&&fork.options.length===3&&fork.options.every(option=>option&&[1,2,3].includes(option.slot)&&PATH_SIGNS.includes(option.sign))))
+  .sort((a,b)=>a.day-b.day);
+ const open=forks.find(fork=>fork.status==='open')??null;
+ const last=Math.min(PARTY_EVENT_PATH_DAYS,Math.max(day,...forks.map(fork=>fork.day)));
+ return {day,walked:forks.filter(fork=>fork.status==='resolved'),open:open?{...open,options:[...open.options].sort((a,b)=>a.slot-b.slot)}:null,
+  daysAhead:PARTY_EVENT_PATH_DAYS-last,finaleDay:day>PARTY_EVENT_PATH_DAYS};
+}
+/** Seconds one member must put in to share in a contract's reward. */
+export function partyEventContractFairShareSeconds(contract:PartyEventContract,memberCount:number):number{
+ return Math.ceil(contract.targetSeconds*PARTY_EVENT_CONTRACT_MIN_SHARE_PERCENT/100/Math.max(1,memberCount));
+}
+/** A stretch of play time in words a player reads at a glance: "45m", "3h", "3h 20m". */
+export function partyEventPlayTime(seconds:number):string{
+ const minutes=Math.max(0,Math.floor((Number.isFinite(seconds)?seconds:0)/60)),hours=Math.floor(minutes/60),rest=minutes%60;
+ return hours?(rest?hours+'h '+rest+'m':hours+'h'):minutes+'m';
+}
+export function partyEventRewardTier(points:number):'full'|'participation'|'none'{
+ return points>=PARTY_EVENT_FULL_REWARD_POINTS?'full':points>=PARTY_EVENT_PARTICIPATION_POINTS?'participation':'none';
+}
+/** Whole days and hours until a moment, never negative. */
+export function partyEventCountdown(untilIso:string|null,nowIso:string):{days:number;hours:number;minutes:number}|null{
+ if(!untilIso)return null;
+ const ms=Math.max(0,Date.parse(untilIso)-Date.parse(nowIso));
+ if(!Number.isFinite(ms))return null;
+ return {days:Math.floor(ms/86400000),hours:Math.floor(ms%86400000/3600000),minutes:Math.floor(ms%3600000/60000)};
+}
+/** Server error codes the player can act on, in plain words. Unknown codes pass through. */
+export function partyEventErrorText(code:string):string{
+ const known:Record<string,string>={
+  party_weekly_events_disabled:'Party Events are not open yet.',
+  party_event_leaderboards_disabled:'Rankings are not open yet.',
+  party_sigil_shop_unreleased:'The Sigil shop is not open yet.',
+  party_event_leader_required:'Only the party leader can start the event.',
+  party_event_already_started:'Your party already started this event.',
+  party_event_member_not_enrolled:'Join the event first.',
+  insufficient_party_sigils:'Not enough Party Sigils.',
+  party_sigil_storage_full:'Your bag and Bank are full. Free a slot first.',
+  party_sigil_reward_already_owned:'You already own this.',
+  party_sigil_offer_unavailable:'This offer is not available right now.',
+  party_sigil_chest_level_locked:'None of your characters can wear that gear yet.',
+  inventory_full_for_party_reward:'Your bag and Bank are full. Free a slot, then collect again.',
+  profession_target_required:'Choose which profession gets the XP.',
+  stale_state:'Your game changed while collecting. Try again.',
+  name_style_not_owned:'You do not own that name colour.',
+  party_event_insufficient_items:'You do not have enough of that material in your bag.',
+  party_event_supply_target_exceeded:'That order needs less than that. Refresh and try again.',
+  party_event_supply_closed:'That supply order is closed.',
+ };
+ return known[code.toLowerCase()]??code;
+}
+
+/** The order the four stories rotate in. Mirrors private.party_event_cadence_v2. */
+export const PARTY_EVENT_FAMILY_ORDER:readonly PartyEventFamily[]=['broken_caravan','nightfall_hunt','broken_wards','lost_reliquary'];
+/** The story of the next event while this cycle's week is over. During a rest the server still
+ * reports the cycle's own story, so the next one is the story after it; before the very first
+ * event the reported story is itself the next one. */
+export function partyEventNextFamily(cadence:PartyEventStatus['cadence'],nowIso:string):PartyEventFamily|null{
+ if(!cadence.family)return null;
+ if(cadence.eventStart&&Date.parse(cadence.eventStart)>Date.parse(nowIso))return cadence.family;
+ const index=PARTY_EVENT_FAMILY_ORDER.indexOf(cadence.family);
+ return index<0?null:PARTY_EVENT_FAMILY_ORDER[(index+1)%PARTY_EVENT_FAMILY_ORDER.length]!;
+}
+/** Event Points a party of this size needs over the week. Mirrors weeklyPartyBudget. */
+export function partyEventTargetForSize(members:number):number|null{
+ return members===2?100:members===3?135:members===4?170:null;
+}
+/** How far the party is along each of the three stages, 0 to 1, for the stage road. */
+export function partyEventStageProgress(event:PartyEventInstance):[number,number,number]{
+ return [1,2,3].map(stage=>{
+  if(event.status!=='active'||stage<event.stage)return 1;
+  if(stage>event.stage)return 0;
+  const from=stage===1?0:partyEventStageGoal(event.targetPoints,(stage-1) as 1|2),to=partyEventStageGoal(event.targetPoints,stage as 1|2|3);
+  return Math.max(0,Math.min(1,(event.eventPoints-from)/Math.max(1,to-from)));
+ }) as [number,number,number];
+}
+export interface PartyEventGate{kind:'points'|'supplies';done:boolean;have:number;need:number}
+/** Everything the current stage asks for, each marked done or open, in the order it blocks. */
+export function partyEventStageGates(event:PartyEventInstance):PartyEventGate[]{
+ const view=partyEventStageView(event);
+ const required=event.supplyOrders.filter(order=>order.stage===event.stage&&order.kind==='required');
+ const gates:PartyEventGate[]=[{kind:'points',done:view.pointsMet,have:Math.min(view.points,view.goal),need:view.goal}];
+ if(required.length)gates.push({kind:'supplies',done:view.requiredOpen===0,have:required.length-view.requiredOpen,need:required.length});
+ return gates;
+}
+export type PartyEventNextStep=
+ |{kind:'rest'|'form_party'|'wait_leader'|'start'|'join'|'finale_running'|'collect'|'done'|'none'}
+ |{kind:'earn_points';left:number}
+ |{kind:'deliver_supplies';left:number}
+ |{kind:'choose_path'|'advancing'}
+ |{kind:'save_gear'|'ready'};
+/** The one thing this player should do now. */
+export function partyEventNextStep(status:PartyEventStatus):PartyEventNextStep{
+ const phase=partyEventPhase(status),event=status.event;
+ if(phase==='resting')return {kind:'rest'};
+ if(phase==='needs_party')return {kind:'form_party'};
+ if(phase==='waiting_for_leader')return {kind:'wait_leader'};
+ if(phase==='startable')return {kind:'start'};
+ if(phase==='joinable')return {kind:'join'};
+ if(phase==='finale_pending')return {kind:'finale_running'};
+ if(phase==='reward_ready')return {kind:'collect'};
+ if(phase==='finished')return {kind:'done'};
+ if(phase!=='running'||!event)return {kind:'none'};
+ const view=partyEventStageView(event);
+ // Today's fork the player has not voted on comes first: it is the only step with a deadline.
+ const fork=partyEventTrail(event)?.open;
+ if(fork&&!fork.ownSlot)return {kind:'choose_path'};
+ // Points and supplies are in: the server moves the stage on within a minute.
+ if(view.blocker==='points'&&view.pointsMet)return {kind:'advancing'};
+ if(view.blocker==='points')return {kind:'earn_points',left:Math.max(0,view.goal-view.points)};
+ if(view.blocker==='supplies')return {kind:'deliver_supplies',left:view.requiredOpen};
+ return {kind:status.loadoutSaved===false?'save_gear':'ready'};
+}
+/** What the event's banner says: whose story it is, where the week stands and what the clock
+ * counts down to. The Event view's banner and the Party overview card both read it, so the two
+ * can never disagree. Before this week's event exists the story is this week's; in a rest it is
+ * the next one. */
+export interface PartyEventHeadline{
+ family:PartyEventFamily|null;
+ /** resting: next event ahead · open: this week, not started or joined yet · live: running ·
+  * finale: the week is over and the fight is being settled · over: the result is in. */
+ state:'resting'|'open'|'live'|'finale'|'over';
+ /** The moment the clock counts down to, when there is one. */
+ until:string|null;
+ difficulty:PartyEventDifficulty|null;
+}
+export function partyEventHeadline(status:PartyEventStatus):PartyEventHeadline{
+ const phase=partyEventPhase(status),event=status.event,cadence=status.cadence;
+ if(phase==='resting')return {family:partyEventNextFamily(cadence,status.serverNow),state:'resting',until:cadence.nextEventStart,difficulty:null};
+ if(phase==='startable'||phase==='needs_party'||phase==='waiting_for_leader')return {family:cadence.family,state:'open',until:cadence.eventEnd,difficulty:null};
+ const family=event?.family??cadence.family;
+ if(event&&(phase==='running'||phase==='finale_pending')){
+  const ended=Date.parse(status.serverNow)>=Date.parse(event.endsAt);
+  return {family,state:ended?'finale':'live',until:ended?null:event.endsAt,difficulty:event.difficulty};
+ }
+ if(phase==='joinable')return {family,state:'open',until:cadence.eventEnd,difficulty:null};
+ return {family,state:'over',until:null,difficulty:event?.difficulty??null};
+}
+/** Milliseconds from the server's now until the next moment the event can change by the clock
+ * alone: today's fork closing (the next one opens), the week ending, or the next event starting.
+ * Null when no such moment is known. Lets the app ask the server then instead of on a timer. */
+export function partyEventNextChangeInMs(status:PartyEventStatus):number|null{
+ const now=Date.parse(status.serverNow),headline=partyEventHeadline(status);
+ const fork=status.event?.path?.forks.find(row=>row.status==='open')?.closesAt??null;
+ const moments=[headline.state==='live'?fork:null,headline.until].map(iso=>iso?Date.parse(iso)-now:NaN).filter(ms=>Number.isFinite(ms)&&ms>0);
+ return moments.length?Math.min(...moments):null;
+}
+/** True when the event has something with a deadline waiting for this player: today's fork
+ * without their vote, or a reward not yet collected. Drives the dot on the Event view. */
+export function partyEventNeedsAttention(status:PartyEventStatus|null|undefined):boolean{
+ if(!status?.released)return false;
+ const kind=partyEventNextStep(status).kind;
+ return kind==='choose_path'||kind==='collect';
+}
+/** Reward level for a number of cleared finale tiers: a new level every two tiers, six at most. */
+export function partyEventBandForTiers(tiers:number):number{return Math.min(6,Math.floor(Math.max(0,tiers)/2)+1);}
+/** How many more tiers the party needed for the next reward level, or 0 at the top level. */
+export function partyEventTiersToNextBand(tiers:number):number{
+ const band=partyEventBandForTiers(tiers);
+ return band>=6?0:band*2-tiers;
+}
+/** Party Renown is standing, not a currency: every full reward adds some (more on harder
+ * difficulties), it is never spent, and it only decides the rank shown here. */
+export const PARTY_RENOWN_RANKS=[
+ {name:'Newcomer',at:0},{name:'Companion',at:10},{name:'Pathfinder',at:30},{name:'Roadwarden',at:60},
+ {name:'Banner Bearer',at:100},{name:'Trailblazer',at:150},{name:'Party Legend',at:220},
+] as const;
+export interface PartyRenownStanding{renown:number;rank:number;name:string;nextName:string|null;toNext:number;progress:number}
+export function partyRenownStanding(renown:number):PartyRenownStanding{
+ const total=Number.isFinite(renown)?Math.max(0,Math.floor(renown)):0;
+ let rank=0;
+ PARTY_RENOWN_RANKS.forEach((entry,index)=>{if(total>=entry.at)rank=index;});
+ const here=PARTY_RENOWN_RANKS[rank]!,next=PARTY_RENOWN_RANKS[rank+1]??null;
+ return {renown:total,rank:rank+1,name:here.name,nextName:next?.name??null,toNext:next?next.at-total:0,
+  progress:next?(total-here.at)/(next.at-here.at):1};
+}
+/** How one finale tier ended, in the numbers a player cares about. */
+export interface PartyEventTierSummary{tier:number;cleared:boolean;reason:'victory'|'wipe'|'timeout';seconds:number;/** Share of the boss's health the party took, 0 to 100. */percentDown:number}
+export function partyEventTierSummaries(tiers:readonly PartyEventFinaleTier[]|null|undefined):PartyEventTierSummary[]{
+ return (tiers??[]).filter(row=>row&&Number.isFinite(row.tier)&&Number.isFinite(row.bossMaxHp)&&row.bossMaxHp>0).map(row=>({
+  tier:row.tier,cleared:!!row.cleared,reason:row.reason,seconds:Math.max(0,Math.round((row.durationMs||0)/1000)),
+  percentDown:row.cleared?100:Math.max(0,Math.min(99,Math.floor((1-Math.max(0,row.bossRemainingHp)/row.bossMaxHp)*100)))}));
+}
+const REPLAY_BEATS:readonly PartyFinaleReplayBeatKind[]=['strike','boss_cast','boss_shield','phase','interrupt','down'];
+/** The fights the server kept for watching, with anything malformed dropped so a newer or older
+ * server can never break the screen. Empty when there is nothing to watch. */
+export function partyFinaleReplayTiers(replay:readonly PartyFinaleReplayTier[]|null|undefined):PartyFinaleReplayTier[]{
+ return (replay??[]).filter(fight=>fight&&Number.isFinite(fight.tier)&&Array.isArray(fight.beats)).map(fight=>{
+  const party=(Array.isArray(fight.party)?fight.party:[]).filter(member=>member&&typeof member.by==='string'&&Number.isFinite(member.maxHp)&&member.maxHp>0).slice(0,4);
+  return {...fight,party,
+   clockMs:Number.isFinite(fight.clockMs)&&fight.clockMs>0?fight.clockMs:90_000,
+   beats:fight.beats.filter(beat=>beat&&REPLAY_BEATS.includes(beat.k)&&Number.isFinite(beat.t)&&Number.isFinite(beat.hp))
+    // Member health is shown only when the beat carries one sane value per member.
+    .map(beat=>{const p=Array.isArray(beat.p)&&beat.p.length===party.length&&beat.p.every(Number.isFinite)?beat.p.map(value=>Math.max(0,Math.min(1000,value))):undefined;
+     const s=Array.isArray(beat.s)&&beat.s.length===party.length&&beat.s.every(Number.isFinite)?beat.s.map(value=>Math.max(0,value)):undefined;
+     const {p:_dropped,s:_shares,...rest}=beat;return {...rest,hp:Math.max(0,Math.min(1000,beat.hp)),...(p?{p}:{}),...(s?{s}:{})};})};}).filter(fight=>fight.beats.length>0);
+}
+/** The finale as one fight: every tier's opening, its beats in order, then the end. */
+export type PartyFinaleScriptStep={kind:'tier';fight:number}|{kind:'beat';fight:number;beat:number}|{kind:'end';fight:number};
+export function partyFinaleScript(fights:readonly PartyFinaleReplayTier[]):PartyFinaleScriptStep[]{
+ const steps:PartyFinaleScriptStep[]=[];
+ fights.forEach((fight,index)=>{steps.push({kind:'tier',fight:index});fight.beats.forEach((_,beat)=>steps.push({kind:'beat',fight:index,beat}));});
+ if(fights.length)steps.push({kind:'end',fight:fights.length-1});
+ return steps;
+}
+export const partyEventClock=(ms:number)=>{const total=Math.max(0,Math.ceil(ms/1000));return Math.floor(total/60)+':'+String(total%60).padStart(2,'0');};
+export type PartyEventTierState='cleared'|'fell'|'unreached';
+/** The twelve finale tiers in order: cleared, the one the party fell on, and those never reached. */
+export function partyEventTierLadder(tiersCleared:number):PartyEventTierState[]{
+ return Array.from({length:PARTY_EVENT_FINALE_TIERS},(_,index)=>index<tiersCleared?'cleared':index===tiersCleared?'fell':'unreached');
+}
+/** Each member's share of the party's boss damage, 0 to 1. */
+export function partyEventDamageShares(contributions:readonly PartyEventContribution[]):Map<string,number>{
+ const total=contributions.reduce((sum,row)=>sum+Math.max(0,row.damage),0);
+ return new Map(contributions.map(row=>[row.accountId,total>0?Math.max(0,row.damage)/total:0] as const));
+}

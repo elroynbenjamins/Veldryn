@@ -1,5 +1,6 @@
 /**
- * Who a hidden mode answers. Every mode has its own server-only `public.ops_remote_config` json row:
+ * Who a hidden mode answers (World Boss, Player Market). Party Events keep their own tester list in the database,
+ * private.party_event_open_for_v1, because their minute tick and triggers need it too. Every mode here has its own server-only `public.ops_remote_config` json row:
  *
  *   {"mode":"all"}                                  everyone
  *   {"mode":"accounts","accounts":["<uuid>",...]}   only these accounts (testers), at most 500
@@ -9,7 +10,6 @@
  */
 export const LIVE_MODE_GATE_KEYS_V1={
  world_boss:'feature.world_boss.live',
- party_events:'feature.party_events_weekly.live',
  player_market:'feature.player_market.live',
 } as const;
 export type LiveModeV1=keyof typeof LIVE_MODE_GATE_KEYS_V1;

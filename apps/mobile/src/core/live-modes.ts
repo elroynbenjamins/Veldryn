@@ -1,10 +1,11 @@
 /**
  * Hidden game modes the server has opened for the signed-in account (testers first, later everyone).
  * The answer arrives with the normal game load, so an ordinary player's app never asks for it separately.
+ * Party Events are not listed: they live on the Party screen and their own database list decides who sees them.
  * It only decides whether a menu entry is shown; every mode's own server function checks access again.
  */
-export type LiveMode='world_boss'|'party_events'|'player_market';
-const KNOWN:readonly LiveMode[]=['world_boss','party_events','player_market'];
+export type LiveMode='world_boss'|'player_market';
+const KNOWN:readonly LiveMode[]=['world_boss','player_market'];
 const NONE:readonly LiveMode[]=Object.freeze([]) as readonly LiveMode[];
 let current:{accountId:string;modes:readonly LiveMode[]}={accountId:'',modes:NONE};
 const listeners=new Set<()=>void>();

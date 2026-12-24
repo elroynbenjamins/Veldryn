@@ -31,7 +31,8 @@ class EquipmentV2RuntimeRegistryTests(unittest.TestCase):
         self.assertEqual(set(self.registered.values()),assets)
         self.assertTrue(assets<=set(self.registered))
         staged_ids=set(re.findall(r"{id:'(EQ2_[A-Z0-9_]+)'",STAGED.read_text(encoding="utf-8")))
-        self.assertTrue(set(self.registered)<=catalog_ids|staged_ids)
+        party_ids=set(re.findall(r"EQ2_PARTY_[A-Z0-9_]+",(ROOT/"docs/art/party-event-art-brief.md").read_text(encoding="utf-8")))
+        self.assertTrue(set(self.registered)<=catalog_ids|staged_ids|party_ids)
 
     def test_registry_uses_only_static_exact_id_requires(self):
         requires=re.findall(r"require\('([^']+)'\)",self.registry)

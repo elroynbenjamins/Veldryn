@@ -49,6 +49,10 @@ export function isEq2DungeonSet(catalogueSetId:string|null|undefined):boolean{
 export function isEq2DungeonPiece(acquisition:string|null|undefined):boolean{
  return acquisition==='dungeon_drop_candidate';
 }
+/** Any Party Event piece (set armour or class weapons), earned from tier chests. */
+export function isEq2PartyEventPiece(acquisition:string|null|undefined):boolean{
+ return acquisition==='party_event_drop';
+}
 /** Base stats of a dungeon-set piece relative to an ordinary piece of the same tier and slot (~22% stronger). */
 export const EQ2_DUNGEON_SET_STAT_MULTIPLIER=1.22;
 /** Set-bonus magnitude of a dungeon set relative to an ordinary set of the same tier and role. */

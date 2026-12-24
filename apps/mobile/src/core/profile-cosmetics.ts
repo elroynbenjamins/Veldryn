@@ -5,6 +5,7 @@ import {standardSetScene} from './profile-standard-scenes';
 import {LIVE_EVENT_CATALOG} from '../content/live-events';
 import {isUltraLuxeProfileCosmetic,isRetiredDeluxePet} from './ultra-luxe-cosmetics';
 import {frostfallRewardsDiscoverable,FROSTFALL_2026_EVENT_ID} from './frostfall-reward-visibility';
+import {isPartyEventCollectibleId,PARTY_SIGIL_COLLECTIBLES_DISCOVERABLE} from '../content/party-event-collectibles-v1';
 export const BASE_PROFILE_BACKGROUNDS=[
   {id:'asterfall-night',name:'Asterfall Night',region:'KINGS_ROAD'},
   {id:'ironwood-dawn',name:'Ironwood Dawn',region:'IRONWOOD'},
@@ -36,6 +37,7 @@ export function profileCosmeticReleased(state:GameState,kind:'background'|'borde
   // They enter the wardrobe only after an explicit account grant.
   if(isUltraLuxeProfileCosmetic(kind,id))return canUseProfileCosmetic(state,kind,id);
   if(canUseProfileCosmetic(state,kind,id))return true;
+  if(isPartyEventCollectibleId(id))return PARTY_SIGIL_COLLECTIBLES_DISCOVERABLE;
   if(!state.character)return false;
   // The same server-window discovery rule applies to every Frostfall scene/frame.
   // Ownership above deliberately survives expiry and a missing runtime.

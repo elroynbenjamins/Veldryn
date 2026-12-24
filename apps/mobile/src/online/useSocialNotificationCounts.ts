@@ -20,6 +20,11 @@ export interface SocialNotificationCounts{
   guildProjectRewards:number;
   party:number;
   partyInvites:number;
+  /** The Party Event needs the player. Undefined until the server has answered; null when the
+   * server does not send the flag, and the app has to ask for the event itself. */
+  partyEventAttention?:boolean|null;
+  /** Party Events are open on the server. Undefined when the server has not said. */
+  partyEventReleased?:boolean;
   events:number;
   account:number;
 }
@@ -68,7 +73,7 @@ export function useSocialNotificationCounts(pollEnabled=true){
         loadGuildCounts(),
       ]);
       if(!guildCounts||inFlight.current!==request||activeAccount.current!==accountId)return;
-      const {incoming,invites,chat}=social;
+      const {incoming,invites,chat}=social,partyEvent='partyEvent' in social?social.partyEvent:undefined,partyEventReleased='partyEventReleased' in social?social.partyEventReleased:undefined;
       const {mine,guildProjectRewards,guildApplicationsCount}=guildCounts;
       const healthy=incoming!==undefined&&invites!==null&&chat!==null&&mine!==undefined&&guildProjectRewards!==undefined&&guildApplicationsCount!==undefined;
       const solo=healthy&&mine===null&&chat?.guild.channelId===null&&chat?.party.channelId===null&&incoming===0&&invites?.guild.length===0&&invites?.party.length===0;
@@ -91,7 +96,7 @@ export function useSocialNotificationCounts(pollEnabled=true){
         const partyFirstUnreadMessageId=chatAttention?chatAttention.partyFirstUnreadMessageId:current.partyFirstUnreadMessageId;
         const chatUnread=guildChatUnread+partyChatUnread,chatMentions=guildChatMentions+partyChatMentions;
         const next={...current,friendRequests:incoming??current.friendRequests,chatUnread,chatMentions,guildChatUnread,guildChatMentions,guildFirstUnreadMessageId,partyChatUnread,partyChatMentions,partyFirstUnreadMessageId,guild,guildApplications:applications,guildInvites:guildInviteCount,guildProjectRewards:guildProjectRewards??(guildChanged?0:current.guildProjectRewards),party,partyInvites:partyInviteCount};
-        const updated={...next,account:next.friendRequests+next.chatUnread+next.guild+next.guildProjectRewards+next.party+next.events};
+        const updated={...next,partyEventReleased:partyEventReleased??current.partyEventReleased,partyEventAttention:partyEvent===undefined?current.partyEventAttention:partyEvent,account:next.friendRequests+next.chatUnread+next.guild+next.guildProjectRewards+next.party+next.events};
         // An unchanged poll must preserve object identity: the app shell consumes
         // these counts and should not rerender on every background refresh.
         return (Object.keys(updated) as (keyof SocialNotificationCounts)[]).every(key=>updated[key]===current[key])?current:updated;

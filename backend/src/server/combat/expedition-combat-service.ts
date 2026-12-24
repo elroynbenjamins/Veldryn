@@ -214,7 +214,7 @@ function publicReplay(result:CombatResult,initialPlayerState?:Record<string,Pers
  * grant's release gate is unset, which is every deployment today. A member
  * whose actor is not in this encounter is dropped rather than refused: a
  * downed or substituted member must not fail the room for everyone else. */
-function expeditionKeystoneGrantV2(input:Parameters<typeof simulateCombat>[0],
+export function expeditionKeystoneGrantV2(input:Parameters<typeof simulateCombat>[0],
   grants:readonly ExpeditionStatTreeGrantV2[]|undefined){
   if(!grants?.length||!statTreeEffectGemAuthorityEnabledV2())return undefined;
   const present=grants.filter(grant=>grant.families.length&&

@@ -2,6 +2,7 @@ import {STANDARD_REWORK_FRAME_REVIEW} from './profile-standard-replacement-frame
 import type {ImageSourcePropType} from 'react-native';
 import {EVENT_DECORATIONS} from './event-decoration-assets-active';
 import {WAVE2_ART} from './profile-cosmetic-wave2-assets';
+import {PARTY_EVENT_BORDER_ART} from './party-event-cosmetic-art';
 
 export const profileBorderSourceById=new Map<string,ImageSourcePropType>([
   ['cosmetic:frostbound:chime-frame',require('../../assets/profile-borders/animated-frostbound-chime-v2.webp')],
@@ -21,6 +22,8 @@ export const profileBorderSourceById=new Map<string,ImageSourcePropType>([
   ['WBS_HOLLOWROOT_BORDER',require('../../assets/profile-borders/world-boss-hollowroot-living-roots.webp')],
   ['WBS_SUNSCAR_BORDER',require('../../assets/profile-borders/world-boss-sunscar-bronze-and-ember.webp')],
   ['WBS_FROSTMARCH_BORDER',require('../../assets/profile-borders/world-boss-frostmarch-ice-rune.webp')],
+  // Party Sigil Shop frames.
+  ...PARTY_EVENT_BORDER_ART.map(([id,source]):[string,ImageSourcePropType]=>[id,source]),
   ...EVENT_DECORATIONS.map(({borderId,border}):[string,ImageSourcePropType]=>[borderId,border]),
 ]);
 

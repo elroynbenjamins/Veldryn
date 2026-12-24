@@ -1,8 +1,9 @@
 /**
  * Hidden Party Events v2 — deterministic Day 8 reward offers.
  *
- * This calculates offers only. Actual gold, XP, Companion Essence, Bondstones
- * and Renown must be granted atomically by trusted economy/Inbox code.
+ * This calculates offers only. A Day 8 reward is Gold and XP, plus Party Renown; it never holds
+ * Gem Dust, Bondstones, Companion Essence or any other item (those fields stay in the bundle
+ * shape, always empty). The grant itself is made atomically by trusted economy code.
  * Never treat a preview as a grant and never derive a band from client input.
  */
 import type {WeeklyPartyDifficulty} from './weekly-party-events-v2';
@@ -72,17 +73,12 @@ export function partyEventRewardBundle(input:{
   const partyRenown={standard:10,veteran:12,heroic:14}[difficulty];
   switch(kind) {
     case 'warrior':
-      return {...empty,gold:base,partyRenown,
-        combatXp:scale(1300+band*350),
-        materials:{GEM_DUST:Math.max(1,Math.round(3+band*.7))}};
+      return {...empty,gold:base,partyRenown,combatXp:scale(1300+band*350)};
     case 'artisan':
-      return {...empty,gold:base,partyRenown,
-        skillXp:scale(1800+band*450),
-        materials:{GEM_DUST:Math.max(1,Math.round(3+band*.7))}};
+      return {...empty,gold:base,partyRenown,skillXp:scale(1800+band*450)};
+    // The gold-only choice: about half as much gold again, and no XP.
     case 'companion':
-      return {...empty,gold:base,partyRenown,
-        companionEssence:scale(80+band*45),
-        bondstones:band>=5?2:band>=3?1:0};
+      return {...empty,gold:scale(1880+band*680),partyRenown};
   }
 }
 

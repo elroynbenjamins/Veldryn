@@ -56,6 +56,52 @@ const DIFFICULTIES: Record<WeeklyPartyDifficulty, {
   heroic: { requiredMinutesPerMember: 150, optionalMinutesPerMember: 75, finalePowerMultiplier: 1.40, rewardValueMultiplier: 1.35, renown: 14 },
 };
 
+/**
+ * Party contracts: three shared goals in every stage, counted from the party's own verified play.
+ * A contract asks for time spent on one kind of activity; the whole party fills it together.
+ * Only the contracts of the stage the event is in make progress.
+ *   combat    any hunt or fight
+ *   elite     fights against elite enemies and bosses only (these also count as combat)
+ *   gathering woodcutting, mining, herbalism, fishing and the like
+ *   crafting  crafting, refining and alchemy
+ */
+export type PartyEventContractKind = 'combat' | 'elite' | 'gathering' | 'crafting';
+export const PARTY_EVENT_CONTRACT_PLAN: Readonly<Record<WeeklyPartyFamily,
+  readonly [readonly PartyEventContractKind[], readonly PartyEventContractKind[], readonly PartyEventContractKind[]]>> = {
+  broken_caravan: [['gathering', 'crafting', 'combat'], ['crafting', 'combat', 'gathering'], ['combat', 'elite', 'crafting']],
+  nightfall_hunt: [['combat', 'gathering', 'elite'], ['combat', 'elite', 'crafting'], ['elite', 'combat', 'gathering']],
+  broken_wards: [['gathering', 'crafting', 'combat'], ['crafting', 'gathering', 'elite'], ['crafting', 'elite', 'combat']],
+  lost_reliquary: [['combat', 'crafting', 'gathering'], ['gathering', 'elite', 'combat'], ['elite', 'crafting', 'gathering']],
+};
+/** Minutes one member is expected to put into a contract on Standard, in the middle stage. */
+export const PARTY_EVENT_CONTRACT_BASE_MINUTES: Readonly<Record<PartyEventContractKind, number>> = { combat: 90, gathering: 90, crafting: 60, elite: 30 };
+/** Harder difficulties ask for more time; later stages ask for more than earlier ones. Percentages. */
+export const PARTY_EVENT_CONTRACT_DIFFICULTY_PERCENT: Readonly<Record<WeeklyPartyDifficulty, number>> = { standard: 100, veteran: 140, heroic: 180 };
+export const PARTY_EVENT_CONTRACT_STAGE_PERCENT: readonly [number, number, number] = [80, 100, 120];
+/** Event Points each contributing member earns when a contract completes, and the weekly cap on them. */
+export const PARTY_EVENT_CONTRACT_POINTS = 2;
+export const PARTY_EVENT_CONTRACT_POINT_CAP = 20;
+/** A member shares in a contract's reward only after doing this share of an equal split. Percent. */
+export const PARTY_EVENT_CONTRACT_MIN_SHARE_PERCENT = 25;
+
+/** Seconds of verified play a contract needs from the whole party. */
+export function partyEventContractTargetSeconds(kind: PartyEventContractKind, difficulty: WeeklyPartyDifficulty, members: number, stage: number): number {
+  if (!Number.isInteger(members) || members < 2 || members > 4 || !Number.isInteger(stage) || stage < 1 || stage > 3
+      || !(kind in PARTY_EVENT_CONTRACT_BASE_MINUTES) || !(difficulty in PARTY_EVENT_CONTRACT_DIFFICULTY_PERCENT)) throw new Error('party_event_invalid_contract');
+  return PARTY_EVENT_CONTRACT_BASE_MINUTES[kind] * 60 * members
+    * PARTY_EVENT_CONTRACT_DIFFICULTY_PERCENT[difficulty] * PARTY_EVENT_CONTRACT_STAGE_PERCENT[stage - 1]! / 10000;
+}
+
+/** The finale boss of each story. The one place these names live: the combat data, the boss kits
+ * and the app's story text all use them. The Caravan's weapons are "Roadbreaker" arms and its
+ * final vote ambushes "the warlord"; the Reliquary's final vote silences "the guardian". */
+export const PARTY_EVENT_BOSS_NAMES: Readonly<Record<WeeklyPartyFamily, string>> = {
+  broken_caravan: 'Roadbreaker Warlord',
+  nightfall_hunt: 'Nightfall Beast',
+  broken_wards: 'The Unbound',
+  lost_reliquary: 'Reliquary Guardian',
+};
+
 export const WEEKLY_PARTY_EVENT_FAMILIES: Readonly<Record<WeeklyPartyFamily, {
   name: string;
   variations: readonly [string, string, string];
@@ -205,6 +251,9 @@ function chooseItem(items: readonly VerifiedSupplyItem[], seed: number, label: s
 }
 
 /**
+ * Time-budget sizing, kept for the hidden v22 starter adapter. The live planner uses
+ * buildPartyEventSupplyPlan below.
+ *
  * Build a week's substantial resource sink using actual server-side production
  * times and only unlocked canonical resource IDs. Basic resources stay relevant
  * at advanced tiers; no player-supplied rates or market prices are involved.
@@ -275,6 +324,124 @@ export function buildWeeklyPartySupplyOrders(
       'optional:' + item.key, item.key);
   }
   return orders;
+}
+
+/** Units ONE member owes of a required order, by the resource's tier and the difficulty. A full
+ * party of four therefore owes 500-1,000 of each resource; smaller parties owe proportionally less.
+ * Keep aligned with private.party_event_create_with_supplies_v2 (migration 20261221130000). */
+export const PARTY_EVENT_SUPPLY_PER_MEMBER: Readonly<Record<ResourceTier, Readonly<Record<WeeklyPartyDifficulty, number>>>> = {
+  common: { standard: 175, veteran: 200, heroic: 250 },
+  uncommon: { standard: 150, veteran: 175, heroic: 200 },
+  advanced: { standard: 125, veteran: 150, heroic: 175 },
+};
+/** An optional preparation asks for this share of what the same resource costs as a required order. */
+export const PARTY_EVENT_OPTIONAL_SUPPLY_SHARE = 0.5;
+/**
+ * The five resources of each story, in delivery order: two Tier 1 for stage 1, two Tier 2 for
+ * stage 2 and one Tier 3 for stage 3. Every story holds wood, ore and a herb, so each of the three
+ * optional preparations has a resource of its own category to ask for.
+ *
+ * Each story leans on one kind: the Caravan on wood (wagons), the Hunt on herbs (bait and salves),
+ * the Reliquary on ore (tools and braces), the Wards on herbs and stone in equal parts. No two
+ * stories share more than two of their five resources.
+ */
+export const PARTY_EVENT_SUPPLY_RECIPES: Readonly<Record<WeeklyPartyFamily, readonly [string, string, string, string, string]>> = {
+  broken_caravan: ['GREENWOOD_LOG', 'COPPER_ORE', 'IRONWOOD_LOG', 'IRONBLOOM', 'CROWNWOOD_LOG'],
+  nightfall_hunt: ['DEWLEAF', 'GREENWOOD_LOG', 'CAVELICHEN', 'ASTER_IRON_ORE', 'CROWN_SAGE'],
+  broken_wards: ['RIVER_MINT', 'GREENWOOD_LOG', 'IRONBLOOM', 'ASTER_IRON_ORE', 'OATHSTONE_ORE'],
+  lost_reliquary: ['COPPER_ORE', 'DEWLEAF', 'IRONWOOD_LOG', 'ASTER_IRON_ORE', 'OATHSTONE_ORE'],
+};
+const RECIPE_STAGES: readonly WeeklyPartyStage[] = [1, 1, 2, 2, 3];
+
+/**
+ * A week's supply orders: the story's five resources, sized by party size and difficulty.
+ *
+ * `unlocked` in the catalogue means at least one enrolled member can gather the item. A resource
+ * nobody in the party can gather is replaced by the best one of the same kind (wood, ore or herb)
+ * that somebody can, preferring one the plan does not already ask for, so a new party is never
+ * handed an order it cannot fill. The plan is the same for every seed: it is the story's recipe.
+ */
+export function buildPartyEventSupplyPlan(
+  family: WeeklyPartyFamily,
+  members: number,
+  difficulty: WeeklyPartyDifficulty,
+  trustedCatalog: readonly VerifiedSupplyItem[],
+): PartySupplyOrder[] {
+  const recipe = PARTY_EVENT_SUPPLY_RECIPES[family];
+  if (!recipe) throw new Error('invalid_party_event_family');
+  if (!Number.isInteger(members) || members < 2 || members > 4) throw new Error('invalid_party_event_roster');
+  if (!PARTY_EVENT_SUPPLY_PER_MEMBER.common[difficulty]) throw new Error('invalid_party_event_difficulty');
+  const byId = new Map<string, VerifiedSupplyItem>();
+  for (const item of trustedCatalog) {
+    if (!item.itemId || !CATEGORIES.includes(item.category) || !TIERS.includes(item.tier)
+      || !Number.isFinite(item.secondsPerUnit) || item.secondsPerUnit <= 0) {
+      throw new Error('invalid_party_event_resource_catalog');
+    }
+    if (byId.has(item.itemId)) throw new Error('duplicate_party_event_resource');
+    byId.set(item.itemId, item);
+  }
+  const rank = (item: VerifiedSupplyItem) => TIERS.indexOf(item.tier);
+  const used = new Set<string>();
+  const chosen = recipe.map(itemId => {
+    const wanted = byId.get(itemId);
+    if (!wanted) throw new Error('party_event_recipe_resource_missing:' + itemId);
+    const fallbacks = [...byId.values()]
+      .filter(item => item.itemId !== itemId && item.category === wanted.category && rank(item) <= rank(wanted))
+      .sort((a, b) => rank(b) - rank(a) || b.secondsPerUnit - a.secondsPerUnit || a.itemId.localeCompare(b.itemId));
+    const open = [wanted, ...fallbacks].filter(item => item.unlocked);
+    const pick = open.find(item => !used.has(item.itemId)) ?? open[0];
+    if (!pick) throw new Error('party_event_resource_category_unavailable:' + wanted.category);
+    used.add(pick.itemId);
+    return pick;
+  });
+
+  const orders: PartySupplyOrder[] = [];
+  const add = (stage: WeeklyPartyStage, item: VerifiedSupplyItem, quantity: number, preparation?: WeeklyPartyPreparation) => {
+    const kind = preparation ? 'optional' as const : 'required' as const;
+    const same = orders.find(order => order.stage === stage && order.kind === kind
+      && order.itemId === item.itemId && order.preparation === preparation);
+    if (same) {
+      same.quantity += quantity;
+      same.estimatedGatherSeconds = same.quantity * item.secondsPerUnit;
+      return;
+    }
+    orders.push({
+      stage, kind, ...(preparation ? { preparation } : {}),
+      itemId: item.itemId, category: item.category, tier: item.tier,
+      quantity, estimatedGatherSeconds: quantity * item.secondsPerUnit,
+    });
+  };
+  chosen.forEach((item, index) =>
+    add(RECIPE_STAGES[index]!, item, PARTY_EVENT_SUPPLY_PER_MEMBER[item.tier][difficulty] * members));
+  // Exactly three independently optional preparations; none can block completion.
+  const optional: readonly { key: WeeklyPartyPreparation; category: ResourceCategory }[] = [
+    { key: 'reinforced', category: 'ore' },
+    { key: 'provisions', category: 'herb' },
+    { key: 'specialist', category: 'wood' },
+  ];
+  for (const preparation of optional) {
+    const item = chosen.find(entry => entry.category === preparation.category);
+    if (!item) throw new Error('party_event_resource_category_unavailable:' + preparation.category);
+    add(2, item, Math.round(PARTY_EVENT_SUPPLY_PER_MEMBER[item.tier][difficulty] * members * PARTY_EVENT_OPTIONAL_SUPPLY_SHARE), preparation.key);
+  }
+  return orders;
+}
+
+/**
+ * What the party path changes in the finale (weekly-party-path-v1). Shares, e.g. 0.05 is 5%.
+ *
+ * A finale tier is lost to its 90 second clock far more often than to a wipe (see
+ * PARTY_EVENT_BOSS_TUNING), so every approach must help a party win that race: more damage, a
+ * boss with less health, armour or shielding, or a longer clock. A purely defensive edge would be
+ * a trap option. A negative damageReduction means the party takes more damage.
+ */
+export interface PartyFinaleApproachEdge {
+  /** Party damage dealt. */ outgoingBonus: number;
+  /** Party damage taken; negative is a risk. */ damageReduction: number;
+  /** The boss starts every tier with this much less health. */ bossHealthCut: number;
+  /** The boss has this much less defence. */ bossDefenseCut: number;
+  /** Every shield the boss raises is this much smaller. */ bossShieldCut: number;
+  /** Seconds added to every tier's clock. */ extraSeconds: number;
 }
 
 export function isEligibleForWeeklyPartyChest(personalPoints: number, eventCompleted: boolean): boolean {

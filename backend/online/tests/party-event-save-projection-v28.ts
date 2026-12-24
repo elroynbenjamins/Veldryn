@@ -92,8 +92,11 @@ must(artisanResult.goldAfter===2700
 must(artisanResult.state.skills.find(s=>s.skillId==='mining')?.xp===2250
  &&artisanResult.state.skills.find(s=>s.skillId==='mining')?.level===levelFromXp(2250)
  &&artisanResult.grantedProfessionXp===2250,'actual profession XP curve');
-must(artisanResult.state.inventory.stacks[0]?.quantity===94
- &&artisanResult.changedInventorySlots===0,'stack merges without slot');
+must(Object.keys(artisan.materials).length===0
+ &&artisanResult.state.inventory.stacks.length===1
+ &&artisanResult.state.inventory.stacks[0]?.quantity===90
+ &&artisanResult.changedInventorySlots===0,
+ 'a reward holds no items: inventory untouched and no new slot');
 must(before.account.partyRenown===11&&before.character?.gold===1000
  &&JSON.stringify(before)===beforeJson,'pure preview leaves source unchanged');
 must(!('partyRenown' in normalizeSave(artisanResult.state).account),
@@ -107,10 +110,12 @@ must(classSkills.length===2&&classSkills.every(s=>s.xp===825)
  'warrior XP uses real two-class-skill focus and not character XP');
 
 const companionResult=plan(source(),companion);
-must(companionResult.companionEssenceAfter===20+companion.companionEssence
- &&companionResult.bondstonesAfter===5+companion.bondstones
+must(companionResult.companionEssenceAfter===20
+ &&companionResult.bondstonesAfter===5
+ &&companionResult.goldAfter===1000+companion.gold
+ &&companionResult.changedInventorySlots===0
  &&companionResult.state.inventory.stacks[0]?.quantity===90,
- 'companion cache writes only account currencies and gold');
+ 'gold-only cache leaves companion currencies and inventory untouched');
 const participationResult=plan(source(),participation);
 must(participationResult.goldAfter===1420
  &&participationResult.partyRenownAfter===11
@@ -125,6 +130,8 @@ denied(()=>plan(source(),artisan,'mining',
 denied(()=>plan(source(),{...artisan,gold:5000},'mining'),
  'quote_model_mismatch');
 denied(()=>plan(source(),{...artisan,materials:{GEM_DUST:4,FORGED:1}},
+ 'mining'),'quote_model_mismatch');
+denied(()=>plan(source(),{...artisan,materials:{GEM_DUST:4}},
  'mining'),'quote_model_mismatch');
 denied(()=>projectPartyEventSaveV28({
  state:source(),evidence:evidence(artisan),trustedAccountId:account,
@@ -145,24 +152,22 @@ denied(()=>projectPartyEventSaveV28({
 denied(()=>plan({
  ...source(),character:{...source().character!,id:account},
 },artisan,'mining'), 'character_not_frozen');
-denied(()=>plan({
+// A Party Event reward holds no items since the Gold-and-XP change, so the old
+// 'inventory_full' and merge-to-exact-cap dust cases cannot be built any more.
+const fullInventory=plan({
  ...source(),inventory:{stacks:[{itemId:'GEM_DUST',quantity:99_998}],
  capacity:1},
-},artisan,'mining'), 'inventory_full');
-const fullMerge=plan({
- ...source(),inventory:{stacks:[{itemId:'GEM_DUST',quantity:99_995}],
- capacity:1},
 },artisan,'mining');
-must(fullMerge.state.inventory.stacks[0]?.quantity===99_999
- &&fullMerge.changedInventorySlots===0,
- 'full inventory can merge existing stack to exact cap');
-const newSlot=plan({
+must(fullInventory.state.inventory.stacks.length===1
+ &&fullInventory.state.inventory.stacks[0]?.quantity===99_998
+ &&fullInventory.changedInventorySlots===0,
+ 'a full inventory does not block a reward that holds no items');
+const emptyInventory=plan({
  ...source(),inventory:{stacks:[],capacity:1},
 },artisan,'mining');
-must(newSlot.state.inventory.stacks.length===1
- &&newSlot.state.inventory.stacks[0]?.itemId==='GEM_DUST'
- &&newSlot.state.inventory.stacks[0]?.quantity===4
- &&newSlot.changedInventorySlots===1,'empty inventory gets one dust slot');
+must(emptyInventory.state.inventory.stacks.length===0
+ &&emptyInventory.changedInventorySlots===0,
+ 'an empty inventory stays empty: no dust slot is created');
 denied(()=>plan({
  ...source(),inventory:{stacks:[{itemId:'GEM_DUST',quantity:100000}],
  capacity:2},

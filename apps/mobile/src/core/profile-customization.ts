@@ -4,6 +4,7 @@ import {PROFILE_TITLES,profileTitleUnlocked,profileBackgroundUnlocked} from './p
 import {JOURNAL_TITLES_V42} from './adventurers-journal-v42';
 import {DUNGEON_SHOP_COLLECTIBLES_V1} from '../content/dungeon-shop-collectibles-v1';
 import {WORLD_SIGIL_SHOP_COLLECTIBLES_V1,WORLD_SIGIL_SHOP_SOURCE} from '../content/world-sigil-shop-collectibles-v1';
+import {partyEventCollectible} from '../content/party-event-collectibles-v1';
 import {PROFILE_EFFECTS,profileAnimatedBorderDefinition,profileEffectDefinition} from './profile-effects';
 
 export type ProfileCustomizationDestination='Events'|'Guild'|'Character'|'Collections'|'Store';
@@ -109,6 +110,10 @@ export function profileRewardSource(state:GameState,kind:ProfileRewardKind,id:st
  if(worldSigil)return {kind,id,name:worldSigil.name,label:WORLD_SIGIL_SHOP_SOURCE,
   detail:(worldSigil.region??'World Boss')+' · Permanent World Sigils reward',
   destination:'Collections',actionLabel:'Open Collections'};
+ const party=partyEventCollectible(kind,id);
+ if(party)return {kind,id,name:party.name,label:'Party Sigil Shop',
+  detail:(party.region??'Party Event')+' · Permanent Party Sigil reward',
+  destination:'Collections',actionLabel:'Open Collections'};
  if(kind==='border'){
   const guildBorder={
    'guild-border-silver':{name:'Fellowship Silver',detail:'Guild Token Shop · Guild Level 2.'},
@@ -120,6 +125,11 @@ export function profileRewardSource(state:GameState,kind:ProfileRewardKind,id:st
  if(kind==='title'){
   const title=PROFILE_TITLES.find(row=>row.id===id);
   if(title){
+   if(title.grantedOnly)return {
+    kind,id,name:title.name,label:'Party Event rankings',
+    detail:'Awarded for a Party Event ranking.',
+    destination:'Collections',actionLabel:'Open Collections',
+   };
    if(title.requiredGuild)return {
     kind,id,name:title.name,label:'Guild membership',
     detail:'Join a guild to unlock this title.',
@@ -142,6 +152,8 @@ export function profileRewardSource(state:GameState,kind:ProfileRewardKind,id:st
 
 function eventRewardName(state:GameState,kind:ProfileRewardKind,id:string){
  return [...DUNGEON_SHOP_COLLECTIBLES_V1,...WORLD_SIGIL_SHOP_COLLECTIBLES_V1].find(row=>row.kind===kind&&row.id===id)?.name
+  ??partyEventCollectible(kind,id)?.name
+  ??(kind==='title'?PROFILE_TITLES.find(row=>row.id===id)?.name:undefined)
   ??eventProfileRewardSource(state,kind,id)?.name??humanize(id);
 }
 function addedIds(before:string[]|undefined,after:string[]|undefined){

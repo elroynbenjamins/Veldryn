@@ -1,4 +1,5 @@
 import {COMBAT_COMPANIONS,COMPANION_ASCENSION_BASE_COST,COMPANION_BOND_CONFIG,COMPANION_LEVEL_CURVE,COMPANION_RARITY_CONFIG,COMPANION_SANCTUARY_BOND_BONUS,COMPANION_SANCTUARY_CONFIG,COMPANION_SANCTUARY_TRAINING_XP_PER_DAY,COMPANION_SANCTUARY_WEEKLY_ESSENCE,COMPANION_STAGE_CAPS,SILVERBROOK_STARTER_FISHING_NODES,combatCompanionDef} from '../content/combat-companions';
+import {PARTY_SIGIL_SHOP_ORIGIN_ID} from '../content/party-event-companions-v1';
 import {companionMasteryBonuses} from './companion-mastery';
 import {normalizeMonsterMastery,monsterMasteryRankFromKills} from './monster-mastery';
 import {companionHousingEarnedTier,companionHousingLevelEssenceCost,companionHousingStatMultiplier,companionHousingTier,companionHousingTrainingXpMultiplier,normalizeCompanionHousingTiers} from './companion-housing';
@@ -60,7 +61,7 @@ const isStarterCompanionId=(id:unknown):id is typeof STARTER_COMPANION_IDS[numbe
  * as automatic reconciliation. Event and shop rewards retain their own authority. */
 export function companionCanRecruitFromRequirements(def:CompanionDefinition){
   return COMBAT_COMPANIONS.some(row=>row.id===def.id)&&!isStarterCompanionId(def.id)&&
-    def.origin.type!=='event'&&def.origin.id!=='GUILD_TOKEN_SHOP'&&def.unlockRequirements.length>0;
+    def.origin.type!=='event'&&def.origin.id!=='GUILD_TOKEN_SHOP'&&def.origin.id!==PARTY_SIGIL_SHOP_ORIGIN_ID&&def.unlockRequirements.length>0;
 }
 const claimedQuest=(state:CombatCompanionStateHost,id:string)=>
   [state.quests??[],...(state.otherCharacters??[]).map(row=>row.quests??[])]

@@ -1,6 +1,6 @@
 import type {QuickNavDestination} from './quick-navigation';
 export type PrimaryNavigationId='home'|'character'|'skills'|'world'|'inventory'|'account';
-export type NotificationKind='friend_request'|'party_invite'|'guild_invite'|'guild_application'|'chat_unread'|'weekly_order_complete'|'story_reward_ready'|'class_challenge_reward_ready'|'quest_milestone_reward_ready'|'inventory_overflow'|'reward_ready'|'collection_unlock'|'profile_customization'|'event_reward_ready'|'account_action'|'companion_attention'|'equipment_craft_ready'|'party_contract_reward_ready'|'guild_project_reward_ready';
+export type NotificationKind='friend_request'|'party_invite'|'guild_invite'|'guild_application'|'chat_unread'|'weekly_order_complete'|'story_reward_ready'|'class_challenge_reward_ready'|'quest_milestone_reward_ready'|'inventory_overflow'|'reward_ready'|'collection_unlock'|'profile_customization'|'event_reward_ready'|'account_action'|'companion_attention'|'equipment_craft_ready'|'party_contract_reward_ready'|'party_event_attention'|'guild_project_reward_ready';
 export interface NavigationNotification{key:string;kind:NotificationKind;count?:number;unread?:boolean}
 export interface NavigationBadge{count:number;dot:boolean;display?:string}
 export type NavigationBadgeMap=Record<PrimaryNavigationId,NavigationBadge>;
@@ -10,6 +10,8 @@ export const NOTIFICATION_DESTINATIONS:Record<NotificationKind,NotificationDesti
  friend_request:{primary:'account',subroute:'social.friends.requests',mode:'count'},
  party_invite:{primary:'account',subroute:'social.party.invites',mode:'count'},
  party_contract_reward_ready:{primary:'account',subroute:'social.party.contracts',mode:'count'},
+ // Today's path fork without the player's vote, or an event reward to collect.
+ party_event_attention:{primary:'account',subroute:'social.party.event',mode:'dot'},
  guild_project_reward_ready:{primary:'account',subroute:'social.guild.projects',mode:'count'},
  guild_invite:{primary:'account',subroute:'social.guild.invites',mode:'count'},
  guild_application:{primary:'account',subroute:'social.guild.applications',mode:'count'},
@@ -69,6 +71,7 @@ export const QUICK_NOTIFICATION_DESTINATIONS:Record<NotificationKind,QuickNavDes
  friend_request:'Friends',
  party_invite:'Party',
  party_contract_reward_ready:'Party',
+ party_event_attention:'Party',
  guild_project_reward_ready:'Guild',
  guild_invite:'Guild',
  guild_application:'Guild',

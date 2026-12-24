@@ -6,6 +6,7 @@ import {defaultCompanionSanctuary,reconcileCombatCompanionUnlocks,sanitizeCombat
 import {companionHousingStatMultiplier,companionHousingTier,companionHousingTrainingXpMultiplier} from './companion-housing';
 import {visibleCombatCompanions,COMPANION_BOND_ESSENCE_REWARDS,COMPANION_SANCTUARY_TRAINING_XP_PER_DAY,SILVERBROOK_STARTER_FISHING_NODES} from '../content/combat-companions';
 import {MONSTERS} from '../content/monsters';
+import {PARTY_EVENT_COMPANION_IDS} from '../content/party-event-companions-v1';
 import {WORLD_ZONES} from '../content/world-map';
 import {GATHERING,RECIPES} from '../content/skills';
 import {HERB_NODES} from '../content/herbalism';
@@ -230,7 +231,7 @@ export function refreshCompanions(state:GameState,now:number):GameState {
 export function companionView(state:GameState,now:number){
   const owned=companionOwned(state),profile=state.account.companionPhase2Profile??{showcaseCompanionIds:[],showcaseSlotsUnlocked:1};
   const codex=projectCompanionCodex(owned,profile),visible=new Set(visibleCombatCompanions(state.account,now).map(def=>def.id));
-  const hiddenFrostfall=new Set(['EVT_UNIT_009','EVT_UNIT_012','EVT_UNIT_013'].filter(id=>!visible.has(id)));
+  const hiddenFrostfall=new Set(['EVT_UNIT_009','EVT_UNIT_012','EVT_UNIT_013',...PARTY_EVENT_COMPANION_IDS].filter(id=>!visible.has(id)));
   return {owned,trial:projectCompanionTrial(state.account.companionTrialProgress,now),codex:{...codex,entries:codex.entries.filter(entry=>!hiddenFrostfall.has(entry.companionId))},weekly:activeCompanionProvingGroundChallenges(now),proving:projectCompanionProvingGrounds(state.account.companionProvingGround,now),assignments:rolloverCompanionAssignmentStatuses(state.account.companionAssignments??[],now)};
 }
 export function companionAvailability(state:GameState,id:string):{status:CompanionAvailabilityStatus;label:string}{

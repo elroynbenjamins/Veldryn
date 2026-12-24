@@ -11,8 +11,8 @@ STAGED=ROOT/"apps/mobile/src/content/equipment-v2-staged-art-identities.generate
 LAUNCH=ROOT/"apps/mobile/src/content/equipment-v2-launch-preview.generated.ts"
 ITEM_ARTWORK=ROOT/"apps/mobile/src/components/ItemArtwork.tsx"
 CATALOGUE=ROOT/"apps/mobile/src/components/EquipmentCraftingV2CataloguePreview.tsx"
-EXPECTED_ASSETS=404
-EXPECTED_RUNTIME_KEYS=417
+EXPECTED_ASSETS=471
+EXPECTED_RUNTIME_KEYS=484
 EXPECTED_LAUNCH_BOUND=345
 EXPECTED_STAGED=72
 
@@ -34,13 +34,14 @@ class CompleteEquipmentV2IconWiring(unittest.TestCase):
         self.assertEqual(len(set(self.registered.values())),EXPECTED_ASSETS)
         self.assertEqual(len(set(re.findall(r"require\('([^']+)'\)",self.registry))),EXPECTED_ASSETS)
 
-    def test_every_registered_id_is_launch_bound_or_explicitly_staged(self):
+    def test_every_registered_id_is_launch_bound_staged_or_party_gear(self):
         launch_ids=set(re.findall(r'^\["(EQ2_[A-Z0-9_]+)"',self.launch,re.M))
         staged_ids=set(re.findall(r"\{id:'(EQ2_[A-Z0-9_]+)'",self.staged))
         self.assertEqual(len(set(self.registered)&launch_ids),EXPECTED_LAUNCH_BOUND)
         self.assertEqual(len(staged_ids),EXPECTED_STAGED)
         self.assertFalse(launch_ids&staged_ids)
-        self.assertEqual(set(self.registered),(set(self.registered)&launch_ids)|staged_ids)
+        party_ids=set(re.findall(r"EQ2_PARTY_[A-Z0-9_]+",(ROOT/"docs/art/party-event-art-brief.md").read_text(encoding="utf-8")))
+        self.assertEqual(set(self.registered),(set(self.registered)&launch_ids)|staged_ids|party_ids)
         self.assertIn("grants no acquisition, equip, mint, reward or trade authority",self.staged)
 
     def test_shared_and_catalogue_renderers_use_exact_id_registry(self):

@@ -5,6 +5,7 @@ import {versionedFetch} from './versioned-fetch';
 import {guildBossGearCounts} from './guild-boss-gear';
 import {readGuildBossAttemptResponse,type GuildBossAttemptOutcome,type GuildBossAttemptReceipt} from '../core/guild-boss-attempt';
 import {ACCOUNT_SOCIAL_IDENTITY_RELEASED} from './social-identity-client-gate';
+import {chatNameCache} from '../core/chat-name-cache';
 import {projectChatSenderNames,type CurrentChatSenderName} from '../core/chat-sender-projection';
 import {currentPlayerIdentityViewer,ensurePlayerIdentityViewer,peekPlayerIdentity,playerIdentityDetailsNeedRefresh,playerIdentityNeedsRefresh,storePlayerIdentities,playerIdentityIconWriteVersion,type CachedPlayerIdentity} from './player-identity-cache';
 import {CHAT_RECENT_MESSAGE_LIMIT,GUILD_CHAT_RECENT_MESSAGE_LIMIT} from './chat-history';
@@ -128,18 +129,23 @@ export async function withChatIdentities<T extends {account_id:string|null;sende
  if(!ACCOUNT_SOCIAL_IDENTITY_RELEASED||!decorated.length)return decorated;
  const ids=[...new Set(decorated.map(row=>row.account_id).filter((id):id is string=>!!id))];
  if(!ids.length)return decorated;
+ const current:CurrentChatSenderName[]=[];
  try{
-  const current:CurrentChatSenderName[]=[];
-  for(let i=0;i<ids.length;i+=100){
-   const {data,error}=await requireClient().rpc('chat_sender_names_v1',{p_account_ids:ids.slice(i,i+100)});
+  const client=requireClient(),viewer=(await client.auth.getSession()).data.session?.user.id??'';
+  const {known,missing,revision}=chatNameCache.lookup(viewer,ids);
+  for(const [account_id,sender_name] of known)if(sender_name)current.push({account_id,sender_name});
+  for(let i=0;i<missing.length;i+=100){
+   const batch=missing.slice(i,i+100);
+   const {data,error}=await client.rpc('chat_sender_names_v1',{p_account_ids:batch});
    if(error)throw error;
-   current.push(...((data??[]) as CurrentChatSenderName[]));
+   const rows=(data??[]) as CurrentChatSenderName[];
+   current.push(...rows);
+   const answers=new Map<string,string|null>(batch.map(id=>[id,null]));
+   for(const row of rows)if(row.account_id&&typeof row.sender_name==='string')answers.set(row.account_id,row.sender_name);
+   chatNameCache.store(viewer,revision,answers);
   }
-  return projectChatSenderNames(decorated,current);
- }catch{
-  // Name projection must never hide messages already authorized by chat RLS.
-  return decorated;
- }
+ }catch{/* Name projection must never hide messages already authorized by chat RLS. */}
+ return projectChatSenderNames(decorated,current);
 }
 export async function worldMessages(channelId:string){const client=requireClient();const {data,error}=await client.from('chat_messages').select('id,account_id,sender_name,body,created_at').eq('channel_type','world').eq('channel_id',channelId).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(CHAT_RECENT_MESSAGE_LIMIT);if(error)throw error;return withChatIdentities(((data??[]) as WorldMessage[]).reverse());}
 export function worldChatCommandKey(){return `world-chat-${Date.now()}-${Math.random().toString(36).slice(2,14)}`;}
@@ -343,7 +349,7 @@ export async function sendFriendRequest(accountId:string){const client=requireCl
 export async function respondFriendRequest(requestId:string,accept:boolean){const client=requireClient();const {data,error}=await client.rpc('respond_friend_request',{p_request_id:requestId,p_accept:accept});if(error)throw error;return data as 'accepted'|'declined';}
 export async function cancelFriendRequest(requestId:string){const client=requireClient();const {error}=await client.rpc('cancel_friend_request',{p_request_id:requestId});if(error)throw error;}
 export async function removeFriend(accountId:string){const client=requireClient();const {error}=await client.rpc('remove_friend',{p_target_account_id:accountId});if(error)throw error;}
-export async function setPlayerBlocked(accountId:string,blocked:boolean){const client=requireClient();const {error}=await client.rpc('set_player_block',{p_target_account_id:accountId,p_blocked:blocked});if(error)throw error;}
+export async function setPlayerBlocked(accountId:string,blocked:boolean){const client=requireClient();const {error}=await client.rpc('set_player_block',{p_target_account_id:accountId,p_blocked:blocked});if(error)throw error;chatNameCache.clear();}
 export async function blockedPlayers(){const client=requireClient();const {data,error}=await client.rpc('blocked_player_list');if(error)throw error;return withGuildIdentities((data??[]) as BlockedPlayer[]);}
 
 export async function socialInvitations(){const client=requireClient();const {data,error}=await client.rpc('social_invitation_state_v1');if(error)throw error;return data as SocialInvitationState;}
@@ -360,17 +366,38 @@ export function guildChatCommandKey(){return `guild-chat-${Date.now()}-${Math.ra
 export async function guildChatState(limit=GUILD_CHAT_RECENT_MESSAGE_LIMIT){const client=requireClient();const {data,error}=await client.rpc('guild_chat_state_v1',{p_limit:limit});if(error)throw error;const state=data as GuildChatState;if(!state?.messages?.length)return state;return {...state,messages:await withChatIdentities(state.messages)};}
 export async function sendGuildChat(body:string,idempotencyKey:string){const client=requireClient();const {data,error}=await client.rpc('send_guild_chat_v1',{p_body:body,p_idempotency_key:idempotencyKey});if(error)throw error;return data as string;}
 export async function socialChatAttention(){const client=requireClient();const {data,error}=await client.rpc('social_chat_attention_state_v1');if(error)throw error;return data as SocialChatAttentionState;}
+/** Guild part of the badge snapshot. A null count means that part could not be read. */
+export type SocialNotificationGuild={accountId:string;guildId:string|null;role:string|null;projectRewards:number|null;applications:number|null};
+export type SocialNotificationSnapshot={incoming:number|undefined;invites:SocialInvitationState|null;chat:SocialChatAttentionState|null;
+ /** Whether the Party Event needs the player. Undefined when this read did not say (keep what you had);
+  * null when the server does not send the flag at all (an older server). */
+ partyEvent?:boolean|null;partyEventReleased?:boolean;
+ /** Absent on servers without the v2 snapshot; null when membership could not be read. */
+ guild?:SocialNotificationGuild|null};
+const badgeCount=(value:unknown)=>typeof value==='number'&&Number.isSafeInteger(value)&&value>=0?value:null;
+function notificationGuild(value:unknown):SocialNotificationGuild|null{
+ const row=value as Partial<SocialNotificationGuild>|null|undefined;
+ if(!row||typeof row!=='object'||typeof row.accountId!=='string'||(row.guildId!==null&&typeof row.guildId!=='string'))return null;
+ return {accountId:row.accountId,guildId:row.guildId,role:typeof row.role==='string'?row.role:null,projectRewards:badgeCount(row.projectRewards),applications:badgeCount(row.applications)};
+}
+const SNAPSHOT_V2_RETRY_MS=30*60_000;
+let snapshotV2MissingUntil=0;
 /** Shell badge polling uses a single authenticated snapshot. Individual
  * null sections mean unavailable, not zero. Older backends fall back only when
  * PostgREST explicitly reports the new RPC is missing, never on a timeout. */
-/** `partyEvent`: whether the Party Event needs the player. Undefined when this read did not
- * say (keep what you had); null when the server does not send the flag at all (an older server). */
-export async function socialNotificationSnapshot(stillCurrent:()=>boolean):Promise<{incoming:number|undefined;invites:SocialInvitationState|null;chat:SocialChatAttentionState|null;partyEvent?:boolean|null;partyEventReleased?:boolean}>{
- const unavailable={incoming:undefined,invites:null,chat:null};
+export async function socialNotificationSnapshot(stillCurrent:()=>boolean):Promise<SocialNotificationSnapshot>{
+ const unavailable:SocialNotificationSnapshot={incoming:undefined,invites:null,chat:null,guild:null};
  if(!stillCurrent())return unavailable;
  const client=requireClient();
- const {data,error}=await client.rpc('social_notification_snapshot_v1');
+ const useV2=Date.now()>=snapshotV2MissingUntil;
+ let {data,error}=useV2?await client.rpc('social_notification_snapshot_v2'):await client.rpc('social_notification_snapshot_v1');
  if(!stillCurrent())return unavailable;
+ let hasGuild=useV2;
+ if(useV2&&error?.code==='PGRST202'){
+  snapshotV2MissingUntil=Date.now()+SNAPSHOT_V2_RETRY_MS;hasGuild=false;
+  ({data,error}=await client.rpc('social_notification_snapshot_v1'));
+  if(!stillCurrent())return unavailable;
+ }
  if(error){
   if(error.code!=='PGRST202')return unavailable;
   const [incoming,invites,chat]=await Promise.all([
@@ -380,13 +407,14 @@ export async function socialNotificationSnapshot(stillCurrent:()=>boolean):Promi
   ]);
   return stillCurrent()?{incoming,invites,chat,partyEvent:null}:unavailable;
  }
- const row=data as {incoming?:unknown;invites?:SocialInvitationState|null;chat?:SocialChatAttentionState|null;partyEvent?:{attention?:unknown;released?:unknown}|null}|null;
+ const row=data as {guild?:unknown;incoming?:unknown;invites?:SocialInvitationState|null;chat?:SocialChatAttentionState|null;partyEvent?:{attention?:unknown;released?:unknown}|null}|null;
  return {
   partyEventReleased:typeof row?.partyEvent?.released==='boolean'?row.partyEvent.released:undefined,
   partyEvent:!row||!('partyEvent' in row)?null:typeof row.partyEvent?.attention==='boolean'?row.partyEvent.attention:undefined,
   incoming:typeof row?.incoming==='number'&&Number.isSafeInteger(row.incoming)&&row.incoming>=0?row.incoming:undefined,
   invites:row?.invites&&Array.isArray(row.invites.guild)&&Array.isArray(row.invites.party)?row.invites:null,
   chat:row?.chat&&typeof row.chat==='object'&&row.chat.guild&&row.chat.party?row.chat:null,
+  ...(hasGuild?{guild:notificationGuild(row?.guild)}:{}),
  };
 }
 export async function markSocialChatRead(channelType:'guild'|'party',channelId:string,messageId:string){const client=requireClient();const {data,error}=await client.rpc('mark_social_chat_read_v2',{p_channel_type:channelType,p_channel_id:channelId,p_message_id:messageId});if(error)throw error;return data as {channelType:'guild'|'party';channelId:string;readAt:string;readMessageId:string};}

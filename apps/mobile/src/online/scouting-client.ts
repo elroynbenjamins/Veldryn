@@ -1,5 +1,5 @@
 import {versionedFetch as fetch} from './versioned-fetch';
-import {supabase,supabasePublicEndpoint} from './supabase';
+import {supabase,supabasePublicEndpoint,edgeFunctionRegionHeaders} from './supabase';
 import {rememberScoutingAssignments} from '../core/scouting-reservations';
 import type {ScoutingClaimResult,ScoutingDispatchCommand,ScoutingDispatchResult,ScoutingSnapshotProjection,ScoutingResolveCommand,ScoutingResolveResult} from '../../../../backend/src/server/exploration/scouting-types';
 declare const process:{env:Record<string,string|undefined>};
@@ -20,7 +20,7 @@ async function request<T>(path:string,init?:RequestInit,expectedAccountId?:strin
  const controller=new AbortController();
  const timeout=setTimeout(()=>controller.abort(),20_000);
  try{
-  const response=await fetch(base+path,{...init,signal:controller.signal,headers:{Authorization:`Bearer ${session.access_token}`,'Content-Type':'application/json',...(init?.headers??{})}});
+  const response=await fetch(base+path,{...init,signal:controller.signal,headers:{...edgeFunctionRegionHeaders,Authorization:`Bearer ${session.access_token}`,'Content-Type':'application/json',...(init?.headers??{})}});
   let payload;try{payload=await response.json();}catch{throw new ScoutingRequestError('Scouting response unavailable.',response.status);}
   if(!response.ok)throw new ScoutingRequestError(typeof payload?.code==='string'?payload.code:'Scouting request failed.',response.status);
   if(!payload||typeof payload!=='object'||Array.isArray(payload))throw new ScoutingRequestError('Scouting response unavailable.',response.status);

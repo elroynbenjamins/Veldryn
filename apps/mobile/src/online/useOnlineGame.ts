@@ -7,6 +7,7 @@ import {useAuthSession} from './AuthSessionProvider';
 import {createOnlineGameRepository,serverGameplayEnabled} from './gameplay';
 import {supabase} from './supabase';
 import {fetchActiveEventRuntime} from './live-events';
+import {requestPlayerBadgeRefresh} from './badge-refresh-signal';
 import {eventScheduleRefreshNeededV2} from '../core/event-schedule-refresh-v2';
 import type {GameCommand} from '../core/game-commands';
 import {shouldObserveLiveStatTreeV2,type OnlineSnapshot} from '../core/online-game-repository';
@@ -35,6 +36,8 @@ export function useOnlineGame(){
  const refreshCommerce=useCallback(async(expectedAccountId:string)=>{
   const current=()=>Boolean(repo&&active.current===repo&&repo.accountId===expectedAccountId);
   if(!repo||!current())throw new Error('Account changed while refreshing purchases.');
+  // Paid badges change with the same purchase, even if the game read below fails.
+  requestPlayerBadgeRefresh(expectedAccountId);
   try{
    const next=await repo.refresh();
    if(!current()||next.accountId!==expectedAccountId)throw new Error('Account changed while refreshing purchases.');

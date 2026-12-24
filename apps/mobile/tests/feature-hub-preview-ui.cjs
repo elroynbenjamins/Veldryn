@@ -305,7 +305,8 @@ test('Party Event optional V39 read stays account-scoped, lease-bound, and QA on
  assert.match(screen,/loadedParty\?\.accountId===partyEventAccountId/);
  assert.match(screen,/decodePartyEventReadTransportV39\(raw,Date\.now\(\)\)/);
  assert.match(screen,/setLoadedParty\(null\);setPartyReadState\('error'\)/);
- assert.match(screen,/setInterval\(\(\)=>setPartyRetry\(v=>v\+1\),60000\)/);
+ // The minute poll now also stops asking while the app is in the background.
+ assert.match(screen,/setInterval\(\(\)=>\{if\(AppState\.currentState==='active'\)setPartyRetry\(v=>v\+1\);\},60000\)/);
  assert.match(screen,/clearInterval\(refreshTimer\)/);
  assert.match(screen,/decodePartyEventReadOnlySnapshot\(partyEventStatus,nowMs\)/);
  assert.match(screen,/Refresh read-only Party Event/);

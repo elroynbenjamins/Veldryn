@@ -1,6 +1,6 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {AppState} from 'react-native';
-import {pendingGuildApplicationCount,myGuild,socialNotificationSnapshot} from './social';
+import {pendingGuildApplicationCount,myGuild,socialNotificationSnapshot,type SocialNotificationGuild,type SocialNotificationSnapshot} from './social';
 import {useAuthSession} from './AuthSessionProvider';
 import {claimableOnlineGuildProjectRewardCount} from './guild-projects-v18';
 
@@ -32,11 +32,18 @@ export interface SocialNotificationCounts{
 const ZERO:SocialNotificationCounts={friendRequests:0,chatUnread:0,chatMentions:0,guildChatUnread:0,guildChatMentions:0,guildFirstUnreadMessageId:undefined,partyChatUnread:0,partyChatMentions:0,partyFirstUnreadMessageId:undefined,guild:0,guildApplications:0,guildInvites:0,guildProjectRewards:0,party:0,partyInvites:0,events:0,account:0};
 
 /** Delay optional badge reads, not authoritative actions or live chat.
- * Only positively confirmed solo accounts use the slower cadence. */
-export function socialNotificationPollDelay(solo:boolean,failures:number,random=Math.random()){
- const base=solo?60_000:30_000;
+ * Foreground returns and explicit actions refresh at once; open chats are live. */
+export function socialNotificationPollDelay(failures:number,random=Math.random()){
+ const base=60_000;
  const delay=failures>0?Math.min(120_000,base*2**Math.min(failures,2)):base;
  return Math.min(120_000,delay+Math.floor(Math.max(0,Math.min(1,random))*5_000));
+}
+
+/** Same shape as the separate guild reads: undefined marks a part that could not be read. */
+function snapshotGuildCounts(guild:SocialNotificationGuild|null,accountId:string){
+ if(!guild)return {mine:undefined,guildProjectRewards:undefined,guildApplicationsCount:undefined};
+ if(guild.accountId!==accountId)return null;
+ return {mine:guild.guildId?{guild_id:guild.guildId}:null,guildProjectRewards:guild.projectRewards??undefined,guildApplicationsCount:guild.applications??undefined};
 }
 
 export function useSocialNotificationCounts(pollEnabled=true){
@@ -44,7 +51,7 @@ export function useSocialNotificationCounts(pollEnabled=true){
   const [counts,setCounts]=useState<SocialNotificationCounts>(ZERO);
   const activeAccount=useRef(accountId),countsAccount=useRef(accountId),inFlight=useRef<{accountId:string;promise:Promise<void>;refreshAgain:boolean}|null>(null);
   const confirmedGuild=useRef<string|null>(null);
-  const pollHealth=useRef({solo:false,failures:0});
+  const pollHealth=useRef({failures:0});
   activeAccount.current=accountId;
   const refresh=useCallback((force=true)=>{
     if(activeAccount.current!==accountId||(AppState.currentState!=='active'&&AppState.currentState!==null))return Promise.resolve();
@@ -56,10 +63,13 @@ export function useSocialNotificationCounts(pollEnabled=true){
     const forceGuildRead=force||request.refreshAgain;
     request.refreshAgain=false;
     try{
+      const stillCurrent=()=>inFlight.current===request&&activeAccount.current===accountId&&(AppState.currentState==='active'||AppState.currentState===null);
+      const social=await socialNotificationSnapshot(stillCurrent).catch(():SocialNotificationSnapshot=>({incoming:undefined,invites:null,chat:null,guild:null}));
+      // Servers without the combined snapshot still need the separate guild reads.
       const loadGuildCounts=async()=>{
         const mine=await myGuild(!forceGuildRead).catch(()=>undefined);
         // Do not start dependent reads after the owning account has changed.
-        if(inFlight.current!==request||activeAccount.current!==accountId||(AppState.currentState!=='active'&&AppState.currentState!==null)||(mine&&mine.account_id!==accountId))return null;
+        if(!stillCurrent()||(mine&&mine.account_id!==accountId))return null;
         // Start both guild reads as soon as membership is known, rather than
         // waiting for unrelated friend/invitation/chat requests to finish.
         const [guildProjectRewards,guildApplicationsCount]=await Promise.all([
@@ -68,16 +78,12 @@ export function useSocialNotificationCounts(pollEnabled=true){
         ]);
         return {mine,guildProjectRewards,guildApplicationsCount};
       };
-      const [social,guildCounts]=await Promise.all([
-        socialNotificationSnapshot(()=>inFlight.current===request&&activeAccount.current===accountId&&(AppState.currentState==='active'||AppState.currentState===null)).catch(()=>({incoming:undefined,invites:null,chat:null})),
-        loadGuildCounts(),
-      ]);
-      if(!guildCounts||inFlight.current!==request||activeAccount.current!==accountId)return;
-      const {incoming,invites,chat}=social,partyEvent='partyEvent' in social?social.partyEvent:undefined,partyEventReleased='partyEventReleased' in social?social.partyEventReleased:undefined;
+      const guildCounts=social.guild===undefined?await loadGuildCounts():snapshotGuildCounts(social.guild,accountId);
+      if(!guildCounts||!stillCurrent())return;
+      const {incoming,invites,chat,partyEvent,partyEventReleased}=social;
       const {mine,guildProjectRewards,guildApplicationsCount}=guildCounts;
       const healthy=incoming!==undefined&&invites!==null&&chat!==null&&mine!==undefined&&guildProjectRewards!==undefined&&guildApplicationsCount!==undefined;
-      const solo=healthy&&mine===null&&chat?.guild.channelId===null&&chat?.party.channelId===null&&incoming===0&&invites?.guild.length===0&&invites?.party.length===0;
-      pollHealth.current={solo,failures:healthy?0:Math.min(2,pollHealth.current.failures+1)};
+      pollHealth.current={failures:healthy?0:Math.min(2,pollHealth.current.failures+1)};
       let guildInvites:number|undefined,partyInvites:number|undefined;
       let chatAttention:{guildUnread:number;guildMentions:number;guildFirstUnreadMessageId?:string;partyUnread:number;partyMentions:number;partyFirstUnreadMessageId?:string}|null=null;
       if(invites){guildInvites=invites.guild.length;partyInvites=invites.party.length;}
@@ -103,7 +109,7 @@ export function useSocialNotificationCounts(pollEnabled=true){
       });
     }catch{
       // Notification polling must never interrupt gameplay or sign-in.
-      if(inFlight.current===request&&activeAccount.current===accountId)pollHealth.current={solo:false,failures:Math.min(2,pollHealth.current.failures+1)};
+      if(inFlight.current===request&&activeAccount.current===accountId)pollHealth.current={failures:Math.min(2,pollHealth.current.failures+1)};
     }
     // A read acknowledgement or invitation action may finish during the old
     // snapshot request. One serial reread keeps its badge update from being lost.
@@ -112,7 +118,7 @@ export function useSocialNotificationCounts(pollEnabled=true){
     request.promise=promise;return promise;
   },[accountId]);
   useEffect(()=>{
-    inFlight.current=null;confirmedGuild.current=null;pollHealth.current={solo:false,failures:0};countsAccount.current=accountId;setCounts(ZERO);
+    inFlight.current=null;confirmedGuild.current=null;pollHealth.current={failures:0};countsAccount.current=accountId;setCounts(ZERO);
     return()=>{inFlight.current=null;};
   },[accountId]);
   useEffect(()=>{
@@ -127,7 +133,7 @@ export function useSocialNotificationCounts(pollEnabled=true){
       clearTimer();const current=++generation;
       if(stopped||!accountId||!active())return;
       await refresh(force);
-      if(!stopped&&current===generation&&active())timer=setTimeout(()=>void poll(),socialNotificationPollDelay(pollHealth.current.solo,pollHealth.current.failures));
+      if(!stopped&&current===generation&&active())timer=setTimeout(()=>void poll(),socialNotificationPollDelay(pollHealth.current.failures));
     };
     void poll();
     const sub=AppState.addEventListener('change',status=>{const resumed=previous!=='active'&&status==='active';previous=status;if(status!=='active'){generation++;clearTimer();}else if(resumed)void poll(true);});

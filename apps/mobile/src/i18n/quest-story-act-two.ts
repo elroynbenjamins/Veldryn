@@ -77,9 +77,9 @@ const authoredChapterTwoQuestCopy={
       "Sammle 6 River Eels.",
       "Recoge 6 River Eels.",
       "Verzamel 6 River Eels.",
-      "Raccogli 6 River Eels.",
-      "Récoltez 6 River Eels.",
-      "Соберите 6 River Eels.",
+      "Raccogli 6 anguille di fiume.",
+      "Récoltez 6 anguilles de rivière.",
+      "Соберите 6 речных угрей.",
       "6 River Eels topla."
     ],
     "story": [
@@ -119,9 +119,9 @@ const authoredChapterTwoQuestCopy={
       "Tief unter der verlassenen Mine läutet eine Glocke, obwohl ihr Seil schon vor Jahrzehnten verrottet ist. Bei jedem Läuten strömen Skitters in die oberen Schächte. Erst wenn du sie besiegst, kannst du die versiegelten Stollen darunter erreichen.",
       "Una campana repica en las profundidades de la mina abandonada, aunque su cuerda se pudrió hace décadas. Cada vez que suena, los Skitters inundan los pozos superiores. Eliminarlos es la única forma de alcanzar las galerías selladas de abajo.",
       "Diep in de verlaten mijn klinkt een bel, hoewel het touw al tientallen jaren verrot is. Telkens als hij luidt, stromen Skitters de bovenste schachten in. Alleen door ze te verjagen bereik je de afgesloten gangen eronder.",
-      "Sotto la miniera abbandonata suona una campana, anche se la sua corda è marcita decenni fa. Ogni rintocco richiama gli Skitters nei pozzi superiori. Eliminarli è l'unico modo per raggiungere le gallerie sigillate.",
-      "Une cloche sonne sous la mine abandonnée, bien que sa corde ait pourri depuis des décennies. À chaque tintement, les Skitters envahissent les galeries supérieures. Les éliminer est le seul moyen d'atteindre les tunnels scellés.",
-      "Под заброшенной шахтой звонит колокол, хотя его верёвка сгнила десятилетия назад. Каждый раз на звук в верхние штольни устремляются Skitters. Только избавившись от них, можно добраться до запечатанных выработок.",
+      "Sotto la miniera abbandonata suona una campana, anche se la sua corda è marcita decenni fa. Ogni rintocco richiama gli zampettatori nei pozzi superiori. Eliminarli è l'unico modo per raggiungere le gallerie sigillate.",
+      "Une cloche sonne sous la mine abandonnée, bien que sa corde ait pourri depuis des décennies. À chaque tintement, les trotteuses envahissent les galeries supérieures. Les éliminer est le seul moyen d'atteindre les tunnels scellés.",
+      "Под заброшенной шахтой звонит колокол, хотя его верёвка сгнила десятилетия назад. Каждый раз на звук в верхние штольни устремляются бегунцы. Только избавившись от них, можно добраться до запечатанных выработок.",
       "Terk edilmiş madenin altında bir çan çalıyor; oysa ipi onlarca yıl önce çürüdü. Çan her çaldığında Skitters üst galerilere doluşuyor. Aşağıdaki mühürlü tünellere ulaşmanın tek yolu onları temizlemek."
     ]
   },

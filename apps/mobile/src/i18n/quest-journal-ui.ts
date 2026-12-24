@@ -88,7 +88,7 @@ export const questJournalUiRows={
   "Open Inventory": ["Inventar öffnen","Abrir Inventario","Inventaris openen","Apri Inventario","Ouvrir l’Inventaire","Открыть инвентарь","Envanteri aç"],
   "Open Sunscar": ["Sunscar öffnen","Abrir Sunscar","Sunscar openen","Apri Sunscar","Ouvrir Sunscar","Открыть Sunscar","Sunscar'ı aç"],
   "Regional story leads continue in the World.": ["Weitere Hinweise zur regionalen Geschichte findest du in der Welt.","Sigue las pistas de la historia regional en Mundo.","Regionale verhaalsporen gaan verder in de Wereld.","Gli indizi della storia regionale continuano nel Mondo.","Les pistes de l'histoire régionale se poursuivent dans le Monde.","Региональные сюжетные следы продолжаются в разделе «Мир».","Bölgesel hikâye ipuçları Dünya bölümünde devam ediyor."],
-  "Follow the oathglass signal into Sunscar.": ["Folge dem Oathglass-Signal nach Sunscar.","Sigue la señal del Oathglass hasta Sunscar.","Volg het Oathglass-signaal naar Sunscar.","Segui il segnale del Oathglass fino a Sunscar.","Suivez le signal du Oathglass jusqu’à Sunscar.","Следуйте сигналу Oathglass в Sunscar.","Oathglass sinyalini Sunscar'a kadar izle."],
+  "Follow the oathglass signal into Sunscar.": ["Folge dem Oathglass-Signal nach Sunscar.","Sigue la señal del Oathglass hasta Sunscar.","Volg het Oathglass-signaal naar Sunscar.","Segui il segnale del vetro del giuramento fino a Sunscar.","Suivez le signal du verre du serment jusqu’à Sunscar.","Следуйте за сигналом клятвостекла в Sunscar.","Oathglass sinyalini Sunscar'a kadar izle."],
   "NEXT FRONTIER": ["NÄCHSTES GEBIET","SIGUIENTE FRONTERA","VOLGEND GRENSGEBIED","PROSSIMA FRONTIERA","PROCHAINE FRONTIÈRE","НОВЫЙ РУБЕЖ","SONRAKİ SINIR"],
   "ACT PROGRESS": ["AKTFORTSCHRITT","PROGRESO DEL ACTO","VOORTGANG AKTE","PROGRESSO ATTO","PROGRESSION DE L'ACTE","ПРОГРЕСС АКТА","PERDE İLERLEMESİ"],
   "STORY PROGRESS": ["STORYFORTSCHRITT","PROGRESO DE LA HISTORIA","VERHAALVOORTGANG","PROGRESSO STORIA","PROGRESSION DE L'HISTOIRE","ПРОГРЕСС ИСТОРИИ","HİKÂYE İLERLEMESİ"],
@@ -340,9 +340,9 @@ export const questJournalUiRows={
     "Bis zu drei Siege in Wiederholungskämpfen mit Belohnung pro UTC-Woche. Erhalte Oathglass und zusätzliche Bossmaterialien.",
     "Hasta tres victorias de revancha con recompensa por semana (UTC). Consigue Oathglass y materiales adicionales del jefe.",
     "Maximaal drie beloonde herkansingen per UTC-week. Verdien Oathglass en extra baasmaterialen.",
-    "Fino a tre rivincite premiate per settimana UTC. Ottieni Oathglass e materiali bonus del boss.",
-    "Jusqu'à trois victoires de revanche récompensées par semaine UTC. Gagnez de l'Oathglass et des matériaux de boss bonus.",
-    "До трёх повторных побед с наградами за неделю UTC. Получайте Oathglass и дополнительные материалы босса.",
+    "Fino a tre rivincite premiate per settimana UTC. Ottieni vetro del giuramento e materiali bonus del boss.",
+    "Jusqu'à trois victoires de revanche récompensées par semaine UTC. Gagnez du verre du serment et des matériaux de boss bonus.",
+    "До трёх повторных побед с наградами за неделю UTC. Получайте клятвостекло и дополнительные материалы босса.",
     "UTC haftası başına en fazla üç ödüllü tekrar zaferi. Oathglass ve ek boss malzemeleri kazan."
   ],
   "CLASS OBJECTIVES": [

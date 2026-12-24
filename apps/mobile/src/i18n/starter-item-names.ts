@@ -420,7 +420,7 @@ export const starterItemNames={
     "nl": "Zegel van de Gevallen Ridder",
     "it": "Sigillo del Cavaliere Caduto",
     "fr": "Sceau du Chevalier Déchu",
-    "ru": "Печать Павшего Рыцаря",
+    "ru": "Печать Падшего рыцаря",
     "tr": "Düşmüş Şövalye Mührü",pt:'Sigilo do Cavaleiro Caído'
   })
 } as const satisfies Record<string,Record<Language,string>>;

@@ -417,6 +417,7 @@ function VeldrynApp(){
   };
   const [showChatOverlay,setShowChatOverlay]=useState(false);
   useEffect(()=>{if(tab==='Events')setShowChatOverlay(false);},[tab]);
+  const [rankingsGroup,setRankingsGroup]=useState<'Guilds'>();
   const [chatInitialChannel,setChatInitialChannel]=useState<'world'|'guild'|'party'>('world');
   const [socialInitialTab,setSocialInitialTab]=useState<SocialHubTab>('party');
   const [showCoopUiGallery,setShowCoopUiGallery]=useState(false);
@@ -768,6 +769,7 @@ function VeldrynApp(){
   // Do not return into another character's detail history after a roster switch.
   useEffect(()=>{setTabHistory([]);},[state?.character?.id]);
   useEffect(()=>{if(tab!=='Combat')setGoalMonsterId(undefined)},[tab]);
+  useEffect(()=>{if(tab!=='Rankings')setRankingsGroup(undefined)},[tab]);
   useEffect(()=>{const subscription=BackHandler.addEventListener('hardwareBackPress',()=>foodGuideActive||goBack());return()=>subscription.remove()},[goBack,foodGuideActive]);
   // Online foreground refresh is owned by useOnlineGame. Only the local
   // prototype needs a separate foreground settlement listener and overlay.
@@ -1391,7 +1393,7 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
       initialWinterHearth={guildInitialWinterHearth} onInitialWinterHearthHandled={()=>setGuildInitialWinterHearth(false)}
       initialNavigation={!guildInitialPve&&!guildInitialWinterHearth&&guildNavigationMemory.current?.scope===(auth.session?.user.id??(state.character?.id??''))+':'+guildMembershipRevision?guildNavigationMemory.current.context:undefined}
       onNavigationChange={context=>{const scope=(auth.session?.user.id??state.character?.id??'')+':'+guildMembershipRevision;guildNavigationMemory.current={scope,context};setGuildRaidScope(context.section==='PvE'?scope:null);}}
-      onOpenChat={()=>{setChatInitialChannel('guild');setShowChatOverlay(true)}} onRecruitment={()=>{setSocialInitialTab('guild');setTab('Recruitment')}} online={serverGameplayEnabled} membershipRevision={guildMembershipRevision} state={state} onChange={commit} initialPve={guildInitialPve} onInitialPveHandled={()=>setGuildInitialPve(false)} onlineManagement={<OnlineGuildManagement onApplicationsChanged={()=>{void refreshSocialNotifications();setGuildMembershipRevision(value=>value+1)}}/>} onlineBoard={<OnlineGuildNoticeBoardPanel/>} onlineProjects={<OnlineGuildProjectsPanel onRewardsChanged={async()=>{await Promise.allSettled([online.refresh(),refreshSocialNotifications()])}} onNavigateActivity={activity=>{
+      onOpenChat={()=>{setChatInitialChannel('guild');setShowChatOverlay(true)}} onRankings={RANKINGS_RELEASED&&earlyFeatureUnlocked(state,'rankings')?()=>{setRankingsGroup('Guilds');setTab('Rankings')}:undefined} onRecruitment={()=>{setSocialInitialTab('guild');setTab('Recruitment')}} online={serverGameplayEnabled} membershipRevision={guildMembershipRevision} state={state} onChange={commit} initialPve={guildInitialPve} onInitialPveHandled={()=>setGuildInitialPve(false)} onlineManagement={<OnlineGuildManagement onApplicationsChanged={()=>{void refreshSocialNotifications();setGuildMembershipRevision(value=>value+1)}}/>} onlineBoard={<OnlineGuildNoticeBoardPanel/>} onlineProjects={<OnlineGuildProjectsPanel onRewardsChanged={async()=>{await Promise.allSettled([online.refresh(),refreshSocialNotifications()])}} onNavigateActivity={activity=>{
   if(activity==='combat'){setTab('Combat');return;}
   setSelectedSkill(activity==='gathering'?'regional-gathering':undefined);
   setSkillsMode(activity==='gathering'?'gathering':'crafting');
@@ -1425,7 +1427,7 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     {tab==='Roadmap'&&<CommunityRoadmapScreen language={state.settings.language}/>}
     {tab==='PatchNotes'&&<DetailedPatchNotesScreen currentVersion={APP_BUILD_INFO.version} notes={releaseNotes} latestVersion={versionGate?.policy?.latestVersion} updateAvailable={!!versionGate?.updateAvailable} onUpdate={openStoreListing} onBack={()=>setTab('More')}/>}
     {tab==='Arena'&&<ArenaScreen state={state} onChange={candidate=>void commit(candidate)} onCommand={serverGameplayEnabled?command=>void perform(command):undefined}/>}
-    {RANKINGS_RELEASED&&tab==='Rankings'&&<RankingsScreen lockedGroups={lockedRankingGroupReasons}/>}
+    {RANKINGS_RELEASED&&tab==='Rankings'&&<RankingsScreen initialGroup={rankingsGroup} lockedGroups={lockedRankingGroupReasons}/>}
     {(tab==='Collections'||tab==='Pets')&&<CollectionsScreen key={tab} initialCategory={tab==='Pets'?'pet':'profile_icon'} state={state} onChange={candidate=>void commit(candidate)}/>}
      {tab==='ResourceCodex'&&<ResourceCodexScreen state={state} onNavigateSource={openWorkingTowardDestination} onOpenCompanions={()=>setTab('Companions')}/>}
      {tab==='SkillGuide'&&<SkillGuideScreen state={state} onClose={()=>setTab('More')} onOpenSkill={id=>{if(id==='exploration'&&openScoutingSkill())return;if(id==='companion'){setTab('Companions');return;}setSelectedSkill(id);setSkillsMode(id==='faith'?'faith':['mining','woodcutting','fishing','herbalism','exploration'].includes(id)?'gathering':'crafting');setTab('Skills');}} onOpenCombat={()=>setTab('Combat')} onOpenMastery={()=>{setSelectedSkill('companion-mastery');setSkillsMode('gathering');setTab('Skills');}}/>}

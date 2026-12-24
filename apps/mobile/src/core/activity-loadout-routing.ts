@@ -1,9 +1,9 @@
 /** Shared pure activity loadout routing policy. No equip or slot grant authority.
  * Runtime callers resolve activity kind from the canonical target and separately
  * own settlement, equipment application and entitlement checks. */
-export type ActivityLoadoutCategory='combat'|'dungeon'|'region_boss'|'guild_boss'|'mining'|'woodcutting'|'fishing'|'herbalism';
+export type ActivityLoadoutCategory='combat'|'dungeon'|'region_boss'|'guild_boss'|'world_boss'|'mining'|'woodcutting'|'fishing'|'herbalism';
 export type ActivityLoadoutBinding={readonly slotIndex:number;readonly presetId:string;readonly category:ActivityLoadoutCategory};
-const categories:readonly ActivityLoadoutCategory[]=['combat','dungeon','region_boss','guild_boss','mining','woodcutting','fishing','herbalism'];
+const categories:readonly ActivityLoadoutCategory[]=['combat','dungeon','region_boss','guild_boss','world_boss','mining','woodcutting','fishing','herbalism'];
 export function resolveActivityLoadoutRoute(input:{
  readonly slotCount:number;readonly autoSwitch:boolean;readonly activity:string;
  readonly bindings:readonly ActivityLoadoutBinding[];

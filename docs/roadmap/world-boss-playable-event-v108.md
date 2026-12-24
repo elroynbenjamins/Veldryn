@@ -59,15 +59,16 @@ The preview runs the real rules above. Only its inputs are recorded in `apps/mob
 Regenerate the fixture from `backend/` after a balance change:
 
 ```
-node node_modules/typescript/lib/tsc.js -p tsconfig.world-boss-shared.json
-WB_WRITE_SEASON_FIXTURE=../apps/mobile/src/dev/world-boss-season-fixture-v108.ts node .world-boss-shared-build/server/combat/v2/__tests__/world-boss-season-v108.js
+node node_modules/typescript/lib/tsc.js -p tsconfig.online.json
+WB_WRITE_SEASON_FIXTURE=../apps/mobile/src/dev/world-boss-season-fixture-v108.ts node dist/online/backend/online/tests/world-boss-season-v112.js
 ```
 
 ## Tests
 | Suite | Covers |
 | --- | --- |
-| `backend/.../__tests__/world-boss-balance-v108.ts` | 81 benchmark cells, all nine classes alone, two and three characters, gear matters, subset floor |
-| `backend/.../__tests__/world-boss-season-v108.ts` | exactly 100 Sigils at best, idempotence, fail-closed cases, three real events on the engine, replay equals the log, chest odds, shop, rankings |
+| `backend/online/tests/world-boss-balance-v112.ts` | (V112, real saved characters) 135 benchmark cells, all nine classes alone, parties of one to five, gear, companions and tonic matter, credit floor |
+| `backend/online/tests/world-boss-season-v112.ts` | exactly 100 Sigils at best, idempotence, fail-closed cases, five real events on the engine (parties of one to five), replay equals the log, companions in the replay, chest odds, shop, rankings |
+| `backend/online/tests/world-boss-service-v112.ts` | reserve / fight / settle on real saves: idempotence, crash and resume, parties of one to five, own companions, one tonic per attempt |
 | `apps/mobile/tests/world-boss-season-preview-v108.ts` (`npm run test:world-boss-v108`) | a whole event through the preview with a different party size per attempt |
 
 Both backend suites run in the hidden World Boss CI workflow.

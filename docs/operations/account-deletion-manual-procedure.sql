@@ -132,6 +132,26 @@ begin
 end
 $apple$;
 
+-- World Boss records of this account (present once World Bosses are hosted). They live in their own schema
+-- and carry no link to the sign-in record, so nothing removes them by itself: the Sigil wallet, the ranking rows
+-- (which show a character name), fight replays, frozen parties, undelivered rewards and the per-event record.
+-- Damage already dealt to a boss stays in the boss's health total; that number names nobody.
+-- world-boss:begin
+do $world_boss$
+declare
+ v_id uuid := (select id from deletion_target);
+begin
+ if to_regnamespace('world_boss_v110') is null then return; end if;
+ delete from world_boss_v110.grants where account_id=v_id;
+ delete from world_boss_v110.replays where account_id=v_id;
+ delete from world_boss_v110.rankings where account_id=v_id;
+ delete from world_boss_v110.rosters where account_id=v_id;
+ delete from world_boss_v110.accounts where account_id=v_id;
+ delete from world_boss_v110.wallets where account_id=v_id;
+end
+$world_boss$;
+-- world-boss:end
+
 -- The account itself. Everything else that belongs to it is removed by the database
 -- (cascade), including its sessions, sign-in identities and the deletion request.
 delete from auth.users where id=(select id from deletion_target);
@@ -160,7 +180,7 @@ begin
   join pg_attribute a on a.attrelid=c.oid
   where c.relkind in ('r','p') and a.attnum>0 and not a.attisdropped
   and (exists(select 1 from pg_constraint k where k.contype='f' and k.confrelid='auth.users'::regclass and k.conrelid=c.oid and a.attnum=any(k.conkey))
-   or (n.nspname in ('public','private') and a.atttypid='uuid'::regtype and a.attname ~ '(account_id|user_id|owner_id)$'))
+   or (n.nspname in ('public','private','world_boss_v110') and a.atttypid='uuid'::regtype and a.attname ~ '(account_id|user_id|owner_id)$'))
   order by 1,2,3
  loop
   execute format('select exists(select 1 from only %I.%I where %I=$1)',r.schema_name,r.table_name,r.column_name) into has_match using v_id;

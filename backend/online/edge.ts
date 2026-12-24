@@ -6,6 +6,7 @@ import {withReleaseGate,releasePolicyLoader} from './release-gate';
 import {regionalCombatHandlerV1} from './regional-combat';
 import {guildShopReadHandler,guildShopDailyClaimHandler,guildShopPurchaseHandler,guildShopEventClaimHandler,guildConstructionDonationHandler,guildBankDepositHandler,guildShopWeeklyClaimHandler,type GuildShopReadServices} from './guild-shop-read';
 import {guildSkillsReadHandler,guildSkillsUpgradeHandler,type GuildSkillsServices} from './guild-skills-read';
+import {guildBossAttemptHandlerV1,guildBossGearReadHandlerV1} from './guild-boss-gear-v1';
 import {soloHuntTalentRuntimeFactoryV2} from './solo-hunt-talent-authority-v2';
 // Supabase Edge keeps the worker alive for promises passed here after the response is sent.
 declare const EdgeRuntime:{waitUntil?(work:Promise<unknown>):void}|undefined;
@@ -110,6 +111,8 @@ const guildShopWeeklyClaim=guildShopWeeklyClaimHandler(guildShopServices);
 const guildSkillsServices:GuildSkillsServices={authenticate:services.authenticate,rpc:services.rpc};
 const guildSkillsRead=guildSkillsReadHandler(guildSkillsServices);
 const guildSkillsUpgrade=guildSkillsUpgradeHandler(guildSkillsServices);
+const guildBossAttempt=guildBossAttemptHandlerV1({authenticate:services.authenticate,rpc:services.rpc});
+const guildBossGearRead=guildBossGearReadHandlerV1({authenticate:services.authenticate,rpc:services.rpc});
 const supportStopAll=supportStopAllHandler(services,serviceKey,Deno.env.get('SUPPORT_ACTIVITY_RECOVERY_V1')==='true');
 const playerRoutes=withReleaseGate(async request=>{
  const route=new URL(request.url);
@@ -122,6 +125,7 @@ const playerRoutes=withReleaseGate(async request=>{
   if(route.searchParams.get('action')==='weekly-claim')return guildShopWeeklyClaim(request);
   return request.method==='POST'?guildShopClaim(request):guildShop(request);
  }
+ if(route.searchParams.get('view')==='guild-boss')return route.searchParams.get('action')==='attempt'?guildBossAttempt(request):guildBossGearRead(request);
  if(route.searchParams.get('view')==='guild-skills'){
   if(route.searchParams.get('action')==='upgrade')return guildSkillsUpgrade(request);
   return guildSkillsRead(request);

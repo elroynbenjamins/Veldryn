@@ -1762,6 +1762,7 @@ const details={
 "Dungeon":["Dungeon","Verlies","Mazmorra","Kerker","Spedizione","Donjon"],
 "Guild boss":["Guild boss","Gildenboss","Jefe de hermandad","Gildebaas","Boss di gilda","Boss de guilde"],
 "Region boss":["Region boss","Regionsboss","Jefe de región","Regiobaas","Boss regionale","Boss de région"],
+"World Bosses":["World Bosses","Weltbosse","Jefes mundiales","Wereldbazen","Boss mondiali","Boss mondiaux"],
 "Starting":["Starting","Start","Inicial","Begin","Iniziale","Départ"],
 "GOAL DONE":["GOAL DONE","ZIEL ERREICHT","OBJETIVO COMPLETO","DOEL VOLTOOID","OBIETTIVO COMPLETO","OBJECTIF ATTEINT"],
 "TRACKED":["TRACKED","VERFOLGT","SEGUIDO","GEVOLGD","SEGUITO","SUIVI"],

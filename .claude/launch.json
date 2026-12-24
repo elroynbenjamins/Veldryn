@@ -77,6 +77,16 @@
       ],
       "port": 8087,
       "cwd": "apps/mobile"
+    },
+    {
+      "name": "veldryn-world-boss",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "const env={...process.env,EXPO_PUBLIC_VISUAL_QA:'1',EXPO_PUBLIC_VISUAL_QA_SCREEN:'world-boss',EXPO_PUBLIC_SUPABASE_URL:'',EXPO_PUBLIC_SUPABASE_ANON_KEY:'',EXPO_PUBLIC_SERVER_GAMEPLAY:''};require('child_process').spawn('npx.cmd',['expo','start','--web','--port','8095'],{stdio:'inherit',shell:true,env})"
+      ],
+      "port": 8095,
+      "cwd": "apps/mobile"
     }
   ]
 }

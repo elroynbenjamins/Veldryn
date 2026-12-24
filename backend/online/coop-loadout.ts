@@ -14,7 +14,8 @@ import {canonicalGemMetaV1,equippedCanonicalSocketsV1} from '../../apps/mobile/s
 import {summarizeGemLoadoutV1} from '../src/server/equipment/gems/gem-runtime-v1';
 import {NATIVE_EFFECT_GEMS_ENABLED_V2,NATIVE_STAT_GEMS_ENABLED_V2} from '../../apps/mobile/src/content/gem-transition-v2';
 import {projectNativeCoopEffectGemsV2} from './native-effect-coop-candidate-v2';
-import type {GameState,ClassId} from '../../apps/mobile/src/core/types';
+import type {ActivityLoadoutCategory,GameState,ClassId} from '../../apps/mobile/src/core/types';
+import {activityBuildStateV1} from './activity-build-v1';
 import {rebaseCombatCharacter,legacyCharacterLevelFromXp} from '../../apps/mobile/src/core/progression';
 import {launchPlayer} from '../src/server/combat/content/launch-combat';
 import type {AuthoritativeLoadoutRecord} from '../src/server/coop/loadout-snapshots';
@@ -153,7 +154,10 @@ export function coopSavedSkillCompilerAvailableV2():boolean{
 }
 /** The only live co-op projection entry point. Saved choices and the game
  * revision come from one service-role read; callers never supply coefficients. */
-export async function deriveOnlineCoopSavedLoadout(services:{rpc:<T>(name:string,args:Record<string,unknown>)=>Promise<T>;statTreeAuthorityFromMs?:number;coopSkillTreeAuthorityFromMs?:number;coopKeystoneAuthorityFromMs?:number},accountId:string,state:GameState,version:number,serverNow:number){
+export async function deriveOnlineCoopSavedLoadout(services:{rpc:<T>(name:string,args:Record<string,unknown>)=>Promise<T>;statTreeAuthorityFromMs?:number;coopSkillTreeAuthorityFromMs?:number;coopKeystoneAuthorityFromMs?:number},accountId:string,state:GameState,version:number,serverNow:number,
+ /** The activity whose assigned build the character brings. Every dungeon entry point uses the default; a caller
+  * that is not a dungeon passes null and the character comes as it stands. */
+ activity:ActivityLoadoutCategory|null='dungeon'){
  const treeActive=encounterTreeAuthorityActiveV2(services,serverNow);
  const skillsActive=encounterTreeAuthorityActiveV2({statTreeAuthorityFromMs:services.coopSkillTreeAuthorityFromMs},serverNow);
  if(skillsActive&&!treeActive)throw Error('coop_choice_skills_requires_tree_authority');
@@ -163,7 +167,9 @@ export async function deriveOnlineCoopSavedLoadout(services:{rpc:<T>(name:string
  // their own release window on top of it. Until that window opens the record
  // is published exactly as it is today, hash included.
  const keystonesActive=skillsActive&&encounterTreeAuthorityActiveV2({statTreeAuthorityFromMs:services.coopKeystoneAuthorityFromMs},serverNow);
- return deriveOnlineCoopLoadout(accountId,state,version,tree?.effects,skillsActive?tree?.skills:undefined,
+ // Queue, ready check, rematch and the published echo all come through here, so they agree on the same build.
+ const fighting=activity?activityBuildStateV1(state,activity).state:state;
+ return deriveOnlineCoopLoadout(accountId,fighting,version,tree?.effects,skillsActive?tree?.skills:undefined,
   keystonesActive?tree?.effectFamilies:undefined);
 }
 export function onlineCoopLoadoutHash(record:AuthoritativeLoadoutRecord):string{

@@ -20,14 +20,17 @@ interface Data{
  supplies:Record<string,number>;
  campProgress:Record<string,Record<WorldBossCampTrackV109,number>>;
  ownedSlots:Record<string,string[]>;
+ /** Tonics each account still holds, by item ID. */
+ tonics:Record<string,Record<string,number>>;
 }
 /** Bundles a track needs for Tier I and Tier II in this QA store. */
 export const QA_CAMP_TIER_BUNDLES_V109=[1,3] as const;
 export class WorldBossMemoryStoreV109 implements WorldBossStoreV109{
- data:Data={events:{},accounts:{},wallets:{},rankings:{},replays:{},grants:{},supplies:{},campProgress:{},ownedSlots:{}};
+ data:Data={events:{},accounts:{},wallets:{},rankings:{},replays:{},grants:{},supplies:{},campProgress:{},ownedSlots:{},tonics:{}};
  transactions=0;rollbacks=0;
  private tail:Promise<unknown>=Promise.resolve();
- addEvent(row:WorldBossEventRowV109){this.data.events[row.event.eventId]=structuredClone(row);}
+ seasons:Record<string,string>={};
+ addEvent(row:WorldBossEventRowV109,seasonId?:string){this.data.events[row.event.eventId]=structuredClone(row);if(seasonId)this.seasons[row.event.eventId]=seasonId;}
  async transaction<T>(scope:{eventId:string;accountId:string},work:(tx:WorldBossTxV109)=>Promise<T>):Promise<T>{
   const run=async()=>{
    this.transactions++;
@@ -53,6 +56,11 @@ export class WorldBossMemoryStoreV109 implements WorldBossStoreV109{
      copy.events[scope.eventId]={...copy.events[scope.eventId],campLevels};
      return campLevels;
     },
+    spendTonic:async itemId=>{
+     const held=copy.tonics[scope.accountId]??={};
+     if((held[itemId]??0)<1)throw Error('world_boss_v112_tonic_not_carried');
+     held[itemId]--;
+    },
     ownedGatheringSlots:async()=>[...(copy.ownedSlots[scope.accountId]??[])],
    };
    try{
@@ -66,6 +74,15 @@ export class WorldBossMemoryStoreV109 implements WorldBossStoreV109{
   return next;
  }
  async rankings(eventId:string){return Object.values(this.data.rankings[eventId]??{}).map(r=>structuredClone(r));}
+ async seasonRankings(eventId:string){
+  const season=this.seasons[eventId]??eventId,total:Record<string,WorldBossRankingRowV108>={};
+  for(const id of Object.keys(this.data.rankings))if((this.seasons[id]??id)===season)for(const r of Object.values(this.data.rankings[id])){
+   const had=total[r.accountId],latest=!had||r.reachedAtMs>=had.reachedAtMs?r:had;
+   total[r.accountId]={...structuredClone(latest),attempts:(had?.attempts??0)+r.attempts,creditedDamage:(had?.creditedDamage??0)+r.creditedDamage,
+    impact:(had?.impact??0)+r.impact,bestAttemptDamage:Math.max(had?.bestAttemptDamage??0,r.bestAttemptDamage),reachedAtMs:Math.max(had?.reachedAtMs??0,r.reachedAtMs)};
+  }
+  return Object.values(total);
+ }
  async replay(scope:{eventId:string;accountId:string;ordinal:number}){
   return structuredClone(this.data.replays[scope.eventId+'|'+scope.accountId+'|'+scope.ordinal]??null);
  }

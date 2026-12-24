@@ -23,6 +23,7 @@ import {materialAcquisitionPlanForDestination,materialAcquisitionPlanSummary} fr
 import {equipmentBonusLine} from './equipment-bonus-rolls';
 import {weaponBonusLine} from './weapon-bonus-rolls';
 import {validateGatheringToolRoll,gatheringToolBonusLabel} from './gathering-tool-rolls';
+import {worldBossGatheringRollLines} from './world-boss-gathering-gear';
 
 export type ItemInspectSourceKind='gathering'|'crafting'|'combat'|'dungeon'|'dismantling'|'starting';
 export interface ItemInspectSource{kind:ItemInspectSourceKind;typeLabel?:string;title:string;detail:string;navigation?:WorkingTowardDestination;availability?:WorkingTowardDestinationAvailability;estimatedSeconds?:number;estimateLabel?:string;chainLabel?:string;chainBlockedReason?:string;}
@@ -197,6 +198,7 @@ export function itemInspectModel(state:GameState,itemId:string,instanceId?:strin
     if(selectedCopy?.weaponBonuses?.length){
       for(const bonus of selectedCopy.weaponBonuses)effectLines.push(`Weapon roll · ${weaponBonusLine(itemId,selectedCopy.rarity,bonus,selectedCopy.weaponBonusRollVersion)}`);
     }
+    if(selectedCopy?.gatheringRoll)effectLines.push(...worldBossGatheringRollLines(selectedCopy.gatheringRoll));
     if(item.passive)effectLines.push(item.passive);
   }else if(item.type==='food'){
     effectLines.push(`Restores ${displayStat(item.heal??0)} HP`);

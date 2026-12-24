@@ -15,6 +15,10 @@ const art:Record<string,ImageSourcePropType>={
   'emotes/emote_aurora_chime':require('../../assets/events/frostfall/frostfall_emotes_runtime/emote_aurora_hug_runtime.webp'),
   'emotes/emote_cozy_hearth':require('../../assets/events/frostfall/frostfall_emotes_runtime/emote_cozy_hearth_runtime.webp'),
   'emotes/emote_snowball_attack':require('../../assets/events/frostfall/frostfall_emotes_runtime/emote_snowball_attack_runtime.webp'),
+  // World Sigil Shop emotes.
+  'emotes/emote_rooted':require('../../assets/world-bosses/emotes/emote_rooted.png'),
+  'emotes/emote_sunforged_flex':require('../../assets/world-bosses/emotes/emote_sunforged_flex.png'),
+  'emotes/emote_frozen_tears':require('../../assets/world-bosses/emotes/emote_frozen_tears.png'),
 };
 
 export function chatEmoteArtwork(id:string):ImageSourcePropType|undefined{

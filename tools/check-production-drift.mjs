@@ -79,9 +79,9 @@ function readProduction(){
 }
 
 async function replayRepository(){
- const {migrationFiles,openDatabase,orderFiles,replay}=await import('./replay-migrations-pglite.mjs');
+ const {openDatabase,replay,replayPlan}=await import('./replay-migrations-pglite.mjs');
  const db=await openDatabase();
- await replay(db,orderFiles(migrationFiles(),JSON.parse(readFileSync(path.join(root,'tools/replay-known-unreplayable.json'),'utf8')).replayAfter));
+ await replay(db,replayPlan());
  await db.exec('create schema if not exists supabase_migrations;create table supabase_migrations.schema_migrations(version text,name text)');
  return (await db.query(readFileSync(sqlPath,'utf8'))).rows[0].snapshot;
 }

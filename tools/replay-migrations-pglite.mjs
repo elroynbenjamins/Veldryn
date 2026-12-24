@@ -63,6 +63,28 @@ export function migrationFiles(){
  return [...files.values()].sort((a,b)=>a.name<b.name?-1:1);
 }
 
+/** Old files that compare their base with an exact text only production had: change that text for the replay. */
+export function adaptFiles(files,replayWith){
+ const left=new Set(Object.keys(replayWith));
+ const adapted=files.map(file=>{
+  if(!left.delete(file.name))return file;
+  let sql=file.sql.replace(/\r\n/g,'\n');
+  for(const [from,to] of replayWith[file.name].edits){
+   if(!sql.includes(from))throw Error(`replayWith: text not found in ${file.name}: ${from}`);
+   sql=sql.replaceAll(from,()=>to);
+  }
+  return {...file,sql};
+ });
+ if(left.size)throw Error(`replayWith names a missing file: ${[...left].join(', ')}`);
+ return adapted;
+}
+
+/** Everything the replay needs, in the order and form it is applied. */
+export function replayPlan(){
+ const {replayAfter,replayWith}=JSON.parse(fs.readFileSync(knownPath,'utf8'));
+ return orderFiles(adaptFiles(migrationFiles(),replayWith),replayAfter);
+}
+
 /** Old files whose version number is earlier than what they depend on: replay them where production did. */
 export function orderFiles(files,replayAfter){
  const byName=new Map(files.map(file=>[file.name,file])),ordered=[];
@@ -121,6 +143,7 @@ async function selfTest(){
  if(verdict.unexpected.length!==1||verdict.unexpected[0][0]!==files[1].name)throw Error('SELF-TEST: the broken migration was not reported');
  if(!half.rows[0].clean)throw Error('SELF-TEST: a failed migration left objects behind');
  if(judge(new Map(),{[files[0].name]:'x'},files).healed.length!==1)throw Error('SELF-TEST: a repaired file stayed on the exception list');
+ if(adaptFiles(files,{[files[0].name]:{reason:'x',edits:[['guard_a','guard_b']]}})[0].sql.includes('guard_a'))throw Error('SELF-TEST: a text was not adapted');
  if(!(await describeFunctions(db)).some(row=>row.name==='public.guard_fn'))throw Error('SELF-TEST: replay stopped at the first failure');
  console.log('PASS: replay self-test (a broken migration fails the check).');
 }
@@ -128,7 +151,7 @@ async function selfTest(){
 async function main(){
  const args=process.argv.slice(2);
  if(args.includes('--self-test'))return selfTest();
- const started=Date.now(),{files:known,replayAfter}=JSON.parse(fs.readFileSync(knownPath,'utf8')),files=orderFiles(migrationFiles(),replayAfter);
+ const started=Date.now(),{files:known}=JSON.parse(fs.readFileSync(knownPath,'utf8')),files=replayPlan();
  const db=await openDatabase(),failures=await replay(db,files),{unexpected,healed,gone}=judge(failures,known,files);
  const out=args.indexOf('--schema-out');
  if(out>=0)fs.writeFileSync(args[out+1],JSON.stringify(await describeFunctions(db)));

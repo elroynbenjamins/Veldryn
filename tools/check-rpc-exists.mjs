@@ -77,9 +77,9 @@ async function main(){
  const at=process.argv.indexOf('--schema');let functions;
  if(at>=0)functions=JSON.parse(readFileSync(process.argv[at+1],'utf8'));
  else{
-  const {describeFunctions,migrationFiles,openDatabase,orderFiles,replay}=await import('./replay-migrations-pglite.mjs');
+  const {describeFunctions,openDatabase,replay,replayPlan}=await import('./replay-migrations-pglite.mjs');
   const db=await openDatabase();
-  await replay(db,orderFiles(migrationFiles(),JSON.parse(readFileSync(path.join(root,'tools/replay-known-unreplayable.json'),'utf8')).replayAfter));
+  await replay(db,replayPlan());
   functions=await describeFunctions(db);
  }
  const calls=collect(),exceptions=JSON.parse(readFileSync(path.join(root,'tools/rpc-not-released.json'),'utf8')).functions;

@@ -1,6 +1,7 @@
 {
  "note": [
   "replayAfter: old files whose version is earlier than what they depend on; replayed right after the named file, as production did.",
+  "replayWith: old files that compare their base with an exact text only production had. The replay changes that text, so that everything built on them is replayed too. The files stay as they are.",
   "files: old files that cannot be replayed at all, with the reason. Do not add a new migration here to make a check green; fix the migration.",
   "A listed file that applies again fails the check until it is removed from this list."
  ],
@@ -22,25 +23,79 @@
   "20261002204048_veilbreak_october_release.sql": "20261028000060_test_commerce_redeem_codes.sql",
   "20261002214431_restore_commerce_redemption_codes.sql": "20261028000060_test_commerce_redeem_codes.sql"
  },
+ "replayWith": {
+  "20261126135034_profile_wave2_public_projection_v1.sql": {
+   "reason": "checks the exact md5 of two production function bodies",
+   "edits": [
+    [
+     "is distinct from '390a61c7bc25d3b6c053f66043a2ab64'",
+     "is null"
+    ],
+    [
+     "is distinct from '6f189d262a2a7cef60097d309befabd8'",
+     "is null"
+    ]
+   ]
+  },
+  "20261129171006_ultra_luxe_six_collection_authority.sql": {
+   "reason": "production's badge constraints already listed ascendant_beyond_existence; no recorded migration added it",
+   "edits": [
+    [
+     "original text:='''ascendant_beyond_existence''::text'",
+     "original text:='''event_champion''::text'"
+    ],
+    [
+     "extended text:='''ascendant_beyond_existence''::text",
+     "extended text:='''event_champion''::text, ''ascendant_beyond_existence''::text"
+    ],
+    [
+     "old_token text:='''ascendant_beyond_existence'''",
+     "old_token text:='''event_champion'''"
+    ],
+    [
+     "new_tokens text:='''ascendant_beyond_existence''",
+     "new_tokens text:='''event_champion'',''ascendant_beyond_existence''"
+    ]
+   ]
+  },
+  "20261214211514_dungeon_shop_effect_gem_chest_v1.sql": {
+   "reason": "expects 1-2 Frostmarch Tempering Cores where the repository file has 1-1",
+   "edits": [
+    [
+     "''TEMPERING_CORE'',1,2)",
+     "''TEMPERING_CORE'',1,1)"
+    ]
+   ]
+  },
+  "20261221120000_guild_weekly_boss_adaptive_hp_20261228.sql": {
+   "reason": "production ran a variant that knows the column frostfall_hp_tripled of 20261204083000",
+   "edits": [
+    [
+     "old_columns constant text := 'max_hp,roster_size,personal_cap,daily_cap)'",
+     "old_columns constant text := 'max_hp,roster_size,personal_cap,daily_cap,frostfall_hp_tripled)'"
+    ],
+    [
+     "new_columns constant text := 'max_hp,roster_size,personal_cap,daily_cap,hp_multiplier)'",
+     "new_columns constant text := 'max_hp,roster_size,personal_cap,daily_cap,frostfall_hp_tripled,hp_multiplier)'"
+    ],
+    [
+     "old_values constant text := ',v_bracket,ceil(30000*v_weeks),6000)'",
+     "old_values constant text := ',6000,(p_kind=''event'' and coalesce(p_event,'''')=''EVT_ANNUAL_012_2026'' and p_start=timestamptz ''2026-12-03 00:00:00+00''))'"
+    ],
+    [
+     "new_values constant text := ',v_bracket,ceil(30000*v_weeks),6000,'||factor",
+     "new_values constant text := ',6000,(p_kind=''event'' and coalesce(p_event,'''')=''EVT_ANNUAL_012_2026'' and p_start=timestamptz ''2026-12-03 00:00:00+00''),'||factor"
+    ]
+   ]
+  }
+ },
  "files": {
   "20260926102109_complimentary_commerce_codes.sql": "superseded by 20261028000040_complimentary_commerce_codes.sql",
   "20260926103445_test_reusable_commerce_redeem_codes.sql": "superseded by 20261028000060_test_commerce_redeem_codes.sql",
   "20260927145351_player_identity_badges.sql": "creates a table that an earlier version number already creates",
   "20261030111817_guild_join_level_seven.sql": "anchor: 20261025000005 rewrote respond_guild_invite without the level guard; production ran them in another order",
-  "20261126135034_profile_wave2_public_projection_v1.sql": "checks the exact md5 of a production function body",
-  "20261129171006_ultra_luxe_six_collection_authority.sql": "checks the exact text of a production badge constraint",
   "20261202105220_remembrance_2026_food_capture.sql": "needs a finished data backfill",
   "20261209210919_scouting_production_dormant_foundation_v1.sql": "production-only; the repository foundation 20261209093403 already created its tables",
-  "20261209211429_scouting_production_restricted_role_v1.sql": "needs 20261209210919",
-  "20261209230522_profile_portrait_grants_v2.sql": "needs 20261129171006",
-  "20261209230526_profile_private_animated_projection_v1.sql": "needs 20261126135034",
-  "20261210124606_profile_account_created_day_v1.sql": "needs 20261129171006",
-  "20261214211514_dungeon_shop_effect_gem_chest_v1.sql": "the anchor expects 1-2 Frostmarch Tempering Cores, the repository file has 1-1",
-  "20261214212243_dungeon_shop_native_effect_gem_chest_v2.sql": "needs 20261214211514",
-  "20261214215525_dungeon_shop_native_effect_chest_release_guard_v1.sql": "needs 20261214212243",
-  "20261220153000_profile_collection_ownership_v1.sql": "needs 20261209230526",
-  "20261221120000_guild_weekly_boss_adaptive_hp_20261228.sql": "anchors on the column list without frostfall_hp_tripled, which 20261204083000 added; production ran a variant of this file",
-  "20261222140000_dungeon_shop_price_rebalance_v1.sql": "needs 20261214212243",
-  "20261223204956_luxe_full_set_equip_repair_v1.sql": "needs 20261129171006"
+  "20261209211429_scouting_production_restricted_role_v1.sql": "needs 20261209210919"
  }
 }

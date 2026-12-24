@@ -3070,6 +3070,7 @@ export const PT_BR_ROWS:Readonly<Record<string,string>>={
   "Companion Essence milestone": "Marco de essência de companheiro",
   "In Trial": "Na Prova",
   "Expedition complete": "Expedição concluída",
+  "On scouting trip": "Em reconhecimento",
   "On Expedition": "Em expedição",
   "Own 5 Combat Companions.": "Tenha 5 companheiros de combate.",
   "Own 15 Combat Companions.": "Tenha 15 companheiros de combate.",

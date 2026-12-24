@@ -3,6 +3,7 @@ import {ActivityIndicator,Image,Pressable,ScrollView,StyleSheet,Text,View} from 
 import {GameModalSurface} from '../GameModalSurface';
 import type {GameState} from '../../core/types';
 import {combatCompanionDef} from '../../content/combat-companions';
+import {companionOnScoutingTrip} from '../../core/companion-runtime';
 import {canEquipCompanion,classCompanionRole} from '../../core/combat-companions';
 import {dungeonCompanionOpportunity,type DungeonCompanionCounterId} from '../../../../../backend/src/server/coop/dungeon-companion-counters';
 import {companionServerDefinition} from '../../../../../backend/src/server/companions/content';
@@ -11,6 +12,7 @@ import {useCoopStyles} from '../../theme/useCoopStyles';
 import type {CoopColors} from '../../theme/coop-ui-theme';
 import {useSocialText} from '../../i18n/social';
 import {UiIcon} from '../UiIcon';
+import {readableError} from '../../core/readable-error';
 
 export function dungeonCompanionCounterLabel(id:DungeonCompanionCounterId,st:(text:string)=>string):string{
  switch(id){
@@ -44,14 +46,15 @@ export function CoopDungeonCompanionSelector({state,visible,busy=false,possibleC
    const onExpedition=Boolean(state.account.companionAssignments?.some(a=>a.status!=='claimed'&&a.status!=='cancelled'&&a.companionIds.includes(id)));
    const forbidden=Boolean(role&&!canEquipCompanion(role,def.role));
    const matchup=dungeonCompanionOpportunity(id,possibleCounterIds);
-   return {id,def,progress,inTrial,busy:onExpedition,forbidden,matchup,selected:id===equipped};
+   const scouting=companionOnScoutingTrip(state,id);
+   return {id,def,progress,inTrial,busy:onExpedition||scouting,scouting,forbidden,matchup,selected:id===equipped};
   }).filter((item):item is NonNullable<typeof item>=>Boolean(item))
    // Keep current selection first, then possible counters, legal choices, and reserved choices.
    .sort((a,b)=>Number(b.selected)-Number(a.selected)
     ||Number(Boolean(b.matchup&&!b.busy&&!b.forbidden))-Number(Boolean(a.matchup&&!a.busy&&!a.forbidden))
     ||Number(!b.busy&&!b.forbidden)-Number(!a.busy&&!a.forbidden)
     ||a.def.name.localeCompare(b.def.name));
- },[state.account,role,equipped,possibleCounterIds]);
+ },[state.account,state.scoutingCustody,role,equipped,possibleCounterIds]);
 
  const availableCount=entries.filter(item=>!item.busy&&!item.forbidden).length;
  const dismiss=()=>{if(!pending&&!busy)onClose();};
@@ -61,7 +64,7 @@ export function CoopDungeonCompanionSelector({state,visible,busy=false,possibleC
   if(id&&(!item||item.busy||item.forbidden))return;
   setPending(true);setPendingId(id);setError('');
   try{await onSelect(id);onClose();}
-  catch(reason){setError(reason instanceof Error?reason.message:st('Could not equip companion. Try again.'));}
+  catch(reason){setError(readableError(reason,st('Could not equip companion. Try again.')));}
   finally{setPending(false);setPendingId(undefined);}
  };
  return <GameModalSurface visible={visible} onClose={dismiss} presentation="dialog" surfaceStyle={s.sheet}>
@@ -79,7 +82,7 @@ export function CoopDungeonCompanionSelector({state,visible,busy=false,possibleC
     <ScrollView style={s.scroll} contentContainerStyle={s.items} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
      {entries.map(item=>{
       const art=companionArtSource(item.id),disabled=pending||busy||item.busy||item.forbidden||item.selected;
-      const status=item.busy?st('On Expedition'):item.forbidden?st('Same role as your class'):item.selected?st('Equipped'):item.inTrial?st('In Trial · Available'):item.matchup?st('Possible counter'):st('Available');
+      const status=item.scouting?st('On scouting trip'):item.busy?st('On Expedition'):item.forbidden?st('Same role as your class'):item.selected?st('Equipped'):item.inTrial?st('In Trial · Available'):item.matchup?st('Possible counter'):st('Available');
       const roleLabel=st(item.def.role==='damage'?'Damage':item.def.role==='tank'?'Tank':'Support');
       const ability=companionServerDefinition(item.id)?.active;
       const assist=st(ability?.effectKind==='interrupt'?'Cast interrupt':ability?.effectKind==='shield'?'Shield assist':ability?.effectKind==='heal'?'Healing assist':ability?.effectKind==='mitigation'?'Damage mitigation':ability?.effectKind==='utility'?'Tactical boost':'Damage assist');

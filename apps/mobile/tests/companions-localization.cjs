@@ -113,7 +113,7 @@ for(const key of guidanceKeys){
  }
 }
 const dynamicKeys=Object.keys(companionDynamicRows).sort();
-assert.equal(dynamicKeys.length,38,'Current dynamic Companion presentation and availability coverage');
+assert.equal(dynamicKeys.length,39,'Current dynamic Companion presentation and availability coverage');
 assert.deepEqual(dynamicKeys,[...knownGaps.completedDynamicDescriptions].sort(),'Dynamic QA snapshot must match the translated source strings');
 assert.equal(knownGaps.partiallyTranslatedCatalogStrings.length,0,'Translated ownership goals must not remain partially covered');
 assert.equal(knownGaps.untranslatedDynamicTemplates['apps/mobile/src/core/companion-presentation.ts'].length,0,'All tracked Companion presentation templates should be accounted for');

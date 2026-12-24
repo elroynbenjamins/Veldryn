@@ -1,5 +1,6 @@
 import {versionedFetch as fetch} from './versioned-fetch';
 import {supabase,supabasePublicEndpoint} from './supabase';
+import {rememberScoutingAssignments} from '../core/scouting-reservations';
 import type {ScoutingClaimResult,ScoutingDispatchCommand,ScoutingDispatchResult,ScoutingSnapshotProjection,ScoutingResolveCommand,ScoutingResolveResult} from '../../../../backend/src/server/exploration/scouting-types';
 declare const process:{env:Record<string,string|undefined>};
 const production='https://nyjwigipamnvpdvpauuv.supabase.co';
@@ -26,10 +27,13 @@ async function request<T>(path:string,init?:RequestInit,expectedAccountId?:strin
   return payload as T;
  }finally{clearTimeout(timeout);}
 }
+// Every answer lists the assignments of all characters, so the companion screens learn from it who is away.
+const remember=(snapshot:ScoutingSnapshotProjection|undefined)=>{if(snapshot?.account?.accountId&&Array.isArray(snapshot.assignments))rememberScoutingAssignments(snapshot.account.accountId,snapshot.assignments);};
+const withSnapshot=<T extends {snapshot:ScoutingSnapshotProjection}>(result:T)=>{remember(result.snapshot);return result;};
 export const scoutingClient={
  status:(expectedAccountId:string)=>request<{available:boolean}>('/scouting/status',undefined,expectedAccountId),
- snapshot:(characterId:string,expectedAccountId?:string)=>request<ScoutingSnapshotProjection>(`/scouting?characterId=${encodeURIComponent(characterId)}`,undefined,expectedAccountId),
- dispatch:(characterId:string,command:ScoutingDispatchCommand,requestId:string,expectedAccountId?:string)=>request<ScoutingDispatchResult>(`/scouting/dispatch?characterId=${encodeURIComponent(characterId)}`,{method:'POST',body:JSON.stringify({...command,requestId})},expectedAccountId),
- claim:(characterId:string,assignmentId:string,requestId:string,expectedAccountId?:string)=>request<ScoutingClaimResult>(`/scouting/claim?characterId=${encodeURIComponent(characterId)}`,{method:'POST',body:JSON.stringify({assignmentId,requestId})},expectedAccountId),
- resolve:(characterId:string,command:ScoutingResolveCommand,expectedAccountId:string)=>request<ScoutingResolveResult>(`/scouting/resolve?characterId=${encodeURIComponent(characterId)}`,{method:'POST',body:JSON.stringify(command)},expectedAccountId),
+ snapshot:(characterId:string,expectedAccountId?:string)=>request<ScoutingSnapshotProjection>(`/scouting?characterId=${encodeURIComponent(characterId)}`,undefined,expectedAccountId).then(snapshot=>{remember(snapshot);return snapshot;}),
+ dispatch:(characterId:string,command:ScoutingDispatchCommand,requestId:string,expectedAccountId?:string)=>request<ScoutingDispatchResult>(`/scouting/dispatch?characterId=${encodeURIComponent(characterId)}`,{method:'POST',body:JSON.stringify({...command,requestId})},expectedAccountId).then(withSnapshot),
+ claim:(characterId:string,assignmentId:string,requestId:string,expectedAccountId?:string)=>request<ScoutingClaimResult>(`/scouting/claim?characterId=${encodeURIComponent(characterId)}`,{method:'POST',body:JSON.stringify({assignmentId,requestId})},expectedAccountId).then(withSnapshot),
+ resolve:(characterId:string,command:ScoutingResolveCommand,expectedAccountId:string)=>request<ScoutingResolveResult>(`/scouting/resolve?characterId=${encodeURIComponent(characterId)}`,{method:'POST',body:JSON.stringify(command)},expectedAccountId).then(withSnapshot),
 };

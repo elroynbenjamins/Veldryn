@@ -313,7 +313,7 @@ export function claimCompanionTraining(input:GameState,now:number):GameState{
  const last=sanctuary.lastTrainingClaimAtMs,day=86400000;
  if(last===undefined)return {...state,account:{...state.account,companionSanctuary:{...sanctuary,lastTrainingClaimAtMs:now}}};
  const days=Math.min(7,Math.floor(Math.max(0,now-last)/day));if(days<1)return state;
- const available=Object.keys(companionOwned(state)).filter(id=>{try{assertCompanionIdle(state,id);return !companionOnScoutingTrip(state,id);}catch{return false;}});
+ const available=Object.keys(companionOwned(state)).filter(id=>{try{assertCompanionIdle(state,id);return true;}catch{return false;}});
  state=awardUse(state,available,COMPANION_SANCTUARY_TRAINING_XP_PER_DAY[level as 1|2|3]*days,0,now);
  // One award per elapsed, claimed day. Repeated calls cannot mint XP without new time.
  if(available.length)state={...state,account:awardCompanionMasteryXp(state.account,companionMasteryAward('training',{days,eligible:available.length}))};
@@ -322,11 +322,12 @@ export function claimCompanionTraining(input:GameState,now:number):GameState{
 function stringArg(a:Record<string,unknown>,key:string){const v=a[key];if(typeof v!=='string'||!v||v.length>120)throw new Error(`Invalid ${key}.`);return v;}
 function idsArg(a:Record<string,unknown>){const v=a.ids;if(!Array.isArray(v)||v.length>3||v.some(x=>typeof x!=='string'||x.length>80)||new Set(v).size!==v.length)throw new Error('Choose unique companions.');return v as string[];}
 /** Dungeon assists may overlap Companion Trials, but never Sanctuary Expeditions.
- * All existing callers without this explicit exception retain the original reservation rule. */
+ * All existing callers without this explicit exception retain the original reservation rule.
+ * A scouting trip counts wherever the caller knows about it; the save itself does not list trips. */
 export function assertCompanionIdle(state:GameState,id:string,options:{allowActiveTrial?:boolean}={}){
   const onExpedition=busyCompanionIds(state.account.companionAssignments??[]).has(id);
   const inTrial=state.account.companionTrialProgress?.season.activeRun?.teamCompanionIds.includes(id)===true;
-  if(onExpedition||(inTrial&&!options.allowActiveTrial))throw new Error('Companion is busy. Finish or abandon its activity first.');
+  if(onExpedition||companionOnScoutingTrip(state,id)||(inTrial&&!options.allowActiveTrial))throw new Error('Companion is busy. Finish or abandon its activity first.');
 }
 /** Synchronous domain entry point called only inside the existing trusted game transaction online. */
 export function executeCompanionActivity(input:GameState,type:string,a:Record<string,unknown>,now:number):GameState {

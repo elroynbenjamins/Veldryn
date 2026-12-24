@@ -144,6 +144,10 @@ import {PartyEventScreen} from './src/screens/PartyEventScreen';
 import {PlayerMarketScreen} from './src/screens/PlayerMarketScreen';
 import {setWorldBossReleasedToAccount} from './src/core/world-boss-live';
 import {useLiveModes} from './src/online/use-live-modes';
+import {useScoutingReservations} from './src/online/use-scouting-reservations';
+import {rememberReservedCompanion} from './src/core/scouting-reservations';
+import {combatCompanionDef} from './src/content/combat-companions';
+import {serverRefusalText,skippedCompanionText} from './src/i18n/server-refusals';
 import type {LiveMode} from './src/core/live-modes';
 import {refreshAfterModeWrite} from './src/core/external-write-refresh';
 import {liveModeText} from './src/i18n/live-modes';
@@ -272,7 +276,9 @@ function VeldrynApp(){
   const hasBlockingAlert=useSyncExternalStore(gameAlerts.subscribe,gameAlerts.getSnapshot,gameAlerts.getSnapshot).queue.length>0;
   const {width:viewportWidth}=useWindowDimensions();
   const adminQa=auth.session?.user.app_metadata?.admin_qa===true||(Array.isArray(auth.session?.user.app_metadata?.roles)&&auth.session!.user.app_metadata.roles.includes('admin_qa'));
-  const [state,setState]=useState<GameState|null>(null);
+  const [savedState,setState]=useState<GameState|null>(null);
+  // Every screen sees which companions are away on a scouting trip.
+  const state=useScoutingReservations(savedState,serverGameplayEnabled?auth.session?.user.id:undefined);
   // A visual-only preview must not wait for server settings or full-save serialization.
   const [themePreviewId,setThemePreviewId]=useState<UiThemeId|undefined>();
   const requestedThemeRef=useRef<UiThemeId|undefined>(undefined);
@@ -821,6 +827,11 @@ function VeldrynApp(){
     const before=stateRef.current,result=await online.execute(command,welcomeBack);
     setOnlineActionError('');
     queuePreparationNotices(before,result.state);stateRef.current=result.state;setState(result.state);queueCustomizationUnlocks(before,result.state);
+    if(result.skippedCompanionId){
+      const away=result.skippedCompanionId;
+      if(!result.state.account.companionAssignments?.some(row=>row.status!=='claimed'&&row.status!=='cancelled'&&row.companionIds.includes(away)))rememberReservedCompanion(result.accountId,away);
+      setForgeClaimFeedback({message:skippedCompanionText(languageRef.current,combatCompanionDef(away)?.name??appText(languageRef.current,'Companion')),tone:'warning'});
+    }
     if(result.executedCommand.type==='quest')queueFeatureUnlockMoments(before,result.state);
     const feedback=commandProgressFeedback(result.executedCommand,before,result);
     const recoveredFeedback=result.recovered?commandProgressFeedback(result.recovered.executedCommand,before,result.recovered):null;
@@ -855,9 +866,12 @@ function VeldrynApp(){
         return null;
       }finally{forgeClaimAllInFlight.current=false;}
     }
+    // The refusal is news to this device: show the companion as away from now on.
+    const refusedCompanion=message==='scouting_companion_reserved'&&command?.type.startsWith('companion_')?(command.args as {id?:unknown}|undefined)?.id:undefined,refusedAccount=auth.session?.user.id;
+    if(refusedAccount&&typeof refusedCompanion==='string'&&combatCompanionDef(refusedCompanion))rememberReservedCompanion(refusedAccount,refusedCompanion);
     const playerMessage=playerFacingGameplayError(message,command?.type);
     const isSettingsCommand=['settings','settings_patch','quick_nav_destinations','chat_dock_lines','gameplay_preferences'].includes(command?.type??'');
-    const localizedMessage=isSettingsCommand?recentScreenText(languageRef.current,playerMessage):message==='pending_action'?appText(languageRef.current,playerMessage):playerMessage;
+    const localizedMessage=isSettingsCommand?recentScreenText(languageRef.current,playerMessage):message==='pending_action'?appText(languageRef.current,playerMessage):playerMessage===message?serverRefusalText(languageRef.current,message)??playerMessage:playerMessage;
     if(!silentFailure)setOnlineActionError(localizedMessage);
     // Send Ascension failures to the action sheet, not just the global banner.
     if(command?.type==='companion_ascend'||throwOnFailure)throw new Error(localizedMessage);
@@ -878,7 +892,7 @@ function VeldrynApp(){
   async function runCompanionCommand(command:GameCommand){
     const startsActivity=['start','explore','class_training','faith_practice','alchemy_start','processing_start','queue_start'].includes(command.type);
     if(serverGameplayEnabled){
-      const result=await perform(command,!startsActivity);if(!result)throw new Error('Companion action was not confirmed.');
+      const result=await perform(command,!startsActivity,false,false,true);if(!result)throw new Error(serverRefusalText(languageRef.current,'action_not_confirmed'));
       if(command.type==='companion_boss_rematch'&&result.won===false)throw new Error(result.message??'Fallen Knight rematch lost.');
       return;
     }

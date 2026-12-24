@@ -168,6 +168,7 @@ export const socialEarlyRows={
   "No automatic tonic": ["Без автоматического тоника","Otomatik tonik yok"],
   "You can still prepare a tonic manually during the run.": ["Во время похода тоник всё ещё можно подготовить вручную.","Koşu sırasında toniği yine elle hazırlayabilirsin."],
   "One tonic per run. Availability is verified when used.": ["Один тоник на поход. Наличие проверяется при применении.","Her koşuda bir tonik. Kullanılırken stok doğrulanır."],
+  "On scouting trip": ["В разведке","Keşifte"],
   "On Expedition": ["В экспедиции","Seferde"],
   "In Trial · Available": ["На испытании · доступен","Denemede · Kullanılabilir"],
   "Trial companions can assist. Expedition companions remain unavailable.": ["Спутники в испытаниях могут помогать. Спутники в экспедициях недоступны.","Denemedeki yoldaşlar yardım edebilir. Seferdekiler kullanılamaz."],

@@ -27,8 +27,9 @@ The scouting function has no committed bundle, so only its build is checked.
   files that needed a production state nobody can rebuild.
 * *Database function missing*: add the migration. If the mode is still closed, name its gate in
   `tools/rpc-not-released.json` and remove the entry when the mode opens.
-* *Already ran in production*: give the file its production version and add it to
-  `appliedInProduction` in `tools/migration-rewrite-grandfathered.json`.
+* *Not later than the newest migration*: give it a later version. Only a file that production has
+  already run keeps its production version, with the first line
+  `-- Already applied in production as version <version>.`
 
 ## Production drift
 

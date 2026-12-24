@@ -9,7 +9,7 @@ import {ScreenHeadingV2,ScreenTitleV2} from '../components/GameUiV2';
 import {useGameTheme} from '../theme/ThemeContext';
 import type {UiIconName} from '../theme/ui-icons';
 import {spacing,typography,touchTargetMin,type ThemeColors} from '../theme/theme';
-import {MARKET_CLOSED_STATUS,loadMarketStatus,marketErrorMessage,
+import {MARKET_CLOSED_STATUS,MARKET_ERROR_COPY,loadMarketStatus,
  type MarketDepthPage,type MarketGearPage,type MarketStatus} from '../online/market';
 import {loadMarketInbox} from '../online/market-inbox';
 import {MarketScreen} from './MarketScreen';
@@ -76,7 +76,6 @@ export function MarketHubScreen({state,online,onRefresh,preview}:{
  const [status,setStatus]=useState<MarketStatus>(preview?.status??MARKET_CLOSED_STATUS);
  const [pending,setPending]=useState(preview?.pendingCount??0);
  const [ready,setReady]=useState(!!preview);
- const [error,setError]=useState<string|null>(null);
  const [counter,setCounter]=useState<MarketCounter|null>(null);
 
  // The hub asks for the status and the delivery count and nothing else. The
@@ -87,13 +86,14 @@ export function MarketHubScreen({state,online,onRefresh,preview}:{
   if(!online){setReady(true);return;}
   try{
    const next=await loadMarketStatus();
-   setStatus(next);setError(null);
-   if(next.enabled){
+   setStatus(next);
+   // The status counts deliveries as well; a server without that number is asked once more.
+   if(typeof next.pendingDeliveries==='number')setPending(next.pendingDeliveries);
+   else if(next.enabled){
     try{setPending((await loadMarketInbox()).pendingCount);}
     catch{/* A delivery count is not worth failing the door over. */}
    }
-  }catch(err){setError(marketErrorMessage(err));}
-  finally{setReady(true);}
+  }finally{setReady(true);}
  },[online,preview]);
  useEffect(()=>{void refresh();},[refresh]);
 
@@ -115,17 +115,33 @@ export function MarketHubScreen({state,online,onRefresh,preview}:{
 
  if(!ready)return <View style={s.root}><LoadingState compact
   label={a('Opening the Market…')}/></View>;
- if(!status.enabled)return <View style={s.root}>
+ const listed=status.openListings??0;
+ // Closed for this account. What it still has inside stays reachable, unless the emergency stop holds everything.
+ if(!status.enabled)return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false}>
   <ScreenTitleV2 title={a('Player Market')} domain="social"
-   summary={a('The Market is closed right now. Your items and Gold are safe.')}/>
- </View>;
+   summary={a(status.unreachable?MARKET_ERROR_COPY.market_unavailable:MARKET_ERROR_COPY.market_disabled)}/>
+  {status.unreachable?<Pressable accessibilityRole="button" onPress={()=>void refresh()}
+   style={({pressed})=>[s.quiet,pressed&&s.pressed]}><Text style={s.quietLabel}>{a('Try again')}</Text></Pressable>:null}
+  {status.paused&&listed+pending>0?<Text style={s.muted}>{a('Trading is paused for everyone. Your listings and deliveries wait here.')}</Text>:null}
+  {!status.paused&&listed+pending>0?<Text style={s.muted}>{a('You can still take back what you have here.')}</Text>:null}
+  {!status.paused&&listed?<Pressable accessibilityRole="button" onPress={()=>setCounter('resources')}
+   style={({pressed})=>[s.quiet,pressed&&s.pressed]}>
+   <UiIcon name="inventory" size={18}/>
+   <Text style={s.quietLabel}>{a('Your listings')+' · '+n(listed)}</Text><UiIcon name="next" size={16} muted/>
+  </Pressable>:null}
+  {!status.paused&&pending?<Pressable accessibilityRole="button" onPress={()=>setCounter('deliveries')}
+   style={({pressed})=>[s.quiet,pressed&&s.pressed]}>
+   <UiIcon name="rewards" size={18}/>
+   <Text style={s.quietLabel}>{a('Deliveries')+' · '+n(pending)}</Text><UiIcon name="next" size={16} muted/>
+  </Pressable>:null}
+ </ScrollView>;
 
  const counters=marketCounters(status,a);
  return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false}>
   <ScreenTitleV2 title={a('Player Market')} domain="social"
    summary={a('Pick a counter. Each one loads only what it trades.')}/>
   {!online?<Text style={s.muted}>{a('Sign in to buy and sell.')}</Text>:null}
-  {!!error?<Text accessibilityRole="alert" style={s.error}>{error}</Text>:null}
+  {status.test?<Text style={s.muted}>{a('Test: everything you trade here is undone when the test ends.')}</Text>:null}
 
   {pending?<Pressable accessibilityRole="button"
    accessibilityLabel={a('Deliveries, {count} waiting',{count:n(pending)})}
@@ -171,7 +187,6 @@ const styles=(C:ThemeColors)=>StyleSheet.create({
  root:{padding:spacing.lg,gap:spacing.md},
  flex:{flex:1},
  muted:{...typography.caption,color:C.muted},
- error:{...typography.caption,color:C.warning},
  blurb:{...typography.caption,color:C.muted},
  grid:{flexDirection:'row',flexWrap:'wrap',gap:spacing.sm},
  tile:{flexBasis:'47%',flexGrow:1,minHeight:124,gap:spacing.xs,padding:spacing.md,

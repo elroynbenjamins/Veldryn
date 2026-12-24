@@ -1,13 +1,10 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
-import {PLAYER_MARKET_RELEASED,MARKET_AUTHENTICATED_SERVICE_READY} from '../core/release-flags';
 import {itemDef} from '../content/items';
 import {localizedItemName} from '../i18n/starter-item-names';
 import {formatLocalizedNumber} from '../i18n/translator';
-import {
-  loadMarketInbox,claimMarketInboxDelivery,claimMarketInboxEquipmentDelivery,
-  type MarketInboxEntry,type MarketInboxDestination,type MarketInboxSnapshot,
-} from '../online/market-inbox';
+import {loadMarketInbox,type MarketInboxEntry,type MarketInboxDestination,type MarketInboxSnapshot} from '../online/market-inbox';
+import {claimMarketDelivery,marketErrorMessage} from '../online/market';
 import {GoldIcon} from '../components/GoldIcon';
 import {ResourceIcon} from '../components/ResourceIcon';
 import {ItemArtwork} from '../components/ItemArtwork';
@@ -21,8 +18,8 @@ import {planMarketEquipmentClaimV16,marketClaimRosterV16,
  type MarketClaimTargetV16,
 } from '../core/market-equipment-claim-targets-v16';
 
-/** Future third tab inside Rewards Inbox. Never mounted until full Market
- * release, including authenticated RPCs and item claim routes, is ready. */
+/** Deliveries of the Player Market: in its hub, and as a third tab of the Rewards Inbox. Both mount it only for an
+ * account the server opened the Market for; the server checks every call again. */
 export function MarketInboxPanel({state,online,onRefresh}:{
   state:GameState;online:boolean;onRefresh:()=>Promise<unknown>;
 }){
@@ -40,7 +37,7 @@ export function MarketInboxPanel({state,online,onRefresh}:{
   const roster=useMemo(()=>marketClaimRosterV16(state),[state.character,state.otherCharacters]);
   const [holderByRow,setHolderByRow]=useState<Record<string,string>>({});
   const load=useCallback(async(append=false)=>{
-    if(!PLAYER_MARKET_RELEASED||!MARKET_AUTHENTICATED_SERVICE_READY||!online)return;
+    if(!online)return;
     const generationId=++generation.current;
     setLoading(true);
     try{
@@ -48,7 +45,7 @@ export function MarketInboxPanel({state,online,onRefresh}:{
       if(generation.current!==generationId)return;
       setSnapshot(previous=>({...data,entries:append?[...previous.entries,...data.entries]:data.entries}));
       setError('');
-    }catch(e){if(generation.current===generationId)setError(e instanceof Error?e.message:a('Inbox unavailable.'));}
+    }catch(e){if(generation.current===generationId)setError(marketErrorMessage(e));}
     finally{if(generation.current===generationId)setLoading(false);}
   },[online,history,snapshot.entries.length]);
   useEffect(()=>{void load();return()=>{generation.current++;};},[history,online]);
@@ -57,25 +54,11 @@ export function MarketInboxPanel({state,online,onRefresh}:{
     if(running.current||!row.deliveryId||row.kind==='sold')return;
     running.current=true;setBusy(true);setError('');setNotice('');
     try{
-      const deliveryKind=row.kind==='purchased'?'purchased':'returned';
-      // Exact Forge receipts require a target character and their own
-      // dedicated equipment-claim route. Never treat gear as a stack/gem.
-      const result=row.assetKind==='equipment'
-        ?await (async()=>{
-          if(destination==='gem_pouch'||!holderId)
-            throw new Error(a('Choose a character to claim equipment.'));
-          return claimMarketInboxEquipmentDelivery(
-            deliveryKind,row.deliveryId!,destination,holderId);
-        })()
-        :await claimMarketInboxDelivery(deliveryKind,row.deliveryId!,destination);
-      if(result.blocked||!result.claimed){
-        setError(result.message||a('Make room in your inventory.'));
-      }else{
-        setNotice(a('Item claimed.'));
-        await onRefresh();
-      }
+      await claimMarketDelivery(row.deliveryId,destination,row.assetKind==='equipment'?holderId??null:null);
+      await onRefresh();
       await load();
-    }catch(e){setError(e instanceof Error?e.message:a('Could not claim. Your rewards remain safe.'));}
+      setNotice(a('Item claimed.'));
+    }catch(e){setError(marketErrorMessage(e));}
     finally{running.current=false;setBusy(false);}
   };
   /**
@@ -97,28 +80,18 @@ export function MarketInboxPanel({state,online,onRefresh}:{
     let claimed=0,failure='';
     try{
       for(const row of queue){
-        const deliveryKind=row.kind==='purchased'?'purchased':'returned';
-        const result=await claimMarketInboxDelivery(deliveryKind,row.deliveryId!,'inventory');
-        if(result.blocked||!result.claimed){
-          failure=result.message||a('Make room in your inventory.');
-          break;
-        }
-        claimed++;
+        try{await claimMarketDelivery(row.deliveryId!,'inventory');claimed++;}
+        catch(e){failure=marketErrorMessage(e);break;}
       }
       if(claimed)await onRefresh();
+      await load();
       setNotice(claimed?a('Claimed {count} of {total}.',{count:claimed,total:queue.length}):'');
       if(failure)setError(failure);
-      await load();
-    }catch(e){
-      if(claimed)await onRefresh();
-      setError(e instanceof Error?e.message:a('Could not claim. Your rewards remain safe.'));
-      await load();
     }
     finally{running.current=false;setBusy(false);}
   };
   const readyToClaimAll=snapshot.entries.filter(row=>
     row.status==='ready'&&!!row.deliveryId&&row.kind!=='sold'&&row.assetKind!=='equipment').length;
-  if(!PLAYER_MARKET_RELEASED||!MARKET_AUTHENTICATED_SERVICE_READY)return null;
   return <View style={s.root}>
     <Text style={s.subtitle}>{a('Purchases, sales and returned listings are kept here. Items stay safe until claimed.')}</Text>
     <View accessibilityRole="tablist" style={s.tabs}>
@@ -134,7 +107,7 @@ export function MarketInboxPanel({state,online,onRefresh}:{
     {!history&&readyToClaimAll>1?<SocialActionButton primary busy={busy}
       label={a('Claim all {count}',{count:formatNumber(readyToClaimAll)})}
       disabled={busy||!online} onPress={()=>void claimAllReady()}/>:null}
-    {!!error?<Text accessibilityRole="alert" style={s.error}>{error}</Text>:null}
+    {!!error?<Text accessibilityRole="alert" style={s.error}>{a(error)}</Text>:null}
     {!!notice?<Text accessibilityRole="alert" style={s.success}>{notice}</Text>:null}
     {snapshot.entries.map(row=>{
       const itemName=localizedItemName(state.settings.language,row.itemId);
@@ -142,12 +115,13 @@ export function MarketInboxPanel({state,online,onRefresh}:{
       try{itemDef(row.itemId);isKnown=true;}catch{ /* Unknown catalog entries display safely. */ }
       // Gear only: who may hold it, and why a character may not. The plan
       // predicts the server gate and never withholds the claim itself.
-      const plan=row.assetKind==='equipment'&&row.status==='ready'&&row.deliveryId
-        ?planMarketEquipmentClaimV16({itemId:row.itemId,roster,rarity:row.rarity}):null;
+      // A returned copy goes back to the character it belongs to; only a bought one needs a choice.
+      const plan=row.assetKind==='equipment'&&row.kind==='purchased'&&row.status==='ready'&&row.deliveryId
+        ?planMarketEquipmentClaimV16({itemId:row.itemId,roster,rarity:row.rarity??undefined}):null;
       const holderId=plan?(holderByRow[row.id]??plan.recommendedCharacterId??roster[0]?.id??null):null;
       const holder:MarketClaimTargetV16|null=plan&&holderId
         ?plan.targets.find(target=>target.characterId===holderId)??null:null;
-      const needsHolder=row.assetKind==='equipment'&&!holderId;
+      const needsHolder=!!plan&&!holderId;
       return <View style={s.entry} key={row.id}>
       <View style={s.entryTop}>
         {row.assetKind==='equipment'&&isKnown?<ItemArtwork itemId={row.itemId} size={36}/>:<ResourceIcon resourceId={row.itemId} size={36}/>}
@@ -198,8 +172,6 @@ export function MarketInboxPanel({state,online,onRefresh}:{
           <SocialActionButton label={a('Bank')} busy={busy}
             disabled={busy||!online||needsHolder}
             onPress={()=>void claim(row,'bank',holderId??undefined)}/>
-          {row.assetKind==='gem'?<SocialActionButton label={a('Gem Pouch')} busy={busy}
-            disabled={busy||!online} onPress={()=>void claim(row,'gem_pouch')}/>:null}
         </View>:null}
     </View>})}
     {loading?<LoadingState compact label={a('Loading market inbox…')}/>:null}

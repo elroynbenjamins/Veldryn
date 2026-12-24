@@ -13,14 +13,14 @@ export const ARENA_RELEASED=false;
 /** Prestige boards are paused while guild progression is being completed. */
 export const RANKINGS_RELEASED=false;
 
-/** Player Market client: browse, list, buy, cancel and claim ship in the build.
+/** False: no build opens the Player Market by itself, whatever ships in it.
  * WHO can use it is decided only by the server (`feature.player_market.live`):
  * the entry appears when the game load lists the `player_market` live mode for
  * the signed-in account, and every public.market_* wrapper checks the same
  * list again. An ordinary player sees no entry and sends no Market request. */
-export const PLAYER_MARKET_RELEASED=true;
-/** The authenticated Market wrappers exist (Market migrations V18 to V24). */
-export const MARKET_AUTHENTICATED_SERVICE_READY=true;
+export const PLAYER_MARKET_RELEASED=false;
+/** False for the same reason: the wrappers exist (Market migrations V18 to V24) and answer listed accounts only. */
+export const MARKET_AUTHENTICATED_SERVICE_READY=false;
 
 /** Regional Dungeon Marks collectibles are released. Server per-offer gates still own purchases. */
 export const DUNGEON_MARKS_SHOP_RELEASED=true;

@@ -26,7 +26,7 @@ import {rarityMeta,rarityNameColor,type ItemRarity} from '../core/item-rarity';
 const QUALITY_RANGE:readonly [number,number]=[0,100];
 const BASE_STAT_RANGE:readonly [number,number]=[85,115];
 import {
- buyMarketGear,cancelMarketGear,listMarketGear,loadGearPriceGuide,loadMarketGear,
+ buyMarketGear,cancelMarketOffer,listMarketGear,loadGearPriceGuide,loadMarketGear,
  marketErrorMessage,
  type MarketGearBonus,type MarketGearListing,type MarketGearPage,
  type MarketGearSort,
@@ -89,7 +89,11 @@ export function sellableCopies(state:GameState,tradable:ReadonlySet<string>):Sel
   .map(instance=>[instance.id,instance] as const));
  const protectedIds=new Set([...(state.settings.favoriteItemIds??[]),
   ...(state.settings.lockedItemIds??[])]);
- const equipped=new Set(Object.values(state.character?.equipmentInstanceIds??{}));
+ const equipped=new Set<string|undefined>(Object.values(state.character?.equipmentInstanceIds??{}));
+ // A copy a saved loadout names stays too, on any character of the account.
+ for(const part of [state,...(state.otherCharacters??[])])
+  for(const loadout of part.character?.savedLoadouts??[])
+   for(const id of Object.values(loadout.equipmentInstanceIds??{}))equipped.add(id);
  const rows:SellableCopy[]=[];
  const collect=(stacks:readonly ItemStack[]|undefined,
   location:'inventory'|'bank'|'equipment_pouch')=>{
@@ -213,10 +217,10 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
     characterId:selling.location==='bank'?null:(state.character?.id??null),
     stackIndex:selling.stackIndex,itemId:selling.itemId,
     instanceId:selling.instanceId,unitGold});
-   setNotice(a('Listed for {gold} Gold.',{gold:n(unitGold)}));
    await openCopy(null);
    await onRefresh();
    await load();
+   setNotice(a('Listed for {gold} Gold.',{gold:n(unitGold)}));
   }catch(e){setError(marketErrorMessage(e));}
   finally{running.current=false;setBusy(false);}
  };
@@ -238,7 +242,7 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
   if(running.current)return;
   running.current=true;setBusy(true);setError('');setNotice('');
   try{
-   await cancelMarketGear(listing.offerId);
+   await cancelMarketOffer(listing.offerId);
    setNotice(a('Listing cancelled. The piece returns to Deliveries.'));
    setOpenOffer(null);
    await onRefresh();
@@ -312,8 +316,8 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
    options={[{id:'buy',label:a('Buy')},
     {id:'sell',label:a('Sell'),badge:copies.length?n(copies.length):undefined}]}/>
 
-  {error?<Text style={s.error}>{error}</Text>:null}
-  {notice?<Text style={s.success}>{notice}</Text>:null}
+  {error?<Text accessibilityRole="alert" style={s.error}>{a(error)}</Text>:null}
+  {notice?<Text accessibilityRole="alert" style={s.success}>{notice}</Text>:null}
   {!online?<Text style={s.muted}>{a('You are offline. The Market needs a connection.')}</Text>:null}
 
   {tab==='buy'&&!detail?<View style={s.block}>

@@ -1,4 +1,3 @@
-import {PLAYER_MARKET_RELEASED,MARKET_AUTHENTICATED_SERVICE_READY} from '../core/release-flags';
 import {supabase} from './supabase';
 import type {ItemRarity} from '../core/item-rarity';
 import type {WeaponBonusStat} from '../core/weapon-bonus-rolls';
@@ -12,9 +11,8 @@ import type {WeaponBonusStat} from '../core/weapon-bonus-rolls';
  * sends an account id, a state revision or a request hash, and cannot reach a
  * private routine even if this module is tampered with.
  *
- * The server owns whether the Market is open: `loadMarketStatus` is the only
- * thing that decides whether the screen appears, so the Market can be closed
- * in one SQL statement without shipping a build.
+ * The server owns whether the Market is open, and for whom. Nothing here runs
+ * before the game load has shown this account the Market entry (core/live-modes).
  */
 export interface MarketStatus{
  enabled:boolean;
@@ -26,6 +24,15 @@ export interface MarketStatus{
  /** True only once gear trading is open; until then every gear wrapper
   *  answers market_equipment_disabled. */
  equipmentEnabled?:boolean;
+ /** What this account still has inside: it can cancel and claim it even after the Market closed for it. */
+ openListings?:number;
+ pendingDeliveries?:number;
+ /** The emergency stop is on: nothing moves and nothing is lost. */
+ paused?:boolean;
+ /** A test with refunds: everything traded now is undone afterwards. */
+ test?:boolean;
+ /** Set by the client when the server did not answer. */
+ unreachable?:boolean;
  /** Resource ids the server currently allows to be listed. */
  tradableItemIds:string[];
  /** Gear ids the server will accept, so the Equipment screen's slot and class
@@ -58,14 +65,20 @@ export interface MarketDepthPage{
  limit:number;
  hasMore:boolean;
 }
-/** One rung of the amount ladder: the k cheapest listings taken together.
- * A purchase is whole-offer, so these are the only amounts that can be
- * bought, and the screen offers no others. */
+/** One rung of the amount ladder: the k cheapest listings taken together. These
+ * are the shortcuts; any other amount gets its price from quoteMarketUnits. */
 export interface MarketFillRung{
  units:number;
  listings:number;
  totalGold:number;
  unitGoldHigh:number;
+}
+/** What an amount costs now, cheapest listings first; the last one may be taken in part. */
+export interface MarketQuote extends MarketFillRung{
+ requested:number;
+ /** Fewer units than asked for: the listings ran out, or `capped`: ten listings were not enough. */
+ short:boolean;
+ capped:boolean;
 }
 export interface MarketMaterial extends MarketPriceGuide{
  units?:number;
@@ -102,11 +115,9 @@ export interface MarketSellerOffers{
 
 export const MARKET_CLOSED_STATUS:MarketStatus={enabled:false,scope:'resources_only',
  equipmentEnabled:false,tradableEquipmentIds:[],
- feeBasisPoints:500,maxActiveOffers:20,listingDays:7,activeOffers:0,tradableItemIds:[]};
+ feeBasisPoints:800,maxActiveOffers:20,listingDays:7,activeOffers:0,tradableItemIds:[]};
 
 function client(){
- if(!PLAYER_MARKET_RELEASED||!MARKET_AUTHENTICATED_SERVICE_READY)
-  throw new Error('market_disabled');
  if(!supabase)throw new Error('auth_required');
  return supabase;
 }
@@ -117,8 +128,17 @@ async function rpc<T>(name:string,args:Record<string,unknown>):Promise<T>{
  return data as T;
 }
 
-/** A fresh key per attempt. The server stores one receipt per key, so a
- * retried tap with the same key replays instead of acting twice. */
+/** The server answered: a refusal, or its own error. Anything else is a lost answer, and the action may have happened. */
+const REFUSED=/^(market_(?!fill_in_progress)|invalid_market|auth_required|LIVE_MODE_TEST_|permission denied|use_authoritative)/;
+const unanswered=new Map<string,string>();
+/** Sends an action with one key for as long as its answer is unknown. The server keeps one receipt per key, so tapping
+ * Buy again after a lost connection brings the first answer instead of buying twice. */
+async function act<T>(prefix:string,name:string,args:Record<string,unknown>,requestKey?:string):Promise<T>{
+ const ask=name+JSON.stringify(args),key=requestKey??unanswered.get(ask)??marketRequestKey(prefix);
+ unanswered.set(ask,key);
+ try{const result=await rpc<T>(name,{...args,p_request_key:key});unanswered.delete(ask);return result;}
+ catch(error){if(error instanceof Error&&REFUSED.test(error.message))unanswered.delete(ask);throw error;}
+}
 export function marketRequestKey(prefix:string):string{
  const random=Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,10);
  return (prefix+'-'+Date.now().toString(36)+'-'+random).replace(/[^A-Za-z0-9_-]/g,'').slice(0,110);
@@ -127,12 +147,11 @@ export function marketRequestKey(prefix:string):string{
 /** Never throws: a closed or unreachable Market is ordinary state, and the
  * screen should say so rather than show an error to every player. */
 export async function loadMarketStatus():Promise<MarketStatus>{
- if(!PLAYER_MARKET_RELEASED||!MARKET_AUTHENTICATED_SERVICE_READY||!supabase)
-  return MARKET_CLOSED_STATUS;
+ if(!supabase)return MARKET_CLOSED_STATUS;
  try{
   const status=await rpc<MarketStatus>('market_status_v18',{});
   return status&&typeof status.enabled==='boolean'?status:MARKET_CLOSED_STATUS;
- }catch{return MARKET_CLOSED_STATUS;}
+ }catch{return {...MARKET_CLOSED_STATUS,unreachable:true};}
 }
 
 export async function loadMyMarketOffers(history=false,offset=0):Promise<MarketSellerOffers>{
@@ -151,20 +170,19 @@ export async function listMarketResource(input:{
  unitGold:number;
  requestKey?:string;
 }):Promise<{offerId:string;quantity:number;unitPrice:number;expiresAt:string}>{
- return rpc('market_list_resource_v18',{
+ return act('list','market_list_resource_v18',{
   p_location:input.location,
   p_holder:input.location==='bank'?null:input.characterId,
   p_index:input.stackIndex,
   p_item_id:input.itemId,
   p_quantity:input.quantity,
   p_unit_price:input.unitGold,
-  p_request_key:input.requestKey??marketRequestKey('list'),
- });
+ },input.requestKey);
 }
 
+/** One cancel for materials and gear: the server knows what the listing holds. */
 export async function cancelMarketOffer(offerId:string,requestKey?:string):Promise<unknown>{
- return rpc('market_cancel_offer_v18',{p_offer_id:offerId,
-  p_request_key:requestKey??marketRequestKey('cancel')});
+ return act('cancel','market_cancel_offer_v18',{p_offer_id:offerId},requestKey);
 }
 
 /** The Buy list: one row per material rather than one per listing. */
@@ -180,13 +198,17 @@ export async function loadMarketMaterial(itemId:string):Promise<MarketMaterial>{
  return rpc<MarketMaterial>('market_material_v19',{p_item_id:itemId});
 }
 
-/** Buy an amount from the ladder. The total the player was shown is sent back:
+/** The price of any amount, planned by the same function that settles the purchase. */
+export async function quoteMarketUnits(itemId:string,units:number):Promise<MarketQuote>{
+ return rpc<MarketQuote>('market_quote_units_v21',{p_item_id:itemId,p_quantity:units,p_max_unit_price:null});
+}
+
+/** Buy an amount. The total the player was shown is sent back:
  * a plan that now costs more is refused rather than charged. */
 export async function buyMarketUnits(input:{itemId:string;units:number;totalGold:number;
  requestKey?:string}):Promise<MarketFillResult>{
- return rpc<MarketFillResult>('market_buy_units_v19',{
-  p_item_id:input.itemId,p_quantity:input.units,p_total_gold:input.totalGold,
-  p_request_key:input.requestKey??marketRequestKey('fill')});
+ return act<MarketFillResult>('fill','market_buy_units_v21',{
+  p_item_id:input.itemId,p_quantity:input.units,p_total_gold:input.totalGold,p_max_unit_price:null},input.requestKey);
 }
 
 
@@ -198,7 +220,6 @@ export async function buyMarketUnits(input:{itemId:string;units:number;totalGold
  * the buyer is what judges them, so the screen must show them. */
 export interface MarketGearListing{
  offerId:string;
- sellerAccountId:string;
  unitGold:number;
  listedAt:string;
  expiresAt:string;
@@ -274,42 +295,28 @@ export async function listMarketGear(input:{
  unitGold:number;
  requestKey?:string;
 }):Promise<{offerId:string;unitPrice:number;expiresAt:string}>{
- return rpc('market_list_equipment_v23',{
+ return act('gearlist','market_list_equipment_v23',{
   p_location:input.location,
   p_holder:input.location==='bank'?null:input.characterId,
   p_index:input.stackIndex,
   p_item_id:input.itemId,
   p_instance_id:input.instanceId,
-  p_unit_price:input.unitGold,
-  p_request_key:input.requestKey??marketRequestKey('gearlist')});
-}
-
-export async function cancelMarketGear(offerId:string,requestKey?:string):Promise<unknown>{
- return rpc('market_cancel_equipment_v23',{p_offer_id:offerId,
-  p_request_key:requestKey??marketRequestKey('gearcancel')});
+  p_unit_price:input.unitGold},input.requestKey);
 }
 
 /** Buy one copy. The price the player was shown goes back with the request,
  * so a listing that changed underneath them is refused, not charged. */
 export async function buyMarketGear(input:{offerId:string;unitGold:number;
  requestKey?:string}):Promise<{deliveryId?:string;goldSpent:number}>{
- return rpc('market_buy_equipment_v23',{
+ return act('gearbuy','market_buy_equipment_v23',{
   p_offer_id:input.offerId,
-  p_expected_unit_gold:input.unitGold,
-  p_request_key:input.requestKey??marketRequestKey('gearbuy')});
+  p_expected_unit_gold:input.unitGold},input.requestKey);
 }
 
-export async function claimMarketGear(input:{
- deliveryId:string;
- location:'inventory'|'bank'|'equipment_pouch';
- characterId:string|null;
- requestKey?:string;
-}):Promise<unknown>{
- return rpc('market_claim_equipment_v23',{
-  p_delivery_id:input.deliveryId,
-  p_location:input.location,
-  p_holder:input.location==='bank'?null:input.characterId,
-  p_request_key:input.requestKey??marketRequestKey('gearclaim')});
+/** Take one delivery out of the Market. The server knows what it is and picks the character for a returned copy; a claim
+ * is safe to repeat. characterId only matters for a bought copy. */
+export async function claimMarketDelivery(deliveryId:string,destination:'inventory'|'bank'|'equipment_pouch',characterId:string|null=null):Promise<{claimed:boolean;replayed?:boolean}>{
+ return rpc('market_claim_v24',{p_delivery_id:deliveryId,p_destination:destination,p_character_id:characterId});
 }
 
 /** Server error codes are stable identifiers, not copy. Anything unmapped
@@ -317,13 +324,23 @@ export async function claimMarketGear(input:{
 export function marketErrorKey(error:unknown):string{
  const raw=error instanceof Error?error.message:String(error??'');
  const match=raw.match(/\b(auth_required|market_[a-z_]+|invalid_market_[a-z_]+)\b/);
- return match?match[1]:'market_unavailable';
+ return match?match[1]:raw.startsWith('LIVE_MODE_TEST_')?'market_test_ended':'market_unavailable';
 }
 
 export const MARKET_ERROR_COPY:Readonly<Record<string,string>>={
  auth_required:'Sign in to use the Market.',
  market_disabled:'The Market is closed right now. Your items and Gold are safe.',
- market_unavailable:'The Market did not answer. Nothing was changed.',
+ market_unavailable:'The Market did not answer. Check your connection and try again.',
+ market_refused:'The Market could not do that. Nothing was changed. Reopen it and try again.',
+ market_test_ended:'This test has ended or was reset. What you had in the Market comes back with the refund.',
+ market_busy:'Someone else is trading this right now. Try again.',
+ market_hold_expired:'That listing is gone.',
+ market_delivery_not_owned:'That delivery is no longer here.',
+ market_purchase_delivery_not_owned:'That delivery is no longer here.',
+ market_equipment_destination_full:'Make room in that storage first.',
+ market_equipment_receipt_unverified:'This copy could not be verified. It cannot be listed.',
+ market_equipment_source_unverified:'This copy moved or is in use. Reopen the Market and try again.',
+ market_equipment_offer_unavailable:'That listing is gone.',
  market_item_not_verified:'This item cannot be traded.',
  market_item_not_tradable:'This item cannot be traded.',
  market_item_protected:'Unlock this item, or remove it from Favourites, before listing it.',
@@ -363,5 +380,6 @@ export const MARKET_ERROR_COPY:Readonly<Record<string,string>>={
 
 export function marketErrorMessage(error:unknown):string{
  const key=marketErrorKey(error);
- return MARKET_ERROR_COPY[key]??MARKET_ERROR_COPY.market_unavailable;
+ // The server answered, with a reason that means nothing to a player: not a connection problem.
+ return MARKET_ERROR_COPY[key]??MARKET_ERROR_COPY.market_refused;
 }

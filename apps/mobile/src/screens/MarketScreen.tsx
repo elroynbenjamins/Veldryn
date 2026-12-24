@@ -4,6 +4,7 @@ import {localizedItemName} from '../i18n/starter-item-names';
 import {formatLocalizedNumber} from '../i18n/translator';
 import {recentScreenText} from '../i18n/recent-screens';
 import {ResourceIcon} from '../components/ResourceIcon';
+import {ItemArtwork} from '../components/ItemArtwork';
 import {SocialActionButton} from '../components/SocialActionButton';
 import {LoadingState} from '../components/LoadingState';
 import {FilterChipV2,ScreenHeadingV2,ScreenTitleV2,TabsV2} from '../components/GameUiV2';
@@ -11,9 +12,9 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {spacing,typography,touchTargetMin,type ThemeColors} from '../theme/theme';
 import {
  buyMarketUnits,cancelMarketOffer,listMarketResource,loadMarketDepth,
- loadMarketMaterial,loadMarketStatus,loadMyMarketOffers,marketErrorMessage,
- MARKET_CLOSED_STATUS,
- type MarketDepthPage,type MarketFillRung,type MarketMaterial,
+ loadMarketMaterial,loadMarketStatus,loadMyMarketOffers,marketErrorMessage,quoteMarketUnits,
+ MARKET_CLOSED_STATUS,MARKET_ERROR_COPY,
+ type MarketDepthPage,type MarketFillRung,type MarketMaterial,type MarketQuote,
  type MarketSellerOffers,type MarketStatus,
 } from '../online/market';
 import type {GameState,ItemStack} from '../core/types';
@@ -26,12 +27,11 @@ import type {GameState,ItemStack} from '../core/types';
  * player choosing between near-identical stacks is doing the market's work for
  * it. Tapping a row opens the amounts that can actually be bought.
  *
- * Those amounts come from the server and are not invented here. A purchase is
- * whole-offer (custody transfers a held stack rather than splitting one), so
- * the purchasable amounts are exactly the cumulative sums of the cheapest
- * listings, and market_material_v19 returns that ladder from the same function
- * that performs the fill. The screen therefore cannot offer an amount the
- * market will refuse, and the total on the button is the total settled.
+ * The chips are the cumulative sums of the cheapest listings, from
+ * market_material_v19. Any other amount can be typed: market_quote_units_v21
+ * plans it with the function that also settles the purchase, taking part of the
+ * last listing (V21). The screen never works out a price itself, so the total
+ * on the button is the total settled.
  *
  * Deliberately graph-free. A price history chart was authored for this screen
  * and the owner cut it (2026-12-06): the corridor the server enforces, plus the
@@ -86,7 +86,7 @@ export function lotChoices(available:number,minimumLot:number):number[]{
  return [...choices].filter(value=>value>=minimumLot&&value<=available).sort((a,b)=>a-b);
 }
 
-/** 5% of the gross, rounded up, exactly as the server settles it. */
+/** The seller's fee, rounded up, exactly as the server settles it. */
 export function marketFeeGold(gross:number,basisPoints=500):number{
  if(!Number.isSafeInteger(gross)||gross<1)return 0;
  return Math.ceil(gross*basisPoints/10_000);
@@ -134,6 +134,7 @@ export function MarketScreen({state,online,onRefresh,onBack,preview}:{
  const [buyingId,setBuyingId]=useState<string|null>(null);
  const [material,setMaterial]=useState<MarketMaterial|null>(null);
  const [rung,setRung]=useState(0);
+ const [amount,setAmount]=useState(''),[quote,setQuote]=useState<MarketQuote|null>(null);
  const [selected,setSelected]=useState<SellableStack|null>(null);
  const [guide,setGuide]=useState<MarketMaterial|null>(null);
  const [quantity,setQuantity]=useState(0),[price,setPrice]=useState('');
@@ -166,21 +167,23 @@ export function MarketScreen({state,online,onRefresh,onBack,preview}:{
   finally{if(token===generation.current)setLoading(false);}
  },[status.enabled,search,preview]);
 
+ // Whoever still has listings after the Market closed can take them back here.
+ const mayManage=status.enabled||!!status.openListings;
  const loadSell=useCallback(async()=>{
-  if(!status.enabled)return;
+  if(preview||!mayManage)return;
   try{setOffers(await loadMyMarketOffers(false,0));setError('');}
   catch(e){setError(marketErrorMessage(e));}
- },[status.enabled]);
+ },[mayManage,preview]);
 
  useEffect(()=>{
   if(tab==='buy')void loadDepth();
-  if(tab==='sell')void loadSell();
+  if(tab==='sell'||(ready&&!status.enabled))void loadSell();
   return()=>{generation.current++;};
- },[tab,status.enabled]);
+ },[tab,status.enabled,ready]);
 
  /** Open or close the amount sheet for one material. */
  const openMaterial=async(itemId:string|null)=>{
-  setBuyingId(itemId);setMaterial(null);setRung(0);setError('');setNotice('');
+  setBuyingId(itemId);setMaterial(null);setRung(0);setAmount('');setQuote(null);setError('');setNotice('');
   if(!itemId)return;
   try{
    const next=await loadMarketMaterial(itemId);
@@ -221,7 +224,17 @@ export function MarketScreen({state,online,onRefresh,onBack,preview}:{
   &&status.activeOffers<status.maxActiveOffers&&online;
 
  const ladder:MarketFillRung[]=material?.ladder??[];
- const chosen:MarketFillRung|null=rung>=0&&rung<ladder.length?ladder[rung]:null;
+ const typed=Number(amount)||0;
+ const chosen:MarketFillRung|null=typed?(quote?.requested===typed&&quote.units>0?quote:null)
+  :rung>=0&&rung<ladder.length?ladder[rung]:null;
+ // A typed amount is priced by the server once the player stops typing.
+ useEffect(()=>{
+  if(!buyingId||!typed||!online||preview)return;
+  let live=true;
+  const timer=setTimeout(()=>{quoteMarketUnits(buyingId,typed)
+   .then(next=>{if(live){setQuote(next);setError('');}},e=>{if(live)setError(marketErrorMessage(e));});},350);
+  return()=>{live=false;clearTimeout(timer);};
+ },[buyingId,typed,online,preview]);
 
  const submitListing=()=>guard(async()=>{
   if(!selected||!canList)return;
@@ -233,8 +246,8 @@ export function MarketScreen({state,online,onRefresh,onBack,preview}:{
    quantity,
    unitGold,
   });
-  setNotice(a('Listed. It stays up for {days} days, or until it sells.',{days:status.listingDays}));
   await onRefresh();await refreshStatus();await choose(null);await loadSell();
+  setNotice(a('Listed. It stays up for {days} days, or until it sells.',{days:status.listingDays}));
  });
 
  /** Buy one rung of the ladder. The total shown is sent back, so a listing
@@ -243,22 +256,41 @@ export function MarketScreen({state,online,onRefresh,onBack,preview}:{
   if(!buyingId||!chosen)return;
   const bought=await buyMarketUnits({
    itemId:buyingId,units:chosen.units,totalGold:chosen.totalGold});
+  await onRefresh();await openMaterial(null);await loadDepth();
   setNotice(a('Bought {units} for {gold} Gold. Collect it in Deliveries.',
    {units:n(Number(bought.units)||chosen.units),gold:n(Number(bought.goldSpent)||chosen.totalGold)}));
-  await onRefresh();await openMaterial(null);await loadDepth();
  });
 
  const cancel=(offerId:string)=>guard(async()=>{
   await cancelMarketOffer(offerId);
-  setNotice(a('Listing cancelled. Collect the items in Deliveries.'));
   await refreshStatus();await loadSell();
+  setNotice(a('Listing cancelled. Collect the items in Deliveries.'));
  });
 
  if(!ready)return <View style={s.root}><LoadingState compact label={a('Opening the Market…')}/></View>;
- if(!status.enabled)return <View style={s.root}>
-  <ScreenTitleV2 title={a('Resources')} domain="social"
-   summary={a('The Market is closed right now. Your items and Gold are safe.')}/>
- </View>;
+ const listings=<>
+   {offers.entries.length?<Text style={s.label}>{a('Your listings')}</Text>:null}
+   {offers.entries.map(offer=><View key={offer.id} style={s.row}>
+    {offer.assetKind==='equipment'?<ItemArtwork itemId={offer.itemId} size={34}/>:<ResourceIcon resourceId={offer.itemId} size={34}/>}
+    <View style={s.flex}>
+     <Text numberOfLines={1} style={s.rowTitle}>{name(offer.itemId)}{offer.assetKind==='equipment'?'':' ×'+n(offer.quantity)}</Text>
+     <Text style={s.rowMeta}>{offer.displayStatus==='expired'
+      ?a('Expired · on its way to Deliveries')
+      :offer.assetKind==='equipment'?a('{gold} Gold',{gold:n(offer.unitPrice)})
+      :a('{unit} Gold each',{unit:n(offer.unitPrice)})}</Text>
+    </View>
+    {offer.displayStatus==='active'?<SocialActionButton label={a('Cancel')} busy={busy}
+     disabled={busy||!online||status.paused} onPress={()=>void cancel(offer.id)}/>:null}
+   </View>)}
+  </>;
+ if(!status.enabled)return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false}>
+  {onBack?<ScreenHeadingV2 domain="social" title={a('Your listings')} onBack={onBack} backLabel={a('Back to the Market')}/>
+   :<ScreenTitleV2 title={a('Resources')} domain="social"/>}
+  <Text style={s.muted}>{a(status.unreachable?MARKET_ERROR_COPY.market_unavailable:MARKET_ERROR_COPY.market_disabled)}</Text>
+  {!!error?<Text accessibilityRole="alert" style={s.error}>{a(error)}</Text>:null}
+  {!!notice?<Text accessibilityRole="alert" style={s.success}>{notice}</Text>:null}
+  <View style={s.block}>{listings}</View>
+ </ScrollView>;
 
  return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false}>
   {onBack?<>
@@ -274,7 +306,7 @@ export function MarketScreen({state,online,onRefresh,onBack,preview}:{
    {id:'sell',label:a('Sell'),badge:status.activeOffers?String(status.activeOffers):undefined},
   ]}/>
   {!online?<Text style={s.muted}>{a('Sign in to buy and sell.')}</Text>:null}
-  {!!error?<Text accessibilityRole="alert" style={s.error}>{error}</Text>:null}
+  {!!error?<Text accessibilityRole="alert" style={s.error}>{a(error)}</Text>:null}
   {!!notice?<Text accessibilityRole="alert" style={s.success}>{notice}</Text>:null}
 
   {tab==='buy'&&!buyingId?<View style={s.block}>
@@ -326,9 +358,15 @@ export function MarketScreen({state,online,onRefresh,onBack,preview}:{
      <Text style={s.label}>{a('How many')}</Text>
      <View style={s.chips}>
       {ladder.map((option,index)=><FilterChipV2 key={option.units} domain="social"
-       label={n(option.units)} selected={rung===index} disabled={busy}
-       onPress={()=>setRung(index)}/>)}
+       label={n(option.units)} selected={!typed&&rung===index} disabled={busy}
+       onPress={()=>{setAmount('');setQuote(null);setRung(index);}}/>)}
      </View>
+     <TextInput accessibilityLabel={a('Another amount')} keyboardType="number-pad" value={amount}
+      onChangeText={text=>{setQuote(null);setAmount(text.replace(/[^0-9]/g,'').replace(/^0+/,'').slice(0,9));}}
+      placeholder={a('Another amount')} placeholderTextColor={C.muted} style={s.input}/>
+     {typed&&quote?.requested===typed&&quote.short?<Text style={s.muted}>{quote.capped
+      ?a('One purchase takes from ten listings at most. This is the most you can buy at once.')
+      :a('Only {units} are for sale.',{units:n(quote.units)})}</Text>:null}
      {chosen?<View style={s.summary}>
       <Text style={s.summaryLine}>{chosen.listings===1
        ?a('1 listing · {gold} Gold each',{gold:n(chosen.unitGoldHigh)})
@@ -341,7 +379,7 @@ export function MarketScreen({state,online,onRefresh,onBack,preview}:{
       label={chosen?a('Buy {units} for {gold} Gold',
        {units:n(chosen.units),gold:n(chosen.totalGold)}):a('Buy')}
       onPress={buyRung}/>
-     <Text style={s.muted}>{a('Amounts are whole listings, cheapest first.')}</Text>
+     <Text style={s.muted}>{a('The cheapest listings are taken first.')}</Text>
     </>:<Text style={s.empty}>{Number(material.mineUnits??0)>0
      ?a('Only your own listings are up for this material.')
      :a('Nothing is listed for this material right now.')}</Text>}
@@ -405,21 +443,8 @@ export function MarketScreen({state,online,onRefresh,onBack,preview}:{
       disabled={!canList||busy} onPress={submitListing}/>
     </>:null}
    </View>}
-   {offers.entries.length?<Text style={s.label}>{a('Your listings')}</Text>:null}
-   {offers.entries.map(offer=><View key={offer.id} style={s.row}>
-    <ResourceIcon resourceId={offer.itemId} size={34}/>
-    <View style={s.flex}>
-     <Text numberOfLines={1} style={s.rowTitle}>{name(offer.itemId)} ×{n(offer.quantity)}</Text>
-     <Text style={s.rowMeta}>{offer.displayStatus==='expired'
-      ?a('Expired · collect it in Deliveries')
-      :a('{unit} Gold each',{unit:n(offer.unitPrice)})}</Text>
-    </View>
-    {offer.displayStatus==='active'?<SocialActionButton label={a('Cancel')} busy={busy}
-     disabled={busy||!online} onPress={()=>void cancel(offer.id)}/>:null}
-   </View>)}
+   {listings}
   </View>:null}
-
-
  </ScrollView>;
 }
 

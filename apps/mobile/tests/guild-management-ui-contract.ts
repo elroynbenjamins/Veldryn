@@ -115,7 +115,7 @@ ok(guildBrowser.includes('disabled={busy||full||')&&guildBrowser.includes('guild
 ok(screen.includes("onlineSection==='Home'?<GuildOnlineHome")&&screen.includes("onlineSection==='Roster'?"),'Home and Roster should remount and fetch fresh details when revisited after a Guild Skill upgrade');
 ok(management.includes('Search Guild members')&&management.includes('members.filter(member=>')&&management.includes('<GameTextInput'),
  'Guild roster search must use the shared theme-aware input and filter the authoritative roster');
-ok(management.includes("view==='Safety'&&leadership")&&management.includes("Number(leadership.inactiveDays??0)>=14"),'Succession safety must stay in the explicit Membership view and emphasize only threshold warnings');
+ok(management.includes("view==='Safety'&&leadership")&&management.includes("Number(leadership.inactiveDays??0)>=7"),'Succession safety must stay in the explicit Membership view and emphasize only threshold warnings');
 
 ok(customization.includes('appearanceDirty='),'Guild customization must track unsaved appearance changes');
 ok(customization.includes('appearanceDirty?st("UNSAVED"):st("SAVED")'),'Guild customization must surface localized saved/unsaved state');

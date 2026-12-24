@@ -27,7 +27,7 @@ on:
       - 'backend/supabase/tests/profile_badges_tenure_fixture.sql'
       - 'tools/test-player-badge-tenure-db.mjs'
       - 'tools/run-mobile-core-tests.mjs'
-      - 'tools/mobile-core-tests.json'
+      - 'tools/test-discovery.json'
       - '.github/workflows/v1-0-9-merge-validation.yml'
   workflow_dispatch:
 jobs:

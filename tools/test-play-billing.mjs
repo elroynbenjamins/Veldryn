@@ -19,12 +19,12 @@ const purchases=new Map(),googleResponses=new Map(),historicalOwners=new Map(),a
 let handler,anonymous=false,authValid=true;
 let rtdnLookupFailure=null,cosmeticGrantFailure=null;
 const cosmeticGrants=new Map();
-// Read the allowlist from the migration, so a product that is on sale but
-// missing from the purchase ledger fails here instead of after payment.
-const ledgerSql=readFileSync(path.join(root,'backend/supabase/migrations/20261223200000_google_play_cosmetic_products_v1.sql'),'utf8');
-const quotedIds=(text,quote)=>[...text.matchAll(new RegExp(quote+'([a-z0-9_]+)'+quote,'g'))].map(match=>match[1]).sort();
-const ledgerProducts=new Set(quotedIds(ledgerSql.match(/check\(product_id in\(([\s\S]*?)\)\);/)[1],"'"));
-const recordProducts=quotedIds(ledgerSql.match(/added constant text:=([^;]*);/)[1],"''");
+// Read the allowlist from the last migration that defines it, so a product that is on
+// sale but missing from the purchase ledger fails here instead of after payment.
+// backend/tests/catalogue-parity.cjs compares every other place a product id lives in.
+const {migrationStatements}=createRequire(import.meta.url)('../backend/tests/lib/migration-statements.cjs');
+const ledgerSql=migrationStatements(sql=>/google_play_purchases_v1/.test(sql)&&/check\s*\(product_id in\s*\(/.test(sql)).at(-1).sql;
+const ledgerProducts=new Set([...ledgerSql.match(/check\s*\(product_id in\s*\(([\s\S]*?)\)\)/)[1].matchAll(/'([a-z0-9_]+)'/g)].map(match=>match[1]).sort());
 const runtimeLogs=[];
 const captureLog=level=>(...args)=>runtimeLogs.push({level,args});
 const runtimeConsole={...console,log:captureLog('log'),warn:captureLog('warn'),error:captureLog('error')};
@@ -104,7 +104,6 @@ function load(file){
 }
 const google=load(path.join(root,'backend/supabase/functions/_shared/google-play.ts'));
 assert.deepEqual([...ledgerProducts].sort(),Object.keys(google.GOOGLE_PLAY_PRODUCTS).sort(),'Every product on sale is accepted by the purchase table');
-assert.deepEqual(recordProducts,[...ledgerProducts].filter(id=>id.startsWith('profile_cosmetic_')),'Every cosmetic set is accepted by the record function');
 load(path.join(root,'backend/supabase/functions/play-billing/index.ts'));
 const billingHandler=handler;
 function oneTime(token,productId,state='PURCHASED',owner=obfuscated){

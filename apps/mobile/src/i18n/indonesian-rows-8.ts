@@ -384,7 +384,7 @@ export const ID_ROWS_8:Readonly<Record<string,string>>={
   "Chronicle Vault": "Brankas Kronik",
   "Chronicle Wisp": "Chronicle Wisp",
   "The Last Hour": "Jam Terakhir",
-  "1 hero": "1 pahlawan",
+  "1 hero": "1 hero",
   "+{impact}  (total {total})": "+{impact}  (total {total})",
   "{track} {tier}: {effect}": "{track} {tier}: {effect}",
   "Build {build}": "Build {build}",

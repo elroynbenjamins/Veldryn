@@ -9,7 +9,7 @@ const delays=[1,150,1000,17000,60000,13*60000,3*3600000,12*3600000];
 const stacks=(rows:GameState['inventory']['stacks'])=>Object.entries(rows.reduce<Record<string,number>>((sum,row)=>({...sum,[row.itemId]:(sum[row.itemId]??0)+row.quantity}),{})).sort(([a],[b])=>a.localeCompare(b));
 const balances=(s:GameState)=>JSON.stringify({gold:s.character?.gold,xp:s.character?.xp,items:stacks(s.inventory.stacks),overflow:stacks(s.overflow.stacks),currency:Object.entries(s.account.eventCurrencyBalanceById??{}).sort(([a],[b])=>a.localeCompare(b))});
 for(const cls of CLASSES)for(const lane of ['combat','gathering'] as const){
- let now=start,state=createCharacter(newGame(now),cls.id,'Bot '+cls.id.replaceAll('_',' '));
+ let now=start,state=createCharacter(newGame(now),cls.id,'Rover '+cls.id.replaceAll('_',' '));
  state={...state,account:{...state.account,liveEvent:{eventId:'EVT_ANNUAL_009_2026',enabled:true,startsAtMs:start,endsAtMs:start+2*86400000}}};
  if(lane==='combat')state=startCombat(state,'MOSS_RAT',now);
  else{const target=GATHERING.find(x=>x.zoneId===state.currentRegionId&&x.unlockLevel===1);check(target,'Starter gathering fixture exists');state=startGathering(state,target.id,now);}

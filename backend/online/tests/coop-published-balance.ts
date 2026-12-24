@@ -5,6 +5,7 @@ import {DAMAGE_PAIRS,SUPPORT_CLASSES,TANK_CLASSES,representativePartyMember} fro
 import {EXPEDITIONS} from '../../src/server/expeditions/content/launch-content';
 import {publishedRegularDungeon} from '../../src/server/coop/dungeon-entry-policy';
 import {REGIONAL_DUNGEON_BALANCE_VERSION} from '../../src/server/coop/regional-power-balance';
+import {spreadOverThreads} from './support/spread-over-threads';
 
 /** Test real published regional runs at 105% of the tier-one entry CP floor, against
  * every role combination a party can field.
@@ -20,13 +21,10 @@ import {REGIONAL_DUNGEON_BALANCE_VERSION} from '../../src/server/coop/regional-p
  *
  * Historical runs are covered by the saved-run/legacy Q-Mode contracts, not by this gate.
  */
-const results=[];
 const publishedDungeonIds=Object.keys(EXPEDITIONS).filter(id=>publishedRegularDungeon(EXPEDITIONS[id]));
 assert.ok(publishedDungeonIds.length>0,'At least one playable regular dungeon must be published');
-for(const tank of TANK_CLASSES)
- for(const support of SUPPORT_CLASSES)
- for(const damage of DAMAGE_PAIRS)
- for(const dungeon of publishedDungeonIds){
+const cases=TANK_CLASSES.flatMap(tank=>SUPPORT_CLASSES.flatMap(support=>DAMAGE_PAIRS.flatMap(damage=>publishedDungeonIds.map(dungeon=>({tank,support,damage,dungeon})))));
+function simulate({tank,support,damage,dungeon}:typeof cases[number]){
   const roster=[tank,...damage,support].map((classId,index)=>representativePartyMember({dungeonId:dungeon,classId:classId as ClassId,index,tier:1}).snapshot);
   const samples=100;let clears=0;
   const bossOutcome:Record<string,{attempts:number;clears:number;failedBeforeBoss:number}>={};
@@ -52,11 +50,15 @@ for(const tank of TANK_CLASSES)
    else if(run.graph.nodes.find(node=>node.nodeId===run.lastResolution?.nodeId)?.kind!=='boss')bucket.failedBeforeBoss++;
    bossOutcome[bossId]=bucket;
   }
-  const result={dungeon,tank,support,damage,clears,samples,bossOutcome};
-  results.push(result);console.log(JSON.stringify(result));
- }
+  return {dungeon,tank,support,damage,clears,samples,bossOutcome};
+}
+async function main(){
+const results=await spreadOverThreads(__filename,cases,simulate);
+for(const result of results)console.log(JSON.stringify(result));
 // Audit every role combination and boss roll before reporting failures so a
 // single weak composition never hides a second independent balance issue.
 const underperforming=results.filter(result=>result.clears/result.samples<.85);
 assert.equal(underperforming.length,0,'Published regional rosters below the 85% clear-rate floor: '+JSON.stringify(underperforming));
 console.log('PASS '+results.length*100+' complete published regional Q-Mode runs; only currently playable dungeons, verified level/power gates, all class roles and current balance version');
+}
+void main().catch(error=>{console.error(error);process.exit(1);});

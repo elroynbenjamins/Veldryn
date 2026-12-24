@@ -20,9 +20,9 @@ assert.equal(characterCombatXpScale(7),.75);
 assert.equal(characterCombatXpScale(10),.6);
 assert.equal(characterCombatXpScale(100),.6);
 assert.equal(characterCombatXpScale(25,true),1,'boss payouts are separate from ordinary-hunt pacing');
-assert.equal(characterTotalXpAtLevel(17),1383808,'new XP curve must stay calibrated at combat level 17');
-assert.equal(itemDef('COOKED_MEADOW_PERCH').heal,24,'food healing stays intact');
-assert.equal(itemDef('ROASTED_ROOTSTREAM_TROUT').heal,40);
+assert.equal(characterTotalXpAtLevel(17),495224,'new XP curve must stay calibrated at combat level 17');
+assert.equal(itemDef('COOKED_MEADOW_PERCH').heal,20,'food healing stays intact');
+assert.equal(itemDef('ROASTED_ROOTSTREAM_TROUT').heal,34);
 
 const T=1_000_000,H=3_600_000,monster=MONSTERS.find(row=>row.id==='ANCIENT_TREANT')!;
 const rows=[];

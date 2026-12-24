@@ -61,7 +61,7 @@ async function main(){
  serverNow+=60000;const trainingVersion=version;lost=true;
  assert.equal((await request({type:'claim'},'class-claim-001')).status,503);
  assert.equal((await request({type:'claim'},'class-claim-001',trainingVersion)).status,200);
- assert.deepEqual(state.character!.classSkills!.map(s=>s.xp),[18,6]);
+ assert.deepEqual(state.character!.classSkills!.map(s=>s.xp),[12,12],'Combat Level 2.0 shares class training evenly; a saved focus no longer splits it');
  assert.equal((await request({type:'class_focus',args:{focus:'primary',xp:999}},'class-forged-001')).status,400);
  // Early recruitment is trusted gateway policy, not a request argument.
  const early=createCharacter(newGame(serverNow),'IRONWARDEN','Early Scout');

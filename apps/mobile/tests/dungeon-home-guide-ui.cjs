@@ -80,7 +80,7 @@ test('All seven guide sections have translations for all supported languages',()
   const row=guide.slice(start,end);
   for(const language of languages)assert.match(row,new RegExp('(?:^|[\\s,])'+language+':'),text+' lacks '+language);
  }
- assert.match(guide,/export function dungeonGuideText\(language:Language,value:string\):string\{return language==='id'\?idText\(value\):rows\[value\]\?\.\[language\]\?\?value;\}/);
+ assert.match(guide,/function dungeonGuideTextBase\(language:Language,value:string\):string\{return language==='id'\?idText\(value\):rows\[value\]\?\.\[language\]\?\?value;\}\s*export function dungeonGuideText\(language:Language,value:string\):string\{return fillGap\(language,value,dungeonGuideTextBase\(language,value\)\);\}/);
 });
 
 test('Handbook contextual actions remain navigation-only and preserve the seven optional lessons',()=>{

@@ -10,7 +10,7 @@ import {pathToFileURL,fileURLToPath} from 'node:url';
 const root=resolve(fileURLToPath(new URL('..',import.meta.url)));
 // Resolve from backend's own install so the suite runs from any working directory.
 const moduleHref=process.env.PGLITE_MODULE
- ? pathToFileURL(process.env.PGLITE_MODULE).href
+ ? process.env.PGLITE_MODULE?pathToFileURL(process.env.PGLITE_MODULE).href:new URL('../backend/node_modules/@electric-sql/pglite/dist/index.js',import.meta.url).href
  : pathToFileURL(createRequire(resolve(root,'backend/package.json')).resolve('@electric-sql/pglite')).href;
 const {PGlite}=await import(moduleHref);
 const db=new PGlite();

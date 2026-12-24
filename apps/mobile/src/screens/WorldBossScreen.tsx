@@ -299,7 +299,7 @@ export function WorldBossScreen({onClose,onSaveChanged,reduceMotion=false,api=LI
   const top=Math.max(1,...ledger.map(row=>row.bossHpDamage)),sigils=receipt.sigilsEarned.reduce((sum,entry)=>sum+entry.sigils,0);
   const rank=boards.damage?.viewer?boards.damage:null,max=Math.max(1,overview.worldMaxHp);
   return <View style={s.root}>
-   <ScrollView contentContainerStyle={s.resultBody}>
+   <ScrollView contentContainerStyle={s.resultBody} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     <Text style={[s.kicker,s.centerText,{color:receipt.victory?C.good:C.bad}]}>{t(receipt.victory?'ATTEMPT {ordinal} · VICTORY':'ATTEMPT {ordinal} · DEFEAT',{ordinal:receipt.ordinal})}{receipt.survived?'':' · '+t('PARTY FELL')}</Text>
     <Text style={s.hugeNumber} accessibilityRole="header">{n(receipt.creditedDamage)}</Text>
     <Text style={[s.small,s.centerText]}>{t('damage dealt to {boss}',{boss:boss.name})}</Text>
@@ -597,7 +597,7 @@ export function WorldBossScreen({onClose,onSaveChanged,reduceMotion=false,api=LI
  const percent=overview.remainingBps/100;
  return <View style={s.root}>
   {header}
-  <ScrollView contentContainerStyle={s.scroll}>
+  <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
    <View style={s.hero}>
     {art?<Image source={art.phase[overview.phase]??art.master} resizeMode="contain" style={s.heroArt} accessibilityIgnoresInvertColors/>:null}
     <View style={s.heroText}>

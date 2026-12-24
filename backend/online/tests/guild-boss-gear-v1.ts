@@ -68,10 +68,13 @@ function character(classId:ClassId,level:number,equipment:Record<string,string>=
    assert.ok(got.gearBps>10_500,classId+': a rare quality-80 set is clearly above the plain one, got '+got.gearBps);
   }
  }
- // 3. A class that carries no offhand is not measured against one.
- {
-  const noOffhand=Object.fromEntries(Object.entries(guildBossReferenceGearV1('WAYFINDER',30)).filter(([slot])=>slot!=='offhand')) as Record<string,string>;
-  assert.equal(guildBossGearV1(character('WAYFINDER',30,noOffhand)).gearBps,10_000);
+ // 3. Two-handed weapons are gone, so every class is measured with an offhand and leaving it out costs something.
+ for(const classId of CLASSES){
+  const reference=guildBossReferenceGearV1(classId,30) as Record<string,string>;
+  assert.ok(reference.offhand,classId+' has an offhand in its reference set');
+  const noOffhand=Object.fromEntries(Object.entries(reference).filter(([slot])=>slot!=='offhand')) as Record<string,string>;
+  const gearBps=guildBossGearV1(character(classId,30,noOffhand)).gearBps;
+  assert.ok(gearBps>8_000&&gearBps<10_000,classId+' without an offhand: '+gearBps);
  }
  // 4. Level 1 has no catalogue gear to fall short of.
  assert.equal(guildBossGearV1(character('IRONWARDEN',1)).gearBps,Object.keys(guildBossReferenceGearV1('IRONWARDEN',1)).length?8_000:10_000);

@@ -3709,4 +3709,8 @@ export const RU_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Full set ownership could not be confirmed.":"Не удалось подтвердить, что у вас есть полный набор.",
  "Scenes":"Сцены",
  "Frames":"Рамки",
+ "Mixed stat trade-off":"Есть плюсы и минусы",
+ "Stat gains":"Рост характеристик",
+ "Stat losses":"Потеря характеристик",
+ "No direct stat change":"Характеристики без изменений",
 };

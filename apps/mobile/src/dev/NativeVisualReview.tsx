@@ -12,6 +12,8 @@ import {CollectionsScreen} from '../screens/CollectionsScreen';
 import {InventoryReview} from './InventoryReview';
 import {ItemCard} from '../components/ItemCard';
 import {itemDef} from '../content/items';
+import {reviewLanguage} from './review-language';
+import {GameLanguageProvider} from '../i18n/GameLanguageProvider';
 import {IngredientList} from '../components/IngredientList';
 import {ingredientIcons} from '../theme/ingredient-assets';
 declare const process:{env:Record<string,string|undefined>};
@@ -44,7 +46,7 @@ function fixture():GameState{
  state.inventory.stacks=ITEMS.filter(i=>i.type==='material').slice(0,100).map(i=>({itemId:i.id,quantity:100}));
  state.inventory.capacity=120;
  state.skills=state.skills.map(s=>({...s,level:25,xp:4000}));
- state.settings.reduceMotion=true;
+ state.settings.reduceMotion=true;state.settings.language=reviewLanguage();
  const review=startCombat(state,'MOSS_RAT',now-600000);
  if(process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN==='home')review.scoutingCustody={reservedCompanionIds:[],reports:[{characterId:review.character!.id,endsAtMs:now-60_000}]};
  if(!process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN||process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN==='home')review.character!.activityQueue=[{kind:'gathering',targetId:'GREENWOOD_TREE',goal:{kind:'duration_seconds',value:360}},{kind:'gathering',targetId:'MEADOW_PERCH_POOL',goal:{kind:'duration_seconds',value:480}}];
@@ -70,7 +72,7 @@ export default function NativeVisualReview({initialSection}:{initialSection?:Sec
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const [section,setSection]=useState<Section>(initialSection??sections.find(name=>name.toLowerCase()===process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN)??'Home'),[state,setState]=useState(fixture),[active,setActive]=useState<typeof destinations[number]>('Character');
  const noop=()=>{};
- return <SafeAreaProvider><SafeAreaView style={s.root}><View style={s.qa}><Text style={s.qaLabel}>NATIVE QA · MEMORY FIXTURES</Text><ScrollView horizontal contentContainerStyle={s.selector} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>{sections.map(name=><Pressable key={name} accessibilityRole="button" accessibilityLabel={'QA '+name} onPress={()=>{if(name==='EventsLive')setState(s=>setLocalEventEnabled(s,true,Date.now()));setSection(name)}} style={s.pick}><Text style={{color:section===name?C.accent:C.text}}>{name}</Text></Pressable>)}</ScrollView></View>
+ return <SafeAreaProvider><GameLanguageProvider language={state.settings.language}><SafeAreaView style={s.root}><View style={s.qa}><Text style={s.qaLabel}>NATIVE QA · MEMORY FIXTURES</Text><ScrollView horizontal contentContainerStyle={s.selector} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>{sections.map(name=><Pressable key={name} accessibilityRole="button" accessibilityLabel={'QA '+name} onPress={()=>{if(name==='EventsLive')setState(s=>setLocalEventEnabled(s,true,Date.now()));setSection(name)}} style={s.pick}><Text style={{color:section===name?C.accent:C.text}}>{name}</Text></Pressable>)}</ScrollView></View>
  <View style={s.flex}>
  {section==='Login'?<AccountWelcomeScreen scene={GENERAL_STARTUP_SCENE}><OnlineAccountPanel state={newGame(now)}/></AccountWelcomeScreen>:<>
  <GameTopBar state={state} nowMs={now} labelForDestination={x=>x} onNavigate={noop} onChangeDestinations={async()=>false} onOpenActivity={()=>setSection(state.activity?.kind==='combat'?'Combat':'Skills')}/>
@@ -97,6 +99,6 @@ export default function NativeVisualReview({initialSection}:{initialSection?:Sec
   onCancelCraft={noop} onMoveCraftWaiting={noop} onCraftPrerequisites={noop} onGather={noop} onQueueGather={noop} onQueueRemove={noop} onQueueMove={noop} onQueueClear={noop} onQueueStart={noop} onEquipTool={noop} onCharacter={noop} onInventory={noop} onViewToolRecipes={noop}/>}
  <PrimaryNavigation destinations={destinations} active={active} labelFor={x=>x} onNavigate={setActive}/>
  </>}
- </View></SafeAreaView></SafeAreaProvider>;
+ </View></SafeAreaView></GameLanguageProvider></SafeAreaProvider>;
 }
 const makeStyles=(C:ThemeColors)=>StyleSheet.create({root:{flex:1,backgroundColor:C.bg,paddingTop:Platform.OS==='android'?StatusBar.currentHeight??24:0},flex:{flex:1},qa:{backgroundColor:'#26334a'},qaLabel:{color:'#fff',fontSize:10,paddingHorizontal:10},selector:{gap:4,padding:4},pick:{minHeight:36,paddingHorizontal:12,justifyContent:'center'},content:{padding:16,gap:16}});

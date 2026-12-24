@@ -57,7 +57,7 @@ assert(!modal.includes('sheet&&{paddingBottom:Math.max(spacing.lg,insets.bottom+
 assert(sheet.includes('[detailsOpen,setDetailsOpen]=useState(false)'),'Detailed content must start collapsed');
 assert(sheet.includes('setDetailsOpen(false)'),'Details disclosure must reset for each exact selected copy');
 assert(sheet.includes('accessibilityState={{expanded:detailsOpen}}'),'Details disclosure must describe its actual state');
-assert(sheet.includes('detailsOpen&&<>'),'Source and crafting details remain optional');
+assert(sheet.includes('detailsOpen&&!forgedCopy&&<>'),'Source and crafting details remain optional');
 assert(sheet.includes('sources.length>0?<Section'),'Hide empty sources instead of showing boilerplate');
 assert(sheet.includes('uses.length>0?<Section'),'Hide unused ingredient sections');
 assert(sheet.includes('bonusRows.map(roll=>')&&sheet.includes('Sell value · {gold} gold each'),'Keep the actual equipment bonuses and vendor value visible');

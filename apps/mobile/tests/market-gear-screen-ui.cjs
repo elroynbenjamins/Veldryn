@@ -24,7 +24,7 @@ test('it shows the rolled bonuses, which are what no corridor prices',()=>{
  // separates two copies of the same piece is its rolled affixes, so those are
  // the headline -- weapons roll one list and armour the other, and a board
  // that carried only the weapon list showed nothing at all on armour.
- for(const field of ['statRoll','weaponBonuses','equipmentBonuses','gems']){
+ for(const field of ['weaponBonuses','equipmentBonuses','gems']){
   assert.ok(screen.includes(field),'the listing must show '+field);
   assert.ok(client.includes(field),'the client type must carry '+field);
  }
@@ -34,15 +34,18 @@ test('it shows the rolled bonuses, which are what no corridor prices',()=>{
  assert.match(screen,/weaponBonusStatText\(language,bonus\.stat\)/);
  assert.match(screen,/\(basisPoints\/100\)\.toFixed\(1\)/);
 
- // statRoll is a variance multiplier on a 0.85x-1.15x band, not a stat. The
- // raw roll tells a buyer nothing, so it is shown as a percentage of standard
- // through the game's own helper rather than printed as a roll.
- assert.match(screen,/craftedInstanceStatVarianceMultiplier\(\{statRoll\}\)/);
+ // Base stats are rarity times quality, read from the function the item sheet
+ // uses. statRoll scales no stat anywhere, so grading it told a buyer that a
+ // copy was stronger or weaker when it was not.
+ assert.match(screen,/rollOutcomeMultiplier\(listing\.itemId,listing\.rarity,quality\)/);
+ assert.match(screen,/base\.range\[0\]/);
+ assert.ok(!/listing\.statRoll|detail\.statRoll|craftedInstanceStatVarianceMultiplier/.test(screen),
+  'a roll that changes no stat must not be shown as base stats');
  assert.match(screen,/label=\{a\('Base stats'\)\}/);
  assert.ok(!/Stat roll/.test(screen),
   'the raw stat roll must not be shown: it is a multiplier, not a stat');
 
- assert.match(screen,/Rolled bonuses, base stats and gems are not priced by the Market/);
+ assert.match(screen,/Rolled bonuses and gems are not priced by the Market/);
  assert.match(screen,/Forge quality/);
 });
 

@@ -6299,7 +6299,6 @@ export const PT_BR_ROWS:Readonly<Record<string,string>>={
   "Choose equipment to preview before equipping.": "Escolha um equipamento para ver antes de equipar.",
   "View in Inventory": "Ver no Inventário",
   "Preview the equipment swap before equipping": "Veja a troca antes de equipar",
-  "Sources & crafting uses": "Fontes e usos na criação",
   "Food & potions": "Comida e poções",
   "Healing potions are for boss fights. Select one in the HP menu; food cannot heal during bosses or dungeons.": "Poções de cura são para lutas de chefe. Escolha uma no menu de HP; comida não cura em chefes nem masmorras.",
   "Food auto-heals at this threshold during ordinary hunts. Bosses and dungeons never use food.": "A comida cura automaticamente neste limite durante caçadas comuns. Chefes e masmorras nunca usam comida.",

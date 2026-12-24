@@ -4002,4 +4002,8 @@ export const TR_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Full set ownership could not be confirmed.":"Tam sete sahip olduğun onaylanamadı.",
  "Scenes":"Sahneler",
  "Frames":"Çerçeveler",
+ "Mixed stat trade-off":"Artıları ve eksileri var",
+ "Stat gains":"Özellik artışı",
+ "Stat losses":"Özellik kaybı",
+ "No direct stat change":"Özellikler değişmiyor",
 };

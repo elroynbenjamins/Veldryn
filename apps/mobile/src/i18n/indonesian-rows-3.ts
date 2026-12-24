@@ -1482,7 +1482,6 @@ export const ID_ROWS_3:Readonly<Record<string,string>>={
   "Choose equipment to preview before equipping.": "Pilih perlengkapan untuk pratinjau sebelum dipakai.",
   "View in Inventory": "Lihat di Inventaris",
   "Preview the equipment swap before equipping": "Pratinjau pertukaran sebelum memakai",
-  "Sources & crafting uses": "Sumber & kegunaan Crafting",
   "Food & potions": "Makanan & ramuan",
   "Healing potions are for boss fights. Select one in the HP menu; food cannot heal during bosses or dungeons.": "Ramuan pemulih untuk pertarungan Boss. Pilih di menu HP; makanan tidak bisa memulihkan saat Boss atau Dungeon.",
   "Food auto-heals at this threshold during ordinary hunts. Bosses and dungeons never use food.": "Makanan memulihkan otomatis di ambang ini saat berburu biasa. Boss dan Dungeon tidak memakai makanan.",

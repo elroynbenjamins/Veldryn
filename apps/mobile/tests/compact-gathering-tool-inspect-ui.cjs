@@ -55,7 +55,7 @@ assert.ok(inlineToolActions>0&&detailToggle>inlineToolActions&&nonToolActions>de
   'Stats and actions must precede Details & sources only for gathering tools');
 
 // Advanced breakdown stays under the existing collapsed Details & sources disclosure.
-const details=sheet.indexOf('detailsOpen&&<>');
+const details=sheet.indexOf('detailsOpen&&!forgedCopy&&<>');
 const advanced=sheet.indexOf("gt('GATHERING TOOL DETAILS')");
 assert.ok(details>=0&&advanced>details,'The tier math must remain collapsed by default');
 assert.ok(sheet.includes('gatheringToolContribution(toolDef,copy)'),'Expanded details must reuse the gameplay tier calculation');

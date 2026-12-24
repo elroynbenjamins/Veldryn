@@ -205,7 +205,7 @@ export const ID_ROWS_7:Readonly<Record<string,string>>={
   "Quickest completed run of one dungeon at one tier. Choose the dungeon and tier above.": "Run tercepat yang selesai untuk satu Dungeon pada satu Tier. Pilih Dungeon dan Tier di atas.",
   "Open Dungeons once to choose a dungeon and tier here.": "Buka Dungeon sekali untuk memilih Dungeon dan Tier di sini.",
   "{amount} faster passes {count} players": "{amount} lebih cepat untuk melewati {count} pemain",
-  "Reach Level 15 to appear on the Leaderboards.": "Capai Level 15 untuk muncul di Peringkat.",
+  "Reach Level 10 to appear on the Leaderboards.": "Capai Level 10 untuk muncul di Peringkat.",
   "This account is not visible on the public ranking.": "Akun ini tidak terlihat di peringkat publik.",
   "Monsters Defeated": "Monster Dikalahkan",
   "Bosses Defeated": "Boss Dikalahkan",

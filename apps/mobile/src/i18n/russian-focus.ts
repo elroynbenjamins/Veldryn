@@ -4571,7 +4571,7 @@ export const RUSSIAN_FOCUS_ROWS = {
   "TIER":"УРОВЕНЬ",
   "Open Dungeons once to choose a dungeon and tier here.":"Откройте «Подземелья» один раз, чтобы выбрать здесь подземелье и уровень.",
   "{amount} faster passes {count} players":"{amount} быстрее обгоняет {count} игроков",
-  "Reach Level 15 to appear on the Leaderboards.":"Достигните 15 уровня, чтобы попасть в таблицы лидеров.",
+  "Reach Level 10 to appear on the Leaderboards.":"Достигните 10 уровня, чтобы попасть в таблицы лидеров.",
   "This account is not visible on the public ranking.":"Этот аккаунт не отображается в публичном рейтинге.",
   "Monsters Defeated": "Побеждено монстров",
   "Bosses Defeated": "Побеждено боссов",

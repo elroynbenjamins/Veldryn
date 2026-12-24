@@ -114,7 +114,7 @@ includes('locked={!!lockedGroups[value]}','every group chip carries its own lock
 includes('accessibilityState={{selected,disabled:locked}}','a locked tab must report the lock to assistive technology');
 includes('lockedLabel={st(\"Locked\")}','the lock must be announced in words, not only as a glyph');
 const unlocks=readFileSync(new URL('../src/core/feature-unlocks.ts',import.meta.url),'utf8');
-assert.ok(/export const RANKINGS_UNLOCK_LEVEL=15;/.test(unlocks),'Leaderboards unlock at Level 15');
+assert.ok(/export const RANKINGS_UNLOCK_LEVEL=10;/.test(unlocks),'Leaderboards unlock at Level 10');
 assert.ok(unlocks.includes("if(accountReachedLevel(state,RANKINGS_UNLOCK_LEVEL))return true;"),'the Leaderboards unlock must be account-wide, so an alt never hides earned boards');
 assert.ok(unlocks.includes("return accountQuestClaimed(state,rule.questId);"),'accounts unlocked by the older quest must keep the unlock');
 assert.ok(!/locked\.(Account|Professions)=/.test(unlocks),'Account and Profession boards must never be lockable');

@@ -10449,7 +10449,7 @@ export const PT_BR_ROWS:Readonly<Record<string,string>>={
   "TIER": "TIER",
   "Open Dungeons once to choose a dungeon and tier here.": "Abra Masmorras uma vez para escolher a masmorra e o tier aqui.",
   "{amount} faster passes {count} players": "{amount} mais rápido passa {count} jogadores",
-  "Reach Level 15 to appear on the Leaderboards.": "Chegue ao nível 15 para aparecer nas classificações.",
+  "Reach Level 10 to appear on the Leaderboards.": "Chegue ao nível 10 para aparecer nas classificações.",
   "This account is not visible on the public ranking.": "Esta conta não aparece na classificação pública.",
   "Dungeon Tier": "Tier de masmorra",
   "Dungeon Clears": "Masmorras concluídas",

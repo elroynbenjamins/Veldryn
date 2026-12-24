@@ -50,7 +50,7 @@ production on 2026-12-24. The first run scored 1,928 accounts in 2.1 s.
   accounts whose save changed. It runs in full once a day at 04:37 UTC, which
   also repairs drift that is not a save write, such as a deleted character.
 - `public.rankings_board_server_v3` reads the table. Privacy, blocks, the Level
-  15 floor and guild membership are applied when a board is read, so hiding a
+  10 floor and guild membership are applied when a board is read, so hiding a
   profile takes effect at once.
 - The time a board shows is when its scores were computed. Before the first
   refresh it fails with `RANKINGS_NOT_READY` rather than showing an empty board.
@@ -65,13 +65,14 @@ Changed from the original plan:
   test account in `app_metadata` and it drops out at the next refresh.
 - **Revisions, not a watermark.** Each account remembers the save revision it
   was scored from. There is no time window that a late commit can fall out of.
-- **Accounts below Level 15 are scored too**, because they count toward their
+- **Accounts below Level 10 are scored too**, because they count toward their
   guild's totals. They are left out when a player board is read.
 - **Dungeon boards read `expedition_runs`**, not the 67 MB of private run state.
   The two agreed on status and tier for all 2,795 settled entitlements.
 
 Measured on generated data, 20,000 accounts on a small test machine (production
-has about 1,900 saves, 40 of them with a main character at Level 15):
+has about 1,900 saves, 40 of them with a main character at Level 15, the floor at
+the time; it is now Level 10):
 
 | | time |
 | --- | --- |

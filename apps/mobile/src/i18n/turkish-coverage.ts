@@ -3552,7 +3552,7 @@ export const TURKISH_COVERAGE = {
   "TIER":"KADEME",
   "Open Dungeons once to choose a dungeon and tier here.":"Buradan zindan ve kademe seçmek için Zindanlar'ı bir kez açın.",
   "{amount} faster passes {count} players":"{amount} daha hızlısı {count} oyuncuyu geçer",
-  "Reach Level 15 to appear on the Leaderboards.":"Liderlik tablolarında görünmek için 15. seviyeye ulaşın.",
+  "Reach Level 10 to appear on the Leaderboards.":"Liderlik tablolarında görünmek için 10. seviyeye ulaşın.",
   "This account is not visible on the public ranking.":"Bu hesap herkese açık sıralamada görünmüyor.",
   "Monsters Defeated": "Yenilen Canavarlar",
   "Bosses Defeated": "Yenilen Patronlar",

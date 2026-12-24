@@ -40,11 +40,11 @@ insert into public.online_game_states(account_id,character_id,state) values
     jsonb_build_object('character',jsonb_build_object('id',pg_temp.id(10),'level',39,'xp',9,'gold',99999)),
     jsonb_build_object('character',jsonb_build_object('id',pg_temp.id(20),'level',99,'xp',9,'gold',99999))))),
 -- Bob ties Ann at Mining on level and XP, and has fewer professions.
-(pg_temp.id(2),pg_temp.id(20),'{"character":{"level":15,"xp":1,"gold":10},"skills":[{"skillId":"mining","level":60,"xp":110.5}]}'),
+(pg_temp.id(2),pg_temp.id(20),'{"character":{"level":10,"xp":1,"gold":10},"skills":[{"skillId":"mining","level":60,"xp":110.5}]}'),
 -- Cat ties Bob completely.
 (pg_temp.id(3),pg_temp.id(30),'{"character":{"level":20,"xp":1,"gold":10},"skills":[{"skillId":"mining","level":60,"xp":110.5}]}'),
--- Dan is one level below the floor. Eve has a save that is not an object.
-(pg_temp.id(4),pg_temp.id(40),'{"character":{"level":14,"xp":1,"gold":10},"skills":[{"skillId":"mining","level":98,"xp":5}]}'),
+-- Bob is exactly on the floor, Dan one level below it. Eve has a save that is not an object.
+(pg_temp.id(4),pg_temp.id(40),'{"character":{"level":9,"xp":1,"gold":10},"skills":[{"skillId":"mining","level":98,"xp":5}]}'),
 (pg_temp.id(5),pg_temp.id(50),'[]');
 
 insert into public.guilds(id,name,tag,level,xp) values
@@ -73,8 +73,8 @@ do $boards$ begin
   perform pg_temp.ok(pg_temp.rows(pg_temp.board(1,'mining'))='Ann:1:60/110.5 Bob:2:60/110.5 Cat:2:60/110.5',
     'one coherent level and XP, breadth splits equals, full ties share a rank, the floor hides Dan');
   perform pg_temp.ok(pg_temp.rows(pg_temp.board(1,'profession_total'))='Ann:1:120/411.5 Bob:2:60/110.5 Cat:2:60/110.5','profession total sums characters');
-  perform pg_temp.ok(pg_temp.rows(pg_temp.board(1,'character_level_total'))='Ann:1:52/580 Cat:2:20/1 Bob:3:15/1','stale and unowned characters add nothing');
-  perform pg_temp.ok(pg_temp.rows(pg_temp.board(1,'character_level_best'))='Ann:1:40/500 Cat:2:20/1 Bob:3:15/1','best character');
+  perform pg_temp.ok(pg_temp.rows(pg_temp.board(1,'character_level_total'))='Ann:1:52/580 Cat:2:20/1 Bob:3:10/1','stale and unowned characters add nothing');
+  perform pg_temp.ok(pg_temp.rows(pg_temp.board(1,'character_level_best'))='Ann:1:40/500 Cat:2:20/1 Bob:3:10/1','best character');
   perform pg_temp.ok(pg_temp.rows(pg_temp.board(1,'gold'))='Ann:1:6250/5000 Bob:2:10/0 Cat:2:10/0','carried gold plus one bank');
   perform pg_temp.ok(pg_temp.board(1,'monster_kills')->'self'->>'value'='77','lifetime kills');
   perform pg_temp.ok(pg_temp.board(1,'boss_kills')->'self'->>'value'='3','distinct bosses across characters');
@@ -95,7 +95,7 @@ do $shape$ declare b jsonb:=pg_temp.board(2,'gold'); d jsonb:=pg_temp.board(4,'m
   perform pg_temp.ok((b->>'generatedAtMs')::bigint=(select floor(extract(epoch from refreshed_at)*1000)::bigint from private.ranking_refresh_state),'the time shown is when scores were computed');
   -- Ann is in two guilds and still has exactly one row and one tag.
   perform pg_temp.ok(b->'entries'->0->>'guildTag'='N','one guild tag per player');
-  perform pg_temp.ok(d->'self'->>'listed'='false' and d->'self'->>'reason'='Reach Level 15 to appear on the Leaderboards.' and d->'self'->>'topPercent' is null,'below the floor is explained');
+  perform pg_temp.ok(d->'self'->>'listed'='false' and d->'self'->>'reason'='Reach Level 10 to appear on the Leaderboards.' and d->'self'->>'topPercent' is null,'below the floor is explained');
   perform pg_temp.ok(pg_temp.board(4,'guild')->'self'->>'rank'='1','a guild rank needs no personal floor');
 end $shape$;
 

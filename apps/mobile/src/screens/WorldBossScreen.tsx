@@ -707,7 +707,7 @@ export function WorldBossScreen({onClose,onSaveChanged,reduceMotion=false,api=LI
     </View>
     <View style={s.tabs} accessibilityRole="tablist">
      {SECTIONS.map(item=><Pressable key={item.id} accessibilityRole="tab" accessibilityState={{selected:section===item.id}} onPress={()=>{setSection(item.id);setNotice(null);}}
-      style={[s.tab,section===item.id&&s.tabActive]}><Text style={[s.tabText,t(item.label).length>12?s.tabTextLonger:t(item.label).length>9&&s.tabTextLong,section===item.id&&s.tabTextActive]} numberOfLines={1}>{t(item.label)}</Text>
+      style={[s.tab,section===item.id&&s.tabActive]}><Text style={[s.tabText,t(item.label).length>10?s.tabTextLonger:t(item.label).length>9&&s.tabTextLong,section===item.id&&s.tabTextActive]} numberOfLines={1}>{t(item.label)}</Text>
       {item.id==='chests'&&toCollect?<Text style={[s.badge,s.tabBadge]}>{toCollect}</Text>:null}</Pressable>)}
     </View>
     {noticeLine}{waitingLine}
@@ -752,7 +752,7 @@ const styles=(C:ThemeColors)=>StyleSheet.create({
  fill:{height:18,backgroundColor:C.bad},
  mark:{position:'absolute',top:0,width:2,height:18,backgroundColor:C.text},
  marks:{height:16},
- markLabel:{position:'absolute',marginLeft:-44,width:88,textAlign:'center',color:C.muted,fontSize:11,fontWeight:'700'},
+ markLabel:{position:'absolute',marginLeft:-62,width:124,textAlign:'center',color:C.muted,fontSize:11,fontWeight:'700'},
  body:{color:C.text,fontSize:14,lineHeight:20},
  small:{color:C.muted,fontSize:12,lineHeight:17},
  short:{color:C.warning},

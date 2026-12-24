@@ -57,5 +57,5 @@ jobs:
           -f tools/leaderboard-scores-db-fixture.sql
           -f backend/supabase/migrations/20261224100000_leaderboard_scores_v1.sql
           -f backend/supabase/migrations/20261224110000_leaderboard_hourly_without_test_accounts_v1.sql
-          -f backend/supabase/migrations/20261224120000_leaderboard_level_10_floor_v1.sql
+          -f backend/supabase/migrations/20261224121000_leaderboard_level_10_floor_v1.sql
           -f backend/supabase/tests/leaderboard_scores_v1.sql

@@ -1,0 +1,52 @@
+import type {Language} from './languages';
+import {interpolateTranslation,type TranslationParams} from './translator';
+
+// English source keys. Each row holds de, es, nl, it, fr, ru, tr, id and pt, in that order.
+const LANGUAGES:readonly Language[]=['de','es','nl','it','fr','ru','tr','id','pt'];
+export const CLASS_CODEX_ROWS={
+ "HP":["LP","PV","HP","PV","PV","ОЗ","Can","HP","PV"],
+ "Attack":["Angriff","Ataque","Aanval","Attacco","Attaque","Атака","Saldırı","Serangan","Ataque"],
+ "Defense":["Verteidigung","Defensa","Verdediging","Difesa","Défense","Защита","Savunma","Pertahanan","Defesa"],
+ "Max HP":["Max. LP","PV máx.","Max. HP","PV max","PV max","Макс. ОЗ","Maks. Can","HP maks","PV máx."],
+ "Armor":["Rüstung","Armadura","Pantser","Armatura","Armure","Броня","Zırh","Zirah","Armadura"],
+ "Ward":["Schutz","Protección","Bescherming","Protezione","Protection","Оберег","Koruma","Perlindungan","Proteção"],
+ "Ability Power":["Fähigkeitsstärke","Poder de habilidad","Vaardigheidskracht","Potere delle abilità","Puissance des capacités","Сила умений","Yetenek Gücü","Kekuatan Kemampuan","Poder de Habilidade"],
+ "Crit Rate":["Krit.-Chance","Prob. de crítico","Critkans","Prob. critico","Taux critique","Шанс крита","Kritik Şansı","Peluang Kritis","Chance crítica"],
+ "Crit Damage":["Krit.-Schaden","Daño crítico","Critschade","Danno critico","Dégâts critiques","Крит. урон","Kritik Hasarı","Damage Kritis","Dano crítico"],
+ "Accuracy":["Trefferchance","Precisión","Nauwkeurigheid","Precisione","Précision","Точность","İsabet","Akurasi","Precisão"],
+ "Speed":["Tempo","Velocidad","Snelheid","Velocità","Vitesse","Скорость","Hız","Kecepatan","Velocidade"],
+ "Penetration":["Durchdringung","Penetración","Penetratie","Penetrazione","Pénétration","Пробивание","Delme","Penetrasi","Penetração"],
+ "Class Codex":["Klassenkodex","Códice de clases","Klassencodex","Codex delle classi","Codex des classes","Кодекс классов","Sınıf Kodeksi","Kodeks Kelas","Códice de Classes"],
+ "Roles, damage scaling and builds":["Rollen, Schadensskalierung und Builds","Funciones, escalado de daño y builds","Rollen, schadeschaling en builds","Ruoli, scalatura dei danni e build","Rôles, échelle des dégâts et builds","Роли, рост урона и сборки","Roller, hasar ölçekleme ve yapılar","Peran, penskalaan damage, dan build","Funções, escala de dano e builds"],
+ "Compare all nine classes before you commit to one.":["Vergleiche alle neun Klassen, bevor du dich festlegst.","Compara las nueve clases antes de elegir.","Vergelijk alle negen klassen voordat je kiest.","Confronta tutte le nove classi prima di scegliere.","Comparez les neuf classes avant de choisir.","Сравните все девять классов перед выбором.","Birini seçmeden önce dokuz sınıfı karşılaştır.","Bandingkan kesembilan kelas sebelum memilih.","Compare as nove classes antes de escolher."],
+ "Your class":["Deine Klasse","Tu clase","Jouw klasse","La tua classe","Votre classe","Ваш класс","Senin sınıfın","Kelasmu","Sua classe"],
+ "Scaling":["Skalierung","Escalado","Schaling","Scalatura","Échelle","Рост","Ölçekleme","Skala","Escala"],
+ "Base stats":["Basiswerte","Atributos base","Basiswaarden","Statistiche base","Stats de base","Базовые параметры","Temel değerler","Stat dasar","Atributos base"],
+ "Role ratings":["Rollenwertung","Valoración por función","Rolbeoordeling","Valutazione dei ruoli","Notes par rôle","Оценка ролей","Rol puanları","Nilai peran","Avaliação por função"],
+ "What your damage scales with":["Womit dein Schaden skaliert","De qué depende tu daño","Waarmee je schade schaalt","Da cosa dipendono i tuoi danni","Ce qui augmente vos dégâts","От чего растёт урон","Hasarın neye göre ölçeklenir","Damage-mu bergantung pada","Do que seu dano depende"],
+ "Damage gained from +10%":["Schadensgewinn durch +10 %","Daño ganado con +10 %","Schadewinst door +10%","Danni ottenuti con +10%","Dégâts gagnés avec +10 %","Прирост урона от +10%","+%10 ile kazanılan hasar","Damage dari +10%","Dano ganho com +10%"],
+ "Only Attack raises your damage. Defense and HP keep you alive but add no damage.":["Nur Angriff erhöht deinen Schaden. Verteidigung und LP halten dich am Leben, bringen aber keinen Schaden.","Solo el Ataque aumenta tu daño. La Defensa y los PV te mantienen vivo, pero no añaden daño.","Alleen Aanval verhoogt je schade. Verdediging en HP houden je in leven, maar geven geen schade.","Solo l’Attacco aumenta i danni. Difesa e PV ti tengono in vita ma non aggiungono danni.","Seule l’Attaque augmente vos dégâts. La Défense et les PV vous gardent en vie sans ajouter de dégâts.","Урон повышает только атака. Защита и ОЗ помогают выжить, но урона не добавляют.","Hasarını yalnızca Saldırı artırır. Savunma ve Can seni hayatta tutar ama hasar eklemez.","Hanya Serangan yang menaikkan damage. Pertahanan dan HP menjagamu tetap hidup tanpa menambah damage.","Só o Ataque aumenta seu dano. Defesa e PV mantêm você vivo, mas não adicionam dano."],
+ "Attack, Defense and HP all add to your damage.":["Angriff, Verteidigung und LP erhöhen alle deinen Schaden.","El Ataque, la Defensa y los PV aumentan tu daño.","Aanval, Verdediging en HP verhogen allemaal je schade.","Attacco, Difesa e PV aumentano tutti i danni.","L’Attaque, la Défense et les PV augmentent tous vos dégâts.","Атака, защита и ОЗ — всё это повышает урон.","Saldırı, Savunma ve Can’ın hepsi hasarını artırır.","Serangan, Pertahanan, dan HP semuanya menambah damage.","Ataque, Defesa e PV aumentam seu dano."],
+ "Gear conversion":["Umwandlung von Ausrüstung","Conversión de equipo","Omzetting van uitrusting","Conversione dell’equipaggiamento","Conversion de l’équipement","Преобразование снаряжения","Ekipman dönüşümü","Konversi perlengkapan","Conversão de equipamento"],
+ "{percent}% of the Defense on your gear is turned into Attack.":["{percent} % der Verteidigung deiner Ausrüstung werden zu Angriff.","El {percent} % de la Defensa de tu equipo se convierte en Ataque.","{percent}% van de Verdediging op je uitrusting wordt Aanval.","Il {percent}% della Difesa del tuo equipaggiamento diventa Attacco.","{percent} % de la Défense de votre équipement devient de l’Attaque.","{percent}% защиты снаряжения превращается в атаку.","Ekipmanındaki Savunmanın %{percent} kadarı Saldırıya dönüşür.","{percent}% Pertahanan pada perlengkapanmu diubah menjadi Serangan.","{percent}% da Defesa do seu equipamento vira Ataque."],
+ "{percent}% of the Attack on your gear is turned into Defense.":["{percent} % des Angriffs deiner Ausrüstung werden zu Verteidigung.","El {percent} % del Ataque de tu equipo se convierte en Defensa.","{percent}% van de Aanval op je uitrusting wordt Verdediging.","Il {percent}% dell’Attacco del tuo equipaggiamento diventa Difesa.","{percent} % de l’Attaque de votre équipement devient de la Défense.","{percent}% атаки снаряжения превращается в защиту.","Ekipmanındaki Saldırının %{percent} kadarı Savunmaya dönüşür.","{percent}% Serangan pada perlengkapanmu diubah menjadi Pertahanan.","{percent}% do Ataque do seu equipamento vira Defesa."],
+ "Your gear keeps its Attack and Defense as shown.":["Angriff und Verteidigung deiner Ausrüstung bleiben wie angezeigt.","El Ataque y la Defensa de tu equipo se mantienen tal como se muestran.","Aanval en Verdediging van je uitrusting blijven zoals getoond.","Attacco e Difesa dell’equipaggiamento restano come indicati.","L’Attaque et la Défense de votre équipement restent telles qu’affichées.","Атака и защита снаряжения остаются как указано.","Ekipmanının Saldırı ve Savunması gösterildiği gibi kalır.","Serangan dan Pertahanan perlengkapanmu tetap seperti yang tertera.","O Ataque e a Defesa do seu equipamento ficam como mostrados."],
+ "Ability Power, critical hits and other bonuses apply on top.":["Fähigkeitsstärke, kritische Treffer und andere Boni kommen hinzu.","El poder de habilidad, los críticos y otras bonificaciones se suman aparte.","Vaardigheidskracht, kritieke treffers en andere bonussen komen erbovenop.","Potere delle abilità, colpi critici e altri bonus si aggiungono.","La puissance des capacités, les critiques et les autres bonus s’ajoutent.","Сила умений, критические удары и другие бонусы действуют сверх этого.","Yetenek Gücü, kritik vuruşlar ve diğer bonuslar bunun üzerine eklenir.","Kekuatan Kemampuan, serangan kritis, dan bonus lain ditambahkan di atasnya.","Poder de Habilidade, acertos críticos e outros bônus se somam a isso."],
+ "Specializations":["Spezialisierungen","Especializaciones","Specialisaties","Specializzazioni","Spécialisations","Специализации","Uzmanlıklar","Spesialisasi","Especializações"],
+ "Suggested builds":["Empfohlene Builds","Builds sugeridas","Voorgestelde builds","Build suggerite","Builds conseillés","Рекомендуемые сборки","Önerilen yapılar","Build yang disarankan","Builds sugeridas"],
+ "Recommended":["Empfohlen","Recomendada","Aanbevolen","Consigliata","Recommandé","Рекомендуется","Önerilen","Disarankan","Recomendada"],
+ "Set stats":["Setwerte","Atributos de conjunto","Setwaarden","Statistiche del set","Stats d’ensemble","Параметры комплекта","Set değerleri","Stat set","Atributos de conjunto"],
+ "Bonus rolls":["Bonuswerte","Atributos extra","Bonuswaarden","Statistiche bonus","Stats bonus","Бонусные параметры","Bonus değerler","Stat bonus","Atributos bônus"],
+ "Keystone gem":["Schlüsselstein","Gema clave","Sleutelsteen","Gemma chiave","Gemme clé","Ключевой самоцвет","Anahtar taş","Permata kunci","Gema principal"],
+ "Skills to use":["Fähigkeiten","Habilidades","Vaardigheden","Abilità","Compétences","Умения","Yetenekler","Kemampuan","Habilidades"],
+ "Equipment":["Ausrüstung","Equipo","Uitrusting","Equipaggiamento","Équipement","Снаряжение","Ekipman","Perlengkapan","Equipamento"],
+ "Weapon":["Waffe","Arma","Wapen","Arma","Arme","Оружие","Silah","Senjata","Arma"],
+ "Armor type":["Rüstungsart","Tipo de armadura","Type pantser","Tipo di armatura","Type d’armure","Тип брони","Zırh türü","Jenis zirah","Tipo de armadura"],
+ "All skills":["Alle Fähigkeiten","Todas las habilidades","Alle vaardigheden","Tutte le abilità","Toutes les compétences","Все умения","Tüm yetenekler","Semua kemampuan","Todas as habilidades"],
+ "Resource":["Ressource","Recurso","Hulpbron","Risorsa","Ressource","Ресурс","Kaynak","Sumber daya","Recurso"],
+} as const;
+export type ClassCodexKey=keyof typeof CLASS_CODEX_ROWS;
+export function classCodexText(language:Language,key:ClassCodexKey,params:TranslationParams={}):string{
+ const index=LANGUAGES.indexOf(language);
+ return interpolateTranslation(index<0?key:CLASS_CODEX_ROWS[key][index]??key,params);
+}

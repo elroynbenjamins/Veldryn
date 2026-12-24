@@ -163,6 +163,8 @@ import {CollectionsScreen} from './src/screens/CollectionsScreen';
 import {ResourceCodexScreen} from './src/screens/ResourceCodexScreen';
 import {SkillGuideScreen} from './src/screens/SkillGuideScreen';
 import {skillGuideUi} from './src/i18n/skill-guide-ui';
+import {ClassCodexScreen} from './src/screens/ClassCodexScreen';
+import {classCodexText} from './src/i18n/class-codex';
 import {ProfileScreen} from './src/screens/ProfileScreen';
 import {ProfileCustomizeScreen} from './src/screens/ProfileCustomizeScreen';
 import {ProfileDiscardChangesModal} from './src/components/ProfileDiscardChangesModal';
@@ -233,7 +235,7 @@ import {TutorialHighlightProvider} from './src/components/TutorialBeacon';
 import {completeFirstSessionTutorialStep,loadFirstSessionTutorialCompleted} from './src/storage/first-session-tutorial';
 import {eventAnnouncementStore} from './src/storage/event-announcement';
 
-type Tab=QuickNavDestination|LiveModeTab|'Recruitment'|'NewUnlocks'|'Activity'|'DailySupplies'|'AccountBonuses'|'RewardsInbox'|'MasteryHall'|'AdventurersJournal'|'Bestiary'|'WorldMilestones'|'Arena'|'Rankings'|'Collections'|'ResourceCodex'|'SkillGuide'|'Profile'|'ProfileCustomize'|'Combat'|'Coop'|'Store'|'Roadmap'|'PatchNotes'|'ForgeV2'|'CombatBuilds'|'LoadoutManager'|FeatureHubPreviewRoute;
+type Tab=QuickNavDestination|LiveModeTab|'Recruitment'|'NewUnlocks'|'Activity'|'DailySupplies'|'AccountBonuses'|'RewardsInbox'|'MasteryHall'|'AdventurersJournal'|'Bestiary'|'WorldMilestones'|'Arena'|'Rankings'|'Collections'|'ResourceCodex'|'SkillGuide'|'ClassCodex'|'Profile'|'ProfileCustomize'|'Combat'|'Coop'|'Store'|'Roadmap'|'PatchNotes'|'ForgeV2'|'CombatBuilds'|'LoadoutManager'|FeatureHubPreviewRoute;
 /** Modes the server opens per account; see src/core/live-modes.ts. */
 type LiveModeTab='WorldBoss'|'PlayerMarket';
 const LIVE_MODE_TABS:Record<LiveMode,LiveModeTab>={world_boss:'WorldBoss',player_market:'PlayerMarket'};
@@ -256,6 +258,7 @@ function tabLabel(language:Language,tab:Tab):string{
      case 'ResourceCodex':return appText(language,'Codex');
      case 'Forge':return appText(language,'Forge');case 'Pets':return appText(language,'Pets');
      case 'SkillGuide':return skillGuideUi(language,'Skill Guide');
+     case 'ClassCodex':return classCodexText(language,'Class Codex');
     case 'Profile':return appText(language,'Profile');
     case 'ProfileCustomize':return appText(language,'Customize Profile');case 'NewUnlocks':return appText(language,'New Unlocks');
     default:return tab;
@@ -1493,6 +1496,7 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     {RANKINGS_RELEASED&&tab==='Rankings'&&<RankingsScreen initialGroup={rankingsGroup} lockedGroups={lockedRankingGroupReasons}/>}
     {(tab==='Collections'||tab==='Pets')&&<CollectionsScreen key={tab} initialCategory={tab==='Pets'?'pet':'profile_icon'} state={state} onChange={candidate=>void commit(candidate)}/>}
      {tab==='ResourceCodex'&&<ResourceCodexScreen state={state} onNavigateSource={openWorkingTowardDestination} onOpenCompanions={()=>setTab('Companions')}/>}
+     {tab==='ClassCodex'&&<ClassCodexScreen currentClassId={state.character!.classId}/>}
      {tab==='SkillGuide'&&<SkillGuideScreen state={state} onClose={()=>setTab('More')} onOpenSkill={id=>{if(id==='exploration'&&openScoutingSkill())return;if(id==='companion'){setTab('Companions');return;}setSelectedSkill(id);setSkillsMode(id==='faith'?'faith':['mining','woodcutting','fishing','herbalism','exploration'].includes(id)?'gathering':'crafting');setTab('Skills');}} onOpenCombat={()=>setTab('Combat')} onOpenMastery={()=>{setSelectedSkill('companion-mastery');setSkillsMode('gathering');setTab('Skills');}}/>}
     {tab==='Profile'&&<ProfileScreen state={state} onNavigate={destination=>{if(destination==='Customize'){setProfileCustomizeSection('Look');setTab('ProfileCustomize');return;}setTab(destination)}}/>}
     {tab==='ProfileCustomize'&&<ProfileCustomizeScreen onEquipUltraLuxe={online.equipUltraLuxeFullSet} onUndoUltraLuxe={online.undoUltraLuxeFullSet} key={profileAttentionScope} state={state} initialSection={profileCustomizeSection} onChange={commit} onSaveNameStyle={saveNameStyle} onNavigateSource={destination=>setTab(destination)} onDirtyChange={setProfileCustomizeDirty}/>}

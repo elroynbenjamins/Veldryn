@@ -2,7 +2,7 @@
 // Regenerate with: node tools/build-apple-edge.mjs
 // Server-only Apple API adapter. No route registration or credentials in source.
 import {AppStoreServerAPIClient,Environment} from '@apple/app-store-server-library';
-import {APPLE_BUNDLE_ID} from '../apple-commerce-policy.mjs';
+import {APPLE_BUNDLE_ID,isAppleSupporterProduct} from '../apple-commerce-policy.mjs';
 import {reconcileAppleSupporter} from '../apple-supporter-lifecycle.mjs';
 import {appleDeploymentEnvironments,appleDeploymentKnown} from '../apple-deployment.mjs';
 const tid=x=>typeof x==='string'&&/^[0-9]{1,32}$/.test(x);
@@ -84,7 +84,7 @@ export function createAppleProviderAdapter({config,client,clients,verifier,alloc
   async getVerifiedSubscriptionEvidence(current,owner){
    requireStage(config);
    if(config.supporterConfirmed!==true)fail('supporter_not_ready');
-   if(!ownerValid(owner)||current?.store!=='apple'||!byEnvironment[current.environment]||current.productId!=='Supporter'||current.canonicalId!=='supporter_monthly'||!tid(current.transactionId)||!tid(current.originalTransactionId)||current.appAccountToken!==owner.expectedAppAccountToken.toLowerCase())fail('subscription_binding');
+   if(!ownerValid(owner)||current?.store!=='apple'||!byEnvironment[current.environment]||!isAppleSupporterProduct(current.productId)||current.canonicalId!=='supporter_monthly'||!tid(current.transactionId)||!tid(current.originalTransactionId)||current.appAccountToken!==owner.expectedAppAccountToken.toLowerCase())fail('subscription_binding');
    const binding=Object.freeze({accountId:owner.accountId.toLowerCase(),sessionId:owner.sessionId.toLowerCase(),appAccountToken:owner.expectedAppAccountToken.toLowerCase(),originalTransactionId:current.originalTransactionId});
    const requestSequence=await allocateSequence(binding);
    if(!Number.isSafeInteger(requestSequence)||requestSequence<=0)fail('sequence_unavailable');

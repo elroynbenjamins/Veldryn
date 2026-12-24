@@ -2,6 +2,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,type ScrollViewInstance} from 'react-native';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {progressionText} from '../i18n/progression';
+import {worldNudgeText} from '../i18n/world-nudge';
 import type {GameState} from '../core/types';
 import {currentRegionId} from '../core/combat-region';
 import {SUNSCAR_CHAPTER_IDS,FROSTMARCH_CHAPTER_IDS} from '../content/world-chapters';
@@ -72,7 +73,7 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDung
         state={state} currentRegionId={currentId} goalRegionId={goalRegionId}
         onTravel={onTravel} onOpenCombat={onOpenCombat} onOpenSkills={onOpenSkills} onOpenDungeon={onOpenDungeon}
       >
-      {regionNudge?<View style={s.nudgeBanner}><Text style={s.nudgeBannerText}>{regionNudge.message}</Text></View>:null}
+      {regionNudge?<View style={s.nudgeBanner}><Text style={s.nudgeBannerText}>{worldNudgeText(language,regionNudge)}</Text></View>:null}
       {extraContent?<View style={[s.extraWrap,{borderColor:storyAccent}]}>
         <Pressable accessibilityRole="button" accessibilityState={{expanded:expandedProgress}}
           onPress={()=>setExpandedProgress(open=>!open)} style={({pressed})=>[s.extraToggle,pressed&&s.pressed]}>
@@ -103,7 +104,7 @@ function makeStyles(C:ThemeColors){
     extraChevron:{fontSize:20,color:C.muted},
     extraContent:{gap:9,padding:spacing.sm,borderTopWidth:1,borderTopColor:C.line},
     pressed:{opacity:.7},
-    nudgeBanner:{backgroundColor:C.panel,borderWidth:1,borderColor:'#2a4a5c',borderRadius:radii.md,padding:spacing.sm},
-    nudgeBannerText:{fontSize:11,lineHeight:16,color:'#7eb8d8'},
+    nudgeBanner:{backgroundColor:C.infoSurface,borderWidth:1,borderColor:C.info,borderRadius:radii.md,padding:spacing.sm},
+    nudgeBannerText:{fontSize:12,lineHeight:17,color:C.text},
   });
 }

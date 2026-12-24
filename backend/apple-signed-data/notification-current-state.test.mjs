@@ -128,3 +128,11 @@ test('production or missing trusted verifier APIs cannot create a provider probe
   }),/APPLE_CURRENT_STATE_DISABLED/);
  }
 });
+test('multi-month Supporter renewals are read like monthly ones, but plans never mix',async()=>{
+ for(const productId of ['SupporterQuarterly','SupporterSemiAnnual']){
+  const x=fixture();x.state.event.productId=productId;x.state.current.productId=productId;x.state.renewal.productId=productId;
+  assert.equal((await x.create().inspect(task,owner)).productId,productId);
+  x.state.renewal.productId='Supporter';
+  await assert.rejects(x.create().inspect(task,owner));
+ }
+});

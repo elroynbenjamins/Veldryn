@@ -79,6 +79,7 @@ export const germanDungeonShopCopy:Readonly<Record<string,string>>={
  'Confirm purchase · {marks} Marks':'Kauf bestätigen · {marks} Marken',
  'Buy 1 · {marks}':'1 kaufen · {marks}',
  'Buy All ({count}) · {marks}':'Alle kaufen ({count}) · {marks}',
+ 'Buy {count} · {marks}':'{count} kaufen · {marks}',
  '{count} purchases confirmed. Refresh to view your balance and rewards.':'{count} Käufe bestätigt. Aktualisiere den Shop, um dein Guthaben und deine Belohnungen zu sehen.',
  'Not enough Expedition Marks.':'Nicht genügend Expeditionsmarken.',
  'No offers in this category yet.':'In dieser Kategorie gibt es noch keine Angebote.',

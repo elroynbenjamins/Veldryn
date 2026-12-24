@@ -11,6 +11,7 @@ import {mobileGemItemIdV1} from '../content/gems-v1';
 import {GEM_TRANSITION_ENABLED_V2} from '../content/gem-transition-v2';
 import {itemDef} from '../content/items';
 import {SectionGuide} from './SectionGuide';
+import {formatLocalizedNumber} from '../i18n/translator';
 import {gemPouchText} from '../i18n/gem-pouch-ui';
 import {upgradeGuideText} from '../i18n/upgrade-guide';
 import {ConfirmModal} from './ConfirmModal';
@@ -62,20 +63,20 @@ export function EnchantingRefineryPanel({state,onCommand}:{state:GameState;onCom
    {mergeRows.length===0?<View style={s.empty}><Text style={s.emptyTitle}>{gp("No mergeable gems owned")}</Text><Text style={s.copy}>{gp("Refine gems first, then collect 3 of the same family and grade to merge them into a higher grade.")}</Text></View>:mergeRows.slice(0,8).map(row=>{
     const r=row.recipe,pace=professionActionPace(state,r,'forge'),owned=combinedGemQuantityV1(state,mobileGemItemIdV1(r.familyId,r.fromGrade));
     const reagents=r.inputs.slice(1).map(input=>input.quantity+'× '+itemDef(input.itemId).name).join(' · ');
-    const reason=!row.recipeReady?gt("Recipe locked"):!row.skillReady?`Enchanting Lv ${r.level}`:!row.goldReady?`${r.gold.toLocaleString()} Gold`:!row.inputReady?gp("Missing gems/reagents"):gt("Ready");
+    const reason=!row.recipeReady?gt("Recipe locked"):!row.skillReady?gp("Enchanting Lv {level} required",{level:r.level}):!row.goldReady?gp("{gold} Gold needed",{gold:formatLocalizedNumber(language,r.gold)}):!row.inputReady?gp("Missing gems/reagents"):gt("Ready");
     const max=row.ready?gemBatchCapacity(state,r.id,'combine',Date.now()):0,qty=Math.max(1,Math.min(mergeQtys[r.id]??1,max));
     return <View key={r.id} style={[s.row,row.ready&&s.readyRow]}>
       <GemArtwork itemId={r.output.itemId} size={46} framed={false}/>
       <View style={s.flex}><View style={s.rowHead}><Text style={s.name}>{r.name}</Text><Text style={row.ready?s.ready:s.blocked}>{row.ready?gt("Ready").toLocaleUpperCase(language):gt("Blocked").toLocaleUpperCase(language)}</Text></View>
-        <Text style={s.meta}>Refined owned ×{owned} · G{r.fromGrade} → G{r.toGrade} · {r.successChancePercent}% success · +{Math.floor(pace.xpPerAction+1e-9).toLocaleString()} XP · {duration(pace.cycleSeconds)}</Text>
-        <View style={s.costLine}><Text style={s.reagents}>3× gems{reagents?' · '+reagents:''}</Text><GoldIcon size={13}/><Text style={s.reagents}>{r.gold.toLocaleString()}</Text></View>
+        <Text style={s.meta}>{gp("Refined owned ×{owned} · G{from} → G{to} · {chance}% success · +{xp} XP",{owned,from:r.fromGrade,to:r.toGrade,chance:r.successChancePercent,xp:formatLocalizedNumber(language,Math.floor(pace.xpPerAction+1e-9))})} · {duration(pace.cycleSeconds)}</Text>
+        <View style={s.costLine}><Text style={s.reagents}>{gp("{count}× gems",{count:3})}{reagents?' · '+reagents:''}</Text><GoldIcon size={13}/><Text style={s.reagents}>{r.gold.toLocaleString()}</Text></View>
         {max>1?<View style={s.qtyRow}><QuantityStepper value={qty} max={max} onChange={val=>setMergeQty(r.id,val)} disabled={!row.ready}/>
-        {qty>1?<View style={s.costLine}><Text style={s.reagents}>{(3*qty)}× gems{reagents?' · '+r.inputs.slice(1).map(input=>(input.quantity*qty)+'× '+itemDef(input.itemId).name).join(' · '):''}</Text><GoldIcon size={13}/><Text style={s.reagents}>{(r.gold*qty).toLocaleString()}</Text></View>:null}</View>:null}
+        {qty>1?<View style={s.costLine}><Text style={s.reagents}>{gp("{count}× gems",{count:3*qty})}{reagents?' · '+r.inputs.slice(1).map(input=>(input.quantity*qty)+'× '+itemDef(input.itemId).name).join(' · '):''}</Text><GoldIcon size={13}/><Text style={s.reagents}>{(r.gold*qty).toLocaleString()}</Text></View>:null}</View>:null}
       </View>
       <View style={s.action}><GameButton compact title={row.ready?(qty>1?gp("Merge")+' ×'+qty:gp("Merge 3 gems")):reason} disabled={!row.ready} onPress={()=>{const q=qty;setMergeQty(r.id,1);setPendingCombine({familyId:r.familyId,grade:r.fromGrade,quantity:q})}}/></View>
     </View>;
    })}
-   {mergeRows.length>8?<Text style={s.more}>+{mergeRows.length-8} more mergeable gem stacks available.</Text>:null}
+   {mergeRows.length>8?<Text style={s.more}>{gp("+{count} more mergeable gem stacks available.",{count:mergeRows.length-8})}</Text>:null}
   </View>
   <ConfirmModal visible={!!pendingCombine} title={pendingCombine&&pendingCombine.quantity>1?gp("Merge gems")+' ×'+pendingCombine.quantity+'?':gp("Merge gems?")} message={combineRecipe?upgradeGuideText(language,pendingCombine&&pendingCombine.quantity>1?'Queue {count} merge jobs. Reserve {materials} and {gold} Gold total for a chance to produce {count}× {result}.':'Reserve {materials} and {gold} Gold for a chance to produce 1× {result} in the Forge queue.',{count:pendingCombine?.quantity??1,materials:combineRecipe.inputs.map(input=>((input.quantity*(pendingCombine?.quantity??1)))+'× '+itemDef(input.itemId).name).join(', '),gold:(combineRecipe.gold*(pendingCombine?.quantity??1)).toLocaleString(),result:itemDef(combineRecipe.output.itemId).name})+'\n'+upgradeGuideText(language,'Merge success: {chance}% · Failure: 1 gem lost, 2 returned. Gold and reagents spent.',{chance:combineRecipe.successChancePercent})+'\n'+upgradeGuideText(language,'Merge outcome is rolled when you claim the finished Forge job.')+'\n'+gp('+{xp} Enchanting XP on claim',{xp:pendingCombineXp.toLocaleString()}):''} confirmLabel={pendingCombine&&pendingCombine.quantity>1?gt("Start")+' '+pendingCombine.quantity+' merges':gp("Start merge")} reduceMotion={state.settings.reduceMotion} onConfirm={()=>{const pending=pendingCombine;setPendingCombine(null);if(pending)void onCommand({type:'gem_combine',args:{familyId:pending.familyId,grade:pending.grade,quantity:pending.quantity}})}} onCancel={()=>setPendingCombine(null)}/>
   <View style={s.researchBlock}><Text style={s.eyebrow}>EFFECT GEM RESEARCH · LV {GEM_RESEARCH_V1.level}</Text><Text style={s.copy}>{gt("Found an Effect Gem family but missed its recipe drop? Study one unrefined copy to permanently discover that family’s combine recipe.")}</Text>

@@ -142,3 +142,11 @@ test('production asks the App Store per environment and binds each answer to the
  await assert.rejects(strict.getTransactionInfo('101','Sandbox'),/provider_environment/);
  await assert.rejects(strict.getVerifiedSubscriptionEvidence(tx,owner),/subscription_binding/);
 });
+test('multi-month Supporter plans return verified evidence like the monthly plan',async()=>{
+ for(const productId of ['SupporterQuarterly','SupporterSemiAnnual']){
+  const {d}=setup(),plan={...tx,productId};
+  d.verifier={transaction:async()=>plan,renewal:async()=>({...renewal,productId,autoRenewProductId:productId})};
+  const evidence=await createAppleProviderAdapter(d).getVerifiedSubscriptionEvidence(plan,owner);
+  assert.equal(evidence.transaction.productId,productId);
+ }
+});

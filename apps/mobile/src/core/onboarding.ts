@@ -90,7 +90,13 @@ const REGION_TRANSITION_ROUTES=EXPLORATION_ROUTES
  .sort((a,b)=>a.requiredLevel-b.requiredLevel);
 
 /** Contextual nudges: surface a guide topic the player may have missed. */
-export type ContextualNudge={guideId:GameGuideId;message:string};
+/** `message` is the English text; `source` and `params` let the UI translate it. */
+export type ContextualNudge={guideId:GameGuideId;message:string;source?:string;params?:Record<string,string|number>};
+export const REGION_TRAIN_NUDGE='Train Exploration to level {level} to scout {zone}. Practice mapped routes for quick XP.';
+export const REGION_READY_NUDGE='{zone} is ready to scout. Send a companion to {route} in Exploration to discover what awaits.';
+function regionNudge(source:string,params:Record<string,string|number>):ContextualNudge{
+ return {guideId:'exploration',source,params,message:source.replace(/\{(\w+)\}/g,(_,key:string)=>String(params[key]))};
+}
 export interface ContextualNudgeHost extends OnboardingGuideHost{
  gemPouchSize?:number;faithLevel?:number;companionCount?:number;dungeonClears?:number;
  lastLoginDaysAgo?:number;
@@ -119,9 +125,9 @@ export function contextualNudges(state:ContextualNudgeHost):ContextualNudge[]{
   if(lv<route.requiredLevel)break;
   if(discovered.has(route.id))continue;
   if(expLv<route.requiredExplorationLevel){
-   nudges.push({guideId:'exploration',message:'Train Exploration to level '+route.requiredExplorationLevel+' to scout '+route.zoneName+'. Practice mapped routes for quick XP.'});
+   nudges.push(regionNudge(REGION_TRAIN_NUDGE,{level:route.requiredExplorationLevel,zone:route.zoneName}));
   }else{
-   nudges.push({guideId:'exploration',message:route.zoneName+' is ready to scout. Send a companion to '+route.routeName+' in Exploration to discover what awaits.'});
+   nudges.push(regionNudge(REGION_READY_NUDGE,{zone:route.zoneName,route:route.routeName}));
   }
   break;
  }

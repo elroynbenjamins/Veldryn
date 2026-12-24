@@ -1416,4 +1416,12 @@ export const ID_ROWS_7:Readonly<Record<string,string>>={
   "Permanent research project that expands advanced decree/research options.": "Proyek riset permanen yang memperluas opsi dekrit/riset lanjutan.",
   "Forge the War Standards": "Tempa Panji Perang",
   "Permanent guild-war preparation project. Safe to leave disabled until Guild War is implemented.": "Proyek persiapan perang Guild permanen. Aman dibiarkan nonaktif sampai Guild War diterapkan.",
+  "{gold} Gold needed": "Perlu {gold} Gold",
+  "{count}× gems": "{count}× permata",
+  "Refined owned ×{owned} · G{from} → G{to} · {chance}% success · +{xp} XP": "Dimurnikan dimiliki ×{owned} · G{from} → G{to} · peluang berhasil {chance}% · +{xp} XP",
+  "+{count} more mergeable gem stacks available.": "+{count} tumpukan permata lain bisa digabungkan.",
+  "{role} only": "Hanya {role}",
+  "Companion scouting discovers routes and encounters while you train other skills.": "Pengintaian Rekan menemukan rute dan pertemuan saat kamu melatih keterampilan lain.",
+  "Train Exploration to level {level} to scout {zone}. Practice mapped routes for quick XP.": "Latih Penjelajahan ke level {level} untuk mengintai {zone}. Ulangi rute yang sudah dipetakan untuk XP cepat.",
+  "{zone} is ready to scout. Send a companion to {route} in Exploration to discover what awaits.": "{zone} siap diintai. Kirim Rekan ke {route} lewat Penjelajahan untuk melihat apa yang menanti.",
 };

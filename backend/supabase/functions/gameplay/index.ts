@@ -62820,6 +62820,53 @@ function applyCorePetCombatDrops(state, monsterId, kills, seedBase, roll, boostW
   return applyPetIds(state, ids2, monsterId);
 }
 
+// ../apps/mobile/src/core/stop-time-search.ts
+var eventMillisecond = (atMs) => Math.ceil(atMs - 1e-3);
+function findFirstStop(input) {
+  let low = input.low.atMs, below = input.low.probe, high = input.high.atMs, final = input.high.probe;
+  const probe = (atMs) => {
+    const result = input.evaluate(atMs);
+    if (result.stops) {
+      high = atMs;
+      final = result;
+    } else {
+      low = atMs;
+      below = result;
+    }
+  };
+  for (const hint of [...input.hintsMs ?? []].filter(Number.isFinite).map(eventMillisecond).sort((a, b) => a - b)) {
+    if (high - low <= 1) break;
+    if (hint <= low || hint > high) continue;
+    if (hint < high) probe(hint);
+    if (high === hint && high - low > 1) probe(hint - 1);
+    else if (low === hint && high - low > 1) probe(hint + 1);
+  }
+  let source, events = [], guess = true, edgeTried = false;
+  while (high - low > 1) {
+    if (source !== final) {
+      source = final;
+      events = [...new Set((final.eventTimesMs ?? []).map(eventMillisecond))].sort((a, b) => a - b);
+    }
+    events = events.filter((atMs) => atMs > low && atMs < high);
+    if (events.length) {
+      const count = events.length, from = below.progress, to = final.progress;
+      let index = count >> 1;
+      if (guess && from && to && to.value > from.value) {
+        const share = (to.target - from.value) / (to.value - from.value);
+        if (Number.isFinite(share)) index = Math.max(0, Math.min(count - 1, Math.floor(share * count)));
+      }
+      const lowBefore = low;
+      probe(events[index]);
+      const left = low > lowBefore ? count - index - 1 : index;
+      guess = !guess || left * 2 <= count;
+    } else if (!edgeTried) {
+      edgeTried = true;
+      probe(high - 1);
+    } else probe(low + Math.floor((high - low) / 2));
+  }
+  return { stopAtMs: high, final, beforeMs: low, before: below };
+}
+
 // ../apps/mobile/src/core/idle-rules-v40.ts
 var MAX_IDLE_RULE_SETS = 5;
 function reached(c, ctx) {
@@ -64528,7 +64575,7 @@ function simulateGuardHuntSessionReviewV2(state, nowMs, previous) {
   }
   const elapsed = (end - activity.lastClaimAtMs) / 1e3;
   const foodConsumedById = Object.entries(s.foodSpent).map(([itemId, quantity2]) => ({ itemId, quantity: quantity2 }));
-  const sim = { kills: s.completed.length, completed: s.completed, championKills: s.completed.filter((x) => x.champion).length, foodConsumed: foodConsumedById.reduce((n, x) => n + x.quantity, 0), foodConsumedById, endHp: s.hp, enemyHp: s.enemyHp, stoppedReason: s.stoppedReason, qualifyingActivitySeconds: (s.wallMs - activity.lastClaimAtMs) / 1e3, nextProgressFraction: 0, preparationEncounters: s.preparationEncounters, retaliationHistory: void 0, nativeDefenseCheckpoint: void 0, nativeSustenanceCheckpoint: void 0, nativeSupportCheckpoint: void 0, supportReady: void 0, timedSupport: void 0, lastHit: void 0, lastSkillEffect: void 0, lastSkillEffects: [] };
+  const sim = { kills: s.completed.length, completed: s.completed, mealsAtMs: [], championKills: s.completed.filter((x) => x.champion).length, foodConsumed: foodConsumedById.reduce((n, x) => n + x.quantity, 0), foodConsumedById, endHp: s.hp, enemyHp: s.enemyHp, stoppedReason: s.stoppedReason, qualifyingActivitySeconds: (s.wallMs - activity.lastClaimAtMs) / 1e3, nextProgressFraction: 0, preparationEncounters: s.preparationEncounters, retaliationHistory: void 0, nativeDefenseCheckpoint: void 0, nativeSustenanceCheckpoint: void 0, nativeSupportCheckpoint: void 0, supportReady: void 0, timedSupport: void 0, lastHit: void 0, lastSkillEffect: void 0, lastSkillEffects: [] };
   return { receipt: s, events, sim, elapsed: Math.floor(elapsed), monster: m };
 }
 function previewGuardHuntSessionReviewV2(state, nowMs, previous) {
@@ -64738,7 +64785,7 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now(), observe,
   const foodOrder = autoEatFoodOrder(c).map((id2) => ({ id: id2, heal: itemDef(id2).heal ?? 0 })), threshold = Math.max(10, Math.min(90, state.settings.autoEatThresholdPct)) / 100;
   const foodLeft = new Map(foodOrder.map((row) => [row.id, stackQty2(state.inventory.stacks, row.id)])), foodSpent = /* @__PURE__ */ new Map();
   let foodConsumed = 0, hp = Math.min(c.currentHp ?? prepared.stats.hp, prepared.stats.hp), championKills = 0, stoppedReason = "", preparationEncounters = 0, qualifyingActivitySeconds = elapsed;
-  const completed = [];
+  const completed = [], mealsAtMs = [];
   let activeEncounterIndex = 0, enemyHp = activity?.combatEnemyHp;
   const observationEncounter = () => (activity.sessionKills ?? 0) + activeEncounterIndex;
   let observationAction = observationActionOffset;
@@ -64864,7 +64911,7 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now(), observe,
     enemyHp = huntEnemyHpAt(prepared.m.hp, hitsFor(firstPrepared ? prepared : plain, 0, champion, void 0, firstPrepared), activity?.progressFraction ?? 0);
   }
   enemyHp = Math.max(0, Math.min(prepared.m.hp, enemyHp));
-  if (hp <= 1) return { kills: 0, completed, championKills: 0, foodConsumed: 0, foodConsumedById: [], endHp: 1, enemyHp, stoppedReason: "Too injured", qualifyingActivitySeconds: 0, nextProgressFraction: 0, preparationEncounters: 0, retaliationHistory: retaliationEnabled ? [] : void 0, nativeDefenseCheckpoint: nativeDefense ? defenseGems.checkpoint() : void 0, nativeSustenanceCheckpoint: nativeSustenance ? sustainGem.checkpoint() : void 0, nativeSupportCheckpoint: nativeSupport ? supportGem.checkpoint() : void 0, supportReady, timedSupport, lastHit, lastSkillEffect, lastSkillEffects };
+  if (hp <= 1) return { kills: 0, completed, mealsAtMs, championKills: 0, foodConsumed: 0, foodConsumedById: [], endHp: 1, enemyHp, stoppedReason: "Too injured", qualifyingActivitySeconds: 0, nextProgressFraction: 0, preparationEncounters: 0, retaliationHistory: retaliationEnabled ? [] : void 0, nativeDefenseCheckpoint: nativeDefense ? defenseGems.checkpoint() : void 0, nativeSustenanceCheckpoint: nativeSustenance ? sustainGem.checkpoint() : void 0, nativeSupportCheckpoint: nativeSupport ? supportGem.checkpoint() : void 0, supportReady, timedSupport, lastHit, lastSkillEffect, lastSkillEffects };
   for (const segment of timeline.segments) {
     const authored = runtimeFor(segment.encounterIndex, segment.prepared);
     const runtime = { ...authored, killCycleSeconds: segment.cycleSeconds };
@@ -65078,6 +65125,7 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now(), observe,
           foodLeft.set(nextFood.id, (foodLeft.get(nextFood.id) ?? 0) - 1);
           foodSpent.set(nextFood.id, (foodSpent.get(nextFood.id) ?? 0) + 1);
           foodConsumed++;
+          mealsAtMs.push(hitAtMs);
         }
       }
       if (hit.actor !== "fatigue") lastHit = { atMs: hitAtMs, actor: hit.actor, damage: hit.damage + appliedTalentDamage, critical: hit.critical, ...hit.missed ? { missed: true } : {} };
@@ -65121,9 +65169,9 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now(), observe,
       }
     }
   }
-  return { kills: completed.length, completed, championKills, foodConsumed, foodConsumedById: [...foodSpent].map(([itemId, quantity2]) => ({ itemId, quantity: quantity2 })), endHp: hp, enemyHp, stoppedReason, qualifyingActivitySeconds, nextProgressFraction: stoppedReason ? 0 : timeline.nextProgressFraction, preparationEncounters, retaliationHistory: retaliationEnabled || hasRefresh && completed.length > 0 ? retaliationHistory : void 0, nativeDefenseCheckpoint: nativeDefense ? defenseGems.checkpoint() : void 0, nativeSustenanceCheckpoint: nativeSustenance ? sustainGem.checkpoint() : void 0, nativeSupportCheckpoint: nativeSupport ? supportGem.checkpoint() : void 0, supportReady, timedSupport, lastHit, lastSkillEffect, lastSkillEffects };
+  return { kills: completed.length, completed, mealsAtMs, championKills, foodConsumed, foodConsumedById: [...foodSpent].map(([itemId, quantity2]) => ({ itemId, quantity: quantity2 })), endHp: hp, enemyHp, stoppedReason, qualifyingActivitySeconds, nextProgressFraction: stoppedReason ? 0 : timeline.nextProgressFraction, preparationEncounters, retaliationHistory: retaliationEnabled || hasRefresh && completed.length > 0 ? retaliationHistory : void 0, nativeDefenseCheckpoint: nativeDefense ? defenseGems.checkpoint() : void 0, nativeSustenanceCheckpoint: nativeSustenance ? sustainGem.checkpoint() : void 0, nativeSupportCheckpoint: nativeSupport ? supportGem.checkpoint() : void 0, supportReady, timedSupport, lastHit, lastSkillEffect, lastSkillEffects };
 }
-function previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview, talents) {
+function previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview, talents, events) {
   if (!state.activity || !state.character) return { xp: 0, gold: 0, items: [], kills: 0, elapsedSeconds: 0 };
   const elapsed = Math.min(offlineCapSeconds(state), Math.max(0, Math.floor((effectiveNowMs - state.activity.lastClaimAtMs) / 1e3)));
   const multipliers = characterPermanentMultipliers(state);
@@ -65181,6 +65229,7 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview, tal
       candy: eventCandyWindow(state, "skill"),
       candySpeedFactor: 1 + 0.1 / supplyGatherSpeed
     });
+    if (events) events.actionsAtMs = timeline.encounters.map((row) => row.atMs);
     const actions = timeline.encounters.length, seasonalXpMultiplier = seasonalActionXpAverage(state, timeline.encounters, "skill");
     const seed = `${state.character.id}:${state.activity.lastClaimAtMs}:${g.id}:yield`;
     let baseQuantity = 0;
@@ -65224,6 +65273,11 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview, tal
   const combatElapsed = Math.min(offlineCapSeconds(state), Math.max(0, (effectiveNowMs - state.activity.lastClaimAtMs) / 1e3));
   const talentRuntime = talents?.(state);
   const sim = talentRuntime ? simulateCombat2(state, m.id, combatElapsed, effectiveNowMs, talentRuntime.observe, talentRuntime.beforeIncoming, talentRuntime.recovery, 0, talentRuntime.outgoing) : simulateCombat2(state, m.id, combatElapsed, effectiveNowMs);
+  if (events) {
+    events.actionsAtMs = sim.completed.map((row) => row.atMs);
+    events.mealsAtMs = sim.mealsAtMs;
+    if (sim.stoppedReason) events.stoppedAtMs = state.activity.lastClaimAtMs + sim.qualifyingActivitySeconds * 1e3;
+  }
   const reward3 = combatRewardFromSimulationV2(state, m, sim, elapsed);
   return talentRuntime ? { ...reward3, nextSoloTalentCheckpointV2: talentRuntime.checkpointAt(effectiveNowMs, (state.activity.sessionKills ?? 0) + sim.kills) } : reward3;
 }
@@ -65289,8 +65343,8 @@ function combatRewardFromSimulationV2(state, m, sim, elapsed) {
   const reward3 = { supplyXpBase, nextRewardRemainders: { ...state.rewardRemainders ?? {}, [explorationRemainderKey]: explorationRemainder, [xpFractionKey]: nextXpFraction, [goldFractionKey]: nextGoldFraction }, combatEffort: { startsAtMs: state.activity.lastClaimAtMs, endsAtMs: state.activity.lastClaimAtMs + sim.qualifyingActivitySeconds * 1e3 }, classSkillXp: classGain.awards, nextCombatClassSkillRemainders: classGain.character.classSkillRemainders, explorationXp, xp: earnedBaseXp + momentumXp + champion.xp, gold: earnedBaseGold + momentumGold + champion.gold, items: rewardItems, kills: sim.kills, elapsedSeconds: elapsed, qualifyingActivitySeconds: sim.qualifyingActivitySeconds, preparationEncounters: sim.preparationEncounters, foodConsumed: sim.foodConsumed, foodConsumedById: sim.foodConsumedById, endHp: sim.endHp, nextCombatEnemyHp: sim.enemyHp, nextNativeSustenanceCheckpointV2: sim.nativeSustenanceCheckpoint, nextNativeSoloSupportCheckpointV2: sim.nativeSupportCheckpoint, ...sim.nativeDefenseCheckpoint ? { nextNativeSoloDefenseCheckpointV2: sim.nativeDefenseCheckpoint } : {}, ...sim.retaliationHistory !== void 0 ? { nextSoloHuntRetaliationV2: sim.retaliationHistory } : {}, ...sim.supportReady ? { nextCompactSupportCooldownsV2: sim.supportReady } : {}, ...sim.timedSupport ? { nextCompactTimedSupportV2: sim.timedSupport } : {}, stoppedReason: sim.stoppedReason, nextProgressFraction: sim.nextProgressFraction, ...sim.championKills > 0 ? { championEncounters: { count: sim.championKills, bonusXp: champion.xp, bonusGold: champion.gold } } : {} };
   return { ...reward3, masteryMaterialRemainders: materialRemainders, ...timedEventRewards(state, "combat", sim.completed.map((row) => row.atMs), m.level) };
 }
-function previewStandardActivityRewardWithSupplies(state, effectiveNowMs, rateReview, talents) {
-  const base = previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview, talents), mode = dailySupplyActivityMode(state.activity);
+function previewStandardActivityRewardWithSupplies(state, effectiveNowMs, rateReview, talents, events) {
+  const base = previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview, talents, events), mode = dailySupplyActivityMode(state.activity);
   return mode ? previewDailySupplyTimedReward(state, base, mode) : { reward: base, consumedSeconds: 0, nextRemainders: {} };
 }
 function activeIdleRuleForState(state) {
@@ -65349,7 +65403,7 @@ function projectedIdleContext(state, reward3, settleAtMs) {
   };
 }
 function idleRuleSettlementWindow(state, nowMs, rateReview, previewOverride, talents) {
-  const preview = previewOverride ?? ((time) => previewStandardActivityRewardWithSupplies(state, time, rateReview, talents));
+  const preview = (time, events) => previewOverride ? previewOverride(time) : previewStandardActivityRewardWithSupplies(state, time, rateReview, talents, events);
   const rule = activeIdleRuleForState(state), activity = state.activity;
   if (!activity || !state.character) return { supply: preview(nowMs), settleAtMs: nowMs, shouldStop: false, safety: false, combatRecovery: false };
   const node2 = [...GATHERING, ...HERB_NODES].find((row) => row.id === activity.targetId), queueGoal = activity.queueGoal;
@@ -65358,28 +65412,28 @@ function idleRuleSettlementWindow(state, nowMs, rateReview, previewOverride, tal
   if (!rule && !goalRule && !activity.queueManaged && !state.character.activityQueue?.length) return { supply: preview(nowMs), settleAtMs: nowMs, shouldStop: false, safety: false, combatRecovery: false };
   const capAtMs = activity.lastClaimAtMs + offlineCapSeconds(state) * 1e3, upper = Math.max(activity.lastClaimAtMs, Math.min(nowMs, capAtMs));
   const evaluateAt = (time) => {
-    const supply2 = preview(time);
+    const events = { actionsAtMs: [], mealsAtMs: [] };
+    const supply2 = preview(time, events);
     const reward3 = supply2.reward, ctx = projectedIdleContext(state, reward3, time), saved = rule ? evaluateIdleRuleSet(rule, ctx) : { shouldStop: false, safety: false }, goal = goalRule ? evaluateIdleRuleSet(goalRule, ctx) : { shouldStop: false, safety: false };
     const evaluation = reward3.stoppedReason ? { shouldStop: true, safety: true, reason: reward3.stoppedReason } : saved.safety ? saved : goal.shouldStop ? { ...goal, reason: queueGoal ? "Queue goal reached." : `Hunt goal reached: ${activity.huntGoal?.label ?? "target"}.` } : saved;
     const combatRecovery = activity.kind === "combat" && (!!reward3.stoppedReason?.toLowerCase().includes("injured") || saved.safety && (saved.reason === "Food reserve is empty." || rule?.conditions.some((row) => row.id === saved.conditionId && row.kind === "food_below") === true));
-    return { supply: supply2, evaluation, combatRecovery };
+    const progress = condition?.kind === "item_quantity" ? { value: ctx.itemQuantities[condition.targetId ?? ""] ?? 0, target: condition.value } : activity.kind === "combat" && condition?.targetId === "__character_level" ? { value: (state.character?.xp ?? 0) + reward3.xp, target: characterTotalXpAtLevel(condition.value) } : void 0;
+    return { supply: supply2, evaluation, combatRecovery, stops: evaluation.shouldStop, events, foodRemaining: ctx.foodRemaining, eventTimesMs: [...events.actionsAtMs, ...events.mealsAtMs], progress };
+  };
+  const hintFor = (row, replay2, foodAtStart2) => {
+    if (!row.enabled) return void 0;
+    if (row.kind === "duration_seconds") return (activity.queueGoalStartedAtMs ?? activity.startedAtMs) + row.value * 1e3;
+    if (row.kind === "food_below") return replay2.mealsAtMs[foodAtStart2 - row.value - 1];
+    const already = row.kind === "session_kills" ? queueGoal?.kind === "next_cycle" ? 0 : Math.max(0, (activity.sessionKills ?? 0) - (activity.queueGoalKillsAtStart ?? 0)) : row.kind === "monster_kills" && row.targetId === activity.targetId ? state.account.monsterMasteryPoints?.[activity.targetId] ?? 0 : void 0;
+    return already === void 0 ? void 0 : replay2.actionsAtMs[row.value - already - 1];
   };
   const upperResult = evaluateAt(upper);
   if (!upperResult.evaluation.shouldStop) return { supply: upperResult.supply, settleAtMs: upper, shouldStop: false, safety: false, combatRecovery: false };
   const atStart = upper === activity.lastClaimAtMs ? upperResult : evaluateAt(activity.lastClaimAtMs);
   if (atStart.evaluation.shouldStop) return { supply: atStart.supply, settleAtMs: activity.lastClaimAtMs, shouldStop: true, safety: atStart.evaluation.safety, combatRecovery: atStart.combatRecovery, reason: atStart.evaluation.reason ?? "Idle Rule target already reached." };
-  let low = activity.lastClaimAtMs, high = upper;
-  let final = upperResult, below = atStart;
-  while (high - low > 1) {
-    const mid = low + Math.floor((high - low) / 2), candidate = evaluateAt(mid);
-    if (candidate.evaluation.shouldStop) {
-      high = mid;
-      final = candidate;
-    } else {
-      low = mid;
-      below = candidate;
-    }
-  }
+  const replay = upperResult.events, foodAtStart = atStart.foodRemaining;
+  const hintsMs = [...rule?.conditions ?? [], ...goalRule?.conditions ?? []].map((row) => hintFor(row, replay, foodAtStart)).concat(rule?.stopIfOutOfFood ? replay.mealsAtMs[foodAtStart - 1] : void 0, replay.stoppedAtMs).filter((atMs) => atMs !== void 0);
+  const { stopAtMs: high, final, beforeMs: low, before: below } = findFirstStop({ low: { atMs: activity.lastClaimAtMs, probe: atStart }, high: { atMs: upper, probe: upperResult }, evaluate: evaluateAt, hintsMs });
   let settleAtMs = high, supply = final.supply;
   if (final.evaluation.safety && final.evaluation.reason === "Storage cannot safely accept the next reward." && settleAtMs > activity.lastClaimAtMs) {
     settleAtMs = Math.max(activity.lastClaimAtMs, settleAtMs - 1);

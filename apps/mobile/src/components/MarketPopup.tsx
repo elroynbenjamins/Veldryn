@@ -7,12 +7,12 @@ import {spacing,typography} from '../theme/theme';
 
 /** The one window of the Player Market: what it is about on top, the choice in the middle, the buttons always in reach.
  * A refusal is shown in here, because the screen behind it is covered. */
-export function MarketPopup({title,eyebrow,titleColor,icon,error,busy,hidden=false,reduceMotion,onClose,children,footer}:{
- title:string;eyebrow?:string;titleColor?:string;icon:ReactNode;error?:string;busy:boolean;/** Out of sight but not forgotten: another window is in front. */hidden?:boolean;reduceMotion?:boolean;
+export function MarketPopup({title,eyebrow,titleColor,icon,error,busy,reduceMotion,onClose,children,footer}:{
+ title:string;eyebrow?:string;titleColor?:string;icon:ReactNode;error?:string;busy:boolean;reduceMotion?:boolean;
  onClose:()=>void;children:ReactNode;footer?:ReactNode;
 }){
  const C=useGameTheme(),close=()=>{if(!busy)onClose();};
- return <GameModalSurface visible={!hidden} presentation="dialog" reduceMotion={reduceMotion} onClose={close}>
+ return <GameModalSurface visible presentation="dialog" reduceMotion={reduceMotion} onClose={close}>
   <GameModalHeader title={title} eyebrow={eyebrow} titleColor={titleColor} domain="social" leading={icon} closeDisabled={busy} onClose={close}/>
   <ScrollView style={{flexGrow:0,flexShrink:1}} contentContainerStyle={{gap:spacing.sm,paddingTop:spacing.sm}} keyboardShouldPersistTaps="handled"
    showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>{children}</ScrollView>

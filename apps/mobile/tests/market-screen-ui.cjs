@@ -54,8 +54,8 @@ test('the buy popup has three depths and one plan, and asks the server nothing w
  assert.match(popup,/onPress=\{\(\)=>onBuy\(plan,limit\)\}/);
  assert.match(screen,/units:plan\.units,totalGold:plan\.totalGold,maxUnitGold/);
  assert.match(popup,/disabled=\{!plan\.units\|\|tooPoor\|\|busy\|\|!online\}/);
- // A refused purchase shows what is left, not the listings that are gone.
- assert.match(screen,/catch\(e\)\{await loadMarketMaterial\(buyingId\)\.then\(setMaterial/);
+ // A refused purchase shows what is left. After a lost answer the total must stay: another total is a second purchase.
+ assert.match(screen,/catch\(e\)\{if\(marketRefused\(e\)\)await loadMarketMaterial\(buyingId\)\.then\(setMaterial/);
 });
 
 test('what an amount costs: cheapest first, never one\'s own, at most ten listings, at most the highest price',()=>{

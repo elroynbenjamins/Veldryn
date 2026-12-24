@@ -16,7 +16,7 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {spacing,typography,touchTargetMin,type ThemeColors} from '../theme/theme';
 import {
  buyMarketUnits,cancelMarketOffer,listMarketResource,loadMarketDepth,
- loadMarketMaterial,loadMarketStatus,loadMyMarketOffers,marketErrorMessage,
+ loadMarketMaterial,loadMarketStatus,loadMyMarketOffers,marketErrorMessage,marketRefused,
  MARKET_CLOSED_STATUS,MARKET_ERROR_COPY,
  type MarketDepthPage,type MarketMaterial,
  type MarketSellerOffers,type MarketStatus,
@@ -140,6 +140,8 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
  const [loading,setLoading]=useState(false),[busy,setBusy]=useState(false);
  const [error,setError]=useState(''),[notice,setNotice]=useState('');
  const running=useRef(false),generation=useRef(0);
+ // Counts the popups opened and closed: an answer for an earlier one is dropped.
+ const popup=useRef(0);
 
  const tradable=status.tradableItemIds??[];
  const stacks=useMemo(()=>sellableStacks(state,tradable),
@@ -183,24 +185,28 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
  /** Open or close the buy popup of one material. */
  const openMaterial=async(itemId:string|null)=>{
   setBuyingId(itemId);setMaterial(null);setInspecting(false);setError('');setNotice('');
+  const mine=++popup.current;
   if(!itemId)return;
   try{
-   setMaterial(await loadMarketMaterial(itemId));
-  }catch(e){setError(marketErrorMessage(e));}
+   const next=await loadMarketMaterial(itemId);
+   if(mine===popup.current)setMaterial(next);
+  }catch(e){if(mine===popup.current)setError(marketErrorMessage(e));}
  };
 
  const choose=async(stack:SellableStack|null)=>{
   setSelected(stack);setGuide(null);setQuantity(0);setPrice('');setError('');setNotice('');
+  const mine=++popup.current;
   if(!stack)return;
   try{
    const next=await loadMarketMaterial(stack.itemId);
+   if(mine!==popup.current)return;
    setGuide(next);
    if(next.approved&&next.minimumLot){
     const choices=lotChoices(stack.quantity,next.minimumLot);
     setQuantity(choices[0]??0);
     setPrice(String(next.minUnitPrice??''));
    }
-  }catch(e){setError(marketErrorMessage(e));}
+  }catch(e){if(mine===popup.current)setError(marketErrorMessage(e));}
  };
 
  const guard=async(action:()=>Promise<void>)=>{
@@ -238,12 +244,14 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
  });
 
  /** Buys what the popup showed. A listing bought out from under the player is
-  * refused rather than charged, and the popup then shows what is left. */
+  * refused rather than charged, and the popup then shows what is left. After a
+  * lost answer it stays as it was: the same purchase sent again brings the first
+  * answer, another total would buy a second time. */
  const buyUnits=(plan:MarketPurchasePlan,maxUnitGold:number)=>guard(async()=>{
   if(!buyingId||!plan.units)return;
   let bought;
   try{bought=await buyMarketUnits({itemId:buyingId,units:plan.units,totalGold:plan.totalGold,maxUnitGold});}
-  catch(e){await loadMarketMaterial(buyingId).then(setMaterial,()=>undefined);throw e;}
+  catch(e){if(marketRefused(e))await loadMarketMaterial(buyingId).then(setMaterial,()=>undefined);throw e;}
   await onRefresh();await openMaterial(null);await loadDepth();
   setNotice(a('Bought {units} for {gold} Gold. Collect it in Deliveries.',
    {units:n(Number(bought.units)||plan.units),gold:n(Number(bought.goldSpent)||plan.totalGold)}));
@@ -323,10 +331,10 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
      :a('Nothing is listed yet. Be the first to sell.')}</Text>:null}
   </View>:null}
 
-  {buyingId?<MarketBuyPopup key={buyingId} hidden={inspecting} language={language} itemId={buyingId} name={name(buyingId)} material={material?.itemId===buyingId?material:null}
+  {buyingId?<MarketBuyPopup key={buyingId} language={language} itemId={buyingId} name={name(buyingId)} material={material}
    gold={state.character?.gold??0} error={error} busy={busy} online={online} reduceMotion={state.settings.reduceMotion}
-   onBuy={buyUnits} onInspect={()=>setInspecting(true)} onClose={()=>void openMaterial(null)}/>:null}
-  <ItemQuickInspect state={state} itemId={inspecting?buyingId:null} onClose={()=>setInspecting(false)}/>
+   onBuy={buyUnits} onInspect={()=>setInspecting(true)} onClose={()=>void openMaterial(null)}
+   inspector={<ItemQuickInspect state={state} itemId={inspecting?buyingId:null} onClose={()=>setInspecting(false)}/>}/>:null}
 
   {tab==='sell'?<View style={s.block}>
    <Text style={s.muted}>{a('{used} of {cap} listings used · {days} days each',

@@ -95,7 +95,7 @@ begin
     'mineListings',count(*) filter (where book.mine),
     'offers',coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
       'units',book.quantity,'unitGold',book.unit_price,'mine',book.mine,
-      'seller',coalesce(profile.social_name,profile.display_name,'Adventurer')) order by book.place)
+      'seller',coalesce(nullif(pg_catalog.btrim(profile.social_name),''),nullif(pg_catalog.btrim(profile.display_name),''),'Adventurer')) order by book.place)
       filter (where book.rank<=30),'[]'::jsonb))
   into v_book
   from book left join public.player_profiles profile on profile.account_id=book.seller_account_id;

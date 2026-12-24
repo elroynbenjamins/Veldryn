@@ -1,4 +1,4 @@
-import {useMemo,useState} from 'react';
+import {useMemo,useState,type ReactNode} from 'react';
 import {Pressable,StyleSheet,Text,TextInput,View} from 'react-native';
 import {FilterChipV2,TabsV2} from '../components/GameUiV2';
 import {GoldIcon} from '../components/GoldIcon';
@@ -27,9 +27,9 @@ const digits=(text:string)=>text.replace(/[^0-9]/g,'').replace(/^0+/,'').slice(0
  * Whatever the tab, the cheapest listings are taken first. The listings came with the material, so nothing is asked while
  * the player types; the button carries the total and the server refuses to charge more.
  */
-export function MarketBuyPopup({language,itemId,name,material,gold,error,busy,online,hidden,reduceMotion,onBuy,onInspect,onClose}:{
- language:Language;itemId:string;name:string;material:MarketMaterial|null;gold:number;error:string;busy:boolean;online:boolean;hidden:boolean;
- reduceMotion?:boolean;onBuy:(plan:MarketPurchasePlan,maxUnitGold:number)=>Promise<unknown>;onInspect:()=>void;onClose:()=>void;
+export function MarketBuyPopup({language,itemId,name,material,gold,error,busy,online,reduceMotion,inspector,onBuy,onInspect,onClose}:{
+ language:Language;itemId:string;name:string;material:MarketMaterial|null;gold:number;error:string;busy:boolean;online:boolean;
+ reduceMotion?:boolean;/** The item window. It opens from inside this one, because iOS cannot swap two windows at once. */inspector:ReactNode;onBuy:(plan:MarketPurchasePlan,maxUnitGold:number)=>Promise<unknown>;onInspect:()=>void;onClose:()=>void;
 }){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const a=(text:string,params?:Record<string,string|number>)=>marketText(language,text,params);
@@ -66,7 +66,7 @@ export function MarketBuyPopup({language,itemId,name,material,gold,error,busy,on
  </View>;
  const ready=material?.approved&&buyable;
 
- return <MarketPopup title={name} eyebrow={a('Buy')} icon={<ResourceIcon resourceId={itemId} size={40}/>} error={error?a(error):''} busy={busy} hidden={hidden}
+ return <MarketPopup title={name} eyebrow={a('Buy')} icon={<ResourceIcon resourceId={itemId} size={40}/>} error={error?a(error):''} busy={busy}
   reduceMotion={reduceMotion} onClose={onClose} footer={<>
    {ready&&tab!=='listings'?<>
     <SocialActionButton primary busy={busy} disabled={!plan.units||tooPoor||busy||!online}
@@ -115,6 +115,7 @@ export function MarketBuyPopup({language,itemId,name,material,gold,error,busy,on
     </Pressable>)}
    </View>:null}
   </>:null}
+  {inspector}
  </MarketPopup>;
 }
 

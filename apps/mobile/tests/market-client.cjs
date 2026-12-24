@@ -26,6 +26,10 @@ test('another amount or another price is another purchase, also after a lost ans
  await assert.rejects(market.buyMarketUnits({itemId:'COPPER_ORE',units:6,totalGold:60}));
  assert.notEqual(calls[0].args.p_request_key,calls[1].args.p_request_key);
 });
+test('a lost answer is told apart from a refusal, so the screen knows when it may show a new total',()=>{
+ for(const [text,refused] of [['market_fill_price_changed',true],['market_disabled',true],['TypeError: Network request failed',false],['market_fill_in_progress',false],['canceling statement due to statement timeout',false]])
+  assert.equal(market.marketRefused(new Error(text)),refused,text);
+});
 test('a highest price goes along with the purchase, and is another purchase too',async()=>{
  answer=fails('timeout');
  for(const maxUnitGold of [0,12])await assert.rejects(market.buyMarketUnits({itemId:'COPPER_ORE',units:5,totalGold:50,maxUnitGold}));

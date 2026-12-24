@@ -122,6 +122,8 @@ async function rpc<T>(name:string,args:Record<string,unknown>):Promise<T>{
 
 /** The server answered: a refusal, or its own error. Anything else is a lost answer, and the action may have happened. */
 const REFUSED=/^(market_(?!fill_in_progress)|invalid_market|auth_required|LIVE_MODE_TEST_|permission denied|use_authoritative)/;
+/** False when the answer was lost. The same action must then be sent again unchanged, not with new amounts or prices. */
+export const marketRefused=(error:unknown)=>error instanceof Error&&REFUSED.test(error.message);
 const unanswered=new Map<string,string>();
 /** Sends an action with one key for as long as its answer is unknown. The server keeps one receipt per key, so tapping
  * Buy again after a lost connection brings the first answer instead of buying twice. */
@@ -129,7 +131,7 @@ async function act<T>(prefix:string,name:string,args:Record<string,unknown>,requ
  const ask=name+JSON.stringify(args),key=requestKey??unanswered.get(ask)??marketRequestKey(prefix);
  unanswered.set(ask,key);
  try{const result=await rpc<T>(name,{...args,p_request_key:key});unanswered.delete(ask);return result;}
- catch(error){if(error instanceof Error&&REFUSED.test(error.message))unanswered.delete(ask);throw error;}
+ catch(error){if(marketRefused(error))unanswered.delete(ask);throw error;}
 }
 export function marketRequestKey(prefix:string):string{
  const random=Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,10);

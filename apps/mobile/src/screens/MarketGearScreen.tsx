@@ -192,15 +192,19 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
  // the same as a Market with nothing in it.
  const filterIsEmpty=(!!slot||!!classId)&&!filterIds.length;
 
+ // An answer for a copy that is no longer open is dropped.
+ const opened=useRef(0);
  const openCopy=useCallback(async(copy:SellableCopy|null)=>{
   setSelling(copy);setGuide(null);setPrice('');setError('');setNotice('');
+  const mine=++opened.current;
   if(!copy)return;
   try{
-   setGuide(await loadGearPriceGuide(copy.itemId,{
+   const next=await loadGearPriceGuide(copy.itemId,{
     rarity:copy.instance.rarity,
     quality:copy.instance.quality??50,
-    enhancementRank:copy.instance.enhancement?.rank??0}));
-  }catch(e){setError(marketErrorMessage(e));}
+    enhancementRank:copy.instance.enhancement?.rank??0});
+   if(mine===opened.current)setGuide(next);
+  }catch(e){if(mine===opened.current)setError(marketErrorMessage(e));}
  },[]);
 
  const unitGold=Number(price||'0');

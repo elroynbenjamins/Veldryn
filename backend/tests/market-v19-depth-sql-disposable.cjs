@@ -10,13 +10,13 @@
  *    cannot be bought;
  *  - one material with three listings from two sellers collapses to ONE depth
  *    row carrying the true unit total, listing count and cheapest price;
- *  - every rung of the amount ladder is purchasable and no other amount is:
- *    an off-ladder amount is refused rather than rounded;
+ *  - every running total of the listings is purchasable and, before V21, no other amount is:
+ *    any other amount is refused rather than rounded;
  *  - buying a two-listing rung settles both offers in one transaction, debits
  *    the buyer exactly the quoted total, pays each seller their own net, burns
  *    exactly the 8% fee on each, and produces one delivery per listing;
  *  - a stale quote (total lower than the plan) is refused and moves no Gold;
- *  - a seller's own listings are excluded from their ladder, so the screen
+ *  - a seller's own listings are marked and never part of a fill, so the screen
  *    never offers a self-trade;
  *  - the kill switch closes depth, the material sheet and the fill together.
  *
@@ -148,21 +148,20 @@ async function main(){
   assert.equal((await json('select public.market_depth_v19($1,$2,$3)',
    ['tin',30,0])).entries.length,0,'search must not match another material');
 
-  // --- The ladder is exactly what can be bought ----------------------------
+  // --- The listings, cheapest first (V25; V19 sent their running totals) ----
   const material=await json('select public.market_material_v19($1)',['COPPER_ORE']);
   assert.equal(material.approved,true);
   assert.equal(Number(material.minUnitPrice),policy.marketFeeAdjustedFloorV22(COPPER));
   assert.equal(Number(material.units),45);
-  assert.deepEqual(material.ladder.map(rung=>[
-   Number(rung.units),Number(rung.listings),Number(rung.totalGold),Number(rung.unitGoldHigh)]),
-   [[20,1,200,10],[30,2,310,11],[45,3,490,12]],
-   'the ladder must be the cumulative cheapest-first prefixes');
+  assert.deepEqual(material.offers.map(offer=>[Number(offer.units),Number(offer.unitGold),offer.mine]),
+   [[20,10,false],[10,11,false],[15,12,false]],'the listings must come cheapest first');
+  assert.deepEqual([Number(material.bestUnitGold),Number(material.highUnitGold)],[10,12]);
 
   // --- A seller never sees their own stock offered to them -----------------
   await act(ALICE);
   const alicesView=await json('select public.market_material_v19($1)',['COPPER_ORE']);
-  assert.deepEqual(alicesView.ladder.map(rung=>Number(rung.units)),[10],
-   'a seller\'s ladder must exclude their own listings');
+  assert.deepEqual(alicesView.offers.map(offer=>[Number(offer.units),offer.mine]),[[20,true],[10,false],[15,true]],
+   'a seller\'s own listings must be marked, because they cannot be bought');
   assert.equal(Number(alicesView.mineListings),2,'the row must mark the seller\'s own listings');
   assert.equal(Number(alicesView.units),45,'depth itself still counts every listing');
 
@@ -198,7 +197,7 @@ async function main(){
 
   const after=await json('select public.market_material_v19($1)',['COPPER_ORE']);
   assert.equal(Number(after.units),15,'the filled listings must leave the depth row');
-  assert.deepEqual(after.ladder.map(rung=>Number(rung.units)),[15]);
+  assert.deepEqual(after.offers.map(offer=>Number(offer.units)),[15]);
 
   // --- Both stacks land in the buyer inbox ---------------------------------
   const inbox=await json('select public.market_inbox_state_v4($1,$2)',[false,0]);

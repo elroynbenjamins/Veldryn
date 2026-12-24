@@ -224,7 +224,7 @@ try{
  await m.sql.unsafe("update private.market_abuse_limit_policy_v17 set max_value=1000000");
  const HIDE='BOAR_HIDE',stock=[{itemId:HIDE,quantity:5000}];
  const [una,vic,wes,out]=[await m.account({inventory:stock}),await m.account({inventory:stock}),await m.account({gold:1e6,inventory:stock}),await m.account({inventory:stock})];
- for(const [who,name,social] of [[una,'Una',null],[vic,'Victor','Vic']])await m.sql.unsafe('insert into public.player_profiles(account_id,display_name,social_name) values($1,$2,$3) on conflict(account_id) do update set display_name=excluded.display_name,social_name=excluded.social_name',[who.id,name,social]);
+ for(const [who,name,social] of [[una,'Una',' '],[vic,'Victor','Vic']])await m.sql.unsafe('insert into public.player_profiles(account_id,display_name,social_name) values($1,$2,$3) on conflict(account_id) do update set display_name=excluded.display_name,social_name=excluded.social_name',[who.id,name,social]);
  await m.testers([una.id,vic.id,wes.id,out.id]);
  const look=async who=>m.call(who.id,'market_material_v19',{p_item_id:HIDE}),row=async who=>(await m.call(who.id,'market_depth_v19',{p_search:null,p_limit:60,p_offset:0})).entries.find(x=>x.itemId===HIDE);
  const empty=await look(wes);assert.deepEqual([empty.approved,empty.units,empty.listings,empty.bestUnitGold,empty.highUnitGold,empty.averageUnitGold,empty.offers],[true,0,0,null,null,null,[]]);

@@ -57,7 +57,8 @@ const catalog=auditedGreenfieldsPartySuppliesV22();
 const expected=[
   ['GREENWOOD_LOG','wood',28],
   ['COPPER_ORE','ore',30],
-  ['DEWLEAF','herb',30],
+  // Herbalism nodes take twice as long since the 2.0.6 gathering rebalance.
+  ['DEWLEAF','herb',60],
 ] as const;
 assert(catalog.length===3,'starter catalogue must have precisely three sources');
 for(const [itemId,category,secondsPerUnit] of expected){

@@ -11,7 +11,8 @@ const {newGame,createCharacter}=require('../../backend/dist/online/apps/mobile/s
 const {characterTotalXpAtLevel}=require('../../backend/dist/online/apps/mobile/src/core/progression.js');
 const {awardClassSkillXp,combinedClassCombatSkillProgress}=require('../../backend/dist/online/apps/mobile/src/core/class-skills.js');
 const {statTreeV2}=require('../../backend/dist/online/apps/mobile/src/core/stat-tree-concept-v2.js');
-const mode=process.argv[2];
+// The committed bundle is the compact one; 'legacy' is only for a bundle built with --legacy-skills.
+const mode=process.argv[2]??'compact';
 assert.ok(['legacy','compact'].includes(mode));
 const bytes=readFileSync(new URL('../../backend/supabase/functions/gameplay/index.ts',import.meta.url));
 const dir=mkdtempSync(join(tmpdir(),'veldryn-actual-edge-http-'));

@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 const root=resolve(fileURLToPath(new URL('..',import.meta.url)));
-const {PGlite}=await import(process.env.PGLITE_MODULE?pathToFileURL(process.env.PGLITE_MODULE).href:'@electric-sql/pglite');
+const {PGlite}=await import(process.env.PGLITE_MODULE?pathToFileURL(process.env.PGLITE_MODULE).href:new URL('../backend/node_modules/@electric-sql/pglite/dist/index.js',import.meta.url).href);
 const read=file=>readFileSync(resolve(root,'backend/supabase/migrations',file),'utf8');
 const limit=read('20260928204145_guild_name_display_limit.sql');
 const safety=read('20261018000170_identity_name_safety.sql');

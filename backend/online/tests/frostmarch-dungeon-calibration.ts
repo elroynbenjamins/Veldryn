@@ -156,5 +156,5 @@ for(const tier of [1,2,3] as const){try{
  if(tier===3)for(const [boss,result] of Object.entries(bossResults))
   assert.ok(result.clears>=Math.max(3,Math.round(result.attempts*.1)),`Tier III boss ${boss} has become effectively unbeatable in calibration: ${result.clears}/${result.attempts}`);
 }catch(error){failures.push('T'+tier+': '+String(error));}}
-assert.deepEqual(failures,[],'All three Frostmarch tiers must pass their calibration and boss-lottery guards');
+assert.deepEqual(failures,[],'All three Frostmarch tiers must pass their calibration and boss-lottery guards; failing: '+failures.map(row=>row.slice(0,2)).join(', ')+'.');
 console.log('PASS: Frostmarch re-levelling, boss reward identity and three-tier clear-rate calibration');

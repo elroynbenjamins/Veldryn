@@ -1,13 +1,13 @@
 /** In-memory PostgreSQL harness. No network/database credentials, no saved data.
  * Uses real migration/RPC bodies; only the existing schema/auth context is a fixture.
- * Run with PGLITE_MODULE pointing to an isolated @electric-sql/pglite installation.
+ * PGLITE_MODULE may point to another @electric-sql/pglite installation.
  */
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 const root=resolve(fileURLToPath(new URL('..',import.meta.url)));
-const {PGlite}=await import(process.env.PGLITE_MODULE?pathToFileURL(process.env.PGLITE_MODULE).href:'@electric-sql/pglite');
+const {PGlite}=await import(process.env.PGLITE_MODULE?pathToFileURL(process.env.PGLITE_MODULE).href:new URL('../backend/node_modules/@electric-sql/pglite/dist/index.js',import.meta.url).href);
 const db=new PGlite();
 const read=file=>readFileSync(resolve(root,'backend/supabase',file),'utf8');
 const appearance=read('migrations/20260919205929_v52_appearance_completion.sql');

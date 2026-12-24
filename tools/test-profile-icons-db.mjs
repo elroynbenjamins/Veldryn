@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
-const {PGlite}=await import(process.env.PGLITE_MODULE?pathToFileURL(process.env.PGLITE_MODULE).href:'@electric-sql/pglite');
+const {PGlite}=await import(process.env.PGLITE_MODULE?pathToFileURL(process.env.PGLITE_MODULE).href:new URL('../backend/node_modules/@electric-sql/pglite/dist/index.js',import.meta.url).href);
 const db=new PGlite();
 const sql=readFileSync(new URL('../backend/supabase/migrations/20261039000000_profile_icons.sql',import.meta.url),'utf8');
 const functionSql=name=>{const start=sql.indexOf('create or replace function '+name+'('),end=sql.indexOf('end $$;',start);assert(start>=0&&end>start);return sql.slice(start,end+7);};

@@ -1,6 +1,6 @@
 // Read-only source regression for the persisted retirement change.
 import {readFileSync} from 'node:fs';
-const path='apps/mobile/src/content/monsters.ts';
+const path=new URL('../apps/mobile/src/content/monsters.ts',import.meta.url);
 const source=readFileSync(path,'utf8');
 const line=source.split('\n').find(row=>row.includes("id:'ECHO_BAT'"));
 if(!line)throw Error('Echo Bat definition missing');

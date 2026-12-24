@@ -22,7 +22,8 @@ expectError(() => validateCoopRoster([
 ]), 'duplicate_coop_account');
 validatePreBossNodeCount(5);
 for (const count of [4, 6, 7]) expectError(() => validatePreBossNodeCount(count), 'invalid_coop_route_length');
-assert.deepEqual([1,2,3,4,5].map(tier=>coopRequiredLevel(15,tier as 1|2|3|4|5)),[15,20,25,30,35]);
+// The authored offsets 0 to 20 are rebased onto the 2.0 level-60 ladder.
+assert.deepEqual([1,2,3,4,5].map(tier=>coopRequiredLevel(15,tier as 1|2|3|4|5)),[12,16,20,23,27]);
 assert.equal(COOP_ROGUELITE_CONFIG.targetRunMinutesMin,6);
 assert.equal(COOP_ROGUELITE_CONFIG.targetRunMinutesMax,8);
 

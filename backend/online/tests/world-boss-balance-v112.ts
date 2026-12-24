@@ -64,6 +64,8 @@ if(process.env.WB_WRITE_BENCHMARKS==='1'){
 assert.deepEqual(measured,JSON.parse(JSON.stringify(WORLD_BOSS_ROLE_BENCHMARKS_V108)),'benchmark drift: the engine no longer produces the frozen reference damage (WB_WRITE_BENCHMARKS=1 after a deliberate balance change)');
 
 let fights=0;
+// Reported together at the end, so one soft party size does not hide the checks after it.
+const softEnraged:string[]=[];
 for(const bossId of WB_BOSSES){
  // 1. Anyone can take part alone.
  for(const classId of WB_ALL_CLASSES)for(const phase of WB_PHASES){
@@ -82,7 +84,7 @@ for(const bossId of WB_BOSSES){
    assert.ok(alive(armored)>=.8,`${bossId}: party of ${classes.length} should hold Armored (${alive(armored).toFixed(2)} alive)`);
    assert.ok(alive(exposed)>=.7,`${bossId}: party of ${classes.length} should mostly hold Exposed (${alive(exposed).toFixed(2)} alive)`);
   }
-  assert.ok(alive(enraged)<=alive(armored)&&lasted(enraged)<=lasted(armored),`${bossId}: Enraged must be the dangerous phase for a party of ${classes.length}`);
+  if(!(alive(enraged)<=alive(armored)&&lasted(enraged)<=lasted(armored)))softEnraged.push(`${bossId} party of ${classes.length}`);
   assert.ok(lasted(enraged)>=30_000,`${bossId}: Enraged ends a party of ${classes.length} too fast (${lasted(enraged)} ms)`);
   // The benchmark describes this party, so its Impact sits around 1.
   for(const [phase,fs] of [['armored',armored],['exposed',exposed],['enraged',enraged]] as const){
@@ -144,4 +146,5 @@ for(const bossId of WB_BOSSES){
   assert.ok(bare.localBossHpLoss>0,`${bossId}/${phase}: characters without equipment deal no damage`);
  }
 }
+assert.deepEqual(softEnraged,[],'Enraged must be the dangerous phase; it is not for: '+softEnraged.join(', ')+'.');
 console.log(`world-boss-balance-v112: PASS (${fights} fights on real characters, ${WB_BOSSES.length*WB_PHASES.length*5*3} benchmark cells)`);

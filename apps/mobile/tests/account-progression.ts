@@ -3,7 +3,7 @@ import {EQUIPMENT_SETS} from '../src/content/equipment-sets';
 import {createCharacter,newGame} from '../src/core/game';
 import {createAccountCharacter,switchAccountCharacter} from '../src/core/account-actions';
 import {accountCharacters,occupiedCharacterRoles,MAX_NEW_ACCOUNT_CHARACTERS,accountSkillLevel,characterCreationError,characterSkillTotal,projectCharacter,recordAccountProgress,unlockedCharacterSlots,CHARACTER_SLOT_THRESHOLDS} from '../src/core/account-roster';
-import {totalXpAtLevel} from '../src/core/progression';
+import {accountExplorationTotalXpAtLevel,totalXpAtLevel} from '../src/core/progression';
 import {combinedClassCombatSkillProgress} from '../src/core/class-skills';
 import {combatTotalXpForLevelV2} from '../src/core/combat-xp-curve-v2';
 import {migrateSave} from '../src/core/save-migrations';
@@ -83,13 +83,13 @@ test('legacy ownership from any character preserves another character selected p
 
 test('shared Faith and Exploration count once; mirrors and active character do not change totals',()=>{
  let s=second();
- const faithXp=totalXpAtLevel(60),explorationXp=totalXpAtLevel(40);
+ const faithXp=totalXpAtLevel(60),explorationXp=accountExplorationTotalXpAtLevel(40);
  const stale=(rows:GameState['skills'])=>rows.map(row=>row.skillId==='faith'||row.skillId==='exploration'?{...row,xp:totalXpAtLevel(99),level:99}:row);
  const legacyTotal=accountSkillLevel(s);
  s={...s,skills:stale(s.skills),otherCharacters:s.otherCharacters!.map(row=>({...row,skills:stale(row.skills)})),account:{...s.account,longTermAccountScopeId:'roster-account',faithProgress:{version:1,earnedXp:faithXp},explorationProgress:{version:1,accountId:'roster-account',xp:explorationXp,retainedSlots:2}}};
  equal(accountSkillLevel(s),legacyTotal-4+60+40,'replace four legacy level-one rows with two account levels');
  equal(accountSkillLevel(projectCharacter(s,'LOCAL_CHAR_1')),accountSkillLevel(s),'switching is invariant');
- const leveled={...s,account:{...s.account,explorationProgress:{...s.account.explorationProgress!,xp:totalXpAtLevel(41)}}};
+ const leveled={...s,account:{...s.account,explorationProgress:{...s.account.explorationProgress!,xp:accountExplorationTotalXpAtLevel(41)}}};
  equal(accountSkillLevel(leveled),accountSkillLevel(s)+1,'shared skill earns one level');
  const withRetired={...s,skills:[...s.skills,{skillId:'hunting',xp:totalXpAtLevel(100),level:100} as any]};
  equal(accountSkillLevel(withRetired),accountSkillLevel(s),'retired Hunting is excluded');

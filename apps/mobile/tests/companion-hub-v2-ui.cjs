@@ -68,7 +68,7 @@ assert.equal(companionHubText('de','{name} reached Lv {level}',{name:'Dawnwing',
 // Current tutorial copy must describe available features and have authored locale coverage.
 const guideSource=read('core/companion-tutorial.ts');
 const guideCopy=read('i18n/companion-tutorial.ts');
-const currentRows=JSON.parse(guideCopy.match(/const currentGuideRows:Record<string,readonly string\[\]>=([\s\S]+?);\nexport function/)[1]);
+const currentRows=JSON.parse(guideCopy.match(/const currentGuideRows:Record<string,readonly string\[\]>=([\s\S]+?);\n(?:export )?function/)[1]);
 for(const [source,translations] of Object.entries(currentRows)){
  assert(guideSource.includes(source),'Guide translation must have a current source: '+source);
  assert.equal(translations.length,7,'Current guide copy requires seven translations');

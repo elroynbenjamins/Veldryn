@@ -38,7 +38,7 @@ ok(artwork.includes('gemVisualIdentityV1(itemId)')&&artwork.includes("identity?.
 ok(gemAssets.includes('gemVisualIdentityV1'),'Gem asset resolver must expose raw/refined tier identity');
 ok(itemArtwork.includes('if(hasRawGemArtworkV1(itemId))return <GemArtwork'),'Unrefined items must not use one identical raw gem illustration');
 ok(pouch.includes('GameModalSurface visible={!!selectedStack}')&&pouch.includes('if(gemSelectMode)toggleGemSelection(stack.itemId);else setSelected(stack.itemId)'),'Pouch taps must open an immediate inspection modal instead of offscreen details');
-ok(pouch.includes('setSelected(null);setPendingSell')&&pouch.includes('setSelected(null);setPendingDismantle'),'Destructive confirmations must close inspection modal to avoid nested Android modals');
+ok(/setSelected\(null\);(?:resetQty\(\);)?setPendingSell/.test(pouch)&&/setSelected\(null\);(?:resetQty\(\);)?setPendingDismantle/.test(pouch),'Destructive confirmations must close inspection modal to avoid nested Android modals');
 ok(pouch.includes("type:'gem_refine'")&&pouch.includes('refinement.ready'),'Raw gems must expose guarded Enchanting refinement in their modal');
 ok(itemArtwork.includes('hasGemArtworkV1(itemId)'),'Shared ItemArtwork must route gems and catalysts to GemArtwork');
 ok(codex.includes('gemCodexArtIdV2(family.familyId,row.highestOwned??1)'),'Gem Codex family rows must show the correct 2.0 family art');

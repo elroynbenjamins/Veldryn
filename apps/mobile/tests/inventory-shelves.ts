@@ -12,7 +12,7 @@ const stacks:ItemStack[]=[{itemId:ore,quantity:12},{itemId:food,quantity:3},{ite
 
 const sorted=visibleStacks(stacks,'','all','quantity');
 const shelves=inventoryShelves(sorted);
-ok(shelves.map(shelf=>shelf.category).join(',')==='food,material,gem','Shelves follow the fixed category order and skip empty categories');
+ok(shelves.map(shelf=>shelf.category).join(',')==='material,gem,food','Shelves follow the fixed category order and skip empty categories');
 ok(shelves.every(shelf=>INVENTORY_SHELF_ORDER.includes(shelf.category)),'Every shelf is a known category');
 const materials=shelves.find(shelf=>shelf.category==='material')!;
 ok(materials.stacks.length===2&&materials.stacks[0].itemId===otherMaterial,'A shelf keeps the chosen sort order and drops empty stacks');

@@ -6,8 +6,11 @@ import {claimActivity, createCharacter, depositAllMaterials, equipItem, effectiv
 import {WORLD_ZONES} from '../src/content/world-map';
 import {EQ2_GEAR_ITEMS,EQ2_GEAR_RECIPES} from '../src/content/equipment-v2-items';
 import {EQUIPMENT_CRAFT_SKILL_BY_CLASS} from '../src/content/equipment-recipes-v33';
+import {regionTravelAvailability} from '../src/core/world-navigation';
+import {isRetiredStandardOffhandId} from '../src/content/equipment-v2-shared-offhand-contract';
 import {equipmentCraftAvailability,startEquipmentCraft,claimEquipmentCraft} from '../src/core/equipment-crafting-queue';
 import {equipCraftedGearInstance,moveCraftedGearInstance} from '../src/core/crafted-gear-ownership';
+import {equipmentClassCompatible} from '../src/core/equipment-class-compatibility';
 import type {ClassId,GearSlot,GameState} from '../src/core/types';
 import {itemDef} from '../src/content/items';
 import {totalXpAtLevel} from '../src/core/progression';
@@ -24,9 +27,11 @@ function tierPreparationRecipes(classId:ClassId,tier:number){
  const profession=EQUIPMENT_CRAFT_SKILL_BY_CLASS[classId];
  const slots:GearSlot[]=['weapon','offhand','helmet','chest','legs','gloves','boots','cape','amulet','ring'];
  return slots.flatMap(slot=>{
+  // Four classes craft the shared off-hands; their retired own ones can no longer be started.
   const candidates=EQ2_GEAR_RECIPES.filter(recipe=>{
+   if(isRetiredStandardOffhandId(recipe.output.itemId))return false;
    const item=EQ2_GEAR_ITEMS.find(row=>row.id===recipe.output.itemId);
-   return item?.slot===slot&&item.equipmentTier===tier&&(!item.classRestriction||item.classRestriction===classId)&&
+   return item?.slot===slot&&item.equipmentTier===tier&&equipmentClassCompatible(item,classId)&&
     !recipe.requiredKnowledgeId&&(slot==='weapon'||slot==='offhand'||recipe.skillId===profession);
   }).sort((a,b)=>a.gold-b.gold||a.level-b.level||a.id.localeCompare(b.id));
   return candidates.slice(0,1);
@@ -55,6 +60,8 @@ function preparePiece(state:GameState,recipe:typeof EQ2_GEAR_RECIPES[number],now
 }
 function simulateTo25(classId:ClassId){
   let now=1_000_000;let state=addFood(createCharacter(newGame(now),classId,'BalanceBot'));let elapsed=0;const step=30*60;let regionalPrepared=false;
+  // Scouting is a separate, account-wide timer; the hunter only counts productive combat hours.
+  state.exploredRouteIds=['SCOUT_IRONWOOD','SCOUT_OLD_MINES','SCOUT_KINGS_ROAD'];
   const starter=tierPreparationRecipes(classId,1),regional=tierPreparationRecipes(classId,2);
   const completed=new Set<string>();
   while(state.character.level<25 && elapsed<360*3600){
@@ -75,7 +82,7 @@ function simulateTo25(classId:ClassId){
       if(def.type!=='gear'||!def.slot||stack.instanceId||state.character.equipmentInstanceIds?.[def.slot])continue;
       try{const carried=state.inventory.stacks.some((s:any)=>s.itemId===stack.itemId)?state:withdrawFromBank(state,stack.itemId,1);const equipped=equipItem(carried,stack.itemId);if(effectiveStats(equipped).power>effectiveStats(state).power)state=equipped;}catch{ /* Ownership and class restrictions remain enforced. */ }
     }
-    const available=MONSTERS.filter(m=>!m.boss && m.unlockLevel<=state.character.level);
+    const available=MONSTERS.filter(m=>!m.boss && m.unlockLevel<=state.character.level&&regionTravelAvailability(state,WORLD_ZONES.find(zone=>zone.name===m.zone)!)==='available');
     // Productive combat chooses sustainable XP yield; the highest-level enemy may be inefficient.
     const target=available.map(monster=>{const located=travelToRegion(stopActivity(state),WORLD_ZONES.find(zone=>zone.name===monster.zone)!.id,now).state;return {monster,xp:previewActivityReward(startCombat(located,monster.id,now),now+step*1000).xp};}).sort((a,b)=>b.xp-a.xp)[0].monster;
     if(!state.activity || state.activity.targetId!==target.id){state=stopActivity(state);state=travelToRegion(state,WORLD_ZONES.find(zone=>zone.name===target.zone)!.id,now).state;state=startCombat(state,target.id,now);}
@@ -85,11 +92,14 @@ function simulateTo25(classId:ClassId){
 }
 
 ok(CLASSES.length===9,'V1 must expose 9 classes');
-ok(MONSTERS.filter(m=>!m.boss).length===22,'Asterfall must contain 22 non-boss canonical monsters');
+// Later chapters add their own monsters; this rehearsal covers the first one.
+const ASTERFALL_ZONES=new Set(['Greenfields','Silverbrook','Ironwood Forest','Old Mines',"King's Road"]);
+ok(MONSTERS.filter(m=>!m.boss&&ASTERFALL_ZONES.has(m.zone)).length===22,'Asterfall must contain 22 non-boss canonical monsters');
 ok(QUESTS.length===15,'Asterfall must contain 15 canonical main quests');
 
-const firstMinute=CLASSES.map(c=>{const t0=2_000_000;let s=addFood(createCharacter(newGame(t0),c.id,'Tester'));s=startCombat(s,'MOSS_RAT',t0);const r=previewActivityReward(s,t0+60_000);return {classId:c.id,kills:r.kills,power:effectiveStats(s).power};});
-const kills=firstMinute.map(x=>x.kills);const spread=(Math.max(...kills)-Math.min(...kills))/Math.max(1,Math.max(...kills))*100;
+// One full hour: with 2.0 kill times a single minute holds only 4 to 6 kills, so rounding alone reads as a 33% spread.
+const firstHour=CLASSES.map(c=>{const t0=2_000_000;let s=addFood(createCharacter(newGame(t0),c.id,'Tester'));s=startCombat(s,'MOSS_RAT',t0);const r=previewActivityReward(s,t0+3_600_000);return {classId:c.id,kills:r.kills,power:effectiveStats(s).power};});
+const kills=firstHour.map(x=>x.kills);const spread=(Math.max(...kills)-Math.min(...kills))/Math.max(1,Math.max(...kills))*100;
 ok(spread<=V1_BALANCE_TARGETS.targetClassKillSpeedSpreadPct+10,`Starter class kill spread too high: ${spread.toFixed(1)}%`);
 
 const sims=CLASSES.map(c=>({classId:c.id,...simulateTo25(c.id)}));
@@ -119,7 +129,7 @@ ok(fallenKnightWinChance(bossState)>=.55,'Prepared boss build should have intend
 
 console.log(JSON.stringify({
  status:'PASS',classCount:CLASSES.length,asterfallMonsterCount:22,questCount:QUESTS.length,
- starterKillSpreadPct:Number(spread.toFixed(1)),firstMinute,level25Simulation:sims,
+ starterKillSpreadPct:Number(spread.toFixed(1)),firstHour,level25Simulation:sims,
  level25ProductiveCombatTarget:V1_BALANCE_TARGETS.targetLevel25ProductiveCombatHours,
  playerProfiles,preparedBossReadiness:rr,preparedBossWinChance:fallenKnightWinChance(bossState)
 },null,2));

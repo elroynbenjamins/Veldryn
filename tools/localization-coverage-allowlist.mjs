@@ -29,7 +29,7 @@ export const ALLOWED_TEXTS=new Set([
  'Frostfall 2026','FROSTFALL','BLOOMWARDENS','SUPPORTER',// names: this year's event, the offline guild, the membership
  'Brann','Elowen','Mira','Sera','Tovan',// people
  'ABC','FROST','Aa','you@example.com','[TAG]',// example input
- 'FEATURE HUB QA · DEVELOPER ONLY','· Preview','Preview','Staging test: request VIP refund','Private 2.0 formation review',// testers only
+ 'FEATURE HUB QA · DEVELOPER ONLY','PROPOSED KEYSTONE REPLACEMENT','2.0.5 TALENT PREVIEW','· Preview','Preview','Staging test: request VIP refund','Private 2.0 formation review',// testers only
 ]);
 /** Proper names the project keeps in English on purpose (docs, LOCALIZATION): read from the content, so new ones need no edit here. */
 export function keptEnglishNames(src){

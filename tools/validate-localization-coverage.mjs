@@ -372,8 +372,10 @@ for(const [english,row] of missing){
  }
 }
 const area=where=>/^(item|recipe|quest|equipment set|class skills|guild guide|refusal|sentence template)/.exec(where)?.[0]??where.replace(/:\d+$/,'');
+/** Work lists start with what players meet every day and end with events of later seasons. */
+const urgency=where=>/^(sentence template|refusal)/.test(where)?0:/apps\/mobile\/(App\.tsx|src\/(screens|components)\/)/.test(where)?1:/annual-events-v[34]\.ts/.test(where)?3:2;
 const work=[...needed].map(([text,{languages,where,examples}])=>({text,languages:LANGS.filter(language=>languages.has(language)),where:[...where],examples:[...examples]}))
- .sort((a,b)=>area(a.where[0]).localeCompare(area(b.where[0]))||Number(/:(\d+)$/.exec(a.where[0])?.[1]??0)-Number(/:(\d+)$/.exec(b.where[0])?.[1]??0)||a.text.localeCompare(b.text));
+ .sort((a,b)=>urgency(a.where[0])-urgency(b.where[0])||area(a.where[0]).localeCompare(area(b.where[0]))||Number(/:(\d+)$/.exec(a.where[0])?.[1]??0)-Number(/:(\d+)$/.exec(b.where[0])?.[1]??0)||a.text.localeCompare(b.text));
 if(todoDir){
  fs.mkdirSync(todoDir,{recursive:true});
  for(const language of LANGS){

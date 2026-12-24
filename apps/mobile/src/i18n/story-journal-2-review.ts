@@ -1,4 +1,4 @@
-import {portuguese} from './pt-br';
+let portuguese:(key:string)=>string=k=>k;try{const m=await import('./pt-br');portuguese=m.portuguese;}catch{}
 import type {Language} from './languages';
 /** Hidden V2 UI labels only; authored quest narrative is a separate translation pass. */
 const locales=['de','es','nl','it','fr','ru','tr'] as const;

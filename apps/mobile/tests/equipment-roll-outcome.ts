@@ -1,10 +1,10 @@
 import {EQUIPMENT_SETS} from '../src/content/equipment-sets';
 import {itemDef} from '../src/content/items';
-import {craftedGearRarityOutcomes,craftedRarityStatMultiplier,deterministicCraftRarityRoll,EQ2_RARITY_ROLLS,isEq2GearId} from '../src/core/crafted-gear-rarity';
+import {craftedGearRarity,craftedGearRarityOutcomes,craftedRarityStatMultiplier,deterministicCraftRarityRoll,EQ2_RARITY_ROLLS,isEq2GearId} from '../src/core/crafted-gear-rarity';
 import {craftedGearQualityMultiplier,draftCraftedGearInstance} from '../src/core/crafted-gear-instances';
 import {isRollQuality,rollQualityAtMost,rollOutcomeMultiplier,rollOutcomeRibbon,
         rollQualityLuck,rollMultiplierStack,craftedCopyRoll} from '../src/core/equipment-roll-outcome';
-import {workshopCodexV2,workshopPlayerV2,workshopQualityChanceV2,workshopRecipeV2,workshopCraftStatsV2} from '../src/core/workshop-v2';
+import {workshopCodexV2,workshopOddsV2,workshopPlayerV2,workshopQualityChanceV2,workshopRecipeV2,workshopCraftStatsV2} from '../src/core/workshop-v2';
 import {newGame} from '../src/core/game';
 import {enhancedGearStatsAtRank} from '../src/core/equipment-enhancement';
 import {displayStat} from '../src/core/stat-display';
@@ -177,6 +177,21 @@ for(const itemId of [chest!,legacy!]){
       const beaten=minted.filter(q=>q<quality).length/minted.length;
       close(beaten,rollQualityLuck(quality),lane.label+' Q'+quality+' of '+minted.length+' minted copies',4*Math.sqrt(.25/minted.length)+.002);
     }
+  }
+}
+// The shown chances include the Forge bonus the job stores: sweep the minting function evenly.
+for(const bonus of [0,5,10,15]){
+  const samples=200_000;
+  for(const itemId of [chest!,legacy!]){
+    const minted=new Map<string,number>();
+    for(let i=0;i<samples;i++){const rarity=craftedGearRarity(itemId,(i+.5)/samples,bonus);minted.set(rarity,(minted.get(rarity)??0)+1);}
+    const share=(rarity:string)=>(minted.get(rarity)??0)/samples;
+    const shown=rollOutcomeRibbon(itemId,bonus).lanes;
+    for(const lane of shown)close(lane.chance,share(lane.rarity),itemId+' '+lane.label+' at +'+bonus+'%',2/samples);
+    if(itemId!==chest)continue;
+    const odds=workshopOddsV2(bonus);
+    for(const row of odds.rarities)close(row.chance,share(row.rarity),'Workshop summary '+row.rarity+' at +'+bonus+'%',2/samples);
+    close(odds.rareOrBetter,['rare','epic','legendary','mythic'].reduce((n,r)=>n+share(r),0),'Workshop summary Rare or better at +'+bonus+'%',4/samples);
   }
 }
 // The Workshop preview is the stat block of the claimed copy, for every craftable piece and roll.

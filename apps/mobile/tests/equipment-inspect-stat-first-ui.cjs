@@ -53,7 +53,7 @@ assert(sheet.includes('gearSummaryMetrics:{flexDirection:')&&sheet.includes('fle
   'Keep comparison metrics responsive on narrow phones');
 
 // The existing full comparison and fixed action permissions remain authoritative.
-assert(compare.includes('weaponBonusComparisonRows(')&&compare.includes('equipmentBonusCompactLine('),
+assert(compare.includes('weaponBonusComparisonRows(')&&compare.includes('equipmentBonusDisplayText('),
   'Full Compare & Swap must still show all weapon and armor rolls');
 assert(compare.includes('disabled={alreadyEquipped||!!blocked||busy}'),
   'Already equipped and incompatible pieces remain protected from redundant equip');

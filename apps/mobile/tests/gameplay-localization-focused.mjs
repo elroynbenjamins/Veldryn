@@ -70,15 +70,22 @@ for(const [source,german] of [['+2.5%','+2,5 %'],['−1.0%','−1,0 %'],['0.05%'
  for(const language of ['en','es','nl','it','fr','ru','tr'])assert.equal(germanPercentSpacing(language,source),source);
 }
 for(const stat of ['maxHp','armor','ward','tenacity','critRate','haste','penetration','accuracy','potency','evasion','critDamage','abilityDamage','healingPower']){
- assert.equal(equipmentBonusDisplayText('de',stat,250,'ORIGINAL'),'+2,5 % '+weaponBonusStatText('de',stat));
- for(const language of ['en','es','nl','it','fr','ru','tr'])assert.equal(equipmentBonusDisplayText(language,stat,250,'ORIGINAL'),'ORIGINAL');
+ assert.equal(equipmentBonusDisplayText('de',stat,250),'+2,5 % '+weaponBonusStatText('de',stat));
+ for(const language of ['en','es','nl','it','fr','ru','tr','id','pt'])assert.equal(equipmentBonusDisplayText(language,stat,250),'+2.5% '+weaponBonusStatText(language,stat));
 }
+assert.equal(equipmentBonusDisplayText('ru','abilityDamage',50),'+0.5% Сила умений');
+assert.equal(equipmentBonusDisplayText('ru','maxHp',60),'+0.6% Макс. ОЗ');
 for(const [source,german] of [['Damage Warding','Schadensabwehr'],['Armor Penetration','Rüstungsdurchdringung'],['Hex Potency','Fluchstärke'],['Class Healing','Klassenheilung']]){
  assert.equal(localizeGameplay('de',source),german);
  assert.equal(localizeGameplay('en',source),source);
 }
 const equipmentCompareSource=fs.readFileSync(path.join(root,'src/components/EquipmentPreview.tsx'),'utf8');
-assert.ok(equipmentCompareSource.includes('equipmentBonusDisplayText(language,roll.stat,roll.basisPoints,roll.short)'));
+assert.ok(equipmentCompareSource.includes('equipmentBonusDisplayText(language,roll.stat,roll.basisPoints)'));
+// The English compact line may not come back into the sheets that list rolled bonuses.
+for(const file of ['EquipmentPreview.tsx','ForgeClaimAllSummaryModal.tsx']){
+ const source=fs.readFileSync(path.join(root,'src/components',file),'utf8');
+ assert.ok(source.includes('equipmentBonusDisplayText(language,')&&!source.includes('BonusCompactLine'),file+' must show rolled bonuses in the player language');
+}
 assert.ok(equipmentCompareSource.includes('formatBonus(weaponBonusDisplayDelta(change.deltaBps))'));
 const disciplineSource=fs.readFileSync(path.join(root,'src/screens/SkillsScreen.tsx'),'utf8');
 assert.ok(disciplineSource.includes("contentText(language,selectedDefinition.name)"));

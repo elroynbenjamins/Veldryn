@@ -11,8 +11,8 @@ import {previewEquipment} from '../core/equipment-preview';
 import {equipmentComparison} from '../core/equipment-comparison';
 import {equipmentTradeOff} from '../core/equipment-trade-off';
 import {craftedGearDisplayQuality,craftedGearInstances,equippedCraftedGearRarity} from '../core/crafted-gear-instances';
-import {weaponBonusCompactLine,weaponBonusConfig,weaponBonusRange,type WeaponBonusStat} from '../core/weapon-bonus-rolls';
-import {equipmentBonusCompactLine,equipmentBonusConfig,equipmentBonusRange,type EquipmentBonusStat} from '../core/equipment-bonus-rolls';
+import {weaponBonusConfig,weaponBonusRange,type WeaponBonusStat} from '../core/weapon-bonus-rolls';
+import {equipmentBonusConfig,equipmentBonusRange,type EquipmentBonusStat} from '../core/equipment-bonus-rolls';
 import {weaponBonusComparisonRows,weaponBonusDisplayPercent,weaponBonusDisplayDelta} from '../core/weapon-bonus-display';
 import {bonusRollQualityRarity} from '../core/bonus-roll-quality';
 import {equipmentBonusDisplayText,germanPercentSpacing,weaponBonusStatText,weaponBonusUiText} from '../i18n/weapon-bonus-ux';
@@ -113,12 +113,8 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
  const oldRarity=old?rarityMeta(equippedCraftedGearRarity(state,slot)??itemRarity(old)):undefined;
  const newRoll=craftedCopyRoll(instance),oldRoll=craftedCopyRoll(oldRecord);
  const weaponChanges=slot==='weapon'?weaponBonusComparisonRows(oldRecord?.weaponBonuses,instance?.weaponBonuses):[];
- const currentRolls=slot==='weapon'
-   ?oldRecord?.weaponBonuses?.map(bonus=>({...bonus,short:weaponBonusCompactLine(bonus)}))??[]
-   :oldRecord?.equipmentBonuses?.map(bonus=>({...bonus,short:equipmentBonusCompactLine(bonus)}))??[];
- const newRolls=slot==='weapon'
-   ?instance?.weaponBonuses?.map(bonus=>({...bonus,short:weaponBonusCompactLine(bonus)}))??[]
-   :instance?.equipmentBonuses?.map(bonus=>({...bonus,short:equipmentBonusCompactLine(bonus)}))??[];
+ const currentRolls=(slot==='weapon'?oldRecord?.weaponBonuses:oldRecord?.equipmentBonuses)??[];
+ const newRolls=(slot==='weapon'?instance?.weaponBonuses:instance?.equipmentBonuses)??[];
  const bonusChanges=weaponBonusComparisonRows(currentRolls,newRolls).map(row=>({stat:row.stat,before:row.beforeBps,after:row.afterBps}));
  const oldRank=oldId?gearEnhancement(state,oldId).rank:0;
  const oldSockets=oldId?gemSocketState(state,oldId):undefined;
@@ -371,14 +367,14 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
      <View style={s.rollSide}>
       <Text style={s.rollGroupLabel}>{gl('CURRENTLY EQUIPPED')}</Text>
       {currentRolls.length?currentRolls.map((roll,index)=><View key={index} style={s.rollEntry}>
-       <Text style={s.rollValue}>{equipmentBonusDisplayText(language,roll.stat,roll.basisPoints,roll.short)}</Text>
+       <Text style={s.rollValue}>{equipmentBonusDisplayText(language,roll.stat,roll.basisPoints)}</Text>
        {rollMeter(roll.basisPoints,armorRollRange(oldRecord,oldId,roll.stat))}
       </View>):<Text style={s.note}>{gl('No bonus stats')}</Text>}
      </View>
      <View style={[s.rollSide,s.rollSideNew]}>
       <Text style={[s.rollGroupLabel,{color:E.goldSoft}]}>{gl('NEW EQUIPMENT')}</Text>
       {newRolls.length?newRolls.map((roll,index)=><View key={index} style={s.rollEntry}>
-       <Text style={[s.rollValue,{color:C.good}]}>{equipmentBonusDisplayText(language,roll.stat,roll.basisPoints,roll.short)}</Text>
+       <Text style={[s.rollValue,{color:C.good}]}>{equipmentBonusDisplayText(language,roll.stat,roll.basisPoints)}</Text>
        {rollMeter(roll.basisPoints,armorRollRange(instance,itemId,roll.stat))}
       </View>):<Text style={s.note}>{gl('No bonus stats')}</Text>}
      </View>

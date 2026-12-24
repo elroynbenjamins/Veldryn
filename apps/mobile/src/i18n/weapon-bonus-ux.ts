@@ -48,6 +48,7 @@ export function weaponBonusStatText(language:Language,stat:WeaponBonusStat):stri
 export function germanPercentSpacing(language:Language,formatted:string):string{
  return language==='de'?formatted.replace(/(\d)\.(\d)/g,'$1,$2').replace(/(\d)%/g,'$1 %'):formatted;
 }
-export function equipmentBonusDisplayText(language:Language,stat:WeaponBonusStat,basisPoints:number,original:string):string{
- return language==='de'?germanPercentSpacing(language,'+'+(basisPoints/100).toFixed(1)+'%')+' '+weaponBonusStatText(language,stat):original;
+/** One rolled bonus, "+0.5% Ability Power", in the player's language. */
+export function equipmentBonusDisplayText(language:Language,stat:WeaponBonusStat,basisPoints:number):string{
+ return germanPercentSpacing(language,'+'+(basisPoints/100).toFixed(1)+'%')+' '+weaponBonusStatText(language,stat);
 }

@@ -44,7 +44,8 @@ export interface PartyEventInstance{
  /** A testers' event: outside the calendar, with small goals. */isTest?:boolean;/** How often its finale was fought again. */attempt?:number;
 }
 /** Sent to a listed tester while the owner has testing switched on, and to nobody else. */
-export interface PartyEventTesting{until:string;goalSpeed:number;paidRunsPerWeek:number;paidRunsLeft:number}
+export interface PartyEventTesting{until:string;goalSpeed:number;paidRunsPerWeek:number;paidRunsLeft:number;
+ /** What the test gives and takes is undone when it ends, and it pays no XP. */refundable?:boolean}
 /** What a tester can do to their test event. The server checks every one of them. */
 export type PartyEventTestAction='next_day'|'finish_stage'|'to_finale'|'finale_again'|'encounter_again'|'reset';
 export interface PartyEventStatus{
@@ -207,6 +208,7 @@ export function partyEventErrorText(code:string):string{
   party_event_reward_not_eligible:'There is no reward for you in this event.',
   party_event_reward_choice_locked:'You already chose your reward.',
   party_event_test_closed:'Testing is not open for you right now.',
+  live_mode_test_closed:'Testing is not open for you right now.',
   party_event_test_last_day:'It is already the last day. Fight the finale next.',
   party_event_test_no_finale:'Fight the finale first.',
   party_event_test_run_unpaid:'Your paid test runs of this week are used up.',

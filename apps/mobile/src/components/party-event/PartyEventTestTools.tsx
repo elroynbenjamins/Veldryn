@@ -19,6 +19,7 @@ export function PartyEventTestTools({status,event,busy,clock,onAction,s,gl,n}:Pa
  return <View style={s.testCard}>
   <View style={s.between}><Text style={s.testTitle}>{gl('Test event')}</Text><Text style={s.meta}>{gl('Testing ends in {time}').replace('{time}',clock(test.until))}</Text></View>
   <Text style={s.meta}>{gl('Only testers see this. Play counts {speed} times as much, and supplies are that much smaller.').replace('{speed}',n(test.goalSpeed))}</Text>
+  {test.refundable?<Text style={s.meta}>{gl('After testing you get back what you spent here, and what you won here is taken back. Test runs pay no XP.')}</Text>:null}
   <Text style={test.paidRunsLeft>0?s.strong:s.warn}>{test.paidRunsLeft>0?gl('Runs that still pay a reward this week: {left} of {all}').replace('{left}',n(test.paidRunsLeft)).replace('{all}',n(test.paidRunsPerWeek))
    :gl('Your paid test runs of this week are used up. New runs pay nothing.')}</Text>
   {running||fought?<View style={s.testButtons}>

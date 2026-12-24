@@ -9,8 +9,8 @@ import type {PartyEventsApi} from '../online/party-events';
 import type {PartyEventInstance,PartyEventStatus,PartyFinaleReplayBeat,PartyFinaleReplayTier} from '../core/party-events-live';
 import {PARTY_SIGIL_SHOP_CATALOG_V1} from '../../../../backend/src/server/party/party-sigil-shop-v1';
 
-type Scene='start'|'running'|'finale day'|'reward'|'resting';
-const SCENES:readonly Scene[]=['start','running','finale day','reward','resting'];
+type Scene='start'|'running'|'finale day'|'reward'|'resting'|'test start'|'test running'|'test reward';
+const SCENES:readonly Scene[]=['start','running','finale day','reward','resting','test start','test running','test reward'];
 const now='2026-12-23T12:00:00.000Z',week='2026-12-21T00:00:00.000Z',end='2026-12-28T00:00:00.000Z',next='2027-01-11T00:00:00.000Z';
 const members=[{accountId:'a',name:'Aldric',activityPoints:22,specialPoints:4,loadoutSaved:true},{accountId:'b',name:'Mirelle',activityPoints:11,specialPoints:0,loadoutSaved:true},
  {accountId:'c',name:'Tobren',activityPoints:3,specialPoints:0,loadoutSaved:false}];
@@ -47,7 +47,14 @@ function demoFight(tier:number,cleared:boolean,seconds:number,bossMaxHp:number,s
  return {tier,cleared,reason:cleared?'victory':'timeout',durationMs:seconds*1000,clockMs:90000,bossMaxHp,
   party:[{by:'a',c:'IRONWARDEN',maxHp:2280+tier*310},{by:'b',c:'DAWNKEEPER',maxHp:1650+tier*240},{by:'c',c:'RAVAGER',maxHp:1480+tier*220}],beats:withHealth};
 }
+/** What a listed tester sees: the same scenes with the testers' steps. The last one is a run that pays nothing. */
 function build(scene:Scene,sigils:number):PartyEventStatus{
+ if(!scene.startsWith('test '))return buildScene(scene,sigils);
+ const status=buildScene(scene.slice(5) as Scene,sigils),paid=scene!=='test reward';
+ return {...status,party:{...status.party!,partySize:4},test:{until:new Date(Date.parse(status.serverNow)+3.4*86_400_000).toISOString(),goalSpeed:60,paidRunsPerWeek:10,paidRunsLeft:paid?7:0,refundable:true},
+  event:status.event&&{...status.event,isTest:true,attempt:paid?0:2,reward:status.event.reward&&{...status.event.reward,pays:paid}}};
+}
+function buildScene(scene:Scene,sigils:number):PartyEventStatus{
  const base:PartyEventInstance={eventId:'e',partyId:'p',startsAt:week,endsAt:end,family:'broken_caravan',variation:'bandits_crossing',difficulty:'veteran',memberCount:3,
   stage:1,eventPoints:40,targetPoints:135,status:'active',enrolled:true,members,finale:null,finaleDue:false,reward:null,
   // Day 3 of the party path: two forks walked, today's open with one vote in.
@@ -97,11 +104,14 @@ function build(scene:Scene,sigils:number):PartyEventStatus{
  return {released:true,rankingsReleased:true,serverNow:scene==='resting'||scene==='reward'?'2026-12-28T12:00:00.000Z':now,sigils,cadence:scene==='resting'||scene==='reward'?rest:live,
   party:{partyId:'p',isLeader:true,memberCount:3},event};
 }
+/** The scene can be named in the address (?scene=reward), for screenshots without a tap. */
+const firstScene=():Scene=>{const name=typeof location==='undefined'?null:new URLSearchParams(location.search).get('scene');return SCENES.find(scene=>scene===name)??'running';};
 export default function PartyEventLiveReview(){
- const [scene,setScene]=useState<Scene>('running'),[sigils,setSigils]=useState(620),[owned,setOwned]=useState<string[]>(['psigil_caravan_border','psigil_name_ward_teal']);
+ const [scene,setScene]=useState<Scene>(firstScene),[sigils,setSigils]=useState(620),[owned,setOwned]=useState<string[]>(['psigil_caravan_border','psigil_name_ward_teal']);
  const api=useMemo<PartyEventsApi>(()=>({
   status:async()=>build(scene,sigils),
   start:async()=>{setScene('running');return {eventId:'e'};},
+  testAction:async()=>build(scene,sigils),
   enroll:async()=>({eventId:'e'}),
   donate:async()=>({donated:10}),
   pathVote:async()=>({resolved:false}),

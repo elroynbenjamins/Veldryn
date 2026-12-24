@@ -9,12 +9,15 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {Image,Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {LineworkIcon} from './LineworkIcon';
 import {ResourceIcon} from './ResourceIcon';
+import {ScoutingLootModal} from './ScoutingLootModal';
+import {scoutingClaimLoot,type ScoutingClaimLoot} from '../core/scouting-claim-loot';
+import {SCOUTING_LOOT_COPY} from '../i18n/scouting-loot-copy';
 import {ITEMS} from '../content/items';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {randomUUID} from 'expo-crypto';
 import type {GameState} from '../core/types';
 import type {GameCommand} from '../core/game-commands';
-import type {ScoutingSnapshotProjection,ScoutingTrainingMinutes} from '../../../../backend/src/server/exploration/scouting-types';
+import type {ScoutingClaimResult,ScoutingSnapshotProjection,ScoutingTrainingMinutes} from '../../../../backend/src/server/exploration/scouting-types';
 import {SCOUT_ROUTES,scoutingAvailability,type ScoutState} from '../core/exploration-scouting-review';
 import {companionServerDefinition} from '../../../../backend/src/server/companions/content';
 import {createScoutActionQueue,scoutSnapshotMatches,scoutSnapshotHasPendingEvidence,type ScoutAction,type PendingScoutAction,type ScoutActionScope} from '../core/scouting-action-queue-review';
@@ -37,11 +40,18 @@ import {starterStoryZoneSuggestion,scoutingStoryRecovery} from '../core/explorat
 
 // Never discard an uncertain nonce without an authoritative response.
 const queue=createScoutActionQueue(AsyncStorage,scoutingClient,randomUUID);
-type Props={state:GameState;scope:ScoutActionScope;snapshot:ScoutingSnapshotProjection;snapshotFresh?:boolean;nowMs:number;onRefresh:()=>void;onReportsRefresh?:()=>void;onSnapshot?:(snapshot:ScoutingSnapshotProjection)=>void;recruitmentRequired?:boolean;onCommand?:(command:GameCommand)=>Promise<void>};
+type Props={state:GameState;scope:ScoutActionScope;snapshot:ScoutingSnapshotProjection;snapshotFresh?:boolean;nowMs:number;onRefresh:()=>void;onReportsRefresh?:()=>void;onSnapshot?:(snapshot:ScoutingSnapshotProjection)=>void;recruitmentRequired?:boolean;onCommand?:(command:GameCommand)=>Promise<void>;onInventory?:()=>void};
+type ShownLoot={owner:string;loot:ScoutingClaimLoot;title:string;discovery?:string};
 export function ScoutingActionsReview(props:Props){
- return <ScopedActions key={JSON.stringify([props.scope.accountId,props.scope.characterId])} {...props}/>;
+ // Held above the list: a claim refreshes the snapshot, which can blank it for a moment.
+ const owner=JSON.stringify([props.scope.accountId,props.scope.characterId]);
+ const [shown,setShown]=useState<ShownLoot>();
+ return <>
+  <ScopedActions key={owner} {...props} onLoot={(loot,title,discovery)=>setShown({owner,loot,title,discovery})}/>
+  {shown?.owner===owner?<ScoutingLootModal loot={shown.loot} title={shown.title} discovery={shown.discovery} reduceMotion={props.state.settings.reduceMotion} onClose={()=>setShown(undefined)} onInventory={props.onInventory?()=>{setShown(undefined);props.onInventory?.();}:undefined}/>:null}
+ </>;
 }
-function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,onReportsRefresh,onSnapshot,onCommand,recruitmentRequired=false}:Props){
+function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,onReportsRefresh,onSnapshot,onCommand,recruitmentRequired=false,onLoot}:Props&{onLoot:(loot:ScoutingClaimLoot,title:string,discovery?:string)=>void}){
  const C=useGameTheme(),language=useGameLanguage(),copy=SCOUT_ACTION_COPY[language],missionCopy=SCOUT_MISSION_COPY[language],s=useMemo(()=>StyleSheet.create({
  root:{gap:10},row:{flexDirection:'row',flexWrap:'wrap',gap:6},button:{minHeight:44,borderWidth:1,borderRadius:8,padding:10,justifyContent:'center',alignItems:'center'},heading:{fontSize:14,fontWeight:'800'},body:{fontSize:12,lineHeight:17},report:{borderWidth:1,borderRadius:10,padding:10,gap:6},disabled:{opacity:.5},
  tabRow:{flexDirection:'row',borderBottomWidth:1},tabButton:{flex:1,minWidth:0,minHeight:44,borderBottomWidth:2,paddingHorizontal:4,paddingVertical:8,alignItems:'center',justifyContent:'center'},
@@ -137,10 +147,23 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
  const routeFor=(id?:string|null)=>id?routes.find(r=>r.id===id||r.legacyId===id):undefined;
  const collectionZones=[...new Set(routes.map(r=>r.zoneId))];
  const baseDuration=(seconds:number)=>seconds<60?seconds+'s':Math.floor(seconds/60)+'m '+seconds%60+'s';
+ const reportTitle=(a:ScoutingSnapshotProjection['assignments'][number])=>a.missionName??(a.missionId?SCOUT_OPTIONAL_MISSIONS.find(m=>m.missionId===a.missionId)?.name??SPECIAL_SCOUTING_MISSIONS.find(m=>m.id===a.missionId)?.name??a.missionId:a.routeId?routes.find(r=>r.id===a.routeId||r.legacyId===a.routeId)?.name??a.routeId:a.kind);
+ // Only a claim reply carries the payout; a recovered (resolved) claim has none to show.
+ const announceLoot=(result:object)=>{
+  if(!('assignmentId' in result)||!('reward' in result))return;
+  const claim=result as ScoutingClaimResult,report=snapshot.assignments.find(a=>a.assignmentId===claim.assignmentId);
+  const loot=scoutingClaimLoot(claim,report?.companionIds);
+  if(!loot)return;
+  const words=SCOUTING_LOOT_COPY[language];
+  const found=loot.discoveredRouteId?words.route+': '+(routeFor(loot.discoveredRouteId)?.name??loot.discoveredRouteId)
+   :loot.landmarkMissionId?words.landmark+': '+(SPECIAL_SCOUTING_MISSIONS.find(m=>m.id===loot.landmarkMissionId)?.landmark.name??loot.landmarkMissionId)
+   :loot.eliteId?words.elite+': '+(SCOUTING_ELITES.find(e=>e.id===loot.eliteId)?.name??loot.eliteId):undefined;
+  onLoot(loot,report?reportTitle(report):words.title,found);
+ };
  const run=async(action?:ScoutAction,resolve=false)=>{
   if(!owns||!snapshotFresh||!ready||flight.current||(recruitmentRequired&&action?.kind==='dispatch'))return;
   flight.current=true;setBusy(true);setError(false);
-  try{const result=resolve?await queue.resolve(scope):await queue.run(scope,action);if(active.current){if((action??pending?.action)?.kind==='dispatch'&&(!('outcome' in result)||result.outcome==='committed')){setTab('Assignments');setPage('zones');}if(onSnapshot)onSnapshot(result.snapshot);else onRefresh();}}
+  try{const result=resolve?await queue.resolve(scope):await queue.run(scope,action);if(active.current){if((action??pending?.action)?.kind==='dispatch'&&(!('outcome' in result)||result.outcome==='committed')){setTab('Assignments');setPage('zones');}if(onSnapshot)onSnapshot(result.snapshot);else onRefresh();announceLoot(result);}}
   catch{if(active.current)setError(true);}
   finally{
    try{const p=await queue.load(scope.accountId);if(active.current)setPending(p);}
@@ -217,7 +240,7 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
     const owner=a.characterId===scope.characterId;
     return <View key={a.assignmentId} style={[s.report,{borderColor:a.status==='completed'?C.selectionLine:C.line,backgroundColor:a.status==='completed'?C.goodSurface:C.panel}]}>
     <View style={s.journalRow}>{region?<View style={[s.reportArt,{backgroundColor:C.panel2}]}><ZoneSceneArtwork regionId={region}/></View>:null}<View style={s.routeOptionText}>
-    <Text style={[s.reportHeading,{color:C.text}]}>{a.missionName??(a.missionId?SCOUT_OPTIONAL_MISSIONS.find(m=>m.missionId===a.missionId)?.name??SPECIAL_SCOUTING_MISSIONS.find(m=>m.id===a.missionId)?.name??a.missionId:a.routeId?routes.find(r=>r.id===a.routeId||r.legacyId===a.routeId)?.name??a.routeId:a.kind)}</Text>
+    <Text style={[s.reportHeading,{color:C.text}]}>{reportTitle(a)}</Text>
     {!claimed&&a.explorationXp+(a.bonusExplorationXp??0)>0?<Text style={{color:C.accent,fontSize:12,fontWeight:'700'}}>+{(a.explorationXp+(a.bonusExplorationXp??0)).toLocaleString(language)} XP</Text>:null}
     {claimed&&a.companionMasteryXpAwarded!==undefined?<Text style={{color:C.accent,fontSize:12,fontWeight:'700'}}>+{a.companionMasteryXpAwarded.toLocaleString(language)} {adventure('masteryXp')}</Text>:null}
     {claimed&&a.rareDiscovery?<View style={s.reportMeta}><ResourceIcon resourceId={a.rareDiscovery.itemId} size={22}/><Text style={{flex:1,color:C.accent,fontSize:12,fontWeight:'700'}}>{adventure('rareDiscovery')}: {ITEMS.find(i=>i.id===a.rareDiscovery?.itemId)?.name??a.rareDiscovery.itemId} ×{a.rareDiscovery.quantity}</Text></View>:null}

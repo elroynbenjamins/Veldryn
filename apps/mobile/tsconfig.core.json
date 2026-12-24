@@ -22,6 +22,7 @@
     "src/core/**/*.ts",
     "src/content/**/*.ts",
     "src/dev/**/*.ts",
-    "tests/**/*.ts"
+    "tests/**/*.ts",
+    "../../backend/src/server/loot/world-boss-*.ts"
   ]
 }

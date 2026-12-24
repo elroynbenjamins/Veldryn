@@ -6,10 +6,14 @@ import {initialPersistentRunState,resolveCoopNode} from '../../expeditions/node-
 import {generateCoopRouteGraph} from '../../expeditions/route-generation';
 
 const prefixes:Record<string,readonly string[]>={EXP_001:['ROOT_','LANTERN_'],EXP_002:['LANTERN_'],EXP_003:['SUN_OBS_','SUN_MIRAGE_'],EXP_004:['SUN_MIRAGE_'],EXP_005:['FROST_LAKE_','FROST_CHOIR_'],EXP_006:['FROST_CHOIR_'],EXP_007:['ASH_FEN_','ASH_CRUCIBLE_'],EXP_008:['ASH_CRUCIBLE_']};
-const RETIRED=new Set(['EXP_002','EXP_004','EXP_006','EXP_008']);
+// The Ashlands dungeons are written but not released: no route may be generated for them.
+const CLOSED=new Set(['EXP_007','EXP_008']);
 for(const [expeditionId,allowed] of Object.entries(prefixes)){
-  // The second dungeon of each region is retired and merged into the first.
-  assert.equal(EXPEDITIONS[expeditionId].coopImplemented,!RETIRED.has(expeditionId));
+  assert.equal(EXPEDITIONS[expeditionId].coopImplemented,!CLOSED.has(expeditionId),expeditionId);
+  if(CLOSED.has(expeditionId)){
+    assert.throws(()=>generateCoopRouteGraph('regional-route',expeditionId,expeditionId,'content-v2','regional-v1'),/expedition_not_implemented/);
+    continue;
+  }
   for(let seed=0;seed<100;seed++){
     const graph=generateCoopRouteGraph('regional-route',expeditionId,`${expeditionId}-${seed}`,'content-v2','regional-v1');
     assert.equal(graph.preBossNodeCount,5);

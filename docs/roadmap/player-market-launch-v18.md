@@ -1,5 +1,9 @@
 # Player Market — V18 launch economy and client (2026-12-21)
 
+> Since V24 the Market opens per account, for testers first: see `docs/operations/player-market-tester-runbook.md`. That page replaces
+> every opening and closing step below. `market_buy_units_v19` was replaced by `market_buy_units_v21`, any amount can be bought, and
+> gear trades too.
+
 Supersedes the "what is still missing" half of
 `player-market-launch-readiness-v12.md`. The private backend described there
 was complete; what did not exist was a way for a player to reach it, and an

@@ -86,6 +86,7 @@ script does today. The owner approved these defaults on 2026-12-06; they remain 
 | Event dungeon completions (`event_dungeon_completions_v1.account_id`) | Fail. | Delete the account's own completion rows; they are personal progress. |
 | Gift campaigns (`reward_gift_campaigns_v1.actor_id`) | Fail. Only staff create campaigns. | Refuse as a staff account; campaign history is an audit record. |
 | Support and operations records (`ops_support_cases.created_by/assigned_to`, `ops_support_notes.created_by`, `ops_alerts`, `ops_remote_config*`, `ops_reset_definitions`) | Fail. These name the staff member who acted. | Refuse as a staff account. A player's own support cases (`ops_support_cases.account_id`) are deleted with the account. |
+| Player Market (`private.market_*`, once installed) | Fail: trades must not disappear for the other player. | Hand over what other players bought from this account, then delete all its listings, deliveries and trades. Stops with `market_disabled` while the emergency stop is on (end it first), and with `MARKET_BUYER_STORAGE_FULL` when goods this account sold cannot be handed to the buyer: ask him to make room, or wait. |
 | Apple purchase records (once hosted) | Fail: bindings and projection block deletion. | Delete the account's Apple rows. Apple keeps its own purchase records; ours tie a purchase to this account and have no use without it. |
 
 ## 4. Afterwards

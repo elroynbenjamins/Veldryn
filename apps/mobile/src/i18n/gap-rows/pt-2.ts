@@ -2131,6 +2131,8 @@ export const PT_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Scouting request failed.":"O pedido de reconhecimento falhou.",
  "Spanish":"Espanhol",
  "French":"Francês",
+ "English":"Inglês",
+ "Indonesian":"Indonésio",
  "Write a message first.":"Escreva uma mensagem primeiro.",
  "Sign in before viewing applications.":"Entre antes de ver as candidaturas.",
  "Sign in to access Guilds.":"Entre para acessar as guildas.",
@@ -3273,4 +3275,6 @@ export const PT_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Scouting report ready":"Relatório de reconhecimento pronto",
  "Scouting reports ready":"Relatórios de reconhecimento prontos",
  "Collect your rewards in Exploration":"Colete suas recompensas em Exploração",
+ "Luxe sets equip their matching title, badge and animated name. Your pet stays unchanged.":"Conjuntos Luxe equipam o título, a insígnia e o nome animado correspondentes. Seu mascote não muda.",
+ "Collapse":"Recolher",
 };

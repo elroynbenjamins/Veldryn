@@ -23,6 +23,7 @@
     "tools/test-auth-email-delivery.mjs": "Sends one real e-mail to an address given on the command line.",
     "backend/tests/world-boss-concurrency-pg.mjs": "Needs a real PostgreSQL server and the postgres driver (WB_PG_URL, WB_PG_DRIVER); see the header of the file.",
     "backend/tests/world-boss-refund-race-pg.mjs": "Needs a real PostgreSQL server and the postgres driver (WB_PG_URL, WB_PG_DRIVER); see the header of the file.",
+    "backend/tests/world-chat-indonesian-pg.mjs": "Needs a real PostgreSQL server and the postgres driver (WB_PG_URL, WB_PG_DRIVER); see the header of the file.",
     "backend/tests/market-v24-access-pg.mjs": "Needs a real PostgreSQL server and the postgres driver (WB_PG_URL, WB_PG_DRIVER); see the header of the file.",
     "backend/tests/market-v24-concurrency-pg.mjs": "Needs a real PostgreSQL server and the postgres driver (WB_PG_URL, WB_PG_DRIVER); see the header of the file.",
     "backend/tests/market-v24-refund-pg.mjs": "Needs a real PostgreSQL server and the postgres driver (WB_PG_URL, WB_PG_DRIVER); see the header of the file.",

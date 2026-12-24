@@ -1,3 +1,4 @@
+import {isWorldChatPreference} from './world-chat-visibility';
 import {normalizeNativeSoloSupportCheckpointV2} from './native-solo-support-v2';
 import {normalizeNativeSustenanceCheckpointV2} from './native-solo-sustenance-v2';
 import {normalizeNativeSoloDefenseCheckpointV2} from './native-solo-defense-v2';
@@ -313,7 +314,7 @@ export function normalizeSave(input:any):GameState{
       stopCombatWhenOutOfFood:input.settings?.stopCombatWhenOutOfFood!==false,
       autoTravelQueuedActivities:input.settings?.autoTravelQueuedActivities===true,
       autoJoinWorldChat:input.settings?.autoJoinWorldChat!==false,
-      defaultWorldChat:([1,2,3,4] as number[]).includes(Number(input.settings?.defaultWorldChat))?Number(input.settings.defaultWorldChat):1,
+      defaultWorldChat:isWorldChatPreference(Number(input.settings?.defaultWorldChat))?Number(input.settings.defaultWorldChat):1,
       chatDockLines:([1,2,3] as number[]).includes(Number(input.settings?.chatDockLines))?Number(input.settings.chatDockLines):1,
       chatEmoteTrayIds:normalizeChatEmoteTrayIds(input.settings?.chatEmoteTrayIds),
       quickNavDestinations:normalizeQuickNavDestinations(input.settings?.quickNavDestinations),

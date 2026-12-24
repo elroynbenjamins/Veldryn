@@ -53,6 +53,14 @@ try{
  await db.exec(extractFunction(read('migrations/20261010000000_parties_contracts_guild_seekers_v1.sql'),'party_gathering_receipt_v16'));
  await db.exec('create trigger party_gathering_receipt_v16 after insert on public.server_action_receipts for each row execute function public.party_gathering_receipt_v16();');
  await db.exec(read('migrations/20261102000001_chat_delivery_read_cursors.sql'));
+ // The Indonesian channel patches the live functions and policies; the checks below run on the patched ones.
+ const social=read('migrations/20260907000000_online_social.sql');
+ for(const name of ['world chat readable','world chat sender can post'])await db.exec(new RegExp(`create policy "${name}"[^;]+;`).exec(social)[0]);
+ await db.exec(read('migrations/20261224200000_world_chat_indonesian_v1.sql'));
+ for(const [kind,q] of [['function',"select pg_get_functiondef(oid) as text from pg_proc where proname in('send_world_chat','send_world_chat_v2')"],['policy',"select pg_get_expr(coalesce(polqual,polwithcheck),polrelid) as text from pg_policy where polname like 'world chat %'"]]){
+  const rows=(await db.query(q)).rows;
+  if(rows.length!==2||!rows.every(row=>["'world-1'","'world-2'","'world-3'","'world-4'","'world-5'"].every(id=>row.text.includes(id))))throw new Error(`Every World chat ${kind} must allow world-1 to world-5`);
+ }
  const results=await db.exec(read('tests/chat_reliability.sql'));
  for(const result of results)for(const row of result.rows)console.log(row.result??row);
  console.log('PASS: actual PostgreSQL chat migration and RPCs; no external database accessed');

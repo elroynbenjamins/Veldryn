@@ -2560,6 +2560,8 @@ export const NL_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Could not update your social name. Please try again.":"Je sociale naam kon niet worden bijgewerkt. Probeer het opnieuw.",
  "Spanish":"Spaans",
  "French":"Frans",
+ "English":"Engels",
+ "Indonesian":"Indonesisch",
  "Write a message first.":"Schrijf eerst een bericht.",
  "Sign in before viewing applications.":"Log in voordat je aanmeldingen bekijkt.",
  "Sign in to access Guilds.":"Log in om gilden te openen.",
@@ -3873,4 +3875,5 @@ export const NL_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Awarded for a Party Event ranking.":"Uitgereikt voor een plaats in de ranglijst van groepsevenementen.",
  "Sign-in is busy. Please try again shortly.":"Aanmelden is druk bezet. Probeer het zo opnieuw.",
  "Hold the Wardling’s restoring ward open for longer.":"Houd de herstellende bescherming van de Wardling langer open.",
+ "Luxe sets equip their matching title, badge and animated name. Your pet stays unchanged.":"Luxe-sets rusten de bijpassende titel, badge en geanimeerde naam uit. Je huisdier blijft ongewijzigd.",
 };

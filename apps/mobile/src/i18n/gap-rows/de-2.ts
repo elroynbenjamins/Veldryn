@@ -2363,6 +2363,8 @@ export const DE_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Could not update your social name. Please try again.":"Dein Spielername konnte nicht geändert werden. Bitte versuche es erneut.",
  "Spanish":"Spanisch",
  "French":"Französisch",
+ "English":"Englisch",
+ "Indonesian":"Indonesisch",
  "Write a message first.":"Schreibe zuerst eine Nachricht.",
  "Sign in before viewing applications.":"Melde dich an, bevor du Bewerbungen ansiehst.",
  "Sign in to access Guilds.":"Melde dich an, um Gilden zu öffnen.",
@@ -3655,4 +3657,5 @@ export const DE_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Awarded for a Party Event ranking.":"Verliehen für einen Platz in der Gruppen-Event-Rangliste.",
  "Sign-in is busy. Please try again shortly.":"Die Anmeldung ist gerade ausgelastet. Bitte versuche es gleich noch einmal.",
  "Hold the Wardling’s restoring ward open for longer.":"Halte den heilenden Schutz des Wardlings länger aufrecht.",
+ "Luxe sets equip their matching title, badge and animated name. Your pet stays unchanged.":"Luxe-Sets legen den passenden Titel, das Abzeichen und den animierten Namen an. Dein Haustier bleibt unverändert.",
 };

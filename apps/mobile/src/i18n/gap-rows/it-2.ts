@@ -2565,6 +2565,8 @@ export const IT_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Could not update your social name. Please try again.":"Impossibile aggiornare il tuo nome social. Riprova.",
  "Spanish":"Spagnolo",
  "French":"Francese",
+ "English":"Inglese",
+ "Indonesian":"Indonesiano",
  "Write a message first.":"Scrivi prima un messaggio.",
  "Sign in before viewing applications.":"Accedi prima di vedere le candidature.",
  "Sign in to access Guilds.":"Accedi per usare le gilde.",
@@ -3868,4 +3870,5 @@ export const IT_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Awarded for a Party Event ranking.":"Assegnato per un piazzamento nelle classifiche degli eventi di gruppo.",
  "Sign-in is busy. Please try again shortly.":"L'accesso è sovraccarico. Riprova tra poco.",
  "Hold the Wardling’s restoring ward open for longer.":"Mantieni attiva più a lungo la protezione curativa del Wardling.",
+ "Luxe sets equip their matching title, badge and animated name. Your pet stays unchanged.":"I set Luxe equipaggiano titolo, distintivo e nome animato abbinati. Il tuo animale resta invariato.",
 };

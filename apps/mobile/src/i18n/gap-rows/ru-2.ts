@@ -2469,6 +2469,8 @@ export const RU_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Could not update your social name. Please try again.":"Не удалось изменить имя для общения. Повторите попытку.",
  "Spanish":"Испанский",
  "French":"Французский",
+ "English":"Английский",
+ "Indonesian":"Индонезийский",
  "Write a message first.":"Сначала напишите сообщение.",
  "Sign in before viewing applications.":"Войдите, чтобы посмотреть заявки.",
  "Sign in to access Guilds.":"Войдите, чтобы пользоваться гильдиями.",
@@ -3697,4 +3699,5 @@ export const RU_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Awarded for a Party Event ranking.":"Выдаётся за место в рейтинге групповых событий.",
  "Sign-in is busy. Please try again shortly.":"Вход перегружен. Попробуйте ещё раз чуть позже.",
  "Hold the Wardling’s restoring ward open for longer.":"Дольше удерживайте целебную защиту Wardling.",
+ "Luxe sets equip their matching title, badge and animated name. Your pet stays unchanged.":"Наборы Luxe надевают свой титул, значок и анимированное имя. Ваш питомец не меняется.",
 };

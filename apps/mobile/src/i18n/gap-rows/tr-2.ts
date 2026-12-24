@@ -2655,6 +2655,8 @@ export const TR_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Could not update your social name. Please try again.":"Sosyal adın güncellenemedi. Lütfen tekrar dene.",
  "Spanish":"İspanyolca",
  "French":"Fransızca",
+ "English":"İngilizce",
+ "Indonesian":"Endonezce",
  "Write a message first.":"Önce bir mesaj yaz.",
  "Sign in before viewing applications.":"Başvuruları görmeden önce oturum aç.",
  "Sign in to access Guilds.":"Loncalara erişmek için oturum aç.",
@@ -3990,4 +3992,5 @@ export const TR_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Awarded for a Party Event ranking.":"Grup etkinliği sıralamasındaki bir derece için verilir.",
  "Sign-in is busy. Please try again shortly.":"Giriş şu anda yoğun. Lütfen birazdan tekrar dene.",
  "Hold the Wardling’s restoring ward open for longer.":"Wardling'in iyileştiren korumasını daha uzun süre açık tut.",
+ "Luxe sets equip their matching title, badge and animated name. Your pet stays unchanged.":"Luxe setleri, eşleşen unvanı, rozeti ve animasyonlu adı da kuşandırır. Evcil hayvanın değişmez.",
 };

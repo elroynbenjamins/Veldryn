@@ -46,10 +46,12 @@ assert(!('retiredChatSetting' in valid),'Retired settings must not be persisted'
 let rejected=false;
 try{validateGameSettings({...legacy,defaultWorldChat:99})}catch{rejected=true}
 assert(rejected,'Invalid supported chat settings must still be rejected');
+assert(validateGameSettings({...legacy,defaultWorldChat:5}).defaultWorldChat===5,'Indonesian is a valid default channel');
+assert(settingsForOnlineCommand({...state.settings,defaultWorldChat:5}).defaultWorldChat===5&&settingsForOnlineCommand({...state.settings,defaultWorldChat:6 as unknown as 5}).defaultWorldChat===1,'Full settings keep a known channel and replace an unknown one');
 const cases=[
  {language:'nl'},{uiTheme:'ember'},{numberMode:'exact'},{reduceMotion:true},{textScale:1.15},
  {autoEatThresholdPct:80},{stopCombatWhenOutOfFood:false},{autoTravelQueuedActivities:false},{autoJoinWorldChat:false},
- {defaultWorldChat:2},{chatDockLines:3},{chatEmoteTrayIds:['male_01','male_02','male_03','male_04','male_05']},
+ {defaultWorldChat:5},{chatDockLines:3},{chatEmoteTrayIds:['male_01','male_02','male_03','male_04','male_05']},
  {quickNavDestinations:['Forge','Pets','Collections','Events','ResourceCodex']}
 ];
 assert(cases.length===PATCHABLE_SETTINGS.length,'Every synced preference has a regression');
@@ -61,7 +63,7 @@ for(const input of cases){
  assert(JSON.stringify(result.settings)===JSON.stringify({...legacyState.settings,...patch}),'Unrelated preference values remain untouched');
  assert(settingsPatchMatches({...state.settings,...patch},settingsPatchBetween(state.settings,{...state.settings,...patch})),'Patch diff matches candidate');
 }
-for(const patch of [null,[],{}, {gold:100},{favoriteItemIds:[]},{language:'xx'},{uiTheme:'invalid'},{numberMode:'invalid'},{textScale:9},{reduceMotion:1},{autoEatThresholdPct:99},{autoTravelQueuedActivities:'true'},{stopCombatWhenOutOfFood:0},{autoJoinWorldChat:'true'},{defaultWorldChat:0},{chatDockLines:4},{chatEmoteTrayIds:['fake']},{quickNavDestinations:['Guild']},{reduceMotion:true,gold:100}]){
+for(const patch of [null,[],{}, {gold:100},{favoriteItemIds:[]},{language:'xx'},{uiTheme:'invalid'},{numberMode:'invalid'},{textScale:9},{reduceMotion:1},{autoEatThresholdPct:99},{autoTravelQueuedActivities:'true'},{stopCombatWhenOutOfFood:0},{autoJoinWorldChat:'true'},{defaultWorldChat:0},{defaultWorldChat:6},{defaultWorldChat:'5'},{chatDockLines:4},{chatEmoteTrayIds:['fake']},{quickNavDestinations:['Guild']},{reduceMotion:true,gold:100}]){
  let rejected=false;try{validateSettingsPatch(patch)}catch{rejected=true}
  assert(rejected,'Malformed setting or forbidden field must be rejected');
 }

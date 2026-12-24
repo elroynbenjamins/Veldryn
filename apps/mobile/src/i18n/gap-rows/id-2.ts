@@ -2128,6 +2128,8 @@ export const ID_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Scouting request failed.":"Permintaan pengintaian gagal.",
  "Spanish":"Spanyol",
  "French":"Prancis",
+ "English":"Inggris",
+ "Indonesian":"Indonesia",
  "Write a message first.":"Tulis pesan dulu.",
  "Sign in before viewing applications.":"Masuk sebelum melihat lamaran.",
  "Sign in to access Guilds.":"Masuk untuk mengakses Guild.",
@@ -3280,4 +3282,6 @@ export const ID_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Scouting report ready":"Laporan pengintaian siap",
  "Scouting reports ready":"Laporan pengintaian siap",
  "Collect your rewards in Exploration":"Ambil hadiahmu di Penjelajahan",
+ "Luxe sets equip their matching title, badge and animated name. Your pet stays unchanged.":"Set Luxe memakai gelar, lencana, dan nama animasi yang serasi. Peliharaanmu tidak berubah.",
+ "Collapse":"Ciutkan",
 };

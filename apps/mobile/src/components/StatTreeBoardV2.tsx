@@ -4,6 +4,7 @@
  * so the same board serves the combat build screen and the tester modal.
  * Nothing here is saved or sent to the server.
  */
+import {statTreePathText} from '../i18n/class-codex';
 import {contentText} from '../i18n/content-text';
 import {useEffect,useMemo,useState,type ReactNode} from 'react';
 import {Pressable,Text,View,StyleSheet,useWindowDimensions} from 'react-native';
@@ -105,7 +106,7 @@ export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,bloc
   const size=(all?MAP_SIZE:SIZE)[node.kind],hit=all?Math.max(size,22):Math.max(size,touchTargetMin-4);
   const tone=on?color:open?C.good:C.lineStrong,turn=node.kind==='notable'?[{rotate:'45deg'}]:undefined;
   const corner=(box:number)=>node.kind==='small'?box/2:node.kind==='notable'?Math.max(2,box*.16):Math.max(3,box*.24);
-  const label=contentText(language,node.name)+', '+tx(STAT_TREE_KIND_LABEL_V2[node.kind])+', '+treeDisplayTotalsV2(node.effects).map(effect=>contentText(language,effect.value)+' '+contentText(language,effect.label)).join(', ')+', '+tx(on?'taken':state==='available'?'available':'locked');
+  const label=statTreePathText(language,node.name)+', '+tx(STAT_TREE_KIND_LABEL_V2[node.kind])+', '+treeDisplayTotalsV2(node.effects).map(effect=>contentText(language,effect.value)+' '+contentText(language,effect.label)).join(', ')+', '+tx(on?'taken':state==='available'?'available':'locked');
   const halo=size+(all?6:12),core=node.kind==='small'?size*.42:size*.5;
   return <Pressable key={node.id} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{selected:isSelected}} testID={'stat-node-'+node.id}
    onPress={()=>{setSelectedId(node.id);if(all&&!node.bridge)setView(node.path);}}
@@ -120,7 +121,7 @@ export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,bloc
   </Pressable>;
  });
  const rings=all?[2.6,5,7.3].map(radius=><View key={radius} pointerEvents="none" style={{position:'absolute',left:origin.x-radius*unit,top:origin.y-radius*unit,width:radius*unit*2,height:radius*unit*2,borderRadius:radius*unit,borderWidth:1,borderColor:C.line,opacity:.5}}/>):null;
- const tabs=[{id:'all' as const,label:tx('All'),color:C.accent,count:taken.length},...tree.paths.map((name,path)=>({id:path,label:name,color:pathColors[path],count:spent[path]}))];
+ const tabs=[{id:'all' as const,label:tx('All'),color:C.accent,count:taken.length},...tree.paths.map((name,path)=>({id:path,label:statTreePathText(language,name),color:pathColors[path],count:spent[path]}))];
  const takeLabel=route.length===0?'':left<route.length?(left<=0?tx('No points left'):tx('Needs {needed} points · you have {left}',{needed:route.length,left})):route.length===1?tx('Spend 1 point'):tx('Take route · {count} points',{count:route.length});
  const change=(next:readonly string[])=>{if(!blocked)onChange(next);};
  const take=(id:string)=>change(statTreeTakeRouteV2(tree,taken,level,id));
@@ -149,10 +150,10 @@ export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,bloc
    {dots}
    {all?tree.paths.map((name,path)=>{
     const x=path===0?width/2-70:path===1?width-142:2,y=path===0?2:height-46;
-    return <Pressable key={name} accessibilityRole="button" accessibilityLabel={tx('Open {name}, {count} taken',{name,count:spent[path]})} onPress={()=>setView(path)} style={({pressed})=>({position:'absolute',left:x,top:y,width:140,minHeight:touchTargetMin,alignItems:'center',justifyContent:'center',opacity:pressed?.72:1})}>
-     <Text numberOfLines={1} style={[typography.bodyStrong,{color:pathColors[path]}]}>{name} ›</Text><Text style={[typography.caption,{color:C.muted}]}>{tx('{count} taken',{count:spent[path]})}</Text>
+    return <Pressable key={name} accessibilityRole="button" accessibilityLabel={tx('Open {name}, {count} taken',{name:statTreePathText(language,name),count:spent[path]})} onPress={()=>setView(path)} style={({pressed})=>({position:'absolute',left:x,top:y,width:140,minHeight:touchTargetMin,alignItems:'center',justifyContent:'center',opacity:pressed?.72:1})}>
+     <Text numberOfLines={1} style={[typography.bodyStrong,{color:pathColors[path]}]}>{statTreePathText(language,name)} ›</Text><Text style={[typography.caption,{color:C.muted}]}>{tx('{count} taken',{count:spent[path]})}</Text>
     </Pressable>;
-   }):<View pointerEvents="none" style={s.canvasTitle}><Text style={[typography.title,{color:pathColors[view as number]}]}>{tree.paths[view as number]}</Text><Text style={[typography.caption,{color:C.muted}]}>{tx('Bridges to other paths are on the All map')}</Text></View>}
+   }):<View pointerEvents="none" style={s.canvasTitle}><Text style={[typography.title,{color:pathColors[view as number]}]}>{statTreePathText(language,tree.paths[view as number])}</Text><Text style={[typography.caption,{color:C.muted}]}>{tx('Bridges to other paths are on the All map')}</Text></View>}
   </View>
   <View style={s.legend}>
    {[{label:'Minor',shape:{borderRadius:7,transform:[{scale:.75}]}},{label:'Major',shape:{borderRadius:3,transform:[{rotate:'45deg'}]}},{label:'Keystone',shape:{borderRadius:4}}].map(item=><View key={item.label} style={s.legendItem}><View style={[{width:14,height:14,borderWidth:1.5,borderColor:C.lineStrong},item.shape]}/><Text style={[typography.caption,{color:C.muted}]}>{tx(item.label)}</Text></View>)}
@@ -161,7 +162,7 @@ export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,bloc
   <View style={s.card}>
    {selected?<>
     <View style={s.between}>
-     <Text numberOfLines={2} style={[typography.title,{flex:1,color:colorOf(selected)}]}>{contentText(language,selected.name)}</Text>
+     <Text numberOfLines={2} style={[typography.title,{flex:1,color:colorOf(selected)}]}>{statTreePathText(language,selected.name)}</Text>
      <View style={[s.badge,{borderColor:colorOf(selected)}]}><Text style={[typography.caption,{color:colorOf(selected),fontWeight:'700'}]}>{selected.bridge?tx('Bridge')+' · ':''}{tx(STAT_TREE_KIND_LABEL_V2[selected.kind])}</Text></View>
     </View>
     {treeDisplayTotalsV2(selected.effects).map(effect=>{

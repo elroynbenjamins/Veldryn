@@ -37,6 +37,8 @@ const App=Platform.OS==='web'&&process.env.EXPO_PUBLIC_BROWSER_REVIEW==='1'
     ?require('./src/dev/MarketReview').default
     :process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN==='party-events'
     ?require('./src/dev/PartyEventVisualReview').default
+    :process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN==='class-codex'
+    ?require('./src/dev/ClassCodexReview').default
     :process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN==='store'
     ?require('./src/dev/StoreCaptureReview').default
     :require('./src/dev/NativeVisualReview').default)

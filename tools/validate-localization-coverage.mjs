@@ -104,11 +104,12 @@ const allowed=text=>!wordy(text)||notText(text)||names.has(text)||names.has(text
 function composedOfNames(text){return text.includes(' · ')&&text.split(' · ').every(part=>!wordy(part)||names.has(part)||ALLOWED_TEXTS.has(part));}
 const settled=(language,english)=>english in rows[language]||kept.has(language+'\0'+english);
 const missing=new Map(),compositions=[];
-/** Party Events and the Player Market keep their texts in one table of their own, with a cell per language. Their panels hand
+/** Party Events, the Player Market and the Class Codex keep their texts in one table of their own, with a cell per language. Their panels hand
  * the lookup on to child components, where this check cannot follow it, so it reads the table instead. */
 const OWN_TABLES=[
  {pattern:/party-event|PartyEvent/,rows:src('i18n/party-events.ts').PARTY_EVENT_TRANSLATIONS},
  {pattern:/\/screens\/Market\w*\.tsx/,rows:src('i18n/market-text.ts').MARKET_TEXT_ROWS},
+ {pattern:/ClassCodexScreen\.tsx/,rows:src('i18n/class-codex.ts').CLASS_CODEX_ROWS},
 ];
 const inOwnTable=(english,where)=>OWN_TABLES.some(({pattern,rows:table})=>pattern.test(where)&&Object.prototype.hasOwnProperty.call(table,english)&&table[english].length===LANGS.length&&table[english].every(text=>text.trim()));
 function report(english,languages,where){
@@ -391,6 +392,20 @@ for(const {questId,text} of STORY_DISCOVERIES)ask(text[0],`quest ${questId} disc
  const skills=src('content/skills-v2-preview.ts'),seen=new Set();
  const walk=(value,classId,depth)=>{if(!value||typeof value!=='object'||depth>8)return;for(const [field,entry] of Object.entries(value)){if(typeof entry!=='string')walk(entry,classId,depth+1);else if(CONTENT_FIELD.test(field)&&!seen.has(entry)&&!/^[a-z0-9_:.-]+$/.test(entry)){seen.add(entry);ask(entry,`class skills ${classId} ${field}`,()=>undefined);}}};
  for(const classId of Object.keys(skills.SKILLS_V2_CLASS_NAMES))walk(skills.skillsV2PreviewFor(classId),classId,0);
+}
+{
+ // The Class Codex shows names and advice it takes from the game, so read them the way the screen does.
+ const guide=src('content/class-codex-guide.ts'),codex=src('i18n/class-codex.ts'),selection=src('core/class-selection.ts'),{statTreeV2}=src('core/stat-tree-concept-v2.ts');
+ const shown=(text,where,translate=codex.classCodexText)=>ask(text,where,language=>{const result=translate(language,text);return result===text?undefined:result;});
+ for(const text of Object.keys(codex.CLASS_CODEX_ROWS))shown(text,'class codex');
+ for(const classId of Object.keys(selection.CLASS_PLAYSTYLE)){
+  const equipment=guide.codexEquipment(classId);
+  for(const build of guide.codexBuilds(classId))for(const text of [build.name,build.keystone,...build.skills])shown(text,`class codex ${classId} build`);
+  for(const item of [...equipment.weapons,...equipment.offhands])shown(item.name,`class codex ${classId} equipment`);
+  for(const skill of guide.codexClassSkills(classId))for(const text of [skill.name,...skill.bonuses.map(row=>row.label)])shown(text,`class codex ${classId} class skill`);
+  shown(selection.classSelectionDetails(classId).style.name,`class codex ${classId} hunting style`);
+  for(const node of statTreeV2(classId).nodes)shown(node.name,`stat tree ${classId}`,codex.statTreePathText);
+ }
 }
 for(const [code,english] of Object.entries(GAME_ERROR_CODES))check(english,`refusal ${code}`);
 for(const template of SENTENCES)report(template,LANGS.filter(language=>!settled(language,template)),'sentence template in apps/mobile/src/i18n/content-templates.ts');

@@ -57,6 +57,8 @@ export function registerCatalogs(lookup:NonNullable<typeof everyCatalog>):(langu
  return everyCatalog=remembered(lookup);
 }
 const wholeText=(language:Language,english:string)=>gapRow(language,english)??(everyCatalog??composedText)(language,english);
+/** "+2.5% Armor" with the sign, decimals and spacing of the language, asked before a catalog's generic "+{percent}% {boost}". */
+export function measuredText(language:Language,english:string):string|undefined{return language!=='en'&&/^[+-]?\d/.test(english)?patternText(language,english,reader(language)):undefined;}
 /** Names inside composed texts. Skill ids arrive in lower case: "Requires mining level 5". */
 const nameText=(language:Language)=>(name:string):string=>wholeText(language,name)??(/^[a-z]/.test(name)?wholeText(language,name.charAt(0).toUpperCase()+name.slice(1)):undefined)??name;
 /** "Travel to {region} first.": a sentence with its own row, asked before a catalog's word patterns. */

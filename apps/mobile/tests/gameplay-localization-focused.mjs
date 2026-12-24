@@ -81,10 +81,11 @@ const equipmentCompareSource=fs.readFileSync(path.join(root,'src/components/Equi
 assert.ok(equipmentCompareSource.includes('equipmentBonusDisplayText(language,roll.stat,roll.basisPoints,roll.short)'));
 assert.ok(equipmentCompareSource.includes('formatBonus(weaponBonusDisplayDelta(change.deltaBps))'));
 const disciplineSource=fs.readFileSync(path.join(root,'src/screens/SkillsScreen.tsx'),'utf8');
-assert.ok(disciplineSource.includes("language==='de'?gl(selectedDefinition.name):selectedDefinition.name"));
+assert.ok(disciplineSource.includes("contentText(language,selectedDefinition.name)"));
 assert.ok(disciplineSource.includes('germanPercentSpacing(language,classSkillBonusLabel(bonus.currentPercent))'));
 const regionalReplaySource=fs.readFileSync(path.join(root,'src/components/RegionalCombatPanel.tsx'),'utf8');
-assert.ok(regionalReplaySource.includes('cueText(cue,gl,language)')&&regionalReplaySource.includes('Garantiert nach spätestens einem gewerteten Sieg'));
+assert.ok(regionalReplaySource.includes('cueText(cue,gl,language)')&&regionalReplaySource.includes("contentText(language,intel.remaining===1?'Guaranteed in ≤1 eligible victory':"));
+assert.ok(fs.readFileSync(path.join(root,'src/i18n/gap-rows/de.ts'),'utf8').includes('"Guaranteed in ≤1 eligible victory":"Garantiert nach spätestens einem gewerteten Sieg"'));
 
 // Spanish profession and resource guidance: preserve numbers, conditions and source interpolation.
 assert.equal(gameplayTranslate('es','Pet chances are per completed gathering action.'),'La probabilidad de obtener una mascota se aplica a cada acción de recolección completada.');
@@ -126,7 +127,8 @@ const setBonusCases=[
 ];
 for(const [source,german] of setBonusCases){
  assert.equal(equipmentSetBonusText('de',source,value=>value),german);
- for(const language of ['en','es','nl','it','fr','ru','tr'])assert.equal(equipmentSetBonusText(language,source,value=>value),source);
+ assert.equal(equipmentSetBonusText('en',source,value=>value),source);
+ for(const language of ['es','nl','it','fr','ru','tr','id','pt'])(german===source?assert.equal:assert.notEqual)(equipmentSetBonusText(language,source,value=>value),source,language+': '+source);
 }
 assert.equal(equipmentSetBonusText('de','Unknown conditional hook',()=> 'Existing translation'),'Existing translation');
 const noviceSource=fs.readFileSync(path.join(root,'src/content/novice-sets.ts'),'utf8');
@@ -171,7 +173,7 @@ for(const language of ['en','es','nl','it','fr','ru','tr'])assert.equal(localize
 
 const {craftingDetailRows,craftingDetailText,craftingDetailContent}=load(path.join(root,'src/i18n/crafting-details.ts'));
 
-// Dynamic Codex descriptions use authoritative values and German-only presentation.
+// Dynamic Codex descriptions use authoritative values; German keeps its reviewed wording.
 const {codexDetailContent}=load(path.join(root,'src/i18n/item-details.ts'));
 const codexCases=[
  ['Copper Vein in Asterfall · 1–3/action.','Copper Vein in Asterfall · 1–3 pro Aktion.'],
@@ -201,7 +203,13 @@ const codexCases=[
 ];
 for(const [source,german] of codexCases){
  assert.equal(codexDetailContent('de',source,value=>value),german,source);
- for(const language of ['en','es','nl','it','fr','ru','tr'])assert.equal(codexDetailContent(language,source,()=>{throw Error('Non-German localization must not run');}),source);
+ assert.equal(codexDetailContent('en',source,()=>{throw Error('English must not be localized');}),source);
+ // Every other language uses the shared templates: numbers and proper names survive, and no placeholder leaks.
+ for(const language of ['es','nl','it','fr','ru','tr','id','pt']){
+  const shown=codexDetailContent(language,source,value=>value),digits=text=>text.replace(/\D/g,'').split('').sort().join('');
+  assert.equal(digits(shown),digits(source),language+': '+shown);assert.ok(!/\{\w+\}/.test(shown),shown);
+  for(const name of ['Copper Vein','Cave Bat','Aurora Hollow','Sunscar','Ironwood Wolf','Route A'])assert.equal(shown.includes(name),source.includes(name),language+': '+shown);
+ }
 }
 assert.equal(codexDetailContent('de','Requires Level 25.',value=>value),'Benötigt Charakterstufe 25.');
 assert.equal(codexDetailContent('de','Copper Vein in Asterfall · 1/action.',value=>value==='Copper Vein'?'Kupferader':value),'Kupferader in Asterfall · 1 pro Aktion.');

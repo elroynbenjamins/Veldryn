@@ -59,7 +59,7 @@ for(const marker of [
  'requireOpenPartySpot:!value.requireOpenPartySpot',
 ])assert.ok(filters.includes(marker),'Recruitment filter logic or localization missing: '+marker);
 for(const marker of [
- "language==='de'?socialExpiry(language,card.expiresAtMs,nowMs):recruitmentTimeLabel(card.expiresAtMs,nowMs)",
+ "time=socialExpiry(language,card.expiresAtMs,nowMs)",
  'display(\'posted by\')',
  "germanSocialManagementFormat(language,'Current · {objective}',{objective:card.currentObjective})",
  '{card.title}',

@@ -69,7 +69,7 @@ for(const token of [
  'purchaseOnlineGuildTokenReward(id)', 'claimOnlineGuildWeeklyTokens(kind)',
  'claimOnlineGuildEventBonus(id,percent)', 'syncRequired.current',
  "ui('Reward confirmed. Refresh to sync your balance and collection before continuing.')",
- "ui('Unable to confirm Guild reward. Refresh before trying again.')",
+ "gameErrorText(language,reason,'Unable to confirm Guild reward. Refresh before trying again.')",
 ])assert.ok(shopController.includes(token),'Guild Shop client safety or localized result missing: '+token);
 assert.ok(shop.includes('name:companion.name,description:companion.description'),'Unverified companion descriptions must remain source-authored');
 assert.ok(shop.includes('name:card.title'),'Unknown server offer names must remain unchanged');

@@ -54,11 +54,4 @@ export const ID_ROWS_9:Readonly<Record<string,string>>={
   "Leaves in {days} d": "Pergi dalam {days} hari",
   "Rank {rank} · top {percent}%": "Peringkat {rank} · {percent}% teratas",
   "{damage} more damage passes {name}": "{damage} damage lagi untuk melewati {name}",
-  "1 hero": "1 hero",
-  "Tank": "Tank",
-  "Damage": "Damage",
-  "Support": "Support",
-  "+{impact}  (total {total})": "+{impact}  (total {total})",
-  "{track} {tier}: {effect}": "{track} {tier}: {effect}",
-  "Level {level}": "Level {level}",
 };

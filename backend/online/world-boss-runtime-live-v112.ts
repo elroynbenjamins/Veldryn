@@ -143,6 +143,9 @@ export const deliverWorldBossGrantPortV112:WorldBossDeliveryPortV112=async({sql,
    [accountId,applied.gold]);
   if(wallet.rows.length!==1)return fail('character_required');
   const gold=Number(wallet.rows[0].gold);
+  // The Market and the Party Event reward refuse an account whose character row shows other Gold.
+  await sql.query('update public.characters c set gold=$2::bigint,updated_at=clock_timestamp() from public.online_game_states g '+
+   'where g.account_id=$1::uuid and c.id=g.character_id and c.account_id=g.account_id',[accountId,gold]);
   applied.state.character!.gold=gold;
   loaded={...loaded,state:{...loaded.state,character:{...loaded.state.character!,gold:gold-applied.gold}}};
  }

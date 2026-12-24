@@ -132,10 +132,13 @@ try{
  await rejects('select public.party_event_reward_commit_server_v1($1,$2,$3,$4)',[accounts[0],event,6,JSON.stringify(paid)],'stale_state');
  await rejects('select public.party_event_reward_commit_server_v1($1,$2,$3,$4)',[accounts[0],event,7,
   JSON.stringify({...paid,character:{...paid.character,gold:999999}})],'PARTY_EVENT_REWARD_GOLD_MISMATCH');
+ // 250 Gold from another reward a moment ago stand in the wallet only: they are kept, and the claim goes through.
+ await db.query('update public.character_wallets set gold=1250 where character_id=$1',[characters[0]]);
  const claim=await value('select public.party_event_reward_commit_server_v1($1,$2,$3,$4)',[accounts[0],event,7,JSON.stringify(paid)]);
  assert.equal(claim.status,'claimed');assert.equal(claim.sigilsGranted,135);assert.equal(claim.sigils,135);
- assert.equal(await value('select gold from public.character_wallets where character_id=$1',[characters[0]]),1000+quote.bundle.gold);
- assert.equal(await value('select gold from public.characters where id=$1',[characters[0]]),1000+quote.bundle.gold);
+ assert.equal(await value('select gold from public.character_wallets where character_id=$1',[characters[0]]),1250+quote.bundle.gold);
+ assert.equal(await value("select (state#>>'{character,gold}')::int from public.online_game_states where account_id=$1",[accounts[0]]),1250+quote.bundle.gold);
+ assert.equal(await value('select gold from public.characters where id=$1',[characters[0]]),1250+quote.bundle.gold);
  assert.equal(await value('select revision from public.online_game_states where account_id=$1',[accounts[0]]),8);
  const again=await value('select public.party_event_reward_commit_server_v1($1,$2,$3,$4)',[accounts[0],event,7,JSON.stringify(paid)]);
  assert.equal(again.status,'already_claimed');assert.equal(again.sigils,135,'a replay pays nothing');

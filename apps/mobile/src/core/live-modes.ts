@@ -10,8 +10,10 @@ const NONE:readonly LiveMode[]=Object.freeze([]) as readonly LiveMode[];
 let current:{accountId:string;modes:readonly LiveMode[]}={accountId:'',modes:NONE};
 const listeners=new Set<()=>void>();
 
-/** Call with every full game load (GET). A load without the field means: nothing is open for this account. */
+/** Call with every full game load (GET). A load without the field means: nothing is open for this account.
+ * Unknown (the server could not read the list) keeps the last answer for the same account. */
 export function rememberLiveModes(accountId:string,payload:unknown):void{
+ if(current.accountId===accountId&&(payload as {liveModesUnknown?:unknown}|null)?.liveModesUnknown===true)return;
  const raw=payload&&typeof payload==='object'?(payload as {liveModes?:unknown}).liveModes:undefined;
  const modes=Array.isArray(raw)?KNOWN.filter(mode=>raw.includes(mode)):NONE;
  if(current.accountId===accountId&&current.modes.length===modes.length&&modes.every((mode,index)=>mode===current.modes[index]))return;

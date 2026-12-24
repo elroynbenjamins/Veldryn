@@ -70,6 +70,8 @@ One full round takes about ten minutes:
 - Is kept: everything the player did next to the test. Hunting for an event is ordinary play and keeps its loot and XP.
 - Test runs pay **no XP**, because XP cannot be taken back safely. The reward screen says so.
 
+`REFUND_TOGETHER` means that this player carried something from this test into another one: run `select * from private.live_mode_test_refund_v1();` for all modes at once, then repeat the command.
+
 ## Stop
 
     select private.party_event_testing_stop_v1();

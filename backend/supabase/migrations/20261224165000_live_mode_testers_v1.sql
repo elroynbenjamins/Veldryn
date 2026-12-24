@@ -741,6 +741,13 @@ begin
     select gold into v_wallet from public.character_wallets where character_id=v_game.character_id for update;
     v_state:=case when v_wallet is null then v_game.state else jsonb_set(v_game.state,'{character,gold}',to_jsonb(v_wallet)) end;
     v_result:=private.live_mode_test_reverse_v1(v_state,v_entries);
+    -- Gone from the save while another test took the same thing: the refund of that test would give it back for free.
+    -- All modes in one refund net it out, so this account waits for that. Nothing was changed yet.
+    select string_agg(distinct o.mode,', ') into v_hook from jsonb_array_elements(v_result->'lines') l,
+      (select mode,case kind when 'bank_gold' then 'gold' else kind end kind,case when kind in ('gold','bank_gold') then 'gold' when kind='equipment' then payload->>'itemId' else item_id end id
+        from private.live_mode_test_ledger_v1 where account_id=p_account_id and settlement_id is null and mode<>all(p_modes) and quantity<0) o
+      where (l->>'missing')::numeric>0 and o.kind=case l->>'kind' when 'bank_gold' then 'gold' else l->>'kind' end and o.id=l->>'id';
+    if v_hook is not null then raise exception 'REFUND_TOGETHER: something from this test went into %. Refund all modes at once: select * from private.live_mode_test_refund_v1();',v_hook;end if;
     v_lines:=v_lines||(v_result->'lines');v_changed:=v_result->'state'<>v_state;
   end if;
   select v_lines||coalesce(jsonb_agg(jsonb_build_object('kind','mode','id',item_id,'change',-net,'missing',0,'note','')),'[]') into v_lines

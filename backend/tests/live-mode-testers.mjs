@@ -224,6 +224,22 @@ await db.query('update public.character_wallets set gold=case when character_id=
 out=await rows("select * from private.live_mode_test_refund_v1('','','player_market')");assert.ok(!out.some(r=>r.what==='NOT DONE'),JSON.stringify(out));
 assert.deepEqual(await rows('select w.gold::int w,c.gold::int c from public.character_wallets w join public.characters c on c.id=w.character_id where c.account_id=$1 order by c.id',[account]),[{w:5000,c:5000},{w:300,c:300}]);
 assert.equal(await one("select (state#>>'{otherCharacters,0,character,gold}')::int from public.online_game_states where account_id=$1",[account]),300);
+// Things carried from one test into another: refunding one mode alone would give them away for free, in either order.
+await db.exec("create function private.live_mode_test_wipe_party_events_v1(p uuid[]) returns jsonb language sql set search_path='' as $$select '{}'::jsonb$$;delete from private.live_mode_test_ledger_v1;"+
+ "delete from private.live_mode_testers_v1;delete from public.ops_remote_config where config_key like 'feature.%.live';");
+await add(account);await rows("select private.live_mode_open_for_testers_v1('all')");
+const chain=async()=>{await db.query("update public.online_game_states set state=jsonb_set(state,'{character,gold}','5000') where account_id=$1",[account]);await db.query('update public.character_wallets set gold=5000 where character_id=$1',[ids[0]]);
+ const start=(await rows('select state from public.online_game_states where account_id=$1',[account]))[0].state;let at=start;
+ for(const [mode,next] of [['world_boss',s=>gold(s,10000)],['player_market',s=>put(gold(s,-14000),'COPPER_ORE',100)],['party_events',s=>put(s,'COPPER_ORE',-100)]]){const after=next(at);await record(at,after,'chain-'+mode+Math.random(),mode);at=after;}
+ await db.query('update public.online_game_states set state=$2::text::jsonb where account_id=$1',[account,JSON.stringify(at)]);await db.query('update public.character_wallets set gold=$2 where character_id=$1',[ids[0],at.character.gold]);return start;};
+const stored=async()=>(await rows('select state from public.online_game_states where account_id=$1',[account]))[0].state;
+let start=await chain();
+for(const mode of ['world_boss','player_market']){const spent=await holdings(await stored());out=await rows('select * from private.live_mode_test_refund_v1($1,$2,$3)',['','',mode]);
+ assert.match(out.find(r=>r.what==='NOT DONE')?.note??'',/^REFUND_TOGETHER/,mode);assert.deepEqual(await holdings(await stored()),spent,'nothing was changed');}
+out=await rows('select * from private.live_mode_test_refund_v1()');assert.ok(!out.some(r=>r.what==='NOT DONE'||Number(r.not_returned)>0),JSON.stringify(out));assert.deepEqual(await holdings(await stored()),await holdings(start));
+start=await chain();for(const mode of ['party_events','player_market','world_boss']){out=await rows('select * from private.live_mode_test_finish_v1($1)',[mode]);assert.ok(!out.some(r=>r.what==='NOT DONE'),mode+JSON.stringify(out));}
+assert.deepEqual(await holdings(await stored()),await holdings(start),'the order that gives things back first needs no joint refund');
+await rows("select private.live_mode_open_for_testers_v1('player_market')").catch(()=>{});await add(account,'','player_market');base=save();next=gold(base,250);
 // An account can always be deleted, open entries included.
 await rows("select private.live_mode_open_for_testers_v1('player_market')");await record(base,next,'open','player_market');
 await db.query('delete from public.online_game_states where account_id=$1',[account]);await db.query('delete from public.party_members where account_id=$1',[account]);await db.query('delete from auth.users where id=$1',[account]);

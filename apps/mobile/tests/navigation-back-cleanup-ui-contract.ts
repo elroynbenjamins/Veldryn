@@ -21,4 +21,8 @@ ok(!app.includes('s.backBar')&&!app.includes('s.backButton')&&!app.includes('s.b
 ok(app.includes('<PrimaryNavigation destinations={primaryTabs}')&&app.includes('backSwipe.panHandlers'),'Bottom tabs and dock-only edge-swipe Back navigation remain available');
 ok(companionPanel.includes('accessibilityRole="tablist"')&&companionPanel.includes('accessibilityRole="tab"')&&companionPanel.includes('onNavigationChange?.({section:page??\'Collection\'')&&companionPanel.includes('initialNavigation?.section'),'The 2.0 Companion Hub retains role tabs and persists internal navigation');
 ok(companionScreen.includes('<CompanionHubV2 state={state}')&&app.includes("BackHandler.addEventListener('hardwareBackPress',()=>foodGuideActive||goBack())"),'Removing the visible Back bar must preserve Companion content and Android hardware Back behavior');
+ok(app.includes('LIVE_MODE_TABS[mode]===destination&&!openLiveModes.includes(mode)))return false;')&&/viewportWidth,openLiveModes,confirmProfileCustomizeExit\]/.test(app),'Back skips a hidden mode that closed meanwhile, or it would bounce between that mode and the menu');
+ok(app.includes("history.filter(entry=>entry.route!=='WorldBoss')")&&app.includes('onHidden={leaveClosedMode}'),'A World Boss the server refuses is left without staying in the history');
+const appJson=JSON.parse(read('app.json')),gradle=read('android/app/build.gradle');
+ok(appJson.expo.version===JSON.parse(read('package.json')).version&&gradle.includes(`versionName "${appJson.expo.version}"`)&&gradle.includes(`versionCode ${appJson.expo.android.versionCode}\n`),'app.json, package.json and build.gradle name the same version');
 console.log('PASS: back-button cleanup retains skill/settings navigation and Android Back.');

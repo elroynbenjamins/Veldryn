@@ -56,6 +56,15 @@ try{
  await m.refused(m.buy(bob,ORE,300,3000,{p_request_key:'refund-buy-1'}),'LIVE_MODE_TEST_RECEIPT_REUSED');await m.refused(m.claim(bob,bought.deliveries[0].deliveryId),'market_delivery_not_owned');
  done(await finish());assert.deepEqual([await owned(ann),await owned(bob)],[played(start[0],2),played(start[1],2)]);await emptyMarket();
  await m.refused(m.list(ann,ORE,10,10),'market_disabled');assert.equal((await m.worker()).accountsWithGoods,0);
+ // Gold from an inbox gift or a Party reward stands in the wallet first. It blocks no trade and is no gain of the test.
+ {const seller=await m.account({gold:1000,inventory:[{itemId:ORE,quantity:500}],pouch:[stackOf('w-1')],gear:[copy('w-1')]}),buyer=await m.account({gold:400000});
+ await m.sql.unsafe("select private.live_mode_open_for_testers_v1('player_market')");await testers([seller,buyer]);await m.list(seller,ORE,100,10);const piece=await listGear(seller,'w-1');
+ await m.sql.unsafe('update public.character_wallets set gold=gold+700 where character_id=any($1::uuid[])',[[seller.character,buyer.character]]);
+ const deal=await m.buy(buyer,ORE,100,1000);await m.claim(buyer,deal.deliveries[0].deliveryId);await buyGear(buyer,piece);
+ for(const who of [seller,buyer]){const r=(await m.sql.unsafe("select w.gold::int w,c.gold::int c,(g.state#>>'{character,gold}')::int s from public.online_game_states g join public.character_wallets w on w.character_id=g.character_id join public.characters c on c.id=g.character_id where g.account_id=$1",[who.id]))[0];
+  assert.ok(r.w===r.c&&r.w===r.s,JSON.stringify(r));}
+ assert.equal(await m.goldOf(buyer.id),400700-1000-piece.price);
+ done(await finish());assert.equal(await m.goldOf(seller.id),1700);assert.equal(await m.goldOf(buyer.id),400700);await emptyMarket();}
  ok('sold, bought, claimed, cancelled, expired, resold and open trades of resources and gear are undone; play in between stays; twice is harmless');}
 
  // ---- one tester at a time, and bought goods that are already used

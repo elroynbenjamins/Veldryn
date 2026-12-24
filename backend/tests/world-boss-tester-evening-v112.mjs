@@ -35,7 +35,7 @@ try{
  // The tables of the game: the shared tester foundation's own fixture when it is in the tree, else the few columns read here.
  if(shared)await db.exec(sql('../tests/fixtures/live-mode-testers-schema.sql'));
  else await db.exec("create role anon;create role authenticated;create role service_role;create schema private;create schema auth;create table auth.users(id uuid primary key);"+
-  'create table public.characters(id uuid primary key,account_id uuid not null,name text,class_id text,level integer);'+
+  'create table public.characters(id uuid primary key,account_id uuid not null,name text,class_id text,level integer,gold bigint not null default 0,updated_at timestamptz not null default now());'+
   'create table public.character_wallets(character_id uuid primary key,gold bigint not null default 0,updated_at timestamptz not null default now());'+
   'create table public.online_game_states(account_id uuid primary key,character_id uuid,revision bigint not null,state jsonb,updated_at timestamptz not null default now());'+
   "create table public.ops_remote_config(config_key text primary key,category text,label text,value_type text,default_value jsonb,current_value jsonb,enabled boolean default true,exposure text default 'server_only',rollout_percent numeric default 100,active_from timestamptz,active_until timestamptz,updated_at timestamptz);");

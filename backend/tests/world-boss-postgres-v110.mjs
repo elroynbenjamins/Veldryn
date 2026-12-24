@@ -83,7 +83,7 @@ const everyCharacter=save=>[save.character,...(save.otherCharacters??[]).map(ent
 
 try{
  await db.exec('create role anon;create role authenticated;create role service_role;'+
-  'create table public.characters(id uuid primary key,account_id uuid not null);'+
+  'create table public.characters(id uuid primary key,account_id uuid not null,gold bigint not null default 0,updated_at timestamptz not null default now());'+
   'create table public.expedition_runs(id uuid primary key,status text not null default \'active\');create table public.expedition_run_members(run_id uuid not null,character_id uuid not null,account_id uuid not null,echo_profile_version bigint,member_kind text,primary key(run_id,character_id));create table public.coop_account_reservations(account_id uuid primary key,run_id uuid,reservation_kind text not null);create table public.scouting_assignments_v1(account_id uuid not null,assignment_id text not null,companion_ids text[] not null,status text not null,primary key(account_id,assignment_id));create table public.online_game_states(account_id uuid primary key,character_id uuid,revision bigint not null,state jsonb not null,'+
   'updated_at timestamptz not null default now());');
  // Account A owns five characters (the largest party), two of them with a companion; two Vigor tonics lie in its bank.

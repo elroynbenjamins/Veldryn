@@ -8,6 +8,8 @@ assert.deepEqual(liveModesFor(undefined),[]);assert.deepEqual(liveModesFor('a'),
 rememberLiveModes('a',{liveModes:['world_boss','something_new',7]});
 assert.deepEqual(liveModesFor('a'),['world_boss']);assert.deepEqual(liveModesFor('b'),[],'another account never inherits access');
 const kept=liveModesFor('a');rememberLiveModes('a',{liveModes:['world_boss']});assert.equal(liveModesFor('a'),kept,'an equal answer must not re-render');assert.equal(changes,1);
+rememberLiveModes('a',{liveModesUnknown:true});assert.equal(liveModesFor('a'),kept,'a server that could not read the list closes nothing');
+rememberLiveModes('b',{liveModesUnknown:true});assert.deepEqual(liveModesFor('a'),[]);assert.deepEqual(liveModesFor('b'),[],'and opens nothing for another account');rememberLiveModes('a',{liveModes:['world_boss']});changes=1;
 rememberLiveModes('a',{});assert.deepEqual(liveModesFor('a'),[],'a load without modes closes them');assert.equal(changes,2);
 for(const junk of [null,undefined,'x',{liveModes:'world_boss'}]){rememberLiveModes('a',junk);assert.deepEqual(liveModesFor('a'),[]);}
 stop();

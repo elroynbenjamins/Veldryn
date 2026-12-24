@@ -72,7 +72,7 @@ export function loadLiveGear(){
   writeFileSync(config,JSON.stringify({compilerOptions:{
    target:'ES2020',module:'CommonJS',moduleResolution:'node',skipLibCheck:true,
    noEmitOnError:false,strict:false,esModuleInterop:true,resolveJsonModule:true,
-   ignoreDeprecations:'6.0',outDir:out,rootDir:resolve(root,'apps/mobile')},
+   ignoreDeprecations:'6.0',outDir:out,rootDir:root},
    include:[resolve(root,'apps/mobile/src/content/equipment-v2-items.ts'),
     resolve(root,'apps/mobile/src/content/items.ts'),
     resolve(root,'apps/mobile/src/core/equipment-vendor-value.ts')]}));
@@ -81,9 +81,10 @@ export function loadLiveGear(){
   try{execFileSync(process.execPath,
    [resolve(root,'apps/mobile/node_modules/typescript/lib/tsc.js'),'-p',config],
    {stdio:'pipe'});}catch{}
-  const items=require(join(out,'src/content/equipment-v2-items.js'));
-  const vendor=require(join(out,'src/core/equipment-vendor-value.js'));
-  const {itemDef}=require(join(out,'src/content/items.js'));
+  const items=require(join(out,'apps/mobile/src/content/equipment-v2-items.js'));
+  const vendor=require(join(out,'apps/mobile/src/core/equipment-vendor-value.js'));
+  const {itemDef}=require(join(out,'apps/mobile/src/content/items.js'));
+  const {isPartyEventGearId}=require(join(out,'apps/mobile/src/content/party-event-equipment.js'));
   const recipeByOutput=new Map(
    items.EQ2_GEAR_RECIPES.map(recipe=>[recipe.output.itemId,recipe]));
   const materialGold=id=>{try{return itemDef(id).value??0;}catch{return 0;}};
@@ -102,7 +103,9 @@ export function loadLiveGear(){
    // Listing gear that cannot be bought would be worse than not listing it,
    // so the catalogue stops where the owner's approval stops.
    .filter(item=>item.equipmentTier>=MARKET_TIER_FLOOR
-    &&item.equipmentTier<=APPROVED_TIER_CEILING)
+    &&item.equipmentTier<=APPROVED_TIER_CEILING
+    // Party Event gear comes from its own chests and is never tradable.
+    &&!isPartyEventGearId(item.id))
    .map(item=>({
     itemId:item.id,
     tier:'T'+item.equipmentTier,

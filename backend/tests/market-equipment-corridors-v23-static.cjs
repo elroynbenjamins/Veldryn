@@ -58,6 +58,7 @@ async function main(){
   'the committed equipment catalogue migration is stale; regenerate it with\n'+
   '  node tools/generate-market-equipment-corridors-v23.mjs\n'+
   'and review what moved before committing');
+ assert.ok(!committed.includes('EQ2_PARTY_'),'Party Event pieces are earned, never traded');
  console.log('ok: the committed V23 catalogue matches the live game catalogue');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

@@ -61,6 +61,10 @@ nothing else is taken for it. Normal progress of that week is not touched.
 - `NOT DONE` in the column `what`: that player was not changed at all, the others were. The usual reasons are a companion from the test
   that is out on a job, or a busy moment. Run it again later. Running it twice is always safe.
 
+Testers who are in several modes can carry things from one test into another, for example sell World Boss loot on the Market. When the
+refund of one mode alone would then give something for free, that player gets `NOT DONE ... REFUND_TOGETHER`. Run
+`select * from private.live_mode_test_refund_v1();` for all modes at once, then finish that one mode again.
+
 ## End the test and release
 
 1. Close the test and refund everybody:

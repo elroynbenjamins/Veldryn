@@ -51,8 +51,10 @@ earned in ordinary play in between stays. What cannot be undone: a bought item t
 written off for its holder (`not_returned`), while the other side still gets everything back. Materials put into upgrading a bought gear
 copy that was then sold on are not returned either. They remain testers. A row that says `NOT DONE` changed nothing for that player: run it again.
 
-`MARKET_GOODS_FROM_BEFORE_THE_TEST` means that this player still has a listing or delivery from a time without refunds. He has to cancel
+`MARKET_GOODS_FROM_BEFORE_THE_TEST` means that this player still has a listing or delivery from a time without refunds. They have to cancel
 it and collect it, then run the refund again.
+
+`REFUND_TOGETHER` means that this player carried something from this test into another one: run `select * from private.live_mode_test_refund_v1();` for all modes at once, then repeat the command.
 
 ## 5. Close
 

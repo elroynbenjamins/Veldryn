@@ -748,13 +748,19 @@ begin
   v_bundle_gold:=(v_reward.reward_payload->>'gold')::bigint;
   if v_bundle_gold<0 or v_next_gold<>v_saved_gold+v_bundle_gold then raise exception 'PARTY_EVENT_REWARD_GOLD_MISMATCH';end if;
   select gold into v_wallet from public.character_wallets where character_id=v_game.character_id for update;
-  if not found or v_wallet is distinct from v_saved_gold then raise exception 'PARTY_EVENT_REWARD_WALLET_MISMATCH';end if;
+  if not found then raise exception 'PARTY_EVENT_REWARD_WALLET_MISMATCH';end if;
+  -- The wallet is what the player really has: the game reads it at every load. A Party reward or a gift taken a moment
+  -- ago stands there first, and in the save after the next action.
+  if v_wallet is distinct from v_saved_gold then
+    v_game.state:=jsonb_set(v_game.state,'{character,gold}',to_jsonb(v_wallet));
+    v_next_gold:=v_wallet+v_bundle_gold;p_state:=jsonb_set(p_state,'{character,gold}',to_jsonb(v_next_gold));
+  end if;
 
   update public.online_game_states set state=p_state,revision=revision+1,updated_at=clock_timestamp() where account_id=p_account_id;
   if v_bundle_gold>0 then
     update public.character_wallets set gold=v_next_gold,updated_at=clock_timestamp() where character_id=v_game.character_id;
     update public.characters set gold=v_next_gold,updated_at=clock_timestamp()
-    where id=v_game.character_id and account_id=p_account_id and gold=v_saved_gold;
+    where id=v_game.character_id and account_id=p_account_id;
     if not found then raise exception 'PARTY_EVENT_REWARD_CHARACTER_GOLD_MISMATCH';end if;
   end if;
   -- For testers only. It refuses a reward with XP, which could not be taken back.
@@ -1577,7 +1583,7 @@ create table if not exists private.party_event_contract_shares_v1(
 -- One row per play record already counted, so nothing is counted twice.
 create table if not exists private.party_event_contract_receipts_v1(
   event_id uuid not null references private.party_weekly_event_instances_v2(id) on delete cascade,
-  account_id uuid not null,
+  account_id uuid not null references auth.users(id) on delete cascade,
   source_event_id text not null,
   counted boolean not null default true,
   created_at timestamptz not null default now(),

@@ -266,9 +266,8 @@ begin
   v_stack:=pg_catalog.jsonb_set(v_stack,'{quantity}',
     pg_catalog.to_jsonb(v_offer.quantity),true);
 
-  -- Reconcile buyer/seller Gold across all THREE authoritative surfaces:
-  -- current game snapshot, relational wallet and characters projection.
-  -- Stale, missing, wrong-owner, malformed, or out-of-safe-integer accounts
+  -- Buyer/seller Gold lives in the wallet, the game snapshot and the characters
+  -- projection. Missing, wrong-owner, malformed, or out-of-safe-integer accounts
   -- fail closed. No implicit wallet creation or trust in client Gold.
   if v_buyer.character_id is null or v_seller.character_id is null
     or v_buyer.state#>>'{character,id}' is distinct from v_buyer.character_id::text
@@ -294,10 +293,12 @@ begin
     where id=v_seller.character_id and account_id=v_seller_account_id for update;
   if not found then raise exception 'market_seller_character_not_owned';end if;
 
-  if v_buyer_gold is distinct from v_buyer_wallet
-    or v_buyer_gold is distinct from v_buyer_profile_gold
-    or v_seller_gold is distinct from v_seller_wallet
-    or v_seller_gold is distinct from v_seller_profile_gold
+  -- The wallet is what a player really has: the game reads it at every load. The save and the character row
+  -- follow at the player's next action (after a gift from the inbox, a Party or Guild reward, a storage upgrade).
+  -- All of them are locked here and get the same new amount below, so a seller who left does not block buyers.
+  v_buyer_gold:=v_buyer_wallet;
+  v_seller_gold:=v_seller_wallet;
+  if v_buyer_gold is null or v_seller_gold is null or v_buyer_gold<0 or v_seller_gold<0
     or v_buyer_gold>9007199254740991
     or v_seller_gold>9007199254740991
   then raise exception 'market_wallet_not_reconciled';end if;

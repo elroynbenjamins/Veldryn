@@ -107,7 +107,7 @@ const CHEST_ITEM:Record<string,string>={gem_dust:'GEM_DUST',tempering_dust:'TEMP
 const PARTY_KEY='veldryn.world-boss.party.v1';
 const LIVE:WorldBossScreenApi={overview:worldBossOverview,attack:worldBossAttack,replay:worldBossReplay,donate:worldBossDonate,openChests:worldBossOpenChests,buy:worldBossBuy,rankings:worldBossRankings};
 
-export function WorldBossScreen({onClose,onSaveChanged,reduceMotion=false,api=LIVE}:{onClose:()=>void;onSaveChanged:()=>void|Promise<unknown>;reduceMotion?:boolean;api?:WorldBossScreenApi}){
+export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMotion=false,api=LIVE}:{onClose:()=>void;onHidden?:()=>void;onSaveChanged:()=>void|Promise<unknown>;reduceMotion?:boolean;api?:WorldBossScreenApi}){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const language=useGameLanguage();
  const t=useCallback((key:WorldBossEventKey,params?:TranslationParams)=>worldBossEventText(language,key,params),[language]);
@@ -151,8 +151,8 @@ export function WorldBossScreen({onClose,onSaveChanged,reduceMotion=false,api=LI
  const watching=useRef<number|null>(null);
  const alive=useRef(true);
  // The app passes new functions on every render; reading them here keeps a render of the app from reloading the screen.
- const app=useRef({onClose,onSaveChanged});
- app.current={onClose,onSaveChanged};
+ const app=useRef({onHidden,onSaveChanged});
+ app.current={onHidden,onSaveChanged};
  useEffect(()=>()=>{alive.current=false;if(draftTimer.current)clearTimeout(draftTimer.current);},[]);
 
  /** Shows an answer of the server unless a newer one is on screen already. */
@@ -173,7 +173,7 @@ export function WorldBossScreen({onClose,onSaveChanged,reduceMotion=false,api=LI
   try{show(await api.overview(pick.current),ticket);}
   catch(error){
    if(!alive.current)return;
-   if(worldBossLiveErrorKind(error instanceof WorldBossRequestError?error.code:'network')==='hidden'){app.current.onClose();return;}
+   if(worldBossLiveErrorKind(error instanceof WorldBossRequestError?error.code:'network')==='hidden'){app.current.onHidden();return;}
    // A refresh that fails keeps what is already on screen.
    if(!draftTimer.current)setDraft(null);
    setStatus(current=>current==='ready'?'ready':'error');
@@ -227,7 +227,7 @@ export function WorldBossScreen({onClose,onSaveChanged,reduceMotion=false,api=LI
   catch(error){
    if(!alive.current)return;
    const code=error instanceof WorldBossRequestError?error.code:'network',kind=worldBossLiveErrorKind(code);
-   if(kind==='hidden'){app.current.onClose();return;}
+   if(kind==='hidden'){app.current.onHidden();return;}
    if(kind!=='no_event')setNotice(LIVE_ERROR[kind]?live(LIVE_ERROR[kind]):t(ERROR[kind]??'Unavailable'));
    // A refusal means the screen is out of date: show it as it now stands.
    if(worldBossAfterFailure(error instanceof WorldBossRequestError?error.status:0,code).reload)await load();

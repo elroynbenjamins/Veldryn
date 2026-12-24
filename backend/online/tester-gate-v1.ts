@@ -80,7 +80,8 @@ export function openTesterGatesV1(rows:readonly TesterGateRowV1[],nowMs:number):
 /**
  * Which hidden modes an account may SEE, for the menu only; it never authorizes anything.
  * One small read per worker per `ttlMs`, shared by every account. A failed read keeps the last answer
- * for a short while, then shows nothing: a missing menu entry is safe, a wrong one is only cosmetic.
+ * for a short while. Without any answer it returns null: unknown is not the same as closed, and the app
+ * then keeps what it last knew.
  */
 export function liveModesLoaderV1(readRows:()=>Promise<readonly TesterGateRowV1[]>,now:()=>number=Date.now,ttlMs=30_000,staleMs=300_000){
  let rows:readonly TesterGateRowV1[]=[],readAt=-Infinity,triedAt=-Infinity,pending:Promise<void>|undefined;
@@ -89,9 +90,9 @@ export function liveModesLoaderV1(readRows:()=>Promise<readonly TesterGateRowV1[
   catch{/* keep the last good answer */}
   finally{triedAt=now();pending=undefined;}
  })();
- return async(accountId:string):Promise<LiveModeV1[]>=>{
+ return async(accountId:string):Promise<LiveModeV1[]|null>=>{
   if(now()-triedAt>=ttlMs)await refresh();
-  if(now()-readAt>staleMs)return [];
+  if(now()-readAt>staleMs)return null;
   const at=now(),gates=openTesterGatesV1(rows,at),goods=rowGateV1(rows,MARKET_GOODS_KEY_V1,at);
   return LIVE_MODES_V1.filter(mode=>testerGateAllowsV1(gates[mode]??null,accountId)||(mode==='player_market'&&testerGateAllowsV1(goods,accountId)));
  };

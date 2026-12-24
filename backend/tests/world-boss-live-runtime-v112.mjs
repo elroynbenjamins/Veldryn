@@ -41,7 +41,7 @@ const held=(state,itemId)=>stacks(state).flat().reduce((n,s)=>n+(s.itemId===item
 
 try{
  await db.exec('create role anon;create role authenticated;create role service_role;'+
-  'create table public.characters(id uuid primary key,account_id uuid not null);'+
+  'create table public.characters(id uuid primary key,account_id uuid not null,gold bigint not null default 0,updated_at timestamptz not null default now());'+
   'create table public.character_wallets(character_id uuid primary key,gold bigint not null default 0 check(gold>=0),updated_at timestamptz not null default now());'+
   'create table public.expedition_runs(id uuid primary key,status text not null default \'active\');create table public.expedition_run_members(run_id uuid not null,character_id uuid not null,account_id uuid not null,echo_profile_version bigint,member_kind text,primary key(run_id,character_id));create table public.coop_account_reservations(account_id uuid primary key,run_id uuid,reservation_kind text not null);create table public.scouting_assignments_v1(account_id uuid not null,assignment_id text not null,companion_ids text[] not null,status text not null,primary key(account_id,assignment_id));create table public.online_game_states(account_id uuid primary key,character_id uuid,revision bigint not null,state jsonb not null,updated_at timestamptz not null default now());');
  await db.exec(migration);
@@ -181,6 +181,7 @@ try{
   if(r.itemId==='gold'){
    const gold=Number((await one('select gold from public.character_wallets where character_id=$1',[partyIds[0]])).gold);
    assert.equal(gold,goldBefore+r.quantity,'gold reaches the wallet');assert.equal(save.state.character.gold,gold,'and the save mirrors it');
+   assert.equal(Number((await one('select gold from public.characters where id=$1',[partyIds[0]])).gold),gold,'and so does the character row');
   }else if(r.itemId==='companion_essence')assert.equal(save.state.account.companionEssence,(bankBefore.account.companionEssence??0)+r.quantity);
   else{const id=r.itemId==='gem_dust'?'GEM_DUST':r.itemId==='tempering_dust'?'TEMPERING_DUST':r.itemId;
    assert.equal(held(save.state,id),held(bankBefore,id)+r.quantity,r.itemId+' reaches the bank');}

@@ -25,9 +25,11 @@ async function main(){
   otherCharacters:[{character:character!,inventory,overflow,activity,skills,quests,currentRegionId}]};
  const power=(source:GameState)=>publicProfileCombatPower({rpc:async()=>({state:structuredClone(source),selectedCharacterId:'featured'} as any)},'viewer','target');
  assert.deepEqual(await power(parked),await power(featured),'the score does not depend on which character is active');
- // A copy that really is in two places is still refused.
+ // A copy that really is in two places gives no gem bonus: the score is the one of the same ring without its gem.
  const duplicated=structuredClone(parked);duplicated.bank.stacks=[{itemId:ring.id,quantity:1,instanceId:'gear:1'}];
- await assert.rejects(()=>power(duplicated),/native_stat_copy_custody_conflict/);
+ const plain=structuredClone(parked);plain.account.craftedGearInstances=plain.account.craftedGearInstances!.map(row=>({...row,enhancement:{rank:0,failures:0,gemIds:[]}}));
+ assert.deepEqual(await power(duplicated),await power(plain));
+ assert.ok((await power(parked))!.combatPower>(await power(plain))!.combatPower,'one real copy keeps its gem');
  console.log('PASS public profile combat power privacy boundary');
 }
 void main().catch(error=>{console.error(error);process.exit(1);});

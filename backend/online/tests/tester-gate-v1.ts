@@ -28,7 +28,7 @@ for(const bad of [[],[true],'yes',null,true,{unlimitedAttempts:'true'},{unlimite
  rows=[row(market,{mode:'all'})];now+=31_000;assert.deepEqual(await modes(B),['player_market']);
  fail=true;now+=31_000;assert.deepEqual(await modes(B),['player_market'],'a short outage keeps the last answer');
  const before=reads;await modes(B);assert.equal(reads,before,'a failing read is not repeated for every player');
- now+=300_000;assert.deepEqual(await modes(B),[],'a long outage hides the entry');
+ now+=300_000;assert.equal(await modes(B),null,'after a long outage the answer is unknown, not closed');
  // Whoever still has goods in the Market keeps its entry after it closed; that never opens it, nor any other mode.
  fail=false;rows=[row(market,{mode:'accounts',accounts:[]},{enabled:false}),row(MARKET_GOODS_KEY_V1,{mode:'accounts',accounts:[A]})];now+=31_000;
  assert.deepEqual(await modes(A),['player_market']);assert.deepEqual(await modes(B),[]);assert.deepEqual(openTesterGatesV1(rows,now),{});

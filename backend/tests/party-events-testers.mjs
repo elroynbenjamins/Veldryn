@@ -447,6 +447,8 @@ try{
  assert.equal([a,b].filter(row=>row.status==='fulfilled'&&row.value.status==='claimed').length,1);
  await db.query('delete from public.characters where id=$1',[heroes[3]]);
  await db.query('delete from auth.users where id=$1',[dirk]);
+ for(const table of await value("select coalesce(json_agg(table_name),'[]') from information_schema.columns where table_schema='private' and column_name='account_id' and table_name like 'party%'"))
+  assert.equal(Number(await value('select count(*) from private.'+table+' where account_id=$1',[dirk])),0,table+' keeps nothing of a deleted account');
  await db.query('delete from public.parties where id=$1',[others]);
  assert.ok((await event(eva)).finale,'the others keep their result when a character, an account and the party are gone');
  assert.equal((await game.claim(eva,due,'warrior')).status,'claimed');

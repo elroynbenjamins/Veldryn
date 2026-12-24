@@ -57,12 +57,14 @@ export function SocialScreen({mode='legacy',initialTab='party',characterLevel=0,
  const eventAccount=useRef(social.accountId);
  useEffect(()=>{if(eventAccount.current&&eventAccount.current!==social.accountId)setEventStatus(null);eventAccount.current=social.accountId;},[social.accountId]);
  useEffect(()=>{
-  if(mode!=='party'||!social.accountId||partyView==='Event')return;
+  if(mode!=='party'||!social.accountId||partyView==='Event'||partyEventsReleased===false)return;
   let cancelled=false;
   void partyEventsApi.status().then(next=>{if(!cancelled)setEventStatus(next);}).catch(()=>{});
   return()=>{cancelled=true;};
- },[mode,social.accountId,social.party?.id,partyView]);
+ },[mode,social.accountId,social.party?.id,partyView,partyEventsReleased]);
  useEffect(()=>{if(partyView==='Event'&&eventStatus&&!eventStatus.released)setPartyView('Overview');},[partyView,eventStatus]);
+ // Closed for this account while the screen is open: nothing of the event stays behind.
+ useEffect(()=>{if(partyEventsReleased===false){setEventStatus(null);setPartyView(view=>view==='Event'?'Overview':view);}},[partyEventsReleased]);
  useEffect(()=>{if(eventStatus)onEventStatus?.(eventStatus);},[eventStatus,onEventStatus]);
  const [showPartyCreate,setShowPartyCreate]=useState(false),[showFriendInvites,setShowFriendInvites]=useState(false);
  useEffect(()=>{setTab(mode==='party'?'party':initialTab==='guild'?'guild':'party');setSelected(null);setDraft(null)},[initialTab,mode]);

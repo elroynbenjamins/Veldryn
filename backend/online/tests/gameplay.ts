@@ -1440,7 +1440,9 @@ async function main(){
  clock+=120000;transportFailure=true;
  assert.equal((await request({type:'claim'},'claim-00001',17)).status,503,'uncertain commit is retryable');
  const count=commits;const retried=await request({type:'claim'},'claim-00001',17);assert.equal(retried.status,200);assert.equal(commits,count,'no second commit on retry');
- const result=await retried.json();assert.ok(result.reward.kills>0);assert.deepEqual(result.guildProjectEffort,[{kind:'combat',...result.reward.combatEffort}]);assert.ok(result.guildPveEffort.length>0,'Verified combat intervals reach the atomic guild commit');assert.deepEqual(result.guildPveEffort[0].combatEffort,result.reward.combatEffort);assert.ok(result.state.character.xp>0);assert.ok(!result.state.unlockedMonsterIds.includes('BLACKGLASS_MIRELING'),'Sunscar combat cannot bypass Ashlands scouting online');
+ const result=await retried.json();assert.ok(result.reward.kills>0);{const effort=result.reward.combatEffort,seconds=(effort.endsAtMs-effort.startsAtMs)/1000;
+  // Party Events also read how much of the hunt went to champions.
+  assert.deepEqual(result.guildProjectEffort,[{kind:'combat',...effort,eliteSeconds:Math.floor(seconds*Math.min(1,(result.reward.championEncounters?.count??0)/result.reward.kills))}]);}assert.ok(result.guildPveEffort.length>0,'Verified combat intervals reach the atomic guild commit');assert.deepEqual(result.guildPveEffort[0].combatEffort,result.reward.combatEffort);assert.ok(result.state.character.xp>0);assert.ok(!result.state.unlockedMonsterIds.includes('BLACKGLASS_MIRELING'),'Sunscar combat cannot bypass Ashlands scouting online');
  let receiptReads=0;
  const raced=gameplayHandler({...services,rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
   if(name==='read_online_game_receipt_server_v1'&&receiptReads++===0)return null as T;

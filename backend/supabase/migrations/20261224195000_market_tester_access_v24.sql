@@ -30,13 +30,20 @@ $market_access_24$;
 -- ---------------------------------------------------------------- the test ledger
 -- Around every change of a save: the save before it, locked, or null when the Market is open for everybody and nothing
 -- has to be written down. The caller holds the account's advisory lock already.
+create or replace function private.market_with_wallet_v24(p_account_id uuid,p_state jsonb)
+returns jsonb language sql stable security invoker set search_path='' as $market_wallet_24$
+  -- The save with the Gold of the wallet, which is what counts: Gold that only the wallet knew before is no gain of the test.
+  select coalesce((select pg_catalog.jsonb_set(p_state,'{character,gold}',pg_catalog.to_jsonb(w.gold)) from public.online_game_states g
+    join public.character_wallets w on w.character_id=g.character_id
+    where g.account_id=p_account_id and p_state#>>'{character,id}'=g.character_id::text),p_state);
+$market_wallet_24$;
 create or replace function private.market_test_before_v24(p_account_id uuid)
 returns jsonb language plpgsql security invoker set search_path='' as $market_before_24$
 declare v_state jsonb;
 begin
   if private.live_mode_gate_value_v1((select current_value from public.ops_remote_config where config_key='feature.player_market.live'))->>'mode'='all' then return null;end if;
   select state into v_state from public.online_game_states where account_id=p_account_id for update;
-  return v_state;
+  return private.market_with_wallet_v24(p_account_id,v_state);
 end;
 $market_before_24$;
 -- Writes down what changed since. A closed Market still lets a tester take goods out, and that is written down as well.
@@ -45,7 +52,7 @@ returns void language plpgsql security invoker set search_path='' as $market_aft
 declare v_after jsonb;v_accounts jsonb;
 begin
   if p_before is null then return;end if;
-  select state into v_after from public.online_game_states where account_id=p_account_id;
+  select private.market_with_wallet_v24(p_account_id,state) into v_after from public.online_game_states where account_id=p_account_id;
   if v_after=p_before then return;end if;
   v_accounts:=private.live_mode_gate_value_v1((select current_value from public.ops_remote_config where config_key='feature.player_market.live'))->'accounts';
   if not coalesce(v_accounts ? p_account_id::text,false) then
@@ -919,9 +926,8 @@ begin
       where e.value->>'id'=v_gear.exact_instance_id)
   then raise exception 'market_equipment_buyer_identity_collision';end if;
 
-  -- Reconcile buyer/seller Gold across all THREE authoritative surfaces:
-  -- current game snapshot, relational wallet and characters projection.
-  -- Stale, missing, wrong-owner, malformed, or out-of-safe-integer accounts
+  -- Buyer/seller Gold lives in the wallet, the game snapshot and the characters
+  -- projection. Missing, wrong-owner, malformed, or out-of-safe-integer accounts
   -- fail closed. No implicit wallet creation or trust in client Gold.
   if v_buyer.character_id is null or v_seller.character_id is null
     or v_buyer.state#>>'{character,id}' is distinct from v_buyer.character_id::text
@@ -947,10 +953,12 @@ begin
     where id=v_seller.character_id and account_id=v_seller_account_id for update;
   if not found then raise exception 'market_seller_character_not_owned';end if;
 
-  if v_buyer_gold is distinct from v_buyer_wallet
-    or v_buyer_gold is distinct from v_buyer_profile_gold
-    or v_seller_gold is distinct from v_seller_wallet
-    or v_seller_gold is distinct from v_seller_profile_gold
+  -- The wallet is what a player really has: the game reads it at every load. The save and the character row
+  -- follow at the player's next action (after a gift from the inbox, a Party or Guild reward, a storage upgrade).
+  -- All of them are locked here and get the same new amount below, so a seller who left does not block buyers.
+  v_buyer_gold:=v_buyer_wallet;
+  v_seller_gold:=v_seller_wallet;
+  if v_buyer_gold is null or v_seller_gold is null or v_buyer_gold<0 or v_seller_gold<0
     or v_buyer_gold>9007199254740991
     or v_seller_gold>9007199254740991
   then raise exception 'market_wallet_not_reconciled';end if;
@@ -2099,7 +2107,7 @@ end
 $market_cron_24$;
 
 -- ---------------------------------------------------------------- rights
-revoke all on function private.market_access_v24(uuid),private.market_test_before_v24(uuid),private.market_test_after_v24(uuid,text,jsonb),private.market_test_paid_v24(uuid,uuid),private.market_open_goods_v24(uuid),private.market_require_access_v24(boolean,boolean),
+revoke all on function private.market_access_v24(uuid),private.market_with_wallet_v24(uuid,jsonb),private.market_test_before_v24(uuid),private.market_test_after_v24(uuid,text,jsonb),private.market_test_paid_v24(uuid,uuid),private.market_open_goods_v24(uuid),private.market_require_access_v24(boolean,boolean),
   private.market_used_slots_v24(jsonb),private.market_storage_slots_v24(jsonb,text,bigint),private.market_storage_add_v24(jsonb,text,bigint,bigint,bigint),
   private.market_settlement_role_v24(boolean),private.market_lock_accounts_v24(uuid[]),private.market_expire_due_v24(integer),private.market_worker_v24(),
   private.market_erase_records_v24(uuid),private.market_erase_account_v24(uuid),private.live_mode_test_wipe_player_market_v1(uuid[])

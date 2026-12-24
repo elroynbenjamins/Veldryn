@@ -11,6 +11,7 @@ import {typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {openStoreListing} from '../online/app-version-gate';
+import {readableError} from '../core/readable-error';
 
 /** Server-verified skill ranks and bank balances become the metrics record the
  * presentation reads, so nothing is invented on-device. */
@@ -49,7 +50,7 @@ export function OnlineGuildSkillsPanel({onViewBank}:{onViewBank?:()=>void}){
   try{
    const next=await loadOnlineGuildSkills();
    if(mounted.current){setSnapshot(next);setError('');}
-  }catch(reason){if(mounted.current)setError(reason instanceof Error?reason.message:'Unable to load Guild Skills.');}
+  }catch(reason){if(mounted.current)setError(readableError(reason,'Unable to load Guild Skills.'));}
   finally{if(mounted.current)setLoading(false);}
  };
 

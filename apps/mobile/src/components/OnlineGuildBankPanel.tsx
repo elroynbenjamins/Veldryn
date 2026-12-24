@@ -17,6 +17,7 @@ import {radii,type ThemeColors} from '../theme/theme';
 import type {GuildTokenShopSnapshot} from '../online/guild-token-shop';
 import {loadOnlineGuildSkills,type GuildSkillsSnapshot} from '../online/guild-skills';
 import {depositOnlineGuildBank,pendingGuildBankDeposit,discardPendingGuildBankDeposit,type PendingGuildBankDeposit} from '../online/guild-bank';
+import {readableError} from '../core/readable-error';
 
 type Need={current:number;upcoming:number;skills:number};
 type BankSection='inventory'|'needed'|'activity';
@@ -151,7 +152,7 @@ export function OnlineGuildBankPanel({snapshot,playerState,onReload,focusResourc
   }catch(reason){
    if(!mounted.current)return;
    setConfirming(false);setSelection(null);
-   setError(reason instanceof Error?reason.message:ui('Unable to confirm Guild Bank deposit.'));
+   setError(readableError(reason,ui('Unable to confirm Guild Bank deposit.')));
    try{const saved=await pendingGuildBankDeposit();if(mounted.current)setPending(saved)}catch{/* Keep original error. */}
   }finally{writeLock.current=false;if(mounted.current)setBusy(false)}
  };

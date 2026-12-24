@@ -17,6 +17,7 @@ import {GUILD_ACTIVITY_MILESTONE_DEFS} from '../core/guild-activity';
 import {type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
+import {readableError} from '../core/readable-error';
 
 export function GuildQuestPanel(){
  const st=useSocialText();
@@ -24,7 +25,7 @@ export function GuildQuestPanel(){
  const refresh=useCallback(async(force=false)=>{
   setLoading(true);
   try{setQuests(await loadOnlineGuildQuests(force));setError('');}
-  catch(e){setError(e instanceof Error?e.message:st('Could not load Guild Quests.'));}
+  catch(e){setError(readableError(e,st('Could not load Guild Quests.')));}
   finally{setLoaded(true);setLoading(false);}
  },[]);
  useEffect(()=>{

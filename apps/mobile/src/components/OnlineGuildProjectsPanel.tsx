@@ -23,6 +23,7 @@ import {type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import {guildProjectArtwork} from '../theme/guild-remaster-art';
 import {GuildProjectContributionsPanel} from './GuildProjectContributionsPanel';
+import {readableError} from '../core/readable-error';
 
 function progressPercent(project:OnlineGuildProjectSummary){
  if(project.kind==='development'){
@@ -58,7 +59,7 @@ export function OnlineGuildProjectsPanel({onRewardsChanged,onNavigateActivity}:{
    try{
     const next=await loadOnlineGuildProjectsV18(force);
     if(mounted.current){setSnapshot(next);setError('');}
-   }catch(reason){if(mounted.current)setError(reason instanceof Error?reason.message:st('Unable to load Guild Projects.'));}
+   }catch(reason){if(mounted.current)setError(readableError(reason,st('Unable to load Guild Projects.')));}
    finally{if(mounted.current)setLoading(false);}
   })();
   readFlight.current=request;
@@ -72,7 +73,7 @@ export function OnlineGuildProjectsPanel({onRewardsChanged,onNavigateActivity}:{
    if(kind==='vote')await voteOnlineGuildProjectCandidate(id);
    else{await claimOnlineGuildProjectReward(id);await onRewardsChanged?.();}
    await load(true);
-  }catch(reason){if(mounted.current)setError(reason instanceof Error?reason.message:st('Guild Project action failed.'));}
+  }catch(reason){if(mounted.current)setError(readableError(reason,st('Guild Project action failed.')));}
   finally{if(mounted.current)setBusy('');}
  };
  const donate=async(input:{projectId:string;itemId:string;quantity:number})=>{
@@ -83,7 +84,7 @@ export function OnlineGuildProjectsPanel({onRewardsChanged,onNavigateActivity}:{
    setPendingDonation(null);
    await load(true);
   }catch(reason){
-   if(mounted.current)setError(reason instanceof Error?reason.message:st('Guild Project action failed.'));
+   if(mounted.current)setError(readableError(reason,st('Guild Project action failed.')));
    try{const pending=await pendingGuildProjectSupplyDonation();if(mounted.current)setPendingDonation(pending)}catch{}
   }finally{if(mounted.current)setBusy('');}
  };

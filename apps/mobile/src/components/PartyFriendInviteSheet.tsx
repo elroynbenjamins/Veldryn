@@ -9,6 +9,7 @@ import {radii,spacing,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {socialLabel,useSocialText} from '../i18n/social';
+import {readableError} from '../core/readable-error';
 
 const invitationIssue:Record<string,string>={
  no_party:'You are no longer in a Party.',
@@ -32,7 +33,7 @@ export function PartyFriendInviteSheet({visible,partyId,openSpots,pendingAccount
   if(!visible||!partyId)return;
   let cancelled=false;
   setRows([]);setSearch('');setSentIds([]);setError('');setLoading(true);
-  void friends().then(list=>{if(!cancelled)setRows(list)}).catch(reason=>{if(!cancelled)setError(reason instanceof Error?reason.message:'Friends could not be loaded.')}).finally(()=>{if(!cancelled)setLoading(false)});
+  void friends().then(list=>{if(!cancelled)setRows(list)}).catch(reason=>{if(!cancelled)setError(readableError(reason,'Friends could not be loaded.'))}).finally(()=>{if(!cancelled)setLoading(false)});
   return()=>{cancelled=true};
  },[visible,partyId]);
  const shown=rows.filter(friend=>friend.display_name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
@@ -49,7 +50,7 @@ export function PartyFriendInviteSheet({visible,partyId,openSpots,pendingAccount
     setSentIds(current=>[...current,friend.account_id]);
     onInvited?.();
    }
-  }catch(reason){setError(reason instanceof Error?reason.message:'Could not send the invitation.');}
+  }catch(reason){setError(readableError(reason,'Could not send the invitation.'));}
   finally{setBusyId(null);}
  };
  return <GameModalSurface visible={visible} presentation="sheet" onClose={onClose} dismissOnBackdrop={!busyId}>

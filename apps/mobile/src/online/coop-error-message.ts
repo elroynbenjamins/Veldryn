@@ -35,12 +35,15 @@ const COOP_ERROR_LABELS:Record<string,string>={
  equipped_copy_custody_conflict:'Your equipment has an identity conflict. Try re-equipping your gear or moving it between Inventory and Bank.',
  choice_canonical_inventory_conflict:'Your equipment inventory has a conflict. Try re-equipping your gear or moving it between Inventory and Bank.',
 };
+/** A code without a text of its own. Showing it would help nobody. */
+const RAW_CODE=/^[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+$/;
 export function coopErrorMessage(error:unknown,fallback='Dungeons are temporarily unavailable. Try again.'){
- if(error instanceof Error&&error.message.trim())return COOP_ERROR_LABELS[error.message]??error.message;
- if(typeof error==='string'&&error.trim())return COOP_ERROR_LABELS[error]??error;
+ const readable=(value:string)=>COOP_ERROR_LABELS[value]??(RAW_CODE.test(value.trim())?fallback:value);
+ if(error instanceof Error&&error.message.trim())return readable(error.message);
+ if(typeof error==='string'&&error.trim())return readable(error);
  if(error&&typeof error==='object'){
   const row=error as Record<string,unknown>;
-  for(const key of ['message','error','code']){const value=row[key];if(typeof value==='string'&&value.trim())return COOP_ERROR_LABELS[value]??value;}
+  for(const key of ['message','error','code']){const value=row[key];if(typeof value==='string'&&value.trim())return readable(value);}
  }
  return fallback;
 }

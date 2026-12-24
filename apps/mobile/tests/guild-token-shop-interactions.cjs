@@ -5,7 +5,8 @@ const deferred=()=>{let resolve,reject;const promise=new Promise((yes,no)=>{reso
 let snapshot={balance:2400,cards:[{id:'guild_pet_01',status:'eligible'}]},readFails=false,purchaseCalls=0,weeklyCalls=0,collectionCalls=0,purchase;
 const services={loadOnlineGuildTokenShop:async()=>{if(readFails)throw Error('sync unavailable');return snapshot},purchaseOnlineGuildTokenReward:async()=>{purchaseCalls++;return purchase.promise},claimOnlineGuildWeeklyTokens:async()=>{weeklyCalls++;return 50},claimOnlineGuildEventBonus:async()=>100};
 const code=ts.transpileModule(fs.readFileSync(path.join(__dirname,'../src/components/OnlineGuildTokenShopPanel.tsx'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
-const sandbox={exports:{},Error,require:name=>name==='react'?React:name==='react/jsx-runtime'?require(name):name==='./GuildTokenShopView'?{GuildTokenShopView:props=>React.createElement('ShopView',props)}:name==='../online/guild-token-shop'?services:name==='../i18n/guild-token-shop-ui'?{useGuildTokenShopUiText:()=>key=>key}:{}};
+const readable={exports:{},Error};vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname,'../src/core/readable-error.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,readable);
+const sandbox={exports:{},Error,require:name=>name==='../core/readable-error'?readable.exports:name==='react'?React:name==='react/jsx-runtime'?require(name):name==='./GuildTokenShopView'?{GuildTokenShopView:props=>React.createElement('ShopView',props)}:name==='../online/guild-token-shop'?services:name==='../i18n/guild-token-shop-ui'?{useGuildTokenShopUiText:()=>key=>key}:{}};
 vm.runInNewContext(code,sandbox);
 const Panel=sandbox.exports.OnlineGuildTokenShopPanel;
 (async()=>{

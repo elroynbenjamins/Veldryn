@@ -16,7 +16,7 @@ import type {GameCommand} from '../core/game-commands';
 import type {CompanionAbilityDefinition,CompanionSanctuaryUpgrade,CompanionUnlockRequirementType} from '../core/combat-companion-types';
 import {visibleCombatCompanions,combatCompanionDef,COMPANION_BOND_ESSENCE_REWARDS,COMPANION_RARITY_CONFIG,COMPANION_SANCTUARY_CONFIG,COMPANION_SANCTUARY_TRAINING_XP_PER_DAY,COMPANION_SANCTUARY_WEEKLY_ESSENCE,COMPANION_STAGE_CAPS} from '../content/combat-companions';
 import {combatCompanionUiModel,companionXpToNextLevel,companionSanctuaryUpgradeCost,companionCombatContribution,companionCanRecruitFromRequirements,sanitizeCombatCompanionState} from '../core/combat-companions';
-import {companionAvailability,companionOwned,companionView,companionEconomy,assertCompanionIdle,companionUnlockFacts,recommendedCompanionMissionTeam,recommendedCompanionTrialTeam,recommendedCompanionTrialStageTeam} from '../core/companion-runtime';
+import {companionAvailability,companionCanBeEquipped,companionOwned,companionView,companionEconomy,assertCompanionIdle,companionUnlockFacts,recommendedCompanionMissionTeam,recommendedCompanionTrialTeam,recommendedCompanionTrialStageTeam} from '../core/companion-runtime';
 import {challengeBoard} from '../core/companion-challenge-board';
 import {COMPANION_MISSIONS,COMPANION_SPECIAL_CHALLENGES,COMPANION_TRIAL_BOSS_INTERVAL,COMPANION_TRIAL_FLOOR_COUNT,COMPANION_WEEKLY_CHALLENGES,companionTrialSeasonDefinition,companionTrialRecommendedPower,companionServerDefinition} from '../../../../backend/src/server/companions/content';
 import {buildOwnedCompanionCombatant} from '../../../../backend/src/server/companions/combat-adapter';
@@ -381,10 +381,10 @@ const selectedIndex=Math.max(0,roster.findIndex(def=>def.id===selection)),select
        {unknown?<Text style={s.body}>{t("Advance regional companion progression and meet the requirements of a Special Companion Challenge to reveal this Codex entry.")}</Text>:<>
         <Text style={s.body}>{companionContent(language,model.def.description)}</Text>
         {recentUnlock?<View style={s.momentCard}><Text style={s.momentLabel}>{t("✦ NEW COMPANION")}</Text><Text style={s.name}>{t("{value0} joined your permanent roster.",{value0:contentText(language,model.def.name)})}</Text><Text style={s.body}>{t("Start with the roadmap below: train, Ascend and build Bond to unlock its full kit.")}</Text></View>:null}
-        {model.equipped?<View style={s.heroAssist}><Text style={s.body}>{t("ASSIST")}</Text><Text style={s.name}>{idle(selection)?t("+{value0}%",{value0:assistPct}):companionContent(language,companionAvailability(state,selection).label)}</Text></View>:null}
+        {model.equipped?<View style={s.heroAssist}><Text style={s.body}>{t("ASSIST")}</Text><Text style={s.name}>{companionCanBeEquipped(state,selection)?t("+{value0}%",{value0:assistPct}):companionContent(language,companionAvailability(state,selection).label)}</Text></View>:null}
         {model.owned?<View style={s.sheetActions}>
          <GameButton title={t("Open Training & Bond")} onPress={()=>{setDetailOpen(false);setOpenBondOnEntry(false);setSection('Training')}}/>
-         {model.equipped?<GameButton compact tone="secondary" title={t("Unequip")} disabled={busy} onPress={()=>act('companion_unequip')}/>:btn(t("Equip companion"),'companion_equip',{id:selection},!idle(selection))}
+         {model.equipped?<GameButton compact tone="secondary" title={t("Unequip")} disabled={busy} onPress={()=>act('companion_unequip')}/>:btn(t("Equip companion"),'companion_equip',{id:selection},!companionCanBeEquipped(state,selection))}
          <GameButton compact tone="secondary" title={t('Open Sanctuary')} onPress={()=>{setDetailOpen(false);setSection('Sanctuary')}}/>
         </View>:<Text style={s.body}>{companionContent(language,companionUnlockGuidance(state,model.def).label)}</Text>}
         {model.def.origin.type==='event'?<View style={s.eventNotice}><Text style={s.eventNoticeLabel}>{t("ANNUAL EVENT COMPANION")}</Text><Text style={s.body}>{contentText(language,model.def.availability?.eventSource??model.def.origin.name)}{model.def.availability?.originalReleaseYear ? t(" · First released {value0}", {value0: model.def.availability.originalReleaseYear}) : ''}</Text><Text style={s.body}>{t("Once earned, ownership and progression remain permanent when the event ends.")}</Text></View>:null}

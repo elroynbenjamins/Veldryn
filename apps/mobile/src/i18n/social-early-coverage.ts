@@ -171,7 +171,7 @@ export const socialEarlyRows={
   "On scouting trip": ["В разведке","Keşifte"],
   "On Expedition": ["В экспедиции","Seferde"],
   "In Trial · Available": ["На испытании · доступен","Denemede · Kullanılabilir"],
-  "Trial companions can assist. Expedition companions remain unavailable.": ["Спутники в испытаниях могут помогать. Спутники в экспедициях недоступны.","Denemedeki yoldaşlar yardım edebilir. Seferdekiler kullanılamaz."],
+  "Companions in a Trial or on a scouting trip can assist too.": ["Спутники на испытании или в разведке тоже могут помогать.","Denemedeki veya keşifteki yoldaşlar da yardım edebilir."],
   "Open party chat": ["Открыть чат группы","Grup sohbetini aç"],
   "Live": ["Вживую","Canlı"],
   "Message could not be sent. Try again.": ["Не удалось отправить сообщение. Повторите попытку.","Mesaj gönderilemedi. Tekrar dene."],

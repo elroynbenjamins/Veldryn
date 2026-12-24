@@ -39,7 +39,7 @@ They run in the World Boss CI workflow. The embedded database is a single connec
 - **Chests never expire.** Unopened chests of earlier events are listed under "From earlier events" and are opened there, also while the next boss is running. An attack that was reserved but not finished when its event ended is finished from the same place and counts in its own event.
 - **An attack that lost its server.** Starting an attack is counted. When a server died three times on the same attempt, and the last start is 90 seconds old, the attempt is released: the attempt and the tonic come back and the player can attack again.
 - **Rewards on their way.** A reward that could not be written into the save at once is delivered on the next visit, also when no event runs. The screen says so and looks again a few times by itself.
-- **Companions on a scouting trip do not fight**, whether the trip is stored in the save or on the server. The screen names the companion that is away.
+- **A companion on a scouting trip fights with its character**, like everywhere else in the game. Only a companion on an old Sanctuary Expedition stored in the save stays out; the screen names it.
 - **Assigned loadouts.** If the loadout saved for World Bosses is gone, cannot be worn or misses items, the character fights in worn gear and the screen says so before the attack.
 - **Requests.** Every action answers with the refreshed screen, so one tap is one request. A refusal with status 409 ends the request and reloads the screen; only an unreachable server keeps the request ID for a retry.
 

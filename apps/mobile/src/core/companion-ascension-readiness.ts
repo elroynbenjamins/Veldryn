@@ -1,6 +1,6 @@
 import type {GameState} from './types';
 import {combatCompanionUiModel} from './combat-companions';
-import {companionEconomy} from './companion-runtime';
+import {companionEconomy,companionOnScoutingTrip} from './companion-runtime';
 
 /**
  * UI-only projection of the *same* progression, balance and activity gates
@@ -8,7 +8,7 @@ import {companionEconomy} from './companion-runtime';
  * Never deduct resources or mutate companion state here.
  */
 export type CompanionAscensionBlocker=
- | 'unavailable'|'expedition'|'trial'|'mastery-chamber'
+ | 'unavailable'|'expedition'|'scouting'|'trial'|'mastery-chamber'
  | 'gold'|'essence'|'bondstones'|'material';
 
 export interface CompanionAscensionReadiness{
@@ -24,6 +24,7 @@ export function companionAscensionReadiness(state:GameState,id:string):Companion
  const model=combatCompanionUiModel(state,id),cost=model?.nextAscensionCost,tier=model?.nextAscensionTier;
  if(!model?.owned||!cost||!tier)return {ready:false,blocker:'unavailable'};
  if((state.account.companionAssignments??[]).some(a=>a.status!=='claimed'&&a.status!=='cancelled'&&a.companionIds.includes(id)))return {ready:false,tier,blocker:'expedition'};
+ if(companionOnScoutingTrip(state,id))return {ready:false,tier,blocker:'scouting'};
  if(state.account.companionTrialProgress?.season.activeRun?.teamCompanionIds.includes(id))return {ready:false,tier,blocker:'trial'};
  if(tier===3&&(state.account.companionSanctuary?.masteryChamberLevel??0)<1)return {ready:false,tier,blocker:'mastery-chamber'};
  const e=companionEconomy(state);

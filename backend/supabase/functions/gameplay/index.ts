@@ -56490,10 +56490,16 @@ function idsArg(a) {
   if (!Array.isArray(v) || v.length > 3 || v.some((x) => typeof x !== "string" || x.length > 80) || new Set(v).size !== v.length) throw new Error("Choose unique companions.");
   return v;
 }
-function assertCompanionIdle(state, id2, options = {}) {
-  const onExpedition = busyCompanionIds(state.account.companionAssignments ?? []).has(id2);
-  const inTrial = state.account.companionTrialProgress?.season.activeRun?.teamCompanionIds.includes(id2) === true;
-  if (onExpedition || companionOnScoutingTrip(state, id2) || inTrial && !options.allowActiveTrial) throw new Error("Companion is busy. Finish or abandon its activity first.");
+var COMPANION_BUSY = "Companion is busy. Finish or abandon its activity first.";
+function companionOnExpedition(state, id2) {
+  return busyCompanionIds(state.account.companionAssignments ?? []).has(id2);
+}
+function assertCompanionCanAssist(state, id2) {
+  if (companionOnExpedition(state, id2)) throw new Error(COMPANION_BUSY);
+}
+function assertCompanionIdle(state, id2) {
+  assertCompanionCanAssist(state, id2);
+  if (companionOnScoutingTrip(state, id2) || state.account.companionTrialProgress?.season.activeRun?.teamCompanionIds.includes(id2)) throw new Error(COMPANION_BUSY);
 }
 function executeCompanionActivity(input, type, a, now) {
   assertCompanionTrialCommandEnabled(type);
@@ -60099,8 +60105,9 @@ function deleteCharacterLoadout(state, id2) {
 }
 function applyLoadoutCompanion(state, companionId) {
   if (!companionId) return { state: unequipCombatCompanion(state) };
-  const custody = state.scoutingCustody, away = custody?.reservedCompanionIds.includes(companionId) || (state.account.companionAssignments ?? []).some((row) => row.status !== "claimed" && row.status !== "cancelled" && row.companionIds?.includes(companionId));
-  if (away && companionId !== state.character?.equippedCombatCompanionId)
+  const custody = state.scoutingCustody;
+  const onExpedition = (state.account.companionAssignments ?? []).some((row) => row.status !== "claimed" && row.status !== "cancelled" && row.companionIds?.includes(companionId));
+  if (onExpedition && companionId !== state.character?.equippedCombatCompanionId)
     return { state: custody ? { ...state, scoutingCustody: { ...custody, skippedCompanionId: companionId } } : state, skippedCompanionId: companionId };
   return { state: equipCombatCompanion(state, companionId) };
 }
@@ -60153,14 +60160,6 @@ function applyExactCharacterLoadout(state, preset) {
   next = companion.state;
   next.character.currentHp = Math.min(next.character.currentHp, effectiveStats(next).hp);
   return { state: next, skipped, skippedCompanionId: companion.skippedCompanionId };
-}
-function loadoutCompanionCandidates(state, command) {
-  const character = state.character;
-  if (!character) return [];
-  const presets = normalizeCharacterLoadouts(character.savedLoadouts, character.classId, characterLoadoutSlotCount(state));
-  const startsActivity = command.type === "start" || command.type === "boss" || command.type.startsWith("queue_") || Boolean(character.activityQueue?.length);
-  const used = command.type === "loadout_apply" ? presets.filter((row) => row.id === command.args?.id) : character.activityLoadoutAutoSwitch && startsActivity ? presets.filter((row) => character.activityLoadoutBindings?.some((bound2) => bound2.presetId === row.id)) : [];
-  return [...new Set(used.flatMap((row) => row.companionId && row.companionId !== character.equippedCombatCompanionId ? [row.companionId] : []))];
 }
 function applyCharacterLoadoutWithReport(state, id2) {
   if (!state.character) throw new Error("Create a character first.");
@@ -70625,7 +70624,7 @@ function executeGameCommand(previous, value, now, options = {}) {
   if (command.type === "idle_rules_set" && !earlyFeatureUnlocked(state, "contracts")) throw new Error("contract_board_locked");
   if (command.type.startsWith("event_") && !earlyFeatureUnlocked(state, "events")) throw new Error("events_locked");
   const companionMetricBefore = command.type.startsWith("companion_") ? companionCommandEconomySnapshot(state) : void 0;
-  if (command.type === "companion_equip") assertCompanionIdle(state, text2(a, "id"), { allowActiveTrial: true });
+  if (command.type === "companion_equip") assertCompanionCanAssist(state, text2(a, "id"));
   if (["companion_level", "companion_ascend", "companion_master"].includes(command.type)) assertCompanionIdle(state, text2(a, "id"));
   if (command.type === "event_candy") {
     const kind = oneOf(a.kind, ["skill", "combat", "companion", "pet"]);
@@ -74887,11 +74886,7 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
           soloTree = { activeFromMs: services2.soloStatTreeAuthorityFromMs, blockedReason: "Review Stats & Skills before starting queued combat." };
         }
       }
-      let simulated = scoutingReserved?.length ? { ...state, scoutingCustody: { reservedCompanionIds: scoutingReserved } } : state;
-      if (!adminQa && loadoutCompanionCandidates(state, command).length) {
-        const reserved = await services2.rpc("scouting_reserved_ids_server_v1", { p_account_id: accountId }).catch(() => []);
-        simulated = { ...state, scoutingCustody: { reservedCompanionIds: Array.isArray(reserved) ? reserved.filter((id2) => typeof id2 === "string") : [] } };
-      }
+      const simulated = { ...state, scoutingCustody: { reservedCompanionIds: scoutingReserved ?? [] } };
       failureStage = "command_simulation";
       const running = state.activity;
       console.info("gameplay_simulation_start", { command: command.type, activity: running?.kind ?? "none", seconds: running ? Math.max(0, Math.floor((loaded.serverNow - running.lastClaimAtMs) / 1e3)) : 0, goal: Boolean(running?.queueGoal), queued: state.character?.activityQueue?.length ?? 0 });
@@ -76277,7 +76272,7 @@ function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selec
   const companionId = character.equippedCombatCompanionId;
   const companionPolicy = validateCompanionLoadout({ classId: character.classId, companionId, ownedCompanionIds: state.account.unlockedCombatCompanionIds ?? [], combatMode: "dungeon" });
   if (!companionPolicy.ok) throw new Error(companionPolicy.reason);
-  if (companionId) assertCompanionIdle(state, companionId, { allowActiveTrial: true });
+  if (companionId) assertCompanionCanAssist(state, companionId);
   const combatCompanion = companionId ? companionOwned(state)[companionId] : void 0;
   if (companionId && !combatCompanion) throw new Error("missing_companion_progress");
   const rating = combatPowerRating(state, treeEffects);

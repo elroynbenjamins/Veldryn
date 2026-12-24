@@ -21,7 +21,7 @@ import {launchPlayer} from '../src/server/combat/content/launch-combat';
 import type {AuthoritativeLoadoutRecord} from '../src/server/coop/loadout-snapshots';
 import {deriveRole,evaluateRoleReadiness,type CapabilityTag} from '../src/server/coop/role-readiness';
 import {normalizeCombatInput,ROOTBOUND_ROLE_REFERENCES} from '../src/server/coop/normalization';
-import {companionOwned,assertCompanionIdle} from '../../apps/mobile/src/core/companion-runtime';
+import {companionOwned,assertCompanionCanAssist} from '../../apps/mobile/src/core/companion-runtime';
 import {validateCompanionLoadout} from '../src/server/companions/policy';
 import {dungeonConsumablePolicy} from '../src/server/coop/consumable-policy';
 import type {LoadoutSkillsV2} from '../src/server/combat/skill-selection-contract';
@@ -90,7 +90,7 @@ export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version
  const companionId=character.equippedCombatCompanionId;
  const companionPolicy=validateCompanionLoadout({classId:character.classId,companionId,ownedCompanionIds:state.account.unlockedCombatCompanionIds??[],combatMode:'dungeon'});
  if(!companionPolicy.ok)throw new Error(companionPolicy.reason);
- if(companionId)assertCompanionIdle(state,companionId,{allowActiveTrial:true});
+ if(companionId)assertCompanionCanAssist(state,companionId);
  const combatCompanion=companionId?companionOwned(state)[companionId]:undefined;
  if(companionId&&!combatCompanion)throw new Error('missing_companion_progress');
  const rating=combatPowerRating(state,treeEffects);

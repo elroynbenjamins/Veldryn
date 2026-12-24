@@ -1,6 +1,7 @@
 'use strict';
-// A companion on a scouting trip cannot be picked for a dungeon, says why, and
-// becomes free again as soon as the app learns that its report was collected.
+// A companion on a scouting trip can be picked for a dungeon and says where it is.
+// The label goes as soon as the app learns that its report was collected.
+// Every other companion screen offers to equip it too.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const ts=require('typescript'),React=require('react'),{act,create}=require('react-test-renderer');
 globalThis.IS_REACT_ACT_ENVIRONMENT=true;
@@ -34,14 +35,20 @@ function Screen(){const state=useScoutingReservations(saved,'alice');seen.push(s
  const row=()=>tree.root.findAll(node=>node.type==='Pressable'&&String(node.props.accessibilityLabel).startsWith('Birch'))[0];
  assert.equal(row().props.disabled,false);assert.equal(seen[0],saved,'nobody away: screens get the saved state itself');
  await act(async()=>{store.rememberScoutingAssignments('alice',[{status:'active',companionIds:['UNIT_002']}]);});
- assert.equal(row().props.disabled,true);assert.match(row().props.accessibilityLabel,/On scouting trip$/);
- await act(async()=>{row().props.onPress();});assert.deepEqual(picked,[],'no command is sent');
+ assert.equal(row().props.disabled,false);assert.match(row().props.accessibilityLabel,/On scouting trip$/);
+ await act(async()=>{row().props.onPress();});assert.deepEqual(picked,['UNIT_002'],'the equip command is sent');
  await act(async()=>{store.rememberScoutingAssignments('alice',[{status:'claimed',companionIds:['UNIT_002']}]);});
- assert.equal(row().props.disabled,false);
- await act(async()=>{row().props.onPress();});assert.deepEqual(picked,['UNIT_002']);
+ assert.equal(row().props.disabled,false);assert.doesNotMatch(row().props.accessibilityLabel,/scouting/);
+ // Equip buttons ask whether the companion can assist; training and Ascension whether it is at home.
+ const hub=fs.readFileSync(src('components/CompanionHubV2.tsx'),'utf8'),panel=fs.readFileSync(src('components/CombatCompanionPanel.tsx'),'utf8'),training=fs.readFileSync(src('components/CompanionTrainingV50Panel.tsx'),'utf8');
+ assert.match(hub,/h\('Make assisting'\)\} disabled=\{busy\|\|!companionCanBeEquipped\(state,def\.id\)\}/);
+ assert.match(panel,/'companion_equip',\{id:selection\},!companionCanBeEquipped\(state,selection\)\)/);
+ assert.match(panel,/companionCanBeEquipped\(state,selection\)\?t\("\+\{value0\}%"/,'an equipped scouting companion shows its assist');
+ assert.match(training,/!model\.compatible\|\|!companionCanBeEquipped\(state,selection\)\} onPress=\{\(\)=>act\('companion_equip'/);
+ assert.match(training,/disabled=\{busy\|\|!idle\(selection\)\|\|!affordable\(model\.nextLevelCost\)\}/);
  // Every scouting answer feeds the store, and the app puts it on the state all screens read.
  const client=fs.readFileSync(src('online/scouting-client.ts'),'utf8');
  assert.equal((client.match(/\.then\(withSnapshot\)/g)||[]).length,3);assert.match(client,/snapshot:\(characterId[^\n]*remember\(snapshot\)/);
  assert.match(fs.readFileSync(path.join(__dirname,'../App.tsx'),'utf8'),/const state=useScoutingReservations\(savedState,/);
- console.log('PASS companions on a scouting trip cannot be picked');
+ console.log('PASS companions on a scouting trip can be equipped and are labelled');
 })().catch(error=>{console.error(error);process.exit(1);});

@@ -50,7 +50,7 @@ export function CoopDungeonCompanionSelector({state,visible,busy=false,possibleC
    const forbidden=Boolean(role&&!canEquipCompanion(role,def.role));
    const matchup=dungeonCompanionOpportunity(id,possibleCounterIds);
    const scouting=companionOnScoutingTrip(state,id);
-   return {id,def,progress,inTrial,busy:onExpedition||scouting,scouting,forbidden,matchup,selected:id===equipped};
+   return {id,def,progress,inTrial,busy:onExpedition,scouting,forbidden,matchup,selected:id===equipped};
   }).filter((item):item is NonNullable<typeof item>=>Boolean(item))
    // Keep current selection first, then possible counters, legal choices, and reserved choices.
    .sort((a,b)=>Number(b.selected)-Number(a.selected)
@@ -85,7 +85,7 @@ export function CoopDungeonCompanionSelector({state,visible,busy=false,possibleC
     <ScrollView style={s.scroll} contentContainerStyle={s.items} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
      {entries.map(item=>{
       const art=companionArtSource(item.id),disabled=pending||busy||item.busy||item.forbidden||item.selected;
-      const status=item.scouting?st('On scouting trip'):item.busy?st('On Expedition'):item.forbidden?st('Same role as your class'):item.selected?st('Equipped'):item.inTrial?st('In Trial · Available'):item.matchup?st('Possible counter'):st('Available');
+      const status=item.busy?st('On Expedition'):item.forbidden?st('Same role as your class'):item.selected?st('Equipped'):item.inTrial?st('In Trial · Available'):item.scouting?st('On scouting trip'):item.matchup?st('Possible counter'):st('Available');
       const roleLabel=st(item.def.role==='damage'?'Damage':item.def.role==='tank'?'Tank':'Support');
       const ability=companionServerDefinition(item.id)?.active;
       const assist=st(ability?.effectKind==='interrupt'?'Cast interrupt':ability?.effectKind==='shield'?'Shield assist':ability?.effectKind==='heal'?'Healing assist':ability?.effectKind==='mitigation'?'Damage mitigation':ability?.effectKind==='utility'?'Tactical boost':'Damage assist');
@@ -114,7 +114,7 @@ export function CoopDungeonCompanionSelector({state,visible,busy=false,possibleC
        {pending&&pendingId===null?<ActivityIndicator size="small" color={s.status.color}/>:!equipped?<Text style={s.status}>✓</Text>:null}
      </Pressable>
     </ScrollView>
-    <Text style={s.foot} accessibilityLiveRegion="polite">{pending||busy?st('Saving companion…'):st('Trial companions can assist. Expedition companions remain unavailable.')}</Text>
+    <Text style={s.foot} accessibilityLiveRegion="polite">{pending||busy?st('Saving companion…'):st('Companions in a Trial or on a scouting trip can assist too.')}</Text>
  </GameModalSurface>;
 }
 const makeStyles=(C:CoopColors)=>StyleSheet.create({

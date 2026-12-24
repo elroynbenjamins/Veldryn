@@ -163,7 +163,7 @@ export const RUSSIAN_RELEASE_POLISH_ROWS = {
   "One tonic per run. Availability is verified when used.": "Один тоник на прохождение. Наличие проверяется при применении.",
   "On Expedition": "В экспедиции",
   "In Trial · Available": "На испытании · доступен",
-  "Trial companions can assist. Expedition companions remain unavailable.": "Спутники на испытании могут помогать. Спутники в экспедициях недоступны.",
+  "Companions in a Trial or on a scouting trip can assist too.": "Спутники на испытании или в разведке тоже могут помогать.",
   "Open party chat": "Открыть чат группы",
   "Message could not be sent. Try again.": "Не удалось отправить сообщение. Повторите попытку.",
   "Visual preview · calculating battle": "Предпросмотр · идёт расчёт боя",

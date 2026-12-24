@@ -9,7 +9,7 @@ import type {CompanionMaterialSourceTarget} from '../core/companion-presentation
 import {companionUnlockGuidance} from '../core/companion-presentation';
 import {visibleCombatCompanions,combatCompanionDef,COMPANION_BOND_ESSENCE_REWARDS,COMPANION_SANCTUARY_TRAINING_XP_PER_DAY,COMPANION_SANCTUARY_WEEKLY_ESSENCE,COMPANION_STAGE_CAPS} from '../content/combat-companions';
 import {combatCompanionUiModels,companionCanRecruitFromRequirements} from '../core/combat-companions';
-import {assertCompanionIdle,companionAvailability,companionEconomy,companionView} from '../core/companion-runtime';
+import {companionAvailability,companionCanBeEquipped,companionEconomy,companionView} from '../core/companion-runtime';
 import {sanctuaryClaimReceipt} from '../core/sanctuary-claim-receipt';
 import {COMPANION_AFFINITIES,companionAffinity} from '../core/companion-affinities';
 import {companionServerDefinition} from '../../../../backend/src/server/companions/content';
@@ -286,7 +286,7 @@ function CompanionSheet({id,state,models,power,busy,error,s,C,h,language,reduceM
  const body=(()=>{
   if(!model)return null;
   const {def,progress}=model,art=companionArtSource(def.id),affinity=companionAffinity(def),rarity=companionRarityBorder(def.rarity,C.dark);
-  const status=companionAvailability(state,def.id),idle=(()=>{try{assertCompanionIdle(state,def.id);return true;}catch{return false;}})();
+  const status=companionAvailability(state,def.id);
   const guidance=progress?undefined:companionUnlockGuidance(state,def),recruitable=!!guidance?.ready&&companionCanRecruitFromRequirements(def);
   const bondUnlocked=!!progress?.bondTraitUnlocked;
   return <>
@@ -305,7 +305,7 @@ function CompanionSheet({id,state,models,power,busy,error,s,C,h,language,reduceM
     {progress?<View style={s.stats}>
      {[{label:h('Level'),value:progress.level+'/'+model.levelCap},{label:h('Power'),value:amount(power(def.id))},{label:h('Bond'),value:String(progress.bondLevel)},{label:h('Tier'),value:progress.ascensionTier+'/3'}].map(stat=><View key={stat.label} style={s.stat}><Text style={s.statLabel}>{stat.label}</Text><Text style={s.statValue}>{stat.value}</Text></View>)}
     </View>:null}
-    {progress&&status.status!=='available'&&status.status!=='equipped'?<Text style={[s.body,{color:C.warning}]}>{companionContent(language,status.label)}</Text>:null}
+    {progress&&status.status!=='available'&&status.status!=='equipped'?<Text style={[s.body,{color:status.status==='scouting'?C.info:C.warning}]}>{companionContent(language,status.label)}</Text>:null}
     <Text accessibilityRole="header" style={s.sheetSection}>{h('Abilities')}</Text>
     <View style={s.ability}><Text style={[s.abilityIcon,{color:companionRoleTone(def.role,C)}]}>{ROLE_GLYPH[def.role as Role]}</Text><View style={s.flex}><Text style={s.strong}>{companionCombatAbilityName(language,def.id,def.activeAbility.name)} <Text style={s.mutedInline}>· {h('Active · {seconds}s',{seconds:def.activeAbility.cooldownSeconds})}</Text></Text><Text style={s.muted}>{companionContent(language,def.activeAbility.description)}</Text></View></View>
     <View style={s.ability}><Text style={s.abilityIcon}>{COMPANION_AFFINITIES[affinity].glyph}</Text><View style={s.flex}><Text style={s.strong}>{h('Passive')}</Text><Text style={s.muted}>{companionContent(language,def.passiveAbility.description)}</Text></View></View>
@@ -321,7 +321,7 @@ function CompanionSheet({id,state,models,power,busy,error,s,C,h,language,reduceM
     {progress?<>
      <GameButton compact tone="secondary" title={h('Train')} disabled={busy} onPress={()=>onTrain(def.id)} style={s.sheetSecondary}/>
      {model.equipped?<GameButton tone="secondary" title={h('Stop assisting')} disabled={busy} onPress={()=>onCommand({type:'companion_unequip'})} style={s.flex}/>
-      :<GameButton title={h('Make assisting')} disabled={busy||!idle} loading={busy} onPress={()=>onCommand({type:'companion_equip',args:{id:def.id}},onClose)} style={s.flex}/>}
+      :<GameButton title={h('Make assisting')} disabled={busy||!companionCanBeEquipped(state,def.id)} loading={busy} onPress={()=>onCommand({type:'companion_equip',args:{id:def.id}},onClose)} style={s.flex}/>}
     </>:recruitable?<GameButton title={h('Recruit')} loading={busy} disabled={busy} onPress={()=>onCommand({type:'companion_recruit',args:{id:def.id}})} style={s.flex}/>:null}
    </View>
   </>;

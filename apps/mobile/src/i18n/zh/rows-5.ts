@@ -2837,7 +2837,7 @@ export const ZH_ROWS_5:Readonly<Record<string,string>>={
  "You can still prepare a tonic manually during the run.":"你仍可在挑战期间手动准备补剂。",
  "One tonic per run. Availability is verified when used.":"每次挑战限用一瓶补剂。使用时会验证库存。",
  "In Trial · Available":"试炼中 · 可用",
- "Trial companions can assist. Expedition companions remain unavailable.":"试炼中的伙伴可以协战。远征中的伙伴仍不可用。",
+ "Companions in a Trial or on a scouting trip can assist too.":"试炼中或侦察途中的伙伴也可以协战。",
  "Message could not be sent. Try again.":"消息无法发送。请重试。",
  "Visual preview · calculating battle":"视觉预览 · 正在计算战斗",
  "Marks":"印记",

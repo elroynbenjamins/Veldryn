@@ -1,5 +1,5 @@
 /** Companions away on a scouting trip: the save trigger's raw database text never
- * reaches a player, and a saved build that names one still applies the rest. */
+ * reaches a player. Such a companion can be equipped, directly and by a saved build. */
 import assert from 'node:assert/strict';
 import {gameplayHandler,type GameplayServices} from '../gameplay';
 import {createCharacter,newGame} from '../../../apps/mobile/src/core/game';
@@ -17,13 +17,13 @@ function player(){
  const preset={id:'loadout-1',slotIndex:0,name:'Away',classId:'IRONWARDEN',equipment:{helmet:helmet.id},companionId:'UNIT_002',createdAtMs:1,updatedAtMs:1} as CharacterLoadoutPreset;
  return {...state,inventory:{...state.inventory,stacks:[...state.inventory.stacks,{itemId:helmet.id,quantity:1}]},character:{...state.character!,savedLoadouts:[preset]}} as GameState;
 }
-function server(options:{hosted?:boolean;prepare?:(state:GameState)=>void;reserved?:unknown;refusal?:string;reservedError?:boolean}={}){
+function server(options:{hosted?:boolean;prepare?:(state:GameState)=>void;reserved?:unknown;refusal?:string}={}){
  let state=player(),version=1;options.prepare?.(state);const calls:string[]=[];
  const services:GameplayServices={authenticate:async()=>account,randomId:()=>'character-a',randomRoll:()=>.5,scoutingHostedCustodyAuthority:options.hosted,rpc:async<T>(name:string,a:Record<string,unknown>):Promise<T>=>{
   calls.push(name);
   if(name==='read_online_game_receipt_server_v1')return null as T;
   if(name==='load_online_game_server_v1')return {state:structuredClone(state),version,serverNow:now+7_200_000,characterId:state.character!.id,walletGold:state.character!.gold,guildMember:false,communityProgress:{}} as T;
-  if(name==='scouting_reserved_ids_server_v1'){assert.equal(a.p_account_id,account);if(options.reservedError)throw new Error('offline');return options.reserved as T;}
+  if(name==='scouting_reserved_ids_server_v1'){assert.equal(a.p_account_id,account);return options.reserved as T;}
   if(name==='commit_online_game_guild_pve_v1'){if(options.refusal)throw new Error(options.refusal);const r=a.p_response as {state:GameState;version:number};state=r.state;version=r.version;return r as T;}
   throw new Error(name);
  }};
@@ -37,25 +37,48 @@ async function main(){
   assert.equal(answer.status,400,`${text} is a refusal, not an outage`);
   assert.equal(answer.body.error,text.toLowerCase());
  }
- // The build applies without the companion that is away, and says which one.
+ // Equipping a companion that is away works; what needs the companion itself is still refused.
  {
-  const s=server({reserved:['UNIT_002']}),answer=await s.send({type:'loadout_apply',args:{id:'loadout-1'}});
+  const s=server({hosted:true,reserved:['UNIT_002']}),answer=await s.send({type:'companion_equip',args:{id:'UNIT_002'}});
+  assert.equal(answer.status,200,JSON.stringify(answer.body.error));
+  assert.equal(s.saved().character!.equippedCombatCompanionId,'UNIT_002');
+  assert.equal('scoutingCustody' in s.saved(),false,'the reservation list is never saved');
+  for(const type of ['companion_level','companion_ascend','companion_master']){
+   const refused=await server({hosted:true,reserved:['UNIT_002']}).send({type,args:{id:'UNIT_002'}});
+   assert.equal(refused.status,400);assert.equal(refused.body.error,'scouting_companion_reserved',type);
+  }
+ }
+ // A build puts it on as well, and pays for no reservation read.
+ {
+  const s=server({hosted:true,reserved:['UNIT_002']}),answer=await s.send({type:'loadout_apply',args:{id:'loadout-1'}});
+  assert.equal(answer.status,200,JSON.stringify(answer.body.error));
+  assert.equal(answer.body.skippedCompanionId,undefined);
+  assert.equal(s.saved().character!.equipment.helmet,helmet.id);
+  assert.equal(s.saved().character!.equippedCombatCompanionId,'UNIT_002');
+  assert.equal(s.calls.includes('scouting_reserved_ids_server_v1'),false);
+  assert.equal('scoutingCustody' in s.saved(),false);
+ }
+ // So does the build a hunt switches to.
+ {
+  const s=server({hosted:true,reserved:['UNIT_002'],prepare:state=>{state.character!.activityLoadoutAutoSwitch=true;state.character!.activityLoadoutBindings=[{category:'combat',slotIndex:0,presetId:'loadout-1'}];}});
+  const answer=await s.send({type:'start',args:{kind:'combat',id:'ROADSIDE_BOAR'}});
+  assert.equal(answer.status,200,JSON.stringify(answer.body.error));
+  assert.equal(s.saved().character!.equippedCombatCompanionId,'UNIT_002');
+  assert.equal(s.calls.includes('scouting_reserved_ids_server_v1'),false);
+ }
+ // Only an old Sanctuary Expedition in the save keeps a build's companion off, and the answer says which one.
+ {
+  const s=server({prepare:state=>{state.account.companionAssignments=[{assignmentId:'old',missionId:'MISSION_SCOUT_2H',companionIds:['UNIT_002'],status:'active',startedAt:new Date(now).toISOString(),endsAt:new Date(now+86_400_000).toISOString()}] as unknown as GameState['account']['companionAssignments'];}});
+  const answer=await s.send({type:'loadout_apply',args:{id:'loadout-1'}});
   assert.equal(answer.status,200,JSON.stringify(answer.body.error));
   assert.equal(answer.body.skippedCompanionId,'UNIT_002');
   assert.equal(s.saved().character!.equipment.helmet,helmet.id);
   assert.equal(s.saved().character!.equippedCombatCompanionId,'UNIT_001');
-  assert.equal('scoutingCustody' in s.saved(),false,'the reservation list is never saved');
- }
- // Nothing reserved: the build applies in full.
- {
-  const s=server({reserved:[]}),answer=await s.send({type:'loadout_apply',args:{id:'loadout-1'}});
-  assert.equal(answer.status,200);assert.equal(answer.body.skippedCompanionId,undefined);
-  assert.equal(s.saved().character!.equippedCombatCompanionId,'UNIT_002');
   assert.equal('scoutingCustody' in s.saved(),false);
  }
- // Without an answer the save trigger stays the authority.
+ // The save trigger stays the authority and its refusal readable.
  {
-  const s=server({reservedError:true,refusal:'SCOUTING_COMPANION_RESERVED'}),answer=await s.send({type:'loadout_apply',args:{id:'loadout-1'}});
+  const s=server({refusal:'SCOUTING_COMPANION_RESERVED'}),answer=await s.send({type:'loadout_apply',args:{id:'loadout-1'}});
   assert.equal(answer.status,400);assert.equal(answer.body.error,'scouting_companion_reserved');
  }
  // One companion on a trip closes only what needs that companion.

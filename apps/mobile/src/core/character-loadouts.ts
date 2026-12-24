@@ -33,14 +33,14 @@ export function deleteCharacterLoadout(state:GameState,id:string):GameState{retu
  * move fails, the caller receives an exception and commits no partial swap.
  */
 /** `skipped` names the item ids a build asked for that no copy could supply,
- * `skippedCompanionId` a companion that is away on a trip. */
+ * `skippedCompanionId` a companion that is on a Sanctuary Expedition. */
 export interface LoadoutApplyReport{state:GameState;skipped:string[];skippedCompanionId?:string}
-/** A companion on a scouting trip or expedition cannot be equipped, so the current one stays and the rest of the build applies. */
+/** A companion on a scouting trip is put on and assists. One on a Sanctuary Expedition cannot be, so the current one stays and the rest of the build applies. */
 function applyLoadoutCompanion(state:GameState,companionId:string|undefined):{state:GameState;skippedCompanionId?:string}{
   if(!companionId)return {state:unequipCombatCompanion(state)};
-  const custody=state.scoutingCustody,away=custody?.reservedCompanionIds.includes(companionId)
-    ||(state.account.companionAssignments??[]).some(row=>row.status!=='claimed'&&row.status!=='cancelled'&&row.companionIds?.includes(companionId));
-  if(away&&companionId!==state.character?.equippedCombatCompanionId)
+  const custody=state.scoutingCustody;
+  const onExpedition=(state.account.companionAssignments??[]).some(row=>row.status!=='claimed'&&row.status!=='cancelled'&&row.companionIds?.includes(companionId));
+  if(onExpedition&&companionId!==state.character?.equippedCombatCompanionId)
     return {state:custody?{...state,scoutingCustody:{...custody,skippedCompanionId:companionId}}:state,skippedCompanionId:companionId};
   return {state:equipCombatCompanion(state,companionId)};
 }
@@ -86,16 +86,6 @@ function applyExactCharacterLoadout(state:GameState,preset:CharacterLoadoutPrese
   const companion=applyLoadoutCompanion(next,preset.companionId);next=companion.state;
   next.character!.currentHp=Math.min(next.character!.currentHp,effectiveStats(next).hp);
   return {state:next,skipped,skippedCompanionId:companion.skippedCompanionId};
-}
-/** Companions the bound builds of this command could put on. Lets the server ask for scouting
- * reservations only when an answer can matter, before it simulates anything. */
-export function loadoutCompanionCandidates(state:GameState,command:{type:string;args?:Record<string,unknown>}):string[]{
-  const character=state.character;if(!character)return [];
-  const presets=normalizeCharacterLoadouts(character.savedLoadouts,character.classId,characterLoadoutSlotCount(state));
-  const startsActivity=command.type==='start'||command.type==='boss'||command.type.startsWith('queue_')||Boolean(character.activityQueue?.length);
-  const used=command.type==='loadout_apply'?presets.filter(row=>row.id===command.args?.id)
-    :character.activityLoadoutAutoSwitch&&startsActivity?presets.filter(row=>character.activityLoadoutBindings?.some(bound=>bound.presetId===row.id)):[];
-  return [...new Set(used.flatMap(row=>row.companionId&&row.companionId!==character.equippedCombatCompanionId?[row.companionId]:[]))];
 }
 export function applyCharacterLoadout(state:GameState,id:string):GameState{return applyCharacterLoadoutWithReport(state,id).state;}
 /**

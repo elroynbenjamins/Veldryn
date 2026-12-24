@@ -31,10 +31,15 @@ for(const quest of chapter){
  if(amount)for(const language of languages){
   assert.ok(localizedQuestStoryText(language,quest,'description').includes(amount),quest.id+' objective count changed in '+language);
  }
- const targetName={
-  QST_006:'Thornlings',QST_007:'River Eels',QST_008:'Cave Skitters',QST_009:'Ancient Treants',QST_010:'Lantern Wretches',
+ // The plural of the name used in the monster and item lists, in the order of `languages`.
+ const targetNames={
+  QST_006:['Thornlings','Dornlinge','espinillos','doornlingen','rovetti','épineux','шипунов','Dikencik'],
+  QST_007:['River Eels','Flussaale','anguilas de río','rivieralen','anguille di fiume','anguilles de rivière','речных угрей','River Eels'],
+  QST_008:['Cave Skitters','Höhlenhuscher','correcuevas','grotkruipers','zampettatori di grotta','trotteuses des cavernes','пещерных бегунцов','Mağara Böceği'],
+  QST_009:['Ancient Treants','Uralte Baumhirten','arbóreos ancestrales','oeroude boomwachters','treant antichi','tréants anciens','древних энтов','Kadim Ağaç Devi'],
+  QST_010:['Lantern Wretches','Laternenelende','desdichados del farol','lantaarnstakkers','reietti della lanterna','hères à la lanterne','горемык с фонарями','Fener Sefili'],
  }[quest.id];
- for(const language of languages)assert.ok(localizedQuestStoryText(language,quest,'description').includes(targetName),quest.id+' monster/resource identity changed in '+language);
+ for(const [index,language] of languages.entries())assert.ok(localizedQuestStoryText(language,quest,'description').includes(targetNames[index]),quest.id+' monster/resource identity changed in '+language);
 }
 const act=QUEST_ACTS[2];
 for(const field of ['name','subtitle']){

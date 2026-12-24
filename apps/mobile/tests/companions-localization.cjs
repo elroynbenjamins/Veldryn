@@ -68,11 +68,13 @@ assert.ok(starterScreen.includes("t('Choose {name}, {role}'")&&starterScreen.inc
 assert.equal(companionContent('de','FIRST COMPANION'),'ERSTER BEGLEITER');
 assert.equal(companionContent('ru','FIRST COMPANION'),'ПЕРВЫЙ СПУТНИК');
 assert.equal(companionContent('tr','Choose your combat partner'),'Savaş yoldaşını seç');
+// The wolf carries the name of the monster list in every language.
+const wolves={en:'Ironwood Wolf',de:'Eisenholzwolf',es:'Lobo férreo',nl:'IJzerhoutwolf',it:'Lupo di Ironwood',fr:'Loup d’Ironwood',ru:'Волк Ironwood',tr:'Demirağaç Kurdu'};
 const bondNotice='BOND REWARD CLAIMED · Ironwood Wolf · Bond 4 · 35 Essence.';
-assert.equal(companionMessage('de',bondNotice),'BINDUNGSBELOHNUNG ABGEHOLT · Ironwood Wolf · Bindung 4 · 35 × Essenz.');
-assert.equal(companionMessage('nl',bondNotice),'BANDBELONING GECLAIMD · Ironwood Wolf · Band 4 · 35 × Essentie.');
-assert.equal(companionMessage('ru',bondNotice),'НАГРАДА ЗА СВЯЗЬ ПОЛУЧЕНА · Ironwood Wolf · Связь 4 · 35 × Эссенция.');
-assert.equal(companionMessage('tr',bondNotice),'BAĞ ÖDÜLÜ ALINDI · Ironwood Wolf · Bağ 4 · 35 × Öz.');
+assert.equal(companionMessage('de',bondNotice),'BINDUNGSBELOHNUNG ABGEHOLT · Eisenholzwolf · Bindung 4 · 35 × Essenz.');
+assert.equal(companionMessage('nl',bondNotice),'BANDBELONING GECLAIMD · IJzerhoutwolf · Band 4 · 35 × Essentie.');
+assert.equal(companionMessage('ru',bondNotice),'НАГРАДА ЗА СВЯЗЬ ПОЛУЧЕНА · Волк Ironwood · Связь 4 · 35 × Эссенция.');
+assert.equal(companionMessage('tr',bondNotice),'BAĞ ÖDÜLÜ ALINDI · Demirağaç Kurdu · Bağ 4 · 35 × Öz.');
 const oldCompanionPanel=fs.readFileSync(path.join(root,'apps/mobile/src/components/CombatCompanionPanel.tsx'),'utf8');
 assert.ok(oldCompanionPanel.includes('monthlyChallengeCompletion[id]')&&oldCompanionPanel.includes("Clear Floor {floor}+ this month with the required team")&&oldCompanionPanel.includes("Floor reached, but this month's required team conditions"),'Monthly Companion claims must explain why verification has not unlocked the reward');
 assert.ok(oldCompanionPanel.includes('Progress target reached; waiting for verified challenge completion.')&&oldCompanionPanel.includes('{remaining} more progress needed for this weekly reward.'),'Weekly Companion claims must not mistake reached progress for verified completion');
@@ -135,7 +137,7 @@ assert.equal(companionContent('de','Level cap 25 · Technique choice unlock'),'S
 assert.equal(companionContent('ru','Claim Bond 4 reward'),'Забрать награду за связь 4');
 assert.equal(companionContent('tr','In Trial'),'Denemede');
 assert.equal(companionUnlockRequirement('es','Own 5 Combat Companions.'),'Posee 5 compañeros de combate.');
-assert.equal(companionContent('fr','Profile background · Ironwood Wolf'),'Fond de profil · Ironwood Wolf');
+assert.equal(companionContent('fr','Profile background · Ironwood Wolf'),'Fond de profil · Loup d’Ironwood');
 assert.equal(companionContent('de','Unlisted dynamic {player_name}'),'Unlisted dynamic {player_name}','Unknown player text must remain unchanged');
 assert.equal(companionContent('de','Custom player text'),'Custom player text','Unknown player text must not be translated');
 for(const language of SUPPORTED_LANGUAGES.filter(l=>l!=='pt')){
@@ -147,16 +149,16 @@ for(const language of SUPPORTED_LANGUAGES.filter(l=>l!=='pt')){
   const params=Object.fromEntries(placeholders(key).map(name=>[name,'NAME_{untouched}']));
   assert.equal(translateCompanion(language,key,params).includes('{value'),false,language+': '+key);
  }
- assert.equal(companionContent(language,'Ironwood Wolf'),'Ironwood Wolf');
+ assert.equal(companionContent(language,'Ironwood Wolf'),wolves[language]);
  assert.equal(companionContent(language,'PLAYER_{name}_CUSTOM'),'PLAYER_{name}_CUSTOM');
- assert.ok(companionContent(language,'Rare drop from Ironwood Wolf').includes('Ironwood Wolf'));
+ assert.ok(companionContent(language,'Rare drop from Ironwood Wolf').toLowerCase().includes(wolves[language].toLowerCase()));
  assert.ok(companionMessage(language,"TRAINING COMPLETE · Player {level} reached Level 12.").includes('Player {level}'));
  assert.ok(!companionMessage(language,"TRAINING COMPLETE · Ironwood Wolf reached Level 12.").includes('{level}'));
  assert.equal(companionError(language,'mission_requirement_affinity_count'),translateCompanion(language,'The selected team does not meet every assignment requirement.'));
  assert.equal(companionError(language,new Error('unknown_server_code')),translateCompanion(language,'Unable to complete action.'));
  assert.equal(companionMessage(language,'unknown_server_code'),translateCompanion(language,'Unable to complete action.'));
 }
-assert.equal(companionContent('de','Rare drop from Ironwood Wolf'),'Seltene Beute vom Ironwood Wolf');
+assert.equal(companionContent('de','Rare drop from Ironwood Wolf'),'Seltene Beute vom Eisenholzwolf');
 assert.equal(companionUnlockRequirement('nl',"Complete A Hound's Trail"),"Voltooi A Hound's Trail");
 assert.ok(fs.readFileSync(path.join(root,'apps/mobile/src/components/CombatCompanionPanel.tsx'),'utf8').includes("r.type==='affinity_unique'?t('All Affinities unique'):label(String(r.type))"),'Unknown restrictions must not be mislabeled as affinity uniqueness');
 for(const screen of ['CompanionsScreen','PetBonusOverviewScreen'])assert.ok(fs.readFileSync(path.join(root,'apps/mobile/src/screens',screen+'.tsx'),'utf8').includes('companionUnlockRequirement(language,unlock.requirement)'),'Unlock copy must follow authoritative requirements');

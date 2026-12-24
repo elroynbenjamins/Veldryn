@@ -413,7 +413,7 @@ export const germanGameplayCoverage: Readonly<Record<string,string>>={
   'Oasis Carp Pool':'Oasenkarpfen-Tümpel',
   'Glassfin Pool':'Glasflossen-Tümpel',
   'Icefin Pool':'Eisflossen-Tümpel',
-  'Shiverlake Icefin Pool':'Zittersee-Eisflossen-Tümpel',
+  'Shiverlake Icefin Pool':'Eisflossen-Tümpel von Shiverlake',
   'Emberfin Mire':'Glutflossen-Sumpf',
   'Emberfin Deepwater':'Glutflossen-Tiefwasser',
 

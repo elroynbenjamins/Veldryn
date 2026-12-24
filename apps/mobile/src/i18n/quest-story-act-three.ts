@@ -173,9 +173,9 @@ const authoredChapterThreeQuestCopy={
     ],
     "description": [
       `Claim victory over the Fallen Knight and reach level ${beyondTheGreenLevel}.`,
-      `Besiege den Fallen Knight und erreiche Stufe ${beyondTheGreenLevel}.`,
-      `Vence al Fallen Knight y alcanza el nivel ${beyondTheGreenLevel}.`,
-      `Versla de Fallen Knight en bereik niveau ${beyondTheGreenLevel}.`,
+      `Besiege den Gefallenen Ritter und erreiche Stufe ${beyondTheGreenLevel}.`,
+      `Vence al Caballero Caído y alcanza el nivel ${beyondTheGreenLevel}.`,
+      `Versla de Gevallen Ridder en bereik niveau ${beyondTheGreenLevel}.`,
       `Sconfiggi il Cavaliere Caduto e raggiungi il livello ${beyondTheGreenLevel}.`,
       `Triomphez du Chevalier déchu et atteignez le niveau ${beyondTheGreenLevel}.`,
       `Победите Падшего рыцаря и достигните уровня ${beyondTheGreenLevel}.`,

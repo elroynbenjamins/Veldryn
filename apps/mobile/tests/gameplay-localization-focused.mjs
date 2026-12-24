@@ -234,7 +234,8 @@ for(const language of languages){
  assert.ok(content('Open Redwood Bow in Asterfall.').includes('Redwood Bow'));
  assert.ok(content('Stat Gem · +8% Attack when socketed').includes('8'));
  assert.equal(content('Uncatalogued passive {player}'),'Uncatalogued passive {player}');
- assert.ok(itemDetailText(language,'Next attempt · {gold} gold · {dust} × Tempering Dust',{gold:20,dust:3}).includes('3 × Tempering Dust'));
+ const dust={de:'Härtungsstaub',es:'Polvo de templado',nl:'Hardingsstof'}[language]??'Tempering Dust';
+ assert.ok(itemDetailText(language,'Next attempt · {gold} gold · {dust} × Tempering Dust',{gold:20,dust:3}).includes('3 × '+dust));
  assert.ok(craftingDetailText(language,'Craft {count}× {item}',{count:2,item:'Redwood Bow'}).includes('2× Redwood Bow'));
 }
 assert.equal(itemDetailContent('nl','Asterfall · Lv 5 · 2.5% drop',value=>localizeGameplay('nl',value)),'Asterfall · niv. 5 · 2.5% buitkans');

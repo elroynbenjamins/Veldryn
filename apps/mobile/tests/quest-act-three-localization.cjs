@@ -26,13 +26,19 @@ for(const quest of quests)for(const field of fields){
   if(language!=='en')assert.notEqual(translations[i],quest[field],quest.id+' '+field+' English fallback in '+language);
  }
 }
-const identities={QST_012:'Oathbound Squires',QST_013:'Fallen Sentinels',QST_014:'Fallen Knight',QST_015:'Fallen Knight'};
+// The name used in the monster list, in the form its sentence needs, in the order of `languages`.
+const identities={
+ QST_012:['Oathbound Squires','Eidgebundene Knappen','escuderos juramentados','eedgebonden schildknapen','scudieri giurati','écuyers jurés','оруженосцев клятвы','Yeminli Silahtar'],
+ QST_013:['Fallen Sentinels','Gefallene Schildwachen','centinelas caídos','gevallen schildwachten','sentinelle cadute','sentinelles déchues','падших часовых','Düşmüş Nöbetçi'],
+ QST_014:['Fallen Knight','Gefallenen Ritter','Caballero Caído','Gevallen Ridder','Cavaliere Caduto','Chevalier déchu','Падшего рыцаря','Düşmüş Şövalye'],
+ QST_015:['Fallen Knight','Gefallenen Ritter','Caballero Caído','Gevallen Ridder','Cavaliere Caduto','Chevalier déchu','Падшего рыцаря','Fallen Knight'],
+};
 for(const quest of quests){
  const amount=quest.description.match(/\d+/)?.[0];
- for(const language of languages){
+ for(const [index,language] of languages.entries()){
   const description=localizedQuestStoryText(language,quest,'description');
   if(amount)assert.ok(description.includes(amount),quest.id+' changed required level/count '+language);
-  if(identities[quest.id])assert.ok(description.includes(identities[quest.id]),quest.id+' changed canonical encounter name '+language);
+  if(identities[quest.id])assert.ok(description.includes(identities[quest.id][index]),quest.id+' changed canonical encounter name '+language);
  }
 }
 const act=QUEST_ACTS[3];

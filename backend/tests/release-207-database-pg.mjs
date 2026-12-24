@@ -212,6 +212,8 @@ try{
  for(const name of layers)await simple(world.database,readFileSync(path.join(migrationsDir,name),'utf8'));
  assert.equal(Number(await one(world.database,"select count(*) from pg_proc where pronamespace='private'::regnamespace and proname like 'market\\_%'")),7);
  // 4. The production run, with the companion file already there under its other version, as since 24 December.
+ // The Sand Tyrant file works there too, without a line in the history: it runs again and is recorded.
+ await simple(world.database,files[0].sql);
  await simple(world.database,files.find(f=>f.version==='20261224150000').sql+`;insert into supabase_migrations.schema_migrations(version,name) values('20261224213158','equip_scouting_companions_v1')`);
  world.github=github();await ok('evidence','production',proof);assert.equal(world.queries.length,0);
  const installed=await ok('apply','production',{...proof,GITHUB_ACTIONS:'true'});

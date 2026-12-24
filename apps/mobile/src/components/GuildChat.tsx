@@ -1,3 +1,4 @@
+import {gameErrorText} from '../i18n/game-error-text';
 import {gameAlert} from '../core/game-alerts';
 import {useChatViewportStyle} from './ChatViewport';
 import {useSocialText} from '../i18n/social';
@@ -72,7 +73,7 @@ export function GuildChat({playerState,language,currentPlayerName,unlockedEmoteI
   const request=pending.current;
   sending.current=true;setBusy(true);setError('');
   try{await sendGuildChat(clean,request.key);if(currentScope.current!==scope||pending.current!==request)return;setBody(previous=>previous.trim()===clean?'':previous);pending.current=null;await load();}
-  catch(reason){if(currentScope.current===scope&&pending.current===request)setError(reason instanceof Error?reason.message:st("Message failed. Try again."))}
+  catch(reason){if(currentScope.current===scope&&pending.current===request)setError(gameErrorText(language,reason,"Message failed. Try again."))}
   finally{sending.current=false;setBusy(false)}
  };
 

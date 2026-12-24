@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Image,Keyboard,KeyboardAvoidingView,Platform,Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions,type ScrollViewInstance} from 'react-native';
 import {ConfirmModal} from '../components/ConfirmModal';
@@ -100,7 +101,7 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
   if(submitting.current)return;
   const error=characterNameError(name);
   if(selectedLocked){setConfirming(false);setStep('class');return;}
-  if(error){setConfirming(false);setNameTouched(true);setSaveError(error);setStep('identity');return;}
+  if(error){setConfirming(false);setNameTouched(true);setSaveError(contentText(language,error));setStep('identity');return;}
   submitting.current=true;setSaving(true);setSaveError('');setConfirming(false);Keyboard.dismiss();
   await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
   try{await onSelect(selected.id,normalizeCharacterName(name),LEGACY_BODY);}
@@ -213,12 +214,12 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
      {section==='Abilities'&&<><View style={s.skillGrid}>{candidate.skills.slice(0,allSkills?candidate.skills.length:3).map((ability,i)=>
       <Pressable key={ability.name} accessibilityRole="button" accessibilityState={{selected:i===selectedSkill}} onPress={()=>setSelectedSkill(i)} style={[s.skillCard,{width:fontScale>1.3?'48%':'31.5%' as any},i===selectedSkill&&s.classCardSelected]}>
        <SkillIconV2 classId={selected.id} name={ability.name} size={42}/>
-       <Text style={s.className} numberOfLines={2}>{ability.name}</Text>
+       <Text style={s.className} numberOfLines={2}>{contentText(language,ability.name)}</Text>
       </Pressable>)}
      </View>
      <View style={s.detailsPanel}>
-      <Text style={s.abilityName}>{currentSkill.name}</Text>
-      <Text style={s.abilityDescription}>{currentSkill.description}</Text>
+      <Text style={s.abilityName}>{contentText(language,currentSkill.name)}</Text>
+      <Text style={s.abilityDescription}>{contentText(language,currentSkill.description)}</Text>
       <Text style={s.detailHint}>{currentSkill.cooldownSeconds}s {creationText(language,'base cooldown')}</Text>
      </View>
      <Pressable accessibilityRole="button" accessibilityState={{expanded:allSkills}} onPress={()=>{if(allSkills&&selectedSkill>=3)setSelectedSkill(0);setAllSkills(v=>!v);}} style={({pressed})=>[s.expandToggle,pressed&&s.pressed]}>
@@ -227,16 +228,16 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
      </>}
      {section==='Builds'&&<><View style={s.roleTabs}>{candidate.specializations.map((build,i)=>
       <Pressable key={build.name} accessibilityRole="tab" accessibilityState={{selected:i===selectedBuild}} onPress={()=>setSelectedBuild(i)} style={[s.roleTab,i===selectedBuild&&s.roleTabActive]}>
-       <Text style={s.roleTabText}>{build.name}</Text>
+       <Text style={s.roleTabText}>{contentText(language,build.name)}</Text>
       </Pressable>)}
      </View>
      <View style={s.detailsPanel}>
       <View style={s.v2AbilityRow}>
        <SkillIconV2 classId={selected.id} name={currentBuild.capstone} capstone size={42}/>
        <View style={s.flex}>
-        <Text style={s.abilityName}>{currentBuild.name}</Text>
-        <Text style={s.abilityDescription}>{currentBuild.theme}</Text>
-        <Text style={s.detailHint}>Lv 50 {creationText(language,'capstone')} · {currentBuild.capstone}</Text>
+        <Text style={s.abilityName}>{contentText(language,currentBuild.name)}</Text>
+        <Text style={s.abilityDescription}>{contentText(language,currentBuild.theme)}</Text>
+        <Text style={s.detailHint}>Lv 50 {creationText(language,'capstone')} · {contentText(language,currentBuild.capstone)}</Text>
        </View>
       </View>
       <Text style={s.detailHint}>{creationText(language,'Explore later through progression. No build is locked in here.')}</Text>

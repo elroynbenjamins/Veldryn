@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {useMemo,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
@@ -65,13 +66,13 @@ export function CommerceCatalog({language:languageOverride,owned,checking=false,
 
   <GameModalSurface visible={selected!==null} presentation="sheet" reduceMotion={reduceMotion} onClose={()=>setSelected(null)}>
    {current&&definition&&bonuses?<View style={s.modalShell}>
-    <GameModalHeader eyebrow={de(definition.billing==='subscription'?'SUBSCRIPTION':'ONE-TIME UPGRADE')} title={definition.name} onClose={()=>setSelected(null)}/>
+    <GameModalHeader eyebrow={de(definition.billing==='subscription'?'SUBSCRIPTION':'ONE-TIME UPGRADE')} title={contentText(language,definition.name)} onClose={()=>setSelected(null)}/>
     <ScrollView style={{maxHeight:Math.max(180,height*.46)}} contentContainerStyle={s.modalBody} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
      <View style={[s.modalHero,{borderColor:C.lineStrong,backgroundColor:C.panelRaised}]}>
       <View style={[s.modalIcon,{borderColor:current.id==='supporter_monthly'?C.warning:current.id==='vip_plus'?C.special:gameplayAccentV2(C,'events'),backgroundColor:C.panel2}]}>
        <CommerceProductBadge productId={current.id} size={52}/>
       </View>
-      <View style={s.flex}><Text style={s.modalTitle}>{definition.name}</Text><Text style={s.copy}>{de(definition.description)}</Text></View>
+      <View style={s.flex}><Text style={s.modalTitle}>{contentText(language,definition.name)}</Text><Text style={s.copy}>{de(definition.description)}</Text></View>
      </View>
      {current.id==='supporter_monthly'&&supporterPlanPrice&&!current.owned?<>
       <Text style={s.modalHeading}>{de('Choose your plan')}</Text>

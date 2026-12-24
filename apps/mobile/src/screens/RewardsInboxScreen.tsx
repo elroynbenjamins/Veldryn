@@ -1,3 +1,5 @@
+import {contentText} from '../i18n/content-text';
+import {gameErrorText} from '../i18n/game-error-text';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Image,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {GameState} from '../core/types';
@@ -22,7 +24,7 @@ export function RewardsInboxScreen({state,online,onRefresh,onEventClaim,preview}
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),[expandedId,setExpandedId]=useState<string|null>(null),[history,setHistory]=useState(false),[marketTab,setMarketTab]=useState(false),[snapshot,setSnapshot]=useState<InboxSnapshot>(preview??{entries:[],pendingCount:0,total:0}),[loading,setLoading]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[blockedClaims,setBlockedClaims]=useState<Record<string,string>>({});
  const {width,fontScale}=useWindowDimensions(),stackActions=width<430||fontScale>=1.2||state.settings.textScale>=1.2,stackHeader=width<360||fontScale>=1.3||state.settings.textScale>=1.3;
  const running=useRef(false),generation=useRef(0);
- const load=useCallback(async(append=false)=>{const token=++generation.current;if(preview)return;if(!online){setError(a('Sign in to receive rewards and gifts.'));return;}setLoading(true);try{const next=await loadRewardInbox(history,append?snapshot.entries.length:0);if(token===generation.current){setSnapshot(previous=>({...next,entries:append?[...previous.entries,...next.entries]:next.entries}));setError('');}}catch(e){if(token===generation.current)setError(e instanceof Error?e.message:a('Inbox unavailable.'));}finally{if(token===generation.current)setLoading(false);}},[history,online,preview,snapshot.entries.length]);
+ const load=useCallback(async(append=false)=>{const token=++generation.current;if(preview)return;if(!online){setError(a('Sign in to receive rewards and gifts.'));return;}setLoading(true);try{const next=await loadRewardInbox(history,append?snapshot.entries.length:0);if(token===generation.current){setSnapshot(previous=>({...next,entries:append?[...previous.entries,...next.entries]:next.entries}));setError('');}}catch(e){if(token===generation.current)setError(gameErrorText(language,e,'Inbox unavailable.'));}finally{if(token===generation.current)setLoading(false);}},[history,online,preview,snapshot.entries.length]);
  useEffect(()=>{void load();return()=>{generation.current++;};},[history,online,preview]);
  const eventRows=eventInboxRewards(state).filter(row=>row.claimed===history);
  const eventEntries:InboxEntry[]=eventRows.map(row=>({id:'event:'+row.reward.id,source:'event',title:a('{name} milestone',{name:row.eventName}),body:a('Earned festival rewards remain yours after the event ends.'),attachments:[{kind:row.reward.kind,resourceId:row.reward.id,name:row.reward.name,quantity:row.reward.quantity??1}],createdAt:'',claimedAt:row.claimed?'claimed':null}));
@@ -39,7 +41,7 @@ export function RewardsInboxScreen({state,online,onRefresh,onEventClaim,preview}
    setNotice(blocked?a('{count} claimed. Items needing inventory space remain safe in your inbox.',{count:claimed}):a('{count} rewards claimed.',{count:claimed})+(pages>=10?' '+a('More rewards may be waiting; tap Claim all again.'):''));
   }
   await onRefresh();await load();
- }catch(e){const message=e instanceof Error?e.message:a('Could not claim. Your rewards remain safe.');await load();setError(message);}finally{running.current=false;setBusy(false);}};
+ }catch(e){const message=gameErrorText(language,e,'Could not claim. Your rewards remain safe.');await load();setError(message);}finally{running.current=false;setBusy(false);}};
 
  return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   <View style={s.inboxHeader}><View style={[s.header,stackHeader&&s.headerStack]}>
@@ -70,7 +72,7 @@ export function RewardsInboxScreen({state,online,onRefresh,onEventClaim,preview}
       return <View key={row.id} style={[s.card,!row.claimedAt&&s.cardPending,!!blockedReason&&s.cardBlocked]}>
         <View style={s.cardHead}>
           <View style={s.sourceIcon}><UiIcon name={row.source==='gift'?'rewards':row.source==='guild'?'guild':row.source==='event'?'events':'quests'} size={22}/></View>
-          <View style={s.flex}><Text numberOfLines={2} style={s.cardTitle}>{row.title}</Text><Text numberOfLines={1} style={s.source}>{row.source==='gift'?a('GIFT FROM VELDRYN'):a('{source} REWARD',{source:row.source.toUpperCase()})}</Text></View>
+          <View style={s.flex}><Text numberOfLines={2} style={s.cardTitle}>{contentText(language,row.title)}</Text><Text numberOfLines={1} style={s.source}>{row.source==='gift'?a('GIFT FROM VELDRYN'):a('{source} REWARD',{source:row.source.toUpperCase()})}</Text></View>
           <Text numberOfLines={2} style={[s.status,row.claimedAt?s.claimed:blockedReason?s.blocked:s.pending]}>{row.claimedAt?a('CLAIMED'):blockedReason?a('CLAIM BLOCKED'):a('READY')}</Text>
         </View>
         <View style={[s.cardBody,stackActions&&s.cardBodyStack]}>
@@ -80,14 +82,14 @@ export function RewardsInboxScreen({state,online,onRefresh,onEventClaim,preview}
             {!row.attachments.length?<Text style={s.sub}>{a('Reward details')}</Text>:null}
           </View>
           <View style={[s.actions,stackActions&&s.actionsStack]}>
-            <Pressable accessibilityRole="button" accessibilityLabel={a('Reward details')+': '+row.title} accessibilityState={{expanded}} onPress={()=>setExpandedId(previous=>previous===row.id?null:row.id)} style={({pressed})=>[s.detailsButton,pressed&&s.pressed]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={a('Reward details')+': '+contentText(language,row.title)} accessibilityState={{expanded}} onPress={()=>setExpandedId(previous=>previous===row.id?null:row.id)} style={({pressed})=>[s.detailsButton,pressed&&s.pressed]}>
               <Text numberOfLines={1} style={s.detailsButtonText}>{a('Reward details')}</Text><Text style={s.chevron}>{expanded?'⌃':'⌄'}</Text>
             </Pressable>
-            {!row.claimedAt?<SocialActionButton label={a('Claim reward')} accessibilityLabel={a('Claim reward')+': '+row.title} disabled={busy||(!online&&!preview)} onPress={()=>run(row.id)}/>:null}
+            {!row.claimedAt?<SocialActionButton label={a('Claim reward')} accessibilityLabel={a('Claim reward')+': '+contentText(language,row.title)} disabled={busy||(!online&&!preview)} onPress={()=>run(row.id)}/>:null}
           </View>
         </View>
         {expanded?<View style={s.details}>
-          {!!row.body?<Text style={s.body}>{row.body}</Text>:null}
+          {!!row.body?<Text style={s.body}>{contentText(language,row.body)}</Text>:null}
           {row.attachments.map((attachment,index)=><View key={attachment.resourceId+':'+index} style={s.attachment}><InboxArtwork attachment={attachment}/><Text style={s.attachmentName}>{attachment.name}</Text><Text style={s.attachmentCount}>×{attachment.quantity.toLocaleString(language)}</Text></View>)}
         </View>:null}
         {blockedReason?<Text accessibilityRole="alert" style={s.warning}>{blockedReason}</Text>:null}

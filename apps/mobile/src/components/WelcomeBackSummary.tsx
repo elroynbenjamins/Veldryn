@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {Animated,Image,Pressable,StyleSheet,Text,View,type LayoutChangeEvent} from 'react-native';
 import type {ActiveActivity,ActivityKind,RewardBundle} from '../core/types';
@@ -82,7 +83,7 @@ export function WelcomeBackSummary({reward,activity,report,progressionMoments,nu
  const [showAllLoot,setShowAllLoot]=useState(false),[pickedLoot,setPickedLoot]=useState<string|null>(null),[gridWidth,setGridWidth]=useState(0);
  useEffect(()=>{setShowAllLoot(false);setPickedLoot(null);},[reward]);
  const fmt=(value:number)=>formatGameNumber(value,numberMode,language);
- const itemName=(itemId:string)=>language==='de'?localizedItemName(language,itemId):itemDef(itemId).name;
+ const itemName=(itemId:string)=>localizedItemName(language,itemId);
 
  const queue=reward.activityResults,current=reward.continuingActivity;
  const status=welcomeBackStatus(reward,activity,report),xpPerHour=welcomeBackXpPerHour(reward);
@@ -126,7 +127,7 @@ export function WelcomeBackSummary({reward,activity,report,progressionMoments,nu
   const item=itemDef(row.itemId),meta=rarityMeta(row.rarity);
   highlights.push({key:'loot:'+row.itemId,accent:meta.color,surface:meta.surface,
    art:item.type==='gear'&&hasEquipmentArtwork(item)?<EquipmentArtwork item={item} compact framed={false}/>:hasResourceArtwork(row.itemId)?<ResourceArtwork itemId={row.itemId} size={compact?30:34} framed={false}/>:highlightIcon(item.type==='gear'?'skillCombat':item.type==='gem'?'rewardGem':'supplies',meta.color),
-   title:language==='de'?localizedItemName(language,row.itemId):row.name,titleColor:rarityNameColor(row.rarity,C.dark,C.text),
+   title:localizedItemName(language,row.itemId),titleColor:rarityNameColor(row.rarity,C.dark,C.text),
    detail:`${gl(meta.label).toLocaleUpperCase(language)} · ${gl(row.type).toLocaleUpperCase(language)}`,
    trailing:<Text style={[s.trailingText,{color:meta.color}]}>×{fmt(row.quantity)}</Text>});
  }
@@ -142,7 +143,7 @@ export function WelcomeBackSummary({reward,activity,report,progressionMoments,nu
 
  const tiles:LootTile[]=[
   ...lootHighlights.filter(row=>row.quantity>0).map(row=>{const meta=row.rarity!=='common'?rarityMeta(row.rarity):undefined;return {key:row.itemId,name:itemName(row.itemId),quantity:row.quantity,art:<ItemArtwork itemId={row.itemId} size={compact?28:32}/>,color:meta?.color,surface:meta?.surface,testID:'reward-loot-'+row.itemId};}),
-  ...eventDropTotals(reward.eventDrops).map(row=>({key:'event:'+row.eventId+':'+row.currencyId,name:language==='de'?gl(row.name):row.name,quantity:row.quantity,art:<EventCurrencyArtwork eventId={row.eventId} size={compact?24:28}/>,color:C.accent,surface:C.accentSurface})),
+  ...eventDropTotals(reward.eventDrops).map(row=>({key:'event:'+row.eventId+':'+row.currencyId,name:contentText(language,row.name),quantity:row.quantity,art:<EventCurrencyArtwork eventId={row.eventId} size={compact?24:28}/>,color:C.accent,surface:C.accentSurface})),
  ];
  const columns=compact?5:6,gap=6,collapsedCount=columns*2-1,overflow=tiles.length>columns*2&&!showAllLoot;
  const visibleTiles=overflow?tiles.slice(0,collapsedCount):tiles,hiddenCount=tiles.length-visibleTiles.length;

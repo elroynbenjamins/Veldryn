@@ -1,3 +1,4 @@
+import {contentText} from '../../i18n/content-text';
 import {FrostfallAmbient} from '../FrostfallAmbient';
 import {useCoopStyles} from '../../theme/useCoopStyles';
 import {useGameTheme} from '../../theme/ThemeContext';
@@ -208,8 +209,8 @@ export function DungeonCombatStage({run,enemyLabel,boss=false,seasonal=false,eve
  const previewHealing=Boolean(previewState?.party.some(member=>member.feedback?.kind==='heal'));
  const previewActor=anticipation&&!reduceMotion?anticipationTick%(ordered.length+1):-1;
  const previewPartyActive=(index:number)=>previewActor===index&&ordered[index]?.ready!==false&&(previewState?.party[index]?.pct??0)>0;
- const fallbackEnemyName=anticipation?(previewEnemies[0]?.name??enemyLabel??(bossEncounter?'Final Boss':'Dungeon Enemy'))
-  :enemyLabel??replayEnemy??(bossEncounter?'Final Boss':'Dungeon Enemy');
+ const fallbackEnemyName=anticipation?(previewEnemies[0]?.name??enemyLabel??(bossEncounter?contentText(language,'Final Boss'):contentText(language,'Dungeon Enemy')))
+  :enemyLabel??replayEnemy??(bossEncounter?contentText(language,'Final Boss'):contentText(language,'Dungeon Enemy'));
  const fallbackEnemyCombatant=!visibleEnemies.length?playbackCombatant(replay,fallbackEnemyName):undefined;
  const fallbackEnemyState=playbackCombatantState(replay,cueIndex,fallbackEnemyCombatant?.id),fallbackEnemyStatuses=playbackCombatantStatuses(replay,cueIndex,fallbackEnemyCombatant?.id);
  const complete=Boolean(replay&&!pending&&(!cues.length||cueIndex>=cues.length-1));

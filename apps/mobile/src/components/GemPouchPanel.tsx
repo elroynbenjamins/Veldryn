@@ -1,3 +1,5 @@
+import {contentText} from '../i18n/content-text';
+import {gameErrorText} from '../i18n/game-error-text';
 import {GEM_TRANSITION_ENABLED_V2} from '../content/gem-transition-v2';
 import {LEGACY_GEM_CONVERSION_MAX_ROWS,LEGACY_GEM_CONVERSION_MAX_QUANTITY,legacyGemConversionCandidatesV2,previewLegacyGemConversionV2,type LegacyGemConversionRowV2} from '../core/legacy-gem-conversion-v2';
 import {useCallback,useEffect,useMemo,useState} from 'react';
@@ -57,7 +59,7 @@ export function GemPouchPanel({state,busy=false,standalone=false,onUpgrade,onAct
   const conversionQuote=useMemo(()=>{
     if(!conversionOpen||!conversionRows.length)return {quote:undefined,error:''};
     if(state.character?.id!==conversionCharacter)return {quote:undefined,error:'Character changed; reopen conversion.'};
-    try{return {quote:previewLegacyGemConversionV2(state,conversionRows),error:''};}catch(error){return {quote:undefined,error:error instanceof Error?error.message:'Review your selection'};}
+    try{return {quote:previewLegacyGemConversionV2(state,conversionRows),error:''};}catch(error){return {quote:undefined,error:gameErrorText(language,error,'Review your selection')};}
   },[state,conversionRows,conversionOpen,conversionCharacter]);
   const conversionError=conversionQuote.error,conversionTotal=conversionQuote.quote?.total??0;
   const conversionPages=Math.max(1,Math.ceil(conversionCandidates.length/12)),shownConversionPage=Math.min(conversionPage,conversionPages-1);
@@ -144,18 +146,18 @@ export function GemPouchPanel({state,busy=false,standalone=false,onUpgrade,onAct
           <View style={[s.largeArt,{borderColor:selectedRarity?.color??C.lineStrong}]}><ItemArtwork itemId={selectedStack.itemId} size={76}/></View>
           <View style={s.flex}>
             <Text style={[s.gemGrade,{color:selectedRarity?.color??C.accent}]}>{p(selectedRaw?'UNREFINED':selectedMeta?.kind==='stat'?'STAT GEM':selectedMeta?.kind==='effect'?'EFFECT GEM':'GEM')}{grade?' · G'+grade:''}</Text>
-            <Text style={s.itemName}>{family?.name??localizedItemName(language,selectedItem.id)}{grade?' · '+(selectedRaw?p('Raw'):GEM_GRADE_LABEL_V1[grade]):''}</Text>
+            <Text style={s.itemName}>{contentText(language,family?.name??localizedItemName(language,selectedItem.id))}{grade?' · '+(selectedRaw?p('Raw'):GEM_GRADE_LABEL_V1[grade]):''}</Text>
             <Text style={s.meta}>{p('{count} in Gem Pouch · Account-wide',{count:selectedStack.quantity})}</Text>
           </View>
         </View>
         {rollRange?<View style={s.rollPanel}>
           <Text style={s.rollEyebrow}>{p(selectedRaw?'AFTER REFINING':'POSSIBLE SOCKET ROLL')}</Text>
-          <Text style={s.rollValue}>{rollRange}</Text>
+          <Text style={s.rollValue}>{contentText(language,rollRange)}</Text>
           <Text style={s.meta}>{p(selectedRaw?'Refine this gem before it can be socketed.':'One of nine equally likely rolls. Higher rolls give stronger bonuses.')}</Text>
           {family?<View style={s.gradeProgress}>
             {([1,2,3,4,5] as const).map(g=><View key={g} style={[s.gradeRow,grade===g&&s.gradeRowActive]}>
               <Text style={[s.gradeLabel,grade===g&&{color:C.accent}]}>{'G'+g}</Text>
-              <Text style={[s.gradeBonus,grade===g&&{color:C.good}]}>{formatGemRollRangeV1(family.familyId,g)}</Text>
+              <Text style={[s.gradeBonus,grade===g&&{color:C.good}]}>{contentText(language,formatGemRollRangeV1(family.familyId,g))}</Text>
               {grade===g?<Text style={s.gradeMark}>●</Text>:null}
             </View>)}
           </View>:null}

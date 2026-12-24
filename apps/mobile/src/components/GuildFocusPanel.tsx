@@ -1,3 +1,4 @@
+import {gameErrorText} from '../i18n/game-error-text';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {AppState,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
@@ -44,7 +45,7 @@ export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,pre
  preview?:{state:GuildFocusState;shop:GuildTokenShopSnapshot|null;skills:GuildSkillsSnapshot|null}}){
  const st=useSocialText(),language=useGameLanguage(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]),{height}=useWindowDimensions();
  const failure=(reason:unknown,fallback:string)=>{const raw=reason instanceof Error?reason.message:String(reason??'');
-  return raw.includes('guild_focus_officer_required')?st('Only leaders and officers can change the guild focus.'):raw.includes('guild_focus_target_unknown')?st('That upgrade is no longer available. Refresh and try again.'):raw&&!/^[A-Za-z0-9_]+$/.test(raw)?raw:st(fallback);};
+  return raw.includes('guild_focus_officer_required')?st('Only leaders and officers can change the guild focus.'):raw.includes('guild_focus_target_unknown')?st('That upgrade is no longer available. Refresh and try again.'):gameErrorText(language,reason,fallback);};
  const [focusState,setFocusState]=useState<GuildFocusState|null>(preview?.state??null);
  const [shop,setShop]=useState<GuildTokenShopSnapshot|null>(preview?.shop??null),[skills,setSkills]=useState<GuildSkillsSnapshot|null>(preview?.skills??null);
  const [expanded,setExpanded]=useState(()=>height>=720),[donateOpen,setDonateOpen]=useState(false),[pickerOpen,setPickerOpen]=useState(false);

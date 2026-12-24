@@ -1,3 +1,4 @@
+import {gameErrorText} from '../i18n/game-error-text';
 import {useGameplayText} from '../i18n/gameplay';
 import {useMemo,useState} from 'react';
 import {Image,Pressable,ScrollView,StyleSheet,Text,TextInput,useWindowDimensions,View} from 'react-native';
@@ -81,9 +82,9 @@ export function ActivityQueuePlanner({state,onCommand}:{state:GameState;onComman
    await onCommand({type:current?'queue_set_goal':'queue_add',args:current?{id:node.id,goal}:{kind:queueKind,id:node.id,...(faith?{count:faithAll?'all':count}:alchemy||processing?{}:{goal}),...(needsHandoff&&state.activity?(keepRunning?{keepCurrentRunning:true}:{handoffTargetId:state.activity.targetId,handoffGoal:currentGoal}):{})}});
    if(canStartNow&&!current&&!state.activity&&!state.character?.activityQueue?.length)await onCommand({type:'queue_start'});
    setOpen(false);
-  }catch(e){setError(e instanceof Error?e.message:gt("Could not update the queue."));}finally{setBusy(false);}
+  }catch(e){setError(gameErrorText(language,e,"Could not update the queue."));}finally{setBusy(false);}
  };
- const manage=async(command:GameCommand)=>{if(busy)return;setBusy(true);setError('');try{await onCommand(command);}catch(e){setError(e instanceof Error?e.message:gt("Could not update the queue."));}finally{setBusy(false);}};
+ const manage=async(command:GameCommand)=>{if(busy)return;setBusy(true);setError('');try{await onCommand(command);}catch(e){setError(gameErrorText(language,e,"Could not update the queue."));}finally{setBusy(false);}};
  return <>
   <Pressable accessibilityRole="button" accessibilityLabel={gt("Queue activity")} onPress={launch} style={({pressed})=>[s.trigger,pressed&&s.pressed]}>
    <Image source={uiIcons.quests} style={s.icon}/><Text style={s.triggerText}>{gt("Queue activity")}</Text>

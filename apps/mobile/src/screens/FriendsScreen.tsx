@@ -1,3 +1,5 @@
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {gameErrorText} from '../i18n/game-error-text';
 import {gameAlert} from '../core/game-alerts';
 import {ScreenTitleV2,SectionHeadingV2,TabsV2} from '../components/GameUiV2';
 import {useSocialText} from '../i18n/social';
@@ -25,6 +27,7 @@ export function FriendsScreen(props:FriendsScreenProps={}){
  return <FriendsScreenContent key={accountId} accountId={accountId} {...props}/>;
 }
 function FriendsScreenContent({onNotificationsChanged,accountId}:FriendsScreenProps&{accountId:string}){
+ const language=useGameLanguage();
  const st=useSocialText();
   const C=useGameTheme(),equipmentColors=equipmentTheme(C),s=useMemo(()=>makeStyles(C),[C]);
   const [section,setSection]=useState<'Friends'|'Requests'|'Find'>('Friends');
@@ -35,7 +38,7 @@ function FriendsScreenContent({onNotificationsChanged,accountId}:FriendsScreenPr
   const searchRevision=useRef(0),overviewRevision=useRef(0),firstLoad=useRef(true);
   const mounted=useRef(true),networkLock=useRef(false);
   useLayoutEffect(()=>{mounted.current=true;return()=>{mounted.current=false;searchRevision.current++;overviewRevision.current++;};},[]);
-  const describeError=(reason:unknown,fallback:string)=>reason&&typeof reason==='object'&&'message' in reason&&typeof reason.message==='string'?reason.message:fallback;
+  const describeError=(reason:unknown,fallback:string)=>gameErrorText(language,reason,fallback);
   function changeQuery(value:string){searchRevision.current+=1;setQuery(value);setResults([]);setSearchedQuery(null);}
   async function refresh(){
     if(!mounted.current)return;

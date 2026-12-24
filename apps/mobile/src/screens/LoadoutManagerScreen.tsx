@@ -1,3 +1,5 @@
+import {localizedItemName} from '../i18n/starter-item-names';
+import {gameErrorText} from '../i18n/game-error-text';
 import React,{useMemo,useState,useCallback,useEffect,useRef} from 'react';
 import {Image,Pressable,ScrollView,StyleSheet,Text,View,Modal,TextInput,useWindowDimensions,type ImageSourcePropType} from 'react-native';
 import type {GameState,ActivityLoadoutCategory,ClassId} from '../core/types';
@@ -122,7 +124,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
    else await onChange(local());
    return true;
   }catch(error){
-   setRepoError(error instanceof Error?error.message:tx('That loadout change was not saved.'));
+   setRepoError(gameErrorText(language,error,'That loadout change was not saved.'));
    return false;
   }
  },[onCommand,onChange,tx]);
@@ -308,7 +310,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
     {type:'loadout_selection',args:{id:selected.id,kind:'pet',value}});
    else if(picker.group)await runLoadout(()=>setCharacterLoadoutFaith(state,selected.id,picker.group!,value),
     {type:'loadout_selection',args:{id:selected.id,kind:'faith',group:picker.group,value}});
-  }catch(e){setRepoError(e instanceof Error?e.message:tx('Could not save that selection.'));}
+  }catch(e){setRepoError(gameErrorText(language,e,'Could not save that selection.'));}
   setPicker(null);
  },[selected,picker,state,runLoadout,tx]);
 
@@ -355,13 +357,13 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
     const report=applyCharacterLoadoutFullWithReport(state,selected.id);
     if(!await runLoadout(()=>report.state,{type:'loadout_apply',args:{id:selected.id}}))return;
     if(report.skipped.length)setRepoError(tx('Not available, so left as it is: {items}',
-     {items:report.skipped.map(id=>{try{return itemDef(id).name}catch{return id}}).join(', ')}));
+     {items:report.skipped.map(id=>{try{return localizedItemName(language,itemDef(id).id)}catch{return id}}).join(', ')}));
    }
    if(loadoutRepository&&repoView&&repoSlot!==undefined){
     const v=await loadoutRepository.execute({action:'activate',slot:repoSlot,expectedRevision:repoView.revision});
     if(repoEpoch.current===gen)setRepoView(v);
    }
-  }catch(e){if(repoEpoch.current===gen)setRepoError(e instanceof Error?e.message:tx('Could not equip this build.'));}
+  }catch(e){if(repoEpoch.current===gen)setRepoError(gameErrorText(language,e,'Could not equip this build.'));}
   finally{if(repoEpoch.current===gen)setRepoBusy(false);}
  },[loadoutRepository,repoView,repoSlot,repoBusy,selected,state,runLoadout,tx]);
  const toggleMode=useCallback(async(category:ActivityLoadoutCategory)=>{

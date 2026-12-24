@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {StandardSetAmbience} from './profile/StandardSetAmbience';
 import {standardSetAmbienceKey} from '../core/standard-set-ambience';
 import {StandardSetBanner} from './profile/StandardSetBanner';
@@ -103,7 +104,7 @@ export function ProfileScenePreview({state,backgroundId,active=false,managedPriv
     <PlayerBadgeShowcase identity={badges.identity} includeNameBadges size={compact?12:15}/>
    </View>
    <CharacterPortrait state={state} style={[s.character,compact&&s.compactCharacter,{top:identityTop}]}/>
-   {petSource&&<View style={[s.petBadge,{right:anchors.side,bottom:anchors.bottom}]}><Image source={petSource} accessibilityLabel={pet?.name??petCollectible?.name??profileT(language,"Pet preview")} resizeMode="contain" style={s.petImage}/></View>}</>}
+   {petSource&&<View style={[s.petBadge,{right:anchors.side,bottom:anchors.bottom}]}><Image source={petSource} accessibilityLabel={pet?.name??(contentText(language,petCollectible?.name)||undefined)??profileT(language,"Pet preview")} resizeMode="contain" style={s.petImage}/></View>}</>}
   </View>
   </View>
   {borderSource?<ProfileFrameOverlay source={borderSource} sceneSafe borderId={borderArt||directBorder?renderBorderId:(borderRuntime?.fallbackBorderId??renderBorderId)}/>:null}

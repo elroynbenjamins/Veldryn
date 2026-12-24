@@ -1,3 +1,5 @@
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {gameErrorText} from '../i18n/game-error-text';
 import {useMemo,useRef,useState} from 'react';
 import {Image,Keyboard,KeyboardAvoidingView,Platform,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions,type ScrollViewInstance} from 'react-native';
 import {GooglePlayCommercePanel,type CosmeticCommerce} from '../components/GooglePlayCommercePanel';
@@ -31,11 +33,12 @@ const STORE_COSMETICS_VISIBLE=PROFILE_COSMETICS_STORE_RELEASED;
 /** Store remains independent of Settings. Billing stays mounted when switching
  * categories so purchase and restoration callbacks are never lost. */
 export function StoreScreen({state,onChange,online=false,onRefreshCommerce,onRedeemCode}:Props){
+ const language=useGameLanguage();
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const a=(text:string)=>accountText(state.settings.language,text);
  const {width,fontScale}=useWindowDimensions();
  const stackRedeem=state.settings.language==='de'&&(width<=380||Math.max(fontScale,state.settings.textScale)>=1.2);
- const cosmeticCopy=(source:string)=>state.settings.language==='de'?profileText('de',source):source;
+ const cosmeticCopy=(source:string)=>profileText(state.settings.language,source);
  const [section,setSection]=useState<StoreSection>('Memberships');
  const scrollRef=useRef<ScrollViewInstance>(null);
  const changeSection=(next:StoreSection)=>{setSection(next);scrollRef.current?.scrollTo({y:0,animated:false});};
@@ -54,7 +57,7 @@ export function StoreScreen({state,onChange,online=false,onRefreshCommerce,onRed
    const result=await onRedeemCode(normalized);
    if(result)setReceipt(result);else setStatus(a('Code submitted.'));
    setCode('');
-  }catch(error){setStatus(error instanceof Error?error.message:a('Unable to redeem this code.'));}
+  }catch(error){setStatus(gameErrorText(language,error,'Unable to redeem this code.'));}
   finally{redeemFlight.current=false;setRedeeming(false);}
  };
  return <>

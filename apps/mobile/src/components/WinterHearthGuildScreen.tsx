@@ -1,3 +1,4 @@
+import {gameErrorText} from '../i18n/game-error-text';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {ActivityIndicator,AppState,Image,ImageBackground,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
 import {FrostfallAmbient} from './FrostfallAmbient';
@@ -89,7 +90,7 @@ function WinterHearthContent({onClose,onOpenCrafting,scope,endsAtMs,state,accoun
    if(mounted.current){setPending(null);setDonationTrack(null);setInventoryStale(true);setConfirmedReceipt(receipt);}
    await Promise.all([refreshInventory(),reload()]);
   }catch(reason){
-   if(mounted.current){setFeedback(reason instanceof Error?reason.message:'Donation confirmation unavailable.');try{const saved=await readPendingWinterHearthDonation(accountId);if(mounted.current){setPending(saved);setPendingReady(true);}}catch{if(mounted.current)setPendingReady(false);}if(mounted.current){setDonationTrack(null);setInventoryStale(true);}}
+   if(mounted.current){setFeedback(gameErrorText(language,reason,'Donation confirmation unavailable.'));try{const saved=await readPendingWinterHearthDonation(accountId);if(mounted.current){setPending(saved);setPendingReady(true);}}catch{if(mounted.current)setPendingReady(false);}if(mounted.current){setDonationTrack(null);setInventoryStale(true);}}
    await Promise.all([refreshInventory(),reload()]);
   }finally{writeLock.current=false;if(mounted.current)setBusy(false);}
  };

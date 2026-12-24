@@ -1,3 +1,5 @@
+import {localizedXpUnit} from '../i18n/duration-format';
+import {contentText} from '../i18n/content-text';
 import {useMemo,useState} from 'react';
 import {Image,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {combatCompanionDef} from '../content/combat-companions';
@@ -41,7 +43,7 @@ export function EventBondCandySelector({
  return <>
   <View style={s.inline}>
    <Text style={[s.helper,{color:C.muted}]}>{tx('75 Companion XP per candy. First 5 uses on each companion also grant 1 Bondbloom.')}</Text>
-   {target?<Text style={[s.helper,{color:C.text}]}>{target.name} · Bondbloom {used}/{EVENT_BOND_CANDY_MATERIAL_CAP}{bonusAvailable?'':' · '+tx('XP only')}</Text>:<Text style={[s.helper,{color:C.muted}]}>{tx('Own a companion to use Bond Candy.')}</Text>}
+   {target?<Text style={[s.helper,{color:C.text}]}>{target.name} · {contentText(language,'Bondbloom')} {used}/{EVENT_BOND_CANDY_MATERIAL_CAP}{bonusAvailable?'':' · '+tx('XP only')}</Text>:<Text style={[s.helper,{color:C.muted}]}>{tx('Own a companion to use Bond Candy.')}</Text>}
    <GameButton compact title={tx(ownedIds.length?'Choose companion':'No companion owned')} tone="secondary" disabled={!ownedIds.length||busy||!active||ownedCharges<1} onPress={choose}/>
   </View>
   <GameModalSurface visible={open} onClose={()=>setOpen(false)} surfaceStyle={{maxHeight:Math.min(height*.86,670)}}>
@@ -55,7 +57,7 @@ export function EventBondCandySelector({
       {art?<Image source={art} resizeMode="contain" style={s.portrait}/>:<View style={[s.portrait,s.portraitFallback,{backgroundColor:C.panelRaised}]}><Text style={{color:C.accent,fontSize:24}}>✦</Text></View>}
       <View style={s.choiceInfo}>
        <Text numberOfLines={1} style={[s.name,{color:C.text}]}>{def.name}</Text>
-       <Text style={[s.meta,{color:C.muted}]}>{tx(def.role.charAt(0).toUpperCase()+def.role.slice(1)).toLocaleUpperCase(language)} · {filled?tx('XP only'):'Bondbloom '+count+'/5'}</Text>
+       <Text style={[s.meta,{color:C.muted}]}>{tx(def.role.charAt(0).toUpperCase()+def.role.slice(1)).toLocaleUpperCase(language)} · {filled?tx('XP only'):contentText(language,'Bondbloom')+' '+count+'/5'}</Text>
        <View style={s.progress}>{Array.from({length:EVENT_BOND_CANDY_MATERIAL_CAP},(_,index)=><View key={index} style={[s.progressSlot,{backgroundColor:index<count?C.good:C.lineStrong}]}/>)}</View>
       </View>
       <View style={[s.radio,{borderColor:isSelected?C.accent:C.lineStrong,backgroundColor:isSelected?C.accent:C.panel}]}>{isSelected?<Text style={{color:C.bg,fontSize:12,fontWeight:'900'}}>✓</Text>:null}</View>
@@ -65,7 +67,7 @@ export function EventBondCandySelector({
    <View style={[s.footer,{borderTopColor:C.line}]}>
     <View style={s.reward}>
      <Text style={[s.name,{color:C.text}]}>{target?.name??tx('No companion')}</Text>
-     <Text style={[s.meta,{color:C.muted}]}>+75 XP{bonusAvailable?' + 1 Bondbloom':' · '+tx('Bondbloom bonus complete')}</Text>
+     <Text style={[s.meta,{color:C.muted}]}>+75 {localizedXpUnit(language)}{bonusAvailable?' + 1 '+contentText(language,'Bondbloom'):' · '+tx('Bondbloom bonus complete')}</Text>
     </View>
     {bonusAvailable?<ResourceIcon resourceId="EVENT_BONDBLOOM"/>:null}
     <GameButton title={tx(busy?'Using…':'Use 1 candy')} loading={busy} disabled={!canUse} onPress={confirm}/>

@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {scoutingReviewText} from '../i18n/exploration-scouting-review';
 import {projectExplorationSkillRows,explorationSkillProgressWithinLevel} from '../core/account-exploration-progress';
 import {useGameplayText} from '../i18n/gameplay';
@@ -159,7 +160,7 @@ export function SkillsScreen({state,loadoutRepository,authoritative=false,now=Da
 
 
 
-    {goalAction?<View style={s.goalTarget}><Text style={s.goalTargetLabel}>{gt("WORKING TOWARD TARGET")}</Text><Text style={s.goalTargetName}>{goalAction.name}</Text><Text style={s.sub}>{initialRecipe?gt("The recipe list is filtered to this target."):gt("The target activity is shown first in this skill.")}</Text></View>:null}
+    {goalAction?<View style={s.goalTarget}><Text style={s.goalTargetLabel}>{gt("WORKING TOWARD TARGET")}</Text><Text style={s.goalTargetName}>{contentText(language,goalAction.name)}</Text><Text style={s.sub}>{initialRecipe?gt("The recipe list is filtered to this target."):gt("The target activity is shown first in this skill.")}</Text></View>:null}
     {mode==='gathering'&&initialSkill==='herbalism'?<HerbalismMethodPanel state={state} onCommand={onCommand}/>:null}
     {(mode==='faith'||initialSkill==='faith')&&<FaithPanel state={state} onCommand={onCommand}/>}
     {mode==='crafting'&&<>{initialSkill==='enchanting'?<><GameButton title={gt('Open Forge')} tone="secondary" onPress={()=>onSelectSkill?.('forge')}/><Text style={s.sub}>{gt("Forge work reserves materials and Gold when it starts. Equipment, gem refinement and gem combining share the same crafting slots; repeatable processing uses the Active Activity timer.")}</Text></>:<Text style={s.sub}>{gt("Materials are taken from Inventory first, then Bank.")}</Text>}</>}
@@ -354,8 +355,8 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onOpenCombat
     <View style={hubStyles.navigatorTop}>
      {icon?<Image source={icon} resizeMode="contain" style={hubStyles.skillIcon}/>:<ActivityArtwork id={entry.id as any} size={36}/>}
      <View style={hubStyles.navigatorCopy}>
-      <Text numberOfLines={language==='de'?undefined:stackCards?2:1} style={hubStyles.skillName}>{entry.name}</Text>
-      <Text numberOfLines={language==='de'?undefined:stackCards?2:1} style={[hubStyles.skillKind,{color:accent}]}>{entry.subtitle}</Text>
+      <Text numberOfLines={language==='de'?undefined:stackCards?2:1} style={hubStyles.skillName}>{contentText(language,entry.name)}</Text>
+      <Text numberOfLines={language==='de'?undefined:stackCards?2:1} style={[hubStyles.skillKind,{color:accent}]}>{contentText(language,entry.subtitle)}</Text>
      </View>
     </View>
     <View style={hubStyles.navigatorLevelRow}>
@@ -400,7 +401,7 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onOpenCombat
   </View>}
  </ScrollView>
  <GameModalSurface visible={!!overviewSkill} presentation="dialog" reduceMotion={state.settings.reduceMotion} onClose={()=>setOverviewSkillId(null)}>
-  <GameModalHeader domain="crafting" eyebrow={n('Skill overview').toLocaleUpperCase(language)} title={overviewSkill?.name??gt('Skills')} onClose={()=>setOverviewSkillId(null)}/>
+  <GameModalHeader domain="crafting" eyebrow={n('Skill overview').toLocaleUpperCase(language)} title={contentText(language,overviewSkill?.name??gt('Skills'))} onClose={()=>setOverviewSkillId(null)}/>
   {overviewSkill?<View style={hubStyles.navigatorOverview}>
    <Text style={hubStyles.modalTheme}>{gt('Level {value}',{value:overviewSkill.level??1})}</Text>
    {overviewProgress&&overviewSkill.level!==undefined?<View style={hubStyles.navigatorSection}>
@@ -455,7 +456,7 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onOpenCombat
   <Text style={hubStyles.modalCopy}>{gt("A class specialization that improves your combat performance. Class skill XP is earned through combat using the split selected on the Combat screen.")}</Text>
   {classRows.map((row,index)=>{
    const definition=classSkillsFor(state.character!.classId)[index];
-   const name=definition?language==='de'?gl(definition.name):definition.name:row.skillId;
+   const name=definition?contentText(language,definition.name):row.skillId;
    const progress=classCombatSkillProgressWithinLevel(row.xp,row.level);
    return <Pressable key={row.skillId} accessibilityRole="button" testID={'class-discipline-'+row.skillId}
     accessibilityLabel={gt('{name}, {kind}, level {level}',{name,kind:gt('Combat skill'),level:row.level})}
@@ -468,5 +469,5 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onOpenCombat
   })}
  </ScrollView>
 </GameModalSurface>
-<GameModalSurface visible={!!selectedDefinition} presentation="dialog" onClose={()=>setClassSkillId(undefined)}>{selectedDefinition&&selectedRow&&selectedProgress?<><GameModalHeader domain="combat" eyebrow={gt("Combat skill").toLocaleUpperCase(language)} title={language==='de'?gl(selectedDefinition.name):selectedDefinition.name} onClose={()=>setClassSkillId(undefined)}/><ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={{flexShrink:1}} contentContainerStyle={hubStyles.modalBody}><Image accessible={false} source={classSkillIcon(selectedDefinition.id)} resizeMode="contain" style={{width:64,height:64,alignSelf:'center'}}/><Text style={hubStyles.modalTheme}>{selectedBonuses.map(bonus=>gl(bonus.label)).join(' · ')}</Text><Text style={hubStyles.modalCopy}>{gt("A class specialization that improves your combat performance. Class skill XP is earned through combat using the split selected on the Combat screen.")}</Text>{selectedBonuses.map(bonus=><View key={bonus.stat} style={hubStyles.modalStat}><View style={{flex:1,minWidth:0}}><Text style={hubStyles.modalLabel}>{gl(bonus.label)}</Text><Text style={hubStyles.modalProgressText}>{gt("AT LEVEL 100:")} {germanPercentSpacing(language,classSkillBonusLabel(bonus.maxPercent))}</Text></View><Text style={hubStyles.modalValue}>{germanPercentSpacing(language,classSkillBonusLabel(bonus.currentPercent))}</Text></View>)}<View style={hubStyles.modalStat}><Text style={hubStyles.modalLabel}>{gt("CURRENT LEVEL")}</Text><Text style={hubStyles.modalValue}>{selectedRow.level}</Text></View><View style={hubStyles.modalProgressTrack}><View style={[hubStyles.modalProgressFill,{width:`${Math.min(100,selectedRow.level>=100?100:selectedProgress.current/Math.max(1,selectedProgress.need)*100)}%`}]}/></View><Text style={hubStyles.modalProgressText}>{selectedRow.level>=100?gt("Mastered"):gt('{current} / {need} XP to next level',{current:selectedProgress.current.toLocaleString(language),need:selectedProgress.need.toLocaleString(language)})}</Text></ScrollView></>:null}</GameModalSurface></>;
+<GameModalSurface visible={!!selectedDefinition} presentation="dialog" onClose={()=>setClassSkillId(undefined)}>{selectedDefinition&&selectedRow&&selectedProgress?<><GameModalHeader domain="combat" eyebrow={gt("Combat skill").toLocaleUpperCase(language)} title={contentText(language,selectedDefinition.name)} onClose={()=>setClassSkillId(undefined)}/><ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={{flexShrink:1}} contentContainerStyle={hubStyles.modalBody}><Image accessible={false} source={classSkillIcon(selectedDefinition.id)} resizeMode="contain" style={{width:64,height:64,alignSelf:'center'}}/><Text style={hubStyles.modalTheme}>{selectedBonuses.map(bonus=>gl(bonus.label)).join(' · ')}</Text><Text style={hubStyles.modalCopy}>{gt("A class specialization that improves your combat performance. Class skill XP is earned through combat using the split selected on the Combat screen.")}</Text>{selectedBonuses.map(bonus=><View key={bonus.stat} style={hubStyles.modalStat}><View style={{flex:1,minWidth:0}}><Text style={hubStyles.modalLabel}>{gl(bonus.label)}</Text><Text style={hubStyles.modalProgressText}>{gt("AT LEVEL 100:")} {germanPercentSpacing(language,classSkillBonusLabel(bonus.maxPercent))}</Text></View><Text style={hubStyles.modalValue}>{germanPercentSpacing(language,classSkillBonusLabel(bonus.currentPercent))}</Text></View>)}<View style={hubStyles.modalStat}><Text style={hubStyles.modalLabel}>{gt("CURRENT LEVEL")}</Text><Text style={hubStyles.modalValue}>{selectedRow.level}</Text></View><View style={hubStyles.modalProgressTrack}><View style={[hubStyles.modalProgressFill,{width:`${Math.min(100,selectedRow.level>=100?100:selectedProgress.current/Math.max(1,selectedProgress.need)*100)}%`}]}/></View><Text style={hubStyles.modalProgressText}>{selectedRow.level>=100?gt("Mastered"):gt('{current} / {need} XP to next level',{current:selectedProgress.current.toLocaleString(language),need:selectedProgress.need.toLocaleString(language)})}</Text></ScrollView></>:null}</GameModalSurface></>;
 }

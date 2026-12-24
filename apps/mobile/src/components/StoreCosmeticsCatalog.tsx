@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {memo,startTransition,useDeferredValue,useEffect,useMemo,useRef,useState} from 'react';
 import {Image,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions,type ImageSourcePropType} from 'react-native';
 import type {GameState} from '../core/types';
@@ -31,10 +32,11 @@ const TIER_GROUPS:readonly {tier:CosmeticStoreSet['tier'];title:string;note:stri
 /** The player's own hero wearing a set, for the Store preview only. Built on the device,
  * never sent anywhere, and it unlocks nothing: equipping still needs real ownership. */
 function previewProfile(state:GameState,set:CosmeticStoreSet,portrait:0|1):PublicPlayerProfileV43{
+ const language=state.settings.language;
  const hero=state.character!;
  return {accountId:'store-preview',displayName:hero.name,visibility:'public',combatPower:combatPowerRating(state).total,
   character:{id:'store-preview',name:hero.name,classId:hero.classId,level:hero.level,bodyPresentation:portrait===0?'female':'male',profileIconId:set.portraitIds[portrait]},
-  title:set.titleName??hero.profileTitle??'New Adventurer',ultraLuxeTitleId:set.titleId??null,
+  title:set.titleName??hero.profileTitle??contentText(language,'New Adventurer'),ultraLuxeTitleId:set.titleId??null,
   ultraLuxeAppearanceVerified:set.tier==='luxe',ultraLuxeAppearanceVersion:set.tier==='luxe'?2:undefined,cosmeticsPreview:set.tier==='standard',
   backgroundId:set.backgroundId,borderId:set.borderId,effectId:set.effectId,petId:null,bio:'',nameStyle:previewNameStyle(set),
   achievementShowcaseIds:[],collectionShowcase:[],recordShowcaseIds:[],masteryShowcaseActionIds:[],revision:0};
@@ -64,7 +66,7 @@ const stageHidden=StyleSheet.create({layer:{position:'absolute',top:0,left:0,rig
 type CosmeticCatalogProps={state:GameState;priceOf?:(sku:string)=>string|undefined;onBuy?:(sku:string)=>void;buying?:boolean};
 export function StoreCosmeticsCatalog({state,priceOf,onBuy,buying}:CosmeticCatalogProps){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
- const language=useGameLanguage(),copy=(source:string)=>language==='de'?profileText(language,source):source;
+ const language=useGameLanguage(),copy=(source:string)=>profileText(language,source);
  const {width}=useWindowDimensions();
  // Each tier keeps its own preview and its own picked set; the last one touched is the
  // set the piece list and the buy bar describe, and the only one that animates.
@@ -97,10 +99,10 @@ export function StoreCosmeticsCatalog({state,priceOf,onBuy,buying}:CosmeticCatal
     <View style={s.stageFoot}>
      <View style={s.flex}>
       <View style={[s.tier,{borderColor:tint(tierColor,.6),backgroundColor:tint(tierColor,.14)}]}><Text style={[s.tierText,{color:tierColor}]}>{copy(luxe?'Luxe set':'Premium set')}</Text></View>
-      <Text style={[s.setName,{color:shown.accent}]}>{shown.name}</Text><Text style={s.stageCopy}>{copy(shown.tagline)}</Text>
+      <Text style={[s.setName,{color:shown.accent}]}>{contentText(language,shown.name)}</Text><Text style={s.stageCopy}>{copy(shown.tagline)}</Text>
      </View>
      {classId?<View accessibilityRole="radiogroup" accessibilityLabel={copy("Preview portrait")} style={s.portraits}>
-      {faces.map((piece,index)=><Pressable key={piece.id} accessibilityRole="radio" accessibilityState={{selected:portrait===index}} accessibilityLabel={piece.name} onPress={()=>{setPortraits(now=>({...now,[group.tier]:index as 0|1}));setActiveTier(group.tier);}}
+      {faces.map((piece,index)=><Pressable key={piece.id} accessibilityRole="radio" accessibilityState={{selected:portrait===index}} accessibilityLabel={contentText(language,piece.name)} onPress={()=>{setPortraits(now=>({...now,[group.tier]:index as 0|1}));setActiveTier(group.tier);}}
        style={({pressed})=>[s.portrait,{borderColor:portrait===index?shown.accent:tint('#ffffff',.18),opacity:portrait===index?1:.55},pressed&&s.pressed]}>
        <ProfileIcon id={piece.id} classId={classId} size={44}/>
       </Pressable>)}
@@ -109,7 +111,7 @@ export function StoreCosmeticsCatalog({state,priceOf,onBuy,buying}:CosmeticCatal
    </View>;
    const cards=rows.map(row=>{
     const on=row.id===shown.id,have=cosmeticStoreOwnedPieces(state,row).size===row.pieces.length,art=setArt(row),edge=luxe?LUXE_GOLD:row.accent;
-    return <Pressable key={row.id} accessibilityRole="tab" accessibilityState={{selected:on}} accessibilityLabel={row.name} onPress={()=>{if(row.id!==shown.id){setPicked(now=>({...now,[group.tier]:row.id}));setPortraits(now=>({...now,[group.tier]:0}));}setActiveTier(group.tier);}}
+    return <Pressable key={row.id} accessibilityRole="tab" accessibilityState={{selected:on}} accessibilityLabel={contentText(language,row.name)} onPress={()=>{if(row.id!==shown.id){setPicked(now=>({...now,[group.tier]:row.id}));setPortraits(now=>({...now,[group.tier]:0}));}setActiveTier(group.tier);}}
      style={({pressed})=>[luxe?s.luxeCard:s.card,{borderColor:on?edge:tint(edge,.32),shadowColor:edge,shadowOpacity:on?.55:0,elevation:on?6:0},pressed&&s.pressed]}>
      {art?<Image source={art} resizeMode="cover" style={s.cardArt}/>:null}
      <View style={[s.cardVeil,{opacity:on?0:.34}]}/>
@@ -118,7 +120,7 @@ export function StoreCosmeticsCatalog({state,priceOf,onBuy,buying}:CosmeticCatal
      {have?<View style={s.ownedMark}><Text style={s.ownedText}>{copy("Owned")}</Text></View>:null}
      <View style={luxe?s.cardFoot:s.cardStack}>
       {classId?<View style={[luxe?s.luxeFace:s.face,{borderColor:row.accent}]}><ProfileIcon id={row.portraitIds[0]} classId={classId} size={luxe?40:30}/></View>:null}
-      <View style={luxe?s.flex:undefined}><Text numberOfLines={2} style={[luxe?s.luxeName:s.cardName,{color:on?'#ffffff':'#e6e9f2'}]}>{row.name}</Text>{luxe?<Text numberOfLines={1} style={[s.cardTag,{color:row.accent}]}>{copy(row.tagline)}</Text>:null}</View>
+      <View style={luxe?s.flex:undefined}><Text numberOfLines={2} style={[luxe?s.luxeName:s.cardName,{color:on?'#ffffff':'#e6e9f2'}]}>{contentText(language,row.name)}</Text>{luxe?<Text numberOfLines={1} style={[s.cardTag,{color:row.accent}]}>{copy(row.tagline)}</Text>:null}</View>
      </View>
      {on?<View style={[s.cardBar,{backgroundColor:edge}]}/>:null}
     </Pressable>;
@@ -132,10 +134,10 @@ export function StoreCosmeticsCatalog({state,priceOf,onBuy,buying}:CosmeticCatal
   })}
 
   <View style={[s.panel,{borderColor:tint(set.accent,.35)}]}>
-   <View style={s.between}><View style={s.flex}><Text style={s.cardTitle}>{copy("What you get")}</Text><Text numberOfLines={1} style={[s.panelSet,{color:set.accent}]}>{set.name}</Text></View><Text style={[s.count,{color:setOwned?C.good:set.accent}]}>{set.pieces.length} {copy("pieces")}</Text></View>
+   <View style={s.between}><View style={s.flex}><Text style={s.cardTitle}>{copy("What you get")}</Text><Text numberOfLines={1} style={[s.panelSet,{color:set.accent}]}>{contentText(language,set.name)}</Text></View><Text style={[s.count,{color:setOwned?C.good:set.accent}]}>{set.pieces.length} {copy("pieces")}</Text></View>
    {set.pieces.map((piece,index)=><View key={piece.id} style={[s.row,index>0&&{borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line}]}>
     <View style={[s.rowBar,{backgroundColor:owned.has(piece.id)?C.good:set.accent}]}/>
-    <View style={s.flex}><Text style={[s.rowLabel,{color:set.accent}]}>{copy(PIECE_LABEL[piece.kind])}</Text>{piece.kind==='name'&&state.character&&nameStyle?<PlayerStyledName fit numberOfLines={1} name={state.character.name} nameStyle={nameStyle} reduceMotion={state.settings.reduceMotion} style={s.rowName}/>:<Text style={s.rowName}>{piece.name}</Text>}</View>
+    <View style={s.flex}><Text style={[s.rowLabel,{color:set.accent}]}>{copy(PIECE_LABEL[piece.kind])}</Text>{piece.kind==='name'&&state.character&&nameStyle?<PlayerStyledName fit numberOfLines={1} name={state.character.name} nameStyle={nameStyle} reduceMotion={state.settings.reduceMotion} style={s.rowName}/>:<Text style={s.rowName}>{contentText(language,piece.name)}</Text>}</View>
     <Text style={[s.status,{color:owned.has(piece.id)?C.good:C.muted}]}>{copy(owned.has(piece.id)?'OWNED':'INCLUDED')}</Text>
    </View>)}
    <Text style={s.copy}>{copy("Sold as a complete set. Once owned, every piece can be equipped on its own and mixed with your other cosmetics.")}</Text>
@@ -146,7 +148,7 @@ export function StoreCosmeticsCatalog({state,priceOf,onBuy,buying}:CosmeticCatal
   </View>
   :price?<Pressable accessibilityRole="button" accessibilityState={{disabled:!canBuy}} onPress={canBuy?()=>onBuy!(set.sku):undefined}
    style={({pressed})=>[s.buy,{borderColor:set.accent,backgroundColor:tint(set.accent,pressed?.3:.16),opacity:canBuy?1:.6}]}>
-   <Text style={[s.buyText,{color:set.accent}]}>{buying?copy('Purchasing…'):price}</Text><Text style={s.stageCopy}>{set.name}</Text>
+   <Text style={[s.buyText,{color:set.accent}]}>{buying?copy('Purchasing…'):price}</Text><Text style={s.stageCopy}>{contentText(language,set.name)}</Text>
   </Pressable>
   :<View accessibilityRole="button" accessibilityState={{disabled:true}} style={[s.buy,{borderColor:set.accent,backgroundColor:tint(set.accent,.16)}]}>
    <Text style={[s.buyText,{color:set.accent}]}>{copy('Not on sale yet')}</Text>

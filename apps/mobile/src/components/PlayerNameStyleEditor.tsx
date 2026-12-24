@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {profileT,profileText,profileError} from '../i18n/profile';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useEffect,useMemo,useRef,useState} from 'react';
@@ -50,7 +51,7 @@ export function PlayerNameStyleEditor({state,previewName,draft,onDraftChange,onS
  const inputDirty=JSON.stringify(fields)!==fieldKey;
  useEffect(()=>{onInputDirtyChange?.(inputDirty);},[inputDirty,onInputDirtyChange]);
  useEffect(()=>()=>onInputDirtyChange?.(false),[onInputDirtyChange]);
- const playerName=previewName?.trim()||state.character?.name||'Adventurer';
+ const playerName=previewName?.trim()||state.character?.name||contentText(language,'Adventurer');
  const canApply=draft.mode==='default'||draft.mode==='solid'&&entitlements.canUseSolidRgb||draft.mode==='gradient'&&entitlements.canUseAdvanced;
  const editField=(key:keyof ColorFields,value:string)=>{setFields(current=>({...current,[key]:value}));setMessage('');};
  const previewStyle=(style:PlayerNameStylePreference)=>{const normalized=normalizePlayerNameStyle(style);setFields(colorFields(normalized,state.account.vipPlusNameColor));onDraftChange(normalized);setMessage('');};

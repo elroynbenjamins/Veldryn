@@ -4,6 +4,7 @@
  * so the same board serves the combat build screen and the tester modal.
  * Nothing here is saved or sent to the server.
  */
+import {contentText} from '../i18n/content-text';
 import {useEffect,useMemo,useState,type ReactNode} from 'react';
 import {Pressable,Text,View,StyleSheet,useWindowDimensions} from 'react-native';
 import type {ClassId} from '../core/types';
@@ -52,7 +53,7 @@ export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,bloc
  // so the replacement copy would describe mechanics no character has.
  const testerLane=talentPreview&&!confirmedTotals;
  const candidateTalent=testerLane?talentCopy:talentCopy&&talentCopy.kind!=='keystone'?talentCopy:undefined;
- const candidateCooldown=candidateTalent?statTalentCooldownLabelV2(candidateTalent):undefined;
+ const candidateCooldown=candidateTalent?contentText(language,statTalentCooldownLabelV2(candidateTalent)):undefined;
  // The flag controls only the claim, never whether the description is shown.
  const talentLabel=testerLane
   ?candidateTalent?.kind==='keystone'?'PROPOSED KEYSTONE REPLACEMENT · NOT ACTIVE':'2.0.5 TALENT PREVIEW · NOT ACTIVE'
@@ -173,12 +174,12 @@ export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,bloc
     {capNotices.map(notice=><Text key={'cap-'+notice.stat} testID={'stat-cap-'+notice.stat} style={[typography.caption,{color:C.warning}]}>
      {tx(selectedTaken?'{label} from the stat tree stops at {cap}. Yours add up to {total}, so {over} is not counted.':'{label} from the stat tree stops at {cap}. This would bring yours to {total}, so {over} is not counted.',{label:notice.label,cap:notice.cap,total:notice.total,over:notice.over})}</Text>)}
     {keystoneEffect?<View style={{gap:2}}>
-     <View style={s.effect}><StatIcon kind={statTreeIconV2('critChanceBps')} size={18}/><Text style={[typography.body,{color:C.text,flexShrink:1,fontWeight:'700'}]}>{keystoneEffect.name}</Text></View>
-     <Text style={[typography.caption,{color:C.muted}]}>{keystoneEffect.description}</Text>
+     <View style={s.effect}><StatIcon kind={statTreeIconV2('critChanceBps')} size={18}/><Text style={[typography.body,{color:C.text,flexShrink:1,fontWeight:'700'}]}>{contentText(language,keystoneEffect.name)}</Text></View>
+     <Text style={[typography.caption,{color:C.muted}]}>{contentText(language,keystoneEffect.description)}</Text>
     </View>:null}
     {candidateTalent?<View style={{gap:spacing.xs}}>
      <Text style={[typography.caption,{color:talentTone,fontWeight:'700'}]}>{talentLabel}</Text>
-     <Text style={[typography.bodyStrong,{color:C.text}]}>{candidateTalent.name}</Text>
+     <Text style={[typography.bodyStrong,{color:C.text}]}>{contentText(language,candidateTalent.name)}</Text>
      <Text style={[typography.caption,{color:C.muted}]}>{candidateTalent.description}</Text>
      {candidateCooldown?<Text style={[typography.caption,{color:C.muted}]}>{candidateCooldown}</Text>:null}
     </View>:null}

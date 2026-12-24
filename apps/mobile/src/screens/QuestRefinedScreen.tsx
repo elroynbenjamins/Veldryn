@@ -1,3 +1,5 @@
+import {contentText} from '../i18n/content-text';
+import {gameErrorText} from '../i18n/game-error-text';
 import {JournalObjectiveChecklist} from '../components/JournalObjectiveChecklist';
 import {creationText} from '../i18n/creation';
 import {useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
@@ -192,7 +194,7 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
  const chosenChallenge=selected?.kind==='challenge'?currentSelection as SeasonalQuest|undefined:undefined;
  const sheetOpen=!!(selected&&currentSelection);
  const selectedProgress=chosenStory?state.quests.find(q=>q.questId===chosenStory.id):undefined;
- const selectedLocked=chosenOrder?weeklyOrderLockReason(state,chosenOrder):undefined;
+ const selectedLocked=chosenOrder?contentText(language,weeklyOrderLockReason(state,chosenOrder))||undefined:undefined;
  const selectedStatus:Status=chosenStory?(selectedProgress?.status==='complete'?'ready':selectedProgress?.status==='claimed'?'claimed':selectedProgress?.status==='active'?'active':'locked'):chosenOrder?(selectedLocked?'locked':chosenOrder.claimed?'claimed':chosenOrder.progress>=chosenOrder.target?'processing':'active'):chosenChallenge?(challengeClaimed.has(chosenChallenge.id)?'claimed':chosenChallenge.progress>=chosenChallenge.required?'ready':'active'):'locked';
  const closeSheet=useCallback(()=>{setSelected(null);setStoryExpanded(false);},[]);
   function open(kind:Selection['kind'],id:string){setSelected({kind,id});setStoryExpanded(false);setMoment(null);setNotice('');}
@@ -238,13 +240,13 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
    setSelected(null);setStoryExpanded(false);setMoment(null);setMilestoneReceipt(null);setNotice('');
    try{
     const confirmed=chosenStory?await onClaim(chosenStory.id):chosenChallenge?await onClaimContract(chosenChallenge.period,chosenChallenge.id,rewardChoiceByQuest[id]??chosenChallenge.rewardOptions[0].id):false;
-    if(confirmed===false)throw new Error(p('Could not claim reward. Please try again.'));
+    if(confirmed===false)throw new Error('Could not claim reward. Please try again.');
     // A successful command is not itself a receipt; await claimed state.
     if(pendingClaim.current===attempt)setAcknowledgedClaim(attempt);
    }catch(err){
     if(pendingClaim.current===attempt){
      pendingClaim.current=null;setClaimingKey(null);setAcknowledgedClaim(null);
-     setNotice(err instanceof Error?err.message:p('Could not claim reward. Please try again.'));
+     setNotice(gameErrorText(language,err,'Could not claim reward. Please try again.'));
     }
    }
   }

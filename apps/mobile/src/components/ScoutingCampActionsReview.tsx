@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {accountExplorationLevelFromXp} from '../core/progression';
 import {scoutingRepeatXp} from '../../../../backend/src/server/exploration/scouting-xp-policy';
 import {companionOwned} from '../core/companion-runtime';
@@ -108,12 +109,12 @@ export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy
   </View>
   <View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}>
    <View style={s.line}><Text style={[s.heading,{color:C.text,flex:1}]}>{copy.gold}</Text><Text style={{color:wallet.gold>=mission.costs.gold?C.text:C.bad}}>{mission.costs.gold.toLocaleString(language)}</Text></View>
-   {Object.entries(mission.costs.materials??{}).map(([id,n])=><Text key={id} style={{color:(wallet.materials[id]??0)>=n?C.muted:C.bad}}>{ITEMS.find(i=>i.id===id)?.name??id} ×{n}</Text>)}
+   {Object.entries(mission.costs.materials??{}).map(([id,n])=><Text key={id} style={{color:(wallet.materials[id]??0)>=n?C.muted:C.bad}}>{contentText(language,ITEMS.find(i=>i.id===id)?.name??id)} ×{n}</Text>)}
    <View style={s.line}><Text style={[s.meta,{color:C.muted,flex:1}]}>{quantities===undefined?t('autoFood'):copy.food}</Text>{button(showFood?t('done'):t('editFood'),()=>setShowFood(v=>!v))}</View>
    {food.map(r=><Text key={r.itemId} style={[s.meta,{color:C.text}]}>{foodStock.find(i=>i.id===r.itemId)?.name??r.itemId} ×{r.quantity}</Text>)}
    <Text style={[s.meta,{color:supplied>=required?C.good:C.warning}]}>{copy.requiredHp}: {supplied.toLocaleString(language)} / {required.toLocaleString(language)}</Text>
    {showFood?<View style={s.root}>{foodStock.map(i=><View key={i.id} style={s.line}><View style={{flex:1,minWidth:0}}><Text style={{color:C.text}}>{i.name}</Text><Text style={[s.meta,{color:C.muted}]}>{copy.available}: {i.quantity} · +{i.heal} HP</Text></View><TextInput accessibilityLabel={copy.food+' '+i.name} keyboardType="number-pad" value={quantities===undefined?String(automatic.find(r=>r.itemId===i.id)?.quantity??0):quantities[i.id]??'0'} onChangeText={value=>setQuantities(old=>({...(old??Object.fromEntries(automatic.map(r=>[r.itemId,String(r.quantity)]))),[i.id]:value.replace(/[^0-9]/g,'').slice(0,4)}))} editable={!busy} maxLength={4} style={[s.input,{color:C.text,borderColor:C.line}]}/></View>)}{button(t('restore'),()=>setQuantities(undefined))}</View>:null}
-   {!quantitiesValid||food.length>16?<Text accessibilityLiveRegion="polite" style={{color:C.warning}}>{t('invalidFood')}</Text>:quote&&!quote.ok?<Text accessibilityLiveRegion="polite" style={{color:C.warning}}>{quote.reason==='missing_gold'?t('goldMissing'):quote.reason==='missing_stamina'?t('foodMissing'):quote.reason.startsWith('missing_material:')?t('materialsMissing')+' · '+(ITEMS.find(i=>i.id===quote.reason.slice('missing_material:'.length))?.name??quote.reason.slice('missing_material:'.length)):t('invalidFood')}</Text>:null}
+   {!quantitiesValid||food.length>16?<Text accessibilityLiveRegion="polite" style={{color:C.warning}}>{t('invalidFood')}</Text>:quote&&!quote.ok?<Text accessibilityLiveRegion="polite" style={{color:C.warning}}>{quote.reason==='missing_gold'?t('goldMissing'):quote.reason==='missing_stamina'?t('foodMissing'):quote.reason.startsWith('missing_material:')?t('materialsMissing')+' · '+contentText(language,ITEMS.find(i=>i.id===quote.reason.slice('missing_material:'.length))?.name??quote.reason.slice('missing_material:'.length)):t('invalidFood')}</Text>:null}
    {snapshot.camp.active>=snapshot.camp.capacity?<Text style={{color:C.warning}}>{t('campFull')}</Text>:null}
   </View>
   </>:null}

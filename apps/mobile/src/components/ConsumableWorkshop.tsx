@@ -1,3 +1,4 @@
+import {gameErrorText} from '../i18n/game-error-text';
 import {useMemo,useRef,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {GameState} from '../core/types';
@@ -128,7 +129,7 @@ export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart,onQu
   if(busyRef.current)return;
   busyRef.current=true;setBusy(true);setError('');
   try{await onStart(id,batches);setDetailId(null);}
-  catch(e){setError(e instanceof Error?e.message:gt('Action failed. Please try again.'));if(skillId==='cooking')setDetailId(id);}
+  catch(e){setError(gameErrorText(language,e,'Action failed. Please try again.'));if(skillId==='cooking')setDetailId(id);}
   finally{busyRef.current=false;setBusy(false);}
  };
  const start=(recipe:Recipe)=>{

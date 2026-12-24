@@ -61,7 +61,7 @@ export function HomeQueueComposer({visible,state,onClose,onAdd,onOpenSkills}:Pro
  const accent=gameplayAccentV2(C,CATEGORIES.find(row=>row.id===category)!.domain);
  const heading=category==='crafting'?gt('Unlocked crafting recipes'):category==='faith'?gt('Unlocked faith tiers'):region?.name?gt('Available in {region}',{region:gl(region.name)}):gt('Available here');
  const selectCategory=(next:Category)=>{if(!busy){setCategory(next);setSelectedId('');}};
- const submit=async(entry:QueuedActivity,handoff?:CurrentHandoffPlan)=>{if(!await onAdd(entry,handoff))throw new Error(gl('Could not update the queue.'));};
+ const submit=async(entry:QueuedActivity,handoff?:CurrentHandoffPlan)=>{if(!await onAdd(entry,handoff))throw new Error('Could not update the queue.');};
  const filterChip=(key:string,label:string,selected:boolean,press:()=>void)=><Pressable key={key} accessibilityRole="radio" accessibilityState={{checked:selected,disabled:busy}} disabled={busy} onPress={press} style={[s.chip,selected&&{borderColor:accent,backgroundColor:identityTintV2(C.panel2,accent,.2)}]}><Text numberOfLines={1} style={[s.chipText,selected&&s.chipTextSelected]}>{label}</Text></Pressable>;
  return <GameModalSurface visible={visible} reduceMotion={state.settings.reduceMotion} onClose={()=>{if(!busy)onClose()}} dismissOnBackdrop={!busy} surfaceStyle={s.surface}>
    <GameModalHeader domain="quests" eyebrow={gt('HOME · COMMAND DECK')} title={gt('Add to activity queue')} onClose={onClose} closeDisabled={busy}/>

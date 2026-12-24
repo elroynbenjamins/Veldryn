@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {creationT,creationText} from '../i18n/creation';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {Image,Pressable,StyleSheet,Text,View} from 'react-native';
@@ -12,7 +13,7 @@ import {OnboardingModalShell} from './OnboardingModalShell';
 
 export function AsterfallWelcomeModal({visible,name,classId,onContinue}:{visible:boolean;name:string;classId:ClassId;onContinue:()=>void}){
  const language=useGameLanguage();
- const C=useGameTheme(),className=CLASSES.find(row=>row.id===classId)?.name??'Adventurer';
+ const C=useGameTheme(),className=CLASSES.find(row=>row.id===classId)?.name??contentText(language,'Adventurer');
  if(!visible)return null;
  const firstObjective=QUESTS.find(row=>row.id==='QST_001'),firstTarget=MONSTERS.find(row=>row.id==='MOSS_RAT');
  return <OnboardingModalShell onClose={onContinue} footer={<Pressable accessibilityRole="button" onPress={onContinue} style={({pressed})=>[s.button,{backgroundColor:C.primaryButton},pressed&&s.pressed]}><Text style={[s.buttonText,{color:C.primaryButtonText}]}>{creationT(language,"Begin Journey")}</Text></Pressable>}>

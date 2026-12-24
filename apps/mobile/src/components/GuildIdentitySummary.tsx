@@ -1,3 +1,5 @@
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {contentText} from '../i18n/content-text';
 import {useSocialText} from '../i18n/social';
 import {useMemo,useState} from 'react';
 import {StyleSheet,Text,View,useWindowDimensions} from 'react-native';
@@ -21,6 +23,7 @@ export function GuildIdentitySummary({
  name:string;tag?:string|null;tagColorId?:GuildTagColorId|string|null;level:number;memberCount?:number;memberCap?:number;
  backgroundId?:string;bannerId?:GuildBannerId|string;frameId?:GuildFrameId|string;nameColorId?:GuildNameColorId|string;nameplateId?:GuildNameplateId|string;motto?:string|null;compact?:boolean;
 }){
+ const language=useGameLanguage();
  // Existing nameplate IDs stay in saved data, but profile names are intentionally plain.
  const st=useSocialText();
  const C=useGameTheme(),artBacked=!compact&&!!backgroundId&&backgroundId!=='plain',s=useMemo(()=>makeStyles(artBacked?{...C,...GUILD_ART_TEXT}:C),[C,artBacked]);
@@ -34,7 +37,7 @@ export function GuildIdentitySummary({
    <View style={s.nameRow}>
     <GuildTaggedPlayerName plainTag onArt={artBacked} name={name} guildTag={tag} tagColorId={tagColorId} numberOfLines={1} style={[s.name,!compact&&s.profileName,{color:artBacked?nameColor.color:readableAccent(C,nameColor.color)}]}/>
    </View>
-   <View style={s.metaRow}><View style={s.levelPill}><Text style={s.levelText}>GUILD LV. {Math.max(1,Math.floor(level))}</Text></View>{typeof memberCount==='number'?<Text style={s.meta}>{memberCount}{typeof memberCap==='number'?'/'+memberCap:''} {st("MEMBERS")}</Text>:null}</View>
+   <View style={s.metaRow}><View style={s.levelPill}><Text style={s.levelText}>{contentText(language,"GUILD LV.")} {Math.max(1,Math.floor(level))}</Text></View>{typeof memberCount==='number'?<Text style={s.meta}>{memberCount}{typeof memberCap==='number'?'/'+memberCap:''} {st("MEMBERS")}</Text>:null}</View>
    {!compact&&motto?<Text numberOfLines={2} style={s.motto}>“{motto}”</Text>:null}
   </View>
  </>;

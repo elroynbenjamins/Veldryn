@@ -1,4 +1,6 @@
 /** Hidden host, injected authenticated repository only. No live navigation. */
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {gameErrorText} from '../i18n/game-error-text';
 import React,{useEffect,useRef,useState} from 'react';
 import {Modal,Pressable,Text,View,StyleSheet,useWindowDimensions} from 'react-native';
 import {spacing,radii,typography,type ThemeColors} from '../theme/theme';
@@ -20,6 +22,7 @@ export function ChoiceLoadoutV2Preview({repository,onClose,saveOnly=false,initia
  return <LoadoutHost key={repository.accountId+'|'+repository.characterId+'|'+repository.version} repository={repository} onClose={onClose} saveOnly={saveOnly} initialSection={initialSection}/>;
 }
 function LoadoutHost({repository,onClose,saveOnly=false,initialSection='builds'}:HostProps){
+ const language=useGameLanguage();
  const C=useGameTheme(),s=styles(C),{width,height,fontScale}=useWindowDimensions(),compact=width<360||fontScale>1.2;
  const [loaded,setLoaded]=useState<{repository:ChoiceLoadoutRepositoryV2;view:LoadoutViewV2}|null>(null),[slot,setSlot]=useState<LoadoutSlotV2|null>(null),[visibleSlot,setVisibleSlot]=useState<LoadoutSlotV2>(0),[menu,setMenu]=useState<{slot:LoadoutSlotV2;x:number;y:number}|null>(null),[extrasSlot,setExtrasSlot]=useState<LoadoutSlotV2|null>(null),[extrasField,setExtrasField]=useState<'pet'|'companion'|null>(null),[skillsSlot,setSkillsSlot]=useState<LoadoutSlotV2|null>(null),[gearSlot,setGearSlot]=useState<LoadoutSlotV2|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[createSlot,setCreateSlot]=useState<LoadoutSlotV2|null>(null);
  const menuTarget=useRef<Record<number,{measureInWindow:(callback:(x:number,y:number,width:number,height:number)=>void)=>void}|null>>({});
@@ -53,7 +56,7 @@ function LoadoutHost({repository,onClose,saveOnly=false,initialSection='builds'}
   if(!tree||slot===null||!matching||!view||tree.busy||pending.current||error)return;
   const added=next.filter(id=>!picked.includes(id)),removed=picked.filter(id=>!next.includes(id));
   const common={slot,expectedRevision:tree.revision};
-  const report=(reason:unknown)=>setError(reason instanceof Error?reason.message:'Stat allocation was not confirmed. Refresh and retry.');
+  const report=(reason:unknown)=>setError(gameErrorText(language,reason,'Stat allocation was not confirmed. Refresh and retry.'));
   if(added.length&&!removed.length)void saveAndActivate({...common,action:'tree_route',nodeIds:added},slot).catch(report);
   else if(!added.length&&removed.length===1)void saveAndActivate({...common,action:'tree',operation:{kind:'refund',nodeId:removed[0]}},slot).catch(report);
   else if(!next.length&&picked.length)void saveAndActivate({...common,action:'tree',operation:{kind:'reset'}},slot).catch(report);

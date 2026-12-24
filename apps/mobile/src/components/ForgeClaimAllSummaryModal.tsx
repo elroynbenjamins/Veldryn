@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {useEffect,useMemo} from 'react';
 import {ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {itemDef} from '../content/items';
@@ -42,9 +43,9 @@ function ForgeResultRow({result,sold=false}:{result:ForgeCraftResult;sold?:boole
   const rarity=rarityMeta(result.rarity);
   const tier=equipmentRecipeForItem(result.itemId)?.v33EquipmentTier
     ??result.itemId.match(/(?:^|[_-])(T[1-9])(?:[_-]|$)/i)?.[1];
-  const name=item?.name??result.itemId.replace(/_/g,' ');
+  const name=contentText(language,item?.name??result.itemId.replace(/_/g,' '));
   const bonusLines=[...(result.weaponBonuses?.map(weaponBonusCompactLine)??[]),...(result.equipmentBonuses?.map(equipmentBonusCompactLine)??[])];
-  return <View accessible accessibilityLabel={[name,tier,rarity.label,result.quality===undefined?null:'Quality '+result.quality,...bonusLines,gt(sold?'Auto-sold':'Collected')].filter(Boolean).join(', ')} style={[s.itemRow,sold&&s.soldRow]}>
+  return <View accessible accessibilityLabel={[name,tier,contentText(language,rarity.label),result.quality===undefined?null:contentText(language,'Quality')+' '+result.quality,...bonusLines,gt(sold?'Auto-sold':'Collected')].filter(Boolean).join(', ')} style={[s.itemRow,sold&&s.soldRow]}>
     <View style={[s.art,{borderWidth:rarity.borderWidth,borderColor:rarity.color,backgroundColor:rarity.surface}]}>
       {item?<EquipmentArtwork item={item} rarity={result.rarity} size={44} compact framed={false}/>:<ItemArtwork itemId={result.itemId} size={42}/> }
     </View>
@@ -52,7 +53,7 @@ function ForgeResultRow({result,sold=false}:{result:ForgeCraftResult;sold?:boole
       <Text numberOfLines={2} style={[s.itemName,{color:rarityNameColor(result.rarity,C.dark,C.text)}]}>{name}</Text>
       <View style={s.metaRow}>
         {tier?<Text style={s.metaChip}>{tier.toUpperCase()}</Text>:null}
-        <Text style={[s.rarityChip,{color:C.dark?rarity.color:rarity.lightTextColor,borderColor:rarity.color}]}>{rarity.label}</Text>
+        <Text style={[s.rarityChip,{color:C.dark?rarity.color:rarity.lightTextColor,borderColor:rarity.color}]}>{contentText(language,rarity.label)}</Text>
         {result.quality!==undefined?<Text style={s.metaChip}>Q{result.quality}/100</Text>:null}
       </View>
       {bonusLines.map((bonus,index)=><Text key={index} numberOfLines={1} style={s.rollNote}>{bonus}</Text>)}

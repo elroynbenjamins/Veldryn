@@ -1,3 +1,4 @@
+import {gameErrorText} from '../i18n/game-error-text';
 import {useMemo,useRef,useState,type ReactNode,type RefObject} from 'react';
 import {Keyboard,Pressable,StyleSheet,Text,TextInput,View} from 'react-native';
 import type {ActivityQueueGoal,GameState,QueuedActivity} from '../core/types';
@@ -65,7 +66,7 @@ export function QueueActivitySheet({state,entry,onClose,onCommand,onSubmit,onCom
    if(onSubmit)await onSubmit(job,handoffPlan);
    else if(onCommand)await onCommand({type:'queue_add',args:{kind:entry.kind,id:entry.targetId,...(entry.combatTacticId?{tacticId:entry.combatTacticId}:{}),...(combat?{goalId:'open'}:{}),...(craft?{count}:faith?{count:job.faithPracticeCount}:{goal}),...(handoffPlan?.keepCurrentRunning?{keepCurrentRunning:true}:handoffPlan?.goal?{handoffTargetId:handoffPlan.targetId,handoffGoal:handoffPlan.goal}:{})}});
    (onComplete??onClose)();
-  }catch(e){setError(e instanceof Error?e.message:gt('Could not update the queue.'));}finally{actionLock.current=false;setBusy(false);onBusyChange?.(false);}
+  }catch(e){setError(gameErrorText(language,e,'Could not update the queue.'));}finally{actionLock.current=false;setBusy(false);onBusyChange?.(false);}
  };
  const chip=(key:string,label:string,selected:boolean,press:()=>void,disabled=false)=><Pressable key={key} accessibilityRole="radio" accessibilityState={{checked:selected,disabled:busy||disabled}} disabled={busy||disabled} onPress={press} style={[s.chip,selected&&s.selected,disabled&&s.disabled]}><Text numberOfLines={1} style={[s.chipText,selected&&s.selectedText]}>{label}</Text></Pressable>;
  const missingGold=recipe?Math.max(0,recipe.gold*count-(state.character?.gold??0)):0;

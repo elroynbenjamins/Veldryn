@@ -1,3 +1,5 @@
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {gameErrorText} from '../i18n/game-error-text';
 import {useEffect,useMemo,useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import {GUILD_CONSTRUCTION_BLUEPRINTS} from '../content/guild-construction-blueprints';
@@ -22,6 +24,7 @@ const BUILDINGS=[
  * server decides enabled tiers, requirements, progress and accepted donations.
  */
 export function GuildConstructionRoadmapPanel({onOpenBank}:{onOpenBank?:()=>void}){
+ const language=useGameLanguage();
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const [opened,setOpened]=useState(false),[selected,setSelected]=useState<string>(BUILDINGS[0].prefix);
  const [snapshot,setSnapshot]=useState<GuildTokenShopSnapshot|null>(null);
@@ -29,7 +32,7 @@ export function GuildConstructionRoadmapPanel({onOpenBank}:{onOpenBank?:()=>void
  useEffect(()=>{if(!opened)return;let active=true;
   setLoading(true);setError('');
   void loadOnlineGuildTokenShop().then(result=>{if(active)setSnapshot(result)}).catch(reason=>{
-   if(active)setError(reason instanceof Error?reason.message:'Could not load Guild Construction.');
+   if(active)setError(gameErrorText(language,reason,'Could not load Guild Construction.'));
   }).finally(()=>{if(active)setLoading(false)});
   return ()=>{active=false};
  },[opened]);

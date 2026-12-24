@@ -1,3 +1,5 @@
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {contentText} from '../i18n/content-text';
 import {ThemedNavigationIcon} from './ThemedNavigationIcon';
 import {useEffect,useMemo,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
@@ -51,6 +53,7 @@ type Props={
 };
 
 export function GameTopBar({state,nowMs,reward,labelForDestination,onNavigate,onBack,onChangeDestinations,onOpenActivity,onRecoverCombat,onFoodCommand,foodTutorial,attention={},online=onlineConfigured,showActivityBar=true,compactActivityBar=false}:Props){
+  const language=useGameLanguage();
   const {gt}=useGameplayText();
   const [foodOpen,setFoodOpen]=useState(false),[recoveryHunt,setRecoveryHunt]=useState<ActiveActivity|null>(null);
   useEffect(()=>{if(foodTutorial&&!foodOpen)setFoodOpen(true);},[!!foodTutorial]);
@@ -96,7 +99,7 @@ export function GameTopBar({state,nowMs,reward,labelForDestination,onNavigate,on
         <EnvironmentArtwork type="season" id={environment.seasonId} size={22}/><View style={styles.environmentDivider}/><EnvironmentArtwork type="weather" id={environment.weatherId} size={22}/><View style={[styles.seasonStrip,{backgroundColor:environment.seasonColor}]}/>{activity&&<View style={styles.lockedDot}/>} 
       </Pressable>
       <Pressable accessibilityRole="button" disabled={!onFoodCommand} onPress={openFood} hitSlop={{top:2,bottom:2}} style={({pressed})=>[styles.hpBlock,{borderColor:foodTutorial&&!foodOpen?C.accent:C.line},pressed&&styles.pressed]} accessibilityHint={gt('Food & potions')} accessibilityLabel={tr('{current} of {max} health',{current:displayStat(Math.floor(currentHp)),max:displayStat(Math.floor(maxHp))})+' · '+hpPercent+', '+textA(state.settings.language,'auto-eat {percent}%',{percent:state.settings.autoEatThresholdPct})}>
-        <TutorialHighlightProvider active={foodTutorial&&!foodOpen?"starter-hp":null}><TutorialBeacon id="starter-hp" reduceMotion={foodTutorial?.reduceMotion??state.settings.reduceMotion} contentStyle={{gap:2}}><View style={styles.hpHeading}><View style={styles.hpIdentity}><Text style={[styles.hpLabel,{color:hpColor}]}>{tr("HP")}</Text><Text numberOfLines={1} style={[styles.hpValue,{color:hpColor}]}>{hpPercent}</Text></View><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.85} style={styles.hpAuto}>AUTO {state.settings.autoEatThresholdPct}%</Text></View>
+        <TutorialHighlightProvider active={foodTutorial&&!foodOpen?"starter-hp":null}><TutorialBeacon id="starter-hp" reduceMotion={foodTutorial?.reduceMotion??state.settings.reduceMotion} contentStyle={{gap:2}}><View style={styles.hpHeading}><View style={styles.hpIdentity}><Text style={[styles.hpLabel,{color:hpColor}]}>{tr("HP")}</Text><Text numberOfLines={1} style={[styles.hpValue,{color:hpColor}]}>{hpPercent}</Text></View><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.85} style={styles.hpAuto}>{contentText(language,"AUTO")} {state.settings.autoEatThresholdPct}%</Text></View>
         <View style={styles.hpTrack}><View style={[styles.hpFill,{width:hpFillWidth,backgroundColor:hpColor}]}/></View></TutorialBeacon></TutorialHighlightProvider>
       </Pressable>
       <View accessible accessibilityRole="text" accessibilityLabel={(online?tr('Online')+' · ':'')+tr('{amount} gold',{amount:formatGameNumber(state.character?.gold??0,state.settings.numberMode,state.settings.language)})} style={styles.goldBlock}><View style={styles.goldValueRow}>{online?<View accessible={false} style={styles.onlineDot}/>:null}<GoldIcon size={14}/><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.78} style={styles.goldValue}>{formatGameNumber(state.character?.gold??0,state.settings.numberMode,state.settings.language)}</Text></View></View>

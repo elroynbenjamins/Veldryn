@@ -1,3 +1,4 @@
+import {gameErrorText} from '../i18n/game-error-text';
 import {useEffect,useRef,useState} from 'react';
 import {ActivityIndicator,AppState,Image,Text,View} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -55,7 +56,7 @@ export function FrostfallLightExchange({state,refresh,onCommand,gameplayBusy=fal
     setPending(isPending(saved)?saved:null);setReady(true);
     if(!hasLights&&!saved){setQuote(null);setQuoteError('');return;}
     const q=await read();if(live&&!running.current){setQuote(q);setQuoteError('');}
-   }catch(e){if(live&&!running.current){setQuote(null);setQuoteError(e instanceof Error?e.message:'Exchange unavailable.');}}
+   }catch(e){if(live&&!running.current){setQuote(null);setQuoteError(gameErrorText(language,e,'Exchange unavailable.'));}}
    finally{reading=false;if(live)setQuoteLoading(false);}
   };
   void load();const sub=AppState.addEventListener('change',status=>{if(status==='active')void load();});
@@ -91,7 +92,7 @@ export function FrostfallLightExchange({state,refresh,onCommand,gameplayBusy=fal
    // Keep the receipt retryable until authoritative refresh succeeds.
    await refresh();await AsyncStorage.removeItem(key);
    if(mounted.current){setPending(null);setNotice(gl('Exchange confirmed.')+' +'+expected.toLocaleString(language)+' '+gl('Frostbell Tokens'));try{const next=await read();if(mounted.current)setQuote(next);}catch{if(mounted.current)setQuote(null);}}
-  }catch(e){if(mounted.current)setError(e instanceof Error?e.message:'Exchange unavailable.');}
+  }catch(e){if(mounted.current)setError(gameErrorText(language,e,'Exchange unavailable.'));}
   finally{running.current=false;if(mounted.current){setBusy(false);setQuoteLoading(false);}}
  };
  if(!hasLights&&!pending&&!notice&&!error)return null;

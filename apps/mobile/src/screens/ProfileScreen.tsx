@@ -135,10 +135,10 @@ export function ProfileScreen({state,onNavigate}:{state:GameState;onNavigate?:(d
   </View>
 
   <ProfileEquippedGearShowcase key={publicSelf?publicSelf.accountId+':'+publicSelf.character.id:c.id} gear={displayedGear} reduceMotion={state.settings.reduceMotion}/>
-  <ProfileShowcaseSection title={profileT(language,"Achievement showcase")} entries={achievementEntries} emptyLabel="Choose an earned achievement"/>
-  <ProfileShowcaseSection title={profileT(language,"Personal records")} entries={recordEntries} emptyLabel="Choose a personal record"/>
-  <ProfileShowcaseSection title={profileT(language,"Collection showcase")} entries={collectionEntries} emptyLabel="Choose a collectible"/>
-  <ProfileShowcaseSection title={profileT(language,"Mastery showcase")} entries={masteryEntries} emptyLabel="Master a profession action at R50" subtitle="Selected R50 profession records"/>
+  <ProfileShowcaseSection title={profileT(language,"Achievement showcase")} entries={achievementEntries} emptyLabel={profileText(language,"Choose an earned achievement")}/>
+  <ProfileShowcaseSection title={profileT(language,"Personal records")} entries={recordEntries} emptyLabel={profileText(language,"Choose a personal record")}/>
+  <ProfileShowcaseSection title={profileT(language,"Collection showcase")} entries={collectionEntries} emptyLabel={profileText(language,"Choose a collectible")}/>
+  <ProfileShowcaseSection title={profileT(language,"Mastery showcase")} entries={masteryEntries} emptyLabel={profileText(language,"Master a profession action at R50")} subtitle={profileText(language,"Selected R50 profession records")}/>
  </ScrollView>;
 }
 

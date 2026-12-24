@@ -1,3 +1,4 @@
+import {gameErrorText} from '../i18n/game-error-text';
 import {useSocialText,socialLabel} from '../i18n/social';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {SectionGuide} from './SectionGuide';
@@ -122,7 +123,7 @@ export function PartyHubPanel(props: PartyHubPanelProps){
    setNameError(message.includes('party_name_taken')?st('That Party name is already taken.'):
     message.includes('party_name_cooldown')?st('This Party name cannot be changed yet.'):
     message.includes('party_name_invalid')?st('Use 3–5 letters and choose a different name.'):
-    message||st('Please try again.'));
+    gameErrorText(language,error,'Please try again.'));
   }finally{setNameBusy(false);}
  };
  if(!inParty&&props.partyUnlocked===false)return <View style={s.content}><PartyLockedNotice level={props.partyUnlockLevel}/></View>;

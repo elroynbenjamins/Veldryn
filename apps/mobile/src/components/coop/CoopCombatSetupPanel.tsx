@@ -1,3 +1,4 @@
+import {gameErrorText} from '../../i18n/game-error-text';
 import {useMemo,useState,type ReactNode} from 'react';
 import {Image,Modal,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import {GameModalSurface} from '../GameModalSurface';
@@ -54,7 +55,7 @@ export function CoopCombatSetupPanel({state,compact=false,companionMatchup,onCho
   if(!onSelectHealingPotion||healingBusy)return;
   setHealingBusy(true);setHealingError('');
   try{await onSelectHealingPotion(id);setHealingPickerVisible(false);}
-  catch(error){setHealingError(error instanceof Error?error.message:String(error));}
+  catch(error){setHealingError(gameErrorText(language,error));}
   finally{setHealingBusy(false);}
  };
  const art=setup.companion?companionArtSource(setup.companion.id):undefined;

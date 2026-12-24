@@ -1,3 +1,5 @@
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {gameErrorText} from '../i18n/game-error-text';
 import {useSocialText} from '../i18n/social';
 import {useChatViewportStyle} from './ChatViewport';
 import {useEffect,useMemo,useRef,useState} from 'react';
@@ -19,6 +21,7 @@ import {ChatLog} from './ChatLog';
 import {ChatMentionSuggestions} from './ChatMentionSuggestions';
 import {CHAT_MAX_EMOTES_PER_MESSAGE,chatEmoteCount,chatUnavailableEmoteIds} from '../core/chat-emotes';
 export function OnlinePartyChat({unlockedEmoteIds=[],trayIds=[],bodyPresentation='male',onTrayChange,onManageEmotes,firstUnreadMessageId,onRead,reduceMotion=false,active=true,expanded=false}:{unlockedEmoteIds?:readonly string[];trayIds?:readonly string[];bodyPresentation?:'male'|'female';onTrayChange?:(ids:string[])=>void|Promise<void>;onManageEmotes?:()=>void;firstUnreadMessageId?:string;onRead?:()=>void;reduceMotion?:boolean;active?:boolean;expanded?:boolean}={}){
+ const language=useGameLanguage();
  const st=useSocialText(),viewportStyle=useChatViewportStyle();
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const {party,accountId,refresh}=usePartySocial();const id=party?.id;
@@ -31,7 +34,7 @@ export function OnlinePartyChat({unlockedEmoteIds=[],trayIds=[],bodyPresentation
   if(!pending.current||pending.current.body!==clean)pending.current={body:clean,key:partyCommandKey()};
   const request=pending.current;
   try{await sendPartyChat(id,clean,request.key);if(activeId.current!==scope||pending.current!==request)return;setBody(previous=>previous.trim()===clean?'':previous);pending.current=null;await load();}
-  catch(e){if(activeId.current===scope&&pending.current===request){setError(e instanceof Error?e.message:st("Message failed. Try again."));void refresh();}}finally{sending.current=false;setBusy(false);}
+  catch(e){if(activeId.current===scope&&pending.current===request){setError(gameErrorText(language,e,"Message failed. Try again."));void refresh();}}finally{sending.current=false;setBusy(false);}
  };
  const currentSocialName=useOwnChatSocialName(accountId,active&&Boolean(id));
  const mentionName=currentSocialName??party?.members.find(member=>member.accountId===accountId)?.socialName??party?.members.find(member=>member.accountId===accountId)?.characterName??'';

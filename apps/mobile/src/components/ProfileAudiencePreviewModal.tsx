@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {profileT,profileText} from '../i18n/profile';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useEffect,useMemo,useState} from 'react';
@@ -62,7 +63,7 @@ export function ProfileAudiencePreviewModal({visible,state,identityDraft,onClose
   nameStyle:privateName??effectivePlayerNameStyle(state),
   playerBadges:badges.identity,
   character:{id:character.id,name:character.name,classId:character.classId,level:character.level,bodyPresentation:character.bodyPresentation??'male',profileIconId:character.profileIconId??''},
-  title:character.profileTitle??'New Adventurer',
+  title:character.profileTitle??contentText(language,'New Adventurer'),
   ...luxe,
   ultraLuxeTitleId:luxe.ultraLuxeTitleId??ownedUltraLuxeTitles(state).find(row=>row.name===character.profileTitle)?.id,
   cosmeticsPreview:profileAnimatedCosmeticsEnabled(state),

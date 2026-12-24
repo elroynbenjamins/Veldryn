@@ -1,3 +1,6 @@
+import {contentText} from '../i18n/content-text';
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {gameErrorText} from '../i18n/game-error-text';
 import {useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {SectionHeadingV2} from './GameUiV2';
 import {useGuildHallUiText} from '../i18n/guild-hall-ui';
@@ -34,6 +37,7 @@ interface HallNavigation {
 }
 const DESTINATIONS=['Overview','Construction','Bank','Shop','Legacy'] as const satisfies readonly HeadquartersSection[];
 export function OnlineGuildHallPanel(navigation:HallNavigation){
+ const language=useGameLanguage();
  const ui=useGuildHallUiText(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const [projection,setProjection]=useState<Projection>(null),[loading,setLoading]=useState(true),[error,setError]=useState('');
  const hallMounted=useRef(true),hallRevision=useRef(0);
@@ -44,7 +48,7 @@ export function OnlineGuildHallPanel(navigation:HallNavigation){
   const current=()=>hallMounted.current&&hallRevision.current===revision;
   setLoading(true);setError('');
   try{const next=await loadOnlineGuildHallV44(force);if(current())setProjection(next)}
-  catch(reason){if(current())setError(reason instanceof Error?reason.message:ui('Unable to load Guild Hall.'))}
+  catch(reason){if(current())setError(gameErrorText(language,reason,'Unable to load Guild Hall.'))}
   finally{if(current())setLoading(false)}
  },[ui]);
  useEffect(()=>{void load()},[load]);
@@ -55,6 +59,7 @@ export function OnlineGuildHallPanel(navigation:HallNavigation){
 }
 
 export function GuildHallView({projection,loading=false,error='',onRefresh,activeSection,onSectionChange,onTokenRewardsChanged,headerHelp,playerState,previewMode=false}:{projection:NonNullable<Projection>;loading?:boolean;error?:string;onRefresh?:()=>void;previewMode?:boolean}&HallNavigation){
+ const language=useGameLanguage();
  const ui=useGuildHallUiText(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const {width,fontScale}=useWindowDimensions();
  const compactLayout=width<390||fontScale>=1.25;
@@ -91,7 +96,7 @@ export function GuildHallView({projection,loading=false,error='',onRefresh,activ
   setShopLoading(true);setShopError('');
   const flight=(async()=>{
    try{const next=await loadOnlineGuildTokenShop();if(mounted.current)setShop(next)}
-   catch(reason){if(mounted.current)setShopError(reason instanceof Error?reason.message:ui('Could not load guild construction and bank balances.'))}
+   catch(reason){if(mounted.current)setShopError(gameErrorText(language,reason,'Could not load guild construction and bank balances.'))}
    finally{if(mounted.current)setShopLoading(false)}
   })().finally(()=>{if(shopFlight.current===flight)shopFlight.current=null;});
   shopFlight.current=flight;return flight;
@@ -141,7 +146,7 @@ export function GuildHallView({projection,loading=false,error='',onRefresh,activ
    <View style={[s.heading,compactLayout&&s.headingCompact]}><Text accessibilityRole="header" style={[s.headingText,{color:quest}]}>{ui('Next guild construction')}</Text><Pressable accessibilityRole="button" onPress={()=>navigate('Construction')} style={({pressed})=>[s.link,pressed&&s.pressed]}><Text style={s.linkText}>{ui("View all")} ›</Text></Pressable></View>
    {shopFallback()}
    {nextProject?<Panel style={s.priority}>
-    <View style={s.between}><View style={s.flex}><Text style={s.priorityTitle}>{guildConstructionBlueprint(nextProject.id)?.name??ui('Guild Construction')}</Text><Text style={s.note}>{ui('Guild Lv {level} · {benefit}',{level:nextProject.guildLevel,benefit:guildConstructionBlueprint(nextProject.id)?.benefit??ui('Permanent guild upgrade')})}</Text></View><Text style={s.percent}>{required?Math.round(100*funded/required):0}%</Text></View>
+    <View style={s.between}><View style={s.flex}><Text style={s.priorityTitle}>{contentText(language,guildConstructionBlueprint(nextProject.id)?.name??ui('Guild Construction'))}</Text><Text style={s.note}>{ui('Guild Lv {level} · {benefit}',{level:nextProject.guildLevel,benefit:guildConstructionBlueprint(nextProject.id)?.benefit??ui('Permanent guild upgrade')})}</Text></View><Text style={s.percent}>{required?Math.round(100*funded/required):0}%</Text></View>
     <StatBar rounded label={ui("Materials allocated")} current={funded} max={Math.max(1,required)}/>
     {needs.filter(req=>Math.max(0,funding?.resources[req.key]??0)<req.amount).slice(0,4).map(req=>{
      const allocated=Math.min(req.amount,Math.max(0,funding?.resources[req.key]??0)),remaining=Math.max(0,req.amount-allocated);
@@ -170,7 +175,7 @@ export function GuildHallView({projection,loading=false,error='',onRefresh,activ
   </View>:null}
   {section==='Bank'?<View style={s.root}>
    {returnSelection?<View style={s.bankReturn}>
-    <View style={s.flex}><Text style={s.priorityTitle}>{guildConstructionBlueprint(returnSelection.templateId)?.name??ui('Guild Construction')}</Text><Text style={s.note}>{ui('Continue funding your selected upgrade')}</Text></View>
+    <View style={s.flex}><Text style={s.priorityTitle}>{contentText(language,guildConstructionBlueprint(returnSelection.templateId)?.name??ui('Guild Construction'))}</Text><Text style={s.note}>{ui('Continue funding your selected upgrade')}</Text></View>
     <GameButton compact tone="secondary" title={ui('Back to Construction')} onPress={()=>{setBankFocus(null);navigate('Construction')}}/>
    </View>:null}
    {shopFallback()}

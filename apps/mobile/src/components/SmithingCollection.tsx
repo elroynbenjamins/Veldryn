@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {useEffect,useMemo,useRef,useState,type ComponentProps,type ReactNode} from 'react';
 import {Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {EQUIPMENT_SETS} from '../content/equipment-sets';
@@ -117,14 +118,14 @@ export function SmithingCollection(props:Props){
   {!v2Equipment&&tab==='equipment'&&!(set&&item&&recipe&&status)?classScope:null}
   {v2Equipment?null:tab==='equipment'&&set&&item&&recipe&&status?<>
    <View style={[s.equipmentSelector,panel]}>{classScope}<View style={s.between}><Text style={[s.body,{color:C.text,fontWeight:'700'}]}>{gl('Tier')}</Text><Text style={[s.body,muted]}>{set.classId.toLowerCase().replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase())}</Text></View>
-   <OptionPager options={tierOptions} value={set.tier} onChange={tier=>{const first=sets.find(row=>row.tier===tier);if(first)chooseSet(first.id)}}
+   <OptionPager options={tierOptions} value={contentText(language,set.tier)} onChange={tier=>{const first=sets.find(row=>row.tier===tier);if(first)chooseSet(first.id)}}
     accessibilityLabel={gt('Equipment tier')} previousLabel={gt('Previous tier')} nextLabel={gt('Next tier')}
     reduceMotion={state.settings.reduceMotion}/>
    <View style={s.setHeader}>
     {button('‹',()=>chooseSet(tierSets[(setIndex-1+tierSets.length)%tierSets.length].id),undefined,gt('Previous set'))}
     <View style={s.center}>
      <Text style={[s.caption,muted]}>{gt('Set {number} / {total}',{number:setIndex+1,total:tierSets.length})}</Text>
-     <Text style={[s.setName,text]}>{set.name}</Text>
+     <Text style={[s.setName,text]}>{contentText(language,set.name)}</Text>
      <Text style={[s.caption,text,{textAlign:'center'}]}>{language==='en'?displaySetFocus(set.buildFocus):profileSourceText(language,set.buildFocus)}</Text>
      <Text style={[s.caption,muted]}>{pieces.filter(id=>owned.has(id)).length} / {pieces.length} {gl('pieces owned')}</Text>
     </View>
@@ -133,7 +134,7 @@ export function SmithingCollection(props:Props){
    </View>
    <View style={s.grid}>{pieces.map(id=>{const def=itemDef(id),chosen=id===selected;return <Pressable key={id} accessibilityRole="button" accessibilityLabel={localizedItemName(language,def.id)+(owned.has(id)?', '+gl('Owned'):'')} accessibilityState={{selected:chosen}} onPress={()=>{setItemId(id);}} style={({pressed})=>[s.tile,panel,{width:tileWidth,borderColor:chosen?C.selectionLine:C.line,backgroundColor:chosen?C.selection:C.panel},pressed&&s.pressed]}><ItemArtwork itemId={id} size={artSize}/><Text numberOfLines={stackControls?undefined:1} adjustsFontSizeToFit={!stackControls} style={[s.slot,chosen?text:muted]}>{gl(slotLabels[def.slot??'']??'Equipment')}</Text>{owned.has(id)?<View style={[s.check,{backgroundColor:C.good}]}><Text style={{color:C.bg,fontSize:10,fontWeight:'800'}}>✓</Text></View>:null}</Pressable>})}</View>
    <View style={[s.detail,panel]}>
-    <View style={s.between}><Text style={[s.title,text]}>{localizedItemName(language,item.id)}</Text><Text style={[s.badge,muted,{borderColor:C.line}]}>{set.tier}</Text></View>
+    <View style={s.between}><Text style={[s.title,text]}>{localizedItemName(language,item.id)}</Text><Text style={[s.badge,muted,{borderColor:C.line}]}>{contentText(language,set.tier)}</Text></View>
     <View style={[s.itemHero,stackControls&&s.itemHeroStack]}><ItemArtwork itemId={item.id} size={Math.min(100,width*.25)}/><View style={s.stats}>{[['Attack',item.attack],['Defense',item.defense],['Health',item.hp]].filter(([,value])=>Number(value)>0).map(([label,value])=><View key={label} style={[s.stat,{borderBottomColor:C.line}]}><Text style={[s.body,muted]}>{gl(String(label))}</Text><Text style={[s.body,text]}>+{displayStat(Number(value))}</Text></View>)}<Text accessibilityLiveRegion="polite" style={[s.caption,{color:currentCraftFeedback?.phase==='error'?C.bad:craftConfirmed||ready?C.good:C.warning}]}>{currentCraftFeedback?.phase==='error'?currentCraftFeedback.error:craftConfirmed?gt('Added to queue'):ready?gl('Ready to craft'):full?gl('Forge + backlog full'):gl(status.reason)}</Text></View></View>
     <View style={[s.productionControls,{borderColor:C.line,backgroundColor:C.panel2}]}>{craftMax>0?<CraftQuantitySelector key={recipe.id} value={craftCount} max={craftMax} onChange={setRequestedCraftCount} unit={gt('crafts')} limitLabel={gt('Forge capacity')+': '+craftMax}/>:null}
     <View style={s.craftSummary}><Text style={[s.caption,text,{fontWeight:'800'}]}>{gt('Crafting summary')} · {craftCount} × {localizedItemName(language,item.id)}</Text><Text style={[s.caption,muted]}>{gt('Total cost')}: {recipe.gold*craftCount} {gt('Gold')} · {materialUnits} {gt('Materials')} · {formatQueueTimeV31(equipmentCraftDurationSeconds(state,recipe.id))} {gt('per craft')}</Text></View>

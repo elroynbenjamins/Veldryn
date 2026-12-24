@@ -1,3 +1,6 @@
+import {contentText} from '../../i18n/content-text';
+import {useGameLanguage} from '../../i18n/GameLanguageProvider';
+import {gameErrorText} from '../../i18n/game-error-text';
 import {useEffect,useMemo,useState} from 'react';
 import {ActivityIndicator,Image,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import {GameModalSurface} from '../GameModalSurface';
@@ -31,6 +34,7 @@ type Props={
 /** Selection is only a command intent: equipment state remains server-owned.
  * The real dungeon entrypoint must be reloaded after the command succeeds. */
 export function CoopDungeonCompanionSelector({state,visible,busy=false,possibleCounterIds=[],onClose,onSelect}:Props){
+ const language=useGameLanguage();
  const st=useSocialText(),{styles:s}=useCoopStyles(makeStyles);
  const [pending,setPending]=useState(false),[pendingId,setPendingId]=useState<string|null|undefined>(undefined),[error,setError]=useState('');
  useEffect(()=>{if(visible)setError('');},[visible]);
@@ -61,7 +65,7 @@ export function CoopDungeonCompanionSelector({state,visible,busy=false,possibleC
   if(id&&(!item||item.busy||item.forbidden))return;
   setPending(true);setPendingId(id);setError('');
   try{await onSelect(id);onClose();}
-  catch(reason){setError(reason instanceof Error?reason.message:st('Could not equip companion. Try again.'));}
+  catch(reason){setError(gameErrorText(language,reason,'Could not equip companion. Try again.'));}
   finally{setPending(false);setPendingId(undefined);}
  };
  return <GameModalSurface visible={visible} onClose={dismiss} presentation="dialog" surfaceStyle={s.sheet}>
@@ -84,14 +88,14 @@ export function CoopDungeonCompanionSelector({state,visible,busy=false,possibleC
       const ability=companionServerDefinition(item.id)?.active;
       const assist=st(ability?.effectKind==='interrupt'?'Cast interrupt':ability?.effectKind==='shield'?'Shield assist':ability?.effectKind==='heal'?'Healing assist':ability?.effectKind==='mitigation'?'Damage mitigation':ability?.effectKind==='utility'?'Tactical boost':'Damage assist');
       return <Pressable key={item.id} accessibilityRole="button"
-       accessibilityLabel={item.def.name+', '+item.def.role+', '+(ability?.name??item.def.activeAbility.name)+', '+status}
+       accessibilityLabel={item.def.name+', '+contentText(language,item.def.role)+', '+(ability?.name??item.def.activeAbility.name)+', '+status}
        accessibilityState={{selected:item.selected,disabled}}
        disabled={disabled} onPress={()=>void choose(item.id)}
        style={({pressed})=>[s.item,item.selected&&s.equipped,disabled&&!item.selected&&s.disabled,pressed&&s.pressed]}>
        <View style={s.artFrame}>{art?<Image source={art} style={s.art} resizeMode="contain"/>:<UiIcon name="companions" size={28}/>}</View>
        <View style={s.grow}>
         <Text numberOfLines={1} style={s.name}>{item.def.name}{item.selected?' ✓':''}</Text>
-        <Text style={s.meta}>{st('Level')} {item.progress.level} · {roleLabel} · {item.def.rarity}</Text>
+        <Text style={s.meta}>{st('Level')} {item.progress.level} · {roleLabel} · {contentText(language,item.def.rarity)}</Text>
         <Text style={s.assist} numberOfLines={2}>{ability?.name??item.def.activeAbility.name} · {assist}</Text>
         {item.matchup&&!item.busy&&!item.forbidden?<Text style={s.matchup}>{dungeonCompanionCounterLabel(item.matchup,st)}</Text>:null}
         {item.busy||item.forbidden?<Text style={s.reason}>{status}</Text>:null}

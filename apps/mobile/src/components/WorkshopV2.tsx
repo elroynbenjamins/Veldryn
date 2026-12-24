@@ -1,3 +1,5 @@
+import {contentText} from '../i18n/content-text';
+import {gameErrorText} from '../i18n/game-error-text';
 import {accountText} from '../i18n/account';
 import {rarityMeta} from '../core/item-rarity';
 import {useEffect,useMemo,useState,type ReactNode} from 'react';
@@ -121,6 +123,7 @@ export function WorkshopV2({state,onExit,notice,forge:actions,scope,embedded=fal
  /** Called after moving between Codex, Set and Piece, so an embedding screen can scroll back to the top. */
  onScreenChange?:()=>void;
 }){
+ const language=useGameLanguage();
  // The per-second clock lives in the few rows that show time (see useForgeNow),
  // not here: ticking at the root re-rendered the whole Workshop every second for
  // as long as any Forge job existed, including screens that show no timer.
@@ -143,7 +146,7 @@ export function WorkshopV2({state,onExit,notice,forge:actions,scope,embedded=fal
  const codexTitle=scope?w('{skill} Workshop',{skill:w(cap(scope))}):w('Workshop');
  // The region is already on the banner and the piece caption, so headings drop it ("Sunscar Blackscript Boots" → "Blackscript Boots").
  const pieceTitle=piece?piece.name.replace(new RegExp('^'+(tiers.find(t=>t.tier===piece.tier)?.region??'')+' '),''):undefined;
- const title=v.screen==='codex'?codexTitle:v.screen==='set'&&set?set.shortName:pieceTitle??codexTitle;
+ const title=v.screen==='codex'?codexTitle:v.screen==='set'&&set?contentText(language,set.shortName):pieceTitle??codexTitle;
  const body=<>
    {v.screen==='codex'&&forge&&!embedded?<ForgeQueue forge={forge} s={s} C={C}/>:forge&&(forgeStrip??!embedded)?<ForgeStrip forge={forge} s={s} C={C}/>:null}
    {/* The Piece page shows the claim result beside its own Claim and Craft buttons instead. */}
@@ -230,7 +233,7 @@ function SetRow({set,player,s,C,onPress}:{set:WorkshopSetV2;player:WorkshopPlaye
   <View style={s.thumbs}>{thumbs.map((p,i)=><View key={p.id} style={[s.thumb,i>0&&s.thumbFan,{zIndex:3-i}]}><Art id={p.id} slot={p.slot} tier={p.tier} size={32} C={C}/></View>)}</View>
   <View style={s.flex}>
    <View style={s.rowTight}>
-    <Text numberOfLines={1} style={[typography.bodyStrong,s.shrink,{color:rare?rare.fg:C.text}]}>{set.shortName}</Text>
+    <Text numberOfLines={1} style={[typography.bodyStrong,s.shrink,{color:rare?rare.fg:C.text}]}>{contentText(language,set.shortName)}</Text>
     <Text numberOfLines={1} style={[typography.caption,{color:C.muted}]}><RoleLabel role={role} C={C}/> · {w('{count} pc',{count:set.pieces.length})}</Text>
    </View>
    {summary.length?<Text numberOfLines={1} style={[typography.caption,s.statLine]}>{summary.map(([g,label,tone],i)=><Text key={g}>{i?<Text style={{color:C.muted}}> {w('and')} </Text>:null}<Text style={{color:C[tone] as string}}>{i?lowerLabel(w(label),language):w(label)}</Text></Text>)}</Text>:null}
@@ -248,7 +251,7 @@ function SetPage({set,player,s,C,open}:{set:WorkshopSetV2;player:WorkshopPlayerV
   <View style={[s.card,s.gap]}>
    <Text style={[typography.bodyStrong,{color:C.text}]}><Text style={{color:profColor(set.profession,C)}}>{w(cap(set.profession))}</Text> · {beforeRole}<RoleLabel role={setRole(set,setBonusStats(set))} C={C}/>{afterRole} · <Text style={{color:tierTone(set.tier,C)}}>T{set.tier}</Text></Text>
    <Text style={[typography.caption,{color:C.muted}]}>{w('Tier {tier} · Craft at Lv {craft} · Wear from Lv {wear} · {count} pieces · {owned} owned',{tier:set.tier,craft:set.professionLevel,wear:set.wearLevel??'—',count:set.pieces.length,owned})}</Text>
-   {set.rare?<Text style={[s.notice,{color:rareSetTone(C).fg,backgroundColor:rareSetTone(C).bg}]}>{w('Rare set. Stronger base stats and a bigger set bonus than other Tier {tier} sets. Each piece costs more materials and needs {material}, a rare hunt drop.',{tier:set.tier,material:workshopRareMaterialV2(set.tier)?.name??w('a rare material')})}</Text>:null}
+   {set.rare?<Text style={[s.notice,{color:rareSetTone(C).fg,backgroundColor:rareSetTone(C).bg}]}>{w('Rare set. Stronger base stats and a bigger set bonus than other Tier {tier} sets. Each piece costs more materials and needs {material}, a rare hunt drop.',{tier:set.tier,material:contentText(language,workshopRareMaterialV2(set.tier)?.name)||w('a rare material')})}</Text>:null}
    {set.rareBlueprint?<Text style={[s.notice,{color:rareSetTone(C).fg,backgroundColor:rareSetTone(C).bg}]}>{w('Rare set. Needs its blueprint, a rare drop from Frostmarch hunts. One copy teaches the whole set. You can still compare stats.')}</Text>
     :prof<set.professionLevel?<Text style={[s.notice,{color:C.muted,backgroundColor:C.panel2}]}>{w('🔒 Needs {skill} Lv {level} (you are Lv {current}). You can still compare stats.',{skill:w(cap(set.profession)),level:set.professionLevel,current:prof})}</Text>:null}
    <Text style={[typography.bodyStrong,{color:C.text}]}>{w('Set bonus')}</Text>
@@ -269,9 +272,10 @@ function SetPage({set,player,s,C,open}:{set:WorkshopSetV2;player:WorkshopPlayerV
 }
 
 function PieceRow({piece,player,s,C,name,onPress}:{piece:WorkshopPieceV2;player:WorkshopPlayerV2;s:S;C:ThemeColors;name:string;onPress:()=>void}){
+ const language=useGameLanguage();
  const r=piece.recipe,own=player.owns(piece.id);
  const {w}=useWorkshopCopy();
- return <Pressable accessibilityRole="button" accessibilityLabel={piece.name+(own?', '+w('owned'):'')} onPress={onPress} style={({pressed})=>[s.card,s.row,pressed&&s.pressed]}>
+ return <Pressable accessibilityRole="button" accessibilityLabel={contentText(language,piece.name)+(own?', '+w('owned'):'')} onPress={onPress} style={({pressed})=>[s.card,s.row,pressed&&s.pressed]}>
   <View style={[s.artBox,{borderColor:own?C.good:C.line}]}><Art id={piece.id} slot={piece.slot} tier={piece.tier} size={44} C={C}/></View>
   <View style={s.flex}>
    <View style={s.rowTight}><Text numberOfLines={1} style={[typography.bodyStrong,s.shrink,{color:C.text}]}>{name}</Text>{own?<Text style={[s.badge,{color:C.good,backgroundColor:C.goodSurface}]}>{w('OWNED')}</Text>:null}</View>
@@ -359,6 +363,7 @@ function useForgeNow(forge:Forge){
 }
 
 function CraftButton({forge,pieceId,gold,seconds,s,C}:{forge:Forge;pieceId:string;gold:number;seconds:number;s:S;C:ThemeColors}){
+ const language=useGameLanguage();
  const [busy,setBusy]=useState(false),[error,setError]=useState<string|null>(null);
  const now=useForgeNow(forge);
  const {w}=useWorkshopCopy();
@@ -372,7 +377,7 @@ function CraftButton({forge,pieceId,gold,seconds,s,C}:{forge:Forge;pieceId:strin
  const craft=async()=>{
   setBusy(true);setError(null);
   try{await forge.onCraft(recipeId,1);}
-  catch(cause){setError(cause instanceof Error?cause.message:w('Could not start this craft.'));}
+  catch(cause){setError(gameErrorText(language,cause,'Could not start this craft.'));}
   finally{setBusy(false);}
  };
  const cost=gold.toLocaleString()+' g · '+workshopDurationV2(seconds);
@@ -382,7 +387,7 @@ function CraftButton({forge,pieceId,gold,seconds,s,C}:{forge:Forge;pieceId:strin
    {jobs.map(job=>{const progress=Math.max(.02,Math.min(1,1-job.remainingSeconds/Math.max(1,job.durationSeconds)));return <View key={job.id} style={s.gapXs}>
     <View style={s.rowBetween}>
      <Text style={[typography.body,s.flex,{color:job.ready?C.good:C.text,fontVariant:['tabular-nums']}]}>{job.ready?w('Ready · rarity revealed on claim'):job.waiting?w('Waiting · starts in {time}',{time:workshopDurationV2(job.startInSeconds)}):w('Crafting · {time} left',{time:workshopDurationV2(job.remainingSeconds)})}</Text>
-     {job.ready?<Pressable accessibilityRole="button" accessibilityLabel={w('Claim {name}',{name:job.name})} onPress={()=>forge.onClaimCraft(job.id)} style={({pressed})=>[s.claimChip,{borderColor:C.primaryButtonBorder,backgroundColor:C.primaryButton},pressed&&s.pressed]}><Text style={[typography.bodyStrong,{color:C.primaryButtonText}]}>{w('Claim')}</Text></Pressable>:null}
+     {job.ready?<Pressable accessibilityRole="button" accessibilityLabel={w('Claim {name}',{name:contentText(language,job.name)})} onPress={()=>forge.onClaimCraft(job.id)} style={({pressed})=>[s.claimChip,{borderColor:C.primaryButtonBorder,backgroundColor:C.primaryButton},pressed&&s.pressed]}><Text style={[typography.bodyStrong,{color:C.primaryButtonText}]}>{w('Claim')}</Text></Pressable>:null}
     </View>
     {job.active?<View accessibilityRole="progressbar" accessibilityValue={{min:0,max:100,now:Math.round(progress*100)}} style={[s.bar,{backgroundColor:C.bg}]}><View style={{height:'100%',borderRadius:3,width:(progress*100)+'%' as `${number}%`,backgroundColor:C.selectionLine}}/></View>:null}
    </View>;})}
@@ -401,6 +406,7 @@ function CraftButton({forge,pieceId,gold,seconds,s,C}:{forge:Forge;pieceId:strin
 
 /** One row that follows the player through the Workshop: what the Forge is doing, and Claim the moment something is ready. */
 function ForgeStrip({forge,s,C}:{forge:Forge;s:S;C:ThemeColors}){
+ const language=useGameLanguage();
  const {w}=useWorkshopCopy();
  const now=useForgeNow(forge);
  const model=equipmentCraftQueueModel(forge.state,now);
@@ -413,11 +419,12 @@ function ForgeStrip({forge,s,C}:{forge:Forge;s:S;C:ThemeColors}){
    <Text numberOfLines={1} style={[typography.caption,s.flex,{color:ready.length?C.good:C.muted,fontVariant:['tabular-nums']}]}>{summary}</Text>
    {!ready.length&&forge.onOpenForge?<Text style={{color:C.muted}}>›</Text>:null}
   </Pressable>
-  {ready.length?<Pressable accessibilityRole="button" accessibilityLabel={ready.length>1?w('Claim all {count}',{count:ready.length}):w('Claim {name}',{name:ready[0].name})} onPress={()=>ready.length>1?forge.onClaimAllCrafts():forge.onClaimCraft(ready[0].id)} style={({pressed})=>[s.claimChip,{borderColor:C.primaryButtonBorder,backgroundColor:C.primaryButton},pressed&&s.pressed]}><Text style={[typography.bodyStrong,{color:C.primaryButtonText}]}>{ready.length>1?w('Claim all {count}',{count:ready.length}):w('Claim')}</Text></Pressable>:null}
+  {ready.length?<Pressable accessibilityRole="button" accessibilityLabel={ready.length>1?w('Claim all {count}',{count:ready.length}):w('Claim {name}',{name:contentText(language,ready[0].name)})} onPress={()=>ready.length>1?forge.onClaimAllCrafts():forge.onClaimCraft(ready[0].id)} style={({pressed})=>[s.claimChip,{borderColor:C.primaryButtonBorder,backgroundColor:C.primaryButton},pressed&&s.pressed]}><Text style={[typography.bodyStrong,{color:C.primaryButtonText}]}>{ready.length>1?w('Claim all {count}',{count:ready.length}):w('Claim')}</Text></Pressable>:null}
  </View>;
 }
 
 function ForgeQueue({forge,s,C}:{forge:Forge;s:S;C:ThemeColors}){
+ const language=useGameLanguage();
  const {w}=useWorkshopCopy();
  const now=useForgeNow(forge);
  const model=equipmentCraftQueueModel(forge.state,now);
@@ -429,8 +436,8 @@ function ForgeQueue({forge,s,C}:{forge:Forge;s:S;C:ThemeColors}){
    <Text style={[typography.caption,{color:C.muted}]}>{[model.active?w('{count} crafting',{count:model.active}):'',model.waiting?w('{count} waiting',{count:model.waiting}):'',model.ready?w('{count} ready',{count:model.ready}):''].filter(Boolean).join(' · ')}</Text>
   </View>
   {jobs.map(job=><View key={job.id} style={s.rowBetween}>
-   <Text numberOfLines={1} style={[typography.body,s.flex,{color:C.text}]}>{job.name}</Text>
-   {job.ready?<Pressable accessibilityRole="button" accessibilityLabel={w('Claim {name}',{name:job.name})} onPress={()=>forge.onClaimCraft(job.id)} style={({pressed})=>[s.claimChip,{borderColor:C.good},pressed&&s.pressed]}><Text style={[typography.bodyStrong,{color:C.good}]}>{w('Claim')}</Text></Pressable>
+   <Text numberOfLines={1} style={[typography.body,s.flex,{color:C.text}]}>{contentText(language,job.name)}</Text>
+   {job.ready?<Pressable accessibilityRole="button" accessibilityLabel={w('Claim {name}',{name:contentText(language,job.name)})} onPress={()=>forge.onClaimCraft(job.id)} style={({pressed})=>[s.claimChip,{borderColor:C.good},pressed&&s.pressed]}><Text style={[typography.bodyStrong,{color:C.good}]}>{w('Claim')}</Text></Pressable>
     :<Text style={[typography.caption,{color:C.muted,fontVariant:['tabular-nums']}]}>{job.waiting?w('Starts in {time}',{time:workshopDurationV2(job.startInSeconds)}):workshopDurationV2(job.remainingSeconds)}</Text>}
   </View>)}
   {model.ready>1?<Pressable accessibilityRole="button" onPress={forge.onClaimAllCrafts} style={({pressed})=>[s.craftButton,{backgroundColor:C.goodSurface},pressed&&s.pressed]}><Text style={[typography.bodyStrong,{color:C.good}]}>{w('Claim all {count}',{count:model.ready})}</Text></Pressable>:null}
@@ -439,6 +446,7 @@ function ForgeQueue({forge,s,C}:{forge:Forge;s:S;C:ThemeColors}){
 
 type RecipeView=NonNullable<ReturnType<typeof workshopRecipeV2>>;
 function RecipeCard({recipe,player,state,onNavigate,openMaterial,s,C}:{recipe:RecipeView;player:WorkshopPlayerV2;state:GameState;onNavigate?:(destination:WorkingTowardDestination)=>void;openMaterial:(id:string)=>void;s:S;C:ThemeColors}){
+ const language=useGameLanguage();
  const [openInput,setOpenInput]=useState<string|null>(null);
  const {w}=useWorkshopCopy();
  return <View style={[s.card,s.gap]}>
@@ -449,18 +457,18 @@ function RecipeCard({recipe,player,state,onNavigate,openMaterial,s,C}:{recipe:Re
     <Stat label={w('{skill} XP',{skill:w(cap(recipe.profession))})} value={'+'+recipe.xp.toLocaleString()} tone={C.good} s={s} C={C}/>
    </View>
    {recipe.inputs.map(i=>{const open=openInput===i.itemId;return <View key={i.itemId} style={[s.inputWrap,{borderTopColor:C.line}]}>
-    <Pressable accessibilityRole="button" accessibilityLabel={w('{name}, have {have} of {need}',{name:i.name,have:i.have,need:i.need})} accessibilityState={{expanded:open}} onPress={()=>setOpenInput(open?null:i.itemId)} style={({pressed})=>[s.inputRow,pressed&&s.pressed]}>
-     <MaterialIcon itemId={i.itemId} name={i.name} size={24} box={30} C={C}/>
-     <View style={s.flex}><Text style={[typography.bodyStrong,{color:C.text}]}>{i.name}</Text><Text style={[s.tiny,{color:C.muted}]}>{sourceText(i.source,w)}{i.region?' · '+i.region:''}</Text></View>
+    <Pressable accessibilityRole="button" accessibilityLabel={w('{name}, have {have} of {need}',{name:contentText(language,i.name),have:i.have,need:i.need})} accessibilityState={{expanded:open}} onPress={()=>setOpenInput(open?null:i.itemId)} style={({pressed})=>[s.inputRow,pressed&&s.pressed]}>
+     <MaterialIcon itemId={i.itemId} name={contentText(language,i.name)} size={24} box={30} C={C}/>
+     <View style={s.flex}><Text style={[typography.bodyStrong,{color:C.text}]}>{contentText(language,i.name)}</Text><Text style={[s.tiny,{color:C.muted}]}>{sourceText(i.source,w)}{i.region?' · '+i.region:''}</Text></View>
      <View style={s.right}><Text style={[typography.bodyStrong,{color:i.missing?C.warning:C.good,fontVariant:['tabular-nums']}]}>{i.have} / {i.need}</Text><Text style={[s.tiny,{color:C.muted}]}>{i.missing?w('need {count}',{count:i.missing}):w('ready')}</Text></View>
      <Text style={[typography.body,{color:C.disabled}]}>{open?'⌃':'⌄'}</Text>
     </Pressable>
-    {open?<View style={[s.parts,{backgroundColor:C.stage}]}>{i.parts.length?<Text style={[s.tiny,{color:C.muted}]}>{w('Made from')}</Text>:null}{i.parts.map(p=><Pressable key={p.itemId} disabled={!resourceCodexEntryById(p.itemId)} accessibilityRole="button" accessibilityLabel={p.name} onPress={()=>openMaterial(p.itemId)} style={s.rowTight}>
-     <MaterialIcon itemId={p.itemId} name={p.name} size={16} box={22} C={C}/>
-     <Text style={[typography.caption,s.flex,{color:C.text}]}>{p.name}</Text>
+    {open?<View style={[s.parts,{backgroundColor:C.stage}]}>{i.parts.length?<Text style={[s.tiny,{color:C.muted}]}>{w('Made from')}</Text>:null}{i.parts.map(p=><Pressable key={p.itemId} disabled={!resourceCodexEntryById(p.itemId)} accessibilityRole="button" accessibilityLabel={contentText(language,p.name)} onPress={()=>openMaterial(p.itemId)} style={s.rowTight}>
+     <MaterialIcon itemId={p.itemId} name={contentText(language,p.name)} size={16} box={22} C={C}/>
+     <Text style={[typography.caption,s.flex,{color:C.text}]}>{contentText(language,p.name)}</Text>
      <Text style={[typography.caption,{color:i.missing&&p.have<Math.ceil(p.perOutput*i.missing)?C.warning:C.muted}]}>{i.missing?p.have+' / '+Math.ceil(p.perOutput*i.missing):w('{count} each',{count:fmtPer(p.perOutput)})}</Text>
     </Pressable>)}
-     <MaterialSourceLink itemId={i.itemId} name={i.name} state={state} onNavigate={onNavigate} openMaterial={openMaterial} s={s} C={C}/>
+     <MaterialSourceLink itemId={i.itemId} name={contentText(language,i.name)} state={state} onNavigate={onNavigate} openMaterial={openMaterial} s={s} C={C}/>
     </View>:null}
    </View>;})}
   </View>;

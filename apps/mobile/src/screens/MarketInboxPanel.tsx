@@ -1,3 +1,5 @@
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {gameErrorText} from '../i18n/game-error-text';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import {PLAYER_MARKET_RELEASED,MARKET_AUTHENTICATED_SERVICE_READY} from '../core/release-flags';
@@ -25,6 +27,7 @@ import {planMarketEquipmentClaimV16,marketClaimRosterV16,
 export function MarketInboxPanel({state,online,onRefresh}:{
   state:GameState;online:boolean;onRefresh:()=>Promise<unknown>;
 }){
+  const language=useGameLanguage();
   const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
   const a=(str:string,params?:Record<string,string|number>)=>recentScreenText(state.settings.language,str,params);
   const formatNumber=(value:number)=>formatLocalizedNumber(state.settings.language,value);
@@ -47,7 +50,7 @@ export function MarketInboxPanel({state,online,onRefresh}:{
       if(generation.current!==generationId)return;
       setSnapshot(previous=>({...data,entries:append?[...previous.entries,...data.entries]:data.entries}));
       setError('');
-    }catch(e){if(generation.current===generationId)setError(e instanceof Error?e.message:a('Inbox unavailable.'));}
+    }catch(e){if(generation.current===generationId)setError(gameErrorText(language,e,'Inbox unavailable.'));}
     finally{if(generation.current===generationId)setLoading(false);}
   },[online,history,snapshot.entries.length]);
   useEffect(()=>{void load();return()=>{generation.current++;};},[history,online]);
@@ -62,7 +65,7 @@ export function MarketInboxPanel({state,online,onRefresh}:{
       const result=row.assetKind==='equipment'
         ?await (async()=>{
           if(destination==='gem_pouch'||!holderId)
-            throw new Error(a('Choose a character to claim equipment.'));
+            throw new Error('Choose a character to claim equipment.');
           return claimMarketInboxEquipmentDelivery(
             deliveryKind,row.deliveryId!,destination,holderId);
         })()
@@ -74,7 +77,7 @@ export function MarketInboxPanel({state,online,onRefresh}:{
         await onRefresh();
       }
       await load();
-    }catch(e){setError(e instanceof Error?e.message:a('Could not claim. Your rewards remain safe.'));}
+    }catch(e){setError(gameErrorText(language,e,'Could not claim. Your rewards remain safe.'));}
     finally{running.current=false;setBusy(false);}
   };
   if(!PLAYER_MARKET_RELEASED||!MARKET_AUTHENTICATED_SERVICE_READY)return null;

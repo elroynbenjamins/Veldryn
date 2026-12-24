@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {useEffect,useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import {COMPANION_TRIAL_BOSS_INTERVAL,COMPANION_TRIAL_FLOOR_COUNT,companionTrialRecommendedPower} from '../../../../backend/src/server/companions/content';
@@ -22,7 +23,7 @@ export function CompanionTower({currentFloor,highestFloor,completed=false,onBoss
     const theme=companionTrialEncounterTheme(row.floor),tone=row.current?C.accent:row.cleared?C.good:C.muted;
     return <Pressable key={row.floor} disabled={!row.boss||!onBossPress} accessibilityRole={row.boss&&onBossPress?'button':undefined} onPress={()=>onBossPress?.(row.floor)} accessibilityLabel={t('Floor {value0}',{value0:row.floor})+' · '+t(row.current?'Next encounter':row.cleared?'Cleared':'Upcoming')} style={[s.floor,{backgroundColor:row.current?C.selection:C.panel,borderColor:row.current?C.accent:row.boss?C.warning:C.line},row.boss&&s.boss]}>
      <View style={[s.door,{borderColor:tone,backgroundColor:C.bg}]}><Text style={[s.number,{color:tone}]}>{row.floor}</Text><Text style={{color:tone}}>{row.boss?'◆':row.cleared?'✓':'·'}</Text></View>
-     <View style={s.flex}><Text style={[s.eyebrow,{color:tone}]}>{t(row.current?'NEXT ENCOUNTER':row.boss?'BOSS CHECKPOINT':row.cleared?'CLEARED':'UPCOMING')}</Text><Text style={[s.name,{color:C.text}]}>{row.boss&&theme.bossName?theme.bossName:companionContent(language,theme.label)}</Text><Text style={[s.copy,{color:C.muted}]}>{t('Recommended Power {value0}',{value0:companionTrialRecommendedPower(row.floor).toLocaleString(language)})}</Text></View>
+     <View style={s.flex}><Text style={[s.eyebrow,{color:tone}]}>{t(row.current?'NEXT ENCOUNTER':row.boss?'BOSS CHECKPOINT':row.cleared?'CLEARED':'UPCOMING')}</Text><Text style={[s.name,{color:C.text}]}>{row.boss&&contentText(language,theme.bossName)?contentText(language,theme.bossName):companionContent(language,theme.label)}</Text><Text style={[s.copy,{color:C.muted}]}>{t('Recommended Power {value0}',{value0:companionTrialRecommendedPower(row.floor).toLocaleString(language)})}</Text></View>
     </Pressable>;
    })}
   </View>

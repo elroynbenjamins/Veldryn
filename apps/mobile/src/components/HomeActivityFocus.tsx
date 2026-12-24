@@ -1,3 +1,4 @@
+import {gameErrorText} from '../i18n/game-error-text';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {ActivityIndicator,Image,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {ActiveActivity,ActivityKind,RewardBundle,GameState} from '../core/types';
@@ -64,7 +65,7 @@ export function HomeActivityFocus(props:Props){
  const pt=companionTranslator(language),pl=(value:string)=>companionLabel(language,value);
  const closeQuick=()=>{if(!quickPending.current){setQuickOpen(null);setPetError('')}};
  const runQuick=async(next:GameCommand)=>{
-  if(!command||quickPending.current)throw new Error(gl('Action failed.'));
+  if(!command||quickPending.current)throw new Error('Action failed.');
   quickPending.current=true;setQuickBusy(true);
   try{await command(next);}finally{quickPending.current=false;setQuickBusy(false);}
  };
@@ -73,7 +74,7 @@ export function HomeActivityFocus(props:Props){
   if(id===activePet?.id){closeQuick();return;}
   setPendingPet(id??null);setPetError('');
   try{await runQuick({type:'profile',args:{selectedCosmeticPetId:id??null}});setQuickOpen(null);}
-  catch(e){setPetError(e instanceof Error?e.message:gl('Action failed.'));}
+  catch(e){setPetError(gameErrorText(language,e,'Action failed.'));}
   finally{setPendingPet(null);}
  };
  const activityKey=activity.kind+':'+activity.targetId+':'+activity.startedAtMs;

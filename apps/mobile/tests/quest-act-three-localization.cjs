@@ -50,7 +50,7 @@ assert.equal(localizedQuestStoryText('ru',{...quests[1],story:'Unknown new story
 assert.equal(localizedQuestStoryText('fr',{...quests[1],id:'UNRELEASED_999'},'name'),quests[1].name,'unknown ID fallback');
 assert.equal(localizedQuestActText('nl',{...act,name:'Changed act name'},'name'),'Changed act name','act source guard');
 assert.equal(questMatchesLocalizedSearch('de',quests[1],'Zug der Gefallenen'),true,'localized title searchable');
-assert.equal(questMatchesLocalizedSearch('ru',quests[3],'Павший рыцарь'),true,'Cyrillic title searchable');
+assert.equal(questMatchesLocalizedSearch('ru',quests[3],'Падший рыцарь'),true,'Cyrillic title searchable');
 assert.equal(questMatchesLocalizedSearch('tr',quests[4],'Yeşilliğin Ötesinde'),true,'Turkish title searchable');
 assert.equal(questMatchesLocalizedSearch('nl',quests[2],'Oathglass Road'),true,'English chapter search preserved');
 assert.equal(questMatchesLocalizedSearch('es',quests[2],'Oathglass Causeway'),true,'world location still searchable');

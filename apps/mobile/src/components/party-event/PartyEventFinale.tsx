@@ -57,8 +57,8 @@ export function PartyEventFinaleCard({event,n,s,gl}:PartyEventShared&{event:Part
      :row.reason==='wipe'?gl('The party fell with {percent}% of the boss down').replace('{percent}',String(row.percentDown))
      :gl('Time ran out with {percent}% of the boss down').replace('{percent}',String(row.percentDown));
     return <View key={row.tier} style={s.member} accessible accessibilityLabel={gl('Tier {tier}').replace('{tier}',String(row.tier))+', '+text}>
-     <View style={s.between}><Text style={s.optionTitle}>{gl('Tier {tier}').replace('{tier}',String(row.tier))}</Text>
-      <Text style={row.cleared?s.meta:s.warn}>{text}</Text></View>
+     <View style={s.between}><Text style={[s.optionTitle,s.keep]}>{gl('Tier {tier}').replace('{tier}',String(row.tier))}</Text>
+      <Text style={[row.cleared?s.meta:s.warn,s.remark]}>{text}</Text></View>
      <View style={s.memberTrack}><View style={[s.fill,row.cleared&&s.fillGood,{width:`${row.percentDown}%`}]}/></View>
     </View>;})}
   </View>:null}

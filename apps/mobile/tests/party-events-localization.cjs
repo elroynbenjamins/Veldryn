@@ -20,10 +20,12 @@ for(const file of files){
  const sf=ts.createSourceFile(file,fs.readFileSync(path.join(root,file),'utf8'),99,true,ts.ScriptKind.TSX);
  (function walk(node,shown){
   if(ts.isImportDeclaration(node)||ts.isTypeNode(node))return;
-  const inside=shown||(ts.isCallExpression(node)&&node.expression.getText()==='gl');
+  const inside=shown||(ts.isPropertyAssignment(node)&&node.name.getText()==='unit')||(ts.isCallExpression(node)&&node.expression.getText()==='gl');
   if(ts.isStringLiteralLike(node)){
    const text=node.text,key=ts.isPropertyAssignment(node.parent)&&node.parent.name===node;
-   if(!key&&text.trim()&&(inside||/[A-Z]|\s/.test(text))&&!/^[a-z_#%0-9.:/-]+$/.test(text)&&!/^#/.test(text)&&!/^[A-Z0-9_]+$/.test(text)&&/[A-Za-z]{2}/.test(text))texts.set(text,file);
+   /** In gl(a==='b'?…) the 'b' is a state, and in gl(of('b')) an argument: neither is shown. */
+   const state=ts.isBinaryExpression(node.parent)||ts.isCallExpression(node.parent)&&node.parent.expression.getText()!=='gl';
+   if(!key&&!(state&&/^[a-z_]+$/.test(text))&&text.trim()&&(inside||/[A-Z]|\s/.test(text))&&(inside||!/^[a-z_#%0-9.:/-]+$/.test(text))&&!/^#/.test(text)&&(inside||!/^[A-Z0-9_]+$/.test(text))&&/[A-Za-z]{2}/.test(text))texts.set(text,file);
   }
   ts.forEachChild(node,child=>walk(child,inside));
  })(sf,false);

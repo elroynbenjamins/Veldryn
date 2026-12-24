@@ -105,9 +105,9 @@ function buildScene(scene:Scene,sigils:number):PartyEventStatus{
   party:{partyId:'p',isLeader:true,memberCount:3},event};
 }
 /** The scene can be named in the address (?scene=reward), for screenshots without a tap. */
-const firstScene=():Scene=>{const name=typeof location==='undefined'?null:new URLSearchParams(location.search).get('scene');return SCENES.find(scene=>scene===name)??'running';};
+const askedScene=()=>{const name=typeof location==='undefined'?null:new URLSearchParams(location.search).get('scene');return SCENES.find(scene=>scene===name);};
 export default function PartyEventLiveReview(){
- const [scene,setScene]=useState<Scene>(firstScene),[sigils,setSigils]=useState(620),[owned,setOwned]=useState<string[]>(['psigil_caravan_border','psigil_name_ward_teal']);
+ const [scene,setScene]=useState<Scene>(()=>askedScene()??'running'),[sigils,setSigils]=useState(620),[owned,setOwned]=useState<string[]>(['psigil_caravan_border','psigil_name_ward_teal']);
  const api=useMemo<PartyEventsApi>(()=>({
   status:async()=>build(scene,sigils),
   start:async()=>{setScene('running');return {eventId:'e'};},
@@ -129,7 +129,7 @@ export default function PartyEventLiveReview(){
    return {status:'purchased',rewardId:offer.grant.kind==='gear_chest'?'EQ2_PARTY_WEAPON_T'+offer.grant.tier+'_RAVAGER':null,sigils:sigils-offer.sigils};},
  }),[scene,sigils,owned]);
  return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{padding:10,gap:10}}>
-  <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{SCENES.map(item=><GameButton key={item} compact tone={scene===item?'primary':'secondary'} title={item} onPress={()=>setScene(item)}/>)}</View>
+  {!askedScene()&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{SCENES.map(item=><GameButton key={item} compact tone={scene===item?'primary':'secondary'} title={item} onPress={()=>setScene(item)}/>)}</View>}
   {/* The card the Party overview shows for this state; in the game it opens the Event view. */}
   <PartyEventOverviewCard status={build(scene,sigils)} onOpen={()=>{}}/>
   <PartyEventLivePanel key={scene} api={api} partyRenown={34} ownedCount={itemId=>itemId==='COPPER_ORE'?48:itemId==='GREENWOOD_LOG'?500:0}/>

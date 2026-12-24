@@ -58,7 +58,7 @@ export function PartyEventRunning({event,status,busy,over,clock,n,s,gl,language,
      :didPart?gl('Your part: {time}. You will share in the reward.').replace('{time}',partyEventPlayTime(contract.ownSeconds,gl))
       :gl('Your part: {time}. Put in {need} to share in the reward.').replace('{time}',partyEventPlayTime(contract.ownSeconds,gl)).replace('{need}',partyEventPlayTime(fair,gl));
     return <View key={contract.stage+'-'+contract.slot} style={s.section} accessible accessibilityLabel={name+', '+percent+'%, '+mine}>
-     <View style={s.between}><Text style={[s.optionTitle,s.flex]} numberOfLines={1}>{name}</Text>
+     <View style={s.between}><Text style={[s.optionTitle,s.flex]}>{name}</Text>
       {contract.completed?<Text style={s.done}>{gl('Done')}</Text>
        :<Text style={s.value}>{partyEventPlayTime(contract.progressSeconds,gl)} / {partyEventPlayTime(contract.targetSeconds,gl)}</Text>}</View>
      <View style={s.track}><View style={[s.fill,contract.completed&&s.fillGood,{width:`${percent}%`}]}/></View>
@@ -73,9 +73,9 @@ export function PartyEventRunning({event,status,busy,over,clock,n,s,gl,language,
     const percent=Math.round(Math.min(1,order.donatedQuantity/Math.max(1,order.targetQuantity))*100);
     const prep=order.kind==='optional'&&order.preparation?partyEventPreparationParts(event.family,order.preparation):null;
     return <View key={order.orderId} style={s.section}>
-     <View style={s.order}>
+     <View style={[s.order,left>0&&s.orderOpen]}>
       <ItemArtwork itemId={order.itemId} size={40}/>
-      <View style={s.flex}>
+      <View style={left>0?s.orderInfo:s.flex}>
        <Text style={s.optionTitle}>{localizedItemName(language,order.itemId)}</Text>
        <Text style={s.meta}>{gl(order.kind==='optional'?'optional':'required').replace(/^./,letter=>letter.toUpperCase())} · {n(order.donatedQuantity)} / {n(order.targetQuantity)}{held!==undefined&&left>0?' · '+gl('you have')+' '+n(held):''}</Text>
       </View>

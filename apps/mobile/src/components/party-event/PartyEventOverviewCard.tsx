@@ -31,10 +31,10 @@ export function PartyEventOverviewCard({status,onOpen}:{status:PartyEventStatus|
   accessibilityLabel={[eyebrow,title,timeText,stepText,attention?gl('needs you'):''].filter(Boolean).join(', ')} onPress={onOpen}
   style={({pressed})=>[s.card,{borderColor:attention?C.accent:C.line,borderLeftColor:partyEventFamilyTint(headline.family)},pressed&&s.pressed]}>
   <View style={s.text}>
-   <View style={s.row}><Text style={s.eyebrow} numberOfLines={1}>{eyebrow}</Text>{attention?<View style={s.dot} accessibilityElementsHidden importantForAccessibility="no"/>:null}</View>
-   <Text style={s.title} numberOfLines={1}>{title}</Text>
-   {stepText?<Text style={[s.step,attention&&{color:C.text}]} numberOfLines={2}>{stepText}</Text>:null}
-   <View style={s.foot}>{timeText?<Text style={s.time} numberOfLines={1}>{timeText}</Text>:<View/>}<Text style={s.open}>{gl('Open')} ›</Text></View>
+   <View style={s.row}><Text style={s.eyebrow} numberOfLines={2}>{eyebrow}</Text>{attention?<View style={s.dot} accessibilityElementsHidden importantForAccessibility="no"/>:null}</View>
+   <Text style={s.title} numberOfLines={2}>{title}</Text>
+   {stepText?<Text style={[s.step,attention&&{color:C.text}]} numberOfLines={3}>{stepText}</Text>:null}
+   <View style={s.foot}>{timeText?<Text style={s.time}>{timeText}</Text>:<View/>}<Text style={s.open}>{gl('Open')+'\u00a0›'}</Text></View>
   </View>
   {art?<Image source={art} resizeMode="cover" style={s.art} accessibilityElementsHidden importantForAccessibility="no"/>:null}
  </Pressable>;
@@ -48,7 +48,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  dot:{width:8,height:8,borderRadius:4,backgroundColor:C.accent},
  title:{color:C.text,fontSize:16,fontWeight:'900'},
  step:{color:C.muted,fontSize:13,lineHeight:18},
- foot:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:spacing.sm,marginTop:4},
+ foot:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',columnGap:spacing.sm,marginTop:4},
  time:{flexShrink:1,color:C.muted,fontSize:12,fontWeight:'700'},
  open:{color:C.accent,fontSize:13,fontWeight:'800'},
  art:{width:72,height:72,alignSelf:'center',borderRadius:radii.sm,backgroundColor:PARTY_EVENT_BANNER_INK.placeholder},

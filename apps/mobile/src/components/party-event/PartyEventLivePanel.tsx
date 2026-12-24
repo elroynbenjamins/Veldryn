@@ -182,8 +182,8 @@ export function PartyEventLivePanel({onRewardsChanged,onStatus,ownedCount,partyR
    {(phase==='reward_ready'||phase==='finished')&&event?<>
     {event.finale?<PartyEventFinaleCard {...shared} event={event}/>:<Text style={s.copy}>{gl('This event ended without a finale.')}</Text>}
     {phase==='reward_ready'&&event.reward?<View style={s.card}>
-     <Text style={s.cardTitle}>{gl(event.reward.participationOnly?'Participation reward':'Choose your reward')}</Text>
-     {event.reward.participationOnly?<Text style={s.meta}>{gl('You earned {points} Event Points. {full} or more earns a full reward cache.').replace('{points}',n(event.reward.personalPoints)).replace('{full}',String(PARTY_EVENT_FULL_REWARD_POINTS))}</Text>
+     <Text style={s.cardTitle}>{gl(event.reward.pays===false?'Test event':event.reward.participationOnly?'Participation reward':'Choose your reward')}</Text>
+     {event.reward.pays===false?null:event.reward.participationOnly?<Text style={s.meta}>{gl('You earned {points} Event Points. {full} or more earns a full reward cache.').replace('{points}',n(event.reward.personalPoints)).replace('{full}',String(PARTY_EVENT_FULL_REWARD_POINTS))}</Text>
       :(Object.keys(PARTY_EVENT_REWARD_COPY) as PartyEventRewardChoice[]).map(item=>{
        const locked=event.reward!.choice,shown=locked??choice,on=shown===item;
        const bundle=partyEventRewardBundle({difficulty:event.difficulty,performanceBand:event.reward!.rewardBand,personalPoints:event.reward!.personalPoints,choice:item});
@@ -191,11 +191,11 @@ export function PartyEventLivePanel({onRewardsChanged,onStatus,ownedCount,partyR
        return <Pressable key={item} accessibilityRole="radio" accessibilityState={{selected:on,disabled:!!locked&&locked!==item}} disabled={!!locked} onPress={()=>setChoice(item)} style={[s.option,on&&s.optionOn,!!locked&&locked!==item&&s.dim]}>
         <View style={[s.radio,on&&s.radioOn]}>{on?<View style={s.radioDot}/>:null}</View>
         <View style={s.flex}><Text style={s.optionTitle}>{gl(PARTY_EVENT_REWARD_COPY[item].name)}</Text><Text style={s.meta}>{parts}</Text></View></Pressable>;})}
-     {!event.reward.participationOnly&&(event.reward.choice??choice)==='artisan'?<><Text style={s.label}>{gl('Which profession gets the XP?')}</Text>
+     {event.reward.pays!==false&&!event.reward.participationOnly&&(event.reward.choice??choice)==='artisan'?<><Text style={s.label}>{gl('Which profession gets the XP?')}</Text>
       <View style={s.chips}>{PROFESSIONS.map(skill=><Pressable key={skill} accessibilityRole="radio" accessibilityState={{selected:profession===skill}} onPress={()=>setProfession(skill)} style={[s.chip,profession===skill&&s.chipOn]}>
        <Text style={[s.chipText,profession===skill&&s.tabTextOn]}>{gl(skill[0]!.toUpperCase()+skill.slice(1))}</Text></Pressable>)}</View></>:null}
      {event.reward.pays===false?<Text accessibilityRole="alert" style={s.warn}>{gl('This test run pays nothing: your paid runs of this week are used up.')}</Text>:null}
-     <View style={s.sigilLine}><Image source={partySigilArt} style={s.sigil}/><Text style={s.strong}>+{n(event.reward.sigils)} {gl('Party Sigils')}</Text></View>
+     {event.reward.pays===false?null:<View style={s.sigilLine}><Image source={partySigilArt} style={s.sigil}/><Text style={s.strong}>+{n(event.reward.sigils)} {gl('Party Sigils')}</Text></View>}
      <GameButton title={gl(event.reward.pays===false?'Close without a reward':'Collect reward')} loading={busy} disabled={busy} onPress={()=>{const picked=event.reward!.participationOnly?null:event.reward!.choice??choice;
       return act(()=>api.claim(event.eventId,picked,picked==='artisan'?profession:undefined),event.reward!.pays===false?'Test run closed. Nothing was paid.':'Reward collected.',true);}}/>
     </View>:event.reward?<View style={s.sigilLine}><Image source={partySigilArt} style={s.sigil}/><Text style={s.strong}>{event.reward.sigilsGranted?gl('Reward collected.')+' +'+n(event.reward.sigilsGranted)+' '+gl('Party Sigils'):gl('Test run closed. Nothing was paid.')}</Text></View>

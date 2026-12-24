@@ -12,7 +12,7 @@ type Language=Parameters<typeof localizedItemName>[0];
 type Point={x:number;y:number};
 const SLOTS=[1,2,3] as const;
 /** Heights of the map's rows. The map is laid out by hand so the lines can join the nodes. */
-const MAP={start:18,walked:70,fork:150,note:30,fog:40,finale:86} as const;
+const MAP={start:18,walked:70,forkLabels:102,forkSpace:48,note:30,fog:40,finale:86} as const;
 
 /** One straight line of the map, solid or dashed. Drawn as a thin rotated bar so it needs no
  * drawing library. */
@@ -31,7 +31,7 @@ function TrailLine({from,to,color,width=2,dash=0}:{from:Point;to:Point;color:str
 export function PartyEventTrail({event,busy,over,clock,s,gl,n,language,onPathVote}:PartyEventShared&{event:PartyEventInstance;busy:boolean;over:boolean;
  clock:(until:string|null)=>string;language:Language;onPathVote:(day:number,slot:number)=>void}){
  const C=useGameTheme();
- const [guide,setGuide]=useState(false),[watching,setWatching]=useState<PartyEventPathFork|null>(null),[width,setWidth]=useState(0);
+ const [guide,setGuide]=useState(false),[watching,setWatching]=useState<PartyEventPathFork|null>(null),[width,setWidth]=useState(0),[forkHeight,setForkHeight]=useState<number>(MAP.forkLabels);
  const trail=partyEventTrail(event);
  if(!trail)return null;
  const outcome=(fork:PartyEventPathFork)=>{
@@ -60,16 +60,17 @@ export function PartyEventTrail({event,busy,over,clock,s,gl,n,language,onPathVot
  if(open){
   const y=top+38,choices=open.options.map(option=>({x:column(option.slot),y}));
   choices.forEach((to,index)=>lines.push(<TrailLine key={'choice'+index} from={from[0]!} to={to} color={C.accent} dash={5}/>));
-  nodes.push(<View key="fork" accessibilityRole="radiogroup" style={{position:'absolute',left:0,right:0,top:y-30,flexDirection:'row'}}>
+  // The names of the ways take one or two lines, by language: what follows starts below the tallest one.
+  nodes.push(<View key="fork" accessibilityRole="radiogroup" onLayout={event=>setForkHeight(event.nativeEvent.layout.height)} style={{position:'absolute',left:0,right:0,top:y-30,flexDirection:'row'}}>
    {open.options.map(option=>{const mine=open.ownSlot===option.slot,sign=partyEventPathSign(event.family,option.sign);
     return <Pressable key={option.slot} accessibilityRole="radio" accessibilityState={{selected:mine,disabled:busy}} disabled={busy}
-     accessibilityLabel={gl(sign.word)+', '+votes(option.votes)} onPress={()=>onPathVote(open.day,option.slot)} style={s.trailCol}>
+     accessibilityLabel={gl(sign.word)+', '+votes(option.votes)} onPress={()=>onPathVote(open.day,option.slot)} style={[s.trailCol,s.trailColTop]}>
      <View style={[s.trailChoice,mine&&s.trailChoiceOn]}><Text style={[s.trailChoiceText,mine&&s.trailChoiceTextOn]}>{sign.mark}</Text></View>
-     <Text style={[s.optionTitle,mask]}>{gl(sign.word)}</Text>
+     <Text style={[s.trailSign,mask]}>{gl(sign.word)}</Text>
      <Text style={[mine?s.trailMine:s.meta,mask]}>{mine?gl('Your vote'):votes(option.votes)}</Text>
     </Pressable>;})}</View>);
-  nodes.push(<Text key="closes" style={[s.trailNote,mask,{position:'absolute',alignSelf:'center',top:y+82,paddingHorizontal:8}]}>{gl('Closes in')} {clock(open.closesAt)}</Text>);
-  from=choices;top+=MAP.fork;
+  nodes.push(<Text key="closes" style={[s.trailNote,mask,{position:'absolute',alignSelf:'center',top:y-20+forkHeight,paddingHorizontal:8}]}>{gl('Closes in')} {clock(open.closesAt)}</Text>);
+  from=choices;top+=forkHeight+MAP.forkSpace;
  }else if(waiting||(trail.finaleDay&&!over)){
   nodes.push(<Text key="waiting" style={[s.trailNote,mask,{position:'absolute',alignSelf:'center',top:top+2,paddingHorizontal:8}]}>{gl(waiting?'The next fork opens tomorrow':'Finale day: the fight starts when the day ends')}</Text>);
   top+=MAP.note;

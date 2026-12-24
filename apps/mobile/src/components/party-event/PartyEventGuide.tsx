@@ -18,7 +18,7 @@ export function PartyEventGuide({visible,onClose,title,intro,rows,notes,s,gl}:Pi
    <Pressable accessibilityRole="button" accessibilityLabel={gl('Close')} onPress={onClose} style={s.guideBackdrop}/>
    <View style={s.guideSheet} accessibilityViewIsModal>
     <Text accessibilityRole="header" style={s.guideTitle}>{gl(title)}</Text>
-    <ScrollView style={s.guideScroll} contentContainerStyle={s.guideBody}>
+    <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={s.guideScroll} contentContainerStyle={s.guideBody}>
      {intro?<Text style={s.copy}>{gl(intro)}</Text>:null}
      {rows.map(row=><View key={row.title} style={s.guideRow}>
       {row.mark?<View style={s.guideMark}><Text style={s.guideMarkText}>{row.mark}</Text></View>:null}

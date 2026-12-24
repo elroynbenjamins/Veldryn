@@ -24,7 +24,7 @@ export function makePartyEventStyles(C:ThemeColors){return StyleSheet.create({
  // Tabs: plain words with an underline, so they never read as one more row of chips
  tabs:{flexDirection:'row',borderBottomWidth:1,borderBottomColor:C.line},
  tab:{flex:1,minHeight:44,alignItems:'center',justifyContent:'center',borderBottomWidth:2,borderBottomColor:'transparent',marginBottom:-1},
- tabOn:{borderBottomColor:C.accent},tabText:{...typography.bodyStrong,color:C.muted},tabTextOn:{color:C.text},
+ tabOn:{borderBottomColor:C.accent},tabText:{...typography.bodyStrong,color:C.muted,textAlign:'center'},tabTextOn:{color:C.text},
  // Text
  copy:{...typography.body,color:C.muted},strong:{...typography.bodyStrong,color:C.text},label:{...typography.caption,color:C.muted,fontWeight:'700'},
  meta:{...typography.caption,color:C.muted},error:{...typography.body,color:C.bad},notice:{...typography.body,color:C.accentSoft},
@@ -64,7 +64,11 @@ export function makePartyEventStyles(C:ThemeColors){return StyleSheet.create({
  chip:{minHeight:44,paddingHorizontal:spacing.md,justifyContent:'center',borderRadius:radii.md,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},
  chipOn:{borderColor:C.accent,backgroundColor:C.accentSurface},chipText:{...typography.caption,color:C.muted,fontWeight:'700'},
  // Supplies and party
- order:{flexDirection:'row',alignItems:'center',gap:spacing.sm},give:{flexDirection:'row',gap:spacing.xs},
+ order:{flexDirection:'row',alignItems:'center',gap:spacing.sm},give:{flexDirection:'row',gap:spacing.xs,marginLeft:'auto'},
+ /** An order still open: the buttons move below the name where both do not fit. */
+ orderOpen:{flexWrap:'wrap'},orderInfo:{flexGrow:1,flexShrink:1,flexBasis:150,minWidth:0},
+ /** A short name left of a longer remark: the remark wraps, never the name. */
+ keep:{flexShrink:0},remark:{flexShrink:1,textAlign:'right'},
  done:{...typography.bodyStrong,color:C.good},
  member:{gap:3},memberTrack:{height:6,borderRadius:3,backgroundColor:C.line,overflow:'hidden'},
  memberTick:{position:'absolute',top:0,bottom:0,width:2,backgroundColor:C.panel2},
@@ -123,6 +127,7 @@ export function makePartyEventStyles(C:ThemeColors){return StyleSheet.create({
  trailStep:{alignItems:'center',gap:spacing.xs},
  trailRow:{flexDirection:'row',alignSelf:'stretch'},
  trailCol:{flex:1,alignItems:'center',gap:2,minHeight:44,justifyContent:'center'},
+ trailColTop:{justifyContent:'flex-start',paddingHorizontal:3},trailSign:{...typography.bodyStrong,fontSize:13,lineHeight:17,color:C.text,textAlign:'center'},
  trailColFog:{flex:1,alignItems:'center',justifyContent:'center',minHeight:22},
  trailDot:{width:30,height:30,borderRadius:15,borderWidth:1,borderColor:C.line,backgroundColor:C.panel,alignItems:'center',justifyContent:'center'},
  trailDotGood:{borderWidth:2,borderColor:C.good,backgroundColor:C.panel2},trailDotBad:{borderWidth:2,borderColor:C.bad,backgroundColor:C.panel2},

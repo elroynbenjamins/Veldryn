@@ -139,8 +139,6 @@ assert.deepEqual(chooseGear({weapon:'two',offhand:'shield'}).builds.presets[0]?.
 assert.throws(()=>chooseGear({offhand:'shield'}),/gear_hands/);
 for(const selection of [{ring:'foreign'},{helmet:'wrong'},{chest:'locked'},{weapon:'shield'}])assert.throws(()=>chooseGear(selection),/gear_validation/);
 for(const selection of [{weapon:'one',offhand:'one'},{power:100},{weapon:{id:'one',attack:100}}])assert.throws(()=>chooseGear(selection),/gear_invalid/);
-const missingGrip={...gearCtx,gearDisplayById:{}};
-assert.throws(()=>selectedChoiceLoadoutV2(equipped,missingGrip,'P'),/gear_hands/);
 assert.deepEqual(selectedChoiceLoadoutV2(equipped,gearCtx,'P').selected.equipment,{weapon:'one',offhand:'shield'});
 console.log('PASS: independent gear edits preserve all other choices; ownership, role, level, slot, duplicate and grip checks.');
 

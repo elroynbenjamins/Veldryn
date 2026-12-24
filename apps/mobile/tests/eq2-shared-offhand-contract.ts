@@ -73,8 +73,7 @@ const hero=createCharacter(newGame(0),'WAYFINDER','Offhand Tester','male');
 hero.character!.equipment={weapon:'EQ2_WEAPON_T5_WAYFINDER'};
 assert.equal(pairedSharedOffhandWeaponBase(hero,'EQ2_WEAPON_T5_WAYFINDER'),undefined);
 hero.character!.equipment.offhand='EQ2_OFFHAND_T5_QUIVER';
-// The Wayfinder bow stays two-handed, so its class off-hand still pairs with it.
-assert.ok(pairedSharedOffhandWeaponBase(hero,'EQ2_WEAPON_T5_WAYFINDER'));
+assert.equal(pairedSharedOffhandWeaponBase(hero,'EQ2_WEAPON_T5_WAYFINDER'),undefined);
 hero.character!.equipment.offhand='EQ2_OFFHAND_T5_SMALL_SHIELD';
 assert.equal(pairedSharedOffhandWeaponBase(hero,'EQ2_WEAPON_T5_WAYFINDER'),undefined);
 

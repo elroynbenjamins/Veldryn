@@ -366,9 +366,9 @@ return report;
 }
 const baseline=runMatrix('three-slot');
 const full=runMatrix('full-slot');
-assert.equal(full.filter(x=>x.slotCount===10).length,96);
-assert.equal(full.filter(x=>x.slotCount===9).length,120);
-assert.equal(full.reduce((n,x)=>n+x.slotCount,0),2040);
+assert.equal(full.filter(x=>x.slotCount===10).length,216);
+assert.equal(full.filter(x=>x.slotCount===9).length,0);
+assert.equal(full.reduce((n,x)=>n+x.slotCount,0),2160);
 const key=(r:Measurement)=>[r.bossId,r.classId,r.specId,r.profile].join('|');
 const byKey=new Map(baseline.map(r=>[key(r),r]));
 assert.equal(byKey.size,216);

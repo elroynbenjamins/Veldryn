@@ -59,7 +59,7 @@ export function RegionalCombatPanel({state,onRewardsChanged,bossOnly=false}:{sta
  // Fallen Knight. The server spends it together with the attempt.
  const characterId=state.character?.id,[tonicChoice,setTonicChoice]=useState<string|null>(null);
  useEffect(()=>{let active=true;setTonicChoice(null);void rememberedDungeonTonic(characterId).then(preference=>{if(active)setTonicChoice(preference.potionId);},()=>{});const off=subscribeDungeonTonicPreference((id,preference)=>{if(id===characterId)setTonicChoice(preference.potionId);});return()=>{active=false;off();};},[characterId]);
- const bossTonic=tonicChoice&&[...state.inventory.stacks,...state.bank.stacks].some(stack=>stack.itemId===tonicChoice&&Number.isFinite(stack.quantity)&&stack.quantity>0)?potionDef(tonicChoice):undefined;
+ const bossTonic=tonicChoice&&state.inventory.stacks.some(stack=>stack.itemId===tonicChoice&&Number.isFinite(stack.quantity)&&stack.quantity>0)?potionDef(tonicChoice):undefined;
  const refreshCadence=async()=>{try{const projection=await fetchRegionalCombatCadenceV1();setCadence({projection,receivedAtMs:Date.now()});setTick(Date.now());}catch{/* The start endpoint remains authoritative if cadence projection is temporarily unavailable. */}};
  useEffect(()=>{if(!expanded)return;let active=true;void fetchRegionalCombatCadenceV1().then(projection=>{if(active){setCadence({projection,receivedAtMs:Date.now()});setTick(Date.now());}}).catch(()=>{});const id=setInterval(()=>setTick(Date.now()),1000);return()=>{active=false;clearInterval(id);};},[expanded]);
  const gradeRoman={1:'I',2:'II',3:'III'} as const;

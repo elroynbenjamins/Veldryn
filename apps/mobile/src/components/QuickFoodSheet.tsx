@@ -26,9 +26,9 @@ const displayHealHp=(value:number)=>displayStat(Math.max(0,Math.round(value)));
 export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory,tutorial}:{state:GameState;hunt:ActiveActivity|null;stopped:boolean;onCommand:(command:GameCommand)=>Promise<void>;onClose:()=>void;onInventory:()=>void;tutorial?:FoodTutorialControls}){
  const {gt,gl,language}=useGameplayText(),C=useGameTheme(),[busy,setBusy]=useState(false),[error,setError]=useState(''),[section,setSection]=useState<'food'|'potions'>('food'),[expandedFoodId,setExpandedFoodId]=useState<string|null>(null),[showQueueHelp,setShowQueueHelp]=useState(false),[showAutoHelp,setShowAutoHelp]=useState(false),[tonicPreference,setTonicPreference]=useState<DungeonTonicPreference>({...DEFAULT_DUNGEON_TONIC_PREFERENCE}),[tonicLoaded,setTonicLoaded]=useState(false),inFlight=useRef(false);
  const foods=useMemo(()=>state.inventory.stacks.filter(stack=>stack.quantity>0&&itemDef(stack.itemId).type==='food'),[state.inventory.stacks]);
- const healingPotions=useMemo(()=>{const map=new Map<string,number>();for(const stack of [...state.inventory.stacks,...state.bank.stacks])if(stack.quantity>0&&potionDef(stack.itemId)?.effect.kind==='healing')map.set(stack.itemId,(map.get(stack.itemId)??0)+stack.quantity);return [...map.entries()].map(([itemId,quantity])=>({itemId,quantity}));},[state.inventory.stacks,state.bank.stacks]);
+ const healingPotions=useMemo(()=>state.inventory.stacks.filter(stack=>stack.quantity>0&&potionDef(stack.itemId)?.effect.kind==='healing'),[state.inventory.stacks]);
  const tonics=useMemo(()=>POTIONS.filter(potion=>potion.effect.kind==='preparation'),[]);
- const tonicCount=(id:string)=>[...state.inventory.stacks,...state.bank.stacks].reduce((total,stack)=>total+(stack.itemId===id&&Number.isFinite(stack.quantity)?Math.max(0,Math.floor(stack.quantity)):0),0);
+ const tonicCount=(id:string)=>state.inventory.stacks.reduce((total,stack)=>total+(stack.itemId===id&&Number.isFinite(stack.quantity)?Math.max(0,Math.floor(stack.quantity)):0),0);
  const selectedTonic=tonicPreference.potionId?potionDef(tonicPreference.potionId):undefined;
  useEffect(()=>{
   let active=true;

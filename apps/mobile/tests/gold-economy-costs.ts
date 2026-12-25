@@ -55,10 +55,10 @@ ok(increasedCraftingGoldCost(4)===5&&increasedCraftingGoldCost(18)===22&&increas
 for(const [id,expected] of [
  ['SMELT_COPPER_INGOT',36],['COOK_MEADOW_PERCH',42],
  ['ENCHANT_REGIONAL_CATALYST',14400],['FORGE_REINFORCED_FITTING',60],
- ['BREW_DEWLEAF_DRAUGHT',30],['BREW_VERDANT_BINDING_RESIN',22],
+ ['BREW_DEWLEAF_DRAUGHT',25],['BREW_VERDANT_BINDING_RESIN',22],
  ['GUILD_FORGE_TIMBER',180],['CRAFT_COPPER_PICKAXE',400],
 ] as const)ok(recipeDef(id)?.gold===expected,id+' Gold must match the authoritative recipe catalog');
-ok(alchemyRecipeDef('BREW_DEWLEAF_DRAUGHT')?.gold===30,'Alchemy standalone preview matches the recipe catalog');
+ok(alchemyRecipeDef('BREW_DEWLEAF_DRAUGHT')?.gold===25,'Alchemy standalone preview matches the recipe catalog');
 ok(ALCHEMY_RECIPES.every(recipe=>RECIPES.find(entry=>entry.id===recipe.id)?.gold===recipe.gold),'All Alchemy recipes share exact client/server Gold');
 ok(GUILD_COMPONENT_RECIPES.every(recipe=>RECIPES.find(entry=>entry.id===recipe.id)?.gold===recipe.gold),'Guild materials must not be charged twice');
 ok(TOOL_RECIPES.every(recipe=>RECIPES.find(entry=>entry.id===recipe.id)?.gold===recipe.gold),'Tool recipes must match their preview costs');

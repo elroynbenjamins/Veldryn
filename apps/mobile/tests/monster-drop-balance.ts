@@ -38,7 +38,7 @@ for(const tool of GATHERING_TOOLS){
 closeTo(dropChance('FALLEN_SENTINEL','BP_OATHSTONE_PICKAXE'),.0045,'Tier-3 pickaxe blueprint must drop at 0.45%');
 check(dropChance('RUNEBOUND_MINER','BP_OATHSTONE_PICKAXE')===undefined,'Old Runebound Miner source must no longer drop the Tier-3 pickaxe blueprint');
 closeTo(dropChance('FROSTWOLF','BP_FROSTIRON_HATCHET'),.0025,'Tier-4 hatchet blueprint must drop at 0.25%');
-closeTo(dropChance('ANCIENT_TREANT','THORN_SAP'),.18*.5*.95,'Non-blueprint Thorn Sap uses its reduced rate with the shared adjustment');
+closeTo(dropChance('ANCIENT_TREANT','THORN_SAP'),.30*.5*.95,'Non-blueprint Thorn Sap keeps its original independent adjustment');
 
 for(const [enemy,forbidden] of [
  ['LANTERN_WRETCH',['THORN_SAP','IRONWOOD_LOG']],
@@ -64,26 +64,26 @@ for(const bossDrop of monster('FALLEN_KNIGHT').drops.filter(drop=>drop.chance===
 }
 // Surplus trophies get an additional relative adjustment, not an absolute percentage-point cut.
 const surplusCases=[
- ['GLOAM_MITE','GLOAM_DUST',.12,.60],
+ ['GLOAM_MITE','GLOAM_DUST',.24,.85],
  ['LANTERN_WRETCH','LANTERNSTEEL_SHARD',.18,.8],
  ['OATHBOUND_SQUIRE','TORN_OATHCLOTH',.20,.75],
  ['OATHBOUND_SQUIRE','FALLEN_RIVET',.20,.8],
  ['BANNER_SHADE','TORN_OATHCLOTH',.28,.75],
  ['BANNER_SHADE','BANNER_ASH',.28,.8],
  ['BANNER_SHADE','LANTERNSTEEL_SHARD',.10,.8],
- ['BANNER_SHADE','GLOAM_DUST',.09,.60],
+ ['BANNER_SHADE','GLOAM_DUST',.18,.85],
  ['FALLEN_SENTINEL','ECHO_TOUCHED_PELT',.12,.8],
  ['FALLEN_SENTINEL','TORN_OATHCLOTH',.32,.75],
  ['FALLEN_SENTINEL','LANTERNSTEEL_SHARD',.18,.8],
  ['FALLEN_SENTINEL','FALLEN_RIVET',.28,.8],
- ['OATHGLASS_REVENANT','OATHGLASS_FRAGMENT',.10,.62],
+ ['OATHGLASS_REVENANT','OATHGLASS_FRAGMENT',.20,.85],
  ['OATHGLASS_REVENANT','ECHO_TOUCHED_PELT',.18,.8],
  ['OATHGLASS_REVENANT','TORN_OATHCLOTH',.35,.75],
  ['BLACKGLASS_MIRELING','BANNER_ASH',.42,.8],
  ['ASHEN_REVENANT','BANNER_ASH',.55,.8],
 ] as const;
 for(const [enemy,id,raw,scale] of surplusCases)closeTo(dropChance(enemy,id),raw*.5*.95*scale,enemy+' surplus '+id);
-for(const [id,value] of Object.entries({"TORN_OATHCLOTH":30,"GLOAM_DUST":35,"ECHO_TOUCHED_PELT":50,"OATHGLASS_FRAGMENT":30,"FALLEN_RIVET":35,"LANTERNSTEEL_SHARD":50,"BANNER_ASH":25})){
+for(const [id,value] of Object.entries({"TORN_OATHCLOTH":30,"GLOAM_DUST":35,"ECHO_TOUCHED_PELT":50,"OATHGLASS_FRAGMENT":50,"FALLEN_RIVET":35,"LANTERNSTEEL_SHARD":50,"BANNER_ASH":25})){
  check(itemDef(id).value===value,id+' vendor value');
 }
 check(MONSTERS.every(m=>m.drops.every(d=>d.chance>=0&&d.chance<=1)),'All combat drop probabilities stay valid');

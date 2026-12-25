@@ -125,6 +125,29 @@ const PRE_REBALANCE_BREW_INPUTS:Readonly<Record<string,readonly ItemStack[]>>={
  'REFINE_OATHGLASS_TO_DUNE_BINDER':[{itemId:'OATHGLASS_SOLVENT',quantity:1},{itemId:'DUNEWOOD',quantity:3},{itemId:'AMBERGLASS',quantity:1}],
  'REFINE_OATHGLASS_TO_GLASSBOUND_BINDER':[{itemId:'OATHGLASS_SOLVENT',quantity:1},{itemId:'SUNSTONE_ORE',quantity:4},{itemId:'GLASSBOUND_CORE',quantity:1}],
 };
+/** Full inputs of brews started while the material rebalance was live, from 23 December 2026
+ * until it was reverted. Those runs must still load, finish and refund what they paid. */
+const REVERTED_REBALANCE_BREW_INPUTS:Readonly<Record<string,readonly ItemStack[]>>={
+ 'BREW_DEWLEAF_DRAUGHT':[{itemId:'DEWLEAF',quantity:15}],
+ 'BREW_VIGOR_TONIC':[{itemId:'DEWLEAF',quantity:30},{itemId:'HOLY_WATER',quantity:3},{itemId:'TEMPERING_DUST',quantity:4}],
+ 'BREW_WARD_TONIC':[{itemId:'DEWLEAF',quantity:35},{itemId:'HOLY_WATER',quantity:3},{itemId:'TEMPERING_DUST',quantity:4}],
+ 'BREW_HARMONY_TONIC':[{itemId:'DEWLEAF',quantity:45},{itemId:'HOLY_WATER',quantity:3},{itemId:'TEMPERING_DUST',quantity:4}],
+ 'BREW_RIVERHEART_DRAUGHT':[{itemId:'RIVER_MINT',quantity:35}],
+ 'BREW_GREATER_VIGOR_TONIC':[{itemId:'RIVER_MINT',quantity:25},{itemId:'IRONBLOOM',quantity:15},{itemId:'GLOAM_DUST',quantity:5},{itemId:'HOLY_WATER',quantity:3},{itemId:'TEMPERING_DUST',quantity:4}],
+ 'BREW_GREATER_WARD_TONIC':[{itemId:'IRONBLOOM',quantity:25},{itemId:'RIVER_MINT',quantity:20},{itemId:'GLOAM_DUST',quantity:5},{itemId:'HOLY_WATER',quantity:3},{itemId:'TEMPERING_DUST',quantity:4}],
+ 'BREW_GREATER_HARMONY_TONIC':[{itemId:'RIVER_MINT',quantity:20},{itemId:'IRONBLOOM',quantity:30},{itemId:'GLOAM_DUST',quantity:5},{itemId:'HOLY_WATER',quantity:3},{itemId:'TEMPERING_DUST',quantity:4}],
+ 'BREW_OATHBLOOM_DRAUGHT':[{itemId:'DEWLEAF',quantity:30},{itemId:'OATHBLOSSOM',quantity:15}],
+ 'BREW_OATH_VIGOR_TONIC':[{itemId:'CAVELICHEN',quantity:25},{itemId:'OATHBLOSSOM',quantity:20},{itemId:'HOLY_WATER',quantity:3},{itemId:'TEMPERING_DUST',quantity:4}],
+ 'BREW_OATH_WARD_TONIC':[{itemId:'CROWN_SAGE',quantity:20},{itemId:'OATHBLOSSOM',quantity:25},{itemId:'HOLY_WATER',quantity:3},{itemId:'TEMPERING_DUST',quantity:4}],
+ 'BREW_OATH_HARMONY_TONIC':[{itemId:'CROWN_SAGE',quantity:30},{itemId:'OATHBLOSSOM',quantity:20},{itemId:'HOLY_WATER',quantity:3},{itemId:'TEMPERING_DUST',quantity:4}],
+ 'BREW_GREATER_VIGOR_TONIC_SUNSCAR':[{itemId:'SUNSCALE',quantity:15},{itemId:'RIVER_MINT',quantity:15},{itemId:'GLOAM_DUST',quantity:5},{itemId:'HOLY_WATER',quantity:3},{itemId:'TEMPERING_DUST',quantity:4}],
+ 'BREW_OATH_VIGOR_TONIC_FROSTMARCH':[{itemId:'WINTERMINT',quantity:15},{itemId:'OATHBLOSSOM',quantity:15},{itemId:'HOLY_WATER',quantity:3},{itemId:'TEMPERING_DUST',quantity:4}],
+ 'BREW_OATH_WARD_TONIC_ASHLANDS':[{itemId:'ASHEN_MYRRH',quantity:15},{itemId:'FROSTBLOOM',quantity:15},{itemId:'HOLY_WATER',quantity:3},{itemId:'TEMPERING_DUST',quantity:4}],
+ 'BREW_OATHGLASS_SOLVENT':[{itemId:'IRONBLOOM',quantity:4},{itemId:'OATHGLASS_SHARD',quantity:4},{itemId:'ECHO_QUARTZ',quantity:2},{itemId:'GLOAM_DUST',quantity:3},{itemId:'ASTERFALL_BOTANICAL_ESSENCE',quantity:1}],
+ 'BREW_GLASSBOUND_BINDER':[{itemId:'SUNSTONE_ORE',quantity:4},{itemId:'ASTRAL_SCRIPT',quantity:1},{itemId:'GLASSBOUND_CORE',quantity:1},{itemId:'OATHGLASS_FRAGMENT',quantity:1}],
+ 'REFINE_OATHGLASS_TO_DUNE_BINDER':[{itemId:'OATHGLASS_SOLVENT',quantity:1},{itemId:'DUNEWOOD',quantity:3},{itemId:'AMBERGLASS',quantity:1},{itemId:'GLOAM_DUST',quantity:2}],
+ 'REFINE_OATHGLASS_TO_GLASSBOUND_BINDER':[{itemId:'OATHGLASS_SOLVENT',quantity:1},{itemId:'SUNSTONE_ORE',quantity:4},{itemId:'GLASSBOUND_CORE',quantity:1},{itemId:'OATHGLASS_FRAGMENT',quantity:1}],
+};
 /** Tempering Dust charged per tonic in earlier releases, next to 3 Holy Water. */
 const PREVIOUS_TONIC_TEMPERING_DUST=[2,4] as const;
 function preRebalanceInputs(recipeId:string,isTonic:boolean):readonly (readonly ItemStack[])[]{
@@ -141,7 +164,7 @@ function permittedReservationInputs(recipeId:string,current:readonly ItemStack[]
  const priorInputs=isTonic?current.filter(row=>row.itemId!=='HOLY_WATER'&&row.itemId!=='TEMPERING_DUST'):current;
  const priorTonicInputs=isTonic&&priorInputs.every(row=>row.quantity%COMBAT_POTION_CRAFT_COST_MULTIPLIER===0)
   ?priorInputs.map(row=>({...row,quantity:row.quantity/COMBAT_POTION_CRAFT_COST_MULTIPLIER})):undefined;
- const allowed=[current,priorInputs,priorTonicInputs,PREVIOUS_TONIC_INPUTS[recipeId],...preRebalanceInputs(recipeId,!!isTonic),
+ const allowed=[current,priorInputs,priorTonicInputs,PREVIOUS_TONIC_INPUTS[recipeId],REVERTED_REBALANCE_BREW_INPUTS[recipeId],...preRebalanceInputs(recipeId,!!isTonic),
   ...(recipeId==='BREW_RIVERHEART_DRAUGHT'?PREVIOUS_RIVERHEART_INPUTS:[])].filter((rows):rows is readonly ItemStack[]=>!!rows);
  return allowed.some(inputs=>inputs.length===saved.length&&inputs.every(input=>
   saved.filter(row=>row.itemId===input.itemId&&row.quantity===input.quantity).length===1));

@@ -23,7 +23,7 @@ export function dungeonHealingPotionView(run:CoopRunView,state:GameState):Dungeo
  const selected=state.character?.equippedHealingPotionId,potion=potionDef(selected);
  const effect=potion?.effect.kind==='healing'?potion.effect:undefined;
  const valid=!!effect;
- const carried=valid?[...state.inventory.stacks,...state.bank.stacks].filter(row=>row.itemId===selected).reduce((sum,row)=>sum+Math.max(0,row.quantity),0):0;
+ const carried=valid?state.inventory.stacks.filter(row=>row.itemId===selected).reduce((sum,row)=>sum+Math.max(0,row.quantity),0):0;
  const capacity=run.potionChargeCapacity??({1:3,2:3,3:4,4:4,5:5} as const)[run.tier??1];
  const used=Math.max(0,Math.floor(run.healingPotionUsesByActor?.[actorId]??0));
  const remaining=Math.max(0,capacity-used);

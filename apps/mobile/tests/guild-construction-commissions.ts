@@ -1,3 +1,5 @@
+import {alchemyRecipeDef} from '../src/content/alchemy';
+import {normalizeAlchemyBatch} from '../src/core/alchemy';
 import {GUILD_COMPONENT_ITEMS,GUILD_COMPONENT_RECIPES,GUILD_COMPONENT_CRAFTING_RELEASED} from '../src/content/guild-components';
 import {GUILD_CONSTRUCTION_BLUEPRINTS} from '../src/content/guild-construction-blueprints';
 import {ITEMS,itemDef} from '../src/content/items';
@@ -16,7 +18,7 @@ check(GUILD_COMPONENT_CRAFTING_RELEASED,'Guild components should be craftable no
 const expectedGuildCraftingBalance:Record<string,{xp:number;gold:number;inputs:number[];seconds:number}>={
  GUILD_FORGE_TIMBER:{xp:220,gold:180,inputs:[15,10],seconds:75},
  GUILD_FORGE_KEYSTONE:{xp:560,gold:570,inputs:[10,15],seconds:140},
- GUILD_FORGE_RIVETS:{xp:1120,gold:1740,inputs:[10,5,3,2,3,1],seconds:260},
+ GUILD_FORGE_RIVETS:{xp:1120,gold:1740,inputs:[10,5,3,2],seconds:260},
  GUILD_FORGE_HINGES:{xp:2900,gold:6000,inputs:[10,10],seconds:570},
  GUILD_TAILOR_BANNERWEAVE:{xp:200,gold:150,inputs:[25,10],seconds:75},
  GUILD_TAILOR_DYE:{xp:550,gold:540,inputs:[15,5],seconds:140},
@@ -35,8 +37,6 @@ check(Object.keys(expectedGuildCraftingBalance).length===GUILD_COMPONENT_RECIPES
 for(const [recipeId,itemId,quantity] of [
  ['GUILD_FORGE_RIVETS','FALLEN_RIVET',3],
  ['GUILD_FORGE_RIVETS','LANTERNSTEEL_SHARD',2],
- ['GUILD_FORGE_RIVETS','GLOAM_DUST',3],
- ['GUILD_FORGE_RIVETS','OATHGLASS_FRAGMENT',1],
  ['GUILD_TAILOR_WAX','BANNER_ASH',3],
  ['GUILD_TAILOR_WAX','GLOAM_DUST',2],
  ['GUILD_TAILOR_BEACON_OIL','OATHGLASS_FRAGMENT',2],
@@ -48,7 +48,8 @@ for(const [recipeId,itemId,quantity] of [
 // new reservations do not become accepted legacy batches.
 for(const [id,oldInputs] of [
  ['GUILD_FORGE_RIVETS',[{itemId:'OATHSTONE_INGOT',quantity:10},{itemId:'OATHGLASS_SHARD',quantity:5}]],
- ['GUILD_FORGE_RIVETS',[{itemId:'OATHSTONE_INGOT',quantity:10},{itemId:'OATHGLASS_SHARD',quantity:5},{itemId:'FALLEN_RIVET',quantity:3},{itemId:'LANTERNSTEEL_SHARD',quantity:2}]],
+ // Paid while the reverted rebalance was live, from 23 December 2026.
+ ['GUILD_FORGE_RIVETS',[{itemId:'OATHSTONE_INGOT',quantity:10},{itemId:'OATHGLASS_SHARD',quantity:5},{itemId:'FALLEN_RIVET',quantity:3},{itemId:'LANTERNSTEEL_SHARD',quantity:2},{itemId:'GLOAM_DUST',quantity:3},{itemId:'OATHGLASS_FRAGMENT',quantity:1}]],
  ['GUILD_TAILOR_WAX',[{itemId:'ECHO_TOUCHED_PELT',quantity:5},{itemId:'TORN_OATHCLOTH',quantity:10}]],
  ['GUILD_TAILOR_BEACON_OIL',[{itemId:'ECHO_TOUCHED_PELT',quantity:10},{itemId:'WINTERMINT',quantity:10}]],
 ] as const){
@@ -60,6 +61,15 @@ for(const [id,oldInputs] of [
  let rejected=false;
  try{normalizeProcessingBatch({...snapshot,inputsPerBatch:[...oldInputs,{itemId:'MOSS_FIBER',quantity:1}]},id);}catch{rejected=true;}
  check(rejected,'Unexpected ingredient cannot pass legacy reservation validation: '+id);
+}
+// Brews paid under the reverted rebalance must still load with what they paid.
+for(const [id,paid] of [
+ ['BREW_DEWLEAF_DRAUGHT',[{itemId:'DEWLEAF',quantity:15}]],
+ ['BREW_GREATER_VIGOR_TONIC',[{itemId:'RIVER_MINT',quantity:25},{itemId:'IRONBLOOM',quantity:15},{itemId:'GLOAM_DUST',quantity:5},{itemId:'HOLY_WATER',quantity:3},{itemId:'TEMPERING_DUST',quantity:4}]],
+] as const){
+ const recipe=alchemyRecipeDef(id)!;
+ const brew=normalizeAlchemyBatch({version:1,recipeId:id,totalBatches:3,remainingBatches:2,inputsPerBatch:paid,goldPerBatch:recipe.gold,outputPerBatch:recipe.output,cycleSeconds:recipe.seconds,xpPerBatch:recipe.xp},id);
+ check(JSON.stringify(brew.inputsPerBatch)===JSON.stringify(paid),'A brew paid under the reverted rebalance must keep its materials: '+id);
 }
 const icons=fs.readFileSync('src/theme/guild-upgrade-component-art.ts','utf8');
 const resourceIcons=fs.readFileSync('src/theme/resource-assets.ts','utf8');

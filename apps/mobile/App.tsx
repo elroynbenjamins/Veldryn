@@ -578,6 +578,8 @@ function VeldrynApp(){
       return true;
     }
     if(tab==='Skills'&&selectedSkill&&!skillsOpenedAsLink){setSelectedSkill(undefined);setGoalActionId(undefined);setGoalRecipeId(undefined);return true;}
+    // Settings categories are focused leaf pages. Back returns to the category dashboard before leaving the screen.
+    if(tab==='Settings'&&settingsSection){setFocusChatEmotes(false);setSettingsSection(undefined);return true;}
     confirmProfileCustomizeExit(()=>{
       setProfileCustomizeDirty(false);
       const {previous,remaining}=returnToPreviousScreen(tabHistory,tab,destination=>{

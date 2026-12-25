@@ -46573,23 +46573,32 @@ function huntActiveDamageEvents(events, input) {
   }
   return result;
 }
+var RESTORATIVE_HUNT_UTILITY = /* @__PURE__ */ new Set(["EVT_UNIT_002", "EVT_UNIT_010", "EVT_UNIT_011"]);
 function huntSupportHealEvents(events, input) {
   const result = events.map((hit) => ({ ...hit }));
   const c = input.companion;
-  if (!c || c.role !== "support" || c.activeKind !== "heal" || c.healingPctPerHour <= 0) return result;
+  if (!c || c.role !== "support" || c.activeKind !== "heal" && !(c.activeKind === "utility" && RESTORATIVE_HUNT_UTILITY.has(c.id)) || !Number.isFinite(c.activeValue) || c.activeValue <= 0 || !Number.isFinite(input.maxHp) || input.maxHp <= 0) return result;
   const pulse = huntCooldownPulseAt({ ...input, cooldownSeconds: c.cooldownSeconds });
   if (pulse === void 0) return result;
-  const first = result.find((hit) => (hit.actor === "enemy" || hit.actor === "fatigue") && hit.healing > 0 && timeOf(hit, input.encounterStartedAtMs, input.cycleSeconds) >= pulse - 1e-3);
-  if (first) first.supportAbility = { source: "companion", id: c.abilityId, name: c.name + ": " + c.abilityName, kind: "heal", amount: 0 };
+  const landed = result.filter((hit) => hit.actor === "enemy" && !hit.missed && hit.damage > 0);
+  const first = landed.find((hit) => timeOf(hit, input.encounterStartedAtMs, input.cycleSeconds) >= pulse - 1e-3);
+  if (!first) return result;
+  const headroom = Math.max(0, landed.reduce((n, hit) => n + hit.damage, 0) - result.reduce((n, hit) => n + Math.max(0, hit.healing), 0));
+  const budget = Math.min(input.maxHp * 6e-3, input.maxHp * c.activeValue * 0.12, first.damage * 0.35, headroom);
+  if (budget > 1e-6) first.supportAbility = { source: "companion", id: c.abilityId, name: c.name + ": " + c.abilityName, kind: "heal", amount: budget };
   return result;
+}
+function resolveHuntCompanionHeal(hit, hp, maxHp) {
+  if (!hit.supportAbility || !Number.isFinite(hp) || hp <= 1 || !Number.isFinite(maxHp) || maxHp <= hp) return 0;
+  return Math.min(Math.max(0, hit.supportAbility.amount), maxHp - hp);
 }
 function huntTankGuardEvents(events, input) {
   const result = events.map((hit) => ({ ...hit }));
   const unit = input.companion;
-  if (!unit || unit.role !== "tank" || unit.activeKind !== "shield" && unit.activeKind !== "damage_reduction") return result;
+  if (!unit || unit.role !== "tank" && unit.role !== "support" || unit.activeKind !== "shield" && unit.activeKind !== "damage_reduction") return result;
   const pulseAt = huntCooldownPulseAt({ ...input, cooldownSeconds: unit.cooldownSeconds });
   if (pulseAt === void 0) return result;
-  const first = result.find((hit) => hit.actor === "enemy" && hit.damage > 0 && timeOf(hit, input.encounterStartedAtMs, input.cycleSeconds) >= pulseAt - 1e-3);
+  const first = result.find((hit) => hit.actor === "enemy" && !hit.missed && hit.damage > 0 && timeOf(hit, input.encounterStartedAtMs, input.cycleSeconds) >= pulseAt - 1e-3);
   if (!first) return result;
   const passiveMitigation = Math.max(0, 1 - Math.min(1, unit.incomingDamageMultiplier));
   const rate = Math.min(0.025, passiveMitigation * 0.35);
@@ -65222,7 +65231,18 @@ function averagedRegionalHunt(state, monsterId, runtime) {
     });
     const hasLifesteal = runtime.compactSkills?.direct.some((skill2) => skill2.lifestealPct) === true;
     const offensive = runtime.tree.retaliation > 0 && !runtime.compactSkills || hasLifesteal ? huntActiveDamageEvents(hits, { ...timing, classId: runtime.c.classId, classSkillLevel, abilityDamageBonus: runtime.stats.abilityDamage, skipLegacyClass: !!runtime.compactSkills, ...hasLifesteal && equippedGuardCompanion ? { companion: { id: equippedGuardCompanion.id, name: equippedGuardCompanion.name, abilityId: equippedGuardCompanion.activeAbility.id, abilityName: equippedGuardCompanion.activeAbility.name, role: equippedGuardCompanion.role, cooldownSeconds: equippedGuardCompanion.activeAbility.cooldownSeconds, contributionPct: Math.max(0, 1 - 1 / runtime.companion.outputMultiplier) } } : {} }) : hits;
-    const guarded = huntTankGuardEvents(offensive, { ...timing, companion: equippedGuardCompanion ? {
+    const forecastCompanionProgress = equippedGuardCompanion ? state.account.combatCompanionProgress?.[equippedGuardCompanion.id] : void 0;
+    const healed = huntSupportHealEvents(offensive, { ...timing, maxHp: runtime.stats.hp, companion: equippedGuardCompanion ? {
+      id: equippedGuardCompanion.id,
+      name: equippedGuardCompanion.name,
+      abilityId: equippedGuardCompanion.activeAbility.id,
+      abilityName: equippedGuardCompanion.activeAbility.name,
+      role: equippedGuardCompanion.role,
+      activeKind: equippedGuardCompanion.activeAbility.effect.kind,
+      cooldownSeconds: equippedGuardCompanion.activeAbility.cooldownSeconds,
+      activeValue: forecastCompanionProgress ? companionAbilityValue(equippedGuardCompanion, forecastCompanionProgress) : equippedGuardCompanion.activeAbility.scaling.baseValue
+    } : void 0 });
+    const guarded = huntTankGuardEvents(healed, { ...timing, companion: equippedGuardCompanion ? {
       id: equippedGuardCompanion.id,
       name: equippedGuardCompanion.name,
       abilityId: equippedGuardCompanion.activeAbility.id,
@@ -65292,8 +65312,10 @@ function averagedRegionalHunt(state, monsterId, runtime) {
         if (hit.actor === "enemy" && !hit.missed) compactIronHuntAfterDamageV2(runtime.compactSkills, forecastTimed, hitClock, forecastHp - hit.damage, runtime.stats.hp, lost);
         const survived = forecastHp > hit.damage;
         forecastHp = survived ? Math.min(runtime.stats.hp, forecastHp - hit.damage + hit.healing) : 1;
+        const activeHeal = survived ? resolveHuntCompanionHeal(hit, forecastHp, runtime.stats.hp) : 0;
+        forecastHp += activeHeal;
         damage += hit.damage;
-        healing += hit.healing;
+        healing += hit.healing + activeHeal;
         if (!survived || hit.actor !== "enemy" || hit.missed || hit.damage <= 0) continue;
         const atMs = hit.fraction * plan.cycleSeconds * 1e3;
         while (history.length && atMs - history[0].atMs >= 5e3) history.shift();
@@ -65305,7 +65327,7 @@ function averagedRegionalHunt(state, monsterId, runtime) {
       }
     } else {
       damage += cast.filter((hit) => hit.actor !== "player").reduce((sum2, hit) => sum2 + hit.damage, 0);
-      healing += cast.filter((hit) => hit.actor !== "player").reduce((sum2, hit) => sum2 + hit.healing, 0);
+      healing += cast.filter((hit) => hit.actor !== "player").reduce((sum2, hit) => sum2 + hit.healing + (hit.supportAbility?.amount ?? 0), 0);
     }
     onKillHealing += exchange.onKillHealing;
     encounterStart += plan.cycleSeconds * 1e3;
@@ -65496,6 +65518,7 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now(), observe,
   };
   const equippedAbilityCompanion = prepared.companion.contributionPct > 0 ? COMBAT_COMPANIONS.find((def) => def.id === c.equippedCombatCompanionId) : void 0;
   const classTechniqueInput = { classId: c.classId, classSkillLevel: characterClassSkills(c)[0]?.level ?? 1 };
+  const equippedAbilityProgress = equippedAbilityCompanion ? state.account.combatCompanionProgress?.[equippedAbilityCompanion.id] : void 0;
   const commonCompanion = equippedAbilityCompanion ? {
     id: equippedAbilityCompanion.id,
     name: equippedAbilityCompanion.name,
@@ -65503,7 +65526,8 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now(), observe,
     abilityName: equippedAbilityCompanion.activeAbility.name,
     role: equippedAbilityCompanion.role,
     activeKind: equippedAbilityCompanion.activeAbility.effect.kind,
-    cooldownSeconds: equippedAbilityCompanion.activeAbility.cooldownSeconds
+    cooldownSeconds: equippedAbilityCompanion.activeAbility.cooldownSeconds,
+    activeValue: equippedAbilityProgress ? companionAbilityValue(equippedAbilityCompanion, equippedAbilityProgress) : equippedAbilityCompanion.activeAbility.scaling.baseValue
   } : void 0;
   const hitsFor = (runtime, index, champion, attackCadenceSeconds = runtime.killCycleSeconds, isPrepared = false, encounterStartedAtMs = startsAtMs) => {
     let hits;
@@ -65525,7 +65549,8 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now(), observe,
     });
     const heals = huntSupportHealEvents(offensive, {
       ...cooldownTiming,
-      companion: commonCompanion ? { ...commonCompanion, healingPctPerHour: runtime.companion.directHealingPctPerHour } : void 0
+      maxHp: runtime.stats.hp,
+      companion: runtime.companion.contributionPct > 0 ? commonCompanion : void 0
     });
     const guarded = huntTankGuardEvents(heals, {
       ...cooldownTiming,
@@ -65733,12 +65758,10 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now(), observe,
           const classPortion = appliedBaseHealing * classBase / (companionBase + classBase || 1);
           if (classPortion > 1e-5) recordSkillEffect({ atMs: hitAtMs, name: runtime.style.name, kind: "recovery", amount: classPortion, source: "class" });
         }
-        if (appliedBaseHealing > 0 && hit.supportAbility) {
-          const companionHeal = runtime.stats.hp * runtime.companion.directHealingPctPerHour * runtime.killCycleSeconds / 3600;
-          const classHeal = runtime.stats.attack * (runtime.style.onKillAttackHealPct ?? 0);
-          const share = companionHeal / (companionHeal + classHeal || 1);
-          const credited = Math.min(appliedBaseHealing, appliedBaseHealing * share);
-          if (credited > 1e-5) recordSkillEffect({ atMs: hitAtMs, name: hit.supportAbility.name, kind: "heal", amount: credited, source: "companion" });
+        const activeCompanionHeal = hpAfterDamage > 1 ? resolveHuntCompanionHeal(hit, hp, runtime.stats.hp) : 0;
+        if (activeCompanionHeal > 1e-6) {
+          hp += activeCompanionHeal;
+          recordSkillEffect({ atMs: hitAtMs, name: hit.supportAbility.name, kind: "heal", amount: activeCompanionHeal, source: "companion" });
         }
         if (retaliationEnabled && hit.actor === "enemy" && !hit.missed && hpAfterDamage > 0 && actualHpLost > 0 && enemyHp > 0) {
           retaliationHistory = retaliationHistory.filter((row) => hitAtMs - row.atMs < 5e3);

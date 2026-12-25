@@ -231,6 +231,7 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
  },[online,filterIds,sort,preview,queryKey,restricted,filterIsEmpty]);
  useEffect(()=>{browseBusy.current=false;void load();return()=>{browseGeneration.current++;browseBusy.current=false;};},[load]);
  const displayedPage=preview?page:pageKey===queryKey?page:EMPTY_PAGE;
+ const moreGear=!filterIsEmpty&&displayedPage.entries.length<Number(displayedPage.total);
 
  // An answer for a copy that is no longer open is dropped.
  const opened=useRef(0);
@@ -426,7 +427,7 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
     <Text accessible={false} style={s.chevron}>›</Text>
    </Pressable>)}
 
-   {loading?<LoadingState compact label={a('Loading gear…')}/>:null}
+   {loading&&!moreGear?<LoadingState compact label={a('Loading gear…')}/>:null}
    {!loading&&!!error&&!displayedPage.entries.length?<SocialActionButton label={a('Try again')} onPress={()=>load()}/>:null}
    {!loading&&!error&&!displayedPage.entries.length?<Text style={s.empty}>
     {filterIsEmpty
@@ -434,9 +435,9 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
      :restricted
       ?a('Nothing matching that is listed. Try another slot.')
       :a('No gear is listed yet. Be the first to sell.')}</Text>:null}
-   {!loading&&!filterIsEmpty&&displayedPage.entries.length<Number(displayedPage.total)?<>
+   {moreGear?<>
     <Text style={s.muted}>{a('Showing {shown} of {total}',{shown:n(displayedPage.entries.length),total:n(Number(displayedPage.total))})}</Text>
-    <SocialActionButton label={a('Load more')} disabled={busy||!!preview} onPress={()=>void load(true)}/>
+    <SocialActionButton label={a('Load more')} busy={loading} disabled={busy||loading||!!preview} onPress={()=>load(true)}/>
    </>:null}
   </View>:null}
 

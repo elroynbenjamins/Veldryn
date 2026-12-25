@@ -276,6 +276,7 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
  });
 
  if(!ready)return <View style={s.root}><LoadingState compact label={a('Opening the Market…')}/></View>;
+ const moreTrades=offers.entries.length<offers.total;
  const listings=<>
    {mayManage?<View style={s.line}><Pressable accessibilityRole="button" accessibilityState={{selected:!tradeHistory}} disabled={busy||tradeLoading} onPress={()=>setTradeHistory(false)} style={[s.filterChip,!tradeHistory&&s.filterSelected]}><Text style={s.rowMeta}>{a('Active')}</Text></Pressable><Pressable accessibilityRole="button" accessibilityState={{selected:tradeHistory}} disabled={busy||tradeLoading} onPress={()=>setTradeHistory(true)} style={[s.filterChip,tradeHistory&&s.filterSelected]}><Text style={s.rowMeta}>{a('Completed history')}</Text></Pressable></View>:null}
    {orders.some(order=>tradeHistory?order.status!=='open':order.status==='open')?<Text style={s.label}>{a('Your buy orders')}</Text>:null}
@@ -305,8 +306,8 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
     {offer.displayStatus==='active'?<SocialActionButton label={a('Cancel')} busy={busy}
      disabled={busy||!online||status.paused} onPress={()=>void cancel(offer.id)}/>:null}
    </View>)}
-   {tradeLoading?<LoadingState compact label={a('Loading the Market…')}/>:null}
-   {!tradeLoading&&offers.entries.length<offers.total?<SocialActionButton label={a('Load more')} disabled={busy} onPress={()=>void loadSell(undefined,true)}/>:null}
+   {tradeLoading&&!moreTrades?<LoadingState compact label={a('Loading the Market…')}/>:null}
+   {moreTrades?<SocialActionButton label={a('Load more')} busy={tradeLoading} disabled={busy||tradeLoading} onPress={()=>loadSell(undefined,true)}/>:null}
    {onOpenDeliveries?<SocialActionButton label={a('Deliveries')} disabled={busy||status.paused} onPress={onOpenDeliveries}/>:null}
   </>;
  if(!status.enabled||tradesOnly)return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>

@@ -181,3 +181,9 @@ test('layout keeps 4 equal controls at standard phone widths and reflows narrow 
  assert.equal(columns(390-32,1,['Слот','Уровень','Класс','Сортировка']),2);
  assert.equal(columns(390-32,1.8,titles),1);assert.equal(columns(200,1,titles),1);
 });
+
+test('paging remains visible and visibly busy until the read resolves',()=>{
+ assert.match(screen,/\{moreGear\?<\>/);
+ assert.match(screen,/label=\{a\('Load more'\)\} busy=\{loading\} disabled=\{busy\|\|loading\|\|!!preview\} onPress=\{\(\)=>load\(true\)\}/);
+ assert.match(screen,/if\(append&&browseBusy\.current\)return/);
+});

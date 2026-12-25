@@ -145,3 +145,7 @@ test('amounts are typed or counted with − and +, never suggested (owner, 2026-
  assert.match(screen,/max=\{selected\.quantity\} min=\{lot\}/);
  assert.match(screen,/quantity>=lot&&quantity<=\(selected\?\.quantity\?\?0\)/);
 });
+
+test('trade paging visibly retains its busy and pending promise guard',()=>{
+ assert.match(screen,/\{moreTrades\?<SocialActionButton label=\{a\('Load more'\)\} busy=\{tradeLoading\} disabled=\{busy\|\|tradeLoading\} onPress=\{\(\)=>loadSell\(undefined,true\)\}/);
+});

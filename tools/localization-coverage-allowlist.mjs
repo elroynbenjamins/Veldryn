@@ -4,7 +4,7 @@
 /** Modules whose text no player of a release build can open. */
 export const MODULES_NOT_SHOWN=[
  {pattern:/src\/dev\//,reason:'developer review pages'},
- {pattern:/(AdminQaScreen|DeveloperTools|FeaturePreviewScreen|SkillsV2PreviewScreen|CoopSharedRunGallery|CoopQModeTeamGallery|CoopUiGallery\w*|CharacterTemplatePreview|WorldBossSeasonPreview|ChoiceLoadoutV2Preview)\.tsx$/,reason:'developer and tester screens'},
+ {pattern:/(AdminQaScreen|DeveloperTools|FeaturePreviewScreen|CoopSharedRunGallery|CoopQModeTeamGallery|CoopUiGallery\w*|CharacterTemplatePreview|WorldBossSeasonPreview|ChoiceLoadoutV2Preview)\.tsx$/,reason:'developer and tester screens'},
  {pattern:/src\/screens\/(ArenaScreen|RankingsScreen)\.tsx$/,reason:'unreleased, no route in a release build'},
  {pattern:/src\/components\/GameShellV2\.tsx$/,reason:'shell behind a switched-off flag'},
 ];
@@ -21,6 +21,35 @@ export const CONTENT_FIELDS_NOT_SHOWN=[
  {pattern:/core\/story-chronicle\.ts$/,fields:/^text$/,reason:'each discovery carries its languages itself and is read from the loaded module'},
  {pattern:/core\/equipment-screen\.ts$/,fields:/^(title|detail|button)$/,reason:'equipmentScreenModel().next has no screen any more'},
  {pattern:/companions\/trial-season\.ts$/,fields:/^(title|notice)$/,reason:'the trial screen writes its own title'},
+ {pattern:/content\/(annual-events-v[234]|veilbreak-event)\.ts$/,fields:/^(dailyGiftTitle|cacheName|communityName|contractsTitle|shopTitle|closedTitle|closedBody|projectTitle|projectNoun|prepareTitle|collectionTitle)$/,reason:'headings of the old event page, which no screen reads'},
+ {pattern:/core\/coop-event-expeditions\.ts$/,fields:/^questline$/,reason:'planning notes'},
+ {pattern:/core\/dungeon-combat-fx\.ts$/,fields:/^damageLabel$/,reason:'the stage draws the glyph, not the label'},
+ {pattern:/content\/quests\.ts$/,fields:/^location$/,reason:'places, which stay English'},
+ {pattern:/core\/regional-story-leads\.ts$/,fields:/^location$/,reason:'places, which stay English'},
+ {pattern:/content\/world-map\.ts$/,fields:/^(developmentNote|plannedActivities)$/,reason:'only of The Veillands, which no player can select'},
+ {pattern:/content\/equipment-v2-(dungeon-weapons|launch-preview\.generated)\.ts$/,reason:'parts of gear names and source rows; the loaded catalog is checked below'},
+ {pattern:/core\/compact-skill-runtime-v2\.ts$|combat\/v2\/reactive-passive-runtime\.ts$/,reason:'skill names as keys of a lookup; the catalogue content/skills-v2-preview.ts is checked'},
+ {pattern:/core\/account-deletion-request\.ts$/,reason:'the words a player types to confirm, the same in every language'},
+ {pattern:/core\/(crafted-gear-ownership|save-migrations)\.ts$/,reason:'integrity errors for the error log'},
+ {pattern:/content\/(event-companions-v2|guild-companions-v1|combat-companions)\.ts$/,fields:/^archetype$/,reason:'no screen shows the archetype of a companion'},
+ {pattern:/content\/combat-companions\.ts$/,text:/ passive reinforces its /,reason:'every regional companion has a passive text of its own'},
+ {pattern:/content\/(collectibles|core-pets)\.ts$/,text:/^Pet \{…\} is missing|^\{…\} must contain/,reason:'errors that stop the start of a wrong build'},
+ {pattern:/core\/account-actions\.ts$/,text:/^DELETE \{…\}$/,reason:'the words a player types to confirm, the same in every language'},
+ {pattern:/core\/dungeon-combat-playback\.ts$/,text:/^\{…\} (?:heals|shields|misses|attacks|uses|changes|enters|begins|interrupts)\b/,reason:'the English line only; localizedDungeonPlaybackCue composes the others'},
+ {pattern:/core\/guild-tags\.ts$/,text:/^\{…\} is available$/,reason:'"{tag} is available" fits tags of three capitals only'},
+ {pattern:/core\/profile-prestige\.ts$/,text:/^EVENT \{…\}$/,reason:'profileBadge translates the words of a badge one by one'},
+ {pattern:/core\/quest-journal\.ts$/,text:/^\{…\} \{…\} \{…\} \{…\}$/,reason:'the text the search field looks through'},
+ {pattern:/core\/quest-journal\.ts$/,text:/^Claim “\{…\}” to unlock this objective/,reason:'i18n/quest-unlock-copy.ts composes it with the name of the chapter'},
+ {pattern:/core\/launch-readiness-v47\.ts$/,text:/^Local routes through /,reason:'i18n/weekly-order-copy.ts composes it with the region'},
+ {pattern:/core\/material-acquisition-plan\.ts$/,text:/^Chain · /,reason:'the template "needs {count}× {item}"; tests/content-text-tables.cjs asks with real materials'},
+ {pattern:/core\/feature-unlocks\.ts$/,text:/ and claim its quest reward to unlock the Contract Board\.$/,reason:'one row with the name of the quest; asked in tests/content-text-tables.cjs'},
+ {pattern:/core\/activity-queue\.ts$/,text:/^Level \{…\}$/,reason:'"Level 5" is Indonesian as well'},
+ {pattern:/core\/gem-pouch-bonus-display\.ts$/,text:/^\{…\} less \{…\}$/,reason:'the template "{range} less incoming combat damage"; asked in tests/content-text-tables.cjs'},
+ {pattern:/online\/dungeon-weekly-reminder\.ts$/,text:/^You have \{…\} dungeon /,reason:'one template for each singular and plural; asked in tests/content-text-tables.cjs'},
+ {pattern:/core\/visual-feedback\.ts$/,text:/^\{…\} (?:socketed|replaced safely|roll improved|extracted safely)\.$/,reason:'whole rows for the Stat Gem and the Effect Gem; asked in tests/content-text-tables.cjs'},
+ {pattern:/core\/weekly-order-integrations-v41\.ts$/,text:/^Open the exact \{…\} /,reason:'i18n/weekly-order-copy.ts composes it with the name'},
+ {pattern:/core\/reward-game-feel\.ts$/,text:/^Mastered · \{…\} reached R50/,reason:'a template of the whole line, not of its parts'},
+ {pattern:/core\/world-boss-gathering-gear\.ts$/,text:/^\{…\} speed \+/,reason:'i18n/world-boss-live.ts translates the skill and the amount'},
  {pattern:/core\/game\.ts$/,text:/^Fallen Knight (?:weekly clear|defeated in)/,reason:'the result window shows these as a reward list'},
 ];
 /** Texts that are the same in every language. */
@@ -28,6 +57,7 @@ export const ALLOWED_TEXTS=new Set([
  'VELDRYN','Veldryn','Discord','Google Play','App Store','Google','Apple',// brands
  'English','Nederlands','Deutsch','Français','Español','Italiano','Русский','Türkçe','Bahasa Indonesia','Português (Brasil)','Português','简体中文',// a language names itself
  'SUPPORTER',// the membership
+ 'AFK',// players of every language call it that
  'Brann','Elowen','Mira','Sera','Tovan',// people
  'ABC','FROST','Aa','you@example.com','[TAG]',// example input
  'FEATURE HUB QA · DEVELOPER ONLY','PROPOSED KEYSTONE REPLACEMENT','2.0.5 TALENT PREVIEW','· Preview','Preview','Staging test: request VIP refund','Private 2.0 formation review',// testers only
